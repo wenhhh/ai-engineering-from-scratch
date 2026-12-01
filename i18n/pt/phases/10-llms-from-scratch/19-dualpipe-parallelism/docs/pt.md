@@ -1,167 +1,167 @@
-# Paralelo de DualPipe
+# DualPipe 并行(DualPipe Paralelismo)
 
-> O DeepSeek-V3 foi treinado em 2.048 GPUs H800 com especialistas em MoE espalhados por nós. O perito de comunicação trans-nodo custa uma hora de comunicação por cada hora de computação. As GPUs estavam inactivas metade do tempo. DualPipe (DeepSeek, Dec 2024) é um pipeline bidirecional que se sobrepõe computação para frente e para trás com as comunicações todos-a-todos que eles desencadeiam. A queda de bolhas, o aumento de rendimento e a manutenção de duas cópias de parâmetro do modelo (o "dual" que dá o nome) é barata uma vez que o Expert Parallelism já está espalhando especialistas entre as fileiras de qualquer maneira. Esta lição é um passo-a-passo do tipo Aprenda sobre o que a DualPipe realmente faz e por que o refinamento da Sea AI Lab em DualPipeV reduz o custo dos parâmetros 2x às custas de uma bolha marginalmente mais apertada.
+> DeepSeek-V3 em 2,048 blocos H800 processador gráfico (GPU) em formação, mistura de especialistas, MoE) distribuída em diferentes pontos.
 
 **Type:** Learn
-**Languages:** Python (stdlib, schedule simulator)
-**Prerequisites:** Phase 10 · 05 (distributed training, FSDP, DeepSpeed), Phase 10 · 14 (open-model architectures and MoE)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib, schedule simulator), Rust
+**Prerequisites:** 阶段 10 · 05（分布式训练、FSDP、DeepSpeed）、阶段 10 · 14（开放模型架构与 MoE）
+**Time:** 约 60 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Nomear os quatro componentes de um pedaço DualPipe para frente e para trás e por que cada um tem sua própria janela de sobreposição.
-- Explique o problema da bolha de pipeline em escala e o que significa "sem bolhas" na prática versus no marketing.
-- Rastrear um cronograma DualPipe à mão para 8 fileiras de PP e 16 micro-batches e confirmar os fluxos para frente e para trás preencher os espaços ociosos um do outro.
-- Explique a compensação que o DualPipeV (Sea AI Lab, 2025) faz: deixa cair a replicação de parâmetros 2x ao custo de uma bolha ligeiramente maior quando o Expert Parallelism está inativo.
+- Explicar quatro componentes do DualPipe (PROV/REUTER) e por que se arranja uma janela sobreposta:
+- 解释大规模流水线气泡问题,区分实际工程与宣传语中的无气泡──
+- Hand工追踪 8 个流水线并行(Pipeline Parallelism,PP) processo、16 个微批次(Micro-Batch) DualPipe 调度, confirmar正反向流填补彼此的空时隙──
+- 陈述 DualPipeV(Sea AI Lab,2025): elimina duplicar o número de parâmetros, em especial em uma pequena bolha de vapor em preço de uma corrida de alta densidade.
 
-## O problema
+## 问题(O problema)
 
-Treinar um modelo 671B MoE em GPUs H800 2k entra em três gargalos de engarrafamento:
+Em cerca de 2k blocos H800 GPUs, encontramos três garrafas superpuestas:
 
-1. **Memory pressure.**Cada GPU tem uma fatia do modelo. A memória de ativação em sequência 8k em 61 camadas em 128 cabeças é enorme.
-2. **Pipeline bubbles.**O paralelismo tradicional de pipeline (GPipe, 1F1B) deixa as GPUs inativas enquanto esperam a entrada ou gradiente de seu estágio. Em 8 estágios, cerca de 12% do tempo da GPU pode ser bolha mesmo com a programação 1F1B.
-3. **Cross-node all-to-all.**O MoE com paralelismo especialista espalha especialistas por todos os nós. Cada passagem avançada desencadeia um todo-a-todo para enviar tokens para seus especialistas e outro para combinar. Em GPUs de 2k isso facilmente se torna uma relação computação-comm 1:1.
+1. **内存压力（Memory Pressure）。**Cada bloco de GPU 保存模型的一部分──在 8k 序列、61 层、128 个头下,激活内存(Activation Memory) Muito grande──
+2. **流水线气泡（Pipeline Bubbles）。**传统流水线并行(GPipe、1F1B) Deixe a GPU esperar esta fase de entrada ou gradiente 时空──在 8 个阶段下, mesmo usando 1F1B 调度, também pode haver cerca de 12% do tempo de GPU 消耗在气泡──
+3. **跨节点全互连（Cross-Node All-to-All）。**带专家并行 MoE 将专家分散在各节点中.  Cada vez que o primeiro passo é iniciado, a partir de um ponto de interação, a palavra-chave será enviada para o especialista, e a comunicação será iniciada novamente.
 
-Cada uma delas tem soluções separadas: ponto de verificação de gradiente para memória, Zero Bubble (Sea AI Lab, 2023) para bolhas de pipeline, kernels de comunicação paralelas para todos. O que o DualPipe faz é fazê-los tocar juntos. O cronograma sobrepõe computação e comunicação dentro de um único pedaço para frente e para trás, injeta micro-partidas de ambas as extremidades do tubo simultaneamente e usa o cronograma resultante para esconder tudo dentro das janelas de computação.
+Cada problema tem um único esquema: gradiente de verificação (gradente de verificação) resolver o armazenamento, Zero Bubble (mar artificial) Laboratório de 2023) resolver o fluxo de água (fluxo de água), especialistas e comunicações no núcleo (núcleo) resolver a interação total.
 
-Resultado relatado: quase eliminação de bolhas de pipeline, mais de 95% de utilização de GPU no treinamento de tokens de DeepSeek-V3 de 14,8T.
+報告結果:流水線氣泡幾乎消除,DeepSeek-V3 14.8T 词元訓練中 GPU utilization rate exceção de 95%──
 
-## O conceito
+## 概念(O conceito)
 
-### Refrescar o paralelismo dos oleodutos
+### 流水线并行回顾(Refrescar o paralelismo do pipeline)
 
-Dividir um modelo de camada N em dispositivos P. Dispositivo `i`mantém camadas `i * N/P .. (i+1) * N/P - 1`. Um micro-batch flui para a frente através dos dispositivos 0 a P-1, e depois para trás a partir de P-1 a 0. Cada dispositivo só pode iniciar a sua fase para a frente quando o dispositivo anterior envia a sua saída e só pode começar para trás quando o dispositivo a jusante envia o gradiente ascendente.
+A distribuição de N 层模型 para P 个设备――设备 `i`保存层 `i * N/P .. (i+1) * N/P - 1` Micro-bots de equipamento 0 para frente para P-1, novamente para frente para P-1 para frente para 0;. Cada equipamento só recebe o produto do equipamento anterior para começar a avançar, só o equipamento inferior para subir para subir para começar a avançar.
 
-O GPipe (Huang et al., 2019) agenda um micro-batch por vez, o que desperdiça a maior parte do tempo da GPU. O 1F1B (Narayanan et al., 2021) interliga passes para frente e para trás para vários micro-partidos. A Bubble Zero (Qi et al., 2023) divide a passagem para trás em duas partes  para trás-para-entrada (B) e para trás-para-pesos (W)  e agenda-os para preencher a bolha. Depois da bolha Zero, o oleoduto está quase apertado.
+GPipe(Huang 等人,2019) uma vez a regulação de uma pequena parte, desperdiçou a maior parte do tempo da GPU ⋅1F1B(Narayanan 等人,2021) em relação à execução de várias pequenas partes de frente e contra-direção.
 
-O DualPipe é o próximo passo.
+DualPipe mais adiante, a partir desta base, adicionar dois pensamentos:
 
-### Ideia 1: decomposição em pedaços
+### 思路 1:工作块分解(Idea 1: decomposição de pedaços)
 
-Cada peça à frente é dividida em quatro componentes:
+Cada bloco de trabalho anterior é dividido em quatro partes:
 
-- **Attention.**Projeções Q/K/V, atenção, projeção de saída.
-- **All-to-all dispatch.**Comunicação transnacional que envia sinais aos seus especialistas.
-- **MLP.**O cálculo do especialista do Ministério da Educação.
-- **All-to-all combine.**Comunicação transnacional que traz resultados de especialistas de volta.
+- **注意力（Attention）。**Q/K/V 投影、注意力和输出投影──
+- **全互连分发（All-to-All Dispatch）。**跨节点通信,将词元送往对应专家──
+- **多层感知机（Multilayer Perceptron，MLP）。**MoE 专家计算──
+- **全互连合并（All-to-All Combine）。**跨节点通信,将专家输出送回──
 
-Um pedaço para trás adiciona versões de gradiente de cada um destes. DualPipe agendá-los de modo que o despacho de tudo para tudo ocorra em paralelo com o cálculo da atenção do pedaço seguinte, e o combinar tudo para tudo ocorre em paralelo com o cálculo MLP do pedaço seguinte.
+O DualPipe irá dividir a totalidade da ligação entre o seu bloco de trabalho e o seu próximo bloco de trabalho, e irá juntar a totalidade da ligação com o MLP  calcular o seu bloco subsequente.
 
-### Ideia 2: programação bidireccional
+### 思路 2:双向调度(Ideia 2: programação bidirecional)
 
-A maioria dos cronogramas de oleodutos injeta micro-parches a partir do estágio 0 e fluem para o estágio P-1. DualPipe injeta micro-parches a partir de ambas as extremidades.
+A diferença entre os dois tipos de fluxo de água é que o fluxo de água é de um tipo de fluxo de água que é de um tipo de fluxo de água.
 
-Para que isto funcione, dispositivo.`i`Deve manter ambas as camadas de tubo inicial `i`E a camada de tubo final.`P - 1 - i`. Essa é a parte "dual" da DualPipe: cada dispositivo mantém duas cópias das camadas de modelo que precisa servir (uma para cada direção). Na escala do DeepSeek-V3, este é um custo de replicação de parâmetros 2x. É acessível porque o Expert Parallelism já espalha os especialistas do MoE tão finos que replicar as camadas não-expertas duas vezes é uma pequena batata.
+Por isso, equipamento.`i` deve simultaneamente conservar a camada do fluxo de água `i`E o lado de trás.`P - 1 - i` É o significado do DualPipe: cada dispositivo mantém duas cópias das camadas do modelo necessárias, em cada direção uma. Na escala do DeepSeek-V3, o custo de cópia de parâmetros é duplicado.
 
-Crucialmente, o fluxo para frente em uma direção e o fluxo para trás na outra direção se sobrepõem exatamente onde as bolhas estariam num cronograma de uma direção.
+O ponto chave é que, em uma direção, o fluxo de direção anterior e o fluxo de direção contrária se superponham, de forma acessível, na regulação de direção única, para produzir a posição original das bolhas, eliminando assim as bolhas.
 
-### Um cronograma rastreado à mão
+### Hand工追踪调度 (Um cronograma rastreado à mão)
 
-Considere P = 4 filetes, 8 micro-partidas, divididas 4 para frente / 4 para trás. O tempo se move de esquerda para direita; filetes são filetes de dispositivos.
+考虑 P = 4 个进程 (Rank) 、8 个微批次,分为 4 个正向和 4 个逆向──时间从左向右推进,各行为设备进程──
 
 ```
-           Time →
-rank 0:  F1 F2 F3 F4  F5R F6R F7R F8R  B1 B2 B3 B4  ...
-rank 1:     F1 F2 F3  F4/F5R F6R F7R   B1 B2 ...
-rank 2:        F1 F2  F3/F5R F4/F6R    B1 ...
-rank 3:           F1  F2/F5R F3/F6R    ...
+           时间（Time）→
+进程 0:  F1 F2 F3 F4  F5R F6R F7R F8R  B1 B2 B3 B4  ...
+进程 1:     F1 F2 F3  F4/F5R F6R F7R   B1 B2 ...
+进程 2:        F1 F2  F3/F5R F4/F6R    B1 ...
+进程 3:           F1  F2/F5R F3/F6R    ...
 ```
 
-Lendo a notação "F4/F5R": o rank 1 está a avançar para o micro-batch 4 ( indo de esquerda para direita no pipeline) E para a frente do micro-batch 5 ( indo de direita para esquerda) no mesmo intervalo de tempo.
+F4/F5R significa: processo 1 em um mesmo espaço de tempo, simultaneamente executando os pequenos grupos de 4 de frente de linha de fluxo de esquerda para direita) e os pequenos grupos de 5 de frente de esquerda para esquerda) This is the specific operation meaning of 双向
 
-Na posição 2 os fluxos cruzados se sobrepõem mais cedo, na posição 0 e P-1 eles se sobrepõem mais tarde. Na fase média estável do cronograma, cada posição corre para a frente de X-direção sobrepondo-se com para trás de Y-direção. O cálculo está ocupado.
+交叉流在进程 2 较早重叠,在进程 0 和 P-1 最晚重叠──调度中稳定的阶段,每个进程都将 X 方向的前向与 Y 方向的反向重叠──计算持续繁忙,前向所需的全互连分发藏在反向计算内,全互连合并藏在前向计算内,气泡被挤出──
 
-### Contabilidade de bolhas
+### 气泡核算 (contabilidade de bolhas)
 
-Bolha de condutores padrão 1F1B (tempo desperdiçado por categoria):
+标准 1F1B 流水线气泡, isto é, cada processo desperdiça o tempo:
 
 ```
 bubble_1F1B = (P - 1) * forward_chunk_time
 ```
 
-O refinamento de bolhas zero leva-o para baixo, mas não para zero. DualPipe, na fase estável, tem bolha zero se a contagem de micro-batches for divisível por 2 vezes a profundidade do tubo. Fora da fase estável (calentamento e resfriamento), há alguma bolha, mas não cresce com o número de micro-batches  uma propriedade chave que o papel destaca.
+A melhorão da bolha zero reduziu a bolha, mas não foi reduzida a zero. Na fase de estabilização, quando o número de pequenas partículas pode ser duplicado da profundidade da linha de fluxo, a bolha é reduzida a zero.
 
-Em termos de marketing: "sem bolhas". Em termos técnicos: bolhas não crescem com a contagem de micro-parcelas. A análise de acompanhamento do Sea AI Lab (DualPipeV / Cut-in-half) mostra a bolha zero completa somente quando o Expert Parallelism não é o gargalo de engarrafamento; com o EP-driven all-to-all, algum compromisso de agendamento está sempre presente.
+ propaganda é  sem bolhas; significado técnico é 气泡不随微批次数增长;; análise posterior do Sea AI Lab (DualPipeV / Cut-in-half) aponta que apenas os especialistas e as empresas não são totalmente sem bolhas; existem EP 驱动的全互连通信时,总会有调度折中;;
 
-### DualPipeV  o refinamento
+### DualPipeV 改进(DualPipeV  o refinamento)
 
-Sea AI Lab (2025) observou que a replicação de parâmetros 2x é desperdiçosa quando a sobreposição de comunicações EP não é o ponto. O seu cronograma DualPipeV dobra a injecção bidirecional em um cronograma "de forma V" que funciona com uma única cópia de parâmetro. A bolha é um pouco maior que a DualPipe, mas a economia de memória é substancial. A DeepSeek adotou o DualPipeV em sua implementação de código aberto DualPipe como um modo de EP-off.
+Sea AI Lab(2025) descobriu, não para o propósito de comunicação, duplicar o parâmetro de duplicação é um tipo de perda.
 
-O compromisso:
+权衡如下:
 
-| Feature | DualPipe | DualPipeV | 1F1B | Zero Bubble |
+| 特性 | DualPipe | DualPipeV | 1F1B | Zero Bubble |
 |---------|---------|-----------|------|------------|
-| Param copies per device | 2 | 1 | 1 | 1 |
-| Bubble vs micro-batches | constant | small growth | grows | grows |
-| Compute-comm overlap | full | partial | minimal | partial |
-| Use when | EP-heavy MoE | dense or EP-light | baseline | any pipeline |
+| 每设备参数副本数 | 2 | 1 | 1 | 1 |
+| 气泡随微批次数的变化 | 恒定 | 小幅增长 | 增长 | 增长 |
+| 计算与通信重叠 | 完全 | 部分 | 极少 | 部分 |
+| 适用情形 | EP 密集的 MoE | 稠密模型或轻量 EP | 基线 | 任意流水线 |
 
-### O que significa para uma corrida de tokens de 14,8T
+### Sobre 14.8T 词元训练的意义 (o que significa para uma corrida de 14.8T-token)
 
-O pré-treinamento do DeepSeek-V3 consumiu 14.8T de tokens em 2.048 GPUs H800 em aproximadamente 2,8 milhões de horas de GPU. Com 1F1B ingênuo, teriam perdido 12-15% disso para bolhas de tubo  340-420K GPU-hora, o suficiente para treinar um modelo completo de 70B. O DualPipe recuperou a maior parte disso. Quantificar diretamente a contribuição é difícil sem os registros internos, mas a afirmação no artigo é de mais de 95% de utilização de GPU em média em todo o treinamento.
+DeepSeek-V3 em 2,048 blocos H800 GPUs 上预训练 14.8T 词元, consome cerca de 2.8M GPUs 小时――使用简单 1F1B 时,1215% 会损失于流水线气泡,即 340420K GPU 小时,足够训练一个完整的70B 模型──DualPipe 收回其中大部分──没有内部日志很难直接量化贡献,但论文声称整个训练的平均 GPU利用率超过95%──
 
-Para corridas menores (menos de 1k GPUs), DualPipe é exagerado  bolhas de pipeline são menores em relação ao custo total, e o treinamento de modelo denso raramente atinge o gargalo de engarrafamento.
+Para treinamentos de menor escala (((menos de 1k blocos de GPU), DualPipe  é muito complexo: a bolha em relação ao custo total é menor, 密模型训练也很少遇到全互连瓶── para milhares de blocos de GPUs, é praticamente indispensável.
 
-### Onde fica na pilha
+### Em sua posição técnica, onde está na pilha.
 
-- Complementar a **FSDP**(Fase 10 · 05). FSDP reduz os parâmetros do modelo em filas; DualPipe agenda o cálculo em filas.
-- Compativel com **ZeRO-3**A contabilidade para a replicação de duas cópias precisa cooperar com os gradientes fragmentados do ZeRO.
-- Requer**custom all-to-all kernels**Os kernels de código aberto do DeepSeek são a implementação de referência.
+- Com**完全分片数据并行（Fully Sharded Data Parallel，FSDP）**互补(阶段 10 · 05) ・・・FSDP 将模型参数分片到各进程,DualPipe 调度跨进程计算,两者可以组合──
+- 兼容 **ZeRO-3**梯度分片──双副本复制的状态记录必须与 ZeRO的分片梯度协同──
+- 需要针对集群拓调优的**自定义全互连内核（Custom All-to-All Kernels）**O projeto de investigação é um dos principais objetivos da investigação.
 
 ```figure
 expert-capacity
 ```
 
-## Usá-lo
+## Use It)
 
-`code/main.py`É um simulador de cronograma de pipeline.`(P, n_micro_batches, schedule)`O sistema de produção de energia de alta velocidade é um sistema de ensino que permite a utilização de uma fase estável para cada um dos sistemas 1F1B, Zero Bubble, DualPipe e DualPipeV.
+`code/main.py`É fluido de água, recebe`(P, n_micro_batches, schedule)`, imprimir 1F1B、Zero Bubble、DualPipe 和 DualPipeV de cada fase de estabilidade utilizável.
 
-O valor do simulador: executá-lo com diferentes contagens de P e micro-batches e observe como a fração da bolha cresce para 1F1B, mas não para DualPipe.
+O valor do simulador é: alterar o número de unidades, observar como a proporção de bolhas 1F1B cresce, enquanto o DualPipe não vai.
 
-Considerações de integração para uma formação real:
+Atenções ao treinamento:
 
-- Escolha uma profundidade paralela ao pipeline que se divide claramente em sua contagem de micro-batches.
-- Certifique-se de que a sua malha paralela de especialistas suporta tudo-a-todo bidirecional.
-- Espera que a primeira vez que o fizeres, queiras uma semana de tempo de depuração no próprio cronograma.
-- Monitore a utilização da GPU por classificação, não apenas agregada.
+- 选择能整除微批次的流水线并行深度──
+- 确保专家并行网格(Mesh)支持双向全互连──DeepSeek 内核可作为参考──
+- 首次使用预计要花一周调试调度本身, estado registros detalhes繁──
+- Prosso monitorizado GPU utilization rate, não apenas olhar para o total.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-dualpipe-planner.md`. Tendo em conta a especificação do cluster de formação (contagem de GPU, topologia, interconexão, forma do modelo), recomenda uma estratégia de paralelismo de canais, o algoritmo de programação a utilizar e a fração de bolhas esperada na escala-alvo.
+本课产 出 `outputs/skill-dualpipe-planner.md` Formas de formação e formação de grupos de especificações (GPU, Número, Toponímia, Conexão e Modelo), que irá sugerir estratégias de fluxo de água, algoritmos de regulação e proporção de bolhas de previsão sob a escala de objetivo.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Corra .`code/main.py`- Não .`(P=8, micro_batches=16, schedule=dualpipe)`E ...`(P=8, micro_batches=16, schedule=1f1b)`Calcule a diferença de utilização da GPU e expresse-a como horas de GPU recuperadas por milhão de tokens de treinamento.
+1. Utilização `(P=8, micro_batches=16, schedule=dualpipe)`和 `(P=8, micro_batches=16, schedule=1f1b)`运行 `code/main.py` calcular a diferença de utilização da GPU, expressando-se em milhões de palavras recebidas por cada treinamento da GPU.
 
-2. Esboçar a tabela de horário para `(P=4, micro_batches=8, schedule=dualpipe)`Marque cada espaço horário com a identificação e direcção do micro lote. Identifique o primeiro espaço horário onde as bolhas estão ausentes.
+2. Manual de desenho`(P=4, micro_batches=8, schedule=dualpipe)`O quadro de regulação. Em cada espaço de tempo, marque as pequenas quantidades de ID e direção, para descobrir a primeira vez que não há espaço de bolhas.
 
-3. Leia a Figura 5 do relatório técnico do DeepSeek-V3 (arXiv:2412.19437). Identifique a janela de sobreposição para o despacho de todos para todos dentro de um pedaço de DualPipe para a frente. Explique como o cronograma de computação o esconde.
+3. 阅读DeepSeek-V3 技术报告(arXiv:2412.19437) 的图 5──找到DualPipe 前向工作块内全互连分发的重叠窗口,解释计算调度如何隐藏它──
 
-4. Calcule o custo de 2x do parâmetro de DualPipe para um modelo denso de 70B com estágios de oleoduto P=8 e um modelo de MoE de 671B com estágios de oleoduto P=16. Mostre por que o custo de um caso de MoE é proporcionalmente menor (a maioria dos parâmetros são especialistas, divididos em um grande grupo de EP).
+4. Diferente cálculo DualPipe em 70B 密模型、P=8 流水线阶段, bem como 671B MoE 模型、P=16 阶段时的两倍参数开销――说明 MoE 情况下开销比例为何较小:大部分参数属于专家,已分成较大的 EP组──
 
-5. Compare DualPipe com Chimera (um agendador bidirecional concorrente a partir de 2021). Identifique as duas propriedades específicas que DualPipe acrescentou que a Chimera não tinha, usando a Seção 3.4 do papel como referência.
+5. Em seu artigo, o artigo 3.4.o, refere-se ao aumento do DualPipe e à Chimera.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Pipeline bubble | "Idle time per rank" | GPU cycles wasted because a pipeline stage is waiting for its input or gradient |
-| 1F1B | "Default pipeline schedule" | One forward / one backward interleaved scheduling; the baseline DualPipe beats |
-| Zero Bubble | "Sea AI Lab 2023" | Splits backward into B (input gradient) and W (weight gradient); almost fully tightens the pipeline |
-| DualPipe | "DeepSeek-V3 schedule" | Bidirectional pipeline + compute-comm overlap; bubbles do not grow with micro-batch count |
-| DualPipeV | "Cut-in-half" | V-shape refinement that drops the 2x parameter replication at the cost of slightly larger bubbles |
-| Chunk | "Unit of pipeline work" | A forward or backward pass of one micro-batch through one pipeline stage |
-| All-to-all dispatch | "Send tokens to experts" | Cross-node comm that routes tokens to their assigned MoE experts |
-| All-to-all combine | "Bring expert outputs back" | Cross-node comm that gathers expert outputs after the MLP |
-| Expert Parallelism (EP) | "Experts across GPUs" | Shards MoE experts across ranks so different GPUs hold different experts |
-| Pipeline Parallelism (PP) | "Layers across GPUs" | Shards model layers across ranks; the dimension DualPipe schedules |
-| Bubble fraction | "Wasted GPU time" | (bubble_time / total_time); the fraction DualPipe drives toward zero |
+| 流水线气泡（Pipeline Bubble） | “各进程空闲时间” | 流水线阶段等待输入或梯度而浪费的 GPU 周期 |
+| 一前向一反向（One Forward One Backward，1F1B） | “默认流水线调度” | 交错执行一次前向和一次反向，是 DualPipe 对比的基线 |
+| Zero Bubble | “Sea AI Lab 2023” | 将反向拆为 B（输入梯度）和 W（权重梯度），几乎填满流水线 |
+| DualPipe | “DeepSeek-V3 调度” | 双向流水线加计算通信重叠，气泡不随微批次数增长 |
+| DualPipeV | “减半” | V 形改进，去掉两倍参数复制，代价是气泡稍大 |
+| 工作块（Chunk） | “流水线工作单元” | 一个微批次经过一个流水线阶段的一次前向或反向 |
+| 全互连分发（All-to-All Dispatch） | “把词元送给专家” | 将词元路由到指定 MoE 专家的跨节点通信 |
+| 全互连合并（All-to-All Combine） | “取回专家输出” | MLP 后收集专家输出的跨节点通信 |
+| 专家并行（Expert Parallelism，EP） | “专家分布在各 GPU” | 将 MoE 专家分片到各进程，让不同 GPU 保存不同专家 |
+| 流水线并行（Pipeline Parallelism，PP） | “层分布在各 GPU” | 将模型层分片到各进程，是 DualPipe 调度的维度 |
+| 气泡比例（Bubble Fraction） | “浪费的 GPU 时间” | (bubble_time / total_time)，DualPipe 将其推向零 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [DeepSeek-AI — DeepSeek-V3 Technical Report (arXiv:2412.19437), Section 3.3.2 and Figure 5](https://arxiv.org/abs/2412.19437) a referência principal de DualPipe
-- [DeepSeek — DualPipe GitHub repository](https://github.com/deepseek-ai/DualPipe) a implementação de referência de código aberto, incluindo o modo DualPipeV (Cut-in-half)
-- [Qi et al. — Zero Bubble Pipeline Parallelism (arXiv:2401.10241, Sea AI Lab 2023)](https://arxiv.org/abs/2401.10241) O antecessor da Bolha Zero
-- [Sea AI Lab — DualPipe could be better without the Dual](https://sail.sea.com/blog/articles/63) a análise DualPipeV que informou o modo de desativação do EP da DeepSeek
-- [Narayanan et al. — PipeDream / 1F1B (arXiv:1806.03377, 2018-2021)](https://arxiv.org/abs/1806.03377) o calendário 1F1B comparado com o DualPipe
-- [Huang et al. — GPipe (arXiv:1811.06965, 2018)](https://arxiv.org/abs/1811.06965) o problema original de paralelismo de papel e bolha
+- [DeepSeek-AI：DeepSeek-V3 技术报告（arXiv:2412.19437），第 3.3.2 节和图 5](https://arxiv.org/abs/2412.19437):DualPipe  principal referência:
+- [DeepSeek：DualPipe GitHub 仓库](https://github.com/deepseek-ai/DualPipe)O modelo de dupla-pipe V (Cut-in-half) é um modelo de dupla-pipe V (Cut-in-half).
+- [Qi 等人：零气泡流水线并行（arXiv:2401.10241，Sea AI Lab 2023）](https://arxiv.org/abs/2401.10241)A "Bubá Zero"
+- [Sea AI Lab：去掉 Dual 后，DualPipe 可以更好](https://sail.sea.com/blog/articles/63): promover DeepSeek 关闭 EP 模式设计的 DualPipeV 分析──
+- [Narayanan 等人：PipeDream / 1F1B（arXiv:1806.03377，2018–2021）](https://arxiv.org/abs/1806.03377)O que é o "DualPipe"
+- [Huang 等人：GPipe（arXiv:1811.06965，2018）](https://arxiv.org/abs/1811.06965)O que é o problema?

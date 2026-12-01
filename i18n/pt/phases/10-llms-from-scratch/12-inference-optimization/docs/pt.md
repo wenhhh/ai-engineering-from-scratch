@@ -1,257 +1,257 @@
-# Optimização da inferência
+# 推理优化(Optimização de inferência)
 
-> Duas fases definem a inferência do LLM. Prefill processa o seu prompt em paralelo - computacional. Decode gera tokens um a cada vez - com memória. Cada otimização visa um ou ambos.
+> O modelo de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 10, Lessons 01-08 (Transformer architecture, attention)
-**Time:** ~120 minutes
+**Prerequisites:** 阶段 10，第 01-08 课（Transformer 架构、注意力）
+**Time:** ~120 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Implementar KV-cache para eliminar o cálculo redundante durante a geração de tokens autoregressivos
-- Explique as fases de preenchimento versus decodificação da inferência do LLM e por que cada um tem gargalos de engarrafamento diferentes (computação vs memória)
-- Implementar conceitos de batch contínuo e PagedAttention para maximizar a utilização de GPU sob solicitações simultâneas
-- Comparar técnicas de otimização de inferências (cache KV, descodificação especulativa, atenção flash) e as suas compensações de rendimento/latença
+- 实现键值缓存(Key-value Cache,KV Cache), eliminar auto-regresso
+- 解释大语言模型推理的预填充和解码阶段, bem como por que ambos têm diferentes botelhos (计算限制和内存限制)
+- 实现连续批处理(Continuous Batching) con分页注意力(PagedAttention) conceito, em并发请求下最大化 GPU utilization rate
+- Comparar o teor de optimização técnica ([[keyvalue缓存]], [[推测解码]], FlashAttention) e sua densidade e o peso de atraso
 
-## O problema
+## 问题(O problema)
 
-Você implementa Llama 3 70B em GPUs 4xA100. Um único usuário recebe ~50 tokens por segundo. Sinta-se rápido. Então 100 usuários atingem o endpoint simultaneamente. A capacidade de transferência cai para 3 tokens / segundo / usuário. Sua conta de GPU de US $ 25,000 / mês está prestando respostas mais lentas do que um tipo humano.
+Você está em 4 张 A100 GPU 上部署 Llama 3 70B── utilizador individual obtém cerca de 50 palavras por segundo, parece muito rápido── em seguida, 100 utilizadores visitam o ponto de terminação simultaneamente, a produção diminui para cada utilizador por segundo 3 palavras── você paga 25 mil dólares por mês por GPU 费用, responder a velocidade de um usuário que escreve ainda mais lentamente──
 
-O modelo em si não muda entre 1 utilizador e 100 utilizadores. Os mesmos pesos, a mesma arquitetura, a mesma matemática. O que muda é a forma como agendamos o trabalho. A inferência ingênua desperdiça 90%+ do computador disponível da GPU. Um usuário esperando por token 47 mantém um lote inteiro aberto enquanto o bus de memória da GPU fica ocioso entre os matmuls. Enquanto isso, a solicitação de 2.000 tokens de um novo usuário poderia preencher esse tempo morto com computação útil.
+De 1 usuário a 100 usuários, o modelo em si não mudou: o peso, a estrutura e o cálculo matemático são os mesmos. A mudança é o método de regulação de trabalho. O gasto de um simples Conselho é superior a 90% do GPU disponível.
 
-Isto não é um problema de escalagem. É um problema de agendamento. As técnicas desta lição - cache KV, batch contínuo, PagedAttention, decodificação especulativa, prefixo cache - são o que separa um$25k/month inference bill from a $5k/mês, um que serve o mesmo tráfego.
+Não é uma questão de expansão, mas de regulação. Este curso apresenta o valor-chave de cache, contínua bateria de processamento, PagedAttention, de avaliação de código e de tecnologia de cache, que determina o seu cálculo mensal de cálculo quando o mesmo tráfego de serviços é realizado.$25k 还是 $5k.
 
-O vLLM que serve Llama 3 70B em 4xA100-80GB atinge ~50 tokens / segundo / usuário em baixa concurência e suporta 15-25 TPS / usuário em 100 solicitações simultâneas através de batches contínuos e PagedAttention. Sem essas otimizações, o mesmo hardware atende 5 TPS / usuário nessa concurência. As mesmas GPUs, o mesmo modelo, 4x o throughput.
+VLLM em 4 张 A100-80GB 上部署 Llama 3 70B,低并发时每用户每秒约获得50个词元; através de contínua bateria com PagedAttention, em 100 个并发请求仍能维持每用户每秒15-25个词元(Token per Second,TPS) ⋅没有这些优化,相同硬件在该并发量下只能提供每用户5 TPS──同样的GPU、同样的模型,吞吐量却差4倍──
 
-## O conceito
+## 概念(O conceito)
 
-### Preencher versus Decodificar
+### Preenchimento vs decodificação)
 
-Cada pedido de inferência de LLM tem duas fases distintas.
+Cada grande modelo de linguagem tem duas fases diferentes.
 
-**Prefill**processar todo o prompt de entrada. Todos os tokens são conhecidos, então a atenção pode ser calculada em paralelo em toda a sequência completa. Esta é uma grande multiplicação de matriz - núcleos de GPU permanecem ocupados. O gargalo de engarrafamento é calcular: quantos FLOPS seu hardware pode entregar por segundo. Um A100 faz 312 TFLOPS (BF16). Prefill para um prompt de 4.096 tokens em um modelo 70B leva ~ 400ms em um único A100.
+**预填充（Prefill）**处理完整输入提示词――所有词元都已知,因此可以在整个序列上并行计算注意力――这是大型矩阵乘法,GPU 核心保持忙碌――瓶是计算:硬件每秒能提供多少浮点运算(Floating-point Operations per Second,FLOPS) ・A100 的BF16 算力为 312 TFLOPS――在单张A100 上,70B 模型处理 4,096 词元提示词的预充需要400ms――
 
-**Decode**gera tokens de saída um a cada vez. Cada novo token atende a todos os tokens anteriores, mas apenas um token é produzido por passagem avançada. As matrizes de peso têm o mesmo tamanho que durante o preenchimento, mas você está multiplicando-as por um único vetor em vez de uma matriz. Os núcleos da GPU terminam em microsecondas, e esperam que o próximo lote de pesos chegue da memória. O gargalo é a largura de banda da memória: a rapidez com que você pode transmitir pesos de modelos do HBM para as unidades de computação. Um A100 tem 2 TB/s de largura de banda. Um modelo 70B em FP16 é de 140 GB. Ler o modelo completo uma vez leva 70 segundos - é o seu piso para um único passo de decodificação.
+**解码（Decode）**Uma vez gerada uma saída de palavras. Cada nova palavra segue todas as palavras anteriores, mas cada vez que se transmite apenas uma palavra. A massa do peso é igual ao preenchimento, apenas agora multiplicada com a massa do único veículo, e não com a massa do mesmo. O núcleo GPU termina o cálculo em microsecondas, e depois espera que o próximo lote de peso seja transferido de memória para memória.
 
 ```mermaid
 graph LR
-    subgraph "Prefill (compute-bound)"
-        P1["All prompt tokens"] --> P2["Parallel attention"]
-        P2 --> P3["Full matmul utilization"]
+    subgraph "预填充（Prefill，计算受限）"
+        P1["全部提示词词元"] --> P2["并行注意力"]
+        P2 --> P3["充分利用矩阵乘法"]
     end
 
-    subgraph "Decode (memory-bound)"
-        D1["One token at a time"] --> D2["Sequential generation"]
-        D2 --> D3["Waiting on memory reads"]
+    subgraph "解码（Decode，内存受限）"
+        D1["一次一个词元"] --> D2["串行生成"]
+        D2 --> D3["等待内存读取"]
     end
 
     P3 --> D1
 ```
 
-O **ops:byte ratio**(também chamado de intensidade aritmética) capta esta compensação.
+**运算字节比（Ops:byte Ratio）**Também se chama de algoritmo intensidade (Arithmetic Intensity), o que significa que o peso é de cada um dos números.
 
 ```
 ops:byte ratio = FLOPs per token / bytes read from memory
 ```
 
-Durante o preenchimento com um lote de 4.096 tokens, você executa ~ 4.096 operações de multiplicação acumulada por peso carregado. A relação é alta - você está computação-ligado. Durante o decodificação com tamanho de lote 1, você executa ~ 1 operação por peso carregado. A relação é baixa - você está com memória-ligada.
+Preencher um lote de 4.096 palavras-quadros, por carga em um peso, aproximadamente executar 4.096 vezes multiplicadas, proporção alta, portanto, recebe cálculo limitado.
 
-A ideia fundamental: *decode é ligado à memória porque você lê todo o modelo para produzir um único token*. Cada otimização abaixo ou reduz o que você lê, aumenta o lote de tokens processados por leitura, ou evita leituras inteiramente.
+O conhecimento central é: * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
 
-### Caches de KV
+### 键值缓存(KV Cache)
 
-Durante a atenção, a consulta de cada token atende aos vetores de chave e valor de cada token anterior. Sem armazenamento em cache, gerar token N requer recomputar a projeção de chave e valor para todos os tokens anteriores N-1.
+Atenção ao cálculo, cada palavra em questão (query) de atenção a todas as palavras anteriores (key) e valor (valor) de volume (volume) Não há caixas, geração de N 个词元需要重新计算前 N-1 个词元的关键值投投投―― geração de 2 个词元时投投 1, geração de 3 个时再次投投, geração de 4 个时再次投投―― até 1000 个词元时, 1 个词元已投投了999次――
 
-O cache KV armazena as projeções de chave e valor de todos os tokens anteriores. Ao gerar token N, você só calcula a chave e o valor para token N, e depois concatená-los com o K/V em cache dos tokens 1 a N-1.
+键值缓存保存所有前词元的键值投投影──生成第 N 个词元时,只计算第 N 个词元的键和值,再与第 1 到 N-1 个词元的缓存 K/V 拼接──
 
 ```mermaid
 graph TD
-    subgraph "Without KV Cache"
-        A1["Token 5: recompute K,V for tokens 1-4"]
-        A2["Token 6: recompute K,V for tokens 1-5"]
-        A3["Token 7: recompute K,V for tokens 1-6"]
+    subgraph "不使用键值缓存（KV Cache）"
+        A1["词元 5：重算词元 1-4 的 K,V"]
+        A2["词元 6：重算词元 1-5 的 K,V"]
+        A3["词元 7：重算词元 1-6 的 K,V"]
     end
 
-    subgraph "With KV Cache"
-        B1["Token 5: compute K5,V5, read K1-4,V1-4 from cache"]
-        B2["Token 6: compute K6,V6, read K1-5,V1-5 from cache"]
-        B3["Token 7: compute K7,V7, read K1-6,V1-6 from cache"]
+    subgraph "使用键值缓存（KV Cache）"
+        B1["词元 5：计算 K5,V5，从缓存读取 K1-4,V1-4"]
+        B2["词元 6：计算 K6,V6，从缓存读取 K1-5,V1-5"]
+        B3["词元 7：计算 K7,V7，从缓存读取 K1-6,V1-6"]
     end
 ```
 
-**Memory formula for KV cache:**
+**键值缓存的内存公式（Memory Formula for KV Cache）：**
 
 ```
 KV cache size = 2 * num_layers * num_kv_heads * head_dim * seq_len * bytes_per_param
 ```
 
-Para o Llama 3 70B (80 camadas, 8 cabeças de KV com GQA, cabeça_dim=128, BF16):
+对于 Llama 3 70B(80 层,采用分组查询注意力 GQA 的 8 个键值头,head_dim=128,BF16):
 
 ```
-per token: 2 * 80 * 8 * 128 * 2 bytes = 327,680 bytes = 320 KB
-at 4,096 tokens: 320 KB * 4,096 = 1.28 GB
-at 128K tokens: 320 KB * 131,072 = 40 GB
+每词元（Per Token）: 2 * 80 * 8 * 128 * 2 bytes = 327,680 bytes = 320 KB
+4,096 词元时: 320 KB * 4,096 = 1.28 GB
+128K 词元时: 320 KB * 131,072 = 40 GB
 ```
 
-Uma única conversa de contexto de 128K para Llama 3 70B consome 40 GB de cache KV - metade da memória do A100. Com 100 usuários simultâneos em tokens 4K cada, o cache KV sozinho requer 128 GB. É por isso que o gerenciamento do cache KV é o desafio central da otimização de inferências.
+Llama 3 70B de 128K em uma única versão. Este é o motivo pelo qual o gerenciamento de cache de valores-chave se tornou um dos desafios da teoria de otimização do núcleo central.
 
-### Batchamento contínuo
+### 连续批处理 (contínua distribuição de lote)
 
-A batchagem estática espera até que um lote de pedidos N chegue, os processe juntos e espera até que *all* termine antes de aceitar novos pedidos. Se uma solicitação precisa de 500 tokens e outra precisa de 10, a solicitação curta fica ociosa por 490 passos de decodificação depois de terminar.
+静态批处理(Static Batching) Esperar N 个请求到齐,再一起处理,并在*全部*完成后才接收新请求――如果一个请求需要500个词元,另一个只需要10个词元,那么短请求完成后,它的槽位还需要置490个解码步骤――
 
-Batch contínuo (também chamado batch de nível de iteração) inserir novas solicitações no lote assim que qualquer solicitação é concluída. O lote é reevaluado em cada passo de decodificação. Uma solicitação que termina após 10 tokens é imediatamente substituída por uma solicitação de espera.
+连续批处理也称代级批处理(Iteration-level Batching), em任一请求完成后立即将新请求插入批中──每个解码步骤都将重新评估批次──生成 10个词元后完成的请求会立即被等待中的请求替换──
 
 ```mermaid
 sequenceDiagram
     participant GPU
-    participant R1 as Request 1 (50 tokens)
-    participant R2 as Request 2 (10 tokens)
-    participant R3 as Request 3 (30 tokens)
-    participant R4 as Request 4 (waiting)
+    participant R1 as 请求 1（50 词元）
+    participant R2 as 请求 2（10 词元）
+    participant R3 as 请求 3（30 词元）
+    participant R4 as 请求 4（等待中）
 
-    Note over GPU: Static batching
-    GPU->>R1: Process batch [R1, R2, R3]
-    Note over R2: R2 done at step 10
-    Note over R2: Wasting 40 steps...
-    Note over R3: R3 done at step 30
-    Note over R3: Wasting 20 steps...
-    GPU->>R4: Finally start R4 at step 50
+    Note over GPU: 静态批处理（Static Batching）
+    GPU->>R1: 处理批次 [R1, R2, R3]
+    Note over R2: R2 在第 10 步完成
+    Note over R2: 浪费 40 步……
+    Note over R3: R3 在第 30 步完成
+    Note over R3: 浪费 20 步……
+    GPU->>R4: 第 50 步终于开始 R4
 
-    Note over GPU: Continuous batching
-    GPU->>R1: Process batch [R1, R2, R3]
-    Note over R2: R2 done at step 10
-    GPU->>R4: Insert R4 at step 11
-    Note over R3: R3 done at step 30
+    Note over GPU: 连续批处理（Continuous Batching）
+    GPU->>R1: 处理批次 [R1, R2, R3]
+    Note over R2: R2 在第 10 步完成
+    GPU->>R4: 第 11 步插入 R4
+    Note over R3: R3 在第 30 步完成
 ```
 
-A melhoria da capacidade de produção depende de quanto os comprimentos de saída variam. Com comprimentos uniformes, batch contínuo coincide com batch estático. Com comprimentos variáveis (o caso comum), batch contínuo pode fornecer 2-5 vezes maior capacidade de produção porque slots de GPU nunca ficam vazios.
+ Melhoria da tomada depende da diferença de tamanho de saída
 
-### PagedAttention
+### 分页注意力(PageAttention)
 
-O cache KV para cada solicitação é um bloco contíguo de memória. Quando as solicitações chegam e saem, fragmentos de memória - exatamente como a fragmentação de RAM em sistemas operacionais. Uma solicitação de token 4K precisa de 1,28 GB contíguo. Mesmo que você tenha 2 GB de total livre, você pode não ter 1,28 GB *contiguous*. Você perde memória ou rejeita a solicitação.
+Cada pedido de cache de valor chave é um bloco de memória continuada. Com a chegada e o fim da solicitação, a memória ocorre fragmentarização, como em um sistema operacional, um pedaço de RAM.
 
-PagedAttention (de vLLM) aplica memória virtual de estilo OS para o cache KV. Em vez de alocar um bloco contíguo por solicitação, alocou "páginas" de tamanho fixo (normalmente 16 tokens cada). As páginas podem estar em qualquer lugar na memória física da GPU. Uma tabela de página mapeia as posições lógicas de sequência de cada solicitação para locais físicos da página.
+A partir de vLLM, PagedAttention irá aplicar a memória virtual do sistema operacional à cache de valores-chave. Não é aplicada a cada pedido para distribuir blocos continuos, mas para distribuir o tamanho fixo de páginas.
 
 ```mermaid
 graph TD
-    subgraph "Contiguous allocation"
-        C1["Request A: 2GB block"]
-        C2["[free: 0.5GB]"]
-        C3["Request B: 1GB block"]
-        C4["[free: 1.5GB -- but fragmented]"]
+    subgraph "连续分配（Contiguous Allocation）"
+        C1["请求 A：2GB 块"]
+        C2["[空闲：0.5GB]"]
+        C3["请求 B：1GB 块"]
+        C4["[空闲：1.5GB，但已碎片化]"]
     end
 
     subgraph "PagedAttention"
-        P1["Page pool: 256 pages of 16 tokens each"]
-        P2["Request A: pages 3,7,12,45,88..."]
-        P3["Request B: pages 1,4,9,22,67..."]
-        P4["No fragmentation, no waste"]
+        P1["页池：256 页，每页 16 个词元"]
+        P2["请求 A：页 3,7,12,45,88..."]
+        P3["请求 B：页 1,4,9,22,67..."]
+        P4["无碎片、无浪费"]
     end
 ```
 
-PagedAttention também permite **copy-on-write**Para prefixos compartilhados. Se 50 solicitações compartilham o mesmo prompt do sistema, as páginas de cache KV para esse prompt do sistema são armazenadas uma vez e referenciadas por todas as 50 solicitações. Somente quando uma solicitação diverge (mensagens de usuário diferentes) obtém suas próprias páginas. Isso reduz o uso de memória drasticamente para aplicativos com solicitações do sistema compartilhadas.
+PagedAttention também apoiar o compartilhamento**写时复制（Copy-on-write）**Se 50 solicitações compartilham o mesmo sistema de mensagens, este número de mensagens de dados do sistema de mensagens de dados só sobrevive uma vez, e todas as 50 solicitações fazem uma referência.
 
-O vLLM relata desperdício de memória quase zero (~4% vs ~60-80% em alocação ingênua) através da PagedAttention.
+O relatório vLLM  relatório,PagedAttention faz com que o gasto de memória seja de cerca de 0,4%, enquanto a distribuição simples é de cerca de 60-80%──
 
-### Descrição especulativa
+### 推测解码(Descodificação especulativa)
 
-O decodificação é lento porque é sequencial - você gera um token, dá-lo de volta, gera o próximo. Mas e se você pudesse adivinhar os próximos 5 tokens a baixo custo, e depois verificá-los todos de uma só vez?
+O código lento é porque ele faz uma sequência de execução: gera uma palavra, entra, reencarna para a próxima.
 
-A descodificação especulativa usa um pequeno e rápido**draft model**Para gerar tokens candidatos K. O grande **target model**Então processar todos os candidatos K em uma única passagem avançada (que parece um prefill - paralelo, computacional, eficiente). Se o modelo-alvo concorda com as previsões do modelo-projeto, você aceita todos os tokens K no momento de uma passagem avançada-alvo. Se ele discorda na posição j, você aceita tokens 1 a j-1 e descartar o resto.
+推测解码用小而快的**草稿模型（Draft Model）**生成 K 个候选词元,再由大型**目标模型（Target Model）**Em um modelo de propagação, é como preencher todos os K 个候选, que se faz com que o modelo de propagação seja aceito em um único período de tempo.
 
 ```mermaid
 graph LR
-    D["Draft model (1B)"] -->|"Generate 5 tokens<br/>~5ms"| C["Candidates: the cat sat on the"]
-    C --> T["Target model (70B)"]
-    T -->|"Verify all 5 in one pass<br/>~70ms"| V{"Match?"}
-    V -->|"4 of 5 match"| A["Accept 4 tokens in 75ms<br/>vs 280ms sequential"]
-    V -->|"Mismatch at pos 5"| R["Reject token 5<br/>Resample from target"]
+    D["草稿模型（Draft Model，1B）"] -->|"生成 5 个词元<br/>~5ms"| C["候选词元： the cat sat on the"]
+    C --> T["目标模型（Target Model，70B）"]
+    T -->|"一次验证全部 5 个<br/>~70ms"| V{"匹配？"}
+    V -->|"5 个中 4 个匹配"| A["75ms 接受 4 个词元<br/>串行需 280ms"]
+    V -->|"第 5 个位置不匹配"| R["拒绝词元 5<br/>从目标模型重新采样"]
 ```
 
-A aceleração depende do **acceptance rate**Para um Llama 3 8B elaboração para Llama 3 70B, taxas de aceitação de 70-85% são típicas da linguagem natural. Isso se traduz em 2-3x decodificação de velocidade.
+A velocidade depende**接受率（Acceptance Rate）**, é a frequência de preconceito do esboço com o modelo-objetivo.
 
-Três abordagens para a descodificação especulativa:
+推测解码的三种方法:
 
-| Method | Draft source | Acceptance rate | Overhead |
+| 方法 | 草稿来源 | 接受率 | 开销 |
 |--------|-------------|-----------------|----------|
-| Draft-target (Leviathan et al.) | Separate small model | 70-85% | Draft model memory |
-| EAGLE (Li et al.) | Lightweight head on target | 75-90% | ~1% extra parameters |
-| N-gram lookup | Token n-gram table | 40-60% | Negligible |
+| 草稿与目标（Draft-target，Leviathan 等） | 独立小模型 | 70-85% | 草稿模型内存 |
+| EAGLE（Li 等） | 目标模型上的轻量头 | 75-90% | 约 1% 额外参数 |
+| n 元语法查找（N-gram Lookup） | 词元 n 元语法表 | 40-60% | 可忽略 |
 
-**EAGLE**Treina uma pequena cabeça autoregressiva no topo dos estados ocultos do modelo alvo. Ele prevê a incorporação do próximo token usando as características da segunda a última camada do modelo alvo. Como opera nas próprias representações do modelo alvo (não de um modelo separado), atinge taxas de aceitação mais altas com memória extra mínima. A EAGLE-2 adiciona uma árvore de rascunho dinâmica que ajusta a contagem dos candidatos com base no contexto.
+**EAGLE**Em um modelo de meta, o autoregressivo pode ser um líder de auto-regressão, que utiliza o modelo de meta para fazer um segundo plano de projeção.
 
-**N-gram speculative decoding**mantém uma tabela de n-gram continuidades do contexto atual ou um corpus pré-construído. Se o projeto coincide com o que apareceu antes na mesma conversa (patrões repetitivos, código, saída estruturada), ele dispara com zero gastos gerais da rede neural.
+**n 元语法推测解码（N-gram Speculative Decoding）**维护一张来自当前上下文或预建语料的 n 元语法续接表―― Se o esboço se adequar ao mesmo conteúdo que apareceu anteriormente, por exemplo, o modelo de repetição, código ou saída estruturada, é possível que a rede seja distribuída em zero.
 
-A descodificação especulativa é * matematicamente exata * - a distribuição de saída é idêntica à distribuição do modelo-alvo. Não é uma aproximação. A etapa de verificação garante que cada token aceito tenha exatamente a probabilidade que o modelo-alvo teria atribuído.
+推测解码在*数学精确*, distribuição de saída e distribuição do modelo-objetivo são completamente iguais, não são quase similares.
 
-### Prefixo Cachado
+### 前缓存(Prefixo Caching)
 
-Muitas solicitações compartilham o mesmo prefixo. Um chatbot sistema de solicitação. Um bloco de contexto RAG. Um conjunto de exemplos de algumas fotos. Sem cache de prefixos, cada solicitação recompõe o cache KV para esses tokens compartilhados a partir do zero.
+Muitos pedidos de partilha do mesmo, por exemplo, o sistema de palavras de ordem do chat em um dispositivo, o processo de aumento de gerar o RAG em um bloco de texto abaixo, o pequeno conjunto de exemplos de dados, e cada pedido deve ser recalcado a partir de zero para o valor-chave dos dados de partilha.
 
-O prefixo cache armazena o cache KV para prefixos comuns e o reutiliza em todas as solicitações. Quando uma nova solicitação chega com um prefixo conhecido, o sistema copia (ou referências) as entradas KV em cache e calcula apenas o KV para o sufixo único.
+O sistema de cópia ou citação de um item de valor de chave do caixe já foi feito, calcula apenas o valor de chave do caixe anterior.
 
-Para um sistema de 2.000 tokens compartilhado em todas as solicitações, o cache de prefixos elimina ~400ms de prefill por solicitação. A 100 solicitações/segundo, isso economiza 40 segundos de computação de GPU por segundo - mais de uma GPU de trabalho.
+Se todos os pedidos compartilham 2.000 词元的系统提示词,前缓存可为每一个请求省省约400ms 预填充──每秒100 请求时,每秒能节省40秒 GPU 计算,超过一张 GPU 的工作量──
 
-A RadixAttention da SGLang implementa o cache de prefixos com uma árvore de radix (trie) que indexa prefixos por seu conteúdo de token. Qualquer solicitação que corresponda a um prefixo armazenado recebe seu cache KV gratuitamente. A árvore permite a correspondência parcial de prefixos - se você compartilhar 1.500 dos 2.000 tokens de prefixos com uma entrada caché, você reutiliza esses 1.500 e recompõe apenas 500.
+SGLang's RadixAttention Utilize基数树(Radix Tree, também chamado Trie) implementar pré缓存, de acordo com o pre词元内容索引前──匹配已存在前的请求无需计算即可获得相应键值缓存──树还支持部分前匹配: Se um 2.000 词元前 tiver 1.500 词元与缓存条目相同,就复用这1,500 个,只重算剩余500 个──
 
-### Motores de interferência
+### 推理引擎(Motores de inferência)
 
-Três motores dominam a produção LLM servindo:
+O produto é gerado por três motores:
 
-| Engine | Key innovation | Best for |
+| 引擎 | 关键创新 | 最适合 |
 |--------|---------------|----------|
-| vLLM | PagedAttention, continuous batching | General-purpose serving, highest compatibility |
-| SGLang | RadixAttention (prefix caching), structured generation | Multi-turn chatbots, constrained decoding |
-| TensorRT-LLM | NVIDIA kernel fusion, FP8 quantization | Maximum single-GPU throughput on NVIDIA hardware |
+| vLLM | PagedAttention、连续批处理 | 通用服务、最高兼容性 |
+| SGLang | RadixAttention（前缀缓存）、结构化生成 | 多轮聊天机器人、约束解码 |
+| TensorRT-LLM | NVIDIA 内核融合、FP8 量化 | NVIDIA 硬件上的最大单 GPU 吞吐量 |
 
-**vLLM**É o ponto de partida padrão. Suporta a maior gama de modelos, é executado em qualquer fornecedor de GPU (NVIDIA, AMD, Intel), e atinge uma alta capacidade através de PagedAttention + batching contínuo. A API compatível com o OpenAI significa que você pode colocá-lo como substituto para qualquer chamada de API do OpenAI.
+**vLLM**É um ponto de partida de acordo. Ele suporta o modelo mais amplo, operando em todos os fabricantes de GPUs (NVIDIA, AMD, Intel), através de PagedAttention e de contínuo batch processamento para alcançar forte capacidade de produção.
 
-**SGLang**Construído sobre as mesmas bases que o vLLM, mas adicionando RadixAttention para cache de prefixos e uma linguagem específica de domínio para programas estruturados de LLM. Se a sua carga de trabalho envolve conversas de várias voltas, uso de ferramentas ou decodificação restrita (saída JSON, geração regex-guidada), SGLang geralmente supera o vLLM em 2-5 vezes através da reutilização de prefixos.
+**SGLang**Baseado em uma base semelhante à vLLM, aumentou a RadixAttention para o cache de pré-expressão, bem como para a linguagem especializada em áreas de programação de modelos de grandes linguagens estruturadas (Domain-Specific Language, DSL) ⋅ Se o trabalho envolve várias rotas de diálogo, uso de ferramentas ou restrições de código (JSON) ⋅ output ⋅ normal expressão de gerenciamento), o SGLang 往往可通过前重用获得高于vLLM 2-5 倍的性能──
 
-**TensorRT-LLM**Ele combina operações (atenção + linear + ativação em um kernel), usa FP8 em GPUs H100 e se integra com o NVIDIA Triton Inference Server para implantação de produção.
+**TensorRT-LLM**O modelo será composto para o GPU da NVIDIA interno e interno. Ele irá integrar o cálculo, colocar a atenção, a mudança linear e a ativação em um núcleo interno, usar FP8 no H100, e integrar o NVIDIA Triton Inference Server para realizar a implantação de produção.
 
-Números do mundo real para Llama 3 70B (4xA100-80GB, BF16):
+Llama 3 70B 的实际数值(4 张 A100-80GB,BF16):
 
-| Metric | vLLM | SGLang | TensorRT-LLM |
+| 指标 | vLLM | SGLang | TensorRT-LLM |
 |--------|------|--------|---------------|
-| Throughput (1 user) | ~50 TPS | ~55 TPS | ~65 TPS |
-| Throughput (100 users) | ~2,500 total TPS | ~3,200 total TPS | ~3,000 total TPS |
-| Time to first token | ~400ms | ~300ms (prefix hit) | ~350ms |
-| Max context | 128K | 128K | 128K |
+| 吞吐量（1 个用户） | ~50 TPS | ~55 TPS | ~65 TPS |
+| 吞吐量（100 个用户） | 总计 ~2,500 TPS | 总计 ~3,200 TPS | 总计 ~3,000 TPS |
+| 首词元时间 | ~400ms | ~300ms（前缀命中） | ~350ms |
+| 最大上下文 | 128K | 128K | 128K |
 
-### O framework de operações:byte
+### 运算字节比框架 (Ops:Byte Framework)
 
-O op:byte ratio diz-lhe se você está computacional ou com memória, o que determina quais são as otimizações que importam.
+没有测量,就无法优化――运算字节比告诉你当前受计算限制还是受内存限制,从而决定哪些优化有效――
 
 ```
-Compute roof: peak FLOPS of the GPU
-Memory roof:  peak bandwidth * ops:byte ratio
+计算上限（Compute Roof）：GPU 峰值 FLOPS
+内存上限（Memory Roof）：peak bandwidth * ops:byte ratio
 ```
 
-Quando ops:byte é baixo (decodificação, pequenos lotes), você bate no teto de largura de banda de memória. Adicionar mais computação (horário mais alto, mais núcleos) não ajuda. Você precisa reduzir leituras de memória (quantização, compressão de cache KV) ou aumentar o tamanho do lote para amortizar leituras em trabalho mais útil.
+运算字节比较低 (?? 解码、小批次) 当,会触及内存带宽上限. 增加算力,例如提高频率或核心数量,没有帮助.
 
-Quando ops:byte é alto (prefill, grandes lotes), você bate no telhado da computação. Otimizar a largura de banda da memória não ajuda. Você precisa de GPUs mais rápidas, fusão do kernel ou precisão reduzida para espremer mais FLOPS.
+运算字节比较高 (预填充、大批次) 当,会触及计算上限――优化内存带宽没有帮助――你需要更快的GPU、内核融合 (内核融合) 或降低精度,以获得更多的FLOPS――
 
-| Scenario | ops:byte | Bound | Optimize with |
+| 场景 | ops:byte | 瓶颈 | 优化手段 |
 |----------|----------|-------|---------------|
-| Prefill, batch=1 | ~4,096 | Compute | Kernel fusion, FP8 |
-| Decode, batch=1 | ~1 | Memory | Quantization, KV compression |
-| Decode, batch=32 | ~32 | Memory | Larger batch, continuous batching |
-| Decode, batch=256 | ~256 | Transitioning | Both matter |
-| Decode, batch=1024 | ~1,024 | Compute | Kernel fusion, tensor parallelism |
+| 预填充，batch=1 | ~4,096 | 计算 | 内核融合、FP8 |
+| 解码，batch=1 | ~1 | 内存 | 量化、键值压缩 |
+| 解码，batch=32 | ~32 | 内存 | 更大批次、连续批处理 |
+| 解码，batch=256 | ~256 | 过渡中 | 两者都重要 |
+| 解码，batch=1024 | ~1,024 | 计算 | 内核融合、张量并行（Tensor Parallelism） |
 
-O ponto de crossover na A100 é em torno de ops:byte = 156 (312 TFLOPS / 2 TB/s). abaixo de 156, você está ligado à memória. acima de 156, você está ligado à computação. Batch contínuo empurra o decodificação para esse crossover, embalagem de mais tokens por iteração.
+A100 de ponto de transferência cerca de ops:byte = 156(312 TFLOPS / 2 TB/s) ⋅ inferior a 156 ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅                                                                                                                                                                                             
 
 ```figure
 context-window-slide
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: Cachagem KV a partir do zero
+### 第 1 步: desde zero实现键值缓存(Passo 1: KV Cache do zero)
 
-Construímos um cache KV multi-head que armazena projeções de chave e valor por camada, por cabeça, e demonstra o padrão de crescimento da memória.
+Construir cache de vários valores de chave, por camadas ∼ por projeção de valor de chave de armazenamento, e demonstrar regras de crescimento de memória ∼
 
 ```python
 import numpy as np
@@ -293,9 +293,9 @@ class KVCache:
         return per_token * self.seq_len
 ```
 
-### Passo 2: Atenção com o cache KV
+### 第 2 步:带键值缓存的注意力(Passo 2: Atenção com KV Cache)
 
-Uma atenção simplificada de várias cabeças que usa o cache KV para decodificar passos.
+Uma simplificação de várias cabeças de atenção, em um passo de decodificação, usando o cache de valores-chave.
 
 ```python
 def scaled_dot_product_attention(query, keys, values):
@@ -340,9 +340,9 @@ class MultiHeadAttention:
         return np.matmul(attn_out, self.W_o)
 ```
 
-### Passo 3: Simulador de Batchamento Continuo
+### 第 3 步:连续批处理模拟器(Étap 3: Simulador de Batchamento Contínuo)
 
-Esta simulação simula a diferença de programação entre batchagem estática e contínua.
+模拟静态批处理与连续批处理调度差异──
 
 ```python
 import heapq
@@ -441,9 +441,9 @@ def batching_stats(completed):
     }
 ```
 
-### Passo 4: Prefixo em cache
+### 第 4 步:前缓存(Passo 4: Prefixo Cache)
 
-Um cache de prefixos baseado em tri que armazena entradas KV para prefixos compartilhados.
+Baseado em um livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de histórias, o livro de ficção, o livro de ficção, o livro de ficção, o livro de ficção de ficção, o livro de ficção de ficção, o livro de um livro de um livro de ficção de ficção, o livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro de um livro.
 
 ```python
 class TrieNode:
@@ -507,9 +507,9 @@ class PrefixCache:
         return self.hits / total if total > 0 else 0.0
 ```
 
-### Passo 5: Simulador de Descódigo Especulativo
+### 第 5 步:推测解码模拟器(Passo 5: Simulador de Descódigo Especulativo)
 
-Simulamos a descodificação especulativa de projetos-alvo com taxas de aceitação configuráveis.
+E-configuração de taxas de aceitação, modelo de projetos e modelo de objetivos
 
 ```python
 class DraftModel:
@@ -623,9 +623,9 @@ def compare_speculation_strategies(vocab_size=1000, num_trials=20):
     return results
 ```
 
-### Passo 6: Profilador de memória de cache KV
+### 第 6 步: key value缓存内存分析器(Passo 6: KV Cache Memory Profiiler)
 
-Compute os requisitos de memória cache KV para configurações reais de modelos.
+計算真实模型配置的关键值缓存内存需求──
 
 ```python
 MODEL_CONFIGS = {
@@ -687,15 +687,15 @@ def memory_budget(config, gpu_memory_gb, model_dtype_bytes=2, kv_dtype_bytes=2):
     }
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-Com VLLM:
+Utilize VLLM:
 
 ```python
 from vllm import LLM, SamplingParams
 
 llm = LLM(
-    model="meta-llama/Llama-3-70B-Instruct",
+    model="meta-llama/Meta-Llama-3-70B-Instruct",
     tensor_parallel_size=4,
     enable_prefix_caching=True,
     max_model_len=8192,
@@ -706,7 +706,7 @@ params = SamplingParams(temperature=0.7, max_tokens=256)
 outputs = llm.generate(["Explain inference optimization in one paragraph."], params)
 ```
 
-Com SGLang para cache de prefixos + saída estruturada:
+Utilize SGLang 实现前缓存与结构化输出:
 
 ```python
 import sglang as sgl
@@ -717,7 +717,7 @@ def classify(s, text):
     s += sgl.user(f"Classify this text: {text}")
     s += sgl.assistant(sgl.gen("result", regex=r'\{"label": "(positive|negative|neutral)"\}'))
 
-runtime = sgl.Runtime(model_path="meta-llama/Llama-3-70B-Instruct", tp_size=4)
+runtime = sgl.Runtime(model_path="meta-llama/Meta-Llama-3-70B-Instruct", tp_size=4)
 sgl.set_default_backend(runtime)
 
 results = classify.run_batch([
@@ -727,7 +727,7 @@ results = classify.run_batch([
 ])
 ```
 
-Com TensorRT-LLM:
+Utilize TensorRT-LLM:
 
 ```python
 import tensorrt_llm
@@ -742,42 +742,42 @@ outputs = runner.generate(
 )
 ```
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz:
-- `outputs/skill-inference-optimization.md`- uma habilidade para diagnosticar e otimizar a inferência de LLM
+本课产出:
+- `outputs/skill-inference-optimization.md`: para diagnóstico e otimização
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Modifique o perfil do cache KV para comparar a quantização do cache FP16 vs FP8 vs INT4 KV. Para Llama 3 70B em contexto 4K, calcule o máximo de usuários simultâneos para cada um em 4xA100-80GB. Quantização de KV para INT4 deve ser aproximadamente 4x a capacidade do usuário.
+1. Modificar o valor de cache analista, comparar FP16、FP8 和 INT4 键值缓存量化── em relação ao 4K acima abaixo Llama 3 70B, calcular três tipos de precisão em 4 张 A100-80GB acima do maior número de usuários.
 
-2. Extenda o simulador de lotes contínuos para rastrear a utilização da GPU (fração de slots de lotes preenchidos por etapa). Utilização de parcelas ao longo do tempo para lotes estáticos e contínuos com 50 solicitações cujos comprimentos de saída seguem uma distribuição Pareto (forma = 1.5, escala = 20).
+2. 扩展连续批处理模拟器, acompanhar GPU utilization rate, isto é, a proporção de cada passo preenchido de lojas.  Usar a saída de longo prazo, obedecendo à distribuição de Pareto  Usar 50 requisições de distribuição, forma=1.5、escala=20 
 
-3. Implementar uma versão de atenção de consulta agrupada (GQA) do cache KV onde `num_kv_heads < num_query_heads`Llama 3 70B utiliza 64 cabeças de consulta, mas apenas 8 cabeças de KV. Calcule a economia de memória vs atenção completa de cabeças múltiplas (8 vezes a redução do tamanho do cache de KV).
+3. 实现分组查询注意力(Grouped-query Attention,GQA)`num_kv_heads < num_query_heads`❖ Llama 3 70B tem 64 cabeças de consulta, mas apenas 8 cabeças de consulta.
 
-4. Construa um cache de prefixos que use o despejo LRU. Configure o máximo de entradas para 500 e gerar 1.000 solicitações onde 60% compartilham um dos 5 prefixos comuns. Messa a taxa de acidentes e compare com o cache ilimitado. Com um bom despejo, a taxa de acidentes deve permanecer acima de 55%.
+4. 构建使用最近最少使用(Last Recently Used,LRU) 淘汰的前缓存──将最大_entries 设为500,生成 1,000 个请求,其中 60% 共享 5 个常见前之一──测量命中率,并与无限缓存比较──良好的淘汰策略应任务中率保持在 55%以上──
 
-5. Expanda o simulador de decodificação especulativo para implementar especulação baseada em árvore (estilo EAGLE-2). Em vez de uma única cadeia de tokens de projeto K, gerar uma árvore de candidatos (por exemplo, 2 ramos em cada um dos 3 níveis = 8 candidatos de folha). Comparar os tokens totais aceitos por rodada de verificação vs especulação linear.
+5. 扩展推测解码模拟器, implementar EAGLE-2 风格的树式推测──不再生成 K 个草稿词元的单链,而是生成候选树,例如 3层、每个层 2个分支,共 8叶候选── comparar o total de palavras aceitas em cada rodada de teste com a diferença entre os propositos lineares──
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Prefill | "Processing the prompt" | Computing attention over all input tokens in parallel -- compute-bound because the full matrix multiplication keeps GPU cores busy |
-| Decode | "Generating tokens" | Producing one token per forward pass, reading the full model weights each time -- memory-bound because compute finishes before the next weights arrive |
-| KV cache | "Caching attention states" | Storing the key and value projections for all previous tokens so they are not recomputed at each decode step -- trades memory for compute |
-| Continuous batching | "Dynamic batching" | Inserting new requests into the running batch as soon as any request finishes, evaluated at every decode iteration rather than waiting for the whole batch |
-| PagedAttention | "Virtual memory for KV cache" | Allocating KV cache in fixed-size pages instead of contiguous blocks, eliminating memory fragmentation and enabling copy-on-write for shared prefixes |
-| Speculative decoding | "Draft and verify" | Using a fast draft model to propose multiple tokens, then verifying them all in one target model forward pass -- mathematically exact, 2-3x speedup |
-| EAGLE | "Self-speculative decoding" | A speculative decoding variant that trains a lightweight head on the target model's own hidden states, achieving higher acceptance rates than a separate draft model |
-| Prefix caching | "Reusing system prompt KV" | Storing computed KV cache entries for common prefixes (system prompts, few-shot examples) and reusing them across requests to skip redundant prefill |
-| Ops:byte ratio | "Arithmetic intensity" | The ratio of compute operations to memory bytes read -- determines whether a workload is compute-bound (high ratio) or memory-bound (low ratio) |
-| Time to first token | "TTFT" | Latency from receiving a request to producing the first output token -- dominated by prefill time for long prompts |
+| 预填充（Prefill） | “处理提示词” | 并行计算所有输入词元的注意力；完整矩阵乘法使 GPU 核心忙碌，因此受计算限制 |
+| 解码（Decode） | “生成词元” | 每次前向传播产生一个词元，每次读取完整模型权重；计算先于下一批权重到达而结束，因此受内存限制 |
+| 键值缓存（KV Cache） | “缓存注意力状态” | 存储所有先前词元的键值投影，避免每个解码步骤重算，以内存换计算 |
+| 连续批处理（Continuous Batching） | “动态批处理” | 任一请求完成后立即向运行批中插入新请求，每次解码迭代评估，而不等待整批完成 |
+| 分页注意力（PagedAttention） | “键值缓存的虚拟内存” | 以固定大小页而非连续块分配键值缓存，消除内存碎片，并支持共享前缀的写时复制 |
+| 推测解码（Speculative Decoding） | “起草并验证” | 快速草稿模型提出多个词元，再由目标模型一次前向传播验证；数学精确，可提速 2-3 倍 |
+| EAGLE | “自推测解码” | 在目标模型自身隐藏状态上训练轻量头的推测解码变体，接受率高于独立草稿模型 |
+| 前缀缓存（Prefix Caching） | “复用系统提示词键值” | 保存常见前缀（系统提示词、少样本示例）的已算键值条目，跨请求复用以跳过冗余预填充 |
+| 运算字节比（Ops:byte Ratio） | “算术强度” | 计算运算数与内存读取字节数之比，决定工作负载受计算限制（高比值）还是内存限制（低比值） |
+| 首词元时间（Time to First Token，TTFT） | “TTFT” | 从接收请求到产生首个输出词元的延迟，长提示词时主要由预填充时间决定 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- Kwon et al., "Gestão eficiente de memória para um modelo de linguagem grande servindo com PagedAttention" (2023) -- o artigo vLLM que introduziu o gerenciamento de cache KV em páginas, agora o padrão da indústria para o serviço de inferência
-- Leviathan et al., "Inferência rápida de transformadores através da descodificação especulativa" (2023) -- o artigo baseado provando que a especulação de verificação de projetos produz distribuições exatas de modelos alvos ao mesmo tempo em que alcança a velocidade de 2-3x
-- Li et al., "EAGLE: A amostragem especulativa requer uma reconsideração da incerteza das características" (2024) -- alcança taxas de aceitação mais altas através da formação de um líder sobre as próprias características do modelo-alvo em vez de usar um modelo de projeto separado
-- Zheng et al., "SGLang: Execução eficiente de programas de modelo de linguagem estruturada" (2024) -- introduz RadixAttention para cache de prefixos e um modelo de programação para programas de LLM de várias chamadas
-- Williams et al., "Roofline: Um Modelo de Performance Visual Insightful para Arquiteturas Multicore" (2009) -- o papel original de cobertura que formalizou a estrutura ops:byte para raciocínio sobre gargalos de botão computação vs memória
+- Kwon 等, utilizando PagedAttention 高效管理大语言模型服务的内存(2023):vLLM 论文, introduzindo分页键值缓存管理, hoje já é um padrão de indústria de serviços de sugestão
+- Leviathan etc,  através de sugestões de solução para implementar Transformer 快速推理(2023): fundação, prova de rascunho e prova de sugestões de sugestões pode ser obtido 2-3 vezes mais acelerado ao mesmo tempo, manter uma distribuição precisa de objetivos.
+- Li 等,EAGLE:推测采样需要重新思考特征不确定性(2024): em um modelo objetivo, não usar um modelo de esboço independente, para aumentar a taxa de aceitação.
+- Zheng 等,SGLang:高效执行结构化语言模型程序(2024): introdução para o pré-calçamento do RadixAttention, bem como para o programação de vários grandes modelos de linguagem
+- Williams et al., Roofline: Fação para a estrutura de múltiplos núcleos (2009): o primeiro artigo sobre o modelo de casa, formado com o cálculo de dados em comparação com o cálculo de análise e o quadro de armazenamento

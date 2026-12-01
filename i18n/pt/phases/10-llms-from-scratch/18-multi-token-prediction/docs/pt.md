@@ -1,123 +1,125 @@
-# Previsão de multi-tokens (MTP)
+# 多词元预测(Multi-Token Prediction,MTP)
 
-> Cada LLM autoregressivo do GPT-2 para o Llama 3 entra em uma perda por posição: prevê o próximo token. DeepSeek-V3 adicionou uma segunda perda por posição: prevê o token depois disso. Os parâmetros extras 14B (em um modelo 671B) foram destilados de volta para o modelo principal através do fluxo de gradiente, e as cabeças MTP treinadas foram reutilizados na inferência como desenhadores de decodificação especulativa com aceitação de 80%+. A geração de 1,8x veio de graça. Esta lição constrói o módulo MTP sequencial do relatório técnico do DeepSeek, calcula a perda e o layout de parâmetros de cabeçalho compartilhado, e explica por que o MTP mantém a cadeia causal enquanto o MTP paralelo original do Gloeckle et al. o quebrou.
+> De GPT-2 a Llama 3, auto-regreso 大语言模型 ([[Autoregressive Large Language Model,LLM]]) todos em cada posição apenas treinam uma perda: pré-estima um novo termo ([[Token]]) DeepSeek-V3 em cada posição aumenta uma segunda perda, pré-estima novamente um novo termo ([[Llama]])  14B 参数, aumentado no modelo 671B  através de gradiente Flow)  vai desistido conhecimento  modelo principal; um bom MTP  cabeça treinado  é usado como um gerador de rascunhos Depeculative Decoding)  em seu lançamento,  gerador de rascunhos  ,  taxa de aceitação superior a 80%, obtendo assim 1,8  vezes a tração  .
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 10 · 04 (pre-training a mini GPT), Phase 10 · 15 (speculative decoding)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), Rust
+**Prerequisites:** 阶段 10 · 04（预训练迷你 GPT）、阶段 10 · 15（推测解码）
+**Time:** 约 60 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Estabelecer o objetivo de treinamento MTP e derivar a perda conjunta em profundidades de previsão.
-- Explique a diferença entre os cabeças MTP paralelas de Gloeckle et al. (2024) e os módulos MTP sequenciais de DeepSeek-V3 e por que o projeto sequencial preserva a cadeia causal.
-- Calcular o parâmetro e a carga de memória da adição de módulos MTP a uma corrida pré-treinamento.
-- Implementar um módulo MTP a partir do zero: a incorporação compartilhada, o bloco de transformador por profundidade, a projeção e a cabeça de saída compartilhada.
+- 陈述 MTP 训练目标,推导各预测深度的联合损失(Joint Loss)
+- 解释 Gloeckle 等人的并行 MTP 头(2024) com DeepSeek-V3 顺序 MTP 模块的区别,以及顺序设计为何保持因果链──
+- 计算预训中增加MTP 模块的参数和内存开销──
+- Desde zero implementar um MTP 模块:共享嵌入 (共享嵌入)                                                                                                                                                                                                                                                     
 
-## O problema
+## 问题(O problema)
 
-A previsão do próximo token é o objetivo padrão de formação LLM. Cada estado oculto é supervisionado para prever exatamente uma coisa: o token imediatamente seguinte. É um sinal surpreendentemente fraco. A maioria das informações em uma sequência se estende além de uma estrutura simbólica, coerência, factualidade, fluxo aritmético. O modelo tem que aprender esses acumular muitos sinais de um token em trilhões de tokens.
+O sistema de previsão de dados é um sistema de dados que permite a análise de dados e de dados, que são utilizados para determinar a quantidade de dados que são dados.
 
-O MTP pergunta: e se cada estado oculto fosse supervisionado para prever múltiplos tokens futuros ao mesmo tempo? Gloeckle et al. (Meta, 2024) mostrou que isso ajuda. A sua implementação colocou várias cabeças de saída independentes no topo da coluna vertebral, cada uma predizendo um offset diferente. Paralelas, simples, mas as cabeças viram o mesmo estado oculto sem qualquer refinamento hierárquico e as previsões não se acorrentaram causalmente, por isso não poderiam ser usadas para descodificação especulativa.
+MTP  Questionado é: se supervisionar cada estado oculto ao mesmo tempo prever vários futuros palavras, como? Gloeckle 等人(Meta,2024) prova fazê-lo eficaz.
 
-DeepSeek-V3 (dezembro de 2024) redesenhou MTP como módulos sequenciais que mantêm a cadeia causal em cada profundidade de previsão.`t+1`de`h_i^(0)`, então prevê .`t+2`de um novo estado escondido .`h_i^(1)`que combinados `h_i^(0)`com o `E(t+1)`A profundidade é o seu próprio pequeno bloco transformador. A cabeça de entrada compartilhada e a cabeça de saída compartilhada mantêm o parâmetro sobre a cabeça modesta. Na escala do DeepSeek-V3, 14B parâmetros extras em módulos MTP em cima dos pesos do modelo principal 671B. Esse 2% comprou sinais de treinamento mais densos E um rascunho de descodificação especulativa pronto em inferência.
+DeepSeek-V3 (em 2024 ano 12 mês) vai MTP 重新设计为顺序模块,在每个预测深度保持因果链――模型根据 `h_i^(0)`预测 `t+1`, re-`h_i^(0)`Com`E(t+1)`嵌入结合成新隐藏状态 `h_i^(1)`, segundo este previsão`t+2`A distribuição de módulos MTP em cada profundidade tem seus próprios pequenos blocos de transformador. Compartilha as entradas e saídas de controle de parâmetros de distribuição.
 
-Esta lição constrói um único módulo MTP e a perda de profundidade D a partir do zero.
+O curso é dedicado a:
 
-## O conceito
+## 概念(O conceito)
 
-### A receita de MTP sequencial
+### 顺序 MTP 的构建方法(A receita sequencial de MTP)
 
-DeepSeek-V3 adiciona `D`Modulos MTP em cima do modelo principal.`k`(para `k = 1..D`) prevê o token em profundidade `k` isto é, `t_{i+k}`dado um prefixo através da posição `i`- Não .
+DeepSeek-V3 aumentou em seu modelo principal`D`个 MTP 模块──主模型预测 `t_{i+1}` Cada módulo `k`(entre eles `k = 1..D`) em determinada posição.`i`                                                                                                                                                                                                                                                              `k`步,即词元 `t_{i+k+1}`- Não.
 
-Modulo `k`Consiste em:
+模块 `k`包含:
 
-- Um bloco de transformador .`T_k`com a sua própria atenção e MLP.
-- Uma matriz de projecção `M_k`que combina o estado oculto anterior com a incorporação do próximo token de verdade fundamental.
-- A integração compartilhada `E`(o mesmo que o modelo principal).
-- O cabeçalho de saída compartilhado `Out`(o mesmo que o modelo principal).
+- 带有独立注意力 (Attenção) 和多层感知机 (Multilayer Perceptron,MLP) 的变体块 `T_k`- Não.
+- 投影矩阵(Matriz de Projeção)`M_k`, combinarão o estado oculto de uma profundidade superior com a inserção de um elemento real de uma profundidade inferior.
+- Embalagem compartilhada do mesmo modelo principal.`E`- Não.
+- Compartilhamento de saída e saída do mesmo modelo principal`Out`- Não.
 
-No treino, para um prefixo através de posição `i`, o estado oculto por profundidade é:
+                                                                                                                                                                                                                                                              `i`De todas as profundidades, os estados ocultas são:
 
-```
-h_i^(0) = main model backbone at position i
-h_i^(k) = T_k( M_k * concat(RMSNorm(h_i^(k-1)), RMSNorm(E(t_{i+k}))) )   for k >= 1
-```
-
-A previsão por profundidade é:
-
-```
-logits_{i+k} = Out(h_i^(k-1))   for k = 1..D
+```math
+\begin{aligned}
+h_i^{(0)} &= \text{main model backbone at position } i \\
+h_i^{(k)} &= T_k\Big( M_k \cdot \mathop{\mathrm{concat}}\big(\mathop{\mathrm{RMSNorm}}(h_i^{(k-1)}), \mathop{\mathrm{RMSNorm}}(E(t_{i+k}))\big) \Big) \quad \text{for } k \ge 1
+\end{aligned}
 ```
 
-A perda por profundidade é a entropia cruzada contra a verdade fundamental .`t_{i+k}`- Não .
+Diferentes profundidades de pré-determinados:
 
-```
-L_k = CE(logits_{i+k}, t_{i+k})
-```
-
-A perda articular através de profundidades:
-
-```
-L_MTP = (lambda / D) * sum_{k=1..D} L_k
+```math
+\text{logits}_{i+k+1} = \mathop{\mathrm{Out}}(h_i^{(k)}) \quad \text{for } k = 1, \ldots, D
 ```
 
-`lambda`O DeepSeek-V3 utiliza 0,3 para o primeiro 10% do treino e 0,1 depois.`L_main + L_MTP`- Não .
+Diferente perda de profundidade é em relação ao verdadeiro valor (Ground Truth)`t_{i+k+1}`É um pouco mais do que um pouco mais do que um pouco mais.
 
-### Por que sequenciais, não paralelos?
+```math
+L_k = \mathop{\mathrm{CE}}(\text{logits}_{i+k+1}, t_{i+k+1})
+```
 
-O MTP paralelo original do Gloeckle tinha cabeças de saída D, cada uma aplicada diretamente a `h_i^(0)`Cada cabeça prevê .`t_{i+k}`O que treina bem, mas as previsões não estão condicionadas umas às outras.`head_1`- A saída para ajudar .`head_2`- As cabeças disparam em paralelo.
+跨深度的联合损失为:
 
-O projeto sequencial do DeepSeek-V3 construi.`h_i^(k)`de`h_i^(k-1)`+ a incorporação real do next-token `E(t_{i+k})`O que preserva a cadeia causal: prever .`t_{i+k+1}`, o módulo em profundidade `k+1`Vejo o que estava a acontecer .`t_{i+k}`. Isto é estruturalmente idêntico à forma como um decodificador autoregressivo consome sua própria saída  tornando os módulos MTP diretamente utilizáveis como desenhadores de decodificação especulativa.
+```math
+L_{\text{MTP}} = \frac{\lambda}{D} \sum_{k=1}^{D} L_k
+```
 
-Na inferência: alimentação`h_i^(k-1)`e os desenhados `t_{i+k}`em módulo `k+1`, obter uma previsão para`t_{i+k+1}`Repito. É exatamente um esboço do estilo EAGLE, usando o módulo MTP treinado como o esboço da rede. DeepSeek-V3 relata aceitação de 80% + no primeiro módulo MTP e ~ 1,8x de velocidade.
+`lambda`É menor o peso do corpo.`L_main + L_MTP`- Não.
 
-### Contabilidade de parâmetros
+### Por que adotar sequência e não fazer?
 
-Para um modelo com escondidas`h`e vocabulário `V`- Não .
+Gloeckle inicialmente a linha MTP tem D  outputs, cada um deles tem um efeito direto em `h_i^(0)`, do mesmo esqueleto estado oculto`t_{i+k}` assim pode ser treinado normalmente, mas o pré-test não é mutuamente condicional não pode ser utilizado `head_1`O que é que se passa?`head_2`Porque elas andam e andam.
 
-- Modelo principal: bilhões de parâmetros, mais um cabeçalho de saída de tamanho `V * h`- Não .
-- Cabeça de saída compartilhada: reutilizar a cabeça do modelo principal.
-- Embedagem compartilhada: reutilizar a embebedagem do modelo principal.
-- Modulo por MTP:
-  - Projecção `M_k`- Não .`(2h) * h = 2h^2`- Não .
-  - Bloco de transformador `T_k`: atenção (`4h^2`para MHA) mais MLP (normalmente `8h^2`para SwiGLU com uma proporção de 8/ 3.`12h^2`Por quarteirão.
+Processo de projeto do DeepSeek-V3`h_i^(k-1)`和真实下一词元   empenhado em`E(t_{i+k})`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `h_i^(k)`                                                                                                                                                                                                                                                              `k`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `t_{i+k+1}`- Não, não.`t_{i+k}`O conteúdo é o mesmo na estrutura que o desenhador de código de auto-registo, portanto, o MTP pode ser diretamente utilizado como gerador de rascunhos para desenhador de código de sugestão.
 
-Total extra por módulo: `~14h^2`Para o DeepSeek-V3.`h = 7168`, D = 1 módulo: `~14 * 7168^2 = ~720M`O DeepSeek-V3 relata 14B  a diferença é que a maioria das camadas de especialistas são MoE no módulo MTP também.
+推理时,将 `h_i^(k-1)`和草稿词元 `t_{i+k}`输入模块 `k`- Não .`t_{i+k+1}`O projeto de desenvolvimento de um novo modelo de MTP é um processo de desenvolvimento de um novo modelo de MTP.
 
-### O pagamento de descodificação especulativa
+### 参数核算 (contabilidade de parâmetros)
 
-Durante o pré-treino, os módulos MTP retardar o treinamento em cerca de 10% (mais computação avançada, perda extra).
+对于隐藏维度为 `h`、词表大小为 `V`É um modelo.
 
-1. Denser sinal de treinamento. Cada estado oculto vê metas de supervisão D + 1. Efeito medido em MMLU, GSM8K, MATH, HumanEval: melhorias consistentes de poucos pontos percentuais nas ablações do DeepSeek-V3.
+- Modelo principal: bilhões de parâmetros, mais grande para`V * h`De saída de cabeça.
+- 共享输出头:重用主模型的头,不增加参数──
+- Compartilhar emboscamento: Replicar emboscamento do modelo principal, não aumentar o número.
+- Cada MTP 模块:
+  - 投影  Projecção`M_k`- Não .`(2h) * h = 2h^2`- Não.
+  - Transformador 块 `T_k`Atenção Multicapa, MHA)`4h^2`) adição MLP( proporção 8/3 de SwiGLU normalmente é`8h^2`), por bloco `12h^2`- Não.
 
-2. O módulo MTP já é treinado para prever os próximos tokens. Reutilizado como uma rede de projetos, ele oferece taxas de aceitação de 80%+. N = 3 ou N = 5 especificação de decodificação dá 1,8 × de throughput. O custo de tempo de treinamento de 10% paga pela primeira vez que você executar inferência.
+Cada módulo de parâmetros extras`~14h^2`◊ Para DeepSeek-V3 `h = 7168`,D = 1 模块的理论参数为 `~14 * 7168^2 = ~720M` DeepSeek-V3                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      
 
-### Relação com a AGLE
+### 推测解码的收益(O pagamento especulativo-decodificação)
 
-A Eagle treina um modelo de projeto pequeno SEPARATELmente após o pré-treino.
+Durante o treinamento prévio, o MTP fez o treinamento atrasar cerca de 10%, pois precisava de mais cálculos e perdas extra.
 
-| Dimension | EAGLE-3 | MTP (DeepSeek-V3) |
+1. Cada estado oculto obteve um objetivo de supervisão D+1.
+
+2. 推理时免费获得推测解码草稿网络── MTP 模块 já foi treinado para prever a seguinte questão de palavras, a taxa de aceitação após a rede de modificação do esboço é superior a 80%── Neste nível, N=3 ou N=5 de sugestões de sugestões de solução podem ser obtidas 1,8 vezes a capacidade de produção──10% do custo do tempo de treinamento pode ser recuperado na primeira sugestão──
+
+### Relação com a ÁGuila)
+
+EAGLE, no final do treinamento prévio, o modelo de pequeno rascunho de formação individual, MTP, integrará o treinamento de rascunho no treinamento prévio.
+
+| 维度 | EAGLE-3 | MTP (DeepSeek-V3) |
 |-----------|---------|------------------|
-| When trained | Post-pre-training | During pre-training |
-| Backward-compatible with existing weights | Yes | No (need to re-train) |
-| Draft params | 1-2 transformer layers | 1 transformer block + projection |
-| Acceptance rate | 0.88-0.92 | 0.80+ at depth 1 |
-| Benefit beyond speedup | Speculative decoding only | Denser training signal + speedup |
+| 训练时机 | 预训练之后 | 预训练期间 |
+| 是否兼容现有权重 | 是 | 否（需要重新训练） |
+| 草稿参数 | 1–2 层 Transformer | 1 个 Transformer 块 + 投影 |
+| 接受率 | 0.88–0.92 | 深度 1 时超过 0.80 |
+| 加速之外的收益 | 仅推测解码 | 更密集的训练信号 + 加速 |
 
 ```figure
 multi-token-predict
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-`code/main.py`Construi um único módulo MTP de ponta a ponta: inserção compartilhada, projeção, bloco transformador, cabeçalho de saída compartilhado.
+`code/main.py`端到端构建单个MTP模块,包括共享嵌入,投影,变体块和共享输出头. 端到端构建单个MTP模块,包括共享嵌入,投影,转变器块和共享输出头. 后在短合成序列计算各深度交叉损失,并按组件打印参数. 玩具例使用32词元的词表,方便阅读数值.
 
-### Passo 1: Tabela de inserção compartilhada
+### 步骤 1: Compartilhar emplacamentos
 
-Um único .`vocab_size x hidden`A tabela é usada pelo modelo principal E por todos os módulos MTP em todas as profundidades.
+Modelo principal e cada profundidade de todos os MTP 模块都使用同一个 `vocab_size x hidden`Não é o segundo, mas sim o mesmo.
 
-### Passo 2: combinação por profundidade
+### 步骤 2:各深度的组合(Passo 2: a combinação por profundidade)
 
 ```python
 def combine(prev_hidden, next_token_embed, M_k):
@@ -127,78 +129,78 @@ def combine(prev_hidden, next_token_embed, M_k):
     return projected
 ```
 
-O DeepSeek-V3 real concatenou os dois vetores RMSNormed para `[2h]`e projectos com um `h x 2h`O brinquedo usa adição de vetores para a brevidade do STDlib.
+Verdadeiro DeepSeek-V3 vai passar por dois processos de regularização de roots mean square normalization, RMSNorm)`[2h]`, reutilizar`h x 2h`矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩形
 
-### Passo 3: o bloco do transformador na profundidade k
+### 步骤 3: profundidade k 的 Transformer 块(Passo 3: o bloco do transformador na profundidade k)
 
-Auto-atenção mais MLP. No brinquedo, um bloco de atenção linear de uma camada e um MLP SwiGLU mantêm a estrutura visível sem nómpia.
+Auto-atenção (Self-Attention) + MLP。
 
-### Passo 4: cabeçalho de saída compartilhado
+### 步骤 4: o cabeçalho de saída compartilhado)
 
-Reutilizar a projeção de saída do modelo principal.
+复用主模型的输出投影,得到覆盖整个词表的未归化分数 (Logits) ⋅
 
-### Passo 5: perda por profundidade
+### 步骤 5: 各深度损失(Étap 5: perda por profundidade)
 
-Entropia cruzada de softmax (logits) contra o token de verdade base em compensação`k`- Agregam-se através das profundidades com o`lambda / D`Fator de escala.
+计算 softmax (logits)`k+1`处真实词元的交叉, reutilize `lambda / D`缩放系数汇总各深度损失──
 
-### Passo 6: Contabilidade de parâmetros
+### 步骤 6:参数核算(Passo 6: contabilidade de parâmetros)
 
-Imprima a contagem total de parâmetros, a contagem compartilhada (embedded, head) e a contagem extra por módulo. Mostre a relação entre MTP extra e tamanho do modelo principal.
+Impressão de parâmetros gerais ∞ compartimentos ∞ inserção ∞ saída ∞, bem como parâmetros extras de cada módulo ∞ mostra MTP ∞ parâmetros extras em comparação com o tamanho do modelo principal ∞
 
-## Usá-lo
+## Use It)
 
-O MTP é integrado na série DeepSeek-V3 (dezembro de 2024) e DeepSeek-R1.
+DeepSeek-V3 (em inglês) e DeepSeek-R1 系列 já foram integrados em MTP──推理方面:
 
-- A própria pilha de serviço da DeepSeek consome módulos MTP como descifradores especulativos fora da caixa.
-- A vLLM e a SGLang têm caminhos de integração para DeepSeek-V3 MTP a partir de abril de 2026.
-- O tutorial ROCm SGLang da AMD mostra uma configuração específica de decodificação especulativa MTP com aceleração medida 1,8x no checkpoint V3.
+- DeepSeek auto-serviço可直接将 MTP 模块用作推测解码器──
+- 截至 2026 年 4 月,vLLM 和 SGLang 提供 DeepSeek-V3 MTP 的集成路径──
+- O programa de MTP 推测解码配置, em V3 检查点(Checkpoint) 实测加速1.8 倍──
 
-Quando utilizar o MTP numa nova corrida pré-treinamento:
+Qual é o tempo de utilização do MTP em novas missões de treinamento prévio:
 
-- Controlas o conjunto completo de treinamento e queres bancar um sinal de treinamento mais denso.
-- Sabe que vai servir o modelo em escala e quer descodificação especulativa de graça.
-- O seu tamanho escondido é pelo menos 4096.
+- Você controla o treinamento completo, mas não é o que quer dizer que você esteja a tentar fazer o treinamento mais intenso.
+- Você está certo de que vai fornecer um modelo de serviço em grande escala, espera obter capacidade de teste de código livre.
+- A dimensão oculta é de 4096 milhões de euros, mas a dimensão de 1B é muito mais elevada do que a de lucro.
 
-Quando não:
+何時不使用:
 
-- Apontação de um modelo denso pré-treinado existente.
-- Modelos de pesquisa onde se quer uma linha de base limpa para comparar.
+- 微调已有的预训密模型(Dense Model):MTP 模块 ainda não treinado。
+- Esperança de obter um melhor conhecimento da estrutura de trabalho.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-mtp-planner.md`. Tendo em conta uma especificação pré-formação ( tamanho do modelo, dados, computação), ele retorna um plano para a integração do MTP: número de profundidades D, `lambda`programação, memória de carga, e o tempo de inferência de descodificação especulativa.
+本课产 出 `outputs/skill-mtp-planner.md` dado o pre-treinamento de tarefas especificadas ([[modelo size]], dados, capacidade de cálculo]], ele retornará MTP integrado`lambda`调度、内存开销, bem como o modo de conectar o código de cálculo
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Corra .`code/main.py`. Mostre que a perda por profundidade diminui monotonicamente à medida que o sinal sintético se fortalece. Modifique o sintético para usar um padrão fixo e verifique a convergência das perdas de profundidade-1 e profundidade-2.
+1. 运行 `code/main.py` demonstrar a perda de profundidade de cada sinal de sintonia, aumentando e diminuindo.
 
-2. Compute o custo de parâmetro para um modelo 70B denso (escondido 8192, 80 camadas) com módulo D = 1 MTP. Compare com o custo de parâmetro 14B relatado pelo DeepSeek-V3. Explique por que o número do DeepSeek é maior: o bloco de transformador MTP herda a mesma estrutura MoE, inflacionando a contagem de parâmetros por módulo.
+2. 計算密 70B 模型(隐藏维度 8192、80 层) aumentar D=1 个 MTP 模块的参数开销, comparar com o 14B do relatório DeepSeek-V3 ⋅解释后者为何更高:MTP Transformer 块继承了相同的MoE 结构,增加了每模块的参数──
 
-3. Implementar D=2 no brinquedo: adicionar um segundo módulo MTP que toma h^(1) e prevê `t_{i+2}`Verifique a perda conjunta e a contabilidade dos parâmetros coincide com as equações 19-21 do papel do DeepSeek.
+3. Em jogo versão implementar D=2: Adicionar um segundo MTP 模块, recebendo $h^{(1)}$Não previu`t_{i+3}` Verificação de perda conjunta e cálculo de parâmetros
 
-4. Mudar o brinquedo para MTP paralelo (estilo de Gloeckle): adicionar cabeças de saída D em cima do estado oculto principal, cada uma prevendo um offset diferente. Medir como as perdas por profundidade comparam com a versão sequencial no mesmo sinal sintético. A versão sequencial deve produzir menor perda de profundidade k para k > 1 porque condiciona as previsões intermediárias.
+4. A versão de brinquedo é alterada para a MTP em linha conjunta (Gloeckle 式): adicionar D 个输出头, cada previsão em posição de desvio diferente.
 
-5. Utilize o módulo MTP formado como um esboço de estilo EAGLE: convoque o módulo k para propor `t_{i+k}`Se você atingir 50% + no brinquedo, você reproduz a propriedade empírica MTP-as-draft.
+5. O MTP 模块                                                                                                                                                                                                                                                            `t_{i+k+1}` Em sequência de deixe-out (Held-Out Sequence), a taxa de aceitação dos textos de um modelo de jogo de modo que a versão do jogo atinja mais de 50%, já se pode experimentar a característica de um MTP de um projecto de jogo de jogo de modo que a sua versão seja mais rápida.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| MTP module | "Extra loss block" | A small transformer block plus projection that predicts a token `k` positions ahead of the main model |
-| Prediction depth | "Which offset" | The integer `k` such that module `k` predicts `t_{i+k}` from prefix through position `i` |
-| Parallel MTP | "Gloeckle-style" | D independent heads on the same backbone hidden state, no conditional chain |
-| Sequential MTP | "DeepSeek-V3 style" | Each module conditions on the previous depth's hidden state plus the next token's embedding; preserves causal chain |
-| Shared output head | "Reuse the main head" | The MTP modules call the main model's LM head, not a separate output projection |
-| Shared embedding | "Reuse the main table" | Same vocabulary embedding table is used everywhere; no duplicate parameters |
-| Projection matrix M_k | "Combine hidden + next-token" | An `h x 2h` linear layer that folds the previous hidden state and the target-token embedding into the next depth's input |
-| Joint loss L_MTP | "Averaged extra losses" | Arithmetic mean of per-depth cross-entropy losses, scaled by `lambda` |
-| Acceptance rate at depth 1 | "How often MTP draft is right" | The rate at which the D=1 MTP module's top-1 prediction equals the main model's top-1 prediction; 80%+ on DeepSeek-V3 |
-| Lambda weighting | "Extra-loss importance" | Per-depth scaling factor; 0.3 at start of training, 0.1 later on DeepSeek-V3 |
+| MTP 模块（MTP Module） | “额外损失块” | 小型 Transformer 块加投影，预测主模型前方 `k` 个位置的词元 |
+| 预测深度（Prediction Depth） | “哪个偏移” | 整数 `k`；模块 `k` 从截至位置 `i` 的前缀预测 `t_{i+k+1}`（主模型为深度 0，预测 `t_{i+1}`） |
+| 并行 MTP（Parallel MTP） | “Gloeckle 式” | D 个独立头读取同一骨干隐藏状态，没有条件依赖链 |
+| 顺序 MTP（Sequential MTP） | “DeepSeek-V3 式” | 每个模块以上一深度隐藏状态及下一词元嵌入为条件，保持因果链 |
+| 共享输出头（Shared Output Head） | “复用主输出头” | MTP 模块调用主模型的语言模型（Language Model，LM）头，不另建输出投影 |
+| 共享嵌入（Shared Embedding） | “复用主嵌入表” | 各处使用同一词表嵌入表，不重复参数 |
+| 投影矩阵 $M_k$（Projection Matrix） | “合并隐藏状态与下一词元” | `h x 2h` 线性层，将上一隐藏状态与目标词元嵌入合并为下一深度的输入 |
+| 联合损失 $L_{\text{MTP}}$（Joint Loss） | “额外损失取平均” | 各深度交叉熵损失的算术平均，再乘 `lambda` |
+| 深度 1 接受率（Acceptance Rate at Depth 1） | “MTP 草稿多常正确” | D=1 模块的最高分预测与主模型最高分预测一致的比例；DeepSeek-V3 超过 80% |
+| Lambda 加权（Lambda Weighting） | “额外损失的重要性” | 各深度缩放系数；DeepSeek-V3 在训练开始时为 0.3，之后为 0.1 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [DeepSeek-AI — DeepSeek-V3 Technical Report (arXiv:2412.19437)](https://arxiv.org/abs/2412.19437) a descrição completa do MTP sequencial (secção 2.2), incluindo as equações de perda conjunta e a aceleração de 1,8× na inferência
-- [Gloeckle et al. — Better & Faster Large Language Models via Multi-token Prediction (arXiv:2404.19737)](https://arxiv.org/abs/2404.19737) a linha de base paralela de MTP
-- [DeepSeek-V3 model card on Hugging Face](https://huggingface.co/deepseek-ai/DeepSeek-V3) 685B total (671B principal + 14B MTP), notas de implantação
-- [Leviathan et al. — Fast Inference from Transformers via Speculative Decoding (arXiv:2211.17192)](https://arxiv.org/abs/2211.17192) o quadro de decodificação especulativa MTP se encaixa em
-- [Li et al. — EAGLE-3 (arXiv:2503.01840)](https://arxiv.org/abs/2503.01840) A arquitetura de projecto de 2025 da EAGLE, a contraparte MTP, compete com a
+- [DeepSeek-AI：DeepSeek-V3 技术报告（arXiv:2412.19437）](https://arxiv.org/abs/2412.19437)MTP                                                                                                                                                                                                                                                              
+- [Gloeckle 等人：通过多词元预测构建更好、更快的大语言模型（arXiv:2404.19737）](https://arxiv.org/abs/2404.19737):DeepSeek 设计所改进的并行 MTP 基线──
+- [Hugging Face 上的 DeepSeek-V3 模型卡（Model Card）](https://huggingface.co/deepseek-ai/DeepSeek-V3)O número de unidades de produção é de:
+- [Leviathan 等人：通过推测解码实现 Transformer 快速推理（arXiv:2211.17192）](https://arxiv.org/abs/2211.17192)O MTP é um sistema de dados de dados de dados.
+- [Li 等人：EAGLE-3（arXiv:2503.01840）](https://arxiv.org/abs/2503.01840)A estratégia de desenvolvimento de um novo sistema de gestão de recursos humanos é de melhorar a qualidade de vida dos cidadãos.

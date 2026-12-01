@@ -1,109 +1,111 @@
-# DPO: Optimização direta de preferências
+# 直接偏好优化(DPO: Optimização direta de preferências)
 
-> O RLHF funciona. Também requer treinamento de três modelos (SFT, modelo de recompensa, política), gerenciamento da instabilidade do PPO e sintonização de uma penalidade KL. O DPO pergunta: e se você pudesse ignorar tudo isso?
+> 基于人类反的强化学习 (Reflection Learning from Human Feedback,RLHF) eficaz, mas para treinar SFT、奖励和策略三个模型, processar PPO 不稳定性, também para ajustar KL 惩罚──直接偏好优化 (Prenúncia direta, Optímização de preferências, Optímização de preferências direta)
 
 **Type:** Build
 **Languages:** Python (with numpy)
-**Prerequisites:** Phase 10, Lesson 07 (RLHF)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 10，第 07 课（RLHF）
+**Time:** ~90 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Implementar um treinamento para o DPO que otimize diretamente um modelo de linguagem em pares de preferências sem um modelo de recompensa separado
-- Derivar a função de perda de DPO e explicar como ele representa implícitamente um modelo de recompensa através das probabilidades de registro da apólice
-- Comparar DPO vs RLHF em termos de estabilidade de treinamento, custo de computação e número de modelos necessários
-- Aponta o parâmetro beta para controlar a diferença entre a política de formação e o modelo de referência
+-  realçar diretamente o treinamento de DPO em preferência para o modelo de linguagem superior, sem necessidade de um modelo de recompensa independente
+- 推导 DPO 损失函数, explicar como através de estratégias para probabilidade numérica ocultamente expressar o modelo de recompensa
+- Comparar DPO com RLHF Estabilidade de treinamento, custo de cálculo e número de modelos necessários
+- 调整 beta 参数, controlar estratégias de treinamento de desvio do modelo de referência
 
-## O problema
+## 问题(O problema)
 
-Você construiu um pipeline RLHF na lição 07. Três etapas. Três modelos. O modelo SFT, o modelo de recompensa e o modelo de política otimizado com PPO. O modelo de recompensa sozinho exigia milhares de pares de preferências humanas e um ciclo de treinamento separado.
+Seção 07                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
 
-Na prática, o treinamento PPO é notoriamente instável. Pequenas mudanças de hiperparâmetros fazem com que o treinamento diverja. O modelo de recompensa é um proxy imperfeito para as preferências humanas, e a política encontra maneiras de explorar suas fraquezas. A penalidade KL ajuda, mas requer sua própria sintonia - muito baixa e você recebe hacking de recompensa, muito alta e o modelo mal aprende.
+Na prática, o treinamento do PPO é chamado de "inestabilidade". O modelo de recompensa é apenas um agente imperfeito das preferências humanas, a estratégia vai aproveitar suas fraquezas.
 
-Esta complexidade é a razão pela qual a maioria dos modelos de código aberto lutou com o RLHF por anos após a publicação do InstructGPT. O pipeline de três etapas é frágil. Cada etapa tem seus próprios modos de falha e erros compostos.
+Esta complexidade torna a maioria dos modelos de código aberto em InstructGPT ainda difícil de usar em muitos anos após a publicação do RLHF.
 
-Em maio de 2023, Rafael Rafailov, Archit Sharma e colegas de Stanford publicaram "Optimização de Preferências Diretas: Seu Modelo de Língua é Secretamente um Modelo de Recompensa". A função de recompensa ideal é determinada matematicamente pelas probabilidades simbólicas do próprio modelo de linguagem. Você pode ignorar o modelo de recompensa inteiramente e otimizar o modelo de linguagem diretamente em pares de preferências.
+Em maio de 2023, Rafael Rafailov, Archit Sharma, Stanford, etc., publicou o seu livro "Preferências directas" (PDF) e "Preferências directas" (PDF).
 
-O DPO reduz o RLHF a um único passo de aprendizagem supervisionada. Um modelo. Uma função de perda. Um loop de treinamento. Não há aprendizagem de reforço. Zephyr-7B, um dos primeiros modelos a usar o DPO em escala, combinou ou venceu modelos treinados com RLHF completo em vários benchmarks. Meta usou o DPO como parte do pipeline de alinhamento do Llama 3.
+DPO Colocar RLHF  simplificar em um único monitoramento de aprendizagem: um modelo ̇ um perdão ̇ um ciclo, sem necessidade de forte química ̇ Zephyr-7B é um dos primeiros modelos de DPO em larga escala, em vários basílios, em conformidade ou superior a um modelo RLHF completo ̇ Meta Colocar DPO para Llama 3 em linha de fluxo de água, Antropico também em estudos em conjunto cita DPO ̇
 
-## O conceito
+## 概念(O conceito)
 
-### O principal conhecimento
+### 关键洞见(O Key Insight)
 
-A RLHF optimiza este objectivo:
+RLHF 优化:
 
-```
-maximize: E[R(x, y)] - beta * KL(pi || pi_ref)
-```
-
-O valor de um valor de referência é o valor de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de referência de uma taxa de referência de uma taxa de referência de referência de uma taxa de referência de uma taxa de referência de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de referência de uma taxa de uma taxa de referência de uma taxa de uma taxa de referência de uma taxa de uma taxa de um valor de uma taxa de uma taxa de referência de uma taxa de uma taxa de um valor de uma taxa de uma taxa de uma taxa de uma taxa de um valor de uma taxa de uma taxa de uma taxa de um valor de uma taxa de uma taxa de um valor de uma taxa de uma taxa de uma taxa de uma taxa de uma taxa de de de uma taxa de uma taxa de de de uma taxa de uma taxa de de de de de de uma taxa de uma taxa de de de de uma taxa de uma taxa de uma taxa de uma taxa de uma taxa de uma taxa de uma taxa de uma taxa de uma taxa de uma taxa de uma taxa de uma taxa de uma taxa de uma taxa de uma taxa de uma taxa de uma taxa de uma taxa de uma taxa de uma taxa de uma taxa de uma de uma taxa de uma de uma taxa de uma de uma taxa de uma taxa de uma de uma taxa de uma de uma de uma taxa de uma de uma de uma taxa de uma taxa de uma de uma de uma de uma de uma taxa de uma de uma de uma de uma taxa de uma de uma de uma taxa de
-
-O documento do DPO mostrou que este objetivo tem uma solução ótima em forma fechada.
-
-```
-pi*(y | x) = pi_ref(y | x) * exp(R(x, y) / beta) / Z(x)
+```math
+\text{maximize:} \quad \mathbb{E}[R(x, y)] - \beta \cdot \mathrm{KL}(\pi \,\|\, \pi_{\text{ref}})
 ```
 
-onde Z(x) é uma constante de normalização.
+Entre eles $R$É um modelo de recompensa,$\pi$É estratégia.$\pi_{\text{ref}}$É um modelo de referência,$\beta$É o número de K.L.
 
-```
-R(x, y) = beta * log(pi*(y | x) / pi_ref(y | x)) + beta * log Z(x)
-```
+O artigo DPO demonstra que o objetivo é ter a melhor solução de forma fechada (ou melhor solução de forma fechada)$R$, o melhor estratégia é:
 
-Esta é a descoberta. A recompensa é expressa inteiramente em termos de probabilidades do modelo de política e probabilidades do modelo de referência. Você não precisa treinar um modelo de recompensa separado. A recompensa é *implicita* na relação de probabilidade.
-
-Substituindo isto no modelo de preferência Bradley-Terry:
-
-```
-P(y_w > y_l | x) = sigmoid(R(x, y_w) - R(x, y_l))
-                  = sigmoid(beta * (log pi(y_w|x)/pi_ref(y_w|x) - log pi(y_l|x)/pi_ref(y_l|x)))
+```math
+\pi^*(y \mid x) = \pi_{\text{ref}}(y \mid x) \cdot \exp(R(x, y) / \beta) / Z(x)
 ```
 
-Os termos Z(x) se cancelam porque ambas as respostas condicionam no mesmo prompt x. O que resta é uma função das probabilidades de log do modelo de política e das probabilidades de log do modelo de referência nas respostas preferidas e rejeitadas.
+Entre eles $Z(x)$É um número regular.
 
-### A perda do DPO
-
-```
-L_DPO = -log(sigmoid(beta * (log pi(y_w|x)/pi_ref(y_w|x) - log pi(y_l|x)/pi_ref(y_l|x))))
+```math
+R(x, y) = \beta \log \frac{\pi^*(y \mid x)}{\pi_{\text{ref}}(y \mid x)} + \beta \log Z(x)
 ```
 
-Vamos desembalar cada peça:
+突破就在这里: recompensa expressa a probabilidade de um modelo de estratégia e referência, sem necessidade de outro modelo de treinamento recompensa, recompensa* implica* em proporção de probabilidade.
 
-- **y_w**= resposta preferida (ganadora)
-- **y_l**= resposta rejeitada (perdida)
-- **x**= rápido
-- **pi**= modelo atual (em formação)
-- **pi_ref**= modelo de referência (ponto de controlo de FFT congelado)
-- **beta**= parâmetro de temperatura que controla o desvio da referência (normalmente 0,1 a 0,5)
+- Não, não.
 
-A relação `log pi(y|x) / pi_ref(y|x)`Quando esta relação é positiva, o modelo atual atribui uma probabilidade maior à resposta y do que a referência faz. Quando negativo, o modelo atual atribui uma probabilidade menor.
+```math
+\begin{aligned}
+P(y_w > y_l \mid x) &= \mathop{\mathrm{sigmoid}}(R(x, y_w) - R(x, y_l)) \\
+&= \mathop{\mathrm{sigmoid}}\left(\beta \left(\log \frac{\pi(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \log \frac{\pi(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}\right)\right)
+\end{aligned}
+```
 
-A perda de DPO empurra o modelo para aumentar a relação de probabilidade de registro para respostas preferidas e diminuí-lo para respostas rejeitadas. O parâmetro beta controla o quão agressivamente o modelo pode desviar da referência - pequena beta significa grandes desvios são permitidos, grande beta mantém o modelo perto da referência.
+Porque as duas respostas são todas da mesma maneira.$x$Para condições,$Z(x)$项抵消── a função restante depende apenas da estratégia e do modelo de referência sobre a probabilidade de resposta favorável e negativa para a resposta numerária──
+
+### DPO 损失(A perda do DPO)
+
+```math
+L_{\text{DPO}} = -\log \mathop{\mathrm{sigmoid}}\left(\beta \left(\log \frac{\pi(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \log \frac{\pi(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}\right)\right)
+```
+
+逐项解释:
+
+- **$y_w$**= 被偏好的获胜回答
+- **$y_l$**= Respostas de rejeição
+- **$x$**= 提示词
+- **$\pi$**= Está em treinamento
+- **$\pi_{\text{ref}}$**= 参考模型,结的 SFT 检查点
+- **$\beta$**=  control de temperatura de parâmetros de referência, geralmente entre 0,1 e 0,5
+
+`log pi(y|x) / pi_ref(y|x)`É o que se passa com o número de probabilidades (%)$y$A probabilidade de distribuição é maior que o modelo de referência; por vezes negativa é menor.
+
+DPO  Loss promove o modelo de aumento da probabilidade de resposta preferencial, redução da rejeição da resposta.
 
 ```mermaid
 graph TD
-    subgraph DPO["DPO Training"]
+    subgraph DPO["DPO 训练"]
         direction TB
-        D["Preference Dataset\n(prompt, winner, loser)"] --> P1["Compute log P(winner)\nunder current model"]
-        D --> P2["Compute log P(loser)\nunder current model"]
-        D --> R1["Compute log P(winner)\nunder reference model"]
-        D --> R2["Compute log P(loser)\nunder reference model"]
+        D["偏好数据集\n(prompt, winner, loser)"] --> P1["计算 log P(winner)\n在当前模型下"]
+        D --> P2["计算 log P(loser)\n在当前模型下"]
+        D --> R1["计算 log P(winner)\n在参考模型下"]
+        D --> R2["计算 log P(loser)\n在参考模型下"]
 
-        P1 --> RATIO_W["Log ratio (winner)\nlog pi/pi_ref"]
+        P1 --> RATIO_W["对数比（获胜回答）\nlog pi/pi_ref"]
         R1 --> RATIO_W
-        P2 --> RATIO_L["Log ratio (loser)\nlog pi/pi_ref"]
+        P2 --> RATIO_L["对数比（落败回答）\nlog pi/pi_ref"]
         R2 --> RATIO_L
 
         RATIO_W --> DIFF["beta * (ratio_w - ratio_l)"]
         RATIO_L --> DIFF
 
         DIFF --> LOSS["-log sigmoid(diff)"]
-        LOSS --> UPDATE["Gradient update\non current model"]
+        LOSS --> UPDATE["梯度更新\n作用于当前模型"]
     end
 
-    subgraph Models["Models"]
-        PI["Current Model (pi)\nupdated each step"]
-        REF["Reference Model (pi_ref)\nfrozen SFT checkpoint"]
+    subgraph Models["模型"]
+        PI["当前模型（pi）\n每步更新"]
+        REF["参考模型（pi_ref）\n冻结的 SFT 检查点"]
     end
 
     Models --> DPO
@@ -114,73 +116,73 @@ graph TD
     style DIFF fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-### Por que o DPO é mais simples
+### Por que DPO é mais simples?
 
-| Aspect | RLHF (PPO) | DPO |
+| 方面 | RLHF（PPO） | DPO |
 |--------|-----------|-----|
-| Models to train | 3 (SFT + reward + policy) | 1 (policy only) |
-| Training loops | 3 (SFT, RM training, PPO) | 2 (SFT, DPO) |
-| Hyperparameters | lr, KL coeff, clip ratio, RM lr, epochs x3 | lr, beta, epochs |
-| Reward model | Required (separate training) | Implicit in model probabilities |
-| RL algorithm | PPO (complex, unstable) | Supervised learning (stable) |
-| GPU memory | 3-4 models in memory during PPO | 2 models (current + reference) |
-| Training stability | Sensitive to hyperparameters | Robust, similar to SFT |
+| 需训练模型数 | 3，SFT + 奖励 + 策略 | 1，仅策略 |
+| 训练循环 | 3，SFT、奖励模型训练、PPO | 2，SFT、DPO |
+| 超参数 | lr、KL 系数、裁剪比率、奖励模型 lr、三套轮数 | lr、beta、轮数 |
+| 奖励模型 | 必需，独立训练 | 隐含在模型概率中 |
+| 强化学习算法 | PPO，复杂且不稳定 | 监督学习，稳定 |
+| GPU 内存 | PPO 期间驻留 3-4 个模型 | 2 个，当前与参考 |
+| 训练稳定性 | 对超参数敏感 | 稳健，类似 SFT |
 
-O DPO precisa de dois modelos na memória durante o treinamento - o modelo atual e a referência congelada. O RLHF precisa de três ou quatro: a política, a referência, o modelo de recompensa e opcionalmente uma linha de base da função de valor. Para um modelo 70B, cada cópia leva 140 GB em FP16.
+O treinamento do DPO precisa colocar em memória dois modelos: modelo atual e referência. O RLHF precisa de três ou quatro modelos: estratégia, referência, recompensa, bem como função base de valor opcional.
 
-### Quando o DPO vence o RLHF
+### DPO 何時优于 RLHF ((quando DPO bate RLHF)
 
-**Small datasets.**Com 5.000-20.000 pares de preferências, o DPO muitas vezes corresponde ou excede o RLHF. O modelo de recompensa no RLHF precisa de dados suficientes para generalizar - com dados limitados, ele excede e produz sinais de recompensa pouco confiáveis.
+**小数据集。**5.000-20.000                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
 
-**Limited compute.**O DPO requer aproximadamente um terço do cálculo do RLHF completo (um ciclo de treinamento em vez de três). Para equipes sem grandes aglomerados de GPU, esta é a escolha prática.
+**算力有限。**DPO  calcular quantidade é aproximadamente 1/3 do RLHF completo, porque um ciclo substituir três. Não há grandes grupos de GPUs que possam escolher.
 
-**Rapid iteration.**Quer experimentar 10 conjuntos de dados de preferências diferentes para ver qual produz o melhor modelo? DPO permite executar cada experimento em horas. RLHF requer reestruturação do modelo de recompensa para cada conjunto de dados.
+**快速迭代。**想试10个偏好数据集,看哪个效果最好?DPO Cada experimento dura algumas horas, RLHF 则需要为每个数据集重训奖励模型――
 
-### Quando a RLHF vence o DPO
+### RLHF 何時优于 DPO ((quando RLHF vence DPO)
 
-**Large-scale training.**Na escala do GPT-4 ou Claude, o modelo de recompensa separado da RLHF pode capturar sinais de preferência mais matizados.
+**大规模训练。**Em GPT-4 ou Claude, o modelo de recompensa independente pode capturar sinais de preferência mais detalhados, como função de perda de aprendizado, adaptado a critérios de qualidade complexos.
 
-**Complex reward signals.**Quando "melhor" envolve múltiplas dimensões (utilidade, inofensividade, honestidade), um modelo de recompensa pode aprender essa troca multi-objetiva. O DPO trata cada par de preferências como um sinal binário - um é melhor, outro é pior - sem modelar por quê.
+**复杂奖励信号。**Quando é melhor envolver utilidade, inocuidade, sinceridade em várias dimensões, o modelo de recompensa pode aprender a medir vários objetivos.
 
-**Iterative alignment.**As linhas de pipeline RLHF podem gerar novas respostas com a política atual, ter humanos a classificar e retratar o modelo de recompensa em um loop online. O DPO trabalha em um conjunto fixo de dados de pares de preferências. A IA constitucional (abordagem da Anthropic) usa esta propriedade iterativa do RLHF extensivamente.
+**迭代对齐。**O RLHF pode ser usado para gerar novas respostas, dar avaliações humanas, re-inline ciclo de pesquisa e incentivos.
 
-### Além do DPO: KTO, ORPO, SimPO
+### DPO 之外:KTO、ORPO、SimPO(Além do DPO: KTO, ORPO, SimPO)
 
-O DPO inspirou uma família de métodos de alinhamento simplificados.
+O DPO 催生了一系列简化对齐方法──
 
-**KTO (Kahneman-Tversky Optimization, 2024):**Nem sequer precisas de pares. A KTO trabalha com feedback não pareado - apenas etiquete cada resposta como "boa" ou "ruim" sem compará-la com uma alternativa. Isto simplifica drasticamente a coleta de dados. Em vez de mostrar aos anotadores duas respostas e perguntar "qual é melhor?", você mostra uma resposta e pergunta "é bom?" A função de perda aplica a aversão à perda da teoria das perspectivas: as respostas ruins são penalizadas mais do que as boas respostas são recompensadas.
+**卡尼曼—特沃斯基优化（Kahneman-Tversky Optimization，KTO，2024）：**Até mesmo não precisa ser feito para dados. Cada resposta é apenas marcada por uma boa ou uma má resposta, não é necessário compará-la com outra.
 
-**ORPO (Odds Ratio Preference Optimization, 2024):**Combina SFT e alinhamento em um único passo de treinamento. Em vez de primeiro fazer SFT, em seguida, DPO, ORPO modifica a perda SFT para incluir um sinal de preferência. A perda tem dois termos: uma perda padrão de previsão de token seguinte em respostas preferidas, mais um termo de relação de odds que aumenta a diferença entre probabilidades de resposta preferidas e rejeitadas. Um ciclo de treinamento em vez de dois.
+**优势比偏好优化（Odds Ratio Preference Optimization，ORPO，2024）：**Em um único treino, os SFTs e os DPO são combinados. Não é o SFT que se reproduz em DPO, mas é o SFT que se modifica, adiciona-se o sinal de preferência.
 
-**SimPO (Simple Preference Optimization, 2024):**Elimina o modelo de referência inteiramente. Em vez de calcular as proporções de probabilidade de registro contra uma referência congelada, o SimPO usa a probabilidade média de registro da resposta (normalizada por comprimento) como recompensa implícita. Isso economiza memória (não é necessário um modelo de referência) e simplifica o treinamento. A normalização de comprimento impede que o modelo favoreça respostas mais curtas.
+**简单偏好优化（Simple Preference Optimization，SimPO，2024）：**完全除了参考模型──不计算相对结参考对数概率比,而使用根据长度归化的答案平均对数概率作隐式奖励──这样节省参考模型内存并简化训练,长度归化防止偏爱短答──
 
-| Method | Year | Models in Memory | Needs Pairs? | Needs Reference? | Training Loops |
+| 方法 | 年份 | 驻留模型数 | 需要成对数据？ | 需要参考模型？ | 训练循环 |
 |--------|------|-----------------|-------------|-----------------|----------------|
-| RLHF | 2022 | 3-4 | Yes (for RM) | Yes | 3 |
-| DPO | 2023 | 2 | Yes | Yes | 2 |
-| KTO | 2024 | 2 | No (unpaired) | Yes | 2 |
-| ORPO | 2024 | 1 | Yes | No | 1 |
-| SimPO | 2024 | 1 | Yes | No | 1 |
+| RLHF | 2022 | 3-4 | 是，用于奖励模型 | 是 | 3 |
+| DPO | 2023 | 2 | 是 | 是 | 2 |
+| KTO | 2024 | 2 | 否，非成对数据 | 是 | 2 |
+| ORPO | 2024 | 1 | 是 | 否 | 1 |
+| SimPO | 2024 | 1 | 是 | 否 | 1 |
 
-A tendência é clara: cada método elimina mais uma peça de complexidade. A RLHF precisava de um modelo de recompensa e PPO. O DPO eliminou ambos. A KTO eliminou dados emparelhados. A ORPO eliminou a fase separada da SFT. A SimPO eliminou o modelo de referência. O imposto de alinhamento - o custo de computação e complexidade de passar de um modelo base para um modelo alinhado - continua a cair.
+ Tendências claras: cada método re-elimina uma camada de complexidade. RLHF  precisa de um modelo de recompensa e PPO, DPO  elimina dois; KTO  elimina em dados, ORPO  elimina em SFT  fase independente, SimPO  elimina em modelo de referência.
 
-### Deploições reais de DPO
+### Real DPO deployments)
 
-**Zephyr-7B (HuggingFace, October 2023):**Mistral 7B base, SFT no UltraChat (200K exemplos), em seguida, DPO no UltraFeedback (60K pares de preferência). Scored 6.47 no MT-Bench - o modelo 7B mais alto na época. Para comparação, Llama 2 Chat 70B obteve 6.86, o que significa que Zephyr ficou dentro de 6% de um modelo 10x seu tamanho usando apenas alinhamento DPO.
+**Zephyr-7B，HuggingFace，2023 年 10 月：**Baseado no Mistral 7B, no exemplo de 200K do UltraChat, SFT, novamente no UltraFeedback 60K  preferência para DPO。MT-Bench obtém 6.47, para o momento 7B  modelo mais alto。Llama 2 Chat 70B 为 6.86, significa apenas com DPO, Zephyr 就与大大 10倍模型的成绩相差不多不到6%。
 
-**Llama 3 (Meta, April 2024):**Usado DPO após as fases iniciais de RLHF. A combinação sugere que DPO e RLHF podem ser complementares - RLHF para alinhamento amplo, DPO para refino direcionado.
+**Llama 3，Meta，2024 年 4 月：**Inicial RLHF                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        
 
-**Neural Magic / nm-chat (2024):**Aplicou DPO a vários modelos de código aberto, mostrando consistentemente uma melhoria de 5-15% nos referências de alinhamento em relação às linhas de base exclusivas de SFT.
+**Neural Magic / nm-chat，2024：**Em vários modelos de código aberto, a utilização de DPO, a linha de base do SFT tem uma melhoria contínua de 5-15% em relação ao ZK.
 
 ```figure
 dpo-loss
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: Set de dados preferenciais
+### 步骤 1: preferência dados集(Passo 1: Preferência Dataset)
 
-O mesmo formato que o RLHF - (pronto, preferido, rejeitado) triples.
+格式与 RLHF 相同,为 (pronto, preferido, rejeitado) 三元组──DPO 直接使用,无中间奖励模型──
 
 ```python
 import numpy as np
@@ -223,9 +225,9 @@ PREFERENCE_DATA = [
 ]
 ```
 
-### Passo 2: Probabilidade de registro de sequência
+### 步骤 2:序列对数概率(Passo 2: Segurança de log-probabilidade)
 
-A perda de DPO requer o cálculo da probabilidade total de registro de uma resposta dada a um prompt. Isso significa executar o modelo na sequência completa (prompt + resposta) e somar as probabilidades de registro de cada token de resposta.
+DPO 损失需要给定提示词下答案的总对数概率──因此, para executar um modelo no sequência de respostas completas, é necessário que cada resposta seja feita com um método de probabilidade de números.
 
 ```python
 def tokenize_sequence(text, vocab_size=256):
@@ -268,11 +270,11 @@ def compute_sequence_log_prob(model, prompt_tokens, response_tokens, max_seq_len
     return total_log_prob
 ```
 
-Esta função é o cavalo de trabalho do DPO. Para cada par de preferências, ele é executado quatro vezes: modelo em resposta preferencial, modelo em resposta rejeitada, referência em resposta preferencial, referência em resposta rejeitada. Isso é 4 passes adiantadas por exemplo de treinamento versus geração de RLHF + pontuação de recompensa + estimativa de valor + atualização de PPO. Mais simples, mais rápido, mais estável.
+Esta função assume o cálculo principal do DPO. Cada preferência para o funcionamento quatro vezes: actual modelo processar preferência, rejeitar resposta, referência modelo processar preferência, rejeitar resposta.
 
-### Passo 3: A perda do DPO
+### 步骤 3: DPO 损失(Passo 3: A perda do DPO)
 
-O núcleo do papel em código, uma função, uma perda, sem modelo de recompensa.
+Utilizando código expressar expressão de estudo: uma função, uma perda, não há modelo de recompensa.
 
 ```python
 def sigmoid(x):
@@ -305,13 +307,13 @@ def dpo_loss(policy_logprob_preferred, policy_logprob_rejected,
     }
 ```
 
-O `preferred_ratio`E ...`rejected_ratio`Quando o modelo atual atribui uma maior probabilidade à resposta preferida (em relação à referência) e uma menor probabilidade à resposta rejeitada, a logit é positiva e a perda é baixa.
+`preferred_ratio`- Não.`rejected_ratio`É o que se faz na teoria da probabilidade de resposta, em relação à referência, o modelo actual aumenta a preferência de resposta, em relação à probabilidade, reduzindo o valor lógico, em relação ao que se faz na teoria da probabilidade.
 
-O `implicit_preferred_reward`E ...`implicit_rejected_reward`Os resultados são os benefícios que a perda do DPO atribui implícitamente. Você pode extraí-los para verificar se o treinamento está a funcionar - a margem entre as recompensas preferidas e rejeitadas deve aumentar em relação ao treinamento.
+`implicit_preferred_reward`- Não.`implicit_rejected_reward`O valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de
 
-### Passo 4: Loop de formação do DPO
+### 步骤 4: ciclo de treinamento do DPO
 
-Um ciclo de treinamento padrão supervisionado, sem PPO, sem modelo de recompensa, apenas passes avançadas e atualizações de gradiente.
+標準監督訓練循環, não há PPO, não há modelo de recompensa, apenas a pré-direcção de divulgação e a gradiência de atualização.
 
 ```python
 def copy_model_weights(source, target):
@@ -395,11 +397,11 @@ def dpo_train(policy_model, reference_model, preference_data,
     return policy_model, losses, margins
 ```
 
-O ciclo de treinamento é refrescantemente simples em comparação com o RLHF. Para cada par de preferências: calcular quatro probabilidades de registro (dois modelos, duas respostas), conectá-las à perda de DPO, calcular o gradiente, atualizar a política.
+Comparado com RLHF, ciclo simplesmente muito mais. Cada preferência para calcular quatro probabilidades de contra-número, dois modelos cada um processar duas respostas, cede-se DPO  perda, gradiente de cálculo, estratégia de atualização.
 
-### Passo 5: Comparar DPO vs RLHF
+### 步骤 5: Comparar DPO com RLHF(Pase 5: Comparar DPO vs RLHF)
 
-Medir as margens de recompensa implícitas e as mudanças na probabilidade de registro para comparar o DPO com o modelo RLHF da lição 07.
+∆a medida de intervalos de recompensa e variações de probabilidade numérica, com o modelo RLHF 
 
 ```python
 def evaluate_preference_accuracy(model, reference_model, preference_data, beta=0.1, max_seq_len=128):
@@ -452,9 +454,9 @@ def analyze_implicit_rewards(model, reference_model, preference_data, beta=0.1, 
     print()
 ```
 
-### Passo 6: Análise da sensibilidade beta
+### 步骤 6: Análise de sensibilidade beta Beta sensitividade
 
-O parâmetro beta é o equivalente de DPO ao coeficiente KL em RLHF. Ele controla o quanto o modelo pode desviar da referência.
+O beta do DPO é equivalente ao número de KL do RLHF, controlando a sua dependência de nível.
 
 ```python
 def beta_sensitivity_analysis(sft_model, preference_data, betas, max_seq_len=128):
@@ -502,11 +504,11 @@ def beta_sensitivity_analysis(sft_model, preference_data, betas, max_seq_len=128
     return results
 ```
 
-O pequeno beta (0.01) permite que o modelo desvie livremente da referência - aprendizado rápido, mas risco de soluções degeneradas. O grande beta (1.0) mantém o modelo perto da referência - aprendizado estável, mas lento. O ponto ideal para a maioria das aplicações é de 0,1 a 0,3.
+O pequeno beta, como 0.01, permite a liberdade de desvio, aprendizagem rápida, mas há risco de declínio.
 
-## Usá-lo
+## 实际应用(Use It)
 
-### Demo completo do oleoduto DPO
+### 完整 DPO 流水线演示(Demo completo do oleoduto DPO)
 
 ```python
 if __name__ == "__main__":
@@ -618,41 +620,41 @@ if __name__ == "__main__":
     print("    - Many production systems use both: RLHF first, DPO to refine.")
 ```
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/prompt-alignment-method-selector.md`- um prompt que ajuda a escolher o método de alinhamento certo (SFT, RLHF, DPO, KTO, ORPO, SimPO) para o seu caso de utilização.
+本课产 出 `outputs/prompt-alignment-method-selector.md`, ajudar a escolher SFT、RLHF、DPO、KTO、ORPO、SimPO etc.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Implementar KTO (Optimização Kahneman-Tversky). KTO não precisa de pares - apenas etiquetar cada resposta como "boa" ou "ruim". A perda para uma boa resposta é `-log(sigmoid(beta * log_ratio))`E uma má resposta é `-log(1 - sigmoid(beta * log_ratio))`com um multiplicador de aversião de perda (normalmente 1,5x) sobre a perda de resposta ruim. Treinar com os mesmos dados (tratar preferencialmente como "bom" e rejeitado como "mau" de forma independente) e comparar a precisão com DPO.
+1.  implementar KTO── não precisa de integrar os dados, apenas responderá por                                                                                                                                                                                                                                                      `-log(sigmoid(beta * log_ratio))`,坏回答为 `-log(1 - sigmoid(beta * log_ratio))`, e para os mal respondidos perda multiplicada por um índice de perda de aversión de 1,5 vezes o normal.
 
-2. Implementar DPO normalizado de comprimento. Em vez de probabilidades de registro crus, dividir pelo número de tokens de resposta: `normalized_logprob = total_logprob / num_tokens`• Esta situação impede que o modelo favoreça respostas mais curtas (que têm um log-prob total mais elevado).
+2. 实现长度归归化 DPO──将原始总对数概率除以回答词元数:`normalized_logprob = total_logprob / num_tokens`, evitar a preferência de um número de probabilidades mais altas de resposta curta.
 
-3. Construir uma perda combinada de estilo ORPO. Adicionar uma perda padrão de previsão de token seguinte na resposta preferida à perda de DPO: `L = L_sft(preferred) + alpha * L_dpo`.Tente os valores alfa de 0,1, 0,5 e 1.0. A perda combinada deve produzir um modelo que siga instruções (do termo SFT) e prefira melhores respostas (do termo DPO), eliminando a necessidade de uma fase separada de SFT.
+3. 构建ORPO 风格组合损失──加入偏好回答的标准在DPO 损失上:`L = L_sft(preferred) + alpha * L_dpo` tentar alfa 为 0.1、0.5、1.0── modelo deve ser aprovado por SFT 项 遵循指示,通过 DPO 项 偏好更好回答,无需独立 SFT 阶段──
 
-4. Implemente DPO iterativo. Execute DPO por 3 épocas, em seguida, gerar novas respostas do modelo treinado, combiná-las com as respostas preferidas originais como novos pares de preferências e executar novamente DPO. Duas rodadas deste processo "auto-jogo". Compare a precisão das preferências após a rodada 1 e a rodada 2 para ver se o refinamento iterativo ajuda.
+4. 实现代 DPO──先训练3轮,再用训练后模型生成新答案,与原始偏好回答组成新偏好对,再运行 DPO──执行两轮这种自博(Self-play),比较第一轮,第二轮偏好准确率,判断代细化是否有帮助──
 
-5. Compare o DPO com diferentes modelos de referência. Em vez de usar o ponto de verificação SFT como referência, tente: (a) o modelo base (antes do SFT), (b) um ponto de verificação da primeira época do DPO, (c) uma média móvel exponencial do modelo de política.
+5. Comparar diferentes modelos de referência. Não usar SFT 检查点,改试:(a) SFT 前基础模型,(b) DPO 第 1 轮检查点,(c) 策略模型的指数移动平均 (Exponencial moving average) ;;报告哪种偏好准确率最高、训练曲线最稳定──
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| DPO | "RLHF without RL" | Direct Preference Optimization: a supervised learning algorithm that optimizes the language model directly on preference pairs, bypassing the reward model and PPO |
-| Implicit reward | "The reward is in the model" | The reward function is determined by the log-probability ratio between the policy and reference models -- no separate reward model needed |
-| Beta (DPO) | "The temperature" | Controls how far the policy can deviate from the reference model -- small beta allows large deviations, large beta keeps the model close |
-| Log-probability ratio | "How much the model changed" | log pi(y\|x) - log pi_ref(y\|x) -- positive means the current model assigns higher probability than the reference |
-| Reference model | "The frozen checkpoint" | A copy of the SFT model whose weights never change -- serves as the anchor for computing probability ratios |
-| KTO | "DPO without pairs" | Kahneman-Tversky Optimization: works with unpaired "good" or "bad" labels instead of requiring preference pairs |
-| ORPO | "One-step alignment" | Odds Ratio Preference Optimization: combines SFT and alignment into a single training loop by adding a preference term to the SFT loss |
-| SimPO | "No reference needed" | Simple Preference Optimization: eliminates the reference model by using length-normalized average log-probability as the implicit reward |
-| Alignment tax | "The cost of making models safe" | The additional compute, data, and complexity required to go from a base model to an aligned model -- DPO reduces this significantly |
+| 直接偏好优化（Direct Preference Optimization，DPO） | “不带强化学习的 RLHF” | 直接在偏好对上优化语言模型的监督学习算法，绕过奖励模型和 PPO |
+| 隐式奖励（Implicit reward） | “奖励就在模型中” | 奖励函数由策略与参考模型的对数概率比确定，无需独立奖励模型 |
+| Beta（DPO） | “温度” | 控制策略偏离参考的程度，小 beta 允许大偏离，大 beta 保持接近 |
+| 对数概率比（Log-probability ratio） | “模型变了多少” | $\log \pi(y \mid x) - \log \pi_{\text{ref}}(y \mid x)$，为正表示当前模型分配概率更高 |
+| 参考模型（Reference model） | “冻结的检查点” | 权重不变的 SFT 副本，用作概率比计算的参照 |
+| 卡尼曼—特沃斯基优化（Kahneman-Tversky Optimization，KTO） | “无需成对数据的 DPO” | 使用非成对“好”“坏”标签，而不要求偏好对 |
+| 优势比偏好优化（Odds Ratio Preference Optimization，ORPO） | “一步对齐” | 向 SFT 损失加入偏好项，将 SFT 和对齐合为一个训练循环 |
+| 简单偏好优化（Simple Preference Optimization，SimPO） | “无需参考” | 使用长度归一化平均对数概率作为隐式奖励，去掉参考模型 |
+| 对齐税（Alignment tax） | “让模型安全的成本” | 从基础模型到对齐模型额外需要的计算、数据、复杂性，DPO 显著降低它 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Rafailov et al., 2023 -- "Direct Preference Optimization: Your Language Model is Secretly a Reward Model"](https://arxiv.org/abs/2305.18290)-- o documento do DPO que simplificou o alinhamento da RLHF para a aprendizagem supervisionada
-- [Tunstall et al., 2023 -- "Zephyr: Direct Distillation of LM Alignment"](https://arxiv.org/abs/2310.16944)-- Zephyr-7B, mostrando DPO em UltraFeedback coincide com RLHF em referências
-- [Ethayarajh et al., 2024 -- "KTO: Model Alignment as Prospect Theoretic Optimization"](https://arxiv.org/abs/2402.01306)-- eliminar a necessidade de preferências em pares
-- [Hong et al., 2024 -- "ORPO: Monolithic Preference Optimization without Reference Model"](https://arxiv.org/abs/2403.07691)-- combinando FFT e alinhamento num único passo
-- [Meng et al., 2024 -- "SimPO: Simple Preference Optimization with a Reference-Free Reward"](https://arxiv.org/abs/2405.14734)-- eliminação total do modelo de referência
-- [Llama 3 Technical Report](https://arxiv.org/abs/2407.21783)-- O canal de alinhamento da Meta que combina RLHF e DPO
+- [Rafailov 等，2023：《直接偏好优化：你的语言模型其实就是奖励模型》](https://arxiv.org/abs/2305.18290)-- vai se adaptar do RLHF  simplificar para supervisão de aprendizagem do DPO 论文
+- [Tunstall 等，2023：《Zephyr：语言模型对齐的直接蒸馏》](https://arxiv.org/abs/2310.16944)- Zephyr-7B em UltraFeedback, em DPO, em base
+- [Ethayarajh 等，2024：《KTO：将模型对齐视为前景理论优化》](https://arxiv.org/abs/2402.01306)--  eliminando a necessidade de preferências
+- [Hong 等，2024：《ORPO：无需参考模型的一体化偏好优化》](https://arxiv.org/abs/2403.07691)-- 步结合 SFT 与对齐
+- [Meng 等，2024：《SimPO：使用无参考奖励的简单偏好优化》](https://arxiv.org/abs/2405.14734)-- 完全除参考模型
+- [Llama 3 技术报告](https://arxiv.org/abs/2407.21783)-- Meta 结合 RLHF com DPO 对齐流水线

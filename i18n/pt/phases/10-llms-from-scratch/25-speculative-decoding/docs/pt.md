@@ -1,144 +1,144 @@
-# Descodagem especulativa e ÁGuila
+# 推测解码与 EAGLE(Descodificação especulativa e EAGLE)
 
-> Um LLM de fronteira que gera um token requer uma passagem completa para a frente em bilhões de parâmetros. Esse passado para a frente é massively superprovisionado: na maioria das vezes um modelo muito menor pode adivinhar os próximos 3-5 tokens corretamente, e o modelo grande só precisa *verificar* a adivinhação. Quando a suposição for certa, você tem 5 tokens pelo preço de um. Descodagem especulativa (Leviathan et al. 2023) fez isso exatamente, e EAGLE-3 (2025) empurrou as taxas de aceitação para ~ 4,5 tokens por verificação  um aumento de 4-5x na distribuição de saída correspondente.
+> O modelo de linguagem (Large Language Model, LLM) gera um termo, precisa executar bilhões de parâmetros completamente.
 
 **Type:** Build
 **Languages:** Python (with numpy)
-**Prerequisites:** Phase 10 Lesson 12 (Inference Optimization), Phase 10 Lesson 04 (Pre-training Mini-GPT)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 10 第 12 课（推理优化）、阶段 10 第 04 课（预训练 Mini-GPT）
+**Time:** 约 75 分钟
 
-## O problema
+## 问题(O problema)
 
-O decodificador de um modelo de classe 70B no H100 é tipicamente de 40-80 tokens / segundo. Cada token requer uma passagem completa para frente que lê todos os pesos do modelo do HBM. Você não pode tornar o modelo menor sem alterar sua saída. Você não pode aumentar o tamanho do lote além da memória. Você está preso  a menos que você possa deixar o modelo produzir mais de um token por passagem para frente.
+O modelo de classe 70B em H100 tem um teor de resolução de 40 80 词元/s. Cada palavra precisa de uma pronúncia completa, de alta banda larga, alta memória de banda larga, HBM) para o peso total. O modelo de menor dimensão pode alterar a saída, o volume de grande dimensão não pode ultrapassar a limitação de memória.
 
-A geração autoregressiva parece inerentemente seria:`x_{t+1} = sample(p(· | x_{1:t}))`Mas há uma oportunidade de simultânea. Se você tivesse um preditor barato que diz "os próximos 4 tokens são provavelmente [a, b, c, d]" você poderia verificar todas as 5 posições em um **single forward pass of the big model**e aceitar o prefixo mais longo correspondente.
+A auto-regressão parece natural.`x_{t+1} = sample(p(· | x_{1:t}))`Mas existe uma oportunidade: se o preço barato prevê que o preço seja o mesmo, então pode ser o mesmo.**大模型的一次前向中**验证全部 5 个位置,接受最长匹配前(Prefix)
 
-Leviathan, Kalai, Matias (2023, "Inferência Rápida dos Transformadores através da Descodagem Especulativa") fez isso exatamente através de uma regra inteligente de aceitação / rejeição que preserva a distribuição de amostragem do modelo alvo. A mesma distribuição de saída, 2-4 vezes mais rápida.
+Leviathan, Kalai, Matias, 2023,  através de sugestões para a implementação do Transformer 快速推理) através de adquisito aceitação/recusar regras para manter o objetivo de distribuição, fazer o método de forma precisa.
 
-## O conceito
+## 概念(O conceito)
 
-### A configuração de dois modelos
+### 双模型配置 (A configuração de dois modelos)
 
-- **Target model** `M_p`O modelo grande, lento e de alta qualidade do qual realmente se querem amostras.`p(x)`- Não .
-- **Draft model** `M_q`O modelo é pequeno, rápido e de baixa qualidade.`q(x)`5 a 30 vezes menor.
+- **目标模型（Target Model）** `M_p`O modelo de alta qualidade é distribuído por:`p(x)`- Não.
+- **草稿模型（Draft Model）** `M_q`Modelo de menor qualidade, distribuído por`q(x)`, tamanho 530 倍──
 
-Por etapa:
+Cada passo:
 
-1. Propõe-se um projecto de modelo `K`Tokens autoregressivamente: `x_1, x_2, ..., x_K ~ q`- Não .
-2. O modelo-alvo é um passe para frente sobre todos .`K+1`posições paralelas, produzindo`p(x_k)`para cada token proposto.
-3. Aceitar/rejectar cada token de esquerda para direita através da regra de rejeição modificada abaixo.
-4. Se qualquer token for rejeitado, mostre o substituto da distribuição corrigida e pare.`p(· | x_1...x_K)`- Não .
+1. 草稿模型自归提议 `K`个词元:`x_1, x_2, ..., x_K ~ q`- Não.
+2. 目標模型一次前向并行处理全部 `K+1`个位置,为各提议词元产生 `p(x_k)`- Não.
+3. 按下述修正拒绝采样 (Refusal Sampling) 规则, de esquerda para a direita aceitar ou rejeitar todos os termos, aceitar
+4. Se algum termo for rejeitado, o termo será substituído por outro termo; se não, o termo será rejeitado.`p(· | x_1...x_K)`额外采样一个奖励词元(Togo de bônus) ⋅
 
-Se o projeto coincide perfeitamente com o objetivo, você recebe tokens K + 1 por objetivo-ahead. Se o projeto estiver errado na posição 1, você recebe apenas 1 token.
+草稿 totalmente correspondente quando o objetivo, cada objetivo anterior para obter K + 1 词元; se a primeira posição está errada, só obtém 1 个.
 
-### A Regra da Exactitude
+### 精确性规则 (Regular da Exactitude)
 
-A descodificação especulativa é **provably equivalent in distribution to sampling from p**A regra de rejeição:
+推测解码**在分布上可证明等价于从 p 采样**                                                                                                                                                                                                                                                              
 
 ```
-For each drafted token x_t:
+对每个草稿词元 x_t：
     r ~ Uniform(0, 1)
     if r < p(x_t) / q(x_t):
-        accept x_t
+        接受 x_t
     else:
-        sample replacement from residual: (p - q)+ / ||(p - q)+||_1
-        stop
+        从残差分布采样替代词元：(p - q)+ / ||(p - q)+||_1
+        停止
 ```
 
-onde`(p - q)+`Quando o projecto e o objectivo são de acordo (`p ≈ q`Quando os dois grupos discordam, a distribuição residual é construída de modo a que a amostra geral seja ainda exata.`p`- Não .
+Entre eles `(p - q)+`Expressão de valor de diferença de pontos.`p ≈ q`) quando a probabilidade de aceitação é próxima de 1; quando não é coincidência, a distribuição residual)`p`- Não.
 
-**Greedy case.**Para a amostragem de temperatura=0 basta verificar `argmax(p) == x_t`Se sim, aceita; se não, saída.`argmax(p)`E pára.
+**贪心情况（Greedy Case）。**Temperatura = 0 时, só precisa de inspecção `argmax(p) == x_t` 相等则接受,否则输出 `argmax(p)`Não parou.
 
-### A expectativa de aceleração
+### 预期加速(Expectado Speedup)
 
-Se a taxa de aceitação a nível de tokens do modelo de projeto for `α`, os tokens esperados produzidos por passagem de destino é:
+Rate de aceitação (Rate of Acceptance)`α`, por objetivo prévio de prévio palavras-favorecidos:
+
+```math
+\mathbb{E}[\text{tokens}] = \frac{1 - \alpha^{K+1}}{1 - \alpha} \qquad K = \text{draft length}, \ \alpha \in [0, 1]
+```
+
+Em`α = 0.8, K = 4`时, cada vez que você vai para a frente `(1 - 0.8^5)/(1 - 0.8) = 3.36`个词元──一轮目标前向总成本约为 `cost_q * K + cost_p`, é o K 步草稿加一次目标验证──若 `cost_p >> cost_q * K`, porção de massa`3.36× / 1 = 3.36×`- Não.
+
+Os parâmetros verdadeiros são apenas `α`, depende totalmente da qualidade do projecto e do seu objetivo.
+
+### 训练草稿:蒸(Trenagem do Projeto: Distilação)
+
+随机小模型不是好草稿──标准方法是从目标模型蒸(Distillation):
+
+1. 选择小架构:70B 目标配约 1B,7B 目标配约 500M。
+2. Em grande texto, o modelo objetivo é executado em um texto.
+3. Utilize com objetivo distribuído KullbackLeibler 散度(KullbackLeibler Divergência,KL) treinamento rascunho, em vez de对照真实词元训练──
+
+Resultado: Programação de tarefas`α`Normalmente é de 0,60,8, natural language chat chatting é de 0,70,85, produção em aceleração 23 倍──
+
+### AIGLE:树状草稿与特征复用(AIGLE: Arbitragem + Reutilização de características)
+
+Li、Wei、Zhang、Zhang(2024,EAGLE:
+
+1. O projecto executa K 个串行步骤, cada passo atravessando a rede completa. Mas ele pode ser repetido com características calculadas pela última vez pelo objetivo de verificação, ou seja, estado oculto.
+2. 草稿输出线性链──若改为候选树(cada ponto tem várias conjecturas), objetivo é conseguir usar a árvore Atenção mascara (Tree Attention Mask)
+
+A mudança de Eagle-1:
+- 草稿输入为目标在位置 t 的最终隐藏状态,而不是原始词元──
+- 草稿架构为 1层 Transformer 解码器,而非独立小模型──
+- 输出为树, per depth K = 48 个候选, depth 46──
+
+EAGLE-2(2024) aumentar o movimento de árvores expandidas (Dynamic Tree Topology):`α_effective`Não aumentam os custos de verificação.
+
+EAGLE-3(Li 等人,2025,EAGLE-3: através do treinamento em teste expandido modelo de linguagem raciocínio acelera) remover a dependência de características de nível superior fixo, usando o novo  teste em simulação  perda de treinamento rascunho.
+
+### 树注意力验证(Tree Attention Verification)
+
+草稿输出树时, objetivo us**树注意力掩码**Em uma única perspectiva, a teoria da forma de um arco é uma forma de um arco que se encontra em um arco.
 
 ```
-E[tokens] = (1 - α^{K+1}) / (1 - α)        # K = draft length, α in [0, 1]
-```
-
-- Não .`α = 0.8, K = 4`- Não .`(1 - 0.8^5)/(1 - 0.8) = 3.36`Os preços de um único destino a prazo são aproximadamente`cost_q * K + cost_p`(K passo-figura mais uma verificação de objectivo).`cost_p >> cost_q * K`O índice de aceleração é `3.36× / 1 = 3.36×`- O que é?
-
-O único parâmetro real é`α`O que é preciso é um bom projecto.
-
-### Formação do projecto: Destilação
-
-Um modelo aleatório faz um esboço ruim.
-
-1. Escolha uma pequena arquitetura (~ 1B para um alvo 70B, ~ 500M para um alvo 7B).
-2. Execute o modelo-alvo em um grande corpus de texto; armazenar suas distribuições de tokens seguintes.
-3. Treinar o rascunho com divergência KL contra a distribuição do alvo (não contra tokens de verdade base).
-
-O resultado: `α`Normalmente 0,6-0,8 na codificação, 0,7-0,85 no chat em linguagem natural.
-
-### ÁGLA: Arvore de desenho + Reutilização de recursos
-
-Li, Wei, Zhang, Zhang (2024, "AEGLE: Especulative Sampling Requires Rethinking Feature Uncertainty") observaram duas ineficiências na descodificação especulativa padrão:
-
-1. O projeto faz K série passos, cada pilha completa. Mas o projeto poderia reutilizar as características do alvo (estados ocultos) do mais recente verificar  o alvo já computado representações ricas que o projeto está re-derivado do zero.
-2. O projeto produz uma cadeia linear. Se o projeto pudesse produzir uma árvore de candidatos (cada nó adivinha múltiplas), a passagem para frente única do alvo poderia verificar múltiplos caminhos de candidatos em paralelo através de uma máscara de atenção para a árvore e escolher o ramo mais longo aceito.
-
-Mudanças da EAGLE-1:
-- Introdução de projeto = estado oculto final do alvo na posição t, não tokens brutos.
-- Arquitetura de projeto = 1 camada de decodificador de transformador (não um modelo pequeno separado).
-- Output = árvore de K = 4-8 candidatos por profundidade, profundidade 4-6.
-
-A AGLE-2 (2024) adiciona uma topologia dinâmica de árvores: a árvore cresce mais larga onde o rasto é incerto e permanece estreita onde é confiante.`α_effective`sem aumentar o custo de verificação.
-
-AEGLE-3 (Li et al. 2025, "EAGLE-3: Aumenta a aceleração da inferência de grandes modelos de linguagem através do teste de tempo de treinamento") elimina a dependência fixa de recursos de camada superior e treina o projeto com uma nova perda de "simulação de tempo de teste"  o projeto é treinado em resultados que correspondem à distribuição de tempo de teste do alvo, em vez de distribuição de treinamento forçado do professor. A taxa de aceitação aumenta de 0,75 (EAGLE-2) para 0,82 (EAGLE-3), e a média de tokens/verificação de 3,0 para 4,5.
-
-### Verificação da Atenção à Árvore
-
-Quando o rascunho produz uma árvore, o modelo-alvo verifica-a num único passo para frente usando um **tree attention mask** uma máscara causal que codifica a topologia da árvore em vez de uma linha pura. Cada token atende apenas aos seus antepassados na árvore. A passagem de verificação ainda é uma frente, uma matmul; a máscara topológica custa apenas algumas entradas KV extras.
-
-```
-        root
+        根（Root）
        /    \
       a      b
      / \    / \
     c  d   e   f
 ```
 
-Se`a, b`estão a competir candidatos com primeiro token e `c, d, e, f`são candidatos a segundo token, todas as seis posições são verificadas em uma passagem para a frente.
+- Não .`a, b`É o primeiro candidato da competição,`c, d, e, f`É o segundo termo em que se pode afirmar que todas as seis posições são de uma forma ou outra.
 
-### Quando ganha, quando não ganha
+### 何时获益,何时不获益 ((quando ganha, quando não ganha)
 
-**Wins:**
-- Chat / conclusão com texto previsível (código, inglês comum, saída estruturada). `α`É alto.
-- Configurações com computação de GPU não utilizada durante a decodificação (fase de memória).
+**获益：**
+- 文本可预测的聊天或补充, por exemplo, código 常见英语 结构化输出,`α`- Mais alto.
+- 解码时 GPU 计算能力置,即内存受限(Memory-Bound)阶段,树状草稿可利用空浮点运算能力(Floating-Point Operations,FLOPs) ⋅
 
-**Loses / no win:**
-- Resultados altamente estocásticos (escritura criativa a alta temperatura). `α`Cai em direcção a`1/|vocab|`- Não .
-- O lote que serve com uma concurrencia muito elevada  o lote já enche os FLOPs, pouco espaço para verificação de árvores.
-- Modelos de alvo muito pequenos onde o projecto não é muito menor.
+**亏损或无收益：**
+- Alta saída acidental, por exemplo alta temperatura`α`Para o`1/|vocab|`Baixa-te.
+- Não há muito serviço em massa, o processamento em massa já está cheio de FLOPs, há muito pouco espaço para testes.
+- 目標模型很小,草稿没有小很多──
 
-Lojas de produção normalmente relatam 2-3x de velocidade no chat, 3-5x na geração de código e quase zero na escrita criativa.
+O grupo de produção geralmente relata: o tempo de conversas real acelera 23 倍, a geração de código 35 倍, a criação de ideias é quase zero.
 
 ```figure
 speculative-decoding
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
 `code/main.py`- Não .
 
-- Uma referência`speculative_decode(target, draft, prompt, K, temperature)`que implemente a regra exata de rejeição e verifica que preserva a distribuição do alvo (emprogramação empírica KL < 0,01 vs. amostragem de alvo comum).
-- Um desenhador de árvores de estilo AGLE que constrói uma árvore de profundidade K com ramificação de p.
-- Um construtor de máscara de atenção para árvores que produz o padrão causal certo para um verificador.
-- Um arame de taxa de aceitação que funciona em ambos os dois em um pequeno LM (destila um GPT-2- pequeno de um alvo GPT-2-médio).
+- 参考实现 `speculative_decode(target, draft, prompt, K, temperature)`, realçar a precisão de rejeição de regras,并验证保持目标分布:相对直接目标采样式经验 KL < 0.01──
+- AGLE 式树状草稿生成器,按核采样(Top-p)分支构建深度 K 的树──
+- 树注意力掩码构建器, para verificador produzir um modelo de causa correta.
+- 接受率测试工具,在微型语言模型 (Language Model,LM) 上运行两种方法: do GPT-2-medium 目标蒸 GPT-2-small。
 
 ```python
 def speculative_step(p_target, q_draft, K, temperature=1.0):
     """One round of speculative decoding. Returns list of accepted tokens."""
     # 1. Draft K tokens
     draft_tokens = []
-    q_probs = []
+    q_dists = []
     state = draft_state_init()
     for _ in range(K):
         probs = softmax(q_draft(state) / temperature)
         t = np.random.choice(len(probs), p=probs)
         draft_tokens.append(t)
-        q_probs.append(probs[t])
+        q_dists.append(probs)
         state = draft_step(state, t)
 
     # 2. Target computes p at every drafted position + 1 extra
@@ -148,10 +148,10 @@ def speculative_step(p_target, q_draft, K, temperature=1.0):
     accepted = []
     for k, tok in enumerate(draft_tokens):
         r = np.random.uniform()
-        if r < p_probs_all[k][tok] / q_probs[k]:
+        if r < p_probs_all[k][tok] / q_dists[k][tok]:
             accepted.append(tok)
         else:
-            residual = np.maximum(p_probs_all[k] - q_probs[k], 0)
+            residual = np.maximum(p_probs_all[k] - q_dists[k], 0)
             residual /= residual.sum()
             accepted.append(np.random.choice(len(residual), p=residual))
             return accepted
@@ -160,51 +160,51 @@ def speculative_step(p_target, q_draft, K, temperature=1.0):
     return accepted
 ```
 
-## Usá-lo
+## Use It)
 
-- **vLLM**E ...**SGLang**Navio de primeira classe de descodificação especulativa.`--speculative_model`- Não .`--num_speculative_tokens`. Apoio EAGLE-2/3 através do `--spec_decoding_algorithm eagle`- Não.
-- **NVIDIA TensorRT-LLM**Apoia as árvores Medusa e Eagle nativo.
-- **Reference draft models**- Não .`Qwen/Qwen3-0.6B-spec`(projetos para o Qwen3-32B), `meta-llama/Llama-3.2-1B-Instruct-spec`(projetos para o 70B).
-- **Medusa heads**(Cai et al. 2024, "Medusa: Simple LLM Inference Acceleration Framework with Multiple Decoding Heads"): em vez de um modelo de projeto, adicione heads de previsão paralelo K ao próprio alvo.
+- **vLLM**和 **SGLang**Todos os sistemas de controle de dados são utilizados para a análise de dados.`--speculative-config`传入包含 `method`- Não.`model`和 `num_speculative_tokens`de objetos JSON;`"method": "eagle3"`- Não.
+- **NVIDIA TensorRT-LLM**Orig生支持 Medusa 和 Eagle 树──
+- **参考草稿模型：** `Qwen/Qwen3-0.6B`(Para Qwen3-32B 生成草稿)`meta-llama/Llama-3.2-1B-Instruct`(为 Llama 3.x 70B 生成草稿)
+- **Medusa 头（Medusa Heads）**(Cai 等人,2024,Medusa: Based on multiple solutions 推理加速框架): não utiliza um modelo de esboço, mas tem como objetivo aumentar o K 个并行预测头, em vez disso, a taxa de aceitação é menor do que a EAGLE.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-speculative-tuning.md` uma habilidade que perfila a carga de trabalho de um modelo-alvo e escolhe: modelo de projeto, K (longo de projeto), largura da árvore, temperatura e quando voltar para a decodificação simples.
+本课产 出 `outputs/skill-speculative-tuning.md`, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Implementar a regra exata de rejeição e verificá-la empiricamente.`speculative_decode`e através de amostragem de alvo simples; calcular a distância TV entre as duas distribuições de saída. Deve ser < 0,01.
+1. 实现精确拒绝规则并实测验证──分别用 `speculative_decode`和直接目标采样生成 10K 样本,计算两个输出分布的总变差距 (Total Variation Distance,TV),应小于0.01──
 
-2. Calcule a fórmula de aceleração.`α`E ...`K`, gráfico de tokens esperados por meta-ahead. Encontre o K ideal para α ∈ {0,5, 0,7, 0,9}.
+2. 計算加速公式──给定固定 `α`和 `K`, desenhar o número de palavras pré-espectativas de cada objetivo,$\alpha \in \lbrace 0.5, 0.7, 0.9 \rbrace$时的最佳  时的最佳$K$- Não.
 
-3. Treinar um pequeno rascunho, tomar um alvo de 124 milhões de GPT-2 e destilar um rascunho de 30 milhões de GPT-2 em tokens de 100 milhões com perda KL.`α`- O número de dados de texto não divulgados.
+3. 訓練微型草稿──以 124M GPT-2 为目标,在 100M 词元上使用 KL 损失蒸 30M GPT-2 草稿──在留出文本上测量 `α`, pré-especto é de 0,60,7
 
-4. Implemente o desenho de árvore no estilo EAGLE. Em vez de uma cadeia, tenha o desenho de saída em três ramos em cada profundidade. Construa a máscara de atenção da árvore. Verifique se o alvo aceita o ramo correto mais longo.
+4.                                                                                                                                                                                                                                                               
 
-5. Meter modos de falha. Execute decodificação especulativa em temperatura = 1,5 (alto estocástico). Mostre α colapsos e o algoritmo é mais lento do que decodificação simples devido a troca de custos.
+5. 测量失败模式──在温度=1.5的高随机性下运行推测解码,显示 α 大幅下降,且因草稿开销导致算法比普通解码更慢──
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Target model | "The big model" | The slow, high-quality model you want samples from (p distribution) |
-| Draft model | "The speculator" | The small, fast predictor (q distribution); 5-30x smaller |
-| K / draft length | "Look-ahead" | Number of speculated tokens per verify pass |
-| α / acceptance rate | "Hit rate" | Per-token probability that the draft's proposal is accepted |
-| Exact rejection rule | "The accept test" | r < p/q compare that preserves target's distribution |
-| Residual distribution | "Corrected p-q" | (p - q)+ / ||(p - q)+||_1, the distribution to sample from on rejection |
-| Tree drafting | "Branching speculation" | Draft outputs a tree of candidates, verified in one pass with tree-structured attention mask |
-| Tree attention mask | "Topological mask" | Causal mask encoding the tree topology so each node attends only to its ancestors |
-| Medusa heads | "Parallel heads" | K extra prediction heads on the target itself; no separate draft model |
-| EAGLE feature reuse | "Hidden-state draft" | Draft input is target's last hidden state, not raw tokens, shrinking the draft |
-| Test-time simulation loss | "EAGLE-3 training" | Train draft on outputs matching target's test-time distribution, not teacher forcing |
+| 目标模型（Target Model） | “大模型” | 希望从中采样的慢速高质量模型，服从 p 分布 |
+| 草稿模型（Draft Model） | “推测者” | 小型快速预测器，服从 q 分布，规模小 5–30 倍 |
+| K / 草稿长度（Draft Length） | “向前看” | 每轮验证所推测的词元数 |
+| α / 接受率（Acceptance Rate） | “命中率” | 每词元草稿提议被接受的概率 |
+| 精确拒绝规则（Exact Rejection Rule） | “接受测试” | 保持目标分布的 r < p/q 比较 |
+| 残差分布（Residual Distribution） | “修正后的 p-q” | (p - q)+ / ||(p - q)+||_1，拒绝时用于采样的分布 |
+| 树状草稿（Tree Drafting） | “分支推测” | 草稿输出候选树，用树结构注意力掩码一次验证 |
+| 树注意力掩码（Tree Attention Mask） | “拓扑掩码” | 编码树拓扑的因果掩码，各节点只关注祖先 |
+| Medusa 头（Medusa Heads） | “并行头” | 在目标本身增加 K 个预测头，不需要独立草稿模型 |
+| EAGLE 特征复用（EAGLE Feature Reuse） | “隐藏状态草稿” | 输入为目标最后隐藏状态而非原始词元，从而缩小草稿 |
+| 测试时模拟损失（Test-Time Simulation Loss） | “EAGLE-3 训练” | 用匹配目标测试时分布的输出训练草稿，而非教师强制 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Leviathan, Kalai, Matias, 2023 — "Fast Inference from Transformers via Speculative Decoding"](https://arxiv.org/abs/2211.17192) a regra exata de rejeição e a análise teórica de aceleração
-- [Chen, Borgeaud, Irving et al., 2023 — "Accelerating Large Language Model Decoding with Speculative Sampling"](https://arxiv.org/abs/2302.01318) papel de amostragem especulativa simultânea na DeepMind
-- [Cai, Li, Geng, Wang, Wang, Zhu, Dao, 2024 — "Medusa: Simple LLM Inference Acceleration Framework with Multiple Decoding Heads"](https://arxiv.org/abs/2401.10774) cabeças paralelas alternativas a um modelo de projecto
-- [Li, Wei, Zhang, Zhang, 2024 — "EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty"](https://arxiv.org/abs/2401.15077) Reutilização das características e elaboração de árvores
-- [Li et al., 2024 — "EAGLE-2: Faster Inference of Language Models with Dynamic Draft Trees"](https://arxiv.org/abs/2406.16858) Topologia dinâmica de árvores
-- [Li et al., 2025 — "EAGLE-3: Scaling up Inference Acceleration of Large Language Models via Training-Time Test"](https://arxiv.org/abs/2503.01840) correspondência entre o tempo de ensaio e o tempo de trem
-- [Fu, Haotian, Peng et al., 2024 — "Break the Sequential Dependency of LLM Inference Using Lookahead Decoding"](https://arxiv.org/abs/2402.02057) A descodificação Jacobi/lookahead, uma alternativa livre de especuladores
+- [Leviathan、Kalai、Matias，2023：通过推测解码实现 Transformer 快速推理](https://arxiv.org/abs/2211.17192)O que é o "rejeitamento" de um sistema de dados?
+- [Chen、Borgeaud、Irving 等人，2023：用推测采样加速大语言模型解码](https://arxiv.org/abs/2302.01318)O que é que é o "profundismo"?
+- [Cai、Li、Geng、Wang、Wang、Zhu、Dao，2024：Medusa，基于多个解码头的简单 LLM 推理加速框架](https://arxiv.org/abs/2401.10774)E é um modelo de esboço.
+- [Li、Wei、Zhang、Zhang，2024：EAGLE，推测采样需要重新思考特征不确定性](https://arxiv.org/abs/2401.15077): Features reuse and tree状草稿──
+- [Li 等人，2024：EAGLE-2，通过动态草稿树加速语言模型推理](https://arxiv.org/abs/2406.16858)A partir de agora, o número de pessoas que estão em situação de risco é de 5,6%.
+- [Li 等人，2025：EAGLE-3，通过训练时测试扩大大语言模型推理加速](https://arxiv.org/abs/2503.01840)A formação e a distribuição de testes são adequadas.
+- [Fu、Haotian、Peng 等人，2024：用前瞻解码打破 LLM 推理的顺序依赖](https://arxiv.org/abs/2402.02057)Não é necessário que o modelo seja substituído.

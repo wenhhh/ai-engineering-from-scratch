@@ -1,102 +1,102 @@
-# Atenção Nativa de Esparça (DepSeek NSA)
+# Atenção de Esparça Nativa, Profundos Buscar NSA)
 
-> Com 64k tokens, a atenção consome 70-80% da latência de decodificação. Todos os laboratórios abertos têm um plano para consertá-lo. A NSA do DeepSeek (melhor documento ACL 2025) é aquela que ficou preso: três ramos paralelas de atenção  tokens com grãos grosseiros comprimidos, tokens com grãos finos retidos seletivamente, e janelas deslizantes para contexto local  combinadas através de um portão aprendido. É alinhado com hardware (friendly-kernel), nativamente treinável (funciona em pré-treino, não ligado à inferência), e em 64k decodificações ele funciona mais rápido do que FlashAttention enquanto combina ou supera a qualidade de atenção total. Esta lição constrói os três ramos de ponta a ponta e mostra por que a esparsia é diferenciável de ponta a ponta.
+> Em 64k 词元, a atenção ocupa 70 a 80% do atraso do código. Em cada laboratório de modelo aberto há soluções. Em DeepSeek, a NSA (ACL 2025) pode ser mantida em três ramificações de atenção: três ramificações de atenção em simultâneo, separadamente processando palavras de grosseira compressada, três ramificações de retenção seletiva, bem como fornecendo uma janela de deslizamento em baixo, repassando o conjunto de controle de portas de aprendizagem.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 7 · 12 (KV cache, flash-attention), Phase 7 · 15 (attention variants), Phase 10 · 16 (differential attention)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), Rust
+**Prerequisites:** 阶段 7 第 12 课（键值缓存、FlashAttention）、阶段 7 第 15 课（注意力变体）、阶段 10 第 16 课（差分注意力）
+**Time:** ~60 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Diga os três serviços de atenção da NSA e o que cada um capta.
-- Explique por que a NSA é "naturalmente treinável" onde os métodos anteriores de atenção escassa eram apenas inferência.
-- Calcule a economia de atenção computacional da NSA versus atenção total em contexto de 64k como função do tamanho do bloco de compressão e da seleção top-k.
-- Implementar a combinação de três ramos no stdlib Python em uma curta sequência sintética e verificar o comportamento dos pesos de gating.
+- Explicar os três aspectos da NSA, bem como o que cada um captura.
+- Explicar a NSA por que é possível treinar a vida, enquanto que os métodos de atenção rara são usados apenas para a hipótese.
+- Em forma de bloco de compressão de tamanho e seleção de top-k para variação, calcula a NSA em 64k acima abaixo em relação à quantidade de economia de atenção completa.
+- Usar Python standards library em sequências curtas de síntese para realizar três componentes, verificando o controle de peso.
 
-## O problema
+## 问题(O problema)
 
-Atenção total no comprimento da sequência N custos `O(N^2)`tempo e`O(N)`O cache KV por camada. Em tokens 64k, os números de computação e largura de banda de memória são catastróficos. Estimação teórica medida do papel da NSA: a atenção representa 70-80% da latência total de decodificação em 64k. Tudo no downstream  TTFT, tokens / sec, custo por milhão de tokens  é dominado pelo custo da atenção.
+序列长度为N 时, total atenção cada nível requer `O(N^2)`时间与 `O(N)`O cálculo e a memória têm uma grande demanda de dados. A teoria da observação da NSA diz que a atenção ocupa 70 a 80% do total de atraso do código.
 
-Pouca atenção é a resposta óbvia. As tentativas anteriores caem em dois baldes. A esparcidade de padrão fixo (janela deslizante, passo, bloco local) descarta informações e falha em tarefas de recall de longo alcance. A esparcidade de tempo de inferência (KV cache pruning, H2O, StreamingLLM) é aplicada a um modelo pré-treinado em atenção densa e recupera apenas uma fração do potencial aceleramento porque o modelo nunca foi solicitado a encaminhar informações através do padrão esparso.
+稀疏注意力(Sparse Attention) é uma resposta evidente. Em anteriores tentativas, o modelo de preparação para a atenção é dividido em dois tipos.
 
-Native Sparse Attention (Yuan et al., DeepSeek + PKU + UW, ACL 2025 best paper, arXiv:2502.11089) faz ambas as coisas: um padrão de esparcidade que o modelo aprende durante o pré-treino, implementado como um algoritmo alinhado ao kernel que realmente fornece as economias de computação na inferência.
+O modelo inicialmente foi desenvolvido em uma área de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa em pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pes
 
-## O conceito
+## 概念(O conceito)
 
-### Três ramos paralelas
+### 三个并行分支 (três ramos paralelos)
 
-Para cada consulta, a NSA corre a atenção três vezes, contra três visualizações diferentes do cache KV:
+Para cada consulta, a NSA tem três visões de cache de valores-chave:
 
-1. **Compressed branch.**Os tokens são agrupados em blocos de tamanho `l`Cada bloco é comprimido em um único token de resumo através de um pequeno MLP aprendido.
+1. **压缩分支（Compressed Branch）。**词元按大小 `l`Por um pequeno MLP, os blocos são geralmente 32 ou 64.
 
-2. **Selected branch.**Usando pontuações de atenção do ramo comprimido, os blocos top-k mais relevantes para a consulta atual são identificados. Tokens de grãos finos (não comprimidos) desses blocos são lidos e a consulta atende a todos eles. Pense na atenção do ramo comprimido como o sinal de roteamento para a seleção.
+2. **选择分支（Selected Branch）。**Utilizando o número de atenção de um bloco de compressão, pode-se identificar os blocos mais relevantes para a consulta atual.
 
-3. **Sliding-window branch.**A consulta atende aos mais recentes `W`Tokens (tipicamente 512) para contexto local. Este ramo capta os padrões de curto alcance de estrutura pesada (sintaxa, coreferência local) que os outros dois podem perder.
+3. **滑动窗口分支（Sliding-window Branch）。**查询关注 Recent `W`个词元, normalmente para 512, obter localmente sobre o seguinte.
 
-As três saídas de ramificação são combinadas através de um portão de posição aprendido:
+Três brancas de saída através de um conjunto de portas e portas:
 
+```math
+\text{out} = g_{\text{cmp}} \cdot \text{out}_{\text{cmp}} + g_{\text{sel}} \cdot \text{out}_{\text{sel}} + g_{\text{win}} \cdot \text{out}_{\text{win}}
 ```
-out = g_cmp * out_cmp + g_sel * out_sel + g_win * out_win
-```
 
-`g_cmp, g_sel, g_win`Não é necessário somar a 1  podem pesar ramos de forma independente.
+`g_cmp, g_sel, g_win`É um pequeno MLP para pesquisa para entrada e saída de controle de entrada.
 
-### Por que isso é "naturalmente treinável"
+### Por que é isso "naturalmente treinável")
 
-O passo de seleção (blocos de topo-k) é discreto. Operações discretas quebram fluxo de gradiente. O trabalho anterior de atenção escassa ou saltou o backprop através da seleção (treino limitante) ou usou relaxações contínuas que não deram escassez real na inferência.
+选择 top-k 块是离散步骤,离散操作会中断梯度流 (gradiente fluxo)  以往稀疏注意力研究  以往稀疏注意力研究  以往稀疏注意力研究  以往稀疏注意力研究  以往稀疏注意力研究  以往稀疏注意力研究  以往稀疏注意力研究  以往稀疏注意力研究  以往稀疏注意力研究  以往稀疏注意力研究  以往稀疏注意力研究  以往稀疏注意力研究  以往稀疏注意力研究  以往稀疏注意力研究  以往稀疏注意力研究  以往稀疏注意力研究  以往稀疏的反向传播  以至于限制训练  以连续使用  以至于不至于在推理中得到真正稀疏性  以至于在推理中得到真正稀疏性 
 
-A NSA evita isto: a atenção de ramo comprimido é uma atenção grosseira diferenciável sobre toda a sequência. A operação top-k apenas reutiliza as pontuações de atenção mais altas do ramo comprimido para escolher quais blocos de grãos finos carregar. Os gradientes fluem através das pontuações de ramo comprimido (que influenciam tanto a saída comprimida quanto a lógica de seleção), e a contribuição dos blocos selecionados para a saída final também é diferenciável. O não diferenciável`top_k`A operação é um no-op no gráfico computacional avançado.
+NSA contorna este problema: a secção de compressão em si é orientada para uma sequência completa, a atenção de grosseira de pouca quantidade.`top_k`O índice seleção em si não tem gradiente: ele só controla quais blocos estão dentro do seu histórico.
 
-É por isso que a NSA pode ser usada em pré-treino de ponta a ponta. O modelo aprende a encaminhar informações através dos três ramos em conjunto, produzindo um padrão escasso que, na inferência, realmente entrega a velocidade prometida.
+É por isso que a NSA pode ser usada para treinamento preliminar de ponta a ponta.
 
-### Núcleo alinhado com hardware
+### 硬件适配内核 (núcleo alinhado com hardware)
 
-O kernel da NSA é projetado para hierarquias de memória GPU modernas. O kernel carrega consultas por grupos GQA (loop externo), traz os blocos de KV esparsos correspondentes por grupo (loop interno) e dirige a atenção para SRAM. Como cada grupo de consulta vê os mesmos blocos selecionados (a seleção é por grupo de consulta, não por cabeça de consulta), as cargas de KV são amortizadas em todo o grupo.
+NSA interna nuclear em relação ao GPU moderno. O ciclo exterior é feito em função do GQA, o ciclo interno é feito em função do KV, o que permite que cada bloco seja armazenado em modo estático.
 
-O artigo relata que os kernels de Triton executam 9 vezes mais rápido do que o FlashAttention em 64k decodificadores, com a taxa de aceleração crescendo com o comprimento da sequência.
+Relatório de trabalho Triton 内核在 64k 解码时比 FlashAttention 快9倍,且加速随序列长度增长──前向和反向内核均已提供──
 
-### Orçamento de cálculo
+### 计算预算 (Budget do cálculo)
 
-Deixe-me .`N`ser o comprimento da sequência, `l`O tamanho do bloco de compressão, `k`o número de seleções de cima-k, `w`a janela deslizante, `b`O tamanho do bloco selecionado (normalmente é igual `l`)).
+Que`N`Por ordem de longo prazo,`l`Para comprimir blocos de tamanho,`k`Por cima, escolha número,`w`Por uma janela de movimento,`b`Por escolher um bloco de tamanho, normalmente é igual a `l`- Não.
 
-- Arco comprimido: `O(N/l)`Chaves por consulta, então `O(N * N / l)`- Total.
-- Ramo selecionado: `O(k * b)`Chaves por consulta, então `O(N * k * b)`- Não .
-- Arranho deslizante: `O(w)`Chaves por consulta, então `O(N * w)`- Não .
+- 压缩分支: cada consulta `O(N/l)`个键,总计 `O(N * N / l)`- Não.
+- 选择分支: cada consulta `O(k * b)`个键,总计 `O(N * k * b)`- Não.
+- 滑动分支: cada consulta `O(w)`个键,总计 `O(N * w)`- Não.
 
-Total: `O(N * (N/l + k*b + w))`- Não .
+总计:`O(N * (N/l + k*b + w))`- Não.
 
-Com o`N = 64k, l = 64, k = 16, b = 64, w = 512`: custo por consulta é `1000 + 1024 + 512 = 2536 keys`- Atenção total é ...`64000 keys`- 25 vezes a redução de cálculo.
+- Não .`N = 64k, l = 64, k = 16, b = 64, w = 512`, por custo de consulta`1000 + 1024 + 512 = 2536 keys`, completa atenção para`64000 keys`, calcular volume reduzido 25 vezes.
 
-Com o`N = 128k, l = 64, k = 16, b = 64, w = 512`: custo por consulta é `2000 + 1024 + 512 = 3536 keys`- Atenção total é ...`128000 keys`O benefício aumenta com o comprimento da sequência, que é o ponto principal.
+- Não .`N = 128k, l = 64, k = 16, b = 64, w = 512`, por custo de consulta`2000 + 1024 + 512 = 3536 keys`, completa atenção para`128000 keys`, redução 36 vezes, aumento da duração da sequência, esse é o objetivo central.
 
-### Como é que se compara
+### Comparar com outros métodos
 
-| Method | Differentiable | Real inference speedup | Long-range recall |
+| 方法 | 可微 | 真实推理加速 | 远距离召回 |
 |--------|---------------|----------------------|-------------------|
-| Sliding window only | yes | yes | fails |
-| Strided / block-sparse | yes | yes | partial |
-| KV pruning (H2O, StreamingLLM) | N/A (inference-time) | yes | partial |
-| MoBA (Moonshot) | partial | yes | good |
-| NSA | yes (natively) | yes (9x at 64k) | matches full attention |
+| 仅滑动窗口 | 是 | 是 | 失败 |
+| 跨步 / 块稀疏 | 是 | 是 | 部分 |
+| KV 剪枝（H2O、StreamingLLM） | 不适用，推理时方法 | 是 | 部分 |
+| MoBA（Moonshot） | 部分 | 是 | 良好 |
+| NSA | 是，原生可微 | 是，64k 时 9 倍 | 与完整注意力相当 |
 
-MoBA (Moonshot, arXiv:2502.13189) foi publicado simultaneamente e adota uma abordagem similar de três é melhor do que um, aplicando o princípio de MoE aos blocos de atenção. NSA e MoBA são as duas arquiteturas para saber para 2026 pré-treinamento de longo contexto.
+O MoE é um sistema de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem de aprendizagem
 
 ```figure
 sliding-window-attention
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-`code/main.py`Implementa os três ramos numa curta sequência sintética e mostra:
+`code/main.py`Em breve, a sequência de síntese realiza três brancas, e mostra:
 
-- A MLP de compressão (uma linha de base simples de média é usada para clareza pedagógica; a NSA real usa uma MLP aprendida).
-- A selecção de blocos de cima-k, impulsionada por pontuações de ramos comprimidas.
-- A atenção da janela deslizante na última.`w`- Os tokens.
-- A combinação fechada.
-- Uma impressão de contagem computacional comparada à atenção total.
+- 压缩 MLP:为教学清晰,使用简单平均值池化(Mean Pooling)基线;真实 NSA 使用可学习 MLP。
+- Por compressão por divisão de números movidos por top-k blocos de seleção.
+- Recentemente`w`个词元上的滑动窗口注意力──
+- - Não, não.
+- Comparado com a atenção completa, a quantidade de impressão calculada
 
-### Passo 1: comprimir os tokens em blocos
+### 第 1 步:将词元压缩为块(Passo 1: comprimir tokens em blocos)
 
 ```python
 def compress(K, l):
@@ -111,82 +111,82 @@ def compress(K, l):
     return out
 ```
 
-### Passo 2: Atenção a ramificação comprimida
+### 第 2 步: compressão分支注意力(Passo 2: atenção com o ramo comprimido)
 
-Execute a atenção de softmax da consulta contra as teclas comprimidas.
+Para a consulta e a compressão de tecidos operação softmax Atenção.
 
-### Passo 3: Seleção do bloco superior
+### 第 3 步:top-k 块选择(Passo 3: seleção do bloco top-k)
 
-Escolha os índices do `k`Blocos comprimidos com maior pontuação. Carregue os tokens originais não comprimidos desses blocos e dê atenção a eles.
+选择分数最高的   escolher o número mais alto`k`个压缩块的索引,载入其原始未压缩词元,再计算注意力──
 
-### Passo 4: Atenção à janela deslizante
+### 第 4 步:滑动窗口注意力(Passo 4: atenção para o deslizamento da janela)
 
-Tome o último .`w`- E a atenção estática contra eles.
+取最近 `w`个词元, para eles operar normas de atenção.
 
-### Passo 5: porta + combinação
+### 第 5 步:门控与组合(Passo 5: porta + combinação)
 
-Uma pequena MLP na consulta produz três pesos de porta. A saída final é uma soma ponderada das três saídas de ramo.
+Em inquérito, o MLP pequeno para a entrada é gerado por três portas, o resultado final é o aumento de três brancas de saída e o resultado final é o aumento de três brancas.
 
-### Passo 6: contagem computacional
+### 第 6 步:计算量计数(Passo 6: contagem computacional)
 
-Imprimir o número de teclas atendidas por consulta para cada ramo e o total.`N`Em uma sintética com 1024 tokens com`l = 32, k = 4, w = 128`A NSA vê .`32 + 128 + 128 = 288`As chaves por consulta versus 1024 para atenção total  3,5 vezes menos.
+Imprimir os números de cada um dos seus departamentos e o número total de suas perguntas, com atenção total.`N`Comparar: 1024 词元合成序列,`l = 32, k = 4, w = 128`时,NSA Cada consulta preocupação `32 + 128 + 128 = 288`O total de atenção é de 1024, reduzido 3,5 vezes.
 
-## Usá-lo
+## 实际应用(Use It)
 
-A NSA está a enviar no próprio DeepSeek de longo contexto de pré-treinamento pipeline.
+A NSA  foi usada para DeepSeek 自身长上下文预训流水线──截至2026年4月,公开推理集成状态为:
 
-- **DeepSeek internal**: pesos nativos e publicados utilizam a NSA ou o seu sucessor DSA (Deepseek Sparse Attention).
-- **vLLM**: apoio experimental da NSA no desenvolvimento de pesos DeepSeek-V3.x.
-- **SGLang**: Os índices de referência da NSA publicados; o caminho de produção segue o VLLM.
-- **llama.cpp / CPU**: não suportado; o custo de decomposição do kernel não vale a pena na capacidade de CPU.
+- **DeepSeek 内部**O que é o "processo de pesquisa" (processos de pesquisa) é um processo de pesquisa e pesquisa de dados.
+- **vLLM**A NSA está a apoiar o DeepSeek-V3.x.
+- **SGLang**A NSA publicou o seu "base", "Production Pathways Following VLLM" (Restaurantes de Produção de Produtos e Serviços de Informação para a Segurança da Informação).
+- **llama.cpp / CPU**Não é suportado; em termos de CPU, a separação do núcleo interno não vale a pena.
 
-Quando contactar a NSA:
+适合使用 NSA情况:
 
-- Cursos de pré-formação ou de formação contínua destinados a contextos superiores a 64 000 e com um orçamento de cálculo sério.
-- Inferência dos próprios pontos de controlo de longo contexto da DeepSeek.
+- objectivo sobre o texto seguinte: mais de 64 mil, e calcular o orçamento de formação pré-estrutura ou de formação contínua.
+- O Departamento de Segurança Pública (Depseek) está a apoiar a NSA.
 
-Quando não:
+Caso de incapacidade:
 
-- Não se pode modernizar a NSA sem treinamento.
-- O custo superior de três ramos domina as poupanças.
-- Chat interativo de batch 1. Benefícios de decodificação sensível à latência, mas apenas em contextos longos.
+- O modelo de treinamento de atenção tem sido implementado, sem treinamento contínuo não é possível modificar a NSA.
+- A produção de energia é inferior a 16 mil, e a venda de energia é superior à economia.
+- Batch-1 交互聊天──延迟敏感解码会受益, mas apenas长上下文时才成立──
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-nsa-integrator.md`. Dada uma especificação de execução pré-treinamento de longo contexto, produz um plano de integração NSA: tamanho de bloco de compressão, top-k, janela deslizante, largura de porta MLP, escolha do kernel e as avaliações específicas de longo contexto que justificariam a mudança de arquitetura.
+本课产 出 `outputs/skill-nsa-integrator.md` fornecer um programa de treinamento prévio, gerar um programa de integração da NSA: blocos comprimidos de tamanho, cima-k, janelas de movimento, portas controladas MLP, largura, seleção nuclear, bem como adequar para provar que a estrutura foi modificada de forma razoável.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Corra .`code/main.py`- Em um token sintético de 1024 .`(l, k, w)`Identificar o pré-conto que atinge o menor número de chaves por consulta, mantendo 95% de recall contra a atenção total em um teste de agulha-em-pacote de feno.
+1. Em 1024 词元合成序列上运行 `code/main.py` Usar três grupos de pré-sese`(l, k, w)`, imprimir a quantidade de cálculo.
 
-2. Substitua o compressor de média com um pequeno MLP aprendido (2 camadas, escondidas 32). Treine-o em uma tarefa sintética onde o sinal é a média de um bloco. Mese a diferença de perplexidade contra a linha de base do mean pool em dados mantidos.
+2. O compressor de ionização de valor médio será substituído por um MLP de dois níveis, de aprendizado, de dimensão oculta 32 ̊.
 
-3. Implementar o gate MLP. Ele toma a consulta como entrada e sai três escalares. Mostre que o gate se comporta sensatamente: ponderação quase uniforme em consultas aleatórias, peso pesado no ramo selecionado quando a consulta atinge um bloco de trás distante.
+3. 实现门控 MLP,以查询为输入,输出三个标量――展示合理行为:随机查询时近似均加权,命中远远块时主要加权选择分支――
 
-4. Calcule o orçamento de memória do cache KV para um modelo 70B habilitado pela NSA em contexto de 128k. Cabeças KV são 8, cabeça dim 128, BF16. Compare com atenção plena e MLA (Fase 10 · 14 mostrou os números do MLA). Identifique o comprimento da sequência onde o cache KV de ramo fino da NSA é igual à atenção completa.
+4. 计算支持 NSA's 70B 模型在 128k 上下文的键值缓存预算,8 KV 头、头维度 128、BF16──与完整注意力和MLA相比,第10阶段第14课已显示MLA 数值──查找 NSA 细粒度分支键值缓存等完整注意力时序列长度──
 
-5. Leia a Seção 4 do documento da NSA (arXiv:2502.11089) e explique em três frases por que as pontuações de atenção do ramo comprimido são reutilizadas para a seleção top-k em vez de calcular uma pontuação de roteamento separada.
+5. 阅读 NSA 论文(arXiv:2502.11089) 第 4 节, usados três frases explicar por que repetir com compressão分支注意力分数做顶-k 选择, em vez de um único cálculo rotadas por分数──答案必联系梯度流──
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Compressed branch | "Coarse view" | Attention over block-averaged keys that provides global context in O(N/l) keys per query |
-| Selected branch | "Top-k blocks" | Fine-grained attention over the `k` blocks with highest compressed-branch scores |
-| Sliding window | "Local context" | Attention over the last `W` tokens for short-range patterns |
-| Native trainability | "Pre-train with the sparsity on" | The sparsity pattern is learned during pre-training, not bolted on at inference |
-| Compression block size l | "Group size for coarse view" | How many tokens get merged into one summary; 32-64 typical |
-| Top-k | "Blocks to keep" | Number of compressed blocks whose uncompressed tokens get read; 16 typical |
-| Sliding window W | "Local attention radius" | Typically 512; shorter hurts local coherence, longer wastes compute |
-| Branch gate | "How to mix the three" | Per-position MLP output that weights the three branches' contributions |
-| Hardware alignment | "Kernel-friendly sparsity" | Sparse pattern chosen so that the actual GPU kernel achieves the theoretical speedup |
-| DSA | "NSA's successor" | Deepseek Sparse Attention, the architecture that followed NSA in DeepSeek's lineage |
+| 压缩分支（Compressed Branch） | “粗粒度视图” | 对块平均键计算注意力，每查询 $O(N/l)$ 个键，提供全局上下文 |
+| 选择分支（Selected Branch） | “Top-k 块” | 对压缩分支分数最高的 `k` 个块进行细粒度注意力 |
+| 滑动窗口（Sliding Window） | “局部上下文” | 对最近 `W` 个词元计算注意力，捕获短程模式 |
+| 原生可训练性（Native Trainability） | “开着稀疏做预训练” | 稀疏模式在预训练中学习，而非推理时外挂 |
+| 压缩块大小 l（Compression Block Size l） | “粗粒度视图的组大小” | 合成一个摘要的词元数，通常 32-64 |
+| Top-k | “保留哪些块” | 读取原始词元的压缩块数量，通常 16 |
+| 滑动窗口 W（Sliding Window W） | “局部注意力半径” | 通常 512，更短损害局部连贯性，更长浪费计算 |
+| 分支门控（Branch Gate） | “如何混合三路” | 逐位置 MLP 输出，为三个分支贡献加权 |
+| 硬件适配（Hardware Alignment） | “内核友好的稀疏” | 选择使实际 GPU 内核能兑现理论加速的稀疏模式 |
+| DeepSeek 稀疏注意力（DSA） | “NSA 后继” | Deepseek Sparse Attention，DeepSeek 技术谱系中 NSA 之后的架构 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Yuan et al. — Native Sparse Attention: Hardware-Aligned and Natively Trainable Sparse Attention (arXiv:2502.11089, ACL 2025 Best Paper)](https://arxiv.org/abs/2502.11089)O papel
-- [DeepSeek-V3 Technical Report (arXiv:2412.19437)](https://arxiv.org/abs/2412.19437) os alvos da família de arquiteturas da NSA
-- [Moonshot AI — MoBA: Mixture of Block Attention for Long-Context LLMs (arXiv:2502.13189)](https://arxiv.org/abs/2502.13189) Trabalho simultâneo, atenção ao estilo MoE sobre blocos
-- [Beltagy et al. — Longformer: The Long-Document Transformer (arXiv:2004.05150)](https://arxiv.org/abs/2004.05150) Origens de janelas deslizantes
-- [Xiao et al. — StreamingLLM: Efficient Streaming Language Models with Attention Sinks (arXiv:2309.17453)](https://arxiv.org/abs/2309.17453) A linha de base da escarsidade no tempo de inferência
-- [Dao et al. — FlashAttention-2 (arXiv:2307.08691)](https://arxiv.org/abs/2307.08691) a linha de base de atenção completa os núcleos NSA bater em 64k
+- [Yuan 等：《原生稀疏注意力：适配硬件且可原生训练的稀疏注意力》（arXiv:2502.11089，ACL 2025 最佳论文）](https://arxiv.org/abs/2502.11089): original论文
+- [《DeepSeek-V3 技术报告》（arXiv:2412.19437）](https://arxiv.org/abs/2412.19437)A NSA 面向的架构家族
+- [Moonshot AI：《MoBA：面向长上下文大语言模型的混合块注意力》（arXiv:2502.13189）](https://arxiv.org/abs/2502.13189)O estudo, em conjunto, tem como objetivo:
+- [Beltagy 等：《Longformer：长文档 Transformer》（arXiv:2004.05150）](https://arxiv.org/abs/2004.05150):滑动窗口的起源
+- [Xiao 等：《StreamingLLM：使用注意力汇聚点的高效流式语言模型》（arXiv:2309.17453）](https://arxiv.org/abs/2309.17453)A NSA 改进的推理时稀疏基线
+- [Dao 等：《FlashAttention-2》（arXiv:2307.08691）](https://arxiv.org/abs/2307.08691)A NSA interna nuclear está em 64k 时超的完整注意力基线
