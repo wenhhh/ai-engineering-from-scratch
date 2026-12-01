@@ -1,142 +1,142 @@
-# Modèles omni: Qwen2.5 Omni et la séparation de pensée et de discours
+# Modèle: Qwen2.5 Omni et le séparateur pensant-parleur)
 
-> La démo de produit de GPT-4o en mai 2024 a été perturbateur non pas à cause du modèle sous-jacent mais à cause de la forme du produit  une interface vocale où vous parlez, le modèle voit ce que voit la caméra, et il parle en moins de 250 ms. L'écosystème ouvert a passé le reste de 2024 et 2025 à courir pour atteindre cette surface de produit. Qwen2.5 Omni (mars 2025) est la conception ouverte de référence: un Thinker (grand transformateur générateur de texte) plus un Talker (transformateur générateur de parole parallèle), relié par des jetons de parole en streaming. Mini-Omni l'a simplifié, Moshi a correspondu à sa latence, GLM-4-Voice l'a étendu au chinois. Cette leçon explique l'architecture Thinker-Talker et le budget de latence qui permet de diffuser en temps réel le dialogue.
+> GPT-4o a été présenté en mai 2024 et a été transformé non pas à cause du modèle de base, mais à cause du modèle de produit: vous passez par l'interface de voix, le modèle voit des images, et ne fait pas moins de 250ms à l'intérieur de l'ouverture de réponse.
 
 **Type:** Build
-**Languages:** Python (stdlib, streaming pipeline latency simulator + VAD loop)
-**Prerequisites:** Phase 12 · 19 (audio-LLMs), Phase 12 · 16 (any-to-any)
-**Time:** ~180 minutes
+**Languages:** Python（标准库，流式流水线延迟模拟器 + 语音活动检测循环）, TypeScript
+**Prerequisites:** 阶段 12 · 19（音频大语言模型），阶段 12 · 16（任意模态互转）
+**Time:** ~180 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Divisez le pipeline d'inférence en Thinker (réflexion par texte) et Talker (synthèse de la parole) et expliquez pourquoi le streaming parallèle fonctionne.
-- Calculer le budget de temps à premier octet audio (TTFAB) pour une interaction de conversation, composante par composante.
-- Décrivez la position alignée dans le temps de TMRoPE en codant à travers la vision, l'audio et le texte dans le Thinker.
-- Nombre des trois modes de conversation en temps réel: demi-duplex, tour à tour, plein-duplex.
+- Pour les personnes qui ont des problèmes de santé, il est nécessaire de se préparer à la maladie.
+- 逐组件计算对话交互的首音频字节时间(TTFAB) budget。
+- 描述思考器内部 TMRoPE 在视觉、音频和文本之间按时间对齐位置编码──
+- 列出两种实时对话模式半双工与全双工,并解释语音活动检测(VAD)
 
-## Le problème
+## 问题(Le problème)
 
-Un assistant vocale en temps réel doit faire beaucoup, rapidement:
+L'assistant doit rapidement accomplir de nombreuses choses:
 
-1. Écoutez l'utilisateur. Tokenization de la parole en temps réel, détection de l'activité vocale (VAD) pour savoir quand ils ont fini de parler.
-2. Optionnellement, l'entrée de la caméra à 2 à 4 FPS, diffusée dans le Thinker avec l'audio.
-3. Réfléchissez, composez une réponse conditionnée par l'historique de la conversation.
-4. Synthétisez des jetons audio, décodez en forme d'onde, diffusez-les sur les haut-parleurs de l'utilisateur.
+1. 听用户──实时语音词元化,通过语音活动检测(VAD) juger utilisateur何时说完──
+2. Choisir un appareil photo à 2 à 4 FPS, avec le flux de l'émission de l'émission de l'émission de télévision.
+3. 思考──以对话历史为条件组织响应──
+4. Pour les utilisateurs, le mot "constitution" est un mot qui signifie "transmission".
 
-Chaque étape ajoute une latence. Le sentiment de conversation nécessite un total de retour et retour < 500ms  en dessous de cela, l'utilisateur arrête de remarquer le retard.
+Chaque étape augmente le retard. Les besoins de l'expérience de dialogue sont généralement retardés < 500 ms; en dessous de cette valeur, l'utilisateur ne remarque plus le retard.
 
-Tout le matériel doit être diffusé en streaming.
+Chaque composant a besoin d'un traitement régulier.
 
-## Le concept
+## 概念(Le concept)
 
-### Pensant et parlant
+### 思考器与发声器 (pensateur et parleur)
 
-La décomposition de Qwen2.5 Omni:
+Qwen2.5 Omni est décomposé:
 
-- Pensateur: un transformateur générateur de texte 7B-80B. Consomme des jetons de texte + image + audio interligés.
-- Parleur: un transformateur générateur de voix plus petit (200M-1B). Consomme les jetons de sortie de texte de Thinker ainsi que les jetons de contexte de parole récents.
-- Décodeur de parole: un décodeur de forme d'onde en streaming (SNAC, famille MoVQGAN) qui prend des jetons de parole à des échantillons audio en temps réel.
+- 思考器:7B-80B 文本生成变换器──接收交错的文本 + 图像 + 音频词元,输出表示要说什么的文本词元──
+- 发声器:较小的语音生成变换器(200M-1B) ・・・接收思考器的文本输出词元及最近的语音上下文词元,输出离散语音词元(残差向量量化(Résidual-VQ)索引) ・・・
+- 语音解码器:流式波形解码器(SNAC、MoVQGAN 系列),实时将语音词元转换为音频采样。
 
-La séparation est importante. Le penseur doit être grand pour un bon raisonnement. Le locuteur peut être petit parce que son travail est local  convertir le texte en jetons de parole. Le plus grand locuteur n'est pas plus expressif; il est plus lent.
+Cette séparation est importante. Le pensateur doit être assez grand pour donner une bonne raison. L'émetteur peut être plus petit, car son travail est local: il convertira le texte en vocabulaire.
 
-- Les deux en parallèle:
+两者并行运行:
 
-1. Le Thinker émet un jeton texte.
-2. Le locuteur consomme t_i (via streaming) et émet des jetons de parole s_i, s_{i+1}, ..., s_{i+k}.
-3. Le décodeur de parole consomme des jetons de parole à leur arrivée et émet des échantillons audio.
-4. Au moment où Thinker est au jeton texte t_{i+3}, Talker a déjà diffusé audio pour t_0..t_{i+2}.
+1. 思考器输出文本词元 $t_i$Il y a une autre.
+2. 发声器接收 $t_i$(à travers le mode de la transmission),输出语音词元 $s_i, s_{i+1}, \ldots, s_{i+k}$Il y a une autre.
+3. 语音解码器随到随处理语音词元,并输出音频采样──
+4. Quand le pensateur traite à la lettre$t_{i+3}$Le récepteur est déjà sorti.$t_0, \ldots, t_{i+2}$Pour la réponse à la question
 
-### TMRoPE  positions multimodelles alignées dans le temps
+### TMRoPE: selon le temps à l'aide de plusieurs positions de mode
 
-Le penseur doit intégrer des images (arrivant à, disons, 4 FPS), des images audio (arrivant à 50 images/seconde) et du texte de l'historique de la conversation.
+Le réflexeur doit intégrer des images  (par exemple, à 4 FPS jusqu'à)  (au moins 50 secondes)  (à moins de 50 secondes)  (à moins de 50 secondes)  (à moins de 50 secondes)  (à moins de 50 secondes)  (à moins de 50 secondes)  (à moins de 50 secondes)  (à moins de 50 secondes)  (à moins de 50 secondes)  (à moins de 50 secondes)  (à moins de 50 secondes)  (à moins de 50 secondes)  (à moins de 50 secondes)  (à moins de 50 secondes)  (à moins de 50 secondes)  (à moins de 50 secondes)  (à moins de 50 secondes)  (à moins de 50 secondes)  (à moins de 50 secondes)  (à moins de 50 secondes)  (à moins de 50 secondes)  (à moins de 50 secondes)  (à moins de 50 secondes)  (à moins de 50 seconds)  (à moins de 50 seconds)  (à moins de 50 seconds)  (à moins de 50 seconds)  (à moins de 50 seconds)  (à moins de 50 seconds)  (à moins de 50 seconds)  (à moins de 50 seconds)  (à moins de 50 seconds)  (à moins de 50 seconds)  (à moins de 50 seconds)  ().
 
-TMRoPE attribue des timestamps absolus à chaque jeton. jeton de vision à t=2,3s. jeton audio à t=2,32s. jeton de texte de l'utilisateur "arrête" à t=2,35s. RoPE fait tourner l'attention par timestamp; le modèle les voit comme temporairement concurrents.
+TMRoPE pour chaque mot distribue l'absolue temps── vue des mots dans t=2.3s, audio des mots dans t=2.32s, utilisateur dit arrêt de texte des mots dans t=2.35s── rotation position codé(RoPE) par temps rotation attention, le modèle les verra sur le temps se produire simultanément──
 
-C'est l'infrastructure pour "il a fait signe de la main en disant bonjour" pour fonctionner  le modèle voit le cadre vidéo et l'audio au même moment conceptuel.
+C'est ainsi qu'il se déplace en disant que vous avez bien l'infrastructure de création: le modèle va être le même concept.
 
-### Synthèse du discours en continu
+### 流式语音合成(Synthèse de la parole en continu)
 
-Les jetons de parole doivent être en flux. Mini-Omni (Xie & Wu, 2024) a introduit "les modèles de langage peuvent entendre, parler tout en pensant en streaming": les jetons de sortie Thinker et les jetons de sortie Talker interviennent dans la même séquence.
+语音词元必须流式输出──Mini-Omni(Xie 和 Wu,2024) propose语言模型能够听说,说,并同时以流式方式思考:
 
-Moshi (Défossez et al., octobre 2024) est la mise en œuvre ouverte la plus rapide. 160 ms TTFAB sur un seul A100. Architecture: un transformateur 7B unique qui émet des jetons de texte et de parole sur des positions alternatives, avec un "monologue interne" qui sépare le flux de pensée du flux de parole.
+Moshi(Défossez 等人,2024年10月) est la réalisation ouverte la plus rapide. Un seul A100 sur TTFAB est de 160ms. L'architecture est un seul changeur 7B, en échange de textes et de mots, en utilisant le flux de pensée et de voix séparés à l'intérieur.
 
 ### VAD et tournée
 
-La détection de l'activité vocale est effectuée sur le côté d'entrée.
+语音活动检测在输入侧运行── il existe deux modes:
 
-- demi-duplex: l'utilisateur parle, le modèle écoute. le modèle parle, l'utilisateur écoute. transfert clair via la détection du silence VAD (~ 200 ms).
-- Le modèle peut revenir en arrière ou interrompre. Beaucoup plus difficile. Moshi prend en charge cela.
+- 半双工(Half-duplex): utilisateur dit,模型听;模型说, utilisateur听──通过 VAD 静音检测(约200ms)
+- Les deux parties peuvent parler simultanément. Le modèle peut donner une réponse à la situation.
 
-Qwen2.5 Omni prend en charge la moitié du duplex par défaut, avec la prise de tour via un seuil de silence.
+Qwen2.5 Omni 默认支持半双工,通过静音值轮流发言──全双工需要应用层处理──
 
 ### Qwen3-Omni (novembre 2025)
 
-Le successeur. Qwen3-80B Thinker, plus grand Talker, amélioré TMRoPE-v2. La latence proche de 250ms de GPT-4o. Poids ouverts.
+C'est la dernière version. Il est utilisé avec Qwen3-80B 思考器、 较大的发音器和改进的TMRoPE-v2──延迟接近GPT-4o 的250ms──权重开放──在OmniBench 上与Gemini 2.0 Live 具备竞争力──
 
-### Budget de la latence de production
+### 生产延迟预算 (budget de la latence de la production)
 
-Pour une interaction de streaming typique:
+典型流式交互:
 
-- Mic -> jetons audio: 40-80 ms.
-- Préchargement (immédiat + historique): 100-200 ms à 7B, beaucoup plus à 70B.
-- Le premier jeton de texte de Thinker: 40 ms.
-- Le premier jeton texte est traité par le locuteur: 20 ms.
-- Premiers jetons de parole engagés: 40 ms.
-- Décodeur résiduel-VQ: 30 ms.
-- Décode de forme d'onde de parole: 50-80 ms.
+- 麦克风 -> 音频词元:40-80ms。
+- 预填充(提示词 + 历史):7B 时 100-200ms,70B 时多得多──
+- Je suis en train de réfléchir.
+- 发声器处理首个文本词元:20ms。
+- 首批语音词元确定:40ms。
+- Résultat de la VQ: 30 minutes.
+- 语音波形解码:50-80ms──
 
-TTFAB total: 320-510 ms à 7B, 600-900 ms à 70B. La qualité frontalière signifie généralement 70B+; d'où l'écart de latence frontalière.
+总 TTFAB:7B 时 320-490ms,70B 时 600-900ms。 la qualité de la première ligne signifie généralement 70B+, il existe donc une différence de retard de la première ligne。
 
-### Mathématiques du taux de jetons
+### 词元速率计算(Mathématique du taux de référence)
 
-À 16 kHz de la parole avec des jetons de parole de base de 50 Hz, vous avez besoin de 50 jetons de parole par seconde de sortie. Le locuteur doit émettre ≥ 50 tok/s pour suivre le rythme.
+16 kHz 语音、50 Hz 基础语音词元 signifie que la sortie par seconde nécessite 50 语音词元。 l'émetteur doit sortir ≥50 tok/s 才能跟上。 sur H100, le typiste LLM 吞吐量 est de 30-80 tok/s,小型(200-300M) l'émetteur suffit de rapidité; 7B 发声器则会落后。
 
-C'est pourquoi de petits modèles Talker dédiés existent plutôt que "utiliser simplement le modèle principal".
+C'est la raison pour laquelle il existe des micro-émetteurs spéciaux, et non pas directement avec le modèle principal.
 
 ```figure
 l5-thinker-talker
 ```
 
-## Utilisez-le
+## 动手使用(Utilisez-le)
 
 `code/main.py`- Le numéro de la liste:
 
-- Simule un pipeline Thinker-Talker avec des taux d'émission de jetons simulés.
-- Compute TTFAB pour les tailles de modèle configurables et les taux d'échantillonnage du micro.
-- Il montre une demi-duplex avec un seuil de silence VAD.
+- Utilisation de la même façon que les mots de sortie de la même façon que les pensées de l'émetteur de courant.
+- Pour la taille et le taux de modélisation de la configuration du modèle TTFAB
+- 演示 Basé sur la valeur de la VAD 静音值
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-omni-streaming-budget.md`. Compte tenu du TTFAB cible et du jeu de fonctionnalités (vision-in, bilingue, double-ensemble) d'un produit vocal en temps réel, il choisit Qwen2.5-Omni, Qwen3-Omni, Moshi ou Mini-Omni et taille le Thinker/Talker.
+本课产 出 `outputs/skill-omni-streaming-budget.md`△ donnez un objectif de produit de langue en temps réel TTFAB 和功能集合(视觉输入、双语、全双工), choisissez Qwen2.5Omni、Qwen3-Omni、Moshi ou Mini-Omni, et définissez la taille du pensateur/émetteur de voix。
 
-## Exercices
+## 练习(Les exercices)
 
-1. Sur un 7B Thinker et un 300M Talker, écrivez la latence de chaque composant.
+1. objectif TTFAB pour 300ms── adoption de 7B 思考器 et 300M 发声器, écrire un retard de chaque composant──
 
-2. Qwen2.5 Omni utilise TMRoPE. Décrivez ce que le modèle voit pour une requête où l'utilisateur commence à parler à t=1s et la caméra capture un geste à t=1.2s.
+2. Qwen2.5-Omni Utilisation TMRoPE。 Pour les utilisateurs en t=1s  commencer à parler、摄像头 en t=1.2s 捕捉到手势的提示词,描述模型看到的内容──
 
-3. Le support du duplex complet exige que le modèle émette de l'audio en écoutant.
+3. Les deux groupes de travail ont été formés pour une formation de cette capacité.
 
-4. Lisez l'article de Moshi, section 4. Décrivez la séparation "monologue interne" et pourquoi elle évite la séparation "pensateur-parleur".
+4. 阅读 Moshi 论文第 4 节── décrit le mode de séparation de l'incarnation, ainsi que pourquoi elle a évité la séparation des pensateurs et des émetteurs de voix──
 
-5. Comptez le budget de débit: à quelle vitesse un Talker doit-il émettre des jetons pour suivre le rythme de la parole de 16 kHz à 50 jetons de couche de base par seconde?
+5. 计算吞吐量预算: Pour suivre la base de 50 mots par seconde à 16 kHz, l'émetteur doit produire des mots rapidement ?
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Thinker | "Reasoning brain" | Large text-generating transformer producing what to say |
-| Talker | "Speech-generating mouth" | Small transformer producing discrete speech tokens from Thinker's text |
-| TTFAB | "Latency budget" | Time-to-first-audio-byte: from user speech end to first audio sample out |
-| TMRoPE | "Time-aligned RoPE" | Position encoding using absolute timestamps across vision, audio, text |
-| Half-duplex | "Turn-taking" | User and model alternate; VAD silence detects user-done |
-| Full-duplex | "Simultaneous" | Model can speak and listen at the same time; backchannel capable |
-| Inner monologue | "Moshi separation" | Single-model design where thinking-stream and speaking-stream interleave |
+| 思考器（Thinker） | “推理大脑” | 生成要说的内容的大型文本生成变换器 |
+| 发声器（Talker） | “生成语音的嘴” | 根据思考器文本生成离散语音词元的小型变换器 |
+| TTFAB | “延迟预算” | 首音频字节时间：从用户说话结束到首个音频采样输出 |
+| TMRoPE | “时间对齐 RoPE” | 在视觉、音频、文本间使用绝对时间戳的位置编码 |
+| 半双工（Half-duplex） | “轮流发言” | 用户与模型交替；VAD 静音检测用户是否说完 |
+| 全双工（Full-duplex） | “同时” | 模型可同时说和听；能给出回应性附和 |
+| 内心独白（Inner monologue） | “Moshi 分离” | 思考流与发声流交错的单模型设计 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Xu et al. — Qwen2.5-Omni (arXiv:2503.20215)](https://arxiv.org/abs/2503.20215)
-- [Qwen Team — Qwen3-Omni (arXiv:2509.17765)](https://arxiv.org/html/2509.17765v1)
-- [Xie & Wu — Mini-Omni (arXiv:2408.16725)](https://arxiv.org/abs/2408.16725)
-- [Défossez et al. — Moshi (arXiv:2410.00037)](https://arxiv.org/abs/2410.00037)
-- [Zeng et al. — GLM-4-Voice (arXiv:2412.02612)](https://arxiv.org/abs/2412.02612)
+- [Xu 等人：Qwen2.5-Omni（arXiv:2503.20215）](https://arxiv.org/abs/2503.20215)
+- [Qwen 团队：Qwen3-Omni（arXiv:2509.17765）](https://arxiv.org/html/2509.17765v1)
+- [Xie 与 Wu：Mini-Omni（arXiv:2408.16725）](https://arxiv.org/abs/2408.16725)
+- [Défossez 等人：Moshi（arXiv:2410.00037）](https://arxiv.org/abs/2410.00037)
+- [Zeng 等人：GLM-4-Voice（arXiv:2412.02612）](https://arxiv.org/abs/2412.02612)

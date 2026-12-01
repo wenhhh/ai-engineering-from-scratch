@@ -1,157 +1,157 @@
-# ColPali et le document RAG de vision natif
+# ColPali et le document RAG de la vision natif)
 
-> Le RAG traditionnel analyse les PDF en texte, les divise en morceaux, les intègre en morceaux, les stocke en vecteurs. Chaque étape perd un signal: le OCR supprime les données du graphique, le déchiquetage rompt les lignes de table, les emblèmes de texte ignorent les chiffres. ColPali (Faysse et coll., juillet 2024) a posé la question la plus simple: pourquoi extraire du tout du texte ? Embed l'image de page directement via PaliGemma, utiliser l'interaction tardive de style ColBERT pour la récupération, et garder tous les lignes, les chiffres, les polices et le signal de formatage du document. Les critères de référence publiés: une précision de bout en bout de 20 à 40% supérieure à celle du texte-RAG sur les documents riches en visuels. ColQwen2, ColSmol et VisRAG ont étendu le schéma. Cette leçon lit la thèse de RAG et construit un minuscule index ColPali.
+> Le RAC a posé une question plus simple: pourquoi extraire du texte ? directement par PaliGemma, en intégrant des images sur la page, en utilisant la dernière phase du style de Colbert DATA Interaction interletée)
 
 **Type:** Build
-**Languages:** Python (stdlib, multi-vector indexer + MaxSim scorer)
-**Prerequisites:** Phase 11 (LLM Engineering — RAG basics), Phase 12 · 05 (LLaVA)
-**Time:** ~180 minutes
+**Languages:** Python（标准库，多向量索引器 + MaxSim 评分器）, TypeScript
+**Prerequisites:** 阶段 11（LLM 工程：RAG 基础），阶段 12 · 05（LLaVA）
+**Time:** ~180 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Expliquez la différence entre la récupération de deux encoders (un vecteur par document) et la récupération d'interaction tardive (plusieurs vecteurs par document).
-- Décrivez l'opération MaxSim de ColBERT et comment ColPali la généralise des jetons de texte aux correctifs d'image.
-- Construisez un petit index ColPali: page → patch embeddings → MaxSim sur les emblèmes de requête → top-k pages.
-- Comparez le générateur ColPali + Qwen2.5 VL versus le générateur texte-RAG + GPT-4 sur un cas d'utilisation des factures / rapports financiers.
+- Expliquer la différence entre chaque document et la phase suivante de la révision.
+- Décrivez le calcul de MaxSim de ColBERT, ainsi que la façon dont ColPali le diffuse du texte à l'image.
+- 构建微型类型 ColPali 索引:页面 → 图像块嵌入 → 对查询词嵌入执行 MaxSim → 前 k 个页面──
+- Dans le cas de l'émission de billets / rapport financier, compare ColPali + Qwen2.5-VL
 
-## Le problème
+## 问题(Le problème)
 
-Le texte-RAG sur les PDF jette la plupart du document. La croissance des revenus du troisième trimestre d'un rapport financier est généralement dans un graphique; les résultats d'un rapport médical sont dans des images annotées; le bloc de signature d'un contrat juridique est un fait de mise en page, pas un fait de texte.
+Pour les PDF, l'utilisation du texte RAG va abandonner la majeure partie du contenu du dossier. La croissance des revenus du troisième trimestre du rapport financier est généralement dans le graphique. Les résultats du rapport médical apparaissent dans les images marquées.
 
-Le pipeline texte-RAG:
+文本 RAG 流水线:
 
-1. PDF → texte via OCR / pdftotext.
-2. Le texte → 300 à 500 pièces de jetons.
-3. Chunk → intégration de bi-encodeur (un vecteur).
-4. Recherche utilisateur → intégration → similitude cosine → top-k morceaux.
-5. Les élèves + les étudiants → LLM.
+1. PDF → 通过 OCR / pdftotext 得到文本──
+2. 文本 → 300-500 词元分块。
+3. 分块 → 双编码器嵌入(一个向量)
+4. Utilisateur: recherche → 嵌入 → 余弦相似度 → 前 k 个分块──
+5. 分块 + 查询 → 大语言模型 (LLM)
 
-Cinq étapes perdantes, des graphiques non capturés, des tables brisées en morceaux, des tableaux à colonne multiplie, des annotations de figure disparaissent.
+五有损步骤──图片未被捕,表格被分块断裂,多布局被展平,图片标签消失──
 
-Correction de ColPali: sauter OCR, intégrer directement l'image de page. Utilisez l'interaction tardive de style ColBERT pour la récupération afin que le modèle puisse répondre aux correctifs à grains fins au moment de la requête.
+La solution de ColPali: sauter le OCR, directement intégrer l'image de page. Utiliser la recherche de correspondance de dernière phase du style ColBERT, afin que le modèle puisse se concentrer sur les petits blocs d'image lors de la requête.
 
-## Le concept
+## 概念(Le concept)
 
-### Le projet de loi
+### Le projet de loi de la Commission sur les droits de l'homme
 
-ColBERT (Khattab & Zaharia, arXiv:2004.12832) est une méthode de récupération de texte. Au lieu d'un vecteur par document, il produit un vecteur par jeton.
+ColBERT(Khattab 和 Zaharia,arXiv:2004.12832) est une méthode de recherche de texte.
 
-- Les jetons de requête obtiennent leurs propres emplacements (vecteurs N_q).
-- Les jetons de document obtiennent des emblèmes (vecteurs N_d, généralement en cache).
-- Score = somme sur les jetons de requête de max sur les jetons de document de similitude cosine: Σ_i max_j cos(q_i, d_j).
+- 查询词元获得各自嵌入($N_q$Il y a aussi des étoiles.
+- 文档词元获得嵌入($N_d$个向量, habituellement缓存)
+- Pour chaque mot de requête, le plus grand équivalent est le plus grand équivalent de l'article.$\sum_i \max_j \cos(q_i, d_j)$Il y a une autre.
 
-C'est l'opération MaxSim. chaque jeton de requête "choisit" son jeton de document le mieux correspondant. Le score final est la somme.
+C'est le calcul de MaxSim. Chaque requête est sélectionnée pour les mots correspondant au plus grand nombre de ses propres mots.
 
-Avantages: rappel fort, gère la sémantique au niveau des termes.
+优点:召回率高,处理词项级语义──缺点:每个文档有 $N_d$Le stockage est cher.
 
-### ColPali
+### Il est également possible de faire des recherches.
 
-ColPali (Faysse et coll., arXiv:2407.01449) applique le modèle ColBERT aux images.
+Le modèle de Colbert est utilisé pour l'image.
 
-- Chaque page est codée par PaliGemma (langue ViT+) en emblèmes de correctifs: vecteurs N_p par page.
-- Chaque requête utilisateur (texte) est codée dans des emblèmes de jetons de requête: vecteurs N_q.
-- Score = Σ_i max_j cos(q_i, p_j), c'est-à-dire MaxSim sur les jetons de texte de requête et les patchs d'image de page.
-- Récupérez les pages de premier ordre par score total.
+- Chaque page est réalisée par PaliGemma(ViT + 语言)编码为图像块嵌入:每页 $N_p$Je suis un homme.
+- Chaque requête utilisateur (en anglais)$N_q$Je suis un homme.
+-  分数 = $\sum_i \max_j \cos(q_i, p_j)$, c'est-à-dire pour exécuter le texte de requête avec des blocs d'images de page MaxSim.
+- Selon la page de la rédaction.
 
-Au moment de l'ingestion du document: intégrer chaque page avec PaliGemma, stocker toutes les intégrations de correctifs. au moment de la requête: intégrer les jetons de requête, calculer MaxSim par rapport à toutes les intégrations de page stockées, retourner les pages top-k.
+文档摄取时: Utilisez PaliGemma 嵌入每页, stockage de tous les blocs d'images 嵌入──查询时:嵌入查询词元,对全部已存储页面嵌入计算MaxSim,返回前 k个页面──
 
-Les avantages: le texte de bout en bout dépasse le RAG de 20 à 40% sur les documents riches en visuel.
+优点: Dans les archives de vidéos riches, la performance du bout au bout est de 20 à 40% plus élevée que dans le texte RAG.
 
-Cons: N_p patches × 4 bytes flottant × D-dim vecteurs par page = stockage croît rapidement. Atténuée par la quantification PQ / OPQ.
+缺点: chaque page $N_p$个图像块 × 4 字节浮点数 × $D$维向量, stockage augmentation très rapidement.
 
 ### ColQwen2 et ColSmol
 
-ColQwen2 (illuin-tech, 2024-2025) échange PaliGemma contre Qwen2-VL. Meilleur encodeur de base, meilleure récupération.
+Il est également possible de modifier le code de base de l'application pour qu'elle soit plus efficace.
 
-ColSmol est la variante à plus petite échelle pour l'utilisation locale / bord. Un retriever ColSmol à ~ 1B paramètres fonctionne sur un GPU de consommation.
+ColSmol est utilisé pour les petites variantes de scénarios de terrain / bord de bord.
 
-### VisRAG
+### Le groupe de travail de la société
 
-VisRAG (Yu et al., arXiv:2410.10594) est une variante différente: au lieu de MaxSim sur les correctifs, regroupez chaque page en un seul vecteur avec un VLM puis récupérez le bi-encodeur.
+VisRAG(Yu 等人,arXiv:2410.10594) est une autre variante: pas pour exécuter un bloc d'image MaxSim, mais d'abord VLM va former chaque page en un seul vecteur, puis effectuer un double coder de recherche.
 
-Le compromis qualité-coût: ColPali pour la qualité, VisRAG pour l'échelle.
+质量与成本的权衡: la qualité est prioritaire ColPali, la taille est prioritaire VisRAG
 
-### M3DocRAG
+### Le projet de loi de la Commission sur les droits de l'homme
 
-M3DocRAG (Cho et al., arXiv:2411.04952) étend la récupération multimodal au raisonnement multi-pages multi-document.
+M3DocRAG(Cho 等人,arXiv:2411.04952) va se développer à plusieurs pages, à plusieurs pages de documents, à plusieurs pages de documents, à plusieurs pages de documents, à plusieurs pages de documents.
 
-### ViDoRe  l'indice de référence
+### ViDoRe:基准(ViDoRe  le point de référence)
 
-Évaluation visuelle de la récupération de documents. Les tâches comprennent les rapports financiers, les documents scientifiques, les documents administratifs, les dossiers médicaux, les manuels.
+Il s'agit du cadre de ColPali, qui consiste à évaluer les documents visuels.
 
-ColPali-v1 donne ~80% de nDCG@5 sur ViDoRe; le texte-RAG sur les mêmes documents donne ~50 à 60% de résultats.
+ColPali-v1 en ViDoRe 上's nDCG@5 约为 80%; le texte RAG sur le même dossier 约为 50-60%。
 
-### Le pipeline RAG de bout en bout
+### 端到端 RAG 流水线(Le pipeline de bout en bout de RAG)
 
-Pour un RAG natif de vision:
+视觉原生 RAG 的流程:
 
-1. Ingest: PDF → images de page → PaliGemma encoding → stockage de tous les emplacements de correctifs.
-2. Recherche: texte utilisateur → emblèmes de jetons de requête → MaxSim contre toutes les pages indexées → pages top-k.
-3. Générer: images de la page top-k + requête → VLM (Qwen2.5-VL ou Claude) → réponse.
+1. 摄取:PDF → 页面图像 → PaliGemma 编码 → 存储全部图像块嵌入──
+2. 查询: user文本 → 查询词元嵌入 → 对所有已索引页面执行 MaxSim → 前 k 个页面──
+3. 生成:前 k 个页面图像 + 查询 → VLM(Qwen2.5-VL 或 Claude)→ 答案。
 
-Aucun OCR, les chiffres, les graphiques, les polices, la mise en page vont tous dans la réponse.
+Il n'y a pas de code de détection complet. Les images, les graphiques, les polices et les lignes sont toutes impliquées dans la production de réponses.
 
-### Mathématiques de stockage
+### 存储计算(Mathématique du stockage)
 
-Un rapport financier de 50 pages avec 729 correctifs par page et 128 dimensions intégrées:
+Un rapport financier de 50 pages, 729 blocs d'images par page, intégré en 128 dimensions:
 
-- ColPali: 50 * 729 * 128 * 4 octets = ~ 18 Mo brut, ~ 4 Mo après PQ.
-- RAC texte: 50 morceaux * 768-dim * 4 octets = ~ 150 kB.
+- ColPali:50 * 729 * 128 * 4 octets = environ 18 Mo de stockage initial, 8x PQ 后约 2.3 MB。
+- 文本 RAG:50 morceaux * 768-dim * 4 octets = environ 150 kB。
 
-ColPali est ~ 30 fois plus de stockage par document. À l'échelle, OPQ / PQ le réduit à ~ 5-10 fois, généralement tolérable.
+ColPali: Le stockage initial de chaque document est d'environ 120 fois. Dans une situation de grande envergure, 8 fois le POQ/PQ sera réduit à environ 15 fois, généralement acceptable.
 
-### Quand le texte-RAG gagne toujours
+### 文本 RAG 何时仍然胜出(Quand le texte-RAG gagne toujours)
 
-- Document pur texte sans signal de mise en page (articles wiki, journaux de discussion).
-- Des archives de plusieurs millions de pages où le stockage domine le coût.
-- Exigences réglementaires strictes exigeant que le texte OCR extraitable soit ajouté à la récupération.
+- 没有布局信号的纯文本文档(维基文章、聊天日志) ⋅文本 RAG 更简单,存储更便宜──
+- Le coût de stockage représente le principal de plusieurs millions de pages de dossiers.
+-  strictement de surveillance des exigences de contrôle                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    
 
-Pour tout le reste en 2026  rapports financiers, documents scientifiques, contrats juridiques, dossiers médicaux, documentation UX  vision-native RAG gagne.
+Pour l'année 2026, tous les autres scénarios, y compris les rapports financiers, les travaux scientifiques, les contrats juridiques, les dossiers médicaux, les expériences utilisateur, les vidéos RAG 胜出.
 
 ```figure
 mm-maxsim
 ```
 
-## Utilisez-le
+## 动手使用(Utilisez-le)
 
 `code/main.py`- Le numéro de la liste:
 
-- Encodeur de patch de jouet: il cartographiera une "page" (petite grille de vecteurs de caractéristiques) à un ensemble d'embeddings de patch.
-- Scorer MaxSim: calcule le score de style ColBERT entre un ensemble d'intégration de jetons de requête et un ensemble de correctifs de page.
-- Il indique 5 pages de jouets, exécute 3 requêtes, renvoie le top-k avec des scores.
+- 简化图像块编码器:将页面(特征向量组成的小网格) cartographiée pour le nombre de blocs d'images emblématiques
+- MaxSim 评分器:计算查询词元嵌入集合与页面图像块集合之间的 ColBERT 风格分数──
+- 索引 5 个简化页面,运行 3 个查询,返回带分数的前 k 个结果──
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-vision-rag-designer.md`. Dans le cadre d'un projet document-RAG, choisissez ColPali / ColQwen2 / VisRAG / text-RAG et taillez le stockage.
+本课产 出 `outputs/skill-vision-rag-designer.md` Donner des données à caractère personnel, choisir ColPali / ColQwen2 / VisRAG / 文本 RAG,并估算储存──
 
-## Exercices
+## 练习(Les exercices)
 
-1. Un rapport annuel de 200 pages à 729 patches par page, un emb 128 dimensions, des floats de 4 bytes.
+1. 200 pages 年报, page par page 729 个图像块,128 维嵌入,4 字节浮点数──计算原始存储和PQ 压缩(8x)后的存储──
 
-2. MaxSim est Σ_i max_j cos(q_i, p_j). Que capture cette somme qu'une simple moyenne de similitude ne fait pas?
+2. MaxSim est $\sum_i \max_j \cos(q_i, p_j)$◊ Cette recherche et la capture de la simple similitude moyenne ne capture pas quoi ?
 
-3. ColPali indice les pages comme des ensembles de correctifs. Quels changements si nous indexons au niveau des mots (comme ColBERT le fait)?
+3. ColPali va référencer les pages pour le groupe d'images. Si on change les mots pour les références, comme Colbert, que se passera-t-il ?
 
-4. Conceptez le pipeline de bout en bout pour un corpus de 1M de pages avec un budget de latence de 500 ms par requête. Choisissez ColQwen2 / VisRAG et justifiez.
+4. Pour 1M pages de contenu conception de la ligne de débit, chaque requête retardé budget de 500ms.
 
-5. Lisez M3DocRAG (arXiv:2411.04952). Décrivez le modèle d'attention multi-pages et comment il diffère de la récupération ColPali d'une seule page.
+5. 阅读 M3DocRAG(arXiv:2411.04952)  description du mode d'attention à plusieurs pages, ainsi qu'à ses différences avec le ColPali 检索
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Late interaction | "ColBERT-style" | Retrieval using per-token or per-patch embeddings + MaxSim, not a single doc vector |
-| MaxSim | "Max-over-patches" | For each query token, pick the highest-similarity document token; sum across query |
-| Bi-encoder | "Single-vector" | One vector per document; faster but loses granularity |
-| Multi-vector | "Many-vectors-per-doc" | Store N_p vectors per document / page; storage cost grows but recall improves |
-| Patch embedding | "Page feature" | One vector per image patch from a VLM encoder, cached per page |
-| ViDoRe | "Vision doc bench" | ColPali's benchmark suite for visual document retrieval |
-| PQ quantization | "Product quantization" | Compression that maintains vector similarity while shrinking storage ~8x |
+| 后期交互（Late interaction） | “ColBERT 风格” | 使用逐词元或逐图像块嵌入 + MaxSim 检索，而非单个文档向量 |
+| 最大相似度（MaxSim） | “对图像块取最大值” | 为每个查询词元选择相似度最高的文档词元，再沿查询求和 |
+| 双编码器（Bi-encoder） | “单向量” | 每个文档一个向量；更快，但丢失细粒度信息 |
+| 多向量（Multi-vector） | “每文档多个向量” | 每个文档 / 页面存储 $N_p$ 个向量；存储成本增加，但召回率提高 |
+| 图像块嵌入（Patch embedding） | “页面特征” | VLM 编码器为每个图像块产生一个向量，按页面缓存 |
+| ViDoRe | “视觉文档基准” | ColPali 的视觉文档检索基准套件 |
+| PQ 量化（PQ quantization） | “乘积量化” | 保持向量相似度、同时将存储缩小约 8x 的压缩 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Faysse et al. — ColPali (arXiv:2407.01449)](https://arxiv.org/abs/2407.01449)
-- [Khattab & Zaharia — ColBERT (arXiv:2004.12832)](https://arxiv.org/abs/2004.12832)
-- [Yu et al. — VisRAG (arXiv:2410.10594)](https://arxiv.org/abs/2410.10594)
-- [Cho et al. — M3DocRAG (arXiv:2411.04952)](https://arxiv.org/abs/2411.04952)
-- [illuin-tech/colpali GitHub](https://github.com/illuin-tech/colpali)
+- [Faysse 等人：ColPali（arXiv:2407.01449）](https://arxiv.org/abs/2407.01449)
+- [Khattab 与 Zaharia：ColBERT（arXiv:2004.12832）](https://arxiv.org/abs/2004.12832)
+- [Yu 等人：VisRAG（arXiv:2410.10594）](https://arxiv.org/abs/2410.10594)
+- [Cho 等人：M3DocRAG（arXiv:2411.04952）](https://arxiv.org/abs/2411.04952)
+- [illuin-tech/colpali 的 GitHub 仓库](https://github.com/illuin-tech/colpali)

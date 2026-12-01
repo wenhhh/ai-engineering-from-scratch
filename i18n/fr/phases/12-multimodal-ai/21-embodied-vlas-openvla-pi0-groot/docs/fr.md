@@ -1,156 +1,156 @@
-# Les VLA incorporés: RT-2, OpenVLA, π0, GR00T
+# 具身视觉语言动作模型:RT-2、OpenVLA、π0、GR00T(VLAs incorporés: RT-2, OpenVLA, π0, GR00T)
 
-> La première fois qu'un modèle a lu une recette sur un site Web et l'a exécutée dans un robot de cuisine a été RT-2 (Google DeepMind, juillet 2023). RT-2 a discrétisé les actions en tant que jetons de texte, co-finitionné un VLM sur les données Web plus les données d'action robot, et prouvé que la connaissance du langage de vision à l'échelle Web transfère au contrôle robotique. OpenVLA (juin 2024) a expédié la référence 7B ouverte. La série π0 de Physical Intelligence (2024-2025) a ajouté des experts en action de correspondance de flux. Le GR00T N1 de NVIDIA (mars 2025) a fourni un contrôle à double système (Système 1 / Système 2) pour les robots humanoïdes à grande échelle. Le VLA primitif  vision-langue-action, un modèle unique qui voit, lit et agit  est le pont entre les modèles de compréhension de cette phase et les systèmes autonomes de la phase 15.
+> La première fois que le modèle a été mis en œuvre sur le site Web, RT-2 (Google DeepMind, juillet 2023) introduit le modèle de lecture de l'alimentation et de la cuisine sur les machines de cuisine. RT-2 va se démarquer en mots-clés, en utilisant les données réseau et les données de l'activité de l'ordinateur.
 
 **Type:** Learn
-**Languages:** Python (stdlib, action tokenizer + VLA inference skeleton)
-**Prerequisites:** Phase 12 · 05 (LLaVA), Phase 15 (Autonomous Systems, referenced)
-**Time:** ~180 minutes
+**Languages:** Python（标准库，动作分词器 + VLA 推理骨架）, TypeScript
+**Prerequisites:** 阶段 12 · 05（LLaVA），阶段 15（自主系统，作为参考）
+**Time:** ~180 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Décrire la tokenization d'action: codage discrète en bin (RT-2), jetons d'action efficaces FAST, actions de correspondance continue des flux (π0).
-- Expliquez pourquoi la co-finition des données sur le web + les robots préserve le transfert de connaissances générales vers de nouvelles tâches.
-- Comparer OpenVLA (ouverte 7B Llama+VLM), π0 (correspondance de flux) et GR00T N1 (dual-système) sur la même tâche robot.
-- Nombre de données sur l'Open X-Embodiment et son rôle de corps de formation RT-X.
+- 描述动作词元化:离散分箱编码(RT-2) 、FAST 高效动作词元、连续流匹配动作(π0)。
+- Expliquer pourquoi la capacité de conserver les connaissances générales dans le réseau et les données des robots peut être transférée vers de nouvelles tâches.
+- Dans le même mécanisme, la mise en place d'un système de gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion des ressources.
+- 介绍 Open X-Embodiment 数据集, ainsi que son rôle en tant que RT-X 训练语料的作用──
 
-## Le problème
+## 问题(Le problème)
 
-Un robot qui fait des tâches ménagères à partir d'instructions de langage naturel a été une cible de recherche depuis les années 1970. La réponse des années 2020: un modèle d'action de langage de vision (VLA). La même architecture VLM utilisée pour VQA, mais la sortie est des actions (tombes conjoints, poses d'effet de fin, commandes discrètes) au lieu de texte.
+Depuis les années 70, l'objectif de l'étude est de créer des machines qui peuvent faire des affaires en fonction de l'ordre naturel.
 
-Défis spécifiques aux VLA:
+Les défis particuliers de la VLA:
 
-1. Les espaces d'action sont continus (angle commun, forces) et à haute dimension (7 bras DOF + poignée 3-DOF = 10 dims à 30 Hz).
-2. Les données de formation spécifiques aux robots sont rares. Open X-Embodiment a environ 1M de trajectoires; image de texte Web est 5B+.
-3. La fréquence de contrôle est importante.
-4. Une mauvaise action endommage le matériel, les personnes ou les biens.
+1. 动作空间连续(关节角度、力) 且高维(7 liberté de l'armée + 3 liberté 爪 = 以 30 Hz 输出 10 dimensions espace)
+2. 机器人专属训练数据稀缺――Open X-Embodyment 约有1M 条轨迹;网络图文数据有5B+──
+3. La fréquence de contrôle est importante. Le cycle de contrôle de 30 Hz signifie que chaque mouvement ne fait que 33 ms.
+4. Sécurité. Une erreur de conduite peut endommager des équipements.
 
-## Le concept
+## 概念(Le concept)
 
-### Tokenization des actions (RT-2)
+### 动作词元化(Tokenization des actions (RT-2))
 
-RT-2: représente chaque cible conjointe comme un jeton de texte quantifié. Discrète la plage normalisée [-1, 1] en 256 poubelles, carte chaque poubelle à un ID vocabulaire. Une action de 10 DOF devient 10 jetons à chaque étape de contrôle.
+RT-2: mettre chaque section dans un code de mots. La portée de chaque section est de 256 mots.
 
-Co-finition d'un VLM PaLM-X sur un mélange:
+Dans les données mixtes, les modèles PaLM-X VLM:
 
-- Parmi les éléments suivants, il y a:
-- Des démonstrations de robots, des actions en tant que jetons.
+- 网络图文对(描述生成、VQA)
+- 机器人示范,以词元表示动作──
 
-Le modèle voit " pick up the red cube " (langue) → image (vision) → séquence d'action de 10 jetons (objectifs conjoints discrétisés). Le prétrainage Web préserve le transfert de connaissances générales: RT-2 peut suivre " le mouvement vers l'objet en mouvement rapide " même si " le mouvement rapide " n'est pas dans les données de formation.
+模型看拿起红色方块(语言)→ 图像(视觉)→ 10 词元动作序列(离散关节目标)。
 
-L'inference à 3-5 Hz dans le papier RT-2, limitée par le décode autorégressif VLM.
+RT-2 论文中的推理频率 est de 3-5 Hz, limité à VLM 自归解码。
 
-### OpenVLA  la référence 7B ouverte
+### OpenVLA: open 7B 参考模型(OpenVLA  la référence 7B ouverte)
 
-OpenVLA (Kim et coll., juin 2024) est l'équivalent RT-2 à poids ouvert. 7B Llama spine dorsale, DINOv2 + SigLIP double vision encodeur, action Tokenization sur 256 poubelles.
+OpenVLA (Kim et autres) est un programme RT-2 ouvert à la charge.
 
-Formé sur Open X-Embodiment (970 000 trajectoires sur 22 robots).
+Dans le cadre de la formation du système X, les équipes de formation X-Embodiment sont équipées de 22 équipements.
 
-Inference: 4 à 5 Hz sur un A100 avec quantification.
+ Suggestion: la quantité de l'A100 atteint 4-5 Hz, suffisant pour effectuer une opération à grande vitesse, mais insuffisante pour contrôler la fréquence élevée.
 
-### FAST Tokenizer  décodeur d'action plus rapide
+### FAST 分词器:更快的动作解码(FAST tokenizer  décode d'action plus rapide)
 
-Pertsch et coll. (2024) ont montré que la jetonisation discrète bin est inefficace  la plupart des actions se regroupent dans une petite région de bin-space. FAST (Frequency-domain Action Sequence Tokenizer) comprime les séquences d'action via DCT et quantifie les coefficients.
+Pertsch 等人(2024) indiquent un taux de dégagement de la boîte à sous faible: la plupart des mouvements se concentrent sur un petit bloc de la boîte à sous.
 
-Une trajectoire d'action de 30 étapes devient ~ 10 jetons FAST au lieu de 300 jetons discret-bin.
+30 步动作轨迹变化为大约10 快速词元,而不是300 散分箱词元──:
 
-### π0 et actions de correspondance des flux
+### π0 avec des actions de correspondance des flux
 
-Le π0 de Physical Intelligence (Black et al., octobre 2024) remplace les jetons d'action discrets par un expert en action de correspondance de flux:
+Le groupe de recherche de l'intelligence physique (en anglais) a été créé en octobre 2021 par le groupe de recherche de l'intelligence physique (en anglais) et de l'intelligence physique (en anglais).
 
-- Un petit transformateur d'action lit les états cachés du VLM et produit une séquence d'action continue de 50 étapes via un flux rectifié.
-- La tête d'action s'entraîne avec une perte de correspondance de débit; la VLM reste inchangée avant l'entraînement.
-- Inference: séquence d'action complète émise en ~5 étapes dénonciatrices, contrôle efficace à 50 Hz.
+- Petit mouvement de changement de machine à lire VLM état caché, à travers tout le flux de flux (Réctifié)
+- 动作头使用流匹配损失训练;VLM 预训练保持不变──
+- 推理: environ 5 étapes de sortie de la séquence de mouvement complète, réalisée en réalité à 50 Hz 控制──
 
-L'acte continu de la formulation préserve la douceur que la discrétion détruit.
+π0 的主张: sur une large échelle de tâches d'exploitation dépassant OpenVLA et Octo, la forme de continuation d'exploitation a conservé la simplicité de la dissociation et de la destruction.
 
-π0.5 et π0-FAST sont des améliorations progressives. π0-FAST combine la symbolisation FAST avec le flux de correspondance.
+π0.5 和 π0-FAST est la croissance de la croissance.
 
-### GR00T N1  système double pour les humanoïdes
+### GR00T N1: face à un humain en forme de machine (double système)
 
-Le GR00T N1 (mars 2025) de NVIDIA est conçu pour les robots humanoïdes (> 30 DOF, corps complet):
+NVIDIA GR00T N1(2025 年 3 月)面向人形机器人构建(>30自由度,全身):
 
-- Système 2: une grande scène de lecture VLM + instruction, produisant des sous-objectifs de haut niveau à ~ 1 Hz.
-- Système 1: un petit transformateur à tête d'action produisant des commandes conjointes de bas niveau de 50 à 100 Hz conditionnées sur les sous-objectifs.
+- Système 2: VLM de grande taille 读取场景和指令,以约1 Hz 产生高层子目标──
+- 系统 1: petit changement de tête d'action, en fonction de l'objectif de générer des couches inférieures de 50 à 100 Hz 关节指令──
 
-Les cartes divisées à Kahneman de la pensée rapide et lente: Système 2 plans, Système 1 agit.
+Cette décomposition de Kahneman s'oppose à la rapidité de pensée: système 2 规划, système 1 行动── avantages de la différence: le plan de VLM ne s'arrête pas à la rapidité de contrôle; système 1 maintient la petite taille et réduit le retard──
 
-GR00T N1.7 (fin 2025) améliore l'évolutivité des données. GR00T est affiné avec des données sim-to-real de l'Omniverse.
+GR00T N1.7 ((2025 année de fin) a amélioré la taille des données pour étendre la taille.
 
 ### Le corps X ouvert
 
-Les données de formation. RT-X (octobre 2023) a assemblé 22 ensembles de données couvrant 1M de trajectoires sur 22 robots. Open X-Embodiment est le corpus que tout le monde utilise:
+Il s'agit de données de formation. RT-X (en anglais) a rassemblé 22 données, couvrant 22 types d'organismes.
 
-- ALOHA / Bridge V2 / Droid / RT-2 Cuisine / Tableau de langue.
-- Chaque échantillon: (état du robot, vue de la caméra, instruction, séquence d'action).
-- L'hygiène de formation: unifier l'espace d'action, normaliser les rangées articulaires, redimensionner les caméras.
+- ALOHA / Bridge V2 / Droid / RT-2 Cuisine / Tableau de langue。
+- Chaque échantillon: état de l'ordinateur, la séquence de photos, les instructions, les mouvements)
+- 训练数据规范:统一动作空间、归一化关节范围、调整摄像头图像尺寸──
 
-OpenVLA et π0 se développent sur Open X-Embodiment.
+OpenVLA et π0 dans Open X-Embodiment.
 
-### Co-ajustement par rapport aux robots seulement
+### 联合微调与仅机器人训练(Co-fine-tuning contre robot seulement)
 
-Le co-ajustement mélange les données VQA web avec les trajectoires des robots. Le rapport importe: trop de VQA et le modèle oublie les actions; trop de données robot et le modèle perd les connaissances générales.
+联合微调将网络 VQA 数据与机器人轨迹混合──比例很重要:VQA 太多,模型会忘动作;机器人数据太多,模型会失去通用知识──
 
-Le rapport RT-2 est un hyperparamètre à régler par taille de jeu de données.
+Le ratio RT-2 est d'environ 1:1. Le ratio réseau et les données d'ordinateur d'OpenVLA est d'environ 0.5:1.
 
-L'entraînement robot seulement produit des modèles spécifiques à la tâche qui échouent sur les instructions hors de distribution. Co-finition est la différence entre "pick up the red cube (en démo) " et "pick up the third largest object from the left (novel phrasing)".
+La différence entre les techniques de formation des robots et les techniques de formation des robots est que les robots ne peuvent pas résister à la distribution des commandes.
 
-### Limits de sécurité et d'action
+### Sécurité et limites d'action)
 
-Chaque VLA de production est équipée de:
+Chaque VLA de production est équipée:
 
-- Limits d'articulation dures (ne peut pas dépasser le couple spécifique).
-- Limite de vitesse (coupe douce).
-- Limits de l'espace de travail (l'éffecteur final ne peut pas quitter la table).
-- Approbation humaine en cours pour des tâches nouvelles.
+- La force ne peut pas dépasser la réglementation.
+- La vitesse est limitée.
+- 工作空间边界 (末端执行器 ne peut pas quitter la table)
+- Pour la nouvelle mission, l'humanité doit être approuvée.
 
-Ces éléments sont placés à l'extérieur du VLA comme contrôles de couche de contrôle.
+Ces contrôles existent dans le VLA.
 
 ```figure
 mm-action-tokens
 ```
 
-## Utilisez-le
+## 动手使用(Utilisez-le)
 
 `code/main.py`- Le numéro de la liste:
 
-- Il met en œuvre la tokenization et la détokenization d'action 256 bin.
-- Dessine un jeton FAST basé sur la quantification DCT +.
-- Comparer le nombre de jetons par étape d'action (bin discrète, FAST, flux continu).
-- Imprime un résumé de lignée de RT-2 → OpenVLA → π0 → GR00T.
+- 实现 256 分箱动作词元化与反词元化──
+- 勾勒 Basé sur le DCT + 量化 FAST 分词器──
+- Comparer le nombre de mots de chaque étape de l'action.
+- 打印 RT-2 → OpenVLA → π0 → GR00T 的演进概览──
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-vla-action-format-picker.md`. En raison d'une tâche robot (manipulation, navigation, corps entier humanoïde), choisissez entre bin discret + RT-2, FAST + OpenVLA, flux-matching + π0, ou système double + GR00T.
+本课产 出 `outputs/skill-vla-action-format-picker.md` donner des tâches à l'ordinateur (opération, navigation, contrôle total), dans le cas où il est possible de choisir entre un système de distribution + RT-2、FAST + OpenVLA、流匹配 + π0 ou deux systèmes + GR00T
 
-## Exercices
+## 练习(Les exercices)
 
-1. Un bras de 10 DOF à 30 Hz, une tokenization discrète à 256 poubelles, combien de jetons par seconde émet un VLM 7B ?
+1. 10 bras de la liberté à 30 Hz  contrôler 52.256 mots de la boîte de séparation de la boîte de composition par seconde
 
-2. La symbolisation FAST comprime les trajectoires de 30 étapes à ~ 10 jetons. Que perd l'utilisateur si la trajectoire a un mouvement à haute fréquence (par exemple, le tambour)?
+2. FAST 词元化 30 步轨迹压缩到约10 词元――如果轨迹包含高频运动 (exemple:
 
-3. Le débit de la tête de coïncidence de π0 se détecte en ~ 5 étapes.
+3. Le volume de débit est de 5 Hz par rapport à celui de la résolution de la résolution de la résolution de débit de la résolution de débit de la résolution de débit de débit de la résolution de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de débit de dé
 
-4. Le système 1 / système 2 de GR00T divise les cartes de Kahneman.
+4. Système 1 / 系统 2 拆分对应 Kahneman── propose une méthode qui pourrait aider à différencier les deux pieds de marche du système 3?)──
 
-5. Lisez la section 4 de l'Open X-Embodiment sur la conservation des ensembles de données.
+5. 阅读Open X-Embodiment 第4 partie concernant le contenu de l'organisation de données collectives.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| VLA | "Vision-language-action" | Model that takes image + instruction and outputs action commands |
-| Action tokenization | "Discrete bins" | Quantize continuous joint targets into 256 bins per dim, each a vocab ID |
-| FAST tokenizer | "Frequency action tokens" | DCT + quantize to compress 30-step trajectories to ~10 tokens |
-| Co-fine-tune | "Mix web + robot" | Train on web VQA data alongside robot demos to preserve general knowledge |
-| Flow-matching action head | "π0 continuous output" | Small transformer that outputs a 50-step action sequence via rectified flow |
-| System 1 / System 2 | "Dual-system control" | Large VLM plans slowly, small action head acts quickly; GR00T pattern |
-| Open X-Embodiment | "RT-X dataset" | 1M-trajectory cross-robot dataset; the training corpus |
+| VLA | “视觉-语言-动作” | 接收图像与指令、输出动作命令的模型 |
+| 动作词元化（Action tokenization） | “离散分箱” | 将连续关节目标在每维量化为 256 个分箱，每个对应一个词表 ID |
+| FAST 分词器（FAST tokenizer） | “频域动作词元” | DCT + 量化，将 30 步轨迹压缩为约 10 个词元 |
+| 联合微调（Co-fine-tune） | “混合网络与机器人数据” | 同时在网络 VQA 数据和机器人示范上训练，以保留通用知识 |
+| 流匹配动作头（Flow-matching action head） | “π0 连续输出” | 通过整流流输出 50 步动作序列的小型变换器 |
+| 系统 1 / 系统 2（System 1 / System 2） | “双系统控制” | 大型 VLM 慢速规划，小型动作头快速行动；GR00T 模式 |
+| Open X-Embodiment | “RT-X 数据集” | 包含 1M 条轨迹的跨机器人数据集，作为训练语料 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Brohan et al. — RT-2 (arXiv:2307.15818)](https://arxiv.org/abs/2307.15818)
-- [Kim et al. — OpenVLA (arXiv:2406.09246)](https://arxiv.org/abs/2406.09246)
-- [Black et al. — π0 (arXiv:2410.24164)](https://arxiv.org/abs/2410.24164)
-- [NVIDIA — GR00T N1 (arXiv:2503.14734)](https://arxiv.org/abs/2503.14734)
-- [Open X-Embodiment Collab — RT-X (arXiv:2310.08864)](https://arxiv.org/abs/2310.08864)
+- [Brohan 等人：RT-2（arXiv:2307.15818）](https://arxiv.org/abs/2307.15818)
+- [Kim 等人：OpenVLA（arXiv:2406.09246）](https://arxiv.org/abs/2406.09246)
+- [Black 等人：π0（arXiv:2410.24164）](https://arxiv.org/abs/2410.24164)
+- [NVIDIA：GR00T N1（arXiv:2503.14734）](https://arxiv.org/abs/2503.14734)
+- [Open X-Embodiment 合作组：RT-X（arXiv:2310.08864）](https://arxiv.org/abs/2310.08864)

@@ -1,160 +1,160 @@
-# MIO et modèles multimodels en streaming
+# MIO et modèles multimodels de streaming à tout type de diffusion)
 
-> GPT-4o envoie un produit que la plupart des modèles ouverts ne peuvent pas reproduire: un agent qui entend la voix, voit la vidéo et parle en temps réel. La réponse à l'écosystème ouvert à la fin de 2024 était MIO (Wang et coll., septembre 2024). MIO symbolise le texte, l'image, la parole et la musique, entraîne un transformateur causale sur les séquences interligées et génère toute modalité à toute modalité. AnyGPT (Zhan et coll., février 2024) était la preuve du concept; MIO est l'échelle-up; Unified-IO 2 (Allen AI, décembre 2023) est le cousin avec la vision + action de la terre. Cette leçon est le modèle de tout à tout  quatre tokenizers, un transformateur, décodeur convivial pour le streaming.
+> GPT-4o a lancé une majorité de produits ouverts qui ne peuvent être reproduits: capable d'entendre le langage, regarder la vidéo et réellement répondre à l'intelligence. Jusqu'à la fin de l'année 2024, la réponse à l'économie ouverte est MIO ((Wang 等人) (2024 9 mois) ⋅ MIO va utiliser des textes, des images, des voix et des mots musicaux, entraîner un transformateur de causes sur une séquence de séquences, et soutenir la génération de modèles à partir de modèles arbitraires.
 
 **Type:** Learn
-**Languages:** Python (stdlib, four-modality token allocator + streaming decode loop)
-**Prerequisites:** Phase 12 · 11 (Chameleon), Phase 6 (Speech and Audio)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript（标准库，四模态词元分配器 + 流式解码循环）
+**Prerequisites:** 阶段 12 · 11（Chameleon），阶段 6（语音与音频）
+**Time:** ~120 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Conçuez un vocabulaire commun qui héberge des jetons de texte, d'image, de parole et de musique sans collision.
-- Comparer SEED-Tokenizer (images) et SpeechTokenizer résiduel-VQ (speech) sur les compromis de compression + reconstruction.
-- Expliquez le programme en quatre étapes qui construit une génération à l'autre.
-- Nombre des trois recettes ouvertes à tout le monde et de leurs principales compromis: MIO, AnyGPT, Unified-IO 2.
+- Œuvre d'un contenu de texte, d'images, de voix et de musique et de mots communs qui ne se confondent pas.
+- Comparer SEED-Tokenizer (image) et SpeechTokenizer (speechTokenizer)
+- Expliquer progressivement l'établissement d'un programme de quatre étapes de capacité de génération de l'autre.
+- 列出三种开放的任意模态互转配方及其主要权衡:MIO、AnyGPT、Unified-IO 2──
 
-## Le problème
+## 问题(Le problème)
 
-Un modèle multimodal unifié est facile à revendiquer et difficile à construire à l'échelle. La plupart des systèmes "tout à tout" jusqu'en 2024 ont été pipelineés: modèle de vision → représentation de texte → modèle de parole → audio. Chaque saut perd de l'information, ajoute de la latence et complique la formation. La vidéo démo de GPT-4o a montré une alternative à un modèle unique avec une réponse ultérieure; systèmes ouverts suivis de mois.
+宣称构建统一多模态模型很容易,要大规模实现却很难. Jusqu'en 2024, la plupart des modèles volontaires intertrans系统 sont encore en cours d'adoption.
 
-Les défis de l'ingénierie:
+工程挑战 comprennent:
 
-- Les tokenizers doivent exister pour chaque modalité, compresser sans perte - suffisamment pour la reconstruction, et produire des jetons à des taux que le transformateur peut consommer.
-- Un seul vocabulaire doit allouer de l'espace pour le texte (32k+), l'image (16k+), la parole (4k+), la musique (8k+).
-- Les données de formation doivent couvrir chaque paire d'entrées et de sorties (textes→image, images→speech, speech→image, etc.) ou le modèle doit être composé.
-- L'inference doit diffuser des jetons de sortie assez rapidement pour une latence de conversation (<500ms temps à premier octet audio).
+- Chaque modèle doit avoir un composant, son compression doit conserver suffisamment d'informations pour soutenir la reconstruction, et le changement doit permettre de produire des mots à un rythme de traitement.
+- Un langage doit être distribué pour le texte.
+- 訓練資料必須覆蓋所有输入输出组合 (文本→图像、图像→语音、语音→图像等), sinon le modèle doit être capable de se rassembler lui-même.
+- 推理必须足够快地流式输出词元, pour répondre aux exigences du dialogue延迟
 
-## Le concept
+## 概念(Le concept)
 
-### Quatre tokenizers pour quatre modalités
+### Quatre symboles pour quatre modalités)
 
-La pile de jetons de MIO:
+Le mot de passe de MIO:
 
-- Le texte: BPE standard, vocables ~32000.
-- Image: SEED-Tokenizer (2023)  VAE quantifié avec un codebook discret, 4096 entrées, 32x32 jetons par image.
-- Discours: SpeechTokenizer résiduel-VQ (2023)  encode la forme d'onde 16 kHz en 8 livres de code hiérarchiques; le premier niveau est le contenu grossier, les niveaux ultérieurs ajoutent la prosodie et l'identité du haut-parleur.
-- Musique: résiduel similaire-VQ (famille de la musique Gen / Encodec de Meta), 4 à 8 livres de code.
+- 文本:标准字节对编码(BPE),词表约32000──
+- 图像:SEED-Tokenizer(2023), un type d'image séparée, avec 8192 个码本条目, chaque image génère 32 个词元。
+- 语音:SpeechTokenizer 残差 VQ(2023), va 16kHz 波形编码为 8 个分层码本;第一层表示粗粒度内容,后层补充律和说话人身份──MIO 保留内容层加上前三个音色层,每层 1024 个编码,共 4096 个语音 ID──
+- 音乐: similaire à la musique de la série Encodec 系列),4-8 个码本──MIO 本身并未附带音乐分词器──·························································································································································································································································································································································································································································································
 
-Chaque modalité produit des jetons entiers. Les jetons obtiennent des plages d'identification disjointes dans le vocabulaire partagé:
+Chaque mode produit un nombre total de mots. Les mots sont identifiés dans la liste commune.
 
 ```
 text:   0..31999
-image:  32000..36095  (4096 image tokens)
-speech: 36096..40191  (4096 speech base tokens, plus residual layers)
-music:  40192..48383  (8192 music tokens)
-sep:    48384..48390  (<image>, <speech>, <music>, </...>, etc.)
+image:  32000..40191  （8192 个图像词元）
+speech: 40192..44287  （4 个码本 x 1024 个语音词元）
+music:  44288..52479  （8192 个音乐词元，玩具示例的扩展）
+sep:    52480..52485  （<image>, <speech>, <music>, </...>）
 ```
 
-Total: ~ 48k vocabulaire. L'intégration d'entrée et la projection de sortie couvrent tout cela.
+总计:约52k 词表──输入嵌入和输出投影覆盖整个词表──
 
-### Décode de diffusion
+### 流式解码(Décode de diffusion)
 
-La génération de la parole utilise le VQ résiduel. Le transformateur prédit les jetons de parole de base (couche 0); un quantificateur résiduel décodé parallèle prédit les couches suivantes. Chaque jeton de couche 0 est d'environ 50 ms d'audio à 16 kHz.
+语音生成使用残差 VQ──变换器预测基础层(第0层) 语音词元;并行解码的残差量化器预测后续层──每第0层词元大约对应 16kHz 下的50ms 音频──
 
-Le schéma de diffusion:
+流式处理模式:
 
-1. L'utilisateur parle en microphone; le jeton audio en temps réel émet des jetons de parole tous les 50 ms.
-2. MIO consomme des jetons à leur arrivée (précomplissement immédiat + avance progressive).
-3. Les jetons de sortie sont diffusés comme générés; un décodeur de voix parallèle les convertit en échantillons audio avec une latence de ~50-150 ms.
-4. Temps à premier octet audio: ~300-500 ms dans le papier MIO, approchant ~250 ms de GPT-4o.
+1. Utilisateur pour le langage à la mode; réel temps audio频分词器每50ms 输出语音词元。
+2. MIO 在词元到达时处理它们 (→ Prononciation de la phrase pré-remplir + 增量前向计算)
+3. 输出词元生成后立即流式传出;并行语音解码器以约50-150ms 延迟将其转换为音频采样──
+4. 首音频字节时间:MIO 论文未报告具体延迟数值──下面的预算将该设计估计在最优约300ms,而GPT-4o 约250ms──
 
-Mini-Omni (arXiv:2408.16725), GLM-4-Voice (arXiv:2412.02612), et Moshi (arXiv:2410.00037) sont des conceptions de streaming de la parole-LLM complémentaires.
+Mini-Omni (arXiv:2408.16725) ✓GLM-4-Voice (arXiv:2412.02612) et Moshi (arXiv:2410.00037) est un modèle de langage large en cours de développement (LLM) conçu par Moshi, qui a réalisé 160 ms de retard de retour sur un seul GPU.
 
-### Programme de formation en quatre étapes
+### Le programme de formation est en quatre étapes.
 
-Le programme de formation du MIO:
+Le programme de formation de MIO:
 
-1. Étapes 1  alignement. Corps de paire de modalités à grande échelle: image texte, discours texte, musique texte. Chaque paire utilise son propre segment de vocabulaire de jeton.
-2. Étapes 2  interligés. Documents interligés multi-modalité (blogs avec images + vidéo, podcasts avec transcriptions, etc.).
-3. Étapes 3  amélioré par la parole. Données audio supplémentaires pour améliorer la qualité de la parole sans perdre la capacité du texte.
-4. Étapes 4  SFT. L'écoute des instructions dans les différentes modalités: VQA, sous-titres, narration, dialogue de parole à parole.
+1. 阶段 1:对齐――使用大规模模态配对语料:文本图像、文本语音、文本音乐――
+2. 阶段 2:交错──使用多模态交错文档(带图像和视频的博客、带转录文本的播客等)  Entrenage à la capacité de la traduction de l'article.
+3. 阶段 3: augmentation du langage, amélioration de la qualité du langage, en même temps que la perte de la capacité de texte.
+4. 阶段 4:监督微调(SFT) ・・・跨模态指令微调:视觉问答、图像描述、旁白、语音到语音对话。
 
-Le manque d'une étape dégrade les capacités spécifiques: sauter la phase 2 et le modèle perd le contexte de la modalité croisée; sauter la phase 3 et la parole est mauvaise.
+缺少某阶段会削弱特定能力:跳过阶段 2,模型会失去跨模态上下文能力;跳过阶段 3,语音质量就差──
 
-### Chaîne de pensée visuelle
+### 视觉思维链(Chain-of-visual-think)
 
-MIO introduit la chaîne de pensée visuelle: le modèle émet des jetons d'image intermédiaires comme une étape de raisonnement.
+MIO introduit la chaîne de réflexion visuelle: modèle sortent les images intermédiaires, comme étape de réflexion.
 
-1. Émissions `<image>`les jetons qui rendent la scène (à partir de l'image d'entrée ou d'un schéma).
-2. Il émet un texte analysant le dessin.
-3. Il émet la réponse finale.
+1.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              `<image>`词元, 染场景(来自输入图像或草图)
+2. 输出分析草图的文本──
+3. 输出最终答案──
 
-L'image intermédiaire rendue sert de scratchpad. Les repères améliorent les tâches de raisonnement spatial. L'idée reflète la chaîne de pensée pour le raisonnement du texte.
+Le cadre de la conception de l'espace est amélioré. Ce processus est lié à la conception de l'écriture.
 
-### Les concurrents dans n'importe quel
+### 任意模态互转的竞争方案(Combatants dans n'importe quel à n'importe quel)
 
-- AnyGPT (arXiv:2402.12226): 4 modalités (texte, image, discours, musique), conception similaire.
-- Unified-IO 2 (arXiv:2312.17172): ajoute des sorties d'action de vision, de profondeur, de normes. Plus de diversité de tâches, plus petite échelle.
-- NExT-GPT (arXiv:2309.05519): décodeurs de diffusion LLM + modalité spécifique. Pas une approche de modèle unique.
-- CoDi (arXiv:2305.11846): diffusion composable; tout à tout via latente partagée.
+- Toutes les formes de musique sont différentes.
+- Unité de travail: augmentation des besoins en matière de développement, de développement et de développement.
+- NExT-GPT(arXiv:2309.05519):LLM + 模态专属扩散解码器──不是单模型方案──
+- Le projet de loi de la Commission sur les droits de l'homme (CEPC) est un projet de loi de la Commission sur les droits de l'homme et de la justice.
 
-MIO est le plus proche de pure-token à tout. AnyGPT est son ancêtre conceptuel.
+MIO est le plus proche de la conversion des mots.
 
-### Budget de la latence
+### 延迟预算 (budget de retard)
 
-Pour un produit conversationnel, la latence de chaque composant compte:
+Pour les produits de dialogue, le retard de chaque composant est important:
 
-- Mic à jetons audio: ~ 50 ms.
-- Préchargement (tokens audio + historique): ~ 100 ms sur un modèle 8B.
-- Le premier jeton de sortie: ~50ms.
-- Décodeur de parole parallèle résiduel-VQ +: ~100-150 ms.
+- 麦克风到音频词元: environ 50ms。
+- 预填充(音频词元 + 历史):8B 模型上约100ms。
+- 首个输出词元: environ 50ms。
+- Il y a aussi des différences de VQ + 语音解码器: environ 100-150ms.
 
-Temps total de la première octet audio: ~ 300 ms minimum. GPT-4o revendique ~ 250 ms. Moshi revendique 160 ms. MIO / AnyGPT sont dans la plage de 400 à 600 ms par référence publique.
+总首音频字节时间: minimum environ 300ms。GPT-4o 宣称约250ms。Moshi 宣称160ms。MIO与AnyGPT 均未公布实测数值,因此请将该预算视为估算,而不是基准测试结果。
 
-### Pourquoi tout le monde reste dur
+### Pourquoi le mode de conversion est toujours difficile ?
 
-Même en 2026, les modèles ouverts à n'importe qui suivront ceux fermés sur deux axes:
+Même jusqu'en 2026, le modèle libre de mode de conversion est encore en deux dimensions derrière le modèle de source de fermeture:
 
-- La qualité de la parole. Le jeton VQ résiduel est déficient; la parole de conversation sonne robotique par rapport aux voix de classe ElevenLabs.
-- Le raisonnement à travers les modalités: demander au modèle " chanter sur ce que vous voyez " échoue encore plus souvent que les tâches de vision pure.
+- 语音质量──残差 VQ 分词器有损;相比 ElevenLabs 级别的声音,对话语音听起来像机器──
+- 跨模态推理──让模型把你看到的东西说出来, son taux de défaillance est encore plus élevé que la tâche de la pure vision
 
-Ce sont des problèmes de recherche ouverts. Qwen3-Omni (leçon 12.20) est la tentative ouverte la plus avancée en 2025.
+Ces questions sont toujours ouvertes à la recherche.
 
 ```figure
 any-to-any-stream
 ```
 
-## Utilisez-le
+## 动手使用(Utilisez-le)
 
 `code/main.py`- Le numéro de la liste:
 
-- Définit l'allocation du vocabulaire à quatre modalités et l'imprime.
-- Route une liste d'entrées multimodal (texte, image, clipe audio, musique) via le routeur du tokenizer.
-- Simule le décode en streaming pour une réponse texte-à-speech avec le comptage de la latence.
-- Compute le temps attendu de la première octet audio donné de l'encodeur, de la pré-remplissage et des latences du décodeur.
+- 定义四模态词表 分配并打印。
+- 通过分词器路由器处理一组多模态输入(文本、图像、音频片段、音乐)
+- 模拟文本转语响应的流式解码,并统计延迟──
+- Selon le codeur, le préchargement et le codeur, le délai de calcul, le pré-chargement et le temps de la mise en ligne.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-any-to-any-pipeline-auditor.md`. Compte tenu d'une spécification de produit de conversation (modalités d'entrée, modalités de sortie, cible de latence), il vérifie les choix de conception de la famille MIO et calcule le budget de latence.
+本课产 出 `outputs/skill-any-to-any-pipeline-auditor.md` donner des règles de production de produits, elle vérifiera la séquence de conception de MIO et calculera le budget de retard.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Votre produit accepte l'entrée de la parole et renvoie la sortie de la parole. Quelle est la cible budgétaire de la latence de bout en bout?
+1. Votre produit accepte les entrées et les retours de la production de voix.
 
-2. Le SpeechTokenizer residual-VQ utilise 8 codebooks. Proposez pourquoi le décoding parallèle des niveaux résiduels est nécessaire (versus séquentiel) et quelles économies de latence cela apporte.
+2. Le talktokenizer reste différent VQ utiliser 8 个码本。 expliquer pourquoi il faut faire le même processus pour résoudre le reste du niveau de la conversation (à la place de faire le même processus), ainsi que pour économiser beaucoup de retard。
 
-3. Votre vocabulaire a 32k de texte + 4k d'image + 4k de parole. Ajoutez 8k de musique et ~10 séparateurs. Quel est le coût du paramètre d'intégration-matrice à dim 4096 caché?
+3. 词表包含 32k 文本 + 8k 图像 + 4k 语音──再加入 8k 音乐和约10个分隔符──当隐藏维度为4096 时,嵌矩阵的参数开销是多少?
 
-4. La chaîne de pensée visuelle émet une image intermédiaire.
+4. 视觉思维链会输出中间图像── quels problèmes seront bénéfiques? quels problèmes seront préjudiciables à cause des mots supplémentaires?
 
-5. Décrivez sa technique de " monologue interne " et comparez-la à la pensée de la chaîne visuelle de MIO.
+5. 阅读 Moshi(arXiv:2410.00037)。 décrit sa technique de conception unique et de conception de la MIO, et compare sa conception avec celle de la MIO.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Any-to-any | "Multimodal in/out" | A single model that accepts and emits text, image, speech, and music in any direction |
-| Residual-VQ | "Speech tokenizer stack" | Multi-codebook tokenization where each layer adds information; base layer is content, later layers are prosody |
-| SEED-Tokenizer | "Image codes" | Discrete image tokenizer with 4096-entry codebook used by MIO |
-| Chain-of-visual-thought | "Visual scratchpad" | The model generates an intermediate image as a reasoning step before its final answer |
-| Time-to-first-audio-byte | "TTFAB" | Latency from user voice to first audio output; <500ms for conversational feel |
-| Four-stage curriculum | "Training recipe" | Alignment -> interleaved -> speech-enhanced -> SFT, in that order |
+| 任意模态互转（Any-to-any） | “多模态输入输出” | 单个模型能够沿任意方向接收并输出文本、图像、语音和音乐 |
+| 残差向量量化（Residual-VQ） | “语音分词器栈” | 多码本词元化，每层添加信息；基础层表示内容，后续层表示韵律 |
+| SEED-Tokenizer | “图像编码” | MIO 使用的离散图像分词器，具有 8192 个码本条目，每张图像 32 个词元 |
+| 视觉思维链（Chain-of-visual-thought） | “视觉草稿纸” | 模型在最终回答前生成中间图像，作为推理步骤 |
+| 首音频字节时间（Time-to-first-audio-byte） | “TTFAB” | 从用户语音到首个音频输出的延迟；对话体验要求 <500ms |
+| 四阶段课程（Four-stage curriculum） | “训练配方” | 按顺序依次为对齐 -> 交错 -> 语音增强 -> SFT |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Wang et al. — MIO (arXiv:2409.17692)](https://arxiv.org/abs/2409.17692)
-- [Zhan et al. — AnyGPT (arXiv:2402.12226)](https://arxiv.org/abs/2402.12226)
-- [Lu et al. — Unified-IO 2 (arXiv:2312.17172)](https://arxiv.org/abs/2312.17172)
-- [Wu et al. — NExT-GPT (arXiv:2309.05519)](https://arxiv.org/abs/2309.05519)
-- [Tang et al. — CoDi (arXiv:2305.11846)](https://arxiv.org/abs/2305.11846)
+- [Wang 等人：MIO（arXiv:2409.17692）](https://arxiv.org/abs/2409.17692)
+- [Zhan 等人：AnyGPT（arXiv:2402.12226）](https://arxiv.org/abs/2402.12226)
+- [Lu 等人：Unified-IO 2（arXiv:2312.17172）](https://arxiv.org/abs/2312.17172)
+- [Wu 等人：NExT-GPT（arXiv:2309.05519）](https://arxiv.org/abs/2309.05519)
+- [Tang 等人：CoDi（arXiv:2305.11846）](https://arxiv.org/abs/2305.11846)

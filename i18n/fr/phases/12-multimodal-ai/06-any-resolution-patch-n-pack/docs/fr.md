@@ -1,148 +1,148 @@
-# Vue à toute résolution: patch-n'-pack et NaFlex
+# 任意分辨率视觉:分块打包与 NaFlex(Vision à n'importe quelle résolution: Patch-n'-Pack et NaFlex)
 
-> Les images réelles ne sont pas 224x224 carrés. Un reçu est 9:16, un graphique est 16:9, une analyse médicale peut être 4096x4096, une capture d'écran mobile est 9:19.5. La réponse VLM pré-2024  redimensionner tout à un carré fixe  a jeté le signal qui rend OCR, compréhension de documents et analyse de scène haute résolution fonctionnant. NaViT (Google, 2023) a montré que vous pouviez emballer des correctifs à résolution variable dans un seul lot de transformateur avec un masque de bloc-diagonale. Le M-RoPE (2024) de Qwen2-VL a complètement abandonné les tables de position absolue. L'AnyRes de LLaVA-NeXT a plaqué des images haute résolution dans une base + sous-images. La variante NaFlex de SigLIP 2 (2025) est maintenant l'encodeur par défaut pour les VLM ouverts qui veulent un seul point de contrôle pour servir chaque ratio d'aspect. Cette leçon met en œuvre le patch-n'-pack de bout en bout.
+> La réponse de VLM avant 2024 était de tout réduire en un carré fixe, ce qui a perdu la compréhension OCR, du document et de la résolution élevée des scènes de résolution nécessaires à la résolution. Google a montré que le bloc peut être traversé par un masque de bloc-diagonale, le bloc de résolution variable sera emballé dans un seul bloc de changeur de masse.
 
 **Type:** Build
-**Languages:** Python (stdlib, patch packer + block-diagonal mask)
-**Prerequisites:** Phase 12 · 01 (ViT patches), Phase 12 · 05 (LLaVA)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript（标准库，图像块打包器 + 块对角掩码）
+**Prerequisites:** 阶段 12 · 01（ViT 图像块）、阶段 12 · 05（LLaVA）
+**Time:** ~120 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Emballez des patchs d'un lot d'images à résolution variable dans une séquence et construisez le masque d'attention à diagonale de bloc.
-- Choisissez entre AnyRes (LLaVA-NeXT), NaFlex (SigLIP 2) et M-RoPE (Qwen2-VL) pour une tâche donnée.
-- Comptez les budgets de jetons pour le RCR, les graphiques et la photographie sans redimensionner.
-- Nombre des trois modes d'échec de la taille carrée: texte écrasé, contenu coupé, jetons gaspillés sur le rembourrage.
+- Envelopper un ensemble d'images à résolution variable en une séquence et construire un bloc pour masquer l'attention sur les angles.
+- Selon les tâches, dans AnyRes 分块(LLaVA-NeXT)、NaFlex(SigLIP 2) et M-RoPE(Qwen2-VL) entre sélectionnement。
+- Il s'agit d'une série de projets de recherche et de développement de technologies de l'information et de l'information.
+- Il y a trois modes de défaillance: écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire, écrire.
 
-## Le problème
+## 问题(Le problème)
 
-Les transformateurs s'attendent à une séquence. Un lot est une pile de séquences de la même longueur. Si vos images sont 224x224, vous obtenez 196 jetons de patch à chaque fois, le rembourrage n'est pas nécessaire, le travail est fait. Train sur 224, inférer sur 224, ne jamais penser à la résolution à nouveau.
+Si l'image est de 224x224, chaque fois on obtient 196 blocs d'image, sans avoir à le remplir, le problème est résolu.
 
-Les documents sont portraits (8,5x11 pouces, 2:3-ish). Les captures d'écran des graphiques sont paysages (16:9). Les reçus sont hauts et fins (1:3). Les navires d'imagerie médicale à 2048x2048 ou plus. Les captures d'écran des appareils mobiles sont 1170x2532 (0,46:1).
+现实不配合──文档是版(8.5x11 英寸,约 2:3);图表截图是横版(16:9);收据又高又窄(1:3);医学影像为2048x2048或更大;移动设备截图是1170x2532(0.46:1)。
 
-Trois options pré-2024 et pourquoi chacune échoue:
+Les trois choix prévus pour 2024 et leurs défaites:
 
-1. La taille est réduite à un carré fixe (224x224 ou 336x336). Le squish déforme le texte et les visages.
-2. On jette la plupart de l'image, et choisir l'emplacement de la culture est son propre problème de vision.
-3. Le pad sur le côté le plus long. Réglectionne la distorsion mais gaspille plus de 50% des jetons sur le rembourrage pour les images de portrait. Coût d'attention quadratique sur tous ces jetons de pad.
+1. 缩放为固定正方形(224x224或336x336)。挤压会扭曲文字和人脸,下采样会破坏图表标签与OCR 内容──直到LLaVA-1.5, c'est encore une pratique standard──
+2. La plupart des images sont abandonnées, et le choix de la position de coupe est lui-même un problème visuel.
+3. 按最长边填充──修复失真,但版图片有50%+的词汇浪费在填充,而且所有填充词汇都产生第二次注意开销──
 
-La réponse 2024-2025: laissez le transformateur manger des patchs à la résolution native de l'image, et de trouver comment emballer un lot hétérogène dans une séquence sans gaspiller de calcul.
+La réponse de 20242025 est: faire en sorte que les changeurs d'image reçoivent des blocs d'image à résolution originale, et re-étudier comment les assembler en série, éviter les gaspillages de calcul.
 
-## Le concept
+## 概念(Le concept)
 
-### NaViT et le patch-n'-pack
+### NaViT 与分块打包(NaViT et le patch-n'-pack)
 
-NaViT (Dehghani et coll., 2023) a été le document qui a montré que cela fonctionne à grande échelle.
+NaViT ((Dehghani  et al., 2023) a prouvé que ce schéma est efficace à grande échelle.
 
-1. Pour chaque image du lot, calculer sa grille de patch native à une taille de patch choisie (disons 14).
-2. Appliquer les patchs de chaque image dans sa propre séquence de longueur variable.
-3. Concaténez tous les patchs d'images en une longue séquence pour le lot.
-4. Construisez un masque d'attention à diagonale de bloc afin que les patchs de l'image A ne se trouvent que dans l'image A.
-5. Les informations relatives à la position par patch (enregistrements RoPE ou position fractionnelle) doivent être portées.
+1. Pour chaque image de la série, pour déterminer la taille de la pièce de l'image (par exemple 14) calculer la taille de la pièce de l'image.
+2. Pour chaque image, les blocs d'image sont placés dans leur propre séquence de changements.
+3. Rassembler tous les blocs d'images de l'image en une longue séquence de lots.
+4. Construire un bloc à angle pour que le bloc d'image A puisse se concentrer uniquement sur l'image A 内部。
+5. porter l'information de la position de chaque image du bloc ⋅
 
-Un lot de trois images à 336x336 (576 jetons), 224x224 (256 jetons) et 448x336 (768 jetons) devient une séquence de 1600 jetons avec un masque de bloc-diagon 1600x1600. Pas de rembourrage. Pas de calcul gaspillé. Le transformateur gère des ratios d'aspect arbitraires.
+Il contient 336x336 ((576 词元)、224x224 ((256 词元) et 448x336 ((768 词元) 三张图像的批次,变成一个1600 词元序列,配有1600x1600块对角掩码──无需填充,没有浪费的计算,变换器可以处理任意宽高比──
 
-NaViT a également introduit la chute fractionnelle de patch pendant l'entraînement  la chute de 50% des patches au hasard dans le lot  qui régularise et accélère l'entraînement. SigLIP 2 a hérité de cela.
+NaViT a également introduit des entraînements pour la réduction des blocs d'image: dans l'ensemble du lot, 50% des blocs d'image sont abandonnés, tout en réalisant la normalisation et l'accélération de l'entraînement.
 
-### Les produits de la catégorie "récipients"
+### Les résultats de l'enquête ont été obtenus.
 
-L'AnyRes de LLaVA-NeXT est l'alternative pragmatique.
+L'AnyRes de LLaVA-NeXT est une alternative pratique à l'image à haute résolution et à un codeur fixe (CCLIP ou SigLIP de résolution 336), pour les blocs d'image:
 
-1. Choisissez une mise en page de la grille d'un ensemble prédéfini  (1x1), (1x2), (2x1), (1x3), (3x1), (2x2), etc.  qui correspond le mieux au rapport d'aspect de l'image.
-2. Tire l'image complète dans la grille; chaque carreaux devient une culture de 336x336.
-3. Produisez également une miniature: l'image entière est redimensionnée à 336x336 comme un jeton de contexte global.
-4. Encodez chaque carreaux à travers le codeur gelé 336. Concatenez les jetons de carreaux + jetons miniatures.
+1. Par exemple, le tableau est le plus large et le plus large.
+2. Pour couper l'image complète en toile, chaque bloc devient un seul 336x336
+3. 另外生成缩略图:将整张图像缩放为 336x336,作为全局上下文词元──
+4. Uzu结的 336 编码器编码每块,拼接各块词元与缩略图词元
 
-Pour une image 672x672 à la grille 2x2 plus une miniature: 4 * 576 + 576 = 2880 jetons visuels.
+Pour l'adoption de 2x2 网格加缩略图的 672x672 图像:4 * 576 + 576 = 2880 个视觉词元──开销大但有效,LLM
 
-AnyRes est la voie de choix lorsque votre encodeur est gelé et ne prend en charge qu'une seule résolution. Il exploite le nombre de jetons pour les grandes images (une image de 1344x1344 à la grille 4x4 est de 9216 + 576 ≈ 9800 jetons, qui remplit la plupart d'un contexte LLM 8k).
+Le codeur prend fin et ne prend en charge que la résolution unique, AnyRes est le premier chemin de choix. Les images génèrent une augmentation du nombre de mots: 1344x1344 images utilisant 4x4 网格时, produisant 9216 + 576 ≈ 9800 mots, dépassant 8k LLM en tout texte avant son arrivée.
 
-### Le produit est le produit de l'équipement de la production de l'équipement.
+### Le produit est le produit de l'industrie de l'électricité.
 
-Qwen2-VL a introduit l'intégration de position rotative multimodal. Au lieu des positions fractionnelles de NaViT ou de la carreaux et miniatures d'AnyRes, chaque patch porte une position 3D (temporale, hauteur, largeur).
+Qwen2-VL  introduit plusieurs modes de rotation position intégrées (Multimodal Rotary Position Embedding) ⋅ pas besoin de la position de la NaViT ou de la position de la résistance de chaque image, chaque image est transportée à trois dimensions de position ⋅ temps ⋅ hauteur ⋅ largeur ⋅ requête/key rotation pour traiter n'importe quel H、 W 和 temps de longueur ⋅
 
-M-RoPE envoie une résolution dynamique native sans recyclage. À l'inférence, vous nourrissez une image HxW, le patch embedder produit des jetons H/14 x W/14, chaque jeton obtient sa position (t=0, r=row, c=col), le RoPE fait tourner l'attention avec les bonnes fréquences, fait. Qwen2.5-VL et Qwen3-VL continuent ainsi.
+M-RoPE  sans besoin de reentraînement dès lors pour fournir une résolution d'origine. Pour le temps de préférence, l'entrée de HxW image, image de bloc de l'installation génère H/14 x W/14 个词元, chaque词元 obtenir (t=0, r=row, c=col) position, RoPE utilise la bonne fréquence de rotation attention, dès lors que possible.
 
-Contrairement à AnyRes, M-RoPE est O(H x W / P^2) jetons à résolution native  pas de charge de carrelage multiplicative. Contrairement à NaViT, il attend toujours une seule image par avance.
+Contrairement à AnyRes, M-RoPE est produit à résolution de résistance.$O(H \times W / P^2)$个词元,没有乘法式分块开销――与 NaViT不同, elle exige toujours que chaque fois que la propagation se fait uniquement avec une seule image――
 
-### Le produit est le NaFlex (SigLIP 2)
+### Le nombre de personnes concernées
 
-NaFlex est le mode native-flex du point de contrôle SigLIP 2. Un seul modèle sert plusieurs longueurs de séquences (256, 729, 1024 jetons) à l'inférence.
+NaFlex est le modèle de contrôle de l'image de SigLIP 2. Un modèle unique prend en charge plusieurs séquences de longueur de séquence dans la réflexion.
 
-Pour une tâche sémantique (classification, récupération), 256 jetons. Pour OCR ou compréhension de graphique, 1024 jetons. Pas de recyclage.
+语义任务 (分类、检索) utiliser 256 mots, OCR ou diagramme comprendre utiliser 1024 mots.
 
-### Le masque d'emballage
+### Le masque d'emballage)
 
-Le masque de bloc-diagonale est le point où la plupart des implémentations trébuchent.`N_total`couverture d'images `i=0..B-1`avec des longueurs `n_i`, le masque `M`de forme `(N_total, N_total)`est 1 si les deux indices tombent dans le même bloc d'image, sinon 0. Vous pouvez le construire à partir d'une liste de longueur cumulée:
+Le bloc à angle est le lieu le plus facile à réaliser.`N_total`、 couvrant l'image `i=0..B-1`、 leur longueur pour `n_i`Les étoiles sont en forme.`(N_total, N_total)`Le cache-cache`M`Dans deux indices qui se trouvent dans le même bloc d'images, on peut construire une liste de longueur cumulée:
 
 ```
 offsets = [0, n_0, n_0+n_1, ..., N_total]
 M[i, j] = 1 iff there exists b where offsets[b] <= i < offsets[b+1] and offsets[b] <= j < offsets[b+1]
 ```
 
-C' est une ligne dans PyTorch avec `torch.block_diag`La trajectoire de longueur variable de FlashAttention (`cu_seqlens`) saute entièrement le masque et se présente en séquences en utilisant directement le tensor de longueur cumulée  ~ 10 fois plus rapidement qu'un masque dense pour les lots typiques.
+PyTorch 中用 `torch.block_diag`Ou apparemment collecter une ligne est réalisée.`cu_seqlens`) complètement surpassé le masque, directement à l'aide de la longueur accumulée de la quantité de données dans la séquence;
 
-### Budgets des jetons
+### 词元预算(Budgets de dépôt de mots)
 
-Choisissez votre stratégie par tâche:
+按任务选择策略:
 
-- OCR / documents: 1024-4096 jetons. SigLIP 2 NaFlex à 1024, ou AnyRes 3x3 + miniature.
-- Charts et interface utilisateur: 729-1024 jetons à 384-448 natifs. résolution dynamique Qwen2.5VL avec cap de pixels max.
-- Les photos naturelles: 256-576 jetons sont bons. Le LLM en aval voit assez.
-- Vidéo: 64 à 128 jetons par image après le regroupement spatial, 2 à 8 FPS.
+- OCR / 文档:1024-4096 词元──使用 1024 词元的 SigLIP 2 NaFlex, 或 AnyRes 3x3 + 缩略图──
+- 图表和 UI: dans l'origine 384-448 分辨率下使用 729-1024 词元──采用最大像素上限的Qwen2.5-VL 动态分辨率──
+- Naturfoto:256-576 词元足够, 下游 LLM 已能看到足够信息──在内容密度高的地方付出词元成本──
+- 视频:空间池化后每 64-128 词元,2-8 FPS──第 12.17 课讨论此项──
 
-La règle de production 2026: choisir un capot max-pixels par tâche, encoder à la proportion d'aspect native jusqu'à ce capot, emballer le lot, et sauter le rembourrage.`min_pixels`et `max_pixels`Pour ce bouton.
+Règles de production 2026: selon les tâches sélectionnées pour déterminer la limite maximale de la taille, en respectant les limites maximales, en respectant les normes de taille, en respectant les exigences de la taille et de la taille des pièces, en respectant les exigences de la taille et de la taille des pièces.`min_pixels`et `max_pixels`C'est le moyen de régulation.
 
 ```figure
 mm-patch-n-pack
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`code/main.py`Il implémentera le patch-n'-pack pour un lot hétérogène d'images avec des coordonnées de pixel entiers.
+`code/main.py`Pour réaliser des blocs de séquences de images en série, il s'agit de:
 
-- Prend une liste des tailles d'image (H, W).
-- Calcule la longueur de la séquence de patch de chaque image à la taille de patch 14.
-- Les emballer en une séquence de longueur totale `sum(n_i)`- Je suis désolé .
-- Construit le masque d'attention à diagonale de bloc (dense, pour clarté).
-- Comparer le coût de l'emballage par rapport à la taille carrée et à la tôle AnyRes.
-- Imprime un tableau de budget symbolique pour un lot mixte (receipt, graphique, capture d'écran, photo).
+- 接收图像尺寸 (H, W) 列表──
+- 计算图像块大小为 14 时每张图像的序列长度──
+- Le terme "région" désigne la région de la région de la Côte d'Ivoire.`sum(n_i)`De la seule séquence.
+- 构建块对角注意力掩码 (): 密形式)
+- Comparer le coût de l'emballage à l'encombrement de la forme carrée, de tout autre élément.
+- Pour les fractions mixtes de recevoir, de graphes, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos, de photos.
 
-Les chiffres qui tombent sont la raison pour laquelle chaque VLM ouvert en 2026 utilise un patch-n'-pack.
+Les chiffres que nous obtenons expliquent pourquoi chaque VLM ouvert en 2026 utilise des blocs de paiement.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-resolution-budget-planner.md`. Compte tenu d'une charge de travail à rapport d'aspect mixte (OCR, graphiques, photos, images vidéo) et d'un budget total de jetons, il choisit la bonne stratégie (NaFlex, AnyRes, M-RoPE ou quadré fixe) et émet une configuration par demande.
+本课交付 `outputs/skill-resolution-budget-planner.md` donner un taux de travail élevé et un taux de travail élevé (OCR, diagramme, photo, vidéo) et un budget de mots, il choisit une stratégie adaptée (NaFlex, AnyRes, M-RoPE ou un quadrature fixe), et produit des demandes de configuration pour déterminer la taille du VLM, en utilisant cette compétence pour le produit, afin d'éviter que la croissance de mots ne se produise 10 fois plus tard que le budget ne soit retardé.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Un reçu est 600x1500 (1:2.5). À la taille du patch 14, combien de jetons à résolution native? combien après la taille carrée à 336? Qui perd plus de précision OCR en pratique?
+1. 收据尺寸为600x1500(1:2.5)──image block size为14 时,原生分辨率产生多少词元?正方形缩小到336 后是多少?
 
-2. Construisez le masque de bloc-diagonale pour un lot de quatre images de longueur 256, 576, 729, 1024.`256^2 + 576^2 + 729^2 + 1024^2`les entrées non zéroes.
+2. Pour quatre images construire un bloc à un angle masquerade, sa longueur de séquence est de 256,576、729、1024。`256^2 + 576^2 + 729^2 + 1024^2`Je suis là.
 
-3. Pour une image 1792x896 au patch 14, comparez: (a) quadratiser à 336 puis encoder, (b) AnyRes 2x1 + miniature, (c) M-RoPE à native.
+3. Pour 1792x896 图像、图像块 14, comparer: a) la forme carrée réduite à 336 recodifier; b) N'importe quel résumé 2x1 + 缩略图; c) le résumé original M-RoPE── quelles sont les mots les plus restreints ?
 
-4. Mettre en œuvre la chute de patch fractionnée: compte tenu d'une séquence emballée, déposez 50% des jetons de manière uniforme au hasard et mettez à jour le masque de bloc-diagonale en conséquence. Mesurer la variation de la rareté du masque.
+4. 实现 en proportion rejeté des blocs d'image: donné un certain ordre de coupe, moyen 随机丢弃 50% 词元,并相应更新块对角掩码──测掩码稀疏度变化──
 
-5. Lisez la section 3.2 du document Qwen2-VL (arXiv:2409.12191). Décrivez en deux phrases ce qui est`min_pixels`et `max_pixels`le contrôle et pourquoi les deux limites comptent.
+5. 阅读 Qwen2-VL 论文(arXiv:2409.12191) 第 3.2 节──用两句话描述 `min_pixels`et `max_pixels`Le contrôle de ce que c'est, et pourquoi le haut et le bas sont importants.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|-----------------|------------------------|
-| Patch-n'-pack | "NaViT-style packing" | Concatenate variable-length patch sequences from different images into one batch dimension |
-| Block-diagonal mask | "Packing mask" | Attention mask that confines each image's patches to attend only to themselves, not neighbors in the pack |
-| AnyRes | "LLaVA-NeXT tiling" | Split a high-res image into a grid of fixed-size tiles plus a global thumbnail; encode every tile with a fixed encoder |
-| NaFlex | "SigLIP 2 native-flex" | Single SigLIP 2 checkpoint that serves 256/729/1024-token budgets at inference without retraining |
-| M-RoPE | "Multimodal RoPE" | 3D rotary position encoding (time, row, column) that handles arbitrary H, W, T without position tables |
-| cu_seqlens | "FlashAttention packing" | Cumulative-length tensor the FlashAttention varlen path uses instead of a dense block-diagonal mask |
-| min_pixels / max_pixels | "Resolution bounds" | Qwen2.5-VL per-request knobs capping token count on very small or very large inputs |
-| Visual token budget | "How many tokens per image" | Rough count of patch tokens emitted per image; sets the LLM's prompt budget and attention cost |
+| 分块打包（Patch-n'-pack） | “NaViT 式打包” | 将不同图像的变长图像块序列拼接到一个批次维度 |
+| 块对角掩码（Block-diagonal mask） | “打包掩码” | 将每张图像的图像块限制为只关注自身，而不关注打包序列中的相邻图像 |
+| AnyRes | “LLaVA-NeXT 分块” | 将高分辨率图像切成固定大小的网格块，加上全局缩略图；用固定编码器编码每块 |
+| NaFlex | “SigLIP 2 原生灵活模式” | 单个 SigLIP 2 检查点，无需重新训练就能在推理时服务 256/729/1024 词元预算 |
+| M-RoPE | “多模态 RoPE” | 三维旋转位置编码（时间、行、列），无需位置表即可处理任意 H、W、T |
+| cu_seqlens | “FlashAttention 打包” | FlashAttention 变长路径用于替代稠密块对角掩码的累积长度张量 |
+| min_pixels / max_pixels | “分辨率边界” | Qwen2.5-VL 的逐请求调节参数，约束极小或极大输入的词元数量 |
+| 视觉词元预算（Visual token budget） | “每张图像有多少词元” | 每图输出图像块词元的粗略数量，决定 LLM 提示词预算和注意力成本 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Dehghani et al. — Patch n' Pack: NaViT (arXiv:2307.06304)](https://arxiv.org/abs/2307.06304)
-- [Wang et al. — Qwen2-VL (arXiv:2409.12191)](https://arxiv.org/abs/2409.12191)
-- [Laurençon et al. — What matters when building vision-language models? (Idefics2, arXiv:2405.02246)](https://arxiv.org/abs/2405.02246)
-- [Tschannen et al. — SigLIP 2 (arXiv:2502.14786)](https://arxiv.org/abs/2502.14786)
-- [Qwen Team — Qwen2.5-VL Technical Report (arXiv:2502.13923)](https://arxiv.org/abs/2502.13923)
+- [Dehghani 等人：《分块打包（Patch n' Pack）：NaViT》（arXiv:2307.06304）](https://arxiv.org/abs/2307.06304)
+- [Wang 等人：Qwen2-VL（arXiv:2409.12191）](https://arxiv.org/abs/2409.12191)
+- [Laurençon 等人：《构建视觉语言模型时，什么最重要？（What matters when building vision-language models?）》（Idefics2，arXiv:2405.02246）](https://arxiv.org/abs/2405.02246)
+- [Tschannen 等人：SigLIP 2（arXiv:2502.14786）](https://arxiv.org/abs/2502.14786)
+- [Qwen 团队：《Qwen2.5-VL 技术报告（Qwen2.5-VL Technical Report）》（arXiv:2502.13923）](https://arxiv.org/abs/2502.13923)

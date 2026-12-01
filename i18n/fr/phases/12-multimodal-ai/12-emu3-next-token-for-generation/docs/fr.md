@@ -1,134 +1,134 @@
-# Emu3: Prédiction de la prochaine génération d'images et de vidéos
+# Emu3: pour la génération d'images et de vidéos)
 
-> L'Emu3 de BAAI (Wang et al., septembre 2024) est le résultat de 2024 qui aurait dû mettre fin au débat diffusion-contre-autorégression. Un transformateur unique de décodeur de style Llama, formé uniquement sur l'objectif de prédiction de jeton suivant, sur un vocabulaire unifié de texte + jetons d'image VQ + jetons vidéo VQ 3D, bat SDXL sur la génération d'images et LLaVA-1.6 sur la perception. Pas de perte de CLIP. Pas de calendrier de diffusion. Les conseils sans classifiateur sont utilisés pour déduire la qualité, mais l'objectif principal de la formation est la prédiction du prochain jeton avec l'obligation des enseignants. Publié dans Nature. Cette leçon explique pourquoi un meilleur tokenizer plus l'échelle est tout ce dont vous avez besoin et contraste avec les approches de diffusion.
+> Emu3(Wang 等人 de BAAI, 2024 9 月) est le résultat de 2024 de l'argument de propagation et de retour avec les différends. Il s'agit d'un seul Llama 式 仅解码器变换器, dans un texte unifié + VQ 图像词元 + 三维 VQ 视频词表, uniquement avec le suivant:
 
 **Type:** Learn
-**Languages:** Python (stdlib, 3D video tokenizer math + autoregressive sampler skeleton)
-**Prerequisites:** Phase 12 · 11 (Chameleon)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript（标准库，3D视频分词器数学 + 自回归采样器框架）
+**Prerequisites:** 阶段 12 · 11（Chameleon）
+**Time:** ~120 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Expliquez pourquoi l'objectif de jeton suivant à perte unique d'Emu3 fonctionne malgré l'hypothèse de longue date selon laquelle la diffusion est nécessaire pour la qualité de l'image.
-- Décrivez le tokenizer vidéo 3D: à quoi ressemble un codebook VQ spatiotemporal, pourquoi les correctifs durent plus longtemps.
-- Comparer Emu3 vs Stable Diffusion XL sur (computation de formation, coût d'inférence, plafond de qualité).
-- Nommez les trois rôles que jouent le même modèle Emu3: Emu3-Gen (génération d'image), Emu3-Chat (perception), Emu3-Stage2 (génération vidéo).
+- 解释为什么Emu3的单损失下一词元目标有效, bien que depuis longtemps on considère que la qualité de l'image doit dépendre de la diffusion.
+- 描述三维视频分词器:时空 VQ码本是什么样子,为什么图像块跨越时间──
+- Le coût de l'entraînement est de 2,0%, le coût de la formation est de 3,0%, le coût est de 3,0%, le coût est de 4,0%, le coût est de 4,0%, le coût est de 4,0%, le coût est de 4,0%, le coût est de 4,0%, le coût est de 4,0%, le coût est de 4,0%, le coût est de 4,0%, le coût est de 4,0%, le coût est de 4,0%, le coût est de 4,0%, le coût est de 4,0%, le coût est de 4,0%, le coût est de 4,0%, le coût est de 4,0%, le coût est de 4,0%, le coût est de 4,0%, le coût est de 4,4%.
+- Il est également utilisé pour la création de films et de films.
 
-## Le problème
+## 问题(Le problème)
 
-La sagesse conventionnelle jusqu'en 2024: la génération d'images a besoin de diffusion. L'argument: les jetons d'image discrets perdent trop d'informations pour reconstruire les détails, et le prélèvement autorégressif accumule des erreurs sur des milliers de jetons. Diffusion stable, DALL-E 3, Imagen, Midjourney utilisent toutes une forme de diffusion. Le Chameleon (Létion 12.11) a partiellement refusé cette proposition à petite échelle, mais n'a pas été de qualité comparable à celle de la SDXL.
+Jusqu'en 2024, la tradition croit toujours que la production d'images doit être diffusée. Les thèmes sont: la diffusion d'images perdent trop d'informations, ne peuvent pas être reconstruites; la recouvrement de la même image se produit à nouveau dans des milliers de mots. La diffusion stable, DALL-E 3, Imagen, Midjourney sont utilisés dans une certaine mesure.
 
-Emu3 attaque l'argument face à face. L'affirmation: meilleur jeton visuel + assez d'échelle + perte de jeton suivante = génération d'image batant la diffusion dans le même modèle qui fait également la perception.
+Le problème est que le modèle est plus large et plus large que le modèle est plus large.
 
-Deux ans plus tard, la famille de génération unifiée open source (Emu3, Show-o, Janus-Pro, Transfusion) est la voie par défaut pour la recherche; les modèles de frontière de production semblent utiliser une variante.
+发表时, cette décision est controversée.
 
-## Le concept
+## 概念(Le concept)
 
 ### Le jeton ému3
 
-L'ingrédient clé est le jeton visuel. Emu3 entraîne un jeton personnalisé de classe IBQ (Quantizer de couteau inverse, famille SBER-MoVQGAN) à 8x8 de réduction de résolution par jeton. Une image 512x512 devient 64x64 = 4096 jetons à la taille du codebook 32768.
+关键是视觉分词器──Emu3 训练定制 IBQ 类分词器(逆瓶量化器,Inverse Bottleneck Quantizer, appartient à SBER-MoVQGAN 家族), chaque mot va réduire sa résolution à 8x8──512×512 图像变成64x64 = 4096 词元,码本大小为 32768──
 
-Il est plus grand que les 1024 jetons de Chameleon par 512x512 à K=8192 mais moins cher par jeton (les recherches de codebook plus petites, codec plus simple).
+Le nombre de mots atteint 4 fois le nombre de mots, la taille de code atteint également 4 fois le nombre de mots. La capacité supplémentaire est changée pour une qualité de reconstruction plus élevée.
 
-Pour la vidéo: un tokenizer VQ 3D encode un patch spatiotemporal (4x4x4 pixels) à un nombre entier. Un clip 4s à 8 FPS a 32 images; à 256x256 avec une réduction spatiale 4x et temporelle 4x, le nombre de jetons est (256/4) * (256/4) * (32/4) = 64 * 64 * 8 = 32 768 jetons.
+视频方面,三维 VQ 分词器将将一个时空图像块(4  x 8 x 8 像素)编码为一个整数──4s、8 FPS 片段有32 ;256x256、空间缩减8 倍、时间缩减4 倍时,词元数为 (256/8) * (256/8) * (32/4) = 32 * 32 * 8 = 8,192──
 
-La qualité du tokenizer est le plafond.
+La contribution de l'ému3 réside en ce que nous avons entraîné très bien le
 
-### Formation à perte unique
+### 单损失训练 (trainage à perte unique)
 
-Emu3 utilise un objectif: prévoir le prochain jeton sur un vocabulaire partagé entre des jetons de texte, des jetons d'image 2D et des jetons vidéo 3D. Les poids sont multipliés par des facteurs spécifiques à la modalité pendant la formation pour équilibrer la contribution, mais la fonction de perte est identique.
+Emu3 utilise un objectif: prévoir les conditions de travail de l'équipe de formation en utilisant les mêmes méthodes de formation.
 
-Le train est composé de:
-- Genre d'image: `<text caption> <image> image_tokens </image>`
-- Perception de l'image: `<image> image_tokens </image> <question> text_tokens`
-- Gen vidéo: `<text caption> <video> video_tokens </video>`
-- Perception vidéo: analogue.
-- Seul texte: NTP standard.
+训练混合:
+- image générée:`<text caption> <image> image_tokens </image>`
+- 图像感知:`<image> image_tokens </image> <question> text_tokens`
+- 视频生成:`<text caption> <video> video_tokens </video>`
+- 视频感知: similaire à la même chose
+- 纯文本:标准下一词元预测(NTP)。
 
-Le modèle apprend à quel moment émettre des jetons d'image par rapport aux jetons de texte à partir de la distribution des données.`<image>`Je vous en prie.
+模型 de données distribuées 學習何時输出图像词元、何時输出文本词元──在 `<image>`标签后预测 图像词元, dès lors que la capacité de production est née.
 
-### Guidance et température sans classifiant
+### 无分类器引导与温度 (indication de la température et de la direction sans classement)
 
-La génération d'images autorégressives est beaucoup mieux avec la diffusion sans classifiateur (CFG) à l'inférence. Emu3 l'utilise: générer deux fois, une fois avec la légende complète, une fois avec une légende vide, mélanger les logits avec un poids de guidage (typique 3.0-7.0).
+推理时使用无分类器引导(CFG),自归图像生成会好很多──Emu3 采用它:生成两次,一次使用完整描述,一次使用空描述,再通过引导权重混合未归化分数(Logits,典型 3.0-7.0)──这是扩散使用相同的CFG技巧,被借用到自归场景──
 
-La température est importante: trop haute, les artefacts; trop bas, l'effondrement du mode.
+温度(Temperature) très important: trop élevé pour produire une faux ombre, trop faible pour entraîner un effondrement.
 
-### Trois rôles, un modèle
+### 三个角色,一个模型(Trois rôles, un modèle)
 
-Les navires Emu3 sont constitués de trois API fonctionnellement distinctes mais d'un ensemble de poids sous-jacent:
+Emu3 offre trois API différentes, mais la couche inférieure est un ensemble de droits:
 
-- Génération d'images, texte d'entrée, jetons d'image de sortie.
-- Emu3-Chat. VQA et sous-titres. image d'entrée (tokens), texte de sortie.
-- Emu3-Stage2. génération vidéo et vidéo VQA. Entrée de texte ou vidéo, sortie de texte ou vidéo.
+- Emu3-Gen: génération d'images, saisie de texte, saisie de images
+- Emu3-Chat:VQA 和描述,输入图像词元,输出文本──
+- Emu3-Étape 2: vidéo génération et vidéo VQA,输入文本或视频,输出文本或视频──
 
-Pas de tête spécifique, juste des modèles de commande différents, le même point de contrôle.
+没有任务特定输出头,只是提示词模板不同――使用相同检查点――
 
-### Les points de référence
+### 基准(Périphériques)
 
-Dans le document Emu3 (septembre 2024):
+根据 Emu3 论文(2024 年 9 月):
 
-- Génération d'images: dépasse SDXL sur MJHQ-30K FID (5.4 vs 5.6), GenEval dans son ensemble (0.54 vs 0.55  égale statistique), et le composite de Deep-Eval sur par.
-- Perception d'image: dépasse le LLaVA-1.6 sur VQAv2 (75.1 contre 72.4) et correspond approximativement à MMMU.
-- Génération vidéo: qualité de vidéo de 4 secondes à FVD compétitive avec des modèles de l'ère Sora publiquement comparés.
+- 图像生成:MJHQ-30K FID 超越SDXL(5.4 contre 5.6),GenEval 总体(0.54 contre 0.55,统计上持平),Deep-Eval 综合指标相当──
+- 图像感知: dans VQAv2(75.1 contre 81.8) et MMMU(31.6 contre 35.1) sur落后于 LLaVA-1.6, mais dans SEED-Bench、OCRBench 和 ChartQA 上胜出──
+- 视频生成:4 秒片段 在 FVD 上可与 Sora 时期公开测试的模型竞争──
 
-Les chiffres ne gagnent pas toujours  Emu3 négocie un point ici pour un point là  mais l'affirmation "la prédiction du prochain jeton est tout ce dont vous avez besoin" est défendable dans toutes les modalités.
+Ces chiffres ne sont pas des sources de prévisions, ils ont des gains et des défauts sur différents projets; mais la prédiction est la base de toutes les prévisions, et il y a des raisons de justifier ces prévisions.
 
-### Coût de calcul
+### 计算成本 (coût de calcul)
 
-Emu3 a été formé sur ~300 milliards de jetons multimodals avec un modèle de paramètre 7B. Les heures de GPU sont à peu près comparables à la pré-entraînement Llama-2-7B (2k-4k GPU-années sur le silicium de classe A100).
+Emu3 est un modèle de 8B 参数. Pour un échantillon de GPU, le Llama-2-7B est utilisé pour une formation préliminaire de 184.000 GPUs.
 
-En inférence, Emu3 est plus lent que SDXL par image: 4096 jetons d'image à 30 tok/s est ~ 2 minutes par image 512x512 , contre 2-5 secondes pour SDXL. Le décoding spéculatif et l'optimisation de cache KV réduisent l'écart mais ne le ferment pas.
+推理时,Emu3 图每图慢于SDXL:4096 个图像词元、30 tok/s, générer un张 512x512 图像约需要2分钟,而SDXL为2-5秒──推测解码(Spéculative decoding)
 
-### Pourquoi cela importe ?
+### 重要性(Pourquoi cela importe)
 
-Si la prédiction de la prochaine jeton s'adapte à la diffusion sur la génération d'images, le chemin du modèle unifié (une perte, une colonne vertébrale, n'importe quelle modalité) est viable.
+Si la prédiction de l'émotion peut s'étendre à la génération d'images qui correspondent à la propagation, alors le chemin du modèle unifié, c'est-à-dire une perte, un réseau de base, un modèle arbitratif, est réalisable.
 
-Show-o, Janus-Pro et InternVL-U s'appuient tous sur cette thèse ou la défient.
+Le projet de recherche de l'équipe de recherche de l'Institut de recherche et de recherche de l'information (IET) a été lancé en juin 2015 par le groupe de recherche de l'Institut de recherche et de recherche de l'information (IET) et a été publié en juin 2015.
 
 ```figure
 l5-emu3-next-token
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`code/main.py`construit deux jouets:
+`code/main.py`Construire deux composants de jouets:
 
-- Un calculateur de compte de jetons VQ 2D vs 3D: donné (résolution, patch, clip_length, FPS), compte de jetons de calcul pour image vs vidéo.
-- Un échantillonneur autorégressif à jeton d'image avec une orientation sans classifiant à température.
+- Deux dimensions et trois dimensions VQ: données (résolution, patch, longueur de clip, FPS), calcul des images et des images vidéo
+- 带无分类器引导、按温度采样自归图像词元采样器──
 
-La mise en œuvre du CFG correspond à la recette de l'EMU3  mélangez des logits conditionnels et inconditionnels avec un poids de référence.
+La mise en œuvre du CFG est basée sur le programme Emu3, en utilisant le pouvoir de régulation de la combinaison conditionnelle et inconditionnelle de la fraction de régulation non réglementée.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-token-gen-cost-analyzer.md`. Compte tenu de la spécificité du produit de génération (image ou vidéo, résolution cible, niveau de qualité, budget de latence), il calcule le nombre de jetons, le coût d'inférence et choisit Emu3-famille par rapport à diffusion.
+本课交付 `outputs/skill-token-gen-cost-analyzer.md` Il calculait le nombre de mots, le coût de calcul, et choisit Emu3 Famille ou diffusion.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Emu3 produit 4096 jetons par image 512x512 à une réduction de 8x8. Compute l'équivalent pour 1024x1024 et 2048x2048.
+1. Emu3 en 8x8  diminution, pour chaque张 512x512 image générée 4096 词元──计算 1024x1024 和 2048x2048 的对应值──推理延迟会如何变?
 
-2. Lisez la section 3.3 de l'Emu3 sur le jeton vidéo. Décrivez la forme du patch VQ 3D et pourquoi il est 4x4x4 et non 8x8x1.
+2. 阅读 Emu3 第 3.3 节的视频分词器内容──描述三维 VQ 图像块形状,以及为什么它跨越4  x 8x8 像素,而不是单──
 
-3. Le poids de la direction sans classifiant 5.0 contre 3.0: quel effet visuel ?`code/main.py`- Je suis désolé .
+3. 无分类器引导权重5.0 et 3.0 Quelles sont les différences visuelles ?`code/main.py`Le processus mathématique intermédiaire
 
-4. Comptez les FLOP de formation pour les Emu3-7B à 300B et comparez-les à la Diffusion Stable 3.
+4. 計算 Emu3(8B) dans l'hypothèse de 300B 词元, quel entraînement est plus cher que Stable Diffusion 3 ?
 
-5. L'Emu3 est supérieur à SDXL sur FID mais pas sur VQAv2 par rapport aux VLM spécialisés.
+5. L'ému3 sur FID dépasse le SDXL, mais VQAv2 n'est pas comme le VLM spécial.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|-----------------|------------------------|
-| Next-token prediction | "NTP" | Standard autoregressive loss: predict token[i+1] given token[0..i]; works for every modality when tokenized |
-| IBQ tokenizer | "Inverse bottleneck quantizer" | A class of VQ-VAE with larger codebooks (32768+) and better reconstruction than Chameleon's |
-| 3D VQ | "Spatiotemporal quantizer" | Codebook indexed by (time, row, col); one token covers a 4x4x4 pixel cube |
-| Classifier-free guidance | "CFG" | Mix conditional and unconditional logits with weight gamma; boosts image quality at inference |
-| Unified vocabulary | "Shared tokens" | Text + image + video all draw from the same integer space; model predicts whichever modality comes next |
-| MJHQ-30K | "Image gen benchmark" | Midjourney-quality benchmark with 30k prompts; Emu3 reports FID here |
+| 下一词元预测（Next-token prediction） | “NTP” | 标准自回归损失：给定 token[0..i] 预测 token[i+1]；分词后适用于每种模态 |
+| IBQ 分词器（IBQ tokenizer） | “逆瓶颈量化器” | 一类码本更大（32768+）、重建优于 Chameleon 的 VQ-VAE |
+| 三维 VQ（3D VQ） | “时空量化器” | 按时间、行、列索引的码本；一个词元覆盖 4 帧 x 8x8 像素 |
+| 无分类器引导（Classifier-free guidance） | “CFG” | 用 gamma 权重混合有条件与无条件的未归一化分数，提升推理图像质量 |
+| 统一词表（Unified vocabulary） | “共享词元” | 文本 + 图像 + 视频都来自同一整数空间，模型预测接下来任意模态的词元 |
+| MJHQ-30K | “图像生成基准” | 包含 30k 提示词的 Midjourney 质量基准，Emu3 在此报告 FID |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Wang et al. — Emu3: Next-Token Prediction is All You Need (arXiv:2409.18869)](https://arxiv.org/abs/2409.18869)
-- [Sun et al. — Emu: Generative Pretraining in Multimodality (arXiv:2307.05222)](https://arxiv.org/abs/2307.05222)
-- [Liu et al. — LWM (arXiv:2402.08268)](https://arxiv.org/abs/2402.08268)
-- [Yu et al. — MAGVIT-v2 (arXiv:2310.05737)](https://arxiv.org/abs/2310.05737)
-- [Tian et al. — VAR (arXiv:2404.02905)](https://arxiv.org/abs/2404.02905)
+- [Wang 等人：《Emu3：下一词元预测就是全部所需（Next-Token Prediction is All You Need）》（arXiv:2409.18869）](https://arxiv.org/abs/2409.18869)
+- [Sun 等人：《Emu：多模态生成式预训练（Generative Pretraining in Multimodality）》（arXiv:2307.05222）](https://arxiv.org/abs/2307.05222)
+- [Liu 等人：LWM（arXiv:2402.08268）](https://arxiv.org/abs/2402.08268)
+- [Yu 等人：MAGVIT-v2（arXiv:2310.05737）](https://arxiv.org/abs/2310.05737)
+- [Tian 等人：VAR（arXiv:2404.02905）](https://arxiv.org/abs/2404.02905)

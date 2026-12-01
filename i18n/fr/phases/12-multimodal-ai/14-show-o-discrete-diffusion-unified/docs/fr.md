@@ -1,141 +1,141 @@
-# Modèles unifiés de diffusion discrète et de démonstration
+# Modèles unifiés de démonstration et de diffusion discrète)
 
-> La transfusion mélange des représentations continues et discrètes. Show-o (Xie et coll., août 2024) va dans l'autre sens: les jetons texte utilisent la prédiction de jetons suivants de causalité, les jetons d'image utilisent la diffusion discrète masquée dans l'esprit de MaskGIT. Ils sont tous deux assis à l'intérieur d'un transformateur avec un masque d'attention hybride. Le résultat unifie VQA, texte à image, en peinture et génération de modalités mixtes sur une colonne vertébrale, un tokenizer par modalité, une formulation de perte (next-token étendu à la prédiction masquée). Cette leçon traverse le design Show-o  pourquoi la diffusion discrète masquée est un générateur d'images parallèle, en quelques étapes  et contraste avec Transfusion et Emu3.
+> Transfusion 混合连续与离散表示──Show-o(Xie 等人,2024年8月)走另一条路:文本词元采用因果下一词元预测,图像词元采用 MaskGIT 式掩码离散散散散散散散(Masked discrete diffusion)── les deux sont situés dans le même changeur, utilisant la même attention cache── résultat est dans un réseau de base、每模态一个分词器、一种损失形式(将下一词元扩展为掩码) 统一 VQA、文图、图像补充混合模态生成──本课和理 Show-o 设计, expliquer pourquoi le cache de diffusion Transmu 散散散可以并行、少步生成图像,并与融合、E3对照──
 
 **Type:** Learn
-**Languages:** Python (stdlib, masked-discrete-diffusion sampler)
-**Prerequisites:** Phase 12 · 13 (Transfusion)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript（标准库，掩码离散扩散采样器）
+**Prerequisites:** 阶段 12 · 13（Transfusion）
+**Time:** ~120 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Expliquer la diffusion discrète masquée: le calendrier qui masque uniformément les jetons demande ensuite au transformateur de les récupérer.
-- Comparer le décoding d'image parallèle (Show-o, MaskGIT) au décoding d'image autorégressif (Chameleon, Emu3) en termes de vitesse et de qualité.
-- Nombre des trois tâches que Show-o gère dans un seul point de contrôle: T2I, VQA, peinture d'image.
-- Choisissez un calendrier de masquage (cosine, linéaire, tronqué) et raisonnez de son effet sur la qualité de l'échantillon.
+- 解释掩码离散扩散:均遮蔽词元,再要求变换器恢复它们的调度──
+- Depuis la vitesse et la qualité comparée et le tableau de résolution (Show-o、MaskGIT) et le tableau de résolution (Retour à lui-même)
+- Pour le déploiement de la même tâche, il faut utiliser les mêmes points de contrôle pour effectuer les quatre tâches suivantes:
+- 选择掩码调度 (余弦、线性、截断), en raison de son impact sur la qualité du modèle.
 
-## Le problème
+## 问题(Le problème)
 
-La formation à deux pertes de transfusion fonctionne mais a une dynamique plus délicate. La perte de diffusion continue vit à une échelle numérique différente de la perte NTP discrète.
+Transfusion double perte de poids entraînement efficace, mais le processus est plus difficile à traiter: continuous diffusion perte de poids et dispersée NTP perte de poids est différente.
 
-La réponse de Show-o: gardez les deux modalités discrètes (comme Chameleon), mais générez des images en parallèle via une diffusion discrète masquée au lieu de séquentiellement.
+La réponse à la montre est de garder deux modes de dissociation comme le chameau, mais de générer des images avec des dissociations masquées, et non en ordre de génération.
 
-## Le concept
+## 概念(Le concept)
 
-### Diffusion discrète masquée (MaskGIT)
+### La diffusion discrète masquée, masqueGIT)
 
-Le truc original de Chang et al. (2022) MaskGIT est élégant. Commencez par une image entièrement masquée (chaque jeton est le spécial `<MASK>`à chaque étape, prédire tous les jetons masqués en parallèle, puis garder les prédictions les plus confiantes et re-masquer le reste. Après ~ 8 à 16 itérations, tous les jetons sont remplis. Le calendrier du nombre de jetons à démasquer par étape est réglé  les calendriers cosines fonctionnent bien.
+Chang et d'autres personnes (en 2022) Original MaskGIT 技巧很简洁──从完全遮蔽的图像开始,每个词元都是特殊的`<MASK>`ID── par étape et par prédiction de tous les mots de couverture, conserver la confiance maximale du haut-K 预测, rest rest rest rest rest rest rest rest rest rest rest rest rest rest rest rest rest rest rest rest rest rest rest rest restent à peu près 8-16 fois代后, tous les mots sont remplis── par étape et par étape le nombre de mots de couverture doit être réglé, le résultat est bon──
 
-La formation est simple: échantillonnage d'un ratio de masquage uniformément à partir de [0, 1], appliquer sur les jetons VQ de l'image, entraîner le transformateur à récupérer les jetons masqués.
+訓練简单: de [0, 1] 均采样遮蔽比例, appliqué à l'image VQ 词元上, entraînement de changement de changement de récupération est partie遮蔽──
 
-### Show-o: un transformateur, masque hybride
+### Show-o: un changement de machine,混合掩码
 
-Le show-o met MaskGIT à l'intérieur d'un transformateur de modèle de langage causale.
+Show-o va mettre en place le MaskGIT  into enjeu de langue
 
-- Les jetons texte: causels (MLL standard).
-- Tokens d'image: bidirectionnels complets dans le bloc d'image (les tokens masqués peuvent donc voir tous les autres tokens d'image pendant la prédiction).
-- Text-to-image: le texte répond aux images précédentes, l'image répond au texte précédent.
+- 文本词元:因果,标准 LLM 方式──
+- 图像词元: dans la même région d'image, faites en sorte que les autres images soient vues pendant la prévision.
+- 文本与图像之间:文本关注前置图像,图像关注前置文本──
 
-Les stages de formation alternent entre:
-1. NTP standard sur les séquences de texte.
-2. T2I: texte → image avec des jetons d'image masqués, perte de prédiction de jetons masqués.
-3. VQA: image → texte avec des jetons de texte masqués (en réalité seulement NTP).
+訓練交替 effectuer:
+1. 文本序列上的标准 NTP──
+2. T2I 样本:文本 → 图像,遮蔽图像词元,采用掩码词元预测损失──
+3. VQA 样本:图像 → 文本,遮蔽文本词元, en fait, c'est NTP。
 
-La perte unifiée est l' entropie croisée sur `<MASK>`les jetons, qui couvrent à la fois le NTP texte (seul le dernier jeton est "masqué") et la diffusion masquée d'image (un sous-ensemble aléatoire est masqué).
+La perte est`<MASK>`词元上的交叉,同时覆盖文本 NTP(只遮蔽最后一个词元) 和图像掩码扩散(随机子集被遮蔽)
 
-### Prise d'échantillons parallèles
+### Il s'agit d'un échantillonnage parallèle.
 
-Show-o génère une image en ~16 étapes au lieu de ~1000 (autorégressif par jeton) ou ~20 (diffusion). À chaque étape, prédisez tous les jetons masqués en parallèle; commettez le top-K confident; répétez.
+Montrez-vous environ 16 étapes pour générer une image, plutôt que 1000 étapes pour reculer, ou 20 étapes pour se propager.
 
-Comparer:
-- Chameleon / Emu3 (autorégressif sur les jetons): N_tokens passes en avant, généralement 1024-4096 par image.
-- Transfusion (diffusion continue): ~ 20 étapes, chaque étape est une transformer complète.
-- Show-o (diffusion discrète masquée): ~16 étapes, chaque étape avec un transformateur complet.
+Comparer avec:
+- Chameleon / Emu3: à l'origine, il faut des N_tokens, chaque image est généralement 1024-4096 fois.
+- Transfusion: continuellement, environ 20 étapes, chaque étape une fois complet transformateur avant propagation.
+- Show-o: masquer码离散扩散, environ 16 étapes, chaque étape une fois complet transformateur
 
-Le show-o est plus rapide que le chamélion sur des modèles à l'échelle similaire, correspond à peu près au nombre d'étapes de transfusion avec un coût par étape inférieur (logits vocabulaires discrets par rapport à la perte continue de MSE).
+Dans la même mesure, Show-o 快于Chameleon, le nombre de étapes approche de la transfusion, mais le coût par étape est plus faible.
 
-### Les tâches effectuées à un seul point de contrôle
+### Comme dans un seul point de contrôle.
 
-Show-o prend en charge quatre tâches à l'inférence, sélectionnées par format prompt:
+Show-o 推理支持四项任务,由提示词格式选择:
 
-- Génération de texte: sortie de texte autorégressif standard.
-- VQA: image dans, message de sortie.
-- T2I: texte dans, image hors via diffusion discrète masquée.
-- Peinture: image avec des jetons masqués, remplissez.
+- 文本生成:标准自归文本输出──
+- VQA: saisie d'images, saisie de texte.
+- T2I:输入文本, traversée masquerode离散散散输出图像──
+- 图像修补(Inpainting):输入部分词元被遮蔽的图像,填补缺失部分──
 
-La capacité d'inpeinture est gratuite grâce à la formation de prédiction masquée. Masquer une région de la grille de jetons VQ, alimenter le reste plus une requête de texte, prédire les jetons masqués.
+图像修复能力自然来自掩码预测训练──遮蔽 VQ 词元网格的一个区块,输入其余部分及文本提示词,预测被遮蔽词元──
 
-### Calendrier de masquage
+### 掩码调度(l'horaire de masquage)
 
-Le calendrier du nombre de jetons à démasquer par étape forme la qualité.
+Chaque étape de la couverture affecte la qualité.
 
+```math
+\text{mask\_ratio}(t) = \cos\left(\frac{\pi t}{2T}\right) \qquad t = 0, \ldots, T
 ```
-mask_ratio(t) = cos(pi * t / (2 * T))   # t = 0..T
-```
 
-À l'étape 0, tous les jetons masqués (ratio 1.0). à l'étape T, aucun masqué. Cosine concentre la masse sur des ratios de milieu de gamme où la prédiction est la plus informative.
+第 0 步全部遮蔽, proportion 1.0;第 $T$步无任何遮蔽──余弦将分布质量集中在预测最有信息量的中比例──线性调度也有效,但更快进入平台期──
 
 ### Le spectacle
 
-Show-o2 (2025 suivi, arXiv 2506.15564) échelles Show-o: plus grande base de LLM, meilleur tokenizer, meilleur calendrier de masque.
+Le programme de formation est basé sur la formation de professeur de droit de l'université de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la région de la Sud.
 
-### Là où se trouve Show-o
+### Localisation de Show-o
 
-Dans la taxonomie de 2026:
+Les classes de l'année 2026 sont les suivantes:
 
-- Les jetons discrets + NTP: Chameleon, Emu3.
-- Les jetons discrets + diffusion masquée: Show-o, MaskGIT, LlamaGen, Muse. Prise parallèle, encore perdue par le jetoniseur.
-- Transfusion continue + diffusion: transfusion, MMDiT, DiT. Formation de la plus haute qualité et plus complexe.
-- Parallèle continu + flux dans un VLM: JanusFlow, InternVL-U. Nouveau.
+- 离散词元 + NTP:Chameleon、Emu3──简单,但推理慢──
+- 离散词元 + 掩码扩散:Show-o、MaskGIT、LlamaGen、Muse。并行采样, encore sous la forme de restrictions
+- 连续 + 扩散: transfusion, MMDiT, DIT, qualité maximale, formation plus complexe
+- Le réseau de communication de l'Union européenne est le réseau de communication de l'Union européenne.
 
-Choisir par tâche: Show-o lorsque vous voulez T2I + incarné + VQA dans un modèle ouvert avec une vitesse raisonnable; transfusion lorsque la qualité est primordiale et que vous pouvez vous permettre la plomberie à deux pertes.
+按任务选择: nécessite un modèle ouvert à une vitesse raisonnable pour terminer T2I + 修复 + VQA, sélectionnez Show-o;质量至上且能承担双损失连接复杂度, sélectionnez Transfusion。
 
 ```figure
 masked-diffusion-unmask
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`code/main.py`simulation de l'échantillonnage à démonstration:
+`code/main.py`模拟 Show-o 采样:
 
-- Une grille de jouets de 16 jetons VQ.
-- Un faux "transformateur" qui prédit les logits en fonction d'un prompt et des jetons actuellement démasqués.
-- Prise d'échantillons masqués parallèles sur 8 étapes avec calendrier cossin.
-- Imprime les états intermédiaires (évolution du modèle de masque) et les jetons finaux.
+- Un jeu de jeu contenant 16 mots VQ.
+- Un modèle de changement de courant, selon les suggestions et les prévisions.
+- 按余弦调度执行 8 步并行掩码采样──
+- 打印中状态 (en anglais)
 
-Faites-le, regardez le masque se dissoudre étape par étape.
+On le fait, on observe comment le voile disparaît progressivement.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-unified-gen-model-picker.md`. Étant donné qu'un produit nécessite à la fois une compréhension (VQA, sous-titres) et une génération (T2I, peinture) avec une contrainte de poids ouvert, choisissez entre la famille Show-o, la famille Transfusion/MMDiT et la famille Emu3/Chamélion avec des compromis concrets.
+本课交付 `outputs/skill-unified-gen-model-picker.md`△ donner un besoin de compréhension simultané avec la production △ T2I △ Modifier, △ Exiger un ouverture de poids de produit, il est dans le Show-o Familie、 Transfusion/MMDiT Familie、Emu3 / Chameleon Familie
 
-## Exercices
+## 练习(Les exercices)
 
-1. Des échantillons discrets de diffusion masqués en 16 étapes. Pourquoi pas 1? Qu'est-ce qui se brise si vous démasquez tout à l'étape 0?
+1. Pourquoi pas un pas ? 0 étape de levée de toute l'obscurité va émerger quel problème ?
 
-2. La peinture est gratuite avec diffusion masquée. proposez un cas d'utilisation du produit (réel ou hypothétique) où la peinture de Show-o dépasse un modèle spécialisé.
+2. 掩码扩散天然支持修补―― proposer un usage réel ou supposé du produit, rendant le show-o 修补比专用模型更有优势――
 
-3. Calendrier cosine vs calendrier linéaire: tracer le nombre de jetons non masqués par étape pour T=8.
+3. 余弦与线性调度: suivi T=8 时每步未遮蔽词元数── qui est plus équilibré?
 
-4. Une image 512x512 Show-o est de 1024 jetons. À la voyelle K = 16384, le modèle émet 1024 * log2(16384) = 14.336 bits (~1.75 KiB) de données.
+4. Un张 512x512 Afficher 图像包含 1024 词元──词表 $K=16384$时, modèle de sortie $1024 \cdot \log_2(16384) = 14{,}336$位数据(environ 1,75 KiB) ―― Diffusion stable 输出 512*512*24 = 6,291,456 位原始像素(environ 768 KiB)。 taux de contraction est combien, pour changer quelle qualité?
 
-5. Comment le modèle d'image autorégressive classal de LlamaGen diffère-t-il de l'approche masquée de Show-o ?
+5. 阅读 LlamaGen(arXiv:2406.06525) ―― Quelles sont les différences entre les conditions de catégorie LlamaGen et la méthode de Show-o 掩码 ?
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|-----------------|------------------------|
-| Masked discrete diffusion | "MaskGIT-style" | Training to predict masked tokens; at inference, iteratively unmask the most-confident predictions |
-| Cosine schedule | "Unmask schedule" | Decay of mask ratio over inference steps; concentrates confidence growth at mid-range |
-| Parallel decoding | "All tokens at once" | Every step predicts the full sequence of masked tokens in one forward pass, then commits top-K |
-| Hybrid attention | "Causal + bidirectional" | Mask that is causal over text tokens and bidirectional within image blocks |
-| Inpainting | "Fill-in generation" | Condition on an image with some tokens masked, predict the missing ones; free from the training objective |
-| Commitment rate | "Top-K per step" | How many tokens are declared "done" per iteration; controls inference vs quality trade-off |
+| 掩码离散扩散（Masked discrete diffusion） | “MaskGIT 风格” | 训练时预测被遮蔽词元，推理时迭代解除最有置信度预测的遮蔽 |
+| 余弦调度（Cosine schedule） | “解除遮蔽调度” | 遮蔽比例随推理步骤衰减，将置信度增长集中在中间范围 |
+| 并行解码（Parallel decoding） | “一次所有词元” | 每步用一次前向传播预测整个被遮蔽词元序列，再确定 top-K |
+| 混合注意力（Hybrid attention） | “因果 + 双向” | 文本词元之间因果、图像区域内部双向的掩码 |
+| 图像修补（Inpainting） | “填补生成” | 以部分词元被遮蔽的图像为条件，预测缺失词元，天然来自训练目标 |
+| 确定速率（Commitment rate） | “每步 top-K” | 每次迭代声明为“完成”的词元数量，控制推理成本与质量权衡 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Xie et al. — Show-o (arXiv:2408.12528)](https://arxiv.org/abs/2408.12528)
-- [Show-o2 (arXiv:2506.15564)](https://arxiv.org/abs/2506.15564)
-- [Chang et al. — MaskGIT (arXiv:2202.04200)](https://arxiv.org/abs/2202.04200)
-- [Sun et al. — LlamaGen (arXiv:2406.06525)](https://arxiv.org/abs/2406.06525)
-- [Chang et al. — Muse (arXiv:2301.00704)](https://arxiv.org/abs/2301.00704)
+- [Xie 等人：Show-o（arXiv:2408.12528）](https://arxiv.org/abs/2408.12528)
+- [Show-o2（arXiv:2506.15564）](https://arxiv.org/abs/2506.15564)
+- [Chang 等人：MaskGIT（arXiv:2202.04200）](https://arxiv.org/abs/2202.04200)
+- [Sun 等人：LlamaGen（arXiv:2406.06525）](https://arxiv.org/abs/2406.06525)
+- [Chang 等人：Muse（arXiv:2301.00704）](https://arxiv.org/abs/2301.00704)

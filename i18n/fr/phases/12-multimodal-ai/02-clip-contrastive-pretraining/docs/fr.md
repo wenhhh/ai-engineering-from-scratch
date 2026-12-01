@@ -1,51 +1,51 @@
-# CLIP et formation en langage de vision contrasté
+# CLIP et Pré-entraînement en langage de vision contrasté)
 
-> Le CLIP d'OpenAI (2021) a prouvé une idée suffisamment grande pour alimenter les cinq prochaines années: aligner un encodeur d'image et un encodeur de texte dans le même espace vectoriel en utilisant uniquement des paires bruyantes de sous-titres d'image Web et une perte de contraste. Zéro étiquette supervisée. 400 millions de paires. L'espace d'intégration résultant fait une classification à zéro coup, une récupération d'image-texte et se connecte à chaque VLM en 2026 comme sa tour de vision. SigLIP 2 (2025) a remplacé softmax par sigmoid et a été supprimé par CLIP à moindre coût. Cette leçon passe les maths de InfoNCE à la perte par paire sigmoid et construit l'étape d'entraînement en stdlib Python.
+> Le CLIP de OpenAI (en 2021) prouve une idée suffisante pour soutenir le développement de cinq ans suivants: utiliser uniquement des images de pages Web avec un bruit pour décrire les pertes et les pertes en comparaison, et être en mesure de combiner des codeurs d'image et des codeurs de texte dans le même espace vectoriel.
 
 **Type:** Build
-**Languages:** Python (stdlib, InfoNCE + sigmoid loss implementations)
-**Prerequisites:** Phase 12 · 01 (ViT patches), Phase 7 (Transformers)
-**Time:** ~180 minutes
+**Languages:** Python, TypeScript（标准库，InfoNCE + sigmoid 损失实现）
+**Prerequisites:** 阶段 12 · 01（ViT 图像块）、阶段 7（变换器，Transformers）
+**Time:** ~180 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Dériver la perte d'InfoNCE à partir d'informations mutuelles et mettre en œuvre une version vectoriée numériquement stable.
-- Expliquez pourquoi la perte par paire sigmoïde (SigLIP) s'élève à 32768+ sans les exigences de la charge générale de la douceur max.
-- Exécuter la classification ImageNet à tirage nul en construisant des modèles de texte (`a photo of a {class}`) et de prendre argmax par rapport à la similitude cosine.
-- Nommez les quatre leviers que vous donne la pré-entraînement CLIP / SigLIP: taille de lot, température, modèle de demande, qualité des données.
+- De l'information mutuelle (en anglais) 推导 InfoNCE 损失, réalisation de la version numérique stable en météo.
+- Expliquer pourquoi le sigmoid 成对损失 (sigLIP) peut être étendu à 32768+ de la taille du lot, sans avoir besoin de la plus grande quantité de la collection requise par le softmax.
+- 通过构造文本模板`a photo of a {class}`)并对余弦相似度取 argmax,执行 ImageNet 零样本分类──
+- Il existe quatre modes de régulation fournis par CLIP / SigLIP:
 
-## Le problème
+## 问题(Le problème)
 
-La vision pré-CLIP était supervisée. Collectez des ensembles de données étiquetés (ImageNet: 1.2M images, 1000 classes), entraînez une CNN, expédez-la. Les étiquettes sont chères, les étiquettes sont biaisées à ce que les étiquetteurs peuvent se mettre d'accord sur, et les étiquettes ne sont pas transférées à de nouvelles tâches sans ajustement.
+L'équipe de communication de l'image a été créée en 2008 et a été créée en 2008 par le groupe de communication de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l
 
-Le site Web de sous-titres d'images dispose gratuitement de plus d'un milliard de paires étiquetées librement. Une photo d'un retriever doré avec un texte alternatif " mon chien Max dans le parc " porte un signal de surveillance  le texte décrit l'image.
+网络图像描述数据免费提供了超过10亿个宽松标签的样本. 图片的图片,替代文字是我的狗 Max 在公园里,就带带监督信号:文本描述图像.
 
-La réponse de CLIP: traiter les paires d'images-titres comme une tâche correspondante. Compte tenu d'un lot d'images N et de titres N, apprenez à correspondre chaque image à sa propre légende contre les distracteurs N-1. La supervision est " ces deux choses appartiennent ensemble; ces N-1 ne le font pas. " Aucune étiquette de classe. Aucune annotation humaine.
+La réponse à CLIP est de faire correspondre les images à la tâche de correspondance visuelle. Donnée la série de descriptions contenant N 张图像和 N 条, apprendre à faire correspondre chaque image dans un N-1 perturbation.
 
-L'espace d'embedding résultant fait plus que CLIP a été formé pour. ImageNet fonctionne à zéro tir parce que "une photo d'un chat" est intégrée à proximité d'images de chats qui n'ont jamais été explicitement étiquetés chats. C'est le pari qui a engendré chaque 2026 VLM.
+L'implantation de l'espace peut dépasser les objectifs de CLIP. L'implantation de l'imageNet est donc efficace, car l'implantation de photos d'un chat est proche de celles qui n'ont jamais été clairement marquées pour un chat. Cette idée a donné naissance à chaque image de chat en 2026.
 
-## Le concept
+## 概念(Le concept)
 
-### Le double encodeur
+### 双编码器 (Le double encodeur)
 
-CLIP a deux tours:
+CLIP Il y a deux tours:
 
-- Encodeur d' image `f`: ViT ou ResNet, produit un vecteur D-dim par image.
-- Encodeur de texte `g`: petit transformateur, produit un vecteur D-dim par sous-titre.
+-  image codeur `f`:ViT ou ResNet, pour chaque image de sortie d'une D 维向量。
+- 文本编码器 `g`: petit changeur, pour chaque description en sortant un D 维向量
 
-Les deux tours normalisent leurs sorties à la longueur d'unité.`cos(f(x), g(y)) = f(x)^T g(y)`puisque les deux sont la norme de l'unité.
+Les deux tours seront classées en unités de longueur.`cos(f(x), g(y)) = f(x)^T g(y)`Il y a une autre.
 
-Pour un lot de paires N (image, sous-titre), construire la matrice de similitude `S`de forme `(N, N)`- Le numéro de la liste:
+对于含 $N$个(图像、描述) pour les lots, la construction de la forme est`(N, N)`La même chose.`S`- Le numéro de la liste:
 
+```math
+S[i, j] = \cos(f(x_i), g(y_j)) / \tau
 ```
-S[i, j] = cos(f(x_i), g(y_j)) / tau
-```
 
-où `tau`est une température apprise (CLIP s'initialise à 0,07; apprise dans l'espace log).
+Parmi eux `tau`C'est possible à apprendre la température.
 
-### Perte de l'infoNCE
+### L'informationNCE 损失(perte d'informationNCE)
 
-CLIP utilise une entropie croisée symétrique sur les lignes et les colonnes:
+CLIP pour la ligne et la ligne utilisant la ligne de référence:
 
 ```
 loss_i2t = CE(S, labels=identity)     # each image's positive is its own caption
@@ -53,108 +53,108 @@ loss_t2i = CE(S^T, labels=identity)   # each caption's positive is its own image
 loss = (loss_i2t + loss_t2i) / 2
 ```
 
-Le softmax de la CE force chaque image à correspondre à sa légende plus que toutes les autres légendes du lot. Les " négatifs " sont tous les autres articles du lot.
+C'est le cas de l'InfoNCE. La faible maxime de l'interface. La correspondance de chaque image avec sa description est plus élevée que la totalité des autres descriptions de la série.
 
-### Température
+### 温度(Temperature)
 
-`tau`La couche de la couche de la couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de couche de
+`tau`控制 softmax   程度$\tau$→ Répartition de l'équipement de production de mines$\tau$→ Répartition de l'enseignement, tout le monde contribue à la formation.$\log(1/\tau)$,并 effectuer des coupures pour éviter le choc.$\tau$, pour la mise en œuvre des changements de position.
 
-### Pourquoi les sigmoïdes sont mieux étalés (SigLIP)
+### Pourquoi le sigmoïde est meilleur, SigLIP)
 
-Softmax a besoin de la matrice de similitude entière en synchronisation. Dans la formation distribuée, vous devez rassembler tous les intégrations à chaque réplique, puis faire le softmax.
+Softmax 需要同步完整的相似度矩阵──在分布式训练中, il faut rassembler chaque emplacement dans chaque copie, puis calculer softmax──通信量对进程总数 (世界规模)呈二次增长──
 
-SigLIP remplace softmax par un sigmoïde à base d' éléments: pour chaque paire `(i, j)`, la perte est une classification binaire de "sont-ce la paire correspondante?" les étiquettes de classe positive sont la diagonale, tout le reste est négatif.
+SigLIP Utilisation par élément sigmoïde 取代软max:对每一对 `(i, j)`, les pertes à la correspondance sont-elles correspondantes à la classe 2 de la ligne de l'angle ?, les autres sont toutes classées négatives ?, les pertes sont:
 
-```
-L = -1/N sum over (i, j) [ y_ij log sigmoid(S[i,j]) + (1-y_ij) log sigmoid(-S[i,j]) ]
-```
-
-`y_ij = 1`si `i == j`Chaque GPU calcule son bloc local et ses sommes. SigLIP 2 évolue à 32k-512k à moindre coût où CLIP aurait besoin d'une communication proportionnelle plus grande.
-
-### Classification à tir zéro
-
-En fonction des noms de classes N, construire un modèle de texte pour chaque classe:
-
-```
-"a photo of a {class}"
+```math
+L = -\frac{1}{N} \sum_{(i, j)} \Big[ y_{ij} \log \mathop{\mathrm{sigmoid}}(S[i,j]) + (1-y_{ij}) \log \mathop{\mathrm{sigmoid}}(-S[i,j]) \Big]
 ```
 
-Embed chaque modèle avec le codeur de texte. Embed votre image avec le codeur d'image. Argmax cosine similarité = classe prévue. Aucune formation sur les classes cibles.
+Je suis`i == j`, `y_ij = 1`Il est nécessaire de collecter l'ensemble des données, chaque GPU calculant les blocs de données et les demandes. SigLIP 2 peut être étendu à un coût réduit à 32k-512k de volume, tandis que CLIP doit augmenter la communication en proportion.
 
-Les modèles rapides sont importants. Le papier original de CLIP utilisait 80 modèles par classe (plain, artistique, photo, peinture, etc.) et comptait en moyenne les emblèmes. +3 points ImageNet. L'utilisation moderne choisit généralement un ou deux modèles.
+### 零样本分类(Classification à tir zéro)
 
-### Sondes linéaires et réglages fin
+给定 N 个类别名称,为每类构建一个文本模板:
 
-La mise à jour est une ligne de base. Une sonde linéaire (traîne une couche linéaire sur les fonctionnalités CLIP gelées pour vos classes cibles) bat la mise à jour zéro sur les tâches dans le domaine.
+```
+"一张{class}的照片"
+```
 
-### SigLIP 2: NaFlex et caractéristiques denses
+Utilisez un codeur de texte dans chaque modèle, un codeur d'image dans l'image.
 
-SigLIP 2 (2025) ajoute:
-- NaFlex: un modèle unique gère des ratios d'aspect et des résolutions variables.
-- Meilleures caractéristiques denses pour la segmentation et l'estimation de la profondeur, ciblant l'utilisation comme colonne vertébrale gelée dans les VLM.
-- Multilingue: formé à plus de 100 langues où le CLIP était uniquement anglais.
-- 1B paramétrage où CLIP a atteint le sommet à 400M.
+提示词模板很重要──CLIP Originis论文对每个类别使用80个模板(普通、艺术、照片、绘画等),并对嵌入取平均,使ImageNet表现提升3个百分点──现代用法通常选择一个两个模板──
 
-En 2026 VLMs ouverts, SigLIP 2 SO400m/14 est la tour de vision par défaut. CLIP reste la norme par défaut pour la récupération de texte d'image pure où la distribution de formation spécifique LAION-2B correspond à votre modèle de requête.
+### 线性探测与微调(Probes de détection et de réglage fin)
 
-### Les produits de base sont les produits de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de
+零样本是基线――线性探测(Linear probe, c'est-à-dire une classe de formation à l'objectif à un niveau de ligne) sur les tâches de domaine est supérieure à zero样本――
 
-ALIGN (Google, 2021): la même idée que CLIP, 1,8B paire d'échelle, 90% bruyant. Évalué de la taille bruyante des données. OpenCLIP (LAION): reproduction ouverte de CLIP sur LAION-400M / 2B, échelles multiples, le point de contrôle aller à ouvrir. EVA-CLIP: initializes à partir de la modélisation d'images masquées; forte colonne vertébrale pour VLMs. BASIC: Google CLIP+ALIGN hybride. Toutes la même famille, différentes données et réglage.
+### SigLIP 2: NaFlex et caractéristiques denses)
 
-### Le plafond de tir zéro
+SigLIP 2(2025)
+- NaFlex: un modèle unique pour traiter la largeur et la résolution de la taille.
+- Une meilleure division et une profondeur d'estimation des caractéristiques de densité, en vue de l'utilisation dans le VLM comme réseau de connexion de la structure.
+- 多语言: utiliser 100+ 种语言训练, tandis que CLIP 仅使用英语──
+- La taille des paramètres atteint 1B, tandis que le CLIP maximal est de 400M.
 
-Les modèles CLIP classent environ 76% de capture zéro ImageNet (CLIP-G, OpenCLIP-G). Au-delà nécessite soit des données beaucoup plus grandes (SigLIP 2 obtient 80% +) ou des changements d'architecture (têtes supervisées, plus de paramètres).
+En 2026 ouverte dans le VLM, SigLIP 2 SO400m/14 est la cible de la formation standard.
+
+### 模型家族:ALIGN、BASIC、OpenCLIP、EVA-CLIP(ALIGN, BASIC, OpenCLIP, EVA-CLIP)
+
+ALIGN(Google,2021): similaire à CLIP, de 1,8 B pour les données, 90% avec bruit, prouvant que les données bruyantes peuvent être étendues.
+
+### 零样本上限 (Le plafond de tir zéro)
+
+La limite de performance de l'imageNet 零 sample de CLIP 类模型 est d'environ 76% (environ 76%).
 
 ```figure
 multimodal-fusion
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`code/main.py`les implémentations:
+`code/main.py`实现:
 
-1. Un codeur à double encodeur de jouets (fonctionnalités d'image basées sur des hashtags, fonctions de graphiques de texte) afin que vous puissiez voir la forme InfoNCE sans numpy.
-2. Perte de l'infoNCE dans le Python pur (stabilité numérique par log-sum-exp).
-3. Perte par paire sigmoïde pour comparaison.
-4. Une routine de classification à tir zéro: calculer la similitude cosine contre un ensemble de textes, argmax pour la prédiction.
+1. 玩具双编码器(basée sur les caractéristiques d'image de hash 文本字符特征),让你不用呆呆就能观察InfoNCE的形态──
+2. 純 Python InfoNCE 损失(通过日记-sum-exp 保证数值稳定)
+3. Il est utilisé pour la comparaison de sigmoïdes.
+4. 零样本分类流程: calcul avec un groupe de textes
 
-Les chiffres absolus sont des jouets, la forme correspond à ce qu'un véritable entraîneur CLIP émet.
+运行它并观察损失曲线──绝对数值来自玩具示例,但曲线形态与真实CLIP 训练器的输出一致──
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-clip-zero-shot.md`. Compte tenu d'un ensemble d'images (via chemin) et d'une liste de classes cibles, il crée des invites de texte avec le modèle CLIP, intègre les deux côtés avec un point de contrôle indiqué (p. ex., `openai/clip-vit-large-patch14`La compétence refuse de faire des revendications sur les classes qui ne figurent pas dans la liste de réponse.
+本课交付 `outputs/skill-clip-zero-shot.md` Donner un ensemble d'images (à travers des chemins) et des listes de catégories cibles, il utilise CLIP 模板 pour construire un texte de suggestion, par exemple avec un point de contrôle de déclaration`openai/clip-vit-large-patch14`) est inséré dans les deux côtés, et retourne avec le top-1 / top-5 du ratio de similitude 预测── cette compétence refuse de juger des catégories en dehors de la liste de mots de suggestion──
 
-## Exercices
+## 练习(Les exercices)
 
-1. Implémenter InfoNCE pour un lot de 4 paires à la main. Construire la matrice de similitude 4x4, exécuter softmax, choisir la diagonale, calculer l'entropie croisée. Vérifiez votre Python mise en œuvre contre ce calcul à la main.
+1. Le calcul d'un calcul de 4 pour les lots d'échantillons de l'InfoNCE. Construire une matrice de similitude 4x4 , calculer la softmax, extraire le contour de la ligne, calculer le transfert.
 
-2. SigLIP utilise un paramètre de biais `b`en plus de la température: `S'[i,j] = S[i,j]/tau + b`Quel rôle ?`b`Les résultats de la recherche ont été analysés dans le cadre de la recherche sur les résultats de la recherche.
+2. SigLIP à l'extérieur de la température`b`- Le numéro de la liste:`S'[i,j] = S[i,j]/tau + b`◊ lorsque les classes sont gravement déséquilibrées (en moyenne, les échantillons négatifs sont plus élevés que les échantillons réels)`b`Il est donc possible de faire une demande de règlement.
 
-3. Construisez un classifiateur de cats contre chiens.`a photo of a {class}`et `a picture of a {class}`- Mesurer la précision sur 100 images de test.
+3. 构建猫狗零样本分类器──尝试两个提示词模板:`a photo of a {class}`et `a picture of a {class}`◊ Le taux de précision de mesure sur 100 张测试图像―― est l'intégration de modèles supérieure à celle d'un seul modèles?
 
-4. Comptez le coût de communication de softmax InfoNCE vs sigmoid par paire pour une course à 512 GPU à 32k lots.
+4. 計算 512  GPU 量 32k 时软max InfoNCE et sigmoid 成对损失通信成本──哪种按 $O(N)$扩展, selon $O(N^2)$Il est également possible de faire une demande de règlement.
 
-5. Lisez le document OpenCLIP sur les lois d'échelle (arXiv:2212.07143, Cherti et al.).
+5. 阅读 OpenCLIP 缩放定律论文(arXiv:2212.07143,Cherti 等人) ⋅ Selon le diagramme Répondre à son data缩放结论:
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|----------------|------------------------|
-| InfoNCE | "Contrastive loss" | Cross-entropy over a batch's similarity matrix; each item's positive is its paired item, negatives are everything else |
-| Sigmoid loss | "SigLIP loss" | Per-pair binary cross-entropy; no softmax, no all-gather, scales cheaply in distributed training |
-| Temperature | "tau" | Scalar that scales logits before softmax/sigmoid; controls sharpness of the distribution |
-| Zero-shot | "no-finetune classification" | Use text prompts to construct class embeddings and classify by cosine similarity; no training on target classes |
-| Prompt template | "a photo of a ..." | Text scaffold around a class name; affects zero-shot accuracy by 1-5 points |
-| Dual encoder | "Two-tower" | One image encoder + one text encoder, outputs in shared D-dim space |
-| Hard negative | "Tough distractor" | A negative similar enough to the positive that the model has to work to separate them |
-| Linear probe | "Frozen + one layer" | Train only a linear classifier on top of frozen features; measures feature quality |
-| NaFlex | "Native flexible resolution" | SigLIP 2 capability to ingest images at any aspect ratio and resolution without resizing |
-| Temperature scaling | "log-parametrized tau" | CLIP parametrizes `log(1/tau)` so gradients behave; clips to prevent collapse to near-zero tau |
+| InfoNCE | “对比损失” | 对批次相似度矩阵计算交叉熵；每项的正样本是其配对项，其余全部是负样本 |
+| Sigmoid 损失（Sigmoid loss） | “SigLIP 损失” | 逐对二元交叉熵；无需 softmax 或全收集，在分布式训练中可低成本扩展 |
+| 温度（Temperature） | “tau” | 在 softmax/sigmoid 前缩放未归一化分数（Logits）的标量；控制分布的尖锐程度 |
+| 零样本（Zero-shot） | “无需微调的分类” | 使用文本提示词构建类别嵌入，按余弦相似度分类；不对目标类别训练 |
+| 提示词模板（Prompt template） | “一张……的照片” | 包围类别名称的文本框架；影响零样本准确率 1-5 个百分点 |
+| 双编码器（Dual encoder） | “双塔” | 一个图像编码器 + 一个文本编码器，输出位于共享 D 维空间 |
+| 难负样本（Hard negative） | “难以区分的干扰项” | 与正样本足够相似、模型必须努力才能分开的负样本 |
+| 线性探测（Linear probe） | “冻结 + 一层” | 只在冻结特征之上训练线性分类器；衡量特征质量 |
+| NaFlex | “原生灵活分辨率” | SigLIP 2 不经缩放就接收任意宽高比和分辨率图像的能力 |
+| 温度缩放（Temperature scaling） | “对数参数化的 tau” | CLIP 将 `log(1/tau)` 参数化以改善梯度行为；通过截断防止坍塌到接近零的 tau |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Radford et al. — Learning Transferable Visual Models From Natural Language Supervision (arXiv:2103.00020)](https://arxiv.org/abs/2103.00020) le document CLIP.
-- [Zhai et al. — Sigmoid Loss for Language Image Pre-Training (arXiv:2303.15343)](https://arxiv.org/abs/2303.15343) SigLIP.
-- [Tschannen et al. — SigLIP 2 (arXiv:2502.14786)](https://arxiv.org/abs/2502.14786) multilingue + NaFlex.
-- [Jia et al. — ALIGN (arXiv:2102.05918)](https://arxiv.org/abs/2102.05918) étaler avec des données web bruyantes.
-- [Cherti et al. — Reproducible scaling laws for contrastive language-image learning (arXiv:2212.07143)](https://arxiv.org/abs/2212.07143) Loi sur l'élargissement de l'OpenCLIP.
+- [Radford 等人：《从自然语言监督中学习可迁移的视觉模型（Learning Transferable Visual Models From Natural Language Supervision）》（arXiv:2103.00020）](https://arxiv.org/abs/2103.00020)Le projet de loi de la Commission européenne sur les droits de l'homme
+- [Zhai 等人：《语言图像预训练的 Sigmoid 损失（Sigmoid Loss for Language Image Pre-Training）》（arXiv:2303.15343）](https://arxiv.org/abs/2303.15343)Je suis un homme.
+- [Tschannen 等人：SigLIP 2（arXiv:2502.14786）](https://arxiv.org/abs/2502.14786):多语言 + NaFlex。
+- [Jia 等人：ALIGN（arXiv:2102.05918）](https://arxiv.org/abs/2102.05918): utilisation de l'expansion des données du réseau avec le bruit
+- [Cherti 等人：《对比式语言图像学习的可复现缩放定律（Reproducible scaling laws for contrastive language-image learning）》（arXiv:2212.07143）](https://arxiv.org/abs/2212.07143):OpenCLIP 缩放定律──

@@ -1,150 +1,150 @@
-# Les recettes VLM à poids ouvert: ce qui compte vraiment
+# 开放权重 VLM 方案: réellement important facteur
 
-> La littérature VLM de poids ouvert 2024-2026 est une forêt de tables d'ablation. Le MM1 d'Apple a testé 13 combinaisons d'encodeur d'image, de connecteur et de mélange de données. Les légendes humaines détaillées de l'IA Allen Molmo ont prouvé que la distillation GPT-4V était plus efficace. Cambrian-1 a effectué plus de 20 comparaisons d'encodeurs. Idefics2 a officiellement formalisé l'espace de conception à cinq axes. Les VLM prismatiques ont comparé 27 recettes de formation sur un critère de référence contrôlé. De tout ce bruit, un petit ensemble de résultats est valable sur tous les papiers: l'encodeur d'image compte plus que l'architecture du connecteur, le mélange de données compte plus que les deux, et les légendes humaines détaillées battent les données synthétiques distillées. Cette leçon lit ces tables pour que vous n'ayez pas à le faire.
+> 20242026 année de libre accès VLM  littérature plein de consommation Tableau. Apple MM1 testé 13 compositions de codeurs d'images, de connecteurs et de données mixtes; Allen AI Molmo prouve une description artificielle détaillée supérieure à GPT-4V 蒸; Cambrian-1 a réalisé 20+ types de codeurs comparés; Idefics2 明确了五维设计空间; Prismatic VLMs comparent 27 types de programmes de formation sur la base contrôlée.
 
 **Type:** Learn + lab
-**Languages:** Python (stdlib, ablation table parser + recipe picker)
-**Prerequisites:** Phase 12 · 05 (LLaVA baseline)
-**Time:** ~180 minutes
+**Languages:** Python, TypeScript（标准库，消融表解析器 + 方案选择器）
+**Prerequisites:** 阶段 12 · 05（LLaVA 基线）
+**Time:** ~180 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Nommer l'espace de conception VLM à cinq axes: encodeur d'image, connecteur, LLM, mélange de données, calendrier de résolution.
-- Lisez un tableau d'ablation MM1 / Idefics2 / Cambrian-1 et prédisez quel bouton déplace une référence donnée.
-- Choisissez une recette (encodeur, connecteur, données, résolution) pour un nouveau VLM compte tenu d'un budget de calcul et d'un mélange de tâches.
-- Expliquez pourquoi les légendes détaillées sur l'homme sont plus efficaces que la distillation GPT-4V au même nombre de symboles.
+- Il est également possible de créer des modèles de conception en fonction de la taille de l'image.
+- 阅读 MM1 / Idefics2 / Cambrian-1 消融表,预测哪个调节项影响给定基准──
+-  En fonction du budget et du groupe de tâches calculés, le nouveau système de VLM est utilisé pour la sélection des systèmes de codeur, de connecteur, de données et de résolution.
+- 解释相同词元数下,为什么详细人工描述优于GPT-4V 蒸──
 
-## Le problème
+## 问题(Le problème)
 
-Il existe des centaines de VLM à poids ouvert. La plupart du temps, l'écart entre "bon" et "state-of-the-art" n'est pas l'architecture. Il s'agit de données, de calendrier de résolution et de choix d'encodeur.
+La plupart des différences entre VLM et les VLM les plus avancés ne sont pas architecturales, mais plutôt données, résolution et choix de codeur.
 
-La vague 2023 (LLaVA-1.5, InstructBLIP, MiniGPT-4) a été réalisée sur un coup de sous-titres + LLaVA-Instruct-150k.
+L'utilisation de la description pour le pré-entraînement + LLaVA-Instruct-150k── comme base de ligne n'est pas incorrecte, mais la limite maximale de l'AMMU est d'environ 35%──
 
-La vague 2024 (MM1, Idefics2, Molmo, Cambrian-1, Prismatic VLMs) a effectué des ablations exhaustives.
+Le modèle de cette vague de 2024 (MM1、Idefics2、Molmo、Cambrian-1、Prismatic VLMs) a été réalisé de manière exhaustive.
 
-## Le concept
+## 概念(Le concept)
 
-### L'espace de conception à cinq axes
+### 五维设计空间 (l'espace de conception à cinq axes)
 
-Idefics2 (Laurençon et coll., 2024) a nommé les axes:
+Les idées2(Laurençon  et al., 2024) énumèrent ces dimensions:
 
-1. Codificateur d'image. CLIP ViT-L/14, SigLIP SO400m/14, DINOv2 ViT-g/14, InternViT-6B. Les codificateurs diffèrent par la taille du patch, la résolution et l'objectif de pré-entraînement.
-2. Connecteur: MLP (2-4 couches), Q-Former (32 requêtes + cross-attn), Re-sampler de percepteur (64 requêtes), C-Abstractor (pooling convolutif + bilinéaire).
-3. Le modèle de langue: Llama-3 8B / 70B, Mistral 7B, Phi-3, Gemma-2, Qwen2.5.
-4. Les données de formation: couples de sous-titres (CC3M, LAION), interligés (OBELICS, MMC4), instruction (LLaVA-Instruct, ShareGPT4V, PixMo, Cauldron).
-5. Calendrier de résolution: fixe 224/336/448, AnyRes, dynamique natif.
+1. 图像编码器(Codeur d'image) ――CLIP ViT-L/14、SigLIP SO400m/14、DINOv2 ViT-g/14、InternViT-6B── différentes blocs d'image du codeur de taille、 résolution et objectif de formation préalable diffèrent。
+2. 连接器(Connecteur) ――MLP(2-4 层)、Q-Former(32 查询 + 交叉注意力)、Percepteur 重采样器(64 查询)、C-Abstractor(卷积 + 双线性池化)。
+3. Le modèle de langue (Llama-3 8B / 70B、Mistral 7B、Phi-3、Gemma-2、Qwen2.5。
+4. Les données de formation sont fournies par les équipes de formation et de formation.
+5. Résolution de la résolution (Résolution) ⋅ Fixé 224/336/448 ⋅ AnyRes ⋅ original
 
-Chaque VLM de production fait un choix sur chaque axe. La plupart des variations dans les scores MMMU sont expliquées par les axes 1, 4 et 5  et non par le connecteur que vous avez choisi.
+Chaque VLM produit une sélection sur chaque dimension. La plupart des différences sont expliquées par la dimension 1⁄4, et non par le choix du connecteur.
 
-### Axe 1: encodeur > connecteur
+### 维度 1:编码器优于连接器(Axe 1: encodeur > connecteur)
 
-MM1 Section 3.2 a montré: le changement de CLIP ViT-L/14 à SigLIP SO400m/14 a ajouté 3 points MMMU. le changement du connecteur de MLP à Perceiver Resampler a ajouté moins de 1 point.
+MM1 第 3.2 节 表明: de CLIP ViT-L/14 换为 SigLIP SO400m/14,MMMU 提升 3+ 个百分点;连接器 de MLP 换为 Perceiver 重采样器,提升不到 1 个百分点──Idefics2 复现结果:SigLIP > CLIP;相同词元数下,Q-Former ≈ MLP ≈ Perceiver──
 
-Le "Cambrian Vision Encoders Match-Up" de Cambrian-1 (Tong et coll., 2024) a utilisé plus de 20 encoders sur un benchmark axé sur la vision (CV-Bench). Le haut du classement est un mélange de DINOv2 et SigLIP; CLIP est au milieu du pack; ImageBind et ViT-MAE sont plus bas. L'écart entre CLIP ViT-L et DINOv2 ViT-g/14 est de ~ 5 à 7 points sur CV-Bench.
+Le système de codeur de vision cambrienne est en cours de développement en 2024. Il s'agit d'un système de codeur de vision cambrienne qui est en cours de développement en 2024.
 
-Le codeur par défaut 2026 pour les VLM ouverts est SigLIP 2 SO400m/14 pour les fonctionnalités sémantiques + denses, parfois concatené avec les fonctionnalités DINOv2 ViT-g/14 (l'agrégateur de vision spatiale de Cambrian le fait).
+Le codeur par défaut de VLM est SigLIP 2 SO400m/14, utilisé pour les caractéristiques de langage et d'émotion, parfois avec DINOv2 ViT-g/14 caractéristiques avec le cluster de vision spatiale de Cambrien.
 
-### Axe 2: conception du connecteur est un lavage
+### 维度 2: connecteur design差别不大(Axe 2: conception du connecteur est un lavage)
 
-MM1, Idefics2, Prismatic et MM-Interleaved ont tous conclu la même chose: à un nombre fixe de jetons visuels, l'architecture du connecteur compte à peine.
+MM1、Idefics2、Prismatic 和 MM-Interleaved ont tous obtenu la même conclusion: le nombre de mots visuels fixes, l'architecture du connecteur n'affecte presque pas les résultats.
 
-Ce qui compte, c'est le nombre de jetons. Plus de jetons visuels = plus de calcul LLM = meilleure performance jusqu'à un point, puis des rendements diminuant. 64 jetons par image est trop peu pour OCR. 576-1024 jetons est le point de départ pour la plupart des VLM ouverts. 2048+ aide uniquement pour les documents et les graphiques.
+Le nombre de mots est vraiment important. Plus de vues sont importantes.
 
-Q-Former vs MLP est une question de coût, pas une question de qualité: Q-Former limite les jetons à 32-64 indépendamment de la résolution de l'image; MLP émet tous les jetons de patch. Pour les entrées haute résolution, Q-Former économise le contexte LLM; pour les basses résolutions, la différence est le bruit.
+La comparaison entre Q-Former et MLP est un problème de coûts, mais pas de qualité: quel que soit le résolution de l'image, Q-Former va limiter les mots à 32-64; MLP 输出全部图像块词元──高分辨率输入下, Q-Former 省 LLM 上下文;低分辨率下,差异可视为噪音──
 
-### Axe 3: La taille du MLL fixe le plafond
+### 维度 3:LLM 规模决定上限(Axe 3: La taille de la LLM fixe le plafond)
 
-Le double du LLM de 7B à 13B ajoute de manière fiable 2 à 4 points sur MMMU sur chaque document VLM. À 70B, vous saturerez la plupart des points de référence.
+Dans chaque article de VLM, le LLM va doubler de 7B à 13B, tout en augmentant de 2 à 4 points de MMMU à 70B, la plupart des bases tendent à être en train de se développer.
 
-C'est pourquoi Qwen2.5VL-72B et Claude Opus 4.7 écrasent MMMU-Pro et ScreenSpot-Pro: le cerveau du langage est énorme. Un VLM 7B ne peut pas remplacer un VLM 70B grâce à une conception intelligente de connecteur.
+C'est la raison pour laquelle Qwen2.5-VL-72B et Claude Opus 4.7 ont été très populaires: le modèle de langage est très grand.
 
-### Axe 4: données  détails des légendes humaines sur la distillation
+### 维度 4: données, détaille de l'artisanat description优于蒸(Axe 4: données  détails des légendes humaines sur la distillation)
 
-Molmo + PixMo (Deitke et coll., 2024) est le résultat 2024 que tout le monde devrait lire. Allen AI a demandé aux annotateurs humains de décrire les images en 1-3 minutes de passages de parole à texte denses, ce qui a donné 712K d'images sous-titrées denses. Aucune distillation GPT-4V nulle part dans les données de formation.
+Molmo + PixMo(Deitke 等人,2024) est un ouvrage que tout le monde devrait lire en 2024.
 
-Molmo-72B bat Llama-3.2-90B-Vision sur 11 des 11 critères de référence. Le delta n'est pas une architecture  c'est la qualité des légendes. Les légendes détaillées contenant 5-10 fois plus d'informations par image que les légendes courtes et restent basées sur des faits où la distillation GPT-4V hallucine.
+Molmo-72B sur tous les 11 piliers a battu Llama-3.2-90B-Vision. La différence provient de la qualité de la description, et non de la structure.
 
-ShareGPT4V (Chen et coll., 2023) et Cauldron (Idefics2) ont suivi le même manuel avec des sous-titres humains + GPT-4V mixtes.
+PartageGPT4V(Chen 等人,2023)和 Cauldron(Idefics2) également suivre ce raisonnement,混合人工与GPT-4V 描述──趋势明确:面向 2026年前沿,描述密度 > 描述数量 > 蒸便利性──
 
-### Axe 5: résolution et calendrier
+### 维度 5:分辨率 et son调度 ((Axe 5: résolution et son horaire)
 
-Les ablations d'Idefics2: 384 -> 448 ajoute 1-2 points. 448 -> 980 avec la fraction d'image (AnyRes) ajoute encore 3-5 sur les benchmarks OCR. Plateaux de formation à haute résolution à une précision moyenne; rampe de résolution (début 224, fin 448 ou natif) trains plus rapide et finit plus haut.
+Idéfics2 消融结果:384 -> 448 提升 1-2 个百分点;通过图像分断(AnyRes) de 448 -> 980, sur le基准 OCR 再提升 3-5 个百分点── entraînement de résolution fixe dans le moyen et même taux de précision positionner sur la période de la plateforme; progressivement améliorer la résolution(de 224 开始,以 448 或原生分辨率结束) entraînement plus rapide, rendement final plus élevé──
 
-Cambrian-1 a effectué un trade-off résolution vs. tokens: au calcul fixe, vous pouvez avoir plus de tokens à résolution inférieure ou moins de tokens à résolution plus élevée.
+Cambrian-1 a étudié le poids de la résolution et des mots: sous la quantité de calcul fixe, on peut choisir plus de mots à résolution plus basse, ou moins de mots à résolution plus élevée.
 
-La recette de production 2026: train étape 1 à 384 fixes, étape 2 avec résolution dynamique jusqu'à 1280 pour les tâches lourdes en matière de RCO.
+2026 Programme de production: phase 1 en formation de résolution fixe 384; phase 2 en utilisant des missions OCR à haute résolution de 1280 personnes.
 
-### La comparaison contrôlée prismatique
+### La comparaison prismatique contrôlée)
 
-Prismatic VLMs (Karamcheti et coll., 2024) est le document qui a contrôlé tous les axes.
+Les VLM prismatiques (Karamcheti et autres, 2024) contrôlent toutes les dimensions.
 
-- Le nombre de jetons visuels par image explique ~60% de la variance.
-- Le choix du codeur explique ~20%.
-- L'architecture du connecteur explique ~5%.
-- Tout le reste (mix de données, planificateur, LR) les 15% restants.
+- Chaque image visuelle est représentée par une différence de 60%
+- 编码器选择解释 environ 20%
+- 连接器架构解释约5%──
+- 其他所有因素 (数据混合、调度器、学习率) expliquer le reste d'environ 15%
 
-C'est une décomposition grossière, mais c'est la réponse la plus claire à "ce que je devrais ablation d'abord" dans la littérature.
+C'est juste une brève analyse, mais c'est la réponse la plus claire de la littérature à ce qu'il faut avant de se fondre.
 
-### Un choix pour 2026
+### Un choix pour 2026)
 
-Compte tenu des preuves, la recette par défaut de VLM ouvert pour un nouveau projet en 2026:
+Selon les preuves, le programme VLM de mise en œuvre par voie d'ouverture de nouveaux projets de 2026:
 
-- Encoder: SigLIP 2 SO400m/14 à résolution native avec NaFlex, concaténé avec DINOv2 ViT-g/14 pour des caractéristiques denses si vous avez besoin de segmentation/terrestation.
-- Connecteur: 2 couches MLP sur les jetons de correction.
-- LLM: Qwen2.5 / Llama-3.1 / Gemma 2, 7B pour le coût, 70B pour la qualité, sélectionné par latence cible.
-- Données: PixMo + ShareGPT4V + Cauldron, complétée par des données d'instructions spécifiques à la tâche.
-- Résolution: dynamique (min 256, max 1280 pixels par long côté).
-- L'annexe: alignement de la phase 1 (projecteur uniquement), phase 2 mise à jour complète, phase 3 mise à jour spécifique à la tâche.
+- 编码器:带 NaFlex 的原生分辨率 SigLIP 2 SO400m/14;若需要分割/依据关联(Grounding), avec DINOv2 ViT-g/14 拼接以获取密集特征──
+- 连接器:作用于图像块词元的两层 MLP──除非词元受限,否则跳过Q-Former──
+- LLM: Qwen2.5 / Llama-3.1 / Gemma 2, selon le but延迟选择;重成本选 7B,重质量选 70B。
+- Date:PixMo + ShareGPT4V + Cauldron, réapprovisionnement des tâches spécifiées Date de commande:
+- Résolution: 动态 长边最小 256、最大 1280 像素)
+- 调度: étape 1 à l'aide de projecteurs), étape 2 à l'aide de micro-modèles, étape 3 à l'aide de micro-modèles spécifiques
 
-Chacune de ces défauts remonte à une ablation mesurée dans les documents cités à la fin de cette leçon.
+Chaque sélection par défaut peut être tracée jusqu'à la fin de ce cours.
 
 ```figure
 l5-vlm-recipe-knobs
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`code/main.py`est un analyseur de table d'ablation et un sélecteur de recettes. Il encode les tables d'ablation MM1 et Idefics2 (condensé) et vous permet de demander:
+`code/main.py`Il a coordonné MM1 et Idefics2 消融表的精简版,让你查询:
 
-- "Compte tenu du budget X et de la tâche Y, quelle recette gagne?"
-- "Si je change SigLIP pour CLIP sur un Llama 7B, quel est le delta MMMU attendu?"
-- "Quel axe dois-je ablationner en premier pour une réponse de confiance de 80%?"
+-  à déterminer le budget X et les tâches Y, quelles sont les solutions à suivre ?
+-  Dans 7B Llama 上将 SigLIP 换成 CLIP, prévue MMMU 差异是多少?
+- Pour obtenir une réponse de confiance de 80%, quelle dimension doit-on d'abord dissiper ?
 
-La sortie est une liste de recettes classées avec des delta de référence attendues et une recommandation "ablate first".
+output est une liste des programmes de différences de base prévue, ainsi que des suggestions de pré-découplement 
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-vlm-recipe-picker.md`. Compte tenu d'un mix de tâches cibles, d'un budget de calcul et d'un objectif de latence, il émet une recette complète (encodeur, connecteur, LLM, mix de données, calendrier de résolution) avec des citations à l'ablation qui justifie chaque choix.
+本课交付 `outputs/skill-vlm-recipe-picker.md` donner un ensemble de tâches à des objectifs, un budget de calcul et un objectif de retard, il produit un programme complet, un programme complet, un programme de programmation, un système de connexion, un système de gestion de données, une combinaison de données, une régulation de résolution, et il est utilisé pour chaque choix de référence en fonction de la correspondance de la gestion de la gestion de projet.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Pour un LLM 2B fixe à 50 millions d'images, quel codeur gagne ?
+1. Le budget de la formation 2B LLM est fixé à 50 millions de dollars, quel éditeur a gagné ?
 
-2. Cambrian-1 constate que la concaténation DINOv2 + SigLIP dépasse les résultats des critères de référence centrés sur la vision mais n'ajoute aucun signal sur MMMU.
+2. Cambrian-1 发现,拼音 DINOv2 + SigLIP 在视觉中心基准上优于单独使用任一,但在MMMU上没有增加信号――预测哪些基准升升,哪些保持不变――
 
-3. Votre cible est un agent d'interface utilisateur mobile sur un 2B LLM. Choisissez un encodeur, un connecteur, une résolution et un mélange de données.
+3. L'objectif est de créer une interface mobile de l'application 2B LLM 智能体── sélectionner des éditeurs, des connecteurs, des résolutions et des données mixtes── utilisant des données spécifiques pour chaque sélection──
 
-4. Molmo produit des modèles 4B et 72B. Le 4B est compétitif avec les VLM fermés 7B; le 72B bat Llama-3.2-90B-Vision sur les critères de référence 11/11.
+4. Molmo fournit 4B et 72B modèle.
 
-5. Conçuez un tableau d'ablation pour isoler la qualité du mélange de données de la qualité du codeur sur un VLM 7B. Combien de sessions d'entraînement minimum?
+5. Œuvre d'un tableau de fusion, en 7B VLM, la différenciation entre la qualité des données mixtes et la qualité des éditeurs.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|-----------------|------------------------|
-| Ablation | "Turning one knob" | Training multiple runs that differ in exactly one design-space axis, holding everything else constant |
-| Connector | "Bridge" / "projector" | Trainable module that maps vision encoder output into the LLM's token space (MLP, Q-Former, Perceiver) |
-| Detailed human caption | "Dense caption" | A multi-sentence human-written description (typically 80-300 tokens) richer than a web alt text |
-| Distillation | "GPT-4V captions" | Training data generated by a stronger proprietary VLM; convenient but prone to inherited hallucination |
-| AnyRes / dynamic res | "High-res path" | Strategy to feed images larger than the encoder's native resolution via tiling or M-RoPE |
-| Resolution ramp | "Curriculum" | Training schedule that starts low-resolution and increases, speeding alignment learning |
-| Vision-centric bench | "CV-Bench / BLINK" | Evaluation that stresses fine-grained visual perception rather than language-heavy reasoning |
-| PixMo | "Molmo's data" | Allen AI's 712K densely-captioned image dataset; human speech transcribed into dense captions |
+| 消融（Ablation） | “调整一个旋钮” | 多次训练仅在设计空间的一个维度上不同，其他所有因素保持不变 |
+| 连接器（Connector） | “桥接器” / “投影器” | 将视觉编码器输出映射到 LLM 词元空间的可训练模块（MLP、Q-Former、Perceiver） |
+| 详细人工描述（Detailed human caption） | “密集描述” | 多句人工撰写的描述（通常 80-300 词元），比网页替代文字更丰富 |
+| 蒸馏（Distillation） | “GPT-4V 描述” | 由更强专有 VLM 生成的训练数据；方便，但容易继承幻觉 |
+| AnyRes / 动态分辨率（dynamic res） | “高分辨率路径” | 通过分块或 M-RoPE 输入大于编码器原生分辨率的图像 |
+| 分辨率渐增（Resolution ramp） | “课程式训练” | 从低分辨率开始并逐渐提高的训练调度，加快对齐学习 |
+| 视觉中心基准（Vision-centric bench） | “CV-Bench / BLINK” | 强调细粒度视觉感知，而非语言密集推理的评估 |
+| PixMo | “Molmo 的数据” | Allen AI 的 712K 张密集描述图像数据集；将人工语音转录为密集描述 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [McKinzie et al. — MM1 (arXiv:2403.09611)](https://arxiv.org/abs/2403.09611)
-- [Laurençon et al. — Idefics2 / What matters building VLMs (arXiv:2405.02246)](https://arxiv.org/abs/2405.02246)
-- [Deitke et al. — Molmo and PixMo (arXiv:2409.17146)](https://arxiv.org/abs/2409.17146)
-- [Tong et al. — Cambrian-1 (arXiv:2406.16860)](https://arxiv.org/abs/2406.16860)
-- [Karamcheti et al. — Prismatic VLMs (arXiv:2402.07865)](https://arxiv.org/abs/2402.07865)
+- [McKinzie 等人：MM1（arXiv:2403.09611）](https://arxiv.org/abs/2403.09611)
+- [Laurençon 等人：Idefics2 /《构建 VLM 时的重要因素（What matters building VLMs）》（arXiv:2405.02246）](https://arxiv.org/abs/2405.02246)
+- [Deitke 等人：Molmo 与 PixMo（arXiv:2409.17146）](https://arxiv.org/abs/2409.17146)
+- [Tong 等人：Cambrian-1（arXiv:2406.16860）](https://arxiv.org/abs/2406.16860)
+- [Karamcheti 等人：Prismatic VLMs（arXiv:2402.07865）](https://arxiv.org/abs/2402.07865)

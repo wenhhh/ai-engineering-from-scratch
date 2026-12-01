@@ -1,144 +1,144 @@
-# De CLIP à BLIP-2  Q-Former comme pont de modalité
+# De CLIP à BLIP-2: Q-Former de modèle de pont de communication
 
-> CLIP aligne l'image et le texte, mais ne peut générer de légendes, répondre à des questions ou tenir une conversation. BLIP-2 (Salesforce, 2023) a résolu cela avec un petit pont entraînable: 32 vecteurs de requête apprenables assistent sur les caractéristiques d'un ViT gelé via l'attention croisée, puis s'insèrent directement dans le flux d'entrée d'un LLM gelé. 188 millions de paramètres de pont ont relié un LLM 11B à un ViT-g/14. Chaque VLM basé sur un adaptateur jusqu'en 2026  MiniGPT-4, InstructBLIP, les cousins de LLaVA  est un descendant. Cette leçon lit l'architecture du Q-Former, explique son entraînement en deux étapes et construit une version de jouet qui alimente des jetons visuels dans un décodeur de texte gelé.
+> CLIP 能对齐图像和文本,但无法生成描述,回答问题或对话.BLIP-2(Salesforce,2023) a résolu ce problème avec un petit pont de trainage via un petit pont de trainage.
 
 **Type:** Build
-**Languages:** Python (stdlib, cross-attention + learnable-query demo)
-**Prerequisites:** Phase 12 · 02 (CLIP), Phase 7 (Transformers)
-**Time:** ~180 minutes
+**Languages:** Python, TypeScript（标准库，交叉注意力 + 可学习查询演示）
+**Prerequisites:** 阶段 12 · 02（CLIP）、阶段 7（变换器，Transformers）
+**Time:** ~180 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Expliquez pourquoi un goulet d'étranglement entraînable entre un encodeur de vision gelé et un LLM gelé est supérieur à l'ajustement fin de bout en coût et stabilité.
-- Implémenter un bloc d'attention croisée où un ensemble fixe de requêtes apprenantes répond aux caractéristiques externes de l'image.
-- Passez par la préparation en deux étapes de BLIP-2: représentation (ITC + ITM + ITG) puis générative (perte de LM avec décodeur gelé).
-- Comparez Q-Former au plus simple projecteur MLP utilisé dans LLaVA et discutez quand chaque choix gagne.
+-  expliquer pourquoi 结视觉编码器与结 LLM                                                                                                                                                                                                                                                      
+- ¢ réaliser un bloc d'attention de croisement, permettant à un nombre fixe de requêtes à apprendre à se concentrer sur les caractéristiques de l'image extérieure¬
+- 理 BLIP-2 理 BLIP-2 理 BLIP-2 理 BLIP-2 理 BLIP-2 理 BLIP-2 理 BLIP-2 理 BLIP-2 理 BLIP-2 理 BLIP-2 理 BLIP-2 理 BLIP-2 理 BLIP-2 理 BLIP-2 理 BLIP-2 理 BLIP-2 理 BLIP-2 理 BLIP-2 理 BLIP-2 理 BLIP-2 理 BLIP-2 理 BLIP-2 理 BLIP-2 理 BLIP-2 理 BLIP-2 理 BLIP-2 理理 BLIP-2 理B 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 理 
+- Comparer le Q-Former à l'utilisation de l'appareil de projection de MLP plus simple, en fonction de la situation dans laquelle ils se trouvent.
 
-## Le problème
+## 问题(Le problème)
 
-Vous avez un ViT gelé qui produit 256 jetons de patch de dim 1408 par image. Vous avez un LLM gelé 7B qui attend des emblèmes de jetons de dim 4096. Le pont évident  une couche linéaire de 1408 à 4096  fonctionne, mais l'alimentation de tous les 256 jetons de patch dans le contexte du LLM coûte 256 jetons supplémentaires par image.
+Vous avez un lien ViT, chaque image génère 256 1408 维图像块词元; il y a aussi un lien 7B LLM, qui exige 4096 维词元嵌入.
 
-La question BLIP-2: pouvez-vous compresser la représentation d'image de 256 jetons en beaucoup moins de jetons (disons 32) tout en préservant suffisamment d'informations pour que le LLM puisse sous-titrer, répondre aux questions et raisonner sur l'image? Et pouvez-vous entraîner ce pont sans toucher les os froids, en gardant le coût de la formation aux seules paramètres du pont?
+Le problème du BLIP-2 est: est-il possible de réduire les images de 256 mots à beaucoup moins de mots (par exemple 32), tout en conservant suffisamment d'informations, de laisser le LLM produire une description, répondre aux questions et de faire des raisonnements sur les images ?
 
-La réponse: un Q-Former. 32 vecteurs "query" apprenables qui se croisent aux jetons de patch du ViT, produisant un résumé visuel de 32 jetons que le LLM consomme. 188M de paramètres au total.
+答案是 Q-Former──32 个可学习查询向量对 ViT 图像块词元进行交叉注意,生成为 LLM使用的32 词元视觉摘要──总数 188M 参数,就在接触 LLM 之前就用对比、匹配和生成目标训练──
 
-## Le concept
+## 概念(Le concept)
 
-### Questions à apprendre
+### 可学习查询(questions à apprendre)
 
-Le truc principal du Q-Former: au lieu de laisser les jetons de texte du LLM s'occuper des correctifs d'image, introduisez un nouvel ensemble de 32 vecteurs de requête apprenables `Q`Les requêtes sont des paramètres du modèle  elles sont apprises lors de la formation et les mêmes 32 requêtes sont utilisées pour chaque image.
+Le principal conseil de Q-Former est de ne pas laisser le texte de LLM se concentrer directement sur les blocs d'images, mais d'introduire un nouveau groupe de 32 questions à apprendre.`Q`, les faire *concentrer sur les blocs d'images. Les requêtes sont des paramètres de modèle, apprises pendant l'entraînement.
 
-Après l'attention croisée, chaque requête contient un résumé comprimé de l'image  "décrire l'objet principal", "décrire l'arrière-plan", "comptez les objets", etc. Les requêtes ne se spécialisent pas littéralement dans les étiquettes sémantiques; elles apprennent ce que le codage fait en aval les pertes de baisse.
+Après la mise en œuvre de l'interrogatoire, chaque requête contient un résumé de l'image, par exemple, décrivant les principaux objets, décrivant le contexte, le nombre d'objets statistiques, etc.
 
-### Architecture
+### 架构(architecture)
 
-Le Q-Former est un petit transformateur (12 couches, ~ 100M params) avec deux voies:
+Q-Former est un petit changeur de deux voies (environ 12 niveaux, 100M de paramètres):
 
-1. Voie de requête: 32 vecteurs de requête circulent à travers l'auto-attention (entre eux), puis l'attention croisée sur les jetons de patch du ViT gelé, puis FFN.
-2. Voie de texte: un encodeur de texte semblable à BERT partage l'auto-attention et les poids FFN avec le chemin de requête.
+1. 查询路径:32 个查询量先经过彼此的自注意,再对结 ViT的图像块词元进行交叉注意,最后经过前网络(FFN)。
+2. 文本路径:类 BERT 文本编码器与查询路径共享自注意力和FFN 权重──文本路径禁用交叉注意力──
 
-Les requêtes et le texte interagissent par l'intermédiaire de l'auto-attention partagée, ce qui signifie que les requêtes peuvent conditionner le texte pour les tâches qui en ont besoin (ITM, ITG).
+訓練時兩条路都運行──查詢和文本通過共享自注意交互,因此对于需要文本的任务(ITM、ITG), la requête peut être requise en termes de texte──推理时向VLM 交接, seulement effectuer la requête路径, générer 32 视觉词元──
 
-### Formation en deux étapes
+### 两阶段训练(Two-stage de formation)
 
-BLIP-2 prétraine en deux étapes:
+BLIP-2 分两个阶段预训练:
 
-Étapes 1: apprentissage représentatif (pas de LLM). Trois pertes:
-- CTI (contraste image-text): contraste CLIP entre les jetons de requête regroupés et les jetons CLS texte.
-- ITM (image-text matching): classifiateur binaire  est cette paire image-text un match?
-- ITG (Génération de texte basée sur l'image): LM causel sur texte, conditionné sur les requêtes.
+阶段 1:表示学习(不使用LLM)
+- 图文对比(Image-text contrastive,ITC): dans la pile化查询词元与文本 CLS 词元之间应用 CLIP 式对比──
+- 图文匹配(image-text matching,ITM):
+- 图像的文本生成 (图像基基文生成,ITG): à condition de faire une requête, en utilisant le modèle de langage de l'origine dans le texte, l'obligation de créer un code de requête qui peut être utilisé pour générer le contenu du texte.
 
-Les trains Q-Former, le ViT est congelé, pas de LLM.
+Il n'y a pas de formation en droit.
 
-Étape 2: apprentissage génératif. Attachez un LLM gelé (OPT-2.7B ou Flan-T5-XL, etc.). Projetez les 32 sorties de requête à la séquence d'embedding du LLM via une petite couche linéaire. Préparez-les à la requête de texte.
+阶段 2: générer l'apprentissage. 接入结 LLM(OPT-2.7B 或 Flan-T5-XL等)  À travers un petit niveau de formation, 32 requêtes seront effectuées et réalisées.
 
-Après la phase 2, la projection Q-Former + est l'adaptateur visuel complet. À l'inférence: image → ViT → Q-Former → projet linéaire → prépendu au texte → gelé LLM émet la sortie.
+阶段 2 后,Q-Former + 投影构成完整视觉适配器──推理路径为:图像 → ViT → Q-Former → 线性投影 → 前置于文本 → 结 LLM 输出结果──
 
-### Économie des paramètres
+### 参数经济性 (économie des paramètres)
 
-BLIP-2 avec ViT-g/14 (1.1B, congelé) + OPT-6.7B (6.7B, congelé) + Q-Former (188M, formé) = 8B total, 188M formé. Le Q-Former seul représente ~ 2,4% des paramètres de la pile complète.
+BLIP-2  configure pour ViT-g/14(1.1B,结) + OPT-6.7B(6.7B,结) + Q-Former(188M, entraînement) = 总计 8B,仅训练 188M。Q-Former
 
-Qualité: BLIP-2 correspond ou bat Flamingo-80B sur VQA à tir zéro tout en étant 50 fois plus petit.
+En ce qui concerne la qualité, BLIP-2 dans le VQA atteint ou dépasse Flamingo-80B, simultanément de 50 fois.
 
-### InstructBLIP et le Q-Former qui connaît les instructions
+### InstructBLIP et le Q-Former qui connaît les instructions)
 
-InstructBLIP (2023) étend le Q-Former avec une entrée supplémentaire: le texte d'instruction lui-même. Au moment de l'attention croisée, les requêtes ont maintenant accès à la fois aux patchs d'image et à l'instruction. Les requêtes peuvent se spécialiser par instruction ("comptez les voitures", "décrivez l'humeur") plutôt que d'apprendre un seul résumé fixe.
+L'instruction BLIP (en 2023) pour Q-Former  a augmenté les extraits: instruction textbook elle-même 交叉注意力时,查询现在能访问图像块和指令──查询可以针对不同命令专门处理数汽车描述情绪), plutôt que d'apprendre un seul résumé fixe── il a obtenu une mise à niveau de base sur les tâches de sortie──
 
-### MiniGPT-4 et l'approche à projecteur seulement
+### MiniGPT-4 avec les méthodes de projection de projection uniquement
 
-MiniGPT-4 a gardé le Q-Former mais a entraîné seulement la projection linéaire de sortie tout en congelant tout le reste. Cheap, mais le coût est de qualité  les requêtes étaient de BLIP-2, pas les vôtres. Bon pour l'itération rapide, pas la meilleure architecture.
+MiniGPT-4 conserve Q-Former, mais à la fin de toutes les autres sections, seulement entraînement de projection de ligne.
 
-### Pourquoi LLaVA est devenu plus simple
+### Pourquoi LLaVA 选择更简单的方案(Pourquoi LLaVA est devenu plus simple)
 
-LLaVA (2023, leçon 12.05) a remplacé le Q-Former par un MLP simple à 2 couches qui projette chaque jeton de patch ViT dans l'espace LLM  576 jetons par image pour une grille 24x24, tous alimentés au LLM. Pire compression mais laisse le LLM assister sur les patches brutes. À l'époque, cela était controversé; à la fin de 2023, il était dominant parce que les données d'instruction visuelle (LLaVA-Instruct-150k) prouvaient que le MLP pouvait être formé pour préserver suffisamment de signal. Le compromis: le contexte de LLaVA se remplit plus rapidement, mais il s'élargit naturellement à la multi-image et à la vidéo.
+LLaVA(2023, § 12.05 课) avec un ordinateur à deux niveaux multi-niveaux de perception (MLP) remplaçant Q-Former, va projeter chaque ViT 图像块词元 dans LLM 空间。24x24 网格 图片每张图像产生 576 个词元,全部送入 LLM。压缩更差,却让 LLM 能关注原始图像块。
 
-En 2026, le champ est divisé: Q-Former survit là où le budget des jetons compte (vidéo longue, beaucoup d'images); le projecteur MLP domine là où la qualité brute par jeton est la priorité.
+En 2026, le secteur est divisé en deux routes: le budget des mots est important.
 
-### Attention croisée: Flamingo, l'ancêtre
+### 门控交叉注意力:先驱 Flamingo(Attention croisée: Flamingo, l'ancêtre)
 
-Flamingo (Lésion 12.04) précède BLIP-2 et utilise la même idée d'attention croisée mais à chaque couche LLM gelée, pas comme un seul pont. BLIP-2 a montré que vous pouvez compresser à la couche d'entrée uniquement et toujours travailler. Gemini et Idefics combinent les deux: jetons d'entrée interleavés plus une attention croisée fermée optionnelle pour quelques coups dans le contexte.
+Flamingo (第 12.04 课) a utilisé la même idée de mise en relation, mais l'a appliquée à chaque couche du LLM, et non à un seul pont de communication.
 
-### Les descendants de 2026
+### Les descendants de 2026)
 
-- Q-Former: BLIP-2, InstructBLIP, MiniGPT-4 et la plupart des modèles vidéo-langue pour des raisons de budget de jeton.
-- Le modèle de réception: la variante Flamingo (leçon 12.04); la famille Idefics, Eagle, OmniMAE.
-- Le projetor MLP: LLaVA, LLaVA-NeXT, LLaVA-OneVision, Cambrian-1.
-- La salle d'attention: VILA, PaliGemma.
+- Q-Ancien:BLIP-2、InstructBLIP、MiniGPT-4, ainsi que la plupart des éditions de la série sont publiées dans le cadre de la vidéo.
+- Le récepteur (en anglais: Flamingo)
+- Le projetor MLP est un projetor MLP:LLaVA、LLaVA-NeXT、LLaVA-OneVision、Cambrian-1。
+- Attention à la réaction:
 
-La question cruciale est de savoir si vous êtes limité par le budget des jetons ou par la qualité par jeton.
+Les quatre solutions sont efficaces. La question de la détermination est-elle que votre contrainte provient du budget des mots, ou du niveau des mots.
 
 ```figure
 modality-projection
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`code/main.py`construit une attention croisée de style Q-Former:
+`code/main.py`Utilisation des normes de construction Q-Former 式交叉注意力:
 
-1. Simuler 256 jetons de patch d'image (dim 128).
-2. 32 requêtes instantanées à apprendre (dim 128).
-3. Exécuter l'attention croisée produit-point-échelle (Q des requêtes, K/V des correctifs).
-4. Projet à la dimension LLM (512) via une couche linéaire.
-5. Sortez les 32 jetons visuels prêts à être réalisés.
+1. Il est également le plus grand de ces deux groupes.
+2. 实例化 32 个可学习查询 (en anglais seulement)
+3. 执行缩放点积交叉注意力(Q de la requête, K/V de l'image)
+4. 通过线性层投影到 LLM 维度 (à travers le niveau de projet à la maîtrise de la loi)
+5. 输出 32 个可直接交给LLM 的视觉词元──
 
-Toutes les mathématiques en Python pur (boucles nichés sur des vecteurs). Jouet mais forme correcte. La matrice de poids d'attention est imprimée afin que vous puissiez voir quels patchs chaque requête est tirée de.
+Toutes les calculs mathématiques utilisent Python purement simple (en utilisant des cycles de placement sur le flux) ⋅ Bien que ce soit un exemple de jouet, mais la forme est correcte ⋅ le processus imprime la réaction de l'attention à la réaction de la réaction, vous permettant de voir chaque requête à partir de quelles images les blocs extraire de l'information ⋅
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-modality-bridge-picker.md`. Compte tenu de la configuration VLM cible (compte de jetons d'encodeur de vision, budget de contexte de LLM, contraintes de déploiement, objectif de qualité), il recommande le reéchantillon Q-Former vs MLP vs Perceiver avec une courte justification et une estimation du nombre de paramètres pour chaque pont.
+本课交付 `outputs/skill-modality-bridge-picker.md` Donner un objectif VLM 配置(Vision编码器词元数、LLM 上下文预算、部署约束、质量目标), il donnera des recommandations entre Q-Former、MLP et Perceiver 重采采器, avec un court raisonnement et une estimation des paramètres de chaque type de pont de raccordement。
 
-## Exercices
+## 练习(Les exercices)
 
-1. Implémenter le bloc d'attention croisée dans PyTorch. Vérifiez que, avec 32 requêtes et 256 touches/valeurs, la matrice de poids d'attention est 32 x 256 et que chaque rangée s'élève à 1 après softmax.
+1. Utilisez PyTorch  réaliser un bloc de concentration de l'attention 验证 Lorsque vous avez 32 requêtes 256 个键/值, la puissance de l'attention est de 32 x 256, et la douceur max 后每行和为 1 ⋅
 
-2. Dans BLIP-2 étape 1, le Q-Former effectue trois pertes simultanément: ITC, ITM, ITG. Écrivez la signature avant pour chacun en pseudo-code.
+2. BLIP-2 阶段 1 中,Q-Former 同时运行 ITC、ITM、ITG 三种损失──Utiliser un faux code pour écrire leurs propres signatures de fonction avant-goût.
 
-3. Comparer les nombres de paramètres: Q-Former (12 couches, 768 cachées) contre un projecteur MLP à 2 couches (1408 → 4096, deux couches).
+3. Comparer avec le nombre de projets de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet
 
-4. Lisez la section 3.2 du document BLIP-2 (arXiv:2301.12597) sur la façon dont le Q-Former est initialisé.
+4. 阅读 BLIP-2 论文(arXiv:2301.12597) 第 3.2 节, comprendre Q-Former 如何初始化──解释为什么从BERT-base初始化(而非随机初始化)能加快收──
 
-5. Pour une vidéo de 10 minutes à 1 FPS échantillonnée à 60 images, calculer le coût de jeton par image à (Q-Former → 32 jetons/image) vs (MLP projecteur → 576 jetons/image).
+5. Pour un segment à 1 FPS 采样为 60 的10分钟视频,计算 Q-Former(每 32 词元) 和 MLP 投影机(每 576 词元) 的个个个词元开销──在为提示词文文留出任何空间之前,每种桥接器最多能将多少放入128k 词元的LLM 上下文窗口?
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|----------------|------------------------|
-| Q-Former | "Querying transformer" | Small transformer with 32 learnable query vectors that cross-attend to frozen ViT features |
-| Learnable queries | "Soft prompt for vision" | A fixed set of parameters that serve as the query side of cross-attention; learned per model, shared across all inputs |
-| Cross-attention | "Q from here, K/V from there" | Attention where query, key, and value come from different sources; how the queries pull from ViT patches |
-| ITC | "Image-text contrastive" | CLIP-style loss applied to Q-Former pooled queries vs text CLS |
-| ITM | "Image-text matching" | Binary classifier on hard-negative-mined pairs; forces the queries to discriminate fine-grained mismatches |
-| ITG | "Image-grounded text generation" | Causal LM loss where text is generated conditioned on queries; forces queries to encode text-decodable content |
-| Two-stage pretraining | "Representation then generative" | Stage 1 trains Q-Former alone (ITC/ITM/ITG); Stage 2 attaches frozen LLM and trains only the projection + Q-Former |
-| Frozen backbone | "Do not finetune" | The vision encoder and LLM weights are fixed; only the bridge trains |
-| Projection head | "Linear to LLM dim" | Final linear layer mapping Q-Former output to the LLM's embedding dimension |
-| Perceiver resampler | "Flamingo's version" | Similar learnable-query cross-attention, used by Flamingo at every layer rather than as a single bridge |
+| Q-Former | “查询变换器（Querying transformer）” | 带 32 个可学习查询向量的小型变换器，通过交叉注意力关注冻结 ViT 特征 |
+| 可学习查询（Learnable queries） | “视觉软提示词” | 固定的一组参数，作为交叉注意力的查询端；按模型学习，由所有输入共享 |
+| 交叉注意力（Cross-attention） | “Q 来自这里，K/V 来自那里” | 查询、键和值来自不同来源的注意力；查询借此从 ViT 图像块中提取信息 |
+| ITC | “图文对比（Image-text contrastive）” | 应用于 Q-Former 池化查询与文本 CLS 之间的 CLIP 式损失 |
+| ITM | “图文匹配（Image-text matching）” | 对经难负样本挖掘的样本对进行二分类，迫使查询辨别细粒度不匹配 |
+| ITG | “基于图像的文本生成（Image-grounded text generation）” | 以查询为条件生成文本的因果 LM 损失，迫使查询编码可解码为文本的内容 |
+| 两阶段预训练（Two-stage pretraining） | “先表示，后生成” | 阶段 1 单独训练 Q-Former（ITC/ITM/ITG）；阶段 2 接入冻结 LLM，只训练投影 + Q-Former |
+| 冻结骨干网络（Frozen backbone） | “不微调” | 视觉编码器和 LLM 权重固定，只训练桥接器 |
+| 投影头（Projection head） | “线性映射到 LLM 维度” | 将 Q-Former 输出映射到 LLM 嵌入维度的最终线性层 |
+| Perceiver 重采样器（Perceiver resampler） | “Flamingo 的版本” | 类似的可学习查询交叉注意力；Flamingo 对每张图像运行一次以生成固定潜在表示，然后在每个 LLM 层通过门控交叉注意力读取它们 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Li et al. — BLIP-2 (arXiv:2301.12597)](https://arxiv.org/abs/2301.12597) le papier de base.
-- [Li et al. — BLIP (arXiv:2201.12086)](https://arxiv.org/abs/2201.12086) le prédécesseur avec le trio ITC/ITM/ITG.
-- [Li et al. — ALBEF (arXiv:2107.07651)](https://arxiv.org/abs/2107.07651) "align avant fusible"  l'ancêtre conceptuel de la formation de phase 1.
-- [Dai et al. — InstructBLIP (arXiv:2305.06500)](https://arxiv.org/abs/2305.06500) Q-Former, qui connaît les instructions.
-- [Zhu et al. — MiniGPT-4 (arXiv:2304.10592)](https://arxiv.org/abs/2304.10592) approche à projecteur seulement.
-- [Jaegle et al. — Perceiver IO (arXiv:2107.14795)](https://arxiv.org/abs/2107.14795) architecture générale pour l'attention croisée entre les questions apprenantes.
+- [Li 等人：BLIP-2（arXiv:2301.12597）](https://arxiv.org/abs/2301.12597)Le thème principal de l'étude est:
+- [Li 等人：BLIP（arXiv:2201.12086）](https://arxiv.org/abs/2201.12086): adoption de la CTI/ITM/ITG 三目標的前身──
+- [Li 等人：ALBEF（arXiv:2107.07651）](https://arxiv.org/abs/2107.07651)Le concept de formation est le premier à être reconstitué.
+- [Dai 等人：InstructBLIP（arXiv:2305.06500）](https://arxiv.org/abs/2305.06500)Le Q-Former de la mise en garde.
+- [Zhu 等人：MiniGPT-4（arXiv:2304.10592）](https://arxiv.org/abs/2304.10592): seulement entraîner le projetor de méthode
+- [Jaegle 等人：Perceiver IO（arXiv:2107.14795）](https://arxiv.org/abs/2107.14795): pour une structure générale de l'attention à la recherche et à l'apprentissage

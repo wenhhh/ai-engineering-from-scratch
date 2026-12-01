@@ -1,142 +1,142 @@
-# Une vidéo longue dans un contexte de millions de mots
+# 百万词元上下文中的长视频理解(Vidéo compréhension à long terme dans un contexte de millions de mots)
 
-> Une vidéo 4K d'une heure à 24 FPS, parchée et intégrée, produit l'ordre de 60 millions de jetons. Un épisode de podcast de 2 heures transcrit est de 30 000 jetons. Un long métrage complet Blu-ray, même comprimé avec un pooling agressif, est de centaines de milliers de jetons. Le Gemini 1.5 de Google (mars 2024) a ouvert cette ère avec un contexte de 10 millions de jetons, faisant un rappel fiable de l'aiguille dans un paquet de foin sur des vidéos d'une heure. LWM (Liu et coll., février 2024) a montré la trajectoire d'échelle de l'attention des anneaux. LongVILA et Video- XL ont augmenté leur ingestion. VideoAgent a échangé le contexte brut pour la récupération agentique. Chaque approche est un compromis différent sur la complexité de l'informatique, du rappel et de l'ingénierie. Cette leçon les lit côte à côte.
+> 1 heure、24 FPS de vidéo 4K par le biais de blocs d'images divisés et intégrés, produira environ 6 millions de mots. 2 heures de transcription de programmes diffusés ont environ 30 000 mots. Une partie complète de Blu-ray, même en utilisant une compression de forte concentration, a également des centaines de milliers de mots. Google Gemini 1.5 (mars 2024) a ouvert cette époque avec 1000 millions de mots.
 
 **Type:** Build
-**Languages:** Python (stdlib, needle-in-haystack simulator + agentic-retrieval router)
-**Prerequisites:** Phase 12 · 17 (video temporal tokens)
-**Time:** ~180 minutes
+**Languages:** Python（标准库，大海捞针模拟器 + 智能体式检索路由器）, TypeScript
+**Prerequisites:** 阶段 12 · 17（视频时间词元）
+**Time:** ~180 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Calculer le nombre total de jetons visuels pour la vidéo longue format à des FPS et des pools variables.
-- Expliquez les trois voies d'échelle: contexte brut (Gemini 1.5), attention aux anneaux (LWM), compression des jetons (LongVILA / Video-XL).
-- Comparer les VLM vidéo contextuelle brute contre les VLM vidéo de récupération agencée (VideoAgent) sur la précision et la latence.
-- Conçuez un test à l'aiguille dans un paquet de foin pour une vidéo de 30 minutes et mesurez le rappel à une minute spécifique.
+- 計算不同率和池化配置 下长视频的视觉词元总数──
+- 解释四条扩展路径:直接扩大上下文(Gemini 1.5)、环形注意力(LWM)、词元压缩(LongVILA / Video-XL)、智能体式检索(VideoAgent)。
+- Dans le cadre de la mise en œuvre de la stratégie de recherche, le projet de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de recherche de l'équipe de recherche de recherche de recherche de l'équipe de recherche de recherche de recherche de recherche de l'équipe de recherche de recherche de recherche de recherche de l'équipe de recherche de recherche de recherche de recherche de recherche de recherche de l'équipe de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de l'équipe de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de l'équipe de recherche de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de l'économie de développement de développement de développement de développement de développement de développement de développement de l'économie de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de
+- Pour 30 minutes vidéo design grand-marché à poignées de test,并测量特定分钟位置的召回率──
 
-## Le problème
+## 问题(Le problème)
 
-Un seul cadre de patches de taille Qwen2.5VL à 384 résolution native est de ~ 729 jetons. À 3x3 pooling, c'est 81 jetons par cadre. Un clip de 30 minutes à 1 FPS = 1800 images = 145.800 jetons. Faible d'ici 2025, VLMs ouverts, serrés. À 2 FPS, 291.600 jetons  ne conviennent que aux plus grands contextes.
+采用 Qwen2.5-VL de gros blocs d'images, en 384 original résolution, un seul 约有729 个词元。 utiliser 3x3 池化后,每为81 个词元。30 分钟片段按1 FPS 采样 = 1800  = 145,800 个词元。2025年开放 VLM 勉强可以处理──若为2 FPS,则有291,600 个词元,只有最大的下文才能容纳──
 
-Un film de 2 heures à 1 FPS est de 583k jetons. Au-delà de la plupart des modèles ouverts de 2026; nécessite Gemini 2.5 Pro ou un regroupement plus agressif.
+2 heures de film en 1 FPS en dessous de 583 000 mots. Il dépasse la plupart des modèles ouverts de 2026, nécessitant une gamme plus forte de Gemini 2.5 Pro.
 
-Trois sentiers d'escalade sont apparus.
+Il en est résulté quatre voies d'expansion:
 
-## Le concept
+## 概念(Le concept)
 
-### Voie 1: contexte brut (Gemini 1.5, Claude Opus)
+### 路径 1: directement扩大上下文(Path 1: Context brut (Gemini 1.5, Claude Opus))
 
-Jetez du matériel au problème, étalonnez le contexte à des millions de jetons, traitez tout en une seule passe.
+Avec plus de matériel pour résoudre les problèmes, le texte sera étendu à plusieurs millions de mots, en un seul temps, en calculant tout le contenu.
 
-Gemini 1.5 Pro est lancé avec 1M de jetons; Gemini 1.5 Ultra à 10M; Gemini 2.5 Pro en 2026 fait des heures de vidéo de manière fiable.
+Gemini 1.5 Pro 发布时支持 1M 词元; Gemini 1.5 Ultra 达到 10M; Gemini 2.5 Pro 能可靠处理数小时视频──论文(arXiv:2403.05530) a enregistré un taux de réaction de l'aiguille de la mer de 99,7% dans la gamme d'environ 9,5M 词元──
 
-Ingénierie: une mise en œuvre d'attention personnalisée avec hiérarchie de mémoire (local + global + rare) plus un routage par expert MoE pour une efficacité de long contexte.
+工程实现:带储层次结构 (局部 + 全局 + 稀疏) 定制注意力实现,加上混合专家 (MOE) 专家路由,以提高长上下文效率──完整细节未开,也未开源──
 
-### Voie 2: Attention aux anneaux (LWM, LongVILA)
+### 路径 2:环形注意力(Path 2: Attention aux anneaux (LWM, LongVILA))
 
-L'attention à l'anneau répartit de longues séquences entre les appareils dans un "anneau" où chaque appareil tient une pièce.
+L'attention en forme de cercle sera répartie sur une longue séquence de périphériques composés, chaque périphérique conservant un bloc. Chaque périphérique selon le modèle en forme de cercle sera envoyé un bloc à l'appareil suivant, l'attention du calcul local se regroupe, ce qui permet d'obtenir l'attention de tout le séquence.
 
-LWM (Liu et coll., 2024) a formé un modèle de contexte de 1M-token de cette façon.
+LWM (Liu et autres, 2024) a utilisé cette méthode pour former 1M 词元上下文模型. La mémoire de chaque appareil s'est étendue au fur et à mesure que le bloc de stockage est conservé, augmentant ainsi la capacité de l'appareil à se développer en ligne.
 
-LongVILA (arXiv:2408.10188) a adapté le modèle aux VLM. Vidéos de 1400 images à 192 jetons par image = 268k contexte, entraînées avec l'attention des anneaux sur le parallélisme à 8 voies.
+LongVILA(arXiv:2408.10188) va utiliser ce modèle pour VLM──1400 视频、每 192 个词元 = 268k 上下文, en utilisant 8 路并行的环形注意力训练──
 
-### Voie 3: Compression des jetons (vidéo-XL, LongVA)
+### 路径 3:词元压缩(Path 3: Compression des jetons (Vidéo-XL, LongVA))
 
-Plus bon marché que le contexte brut: comprimé agressivement avant que le LLM ne voie la séquence.
+Il est plus facile de faire une forte contraction avant de voir le processus en LLM.
 
-Video-XL (arXiv:2409.14485) utilise un jeton de résumé visuel: chaque clip de N cadres produit un seul jeton de "récapitulation" qui se trouve au-dessus du N. En conséquence, le LLM voit un jeton de résumé par clip, réduisant considérablement le contexte.
+Vidéo-XL(arXiv:2409.14485) utilisant un résumé visuel: chaque fragment de N  contient un résumé  mots, pour ce N  exécuter l'attention.
 
-LongVA étend le contexte de LLM de 200 000 à 2 millions avec une technique de "transfert de contexte long".
+LongVA 通过长上下文迁移技术将 LLM 上下文从200k 扩展到2M──先在长上下文文文文上训练,再通过共享表示迁移到长上下文视频──
 
-La compression des jetons échange le rappel à des timestamps spécifiques pour l'évolutivité. Le modèle sait généralement ce qui s'est passé mais manque parfois des cadres exacts.
+Le modèle sait généralement ce qui s'est passé, mais parfois il manque de précision.
 
-### Voie 4: Récupération par agent (VideoAgent)
+### 路径 4:智能体式检索(Path 4: Réservation de l'agent (VideoAgent))
 
-Ne pas fournir la vidéo complète au LLM. Traitez plutôt la vidéo comme une base de données et utilisez un LLM pour la consulter.
+Non pas le vidéo complet dans LLM, mais le vidéo vidéo en base de données, en utilisant LLM 查询它.
 
-VidéoAgent (arXiv:2403.10517):
+Je suis un homme de la famille de l'épouse.
 
-1. LLM lit la question.
-2. Le MLL demande un outil de récupération pour les clips pertinents ("montre-moi des segments avec un chat").
-3. L'outil renvoie les timestamps correspondants.
-4. LLM lit ces clips par le biais d'un VLM.
-5. Le MLL compose la réponse ou pose des questions de suivi.
+1. Le programme de formation en droit
+2. LLM Soyez attentif à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatifs à la recherche de documents relatives à la recherche de renseignements relatifs à la recherche sur les documents relatives relatives à la recherche de la recherche sur les droits de l'accès.
+3. 工具返回匹配片段的时间──
+4. LLM  travers VLM 阅读这些片段──
+5. L'organisation de la LLM répond à des questions ou à des demandes de renseignements ultérieurs.
 
-C'est le modèle LLM-as-agent appliqué à la vidéo longue.
+C'est ainsi que le LLM est utilisé comme modèle de l'intelligence.
 
-### Indices de référence pour l'aiguille dans un tas de foin
+### Les critères de référence de l'aiguille dans un tas de foin)
 
-Le test de long-context standard: insérer un marqueur visuel ou textuel unique à un point aléatoire de la vidéo, puis poser une requête qui nécessite son rappel.
+标准长上下文测试: insérer une image ou un marqueur de texte unique dans la vidéo à tout moment, puis proposer une requête à laquelle le marqueur doit se souvenir pour répondre.
 
-Métrique: Recall@k sur la longueur de la vidéo et la position du marqueur.
+Indications:不同视频长度和标记位置 下 Recall@k。
 
-Les modèles Open 72B (Qwen2.5-VL-72B, InternVL3-78B) obtiennent un score de ~85-90% à 30 minutes et se dégradent au-delà de 60.
+Le nombre de personnes qui ont été appelées à l'emploi dans le secteur de la santé a augmenté de 95,9%, ce qui représente un taux de croissance de plus de 90%.
 
-VideoAgent peut correspondre ou battre les modèles de contexte brut à plus de 2 heures parce que la récupération frappe l'aiguille si l'outil est bon.
+En 2+ heures de vidéo, le VideoAgent peut rivaliser ou surpasser le modèle original, car tant que l'outil est assez bon, le test peut trouver la racine.
 
-### Quelle voie choisir ?
+### 选择哪条路径(Quel chemin choisir)
 
-Pour un clip de 15 minutes à la précision de la frontière: ouvrir 72B + contexte natif fonctionne généralement.
+Pour le taux de précision de la demande, il est possible de choisir Qwen2.5-VL-72B.
 
-Pour le contenu de 30 minutes à 1 heure: LongVILA ou Video-XL pour ouvert; Gemini 2.5 Pro pour fermé.
+对于30分钟至1小时内容:Open方案使用LongVILA或Video-XL;闭源方案使用Gemini 2.5 Pro──质量门很重要,前沿要求应选闭源──
 
-Pour un contenu de plus de 2 heures: VideoAgent ou des modèles de récupération similaires.
+Pour 2+ 小时内容: utiliser VideoAgent ou similaire à un mode de recherche.
 
-### Modèle de production 2026
+### Modèle de production de 2026
 
-En pratique, les pipelines de production vidéo longue sont hybrides:
+实践中, production长视频流水线 adoption du schéma mixte:
 
-1. Exécutez un prélèvement dynamique en FPS + un regroupement agressif sur l'ensemble de la vidéo (obtenir une représentation globale de 100k-token).
-2. Passez à un VLM 72B pour un résumé global.
-3. Si l'utilisateur pose des questions détaillées, effectuer une recherche agentique en utilisant le résumé comme index.
+1. Pour l'ensemble du vidéos, le taux de participation est de 100 000 mots.
+2. Résumé de l'intégralité de la série
+3. Si l'utilisateur pose des questions détaillées, effectuer un examen intelligent en résumé pour l'indexation.
 
-Cela combine le contexte brut pour la compréhension globale et la récupération des détails locaux.
+Il combine le traitement du texte direct sur la compréhension globale avec l'examen des détails locaux.
 
 ```figure
 mm-video-token-budget
 ```
 
-## Utilisez-le
+## 动手使用(Utilisez-le)
 
 `code/main.py`- Le numéro de la liste:
 
-- Compute les budgets de jetons pour les vidéos de 1 minute à 3 heures à des FPS + pooling variables.
-- Simulation d'une course à l'aiguille dans un tas de foin: injection d'un marqueur à un timestamp aléatoire, pose une question, score rappel.
-- Inclut un simulateur de routeur de récupération d'agents qui choisit des clips spécifiques pour les alimenter à un VLM en aval.
+- 計算不同率與池化配置, de 1 分鐘到3 小時視频的词元预算──
+- 模拟大海捞针测试: dans le temps voulu插入标记, poser des questions, calculer le taux de réaction
+- 包含智能体式检索路由模拟器, choisir des parties spécifiques à envoyer dans le VLM.
 
-Faites le bilan et ressentez l'écart de l'échelle.
+运行预算表,体会规模差距──
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-long-video-strategy-planner.md`. Compte tenu de la durée de la vidéo et de la complexité de la requête, il choisit entre le contexte brut, la compression et la récupération agencée, et calcule les attentes de latence + qualité.
+本课产 出 `outputs/skill-long-video-strategy-planner.md` En raison de la complexité de la durée et de la complexité de la requête, il est préférable de choisir entre la diffusion directe, la compression et la diffusion intelligente, et de calculer la durée de retard et la qualité.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Une conférence de 45 minutes à 1 FPS, 81 jetons par image.
+1. 45 minutes de conférence, 1 FPS, par jour 81 mots.
 
-2. Conceptez un test à l'aiguille dans un tas de foin: à quelle minute vous injectez le marqueur, et quel est le format exact de la requête?
+2. 设计大海捞针测试: en quelques minutes, insérer le marqueur.
 
-3. Comparer le contexte brut Qwen2.5-VL-72B (context 80k) à l'agent vidéo (Claude 3.5 + récupération) sur une vidéo d'une heure.
+3. En 1 heure vidéo comparer directement l'utilisation de Qwen2.5-VL-72B(80k 上下文) avec VideoAgent(Claude 3.5 + 检索) ・・・
 
-4. Les coûts de mémoire de l'attention à l'anneau s'échelonnent linéairement en longueur de séquence et en nombre de périphériques.
+4. L'accumulation de l'attention en forme de cercle est augmentée par la longueur de la séquence, tandis que la quantité totale de l'attention est maintenue à deux reprises.
 
-5. Lisez Gemini 1.5 Section 5 sur l'aiguille dans un tas de foin.
+5. Qu'est-ce que vous avez trouvé sur le taux de réaction de 1M et 10M ?
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Brute context | "Just more tokens" | Scale LLM context to millions of tokens; process everything in one pass |
-| Ring attention | "LWM-style parallel" | Distributed attention pattern where each device holds a chunk and rotates |
-| Token compression | "Summary tokens" | Reduce per-clip tokens via a learned compressor before the LLM |
-| Needle-in-haystack | "NIH test" | Insert a unique marker at a random point, ask model to recall it at test time |
-| Agentic retrieval | "LLM as query planner" | LLM asks a retrieval tool for relevant clips, reads them via a VLM, composes answer |
-| VideoAgent | "Retrieval pattern for video" | Canonical agentic-retrieval design: question -> tool -> clip -> answer |
+| 直接扩大上下文（Brute context） | “只是更多词元” | 将 LLM 上下文扩展到数百万词元，一次处理所有内容 |
+| 环形注意力（Ring attention） | “LWM 式并行” | 每台设备保存分块并轮转的分布式注意力模式 |
+| 词元压缩（Token compression） | “摘要词元” | 在 LLM 前通过可学习压缩器减少每片段的词元 |
+| 大海捞针（Needle-in-haystack） | “NIH 测试” | 在随机位置插入独特标记，测试时要求模型回忆 |
+| 智能体式检索（Agentic retrieval） | “LLM 作为查询规划器” | LLM 请求检索工具查找相关片段，通过 VLM 阅读并组织答案 |
+| VideoAgent | “视频检索模式” | 典型的智能体式检索设计：问题 -> 工具 -> 片段 -> 答案 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Gemini Team — Gemini 1.5 (arXiv:2403.05530)](https://arxiv.org/abs/2403.05530)
-- [Liu et al. — LWM / RingAttention (arXiv:2402.08268)](https://arxiv.org/abs/2402.08268)
-- [Xue et al. — LongVILA (arXiv:2408.10188)](https://arxiv.org/abs/2408.10188)
-- [Shu et al. — Video-XL (arXiv:2409.14485)](https://arxiv.org/abs/2409.14485)
-- [Wang et al. — VideoAgent (arXiv:2403.10517)](https://arxiv.org/abs/2403.10517)
+- [Gemini 团队：Gemini 1.5（arXiv:2403.05530）](https://arxiv.org/abs/2403.05530)
+- [Liu 等人：LWM / RingAttention（arXiv:2402.08268）](https://arxiv.org/abs/2402.08268)
+- [Xue 等人：LongVILA（arXiv:2408.10188）](https://arxiv.org/abs/2408.10188)
+- [Shu 等人：Video-XL（arXiv:2409.14485）](https://arxiv.org/abs/2409.14485)
+- [Wang 等人：VideoAgent（arXiv:2403.10517）](https://arxiv.org/abs/2403.10517)
