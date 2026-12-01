@@ -1,52 +1,54 @@
-# Programación dinámica  Iteración de políticas y iteración de valores
+# 动态规划:策略代与价值代(Dynamic Programming  Iteración de políticas y iteración de valores)
 
-> La programación dinámica es RL con el engaño. Ya sabes las funciones de transición y recompensa; sólo se repite la ecuación de Bellman hasta que`V`o `π`El método de referencia es el que todos los métodos basados en muestreo intentan abordar.
+> 动态规划(Dynamic Programming,DP) Tal como se sabe anteriormente: la función de transferencia y la función de recompensa ya se han dado, sólo se necesita repetir el método de Berman hasta que $V$O $\pi$No cambia más. Es todo basado en métodos de esfuerzo para acercarse a la base.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 9 · 01 (MDPs)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 9 · 01（马尔可夫决策过程）
+**Time:** 约 75 分钟
 
-## El problema
+## 问题(El problema)
 
-Tiene un MDP con un modelo conocido: puede consultar `P(s' | s, a)`y `R(s, a, s')`Un gerente de inventario conoce la distribución de la demanda. un juego de mesa tiene transiciones deterministas. un mundo de cuadrícula es cuatro líneas de Python. tienes un *modelo*.
+Tienes un modelo conocido MDP, puedes consultar cualquier estado 动作对的 $P(s' \mid s, a)$Y $R(s, a, s')$ El administrador de inventario sabe la distribución de la demanda, el juego tiene una transferencia determinada, el mundo sólo necesita cuatro líneas de Python― esto significa que tienes un modelo*―
 
-La RL libre de modelos (Q-learning, PPO, REINFORCE) fue inventada para el caso en el que no tienes un modelo  solo puedes tomar muestras del entorno. Pero cuando lo tienes, hay métodos más rápidos y mejores: programación dinámica. Bellman las diseñó en 1957.
+无模型强化学习(Modelo libre RL), como Q 学习、PPO 和 REINFORCE, es para no tener modelos, sólo puede ser diseñado de forma ambientalmente adaptada. Pero cuando hay modelos, el plan de acción proporciona métodos más rápidos, mejores. Bellman diseñó estos métodos en 1957, y hasta el día de hoy siguen definiendo los estándares de exactitud: la gente dice que la mejor estrategia de este MDP es la estrategia de regreso a la DP.
 
-Los datos de la investigación de RL (GridWorld, FrozenLake, CliffWalking) se resuelven con DP para producir la política estándar de oro.`V*(s_0)`En tercer lugar, los métodos modernos de RL y planificación fuera de línea (MCTS, búsqueda de AlphaZero, RL basado en el modelo en la Fase 9 · 10) reiteran todos una copia de seguridad Bellman sobre un modelo aprendido o dado.
+En el año 2026 todavía se necesitan, hay tres razones. En primer lugar, el método de toma de medidas se utiliza como estrategia de la norma de oro.$V^{\ast}(s_0)$La evaluación de la respuesta al DP difiere un 30%, tu aprendizaje Q tiene fallas.
 
-## El concepto
+## 概念(El concepto)
 
-![Policy iteration and value iteration, side by side](../assets/dp.svg)
+![策略迭代与价值迭代的并列比较](../assets/dp.svg)
 
-**Two algorithms, both fixed-point iteration on Bellman.**
+**两种算法，都是贝尔曼方程的不动点迭代。**
 
-**Policy iteration.**Alterna dos pasos hasta que la política deje de cambiar.
+**策略迭代（Policy Iteration）。**交替执行两个步骤, hasta que la estrategia no cambie.
 
-1. *Evaluación:* política dada `π`, computación `V^π`mediante la aplicación repetida `V(s) ← Σ_a π(a|s) Σ_{s',r} P(s',r|s,a) [r + γ V(s')]`hasta que converge.
-2. *Mejora: * dada `V^π`, hacer`π`codicioso W.R.T.`V^π`¿ Qué es esto ?`π(s) ← argmax_a Σ_{s',r} P(s',r|s,a) [r + γ V(s')]`¿ Qué ?
+1. * evaluación:* 给定策略 $\pi$,反复应用 $V(s) \leftarrow \sum_a \pi(a \mid s) \sum_{s',r} P(s',r \mid s,a) [r + \gamma V(s')]$, hasta que reciba, obtener $V^\pi$¿Qué es eso?
+2. *改进:* 给定 $V^\pi$,令 $\pi$ devenir en relación $V^\pi$La estrategia de la corrupción:$\pi(s) \leftarrow \arg\max_a \sum_{s',r} P(s',r \mid s,a) [r + \gamma V(s')]$¿Qué es eso?
 
-La convergencia está garantizada porque a) cada paso de mejora mantiene o`π`el mismo o aumentan estrictamente `V^π`Para algunos estados, (b) el espacio de las políticas deterministas es finito. generalmente converge en ~ 520 iteraciones externas incluso para grandes espacios de estados.
+收有保证, porque (a) cada vez mejoras o mantener $\pi$No cambia, o hacer cierto estado.$V^\pi$严格增加; b) 确定性策略的空间是有限的──即便状态空间很大,通常也只需要大约520次外层代──
 
-**Value iteration.**Se desmorona la evaluación y la mejora en un solo barrido. Aplique la ecuación Bellman *optimalidad*:
+**价值迭代（Value Iteration）。**La evaluación y la mejora se combinarán en una ronda de análisis, aplicando el método de Berlín* óptimo*:
 
-`V(s) ← max_a Σ_{s',r} P(s',r|s,a) [r + γ V(s')]`
+```math
+V(s) \leftarrow \max_a \sum_{s',r} P(s',r \mid s,a) [r + \gamma V(s')]
+```
 
-Repita hasta que`max_s |V_{new}(s) - V(s)| < ε`. Extraer la política al final tomando la acción codiciosa. Estrictamente más rápido por iteración  no hay bucle de evaluación interna  pero normalmente necesita más iteraciones para converger.
+重复 ejecutar hasta $\max_s \lvert V_{\text{new}}(s) - V(s) \rvert < \epsilon$■ por último, por medio de la elección de estrategias de estrategia ■ por cada generación más rápida, ya que no hay un ciclo de evaluación interna, pero por lo general se requiere más de la generación para recibir■■
 
-**Generalized policy iteration (GPI).**La estructura unificadora. La función de valor y la política están bloqueadas en un bucle de mejora bidireccional; cualquier método que impulse ambos hacia la consistencia mutua (iteración de valores sincronizados, iteración de políticas modificadas, Q-learning, actor-critico, PPO) es una instancia de GPI.
+**广义策略迭代（Generalized Policy Iteration，GPI）。**Este es un marco de comprensión unificada. Funciones de valor y estrategias se fomentan mutuamente; cualquier método que las hace tendentes a la concordancia entre sí, como estrategias de cambio de valores y generaciones, aprendizaje de Q, actores y métodos de críticos y PPO, son ejemplos de GPI.
 
-**Why `γ < 1` matters.**El operador Bellman es un`γ`- contracción en la norma de sup: `||T V - T V'||_∞ ≤ γ ||V - V'||_∞`La contracción implica un punto fijo único y una convergencia geométrica.`γ < 1`y pierdes la garantía necesitas un horizonte finito o un estado terminal de absorción.
+**为什么 $\gamma < 1$ 很重要。**El cálculo de Berlín está en el límite de la cantidad de valores$\gamma$- la reducción de las emisiones de gases de efecto invernadero:$\lVert T V - T V' \rVert_\infty \le \gamma \lVert V - V' \rVert_\infty$ Compresor significa que el punto de inactividad es único y se elimina a velocidad geométrica.$\gamma < 1$Para perder esta garantía, se necesita un dominio de tiempo limitado o un estado de suspensión de absorción.
 
 ```figure
 value-iteration-gamma
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: construir el modelo de MDP de GridWorld
+### 第 1 步:构建网格世界 MDP模型(Pase 1: construir el modelo de MDP GridWorld)
 
-Usamos el mismo 4x4 GridWorld de la Lección 01. Añadimos una variante estocástica: con probabilidad `0.1`El agente se desliza hacia una dirección perpendicular aleatoria.
+沿用第01 课的4×4 网格世界,并加入随机变体:智能体以概率 `0.1`滑向随机的垂直方向──
 
 ```python
 SLIP = 0.1
@@ -60,11 +62,11 @@ def transitions(state, action):
     return outcomes
 ```
 
-`transitions(s, a)`devuelve una lista de `(s', r, p)`Este es todo el modelo.
+`transitions(s, a)` regresar `(s', r, p)`列表──这是完整模型──
 
-### Paso 2: Evaluación de las políticas
+### 第 2 步:策略评估(Pase 2: evaluación de las políticas)
 
-Dado que hay una política `π(s) = {action: prob}`, repite la ecuación de Bellman hasta que `V`Se detiene:
+给定策略                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         `π(s) = {action: prob}`, desde el Camino de Berlín hasta el$V$No se puede cambiar.
 
 ```python
 def policy_evaluation(policy, gamma=0.99, tol=1e-6):
@@ -81,9 +83,9 @@ def policy_evaluation(policy, gamma=0.99, tol=1e-6):
             return V
 ```
 
-### Paso 3: Mejora de las políticas
+### 第 3 步:策略改进 (Etaposo 3: mejora de las políticas)
 
-Reemplazar`π`con la política codiciosa W.R.T.`V`Si ...`π`No cambió, regreso  estamos en el óptimo.
+¿ Qué ?$\pi$替换为相对 $V$La estrategia de la corrupción.$\pi$No cambió, ya que ya ha alcanzado el máximo.
 
 ```python
 def policy_improvement(V, gamma=0.99):
@@ -98,7 +100,7 @@ def policy_improvement(V, gamma=0.99):
     return new_policy
 ```
 
-### Paso 4: Conectadlos
+### Sección 4: 组合两个步骤 (¡Pase 4: cojearlas juntas!)
 
 ```python
 def policy_iteration(gamma=0.99):
@@ -111,9 +113,9 @@ def policy_iteration(gamma=0.99):
         policy = new_policy
 ```
 
-Convergencia típica en 4×4: 46 iteraciones externas.`V*(0,0) ≈ -6`y una política que reduce estrictamente el número de pasos.
+En 4×4 网格中 normalmente sólo se necesita 46 veces de la capa exterior 代即可收──输出 $V^{\ast}(0,0) \approx -6$, así como una estrategia para reducir el número de pasos restantes.
 
-### Paso 5: Iteración de valor (versión de un bucle)
+### 第 5 步:价值代,单循环版本(Pase 5: iteración de valor)
 
 ```python
 def value_iteration(gamma=0.99, tol=1e-6):
@@ -132,77 +134,77 @@ def value_iteration(gamma=0.99, tol=1e-6):
     return V, policy
 ```
 
-El mismo punto fijo, menos líneas de código.
+No me movía, más o menos.
 
-## Las trampas
+## 常见陷(Pitras)
 
-- **Forgetting to handle terminals.**Si aplicas Bellman a un estado de absorción, sigue recogiendo una "mejor acción" que no cambia nada.`if s == terminal: V[s] = 0`¿ Qué ?
-- **Sup-norm vs L2 convergence.**Usar`max |V_new - V|`La garantía teórica está en la sup-norma.
-- **In-place vs synchronous updates.**Actualización `V[s]`En el lugar (Gauss-Seidel) converge más rápido que en un lugar separado `V_new`El código de producción utiliza en el lugar.
-- **Policy ties.**Si dos acciones tienen el mismo valor Q,`argmax`El sistema de correlación puede romper los vínculos de manera diferente en cada iteración, causando que el control de "estabilidad de política" oscile.
-- **State-space explosion.**DP es`O(|S| · |A|)`Para el análisis de la función, el valor de la función se calcula en un punto de referencia.
+- **忘记处理终止状态。**Para la aplicación de estado de absorción, cuando se actualice el Berman, se seleccionará una mejor acción que no funcione.`if s == terminal: V[s] = 0` realizar la protección¬¬¬
+- **上确界范数与 L2 收敛。**Uso `max |V_new - V|`, y no el valor medio. La teoría de la garantía se dirige a la cantidad de valores de la definición anterior.
+- **原地更新与同步更新。**Originalmente actualizada`V[s]`(Gauss-Seidel) Comparado con el uso independiente `V_new`字典(Jacobi)收更快──生产代码使用原地更新──
+- **策略中的并列值。**Si los dos movimientos tienen el mismo valor de Q,`argmax`Cada ronda puede adoptar diferentes métodos de tratamiento de la situación plana, haciendo que la estrategia estabilice el control y vuelva a oscillar.
+- **状态空间爆炸。**La complejidad de cada ronda de análisis es:$O(\lvert S \rvert \cdot \lvert A \rvert)$, se aplica a más de 107 estados.
 
-## Usalo
+## 实际应用(Use It)
 
-En 2026, DP es la línea de base de corrección y el bucle interno de los planificadores:
+En 2026, el DP es la línea de base correcta, también es el ciclo interno del planificador:
 
-| Use case | Method |
+| 使用场景 | 方法 |
 |----------|--------|
-| Solve a small tabular MDP exactly | Value iteration (simpler) or policy iteration (fewer outer steps) |
-| Verify a Q-learning / PPO implementation | Compare to DP-optimal V* on a toy environment |
-| Model-based RL (Phase 9 · 10) | Bellman backup on a learned transition model |
-| Planning in AlphaZero / MuZero | Monte Carlo Tree Search = async Bellman backup |
-| Offline RL (CQL, IQL) | Conservative Q-iteration — DP with a penalty on OOD actions |
+| 精确求解小型表格 MDP | 价值迭代（更简单）或策略迭代（外层步骤更少） |
+| 验证 Q 学习 / PPO 实现 | 在玩具环境中与 DP 的最优 $V^{\ast}$ 比较 |
+| 基于模型的强化学习（阶段 9 · 10） | 在学到的转移模型上进行贝尔曼备份 |
+| AlphaZero / MuZero 中的规划 | 蒙特卡洛树搜索 = 异步贝尔曼备份 |
+| 离线强化学习（CQL、IQL） | 保守 Q 迭代：对分布外（Out-of-distribution，OOD）动作施加惩罚的 DP |
 
-Cada vez que alguien dice "la función de valor óptimo", se refiere a "el punto fijo DP".`V*`o `Q*`en un periódico, imagínate este bucle.
+Cada vez que alguien dice que es la función de valor óptimo, se refiere a que es el punto inactivo del PD.$V^{\ast}$O $Q^{\ast}$时,就想想这个循环.
 
-## Envío
+## 交付成果(Envío)
 
-Salvo como`outputs/skill-dp-solver.md`¿Qué es esto ?
+保存为                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `outputs/skill-dp-solver.md`¿Qué es esto ?
 
 ```markdown
 ---
 name: dp-solver
-description: Solve a small tabular MDP exactly via policy iteration or value iteration. Report convergence behavior.
+description: 通过策略迭代或价值迭代精确求解小型表格 MDP，并报告收敛行为。
 version: 1.0.0
 phase: 9
 lesson: 2
 tags: [rl, dynamic-programming, bellman]
 ---
 
-Given an MDP with a known model, output:
+给定模型已知的 MDP，输出：
 
-1. Choice. Policy iteration vs value iteration. Reason tied to |S|, |A|, γ.
-2. Initialization. V_0, starting policy. Convergence sensitivity.
-3. Stopping. Sup-norm tolerance ε. Expected number of sweeps.
-4. Verification. V*(s_0) computed exactly. Greedy policy extracted.
-5. Use. How this baseline will be used to debug/evaluate sampling-based methods.
+1. 选择。采用策略迭代还是价值迭代，结合 |S|、|A|、γ 说明理由。
+2. 初始化。给出 V_0、初始策略，以及收敛对初始化的敏感性。
+3. 停止条件。给出上确界范数容差 ε 和预计扫描轮数。
+4. 验证。精确计算 V*(s_0)，并提取贪心策略。
+5. 用途。说明如何用这一基线调试或评估基于采样的方法。
 
-Refuse to run DP on state spaces > 10⁷. Refuse to claim convergence without a sup-norm check. Flag any γ ≥ 1 on an infinite-horizon task as a guarantee violation.
+拒绝在超过 10⁷ 个状态的空间上运行 DP。没有上确界范数检查时，拒绝声称已收敛。将无限时域任务中的任何 γ ≥ 1 标记为违反收敛保证。
 ```
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy.**Ejecutar la iteración de valor en la 4×4 GridWorld con `γ ∈ {0.9, 0.99}`¿ Cuántas barradas hasta ?`max |ΔV| < 1e-6`¿ Impresión ?`V*`como una cuadrícula 4×4.
-2. **Medium.**Comparación de la iteración de la política vs iteración de valor en la *estocástica* GridWorld (probabilidad de deslizamiento `0.1`Contar: barridos, tiempo del reloj de la pared, final `V*(0,0)`¿Cuál converge más rápido en iteraciones?
-3. **Hard.**Construir una iteración de política modificada: en la etapa de evaluación, ejecutar sólo `k`Se desliza en lugar de convergir.`V*(0,0)`error vs `k`por`k ∈ {1, 2, 5, 10, 50}`¿Qué le dice la curva sobre la compensación entre evaluación y mejora?
+1. **简单。**En 4×4 网格世界中取 $\gamma \in \lbrace 0.9, 0.99 \rbrace$运行价值代──需要多少轮扫描才满足 $\max \lvert \Delta V \rvert < 10^{-6}$¿ Quiere decir ?$V^{\ast}$打印为4×4 网格──
+2. **中等。**En el mundo de la información, la información se puede encontrar en el sitio web de la empresa.`0.1`)¬ la cantidad de turnos de análisis estadísticos, el tiempo real y el final$V^{\ast}(0,0)$¿Qué tipo de cantidad de veces por generación se mide más rápido en función del consumo real?
+3. **困难。**构建修改策略 代代: evaluación 时只扫描 $k$轮, en lugar de 代至收对$k \in \lbrace 1, 2, 5, 10, 50 \rbrace$ dibujo $V^{\ast}(0,0)$误差随 $k$¿Cómo se puede evaluar la evolución de la evolución?
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Policy iteration | "DP algorithm" | Alternating evaluation (`V^π`) and improvement (greedy `π` w.r.t. `V^π`) until the policy stops changing. |
-| Value iteration | "Faster DP" | Bellman optimality backup applied in one sweep; converges to `V*` geometrically. |
-| Bellman operator | "The recursion" | `(T V)(s) = max_a Σ P (r + γ V(s'))`; a `γ`-contraction in sup-norm. |
-| Contraction | "Why DP converges" | Any operator `T` with `\|\|T x - T y\|\| ≤ γ \|\|x - y\|\|` has a unique fixed point. |
-| GPI | "Everything is DP" | Generalized Policy Iteration: any method driving `V` and `π` to mutual consistency. |
-| Synchronous update | "Jacobi-style" | Use old `V` throughout a sweep; cleanly analyzable but slower. |
-| In-place update | "Gauss-Seidel-style" | Use `V` as it's being updated; converges faster in practice. |
+| 策略迭代（Policy Iteration） | “DP 算法” | 交替评估（$V^\pi$）与改进（相对于 $V^\pi$ 的贪心 $\pi$），直到策略不再变化。 |
+| 价值迭代（Value Iteration） | “更快的 DP” | 一轮扫描应用贝尔曼最优性备份，以几何速度收敛到 $V^{\ast}$。 |
+| 贝尔曼算子（Bellman Operator） | “递推关系” | $(T V)(s) = \max_a \sum P (r + \gamma V(s'))$；上确界范数下的 $\gamma$-压缩映射。 |
+| 压缩映射（Contraction） | “DP 为什么收敛” | 满足 $\lVert T x - T y \rVert \le \gamma \lVert x - y \rVert$ 的算子 $T$ 具有唯一不动点。 |
+| 广义策略迭代（GPI） | “一切都是 DP” | 使 $V$ 与 $\pi$ 趋于相互一致的任意方法。 |
+| 同步更新（Synchronous Update） | “Jacobi 风格” | 一轮扫描始终使用旧 $V$，易于分析，但较慢。 |
+| 原地更新（In-place Update） | “Gauss-Seidel 风格” | 使用正在更新的 $V$，实践中收敛更快。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Sutton & Barto (2018). Ch. 4 — Dynamic Programming](http://incompleteideas.net/book/RLbook2020.pdf) la presentación canónica de la iteración de políticas y la iteración de valores.
-- [Bertsekas (2019). Reinforcement Learning and Optimal Control](http://www.athenasc.com/rlbook.html) tratamiento riguroso de los argumentos de cartografía de contracción.
-- [Puterman (2005). Markov Decision Processes](https://onlinelibrary.wiley.com/doi/book/10.1002/9780470316887) la iteración de las políticas modificadas y su análisis de convergencia.
-- [Howard (1960). Dynamic Programming and Markov Processes](https://mitpress.mit.edu/9780262582300/dynamic-programming-and-markov-processes/) el documento original de iteración de la política.
-- [Bertsekas & Tsitsiklis (1996). Neuro-Dynamic Programming](http://www.athenasc.com/ndpbook.html) el puente desde el DP hasta el aproximado-DP / RL profundo utilizado en cada lección posterior.
+- [Sutton 与 Barto（2018）：第 4 章，动态规划](http://incompleteideas.net/book/RLbook2020.pdf)El tema es el tema de la estrategia.
+- [Bertsekas（2019）：《强化学习与最优控制》](http://www.athenasc.com/rlbook_athena.html)El estudio de la información sobre la información sobre la información y la información sobre la información sobre la información y la información sobre la información.
+- [Puterman（2005）：《马尔可夫决策过程》](https://onlinelibrary.wiley.com/doi/book/10.1002/9780470316887)La política de la política de cambio y la política de cambio
+- [Howard（1960）：《动态规划与马尔可夫过程》](https://mitpress.mit.edu/9780262582300/dynamic-programming-and-markov-processes/)El primer trabajo que se propuso fue el de la estrategia.
+- [Bertsekas 与 Tsitsiklis（1996）：《神经动态规划》](http://www.athenasc.com/ndpbook.html)El aprendizaje de la DP en profundidad es la base de cada curso posterior.

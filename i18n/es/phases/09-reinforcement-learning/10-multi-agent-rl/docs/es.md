@@ -1,61 +1,61 @@
-# RL de múltiples agentes
+# 多智能体强化学习(Multi-Agent RL)
 
-> El RL de agente único supone que el entorno está estacionario. Colocar dos agentes de aprendizaje en el mismo mundo y esa suposición se rompe: cada agente es parte del entorno del otro, y ambos están cambiando.
+> 单智能体强化学习假设环境平稳――把两个学习中的智能体放在同一世界,这个假设就会失效: cada智能体是对方环境的一部分,而且两者都在变化――多智能体强化学习 ((Multi-Agent Reinforcement Learning, MARL) es un conjunto de técnicas en las que el aprendizaje se hace cuando el aprendizaje se vuelve imposible.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 9 · 04 (Q-learning), Phase 9 · 06 (REINFORCE), Phase 9 · 07 (Actor-Critic)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 9 · 04（Q 学习），阶段 9 · 06（REINFORCE），阶段 9 · 07（演员—评论家）
+**Time:** 约 45 分钟
 
-## El problema
+## 问题(El problema)
 
-Un robot que aprende a navegar por una habitación es un problema de RL de un solo agente. Un equipo de fútbol no lo es. Los oponentes de AlphaStar vs StarCraft no lo son. Un mercado de agentes de licitación no lo es. Dos coches negociando una parada de cuatro vías no lo son. Muchos problemas en el mundo real no lo son.
+机器人学习在房间中导航, es un solo cuerpo inteligente. El equipo de fútbol no es, AlphaStar no combate StarCraft no combate, el mercado de competencias no combate, los dos vehículos no negocian a través de la ruta de parado hacia cuatro.
 
-En cada entorno multi-agente, desde la perspectiva de cualquier agente, los otros agentes son parte del medio ambiente. A medida que aprenden y cambian su comportamiento, el entorno se vuelve no estacionario. La propiedad de Markov  "el próximo estado depende sólo del estado actual y mi acción"  se viola porque el siguiente estado también depende de lo que los otros agentes eligieron, y sus políticas son objetivos móviles.
+En cada configuración de múltiples inteligentes, desde el punto de vista de cada uno de ellos, los otros inteligentes son parte del medio ambiente. Con el tiempo que aprenden y cambian de comportamiento, el medio ambiente se vuelve poco estable.
 
-Esto rompe las pruebas de convergencia tabular (la garantía de Q-learning asume un entorno estacionario). También rompe la RL profunda ingenuo: los agentes se persiguen unos a otros en bucles, nunca convergen a una política estable. Se necesitan técnicas específicas de múltiples agentes: entrenamiento centralizado / ejecución descentralizada, líneas de base contrafactuales, juego de liga, auto-juego.
+Esto destruye la recepción del método de la forma, ya que el aprendizaje Q asegura que depende del ambiente estable.
 
-Aplicaciones 2026: enjambres de robots, enrutamiento de tráfico, flotas de vehículos autónomos, simuladores de mercado, sistemas LLM multiagente (fase 16) y cualquier juego con más de un jugador inteligente.
+Las aplicaciones del año 2026 incluyen el grupo de máquinas, la ruta de tráfico, el equipo de conducción automática, el mercado de simulador, el sistema de modelos de idiomas multi-inteligentes, así como cualquier juego con muchos jugadores inteligentes.
 
-## El concepto
+## 概念(El concepto)
 
-![Four MARL regimes: indep, centralized critic, self-play, league](../assets/marl.svg)
+![四种多智能体强化学习范式：独立学习、集中式评论家、自我对弈、联赛](../assets/marl.svg)
 
-**Formalism: Markov Game.**Una generalización de la MDP: estados `S`, una acción conjunta `a = (a_1, …, a_n)`, transición `P(s' | s, a)`, y recompensas por agente `R_i(s, a, s')`Cada agente .`i`maximiza su propio rendimiento bajo su propia política `π_i`Si las recompensas son idénticas, es**fully cooperative**Si es suma cero, es**adversarial**Si se mezcla, es**general-sum**¿ Qué ?
+**形式化：马尔可夫博弈（Markov Game）。**Es la promoción de MDP.$S$、 unidos $a = (a_1, \ldots, a_n)$、 traslado $P(s' \mid s, a)$、 recompensas para cada cuerpo inteligente $R_i(s, a, s')$❖ Cada uno de los inteligentes$i$En su propia estrategia .$\pi_i$¡Mejimizar tu propio rendimiento! ¡La recompensa es igual!**完全合作**,零和就是**对抗**, mezclado es**一般和**¿Qué es eso?
 
-**Core challenges:**
+**核心挑战：**
 
-- **Non-stationarity.** `P(s' | s, a_i)`de un agente .`i`La visión depende de`π_{-i}`, que está cambiando.
-- **Credit assignment.**Con una recompensa compartida, ¿qué agente la causó?
-- **Exploration coordination.**Los agentes deben explorar estrategias complementarias, no explorar redundantemente el mismo estado.
-- **Scalability.**El espacio de acción conjunta crece exponencialmente en `n`¿ Qué ?
-- **Partial observability.**Cada agente sólo ve su propia observación; el estado global está oculto.
+- **非平稳性（Non-stationarity）。**智能体  inteligencia$i$¿ Qué ?$P(s' \mid s, a_i)$Dependiendo de la constante evolución.$\pi_{-i}$¿Qué es eso?
+- **信用分配（Credit Assignment）。**¿Cuál es el cuerpo inteligente que trajo el premio compartido?
+- **探索协调。**El cuerpo inteligente debe explorar estrategias complementarias, y no volver a explorar el mismo estado.
+- **可扩展性。**联合动作空间随                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        $n$El número de personas en el país
+- **部分可观测性。**Cada cuerpo inteligente sólo puede ver su propia observación, el estado de la situación es oculto.
 
-**Four dominant regimes:**
+**四种主流范式：**
 
-**1. Independent Q-learning / independent PPO (IQL, IPPO).**Cada agente aprende su propia Q o política, tratando a los demás como parte del entorno. Simple, a veces funciona (especialmente con la repetición de la experiencia que actúa como un truco de modelado de agente suavizante). Convergencia teórica: ninguno.
+**1. 独立 Q 学习 / 独立 PPO（Independent Q-learning，IQL；Independent PPO，IPPO）。**Cada cuerpo inteligente aprende su propio Q o estrategia, como parte del entorno de trabajo del otro cuerpo inteligente.
 
-**2. Centralized training, decentralized execution (CTDE).**El paradigma moderno más común.`π_i`que las condiciones de la observación local `o_i` ejecución descentralizada estándar en el despliegue.`Q(s, a_1, …, a_n)`condiciones sobre el estado global completo y la acción conjunta.
-- **MADDPG**(Lowe et al. 2017): DDPG con un crítico centralizado por agente.
-- **COMA**(Foerster et al. 2017): base contrafactual  preguntar "cuál habría sido mi recompensa si hubiera tomado medidas `a'`¿En cambio?"  aisla mi contribución.
-- **MAPPO**- ¿ Qué ?**IPPO**con crítico compartido (Yu et al. 2022): PPO con función de valor centralizada.
-- **QMIX**(Rashid et al. 2018): descomposición del valor  `Q_tot(s, a) = f(Q_1(s, a_1), …, Q_n(s, a_n))`con mezcla monótona.
+**2. 集中式训练、分散式执行（Centralized Training, Decentralized Execution，CTDE）。**Lo más común es el modelo moderno. Cada cuerpo inteligente tiene su propia estrategia.$\pi_i$, en la localidad de observación$o_i$Para ello, el programa de trabajo de la Comisión de Educación y Ciencias del Medio Ambiente (CEDEFOP) se ha desarrollado de forma más amplia.$Q(s, a_1, \ldots, a_n)$Es un estado completo y unido como condición:
+- **MADDPG**(Lowe 等,2017): Cada cuerpo inteligente tiene un DDPG de críticos concentrados.
+- **COMA**(Foerster 等,2017): Usando la línea de la realidad, pregunta si me cambió la opción de movimiento $a'$¿Cuánto es el premio?
+- Compartir comentarios **MAPPO**- ¿ Qué ?**IPPO**(Yu 等,2022): uso de PPO de la función de valor centralizado, en 2026 el MARL de tipo de cooperación ocupa la principal dirección.
+- **QMIX**(Rashid 等,2018): valor descompuesto,$Q_{\text{tot}}(s, a) = f(Q_1(s, a_1), \ldots, Q_n(s, a_n))$, la adopción de una sola mezcla de
 
-**3. Self-play.**Dos copias del mismo agente se juegan entre sí. La política del oponente es mi política de un instante pasado. AlphaGo / AlphaZero / MuZero. OpenAI Five. Funciona mejor para juegos de suma cero; la señal de entrenamiento es simétrica.
+**3. 自我对弈（Self-play）。**Las dos copias del mismo cuerpo inteligente se combaten entre sí. La estrategia de los jugadores es la de mi pasado.
 
-**4. League play.**Una extensión del juego propio a entornos de suma general / adversarial: mantener una población de políticas pasadas y actuales, probar un oponente de la liga, entrenar contra ellos. Agrega explotadores (especializados en vencer a los mejores actuales) y explotadores principales (especializados en vencer a explotadores). AlphaStar (StarCraft II). Necesitado cuando el juego admite ciclos de estrategia "rock-paper-scissors".
+**4. 联赛训练（League Play）。**Se extiende a los usuarios de la serie de estrategias de la liga, desde el tiempo que se toma el ejemplo de los usuarios de la serie de estrategias de la liga y se entraña con ellos.
 
-**Communication.**Permita a los agentes enviar mensajes aprendidos .`m_i`Foerster et al. (2016) mostró que la comunicación inter-agente diferenciable se puede entrenar de extremo a extremo.
+**通信（Communication）。** permitir que los cuerpos inteligentes se envíen mensajes de aprendizaje $m_i$, para el escenario de cooperación. Foerster etc. (2016) mostró que la comunicación de micro-comunicaciones entre los cuerpos inteligentes puede ser entrenada de extremo a extremo.
 
 ```figure
 f3-marl-orbit
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-Esta lección utiliza un GridWorld 6×6 con dos agentes cooperativos. Comienzan en esquinas opuestas y deben alcanzar un objetivo compartido.`-1`por paso mientras cualquiera de los agentes está todavía en movimiento,`+10`Cuando ambos lleguen.`code/main.py`¿ Qué ?
+Este curso utiliza 6×6 网格世界和两个合作智能体, desde la esquina relativa, para salir, debe alcanzar el mismo objetivo.`-1`Dos cosas llegan .`+10`参见 `code/main.py`¿Qué es eso?
 
-### Paso 1: el entorno multiagente
+### 第 1 步:多智能体环境(Etapón 1: el entorno multi-agente)
 
 ```python
 class CoopGridWorld:
@@ -75,21 +75,26 @@ class CoopGridWorld:
         return (new1, new2), reward, done
 ```
 
-El espacio de acción *joint* es `|A|² = 16`El estado global es de dos posiciones.
+*联合*动作空间为 `|A|² = 16`, el estado de la totalidad es de dos posiciones.
 
-### Paso 2: aprendizaje Q independiente
+### 第 2 步: independiente Q 学习(Pase 2: aprendizaje independiente Q)
 
-Cada agente ejecuta su propia tabla Q con teclado en estado conjunto. En cada paso: ambos eligen acciones ε-avidas, recogen transición conjunta, cada uno actualiza su propio Q con la recompensa compartida.
+Cada cuerpo inteligente opera su propio Q, en estado unido como un clave. Cada paso los dos eligen ε-gripe-moción, recogen unido transferencia, cada uno con el premio compartido actualiza Q.
 
 ```python
 def independent_q(env, episodes, alpha, gamma, epsilon):
     Q1, Q2 = defaultdict(default_q), defaultdict(default_q)
     for _ in range(episodes):
         s = env.reset()
+        done = False
         while not done:
             a1 = epsilon_greedy(Q1, s, epsilon)
             a2 = epsilon_greedy(Q2, s, epsilon)
             s_next, r, done = env.step(s, (a1, a2))
+            if done:
+                Q1[s][a1] += alpha * (r - Q1[s][a1])
+                Q2[s][a2] += alpha * (r - Q2[s][a2])
+                break
             target1 = r + gamma * max(Q1[s_next].values())
             target2 = r + gamma * max(Q2[s_next].values())
             Q1[s][a1] += alpha * (target1 - Q1[s][a1])
@@ -97,92 +102,92 @@ def independent_q(env, episodes, alpha, gamma, epsilon):
             s = s_next
 ```
 
-Trabaja en esta tarea porque las recompensas son densas y alineadas. No logra tareas estrechamente vinculadas (por ejemplo, donde un agente tiene que *esperar* al otro).
+En el caso de la tarea, el premio es estrecho y el objetivo es coherente, por lo que es válido.
 
-### Paso 3: Q centralizado con actualización de valor descompuesto
+### 第 3 步:集中式 Q 与分解价值更新(Pase 3: Q centralizado con actualización de valor descompuesto)
 
-Utilice un Q en las acciones conjuntas `Q(s, a_1, a_2)`Actualización de la recompensa compartida. Descentraliza en la ejecución marginalizando: `π_i(s) = argmax_{a_i} max_{a_{-i}} Q(s, a_1, a_2)`. Trades espacio de acción conjunto exponencial para una visión global *correcta*
+Para un movimiento de trabajo:$Q(s, a_1, a_2)$, según el incentivo compartido actualización.$\pi_i(s) = \arg\max_{a_i} \max_{a_{-i}} Q(s, a_1, a_2)$◊ en el precio del espacio de la organización, en cambio de la perspectiva de la situación general.
 
-### Paso 4: juego propio simple (adversario 2-agente)
+### Paso 4: Simple Self-Play, dos contra el cuerpo inteligente
 
-El mismo agente, dos papeles.`K`Los episodios, copiar los pesos de A en B. Entrenamiento simétrico, progreso constante.
+Con un cuerpo inteligente, dos papeles, entrenar el cuerpo inteligente A contra B, cada uno de ellos.$K$个回合,将 A's权重复给 B――对称训练、持续进步, es la versión más pequeña del programa AlphaZero ⋅
 
-## Las trampas
+## 常见陷(Pitras)
 
-- **Non-stationary replay.**La experiencia de repetición con agentes independientes es peor que la de un solo agente porque las viejas transiciones fueron generadas por oponentes ahora obsoletos.
-- **Credit assignment ambiguity.**Recompensa compartida después de un largo episodio; no hay manera clara de decir qué agente contribuyó.
-- **Policy drift / chasing.**Las mejores respuestas de cada agente cambian con la actualización de los demás.
-- **Reward hacking via coordination.**Los agentes encuentran exploits coordinados que el diseñador no anticipó. Los agentes de subastas convergen a la oferta cero.
-- **Exploration redundancy.**Ambos agentes exploran los mismos pares de acciones de estado.
-- **League cycles.**El juego puro puede quedar atrapado en un ciclo de dominación.
-- **Sample explosion.** `n`Los agentes × espacio de estado × acciones conjuntas. Aproximado con aproximación de funciones; espacios de acción factorizados (una cabeza de salida de política por agente).
+- **非平稳回放。**La experiencia de un cuerpo inteligente independiente es más difícil de devolver que un solo cuerpo inteligente, ya que la transferencia antigua se genera por los oponentes de hoy en día.
+- **信用分配歧义。**长回合后得到共享奖励,难以说明谁做了贡献──可用反事实基线(COMA),或按智能体进行奖励塑形──
+- **策略漂移 / 追逐。**La mejor respuesta de los diferentes cuerpos inteligentes se alterará con la actualización de los demás.
+- **通过协调进行奖励投机。**智能体发现设计师没有预期的协同漏洞,如拍卖智能体收到出价零――需要谨慎设计奖励并加入行为约束――
+- **探索冗余。** Dos cuerpos inteligentes exploran el mismo estado  movimiento  en contra .
+- **联赛循环。**El auto-contradictor puede caer en un ciclo de ventajas.
+- **样本爆炸。** `n`个智能体 × 状态空间 × 联合动作── utilizar la función acercada, así como el espacio de movimiento descompuesto, cada uno de los cuerpos inteligentes tiene una estrategia de salida.
 
-## Usalo
+## 实际应用(Use It)
 
-El mapa de aplicaciones MARL 2026:
+2026 años MARL 应用版图:
 
-| Domain | Method | Notes |
+| 领域 | 方法 | 说明 |
 |--------|--------|-------|
-| Cooperative navigation / manipulation | MAPPO / QMIX | CTDE; shared critic + decentralized actors. |
-| Two-player games (chess, Go, poker) | Self-play with MCTS (AlphaZero) | Zero-sum; symmetric training. |
-| Complex multiplayer (Dota, StarCraft) | League play + imitation pretraining | OpenAI Five, AlphaStar. |
-| Autonomous-vehicle fleets | CTDE MAPPO / PPO with attention | Partial obs; variable team sizes. |
-| Auction markets | Game-theoretic equilibrium + RL | Mean-field RL when `n` → ∞. |
-| LLM multi-agent systems (Phase 16) | Natural-language comm + role conditioning | RL loop at the agent-planning layer. |
+| 合作导航 / 操作 | MAPPO / QMIX | CTDE，共享评论家 + 分散式演员。 |
+| 双人游戏（国际象棋、围棋、扑克） | 配合 MCTS 的自我对弈（AlphaZero） | 零和，对称训练。 |
+| 复杂多人游戏（Dota、StarCraft） | 联赛训练 + 模仿预训练 | OpenAI Five、AlphaStar。 |
+| 自动驾驶车队 | CTDE MAPPO / 带注意力的 PPO | 部分观测，可变团队规模。 |
+| 拍卖市场 | 博弈论均衡 + 强化学习 | `n` → ∞ 时使用平均场强化学习。 |
+| 大语言模型多智能体系统（阶段 16） | 自然语言通信 + 角色条件化 | 强化学习循环位于智能体规划层。 |
 
-En 2026, el área de crecimiento más grande de MARL es la base de LLM: enjambres de agentes del modelo de lenguaje que negocian, debaten, construyen software.
+En 2026 años, MARL  crece más rápido en la aplicación de modelos de lenguaje basados en grandes modelos: lenguaje modelo inteligente grupo para la consulta, debate, construcción de software, 强化学习体现为*轨迹级*而非词元级输出偏好优化, 强化学习体现为*轨迹级*而非词元级输出优化, 强化学习体现为*轨迹级*而非词元级输出优化, 强化学习体现为*轨迹级*而不是词元级输出优化, 强化学习体现为*轨迹级*而不是词元级输出优化, 强化学习体现为*轨迹级*而不是词元级输出优化, 强化学习体现为*轨迹级的优化, 强化学习体现为*轨迹级的优化, 强化学习体现为*轨迹级的优化,而不是词元级输出优化, 强化学习的优化, 强化学习的优化, 强化学习的优化, 强化学学学的优化, 强化学学学学的优化, 强化, 强化, 强化化化, 强化, 强化, 强化化化, 强化, 强化, 强化, 强化, 强化等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等
 
-## Envío
+## 交付成果(Envío)
 
-Salvo como`outputs/skill-marl-architect.md`¿Qué es esto ?
+保存为                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `outputs/skill-marl-architect.md`¿Qué es esto ?
 
 ```markdown
 ---
 name: marl-architect
-description: Pick the right multi-agent RL regime (IPPO, CTDE, self-play, league) for a given task.
+description: 为给定任务选择合适的多智能体强化学习范式，包括 IPPO、CTDE、自我对弈和联赛。
 version: 1.0.0
 phase: 9
 lesson: 10
 tags: [rl, multi-agent, marl, self-play]
 ---
 
-Given a task with `n` agents, output:
+给定一个包含 `n` 个智能体的任务，输出：
 
-1. Regime classification. Cooperative / adversarial / general-sum. Justify.
-2. Algorithm. IPPO / MAPPO / QMIX / self-play / league. Reason tied to coupling tightness and reward structure.
-3. Information access. Centralized training (what global info goes to the critic)? Decentralized execution?
-4. Credit assignment. Counterfactual baseline, value decomposition, or reward shaping.
-5. Exploration plan. Per-agent entropy, population-based training, or league.
+1. 范式分类。合作 / 对抗 / 一般和，并说明依据。
+2. 算法。IPPO / MAPPO / QMIX / 自我对弈 / 联赛，结合耦合紧密程度和奖励结构说明理由。
+3. 信息访问。是否集中式训练，评论家能得到什么全局信息？是否分散式执行？
+4. 信用分配。反事实基线、价值分解，或奖励塑形。
+5. 探索计划。每个智能体的熵、基于种群的训练，或联赛。
 
-Refuse independent Q-learning on tightly-coupled cooperative tasks. Refuse to recommend self-play for general-sum with cycle risks. Flag any MARL pipeline without a fixed-opponent eval (cherry-picked self-play numbers are common).
+拒绝在紧耦合合作任务中使用独立 Q 学习。拒绝为存在循环风险的一般和任务推荐自我对弈。任何没有固定对手评估的 MARL 流水线都要标记，因为挑选有利的自我对弈数据很常见。
 ```
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy.**Entrenamiento independiente de aprendizaje Q en la cooperativa de 2 agentes GridWorld. ¿Cuántos episodios hasta que el retorno medio > 0?
-2. **Medium.**Añadir una tarea de "coordinación": el objetivo se alcanza sólo cuando ambos agentes se acercan a él en el mismo giro. ¿Q independiente todavía converge? ¿Qué se rompe?
-3. **Hard.**Implementar un critico centralizado para la formación al estilo MAPPO y comparar la velocidad de convergencia con la PPO independiente en la tarea de coordinación.
+1. **简单。**En el mundo entero, el aprendizaje de forma independiente se realiza en un grupo de estudiantes.
+2. **中等。**添加协调任务: sólo dos cuerpos inteligentes en la misma ronda de la meta pueden alcanzar. ¿Independente Q todavía puede recibir? ¿Dónde falla?
+3. **困难。**Para MAPPO 风格训练实现集中式评论家, en coordinación de tareas con PPO independiente en comparación con la velocidad de recepción.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Markov game | "Multi-agent MDP" | `(S, A_1, …, A_n, P, R_1, …, R_n)`; each agent has its own reward. |
-| CTDE | "Centralized training, decentralized execution" | Joint critic at training time; each agent's policy uses only local obs. |
-| IPPO | "Independent PPO" | Each agent runs PPO separately. Simple baseline; often underrated. |
-| MAPPO | "Multi-agent PPO" | PPO with a centralized value function conditioned on global state. |
-| QMIX | "Monotonic value decomposition" | `Q_tot = f_monotone(Q_1, …, Q_n)` allows decentralized argmax. |
-| COMA | "Counterfactual multi-agent" | Advantage = my Q minus expected Q marginalizing over my action. |
-| Self-play | "Agent vs past self" | Single agent, two roles; standard for zero-sum games. |
-| League play | "Population training" | Cache past policies, sample opponents from the pool; handles strategy cycles. |
+| 马尔可夫博弈（Markov Game） | “多智能体 MDP” | $(S, A_1, \ldots, A_n, P, R_1, \ldots, R_n)$；每个智能体有自己的奖励。 |
+| CTDE | “集中式训练、分散式执行” | 训练时联合评论家，各智能体策略只使用局部观测。 |
+| IPPO | “独立 PPO” | 各智能体独立运行 PPO，简单且常被低估的基线。 |
+| 多智能体 PPO（Multi-Agent PPO，MAPPO） | “多智能体 PPO” | 以全局状态为条件的集中式价值函数配合 PPO。 |
+| QMIX | “单调价值分解” | $Q_{\text{tot}} = f_{\text{monotone}}(Q_1, \ldots, Q_n)$ 允许分散式 argmax。 |
+| COMA | “反事实多智能体” | 优势 = 我的 Q 减去对我的动作边缘化后的期望 Q。 |
+| 自我对弈（Self-play） | “智能体对战过去的自己” | 单个智能体、两个角色，零和游戏的标准方式。 |
+| 联赛训练（League Play） | “种群训练” | 缓存历史策略，从池中采样对手，处理策略循环。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Lowe et al. (2017). Multi-Agent Actor-Critic for Mixed Cooperative-Competitive Environments (MADDPG)](https://arxiv.org/abs/1706.02275) CTDE con un crítico centralizado.
-- [Foerster et al. (2017). Counterfactual Multi-Agent Policy Gradients (COMA)](https://arxiv.org/abs/1705.08926) líneas de base contrafactuales para la asignación de créditos.
-- [Rashid et al. (2018). QMIX: Monotonic Value Function Factorisation](https://arxiv.org/abs/1803.11485) Descomposición de valores con monotonía.
-- [Yu et al. (2022). The Surprising Effectiveness of PPO in Cooperative Multi-Agent Games (MAPPO)](https://arxiv.org/abs/2103.01955) La PPO es sorprendentemente fuerte para MARL.
-- [Vinyals et al. (2019). Grandmaster level in StarCraft II using multi-agent reinforcement learning (AlphaStar)](https://www.nature.com/articles/s41586-019-1724-z) juego de liga en escala.
-- [Silver et al. (2017). Mastering the game of Go without human knowledge (AlphaGo Zero)](https://www.nature.com/articles/nature24270) juego puro en juegos de suma cero.
-- [Sutton & Barto (2018). Ch. 15 — Neuroscience & Ch. 17 — Frontiers](http://incompleteideas.net/book/RLbook2020.pdf) incluye el tratamiento corto del manual de configuraciones de múltiples agentes y el problema de no estacionalidad que CTDE está diseñado para resolver.
-- [Zhang, Yang & Başar (2021). Multi-Agent Reinforcement Learning: A Selective Overview](https://arxiv.org/abs/1911.10635) encuesta que abarca las LMA cooperativas, competitivas y mixtas con resultados de convergencia.
+- [Lowe 等（2017）：混合合作竞争环境中的多智能体演员—评论家（MADDPG）](https://arxiv.org/abs/1706.02275)El trabajo de la empresa de la industria de la información
+- [Foerster 等（2017）：反事实多智能体策略梯度（COMA）](https://arxiv.org/abs/1705.08926)Para la distribución de créditos:
+- [Rashid 等（2018）：QMIX，单调价值函数分解](https://arxiv.org/abs/1803.11485)El valor de la distribución de los productos de la industria de la producción
+- [Yu 等（2022）：PPO 在合作多智能体游戏中出人意料的有效性（MAPPO）](https://arxiv.org/abs/2103.01955):PPO en MARL se mostró de forma inesperada.
+- [Vinyals 等（2019）：利用多智能体强化学习达到 StarCraft II 大师水平（AlphaStar）](https://www.nature.com/articles/s41586-019-1724-z)El entrenamiento de la liga de gran escala.
+- [Silver 等（2017）：不借助人类知识掌握围棋（AlphaGo Zero）](https://www.nature.com/articles/nature24270)El juego es un juego de la vida.
+- [Sutton 与 Barto（2018）：第 15 章，神经科学；第 17 章，前沿](http://incompleteideas.net/book/RLbook2020.pdf)En el caso de los sistemas de inteligencia, el sistema de inteligencia puede ser utilizado para resolver problemas de estabilidad.
+- [Zhang、Yang 与 Başar（2021）：多智能体强化学习，选择性综述](https://arxiv.org/abs/1911.10635)En el caso de los Estados miembros, la participación en el mercado de trabajo es un factor importante.

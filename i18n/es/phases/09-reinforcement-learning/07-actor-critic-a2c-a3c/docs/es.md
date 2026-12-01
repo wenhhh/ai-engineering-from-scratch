@@ -1,67 +1,75 @@
-# Actrices y críticos  A2C y A3C
+# 演员评论家:A2C y A3C(Actor-Crítico  A2C y A3C)
 
-> ReINFORCE es ruidoso.`V̂(s)`, restar de la vuelta, y usted obtiene una ventaja que tiene la misma expectativa pero mucho menor varianza. Eso es actor-crítica. A2C lo ejecuta sincrónicamente; A3C lo ejecuta a través de hilos. Ambos son el modelo mental para cada método moderno de RL profundo.
+> REINFORCE  ruido muy grande 😇加入学习 $\hat{V}(s)$Los críticos, y la reducción de los comentarios, obtienen las mismas expectativas y las diferencias mucho más bajas de ventajas.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 9 · 04 (TD Learning), Phase 9 · 06 (REINFORCE)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 9 · 04（TD 学习），阶段 9 · 06（REINFORCE）
+**Time:** 约 75 分钟
 
-## El problema
+## 问题(El problema)
 
-Vanilla ReINFORCE funciona, pero su variación es terrible.`G_t`puede oscilar sobre un factor de 10 entre episodios.`∇ log π`y la media produce un estimador de gradientes que toma miles de episodios para mover la póliza a la misma distancia que podrías moverla con muchas menos actualizaciones de DQN.
+Normalmente, la REINFORCE es eficaz, pero la situación es muy mala.$G_t$En diferentes contextos, el ruido puede ser más de 10 veces mayor.$\nabla \log \pi$De nuevo, el estimador de gradiente obtenido requiere miles de ciclos para que la estrategia se mueva con una pequeña cantidad de DQN a la misma distancia.
 
-La variación proviene del uso de resultados crudos. Si restas una línea de base `b(s_t)` cualquier función de estado, incluyendo un valor aprendido  la expectativa es inmutable y la varianza disminuye.`V̂(s_t)`Ahora la cantidad multiplicándose`∇ log π`es la * ventaja*:
+方差来自使用原始回报──减去基线 $b(s_t)$, es decir, cualquier función de estado, incluyendo el valor de la información adquirida, la expectativa no cambiará, la diferencia disminuirá.$\hat{V}(s_t)$    $\nabla \log \pi$相乘的量就是*优势(Vantaje) *:
 
-`A(s, a) = G - V̂(s)`
+```math
+A(s, a) = G - \hat{V}(s)
+```
 
-Una acción es buena si produjo un rendimiento superior al promedio; mala si está por debajo. REINFORCE con un crítico aprendido es *actor-crítico*. El crítico le da al actor un maestro de baja variación. Este es cada método de política profunda después de 2015 (A2C, A3C, PPO, SAC, IMPALA).
+El movimiento produce un retorno superior al nivel medio, bueno, bajo al nivel medio, bajo. El REINFORCE de los comentaristas es el "A* actores  comentadores  comentadores                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  
 
-## El concepto
+## 概念(El concepto)
 
-![Actor-critic: policy net plus value net, TD residual as advantage](../assets/actor-critic.svg)
+![演员—评论家：策略网络加价值网络，以 TD 残差作为优势](../assets/actor-critic.svg)
 
-**Two networks, one shared loss:**
+**两个网络，一个共同损失：**
 
-- **Actor** `π_θ(a | s)`La política. Muestras para actuar.
-- **Critic** `V_φ(s)`Estimativas de retorno esperado del estado.`(V_φ(s) - target)²`¿ Qué ?
+- **演员（Actor）** $\pi_\theta(a \mid s)$• estrategia, mediante la adopción de acciones, mediante la formación de la estrategia.
+- **评论家（Critic）** $V_\phi(s)$Estimativa de la expectativa de retorno del estado, mediante minimización$(V_\phi(s) - \text{target})^2$訓練── hace mucho tiempo.
 
-**The advantage.**Dos formularios estándar:
+**优势。**两种标准形式:
 
-- *Vantaje de la MC:* `A_t = G_t - V_φ(s_t)`- Inparcial, mayor variación.
-- *Vantaje de la TD:* `A_t = r_{t+1} + γ V_φ(s_{t+1}) - V_φ(s_t)`. Prejuicios (usados `V_φ`), una varianza mucho menor.`δ_t`¿ Qué ?
+- *MC 优势:* $A_t = G_t - V_\phi(s_t)$无偏,方差较高
+- *TD 优势:* $A_t = r_{t+1} + \gamma V_\phi(s_{t+1}) - V_\phi(s_t)$有偏,因为使用 $V_\phi$, pero la diferencia es menor.$\delta_t$¿Qué es eso?
 
-**n-step advantage.**Interpolar entre los dos:
+**n 步优势（n-step Advantage）。**Entre los dos valores:
 
-`A_t^{(n)} = r_{t+1} + γ r_{t+2} + … + γ^{n-1} r_{t+n} + γ^n V_φ(s_{t+n}) - V_φ(s_t)`
+```math
+A_t^{(n)} = r_{t+1} + \gamma r_{t+2} + \ldots + \gamma^{n-1} r_{t+n} + \gamma^n V_\phi(s_{t+n}) - V_\phi(s_t)
+```
 
-`n = 1`es TD puro. `n = ∞`La mayoría de las implementaciones utilizan `n = 5`para Atari, `n = 2048`para el PPO en MuJoCo.
+$n = 1$Es puramente TD,$n = \infty$Es el primer programa de la serie de televisión de la serie.$n = 5$, MuJoCo 上的 PPO Uso $n = 2048$¿Qué es eso?
 
-**Generalized Advantage Estimation (GAE).**Schulman et al. (2016) propuso una media ponderada exponencialmente sobre todas las ventajas de n-pasos:
+**广义优势估计（Generalized Advantage Estimation，GAE）。**Schulman等(2016) propuso a todos los n 步优势做指数加权平均:
 
-`A_t^{GAE} = Σ_{l=0}^{∞} (γλ)^l δ_{t+l}`
+```math
+A_t^{\text{GAE}} = \sum_{l=0}^{\infty} (\gamma \lambda)^l \delta_{t+l}
+```
 
-con`λ ∈ [0, 1]`- ¿ Qué ?`λ = 0`es TD (baja varianza, alto sesgo). `λ = 1`es MC (alta varianza, imparcial). `λ = 0.95`es el 2026 de la tune  por defecto hasta que la dial de sesgo / variación es donde lo desea.
+Entre ellos $\lambda \in [0, 1]$¿Qué es eso?$\lambda = 0$• la capacidad de la empresa para desarrollar un sistema de gestión de la información y de la información;$\lambda = 1$En el caso de los Estados Unidos, el número de personas que se encuentran en el mercado de la información es de aproximadamente un millón.$\lambda = 0.95$Es el valor de 2026; ajuste hasta que el peso necesario se alcance.
 
-**A2C: synchronous advantage actor-critic.**Recolectar`T`pasos de la otra parte `N`En el juego de juego, el juego de juego es un juego de juego paralelo.
+**A2C：同步优势演员—评论家（Advantage Actor-Critic）。**Desde$N$个并行环境各收集 $T$步, calcular cada paso ventaja, actualizar a los actores y críticos en el conjunto de la cantidad, y luego repetir.
 
-**A3C: asynchronous advantage actor-critic.**Mnih et al. (2016). Spawn `N`Cada trabajador calcula los gradientes localmente en su propio despliegue, luego los aplica sincrónicamente a un servidor de parámetros compartido. No se necesita buffer de repetición  los trabajadores se descorregan ejecutando diferentes trayectorias. A3C demostró que se puede entrenar en CPUs a escala. En 2026, A2C basado en GPU (envases paralelos en lote) domina porque las GPUs quieren lotes grandes.
+**A3C：异步优势演员—评论家（Asynchronous Advantage Actor-Critic）。**Mnih 等(2016) propuso── iniciación $N$个工作线程, cada uno de ellos ejecuta un ambiente. Cada trabajo线程 se aplica en su propio trayecto en su propio computador.
 
-**The combined loss.**
+**组合损失。**
 
-`L(θ, φ) = -E[ A_t · log π_θ(a_t | s_t) ]  +  c_v · E[(V_φ(s_t) - G_t)²]  -  c_e · E[H(π_θ(·|s_t))]`
+```math
+L(\theta, \phi) = -\mathbb{E}[ A_t \cdot \log \pi_\theta(a_t \mid s_t) ] + c_v \cdot \mathbb{E}[(V_\phi(s_t) - G_t)^2] - c_e \cdot \mathbb{E}[H(\pi_\theta(\cdot \mid s_t))]
+```
 
-Tres términos: pérdida de la política, regresión de valor, bonificación de entropía. `c_v ~ 0.5`¿ Qué ?`c_e ~ 0.01`son puntos de partida canónicos.
+Tres elementos son la pérdida de la estrategia, el retorno de valor y la recompensa.`c_v ~ 0.5`¿Qué es esto?`c_e ~ 0.01`Es un clásico valor de inicio.
 
 ```figure
 actor-critic
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: un crítico
+### 第 1 步:评论家(Pase 1: un crítico)
 
-Crítico lineal `V_φ(s) = w · features(s)`actualizada con MSE:
+Usar el medio de error de cuadrado, MSE)$V_\phi(s) = w \cdot \text{features}(s)$¿Qué es esto ?
 
 ```python
 def critic_update(w, x, target, lr):
@@ -72,11 +80,11 @@ def critic_update(w, x, target, lr):
     return v_hat
 ```
 
-En un entorno tabular el crítico converge en unos cientos de episodios. En Atari, reemplaza al crítico lineal con un compartimento de CNN trunk + valor cabeza.
+En el ambiente de presentación, los críticos reciben cientos de comentarios. En Atari, compartimos la CNN con el principal valor añadido de la producción.
 
-### Paso 2: ventaja de n-paso
+### Se trata de un proceso de desarrollo de la tecnología de la información.
 
-Dado el rollout de longitud `T`y una final sin salida .`V(s_T)`¿Qué es esto ?
+给定长度为 $T$de la trayectoria, así como de los últimos pasos de la actividad$V(s_T)$¿Qué es esto ?
 
 ```python
 def compute_advantages(rewards, values, gamma=0.99, lam=0.95, last_value=0.0):
@@ -91,9 +99,9 @@ def compute_advantages(rewards, values, gamma=0.99, lam=0.95, last_value=0.0):
     return advantages, returns
 ```
 
-`returns`es el objetivo crítico. `advantages`es lo que se multiplica `∇ log π`¿ Qué ?
+`returns`Es el objetivo del comentarista;`advantages`Usado para venir con$\nabla \log \pi$¿Qué pasa?
 
-### Paso 3: actualización combinada
+### Se trata de un proceso de actualización de la información.
 
 ```python
 for step_i, (x, a, _r, probs) in enumerate(traj):
@@ -110,88 +118,88 @@ for step_i, (x, a, _r, probs) in enumerate(traj):
             theta[i][j] += lr_a * adv * grad_logpi * x[j]
 ```
 
-En política, una implementación por actualización, tasas de aprendizaje separadas para actores y críticos.
+ Adopta el mismo método, cada trayectoria actualizada una vez, actores y críticos utilizan el índice de aprendizaje independiente
 
-### Paso 4: paralelación (A3C vs. A2C)
+### Paso 4:并行化,A3C y A2C
 
-- **A3C:**¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ Qué bien !`N`Cada uno ejecuta su propio env y su propio pase hacia adelante. Periódicamente empuje actualizaciones de gradiente a un maestro compartido. No hay cerraduras en el maestro  carreras están bien, sólo añaden ruido.
-- **A2C:**¿ Qué ?`N`Env instancias en un solo proceso, apilar las observaciones en un `[N, obs_dim]`Batch, batch forward pass, batch backward pass. mayor utilización de GPU, determinista, más fácil de razonar.
+- **A3C：** Inicio $N$个线程, su propio funcionamiento ambiente y su propio desarrollo, regularmente hacia el compartimiento principal de los puntos de distribución de la escala actualización.
+- **A2C：**En un proceso único$N$个环境实例,将观测堆叠为 `[N, obs_dim]`批量前向、批量反向传播──GPU utilization rate higher,具有确定性,也更易分析,是2026年的默认方案──
 
-Nuestro código de juguete es un hilo único para la claridad; reescribir a lotes de A2C es tres líneas de numpy.
+Para ser más fácil de entender, el código de juguete se utiliza en un único tramo; se cambia para el lote A2C sólo se necesita tres líneas de numpy.
 
-## Las trampas
+## 常见陷(Pitras)
 
-- **Critic bias before actor gradient.**Si el crítico es aleatorio, su línea de base no es informativa y usted está entrenando en ruido puro. Calentar al crítico durante unos cientos de pasos antes de activar el gradiente de política, o utilizar una tasa de aprendizaje de actores lenta.
-- **Advantage normalization.**Normaliza las ventajas a cero promedio/unidad-std por lote. Estabiliza el entrenamiento masivamente a un costo cercano a cero.
-- **Shared trunk.**Utilice un extractor de características compartidas para actores y críticos en entradas de imagen. cabezas separadas. Las características compartidas son de viaje libre en ambas pérdidas.
-- **On-policy contract.**A2C reutiliza datos para exactamente una actualización. Más y su gradiente es sesgado (corrección de muestreo de importancia es lo que agrega PPO).
-- **Entropy collapse.**Sin ...`c_e > 0`La política se vuelve casi determinista en unos cientos de actualizaciones y deja de explorar.
-- **Reward scale.**Las magnitudes de ventaja dependen de la escala de recompensa. Normaliza las recompensas (por ejemplo, la división de run-std) para magnitudes de gradiente consistentes en las tareas.
+- **演员梯度之前的评论家偏差。** Criticador si es casual, la base de la línea no tiene información, es equivalente a entrenar en puro ruido
+- **优势归一化。**Cada lote se clasificará en un valor medio de cero, unidad de diferencia de estándar, casi sin aumentar el coste, pero con un entrenamiento de estabilidad considerable.
+- **共享主干。**图像输入下, los actores y los críticos utilizan el extractor de características compartidas 独立输出头.
+- **同策略约定。**Cada dato de A2C sólo puede actualizarse una vez más.
+- **熵坍缩。**No hay .$c_e > 0$Cuando la estrategia se actualiza cientos de veces, se acaba de determinar, y se deja de explorar.
+- **奖励尺度。** La amplitud de ventajas depende de la escala de la recompensa
 
-## Usalo
+## 实际应用(Use It)
 
-A2C/A3C rara vez son la elección final en 2026 pero son la arquitectura que todo más tarde refinará:
+En 2026 muy pocos elegían A2C/A3C, pero los métodos posteriores estaban en proceso de mejorar su estructura:
 
-| Method | Relation to A2C |
+| 方法 | 与 A2C 的关系 |
 |--------|----------------|
-| PPO | A2C + clipped importance ratio for multi-epoch updates |
-| IMPALA | A3C + V-trace off-policy correction |
-| SAC (Phase 9 · 07) | Off-policy A2C with a soft-value critic (next lesson) |
-| GRPO (Phase 9 · 12) | A2C without the critic — group-relative advantage |
-| DPO | A2C collapsed into a preference-ranking loss, no sampling |
-| AlphaStar / OpenAI Five | A2C with league training + imitation pre-training |
+| PPO | A2C 加裁剪的重要性比率，支持多轮更新 |
+| IMPALA | A3C 加 V-trace 离策略修正 |
+| SAC（阶段 9 · 07） | 带软价值评论家的离策略 A2C（下一课） |
+| GRPO（阶段 9 · 12） | 去掉评论家的 A2C，使用组相对优势 |
+| DPO | 将 A2C 化为偏好排序损失，无需采样 |
+| AlphaStar / OpenAI Five | A2C 加联赛训练与模仿预训练 |
 
-Si ves "vantaj" en un artículo de 2026, piensa en actor-crítica.
+En el artículo de 2026 verá las ventajas, y debería pensar en los actores y los críticos.
 
-## Envío
+## 交付成果(Envío)
 
-Salvo como`outputs/skill-actor-critic-trainer.md`¿Qué es esto ?
+保存为                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `outputs/skill-actor-critic-trainer.md`¿Qué es esto ?
 
 ```markdown
 ---
 name: actor-critic-trainer
-description: Produce an A2C / A3C / GAE configuration for a given environment, with advantage estimation and loss weights specified.
+description: 为给定环境生成 A2C / A3C / GAE 配置，明确优势估计与损失权重。
 version: 1.0.0
 phase: 9
 lesson: 7
 tags: [rl, actor-critic, gae]
 ---
 
-Given an environment and compute budget, output:
+给定环境和计算预算，输出：
 
-1. Parallelism. A2C (GPU batched) vs A3C (CPU async) and the number of workers.
-2. Rollout length T. Steps per env per update.
-3. Advantage estimator. n-step or GAE(λ); specify λ.
-4. Loss weights. `c_v` (value), `c_e` (entropy), gradient clip.
-5. Learning rates. Actor and critic (separate if using).
+1. 并行方式。A2C（GPU 批量）或 A3C（CPU 异步），以及工作线程数。
+2. 轨迹长度 T。每次更新、每个环境收集的步数。
+3. 优势估计器。n 步或 GAE(λ)，明确 λ。
+4. 损失权重。`c_v`（价值）、`c_e`（熵）、梯度裁剪。
+5. 学习率。演员和评论家的学习率；若独立设置则分别给出。
 
-Refuse single-worker A2C on environments with horizon > 1000 (too on-policy, too slow). Refuse to ship without advantage normalization. Flag any run with `c_e = 0` and observed entropy < 0.1 as entropy-collapsed.
+时域超过 1000 的环境中，拒绝单工作线程 A2C，因为过度依赖同策略采样且太慢。没有优势归一化时拒绝交付。若 `c_e = 0` 且观测熵 < 0.1，标记为熵坍缩。
 ```
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy.**Entraen actor-crítico con ventaja MC (`G_t - V(s_t)`Comparar la eficiencia de la muestra con la línea de referencia de REINFORCE con el promedio de funcionamiento de la lección 06.
-2. **Medium.**Cambiar a la ventaja residual TD (`r + γ V(s') - V(s)`¿Cuánto disminuye la variación de los lotes de ventajas?
-3. **Hard.**Implementar GAE(λ).`λ ∈ {0, 0.5, 0.9, 0.95, 1.0}`¿Dónde está el punto de equilibrio de la variación/previación para esta tarea?
+1. **简单。**En el mundo de 4×4, con MC 优势 $(G_t - V(s_t))$                                                                                                                                                                                                                                                              
+2. **中等。**改用 TD                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          $(r + \gamma V(s') - V(s))$¿Cuánto ha disminuido la diferencia de ventajas de cada lote?
+3. **困难。**实现 GAE(λ),扫描 $\lambda \in \lbrace 0, 0.5, 0.9, 0.95, 1.0 \rbrace$¿Cuál es el mejor punto de desviación para la tarea?
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Actor | "The policy net" | `π_θ(a\|s)`, updated by policy gradient. |
-| Critic | "The value net" | `V_φ(s)`, updated by MSE regression to returns / TD targets. |
-| Advantage | "How much better than average" | `A(s, a) = Q(s, a) - V(s)` or its estimators. Multiplier for `∇ log π`. |
-| TD residual | "δ" | `δ_t = r + γ V(s') - V(s)`; one-step advantage estimate. |
-| GAE | "The interpolation knob" | Exponentially weighted sum of n-step advantages, parameterized by `λ`. |
-| A2C | "Synchronous actor-critic" | Batched across envs; one gradient step per rollout. |
-| A3C | "Async actor-critic" | Worker threads push gradients to a shared param server. Original paper; less common in 2026. |
-| Bootstrap | "Use V at the horizon" | Truncate the rollout, add `γ^n V(s_{t+n})` to close the sum. |
+| 演员（Actor） | “策略网络” | $\pi_\theta(a \mid s)$，通过策略梯度更新。 |
+| 评论家（Critic） | “价值网络” | $V_\phi(s)$，通过对回报 / TD 目标做 MSE 回归更新。 |
+| 优势（Advantage） | “比平均好多少” | $A(s, a) = Q(s, a) - V(s)$ 或其估计器，用来乘以 $\nabla \log \pi$。 |
+| TD 残差（TD Residual） | “δ” | $\delta_t = r + \gamma V(s') - V(s)$；单步优势估计。 |
+| 广义优势估计（GAE） | “插值旋钮” | n 步优势的指数加权和，由 $\lambda$ 参数化。 |
+| 优势演员—评论家（A2C） | “同步演员—评论家” | 跨环境组成批量，每段轨迹做一次梯度更新。 |
+| 异步优势演员—评论家（A3C） | “异步演员—评论家” | 工作线程向共享参数服务器推送梯度；原始论文的方法，2026 年较少使用。 |
+| 自举（Bootstrap） | “在时域末端使用 V” | 截断轨迹，加上 $\gamma^n V(s_{t+n})$ 补足求和。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Mnih et al. (2016). Asynchronous Methods for Deep Reinforcement Learning](https://arxiv.org/abs/1602.01783) A3C, el papel original de actores críticos sincronizados.
-- [Schulman et al. (2016). High-Dimensional Continuous Control Using Generalized Advantage Estimation](https://arxiv.org/abs/1506.02438) GAE.
-- [Sutton & Barto (2018). Ch. 13 — Actor-Critic Methods](http://incompleteideas.net/book/RLbook2020.pdf) fundamentos; emparejar esto con el capítulo 9 sobre aproximación de funciones cuando el crítico es una red neuronal.
-- [Espeholt et al. (2018). IMPALA](https://arxiv.org/abs/1802.01561) escalable y distribuido de actores críticos con corrección fuera de la política de V-trace.
-- [OpenAI Baselines / Stable-Baselines3](https://stable-baselines3.readthedocs.io/) implementaciones de producción A2C/PPO que valgan la pena leer.
-- [Konda & Tsitsiklis (2000). Actor-Critic Algorithms](https://papers.nips.cc/paper/1786-actor-critic-algorithms) el resultado de convergencia fundamental para la descomposición actor-crítica en dos escalas.
+- [Mnih 等（2016）：深度强化学习的异步方法](https://arxiv.org/abs/1602.01783)A3C, el primer grupo de actores
+- [Schulman 等（2016）：使用广义优势估计进行高维连续控制](https://arxiv.org/abs/1506.02438)¿Qué es eso?
+- [Sutton 与 Barto（2018）：第 13 章，演员—评论家方法](http://incompleteideas.net/book/RLbook2020.pdf)La base teórica: el comentario para la red neuronal, debe ser un punto de referencia para el capítulo 9.
+- [Espeholt 等（2018）：IMPALA](https://arxiv.org/abs/1802.01561):带 V-trace 离策略修正的可扩展分布式演员评论家──
+- [OpenAI Baselines / Stable-Baselines3](https://stable-baselines3.readthedocs.io/)La producción de la clase A2C/PPO 
+- [Konda 与 Tsitsiklis（2000）：演员—评论家算法](https://papers.nips.cc/paper/1786-actor-critic-algorithms)El resultado de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la cuadro de la evaluación de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuento de la cuento.
