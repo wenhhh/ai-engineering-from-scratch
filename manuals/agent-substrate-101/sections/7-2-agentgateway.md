@@ -1,69 +1,69 @@
-# agentgateway with Substrate
+# agentgateway 与 Substrate
 
-> agentgateway can be the dataplane of Substrate, the dataplane inside the kagent distribution, or a gateway behind an egress rule, and only the third selects models and tools.
+> agentgateway 既可以作为 Substrate 的数据面、kagent 发行版内部的数据面，也可以作为部署在出站规则之后的独立网关——只有第三种位置才能选择模型和工具。
 
-A colleague tells you that all agent traffic goes through agentgateway, so you can limit which models an agent calls. The first half is true in some clusters. The second half depends on where agentgateway is in the path. It can be in three places, and each place decides different things.
+有同事告诉你，所有 agent 流量都经过 agentgateway，因此你可以限制 agent 能调用哪些模型。前半句在某些集群里是对的，但后半句完全取决于 agentgateway 处于请求路径中的哪个位置。它可以出现在三个地方，每个地方负责裁决完全不同的事情。
 
-When you finish this section, you can name the place that agentgateway has in a cluster. You can also say what the egress policy of Substrate can express, and when you need a second gateway behind it.
+读完本节后，你可以判断 agentgateway 在集群中所处的位置，也能说明 Substrate 出站策略能表达什么、以及何时需要在它后面再部署第二层网关。
 
 ```figure
 id: fig-7-2
 kind: flow
-title: three places for agentgateway
-claim: In places A and B agentgateway enforces the Substrate policy, and only in place C does it read model and tool traffic.
-caption: Each row is one request path, read left to right. Indigo boxes are the Substrate dataplane. The bold line under a row says what agentgateway decides in that place. The dashed box is a gateway that you deploy yourself. From capture/lab/G-dataplane, capture/lab/K-kagent, capture/lab/summary/network-x86.json, and the agentgateway source at v1.7.0.
+title: agentgateway 的三个位置
+claim: 在位置 A 与 B 中，agentgateway 只执行 Substrate 策略；只有在位置 C 中，它才会读取模型与工具流量。
+caption: 每行表示一条请求路径，从左向右阅读。靛蓝色方框为 Substrate 数据面。每行下方的粗体文字说明 agentgateway 在该位置做出的决策。虚线方框表示由你自己部署的网关。数据来自 capture/lab/G-dataplane、capture/lab/K-kagent、capture/lab/summary/network-x86.json 以及 agentgateway v1.7.0 源码。
 ```
 
-| Place | Who installs it | What it decides | What we ran |
+| 位置 | 由谁安装 | 它负责裁决什么 | 我们的实测内容 |
 |---|---|---|---|
-| A. The dataplane of Substrate | you, with one `ate-setup` flag | ingress identity, the egress policy, credential injection | the full comparison with Envoy |
-| B. The dataplane in the kagent distribution | the kagent installer | the same as A | 98 kagent turns through it |
-| C. A model or MCP gateway behind egress | you, as your own workload | models, tools, budgets | a model gateway with two mock models, over TLS, on both dataplanes |
+| A. Substrate 的数据面 | 你，通过一条 `ate-setup` 参数 | 入站身份、出站策略、凭据注入 | 与 Envoy 的完整对比测试 |
+| B. kagent 发行版中的数据面 | kagent 安装器 | 与 A 相同 | 经由它跑通了 98 个 kagent 轮次 |
+| C. 出站之后的模型或 MCP 网关 | 你，作为你自己的工作负载 | 模型、工具、预算 | 部署带两个模拟模型的模型网关，在两个数据面上经 TLS 完成实测 |
 
-## Place A: the dataplane of Substrate
+## 位置 A：Substrate 的数据面 {#s-agentgateway-place-a-the-dataplane-of-substrate}
 
-Substrate has two proxies in every request path: `atenet-router` for ingress and `atenet-egress` for egress. The proxy binary in both is Envoy by default. Pass `--atenet-dataplane=agentgateway` to `ate-setup`, and both run agentgateway {{code}}.
+Substrate 在每条请求路径中都有两个代理：`atenet-router` 负责入站，`atenet-egress` 负责出站。两者默认的代理二进制文件是 Envoy。向 `ate-setup` 传入 `--atenet-dataplane=agentgateway`，两者就会改用 agentgateway {{code}}。
 
-We switched a running cluster from Envoy to agentgateway with that flag. The command took 32 s and ended with exit code 0. We did not need a new cluster.
+我们使用该参数把一个运行中的集群从 Envoy 切换到了 agentgateway。命令耗时 32 s 并以退出码 0 结束，不需要重建集群。
 
-**We measured** both dataplanes on an x86 server guest with 16 vCPU and 23 GB, one sample each at idle. The router and the egress gateway used about 38 MB in 2 containers with agentgateway. They used about 91 MB in 5 containers with Envoy.
+**我们实测**了 x86 服务器客户机（16 vCPU、23 GB）上两个数据面在空闲时的内存（各采样一次）。路由器与出站网关在 agentgateway 上以 2 个容器共占约 38 MB，而在 Envoy 上以 5 个容器共占约 91 MB。
 
-Our short verdict has four parts.
+我们的简短结论包含四点：
 
-- **Lighter.** Two containers do the work of five, with less than half the idle memory.
-- **Ingress clients are authenticated.** A client with no certificate got the TLS alert `certificate required`. A client with an allowed identity got 200.
-- **The interception CA private key is in the dataplane container.** With Envoy, only a sidecar holds that key.
-- **The egress gateway logs at debug level.** It prints the headers of every request. An injected credential never appeared in the log. A custom header that the actor set itself did appear, in clear text.
+- **更轻量。**用两个容器完成五个容器的工作，空闲内存不到一半。
+- **会认证入站客户端。**无证书的客户端收到 TLS 告警 `certificate required`；携带允许身份的客户端返回 200。
+- **拦截 CA 私钥就在数据面容器里。**而在 Envoy 上，只有独立的 sidecar 容器持有该私钥。
+- **出站网关默认以 debug 级别输出日志。**它会打印每条请求的请求头。注入的凭据从未出现在日志中，但 actor 自己设置的自定义请求头以明文出现在日志里。
 
-Choose agentgateway when memory on each node matters to you. Before production, lower the log level, and decide if you accept the key in the proxy container. [The dataplane choice](#s-the-dataplane-choice) has the full comparison, row by row.
+当每台节点的内存占用对你很关键时，选择 agentgateway。上生产前，务必调低日志级别，并评估是否能接受私钥放在代理容器内。[数据面选型](#s-the-dataplane-choice) 给出了逐项完整对比。
 
-The log level is one variable on the egress Deployment, and the installer sets it to `debug`.
+日志级别由出站 Deployment 上的一个环境变量控制，安装器默认将其设为 `debug`。
 
 ```bash
 kubectl -n ate-system set env deploy/atenet-egress RUST_LOG=info
 ```
 
-**We measured** 100 requests from one actor at each level, on a second x86 server guest (16 vCPU, 23 GB), in one run. Each request had a custom header and an `Authorization` header with test values. At `debug` the gateway wrote 4,380 lines and 1,590,006 bytes, and 200 lines held the value of the custom header. At `info` it wrote 100 lines and 46,300 bytes, and no line held a header value. At `warn` it wrote nothing. All 300 requests returned 200.
+**我们实测**了同一客户机（16 vCPU、23 GB）上单个 actor 在每个日志级别分别发送 100 条请求的日志输出（各一次运行）。每条请求均携带一个自定义请求头与测试值的 `Authorization` 请求头。在 `debug` 级别下，网关写出 4,380 行、1,590,006 字节，其中 200 行包含自定义请求头的值；在 `info` 级别下，写出 100 行、46,300 字节，不含任何请求头值；在 `warn` 级别下无任何输出。所有 300 条请求均返回 200。
 
-The change does not last. After the next `ate-setup deploy ate-system` run, the Deployment had `RUST_LOG=debug` again. Set it after each installer run, or in the tool that applies your manifests.
+这一改动不会持久化。下次运行 `ate-setup deploy ate-system` 后，Deployment 又会变回 `RUST_LOG=debug`。请在每次运行安装器后重新设置它，或交给你的清单部署工具维护。
 
-## Place B: the dataplane inside the kagent distribution
+## 位置 B：kagent 发行版内部的数据面 {#s-agentgateway-place-b-the-dataplane-inside-the-kagent-distribution}
 
-kagent installs its own distribution of Substrate, as [kagent 1.0 on Substrate](#s-kagent-on-substrate) shows. In that distribution agentgateway was the only dataplane that we saw. Our cluster ran agentgateway v1.7.0 in `atenet-router` and in `atenet-egress` {{run}}. The values that the kagent installer passes to the Substrate charts name no dataplane {{kagent}}. The charts themselves are not in the kagent repository, so we could not check them for an Envoy option.
+正如 [Substrate 上的 kagent 1.0](#s-kagent-on-substrate) 所示，kagent 安装了自己的 Substrate 发行版。在该发行版中，agentgateway 是我们唯一看到的数据面——我们的集群在 `atenet-router` 与 `atenet-egress` 中运行的都是 agentgateway v1.7.0 {{run}}。kagent 安装器传给 Substrate chart 的参数值里并未指定数据面 {{kagent}}，而那些 chart 本身不在 kagent 仓库中，因此我们无法确认它们是否提供 Envoy 选项。
 
-One cost of this dataplane is specific to credentials. The gateway, agentgateway v1.7.0, keeps each fetched credential for 300 seconds. So a rotated Secret can take up to 5 minutes to reach requests {{agentgateway}}. With Envoy and the bundled provider, the next request gets the new value.
+该数据面有一项与凭据相关的特定代价：agentgateway v1.7.0 会将每次拉取的凭据缓存 300 秒，因此轮换后的 Secret 最多可能需要 5 分钟才会反映到请求上 {{agentgateway}}；而使用 Envoy 搭配内置提供方时，下一条请求就能拿到新值。
 
-**We measured** this in place A, on a second x86 server guest (16 vCPU, 23 GB), with three changes of one Secret on each dataplane. On agentgateway the upstream saw the new value after 280.5, 200.9, and 100.6 s. On Envoy it took 1.0, 1.0, and 1.6 s. No request failed on either one. The code is the same in place B, so plan for the same 5 minutes there. [Credential injection](#s-credential-injection) has the run.
+**我们实测**了第二台 x86 服务器客户机（16 vCPU、23 GB）上位置 A 两个数据面各自三次 Secret 变更。在 agentgateway 上，上游分别在 280.5、200.9 与 100.6 s 后看到新值；在 Envoy 上，仅耗时 1.0、1.0 与 1.6 s。两边均无请求失败。位置 B 运行的是同一套代码，因此请在那里也按同样的 5 分钟窗口做规划。[凭据注入](#s-credential-injection) 记录了该运行。
 
-We saw the same two costs as in place A. The egress gateway ran with `RUST_LOG=debug`, and 3,376 of its 4,199 log lines in 3 minutes were debug lines. The CA private key was mounted in its container.
+我们在位置 B 也看到了与位置 A 相同的两项代价：出站网关以 `RUST_LOG=debug` 运行（3 分钟内 4,199 行日志中有 3,376 行为 debug 日志），且 CA 私钥直接挂载在其容器内。
 
-We also saw the same ingress authentication. A plain pod with no certificate could not reach an actor.
+同时我们也验证了相同的入站认证：一个没有证书的普通 Pod 无法触达任何 actor。
 
 ```listing
-title: the router of the kagent distribution refuses a pod with no certificate
+title: kagent 发行版的路由器拒绝无证书 Pod
 source: capture/lab/K-kagent/parallel/ingress-probe.txt
 lang: text
-note: The probe ran from a pod in the default namespace. Three more lines of this namespace are cut.
+note: 从 default 命名空间中的 Pod 发起的探测。该命名空间另有三行输出已截去。
 ---
 from namespace default:
 http://atenet-router.ate-system.svc:80/ code=000 curl_exit=7 Failed to connect to atenet-router.ate-system.svc port 80 after 3 ms: Could not connect to server
@@ -73,28 +73,28 @@ https://atenet-router.ate-system.svc:8444/ code=000 curl_exit=56 OpenSSL SSL_rea
 …
 ```
 
-Ports 80 and 8081 refused the connection. Ports 443 and 8444 asked for a client certificate. The Session actor stayed `ACTOR_STATE_SUSPENDED` through the probe.
+80 与 8081 端口拒绝连接，443 与 8444 端口要求客户端证书。整个探测期间，Session actor 始终保持 `ACTOR_STATE_SUSPENDED`。
 
-kagent itself has no agentgateway configuration. kagent writes an egress policy for each actor into the Substrate API, and the dataplane enforces that policy. So place B gives kagent the same policy that place A gives you, and no more.
+kagent 本身并不直接配置 agentgateway：它只是通过 Substrate API 为每个 actor 写入一份出站策略，由数据面负责执行。因此位置 B 给 kagent 提供的能力与位置 A 给你的完全相同，不多也不少。
 
-## Place C: a gateway that actors call
+## 位置 C：actor 调用的网关 {#s-agentgateway-place-c-a-gateway-that-actors-call}
 
-You will read that a policy can say which models, tools, or other agents an actor can call. At v1.0.0, the egress policy of Substrate has no field for any of them. This table is the whole policy.
+你可能会看到资料说策略可以规定 actor 能调用哪些模型、工具或其他 agent。在 v1.0.0 中，Substrate 的出站策略没有任何字段能表达这些内容。下表就是策略的全部能力边界。
 
-| The egress policy can | The egress policy cannot |
+| 出站策略能做到 | 出站策略做不到 |
 |---|---|
-| allow a host name, exact or with one wildcard label | allow or deny a model name |
-| allow a port on that host | allow or deny one tool of an MCP server |
-| choose `http`, `https` with interception, or `tlsPassthrough` | set a token budget or a rate limit |
-| replace one request header with a Secret value or an Actor JWT | inspect a prompt or an answer |
+| 放行精确主机名或带一个通配符标签的主机名 | 允许或拒绝某个模型名称 |
+| 放行该主机上的指定端口 | 允许或拒绝 MCP 服务器的某个工具 |
+| 选择 `http`、带拦截的 `https` 或 `tlsPassthrough` | 设置 token 预算或速率限制 |
+| 将某个请求头替换为 Secret 值或 Actor JWT | 检查提示词或回答内容 |
 
-The configuration of the egress gateway shows the same limit. Each route has one policy, `substrateEgress`, and one kind of backend, `dynamic`. A dynamic backend is the host that the actor asked for. The file has no model backend and no MCP route.
+出站网关的实际配置印证了同样的边界：每条路由只有一个 `substrateEgress` 策略以及一种后端类型 `dynamic`。动态后端即 actor 请求的目标主机，配置文件里既没有模型后端，也没有 MCP 路由。
 
 ```listing
-title: the request policy of the agentgateway egress gateway
+title: agentgateway 出站网关的请求策略
 source: capture/lab/G-dataplane/agentgateway/10-atenet-egress-agentgateway-substrate-config.yaml
 lang: yaml
-note: The listeners above this route and the credential provider settings below it are cut.
+note: 该路由上方的监听器与下方的凭据提供方配置已截去。
 ---
 …
         - backends:
@@ -107,26 +107,26 @@ note: The listeners above this route and the credential provider settings below 
 …
 ```
 
-agentgateway as a product can do the rest. Its model gateway mode routes requests to model providers and applies budgets, load balancing, and failover. Its MCP gateway mode federates tools from MCP servers {{agentgateway}}. Neither mode is configured in the Substrate dataplane, in place A or in place B.
+agentgateway 作为独立产品确实能做其余的事：它的模型网关模式可以将请求路由到模型提供方并施加预算、负载均衡与故障转移；它的 MCP 网关模式可以聚合来自多个 MCP 服务器的工具 {{agentgateway}}。只是无论在位置 A 还是位置 B，Substrate 数据面都没有启用这两个模式。
 
-To use those modes, deploy a second agentgateway as your own workload and put it behind the egress gateway:
+要使用这些能力，请将第二个 agentgateway 作为你自己的工作负载部署在出站网关之后：
 
-1. Run agentgateway as a model gateway or an MCP gateway in the cluster.
-2. Write one egress rule that allows only the host and the port of that gateway.
-3. Add a `replaceHeaders` effect with an [Actor JWT](#s-actor-jwts) to that rule, so the gateway knows which actor calls.
-4. Make the gateway verify that token against the issuer of Substrate, and write the model and tool rules there.
+1. 在集群中以模型网关或 MCP 网关模式运行一个独立的 agentgateway。
+2. 编写一条只放行该网关主机名与端口的出站规则。
+3. 为该规则添加携带 [Actor JWT](#s-actor-jwts) 的 `replaceHeaders` 效果，让后端网关知道是哪个 actor 在发起调用。
+4. 让该网关使用 Substrate 的签发方公钥校验令牌，并在其中配置模型与工具权限规则。
 
-The actor can then reach no model host directly, and the second gateway decides what each actor is allowed to call.
+这样一来，actor 无法直接连接任何模型主机，而第二层网关就能精确裁决每个 actor 被允许调用什么。
 
-### What we ran
+### 我们的实测过程 {#s-agentgateway-what-we-ran}
 
-We ran the first two steps of this design, with a model gateway and no real model. The gateway was agentgateway v1.7.0 as a normal Deployment in its own namespace. Two mock backends with an OpenAI-compatible API stood for two providers, and each one logged what it received. The gateway served TLS with a certificate from a private CA that we made with `openssl`.
+我们实测了这套方案的前两步，部署了一个无真实模型的模型网关：将 agentgateway v1.7.0 作为普通 Deployment 运行在独立命名空间中，后端挂载两个兼容 OpenAI API 的模拟服务以代表两个模型提供方，各自记录收到的请求；网关使用我们用 `openssl` 自建私有 CA 签发的证书提供 TLS。
 
 ```listing
-title: the configuration of the model gateway
+title: 模型网关的配置
 source: capture/lab/Q-network/i-model-gateway/gw-tls.yaml
 lang: yaml
-note: The complete file. The two key variables hold test values that we made up.
+note: 完整文件。两个密钥变量中存放的是我们虚构的测试值。
 ---
 config: {}
 llm:
@@ -149,13 +149,13 @@ llm:
       apiKey: $KEY_B
 ```
 
-The actor had one `https` rule for the gateway host. The rule replaced the header `X-Lab` with the value of a Kubernetes Secret. The actor sent a placeholder in that header and in `Authorization`, and it asked for the model `fast`.
+actor 拥有一条针对该网关主机的 `https` 规则，规则将 `X-Lab` 请求头替换为 Kubernetes Secret 的值。actor 在该请求头与 `Authorization` 中都发送了占位符，并请求模型 `fast`。
 
 ```listing
-title: one request from the actor through egress to the model gateway
+title: 从 actor 经出站网关发往模型网关的一次请求
 source: capture/lab/Q-network/i-model-gateway/20-results-agentgateway-private-ca-trusted.txt
 lang: console
-note: One request on the agentgateway dataplane, and the answer for a model name that the gateway does not know. The requests between them are cut. All values are test values that we made up.
+note: 在 agentgateway 数据面上执行的一次请求，以及请求未知模型名时的回答。两者之间的其余请求已截去。所有值均为虚构测试值。
 ---
 $ curl -sS -m 15 --cacert /run/ate/egress-trust-bundle/trust-bundle.pem -w '\ncode=%{http_code} t=%{time_total} verify=%{ssl_verify_result}\n' -H 'content-type: application/json' -H 'Authorization: Bearer placeholder-from-actor' -H 'X-Lab: placeholder-from-actor' -d '{"model":"fast","messages":[{"role":"user","content":"hi"}]}' https://modelgw.model-gw.svc.cluster.local/v1/chat/completions
 exit=0
@@ -166,41 +166,41 @@ code=200 t=0.744791 verify=0
 code=404
 ```
 
-**We measured** this path on a second x86 server guest (16 vCPU, 23 GB), once on each dataplane. The backend `mock-a` received the model `small-1`, the provider key of the gateway, and the Secret value in `X-Lab`. With `"model":"smart"`, the backend `mock-b` received `big-1` and the second provider key. The placeholder of the actor reached no backend, in 0 log lines. A request for `"model":"other"` returned 404 with `model_not_found` from the model gateway.
+**我们实测**了同一客户机（16 vCPU、23 GB）上的这条路径（两个数据面各一次）。后端 `mock-a` 收到了模型名 `small-1`、网关的提供方密钥以及 `X-Lab` 中的 Secret 值；请求 `"model":"smart"` 时，后端 `mock-b` 收到了 `big-1` 与第二个提供方密钥。actor 的占位符在任何后端的 0 行日志中都未出现。请求 `"model":"other"` 时，模型网关返回了 404 与 `model_not_found`。
 
-So the model gateway selects the model, and the egress policy does not. Two keys are in the path, and the actor sends neither. Our mock backend printed both in its reply, so the actor read them there. A real backend must not return a credential.
+由此可见，是模型网关而不是出站策略在挑选模型。路径上存在两把密钥，actor 一把也不需要发送。由于我们的模拟后端把收到的值打印在了响应里，actor 在响应中读到了它们；真实后端绝不能回显任何凭据。
 
-The egress gateway injects the header that identifies the caller. The model gateway replaces `Authorization` with its own provider key. A credential for the model gateway itself must therefore travel in another header. Client authentication on the model gateway, with an Actor JWT, is planned for the next edition.
+出站网关负责注入标识调用方的请求头，而模型网关则会用自己的提供方密钥覆盖 `Authorization`。因此，发往模型网关自身的鉴权凭据必须放在另一个请求头中。在模型网关上启用基于 Actor JWT 的客户端认证计划在下一版实测。
 
-**The private CA failed at first.** With the default install, the request through the `https` rule returned 503 on both dataplanes. The egress gateway verifies the upstream certificate against the system roots of its own container, and it did not know our CA. [TLS interception](#s-tls-interception) has the two error texts and the patch that fixed it. The patch is lost when the installer runs again.
+**私有 CA 一开始就失败了。**在默认安装下，通过 `https` 规则发起的请求在两个数据面上都返回了 503。原因是出站网关用自身容器的系统根证书校验上游证书，并不认识我们的私有 CA。[TLS 拦截](#s-tls-interception) 给出了两条报错文案以及修复补丁；每次重新运行安装器后该补丁都会丢失。
 
-**We measured** the latency on the same guest (16 vCPU, 23 GB), as medians of n=30 or n=10. The request had 60 bytes, and the reply had about 250 bytes.
+**我们实测**了同一客户机（16 vCPU、23 GB）上各路径的延迟中位数（n=30 或 n=10），请求体 60 字节，响应约 250 字节。
 
-| Path | A new connection for each request | One reused connection |
+| 路径 | 每次请求新建连接 | 复用单条连接 |
 |---|---|---|
-| A plain pod to a mock backend, no egress | 4.2 to 4.4 ms | not measured |
-| A plain pod through the TLS model gateway | 14.7 to 14.9 ms | not measured |
-| The actor through egress to a mock backend, `http` rule | 22.8 to 27.5 ms | 9.2 ms on agentgateway, 4.4 ms on Envoy |
-| The actor through egress, `https` rule, to the TLS model gateway | 618 and 690 ms on agentgateway, 614 ms on Envoy | 10.0 ms on agentgateway, 11.9 ms on Envoy |
+| 普通 Pod 直连模拟后端（无出站网关） | 4.2 至 4.4 ms | 未测 |
+| 普通 Pod 经 TLS 模型网关 | 14.7 至 14.9 ms | 未测 |
+| actor 经出站网关到模拟后端（`http` 规则） | 22.8 至 27.5 ms | agentgateway 为 9.2 ms，Envoy 为 4.4 ms |
+| actor 经出站网关（`https` 规则）到 TLS 模型网关 | agentgateway 为 618 与 690 ms，Envoy 为 614 ms | agentgateway 为 10.0 ms，Envoy 为 11.9 ms |
 
-The last row is the one to design for. Each new connection under an `https` rule cost about 0.6 s on both dataplanes. Almost all of it was the TLS handshake with the interception endpoint: 606 of 618 ms on agentgateway, and 600 of 614 ms on Envoy. On a reused connection the same request took 10 to 12 ms. An agent that opens a new HTTPS connection for each model call pays 0.6 s each time. Keep one client with a connection pool for the life of the actor.
+最后一行是架构设计时必须围绕规划的重点。在 `https` 规则下，两个数据面上每次新建连接都要耗费约 0.6 s，其中绝大部分时间花在与拦截端点进行 TLS 握手上（agentgateway 618 ms 中占 606 ms，Envoy 614 ms 中占 600 ms）。而在复用连接上，同一请求仅需 10 至 12 ms。每次调用模型都新建 HTTPS 连接的 agent 每次都会白白支付 0.6 s。请在 actor 的整个生命周期内维护一个带连接池的客户端。
 
-A second cluster ran node tests on the same guest at the same time, so read a difference of a few milliseconds as noise. We have not found yet where the 0.6 s goes inside the handshake. That search, a real model host, a streamed reply, and an MCP gateway are planned for the next edition.
+测试期间，同一台客户机上还并行跑着另一个集群的节点测试，因此几毫秒的差值请视为噪声。我们也尚未查明那 0.6 s 具体花在握手中的哪一步；该排查以及真实模型主机、流式响应与 MCP 网关均计划在下一版补充。
 
-Three limits of the egress gateway apply to this design, and one section proves each:
+出站网关的三条边界同样约束这一方案，每条均已在对应章节验证：
 
-- The gateway replaces a header only when the request already has that header. A request with no `authorization` header passed unchanged. [Credential injection](#s-credential-injection) has that run.
-- A WebSocket upgrade returned 403, so the gateway behind egress must use plain HTTP requests or streamed HTTP responses. [EgressPolicy and default deny](#s-egresspolicy-and-default-deny) has that run.
-- A removed rule does not close a response that is streaming or a pass-through connection. A reused HTTP connection is refused at its next request. [The dataplane choice](#s-the-dataplane-choice) has those runs.
+- 网关只在请求已经携带目标请求头时才会替换它；不带 `authorization` 请求头的请求会原样通过。[凭据注入](#s-credential-injection) 记录了该运行。
+- WebSocket 升级请求会返回 403，因此位于出站网关之后的网关必须使用普通 HTTP 请求或流式 HTTP 响应。[EgressPolicy 与默认拒绝](#s-egresspolicy-and-default-deny) 记录了该运行。
+- 移除规则不会切断正在流式传输的响应或透传连接，但复用的 HTTP 连接会在下一条请求被拒绝。[数据面选型](#s-the-dataplane-choice) 记录了这些运行。
 
 ```takeaways
-- Find the place of agentgateway in your cluster before you promise a policy.
-- Use the egress policy for hosts, ports, TLS mode, and one credential header.
-- Deploy a second gateway behind one egress rule to select models and tools.
-- Set `RUST_LOG=info` on `atenet-egress` before production, and again after each installer run.
-- Reuse one HTTPS connection for model calls, because each new intercepted connection cost 0.6 s.
-- Add your private CA to the root file of the egress container before you call a private gateway.
-- Read section 6.6 before you change the dataplane of a running cluster.
+- 在对策略做出承诺前，先弄清 agentgateway 在你集群中的位置。
+- 用 Substrate 出站策略管理主机名、端口、TLS 模式与单个凭据请求头。
+- 在一条出站规则后面部署第二个网关，以实现模型与工具的粒度控制。
+- 上生产前将 `atenet-egress` 设为 `RUST_LOG=info`，并在每次运行安装器后重新设置。
+- 模型调用务必复用同一条 HTTPS 连接，因为每次新建拦截连接耗时 0.6 s。
+- 调用私有网关前，将你的私有 CA 加入出站网关容器的根证书文件中。
+- 切换运行中集群的数据面前，先阅读第 6.6 节。
 ```
 
-Sources: capture/lab/G-dataplane/01-switch-in-place/11-timing.txt, capture/lab/G-dataplane/agentgateway/13-crictl-stats-atenet.txt, capture/lab/G-dataplane/envoy/13-crictl-stats-atenet.txt, capture/lab/G-dataplane/agentgateway/ingress-auth/10-results.txt, capture/lab/G-dataplane/agentgateway/04-volumes-atenet-egress.json, capture/lab/G-dataplane/agentgateway/10-atenet-egress-agentgateway-substrate-config.yaml, capture/lab/F-egress/agentgateway/20-results.txt, capture/lab/F-egress/agentgateway/50-custom-header.txt, capture/lab/F-egress/envoy/20-results.txt, capture/lab/K-kagent/inventory/images.tsv, capture/lab/K-kagent/inventory/deploy-atenet-egress.yaml, capture/lab/K-kagent/parallel/ingress-probe.txt, capture/lab/K-kagent/session1/egress-policy-actor.yaml, capture/lab/K-kagent/session1/mock.log, capture/lab/Q-network/i-model-gateway/gw-tls.yaml, capture/lab/Q-network/i-model-gateway/Pgw.yaml, capture/lab/Q-network/i-model-gateway/20-results-agentgateway-private-ca-trusted.txt, capture/lab/Q-network/i-model-gateway/20-results-envoy-private-ca-trusted.txt, capture/lab/Q-network/i-model-gateway/23-mock-a-received-agentgateway-private-ca-trusted.log, capture/lab/Q-network/i-model-gateway/24-marker-counts-agentgateway-private-ca-trusted.txt, capture/lab/Q-network/i-model-gateway/31-latency-agentgateway-private-ca-trusted.tsv, capture/lab/Q-network/i-model-gateway/31-latency-envoy-private-ca-trusted.tsv, capture/lab/Q-network/i-model-gateway/51-connection-cost-agentgateway.tsv, capture/lab/Q-network/i-model-gateway/51-connection-cost-envoy-private-ca-trusted.tsv, capture/lab/Q-network/j-log-level/10-volume.tsv, capture/lab/Q-network/00-dataplane-switch-to-agentgateway/17-after-rerun-rust-log-and-roots.json, capture/lab/Q-network/l-credential-rotation/agentgateway/20-rotations.tsv, capture/lab/Q-network/l-credential-rotation/envoy/20-rotations.tsv, capture/lab/summary/network-x86.json, capture/lab/summary/rotation-x86.json; Agent Substrate v1.0.0 source: cmd/atenet/internal/router/config.go, cmd/ate-setup/commands.md, manifests/ate-install/agentgateway; agentgateway v1.7.0 source: README.md, crates/agentgateway/src/http/substrate (README.md, egress.rs); kagent v1.0.0 Substrate distribution charts.
+Sources: capture/lab/G-dataplane/01-switch-in-place/11-timing.txt, capture/lab/G-dataplane/agentgateway/13-crictl-stats-atenet.txt, capture/lab/G-dataplane/envoy/13-crictl-stats-atenet.txt, capture/lab/G-dataplane/agentgateway/ingress-auth/10-results.txt, capture/lab/G-dataplane/agentgateway/04-volumes-atenet-egress.json, capture/lab/G-dataplane/agentgateway/10-atenet-egress-agentgateway-substrate-config.yaml, capture/lab/F-egress/agentgateway/20-results.txt, capture/lab/F-egress/agentgateway/50-custom-header.txt, capture/lab/F-egress/envoy/20-results.txt, capture/lab/K-kagent/inventory/images.tsv, capture/lab/K-kagent/inventory/deploy-atenet-egress.yaml, capture/lab/K-kagent/parallel/ingress-probe.txt, capture/lab/K-kagent/session1/egress-policy-actor.yaml, capture/lab/K-kagent/session1/mock.log, capture/lab/Q-network/i-model-gateway/gw-tls.yaml, capture/lab/Q-network/i-model-gateway/Pgw.yaml, capture/lab/Q-network/i-model-gateway/20-results-agentgateway-private-ca-trusted.txt, capture/lab/Q-network/i-model-gateway/20-results-envoy-private-ca-trusted.txt, capture/lab/Q-network/i-model-gateway/23-mock-a-received-agentgateway-private-ca-trusted.log, capture/lab/Q-network/i-model-gateway/24-marker-counts-agentgateway-private-ca-trusted.txt, capture/lab/Q-network/i-model-gateway/31-latency-agentgateway-private-ca-trusted.tsv, capture/lab/Q-network/i-model-gateway/31-latency-envoy-private-ca-trusted.tsv, capture/lab/Q-network/i-model-gateway/51-connection-cost-agentgateway.tsv, capture/lab/Q-network/i-model-gateway/51-connection-cost-envoy-private-ca-trusted.tsv, capture/lab/Q-network/j-log-level/10-volume.tsv, capture/lab/Q-network/00-dataplane-switch-to-agentgateway/17-after-rerun-rust-log-and-roots.json, capture/lab/Q-network/l-credential-rotation/agentgateway/20-rotations.tsv, capture/lab/Q-network/l-credential-rotation/envoy/20-rotations.tsv, capture/lab/summary/network-x86.json, capture/lab/summary/rotation-x86.json; Agent Substrate v1.0.0 源码: cmd/atenet/internal/router/config.go, cmd/ate-setup/commands.md, manifests/ate-install/agentgateway; agentgateway v1.7.0 源码: README.md, crates/agentgateway/src/http/substrate (README.md, egress.rs); kagent v1.0.0 Substrate 发行版 charts.
