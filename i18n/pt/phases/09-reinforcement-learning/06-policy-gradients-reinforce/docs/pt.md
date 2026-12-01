@@ -1,64 +1,72 @@
-# Política Gradiente  REINFORCE do zero
+# 策略梯度: desde zero implement REINFORCE(Politica Gradiente  REINFORCE do zero)
 
-> Para de estimar o valor. Parametrizar a política diretamente, calcular o gradiente do retorno esperado, passo para cima. Williams (1992) escreveu em um teorema. É por isso que PPO, GRPO e cada ciclo LLM RL existem.
+> Não é uma nova estimativa de valor, mas sim uma estratégia de parametrização direta, a gradiente de cálculo de expectativas de retornos, em direção à ascensão.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 3 · 03 (Backpropagation), Phase 9 · 03 (Monte Carlo), Phase 9 · 04 (TD Learning)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 3 · 03（反向传播），阶段 9 · 03（蒙特卡洛），阶段 9 · 04（TD 学习）
+**Time:** 约 75 分钟
 
-## O problema
+## 问题(O problema)
 
-Q-learning e DQN paramétricos da função *valor*.`argmax Q`O que é bom para ações discretas e estados discretos.`argmax`sobre um torque de 10 dimensões?) ou quando você quer uma política estocástica (`argmax`É determinista por construção).
+Q 学习和 DQN 参数化是*value*函数,通过 `argmax Q`选择动作── é aplicável a movimentos e estados de separação.`argmax`?), ou necessitam de estratégias`argmax`O que é certo é que o que é certo é que o que é certo é que o que é certo é que o que é certo é que o que é certo é que o que é certo é que o que é certo é que o que é certo é que o que é certo é que o que é certo é que o que é certo é que é certo é que o que é certo é que é certo é que o que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é que é certo é certo é que é que é certo é certo é que é que é certo é certo é que é que é certo é certo é que é certo é que é certo é que é certo é que é que é certo é que é certo é que é certo é que é certo é que é certo é que é que é certo é que é certo é que é certo é que é que é certo é que é certo é certo é que é que é certo é certo é que é que é certo é que é que é certo é que é que é certo é que é que é certo é que é certo é que é certo é que é que é certo é que é certo é que é é é que é que é é certo é que é é é é é é é certo é que é que é que é é é é é é é é é é é é é é é é é é é é é é é é que é é é é é é é é é é é é que é é é é é é é é é é é é é que é é é é que
 
-Os gradientes de política parametrizam a *política* em vez disso. `π_θ(a | s)`A rede neural é uma rede neural que produz uma distribuição sobre ações.`θ`- Passa para cima.`argmax`Não há recursão de Bellman, só ascensão de gradiente.`J(θ) = E_{π_θ}[G]`- Não .
+策略梯度 (Gradante de Política) 改为参数化 (Strategy)$\pi_\theta(a \mid s)$É a distribuição de dados de dados em rede de dados, de forma que a informação seja utilizada para a análise de dados.$\theta$A escala, em direção ao aumento, não existe.`argmax`Não há nada de melhor, só para o$J(\theta) = \mathbb E_{\pi_\theta}[G]$Faça um aumento de nível.
 
-O teorema de REINFORCE (Williams 1992) diz que este gradiente é computavel: `∇J(θ) = E_π[ G · ∇_θ log π_θ(a | s) ]`- Exerça um episódio, calcula o retorno, multiplica por`∇ log π_θ(a | s)`- A média, a ascensão gradual, pronto.
+ReINFORCE 定理 ((Williams, 1992) explica esta escala pode ser calculada:$\nabla J(\theta) = \mathbb E_\pi[ G \cdot \nabla_\theta \log \pi_\theta(a \mid s) ]$◊运行一个回合,计算回报,每步乘以 $\nabla \log \pi_\theta(a \mid s)$, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,
 
-Cada algoritmo LLM-RL em 2026  PPO, DPO, GRPO  é um aperfeiçoamento da REINFORCE.
+Todos os grandes modelos de linguagem de 2026 são reforçados, incluindo PPO, DPO, GRPO, são melhorias da REINFORCE.
 
-## O conceito
+## 概念(O conceito)
 
-![Policy gradient: softmax policy, log-π gradient, return-weighted update](../assets/policy-gradient.svg)
+![策略梯度：softmax 策略、log-π 梯度、回报加权更新](../assets/policy-gradient.svg)
 
-**The policy gradient theorem.**Para qualquer política`π_θ`Parametrizado por `θ`- Não .
+**策略梯度定理。**Para qualquer coisa.$\theta$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $\pi_\theta$- Não .
 
-`∇J(θ) = E_{τ ~ π_θ}[ Σ_{t=0}^{T} G_t · ∇_θ log π_θ(a_t | s_t) ]`
+```math
+\nabla J(\theta) = \mathbb{E}_{\tau \sim \pi_\theta}[ \sum_{t=0}^{T} G_t \cdot \nabla_\theta \log \pi_\theta(a_t \mid s_t) ]
+```
 
-onde`G_t = Σ_{k=t}^{T} γ^{k-t} r_{k+1}`é o retorno descontado do passo `t`A expectativa é de que as trajetórias sejam completas .`τ`amostragem de `π_θ`- Não .
+Entre eles $G_t = \sum_{k=t}^{T} \gamma^{k-t} r_{k+1}$É um passo a passo.$t$开始的折扣回报── expectativa de$\pi_\theta$采样完整轨迹                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       $\tau$- Não.
 
-**The proof is short.**Diferenciar `J(θ) = Σ_τ P(τ; θ) G(τ)`- Não é o que se espera.`∇P(τ; θ) = P(τ; θ) ∇ log P(τ; θ)`Factor `log P(τ; θ) = Σ log π_θ(a_t | s_t) + environment terms that do not depend on θ`Os termos de ambiente desaparecem. Duas linhas de álgebra dão-lhe o teorema.
+**证明很短。**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $J(\theta) = \sum_\tau P(\tau; \theta) G(\tau)$求导──使用 $\nabla P(\tau; \theta) = P(\tau; \theta) \nabla \log P(\tau; \theta)$, é o que significa "tructo de log-derivado").$\log P(\tau; \theta) = \sum \log \pi_\theta(a_t \mid s_t) + \text{environment terms that do not depend on } \theta$O ambiente é um elemento de desenvolvimento e de desenvolvimento.
 
-**Variance reduction tricks.**A Vanilla ReINFORCE tem uma variância homicida. Os retornos são ruidosos.`∇ log π`O produto é muito barulhento.
+**方差缩减技巧。**Normalmente, a diferença entre as forças de reinserção é grande.$\nabla \log \pi$Há ruído, os dois são maiores.
 
-1. **Baseline subtraction.**Substitui`G_t`com`G_t - b(s_t)`para qualquer linha de base `b(s_t)`que não depende de `a_t`- Imparcial porque`E[b(s_t) · ∇ log π(a_t | s_t)] = 0`. Escolha típica: `b(s_t) = V̂(s_t)`aprendizado por um crítico → ator-crítico (Lessão 07).
-2. **Reward-to-go.**Substitui`Σ_t G_t · ∇ log π_θ(a_t | s_t)`com`Σ_t G_t^{from t} · ∇ log π_θ(a_t | s_t)`. Apenas os retornos futuros são importantes para uma determinada ação  Os retornos passados contribuem com ruído zero-médio.
+1. **减去基线（Baseline Subtraction）。**- Não .$G_t - b(s_t)$替换 $G_t$,基线 $b(s_t)$Só para não depender.$a_t$É o que eu quero.$\mathbb{E}[b(s_t) \cdot \nabla \log \pi(a_t \mid s_t)] = 0$, por isso ainda não há preconceito.$b(s_t) = \hat{V}(s_t)$, de onde obtiveram actores 评论家  Actor-Critic) método 第 07 课) 
+2. **后续回报（Reward-to-go）。**- Não .$\sum_t G_t^{\text{from } t} \cdot \nabla \log \pi_\theta(a_t \mid s_t)$替换 $\sum_t G_t \cdot \nabla \log \pi_\theta(a_t \mid s_t)$❖ Para um determinado movimento, apenas o futuro retornará; os prémios do passado só contribuirão com um ruído de valor médio zero.
 
-Combinados, obtém:
+结合两者得到:
 
-`∇J ≈ (1/N) Σ_{i=1}^{N} Σ_{t=0}^{T_i} [ G_t^{(i)} - V̂(s_t^{(i)}) ] · ∇_θ log π_θ(a_t^{(i)} | s_t^{(i)})`
+```math
+\nabla J \approx (1/N) \sum_{i=1}^{N} \sum_{t=0}^{T_i} [ G_t^{(i)} - \hat{V}(s_t^{(i)}) ] \cdot \nabla_\theta \log \pi_\theta(a_t^{(i)} \mid s_t^{(i)})
+```
 
-que é REINFORCE com uma linha de base  o ancestral directo do A2C (Lessão 07) e do PPO (Lessão 08).
+É o reforço da linha de base, também o reforço direto da A2C (sexta-feira) e da PPO (sexta-feira).
 
-**Softmax policy parameterization.**Para ações discretas, a escolha padrão:
+**Softmax 策略参数化。**O padrão de escolha para o movimento de separação é:
 
-`π_θ(a | s) = exp(f_θ(s, a)) / Σ_{a'} exp(f_θ(s, a'))`
+```math
+\pi_\theta(a \mid s) = \exp(f_\theta(s, a)) / \sum_{a'} \exp(f_\theta(s, a'))
+```
 
-onde`f_θ`É qualquer rede neural que produz uma pontuação por ação.
+Entre eles $f_\theta$É para cada movimento a saída de porcentagem de qualquer rede neuronal.
 
-`∇_θ log π_θ(a | s) = ∇_θ f_θ(s, a) - Σ_{a'} π_θ(a' | s) ∇_θ f_θ(s, a')`
+```math
+\nabla_\theta \log \pi_\theta(a \mid s) = \nabla_\theta f_\theta(s, a) - \sum_{a'} \pi_\theta(a' \mid s) \nabla_\theta f_\theta(s, a')
+```
 
-Por exemplo, o resultado da acção tomada menos o seu valor esperado no âmbito da política.
+O número de acções tomadas é reduzido ao valor esperado por parte da estratégia.
 
-**Gaussian policy for continuous actions.** `π_θ(a | s) = N(μ_θ(s), σ_θ(s))`- Não .`∇ log N(a; μ, σ)`A fase 9 · 07 é a fase de SAC.
+**连续动作的高斯策略（Gaussian Policy）。** $\pi_\theta(a \mid s) = N(\mu_\theta(s), \sigma_\theta(s))$- Não.$\nabla \log N(a; \mu, \sigma)$Há um sistema de expressão fechada. Esta é a base total do SAC necessário para a fase 9.
 
 ```figure
 policy-gradient-landscape
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: rede de políticas softmax
+### 第 1 步:softmax 策略网络(Passo 1: rede de políticas softmax)
 
 ```python
 def policy_logits(theta, state_features):
@@ -71,9 +79,9 @@ def softmax(logits):
     return [e / Z for e in exps]
 ```
 
-Use uma política linear (um vetor de peso por ação) para um envelope tabuleiro. Para Atari, troque em uma CNN e mantenha a cabeça softmax.
+表格环境使用线性策略,每个动作一个权重向量──Atari 则换为CNN,保留软max 输出头──
 
-### Passo 2: amostragem e probabilidade de registro
+### 第 2 步:采样与对数概率 (Pase 2: amostragem e probabilidade de registro)
 
 ```python
 def sample_action(probs, rng):
@@ -89,7 +97,7 @@ def log_prob(probs, a):
     return log(probs[a] + 1e-12)
 ```
 
-### Passo 3: lançamento com log-probes capturados
+### 第 3 步: executa轨迹并记录对数概率(Passo 3: lançamento com log-probes capturados)
 
 ```python
 def rollout(theta, env, rng, gamma):
@@ -105,7 +113,7 @@ def rollout(theta, env, rng, gamma):
     return trajectory
 ```
 
-### Passo 4: Atualização da REINFORCE
+### 第 4 步:REINFORCE 更新(Passo 4: actualização da REINFORCE)
 
 ```python
 def reinforce_step(theta, trajectory, gamma, lr, baseline=0.0):
@@ -119,84 +127,84 @@ def reinforce_step(theta, trajectory, gamma, lr, baseline=0.0):
                 theta[i][j] += lr * advantage * grad_log_pi_a[i] * s[j]
 ```
 
-O gradiente`∇ log π(a|s) = e_a - π(·|s)`(exceto em`a`- probabilidades) é o coração dos gradientes de política softmax.
+梯度 $\nabla \log \pi(a \mid s) = e_a - \pi(\cdot \mid s)$, é$a$O seu teor de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação de variação
 
-### Passo 5: Linhas de base
+### 第 5 步:基线(Passo 5: linhas de base)
 
-Uma média corrente de `G`Em relação aos episódios recentes, a redução de variância é suficiente para que um GridWorld 4×4 seja executado; é preciso ~ 500 episódios para convergir.`V̂(s)`E você tem crítico de ator.
+Para vários recentes reencontroes$G$取运行平均值,就能充分降低方差,让4×4 网格世界学起来,约500回收收──将基线升级为学习到的 $\hat{V}(s)$- Não, não.
 
-## Encurralagens
+## 常见陷(Pitfalls)
 
-- **Exploding gradients.**Os rendimentos podem ser enormes.`G`- Não .`~N(0, 1)`através do lote antes de multiplicar por `∇ log π`- Não .
-- **Entropy collapse.**A política converge para uma ação quase determinista muito cedo, deixa de explorar, fica presa.`β · H(π(·|s))`Para o objectivo.
-- **High variance.**A Vanilla REINFORCE precisa de milhares de episódios.
-- **Sample inefficiency.**A correcção extra-política através da amostragem de importância traz dados, ao custo da variação (a taxa da OPP é um peso de IS reduzido).
-- **Non-stationary gradients.**O mesmo gradiente de há 100 episódios usa o antigo .`π`Os métodos de política atualizam cada algumas implementações por este motivo.
-- **Credit assignment.**Sem recompensa, recompensas passadas contribuem com ruído.
+- **梯度爆炸。**O relatório pode ser muito grande.$\nabla \log \pi$Antes, sempre em lote$G$归一化至 `~N(0, 1)`- Não.
+- **熵坍缩（Entropy Collapse）。**策略过早收为近确定的动作,停止探索并陷住── solução é adicionar 奖励 $\beta \cdot H(\pi(\cdot \mid s))$- Não.
+- **高方差。**Normal REINFORCE  necessita de milhares de re-concursos.
+- **样本效率低。**A mesma estratégia significa que cada transferência é abandonada após uma atualização. A importância da estratégia é que as modificações podem ser reutilizadas, mas o custo é muito diferente.
+- **非平稳梯度。**100 回合前                                                                                                                                                                                                                                                             $\pi$O método estratégico é, portanto, atualizado a cada três anos.
+- **信用分配。**Não usar o registo de resíduos, contribuição do prêmio passado.
 
-## Usá-lo
+## 实际应用(Use It)
 
-Em 2026, o REINFORCE raramente é executado diretamente, mas a sua fórmula de gradiente está em toda parte:
+2026  很少直接运行 REINFORCE, mas sua gradiência fórmula não está presente:
 
-| Use case | Derived method |
+| 使用场景 | 衍生方法 |
 |----------|---------------|
-| Continuous control | PPO / SAC with Gaussian policy |
-| LLM RLHF | PPO with KL penalty, running on token-level policy |
-| LLM reasoning (DeepSeek) | GRPO — REINFORCE with group-relative baseline, no critic |
-| Multi-agent | Centralized-critic REINFORCE (MADDPG, COMA) |
-| Discrete action robotics | A2C, A3C, PPO |
-| Preference-only settings | DPO — REINFORCE rewritten as a preference-likelihood loss, no sampling |
+| 连续控制 | 使用高斯策略的 PPO / SAC |
+| 大语言模型 RLHF | 带 KL 惩罚、运行于词元级策略上的 PPO |
+| 大语言模型推理（DeepSeek） | GRPO：使用组相对基线、无需评论家的 REINFORCE |
+| 多智能体 | 集中式评论家的 REINFORCE（MADDPG、COMA） |
+| 离散动作机器人 | A2C、A3C、PPO |
+| 仅有偏好的设定 | DPO：将 REINFORCE 改写为偏好似然损失，无需采样 |
 
-Quando você lê`loss = -advantage * log_prob`Os trabalhos completos (DPO, GRPO, RLOO) são truques de redução de variância no topo desta linha.
+Quando você ver no livro de treinamento de 2026`loss = -advantage * log_prob`, é o reforço da linha de base.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Salva como`outputs/skill-policy-gradient-trainer.md`- Não .
+保存为 `outputs/skill-policy-gradient-trainer.md`- Não .
 
 ```markdown
 ---
 name: policy-gradient-trainer
-description: Produce a REINFORCE / actor-critic / PPO training config for a given task and diagnose variance issues.
+description: 为给定任务生成 REINFORCE / 演员—评论家 / PPO 训练配置，并诊断方差问题。
 version: 1.0.0
 phase: 9
 lesson: 6
 tags: [rl, policy-gradient, reinforce]
 ---
 
-Given an environment (discrete / continuous actions, horizon, reward stats), output:
+给定环境（离散 / 连续动作、时域、奖励统计），输出：
 
-1. Policy head. Softmax (discrete) or Gaussian (continuous) with parameter counts.
-2. Baseline. None (vanilla), running mean, learned `V̂(s)`, or A2C critic.
-3. Variance controls. Reward-to-go on by default, return normalization, gradient clip value.
-4. Entropy bonus. Coefficient β and decay schedule.
-5. Batch size. Episodes per update; on-policy data freshness contract.
+1. 策略输出头。Softmax（离散）或高斯（连续），并给出参数量。
+2. 基线。无基线（普通版本）、运行均值、学习得到的 `V̂(s)`，或 A2C 评论家。
+3. 方差控制。默认启用后续回报，给出回报归一化与梯度裁剪值。
+4. 熵奖励。系数 β 及衰减调度。
+5. 批量大小。每次更新的回合数，以及同策略数据新鲜度约定。
 
-Refuse REINFORCE-no-baseline on horizons > 500 steps. Refuse continuous-action control with a softmax head. Flag any run with `β = 0` and observed policy entropy < 0.1 as entropy-collapsed.
+时域超过 500 步时，拒绝使用无基线 REINFORCE。拒绝为连续动作控制使用 softmax 输出头。若 `β = 0` 且观测到策略熵 < 0.1，将该运行标记为熵坍缩。
 ```
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Implementar REINFORCE no 4×4 GridWorld com uma política de softmax linear. Treinar por 1.000 episódios sem uma linha de base. Planejar a curva de aprendizagem; medir a variância (std de retornos).
-2. **Medium.**Adicione uma linha de base de corrida média. Treine novamente. Compare a eficiência da amostra e a variância com a corrida de baunilha. Em quanto a linha de base reduz os passos para a convergência?
-3. **Hard.**Adicionar um bônus de entropia `β · H(π)`- Esvaziar .`β ∈ {0, 0.01, 0.1, 1.0}`O que é que é o ponto de encontro desta tarefa?
+1. **简单。**Utilize linear softmax 策略, em 4×4 网格世界实现 REINFORCE──无基线训练 1,000 个回合──绘制学习曲线,衡量方差(回报标准差)──
+2. **中等。**加入运行平均值基线后再训练, comparado com a versão comum, a eficiência de amostra e a diferença de preços.
+3. **困难。**加入奖励 $\beta \cdot H(\pi)$, escavação$\beta \in \lbrace 0, 0.01, 0.1, 1.0 \rbrace$O que é o melhor ponto de partida para a tarefa?
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Policy gradient | "Train the policy directly" | `∇J(θ) = E[G · ∇ log π_θ(a\|s)]`; derived from the log-derivative trick. |
-| REINFORCE | "The original PG algorithm" | Williams (1992); Monte Carlo returns multiplied by log-policy gradient. |
-| Log-derivative trick | "Score function estimator" | `∇P(τ;θ) = P(τ;θ) · ∇ log P(τ;θ)`; makes gradients of expectations tractable. |
-| Baseline | "Variance reduction" | Any `b(s)` subtracted from `G`; unbiased because `E[b · ∇ log π] = 0`. |
-| Reward-to-go | "Only future returns count" | `G_t^{from t}` instead of the full `G_0`; correct and lower-variance. |
-| Entropy bonus | "Encourage exploration" | `+β · H(π(·\|s))` term keeps the policy from collapsing. |
-| On-policy | "Train on what you just saw" | Gradient expectation is w.r.t. the current policy — cannot reuse old data directly. |
-| Advantage | "How much better than average" | `A(s, a) = G(s, a) - V(s)`; the signed quantity REINFORCE-with-baseline multiplies. |
+| 策略梯度（Policy Gradient） | “直接训练策略” | $\nabla J(\theta) = \mathbb{E}[G \cdot \nabla \log \pi_\theta(a \mid s)]$；由对数导数技巧推导。 |
+| REINFORCE | “最早的策略梯度算法” | Williams（1992）；蒙特卡洛回报乘以对数策略梯度。 |
+| 对数导数技巧（Log-derivative Trick） | “得分函数估计器” | $\nabla P(\tau;\theta) = P(\tau;\theta) \cdot \nabla \log P(\tau;\theta)$；使期望的梯度可计算。 |
+| 基线（Baseline） | “方差缩减” | 从 $G$ 中减去任意 $b(s)$；因 $\mathbb{E}[b \cdot \nabla \log \pi] = 0$ 而保持无偏。 |
+| 后续回报（Reward-to-go） | “只计未来回报” | 用 $G_t^{\text{from } t}$ 而非完整 $G_0$；正确且方差更低。 |
+| 熵奖励（Entropy Bonus） | “鼓励探索” | $+\beta \cdot H(\pi(\cdot \mid s))$ 项防止策略坍缩。 |
+| 同策略（On-policy） | “用刚看到的数据训练” | 梯度期望基于当前策略，不能直接复用旧数据。 |
+| 优势（Advantage） | “比平均好多少” | $A(s, a) = G(s, a) - V(s)$；带基线 REINFORCE 用来相乘的有符号量。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Williams (1992). Simple Statistical Gradient-Following Algorithms for Connectionist Reinforcement Learning](https://link.springer.com/article/10.1007/BF00992696) o papel original do REINFORCE.
-- [Sutton et al. (2000). Policy Gradient Methods for Reinforcement Learning with Function Approximation](https://papers.nips.cc/paper_files/paper/1999/hash/464d828b85b0bed98e80ade0a5c43b0f-Abstract.html) o teorema moderno da política-gradiente com aproximação de funções.
-- [Sutton & Barto (2018). Ch. 13 — Policy Gradient Methods](http://incompleteideas.net/book/RLbook2020.pdf) apresentação de livros didáticos.
-- [OpenAI Spinning Up — VPG / REINFORCE](https://spinningup.openai.com/en/latest/algorithms/vpg.html) Exposição pedagógica clara com código PyTorch.
-- [Peters & Schaal (2008). Reinforcement Learning of Motor Skills with Policy Gradients](https://homes.cs.washington.edu/~todorov/courses/amath579/reading/PolicyGradient.pdf) A redução da variância e a visão natural-gradiente que liga a REINFORCE à família da região de confiança (TRPO, PPO).
+- [Williams（1992）：用于连接主义强化学习的简单统计梯度跟随算法](https://link.springer.com/article/10.1007/BF00992696)Reforça:
+- [Sutton 等（2000）：带函数逼近的强化学习策略梯度方法](https://papers.nips.cc/paper_files/paper/1999/hash/464d828b85b0bed98e80ade0a5c43b0f-Abstract.html): contém funções de forma mais próxima do que a actual.
+- [Sutton 与 Barto（2018）：第 13 章，策略梯度方法](http://incompleteideas.net/book/RLbook2020.pdf)O que é que é o que é?
+- [OpenAI Spinning Up：VPG / REINFORCE](https://spinningup.openai.com/en/latest/algorithms/vpg.html): klar klar klars undervisning讲解,附 PyTorch 代码──
+- [Peters 与 Schaal（2008）：使用策略梯度强化学习运动技能](https://homes.cs.washington.edu/~todorov/courses/amath579/reading/PolicyGradient.pdf)O que é o "Refluxo de Forças Armadas" (Refluxo de Forças Armadas) ?

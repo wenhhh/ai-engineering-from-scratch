@@ -1,59 +1,63 @@
-# Redes Q Profundas (DQN)
+# Deep Q 网络 (DQN)
 
-> 2013: Mnih treinou uma rede de aprendizado Q em pixels brutos, venceu todos os agentes RL clássicos em sete jogos Atari. 2015: estendido para 49 jogos, publicado na Nature, desencadeou a era do aprendizado profundo.
+> Em 2013, Mnih utilizou o primeiro jogo de treinamento de imagens simples Q, vencendo todos os clássicos de aprendizagem de inteligência em sete jogos Atari. Em 2015, o jogo foi publicado em Nature, iniciando a fase de aprendizagem de força profunda.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 3 · 03 (Backpropagation), Phase 9 · 04 (Q-learning, SARSA)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 3 · 03（反向传播），阶段 9 · 04（Q 学习、SARSA）
+**Time:** 约 75 分钟
 
-## O problema
+## 问题(O problema)
 
-O tabular Q-learning precisa de um valor Q separado para cada par (estado, ação). Uma tabela de xadrez tem ~1043 estados. Um quadro Atari é 210×160×3 = 100.800 recursos.
+O quadro Q precisa ser usado para cada estado (Q 值). O quadro Atari tem 210×160×3 = 100.800 características.
 
-A solução é óbvia em retrospectiva: substituir a tabela Q por uma rede neural.`Q(s, a; θ)`Mas a aproximação das funções naívas com a aprendizagem Q diverge sob a "triade mortal"  aproximação das funções + bootstrapping + aprendizagem fora da política. Mnih et al. (2013, 2015) identificou três truques de engenharia que estabilizam a aprendizagem:
+O problema parece ser resolvido pela rede neurológica.$Q(s, a; \theta)$替代 Q 表──但这点只需要几十年才能实现──简单地把函数逼近用于 Q 学习,会在致命三要素(Deadly Triad) 下发散:函数逼近 + 自举 + 离策略学习──Mnih 等(2013、2015) encontrou três técnicas de engenharia de treinamento estável:
 
-1. **Experience replay**descorrela as transições.
-2. **Target network**congela o alvo da banda de arranque.
-3. **Reward clipping**normaliza as magnitudes de gradiente.
+1. **经验回放（Experience Replay）**Eliminar a correlação entre os transferências.
+2. **目标网络（Target Network）**结自举目标──
+3. **奖励裁剪（Reward Clipping）**统一梯度幅度──
 
-A DQN no Atari foi a primeira vez que uma única arquitetura com um único conjunto de hiperparâmetros resolveu dezenas de problemas de controle a partir de pixels brutos. Tudo o "deep-RL" construído desde DDQN, Rainbow, Dueling, Distribucional, R2D2, Agent57  é empilhado em cima desta base de três truques.
+A DQN do Atari  primeiro a fazer a mesma estrutura                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                
 
-## O conceito
+## 概念(O conceito)
 
-![DQN training loop: env, replay buffer, online net, target net, Bellman TD loss](../assets/dqn.svg)
+![DQN 训练循环：环境、回放缓冲区、在线网络、目标网络、贝尔曼 TD 损失](../assets/dqn.svg)
 
-**The objective.**DQN minimiza a perda TD de um passo em uma função Q neural:
+**目标。**DQN 最小化神经 Q 函数 单步 TD 损失:
 
-`L(θ) = E_{(s,a,r,s')~D} [ (r + γ max_{a'} Q(s', a'; θ^-) - Q(s, a; θ))² ]`
+```math
+L(\theta) = \mathbb{E}_{(s,a,r,s') \sim D}[ (r + \gamma \max_{a'} Q(s', a'; \theta^-) - Q(s, a; \theta))^2 ]
+```
 
-`θ`= rede online, atualizada a cada passo por descida de gradiente. `θ^-`= rede-alvo, copiada periodicamente a partir de `θ`(a cada ~ 10.000 passos). `D`= Buffer de repetição de transições passadas.
+$\theta$= On-line network, cada passo através da gradiência abaixo atualização.$\theta^-$= 目标网络, periodicidade de $\theta$复制(约每 10,000 步) ⋅$D$= 存储历史转移的回放缓冲区──
 
-**The three tricks, in order of importance:**
+**按重要性排序的三个技巧：**
 
-**Experience replay.**Um tampão de anel de `~10⁶`Transmissões. Cada etapa de treinamento mostra um minibatch uniformemente aleatório. Isso quebra a correlação temporal (quadros sucessivos são quase idênticos), permite que a rede aprenda de raras transições gratificantes muitas vezes e descorrela atualizações de gradiente consecutivas. Sem ele, a TD na política com uma rede neural diverge na Atari.
+**经验回放。**Usar um ambiente de conservação`~10⁶`条转移, cada etapa de treinamento é proporcional ao tempo, como um pequeno lote. Isto rompe a correlação de tempo, porque a continuação é quase a mesma; fazer com que a rede possa repetir a aprendizagem de transferências raras; também eliminar a correlação de renovação de gradientes continuos.
 
-**Target network.**Usando a mesma rede `Q(·; θ)`Em ambos os lados da equação Bellman faz com que o alvo se mova a cada atualização  "perseguindo sua própria cauda".`Q(·; θ^-)`com pesos congelados.`C`Passo, cópia.`θ → θ^-`Estabiliza o alvo de regressão para milhares de passos de gradiente de uma vez.`θ^- ← τ θ + (1-τ) θ^-`(usados em DDPG, SAC) são uma variante mais suave.
+**目标网络。**Em ambos os lados da quadrada de Berlim, usar a mesma rede.$Q(\cdot; \theta)$, tornar o objetivo em movimento em cada atualização, equivalente a perseguir a própria corrida.$Q(\cdot; \theta^-)$❖ Cada um$C$步复制 $\theta \to \theta^-$, Deixe o objetivo de regresso manter-se estável em milhares de ciclos de atualização.$\theta^- \leftarrow \tau \theta + (1-\tau) \theta^-$(DDPG、SAC utilização) é uma variação mais suave.
 
-**Reward clipping.**As magnitudes da recompensa Atari variam de 1 a 1000+.`{-1, 0, +1}`Não é certo quando a magnitude da recompensa é importante, bem para a Atari, onde só a assinatura é importante.
+**奖励裁剪。**Atari  amplitude de prêmios de 1 a mais de 1000 ∞$\lbrace-1, 0, +1 \rbrace$Não é contra o facto de o Atari ser aplicado apenas para se concentrar em números negativos.
 
-**Double DQN.**Hasselt (2016) corrige o viés de maximização: use a rede online para *selecionar* a ação, a rede alvo para * avaliá-la*.
+**双重 DQN（Double DQN）。**Hasselt(2016) Modificar o máximo de parábola: using在线网络*选择*动作, using目标网络*评估*动作──
 
-`target = r + γ Q(s', argmax_{a'} Q(s', a'; θ); θ^-)`
+```math
+\text{target} = r + \gamma Q(s', \arg\max_{a'} Q(s', a'; \theta); \theta^-)
+```
 
-Substituição de drop-in, consistentemente melhor.
+Pode ser substituído diretamente, o efeito está mais bem.
 
-**Other improvements (Rainbow, 2017):**Reprodução prioritária (muitas transições de alto TD-erro), arquitetura de duelo (separada `V(s)`A primeira é a de um sistema de gestão de dados, que é o sistema de gestão de dados e de dados, que é o sistema de gestão de dados e de dados, que é o sistema de gestão de dados e de dados, que é o sistema de gestão de dados e de dados e que é o sistema de gestão de dados e de dados.
+**其他改进（Rainbow，2017）：**优先回放(更多采样高 TD 误差转移) 、对偶架构(独立的$V(s)$O que é um dos principais benefícios de um sistema de gestão de dados?
 
 ```figure
 f3-dqn-stability
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-O código aqui é stdlib-only numpy-free  usamos um MLP de camada oculta única rolado à mão em um pequeno GridWorld contínuo, então cada passo de treinamento é executado em microsecondas. O algoritmo é idêntico ao Atari DQN em escala.
+O código aqui é apenas com base em padrões, não é preciso fazer numpe.
 
-### Passo 1: Buffer de repetição
+### 第 1 步:回放缓冲区(Passo 1: Buffer de repetição)
 
 ```python
 class ReplayBuffer:
@@ -68,9 +72,9 @@ class ReplayBuffer:
         return rng.sample(self.buf, batch)
 ```
 
-- 50.000 para a Atari. 5.000 são suficientes para o nosso ambiente de brinquedos.
+Atari usa cerca de 106 unidades de capacidade, com o original DQN igual à primeira reunião de 50 mil unidades de transferência; nosso ambiente de brinquedos 5 mil é suficiente.
 
-### Passo 2: uma pequena rede Q (MLP manual)
+### 第 2 步:微型 Q 网络, manuscrit MLP(Passo 2: uma pequena rede Q)
 
 ```python
 class QNet:
@@ -85,9 +89,9 @@ class QNet:
         return q, h
 ```
 
-Passagem para a frente: linear → ReLU → linear.
+前向传播:线性层 → ReLU → 线性层――这就是整个网络──
 
-### Passo 3: atualização do DQN
+### 第 3 步:DQN 更新(Passo 3: a atualização do DQN)
 
 ```python
 def train_step(online, target, batch, gamma, lr):
@@ -104,11 +108,11 @@ def train_step(online, target, batch, gamma, lr):
     apply_sgd(online, grads, lr / len(batch))
 ```
 
-A forma é Q-learning da lição 04 com duas diferenças: (a) nós retro-prop através de um diferenciável `Q(·; θ)`Em vez de indexar uma tabela, (b) as utilizações-alvo `Q(·; θ^-)`- Não .
+A sua estrutura é a mesma do Q 學习 do quarto curso, com apenas dois pontos diferentes:$Q(\cdot; \theta)$Controvertida, não indicada;$Q(\cdot; \theta^-)$- Não.
 
-### Passo 4: o circuito externo
+### 第 4 步: ciclo de estrangeiro (estépio 4: o ciclo externo)
 
-Para cada episódio, agem com ganância.`Q(·; θ)`, empurrar transições para o tampão, amostrar um minibatch, dar um passo de gradiente, sincronizar periodicamente `θ^- ← θ`O padrão:
+Cada um de nós, de acordo com o que é que ele está a fazer.$Q(\cdot; \theta)$ adoptar ε-贪心动作, será transferido para a área de缓冲, 采样小批量, executar uma escala de actualização,并定期同步 $\theta^- \leftarrow \theta$模式如下:
 
 ```python
 for episode in range(N):
@@ -124,85 +128,84 @@ for episode in range(N):
         s = s_next
 ```
 
-No nosso pequeno GridWorld com um estado de 16 dimensões, o agente aprende uma política quase ótima em cerca de 500 episódios.
+Em todo o mundo, usando 16 dimensões de estado de calor, cerca de 500 circuitos inteligentes conseguem aprender quase as melhores estratégias.
 
-## Encurralagens
+## 常见陷(Pitfalls)
 
-- **Deadly triad.**A aproximação de função + off-policy + bootstrapping pode divergir. DQN mitiga com rede de alvo + replay; não remova nenhum.
-- **Exploration.**A rede Q-net converge para uma bacia local sem exploração precoce suficiente.
-- **Overestimation.** `max`Em relação ao Q barulhento, a taxa de aumento é parcial.
-- **Reward scale.**Clip ou normalizar recompensas; a magnitude do gradiente é proporcional à magnitude da recompensa.
-- **Replay buffer coldstart.**Não treine até o tampão ter alguns milhares de transições.
-- **Target sync frequency.**O Atari DQN usa 10.000 passos de env. Regra geral: sincronizar cada 1/100 do horizonte de treinamento.
-- **Observation preprocessing.**A Atari DQN apila 4 quadros para fazer estado Markov. Qualquer env com informações de velocidade precisa de estado de quadros ou recorrente.
+- **致命三要素。**Função aproximada + estratégia de saída + auto-revelação pode ser disseminada.
+- **探索。**ε ∞ deve diminuir, normalmente em cerca de 10% do processo de treinamento anterior, de 1.0 ∞ para 0.01∞.
+- **高估。**Para Q                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            `max`O ambiente de produção sempre usa DQN duplo.
+- **奖励尺度。**A redução ou a redução dos prémios; a amplitude de gradiente em relação à amplitude dos prémios em relação à mesma.
+- **回放缓冲区冷启动。**缓冲区积累数千条转移后再训练―― inicialmente apenas cerca de 20 amostras de gradiente levarão a sobre-adaptar―
+- **目标同步频率。**过频约等于没有目标网络;过疏约等于使用陈旧目标──Atari DQN Cada 10.000 环境步骤同步──experience rules is about 1/100 of each training time domain 同步一次──
+- **观测预处理。**Atari DQN 堆叠 4                                                                                                                                                                                                                                                           
 
-## Usá-lo
+## 实际应用(Use It)
 
-Em 2026, o DQN raramente é o estado da arte, mas continua a ser o algoritmo de referência fora da política:
+Em 2026, o DQN  é raramente o método mais avançado, mas ainda é um referente base de algoritmos estratégicos:
 
-| Task | Method of choice | Why not DQN? |
+| 任务 | 首选方法 | 为什么不直接用 DQN？ |
 |------|------------------|--------------|
-| Discrete-action Atari-like | Rainbow DQN or Muesli | Same framework, more tricks. |
-| Continuous control | SAC / TD3 (Phase 9 · 07) | DQN has no policy network. |
-| On-policy / high-throughput | PPO (Phase 9 · 08) | No replay buffer; easier to scale. |
-| Offline RL | CQL / IQL / Decision Transformer | Conservative Q targets, no bootstrapping blowups. |
-| Large discrete action spaces (recommender) | DQN with action embedding, or IMPALA | Fine; decoration matters. |
-| LLM RL | PPO / GRPO | Sequence-level, not step-level; different loss. |
+| 类 Atari 的离散动作任务 | Rainbow DQN 或 Muesli | 框架相同，技巧更多。 |
+| 连续控制 | SAC / TD3（阶段 9 · 07） | DQN 没有策略网络。 |
+| 同策略 / 高吞吐量 | PPO（阶段 9 · 08） | 无需回放缓冲区，更易扩展。 |
+| 离线强化学习 | CQL / IQL / Decision Transformer | 保守的 Q 目标，避免自举失控。 |
+| 大型离散动作空间（推荐系统） | 带动作嵌入的 DQN，或 IMPALA | DQN 可用，配套改进很重要。 |
+| 大语言模型强化学习 | PPO / GRPO | 面向序列而非单步，损失不同。 |
 
-As lições ainda viajam. Replay e redes alvo aparecem em SAC, TD3, DDPG, SAC-X, buffer de auto-replay do AlphaZero e em todos os métodos offline de RL. O recorte de recompensas continua a ser uma normalização de vantagem no PPO. A arquitetura é o projeto.
+Estas experiências ainda podem ser transferidas. O regresso e a rede de objetivos aparecem na SAC, TD3, DDPG, SAC-X, AlphaZero, em todas as áreas de aprendizagem de potência e de amortecimento.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Salva como`outputs/skill-dqn-trainer.md`- Não .
+保存为 `outputs/skill-dqn-trainer.md`- Não .
 
 ```markdown
 ---
 name: dqn-trainer
-description: Produce a DQN training config (buffer, target sync, ε schedule, reward clipping) for a discrete-action RL task.
+description: 为离散动作强化学习任务生成 DQN 训练配置，包括缓冲区、目标同步、ε 调度与奖励裁剪。
 version: 1.0.0
 phase: 9
 lesson: 5
 tags: [rl, dqn, deep-rl]
 ---
 
-Given a discrete-action environment (observation shape, action count, horizon, reward scale), output:
+给定一个离散动作环境（观测形状、动作数、时域、奖励尺度），输出：
 
-1. Network. Architecture (MLP / CNN / Transformer), feature dim, depth.
-2. Replay buffer. Capacity, minibatch size, warmup size.
-3. Target network. Sync strategy (hard every C steps or soft τ).
-4. Exploration. ε start / end / schedule length.
-5. Loss. Huber vs MSE, gradient clip value, reward clipping rule.
-6. Double DQN. On by default unless explicit reason to disable.
+1. 网络。架构（MLP / CNN / Transformer）、特征维度、深度。
+2. 回放缓冲区。容量、小批量大小、预热样本数。
+3. 目标网络。同步策略，每 C 步硬更新，或使用 τ 软更新。
+4. 探索。ε 初值、终值、调度长度。
+5. 损失。Huber 或均方误差（Mean Squared Error，MSE），梯度裁剪值，奖励裁剪规则。
+6. 双重 DQN。默认开启，除非有明确理由禁用。
 
-Refuse to ship a DQN with no target network, no replay buffer, or ε held at 1. Refuse continuous-action tasks (route to SAC / TD3). Flag any reward range > 10× per-step mean as needing clipping or scale normalization.
+拒绝交付没有目标网络、没有回放缓冲区或 ε 恒为 1 的 DQN。拒绝连续动作任务，转用 SAC / TD3。若奖励范围超过单步均值的 10 倍，标记为需要裁剪或尺度归一化。
 ```
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Corra .`code/main.py`Quantos episódios até que a média de execução exceda -10?
-2. **Medium.**Desativar a rede-alvo (utilizar a rede online para ambos os lados do alvo Bellman).
-3. **Hard.**Adicionar DQN duplo: usar a rede online para escolher `argmax a'`, meta rede para avaliar.`Q(s_0, best_a)`contra verdade`V*(s_0)`Depois de 1.000 episódios com vs. sem Double DQN em um GridWorld de prêmios barulhentos.
+1. **简单。**运行 `code/main.py`, desenhar cada ciclo de rotação curva;. Quantos circuitos depois de uma operação média superior a -10?
+2. **中等。**禁用目标网络, em Berlim objetivos em ambos os lados são utilizados on-line网络―― medir treinamento instabilidade: retornos vai oscilar ou se dispersar?
+3. **困难。**添加双重 DQN:在线网络选择 `argmax a'`, objectivo de avaliação da rede.`Q(s_0, best_a)`Com relação à realidade$V^{\ast}(s_0)$- Não.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| DQN | "Deep Q-learning" | Q-learning with a neural Q-function, replay buffer, and target network. |
-| Experience replay | "Shuffled transitions" | Ring buffer sampled uniformly each gradient step; decorrelates data. |
-| Target network | "Frozen bootstrap" | Periodic copy of Q used in the Bellman target; stabilizes training. |
-| Deadly triad | "Why RL diverges" | Function approximation + bootstrapping + off-policy = no convergence guarantee. |
-| Double DQN | "Fix for maximization bias" | Online net selects action, target net evaluates it. |
-| Dueling DQN | "V and A heads" | Decompose Q = V + A - mean(A); same output, better gradient flow. |
-| Rainbow | "All the tricks" | DDQN + PER + dueling + n-step + noisy + distributional in one. |
-| PER | "Prioritized Replay" | Sample transitions proportional to TD-error magnitude. |
+| 深度 Q 网络（DQN） | “深度 Q 学习” | 使用神经 Q 函数、回放缓冲区和目标网络的 Q 学习。 |
+| 经验回放（Experience Replay） | “打乱的转移” | 每次梯度更新都从环形缓冲区均匀采样，以消除数据相关性。 |
+| 目标网络（Target Network） | “冻结自举” | 周期性复制 Q 并用于贝尔曼目标，稳定训练。 |
+| 致命三要素（Deadly Triad） | “强化学习为何发散” | 函数逼近 + 自举 + 离策略 = 没有收敛保证。 |
+| 双重 DQN（Double DQN） | “修复最大化偏差” | 在线网络选动作，目标网络评估动作。 |
+| 对偶 DQN（Dueling DQN） | “V 和 A 输出头” | 分解 Q = V + A - mean(A)；输出相同，梯度流更好。 |
+| Rainbow | “所有技巧” | 集 DDQN、PER、对偶架构、n 步、噪声网络及分布建模于一体。 |
+| 优先经验回放（Prioritized Experience Replay，PER） | “优先回放” | 按 TD 误差幅度成比例采样转移。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Mnih et al. (2013). Playing Atari with Deep Reinforcement Learning](https://arxiv.org/abs/1312.5602) o artigo de workshop de 2013 do NeurIPS que deu início à RL profunda.
-- [Mnih et al. (2015). Human-level control through deep reinforcement learning](https://www.nature.com/articles/nature14236)O artigo Nature, 49 jogos DQN.
-- [Hasselt, Guez, Silver (2016). Deep Reinforcement Learning with Double Q-learning](https://arxiv.org/abs/1509.06461) DDQN.
-- [Wang et al. (2016). Dueling Network Architectures](https://arxiv.org/abs/1511.06581)Duelos com DQN.
-- [Hessel et al. (2018). Rainbow: Combining Improvements in Deep RL](https://arxiv.org/abs/1710.02298)O papel de truques empilhados.
-- [OpenAI Spinning Up — DQN](https://spinningup.openai.com/en/latest/algorithms/dqn.html)- Exposição moderna clara.
-- [Sutton & Barto (2018). Ch. 9 — On-policy Prediction with Approximation](http://incompleteideas.net/book/RLbook2020.pdf) o tratamento manual da "triada mortal" (aproximativa de funções + bootstrapping + off-policy) que a rede-alvo e o buffer de repetição da DQN são concebidos para domar.
-- [CleanRL DQN implementation](https://docs.cleanrl.dev/rl-algorithms/dqn/) DQN de referência de ficheiro único utilizado em estudos de ablação; bom para ler ao lado da versão do zero desta lição.
+- [Mnih 等（2013）：使用深度强化学习玩 Atari](https://arxiv.org/abs/1312.5602)O estudo foi publicado em 2013 e foi publicado em 2013 e publicado em 2013 e publicado em 2013 e publicado em 2013 e publicado em 2013 e publicado em 2013 e publicado em 2013 e publicado em 2013 e publicado em 2013 e publicado em 2013 e publicado em 2014 e publicado em 2014 e publicado em 2018.
+- [Mnih 等（2015）：通过深度强化学习实现人类水平控制](https://www.nature.com/articles/nature14236): publicado em Nature's 49 games DQN 论文──
+- [Hasselt、Guez、Silver（2016）：采用双 Q 学习的深度强化学习](https://arxiv.org/abs/1509.06461)Não é o que se passa?
+- [Wang 等（2016）：对偶网络架构](https://arxiv.org/abs/1511.06581)- Não, não.
+- [Hessel 等（2018）：Rainbow，组合深度强化学习改进](https://arxiv.org/abs/1710.02298)A primeira é a de um grupo de jovens.
+- [Sutton 与 Barto（2018）：第 9 章，带函数逼近的同策略预测](http://incompleteideas.net/book/RLbook2020.pdf)O objetivo da rede de relações de relações entre os três elementos é o de controlar a sua estrutura.
+- [CleanRL 的 DQN 实现](https://docs.cleanrl.dev/rl-algorithms/dqn/)O estudo de desenvolvimento de um sistema de gestão de dados e de dados em matéria de gestão de dados e de dados, que é um dos principais elementos de desenvolvimento de dados e de dados, foi realizado em uma base de dados de dados e de dados.

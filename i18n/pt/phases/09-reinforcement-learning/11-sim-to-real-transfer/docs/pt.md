@@ -1,60 +1,60 @@
-# Transferência Sim-Real
+# De simulação em transferência real
 
-> Uma política treinada em um simulador que falha no hardware é uma política que memorizou o simulador.
+> O treinamento em simulação é uma estratégia que falha no hardware, é lembrar a estratégia do simulador.
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 9 · 08 (PPO), Phase 2 · 10 (Bias/Variance)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 9 · 08（PPO），阶段 2 · 10（偏差 / 方差）
+**Time:** 约 45 分钟
 
-## O problema
+## 问题(O problema)
 
-O treinamento de um robô real é lento, perigoso e caro. Um bipé leva milhões de episódios de treinamento para aprender a andar; um bipé real que cai mesmo que quebre o hardware. A simulação lhe dá resetes ilimitados, reprodução determinista, ambientes paralelos e nenhum dano físico.
+訓練真足机器人缓慢、危险且昂贵──双足机器人需要数百万训练回合才能学会走路;真足机器人哪怕摔倒一次,也可能损坏硬件──仿真提供无限次重置、确定性复现、并行环境,而且不会造成物理损坏──
 
-Mas os simuladores estão errados. Os rolamentos têm mais atrito do que os modelos MuJoCo. As câmeras têm distorção de lente que o simulador não inclui. Os motores têm atrasos, reações negativas e saturação que 99% dos modelos sim ignoram.**reality gap** Diferença sistemática entre a distribuição sim e a distribuição real  é o problema central da RL implantada para a robótica.
+Mas o simulador não é preciso. O atraso de eixo é maior do que o valor descrito pelo modelo MuJoCo, o aparelho tem 99% de atraso, diferença e variação de luz, que prejudicam a estratégia de treinamento no ideal.**现实差距（Reality Gap）**, ou seja, a diferença sistêmica entre a distribuição real e a distribuição real, é o problema central da implantação de máquinas de reação química.
 
-Precisam de uma política que seja *robusta para a transferência de distribuição sim-to-real*. Três abordagens históricas: randomizar o simulador (randomizar o domínio), adaptar a política com um pouco de dados reais (adaptação / ajuste fino do domínio), ou identificar os parâmetros do sistema real e combiná-los (identificação do sistema). Em 2026 a receita dominante combina as três com simulação paralela maciça (Isaac Sim, Isaac Lab, Mujoco MJX na GPU).
+Você precisa* de uma estratégia de simulação para a distribuição real de um movimento de estabilidade. Há três rotas na história: simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de simulação de
 
-## O conceito
+## 概念(O conceito)
 
-![Three sim-to-real regimes: domain randomization, adaptation, system identification](../assets/sim-to-real.svg)
+![三种仿真到现实范式：域随机化、域适应、系统辨识](../assets/sim-to-real.svg)
 
-**Domain Randomization (DR).**Tobin et al. 2017, Peng et al. 2018 . Durante o treinamento, randomize todos os parâmetros de simulação que possam diferir no robô real: massas, coeficientes de atrito, ganhos de PD do motor, ruído do sensor, posição da câmera, iluminação, texturas, modelos de contato. A política aprende uma distribuição condicional sobre "em que sim é hoje" e generaliza em todo o período. Se o robô real for incluído no envelope de formação, a política funciona.
+**域随机化（Domain Randomization，DR）。**Tobin 等(2017) Peng 等(2018) propôs. Em treinamento, toda a simulação pode ser feita em diferentes parâmetros: qualidade, fricção, proporção de máquina, proporção de micro-partículas, PD) aumento de ganhos, sensação de ruído, posição de câmara, luz, textura, contato.
 
-- **Upside:**Não é preciso dados reais.
-- **Downside:**A formação excessivamente aleatória produz uma política "universal" mas excessivamente cautelosa.
+- **优点：**Não precisa de dados reais. Um conjunto de sistemas pode ser usado em vários tipos de máquinas.
+- **缺点：**O excesso de acaso é gerado por uma estratégia muito cautelosa.
 
-**System Identification (SI).**Se você puder medir o atrito da articulação do braço no robô real, conecte-o ao sim. Depois treine uma política que espera esses valores.
+**系统辨识（System Identification，SI）。**                                                                                                                                                                                                                                                              
 
-- **Upside:**alvo de treinamento preciso e de baixo ruído.
-- **Downside:**O erro residual do modelo é invisível para a política; pequenos efeitos não identificados (por exemplo, banda morta do motor) ainda interrompem a implantação.
+- **优点：**訓練目標精确、噪声低──
+- **缺点：**策略看不到剩余模型错误; pequenos efeitos não identificados, por exemplo, em uma área de morte de máquinas, ainda levarão à falha da implementação.
 
-**Domain Adaptation.**Treinamento em simulação, sintonização com uma pequena quantidade de dados reais.
+**域适应（Domain Adaptation）。**Em simulação, reutilizar pequenas quantidades de dados reais.
 
-- **Real2Sim2Real:**Aprender um simulador residual `f(s, a, z) - f_sim(s, a)`usando lançamentos reais, treinar no simulador corrigido. Fecha a lacuna sem muitos dados reais.
-- **Observation adaptation:**Capacitar uma política que mapeia os ob → sim-like ob através de um extractor de características aprendido (por exemplo, GAN pixel-to-pixel).
+- **现实—仿真—现实（Real2Sim2Real）：**Usar o verdadeiro caminho para aprender o que é diferente de um simulador.$f(s, a, z) - f_{\text{sim}}(s, a)$Não é necessário grande quantidade de dados reais para reduzir a diferença.
+- **观测适应（Observation Adaptation）：**Usando um tipo de estratégia de observação de características, como gerar imagens de uma rede de oposição gerativa (GAN), o treinamento irá transformar a observação real em estratégias de observação de estilo de simulação.
 
-**Privileged learning / teacher-student.**Miki et al. 2022 (ANYmal quadruped). Treinar um professor em simulação que tenha acesso a informações privilegiadas (frito de verdade do solo, altura do terreno, deriva IMU). Destila um estudante que só vê observações de sensores reais. O estudante aprende a inferir características privilegiadas da história, robustas em parâmetros físicos.
+**特权学习 / 教师—学生（Privileged Learning / Teacher-Student）。**Miki 等(2022,ANYmal 四足机器人) propôs── em simulação em formação capaz de visitar o privilégio de informação * professores*, por exemplo, o atrito real valor、 altura de terreno、 medida de inércia unidade de medida (IMU)漂移──蒸出只看真实传感器观测的* estudantes*── estudantes de ensino fundamental de história, assim adaptar diferentes parâmetros físicos.
 
-**Massively parallel simulation.**20242026. Isaac Lab, Mujoco MJX, Brax todos executam milhares de robôs paralelos em uma única GPU. PPO com 4.096 humanoides paralelos coleta anos de experiência em horas. A "guia de realidade" diminui à medida que a distribuição de treinamento se amplia; DR torna-se quase livre quando cada um desses 4.096 envs tem diferentes parâmetros aleatórios.
+**大规模并行仿真（Massively Parallel Simulation）。**20242026 anos, Isaac Lab、Mujoco MJX、Brax 都能在单张 GPU 上运行数千个并行机器人──PPO 配合 4,096 并行人形机器人,数小时就能收集多年的经验──训练分布越广,现实差距越小;当这4,096 环境各自采用不同随机参数时,DR 几乎没有额外成本──
 
-**The real-world 2026 recipe (quadruped walking example):**
+**2026 年实际方案，以四足行走为例：**
 
-1. Simulação maciça paralela com gravidade randomizada por domínio, atrito, ganhos motores, carga útil.
-2. Política de professores treinados com informações privilegiadas (mapa de terreno, velocidade do corpo, verdade do solo).
-3. Política de estudantes destilada do professor usando apenas a propriocepção (códigos das articulações das pernas).
-4. Adaptação opcional de observação por meio de autoencoder em uma UMI real.
-5. Deploição, zero-shot em 10 ambientes, se falhar, faça minutos de ajuste real com PPO com restrições de segurança.
+1. Massas de emissão em simulação, em relação à força de peso, à fricção, à eletrônica, à carga em campo de movimento.
+2. Utilize o treinamento de treinamento de professores estratégias, incluindo mapa de terra, velocidade do corpo real.
+3. Do que o professor diz sobre a estratégia do aluno, o aluno usa apenas o intuito físico, como o quadril.
+4. 可选: através do verdadeiro IMU 上的自编码器进行观测适应──
+5. 部署,在10 以上环境零样本测试――失败时, use PPO de segurança limitada para fazer alguns minutos de real ambiente
 
 ```figure
 f3-reality-gap
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-O código desta lição é uma pequena demonstração de randomization de domínio em um GridWorld com transições * ruidosas *. Nós treinamos uma política que experimenta probabilidades de deslize aleatórias em "sim" e avaliam em "real" com um nível de deslize que nunca viu durante o treinamento.
+Esta é a primeira vez que a estrutura de um sistema de controle de dados é utilizada para avaliar os níveis de movimentos de dados que não foram observados em um sistema de controle de dados.
 
-### Passo 1: Sim parametrizado
+### 第 1 步:参数化仿真(Passo 1: sim parâmetrizado)
 
 ```python
 def step(state, action, slip):
@@ -63,95 +63,95 @@ def step(state, action, slip):
     ...
 ```
 
-`slip`Em robótica real pode ser atrito, massa, ganho motor  qualquer coisa que se desloque entre sim e real.
+`slip`Em máquinas reais, pode lidar com o atrito, a qualidade, o aumento de máquinas, ou qualquer quantidade de mudança entre a realidade e a realidade.
 
-### Passo 2: treinar com DR
+### 第 2 步: usar DR 训练(Passo 2: treinar com DR)
 
-No início de cada episódio, amostra `slip ~ Uniform[0.0, 0.4]`Treinar PPO / Q-learning / qualquer coisa. Faça isto por muitos episódios.
+Cada um dos seus primeiros tempos .`slip ~ Uniform[0.0, 0.4]`, treinar PPO、Q 学习或其他算法,重复许多回合──
 
-### Passo 3: avaliar o zero-shot em folhas "reais"
+### 第 3 步:在真滑移水平上零样本评估 (Etap 3: avaliar zero-shot)
 
-Avaliação `slip ∈ {0.0, 0.1, 0.2, 0.3, 0.5, 0.7}`- Os quatro primeiros estão no âmbito do apoio à formação;`0.5`E ...`0.7`Uma política de formação de DR deve permanecer quase ótima dentro do apoio e degradar-se graciosamente fora.
+Em`slip ∈ {0.0, 0.1, 0.2, 0.3, 0.5, 0.7}`上评估──前四在训练支持集内;`0.5`和 `0.7`O desenvolvimento de um sistema de formação de movimentos fixas em movimento é muito fraco.
 
-### Passo 4: comparação com um treinamento estreito
+### 第 4 步:与狭范围训练比较(4o passo: comparar com treinamento estreito)
 
-Formar uma segunda política com `slip = 0.0`- E o que é que é?`slip`Deveria ver uma queda catastrófica assim que o real deslizar > 0.
+另训一个仅使用 `slip = 0.0`É a mesma estratégia.`slip`扫描范围评估──真实滑移一旦 > 0,就应看到性能大幅下降──
 
-## Encurralagens
+## 常见陷(Pitfalls)
 
-- **Too much randomization.**Trem em marcha .`slip ∈ [0, 0.9]`A sua política é tão aversas ao risco que nunca tenta o caminho ideal.
-- **Too little randomization.**Treinar em uma fatia fina e a política não pode generalizar em tudo. Use currículo adaptativo (Randomizamento Automático de Domínio) que amplia a distribuição à medida que a política melhora.
-- **Misidentified parameter space.**Randomize a coisa errada (tintura da câmera quando a diferença real é o atraso motor) e DR não ajuda.
-- **Privileged info leakage.**Um professor que usa o estado global para ações, não apenas observações, pode produzir um aluno que não pode alcançar.
-- **Sim-to-sim transfer failure.**Se a sua política não for robusta para uma variante de sim mais difícil, também não será robusta para o mundo real.
-- **No real-world safety envelope.**Uma política que funciona em simulação e "funciona em realidade" sem um escudo de segurança de baixo nível ainda pode quebrar o hardware. Adicionar limites de velocidade, limites de torque, limites conjuntos em um controlador não-aprendizagem.
+- **随机化过多。**Em`slip ∈ [0, 0.9]`Na prática, a estratégia é muito desagradável, não se tenta, mas deve ser adequada à expectativa, não é que qualquer coisa possa acontecer.
+- **随机化过少。**                                                                                                                                                                                                                                                              
+- **参数空间识别错误。**随机化错误对象,例如真实差是电机延迟,但随机化相机调,DR就就无效――先测量分析真实机器人――
+- **特权信息泄漏。**O professor decide a sua atividade de estado em geral, não dependendo apenas da observação, pode fazer com que os alunos não possam acompanhar.
+- **仿真到仿真迁移失败。**A estratégia para as mudanças mais difíceis não está estável, para o mundo real não está estável.
+- **没有真实安全包络。**策略在仿真和现实中有效, mas sem barreiras de segurança de base, ainda pode danificar o hardware. 策略在模仿和现实中有效, mas sem barreiras de segurança, ainda pode danificar o hardware. 策略在非学习型控制器中加入速率、力矩和关节限制.
 
-## Usá-lo
+## 实际应用(Use It)
 
-A pilha sim-to-real de 2026:
+2026                                                                                                                                                                                                                                                              
 
-| Domain | Stack |
+| 领域 | 技术栈 |
 |--------|-------|
-| Legged locomotion (ANYmal, Spot, humanoid) | Isaac Lab + DR + privileged teacher / student |
-| Manipulation (dexterous hands, pick-and-place) | Isaac Lab + DR + DR-GAN for vision |
-| Autonomous driving | CARLA / NVIDIA DRIVE Sim + DR + real fine-tune |
-| Drone racing | RotorS / Flightmare + DR + online adaptation |
-| Finger/in-hand manipulation | OpenAI Dactyl (DR at unprecedented scale) |
-| Industrial arms | MuJoCo-Warp + SI + small real fine-tune |
+| 足式移动（ANYmal、Spot、人形机器人） | Isaac Lab + DR + 特权教师 / 学生 |
+| 操作（灵巧手、抓取放置） | Isaac Lab + DR + 视觉 DR-GAN |
+| 自动驾驶 | CARLA / NVIDIA DRIVE Sim + DR + 真实数据微调 |
+| 无人机竞速 | RotorS / Flightmare + DR + 在线适应 |
+| 手指 / 手内操作 | OpenAI Dactyl，前所未有规模的 DR |
+| 工业机械臂 | MuJoCo-Warp + SI + 少量真实数据微调 |
 
-Para o controlo em todas as escalas, o fluxo de trabalho é consistente: ajuste o simulador o melhor que puder, randomise o que não pode, treine políticas enormes, destila, implante com um escudo de segurança.
+ qualquer tarefa de controle de escala segue um fluxo de trabalho consagrado: o máximo adequado para imitar o real, o desacaso não adequado para o lado, treinamento estratégias de grande escala, vapor, segurança, barreiras de segurança, etc.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Salva como`outputs/skill-sim2real-planner.md`- Não .
+保存为 `outputs/skill-sim2real-planner.md`- Não .
 
 ```markdown
 ---
 name: sim2real-planner
-description: Plan a sim-to-real transfer pipeline for a given robot + task, covering DR, SI, and safety.
+description: 为给定机器人与任务规划仿真到现实迁移流水线，覆盖 DR、SI 与安全。
 version: 1.0.0
 phase: 9
 lesson: 11
 tags: [rl, sim2real, robotics, domain-randomization]
 ---
 
-Given a robot platform, a task, and access to real hardware time, output:
+给定机器人平台、任务及可用真实硬件时间，输出：
 
-1. Reality gap inventory. Suspected sources ranked by expected impact (contact, sensing, actuation delay, vision).
-2. DR parameters. Exact list, ranges, distribution. Justify each range against real measurements.
-3. SI steps. Which parameters to measure; measurement method.
-4. Teacher/student split. What privileged info the teacher uses; what obs the student uses.
-5. Safety envelope. Low-level limits, emergency stops, backup controller.
+1. 现实差距清单。按预期影响排序列出疑似来源，包括接触、感知、执行延迟、视觉。
+2. DR 参数。精确列表、范围、分布；根据真实测量论证各范围。
+3. SI 步骤。需要测量哪些参数，以及测量方法。
+4. 教师 / 学生划分。教师使用哪些特权信息，学生使用哪些观测。
+5. 安全包络。底层限制、急停、备用控制器。
 
-Refuse to deploy without (a) a zero-shot sim-variant test, (b) a safety shield, (c) a rollback plan. Flag any DR range wider than 3× measured real variability as likely over-randomized.
+缺少 (a) 零样本仿真变体测试、(b) 安全屏障、(c) 回滚计划中的任一项，都拒绝部署。若 DR 范围宽于实测真实变化幅度的 3 倍，标记为可能过度随机化。
 ```
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Treinar um agente de aprendizagem Q no GridWorld de deslize fixo (slip=0.0). Avaliação em deslize ∈ {0.0, 0.1, 0.3, 0.5}. Retorno de trama vs deslize.
-2. **Medium.**Treinar um agente de aprendizagem DR Q`slip ~ Uniform[0, 0.3]`- Evaluação da mesma varredura.
-3. **Hard.**Implementar um currículo: começar com slips=0.0, ampliar a faixa de DR sempre que a política atinge 90% do ideal. Medir os passos totais do ambiente para alcançar slips=0.3 zero-shot versus uma linha de base fixa de DR.
+1. **简单。**Em movimento fixo, em movimento, em movimento.$\text{slip} \in \lbrace 0.0, 0.1, 0.3, 0.5 \rbrace$A avaliação, a elaboração de um relatório, a evolução das curvas.
+2. **中等。**采样 `slip ~ Uniform[0, 0.3]`                                                                                                                                                                                                                                                              
+3. **困难。** Realização do curso: a partir de sli=0.0                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Reality gap | "Sim-to-real difference" | Distribution shift between training and deployment physics/sensing. |
-| Domain randomization (DR) | "Train across random sims" | Randomize sim parameters during training so policy generalizes. |
-| System identification (SI) | "Measure real and fit sim" | Estimate real physical parameters; set sim to match. |
-| Domain adaptation | "Fine-tune on real data" | Small real-world fine-tune after sim training; may adapt obs or dynamics. |
-| Privileged info | "Ground truth for teacher" | Information only the sim has; student must infer it from obs history. |
-| Teacher/student | "Distill privileged -> observable" | Teacher trained with shortcuts; student learns to mimic without them. |
-| ADR | "Automatic Domain Randomization" | Curriculum that widens DR ranges as the policy improves. |
-| Real2Sim | "Close the gap with real data" | Learn a residual to make the sim mimic real rollouts. |
+| 现实差距（Reality Gap） | “仿真到现实的差异” | 训练与部署之间物理 / 感知的分布偏移。 |
+| 域随机化（DR） | “跨随机仿真训练” | 训练时随机化仿真参数，使策略泛化。 |
+| 系统辨识（SI） | “测量现实并拟合仿真” | 估计真实物理参数，设置仿真以匹配。 |
+| 域适应（Domain Adaptation） | “用真实数据微调” | 仿真训练后进行少量真实环境微调，可适应观测或动力学。 |
+| 特权信息（Privileged Info） | “教师的真值” | 只有仿真拥有的信息，学生必须从观测历史推断。 |
+| 教师 / 学生（Teacher/Student） | “将特权信息蒸馏到可观测信息” | 教师训练时走捷径，学生学习在没有捷径时模仿。 |
+| 自动域随机化（ADR） | “自动扩大随机化” | 随策略改进扩大 DR 范围的课程。 |
+| 现实到仿真（Real2Sim） | “用真实数据缩小差距” | 学习残差，使仿真模仿真实轨迹。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Tobin et al. (2017). Domain Randomization for Transferring Deep Neural Networks from Simulation to the Real World](https://arxiv.org/abs/1703.06907) o papel original de DR (visão para a robótica).
-- [Peng et al. (2018). Sim-to-Real Transfer of Robotic Control with Dynamics Randomization](https://arxiv.org/abs/1710.06537) DR para dinâmica, locomoção quadrupla.
-- [OpenAI et al. (2019). Solving Rubik's Cube with a Robot Hand](https://arxiv.org/abs/1910.07113) Dactyl, ADR em escala.
-- [Miki et al. (2022). Learning robust perceptive locomotion for quadrupedal robots in the wild](https://www.science.org/doi/10.1126/scirobotics.abk2822)- Professor-aluno para ANYmal.
-- [Makoviychuk et al. (2021). Isaac Gym: High Performance GPU Based Physics Simulation for Robot Learning](https://arxiv.org/abs/2108.10470) o sim paralelo massiva que impulsiona as implantações de 2025-2026.
-- [Akkaya et al. (2019). Automatic Domain Randomization](https://arxiv.org/abs/1910.07113) Método do currículo ADR.
-- [Sutton & Barto (2018). Ch. 8 — Planning and Learning with Tabular Methods](http://incompleteideas.net/book/RLbook2020.pdf) o enquadramento Dyna (utilizar um modelo para planejamento + implantações) que sustenta os modernos canais sim-to-real.
-- [Zhao, Queralta & Westerlund (2020). Sim-to-Real Transfer in Deep Reinforcement Learning for Robotics: a Survey](https://arxiv.org/abs/2009.13303) taxonomia dos métodos sim-to-real com resultados de referência.
+- [Tobin 等（2017）：用于深度神经网络从仿真迁移到现实的域随机化](https://arxiv.org/abs/1703.06907)O que é o "desenvolvimento" de um sistema de controle de dados?
+- [Peng 等（2018）：通过动力学随机化实现机器人控制从仿真到现实的迁移](https://arxiv.org/abs/1710.06537):动力学 DR、四足移动。
+- [OpenAI 等（2019）：用机械手解魔方](https://arxiv.org/abs/1910.07113)Dactyl, ADR em grande escala.
+- [Miki 等（2022）：学习野外四足机器人的稳健感知移动](https://www.science.org/doi/10.1126/scirobotics.abk2822)O professor de ANYmal 学生方法。
+- [Makoviychuk 等（2021）：Isaac Gym，用于机器人学习的高性能 GPU 物理仿真](https://arxiv.org/abs/2108.10470)A Comissão Europeia (UE) já deu início a um processo de reestruturação de um novo sistema de gestão de recursos humanos.
+- [Akkaya 等（2019）：自动域随机化](https://arxiv.org/abs/1910.07113):ADR 课程方法──
+- [Sutton 与 Barto（2018）：第 8 章，表格方法的规划与学习](http://incompleteideas.net/book/RLbook2020.pdf)A estrutura, usando modelos de planejamento e trajetória, é a base da moderna simulação de fluxos de água reais.
+- [Zhao、Queralta 与 Westerlund（2020）：机器人深度强化学习中的仿真到现实迁移综述](https://arxiv.org/abs/2009.13303)O resultado é:

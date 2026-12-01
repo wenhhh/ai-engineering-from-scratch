@@ -1,25 +1,25 @@
-# RL para jogos  AlphaZero, MuZero e a Era do LLM-Razonamento
+# 游戏强化学习:AlphaZero、MuZero 与大语言模型推理时代(RL para Jogos  AlphaZero, MuZero, e a Era do Raciocínio LLM)
 
-> 1992: TD-Gammon venceu campeões humanos no backgammon com TD puro. 2016: AlphaGo venceu Lee Sedol. 2017: AlphaZero dominou xadrez, shogi e Go a partir do zero. 2024: DeepSeek-R1 provou a mesma receita, com o GRPO substituindo o PPO, trabalha no raciocínio.
+> 1992 , TD-Gammon  usando apenas TD 就在双陆棋中击败人类冠军──2016 , AlphaGo 击败李世石──2017 , AlphaZero 从零开始称国际象棋、将棋和围棋──2025 ,DeepSeek-R1 证明把PPO 换成GRPO 后,同方案也适用推理──游戏是推动本阶段的每次突破的基准──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 9 · 05 (DQN), Phase 9 · 08 (PPO), Phase 9 · 09 (RLHF), Phase 9 · 10 (MARL)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 9 · 05（DQN），阶段 9 · 08（PPO），阶段 9 · 09（RLHF），阶段 9 · 10（MARL）
+**Time:** 约 120 分钟
 
-## O problema
+## 问题(O problema)
 
-Os jogos têm tudo o que RL quer. recompensa limpa (ganho/perda). Episódios infinitos (auto- jogação reset). Simulação perfeita (o jogo *é* o simulador). Espaços de ação contínuos discretos ou pequenos. Estrutura multi-agente que força robustez adversária.
+游戏具强化学习需要的一切:明确奖励(胜 / 负) 无限可用回合 ((self对可重置) 完美仿真(游戏*本身就是*仿真器) 离散或小型连续动作空间,以及迫使策略具备对抗稳健性的多智能体结构──
 
-E os jogos são como cada grande avanço RL foi testado. TD-Gammon (backgammon, 1992). Atari-DQN (2013). AlphaGo (2016). AlphaZero (2017). OpenAI Five (Dota 2, 2019). AlphaStar (StarCraft II, 2019). MuZero (modelo aprendido, 2019). AlphaTensor (multiplicação de matriz, 2022). AlphaDev (algoritmos de classificação, 2023). DeepSeek-R1 (razão matemática, 2025)  a mais recente demonstração de que as técnicas de jogo-RL funcionam no texto.
+O jogo também é um teste de cada grande forte-recepção. O jogo também é um teste de forte-recepção.
 
-Esta pedra angular analisa as três arquiteturas emblemáticas  AlphaZero, MuZero e GRPO  através de uma única lente unificadora: **self-play + search + policy improvement**Cada um generaliza o anterior; GRPO em particular é a receita do AlphaZero aplicada ao raciocínio LLM, com tokens como ações e verificação matemática como sinal de vitória.
+Este conjunto de práticas utilizam um único ponto de vista para analisar três tipos de arquitetura: AlphaZero, MuZero, GRPO,**自我对弈 + 搜索 + 策略改进** Os últimos foram gradualmente promovidos; especialmente o GRPO, vai utilizar o esquema do AlphaZero para o modelo de grande linguagem, em palavras para a ação, a verificação matemática para a vitória.
 
-## O conceito
+## 概念(O conceito)
 
-![AlphaZero ↔ MuZero ↔ GRPO: same loop, different environments](../assets/rl-games.svg)
+![AlphaZero ↔ MuZero ↔ GRPO：相同循环，不同环境](../assets/rl-games.svg)
 
-**The unifying loop.**
+**统一循环。**
 
 ```
 while True:
@@ -28,67 +28,66 @@ while True:
     policy_net.update(policy_target, value_target)     # supervised on search output
 ```
 
-**AlphaZero (2017).**Silver et al. Dado um jogo (chaque, shogi, Go) com regras conhecidas:
+**AlphaZero（2017）。**Silver etc propõe.
 
-- Rede de valor político: uma torre `f_θ(s) → (p, v)`- Não .`p`É um antecessor sobre movimentos legais.`v`é o resultado esperado do jogo.
-- Monte Carlo Tree Search (MCTS): a cada movimento, expandir uma árvore de possíveis continuas.`(p, v)`como o anterior + bootstrap. Selecione nós por UCB (PUCT): `a* = argmax Q(s, a) + c · p(a|s) · √N(s) / (1 + N(s, a))`- Não .
-- Jogar jogos de agente contra agente.`t`, a distribuição das visitas do MCTS `π_t`torna-se o objectivo da formação política.
-- Perda: `L = (v - z)² - π · log p + c · ||θ||²`- Não .`z`é o resultado do jogo (+1 / 0 / -1).
+- 策略价值网络:一个网络主干 $f_\theta(s) \to (p, v)$- Não.$p$É legal, é legal, é legal.$v$É esperado o resultado da situação.
+- 蒙特卡洛树搜索(Monte Carlo Tree Search,MCTS): cada passo expandir可能后续的搜索树,用 $(p, v)$作为先验与自举──通过置信上界(UCB, adopção PUCT)$a^{\ast} = \arg\max_a Q(s, a) + c \cdot p(a \mid s) \cdot \sqrt{N(s)} / (1 + N(s, a))$- Não.
+- O que é que eu faço?$t$步,MCTS 访问分布 $\pi_t$成为策略训练目标──
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              $L = (v - z)^2 - \pi \cdot \log p + c \cdot \lVert \theta \rVert^2$- Não.$z$Por isso, não é necessário que o resultado seja um erro.
 
-Zero conhecimento humano, zero heurísticas artesanais, uma única receita que dominava xadrez, shogi e go depois de algumas dezenas de milhões de jogos de auto-jogo.
+Não usar conhecimento humano, não usar o método de iniciação manual. O mesmo conjunto de programas para realizar milhares de milhões de auto-controlas em cada jogo, já se dominam o xadrez, o jogo e o jogo de golfe.
 
-**MuZero (2019).**Schrittwieser et al. Elimina o requisito de que as regras sejam conhecidas.
+**MuZero（2019）。**Schrittwieser etc. propôs, eliminou as regras já conhecidas exigências.
 
-- Em vez de um ambiente fixo, aprenda um modelo de dinâmica latente.`(h, g, f)`- Não .
-  - `h(s)`: codificar a observação em estado latente.
-  - `g(s_latent, a)`: prever o próximo estado latente + recompensa.
-  - `f(s_latent)`: previsão de prioridade política + valor.
-- O MCTS funciona no espaço latente aprendido.
-- Funciona no Go, xadrez, shogi e Atari, um algoritmo, sem conhecimento de regras.
+- Não usar ambiente fixo, mas aprender * potencial de dinamica modelo (Latent Dynamics Model) *$(h, g, f)$- Não .
+  - $h(s)$O que é que se passa?
+  - $g(s_{\text{latent}}, a)$Prefeitura de São Paulo
+  - $f(s_{\text{latent}})$Previo: estratégias de avaliação e valor.
+- MCTS em * aprendizagem de potencial espaço* em funcionamento.
+-  Aplica-se ao jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, à modalidade de jogo, etc.
 
-**Stochastic MuZero (2022).**Adiciona dinâmica estocástica e nós de sorte; se estende aos jogos de classe backgammon.
+**随机 MuZero（Stochastic MuZero，2022）。**加入随机动力学和机会节点, expandir para jogos de jogos de azar
 
-**Muesli, Gumbel MuZero (2022-2024).**Melhorias na eficiência da amostra e na procura determinista.
+**Muesli、Gumbel MuZero（2022–2024）。**改进样本效率与确定性搜索──
 
-**GRPO (2024-2025).**A mesma faixa em forma de AlphaZero, aplicada ao raciocínio do modelo de linguagem:
+**GRPO（2024–2025）。**Projeto de DeepSeek-R1 ⋅ adoção do ciclo de formação AlphaZero, para o modelo linguístico:
 
-- "Game": responder a um problema de matemática / codificação / raciocínio. "Win" = verificador (passagens de teste, correspondências numéricas de respostas) retorna 1.
-- Política: o LLM. Ações: tokens. Estado: prompt + response-so far.
-- Não há crítico (V_φ estilo PPO).`G`- A política de pagamento é de um valor de R$ 5 milhões.**group-relative advantage** `A_i = (r_i - mean_r) / std_r`como sinal para atualização no estilo REINFORCE.
-- A política de referência de KL para evitar a deriva (como a RLHF).
-- Perda total:
+- 游戏是回答数学、编程或推理问题──胜利指证器返回 1,如测试通过或数值答案匹配──
+- 策略是大语言模型,动作是词元,状态是提示词加当前已生成的答案──
+- 没有评论家,即 PPO 风格的 $V_\phi$◊ para cada palavra de sugestão, de estratégia $G$个补全文本,分别计算奖励, 使用**组相对优势（Group-relative Advantage）** $A_i = (r_i - \text{mean}_r) / \text{std}_r$作为 REINFORCE 风格更新的信号──
+- Como o RLHF, para a estratégia de referência, é necessário aplicar KL para evitar a deslocação.
+- 完整损失:
+  $L_{\text{GRPO}}(\theta) = -\mathbb E_{q, \lbrace o_i \rbrace} \left[ \frac{1}{G} \sum_i A_i \cdot \log \pi_\theta(o_i \mid q) \right] + \beta \cdot \mathrm{KL}(\pi_\theta \Vert \pi_{\text{ref}})$
 
-  `L_GRPO(θ) = -E_{q, {o_i}} [ (1/G) Σ_i A_i · log π_θ(o_i | q) ] + β · KL(π_θ || π_ref)`
+Não há modelos de recompensa aprendidos, não há comentadores, nem MCTS. Os testadores baseados em regras oferecem recompensas, grupos em relação à linha de substitução de comentadores, e não se esquecem de fazer pesquisas.
 
-Não há modelo de recompensa, não há crítico, não há MCTS. A linha de base relativa ao grupo substitui as três.
+**完整 R1 方案。**DeepSeek-R1(DeepSeek,2025)
 
-**The R1 recipe in full.**DeepSeek-R1 (DeepSeek 2025) é um dos dois modelos de um único documento:
+- **R1-Zero。**De DeepSeek-V3 基座模型出发,不做 SFT,直接应用 GRPO, using two reward fractional quantities:*准确性奖励*, de acordo com as regras de verificação final答案能否解析为正确数字、代码能否通过单元测试;以及*格式奖励*,检查补全文是否将思考链(Chain of Thought,CoT)包在`<think>…</think>`标签中──数千步后, a duração média da resposta passou de cerca de 100 增至大约 10,000 词元, o ponto de partida matemático subiu até perto de o1 preview──模型从零学会推理──缺点是思维链经常难阅读、混用语言,文风也不够成熟──
+- **R1。**Usar quatro fases de fluxo de água para resolver o problema de leitura R1-Zero:
+  1. **冷启动 SFT。** reunir milhares de artigos de forma clara de long think chain demonstrações, fazer supervisiones e micro-modificações sobre o modelo do banco de dados, fornecer pontos de partida leitíveis
+  2. **面向推理的 GRPO。**Além do prémio de precisão e de forma, reincorporar o prémio de concordância linguística, impedir a mudança de língua:
+  3. **拒绝采样 + 第二轮 SFT。**A partir de um ponto de verificação de forte química, cerca de 600K de rotas de conclusão, apenas mantendo a resposta final correta e pensada de forma legível, novamente com cerca de 200K de rotas de não-referências de SFT ([[escritura]], pergunta, auto-conhecimento]])
+  4. **全领域 GRPO。**Refazer uma rodada de forte química, ao mesmo tempo que cobrir as recomendações (recompensas de regras) e as de preferência (recompensas de preferência)
 
-- **R1-Zero.**Comece com o modelo base DeepSeek-V3. Não há SFT. Aplique GRPO diretamente com dois componentes de recompensa: * recompensa de precisão * (baseada em regras  fez a resposta final analisar o número correto / o código passou testes de unidade) e * recompensa de formato * (a conclusão envolveu sua cadeia de pensamento em `<think>…</think>`tags). Ao longo de milhares de passos, o comprimento médio da resposta aumenta de ~100 para ~10,000 tokens e as pontuações de referência matemática subem para níveis de pré-visualização próximos a o1. O modelo aprende a raciocinar a partir do zero. A desvantagem: suas cadeias de pensamento são muitas vezes ilegíveis, misturam línguas e não têm poluição estilística.
-- **R1.**Corrigir os problemas de legibilidade do R1-Zero com um gasoduto de quatro etapas:
-  1. **Cold-start SFT.**Coletar alguns milhares de demonstrações longas de CoT com formato limpo, supervisionar-finetunar o modelo base sobre eles.
-  2. **Reasoning-oriented GRPO.**Aplicar o GRPO com as recompensas de precisão+formato mais uma recompensa de *consistência linguística* para evitar a troca de código.
-  3. **Rejection sampling + SFT round 2.**Amostre ~ 600K trajetórias de raciocínio do ponto de controle RL, mantenha apenas aquelas com respostas finais corretas e CoT legível, e combine com ~ 200K exemplos de SFT não raciocínio (escritura, QA, auto-conhecimento).
-  4. **Full-spectrum GRPO.**Mais uma rodada de RL que abrange o raciocínio (recompensas baseadas em regras) e o alinhamento geral (recompensas baseadas em preferências de utilidade/inharmonia).
+O mesmo artigo também publicou seis modelos de vapor, de Qwen-1.5B a Llama-70B, através de R1 推理轨迹做SFT 得到,学生端不做强化学习──
 
-O resultado corresponde ao o1 em AIME e MATH-500 em pesos abertos, e é pequeno o suficiente para destilar. O mesmo artigo também libera seis modelos densos destilados (Qwen-1.5B até Llama-70B) por SFT'ing em rastros de raciocínio de R1  nenhum RL no aluno.
+**推理为什么选择 GRPO 而非 PPO？**DeepSeekMath 论文(2024 年 2 月) dá três razões: 1) Não treinar valor da rede, a memória reduzida; 2) 组基线自然处理推理任务产生的轨迹末端稀疏奖励; 3) 按提示词归结,使难度差异巨大的问题之间优势可比,而PPO's individual commentator做不到──
 
-**Why GRPO instead of PPO for reasoning.**Três razões no artigo DeepSeekMath (Feb 2024): (1) nenhuma rede de valor para treinar, reduzindo a memória pela metade; (2) a linha de base do grupo naturalmente lida com a recompensa de final de trajetória que as tarefas de raciocínio produzem; (3) a normalização por instante torna vantagens comparáveis em problemas de dificuldade muito diferentes, o que o único crítico do PPO não pode.
+**无搜索与基于搜索。**O jogo já está dividido em duas rotas:
 
-**Search-free vs search-based.**Os jogos se ramificaram:
-
-- *Jogos de informação perfeita com horizontes longos* (Go, xadrez): ainda baseados em pesquisas.
-- * Raciocínio LLM*: ainda não há MCTS em produção; GRPO em implantações completas, melhor de N para computação de inferência.
+- *长时域完全信息游戏*, como围棋、国际象棋, ainda baseado em busca, AlphaZero / MuZero 占主导──
+- *大语言模型推理*: produção ambiente ainda não tem MCTS, usando GRPO em seu caminho completo, através de N 选优分配推理计算――过程奖励模型(PRM)
 
 ```figure
 f3-selfplay-ladder
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-O código está em `code/main.py`Implementos **GRPO in miniature**O algoritmo é o mesmo que num LLM; apenas a política e o ambiente são mais simples. Ensinam a *perda* e a *vantagem relativa ao grupo*, que é a inovação de 2025.
+`code/main.py`Realização**微缩 GRPO**A teoria do algoritmo é a mesma que a da grande linguagem, mas é apenas mais simples.
 
-### Passo 1: um ambiente de verificação pequeno
+### 第 1 步: micro型验证器环境(Passo 1: um ambiente de verificação pequeno)
 
 ```python
 QUESTIONS = [
@@ -100,18 +99,18 @@ def verify(prompt_idx, answer_token):
     return 1.0 if answer_token == QUESTIONS[prompt_idx]["correct"] else 0.0
 ```
 
-No GRPO real, o verificador executa testes unitários ou verifica a igualdade matemática.
+O verdadeiro GRPO de testador operação unidade de teste ou de exame matemática相等性──
 
-### Passo 2: política: softmax sobre K tokens de resposta por pedido
+### Segundo passo: estratégia, para cada sugestão de palavras
 
 ```python
 def policy_probs(theta, p_idx):
     return softmax(theta[p_idx])
 ```
 
-Equivalente à saída final de uma MLL condicionada a um pedido.
+相当于以提示词为条件的大语言模型最后层输出──
 
-### Passo 3: amostragem de grupo e vantagem relativa ao grupo
+### 第 3 步:组采样与组相对优势(Éfase 3: amostragem de grupo e vantagem relativa ao grupo)
 
 ```python
 def grpo_step(theta, p_idx, G=8, beta=0.01, lr=0.1, rng=None):
@@ -131,98 +130,98 @@ def grpo_step(theta, p_idx, G=8, beta=0.01, lr=0.1, rng=None):
         theta[p_idx][i] -= beta * (theta[p_idx][i] - reference[p_idx][i])
 ```
 
-A vantagem relativa ao grupo é o truque DeepSeek 2024. Não é necessário crítico. A "linha de base" é a média do grupo, e a normalização usa o grupo std.
+组相对优势是DeepSeek in 2024技巧,无需评论员──基线是组平均值,归结组使用标准差──
 
-### Passo 4: comparação com a linha de base de REINFORCE (sem valor)
+### 第 4 步: CONTRA a função de REINFORCE 基线比较 ((4a etapa: comparação com a linha de base de REINFORCE)
 
-A mesma configuração, o mesmo cálculo, simples reforço.
+Paralelamente ao sistema de cálculo, a mesma quantidade de energia é utilizada para a recuperação de energia.
 
-### Passo 5: observar a entropia e KL
+### 第 5 步: observar与 KL(Passo 5: observar a entropia e KL)
 
-Os mesmos diagnósticos que o RLHF: KL para referência, entropia política, recompensa-over-time.
+Compatível com o RLHF: em relação à estratégia de referência, a média KL, estratégia , recompensa varia com o tempo.
 
-## Encurralagens
+## 常见陷(Pitfalls)
 
-- **Reward hacking via verifier gaming.**O GRPO herda o risco da RLHF: se o verificador for errado ou explorável, o MLL encontrará o explorador.
-- **Group size too small.**A variação da linha de base do grupo é a seguinte:`1/√G`- Abaixo .`G = 4`, o sinal de vantagem é barulhento; escolha padrão é `G = 8`- Não .`64`- Não .
-- **Length bias.**Completos LLM de diferentes comprimentos têm diferentes log-probabilidades. Normalize por contagem de tokens, ou use log-prob de nível de sequência, ou truncate para a máxima comprimento.
-- **Pure self-play cycles.**O treinamento no estilo AlphaZero pode ficar preso em loops de domínio em jogos de soma geral.
-- **Search-policy mismatch.**O AlphaZero treina a política para imitar o resultado da pesquisa.
-- **Compute floor.**MuZero / AlphaZero precisa de computação maciça. Uma única ablação costuma ser de centenas de horas de GPU. Existem demos em miniatura (por exemplo, AlphaZero no Connect Four) para aprendizagem.
-- **Verifier coverage.**Os testes de unidade que aprovam uma solução de buggy reforçam o bug.
+- **利用验证器漏洞进行奖励投机。**GRPO                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            
+- **组太小。**组 平均值基线的方差按 $1/G$变化(其标准误按 $1/\sqrt{G}$变化) ∼小于 $G = 4$时优势信号噪声大; 标准选择为$G = 8$Até 64...
+- **长度偏差。**Diferente de tamanho, o modelo de linguagem completa o texto com diferentes probabilidades de número.
+- **纯自我对弈循环。**O jogo de jogo de AlphaZero pode ser um jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo de jogo
+- **搜索与策略不匹配。**AlphaZero trenagem estratégia em busca de saída.
+- **计算门槛。**MuZero / AlphaZero  necessita de um grande número de cálculos, uma única vez que se consome, é necessário centenas de GPUs.
+- **验证器覆盖。**Se também puder passar por testes unitários, a deficiência será reforçada.
 
-## Usá-lo
+## 实际应用(Use It)
 
-O cenário de jogo-RL de 2026, por domínio:
+按领域划分的2026年游戏强化学习版图:
 
-| Domain | Dominant method |
+| 领域 | 主流方法 |
 |--------|-----------------|
-| Two-player zero-sum board games (Go, chess, shogi) | AlphaZero / MuZero / KataGo |
-| Imperfect info card games (poker) | CFR + deep learning (DeepStack, Libratus, Pluribus) |
-| Atari / pixel games | Muesli / MuZero / IMPALA-PPO |
-| Large multiplayer strategy (Dota, StarCraft) | PPO + self-play + league (OpenAI Five, AlphaStar) |
-| LLM math/code reasoning | GRPO (DeepSeek-R1, Qwen-RL, open replications) |
-| LLM alignment | DPO / RLHF-PPO (not GRPO; verifier is preference not verifiable) |
-| Robotics | PPO + DR (not game-RL, but uses same policy-gradient tools) |
-| Combinatorial problems | AlphaZero variants (AlphaTensor, AlphaDev) |
+| 双人零和棋盘游戏（围棋、国际象棋、将棋） | AlphaZero / MuZero / KataGo |
+| 不完全信息纸牌游戏（扑克） | 反事实遗憾最小化（Counterfactual Regret Minimization，CFR）+ 深度学习（DeepStack、Libratus、Pluribus） |
+| Atari / 像素游戏 | Muesli / MuZero / IMPALA-PPO |
+| 大型多人策略游戏（Dota、StarCraft） | PPO + 自我对弈 + 联赛（OpenAI Five、AlphaStar） |
+| 大语言模型数学 / 代码推理 | GRPO（DeepSeek-R1、Qwen-RL、开放复现） |
+| 大语言模型对齐 | DPO / RLHF-PPO，不用 GRPO；评判依据是偏好而非可验证结果 |
+| 机器人 | PPO + DR，并非游戏强化学习，但使用相同策略梯度工具 |
+| 组合问题 | AlphaZero 变体（AlphaTensor、AlphaDev） |
 
-A *receita*  auto-jogo, melhoria aumentada pela pesquisa, destilação de políticas  abrange texto, pixels e controle físico.
+Este conjunto de esquemas, ou seja, auto-controle, busca de melhorias, estratégias, estratégias, estratégias, estratégias, estratégias, estratégias, estratégias, estratégias, estratégias, estratégias, estratégias, estratégias, estratégias, estratégias, estratégias, estratégias, estratégias, estratégias, estratégias, estratégias, estratégias, estratégias, estratégias, estratégias, estratégias, estratégias e estratégias, etc., é o mais recente exemplo, no futuro também surgirão mais.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Salva como`outputs/skill-game-rl-designer.md`- Não .
+保存为 `outputs/skill-game-rl-designer.md`- Não .
 
 ```markdown
 ---
 name: game-rl-designer
-description: Design a game-RL or reasoning-RL training pipeline (AlphaZero / MuZero / GRPO) for a given domain.
+description: 为给定领域设计游戏强化学习或推理强化学习训练流水线，选择 AlphaZero / MuZero / GRPO。
 version: 1.0.0
 phase: 9
 lesson: 12
 tags: [rl, alphazero, muzero, grpo, self-play]
 ---
 
-Given a target (perfect-info game / imperfect-info / Atari / LLM reasoning / combinatorial), output:
+给定目标（完全信息游戏 / 不完全信息 / Atari / 大语言模型推理 / 组合问题），输出：
 
-1. Environment fit. Known rules? Markov? Stochastic? Multi-agent? Informs AlphaZero vs MuZero vs GRPO.
-2. Search strategy. MCTS (PUCT with learned prior), Gumbel-sampled, best-of-N, or none.
-3. Self-play plan. Symmetric self-play / league / offline data / verifier-generated.
-4. Target signal. Game outcome / verifier reward / preference / learned model. Include robustness plan.
-5. Diagnostics. Win rate vs baseline, ELO curve, verifier pass rate, KL to reference.
+1. 环境匹配。规则是否已知？是否马尔可夫？是否随机？是否多智能体？据此选择 AlphaZero、MuZero 或 GRPO。
+2. 搜索策略。MCTS（带学习先验的 PUCT）、Gumbel 采样、N 选优，或不搜索。
+3. 自我对弈计划。对称自我对弈 / 联赛 / 离线数据 / 验证器生成。
+4. 目标信号。对局结果 / 验证器奖励 / 偏好 / 学习模型，并包含稳健性计划。
+5. 诊断。相对基线胜率、ELO 等级分曲线、验证器通过率、相对参考策略的 KL。
 
-Refuse AlphaZero on imperfect-info games (route to CFR). Refuse GRPO without a trusted verifier. Refuse any game-RL pipeline without a fixed baseline opponent set (self-play ELO is uncalibrated otherwise).
+拒绝对不完全信息游戏使用 AlphaZero，转用 CFR。没有可信验证器时拒绝 GRPO。没有固定基线对手集时，拒绝任何游戏强化学习流水线，否则自我对弈 ELO 未经校准。
 ```
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Implementar o bandido do GRPO em `code/main.py`. Treinar em 2 instruções × 4 tokens de resposta cada. Convergir em < 1.000 atualizações com `G=8`- Não .
-2. **Medium.**Compare a eficiência da amostra e a variação da recompensa com a GRPO no mesmo bandido.
-3. **Hard.**Estender para uma "cadeia de raciocínio" de comprimento-2: o agente emite dois tokens e o verificador recompensa o par. Medir como o GRPO lida com a atribuição de crédito em duas sequências de passos. (Punta: vantagem do grupo de cálculo por *sequência completa*, propagar para ambas as posições de tokens.)
+1. **简单。** realização `code/main.py`O GRPO é um organismo de formação de tigres.$G=8$, em menos de 1.000 vezes
+2. **中等。**                                                                                                                                                                                                                                                              
+3. **困难。**扩展为长度 2 的推理链:智能体输出两个词元,验证器对词元对奖励──衡量GRPO 如何处理两步序列的信用分配──(提示:按*完整序列*计算组优势,再传播到两个词元位置──)
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| MCTS | "Tree search with learned net" | Monte Carlo Tree Search; UCB1/PUCT selection with learned `(p, v)` priors. |
-| AlphaZero | "Self-play + MCTS" | Policy-value net trained to match MCTS visits and game outcome. |
-| MuZero | "Learned-model AlphaZero" | Same loop but in latent space via learned dynamics. |
-| GRPO | "Critic-free PPO" | Group Relative Policy Optimization; REINFORCE with group-mean baseline + KL. |
-| PUCT | "AlphaZero's UCB" | `Q + c · p · √N / (1 + N_a)` — balances value estimate with prior. |
-| Self-play | "Agent vs past self" | Standard for zero-sum; symmetric training signal. |
-| League play | "Population-based self-play" | Past + current + exploiters sampled as opponents. |
-| Verifier reward | "Verifiable RL" | Reward comes from a deterministic checker (tests pass, answer matches). |
-| Process reward | "PRM" | Scores each reasoning step, not just the final answer. |
+| 蒙特卡洛树搜索（MCTS） | “带学习网络的树搜索” | 用学习到的 $(p, v)$ 先验进行 UCB1/PUCT 选择。 |
+| AlphaZero | “自我对弈 + MCTS” | 训练策略—价值网络，匹配 MCTS 访问分布和对局结果。 |
+| MuZero | “学习模型的 AlphaZero” | 相同循环，但通过学习的动力学在潜在空间中进行。 |
+| 组相对策略优化（Group Relative Policy Optimization，GRPO） | “无评论家的 PPO” | REINFORCE 加组均值基线与 KL。 |
+| PUCT | “AlphaZero 的 UCB” | $Q + c \cdot p \cdot \sqrt{N} / (1 + N_a)$，平衡价值估计与先验。 |
+| 自我对弈（Self-play） | “智能体对战过去的自己” | 零和游戏的标准方法，训练信号对称。 |
+| 联赛训练（League Play） | “基于种群的自我对弈” | 从历史策略、当前策略和利用者中采样对手。 |
+| 验证器奖励（Verifier Reward） | “可验证强化学习” | 奖励来自确定性检查器，如测试通过、答案匹配。 |
+| 过程奖励（Process Reward） | “PRM” | 对每个推理步骤评分，而不只看最终答案。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Silver et al. (2017). Mastering the game of Go without human knowledge (AlphaGo Zero)](https://www.nature.com/articles/nature24270)- Não .
-- [Silver et al. (2018). A general reinforcement learning algorithm that masters chess, shogi, and Go through self-play (AlphaZero)](https://www.science.org/doi/10.1126/science.aar6404)- Não .
-- [Schrittwieser et al. (2020). Mastering Atari, Go, chess and shogi by planning with a learned model (MuZero)](https://www.nature.com/articles/s41586-020-03051-4)- Não .
-- [Vinyals et al. (2019). Grandmaster level in StarCraft II (AlphaStar)](https://www.nature.com/articles/s41586-019-1724-z)- Não .
-- [DeepSeek-AI (2024). DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models (GRPO)](https://arxiv.org/abs/2402.03300) o artigo que introduziu o GRPO e a linha de base relativa ao grupo.
-- [DeepSeek-AI (2025). DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning](https://arxiv.org/abs/2501.12948) a receita completa de quatro etapas R1 mais a ablação R1-Zero.
-- [Brown et al. (2019). Superhuman AI for multiplayer poker (Pluribus)](https://www.science.org/doi/10.1126/science.aay2400) CFR + aprendizagem profunda em escala.
-- [Tesauro (1995). Temporal Difference Learning and TD-Gammon](https://dl.acm.org/doi/10.1145/203330.203343)O jornal que começou tudo.
-- [Hugging Face TRL — GRPOTrainer](https://huggingface.co/docs/trl/main/en/grpo_trainer) a referência de produção para a aplicação de GRPO com funções de recompensa personalizadas.
-- [Qwen Team (2024). Qwen2.5-Math — GRPO replication](https://github.com/QwenLM/Qwen2.5-Math) replicação aberta da receita R1 em múltiplas escalas.
-- [Sutton & Barto (2018). Ch. 17 — Frontiers of Reinforcement Learning](http://incompleteideas.net/book/RLbook2020.pdf) o enquadramento do livro de texto para o auto-joco, a pesquisa e a "recompensa concebida" que R1 representa na escala de LLM.
+- [Silver 等（2017）：不借助人类知识掌握围棋（AlphaGo Zero）](https://www.nature.com/articles/nature24270)- Não.
+- [Silver 等（2018）：通过自我对弈掌握国际象棋、将棋和围棋的通用强化学习算法（AlphaZero）](https://www.science.org/doi/10.1126/science.aar6404)- Não.
+- [Schrittwieser 等（2020）：通过学习模型进行规划，掌握 Atari、围棋、国际象棋和将棋（MuZero）](https://www.nature.com/articles/s41586-020-03051-4)- Não.
+- [Vinyals 等（2019）：StarCraft II 大师水平（AlphaStar）](https://www.nature.com/articles/s41586-019-1724-z)- Não.
+- [DeepSeek-AI（2024）：DeepSeekMath，推动开放语言模型的数学推理极限（GRPO）](https://arxiv.org/abs/2402.03300)O GRPO e o grupo comparados à linha de base foram apresentados em um artigo.
+- [DeepSeek-AI（2025）：DeepSeek-R1，通过强化学习激励大语言模型推理能力](https://arxiv.org/abs/2501.12948)R1 方案及 R1-Zero 消融──
+- [Brown 等（2019）：多人扑克中的超人 AI（Pluribus）](https://www.science.org/doi/10.1126/science.aay2400): CFR de grande dimensão + profundidade de aprendizagem
+- [Tesauro（1995）：时序差分学习与 TD-Gammon](https://dl.acm.org/doi/10.1145/203330.203343)Abre o artigo.
+- [Hugging Face TRL：GRPOTrainer](https://huggingface.co/docs/trl/main/en/grpo_trainer): utilização de funções de recompensa auto-definida aplicada GRPO
+- [Qwen 团队（2024）：Qwen2.5-Math，GRPO 复现](https://github.com/QwenLM/Qwen2.5-Math)• Programa de R1 de reestruturação em larga escala:
+- [Sutton 与 Barto（2018）：第 17 章，强化学习前沿](http://incompleteideas.net/book/RLbook2020.pdf)O "auto-processamento" é um processo de criação de um novo modelo de linguagem.

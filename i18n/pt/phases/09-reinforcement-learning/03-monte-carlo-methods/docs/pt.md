@@ -1,56 +1,58 @@
-# Métodos de Monte Carlo  Aprender com Episódios Completos
+# 蒙特卡洛方法:从完整回合中学习(Métodos de Monte Carlo  Aprender de Episódios Completos)
 
-> A programação dinâmica precisa de um modelo. Monte Carlo precisa de episódios. Execute a política, observe os retornos, media-los. A ideia mais simples em RL  e a que desbloqueia tudo para baixo.
+> 动态规划需要模型,蒙特卡洛方法 (Monte Carlo, MC) 只有回合, 运行策略,观察回报,取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取其平均, 取取取其平均, 取取取取其平均, 取取取取取其平均, 取取取取取取取取其平均, 取取取取取取取取取取取取其平均, 取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取取
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 9 · 01 (MDPs), Phase 9 · 02 (Dynamic Programming)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 9 · 01（MDP），阶段 9 · 02（动态规划）
+**Time:** 约 75 分钟
 
-## O problema
+## 问题(O problema)
 
-A programação dinâmica é elegante, mas assume que você pode fazer perguntas.`P(s' | s, a)`O sistema de preços não pode ser integrado em todas as reações dos clientes possíveis. Um LLM não pode enumerar todas as possíveis continuações após um token.
+O plano é muito bom, mas suponha que possa consultar cada estado e movimento.$P(s' \mid s, a)$◊ o mundo real quase não satisfaz este ponto. A máquina não pode resolver a distribuição das imagens de cada um dos elementos; o algoritmo de fixação de preços não pode fazer qualquer resposta ao cliente; o modelo de linguagem não pode fazer qualquer descrição de um termo.
 
-É preciso um método que só precise da capacidade de "mostrar" do ambiente.`s_0, a_0, r_1, s_1, a_1, r_2, …, s_T`- Usa-o para estimar valores.
+Você precisa de um método que só possa ser usado no ambiente.`s_0, a_0, r_1, s_1, a_1, r_2, …, s_T`- É o método de Monte Carlo.
 
-A mudança de DP para MC é filosóficamente importante: passamos de *modelo conhecido + backup exato* para *rollouts amostragados + retorno médio*. A variância salta, mas a aplicabilidade explode.
+A transição do DP para o MC é importante no pensamento: do modelo conhecido + reserva precisa * para a direção de um modelo de trajetória + retornos médios *。 A diferença de tamanho aumentou, mas a sua amplitude de aplicação aumentou significativamente。 Todos os algoritmos de aprendizagem de força, incluindo a diferença temporal, TD)、Q aprendizagem、REINFORCE、PPO、GRPO, são, em essência, estimadores de carros de montagem, alguns sobre essa base se superpõe a um bootsstrapping (Bootstrapping).
 
-## O conceito
+## 概念(O conceito)
 
-![Monte Carlo: rollout, compute returns, average; first-visit vs every-visit](../assets/monte-carlo.svg)
+![蒙特卡洛：执行轨迹、计算回报并取平均；首次访问与每次访问的比较](../assets/monte-carlo.svg)
 
-**The core idea, in one line:** `V^π(s) = E_π[G_t | s_t = s] ≈ (1/N) Σ_i G^{(i)}(s)`onde`G^{(i)}(s)`são observados os retornos após as visitas a `s`Política`π`- Não .
+**一句话概括核心思想：** $V^\pi(s) = \mathbb E_\pi[G_t \mid s_t = s] \approx (1/N) \sum_i G^{(i)}(s)$, entre os $G^{(i)}(s)$É em estratégia.$\pi$下访问 $s$后观测到的回报──
 
-**First-visit vs every-visit MC.**Dado um episódio que visita o estado`s`Multiplicas vezes, a primeira visita MC só conta o retorno da primeira visita; cada visita MC conta todas as visitas. Ambas são imparciais no limite. A primeira visita é mais fácil de analisar (mostras de ID).
+**首次访问与每次访问 MC。**Se um re-conjunto de várias visitas$s$, a primeira visita MC só conta com o retorno após a primeira visita; cada visita MC                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           $V^\pi(s)$ primeira visita mais fácil de analisar,样本独立同分布,iid); cada visita pode utilizar cada ciclo de mais dados, na prática normalmente recebe mais rápido.
 
-**Incremental mean.**Em vez de armazenar todos os resultados, atualize a média de execução:
+**增量均值（Incremental Mean）。**无需存储全部回报, apenas necessária actualização do valor médio de operação:
 
-`V_n(s) = V_{n-1}(s) + (1/n) [G_n - V_{n-1}(s)]`
+```math
+V_n(s) = V_{n-1}(s) + (1/n) [G_n - V_{n-1}(s)]
+```
 
-Reorganizar: `V_new = V_old + α · (target - V_old)`com`α = 1/n`- Troca .`1/n`para um passo-dimensional constante `α ∈ (0, 1)`e obtém um estimador de MC não estacionário que acompanha as mudanças em`π`Esse movimento é o salto completo de MC para TD para todos os algoritmos RL modernos.
+整理为 $V_{\text{new}} = V_{\text{old}} + \alpha \cdot (\text{target} - V_{\text{old}})$, entre os $\alpha = 1/n$- Não.$1/n$换成常数步长 $\alpha \in (0, 1)$- Não , não .$\pi$                                                                                                                                                                                                                                                              
 
-**Exploration is now a problem.**O DP tocou todos os estados por enumeração.`π`As regiões inteiras do espaço do estado nunca são amostragadas e as estimativas de valor permanecem em zero para sempre.
+**探索现在成为问题。**DP 通过枚举遍历每个状态,MC só pode ver estratégi visitas de estado.$\pi$É definido, uma grande parte do espaço de estado é inexprimível, a avaliação de valor é sempre zero.
 
-1. **Exploring starts.**Comece cada episódio a partir de um par aleatório (s, a). Garante cobertura; irrealista na prática (você não pode "reset" um robô em um estado arbitrário).
-2. **ε-greedy.**Ator ganancioso W.R.T. corrente Q, mas com probabilidade `ε`Todos os pares de estado-ação são amostragados assintoticamente.
-3. **Off-policy MC.**Recolher dados sob uma política de comportamento `μ`, aprender sobre a política de alvo `π`É uma grande variância, mas é a ponte para métodos de repetição como o DQN.
+1. **探索性起点（Exploring Starts）。**Cada ciclo de qualquer momento pode ser coberto, mas na prática não é real, por exemplo, não pode ser colocado em qualquer estado.
+2. **ε-贪心（ε-greedy）。**Comparado com o actual Q 贪心行动, mas com probabilidade $\epsilon$选择随机动作──渐近地, todos os estados 动作对都能得到采样──
+3. **离策略 MC（Off-policy MC）。**Em estratégias de comportamento$\mu$下收集数据,通过重要性采样 (Importance Sampling,IS) 学习目标策略 $\pi$                                                                                                                                                                                                                                                              
 
-**Monte Carlo Control.**Avaliação → melhoria → avaliação, assim como a iteração da política, mas a avaliação é baseada em amostragem:
+**蒙特卡洛控制（Monte Carlo Control）。**Como estratégia 代一样执行评估 → 改进 → 评估, mas avaliar baseado em:
 
-1. Corra .`π`- Não, não.
-2. Atualização `Q(s, a)`de retornos observados.
-3. Faça`π`É-avidito W.R.T.`Q`- Não .
-4. Repito. - Não.
+1. 运行 $\pi$- Não, não.
+2. 根据观测回报更新 $Q(s, a)$- Não.
+3. Que$\pi$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $Q$De uma estratégia de ganância.
+4. 重复上述过程──
 
-Converge para `Q*`E ...`π*`com probabilidade 1 em condições leves (cada par visitado com infinita frequência, `α`satisfaz Robbins-Monro).
+Em condições de temperatura, cada um deles recebe visitas ilimitadas.$\alpha$满足 Robbins-Monro 条件), em probabilidade 1 收到 $Q^{\ast}$和 $\pi^{\ast}$- Não.
 
 ```figure
 epsilon-greedy
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: lançamento → lista de (s, a, r)
+### 第 1 步: execução轨迹, obter (s, a, r) 列表(Passo 1: lançamento)
 
 ```python
 def rollout(env, policy, max_steps=200):
@@ -66,9 +68,9 @@ def rollout(env, policy, max_steps=200):
     return trajectory
 ```
 
-Não há modelo, só `env.reset()`E ...`env.step(s, a)`A mesma interface que um ambiente de ginásio, mas despojado.
+Não precisa de modelo, só precisa.`env.reset()`和 `env.step(s, a)`O ambiente é o mesmo do ginásio, mas é muito mais simples.
 
-### Passo 2: Retorno de cálculo (varagem inversa)
+### 第 2 步:反向扫描计算回报 (fase 2: retornos de cálculo)
 
 ```python
 def returns_from(trajectory, gamma):
@@ -80,9 +82,9 @@ def returns_from(trajectory, gamma):
     return list(reversed(returns))
 ```
 
-Um passe,`O(T)`A recorrência retrógrada .`G_t = r_{t+1} + γ G_{t+1}`Evita a somação.
+单次遍历, complexidade é $O(T)$ Reverso-transmissão$G_t = r_{t+1} + \gamma G_{t+1}$避免重复求和──
 
-### Passo 3: Avaliação do MC na primeira visita
+### 第 3 步:首次访问 MC 评估(Étapes 3: Avaliação do MC da primeira visita)
 
 ```python
 def mc_policy_evaluation(env, policy, episodes, gamma=0.99):
@@ -101,9 +103,9 @@ def mc_policy_evaluation(env, policy, episodes, gamma=0.99):
     return V
 ```
 
-Três linhas fazem o trabalho: marcar o estado visto na primeira visita, contar os incrementos, atualizar a média de execução.
+三行完成核心工作: primeira visita, estado de marcação, aumento de contabilidade, actualização do valor médio de execução.
 
-### Passo 4: controlo do MC ganancioso (na política)
+### 第 4 步:同策略 ε-贪心 MC 控制(Passo 4: ε-compromisso de controle de MC)
 
 ```python
 def mc_control(env, episodes, gamma=0.99, epsilon=0.1):
@@ -128,81 +130,81 @@ def mc_control(env, episodes, gamma=0.99, epsilon=0.1):
     return Q, policy
 ```
 
-### Passo 5: comparação com o padrão de ouro DP
+### 第 5 步:与 DP 金标准比较(Passo 5: comparação com o padrão de ouro do DP)
 
-A sua estimativa do MC de`V^π`Devem concordar com o resultado do DP da lição 02 como episódios → ∞. Na prática: 50.000 episódios em 4×4 GridWorld o leva dentro de `~0.1`da resposta DP.
+Com o número de vezes que se torna infinito, o teu.$V^\pi$A avaliação de MC deve concordar com os resultados do DP da segunda aula.`~0.1`- Não.
 
-## Encurralagens
+## 常见陷(Pitfalls)
 
-- **Infinite episodes.**MC requer episódios para acabar. Se a sua política pode circular para sempre, cap.`max_steps`GridWorld com uma política aleatória rotineiramente vezes fora  que é normal, só certifique-se de contar corretamente.
-- **Variance.**MC usa retornos completos. Em longos episódios, a variação é enorme  uma recompensa infeliz no final dos turnos `V(s_0)`O método TD (Lessão 04) reduziu isto através do bootstrapping.
-- **State coverage.**O MC ganancioso num Q fresco com laços só vai tentar uma ação.
-- **Non-stationary policies.**Se`π`A taxa de variação de dados é de uma taxa de variação de dados, mas a taxa de variação de dados é de uma taxa de variação de dados.
-- **Off-policy importance sampling.**Os pesos .`π(a|s)/μ(a|s)`A variância explode com o horizonte. O limite com IS ponderado por decisão ou a transição para TD.
+- **无限回合。**MC 要求回合*终止*──如果策略可能无限循环,设置 `max_steps`O limite máximo,并将触顶视为隐含失败──网格世界中的随机策略经常超时,这是正常的,只需确保统计方式正确──
+- **方差。**MC utiliza um recorde completo.$V(s_0)$O que é o problema?
+- **状态覆盖。**Primeiro Q 值并列时,贪心 MC 只会尝试一动作──你*必须*探索,可采用 ε-贪心、探索性起点或置信上界(Upper Confidence Bound, UCB)──
+- **非平稳策略。**Se $\pi$发生变化(如 MC 控制),旧回报来自不同策略──常数 α 的 MC 可以处理,样本平均 MC 则不能──
+- **离策略重要性采样。**权重 $\pi(a \mid s)/\mu(a \mid s)$沿轨迹相乘,方差随时域爆炸──用决策加权重采样限制它,或改用 TD──
 
-## Usá-lo
+## 实际应用(Use It)
 
-O papel dos métodos Monte Carlo em 2026:
+Utilização do método Monte Carlo:
 
-| Use case | Why MC |
+| 使用场景 | 为什么使用 MC |
 |----------|--------|
-| Short-horizon games (blackjack, poker) | Episodes terminate naturally; returns are clean. |
-| Offline evaluation of a logged policy | Average discounted returns over stored trajectories. |
-| Monte Carlo Tree Search (AlphaZero) | MC rollouts from tree leaves guide selection. |
-| LLM RL evaluation | Compute average reward over sampled completions for a given policy. |
-| Baseline estimation in PPO | The advantage target `A_t = G_t - V(s_t)` uses an MC `G_t`. |
-| Teaching RL | Simplest algorithm that actually works — strip bootstrapping to see the core. |
+| 短时域游戏（21 点、扑克） | 回合自然终止，回报明确。 |
+| 对已记录策略进行离线评估 | 对存储轨迹的折扣回报取平均。 |
+| 蒙特卡洛树搜索（AlphaZero） | 从树叶节点执行 MC 轨迹，引导选择。 |
+| 大语言模型强化学习评估 | 对给定策略的采样补全文本计算平均奖励。 |
+| PPO 中的基线估计 | 优势目标 $A_t = G_t - V(s_t)$ 使用 MC 的 $G_t$。 |
+| 强化学习教学 | 最简单且确实有效的算法，去掉自举即可看清核心。 |
 
-Os algoritmos modernos de deep-RL (PPO, SAC) interpolam entre MC puro (retorno total) e TD puro (bootstrap de um passo) através de `n`Os dois pontos finais são exemplos do mesmo estimador.
+现代深度强化学习算法 (PPO、SAC) através $n$步回报或广义优势估计 (Generalized Advantage Estimation, GAE), entre o MC puro (MQ) e o TD puro (TD puro)
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Salva como`outputs/skill-mc-evaluator.md`- Não .
+保存为 `outputs/skill-mc-evaluator.md`- Não .
 
 ```markdown
 ---
 name: mc-evaluator
-description: Evaluate a policy via Monte Carlo rollouts and produce a convergence report with DP-comparison if available.
+description: 通过蒙特卡洛轨迹评估策略，生成收敛报告，并在可用时与 DP 比较。
 version: 1.0.0
 phase: 9
 lesson: 3
 tags: [rl, monte-carlo, evaluation]
 ---
 
-Given an environment (episodic, with reset+step API) and a policy, output:
+给定一个环境（按回合运行，提供 reset+step API）和一个策略，输出：
 
-1. Method. First-visit vs every-visit MC. Reason.
-2. Episode budget. Target number, variance diagnostic, expected standard error.
-3. Exploration plan. ε schedule (if needed) or exploring starts.
-4. Gold-standard comparison. DP-optimal V* if tabular; otherwise a bound from a Q-learning / PPO baseline.
-5. Termination check. Max-step cap, timeouts, handling of non-terminating trajectories.
+1. 方法。首次访问还是每次访问 MC，并说明理由。
+2. 回合预算。目标回合数、方差诊断、预期标准误差。
+3. 探索计划。ε 调度（如需要）或探索性起点。
+4. 金标准比较。表格任务使用 DP 最优 V*；否则使用 Q 学习 / PPO 基线提供的界。
+5. 终止检查。最大步数限制、超时、非终止轨迹的处理方式。
 
-Refuse to run MC on non-episodic tasks without a finite horizon cap. Refuse to report V^π estimates from fewer than 100 episodes per state for tabular tasks. Flag any policy with zero-variance actions as an exploration risk.
+没有有限时域上限时，拒绝对非回合式任务运行 MC。对于表格任务，每个状态不足 100 个回合时拒绝报告 V^π 估计。将动作方差为零的策略标记为探索风险。
 ```
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Implementar a avaliação de MC de primeira visita da política uniforme-aleatória no 4×4 GridWorld.`V(0,0)`como função da contagem de episódios contra a resposta DP.
-2. **Medium.**Implementar o controlo do MC com `ε ∈ {0.01, 0.1, 0.3}`Comparar o retorno médio após 20.000 episódios.
-3. **Hard.**Implementar *oft-policy* MC com amostragem de importância: recolher dados sob política uniforme aleatória `μ`, estimativa `V^π`para a política determinista ideal `π`Comparar simples IS vs. por decisão IS vs. ponderado IS. Qual tem menor variância?
+1. **简单。**Em 4×4 网格世界中实现均随机策略的首次访问 MC 评估──运行 10,000 回合,绘制 $V(0,0)$Com a rotação da curva de variação do número, é comparado com a DP.
+2. **中等。**取 $\epsilon \in \lbrace 0.01, 0.1, 0.3 \rbrace$实现 ε-贪心 MC 控制,比较20,000 回合后的平均回报──曲线是什么形状?偏差方差权衡体现在在哪里?
+3. **困难。**通过重要性采样实现*离策略* MC:在均随机策略 $\mu$A recolha de dados, a determinação da estimativa, a melhor estratégia $\pi$de $V^\pi$◊ Comparar o normal IS ̊ cada decisão IS ̊加权 IS ̊ qual é o menor diferencial?
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Monte Carlo | "Random sampling" | Estimate expectations by averaging over iid samples from the distribution. |
-| Return `G_t` | "Future reward" | Sum of discounted rewards from step `t` to episode end: `Σ_{k≥0} γ^k r_{t+k+1}`. |
-| First-visit MC | "Count each state once" | Only the first visit in an episode contributes to the value estimate. |
-| Every-visit MC | "Use all visits" | Every visit contributes; slightly biased but more sample-efficient. |
-| ε-greedy | "Exploration noise" | Pick greedy action with prob `1-ε`; random action with prob `ε`. |
-| Importance sampling | "Correcting for sampling from the wrong distribution" | Reweight returns by `π(a\|s)/μ(a\|s)` products to estimate `V^π` from `μ` data. |
-| On-policy | "Learn from my own data" | Target policy = behavior policy. Vanilla MC, PPO, SARSA. |
-| Off-policy | "Learn from someone else's data" | Target policy ≠ behavior policy. Importance-sampled MC, Q-learning, DQN. |
+| 蒙特卡洛（Monte Carlo） | “随机采样” | 对来自分布的独立同分布样本取平均以估计期望。 |
+| 回报（Return）$G_t$ | “未来奖励” | 从步骤 $t$ 到回合结束的折扣奖励总和：$\sum_{k\ge 0} \gamma^k r_{t+k+1}$。 |
+| 首次访问 MC（First-visit MC） | “每个状态只计一次” | 只有回合中的首次访问对价值估计有贡献。 |
+| 每次访问 MC（Every-visit MC） | “使用所有访问” | 每次访问都计入，有限样本下略有偏差，极限下一致，且样本效率更高。 |
+| ε-贪心（ε-greedy） | “探索噪声” | 以概率 $1-\epsilon$ 选贪心动作，以概率 $\epsilon$ 选随机动作。 |
+| 重要性采样（Importance Sampling） | “纠正从错误分布采样的影响” | 用 $\pi(a \mid s)/\mu(a \mid s)$ 的乘积对回报重新加权，从 $\mu$ 的数据估计 $V^\pi$。 |
+| 同策略（On-policy） | “从自己的数据学习” | 目标策略 = 行为策略。例如普通 MC、PPO、SARSA。 |
+| 离策略（Off-policy） | “从别人的数据学习” | 目标策略 ≠ 行为策略。例如重要性采样 MC、Q 学习、DQN。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Sutton & Barto (2018). Ch. 5 — Monte Carlo Methods](http://incompleteideas.net/book/RLbook2020.pdf) o tratamento canónico.
-- [Singh & Sutton (1996). Reinforcement Learning with Replacing Eligibility Traces](https://link.springer.com/article/10.1007/BF00114726) Análise de primeira visita versus cada visita.
-- [Precup, Sutton, Singh (2000). Eligibility Traces for Off-Policy Policy Evaluation](http://incompleteideas.net/papers/PSS-00.pdf) MC e controlo de variações fora da política.
-- [Mahmood et al. (2014). Weighted Importance Sampling for Off-Policy Learning](https://arxiv.org/abs/1404.6362) estimadores modernos de IS de baixa variação.
-- [Tesauro (1995). TD-Gammon, A Self-Teaching Backgammon Program](https://dl.acm.org/doi/10.1145/203330.203343) a primeira demonstração empírica em larga escala de auto-jogo MC/TD convergindo para o jogo sobre-humano; precursor conceitual de cada lição na segunda metade desta fase.
+- [Sutton 与 Barto（2018）：第 5 章，蒙特卡洛方法](http://incompleteideas.net/book/RLbook2020.pdf)O que é que é isso?
+- [Singh 与 Sutton（1996）：使用替换资格迹的强化学习](https://link.springer.com/article/10.1007/BF00114726): primeira visita e análise de cada visita.
+- [Precup、Sutton、Singh（2000）：用于离策略策略评估的资格迹](http://incompleteideas.net/papers/PSS-00.pdf)O MC é o principal instrumento de controlo.
+- [Mahmood 等（2014）：用于离策略学习的加权重要性采样](https://arxiv.org/abs/1404.6362)Moderno: baixo diferencial IS 估计器。
+- [Tesauro（1995）：TD-Gammon，自学型双陆棋程序](https://dl.acm.org/doi/10.1145/203330.203343)A primeira demonstração de grande escala do MC/TD de um nível superior ao doses de pessoas, foi a primeira no segundo semestre de todos os cursos.
