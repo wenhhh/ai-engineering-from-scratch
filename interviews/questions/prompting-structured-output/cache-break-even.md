@@ -1,6 +1,6 @@
 ---
 id: cache-break-even
-title: Pick the cache lifetime for a batch of code reviews
+title: 为批量代码审查选择合适的缓存生存时间
 card: prompting-structured-output
 kind: estimate
 level: 3
@@ -16,49 +16,49 @@ related: [prompting-structured-output/timestamp-kills-the-cache]
 updated: 2026-11-03
 ---
 
-Your batch job sends the same 15,000-token rubric with each of twenty code reviews, spread over 40 minutes in uneven clusters, and some of the quiet stretches between clusters outlast the short cache. The provider bills a write at 1.25 times the input rate for a five-minute cache and at 2 times the input rate for a one-hour cache, and bills reads at one tenth of the input rate. Which cache do you pick, and show the break-even.
+你的批处理任务会在 40 分钟内不均匀地分簇发送二十次代码审查请求，每次都携带同一份 15,000 词元的评分细则，且部分簇间静默期超过了短缓存的生存时间。供应商对五分钟缓存的写入按输入费率的 1.25 倍计费，对一小时缓存的写入按输入费率的 2 倍计费，缓存读取均按输入费率的十分之一计费。你会选择哪种缓存，并给出盈亏平衡计算过程。
 
 ## Short answer
 
-The five-minute cache pays for itself on the first read: a write costs 1.25 times and a read 0.1 times the normal input rate, so one write plus one read averages 0.675 times, a saving of 32 percent, and one write plus ten reads averages 0.205 times, a saving of 80 percent. Each read refreshes the five-minute lifetime, so the five-minute cache expires only in a gap longer than five minutes. This batch has such gaps, so the one-hour cache fits; its write costs 2 times the input rate and it needs only two reads to come out ahead, and twenty reviews give far more. The rule of thumb is to cache anything reused at least three times within the lifetime.
+五分钟缓存在第一次读取时就能回本：写入成本为正常输入费率的 1.25 倍，读取为 0.1 倍，因此一次写入加一次读取平均为 0.675 倍，可节省 32%；一次写入加十次读取平均为 0.205 倍，可节省 80%。每次读取都会刷新五分钟缓存的生存时间，因此只有当间隔超过五分钟时它才会过期。这批任务存在超过五分钟的空隙，因此一小时缓存更合适：其写入成本为输入费率的 2 倍，只需两次读取就能回本，而二十次代码审查远超这一门槛。经验法则是，对在生存时间内至少复用三次的内容启用缓存。
 
 ## Full answer
 
-### The arithmetic
+### 成本账目
 
-| Case | Cost per request against uncached |
+| 情况 | 相对未缓存的每次请求成本 |
 |---|---|
-| One write, five-minute cache | 1.25 |
-| One read | 0.1 |
-| One write plus one read, averaged | 0.675, a saving of 32 percent |
-| One write plus ten reads, averaged | 0.205, a saving of 80 percent |
-| One write, one-hour cache | 2, so two reads to break even |
+| 五分钟缓存，一次写入 | 1.25 |
+| 一次读取 | 0.1 |
+| 一次写入加一次读取的平均值 | 0.675，节省 32% |
+| 一次写入加十次读取的平均值 | 0.205，节省 80% |
+| 一小时缓存，一次写入 | 2，因此需要两次读取回本 |
 
-### The lifetime decides it
+### 生存时间决定选型
 
-Each read refreshes the five-minute lifetime. If the reviews arrive steadily over 40 minutes, every gap stays inside five minutes, the entry never expires, and the five-minute cache wins with its cheaper write. If some gaps exceed five minutes, as in this batch, each of those gaps costs a new write at the premium, and the one-hour cache holds the whole batch for one write. If instead the reviews come as a burst of a few inside one minute followed by an idle hour, each burst fits the five-minute cache and the cheaper write wins. Pick from the gaps between requests, not from the total count.
+每次读取都会刷新五分钟缓存的生存时间。如果这二十次审查在 40 分钟内平稳到达，每次间隔都小于五分钟，缓存条目就不会过期，五分钟缓存凭借更低的写入溢价胜出。如果存在超过五分钟的间隔（如本题中的分簇场景），每次超时后的重新写入都要多付写入溢价，而一小时缓存只需一次写入就能覆盖整批任务。如果审查以一分钟内突发几次、随后空闲一小时的节奏到达，那么每次突发都能落在五分钟缓存内，同样是写入更便宜的五分钟缓存更划算。选型取决于请求之间的时间间隔，而不是总请求数。
 
-### Prove it on the response
+### 用响应字段验证收益
 
-Read the usage fields: the lesson's first request reports 15,023 tokens written at 1.25 times, and the second reports the same count read at 0.1 times with zero written. In production, gate the deploy on a read fraction above 80 percent after warmup, and split the cost dashboard into cached and uncached tokens.
+查看响应中的用量（usage）字段：课程中的首次请求记录了 15,023 个词元以 1.25 倍费率写入，第二次请求记录了相同数量的词元以 0.1 倍费率读取且写入为零。在生产环境中，应将预热后的读取占比高于 80% 设为上线门禁，并在成本看板上区分缓存词元与未缓存词元。
 
-### Other provider shapes
+### 其他供应商的计费形态
 
-The automatic provider gives 50 percent off reads with no premium, up to an hour on a best-effort basis, so the only job is a stable prefix. The explicit cache object on the third provider is storage-billed and reads at about 25 percent of the input rate; it fits reuse of one giant prompt across days.
+自动缓存型供应商在无写入溢价的前提下为读取提供 50% 折扣，按尽力而为策略保留最长约一小时，因此只需保持前缀稳定即可。第三类供应商的显式缓存对象按存储空间计费，读取费率约为输入费率的 25%，适合跨天复用同一份超大提示词的场景。
 
 ## Follow-ups
 
-- **Level 3:** Why does the five-minute cache break even on the first read? Expected: the write costs 1.25 times and the read 0.1 times, so two requests average 0.675 times the uncached cost.
-- **Level 3:** What does the one-hour cache need to come out ahead? Expected: two reads, because its write costs 2 times the input rate.
-- **Level 4:** The reviews arrive in bursts of several within a minute, then nothing for an hour. Does the answer change? Expected: yes; each burst lives inside a five-minute cache, so the cheaper write wins, and the one-hour cache would pay the 2 times write for reuse that never comes.
-- **Level 4:** How do you verify the saving in production rather than on paper? Expected: read the cache creation and cache read token fields on each response, gate the deploy on a read fraction above 80 percent after warmup, and split the dashboard into cached and uncached tokens.
+- **Level 3:** 为什么五分钟缓存在第一次读取时就能实现盈亏平衡？ Expected: 写入成本是未缓存的 1.25 倍，读取成本是 0.1 倍，两次请求平均为未缓存成本的 0.675 倍。
+- **Level 3:** 一小时缓存需要多少次读取才能产生净收益？ Expected: 两次读取，因为它的写入成本是输入费率的 2 倍。
+- **Level 4:** 如果代码审查在一分钟内集中突发几次，然后空闲一小时，答案会改变吗？ Expected: 会改变；每次突发都在五分钟缓存周期内完成，写入更便宜的五分钟缓存胜出，而一小时缓存会为根本不会发生的复用白付 2 倍写入费用。
+- **Level 4:** 如何在生产环境中而非纸面上验证缓存确实省了钱？ Expected: 读取每次响应中的缓存创建和缓存读取词元字段，将预热后读取占比高于 80% 设为上线门禁，并在看板上拆分缓存与未缓存词元。
 
 ## Wrong answers
 
-- "Always pick the longer cache to be safe." Its write costs 2 times the input rate against 1.25; with reuse inside five minutes the shorter cache is cheaper.
-- "The write premium makes caching a loss for short jobs." One write plus one read already saves 32 percent on the five-minute cache.
-- "Cache the user message too." It differs on every request, so it never hits; the layout leaves it below the breakpoint.
+- "为了保险总是选更长周期的缓存。" 一小时缓存写入费率是 2 倍而非 1.25 倍；在五分钟内即可复用的情况下，短缓存更便宜。
+- "写入溢价会让短任务得不偿失。" 五分钟缓存下，一次写入加一次读取就已经能节省 32%。
+- "把用户消息也一起缓存。" 用户消息每次请求都不同，永远不会命中；提示词布局应把它放在缓存断点之下。
 
 ## Taught in
 
-The lesson [prompt caching](../../../phases/11-llm-engineering/15-prompt-caching/) gives the provider table, the break-even arithmetic and the usage fields.
+课程[提示词缓存](../../../phases/11-llm-engineering/15-prompt-caching/)给出了供应商对比表、盈亏平衡计算以及用量验证字段。

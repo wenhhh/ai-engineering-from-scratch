@@ -1,6 +1,6 @@
 ---
 id: cache-scope-private
-title: A shared cache in front of private notes
+title: 放在私人笔记前端的共享缓存
 card: protocols
 kind: tradeoff
 level: 2
@@ -16,52 +16,52 @@ related: [protocols/tool-resource-or-prompt]
 updated: 2026-11-03
 ---
 
-A notes server wants a shared cache in front of it, so its `resources/read` results carry a public scope and a five-minute freshness hint. A security reviewer objects. What is the risk, which scope and freshness do you pick for a user's note, and what do you do with a result that must never be stored at all?
+一个笔记服务器希望在前端接入共享缓存，因此为其 `resources/read` 结果附带了 public 作用域和五分钟的新鲜度提示。安全审查员提出了反对意见。这其中存在什么风险？对于用户的私人笔记应当选择哪种作用域与新鲜度？对于绝不能被存储的结果又该如何处理？
 
 ## Short answer
 
-A public scope lets a shared cache hand one user's note to another user who asks for the same URI. Content bound to a user gets `cacheScope: "private"`, which ties the entry to the requesting credential context, and a short freshness such as one minute. MCP defines only `public` and `private`, so a secret-bearing or fast-changing result gets `private` with `ttlMs: 0`, and the host adds a stricter no-store rule in its own cache policy.
+public 作用域允许共享缓存把一位用户的笔记分发给请求相同 URI 的另一位用户。绑定到特定用户的内容应使用 `cacheScope: "private"`（将缓存条目绑定到发起请求的凭据上下文），并设置较短的新鲜度（如一分钟）。由于 MCP 只定义了 `public` 和 `private`，对于包含敏感凭据或快速变化的结果，应设为 `private` 且 `ttlMs: 0`，同时由宿主在自身缓存策略中追加更严格的禁止存储（no-store）规则。
 
 ## Full answer
 
-### Two scopes, one rule
+### 两种作用域，一条铁律
 
-| Scope | Meaning | Typical use |
+| 作用域 | 含义 | 典型用途 |
 |---|---|---|
-| `public` | may be reused across users when authorization permits | a public prompt catalog |
-| `private` | bound to the requesting user or credential context | user-owned note content |
+| `public` | 在授权允许时可跨用户复用 | 公开的提示词目录 |
+| `private` | 绑定到发起请求的用户或凭据上下文 | 用户私有的笔记内容 |
 
-The hints describe freshness and sharing. They never replace authorization. The server still authorizes every read, and a cached response must not cross authorization contexts.
+这些提示只描述新鲜度与共享范围，永远不能替代授权检查。服务器仍须对每一次读取独立鉴权，缓存响应绝不能跨越授权上下文边界。
 
-### Which results carry hints
+### 哪些结果携带缓存提示
 
-`tools/list`, `resources/list`, `prompts/list`, `resources/templates/list`, `resources/read` and `server/discover` are cacheable and include `ttlMs` and `cacheScope`. A rendered `prompts/get` result is complete, but it is not one of the cacheable results. A safe default is `ttlMs: 0` with `cacheScope: "private"`.
+`tools/list`、`resources/list`、`prompts/list`、`resources/templates/list`、`resources/read` 和 `server/discover` 属于可缓存结果，会包含 `ttlMs` 和 `cacheScope`。渲染后的 `prompts/get` 结果是完整结果，但它不在可缓存结果之列。安全默认值是 `ttlMs: 0` 搭配 `cacheScope: "private"`。
 
-### Choosing the freshness
+### 选择新鲜度（TTL）
 
-Pick the TTL from the data's change rate and the damage of staleness. A public prompt catalog can live for minutes. A private note read may use one minute. The lesson's examples use `300000` for a resource list, `600000` for a prompt list and `3600000` for discovery.
+根据数据的变更频率和陈旧造成的危害来选择 TTL。公开的提示词目录可以存活数分钟，私人笔记读取则可使用一分钟。课程示例分别为资源列表设置 `300000`、提示词列表设置 `600000`，以及发现接口设置 `3600000`。
 
-### Keys and determinism
+### 缓存键与确定性
 
-A cache key must include every request dimension that changes visibility: tenant, user, scope, locale and pagination cursor. If a shared cache cannot express those dimensions safely, use `private` with a zero TTL and a host-level no-store policy. List results also need deterministic ordering, so that equal results give stable cache keys and stable model context.
+缓存键必须纳入所有影响可见性的请求维度：租户、用户、作用域、区域设置以及分页游标。如果共享缓存无法安全表达这些维度，就改用 `private` 配零 TTL 及宿主级禁止存储策略。列表结果还需要保持确定性排序，以确保等价结果产生稳定的缓存键与稳定的模型上下文。
 
-### The trade
+### 权衡取舍
 
-A shared cache saves work on public catalogs and costs nothing in safety there. On private content it buys a few milliseconds and risks a cross-user leak that no TTL can shorten to zero. Cache the catalog, not the note.
+共享缓存用在公开目录上能节省开销，且不牺牲任何安全性。而用在私人内容上，它只换来几毫秒延迟优化，却带来了任何正数 TTL 都无法归零的跨用户泄露风险。缓存目录，不要缓存笔记。
 
 ## Follow-ups
 
-- **Level 2:** Why must `resources/list` return a stable order? Expected: so that equivalent responses produce stable cache keys and stable model context, and host UIs do not jump between refreshes.
-- **Level 2:** A client receives a cached list and wants to know when it changes. What does it do? Expected: open `subscriptions/listen` with the list-change category, and refetch after expiry or after an event.
-- **Level 3:** `tools/list` differs by principal because of per-user authorization. Which scope? Expected: `private`; per-user tool visibility must not sit behind a shared public cache.
-- **Level 4:** The team proposes `cacheScope: "no-store"`. What do you answer? Expected: it is not an MCP value; return `private` with `ttlMs: 0` and apply no-store in the host cache policy.
+- **Level 2:** 为什么 `resources/list` 必须返回稳定的排序？ Expected: 为了让等价响应生成稳定的缓存键与稳定的模型上下文，并避免宿主界面在刷新之间发生条目跳动。
+- **Level 2:** 客户端收到缓存列表后想在列表变更时获知更新，它该怎么做？ Expected: 开启带有列表变更分类的 `subscriptions/listen`，并在缓存过期或收到事件后重新拉取。
+- **Level 3:** 由于按用户鉴权，`tools/list` 会因主体不同而返回不同内容，应当使用哪种作用域？ Expected: `private`；按用户区分的工具可见性绝不能放在共享的 public 缓存之后。
+- **Level 4:** 团队提议使用 `cacheScope: "no-store"`，你如何回应？ Expected: 它不是合法的 MCP 取值；应返回 `private` 配合 `ttlMs: 0`，并在宿主的缓存策略中实施 no-store 限制。
 
 ## Wrong answers
 
-- "A short TTL makes the public scope safe." Scope decides who may share an entry, and TTL decides for how long. One second of sharing still leaks the note.
-- "The cache hints are the authorization." They are freshness and sharing hints. The server authorizes every read on its own.
-- "Only tool lists need cache hints." Resource reads and discovery carry them too, and a user-specific read is where the private scope matters most.
+- "只要 TTL 足够短，public 作用域就是安全的。" 作用域决定谁能共享条目，TTL 只决定共享多久，哪怕共享一秒钟依然会泄露笔记。
+- "缓存提示本身就是授权机制。" 它们只是新鲜度和共享范围的提示，服务器仍需独立对每次读取做授权校验。
+- "只有工具列表才需要缓存提示。" 资源读取和发现接口同样携带缓存提示，而且涉及特定用户的读取恰恰是 private 作用域最关键的场景。
 
 ## Taught in
 
-The [resources and prompts lesson](../../../phases/13-tools-and-protocols/10-mcp-resources-and-prompts/) treats cache hints as part of correctness, and the [server lesson](../../../phases/13-tools-and-protocols/07-building-an-mcp-server/) lists which results carry them.
+[MCP 资源与提示词课程](../../../phases/13-tools-and-protocols/10-mcp-resources-and-prompts/)将缓存提示视为正确性的一部分，而[构建 MCP 服务器课程](../../../phases/13-tools-and-protocols/07-building-an-mcp-server/)列出了哪些结果携带缓存提示。

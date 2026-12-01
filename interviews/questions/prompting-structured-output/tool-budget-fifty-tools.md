@@ -1,6 +1,6 @@
 ---
 id: tool-budget-fifty-tools
-title: What fifty tool definitions cost on every call
+title: 五十个工具定义在每次调用中消耗多少词元
 card: prompting-structured-output
 kind: estimate
 level: 3
@@ -16,46 +16,46 @@ related: [prompting-structured-output/lost-in-the-middle-order, prompting-struct
 updated: 2026-11-03
 ---
 
-A coding assistant exposes 50 tools, each defined with a name, a description and a parameter schema. Estimate what the tool definitions cost on every call, and say how you would cut that cost without removing a single tool from the product.
+一个编码助手向模型暴露了 50 个工具，每个工具都有名称、描述和参数模式定义。请估算这些工具定义在每次调用中消耗多少成本，并说明如何在不从产品中下线任何工具的前提下削减这部分开销。
 
 ## Short answer
 
-Each definition costs 50 to 200 tokens, so 50 tools at 150 tokens each is 7,500 tokens before the conversation begins, repeated on every call. Classify the intent of the query and include only the tools that match it; the lesson puts the reduction at 60 to 80 percent, from about 8,000 tokens down to about 1,000. The product keeps every tool; only the per-call definition list changes.
+每个工具定义大约占用 50 到 200 个词元，因此 50 个工具按每个 150 个词元计算，对话尚未开始就已经先占掉 7,500 个词元，并且会在每次调用中重复计费。先对当前查询做意图分类，只注入匹配该意图的工具子集；课程测算这样能削减 60% 到 80% 的工具定义开销，从大约 8,000 词元降到大约 1,000 词元。产品层面保留全部工具，发生变化的只是单次调用传给模型的定义列表。
 
 ## Full answer
 
-### The count in context
+### 上下文中的各项占比
 
-The lesson's breakdown for a coding assistant: system prompt 500 tokens, tool definitions for 50 tools 8,000, retrieved documentation 4,000, history for ten turns 6,000, the query 200, and a generation budget of 4,000, for a total of 22,700 tokens. The tool block is the largest item, and unlike the history it does not depend on how long the conversation has been.
+课程为一个编码助手算了一笔明细账：系统提示词 500 词元、50 个工具定义 8,000 词元、检索文档 4,000 词元、十轮对话历史 6,000 词元、当前查询 200 词元、生成预算 4,000 词元，合计 22,700 词元。工具区块是其中最大的一块，而且与对话历史不同，它从第一轮开始就满额存在，不随对话长度而缩减。
 
-### Why it repeats
+### 为什么成本会反复支付
 
-Definitions live in the context, so a 50-turn conversation pays the full block 50 times. Every token of it also displaces a token that could carry signal, which is the context engineering point: the window is a scarce resource, not a dump.
+工具定义位于上下文中，因此一段 50 轮的对话要把这整块定义支付 50 遍。同时它的每个词元都在挤占本可承载高信号信息的窗口空间，这正是上下文工程的核心观点：上下文窗口是稀缺资源，不是垃圾倾倒场。
 
-### Pruning without removing
+### 在不下线工具的前提下做裁剪
 
-1. Classify the intent of the query. The lesson does it with keyword lists per intent: code, calendar, email, research, data.
-2. Tag each tool with the categories it serves.
-3. Include tools whose categories match the intents, in order, until a token budget is reached; the lesson's selector stops at 2,000 tokens.
-4. A code question never sees the calendar tools, and a scheduling question never sees the file system tools.
+1. 对查询做意图分类。课程用每类意图对应的关键词列表完成分类：代码、日历、邮件、研究、数据。
+2. 为每个工具打上其所属类别的标签。
+3. 按顺序纳入匹配当前意图的工具，直到达到词元预算上限；课程的选择器在 2,000 词元处停止。
+4. 提问代码问题时绝不把日历工具塞进上下文，安排日程时也绝不带上文件系统工具。
 
-### Check the cost of being wrong
+### 核查误剪的代价
 
-Pruning risks leaving out a tool that the classifier did not predict. The lesson's exercise measures task success with 5, 10, 20 and 50 tools included and compares the curves; a priority score per tool, filled in descending order until the budget is spent, is the refinement over a binary include or exclude.
+裁剪工具的风险在于遗漏了分类器未能预测到的必要工具。课程练习分别测量了注入 5、10、20 和 50 个工具时的任务成功率曲线；在此基础上，为工具设置优先级分数并按降序填充至预算耗尽，是比简单二元开关更精细的改进方案。
 
 ## Follow-ups
 
-- **Level 3:** Why does the cost repeat? Expected: definitions sit in the context on every call, so a 50-turn conversation pays the full block 50 times.
-- **Level 3:** How does the lesson choose which tools to send? Expected: keyword intent classification over the query, then the tools whose categories match, added until a 2,000 token budget is reached.
-- **Level 4:** What does pruning risk, and how do you check it? Expected: a needed tool left out for a misread query; measure task success with 5, 10, 20 and 50 tools included and watch the misses per intent.
-- **Level 4:** How do the 7,500 tokens compare with the rest of the lesson's breakdown? Expected: the breakdown totals 22,700 tokens, and the tool block at about 8,000 is the largest item, ahead of history at 6,000 and retrieved text at 4,000.
+- **Level 3:** 为什么这部分成本会在每次调用中重复产生？ Expected: 工具定义始终放在每次请求的上下文中，因此 50 轮对话就会把整块工具定义支付 50 次。
+- **Level 3:** 课程里的动态选择器如何决定发送哪些工具？ Expected: 先基于关键词对查询做意图分类，再按类别匹配筛选工具并逐个加入，直到耗尽 2,000 词元预算。
+- **Level 4:** 动态裁剪存在什么风险，如何验证它没有误伤？ Expected: 可能因误判查询意图而漏掉必需工具；分别测量包含 5、10、20 和 50 个工具时的任务成功率，并监控各类意图的漏召率。
+- **Level 4:** 这 7,500 词元与课程预算表里的其他项目相比处于什么量级？ Expected: 课程整份上下文总计 22,700 词元，其中约 8,000 词元的工具块是最大单项，高于 6,000 词元的对话历史和 4,000 词元的检索文本。
 
 ## Wrong answers
 
-- "Tokens are cheap, send all 50." It is the largest block in the lesson's breakdown and it repeats on every call; it also displaces context that carries signal.
-- "Shorten every description to one word." Then the model cannot tell the tools apart; prune by relevance and keep each description precise.
-- "Remove the rarely used tools from the product." The product need not change; the per-call definition list does.
+- "词元很便宜，每次把 50 个工具全发过去省事。" 工具块是课程预算中最大的一项且每轮重复支付，同时还会挤占高价值上下文空间。
+- "把每个工具的描述缩短成一个词。" 这样模型将无法区分各个工具的用途；应按相关性裁剪工具数量，同时保持单条描述精准。
+- "直接从产品里砍掉不常用的工具。" 产品功能无需删减，需要精简的只是每次模型调用携带的工具定义清单。
 
 ## Taught in
 
-The lesson [context engineering](../../../phases/11-llm-engineering/05-context-engineering/) gives the token breakdown, the tool pruning numbers and the dynamic tool selector.
+课程[上下文工程](../../../phases/11-llm-engineering/05-context-engineering/)给出了词元预算明细、工具裁剪数据以及动态工具选择器。

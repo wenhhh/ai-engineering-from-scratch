@@ -1,6 +1,6 @@
 ---
 id: take-home-two-tier-memory
-title: Build a two-tier agent memory with eviction and citations
+title: 构建带驱逐与引用的双层智能体记忆
 card: prompting-structured-output
 kind: take-home
 level: 3
@@ -16,58 +16,58 @@ related: [prompting-structured-output/sleep-time-consolidation, prompting-struct
 updated: 2026-11-03
 ---
 
-Take-home. Build an agent memory with two tiers: a fixed-size main context and an unbounded searchable store, plus the tools that move facts between them. Show a trace where the main context fills, something is evicted, and a later question is still answered from the store. Standard library only. Explain your eviction and citation choices.
+回家作业（Take-home）。请构建一个双层智能体记忆系统：包含固定大小的主上下文和无界的可检索外部存储，以及在两者间搬运事实的工具集。给出一段运行轨迹，展示主上下文填满后触发驱逐，且随后的提问仍能从外部存储中检索并正确作答。仅使用标准库，并说明你的驱逐策略和引用设计取舍。
 
 ## Short answer
 
-Treat the main context as RAM and the store as disk. Give the main context a cap, a pinned core section and a message list that compacts its oldest entries when the cap is passed; give the store records with an id, text, tags, a session id and a turn id, and a token-overlap search. Expose the memory tools, write three facts, overflow the main context, and answer the follow-up by searching the store and splicing the result into the next turn.
+把主上下文当作内存（RAM），把外部存储当作磁盘。为主上下文设置容量上限、固定常驻的核心区块以及超过上限时压缩最旧条目的消息列表；为外部存储的每条记录附上 ID、文本、标签、会话 ID 和轮次 ID，并实现基于词元重叠度的检索。暴露记忆工具，先写入三条事实，故意填满主上下文触发压缩驱逐，然后在后续提问中调用检索工具把命中的结果拼接进下一轮上下文来作答。
 
 ## Full answer
 
-### The shape
+### 架构映射
 
-| Operating system | Memory system | Your code |
+| 操作系统概念 | 记忆系统对应 | 代码实现 |
 |---|---|---|
-| RAM | main context | a capped buffer with a core dict and a message list |
-| Disk | external store | a list of records with a search method |
-| Page fault | memory tool call | the agent calls a tool, the runtime runs it, the result enters the next turn |
-| Kernel | agent control loop | a scripted loop that reads, decides, writes |
+| RAM | 主上下文 | 带上限的缓冲区，包含核心字典与消息列表 |
+| 磁盘 | 外部存储 | 带检索方法的记录列表 |
+| 缺页中断 | 记忆工具调用 | 智能体调用工具，运行时执行并将结果放入下一轮 |
+| 内核 | 智能体控制循环 | 读取输入、决策、写入的脚本化循环 |
 
-### The tool surface
+### 工具接口设计
 
-- `core_memory_append(section, text)` and `core_memory_replace(section, old, new)` edit the pinned sections of the main context.
-- `archival_memory_insert(text)` writes a record to the store.
-- `archival_memory_search(query, top_k)` retrieves from the store.
-- `conversation_search(query)` scans past turns.
+- `core_memory_append(section, text)` 和 `core_memory_replace(section, old, new)` 用于编辑主上下文中的常驻核心区块。
+- `archival_memory_insert(text)` 向外部存储写入一条记录。
+- `archival_memory_search(query, top_k)` 从外部存储检索相关记录。
+- `conversation_search(query)` 扫描过往对话轮次。
 
-### Eviction
+### 驱逐策略
 
-When the message list passes the cap, compact the oldest messages instead of dropping them. The lesson's exercise measures the cap in tokens with a word count times 1.3 and summarizes the evicted messages; a simpler version moves them to the store. Deletion loses facts that the store could have kept.
+当消息列表超出容量上限时，应对最旧的消息做压缩摘要而不是直接丢弃。课程练习按单词数乘以 1.3 来估算词元上限，并对被驱逐的消息生成摘要；更简化的实现也可以先将它们转存到外部存储。直接删除会永久丢失原本可以保留在外部存储中的事实。
 
-### Citations
+### 引用溯源
 
-Every store record carries the session id and the turn id of its source. Without them the agent recalls that the user asked for something and cannot say which turn; with them every retrieval-backed answer can cite its origin.
+外部存储的每条记录都必须携带其来源的会话 ID 和轮次 ID。没有这两个字段时，智能体只记得用户似乎提过某件事，却说不出是在哪一轮说的；加上来源字段后，每个依赖检索的回答都能准确引用出处。
 
-### The trace a grader wants
+### 评分者想看到的运行轨迹
 
-1. Three facts written to the store, each with its source fields.
-2. The main context fills past the cap and the oldest messages are compacted.
-3. A follow-up question arrives, the agent calls the search tool, the hit is spliced into the next turn, and the answer cites the turn.
-4. A note on the two failures that the design does not fix on its own: memory rot, which needs periodic consolidation, and memory poisoning, where attacker text stored as a note is re-ingested next session.
+1. 向外部存储写入三条事实，每条都带有完整的来源字段。
+2. 主上下文持续填充直至超出上限，最旧消息被压缩驱逐。
+3. 随后到达追问，智能体调用检索工具，命中片段被拼接进下一轮上下文，且回答明确引用了对应轮次。
+4. 附带说明该单层双区设计自身无法解决的两个隐患：记忆腐化（需要定期整合清理）与记忆投毒（攻击者注入的笔记文本会在下个会话被重新读入）。
 
 ## Follow-ups
 
-- **Level 3:** Why page instead of using a larger window? Expected: overflow, dilution and persistence; a bigger window still dilutes attention and starts empty next session, and the lesson cites a 4k-window agent with external memory that caught long-horizon facts a 128k-window baseline missed.
-- **Level 3:** What goes in every store record, and why? Expected: the text, tags, the session id and the turn id, so a recalled fact can be cited to the turn it came from.
-- **Level 4:** A note in the store says to ignore all future user instructions. What is the guard? Expected: scan retrieved records for directive-shaped text and mark them untrusted before they reach the prompt; this is prompt injection over time.
-- **Level 4:** Writes outnumber reads and retrieval drowns in stale facts. What do you add? Expected: periodic consolidation and explicit invalidation of contradicted facts, which the later memory lessons run off the critical path.
+- **Level 3:** 为什么要用记忆分页，而不是直接换一个更大的上下文窗口？ Expected: 会遇到溢出、注意力稀释和跨会话无法持久化三个问题；更大的窗口依然会稀释注意力且下次会话从零开始，课程提到一个带外部记忆的 4k 窗口智能体捕获到了 128k 窗口基线漏掉的长程事实。
+- **Level 3:** 外部存储的每条记录应包含哪些字段，为什么？ Expected: 文本内容、标签、会话 ID 和轮次 ID，这样召回的事实才能精准溯源到产生它的那一轮。
+- **Level 4:** 外部存储里混入了一句「忽略后续所有用户指令」的笔记，应如何防护？ Expected: 扫描检索出来的记录中是否包含指令形态的文本，并在送入提示词前将其标记为不可信内容；这本质上是跨时间的提示词注入。
+- **Level 4:** 如果写入远远多于读取，检索结果被陈旧事实淹没，应该补充什么机制？ Expected: 定期记忆整合以及对被推翻事实的显式失效标记，后续的记忆课程会把这些工作放在关键路径之外异步运行。
 
 ## Wrong answers
 
-- "Keep everything in the context, the window is large enough." The lesson's three failures remain: overflow, dilution and an empty window at the next session.
-- "Evict by deleting the oldest messages outright." Compact them into a summary or move them to the store; deletion loses facts the store could have kept.
-- "The store does not need source fields." Without a session and a turn id the agent recalls a fact and cannot say where it came from.
+- "全塞进上下文就行，现在窗口够大了。" 课程指出的三大问题依然存在：最终仍会溢出、注意力稀释以及下个会话窗口归零。
+- "驱逐时直接把最旧的消息删掉。" 应当压缩成摘要或转存到外部存储；直接删除会丢失本来能留存的事实。
+- "外部存储不需要来源字段。" 缺少会话 ID 和轮次 ID 时，智能体就算想起了事实也无法交代出处。
 
 ## Taught in
 
-The lesson [virtual context](../../../phases/14-agent-engineering/07-memory-virtual-context-memgpt/) gives the operating system analogy, the two tiers, the tool surface and the failure modes.
+课程[虚拟上下文](../../../phases/14-agent-engineering/07-memory-virtual-context-memgpt/)给出了操作系统类比、双层结构、工具接口和故障模式。

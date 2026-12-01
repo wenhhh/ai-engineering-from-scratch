@@ -1,6 +1,6 @@
 ---
 id: lost-in-the-middle-order
-title: Where each part of the context goes, and why
+title: 上下文各部分应放在什么位置及原因
 card: prompting-structured-output
 kind: concept
 level: 2
@@ -16,53 +16,53 @@ related: [prompting-structured-output/tool-budget-fifty-tools, prompting-structu
 updated: 2026-11-03
 ---
 
-You assemble a prompt from a system message, ten retrieved documents, the chat history so far and the user question. In which order do you place them, and what evidence decides it?
+你需要把系统消息、十篇检索文档、截至目前的对话历史以及用户问题组装成一个提示词。它们应该按什么顺序排列，这一排序的依据是什么？
 
 ## Short answer
 
-Put the system prompt and the critical instructions first, the current question and the most relevant context last, and the lowest-priority material in the middle. The evidence is the lost-in-the-middle finding: with one relevant document among 20, accuracy was 85 to 90 percent when it sat first or last and fell to 60 to 70 percent in the middle. If a key point has to sit in the middle, repeat it at the end.
+把系统提示词和核心指令放在最前面，把当前问题和最相关的上下文放在最后面，把优先级最低的材料放在中间。依据来自「中间迷失（lost-in-the-middle）」实验结论：在 20 篇文档中放入 1 篇相关文档时，该文档放在开头或结尾时准确率为 85% 到 90%，放到中间时跌落到 60% 到 70%。如果某个要点不得不位于中间位置，就在结尾处再重复强调一次。
 
 ## Full answer
 
-### The finding
+### 实验发现
 
-Models attend best to the start and the end of the context. The study placed one relevant document among 20 irrelevant ones and moved it. First or last, 85 to 90 percent accuracy. In the middle, 60 to 70 percent. The lesson generalizes it as a 10 to 20 percent drop for information at 40 to 70 percent of the way through the context.
+模型对上下文开头和结尾的注意力最集中。研究将 1 篇相关文档混入 20 篇无关文档并移动它的位置：放在首尾时准确率达到 85% 到 90%，放在中间时只有 60% 到 70%。课程将其归纳为：位于上下文 40% 到 70% 区间的信息，准确率会下降 10% 到 20%。
 
-### The budget
+### 词元预算构成
 
-| Component | Typical size |
+| 组成部分 | 典型大小 |
 |---|---|
-| System prompt | about 500 tokens |
-| Tool definitions | 2K to 8K tokens |
-| Retrieved context | 2K to 10K tokens |
-| Conversation history | 2K to 20K tokens |
-| Few-shot examples | 1K to 3K tokens |
-| User query | 100 to 500 tokens |
-| Generation reserve | 2K to 8K tokens |
+| 系统提示词 | 约 500 词元 |
+| 工具定义 | 2K 到 8K 词元 |
+| 检索上下文 | 2K 到 10K 词元 |
+| 对话历史 | 2K 到 20K 词元 |
+| 少样本示例 | 1K 到 3K 词元 |
+| 用户查询 | 100 到 500 词元 |
+| 生成预留空间 | 2K 到 8K 词元 |
 
-Every token in the window displaces a token that could carry more signal. A 10K prompt that is 90 percent signal beats a 100K prompt that is 10 percent signal.
+窗口里的每一个词元都在挤占本可以承载更高信号的位置。一份有效信号占 90% 的 10K 提示词，效果胜过只有 10% 信号的 100K 提示词。
 
-### Do not include all ten documents
+### 不要把十篇文档全部塞进去
 
-Bad retrieval is worse than none; it fills the window with noise and misleads the model. Score each document against the query and drop those below a threshold. If you retrieved 10 chunks and 3 are relevant, keep the 3.
+糟糕的检索不如不检索；它会用噪声填满窗口并误导模型。对每篇文档计算与查询的相关度分数，丢弃低于阈值的片段。如果检索回 10 个片段而只有 3 个真正相关，就只保留这 3 个。
 
-### The reorder
+### 重排策略
 
-The lesson's function sorts the documents by score, sends the odd ranks to the front in order and the even ranks to the back in reverse, so the best sit at both ends and the weakest in the middle. Then the history, compressed into a summary when it passes a threshold, then the question last, with 2,000 to 4,000 tokens reserved for the answer.
+课程中的函数先按相关性分数对文档排序，把奇数排名的文档按正序放到前面，把偶数排名的文档按倒序放到后面，从而让最强的文档落在两端、最弱的落在中间。接着放入对话历史（超过阈值时压缩成摘要），最后放上用户问题，并为回答预留 2,000 到 4,000 个词元。
 
 ## Follow-ups
 
-- **Level 2:** Why not include all ten retrieved documents? Expected: bad retrieval is worse than none; score each against the query, drop those below a threshold, and keep the 3 relevant ones over 10 mediocre ones.
-- **Level 2:** What do you reserve at the end of the window, and how much? Expected: the generation budget, at least 2,000 to 4,000 tokens, or the model has no room to answer.
-- **Level 3:** How does the lesson's reorder place five scored documents? Expected: sorted by score, the odd ranks go to the front in order and the even ranks go to the back in reverse, so the best sit at both ends.
-- **Level 3:** The same system prompt is sent on every turn. What does that imply for its size? Expected: every word is paid on every call, so keep it tight; the lesson cites a coding assistant with about 6,000 tokens of system prompt and tool definitions.
+- **Level 2:** 为什么不把检索到的十篇文档全部放进上下文？ Expected: 糟糕的检索比没有检索更糟；按查询相关性打分并过滤低于阈值的结果，保留真正相关的 3 篇远胜于塞进 10 篇平庸文档。
+- **Level 2:** 上下文窗口末尾需要预留什么，预留多少？ Expected: 生成预算，至少预留 2,000 到 4,000 词元，否则模型没有空间输出完整回答。
+- **Level 3:** 课程里的重排函数如何摆放五篇带分数的文档？ Expected: 按分数排序后，奇数位正序放在前端、偶数位倒序放在后端，让相关性最高的文档占据首尾两端。
+- **Level 3:** 系统提示词每一轮都会重复发送，这对它的篇幅有什么要求？ Expected: 每个字都会在每次调用中重复计费并占位置，因此必须精炼；课程提到一个编码助手的系统提示词加工具定义约占 6,000 词元。
 
 ## Wrong answers
 
-- "The window is huge, more context is always better." A 10K prompt that is 90 percent signal beats a 100K prompt that is 10 percent signal; more context is more noise for attention to filter.
-- "Put the question first so the model knows what to look for." The end of the context gets high attention too; the lesson places the current query last and the instructions first.
-- "Order does not matter, attention sees everything." The measured drop in the middle is 10 to 20 percent.
+- "上下文窗口很大，放得越多越好。" 含 90% 信号的 10K 提示词胜过含 10% 信号的 100K 提示词；塞入过多无关上下文只会给注意力机制制造更多噪声。
+- "把用户问题放最前面，好让模型一开始就知道要找什么。" 上下文末尾同样处于高注意力区；课程将指令放开头、当前问题放最后。
+- "顺序无所谓，注意力机制能看到所有位置。" 实测位于上下文中段的信息准确率会下降 10% 到 20%。
 
 ## Taught in
 
-The lesson [context engineering](../../../phases/11-llm-engineering/05-context-engineering/) gives the lost-in-the-middle numbers, the budget table and the reorder function.
+课程[上下文工程](../../../phases/11-llm-engineering/05-context-engineering/)给出了中间迷失实验数据、词元预算表以及文档重排函数。

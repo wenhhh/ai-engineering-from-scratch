@@ -1,6 +1,6 @@
 ---
 id: read-the-constrained-decoder
-title: Read the constrained generation loop
+title: 读懂约束解码生成循环
 card: prompting-structured-output
 kind: code-reading
 level: 2
@@ -16,7 +16,7 @@ related: [prompting-structured-output/answer-before-reasoning, prompting-structu
 updated: 2026-11-03
 ---
 
-Read this constrained generation loop from the lesson. Explain what the mask does to the probabilities, what the machine's state records, and why the loop can end up faster than unconstrained generation.
+阅读下面这段来自课程的约束生成循环代码。请解释掩码对概率分布做了什么，状态机记录了什么信息，以及为什么这个循环最终可能比无约束生成还要快。
 
 ```python
 def mask_logits(logits, valid_token_ids):
@@ -41,46 +41,46 @@ def generate_constrained(model, tokenizer, prompt, fsm):
 
 ## Short answer
 
-The mask sets the logit of every invalid token to negative infinity, so after the softmax those tokens carry zero probability and the sampler can only pick a token that keeps the output inside the grammar. The machine keeps the position in the grammar reached so far, and `valid_tokens` returns the tokens that advance it without leaving an accepting path. It can be faster because the search space shrinks, and because a position where only one token is valid needs no model call at all.
+掩码把所有非法词元的 logit 设为负无穷，因此经过 softmax 之后这些词元的概率变为零，采样器只能从保持输出处于语法范围内的词元中挑选。状态机记录当前在语法中所处的位置，`valid_tokens` 则返回在不脱离可接受路径的前提下能够推进状态的合法词元。它之所以可能更快，是因为下一步的搜索空间大幅缩小，而且在只剩唯一合法词元的位置甚至完全不需要调用模型。
 
 ## Full answer
 
-### Walk the loop
+### 逐步走读循环
 
-1. Encode the prompt and start the machine in its initial state.
-2. Until the machine accepts: ask the model for the logits of the next token over the whole vocabulary.
-3. Ask the machine which token ids are valid in the current state.
-4. Replace every other logit with negative infinity; the valid ones keep their value.
-5. Sample from the masked logits, append the token, and move the machine to the next state.
-6. Decode the ids.
+1. 对提示词编码，并将状态机置于初始状态。
+2. 在状态机未进入接受状态前循环：向模型请求词表上所有下一词元的 logits。
+3. 询问状态机在当前状态下哪些词元 ID 是合法的。
+4. 把其余所有词元的 logit 替换为负无穷，合法词元保持原值。
+5. 基于掩码后的 logits 进行采样，追加该词元，并将状态机推进到下一状态。
+6. 将词元 ID 序列解码为文本。
 
-The piece between the model and the sampler is the logit processor. Nothing in the model changes; the edit is to one step's logits.
+模型与采样器之间的这一步就是 logit 处理器（logit processor）。模型本身没有任何改动，改动的只是单步采样前的 logits。
 
-### Where the valid set comes from
+### 合法词元集合从何而来
 
-A compiled grammar. A finite state machine built from a regex or a JSON Schema gives a constant-time lookup of the valid tokens per state. A context-free grammar engine handles recursion that a finite machine cannot express. Inference servers ship the same idea as guided decoding, with JSON, regex, choice and grammar modes.
+来自编译后的语法。由正则表达式或 JSON Schema 编译出的有限状态机（FSM），能对每个状态提供常数时间复杂度的合法词元查表。对于有限状态机无法表达的递归结构，则由上下文无关语法引擎处理。推理服务器通常以引导解码（guided decoding）的形式提供相同能力，支持 JSON、正则、选项列表和语法模式。
 
-### Why it can run faster
+### 为什么可能跑得更快
 
-Two reasons from the lesson. The next-token search space shrinks. And a clever implementation skips the model call for forced tokens: when the grammar leaves exactly one valid token, such as the scaffolding of a key name, the token is appended without generation. This code does not do that yet.
+课程给出了两个原因。第一，下一词元的搜索空间被缩小了。第二，成熟实现会对「强制词元（forced tokens）」跳过模型前向计算：当语法在当前位置只允许唯一一个词元（例如 JSON 键名的固定引号与冒号骨架）时，直接追加该词元而无需生成计算。示例中的这段代码尚未实现该优化。
 
-### What this code does not fix
+### 这段代码解决不了的问题
 
-A grammar that is too strict makes the model invent a value, because no valid token lets it say unknown. A huge enum compiles slowly. A recursive schema does not fit a finite machine. And a retry library that validates after generation does none of this; it never touches the logits.
+语法过于严格会迫使模型编造数值，因为没有任何合法词元允许它表达「未知」。超大枚举会导致语法编译缓慢。递归模式无法用有限状态机表示。此外，在生成后再校验的重试库完全不会做这些事，因为它根本不触碰 logits。
 
 ## Follow-ups
 
-- **Level 2:** Where does `valid_tokens` get its answer? Expected: from the compiled grammar; a finite state machine gives a constant-time lookup per state.
-- **Level 2:** What does a production implementation do that this loop does not? Expected: skip forced tokens; when exactly one token is valid it is appended without a model call.
-- **Level 3:** Which schemas defeat a finite state machine? Expected: recursive ones, such as nested comments or a syntax tree, which need a context-free grammar engine.
-- **Level 3:** The grammar forces a strict date pattern and the source has no date. What does the loop produce? Expected: a well-formed invented date, because no valid token lets the model say unknown; allow null or a sentinel in the grammar.
+- **Level 2:** `valid_tokens` 是从哪里得出答案的？ Expected: 来自编译后的语法；有限状态机能对每个状态提供常数时间的合法词元查表。
+- **Level 2:** 生产级实现会做哪项这段循环还没做的优化？ Expected: 跳过强制词元；当当前位置只有一个合法词元时直接追加，无需发起模型调用。
+- **Level 3:** 什么样的模式会让有限状态机失效？ Expected: 递归结构，例如嵌套注释或语法树，这类模式需要上下文无关语法引擎。
+- **Level 3:** 如果语法强制要求严格日期格式而原文根本没有日期，这段循环会产出什么？ Expected: 一个格式完全正确但凭空编造的日期，因为没有合法词元能让模型表示未知；应在语法中允许 null 或哨兵值。
 
 ## Wrong answers
 
-- "The mask changes the model's weights." It changes nothing in the model; it edits the logits of one step before sampling.
-- "Constrained decoding always slows generation down." The lesson calls it often faster: a smaller search space, and forced tokens that skip the model call.
-- "A retry library does the same thing." It formats the schema into the prompt and validates after the fact; it does not touch the logits.
+- "掩码修改了模型的权重。" 它完全不修改模型参数，只是在采样前修改当前这一步的 logits。
+- "约束解码总是会拖慢生成速度。" 课程指出它往往更快，因为搜索空间更小，且强制词元可以跳过模型调用。
+- "重试库干的是同一件事。" 重试库只是把模式放进提示词并在生成后校验，从不介入 logits。
 
 ## Taught in
 
-The lesson [constrained decoding](../../../phases/05-nlp-foundations-to-advanced/20-structured-outputs-constrained-decoding/) gives this loop, the logit processor, the speed argument and the grammar pitfalls.
+课程[约束解码](../../../phases/05-nlp-foundations-to-advanced/20-structured-outputs-constrained-decoding/)给出了这段循环、logit 处理器、速度分析以及语法陷阱。

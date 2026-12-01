@@ -1,6 +1,6 @@
 ---
 id: tool-resource-or-prompt
-title: Pick the MCP primitive by who chooses it
+title: 按选择主体挑选 MCP 原语
 card: protocols
 kind: concept
 level: 1
@@ -16,53 +16,53 @@ related: [protocols/two-error-layers]
 updated: 2026-11-03
 ---
 
-A team builds an MCP server for a project tracker. It has five capabilities: show the details of one issue, create an issue, a sprint review template, the project policy document, and close an issue. A developer proposes to publish each capability as a tool, a resource and a prompt at the same time, so that every client finds it. Which primitive do you give each capability, and why not all three?
+一个团队正在为项目追踪器构建 MCP 服务器。它包含五项能力：查看单个问题详情、创建问题、迭代评审模板、项目策略文档，以及关闭问题。一位开发者提议把每项能力同时发布为工具（Tool）、资源（Resource）和提示词（Prompt），这样无论哪种客户端都能找到。请为这五项能力分别选定原语，并说明为什么不能三者全发。
 
 ## Short answer
 
-Pick the primitive from who makes the choice. The model chooses a tool to perform an operation, so create and close are tools. A host or a user reads addressable content at a URI, so issue details and the policy are resources, and a user starts a prepared message workflow, so the review template is a prompt. Each extra surface costs discovery, authorization, caching, error handling, tests and documentation, so one capability gets one primitive.
+应当根据「谁来做选择」来挑选原语。模型选择工具来执行操作，因此创建与关闭问题是工具。宿主或用户通过 URI 读取可寻址内容，因此问题详情与策略文档是资源；而用户负责发起预设的消息工作流，因此评审模板是提示词。每多暴露一个表面，就会多出一套发现、授权、缓存、错误处理、测试与文档成本，因此一项能力只对应一种原语。
 
 ## Full answer
 
-### Three primitives, three choosers
+### 三种原语，三类选择者
 
-| Primitive | Chooser | Intent | Result |
+| 原语 | 选择者 | 意图 | 返回结果 |
 |---|---|---|---|
-| Tool | model or application | perform an operation | structured action result |
-| Resource | host, application or user | read content at a URI | text or binary content |
-| Prompt | user, through the host UI | start a reusable message workflow | one or more messages |
+| Tool（工具） | 模型或应用 | 执行一项操作 | 结构化动作结果 |
+| Resource（资源） | 宿主、应用或用户 | 按 URI 读取内容 | 文本或二进制内容 |
+| Prompt（提示词） | 用户，通过宿主界面 | 启动可复用的消息工作流 | 一条或多条消息 |
 
-### The five capabilities
+### 五项能力的归属
 
-- Issue details: content with a stable address, such as `tracker://issues/7`. A resource.
-- Create issue: changes state. A tool.
-- Sprint review template: a user picks it from a menu or a slash command and fills in arguments. A prompt.
-- Project policy: a document the host reads into context. A resource.
-- Close issue: changes state. A tool.
+- 问题详情：拥有稳定地址的内容，例如 `tracker://issues/7`，归属资源。
+- 创建问题：会改变状态，归属工具。
+- 迭代评审模板：用户从菜单或斜杠命令中选取并填写参数，归属提示词。
+- 项目策略：宿主读取并放入上下文的文档，归属资源。
+- 关闭问题：会改变状态，归属工具。
 
-### Why the triple publication is wrong
+### 为什么「一力三发」是错的
 
-A capability published three ways needs three discovery entries, three authorization checks, three cache policies, three error paths and three test sets. The model also sees a tool it should not call for content that the host reads. Begin with the consumer, then write the handler.
+同一项能力发布成三种形式，就需要维护三份发现条目、三套授权检查、三种缓存策略、三条错误路径以及三套测试集。模型还会看到它本不该主动调用的「宿主读取内容型」工具。应当先明确消费方是谁，再动手编写处理器。
 
-### Design rules that follow
+### 由此引申的设计规则
 
-- Design the resource URI before the handler. Namespace it to the server, keep it independent of a process or a connection, validate it before storage access, and authorize every read.
-- `prompts/get` resolves arguments into messages. The host decides how those messages enter model context and keeps its own policy above them.
-- Treat resource text and prompt templates as untrusted server output. The host keeps provenance and treats the content as data.
+- 在写处理器之前先设计资源 URI。将其限定在服务器命名空间内，避免绑定特定进程或连接，在访问存储前先校验格式，并对每次读取执行授权。
+- `prompts/get` 负责把参数解析为消息。宿主决定这些消息如何进入模型上下文，并始终将自身策略置于提示词之上。
+- 把资源文本与提示词模板都视为不可信的服务端输出。宿主需保留来源标记，并将其内容仅当作数据对待。
 
 ## Follow-ups
 
-- **Level 1:** What makes a good resource URI? Expected: stable enough to bookmark, namespaced to the server, independent of a process id or connection, validated before storage access, and authorized on every read.
-- **Level 2:** A client wants to know when the policy document changes. Which mechanism does the current revision use? Expected: a client-opened `subscriptions/listen` request that names the URI in `resourceSubscriptions`; the event says the resource changed, and the client reads it again with `resources/read`.
-- **Level 2:** A client asks `resources/read` for a URI that does not exist. Do you return an empty document? Expected: no, return JSON-RPC `-32602`, so the client can tell absence from a valid empty document.
-- **Level 3:** When would you publish a resource template instead of listing every issue? Expected: when the list is large or unbounded; the template tells the client how to form a valid URI, and the server still parses the variables, authorizes, and uses typed storage queries.
+- **Level 1:** 什么样的资源 URI 才是好设计？ Expected: 稳定到足以加入书签、限定在服务器命名空间下、不依赖进程 ID 或连接、在读取存储前先做校验，且每次读取都经过授权。
+- **Level 2:** 客户端想知道策略文档何时发生变化，当前修订版采用什么机制？ Expected: 由客户端发起一次 `subscriptions/listen` 请求，在 `resourceSubscriptions` 中列出该 URI；事件只通知资源已变更，随后客户端再调用 `resources/read` 重新读取。
+- **Level 2:** 客户端调用 `resources/read` 请求一个不存在的 URI，是否返回空文档？ Expected: 不是，应返回 JSON-RPC `-32602`，让客户端能够区分「资源不存在」与「合法的空文档」。
+- **Level 3:** 什么时候应该发布资源模板（resource template），而不是把所有问题全部列出来？ Expected: 当列表规模很大或无界时；模板向客户端说明如何构造合法 URI，而服务器仍须解析变量、执行鉴权并使用带类型的存储查询。
 
 ## Wrong answers
 
-- "Make everything a tool so that the model can reach it." Content that a host reads is not an operation. It loses the URI contract, the cache hints and the user-controlled surface.
-- "Store the template as a resource because it lives in a file." Where the data is stored does not decide the primitive. A user starts the review, so it is a prompt.
-- "A prompt is policy that the host injects without the user knowing." Prompts exist for explicit user selection. Policy that the host enforces stays in the host at a higher priority.
+- "把所有东西都做成工具，这样模型全都能调到。" 供宿主读取的内容并不是操作；这么做会丢失 URI 契约、缓存提示以及面向用户的交互表面。
+- "因为模板存在文件里，所以把它发布为资源。" 数据存储位置不决定原语类型；由于评审是由用户主动发起的，它应当是提示词。
+- "提示词就是宿主在用户不知情时悄悄注入的策略。" 提示词专为显式用户选择而设计；宿主强制执行的策略则留在宿主自身更高优先级层。
 
 ## Taught in
 
-The [resources and prompts lesson](../../../phases/13-tools-and-protocols/10-mcp-resources-and-prompts/) sorts the three primitives by the consumer's intent and shows the subscription flow.
+[MCP 资源与提示词课程](../../../phases/13-tools-and-protocols/10-mcp-resources-and-prompts/)按消费方意图区分了三种原语，并展示了订阅流程。

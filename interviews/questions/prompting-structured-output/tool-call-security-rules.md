@@ -1,6 +1,6 @@
 ---
 id: tool-call-security-rules
-title: Design the executor behind an agent's tool calls
+title: 设计智能体工具调用背后的执行层
 card: prompting-structured-output
 kind: design
 level: 3
@@ -16,47 +16,47 @@ related: [prompting-structured-output/tool-description-is-a-prompt, prompting-st
 updated: 2026-11-03
 ---
 
-Design the execution layer for an agent that can query a database, run small code snippets and read files on behalf of a user. The model decides which tool to call. What rules does the executor enforce, and what does it never do?
+请为一个智能体设计工具执行层，该智能体可以代表用户查询数据库、运行小型代码片段以及读取文件。由模型决定调用哪个工具。执行层必须强制执行哪些规则，又有哪些事是它绝不能做的？
 
 ## Short answer
 
-The executor never passes model-generated SQL or shell text straight to a system. It exposes an allowlist of named functions with typed parameters, validates every argument against the schema before execution, sanitizes tool results before they return to the model, and caps the number of calls per conversation at 10 to 20. For code, an in-process filter is a teaching aid and not a boundary; untrusted code runs in a separate process or container.
+执行层绝不把模型生成的 SQL 或 Shell 文本直接送入系统执行。它只暴露一份带类型化参数的命名函数白名单，在执行前对照模式校验每一个参数，在工具结果返回给模型前完成脱敏清理，并将单次对话的调用总数限制在 10 到 20 次以内。对于代码执行工具，进程内的语法过滤只是教学辅助而非安全边界；不可信代码必须放在独立进程或容器中运行。
 
 ## Full answer
 
-### The five rules
+### 五条安全铁律
 
-1. **Never pass generated SQL to the database.** The model can and will produce destructive statements and injections. The lesson's exercise shapes the tool to accept a table name and filter conditions, with the tables on an allowlist and the operators restricted to a small set; your code builds the query.
-2. **Allowlist the functions.** The model calls only what you define. If fifty internal functions exist, expose the five the user needs. Never build a generic call-by-name tool.
-3. **Validate the arguments.** Check required fields, unknown fields, types and enum membership against the schema before execution; a city name can carry an injection string.
-4. **Sanitize the results.** A tool result goes back into the prompt verbatim, so strip keys, personal data and internal errors, and treat instructions inside a result as tool poisoning.
-5. **Cap the calls.** A loop can call a tool hundreds of times; 10 to 20 calls per conversation is the lesson's range, with a bounded retry count per failing call.
+1. **绝不把模型生成的 SQL 直接交给数据库。** 模型完全可能生成破坏性语句和注入载荷。课程练习将查询工具设计为接收表名和过滤条件，表名受白名单限制、操作符也限定在极小集合内，最终查询语句由你的代码安全拼接。
+2. **对函数实施白名单。** 模型只能调用你显式定义的函数。即便内部有五十个函数，也只暴露用户需要的五个。绝不构建通用的「按名称动态调用任意函数」工具。
+3. **严格校验参数。** 执行前对照模式检查必填字段、未知字段、数据类型和枚举成员；哪怕一个城市名参数也可能夹带注入字符串。
+4. **清洗工具返回结果。** 工具返回值会原样拼回提示词中，因此必须剥离密钥、个人隐私数据和内部错误堆栈，并将返回值中夹带的指令视为工具投毒（tool poisoning）。
+5. **限制调用次数。** 失控循环可能连续发起数百次工具调用；课程将单次对话上限设为 10 到 20 次，并为单个失败调用设置有限的重试上限。
 
-### The file tool
+### 文件读取工具
 
-Reject any path with a parent reference or a leading slash, and return a structured error with the list of files that exist. The error shape matters: a message, a code and suggestions let the model correct its arguments; an empty response or a generic failure does not.
+拒绝任何包含上级目录引用或前导斜杠的路径，并返回附带现有文件列表的结构化错误。错误结构很关键：同时提供错误消息、错误码和候选建议，模型才能自行修正参数；空响应或笼统报错无法帮助模型恢复。
 
-### The code tool
+### 代码执行工具
 
-A substring blocklist reads the code as text and misses anything it does not literally spell. Parsing the code into a syntax tree lets the guard reject imports, dunder attribute access and unsafe names by structure. Even then, the guard shares the interpreter with the code it runs, and a determined caller finds reachable objects. Production runs untrusted code in a separate process with dropped privileges, in a sandbox or in a hosted runner, so an escape lands in a throwaway box.
+基于子串的黑名单只匹配字面拼写，很容易被变形写法绕过。把代码解析成抽象语法树（AST）后，守卫可以按结构拦截 import、双下划线属性访问和不安全名称。即便如此，这种守卫仍与被执行代码共享同一个解释器进程，有经验的调用者仍能沿着对象引用链找到可访问对象。生产环境必须将不可信代码放入降权的独立进程、沙箱或托管运行器中执行，使任何逃逸都只落在一个一次性隔离容器里。
 
-### What the model never does
+### 模型永远不做的事
 
-It never executes anything. It emits a name and arguments. Everything after that is your code, and every rule above lives there.
+模型从不真正执行任何操作。它只输出函数名称和参数。之后的一切都由你的代码接管，上述每一条安全规则都落地在你的执行代码里。
 
 ## Follow-ups
 
-- **Level 3:** Why is a substring blocklist not enough for the code tool? Expected: it matches spelling, not structure; a parsed syntax tree rejects imports, dunder access and unsafe names by shape, and even that shares the interpreter with the code.
-- **Level 3:** How do you shape the database tool so the model never writes SQL? Expected: accept a table name and filter conditions, allowlist the tables, restrict the operators, and build the query in your code.
-- **Level 4:** What is tool poisoning and where is the control? Expected: results that carry instructions to the model; sanitize every result before it returns, and strip sensitive data such as keys and internal errors.
-- **Level 4:** The agent loops on a failing tool. What stops it? Expected: a maximum number of calls per conversation, 10 to 20 in the lesson, structured errors that let the model fix its arguments, and a retry cap of about 3 per call.
+- **Level 3:** 为什么对于代码执行工具，仅靠子串黑名单远远不够？ Expected: 子串黑名单只检查字面拼写而非代码结构；解析为抽象语法树可以按结构拒绝 import、双下划线访问与不安全标识符，但即便如此它仍与代码共享解释器进程。
+- **Level 3:** 如何设计数据库查询工具，使模型永远不需要自己写 SQL？ Expected: 让工具接收表名和过滤条件，对表名做白名单限制、对操作符做严格约束，并由应用代码在后台构建安全查询。
+- **Level 4:** 什么是工具投毒，控制点在哪里？ Expected: 工具返回值里夹带针对模型的恶意指令；在每个工具结果返回给模型前进行清洗，并剥离密钥和内部报错等敏感信息。
+- **Level 4:** 智能体在某个失败的工具上陷入死循环，什么机制能拦住它？ Expected: 为每次对话设置调用总数上限（课程为 10 到 20 次），返回结构化错误帮助模型修正参数，并为单次调用设置约 3 次的重试上限。
 
 ## Wrong answers
 
-- "The model behaves, parameterize later." The model can and will generate destructive queries or injections; the rule is never to pass its SQL through.
-- "A generic run-any-function tool is simpler." The allowlist is the rule: expose the five functions the user needs, not all fifty.
-- "The code filter blocks imports, so it is safe." It shares the interpreter with the code it runs; production uses a separate process or container.
+- "模型表现挺乖的，参数化以后再说。" 模型随时可能生成破坏性查询或注入文本；铁律是从一开始就绝不透传模型写的 SQL。
+- "提供一个通用的按名执行任意函数工具更简单。" 白名单是基本底线：用户需要五个功能就只暴露五个，不能把五十个内部函数全交出去。
+- "代码过滤器已经禁掉了 import，所以是安全的。" 进程内过滤器与待运行代码共享同一个解释器；生产环境必须使用独立进程或隔离容器。
 
 ## Taught in
 
-The lesson [function calling](../../../phases/11-llm-engineering/09-function-calling/) states the five security rules, builds the argument validator and the file and code guards, and sets the call budget.
+课程[函数调用](../../../phases/11-llm-engineering/09-function-calling/)确立了五条安全规则，构建了参数校验器以及文件与代码守卫，并设定了调用预算上限。
