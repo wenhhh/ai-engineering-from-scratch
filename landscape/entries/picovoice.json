@@ -2,7 +2,7 @@
   "name": "Picovoice",
   "url": "https://picovoice.ai",
   "category": "voice-apis",
-  "description": "On-device voice recognition and wake words.",
+  "description": "端侧语音识别与唤醒词引擎。",
   "open_source": false,
   "logo": "picovoice.png"
 }

@@ -2,7 +2,7 @@
   "name": "Railway",
   "url": "https://railway.com",
   "category": "hosting",
-  "description": "Deploys apps and databases from a repository.",
+  "description": "从代码仓库部署应用与数据库的平台。",
   "open_source": false,
   "logo": "railway.png"
 }

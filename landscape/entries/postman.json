@@ -2,7 +2,7 @@
   "name": "Postman",
   "url": "https://postman.com",
   "category": "connectors",
-  "description": "API platform with agent building tools.",
+  "description": "提供智能体构建工具的 API 平台。",
   "open_source": false,
   "logo": "postman.png"
 }

@@ -2,7 +2,7 @@
   "name": "Scorecard",
   "url": "https://scorecard.io",
   "category": "evaluation",
-  "description": "Evaluation platform for agents.",
+  "description": "面向智能体的评估平台。",
   "open_source": false,
   "logo": "scorecard.png"
 }

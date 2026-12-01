@@ -2,7 +2,7 @@
   "name": "Warp",
   "url": "https://warp.dev",
   "category": "coding",
-  "description": "Terminal with built-in coding agents.",
+  "description": "内置编程智能体的终端工具。",
   "open_source": false,
   "logo": "warp.png"
 }

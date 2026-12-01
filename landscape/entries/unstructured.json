@@ -2,7 +2,7 @@
   "name": "Unstructured",
   "url": "https://unstructured.io",
   "category": "docs",
-  "description": "Turns documents into data ready for models.",
+  "description": "将非结构化文档转化为适配模型的数据处理工具。",
   "open_source": true,
   "repo": "https://github.com/Unstructured-IO/unstructured",
   "logo": "unstructured.png"

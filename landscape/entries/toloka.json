@@ -2,7 +2,7 @@
   "name": "Toloka",
   "url": "https://toloka.ai",
   "category": "data",
-  "description": "Human data for training and evaluating models.",
+  "description": "用于模型训练与评估的人工数据服务。",
   "open_source": false,
   "logo": "toloka.png"
 }

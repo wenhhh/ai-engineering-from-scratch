@@ -2,7 +2,7 @@
   "name": "Zhipu AI",
   "url": "https://z.ai",
   "category": "models",
-  "description": "GLM language models with a developer API.",
+  "description": "GLM 语言模型与开发者 API。",
   "open_source": false,
   "logo": "zhipu-ai.png"
 }

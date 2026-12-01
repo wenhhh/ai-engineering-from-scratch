@@ -2,7 +2,7 @@
   "name": "Vercel AI Gateway",
   "url": "https://vercel.com/ai-gateway",
   "category": "gateways",
-  "description": "One endpoint for many model providers with spend controls.",
+  "description": "为多家模型提供商提供统一端点并支持消费管控的网关。",
   "open_source": false,
   "logo": "vercel-ai-gateway.png"
 }

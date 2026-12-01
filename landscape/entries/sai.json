@@ -2,7 +2,7 @@
   "name": "Sai",
   "url": "https://www.sai.work/",
   "category": "work-assistants",
-  "description": "Robosecretary that runs work on an autonomous computer fleet, from Simular.",
+  "description": "来自 Simular 的自动化秘书，可在自主计算机集群上执行工作任务。",
   "open_source": false,
   "x": "sai_borg",
   "logo": "sai.png"

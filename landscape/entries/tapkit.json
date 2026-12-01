@@ -2,7 +2,7 @@
   "name": "Tapkit",
   "url": "https://tapkit.ai/",
   "category": "computers",
-  "description": "Infrastructure for agents that tap and control phones.",
+  "description": "支持智能体点击并控制手机的基础设施。",
   "open_source": false,
   "x": "tapkit",
   "logo": "tapkit.png"

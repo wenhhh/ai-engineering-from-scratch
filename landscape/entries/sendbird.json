@@ -2,7 +2,7 @@
   "name": "Sendbird",
   "url": "https://sendbird.com",
   "category": "messaging",
-  "description": "Chat, calls and AI agents in apps.",
+  "description": "为应用提供聊天、通话与 AI 智能体能力的服务。",
   "open_source": false,
   "logo": "sendbird.png"
 }

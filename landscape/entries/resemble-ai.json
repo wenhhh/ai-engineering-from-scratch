@@ -2,7 +2,7 @@
   "name": "Resemble AI",
   "url": "https://resemble.ai",
   "category": "voice-apis",
-  "description": "Voice cloning, synthesis and deepfake detection.",
+  "description": "语音克隆、语音合成与深度伪造检测平台。",
   "open_source": false,
   "logo": "resemble-ai.png"
 }

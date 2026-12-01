@@ -2,7 +2,7 @@
   "name": "Seaworthy",
   "url": "https://getseaworthy.ai/",
   "category": "connectors",
-  "description": "One API so agents can make phone calls, payments and real-world errands.",
+  "description": "让智能体通过单一 API 完成打电话、支付和现实事务的服务。",
   "open_source": false,
   "x": "getseaworthy",
   "logo": "seaworthy.png"

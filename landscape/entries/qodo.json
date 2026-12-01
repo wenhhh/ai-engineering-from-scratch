@@ -2,7 +2,7 @@
   "name": "Qodo",
   "url": "https://qodo.ai",
   "category": "review",
-  "description": "Code review, testing and quality agents.",
+  "description": "用于代码评审、测试与质量保障的智能体。",
   "open_source": true,
   "repo": "https://github.com/qodo-ai/pr-agent",
   "logo": "qodo.png"

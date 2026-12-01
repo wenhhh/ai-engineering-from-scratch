@@ -2,7 +2,7 @@
   "name": "TensorRT",
   "url": "https://developer.nvidia.com/tensorrt",
   "category": "inference",
-  "description": "SDK for optimized inference on NVIDIA GPUs.",
+  "description": "用于在 NVIDIA GPU 上优化推理性能的 SDK。",
   "open_source": true,
   "repo": "https://github.com/NVIDIA/TensorRT",
   "logo": "tensorrt.png"

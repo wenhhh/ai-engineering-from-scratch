@@ -2,7 +2,7 @@
   "name": "Retell AI",
   "url": "https://retellai.com",
   "category": "voice-platforms",
-  "description": "Voice agents for phone calls.",
+  "description": "用于电话通话的语音智能体平台。",
   "open_source": false,
   "logo": "retell-ai.png"
 }

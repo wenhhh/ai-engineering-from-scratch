@@ -2,7 +2,7 @@
   "name": "Veeza AI",
   "url": "https://www.veeza.ai/en",
   "category": "travel-agents",
-  "description": "AI that fills tourist-visa forms, prepares documents and handles appointments.",
+  "description": "协助填写旅游签证表格、准备材料并处理预约的 AI 工具。",
   "open_source": false,
   "x": "veezaai",
   "logo": "veeza-ai.png"

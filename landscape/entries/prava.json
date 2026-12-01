@@ -2,7 +2,7 @@
   "name": "Prava",
   "url": "https://prava.space/",
   "category": "payments",
-  "description": "Payments API for AI agents.",
+  "description": "面向 AI 智能体的支付 API。",
   "open_source": false,
   "x": "pravapayments",
   "logo": "prava.png"

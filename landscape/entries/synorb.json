@@ -2,7 +2,7 @@
   "name": "Synorb",
   "url": "https://synorb.com/",
   "category": "context",
-  "description": "Source-cited, time-bounded outside context for AI agents.",
+  "description": "为 AI 智能体提供附带来源引用和时效边界的外部上下文服务。",
   "open_source": false,
   "x": "Synorb",
   "logo": "synorb.png"

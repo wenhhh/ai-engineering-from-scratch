@@ -2,7 +2,7 @@
   "name": "SambaNova",
   "url": "https://sambanova.ai",
   "category": "inference-providers",
-  "description": "Model inference on custom dataflow hardware.",
+  "description": "基于定制数据流硬件的模型推理平台。",
   "open_source": false,
   "logo": "sambanova.png"
 }

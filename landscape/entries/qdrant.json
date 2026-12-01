@@ -2,7 +2,7 @@
   "name": "Qdrant",
   "url": "https://qdrant.tech",
   "category": "databases",
-  "description": "Vector database and similarity search engine written in Rust.",
+  "description": "使用 Rust 编写的向量数据库与相似度搜索引擎。",
   "open_source": true,
   "repo": "https://github.com/qdrant/qdrant",
   "logo": "qdrant.png"

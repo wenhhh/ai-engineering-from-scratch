@@ -2,7 +2,7 @@
   "name": "Prefect",
   "url": "https://prefect.io",
   "category": "orchestration",
-  "description": "Workflow orchestration for data pipelines.",
+  "description": "面向数据流水线的工作流编排平台。",
   "open_source": true,
   "repo": "https://github.com/PrefectHQ/prefect",
   "logo": "prefect.png"

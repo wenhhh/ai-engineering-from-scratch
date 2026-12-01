@@ -2,7 +2,7 @@
   "name": "Plivo",
   "url": "https://plivo.com",
   "category": "voice-platforms",
-  "description": "Voice and messaging APIs with voice agents.",
+  "description": "支持语音智能体的语音与消息 API。",
   "open_source": false,
   "logo": "plivo.png"
 }

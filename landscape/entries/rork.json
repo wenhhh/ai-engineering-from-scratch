@@ -2,7 +2,7 @@
   "name": "Rork",
   "url": "https://rork.com",
   "category": "builders",
-  "description": "Builds mobile apps from prompts.",
+  "description": "根据提示词生成移动应用的工具。",
   "open_source": false,
   "logo": "rork.png"
 }

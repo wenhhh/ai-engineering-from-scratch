@@ -2,7 +2,7 @@
   "name": "Wordware",
   "url": "https://wordware.ai",
   "category": "agent-platforms",
-  "description": "Builds agents with natural language programs.",
+  "description": "使用自然语言程序构建智能体的平台。",
   "open_source": false,
   "logo": "wordware.png"
 }

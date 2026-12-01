@@ -2,7 +2,7 @@
   "name": "Streamlit",
   "url": "https://streamlit.io",
   "category": "builders",
-  "description": "Turns Python scripts into data apps.",
+  "description": "将 Python 脚本快速转换为数据应用的框架。",
   "open_source": true,
   "repo": "https://github.com/streamlit/streamlit",
   "logo": "streamlit.png"

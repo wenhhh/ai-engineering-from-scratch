@@ -2,7 +2,7 @@
   "name": "Sourcery",
   "url": "https://sourcery.ai",
   "category": "review",
-  "description": "Automated code review for pull requests.",
+  "description": "面向 Pull Request 的自动化代码评审工具。",
   "open_source": false,
   "logo": "sourcery.png"
 }

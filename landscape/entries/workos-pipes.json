@@ -2,7 +2,7 @@
   "name": "WorkOS Pipes",
   "url": "https://workos.com/docs/pipes",
   "category": "connectors",
-  "description": "Connects users' third-party accounts so apps and AI agents can act in them.",
+  "description": "连接用户第三方账户，使应用与 AI 智能体可在其中执行操作。",
   "open_source": false,
   "x": "workos",
   "logo": "workos-pipes.png"

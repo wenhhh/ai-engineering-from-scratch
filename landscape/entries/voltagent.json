@@ -2,7 +2,7 @@
   "name": "VoltAgent",
   "url": "https://voltagent.dev",
   "category": "agents",
-  "description": "TypeScript framework for agents.",
+  "description": "面向智能体的 TypeScript 开发框架。",
   "open_source": true,
   "repo": "https://github.com/VoltAgent/voltagent",
   "logo": "voltagent.png"

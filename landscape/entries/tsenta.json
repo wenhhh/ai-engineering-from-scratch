@@ -2,7 +2,7 @@
   "name": "Tsenta",
   "url": "https://tsenta.com/",
   "category": "work-assistants",
-  "description": "AI agent that auto-applies to jobs on company career pages.",
+  "description": "可在公司招聘页面自动投递职位的 AI 智能体。",
   "open_source": false,
   "x": "tsentaai",
   "logo": "tsenta.png"

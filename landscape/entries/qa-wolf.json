@@ -2,7 +2,7 @@
   "name": "QA Wolf",
   "url": "https://qawolf.com",
   "category": "review",
-  "description": "Automated end-to-end test coverage as a service.",
+  "description": "自动化端到端测试覆盖率即服务平台。",
   "open_source": false,
   "logo": "qa-wolf.png"
 }

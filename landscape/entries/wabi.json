@@ -2,7 +2,7 @@
   "name": "Wabi",
   "url": "https://wabi.ai/",
   "category": "group-chat-agents",
-  "description": "The AI assistant you use together, in shared threads.",
+  "description": "可在共享会话串中多人协同使用的 AI 助手。",
   "open_source": false,
   "x": "wabi",
   "logo": "wabi.png"

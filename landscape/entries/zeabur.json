@@ -2,7 +2,7 @@
   "name": "Zeabur",
   "url": "https://zeabur.com",
   "category": "hosting",
-  "description": "Deploys services with one click.",
+  "description": "支持一键部署应用的云服务平台。",
   "open_source": false,
   "logo": "zeabur.png"
 }

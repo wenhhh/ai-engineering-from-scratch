@@ -2,7 +2,7 @@
   "name": "Ragas",
   "url": "https://ragas.io",
   "category": "evaluation",
-  "description": "Evaluation toolkit for RAG and agents.",
+  "description": "面向 RAG 与智能体的评估工具包。",
   "open_source": true,
   "repo": "https://github.com/explodinggradients/ragas",
   "logo": "ragas.png"

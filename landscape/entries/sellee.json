@@ -2,7 +2,7 @@
   "name": "Sellee",
   "url": "https://www.sellee.ai/",
   "category": "shopping-agents",
-  "description": "Uses a product photo to price an item, list it, and negotiate a sale.",
+  "description": "根据商品照片完成定价、上架与议价成交的工具。",
   "open_source": false,
   "x": "selleeai",
   "logo": "sellee.png"

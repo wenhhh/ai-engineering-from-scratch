@@ -2,7 +2,7 @@
   "name": "The Shadow",
   "url": "https://theshadow.io/",
   "category": "personal-assistants",
-  "description": "Shadow, your personal assistant for real life: bookings, shopping and everyday to-dos.",
+  "description": "名为 Shadow 的现实生活个人助手，可协助处理预订、购物与日常待办事项。",
   "open_source": false,
   "x": "get_shadow_ai",
   "logo": "the-shadow.png"

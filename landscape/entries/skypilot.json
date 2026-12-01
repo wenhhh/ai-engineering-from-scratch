@@ -2,7 +2,7 @@
   "name": "SkyPilot",
   "url": "https://skypilot.co",
   "category": "gpu-clouds",
-  "description": "Runs AI workloads on any cloud or cluster.",
+  "description": "在任意云平台或集群上运行 AI 工作负载的编排框架。",
   "open_source": true,
   "repo": "https://github.com/skypilot-org/skypilot",
   "logo": "skypilot.png"

@@ -2,7 +2,7 @@
   "name": "Scalekit",
   "url": "https://www.scalekit.com/",
   "category": "protocols",
-  "description": "An MCP gateway connecting agents to tools with per-user authentication.",
+  "description": "支持按用户身份认证的 MCP 网关，用于连接智能体与工具。",
   "open_source": false,
   "x": "scalekitinc",
   "logo": "scalekit.png"

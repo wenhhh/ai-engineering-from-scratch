@@ -2,7 +2,7 @@
   "name": "Photon",
   "url": "https://photon.codes/",
   "category": "messaging",
-  "description": "Brings agents to iMessage, WhatsApp, Telegram, Slack and more.",
+  "description": "将智能体接入 iMessage、WhatsApp、Telegram 和 Slack 等消息平台。",
   "open_source": false,
   "x": "photonhq",
   "logo": "photon.png"

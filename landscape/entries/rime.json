@@ -2,7 +2,7 @@
   "name": "Rime",
   "url": "https://rime.ai",
   "category": "voice-apis",
-  "description": "Text-to-speech for conversational applications.",
+  "description": "面向对话应用的文本转语音引擎。",
   "open_source": false,
   "logo": "rime.png"
 }

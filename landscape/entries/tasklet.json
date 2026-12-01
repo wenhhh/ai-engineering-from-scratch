@@ -2,7 +2,7 @@
   "name": "Tasklet",
   "url": "https://tasklet.ai/",
   "category": "work-assistants",
-  "description": "Agents for running business workflows.",
+  "description": "用于执行业务工作流的智能体平台。",
   "open_source": false,
   "x": "taskletai",
   "logo": "tasklet.png"

@@ -2,7 +2,7 @@
   "name": "Sourcegraph",
   "url": "https://sourcegraph.com",
   "category": "coding",
-  "description": "Code search and coding agents across repositories.",
+  "description": "跨代码仓库的代码搜索与编程智能体平台。",
   "open_source": false,
   "logo": "sourcegraph.png"
 }

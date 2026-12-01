@@ -2,7 +2,7 @@
   "name": "Speechify",
   "url": "https://speechify.com",
   "category": "voice-apis",
-  "description": "Text-to-speech apps and API.",
+  "description": "文本转语音应用与 API。",
   "open_source": false,
   "logo": "speechify.png"
 }

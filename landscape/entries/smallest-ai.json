@@ -2,7 +2,7 @@
   "name": "Smallest.ai",
   "url": "https://smallest.ai",
   "category": "voice-apis",
-  "description": "Low-latency speech models and voice agents.",
+  "description": "低延迟语音模型与语音智能体平台。",
   "open_source": false,
   "logo": "smallest-ai.png"
 }

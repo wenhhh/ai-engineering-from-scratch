@@ -2,7 +2,7 @@
   "name": "Tonic.ai",
   "url": "https://tonic.ai",
   "category": "data",
-  "description": "Synthetic and de-identified data for development.",
+  "description": "用于开发与测试的合成数据及去标识化数据平台。",
   "open_source": false,
   "logo": "tonic-ai.png"
 }

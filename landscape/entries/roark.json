@@ -2,7 +2,7 @@
   "name": "Roark",
   "url": "https://roark.ai",
   "category": "voice-platforms",
-  "description": "Analytics and testing for voice agents.",
+  "description": "面向语音智能体的分析与测试平台。",
   "open_source": false,
   "logo": "roark.png"
 }

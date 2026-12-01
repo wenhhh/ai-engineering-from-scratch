@@ -2,7 +2,7 @@
   "name": "Voiceflow",
   "url": "https://voiceflow.com",
   "category": "agent-platforms",
-  "description": "Builder for chat and voice agents.",
+  "description": "聊天与语音智能体构建平台。",
   "open_source": false,
   "logo": "voiceflow.png"
 }

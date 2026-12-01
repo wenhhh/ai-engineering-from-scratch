@@ -2,7 +2,7 @@
   "name": "Pi Durable",
   "url": "https://earendil.com/posts/pi-durable/",
   "category": "harnesses",
-  "description": "Harness library for long-running agents that keep their state through failures and restarts.",
+  "description": "面向长时运行智能体的运行框架库，可在故障和重启后保留状态。",
   "open_source": true,
   "repo": "https://github.com/earendil-works/pi",
   "logo": "pi-durable.png"

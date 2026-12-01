@@ -2,7 +2,7 @@
   "name": "WellSaid",
   "url": "https://wellsaid.io",
   "category": "voice-apis",
-  "description": "Studio-quality text-to-speech voices.",
+  "description": "录音室音质的文本转语音服务。",
   "open_source": false,
   "logo": "wellsaid.png"
 }

@@ -2,7 +2,7 @@
   "name": "Vestra",
   "url": "https://vestra.ai/",
   "category": "work-assistants",
-  "description": "An agent workspace designed to build out its own operations.",
+  "description": "旨在自主搭建日常运营流程的智能体工作区。",
   "open_source": false,
   "x": "vestra_ai",
   "logo": "vestra.png"

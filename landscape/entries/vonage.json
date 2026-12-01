@@ -2,7 +2,7 @@
   "name": "Vonage",
   "url": "https://vonage.com",
   "category": "voice-platforms",
-  "description": "Communication APIs for voice, video and messaging.",
+  "description": "覆盖语音、视频与消息的通信 API。",
   "open_source": false,
   "logo": "vonage.png"
 }

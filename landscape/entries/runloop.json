@@ -2,7 +2,7 @@
   "name": "Runloop",
   "url": "https://runloop.ai",
   "category": "sandboxes",
-  "description": "Development sandboxes for coding agents.",
+  "description": "面向编程智能体的开发沙箱。",
   "open_source": false,
   "logo": "runloop.png"
 }

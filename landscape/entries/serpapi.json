@@ -2,7 +2,7 @@
   "name": "SerpApi",
   "url": "https://serpapi.com",
   "category": "search",
-  "description": "API for search engine results.",
+  "description": "搜索引擎结果获取 API。",
   "open_source": false,
   "logo": "serpapi.png"
 }

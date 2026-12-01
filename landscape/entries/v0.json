@@ -2,7 +2,7 @@
   "name": "v0",
   "url": "https://v0.app",
   "category": "builders",
-  "description": "Generates web interfaces and applications from text prompts.",
+  "description": "根据文本提示词生成 Web 界面与应用的工具。",
   "open_source": false,
   "logo": "v0.png"
 }

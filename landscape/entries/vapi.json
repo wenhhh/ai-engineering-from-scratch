@@ -2,7 +2,7 @@
   "name": "Vapi",
   "url": "https://vapi.ai",
   "category": "voice-platforms",
-  "description": "Platform for building and deploying voice agents.",
+  "description": "用于构建和部署语音智能体的平台。",
   "open_source": false,
   "logo": "vapi.png"
 }

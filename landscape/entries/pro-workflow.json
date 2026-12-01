@@ -2,7 +2,7 @@
   "name": "Pro Workflow",
   "url": "https://github.com/rohitg00/pro-workflow",
   "category": "agent-workflows",
-  "description": "Workflow plugin with hooks, agents and skills for coding agents.",
+  "description": "为编程智能体提供钩子、智能体和技能的工作流插件。",
   "open_source": true,
   "repo": "https://github.com/rohitg00/pro-workflow",
   "logo": "pro-workflow.png"

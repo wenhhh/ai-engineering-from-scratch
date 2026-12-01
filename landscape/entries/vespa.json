@@ -2,7 +2,7 @@
   "name": "Vespa",
   "url": "https://vespa.ai",
   "category": "databases",
-  "description": "Search and vector engine for large data.",
+  "description": "面向大规模数据的检索与向量搜索引擎。",
   "open_source": true,
   "repo": "https://github.com/vespa-engine/vespa",
   "logo": "vespa.png"

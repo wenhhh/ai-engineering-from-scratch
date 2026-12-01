@@ -2,7 +2,7 @@
   "name": "Replicate",
   "url": "https://replicate.com",
   "category": "inference-providers",
-  "description": "Runs open models behind an API, billed per second.",
+  "description": "通过 API 运行开放模型并按秒计费的平台。",
   "open_source": false,
   "logo": "replicate.png"
 }

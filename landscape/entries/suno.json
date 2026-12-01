@@ -2,7 +2,7 @@
   "name": "Suno",
   "url": "https://suno.com",
   "category": "media",
-  "description": "Music generation from text.",
+  "description": "根据文本生成音乐的模型与平台。",
   "open_source": false,
   "logo": "suno.png"
 }

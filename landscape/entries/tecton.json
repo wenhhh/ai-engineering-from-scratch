@@ -2,7 +2,7 @@
   "name": "Tecton",
   "url": "https://tecton.ai",
   "category": "data-platforms",
-  "description": "Feature platform for real-time machine learning.",
+  "description": "面向实时机器学习的特征工程平台。",
   "open_source": false,
   "logo": "tecton.png"
 }

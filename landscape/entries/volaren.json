@@ -2,7 +2,7 @@
   "name": "Volaren",
   "url": "https://www.volaren.ai/",
   "category": "finance-agents",
-  "description": "Personal investing agent that explains your portfolio and can trade for you.",
+  "description": "可解读投资组合并代为执行交易的个人投资智能体。",
   "open_source": false,
   "x": "volaren_ai",
   "logo": "volaren.png"

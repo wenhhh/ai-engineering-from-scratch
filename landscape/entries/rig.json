@@ -2,7 +2,7 @@
   "name": "Rig",
   "url": "https://rig.rs",
   "category": "agents",
-  "description": "Rust library for model applications and agents.",
+  "description": "用于构建模型应用与智能体的 Rust 库。",
   "open_source": true,
   "repo": "https://github.com/0xPlaygrounds/rig",
   "logo": "rig.png"

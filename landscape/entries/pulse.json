@@ -2,7 +2,7 @@
   "name": "Pulse",
   "url": "https://runpulse.com",
   "category": "docs",
-  "description": "Document extraction API for complex files.",
+  "description": "面向复杂文件的文档提取 API。",
   "open_source": false,
   "logo": "pulse.png"
 }

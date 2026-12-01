@@ -2,7 +2,7 @@
   "name": "Raindrop",
   "url": "https://raindrop.ai",
   "category": "evaluation",
-  "description": "Monitoring that finds failures in agent behavior.",
+  "description": "用于发现智能体行为异常的监控平台。",
   "open_source": false,
   "logo": "raindrop.png"
 }

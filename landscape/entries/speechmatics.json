@@ -2,7 +2,7 @@
   "name": "Speechmatics",
   "url": "https://speechmatics.com",
   "category": "voice-apis",
-  "description": "Speech recognition for many languages.",
+  "description": "支持多语种的语音识别服务。",
   "open_source": false,
   "logo": "speechmatics.png"
 }

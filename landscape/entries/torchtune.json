@@ -2,7 +2,7 @@
   "name": "torchtune",
   "url": "https://pytorch.org/torchtune",
   "category": "finetuning",
-  "description": "PyTorch library for fine-tuning language models.",
+  "description": "用于微调语言模型的 PyTorch 库。",
   "open_source": true,
   "repo": "https://github.com/pytorch/torchtune",
   "logo": "torchtune.png"

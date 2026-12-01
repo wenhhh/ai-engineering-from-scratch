@@ -2,7 +2,7 @@
   "name": "Tasks in Gemini",
   "url": "https://gemini.google/overview/productivity/",
   "category": "lab-assistants",
-  "description": "Task delegation in Gemini for handling routine work.",
+  "description": "Gemini 中用于委派处理日常任务的自动化功能。",
   "open_source": false,
   "x": "GeminiApp",
   "logo": "tasks-in-gemini.png"

@@ -2,7 +2,7 @@
   "name": "Righthand",
   "url": "https://www.righthand.ai/",
   "category": "work-assistants",
-  "description": "An AI agent for taking on delegated jobs.",
+  "description": "用于承接委派任务的 AI 智能体。",
   "open_source": false,
   "x": "righthanddotai",
   "logo": "righthand.png"

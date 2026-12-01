@@ -2,7 +2,7 @@
   "name": "Transformer Lab",
   "url": "https://lab.cloud",
   "category": "finetuning",
-  "description": "Desktop workspace to train, tune and evaluate models.",
+  "description": "用于训练、微调与评估模型的桌面工作台。",
   "open_source": true,
   "repo": "https://github.com/transformerlab/transformerlab-app",
   "logo": "transformer-lab.png"

@@ -2,7 +2,7 @@
   "name": "Skyvern",
   "url": "https://skyvern.com",
   "category": "browser-infra",
-  "description": "Automates browser workflows with vision models.",
+  "description": "利用视觉模型实现浏览器工作流自动化的工具。",
   "open_source": true,
   "repo": "https://github.com/Skyvern-AI/skyvern",
   "logo": "skyvern.png"

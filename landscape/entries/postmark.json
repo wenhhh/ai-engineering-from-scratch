@@ -2,7 +2,7 @@
   "name": "Postmark",
   "url": "https://postmarkapp.com",
   "category": "messaging",
-  "description": "Transactional email delivery.",
+  "description": "事务性邮件发送服务。",
   "open_source": false,
   "logo": "postmark.png"
 }

@@ -2,7 +2,7 @@
   "name": "SendGrid",
   "url": "https://sendgrid.com",
   "category": "messaging",
-  "description": "Email delivery API.",
+  "description": "邮件发送 API。",
   "open_source": false,
   "logo": "sendgrid.png"
 }
