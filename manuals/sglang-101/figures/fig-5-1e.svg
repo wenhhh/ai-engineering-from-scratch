@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" role="img" aria-labelledby="fig-5-1e-title fig-5-1e-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-5-1e-title">TTFT quantiles of three runs at a cap of 16</title>
-  <desc id="fig-5-1e-desc">Quantile curve of time to first token for the pooled requests of three seeds at a cap of 16 on a GB10, drawn from 51 quantiles between 0 and 100 percent. BF16 and FP8 rise steeply near 140 to 240 milliseconds, then flatten and finish near 1.2 and 1.7 seconds. EAGLE-3 starts later, near 580 milliseconds at the median, and has the shortest tail.</desc>
+  <title id="fig-5-1e-title">并发上限 16 下三次运行的 TTFT 分位曲线</title>
+  <desc id="fig-5-1e-desc">GB10 上并发上限为 16 时汇总三次随机种子请求的 TTFT 分位曲线，由 0% 至 100% 共 51 个分位点绘成。BF16 与 FP8 在 140 至 240 毫秒附近陡升，随后趋缓并分别结束于约 1.2 与 1.7 秒。EAGLE-3 起步较晚（中位数约 580 毫秒），但长尾最短。</desc>
   <line x1="66" y1="286" x2="606" y2="286" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-opacity="0.25"/>
   <text x="60" y="290" font-size="11" text-anchor="end" fill="var(--m-ink-soft, #4a4a4a)">0%</text>
   <line x1="66" y1="228.5" x2="606" y2="228.5" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-opacity="0.25"/>
@@ -23,8 +23,8 @@
   <text x="477.18" y="303" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">1k</text>
   <line x1="606" y1="286" x2="606" y2="290" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
   <text x="606" y="303" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">3k</text>
-  <text x="336" y="320" font-size="11.5" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">time to first token, ms (log scale)</text>
-  <text x="66" y="44" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">share of requests</text>
+  <text x="336" y="320" font-size="11.5" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">首词元时间 TTFT，ms（对数坐标）</text>
+  <text x="66" y="44" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">请求占比</text>
   <line x1="66" y1="79" x2="606" y2="79" stroke="var(--m-rose-ink, #b0344d)" stroke-width="1" stroke-dasharray="5 4"/>
   <text x="602" y="73" font-size="11" text-anchor="end" class="m-serif" fill="var(--m-rose-ink, #b0344d)">P90</text>
   <path d="M134.3 286.0 L139.8 281.4 L231.2 276.8 L232.0 272.2 L232.3 267.6 L232.6 263.0 L232.7 258.4 L233.1 253.8 L233.4 249.2 L233.8 244.6 L237.9 240.0 L238.7 235.4 L239.6 230.8 L240.6 226.2 L240.7 221.6 L240.9 217.0 L241.1 212.4 L241.1 207.8 L245.5 203.2 L245.5 198.6 L245.6 194.0 L245.7 189.4 L245.8 184.8 L245.9 180.2 L246.2 175.6 L246.8 171.0 L258.0 166.4 L371.6 161.8 L383.3 157.2 L415.2 152.6 L415.3 148.0 L420.7 143.4 L420.8 138.8 L427.4 134.2 L427.5 129.6 L456.6 125.0 L456.6 120.4 L486.9 115.8 L486.9 111.2 L487.0 106.6 L487.0 102.0 L489.0 97.4 L489.0 92.8 L491.4 88.2 L491.5 83.6 L491.7 79.0 L491.8 74.4 L491.9 69.8 L492.2 65.2 L494.8 60.6 L494.8 56.0" fill="none" stroke="var(--m-green-ink, #336b40)" stroke-width="1.8" stroke-linejoin="round"/>

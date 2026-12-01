@@ -1,87 +1,87 @@
-# Task, TaskStatus, and TaskState
+# Task、TaskStatus 与 TaskState
 
-> A `Task` carries one `TaskStatus`, whose `state` is one of nine `TaskState` values, and the specification names those values without a table of the transitions between them.
+> `Task` 携带一个 `TaskStatus`，其 `state` 为九个 `TaskState` 值之一；规范列出了这些枚举值，却没有给出它们之间的状态转换表。
 
-Your planner holds three tasks at once: the tests on `test-runner`, the review on `code-reviewer`, and the deploy on `deployer`. Each is a `Task` with a `status`, and the planner's next action turns on `status.state`: wait, act, or stop.
+你的规划器同时持有三个任务：`test-runner` 上的测试、`code-reviewer` 上的评审以及 `deployer` 上的部署。每个都是一个带有 `status` 的 `Task`，而规划器的下一步动作取决于 `status.state`：继续等待、采取行动还是停止。
 
-When you finish this section, you can read every field of a `Task`, classify every `TaskState` value, and say which transitions the specification defines.
+学完本节后，你将能够读懂 `Task` 的每个字段、对每个 `TaskState` 值归类，并说出规范定义了哪些状态转换。
 
-## Task
+## Task {#s-task-and-task-state-task}
 
-**Task:** the basic unit of work in A2A, with a unique id {{spec §2.2}}. The proto gives `Task` six fields and marks `id` and `status` REQUIRED {{proto Task}}. The server creates the `id` {{proto Task}}, and a client cannot supply one {{spec §3.4.2}}.
+**Task：** A2A 中工作的基本单元，具有唯一 ID {{spec §2.2}}。proto 为 `Task` 定义了六个字段，并将 `id` 和 `status` 标为 REQUIRED {{proto Task}}。服务端负责生成 `id` {{proto Task}}，客户端不能自行提供 {{spec §3.4.2}}。
 
-The optional fields are `contextId`, `artifacts`, `history`, and `metadata` {{proto Task}}. [contextId](#s-context-id), [Artifact and chunks](#s-artifact-and-chunks), and [GetTask and ListTasks](#s-get-task-and-list-tasks) cover the first three in turn. [Figure](#fig-task-object-model) lays out task `3d8f7801` from the blocking run.
+其余可选字段为 `contextId`、`artifacts`、`history` 和 `metadata` {{proto Task}}。[contextId](#s-context-id)、[Artifact 与分块](#s-artifact-and-chunks)以及 [GetTask 与 ListTasks](#s-get-task-and-list-tasks) 依次介绍了前三个字段。[图](#fig-task-object-model) 展开展示了阻塞运行中的任务 `3d8f7801`。
 
 ```figure
 id: fig-task-object-model
 kind: structure
-title: the object model of one task
-claim: A task carries its own id, its context, one current status, its artifacts, and its history, and every message and artifact inside it is made of parts.
-caption: Read the task table from the top, in the order the blocking run filled it. The boxes on the right expand its last two rows, and the chips below show the four kinds of part. Values come from the blocking-task capture, ids shortened to 8 characters. The raw and url examples come from the input-required and error captures.
+title: 单个任务的对象模型
+claim: 任务携带自身的 ID、所属上下文、一个当前状态、产物列表和历史记录，且内部每条消息与每个产物都由 Part 构成。
+caption: 从上到下按阻塞运行填充字段的顺序阅读任务表。右侧方框展开其最后两行，下方芯片展示四种 Part。数值来自阻塞任务捕获文件，ID 缩短为 8 个字符；raw 和 url 示例分别来自 input-required 和错误捕获文件。
 ```
 
-## TaskStatus
+## TaskStatus {#s-task-and-task-state-taskstatus}
 
-**TaskStatus:** the current status of a task, with `state` REQUIRED and `message` and `timestamp` optional {{proto TaskStatus}}. The message belongs to the status {{proto TaskStatus}}, and the timestamp is the ISO 8601 time when the status was recorded {{proto TaskStatus}}.
+**TaskStatus：** 任务的当前状态，其中 `state` 为 REQUIRED，`message` 和 `timestamp` 为可选 {{proto TaskStatus}}。该消息从属于此状态 {{proto TaskStatus}}，而时间戳是记录该状态时的 ISO 8601 时间 {{proto TaskStatus}}。
 
-A task has one status at a time, and the previous status message can move into `history`, as `06-input-required.http` shows.
+同一时间任务只有一个当前状态，而先前的状态消息可能会移入 `history`，正如 `06-input-required.http` 所示。
 
-## TaskState
+## TaskState {#s-task-and-task-state-taskstate}
 
-The enum `TaskState` has nine values, numbered 0 to 8 {{proto TaskState}}. In JSON, a state travels as its name {{spec §5.5}}.
+`TaskState` 枚举共有九个值，编号从 0 到 8 {{proto TaskState}}。在 JSON 中，状态以其枚举名称传输 {{spec §5.5}}。
 
-**Terminal state:** a state that ends the task for good. The proto marks four values as terminal {{proto TaskState}}.
+**终态（Terminal state）：** 永久结束任务的状态。proto 将其中四个值标为终态 {{proto TaskState}}。
 
-**Interrupted state:** a state in which the task waits for something from outside the agent. The proto marks two values as interrupted {{proto TaskState}}.
+**中断态（Interrupted state）：** 任务正在等待来自智能体外部输入的状态。proto 将其中两个值标为中断态 {{proto TaskState}}。
 
-**Active state:** this manual's name for `TASK_STATE_SUBMITTED` and `TASK_STATE_WORKING`, which the proto puts in neither group.
+**活跃态（Active state）：** 本手册为 `TASK_STATE_SUBMITTED` 和 `TASK_STATE_WORKING` 所取的名称，proto 未将它们归入上述两组中的任何一组。
 
-| Value | Number | Class | In the kit |
+| 枚举值 | 编号 | 类别 | 在套件中的出现场景 |
 |---|---|---|---|
-| `TASK_STATE_UNSPECIFIED` | 0 | none | never sent |
-| `TASK_STATE_SUBMITTED` | 1 | active | every new task, `04-polling.http` |
-| `TASK_STATE_WORKING` | 2 | active | the suite runs, `05-streaming.http` |
-| `TASK_STATE_COMPLETED` | 3 | terminal | the tests end, `03-blocking-task.http` |
-| `TASK_STATE_FAILED` | 4 | terminal | commit `deadbee`, `09-failed.http` |
-| `TASK_STATE_CANCELED` | 5 | terminal | after `CancelTask`, `10-cancel.http` |
-| `TASK_STATE_INPUT_REQUIRED` | 6 | interrupted | the base branch question, `06-input-required.http` |
-| `TASK_STATE_REJECTED` | 7 | terminal | a production deploy, `08-rejected.http` |
-| `TASK_STATE_AUTH_REQUIRED` | 8 | interrupted | waiting for an operator, `07-auth-required.http` |
+| `TASK_STATE_UNSPECIFIED` | 0 | 无 | 从不发送 |
+| `TASK_STATE_SUBMITTED` | 1 | 活跃态 | 每个新任务，`04-polling.http` |
+| `TASK_STATE_WORKING` | 2 | 活跃态 | 测试套件运行中，`05-streaming.http` |
+| `TASK_STATE_COMPLETED` | 3 | 终态 | 测试运行结束，`03-blocking-task.http` |
+| `TASK_STATE_FAILED` | 4 | 终态 | 提交 `deadbee`，`09-failed.http` |
+| `TASK_STATE_CANCELED` | 5 | 终态 | 调用 `CancelTask` 后，`10-cancel.http` |
+| `TASK_STATE_INPUT_REQUIRED` | 6 | 中断态 | 询问基准分支，`06-input-required.http` |
+| `TASK_STATE_REJECTED` | 7 | 终态 | 生产环境部署，`08-rejected.http` |
+| `TASK_STATE_AUTH_REQUIRED` | 8 | 中断态 | 等待操作员批准，`07-auth-required.http` |
 
-`TASK_STATE_UNSPECIFIED` is the proto3 zero value, for a task whose state is unknown {{proto TaskState}}. The kit never sends it, so treat it and any unknown name as an error.
+`TASK_STATE_UNSPECIFIED` 是 proto3 的零值，表示任务状态未知 {{proto TaskState}}。套件从不发送它，因此应将其以及任何未知名称视为错误。
 
-A client needs both named sets, because a blocking `SendMessage` returns at a terminal or an interrupted state {{spec §3.2.2}}, as [SendMessage](#s-send-message) shows.
+客户端必须同时掌握这两个命名集合，因为阻塞式 `SendMessage` 会在到达终态或中断态时返回 {{spec §3.2.2}}，正如 [SendMessage](#s-send-message) 所示。
 
-## The transitions the specification allows
+## 规范允许的状态转换 {#s-task-and-task-state-the-transitions-the-specification-allows}
 
-The specification says that tasks move through a defined lifecycle {{spec §2.2}}, yet neither its prose nor the proto has a transition table. What it says about transitions fits in four rules:
+规范声称任务会经历一个明确定义的生命周期 {{spec §2.2}}，然而无论规范正文还是 proto 都没有给出状态转换表。规范对状态转换的说明可以归纳为四条规则：
 
-- Input: an agent can ask for more input during the work by moving a task to the `input-required` state {{spec §3.4.3}}. That is the 0.3 name of `TASK_STATE_INPUT_REQUIRED` ([conflict D37](#s-ref-sources)).
-- Authorization: an agent "MUST transition the TaskState to `TASK_STATE_AUTH_REQUIRED`" to ask for it, and can resume without a client message {{spec §7.6.1}}.
-- Rejection: an agent can reject a task when it creates it or later {{proto TaskState}}.
-- Finality: a terminal task refuses messages {{spec §3.1.1}}, cancellation {{spec §3.1.5}}, and subscription {{spec §3.1.6}}.
+- 输入：智能体可以在工作期间将任务推进到 `input-required` 状态以请求更多输入 {{spec §3.4.3}}。这是 `TASK_STATE_INPUT_REQUIRED` 在 0.3 中的名称（[冲突 D37](#s-ref-sources)）。
+- 授权：智能体「必须（MUST）将 TaskState 转换为 `TASK_STATE_AUTH_REQUIRED`」以请求授权，并且无需客户端发送消息即可恢复运行 {{spec §7.6.1}}。
+- 拒绝：智能体可以在创建任务时或之后的阶段拒绝该任务 {{proto TaskState}}。
+- 终结性：处于终态的任务拒绝接收消息 {{spec §3.1.1}}、取消请求 {{spec §3.1.5}} 和订阅请求 {{spec §3.1.6}}。
 
-The migration guide says that 1.0 made the state transitions for cancellation clearer {{docs whats-new-v1}}, and the specification lists none ([conflict D38](#s-ref-sources)). The extensions guide lists extensions that add new states or transitions {{docs extensions}}. It also says that extensions should use the existing enum values {{docs extensions}} ([conflict D29](#s-ref-sources)). Expect only the nine values.
+迁移指南称 1.0 让取消操作的状态转换更加清晰 {{docs whats-new-v1}}，但规范中并未列出任何转换表（[冲突 D38](#s-ref-sources)）。扩展指南一方面列举了会新增状态或转换的扩展 {{docs extensions}}，另一方面又要求扩展应当使用现有的枚举值 {{docs extensions}}（[冲突 D29](#s-ref-sources)）。实践中只按这九个值处理即可。
 
-With no table in the protocol, an agent's transitions are whatever its code emits. [Figure](#fig-task-states) collects every transition the kit's agents make.
+由于协议中没有转换表，智能体会发生哪些状态转换完全取决于它的代码实现。[图](#fig-task-states) 汇集了套件中各智能体发出的全部状态转换。
 
 ```figure
 id: fig-task-states
 kind: state
-title: the nine task states and the transitions the kit makes
-claim: The kit's captures show nine transitions between task states, and none of them leaves a double-bordered terminal state.
-caption: Boxes are TaskState values with the TASK_STATE_ prefix dropped. Dashed arrows are the transitions the kit's agents make, in capture order, labelled with the capture that shows each one. Read them as one implementation's behavior, never as the protocol's rules. Blocking captures return only the final state, so their earlier transitions come from the history they return and from the kit's agent code.
+title: 九种任务状态与套件实际发生的转换
+claim: 套件的捕获文件展示了九次任务状态之间的转换，其中没有任何一次会离开带双线边框的终态。
+caption: 方框代表去掉 TASK_STATE_ 前缀后的 TaskState 值。虚线箭头表示套件中智能体实际发出的转换，按捕获顺序排列，并标注了展示该转换的捕获文件。请将其视为单个实现的行为，而非协议规则。阻塞捕获只返回最终状态，因此其前置转换信息取自返回的 history 以及套件的智能体代码。
 ```
 
-The deployer leaves `TASK_STATE_AUTH_REQUIRED` with no message from the client, as the specification allows {{spec §7.6.1}}, and rejects straight from `TASK_STATE_SUBMITTED`. The reference SDK enforces no table either {{sdk src/a2a/server/agent_execution/active_task.py}}, so accept any transition out of a state that is not terminal.
+deployer 在无需客户端发送任何消息的情况下离开了 `TASK_STATE_AUTH_REQUIRED`，符合规范的允许 {{spec §7.6.1}}，并且它还会直接从 `TASK_STATE_SUBMITTED` 跳转到拒绝状态。参考 SDK 同样不强制执行转换表 {{sdk src/a2a/server/agent_execution/active_task.py}}，因此请接受从非终态出发的任何转换。
 
-A terminal task refuses a message on its `taskId` and `SubscribeToTask` with `UnsupportedOperationError`, and `CancelTask` with `TaskNotCancelableError` {{spec §3.1.1}} {{spec §3.1.5}} {{spec §3.1.6}}. [CancelTask and terminal states](#s-cancel-task-and-terminal-states) covers the four endings, and [the state table](#s-ref-task-states) lists the client's next step for each value.
+终态任务会以 `UnsupportedOperationError` 拒绝针对其 `taskId` 的消息和 `SubscribeToTask`，并以 `TaskNotCancelableError` 拒绝 `CancelTask` {{spec §3.1.1}} {{spec §3.1.5}} {{spec §3.1.6}}。[CancelTask 与终态](#s-cancel-task-and-terminal-states) 介绍了这四种结局，[状态表](#s-ref-task-states) 列出了客户端针对每个枚举值的下一步操作。
 
 ```takeaways
-- Hard-code the two sets: terminal is `COMPLETED`, `FAILED`, `CANCELED`, `REJECTED`, and interrupted is `INPUT_REQUIRED`, `AUTH_REQUIRED`, each with the `TASK_STATE_` prefix.
-- Compare states by name, and treat `TASK_STATE_UNSPECIFIED` or an unknown name as an error.
-- Accept any transition out of a state that is not terminal, including a rejection straight after creation.
-- Check the state before you message, cancel, or subscribe, because all three fail on a terminal task.
+- 在代码中硬编码两个集合：终态为 `COMPLETED`、`FAILED`、`CANCELED`、`REJECTED`，中断态为 `INPUT_REQUIRED`、`AUTH_REQUIRED`，各自带有 `TASK_STATE_` 前缀。
+- 按枚举名称比较状态，并将 `TASK_STATE_UNSPECIFIED` 或任何未知名称视为错误。
+- 接受从非终态出发的任意状态转换，包括创建后直接被拒绝。
+- 在发送消息、取消或订阅之前先检查任务状态，因为这三项操作在终态任务上都会失败。
 ```
 
-Sources: spec §2.2, §3.1.1, §3.1.5, §3.1.6, §3.2.2, §3.4.2, §3.4.3, §5.5, §7.6.1 (research/sources/specification.md); proto Task, TaskStatus, TaskState (research/sources/a2a.proto); docs docs/topics/extensions.md and docs/whats-new-v1.md at v1.0.1; sdk src/a2a/server/agent_execution/active_task.py at a2a-python 1.2.2; capture/out/03-blocking-task.http, 04-polling.http, 05-streaming.http, 06-input-required.http, 07-auth-required.http, 08-rejected.http, 09-failed.http, 10-cancel.http, 11-errors.http; capture/agents.py
+Sources: 本节参考来源：spec §2.2, §3.1.1, §3.1.5, §3.1.6, §3.2.2, §3.4.2, §3.4.3, §5.5, §7.6.1 (research/sources/specification.md); proto Task, TaskStatus, TaskState (research/sources/a2a.proto); docs docs/topics/extensions.md and docs/whats-new-v1.md at v1.0.1; sdk src/a2a/server/agent_execution/active_task.py at a2a-python 1.2.2; capture/out/03-blocking-task.http, 04-polling.http, 05-streaming.http, 06-input-required.http, 07-auth-required.http, 08-rejected.http, 09-failed.http, 10-cancel.http, 11-errors.http; capture/agents.py

@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 352" role="img" aria-labelledby="fig-grpc-call-title fig-grpc-call-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-grpc-call-title">One SendStreamingMessage call over gRPC</title>
-  <desc id="fig-grpc-call-desc">A sequence with two lifelines, a client stub and the A2AService in package lf.a2a.v1. The client sends one SendStreamingMessage rpc with a SendMessageRequest and the a2a-version and a2a-extensions metadata keys. The server answers with a stream of StreamResponse messages: first the task, then status_update and artifact_update payloads, then a status_update with a terminal state. The rpc status ends the stream. The figure uses proto names only, because the kit has no gRPC capture.</desc>
+  <title id="fig-grpc-call-title">通过 gRPC 发起一次 SendStreamingMessage 调用</title>
+  <desc id="fig-grpc-call-desc">包含两条生命线的时序图：客户端存根与 lf.a2a.v1 包中的 A2AService。客户端携带 SendMessageRequest 以及 a2a-version、a2a-extensions 元数据键发起一次 SendStreamingMessage RPC。服务端返回一条 StreamResponse 消息流：首先是 task，然后是 status_update 与 artifact_update 载荷，最后是带有终态的 status_update。RPC 状态结束该流。由于套件没有 gRPC 捕获，本图仅使用 proto 名称。</desc>
   <defs><marker id="fig-grpc-call-head-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-ink, #1a1a1a)"/></marker><marker id="fig-grpc-call-head-indigo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-indigo-ink, #4b4f9e)"/></marker></defs>
   <rect x="55" y="8" width="150" height="38" fill="var(--m-violet-fill, #ebe8f5)" stroke="var(--m-violet-ink, #5b4fa3)"/>
-  <text x="130" y="22.25" font-size="12.5" text-anchor="middle" font-weight="700">client</text>
-  <text x="130" y="39.55" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">generated stub</text>
+  <text x="130" y="22.25" font-size="12.5" text-anchor="middle" font-weight="700">客户端</text>
+  <text x="130" y="39.55" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">生成的存根</text>
   <line x1="130" y1="46" x2="130" y2="340" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-dasharray="2 3"/>
   <rect x="425" y="8" width="150" height="38" fill="var(--m-blue-fill, #e6edf6)" stroke="var(--m-blue-ink, #2f5d9a)"/>
   <text x="500" y="22.25" font-size="12.5" text-anchor="middle" font-weight="700">A2AService</text>
@@ -18,7 +18,7 @@
   <rect class="m-knock" x="174" y="67.03" width="282" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
   <text x="315" y="78" font-size="11.5" text-anchor="middle">SendStreamingMessage(SendMessageRequest)</text>
   <rect class="m-knock" x="202.11" y="88.42" width="225.78" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="315" y="99" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">metadata: a2a-version, a2a-extensions</text>
+  <text x="315" y="99" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">元数据：a2a-version、a2a-extensions</text>
   </g>
   <g data-beat="2"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.571;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="1.05s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.571;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="1.05s" begin="indefinite" fill="freeze"/>
   <circle cx="24" cy="132" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -28,7 +28,7 @@
   <rect class="m-knock" x="232.65" y="115.03" width="164.7" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
   <text x="315" y="126" font-size="11.5" text-anchor="middle" fill="var(--m-indigo-ink, #4b4f9e)">StreamResponse { task }</text>
   <rect class="m-knock" x="213.99" y="136.42" width="202.02" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="315" y="147" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">the Task as the server created it</text>
+  <text x="315" y="147" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">服务端创建的 Task</text>
   </g>
   <g data-beat="3"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.727;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="1.65s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.727;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="1.65s" begin="indefinite" fill="freeze"/>
   <circle cx="24" cy="180" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -48,7 +48,7 @@
   <rect class="m-knock" x="194.7" y="211.03" width="240.6" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
   <text x="315" y="222" font-size="11.5" text-anchor="middle" fill="var(--m-indigo-ink, #4b4f9e)">StreamResponse { artifact_update }</text>
   <rect class="m-knock" x="211.02" y="232.42" width="207.96" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="315" y="243" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">TaskArtifactUpdateEvent, one chunk</text>
+  <text x="315" y="243" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">TaskArtifactUpdateEvent，单个分块</text>
   </g>
   <g data-beat="5"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.842;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="2.85s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.842;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="2.85s" begin="indefinite" fill="freeze"/>
   <circle cx="24" cy="276" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -58,7 +58,7 @@
   <rect class="m-knock" x="201.6" y="259.03" width="226.8" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
   <text x="315" y="270" font-size="11.5" text-anchor="middle" fill="var(--m-indigo-ink, #4b4f9e)">StreamResponse { status_update }</text>
   <rect class="m-knock" x="252.6" y="280.42" width="124.8" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="315" y="291" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">a terminal TaskState</text>
+  <text x="315" y="291" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">终态 TaskState</text>
   </g>
   <g data-beat="6"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.87;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="3.45s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.87;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="3.45s" begin="indefinite" fill="freeze"/>
   <circle cx="24" cy="324" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -68,6 +68,6 @@
   <rect class="m-knock" x="277.5" y="307.03" width="75" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
   <text x="315" y="318" font-size="11.5" text-anchor="middle">rpc status</text>
   <rect class="m-knock" x="228.84" y="328.42" width="172.32" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="315" y="339" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">the stream ends with the rpc</text>
+  <text x="315" y="339" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">流随该 RPC 一同结束</text>
   </g>
 </svg>

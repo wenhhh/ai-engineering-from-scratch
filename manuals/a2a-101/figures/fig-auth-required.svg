@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 468" role="img" aria-labelledby="fig-auth-required-title fig-auth-required-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-auth-required-title">A deploy that waits for an operator</title>
-  <desc id="fig-auth-required-desc">A sequence with three lifelines: the planner, the deployer agent, and an operator outside A2A. The planner opens a stream with SendStreamingMessage. Frames 1 to 3 carry the task in TASK_STATE_SUBMITTED, TASK_STATE_WORKING, and TASK_STATE_AUTH_REQUIRED with an approval link. The stream stays open with no frames while the operator posts to the approval endpoint over plain HTTP. Then frames 4 to 6 carry TASK_STATE_WORKING, the deploy-report.json artifact, and TASK_STATE_COMPLETED, and the stream closes.</desc>
+  <title id="fig-auth-required-title">等待操作员批准的部署</title>
+  <desc id="fig-auth-required-desc">包含三条生命线的时序图：planner、deployer 智能体和 A2A 之外的操作员。planner 通过 SendStreamingMessage 打开流。帧 1 至 3 依次传输处于 TASK_STATE_SUBMITTED、TASK_STATE_WORKING 和带有审批链接的 TASK_STATE_AUTH_REQUIRED 状态的任务。当操作员通过普通 HTTP 向审批端点发起 POST 请求时，流保持打开但无帧发出。随后帧 4 至 6 传输 TASK_STATE_WORKING、deploy-report.json 制品和 TASK_STATE_COMPLETED，之后流关闭。</desc>
   <defs><marker id="fig-auth-required-head-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-ink, #1a1a1a)"/></marker><marker id="fig-auth-required-head-indigo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-indigo-ink, #4b4f9e)"/></marker><marker id="fig-auth-required-head-olive" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-olive-ink, #515f26)"/></marker></defs>
   <rect x="25" y="8" width="150" height="38" fill="var(--m-violet-fill, #ebe8f5)" stroke="var(--m-violet-ink, #5b4fa3)"/>
   <text x="100" y="22.25" font-size="12.5" text-anchor="middle" font-weight="700">planner</text>
-  <text x="100" y="39.55" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">client agent</text>
+  <text x="100" y="39.55" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">客户端智能体</text>
   <line x1="100" y1="46" x2="100" y2="456" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-dasharray="2 3"/>
   <rect x="275" y="8" width="150" height="38" fill="var(--m-blue-fill, #e6edf6)" stroke="var(--m-blue-ink, #2f5d9a)"/>
   <text x="350" y="22.25" font-size="12.5" text-anchor="middle" font-weight="700">deployer</text>
-  <text x="350" y="39.55" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">remote agent</text>
+  <text x="350" y="39.55" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">远程智能体</text>
   <line x1="350" y1="46" x2="350" y2="456" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-dasharray="2 3"/>
   <rect x="481" y="8" width="150" height="38" fill="var(--m-grey-fill, #ecebe3)" stroke="var(--m-grey-ink, #5e5e59)"/>
-  <text x="556" y="22.25" font-size="12.5" text-anchor="middle" font-weight="700">operator</text>
-  <text x="556" y="39.55" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">outside A2A</text>
+  <text x="556" y="22.25" font-size="12.5" text-anchor="middle" font-weight="700">操作员</text>
+  <text x="556" y="39.55" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">A2A 之外</text>
   <line x1="556" y1="46" x2="556" y2="456" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-dasharray="2 3"/>
   <g data-beat="1"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="0.45s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="0.45s" begin="indefinite" fill="freeze"/>
   <circle cx="24" cy="84" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -22,7 +22,7 @@
   <rect class="m-knock" x="153" y="67.03" width="144" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
   <text x="225" y="78" font-size="11.5" text-anchor="middle">SendStreamingMessage</text>
   <rect class="m-knock" x="132.9" y="88.42" width="184.2" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="225" y="99" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">deploy 2026.10.06-1 to staging</text>
+  <text x="225" y="99" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">将 2026.10.06-1 部署至预发</text>
   </g>
   <g data-beat="2"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.571;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="1.05s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.571;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="1.05s" begin="indefinite" fill="freeze"/>
   <circle cx="24" cy="128" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -30,9 +30,9 @@
   <line x1="350" y1="128" x2="101" y2="128" stroke="var(--m-indigo-ink, #4b4f9e)" stroke-width="1.2" stroke-dasharray="1.5 3.5" stroke-linecap="round" marker-end="url(#fig-auth-required-head-indigo)"/>
   <circle class="m-packet" r="3.5" fill="var(--m-indigo-ink, #4b4f9e)" opacity="0"><animateMotion path="M350 128 L101 128" keyPoints="0;0;1;1" keyTimes="0;0.429;0.821;1" calcMode="linear" dur="1.4s" begin="indefinite" fill="freeze"/><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.429;0.486;0.821;1" dur="1.4s" begin="indefinite" fill="freeze"/></circle>
   <rect class="m-knock" x="132.3" y="111.03" width="185.4" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="225" y="122" font-size="11.5" text-anchor="middle" fill="var(--m-indigo-ink, #4b4f9e)">task, TASK_STATE_SUBMITTED</text>
+  <text x="225" y="122" font-size="11.5" text-anchor="middle" fill="var(--m-indigo-ink, #4b4f9e)">任务，TASK_STATE_SUBMITTED</text>
   <rect class="m-knock" x="201.21" y="132.42" width="47.58" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="225" y="143" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">frame 1</text>
+  <text x="225" y="143" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">帧 1</text>
   </g>
   <g data-beat="3"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.727;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="1.65s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.727;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="1.65s" begin="indefinite" fill="freeze"/>
   <circle cx="24" cy="172" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -42,7 +42,7 @@
   <rect class="m-knock" x="159.9" y="155.03" width="130.2" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
   <text x="225" y="166" font-size="11.5" text-anchor="middle" fill="var(--m-indigo-ink, #4b4f9e)">TASK_STATE_WORKING</text>
   <rect class="m-knock" x="150.72" y="176.42" width="148.56" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="225" y="187" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">frame 2: Preparing build</text>
+  <text x="225" y="187" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">帧 2：正在准备构建</text>
   </g>
   <g data-beat="4"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.8;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="2.25s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.8;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="2.25s" begin="indefinite" fill="freeze"/>
   <circle cx="24" cy="216" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -52,10 +52,10 @@
   <rect class="m-knock" x="139.2" y="199.03" width="171.6" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
   <text x="225" y="210" font-size="11.5" text-anchor="middle" fill="var(--m-indigo-ink, #4b4f9e)">TASK_STATE_AUTH_REQUIRED</text>
   <rect class="m-knock" x="121.02" y="220.42" width="207.96" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="225" y="231" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">frame 3: link to /approve/ecf2dcb6</text>
+  <text x="225" y="231" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">帧 3：链接至 /approve/ecf2dcb6</text>
   <line x1="112" y1="238" x2="112" y2="332" stroke="var(--m-indigo-ink, #4b4f9e)" stroke-width="1.6" stroke-dasharray="1.5 3.5"/>
-  <text x="124" y="286" font-size="11" fill="var(--m-indigo-ink, #4b4f9e)">the stream stays open,</text>
-  <text x="124" y="301" font-size="11" fill="var(--m-indigo-ink, #4b4f9e)">no frames while it waits</text>
+  <text x="124" y="286" font-size="11" fill="var(--m-indigo-ink, #4b4f9e)">流保持打开，</text>
+  <text x="124" y="301" font-size="11" fill="var(--m-indigo-ink, #4b4f9e)">等待期间无帧发出</text>
   </g>
   <g data-beat="5"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.842;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="2.85s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.842;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="2.85s" begin="indefinite" fill="freeze"/>
   <circle cx="24" cy="260" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -65,7 +65,7 @@
   <rect class="m-knock" x="374.1" y="243.03" width="157.8" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
   <text x="453" y="254" font-size="11.5" text-anchor="middle" fill="var(--m-olive-ink, #515f26)">POST /approve/ecf2dcb6</text>
   <rect class="m-knock" x="375.75" y="264.42" width="154.5" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="453" y="275" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">the approval, outside A2A</text>
+  <text x="453" y="275" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">在 A2A 之外批准</text>
   </g>
   <g data-beat="6"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.87;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="3.45s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.87;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="3.45s" begin="indefinite" fill="freeze"/>
   <circle cx="24" cy="304" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -75,7 +75,7 @@
   <rect class="m-knock" x="384.45" y="287.03" width="137.1" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
   <text x="453" y="298" font-size="11.5" text-anchor="middle">200, approved: true</text>
   <rect class="m-knock" x="420.3" y="308.42" width="65.4" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="453" y="319" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">plain HTTP</text>
+  <text x="453" y="319" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">普通 HTTP</text>
   </g>
   <g data-beat="7"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.889;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="4.05s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.889;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="4.05s" begin="indefinite" fill="freeze"/>
   <circle cx="24" cy="348" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -85,7 +85,7 @@
   <rect class="m-knock" x="159.9" y="331.03" width="130.2" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
   <text x="225" y="342" font-size="11.5" text-anchor="middle" fill="var(--m-indigo-ink, #4b4f9e)">TASK_STATE_WORKING</text>
   <rect class="m-knock" x="126.96" y="352.42" width="196.08" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="225" y="363" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">frame 4: Approved by an operator</text>
+  <text x="225" y="363" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">帧 4：操作员已批准</text>
   </g>
   <g data-beat="8"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.903;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="4.65s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.903;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="4.65s" begin="indefinite" fill="freeze"/>
   <circle cx="24" cy="392" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -95,7 +95,7 @@
   <rect class="m-knock" x="173.7" y="375.03" width="102.6" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
   <text x="225" y="386" font-size="11.5" text-anchor="middle" fill="var(--m-indigo-ink, #4b4f9e)">artifactUpdate</text>
   <rect class="m-knock" x="141.81" y="396.42" width="166.38" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="225" y="407" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">frame 5: deploy-report.json</text>
+  <text x="225" y="407" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">帧 5：deploy-report.json</text>
   </g>
   <g data-beat="9"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.914;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="5.25s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.914;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="5.25s" begin="indefinite" fill="freeze"/>
   <circle cx="24" cy="436" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -105,6 +105,6 @@
   <rect class="m-knock" x="153" y="419.03" width="144" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
   <text x="225" y="430" font-size="11.5" text-anchor="middle" fill="var(--m-indigo-ink, #4b4f9e)">TASK_STATE_COMPLETED</text>
   <rect class="m-knock" x="129.93" y="440.42" width="190.14" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="225" y="451" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">frame 6, then the stream closes</text>
+  <text x="225" y="451" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">帧 6，随后流关闭</text>
   </g>
 </svg>

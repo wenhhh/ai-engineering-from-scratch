@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 370" role="img" aria-labelledby="fig-5-3e-title fig-5-3e-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-5-3e-title">The same choice at a fixed arrival rate</title>
-  <desc id="fig-5-3e-desc">Median time to first token and P99 time per output token against a Poisson arrival rate from 0.5 to 16 requests per second for SGLang 0.5.22 and vLLM 0.31.0 with Qwen3-8B on one NVIDIA L4, with KV pools of 24,094 and 24,096 tokens, 512 input and 128 output tokens, and three seeds per point, on a log scale. Up to 2 requests per second all four lines stay under 1,000 ms. From 4 requests per second the first-token lines rise to many seconds, vLLM lower, and the vLLM P99 time per token rises above the SGLang line, 187 against 127 ms at 4.</desc>
+  <title id="fig-5-3e-title">固定到达速率下的相同取舍</title>
+  <desc id="fig-5-3e-desc">单块 NVIDIA L4 上以 0.5 至 16 req/s 泊松到达服务 Qwen3-8B（512 输入、128 输出词元，KV 池 24,094 与 24,096，每点三次种子）的中位 TTFT 与 P99 TPOT 对数图。2 req/s 以内四条曲线均低于 1,000 ms；从 4 req/s 起 TTFT 升至数秒（vLLM 略低），而 vLLM 的 P99 TPOT 反超 SGLang（4 req/s 时为 187 对 127 ms）。</desc>
   <line x1="70" y1="306" x2="606" y2="306" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-opacity="0.25"/>
   <text x="64" y="310" font-size="11" text-anchor="end" fill="var(--m-ink-soft, #4a4a4a)">50</text>
   <line x1="70" y1="288.31" x2="606" y2="288.31" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-opacity="0.25"/>
@@ -27,8 +27,8 @@
   <text x="498.8" y="323" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">8</text>
   <line x1="606" y1="306" x2="606" y2="310" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
   <text x="606" y="323" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">16</text>
-  <text x="338" y="340" font-size="11.5" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">offered request rate, requests per second (Poisson)</text>
-  <text x="70" y="72" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">ms (log scale)</text>
+  <text x="338" y="340" font-size="11.5" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">发起请求速率，请求/秒（泊松到达）</text>
+  <text x="70" y="72" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">ms（对数坐标）</text>
   <path d="M70.0 261.6 L177.2 274.1 L284.4 266.4 L391.6 171.2 L498.8 137.2 L606.0 112.0 L606.0 113.4 L498.8 138.4 L391.6 175.2 L284.4 269.2 L177.2 276.1 L70.0 262.3 Z" fill="var(--m-blue-ink, #2f5d9a)" fill-opacity="0.1" stroke="none"/>
   <path d="M70.0 261.7 L177.2 275.4 L284.4 268.1 L391.6 171.9 L498.8 137.3 L606.0 112.7" fill="none" stroke="var(--m-blue-ink, #2f5d9a)" stroke-width="1.8" stroke-linejoin="round"/>
   <circle cx="70" cy="261.67" r="2.8" fill="var(--m-blue-ink, #2f5d9a)"/>
@@ -62,9 +62,9 @@
   <circle cx="498.8" cy="265.1" r="2.8" fill="var(--m-amber-ink, #85590c)"/>
   <circle cx="606" cy="258.49" r="2.8" fill="var(--m-amber-ink, #85590c)"/>
   <path d="M70 18 H88" fill="none" stroke="var(--m-blue-ink, #2f5d9a)" stroke-width="2" stroke-linejoin="round"/>
-  <text x="94" y="22" font-size="11" fill="var(--m-blue-ink, #2f5d9a)">SGLang median TTFT</text>
+  <text x="94" y="22" font-size="11" fill="var(--m-blue-ink, #2f5d9a)">SGLang 中位 TTFT</text>
   <path d="M230.8 18 H248.8" fill="none" stroke="var(--m-amber-ink, #85590c)" stroke-width="2" stroke-linejoin="round"/>
-  <text x="254.8" y="22" font-size="11" fill="var(--m-amber-ink, #85590c)">vLLM median TTFT</text>
+  <text x="254.8" y="22" font-size="11" fill="var(--m-amber-ink, #85590c)">vLLM 中位 TTFT</text>
   <path d="M70 40 H88" fill="none" stroke="var(--m-blue-ink, #2f5d9a)" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>
   <text x="94" y="44" font-size="11" fill="var(--m-blue-ink, #2f5d9a)">SGLang P99 TPOT</text>
   <path d="M211 40 H229" fill="none" stroke="var(--m-amber-ink, #85590c)" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>

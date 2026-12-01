@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" role="img" aria-labelledby="fig-4-4c-title fig-4-4c-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-4-4c-title">On a 24 GB card each token got faster, but the server did not</title>
-  <desc id="fig-4-4c-desc">Two ratios for Qwen3-8B with EAGLE-3 against the BF16 default on one NVIDIA L4, three seeds per point. Time per output token stays about two times shorter at every concurrency. Output throughput is 2.37 times higher at concurrency 1 and falls to 1.00 at 32 and 0.98 at 64, because the KV pool shrank from 24,094 to 9,951 tokens.</desc>
+  <title id="fig-4-4c-title">24 GB 显卡上单个 token 变快了，但服务器总吞吐未提升</title>
+  <desc id="fig-4-4c-desc">单张 NVIDIA L4 上 Qwen3-8B 启用 EAGLE-3 与 BF16 默认模式的两项比值对比（每点三组种子）。单 token 耗时在各并发下始终缩短约 2 倍；输出吞吐在并发 1 时达 2.37 倍，但在并发 32 跌至 1.00 倍、并发 64 降至 0.98 倍，原因在于 KV 池由 24,094 缩减至 9,951 token。</desc>
   <line x1="66" y1="286" x2="606" y2="286" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-opacity="0.25"/>
   <text x="60" y="290" font-size="11" text-anchor="end" fill="var(--m-ink-soft, #4a4a4a)">x0</text>
   <line x1="66" y1="212" x2="606" y2="212" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-opacity="0.25"/>
@@ -25,10 +25,10 @@
   <text x="516" y="303" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">32</text>
   <line x1="606" y1="286" x2="606" y2="290" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
   <text x="606" y="303" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">64</text>
-  <text x="336" y="320" font-size="11.5" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">max concurrency</text>
-  <text x="66" y="52" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">ratio</text>
+  <text x="336" y="320" font-size="11.5" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">最大并发数</text>
+  <text x="66" y="52" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">比值</text>
   <line x1="66" y1="212" x2="606" y2="212" stroke="var(--m-rose-ink, #b0344d)" stroke-width="1" stroke-dasharray="5 4"/>
-  <text x="602" y="228" font-size="11" text-anchor="end" class="m-serif" fill="var(--m-rose-ink, #b0344d)">no gain</text>
+  <text x="602" y="228" font-size="11" text-anchor="end" class="m-serif" fill="var(--m-rose-ink, #b0344d)">无提升（1x）</text>
   <path d="M66.0 112.2 L156.0 118.5 L246.0 128.5 L336.0 148.7 L426.0 167.0 L516.0 123.6 L606.0 131.6" fill="none" stroke="var(--m-violet-ink, #5b4fa3)" stroke-width="1.8" stroke-linejoin="round"/>
   <circle cx="66" cy="112.17" r="2.8" fill="var(--m-violet-ink, #5b4fa3)"/>
   <circle cx="156" cy="118.47" r="2.8" fill="var(--m-violet-ink, #5b4fa3)"/>
@@ -49,7 +49,7 @@
   <text x="512" y="202.19" font-size="11" text-anchor="end" class="m-serif" fill="var(--m-teal-ink, #18696a)">x1.00</text>
   <text x="602" y="203.63" font-size="11" text-anchor="end" class="m-serif" fill="var(--m-teal-ink, #18696a)">x0.98</text>
   <path d="M66 18 H84" fill="none" stroke="var(--m-violet-ink, #5b4fa3)" stroke-width="2" stroke-linejoin="round"/>
-  <text x="90" y="22" font-size="11" fill="var(--m-violet-ink, #5b4fa3)">time per token, default over EAGLE-3</text>
+  <text x="90" y="22" font-size="11" fill="var(--m-violet-ink, #5b4fa3)">单 token 耗时（默认 / EAGLE-3）</text>
   <path d="M345.6 18 H363.6" fill="none" stroke="var(--m-teal-ink, #18696a)" stroke-width="2" stroke-linejoin="round"/>
-  <text x="369.6" y="22" font-size="11" fill="var(--m-teal-ink, #18696a)">output tok/s, EAGLE-3 over default</text>
+  <text x="369.6" y="22" font-size="11" fill="var(--m-teal-ink, #18696a)">输出 tok/s（EAGLE-3 / 默认）</text>
 </svg>

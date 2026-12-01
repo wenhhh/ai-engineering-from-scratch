@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 236" role="img" aria-labelledby="fig-6-3b-title fig-6-3b-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-6-3b-title">The KVPoll states of one transfer</title>
-  <desc id="fig-6-3b-desc">Four states in a row: Bootstrapping 1, WaitingForInput 2, Transferring 3, and Success 4. Each moves to the next. Below them, Failed 0 can be reached from bootstrapping, waiting, and transferring.</desc>
+  <title id="fig-6-3b-title">单次 KV 传输的 KVPoll 状态机</title>
+  <desc id="fig-6-3b-desc">上方一排依次为四个状态：Bootstrapping（1）、WaitingForInput（2）、Transferring（3）与 Success（4），依次向下推进。下方为 Failed（0），在引导、等待输入和传输中任一阶段出错均可转入该状态。</desc>
   <defs><marker id="fig-6-3b-head-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-amber-ink, #85590c)"/></marker><marker id="fig-6-3b-head-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-rose-ink, #b0344d)"/></marker></defs>
-  <text x="20" y="22" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">ONE REQUEST, ONE TRANSFER</text>
+  <text x="20" y="22" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">单个请求，单次传输</text>
   <rect x="20" y="34" width="140" height="50" fill="var(--m-amber-fill, #f5ecd9)" stroke="var(--m-amber-ink, #85590c)"/>
   <text x="90" y="54.1" font-size="12" text-anchor="middle" font-weight="700">Bootstrapping</text>
   <text x="90" y="71.3" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">KVPoll 1</text>

@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" role="img" aria-labelledby="fig-3-1b-title fig-3-1b-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-3-1b-title">Request rows point into one slot pool</title>
-  <desc id="fig-3-1b-desc">Two ReqToTokenPool rows, request A and request B, each list KV slot indices. Both rows start with the same slots 1 to 4 for the shared system prompt, then point to their own slots for their questions. The KV pool strip below shows slots 1 to 4 stored once and used by both rows, and the free list hands out new slots.</desc>
-  <text x="20" y="20" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">REQTOTOKENPOOL ROWS</text>
-  <text x="20" y="56" font-size="12">request A</text>
+  <title id="fig-3-1b-title">请求行映射指向同一个槽位池</title>
+  <desc id="fig-3-1b-desc">两条 ReqToTokenPool 请求行（请求 A 与请求 B）各自记录 KV 槽位索引。两行开头均指向共享系统提示词对应的槽位 1 至 4，随后分别指向各自问题的独有槽位。下方 KV 池条带表明槽位 1 至 4 仅存储一份即可同时服务两个请求，空闲列表负责分发新槽位。</desc>
+  <text x="20" y="20" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">REQTOTOKENPOOL 请求行</text>
+  <text x="20" y="56" font-size="12">请求 A</text>
   <rect x="120" y="34" width="46" height="34" fill="var(--m-green-fill, #e5f0e4)" stroke="var(--m-green-ink, #336b40)"/>
   <text x="143" y="54.6" font-size="12" text-anchor="middle" font-weight="700">1</text>
   <rect x="172" y="34" width="46" height="34" fill="var(--m-green-fill, #e5f0e4)" stroke="var(--m-green-ink, #336b40)"/>
@@ -15,7 +15,7 @@
   <text x="351" y="54.6" font-size="12" text-anchor="middle" font-weight="700">5</text>
   <rect x="380" y="34" width="46" height="34" fill="var(--m-blue-fill, #e6edf6)" stroke="var(--m-blue-ink, #2f5d9a)"/>
   <text x="403" y="54.6" font-size="12" text-anchor="middle" font-weight="700">6</text>
-  <text x="20" y="102" font-size="12">request B</text>
+  <text x="20" y="102" font-size="12">请求 B</text>
   <rect x="120" y="80" width="46" height="34" fill="var(--m-green-fill, #e5f0e4)" stroke="var(--m-green-ink, #336b40)"/>
   <text x="143" y="100.6" font-size="12" text-anchor="middle" font-weight="700">1</text>
   <rect x="172" y="80" width="46" height="34" fill="var(--m-green-fill, #e5f0e4)" stroke="var(--m-green-ink, #336b40)"/>
@@ -28,9 +28,9 @@
   <text x="351" y="100.6" font-size="12" text-anchor="middle" font-weight="700">7</text>
   <rect x="380" y="80" width="46" height="34" fill="var(--m-blue-fill, #e6edf6)" stroke="var(--m-blue-ink, #2f5d9a)"/>
   <text x="403" y="100.6" font-size="12" text-anchor="middle" font-weight="700">8</text>
-  <text x="440" y="56" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">cells hold slot indices</text>
-  <text x="440" y="102" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">positions 0 to 5</text>
-  <text x="20" y="150" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">KV POOL SLOTS</text>
+  <text x="440" y="56" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">单元格存放槽位索引</text>
+  <text x="440" y="102" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">位置 0 至 5</text>
+  <text x="20" y="150" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">KV 池槽位</text>
   <rect x="20" y="160" width="54" height="40" fill="var(--m-grey-fill, #ecebe3)" stroke="var(--m-grey-ink, #5e5e59)" stroke-dasharray="5 4"/>
   <text x="47" y="183.6" font-size="12" text-anchor="middle" font-weight="700">0</text>
   <rect x="80" y="160" width="54" height="40" fill="var(--m-green-fill, #e5f0e4)" stroke="var(--m-green-ink, #336b40)"/>
@@ -51,8 +51,8 @@
   <text x="527" y="183.6" font-size="12" text-anchor="middle" font-weight="700">8</text>
   <rect x="560" y="160" width="54" height="40" fill="var(--m-grey-fill, #ecebe3)" stroke="var(--m-grey-ink, #5e5e59)" stroke-dasharray="5 4"/>
   <text x="587" y="183.6" font-size="12" text-anchor="middle" font-weight="700">9</text>
-  <text x="20" y="222" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">slot 0: padding, never given out</text>
-  <text x="20" y="242" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">slots 1 to 4: the shared system prompt, stored once and read by both rows</text>
-  <text x="20" y="262" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">slots 5 to 8: each request’s own question tokens</text>
-  <text x="20" y="282" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">slot 9: on the TokenToKVPoolAllocator free list</text>
+  <text x="20" y="222" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">槽位 0：填充占位，永不分配</text>
+  <text x="20" y="242" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">槽位 1 至 4：共享系统提示词，仅存一份供两行共同读取</text>
+  <text x="20" y="262" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">槽位 5 至 8：各请求独有的问题 token</text>
+  <text x="20" y="282" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">槽位 9：位于 TokenToKVPoolAllocator 空闲列表中</text>
 </svg>

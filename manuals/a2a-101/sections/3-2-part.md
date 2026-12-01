@@ -1,27 +1,27 @@
 # Part
 
-> Every piece of content in A2A is a `Part` that holds exactly one of `text`, `raw`, `url`, or `data`, and its `mediaType` says how to read it.
+> A2A 中的每一份内容都是一个 `Part`，它恰好持有 `text`、`raw`、`url` 或 `data` 之一，并用 `mediaType` 说明如何解析它。
 
-Your planner asks `code-reviewer` to review a diff. The request carries an instruction and the diff as a file, and the answer carries findings that the planner's own code will parse. A2A carries all three in one container shape, the part, and labels each one with a media type.
+你的规划器请 `code-reviewer` 评审一个 diff。请求中带有一条指令和作为文件的 diff，而回答中带有需要规划器代码自行解析的评审发现。A2A 将这三者都放进同一种容器结构——Part，并为每一份标注媒体类型。
 
-When you finish this section, you can build all four kinds of part and predict whether an agent will accept them.
+学完本节后，你将能够构造全部四种类型的 Part，并预判智能体是否会接受它们。
 
-## One container, four contents
+## 一个容器，四种内容 {#s-part-one-container-four-contents}
 
-**Part:** the smallest unit of content in a message or an artifact {{spec §2.2}}. In the proto, `Part` declares its content as a `oneof` with four members {{proto Part}}:
+**Part：** 消息或产物中最小的内容单元 {{spec §2.2}}。在 proto 中，`Part` 将其内容声明为一个包含四个成员的 `oneof` {{proto Part}}：
 
-- `text` holds a string.
-- `raw` holds the bytes of a file. In JSON, the bytes are a base64 string {{proto Part}}.
-- `url` holds a URL that points to the content of the file {{proto Part}}.
-- `data` holds any structured value as JSON: an object, an array, a string, a number, a boolean, or null {{proto Part}}.
+- `text` 保存一段字符串。
+- `raw` 保存文件的原始字节。在 JSON 中，这些字节编码为 base64 字符串 {{proto Part}}。
+- `url` 保存指向文件内容的 URL {{proto Part}}。
+- `data` 保存任意结构化 JSON 值：对象、数组、字符串、数字、布尔值或 null {{proto Part}}。
 
-Beside the content sit three optional fields, `mediaType`, `filename`, and `metadata`, and `mediaType` works for every kind of part {{proto Part}}. The kit's review request sends two kinds in one message:
+与内容并列的是三个可选字段：`mediaType`、`filename` 和 `metadata`，其中 `mediaType` 适用于每一种 Part {{proto Part}}。套件的评审请求在一条消息里同时发送了两种 Part：
 
 ```listing
-title: one message, two kinds of part
+title: 一条消息，两种 Part
 source: capture/out/06-input-required.http
 lang: json
-note: The parts array of the planner's first message to code-reviewer. The base64 value of raw is cut after 36 of its 236 characters.
+note: 规划器发往 code-reviewer 的首条消息的 parts 数组。raw 的 base64 值在 236 个字符中的第 36 个字符后截断。
 ---
       "parts": [
         {
@@ -35,49 +35,49 @@ note: The parts array of the planner's first message to code-reviewer. The base6
       ]
 ```
 
-Base64 costs size: the 175-byte diff of `payments/refunds.py` becomes 236 characters in the JSON body. A `url` part keeps the message small and leaves the download, with its risk, to the receiver.
+Base64 会放大体积：`payments/refunds.py` 原本 175 字节的 diff 在 JSON 请求体中变成了 236 个字符。使用 `url` 类型的 Part 可以让消息保持精简，并将下载及其安全风险留给接收方处理。
 
-## No kind, no nesting
+## 没有 kind，没有嵌套 {#s-part-no-kind-no-nesting}
 
-In version 0.3, a part named its type in a `kind` field and wrapped a file in a nested `file` object. Version 1.0 removed both. The `kind` field is no longer part of the protocol, and a sender should not write it {{spec §A.2.1}}.
+在 0.3 版本中，Part 在 `kind` 字段中声明类型，并将文件包裹在嵌套的 `file` 对象里。1.0 版本移除了这两者。`kind` 字段已不再属于协议，发送方不应写入它 {{spec §A.2.1}}。
 
-A file part is flat: `raw` or `url` sits next to `filename` and `mediaType`. The specification's own file-part sample has that shape but is not valid JSON {{spec §6.7}} ([conflict D24](#s-ref-sources)). Copy part shapes from the proto, never from the samples.
+文件 Part 现在是扁平的：`raw` 或 `url` 直接与 `filename` 和 `mediaType` 并列。规范自身的文件 Part 示例虽然采用了这种结构，却不是合法的 JSON {{spec §6.7}}（[冲突 D24](#s-ref-sources)）。务必从 proto 复制 Part 结构，切勿照抄规范中的示例。
 
-Read a part by testing which content member is present, and never send two of them. The reference SDK refuses a part with two members as invalid parameters, `-32602`, before any agent code runs {{sdk src/a2a/server/routes/jsonrpc_dispatcher.py}}. It ignores a stray `kind`, as the specification asks: an implementation should ignore fields that it does not recognize {{spec §5.7}}.
+读取 Part 时应检测哪个内容成员存在，且绝不要同时发送两个内容成员。参考 SDK 会在任何智能体代码运行前就将包含两个成员的 Part 判定为无效参数 `-32602` 并拒绝 {{sdk src/a2a/server/routes/jsonrpc_dispatcher.py}}。它会按规范要求忽略多余的 `kind` 字段：实现应当忽略它不认识的字段 {{spec §5.7}}。
 
 ```figure
 id: fig-four-parts
 kind: structure
-title: four kinds of part from the kit
-claim: The kit's captures use all four kinds of part, and only the `image/png` part fails, because `code-reviewer` does not accept that media type.
-caption: The top row is the shape of every part. Each row below is one captured part, in the order the captures sent them. Its content member is on the left, its media type in green, and its sender underneath. The review.json artifact holds a text part for a person and a data part for code. From capture/out/06-input-required.http and capture/out/11-errors.http.
+title: 套件中的四种 Part
+claim: 套件的捕获文件用到了全部四种 Part，只有 `image/png` 的那个 Part 失败了，因为 `code-reviewer` 不接受该媒体类型。
+caption: 顶部一行为每个 Part 的通用结构。下面每一行对应一个捕获到的 Part，按捕获中发送的顺序排列。左侧为内容成员，绿色为媒体类型，下方为发送方。review.json 产物同时包含供人阅读的 text Part 和供代码解析的 data Part。出自 capture/out/06-input-required.http 与 capture/out/11-errors.http。
 ```
 
-## Who declares media types
+## 谁来声明媒体类型 {#s-part-who-declares-media-types}
 
-Media types are declared in four places, and a skill's modes override the card's defaults {{proto AgentSkill}}:
+媒体类型在四个位置声明，且技能的模式会覆盖名片的默认设置 {{proto AgentSkill}}：
 
-| Field | Lives in | Set by | `code-reviewer` in the kit |
+| 字段 | 所在位置 | 由谁设置 | 套件中的 `code-reviewer` |
 |---|---|---|---|
-| `defaultInputModes` | the agent card | the agent | `text/plain`, `text/x-diff` |
-| `defaultOutputModes` | the agent card | the agent | `text/plain`, `application/json` |
-| `inputModes`, `outputModes` | each skill on the card | the agent | `review-diff` takes `text/x-diff` and `text/plain` |
-| `acceptedOutputModes` | `configuration` of a send | the client | not sent anywhere in the kit |
-| `mediaType` | each part | whoever sends the part | `text/x-diff` on `refunds.diff` |
+| `defaultInputModes` | 智能体名片 | 智能体 | `text/plain`, `text/x-diff` |
+| `defaultOutputModes` | 智能体名片 | 智能体 | `text/plain`, `application/json` |
+| `inputModes`, `outputModes` | 名片上的每个技能 | 智能体 | `review-diff` 接收 `text/x-diff` 和 `text/plain` |
+| `acceptedOutputModes` | 发送请求的 `configuration` | 客户端 | 套件中任何地方都未发送 |
+| `mediaType` | 每个 Part | 发送该 Part 的一方 | `refunds.diff` 上为 `text/x-diff` |
 
-The client's one field is `acceptedOutputModes`, and the rule on the agent is a SHOULD. The agent should use the field to shape its output {{proto SendMessageConfiguration}}. The SDK's request handler never reads the field {{sdk src/a2a/server/request_handlers/default_request_handler_v2.py}}, so check the `mediaType` of every part you receive.
+客户端能设置的唯一字段是 `acceptedOutputModes`，而对智能体的要求只是 SHOULD：智能体应当根据该字段塑造其输出 {{proto SendMessageConfiguration}}。参考 SDK 的请求处理器从不读取该字段 {{sdk src/a2a/server/request_handlers/default_request_handler_v2.py}}，因此请检查你收到的每个 Part 的 `mediaType`。
 
-## When the media type does not fit
+## 当媒体类型不匹配时 {#s-part-when-the-media-type-does-not-fit}
 
-**ContentTypeNotSupportedError:** the agent or the called skill does not support a media type that the message parts give or that an artifact implies {{spec §3.3.2}}. Its JSON-RPC code is `-32005` {{spec §5.4}}, and [errors](#s-errors) gives its other forms.
+**ContentTypeNotSupportedError：** 智能体或被调用的技能不支持消息 Part 提供的或产物隐含的媒体类型 {{spec §3.3.2}}。它的 JSON-RPC 错误码是 `-32005` {{spec §5.4}}，[错误](#s-errors) 列出了它在其他绑定中的形式。
 
-In the kit, the planner sends `code-reviewer` a screenshot as a `url` part labelled `image/png`, and the agent refuses before it creates a task:
+在套件中，规划器将一张截图作为标注为 `image/png` 的 `url` Part 发给 `code-reviewer`，智能体在创建任务前便拒绝了请求：
 
 ```listing
-title: a media type the agent does not accept
+title: 智能体不接受的媒体类型
 source: capture/out/11-errors.http
 lang: json
-note: Exchange 5, cut to the part that was sent and the error that came back inside an HTTP 200 response.
+note: 第 5 次交互，裁剪至只保留发送的 Part 以及在 HTTP 200 响应内返回的错误。
 ---
       "parts": [
         {
@@ -99,15 +99,15 @@ note: Exchange 5, cut to the part that was sent and the error that came back ins
         }
 ```
 
-Servers check differently, because the specification gives an unlabelled part no default type. The SDK checks only when the server turns the check on, and then it skips every part with no `mediaType` {{sdk src/a2a/utils/input_mode_validator.py}}. The kit gives such a part a default type and checks it against the card's `defaultInputModes`, as [the kit README](manuals/a2a-101/capture/README.md) lists. The same unlabelled part can pass one server and fail the other.
+不同服务端的校验方式并不一致，因为规范没有为未标注类型的 Part 指定默认媒体类型。参考 SDK 仅在服务端显式开启校验时才检查，且会跳过所有不含 `mediaType` 的 Part {{sdk src/a2a/utils/input_mode_validator.py}}。套件则会为未标注的 Part 赋予一个默认类型，并对照名片的 `defaultInputModes` 进行检查，正如[套件 README](manuals/a2a-101/capture/README.md) 所列出的那样。同一个未标注类型的 Part 可能在一个服务端通过，而在另一个服务端失败。
 
-The security rules ask agents to reject media types that they do not expect {{spec §13.4}}. A `url` part must be checked against server-side request forgery {{spec §14.1.1}}, as [security requirements](#s-security-requirements) explains.
+安全规则要求智能体拒绝它们不期望的媒体类型 {{spec §13.4}}。对于 `url` 类型的 Part，必须针对服务端请求伪造（SSRF）进行校验 {{spec §14.1.1}}，正如[安全要求](#s-security-requirements) 所解释的那样。
 
 ```takeaways
-- Read a part by the content member it holds, and never send two members or a `kind` field.
-- Set `mediaType` on every part, using only media types that the card or the skill lists.
-- Put content that code will parse in a `data` part.
-- Treat `-32005` as a statement about content: change the part or pick another agent.
+- 根据 Part 所持有的内容成员来读取它，绝不同时发送两个内容成员或写入 `kind` 字段。
+- 为每个 Part 设置 `mediaType`，并且只使用名片或技能列表中声明过的媒体类型。
+- 将需要代码解析的内容放进 `data` 类型的 Part。
+- 将 `-32005` 视为内容不匹配信号：修改 Part 或改选其他智能体。
 ```
 
-Sources: spec §2.2, §3.3.2, §5.4, §5.7, §6.7, §13.4, §14.1.1, §A.2.1 (research/sources/specification.md); proto Part, AgentCard, AgentSkill, SendMessageConfiguration (research/sources/a2a.proto); sdk src/a2a/server/routes/jsonrpc_dispatcher.py, src/a2a/server/request_handlers/default_request_handler_v2.py, src/a2a/utils/input_mode_validator.py at a2a-python 1.2.2; capture/out/01-agent-cards.http, 06-input-required.http, 11-errors.http; capture/a2a_ref.py, capture/README.md
+Sources: 本节参考来源：spec §2.2, §3.3.2, §5.4, §5.7, §6.7, §13.4, §14.1.1, §A.2.1 (research/sources/specification.md); proto Part, AgentCard, AgentSkill, SendMessageConfiguration (research/sources/a2a.proto); sdk src/a2a/server/routes/jsonrpc_dispatcher.py, src/a2a/server/request_handlers/default_request_handler_v2.py, src/a2a/utils/input_mode_validator.py at a2a-python 1.2.2; capture/out/01-agent-cards.http, 06-input-required.http, 11-errors.http; capture/a2a_ref.py, capture/README.md
