@@ -1,36 +1,36 @@
-# 开放语境视觉 CLIP
+# 开放词汇视觉:CLIP(开放词汇视觉 CLIP)
 
-> 训练一个图像编码器和一个文本编码器,使匹配的 (图像,字幕) 双子在共享空间的同一点.
+> 联合训练图像编码器和文本编码器,让相匹配的图像,描述共享空间中的相同点.
 
 **Type:** Build + Use
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 14 (ViT), Phase 4 Lesson 17 (Self-Supervised)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 4 第 14 课（视觉 Transformer），阶段 4 第 17 课（自监督）
+**Time:** 约 45 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 解释CLIP的两塔架构和对比性培训目标
-- 使用预训练的 CLIP (或 SigLIP) 进行零射分类,而没有任何任务特定的培训
-- 从零射开始实施零射分类:编码类提示,计算共数相似性,取 argmax
-- 区分CLIP,SigLIP,OpenCLIP和LLaVA/LLaMA视觉模型 每个模型在2026年用于什么
+- 解释Clip的双塔架构与对比训练目标
+- 使用预训练 CLIP 或 SigLIP 进行零样本分类,不进行任何任务专业训练
+- 从零实现零样本分类:编码类别提示词、计算余弦相似度、取最大值索引
+- 区分 CLIP、SigLIP、OpenCLIP 与LLaVA/LLaMA视觉模型,理解它们在2026年各自的用途
 
-## 问题
+## 问题问题问题
 
-传统的分类器是封闭的词汇库:一个1000类的ImageNet模型只能预测1000个标签.每个新类别都需要标签数据和重新训练的头.
+传统分类器采用封闭词汇(闭词库):1000 类 图像网 模型只能预测1000 个标签――每增加一个类别,都需要标签数据并重新训练分类――
 
-CLIP (Radford等,OpenAI 2021) 显示,在400万个 (图像,字幕) 对上从网上剪辑的训练产生了一个模型,可以在推断下分类成任何类别,纯粹用自然语言描述.
+对于图像和描述的训练,可以得到一种模型:推理时只用自然语言描述任意类别集合,就能进行分类.
 
-由于这种功能,每一个现代视觉系统都以CLIP家族检查点开始.检测 (Grounding DINO,OWL-ViT),分区 (CLIPSeg,SAM),检索,内容调节,VLM和文字到图像生成都基于CLIP式的嵌入式.
+这种零样本迁移 (零射击转移) 能力,是每个现代视觉系统都从CLIP家庭检查点开始的原因.检测.
 
-## 概念
+## 概念:概念
 
-### 两个塔楼
+### 双塔 (两个塔)
 
 ```mermaid
 flowchart LR
-    IMG["Image"] --> IENC["Image encoder<br/>(ViT-L/14)"] --> IEMB["Image embedding<br/>(1024,)"]
-    TXT["Caption"] --> TENC["Text encoder<br/>(transformer)"] --> TEMB["Text embedding<br/>(1024,)"]
-    IEMB --> SIM["Cosine similarity"]
+    IMG["图像"] --> IENC["图像编码器<br/>(ViT-L/14)"] --> IEMB["图像嵌入<br/>(1024,)"]
+    TXT["图像描述"] --> TENC["文本编码器<br/>（Transformer）"] --> TEMB["文本嵌入<br/>(1024,)"]
+    IEMB --> SIM["余弦相似度"]
     TEMB --> SIM
 
     style IENC fill:#dbeafe,stroke:#2563eb
@@ -38,11 +38,11 @@ flowchart LR
     style SIM fill:#dcfce7,stroke:#16a34a
 ```
 
-两种编码器都以线性投影到相同的嵌入维度 (Clip-B/32 的512 ,Clip-L/14 的1024). L2正常化和计算的共数相似性.
+两个编码器都以线性投影结束,输出相同嵌入维度,CLIP-B/32为 512,CLIP-L/14为 1024──进行L2 归结后计算余弦相似度(邻相似性) ⋅
 
-### 目标
+### 优化目标 (目标)
 
-给出一批N (图像,字幕) 双,构建一个NxN相似性矩阵.训练两个编码器,所以对角 (匹配的对) 有很高的相似性,外角 (非匹配) 有很少的相似性.
+给定包含$N$图像和描述的批次,构建$N \times N$类似度矩阵――训练两个编码器,让对角线的匹配对相似度高,非对角线的不匹配对相似度低――
 
 ```
 sim_matrix = image_embeddings @ text_embeddings.T / tau
@@ -52,51 +52,53 @@ loss_t2i = cross_entropy(sim_matrix.T,     targets=arange(N))
 loss = (loss_i2t + loss_t2i) / 2
 ```
 
-图像对图像检索应该都能有效.`tau`温度通常以0.07为初始化的 skalar 参数来学习.
+之所以对称,是因为图搜文与文搜图都应有效.`tau`是温度),通常作为标量参数数学习,初始化为0.07──
 
-### 利普:更好的损失
+### ,我不想让你,我不想让你.
 
-利普 (Zhai等, 2023) 取代了软max 通过每对的利普:
+,等,2023) 用对 sigmoid 换软max:
 
+```math
+\begin{aligned}
+\text{loss} &= \mathop{\mathrm{mean}}\limits_{\text{pairs}} \log\left(1 + \exp(-y_{ij} \cdot \text{sim}_{ij})\right) \\
+y_{ij} &= \begin{cases} +1 & \text{if matching} \\ -1 & \text{otherwise} \end{cases}
+\end{aligned}
 ```
-loss = mean over pairs of log(1 + exp(-y_ij * sim_ij))
-y_ij = +1 if matching, -1 otherwise
-```
 
-对于每对的损失,Clip所要求的批量级正常化消除了.SigLIP在小批量尺寸上更好地训练,并且在相同数据上匹配或超过Clip.
+对于损失而言,Clip所需的批次级别归化.
 
-### 零射分类
+### 零样本分类 (零射击分类)
 
-鉴于有培训的CLIP:
+给定已训练的 CLIP:
 
-1. 对于每个类,编写一个提示:"一个 {类}的照片".
-2. 使用文本编码器编码所有类提示 -> `T`形状 (C,d).
-3. 编码测试图像 -> `I`形状 (1,d).
-4. 类似性`I @ T.T`形状 (1,C).
-5. 预测类.
+1. 为每个类编写提示词:一张 {类} 的照片。
+2. 用文本编码器编码全部类别提示词 -> `T`形状为 (C,d)
+3. 编码测试图像 -> `I`形状为 (1,d) ⋅
+4. 类似度 = `I @ T.T`形状为 (1, C) ⋅
+5. 取最大值索引(Argmax) -> 预测类别──
 
-快速工程问题.OpenAI为ImageNet发布了80个快速模板 ("一个 {}的照片", "一个 {}的模糊照片", "一个 {}的草图", ...).平均每个类的所有模板的嵌入,以获得额外的1-3%的前一精度.
+提示词工程(Prompt Engineering) 很重要――OpenAI 为 ImageNet 发布了80个提示词模板,例如一张 {} 的照片一张模糊的 {} 照片一幅 {} 的素描等――对每个类别的全部模板嵌入取平均,可额外提高1-3% 的顶级-1 准确率――
 
-### 2026年使用Clip型模型
+### 2026年CLIP模型的应用 (在2026年使用CLIP型模型)
 
-- **Zero-shot classification**直接使用.
-- **Image retrieval**一次编码所有图像,在推断中嵌入查询.
-- **Text-conditioned detection**                           
-- **Text-conditioned segmentation**CLIPSeg;SAM通过CLIIP使用文字提示输入.
-- **VLMs** LLaVA,Qwen-VL,InternVL将CLIP家族视觉编码器连接到LLM中.
-- **Text-to-image gen** 稳定扩散,在Clip文本嵌入式上DALL-E 3条件.
+- **零样本分类（Zero-shot classification）**直接使用
+- **图像检索（Image retrieval）**总体来说,我们需要一个问题.
+- **文本条件检测（Text-conditioned detection）**接的检测器连接 CLIP 文本塔
+- **文本条件分割（Text-conditioned segmentation）**通过CLIPSeg;SAM 通过CLIPS 使用文本提示输入
+- **视觉语言模型（Vision-Language Model，VLM）**语:LLaVA、Qwen-VL、InternVL 将 CLIP 家族视觉编码器连接到大语言模型(大语言模型,LLM) ⋅
+- **文生图（Text-to-image generation）**的散,DALL-E 3 以CLIP文本嵌入为条件
 
-一旦你有了共享嵌入空间, 每个视觉+语言任务都会变成一个距离计算.
+一旦有共享嵌入空间,每个视觉加语言任务都会变为距离计算.
 
 ```figure
 clip-contrastive
 ```
 
-## 建立它
+## 动手构建(建造它)
 
-### 步骤1:一个小的两个塔的模型
+### 第1步:微型双塔模型 (步骤1:一个小的两个塔模型)
 
-对于这个课程,塔子是小MLP,超过预提取的功能,因此训练信号可以在CPU上看到.
+真正的CLIP是ViT加变压器. 本课程的两个塔是处理预提取特征的小型多层感知机.
 
 ```python
 import torch
@@ -117,9 +119,9 @@ class TwoTower(nn.Module):
         return i, t, self.logit_scale.exp()
 ```
 
-两个投影,共享模糊输出,学习温度. 与真正的Clip API相同的形状.
+两个投影,相同维度输出,可学习温度,接口形状与真实CLIPAPI 一致.
 
-### 步骤2:对比损失
+### 第2步:对比损失 (第2步:对比损失)
 
 ```python
 def clip_loss(image_emb, text_emb, logit_scale):
@@ -131,9 +133,9 @@ def clip_loss(image_emb, text_emb, logit_scale):
     return (l_i + l_t) / 2
 ```
 
-具有对称性.较高的高效率 = 较强的软度 = 更自信,但不稳定的风险.
+损失对称――登录规模越来越高,软max越来越尖,置信度越来越高,但也有不稳定的风险――
 
-### 步骤3:零射分类器
+### 第3步:零样本分类器(步骤3:零射击分类器)
 
 ```python
 @torch.no_grad()
@@ -149,9 +151,9 @@ def zero_shot_classify(model, image_feats, class_text_feats, class_names):
     return [class_names[p] for p in pred.tolist()]
 ```
 
-通过生产Clip检查点使用的零射击程序.
+通过Clip检查点的零样本流程.
 
-### 步骤4: 检查智力
+### 第4步:基本检查 (步骤4:精神检查)
 
 ```python
 torch.manual_seed(0)
@@ -164,11 +166,11 @@ loss = clip_loss(i, t, scale)
 print(f"batch size: {i.size(0)}   loss: {loss.item():.3f}")
 ```
 
-损失应该接近`log(N) = log(8) = 2.08`对于随机启动模型,在尚未学习结构时,对称交叉值目标.
+随着初始化模型的损失应接近`log(N) = log(8) = 2.08`结构时的对称交叉目标值.
 
-## 用它
+## 实际使用(使用它)
 
-2026 年的社区默认版本是 OpenCLIP:
+开放CLIP是2026年社区的默认选择:
 
 ```python
 import open_clip
@@ -191,37 +193,37 @@ with torch.no_grad():
 print(probs)
 ```
 
-siglip是新型的,在小规模上训练得更好,并且更适用于新的工作:`google/siglip-base-patch16-224`拥抱着两艘船.
+标签: 更新, 在小规模下训练更好,新工作优先选择它:`google/siglip-base-patch16-224`抱着脸 提供两者
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
+本课产出:
 
-- `outputs/prompt-zero-shot-class-picker.md`一个提示,为零截图 CLIP 设计类模板,给出了类列表和域名.
-- `outputs/skill-image-text-retriever.md`一个技能,可以在任何CLIP检查点上构建一个嵌入图像索引,支持文本取消和图像取消.
+- `outputs/prompt-zero-shot-class-picker.md`根据类别列表和领域,为零样本 CLIP 设计类别模板的提示词──
+- `outputs/skill-image-text-retriever.md`通过任意的CLIP查查点构建图像嵌入索引的技能,支持文本查询和图像查询.
 
-## 运动
+## 练习(练习)
 
-1. **(Easy)**使用预训练的OpenCLIP ViT-B/32并使用80模板提示集进行零射击分类.报告前-1准确性;它应该在85-90%左右.
-2. **(Medium)**比较同一CIFAR-10任务中的单模板 ("一个 {}的照片") 与80个模板平均嵌入式.量化差距并解释模板为什么有帮助.
-3. **(Hard)**建立零拍摄图像检索索引:用CLIP嵌入1000张图像,建立FAISS索引,用自然语言描述查询. 报告检索回忆@5为你手动写的20个保留的查询.
+1. **（简单）**使用预训 OpenCLIP ViT-B/32 与 80 模板提示词集,在 CIFAR-10 上进行零样本分类――报告前一准确率,应约为 85-90%――
+2. **（中等）**在同一CIFAR-10任务上,比较单模板一张 {}的照片与80模板平均嵌入量差,解释模板为何有效
+3. **（困难）**构建零样本图像检查索引:使用Clip 嵌入1000张图像,建立FAISS 索引,使用自然语言描述查询――手工编写20个留出查询,报告检索回忆@5。
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Two-tower | "Dual encoder" | Separate image and text encoders ending in a shared-dim projection head |
-| Zero-shot | "No task-specific training" | Classify into classes described only by text at inference; no labels touched |
-| Temperature / logit_scale | "tau" | Learned scalar that scales the similarity matrix before softmax |
-| Prompt template | "A photo of a {}" | Natural-language wrapper around class names; averaging many templates boosts zero-shot accuracy |
-| CLIP | "Image+text model" | The 2021 OpenAI model; vocabulary of the field in 2026 |
-| SigLIP | "Sigmoid CLIP" | Swaps softmax for per-pair sigmoid; trains better at small batches |
-| OpenCLIP | "Open reproduction" | Community-trained CLIP variants on LAION; production default for open-source pipelines |
-| VLM | "Vision-language model" | A CLIP-family encoder plus an LLM, trained to answer questions about images |
+| 双塔（Two-tower） | “双编码器” | 独立图像与文本编码器，以相同维度的投影头结束 |
+| 零样本（Zero-shot） | “无需任务专用训练” | 推理时仅根据文本描述的类别分类，不使用标签 |
+| 温度 / logit_scale（Temperature / logit_scale） | “tau” | 在 softmax 前缩放相似度矩阵的可学习标量 |
+| 提示词模板（Prompt template） | “一张 {} 的照片” | 用自然语言包裹类别名，平均多个模板可提高零样本准确率 |
+| 对比语言图像预训练（CLIP） | “图文模型” | OpenAI 2021 年模型，也是 2026 年该领域的通用术语 |
+| SigLIP | “采用 sigmoid 的 CLIP” | 用逐对 sigmoid 替换 softmax，小批量训练更好 |
+| OpenCLIP | “开放复现” | 社区在 LAION 上训练的 CLIP 变体，是开源流水线的生产默认选择 |
+| 视觉语言模型（Vision-Language Model，VLM） | “视觉加语言模型” | CLIP 家族编码器加 LLM，训练后回答图像相关问题 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [CLIP: Learning Transferable Visual Models from Natural Language Supervision (Radford et al., 2021)](https://arxiv.org/abs/2103.00020)
-- [SigLIP: Sigmoid Loss for Language-Image Pre-Training (Zhai et al., 2023)](https://arxiv.org/abs/2303.15343)
-- [OpenCLIP](https://github.com/mlfoundations/open_clip)社区代码基础
-- [DINOv2 vs CLIP vs MAE: a features comparison](https://huggingface.co/blog/dinov2) HF 指南与配套使用案例
+- [CLIP：从自然语言监督学习可迁移视觉模型（Radford 等，2021）](https://arxiv.org/abs/2103.00020)
+- [SigLIP：用于语言图像预训练的 Sigmoid 损失（Zhai 等，2023）](https://arxiv.org/abs/2303.15343)
+- [OpenCLIP](https://github.com/mlfoundations/open_clip)社区代码库
+- [Oquab 等（2023）：DINOv2：无监督学习稳健的视觉特征（DINOv2: Learning Robust Visual Features without Supervision）](https://arxiv.org/abs/2304.07193) 原文包含与CLIP类和MAE类模型的特征基准对比.

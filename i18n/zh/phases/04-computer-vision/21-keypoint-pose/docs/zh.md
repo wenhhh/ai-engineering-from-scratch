@@ -1,99 +1,99 @@
-# 关键点检测和姿势估计
+# 关键点检测与姿态估计
 
-> 姿势是一个排序的关键点.一个关键点探测器是热图回归器. 其他的都是会计.
+> 姿态是一个组有序关键点――关键点检测器是热图归归器――其余的工作是组织与管理――
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 06 (Detection), Phase 4 Lesson 07 (U-Net)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 4 第 06 课（检测），阶段 4 第 07 课（U-Net）
+**Time:** 约 45 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 区分上下和下上姿势估计,并说明每一个姿势是什么时候使用的
-- 对于K键点的回归热图,以每键点的高斯目标,并在推断时提取键点坐标
-- 解释部分亲密性字段 (PAF) 以及下向上管道如何将关键点将分为实例
-- 使用MediaPipe Pose或MMPose来估算生产关键点,并了解其输出格式
+- 区分自上向下和自下向上姿势估计,说明各自的适用场景
+- 按每个关键点一个高斯分布为目标,返回K 个关键点热图,并推理时提取坐标
+- 解释部件亲和场(部分亲和性场,PAFs),以及自底上流水线如何将关键点关联为例
+- 使用MediaPipe Pose或MMPose 进行生产关键点估计,理解输出格式
 
-## 问题
+## 问题问题问题
 
-关键任务隐藏在许多名字下:人姿 (17 个身体关节),面部标志 (68 或 478 个点),手 (21 个点),动物姿势,机器人物体姿势,医学解剖学标志.它们每个都具有相同的结构:检测对象上的K分离点并输出它们的 (x, y) 坐标.
+关键点任务有很多名称:人体姿势,17个身体关节;面部标志点,68或478个点;手部,21个点;动物姿势、机器人目标姿势、医学解剖标志点──它们的结构相同:检测物体上的 K 个离散点,输出其 (x, y) 坐标──
 
-姿势估计是运动捕捉,健身应用,体育分析,手势控制,动画,AR试验和机器人抓取的基础. 2D 案例已经成熟; 3D 姿势 (从单个摄像头来估计世界坐标中的联合位置) 是当前的研究界限.
+姿态估计 (Pose Estimation) 是动作捕捉,健身应用,体育分析,手势控制,动画,增强现实.
 
-工程问题是规模.一个单个图像,一个人姿势是一个20ms的问题.在人群中30fps的多人姿势是一个不同的问题,不同架构.
+工程问题取决于规模――单张图像、单人姿势是一个20毫秒级的问题――在人群中每秒30估计多人姿势,则是需要不同的结构的另一个问题――
 
-## 概念
+## 概念:概念
 
-### 向上和下
+### 自顶向下与自底上 (上下对下上)
 
 ```mermaid
 flowchart LR
-    subgraph TD["Top-down pipeline"]
-        A1["Detect person boxes"] --> A2["Crop each box"]
-        A2 --> A3["Per-box keypoint model<br/>(HRNet, ViTPose)"]
+    subgraph TD["自顶向下流水线"]
+        A1["检测人体框"] --> A2["裁剪每个框"]
+        A2 --> A3["逐框关键点模型<br/>(HRNet, ViTPose)"]
     end
-    subgraph BU["Bottom-up pipeline"]
-        B1["One pass over image"] --> B2["All keypoint heatmaps<br/>+ association field"]
-        B2 --> B3["Group keypoints into<br/>instances (greedy matching)"]
+    subgraph BU["自底向上流水线"]
+        B1["对图像运行一次"] --> B2["全部关键点热图<br/>+ 关联场"]
+        B2 --> B3["将关键点分组为<br/>实例（贪心匹配）"]
     end
 
     style TD fill:#dbeafe,stroke:#2563eb
     style BU fill:#fef3c7,stroke:#d97706
 ```
 
-- **Top-down**首先检测到人,然后在每种作物上运行一个人均关键点模型.
-- **Bottom-up**一个前进传输预测所有关键点加上一个关键字段;组组它们.不论群众规模如何,持续时间.
+- **自顶向下（Top-down）**首先检测人,再对每个人剪图运行关键点模型――准确率最高,成本随人数线性增长――
+- **自底向上（Bottom-up）**随着人们的群众规模,时间都恒定.
 
-顶部 (HRNet,ViTPose) 是精度领导者;下部 (OpenPose,HigherHRNet) 是拥挤场景的吞吐量领导者.
+自顶向下方法 HRNet、ViTPose 在准确率上领先;自底上方法 OpenPose、HigherHRNet 在拥挤场景吞吐量上领先.
 
-### 热图回归
+### 热图回归 (热图回归)
 
-没有退缩`(x, y)`直接预测一个`H x W`热地图每一个键点,一个位于真实位置的高斯斑点.
+不直接回归`(x, y)`而是为每一个关键点预测一张`H x W`热图(热图),其高斯峰以真实位置为中心.
 
-```
-target[k, y, x] = exp(-((x - cx_k)^2 + (y - cy_k)^2) / (2 sigma^2))
-```
-
-在推断时,每个热图的 argmax 是预测的关键点位置.
-
-为什么热图比直接回归更有效:网络的空间结构 (conv功能地图) 与空间输出自然一致.高斯目标也规范一个小的定位错误会产生小损失,而不是零.
-
-### 亚像素定位
-
-为了获得子像素精度,通过将抛物线与 argmax 和其邻居相连,或使用已知的偏移来精炼.`(dx, dy) = 0.25 * (heatmap[y, x+1] - heatmap[y, x-1], ...)`方向.
-
-### 部分亲密性领域 (PAF)
-
-开放Pose的俩用于下方上方关联.对于每个连接关键点的对 (例如左肩到左肘),预测一个2通道的领域,编码从一个向另一个指向的单元向量.将肩膀与肘部关联,将PAF整合在连接候选对的线路上;具有最高整体的对匹配.
-
-```
-For each connection (limb):
-  PAF channels: 2 (unit vector x, y)
-  Line integral: sum over sample points of (PAF . line_direction)
-  Higher integral = stronger match
+```math
+\text{target}[k, y, x] = \exp\left(-\frac{(x - \mathit{cx}_k)^2 + (y - \mathit{cy}_k)^2}{2 \sigma^2}\right)
 ```
 
-优雅,可达到任意的群众规模,
+推理时,每张热图的最大值索引高量是预测关键点位置.
 
-### COCO关键点
+热图为何优于直接归归:网络的空间结构,即卷积特征图,与空间输出自然对齐.高斯目标也有正则化作用,小定位差产生小损失,而不是零损失.
 
-标准的体位数据集:每个人17个关键点,PCK (正确关键点的百分比) 和OKS (对象关键点相似性) 作为指标.OKS是IoU的关键点模拟器,这是COCO mAP@OKS报告的.
+### 亚像素定位(子像素定位)
 
-### 两维对三维
+为了达到二像素精度,可用最大值位置及邻点合适抛物线进行细化,或像代码中一样使用`dx = 0.25 * (heatmap[y, x+1] - heatmap[y, x-1])`转向更高的邻居点偏移`dy`没有任何问题.
 
-- **2D pose**图像坐标;在生产质量下解决 (MediaPipe,HRNet,ViTPose).
-- **3D pose**世界/摄像机坐标;仍在进行研究.
-  - 通过一个小的MLP (VideoPose3D) 将2D预测转换为3D.
-  - 直接3D回归从图像 (PyMAF, MHFormer).
-  - 为了地上的真相,设置多视图 (CMU Panoptic).
+### 部件亲和场(部分亲密性领域,PAFs)
+
+这是OpenPose 进行自底上关联技巧.对每对关键点,例如左肩到左肘,预测双通道场,编码从一个点指向另一个点的单位向量.
+
+```
+对每个连接（肢体）：
+  PAF 通道：2（单位向量 x, y）
+  线积分：对采样点的 (PAF . line_direction) 求和
+  积分越高 = 匹配越强
+```
+
+方法简洁,不需要人裁剪,就能扩展到任意的人群规模.
+
+### 关键点 (COCO 关键点)
+
+标准人体姿态数据集,每人 17 个关键点,以正确关键点百分比 (正确关键点百分比,PCK) 与目标关键点相似度 (OJC) 标志.
+
+### 二维与三维(2D对3D)
+
+- **二维姿态（2D pose）**图像坐标,已达到生产质量,例如MediaPipe、HRNet、ViTPose──
+- **三维姿态（3D pose）**,仍在活跃研究方向.
+  - 用小型多层感知机 (Multilayer Perceptron,MLP) 将二维预测升级到三维,例如VideoPose3D.
+  - 从图像直接回归三维,例如 PyMAF、MHFormer──
+  - 使用多视角设备获取真值,例如CMU Panoptic──
 
 ```figure
 cv3-pose-heatmap
 ```
 
-## 建立它
+## 动手构建(建造它)
 
-### 步骤1:高斯热图目标
+### 第1步:高斯热图目标(第一步:高斯热图目标)
 
 ```python
 import numpy as np
@@ -107,11 +107,11 @@ hm = gaussian_heatmap(64, 32, 32, sigma=2.0)
 print(f"peak: {hm.max():.3f} at ({hm.argmax() % 64}, {hm.argmax() // 64})")
 ```
 
-按键点的热图沿着一个道轴堆叠,提供了全部目标子.
+通过每个关键点的热图轴堆积,得到完整的目标张量.
 
-### 步骤2: 小键点头
+### 第2步:微型关键点头(步骤2:小键点头)
 
-通过U-Net的模型,输出K热图频道.
+输出 K 个热图通道的 U-Net 风格模型.
 
 ```python
 import torch.nn as nn
@@ -134,9 +134,9 @@ class TinyKeypointNet(nn.Module):
         return self.up2(u1)
 ```
 
-输入`(N, 3, H, W)`产量`(N, K, H, W)`损失是每像素的MSE对高斯目标.
+输入为`(N, 3, H, W)`输出为`(N, K, H, W)`△损失是高斯目标的个体平均差距 (平均平方错误,MSE) △
 
-### 步骤3: 推理 提取键点坐标
+### 第3步:推理,提取关键点坐标(步骤3:推理 提取关键点坐标)
 
 ```python
 def heatmap_to_coords(heatmaps):
@@ -155,11 +155,11 @@ coords = heatmap_to_coords(torch.randn(2, 4, 32, 32))
 print(f"coords: {coords.shape}")  # (2, 4, 2)
 ```
 
-为了提高子精度,在 argmax 周围插入.
+推理时一行即可. 进行亚像素细化,可在最大值位置周围插入值.
 
-### 步骤4:合成键点数据集
+### 第4步:合成关键点数据集(步骤4:合成关键点数据集)
 
-简单:画出四个点在白色的画布上,
+很简单:在白色的画布上画四个点,学习预测它们.
 
 ```python
 def make_synthetic_sample(size=64):
@@ -172,9 +172,9 @@ def make_synthetic_sample(size=64):
     return img, hms, kps
 ```
 
-很容易让一个小模型在一分钟内学会.
+足够简单,微型模型一分钟即可学会.
 
-### 五步:培训
+### 第五步:训练 (第五步:训练)
 
 ```python
 model = TinyKeypointNet(num_keypoints=4)
@@ -191,42 +191,42 @@ for step in range(200):
     opt.zero_grad(); loss.backward(); opt.step()
 ```
 
-## 用它
+## 实际使用(使用它)
 
-- **MediaPipe Pose**谷歌的生产姿势估计器; 运输 WebGL + 手机运行时间低于10ms延迟.
-- **MMPose**综合研究代码库;每一个SOTA架构都具有预训练的权重.
-- **YOLOv8-pose**最快的实时多人姿势,只有一个前进的传球.
-- **transformers HumanDPT / PoseAnything**对开放词汇姿势 (任何对象,任何关键点集合) 的新视觉语言方法.
+- **MediaPipe Pose**谷歌的生产姿势估计器,提供WebGL和移动运行时,延迟低于10毫秒.
+- **MMPose**提供各类当前最优秀的建筑与预训权重.
+- **YOLOv8-pose**单次前向传播实现最快的实时多人姿势估计
+- **transformers HumanDPT / PoseAnything**支持开放词汇姿态,即任意物体、任意关键点集合──
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
+本课产出:
 
-- `outputs/prompt-pose-stack-picker.md`一个提示,以视频/YOLOv8-pose/HRNet/ViTPose为期,群众规模和2D对3D需求.
-- `outputs/skill-heatmap-to-coords.md`写出每个生产姿势模型使用的子像素热地图到协调程序的技能.
+- `outputs/prompt-pose-stack-picker.md`根据延迟、人群规模及二维或三维需求,选择 MediaPipe / YOLOv8-pose / HRNet / ViTPose 的提示词──
+- `outputs/skill-heatmap-to-coords.md`编写各个生产姿态模型使用的亚像素热图转坐标程序的技能.
 
-## 运动
+## 练习(练习)
 
-1. **(Easy)**报告平均值在预测和真实的关键点之间错误L2200步后.
-2. **(Medium)**添加子像素精炼:鉴于 argmax 位置,将一个 1D 抛物线沿 x 和 y 连接到邻近的像素. 报告准确度增长与整数 argmax.
-3. **(Hard)**构建一个2人合成数据集,每个图像显示4键点模式的两个实例.使用PAF预测哪个键点属于哪个实例的下游管道,并评估OKS.
+1. **（简单）**在合成四点数据集中训练微型关键点模型――报告200步后预测关键点与真值之间的平均L2误差――
+2. **（中等）**增加亚像素细化:给定最大值位置,利用邻近像素分别沿 x、y 拟合一维抛物线――报告对整数 argmax 的准确率增益――
+3. **（困难）**构建双人合成数据集,每张图像展示两个四关键点图案实例──训练带 PAF的自底上流水线,预测各关键点归属哪个实例,并评估OKS──
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Keypoint | "A landmark" | A specific ordered point on an object (joint, corner, feature) |
-| Pose | "The skeleton" | An ordered set of keypoints belonging to one instance |
-| Top-down | "Detect then pose" | Two-stage pipeline: person detector + per-crop keypoint model; highest accuracy |
-| Bottom-up | "Pose first, group later" | Single-pass all-keypoint prediction + grouping; constant time in crowd size |
-| Heatmap | "Gaussian target" | H x W tensor per keypoint with peak at the true location; the preferred regression target |
-| PAF | "Part Affinity Field" | 2-channel unit vector field encoding limb directions; used to group keypoints into instances |
-| OKS | "Keypoint IoU" | Object Keypoint Similarity; the COCO metric for pose |
-| HRNet | "High-Resolution Net" | The dominant top-down keypoint architecture; preserves high-res features throughout |
+| 关键点（Keypoint） | “标志点” | 物体上具有指定顺序的点，例如关节、角点、特征点 |
+| 姿态（Pose） | “骨架” | 属于同一实例的有序关键点集合 |
+| 自顶向下（Top-down） | “先检测再估计姿态” | 人体检测器加逐裁剪关键点模型的两阶段流水线，准确率最高 |
+| 自底向上（Bottom-up） | “先姿态后分组” | 单次预测全部关键点再分组，耗时不随人数变化 |
+| 热图（Heatmap） | “高斯目标” | 每关键点一张 H x W 张量，峰值位于真实位置，是优选回归目标 |
+| 部件亲和场（PAF） | “部件之间的关联场” | 编码肢体方向的双通道单位向量场，用于将关键点分组为实例 |
+| 目标关键点相似度（OKS） | “关键点 IoU” | COCO 的姿态评估指标 |
+| 高分辨率网络（High-Resolution Net，HRNet） | “高分辨率网络” | 主流自顶向下关键点架构，全程保留高分辨率特征 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [OpenPose (Cao et al., 2017)](https://arxiv.org/abs/1812.08008) 低至上的PAF;仍然是方法的最佳写作
-- [HRNet (Sun et al., 2019)](https://arxiv.org/abs/1902.09212)上下引用架构
-- [ViTPose (Xu et al., 2022)](https://arxiv.org/abs/2204.12484)简单的ViT作为一个姿势的脊柱;在许多基准上,目前的SOTA
-- [MediaPipe Pose](https://developers.google.com/mediapipe/solutions/vision/pose_landmarker)实时生产姿势;2026年部署最快的堆
+- [OpenPose（Cao 等，2017）](https://arxiv.org/abs/1812.08008)通过使用PAF的自动向上方法,仍然是该方法的最佳解释
+- [HRNet（Sun 等，2019）](https://arxiv.org/abs/1902.09212)基础架构
+- [ViTPose（Xu 等，2022）](https://arxiv.org/abs/2204.12484)作为现象主干,在许多基准上达到目前的最佳水平
+- [MediaPipe Pose](https://developers.google.com/mediapipe/solutions/vision/pose_landmarker)产业实时姿态估计,2026年最快部署技术

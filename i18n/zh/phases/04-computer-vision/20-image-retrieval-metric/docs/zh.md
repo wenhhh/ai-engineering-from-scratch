@@ -1,114 +1,114 @@
-# 图像检索和测量学习
+# 图像检索与度量学习(图像检索和测量学习)
 
-> 测量学习是塑造空间的学科,使距离意味着你想要的.
+> 检索系统根据嵌入空间中的距离对候选项排列量研究如何塑造这个空间,让距离表达你需要的含义.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 14 (ViT), Phase 4 Lesson 18 (CLIP)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 4 第 14 课（视觉 Transformer），阶段 4 第 18 课（CLIP）
+**Time:** 约 45 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 解释三小部分,对比和代理的指标学习损失,并选择给定的数据集的正确数据
-- 执行L2规范化和共数相似性正确,并审核"同类"和"同类"检索之间的差异
-- 建立一个 FAISS 指数,通过文字和图像查询,并报告回忆@K 对于一个已保留的查询集
-- 使用DINOv2,Clip和SigLIP作为现货嵌入骨,并知道每一个赢得什么时候
+- 解释三元组与代理的学习损失相比,并为给定的数据集选择合适的方法
+- 正确实现L2 归结与余弦相似性,审视同物品和同类检索的区别
+- 构建 FAISS 索引,通过文本和图像查询,报告留出查询集的回忆@K
+- 使用DINOv2、CLIP、SigLIP 作为现成嵌入主干,理解各自优势场景
 
-## 问题
+## 问题问题问题
 
-检索在生产视觉中无处不在:重复检测,反向图像搜索,视觉搜索 ("找到类似的产品"),面部重新识别,监控的人身份,电子商务的实例级匹配.
+生产视觉中检查无处不在:重复检查、反向图像搜索、视觉搜索,例如寻找相似的商品、人脸重识别、监控中的行人重识别、电商中的实例级匹配──产品问题始终相同:给定这个查询图像,对我的目录排序──
 
-两个设计决定塑造整个系统.嵌入式 产生向量模型.索引 如何在尺度上找到最近的邻居.这两种都是2026年的商品 (嵌入式 DINOv2 ,索引式 FAISS),这提高了条:最难的部分是定义 *什么是类似的* 对于您的应用,然后塑造嵌入式空间,使距离匹配.
+两个设计决策决定整个系统――嵌入,即由什么模型产生量;索引,即如何大规模寻找近邻――2026年两者都成为成熟的基础组件,嵌入使用DINOv2,索引 FAISS,因此要求也更高:难点是定义你的应用中*什么算相似*,重塑嵌入空间,让距离与定义一致――
 
-塑造是一种微小但高杆性的学科.
+这就是测量学习. 它的范围不大,但可以带来显著的效果.
 
-## 概念
+## 概念:概念
 
-### 一眼发现
+### 检索概览(一眼回归)
 
 ```mermaid
 flowchart LR
-    Q["Query image<br/>or text"] --> ENC["Encoder"]
-    ENC --> EMB["Query embedding"]
-    EMB --> IDX["FAISS index"]
-    CAT["Catalogue images"] --> ENC2["Encoder (same)"] --> IDX_BUILD["Build index"]
+    Q["查询图像<br/>或文本"] --> ENC["编码器"]
+    ENC --> EMB["查询嵌入"]
+    EMB --> IDX["FAISS 索引"]
+    CAT["目录图像"] --> ENC2["相同编码器"] --> IDX_BUILD["构建索引"]
     IDX_BUILD --> IDX
-    IDX --> RANK["Top-k nearest<br/>by cosine / L2"]
-    RANK --> OUT["Ranked results"]
+    IDX --> RANK["按余弦 / L2<br/>选最近的前 k 项"]
+    RANK --> OUT["排序结果"]
 
     style ENC fill:#dbeafe,stroke:#2563eb
     style IDX fill:#fef3c7,stroke:#d97706
     style OUT fill:#dcfce7,stroke:#16a34a
 ```
 
-### 失去的四个家庭
+### 四类损失 (四个失败家庭)
 
-| Loss | Requires | Pros | Cons |
+| 损失 | 所需数据 | 优点 | 缺点 |
 |------|----------|------|------|
-| **Contrastive** | (anchor, positive) + negatives | Simple, works with any pair label | Slow to converge without many negatives |
-| **Triplet** | (anchor, positive, negative) | Intuitive; direct margin control | Hard-triplet mining is expensive |
-| **NT-Xent / InfoNCE** | Pairs + batch-mined negatives | Scales to large batches | Needs big batch or momentum queue |
-| **Proxy-based (ProxyNCA)** | Class labels only | Fast, stable, no mining | Can overfit to proxies on small datasets |
+| **对比损失（Contrastive）** | 锚点、正样本对，加负样本 | 简单，适用于任意成对标签 | 负样本不足时收敛慢 |
+| **三元组损失（Triplet）** | 锚点、正样本、负样本三元组 | 直观，可直接控制间隔 | 困难三元组挖掘成本高 |
+| **NT-Xent / InfoNCE** | 样本对与批次内挖掘的负样本 | 可扩展到大批量 | 需要大批量或动量队列 |
+| **基于代理的损失（Proxy-based，ProxyNCA）** | 仅类别标签 | 快、稳定、无需挖掘 | 小数据集上可能对代理过拟合 |
 
-在大多数生产使用案例中,从预训练的脊椎开始,只需在测试组上使用的嵌入式性能低,才能添加测量学习细节调整.
+许多生产场景应从预训练主干开始,只有当现已嵌入测试集中的表现不足时,才会增加学习量.
 
-### 官方的三分之一损失
+### 三元组损失的形式化定义 (三重损失正式)
 
+```math
+L = \max\left(0, \lVert f(a) - f(p) \rVert^2 - \lVert f(a) - f(n) \rVert^2 + \text{margin}\right)
 ```
-L = max(0, ||f(a) - f(p)||^2 - ||f(a) - f(n)||^2 + margin)
-```
 
-拉`a`接近正面`p`让它远离负面`n`通过`margin`对于任何类似性来说,这将使得图像结构普遍化.
+将点`a`拉近正样本`p`推离负面样本`n`通过`margin`保证间隔──三图结构可推广到任意相似度排序──
 
-矿业问题:轻松三重 (`n`现在还不太久了`a`只有硬三分之一教网络.`n`超过`p`虽然这项技术是最重要的,但在边缘范围内) 是2016年FaceNet的配方,
+挖掘很重要:简单三元组中 `n`已远离`a`只有困难三元组才能教会网络──半困难挖掘(半硬矿业) 选择比 `p`距离更远,但仍在间隔范围内.`n`据悉,这项计划在2016年被推出.
 
-### 子相似性与L2
+### 余弦相似度与L2 ((相似度与L2)
 
-两个指标,两个公约:
+两种量,两种约定:
 
-- **Cosine**需要L2标准化嵌入式.
-- **L2**工作在原始或正常嵌入式上,但通常与L2正常化 +2L2相对.
+- **余弦（Cosine）**要求L2 归结嵌入.
+- **L2**欧氏距离 (欧基底距离) 可用于原始或归化嵌入,但通常采用L2归化加平方L2。
 
-对于大多数现代网络来说,这两种网络是相当的:`||a - b||^2 = 2 - 2 cos(a, b)`什么时候`||a|| = ||b|| = 1`选择与你的嵌入训练相匹配的会议; 默默地混合它们改变了"最接近"的意思.
+对于大多数现代网络,两者等价:当 `||a|| = ||b|| = 1`时,`||a - b||^2 = 2 - 2 cos(a, b)`选择与嵌入训练匹配的约定;混用会静默改变近的含义
 
-### 提醒@K
+### 前 K 项召回率(回忆@K)
 
 标准检索指标:
 
 ```
-recall@K = fraction of queries where at least one correct match is in the top K results
+recall@K = 前 K 个结果中至少有一个正确匹配的查询占比
 ```
 
-报告 recall@1, @5, @10 旁边. recall@10 在 0.95 之上, recall@1 在 0.5 之下,意味着嵌入空间有正确的结构,但排名很尝试更长的细节调节或重新排名步骤.
+并且列报告回忆@1、@5、@10──回忆@10 高于0.95,而回忆@1 低于0.5,说明嵌入空间结构正确,但排序噪音较大,可尝试更长微调或重排序(重排) ⋅
 
-对于重复检测,精度@K更重要,因为每一个假正是用户可见的错误.
+重复检测更重视精度@K,因为每个假阳性都是用户可见的错误――视觉搜索则以回忆@K 作为产品信号――
 
-### 单一段落中的 FAISS
+### 一段话理解 FAISS(FAISS在一个段落)
 
-根据"Facebook AI相似性搜索"的实际图书馆,
+脸书 人工智能相似度搜索 (Facebook AI相似性搜索,FAISS) 是最近的邻居搜索的实验标准库.
 
-- `IndexFlatIP`现在,`IndexFlatL2`粗力,精确,没有训练. 运用到1M向量.
-- `IndexIVFFlat`分成K细胞,只搜索最近的几个细胞. 接近,快速,需要训练数据.
-- `IndexHNSW`基于图表,最快于许多查询,大指数尺寸.
+- `IndexFlatIP`现在,`IndexFlatL2`没有训练,适合约1M个向量以内.
+- `IndexIVFFlat`现在,我们需要一个单元,只需要搜索最近几单元.
+- `IndexHNSW`根据图,多查询时最快,索引较大.
 
-对于100万个向量,你可能想要`IndexFlatIP`对于10万,你想要的`IndexIVFFlat`对于100万+与产品量化相结合 (`IndexIVFPQ`)
+平均使用量为100k`IndexFlatIP`做余弦相似度检索──10M 个用`IndexIVFFlat`△100M以上结合乘积量化 (产品量化),即`IndexIVFPQ`,我知道.
 
-### 实例级别与类别级别检索
+### 实例级与类别级检索(实例级与类别级检索)
 
-两个完全不同的问题,
+两个问题很不同:
 
-- **Category-level**"在我的目录中找到猫".类条件相似性;现货CLIP/DINOv2嵌入式工作良好.
-- **Instance-level**"在我的目录中找到*这个精确的产品*".需要细微的区分相同类别的视觉相似物体;现货嵌入式性能低;对测量学习问题进行细微调整.
+- **类别级（Category-level）**基于类别的相似性,现成CLIP/DINOv2 嵌入表现良好.
+- **实例级（Instance-level）**需要细分分别与类别中外观相似的物体;现成嵌入式表现不足,量学微调很重要.
 
-在选择模型之前,你总是问你要解决哪个问题.
+选模型前,始终先问清楚解决哪种问题――
 
 ```figure
 metric-embedding
 ```
 
-## 建立它
+## 动手构建(建造它)
 
-### 步骤1:三分钟损失
+### 第1步:三元组损失 (第1步:三元组损失)
 
 ```python
 import torch
@@ -120,11 +120,11 @@ def triplet_loss(anchor, positive, negative, margin=0.2):
     return F.relu(d_ap - d_an + margin).mean()
 ```
 
-能在L2标准化或原始嵌入式上使用.
+一行即可,适用于L2归结或原始嵌入.
 
-### 步骤2:半硬的采矿
+### 第2步:半困难挖掘 (第二步:半硬挖矿)
 
-根据嵌入式和标签的批量, 找出每个的最难的半硬负值.
+给定一批嵌入和标签,为每一个点寻找最困难的半困难负面样本.
 
 ```python
 def semi_hard_negatives(emb, labels, margin=0.2):
@@ -152,9 +152,9 @@ def semi_hard_negatives(emb, labels, margin=0.2):
     return pos_idx, neg_idx
 ```
 
-每个都有最硬的正值,半硬的负值,远于正值,但在边缘范围内.
+每个点都得到了同类中最困难的正面样本,以及比正面样本更远但仍然在间隔中半困难负面样本.
 
-### 步骤3:回忆@K
+### 第3步:前 K 项召回率(步骤3:回忆@K)
 
 ```python
 def recall_at_k(query_emb, gallery_emb, query_labels, gallery_labels, k=1):
@@ -164,9 +164,9 @@ def recall_at_k(query_emb, gallery_emb, query_labels, gallery_labels, k=1):
     return matches.float().mean().item()
 ```
 
-在L2标准化嵌入式上,内产量上-k等于kosine上-k.报告至少一个正确邻居的平均查询比例.
+报告至少有一个正确的邻居的查询占平均比例.
 
-### 步骤4: 组合
+### 第4步:整合(步骤4:把它放在一起)
 
 ```python
 import torch
@@ -204,48 +204,48 @@ for step in range(200):
     opt.zero_grad(); loss.backward(); opt.step()
 ```
 
-后几百步,嵌入集群形成一个集群每个类.
+几百步后,嵌入式按类形成,每类一.
 
-## 用它
+## 实际使用(使用它)
 
-2026年生产堆:
+2026年生产技术:
 
-- **DINOv2 + FAISS**一般用途的视觉检索.
-- **CLIP + FAISS**当查询是短信时.
-- **Fine-tuned DINOv2 + FAISS**实例级检索,面部重新识别,时尚,电子商务.
-- **Milvus / Weaviate / Qdrant**管理在 FAISS 或 HNSW 周围的向量 DB 包装.
+- **DINOv2 + FAISS**视频检索,开箱即用
+- **CLIP + FAISS**查询为文本时使用
+- **微调 DINOv2 + FAISS**实例级检索,人脸重识,时尚,电商.
+- **Milvus / Weaviate / Qdrant**包装的托管向量数据库:
 
-对于SOTA实例检索,配方是:DINOv2脊柱,添加嵌入头,通过三小组调整或InfoNCE损失在实例标记的对,索引在FAISS中.
+为了实现当前最优的艺术状态,SOTA的实例检索方案是:DINOv2 主干、增加嵌入头,在实例标注样本对上用三元组或InfoNCE 损失微调,再使用 FAISS 建索引──
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
+本课产出:
 
-- `outputs/prompt-retrieval-loss-picker.md`一个提示,选择给定的检索问题的三小部分 / InfoNCE / ProxyNCA.
-- `outputs/skill-recall-at-k-runner.md`写一个清洁的评估带,以火车//图库分区和适当的数据合同.
+- `outputs/prompt-retrieval-loss-picker.md`为了给定检索问题选择三元组 / InfoNCE / ProxyNCA 的提示词.
+- `outputs/skill-recall-at-k-runner.md`编写清晰回忆@K 评估框架的技能,包含训练集,验证集,候选库分类与适当的数据契约.
 
-## 运动
+## 练习(练习)
 
-1. **(Easy)**在训练前和后,用PCA绘制嵌入式图,看看六个集群形成.
-2. **(Medium)**添加ProxyNCA损失实现:每个类学习一个"代理",在可西因相似度上标准交叉.在玩具数据上比较缩速度与三分钟损失.
-3. **(Hard)**通过 HuggingFace 嵌入DINOv2的1000个ImageNet验证图像,构建一个 FAISS平面索引,并报告回忆@{1, 5, 10}与查询相同的图像 (应该是1.0) 和与ImageNet标签的持久分离作为基础真相.
+1. **（简单）**运行上述玩具示例──训练前后使用主成分分析──主要组件分析,PCA) 绘制嵌入,观察六个形成──
+2. **（中等）**增加ProxyNCA 损失实现:每类可学习代理,对余弦相似度使用标准交叉──在玩具数据上比较它与三元组损失的收收速度──
+3. **（困难）**取1000张图像网验证图像,通过拥抱面孔使用DINOv2 嵌入,构建 FAISS 平坦索引. 分别以相同图像为查询,应为1.0,以及以留出分分为查询.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Metric learning | "Shape the space" | Training an encoder so distances in its output space reflect a target similarity |
-| Triplet loss | "Pull and push" | L = max(0, d(a, p) - d(a, n) + margin); the canonical metric-learning loss |
-| Semi-hard mining | "Useful negatives" | Negatives further from the anchor than the positive but within margin; empirically the most informative |
-| Proxy-based loss | "Class prototypes" | One learned proxy per class; cross-entropy over similarity-to-proxies; no pair mining |
-| Recall@K | "Top-K hit rate" | Fraction of queries with at least one correct result in the top K |
-| Instance retrieval | "Find this exact thing" | Fine-grained matching; off-the-shelf features usually underperform |
-| FAISS | "The NN library" | Facebook's nearest-neighbour library; supports exact and approximate indexes |
-| HNSW | "Graph index" | Hierarchical navigable small world; fast approximate NN with small memory overhead |
+| 度量学习（Metric learning） | “塑造空间” | 训练编码器，让输出空间距离反映目标相似性 |
+| 三元组损失（Triplet loss） | “拉近与推远” | $L = \max(0, d(a, p) - d(a, n) + \text{margin})$，经典度量学习损失 |
+| 半困难挖掘（Semi-hard mining） | “有用负样本” | 比正样本离锚点更远、但仍在间隔内的负样本，经验上信息量最大 |
+| 基于代理的损失（Proxy-based loss） | “类别原型” | 每类一个可学习代理，对与代理的相似度做交叉熵，无需样本对挖掘 |
+| 前 K 项召回率（Recall@K） | “前 K 项命中率” | 前 K 项至少含一个正确结果的查询占比 |
+| 实例检索（Instance retrieval） | “找这一个具体对象” | 细粒度匹配，现成特征通常表现不足 |
+| FAISS | “最近邻库” | Facebook 的最近邻（Nearest Neighbour，NN）库，支持精确与近似索引 |
+| 分层可导航小世界图（Hierarchical Navigable Small World，HNSW） | “图索引” | 以较小内存开销实现快速近似最近邻搜索 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [FaceNet: A Unified Embedding for Face Recognition (Schroff et al., 2015)](https://arxiv.org/abs/1503.03832)三片损失/半硬的矿山纸
-- [In Defense of the Triplet Loss for Person Re-Identification (Hermans et al., 2017)](https://arxiv.org/abs/1703.07737)三重小组细调的实用指南
-- [FAISS documentation](https://github.com/facebookresearch/faiss/wiki)每一个指数,每一个交易
-- [SMoT: Metric Learning Taxonomy (Kim et al., 2021)](https://arxiv.org/abs/2010.06927)现代损失及其联系的调查
+- [FaceNet：用于人脸识别的统一嵌入（Schroff 等，2015）](https://arxiv.org/abs/1503.03832)矿业的重点:
+- [为行人重识别中的三元组损失辩护（Hermans 等，2017）](https://arxiv.org/abs/1703.07737)实用指南:三元组微调
+- [FAISS 文档](https://github.com/facebookresearch/faiss/wiki)索引和权衡类别
+- [SMoT：度量学习分类体系（Kim 等，2021）](https://arxiv.org/abs/2010.06927)现代损失及相互联系综述

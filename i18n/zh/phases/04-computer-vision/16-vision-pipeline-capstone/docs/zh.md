@@ -1,60 +1,60 @@
-# 建立一个完整的视觉管道  石头
+# 构建完整视觉流水线:综合项目
 
-> 产品视觉系统是一个由数据合同编织成的模型和规则链.
+> 生产视觉系统是通过数据契约连接的模型和规则一系列.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lessons 01-15
-**Time:** ~120 minutes
+**Prerequisites:** 阶段 4 第 01-15 课
+**Time:** 约 120 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 设计一个产品视觉管道,检测到物体,分类它们,并发出结构化的JSON ,每一个处理失败路径
-- 连接一个探测器 (面具R-CNN或YOLO),一个分类器 (ConvNeXt-Tiny),以及一个数据合同 (Pydantic) 进入一个服务
-- 标记端到端管道并确定第一个瓶 (通常是预处理,然后是检测器)
-- 运送一个最小的FastAPI服务,它接受图像上传,运行管道,并返回分类的检测
+- 设计生产视觉流水线,检测目标,进行分类,输出结构化JSON,并处理所有失败路径
+- 将检测器 (将检测器) 面膜 (R-CNN或 YOLO) 分类器 (分类器) ConvNeXt-Tiny) 和数据契约 (Pydantic) 整合到一个服务中
+- 试验水源的基础,找出首要瓶,通常是预处理,然后是检测器
+- 交付最小快速API 服务,接受图像传输,运行流水线,返回检查与分类结果
 
-## 问题
+## 问题问题问题
 
-视觉模型是有用的;视觉产品是它们的链.零售货架审计是检测器加上产品分类器加上价格OCR管道.自动驾驶是2D检测器加上3D检测器加上分类器加上跟踪器加上规划器.医疗预显示器是分类器加上区域分类器加上临床 UI.
+单个视觉模型很有用,而视觉产品由一串模型组成.零售货架审计是检测器,商品分类器和价格光学字符识别.
 
-连接这些链是分离ML原型与产品的部分. 模型之间的每个接口都是错误的新地方. 每个坐标转换,每一个正常化,每一个面具尺寸变化都是一个沉默失败候选人. 管道是最弱的接口一样强大.
+模型之间的每个接口都是新的出错点. 每次坐标变化,归结,掩码缩小都可能沉默失败.
 
-这块顶石设置了最小可行的管道:检测+分类+结构化输出+服务层.第四阶段的其他所有插槽都进入这个骨架:换面膜R-CNN为YOLOv8,添加OCR头,添加细分分支,添加跟踪器.架构稳定;碎片可插.
+本综合项目建立最小可行流水线:检测,分类,结构化输出和服务层.
 
-## 概念
+## 概念:概念
 
-### 管道
+### 流水线 (管道)
 
 ```mermaid
 flowchart LR
-    REQ["HTTP request<br/>+ image bytes"] --> LOAD["Decode<br/>+ preprocess"]
-    LOAD --> DET["Detector<br/>(YOLO / Mask R-CNN)"]
-    DET --> CROP["Crop + resize<br/>each detection"]
-    CROP --> CLS["Classifier<br/>(ConvNeXt-Tiny)"]
-    CLS --> AGG["Aggregate<br/>detections + classes"]
-    AGG --> SCHEMA["Pydantic<br/>validation"]
-    SCHEMA --> RESP["JSON response"]
+    REQ["HTTP 请求<br/>+ 图像字节"] --> LOAD["解码<br/>+ 预处理"]
+    LOAD --> DET["检测器<br/>(YOLO / Mask R-CNN)"]
+    DET --> CROP["逐个检测区域<br/>裁剪与缩放"]
+    CROP --> CLS["分类器<br/>(ConvNeXt-Tiny)"]
+    CLS --> AGG["聚合<br/>检测与类别"]
+    AGG --> SCHEMA["Pydantic<br/>校验"]
+    SCHEMA --> RESP["JSON 响应"]
 
-    REQ -.->|error| RESP
+    REQ -.->|错误| RESP
 
     style DET fill:#fef3c7,stroke:#d97706
     style CLS fill:#dbeafe,stroke:#2563eb
     style SCHEMA fill:#dcfce7,stroke:#16a34a
 ```
 
-两种模型阶段是昂贵的,其他五个阶段是昆虫居住的地方.
+共七阶段――两个模型阶段成本高,其他五阶段则容易出现错误――
 
-### 与Pydantic签订数据合同
+### 使用Pydantic 定义数据契约(与Pydantic签订数据合同)
 
-每个模型边界都变成一个打字的对象,这将沉默的失败变成响的失败.
+每个模型的边界都转变为带类型的对象,让沉默失败变为明确报错.
 
 ```
 Detection(
-    box: tuple[float, float, float, float],   # (x1, y1, x2, y2), absolute pixels
+    box: tuple[float, float, float, float],   # (x1, y1, x2, y2)，绝对像素坐标
     score: float,                              # [0, 1]
-    class_id: int,                             # from detector's label map
-    mask: Optional[list[list[int]]],           # RLE-encoded if present
+    class_id: int,                             # 来自检测器标签映射
+    mask_rle: Optional[str],                   # 若存在则为 RLE 字符串
 )
 
 PipelineResult(
@@ -65,39 +65,39 @@ PipelineResult(
 )
 ```
 
-当探测器返回盒子时`(cx, cy, w, h)`没有`(x1, y1, x2, y2)`通过Pydantic的验证在边界失败,你立即发现,而不是调试下游的作物,
+如果检测器回归`(cx, cy, w, h)`格式边界框,而非`(x1, y1, x2, y2)`平特的校验会在边界中失败,让你立即发现,而不是排查下游剪为什么静静返空区域.
 
-### 延迟时间的发生
+### 延迟花在哪里 (在延迟的地方)
 
-几乎每个视觉管道都有三个真理:
+几乎所有视频流线都符合三个事实:
 
-1. **Preprocessing is often the biggest single block.**解码JPEG,转换色域,重新尺寸这些都是CPU绑定的,容易忘记.
-2. **The detector dominates GPU time.**现在,我们在检测前进传输中使用70到90%的GPU时间.
-3. **Postprocessing (NMS, RLE encode/decode) is cheap on GPU, expensive on CPU.**总是与实际目标联系在一起.
+1. **预处理通常是开销最大的单个环节。**简体中文版: JPEG 解码、颜色空间转换、缩放都受到CPU限制,而且很容易被忽略.
+2. **检测器占据大部分 GPU 时间。**检测前向传播的时间在70~90%的GPU时间.
+3. **后处理在 GPU 上便宜，在 CPU 上昂贵。**包括非极大值抑制(非最大压制,NMS) 游程编码(运行长度编码,RLE)编解码――始终在实际目标上分析性能――
 
-了解分布是使优化成为优先事项列表的原因.
+了解时间分布,以优先考虑优化工作.
 
-### 失败模式
+### 失效模式 (失效模式)
 
-- **Empty detections**返回空清单,不要崩.
-- **Out-of-bounds boxes**在切割前将图像尺寸固定.
-- **Tiny crops** 对于小于分类器的最低输入值小的框,跳过分类.
-- **Corrupt upload** 400个特定错误代码的响应,而不是 500个.
-- **Model load failure**服务启动时失败,而不是在第一次请求时.
+- **空检测结果（Empty detections）**返回空列表,不要崩,并记录日志──
+- **越界框（Out-of-bounds boxes）**剪裁前将坐标限制在图像尺寸内.
+- **过小裁剪（Tiny crops）**边界框小于分类器最小输入时,跳过分类.
+- **损坏上传（Corrupt upload）**返回带具体错误码的400个响应,而不是500个.
+- **模型加载失败（Model load failure）**服务启动时失败,而不是等待第一份请求.
 
-一个生产管道处理这些,没有写通用.`try/except`每个失败都会得到一个名字代码和一个反应.
+产流水线应逐项处理,而不是编写会隐藏失败的通用`try/except`,每种失败都有一个错误码和响应.
 
-### 批量
+### 批处理
 
-产品服务服务于多个客户端. 批量检测和分类在请求中乘以吞吐量. 交易:等待批量填充的额外延迟. 典型的设置:收集到20ms的请求,批量在一起,处理,分配响应. `torchserve`其他`triton`预测负载的小型服务器自行推出自己的微型批量.
+生产服务面向多个客户端. 通过请求批量执行检查和分类,可倍增吞吐量. 代价是等待批量齐带来的额外延迟.`torchserve`与`triton`原生支持; 负载可预测的小服务可以自动实现微批处理器 (Microbatcher) .
 
 ```figure
 v4-vision-pipeline
 ```
 
-## 建立它
+## 动手构建(建造它)
 
-### 步骤1:数据合同
+### 第1步:数据契约 (第一步:数据合同)
 
 ```python
 from pydantic import BaseModel, Field
@@ -124,9 +124,9 @@ class PipelineResult(BaseModel):
     inference_ms: float
 ```
 
-五秒代码可以节省一个小时的调试任何严重的管道.
+对于任何严格的流水线,几秒钟的编写代码都能节省一小时排错.
 
-### 步骤2:最低管道类
+### 第2步:最小管道类 (步骤2:最小管道类)
 
 ```python
 import time
@@ -215,9 +215,9 @@ class VisionPipeline:
         )
 ```
 
-每个界面都会被打字,每一个失败路径都有特定的处理决定.
+每个接口都有类型,每一个失败路径都有具体的处理决策.
 
-### 步骤3: 连接探测器和分类器
+### 第3步:连接检测器与分类器(步骤3: 连接探测器和分类器)
 
 ```python
 from torchvision.models.detection import maskrcnn_resnet50_fpn_v2
@@ -236,7 +236,7 @@ result = pipe.run(test_image, image_id="demo")
 print(result.model_dump_json(indent=2)[:500])
 ```
 
-### 步骤4:快速API服务
+### 第4步:快速API 服务(步骤4:快速API服务)
 
 ```python
 from fastapi import FastAPI, UploadFile, HTTPException
@@ -265,9 +265,9 @@ async def detect_endpoint(file: UploadFile):
     return result.model_dump()
 ```
 
-走上`uvicorn main:app --host 0.0.0.0 --port 8000`试验`curl -F 'file=@dog.jpg' http://localhost:8000/detect`现在,我们要去.
+使用 `uvicorn main:app --host 0.0.0.0 --port 8000`运行.`curl -F 'file=@dog.jpg' http://localhost:8000/detect`测试――
 
-### 步骤5: 标记管道
+### 第5步:流水线基准测试(第5步:基准管道)
 
 ```python
 import time
@@ -306,49 +306,49 @@ def benchmark(pipe, num_runs=20, image_size=(400, 600)):
         print(f"{stage:12s}  p50={times[len(times)//2]:7.1f} ms  p95={times[int(len(times)*0.95)]:7.1f} ms")
 ```
 
-在CPU上,典型输出:预处理~3ms,检测300-500ms,分类20-40ms,总数350-550ms.在GPU上,检测是20-40ms,而预处理+分类开始在相对方面更重要.
+CPU上典型输出:预处理约3毫秒,检测300-500毫秒,分类20-40毫秒,总数350-550毫秒.
 
-## 用它
+## 实际使用(使用它)
 
-生产模板与相同的结构相结合,加上:
+生产模板趋向相同结构,并增加以下内容:
 
-- **Model versioning** 总是记录模型名称和重量哈希在响应中.
-- **Per-request trace IDs**记录每个请求的每个阶段时间,以便您可以将缓慢的响应与阶段相关联.
-- **Fallback path**如果分类器已停止使用,请返回没有分类的检测,而不是完全不执行请求.
-- **Safety filters** NSFW/PII过器在分类后,在响应离开服务之前运行.
-- **Batch endpoint**一个`/detect_batch`接受大量处理的图像URL列表.
+- **模型版本管理（Model versioning）**始终在响应中记录模型名称与权重哈希.
+- **逐请求跟踪 ID（Per-request trace IDs）**为了记录每个阶段的时间, 便于将慢响应与具体阶段关联.
+- **降级路径（Fallback path）**没有任何分类检测结果,而不是让整个请求失败.
+- **安全过滤器（Safety filters）**工作场所内容 (NSFW) 与个人可识别信息 (PII) 过在分类后、响应离开服务前运行。
+- **批量端点（Batch endpoint）**提供接受图像URL列表`/detect_batch`批量处理
 
-供生产服务`torchserve`现在`Triton Inference Server`其他`BentoML`处理批量,版本,指标和健康检查.`FastAPI`直接对原型和小型产品来说是很好的.
+生产服务可用`torchserve`,我知道.`Triton Inference Server`,我知道.`BentoML`它们开箱即可在地处理批量处理,版本管理,标志和健康检查.`FastAPI`也可以.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
+本课产出:
 
-- `outputs/prompt-vision-service-shape-reviewer.md`一个提示,检查视觉服务的代码,以查询合同/响应形状违规行为,并命名第一个破解错误.
-- `outputs/skill-pipeline-budget-planner.md`一个技能,鉴于目标延迟和吞吐量,将时间预算分配给每个管道阶段,并标记哪个阶段将首先错过预算.
+- `outputs/prompt-vision-service-shape-reviewer.md`审查视觉服务代码中违反契约或响应结构的问题,并指出首个破坏性错误提示词.
+- `outputs/skill-pipeline-budget-planner.md`根据目标延迟和吞吐量,分发时间预算,并标记哪个阶段最先超出预算技能.
 
-## 运动
+## 练习(练习)
 
-1. **(Easy)**运行任何开放数据集中的10张图像的管道. 报告每个阶段的平均时间和每个图像的检测数量的分布.
-2. **(Medium)**添加一个面具输出字段到`Detection`检查JSON的容量低于1MB,即使是10个对象图像.
-3. **(Hard)**在分类器前添加微分量器:收集最大10ms的作物,将它们分类成一个GPU调用,每次请求返回结果.每秒5次同时请求的吞吐量增长量和延迟加量.
+1. **（简单）**在任意开放的数据集中, 10 张图像运行流水线.
+2. **（中等）**为`Detection`增加掩码输出字段,以RLE编码――验证即使图像包含10个目标,JSON也保持在1MB以下――
+3. **（困难）**在分类器之前增加微批处理器:最多收集10毫秒剪切图,在一次GPU调用中全部分类,并按要求返回结果――测量每秒5次并发请求时吞吐量增加与新增延迟――
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Pipeline | "The system" | An ordered chain of preprocessing, inference, and postprocessing steps with a typed interface between each pair |
-| Data contract | "The schema" | Pydantic / dataclass definitions that every stage input and output conforms to; catches integration bugs at the boundary |
-| Preprocessing | "Before the model" | Decoding, colour conversion, resizing, normalising; usually the biggest CPU time sink |
-| Postprocessing | "After the model" | NMS, mask resize, threshold, RLE encode; cheap on GPU, expensive on CPU |
-| Microbatcher | "Collect then forward" | Aggregator that waits a fixed window for multiple requests, runs a single batched forward pass |
-| Trace ID | "Request id" | Per-request identifier logged at every stage so slow requests can be traced end-to-end |
-| Failure code | "Named error" | Specific error code per failure class instead of generic 500; enables client retry logic |
-| Health check | "Readiness probe" | Cheap endpoint that reports whether the service can answer; loadbalancers rely on this |
+| 流水线（Pipeline） | “系统” | 预处理、推理、后处理的有序链条，相邻步骤间都有带类型接口 |
+| 数据契约（Data contract） | “模式” | 各阶段输入输出遵循的 Pydantic / dataclass 定义，在边界发现集成错误 |
+| 预处理（Preprocessing） | “模型之前” | 解码、颜色转换、缩放、归一化，通常是最大的 CPU 时间开销 |
+| 后处理（Postprocessing） | “模型之后” | NMS、掩码缩放、阈值处理、RLE 编码，在 GPU 上便宜，在 CPU 上昂贵 |
+| 微批处理器（Microbatcher） | “先收集再前向” | 在固定窗口内等待多个请求，再执行一次批量前向传播的聚合器 |
+| 跟踪 ID（Trace ID） | “请求 ID” | 在各阶段记录的逐请求标识，支持端到端追踪慢请求 |
+| 失败码（Failure code） | “具名错误” | 每类失败对应具体错误码，而非通用 500，支持客户端重试逻辑 |
+| 健康检查（Health check） | “就绪探针” | 低成本端点，报告服务能否响应；负载均衡器依赖它 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Full Stack Deep Learning — Deploying Models](https://fullstackdeeplearning.com/course/2022/lecture-5-deployment/)生产 ML部署的常规概述
-- [BentoML docs](https://docs.bentoml.com)服务框架,配套,版本和指标
-- [torchserve docs](https://pytorch.org/serve/)PyTorch的官方服务图书馆
-- [NVIDIA Triton Inference Server](https://developer.nvidia.com/triton-inference-server)高吞吐量服务,配套和多型号支持
+- [全栈深度学习：模型部署](https://fullstackdeeplearning.com/course/2022/lecture-5-deployment/)技术技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术: 技术
+- [BentoML 文档](https://docs.bentoml.com)提供批量处理,版本管理和标志服务框架
+- [torchserve 文档](https://pytorch.org/serve/)鱼官方服务库
+- [NVIDIA Triton 推理服务器](https://developer.nvidia.com/triton-inference-server)支持批量处理与多模型的高吞吐服务

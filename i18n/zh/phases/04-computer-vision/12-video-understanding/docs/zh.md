@@ -1,38 +1,38 @@
-# 视频理解 暂时模拟
+# 视频理解:时序建模(视频理解 时间模型)
 
-> 视频是一个连接图像的序列,加上它们的物理.每个视频模型都将时间视为额外的轴 (3D conv),一个随访的序列 (变压器),或一个提取一次和池的功能 (2D+池).
+> 视频是一系列图像,加上它们的物理规律. 每种视频模型都将时间视为额外轴.
 
 **Type:** Learn + Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 03 (CNNs), Phase 4 Lesson 04 (Image Classification)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 4 第 03 课（卷积神经网络），阶段 4 第 04 课（图像分类）
+**Time:** 约 45 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 区分三个主要的视频建模方法 (2D+pool,3D conv,空间时间变压器) 并预测其成本和精度的折衷
-- 在 PyTorch 中实施框架样本,时间聚合和2D+pool基线分类器
-- 解释为什么I3D的"膨胀"3D内核从ImageNet权重中转移得很好,以及一个因子化 (2+1)D conv的作用是什么?
-- 阅读标准的行动识别数据集和指标:kinetics-400/600,UCF101,Something-Something V2;在剪辑和视频水平上,最准确的1
+- 区分三类主要视频建模方法(二维网络加池化、三维卷积、时空变压器),并预测其成本和准确率的权衡
+- 在 PyTorch 中实现采集,时间序列化和二维网络加积基线分类器
+- 解释为什么I3D的膨胀三维卷积核能有效迁移 图像网权重,以及分解式 (2+1)D卷积有什么不同
+- 了解标准动作识别数据集与指标:kinetics-400/600、UCF101、Something-Something V2,以及片段级和视频级的前一准确率
 
-## 问题
+## 问题问题问题
 
-30秒钟的视频以30fps的速度达到900图像.天真的是,视频分类是运行900次的图像分类,然后是某种类型的集成.当行动几乎在每个框架中 (体育,,运动视频) 显现时,它就会很糟糕地失败,当行动由运动本身定义时:"从左向右推东西"看起来像每个框架中的两个静止物体.
+一段30秒钟的视频包含900张图像. 最直接的视频分类做法是运行900次图像分类,然后以某种方式聚合结果. 当几乎每个人都能看到运动时,例如体育、健身视频,这种方法有效;但当运动本身定义运动时,它会严重失效:
 
-每个视频架构的核心问题是:时间结构是什么时候建模的,以及如何?答案驱动着其他一切 计算成本,预训练策略,是否可以重复使用 ImageNet 重量,模型训练的数据集.
+每种视频架构的核心问题是:何时对时序结构建模,如何建模?答案决定了其余一切,包括计算成本,预训练策略,能否重复使用图像网权重以及用于训练的数据集.
 
-视频理解主要是关于时间故事:采样,建模和集成.
+本课程有意比静态图像课程更短. 核心图像处理机制已经存在,视频理解主要关注时间维度的采样,建模和聚合.
 
-## 概念
+## 概念:概念
 
-### 建筑的三个家庭
+### 三大架构家族 (三家建筑家族)
 
 ```mermaid
 flowchart LR
-    V["Video clip<br/>(T frames)"] --> A1["2D + pool<br/>run 2D CNN per frame,<br/>average over time"]
-    V --> A2["3D conv<br/>convolve over<br/>T x H x W"]
-    V --> A3["Spatio-temporal<br/>transformer<br/>attention over<br/>(t, h, w) tokens"]
+    V["视频片段<br/>（T 帧）"] --> A1["二维网络加池化<br/>逐帧运行二维 CNN，<br/>沿时间取平均"]
+    V --> A2["三维卷积<br/>沿以下维度卷积<br/>T x H x W"]
+    V --> A3["时空<br/>Transformer<br/>在 (t, h, w)<br/>词元间计算注意力"]
 
-    A1 --> C["Logits"]
+    A1 --> C["未归一化得分（Logits）"]
     A2 --> C
     A3 --> C
 
@@ -41,91 +41,91 @@ flowchart LR
     style A3 fill:#dcfce7,stroke:#16a34a
 ```
 
-### 两维+游泳池
+### 二维网络加池化(2D+游泳池)
 
-运行一个2DCNN (ResNet,EfficientNet,ViT).在每个采样框架上独立运行.平均 (或最大池,或注意池) 每个框架嵌入.将集成向量输送到一个分类器.
+选择一个二维卷积神经网络 (Convolutional Neural Network,CNN),例如ResNet、EfficientNet、ViT──对每个采样独立运行网络,对逐个嵌取平均或最大池化、注意力池化),再将池化后的向量送入分类器──
 
-优势:
-- 直接转移到Imagnet.
-- 实现最简单.
-- 廉价:T框架 *单图像推断成本.
-
-缺点:
-- 动作=外观的总数.
-- 时间聚合是不变的;"开门"和"关门"看起来是一样的.
-
-使用时间:外观重任务,在小视频数据集上转移学习,初始基线.
-
-### 转型
-
-网络在空间和时间中卷积.早期家族:C3D,I3D,SlowFast.
-
-:使用预训练的2D图像网模型,通过在新的时间轴上复制每个2D内核,将其"膨胀".一个3x3 2D conv 变成3x3 3D conv. 这使得3D模型具有强大的预训练的重量,而不是从零开始训练.
-
-优势:
-- 直接模拟运动.
-- 国际3D通胀提供了免费的转移学习.
+优点:
+- 可直接迁移图像网 预训练结果──
+- 实现最简单的.
+- 成本低:T  * 单张图像推理成本──
 
 缺点:
-- 超过2D对应的T/8FLOP (对于3个堆叠的时间内核3次).
-- 时间内核是小的;长距离运动需要金字塔或双流方法.
+- 动作只是外观的聚合.
+- 序列与序列无关; 开门和关门看起来是一样的.
 
-使用时:运动是信号的行动识别 (Something-Something V2,运动重类的运动学).
+适用场景:外观主题任务,小视频数据集上的迁移学习,以及初始基线――
 
-### 空间时间变压器
+### 三维卷积(3D卷曲)
 
-让视频成为空间时间补丁的格格,并通过它们进行观看.
+将二维 (H,W) 卷积核替换为三维 (T,H,W) 卷积核――网络同时沿空间和时间做卷积――早期代表包括C3D、I3D、SlowFast──
 
-关注的模式:
-- **Joint**一个大注意力 (t, h, w).`T*H*W`价格很高.
-- **Divided**每块两个注意力:一个时间,一个空间.
-- **Factorised**时间注意与空间注意在区块之间交替.
+选取预训的二维图像网模型,沿新增时间轴复制每一个二维卷积核,实现膨胀 (通胀) ──3x3 二维卷积变为3x3 三维卷积──这样三维模型就能获得强大的预训权重,无需从头训练──
 
-优势:
-- 在每个主要基准指数上,SOTA准确性.
-- 通过补丁通胀,从图像转换器 (ViT) 转移.
-- 支持通过稀疏的关注的长文本视频.
+优点:
+- 直接对运动建模.
+- 免费带来迁移学习能力.
 
 缺点:
-- 计算机渴望.
-- 需要仔细的注意力选择模式或运行时间气球.
+- 浮点运算量 (浮点运算量) 约是逐步运行二维网络的3倍,因为每个3x3卷积核变成3x3x3──
+- 时间卷积核较小;长程运动需要金字塔或双流方法――
 
-使用时间:大数据集,高效视频理解,多模式视频+文本任务.
+适用场景:以运动为信号的动作识别,例如 Something-Something V2,以及运动特征占主导类别.
 
-### 片样本
+### 时空变压器 (空间时间变压器)
 
-通过30fps的10秒剪辑,就能达到300个;给任何模型提供300个都是浪费的.
+将视频转为时空图像块网格中的词元,并计算所有词元之间的注意力――代表模型包括TimeSformer、ViViT、Video Swin、VideoMAE──
 
-- **Uniform sampling** 按均选择T框架. 默认为2D+pool.
-- **Dense sampling**随机连接T框架窗口.常见于3D轮,因为运动需要邻近的框架.
-- **Multi-clip**从同一视频中采样多个T框架窗户,分类每个,测试时平均预测.
+需要关注的注意力模式:
+- **联合注意力（Joint）**计算大规模注意力――成本随`T*H*W`呈平方增长,开销很大.
+- **分离注意力（Divided）**每个模块有两次注意力计算,一次沿时间,一次沿空间,扩展成本近似线性.
+- **分解注意力（Factorised）**时光注意与空间注意.
 
-平均值为 8, 16, 32 或 64. 较高的T = 较高的时间信号.
+优点:
+- 在各主要基准上达到当前最优势的技术水平.
+- 通过图像块膨胀,从图像变压器 (ViT)迁移.
+- 通过稀疏注意力支持长上下文视频.
+
+缺点:
+- 计算需求大.
+- 必须谨慎选择注意力模式,否则运行时间会急剧增加.
+
+适用场景:大型数据集,高保真视频理解,以及视频加文本的多模态任务.
+
+### 采样(框架采样)
+
+一段10秒,每秒30秒的片段有300个;把全部300个送进任何模型都很浪费.
+
+- **均匀采样（Uniform sampling）**                                                                                                                                                                                                                                                              
+- **密集采样（Dense sampling）**随机选取连续 T 窗口──三维卷积常常使用这种方法,因为运动需要相邻──
+- **多片段采样（Multi-clip）**视频采样多个 T 窗口,分别分类,在测试时平均预测──
+
+平均8、16、32或64──T 越大,时序信号越丰富,计算成本也越高──
 
 ### 评估
 
-两个级别:
-- **Clip-level accuracy**模型看到一个T-框架片段,报道顶-k.
-- **Video-level accuracy**每视频的多个视频的平均剪辑水平预测;更高,更稳定.
+分为两个层次:
+- **片段级准确率（Clip-level accuracy）**模型只看一个片段,报告顶部.
+- **视频级准确率（Video-level accuracy）**预测平均取每视频的多段段;准确率更高,也更稳定.
 
-总是报道两者.一个获得78%的剪辑 / 82%的视频模型严重依赖于测试时间平均;一个获得80% / 81%的模型则更强.
+始终同时报告两者──片段级 78%──视频级 82% 的模型高度依赖测试时平均;80%/81% 的模型则具有更稳定的单段表现──
 
-### 您将会遇到的数据集
+### 常见数据集 (见到的数据集)
 
-- **Kinetics-400 / 600 / 700**一般用途的行动数据集. 400万条剪辑;YouTubeURL (现在已经死了很多).
-- **Something-Something V2** 动作定义的操作 ("从左转右转X").不能通过2D+pool来解决.
-- **UCF-101**现在**HMDB-51**年龄较大,较小,仍报告.
-- **AVA**空间和时间中的行动 *定位化*;比分类更难.
+- **Kinetics-400 / 600 / 700**包含400万个段子,提供了YouTubeURL,其中许多链接已经失效了.
+- **Something-Something V2**运动定义的动作,例如将X从左移到右移至左移至右.
+- **UCF-101**,我知道.**HMDB-51**年代较早,规模较小,但仍将报告结果.
+- **AVA**空间和时间中进行动作*定位*,比分类更难.
 
 ```figure
 v4-video-temporal
 ```
 
-## 建立它
+## 动手构建(建造它)
 
-### 步骤1:框架样本
+### 第1步:采样器 (步骤1:框架样本器)
 
-单一和密集的样本器,它们在框架列表上工作 (或视频子).
+对于列表或视频张量使用的均采集器和密集采集器.
 
 ```python
 import numpy as np
@@ -145,11 +145,11 @@ def sample_dense(num_frames_total, T, rng=None):
     return list(range(start, start + T))
 ```
 
-两人都回来了`T`它们是指数,用于切割视频子.
+两者都回来了`T`个索引,用于切片视频张量
 
-### 步骤2: 2D+池的基线
+### 第2步:二维网络加池化基线(第二步:一个2D+池线基线)
 
-运行一个2DResNet-18在每个图片,平均池特征,分类.
+对于每次运行二维 ResNet-18 特性进行平均分类,再分类.
 
 ```python
 import torch
@@ -178,11 +178,11 @@ print(f"output: {model(x).shape}")
 print(f"params: {sum(p.numel() for p in model.parameters()):,}")
 ```
 
-根据图像网预训练的1100万参数,每一个框架运行,平均,分类.这个基线通常在外观重任务的适当3D模型的5-10点内,因为它重复使用更强的图像网脊柱.
+对于外观主题,这个基线与真正的三维模型的差距通常在5-10个百分点内;有时还更好,因为它复制了更强大的ImageNet主干网络 (Backbone) .
 
-### 步骤3:一个I3D式的膨胀3D
+### 第3步:I3D 风格的膨胀三维卷积(步骤3:I3D式膨胀的3D卷积)
 
-通过重复重量沿着新的时间轴,将单个2D卷积转换为3D卷积.
+沿新增时间轴重重重重重,将单个二维卷积转为三维卷积.
 
 ```python
 def inflate_2d_to_3d(conv2d, time_kernel=3):
@@ -204,11 +204,11 @@ x = torch.randn(1, 3, 8, 56, 56)
 print(f"3D output shape:  {tuple(conv3d(x).shape)}")
 ```
 
-通过`time_kernel`保持激活大小大致恒定, 重要的是,在第一次通过时不打破批量标准的统计数据.
+除了`time_kernel`能使激活幅度大致保持不变,这对于避免第一次前向计算破坏批量归归归化 (BATCH NORMALIZATION) 统计量非常重要.
 
-### 步骤4: 因素化 (2+1)D集
+### 第4步:分解式 (2+1)D卷积(步骤4:因数化 (2+1)D卷积)
 
-分开3D卷入2D (空间) 和1D (时间)卷入.相同的接收场,参数较少,在一些基准上更准确.
+将三维卷积分解为二维空间卷积和一维时间卷积.感受野相同,参数较少,在一些基准上准确率更高.
 
 ```python
 class Conv2Plus1D(nn.Module):
@@ -231,46 +231,46 @@ x = torch.randn(1, 3, 8, 56, 56)
 print(f"(2+1)D output: {tuple(c(x).shape)}")
 ```
 
-一个完整的R(2+1)D网络与ResNet-18相同,每一个3x3 conv都被替换为`Conv2Plus1D`现在,我们要去.
+完整的R(2+1)D 网络相当于把ResNet-18中的每个3x3卷积替换为`Conv2Plus1D`,我知道.
 
-## 用它
+## 实际使用(使用它)
 
-两家图书馆涵盖了制作视频工作:
+两个库覆盖生产环境中的视频工作:
 
-- `torchvision.models.video` R(2+1) D,MViT,Swin3D,具有预训练的动力学权重.与图像模型相同的API.
-- `pytorchvideo`动物园模型,动力学/SSv2/AVA数据加载器,标准变化.
+- `torchvision.models.video`提供带动力学 预训权重的R(2+1)D、MViT、Swin3D,API与图像模型相同──
+- `pytorchvideo`提供模型库、基内学 / SSv2 / AVA 数据载体和标准变换.
 
-视频语言视频模型 (视频标题,视频质量评测),使用 `transformers`(`VideoMAE`现在`VideoLLaMA`现在`InternVideo`)
+对于视觉语言视频模型,例如视频描述、视频问答,使用 `transformers`(`VideoMAE`,我知道.`VideoLLaMA`,我知道.`InternVideo`
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
+本课产出:
 
-- `outputs/prompt-video-architecture-picker.md`一个提示,根据外观与运动,数据集尺寸和计算预算,选择2D+pool/I3D/ (2+1)D/变压器.
-- `outputs/skill-frame-sampler-auditor.md`检查视频管道的样本采集器和标记常见错误的技能:单独指数,不均的样本采集`num_frames < T`缺乏保护面的作物等
+- `outputs/prompt-video-architecture-picker.md`根据外观与运动的重要程度,数据集规模和计算预算,选择二维网络加池化 / I3D / (2+1)D /变压器的提示词.
+- `outputs/skill-frame-sampler-auditor.md`检查视频流水线采样器的技能,标记索引差一错,`num_frames < T`时采样不均,缺少保持宽高比的剪裁等常见问题.
 
-## 运动
+## 练习(练习)
 
-1. **(Easy)**计算FLOP (大约) 对于T=8的 FramePool与T=8的I3D式3D ResNet. 证明为什么2D+pool比3-5倍便宜.
-2. **(Medium)**生成合成视频数据集:随机球在随机方向移动,标记着运动方向 ("左到右","右到左","斜面上").将 FramePool 运用在上面. 显示它实现了近巧率准确性,证明仅仅外观不足以完成运动任务.
-3. **(Hard)**通过将 ResNet-18 中的每个 Conv2d 换成一个R(2+1) D-18`Conv2Plus1D`训练运动数据集从练习2和击败FramemPool.
+1. **（简单）**估计T=8的框架池与T=8的I3D风格三维ResNet的浮点运算量――论证为什么二维网络加池成本低3-5倍――
+2. **（中等）**生成合成视频数据集:随机小球沿随机方向移动,按运动方向标注(从左到右从右到左斜向上) ──在上面训练 FramePool──展示准确率接近随机猜测,从而证明仅靠外观不足以解决运动任务──
+3. **（困难）**将ResNet-18 中每一个Conv2d 替换为`Conv2Plus1D`构建R(2+1)D-18──从ImageNet预训的ResNet-18 膨胀第一卷积的权重──在练习2的运动数据集上训练,并超过 FramePool──
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| 2D + pool | "Per-frame classifier" | Run a 2D CNN on every sampled frame, average-pool features across time, classify |
-| 3D convolution | "Spatio-temporal kernel" | Kernel that convolves over (T, H, W); can model motion natively |
-| Inflation | "Lift 2D weights to 3D" | Initialise 3D conv weights by repeating a 2D conv's weights along the new time axis, then divide by kernel_T to preserve activation scale |
-| (2+1)D | "Factorised conv" | Split 3D into 2D spatial + 1D temporal; fewer parameters, extra non-linearity between |
-| Divided attention | "Time then space" | Transformer block with two attentions per layer: one over tokens at the same frame, one over tokens at the same position |
-| Clip | "T-frame window" | A sampled subsequence of T frames; the unit a video model consumes |
-| Clip vs video accuracy | "Two eval settings" | Clip = one sample per video, video = average across multiple sampled clips |
-| Kinetics | "The ImageNet of video" | 400-700 action classes, 300k+ YouTube clips, the standard video pretraining corpus |
+| 二维网络加池化（2D + pool） | “逐帧分类器” | 对每个采样帧运行二维 CNN，沿时间对特征平均池化，再分类 |
+| 三维卷积（3D convolution） | “时空卷积核” | 沿 (T, H, W) 做卷积的核，可原生建模运动 |
+| 膨胀（Inflation） | “将二维权重提升到三维” | 沿新增时间轴重复二维卷积权重以初始化三维卷积，再除以 kernel_T，保持激活尺度 |
+| (2+1)D | “分解式卷积” | 将三维拆成二维空间加一维时间；参数更少，中间增加非线性 |
+| 分离注意力（Divided attention） | “先时间后空间” | 每层有两次注意力计算的 Transformer 模块：一次针对同帧词元，一次针对同位置词元 |
+| 片段（Clip） | “T 帧窗口” | 采样得到的 T 帧子序列，是视频模型的输入单位 |
+| 片段与视频准确率（Clip vs video accuracy） | “两种评估设置” | 片段：每个视频采样一次；视频：对多个采样片段求平均 |
+| Kinetics | “视频领域的 ImageNet” | 400-700 个动作类别，300k 以上 YouTube 片段，是标准视频预训练语料 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [I3D: Quo Vadis, Action Recognition (Carreira & Zisserman, 2017)](https://arxiv.org/abs/1705.07750)引入通胀和动力学数据集
-- [R(2+1)D: A Closer Look at Spatiotemporal Convolutions (Tran et al., 2018)](https://arxiv.org/abs/1711.11248)因子化结合,仍然是强的基线
-- [TimeSformer: Is Space-Time Attention All You Need? (Bertasius et al., 2021)](https://arxiv.org/abs/2102.05095)第一台强大的视频变压器
-- [VideoMAE (Tong et al., 2022)](https://arxiv.org/abs/2203.12602)隐藏自动编码器预训练视频;目前的主导预训练配方
+- [I3D：动作识别将走向何方（Carreira 与 Zisserman，2017）](https://arxiv.org/abs/1705.07750)介绍膨胀方法和动力学 数据集
+- [R(2+1)D：深入审视时空卷积（Tran 等，2018）](https://arxiv.org/abs/1711.11248)解散式卷积,至今仍是强基线
+- [TimeSformer：只需时空注意力吗？（Bertasius 等，2021）](https://arxiv.org/abs/2102.05095)首个强性能视频变压器
+- [VideoMAE（Tong 等，2022）](https://arxiv.org/abs/2203.12602)视频掩码自编码器 (自编码器) 预训练,当前主流预训练方案

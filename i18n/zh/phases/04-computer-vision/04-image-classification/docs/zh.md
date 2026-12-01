@@ -1,43 +1,43 @@
-# 图像分类
+# 图像分类(图像分类)
 
-> 类别是从像素到类别的概率分布的函数.
+> 分类器是将像素映射为类概率分布函数的部分.其余部分负责连接流程.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 2 Lesson 09 (Model Evaluation), Phase 3 Lesson 10 (Mini Framework), Phase 4 Lesson 03 (CNNs)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 2 第 09 课（模型评估），阶段 3 第 10 课（微型框架），阶段 4 第 03 课（卷积神经网络）
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 建立CIFAR-10的端到端图像分类管道:数据集,增强,模型,培训循环,评估
-- 解释每个组件的作用 (数据加载器,损失,优化器,计划器,增强) 并预测损失曲线中任何组件的破解如何表现
-- 从零开始实施混合,切割和标签滑滑,并证明每一个值得添加的时间
-- 阅读一个混矩阵和每个类的精度/召回表,以诊断数据集和模型失误超出总准确性
+- 在CIFAR-10上构建端到端图像分类流水线:数据集,增强,模型,训练循环和评估
+- 解释各组件的作用,并预测组件出错时损失曲线将如何变化
+- 从零实现混合增强,随时遮和标签平滑,说明何时值得加入它们
+- 阅读混矩阵和分类精确率/召回率表,诊断总准确率无法揭示的数据集和模型问题
 
-## 问题
+## 问题问题问题
 
-每个视觉任务都将降低到某个层次的图像分类.检测分类区域. 分类分类分类像素.检索分类与类中位数相似.获得分类正确的数据集循环,增强政策,损失,评估是将技能转移到阶段中的其他任务.
+每个实际交付的视觉任务,在某个层面上都归结为图像分类.检查区域分类,分类分像分类,检查按类质量相似度排序.正确完成分类中的数据集循环,增强策略,损失和评估,是可以迁移到这个阶段的所有其他任务的能力.
 
-许多分类错误都不在模型中. 它们生活在一个道中:一个破碎的规范化,一个不调整的培训组,增强,扭曲标签,一个通过培训数据污染的验证分断, 通过正确的设置,在CIFAR-10上达到93%的CNN通常会在破产时达到70-75%的分数,
+多数类错误不在模型内部,而在流水线中:归结出错误;训练集未打乱;增强破坏标签含义;验证集混入训练数据;或学习率在第30轮后导致散发.
 
-通过手动连接整个管道,所以每个部分都可检查.`torchvision.datasets`这可能隐藏了昆虫.
+让每一个部分都能检查.`torchvision.datasets`中可能隐藏的问题组件
 
-## 概念
+## 概念:概念
 
-### 类别管道
+### 分类流水线 (分类流水线)
 
 ```mermaid
 flowchart LR
-    A["Dataset<br/>(images + labels)"] --> B["Augment<br/>(random transforms)"]
-    B --> C["Normalise<br/>(mean/std)"]
-    C --> D["DataLoader<br/>(batch + shuffle)"]
-    D --> E["Model<br/>(CNN)"]
-    E --> F["Logits<br/>(N, C)"]
-    F --> G["Cross-entropy loss"]
-    F --> H["Argmax<br/>at eval"]
-    G --> I["Backward"]
-    I --> J["Optimizer step"]
-    J --> K["Scheduler step"]
+    A["数据集<br/>（图像 + 标签）"] --> B["增强<br/>（随机变换）"]
+    B --> C["归一化<br/>（均值/标准差）"]
+    C --> D["数据加载器<br/>（分批 + 打乱）"]
+    D --> E["模型<br/>(CNN)"]
+    E --> F["逻辑值<br/>(N, C)"]
+    F --> G["交叉熵损失"]
+    F --> H["评估时<br/>取最大值索引"]
+    G --> I["反向传播"]
+    I --> J["优化器更新"]
+    J --> K["调度器更新"]
     K --> E
 
     style A fill:#dbeafe,stroke:#2563eb
@@ -46,78 +46,80 @@ flowchart LR
     style H fill:#dcfce7,stroke:#16a34a
 ```
 
-交叉透取原始的记录,而不是软max输出,所以任何`model(x).softmax()`增加仅适用于输入,而不是标签,除了混合,这混合了两者.`optimizer.zero_grad()`错误的发生在一个阶段, 跳过它会积累渐变, 看起来像一个非常不稳定的学习率.
+循环中的每一行都可能藏藏着错误.交叉接收原始逻辑值 (logits),而不是软max输出,因此在损失前调用任何东西.`model(x).softmax()`增强只作用于输入,不作用于标签,混合增强 (混合) 除外,它会同时混合二者.`optimizer.zero_grad()`跳过它会积累梯度,看起来像学习率极不稳定.
 
-### 交叉,和软max
+### 交叉、逻辑值与软max(跨入,逻辑和软max)
 
-一个分类器产生`C`应用软max将它们转化为概率分布:
+分类器对每张图像输出`C`个数值,称为逻辑值 (logits) ∙ 应用软max 后,它们变成概率分布:
 
-```
-softmax(z)_i = exp(z_i) / sum_j exp(z_j)
-```
-
-交叉透量测量正确类的负记录概率:
-
-```
-CE(z, y) = -log( softmax(z)_y )
-        = -z_y + log( sum_j exp(z_j) )
+```math
+\mathop{\mathrm{softmax}}(z)_i = \frac{\exp(z_i)}{\sum_j \exp(z_j)}
 ```
 
-右边的表格是数值稳定的表格 (log-sum-exp).`nn.CrossEntropyLoss`软max+NLL在一个操作中合并并并直接取原始的logits. 应用软max自己首先几乎总是一个错误.
+交叉(跨) 衡量正确类别概率的负对数:
 
-### 为什么增强效果
-
-对于转换 (从重量共享) 的 CNN 有诱导偏见,但没有内置的变化,即作物,翻转,颜色的震惊或.教导它这些变化的唯一方法是向它展示它们的像素.训练过程中的每一次随机转变都是说:"这两个图像都有相同的标签;学习忽略差异的特征.
-
-```
-Original crop:  "dog facing left"
-Flip:           "dog facing right"       <- same label, different pixels
-Rotate(+15):    "dog, slight tilt"
-Colour jitter:  "dog in warmer light"
-RandomErasing:  "dog with patch missing"
+```math
+\begin{aligned}
+\mathrm{CE}(z, y) &= -\log\left( \mathop{\mathrm{softmax}}(z)_y \right) \\
+&= -z_y + \log\left( \sum_j \exp(z_j) \right)
+\end{aligned}
 ```
 
-规则:增强必须保留标签.一个数字上的切割和旋转可以将"6"转换为 "9";对于该数据集,您使用较小的旋转范围,并选择尊重数字特定的不变的增强.
+右侧形式具有数值稳定性,即对数指数和(Log-sum-exp) ・PyTorch 的 `nn.CrossEntropyLoss`将软max 与负对数似然 (Negative Log-Likelihood,NLL) 融合为一个操作,直接接收原始逻辑值.$\log(\mathop{\mathrm{softmax}}(\mathop{\mathrm{softmax}}(z)))$没有意义的量.
 
-### 混合和切割混合物
+### 数据增强为何有效 (为什么增强工作)
 
-常见的增强将像素转化,但保持标签的热度.**Mixup**其他**cutmix**通过插入两者来打破这一点.
+由于权重共享,CNN与平移归纳偏移有关,但没有内置的剪裁,翻转,颜色动或遮不变性.教会它这些不变性的唯一方法,是展示这些变化的像素.
 
 ```
-Mixup:
+原始裁剪：      “朝左的狗”
+翻转：          “朝右的狗”                <- 相同标签，不同像素
+旋转(+15)：     “略微倾斜的狗”
+颜色抖动：      “暖光下的狗”
+随机擦除：      “缺少一块区域的狗”
+```
+
+规则是:增强必须保持标签不变.对数字进行随机遮 (Cut-out) 或旋转,可能把6变成9;因此,对此类数据集应使用较小的旋转范围,并选择符合数字特征的不变增强.
+
+### 混合增强与区域混合(混合和切割混合)
+
+通常增强改变像素,但保留独热标签(一热标签)**混合增强（Mixup）**和**区域混合（Cutmix）**通过同时插入值输入和标签,打破这一做法.
+
+```
+混合增强（Mixup）：
   lambda ~ Beta(a, a)
   x = lambda * x_i + (1 - lambda) * x_j
   y = lambda * y_i + (1 - lambda) * y_j
 
-Cutmix:
-  paste a random rectangle of x_j into x_i
-  y = area-weighted mix of y_i and y_j
+区域混合（Cutmix）：
+  将 x_j 的随机矩形区域粘贴到 x_i 中
+  y = 按面积加权混合 y_i 和 y_j
 ```
 
-模型停止记忆尖的单热目标,并学习间隔. 训练损失增加,测试精度增加. 这是任何分类器的唯一最便宜的强度升级.
+它的作用在于:模型不再是记忆尖的独热目标,而是学习在类间插值.
 
-### 标签滑滑
+### 标签平滑(标签滑滑)
 
-的表哥,而不是训练`[0, 0, 1, 0, 0]`列车对抗`[eps/C, eps/C, 1-eps, eps/C, eps/C]`为了一个小的`eps`模型不会产生任意尖的位,并且几乎没有成本地提高校准.`nn.CrossEntropyLoss(label_smoothing=0.1)`自PyTorch 1.10以来.
+这就是混的近亲.`[0, 0, 1, 0, 0]`为了目标,而用更小的.`eps`其他类型:`[eps/C, eps/C, 1-eps+eps/C, eps/C, eps/C]`为了训练目标,将与平均分布混合,因此总和仍然为1) ・它防止模型产生任意尖的逻辑值,几乎没有增加的成本就能改善校准.`nn.CrossEntropyLoss(label_smoothing=0.1)`,我知道.
 
-### 超出准确性的评估
+### 准确率之外的评估 (超出准确度的评估)
 
-总的来说,一个90-10的二进制分类器总是预测大多数类的分数是90%.
+总体准确率会掩盖类别不平衡. 在类别比例为9010的二分类任务中,总体预测多数类也能获得90%──以下工具才能揭示实际情况:
 
-- **Per-class accuracy**每类一个数字;立即出现低绩效类别.
-- **Confusion matrix** C x C 格格,行 i col j = 预测的真实类 i 的数量为类 j; 横向是正确的,外横向是您的模型居住的地方.
-- **Top-1 / Top-5**是否正确的类型在前1或前5个预测中;对ImageNet来说,前5个是重要的,因为"诺威奇特里耶尔"与"诺福克特里耶尔"等类型是真正模糊的.
-- **Calibration (ECE)**0.8的可靠性预测 80% 的时间是否正确?现代网络系统上过于安全;通过温度缩小或标签平滑来解决.
+- **逐类别准确率（Per-class accuracy）**类别:每类数值,立即暴露表现不佳的类别
+- **混淆矩阵（Confusion matrix）**其他:$C \times C$网格,第 $i$行第 $j$列表示真实类别 $i$被预测为类别$j$对于角线表示正确预测,非对角线揭示模型的问题.
+- **首选 / 前五准确率（Top-1 / Top-5）**图像网的前五个预测中是否确实存在; 图像网的前五个预测中是否确实很重要,因为这些类别确实很难区分.
+- **校准与期望校准误差（Expected Calibration Error，ECE）**现在,我们已经开始使用了这个技术,我们已经开始使用了它.
 
 ```figure
 receptive-field
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:确定性合成数据集
+### 第1步:确定性合成数据集 (第1步:确定性合成数据集)
 
-为了使这门课程能够复制和快速,我们构建了一个合成数据集,看起来像CIFAR  32x32 RGB图像,具有类型特定的结构,模型必须学习.
+为了使本课程可复现且运行快速,我们构建类似于CIFAR的合成数据集:32x32 RGB图像,包含模型必须学习的类型有结构──完全相同的流水线无需修改即可用于真实CIFAR-10──
 
 ```python
 import numpy as np
@@ -165,11 +167,11 @@ class ArrayDataset(Dataset):
         return img, int(self.Y[i])
 ```
 
-每个类别都会有自己的颜色调色和频率模式,加上高斯噪音,迫使模型学习信号而不是记忆像素.
+每类都有自己的配色和频率模式,再加入高音噪音,迫使模型学习信号而不是记忆像素.
 
-### 标准化和增强
+### 第2步:归一化与增强 (步骤2:正常化和增强)
 
-两种变化,每个视觉管道都有.
+每个视频流线都有两种变化.
 
 ```python
 def standardize(mean, std):
@@ -206,11 +208,11 @@ def compose(*fns):
     return _fn
 ```
 
-放映板在收获之前,而不是零板,因为黑色边界是模型将学会以无用的方式忽略的信号.
+剪裁前使用反射填充,而不是补充零,因为黑边框是一种让模型无益学习忽略其信号.
 
-### 步骤3:混合
+### 第3步:混合增强 (步骤3:混合)
 
-混合了训练阶段内的两个图像和两个标签. 作为一批转换,所以它住在前进的传递旁边而不是数据集内部.
+在训练阶段内部混合两张图像和两个标签.
 
 ```python
 def mixup_batch(x, y, num_classes, alpha=0.2):
@@ -229,11 +231,11 @@ def soft_cross_entropy(logits, soft_targets):
     return -(soft_targets * log_probs).sum(dim=-1).mean()
 ```
 
-`soft_cross_entropy`目标是完全单热的时,它降低到通常的单热情况.
+`soft_cross_entropy`标签的分布是针对软标签的交叉──当目标恰好为独热标签时,它会退化为通常的独热形态──
 
-### 步骤4:训练循环
+### 第4步:训练循环 (步骤4)
 
-完整的食谱:一个通过数据,每批次的梯度,每期的时间表.
+完整配方:遍历一遍数据,每批次计算一次梯度,每轮一次更新调度器――
 
 ```python
 import torch
@@ -287,17 +289,17 @@ def evaluate(model, loader, device, num_classes):
     return loss_sum / total, correct / total, cm
 ```
 
-每次写训练循环时,你检查的五种不变:
+每次编写训练循环,都要检查五项不变量:
 
-1. `model.train()`在培训之前,`model.eval()`在评估之前,  转移退出和批量规范行为.
-2. `.zero_grad()`在之前`.backward()`现在,我们要去.
-3. `.item()`没有什么能让计算图保持活力.
-4. `@torch.no_grad()`节省记忆和时间,防止微妙的事故.
-5.                                                                                                                                                                                                                                                               
+1. 训练前调用`model.train()`评估前调用`model.eval()`转换随机失活与批批归结的行为.
+2. 在`.backward()`之前调用`.zero_grad()`,我知道.
+3. 累计指标时使用`.item()`避免任何物体继续保留计算图.
+4. 评估时使用`@torch.no_grad()`节省内存和时间,避免隐藏的意外.
+5. 输出最大值索引,结果相同,少一次操作.
 
-### 步骤5: 组合
+### 第五步:组装完整流程 (第五步:把它放在一起)
 
-使用`TinyResNet`根据前一课,训练几个时代,评估.
+使用上一课的`TinyResNet`训练几轮后评估.
 
 ```python
 from main import synthetic_cifar, ArrayDataset
@@ -337,11 +339,11 @@ for epoch in range(10):
           f"train {tr_loss:.3f}/{tr_acc:.3f}  val {va_loss:.3f}/{va_acc:.3f}")
 ```
 
-在合成数据集中,在五个时代内,这种验证准确性几乎达到完美,这就是点:管道正确,模型可以学习可学的东西.
+在合成数据集中,在五轮内就能达到接近完美的验证准确率,这正是目的:证明流水线正确,模型能学到可学习的内容――将数据集转换为真实的CIFAR-10,相同的循环无需修改就能训练到90%左右――
 
-### 步骤 6:阅读混矩阵
+### 第6步:阅读混矩阵(第6步:阅读混矩阵)
 
-只有精度,它永远不会告诉你模型在哪里失败.
+只有看准率永远无法知道模型错在哪里,混矩阵可以.
 
 ```python
 def print_confusion(cm, labels=None):
@@ -365,11 +367,11 @@ _, _, cm = evaluate(model, val_loader, device, 10)
 print_confusion(cm)
 ```
 
-列是真实类,列是预测.在3级到5级之间,一个离线数量的集群意味着模型混了这两个,并为目标数据收集或类型特定增强提供了起点.
+行是真类,列是预测类. 类 3 和 5 之间聚集的非对角线数,说明模型混合了这两类,为针对性数据采集或类的专用增强提供了起点.
 
-## 用它
+## 实际应用 (使用它)
 
-`torchvision`对于真正的CIFAR-10来说,全线是四条线加上训练循环.
+`torchvision`对于真实CIFAR-10来说,完整流水线只需要四行加一个训练循环.
 
 ```python
 from torchvision.datasets import CIFAR10
@@ -389,37 +391,37 @@ train_ds = CIFAR10(root="./data", train=True,  download=True, transform=train_tf
 val_ds   = CIFAR10(root="./data", train=False, download=True, transform=eval_tf)
 ```
 
-值得注意的是,平均/STD是**dataset-specific**计算在CIFAR-10训练集,而不是ImageNet,反射板是社区默认的作物政策.
+注意两点:平均值和标准差是**数据集专用的**图像网上计算而不是图像网上计算;反射填充则是社区默认的剪裁策略.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
+本课产出:
 
-- `outputs/prompt-classifier-pipeline-auditor.md`一个提示,检查了上述五种变量的训练脚本,并发现了第一个违规行为.
-- `outputs/skill-classification-diagnostics.md`一个技能,在一个混矩阵和一个类名单的情况下,总结每个类的失败并提出最具影响力的解决方案.
+- `outputs/prompt-classifier-pipeline-auditor.md`根据上述五项不变量审计训练脚本,并指出首个违规项的提示词:
+- `outputs/skill-classification-diagnostics.md`给定混矩阵和类别名称列表,总结各类问题,并提出影响最大的修复建议的技能.
 
-## 运动
+## 练习(练习)
 
-1. **(Easy)**根据合成数据集,在5个时代中,使用和无混合的模型进行训练. 两者都进行了训练. 解释为什么与混合的训练损失更高,但对验证的精度相似或更好.
-2. **(Medium)**执行切割  在每个训练图像中零出一个随机8x8平方 并运行一个除除算与没有增长,hflip+crop,hflip+crop+cutout,hflip+crop+mixup. 报告每个图像的精度.
-3. **(Hard)**建立一个CIFAR-100管道 (100类,相同输入尺寸) 并将ResNet-34训练运行在公布的准确度的1%内复制. 额外:扫描三个学习率和两个减重,登录到本地CSV,生成最终的混矩阵-顶部混表.
+1. **（简单）**在合成数据集中,分别启用和禁用混合,训练相同模型五轮次――绘制两者的训练与验证损失――解释为什么启用混合时训练损失更高,验证准确率更接近或更好――
+2. **（中等）**实现切割:在每张训练图像上随时选择一个8x8 方块置零;;进行消融比较:不增强;水平翻转加剪;水平翻转加剪; 切割;水平翻转加剪; 混合物;; 报告各配置的验证准确率;;
+3. **（困难）**构建CIFAR-100流水线(100类,相同输入尺寸),重现一次ResNet-34 训练,将准确率与公开结果差距控制在1%以内.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Logits | "Raw outputs" | The pre-softmax vector of C numbers per image; cross-entropy expects these, not softmaxed values |
-| Cross-entropy | "The loss" | Negative log-probability of the correct class; combines log-softmax and NLL in one stable op |
-| DataLoader | "The batcher" | Wraps a dataset with shuffling, batching, and (optional) multi-worker loading; gets blamed for half of training bugs |
-| Augmentation | "Random transforms" | Any pixel-level transform at training time that preserves the label; teaches invariances the CNN does not have natively |
-| Mixup / Cutmix | "Mix two images" | Blend both inputs and labels so the classifier learns smooth interpolations instead of hard boundaries |
-| Label smoothing | "Softer targets" | Replace one-hot with (1-eps, eps/(C-1), ...); improves calibration and slightly boosts accuracy |
-| Top-k accuracy | "Top-5" | The correct class is in the k highest-probability predictions; used on datasets with genuinely ambiguous classes |
-| Confusion matrix | "Where errors live" | C x C table where entry (i, j) counts images of true class i predicted as j; diagonal is right, off-diagonal tells you what to fix |
+| 逻辑值（Logits） | “原始输出” | 每张图像在 softmax 前的 C 维向量；交叉熵需要它，而不是经过 softmax 的值 |
+| 交叉熵（Cross-entropy） | “损失” | 正确类别概率的负对数；将 log-softmax 和 NLL 合并为一次稳定运算 |
+| 数据加载器（DataLoader） | “批次生成器” | 为数据集封装打乱、分批和可选的多进程加载；半数训练错误常被归咎于它 |
+| 数据增强（Augmentation） | “随机变换” | 训练时保持标签不变的任意像素级变换，教会 CNN 本来不具备的不变性 |
+| 混合增强 / 区域混合（Mixup / Cutmix） | “混合两张图像” | 同时混合输入和标签，让分类器学习平滑插值而非硬边界 |
+| 标签平滑（Label smoothing） | “更软的目标” | 用 (1-eps+eps/C, eps/C, ...) 替代独热标签，改善校准并略微提高准确率 |
+| 前 k 准确率（Top-k accuracy） | “Top-5” | 正确类别在概率最高的 k 个预测中；用于存在真正模糊类别的数据集 |
+| 混淆矩阵（Confusion matrix） | “错误所在” | C x C 表，(i, j) 统计真实类别 i 被预测为 j 的图像数；对角线正确，非对角线指出应修复什么 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [CS231n: Training Neural Networks](https://cs231n.github.io/neural-networks-3/) 仍然是单页的训练管道最清晰的巡回
-- [Bag of Tricks for Image Classification (He et al., 2019)](https://arxiv.org/abs/1812.01187)每一个小技巧,总共增加3~4%的ResNet精度
-- [mixup: Beyond Empirical Risk Minimization (Zhang et al., 2017)](https://arxiv.org/abs/1710.09412)原始混合论文;三个页的理论加上令人信服的实验
-- [Why temperature scaling matters (Guo et al., 2017)](https://arxiv.org/abs/1706.04599)证明现代网络是错误校准的,并用一个尺度参数来固定它
+- [CS231n：训练神经网络](https://cs231n.github.io/neural-networks-3/)现在还有一个单页的解读
+- [图像分类技巧集（He 等，2019）](https://arxiv.org/abs/1812.01187)通过这些小技巧,ResNet可以提高ImageNet的准确率3~4%.
+- [mixup：超越经验风险最小化（Zhang 等，2017）](https://arxiv.org/abs/1710.09412)混合原始论文,三页理论加上有说服力的实验
+- [温度缩放为何重要（Guo 等，2017）](https://arxiv.org/abs/1706.04599)证明现代网络校准不佳,并用标量参数解决问题论文

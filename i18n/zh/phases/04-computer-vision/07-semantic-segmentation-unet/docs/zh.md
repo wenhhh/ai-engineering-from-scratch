@@ -1,149 +1,151 @@
-# 语义分类 U-Net
+# 语义分割:U-Net(语义分类 U-Net)
 
-> 细分是每个像素的分类. U-Net通过将下样式编码器与上样式解码器结合起来,并将它们连接连接.
+> 分分是对每个像素分类进行分分类.U-Net将下采样编码器与上采样解码器配对,并将两者之间加入跳跃连接,使这一任务实现.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 03 (CNNs), Phase 4 Lesson 04 (Image Classification)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 03 课（卷积神经网络），阶段 4 第 04 课（图像分类）
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 区分语义,实例和全观分区,并为给定的问题选择正确的任务
-- 在 PyTorch 中从零开始构建一个 U-Net,使用编码块,瓶,转换转换的解码器,并跳过连接
-- 实现像素式交叉透,子损失,以及医疗和工业分区的当前默认的组合损失
-- 阅读各类的IoU和Dice指标,诊断是否来自小物体回忆,边界精度或类的失衡
+- 区分语义分类、实例分类和全景分类,为给定问题选择正确任务
+- 用 PyTorch 从零构建U-Net,包含编码器模块、瓶、带转置卷积的解码器和跳跃连接
+- 实现分化交叉、Dice 损失,以及医学和工业分区当前默认使用的组合损失
+- 阅读各类IU与指标,诊断低分源自小目标召回率、边界精度还是类别不平衡
 
-## 问题
+## 问题问题问题
 
-分类输出每张图像一个标签.检测输出每张图像一手几个框. 分类输出每像素一个标签.`H x W`输出是形状子`H x W`它们是`H x W x N_instances`预测每幅图像数百万,而不是一个.
+分类每张图像输出一个标签,检查每张图像输出几个框,分分则每个图像输出一个标签.`H x W`的输入,输出张量形状为`H x W`语义分) 或`H x W x N_instances`图像需要数百万次预测,而不是一次.
 
-细分结构是为什么它支持几乎所有密集预测视觉产品:医疗成像 (瘤面具),自动驾驶 (道路,车道,障碍),卫星 (建筑脚印,作物边界),文件分析 (布局区),机器人 (可抓住区域).这些任务都不能通过将盒子围绕物体解决;它们需要精确的模样.
+这种结构使得几乎所有密集预测视觉产品都得到了分支:医学成像中的瘤掩护,自动驾驶的道路,车道和障碍物,卫星图像中的建筑轮和农田边界,文档解析中的布局区域以及机器中的可抓取区域. 这些任务不能仅仅靠物体绘制一个框,而是需要精确轮.
 
-建筑问题很简单,而难以解决:您需要网络同时看到图像的全球背景 (这是什么样的场景) 和本地像素细节 (正确的是哪个像素是道路与路面).标准的CNN空间压缩以获得背景,这会丢弃细节.U-Net是设计得到了这两者.
+架构问题说起来简单,解决起来并不简单:网络必须同时看到图像的全局下文,即这是什么场景,以及局部像素细节,即哪个像素是车道,哪个是人道.
 
-## 概念
+## 概念:概念
 
-### 语义与实例与全观
+### 语义、实例与全景分割(语义与实例与全观)
 
 ```mermaid
 flowchart LR
-    IN["Input image"] --> SEM["Semantic<br/>(pixel → class)"]
-    IN --> INS["Instance<br/>(pixel → object id,<br/>only foreground classes)"]
-    IN --> PAN["Panoptic<br/>(every pixel → class + id)"]
+    IN["输入图像"] --> SEM["语义分割<br/>（像素 → 类别）"]
+    IN --> INS["实例分割<br/>（像素 → 物体 ID，<br/>仅前景类别）"]
+    IN --> PAN["全景分割<br/>（每个像素 → 类别 + ID）"]
 
     style SEM fill:#dbeafe,stroke:#2563eb
     style INS fill:#fef3c7,stroke:#d97706
     style PAN fill:#dcfce7,stroke:#16a34a
 ```
 
-- **Semantic**这里写着:"这像素是道路,那像素是汽车".
-- **Instance**无视背景的东西 ("东西" = 天空,道路,草).
-- **Panoptic**每个像素都得到了类标签,每一个实例都得到了独特的ID,
+- **语义分割（Semantic segmentation）**这是一个道路,那个是一个汽车.
+- **实例分割（Instance segmentation）**这是一个3号车,那个是一个5号车.
+- **全景分割（Panoptic segmentation）**统一二者:每个像素都有类别标签,每个实例都有唯一的ID,背景区域和可数的物体都被分开.
 
-接下来的课程 (面具R-CNN) 涵盖实例.
+本课讲语义分割,下一课 面具R-CNN 讲实例分割――
 
-### 网络形状
+### 网络结构 (U-Net的形状)
 
 ```mermaid
 flowchart LR
-    subgraph ENC["Encoder (contracting)"]
+    subgraph ENC["编码器（收缩）"]
         E1["64<br/>H x W"] --> E2["128<br/>H/2 x W/2"]
         E2 --> E3["256<br/>H/4 x W/4"]
         E3 --> E4["512<br/>H/8 x W/8"]
     end
-    subgraph BOT["Bottleneck"]
+    subgraph BOT["瓶颈"]
         B1["1024<br/>H/16 x W/16"]
     end
-    subgraph DEC["Decoder (expanding)"]
+    subgraph DEC["解码器（扩张）"]
         D4["512<br/>H/8 x W/8"] --> D3["256<br/>H/4 x W/4"]
         D3 --> D2["128<br/>H/2 x W/2"]
         D2 --> D1["64<br/>H x W"]
     end
     E4 --> B1 --> D4
-    E1 -. skip .-> D1
-    E2 -. skip .-> D2
-    E3 -. skip .-> D3
-    E4 -. skip .-> D4
-    D1 --> OUT["1x1 conv<br/>classes"]
+    E1 -. 跳跃连接 .-> D1
+    E2 -. 跳跃连接 .-> D2
+    E3 -. 跳跃连接 .-> D3
+    E4 -. 跳跃连接 .-> D4
+    D1 --> OUT["1x1 卷积<br/>类别"]
 
     style ENC fill:#dbeafe,stroke:#2563eb
     style BOT fill:#fef3c7,stroke:#d97706
     style DEC fill:#dcfce7,stroke:#16a34a
 ```
 
-编码器将空间分辨率减半四倍,并翻倍频道. 解码器逆转:空间分辨率翻倍四倍,并翻倍频道. 跳转连接连接,每个分辨率都与解码器功能相匹配. 最后的1x1 conv地图`64 -> num_classes`在完全的分辨率下.
+编码器四次将空间分辨率减半,并将通道数翻倍――解码器反向操作:四次将空间分辨率翻倍,并将通道数减半――跳跃连接在每个分辨率上,将对应编码器特征和解码器特征拼接――最后的1x1卷积在完整分辨率下完成`64 -> num_classes`映射──
 
-由于该系统在下降过程中无法准确地定位边缘,因为该信息被压缩到编码器中. 编码器将高分辨率的功能映射到下降过程中计算的编码器. 编码器的功能是通过编码器进行编码.
+跳跃连接不可缺少,是因为解码器试图输出像素级预测,此前只看到很小的特征图.没有跳跃连接,它无法确定位边缘,因为这些信息已经被编码器中压缩.
 
-### 转换与双线上样本
+### 转置卷积与双线性上采样 (转置与双线性上采样)
 
-解码器必须扩大空间尺寸.
+解码器必须扩大空间维度,有两种选择:
 
-- **Transposed convolution**(`nn.ConvTranspose2d`) 可学习的上样本.历史U-Net默认. 如果步骤和内核尺寸不均地分开,可以生成棋盘文物.
-- **Bilinear upsample + 3x3 conv**滑的上样本,然后是一个 conv. 较少的文物,较少的参数,现在是现代默认的.
+- **转置卷积（Transposed convolution）**(`nn.ConvTranspose2d`):可学习的上采样,是早期的U-Net默认方案.
+- **双线性上采样加 3x3 卷积（Bilinear upsample + 3x3 conv）**首先平滑上采样,再接卷积──伪影和参数更少,已成为现代默认方案──
 
-对于第一次U-网来说,双线性更安全.
+实际系统中有两种. 首次构建U-Net时,双线性更稳定.
 
-### 在像素格格子上交叉透
+### 像素网格上的交叉(在像素格格上的交叉)
 
-对于C类的语义分类,模型输出是`(N, C, H, W)`目标是`(N, H, W)`交叉透与分类案例相同,只应在每个空间位置上应用:
+对于$C$类语义分,模型输出为`(N, C, H, W)`目标为包含整数类别的ID`(N, H, W)`交叉与分类时相同,只是适用于每个空间位置:
 
-```
-Loss = mean over (n, h, w) of -log( softmax(logits[n, :, h, w])[target[n, h, w]] )
-```
-
-`F.cross_entropy`在 PyTorch 处理这种形状原生.
-
-### 子损失和你为什么需要它
-
-交叉透对待每个像素均等.当一个类别主导框架时,这是错误的 (医学成像:99%背景,1%瘤).网络可以通过在任何地方预测背景来获得99%的准确度,但仍然是无用的.
-
-子损失通过直接优化预测和真实的面具之间的重叠来解决这一问题:
-
-```
-Dice(p, y) = 2 * sum(p * y) / (sum(p) + sum(y) + epsilon)
-Dice_loss = 1 - Dice
+```math
+\text{Loss} = \mathop{\mathrm{mean}}\limits_{(n, h, w)} \left[ -\log\left( \mathop{\mathrm{softmax}}(\text{logits}[n, :, h, w])[\text{target}[n, h, w]] \right) \right]
 ```
 
-在哪里`p`是一个类的sigmoid/softmax概率地图,`y`由于它是基于比例的,类失衡是无关紧要的.
+皮托尔奇的`F.cross_entropy`原生支持该形状,无需重塑.
 
-实际上,使用**combined loss**其他:
+### 子损失及其必要性
 
+交叉平等对待每个图像. 当某种类型占据绝大多数画面时,这不合适,例如医学成像中99%的背景,1%的瘤.
+
+子 损失直接优化预测掩码与真实掩码的重叠,解决这个问题:
+
+```math
+\begin{aligned}
+\mathop{\mathrm{Dice}}(p, y) &= \frac{2 \sum (p \cdot y)}{\sum p + \sum y + \epsilon} \\
+\text{Dice}_{\text{loss}} &= 1 - \text{Dice}
+\end{aligned}
 ```
-L = L_cross_entropy + lambda * L_dice       (lambda ~ 1)
+
+其中`p`是某类的sigmoid/softmax概率图,`y`只有完全重叠时损失才为零. 因为基于比例,类别不平衡不会影响它.
+
+实践中使用**组合损失（Combined loss）**其他:
+
+```math
+L = L_{\text{cross\_entropy}} + \lambda \cdot L_{\text{dice}} \qquad (\lambda \approx 1)
 ```
 
-交叉透在训练初期提供稳定的梯度; 子将训练的尾巴集中在实际匹配面具形状上. 这种组合是医学图像默认的,并且在任何类失衡的数据集上难以击败.
+交叉在训练早期提供稳定梯度,Dice让训练后期专注于真正匹配的掩码形状――这个组合是医学成像默认方案,在任何类型的不平衡数据集中都很难被超越――
 
-### 评估指标
+### 评估指标 (评估指标)
 
-- **Pixel accuracy**%的像素预测正确. 便宜. 由于分类的准确性而被破坏在不平衡的数据上.
-- **IoU per class**每个类面具的工会交叉;各类间平均值 = mIoU.
-- **Dice (F1 on pixels)**类似于IU;`Dice = 2 * IoU / (1 + IoU)`医疗成像更喜欢Days,驾驶社区更喜欢IoU;它们是单调的关系.
-- **Boundary F1**测量预测边界与地面真相边界有多近,即使是小变量也会受到惩罚.
+- **像素准确率（Pixel accuracy）**预测正确的像素百分比,计算便宜.
+- **逐类别交并比（IoU per class）**根据类别要求平均得到的数量.
+- **Dice，像素上的 F1**类似于:与IU$\text{Dice} = 2 \cdot \text{IoU} / (1 + \text{IoU})$△医学成像更常用 Dice,自动驾驶社区更常用 IoU,二者单调相关。
+- **边界 F1（Boundary F1）**测量预测边界与真实边界的接近程度,即使小偏移也会受到惩罚.
 
-平均平均平均平均平均每班人15%而其他9班人85%
+应报告一类一类的情况,而不是仅仅是一类的情况.
 
-### 输入分辨率交易
+### 输入分辨率取舍(输入分辨率交易)
 
-医疗图像通常是512x512或1024x1024.自动驾驶作物是2048x1024. U-Net的内存成本与`H * W * C_max`通过1024x1024的瓶通道,前进通道已经使用了千兆瓦的VRAM.
+网络编码器四次将分辨率减半,因此只有当输入尺寸被 16 整除时,跳连接才能精确对齐;其他尺寸需要填充或在采用模块上进行调整.`H * W * C_max`增长;1024x1024 输入配 1024 瓶通道时,仅前向传播就占据了数 GB 显存量.
 
-两种标准解决方案:
-1. 入口处理 256x256 ,覆盖和接.
-2. 取代瓶用扩展的卷曲,保持空间分辨率更高,但扩大接收场 (DeepLab家族).
+两种标准应对方式:
+1. 将输入分块,处理相互叠加的256x256块图,再拼写.
+2. 用空洞卷积 (Dilated Convolusion) 替换瓶,同时保持更高空间分辨率,扩大感受野,例如DeepLab家族──
 
-对于第一款模型,一个256x256输入器,具有64通道基线U-Net,可以舒适地使用8GB的VRAM.
+首个模型使用了256x256的输入和基础通道数为64个U-Net,在8GB的显存储上即可顺训练.
 
 ```figure
 segmentation-flood
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:编码器封锁
+### 第1步:编码器模块(第一步:编码器块)
 
-两个3x3的轮,配合批量标准和ReLU.第一轮改变道数量,第二轮保持它.
+两个3x3卷积分批归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归
 
 ```python
 import torch
@@ -166,9 +168,9 @@ class DoubleConv(nn.Module):
         return self.net(x)
 ```
 
-整个区块都被重复使用.`bias=False`因为BN的beta处理偏见.
+整个网络复用这个模块――设置`bias=False`由于BN的beta 负责偏置.
 
-### 步骤2:下楼和上楼
+### 第2步:下采样与上采样模块(步骤2:下和上的块)
 
 ```python
 class Down(nn.Module):
@@ -197,9 +199,9 @@ class Up(nn.Module):
         return self.conv(x)
 ```
 
-仅用于空间的形状检查 (`shape[-2:]`) 处理不可除16个尺寸的输入;`F.interpolate`完全形状的比较也会引发频道数量差异,这应该是一个大声错误,而不是一个沉默的插曲.
+只检查空间形状`shape[-2:]`),可处理尺寸不能被 16 整除的输入;安全调用 `F.interpolate`道数差异也会触发处理,而通道差异应该显然报错,不应插值.
 
-### 步骤3:U-Net
+### 第3步:U-Net(步骤3:U-Net)
 
 ```python
 class UNet(nn.Module):
@@ -234,9 +236,9 @@ print(f"output: {net(x).shape}")
 print(f"params: {sum(p.numel() for p in net.parameters()):,}")
 ```
 
-输出形状`(1, 2, 256, 256)`与输入量相同的空间大小,`num_classes`道. 约7.7M参数`base=32`现在,我们要去.
+输出形状为`(1, 2, 256, 256)`空间尺寸与输入相同,有`num_classes`个通道.`base=32`时约有7.7万参数.
 
-### 第四步:损失
+### 第4步:损失 (步骤4)
 
 ```python
 def dice_loss(logits, targets, num_classes, eps=1e-6):
@@ -255,9 +257,9 @@ def combined_loss(logits, targets, num_classes, lam=1.0):
     return ce + lam * dc, {"ce": ce.item(), "dice": dc.item()}
 ```
 
-子按类计算,然后平均 (宏子).`eps`防止在不参加批次的类别中以零分为.
+首先, 计算 Dice,再取平均,得到宏平均 Dice.`eps`防止批次中缺失类型导致零零.
 
-### 步骤5:IoU指标
+### 第5步:IoU指标(步骤5:IoU指标)
 
 ```python
 @torch.no_grad()
@@ -273,11 +275,11 @@ def iou_per_class(logits, targets, num_classes):
     return ious
 ```
 
-返回长度C的向量. `nan`                                                                                                                                                                                                                                                              
+返回长度为 C 的向量──`nan`标记批次中缺失类别,计算 mIoU 时不要将它们纳入平均.
 
-### 步骤 6:合成数据集进行端到端验证
+### 第6步:用于端到端验证的合成数据集 (第6步:合成数据集用于端到端验证)
 
-通过彩色背景生成形状,使网络学习形状,而不是像素颜色.
+在彩色背景上生成图形,使网络必须学习形状,而不是像素颜色.
 
 ```python
 import numpy as np
@@ -323,9 +325,9 @@ class SegDataset(Dataset):
         return img, mask
 ```
 
-网络必须学会区分形状.
+三个类别:背景 (0)、圆形 (1)、正方形 (2)──网络必须学会区分形状──
 
-### 步骤7:训练循环
+### 第7步:训练循环 (第7步:训练循环)
 
 ```python
 def train_one_epoch(model, loader, optimizer, device, num_classes):
@@ -345,11 +347,11 @@ def train_one_epoch(model, loader, optimizer, device, num_classes):
     return loss_sum / total, iou_sum / len(loader)
 ```
 
-通过合成数据集进行10-30个时代,并观察mIoU在形状类别上升超过0.9.`nan_to_num(0)`对于每类的精确IOU,按存在和使用量进行面具`torch.nanmean`在评估时间,而不是在这里平均.
+在合成数据集上训练1030轮次,观察形状类别的mIoU超过0.9──注意,`nan_to_num(0)`按批次进行掩码处理,并跨批次使用.`torch.nanmean`而不是直接平均水平.
 
-## 用它
+## 实际应用 (使用它)
 
-用于生产`segmentation_models_pytorch`("smp") 包含任何火视觉或timm脊柱的每个标准细分架构.
+在生产中,`segmentation_models_pytorch`简称SMP) 用任意火视觉或时间 骨干封装各种标准分架构──只需三行:
 
 ```python
 import segmentation_models_pytorch as smp
@@ -362,42 +364,42 @@ model = smp.Unet(
 )
 ```
 
-对于真正的工作来说,也值得知道:
-- **DeepLabV3+**通过扩展的道来取代基于最大池的下样式,使瓶保持分辨率;在卫星和驾驶数据上更快的界限.
-- **SegFormer**转换一个层次变压器的 conv编码器;在许多基准上,目前的SOTA.
-- **Mask2Former**现在,**OneFormer**统一语义,实例和全观分区在一个建筑中.
+实际工作中还值得了解:
+- **DeepLabV3+**采用空洞卷积替代基于最大池化下采样,使瓶保持分辨率;在卫星和驾驶数据上更快处理边界.
+- **SegFormer**用层次化变压器 替换卷积编码器,在许多基准上达到当前最佳水平.
+- **Mask2Former**现在,**OneFormer**用单一架构统一语义,实例和全景分分.
 
-现在,我们要把它们全部换成.`smp`或`transformers`通过相同的数据加载器.
+任何人都可以`smp`或`transformers`中直接替换,并沿着相同的数据加载器.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
+本课产出:
 
-- `outputs/prompt-segmentation-task-picker.md`一个提示,选择语义,实例和泛光分区之间,并为给定的任务命名架构.
-- `outputs/skill-segmentation-mask-inspector.md` 报告类分布,预测面具统计和预测不足或边界模糊的类的技能.
+- `outputs/prompt-segmentation-task-picker.md`为了给定任务选择语义、实例或全景分割,并指出架构的提示词――
+- `outputs/skill-segmentation-mask-inspector.md`报告类别分布,预测掩盖统计,以及预测不足或边界模糊类别的技能.
 
-## 运动
+## 练习(练习)
 
-1. **(Easy)**实施`bce_dice_loss`在合成的二类数据集上,检查当前面为5%的像素时,结合损失比仅 BCE 快得相近.
-2. **(Medium)**取代`nn.Upsample + conv`上区块`nn.ConvTranspose2d`分析和分析,并进行分析,并对象 mIoU.
-3. **(Hard)**采用一个真正的细分数据集 (牛津-IIIT物,城市景观小分区或医学子集)`smp.Unet`报告每类的Iow,并确定哪些类因增加 Dice而受益最大.
+1. **（简单）**为实现前景与背景的二值分类任务`bce_dice_loss`在合成二元交叉 (BCE) 收更快
+2. **（中等）**用`nn.ConvTranspose2d`上采样模块替换`nn.Upsample + conv`模块──在合成数据集上训练两者并比较 mIoU,观察转置卷积版本在哪些位置出现棋盘格伪图──
+3. **（困难）**使用真实分类数据集,例如牛津-IIIT 物,城市景观 小型分分分或医学子集,将U-Net 训练到与`smp.Unet`参考结果相差不超过2个 IOU 百分点.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Semantic segmentation | "Label every pixel" | Per-pixel classification into C classes; instances of the same class merge |
-| Instance segmentation | "Label every object" | Separates distinct instances of the same class; foreground-only |
-| Panoptic segmentation | "Semantic + instance" | Every pixel gets a class; every thing instance also gets a unique id |
-| Skip connection | "U-Net bridge" | Concatenation of encoder features into matching-resolution decoder features; preserves high-frequency detail |
-| Transposed conv | "Deconvolution" | Learnable upsampling; can produce checkerboard artifacts |
-| Dice loss | "Overlap loss" | 1 - 2|A ∩ B| / (|A| + |B|); optimises mask overlap directly and is robust to class imbalance |
-| mIoU | "Mean intersection over union" | Average IoU across classes; the community-standard metric for segmentation |
-| Boundary F1 | "Boundary accuracy" | F1 score computed on boundary pixels only; matters for precision-critical tasks |
+| 语义分割（Semantic segmentation） | “标记每个像素” | 逐像素分为 C 类，同类实例会合并 |
+| 实例分割（Instance segmentation） | “标记每个物体” | 区分同类中的不同实例，只处理前景 |
+| 全景分割（Panoptic segmentation） | “语义加实例” | 每个像素有类别，每个可数物体实例还有唯一 ID |
+| 跳跃连接（Skip connection） | “U-Net 桥梁” | 将编码器特征拼接到对应分辨率的解码器特征中，保留高频细节 |
+| 转置卷积（Transposed conv） | “反卷积” | 可学习上采样，可能产生棋盘格伪影 |
+| Dice 损失（Dice loss） | “重叠损失” | 1 - 2|A ∩ B| / (|A| + |B|)；直接优化掩码重叠，对类别不平衡稳健 |
+| 平均交并比（Mean Intersection over Union，mIoU） | “交并比的平均值” | 跨类别平均 IoU，是分割社区标准指标 |
+| 边界 F1（Boundary F1） | “边界准确率” | 仅在边界像素上计算的 F1，对精度关键任务很重要 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [U-Net: Convolutional Networks for Biomedical Image Segmentation (Ronneberger et al., 2015)](https://arxiv.org/abs/1505.04597)原始纸;每个人复制的图片在第2页
-- [Fully Convolutional Networks (Long et al., 2015)](https://arxiv.org/abs/1411.4038)第一个使分区成为端到端的卷积问题
-- [segmentation_models_pytorch](https://github.com/qubvel/segmentation_models.pytorch)生产细分的参考;每一个标准架构加上每一个标准损失
-- [Lessons learned from training SOTA segmentation (kaggle.com competitions)](https://www.kaggle.com/code/iafoss/carvana-unet-pytorch)为什么TTA,伪标签和类重量在真实数据上重要
+- [U-Net：用于生物医学图像分割的卷积网络（Ronneberger 等，2015）](https://arxiv.org/abs/1505.04597)文章的内容:
+- [全卷积网络（Long 等，2015）](https://arxiv.org/abs/1411.4038)首次将分变为端到端卷积问题论文
+- [segmentation_models_pytorch 分割模型库](https://github.com/qubvel/segmentation_models.pytorch)产品分类参考,包含各种标准结构和标准损失
+- [iafoss：使用测试时增强的 Unet34 提交（Unet34 submission with TTA，Kaggle notebook）](https://www.kaggle.com/code/iafoss/unet34-submission-tta-0-699-new-public-lb) 在真实图像分区竞赛中为 U-Net 使用测试时增强

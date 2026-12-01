@@ -1,32 +1,32 @@
-# 3D视觉 点云和NeRF
+# 三维视觉:点云与神经辐射场(3D视觉 点云和NeRF)
 
-> 3D视觉有两个种类:点云是传感器的原始输出.NeRF是学习的体积场.
+> 三维视觉有两种形式――点云是传感器的原始输出;神经辐射场是学习的体积场――两者都回答空间中什么东西在哪里──
 
 **Type:** Learn + Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 03 (CNNs), Phase 1 Lesson 12 (Tensor Operations)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 4 第 03 课（卷积神经网络），阶段 1 第 12 课（张量运算）
+**Time:** 约 45 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 区分明确的3D表示 (点云,网格,语xel) 和隐含的3D表示 (签署距离场,NeRF)
-- 了解PointNet的对称函数技巧,使神经网络的变量变异在一个无序的点组上
-- 追踪NeRF前进传输:射线造,体积造,位置编码,MLP密度+颜色头
-- 使用`nerfstudio`或`instant-ngp`预训练式3D重建从一组小的姿势图像
+- 区分显式三维表示 (点云、网格、体素) 与隐式三维表示 (有符号距离场、神经辐射场),理解各自的适用场景
+- 了解PointNet的对称函数技巧,说明它如何让神经网络对无序点集具有变化性
+- 随着神经辐射场的前向过程:光线投射,体染,位置编码,多层感知机密度和颜色输出头
+- 使用 `nerfstudio`或`instant-ngp`基于预训练模型的三维重建,从少量带位姿图像进行
 
-## 问题
+## 问题问题问题
 
-摄像头产生2D图像.LIDAR产生一组无序的3D点.一个结构-从动作管道产生稀疏的3D键点云.NeRF从少数姿势图像中重建整个3D场景.所有这些都是"视觉",但它们都看起来没有像CNN想要的密集子.
+相机产生二维图像──激光雷达(光检测和范围,LIDAR)产生一组无序三维点──运动恢复结构(结构从运动流线产生稀疏三维关键点云──神经辐射场(神经辐射场,NeRF) 从少量带位姿图像重建完整三维场景──这些都属于视觉,但都不需要卷积神经网络(转变神经网络,CNN) 所所所需的密张量──
 
-3D视觉很重要,因为几乎每一个具有高价值的机器人任务都在3D中运行:抓住,避免障碍,导航,AR封闭,捕获3D内容.只了解2D图像的视觉工程师被锁定在最快增长的领域 (AR/VR内容,机器人,自动驾驶堆,基于NeRF的房地产或建筑的3D重建).
+三维视觉之所以重要,是因为几乎所有高价值机器任务都运行在三维空间中:抓取,避难,导航,增强现实,以及房地产或建筑中的NeRF 三维重建.
 
-两个表示以不同的原因占主导地位.点云是传感器免费提供的东西.NeRF和其继任者 (3D高斯的光,神经SDF) 是你要求神经网络学习一个场景时得到的东西.
+两类表示因不同原因占主导地位. 点云是传感器直接提供的数据; NeRF 及其后续方法 (三维高斯、神经有符号距离场) 是让神经网络学习场景后得到的表示.
 
-## 概念
+## 概念:概念
 
-### 点云
+### 点云(点云)
 
-点云是R^3中的 N点的无序集合,可选每个点都有特征 (颜色,强度,正常).
+是$\mathbb{R}^3$中 中$N$个点构成的无序集合,每个点还可附带特征,例如颜色,强度,法向量.
 
 ```
 cloud = [
@@ -37,100 +37,101 @@ cloud = [
 ]
 ```
 
-两个特性使神经网络难以实现:
+没有网格,也没有连接关系.
 
-- **Permutation invariance**输出不得依赖点顺序.
-- **Variable N**单个模型必须处理不同尺寸的云.
+- **置换不变性（Permutation invariance）**输出不能依赖于序列.
+- **可变点数 N（Variable N）**模型必须处理不同大小的点云.
 
-PointNet (Qi et al., 2017) 通过一个想法解决了这两个问题:将共享MLP应用于每个点,然后用对称函数 (最大积分组) 进行聚合.结果是一个不依赖顺序的固定尺寸向量.
+聚合式是一个与顺序无关的固定小量.
 
+```math
+f(P) = \max_{p \in P} \mathop{\mathrm{MLP}}(p)
 ```
-f(P) = max_{p in P} MLP(p)
-```
 
-这就是PointNet的核心.更深层次的变体 (PointNet++,Point Transformer) 增加了层次性样本和本地聚合,但对称函数技巧没有改变.
+这就是PointNet的全部核心.比如PointNet++、Point Transformer等更深层次的变体增加了分层采样和局部聚合,但对称函数技巧保持不变.
 
-### 点网架构
+### 项目项目 架构
 
 ```mermaid
 flowchart LR
-    PTS["N points<br/>(x, y, z)"] --> MLP1["shared MLP<br/>(64, 64)"]
-    MLP1 --> MLP2["shared MLP<br/>(64, 128, 1024)"]
-    MLP2 --> MAX["max pool<br/>(symmetric)"]
-    MAX --> FEAT["global feature<br/>(1024,)"]
-    FEAT --> FC["MLP classifier"]
-    FC --> CLS["class logits"]
+    PTS["N 个点<br/>(x, y, z)"] --> MLP1["共享 MLP<br/>(64, 64)"]
+    MLP1 --> MLP2["共享 MLP<br/>(64, 128, 1024)"]
+    MLP2 --> MAX["最大池化<br/>（对称）"]
+    MAX --> FEAT["全局特征<br/>(1024,)"]
+    FEAT --> FC["MLP 分类器"]
+    FC --> CLS["类别未归一化得分"]
 
     style MLP1 fill:#dbeafe,stroke:#2563eb
     style MAX fill:#fef3c7,stroke:#d97706
     style CLS fill:#dcfce7,stroke:#16a34a
 ```
 
-"共享MLP"是指每个点均独立运行相同的MLP. 实现为效率的点维度1x1 conv.
+共享MLP表示同一个MLP 独立处理每个点――可实现可用沿点维度的1x1卷积实现,提高效率.
 
-### 神经辐射场 (Neural Radiance Fields)
+### 神经辐射场 (神经辐射场)
 
-根据N照片的数据,我们可以重新构建一个3D场景吗?`(x, y, z, viewing_direction)`为了`(density, colour)`通过网络进行光线射线循环.
+根据"新能源"的建议, 美国政府将在2020年提出"能否从N张照片重建三维场景"的建议,并使用一个本身就是场景的神经网络回答.`(x, y, z, viewing_direction)`映射为`(density, colour)`染新视角就是对网络执行光线投射循环.
 
 ```
 NeRF MLP:  (x, y, z, theta, phi) -> (sigma, r, g, b)
 
-To render a pixel (u, v) of a new view:
-  1. Cast a ray from the camera through pixel (u, v)
-  2. Sample points along the ray at distances t_1, t_2, ..., t_N
-  3. Query the MLP at each point
-  4. Composite the colours weighted by (1 - exp(-sigma * dt))
-  5. The sum is the rendered pixel colour
+渲染新视角的像素 (u, v)：
+  1. 从相机经过像素 (u, v) 投射一条光线
+  2. 沿光线在距离 t_1, t_2, ..., t_N 处采样
+  3. 在每个点查询 MLP
+  4. 按 (1 - exp(-sigma * dt)) 加权合成颜色
+  5. 总和即渲染像素的颜色
 ```
 
-输出比较了染的像素与训练照片中的地面真相像素.通过染步骤,后方更新了MLP.没有3D地面真相,没有明确的几何学.
+损失函数比较染像和训练照片中的真值像素――反向传播穿过染步骤,更新MLP――没有三维真值,也没有显式几何;场景存储在MLP权重中――
 
-### 在 NeRF 中定位编码
+### 位置编码 (NeRF 中的位置编码)
 
-尼拉的.`(x, y, z)`由于MLP偏向于低频率,因此不能代表高频率细节.NeRF通过在MLP之前将每个坐标编码为Fourier特征向量来解决这一问题:
+直接输入`(x, y, z)`由于频谱上偏向低频,MLP无法表示高频细节.
 
-```
-gamma(p) = (sin(2^0 pi p), cos(2^0 pi p), sin(2^1 pi p), cos(2^1 pi p), ...)
-```
-
-转换器使用的方法是相同的,并且在扩散时间调节中再次出现 (课 10).没有它,NeRF看起来模糊.
-
-### 量度表现
-
-```
-C(r) = sum_i T_i * (1 - exp(-sigma_i * delta_i)) * c_i
-
-T_i  = exp(- sum_{j<i} sigma_j * delta_j)
-delta_i = t_{i+1} - t_i
+```math
+\gamma(p) = \left(\sin(2^0 \pi p), \cos(2^0 \pi p), \sin(2^1 \pi p), \cos(2^1 \pi p), \ldots\right)
 ```
 
-`T_i`传输率是多少光存活到点i.`(1 - exp(-sigma_i * delta_i))`是点i的度.`c_i`最后一个像素是沿光线的重量总数.
+最多使用 $L=10$个频率级别――这与变压器处理位置的技巧相同,也会再次出现扩散模型的时间条件中――
 
-### 什么替代了NeRF
+### 体染(体量表现)
 
-纯 NeRF 训练速度慢 (小时) 和染速度慢 (每张图片的秒).
+```math
+\begin{aligned}
+C(r) &= \sum_i T_i \left(1 - \exp(-\sigma_i \delta_i)\right) c_i \\[4pt]
+T_i &= \exp\left(-\sum_{j<i} \sigma_j \delta_j\right) \\
+\delta_i &= t_{i+1} - t_i
+\end{aligned}
+```
 
-- **Instant-NGP**(2022) 哈希网编码取代了MLP的位置输入;列车在秒钟内.
-- **Mip-NeRF 360**处理无限场景和反化.
-- **3D Gaussian Splatting**将数百万的3D高斯人取代了体积领域;列车在几分钟内,实时染.目前的生产默认.
+`T_i`是透射率(传输率),表示有多少光到达点$i$,我知道.`(1 - exp(-sigma_i * delta_i))`是点$i$透明度不高.`c_i`颜色.最终的像素是光线的加权和.
 
-几乎2026年每一个真正的NeRF产品都是3D高斯的光.
+### 什么替代了NRF)
 
-### 数据集和基准
+纯NeRF 训练缓慢,需要几小时;染染也慢,每张图像需要几秒钟.
 
-- **ShapeNet** 3D CAD模型的分类和分类为点云.
-- **ScanNet**实在的室内扫描,以进行分类.
-- **KITTI**自动驾驶的户外LIDAR点云.
-- **NeRF Synthetic**现在,**Blended MVS** 视图合成的呈现图像数据集.
-- **Mip-NeRF 360**无限的真实场景.
+- **Instant-NGP**(2022):用哈希网格编码(哈希网格编码) 替换MLP的位置输入,数秒内训练完成──
+- **Mip-NeRF 360**处理无界场景与抗──
+- **三维高斯泼溅（3D Gaussian Splatting）**实际时间染,是当前的生产默认方案.
+
+2026年几乎所有实际的NeRF产品使用的实际都是三维高斯,但理解框架仍然是NeRF.
+
+### 数据集与基准 (数据集和基准)
+
+- **ShapeNet**计算机辅助设计 (CAD) 模型视为点云,进行分类与分类.
+- **ScanNet**为了分开真实室内扫描.
+- **KITTI**用于自动驾驶室外激光雷达点云
+- **NeRF Synthetic**现在,**Blended MVS**图像数据集:用于视角合成的带位姿图像数据集
+- **Mip-NeRF 360**据集:无界真实场景
 
 ```figure
 nerf-rays
 ```
 
-## 建立它
+## 动手构建(建造它)
 
-### 步骤1:PointNet分类器
+### 第1步:PointNet 分类器(第一步:PointNet分类器)
 
 ```python
 import torch
@@ -168,9 +169,9 @@ print(f"output: {net(pts).shape}")
 print(f"params: {sum(p.numel() for p in net.parameters()):,}")
 ```
 
-运行在每云1024点.
+约1.6M参数,每点处理1,024个点.
 
-### 步骤2: 位置编码
+### 第2步:位置编码(步骤2:位置编码)
 
 ```python
 def positional_encoding(x, L=10):
@@ -188,9 +189,9 @@ print(f"input:  {x.shape}")
 print(f"encoded: {y.shape}     # (5, 60)")
 ```
 
-乘以`2^l * pi`它们的频率会逐渐提高.
+乘以`2^l * pi`随着这些变化,
 
-### 步骤3:小 NeRF MLP
+### 第3步:微型NeRF MLP(步骤3:微型NeRF MLP)
 
 ```python
 class TinyNeRF(nn.Module):
@@ -227,9 +228,9 @@ s, c = nerf(x, d)
 print(f"sigma: {s.shape}   rgb: {c.shape}")
 ```
 
-与原始NeRF相比较小 (具有2个深度8MLP干).足以展示建筑.
+与原始NeRF相比,它包含两个深度为8的MLP主干),这个模型很小,但足以展示架构.
 
-### 步骤4:沿光线进行体积成像
+### 第4步:沿光线进行体染 (第4步:沿光线进行体染)
 
 ```python
 def volumetric_render(sigma, rgb, t_vals):
@@ -256,47 +257,47 @@ print(f"rendered colour: {rendered.tolist()}")
 print(f"depth:           {depth.item():.2f}")
 ```
 
-一个光线,64个样本,复合到一个RGB像素和深度.
+一条光线、64个采样点,合成一个RGB像素和一个深度值.
 
-## 用它
+## 实际使用(使用它)
 
-为了真正的工作:
+实际工作可使用:
 
-- `nerfstudio`目前的NeRF/Instant-NGP/Gaussian Splatting参考库.命令行加上网页浏览器.
-- `pytorch3d`可分化染,点云工具,网页操作.
-- `open3d`点云处理,注册,可视化.
+- `nerfstudio`现在的NeRF/即时NGP/高斯的参考库,提供命令行与网页查看器.
+- `pytorch3d`微染、点云工具和网格操作──
+- `open3d`处理,配准和可视化.
 
-对于部署,3D高斯式光器已大大取代纯 NeRF,因为它使其速度快100倍.重建质量可比较.
+部署中,三维高斯基本取代了纯 NeRF,因为它的传播速度快100倍,重建质量相当.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
+本课产出:
 
-- `outputs/prompt-3d-task-router.md`基于任务和输入数据,一个提示将其引导到正确的3D表示 (点云,网格,语音,NeRF,高斯)
-- `outputs/skill-point-cloud-loader.md`写PyTorch的技能`Dataset`对于 .ply / .pcd / .xyz文件,正常的标准化,中心化和点样本.
+- `outputs/prompt-3d-task-router.md`根据任务与输入数据选择合适三维表示:
+- `outputs/skill-point-cloud-loader.md`:为 .ply / .pcd / .xyz 文件编写 PyTorch `Dataset`实际上,这些技能是为了实现统一,集中化和点采样.
 
-## 运动
+## 练习(练习)
 
-1. **(Easy)**显示PointNet是变量不变的:运行相同的云两次,一次是混合点. 检查输出均等到浮点噪音.
-2. **(Medium)**实现最小射线生成函数,鉴于相机内在性和姿势,为每一个H x W图像的像素产生射线起源和方向.
-3. **(Hard)**训练一个TinyNeRF在合成数据集上呈现色立方体的视图 (通过可分化呈现或简单的射线追踪器生成).报告在1,10和100期的呈现损失.该模型在哪个时代产生可识别的视图?
+1. **（简单）**展示PointNet的置换不变性:将同一点云运行两次,其中一次打乱点的顺序――验证除浮点误差外,输出完全相同――
+2. **（中等）**实现最小光源函数,给定相机内参与位姿,为 H x W 图像的每个像素产生光源点和方向.
+3. **（困难）**使用彩色立方形染色视图的合成数据集训练TinyNeRF,数据由可微染或简单光线追踪器生成.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Point cloud | "3D points from LIDAR" | Unordered set of (x, y, z) + optional features per point |
-| PointNet | "First neural net on point clouds" | Shared MLP per point + symmetric (max) pool; permutation-invariant by construction |
-| NeRF | "MLP that is the scene" | Network mapping (x, y, z, dir) to (density, colour); rendered by ray casting |
-| Positional encoding | "Fourier features" | Encode each coordinate into sin/cos at multiple frequencies to overcome MLP low-frequency bias |
-| Volumetric rendering | "Ray integration" | Composite samples along a ray into a single pixel using transmittance and alpha |
-| Instant-NGP | "Hash-grid NeRF" | Replaces NeRF's coordinate MLP with a multi-resolution hash grid; 100-1000x faster |
-| 3D Gaussian splatting | "Millions of Gaussians" | Scene = collection of 3D Gaussians; renders in real time, trains in minutes |
-| SDF | "Signed distance field" | Function returning signed distance to the nearest surface; another implicit representation |
+| 点云（Point cloud） | “激光雷达的三维点” | 无序的 (x, y, z) 集合，每点可附带特征 |
+| PointNet | “首个处理点云的神经网络” | 逐点共享 MLP 加对称的最大池化，结构上保证置换不变性 |
+| 神经辐射场（NeRF） | “MLP 就是场景” | 将 (x, y, z, dir) 映射到 (density, colour) 的网络，通过光线投射渲染 |
+| 位置编码（Positional encoding） | “傅里叶特征” | 将每个坐标编码为多个频率的 sin/cos，克服 MLP 的低频偏置 |
+| 体渲染（Volumetric rendering） | “光线积分” | 使用透射率与 alpha，将沿光线的样本合成为单个像素 |
+| Instant-NGP | “哈希网格 NeRF” | 用多分辨率哈希网格替换 NeRF 的坐标 MLP，速度快 100-1000 倍 |
+| 三维高斯泼溅（3D Gaussian splatting） | “数百万个高斯” | 场景等于三维高斯集合，实时渲染、数分钟训练 |
+| 有符号距离场（Signed Distance Field，SDF） | “带符号的距离场” | 返回到最近表面有符号距离的函数，是另一类隐式表示 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [PointNet (Qi et al., 2017)](https://arxiv.org/abs/1612.00593)变量变量分类器
-- [NeRF (Mildenhall et al., 2020)](https://arxiv.org/abs/2003.08934)使3D复制照片成为神经网络问题
-- [Instant-NGP (Müller et al., 2022)](https://arxiv.org/abs/2201.05989)哈希网,加快1000倍
-- [3D Gaussian Splatting (Kerbl et al., 2023)](https://arxiv.org/abs/2308.04079)在生产中取代NeRF的架构
+- [PointNet（Qi 等，2017）](https://arxiv.org/abs/1612.00593)具有置换不变性的分类器
+- [NeRF（Mildenhall 等，2020）](https://arxiv.org/abs/2003.08934)将照片三维重建转化为神经网络问题论文
+- [Instant-NGP（Müller 等，2022）](https://arxiv.org/abs/2201.05989), , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,
+- [三维高斯泼溅（Kerbl 等，2023）](https://arxiv.org/abs/2308.04079)在生产环境中取代NeRF的架构

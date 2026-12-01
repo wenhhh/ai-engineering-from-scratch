@@ -1,43 +1,43 @@
-# 稳定扩散 建筑和精细调节
+# 稳定扩散:架构与微调(稳定扩散 建筑和细节调整)
 
-> 稳定扩散是DDPM,在预训练的VAE的隐藏空间中运行,通过横向注意力来调节文字,用快速确定性ODE解决器进行样本测试,并通过无分类器指导来引导.
+> 通过交叉注意力接收文本条件,使用快速确定性常微分方程求解器采样,并由无分类器引导控制.
 
 **Type:** Learn + Use
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 10 (Diffusion), Phase 7 Lesson 02 (Self-Attention)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 10 课（扩散），阶段 7 第 02 课（自注意力）
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 追踪稳定扩散管道的五个部分:VAE,文本编码器,U-Net,时间表,安全检查器以及它们实际上每一个都做什么
-- 解释隐藏扩散以及为什么训练在4x64x64隐藏空间 (而不是3x512x512图像) 减少计算量48倍,而不损失质量
-- 使用`diffusers`通过控制网进行图像生成,图像到图像运行,涂料和引导生成
-- 调整细节,在小型定制数据集上使用LoRA稳定扩散,并在推断时加载LoRA适配器
+- 理稳定传播流水线的五部件:VAE、文本编码器、U-Net、调度器、安全检查器,以及各自的实际作用
+- 解释潜在扩张以及为什么在 4x64x64 潜在空间而不是 3x512x512 图像上训练,可减少48倍计算而不损失质量
+- 使用 `diffusers`制作图像,执行图像生图,图像修复和控制网引导生成
+- 在小型自定义数据集中使用LoRA 微调稳定分散,并推理时加载LoRA 适配器
 
-## 问题
+## 问题问题问题
 
-直接在512x512RGB图像上训练DDPM是昂贵的.每一步训练都通过U-Net来回升,看到3x512x512 =786,432输入值,采样需要50+次通过同一U-Net.在稳定扩散1.5的质量水平 (2022年发布) 上,像素空间扩散需要大约256个GPU月的训练和每张图像在消费GPU上需要10-30秒.
+直接在512x512 RGB 图像上训练 DDPM 成本高. 每个训练步骤都需要反向传播经过看到3x512x512 = 786,432 个输入值的U-Net,采样则需要同一个U-Net的50多次前向传播.
 
-让开放式文字到图像的操作是**latent diffusion**训练一个VAE,将3x512x512图像映射到4x64x64隐形子,然后在隐形空间中进行扩散.计算下降到`(3*512*512)/(4*64*64) = 48x`在同一GPU上取样从几十秒钟下降到两个秒钟以下.
+让开放权重写图可用的技巧是**潜在扩散（Latent diffusion）**据Rombach等发表在CVPR 2022的文章中. 首先训练 VAE,将将3x512x512 图像映射为4x64x64 潜在张量并恢复,再在潜在空间扩散――计算量减少.`(3*512*512)/(4*64*64) = 48x`像 GPU 上样本,从几秒降到两秒.
 
-几乎所有现代图像生成模型都是隐藏的扩散模型,其变化包括自动编码器,指标器 (U-Net或 DiT) 和文本调节.学习稳定扩散,你已经学习了模板.
+几乎所有现代图像生成模型,如SDXL、SD3、FLUX、HunyuanDiT、Wan-Video,都是潜在的扩散模型,只在自编码器、去噪音器 (U-Net或 DiT) 和文本条件上变化.
 
-## 概念
+## 概念:概念
 
-### 管道
+### 流水线 (管道)
 
 ```mermaid
 flowchart LR
-    TXT["Text prompt"] --> TE["Text encoder<br/>(CLIP-L or T5)"]
-    TE --> CT["Text<br/>embedding"]
+    TXT["文本提示词"] --> TE["文本编码器<br/>（CLIP-L 或 T5）"]
+    TE --> CT["文本<br/>嵌入"]
 
-    NOISE["Noise<br/>4x64x64"] --> UNET["UNet<br/>(denoiser with<br/>cross-attention<br/>to text)"]
+    NOISE["噪声<br/>4x64x64"] --> UNET["UNet<br/>（通过交叉注意力<br/>关注文本的<br/>去噪器）"]
     CT --> UNET
 
-    UNET --> SCHED["Scheduler<br/>(DPM-Solver++,<br/>Euler)"]
-    SCHED --> LATENT["Clean latent<br/>4x64x64"]
-    LATENT --> VAE["VAE decoder"]
-    VAE --> IMG["512x512<br/>RGB image"]
+    UNET --> SCHED["调度器<br/>（DPM-Solver++、<br/>Euler）"]
+    SCHED --> LATENT["干净潜在表示<br/>4x64x64"]
+    LATENT --> VAE["VAE 解码器"]
+    VAE --> IMG["512x512<br/>RGB 图像"]
 
     style TE fill:#dbeafe,stroke:#2563eb
     style UNET fill:#fef3c7,stroke:#d97706
@@ -45,74 +45,74 @@ flowchart LR
     style IMG fill:#dcfce7,stroke:#16a34a
 ```
 
-- **VAE**冷的自动编码器.编码器将图像转化为隐形 (用于img2img和训练).解码器将隐形转化为图像.
-- **Text encoder** CLIP文本编码器 (SD 1.x/2.x), CLIP-L + CLIP-G (SDXL),或 T5-XXL (SD3/FLUX).生成一个代币嵌入的序列.
-- **U-Net**标示器. 具有跨重视层,从隐藏到每个分辨率级别内嵌的文本.
-- **Scheduler**采样算法 (DDIM,Euler,DPM-Solver++). 选择了 sigmas,将预测的噪音混合到隐藏中.
-- **Safety checker**输出图像上可选的NSFW/非法内容过器.
+- **变分自编码器（Variational Autoencoder，VAE）**编码器将图像转化为潜在表示,用于图生图与训练;解码器将潜在表示回原为图像.
+- **文本编码器（Text encoder）** SD 1.x/2.x 用 CLIP 文本编码器,SDXL 用 CLIP-L + CLIP-G,SD3/FLUX 用 T5-XXL,产生词元嵌入序列──
+- **U-Net**对于每个分辨率层面,都有潜在的表示关命令本嵌入的交叉注意力层.
+- **调度器（Scheduler）**采样算法,如DDIM、Euler、DPM-Solver++──选择 sigma,将预测噪音重新混入潜在表示──
+- **安全检查器（Safety checker）**检测不适合工作场合 (NSFW) 或违法内容.
 
-### 无分类指导 (CFG)
+### 无分类器引导(无分类器指导,CFG)
 
-简体文本调节学习`epsilon_theta(x_t, t, c)`每次提醒`c` CFG 运营同一个网络`c`结果是: 由于声的发生在声中,声的发生在声中,声的发生在声中.
+常文文条件为每一个提示词`c`学习 `epsilon_theta(x_t, t, c)`◊CFG 在训练相同网络时, 10% 概率丢弃`c`换为空嵌入,使一个模型同时预测条件与无条件噪音.
 
-```
-eps = eps_uncond + w * (eps_cond - eps_uncond)
-```
-
-`w`率是指导的.`w=0`没有条件`w=1`完全有条件的.`w>1`通过 SD 默认方式, SD 输出将会变得更"即时"`w=7.5`现在,我们要去.
-
-由于CFG是文字到图像的原因,因此产品质量很好.如果没有CFG,输出偏差很弱;如果没有CFG,输出偏差很弱.
-
-### 隐形空间几何学
-
-射器的4通道隐藏不仅仅是压缩图像. 它是一个多元化,数学的大致与语义编辑相匹配 (即时工程 + 插曲都在这里生活), 无机4x64x64隐藏的解码不会产生随机看起来的图像,它产生垃圾,因为只有特定的隐藏的子组才能解码有效的图像.
-
-两种后果:
-
-1. **Img2img**图像结构存活,因为编码几乎可以逆转;内容根据提示变化.
-2. **Inpainting**= 与 img2img相同,但指标只更新隐藏区域;未隐藏区域则保持在编码的隐藏状态.
-
-### 网络架构
-
- SD U-Net是从10课开始的TinyUNet的大版本,
-
-- **Transformer blocks**在每一个空间分辨率上,包含自我注意力+对文本嵌入的横向注意力.
-- **Time embedding**通过MLP在鼻状编码上.
-- **Skip connections**在相匹配分辨率的编码器和解码器之间.
-
-总参数在SD 1.5: ~860M.SDXL: ~2.6B.FLUX: ~12B.参数跳跃主要是在注意层.
-
-### 洛拉细调
-
-稳定散的完整细节调整需要20 GB以上的VRAM,并更新了860M参数.LoRA (低级调整) 保持了基模型的冷,并将小级分解矩阵注入注意层中.SD的LoRA适配器通常为10-50MB,在单个消费者GPU上在10-60分钟内运行,并在推断时间中作为降入修改进行加载.
-
-```
-Original: W_q : (d_in, d_out)   frozen
-LoRA:     W_q + alpha * (A @ B)   where A : (d_in, r), B : (r, d_out)
-
-r is typically 4-32.
+```math
+\epsilon = \epsilon_{\text{uncond}} + w \cdot (\epsilon_{\text{cond}} - \epsilon_{\text{uncond}})
 ```
 
-洛拉是几乎每个社区的细节调节分布的方式.
+`w`是引导强度,`w=0`无条件,`w=1`为了正常条件,`w>1`牺牲多样性,让输出更服从提示词.`w=7.5`,我知道.
 
-### 你会看到的时间表
+没有它,提示词对输出的影响弱;有它,提示词主导输出.
 
-- **DDIM**确定性,50步,简单.
-- **Euler ancestral** ,30-50步,稍微有创意的样本.
-- **DPM-Solver++ 2M Karras**定性,20-30步,生产默认.
-- **LCM / TCD / Turbo**一致性模型和蒸变体; 1-4步,以某些质量为代价.
+### 潜在空间几何(隐藏空间几何)
 
-交换时间表是单行变化`diffusers`并且有时在没有任何重新培训的情况下解决样本问题.
+的四通道潜在表示不仅是压缩图像,而是一个流形,其算术运算大致对应语义编辑,提示词工程和插值都发生在此;扩散U-Net也将全部建建预算用于这个空间.
+
+两个推论:
+
+1. **图生图（Img2img）**图像编码为潜在表示,加入部分噪音,运行去噪音器,再解码――编码近似可逆,因此保留图像结构,内容则按提示词变化――
+2. **图像修补（Inpainting）**图片与图片相同,但除噪音器只更新掩码区域,未遮盖区域保持编码后的潜在表示.
+
+### 网络架构 (U-Net架构)
+
+简单的内容:
+
+- 每个空间都有分辨率.**Transformer 模块**包含自我注意力和面向文本嵌入的交叉注意力.
+- **时间嵌入（Time embedding）**对于正弦编码使用多层感知机
+- 编码器和解码器之间的应对分辨率**跳跃连接（Skip connections）**,我知道.
+
+总参数约为86亿,SDXL约为26亿,FLUX约为120亿.
+
+### 微调 (微调)
+
+稳定扩散 完整微调需要 20 GB 以上显存,更新 8.6 亿参数。低排适配(低排适配,LoRA) 结结基础模型,将小型低排分解矩阵注入注意力层。SD LoRA 适配器通常为 10 50 MB,在单张消费级 GPU 上练 10 60 分钟,推理时作为可直接插入的修改加载。
+
+```
+原始：    W_q : (d_in, d_out)   冻结
+LoRA:     W_q + alpha * (A @ B)   其中 A : (d_in, r), B : (r, d_out)
+
+r 通常为 4–32。
+```
+
+几乎所有社区都通过了LORA 分发,CivitAI与拥抱面孔管理着数百万人.
+
+### 常见调度器(时间表你会看到)
+
+- **DDIM**确定性,大约50步,简单.
+- **Euler 祖先采样（Euler ancestral）**随机,3050步,样本略有更多变化.
+- **DPM-Solver++ 2M Karras**确定性,2030 步,生产默认选择.
+- **LCM / TCD / Turbo**化模型与蒸变体,牺牲部分质量换取14步采样
+
+在`diffusers`调度器只需要一行,有时不需要重训才能解决样本问题.
 
 ```figure
 cv3-latent-compression
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-这一课使用`diffusers`它们是自主课程的主题,而不是从零开始重建稳定扩散.你需要重建的部分 (VAE,文本编码器,U-Net,规划器).
+本课端到端使用`diffusers`需要重建的VAE、文本编码器、U-Net 和调度器,每个都有专业课程,这里目标是熟练使用生产API──
 
-### 步骤1:文字到图像
+### 第1步:文生图(第一步:文字到图像)
 
 ```python
 import torch
@@ -132,9 +132,9 @@ image = pipe(
 image.save("dog.png")
 ```
 
-`float16`没有明显的质量损失. `num_inference_steps=25`具有默认的DPM-Solver++匹配`num_inference_steps=50`通过DDIM.
+`float16`没有可见质量损失.`num_inference_steps=25`配合了DDIM的`num_inference_steps=50`,我知道.
 
-### 步骤 2: 改变时间表
+### 第2步:更换调度器(步骤2:更换时间表)
 
 ```python
 from diffusers import DPMSolverMultistepScheduler, EulerAncestralDiscreteScheduler
@@ -143,9 +143,9 @@ pipe.scheduler = DPMSolverMultistepScheduler.from_config(pipe.scheduler.config)
 pipe.scheduler = EulerAncestralDiscreteScheduler.from_config(pipe.scheduler.config)
 ```
 
-时间表表的状态与U-Net权重分离.你可以训练DDPM和任何时间表表的样本.
+调度器状态与U-Net权重解,可以使用DDPM训练,再使用任意调度器采样──
 
-### 步骤3:图像对图像
+### 第3步:图生图(步骤3:图像到图像)
 
 ```python
 from diffusers import StableDiffusionImg2ImgPipeline
@@ -165,9 +165,9 @@ out = img2img(
 ).images[0]
 ```
 
-`strength`音量是指在除之前增加多少噪音 (0.0 = 没有变化, 1.0 = 完全再生).
+`strength`表示去噪音前加入多少噪音,0.0 不变,1.0 完全重新生成──风格迁移标准范围为0.50.7──
 
-### 步骤4:涂料
+### 第4步:图像修补(步骤4:涂料)
 
 ```python
 from diffusers import StableDiffusionInpaintPipeline
@@ -188,22 +188,25 @@ out = inpaint(
 ).images[0]
 ```
 
-面具中的白色像素是再生区域.
+掩盖白色图像是需要重新生成的区域,黑色图像保留.
 
-### 步骤5:LoRA加载
+### 第5步:加载LORA(第5步:加载LORA)
 
 ```python
-pipe.load_lora_weights("sayakpaul/sd-lora-ghibli")
+pipe.load_lora_weights(
+    "artificialguybr/studioghibli-redmond-1-5v-studio-ghibli-lora-for-liberteredmond-sd-1-5",
+    weight_name="StudioGhibliRedmond-15V-LiberteRedmond-StdGBRedmAF-StudioGhibli.safetensors",
+)
 pipe.fuse_lora(lora_scale=0.8)
 
-image = pipe(prompt="a village square in ghibli style").images[0]
+image = pipe(prompt="a village square, StdGBRedmAF, Studio Ghibli").images[0]
 ```
 
-`lora_scale`控制强度;0.0 =没有效果,1.0 =完全效果. `fuse_lora`调用器将适配器放入适配的重量,但防止交换.`pipe.unfuse_lora()`在加载不同的适配器之前.
+模型卡中的触发短语(`StdGBRedmAF, Studio Ghibli`) 用于启动这种风格.`lora_scale`控制强度:0.0 表示无效,1.0 表示完整效果──`fuse_lora`接下来可以直接切换适配器.`pipe.unfuse_lora()`,我知道.
 
-### 步骤 6: LoRA培训 (草图)
+### 第6步:LoRA 训练概要
 
-实际的LORA培训生活在`peft`或`diffusers.training`概述:
+真实洛拉 训练位于`peft`或`diffusers.training`概述如下:
 
 ```python
 # Pseudocode
@@ -224,48 +227,48 @@ for step, batch in enumerate(dataloader):
     optimizer.step()
 ```
 
-只有LoRA矩阵才会接收梯度;基层U-Net,VAE和文本编码器被结. 随着批量大小为1和梯度检查点,这适合8GB的VRAM.
+只有LoRA 矩阵接收梯度,基础U-Net、VAE 和文本编码器结──批次为 1 并启用梯度检查点(梯度检查点) 时,8GB 显存即可容纳──
 
-## 用它
+## 实际应用 (使用它)
 
-在生产中,你实际做出的决定:
+生产中实际需要做出选择:
 
-- **Model family**:SD 1.5用于开源社区细节调音,SDXL用于更高的忠诚度,SD3 / FLUX用于最先进的技术和严格的许可要求.
-- **Scheduler**: DPM-Solver++ 2M Karras 进行20-30步,LCM-LoRA 延迟低于1秒时.
-- **Precision**其他`float16`关于4080/4090的情况`bfloat16`在A100及新型道路上,`int8`(通过`bitsandbytes`或`compel`) 当VRAM紧张时.
-- **Conditioning**: 简体文本工作;为了更强大的控制,在基管线上添加ControlNet (可,深度,姿势).
+- **模型家族**适合开源社区微调,SDXL 适合更高保真度,SD3 / FLUX 适合最佳水平及严格许可要求.
+- **调度器**:2030 步用 DPM-Solver++ 2M Karras,延迟要求低于 1 秒用 LCM-LoRA──
+- **精度**其他地方`float16`更新硬件使用`bfloat16`通过`bitsandbytes`使用 `int8`,我知道.
+- **条件控制**简单的文本可用,更强的控制则在基础流水线上增加控制网,使用可边缘、深度或姿态――
 
-对于批发发,`AUTO1111`现在,`ComfyUI`对于生产API, `diffusers`其他`accelerate`或`optimum-nvidia`通过 TensorRT 编译.
+批量生成的社区工具是`AUTO1111`现在,`ComfyUI`生产API 用`diffusers`加  `accelerate`升或升级`optimum-nvidia`,我知道.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
+本课产出:
 
-- `outputs/prompt-sd-pipeline-planner.md`一个提示,以选择SD 1.5 / SDXL / SD3 / FLUX加上调度器和精度,考虑到延迟预算,忠诚度目标和许可限制.
-- `outputs/skill-lora-training-setup.md`写完整的 LoRA 训练配置,包括标题,排名,批量大小和学习率.
+- `outputs/prompt-sd-pipeline-planner.md`根据延迟预算、保真目标和许可约束,选择SD 1.5 / SDXL / SD3 / FLUX 及调度器和精度提示词──
+- `outputs/skill-lora-training-setup.md`编写完整的LoRA训练配置,包含图像描述,排序,批次大小和学习率的技能.
 
-## 运动
+## 练习(练习)
 
-1. **(Easy)**生成相同的提示`guidance_scale`在`[1, 3, 5, 7.5, 10, 15]`图像的变化如何?
-2. **(Medium)**拍摄任何真实的照片,查看它.`StableDiffusionImg2ImgPipeline`在`strength`在`[0.2, 0.4, 0.6, 0.8, 1.0]`什么强度保留了组合,同时改变了风格?为什么1.0完全忽略了输入?
-3. **(Hard)**训练一个LoRA在一个主体 (一个物,一个标志,一个角色) 的10-20个图像上,并生成其中的主体的新奇场景. 报告LoRA排名和训练步骤,没有过度适应输入图像的最佳身份保护.
+1. **（简单）**用`[1, 3, 5, 7.5, 10, 15]`中中 `guidance_scale`生成同一个提示词,描述图像变化.
+2. **（中等）**取任意真实照片,在`StableDiffusionImg2ImgPipeline`中将 `strength`分别设为`[0.2, 0.4, 0.6, 0.8, 1.0]`什么强度可以在改变风格时保留构图?为什么1.0完全忽略输入?
+3. **（困难）**报告在不过合适输入图像的前提下,主体身份保留最佳的LoRA 序列和训练步数.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Latent diffusion | "Diffuse in latents" | Run the entire DDPM in the VAE latent space (4x64x64) instead of pixel space (3x512x512); 48x compute saving |
-| VAE scale factor | "0.18215" | Constant that rescales the VAE's raw latent to roughly unit variance; hardcoded in every SD pipeline |
-| Classifier-free guidance | "CFG" | Mix conditional and unconditional noise predictions; the single most impactful inference knob |
-| Scheduler | "Sampler" | The algorithm that turns noise + model predictions into a denoised latent trajectory |
-| LoRA | "Low-rank adapter" | Small rank-decomposition matrices that fine-tune attention layers without touching base weights |
-| Cross-attention | "Text-image attention" | Attention from latent tokens to text tokens; injects prompt information at every U-Net level |
-| ControlNet | "Structure conditioning" | A separately-trained adapter that steers SD with an extra input (canny, depth, pose, segmentation) |
-| DPM-Solver++ | "The default scheduler" | Second-order deterministic ODE solver; best quality at low step counts (20-30) in 2026 |
+| 潜在扩散（Latent diffusion） | “在潜在表示中扩散” | 在 VAE 潜在空间 4x64x64 而非像素空间 3x512x512 运行完整 DDPM，节省 48 倍计算 |
+| VAE 缩放因子（VAE scale factor） | “0.18215” | 将 VAE 原始潜在表示缩放到近似单位方差的常数，每条 SD 流水线都硬编码它 |
+| 无分类器引导（Classifier-free guidance） | “CFG” | 混合条件与无条件噪声预测，是影响最大的单项推理调节参数 |
+| 调度器（Scheduler） | “采样器” | 将噪声与模型预测变为去噪潜在轨迹的算法 |
+| 低秩适配（LoRA） | “低秩适配器” | 在不改基础权重的前提下微调注意力层的小型低秩分解矩阵 |
+| 交叉注意力（Cross-attention） | “文本图像注意力” | 从潜在词元到文本词元的注意力，在 U-Net 每层级注入提示词信息 |
+| ControlNet | “结构条件” | 单独训练的适配器，通过额外输入如 Canny、深度、姿态、分割引导 SD |
+| DPM-Solver++ | “默认调度器” | 二阶确定性常微分方程求解器，2026 年低步数 20–30 步下质量最佳 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [High-Resolution Image Synthesis with Latent Diffusion (Rombach et al., 2022)](https://arxiv.org/abs/2112.10752)稳定散纸;包括任何证明设计合理的除
-- [Classifier-Free Diffusion Guidance (Ho & Salimans, 2022)](https://arxiv.org/abs/2207.12598)CFG文件
-- [LoRA: Low-Rank Adaptation of Large Language Models (Hu et al., 2021)](https://arxiv.org/abs/2106.09685) LoRA是NLP的第一位;它几乎没有变化转移到SD
-- [diffusers documentation](https://huggingface.co/docs/diffusers)每个SD/SDXL/SD3/FLUX管道的参考
+- [使用潜在扩散合成高分辨率图像（Rombach 等，2022）](https://arxiv.org/abs/2112.10752)稳定传播论文,包含了设计的各种消融实验
+- [无分类器扩散引导（Ho 与 Salimans，2022）](https://arxiv.org/abs/2207.12598)论文:CFG
+- [LoRA：大语言模型低秩适配（Hu 等，2021）](https://arxiv.org/abs/2106.09685)洛拉最初用于自然语言处理,几乎没有修改就迁移到SD
+- [diffusers 文档](https://huggingface.co/docs/diffusers)其他: SD / SDXL / SD3 / FLUX 流水线的参考

@@ -1,38 +1,38 @@
-# 实时视觉 边缘部署
+# 实时视觉:边缘部署 (实时视觉)
 
-> 边缘推断是让90度精度模型在2GB内存的设备上以30fps运行的学科.每个精度百分点都与延迟毫秒进行交易.
+> 边缘推理研究如何使准确率为90%的模型,在只有2GB内存设备上运行每秒30――每百分点的准确率都应与毫秒级延迟进行权衡――
 
 **Type:** Learn + Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 04 (Image Classification), Phase 10 Lesson 11 (Quantization)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 04 课（图像分类），阶段 10 第 11 课（量化）
+**Time:** 约 75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 测量任何 PyTorch 模型的推理延迟,峰值内存和吞吐量,并阅读FLOPs / params /延迟交易
-- 通过 PyTorch 的训练后量化,将视觉模型量化为 INT8 并验证精度损失 < 1%
-- 输出到 ONNX,并使用 ONNX Runtime或 TensorRT编译;列出出了最常见的输出故障和它们的修复
-- 解释当选择 MobileNetV3, EfficientNet-Lite, ConvNeXt-Tiny,或 MobileViT为边缘限制时
+- 测量任意Pytorch 模型的推理延迟、峰值内存和吞吐量,并理解浮点运算量、参数和延迟的权衡
+- 使用 PyTorch 训练后量化将视觉模型量化为INT8,并验证准确率损失 < 1%
+- 导出为 ONNX,使用 ONNX 运行时间或 TensorRT 编译;列举三类最常见的导出失败及修复方法
+- 解释在何种边缘约束下选择移动网V3、EfficientNet-Lite、ConvNeXt-Tiny 或移动ViT
 
-## 问题
+## 问题问题问题
 
-训练时视觉模型是一个浮点怪物. 100M参数,每次前进传输10GFLOP,2GB的VRAM.这一切都不适合手机,汽车的信息娱乐装置,工业摄像头或无人机.运送视觉系统意味着将相同的预测纳入一个比较小的预算.
+训练时的视觉模型是浮点计算大户:100M参数,每次前向传播10GFLOP,2GB显存储――手机、车载信息娱乐机、工业机或无人机都容不下这样的开销――交付视觉系统意味着在缩小的预算中完成相同的预测――
 
-基本上,这两个操作符都能通过三个按完成工作:模型选择 (一个相同的小架构),量化 (INT8而不是FP32) 和推断运行时间 (ONNX运行时间,TensorRT,Core ML,TFLite).
+三个调节项目承担大部分工作:模型选择,即同样的训练方案配更小架构;量化,即使用INT8 替代FP32;推理运行时,包括ONNX运行时间、TensorRT、Core ML、TFLite──把它们选用,决定结果是工作站上的演示,还是可以在30美元相机模组上交付的产品──
 
-首先,这个课程设置了测量纪律 (你不能优化你无法测量的东西),然后就行了三个按.目标不是学习每一个边缘运行时间,而是知道有哪些杆,以及如何验证每个杆都能按照你想象的情况.
+本课程首先建立测量规范,因为无法测量就无法优化,再逐步介绍这三个调节.
 
-## 概念
+## 概念:概念
 
-### 预算的三个
+### 三项预算 (三项预算)
 
 ```mermaid
 flowchart LR
-    M["Model"] --> LAT["Latency<br/>ms per image"]
-    M --> MEM["Memory<br/>peak MB"]
-    M --> PWR["Power<br/>mJ per inference"]
+    M["模型"] --> LAT["延迟<br/>每张图像的毫秒数"]
+    M --> MEM["内存<br/>峰值 MB"]
+    M --> PWR["能耗<br/>每次推理的毫焦耳数"]
 
-    LAT --> SHIP["Ship / no-ship<br/>decision"]
+    LAT --> SHIP["交付 / 不交付<br/>决策"]
     MEM --> SHIP
     PWR --> SHIP
 
@@ -41,74 +41,74 @@ flowchart LR
     style PWR fill:#dbeafe,stroke:#2563eb
 ```
 
-- **Latency**平均只有p50隐藏了对实时系统重要的尾巴行为.
-- **Peak memory**机器能看到的最大值,而不是稳定状态的平均值.
-- **Power / energy**电池驱动设备的推断量为每次毫. 通常由CPU/GPU使用时间*来代理.
+- **延迟（Latency）**仅报告 p50(或平均值) 将掩盖对实时系统的重要尾部行为.
+- **峰值内存（Peak memory）**设备运行中出现的最大值,而不是稳定的平均值.
+- **功率与能耗（Power / energy）**电池设备每次推理消耗的毫焦耳数量.
 
-边缘决定是从一个表 (模型,延迟,内存,精度) 中进行的.每个细胞都在目标设备上测量,而不是工作站.
+边缘部署决策是基于模型,延迟,内存,准确率的比率表.
 
-### 测量纪律
+### 测量规范(测量纪律)
 
-任何边缘配置文件都应该遵循的三个规则:
+每次边缘性能分析都应遵循三条规则:
 
-1. **Warm up**模特在测量之前通过5到10个模特前面.冷缓存和JIT编译产生非代表性的第一数字.
-2. **Synchronise** GPU 工作负载`torch.cuda.synchronize()`没有它,你会测量内核发射,而不是内核执行.
-3. **Fix input sizes**在224x224上的延迟不是512x512的延迟.
+1. 测量前,用5-10次虚拟输入前向传播**预热（Warm up）**模型──冷缓存与即时编译──JIT) 将导致最初的数字不具代表性──
+2. 在计时代码块前后使用`torch.cuda.synchronize()` **同步（Synchronise）**工作负载.否则测到是内核分发,而不是内核执行.
+3. 们**输入尺寸固定（Fix input sizes）**为生产分辨率──224x224 的延迟不等于512x512 的延迟──
 
-### 作为代理人
+### 用浮点运算量作近似指标 (FLOP作为代理)
 
-基于推理的浮点操作 (FLOPs) 是一个廉价,设备独立的延迟代理.对于架构比较有用,作为绝对的墙钟误导性.一个具有10%多的FLOP的模型在实践中可以快得两倍,因为它使用硬件友好的 ops (深度控制器编译良好,大型7x7控制器没有).
+浮点运算量 (浮点运算量) 指每次推理的浮点运算数,是成本低且与设备无关的延迟近似指标. 它适合架构比较,但将其视为实际耗时会误导.
 
-规则:用于架构搜索使用FLOP,用于部署决策使用设备上的延迟.
+原则:架构搜索使用FLOP,部署决策使用设备实测延迟──
 
-### 在一个段落中定量化
+### 一段话理解量化 (在一段落中量化)
 
-替换FP32重量和激活器使用INT8.模型尺寸下降4倍,内存带宽下降4倍,计算器在具有INT8内核的硬件上下降2 - 4倍 (每个现代移动SoC,每个NVIDIA GPU带光芯).视觉任务的精度损失通常在训练后的静态定量化时为0.1-1百分点.
+将32位浮点(FP32)权重与激活替换为8位整数(INT8);;模型大小缩小4倍,内存带宽需求减少4倍,在支持INT8内核硬件上的计算开销减少2~4倍,包括所有现代移动片系统(系统在芯片,SoC) 和带光芯的NVIDIA GPU──训练后静态化在视觉任务上的准确率损失通常为0.1-1百分点──
 
 类型:
 
-- **Dynamic**量子重量到INT8,在FP计算的激活.
-- **Static (post-training)**量子权重+校准激活范围在小型校准组上. 比动态快得多.
-- **Quantisation-aware training (QAT)**模拟训练期间的量化,使模型能够在训练中学习.
+- **动态量化（Dynamic）**权重量化为INT8,激活使用浮点计算――简单,但加速有限――
+- **静态量化，训练后（Static, post-training）**量化权重,并使用小型校准集校准激活范围.
+- **量化感知训练（Quantisation-Aware Training，QAT）**模型学会适应量化――准确率最好,但需要有标签数据――
 
-视力,训练后的静态量化提供了 95%的效益,而努力的5%是可用的.
+对于视觉,训练后静态量化使用5%的工作量获得95%的收益.
 
-### 切割和蒸
+### 剪枝与蒸 (造和蒸)
 
-- **Pruning**消除不重要的重量 (基于大小) 或道 (结构化).对过度参数模型很好,对于已经紧的架构则不太有用.
-- **Distillation**培训一个小学生模仿一个大老师的逻辑. 往往通过缩小模型恢复了大部分丢失的精度.
+- **剪枝（Pruning）**移除不重要的权重,按幅值判断,或移除通道,即结构化剪枝.
+- **蒸馏（Distillation）**训练小学生模型模仿大师模型的未归化分数 (Logits) :通常可以恢复缩小模型损失的大部分准确率,是生产边缘模型的标准方法.
 
-### 推断运行时间
+### 推理运行时(推理运行时间)
 
-- **PyTorch eager**慢,不用于部署,仅用于开发.
-- **TorchScript**继承者:`torch.compile`欧安的出口.
-- **ONNX Runtime**中性运行时间. CPU,CUDA,CoreML,TensorRT,OpenVINO都拥有ONNX供应商.从这里开始.
-- **TensorRT** NVIDIA 的编译器. NVIDIA GPU (工作站和Jetson) 上最好的延迟. 集成到 ONNX 运行时间或独立.
-- **Core ML**果公司的iOS/macOS运行时间.`.mlmodel`或`.mlpackage`现在,我们要去.
-- **TFLite**谷歌对Android/ARM的运行时间.`.tflite`现在,我们要去.
-- **OpenVINO**英特尔的CPU/VPU运行时间.`.xml`其他`.bin`现在,我们要去.
+- **PyTorch 即时执行（Eager）**慢,不适合部署,仅用于开发.
+- **TorchScript**旧方案已被批准`torch.compile`导出取代:
+- **ONNX Runtime**通过网络运行,我们可以通过网络运行,并将其运行.
+- **TensorRT**编译器,在NVIDIA GPU,包括工作站与Jetson 上延迟最佳──可与ONNX运行时间集成,也可独立使用──
+- **Core ML**果的iOS/macOS运行时,需要`.mlmodel`或`.mlpackage`,我知道.
+- **TFLite**谷歌的Android/ARM运行时,需要`.tflite`,我知道.
+- **OpenVINO**智能 面向 CPU / 视觉处理单元`.xml`其他`.bin`,我知道.
 
-实际上:出口PyTorch -> ONNX ->选择目标运行时间. ONNX是语言.
+实际路径:从 PyTorch 导出 -> ONNX -> 为目标选择运行时――ONNX 是通用交换语言――
 
-### 边缘建筑选手
+### 边缘架构选择 (Edge建筑选手)
 
-| Budget | Model | Why |
+| 预算 | 模型 | 原因 |
 |--------|-------|-----|
-| < 3M params | MobileNetV3-Small | Compiles everywhere, good baseline |
-| 3-10M | EfficientNet-Lite-B0 | Best accuracy per param on TFLite |
-| 10-20M | ConvNeXt-Tiny | Best accuracy-per-param, CPU-friendly |
-| 20-30M | MobileViT-S or EfficientViT | Transformer with ImageNet accuracy |
-| 30-80M | Swin-V2-Tiny | If stack supports window attention |
+| < 3M 参数 | MobileNetV3-Small | 可编译到各类平台，是良好基线 |
+| 3-10M | EfficientNet-Lite-B0 | TFLite 上单位参数准确率最高 |
+| 10-20M | ConvNeXt-Tiny | 单位参数准确率最高，CPU 友好 |
+| 20-30M | MobileViT-S 或 EfficientViT | 具有 ImageNet 准确率表现的 Transformer |
+| 30-80M | Swin-V2-Tiny | 技术栈支持窗口注意力时使用 |
 
-只有你有特定的理由不做.
+除非有明确理由,否则全部量化为INT8──
 
 ```figure
 cnn-param-count
 ```
 
-## 建立它
+## 动手构建(建造它)
 
-### 步骤1:正确测量延迟
+### 第1步:正确测量延迟(第一步:正确测量延迟)
 
 ```python
 import time
@@ -140,9 +140,9 @@ def measure_latency(model, input_shape, device="cpu", warmup=10, iters=50):
     }
 ```
 
-热,同步,使用`time.perf_counter()`报告百分比,不仅仅是恶意.
+预热、同步,并使用 `time.perf_counter()`〇报告百分位数,而不是仅仅平均值.
 
-### 步骤2:参数和FLOP数量
+### 第2步:参数与浮点运算量 (第2步:参数和FLOP计数)
 
 ```python
 def parameter_count(model):
@@ -175,9 +175,9 @@ def flops_estimate(model, input_shape):
     return total
 ```
 
-用于实际项目使用`fvcore.nn.FlopCountAnalysis`或`ptflops`它们对每个模块类型进行正确处理.
+实际项目使用`fvcore.nn.FlopCountAnalysis`或`ptflops`它们可以正确处理各种模块.
 
-### 步骤3:训练后的静态量化
+### 第3步:训练后静态量化(步骤3:训练后的静态量化)
 
 ```python
 def quantise_ptq(model, calibration_loader, backend="x86"):
@@ -192,9 +192,9 @@ def quantise_ptq(model, calibration_loader, backend="x86"):
     return model
 ```
 
-设置,准备 (插入观察器),与实际数据校准,转换 (结+量化).`Conv -> BN -> ReLU`其他`ConvBnReLU`), 哪些`torch.ao.quantization.fuse_modules`子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子
+三步:配置、准备(插入观察器) 、用真实数据校准、转换(融合与量化) 要求先融合模型,即`Conv -> BN -> ReLU`其他`ConvBnReLU`通过`torch.ao.quantization.fuse_modules`处理.
 
-### 步骤4:出口到ONNX
+### 第4步:导出为ONNX(第四步:出口到ONNX)
 
 ```python
 def export_onnx(model, sample_input, path="model.onnx"):
@@ -211,9 +211,9 @@ def export_onnx(model, sample_input, path="model.onnx"):
     return path
 ```
 
-`opset_version=17`作为2026年安全违约.`dynamic_axes`让你运行ONNX模型,随意批量.
+`opset_version=17`据了解,`dynamic_axes`允许随量运行 ONNX 模型──
 
-### 步骤5:基准和比较方案
+### 第5步:基准测试与方案比较 (第5步:基准测试与方案比较)
 
 ```python
 import torch.nn as nn
@@ -228,47 +228,47 @@ def compare_regimes():
           f"p50={lat_fp32['p50_ms']:.2f}ms  p95={lat_fp32['p95_ms']:.2f}ms")
 ```
 
-运行相同的函数`resnet50`现在`efficientnet_v2_s`其他`convnext_tiny`您需要的比较表,
+对于`resnet50`,我知道.`efficientnet_v2_s`,我知道.`convnext_tiny`运行相同的函数,即可获得部署决策所需的比率表.
 
-## 用它
+## 实际使用(使用它)
 
-生产堆在三个路径之一上相汇聚:
+生产技术通常归结为三条路径之一:
 
-- **Web / serverless**简单,适合大多数人.
-- **NVIDIA edge (Jetson, GPU server)**讯器RT,最好的延迟,最大的工程努力.
-- **Mobile**根据"中文版"的定义,在"中文版"中,
+- **网页 / 无服务器（Web / serverless）**操作时间,使用CPU或CUDA 执行提供程序.
+- **NVIDIA 边缘端（Jetson、GPU 服务器）**电器:PyTorch -> ONNX -> 电压RT──延迟最佳,工程投入最大──
+- **移动端（Mobile）**果版:PyTorch -> ONNX -> 核心ML(iOS) 或 TFLite(Android) ⋅导出前量化──
 
-用于测量`torch-tb-profiler`现在`nvprof`现在,`nsys`它们是基于 MacOS 的工具,`benchmark_app`果和果`trtexec`给出独立的CLI号码.
+测量时,`torch-tb-profiler`,我知道.`nvprof`现在,`nsys`和 macOS 工具 提供各层明细.`benchmark_app`酒`trtexec`测量结果提供独立命令行测量结果.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
+本课产出:
 
-- `outputs/prompt-edge-deployment-planner.md`一个提示,选择了脊柱,定量化策略和运行时间,给定了目标设备和延迟SLA.
-- `outputs/skill-latency-profiler.md`写完整的延迟标记脚本,加热,同步,百分比和记忆跟踪.
+- `outputs/prompt-edge-deployment-planner.md`根据目标设备与延迟服务级别协议 (SLA),选择主干,量化策略和运行时的提示词.
+- `outputs/skill-latency-profiler.md`编写完整延迟基准脚本的技能,包含预热、同步、百分位数和内存跟踪.
 
-## 运动
+## 练习(练习)
 
-1. **(Easy)**测量p50延迟`resnet18`现在`mobilenet_v3_small`现在`efficientnet_v2_s`其他`convnext_tiny`报告表,确定哪个架构具有最佳的准确度.
-2. **(Medium)**应对训练后的静态量化`mobilenet_v3_small`报告FP32对INT8延迟和准确性损失在CIFAR-10或类似的延迟子集中.
-3. **(Hard)**出口`convnext_tiny`运行到 ONNX `onnxruntime`随着`CPUExecutionProvider`确定ONNX运行时间更快的第一层,并解释为什么.
+1. **（简单）**在CPU上以224x224测量`resnet18`,我知道.`mobilenet_v3_small`,我知道.`efficientnet_v2_s`,我知道.`convnext_tiny`报告表格,找出每毫秒准确率表现最佳架构.
+2. **（中等）**对于`mobilenet_v3_small`应用训练后静态量化――报告FP32与INT8 延迟,并留下的CIFAR-10或类似数据集报告准确率损失――
+3. **（困难）**将`convnext_tiny`导出为 ONNX,使用 `onnxruntime`与`CPUExecutionProvider`运行,比较其延迟与 PyTorch 即时执行基线――找出ONNX运行时间 首次更快的层,并解释原因――
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Latency | "How fast" | Time from input to output; p50/p95/p99 percentiles, not mean |
-| FLOPs | "Model size" | Floating-point ops per forward pass; rough proxy for compute cost |
-| INT8 quantisation | "8-bit" | Replace FP32 weights/activations with 8-bit integers; ~4x smaller, 2-4x faster |
-| PTQ | "Post-training quantisation" | Quantise a trained model without retraining; easy, usually enough |
-| QAT | "Quantisation-aware training" | Simulate quantisation during training; best accuracy, requires labelled data |
-| ONNX | "The neutral format" | Model exchange format supported by every mainstream inference runtime |
-| TensorRT | "NVIDIA compiler" | Compiles ONNX into an optimised engine for NVIDIA GPUs |
-| Distillation | "Teacher -> student" | Train a small model to mimic a big model's logits; recovers most lost accuracy |
+| 延迟（Latency） | “有多快” | 从输入到输出的时间，用 p50/p95/p99 百分位数而非均值表示 |
+| 浮点运算量（FLOPs） | “模型大小” | 每次前向传播的浮点操作数，粗略反映计算成本 |
+| INT8 量化（INT8 quantisation） | “8 位” | 用 8 位整数替换 FP32 权重与激活，约缩小 4 倍、加速 2-4 倍 |
+| 训练后量化（Post-Training Quantisation，PTQ） | “训练完再量化” | 不重新训练，直接量化已训练模型，简单且通常足够 |
+| 量化感知训练（Quantisation-Aware Training，QAT） | “训练时考虑量化” | 训练时模拟量化，准确率最佳，需要有标签数据 |
+| 开放神经网络交换格式（Open Neural Network Exchange，ONNX） | “中立格式” | 所有主流推理运行时支持的模型交换格式 |
+| TensorRT | “NVIDIA 编译器” | 将 ONNX 编译为针对 NVIDIA GPU 优化的引擎 |
+| 蒸馏（Distillation） | “教师 -> 学生” | 训练小模型模仿大模型的未归一化得分，恢复大部分损失的准确率 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [EfficientNet (Tan & Le, 2019)](https://arxiv.org/abs/1905.11946)复合扩展,以实现高效的建筑
-- [MobileNetV3 (Howard et al., 2019)](https://arxiv.org/abs/1905.02244)移动首选架构,具有h-swish和squeeze-excite
-- [A Practical Guide to TensorRT Optimization (NVIDIA)](https://developer.nvidia.com/blog/accelerating-model-inference-with-tensorrt-tips-and-best-practices-for-pytorch-users/)如何实际上在纸上获取吞吐量数字
-- [ONNX Runtime docs](https://onnxruntime.ai/docs/)量化,图表优化,供应商选择
+- [EfficientNet（Tan 与 Le，2019）](https://arxiv.org/abs/1905.11946)复合缩放 (高效架构的复合缩放)
+- [MobileNetV3（Howard 等，2019）](https://arxiv.org/abs/1905.02244)采用h-swish与挤压激励的移动优先构
+- [NVIDIA：使用 Torch-TensorRT 将 PyTorch 推理最高加速 6 倍（Accelerating Inference Up to 6x Faster in PyTorch with Torch-TensorRT）](https://developer.nvidia.com/blog/accelerating-inference-up-to-6x-faster-in-pytorch-with-torch-tensorrt/) 如何在实际运行中达到论文所报告的吞吐量
+- [ONNX Runtime 文档](https://onnxruntime.ai/docs/)量化图优化执行提供程序选择

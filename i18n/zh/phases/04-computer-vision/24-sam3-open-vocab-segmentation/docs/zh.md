@@ -1,47 +1,47 @@
-#  SAM 3 和开放词库分类
+# SAM 3 与开放词表分割(SAM 3 & 开放词库分类)
 
-> 给模型一个短信提示和图像,并为每一个匹配的对象提供面具.
+> 模型提供文本提示和图像,就能得到每个匹配对象的掩护.
 
 **Type:** Use + Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 07 (U-Net), Phase 4 Lesson 08 (Mask R-CNN), Phase 4 Lesson 18 (CLIP)
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 4 第 07 课（U-Net）、阶段 4 第 08 课（Mask R-CNN）、阶段 4 第 18 课（CLIP）
+**Time:** 约 60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 区分SAM (仅视觉提示),GroundedSAM/SAM 2 (检测器+SAM),和SAM 3 (通过即时概念分类的本地文本提示)
-- 解释SAM3架构:共享脊柱+图像探测器+基于内存的视频追踪器+存在头+离合探测器-追踪器设计
-- 拥抱脸`transformers`通过文字提示检测,细分和视频跟踪的SAM3集成
-- 根据延迟,概念复杂性和部署目标,选择SAM 3,GroundedSAM 2,YOLO-World和SAM-MI
+- 区分 SAM(仅支持视觉提示) 、基层 SAM / SAM 2(检测器 + SAM) 以及 SAM 3(通过可提示概念分割原生支持文本提示)
+- 解释SAM 3 架构:共享骨干网络、图像检测器、基于记忆的视频追踪器、存在预测头,以及检测器和追踪器解设计
+- 用拥抱的脸`transformers`集成,完成文本提示检测,分类和视频跟踪
+- 根据延迟、概念复杂性和部署目标,在SAM3、基层SAM2、YOLO-World和SAM-MI之间选择型号
 
-## 问题
+## 问题问题问题
 
-2023 SAM只是一个视觉提示模型:你点击一个点或绘制一个盒子,它返回一个面具.为"给我这张照片中的所有的色"你需要一个探测器 (Grounding DINO) 来制作盒子,然后 SAM 进行分区分.Grounded SAM 将这变成了管道,但这是两个结的模型的尾,不可避免的错误积累.
+2023年SAM 仅支持视觉提示:点击一个点或画一个框,它就回归掩码.对于查出照片中的所有子,需要先使用检测器.
 
- SAM 3 (Meta,Nov 2025,ICLR 2026) 已经崩了.它接受一个短名词短语或图像示范作为提示,并将所有匹配的面具和实例ID返回在一个前进通行.**Promptable Concept Segmentation (PCS)**结合2026年3月的Object Multiplex更新 (SAM 3.1) 功能,它通过视频有效地追踪相同概念的多个实例.
+SAM 3(Meta,2025年11月,ICLR 2026) 合并了这个级联过程──它接收简短名词短语或图像示例作为提示,在一次前向传播中返回全部匹配掩码和实例标识──这是**可提示概念分割（Promptable Concept Segmentation，PCS）**结合2026年3月的对象多路复用(Object Multiplex)更新(SAM 3.1),它能高效跟踪视频中同样的概念的多个实例──
 
-这一课讲述了这所代表的结构转变. 2D Seg,检测和文本图像接地已经融入了一个模型.生产问题不再是"我连接哪个管道",而是"哪个可调用模型处理我的使用情况端到端".
+本课讨论了这种变化带来的结构转变――二维分化、检测和图文定位――基础已经融合到一个模型中――生产中的问题从要连接哪些流水线变成哪种可提示模型能端到端处理我的用例──
 
-## 概念
+## 核心概念 (概念)
 
-### 现在,我们有三代人
+### 三代模型 (三代模型)
 
 ```mermaid
 flowchart LR
     subgraph SAM1["SAM (2023)"]
-        A1["Image + point/box prompt"] --> A2["ViT encoder"] --> A3["Mask decoder"]
-        A3 --> A4["Mask for that prompt"]
+        A1["图像 + 点/框提示"] --> A2["ViT 编码器"] --> A3["掩码解码器"]
+        A3 --> A4["该提示对应的掩码"]
     end
     subgraph GSAM2["Grounded SAM 2 (2024)"]
-        B1["Text"] --> B2["Grounding DINO"] --> B3["Boxes"] --> B4["SAM 2"] --> B5["Masks + tracking"]
-        B6["Image"] --> B2
+        B1["文本"] --> B2["Grounding DINO"] --> B3["边界框"] --> B4["SAM 2"] --> B5["掩码 + 跟踪"]
+        B6["图像"] --> B2
         B6 --> B4
     end
     subgraph SAM3["SAM 3 (2025)"]
-        C1["Text OR image exemplar"] --> C2["Shared backbone"]
-        C3["Image"] --> C2
-        C2 --> C4["Image detector + memory tracker<br/>+ presence head"]
-        C4 --> C5["All matching masks<br/>+ instance IDs"]
+        C1["文本或图像示例"] --> C2["共享骨干网络"]
+        C3["图像"] --> C2
+        C2 --> C4["图像检测器 + 记忆跟踪器<br/>+ 存在性预测头"]
+        C4 --> C5["全部匹配掩码<br/>+ 实例标识"]
     end
 
     style SAM1 fill:#e5e7eb,stroke:#6b7280
@@ -49,70 +49,70 @@ flowchart LR
     style SAM3 fill:#dcfce7,stroke:#16a34a
 ```
 
-### 快速的概念分类
+### 可提示概念分割(即时概念分类)
 
-概念提示是一个短名词 (`"yellow school bus"`现在`"striped red umbrella"`现在`"hand holding a mug"`模型返回每个与概念相匹配的图像中的实例的细分面具,加上每个匹配的独特实例ID.
+概念提示是简短名词短语(`"yellow school bus"`,我知道.`"striped red umbrella"`,我知道.`"hand holding a mug"`) 或图像示例――模型为图像中的每个符合概念的实例返回分割掩码,并为每个匹配项分配唯一的实例标识――
 
-这与经典视觉提示SAM有三个方面不同:
+它与经典视觉提示相差三点:
 
-1. 没有需要每次提示一个文本提示返回所有匹配.
-2. 开放词汇 这个概念可以用自然语言描述任何东西.
-3. 返回一次多次实例,而不是每次提示一次.
+1. 不必提供提示:一个文本提示即可返回全部匹配项.
+2. 开放词表:概念可以是任何能用自然语言描述的事物.
+3. 一次回复多个例子,而不是每一个提示只回复一个掩码.
 
-### 建筑的关键部分
+### 关键架构组件 (关键建筑)
 
-- **Shared backbone**单个ViT处理图像. 检测器头和基于内存的跟踪器都从图像中读取.
-- **Presence head**预测概念是否存在于图像中. 脱离"这是在这里吗?"和"它在哪里?" 减少缺失概念的虚假积极性.
-- **Decoupled detector-tracker**图像级检测和视频级追踪具有分开的头部,因此它们不会干扰.
-- **Memory bank**存储视频跟踪的每次实例功能在框架中 (使用 SAM 2 的机制相同).
+- **共享骨干网络（Shared Backbone）**视觉变压器 (ViT) 处理图像,检测头和基于记忆的跟踪器都读取其特征.
+- **存在性预测头（Presence Head）**预测图像中是否存在这个概念,将会有没有与在哪里解,减少概念缺失时的假阳性.
+- **检测器与跟踪器解耦（Decoupled Detector-tracker）**图像级检测和视频级跟踪使用独立预测头,避免彼此干扰.
+- **记忆库（Memory Bank）**跨保存各个实例的特征,用于视频跟踪,与SAM2的机制相同.
 
-### 规模培训
+### 大规模训练 (大规模训练)
 
- SAM3训练在**4 million unique concepts**通过人工智能+人类审查进行反复注释和纠正的数据引擎生成.**SA-CO benchmark**含有270万个独特概念,比以前的基准标准大50倍.SAM3在SA-CO上达到75-80%的人类性能,并且在图像+视频PCS上翻倍现有系统.
+SAM 3 使用 **400 万个独特概念**训练,这些概念由数据引擎结合人工智能 (人工智能,AI) 和人工复核,代标注和修改而成.**SA-CO 基准**包含27万个独特概念,规模是以前基准的50倍.SAM3在SA-CO上达到人类表现的7580%;在图像和视频PCS上表现是现有系统的两倍.
 
-###  SAM 3.1 物体多重
+### 标题: 标题: 标题: 标题: 标题:
 
-2026年3月更新: **Object Multiplex**之前,跟踪N实例意味着N个独立的内存库.多复合式将这些存储器分解成一个共享内存,每次查询.结果:在不牺牲准确性的情况下,多对象的跟踪速度更快.
+2026 年 3 月更新的**对象多路复用（Object Multiplex）**引入共享记忆机制,同时联合跟踪同一概念的多个实例――此前,跟踪N个实例需要N个独立记忆库――多路复用将其合并为一个共享记忆,并为各实例使用独立查询――结果是在不牺牲准确率的前提下,显著加快多目标跟踪――
 
-### 在2026年,地面 SAM仍然重要
+### 在2026年仍有价值的场景(在2026年仍有价值的场景)
 
-- 当你需要一个特定的开放词汇检测器 (DINO-X,佛罗伦萨-2) 换成时.
-- 当SAM3许可证 (HF上锁定) 是一个阻塞器时.
-- 当你需要对探测器门的控制比SAM3暴露的更高.
-- 用于探测器组件的研究/除工作.
+- 需要换入特定的开放词表检测器,例如DINO-X或Florence-2.
+- 允许构成障碍,其拥抱面孔 访问需要申请
+- 需要比SAM3提供的更详细的检测值控制.
+- 检测器组件进行研究或消融实验 (除)
 
-对于大多数生产工作,SAM3是最简单的答案.
+模块化流水线仍然是有用的地方.
 
-### 约洛世界vs三星
+### 约洛世界与萨姆3对比
 
-- **YOLO-World** 只有开口语音检测器 (没有面具).实时.最好在高光率的盒子中使用.
-- **SAM 3**完整的细分+跟踪.
+- **YOLO-World**支持实时运行,适应需要高率边界框的场景.
+- **SAM 3**完整分开与跟踪,速度较慢,但输出更丰富.
 
-产品分类:YOLO-World用于快速检测 (机器人导航,快速仪表板),SAM 3用于任何需要面具或跟踪的东西.
+生产分工:只需快速检测流水线的机器人导航、快速更新的仪表盘) 使用YOLO-World;需要掩码或跟踪场景使用SAM 3。
 
 ###  SAM-MI 的效率
 
- SAM-MI (2025-2026) 解决了 SAM 的解码器瓶.
+针对SAM的解码器瓶,核心思路包括:
 
-- **Sparse point prompting**使用一些精心选择的点,而不是密集的提示;减少了96%的解码器调用.
-- **Shallow mask aggregation**将粗的面具预测合并成一个更尖的面具.
-- **Decoupled mask injection**解码器接收预先计算的面具功能,而不是重新运行.
+- **稀疏点提示（Sparse Point Prompting）**通过少量精心选择的点代替密集提示,将解码器调用减少96%──
+- **浅层掩码聚合（Shallow Mask Aggregation）**预测合并为更清晰的掩码.
+- **解耦掩码注入（Decoupled Mask Injection）**解码器提供预先计算的掩码特征,避免重新运行.
 
-结果:在开放词汇基准上,速度比 Grounded-SAM高达1.6x.
+结果:在开放词表基准上,相比基层SAM 提速约1.6倍
 
-### 三种模型的输出格式
+### 三种模型的输出格式 (三种模型的输出格式)
 
-所有的输出都返回相同的总体结构 (盒子+标签+分数+面具+身份证),这有助于您的下游管道不需要分行于哪个模型运行.
+它们都回归相同的通用结构,因此流水线下游不需要根据运行的模型设置分支.
 
 ```figure
 cv3-open-vocab
 ```
 
-## 建立它
+## 动手构建(建造它)
 
-### 第一个步骤:快速建设
+### 第1步:构造提示(第一步:快速建设)
 
-建立一个帮助程序,将用户句子变成SAM 3概念提示列表.这是"用户输入的"与"模型消耗的"交往的边界.
+构建辅助函数,将用户句子转换为 SAM 3 概念提示列表──这里是用户输入与模型消费内容的接边界──
 
 ```python
 def split_concepts(sentence):
@@ -129,11 +129,11 @@ def split_concepts(sentence):
 print(split_concepts("cats, dogs and balloons"))
 ```
 
-通过前进传输,SAM 3接受一个概念;对于多概念查询,循环或批量.
+SAM 3 每次前向传播接收一个概念;对于多个概念查询,循环或批量处理.
 
-### 后处理辅助员
+### 第2步:后处理辅助函数(第二步:后处理辅助)
 
-让SAM3的原始输出成为一个清洁的检测清单,符合我们4期16课管道合同.
+将SAM3的原始输出转换为清晰检测结果列表,符合阶段4 第16课程的流水线接口约定.
 
 ```python
 from dataclasses import dataclass
@@ -162,11 +162,11 @@ def rle_encode(binary_mask):
     return ";".join(f"{v}x{c}" for v, c in runs)
 ```
 
-尽管在高分辨率面具中,RLE也能保持响应有效载荷. SAM 2, SAM 3,Grounded SAM 2中也能使用相同的格式.
+游程编码(运行长度编码,RLE) 即使面对大量高分辨率掩码也能缩小应应载荷──同样适用于SAM 2、SAM 3 和地面SAM 2──
 
-### 步骤3: 统一的开口语句分区接口
+### 第3步:统一开放词表分割接口(步骤3: 统一的开口语分区接口)
 
-包装您的任何后端 (SAM 3,Grounded SAM 2,YOLO-World + SAM 2) 单一方法.后端时,您的下游代码不会改变.
+将任何后端 ((SAM 3、Grounded SAM 2、YOLO-World + SAM 2) 封装在单一方法后面──更换后端时,下游代码无需更改──
 
 ```python
 from abc import ABC, abstractmethod
@@ -202,11 +202,11 @@ class StubOpenVocabSeg(OpenVocabSeg):
         ]
 ```
 
-真正的`SAM3OpenVocabSeg`亚级将包装`transformers.Sam3Model`其他`Sam3Processor`现在,我们要去.
+实际的`SAM3OpenVocabSeg`类会封装`transformers.Sam3Model`和 `Sam3Processor`,我知道.
 
-### 步骤4:拥抱脸SAM 3使用 (参考)
+### 第4步:拥抱脸SAM 3 用法参考(步骤4:拥抱脸SAM 3使用 (参考))
 
-对于实际模型来说,`transformers`整合:
+对于真实模型,使用 `transformers`集成:
 
 ```python
 from transformers import Sam3Processor, Sam3Model
@@ -228,28 +228,28 @@ boxes = outputs.boxes
 scores = outputs.scores
 ```
 
-一个提示,所有匹配都在一个电话回来.
+一个提示,一次调用返回所有匹配项.
 
-### 步骤5:测量Grounded SAM 2免费给你的
+### 第5步:衡量地面 SAM 2 原本提供的能力(步骤5:测量地面 SAM 2 给了你免费的东西)
 
-坦诚的基准:当你用真实管道中的SAM3取代地面SAM2时会发生什么?
+在真实流水线中,将基层SAM2替换为SAM3会发生什么?
 
-- 延迟:SAM 3节省一个前进传输 (没有单独的探测器),但模型本身更重;通常是净中性或略有加速.
-- 精度: SAM 3 在罕见或组合概念 ("条纹红色雨") 上显著提高.
-- 灵活性:地面 SAM 2 允许您交换探测器 (DINO-X,Florence-2,地面 DINO 1.5);SAM 3 是单色的.
+- 延迟:SAM 3 省去一次前向传播,因为不再需要独立检测器,但模型本身更重;总体通常持平或略有提速――
+- 准确率:SAM 3对罕见或组合概念 (红色条纹雨)明显更好;对常见单词概念则相近.
+- 灵活性:地面 SAM 2 允许替换检测器 ((DINO-X、佛罗伦萨-2、地面 DINO 1.5),SAM 3 则是整体式模型。
 
-总结: SAM 3 是2026年开口语分类的默认. 基于 SAM 2 仍然是正确的答案,当你需要探测器灵活性或不同的许可条款时.
+结论:SAM 3 是2026年开放词表分的默认选择. 如果需要灵活替换检测器或不同许可条款,Grounded SAM 2 仍然是合适方案.
 
-## 用它
+## 实际应用 (使用它)
 
 生产部署模式:
 
-- **Real-time annotation** SAM 3 + CVAT的标签即文字提示功能.注释符选择标签名称; SAM 3 预标签每个匹配的实例. 审查和纠正.
-- **Video analytics** SAM 3.1 对象多重跟踪;输送框架到基于内存的跟踪器.
-- **Robotics** SAM 3用于开口音符操作 ("挑起红杯");运行为规划原始.
-- **Medical imaging** SAM 3 调整了医疗概念;需要在HF上请求访问.
+- **实时标注（Real-time Annotation）**标签名:SAM 3 配合CVAT的标签即文本提示功能──标签人员选择标签名称,SAM 3 预标注所有匹配实例,再由人工复核修正──
+- **视频分析（Video Analytics）**通过SAM 3.1对象多重复式进行多目标跟踪,将视频输入基于记忆的跟踪器──
+- **机器人（Robotics）**作为规划基本操作运行,SAM 3 用于开放词表操控,例如拿起红色杯子.
+- **医学成像（Medical Imaging）**需要在拥抱面 申请访问.
 
-超分析将SAM3包装在Python包中:
+超分析在其Python包中封装了SAM3:
 
 ```python
 from ultralytics import SAM
@@ -258,39 +258,39 @@ model = SAM("sam3.pt")
 results = model(image_path, prompts="yellow school bus")
 ```
 
-类似于YOLO和SAM2.
+接口与YOLO 和 SAM 2 相同.
 
-## 运送它
+## 交付产物(运输它)
 
-这一课产生了:
+本课产出:
 
-- `outputs/prompt-open-vocab-stack-picker.md`一个提示,根据延迟,概念复杂性和许可,选择SAM 3 /Grounded SAM 2 /YOLO-World /SAM-MI.
-- `outputs/skill-concept-prompt-designer.md`将用户的言论转化为精确的SAM3概念提示 (分开,分歧,反弹).
+- `outputs/prompt-open-vocab-stack-picker.md`根据延迟、概念复杂性和许可,在SAM 3、Grounded SAM 2、YOLO-World和SAM-MI 之间选择的提示词语──
+- `outputs/skill-concept-prompt-designer.md`简介:将用户表述转换为适合式的SAM 3 概念提示技巧,包括分歧,消歧和回退.
 
-## 运动
+## 练习(练习)
 
-1. **(Easy)**运行 SAM 3 在 10 个图像上,使用您选择的概念提示. 进行 SAM 2 + Grounding DINO 1.5 的相比较. 报告每个模型错过哪些概念.
-2. **(Medium)**在 SAM 3 上建立一个"点击加入/点击排除"UI:一个文本提示返回候选实例;用户点击保持哪些被认为是正确的.输出最终概念集合为JSON.
-3. **(Hard)**根据定制概念组 (例如5种电子组件) 进行精细调节,每个图像都有20个标签. 进行相同测试组的零射SAM3进行比较;测量面具IoU改善.
+1. **（简单）**用自选的概念提示,在10张图像上运行SAM 3――与同一图像上的SAM 2+Grounding DINO 1.5 比较,报告各模型漏掉的概念――
+2. **（中等）**在 SAM 3 上构建点击纳入 /点击排除用户界面:文本提示返回候选例,用户点击选择哪些计为正例──将最终概念集合输出为 JSON──
+3. **（困难）**在自定义概念集中微调SAM 3,例如5类电子元件,每类20张标签图像.在同一测试集中与零样本中,SAM 3比较,衡量掩码交并比较,
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Open-vocabulary segmentation | "Segment by text" | Produce masks for objects described in natural language, not a fixed label set |
-| PCS | "Promptable Concept Segmentation" | SAM 3's core task — given a noun-phrase or image exemplar, segment all matching instances |
-| Concept prompt | "The text input" | Short noun phrase or image exemplar; not a full sentence |
-| Presence head | "Is it here?" | SAM 3 module that decides whether the concept exists in the image before localisation |
-| SA-CO | "SAM 3 benchmark" | 270K-concept open-vocabulary segmentation benchmark; 50x larger than prior open-vocab benchmarks |
-| Object Multiplex | "SAM 3.1 update" | Shared-memory multi-object tracking; fast joint tracking of many instances |
-| Grounded SAM 2 | "Modular pipeline" | Detector + SAM 2 cascade; still relevant when detector swap matters |
-| SAM-MI | "Efficient SAM variant" | Mask Injection for 1.6x speedup over Grounded-SAM |
+| 开放词表分割（Open-vocabulary Segmentation） | “按文本分割” | 为自然语言描述的对象生成掩码，而非局限于固定标签集 |
+| 可提示概念分割（Promptable Concept Segmentation，PCS） | “用概念提示进行分割” | SAM 3 的核心任务：给定名词短语或图像示例，分割所有匹配实例 |
+| 概念提示（Concept Prompt） | “文本输入” | 简短名词短语或图像示例，而非完整句子 |
+| 存在性预测头（Presence Head） | “这里有没有？” | 在定位前判断图像中是否存在概念的 SAM 3 模块 |
+| SA-CO | “SAM 3 基准” | 包含 27 万个概念的开放词表分割基准，规模是此前开放词表基准的 50 倍 |
+| 对象多路复用（Object Multiplex） | “SAM 3.1 更新” | 基于共享记忆的多目标跟踪，可快速联合跟踪多个实例 |
+| Grounded SAM 2 | “模块化流水线” | 检测器与 SAM 2 级联，需要替换检测器时仍有价值 |
+| SAM-MI | “高效 SAM 变体” | 通过掩码注入（Mask Injection）实现相对 Grounded-SAM 的 1.6 倍提速 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [SAM 3: Segment Anything with Concepts (arXiv 2511.16719)](https://arxiv.org/abs/2511.16719)
-- [SAM 3.1 Object Multiplex (Meta AI, March 2026)](https://ai.meta.com/blog/segment-anything-model-3/)
-- [SAM 3 model page on Hugging Face](https://huggingface.co/facebook/sam3)
-- [Grounded SAM 2 tutorial (PyImageSearch)](https://pyimagesearch.com/2026/01/19/grounded-sam-2-from-open-set-detection-to-segmentation-and-tracking/)
-- [Ultralytics SAM 3 docs](https://docs.ultralytics.com/models/sam-3/)
-- [SAM3-I: Instruction-aware SAM (arXiv 2512.04585)](https://arxiv.org/abs/2512.04585)
+- [SAM 3：用概念分割任意对象（arXiv 2511.16719）](https://arxiv.org/abs/2511.16719)
+- [SAM 3.1 对象多路复用（Meta AI，2026 年 3 月）](https://ai.meta.com/blog/segment-anything-model-3/)
+- [Hugging Face 上的 SAM 3 模型页面](https://huggingface.co/facebook/sam3)
+- [Grounded SAM 2 教程（PyImageSearch）](https://pyimagesearch.com/2026/01/19/grounded-sam-2-from-open-set-detection-to-segmentation-and-tracking/)
+- [Ultralytics SAM 3 文档](https://docs.ultralytics.com/models/sam-3/)
+- [SAM3-I：指令感知 SAM（arXiv 2512.04585）](https://arxiv.org/abs/2512.04585)

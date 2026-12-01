@@ -1,42 +1,42 @@
-# 多个对象跟踪和视频内存
+# 多目标跟踪与视频记忆 (多对象跟踪和视频记忆)
 
-> 追踪是检测加关联,检测每个图片,通过ID对应这个图片的检测到最后一个图片的痕迹.
+> 跟踪就是检测加关联. 逐步检测,再通过标识将当前检测与上一轨道匹配.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 06 (YOLO Detection), Phase 4 Lesson 08 (Mask R-CNN), Phase 4 Lesson 24 (SAM 3)
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 4 第 06 课（YOLO 检测）、阶段 4 第 08 课（Mask R-CNN）、阶段 4 第 24 课（SAM 3）
+**Time:** 约 60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 区分追踪-通过检测与基于查询的追踪,并命名算法家族 (SORT, DeepSORT, ByteTrack, BoT-SORT, SAM 2 存储器追踪器, SAM 3.1 对象多重)
-- 实现IoU+匈牙利从头开始的任务,实现经典的追踪-检测
-- 解释SAM 2的内存库以及为什么它更好地处理结比基于IoU的协会
-- 阅读三个跟踪指标 (MOTA,IDF1,HOTA) 并选择一个对特定使用情况有意义的指标
+- 区分基于检测的跟踪与基于查询的跟踪,列举算法家族:SORT、DeepSORT、ByteTrack、BoT-SORT、SAM 2 记忆跟踪器、SAM 3.1 对象多重
+- 根据检查的经典追踪,从零实现交并比较
+- 解释SAM2的记忆库,以及为什么它比基于IoU的关联更好处理遮
+- 读懂三种跟踪标志 (MOTA、IDF1、HOTA),根据使用例选择重要标志
 
-## 问题
+## 问题问题问题
 
-检测器告诉你在一个框架中有哪些物体.`t`是与体中的检测相同的对象`t-1`没有它,你不能计算穿过线的物体, 通过门跟踪球,
+检测器告诉你,物体在哪里,跟踪器告诉你第一个`t`的哪条检测与第`t-1`检测属于同一物体. 没有跟踪,就无法统计过线物体. 在遮中持续跟踪球,或判断4号车已停在车道上8秒.
 
-追踪对于视频面向的产品都是必不可少的:体育分析,监控,自动驾驶,医学视频分析,野生动物监测,字符号计数. 核心的构建块是:每的探测器,运动模型 (Kalman 过器或更丰富的东西),协同步骤 (匈牙利算法关于 IoU / cosine / 学习特征),以及轨道生命周期 (出生,更新,死亡).
+跟踪对所有视频面向的产品都是至关重要的:体育分析,监控,自动驾驶,医学视频分析,野生动物监测,文字标志数量.它们共享核心组件:逐检测器,运动模型,卡尔曼波器或更复杂的模型.
 
-2026年带来了两个新的模式:**SAM 2 memory-based tracking**(功能记忆而不是运动模式协会) 和**SAM 3.1 Object Multiplex**这一课首先遵循经典的方法,然后是基于记忆的方法.
+2026年将带来两种新模式:**SAM 2 基于记忆的跟踪（Memory-based Tracking）**记忆替代运动模型关联;以及**SAM 3.1 对象多路复用（Object Multiplex）**对于相同概念的大量例子,使用共享记忆.
 
-## 概念
+## 核心概念 (概念)
 
-### 通过检测进行跟踪
+### 基于检测的跟踪
 
 ```mermaid
 flowchart LR
-    F1["Frame t"] --> DET["Detector"] --> D1["Detections at t"]
-    PREV["Tracks up to t-1"] --> PREDICT["Motion predict<br/>(Kalman)"]
-    PREDICT --> PRED["Predicted tracks at t"]
-    D1 --> ASSOC["Hungarian assignment<br/>(IoU / cosine / motion)"]
+    F1["第 t 帧"] --> DET["检测器"] --> D1["第 t 帧检测"]
+    PREV["截至 t-1 的轨迹"] --> PREDICT["运动预测<br/>（卡尔曼）"]
+    PREDICT --> PRED["第 t 帧预测轨迹"]
+    D1 --> ASSOC["匈牙利分配<br/>（IoU / 余弦 / 运动）"]
     PRED --> ASSOC
-    ASSOC --> UPDATE["Update matched tracks"]
-    ASSOC --> NEW["Birth new tracks"]
-    ASSOC --> DEAD["Age unmatched tracks; delete after N"]
-    UPDATE --> NEXT["Tracks at t"]
+    ASSOC --> UPDATE["更新已匹配轨迹"]
+    ASSOC --> NEW["创建新轨迹"]
+    ASSOC --> DEAD["累加未匹配时长；超过 N 后删除"]
+    UPDATE --> NEXT["第 t 帧轨迹"]
     NEW --> NEXT
     DEAD --> NEXT
 
@@ -45,64 +45,64 @@ flowchart LR
     style NEXT fill:#dcfce7,stroke:#16a34a
 ```
 
-根据我们所看到的数据,
+根据"全球化"的数据,
 
-- **SORT**(2016):卡尔曼过器+Iow匈牙利语.简单,快速,没有外观模型.
-- **DeepSORT**(2017):SORT+基于CNN的每条轨道外观功能 (ReID嵌入).更好地处理交叉路口.
-- **ByteTrack**(2021):将低安全性检测视为第二阶段;没有外观特征,但在MOT17上具有顶级性能.
-- **BoT-SORT**(2022):字节+相机运动补偿+ReID.
-- **StrongSORT / OC-SORT**                                                                                                                                                                                                                                                              
+- **SORT**(2016):卡尔曼波器与 IoU 匈牙利分配――简单、快速,没有外观模型――
+- **DeepSORT**根据"神经网络"的外观特征,即重识别,重新识别,ReID嵌入.
+- **ByteTrack**没有外观特征,但在MOT17上名列前──
+- **BoT-SORT**通过" 互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动互动.
+- **StrongSORT / OC-SORT**后续方法,改善运动与外观处理
 
-### 卡尔曼过器在一个段落
+### 一段话理解卡尔曼波器(卡尔曼过器在一个段落)
 
-卡尔曼过器保持每条轨道状态`(x, y, w, h, dx, dy, dw, dh)`它们的位置是的.**predict**通过恒速模型,**update**更新更信任预测不确定性高时的检测. 这使得轨迹顺利,并且能够通过短暂的封闭 (1-5 个框架) 继续轨迹.
+卡尔曼波器 (卡尔曼波器) 为了每条轨迹维护状态`(x, y, w, h, dx, dy, dw, dh)`及协方差──每一个先用速模型**预测（Predict）**状态,再使用匹配检测**更新（Update）**△预测不确定性越高,更新时越信任检测――这能产生平滑轨迹,并在短暂遮 (5 ) 期间延续轨迹――
 
-每个经典的跟踪器都使用了卡尔曼过器,
+所有经典跟踪器都在运动预测步骤使用卡尔曼波器.
 
-### 匈牙利算法
+### 匈牙利算法 (匈牙利算法)
 
-由于一个`M x N`总成本通常是 总成本是 总成本是 总成本是 总成本是 总成本是 总成本是 总成本是 总成本是 总成本是 总成本是 总成本是 总成本是 总成本是 总成本是 总成本是 总成本是 总成本是 总成本是 总成本是 总成本是 总成本是 总成本是 总成本是 总成本是 总量 总量 总量 总量 总量 总量 总量 总量 总量 总量 总量 总量 总量 总量 总量 总量 总量 总量 总量 总量 总量 总量 总量`1 - IoU(track_bbox, detection_bbox)`运行时间为O(((M+N) ^3);对于M,N至 ~1000,它在Python中通过`scipy.optimize.linear_sum_assignment`现在,我们要去.
+给定`M x N`代价矩阵 (轨迹数乘检测数),寻找使总代价最小的对一分配――代价通常为`1 - IoU(track_bbox, detection_bbox)`运行时间为 运行时间为$O((M+N)^3)$现在$M, N$超过1000个时,Python中通过`scipy.optimize.linear_sum_assignment`运行已经足够快.
 
-### 通过Track的关键想法
+### 尾轨的关键思路(尾轨的关键想法)
 
-标准跟踪器会降低可靠性检测 (< 0. 5).**second-stage candidates**测量后,无与伦比的轨道试图与低安全性测试相匹配,以稍微宽松的IoU门. 恢复短暂的罩,在人群附近切换ID.
+标准跟踪器丢弃低置信度检测(< 0.5) ――ByteTrack将保留为**第二阶段候选（Second-stage Candidates）**轨迹与高信任检测匹配后,未匹配轨迹尝试以略宽松的IoU 值匹配低信任检测,从而在短暂的遮后恢复跟踪,减少人群附近的标识切换.
 
-### 基于内存的SAM2追踪
+### 基于记忆的跟踪 (基于记忆的跟踪)
 
-SAM 2 通过保持一个 **memory bank**根据一个框架的提示 (点击,框,文本),它将实例编码为内存.在随后的框架上,内存与新框架的特性交叉监督,解码器在新框架中产生同一实例的面具.
+通过保存各个实例时空特征**记忆库（Memory Bank）**处理视频──给定一上的提示(点击、边界框或掩码),它将实例编码到记忆中──后续通过记忆与新特征交叉注意力,解码出同样的实例在新中的掩码──
 
-没有卡尔曼过器,没有匈牙利任务.
+无需卡尔曼波器,也无需匈牙利分配,关联隐含在记忆注意力操作中.
 
-优势:
-- 强到大 (记忆在许多框架中携带实例身份).
-- 开放词汇,结合SAM3的文本提示.
-- 没有单独的运动模型.
+优点:
+- 对于大大稳健,记忆可跨多个带有实例身份.
+- 与 SAM 3 文本提示结合时支持开放词表.
+- 无需独立运动模型――
 
 缺点:
-- 速度比ByteTrack慢,可以追踪多个物体.
-- 记忆库增长,限制了文本窗口.
+- 随着大量的物体的追踪比ByteTrack慢.
+- 记忆库会增长,限制上下文窗口――
 
-###  SAM 3.1 物体多重
+### 标题: 标题: 标题: 标题: 标题:
 
-之前的SAM2 /SAM3跟踪每次保持一个单独的内存库.对于50个对象,50个内存库.对象多重 (3月2026) 将它们分解成一个共享的内存.**per-instance query tokens**成本量在数次上变得微线性.
+此前SAM 2 /SAM 3 为每一个实例保存独立记忆库,50个对象就需要50个记忆库.对象多路复用.**逐实例查询词元（Per-instance Query Tokens）**△随例数量而增加成本.
 
-聚会群众,仓库工人,交通交叉路口.
+多路复用是2026年人群跟踪的新默认方案,适用于音乐会的人群,仓库工人,交通路口.
 
-### 需要知道的三个指标
+### 必须了解的三个指标(三个指标要知道)
 
-- **MOTA (Multi-Object Tracking Accuracy)** 1 - (FN + FP + ID 开关) / GT.按错误类型权重;一个单一的指标,结合检测和关联故障.
-- **IDF1 (ID F1)**对ID精度和回忆的和平均值. 专注于每个地面真相轨道如何在时间内保持其ID. 比MOTA更好用于识别开关敏感任务.
-- **HOTA (Higher Order Tracking Accuracy)**分解为检测精度 (DetA) 和协会精度 (AssA).自2020年以来的社区标准;最全面.
+- **多目标跟踪准确率（Multi-Object Tracking Accuracy，MOTA）**根据错误类型计入权重,将检测与关联失败混合成单个指标.
+- **身份 F1（ID F1，IDF1）**标识精确率与召回率调整和平均,专注于每条真值轨迹随时间保持标识的程度.
+- **高阶跟踪准确率（Higher Order Tracking Accuracy，HOTA）**分析:分解为检测准确率 (检测准确率,DetA) 与关联准确率 (关联准确率,AssA) 是2020年以来的社区标准,最为全面.
 
-对于监视 (谁是谁):IDF1是你报告的.对于体育分析 (计数卡):HOTA.对于一般学术比较:HOTA.
+监控场景关心 谁是谁 报告 IDF1 ・ 体育分析,例如统计传球,报告 HOTA ・一般学术比较也使用 HOTA ・
 
 ```figure
 cv3-track-assoc
 ```
 
-## 建立它
+## 动手构建(建造它)
 
-### 步骤1:基于Iow的成本矩阵
+### 第1步:基于IU的代价矩阵 (第1步:基于IU的成本矩阵)
 
 ```python
 import numpy as np
@@ -126,9 +126,9 @@ def bbox_iou(a, b):
     return inter / np.clip(union, 1e-8, None)
 ```
 
-### 步骤2:最小SORT式跟踪器
+### 第2步:最简 SORT 风格跟踪器(步骤2:最小SORT风格跟踪器)
 
-我们在这里使用一个简单的 IoU 关联;在生产中,Kalman 预测是必不可少的.`sort` Python 包提供完整版本.
+为简洁起见省略固定速卡尔曼模型,仅使用简单的IoU 关联;生产中卡尔曼预测不可缺少――Python 的 `sort`包提供完整版.
 
 ```python
 from scipy.optimize import linear_sum_assignment
@@ -186,9 +186,9 @@ class SimpleTracker:
         return [(t.id, t.bbox) for t in self.tracks]
 ```
 
-实际系统添加了卡尔曼预测,ByteTrack的第二阶段重新匹配,以及外观功能.
+60 行代码接收检查,回归轨迹标识.
 
-### 步骤3:合成轨迹测试
+### 第3步:合成轨迹测试 (第3步:合成轨迹测试)
 
 ```python
 def synthetic_frames(num_frames=20, num_objects=3, H=240, W=320, seed=0):
@@ -210,9 +210,9 @@ for f, dets in enumerate(synthetic_frames()):
     tracks = tracker.step(dets, f)
 ```
 
-任何在直线上移动的物体都应该在20个上保持身份证.
+沿线运动的3个物体,应在全部20个中保持各自的标识.
 
-### 步骤 4:身份交换指标
+### 第4步:标识切换标标(步骤4:身份交换指标)
 
 ```python
 def count_id_switches(tracks_per_frame, gt_per_frame):
@@ -239,56 +239,56 @@ def count_id_switches(tracks_per_frame, gt_per_frame):
     return switches
 ```
 
-这是一个简化的 IDF1 邻近的指标:计算一个地面真相对象改变其分配预测轨道ID的几次.`py-motmetrics`其他`TrackEval`现在,我们要去.
+据统计,实际值对象被分配的预测轨迹标识变化有多少次.`py-motmetrics`和 `TrackEval`,我知道.
 
-## 用它
+## 实际应用 (使用它)
 
-2026年生产跟踪器:
+2026 年生产跟踪器:
 
-- `ultralytics` YOLOv8 + 字节轨迹 / 波特-SORT内置. `results = model.track(source, tracker="bytetrack.yaml")`默认的.
-- `supervision` 字节轨迹包装加上注释工具.
-- 通过 基于内存的追踪`processor.track()`现在,我们要去.
-- 定制堆:探测器 (YOLOv8 / RT-DETR) + `sort-tracker`现在,`OC-SORT`现在,`StrongSORT`现在,我们要去.
+- `ultralytics`预订:内置 YOLOv8 + ByteTrack / BoT-SORT,使用 `results = model.track(source, tracker="bytetrack.yaml")`现在,我已经做了一些决定.
+- `supervision`字符串 封装与标注工具
+- 通过`processor.track()`基于记忆的追踪.
+- 自定义技术:检测器(YOLOv8 / RT-DETR)加 `sort-tracker`现在,`OC-SORT`现在,`StrongSORT`,我知道.
 
-选择:
+选型:
 
-- 步行者/汽车/盒子以30+fps速度: **ByteTrack with ultralytics**现在,我们要去.
-- 许多一个类的例子:**SAM 3.1 Object Multiplex**现在,我们要去.
-- 具有可识别的重度结:**DeepSORT / StrongSORT**其他类型的信息
-- 运动/复杂的互动: **BoT-SORT**或是学习跟踪器 (MOTRv3).
+- 以每秒30以上追踪行人,车辆,箱子:**ultralytics 中的 ByteTrack**,我知道.
+- 人群中同类的大量例子:**SAM 3.1 Object Multiplex**,我知道.
+- 遮严重但外观可识别:**DeepSORT / StrongSORT**使用ReID特征──
+- 运动或复杂交互:**BoT-SORT**或学习式跟踪器 (MOTRv3)
 
-## 运送它
+## 交付产物(运输它)
 
-这一课产生了:
+本课产出:
 
-- `outputs/prompt-tracker-picker.md`选择SORT/ByteTrack/BoT-SORT/SAM 2/SAM 3.1 给出场景类型,遮蔽模式和延迟预算.
-- `outputs/skill-mot-evaluator.md`写出了Mota/IDF1/HOTA的完整评估带,对地面真相轨道进行了评估.
+- `outputs/prompt-tracker-picker.md`根据场景类型,遮模式和延迟预算,选择SORT、ByteTrack、BoT-SORT、SAM 2或SAM 3.1──
+- `outputs/skill-mot-evaluator.md`编写完整评估框架,对照真值轨迹计算MOTA、IDF1 和HOTA──
 
-## 运动
+## 练习(练习)
 
-1. **(Easy)**运行上面的合成追踪器,使用3,10和30个对象. 报告每个情况下的身份识别开关数量. 确定简单的仅仅IoU的关联开始失败的地方.
-2. **(Medium)**加入一个恒速的卡尔曼预测步骤,然后将它结合起来. 显示短时间 (2-3 个框) 的遮蔽不再导致ID开关.
-3. **(Hard)**通过 SAM 2 的基于内存的跟踪器 (通过 `transformers`通过30秒的群众视频运行SimpleTracker和SAM 2,并进行识别开关数量的比较,并手动标记5名突出人士的真实身份.
+1. **（简单）**分别使用3、10、30个对象运行上述合成跟踪器,报告各自的标识切换次数,找出简单的IoU关联开始失效的位置.
+2. **（中等）**在关联前加入速卡尔曼预测步骤,展示短暂的23遮不再导致标识转换.
+3. **（困难）**通过`transformers`集成SAM2的记忆跟踪器作为替代后端. 在30秒的人群片段上分别运行SimpleTracker和SAM2,手工标签 5 名显著人物的真值标识,比较标识切换次数.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Tracking-by-detection | "Detect then associate" | Per-frame detector + Hungarian assignment on IoU / appearance |
-| Kalman filter | "Motion predict" | Linear dynamics + covariance for smooth track predictions and occlusion handling |
-| Hungarian algorithm | "Optimal assignment" | Solves the minimum-cost bipartite matching problem; `scipy.optimize.linear_sum_assignment` |
-| ByteTrack | "Low-confidence second pass" | Re-match unmatched tracks to low-confidence detections to recover short occlusions |
-| DeepSORT | "SORT + appearance" | Adds a ReID feature for cross-frame matching; better for ID preservation |
-| Memory bank | "SAM 2 trick" | Per-instance spatio-temporal features stored across frames; cross-attention replaces explicit association |
-| Object Multiplex | "SAM 3.1 shared memory" | Single shared memory with per-instance queries for fast many-object tracking |
-| HOTA | "Modern tracking metric" | Decomposes into detection and association accuracy; community standard |
+| 基于检测的跟踪（Tracking-by-detection） | “先检测再关联” | 逐帧检测器，加基于 IoU 或外观的匈牙利分配 |
+| 卡尔曼滤波器（Kalman Filter） | “运动预测” | 用线性动力学与协方差实现平滑轨迹预测和遮挡处理 |
+| 匈牙利算法（Hungarian Algorithm） | “最优分配” | 求解最小代价二分图匹配，使用 `scipy.optimize.linear_sum_assignment` |
+| ByteTrack | “低置信度第二轮” | 将未匹配轨迹与低置信度检测重新匹配，在短暂遮挡后恢复跟踪 |
+| DeepSORT | “SORT 加外观” | 加入 ReID 特征进行跨帧匹配，更善于保持标识 |
+| 记忆库（Memory Bank） | “SAM 2 技巧” | 跨帧保存各实例时空特征，用交叉注意力替代显式关联 |
+| 对象多路复用（Object Multiplex） | “SAM 3.1 共享记忆” | 单个共享记忆配合逐实例查询，快速跟踪大量对象 |
+| 高阶跟踪准确率（Higher Order Tracking Accuracy，HOTA） | “现代跟踪指标” | 分解为检测与关联准确率，是社区标准 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [SORT (Bewley et al., 2016)](https://arxiv.org/abs/1602.00763)最小的追踪检测纸
-- [DeepSORT (Wojke et al., 2017)](https://arxiv.org/abs/1703.07402)增加了外观功能
-- [ByteTrack (Zhang et al., 2022)](https://arxiv.org/abs/2110.06864)低信心的第二次通过
-- [BoT-SORT (Aharon et al., 2022)](https://arxiv.org/abs/2206.14651)摄像头运动补偿
-- [HOTA (Luiten et al., 2020)](https://arxiv.org/abs/2009.07736) 分解的跟踪指标
-- [SAM 2 video segmentation (Meta, 2024)](https://ai.meta.com/sam2/)基于内存的追踪器
-- [SAM 3.1 Object Multiplex (Meta, March 2026)](https://ai.meta.com/blog/segment-anything-model-3/)
+- [SORT（Bewley 等，2016）](https://arxiv.org/abs/1602.00763)简单的检测基础的跟踪论文
+- [DeepSORT（Wojke 等，2017）](https://arxiv.org/abs/1703.07402)加入外观特征
+- [ByteTrack（Zhang 等，2022）](https://arxiv.org/abs/2110.06864)低置信度第二轮匹配
+- [BoT-SORT（Aharon 等，2022）](https://arxiv.org/abs/2206.14651)运动补偿
+- [HOTA（Luiten 等，2020）](https://arxiv.org/abs/2009.07736)可分解的跟踪标志
+- [SAM 2 视频分割（Meta，2024）](https://ai.meta.com/sam2/)基于记忆的追踪器
+- [SAM 3.1 对象多路复用（Meta，2026 年 3 月）](https://ai.meta.com/blog/segment-anything-model-3/)

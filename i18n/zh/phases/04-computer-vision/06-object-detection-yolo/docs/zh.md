@@ -1,42 +1,42 @@
-# 从零开始检测到物体
+# 目标检测:从零实现YOLO(对象检测从零开始)
 
-> 检测是分类加回,在特征地图中的每个位置运行,然后通过非最大压缩来清理.
+> 检测就是在特征图中运行分类与回归,再使用非极大值抑制清理结果.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 03 (CNNs), Phase 4 Lesson 04 (Image Classification), Phase 4 Lesson 05 (Transfer Learning)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 03 课（卷积神经网络），阶段 4 第 04 课（图像分类），阶段 4 第 05 课（迁移学习）
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 解释了和的设计,使检测成为密集的预测问题,并说明输出子中的每个数字意味着什么
-- 计算盒子之间的交叉关系,从零开始实现非最大的抑制
-- 在训练前的脊椎上建立一个最小的YOLO风格头,包括分类,对象性和盒子回归损失
-- 阅读检测测量表行 (精度@0.5,回忆,mAP@0.5,mAP@0.5:0.95) 并选择下一个按
+- 解释网格与框设计如何将检测转化为密集预测问题,并说出张量每个数值的含义
+- 计算边界框之间的交并比,并从零实现非极大值抑制
+- 在预训骨干构建最小的YOLO风格检测头,包含分类,目标存在性和边界框回归损失
+- 阅读一行检测指标(精度@0.5、回忆、mAP@0.5、mAP@0.5:0.95),决定下一步调整什么
 
-## 问题
+## 问题问题问题
 
-分类说:"这个图像是狗".检测说"在像素 (112, 40, 280, 210),在图像 (400, 180, 560, 310),还有猫. "这个结构变化 预测每张图像的标签而不是一个标签的变量盒子数量 是每个自主系统,每个监控产品,每个文件布局解析器,以及每个工厂视觉线都取决于什么.
+分类说是 这张图像是一个狗.检测说是像素坐标 (112, 40, 280, 210) 处有一个狗,400, 180, 560, 310) 处有一个猫,画面中没有其他目标.从每个图像预测一个标签,变成预测数量的可变标签边界框,这种结构变化支着所有自主系统,监控产品,文档布局解析器和工厂视觉生产线.
 
-检测也是每一个工程的视觉交易都会出现一次. 你想要准确的框 (回归头),你想要对每个框 (分类头) 的正确类别,你想要模型知道什么时候没有什么可以检测 (对象性分数),你想要每一个真实对象的预测 (非最大压制). 错过任何一个,管道要么错过物体,报告幻觉的盒子,或者预测相同的物体15次,
+检测也让视觉中的各种工程取舍同时出现――你需要准确的边界框 (回归头) 、每个框的正确类别 (分类头) 、模型知道何时没有目标可检测 (目标存在分数),以及每个真实的目标恰好一个预测 (非极大值抑制)――缺少任意一个项目,流水线都会漏检测目标、报告虚构边界框,或在略有不同的位置对同一目标预测十五次.
 
-2016年,YOLO (You Only Look Once, Redmon et al. 2016) 是通过单个向前传输一个网来实现所有这些实时运行的设计,同样的结构决定仍然是现代探测器 (YOLOv8,YOLOv9,YOLO-NAS,RT-DETR) 的脊柱.
+通过卷积网络的一次前向传播完成全部操作,使实时运行成为可能.
 
-## 概念
+## 概念:概念
 
-### 检测作为密集预测
+### 将检测视为密集预测(检测作为密集预测)
 
-一个分类器输出每张图像的C号码. 一个YOLO式检测器输出.`(S x S x (5 + C))`图像的数量,其中S是空间网格的尺寸.
+分类器对每张图像输出 C 个数值――YOLO 风格检测器对每张图像输出`(S x S x (5 + C))`个数值,其中 S 是空间网格大小──
 
 ```mermaid
 flowchart LR
-    IMG["Input 416x416 RGB"] --> BB["Backbone<br/>(ResNet, DarkNet, ...)"]
-    BB --> FM["Feature map<br/>(C_feat, 13, 13)"]
-    FM --> HEAD["Detection head<br/>(1x1 convs)"]
-    HEAD --> OUT["Output tensor<br/>(13, 13, B * (5 + C))"]
-    OUT --> DEC["Decode<br/>(grid + sigmoid + exp)"]
-    DEC --> NMS["Non-max suppression"]
-    NMS --> RESULT["Final boxes"]
+    IMG["输入 416x416 RGB"] --> BB["骨干网络<br/>(ResNet, DarkNet, ...)"]
+    BB --> FM["特征图<br/>(C_feat, 13, 13)"]
+    FM --> HEAD["检测头<br/>（1x1 卷积）"]
+    HEAD --> OUT["输出张量<br/>(13, 13, B * (5 + C))"]
+    OUT --> DEC["解码<br/>（网格 + sigmoid + exp）"]
+    DEC --> NMS["非极大值抑制"]
+    NMS --> RESULT["最终边界框"]
 
     style IMG fill:#dbeafe,stroke:#2563eb
     style HEAD fill:#fef3c7,stroke:#d97706
@@ -44,106 +44,110 @@ flowchart LR
     style RESULT fill:#dcfce7,stroke:#16a34a
 ```
 
-它们中的每一个`S * S`电网电池预测`B`盒子,每盒子:
+`S * S`个网格单元中,每个单元预测 `B`个框──对于每个框:
 
-- 描述几何学的4个数字:`tx, ty, tw, th`现在,我们要去.
-- 个数是对象性分数:"这个细胞中是否有一个中心的对象?"
-- 数是类概率.
+- 4个数值描述几何信息:`tx, ty, tw, th`,我知道.
+- 1 个数值是目标存在分数: 目标中心是否位于这个单元内?
+- 个数值是类概率.
 
-总数每一个细胞:`B * (5 + C)`对于VOC与`S=13, B=2, C=20`它们的数量是50个.
+每个单元共`B * (5 + C)`个数值──VOC 设置`S=13, B=2, C=20`时,每个单元为50个数值.
 
-### 为什么网和
+### 为什么使用网格和框(为什么网格和)
 
-简单的回归预测`(x, y, w, h)`对于每个对象来说,这是一个绝对坐标.对于一个 conv 网络来说,这是很难的,因为翻译图像不应该翻译所有预测的相同数量.每个对象是空间.
+定期回归会为每一个目标预测绝对坐标`(x, y, w, h)`△对于卷积网络来说,这是很困难的,因为平移图像不应让所有预测都平移相同的距离,每个目标在空间上都有自己的定位.
 
-结解决了第二个问题.一个3×3 conv不能轻松退回500像素宽的盒子从16像素接收场特征细胞.`B`模型学会选择正确的,并推进它,而不是从无处退回.
-
-```
-Anchor box priors (example for 416x416 input):
-
-  small:   (30,  60)
-  medium:  (75,  170)
-  large:   (200, 380)
-
-At each grid cell, every anchor emits (tx, ty, tw, th, obj, c_1, ..., c_C).
-```
-
-现代探测器通常使用FPN,每个分辨率的具不同具. 低分辨率地图上的小具,低分辨率地图上的大具.
-
-### 解码预测
-
-的`tx, ty, tw, th`它们不是框坐标,而是在绘图之前要转换的回归目标:
+框(结) 解决第二个问题──3x3卷积很难感受野为16个像素的特征单元中直接归纳到一个500个像素宽的框──因此,我们为每个单元预定义`B`种先验框形,即框,预测相对于各框的小偏移――模型学习选择对框并微调它,而不是凭空回归――
 
 ```
-centre x  = (sigmoid(tx) + cell_x) * stride
-centre y  = (sigmoid(ty) + cell_y) * stride
-width     = anchor_w * exp(tw)
-height    = anchor_h * exp(th)
+锚框先验（416x416 输入示例）：
+
+  小型：   (30,  60)
+  中型：   (75,  170)
+  大型：   (200, 380)
+
+在每个网格单元中，每个锚框输出 (tx, ty, tw, th, obj, c_1, ..., c_C)。
 ```
 
-`sigmoid`保持细胞内部的中心偏移. `exp`允许宽度从杆自由,而不需要标志转换.`stride`解码步骤是从2版本以来的每一个YOLO版本相同的.
+现代检测器常使用特征金字塔网络 (FPN),每种分辨率配不同框集合:浅层高分辨率图上放小框,深层低分辨率图上放大框――思想相同,只是尺寸更多――
 
-### 其他
+### 解码预测(解码预测)
 
-检测两个盒子之间的普遍相似度指标:
+原始 `tx, ty, tw, th`不是边界框坐标,而是回归目标,绘制前需要变换:
 
+```math
+\begin{aligned}
+\text{centre } x &= (\sigma(t_x) + \text{cell}_x) \cdot \text{stride} \\
+\text{centre } y &= (\sigma(t_y) + \text{cell}_y) \cdot \text{stride} \\
+\text{width} &= \text{anchor}_w \cdot \exp(t_w) \\
+\text{height} &= \text{anchor}_h \cdot \exp(t_h)
+\end{aligned}
 ```
-IoU(A, B) = area(A intersect B) / area(A union B)
+
+`sigmoid`将中心偏移限制在单元内部;`exp`让宽度可以相对框自由缩放,而不改变符号;`stride`从v2开始,每个YOLO版本的解码步骤都是相同的.
+
+### 交并比(跨越欧盟的交叉路口,IoU)
+
+检测中衡量两个边界框相似度的通用指标:
+
+```math
+\mathrm{IoU}(A, B) = \frac{\mathop{\mathrm{area}}(A \cap B)}{\mathop{\mathrm{area}}(A \cup B)}
 ```
 
-预测和基础真相框之间的 IoU 是决定一个预测是否算为真正 (通常是 IoU >=0.5). 两个预测之间的 IoU 是NMS用来分倍的.
+$\mathrm{IoU} = 1$表示完全相同,$\mathrm{IoU} = 0$表示没有重叠.预测框与真实框之间的 IOU决定预测是否预测为真实例,通常要求$\mathrm{IoU} \ge 0.5$△两个预测框之间的 IoU 则用于非极大值抑制 (非最大压抑,NMS) 去重量
 
-### 超出最大压力
+### 非极大值抑制 (非最大抑制)
 
-基于相邻的杆训练的 conv网络通常会预测同一对象的重叠框.NMS保持最高可靠性预测,并删除任何其他预测,如果 IoU 超过门值.
+在相邻框上训练的卷积网络,常为相同的目标预测重叠边界框──NMS保证了最高的预测,删除与它的IoU 超过值的其他预测──
 
 ```
 NMS(boxes, scores, iou_threshold):
-    sort boxes by score descending
+    按分数降序排列 boxes
     keep = []
-    while boxes not empty:
-        pick the top-scoring box, add to keep
-        remove every box with IoU > iou_threshold to the picked box
+    当 boxes 非空时：
+        选出最高分框，加入 keep
+        删除与所选框的 IoU > iou_threshold 的所有框
     return keep
 ```
 
-对于对象检测,典型门值为0.45. 最近的检测器取代了标准NMS的`soft-NMS`现在`DIoU-NMS`它们的结构性目的是相同的.
+目标检测中的典型值为0.45──较新检测器用`soft-NMS`,我知道.`DIoU-NMS`替换标准NMS,或直接学习抑制过程RT-DETR),但结构目的相同.
 
-### 损失
+### 损失 (损失)
 
-罗损失是三损失加重:
+损失是三类损失的加权和:
 
+```math
+\begin{aligned}
+L = {} & \lambda_{\text{coord}} \cdot L_{\text{box}}(\text{pred}, \text{target}, \text{where obj}=1) \\
++ {} & \lambda_{\text{obj}} \cdot L_{\text{obj}}(\text{pred}, 1, \text{where obj}=1) \\
++ {} & \lambda_{\text{noobj}} \cdot L_{\text{obj}}(\text{pred}, 0, \text{where obj}=0) \\
++ {} & \lambda_{\text{cls}} \cdot L_{\text{cls}}(\text{pred}, \text{target}, \text{where obj}=1)
+\end{aligned}
 ```
-L = lambda_coord * L_box(pred, target, where obj=1)
-  + lambda_obj   * L_obj(pred, 1,     where obj=1)
-  + lambda_noobj * L_obj(pred, 0,     where obj=0)
-  + lambda_cls   * L_cls(pred, target, where obj=1)
-```
 
-只有包含物体的细胞导致了盒子回归和分类损失. 没有物体的细胞只导致了物体性损失 (教模型保持沉默). `lambda_noobj`由于绝大多数细胞是空的,否则将占据总损失的主导地位.
+只有包含目标的单元贡献边界框归归和分类损失.`lambda_noobj`通常较小,大约0.5,因为绝大多数单元为空,否则会主导总损失.
 
-现代变体将MSE盒损失换为CIoU/DIoU (直接优化IoU),使用焦失为类失衡,并平衡对象性与质量焦失.
+现代变体用完全交并比较 (Complete IoU,CIoU) 或距离交并比较 (Distance IoU,DIoU) 换均方差 (平均平方错误,MSE) 框损失,直接优化 IoU;用焦点损失 (焦点损失) 处理类别不平衡,用质量焦点损失平衡目标存在性――三部分结构不变――
 
-### 检测指标
+### 检测指标(检测指标)
 
-准确性不会转移到检测.
+准确率不能直接用于检测,以下四个指标可以:
 
-- **Precision@IoU=0.5**的预测被认为是正确的,
-- **Recall@IoU=0.5**,我们发现了多少的真实物体.
-- **AP@0.5**精度回忆曲线面积在IOU门值为0.5;每类一个数字.
-- **mAP@0.5:0.95**平均AP超过IOU门值0.5,0.55, ...,0.95.
+- **IoU=0.5 时的精确率（Precision@IoU=0.5）**预测中,有多少实际正确.
+- **IoU=0.5 时的召回率（Recall@IoU=0.5）**现在我已经找到了多少.
+- **AP@0.5**值为0.5 时精确率召回率曲线下面积,每类数值.
+- **mAP@0.5:0.95**值:在 IoU 值 0.5、0.55、...、0.95 上对AP 求平均──这是COCO指标,最严格,也最有信息量──
 
-报告四个.在mAP@0.5上强,但在mAP@0.5:0.95上弱的探测器,大致地定位,但不紧密;更好的盒子回归损失;高精度和低回忆的探测器过于保守;降低信任门或增加对象重量.
+四项要报告――mAP@0.5 很强、mAP@0.5:0.95 很弱,表示检测器只能粗略定位,边界框不够贴合;可用更好的框归归损修复――精确率高、召回率低,则过于保守,应降低信任值或提高目标存在权重――
 
 ```figure
 object-detection-nms
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:
+### 第1步:交并比(第一步:
 
-整个课程的工作马. 在两个盒子上工作.`(x1, y1, x2, y2)`格式
+本课基础运算.`(x1, y1, x2, y2)`格式的边界框数组──
 
 ```python
 import numpy as np
@@ -167,9 +171,9 @@ def box_iou(boxes_a, boxes_b):
     return inter / np.clip(union, 1e-8, None)
 ```
 
-返回一个`(N_a, N_b)`通过使一个数组形状,使用它对抗一个单一的地面真相框.`(1, 4)`现在,我们要去.
+返回形状为`(N_a, N_b)`两个IU矩阵. 必须与单个真实框相比较,将其中一个数组设为`(1, 4)`,我知道.
 
-### 步骤2:非最大压缩
+### 第2步:非极大值抑制 (第2步:非最大值抑制)
 
 ```python
 def nms(boxes, scores, iou_threshold=0.45):
@@ -186,11 +190,11 @@ def nms(boxes, scores, iou_threshold=0.45):
     return np.array(keep, dtype=np.int64)
 ```
 
-确定性主义者`O(N log N)`,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,`torchvision.ops.nms`在相同的输入.
+结果确定,排序带来`O(N log N)`复杂性,并与相同输入相匹配`torchvision.ops.nms`行为
 
-### 步骤3: 框编码和解码
+### 第3步:边界框编码与解码(步骤3: 框编码和解码)
 
-转换像素坐标和`(tx, ty, tw, th)`网络实际上会退缩.
+在像素坐标与网络实际回归的`(tx, ty, tw, th)`目标之间转换.
 
 ```python
 def encode(box_xyxy, cell_x, cell_y, stride, anchor_wh):
@@ -199,8 +203,10 @@ def encode(box_xyxy, cell_x, cell_y, stride, anchor_wh):
     cy = 0.5 * (y1 + y2)
     w = x2 - x1
     h = y2 - y1
-    tx = cx / stride - cell_x
-    ty = cy / stride - cell_y
+    off_x = np.clip(cx / stride - cell_x, 1e-6, 1 - 1e-6)
+    off_y = np.clip(cy / stride - cell_y, 1e-6, 1 - 1e-6)
+    tx = np.log(off_x / (1 - off_x))
+    ty = np.log(off_y / (1 - off_y))
     tw = np.log(w / anchor_wh[0] + 1e-8)
     th = np.log(h / anchor_wh[1] + 1e-8)
     return np.array([tx, ty, tw, th])
@@ -219,11 +225,11 @@ def sigmoid(x):
     return 1.0 / (1.0 + np.exp(-x))
 ```
 
-测试:编码一个框,然后解码 你应该得到回来非常接近原始的东西 (直到sigmoid反向不完全可逆时`tx`没有在sigmoid后的范围中).
+测试:对中心严格位于单元内部的框先编码再解码,应能回原框 (只存在浮点错误) `encode`将中心偏移存储为对数几率 (logit),即`decode`中 中`sigmoid`截断使逻辑保持有限;正好落在单元边缘的中心最移动`1e-6`个单元――下文 `assign_targets`存储相同的逻辑,因此检测头在`decode`期望的空间中训练――
 
-### 步骤4:最小的YOLO头
+### 第4步:最小YOLO检测头(步骤4:最小YOLO头)
 
-图片的1x1集,重塑为`(B, S, S, num_anchors, 5 + C)`现在,我们要去.
+对于特征图执行一个1x1卷积,重塑为`(B, S, S, num_anchors, 5 + C)`,我知道.
 
 ```python
 import torch
@@ -244,11 +250,11 @@ class YOLOHead(nn.Module):
         return y
 ```
 
-输出形状:`(N, H, W, num_anchors, 5 + C)`最后一个维度是坚持的`[tx, ty, tw, th, obj, cls_0, ..., cls_{C-1}]`现在,我们要去.
+输出形状:`(N, H, W, num_anchors, 5 + C)` 最后一个维保存`[tx, ty, tw, th, obj, cls_0, ..., cls_{C-1}]`,我知道.
 
-### 第五步: 实践真相
+### 第5步:分配真实目标 (第5步:基本真相分配)
 
-对于每一个基本真理盒子,`(cell, anchor)`负责.
+每个真实框都决定由哪个`(cell, anchor)`负责人
 
 ```python
 def assign_targets(boxes_xyxy, classes, anchors, stride, grid_size, num_classes):
@@ -269,8 +275,10 @@ def assign_targets(boxes_xyxy, classes, anchors, stride, grid_size, num_classes)
         best = int(np.argmax(ious))
         aw, ah = anchors[best]
 
-        target[gy, gx, best, 0] = cx / stride - gx
-        target[gy, gx, best, 1] = cy / stride - gy
+        off_x = np.clip(cx / stride - gx, 1e-6, 1 - 1e-6)
+        off_y = np.clip(cy / stride - gy, 1e-6, 1 - 1e-6)
+        target[gy, gx, best, 0] = np.log(off_x / (1 - off_x))
+        target[gy, gx, best, 1] = np.log(off_y / (1 - off_y))
         target[gy, gx, best, 2] = np.log(bw / aw + 1e-8)
         target[gy, gx, best, 3] = np.log(bh / ah + 1e-8)
         target[gy, gx, best, 4] = 1.0
@@ -279,9 +287,9 @@ def assign_targets(boxes_xyxy, classes, anchors, stride, grid_size, num_classes)
     return target, has_obj
 ```
 
-轮选择是"最好的形状 IoU 与地面真相"一个价格便宜的代理,与YOLOv2/v3任务匹配. v5及后者使用更复杂的策略 (任务一致匹配,动态 k) 来完善相同的想法.
+框选择采用与真实框形状 IoU 最佳的规则,这是低成本近似,与YOLOv2/v3的分配方式一致──v5及后版本使用任务对齐匹配、动态 k等更复杂的策略完善相同的思想──
 
-### 步骤 6: 三次损失
+### 第6步:三类损失 (第6步:三类损失)
 
 ```python
 def yolo_loss(pred, target, has_obj, lambda_coord=5.0, lambda_obj=1.0, lambda_noobj=0.5, lambda_cls=1.0):
@@ -315,11 +323,11 @@ def yolo_loss(pred, target, has_obj, lambda_coord=5.0, lambda_obj=1.0, lambda_no
                    "obj_neg": loss_obj_neg.item(), "cls": loss_cls.item()}
 ```
 
-五个超级参数,每个YOLO教程都会硬码或扫描.`lambda_coord=5, lambda_noobj=0.5`像原始YOLOv1纸样,仍然是合理的默认.
+每个YOLO教程都会硬编码或扫描四个减重比例很重要:`lambda_coord=5, lambda_noobj=0.5`对于原始YOLOv1论文,至今仍然是合理的默认值.
 
-### 步骤7: 推进管道
+### 第7步:推理流水线(第7步:推理流水线)
 
-解码原始头输出,应用sigmoid/exp,对象性门和NMS.
+解码检测头原始输出,应用 sigmoid/exp,按目标存在性值选,再执行NMS──
 
 ```python
 def postprocess(pred_tensor, anchors, stride, img_size, conf_threshold=0.25, iou_threshold=0.45):
@@ -353,11 +361,11 @@ def postprocess(pred_tensor, anchors, stride, img_size, conf_threshold=0.25, iou
     return boxes[keep], scores[keep], classes[keep]
 ```
 
-这就是完整的评估路径:头 -> 解码 -> 门 -> NMS.
+这就是完整评估路径:检测头 -> 解码 -> 值选 -> NMS。
 
-## 用它
+## 实际应用 (使用它)
 
-`torchvision.models.detection`对于预训练模型,需要三行运载.
+`torchvision.models.detection`提供概念结构相同的生产检测器,加载预训练模型只需三行.
 
 ```python
 import torch
@@ -373,37 +381,37 @@ print(f"scores: {predictions[0]['scores'].shape}")
 print(f"labels: {predictions[0]['labels'].shape}")
 ```
 
-对于实时推断管道,`ultralytics`标准是:`from ultralytics import YOLO; model = YOLO('yolov8n.pt'); model(img)`模型内部处理解码和NMS,并返回相同的信息.`boxes / scores / labels`你在上面建造的三倍.
+实时推理流水线通常使用`ultralytics`其他地方:`from ultralytics import YOLO; model = YOLO('yolov8n.pt'); model(img)`△模型内部的理解码和NMS,返回与你构建的相同.`boxes / scores / labels`其他地方
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
+本课产出:
 
-- `outputs/prompt-detection-metric-reader.md`一个提示,转换一个`precision, recall, AP, mAP@0.5:0.95`排列一行诊断,然后再进行一个最有用的实验.
-- `outputs/skill-anchor-designer.md`一个技能,在基础真相框的数据集中,运行k-means`(w, h)`返回每个FPN级别的杆设置,加上需要选择正确的杆数量的覆盖统计数据.
+- `outputs/prompt-detection-metric-reader.md`   `precision, recall, AP, mAP@0.5:0.95`指标转化为一个诊断和最有用的下一个实验的提示词.
+- `outputs/skill-anchor-designer.md`给定真实框数据集,在`(w, h)`上运行 k 平均值聚类,返回各FPN级的框集合及选择合适框数量的覆盖率统计技能──
 
-## 运动
+## 练习(练习)
 
-1. **(Easy)**实施`box_iou`击它.`torchvision.ops.box_iou`检查最大绝对差距在以下`1e-6`现在,我们要去.
-2. **(Medium)**港口`yolo_loss`通过使用`CIoU`在100图像合成数据集上显示,CIoU在同一时间段相比,与MSE相比,接近更好的最终mAP@0.5:0.95.
-3. **(Hard)**实现多尺度推理:通过模型以三分辨率输送相同的图像,结合盒子预测,并在结尾运行单个NMS. 在一个持久的集合上测量mAP升级与单尺度推理.
+1. **（简单）**实现`box_iou`随机边界框上与`torchvision.ops.box_iou`比较,验证最大绝对差小于`1e-6`,我知道.
+2. **（中等）**将`yolo_loss`改为使用`CIoU`框损失而不是MSE的版本. 在包含100张图像的合成数据集上,证明相同的训练轮次下,CIoU 收后的mAP@0.5:0.95 优于MSE.
+3. **（困难）**实现多尺度推理:将同一图像以三种分辨率输入模型,合并预测框,最后统一执行一次NMS――在留出集中的测量对单尺度推理的mAP提升――
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Anchor | "Box prior" | A pre-defined box shape at each grid cell from which the network predicts deltas instead of absolute coordinates |
-| IoU | "Overlap" | Intersection-over-union of two boxes; the universal similarity measure in detection |
-| NMS | "Deduplicate" | Greedy algorithm that keeps highest-score predictions and removes overlapping ones above a threshold |
-| Objectness | "Is there something here" | Per-anchor, per-cell scalar predicting whether an object is centred in that cell |
-| Grid stride | "Downsample factor" | Pixels per grid cell; a 416-px input with a 13-grid head has stride 32 |
-| mAP | "Mean average precision" | Average of the area under the precision-recall curve, averaged over classes and (for COCO) IoU thresholds |
-| AP@0.5 | "PASCAL VOC AP" | Average precision with IoU threshold 0.5; the lenient version of the metric |
-| mAP@0.5:0.95 | "COCO AP" | Average over IoU thresholds 0.5..0.95 step 0.05; the strict version and current community standard |
+| 锚框（Anchor） | “边界框先验” | 每个网格单元上的预定义框形状，网络预测相对它的偏移而非绝对坐标 |
+| 交并比（Intersection-over-Union，IoU） | “重叠度” | 两个框的交集面积除以并集面积，是检测中的通用相似度指标 |
+| 非极大值抑制（Non-Maximum Suppression，NMS） | “去重” | 保留最高分预测，移除与其重叠超过阈值的预测的贪心算法 |
+| 目标存在性（Objectness） | “这里有东西吗” | 每个锚框、每个单元的标量，预测是否有目标中心位于该单元内 |
+| 网格步幅（Grid stride） | “下采样倍数” | 每个网格单元对应的像素数；416 像素输入配 13 格检测头，步幅为 32 |
+| 平均精度均值（Mean Average Precision，mAP） | “平均精度的平均值” | 对精确率召回率曲线下面积按类别求平均，COCO 还按 IoU 阈值平均 |
+| AP@0.5 | “PASCAL VOC AP” | IoU 阈值为 0.5 的平均精度，是较宽松的版本 |
+| mAP@0.5:0.95 | “COCO AP” | 对 0.5..0.95、步长 0.05 的 IoU 阈值求平均，是严格版本和当前社区标准 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [YOLOv1: You Only Look Once (Redmon et al., 2016)](https://arxiv.org/abs/1506.02640)创建纸;从那以后的每一个YOLO都是这种结构的完善
-- [YOLOv3 (Redmon & Farhadi, 2018)](https://arxiv.org/abs/1804.02767)引入了多尺度FPN式头的纸;仍然是最清晰的图表
-- [Ultralytics YOLOv8 docs](https://docs.ultralytics.com)目前的生产参考;涵盖数据集格式,增强,培训食谱
-- [The Illustrated Guide to Object Detection (Jonathan Hui)](https://jonathan-hui.medium.com/object-detection-series-24d03a12f904)完整的检测动物园的最佳普通英语游览; 对于了解DETR,RetinaNet,FCOS和YOLO的关系,是无价的
+- [YOLOv1：只看一次（Redmon 等，2016）](https://arxiv.org/abs/1506.02640)后来的每一个都对这个结构进行了改进
+- [YOLOv3（Redmon 与 Farhadi，2018）](https://arxiv.org/abs/1804.02767)引入多尺度FPN 风格检测头的论文,图解仍然最清晰
+- [Ultralytics YOLOv8 文档](https://docs.ultralytics.com)现在的生产参考,覆盖数据集格式,增强与训练配方
+- [目标检测图解指南（Jonathan Hui）](https://jonathan-hui.medium.com/object-detection-series-24d03a12f904)对于了解DETR、RetinaNet、FCOS与YOLO的关系,很有价值.

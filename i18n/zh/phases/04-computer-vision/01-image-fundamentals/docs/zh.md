@@ -1,44 +1,44 @@
-# 图像基础  像素,道,颜色空间
+# 图像基础:像素、通道与颜色空间(图像基础 像素,道,颜色空间)
 
-> 图像是光样本的数. 你将使用的每个视觉模型都从这个一个事实开始.
+> 图像是光样本的构成量.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 1 Lesson 12 (Tensor Operations), Phase 3 Lesson 11 (Intro to PyTorch)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 1 第 12 课（张量运算），阶段 3 第 11 课（PyTorch 入门）
+**Time:** ~45 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 解释一个连续场景如何被分化为像素,以及为什么采样/量化决定对每一个下游模型设定了上限
-- 读取,切片,检查图像作为NumPy阵列,并流动地切换HWC和CHW布局
-- 将RGB,灰度,HSV和YCbCr之间的转换,并证明每个颜色空间存在的原因
-- 应用像素级预处理 (规范化,标准化,大小化,频道第一) 正如预训练的 PyTorch 视觉模型所预期的那样
+- 解释连续场景如何分化为像素,以及采样和量化决策为什么决定下游模型的上限
+- 将图像作为NumPy 数组读取、切片和检查,并熟练切换HWC与CHW布局
+- 在RGB、灰度、HSV和YCbCr之间转换,说明各色空间存在的原因
+- 严格按预训 PyTorch 视觉模型的要求执行像素级预处理:归结,标准化,调整大小,通道优先
 
-## 问题
+## 问题问题问题
 
-每篇你读的论文,每篇你下载的预训练重量,每一个你打电话的视觉API都假设输入的特定编码.`uint8`模型想要的图像`float32`运行,然后默默产生垃圾. 输送BGR到一个RGB训练的网络,准确性下降了10点. 输入一个模型道,最后输入当它预期道时,第一层的 conv 处理高度作为功能道.这都不会造成错误.它只会毁掉你的测量,你花了一个星期在寻找一个bug,生活在你加载文件的方式.
+你将阅读的每篇论文, 下载的每一个预训权重,调用每个视觉API,都假设输入采用特定编码.`float32`你是个传递者.`uint8`图像,它仍然运行,但却输出垃圾. 进入RGB 训练网络输入BGR,准确率会下降10百分点. 模型需要输入优先,你却给了输入的通道末端,第一卷积层便把高度视为通道特征. 这些都不报错,只会毁掉标标,让你花一周时间追踪其实藏在文件加载方式中的错误.
 
-一个卷积不复杂,一旦你知道它在滑过什么.难的是",图像"意味着相机,JPEG解码器,PIL,OpenCV,火视觉和CUDA内核的不同东西.每个堆都有自己的轴序,字节范围和频道会议.一个视觉工程师不能保持这些直线船的破碎管道.
+知道卷积在滑动后,卷积并不复杂――难点是,相机、JPEG 解码器、PIL、OpenCV、火视觉 和 CUDA 内核对图像的理解不同――每个技术都有自己的轴序、字节范围和通道约定――视觉工程师分不清这些,就会交付错误流水线――
 
-通过这个课程,你将知道一个像素是什么,为什么每个像素有三个数字,而不是一个, "通过图像网统计正常化"实际上是什么,以及如何在这个阶段的每一个课程所假设的两个或三个布局之间移动.
+通过图像网统计统计统计,实际上做了什么,以及如何切换后续课程默认使用的两种布局.
 
-## 概念
+## 概念:概念
 
-### 一眼看完整的预加工管道
+### 完整预处理流程速览 (一眼看完整的预处理管道)
 
-每个生产视觉系统都是相同的逆转变序列. 一步错误,模型会看到不同的输入.
+所有的生产视觉系统都是相同的可逆变化.
 
 ```mermaid
 flowchart LR
-    A["Image file<br/>(JPEG/PNG)"] --> B["Decode<br/>uint8 HWC"]
-    B --> C["Convert<br/>colorspace<br/>(RGB/BGR/YCbCr)"]
-    C --> D["Resize<br/>shorter side"]
-    D --> E["Center crop<br/>model size"]
-    E --> F["Divide by 255<br/>float32 [0,1]"]
-    F --> G["Subtract mean<br/>Divide by std"]
-    G --> H["Transpose<br/>HWC → CHW"]
-    H --> I["Batch<br/>CHW → NCHW"]
-    I --> J["Model"]
+    A["图像文件<br/>(JPEG/PNG)"] --> B["解码<br/>uint8 HWC"]
+    B --> C["转换<br/>颜色空间<br/>(RGB/BGR/YCbCr)"]
+    C --> D["缩放<br/>短边"]
+    D --> E["中心裁剪<br/>模型尺寸"]
+    E --> F["除以 255<br/>float32 [0,1]"]
+    F --> G["减去均值<br/>除以标准差"]
+    G --> H["转置<br/>HWC → CHW"]
+    H --> I["组成批次<br/>CHW → NCHW"]
+    I --> J["模型"]
 
     style A fill:#fef3c7,stroke:#d97706
     style J fill:#ddd6fe,stroke:#7c3aed
@@ -46,53 +46,53 @@ flowchart LR
     style H fill:#bfdbfe,stroke:#2563eb
 ```
 
-两个红色和蓝色的框中,80%的默默失误存在:缺乏标准化和错误的布局.
+红蓝两方框承载了80%的沉默失败:缺少标准化和布局错误.
 
-### 像素是一个样本,而不是一个方形
+### 像素是采样值,不是方块 (像素是样本,不是方形)
 
-摄像头传感器计算着落在一个小探测器的电网上的光子.每个探测器集成光子,每秒的部分,并发出与相应的电压.
+相机传感器统计落在微型探测器网格上的光子――每一个探测器在一小段时间内积累光,输出与光子数量相比例的电压,再将电压分散为整数――一个探测器对应一个像素――
 
 ```
-Continuous scene                 Sensor grid                     Digital image
-(infinite detail)                (H x W detectors)               (H x W integers)
+连续场景                         传感器网格                      数字图像
+（无限细节）                     （H x W 个探测器）              （H x W 个整数）
 
     ~~~~~                        +--+--+--+--+--+                 210 198 180 155 120
-   现在,我们在这个世界里,
-  没有任何东西,没有任何东西.
+   ~   ~   ~                     |  |  |  |  |  |                 205 195 178 152 118
+  ~ 光线  ~      ---->           +--+--+--+--+--+     ---->       200 190 175 150 115
    ~~~~~                         |  |  |  |  |  |                 195 185 170 148 112
                                  +--+--+--+--+--+                 188 180 165 145 108
 ```
 
-在这个阶段,有两个选择,
+这一步有两个选择,它们决定下游的上限:
 
-- **Spatial sampling**太少,边缘会变得化.太多,储存和计算会爆炸.
-- **Intensity quantization**电压的细度决定了电压的细度. 8位为 256 层次,并且是显示标准的. 10, 12, 16位为医疗成像,高清和原始传感器管道提供更平滑的梯度和材料.
+- **空间采样（Spatial sampling）**决定场景每度视角有多少探测器――太少会产生边缘(混叠,Aliasing),太多则使储存和计算爆炸――
+- **强度量化（Intensity quantization）**电压分比较细. 8 比特有 256 级,是显示标准. 10、12、16 比特提供更平滑的渐变,对医学成像、高动态范围很重要.
 
-像素不是一个有色的方形,面积.它是一个单一的测量.当你改变尺寸或旋转时,你正在重新样本测量格.
+像素不是面积的彩色方块,而是一次测量.
 
-### 为什么有三种道
+### 为什么是三个通道?
 
-一个探测器在整个可见光谱中计算光子,即灰度.为了获得颜色,传感器将红色,绿色和蓝色过器的摩赛克覆盖电网.在测试后,每个空间位置都有三个整数:红色过器的响应,绿色过器和蓝色过器附近.这些三个整数是像素的RGB三分组.
-
-```
-One pixel in memory:
-
-    (R, G, B) = (210, 140, 30)   <- reddish-orange
-
-An H x W RGB image:
-
-    shape (H, W, 3)     stored as   H rows of W pixels of 3 values
-                                    each in [0, 255] for uint8
-```
-
-三不是魔法.深度摄像头添加Z频道.卫星添加红外线和紫外线带.医疗扫描通常有一个频道 (X射线,CT) 或许多 (超谱).频道数量是最后一个轴;层学会在它上混合.
-
-### 两项布局公约:HWC和CHW
-
-每个图书馆都选择一个.
+单个探测器统计整个可见光谱中的光子,得到灰度――要得到颜色,传感器使用红绿蓝镜马赛克覆盖网格――去马赛克 (去马赛克) 之后,每个空间位置有三个整数,分别表示附近的红绿、蓝镜探测器的响应――这些三整数是像素的RGB三元组――
 
 ```
-HWC (height, width, channels)           CHW (channels, height, width)
+内存中的一个像素：
+
+    (R, G, B) = (210, 140, 30)   <- 偏红的橙色
+
+一幅 H x W 的 RGB 图像：
+
+    形状 (H, W, 3)     存储形式：H 行，每行 W 个像素，每像素 3 个值
+                                 uint8 的每个值都在 [0, 255] 内
+```
+
+三不奇怪. 度相机增加Z通道,卫星增加红外和紫外波段.
+
+### 两种布局约定:HWC与CHW (两个布局公约:HWC和CHW)
+
+同一张量,两种顺序,各种选择一种.
+
+```
+HWC（高度、宽度、通道）                CHW（通道、高度、宽度）
 
    W ->                                    H ->
   +-----+-----+-----+                     +-----+-----+
@@ -103,108 +103,107 @@ v |R G B|R G B|R G B|                   v |G G G G G G|
                                           |B B B B B B|
                                           +-----+-----+
 
-   PIL, OpenCV, matplotlib,              PyTorch, most deep learning
-   almost every image file on disk       frameworks, cuDNN kernels
+   PIL、OpenCV、matplotlib、              PyTorch、多数深度学习
+   几乎所有磁盘图像文件                  框架、cuDNN 内核
 ```
 
-CHW存在于卷积内核通过H和W滑动的原因.保持频道轴首先意味着每个内核每个频道都会看到连接的2D平面,这可以清洁地向量化.磁盘格式保持HWC,因为这与扫描线如何从传感器中出发相匹配.
+由于卷积核沿 H、W 滑动.通道轴在前,使每个核看到各通道连续的二维平面,便于向量化.磁盘格式保留HWC,因为它符合传感器输出扫描线的方式.
 
-单行转换将会打字千次:
+你会输入上千次的转换:
 
 ```
 img_chw = img_hwc.transpose(2, 0, 1)      # NumPy
 img_chw = img_hwc.permute(2, 0, 1)        # PyTorch tensor
 ```
 
-存储器配置,可视化:
+存储布局可视化:
 
 ```mermaid
 flowchart TB
-    subgraph HWC["HWC — pixels stored interleaved (PIL, OpenCV, JPEG)"]
-        H1["row 0: R G B | R G B | R G B ..."]
-        H2["row 1: R G B | R G B | R G B ..."]
-        H3["row 2: R G B | R G B | R G B ..."]
+    subgraph HWC["HWC：像素交错存储（PIL、OpenCV、JPEG）"]
+        H1["第 0 行：R G B | R G B | R G B ..."]
+        H2["第 1 行：R G B | R G B | R G B ..."]
+        H3["第 2 行：R G B | R G B | R G B ..."]
     end
-    subgraph CHW["CHW — channels stored as stacked planes (PyTorch, cuDNN)"]
-        C1["plane R: entire H x W of red values"]
-        C2["plane G: entire H x W of green values"]
-        C3["plane B: entire H x W of blue values"]
+    subgraph CHW["CHW：通道以堆叠平面存储（PyTorch、cuDNN）"]
+        C1["R 平面：完整 H x W 的红色值"]
+        C2["G 平面：完整 H x W 的绿色值"]
+        C3["B 平面：完整 H x W 的蓝色值"]
     end
     HWC -->|"transpose(2, 0, 1)"| CHW
     CHW -->|"transpose(1, 2, 0)"| HWC
 ```
 
-### 字节范围和d类型
+### 字节范围与数据类型 (字节范围和d类型)
 
-现在有三次会议:
+基本的规则:
 
-| Convention | dtype | Range | Where you see it |
+| 约定 | 数据类型 | 范围 | 常见位置 |
 |------------|-------|-------|------------------|
-| Raw | `uint8` | [0, 255] | Files on disk, PIL, OpenCV output |
-| Normalized | `float32` | [0.0, 1.0] | After `img.astype('float32') / 255` |
-| Standardized | `float32` | roughly [-2, +2] | After subtracting mean and dividing by std |
+| 原始值 | `uint8` | [0, 255] | 磁盘文件、PIL、OpenCV 输出 |
+| 归一化 | `float32` | [0.0, 1.0] | `img.astype('float32') / 255` 之后 |
+| 标准化 | `float32` | 大致 [-2, +2] | 减均值、除标准差之后 |
 
-缩网络是基于标准化输入训练的.`mean=[0.485, 0.456, 0.406]`现在`std=[0.229, 0.224, 0.225]`计算在 [0, 1]正常化像素上,对整个ImageNet训练集中的三个频道的算术平均和标准偏差.`uint8`应用视觉中最常见的单一默失败是预期标准化的浮动模型.
+卷积网络在标准化输入上训练――ImageNet 统计量 `mean=[0.485, 0.456, 0.406]`,我知道.`std=[0.229, 0.224, 0.225]`整整个图像网训练集三通道的算术平均值与标准差,在归结为 [0, 1] 的像素上计算.`uint8`声是最常见的声失败.
 
-### 颜色空间以及它们的存在
+### 颜色空间及其存在理由
 
-RGB是捕获格式,但它并不总是模型中最有用的表示.
+RGB 是采集格式,但并不总是模型最有用的表示.
 
 ```
  RGB               HSV                       YCbCr / YUV
 
- R red             H hue (angle 0-360)       Y luminance (brightness)
- G green           S saturation (0-1)        Cb chroma blue-yellow
- B blue            V value/brightness (0-1)  Cr chroma red-green
+ R 红              H 色相（角度 0-360）     Y 亮度
+ G 绿              S 饱和度（0-1）          Cb 蓝黄色度
+ B 蓝              V 明度（0-1）            Cr 红绿色度
 
- Linear to         Separates color from      Separates brightness from
- sensor output     brightness. Useful for    color. JPEG and most video
-                   color thresholding, UI    codecs compress the chroma
-                   sliders, simple filters   channels harder because the
-                                             human eye is less sensitive
-                                             to chroma detail than to Y.
+ 与传感器输出      将颜色与亮度分离。        将亮度与颜色分离。
+ 呈线性关系        适用于颜色阈值处理、      JPEG 和多数视频编解码器
+                   界面滑块和简单滤镜。      对色度通道进行更强的压缩，
+                                             因为人眼对色度细节的
+                                             敏感度低于对 Y 的敏感度。
 ```
 
-在大多数现代CNN中,你能播放RGB,你会遇到其他空间,
+多数现代CNN 接收RGB──以下场景会遇到其他空间:
 
-- **HSV**经典简历代码,基于颜色的细分,白色平衡.
-- **YCbCr**阅读JPEG内部,视频管道,仅使用Y的超级分辨率模型.
-- **Grayscale** OCR,文件模型,任何颜色是扰动变量而不是信号的情况.
+- **HSV（色相、饱和度、明度，Hue Saturation Value）**根据颜色分开,白平衡.
+- **YCbCr（亮度与色度）**读取JPEG内部,视频流水线,仅处理Y的超分辨率模型.
+- **灰度（Grayscale）**光学字符识别:光学字符识别:光学字符识别:光学字符识别:光学字符识别:光学字符识别:光学字符识别:光学字符识别:光学字符识别:光学字符识别:光学字符识别:光学字符识别:光学字符识别:光学字符识别:光学字符识别:光学字符识别:光学字符识别:光学字符识别:光学字符识别:光学字符识别:光学字符识别:光学字符识别:光学字符识别:光学字符识别:光学字符识别:光学字符识别:光学字符识别:光学字符识别:光学字符识别:光学字符识别:光学字符:光学字符:光学字符:光学字符:光学
 
-根据RGB的灰度尺度是重量总数,而不是平均值,因为人类眼睛对绿色更敏感,而不是红色或蓝色:
+转灰度是加权和,不是平均,因为人眼对绿色更敏感于红蓝:
 
-```
-Y = 0.299 R + 0.587 G + 0.114 B       (ITU-R BT.601, the classic weights)
-```
-
-### 面积比,重大小和插射
-
-每个模型都有固定输入尺寸 (224x224对于大多数ImageNet分类器,384x384或512x512对于现代探测器).您的图像很少匹配.
-
-- **Resize shorter side, then center crop**标准的图像网配方. 保存面积比例,抛弃边缘像素的条纹.
-- **Resize and pad**保存视角比率和每个像素,添加黑色条.
-- **Resize directly to target**拉伸图像. 廉价,扭曲几何,对许多分类任务很好.
-
-插射方法决定了当新网格不与旧网格一致时,中间像素的计算方式:
-
-```
-Nearest neighbour     fastest, blocky, only choice for masks/labels
-Bilinear              fast, smooth, default for most image resizing
-Bicubic               slower, sharper on upscaling
-Lanczos               slowest, best quality, used for final display
+```math
+Y = 0.299 R + 0.587 G + 0.114 B \qquad \text{(ITU-R BT.601, the classic weights)}
 ```
 
-基本规则:训练的双线,你将查看的资产的双立方或双立方,
+### 纵横比、调整大小与插值 (面积比,重尺寸和插值)
+
+每个模型都有固定输入尺寸,大多数图像网分类器为224x224,现代检测器为384x384或512x512――图像很少正确匹配――三种重要选择:
+
+- **缩放短边，再中心裁剪**标准图像网配方──保持纵横比,丢弃一条边缘像素──
+- **缩放并填充**检测与OCR的标准方法.
+- **直接缩放到目标**拉伸图像──便宜但扭曲几何,可接受许多类任务──
+
+新旧网格不对齐时,插值方法决定如何计算中间像素:
+
+```
+最近邻（Nearest neighbour）  最快，有块状感，掩码/标签的唯一选择
+双线性（Bilinear）           快速、平滑，多数图像缩放的默认方法
+双三次（Bicubic）            较慢，放大时更清晰
+Lanczos                     最慢，质量最佳，用于最终显示
+```
+
+经验规则:使用双线性训练,供人观看的材料使用双三次或兰茨,包含整数类别ID的内容,使用近邻.
 
 ```figure
 conv-output-size
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1: 构建一个图像色器,检查其形状
+### 第1步:构建图像张量并检查形状(第一步:构建图像子并检查其形状)
 
-开始使用确定性合成图像,所以第一个实验室只使用NumPy进行离线运行.文件解码是一个独立的边界:一旦JPEG或PNG解码器返回RGB字节,下面的每个数操作都是相同的.
+从确定性合成图像开始,使第一个实验仅依赖于NumPy、离线运行──文件解码是独立边界:JPEG或 PNG 解码器一旦返回RGB字节,后续张量操作就完全相同──
 
 ```python
 import numpy as np
@@ -228,11 +227,11 @@ print(f"max:    {arr.max()}")
 print(f"pixel at (0, 0): {arr[0, 0]}")
 ```
 
-预期产量:`shape: (H, W, 3)`现在`dtype: uint8`范围`[0, 255]`这就是可行的解码表示,无论字节来自摄像头,图像解码器,或者这个合成发电机.
+预期输出:`shape: (H, W, 3)`,我知道.`dtype: uint8`范围`[0, 255]`◎不管字节来自相机、图像解码器还是这个合成生成器,这是典型的解码表示──
 
-### 步骤2:分开道和重新排序布局
+### 第2步:拆分通道并重排布局(步骤2:分开道,重新排序布局)
 
-单独取出R,G,B,然后从HWC转换为PyTorch的CHW.
+分别取出R、G、B,再从HWC转化为Pytorch的CHW──
 
 ```python
 R = arr[:, :, 0]
@@ -247,11 +246,11 @@ print(f"\nHWC shape: {arr.shape}")
 print(f"CHW shape: {arr_chw.shape}")
 ```
 
-只有一个道,三个灰度平面.CHW只需要重新排序轴,如果内存布局允许,则不需要任何数据副本.
+只有重排轴;内存布局允许时,不一定需要复制数据.
 
-### 步骤3:灰度和HSV转换
+### 第3步:灰度与HSV转换(步骤3:灰度和HSV转换)
 
-按重量和灰度,然后是手动RGB到HSV.
+首先加权和灰度,再手动实现RGB到HSV.
 
 ```python
 def rgb_to_grayscale(rgb):
@@ -289,11 +288,11 @@ print(f"sat range: [{hsv[..., 1].min():.2f}, {hsv[..., 1].max():.2f}]")
 print(f"val range: [{hsv[..., 2].min():.2f}, {hsv[..., 2].max():.2f}]")
 ```
 
-图表以度,和值出现在 [0, 1]. 这与OpenCV相匹配`hsv_full`会议.
+输出色相以度计,和度和明度在 [0, 1]──这与OpenCV的`hsv_full`约定一致.
 
-### 步骤4:规范,标准化,并逆转
+### 第4步:归一化、标准化及其反变换(步骤4:规范化,标准化和反转)
 
-通过原始字节,到一个预先训练的图像网模型所期望的精确数,然后回来.
+从原始字节转为预训练 图像网 模型要求的精确张量,再转回来──
 
 ```python
 mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
@@ -322,11 +321,11 @@ max_diff = np.abs(roundtrip.astype(int) - arr.astype(int)).max()
 print(f"roundtrip max pixel diff: {max_diff}    # should be 0 or 1")
 ```
 
-预处理/减处理对是每个火视图的准确值.`transforms.Normalize`电话是在盖子下.
+每通道平均值应接近零,标准差接近一.`transforms.Normalize`调用内部工作――
 
-### 步骤5:从零开始重新尺寸
+### 第五步:从零调整图像大小(第五步:从零重新尺寸)
 
-最近的邻居圆每一个输出坐标为一个源像素.双线交差发现四个周围的像素,并通过距离混合它们.下面的两个实现都使用结点一致的坐标,因此第一和最后的源像素保持固定.
+最近邻居将每个输出插座进入一个源像素――双线性插值找到四个像素周围,按距离混合――下面两种实现都使用端点对齐坐标,使首尾源像素固定――
 
 ```python
 def resize_coordinates(source_length, target_length):
@@ -371,11 +370,11 @@ for name, out in [("nearest", nearest), ("bilinear", bilinear)]:
     print(f"{name:>8}  shape={out.shape}  roughness={local_roughness(out):6.2f}")
 ```
 
-接近的比分在粗度上最高,因为它保持硬边缘.双线性比分更平滑,因为每个新的像素都在每个轴上混合了两个位置.可运行的伴侣用Catmull-Rom立方核将相同的可分离的想法扩展到每个轴的四个邻居,然后在没有图像库的情况下打印所有三个结果.
+最近的邻居保留硬边缘,因此粗度最高――双线性更平滑,因为每个新像素在各轴混合两个位置――可运行配套代码用Catmull-Rom三次核,将相同可分离思想扩展到每个轴四边点,无需图像库即可打印三种结果――
 
-## 用它
+## 实际应用 (使用它)
 
-皮托奇在批量,设备意识的光器上执行相同操作.下面的代码将更短的侧面改大小,取一个中心作物,标准化每个频道,并产生预训练模型预期的NCHW光器.
+支持批次和设备的张量,执行相同操作. 下代码缩短到短边,中心剪切,逐通道标准化,生成预训练模型要求的NCHW张量.
 
 ```python
 import torch
@@ -410,37 +409,37 @@ print(f"per-channel mean: {batch.mean(dim=(0, 2, 3)).tolist()}")
 print(f"per-channel std:  {batch.std(dim=(0, 2, 3)).tolist()}")
 ```
 
-按照这个顺序进行四步:将字节转换为浮动,将HWC换为NCHW,将较短的侧面的尺寸改为256,取一个224x224的中心作物,然后减去ImageNet的平均值并按其标准偏差划分.逆转这个顺序默默改变到达模型的结果.
+四步必须严格执行:字节转浮点并从HWC转NCHW,短边缩至256,中心裁剪224x224,再减减ImagenNet平均值,除标准差.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
+本课产出:
 
-- `outputs/prompt-vision-preprocessing-audit.md`一个提示,将任何模型卡或数据集卡变成一个精确的预处理变量清单,团队必须遵守.
-- `outputs/skill-image-tensor-inspector.md`一个技能,在任何图像形的子或阵列中,报告d类型,布局,范围,以及它看起来是否原始,正常或标准.
+- `outputs/prompt-vision-preprocessing-audit.md`模型卡或数据集卡转换为团队必须遵守的精确预处理不变量清单的提示词.
+- `outputs/skill-image-tensor-inspector.md`图像形状,图像类型,布局,范围以及其原始或归纳或标准化数据的技能.
 
-## 运动
+## 练习(练习)
 
-1. **(Easy)**创建一个2x2 RGB `uint8`转换HWC为CHW,然后再再转换,打印两种形状,证明回路保存了每一个值.
-2. **(Medium)**写下`standardize(img, mean, std)`它们的相反,`roundtrip_max_diff <= 1`您的功能必须在HWC中的单个图像和NCHW中的一批相同的呼叫上工作.
-3. **(Hard)**运行一个1x1 conv,学习RGB的重量混合物,成一个灰色频道.`[0.299, 0.587, 0.114]`结它们,并检查输出与手册匹配`rgb_to_grayscale`其他经典的颜色空间转换可以写成1x1卷曲?
+1. **（简单）**创建有四种不同颜色的2x2RGB`uint8`数组――从HWC 转 CHW 再转回,打印两种形状,证明往返保留所有值――
+2. **（中等）**编写`standardize(img, mean, std)`及逆函数,使任意的图像通过`roundtrip_max_diff <= 1`测试──同调用必须既支持HWC 单图,也支持NCHW 批次──
+3. **（困难）**取三通道 图像网 标准化张量,通过学习RGB 加权混合为单灰度通道的1x1卷积──权重初始化为`[0.299, 0.587, 0.114]`结论,验证输出在浮点差异内匹配手写`rgb_to_grayscale`,还有什么经典的颜色空间变化可以写成1x1卷?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Pixel | "A coloured square" | One sample of light intensity at one grid location — three numbers for colour, one for grayscale |
-| Channel | "The colour" | One of the parallel spatial grids stacked into an image tensor; last axis in HWC, first in CHW |
-| HWC / CHW | "The shape" | Axis orderings for an image tensor; disk and PIL use HWC, PyTorch and cuDNN use CHW |
-| Normalize | "Scale the image" | Divide by 255 so pixels live in [0, 1] — necessary but not sufficient |
-| Standardize | "Zero-center" | Subtract mean and divide by std per channel so the input distribution matches what the model was trained on |
-| Grayscale conversion | "Average the channels" | A weighted sum with coefficients 0.299/0.587/0.114 that matches human luminance perception |
-| Interpolation | "How resize picks pixels" | The rule that decides output values when the new grid does not align with the old one — nearest for labels, bilinear for training, bicubic for display |
-| Aspect ratio | "Width over height" | The ratio that distinguishes "resize and pad" from "resize and stretch" |
+| 像素（Pixel） | “彩色方块” | 网格一个位置的光强采样；彩色三个数，灰度一个数 |
+| 通道（Channel） | “颜色” | 堆叠成图像张量的并行空间网格之一；HWC 最后一轴，CHW 第一轴 |
+| HWC / CHW | “形状” | 图像张量轴顺序：磁盘和 PIL 用 HWC，PyTorch、cuDNN 用 CHW |
+| 归一化（Normalize） | “缩放图像” | 除以 255 让像素位于 [0, 1]，必要但不充分 |
+| 标准化（Standardize） | “零中心化” | 逐通道减均值、除标准差，使输入分布匹配训练分布 |
+| 灰度转换（Grayscale conversion） | “平均通道” | 用 0.299/0.587/0.114 加权求和，匹配人眼亮度感知 |
+| 插值（Interpolation） | “缩放怎样选像素” | 新旧网格不对齐时决定输出值的规则；标签用最近邻，训练用双线性，显示用双三次 |
+| 纵横比（Aspect ratio） | “宽除以高” | 区分“缩放并填充”与“缩放并拉伸”的比例 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Charles Poynton — A Guided Tour of Color Space](https://poynton.ca/PDFs/Guided_tour.pdf)最清晰的技术处理为什么有这么多的颜色空间,
-- [PyTorch Vision Transforms Docs](https://pytorch.org/vision/stable/transforms.html)你实际上将在生产中构成的全部转换管道
-- [How JPEG Works (Colt McAnlis)](https://www.youtube.com/watch?v=F1kYBnY6mwg)对色子样本,DCT的明确视觉巡回,以及为什么JPEG编码为YCbCr而不是RGB
-- [ImageNet Preprocessing Conventions (torchvision models)](https://pytorch.org/vision/stable/models.html)对真理的来源`mean=[0.485, 0.456, 0.406]`为什么动物园里的每个模特都会期待它
+- [Charles Poynton：颜色空间导览（A Guided Tour of Color Space）](https://web.archive.org/web/20251220000525/https://poynton.ca/PDFs/Guided_tour.pdf)清晰解释为什么有这么多颜色空间,以及它们的重要性
+- [PyTorch 视觉变换文档（Vision Transforms Docs）](https://pytorch.org/vision/stable/transforms.html)生产中实际组合使用的完整变换流程
+- [JPEG 如何工作（How JPEG Works，Colt McAnlis）](https://www.youtube.com/watch?v=F1kYBnY6mwg)直接观讲解色度子采样、离散余弦变换(分离的宇宙变化,DCT),以及JPEG为编码YCbCr而不是RGB
+- [ImageNet 预处理约定（torchvision models）](https://pytorch.org/vision/stable/models.html)其他:`mean=[0.485, 0.456, 0.406]`权力来源以及模型库中的模型为什么要求它

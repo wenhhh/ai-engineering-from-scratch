@@ -1,94 +1,94 @@
-# 欧CR和文件理解
+# 光学字符识别与文档理解(OCR & 文件理解)
 
-> 任何现代的OCR系统都会重新排序这些阶段或将它们合并.
+> 光学字符识别是三阶段流水线:检测文本框、识别字符,再组织版面──现代系统会调整这些阶段的顺序,或将它们合并──
 
 **Type:** Learn + Use
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 06 (Detection), Phase 7 Lesson 02 (Self-Attention)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 4 第 06 课（检测），阶段 7 第 02 课（自注意力）
+**Time:** 约 45 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 追踪经典的OCR管道 (检测 ->识别 ->布局) 和现代端到端替代方案 (Donut,Qwen-VL-OCR)
-- 实现连接器时间分类 (CTC) 损失对序列到序列OCR培训
-- 使用PaddleOCR或EasyOCR进行无需培训的生产文件分析
-- 区分OCR,布局分析和文档理解,并选择每项任务的正确工具
+- 理经典 OCR 流水线,即检测 -> 识别 -> 版面,以及现代端到端替代方案
+- 实现连接时序分类(连接者时间分类,CTC) 损失,用于序列到序列的OCR训练
+- 无需训练,使用PaddleOCR或EasyOCR 进行生产文档解析
+- 区分 OCR、版面解析和文档理解,为各任务选择正确工具
 
-## 问题
+## 问题问题问题
 
-图像中包含文本的图像遍布各处:收据,账单,身份证,扫描书,表格,白板,标志,截图.从中提取结构化数据不仅是字符,而且"这是总数"是应用视觉中最具价值的一个问题.
+图像充满文字无处不在:收据,发票,证书,扫描书籍,表单,白板,标牌,截图. 从中提取结构化数据,不仅仅是识别字符,还需要理解这是总金额,是最有价值的视觉应用问题之一.
 
-专业分为三个技能层次:
+这个领域分为三个技能层次:
 
-1. **OCR proper**转换像素成文字.
-2. **Layout parsing**: 集团 OCR输出按区域 (标题,体格,表格,标题).
-3. **Document understanding**:从布局中提取结构化字段 ("发票_总额 = 42.50美元").
+1. **光学字符识别本身（Optical Character Recognition，OCR）**文本将像素转为文本.
+2. **版面解析（Layout parsing）**标题,正文,表格,页面
+3. **文档理解（Document understanding）**根据版面提取结构化字段,例如发票_总额 = 42.50美元。
 
-每层都有经典和现代的方法, "我想要图像中的文字"和"我需要这个收件的总数"之间的差距比大多数团队所意识到的更大.
+每个层面都有经典和现代方法,而我想要的图像中的文字和我想要的收益总额之间的差距比大多数团队意识到更大.
 
-## 概念
+## 概念:概念
 
-### 经典管道
+### 经典流水线 (经典管道)
 
 ```mermaid
 flowchart LR
-    IMG["Image"] --> DET["Text detection<br/>(DB, EAST, CRAFT)"]
-    DET --> BOX["Word/line<br/>bounding boxes"]
-    BOX --> CROP["Crop each region"]
-    CROP --> REC["Recognition<br/>(CRNN + CTC)"]
-    REC --> TXT["Text strings"]
-    TXT --> LAY["Layout<br/>ordering"]
-    LAY --> OUT["Reading-order text"]
+    IMG["图像"] --> DET["文本检测<br/>(DB, EAST, CRAFT)"]
+    DET --> BOX["词 / 行<br/>边界框"]
+    BOX --> CROP["裁剪各区域"]
+    CROP --> REC["识别<br/>(CRNN + CTC)"]
+    REC --> TXT["文本字符串"]
+    TXT --> LAY["版面<br/>排序"]
+    LAY --> OUT["按阅读顺序排列的文本"]
 
     style DET fill:#dbeafe,stroke:#2563eb
     style REC fill:#fef3c7,stroke:#d97706
     style OUT fill:#dcfce7,stroke:#16a34a
 ```
 
-- **Text detection**产生每行或每字四边形.
-- **Recognition**运行一个CNN+BiLSTM+CTC,以产生一个字符序列.
-- **Layout**修复阅读顺序 (拉丁语的左到右,阿拉伯语,日本语的不同).
+- **文本检测（Text detection）**产生逐行或逐词四边形.
+- **识别（Recognition）**将各区域剪为固定高度,通过卷积神经网络 (Convolutional Neural Network,CNN) 双向长期短期记忆网络 (BiLSTM) 与CTC产生字符序列.
+- **版面（Layout）**重建阅读序列──拉丁文字通常从上到下,从左到右,阿拉伯文和日文则有不同──
 
-### 单段中CTC
+### 一段话理解CTC(CTC在一个段落中)
 
-基于CTC (Graves等,2006) 的功能,您可以在没有字符级调整的情况下训练.模型在每一步都输出了分布 (语音+空白);CTC损失将所有在重复和删除空白后减少到目标文本的调整进行边缘化.
+通过固定长度特征图产生可变长度序列――CTC(Graves等,2006) 允许在没有字符级对齐的条件下训练――模型在每个时间步骤输出表表表表加空白符上的分布;CTC 损失对所有在合并重复项的对齐进行边缘化――移除空白符后能恢复原目标文本的对齐――
 
 ```
-raw output: "h h h _ _ e e l l _ l l o _ _"
-after merge repeats and remove blanks: "hello"
+原始输出： "h h h _ _ e e l l _ l l o _ _"
+合并重复项并移除空白符后： "hello"
 ```
 
-根据CTC的规定,CRNN在2015年工作,并仍在2026年培训大多数生产OCR模型.
+转变循环神经网络 (CRNN) 在2015年取得成功,到2026年仍将用于训练大多数生产OCR模型.
 
-### 现代端到端型号
+### 现代端到端模型 (现代端到端模型)
 
-- **Donut** ViT编码器 + 文本解码器; 读取图像并直接发射JSON. 没有文本探测器,没有布局模块.
-- **TrOCR** ViT+变压器解码器用于线级OCR.
-- **Qwen-VL-OCR / InternVL**完整的视觉语言模型,为OCR任务进行精细调节;在2026年,对复杂文件提供最佳准确性.
-- **PaddleOCR**经典的DB+CRNN管道在成熟的生产包中;仍然是开源工作马.
+- **Donut**视觉变压器,ViT编码器加文本解码器,读取图像后直接输出JSON,没有文本检测器,也没有版面模块──
+- **TrOCR**转码器,用于行级OCR
+- **Qwen-VL-OCR / InternVL**针对OCR 任务微调的完整视觉语言模型,在2026年复杂文档上准确率最佳.
+- **PaddleOCR**作为成熟的生产工具,仍是开源主力.
 
-端到端模型需要更多的数据和计算,但避免多阶段管道的错误积累.
+端到端模型需要更多的数据和计算,但避免多阶段流水线的错误积累.
 
-### 布局分析
+### 版面解析(布局解析)
 
-对于结构文件,运行一个布局检测器 (LayoutLMv3, DocLayNet) 将每个区域标记为:标题,段落,图形,表格,脚注.读取顺序将成为"通过布局顺序区域进行反复,连接".
+对于结构化文档,运行版面模型 (或在DocLayNet 数据集上训练的检测器),为各区域标签标题,段落,插图,表格,脚注.阅读顺序就变为按版面顺序遍历区域并拼接──
 
-关于表格的使用**Key-Value extraction**模型 (可视化丰富的文件,LayoutLMv3可用于简单扫描).它们采集图像+检测的文本+位置,并预测结构化的键值对.
+表单使用**键值提取（Key-Value Extraction）**模型,视觉丰富文档用甜甜点,普通扫描件用布局LMv3──它们接收图像、检测文本与位置,预测结构化键值对──
 
-### 评估指标
+### 评估指标 (评估指标)
 
-- **Character Error Rate (CER)** 莱文施泰因距离/参考长度.较低更好.生产目标:在清洁扫描中< 2%.
-- **Word Error Rate (WER)**字面上也是如此.
-- **F1 on structured fields**关键价值任务;`{invoice_total: 42.50}`似乎是正确的.
-- **Edit distance on JSON**用于端到端的文件分析;唐草纸引入了标准化的树编辑距离.
+- **字符错误率（Character Error Rate，CER）**文斯坦 距离分为参考文本长度,越低越好――生产目标是干净扫描件的2%――
+- **词错误率（Word Error Rate，WER）**虽然它是单词的,但它是单词的.
+- **结构化字段 F1**用于关键值任务,衡量`{invoice_total: 42.50}`是否正确出现.
+- **JSON 编辑距离（Edit distance on JSON）**为了端到端文档解析;Donut 论文引入归一化树编辑距离(规范化树编辑距离) ⋅
 
 ```figure
 cv3-ctc-collapse
 ```
 
-## 建立它
+## 动手构建(建造它)
 
-### 步骤1:CTC损失+贪的解码器
+### 第1步:CTC 损失与贪心解码器(第一步:CTC 损失 +贪解码器)
 
 ```python
 import torch
@@ -125,11 +125,11 @@ def greedy_ctc_decode(log_probs, blank=0):
     return out
 ```
 
-`F.ctc_loss`利的解码器比光束搜索更简单,通常在 1% 的CER内.
+`F.ctc_loss`在可用时使用高效CuDNN 实现──贪心解码器──贪心解码器──贪心解码器──比束搜索──梁搜索──简单,CER 差距通常不超过1%──
 
-### 步骤2:小的CRNN识别器
+### 第2步:微型CRNN识别器(步骤2:小CRNN识别器)
 
-对于线路OCR的最低CNN+BiLSTM.
+为了行 OCR 的最小 CNN 加 BiLSTM.
 
 ```python
 class TinyCRNN(nn.Module):
@@ -156,22 +156,27 @@ class TinyCRNN(nn.Module):
         return F.log_softmax(self.head(h).transpose(0, 1), dim=-1)  # (W', N, vocab)
 ```
 
-固定高度输入 (CNN最大积分高度为 1).宽度是CTC的时间尺寸.
+输入高度固定,CNN 通过最大池化将降至1.宽度就是CTC的时间维度.
 
-### 步骤3:合成OCR
+### 第3步:合成OCR(第三步:合成OCR)
 
-产生黑色到白色的数字字符串,
+生成白底黑字符串,用于端到端冒烟测试. 每个字符变成一列六条横,使用二进制编码其在词汇表中的索引.图像必须携带字符身份信息:如果每个字符都是相同的空白方块,模型就无法区分.`a`和 `x`损失也会停滞.
 
 ```python
 import numpy as np
+
+GLYPHS = "0123456789abcdefghijklmnopqrstuvwxyz"
 
 def synthetic_line(text, height=32, char_width=16):
     W = char_width * len(text)
     img = np.ones((height, W), dtype=np.float32)
     for i, c in enumerate(text):
         x = i * char_width
-        shade = 0.0 if c.isalnum() else 0.5
-        img[6:height - 6, x + 2:x + char_width - 2] = shade
+        code = GLYPHS.find(c) + 1
+        for bit in range(6):
+            if code >> bit & 1:
+                y = 4 + 4 * bit
+                img[y:y + 3, x + 2:x + char_width - 2] = 0.0
     return img
 
 
@@ -194,15 +199,15 @@ imgs, targets, lengths = build_batch(["hello", "world"], vocab)
 print(f"images: {imgs.shape}   targets: {targets.shape}   lengths: {lengths.tolist()}")
 ```
 
-实际的OCR数据集添加字体,噪音,旋转,模糊和颜色.上面的管道是相同的.
+实际的OCR数据集也会增加字体,噪音,旋转,模糊和颜色.
 
-### 步骤4:培训草图
+### 第4步:训练概要 (步骤4:训练草图)
 
 ```python
 model = TinyCRNN(vocab_size=len(vocab))
 opt = torch.optim.Adam(model.parameters(), lr=1e-3)
 
-for step in range(200):
+for step in range(400):
     strings = ["abc" + str(step % 10)] * 4 + ["xyz" + str((step + 1) % 10)] * 4
     imgs, targets, target_lens = build_batch(strings, vocab)
     log_probs = model(imgs)  # (W', 8, vocab)
@@ -211,17 +216,17 @@ for step in range(200):
     opt.zero_grad(); loss.backward(); opt.step()
 ```
 
-在这次微不足道的合成数据上,损失应该从3到0.2以上降低.
+在这个简单的合成数据上,损失应从两个位数降低到0.3个.`code/main.py`在自己的字符串集上运行相同的循环,然后解码三个测试字符串.
 
-## 用它
+## 实际使用(使用它)
 
-生产的三个途径:
+三条生产路径:
 
-- **PaddleOCR**成熟,快速,多语言. 一行使用: `paddleocr.PaddleOCR(lang="en").ocr(image_path)`现在,我们要去.
-- **EasyOCR** 字符串原生,多语言,PyTorch脊柱.
-- **Tesseract**经典;在模型难以完成时,仍然适用于旧扫描文件.
+- **PaddleOCR**语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言: 语言:`paddleocr.PaddleOCR(lang="en").ocr(image_path)`,我知道.
+- **EasyOCR**语:原生 Python、多语言、PyTorch 主干──
+- **Tesseract**经典方法; 在模型难以处理旧扫描文档时仍然有用.
 
-对于端到端文件分析,使用Donut或VLM:
+端到端文档解析可使用甜甜点或视觉语言模型:
 
 ```python
 from transformers import DonutProcessor, VisionEncoderDecoderModel
@@ -230,37 +235,37 @@ processor = DonutProcessor.from_pretrained("naver-clova-ix/donut-base-finetuned-
 model = VisionEncoderDecoderModel.from_pretrained("naver-clova-ix/donut-base-finetuned-cord-v2")
 ```
 
-对于可重复结构的收据,发票和表格,请调整Donut.对于任意文件或有理由的OCR,如Qwen-VL-OCR这样的VLM是当前默认的.
+对于任何文件,或需要推理的OCR,Qwen-VL-OCR,这种VLM是当前默认选择.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
+本课产出:
 
-- `outputs/prompt-ocr-stack-picker.md`一个提示,选择 Tesseract / PaddleOCR / Donut / VLM-OCR 给定的文档类型,语言和结构.
-- `outputs/skill-ctc-decoder.md`从零开始编写贪和光束搜索的CTC解码器的技能,包括长度规范化.
+- `outputs/prompt-ocr-stack-picker.md`根据文档类型,语言和结构选择Tesseract / PaddleOCR / Donut / VLM-OCR 的提示词.
+- `outputs/skill-ctc-decoder.md`编辑:从零编写贪心与束搜索CTC解码器的技能,包括长度归结.
 
-## 运动
+## 练习(练习)
 
-1. **(Easy)**训练TinyCRNN在500步的5位数字随机数字串上.
-2. **(Medium)**报道 CER 德尔塔. 在哪些输入中,beam 搜索获胜?
-3. **(Hard)**根据"项目名称,价格"对,使用PaddleOCR在20个收据,提取线条项的集合上,并计算F1与手标记的地面真相.
+1. **（简单）**使用随机5位数字字符串训练 微CRNN500步,报告留出集 CER──
+2. **（中等）**用束搜索替代贪心解码,beam_width=5――报告 CER差值――哪些输入上束搜索更好?
+3. **（困难）**对于20张收据使用PaddleOCR,提取商品明细,将将 {item_name, price}对人工标注真值进行比较并计算 F1──
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| OCR | "Text from pixels" | Turning image regions into character sequences |
-| CTC | "Alignment-free loss" | Loss that trains a sequence model without per-timestep labels; marginalises over alignments |
-| CRNN | "Classic OCR model" | Conv feature extractor + BiLSTM + CTC; the 2015 baseline still used in production |
-| Donut | "End-to-end OCR" | ViT encoder + text decoder; emits JSON directly from image |
-| Layout parsing | "Find regions" | Detect and label Title/Table/Figure/Paragraph regions in a document |
-| Reading order | "Text sequence" | Ordering of recognised regions into a sentence; trivial for Latin, non-trivial for mixed layouts |
-| CER / WER | "Error rates" | Levenshtein distance / reference length at character or word granularity |
-| VLM-OCR | "LLM that reads" | A vision-language model trained or prompted for OCR tasks; current SOTA on complex documents |
+| 光学字符识别（OCR） | “从像素到文字” | 将图像区域转为字符序列 |
+| 连接时序分类（CTC） | “无需对齐的损失” | 没有逐时间步标签也能训练序列模型的损失，对对齐进行边缘化 |
+| 卷积循环神经网络（CRNN） | “经典 OCR 模型” | 卷积特征提取器加 BiLSTM 加 CTC，2015 年的基线至今仍用于生产 |
+| Donut | “端到端 OCR” | ViT 编码器加文本解码器，直接从图像输出 JSON |
+| 版面解析（Layout parsing） | “寻找区域” | 检测并标注文档中的标题、表格、插图、段落区域 |
+| 阅读顺序（Reading order） | “文本序列” | 将识别区域排列成句子的顺序，拉丁文字简单，混合版面复杂 |
+| 字符 / 词错误率（CER / WER） | “错误率” | 在字符或词粒度上计算 Levenshtein 距离除以参考长度 |
+| 视觉语言模型 OCR（VLM-OCR） | “会阅读的大语言模型” | 为 OCR 任务训练或提示的视觉语言模型，在复杂文档上达到当前最优水平 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [CRNN (Shi et al., 2015)](https://arxiv.org/abs/1507.05717)原始的CNN+RNN+CTC架构
-- [CTC (Graves et al., 2006)](https://www.cs.toronto.edu/~graves/icml_2006.pdf)原始的CTC纸;密集包装了算法的想法
-- [Donut (Kim et al., 2022)](https://arxiv.org/abs/2111.15664)无OCR文件理解变压器
-- [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR)开源生产OCR堆
+- [CRNN（Shi 等，2015）](https://arxiv.org/abs/1507.05717)编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑:
+- [CTC（Graves 等，2006）](https://www.cs.toronto.edu/~graves/icml_2006.pdf)文章包含密集的算法思想
+- [Donut（Kim 等，2022）](https://arxiv.org/abs/2111.15664)无需OCR 的文档理解变压器
+- [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR)开源生产OCR技术

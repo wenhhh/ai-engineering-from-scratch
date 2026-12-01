@@ -1,45 +1,45 @@
-# 散变压器和调整流量
+# 扩散变压器与整流流(扩散变压器和调整流)
 
-> 转换一个变压器,换一个直线流量,突然间你就有了SD3,FLUX,以及每一个2026年的文字到图像模型.
+> 转换成变压器,将噪音调度转换为直线流,就得到了SD3、FLUX以及2026年的各种文体图模型.
 
 **Type:** Learn + Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 10 (Diffusion DDPM), Phase 4 Lesson 14 (ViT), Phase 7 Lesson 02 (Self-Attention)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 10 课（扩散 DDPM），阶段 4 第 14 课（视觉 Transformer），阶段 7 第 02 课（自注意力）
+**Time:** 约 75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 追踪从U-Net DDPM (课程10) 发展到散变压器 (DiT),MMDiT (SD3),单+双流DiT (FLUX)
-- 解释调整流量:为什么噪音和数据之间的直线轨迹允许模型在20个步骤中采样而不是1000个步骤
-- 实现一个小的DIT块和一个正流训练循环,两者都在100条以下
-- 根据架构,参数数数和许可证来区分模型变量 (SD3,FLUX.1-dev,FLUX.1-schnell,Z-Image,Qwen-Image)
+- 理从U-Net DDPM (第10课) 到扩散变压器 (Diffusion Transformer,DiT)
+- 解释整流:为什么噪音与数据之间的直线轨迹,让模型只需要20步而不是1000步采样
+- 实现微型的DIT模块和整流训练循环,两者分别不超过100行
+- 从架构,参数和许可区分 SD3、FLUX.1-dev、FLUX.1-schnell、Z-Image、Qwen-Image等变体
 
-## 问题
+## 问题问题问题
 
-第10课构建了DDPM与U-Net指标.该配方主导于2020-2023年:U-Net +beta时间表 +噪音预测损失.它产生了稳定扩散1.5和2.1和DALL-E 2.
+第10课 基于U-Net的噪音消耗扩散概率模型 (DDPM) 构建了这个方案,主导于2020-2023年,产生稳定的扩散1.5、2.1和DALL-E2──
 
-每个2026年最先进的文本到图像模型都已经过去了它.稳定射3,FLUX,SD4,Z-图像,Qwen-图像,Hunyuan-图像 都没有使用U-网.它们使用射变换器 (DiT).SD3和FLUX也替换了DDPM噪声时间表,以进行修复流程,这使得从噪声到数据的路径更为直线,并允许在一致性或蒸变异的情况下推断1-4步.
+2026年所有最先进的文生图模型都超越了它. 稳定传播3、FLUX、SD4、Z-Image、Qwen-Image、Hunyuan-Image都不使用U-Net,而使用DiT。SD3和FLUX还使用整流 (修正流) 替代DDPM噪声调度,将噪声到数据的路径拉直,并通过一致性或蒸变体实现1-4步推理.
 
-转变是重要的,因为它是基于扩散的图像生成成为可控制,快速准确的原因 (SD3/SD4解决文本染),以及生产快速的原因.理解DIT+修改流程是理解2026年生成图像堆.
+这一转变很重要,因为它使图像生成的扩散变得可控, 确切遵循提示词,SD3/SD4 解决文字染色,并达到生产所需的速度.
 
-## 概念
+## 概念:概念
 
-### 从U-Net到变压器
+### 从U-Net到变压器 (从U-Net到变压器)
 
 ```mermaid
 flowchart LR
     subgraph UNET["DDPM U-Net (2020)"]
-        U1["Conv encoder"] --> U2["Conv bottleneck"] --> U3["Conv decoder"]
+        U1["卷积编码器"] --> U2["卷积瓶颈"] --> U3["卷积解码器"]
     end
     subgraph DIT["DiT (2023)"]
-        D1["Patch embed"] --> D2["Transformer blocks"] --> D3["Unpatchify"]
+        D1["图像块嵌入"] --> D2["Transformer 模块"] --> D3["还原图像块"]
     end
     subgraph MMDIT["MMDiT (SD3, 2024)"]
-        M1["Text stream"] --> M3["Joint attention<br/>(separate weights per modality)"]
-        M2["Image stream"] --> M3
+        M1["文本流"] --> M3["联合注意力<br/>（各模态独立权重）"]
+        M2["图像流"] --> M3
     end
     subgraph FLUX["FLUX (2024)"]
-        F1["Double-stream blocks<br/>(text + image separate)"] --> F2["Single-stream blocks<br/>(concat + shared weights)"]
+        F1["双流模块<br/>（文本与图像分开）"] --> F2["单流模块<br/>（拼接并共享权重）"]
     end
 
     style UNET fill:#e5e7eb,stroke:#6b7280
@@ -48,83 +48,83 @@ flowchart LR
     style FLUX fill:#dcfce7,stroke:#16a34a
 ```
 
-- **DiT**在隐藏的补丁上用一种类似VIT的变压器取代U-Net.通过适应性层标准 (AdaLN) 调 conditioning.
-- **MMDiT**两个流,对共享关注的文本和图像代币有不同的权重.
-- **FLUX**(黑森林实验室, 2024) 最初的N块像SD3一样双流,后来的块连接并共享重量 (单流) 以提高高深度的效率.
-- **Z-Image**在6B参数上有效的单流DT,挑战"无论如何的规模".
+- **DiT**通过自适应层归归一化 (Adaptive Layer Normalization,AdaLN) 注入条件.
+- **多模态扩散 Transformer（MMDiT）**文本与图像词元各有独立权重流,共享联合注意力.
+- **FLUX**(黑森林实验室,2024):前N个模块采用类似SD3的双流,后续模块拼接并共享权重,形成单流,以提高较深层的效率.
+- **Z-Image**面向全球的高效单流,挑战不惜代价扩大规模的思路.
 
-### 一段时间内调整的流量
+### 一段话理解整流流(在一个段落中修改流程)
 
-未来的过程是杂的SDE,`x_t`学习的反向是第二个SDE,通过1000个小步骤解决.
+声的随机微分方程 (SDE)`x_t`逐渐被破坏.学习得到的反向过程是另一个SDE,用1000个小步求解.
 
-调整流量定义了**straight-line**清洁数据与清洁噪音之间的插射:
+整流在干净数据和纯噪音之间定义**直线插值**其他:
 
+```math
+x_t = (1 - t) \, x_0 + t \, \epsilon, \qquad t \in [0, 1]
 ```
-x_t = (1 - t) * x_0 + t * epsilon,     t in [0, 1]
-```
 
-训练一个网络来预测速度`v_theta(x_t, t) = epsilon - x_0`从清洁数据到噪音的直线路沿向方向 (`dx_t/dt`) 在采样过程中,你将这种速度整合到后面,从噪音向数据迈进.
+训练网络预测速度`v_theta(x_t, t) = epsilon - x_0`通过干净数据到噪音直线路径的前向方向`dx_t/dt`采样时反向积分该速度,从噪音到数据移动――得到的常微分方程 (普通差异方程,ODE) 轨迹更接近直线,因此采样需要积分步骤数量更少――
 
-SD3叫这么说**Rectified Flow Matching**,Z-图像和大多数2026模型都使用相同的目标.典型的推断:旧的DDPM模式中20-30个欧勒步骤 (确定性) 与50多个DDIM步骤.蒸/轮/快速/LCM变体将其降至1-4个步骤.
+称其为**整流流匹配（Rectified Flow Matching）**◎FLUX、Z-Image 与大多数2026年模型采用相同的目标.典型推测为20-30个确定性欧拉步骤,而旧的DDPM系统需要50步以上的DDIM──蒸、土波、nell、LCM变体进一步降至1-4步.
 
-### 适应性调节
+### 条件注入 (AdaLN调节)
 
-通过 时间步骤和课程/文本的DIT条件**adaptive layer norm**预测`scale`其他`shift`它们比U-Nets中的FiLM式调节更清洁,而且是每个现代的DIT中默认的.
+通过**自适应层归一化**注入时间步骤与类别或文本条件:根据条件向量预测 `scale`与`shift`基于 U-Net的特征级线性调制 (比 U-Net的特征级线性调制) 风格调制更简单,是现代的默认方案.
 
 ```
 cond -> MLP -> (scale, shift, gate)
-norm(x) * (1 + scale) + shift, then residual add * gate
+norm(x) * (1 + scale) + shift，随后乘以 gate 再做残差相加
 ```
 
-### 在SD3和FLUX中编码文字
+### 编码器 (SD3 与 FLUX 的文本编码器)
 
-- **SD3**使用三个文本编码器:两个CLIP模型+T5-XXL.嵌入式连接并作为文本调节输入到图像流中.
-- **FLUX**使用一个Clip-L + T5-XXL.
-- **Qwen-Image / Z-Image**变体使用自己的内部文本编码器,与其基本的LLM一致.
+- **SD3**使用三个文本编码器:两个CLIP 模型加 T5-XXL──嵌入拼接后作为文本条件送入图像流──
+- **FLUX**使用一个Clip-L加上T5-XXL.
+- **Qwen-Image / Z-Image**变体使用与其基础大语言模型 (大语言模型,LLM) 对齐的自研文本编码器.
 
-文字编码器是 SD3/FLUX为什么比 SD1.5更好地解释提示的重要原因.
+文本编码器是SD3/FLUX对提示词推理的重要原因远远优于SD1.5的原因――只有T5-XXL就有4.7B参数――
 
-### 无分类指导仍然有效
+### 无分类器引导仍然适用 (无分类器引导仍然有效)
 
-修改流量改变了样本,而不是条件化.无分类指导 (训练期间的10%概率,在推断时混合有条件和无条件的预测) 与修改流量相同.大多数2026型号使用了比SD1.5的7.5低的指导尺度3.5-5,因为修改流量模型默认更紧密地遵循提示.
+整流改变采样机,不改变条件机制――无分类器引导(Classifier-Free Guidance,CFG) 在训练时10%的概率丢弃文本,推理时混合条件与无条件预测,在整流中仍然以相同的方式工作――大多数2026年模型的引导系数为3.5-5,低于SD1.5的7.5,因为整流模型默认更严格地遵循提示词――
 
-### 连贯性,土波,施内尔,LCM
+### 一致性、Turbo、Schnell 与 LCM (一致性,Turbo,Schnell,LCM)
 
-为了一个想法,我们要将慢慢的多步模型成快速的几步模型.
+四个名称表达相同的想法:将缓慢的多步模型蒸为快速的少步模型.
 
-- **LCM (Latent Consistency Model)**培训一个预测最终的学生`x_0`任何中间体`x_t`在一个步骤.
-- **SDXL Turbo / FLUX schnell** 1-4 阶段模型,采用反向扩散蒸.
-- **SD Turbo**适应隐藏传播的OpenAI式一致性模型.
+- **潜在一致性模型（Latent Consistency Model，LCM）**训练学生从任意中状态`x_t`一步预测最终`x_0`,我知道.
+- **SDXL Turbo / FLUX schnell**通过对抗扩散蒸训练的1-4步模型.
+- **SD Turbo**随着开放的模式,
 
-任何新型船的生产服务都具有"完整质量"检查点和"轮机/快速"变体.Schnell ("快速"在德语,黑森林实验室的会议) 在1-4步骤中运行,并适用于实时管道.
+新模型的生产服务都会同时提供完整质量检查点与turbo/快变体──Schnell 是德语快,为黑森林实验室命名习惯,运行1-4步,适合实时流水线──
 
-### 2026年样式景观
+### 2026年模型格局 (模型景观2026年)
 
-| Model | Size | Architecture | License |
+| 模型 | 规模 | 架构 | 许可 |
 |-------|------|--------------|---------|
 | Stable Diffusion 3 Medium | 2B | MMDiT | SAI Community |
 | Stable Diffusion 3.5 Large | 8B | MMDiT | SAI Community |
-| FLUX.1-dev | 12B | Double + Single Stream DiT | non-commercial |
-| FLUX.1-schnell | 12B | same, distilled | Apache 2.0 |
-| FLUX.2 | — | iterated FLUX.1 | mixed |
-| Z-Image | 6B | S3-DiT (Scalable Single-Stream) | permissive |
-| Qwen-Image | ~20B | DiT + Qwen text tower | Apache 2.0 |
-| Hunyuan-Image-3.0 | ~80B | DiT | research |
-| SD4 Turbo | 3B | DiT + distillation | SAI Commercial |
+| FLUX.1-dev | 12B | 双流加单流 DiT | 非商业用途 |
+| FLUX.1-schnell | 12B | 相同架构，经过蒸馏 | Apache 2.0 |
+| FLUX.2 | — | FLUX.1 的迭代版本 | 混合许可 |
+| Z-Image | 6B | 可扩展单流 DiT（Scalable Single-Stream，S3-DiT） | 宽松许可 |
+| Qwen-Image | 约 20B | DiT 加 Qwen 文本塔 | Apache 2.0 |
+| Hunyuan-Image-3.0 | 约 80B | DiT | 研究用途 |
+| SD4 Turbo | 3B | DiT 加蒸馏 | SAI Commercial |
 
-果版是2026年开源默认版本.Z-Image是效率领先者.FLUX.2和SD4是当前的质量提示.
+果.1-schnell 是 2026 年开源默认选择.
 
-### 为什么这个阶段转变是重要的
+### 为什么这个转变很重要?
 
-化系统+U-Net工作了.**better, faster, and scales more cleanly**转型与从RNN到NLP中的转换器相似:两种架构都解决了相同的问题,但转换器扩大了规模,现在占据主导地位. 2026年每篇关于图像,视频或3D生成的论文都使用了DT形状的指标,通常是修改的流量目标.U-Net DDPM现在主要是教学性 (课 10).
+通过DDPM加上U-Net有效,而DT加上整流**更好、更快、更易扩展**〔这类似自然语言处理〕自然语言处理 (NLP) 从循环神经网络 (循环神经网络) 转向变革器:两种架构解决相同的问题,但变革器能扩展,如今占据主导──2026年每篇图像,视频或三维生成论文都使用了DT形态的除噪器,通常搭配整流目标──U-Net DDPM 现主要用于教学,如第十课──
 
 ```figure
 cv3-rectified-flow
 ```
 
-## 建立它
+## 动手构建(建造它)
 
-### 步骤1:使用AdaLN进行DiT阻塞
+### 第1步:带 AdaLN 的 DiT 模块(第一步:一个与 AdaLN 的 DiT 块)
 
 ```python
 import torch
@@ -171,9 +171,9 @@ class DiTBlock(nn.Module):
         return x
 ```
 
-`AdaLNZero`训练将区块远离身份,这将显著稳定深度变压器扩散模型.
+`AdaLNZero`模块的重量开始为零,因此初始为恒等映射――训练让模块逐渐偏离恒等映射,显著稳定深层变压器 扩散模型――
 
-### 步骤2:一个小的DIT
+### 第2步:微型DIT(步2:一个小DIT)
 
 ```python
 def timestep_embedding(t, dim):
@@ -218,7 +218,7 @@ class TinyDiT(nn.Module):
         return x
 ```
 
-### 步骤3:修改流程训练
+### 第3步:整流流训练(第三步:修改流流训练)
 
 ```python
 import torch.nn.functional as F
@@ -241,11 +241,11 @@ def rectified_flow_train_step(model, x0, optimizer, device):
     return loss.item()
 ```
 
-与DDPM的噪音预测损失 (课10) 相比:相同的结构,不同的目标.`epsilon`我们预测**velocity** `epsilon - x_0`通过直线插射,从数据到噪音.
+与DDPM 噪音预测损失 (第10课) 比较:结构相同,目标不同――不再预测噪音`epsilon`预测**速度** `epsilon - x_0`通过直线插入数据向噪音的值.
 
-### 步骤4: 艾勒样本
+### 第4步:欧拉采样器 (第4步:尤勒样品器)
 
-修改流程是ODE. 艾勒的方法是最简单的,并且对于训练有素的修改流程模型,几乎与高级解决器一样精确,在20+步骤.
+整流流是ODE──欧拉法 (Euler Method) 最简单;对训练良好的整流模型,在20步以上的时间几乎与高阶求解器一样准确──
 
 ```python
 @torch.no_grad()
@@ -261,9 +261,9 @@ def rectified_flow_sample(model, shape, steps=20, device="cpu"):
     return x
 ```
 
-在训练有素的模型上,它可以与1000步DDPM相比较的样本产生.
+对于已训练的模型,它可以产生与1000步DDPM相当的样本.
 
-### 步骤5:端到端烟雾测试
+### 第5步:端到端冒烟测试 (第5步:端到端烟测试)
 
 ```python
 import numpy as np
@@ -282,11 +282,11 @@ def synthetic_blobs(num=200, size=16, seed=0):
     return torch.from_numpy(out)
 ```
 
-列车`TinyDiT`在500步后,样本输出应该看起来像薄的色彩.
+在这些数据上使用整流训练`TinyDiT`△500 步后,采样输出应呈现淡淡的彩斑点──
 
-## 用它
+## 实际使用(使用它)
 
-对于使用 FLUX / SD3 / Z-Image的真实图像生成, `diffusers`每个船只都具有统一的API:
+实际使用FLUX/SD3/Z-Image 生成图像时,`diffusers`为它们提供统一的API:
 
 ```python
 from diffusers import FluxPipeline, StableDiffusion3Pipeline
@@ -306,9 +306,9 @@ out = pipe(
 out.save("surf.png")
 ```
 
-三个行.`FLUX.1-schnell`换取模型身份证`black-forest-labs/FLUX.1-dev`对于更高质量的20-30步骤,使用CFG.
+,,,,,,,`FLUX.1-schnell`转换成 转换成`black-forest-labs/FLUX.1-dev`通过20-30步的配合,可获得更高质量.
 
-对于SD3:
+ SD3 用法:
 
 ```python
 pipe = StableDiffusion3Pipeline.from_pretrained(
@@ -318,37 +318,37 @@ pipe = StableDiffusion3Pipeline.from_pretrained(
 out = pipe(prompt, guidance_scale=3.5, num_inference_steps=28).images[0]
 ```
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
+本课产出:
 
-- `outputs/prompt-dit-model-picker.md`选择SD3,FLUX.1-dev,FLUX.1-schnell,Z-Image,SD4 Turbo 鉴于质量,延迟和许可限制.
-- `outputs/skill-rectified-flow-trainer.md`通过AdaLN DiT和Euler样本采集编写了完整的调整流程训练循环.
+- `outputs/prompt-dit-model-picker.md`根据质量、延迟与许可约束,在SD3、FLUX.1-dev、FLUX.1-schnell、Z-Image、SD4 Turbo 之间选择──
+- `outputs/skill-rectified-flow-trainer.md`编写包含了AdaLN DiT与欧拉采用的完整流程训练循环.
 
-## 运动
+## 练习(练习)
 
-1. **(Easy)**按上述合成块数据集进行500步的训练. 进行 10, 20 和 50 个欧勒步骤的样本比较.
-2. **(Medium)**通过将学习类嵌入式连接到嵌入式时间 (10 个"类"按颜色的斑点) 添加文本调节.
-3. **(Hard)**计算从 rectified-flow和 DDPM版本生成的样本之间的Fréchet距离 (FID代理) 基于相同数据训练的相同规模网络. 报告更快的收缩.
+1. **（简单）**在合成斑块数据集上训练上述TinyDiT 500步.
+2. **（中等）**将可学习类型嵌入拼音到时间嵌入,加入文本条件,按颜色划分10个斑块类型──用类型0、5、9 采样,验证颜色匹配──
+3. **（困难）**对于相同规模的网络的整流版和DDPM版,在相同数据上训练相同的步数,计算其生成样本之间的频率距离,作为FID的近似指标.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| DiT | "Diffusion transformer" | Transformer that replaces the U-Net as the diffusion denoiser; operates on patchified latents |
-| AdaLN | "Adaptive layer norm" | Timestep/text conditioning via learned scale, shift, gate applied after LayerNorm; standard in every modern DiT |
-| MMDiT | "Multi-modal DiT (SD3)" | Separate weight streams for text and image tokens that share a joint self-attention |
-| Single-stream / double-stream | "FLUX trick" | First N blocks double-stream (separate weights per modality), later blocks single-stream (concat + shared weights) for efficiency |
-| Rectified flow | "Straight-line noise-to-data" | Linear interpolation between data and noise; network predicts velocity; fewer ODE steps needed at inference |
-| Velocity target | "epsilon - x_0" | The regression target in rectified flow; points from clean data to noise |
-| CFG guidance | "classifier-free guidance" | Mix conditional and unconditional predictions; still used in rectified-flow models |
-| Schnell / turbo / LCM | "1-4 step distillation" | Small-step variants distilled from full-quality models; production real-time |
+| 扩散 Transformer（DiT） | “Transformer 去噪器” | 替代 U-Net 作为扩散去噪器的 Transformer，处理分块潜变量 |
+| 自适应层归一化（AdaLN） | “条件化层归一化” | 在 LayerNorm 后应用可学习缩放、平移、门控，注入时间或文本条件，是现代 DiT 标准 |
+| 多模态 DiT（MMDiT） | “SD3 的多模态 DiT” | 文本与图像词元使用独立权重流，共享联合自注意力 |
+| 单流 / 双流（Single-stream / double-stream） | “FLUX 技巧” | 前 $N$ 个模块双流，各模态独立权重；后续模块单流，拼接并共享权重以提高效率 |
+| 整流流（Rectified flow） | “从噪声直线到数据” | 数据与噪声间线性插值，网络预测速度，推理所需 ODE 步数更少 |
+| 速度目标（Velocity target） | “epsilon - x_0” | 整流流回归目标，从干净数据指向噪声 |
+| 无分类器引导（CFG guidance） | “无分类器的条件引导” | 混合条件与无条件预测，整流流模型仍使用 |
+| Schnell / turbo / LCM | “1-4 步蒸馏” | 从完整质量模型蒸馏的少步变体，用于生产实时生成 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Scalable Diffusion Models with Transformers (Peebles & Xie, 2023)](https://arxiv.org/abs/2212.09748)        
-- [Scaling Rectified Flow Transformers (Esser et al., SD3 paper)](https://arxiv.org/abs/2403.03206) MMDiT和直流量
-- [FLUX.1 model card and technical report (Black Forest Labs)](https://huggingface.co/black-forest-labs/FLUX.1-dev)双式+单流细节
-- [Z-Image: Efficient Image Generation Foundation Model (2025)](https://arxiv.org/html/2511.22699v1)单流在6B
-- [Elucidating the Design Space of Diffusion (Karras et al., 2022)](https://arxiv.org/abs/2206.00364)每一个扩散设计交易的参考
-- [Latent Consistency Models (Luo et al., 2023)](https://arxiv.org/abs/2310.04378)如何LCM- LoRA给你提供4步推断
+- [基于 Transformer 的可扩展扩散模型（Peebles 与 Xie，2023）](https://arxiv.org/abs/2212.09748)论文:
+- [扩展整流流 Transformer（Esser 等，SD3 论文）](https://arxiv.org/abs/2403.03206): 大规模的MMDiT与整流流
+- [FLUX.1 模型卡与技术报告（Black Forest Labs）](https://huggingface.co/black-forest-labs/FLUX.1-dev)两流与单流细节
+- [Z-Image：高效图像生成基础模型（2025）](https://arxiv.org/html/2511.22699v1)六B 单流 单流 单流
+- [阐明扩散模型的设计空间（Karras 等，2022）](https://arxiv.org/abs/2206.00364)标签: 标签: 标签: 标签: 标签: 标签: 标签:
+- [潜在一致性模型（Luo 等，2023）](https://arxiv.org/abs/2310.04378)如何实现四步推理

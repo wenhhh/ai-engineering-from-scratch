@@ -1,72 +1,69 @@
-# 图像生成  扩散模型
+# 图像生成:扩散模型(图像生成 扩散模型)
 
-> 扩散模型学会了化,训练它去除一个噪音的图像中的微小噪音,
+> 扩散模型学习去噪音――训练它从带噪音图像中删除少量噪音,反向重复一千次,就得到图像生成器――
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 07 (U-Net), Phase 1 Lesson 06 (Probability), Phase 3 Lesson 06 (Optimizers)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 07 课（U-Net），阶段 1 第 06 课（概率），阶段 3 第 06 课（优化器）
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 导出前面噪声过程`x_0 -> x_1 -> ... -> x_T`解释为什么封闭形式`q(x_t | x_0)`适用于任何t
-- 实施一个DDPM类型的训练目标,以降低每一步增加的噪音,以及从纯噪音转向图像的样本采集器
-- 建立一个时间条件的U-Net (足够小以训练CPU) 预测任何时间步骤的噪音
-- 解释DDPM和DDIM采样之间的区别,以及当每一个适当时 (23课程涵盖了流量匹配和深度调整流量)
+- 推导前向增加噪音过程`x_0 -> x_1 -> ... -> x_T`解释 关闭表达`q(x_t | x_0)`为什么要成立
+- 实现DDPM风格训练目标,回归每步加入的噪音,并实现从纯噪音逐步回归图像的采样器
+- 构建时间条件的U-Net,足够小,以便在CPU上训练,能够预测任意时间步骤的噪音
+- 解释DDPM与DDIM的不同与适用场景,第23课将深入介绍流与整流的匹配
 
-## 问题
+## 问题问题问题
 
-射器产生一次性:噪音进入,图像出,前进一次. 他们很快,很难训练. 扩散模型以反复生成:从纯噪音开始,以小步骤描述,图像出现. 他们很慢,很容易训练. 过去五年来,后者主导着:任何小团队都可以训练一个扩散模型并获得合理的样本;
+简单的输入噪音,输出图像,只需要一次前向传播. 它速度快,但难训练. 扩散模型代生成:从纯噪音开始,小步到噪音,图像逐渐出现. 它速度慢,但容易训练.
 
-除了训练稳定之外,扩散的反复结构是解锁现代图像生成所做的一切:文本定制,涂料,图像编辑,超级分辨率,可控制的风格. 采样循环的每一步都是注入新限制的地方. 这就是为什么稳定射,图像,DALL-E 3,中程,以及你使用的所有可控制的图像模型都是基于射的原因.
+除了训练稳定性之外,扩散的代结构还使现代图像生成的各种能力成为可能:文本条件,图像修复,编辑,超分辨率和可控风格.采样循环每一步都能注入新约束.
 
-这一课构建了最小的DDPM:前面噪音,后面代号,训练循环.下一课 (稳定分散) 将其连接到一个生产系统中,使用了VAE,文本编码器和无分类器指导.
+本课构建最小废噪散概率模型 (DDPM):前向加噪、反向废噪和训练循环. 下一课 稳定散播将它与变分自编码器 (Variational Autoencoder,VAE) 进行编码器和无分类器引导连接到生产系统.
 
-## 概念
+## 概念:概念
 
-### 未来的过程
+### 前向过程 (前进过程)
 
-拍照`x_0`添加一个小量的高斯噪音,得到`x_1`添加一个小额的额外的`x_2`继续走T步骤,直到`x_T`几乎无法与纯粹的高斯噪音区分.
+取图像`x_0`加入少量高噪音得到`x_1`让我们再加上一点.`x_2`持续$T$步,直到`x_T`几乎无法与纯高噪音区分.
 
-```
-q(x_t | x_{t-1}) = N(x_t; sqrt(1 - beta_t) * x_{t-1},  beta_t * I)
-```
-
-`beta_t`射频率为 0.0001 射频率,通常是从 0.0001 到 0.02 射频率的小变量时间表.
-
-### 闭式跳跃
-
-增加噪音一步一步是马科夫链,但数学折叠:你可以样本`x_t`直接从`x_0`在一个步骤.
-
-```
-Define alpha_t = 1 - beta_t
-Define alpha_bar_t = prod_{s=1..t} alpha_s
-
-Then:
-  q(x_t | x_0) = N(x_t; sqrt(alpha_bar_t) * x_0,  (1 - alpha_bar_t) * I)
-
-Equivalently:
-  x_t = sqrt(alpha_bar_t) * x_0 + sqrt(1 - alpha_bar_t) * epsilon
-  where epsilon ~ N(0, I)
+```math
+q(x_t \mid x_{t-1}) = \mathcal{N}\left(x_t; \sqrt{1 - \beta_t} \, x_{t-1}, \; \beta_t I\right)
 ```
 
-在训练中,你选择一个随机的`t`样本`x_t`直接从`x_0`没有必要模拟整个马科夫链.
+`beta_t`是一组较小的调度,通常在$T=1000$步内从0.0001 线性增加到0.02 .
 
-### 逆转过程
+### 闭式跳转 (闭式跳转)
 
-进步过程是固定的.`p(x_{t-1} | x_t)`扩散模型不能预测`x_{t-1}`它们可以预测噪音.`epsilon`通过步骤 t,数学取出`x_{t-1}`没有任何东西.
+逐步增加噪音形成马尔可夫链,但数学上可以合并:只需要一步就能直接从`x_0`采样`x_t`,我知道.
+
+```math
+\begin{aligned}
+&\text{Define } \alpha_t = 1 - \beta_t \\
+&\text{Define } \bar{\alpha}_t = \prod_{s=1}^{t} \alpha_s \\[6pt]
+&\text{Then: } q(x_t \mid x_0) = \mathcal{N}\left(x_t; \sqrt{\bar{\alpha}_t} \, x_0, \; (1 - \bar{\alpha}_t) I\right) \\[6pt]
+&\text{Equivalently: } x_t = \sqrt{\bar{\alpha}_t} \, x_0 + \sqrt{1 - \bar{\alpha}_t} \, \epsilon \quad \text{where } \epsilon \sim \mathcal{N}(0, I)
+\end{aligned}
+```
+
+这种方法正是实际使用的原因.`t`直接从`x_0`采样`x_t`没有必要模拟整条马可夫链.
+
+### 反向过程 (反向过程)
+
+前向过程固定,神经网络学习是反向过程`p(x_{t-1} | x_t)`△扩散模型不直接预测`x_{t-1}`预测第$t$步加入的噪音`epsilon`通过数学公式,它推导了`x_{t-1}`,我知道.
 
 ```mermaid
 flowchart LR
-    X0["x_0<br/>(clean image)"] --> Q1["q(x_t|x_0)<br/>add noise"]
-    Q1 --> XT["x_t<br/>(noisy)"]
+    X0["x_0<br/>（干净图像）"] --> Q1["q(x_t|x_0)<br/>加噪"]
+    Q1 --> XT["x_t<br/>（带噪）"]
     XT --> MODEL["model(x_t, t)"]
-    MODEL --> EPS["predicted epsilon"]
-    EPS --> LOSS["MSE against<br/>true epsilon"]
+    MODEL --> EPS["预测的 epsilon"]
+    EPS --> LOSS["与真实 epsilon<br/>计算 MSE"]
 
-    XT -.->|sampling| STEP["p(x_{t-1}|x_t)"]
+    XT -.->|采样| STEP["p(x_{t-1}|x_t)"]
     STEP -.-> XT1["x_{t-1}"]
-    XT1 -.->|repeat 1000x| X0S["x_0 (sampled)"]
+    XT1 -.->|重复 1000 次| X0S["x_0（采样结果）"]
 
     style X0 fill:#dcfce7,stroke:#16a34a
     style MODEL fill:#fef3c7,stroke:#d97706
@@ -74,22 +71,22 @@ flowchart LR
     style X0S fill:#dbeafe,stroke:#2563eb
 ```
 
-### 训练损失
+### 训练损失 (训练损失)
 
-对于每一步的训练:
+每个训练步骤:
 
-1. 样本真实图像`x_0`现在,我们要去.
-2. 时间步骤的样本`t`从 [1,T] 开始均.
-3. 样本噪音`epsilon ~ N(0, I)`现在,我们要去.
-4. 计算`x_t = sqrt(alpha_bar_t) * x_0 + sqrt(1 - alpha_bar_t) * epsilon`现在,我们要去.
-5. 预测`epsilon_theta(x_t, t)`通过网络.
-6. 减少`|| epsilon - epsilon_theta(x_t, t) ||^2`现在,我们要去.
+1. 采样真实图像`x_0`,我知道.
+2. 从$[1, T]$均采样时间步`t`,我知道.
+3. 采样噪音`epsilon ~ N(0, I)`,我知道.
+4. 计算`x_t = sqrt(alpha_bar_t) * x_0 + sqrt(1 - alpha_bar_t) * epsilon`,我知道.
+5. 用网络预测`epsilon_theta(x_t, t)`,我知道.
+6. 最小化`|| epsilon - epsilon_theta(x_t, t) ||^2`,我知道.
 
-网络学会在任何时间阶段预测噪音. 损失是MSE. 没有对抗游戏,没有崩,没有振荡.
+仅此而已──神经网络学会预测任意时间步骤的噪音,损失是平均差距的误差──MSE,没有对抗博、崩或振荡──
 
-### 样本采集器 (DDPM)
+### 采样器 (采样器)
 
-发电:从`x_T ~ N(0, I)`走向后一步一步.
+生成时,从`x_T ~ N(0, I)`出发,逐步反向前进.
 
 ```
 for t = T, T-1, ..., 1:
@@ -99,34 +96,34 @@ for t = T, T-1, ..., 1:
 return x_0
 ```
 
-关键是,尽管反向条件通常不被关闭形式中知道,但对于这个特定的高斯式前进过程,它是.看起来丑的系数是贝斯规则给你的.
+关键在于:一般情况下反向条件分布没有已知闭式形式,但对这个特定高斯前向过程有.
 
-### 为什么要走1000步
+### 为什么是1000步?
 
-预测时间表是选择的,因此每个步骤只增加足够的噪音,以使反步骤几乎是高斯的.太少步骤和反步骤远离高斯的,网络无法很好地建模.随着收益的减少,太多步骤和样本取量变得昂贵.T=1000具有线性时间表是DDPM默认.
+转向噪音调节使每步加入的噪音恰好足够少,使反向步骤接近高.$T=1000$配线性调度是DDPM默认设置.
 
-### 化物:采样速度20倍
+### 采样加速20倍 (DDIM:采样速度20倍)
 
-训练是一样的.样本采集变化.DDIM (Song et al.,2020) 定义了一个决定性逆转过程,它不会再训练.用DDIM进行50步的样本采集,可以达到1000步的DDPM质量.每个生产系统都使用DDIM或更快的变体 (DPM-Solver,尤勒祖先).
+训练相同,采样改变――去噪声扩散隐式模型(Denoising Diffusion Implicit Model,DDIM;Song等,2020) 定义了确定性反向过程,无需重训即可跳过时间步──DDIM的50步采样接近DDPM的1000步质量──生产系统都使用DDIM或更快的变体,例如DDPM-Solver、Euler 祖先采样──
 
-### 时间定制
+### 时间条件(时间定制)
 
-网络`epsilon_theta(x_t, t)`现代扩散模型注射`t`通过状时间嵌入 (像变压器中的位置编码一样的想法) 添加到每个U-Net级别的功能地图中.
+网络`epsilon_theta(x_t, t)`需要知道正在进行什么时间步向噪声.`t`思想与变压器的位置编码相同,将其添加到U-Net每个层次的特征图中.
 
 ```
 t_embedding = sinusoidal(t)
 feature_map += MLP(t_embedding)
 ```
 
-没有时间调节,网络必须从图像本身猜测噪音水平,
+没有时间条件,网络必须从图像本身猜到噪音水平,虽然可行,但样本效率更低.
 
 ```figure
 cv-diffusion-image
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:噪音时间表
+### 第1步:噪声调度 (步骤1:噪声时间表)
 
 ```python
 import torch
@@ -150,9 +147,9 @@ def precompute_schedule(betas):
 schedule = precompute_schedule(linear_beta_schedule(T=1000))
 ```
 
-预计一次,在训练和采样过程中按指数收集.
+预计算一次,训练与采样时按索引提取.
 
-### 步骤2:前进扩散 (q_样本)
+### 第2步:前向扩散 (步骤2:前进扩散,图案)
 
 ```python
 def q_sample(x0, t, noise, schedule):
@@ -161,9 +158,9 @@ def q_sample(x0, t, noise, schedule):
     return sqrt_a * x0 + sqrt_one_minus_a * noise
 ```
 
-单行封闭形式`t`是一个时间步骤,每一个图像的批量.
+一行闭式表达`t`时间步骤,与批次中每张图像对应.
 
-### 步骤3:一个小的时间条件的U-网
+### 第3步:带时间条件的微型U-网(步骤3:一个小的时间条件U-网)
 
 ```python
 import torch.nn as nn
@@ -207,9 +204,9 @@ class TinyUNet(nn.Module):
         return self.dec2(d2)
 ```
 
-两个层次的U-Net,时间调节注射在瓶.
+两层级U-Net,在瓶处注入时间条件――处理真实图像时增加深度和宽度――
 
-### 步骤4:训练循环
+### 第4步:训练循环 (步骤4)
 
 ```python
 def train_step(model, x0, schedule, optimizer, device, T=1000):
@@ -227,9 +224,9 @@ def train_step(model, x0, schedule, optimizer, device, T=1000):
     return loss.item()
 ```
 
-没有GAN游戏,没有专业损失,只有一个MSE电话.
+这就是完整的训练循环:没有,没有专用损失,只调用一次MSE.
 
-### 步骤5:样本采集 (DDPM)
+### 第5步:DDPM采样器 (第5步:样品采样器,DDPM)
 
 ```python
 @torch.no_grad()
@@ -252,9 +249,9 @@ def sample(model, schedule, shape, T=1000, device="cpu"):
     return x
 ```
 
-实际代码中,你会换一个DDIM50步样品器.
+1000 次前向传播生成一批样本──实际代码中应换为DDIM 50 步采样器──
 
-### 步骤 6:DDIM样品 (确定性,速度大约20倍)
+### 第6步:DDIM采样器,确定性且约快20倍(步骤6:DDIM采样器,确定性, ~20倍快)
 
 ```python
 @torch.no_grad()
@@ -263,7 +260,7 @@ def sample_ddim(model, schedule, shape, steps=50, T=1000, device="cpu", eta=0.0)
     x = torch.randn(shape, device=device)
     alphas_cumprod = schedule["alphas_cumprod"].to(device)
 
-    ts = torch.linspace(T - 1, 0, steps + 1).long()
+    ts = torch.linspace(T - 1, -1, steps + 1).round().long()
     for i in range(steps):
         t = ts[i]
         t_prev = ts[i + 1]
@@ -279,11 +276,11 @@ def sample_ddim(model, schedule, shape, steps=50, T=1000, device="cpu", eta=0.0)
     return x
 ```
 
-`eta=0`总是完全确定性 (相同的噪音输入总是产生相同的输出).`eta=1`恢复了DDPM.
+调度在`t_prev = -1`处结束,因此最后一步使用`a_prev = 1.0`返回不留噪音的干净`x0_pred`,我知道.`eta=0`完全确定,相同的噪音输入总是产生相同的输出.`steps=T`)时,`eta=1`恢复了DPM.
 
-## 用它
+## 实际应用 (使用它)
 
-对于生产工作,使用`diffusers`其他:
+生产工作使用`diffusers`其他:
 
 ```python
 from diffusers import DDPMScheduler, UNet2DModel
@@ -292,39 +289,39 @@ unet = UNet2DModel(sample_size=32, in_channels=3, out_channels=3, layers_per_blo
 scheduler = DDPMScheduler(num_train_timesteps=1000)
 ```
 
-图书馆提供准备好的时间表表 (DDPM,DDIM,DPM-Solver,Euler,Heun),可配置的U-Nets,用于文字到图像和图像到图像的管道以及LoRA精细调辅助器.
+该库提供现成调度器 (DDM、DDIM、DPM-Solver、Euler、Heun) 、可配置U-Net、文生图和图生图流水线,以及低排适配 (低排调适应,LoRA) 微调辅助工具.
 
-为了研究,`k-diffusion`现在,我们需要一个新的方法来做出.
+研究中,凯瑟琳·克劳森的`k-diffusion`提供最忠实的参考实现和最好的采样变体.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
+本课产出:
 
-- `outputs/prompt-diffusion-sampler-picker.md`根据质量目标,延迟预算和条件类型,选择DDPM / DDIM / DPM-Solver / Euler的提示.
-- `outputs/skill-noise-schedule-designer.md`一种技能,以T和目标腐败水平为线性,共数或西格莫ид的贝塔时间表,加上随时间的信号与噪音比的诊断图表.
+- `outputs/prompt-diffusion-sampler-picker.md`根据质量目标、延迟预算与条件类型选择 DDPM / DDIM / DPM-Solver / Euler 的提示词――
+- `outputs/skill-noise-schedule-designer.md`给定T与目标破坏程度,产生线性、余弦或 sigmoid 贝塔调度以及信噪比随时间变化的诊断图的技能.
 
-## 运动
+## 练习(练习)
 
-1. **(Easy)**视觉化前进过程: 拍下一个图像和图片`x_t`在`t in [0, 100, 250, 500, 750, 1000]`检查一下`x_1000`像纯粹的高斯噪音.
-2. **(Medium)**训练TinyUNet在20个时代的合成圈数据集上,并采样16个圈. 比较DDPM (1000步) 和DDIM (50步) 采样,它们是否从同一种噪音种子中产生相似的图像?
-3. **(Hard)**实施一个音时间表 (尼乔尔和达里瓦尔,2021年):`alpha_bar_t = cos^2((t/T + s) / (1 + s) * pi / 2)`训练相同的模型,使用线性和共数表,并证明共数在低步数下提供更好的样本.
+1. **（简单）**可视化前向过程:取一张图像,绘画`t in [0, 100, 250, 500, 750, 1000]`时的`x_t`验证`x_1000`看起来像纯高音的噪音.
+2. **（中等）**在合成圆形数据集中训练小网 20 轮次,采样 16 个圆形――比较DDPM (DDPM) 1000步) 与DDIM (DDIM) 50步):从同一噪音种子中发出,是否产生相似图像?
+3. **（困难）**实现余弦噪声调度(尼乔尔与达里瓦尔,2021):`alpha_bar_t = cos^2((t/T + s) / (1 + s) * pi / 2)`△使用线性和余弦调度训练同一个模型,证明低步数时余弦得到更好的样本──
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Forward process | "Add noise over time" | Fixed Markov chain that corrupts an image into Gaussian noise over T steps |
-| Reverse process | "Denoise step by step" | Learned distribution that walks back from noise to image |
-| Epsilon prediction | "Predict the noise" | The training target: `epsilon_theta(x_t, t)` predicts the noise added at step t |
-| Beta schedule | "Noise amounts" | Sequence of T small variances that define how much noise enters per step |
-| alpha_bar_t | "Cumulative retain factor" | Product of (1 - beta_s) up to time t; bigger t means less signal left |
-| DDPM sampler | "Ancestral, stochastic" | Samples each x_{t-1} from its conditional Gaussian; 1000 steps |
-| DDIM sampler | "Deterministic, fast" | Rewrites sampling as a deterministic ODE; 20-100 steps with similar quality |
-| Time conditioning | "Tell the model which t" | Sinusoidal embedding of t injected into the U-Net so it knows the noise level |
+| 前向过程（Forward process） | “逐步加噪” | 在 $T$ 步内将图像破坏成高斯噪声的固定马尔可夫链 |
+| 反向过程（Reverse process） | “逐步去噪” | 从噪声逐步回到图像的学习分布 |
+| 噪声预测（Epsilon prediction） | “预测噪声” | 训练目标：`epsilon_theta(x_t, t)` 预测第 $t$ 步加入的噪声 |
+| Beta 调度（Beta schedule） | “噪声量” | $T$ 个小方差组成的序列，定义每步加入多少噪声 |
+| $\bar{\alpha}_t$ | “累计保留因子” | 到时间 $t$ 为止 $(1 - \beta_s)$ 的乘积，$t$ 越大，剩余信号越少 |
+| DDPM 采样器（DDPM sampler） | “祖先采样、随机” | 从条件高斯分布采样每个 $x_{t-1}$，共 1000 步 |
+| DDIM 采样器（DDIM sampler） | “确定、快速” | 将采样改写为确定性常微分方程（ODE），20–100 步即可获得相近质量 |
+| 时间条件（Time conditioning） | “告诉模型哪个 t” | 将 $t$ 的正弦嵌入注入 U-Net，让它知道噪声水平 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Denoising Diffusion Probabilistic Models (Ho et al., 2020)](https://arxiv.org/abs/2006.11239)使传播成为实践的论文,
-- [Improved DDPM (Nichol & Dhariwal, 2021)](https://arxiv.org/abs/2102.09672) 代数表和v参数化
-- [DDIM (Song, Meng, Ermon, 2020)](https://arxiv.org/abs/2010.02502)使实时推断成为可能的确定性样本
-- [Elucidating the Design Space of Diffusion (Karras et al., 2022)](https://arxiv.org/abs/2206.00364)对每种扩散设计选择的统一视图;目前最好的参考
+- [去噪扩散概率模型（Ho 等，2020）](https://arxiv.org/abs/2006.11239)让扩散可用,并击败FID上GAN的论文
+- [改进 DDPM（Nichol 与 Dhariwal，2021）](https://arxiv.org/abs/2102.09672)余弦调度与参数化
+- [DDIM（Song、Meng、Ermon，2020）](https://arxiv.org/abs/2010.02502)实时推理成为可能的确定性采样机
+- [阐明扩散模型的设计空间（Karras 等，2022）](https://arxiv.org/abs/2206.00364)统一审视各种扩散设计选择,是当前最佳参考
