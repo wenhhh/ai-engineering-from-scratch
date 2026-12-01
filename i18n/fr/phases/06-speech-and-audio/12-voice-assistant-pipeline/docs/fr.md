@@ -1,63 +1,63 @@
-# Construire un pipeline d'assistants vocaux  La phase 6 Capstone
+# 构建语音助手流水线:阶段 6 综合实践(Construire un pipeline d'assistant vocal  La phase 6 Capstone)
 
-> Toutes les leçons du 1er au 11e, cousues ensemble. Construisez un assistant vocal qui écoute, raisonne et parle. En 2026, c'est un problème d'ingénierie résolu, pas un problème de recherche  mais les détails d'intégration décident si cela se produit.
+> Le projet de loi de 2026 est un problème d'ingénierie mature, et non pas de recherche, mais les détails intégrés décident s'il peut être livré.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 04, 05, 06, 07, 11; Phase 11 · 09 (Function Calling); Phase 14 · 01 (Agent Loop)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 04、05、06、07、11；阶段 11 · 09（函数调用）；阶段 14 · 01（智能体循环）
+**Time:** ~120 分钟
 
-## Le problème
+## 问题(Le problème)
 
-Construire un assistant de bout en bout:
+构建端到端助手:
 
-1. Capture de l'entrée de micro (16 kHz mono).
-2. Détecte le début et la fin de la parole de l'utilisateur.
-3. Il transcrit le streaming.
-4. Passe la transcription à un LLM qui peut appeler des outils (timer, météo, calendrier).
-5. Il transmet un texte de LLM à un TTS.
-6. Reproduit l'audio à l'utilisateur.
-7. Arrête si l'utilisateur interrompt la réponse en milieu.
+1. 采集麦克风输入(16 kHz 单声道)
+2. 检测用户语音起止──
+3. - Je suis en train de faire un tour.
+4. Il sera transféré à des outils de calcul ({{MediaWiki:{{MediaWiki:{{MediaWiki:{{MediaWiki:{{MediaWiki:{{MediaWiki:{{MediaWiki:{{MediaWiki:{{MediaWiki:{{MediaWiki:{{MediaWiki:{{MediaWiki:{{MediaWiki:{{MediaWiki:{{MediaWiki:{{MediaWiki:{{MediaWiki:{{MediaWiki:}}}}}})
+5. Pour ce qui est de la traduction, le texte est un langage de référence.
+6. À l'utilisateur
+7. L'utilisateur est en train de s'arrêter.
 
-Objectif de latence: premier octet audio TTS dans les 800 ms de l'utilisateur terminant sa déclaration sur un processeur de ordinateur portable. Objectif de qualité: aucun mot manqué, aucun sous-titre halluciné sur le silence, aucune fuite de clonage vocale, aucun succès d'injection rapide.
+延迟目标: dans le CPU de notebook, l'utilisateur dit après 800 ms en produisant le premier TTS 音频字节──质量目标:不漏词、不静音上生成幻觉字幕、不泄漏克隆声音、不让提示词注入成功──
 
-## Le concept
+## 概念(Le concept)
 
-![Voice assistant pipeline: mic → VAD → STT → LLM+tools → TTS → speaker](../assets/voice-assistant.svg)
+![语音助手流水线：麦克风 → VAD → STT → LLM 与工具 → TTS → 扬声器](../assets/voice-assistant.svg)
 
-### Les sept composantes
+### 七个组件 Les sept composants)
 
-1. **Audio capture.**Mic → 16 kHz mono → 20 ms. Généralement `sounddevice`en Python ou en AudioUnit/ALSA/WASAPI natif en production.
-2. **VAD (Lesson 11).**Silero VAD @ seuil 0,5, min discours 250 ms, silence pendu 500 ms. Signes "début" et "fin".
-3. **Streaming STT (Lesson 4-5).**Whisper-streaming, Parakeet-TDT ou Deepgram Nova-3 (API). Transcriptions partielles + finales.
-4. **LLM with tool calling.**GPT-4o / Claude 3.5 / Gemini 2.5 Flash. Schéma JSON pour les outils. Tokens de flux.
-5. **Streaming TTS (Lesson 7).**Kokoro-82M (ouverture la plus rapide) ou Cartesia Sonic (commercial).
-6. **Playback.**Le haut-parleur est sorti, le code opus pour les réseaux à faible bande passante.
-7. **Interruption handler.**Si le VAD prend feu pendant la lecture de TTS, arrêtez la lecture, annulez LLM, redémarrez STT.
+1. **音频采集（Audio Capture）。**麦克风 → 16 kHz 单声道 → 20 ms 块──Python habituellement utilisé `sounddevice`, production environnement avec le produit original AudioUnit/ALSA/WASAPI
+2. **语音活动检测（Voice Activity Detection，VAD；第 11 课）。**Silero VAD  valeur 0,5, le plus court de 250 ms, le plus court de 500 ms, émission  début  et termin  signal
+3. **流式语音转文本（Speech-to-Text，STT；第 4–5 课）。**Résumé du projet: "Référence de l'Agence pour la protection de la santé et de l'environnement"
+4. **带工具调用的大语言模型（Large Language Model，LLM）。**GPT-4o / Claude 3.5 / Gemini 2.5 Flash──以 JSON 模式定义工具,流式输出词元──
+5. **流式文本转语音（Text-to-Speech，TTS；第 7 课）。**Kokoro-82M (TTS) ou Cartesia Sonic (TTS) est lancé en 20 ans.
+6. **播放（Playback）。**扬声器输出,低带宽网络采用 Opus 编码──
+7. **中断处理器（Interruption Handler）。**TTS 播放期间 VAD 触发,则停止播放、取消 LLM、重启 STT──
 
-### Les trois modes d'échec que vous allez atteindre
+### Les trois modes d'échec que vous allez atteindre)
 
-1. **First-word clip.**Le VAD commence un rythme trop tard, le "hey" de l'utilisateur manque.
-2. **Mid-response interrupt confusion.**LLM continue de générer après l'interruption de l'utilisateur; l'assistant parle à l'utilisateur.
-3. **Silence hallucination.**Les sons de "merci de regarder" sur les cadres silencieux.
+1. **首词被截断。**VAD boot plus tard, 漏掉用户的── initiale 值 est fixé à 0,3 et non à 0,5.
+2. **响应中断混乱。**Les utilisateurs de la licence sont également en train de créer des liens entre la licence et la licence.
+3. **静音幻觉。**Sourire dans le silence préchauffé 输出 感谢观看 ──始终使用 VAD 门控──
 
-### 2026 stacks de référence de production
+### 2026 années de production reference (2026 stacks de référence de production)
 
-| Stack | Latency | License | Notes |
+| 技术栈 | 延迟 | 许可 | 说明 |
 |-------|---------|---------|-------|
-| LiveKit + Deepgram + GPT-4o + Cartesia | 350-500 ms | commercial API | Industry default 2026 |
-| Pipecat + Whisper-streaming + GPT-4o + Kokoro | 500-800 ms | mostly open | DIY-friendly |
-| Moshi (full-duplex) | 200-300 ms | CC-BY 4.0 | Single-model; different architecture, lesson 15 |
-| Vapi / Retell (managed) | 300-500 ms | commercial | Fastest to launch; limited customization |
-| Whisper.cpp + llama.cpp + Kokoro-ONNX | offline | open | Privacy / edge |
+| LiveKit + Deepgram + GPT-4o + Cartesia | 350–500 ms | 商业 API | 2026 年行业默认 |
+| Pipecat + Whisper-streaming + GPT-4o + Kokoro | 500–800 ms | 大部分开放 | 适合自行搭建 |
+| Moshi（全双工） | 200–300 ms | CC-BY 4.0 | 单模型，不同架构，见第 15 课 |
+| Vapi / Retell（托管） | 300–500 ms | 商业 | 上线最快，定制受限 |
+| Whisper.cpp + llama.cpp + Kokoro-ONNX | 离线 | 开放 | 隐私 / 边缘端 |
 
 ```figure
 v4-voice-latency
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: capture de microphone par déchiquetage (pseudocode)
+### 第 1 步:麦克风采集与分块,伪代码(Étapes 1: capture de microphone avec le déchiquetage (pseudocode))
 
 ```python
 import sounddevice as sd
@@ -71,7 +71,7 @@ def mic_stream(chunk_ms=20, sr=16000):
             yield q.get()
 ```
 
-### Étape 2: Capture de tour à travers le VAD
+### 第 2 步:VAD 门控的轮次采集(Étapes 2: Capture de tournée à travers le VAD)
 
 ```python
 def capture_turn(stream, vad, pre_roll_ms=300, silence_ms=500):
@@ -92,7 +92,7 @@ def capture_turn(stream, vad, pre_roll_ms=300, silence_ms=500):
                 return b"".join(buf)
 ```
 
-### Étape 3: diffusion en streaming STT → LLM → TTS
+### 第 3 步:流式 STT → LLM → TTS(Étapes 3: diffusion de STT → LLM → TTS)
 
 ```python
 async def turn(audio_bytes):
@@ -102,7 +102,7 @@ async def turn(audio_bytes):
             await speaker.play(audio)
 ```
 
-### Étape 4: appel à l'outil à l'intérieur de la boucle de LLM
+### 第 4 步:instrument dans le cycle de la LM
 
 ```python
 tools = [
@@ -118,7 +118,7 @@ async for chunk in llm.stream(user_text, tools=tools):
         await tts.stream(chunk.text)
 ```
 
-### Étape 5: manipulation des interruptions
+### 第 5 步:中断处理(Étape 5: traitement de l'interruption)
 
 ```python
 tts_task = asyncio.create_task(tts_loop())
@@ -131,51 +131,51 @@ while True:
         break
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-Regardez !`code/main.py`pour une simulation exécutable qui câble les sept composants avec des modèles de bâton, de sorte que vous pouvez voir la forme du pipeline même sans matériel.
+`code/main.py`提供可运行模拟, utiliser模型连接全部七组件,无硬件也能看到流水线结构──真实实现使用以下组件替换:
 
-- `silero-vad`(le secteur de l'énergie)`pip install silero-vad`)
-- `deepgram-sdk`ou `openai-whisper`
-- `openai`(le secteur de l'énergie)`gpt-4o`) ou `anthropic`
-- `kokoro`ou `cartesia`
-- `sounddevice`pour le dépôt/dépôt
+- 语音活动检测:`silero-vad`(le secteur de l'énergie)`pip install silero-vad`)
+- 语音识别:`deepgram-sdk`Ou `openai-whisper`
+- Grand langage modèle:`openai`(le secteur de l'énergie)`gpt-4o`) ou `anthropic`
+- 文本转语音:`kokoro`Ou `cartesia`
+- 输入输出:`sounddevice`
 
-## Les pièges
+## - Je suis en train de vous dire.
 
-- **Logging PII forever.**L'audio à tour complet est une information personnelle dans la plupart des juridictions.
-- **No barge-in.**Les utilisateurs vont interrompre, votre assistante doit arrêter de parler.
-- **TTS that blocks.**TTS synchrone bloque la boucle d'événement. Utilisez asynchrony ou un fil séparé.
-- **No tool-call error handling.**Les outils échouent. LLM doit récupérer l'erreur + réessayer une fois, puis dégrader graceusement.
-- **Overzealous hallucination filters.**Le filtre trop long et l'assistant répète "je ne peux pas m'y prendre".
-- **No wake-word option.**L'écoute est une responsabilité de la vie privée.
+- **永久记录个人身份信息。**完整轮次音频 Dans la plupart des juridictions, les informations personnelles sont des informations personnelles.
+- **不支持插话。**L'utilisateur va se casser, l'assistant doit arrêter de parler.
+- **阻塞式 TTS。**Dans le même temps, le TTS  cycle de blocage, devrait utiliser des voies différentes ou indépendantes.
+- **没有工具调用错误处理。**L'outil va échouer, il faut recevoir une erreur et réessayer une fois, puis la rétrogradation est normale.
+- **幻觉过滤过强。** surcharge fera dire à l'assistant répétition  je ne peux pas aider à traiter  insuffisance fait dire à tout le monde 
+- **没有唤醒词选项。**持续监听有隐私风险,加入唤醒词门控(Porcupine ou openWakeWord)
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-- Je ne sais pas .`outputs/skill-voice-assistant-architect.md`. Compte tenu des contraintes budgétaires + d'échelle + de langue + de conformité, produire une spécification complète de la pile.
+保存为 `outputs/skill-voice-assistant-architect.md` La production de la technique complète est basée sur le budget, la taille, la langue et la réglementation.
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Easy.**On court .`code/main.py`Il simule un tour complet de bout en bout avec des modules de bout et des empreintes par étape de latence.
-2. **Medium.**Remplacez le bâton de la STT par un vrai modèle Whisper sur une préenregistrée `.wav`- Mesurer le WER et la latence de bout en bout.
-3. **Hard.**Ajouter des appels à outils: mettre en œuvre `get_weather`(toute API) et `set_timer`.Conduire le LLM à travers les outils et vérifier que lorsque l'utilisateur dit "configure un temporiseur de 5 minutes", la bonne fonction s'allume et la réponse orale le confirme.
+1. **简单。**运行  référencement`code/main.py`, avec un modèle de modèle complet à l'échelle, imprimer à chaque étape
+2. **中等。**Pour remplacer le STT par le vrai Whisper 模型, traitement pré-enregistrement `.wav`, mesure des mots taux d'erreur et fin à fin retard.
+3. **困难。**加入工具调用: réaliser `get_weather`(API) et `set_timer`◊ faire LLM 通过工具执行,验证用户说设一个 5 分钟计时器时触发正确函数,语音答复确认结果──
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Turn | A user + assistant round-trip | One VAD-bounded user speech + one LLM-TTS response. |
-| Barge-in | Interruption | User speaks while assistant talks; assistant stops. |
-| Wake word | "Hey assistant" | Short keyword detector; Porcupine, Snowboy, openWakeWord. |
-| End-pointing | Turn ending | VAD + min-silence decision that user has finished. |
-| Pre-roll | Pre-speech buffer | Keep 200-400 ms of audio before VAD fires to avoid first-word clip. |
-| Tool call | Function invocation | LLM emits JSON; runtime dispatches; result feeds back in-loop. |
+| 轮次（Turn） | 用户与助手的一次往返 | 一段由 VAD 划界的用户语音，加一次 LLM-TTS 响应。 |
+| 插话（Barge-In） | 中断 | 用户在助手说话时开口，助手停止。 |
+| 唤醒词（Wake Word） | “嘿，助手” | 短关键词检测器，如 Porcupine、Snowboy、openWakeWord。 |
+| 端点检测（End-Pointing） | 轮次结束 | 用 VAD 和最短静音时长判断用户已说完。 |
+| 预录缓冲（Pre-Roll） | 语音前缓冲 | 保留 VAD 触发前 200–400 ms 音频，防止首词截断。 |
+| 工具调用（Tool Call） | 函数调用 | LLM 输出 JSON，运行时分发，结果反馈回循环。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [LiveKit — voice agent quickstart](https://docs.livekit.io/agents/) référence au niveau de production.
-- [Pipecat — voice agent examples](https://github.com/pipecat-ai/pipecat) Cadre adapté aux bricolages.
-- [OpenAI Realtime API](https://platform.openai.com/docs/guides/realtime) le chemin de la voix native géré.
-- [Kyutai Moshi](https://github.com/kyutai-labs/moshi) référence à double double (leçon 15).
-- [Porcupine wake-word](https://picovoice.ai/products/porcupine/)- Le réveil.
-- [Anthropic — tool use guide](https://docs.anthropic.com/en/docs/build-with-claude/tool-use) Appel à la fonction de LLM.
+- [LiveKit：语音智能体快速入门](https://docs.livekit.io/agents/): production de classe de référence
+- [Pipecat：语音智能体示例](https://github.com/pipecat-ai/pipecat): Adapt à un cadre de construction autonome
+- [OpenAI Realtime API 文档](https://platform.openai.com/docs/guides/realtime)Je suis en train de faire une petite histoire.
+- [Kyutai Moshi 项目](https://github.com/kyutai-labs/moshi): Toute la production de référence, voir le chapitre 15
+- [Porcupine 唤醒词检测](https://picovoice.ai/products/porcupine/)Il est en train de se réveiller.
+- [Anthropic：工具使用指南](https://docs.anthropic.com/en/docs/build-with-claude/tool-use):LLM 函数调用──

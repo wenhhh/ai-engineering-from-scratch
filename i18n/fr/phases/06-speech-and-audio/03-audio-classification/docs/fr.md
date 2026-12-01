@@ -1,61 +1,61 @@
-# Classification audio  De k-NN sur les MFCC à AST et BEAT
+# 音频分类: de la MFCC de k 近邻到 AST 与 BEATs(Classification audio  De k-NN sur les MFCC à AST et BEATs)
 
-> Tout, de " chien aboyer contre la sirène " à " quel langage est ce " est la classification audio. Les caractéristiques sont des mels. L'architecture se déplace chaque décennie. L'évaluation reste AUC, F1, et par classe rappel.
+> De 狗叫还是警笛到这是什么语言,都是音频分类.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 02 (Spectrograms & Mel), Phase 3 · 06 (CNNs), Phase 5 · 08 (CNNs & RNNs for Text)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 02（频谱图与梅尔特征），阶段 3 · 06（卷积神经网络），阶段 5 · 08（用于文本的卷积神经网络与循环神经网络）
+**Time:** ~75 分钟
 
-## Le problème
+## 问题(Le problème)
 
-Vous obtenez un clip de 10 secondes. Vous voulez savoir: "Qu'est-ce que c'est?" Son urbain (sirène, exercice, chien), commandement de la parole (oui/non/arrêt), ID de langue (en/es/ar), émotion des haut-parleurs (énervé/neutral), ou son environnemental (intérieur/extérieur, babble).
+拿到一段 10 秒音频,你想知道它是什么: 警笛,电钻,狗) 语音命令(是/否/停止) 语言识别(en/es/ar) 说话人情绪(愤怒/中性),或环境声音(室内/室外、杂人声) 👇
 
-Le problème principal n'est pas le réseau. Ce sont les données. Les ensembles de données audio ont un déséquilibre de classe brutal, un fort changement de domaine (nettous contre bruyant) et le bruit d'étiquette (qui a décidé " babble urbain " contre " bruit de restaurant ").
+Le problème principal n'est pas le réseau, mais les données. Les données sont des catégories de déséquilibre, des écarts de champs importants, ainsi que le bruit des étiquettes. 80% des questions sont posées dans l'organisation, la mise en valeur et l'évaluation des données, plutôt que de transformer la CNN en Transformer.
 
-## Le concept
+## 概念(Le concept)
 
-![Audio classification ladder: k-NN on MFCCs to AST to BEATs](../assets/audio-classification.svg)
+![音频分类的演进：MFCC 的 k 近邻到 AST 再到 BEATs](../assets/audio-classification.svg)
 
-**k-NN on MFCCs (the 1990s baseline).**MFCC plates par clip, calculer la similitude cosine à une banque étiquetée, retourner le vote majoritaire du K supérieur. Surprenantement fort sur les petits ensembles de données propres (Speech Commands, ESC-50).
+**基于梅尔频率倒谱系数（Mel-Frequency Cepstral Coefficients，MFCC）的 k 近邻（k-Nearest Neighbors，k-NN；1990 年代基线）。**Pour chaque épisode de la série, le MFCC 展平, avec la similitude des étiquettes de la base de données de l'échantillon, retourne à la majorité des voix de K 个邻居.
 
-**2D CNN on log-mels (2015-2019).**Traiter le `(T, n_mels)`La moyenne globale de l'axe de temps. Softmax sur les classes. Toujours la ligne de base dans la plupart des concours de 2026 kaggle.
+**对数梅尔特征上的二维 CNN（2015–2019）。**Il va`(T, n_mels)`Pour les images visuelles, utilisez ResNet-18 ou VGG 风格架构, pour le temps axes faire l'ensemble de la moyenne de la valeur, pour les catégories faire le softmax.
 
-**Audio Spectrogram Transformer, AST (2021-2024).**Partagez le log-mail (par exemple, 16×16 patches), ajoutez des emblèmes de position, fournissez un ViT.
+**音频频谱图 Transformer（Audio Spectrogram Transformer，AST；2021–2024）。**Il est également possible de modifier le format de la vidéo en utilisant les modèles de la vidéo vidéo.
 
-**BEATs and WavLM-base (2024-2026).**Préentraînement autonome sur des millions d'heures. Téléchargez votre tâche avec 1 à 10% des données supervisées dont vous auriez besoin. En 2026, ce sera le point de départ par défaut pour l'audio non-speech. BEATs-iter3 bat AST de 1-2 mAP sur AudioSet en utilisant 1/4 du calcul.
+**BEATs 与 WavLM-base（2024–2026）。**En 2026 il s'agit du point de départ par défaut des tâches non-linguistiques.
 
-**Whisper-encoder as a frozen backbone (2024).**Prenez l'encodeur de Whisper, laissez tomber le décodeur, attachez un classifiateur linéaire.
+**将 Whisper 编码器作为冻结骨干网络（2024）。**取出 Whisper 编码器,丢弃解码器,接上线性分类器──不做音频增强,在语言识别和简单事件分类上也能接近最先进水平──这是免费午餐式基线──
 
-### Le déséquilibre des classes est le véritable défi
+### 类别不平衡才是真正挑战 (Le déséquilibre de classe est le vrai défi)
 
-ESC-50: 50 classes, 40 clips chacun  équilibré, facile. UrbanSound8K: 10 classes, déséquilibré 10:1. AudioSet: 632 classes avec une longue queue de 100,000:1.
+ESC-50 a 50 classes, pour chaque classe 40 segments, équilibré et facile.
 
-- Prise d'échantillons équilibrée pendant la formation (pas lors de l'évaluation).
-- Mélange: interpolez linéairement deux clips (et leurs étiquettes) en augmentation.
-- SpecAugment: masquer le temps aléatoire et les bandes de fréquences.
+-                                                                                                                                                                                                                                                               
+- 混合增强(Mixup): pour les deux épisodes et leurs étiquettes
+- 频谱增强(SpecAugment): Avec le temps de couverture avec la fréquence avec le procédé simple, mais essentiel
 
-### Évaluation
+### 评估(Évaluation)
 
-- Exclusif en plusieurs classes (commandes de parole): précision de haut à haut, précision de haut à haut à haut à haut.
-- Multiclass multi-label (AudioSet, UrbanSound-style): précision moyenne moyenne (mAP).
-- En effet, les données de référence sont généralement définies comme étant les données de référence.
+- Classe de commandes de communication: 1° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 5° de précision, 7° de précision, 7° de précision, 7° de précision, 7° de précision, 7° de précision, 7° de précision, 7° de précision, 7° de précision, et de précision.
+- │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │
+- 严重不均衡任务:
 
-2026 numéros que vous devriez savoir:
+Vous devriez savoir de 2026:
 
-| Benchmark | Baseline | SOTA 2026 | Source |
+| 基准测试 | 基线 | 2026 年最先进水平 | 来源 |
 |-----------|----------|-----------|--------|
-| ESC-50 | 82% (AST) | 97.0% (BEATs-iter3) | BEATs paper (2024) |
-| AudioSet mAP | 0.485 (AST) | 0.548 (BEATs-iter3) | HEAR leaderboard 2026 |
-| Speech Commands v2 | 98% (CNN) | 99.0% (Audio-MAE) | HEAR v2 results |
+| ESC-50 | 82%（AST） | 97.0%（BEATs-iter3） | BEATs 论文（2024） |
+| AudioSet mAP | 0.485（AST） | 0.548（BEATs-iter3） | HEAR 2026 排行榜 |
+| Speech Commands v2 | 98%（CNN） | 99.0%（Audio-MAE） | HEAR v2 结果 |
 
 ```figure
 mfcc-pipeline
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: Featurisez
+### 第 1 步:提取特征(Étapes 1: Featurise)
 
 ```python
 def featurize_mfcc(signal, sr, n_mfcc=13, n_mels=40, frame_len=400, hop=160):
@@ -66,7 +66,7 @@ def featurize_mfcc(signal, sr, n_mfcc=13, n_mels=40, frame_len=400, hop=160):
     return [dct_ii(frame, n_mfcc) for frame in log]
 ```
 
-### Étape 2: résumé de longueur fixe
+### 第 2 步: 定长汇总(Étapes 2: résumé de longueur fixe)
 
 ```python
 def summarize(mfcc_frames):
@@ -78,9 +78,9 @@ def summarize(mfcc_frames):
     return mean + var
 ```
 
-Simple mais fort: moyenne + variance à travers le temps donne une intégration fixe de 26 dimensions pour un MFCC à 13 côtes.
+简单但有效: à l'égard de 13 facteurs de MFCC 沿时间求平均值和方差, obtenu 26 dimensions déterminées, calculés presque instantanément. Jusqu'en 2017, cette méthode a également battu les bases de réseau neuronal les plus avancées de l'ESC-50.
 
-### Étape 3: k-NN
+### 第 3 步:k近邻(Étapes 3: k-NN)
 
 ```python
 def cosine(a, b):
@@ -95,9 +95,9 @@ def knn_classify(q, bank, labels, k=5):
     return votes.most_common(1)[0][0]
 ```
 
-### Étape 4: mise à niveau vers CNN sur les log-mels
+### Étape 4: mise à niveau pour CNN sur les messages logés)
 
-Dans PyTorch:
+PyTorch 实现:
 
 ```python
 import torch.nn as nn
@@ -117,9 +117,9 @@ class AudioCNN(nn.Module):
         return self.head(self.body(x).flatten(1))
 ```
 
-Paramètres 3M. Trains en 10 minutes sur ESC-50 avec une seule RTX 4090.
+300 000 paramètres. Dans un seul RTX 4090 , avec ESC-50  entraînement environ 10 minutes, le taux de précision est supérieur à 80%.
 
-### Étape 5: les BEATs de 2026 par défaut  fine-tune
+### 步骤 5: Micro调预训练音频 Transformer(à titre d'exemple AST)
 
 ```python
 from transformers import ASTFeatureExtractor, ASTForAudioClassification
@@ -135,49 +135,49 @@ inputs = ext(audio, sampling_rate=16000, return_tensors="pt")
 logits = model(**inputs).logits
 ```
 
-Pour les BEAT, utilisez `microsoft/BEATs-base`par le `beats`bibliothèque; l'API des transformateurs est de la même forme.
+Cet exemple est le modèle AST du Hub. Comme les BEATs de 2026 ne sont pas publiés sur Hugging Face Hub.[microsoft/unilm 中的 BEATs 发布目录](https://github.com/microsoft/unilm/tree/master/beats)Téléchargez le point de contrôle et utilisez le stockage.`BEATs`et `BEATsConfig`La structure du cycle de micro-régulation reste la même.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-La pile de 2026:
+2026:
 
-| Situation | Start with |
+| 情况 | 起步方案 |
 |-----------|-----------|
-| Tiny dataset (<1000 clips) | k-NN on MFCC means (your baseline) + audio augmentation |
-| Medium dataset (1K–100K) | BEATs or AST fine-tune |
-| Large dataset (>100K) | Train from scratch or fine-tune Whisper-encoder |
-| Real-time, edge | 40-MFCC CNN, quantized to int8 (KWS-style) |
-| Multi-label (AudioSet) | BEATs-iter3 with BCE loss + mixup + SpecAugment |
-| Language ID | MMS-LID, SpeechBrain VoxLingua107 baseline |
+| 微型数据集（<1000 段） | MFCC 均值上的 k-NN（你的基线）加音频增强 |
+| 中等数据集（1K–100K） | 微调 BEATs 或 AST |
+| 大型数据集（>100K） | 从零训练或微调 Whisper 编码器 |
+| 实时、边缘端 | 40 维 MFCC 的 CNN，量化为 int8（关键词检测风格） |
+| 多标签（AudioSet） | BEATs-iter3 加二元交叉熵损失、Mixup 和 SpecAugment |
+| 语言识别 | MMS-LID、SpeechBrain VoxLingua107 基线 |
 
-Règle de décision: **start with a frozen backbone, not a fresh model**Une tête de BEATs à réglage fin vous donne 95% de SOTA en quelques heures, pas en quelques semaines.
+决策原则:**从冻结骨干网络开始，而不是全新模型**Les classes de BEATs, en quelques heures au lieu de quelques semaines, atteignent 95% du niveau avancé.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-- Je ne sais pas .`outputs/skill-classifier-designer.md`. Choisir l'architecture, les augmentations, la stratégie d'équilibre des classes et évaluer les mesures pour une tâche de classification audio donnée.
+保存为 `outputs/skill-classifier-designer.md` Pour la sélection de l'architecture, la mise en œuvre et la mise en œuvre de la stratégie et de l'indicateur d'évaluation de la classe
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Easy.**On court .`code/main.py`Il forme la base de base de la K-NN MFCC sur un ensemble de données synthétiques de 4 classes (tons purs à différents tons).
-2. **Medium.**Remplacez`summarize`Le regroupement de 4 moments bat-il le moyen + le ver sur le même ensemble de données synthétiques ?
-3. **Hard.**En utilisant `torchaudio`En plus de la précision de validation croisée, il est nécessaire d'ajouter un accroissement de la spécification (masque temporelle = 20, masque fréquence = 10) et de signaler le delta.
+1. **简单。**运行  référencement`code/main.py`Il est également utilisé dans les techniques de formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation
+2. **中等。**Il va`summarize`替换为 [平均值、方差、偏度、峰度]── Dans le même ensemble de données, est-ce que la quadrupélation est supérieure à la valeur moyenne plus le quadrupé ?
+3. **困难。**Utilisation `torchaudio`, dans le cadre du programme ESC-50 第 1 折上训练二维 CNN──报告五折交叉验证准确率──加入规范时间掩码 = 20,频率掩码 = 10),报告变量──
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| AudioSet | The ImageNet of audio | Google's 2M-clip, 632-class weakly-labeled YouTube dataset. |
-| ESC-50 | Small classification benchmark | 50 classes × 40 clips of environmental sounds. |
-| AST | Audio Spectrogram Transformer | ViT on log-mel patches; 2021 SOTA. |
-| BEATs | Self-supervised audio | Microsoft model, iter3 leads AudioSet as of 2026. |
-| Mixup | Pair augmentation | `x = λ·x1 + (1-λ)·x2; y = λ·y1 + (1-λ)·y2`. |
-| SpecAugment | Mask-based augmentation | Zero-out random time and frequency bands of the spectrogram. |
-| mAP | Main multi-label metric | Mean average precision across classes and thresholds. |
+| AudioSet | 音频领域的 ImageNet | Google 的 YouTube 弱标签数据集，含 200 万段、632 类。 |
+| ESC-50 | 小型分类基准 | 50 类 × 每类 40 段环境声音。 |
+| AST | 音频频谱图 Transformer | 对数梅尔图块上的 ViT；2021 年最先进架构。 |
+| BEATs | 自监督音频 | Microsoft 模型，截至 2026 年 iter3 领先 AudioSet。 |
+| 混合增强（Mixup） | 成对增强 | `x = λ·x1 + (1-λ)·x2; y = λ·y1 + (1-λ)·y2`。 |
+| 频谱增强（SpecAugment） | 基于遮蔽的增强 | 将频谱图随机时间带和频率带置零。 |
+| 平均精度均值（mAP） | 主要的多标签指标 | 跨类别与阈值计算的平均精度均值。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Gong, Chung, Glass (2021). AST: Audio Spectrogram Transformer](https://arxiv.org/abs/2104.01778) l'architecture de l'enregistrement à partir de 20212024.
-- [Chen et al. (2022, rev. 2024). BEATs: Audio Pre-Training with Acoustic Tokenizers](https://arxiv.org/abs/2212.09058) le défaut de 2024+.
-- [Park et al. (2019). SpecAugment](https://arxiv.org/abs/1904.08779) l'augmentation de l'audio dominante.
-- [Piczak (2015). ESC-50 dataset](https://github.com/karolpiczak/ESC-50) 50 classes de référence qui vit sur.
-- [Gemmeke et al. (2017). AudioSet](https://research.google.com/audioset/) Taxonomie YouTube de classe 632; toujours la norme en or.
+- [Gong、Chung、Glass（2021）：AST，音频频谱图 Transformer](https://arxiv.org/abs/2104.01778):20212024 代表架构──
+- [Chen 等（2022，2024 年修订）：BEATs，使用声学分词器进行音频预训练](https://arxiv.org/abs/2212.09058):2024: le programme de référence à la fin de l'année
+- [Park 等（2019）：频谱增强 SpecAugment](https://arxiv.org/abs/1904.08779):: pour augmenter le nombre de voix
+- [Piczak（2015）：ESC-50 数据集](https://github.com/karolpiczak/ESC-50)Il existe jusqu'à présent 50 classes de base.
+- [Gemmeke 等（2017）：AudioSet 数据集](https://research.google.com/audioset/):632 类 YouTube 声音分类体系, est toujours l'étalon-or.

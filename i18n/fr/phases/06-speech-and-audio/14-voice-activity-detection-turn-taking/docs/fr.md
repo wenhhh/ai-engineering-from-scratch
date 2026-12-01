@@ -1,65 +1,65 @@
-# Détection et prise de vue de l'activité vocale  Silero, Cobra et le flush
+# 语音活动检测与轮次切换:Silero、Cobra 与刷新技巧(Détection et prise de virage de l'activité vocale  Silero, Cobra et le flush trick)
 
-> Chaque agent vocal vit ou meurt sur deux décisions: l'utilisateur parle maintenant, et sont-ils terminés? VAD répond au premier. Détection de virage (VAD + silence-hangover + modèle de point d'extrémité sémantique) répond au second.
+> Chaque groupe de voix intelligentes dépend de deux jugements: le utilisateur est-il en train de parler, ainsi que le fait qu'il ait déjà parlé.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 11 (Real-Time Audio), Phase 6 · 12 (Voice Assistant)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 11（实时音频），阶段 6 · 12（语音助手）
+**Time:** ~45 分钟
 
-## Le problème
+## 问题(Le problème)
 
-Trois décisions distinctes qu' un agent de voix prend sur chaque pièce de 20 ms:
+语音智能体 rend trois jugements différents pour chaque bloc de 20 ms:
 
-1. **Is this frame speech?**- Le VAD, binaire, par cadre.
-2. **Has the user started a new utterance?** détection de l'apparition.
-3. **Has the user finished?** point de fin (tour de fin).
+1. **本帧是语音吗？**语音活动检测(Voice Activity Detection,VAD),逐二分类──
+2. **用户开始了新语句吗？**起始检测  Détection de démarrage
+3. **用户说完了吗？**端点检测(End-Pointing),即轮次结束──
 
-La réponse naïve (troisième limite d'énergie) échoue sur tout bruit  trafic, claviers, babbling de foule. La réponse 2026: Silero VAD (ouverte, profondément apprise) + un modèle de détection de tour (section de bout sémantique) + une gueule de bois de silence calibrée par VAD.
+Le programme de l'année 2026 est Silero VAD (ouverture) basé sur la profondeur de l'apprentissage (en plus de la fréquence de contrôle des points de contrôle), une nouvelle fois basée sur la fréquence de contrôle des positions de l'apprentissage.
 
-## Le concept
+## 概念(Le concept)
 
-![VAD cascade: energy → Silero → turn-detector → flush trick](../assets/vad-turn-taking.svg)
+![VAD 级联：能量 → Silero → 轮次检测器 → 刷新技巧](../assets/vad-turn-taking.svg)
 
-### La cascade de trois niveaux de VAD
+### 三级 VAD 级联(La cascade de trois niveaux de VAD)
 
-**Tier 1: energy gate.**Le plus bon marché, le seuil RMS à -40 dBFS, filtre le silence évident mais tire sur tout bruit au-dessus du seuil.
+**第一级：能量门控（Energy Gate）。**La valeur de la base de la base est de -40 dBFS, mais tout bruit supérieur à la valeur de la base est de -40 dBFS.
 
-**Tier 2: Silero VAD**Paramètres 1M. Formé sur 6000 langues. Runs en ~1 ms par 30 ms de pièce sur un seul fil de CPU. 87,7% TPR à 5% FPR.
+**第二级：Silero VAD**Le taux de faux positifs, FPR) de 5% (environ 87,7%), est un taux de faux positifs réels, TPR) de 87,7%, est un choix ouvert.
 
-**Tier 3: semantic turn detector.**Le modèle de détection de tour de LiveKit (2024-2026) ou votre propre petit classifiateur.
+**第三级：语义轮次检测器（Semantic Turn Detector）。**Utilise le LiveKit 轮次检测模型 (en anglais: LiveKit 轮次检测模型) ou auto-construe un petit classifiant,区分句中停顿与已经说完── il utilise la langue sur le texte ci-dessous (en anglais: 语调和最近词语), et ne regarde pas seulement le silence──
 
-### Paramètres clés et leurs défauts
+### 关键参数与默认值(paramètres clés et leurs défauts)
 
-- **Threshold.**Silero produit une probabilité; classer le discours à &gt; 0,5 (par défaut) ou &gt; 0,3 (sensitif).
-- **Minimum speech duration.**Rejeter le discours plus court que 250 ms  généralement la toux ou le bruit de la chaise.
-- **Silence hangover (end-pointing).**Après que le VAD soit revenu à 0, attendez 500 à 800 ms avant de déclarer la fin du tour. Trop court → interrompre l'utilisateur. Trop longtemps → semble lent.
-- **Pre-roll buffer.**Gardez 300 à 500 ms d'audio avant que le VAD ne tire.
+- **阈值（Threshold）。**Silero 输出概率,&gt; 0,5 为语音(默认),或设 &gt; 0.3(敏感)。值越低,首词截断越少,误报越多。
+- **最短语音时长（Minimum Speech Duration）。**拒绝短于250 ms的语音, généralement de la toux ou du bruit de la chaise.
+- **静音延续（Silence Hangover，端点检测）。**VAD retour à 0 后等 500 800 ms, reannonce la ronde de fin.
+- **预录缓冲（Pre-Roll Buffer）。**Gardez le VAD 触发前 300500 ms 音频, empêcher  d'être coupé
 
-### Le truc du flush (Kyutai 2025)
+### 刷新技巧, Kyūtai 2025(Le tour de la flûte (Kyutai 2025))
 
-Les modèles STT en streaming ont un retard de vision (500 ms pour Kyutai STT-1B, 2,5 s pour STT-2.6B). Normalement, vous attendez aussi longtemps après la fin de la parole pour la transcription.**send a flush signal to the STT**Le processus STT est effectué en temps réel, donc le tampon de 500 ms se termine en 125 ms.
+流式语音转文本(Speech-to-Text,STT) modèle a une pré延迟:Kyutai STT-1B pour 500 ms,STT-2.6B pour 2,5 secondes.**向 STT 发送刷新信号**La vitesse de traitement est d'environ 4 fois la durée réelle, donc 500 ms de traitement est d'environ 125 ms de traitement.
 
-Fin à fin: 125 ms VAD + flush STT = latence de conversation.
+端到端看,125 ms de VAD avec le rafraîchissement du STT 组合 peuvent atteindre le niveau de dialogue retardée。
 
-### Comparaison du VAD 2026
+### Comparison de la VAD de 2026)
 
-| VAD | TPR @ 5% FPR | Latency | License |
+| VAD | FPR 5% 时的 TPR | 延迟 | 许可 |
 |-----|--------------|---------|---------|
-| WebRTC VAD (Google, 2013) | 50.0% | 30 ms | BSD |
-| Silero VAD (2020-2026) | 87.7% | ~1 ms | MIT |
-| Cobra VAD (Picovoice) | 98.9% | ~1 ms | commercial |
-| pyannote segmentation | 95% | ~10 ms | MIT-ish |
+| WebRTC VAD（Google，2013） | 50.0% | 30 ms | BSD |
+| Silero VAD（2020–2026） | 87.7% | ~1 ms | MIT |
+| Cobra VAD（Picovoice） | 98.9% | ~1 ms | 商业 |
+| pyannote 分段 | 95% | ~10 ms | 类 MIT |
 
-Silero est la bonne option par défaut. Cobra est la mise à niveau de conformité / précision.
+Silero est un choix standard adapté, Cobra est un programme de mise à niveau de la norme et du taux de précision.
 
 ```figure
 sp-vad-cascade
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: la porte d'énergie
+### 第 1 步: energia门控(Étapes 1: la porte d'énergie)
 
 ```python
 def energy_vad(chunk, threshold_dbfs=-40.0):
@@ -68,7 +68,7 @@ def energy_vad(chunk, threshold_dbfs=-40.0):
     return dbfs > threshold_dbfs
 ```
 
-### Étape 2: Silero VAD en Python
+### 第 2 步: dans Python 中使用 Silero VAD(Étapes 2: Silero VAD en Python)
 
 ```python
 from silero_vad import load_silero_vad, get_speech_timestamps
@@ -86,7 +86,7 @@ for s in segments:
     print(f"{s['start']/16000:.2f}s - {s['end']/16000:.2f}s")
 ```
 
-### Étape 3: machine d'état de tournage
+### 第 3 步:轮次结束状态机(Étapes 3: machine d'état de tour de bout)
 
 ```python
 class TurnDetector:
@@ -113,7 +113,7 @@ class TurnDetector:
         return None
 ```
 
-### Étape 4: le squelette de la ruse
+### 第4 步:刷新技巧骨架(Étapes 4: le squelette du truc de la flûte)
 
 ```python
 def flush_on_end(stt_client, audio_buffer):
@@ -122,56 +122,56 @@ def flush_on_end(stt_client, audio_buffer):
     return stt_client.recv_transcript(timeout_ms=150)
 ```
 
-STT (Kyutai, Deepgram, AssemblyAI) doit prendre en charge le flush pour que cela fonctionne.
+STT(Kyutai、Deepgram、AssemblyAI) doit soutenir le refresh, c'est seulement valable。Susper streaming n'est pas soutenue, car il est basé sur un bloc, il faut toujours attendre que le bloc soit terminé。
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-| Situation | VAD choice |
+| 情况 | VAD 选择 |
 |-----------|-----------|
-| Open, fast, general | Silero VAD |
-| Commercial call center | Cobra VAD |
-| On-device (phone) | Silero VAD ONNX |
-| Research / diarization | pyannote segmentation |
-| Zero-dependency fallback | WebRTC VAD (legacy) |
-| Need turn-ending quality | Silero + LiveKit turn-detector layered |
+| 开放、快速、通用 | Silero VAD |
+| 商业呼叫中心 | Cobra VAD |
+| 端侧，手机 | Silero VAD ONNX |
+| 研究 / 说话人分离 | pyannote 分段 |
+| 零依赖回退 | WebRTC VAD（旧方案） |
+| 要求轮次结束质量 | Silero 叠加 LiveKit turn-detector |
 
-Règle générale: ne jamais expédier de VAD à usage énergétique uniquement à moins que vous n'ayez vraiment pas d'autre option.
+經驗法则: sauf si vous avez vraiment aucun choix, sinon ne livrez pas de pure énergie VAD。
 
-## Les pièges
+## - Je suis en train de vous dire.
 
-- **Fixed threshold.**Il fonctionne en silence, il échoue en bruit.
-- **Too-short silence hangover.**L'agent interrompt la moitié de la phrase. 500 à 800 ms est le bon point pour le discours de conversation.
-- **Too-long hangover.**C'est un test A/B avec des utilisateurs cibles.
-- **No pre-roll buffer.**Les 200 à 300 ms d'audio perdus par l'utilisateur.
-- **Ignoring semantic endpointing.**"Hmm, laisse-moi penser"... contient de longues pauses. Les utilisateurs détestent être coupés au milieu de la pensée. Utilisez le détecteur de tour de LiveKit ou quelque chose comme ça.
+- **固定阈值。**L'environnement est silencieux, l'environnement bruyant est inefficace, ou l'on utilise le siléro.
+- **静音延续过短。**Le meilleur spectre de dialogue est de 500 à 800 ms.
+- **静音延续过长。**显得迟缓, avec l'utilisateur cible faire A/B 测试。
+- **没有预录缓冲。**Utilisateur audio préview 200300 ms 会失失──始终保留滚动预录──
+- **忽略语义端点。**, faire penser......包含长停顿──用户不希望思考中途被断断──使用LiveKit 轮次检测器或类似模型──
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-- Je ne sais pas .`outputs/skill-vad-tuner.md`Choisissez le modèle VAD, le seuil, la gueule de bois, la stratégie de pré-rolling et de détection de tour pour une charge de travail.
+保存为 `outputs/skill-vad-tuner.md`◊ Choisir le modèle VAD 模型、值、静音延续、预录缓冲和轮次检测策略──
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Easy.**On court .`code/main.py`Il simule une séquence de discours + silence + discours + toux et teste trois niveaux de VAD.
-2. **Medium.**Installez`silero-vad`, traiter une enregistrement de 5 minutes, régler le seuil pour minimiser les clips de premier mot et les faux déclencheurs.
-3. **Hard.**Construisez un mini détecteur de virage: Silero VAD + un MLP à 3 couches sur les emblèmes des 10 derniers mots (utilisez des transformateurs de phrases).
+1. **简单。**运行  référencement`code/main.py`,模拟语音、静音、语音、咳序列,测试三级 VAD──
+2. **中等。**Montage`silero-vad`, traitement 5 minutes d'enregistrement, modification de la valeur en réduisant simultanément la coupe et l'erreur de commentaire, rapport de précision et de réaction.
+3. **困难。**构建小型轮次检测器:Silero VAD 加三层多层感知机(MLP),输入最近10个词的嵌入式(使用句子变化器) ・ 在人标轮次结束数据集上训练,让F1比仅使用Silero高10%──
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| VAD | Voice detector | Binary per-frame: is this speech? |
-| Turn detection | End-pointing | VAD + silence-hangover + semantic endpoint. |
-| Silence hangover | Wait-after-speech | Time to wait before declaring turn end; 500-800 ms. |
-| Pre-roll | Pre-speech buffer | Keep 300-500 ms audio before VAD fires. |
-| Flush trick | Kyutai hack | VAD → flush-STT → 125 ms instead of 500 ms delay. |
-| Semantic endpoint | "Did they mean to stop?" | ML classifier that looks at words, not just silence. |
-| TPR @ FPR 5% | ROC point | Standard VAD benchmark; 87.7% for Silero, 50% WebRTC. |
+| 语音活动检测（VAD） | 语音检测器 | 逐帧二分类：是不是语音？ |
+| 轮次检测（Turn Detection） | 端点检测 | VAD 加静音延续加语义端点。 |
+| 静音延续（Silence Hangover） | 说完后等待 | 宣告轮次结束前等待的 500–800 ms。 |
+| 预录缓冲（Pre-Roll） | 语音前缓冲 | 保留 VAD 触发前 300–500 ms 音频。 |
+| 刷新技巧（Flush Trick） | Kyutai 技巧 | VAD → 刷新 STT，将延迟从 500 ms 降为 125 ms。 |
+| 语义端点（Semantic Endpoint） | “他是想停下来吗？” | 查看词语而不只查看静音的机器学习分类器。 |
+| FPR 5% 时的 TPR | 接收者操作特征曲线（ROC）上的点 | 标准 VAD 基准，Silero 为 87.7%，WebRTC 为 50%。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Silero VAD](https://github.com/snakers4/silero-vad) l'ouverture de référence du VAD.
-- [Picovoice Cobra VAD](https://picovoice.ai/products/cobra/) leader de la précision commerciale.
-- [Kyutai — Unmute + flush trick](https://kyutai.org/stt)- Le truc de l'ingénierie sous 200 ms.
-- [LiveKit — turn detection](https://docs.livekit.io/agents/logic/turns/) définition sémantique de la production.
-- [WebRTC VAD](https://webrtc.googlesource.com/src/) la ligne de base héritée.
-- [pyannote segmentation](https://github.com/pyannote/pyannote-audio) Segmentation au niveau de la diarisation.
+- [Silero VAD 项目](https://github.com/snakers4/silero-vad): pour référence à l'ouverture de la VAD
+- [Picovoice Cobra VAD 产品](https://picovoice.ai/products/voice/voice-activity-detection/)Le taux de croissance est de 0,5% en France.
+- [Kyutai：Unmute 与刷新技巧](https://kyutai.org/stt): inférieur à 200 ms de techniques techniques.
+- [LiveKit：轮次检测](https://docs.livekit.io/agents/logic/turns/): production dans le langage de la langue
+- [WebRTC VAD 源码](https://webrtc.googlesource.com/src/):ancienne version
+- [pyannote 分段项目](https://github.com/pyannote/pyannote-audio): parler à la personne séparée de la classe de la section.

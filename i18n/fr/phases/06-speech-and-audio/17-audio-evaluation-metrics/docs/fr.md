@@ -1,123 +1,123 @@
-# Évaluation audio  WER, MOS, UTMOS, MMAU, FAD et les tableaux de classement ouverts
+# 音频评估:WER、MOS、UTMOS、MMAU、FAD 与开放排行榜(Évaluation audio  WER, MOS, UTMOS, MMAU, FAD, et les classements ouverts)
 
-> Vous ne pouvez pas envoyer ce que vous ne pouvez pas mesurer. Cette leçon nomme les mesures 2026 pour chaque tâche audio: ASR (WER, CER, RTFx), TTS (MOS, UTMOS, SECS, WER-on-ASR-round-trip), audio-langue (MMAU, LongAudioBench), musique (FAD, CLAP), et haut-parleur (EER).
+> 无法衡量,就无法交付──本课列出 2026年各音频任务的指标:自动语音识别(WER、CER、RTFx)、文本转语音(MOS、UTMOS、SECS、ASR 往返词错误率)、音频语言(MMAU、LongAudioBench)、音乐(FAD、CLAP)、说话人(EER), ainsi que des classements à utiliser pour comparer──
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 6 · 04, 06, 07, 09, 10; Phase 2 · 09 (Model Evaluation)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 04、06、07、09、10；阶段 2 · 09（模型评估）
+**Time:** ~60 分钟
 
-## Le problème
+## 问题(Le problème)
 
-Chaque tâche audio a plusieurs mesures, chacune mesurant un axe différent. En utilisant la mauvaise mesure, vous envoyez un modèle qui a l'air superbe sur votre tableau de bord et terrible en production.
+Chaque tâche audio a plusieurs indicateurs, mesurer différentes dimensions.
 
-| Task | Primary | Secondary |
+| 任务 | 主指标 | 次指标 |
 |------|---------|-----------|
-| ASR | WER | CER · RTFx · first-token latency |
-| TTS | MOS / UTMOS | SECS · WER-on-ASR-round-trip · CER · TTFA |
-| Voice cloning | SECS (ECAPA cosine) | MOS · CER |
-| Speaker verification | EER | minDCF · FAR / FRR at operating point |
-| Diarization | DER | JER · speaker confusion |
-| Audio classification | top-1 · mAP | macro F1 · per-class recall |
-| Music generation | FAD | CLAP · listening panel MOS |
-| Audio language model | MMAU-Pro | LongAudioBench · AudioCaps FENSE |
-| Streaming S2S | latency P50/P95 | WER · MOS |
+| 自动语音识别（ASR） | 词错误率 WER | 字符错误率 CER、实时因子倒数 RTFx、首词元延迟 |
+| 文本转语音（TTS） | 平均意见分 MOS / UTMOS | 说话人嵌入余弦相似度 SECS、ASR 往返 WER、CER、首音频时间 TTFA |
+| 声音克隆 | SECS（ECAPA 余弦） | MOS、CER |
+| 说话人验证 | 等错误率 EER | 最小检测成本 minDCF、工作点的错误接受率 FAR / 错误拒绝率 FRR |
+| 说话人分离 | 分离错误率 DER | Jaccard 错误率 JER、说话人混淆 |
+| 音频分类 | top-1、平均精度均值 mAP | 宏平均 F1、逐类召回率 |
+| 音乐生成 | 弗雷歇音频距离 FAD | CLAP、听评小组 MOS |
+| 音频语言模型 | MMAU-Pro | LongAudioBench、AudioCaps FENSE |
+| 流式语音到语音（S2S） | 延迟 P50/P95 | WER、MOS |
 
-## Le concept
+## 概念(Le concept)
 
-![Audio evaluation matrix — metrics vs tasks vs 2026 leaderboards](../assets/eval-landscape.svg)
+![音频评估矩阵：指标、任务与 2026 年排行榜](../assets/eval-landscape.svg)
 
-### Les mesures ASR
+### Autonomie des données (en anglais seulement)
 
-**WER (Word Error Rate).** `(S + D + I) / N`- Les minuscules, la ponctuation, la normalisation des chiffres avant de marquer.`jiwer`ou de OpenAI `whisper_normalizer`. &lt; 5% = lecture du discours parité humaine.
+**词错误率（Word Error Rate，WER）。** `(S + D + I) / N`◊评分前转小写、去标点、归结数字──使用 `jiwer`Ou ouvrir des`whisper_normalizer`5% ont déclaré que leur niveau de lecture était le même que celui des humains.
 
-**CER (Character Error Rate).**La même formule, au niveau des caractères. Utilisé pour les langues de ton (mandarin, cantonais) où la segmentation des mots est ambiguë.
+**字符错误率（Character Error Rate，CER）。**Pour les mots de la langue, la langue est utilisée comme un langage de langue.
 
-**RTFx (inverse real-time factor).**Les secondes audio sont traitées par seconde de l'horloge murale.
+**实时因子倒数（Inverse Real-Time Factor，RTFx）。**Chaque seconde de traitement de temps réel de son est plus élevé que le temps.
 
-**First-token latency.**Le mur de l'horloge de l'entrée audio au premier jeton de transcription.
+**首词元延迟（First-Token Latency）。**De l'entrée audio à la première transcription du mot, le temps de traitement est essentiel.
 
-### Les mesures TTS
+### 文本转语音指标(TTS métriques)
 
-**MOS (Mean Opinion Score).**1 à 5 pour les humains, standard d'or mais lent, plus de 20 auditeurs par échantillon, plus de 100 échantillons par modèle.
+**平均意见分（Mean Opinion Score，MOS）。**Il y a aussi des modèles de la même taille.
 
-**UTMOS (2022-2026).**Prédicteur de MOS appris. Corrélate avec ~ 0,9 avec MOS humain sur des critères de référence standard. F5-TTS: UTMOS 3,95; vérité de base: 4,08.
+**UTMOS（2022–2026）。**Le MOS  prédicteur de l'apprentissage, en standard basé sur le MOS  association avec l'artisanat est d'environ 0,9♦ F5-TTS pour 3,95, réel enregistrement pour 4,08♦
 
-**SECS (Speaker Encoder Cosine Similarity).**Pour le clonage vocal. ECAPA intégrant cosine entre référence et sortie clonée. &gt; 0,75 = clone reconnaissable.
+**说话人编码器余弦相似度（Speaker Encoder Cosine Similarity，SECS）。**Utilisé pour le son de clone, calculs référence avec clone de sortie ECAPA 嵌入余弦──&gt; 0.75 表示可辨识的klone──
 
-**WER-on-ASR-round-trip.**Exécutez Whisper sur la sortie TTS, calculer WER contre le texte d'entrée. Capture des régressions d'intelligibilité. 2026 SOTA: &lt; 2% CER.
+**ASR 往返词错误率（WER-on-ASR-Round-Trip）。**Utilisation de la méthode de test de langue anglaise en ligne et en ligne.
 
-**TTFA (time-to-first-audio).**La latence de l'horloge murale Kokoro-82M: ~100 ms; F5-TTS: ~1 seconde.
+**首音频时间（Time-to-First-Audio，TTFA）。**Le temps de réaction est de 1 seconde.
 
-### Clonage de la voix spécifique
+### 声音克隆专用指标(Sécificément pour le clonage de la voix)
 
-**SECS + MOS + CER**Le clonage qui a un SECS élevé mais un MOS bas signifie timbre-bon mais-non-naturel; le contraire signifie voix naturelle mais mauvais haut-parleur.
+Utilisation **SECS、MOS、CER**3 sujets. SECS High et MOS Low signifie "sonne à la nature mais pas à la nature";
 
-### Vérification des haut-parleurs
+### Il est également possible de vérifier la qualité de la voix.
 
-**EER (Equal Error Rate).**Le seuil où le taux de faux acceptation est égal au taux de faux rejet.
+**等错误率（Equal Error Rate，EER）。**Le taux d'erreur d'acceptation est égal au taux d'erreur de rejet.
 
-**minDCF (min Detection Cost).**Coût pondéré à un point d'exploitation choisi (souvent FAR = 0,01).
+**最小检测成本（Minimum Detection Cost，minDCF）。**Les coûts de production de plus en plus élevés, par rapport à la RTE, sont souvent réduits à 0,01%.
 
-### Diarrhée
+### Il est un peu plus tard.
 
-**DER (Diarization Error Rate).** `(FA + Miss + Confusion) / total_speaker_time`. Discours manqué + discours d'alarme fausse + confusion des haut-parleurs, chacun en fraction. Rencontre AMI: DER ~10-20% est réaliste. note 3.1 + précision-2 commercial: &lt;10% DER sur audio bien enregistré.
+**说话人分离错误率（Diarization Error Rate，DER）。** `(FA + Miss + Confusion) / total_speaker_time`◊漏检语音、误报语音、说话人混分别按占比计算──AMI 会议现实范围约1020%──piano note 3.1 加商业精度-2,在录音良好的音频上 DER &lt;10%──
 
-**JER (Jaccard Error Rate).**Alternative à la DER, robuste à la partialité de segment court.
+**Jaccard 错误率（Jaccard Error Rate，JER）。**DER est un indicateur de remplacement, pour les courts épisodes.
 
-### Classification audio
+### 音频分类(Classification audio)
 
-- Le produit est à l' étiquette: **mAP (mean Average Precision)**Pour les classes BEAT-iter3, le MAP est de 0,548 mAP.
+Multi-tags utilisant toutes les catégories**平均精度均值（Mean Average Precision，mAP）**❖ BEATs-iter3 en AudioSet 上为 0.548♦
 
-Exclusifs pour plusieurs classes: **top-1, top-5 accuracy**- Commande de parole v2: 99,0% top-1 (Audio-MAE).
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             **top-1、top-5 准确率**◊Audio-MAE en commandes de parole v2 上 1 为 99.0%──
 
-- Il est déséquilibré .**macro F1**+ **per-class recall**. Rapport par classe  la précision globale cache les classes qui échouent.
+utilisation des tâches**宏平均 F1**和**逐类召回率**◊ par rapport au classement, le taux de réussite est masqué par le classement.
 
-### Génération de musique
+### 音乐生成(Génération de la musique)
 
-**FAD (Fréchet Audio Distance).**Distance entre les distributions intégrées VGGish d'audio réel et généré.
+**弗雷歇音频距离（Fréchet Audio Distance，FAD）。**La musique est un peu plus petite que la musique.
 
-**CLAP Score.**Score d'alignement texte-audio en utilisant des emblèmes CLAP. &gt; 0,3 = alignement raisonnable.
+**CLAP 分数（CLAP Score）。**Utilisation par rapport à la langue 音频预训练(CLAP)
 
-**Listening panel MOS.**Le dernier mot pour la musique de consommation.
+**听评小组 MOS（Listening Panel MOS）。**仍是消费级音乐的最终判断. Suno v5 a obtenu ELO 1293 dans son propre test de préférence de base.
 
-### Indices de référence pour le langage audio
+### 音频语言基准(Préférences de la langue audio)
 
-**MMAU (Massive Multi-Audio Understanding).**10 000 paires de QA audio.
+**大规模多音频理解（Massive Multi-Audio Understanding，MMAU）。**10 000 pour les réponses.
 
-**MMAU-Pro.**1800 objets durs, quatre catégories: parole / son / musique / multi-audio. Chance aléatoire 25% sur quatre voies. Gémeaux 2.5 Pro globalement ~ 60%; multi-audio ~ 22% sur tous les modèles.
+**MMAU-Pro。**1800 个难例,分语音、声音、音乐、多音频四类──四选一随机概率 25%──Gemini 2.5 Pro 总体约60%,所有模型多音频约22%.──
 
-**LongAudioBench.**Des clips de plusieurs minutes avec des requêtes sémantiques.
+**LongAudioBench。**Peut-être que vous avez déjà entendu parler de la série.
 
-**AudioCaps / Clotho.**Les indicateurs de référence sont sous-titrés: SPICE, CIDER, FENSE.
+**AudioCaps / Clotho。**音频描述基准, utiliser SPICE、CIDER、FENSE 指标──
 
-### Diffusion de discours en direct
+### 流式语音到语音(Streaming de discours à discours)
 
-**Latency P50 / P95 / P99.**Montres murales de la fin de l'interface utilisateur à la première réponse audible.
+**延迟 P50 / P95 / P99。**De l'utilisateur à la première réponse en temps réel.
 
-**WER / MOS**sur la sortie.
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             **WER / MOS**Il y a une autre.
 
-**Barge-in responsiveness.**Temps de l'interruption de l'utilisateur à l'assistant muet.
+**插话响应性（Barge-In Responsiveness）。**Du temps de l'utilisateur à l'aide du silence, objectif &lt;150 ms。
 
 ### Les classements de 2026
 
-| Leaderboard | Tracks | URL |
+| 排行榜 | 赛道 | URL |
 |------------|--------|-----|
-| Open ASR Leaderboard (HF) | English + multilingual + long-form | `huggingface.co/spaces/hf-audio/open_asr_leaderboard` |
-| TTS Arena (HF) | English TTS | `huggingface.co/spaces/TTS-AGI/TTS-Arena` |
-| Artificial Analysis Speech | TTS + STT, ELO from paired votes | `artificialanalysis.ai/speech` |
-| MMAU-Pro | LALM reasoning | `mmaubenchmark.github.io` |
-| SpeakerBench / VoxSRC | Speaker recognition | `voxsrc.github.io` |
-| MMAU music subset | Music LALM | (within MMAU) |
-| HEAR benchmark | Self-supervised audio | `hearbenchmark.com` |
+| Open ASR 排行榜（HF） | 英语、多语言、长音频 | `huggingface.co/spaces/hf-audio/open_asr_leaderboard` |
+| TTS Arena（HF） | 英语 TTS | `huggingface.co/spaces/TTS-AGI/TTS-Arena` |
+| Artificial Analysis Speech | TTS 与 STT，成对投票计算 ELO | `artificialanalysis.ai/speech` |
+| MMAU-Pro | 大型音频语言模型推理 | `sonalkum.github.io/mmau-pro` |
+| SpeakerBench / VoxSRC | 说话人识别 | `voxsrc.github.io` |
+| MMAU 音乐子集 | 音乐音频语言模型 | MMAU 内部 |
+| HEAR 基准 | 自监督音频 | `hearbenchmark.com` |
 
 ```figure
 sp-wer-align
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: REM avec normalisation
+### 第 1 步: WER de reprise (étape 1: WER avec normalisation)
 
 ```python
 from jiwer import wer, Compose, ToLowerCase, RemovePunctuation, Strip
@@ -132,7 +132,7 @@ score = wer(
 # ~0.17
 ```
 
-### Étape 2: REM de retour et retour de TTS
+### 第 2 步:TTS 往返 WER(Étapes 2: TTS retour en arrière WER)
 
 ```python
 def ttr_wer(tts_model, asr_model, texts):
@@ -144,7 +144,7 @@ def ttr_wer(tts_model, asr_model, texts):
     return sum(errors) / len(errors)
 ```
 
-### Étape 3: SECS pour le clonage vocale
+### 第 3 步:声音克隆 SECS(Étapes 3: SECS pour le clonage vocale)
 
 ```python
 from speechbrain.inference.speaker import EncoderClassifier
@@ -155,7 +155,7 @@ emb_clone = sv.encode_batch(load_wav("cloned.wav"))
 secs = torch.nn.functional.cosine_similarity(emb_ref, emb_clone, dim=-1).item()
 ```
 
-### Étape 4: FAD pour la génération de musique
+### 第 4 步:音乐生成 FAD(Étapes 4: FAD pour la génération de musique)
 
 ```python
 from frechet_audio_distance import FrechetAudioDistance
@@ -163,7 +163,7 @@ fad = FrechetAudioDistance()
 score = fad.get_fad_score("generated_folder/", "reference_folder/")
 ```
 
-### Étape 5: RÉE pour la vérification des haut-parleurs (même code que leçon 6)
+### 第 5 步:说话人验证 EER,与第 6 课相同代码(Étapes 5: EER pour la vérification des haut-parleurs (même code que le cours 6))
 
 ```python
 def eer(same_scores, diff_scores):
@@ -177,52 +177,52 @@ def eer(same_scores, diff_scores):
     return best[1]
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-Parler chaque déploiement avec un harnais d'évaluation fixe qui fonctionne sur chaque mise à jour de modèle.
+Chaque déploiement comporte un outil d'évaluation fixe, chaque modèle met à jour la fonctionnement.
 
-1. **Normalize before scoring.**La minuscule, la bande de ponctuation, le nombre, rapportez la règle de normalisation.
-2. **Report distributions, not averages.**P50/P95/P99 pour la latence. Rappel par classe pour la classification. Par catégorie pour MMAU.
-3. **Run one canonical public benchmark.**Même si vos données de production diffèrent, les rapports sur Open ASR / TTS Arena / MMAU permettent aux critiques de comparer les pommes aux pommes.
+1. **评分前归一化。**转小写、去标点、展开数字, rapport归一化规则──
+2. **报告分布而非均值。**Résultats de la révision du rapport P50/P95/P99,
+3. **运行一个标准公共基准。**Même si les données de production diffèrent, le rapport Open ASR / TTS Arena / MMAU 结果, également peut permettre aux évaluateurs de comparer selon les mêmes conditions:
 
-## Les pièges
+## - Je suis en train de vous dire.
 
-- **UTMOS extrapolation.**Formé à la parole propre au style VCTK; score faible en audio bruyant / cloné / émotionnel.
-- **MOS panel bias.**20 employés d'Amazon Mechanical Turk ≠ 20 utilisateurs cibles.
-- **FAD depends on reference set.**Comparer avec la même répartition de référence entre les modèles.
-- **Aggregate WER.**Un REM global de 5% peut cacher 30% du REM sur le discours accentué.
-- **Public benchmark saturation.**La plupart des modèles frontaliers sont proches du plafond sur des critères de référence standard.
+- **UTMOS 外推。**En train de faire du bruit, le bruit, le bruit, l'émotion, le son sont mauvais.
+- **MOS 听评偏差。**20 Nom Amazon Mechanical Turk 工人不等于 20 Nom d'utilisateur cible ➡️
+- **FAD 依赖参考集。**Différents modèles doivent être comparés à la même répartition de référence.
+- **汇总 WER。** 5% possible de couvrir avec 30% de la RER, selon le rapport de la population
+- **公共基准饱和。**Le nombre de modèles avant-coureurs approchant la limite supérieure sur le fond de la norme doit refléter le flux interne de la vraie réserve de flux.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-- Je ne sais pas .`outputs/skill-audio-evaluator.md`Choisissez des métriques, des critères de référence et le format de rapport pour toute version de modèle audio.
+保存为 `outputs/skill-audio-evaluator.md`◊ Pour un modèle de fréquence libre, éditer des indicateurs de sélection, des bases et des formats de rapport.
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Easy.**On court .`code/main.py`. Comptez le WER / CER / EER / SECS / FAD-ish / MMAU-ish sur les entrées de jouets.
-2. **Medium.**Construisez un harnais WER aller-retour TTS. Exécutez votre sortie Kokoro ou F5-TTS via Whisper. Computez WER sur 50 demandes.
-3. **Hard.**Résumez votre choix de LALM de leçon 10 sur le discours MMAU-Pro + plusieurs sous-ensembles audio (50 éléments chacun).
+1. **简单。**运行  référencement`code/main.py`, en cours de formation, calculer le WER, CER, EER, SECS, approximation FAD et approximation MMAU
+2. **中等。**构建 TTS 往返 WER 评估工具,将 Kokoro 或 F5-TTS 输出送进 Whisper,对 50 条提示词计算 WER,标记 &gt; 10% 的提示词──
+3. **困难。**Dans le MMAU-Pro 语音与多音频子集 (en anglais) [50 项] sur l'évaluation du 10ème cours choisi par LALM, rapport par catégorie de précision, comparer avec les données publiées.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| WER | ASR score | `(S+D+I)/N` at word level after normalization. |
-| CER | Character WER | For tone languages or char-level systems. |
-| MOS | Human opinion | 1-5 rating; 20+ listeners × 100 samples. |
-| UTMOS | ML MOS predictor | Learned model; correlates ~0.9 with human MOS. |
-| SECS | Voice-clone similarity | ECAPA cosine between reference and clone. |
-| EER | Speaker verif score | Threshold where FAR = FRR. |
-| DER | Diarization score | (FA + Miss + Confusion) / total. |
-| FAD | Music-gen quality | Fréchet distance on VGGish embeddings. |
-| RTFx | Throughput | Audio seconds per wall-clock second. |
+| 词错误率（WER） | ASR 分数 | 归一化后词级 `(S+D+I)/N`。 |
+| 字符错误率（CER） | 字符版 WER | 用于声调语言或字符级系统。 |
+| 平均意见分（MOS） | 人的意见 | 1–5 分，至少 20 名听者 × 100 个样本。 |
+| UTMOS | 机器学习 MOS 预测器 | 学得的模型，与人工 MOS 相关性约 0.9。 |
+| 说话人编码器余弦相似度（SECS） | 声音克隆相似度 | 参考与克隆的 ECAPA 余弦。 |
+| 等错误率（EER） | 说话人验证分数 | FAR = FRR 的阈值处错误率。 |
+| 说话人分离错误率（DER） | 说话人分离分数 | (FA + Miss + Confusion) / total。 |
+| 弗雷歇音频距离（FAD） | 音乐生成质量 | VGGish 嵌入上的弗雷歇距离。 |
+| 实时因子倒数（RTFx） | 吞吐量 | 每秒实际时间处理的音频秒数。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [jiwer](https://github.com/jitsi/jiwer) Bibliothèque WER/CER avec des utilitaires de normalisation.
-- [UTMOS (Saeki et al. 2022)](https://arxiv.org/abs/2204.02152) apprend le prédicteur de MOS.
-- [Fréchet Audio Distance (Kilgour et al. 2019)](https://arxiv.org/abs/1812.08466) la norme de la génération musicale.
-- [Open ASR Leaderboard](https://huggingface.co/spaces/hf-audio/open_asr_leaderboard) 2026 classement en direct.
-- [TTS Arena](https://huggingface.co/spaces/TTS-AGI/TTS-Arena) Le classement des TTS par vote humain.
-- [MMAU-Pro benchmark](https://mmaubenchmark.github.io/) Tableau de classement de raisonnement LALM.
-- [HEAR benchmark](https://hearbenchmark.com/) les références SSL audio.
+- [jiwer 项目](https://github.com/jitsi/jiwer)Le programme de réforme des ressources humaines est présenté en ligne.
+- [UTMOS 论文，Saeki 等（2022）](https://arxiv.org/abs/2204.02152):Studé de MOS 预测器。
+- [弗雷歇音频距离论文，Kilgour 等（2019）](https://arxiv.org/abs/1812.08466)Le niveau de production est de 5%.
+- [Open ASR 排行榜](https://huggingface.co/spaces/hf-audio/open_asr_leaderboard):2026 动态排名──
+- [TTS Arena 排行榜](https://huggingface.co/spaces/TTS-AGI/TTS-Arena): vote artificiel TTS 排名。
+- [MMAU-Pro 基准](https://sonalkum.github.io/mmau-pro/):: modèle de séries de séries de télévision
+- [HEAR 基准](https://hearbenchmark.com/):音频自监督学习基准。
