@@ -1,82 +1,82 @@
-# التهمس والعمارة والتنظيم
+# * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
 
-> ويسبر هو محول نافذة مُعدل لـ 30 ثانية، مدرب على 680 ألف ساعة من أزواج الصوت والنص الضعيفة الإشراف على اللغات المتعددة. بنية واحدة، مهام متعددة، قوية عبر 99 لغة. ASR 2026 المرجعية.
+> فيسبر هو نافذة لمدة 30 ثانية Transformer 编码器 解码器, في 680000 ساعات多语言弱监督音频文本对上训练──一个架构支持多项任务,在99种语言上表现稳健,是2026年参考自动语音识别模型──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 04 (ASR), Phase 5 · 10 (Attention), Phase 7 · 05 (Full Transformer)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 04（自动语音识别），阶段 5 · 10（注意力），阶段 7 · 05（完整 Transformer）
+**Time:** ~75 分钟
 
-## المشكلة
+## مشكلة (المشكلة)
 
-كانت Whisper ، التي أصدرتها OpenAI في سبتمبر 2022 ، أول نموذج ASR يتم شحنها كسلع: ضغط الصوت ، الحصول على النص ، 99 لغة ، قوية على الضوضاء ، تعمل على جهاز محمول. بحلول عام 2024 ، أطلقت OpenAI تغيرات Large-v3 و Turbo ؛ بحلول عام 2026 ، Whisper هي الخط الأساسي الافتراضي لكل شيء من النسخة البودكاستية إلى مساعدات الصوت إلى ترجمات YouTube.
+أصدرت OpenAI في سبتمبر 2022 Whisper ، وهي أول نموذج للتعرف على الصوت الآلي يتم تسليمه على شكل أداة عامة حالية.
 
-لكن "السمس" ليس خط أنابيب يمكنك التعامل معه كصندوق أسود إلى الأبد.
+ولكن لا يمكنك دائماً أن تضع "السسسل" عندما تكون في صندوق أسود تدفق الماء.
 
-1. ما هو عليه في الداخل
-2. كيفية إعطائه بصوتًا مقسمًا أو مدموعًا أو طويلًا بشكل صحيح
-3. متى و كيف
+1. ما هو بداخله ؟
+2. كيف صحيح انخراط قطعة أو طرق أو طرق الصوت
+3. ماذا تحتاج إلى التغييرات، وكيف تغيرها؟
 
-## المفهوم
+## مفهوم (المفهوم)
 
-![Whisper encoder-decoder, tasks, chunked inference, fine-tune](../assets/whisper.svg)
+![Whisper 编码器–解码器、任务、分块推理与微调](../assets/whisper.svg)
 
-**Architecture.**محول مُصطدر مُصطدر مُصطدر
+**架构（Architecture）。**标准 محول 编码器解码器。
 
-- المدخل: 30 ثانية من طيف الملفات المختلفة، 80 ميل، 10 ميس ارتفاع → 3000 إطار. المقاطع أقصر هي صفر-مغطاة، المقاطع أطول هي شق.
-- رمز: نموذج صبغي (خطوة 2) + `N`كتلة تحويل، لـ (جيرج-ف3: 32 طبقة، 1280 عمق، 20 رأس
-- مُفكّر: `N`كتلة محول مع التأثير الذاتي السبب + التأثير المتقاطع إلى خروج المُشفّر. نفس الحجم من المُشفّر.
-- الناتج: رموز BPE على كلمة 51 865 رمزا.
+- 输入30 秒对数梅尔频谱图,80 维梅尔特征,10 ms 移 → 3000 ──较短片段补零,较长片段分块──
+- 编码器:卷积降采样(步幅 2)加 `N`个 تحويلات الكتلة ∙∙ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ 
+- 解码器:`N`个 تحويل الكتلة، يحتوي على الاهتمام الذاتي للنتيجة والاهتمام المتبادل المخرج من المعدل، الكبير هو نفسه مع المعدل.
+- 输出: در包含 51,865 个词元的词表上生成字节对编码(Byte-Pair Encoding,BPE)词元。
 
-يحتوي Large-v3 على معايير 1.55B. يستخدم Turbo جهاز تشخيص 4 طبقات (من 32 ، ويقصر التأخير 8 × مع ضرب WER < 1٪.
+في v3 الكبير هناك 15.5 مليار عنصر.
 
-**The prompt format.**ويشبر هو نموذج متعددة المهام يتم تحكمها بواسطة رموز خاصة في عرض المفكّر:
+**提示词格式（Prompt Format）。**فسبر هو نموذج المهام المتعددة، من خلال تحديد المهام:
 
 ```
 <|startoftranscript|><|en|><|transcribe|><|notimestamps|> Hello world.<|endoftext|>
 ```
 
-- `<|en|>` علامة اللغة؛ تجبر على سلوك الترجمة مقابل النسخة.
-- `<|transcribe|>`أو`<|translate|>` ترجمة الناتج الإنجليزي من أي إدخال اللغة، أو حرفيا.
-- `<|notimestamps|>` تخطي العلامات الزمنية على مستوى الكلمات (أكثر سرعة).
+- `<|en|>`: لغة标签,标明音频中说的语言──省略它,Whisper 会先检测语言──
+- `<|transcribe|>`أو`<|translate|>`: تدوين المهمة, باستخدام لغة المصدر, أو إعادة ترجمة إلى الإنجليزية文本。
+- `<|notimestamps|>`: قفز كلمات درجة زمنية, سرعت أسرع
 
-الإشارة هي ما يسمح لنموذج واحد القيام بمعظم المهام. تغيير `<|en|>`إلى`<|fr|>`ويقوم بنسخ الفرنسية
+提示词让一个模型执行多种任务――把 `<|en|>`改为 `<|fr|>`لقد تم تحويلها إلى اللغة الفرنسية
 
-**30-second window.**كل شيء محصن إلى 30 ثانية. تحتاج المقاطع الطويلة إلى التجزئة؛ المقاطع القصيرة ملوية. النوافذ لا يتم تشغيلها بشكل طبيعي  هذا هو السبب في وجود WhisperX، Whisper-Streaming، و أسرع-سوسر.
+**30 秒窗口（30-Second Window）。**جميع المعالجة تم تحديدها على نافذة 30 ثانية،长音频分块،短音频填充── نافذة ليست عملية معالجة أساسية، وهذا هو سبب وجود WhisperX、Whisper-Streaming 和 أسرع-سوسر──
 
-**Log-mel normalization.** `(log_mel - mean) / std`حيث تأتي الإحصاءات من مجموعة تدريبية من قبل (ويسبر)`whisper.audio.log_mel_spectrogram`), لا `librosa.feature.melspectrogram`. . .
+**对数梅尔归一化（Log-Mel Normalization）。** `(log_mel - mean) / std`,统计量来自Whisper 自身训练语料──你*必须*使用Whisper 的预处理(`whisper.audio.log_mel_spectrogram`),而非 `librosa.feature.melspectrogram`.
 
-### الإختلافات في عام 2026
+### 2026 年的变体(المختلفات في 2026)
 
-| Variant | Params | Latency (A100) | WER (LibriSpeech-clean) |
+| 变体 | 参数量 | 延迟（A100） | 词错误率（LibriSpeech-clean） |
 |---------|--------|----------------|------------------------|
-| Tiny | 39M | 1× realtime | 5.4% |
-| Base | 74M | 1× | 4.1% |
-| Small | 244M | 1× | 3.0% |
-| Medium | 769M | 1× | 2.7% |
-| Large-v3 | 1.55B | 2× | 1.8% |
-| Large-v3-turbo | 809M | 8× | 1.58% |
-| Whisper-Streaming (2024) | 1.55B | streaming | 2.0% |
+| Tiny | 3900 万 | 1× 实时 | 5.4% |
+| Base | 7400 万 | 1× | 4.1% |
+| Small | 2.44 亿 | 1× | 3.0% |
+| Medium | 7.69 亿 | 1× | 2.7% |
+| Large-v3 | 15.5 亿 | 2× | 1.8% |
+| Large-v3-turbo | 8.09 亿 | 8× | 1.58% |
+| Whisper-Streaming（2024） | 15.5 亿 | 流式 | 2.0% |
 
-### التنسيق الدقيق
+### 微调(التأقلم الجيد)
 
-سير العمل القنوني في عام 2026:
+2026 عام:
 
-1. جمع 10100 ساعة من الصوت المستهدف مع النسخ المتحالفة.
-2. أركض`transformers.Seq2SeqTrainer`مع`generate_with_loss`إعادة الاتصال
-3. فعالية المعلم: إدخال المعدل`q_proj`،`k_proj`،`v_proj`من الطبقات الاهتمام يقلل من ذاكرة GPU 4 × مع < 0.3 WER تكلفة.
-4. قم بتجميد المُشفّر إذا كان لديك <10 ساعات فقط قم بتحديد المُشفّر
-5. استخدم رمز التوهج الخاص بـ (ويسبر) و تنسيق الإستعلام؛ لا تغير أبداً رمز التوهج.
+1. جمع 10100 小时带对齐转录文本的目标领域音频──
+2. استخدام `generate_with_loss`回调的 `transformers.Seq2SeqTrainer`.
+3. 参数高效方法: في درجة الاهتمام `q_proj`.`k_proj`.`v_proj`上使用低秩适配(Low-Rank Adaptation,LoRA),GPU نسبة احتياجات الاحتفاظ بالخزانة انخفضت إلى 1/4,WER 代价小于 0.3──
+4. لا يوجد سوى 10 ساعات في جهاز التنسيق
+5. استخدام فـسـر 自带分词器和提示词格式,绝不替换分词器──
 
-نتائج المجتمع: ضبط دقيقة متوسط على 20 ساعة من التنظيم الطبي يقلل من WER من 12% إلى 4.5% على المفردات الطبية.
+社区结果: باستخدام 20 小时医疗口述微调 متوسط، WER على الكلمات الطبية من 12% 降至 4.5%؛ باستخدام 4 小时冰岛语微调 Turbo، WER من 18% 降至 6%。
 
 ```figure
 sp-asr-attention
 ```
 
-## بناءها
+## 动手实现(بنيها)
 
-### الخطوة الأولى: إشغيل "سيسبر" خارج الصندوق
+### 第 1 步: مباشرة运行 فيسبر(خطوة 1: تشغيل فيسبر خارج الصندوق)
 
 ```python
 import whisper
@@ -93,9 +93,9 @@ for seg in result["segments"]:
     print(f"[{seg['start']:.2f}–{seg['end']:.2f}] {seg['text']}")
 ```
 
-الاختيارات الرئيسية يجب عليك دائماً إلغاءها: `temperature=0.0`(معدل الاختيارات الافتراضية إلى 0.0 → 0.2 → 0.4 ... سلسلة الردع) ، `condition_on_previous_text=False`(منع مشكلة الهلوسة في القصص) ، و`no_speech_threshold=0.6`(اكتشاف الصمت)
+应始终覆盖的关键默认值:`temperature=0.0`(采样默认采用 0.0 → 0.2 → 0.4 ... 的回退链)`condition_on_previous_text=False`(防止级联幻觉) و `no_speech_threshold=0.6`(静音检测)
 
-### الخطوة الثانية: شكل طويل
+### 第2 步:长音频分块(خطوة 2: شكل طويل)
 
 ```python
 # whisperx is the 2026 reference for long-form with word-level timestamps
@@ -104,9 +104,9 @@ model = whisperx.load_model("large-v3-turbo", device="cuda", compute_type="float
 segments = model.transcribe("1hour.mp3", batch_size=16, chunk_size=30)
 ```
 
-يضيف WhisperX (1) إغلاق Silero VAD، (2) تحديد مستوى الكلمات عبر wav2vec 2.0، (3) تحديث اليومي عبر `pyannote.audio`. "الفرس العمل لعام 2026" "للتنسيق الإنتاجي"
+WhisperX 增加了三项功能:(1) Silero 语音活动检测(Voice Activity Detection,VAD)门控,(2) 通过 wav2vec 2.0 做词级对齐,(3) 通过 `pyannote.audio`فعل حديث إنسان منفصلة عن النسخة الإلكترونية.
 
-### الخطوة الثالثة: ضبطها مع LoRA
+### 第 3 步:用 LoRA 微调(خطوة 3: ضبط مع LoRA)
 
 ```python
 from transformers import WhisperForConditionalGeneration, WhisperProcessor
@@ -121,9 +121,9 @@ model = get_peft_model(model, lora)
 # model.print_trainable_parameters()  -> ~3M trainable / 809M total
 ```
 
-ثم حلقة مدربة قياسية نقطة تفتيش كل 1000 خطوة تقيم مع WER على الاحتفاظ.
+随后使用标准 Trainer 循环,每 1000 步保存检查点,在留出集上使用词错率(Word Error Rate,WER) 评估──
 
-### الخطوة الرابعة: تحقق ما يتعلمه كل طبقة
+### 第4 步:查看每层学到了什么(خطوة 4: تحقق ما يتعلمه كل طبقة)
 
 ```python
 # Grab cross-attention weights during decode to see what the decoder attends to.
@@ -136,56 +136,56 @@ with torch.inference_mode():
 # out.cross_attentions: layer × head × step × src_len
 ```
 
-قم بتصور مع خريطة حرارة سترى التنحي الأفقي كما تقوم عملية مسح خطوات المعدل عبر إطر المعدل. هذه الأفقية هي مفهوم Whisper لخططات زمنية الكلمة.
+باستخدام الحرارة الرسمية المرئية، سترى الحل الخطوة التسجيل المعدات المعدة عندما تشكل على الزاوية على الزاوية.
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-"مجموعة 2026"
+2026 سنة التقنية:
 
-| Situation | Pick |
+| 情况 | 选择 |
 |-----------|------|
-| General English, offline | Large-v3-turbo via `whisperx` |
-| Mobile / edge | Whisper-Tiny quantized (int8) or Moonshine |
-| Multilingual long-form | Large-v3 via `whisperx` + diarization |
-| Low-resource language | Fine-tune Medium or Turbo with LoRA |
-| Streaming (2 s latency) | Whisper-Streaming or Parakeet-TDT |
-| Word-level timestamps | WhisperX (forced alignment via wav2vec 2.0) |
+| 通用英语、离线 | 通过 `whisperx` 使用 Large-v3-turbo |
+| 移动端 / 边缘端 | int8 量化 Whisper-Tiny 或 Moonshine |
+| 多语言长音频 | 通过 `whisperx` 使用 Large-v3，加说话人分离 |
+| 低资源语言 | 用 LoRA 微调 Medium 或 Turbo |
+| 流式（延迟 2 秒） | Whisper-Streaming 或 Parakeet-TDT |
+| 词级时间戳 | WhisperX（通过 wav2vec 2.0 强制对齐） |
 
-`faster-whisper`(CTranslate2 backend) هو أسرع وقت تشغيل استنتاج CPU + GPU في 2026  4x أسرع من الفانيليا مع نفس الخروج.
+`faster-whisper`(CTranslate2 后端) هو أسرع CPU + GPU من عام 2026 推理运行时,比原版快4倍,输出相同──
 
-## الفخاخ التي لا تزال تشغل في عام 2026
+## 2026 سنة لا تزال ستدخل مشكلة الإنتاج ((مشاكل لا تزال تشحن في 2026)
 
-- **Hallucinated text on silence.**تشمل التهمس المدربة على العناوين الفضائية "شكراً على مشاهدتكم!"، "تسجيل الدخول!"، كلمات الأغاني.
-- **`condition_on_previous_text` cascade.**تلوث الهلوسة واحدة النوافذ التالية`False`إلا إذا كنت بحاجة إلى السرعة عبر القطاعات.
-- **Short-clip padding.**مقطع ثنائي يُمَكّنُ من الهلوسة في الصمتِ التالي.`pad=False`أو بوابة الفاد
-- **Wrong mel stats.**استخدام ملفات "ليبروزا" بدلاً من "سيسبر" ينتج إنتاج عشوائي تقريباً.`whisper.audio.log_mel_spectrogram`. . .
+- **静音上产生幻觉文本。**ويشمل بيانات تدريب لغات Whisper 感谢观看!、请订阅!和歌词──调用前始终使用 VAD 门控──
+- **`condition_on_previous_text` 级联。**1- حدوث تلوث بعد النوافذ.`False`.
+- **短片段填充。**2 ثانية الصوت频充满到30 ثانية بعد ذلك،尾部静音可能触发幻觉──使用 `pad=False`أو فيديو
+- **错误的梅尔统计量。**استخدام المكتبة من الميزات المميزة بدلا من النفيس، سوف تظهر الناتج المنتظر تقريبا.`whisper.audio.log_mel_spectrogram`.
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-إبقوا`outputs/skill-whisper-tuner.md`تصميم خط إضافية أو استنتاجية من Whisper لسلطة معينة.
+保存为 `outputs/skill-whisper-tuner.md`为给定领域设计 微调或推理流水线
 
-## التمارين
+## 练习(تمارين)
 
-1. **Easy.**أركض`code/main.py`.إنه يرمز على عرض على شكل "سيسبر" يحسب ميزانيات الشكل المفكورة ويقوم بطبع جدول المقطع لقطة لمدة 10 دقائق
-2. **Medium.**إثباط`faster-whisper`، نسخ تقنية بودكاست لمدة 10 دقائق، مقارنة WER مع نسخة بشرية.`language="auto"`مقابل الإجبار`language="en"`. . .
-3. **Hard.**استخدام HF `datasets`، اختيار لغة تكافح معها (على سبيل المثال ، الأردو) ، تحسين متوسط مع لورا لمدة 2 فترات على مدار ساعتين ، وتقرير WER دلتا.
+1. **简单。**运行 `code/main.py`它对 Whisper 风格提示词分词,计算解码的形状预算,并印打印 10 分钟音频的分块计划──
+2. **中等。**إعداد`faster-whisper`, تحويل 10 دقيقة ,播客 , مقارنة مع التحويل الاصطناعي`language="auto"`مع الإجبار`language="en"`.
+3. **困难。**استخدام معنى الاعتناق`datasets`, اختيار فسوس غير ماهر في اللغة (((مثلاً أوردو) ، في 2 ساعات على البيانات باستخدام LoRA 微调 两轮, 报告 WER 变化──
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| 30-sec window | Whisper's limit | Hard input cap; chunk longer audio. |
-| SOT | Start-of-transcript | `<\|startoftranscript\|>` kicks off the decoder prompt. |
-| Timestamps token | Temporal alignment | Every 0.02 s offset is a special token in the 51k vocab. |
-| Turbo | The fast variant | 4-decoder layers, 8× faster, <1% WER regression. |
-| WhisperX | The long-form wrapper | VAD + Whisper + wav2vec alignment + diarization. |
-| LoRA fine-tune | Efficient tuning | Add low-rank adapters to attention; train ~0.3% of params. |
-| Hallucination | The silent failure | Whisper produces fluent English from noise/silence. |
+| 30 秒窗口（30-Sec Window） | Whisper 的限制 | 硬性输入上限，长音频需分块。 |
+| 转录起始（Start-of-Transcript，SOT） | 转录的开头 | `<\|startoftranscript\|>` 启动解码器提示词。 |
+| 时间戳词元（Timestamps Token） | 时间对齐 | 每 0.02 秒偏移对应 51k 词表中的一个特殊词元。 |
+| Turbo | 快速变体 | 4 层解码器、快 8 倍、WER 退化 <1%。 |
+| WhisperX | 长音频封装 | VAD + Whisper + wav2vec 对齐 + 说话人分离。 |
+| LoRA 微调（LoRA Fine-Tune） | 高效调优 | 在注意力中加入低秩适配器，训练约 0.3% 参数。 |
+| 幻觉（Hallucination） | 静默故障 | Whisper 从噪声或静音生成流畅英语。 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [Radford et al. (2022). Whisper paper](https://arxiv.org/abs/2212.04356) المعماري الأصلي وصفة التدريب.
-- [OpenAI (2024). Whisper Large-v3-turbo release](https://github.com/openai/whisper/discussions/2363)-مُشفّر 4 طبقات، تسريع 8 مرات
-- [Bain et al. (2023). WhisperX](https://arxiv.org/abs/2303.00747)-شكل طويل، مصطفى بالكلمات، مذكر
-- [Systran — faster-whisper repo](https://github.com/SYSTRAN/faster-whisper) CTranslate2 مدعوم، 4× أسرع.
-- [HuggingFace — Whisper fine-tune tutorial](https://huggingface.co/blog/fine-tune-whisper) القنوني لورا / كامل-FT المشي من خلال.
+- [Radford 等（2022）：Whisper 论文](https://arxiv.org/abs/2212.04356): البناء والتربية المبدئية
+- [OpenAI（2024）：Whisper Large-v3-turbo 发布说明](https://github.com/openai/whisper/discussions/2363)4 層解码器 8 倍加速──
+- [Bain 等（2023）：WhisperX 论文](https://arxiv.org/abs/2303.00747):长音频、词级对齐和说话的人分离──
+- [Systran：faster-whisper 仓库](https://github.com/SYSTRAN/faster-whisper): على أساس CTranslate2,快4 倍。
+- [Hugging Face：Whisper 微调教程](https://huggingface.co/blog/fine-tune-whisper): معيار LoRA / 全量微调教程。

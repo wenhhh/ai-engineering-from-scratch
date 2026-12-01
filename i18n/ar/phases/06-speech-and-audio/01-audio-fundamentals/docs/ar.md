@@ -1,67 +1,67 @@
-# أساسيات الصوت  أشكال الموجات، أخذ العينات، تحويل فوريه
+# 音频基础:波形、采样与里叶变换(الأساسيات السمعية  أشكال الموجات، عينات، تحويل فوريه)
 
-> أشكال الموجات هي الإشارة الخامة. تعد البرامج الطيفية هي التمثيل. هي أشكال الميل التي تتوافق مع ML. كل خط أنابيب ASR و TTS الحديثة يسير على هذا السلم، والخطوة الأولى هي فهم العينات و فوريه.
+> 波形是原始信号,频谱图是表示形式,梅尔特征是适合机器学习的形式.
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 1 · 06 (Vectors & Matrices), Phase 1 · 14 (Probability Distributions)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1 · 06（向量与矩阵），阶段 1 · 14（概率分布）
+**Time:** ~45 分钟
 
-## المشكلة
+## مشكلة (المشكلة)
 
-يُنتج الميكروفون إشارة ضغط مقابل الوقت. شبكة عصبية تستهلك المضغوطات. بينها تعيش كومة من الاتفاقيات التي، عندما تنتهك، تنتج حشرات صامتة: يتدرب النموذج بشكل جيد ولكن WER تضاعف، أو TTS يرسل صيحة، أو نظام تخصيص الصوت يتذكر الميكروفون بدلاً من المتحدث.
+麦克风产生 صوت ضغط إشارات تغير الوقت، أن شبكة العصبية استقبلية هي 张量── بينهما مجموعة كاملة من التوقعات، خلاف التوقعات تسبب خطأ غير مرئي: نموذج التدريب طبيعي، كلمة خطأ معدّل، ور) تضاعف؛文本转语音(نص إلى الخطاب، TTS) إصدار  صوت؛ صوت كلون النظام يذكر麦克风 بدلا من التحدث إلى الإنسان──
 
-كل حشرة في أنظمة الكلام تعود إلى واحدة من ثلاثة أسئلة:
+كل خطأ في نظام الصوت يعود إلى ثلاثة أسئلة:
 
-1. ما هو معدل العينة التي تم تسجيلها، وما الذي يتوقع النموذج؟
-2. هل الإشارة مستعارة؟
-3. هل تعمل على عينات خامة أم على تمثيل تردد؟
+1. كم هو معدل الاختبار عند تسجيل البيانات، ما هو معدل الاختبار الذي يتطلبه النموذج؟
+2. هل حدث أي إشارة؟
+3. هل تعملين على النقطة الأصلية أو المادة المعتادة؟
 
-إصطلح هذه بشكل صحيح و الباقي من المرحلة 6 يمكن التعامل معه إصطلحهم بشكل خاطئ وحتى "سيسبر-غرف-ف4" تنتج القمامة
+弄清这些问题, 阶段 6 剩余内容就容易处理──弄错了, حتى ويشبر-Large-v4 也只会产生无用结果──
 
-## المفهوم
+## مفهوم (المفهوم)
 
-![Waveform, sampling, DFT, and frequency bins visualized](../assets/audio-fundamentals.svg)
+![波形、采样、离散傅里叶变换和频率桶的可视化](../assets/audio-fundamentals.svg)
 
-**Waveform.**مجموعة واحدة من العوامل العائمة في`[-1.0, 1.0]`. مقياس على عدد العينة. لتحويل إلى ثواني، تقسيم معدل العينة: `t = n / sr`-قطعة 10 ثواني عند 16 كيلوهرتز هي مجموعة من 160,000 عائمة.
+**波形（Waveform）。**取值在 `[-1.0, 1.0]`من 1 طول فاوبنت فيوبوم، باستخدام نموذج النقاط الأولية`t = n / sr`16 كيلوهرتز أسفل 10 ثوان الصوت يتضمن 160,000 个浮点数
 
-**Sampling rate (sr).**كم عدد العينات في الثانية؟
+**采样率（Sampling Rate，sr）。**عدد نقاط الاختبار في كل ثانية.
 
-| Rate | Use |
+| 采样率 | 用途 |
 |------|-----|
-| 8 kHz | Telephony, legacy VOIP. Nyquist at 4 kHz kills consonants. Avoid for ASR. |
-| 16 kHz | ASR standard. Whisper, Parakeet, SeamlessM4T v2 all consume 16 kHz. |
-| 22.05 kHz | TTS vocoder training for older models. |
-| 24 kHz | Modern TTS (Kokoro, F5-TTS, xTTS v2). |
-| 44.1 kHz | CD audio, music. |
-| 48 kHz | Film, pro audio, high-fidelity TTS (VALL-E 2, NaturalSpeech 3). |
+| 8 kHz | 电话、旧式网络语音。4 kHz 的奈奎斯特频率会损失辅音信息，不宜用于自动语音识别（Automatic Speech Recognition，ASR）。 |
+| 16 kHz | ASR 标准。Whisper、Parakeet、SeamlessM4T v2 都接收 16 kHz 音频。 |
+| 22.05 kHz | 较早的 TTS 模型的声码器训练。 |
+| 24 kHz | 现代 TTS（Kokoro、F5-TTS、xTTS v2）。 |
+| 44.1 kHz | CD 音频、音乐。 |
+| 48 kHz | 电影、专业音频、高保真 TTS（VALL-E 2、NaturalSpeech 3）。 |
 
-**Nyquist-Shannon.**معدل العينة `sr`يمكن أن تمثل بشكل واضح ترددات تصل إلى `sr/2`- المُؤمنون`sr/2`الحد هو * تردد Nyquist. الطاقة فوق Nyquist يصبح * المتحفّز *  ينحني إلى أسفل إلى ترددات أقل  ويحطّم الإشارة. دائماً تصفية مرور منخفضة قبل أخذ العينات.
+**奈奎斯特–香农采样定理（Nyquist-Shannon）。**采样率为 `sr`时, يمكن أن يكون بدون اختلاف`sr/2`     `sr/2`边界称为*奈奎斯特频率(Nyquist Frequency) *。高于它的能量会发生*混叠(Aliasing)*,折叠到较低频率并污染信号──降采样前务必低通波──
 
-**Bit depth.**PCM 16-bit (موقع int16, نطاق ±32,767) هو تنسيق التبادل العالمي. 24 بت للموسيقى، 32 بت العائمة ل DSP الداخلي. المكتبات مثل `soundfile`قراءة int16 ولكن كشف المصفوفات float32 في `[-1, 1]`. . .
+**位深（Bit Depth）。**16 位脉冲编码调制(Pulse-Code Modulation,PCM;有符号 int16,范围 ±32,767) 是通用交换格式──音乐使用 24 位,内部数字信号处理(Digital Signal Processing,DSP) 使用 32 位浮点数──`soundfile`انتظار库 قراءة int16, ولكن إلى المستخدمين تقديم `[-1, 1]`范围的浮ات32 数组──
 
-**Fourier Transform.**أي إشارة محدودة هي مجموع من السينوسويدات في ترددات مختلفة. تحسب تحويل فوريه المميز (DFT) ، ل`N`العينات`N`معدلات معقدة  واحد لكل قمامة ترددات. `bin k`خرائط التردد`k · sr / N`الحجم هو الطول عند تلك التردد، الزاوية هي المرحلة.
+**傅里叶变换（Fourier Transform）。**أي إشارة محدودة هي مختلفة التردد الصدد المتحركات.`N`个采样点计算 `N`个复数系数, كل تردد بارتر على واحد`bin k`على تردد التواصل`k · sr / N`Hz──模长表示该频率的幅度,角度表示相位──
 
-**FFT.**تحويل فوريه سريع: `O(N log N)`الخوارزمية لـ DFT عندما `N`كل مكتبة صوتية تستخدم FFT تحت الغطاء. FFT 1024 عينة عند 16 kHz يعطي 512 حاويات ترددات قابلة للاستخدام تتراوح بين 08 kHz عند قرار 15.6 Hz.
+**快速傅里叶变换（Fast Fourier Transform，FFT）。**عندما`N`2 时, لتحديد DFT `O(N log N)`算法── جميع قواعد الصوت تحتها تستخدم FFT── في 16 كيلوهرتز، في 1024 نقطة اختبار تقوم بـ FFT، يمكن تغطيتها في 512 قنبلة تردد قابلة للتشغيل في 08 كيلوهرتز، والتحديد 15.6 هرتز──
 
-**Framing + window.**نحن لا نقوم بـ FFT كليف كامل. نحن نقصمه إلى *إطارات متداخلة * (عادةً 25 ms مع 10 ms hop) ، ونضاعف كل إطارات بمهمة نافذة (هان ، هامينغ) لقتل عدم استمرار الحافة ، ثم FFT كل إطارات. هذا هو تحويل فوريه في وقت قصير (STFT). يبدأ الدروس 02 من هنا.
+**分帧与加窗（Framing + Window）。**ليس على كل المقطع الصوتي أن تفعل مرة واحدة FFT، بل على كل المقطع المتكلفة من **( عادة 长 25 ms、移 10 ms) ، في كل  ضرب في وظيفة النافذة(هان、هامينغ) elimin边缘不连续,再分别做 FFT──这就是短时里叶变换(Short-Time Fourier Transform,STFT)。第 02 课从这里继续──
 
 ```figure
 mel-scale
 ```
 
-## بناءها
+## 动手实现(بنيها)
 
-### الخطوة الأولى: قراءة المقطع و رسم شكل الموجة
+### 第 1 步:读取音频并绘制波形(خطوة 1: قراءة المقطع وتخطيط شكل الموجة)
 
-`code/main.py`يستخدم فقط الـ stdlib `wave`وحدة للحفاظ على التبعية التجريبية.`soundfile`أو`torchaudio.load`(كلتا العائلتين`(waveform, sr)`(أربعة):
+`code/main.py`فقط استخدام المقاييس`wave`模块,让演示不依赖外部库――生产环境会使用 `soundfile`أو`torchaudio.load`(两者都回归 `(waveform, sr)`( 元组):
 
 ```python
 import soundfile as sf
 waveform, sr = sf.read("clip.wav", dtype="float32")  # shape (T,), sr=int
 ```
 
-### الخطوة الثانية: قم بتجميع موجة السينوس من المبادئ الأولى
+### 第 2 步: من المبدأ الأساسي sintet正弦波(خطوة 2: قم بتجميع موجة الصناعية من المبادئ الأولى)
 
 ```python
 import math
@@ -71,9 +71,9 @@ def sine(freq_hz, sr, seconds, amp=0.5):
     return [amp * math.sin(2 * math.pi * freq_hz * i / sr) for i in range(n)]
 ```
 
-440 هرتز سينوس (مؤدي A) عند 16 كيلوهرتز لمدة ثانية واحدة هو 16000 طائرة.`wave.open(..., "wb")`باستخدام تشفير PCM 16 بت.
+16 kHz 采样率 持续 1 秒 440 Hz 正弦波(标准音 A) يحتوي على 16,000 个浮点数──使用 `wave.open(..., "wb")`, بـ 16 مركز PCM 编码写入
 
-### الخطوة الثالثة: حساب DFT يدوياً
+### 第 3 步:手工计算 DFT(خطوة 3: حساب DFT يدويا)
 
 ```python
 def dft(x):
@@ -86,57 +86,57 @@ def dft(x):
     return out
 ```
 
-`O(N²)`حسناً`N=256`للتأكيد على صحة، لا فائدة من الصوت الحقيقي.`numpy.fft.rfft`أو`torch.fft.rfft`. . .
+تعقيداً`O(N²)`, استخدام`N=256`验证正确性尚可,但不适合真实音频──实际代码调用 `numpy.fft.rfft`أو`torch.fft.rfft`.
 
-### الخطوة الرابعة: العثور على التردد المهيمن
+### 第 4 步:找出主频(خطوة 4: العثور على التردد المهيمن)
 
-مؤشر ذروة الحجم`k_star`خرائط التردد`k_star * sr / N`إذا قمت بتشغيل هذا على 440 هرتز سينوس يجب أن يعود ذروة في بن`440 * N / sr`. . .
+幅度峰值索引 `k_star`على تردد التواصل`k_star * sr / N` عند 440 هرتز، يجب أن يظهر القيمة القصوى في قوارب التردد`440 * N / sr`.
 
-### الخطوة 5: إظهار التعبير
+### 第 5 步:演示混叠(خطوة 5: إظهار الاسم)
 
-عينة من 7 كيلو هرتز الصين عند 10 كيلو هرتز (نيكوست = 5 كيلو هرتز).`10 − 7 = 3 kHz`. تظهر ذروة FFT عند 3 كيلوهرتز . هذا هو التجريبية الكلاسيكية وتلك هي السبب في كل DAC / ADC السفينة مع حائط الطوب منخفض الممر الصفافة .
+استخدام 10 كيلوهرتز 采采采率采集 7 كيلوهرتز 正弦波(奈奎斯特频率 = 5 كيلوهرتز) ・7 كيلوهرتز 音调高于奈奎斯特频率,会折叠到`10 − 7 = 3 kHz`،FFT 峰值 تظهر في 3 kHz. . . . هذا هو المظهر المشترك الكلاسيكي ، كما شرح لماذا كل محول نمط (معدل رقمية إلى نمطية ،DAC) و محول نمط (معدل نمطية)
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-الكبيرة التي ستُرسلونها في عام 2026:
+2026 سنة عمليات التسليم ستستخدم:
 
-| Task | Library | Why |
+| 任务 | 库 | 原因 |
 |------|---------|-----|
-| Read/write WAV/FLAC/OGG | `soundfile` (libsndfile wrapper) | Fastest, stable, returns float32. |
-| Resample | `torchaudio.transforms.Resample` or `librosa.resample` | Correct anti-aliasing built in. |
-| STFT / Mel | `torchaudio` or `librosa` | GPU-friendly; PyTorch ecosystem. |
-| Real-time streaming | `sounddevice` or `pyaudio` | Cross-platform PortAudio bindings. |
-| Inspect a file | `ffprobe` or `soxi` | CLI, fast, reports sr/channels/codec. |
+| 读写 WAV/FLAC/OGG | `soundfile`（libsndfile 封装） | 速度最快、稳定，返回 float32。 |
+| 重采样 | `torchaudio.transforms.Resample` 或 `librosa.resample` | 内置正确的抗混叠处理。 |
+| STFT / 梅尔特征 | `torchaudio` 或 `librosa` | 适合 GPU，属于 PyTorch 生态。 |
+| 实时流处理 | `sounddevice` 或 `pyaudio` | 跨平台 PortAudio 绑定。 |
+| 检查文件 | `ffprobe` 或 `soxi` | 命令行工具，速度快，可报告采样率、声道数和编解码器。 |
 
-قاعدة القرار: **match sample rate before you match anything else**ويشبر يتوقع 16 كيلو هرتز من التنقل الموحد32 . إعطيه 44.1 كيلو هرتز من الصوت الصوت الصوتي وستحصل على قمامة تبدو مثل حشرة النموذج.
+المبدأ القرار:**先匹配采样率，再匹配其他条件**── تصمخ طلب 16 كيلوهرتز、单声道、float32──传入 44.1 كيلوهرتز 立体声音频频,产生的无需输遇看起来像模型故障──
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-إبقوا`outputs/skill-audio-loader.md`هذه المهارة تساعدك على التحقق من أن مدخل الصوت يطابق توقعات النموذج التدريجي ويعيد التمثيل بشكل صحيح عندما لا.
+保存为 `outputs/skill-audio-loader.md` هذه المهارة تساعد على التحقق من أن الصوتات المنزولة تتناسب مع متطلبات النموذج التالي، وإذا لم تكن تتناسب مع الصوتات المنزولة بشكل صحيح.
 
-## التمارين
+## 练习(تمارين)
 
-1. **Easy.**قم بتجميع خليط ثانية واحدة من 220 هرتز + 440 هرتز + 880 هرتز عند 16 كيلوهرتز. تشغيل DFT. تأكد ثلاثة قمم في القمامة المتوقعة.
-2. **Medium.**سجل WAV 3 ثواني من صوتك عند 48 كيلوهرتز.`torchaudio.transforms.Resample`(مع مكافحة التخفيف) ، ثم إلى 16 كيلوهرتز باستخدام العشرية البديلة (كل عينة ثالثة).
-3. **Hard.**قم ببناء STFT من الصفر باستخدام فقط `math`و DFT من الخطوة 3 حجم الإطار 400، هوب 160، نافذة Hann.`matplotlib.pyplot.imshow`هذه هي الطيفيات في الدروس رقم 02
+1. **简单。**في 16 كيلوهرتز 合成 1 ثانية 220 هرتز + 440 هرتز + 880 هرتز 混合音频──运行 DFT، تأكد ظهور ثلاثة قمم على برميل التردد المتوقع──
+2. **中等。**以 48 كيلوهرتز 录制一段 3 秒的人声 WAV──使用 `torchaudio.transforms.Resample`(带抗混叠) 降采样至16kHz,再用朴素抽取(每三个采样点取一个) 降低至16kHz──分别进行 FFT──混叠出现在哪里?
+3. **困难。** فقط استخدام `math`و 3 步的DFT,从零构建STFT──长 400,移 160,使用汉窗──用 `matplotlib.pyplot.imshow`幅ة رسم، هذا هو ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ 
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Sample rate | How many samples per second | Frequency in Hz at which the ADC measures the signal. |
-| Nyquist | The max frequency you can represent | `sr/2`; energy above it aliases back down. |
-| Bit depth | Resolution of each sample | `int16` = 65,536 levels; `float32` = 24-bit precision in `[-1, 1]`. |
-| DFT | The Fourier transform for sequences | `N` samples → `N` complex frequency coefficients. |
-| FFT | The fast DFT | `O(N log N)` algorithm requiring `N` = power of 2. |
-| Bin | Frequency column | `k · sr / N` Hz; resolution = `sr / N`. |
-| STFT | Spectrogram under the hood | Framed + windowed FFT over time. |
-| Aliasing | Weird frequency ghosts | Energy above Nyquist mirroring down to lower bins. |
+| 采样率（Sample Rate） | 每秒有多少采样点 | ADC 测量信号的频率，以 Hz 为单位。 |
+| 奈奎斯特频率（Nyquist） | 能表示的最高频率 | `sr/2`；高于它的能量会混叠回低频。 |
+| 位深（Bit Depth） | 每个采样点的分辨率 | `int16` = 65,536 个量化级；`float32` = `[-1, 1]` 内的 24 位精度。 |
+| 离散傅里叶变换（DFT） | 序列的傅里叶变换 | `N` 个采样点 → `N` 个复数频率系数。 |
+| 快速傅里叶变换（FFT） | 快速的 DFT | 要求 `N` 为 2 的幂的 `O(N log N)` 算法。 |
+| 频率桶（Bin） | 频率列 | `k · sr / N` Hz；分辨率 = `sr / N`。 |
+| 短时傅里叶变换（STFT） | 频谱图的底层计算 | 随时间推进，分帧、加窗后做 FFT。 |
+| 混叠（Aliasing） | 奇怪的频率伪影 | 奈奎斯特频率以上的能量镜像折叠到较低频率桶。 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [Shannon (1949). Communication in the Presence of Noise](https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf) الورقة وراء نظرية أخذ العينات.
-- [Smith — The Scientist and Engineer's Guide to Digital Signal Processing](https://www.dspguide.com/ch8.htm) كتاب دراسي DSP مجاني
-- [librosa docs — audio primer](https://librosa.org/doc/latest/tutorial.html) عملية المشي مع الرمز.
-- [Heinrich Kuttruff — Room Acoustics (6th ed.)](https://www.routledge.com/Room-Acoustics/Kuttruff/p/book/9781482260434) إشارة لماذا الصوت في العالم الحقيقي ليس سينوسيد نظيف.
-- [Steve Eddins — FFT Interpretation notebook](https://blogs.mathworks.com/steve/2020/03/30/fft-spectrum-and-spectral-densities/)إنطباع القمامة الترددية تمت تصفيته في غضون 10 دقائق
+- [Shannon（1949）：噪声存在时的通信](https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf): 采样定理的理论来源论文──
+- [Smith：《科学家与工程师数字信号处理指南》](https://www.dspguide.com/ch8.htm): مجانا ً كلاسيكي DSP تدريس المواد
+- [librosa 文档：音频入门](https://librosa.org/doc/latest/auto_tutorials/index.html):包含代码的实践教程──
+- [Heinrich Kuttruff：《室内声学》第 6 版](https://www.taylorfrancis.com/books/mono/10.1201/9781315372150/room-acoustics-heinrich-kuttruff)شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية: شرح الفردية:
+- [Steve Eddins：FFT 解读笔记](https://blogs.mathworks.com/steve/2020/03/30/fft-spectrum-and-spectral-densities/)وبالنسبة لـ 10 دقائق،
