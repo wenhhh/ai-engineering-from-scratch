@@ -1,105 +1,105 @@
-# 人类负责任扩展政策 v3.0
+# 人类责任扩展政策 (Responsible Scaling Policy) v3.0
 
-> 俄罗斯国家安全政策3.0将于2026年2月24日生效,取代2023年政策. 两层减轻:安特罗皮克将单方面做什么,而不是作为整个行业的建议 (包括RAND SL-4安全标准). 增加边境安全路线图和风险报告作为常规文件,而不是一次性交付. 减少2023年的暂停承诺. 引入AI研发4门:一旦过渡,人类必须发布确认的案例,确定错误排列风险和减轻. 克劳德·奥普斯4.6不过了. 安特罗皮克在3.0的公告中表示",自信地排除这一点变得困难".SaferAI评价了2023年的RSP为2.2;他们将3.0降级为1.9,将安特罗皮克与OpenAI和DeepMind一起列入"弱"RSP类别. 质量值取代了2023年的量化承诺;取消暂停条款是最严重的回归.
+> RSP v3.0 于2026年2月24日生效,取代了2023年的政策.缓解措施分为两层:人类将采取单方面行动,以及针对整个行业的建议.包括RAND SL-4安全标准. 新版本将前沿安全路线图 (边界安全路线图) 和风险报告. 风险报告设定为持续维护的文档,而不是一次性交付; 删除2023年的暂停承诺. 引入AI R&D-4 : 一跨该,人类必须发布论文,说明失准风险和缓解措施. Claude Opus 4.6 尚未跨该值. 在SP v3.0 公告中表示: 把握这种可能性, 排除变化, 挑战, 挑战, 让RAI 进入 2023 年的第一个更明显的变化. , 删除了RAI , 暂停了最明显的条款.
 
 **Type:** Learn
-**Languages:** Python (stdlib, RSP threshold decision engine)
-**Prerequisites:** Phase 15 · 06 (AAR), Phase 15 · 07 (RSI)
-**Time:** ~45 minutes
+**Languages:** Python（标准库，RSP 阈值决策引擎）, TypeScript
+**Prerequisites:** 阶段 15 · 06（自动化对齐研究，AAR），阶段 15 · 07（递归自我改进，RSI）
+**Time:** 约 45 分钟
 
-## 问题
+## 问题问题问题
 
-边境实验室发布了扩展政策,这些政策部分是技术文件,部分是治理文件,部分是向监管机构的信号.RSP v3.0是当前的人类文件.仔细阅读它并不重要,因为遵守它是有约束力的 (不是),而是因为框架塑造了实验室如何理解灾难风险,以及如何向公众沟通妥协.
+前沿实验室发布的扩展政策,兼具技术文档,管理文档和向监管机构传递信号的作用――RSP 3.0 是人类当前的政策文档――仔细阅读它是重要的,不是因为遵守它具有强制性束 (实际上没有),而是因为它的表达方式塑造了实验室如何理解灾难风险,以及如何向公众解释它.
 
-对于v3.0和v2.0的差异,这是有用的单元. 增加了什么:边境安全路线图,风险报告,人工智能研发4门. 已删除的内容:2023年暂停承诺. 两层减缓计划分为人类单方面和行业推. 外部评价 SaferAI 将分数从2.2 (v2)降至1.9 (v3.0). 这就是如何扩展政策可以变得不那么严格,同时看起来更精致.
+分析这一政策,最有用的方法是对照 v3.0 和 v2.0 的变化. 新增的是前沿安全路线图,风险报告和AI R&D-4 值. 删除的是2023年的暂停承诺;重新划分是缓解措施,将其分为人类单方面行动和行业建议两层.
 
-## 概念
+## 概念:概念
 
-### 两层减缓计划
+### 两层缓解措施安排 (二层缓解计划)
 
-- **Anthropic unilateral actions**培训停止超过一个门,具体的安全措施,具体的部署门户.
-- **Industry-wide recommendations**报告中提到, 印度的安全性标准包括RAND SL-4安全标准.
+- **Anthropic 单方面行动（unilateral actions）**无论其他实验室如何做,人类都会采取的措施――包括达到值后停止训练――具体安全措施――具体部署关卡――
+- **全行业建议（industry-wide recommendations）**博公司认为行业应共同采取措施,其中包括RAND SL-4安全标准.
 
-这意味着读者需要看看每个承诺生活在哪个列中. "整个行业推"列中的安全措施不是人类的承诺;这是人类的希望.
+对于这两种情况,读者需要看看每一个承诺的内容.
 
-### 人工智能研发4门
+### 值 (值)
 
-具体来说:一个模型可以以竞争成本自动化大量的人工智能研究.一旦人类公司认为模型跨越了这一水平,他们必须在继续扩展之前发布一个肯定案例,确定错误排列风险和减轻.
+具体来说:模型能够以竞争力成本,将相当大比例的人工智能研究自动化. 一旦人类认为模型跨越了这一价值,就必须在继续扩张之前发布正面论证,说明失准风险和缓解措施.
 
-根据 v3.0 宣布,克劳德·奥普斯 4.6 没有过过这个标准. 文件补充说:"确定排除这一点变得困难. " 这种表达是重要的;它承认这个门足够接近,可以成为一个现实的关注,而不是一个投机的限制.
+根据v3.0公告,Claude Opus 4.6 尚未跨越该值.文件补充说:要把握地排除这种可能性,正变得越来越困难.
 
-课程6 (自动调整研究) 和课程7 (反复自我改善) 直接进入这个门.自动调整研究人员穿越研究质量条是AI研发4门的证据.
+第6课 (自动化对齐研究) 和第7课 (回归自我改进) 直接相关的价值.
 
-### 边境安全路线图和风险报告
+### 前沿安全路线图与风险报告 (前沿安全路线图和风险报告)
 
-现在,我们已经开始使用了这两个工具.
+版本3.0将将两类产品升级为持续维护的文档:
 
-- **Frontier Safety Roadmap**: 未来展望文件,描述计划的安全工作,能力预期和减轻研究.
-- **Risk Report**: 发布后的特定模型后回顾文件,描述观察到的能力和残余风险.
+- **前沿安全路线图（Frontier Safety Roadmap）**面向未来的文档,描述计划中的安全工作,能力预期和缓解措施研究.
+- **风险报告（Risk Report）**针对已发布的具体模型的回顾性文档,描述已观察到的能力及残余风险.
 
-两者都是公开的.两者都在声明的时间表上更新. 实用性是:读者可以跟踪人类在路线图中所说的会如何与他们在风险报告中所报告的相比.
+两者都公开发布,并按声明更新频率. 其价值在于:读者能够对照在线图中所说的要做的事情,与风险报告中报告的实际情况.
 
 ### 删除暂停条款
 
-2023 年的RSP 包含了明确的暂停承诺:如果模型超过了特定能力门,训练将暂停直到减缓实施. v3.0 将明确的暂停取代了更柔软的表述 (发表一个肯定案例,如果减缓足够,继续进行).SaferAI和其他分析师直接称这是新文档中最强烈的回归.
+2023年RSP 包含明确的暂停承诺:如果模型跨越特定能力值,就暂停训练,直至缓解措施就绪.v3.0 用更宽松的表述取代了明确的暂停要求:发布正面论证,若缓解措施充分便可继续.
 
-政策论点:2023年的定量门在2026年时代的能力基准上无法达到,因为基准本身被重新扩展.反论点:扩展政策中的暂停条款是一种承诺手段;删除它消除了政策的可信度.
+支持这一变化的政策论点是:由于能力基准本身重新调整了规模,2023年定量值到2026年能力基准下变得无法实现.
 
-### 安全AI的降级
+### 安全AI 的降级
 
-安全AI是一个独立的组织,该组织评分RSP类型的文档.他们的公众评分:2023年,人类RSP获得2.2分 (从4.0是当前最好的RSP和1.0是名义的规模中).3.0的评分为1.9.这将人类从"中度"转向"弱",加入OpenAI和DeepMind在弱类别.
+安全AI是对RSP类文档进行评级的独立组织. 在其公开评分中,2023年人类RSP分别为2.2 (比较高,4.0对应前者最佳RSP,1.0对应名义上的政策) .3.0分别为1.9 (这使人类从中等下降到弱,与OpenAI、DeepMind同处弱等级).
 
-根据SaferAI的降级因素:
-- 质量门取代了量化门.
-- 暂停承诺已取消.
-- AI研发4门减轻被描述为"确实情况",而不是具体措施.
-- 审查机制依赖于安特罗皮克的安全咨询小组,其独立监督有限.
+安全AI 给出的降级因素包括:
+- 定性值取代定量值.
+- 暂停承诺被删除.
+- 值应对的缓解措施被描述为正面论证而不是具体措施.
+- 评审机制依赖人类的安全顾问组(安全咨询小组),独立监督有限公司
 
-### 这里没有什么教训
+### 本课不是什么 (这堂课不是什么)
 
-根据"RSP 3.0"的规定,人类公司不能遵守任何规定.这不是遵守规则的教训.无人教学没有任何强迫人类公司遵守规则.教训是用应有的具体性和怀疑态度阅读文件.扩展政策是主要公众信号边界实验室关于灾难风险姿势的发射.阅读它们是任何工作取决于边界能力的人的实际技能.
+这不是合规课程――RSP 3.0 并非非法规则,没有强制性人类规则 遵守其约束. 本课程要训练的是逐条细读,审慎质疑政策文档的能力.
 
 ```figure
 a5-rsp-ladder
 ```
 
-## 用它
+## 动手使用(使用它)
 
-`code/main.py`根据一个候选模型和一组能力测量,返回是否过过 AI R&D-4 门,所需的肯定案例部分,以及是否可以继续部署.这是故意简单的;目的是明确文件的逻辑.
+`code/main.py`实现一个小型决策引擎,模拟RSP 值评估的结构:给定候选模型和一组能力测量值,回复是否跨越AI R&D-4 值、正面论证必须包含哪些部分,以及是否可以继续部署.
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-scaling-policy-review.md`审查一个扩展政策 (人类,OpenAI,DeepMind或内部) 与3.0参考:两层结构,门,暂停承诺,独立审查.
+`outputs/skill-scaling-policy-review.md`以3.0为参照,审查扩展政策 (Anthropic、OpenAI、DeepMind或内部政策),涵盖两层结构、值、暂停承诺和独立评审──
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`确认值值评价者按照预期行为,并产生正确的肯定案例模板.
+1. 运行`code/main.py`△输入三个不同能力水平的合成模型――确认值评估器符合预期,并产生正确正面论证模板――
 
-2. 阅读RSP v3.0完整 (32页). 确定"行业范围内的推"级别中的每项承诺. 在v2中,哪些承诺将是"人类单方面"的?
+2. 完整阅读 RSP v3.0(32页)  找出所有位于全行业建议层的承诺 哪些在v2中原本属于人类单方面行动?
 
-3. 阅读SaferAI的RSP评级方法. 通过将其标题应用到文档中,重现了其1.9分数的3.0版本.哪个标题行导致了下调?
+3. 阅读SaferAI的RSP评分方法. 将其评分准则应用于文档,复现 v3.0的1.9分.
 
-4. 提议取代承诺,以保持政策的可信度,同时承认2026年基准重新扩展问题.
+4. 提出了替代承诺,既保留政策可信度,也承认2026年基准尺度调整的问题.
 
-5. 比较RSP v3.0和OpenAI准备框架 v2 (课 20). 选择一个更强大的区域.
+5. 进行比较. 各方选择一个更强的和更强的版本.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| RSP | "Anthropic's scaling policy" | Responsible Scaling Policy; v3.0 effective Feb 24, 2026 |
-| AI R&D-4 | "Research-automation threshold" | Capability to automate substantial AI research at competitive cost |
-| Affirmative case | "Safety justification" | Published argument that risks are identified and mitigations adequate |
-| Frontier Safety Roadmap | "Forward plan" | Standing document on planned safety work and expected capabilities |
-| Risk Report | "Retrospective on a model" | Standing document on observed capability and residual risk after release |
-| Two-tier mitigation | "Unilateral vs industry" | Anthropic commitments vs industry recommendations, separated |
-| Pause commitment | "2023 clause" | Explicit promise to pause training; removed in v3.0 |
-| SaferAI rating | "Independent RSP grade" | Third-party rubric; v3.0 scored 1.9 (v2 was 2.2) |
+| 负责任扩展政策（RSP） | “Anthropic 的扩展政策” | Responsible Scaling Policy；v3.0 于 2026 年 2 月 24 日生效 |
+| AI R&D-4 | “研究自动化阈值” | 以有竞争力的成本，将大量 AI 研究自动化的能力 |
+| 正面论证（Affirmative case） | “安全性论证” | 公开论证风险已被识别、缓解措施充分 |
+| 前沿安全路线图（Frontier Safety Roadmap） | “未来计划” | 持续维护的文档，描述计划中的安全工作及预期能力 |
+| 风险报告（Risk Report） | “模型回顾” | 持续维护的文档，描述发布后观察到的能力及残余风险 |
+| 两层缓解措施（Two-tier mitigation） | “单方面与行业层面” | 将 Anthropic 的承诺与行业建议分开列示 |
+| 暂停承诺（Pause commitment） | “2023 年条款” | 明确承诺暂停训练；v3.0 已删除 |
+| SaferAI 评级（SaferAI rating） | “独立 RSP 评分” | 第三方评分准则；v3.0 得分 1.9（v2 为 2.2） |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Anthropic — Responsible Scaling Policy v3.0](https://anthropic.com/responsible-scaling-policy/rsp-v3-0)全32页的政策.
-- [Anthropic — RSP v3.0 announcement](https://www.anthropic.com/news/responsible-scaling-policy-v3)从v2的变化总结.
-- [Anthropic — Frontier Safety Roadmap](https://www.anthropic.com/research/frontier-safety)从RSP3.0链接的常规文件.
-- [Anthropic — Risk Report: Claude Opus 4.6](https://www.anthropic.com/research/risk-report-claude-opus-4-6)回顾目前的边境模式.
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy)将AI研发-4与测量自主化连接起来.
+- [Anthropic — 负责任扩展政策（Responsible Scaling Policy）v3.0](https://anthropic.com/responsible-scaling-policy/rsp-v3-0) 完整的 32 页政策
+- [Anthropic — RSP v3.0 公告（announcement）](https://www.anthropic.com/news/responsible-scaling-policy-v3) 相比 v2 的变更摘要
+- [Anthropic — 前沿安全路线图（Frontier Safety Roadmap）](https://www.anthropic.com/responsible-scaling-policy/roadmap) RSP v3.0 引用的持续维护文档
+- [Anthropic — 2026 年 2 月风险报告（Risk Report: February 2026）](https://www.anthropic.com/feb-2026-risk-report)回顾报告发布时的前沿模型 克劳德·奥普斯 4.6
+- [Anthropic — 测量实际中的智能体自主性（Measuring agent autonomy in practice）](https://www.anthropic.com/research/measuring-agent-autonomy)将AI研发-4与实测自主性联系起来.

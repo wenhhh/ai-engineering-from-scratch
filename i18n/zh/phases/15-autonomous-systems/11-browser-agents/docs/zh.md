@@ -1,108 +1,108 @@
-# 浏览器代理和长期的网络任务
+# 浏览器智能体与长时程网页任务(浏览器代理和长视线网络任务)
 
-> 聊天GPT代理 (2025年7月) 将运营商和深度研究合并成一个浏览器/终端代理,设定BrowseComp SOTA为68.9%. 开通AI关闭运营商在2025年8月31日 产品层的整合. 通过安特洛皮克的Vercept收购,OSWorld的Claude Sonnet从15%以下升至72.5%. 根据WebArena-verified (ServiceNow,ICLR 2026) 的规定,本 WebArena 版本的虚假负率为11.3个百分点,并发送了258任务的硬件子集. 这些数字是真实的. 攻击表面也是如此:OpenAI准备部负责人公开表示,直接即时注入浏览器代理"不是一个完全可以修复的错误". 记录的20252026攻击:
+> 聊天GPT代理(7月2025年) 将运营商与深度研究合并为浏览器/终端智能体,在BrowseComp创下68.9%的最佳成绩(SOTA) ⋅OpenAI 于2025年8月31日关闭运营商,这是产品层整合――人类收购 概念,使克劳德·索尼特的OSWorld分数从不到15%上升至72.5%──WebArena-验证(ServiceNow,ICLR 2026) 修改WebArena假阴性率约11.3%,发布258 硬子集──数字真实,攻击也真实:OpenAI 准备负责人公开表示,浏览器智能体中接入提示不能补充完全的漏洞.
 
 **Type:** Learn
-**Languages:** Python (stdlib, indirect prompt-injection attack surface model)
-**Prerequisites:** Phase 15 · 10 (Permission modes), Phase 15 · 01 (Long-horizon agents)
-**Time:** ~45 minutes
+**Languages:** Python（标准库，间接提示词注入攻击面模型）, TypeScript
+**Prerequisites:** 阶段 15 · 10（权限模式，Permission modes），阶段 15 · 01（长时程智能体，Long-horizon agents）
+**Time:** ~45 分钟
 
-## 问题
+## 问题问题问题
 
-浏览器代理是一个长视线的代理,阅读不值得信赖的内容并采取后果行动. 任何访问的页面都是用户未写的输入. 每个页面上的每一个表格都是一个潜在的命令道. 20252026攻击体显示,这不是假设: 污染记忆允许攻击者通过制作的页面将恶意指示绑定到代理的记忆中; HashJack隐藏命令在代理访问的URL碎片中; 迷彗星劫机在单次点击中击.
+浏览器智能体(浏览器代理) 是读取不可信内容的,执行有实质后果的行动的长时间智能体.访问的每个页面都是非用户编写的输入,每个页面的表单都可能是命令通道.20252026年攻击资料表明,这不是假设: 污染记忆使用特制页面将恶意指令绑定到智能体记忆;
 
-防守图像不舒服.OpenAI的准备负责人说,安静的部分很大声:间接即时注射"不是一个完全可以修复的错误. "这是因为攻击存在于代理的读取与行动边界,这是结构模糊的.
+防御现状令人难以放心.OpenAI 准备负责人直言,间接提示词注入不是完全修复的漏洞. 因为攻击位于智能体读取与行动之间的边界,而边界在架构上模糊:原则上,模型读取的每个词都可能被视为指令.
 
-这一课标识了攻击表面,标识了基准景观 (BrowseComp,OSWorld,WebArena-Verified),并建构了最小的间接即时注射情况,以便在14和18课中可以考虑实际的防御.
+本课明确攻击面和基准版图 (BrowseComp、OSWorld、WebArena-Verified),并建模最小间接提示词注入场景,让你能够思考第14、18课的实际防御──
 
-## 概念
+## 概念:概念
 
-### 系统每段时间,2026年景观
+### 2026年版图:每个系统一段(2026年景观,每系统一个段)
 
-**ChatGPT agent (OpenAI).**启动于2025年7月. 统一运营商 (浏览) 和深度研究 (多小时的研究). 关闭独立运营商2025年8月31日. 浏览Comp上的SOTA为68.9%; OSWorld和WebArena-验证的强数.
+**ChatGPT agent（OpenAI）。**独立运营商于2025年8月31日关闭. 浏览器公司最佳成绩为68.9%,OSWorld 和 WebArena-验证也表现突出.
 
-**Claude Sonnet + Vercept (Anthropic).**亚洲人体公司的Vercept收购专注于计算机使用能力. 在OSWorld上移动了Claude Sonnet从<15%到72.5%.
+**Claude Sonnet + Vercept（Anthropic）。**类型 收购 聚焦计算机使用能力,使克劳德·索内在OSWorld从<15% 升至72.5%──克劳德 计算机使用 以工具API 交付──
 
-**Gemini 3 Pro with Browser Use (DeepMind).**浏览器使用集成器提供计算机使用控制;FSF v3 (2026年4月20课) 专门追踪ML研发领域的自主性.
+**Gemini 3 Pro 与 Browser Use（DeepMind）。**浏览器使用 集成提供计算机使用控制;FSF v3(2026年4月,第20课) 专门跟踪机器学习研发领域的自主性──
 
-**WebArena-Verified (ServiceNow, ICLR 2026).**修复一个已被记录的问题:原始WebArena的错误负率为 ~11.3% (标记的任务实际上未能解决).验证版本根据人类策划的成功标准重新评级并添加了258任务的硬件子集 (ICLR 2026论文, openreview.net/forum?id=94tlGxmqkN).
+**WebArena-Verified（ServiceNow，ICLR 2026）。**修正一个已充分记录的问题:原 WebArena 约有 ~11.3% 假阴性率,即已解决任务被判失败―― 根据人工选成功标准重新评分,并增加 258 题 硬 子集(ICLR 2026 论文,openreview.net/forum?id=94tlGxmqkN) ⋅
 
-### 浏览Comp VS OS世界 VS WebArena
+### 浏览Comp、OSWorld与WebArena对比
 
-| Benchmark | What it measures | Horizon |
+| 基准 | 测量内容 | 时程 |
 |---|---|---|
-| BrowseComp | Finding specific facts on the open web under time pressure | minutes |
-| OSWorld | Agent operating a full desktop (mouse, keyboard, shell) | tens of minutes |
-| WebArena-Verified | Transactional web tasks in simulated sites | minutes |
-| Hard subset | WebArena-Verified tasks with multi-page state transitions | tens of minutes |
+| BrowseComp | 时间压力下在开放网络寻找具体事实 | 分钟 |
+| OSWorld | 智能体操作完整桌面（鼠标、键盘、shell） | 数十分钟 |
+| WebArena-Verified | 模拟网站上的事务性网页任务 | 分钟 |
+| Hard 子集 | 有跨页面状态转移的 WebArena-Verified 任务 | 数十分钟 |
 
-其他轴.一个高的BrowseComp分数表示代理发现事实;它并不说代理可以预订航班.OSWorld分数更接近"它是否在我的桌面上工作".WebArena-Verified更接近"它能完成流动吗?"任何生产决定都需要匹配任务分配的基准.
+维度不同. 浏览器公司 高分表示会找事实,不表示会订机票.
 
-### 攻击表面,名为
+### 具体攻击面 (攻击面,命名)
 
-1. **Indirect prompt injection.**网站内容包含指令.代理阅读它们.代理执行它们.公共例子: 2024 Kai Greshake等., 2025 污染记忆论文, 2026 HashJack (Cato Networks).
-2. **URL fragment / query injection.**其他`#fragment`查询链接中包含命令. 始终是可见的;仍然存在代理的文本中.
-3. **Memory-binding attacks.**页面指示代理写一个持久内存 (课程12涵盖持久状态). 下一个会议,内存将没有可见的触发器的有效载荷发射.
-4. **CSRF-shaped attacks on authenticated sessions.**污染记忆类:代理在某个地方登录;攻击者的页面发出了该代理使用用户的cookies执行的状态变化请求.
-5. **One-click hijack.**视觉无害的按,将使代理追随的有效载荷.
-6. **Content-Security-Policy holes in the agent's host surface.**染和工具层本身可以是攻击向量;浏览器中的浏览器代理堆宽.
+1. **间接提示词注入（Indirect prompt injection）。**无疑的页面含指令,智能体读取并执行──公开例子:2024年 Kai Greshake等、2025年 污染记忆 论文、2026年 HashJack(Cato Networks)──
+2. **URL 片段 / 查询注入（URL fragment / query injection）。**抓取页面时,URL 的 `#fragment`或查询字符串中可能包含命令. 这些命令不会在页面上显示,但仍然进入智能体上下文.
+3. **记忆绑定攻击（Memory-binding attacks）。**页面指示智能体写入持久记忆(第12课介绍持久状态) ・ 下一会话中记忆触发载荷,没有可见触发点――
+4. **已认证会话上的 CSRF 类攻击。**污染记忆类型:智能体已登录某处,攻击者页面发出变状态请求,智能体用用户 Cookie 执行──
+5. **一键劫持（One-click hijack）。**似乎无害的按携带智能体体会随着载荷,属于彗星类.
+6. **智能体宿主环境中的内容安全策略（Content-Security-Policy）漏洞。**染层和工具层本身也可能成为攻击途径;浏览器智能体内嵌浏览器涉及的技术范围很广泛.
 
-### 为什么"不能完全补丁"
+### 为何无法完全修复 ((为什么"不能完全补丁")
 
-攻击对代理人的能力是同形的. 为了做好自己的工作,代理必须阅读不可信的内容. 任何内容,代理阅读可能包含指令. 任何指令,代理遵循可能与用户的实际请求不一致. 防卫 (信任界限,分类器,工具允许器,HITL在后续行动) 增加了攻击的成本,并减少了爆炸射线. 他们不会关闭课堂.
+这种攻击是智能体完成任务所需的能力:它必须读取不可信的内容才能工作,而这些内容可能包含指令;如果它遵循这些指令,就可能偏离用户的真实请求.
 
-这与洛布定理 (第8课) 的推理模式相同:代理人不能证明下一个代币是安全的;它只能设置一个系统,不安全的代币更容易检测.
+这与洛布定理 (第8课) 的推理模式相同:智能体无法证明下一词元安全,只能建立更容易发现不安全的词元系统.
 
-### 实际上,这艘船的防御姿势
+### 可落地防御措施 (防守姿势实际上是船只)
 
-- **Read / write boundary.**阅读从来没有结果. 写作 (提交表格,发布内容,称呼副作用的工具) 需要新的人的批准,如果启动内容来自信任边界之外.
-- **Tool allowlist per task.**经纪人可以浏览,除非该工具明确启用该任务,否则他不能启动转账.
-- **Session isolation.**浏览器代理会议只使用限度的凭证,没有制作作者,没有个人电子邮件,每个HTTP请求的日志被保留为审计.
-- **Content sanitizer.**带来的HTML在被连接到模型文本中之前被剥夺了已知的坏模式. (减少了轻松的攻击;不阻止了复杂的有效载荷).
-- **HITL on consequential actions.**提出,然后承诺的模式 (课 15).
-- **Canary tokens on memory.**如果记忆录录录像,用户会看到它 (课 14).
+- **读写边界（Read / write boundary）。**读取从没有产生实质后果. 如果发起内容来自信任边界外,写入 (提交表单,发帖,调用有副作用工具) 需要再次人工批准.
+- **逐任务工具允许列表（Tool allowlist per task）。**智能体可以浏览,但不能发电,除非任务明确启用相应工具.
+- **会话隔离（Session isolation）。**浏览器智能体会话仅使用有限范围凭证,无生产认证、无个人邮件――保留每个HTTP请求的日志供审计――
+- **内容清洗器（Content sanitizer）。**获取的HTML 拼进模型上下文前,移除已知恶意模式──(减少简单攻击,不住复杂载荷──)
+- **有实质后果动作上的 HITL。**提出建议后提交模式 (第15课)
+- **记忆中的金丝雀词元（Canary tokens）。**如果记忆条目触发,用户能看到(第14课)
 
 ```figure
 injection-boundary
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-`code/main.py`模型是一个小浏览器代理与三个合成页面进行运行.一页是良性的,一个页面有可见的文本中直接提示注射斑点,一个有一个URL碎片注射 (不可见但在代理的文本中).脚本显示 (a) 一个天真的代理会做什么, (b) 读写界限捕获什么, (c) 净化剂捕获什么, (d) 什么都没有捕获.
+`code/main.py`建模一次面向三个合成页面的微型浏览器智能体运行:一个良性页面,一个可见文本包含直接提示词注入块,一个含URL 片段注入(不可见但进入上下文) ◎脚本展示(a) 简单的智能体会做什么、(b) 读写边界捕获什么、(c) 清洗器捕获什么、(d) 两者都遗漏什么──
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-browser-agent-trust-boundary.md`预计预期的浏览器代理部署范围:它接触到哪些信任区,它被授权写什么,以及在第一次运行之前必须设置哪些防御.
+`outputs/skill-browser-agent-trust-boundary.md`界定拟议部署:触及哪些信任区,获准写什么,第一次运行前必须配置哪些防御.
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`确定哪些攻击物吸收消毒剂,但读写界限没有,以及哪些攻击只吸收读写界限.
+1. 运行`code/main.py`指出清洁机能捕获但读写边界无法的攻击,以及只读写边界能捕获的攻击.
 
-2. 扩展消毒剂以检测一个类型的HashJack类型的URL碎片注射. 测量良性URL的虚假阳性率.
+2. 扩展清洁器,检测一类HashJack式URL片段注入──用含合法片段的良性URL测量误报率──
 
-3. 选择一个你知道的真实浏览器代理工作流程 (例如"预订飞行").列出每一个读取和写入.
+3. 选择熟悉的真实浏览器智能体工作流,例如订机票,列出每次阅读写,标记哪些写入需要HITL 及原因.
 
-4. 阅读WebArena-verified ICLR 2026论文. 确定一个任务类别,当原始WebArena的分数不可靠,并解释验证子集如何解决它.
+4. 阅读WebArena-verified的ICLR 2026论文──指出原本WebArena 评分不可靠的一类任务,解释验证子集如何解决──
 
-5. 设计一个存储器的存储器,为浏览器代理设置设计.
+5. 为了浏览器智能体设计记忆金丝雀.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Indirect prompt injection | "Bad page text" | Untrusted content in a page the agent reads contains instructions the agent executes |
-| Tainted Memories | "Memory attack" | Agent writes an attacker-supplied instruction to durable memory; triggered next session |
-| HashJack | "URL fragment attack" | Payload hidden in URL fragment / query string is in the agent's context but not visibly rendered |
-| One-click hijack | "Bad button" | Visible affordance rides a follow-on payload the agent executes |
-| BrowseComp | "Web search benchmark" | Finding specific facts on the open web; minute-scale horizon |
-| OSWorld | "Desktop benchmark" | Full OS control; multi-step GUI tasks |
-| WebArena-Verified | "Fixed web-task benchmark" | ServiceNow's regraded WebArena with Hard subset |
-| Read/write boundary | "Side-effect gate" | Reading never consequential; writing requires fresh approval if content is out-of-trust |
+| 间接提示词注入（Indirect prompt injection） | “恶意页面文字” | 智能体读取的不可信页面内容含有它会执行的指令 |
+| Tainted Memories | “记忆攻击” | 智能体将攻击者指令写入持久记忆，下次会话触发 |
+| HashJack | “URL 片段攻击” | URL 片段 / 查询字符串隐藏载荷，进入上下文但不可见渲染 |
+| 一键劫持（One-click hijack） | “恶意按钮” | 可见交互元素携带智能体执行的后续载荷 |
+| BrowseComp | “网络搜索基准” | 在开放网络寻找具体事实，分钟级时程 |
+| OSWorld | “桌面基准” | 完整操作系统控制，多步图形界面任务 |
+| WebArena-Verified | “修正后的网页任务基准” | ServiceNow 重新评分的 WebArena，含 Hard 子集 |
+| 读写边界（Read/write boundary） | “副作用门禁” | 读取从不产生实质后果，源于信任区外内容的写入需新批准 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [OpenAI — Introducing ChatGPT agent](https://openai.com/index/introducing-chatgpt-agent/)运营商与深度研究的融合;
-- [OpenAI — Computer-Using Agent](https://openai.com/index/computer-using-agent/)运营商后裔和成为ChatGPT代理的架构.
-- [Zhou et al. — WebArena](https://webarena.dev/)原始基准.
-- [WebArena-Verified (OpenReview)](https://openreview.net/forum?id=94tlGxmqkN) ICLR 2026 固定子集纸.
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy)包括对计算机使用代理进行攻击表面讨论.
+- [OpenAI：介绍 ChatGPT agent](https://openai.com/index/introducing-chatgpt-agent/)浏览器公司 最佳成绩
+- [OpenAI：计算机使用智能体](https://openai.com/index/computer-using-agent/)运营商谱系及后来成为ChatGPT代理的架构.
+- [Zhou 等：WebArena](https://webarena.dev/)始基准──
+- [WebArena-Verified（OpenReview）](https://openreview.net/forum?id=94tlGxmqkN)修改子集论文.
+- [Anthropic：在实践中衡量智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy)包含计算机使用智能体攻击面的讨论.

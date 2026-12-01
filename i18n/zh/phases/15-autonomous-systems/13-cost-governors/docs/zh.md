@@ -1,106 +1,106 @@
-# 行动预算,反复上限和成本管理
+# 动作预算、代上限与成本控制器(行动预算,反复上限和成本管理者)
 
-> 平均平均的电子商务代理人每月的LLM成本从$1,200 to $据了解,在微软的代理管理工具包 (2026年4月2日) 中,微软的代理管理工具包编码了对此类类的防御:`max_tokens`根据"每任务代币和美元预算,每天/月限,反复限,级别模型路由,即时缓存,文本窗口,HITL检查点对昂贵的行动,杀死开关在预算违规时.安тропо克的Cloed Code Agent SDK在不同的名称下发送相同的原始化. 财务速度限制 例如在10分钟内切断访问量>50美元 捕获循环比月限更快.
+> 电商智能体启动订单跟踪技能,月度LLM 成本从$1,200 跳至 $4,800──这不是定价错误,而是智能体找到新的循环并持续花钱──微软代理管理工具包(2026年4月2日) 将这种类型的防御规范化:每请求`max_tokens`、每任务词元与美元预算、每天/月上限、代上限、分层模型路由、提示词缓存、上下文窗口化、昂贵动作上的HITL 检查点、超预算紧急停止。人类克劳德代码代理SDK 以不同名称提供同类机制──财务速度限制(金融速度限制),例如10分钟超过 >$50 即切断访问,比月度上更快捕获循环──
 
 **Type:** Learn
-**Languages:** Python (stdlib, layered cost-governor simulator)
-**Prerequisites:** Phase 15 · 10 (Permission modes), Phase 15 · 12 (Durable execution)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，分层成本控制器模拟器）, TypeScript
+**Prerequisites:** 阶段 15 · 10（权限模式，Permission modes），阶段 15 · 12（持久执行，Durable execution）
+**Time:** ~60 分钟
 
-## 问题
+## 问题问题问题
 
-专有代理人每次都花费了真钱.聊天机器人的坏输出是坏答案;代理人的坏循环是账单.业界记录的失败模式的术语是"拒绝钱包"
+自主智能体每轮都花真钱. 机器人糟糕输出是一回复糟糕,智能体糟糕循环是一单账单. 业界将这种失效模式称为钱包拒绝服务.
 
-解决方案不是一个数字.它是一个不同时间尺度和细节性的限制堆:每次请求,每次任务,每小时,每天,每月.一个设计好的堆在几分钟内捕获了逃跑循环,几个小时内缓慢泄漏,并在一天内释放了坏东西.当代理长视线和自主时,同样的堆保持了预算.
+解决方案不是设定一个数值,而是设置不同时间尺度和粒度的多层限制:每个请求,每个任务,每小时,每天,每月.
 
-这是一个工程课程:数学是微不足道的,学科是团队失败的地方.下面的限制列表都在微软代理管理工具包或人类克劳德代码代理SDK文件中命名.
+这是工程课:数学简单,团队失败在执行纪律. 下列限制都见于微软代理管理工具包或人类克劳德代码代理SDK文档.
 
-## 概念
+## 概念:概念
 
-### 成本管理者堆
+### 成本控制器(成本管理者堆)
 
-1. **`max_tokens` per request.**简单,防止任何一个电话发出无限的完成.
-2. **Per-task token budget.**在整个运行中,不要超过N代币.
-3. **Per-task dollar budget.**像代币一样,但用货币.`max_budget_usd`在"克劳德代码"中.
-4. **Per-tool call cap.**超过N`WebFetch`电话,N`shell_exec`电话等等
-5. **Iteration cap (`max_turns`).**总代理循环反复;防止无限的推理循环.
-6. **Per-minute / per-hour / per-day / per-month cap.**窗,在不同的时间尺度上发现泄漏.
-7. **Financial velocity limit.**举个例子,如果10分钟内支出超过50美元, 切断访问.
-8. **Tiered model routing.**默认的较小模型;只有当分类器判断任务授权时,升级到更大的模型.
-9. **Prompt caching.**系统快速和稳定的语境存储在供应商缓存中;重发的代币成本接近零.
-10. **Context windowing.**缩小/总结,以保持活跃的背景低于门值;直接降低代币成本.
-11. **HITL checkpoints on expensive actions.**在一个已知昂贵的操作 (长时间的工具调用,大量下载,昂贵的模型升级) 之前,需要人体的触摸.
-12. **Kill switch on budget breach.**任何封顶火灾时会停止会议.封顶记录,需要单独的重新启用路径.
+1. **每请求 `max_tokens`。**简单直接,防止单次调用产生无限长补全.
+2. **每任务词元预算。**整次运行不超过N 词元,到上限硬停止.
+3. **每任务美元预算。**与元预算相同,但使用货币计量;`max_budget_usd`,我知道.
+4. **每工具调用上限。**最多 N 次`WebFetch`,我没有什么.`shell_exec`其他
+5. **迭代上限（`max_turns`）。**限制智能体循环总代数,防止无限推理循环.
+6. **每分钟 / 每小时 / 每日 / 每月上限。**滚动窗口,在不同时间尺度捕获泄漏.
+7. **财务速率限制。**10分钟花费超过50美元,断断访问,在月度上限触发前捕获循环烧钱.
+8. **分层模型路由（Tiered model routing）。**默认小模型,只在分类器认为任务需要升级大模型.
+9. **提示词缓存（Prompt caching）。**系统提示词和稳定上下文存于服务商缓存,重发词元成本接近零.
+10. **上下文窗口化（Context windowing）。**通过缩写/摘要将活跃上下文保持在值下,直接降低词元成本.
+11. **昂贵动作上的 HITL 检查点。**已知昂贵动作前,如长工具调用,大下载,高价模型升级,要求人类点击确认.
+12. **预算超限紧急停止。**任一上限触发,会话停止;记录上限,并要求独立重新启动路径──
 
-### 为什么堆,没有一个帽子
+### 为什么需要而不是单一上限 ((为什么堆,不是一个帽子)
 
-单个月限只能在钱包消失后捕获逃跑代理.每次请求的单个限量在会议水平上捕获什么都不了.不同故障模式需要不同的时间尺度:
+单一月度上限只能在钱包耗尽后捕获失控智能体;单请求上限不能捕获会话级问题――不同失效模式需要不同的时间尺度:
 
-- **Runaway loop**速度限制被捕.
-- **Slow leak**据报道,每天的每天工作量均为2倍.
-- **Bad release**(新版本使用5x代币):按每周/月限被捕.
-- **Legitimate surge**(实际需求,不是错误): 通过清晰的日日日限被捕.
+- **失控循环**鱼的捕获率有限
+- **缓慢泄漏**预期为2x:由每日上限捕获.
+- **有问题的发布**(新版本使用5x词元):由每周 / 每月上限捕获──
+- **合理激增**由于小时/日上限捕获,附清晰日志──
 
-### 带预算表面
+### 运行框架预算接口(一个利用预算表面)
 
-克劳德代码代理SDK揭示 (公开文件):
+克劳德代码代理 SDK 公开文档提供:
 
-- `max_turns`    
-- `max_budget_usd`美元上限; 违规的会期堕胎.
-- `allowed_tools`现在,`disallowed_tools`工具和.
-- 在使用工具之前,按定制计算成本的点.
+- `max_turns`代上限.
+- `max_budget_usd`美元上限,超限停止会话.
+- `allowed_tools`现在,`disallowed_tools`工具允许与拒绝列表
+- 工具使用前的子,用于自定义成本核算.
 
-结合使用许可模式的梯子 (课10).`autoMode`没有会议`max_budget_usd`无政府自主化. 人类明确地设置自动模式需要预算控制; 类别符是对成本直角的.
+这些限制应与权限阶梯 (第10课)结合使用. 未设置.`max_budget_usd`的`autoMode`会议,会在缺少预算约束的情况下自行运行.
 
-### 欧盟人工智能法,OWASP代理前十名
+### 欧盟人工智能法案与OWASP代理前十名
 
-微软的代理管理工具包涵盖了OWASP代理排名前十的要求和欧盟人工智能法第14条 (人力监督) 要求.
+微软代理管理工具包 覆盖OWASP代理排名前十和欧盟人工监督法第14条 要求――面向欧盟的生产部署,日志与上限执行不是可选项――
 
-### 观察到的$1,200 → $4,800 个案例
+### 已观察到的$1,200 → $4,800 案例$1,200 → $4,800 个案例)
 
-微软文件中的真实情况:一个电子商务代理, 工具允许代理在每次会议中进行调查. 没有循环检测. 没有工具帽子. 没有预警,每周增长. 解决方案是每种工具的顶加上每天的增长报警. 这是一个模板:每一个新工具表面都是新的潜在循环;每一个新工具都需要自己的封顶和自己的警报.
+微软文件中的真实案例:电商智能体增加工具后,月成本增加到原来的四倍.工具允许它在每次会议轮询订单状态下进行无循环检查.无每工具上限.无周比增长警报.修改是每工具上限加上每天增长警报.这是通用模板:每个新增工具面积都是潜在的新循环,每个新工具都需要自己的上限和告警.
 
 ```figure
 cost-governor-stack
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-`code/main.py`模拟的代理在一些转折后漂浮到投票循环中; 层级的堆在速度窗口内抓住它,而单个月的盖顶直到几天后才会发射.
+`code/main.py`模拟无分层成本控制器运行.智能体几轮后漂移到轮询循环中;分层在速度窗口内捕获它,而单一层次的上限仅需要几天后触发.
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-agent-budget-audit.md`审计拟定部署代理人的成本管理层,并标记缺失层次.
+`outputs/skill-agent-budget-audit.md`审计拟议部署的成本控制器,标记缺失层次
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`现在,禁用速度限制,然后测量代理在代代代 cap 抓住它之前"花多少钱".
+1. 运行`code/main.py`△确认轮询轨迹中速率限制先于代上限触发,再禁用速率限制,测量代上限捕获前费多少──
 
-2. 设计一个浏览器代理的工具封顶套件 (教训11).哪个工具需要最紧的封顶?哪个工具可以无限地运行,没有风险?
+2. 为浏览器智能体 第十一课) 设计每种工具的上限.
 
-3. 阅读微软代理管理工具包文件.列出每个封顶类型的工具包名称.将每个工具包地图到故障模式中的一个 (运行循环,缓慢泄漏,错误释放,冲动).
+3. 阅读微软代理管理工具包 文档,列出每种上限,映射到失控循环,缓慢泄漏,有问题发布,增长之一.
 
-4. 设置   价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格: 价格:`max_budget_usd`根据你的点估计,为 2x 证明了.
+4. 为了实现实际任务的整个夜间无人值运行估计成本,例如对仓库中的50个问题进行分类和初步处理.`max_budget_usd`设为点估计的2x,并解释为什么采用2x.
 
-5. 克劳德·科德的`max_budget_usd`设计一个补充速度限制,你会执行外部.什么会触发切断,以及重新启动看起来像什么?
+5. 克劳德代码的`max_budget_usd`按会话累计成本触发. 设计外部补充速度限制:什么触发切断,如何重新启动?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Denial of Wallet | "Runaway bill" | Agent loop generating spend with no cap to stop it |
-| max_tokens | "Per-request cap" | Ceiling on a single completion's size |
-| max_turns | "Iteration cap" | Ceiling on agent loop iterations in a session |
-| max_budget_usd | "Dollar kill switch" | Session cost cap; aborts on breach |
-| Velocity limit | "Rate cap" | Limit on spend per short window (e.g., $50 / 10 min) |
-| Tiered routing | "Small model first" | Cheap model default; escalate only when classifier warrants |
-| Prompt caching | "Cached system prompt" | Provider-side cache reduces re-send token cost to near zero |
-| HITL checkpoint | "Human approval gate" | Human tap required before expensive action |
+| 钱包拒绝服务（Denial of Wallet） | “失控账单” | 智能体循环产生花费，没有上限阻止 |
+| max_tokens | “每请求上限” | 单次补全大小上限 |
+| max_turns | “迭代上限” | 会话内智能体循环迭代上限 |
+| max_budget_usd | “美元紧急停止开关” | 会话成本上限，超限中止 |
+| 速率限制（Velocity limit） | “速率上限” | 短窗口花费限制，例如 $50 / 10 分钟 |
+| 分层路由（Tiered routing） | “小模型优先” | 默认廉价模型，仅分类器认为需要时升级 |
+| 提示词缓存（Prompt caching） | “缓存系统提示词” | 服务商缓存使重发词元成本接近零 |
+| HITL 检查点（HITL checkpoint） | “人工批准门禁” | 昂贵动作前需人类点击 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Anthropic Claude Code Agent SDK — agent loop and budgets](https://code.claude.com/docs/en/agent-sdk/agent-loop) `max_turns`现在`max_budget_usd`工具的使用者.
-- [Microsoft Agent Framework — human-in-the-loop and governance](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop)成本管理员检查站.
-- [Anthropic — Claude Managed Agents overview](https://platform.claude.com/docs/en/managed-agents/overview)供应商成本控制.
-- [Anthropic — Prompt caching (Claude API docs)](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)缓存机械.
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy)长视野代理人的成本配置.
+- [Anthropic Claude Code Agent SDK：智能体循环与预算](https://code.claude.com/docs/en/agent-sdk/agent-loop)其他:`max_turns`,我知道.`max_budget_usd`、工具允许列表――
+- [Microsoft Agent Framework：人在回路与治理](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop)成本控制器检查点――
+- [Anthropic：Claude Managed Agents 概览](https://platform.claude.com/docs/en/managed-agents/overview)服务商侧成本控制
+- [Anthropic：提示词缓存（Claude API 文档）](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)缓存机械
+- [Anthropic：在实践中衡量智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy)长时程智能体成本特征

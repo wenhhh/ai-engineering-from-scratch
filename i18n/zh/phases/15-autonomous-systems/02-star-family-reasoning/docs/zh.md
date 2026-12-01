@@ -1,112 +1,112 @@
-#  静静   自学推理
+# ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 
-> 只有一个小的自我改善循环, 模型会产生一个思想链, 保持那些答案的正确答案, 这就是STAR. 通过V-STaR添加验证器,因此推断时间选择更好. 静静的STAR推出了合理性到每一个标志. 这三种都能. 循环保存了任何偶然的快捷方式,
+> 最小的自我改进循环位于推理基础上 (Rationale) 内:模型生成思维链,保留得到正确答案的链,再在这些链上微调――这就是STaR──V-STaR 增加验证器,改善推理时的选择──静静的STaR 将推理根据下沉到每个词元──三者都是有效的,但都不是魔法:巧合得到正确答案的捷径也会被循环保留──
 
 **Type:** Learn
-**Languages:** Python (stdlib, bootstrap-loop simulator)
-**Prerequisites:** Phase 13 · 01-03 (Reasoning and CoT), Phase 15 · 01 (long-horizon framing)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript（标准库，自举循环模拟器）
+**Prerequisites:** 阶段 13 · 01-03（推理与思维链，Reasoning and CoT），阶段 15 · 01（长时程智能体的背景，long-horizon framing）
+**Time:** ~60 分钟
 
-## 问题
+## 问题问题问题
 
-让一个模型学习理性,最简单的方式是收集人类写的理性痕迹.
+教模型推理的直接方法是收集人类编写的推理轨迹.
 
-问:如果模型写出自己的理性,并根据已知答案评分它们呢?
+基于自学推理器,自学推理器,自学推理器,Zelikman等,2022年提出了一个问题:能否让模型自行生成推理依据,再对照已知答案进行评分?其循环如下:
 
-1. 试试一个推理跟答案.
-2. 如果最后的答案是正确的,
-3. 细节调整了保存的痕迹.
-4. 复制.
+1. 采样一条推理轨迹及答案.
+2. 最终答案是正确的,则保留轨迹.
+3. 在保留轨迹上微调.
+4. 复制
 
-虽然GSM8K和CommonsenseQA都没有新的人类注释,但循环有内置偏见:任何产生正确答案的逻辑都保留,无论逻辑本身是否是正确的.V-STaR (Hosseini等人,2024) 与学术验证器补丁;Quiet-STaR (Zelikman等人,2024) 将这个想法概括为特定的内部逻辑.
+它确实有效:无需新增人工标记,GSM8K和 CommonsenseQA的表现都提高了.但循环存在内在偏差:只要得到正确答案,推理依据就被保留,不管推理本身是否合理.
 
-## 概念
+## 概念:概念
 
-### 启动了什么工作
+### 通过"自举"的结果,
 
-开始从一个有点弱的推理能力的基础模型. 在每个训练问题上,取一个推理加答案. 如果答案匹配标签,保持 (问题,推理,答案) 三倍. 细节调整模型在保持的集. 重复.
+从较弱的推理能力的基础模型中,对每个训练问题采用推理依据和答案.
 
-模型如果永远无法解决问题,循环就无法学习.**rationalization**对于模型失败的问题,注入正确的答案作为提示,然后重新提示模型产生导致它的合理性.
+一个变化很重要:如果模型永远不对某个问题回答,循环就无法从中学习.**事后合理化（Rationalization）**对于失败的问题,将正确答案注入为提示,重新要求模型生成通往该答案的推理依据.
 
-结果在原始论文 (Zelikman等人, 2022):GPT-J基模型通过重复STaR轮流从5.8%提高到10.7%通过合理化约5个百分点绝对.在 CommonsenseQA上,STaR训练的GPT-J 6B达到72.5%,与精细调整的GPT-3 175B (~73%) 相比.
+原论文(Zelikman等,2022年) 的结果:通过多轮带合理化的STaR,GPT-J基础模型在 GSM8K上升从5.8% 提高到10.7%,绝对提高约5个百分点──在 CommonsenseQA上,STaR 训练的GPT-J 6B 达到72.5%,接近过微调的GPT-3 175B (约73%);后者大约30x,并使用人工标记的推理基础训练──
 
-### 通过DPO训练验证员
+### 通过 DPO 训练验证器训练一个验证器
 
-霍塞尼等人 (2024) 观察到这些也是数据:每对 (rationale, "这是正确的") 都可以训练验证器.他们使用直接偏好优化对正确和不正确的解决方案构建排名器.在推断时,取样N理性,选择验证器的最佳选择.
+通过" 推理依据"", 推理依据"", 是否正确"的数据,他们对正确和错误解答同时使用直接偏好优化,直接偏好优化,DPO),构建排序器,
 
-报告的特拉值:在GSM8K和MATH上,比以前的自我改进基线上+4至+17个百分点,大部分收益来自使用验证器进行推断时间选择而不是进行额外的发电机细节调整.
+报告的增益:相比前 Self-改进基线,GSM8K 和 MATH 提高 +4 到 +17个百分点;大部分收益来自验证器进行推理时选择,而不是进一步微调生成器.
 
-### 静态STAR:每代币的内部理性
+### 静静:逐词元内部推理依据 (按代币内部理性)
 
-泽利克曼等人问:如果模型在每个代币位置上学习生成一个短的内部理性,而不仅仅是问题和答案之间呢?静静的STaR训练模型在每个预测代币之前发出隐藏的"想法",然后通过学习的权重将意识预测与基线预测混合.
+泽利克曼等 (Zelickman等) 问:如果模型不仅在问题与答案之间,而是在每个词元位置学习生成短小的内部推理基础上,会怎样?
 
-结果:Mistral 7B在 GSM8K 上从5.9%提高到10.9%, CommonsenseQA 提高了36.3%到47.2%,没有具体任务的细节调整.该模型学会了"什么时候思考"硬代币得到更长的内部理性;简单代币几乎没有.
+结果:无需针对特定任务微调,Mistral 7B的零样本(零射击) GSM8K的成绩从5.9% 提高到10.9%, CommonsenseQA上从 36.3% 提高到47.2%──这些都是绝对数值上的提升──模型学会了何时思考:遇到较难预测的词元时,先生成长基于内部推理;遇到容易预测的词元时,则几乎不会产生──
 
-### 为什么三个人都担心安全
+### 三者为何有共同的安全隐患
 
-通过错误的推理来达到正确的答案,利用快捷方式,猜测或使用非通用模式,得到积极的加强.在分布式问题上,快捷方式工作.在分布式问题上,它默默地打破.
+三种方法都将最终答案视为梯度信号.通过错误推理,以正确答案为基础,例如使用捷径,猜测或不可普遍化的模式,将得到正确强化.
 
-验证器通过学习对理性进行排名来缓解,但验证器受训在同一标签组上.它可以学习更喜欢格式良好的错误推理,而不是诚实的不确定性.更安全的设计是将STaR类型的数据结合 (a) 过程监督的奖励模型 (奖励中介步骤,而不仅仅是答案) 和 (b) 持续的OOD评估,破坏简单的快捷方式.
+通过学习推理根据排序缓解问题,但它使用相同的标签训练,可能会偏爱漂亮的格式错误推理,而不是诚实的不确定性. 更安全的设计是将STaR类数据结合以下两个:
 
-### 进行比较
+### 对比 (比较)
 
-| Method | Training signal | Inference cost | Data waste | Known failure mode |
+| 方法 | 训练信号 | 推理成本 | 数据浪费 | 已知失效模式 |
 |---|---|---|---|---|
-| STaR | keep (rationale, answer) if correct | 1x | discards all incorrect rationales | shortcut rationales |
-| STaR + rationalization | above + correct-answer hinted retries | 1x | less | rationalized rationales may be implausible |
-| V-STaR | STaR + DPO verifier from both classes | Nx (best-of-N) | minimal | verifier can reinforce confident wrongness |
-| Quiet-STaR | per-token rationale + mixing weight | 1.5-3x | minimal | still answer-conditioned gradient |
+| STaR | 正确则保留（推理依据、答案） | 1x | 丢弃所有错误推理依据 | 捷径推理依据 |
+| STaR + 合理化 | 上述机制 + 提示正确答案后重试 | 1x | 较少 | 合理化依据可能不可信 |
+| V-STaR | STaR + 用两类数据训练的 DPO 验证器 | Nx（best-of-N） | 很少 | 验证器可能强化自信的错误 |
+| Quiet-STaR | 逐词元推理依据 + 混合权重 | 1.5-3x | 很少 | 仍是以答案为条件的梯度 |
 
-### 在2026年堆中,
+### 在2026年技术中的位置 (在2026年堆中)
 
-塔尔已经老了. 但这种模式在2025年至2026年, 对于可验证的数学问题 (DeepSeek-R1,Kimi-k1.5,o1) 的RL是STaR的答案条件梯度信号,扩大. 过程奖励模型 (Lightman等人,2023年;OpenAI的"让我们一步一步验证") 是过程监督的替代方案. 编程程序评估器,而不是标签. 达尔文·戈德机器 (课4) 是特工架子本身的STaR.
+史塔尔已经不新,但其模式在2025-2026年反复出现. 在可验证数学问题上强化学习 (如深度搜索R1、基米-k1.5、o1),就是放大后的史塔尔答案梯度信号――过程奖励模型 (如Lightman 等,2023;OpenAI的让我们逐步验证) 是过程监督替代方案――AlphaEvolve (第3课) 是面向代码的史塔尔,以程序评估器替代标签――达尔文·戈德尔机器 (第4课) 是面向智能体框架本身的史塔尔.
 
-了解STaR使所有这些点击. 它是最小可行的自我改进循环.
+了解STaR,这些方法就能通过起来.
 
 ```figure
 reflection-loop
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-`code/main.py`在玩具算术任务上运行模拟的STaR循环.
+`code/main.py`在玩具算术任务上运行模拟STaR循环.
 
-- 精度如何超越杆弹.
-- 模拟器包括一个"惰"的理性类, 40% 的时间得到了正确的答案,但很糟糕地概括.
-- 如何帮助推断,但不能完全剪除训练中引入的快捷方式.
+- 准确率如何随着轮次上升而上升.
+- 捷径如何混入:模拟器包含偷推理依据类,40%的时间能对,但泛化很差.
+- 验证器 (V-STaR 风格) 如何在推理中提供帮助,却不能完全清除在训练中引入的捷径──
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-star-loop-reviewer.md`在训练之前,它可以帮助你审核一个提出的自学推理管道.
+`outputs/skill-star-loop-reviewer.md`帮助你在投入训练之前审计拟议的自学推理流水线.
 
-## 运动
+## 练习(练习)
 
-1. 运行模拟器. 设置快捷径频率为零,然后为0.4. 虽然两个运行之间的最终精度差异多大,但它们都在训练分布上达到90%以上?
+1. 运行模拟器,将捷径频率先设为零,再设为0.4――两次运行在训练分布上的准确率都达到>90%,最终准确率差多多多?
 
-2. 添加一个持续的OOD测试到模拟器中.从不同的分布中绘制问题,并评估在分发中和OOD组中启动的模型.量化差距.
+2. 给模拟器增加留下的OOD测试――从不同分布抽取问题,在分布内和OOD集合上评估后的模型,量化差距――
 
-3. 阅读"静静的TAR"论文 (arXiv:2403.09629) 第3节.
+3. 阅读 Quiet-STaR 论文(arXiv:2403.09629) 第3节──分别用三句话解释思考结束词元与混合权重头──
 
-4. 比较STaR的保持如果正确的过器与一个由过程监督的替代品,以独立奖励每个合理步骤. 确定标签成本差异和可行的质量差异.
+4. 对于STaR的回应,即保留器和独立奖励的每一个推理步骤的过程监督方案,指出标签成本差异和可能的质量差异.
 
-5. 设计一个评估,它会在部署的模型中捕获快捷方式理性. 它不必是完美的它必须打破一个STaR循环强化最简单的快捷方式.
+5. 设计一种能够捕获部署模型捷径推理基础的评估――不一定完美,但必须能够打破STaR循环会强化最简单的捷径――
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| STaR | "Self-Taught Reasoner" | Fine-tune on model-generated rationales that land correct answers; repeat |
-| Rationalization | "Hinted retry" | Inject the correct answer and re-prompt for a rationale on problems the base model fails |
-| V-STaR | "Verifier STaR" | DPO-train a verifier on both correct and incorrect rationales, use it for inference-time selection |
-| Quiet-STaR | "Per-token rationales" | Generate hidden thoughts at every token position; mix with baseline prediction |
-| Answer-conditioned gradient | "Outcome-based signal" | The training loop rewards final answers, not reasoning steps |
-| Process reward model | "Step-level verifier" | Reward model trained on per-step correctness, not outcome — contrasts with STaR |
-| Shortcut rationale | "Right answer, wrong reasoning" | A rationale that reaches the label via a non-generalizing pattern; STaR keeps these |
+| STaR | “自学推理器（Self-Taught Reasoner）” | 在模型生成且得到正确答案的推理依据上微调，反复进行 |
+| 事后合理化（Rationalization） | “提示后重试” | 对基础模型失败的问题注入正确答案，重新提示生成推理依据 |
+| V-STaR | “验证器 STaR” | 在正确和错误推理依据上用 DPO 训练验证器，用于推理时选择 |
+| Quiet-STaR | “逐词元推理依据” | 在每个词元位置生成隐藏想法，与基线预测混合 |
+| 答案条件梯度（Answer-conditioned gradient） | “基于结果的信号” | 训练循环奖励最终答案，而非推理步骤 |
+| 过程奖励模型（Process reward model） | “步骤级验证器” | 按每步正确性而非最终结果训练的奖励模型，与 STaR 相对 |
+| 捷径推理依据（Shortcut rationale） | “答案对，推理错” | 通过不可泛化的模式得到标签的推理依据；STaR 会保留它们 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Zelikman et al. (2022). STaR: Bootstrapping Reasoning With Reasoning](https://arxiv.org/abs/2203.14465)原始的纸.
-- [Hosseini et al. (2024). V-STaR: Training Verifiers for Self-Taught Reasoners](https://arxiv.org/abs/2402.06457)为推断时间选择添加了DPO验证器.
-- [Zelikman et al. (2024). Quiet-STaR: Language Models Can Teach Themselves to Think Before Speaking](https://arxiv.org/abs/2403.09629)每代币的内部理性.
-- [Lightman et al. (2023). Let's Verify Step by Step](https://arxiv.org/abs/2305.20050)过程奖励模型,替代梯度信号.
-- [DeepSeek-R1 paper (arXiv:2501.12948)](https://arxiv.org/abs/2501.12948)                                                                                                                                                                                                                                                              
+- [Zelikman 等（2022）：STaR，用推理自举推理](https://arxiv.org/abs/2203.14465)关于""的文章
+- [Hosseini 等（2024）：V-STaR，为自学推理器训练验证器](https://arxiv.org/abs/2402.06457)增加DPO验证器进行推理时选择.
+- [Zelikman 等（2024）：Quiet-STaR，语言模型能教自己先想后说](https://arxiv.org/abs/2403.09629)根据:逐词元内部推理依据
+- [Lightman 等（2023）：让我们逐步验证](https://arxiv.org/abs/2305.20050)过程奖励模型,即另一种梯度信号.
+- [DeepSeek-R1 论文（arXiv:2501.12948）](https://arxiv.org/abs/2501.12948)通过实验任务进行强化学习,将STaR扩大到前沿模型训练.

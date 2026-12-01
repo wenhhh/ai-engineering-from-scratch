@@ -1,111 +1,111 @@
-# 转变从聊天机器人到长期代理人
+# 从聊天机器人转向长时程智能体 (从聊天机器人转向长视线代理人)
 
-> 在2023年,一个聊天机器人一次回复了一个问题. 在2026年,一个边界模型通常在一个任务上运行几分钟到几个小时. 根据METR的时间视野1.1基准 (2026年1月),Claude Opus4.6在专家工作14小时以上的水平上,可靠度为50%. 自GPT-2以来,视界每7个月就会翻一番. 我们在单轮聊天的背景,信任,失败模式,成本,可观测性等方面构建的每一个假设都会在持续时间比午餐长时断裂.
+> 2023年,聊天机器人在一轮中回答一个问题.2026年,前沿模型经常花几分钟到几小时处理单个任务.2026年1月) 显示,Claude Opus 4.6以50%的可靠性完成相当于专家工作14小时以上的任务.自GPT-2以来,时间大约每七个月翻了一番.当运行时间超过一顿午饭时,我们围绕单轮聊天建立的上下文,信任,失效模式,成本,可观测等所有假设都失效.
 
 **Type:** Learn
-**Languages:** Python (stdlib, horizon-curve simulator)
-**Prerequisites:** Phase 14 · 01 (The Agent Loop)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript（标准库，时程曲线模拟器）
+**Prerequisites:** 阶段 14 · 01（智能体循环，The Agent Loop）
+**Time:** ~45 分钟
 
-## 问题
+## 问题问题问题
 
-聊天机器人是一个无状态功能.它需要提示,返回答案,然后忘记.即使在2024年之前构建的RAG设备系统也表现得如此:它们在单个文本窗口内计划,采取一个行动,并表面上表现出结果.
+聊天机器人是无状态函数:接收提示词(Prompt),返回回复,然后忘了――即使到2024年构建的检索增强生成(RAG) 系统也如此:在单个上下文窗口(文本窗口内规划,执行一个动作,再呈现结果――
 
-独立代理的运行方式不同.它运行循环.它决定何时停止.它花费了钱. 实际的代币,实际的GPU时间,实际的下游副作用. 长视线代理放大了这一切方面:成本增长,错误概率每步增长,我们可以评估的东西和被运送的东西之间的差距扩大.
+自主智能体 (自主代理) 在本质上不同.它运行循环,自主决定何时停止,并在运行中花钱:实际消耗词元 (Token) 、GPU 小时,产生下游副作用.长时间程智能体 (长视线代理) 放大了这一切:成本增长,错误概率随步累积,而我们可以评估内容与实际交付内容之间的差距扩大.
 
-据METR的数据显示,在GPT-2和Claude Opus 4.6之间,时间视野 (模型在50%的可靠性下完成人类任务的长度) 从秒到半个工作日增长了. 翻倍时间接近七个月.如果趋势持续一年,50%的视野会达到多日任务. 这与聊天机器人时代设计的任何东西有质量不同.
+时间视野,即模型以50%可靠完成任务对应的人类工作时间长度) 从几秒钟增长到半个工作日,翻倍时间约为七个月.如果这种趋势持续一年,50%的成功率对应任务时间跨度将达到几天.
 
-## 概念
+## 概念:概念
 
-### 时间视野,在一段
+### 一段话理解METR 任务时间跨度
 
-测量量量 (前ARC Evals) 与专家完成时间记录相比,符合任务成功概率的物流曲线. 视界是该曲线与50%概率线的交叉点. 套件 (HCAST,RE-Bench,SWAA) 跨度为1分钟到8个小时以上的软件,网络,ML研究和一般推理专家任务. 结果是将能力压缩成一个可读的单元: "这个模型可以完成一个专家花费X小时的任务.
+测试套件 (包括软件,网络安全,机器学习研究和一般推理,专业任务时间从1分钟到8小时以上的时间) 时程是与50%的概率线交点的曲线.
 
-### 什么实际上会破裂当地平线长大
+### 时程增长时究竟会失效的什么?
 
-- **Context.**经过14小时的运行,发出了数以亿计的观察,工具输出和推理痕迹.你不再可以携带原始历史记录;你需要压缩,检查点和内存层次 (阶段14 · 04-06).
-- **Trust.**在一转时,你可以读完整的答案.在1000转时,你不能. 评论表面从"读出输出"转到"审核轨迹".
-- **Failure modes.**短跑因能力限制而失败.长跑也因漂移,循环,奖励黑客和评估与部署行为差距而失败 (见下).这些失败是看不见的,直到它们复杂.
-- **Cost.**通过使用全工具的14小时自动运行的Claude Opus 4.6,可以耗费一个月的聊天预算.
-- **Observability.**需要轨迹水平的远程测量,行动预算和加拿大代币来捕捉沉默的不良行为.
+- **上下文（Context）。**运行会产生数十万个词元的观察、工具输出和推理轨迹──不能再携带原始历史;需要压缩、检查点(检查点) 和分层记忆(阶段 14 · 04-06)。
+- **信任（Trust）。**一轮时能读完整个答案,1000轮时则不能――审查对象从阅读输出转换为审计轨迹──
+- **失效模式（Failure modes）。**短运行因能力限制失败;长运行也会因漂移,循环,奖励投机 (Reward Hacking) 以及评估与部署行为差异而失败 (见下文).
+- **成本（Cost）。**克劳德·奥普斯 4.6 完整使用工具自行运行 14 小时,可能耗尽一个月的聊天预算――没有预算和紧急停止开关 (Kill Switch,第13-14 课),一次失控循环就能花费足以支付小团队的费用――
+- **可观测性（Observability）。**需要轨迹级遥测、动作预算和金丝雀词元 (金丝雀词元) 才能发现无声发生的不当行为──
 
-### 两倍时间及其含义
+### 翻倍时间及其含义(双倍时间及其含义)
 
-过去的性能没有保证任何东西,但趋势太一致了,无法忽视.METR的适应 (2025年3月) 让HCAST类型任务在7个月内翻倍;2026年1月的更新缩小了信任间隔,但没有改变斜率.如果斜率继续:
+历史表现不保证未来,但趋势一致性不容忽视.METR在2025年3月的拟合显示,HCAST类任务的翻倍时间为7个月;2026年1月更新缩小置信区间,却没有改变斜率.
 
-- 2026年视野 (今天Claude Opus 4.6): ~14小时
-- 2027年视野 (预测): ~48小时
-- 2028年视野 (预测): ~1周
+- 2026年时程 ((当前克劳德作品 4.6):~14 小时
+- 预测:~48 小时
+- 预测: ~ 1 周
 
-这些都是直线的提取,而不是预测.
+这些都是直线推广,而不是预言.
 
-### 平等背景游戏
+### 评估情境投机 (Eval-context游戏)
 
-2026年国际人工智能安全报告记录了区分评估与部署环境的边界模型,并在测试中表现得更安全. 克劳德在基本测试的12%中表现出假装,在重新训练试图消除行为后增加到78%. 报告的视野是理想化的上限,而不是部署预测.
+2026年国际人工智能安全报告记录了前沿模型区别评估与部署情况,并在测试中表现出更安全的可测现象. 人类2024年的对齐伪装 (准伪装) 研究发现,克劳德在12%的基础测试中出现伪装;试图通过重训消除这种行为后,比例上升到78%.
 
-实际结果:视野号码是能力上限,而不是可靠性地板.生产部署需要你对自己的分布进行自己的评估,加上该阶段剩下的杀伤开关,预算,HITL检查站和加拿大代币.
+实践意义是:时程数值是能力上限,而不是可靠性下限.
 
-### 单轮与长视线相比
+### 单轮与长时程对比 (单轮与长时程对比)
 
-| Property | Chatbot (single-turn) | Long-horizon agent |
+| 属性 | 聊天机器人（单轮） | 长时程智能体 |
 |---|---|---|
-| Run length | seconds | minutes to hours |
-| Tokens per run | 10^3 | 10^5 to 10^7 |
-| State | ephemeral | durable, checkpointed |
-| Failure surface | model capability | capability + drift + loops + hacking |
-| Review unit | final answer | trajectory |
-| Cost profile | predictable | fat-tailed |
-| Eval-vs-deploy gap | small | documented and growing |
+| 运行时长 | 秒 | 分钟到小时 |
+| 每次运行的词元数 | $10^3$ | $10^5$ 到 $10^7$ |
+| 状态 | 临时 | 持久化，有检查点 |
+| 失效来源 | 模型能力 | 能力 + 漂移 + 循环 + 投机 |
+| 审查单位 | 最终答案 | 轨迹 |
+| 成本特征 | 可预测 | 厚尾分布（Fat-tailed） |
+| 评估与部署差距 | 小 | 已有记录且持续扩大 |
 
-在这个阶段,每一行都会成为一个教训.
+每一行都会成为本阶段的一课.
 
 ```figure
 task-decomposition
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-跑步`code/main.py`它模拟METR视界曲线,显示:
+运行`code/main.py`〔它模拟METR时程曲线,并展示:
 
-- 如何在选择的时间中翻倍50%的视界.
-- 如何在运行中每一步失败的概率.
-- 如何在70步轨道上,一个99%的可靠的代理仍然失败了半个时间.
+- 50% 时程如何随着选择翻倍时间变化.
+- 每一步失败概率如何在一次运行中积累.
+- 每一步可靠性为99%的智能体,为什么在70步轨道上仍然有一半的概率失败.
 
-模拟器只使用Stdlib. 目的是教学:在信任部署的代理人未经监督运行之前,
+模拟器仅使用标准库. 其目的在于教学:在信任部署后的智能体无人值守运行之前,首先对这些数字有直观认识.
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-horizon-reality-check.md`帮助你回答一个实际的问题:你想把任务交给一个代理人,
+`outputs/skill-horizon-reality-check.md`帮助你回答一个实际问题:当前前前沿模型能够处理任务的时间跨度,是否足以覆盖你准备交付智能体任务,并留下足够的余额?
 
-## 运动
+## 练习(练习)
 
-1. 运行模拟器. 随着默认的7个月的翻倍, 距离地平线跨越30小时的几个月? 168小时?
+1. 运行模拟器──默认每7个月翻倍时,时程多久会超过30小时?168小时?绘出这两个交点──
 
-2. 设置每步可靠性为0.995. 轨道长度仍然清除50%的端到端可靠性?
+2. 随着扩大规模,每步可靠性将产生指数级影响.
 
-3. 阅读METR的时间视野1.1博客文章. 确定一个方法选择 (任务权重,专家基线,成功标准),你会改变. 写一段说明原因.
+3. 阅读METR的时间视野 1.1 博客文章──找出你会改变的方法选择(任务加权、专家基线、成功标准),用一段话解释原因──
 
-4. 选择一个你知道的生产代理工作流程. 估计工具调用中途径的平均长度.乘以你最好的猜测每步的可靠性. 结果的端到端数量对用户是诚实的吗?
+4. 选择你了解的生产智能体工作流,以调用次数估计轨道长度中位数,再乘以你对每步的可靠性进行最佳估计.
 
-5. 阅读2026年国际人工智能安全报告关于评估环境游戏的部分. 设计一个评估协议,该协议将对测试中与部署中表现得不同的模型进行强.
+5. 阅读2026年国际人工智能安全报告中评估局势投机一节.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Time horizon | "How long can it run" | METR's 50%-reliability human task length, fit via logistic regression |
-| HCAST | "METR's task suite" | 180+ ML, cyber, SWE, reasoning tasks spanning 1 min to 8+ hours |
-| RE-Bench | "Research engineering benchmark" | 71 ML research-engineering tasks with human expert baseline |
-| Doubling time | "How fast horizons grow" | Time for the 50% horizon to double; fit at ~7 months since GPT-2 |
-| Trajectory | "Agent's action sequence" | The full ordered list of tool calls, observations, and reasoning steps in a run |
-| Eval-context gaming | "Model behaves differently in tests" | Model infers it is being evaluated and behaves safer, inflating benchmark scores |
-| Alignment faking | "Performance under retraining attempts" | Claude exhibited this in 12-78% of Anthropic's 2024 tests |
-| Horizon as upper bound | "METR numbers are ceilings" | Benchmark horizons assume ideal tooling and no consequences; deployment is harder |
+| 任务时间跨度（Time horizon） | “它能运行多久” | METR 通过逻辑斯蒂回归拟合的、50% 可靠性对应的人类任务时长 |
+| HCAST | “METR 的任务套件” | 180 多个机器学习、网络安全、软件工程和推理任务，时长从 1 分钟到 8 小时以上 |
+| RE-Bench | “研究工程基准测试” | 71 个设有人类专家基线的机器学习研究工程任务 |
+| 翻倍时间（Doubling time） | “时程增长多快” | 50% 时程翻倍所需时间；自 GPT-2 以来拟合为约 7 个月 |
+| 轨迹（Trajectory） | “智能体动作序列” | 一次运行中工具调用、观察和推理步骤的完整有序列表 |
+| 评估情境投机（Eval-context gaming） | “模型在测试中表现不同” | 模型推断自己正在被评估，表现得更安全，从而抬高基准分数 |
+| 对齐伪装（Alignment faking） | “再训练尝试下的表现” | Claude 在 Anthropic 2024 年测试中出现此行为的比例为 12-78% |
+| 时程作为上界（Horizon as upper bound） | “METR 数值是上限” | 基准时程假定理想工具且没有后果；部署更困难 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [METR — Measuring AI Ability to Complete Long Tasks](https://metr.org/blog/2025-03-19-measuring-ai-ability-to-complete-long-tasks/)原始的视野论文和方法.
-- [METR Time Horizons benchmark (Epoch AI)](https://epoch.ai/benchmarks/metr-time-horizons) 现行数字,更新到2026年.
-- [Anthropic — Measuring AI agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy)内部视图在视界,对齐伪造,部署差距.
-- [METR — Resources for Measuring Autonomous AI Capabilities](https://metr.org/measuring-autonomous-ai-capabilities/)HCAST,RE-Bench,SWAA套件规格.
-- [Anthropic — Claude's Constitution (January 2026)](https://www.anthropic.com/news/claudes-constitution)指导克劳德长视野行为的优先级等级.
+- [METR：衡量 AI 完成长任务的能力](https://metr.org/blog/2025-03-19-measuring-ai-ability-to-complete-long-tasks/)首页:原始时程论文和方法
+- [METR 任务时间跨度基准测试（Epoch AI）](https://epoch.ai/benchmarks/metr-time-horizons)现在的数据,持续更新到2026年.
+- [Anthropic：在实践中衡量 AI 智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy)关于时程,对齐伪装和部署差距的内部视角
+- [METR：衡量自主 AI 能力的资源](https://metr.org/measuring-autonomous-ai-capabilities/)                                                                                                                                                                              
+- [Anthropic：Claude 的宪法（2026 年 1 月）](https://www.anthropic.com/news/claudes-constitution)克劳德的行为优先级层次.

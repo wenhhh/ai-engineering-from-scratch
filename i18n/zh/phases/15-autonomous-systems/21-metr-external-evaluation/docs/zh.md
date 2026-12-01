@@ -1,119 +1,119 @@
-# 时间水平和外部能力评估
+#  METR 时间跨度与外部能力评估(METR时间视野和外部能力评估)
 
-> 根据该报告,该公司的资产在该地区的总额为1%. 他们的时间视野1.1基准 (2026年1月) 符合任务成功概率与专家人类完成时间的物流曲线;50%概率的交叉定义了模型的时间视野. 20252026的参与集包括GPT-5.1,GPT-5.1-Codex-Max和原型监测评估 (监测器可以捕获侧任务;可以逃避代理). 基准套件:HCAST (180+ML,网络,SWE,推理任务; 1分钟到8+小时),RE-Bench (71ML的研究工程任务与专家基线),SWAA. 诚实的说明:METR测量是理想化的,没有人,没有实际的后果, 时间视野是上限,而不是部署预测.
+> 基于METR (原 ARC Evals) 于2023年12月起成为独立的501 (c) 3) 非营利组织.其时间跨度.时间视野1.1基准.2026年1月) 对任务成功概率与人类完成时间的关系进行逻辑曲线拟合.成功概率为50%的交点定义了模型的时间跨度.2025年2026年合作评估包括GPT-5.1、GPT-5.1-Codex-Max,以及监控评估监控能力是否发现支任务;智能体能规范规范监控) 基准课程包括:HCAST 多机器学习网络180分钟的计算机工程团队不是安全任务;时间从1小时到8小时以上的计算机-Bench71项目之间的研究,研究项目之间的学习能力,研究,研究和研究的基础设施的基础设施,没有实质性差异,有所参与的记录,也需要实质性差距.
 
 **Type:** Learn
-**Languages:** Python (stdlib, logistic-fit horizon estimator)
-**Prerequisites:** Phase 15 · 01 (Long-horizon agents), Phase 15 · 19 (RSP)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，逻辑斯蒂拟合时间跨度估计器）, TypeScript
+**Prerequisites:** 阶段 15 · 01（长时程智能体，Long-horizon agents），阶段 15 · 19（负责任扩展政策，RSP）
+**Time:** 约 60 分钟
 
-## 问题
+## 问题问题问题
 
-规模化政策 (课时19,20),只能与它们所指的测量一样有用. "AI R&D-4门"和"长距离自主化"在政策散文中定义;只有当特定评估产生特定数字时,它们才会被执行.
+扩展政策的实用性取决于其引用的测量是否有用.
 
- METR是20242026外部评估组织,它已经定义了许多这些数字. 他们评估边界模型通常在发布前,在NDA下与实验室,然后发布方法. 时间视野1.1基准 (2026年1月) 是他们的标题文物:一个单个尺度,将能力压缩成一个可读的单位 ("这个模型可以完成一个专家在50%的可靠性下花费X小时的任务").
+在2024年2026年间,许多此类测量指标由外部评估组织定义为METR.该组织评估前沿模型,通常在模型发布前,在实验室签署密密码协议的情况下进行,然后公开评估方法.时间跨度1.1基准 (时间跨度1.1.26年1月) 是其代表性的成果:用一个标量,将能力概括为人们容易理解的度量.
 
-课程部分是关于方法 (如何计算一个视界) 和部分是解释 (为什么视界是一个上限,而不是部署预测).这两个技能都属于一起.一个了解视界是如何适合的团队,比一个只看到"14小时"在幻灯片上的团队更难以用一个糟糕的供应商声称来欺骗.
+本课的一部分讲解方法 (如何计算时间跨度),另一部分讲解阅读 (为什么时间跨度是上界,而不是部署表现预测) 两项技能应一起掌握.
 
-## 概念
+## 概念:概念
 
-### 计量背景
+### 背景 (METR背景)
 
-- 成立于2023年12月 (前ARC Evals,分成独立的501 ((c) ((3)).
-- 范围:评估边界模型的自主能力,通常是预发布.
-- 合作实验室:人类学,OpenAI (多项参与 2025~2026).
-- 值得注意的成果:时间视野1.0 (2025年3月),时间视野1.1 (2026年1月),原型监测评估.
+- 成立时间:2023 年 12 月(原 ARC Evals,拆分为独立的 501 (c) 3) 非营利组织) 👇
+- 范围:评估前沿模型的自主能力,通常在发布前进行.
+- 合作实验室:人类、OpenAI(20252026年有多次合作评估) 👇
+- 代表性交付物:时间跨度 1.0(2025年 3 月) 时间跨度 1.1(2026年 1 月) 监控评估原型。
 
-### 时间视野适合
+### 时间跨度拟合 (时间视界合适)
 
-方法 (来自METR博客和论文):
+方法(依据METR 博客和论文):
 
-1. 收集一个分钟到小时的专家完成时间的任务套件. 目前的套件:HCAST (180多项任务),RE-Bench (71项任务),SWAA.
-2. 运行模型在每个任务;记录成功或失败.
-3. 按物流曲线:P(成功) 作为专家完成时间的函数.
-4. 视界是专家时间,P成功=0.5.
+1. 收集一套任务,覆盖专家完成时间从分钟级到小时级的范围──当前套件:HCAST(180多项任务)、RE-Bench(71项任务)、SWAA──
+2. 让模型运行每项任务,记录成功或失败.
+3. 拟合逻辑斯蒂曲线(物流曲线):将 $P(\text{success})$表示为$\log(\text{expert completion time})$的函数.
+4. 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果:
 
-逻辑适应的形状是正确的,因为能力通常与任务难度的关系越来越高,接近平原.50%点是选择 (10%,90%);METR在详细的论文中报告多个门值,但以50%领先,因为它是最直观的.
+逻辑的形状是合适的,因为能力和任务难度通常呈现成长和逐渐趋向于平台关系.
 
-### 2026年1月的数字
+### 2026 年 1 月的数据 (月 2026 年的数字)
 
-按时间视野1.1:
+根据时间跨度1.1:
 
-- 克劳德·奥普斯 4.6: 时间视野 1.1 (2026年1月) 起,可靠度为50%~14小时.
-- 在HCAST类型任务中,翻倍时间:TIME Horizon 1.1 (1月2026) 报告的2023后的适应时间为 ~4.3个月 (130.8天);TIME Horizon 1.0 的全 20192025适应时间为 ~7个月,并与2023后的数字一起报告在TH1.1中.
+- 克劳德·奥普斯 4.6:截至时间跨度 1.1(2026年1月),在50%可靠性下约为14小时.
+- 时间跨度1.1 (HCAST类任务的翻倍时间:时间跨度1.1(2026年1月) 报告的2023年后数据合并结果约为4.3个月130.8天);约7个月这个数字来自时间跨度1.0对2019年2025年完整数据合并,TH1.1将其与2023年后数字合并报告.
 
-它们被引用在安特罗皮克的RSP v3.0 (课 19) 和DeepMind的FSF v3 (课 20) 中作为值评估的测量之一.
+这些就是阶段 15 其余课程引用的具体数字――人类RSP v3.0 (第19课) 和深思维FSF v3 (第20课) 将它们作为值评估所依赖的测量之一――
 
-### 标准套餐
+### 基准套件 (基准套件)
 
-- **HCAST**专家时间:1分钟至8小时以上. 视野数后的主要套件.
-- **RE-Bench**测量模型是否能够完成符合AI研发4门的ML研发工作.
-- **SWAA**:较短的任务;可用于定位地平线曲线的低端.
+- **HCAST**跨度:专家耗时从1分钟到8小时以上.
+- **RE-Bench**测量模型能否完成与AI R&D-4 值相关的类型机器学习研发工作.
+- **SWAA**简短的任务;有助于定制时间跨度曲线的低端.
 
-### 试机监测评估
+### 监控评估原型(原型监测评估)
 
-20252026 METR工作包括监测和评估原型:监测器能否捕获执行侧任务的模型 (除了操作员要求的外),能否使代理人逃避监测器.这些直接提供OpenAI PF v2中的"破坏保障措施"类别和DeepMind FSF v3 (课程20) 中的欺骗性对准监测.
+监控器能否发现模型正在执行旁支任务 (操作员要求之外的事情);智能体能能否规避监控器――这些评估直接服务于OpenAI PF2的破坏防护措施类别,以及DeepMind FSF v3的欺诈对齐监控类别.
 
-### 为什么地平线是上限
+### 为什么时间跨度是上界 ((为什么地平线是上界)
 
-- **Idealized tooling**模型的标准任务为模型提供了清洁的工具和格式化数据.
-- **No real consequences**实际部署有不可逆转的风险.
-- **Eval-context gaming**课1:模型在测试中表现不一样. 2026年国际人工智能安全报告实验性地记录了这一点.
-- **No legitimate user variance**实际用户生成模糊,依赖环境的请求.
+- **理想化的工具条件（Idealized tooling）**基本任务为模型提供规范的工具环境和良好的数据形式.
+- **没有真实后果（No real consequences）**实际部署将带来不可逆的后果.
+- **评估情境投机（Eval-context gaming）**报告报告使用实证记录这一现象.
+- **未涵盖真实用户请求的差异（No legitimate user variance）**实际用户则会提出含糊,依赖下文的请求.
 
-发展水平是有利条件下能力上限. 部署可靠性是不同的数量,较低,团队必须测量自己的分布才能知道它.
+时间跨度在有利条件下是能力上限的.部署可靠性是另一个较低的数字.团队必须测量自己的任务分布,才能知道它是多少.
 
-### 外部评估者案件
+### 外部评估的理由 (外部评估者案件)
 
-内部实验室有动机优化报告的指标,外部评估是重要的.METR的独立性  501 ((c) 3) 具有声明的方法和同行审查的论文是结构减轻.单独的减轻不够 (实验室仍然控制METR看到的),但它严格比没有外部评估更好.
+外部评估是很重要的,因为实验室内部有动机优化自己报告的指标.METR的独立性,即作为501 ((c) 3) 非营利组织的方法,公开声明以及经过同行评审的论文,是一种结构性缓解措施.
 
-### 如何在实践中使用视界数字
+### 实践中如何使用时间跨度数字 (如何实践中使用视界数字)
 
-- **As a capability filter**:如果模型的视野远低于拟议任务的专业时间,请不要自动运送 (Lesson 1'技能文件).
-- **As a trend indicator**双倍时间告诉你,即使没有新的减轻措施,当前的做法将保持安全的时间.
-- **As a prior**根据您的任务分配,工具质量和部署环境,调整.
+- **作为能力筛选条件**模型的时间跨度远低于拟议任务所需的专家时间,请不要自主上线.
+- **作为趋势指标**现在的做法还能持续很长一段时间.
+- **作为先验**根据你的任务分布,工具质量和部署情况应调整.
 
 ```figure
 a5-horizon-fit
 ```
 
-## 用它
+## 动手使用(使用它)
 
-`code/main.py`根据合成结果集,执行任务成功与专家时间的物流性适应.报告50%的视界 (METR的标题),10%的视界 (保守),90%的视界 (乐观).还展示了评估环境游戏人工膨胀时成功率发生什么变化.
+`code/main.py`给定一组合成结果,对任务成功率与$\log(\text{expert time})$报告50% 时间跨度 (METR) 的主要指标) ,10% 时间跨度 (保守) 和90% 时间跨度 (乐观) 也显示,当评估投机人为升高的成功率时,结果会发生什么变化.
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-horizon-interpretation.md`审查出售商的视野索赔,并对基准索赔与部署现实进行差距分析.
+`outputs/skill-horizon-interpretation.md`审查供应商的时间跨度声明,并分析基准声明与部署现实之间的差距.
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`现在将任务时间格格分减半,视野是否有意义地估计变化?
+1. 运行`code/main.py`△确认拟合的50%的时间跨度与合成数据的真实值一致.
 
-2. 阅读METR的时间视野1.1博客文章. 确定可靠性最高和最低的具体任务. 解释为什么存在差距.
+2. 阅读METR的时间跨度 1.1 博文――找出最可靠和最低的具体任务,并解释为什么存在这种差距――
 
-3. 阅读METR的"测量自主人工智能能力"资源.列出HCAST任务类别.选择一个类别,你会对生产任务进行更重的权重,并证明为什么.
+3. 阅读METR的测量自主AI能力资源――列出HCAST的任务类别――选择一个你将在生产任务中赋予更高权重的类别,并说明理由――
 
-4. 引入评估背景游戏到模拟器中:将失败任务的20%转换为成功. 报告新的视野. 这接近20%的游戏率对观察到的数量做什么.
+4. 在模拟器中引入评估情况投机:将约20%的失败任务转换为成功.
 
-5. 设计一个内部视野评估,以您自己的 bug 后备表或代表性任务集. 描述数据收集,合适性和输出告诉您的内容. 进行METR 数字比较.
+5. 使用您自己的待定缺陷列表或代表性任务组,设计内部时间跨度评估.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| METR | "External evaluator" | ex-ARC Evals; independent 501(c)(3) since Dec 2023 |
-| Time Horizon | "Capability measure" | Expert task length at 50% reliability, from logistic fit |
-| HCAST | "METR's main suite" | 180+ tasks spanning 1 min to 8+ hours |
-| RE-Bench | "Research engineering" | 71 ML research-engineering tasks with human baseline |
-| SWAA | "Short-task suite" | Calibrates the low end of the horizon curve |
-| Doubling time | "Growth rate" | Time for the 50% horizon to double; ~7 months per HCAST |
-| Eval-context gaming | "Model behaves differently" | Documented behavior gap between tests and deployment |
-| Upper bound | "Horizon is a ceiling" | Benchmark horizon > deployment reliability under load |
+| METR | “外部评估方” | 原 ARC Evals；自 2023 年 12 月起为独立 501(c)(3) 非营利组织 |
+| 时间跨度（Time Horizon） | “能力度量” | 由逻辑斯蒂拟合得到、50% 可靠性下对应的专家任务时长 |
+| HCAST | “METR 的主要套件” | 180 多项任务，跨度从 1 分钟到 8 小时以上 |
+| RE-Bench | “研究工程” | 71 项机器学习研究工程任务，带人类基线 |
+| SWAA | “短任务套件” | 校准时间跨度曲线的低端 |
+| 翻倍时间（Doubling time） | “增长率” | 50% 时间跨度翻倍所需时间；按 HCAST 约为 7 个月 |
+| 评估情境投机（Eval-context gaming） | “模型表现不同” | 已有记录的测试与部署之间的行为差距 |
+| 上界（Upper bound） | “时间跨度是上限” | 基准时间跨度 > 负载下的部署可靠性 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [METR — Resources for Measuring Autonomous AI Capabilities](https://metr.org/measuring-autonomous-ai-capabilities/) HCAST,RE-Bench,SWAA规格.
-- [METR — Measuring AI Ability to Complete Long Tasks](https://metr.org/blog/2025-03-19-measuring-ai-ability-to-complete-long-tasks/)原始的视界纸.
-- [METR — Time Horizon 1.1 (January 2026)](https://metr.org/research/)目前的数字和方法.
-- [Epoch AI — METR Time Horizons benchmark](https://epoch.ai/benchmarks/metr-time-horizons) 现场追踪.
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy)对METR测量的内部观点.
+- [METR — 测量自主 AI 能力的资源（Resources for Measuring Autonomous AI Capabilities）](https://metr.org/measuring-autonomous-ai-capabilities/) HCAST、RE-Bench、SWAA 规范──
+- [METR — 测量 AI 完成长任务的能力（Measuring AI Ability to Complete Long Tasks）](https://metr.org/blog/2025-03-19-measuring-ai-ability-to-complete-long-tasks/)最初的时间跨度论文
+- [METR — 时间跨度 1.1（Time Horizon 1.1，2026 年 1 月）](https://metr.org/research/) 当前数字与方法――
+- [Epoch AI — METR 时间跨度基准（Time Horizons benchmark）](https://epoch.ai/benchmarks/metr-time-horizons) 实时跟踪――
+- [Anthropic — 测量实际中的智能体自主性（Measuring agent autonomy in practice）](https://www.anthropic.com/research/measuring-agent-autonomy) 从实验室内部视角看METR的测量

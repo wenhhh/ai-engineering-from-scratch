@@ -1,116 +1,116 @@
-# 长期经营的后台代理人:持续执行
+# 长时间后台智能体:持久执行(长期经营后台代理:持久执行)
 
-> 生产长视线代理不运行`while True`每次LLM电话都会变成一个检查点,重试和重播的活动. Temporal的OpenAI Agents SDK集成完成了2026年3月.Claude Code Routines (Anthropic) 运行定期的Claude Code调用,而没有持续的本地过程.会议暂停了人输入,生存部署,并从最新的检查点重启.`thread_id`后面是旧模式工作流程配套,其中有一个新的输入:LLM称其为非确定性活动,必须在恢复时进行确定性重演.
+> 长时间的智能体,不是靠一个人.`while True`循环持续运行. 每次LLM调用都被封装为支持检查点,重试和重放活动. 活动. 临时的OpenAI代理SDK 集成于2026年3月正式全面可用.`thread_id`对于重复的关键是最新检查点. 这些更容易使用的接口背后,是工作流编排 (工作流编排) 的成熟模式;新增的只是 LLM 调用这种不确定性活动,结果必须在恢复时重放以确定的方式.
 
 **Type:** Learn
-**Languages:** Python (stdlib, minimal durable-execution state machine)
-**Prerequisites:** Phase 15 · 10 (Permission modes), Phase 15 · 01 (Long-horizon agents)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，最小持久执行状态机）, TypeScript
+**Prerequisites:** 阶段 15 · 10（权限模式，Permission modes），阶段 15 · 01（长时程智能体，Long-horizon agents）
+**Time:** ~60 分钟
 
-## 问题
+## 问题问题问题
 
-想象一下,一个经纪人运行四个小时,他打电话给三个工具,两个次向用户发出提示,四十次进行LLM电话.
+设想智能体运行四小时,调用三个工具,两次询问用户,发出四十次LLM调用.
 
-- 在一个天真的人中`while True`循环:一切都丢失了.运行从零开始.三个工具调用 (具有真正的副作用) 再次执行.用户再次被要求进行已经批准的东西.40次LLM调用被重新收费.
-- 通过持久执行:从最近的检查点恢复运行.已经完成的活动不会重新执行;其结果从持久日志中重播.用户不会重新批准已经批准的东西.已经做出的LLM电话不会重新收费.
+- 朴素`while True`循环:全部丢失,从头开始重新启动. 有真实副作用的三个工具调用再次执行,用户再次批准已批准事项,四十次 LLM 调用再次计费.
+- 持久执行(持久执行):从最近检查点恢复──已完成活动不重执行,而从持久日志重放结果──用户不重批准,已完成 LLM 调用不重计费──
 
-这就是十年前的工作流动引擎 (Temporal,Cadence,Uber的Cherami) 的模式. 新的是,LLM电话现在是一种活动,不确定性,昂贵,有副作用,
+这正是工作流引擎十年来交付的模式. 新处在LLM调用成为一种活动:不确定,昂贵,有副作用,并且自然适应该模式.
 
-课程的主题是:长视野可靠性衰退 (METR观察到"35分钟的降低"成功率与视野相差别下降).耐用执行使运行时间比可靠性配置文件更长,这是一个安全失败的新方法,如果设计是正确的,如果设计是错误的,则是不安全的.
+本课始终围绕一个问题:任务持续越来越长,可靠性越来越低.METR 观察到35分钟退化现象,成功率随着任务时间跨度近似按二次关系下降.持久执行使智能体能够运行更长,甚至超过其可靠性所能支的时间.
 
-## 概念
+## 概念:概念
 
-### 活动,工作流程和重播
+### 活动、工作流与重放 (活动,工作流和重放)
 
-- **Workflow**定义活动序列,分支,等待.必须是确定性的,以便可以从事件日志中重播而不会出现意外的分歧.
-- **Activity**任何活动都会被记录在其输入和输出中. 任何活动都会被记录在其输入和输出中.
-- **Event log**工作过程中,每一个活动都开始,完成,失败,重新尝试,每一个工作流决定都会被记录.
-- **Replay**:在恢复时,工作流代码从开始重新运行;已经完成的每个活动都会返回记录结果,而不需要重新执行.
+- **工作流（Workflow）**确定性编排代码,定义活动的执行顺序,分支和等待条件.
+- **活动（Activity）**无确定性,可能失败的工作单元,如LLM调用,工具调用,文件写入,HTTP 请求,记录每个活动输入和完成后输出.
+- **事件日志（Event log）**记录每次活动开始,完成,失败,重试以及每次工作流决策.
+- **重放（Replay）**恢复时工作流代码从头重跑;已完成的活动直接返回日志结果,不重执行;仅实际运行未完成的活动──
 
-这与React重新呈现虚拟DOM或Git从 commit 中重建一个工作树的形状相同.
+这与 React 面向虚拟DOM重建,或 Git 提交重建工作树形态相同.编排器的确定性让持久性成本低廉.
 
-### 为什么LLM电话符合模式
+### 士调用为何适配(为什么士调用符合模式)
 
-招聘法师:
-- 不确定性 (温度 > 0;即使在模型版本中温度 0 波动).
-- 价格昂贵 (金钱和延迟).
-- 潜在失败 (利率限制,时间限制).
-- 副作用 (如果使用工具).
+调用 LLM具有以下特点:
+- 结果不确定(温度 > 0;即使温度为 0,不同模型版本的结果也可能变化)。
+- 成本高(既有费用,也有延迟) 』
+- 可能失败 (触发速率限制或超时)
+- 可能产生副作用 (在调用工具时)
 
-包装每一次LLM电话作为一个活动,让你重新尝试,
+通过每次LLM调用包装为活动,获得指数退试,跨重启检查点和可重调试轨迹.
 
-### 通过键键的检查点`thread_id`
+### 以 `thread_id`为键的检查点(通过线_id键键的检查点)
 
-长度图,微软代理框架,云飞耐用对象和克劳德代码程序都以相同的API形状相结合:`thread_id`(或相当于) 标识了会议;每个状态转换仍然存在后端 (PostgreSQL默认, dev 的 SQLite,缓存的 Redis); 恢复阅读了最新的检查点.
+长度图,微软代理框架,云耐用物体,Claude代码程序都与相同的API形态相似:`thread_id`或等价标识确定会话,每次状态转移持久化到后端,默认 PostgreSQL,开发用SQLite,缓存用Redis),恢复读取最新检查点.
 
-后端选择是重要的:
+后端选择很重要:
 
-- **PostgreSQL**长期使用,可查询,可以使用.
-- **SQLite**: 只有本地服务器; 输出数据在主机中.
-- **Redis**:快速但短暂,除非配置AOF/快照.
-- **Cloudflare Durable Objects**透明分布;使用独特的钥匙进行范围;持续数小时至数周.
+- **PostgreSQL**支持持久化和查询,重新部署后数据仍然保留;是LangGraph的默认选择.
+- **SQLite**仅用于本地开发,转移到其他主机时会丢失原主机上的数据.
+- **Redis**快速,但未配置 AOF/快照时是临时的.
+- **Cloudflare Durable Objects**透明分布式,以唯一的关键界限范围,存续数小时到数周.
 
-### 人类输入作为一流的状态
+### 人工输入作为一等状态 (作为一等状态)
 
-提出后承诺 (课 15) 需要持续的"等待人"状态.工作流动暂停,外部队列将待定请求保留,批准从那个点开始.没有持续性,这是最好的努力;它将在一夜之间获得批准,工作流程将在早上开始.
+提出后的建议. 提出后的建议. 提出后的建议. 提出后的建议. 提出后的建议. 提出后的建议.
 
-### 降解时间35分钟
+### 现在,我们在一个地方,
 
-测量剂类别的每种类别都显示了持续运行35分钟以上的可靠性衰退. 两倍任务时间大约是四倍的失败率. 耐用执行不会解决这个问题,它允许您运行时间超过可靠性配置文件的支持. 安全模式是将耐用性与重新进入时需要新增HITL的检查站结合起来,以及预算杀死开关 (课 13) 限制了整个计算,不管墙钟时间如何.
+测量测量测量量量量每类智能体在持续运行超过 ~35分钟后,可靠性都会下降.任务时间翻倍,失败率大约变为四倍. 持续运行无法解决这一问题,只是让智能体能够运行到其可靠性不足以支付的时间. 更安全的做法是:设置检查点在持续执行基础上,要求恢复执行时重新获得人工确认.
 
-### 当持续执行是错误的答案
+### 何时持久执行不是正确答案 ((当持久执行是错误的答案)
 
-- 没有人投入的运行时间短于几分钟.
-- 严格仅阅读信息.
-- 要求在一个背景窗口内进行端到端的任务 (某些推理任务;一些一次性生成).
+- 短短几分钟,没有人工输入的运行,开销 > 收益.
+- 严格只读的信息检查.
+- 正确性要求在单个上下文窗口内端到端完成任务,例如某些推理任务一次性生成.
 
 ```figure
 memory-consolidation
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-`code/main.py`在 stdlib Python 中实现了最小耐用执行引擎. 它支持:
+`code/main.py`用Python 标准库实现最小持久执行引擎,支持:
 
-- `@activity`装饰器记录输入和输出到一个JSON事件日志.
-- 工作流程函数,将活动进行序列.
-- `run_or_replay(workflow, event_log)`功能可以重复完成的活动,而不会再执行它们.
+- `@activity`装饰器,将输入输出记录到JSON事件日志.
+- 串联活动工作流函数──
+- `run_or_replay(workflow, event_log)`函数,重放已完成活动而不重执行――
 
-驾驶员模拟了三项活动工作流程,在半途中崩,并显示 (a) 一个简单的重复尝试,
+驱动程序模拟三活动工作流,中途崩,展示 a) 简单重试重新执行全部活动,与 b) 重放只运行缺失活动对比.
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-durable-execution-review.md`审查拟议的长期代理部署以确定有效的持续执行形式:活动,确定性,检查点后台,人力输入状态和HITL在恢复政策.
+`outputs/skill-durable-execution-review.md`审查拟议长时间智能体部署是否具有正确持久执行形式:活动、确定性、检查点后端、人工输入状态、恢复时HITL 策略──
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`观察无明的重复试验和重复执行数量的差异. 改变崩点,并显示重复数量相应的变化.
+1. 运行`code/main.py`观察简单重试与重放活动执行次数差异改变崩点,展示重放次数相应变化
 
-2. 转换玩具机器使用`thread_id`模拟两个同时共享引擎的会议,并确认他们的事件日志不会碰撞.
+2. 将玩具引擎改为明确使用`thread_id`模拟共享引擎的两个发发言人,确认事件日志不冲突.
 
-3. 举例来说,玩具机器中的一个活动. 引入一个非确定性 (一个工作流程决定中壁表时刻标志). 证明重播时的分歧. 解释真正的机器如何处理这一问题 (副作用记录, `Workflow.now()`其他类型
+3. 选引擎中的一个活动,引入不确定性,例如在工作流决策中读取实际时钟时间──展示重放分歧,解释真实引擎如何处理(副作用注册、`Workflow.now()`果
 
-4. 阅读"生产深度代理后的运行时间"的LangChain帖子.列出运行时间持续的每个状态,并列出每个失败模式.
+4. 阅读 朗链生产深度智能体背后的运行时文章,列出运行时持久的每种状态及其覆盖的失效模式.
 
-5. 设计一个检查点政策,为一个6小时的自主编码任务.你在哪里检查点?恢复在崩时看起来像什么?需要新的HITL是什么?
+5. 为 6 小时自主编程任务设计检查点策略:何处设检查点、崩恢复如何进行、什么需要新的HITL?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Workflow | "Agent's script" | Deterministic orchestration code; replayable from event log |
-| Activity | "A step" | Non-deterministic unit (LLM call, tool call); logged before and after |
-| Event log | "The backing store" | Durable record of every state transition |
-| Replay | "Resume" | Re-run workflow; completed activities return logged results without re-execution |
-| Checkpoint | "Save point" | Persisted state keyed by thread_id; latest-wins on resume |
-| thread_id | "Session key" | Identifier that scopes durable state |
-| 35-minute degradation | "Reliability decay" | METR: success rate drops ~quadratically with horizon |
-| Non-determinism | "Drift on replay" | Wall clock, random, LLM output; must be registered as side effect |
+| 工作流（Workflow） | “智能体脚本” | 确定性编排代码，可从事件日志重放 |
+| 活动（Activity） | “一个步骤” | 非确定单元（LLM/工具调用），前后记录日志 |
+| 事件日志（Event log） | “后端存储” | 每次状态转移的持久记录 |
+| 重放（Replay） | “恢复” | 重跑工作流，已完成活动返回日志结果而不重执行 |
+| 检查点（Checkpoint） | “存档点” | 以 thread_id 为键的持久状态，恢复取最新 |
+| thread_id | “会话键” | 界定持久状态范围的标识符 |
+| 35 分钟退化（35-minute degradation） | “可靠性衰减” | METR：成功率随时程近似二次下降 |
+| 非确定性（Non-determinism） | “重放漂移” | 实际时钟、随机数、LLM 输出，必须注册为副作用 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Anthropic — Claude Code Agent SDK: agent loop](https://code.claude.com/docs/en/agent-sdk/agent-loop)预算,转型和恢复语义.
-- [Microsoft — Agent Framework: human-in-the-loop and checkpointing](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop) 请求信息事件形状.
-- [LangChain — The Runtime Behind Production Deep Agents](https://www.langchain.com/conceptual-guides/runtime-behind-production-deep-agents)具体的运行时间要求.
-- [OpenAI Agents SDK + Temporal integration (Trigger.dev announcement)](https://trigger.dev) 法学士招生活动形式.
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy)35分钟的降解参考.
+- [Anthropic：Claude Code Agent SDK 智能体循环](https://code.claude.com/docs/en/agent-sdk/agent-loop)预算,轮次,恢复语义.
+- [Microsoft：Agent Framework 人在回路与检查点](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop)形态―― 事件信息请求
+- [LangChain：生产深度智能体背后的运行时](https://www.langchain.com/conceptual-guides/runtime-behind-production-deep-agents)具体运行时要求――
+- [OpenAI Agents SDK + Temporal 集成（Trigger.dev 公告）](https://trigger.dev)调用活动形态――
+- [Anthropic：在实践中衡量智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy)现在,我们要去做什么?

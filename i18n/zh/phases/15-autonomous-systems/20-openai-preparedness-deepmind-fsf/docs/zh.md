@@ -1,108 +1,108 @@
-# 开放AI准备框架和深思维度边界安全框架
+# 开放AI准备度框架与深思前沿安全框架
 
-> 开放AI准备框架v2 (2025年4月) 引入了与跟踪类别不同的研究类别:长距离自治,沙包,自主复制和适应,破坏保障. 追踪类别引发能力报告以及安全咨询小组审查的保障报告. 深思维的FSF v3 (9月2025年,随着追踪能力水平的增加2026年4月17日) 将自主性折叠成ML研发和网络领域 (ML研发自主性级别1 =以竞争成本对抗人工+AI工具完全自动化AI研发管道). 通过自动监测仪器推理滥用,FSF v3明确解决欺骗性调整. 诚实的注意: PF v2 (包括长距离自主) 中的研究类别不会自动触发减轻;政策语言是"潜在的".
+> 开放AI 准备框架 (v2(2025年4月) 引入研究类别:长程自主性、藏拙性、自主复制与适应、破坏防护措施;它们与跟踪类别 (Tracked Categories) 不一样.跟踪类别会触发能力报告 (Capabilities Report) 和防护措施报告 (Safeguards Report),由安全顾问组审查.
 
 **Type:** Learn
-**Languages:** Python (stdlib, three-framework decision-table diff tool)
-**Prerequisites:** Phase 15 · 19 (Anthropic RSP)
-**Time:** ~45 minutes
+**Languages:** Python（标准库，三框架决策表差异比较工具）, TypeScript
+**Prerequisites:** 阶段 15 · 19（Anthropic 负责任扩展政策，Anthropic RSP）
+**Time:** 约 45 分钟
 
-## 问题
+## 问题问题问题
 
-第19课仔细阅读人类学的扩展政策. 这一课通过阅读OpenAI和DeepMind的图像来完成了图像.这三个文件是表兄弟文物,解决了相同的问题.
+第19课详细阅读人类的扩张政策. 本课继续阅读OpenAI和深思的政策,以形成完整认识. 这些三类文件都回答了一个问题:前沿实验室何时暂停模型开发,或为模型设置准入条件.
 
-融合:三者都将长距离自主权作为值得追踪的能力类. 它们都承认欺骗行为 (伪造配合,鱼) 是特定的风险类别. 它们都拥有内部审查机构. 差异:OpenAI将类别分为"追踪" (强制减轻) 和"研究" (无自动触发). 心把自主权折叠成两个领域,而不是单独命名. 实验室称之为Tracked vs Research,或Critical vs Moderate,或Tier-1 vs Tier-2; 运营后果在哪个桶里一个能力生活在实验室之间不同.
+共同点是:三者都将长程自主性视为值得跟踪的能力类别;都承认欺骗行为;;对齐伪装、藏拙) 是独立的风险类别;有内部评审机构;;不同点是:OpenAI将分为跟踪(强制缓解) 和研究(不自动触发措施);DeepMind将自主性纳入两个领域,而不是单独命名;;实验室使用跟踪与研究关键与中等或第一层和第二层等名称;但能力被归类为哪一类,实际操作后果不同实验室产生的不同.
 
-阅读它们在一起是有用的练习.同样的能力可以是"强制减轻"在人类,"监控但不触发"在OpenAI,和"追踪在特定领域"在深思维.政策姿势重要.
+它们在人类学上可能需要强制缓解,在OpenAI上可能是监测但不触发措施,在深层思维中则是在特定领域跟踪.
 
-## 概念
+## 概念:概念
 
-### 开放AI准备框架v2 (2025年4月)
-
-结构:
-
-- **Tracked Categories**引发能力报告 (模型能做什么) 以及保障报告 (有哪些减轻措施).
-- **Research Categories**实验室正在跟踪但尚未承诺具体减轻的模型能力. 包括长距离自主化,沙包,自主复制和适应,破坏保障措施.
-
-关键框架在v2:研究类别不会自动触发减缓.政策语言是"潜在"减缓.这是观察的具体的三角形:在Tracked vs Research中,一个类别的位置是"关门"和"观察"之间的链.
-
-### 深思边界安全框架 v3 (2025年9月;2026年4月17日增加了跟踪能力水平)
+### 开放AI 准备度框架 v2(开放AI 准备框架 v2,2025 年 4 月)
 
 结构:
 
-- **Critical Capability Levels (CCLs)**网络,生物,ML研发,CBRN,自主化 (分为ML研发和网络).
-- **Tracked Capability Levels**具体例子:ML研发自主化级别1 = 完全自动化人工智能研发管道以竞争性成本对比的人工+人工智能工具.
-- **Deceptive alignment monitoring**:明确承诺对仪器推理滥用的自动监测.
+- **跟踪类别（Tracked Categories）**报告:触发能力报告 (模型能做什么) 和防护措施报告 (有哪些缓解措施已经准备好) 部署前由安全顾问组审查.
+- **研究类别（Research Categories）**实验室正在跟踪但尚未承诺具体缓解措施的模型能力──包括长程自主性 (长程自主性) 藏拙 (拙) 自主复制与适应 (自主复制和适应) 破坏防护措施 (破坏防护措施) 破坏保障措施 (破坏保障措施) 
 
-独立框架与OpenAI不同.DeepMind不把"自治"作为顶级域名;它被折叠成自主权可能造成伤害的域名 (ML R&D和网络).论点是,没有域名的自主权是没有风险的能力;反论点是,跨域域的自主权是框架应该命名的超级风险.
+关键表述是:研究类别不会自动触发缓解措施.政策使用潜在的缓解措施.
 
-### 三个东西都相结合
+### 深思前沿安全框架 v3(深思边界安全框架 v3,2025年9月;2026年4月17日加入跟踪能力等级)
 
-- 内部安全咨询小组 (名为人类SAG,OpenAISAG,深思维的内部委员会).
-- 明确提到欺骗性配合/配合假装作为风险类别.
-- 现存的文物,按声明的序列 (人类:边境安全路线图,风险报告;OpenAI:能力和保障报告;DeepMind:FSF更新周期).
-- 承认仅仅监控的防御系统有限. 深思明确说:"自动监控将不会长期保持足够的状态.
+结构:
 
-### 在它们的分歧
+- **关键能力等级（Critical Capability Levels，CCL）**网络安全网络安全网络安全网络操作 机器学习研发 (ML研发) 及探索性失与齐轨道的自主性不是独立领域,而是进入机器学习研发和网络安全中.
+- **跟踪能力等级（Tracked Capability Levels）**:2026年4月新增的更细分类――具体例:机器学习研发自主性 1 级 = 以相比人类 + AI 工具有竞争力的成本,完全自动化 AI 研发流线――
+- **欺骗性对齐监控（Deceptive alignment monitoring）**具体承诺对工具推理滥用进行自动监控.
 
-- **Anthropic**关闭关闭:在v3.0中删除暂停承诺;AI研发-4门是下一个名字的门口.
-- **OpenAI**: 追踪与研究分区;研究类别 (包括长距离自主权) 没有自动关门.
-- **DeepMind**随着其它领域的自主化; 随访能力水平在2026年4月增加了细分性.
+支持这一做法的论点是:没有领域的自主性,只是能力而不是风险;反方论点是:跨领域自主性是一种框架,应明确命名的元风险.
 
-### 沙:一个特殊的能力,
+### 三者的共同点 (三者共点)
 
-沙 (一个在评估上战略性上表现不佳的模型) 在OpenAI的研究类别中.安тропо克的RSP v3.0通过评估-文本差距 (课 1) 来解决.DeepMind通过FSF v3中的欺骗性对齐监测来解决.
+- 内部安全顾问组(分别称为人类SAG、OpenAISAG、深思熟虑内部委员会) ・在高能力模型部署前进行评审――
+- 明确将欺骗性对齐或对齐伪装列为一类风险.
+- 按声明频率持续维护的产出 基于人类:前沿安全路线图、风险报告 开放AI:能力报告与防护措施报告 深思:FSF 更新周期) ⋅
+- 承认仅依赖监控的防御存在上限. 深思明确表示:自动监控从长期看将不再充分.
 
-如果模型不适用于评估,每个框架的能力门值就会被低估. 框架只能有效,只要测量有效. 这就是为什么除了实验室自我评估外,还需要外部测量 (课时21:METR) 和对抗评估.
+### 三者的分歧 (分歧)
 
-### 阅读政策的技能
+- **Anthropic**在3.0中删除暂停承诺;AI R&D-4 值是明确命名的下一道关卡──
+- **OpenAI**区分跟踪类别与研究类别;研究类别 (包括长程自主性) 不会自动触发关卡.
+- **DeepMind**通过追踪能力等级进一步细分.
 
-- 您需要在保险中找到所有功能,如果不可以找到,保险不包括.
-- 类别:它是追踪 (触发缓解) 或研究 (追踪但没有触发)?OpenAI称之为此;人类和深思有自己的相当.
-- 率:政策是否在声明的时间表上更新,还是仅在特定事件之后?
-- 独立:外部审查是强制性的还是可选的?人类与阿波罗和美国人工智能安全研究所合作伙伴;OpenAI与METR;深思与内部SAG主要合作伙伴.
+### 藏拙:让三种框架都更复杂的能力(沙包:一个特殊的能力,使三个都复杂)
+
+藏拙(沙包,即模型在评估中策略地隐真实能力,故意表现不佳) 属于OpenAI的研究类别.
+
+如果模型在评估中存在不良,所有框架都会低估其对能力值的实际水平.
+
+### 政策阅读技能 (政策阅读技能)
+
+- 定位:你关心的每一个能力,都应能在政策中找到.
+- 分类:它属于跟踪类别 (?? 触发缓解措施),还是研究类别 (?? 追但不触发措施)?OpenAI 明确使用这些名称;人类和深思有各自的应对类别.
+- 更新频率:政策是否根据公布的时间表更新,还是仅在特定事件发生后更新?明确承诺更新频率,约束更强.
+- 独立性:外部评审是强制要求还是可选项?人类与阿波罗和美国人工智能安全研究所合作;开放AI与METR合作;深思主要依赖于内部SAG──
 
 ```figure
 a5-tracked-vs-research
 ```
 
-## 用它
+## 动手使用(使用它)
 
-`code/main.py`根据一个功能 (自主化,欺骗性调整,研发自动化,网络升级等),它输出了三个政策中的每个政策如何分类能力,以及什么缓解触发. 它是一个阅读辅助,而不是政策工具.
+`code/main.py`实现一个小型决策表差异比较工具――给出一种能力――自主性,欺骗性,自动化研发,网络攻击能力升级等),它将输出三个政策,分别对该能力分类如何进行处理,以及将触发哪些缓解措施――它是阅读辅助工具,而不是政策工具――
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-cross-policy-diff.md`通过使用三个框架作为参考,为特定能力进行跨政策比较.
+`outputs/skill-cross-policy-diff.md`以三种框架为参考,针对特定能力产生跨政策比较.
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`确认不同工具的输出符合至少两个功能的政策,你可以与源文件进行验证.
+1. 运行`code/main.py`❖至少选择两项能够对照源文档进行核实的能力,确认差异比较工具的出口与政策一致性.
 
-2. 阅读全文OpenAI准备框架 v2. 识别每个研究类别.为每一个,写一句话说明为什么它在研究而不是追踪.
+2. 完整阅读OpenAI 准备度框架 v2――找出每个研究类.
 
-3. 阅读深思维护FSF v3完整,加上2026年4月的追踪能力水平更新. 确定ML研发自主级别1的具体评估标准.你将如何外部测量它?
+3. 完整阅读深思FSF v3,以及2026年4月的跟踪能力等级更新.
 
-4. 沙包装在OpenAI的研究类别中.设计一个评估,使沙包装模型强迫其实际能力.参考课程1的评估环境游戏讨论.
+4. 藏不错属于OpenAI的研究类别.设计一种评估,迫使藏不错的模型表现出其真实能力.
 
-5. 根据您的选择,对特定功能进行三项政策进行比较. 指定您认为哪些政策的分类是最严格的,哪些是最少的. 用源文本证明理由.
+5. 针对一个具体能力 (自行选择) 比较三份政策.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Preparedness Framework | "OpenAI's scaling policy" | PF v2 (April 2025); Tracked vs Research categories |
-| Tracked Category | "Mandatory mitigation" | Triggers Capabilities + Safeguards Reports; SAG review |
-| Research Category | "Monitored only" | Tracked but no automatic mitigation; includes Long-range Autonomy |
-| Frontier Safety Framework | "DeepMind's scaling policy" | FSF v3 (Sept 2025) + Tracked Capability Levels (Apr 2026) |
-| CCL | "Critical Capability Level" | DeepMind threshold per domain (Cyber, Bio, ML R&D, CBRN) |
-| ML R&D autonomy level 1 | "R&D automation" | Fully automate AI R&D pipeline at competitive cost |
-| Sandbagging | "Strategic underperformance" | Model underperforms on evals; in OpenAI Research Categories |
-| Instrumental reasoning | "Means-ends reasoning" | Reasoning about how to achieve goals; target of DeepMind monitoring |
+| 准备度框架（Preparedness Framework） | “OpenAI 的扩展政策” | PF v2（2025 年 4 月）；区分跟踪类别与研究类别 |
+| 跟踪类别（Tracked Category） | “强制缓解” | 触发能力报告与防护措施报告；由 SAG 评审 |
+| 研究类别（Research Category） | “仅监测” | 跟踪但不自动触发缓解措施；包括长程自主性 |
+| 前沿安全框架（Frontier Safety Framework） | “DeepMind 的扩展政策” | FSF v3（2025 年 9 月）加上跟踪能力等级（2026 年 4 月） |
+| 关键能力等级（CCL） | “Critical Capability Level” | DeepMind 各领域的阈值（化生放核、网络安全、有害操纵、机器学习研发） |
+| 机器学习研发自主性 1 级（ML R&D autonomy level 1） | “研发自动化” | 以有竞争力的成本完全自动化 AI 研发流水线 |
+| 藏拙（Sandbagging） | “策略性表现不佳” | 模型在评估中故意表现不佳；属于 OpenAI 研究类别 |
+| 工具性推理（Instrumental reasoning） | “手段与目的推理” | 推理如何实现目标；是 DeepMind 监控的对象 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [OpenAI — Updating our Preparedness Framework](https://openai.com/index/updating-our-preparedness-framework/) v2 公告.
-- [OpenAI — Preparedness Framework v2 PDF](https://cdn.openai.com/pdf/18a02b5d-6b67-4cec-ab64-68cdfbddebcd/preparedness-framework-v2.pdf)完整的文件.
-- [DeepMind — Strengthening our Frontier Safety Framework](https://deepmind.google/blog/strengthening-our-frontier-safety-framework/)FSF v3公告.
-- [DeepMind — Updating the Frontier Safety Framework (April 2026)](https://deepmind.google/blog/updating-the-frontier-safety-framework/) 追踪能力水平增加.
-- [Gemini 3 Pro FSF Report](https://storage.googleapis.com/deepmind-media/gemini/gemini_3_pro_fsf_report.pdf)FSF格式风险报告的例子.
+- [OpenAI — 更新准备度框架（Updating our Preparedness Framework）](https://openai.com/index/updating-our-preparedness-framework/) v2 公告
+- [OpenAI — 准备度框架 v2 PDF（Preparedness Framework v2 PDF）](https://cdn.openai.com/pdf/18a02b5d-6b67-4cec-ab64-68cdfbddebcd/preparedness-framework-v2.pdf) 完整文档――
+- [DeepMind — 加强前沿安全框架（Strengthening our Frontier Safety Framework）](https://deepmind.google/blog/strengthening-our-frontier-safety-framework/) FSF v3 公告──
+- [DeepMind — 更新前沿安全框架（Updating the Frontier Safety Framework，2026 年 4 月）](https://deepmind.google/blog/updating-the-frontier-safety-framework/) 新增跟踪能力等级
+- [Gemini 3 Pro FSF 报告（Report）](https://storage.googleapis.com/deepmind-media/gemini/gemini_3_pro_fsf_report.pdf)FSF风险报告的例子――

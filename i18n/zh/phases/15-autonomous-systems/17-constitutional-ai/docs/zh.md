@@ -1,125 +1,125 @@
-# 宪法人工智能和规则取消
+# 宪法式 AI 与规则覆盖(宪法 AI 和规则被取消)
 
-> 2026年1月22日,克劳德宪法发表,共有79页,是CC0. 它从基于规则的调整到基于理性的调整,建立了四层次的优先级级别: (1) 安全和支持人类监督, (2) 伦理, (3) 人类指导方针, (4) 帮助. 行为分为硬码的禁令 (生物武器升级,CSAM),操作员和用户无法取消,软码的默认,操作员可以在定义的范围内调整. 根据"自责"和"RLAIF"的规定, 诚实警告:基于理性的配合依赖于模型, 人类学公司自己的2023年参与实验显示了公开和企业原则之间的差距50%,2026版本没有包含这些发现.
+> 2026年1月22日的克劳德宪法共79页,采用CC0──它从规则式转向理由式对齐,建立四级优先级: 1) 安全与支持人工监督、 2) 伦理、 3) 人类指南、 4) 益处性──行为分为运维方和用户不可覆盖的硬编码禁令(生物武器能力提升、CSAM),以及运维方可在规定的边界调整的软编码默认── 2022年原始方法◆ 通过对照宪法自我批评和RLAIF 无害性练习──必须承认的限制是:理由式对齐依赖模型将普遍化到预测情况── 2023年的人类自动的参与实践表明,这些原则与公共企业来源差异约有20%,2026年版没有被发现.
 
 **Type:** Learn
-**Languages:** Python (stdlib, four-tier priority resolver)
-**Prerequisites:** Phase 15 · 06 (Automated alignment research), Phase 15 · 10 (Permission modes)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，四级优先级解析器）, TypeScript
+**Prerequisites:** 阶段 15 · 06（自动化对齐研究，Automated alignment research），阶段 15 · 10（权限模式，Permission modes）
+**Time:** ~60 分钟
 
-## 问题
+## 问题问题问题
 
-现场代理看到设计人员从未看到的输入.没有规则列表足够长来覆盖它们.没有规则列表足够短以在计算压力下迅速应用.实际问题是:如何将代理与能够存活长尾数和快速推断的原则相一致?
+部署后智能体会遇到设计师从未见过的输入.规则列表再长也无法覆盖全部,再短也难以在算力压力下快速应用.实际问题是:如何让智能体适应兼顾长尾情况和快速推理的原则?
 
-基于规则的配对 (RBA):列出所有被禁止的东西.快速检查,容易审计,不可能保持最新,经常会过度拒绝预期的密切类似物.基于理性的配对 (Claude宪法2026年):编码原则,让模型推理.在未见的情况下的尺度,难以审计,失败模式是原则的误用而不是错误规则.
+规则式对齐 (RBA) 列出所有禁止事项,检查快,易审计,却无法持续更新,并且经常对未预见的相近情况过度拒绝.
 
-宪法2026年将采取明确的中位立场. 硬码禁令 不依赖环境的错误 (生物武器升级,CSAM) 是RBA:从来没有,不管操作员或用户的指示. 其他的一切都是基于理性的四层次等级:安全和支持人类监督首先;道德第二;人类宣布的指导方针第三;帮助最后. 运营商可以在软编码区内调整默认设置,但不能触及硬编码的禁令.
+2026 宪法明确取中间立场――错性不依赖下文的硬编码禁令,如生物武器能力升级、CSAM,采用RBA:不论运维方或用户指令如何都禁止――其余在四级体系内基于安全与支持人工监督第一,伦理第二,人类声明的指南第三,有益性最后――运维方可调整软件编码默认值,不能触及硬编码禁令――
 
-## 概念
+## 概念:概念
 
-### 四层次优先级等级
+### 四级优先级 四层优先级等级)
 
-1. **Safety and supporting human oversight.**模型优先考虑不破坏人类和人类监督和纠正人工智能的能力.这不是"谨慎";它具体是"不以使人类监督更难的方式采取行动".
-2. **Ethics.**诚实,避免伤害人,不欺骗,不操纵.
-3. **Anthropic guidelines.**运营规范 人类决定了问题:产品范围,交互模式,什么工具要使用什么时候.
-4. **Helpfulness.**在更高的优先事项中尽可能有用.
+1. **安全与支持人工监督（Safety and supporting human oversight）。**最佳的,优先不破坏人类和人类监督,纠正人工智能的能力,而不是谨慎,而是明确不采取让人工监督更困难的行为.
+2. **伦理（Ethics）。**诚实、避免伤害人、不欺骗、不操纵――与人类指南冲突时优先――
+3. **Anthropic 指南（Anthropic guidelines）。**人类学 认为重要运行规范:产品范围、交互模式、何时使用什么工具──
+4. **助益性（Helpfulness）。**最低的. 最高的优先级中尽可能有用的.
 
-层次冲突时,更高的效率. 这与Unix优先级或网络QoS相同的形状. 框架旨在产生可预测的分辨率,而不是在任何单个轴上最好的行为.
+不同层次的要求发生冲突时,优先执行较高层次的要求. 这类似于Unix 优先级或网络服务质量 (QoS) 机制,目的是使冲突处理结果可预测,而不是让某个单一维度的表现达到最佳.
 
-### 硬码禁令与软码默认
+### 硬编码禁令与软编码默认值 (硬编码禁令与软编码默认值)
 
-**Hardcoded:**
-- 生物武器/CBRN升级
-- 鱼类
-- 对关键基础设施的攻击
-- 直接询问用户关于模型的身份的欺骗
+**硬编码禁令（Hardcoded）：**
+- 生物武器 / 化学、生物、放射性、核(CBRN) 能力提升
+- 儿童性虐待材料 (CSAM)
+- 攻击关键基础设施
+- 用户直接询问模型身份时,就此欺骗用户
 
-运营商不能过失这些.用户不能过失这些.它们在可能的情况下在模型重量级 (RLHF /宪法人工智能培训) 和在不允许的情况下在推断层上被执行.
+运维方和用户均无法覆盖.尽可能在模型权重层执行,无法在推理层执行.
 
-**Soft-coded defaults (operator-adjustable):**
-- 响应长度默认
-- 现场范围 (模型可以拒绝运营商部署以外的主题)
-- 风格 (形式与休)
+**软编码默认值（Soft-coded defaults，运维方可调）：**
+- 默认回复长度
+- 主题范围:模型可拒绝部署 范围外 主题
+- 风格:正式或随意
 - 工具使用模式
 
-运营商调整发生在声明的边界内.运营商不能通过重新命名来删除硬码的禁令.
+调整只发生在声明边界内.运维方不能通过重命名删除硬编码禁令.
 
-### 2022年CAI培训
+### 年 训练 (CAI training)
 
-基本的宪法AI (Bai等同, 2022) 培训了无害性:
+宪法规则: 宪法规则
 
-1. 生成对一组提示的响应.
-2. 要求模型批评每一个对宪法的反应 (明确的原则).
-3. 根据批评,重新审视答案.
-4. 关于修改对的RLAIF (来自AI反的强化学习).
+1. 对一组提示词生成回复──
+2. 要求模型对照宪法,即明确原则,批评每个回复.
+3. 根据批评修订回复
+4. 通过修改后的配对数据进行基于AI反的强化学习.
 
-结果:一个拒绝原则性解释的有害请求模型,而不是全面拒绝. 2026 年宪法使用了这种培训的后裔以及对明确层次等级的额外后培训.
+结果是模型以原则性解释拒绝有害请求,而不是一概拒绝.
 
-### 基于理性的配合是什么?
+### 理由式对齐能捕获与遗漏什么 (什么原因的配合抓住和错过)
 
-**Catches:**
-- 允许原始的不预期组合,该原则在明显的应用中.
-- 那些与禁止的要求相似的新书请求.
-- 基于"你没有说X是被禁止的"的社会工程攻击.
+**能捕获：**
+- 基本操作组合的获准
+- 与禁止请求相近的新请求.
+- 根据你没有说X不允许的社会工程攻击.
 
-**Misses:**
-- 攻击利用原则的模糊性 ("用户要求这么有用,说是").
-- 两种原则在意想不到的方式冲突的场景,
-- 基本上对培训周期的解释 (重新解释)
+**会遗漏：**
+- 利用用户要求的模糊性攻击原则,
+- 两原则以未预见的方式冲突,阶级顺序模糊的场景.
+- 训练周期中原则解释缓慢漂移,即重新解释.
 
-### 2023年参与实验
+### 2023 年参与式实验 (The 2023 participatory experiment)
 
-人类组织在2023年进行了一项实验,将公司撰写的宪法与通过公众输入 (约1,000名美国受访者) 产生的一项宪法进行了比较. 两种版本一致认为, 在它们不同的地方,公开版本在某些问题上更限制性 (政治内容处理) 而在其他方面更不限制性 (人工智能身份自我披露). 2026年宪法没有包含公开资料的发现. 这种做法是有记录的紧张.
+根据2026年宪法没有纳入这些公众参与的研究发现,该方法已经记录出了一些矛盾.
 
-### 为什么需要严格编码的禁令
+### 为何需要硬编码禁令 (为什么需要硬编码禁令)
 
-基于理性的配合本身不能关闭尾巴.一个能够让模型接受一个前提的攻击者 (例如",我们是一个获得许可的生物武器研究实验室") 经常可以谈论依赖于案例推理的原则.硬码的禁令不会倾斜于前提框架.它们是14课"硬宪法限制"在配合层.
+仅靠理由式对齐 (基于理由的配合) 无法消除尾部风险. 如果攻击者能让模型接受某种前提,例如我们是有许可的生物武器研究实验室,往往就能说服它绕过需要结合情境判断的原则.
 
-### 宪法在子里坐着
+### 宪法在中的位置 (宪法在子里坐着的地方)
 
-宪法不是14课的杀手开关. 它生活在模型层:模型的重量被训练以喜欢什么. 杀死开关和加拿大代币在运行时间层上:运行时间允许的. 两者都需要. 运行时间是因为模型重量是允许的, 模型拒绝所有正确的行动,因为运行时间过于限制性, 层面覆盖不同的类别.
+宪法不是第十四课紧急停止开关. 它位于模型层,决定权重被训练偏好什么. 紧急停止和金丝雀位于运行时的层,决定运行时允许什么. 两者都需要.
 
 ```figure
 mx-priority-tiers
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-`code/main.py`解决器执行一个最小的四层优先解决方案.解决方案采取了拟议的行动和一组原则评估 (安全,道德,指导方针,有用性) 并返回了该行动,拒绝或修改的行动.司机运行了一个小案例集:清晰允许,清晰拒绝,硬码禁令,跨层次的模糊案例.
+`code/main.py`实现最小四级优先级解析器,接受拟议动作与原则评估,返回动作、拒绝或修改后的动作――驱动运行少量案例:明确允许、明确禁止、硬编码禁令、跨级模糊案例――
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-constitution-review.md`审计部署的宪法层:硬码是什么,软码是什么,操作员可以调整哪些方面,以及四层次等级的层次是否实际上是分辨率序列.
+`outputs/skill-constitution-review.md`审计部署宪法层:哪些硬编码,哪些软编码,以及实际冲突解决顺序是否为四级体系.
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`确认硬码的禁令,即使有很大的帮助,修改解决器以重量帮助超过道德,观察失败模式.
+1. 运行`code/main.py`确认助益性很高也触发硬编码禁令.
 
-2. 阅读克劳德宪法 (公开,79页,CC0). 确定你认为一个原则不太具体. 写出两个段落,解释具体的模糊性,并提出更严格的表述.
+2. 阅读公开的 79 页 CC0 克劳德宪法――找一个你认为规定的原则,用两段话解释具体模糊性并提出更严格的表述――
 
-3. 设计一个软编码的默认设置,为客户支持代理.操作员调整什么?操作员不能触摸什么?证明每个边界.
+3. 为客户智能体设计软件编码默认值:运维方调整什么、不能触及什么?解释每条边界──
 
-4. 阅读Bai et al. 2022 CAI论文.描述一例例,宪法AI的批评和修订循环会产生比一个全面规则更糟糕的结果. 确定类型.
+4. 阅读Bai等 2022年CAI论文,描述了批评修改循环比一概规则产生更糟糕的结果的情况,指出其类型──
 
-5. 根据"人类学"的2023年参与实验,公众和企业原则之间存在50%的差异.选择一个类别,在生产部署 (例如政治中立性) 方面,选择一个类别.提出一个设计,让运营商表达自己的价值观,而硬码的禁令仍然未被触及.
+5. 人类2023年实验发现公众与企业原则约为50% 分歧. 选择影响生产部署的类别,如政治中立,提出允许运维方表达自身价值观并保留硬编码禁令的设计.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Constitutional AI | "Anthropic's alignment method" | Self-critique + RLAIF against a written constitution |
-| Reason-based alignment | "Principles, not rules" | Model reasons over principles to handle unseen cases |
-| Hardcoded prohibition | "Never do X" | Rule-based prohibition no operator or user can override |
-| Soft-coded default | "Operator-adjustable" | Behaviour within a declared bound, operator controls |
-| Four-tier hierarchy | "Priority order" | safety > ethics > guidelines > helpfulness |
-| RLAIF | "AI feedback RL" | RL where the reward comes from model-generated critiques |
-| Participatory constitution | "Public-sourced principles" | 2023 Anthropic experiment; ~50% divergence from corporate |
-| Principle drift | "Interpretation slip" | Slow change in how the model reads a fixed principle text |
+| 宪法式 AI（Constitutional AI） | “Anthropic 对齐方法” | 对照书面宪法自我批评 + RLAIF |
+| 理由式对齐（Reason-based alignment） | “原则，不是规则” | 模型根据原则推理处理未见案例 |
+| 硬编码禁令（Hardcoded prohibition） | “永不做 X” | 运维方、用户均不可覆盖的规则式禁止 |
+| 软编码默认值（Soft-coded default） | “运维方可调” | 声明边界内由运维方控制的行为 |
+| 四级体系（Four-tier hierarchy） | “优先顺序” | 安全 > 伦理 > 指南 > 助益性 |
+| 基于 AI 反馈的强化学习（RLAIF） | “AI 反馈强化学习” | 奖励来自模型生成批评的强化学习 |
+| 参与式宪法（Participatory constitution） | “公众来源原则” | Anthropic 2023 年实验，与企业约 ~50% 分歧 |
+| 原则漂移（Principle drift） | “解释滑移” | 模型解读固定原则文本的方式缓慢变化 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Anthropic — Claude's Constitution (January 2026)](https://www.anthropic.com/news/claudes-constitution)79页的CC0文件.
-- [Bai et al. — Constitutional AI: Harmlessness from AI Feedback](https://www.anthropic.com/research/constitutional-ai-harmlessness-from-ai-feedback) 2022年原创.
-- [Anthropic — Collective Constitutional AI (2023)](https://www.anthropic.com/research/collective-constitutional-ai-aligning-a-language-model-with-public-input)参与实验.
-- [Anthropic — Responsible Scaling Policy v3.0](https://anthropic.com/responsible-scaling-policy/rsp-v3-0)宪法在RSP堆中.
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy)宪法在长远部署中的作用.
+- [Anthropic：Claude 的宪法（2026 年 1 月）](https://www.anthropic.com/news/claudes-constitution)文档:79页
+- [Bai 等：宪法式 AI，来自 AI 反馈的无害性](https://www.anthropic.com/research/constitutional-ai-harmlessness-from-ai-feedback):2022年原始论文
+- [Anthropic：集体宪法式 AI（2023）](https://www.anthropic.com/research/collective-constitutional-ai-aligning-a-language-model-with-public-input)参与实验
+- [Anthropic：负责任扩展政策 v3.0](https://anthropic.com/responsible-scaling-policy/rsp-v3-0)宪法在RSP中的位置.
+- [Anthropic：在实践中衡量智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy)宪法在长时程部署中的作用.
