@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Do the step with whole arrays. Compute the new velocity first. Then use the new velocity to move the parameters.
+对整个数组做向量化计算。先算出新速度，再用新速度更新参数。
 
-## Hint 2
+## 提示 2
 
-Do not use `+=` or `*=` on `params` or `velocity`. These operators write into the caller's arrays. Build new arrays with `beta * velocity + grads`.
+不要对 `params` 或 `velocity` 使用 `+=` 或 `*=`，因为这会原地修改调用方传入的数组。请用 `beta * velocity + grads` 构造新数组。
 
-## Hint 3
+## 提示 3
 
-In `minimize_quadratic`, keep a list of points. Put a copy of `x0` in the list before the loop. Append a copy of the point after each update. Convert the list with `np.array` at the end.
+在 `minimize_quadratic` 中维护一个点的列表。进入循环前先放入 `x0` 的副本，每次更新后再追加当前点的副本，最后用 `np.array` 转换成数组。
 
-## Hint 4
+## 提示 4
 
-For Nesterov, compute the gradient at `x - lr * beta * velocity` with the velocity from before the step. Then call your `momentum_step` with that gradient, the current `x` and the current velocity.
+对于 Nesterov 动量，使用本步更新前的速度，在 `x - lr * beta * velocity` 处计算梯度，然后用该梯度、当前 `x` 和当前速度调用你的 `momentum_step`。

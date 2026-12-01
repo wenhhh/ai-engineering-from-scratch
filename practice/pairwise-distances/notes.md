@@ -1,15 +1,15 @@
-## Why the expansion is fast
+## 为什么展开式更快
 
-The loop computes $N \cdot M$ differences of length $D$ in Python. The expansion moves all of that work into one matrix product `A @ B.T`. A matrix product runs in optimized compiled code. For a few hundred points, it is often 100 times faster than the loop.
+循环写法需要在 Python 中计算 $N \cdot M$ 次长度为 $D$ 的向量差，而展开式把这些工作全部转移到一次矩阵乘法 `A @ B.T` 中。矩阵乘法运行在高度优化的编译代码里；对于几百个点，它通常比 Python 循环快 100 倍。
 
-## The numerical trap
+## 数值陷阱
 
-The expansion subtracts two large numbers to get a small one. When $a$ and $b$ are equal and far from the origin, $\|a\|^2 + \|b\|^2$ and $2 a \cdot b$ are both large and almost equal. Rounding error in the last digits can give a result below 0. The square root of that value is NaN, and one NaN can break a whole k-means run. The clip at 0 removes the problem. When you need very exact small distances, compute $a - b$ directly for the near pairs.
+展开式通过两个大数相减来得到一个小数。当 $a$ 和 $b$ 相等且远离原点时，$\|a\|^2 + \|b\|^2$ 与 $2 a \cdot b$ 都很大且几乎相等，末位数字的舍入误差可能使差值略低于 0。对负数开方会产生 NaN，而哪怕一个 NaN 都会破坏整轮 k-means 运行。在 0 处截断即可消除这个问题。如果需要极其精确的微小距离，可以对近邻点对直接计算 $a - b$。
 
-## The zero rule
+## 零向量规则
 
-The cosine of a zero vector has no defined value, because its direction is not defined. The lesson returns 0.0 in that case. This rule gives "no similarity" and keeps the matrix finite.
+零向量没有定义方向，因此它的余弦相似度也没有定义。本课程在这种情况下统一返回 0.0，既表达“无相似性”，也能保持矩阵数值有限。
 
-## Where this goes next
+## 后续延伸
 
-The same matrix is the assignment step of k-means and the search step of k-nearest neighbors. Embedding search in the retrieval lessons uses the cosine matrix. When you normalize all the rows first, the cosine matrix is only `A @ B.T`.
+同一个距离矩阵正是 k-means 中的分配步骤与 k 近邻中的搜索步骤。检索课程中的嵌入向量检索同样会用到余弦矩阵。当你先把所有行归一化之后，余弦矩阵就简化成了 `A @ B.T`。

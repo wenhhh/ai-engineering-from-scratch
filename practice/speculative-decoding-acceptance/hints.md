@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Write `acceptance_rate` and `residual_distribution` first. Each one is a single numpy expression and a sum.
+先实现 `acceptance_rate` 和 `residual_distribution`。这两个函数各自只需一条 numpy 表达式和一次求和即可完成。
 
-## Hint 2
+## 提示 2
 
-In the step, read the two probabilities of the draft token: `target_probs[i][token]` and `draft_probs[i][token]`. The ratio $p / q$ can be larger than 1. Then the token is always accepted.
+在验证步中，读取草稿词元的两个概率：`target_probs[i][token]` 和 `draft_probs[i][token]`。比值 $p / q$ 可以大于 1，此时该词元必然被接受。
 
-## Hint 3
+## 提示 3
 
-After a rejection, sample from the residual, not from $p$. The draft already proposed the tokens where $q > p$ too often. The residual adds probability only where $p > q$.
+被拒绝后请从残差分布中采样，而不是直接从 $p$ 中采样。这是因为草稿模型已经把那些 $q > p$ 的词元提议得过于频繁了，残差分布只会在 $p > q$ 的位置上补充概率质量。
 
-## Hint 4
+## 提示 4
 
-When the loop ends with no rejection, the target model has one more row of probabilities, at index `gamma`. Sample the bonus token from that row. The number of tokens per step is then from 1 to `gamma + 1`.
+当循环结束且没有任何词元被拒绝时，目标模型在索引 `gamma` 处还有额外一行概率分布，请从该行采样奖励词元。这样每步生成的词元数范围就是 1 到 `gamma + 1`。

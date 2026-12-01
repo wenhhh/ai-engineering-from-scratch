@@ -1,8 +1,8 @@
 {
   "id": "rope",
-  "title": "Rotary position embedding",
+  "title": "旋转位置编码（RoPE）",
   "kind": "implement",
-  "summary": "Rotate adjacent coordinate pairs of queries and keys by position times base^(-2i/d), so attention scores depend only on the position gap.",
+  "summary": "将查询和键的相邻坐标对按位置乘以 base^(-2i/d) 进行旋转，使注意力分数仅依赖于相对位置差。",
   "difficulty": "medium",
   "tags": ["positional-encoding", "rope", "transformers", "attention"],
   "lesson": "phases/07-transformers-deep-dive/04-positional-encoding",

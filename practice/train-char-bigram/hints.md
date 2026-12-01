@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-The contexts are `ids[:-1]` and the targets are `ids[1:]`. Each pair adds one term to the loss. Start `W` with small random values from `rng`, for example with the scale 0.01.
+上下文是 `ids[:-1]`，目标是 `ids[1:]`，每一对都会向损失贡献一项。用 `rng` 为 `W` 生成较小的初始随机值，例如标准差取 0.01。
 
-## Hint 2
+## 提示 2
 
-For one pair with context $a$ and target $b$, the gradient of $-\log P(b \mid a)$ with respect to row $W_a$ is $\mathrm{softmax}(W_a) - \mathrm{onehot}(b)$. The other rows get no gradient from that pair. Divide by the number of pairs for the mean.
+对于上下文为 $a$、目标为 $b$ 的单个样本对，$-\log P(b \mid a)$ 对第 $W_a$ 行的梯度为 $\mathrm{softmax}(W_a) - \mathrm{onehot}(b)$，其余行从该样本对得到的梯度为 0。最后除以样本对总数得到平均梯度。
 
-## Hint 3
+## 提示 3
 
-You can add the gradients of all pairs at once. A one-hot matrix of the contexts, shape `(T - 1, V)`, times `W` gives the logits of every pair, and its transpose times the per-pair gradient gives the gradient of `W`. A faster way counts each pair once: with a count matrix `C`, the gradient is `(C.sum(axis=1, keepdims=True) * softmax(W) - C) / (T - 1)`.
+你可以一次性累加所有样本对的梯度：将形状为 `(T - 1, V)` 的上下文独热矩阵乘以 `W` 得到每对的 logits，再用其转置乘以每对的梯度即可得到 `W` 的梯度。更快的办法是预先统计每对出现的次数：记计数矩阵为 `C`，则梯度为 `(C.sum(axis=1, keepdims=True) * softmax(W) - C) / (T - 1)`。
 
-## Hint 4
+## 提示 4
 
-A row of a rare character gets a small gradient, because few pairs start with it. Use a large learning rate, for example 50, so that these rows also learn inside 300 steps. In `next_log_probs`, apply a stable log softmax to the rows of `W`.
+罕见字符对应的行因为起始样本对很少，梯度也很小。使用较大的学习率（例如 50），让这些行也能在 300 步内充分学到规律。在 `next_log_probs` 中，对 `W` 的每一行应用数值稳定的 log-softmax。

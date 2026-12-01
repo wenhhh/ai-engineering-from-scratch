@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Start with the frequencies. `np.arange(d // 2)` gives the pair index `i`. The exponent is `2 * i / d`, not `i / d`.
+先计算频率。`np.arange(d // 2)` 给出坐标对索引 `i`，指数是 `2 * i / d`，而不是 `i / d`。
 
-## Hint 2
+## 提示 2
 
-Make a table of angles with shape `(T, d // 2)`. Each entry is a position times a frequency. Use `positions[:, None]` and the frequencies on a new first axis.
+构造形状为 `(T, d // 2)` 的角度表，每个元素是位置乘以频率。可以用 `positions[:, None]` 与加了前置轴的频率相乘得到。
 
-## Hint 3
+## 提示 3
 
-The slice `0:2 * (d // 2):2` gives the first element of each pair. The slice `1:2 * (d // 2):2` gives the second element. These slices also work when `d` is odd.
+切片 `0:2 * (d // 2):2` 取出每对的第一个元素，切片 `1:2 * (d // 2):2` 取出第二个元素。当 `d` 为奇数时，这两个切片也能正确对齐。
 
-## Hint 4
+## 提示 4
 
-Make a copy of `x` first. Read `a` and `b` from `x`, then write the two rotated halves into the copy. The copy keeps the last coordinate when `d` is odd.
+先复制一份 `x`。从原始 `x` 中读取 `a` 和 `b`，再把旋转后的两部分写入副本。当 `d` 为奇数时，副本会自动保留最后一个坐标不变。

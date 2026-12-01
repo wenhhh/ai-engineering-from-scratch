@@ -1,40 +1,40 @@
-Reciprocal rank fusion (RRF) merges ranked lists from different retrievers into one list. It uses only the rank of each document, not the raw score. A BM25 score and a cosine similarity have different scales, but their ranks are comparable. Hybrid search uses RRF to merge keyword and vector results.
+倒数排名融合（RRF）将来自不同检索器的排序列表合并为一个统一列表。它只使用文档的排名而不依赖原始分数。BM25 分数与余弦相似度处于完全不同的量纲，但它们的排名是可以直接比较的。混合搜索正是使用 RRF 来融合关键词检索与向量检索的结果。
 
 ## Task
 
-Write two functions.
+编写两个函数。
 
-1. `rrf_scores(rankings, k=60, weights=None)` returns the fused score of each document.
-2. `fuse(rankings, k=60, weights=None)` returns the documents sorted by fused score.
+1. `rrf_scores(rankings, k=60, weights=None)` 返回每个文档的融合分数。
+2. `fuse(rankings, k=60, weights=None)` 返回按融合分数排序的文档列表。
 
-Each ranking is a list of document ids, best first. The first document of a list has rank 1. The fused score of document $d$ is
+每个排序列表都是一个按相关性从高到低排列的文档 ID 列表。列表中的第一个文档排名为 1。文档 $d$ 的融合分数定义为
 
 $$\mathrm{RRF}(d) = \sum_{i} \frac{w_i}{k + \mathrm{rank}_i(d)}$$
 
-The sum runs over the lists that contain $d$. A list that does not contain $d$ adds nothing. When `weights` is `None`, every $w_i$ is 1.
+求和遍历所有包含 $d$ 的列表；不包含 $d$ 的列表不增加分数。当 `weights` 为 `None` 时，每个 $w_i$ 均为 1。
 
-If `weights` is not `None` and its length is not the number of lists, raise `ValueError`.
+如果 `weights` 不为 `None` 且其长度与列表数量不一致，请抛出 `ValueError`。
 
-Tie rule: `fuse` sorts from the highest score to the lowest. When two documents have the same score, the lower doc id comes first.
+并列规则：`fuse` 按分数从高到低排序。当两篇文档分数相同时，文档 ID 较小的排在前面。
 
 ## Input and output
 
-| Name | Type | Shape | Meaning |
+| 名称 | 类型 | 形状 | 含义 |
 |---|---|---|---|
-| `rankings` | list of lists of int | `L` lists | each list holds distinct doc ids, best first |
-| `k` | int | scalar | the RRF constant, default `60` |
-| `weights` | list of float or `None` | `L` values | the weight of each list |
+| `rankings` | list of lists of int | `L` 个列表 | 每个列表存放不重复的文档 ID，最佳者排最前 |
+| `k` | int | 标量 | RRF 常数，默认为 `60` |
+| `weights` | list of float or `None` | `L` 个值 | 每个列表对应的权重 |
 
-- `rrf_scores` returns a `dict` that maps each doc id in any list to its fused score as a `float`.
-- `fuse` returns a `list` of `(doc_id, score)` tuples, best first. It holds every document of `rrf_scores`.
+- `rrf_scores` 返回一个 `dict`，将任意列表中出现过的每个文档 ID 映射到其 `float` 类型的融合分数。
+- `fuse` 返回由 `(doc_id, score)` 元组构成的 `list`，按分数从优到劣排列，包含 `rrf_scores` 中的全部文档。
 
 ## Constraints
 
-- `0 <= L <= 10` and each list has at most 1000 ids. A list can be empty.
-- Doc ids are non negative ints. An id occurs at most once in one list.
-- `k >= 1` and each weight is positive.
-- Do not change the input lists.
-- Use Python and numpy only.
+- `0 <= L <= 10`，每个列表最多包含 1000 个 ID，列表可以为空。
+- 文档 ID 为非负整数，同一个列表中每个 ID 最多出现一次。
+- `k >= 1` 且每个权重均为正数。
+- 不要修改输入列表。
+- 仅使用 Python 和 numpy。
 
 ## Examples
 
@@ -48,7 +48,7 @@ fuse([bm25, dense])
 [(1, 0.03252247488101534), (3, 0.032266458495966696), (5, 0.016129032258064516), (4, 0.015873015873015872)]
 ```
 
-Document 1 has ranks 2 and 1, so its score is $1/62 + 1/61$. Document 3 has ranks 1 and 3, so its score is $1/61 + 1/63$. Document 1 comes first.
+文档 1 的排名分别为 2 和 1，因此其分数为 $1/62 + 1/61$；文档 3 的排名分别为 1 和 3，其分数为 $1/61 + 1/63$。因此文档 1 排在前面。
 
 ```python
 fuse([bm25, dense], weights=[2.0, 1.0])

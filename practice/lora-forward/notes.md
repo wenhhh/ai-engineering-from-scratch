@@ -1,19 +1,19 @@
-## Why B starts at zero
+## 为什么 B 初始化为零
 
-LoRA sets $A$ to small random values and $B$ to zero. The product $BA$ is then zero, so the first forward pass gives the output of the base model. Training moves the layer away from the base behavior step by step.
+LoRA 将 $A$ 初始化为小的随机值，并将 $B$ 初始化为零。这样初始时乘积 $BA$ 为零，第一次前向传播的结果就完全等于基础模型的输出。随后的训练会一步步让该层从基础行为出发进行调整。
 
-## Why the scale is alpha over r
+## 为什么缩放因子是 alpha 除以 r
 
-The scale $\alpha / r$ keeps the size of the update about the same when you change the rank. You can try several ranks without a new learning rate. A common choice is $\alpha = 2r$.
+缩放因子 $\alpha / r$ 能在你调整秩的大小时使更新幅度大体保持一致，从而可以尝试不同的秩而无需重新调整学习率。常见取法是 $\alpha = 2r$。
 
-## Why the count is small
+## 为什么参数量如此之小
 
-A full update of a $4096 \times 4096$ weight has about 16.8 million values. A rank 8 adapter has $8 \times (4096 + 4096) = 65536$ values. That is 0.4 percent of the full weight. The optimizer state is small for the same reason.
+对一个 $4096 \times 4096$ 的权重做全量更新包含约 1680 万个参数；而秩为 8 的适配器只有 $8 \times (4096 + 4096) = 65536$ 个参数，仅占完整权重的 0.4%。优化器状态的内存占用也因此同样大幅减小。
 
-## Shapes in the lesson code
+## 课程代码中的形状约定
 
-The lesson stores $A$ as `(in_features, r)` and $B$ as `(r, out_features)`, and computes `x @ A @ B`. This problem uses the shapes of the LoRA paper: $A$ is `(r, in)` and $B$ is `(out, r)`. The two forms give the same result. The lesson code merges with `(A @ B).T`, which equals `B @ A` here.
+课程代码将 $A$ 存为 `(in_features, r)`、将 $B$ 存为 `(r, out_features)`，并计算 `x @ A @ B`。本题采用 LoRA 论文中的形状约定：$A$ 为 `(r, in)`，$B$ 为 `(out, r)`。这两种写法得到的结果完全一致。课程代码中合并权重时计算 `(A @ B).T`，这与这里的 `B @ A` 等价。
 
-## Where this goes next
+## 后续延伸
 
-The lesson also quantizes the frozen weight to 4 bits. That is QLoRA. The adapter stays in full precision, and the merge step dequantizes $W$ first.
+该课程还会将冻结的基础权重进一步量化到 4 比特，这就是 QLoRA。适配器本身仍保持全精度，而在合并步骤时需要先对 $W$ 反量化。

@@ -1,38 +1,38 @@
-XOR is the classic problem that one neuron cannot solve. A network with one hidden layer can solve it, but only after training. In this task you train a small sigmoid network on noisy XOR points with full-batch gradient descent. The checks then measure it on new points that your code never sees.
+异或（XOR）是单个神经元无法解决的经典问题。带有一个隐藏层的神经网络可以解决它，但前提是经过训练。在本任务中，你需要用全批量梯度下降在带噪声的异或数据点上训练一个小型 Sigmoid 网络，随后测试检查会在你的代码从未见过的新点上评估它。
 
 ## Task
 
-Write two functions.
+编写两个函数。
 
-1. `train(X, y, rng)` trains a network and returns the trained model.
-2. `predict(model, X)` returns the label 0 or 1 for each row of `X`.
+1. `train(X, y, rng)` 训练网络并返回训练好的模型。
+2. `predict(model, X)` 返回 `X` 中每一行对应的类别标签 0 或 1。
 
-The data comes from `make_xor(n, rng)` in `support.py`. Each point is a corner of the unit square, $(0, 0)$, $(0, 1)$, $(1, 0)$ or $(1, 1)$, plus Gaussian noise with standard deviation 0.15. The label is the XOR of the two corner bits.
+数据由 `support.py` 中的 `make_xor(n, rng)` 生成。每个点是单位正方形四个角点 $(0, 0)$、$(0, 1)$、$(1, 0)$ 或 $(1, 1)$ 加上标准差为 0.15 的高斯噪声，标签为两个角点比特的异或值。
 
-Use the network of the lesson: 2 inputs, a hidden layer of 4 sigmoid units and 1 sigmoid output, $p = \sigma(\sigma(X W_1 + b_1) W_2 + b_2)$. Train it with backpropagation and gradient descent on the whole batch. The mean squared error $\frac{1}{N} \sum_i (p_i - y_i)^2$ is a good loss. Binary cross-entropy also works. The label is 1 when $p \ge 0.5$.
+使用对应课程的网络结构：2 个输入、包含 4 个 Sigmoid 单元的隐藏层和 1 个 Sigmoid 输出，即 $p = \sigma(\sigma(X W_1 + b_1) W_2 + b_2)$。在全批量上使用反向传播与梯度下降进行训练。均方误差 $\frac{1}{N} \sum_i (p_i - y_i)^2$ 是一个很好的损失函数，二元交叉熵同样有效。当 $p \ge 0.5$ 时预测标签为 1。
 
-During training, call `report(step, loss)` from `practice_check` once for each update step. The first step is 0. The page draws these values as a live loss curve, and the checks count them.
+训练期间，每执行一步更新调用一次 `practice_check` 中的 `report(step, loss)`，步数从 0 开始。网页端会将这些数值绘制成实时损失曲线，测试检查也会统计调用次数。
 
 ## Input and output
 
-| Name | Type | Shape | Meaning |
+| 名称 | 类型 | 形状 | 含义 |
 |---|---|---|---|
-| `X` | float array | `(N, 2)` | the training points |
-| `y` | int array | `(N,)` | the label of each point, 0 or 1 |
-| `rng` | `np.random.Generator` | | the only source of random numbers |
-| `model` | any | | the value that `train` returns |
+| `X` | float array | `(N, 2)` | 训练样本点 |
+| `y` | int array | `(N,)` | 每个点的标签，取 0 或 1 |
+| `rng` | `np.random.Generator` | | 唯一允许使用的随机数源 |
+| `model` | any | | `train` 的返回值 |
 
-- `train` returns the model. The model can be any Python value, for example a list of weight arrays.
-- `predict` returns an int array of shape `(M,)` for an input of shape `(M, 2)`.
+- `train` 返回训练好的模型，可以是任意 Python 对象（例如权重数组列表）。
+- `predict` 对形状为 `(M, 2)` 的输入返回形状为 `(M,)` 的整数数组。
 
 ## Constraints
 
-- Budget: at most 2000 update steps, so at most 2000 calls to `report`.
-- Target: accuracy of at least 0.95 on a held-out set of 2000 points made with a seed that this page does not give.
-- Take every random number from `rng`. The same seed must give the same model.
-- Do not change `X` or `y`.
-- `predict` must work for one point, shape `(1, 2)`.
-- Use numpy only. One full submit has a limit of 20 seconds.
+- 步数预算：最多 2000 次更新，因此最多调用 2000 次 `report`。
+- 目标指标：在由本页面未公开种子生成的 2000 个留出点上，准确率至少达到 0.95。
+- 所有随机数都必须取自 `rng`，相同种子必须产出相同模型。
+- 不要修改 `X` 或 `y`。
+- `predict` 必须能处理单个样本点，即形状为 `(1, 2)` 的输入。
+- 仅使用 numpy。单次完整提交限时 20 秒。
 
 ## Examples
 
@@ -46,4 +46,4 @@ predict(model, np.array([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]]))
 [0 1 1 0]
 ```
 
-The reference reaches a training accuracy of 0.99 on these 200 points. Its first reported loss is 0.2479 and its last is 0.0103, after 2000 steps.
+参考实现在这 200 个点上达到 0.99 的训练准确率；首次上报的损失为 0.2479，2000 步后的最终损失为 0.0103。

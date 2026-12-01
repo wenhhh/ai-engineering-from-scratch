@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Start each update with a copy of the table, for example with `np.array(Q, dtype=float)`. Then change the copy and return it.
+每次更新先复制一份表格，例如使用 `np.array(Q, dtype=float)`，然后修改副本并返回它。
 
-## Hint 2
+## 提示 2
 
-Compute the target before you change `Q[s, a]`. When `s_next` equals `s`, the target must read the old row.
+在修改 `Q[s, a]` 之前先计算目标值。当 `s_next` 等于 `s` 时，目标值必须读取更新前的旧行。
 
-## Hint 3
+## 提示 3
 
-At a terminal step the next state has no future reward. Use 0 in place of the next value, so that the target is `r`.
+在终止步，下一状态没有未来奖励。用 0 代替下一状态的价值，使目标值直接等于 `r`。
 
-## Hint 4
+## 提示 4
 
-`np.argmax` returns the first index of the largest value, so it gives the lowest index on a tie. Draw `rng.random()` first, and call `rng.integers` only in the random branch.
+`np.argmax` 返回最大值首次出现的索引，因此在并列时会给出最小索引。先调用 `rng.random()`，只在进入随机分支时才调用 `rng.integers`。

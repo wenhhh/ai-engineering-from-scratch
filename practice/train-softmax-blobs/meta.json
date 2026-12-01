@@ -1,8 +1,8 @@
 {
   "id": "train-softmax-blobs",
-  "title": "Train softmax regression on four blobs",
+  "title": "在四个高斯团块上训练 Softmax 回归",
   "kind": "train",
-  "summary": "Train multinomial logistic regression with gradient descent to reach a held-out accuracy and log loss target on four Gaussian blobs.",
+  "summary": "用梯度下降训练多项逻辑回归，在四个高斯分布团块上达到留出准确率与对数损失目标。",
   "difficulty": "easy",
   "tags": [
     "softmax",

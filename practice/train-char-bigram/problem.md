@@ -1,41 +1,41 @@
-A bigram language model predicts the next character from the current character only. It is the smallest model that uses context, and its loss is the same next-token cross-entropy that trains a GPT. In this task you train a table of next-character logits with gradient descent. The checks then measure it on a held-out text that your code never sees.
+二元（bigram）语言模型仅根据当前字符预测下一个字符。它是利用上下文的最小语言模型，其损失函数与训练 GPT 所用的下一词元交叉熵损失完全相同。在本任务中，你需要用梯度下降训练一张下一字符 logits 表，随后测试检查会在你的代码从未见过的留出文本上评估它。
 
 ## Task
 
-Write two functions.
+编写两个函数。
 
-1. `train(ids, vocab_size, rng)` trains the model on one long sequence of character ids and returns the model.
-2. `next_log_probs(model, prev_ids)` returns $\log P(\text{next} \mid \text{prev})$ for each context in `prev_ids`.
+1. `train(ids, vocab_size, rng)` 在一段较长的字符 ID 序列上训练模型并返回该模型。
+2. `next_log_probs(model, prev_ids)` 对 `prev_ids` 中的每个上下文返回 $\log P(\text{next} \mid \text{prev})$。
 
-The model is a matrix $W$ of shape $(V, V)$. Row $a$ holds the logits of the character that follows character $a$, so $P(\cdot \mid a) = \mathrm{softmax}(W_a)$. The training pairs are $(x_t, x_{t+1})$ for $t = 0, \dots, T - 2$. Train $W$ with gradient descent on the mean negative log-likelihood
+模型是一个形状为 $(V, V)$ 的矩阵 $W$。第 $a$ 行存放字符 $a$ 之后紧跟字符的 logits，因此 $P(\cdot \mid a) = \mathrm{softmax}(W_a)$。训练样本对为 $(x_t, x_{t+1})$，其中 $t = 0, \dots, T - 2$。使用梯度下降在平均负对数似然上训练 $W$：
 
 $$L = -\frac{1}{T - 1} \sum_{t=0}^{T-2} \log P(x_{t+1} \mid x_t).$$
 
-The training text is `TEXT` in `support.py`. It holds the "What it actually means" lines of the first 26 entries of the course glossary, `glossary/terms.md`, from "Activation Checkpointing" to "Benchmark Contamination". The text is lower case. Every character outside `VOCAB` is a space. `VOCAB` has 29 characters: the space, the letters a to z, the full stop and the comma. `encode(text)` gives the ids and `decode(ids)` gives the text back.
+训练文本是 `support.py` 中的 `TEXT`，内容为课程术语表 `glossary/terms.md` 中前 26 个条目（从“Activation Checkpointing”到“Benchmark Contamination”）的“准确含义（What it actually means）”段落。文本全部转为小写，不在 `VOCAB` 中的字符统一替换为空格。`VOCAB` 共包含 29 个字符：空格、字母 a 到 z、句号和逗号。`encode(text)` 将文本转为 ID，`decode(ids)` 将 ID 转回文本。
 
-During training, call `report(step, loss)` from `practice_check` once for each update step. The first step is 0. The page draws these values as a live loss curve, and the checks count them.
+训练期间，每执行一步更新调用一次 `practice_check` 中的 `report(step, loss)`，步数从 0 开始。网页端会将这些数值绘制成实时损失曲线，测试检查也会统计调用次数。
 
 ## Input and output
 
-| Name | Type | Shape | Meaning |
+| 名称 | 类型 | 形状 | 含义 |
 |---|---|---|---|
-| `ids` | int array | `(T,)` | the character ids of the training text, from 0 to `vocab_size - 1` |
-| `vocab_size` | int | | the number of characters, 29 |
-| `rng` | `np.random.Generator` | | the only source of random numbers |
-| `model` | any | | the value that `train` returns |
-| `prev_ids` | int array | `(M,)` | the context characters |
+| `ids` | int array | `(T,)` | 训练文本的字符 ID，取值 0 到 `vocab_size - 1` |
+| `vocab_size` | int | | 字符数量，即 29 |
+| `rng` | `np.random.Generator` | | 唯一允许使用的随机数源 |
+| `model` | any | | `train` 的返回值 |
+| `prev_ids` | int array | `(M,)` | 上下文字符 ID |
 
-- `train` returns the model. The model can be any Python value, for example the matrix $W$.
-- `next_log_probs` returns a float array of shape `(M, 29)`. Row $i$ holds the log probabilities of the 29 characters after `prev_ids[i]`.
+- `train` 返回训练好的模型，可以是任意 Python 对象（例如矩阵 $W$）。
+- `next_log_probs` 返回形状为 `(M, 29)` 的浮点数组，第 $i$ 行存放 `prev_ids[i]` 之后 29 个字符的对数概率。
 
 ## Constraints
 
-- Budget: at most 300 update steps, so at most 300 calls to `report`.
-- Target: a mean negative log-likelihood of at most 2.55 nats per character on a held-out text from other glossary entries. This page does not show that text. A uniform model gets $\log 29 = 3.367$. A unigram model that ignores the context gets about 2.9.
-- Train with gradient descent. Pairs that never occur in the training text must keep a finite log probability.
-- Take every random number from `rng`. The same seed must give the same model.
-- Do not change `ids`.
-- Use numpy only. One full submit has a limit of 15 seconds.
+- 步数预算：最多 300 次更新，因此最多调用 300 次 `report`。
+- 目标指标：在来自其他术语表条目的留出文本上，平均负对数似然不超过 2.55 nats/字符（本页面不展示该留出文本）。均匀分布模型的损失为 $\log 29 = 3.367$，忽略上下文的一元模型约为 2.9。
+- 使用梯度下降训练，从未在训练文本中出现过的字符对也必须保持有限的对数概率。
+- 所有随机数都必须取自 `rng`，相同种子必须产出相同模型。
+- 不要修改 `ids`。
+- 仅使用 numpy。单次完整提交限时 15 秒。
 
 ## Examples
 
@@ -49,4 +49,4 @@ np.exp(next_log_probs(model, encode("q"))[:, encode("u")])
 [[0.9663]]
 ```
 
-The output is rounded to 4 decimals. After `q`, the model gives the letter `u` a probability of 0.9663. The reference starts with logits near 0, so its first reported loss is 3.3666, close to $\log 29$. After 300 steps its loss on the training text is 2.3148. A unigram model gets 2.9110 on the same text.
+输出四舍五入保留 4 位小数。在字符 `q` 之后，模型给字母 `u` 分配了 0.9663 的概率。参考实现以接近 0 的 logits 起步，因此首次上报的损失为 3.3666（接近 $\log 29$）；经过 300 步训练后，训练集损失降至 2.3148。一元模型在同一文本上的损失为 2.9110。

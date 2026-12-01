@@ -1,15 +1,15 @@
-## Why the target is x1 minus x0
+## 为什么目标是 x1 减去 x0
 
-The path $x_t = (1 - t) x_0 + t x_1$ is a straight line with constant speed. Its derivative with respect to $t$ is $x_1 - x_0$ at every point. The paper shows that the minimizer of this loss is the conditional mean of $x_1 - x_0$ given $x_t$. That field moves the source distribution to the target distribution.
+路径 $x_t = (1 - t) x_0 + t x_1$ 是一条匀速直线，在任意位置对 $t$ 的导数都是 $x_1 - x_0$。论文证明了该损失函数的极小值正是在给定 $x_t$ 条件下 $x_1 - x_0$ 的条件期望，这个向量场能将源分布推送至目标分布。
 
-## Why straight paths need few steps
+## 为什么直线路径只需很少步数
 
-Euler steps follow the tangent of the path. On a straight line the tangent does not change, so one step is exact. The learned field is not exactly straight, because many lines cross at the same $x_t$. The reflow step of the paper trains again on pairs that the model itself generates. The new paths cross less and the sampler needs fewer steps.
+欧拉步沿着路径的切线方向前进。在直线上切线方向处处不变，因此一步就能精确到达。不过学出来的速度场并非完全笔直，因为许多直线会在同一个 $x_t$ 处相交。论文中的重整流（reflow）步骤会在模型自己生成的样本对上重新训练，使新路径交叉更少，从而进一步减少所需的采样步数。
 
-## The direction convention
+## 方向约定
 
-This problem puts the source at $t = 0$ and integrates forward, as in the paper. The lesson puts the data at $t = 0$ and the noise at $t = 1$, and it integrates backward from $t = 1$. The math is the same with the roles of $x_0$ and $x_1$ swapped. Check the convention of a model before you reuse its sampler.
+本题将源分布放在 $t = 0$ 并向前积分，与原论文一致；而课程正文则将数据放在 $t = 0$、噪声放在 $t = 1$，并从 $t = 1$ 反向积分回来。两者数学完全等价，只是交换了 $x_0$ 与 $x_1$ 的角色。复用某个模型的采样器前，务必确认它采用的方向约定。
 
-## Where this goes next
+## 后续延伸
 
-The diffusion transformer lesson in phase 4 trains a DiT with this loss. Stable Diffusion 3 and Flux use rectified flow with a logit normal distribution of $t$.
+第 4 阶段的扩散变换器（DiT）课程就是使用这一损失函数来训练 DiT。Stable Diffusion 3 和 Flux 均采用了基于 $t$ 的 logit-normal 分布的 Rectified Flow。

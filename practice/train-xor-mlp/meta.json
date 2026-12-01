@@ -1,8 +1,8 @@
 {
   "id": "train-xor-mlp",
-  "title": "Train a 2-4-1 network on XOR",
+  "title": "在异或问题上训练 2-4-1 网络",
   "kind": "train",
-  "summary": "Train a small sigmoid network with full-batch gradient descent until it labels noisy XOR points with 95 percent held-out accuracy.",
+  "summary": "用全批量梯度下降训练小型 Sigmoid 网络，使带噪声异或点的留出准确率达到 95%。",
   "difficulty": "easy",
   "tags": [
     "mlp",

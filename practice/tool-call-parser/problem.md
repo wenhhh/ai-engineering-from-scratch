@@ -1,19 +1,19 @@
-An agent sends tool schemas to a model and gets tool calls back. The arguments in a reply can have the wrong types, missing fields or extra keys. Before the agent runs a tool, it must parse each call and validate its arguments. Errors with exact paths let the model fix the call in one more turn.
+智能体向模型发送工具模式（schema），随后收到模型返回的工具调用。回复中的参数可能存在类型错误、缺少必填字段或包含多余键等问题。在运行工具之前，智能体必须先解析每个调用并校验其参数。带有精确路径的错误信息能让模型在下一轮中直接修正调用。
 
 ## Task
 
-Write three functions. Use the standard library `json` module only.
+编写三个函数，仅使用标准库 `json` 模块。
 
-1. `parse_tool_calls(reply_text)` parses the raw JSON body of a chat completion reply. The calls are in `body["choices"][0]["message"]["tool_calls"]`. Each call has an `id` and a `function` with a `name` and an `arguments` field. The `arguments` field is a JSON string, not an object. Return one dict `{"id": ..., "name": ..., "arguments": ...}` for each call, in reply order, where `arguments` is the decoded dict.
-   - If `tool_calls` is missing or `null`, return `[]`.
-   - If `arguments` is an empty or blank string, the arguments are `{}`.
-   - If `arguments` is not valid JSON, or does not decode to a JSON object, raise `ValueError`.
-2. `validate_args(schema, args)` checks a value against a JSON Schema subset and returns a list of error strings. An empty list means the value is valid.
-3. `check_reply(reply_text, schemas)` parses the reply and returns one pair `(id, errors)` for each call, in reply order. `schemas` maps a tool name to its schema. For a name that is not in `schemas`, the errors are `["/: unknown tool <name>"]`.
+1. `parse_tool_calls(reply_text)` 解析聊天补全响应的原始 JSON 正文。调用列表位于 `body["choices"][0]["message"]["tool_calls"]`。每个调用都包含 `id` 以及一个含 `name` 和 `arguments` 字段的 `function`。其中 `arguments` 字段是一个 JSON 字符串，而不是对象。按响应中的顺序为每个调用返回一个字典 `{"id": ..., "name": ..., "arguments": ...}`，其中 `arguments` 是解码后的字典。
+   - 若 `tool_calls` 缺失或为 `null`，返回 `[]`。
+   - 若 `arguments` 是空字符串或仅含空白字符，则参数视为空字典 `{}`。
+   - 若 `arguments` 不是合法 JSON，或解码后不是 JSON 对象，抛出 `ValueError`。
+2. `validate_args(schema, args)` 对照 JSON Schema 子集校验一个值，并返回错误字符串列表；空列表表示校验通过。
+3. `check_reply(reply_text, schemas)` 解析响应，并按响应顺序为每个调用返回二元组 `(id, errors)`。`schemas` 将工具名称映射到对应的模式。对于不在 `schemas` 中的名称，报错列表为 `["/: unknown tool <name>"]`。
 
-The schema subset has these keywords: `type`, `properties`, `required`, `enum`, `additionalProperties` and `items`. A type is one of `object`, `array`, `string`, `integer`, `number`, `boolean` and `null`. The JSON type of a Python value is:
+支持的模式子集包含以下关键字：`type`、`properties`、`required`、`enum`、`additionalProperties` 和 `items`。类型包括 `object`、`array`、`string`、`integer`、`number`、`boolean` 和 `null`。Python 值与 JSON 类型的对应关系如下：
 
-| Python value | JSON type |
+| Python 值 | JSON 类型 |
 |---|---|
 | `None` | `null` |
 | `True`, `False` | `boolean` |
@@ -23,37 +23,37 @@ The schema subset has these keywords: `type`, `properties`, `required`, `enum`, 
 | `list` | `array` |
 | `dict` | `object` |
 
-The type `integer` matches the JSON type `integer` only, so `1.0` does not match. The type `number` matches `integer` and `number`. A boolean never matches `integer` or `number`.
+类型 `integer` 只匹配 JSON 类型 `integer`，因此 `1.0` 不匹配。类型 `number` 同时匹配 `integer` 和 `number`。布尔值永远不匹配 `integer` 或 `number`。
 
-Check one value at a path with these steps, in this order:
+按以下顺序在给定路径检查一个值：
 
-1. If the schema has `type` and the value does not match it, add `<path>: expected <type>, got <json type>`. Stop. Do not check the children.
-2. If the schema has `enum` and the value is not in the list (Python `==`), add `<path>: value <json.dumps(value)> is not in <json.dumps(enum)>`. Stop.
-3. If the type is `object`:
-   1. For each name in `required`, in list order, that is not a key of the value, add `<path>/<name>: missing required property`.
-   2. Then for each key of the value, in its input order: if the key is in `properties`, check the child value at `<path>/<key>`. Else, if `additionalProperties` is `false`, add `<path>/<key>: unexpected property`. Without `additionalProperties: false`, extra keys are allowed.
-4. If the type is `array` and the schema has `items`, check each element at `<path>/<index>`, in index order.
+1. 如果模式包含 `type` 且该值不匹配，添加 `<path>: expected <type>, got <json type>` 并立即停止，不再检查其子元素。
+2. 如果模式包含 `enum` 且该值不在列表中（按 Python `==` 比较），添加 `<path>: value <json.dumps(value)> is not in <json.dumps(enum)>` 并立即停止。
+3. 如果类型为 `object`：
+   1. 按 `required` 列表顺序遍历每个名称，若它不是该值字典中的键，添加 `<path>/<name>: missing required property`。
+   2. 然后按输入顺序遍历该值的每个键：若键在 `properties` 中，在路径 `<path>/<key>` 检查该子值；否则，如果 `additionalProperties` 为 `false`，添加 `<path>/<key>: unexpected property`。若未设置 `additionalProperties: false`，则允许额外的键。
+4. 如果类型为 `array` 且模式包含 `items`，按索引顺序在路径 `<path>/<index>` 检查每个元素。
 
-A path is a JSON pointer. The root value has the path `/`. A child path is the parent path, a slash and the segment. The child of the root `/` with key `city` is `/city`. In a segment, replace `~` with `~0` first, then replace `/` with `~1`.
+路径采用 JSON Pointer 格式。根值的路径为 `/`，子路径是父路径、斜杠与段名拼接而成。根 `/` 下键 `city` 的子路径为 `/city`。构造段名时，先将 `~` 替换为 `~0`，再将 `/` 替换为 `~1`。
 
 ## Input and output
 
-| Name | Type | Meaning |
+| 名称 | 类型 | 含义 |
 |---|---|---|
-| `reply_text` | `str` | the raw JSON body of one reply |
-| `schema` | `dict` | a schema in the subset above |
-| `args` | any JSON value | the value to check, usually a dict |
-| `schemas` | `dict` | a map from tool name to schema |
+| `reply_text` | `str` | 单次响应的原始 JSON 正文 |
+| `schema` | `dict` | 上述子集中的模式对象 |
+| `args` | 任意 JSON 值 | 待校验的值，通常为字典 |
+| `schemas` | `dict` | 从工具名称到模式的映射 |
 
-- `parse_tool_calls` returns a `list` of `dict`.
-- `validate_args` returns a `list` of `str`.
-- `check_reply` returns a `list` of `(str, list of str)` tuples.
+- `parse_tool_calls` 返回由 `dict` 组成的 `list`。
+- `validate_args` 返回由 `str` 组成的 `list`。
+- `check_reply` 返回由 `(str, list of str)` 元组组成的 `list`。
 
 ## Constraints
 
-- Schemas nest at most 5 levels deep.
-- Do not change the schema or the arguments.
-- Use the standard library only.
+- 模式嵌套深度最多为 5 层。
+- 不要修改模式或参数对象。
+- 仅使用 Python 标准库。
 
 ## Examples
 

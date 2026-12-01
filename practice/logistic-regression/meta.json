@@ -1,8 +1,8 @@
 {
   "id": "logistic-regression",
-  "title": "Logistic regression from scratch",
+  "title": "从零实现逻辑回归",
   "kind": "implement",
-  "summary": "A stable sigmoid, the binary cross-entropy loss and its gradient, and a gradient descent loop that records the loss.",
+  "summary": "数值稳定的 Sigmoid、二元交叉熵损失及其梯度，以及记录每轮损失的梯度下降训练循环。",
   "difficulty": "medium",
   "tags": ["logistic-regression", "classification", "gradients", "numerical-stability"],
   "lesson": "phases/02-ml-fundamentals/03-logistic-regression",

@@ -1,8 +1,8 @@
 {
   "id": "rectified-flow-loss",
-  "title": "Rectified flow loss and Euler sampler",
+  "title": "Rectified Flow 损失与欧拉采样器",
   "kind": "research",
-  "summary": "Interpolate along straight paths, regress the velocity x1 - x0 with the flow matching loss, and integrate a velocity field with Euler steps.",
+  "summary": "沿直线路径插值，用流匹配损失回归速度场 x1 - x0，并通过欧拉步积分速度场完成采样。",
   "difficulty": "medium",
   "tags": ["rectified-flow", "flow-matching", "generative-models", "ode-solvers"],
   "lesson": "phases/08-generative-ai/13-flow-matching-rectified-flows",

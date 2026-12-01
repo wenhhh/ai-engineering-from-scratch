@@ -1,15 +1,15 @@
-## Why the gradient is so simple
+## 为什么梯度如此简洁
 
-The derivative of $\sigma(z)$ is $\sigma(z)(1 - \sigma(z))$. The derivative of the cross-entropy with respect to $p$ has the same factor in the denominator. The two factors cancel, and the gradient with respect to $z$ is only $p - y$. Softmax with cross-entropy has the same property for many classes.
+$\sigma(z)$ 的导数是 $\sigma(z)(1 - \sigma(z))$，而交叉熵对 $p$ 的导数分母中恰好含有相同的因子。这两个因子相互抵消，使得对 $z$ 的梯度仅仅是 $p - y$。多分类中的 Softmax 搭配交叉熵也具有同样的性质。
 
-## The numerical traps
+## 数值陷阱
 
-The lesson clips $p$ to $[10^{-15}, 1 - 10^{-15}]$ before the log. That keeps the loss finite, but it gives the wrong value for a confident wrong answer: the loss stops near 34.5. The form $\log(1 + e^z) - y z$ needs no clip and is exact. `np.logaddexp` computes the first term without overflow. Frameworks give the same thing under names such as "BCE with logits".
+课程代码在取对数前将 $p$ 截断到 $[10^{-15}, 1 - 10^{-15}]$。这样做虽然能让损失保持有限，但对于非常自信的错误预测会给出错误结果：损失会停在 34.5 附近。而 $\log(1 + e^z) - y z$ 这种形式无需截断且结果精确。`np.logaddexp` 可以无溢出地计算第一项。深度学习框架通常以“BCE with logits”等名称提供相同的运算。
 
-## Why the loss falls at every step
+## 为什么每一步损失都会下降
 
-The loss is convex in $w$ and $b$, and its gradient is smooth. For a learning rate that is small compared to the curvature, each step lowers the loss. When the classes separate fully, the weights grow without a limit and the loss goes to 0. Regularization stops that growth.
+该损失函数关于 $w$ 和 $b$ 是凸函数，且梯度光滑。只要学习率相对于曲率足够小，每一步更新都会降低损失。当类别完全线性可分时，权重会无界增长，损失趋向于 0；加入正则化可以抑制这种增长。
 
-## Where this goes next
+## 后续延伸
 
-A neural network classifier with two classes ends with the same sigmoid and the same loss. The deep learning lessons add hidden layers before $z$, and backpropagation starts from the same $p - y$.
+二分类神经网络分类器的输出端同样使用 Sigmoid 和相同的损失函数。深度学习课程会在 $z$ 之前添加隐藏层，而反向传播依然从同样的 $p - y$ 开始。

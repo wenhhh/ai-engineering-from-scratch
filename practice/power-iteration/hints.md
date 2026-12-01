@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Use `np.argmax(np.abs(v))` to find the index for the sign rule. `np.argmax` returns the first index in a tie.
+用 `np.argmax(np.abs(v))` 找出符号规则所需的索引。出现并列时，`np.argmax` 会返回第一个匹配的索引。
 
-## Hint 2
+## 提示 2
 
-Normalize `v0` before the loop. Without it, the dot product in the first stop test is not a cosine and the loop can stop too early.
+进入循环前先对 `v0` 做归一化。如果不先归一化，第一次停止检查中的点积就不是余弦值，循环可能会过早停止。
 
-## Hint 3
+## 提示 3
 
-Count the iterations inside the loop. Increase the counter at the start of each pass, so that a stop in the first pass gives `iters = 1`.
+在循环内部统计迭代次数。每次迭代开始时增加计数，这样在第一次迭代就停止时 `iters = 1`。
 
-## Hint 4
+## 提示 4
 
-Use `np.abs(np.dot(v_new, v))` in the stop test. For the eigenvalue, use `v @ M @ v` and not the norm of `M v`. The norm is never negative, so it loses the sign of a negative eigenvalue.
+停止检查中使用 `np.abs(np.dot(v_new, v))`。特征值应使用 `v @ M @ v`，而不要使用 `M v` 的范数——范数永远非负，会丢失负特征值的符号。

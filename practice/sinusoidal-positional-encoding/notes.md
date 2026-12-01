@@ -1,15 +1,15 @@
-## Why sines and cosines
+## 为什么使用正弦和余弦
 
-Pair $i$ is a point on the unit circle at the angle $p \, \omega_i$, with $\omega_i = \text{base}^{-2i/d}$. A shift of $k$ positions turns each point by $k \, \omega_i$. This turn is the same for every $p$. So a linear map can move from the code of position $p$ to the code of position $p + k$. The model can learn relative offsets from absolute codes.
+第 $i$ 对坐标是单位圆上角度为 $p \, \omega_i$ 的点，其中 $\omega_i = \text{base}^{-2i/d}$。位置向后偏移 $k$ 步等价于把每个点旋转 $k \, \omega_i$，且这个旋转角度与起点 $p$ 无关。因此只需要一个线性变换就能把位置 $p$ 的编码映射到位置 $p + k$ 的编码，模型从而能够从绝对位置编码中学出相对偏移。
 
-## Why many frequencies
+## 为什么需要多个频率
 
-The first pair turns once in about 6 positions. The last pairs turn very slowly. The fast pairs separate neighbours. The slow pairs separate positions that are far apart. Together the columns give each position a different code.
+第一对坐标大约每 6 个位置就会旋转一圈，而最后几对坐标旋转得极慢。高频部分用来区分相邻位置，低频部分用来区分相距很远的位置。各列组合在一起，为每个位置提供了独一无二的编码。
 
-## The limit
+## 局限性
 
-The table is fixed and the model sees only the positions of its training data. At a longer length the model sees codes that it did not learn. RoPE puts the same sines and cosines into a rotation of the queries and keys, and the score then depends only on the gap. Most current models use RoPE for this reason.
+编码表是固定的，而模型在训练时只见过训练长度范围内的位置。推理遇到更长序列时，模型会看到从未学习过的位置编码。RoPE 把同样的正弦和余弦放进查询和键的旋转中，使注意力分数只依赖于位置差——绝大多数现代模型因此改用了 RoPE。
 
-## Where this goes next
+## 后续延伸
 
-The RoPE problem uses the same frequencies $\text{base}^{-2i/d}$. The full transformer lesson adds this table to the embeddings before the first block.
+RoPE 练习题使用完全相同的频率 $\text{base}^{-2i/d}$。完整 Transformer 课程则在第一个块之前把这张位置编码表加到词元嵌入上。

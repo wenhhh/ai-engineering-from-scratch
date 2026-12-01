@@ -1,19 +1,19 @@
-## Why it works
+## 为什么这样做有效
 
-Each gradient is a product of local derivatives. The backward pass computes the gradient for one layer and then reuses it for the layer below. The cost of the backward pass is about the same as the cost of the forward pass. A finite difference check needs two forward passes for each parameter, so it is only a test tool.
+每个梯度都是若干局部导数的乘积。反向传播在算出当前层的梯度后，会直接复用来计算下一层的梯度，因此整个反向传播的计算开销大约与一次前向传播相当。而有限差分检查需要为每个参数运行两次前向传播，因此只适合作为测试验证工具。
 
-## Matrix shapes give the order of the products
+## 矩阵形状决定乘法顺序
 
-The gradient of $W_2$ must have the shape `(n_hidden, n_out)`. The only product of $a_1$ and $\partial L / \partial z_2$ with that shape is $a_1^T \, \partial L / \partial z_2$. The same rule gives every other product. When the shapes do not fit, the order of a product is wrong.
+$W_2$ 的梯度形状必须为 `(n_hidden, n_out)`。在 $a_1$ 和 $\partial L / \partial z_2$ 之间，唯一能得到该形状的矩阵乘积就是 $a_1^T \, \partial L / \partial z_2$。同一规则适用于所有其他参数梯度。如果矩阵形状对不上，说明乘法的顺序或转置写反了。
 
-## The batch sums the gradients
+## 批次维度上的梯度求和
 
-The bias adds to each row of the batch. Its gradient is a sum over the rows, not a mean. The division by the batch size is already in $\partial L / \partial a_2$, because the loss is a mean.
+偏置会加到批次的每一行上，因此它对损失的贡献是所有行的和，所以梯度是沿行求和而非求均值。除以总元素数的因子已经包含在 $\partial L / \partial a_2$ 中，因为损失本身定义了均值。
 
-## The vanishing gradient
+## 梯度消失问题
 
-The derivative of the sigmoid is at most 0.25. Each sigmoid layer multiplies the gradient by this factor or by a smaller one. In a deep sigmoid network the gradient of the first layers is close to 0. The lesson on activation functions replaces the sigmoid with ReLU for this reason.
+Sigmoid 导数的最大值不超过 0.25。每经过一层 Sigmoid，梯度就会乘以一个不超过 0.25 的因子。在较深的 Sigmoid 网络中，靠近输入层的梯度会衰减到接近于 0。激活函数课程正是为此将 Sigmoid 替换为 ReLU。
 
-## Where this goes next
+## 后续延伸
 
-The lesson builds the same gradients one scalar at a time with a `Value` graph. The mini framework lesson puts each layer in a class with its own `forward` and `backward`. Batch norm and dropout in the next problems use the same pattern.
+对应课程会进一步使用 `Value` 计算图逐标量地构建同样的梯度。迷你框架课程则把每一层封装成拥有各自 `forward` 和 `backward` 方法的类。后续题目中的 BatchNorm 和 Dropout 也遵循相同的模式。

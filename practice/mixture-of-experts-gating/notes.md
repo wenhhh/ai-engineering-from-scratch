@@ -1,15 +1,15 @@
-## Why the loss has two factors
+## 为什么损失包含两个因子
 
-$f_i$ counts the tokens that the router really sends to expert $i$. A count has no gradient. $P_i$ is the mean router probability, and it does have a gradient. The product $f_i P_i$ lets the count choose the direction and the probability carry the gradient. An expert with many tokens gets a large $f_i$, so the gradient pushes its probability down.
+$f_i$ 统计路由器实际分派给专家 $i$ 的词元比例，但计数本身没有梯度。$P_i$ 是平均路由器概率，它具有可微梯度。乘积 $f_i P_i$ 让计数决定优化方向，由概率承载梯度。分派到过多词元的专家会有较大的 $f_i$，从而在梯度更新时把它的路由概率往下压。
 
-## Why the minimum is 1
+## 为什么最小值是 1
 
-When the dispatch is uniform, every $f_i$ is $1 / E$, and the loss is the sum of $P_i$, which is 1. The factor $E$ keeps this value at 1 for any number of experts. The paper scales the loss by a small coefficient, for example 0.01, and adds it to the main loss.
+当分派完全均匀时，每个 $f_i$ 都等于 $1 / E$，损失就等于所有 $P_i$ 之和，即 1。乘上因子 $E$ 能让这一基准值在任意专家数量下都保持为 1。原论文会将该损失乘以一个小系数（例如 0.01）后加到主损失中。
 
-## Gates and ties
+## 门控与并列处理
 
-The gates use only the chosen logits. This is the same as the full softmax divided by the probability mass of the chosen experts. A fixed tie rule makes the routing deterministic. Without it, two runs can send the same token to different experts.
+门控只使用被选中的 logits，这等价于完整 Softmax 除以选中专家的概率质量之和。固定的并列打破规则使路由完全确定；没有这条规则时，两次运行可能会把同一个词元送到不同专家。
 
-## Where this goes next
+## 后续延伸
 
-The lesson replaces the auxiliary loss with a per-expert bias that changes only the selection, as in DeepSeek-V3. The bias moves the top k choice, but the gates still come from the original logits. The DeepSeek-V3 lesson in phase 10 shows this design at full scale.
+对应课程还会进一步用每个专家独立的可变偏置项替代辅助损失，从而只改变专家选择而不扭曲概率，就像 DeepSeek-V3 那样。偏置会影响前 k 个专家的选择，但门控权重仍来自原始 logits。第 10 阶段的 DeepSeek-V3 课程会展示该设计的完整实现。

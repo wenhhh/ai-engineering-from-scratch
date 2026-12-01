@@ -1,40 +1,40 @@
-Rotary position embedding (RoPE) puts the position of a token into its query and key vectors. It turns each pair of coordinates by an angle that grows with the position. Then the attention score of a query and a key depends only on the distance between their positions. Most open language models use RoPE.
+旋转位置编码（RoPE）将词元的位置信息编码进它的查询（query）和键（key）向量中。它把每对坐标旋转一个随位置增大的角度，从而使查询与键的注意力分数只依赖于它们位置之间的距离。大多数开源大语言模型都采用 RoPE。
 
 ## Task
 
-Write two functions.
+编写两个函数。
 
-1. `rope_frequencies(d, base=10000.0)` returns the frequency of each coordinate pair.
-2. `apply_rope(x, positions, base=10000.0)` returns a rotated copy of `x`.
+1. `rope_frequencies(d, base=10000.0)` 返回每一对坐标的旋转频率。
+2. `apply_rope(x, positions, base=10000.0)` 返回旋转后的 `x` 的副本。
 
-The frequency of pair `i` is $\theta_i = \text{base}^{-2i/d}$, for $i = 0, 1, \dots, \lfloor d/2 \rfloor - 1$.
+第 `i` 对坐标的频率为 $\theta_i = \text{base}^{-2i/d}$，其中 $i = 0, 1, \dots, \lfloor d/2 \rfloor - 1$。
 
-Pair `i` is the two adjacent coordinates `2i` and `2i + 1`. For the token at position $p$, let $a = x_{2i}$, $b = x_{2i+1}$ and $\phi = p \, \theta_i$. The output pair is:
+第 `i` 对是相邻的两个坐标 `2i` 和 `2i + 1`。对于位于位置 $p$ 的词元，记 $a = x_{2i}$、$b = x_{2i+1}$ 且 $\phi = p \, \theta_i$，输出坐标对为：
 
 $$a' = a \cos\phi - b \sin\phi, \qquad b' = a \sin\phi + b \cos\phi$$
 
-When `d` is odd, the last coordinate has no partner. Copy it to the output without a change.
+当 `d` 为奇数时，最后一个坐标没有配对伙伴，请原样复制到输出中。
 
 ## Input and output
 
-| Name | Type | Shape | Meaning |
+| 名称 | 类型 | 形状 | 含义 |
 |---|---|---|---|
-| `d` | int | | the size of the last axis |
-| `base` | float | | the base of the frequencies |
-| `x` | float array | `(..., T, d)` | the vectors of `T` tokens, with zero or more leading batch axes |
-| `positions` | int or float array | `(T,)` | the position of each token |
+| `d` | int | | 最后一个轴的维度大小 |
+| `base` | float | | 频率基数 |
+| `x` | float array | `(..., T, d)` | `T` 个词元的向量，前面可带零个或多个批次轴 |
+| `positions` | int or float array | `(T,)` | 每个词元的位置 |
 
-- `rope_frequencies` returns a float array of shape `(d // 2,)`.
-- `apply_rope` returns a new float array with the shape of `x`.
+- `rope_frequencies` 返回形状为 `(d // 2,)` 的浮点数组。
+- `apply_rope` 返回与 `x` 同形的新浮点数组。
 
 ## Constraints
 
-- `1 <= T <= 64` and `2 <= d <= 128`.
-- Positions are from 0 to 1000000.
-- The positions go with the second to last axis of `x`. Every leading axis gets the same rotation.
-- Use the pairs `(0, 1), (2, 3), ...`. Do not pair coordinate `i` with coordinate `i + d/2`.
-- Do not change the input arrays.
-- Use numpy only.
+- `1 <= T <= 64` 且 `2 <= d <= 128`。
+- 位置取值范围为 0 到 1000000。
+- 位置对应 `x` 的倒数第二个轴，所有前置批次轴共享相同的旋转角度。
+- 必须按 `(0, 1), (2, 3), ...` 配对，不要将坐标 `i` 与 `i + d/2` 配对。
+- 不要修改输入数组。
+- 仅使用 numpy。
 
 ## Examples
 

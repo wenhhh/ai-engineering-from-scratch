@@ -1,15 +1,15 @@
-## Off policy and on policy
+## 离策略与同策略
 
-Q-learning uses the max over the next actions. So it learns the values of the greedy policy, while the agent explores with another policy. This is an off policy method. SARSA uses the next action of the policy that runs. So it learns the values of the epsilon-greedy policy itself. On cliff walking, SARSA learns a safer path because its values include the cost of the random steps.
+Q-learning 在下一动作上取最大值，因此它在学习贪心策略的价值，而智能体实际探索时可以使用另一套策略——这属于离策略（off-policy）方法。SARSA 使用当前运行策略选出的下一动作，因此学习的是 epsilon-贪心策略本身的价值。在悬崖行走环境中，SARSA 会学出更安全的路径，因为它的价值估计把随机探索步的代价也算了进去。
 
-## Why the terminal rule matters
+## 为什么终止规则很重要
 
-A terminal state has no future. If the target adds $\gamma \max Q[s']$ at a terminal step, the values near the goal take the values of a state that the agent never leaves. The values then grow or drift and the policy can loop.
+终止状态没有未来回报。如果在终止步仍然在目标中加上 $\gamma \max Q[s']$，靠近终点的状态价值就会吸收智能体永远不会离开的终止状态价值，导致数值不断增长或漂移，策略甚至可能陷入死循环。
 
-## Why the order of the random draws matters
+## 为什么随机抽取顺序很重要
 
-A seeded run gives the same result only when every call uses the generator in the same order. A second draw in each call changes every later action. The checks compare your actions with the actions of the stated order.
+固定种子的运行只有在每次调用都按相同顺序消费随机数生成器时才能得到一致结果。如果每次调用多抽一次随机数，后续所有动作序列都会发生变化。测试检查会按约定顺序比对你返回的动作序列。
 
-## Where this goes next
+## 后续延伸
 
-DQN replaces the table with a network and uses the same Q-learning target. It adds a target network and a replay buffer to keep the target stable.
+DQN 用神经网络替代了表格，但仍使用相同的 Q-learning 目标，并引入目标网络与经验回放池来维持目标稳定性。

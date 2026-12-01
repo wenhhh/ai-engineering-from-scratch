@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-To give one time to each row, reshape `t` to `(B, 1, ...)` with one 1 for each axis of `x0` after the first. A scalar `t` needs no reshape.
+要为每一行分配一个时间值，将 `t` 重塑为 `(B, 1, ...)`，在 `x0` 首轴之后的每个维度上各补一个 1。标量 `t` 则无需重塑。
 
-## Hint 2
+## 提示 2
 
-For the loss, compute the error array first. Reshape it to `(B, -1)`, sum the squares over axis 1, and take the mean of the `B` values.
+计算损失时，先算出误差数组，将其重塑为 `(B, -1)`，沿第 1 轴求平方和，再对 `B` 个样本求均值。
 
-## Hint 3
+## 提示 3
 
-The time of step $k$ is the start of the step, $k / n$, not its end. Use `np.full(B, k / n)` for the time array.
+第 $k$ 步的时间取该步的起点 $k / n$，而不是终点。使用 `np.full(B, k / n)` 构造时间数组。
 
-## Hint 4
+## 提示 4
 
-Start the sampler from a new float array, for example `np.array(x0, dtype=float)`. Then write `x = x + dt * v`, so the array of the caller does not change.
+采样器应从一个新创建的浮点数组起步，例如 `np.array(x0, dtype=float)`，然后写 `x = x + dt * v`，以免修改调用方传入的数组。

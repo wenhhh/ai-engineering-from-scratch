@@ -1,15 +1,15 @@
-## Why the order of the steps matters
+## 为什么步骤顺序很重要
 
-Top-k does not change when you divide the logits by a positive temperature, because the order of the logits stays the same. Top-p does change. A high temperature makes the distribution flatter, so more tokens are necessary to reach the mass $p$. This is why the temperature step comes first. The lesson applies the temperature inside the softmax before the top-p cut for the same reason.
+将 logits 除以正数温度并不会改变排序顺序，因此不影响 Top-k 的结果；但会影响 Top-p。较高的温度会让分布更平坦，从而需要更多词元才能凑够概率质量 $p$。因此必须先应用温度缩放，课程也在 softmax 内部先除以温度再做 Top-p 截断。
 
-## The token that crosses p
+## 跨过 p 的那个词元
 
-The rule "cumulative sum $\ge p$" keeps the token that makes the sum reach $p$. Without that token the kept mass is below $p$, and with a large first token the kept set can be empty. The lesson uses the same rule in `sample_top_p`.
+“累积和 $\ge p$” 规则会保留使累积和达到 $p$ 的那个词元。如果不保留它，剩余概率质量就会低于 $p$；而且当第一个词元概率就很大时，保留集合甚至可能变成空的。课程中的 `sample_top_p` 遵循同样的规则。
 
-## Exact draws
+## 精确采样与可复现性
 
-`rng.choice` with probabilities gives the same distribution, but not the same draws for a fixed seed. The inverse CDF method with one `rng.random()` for each draw is simple to test, and the draws are the same on every machine.
+虽然按概率调用 `rng.choice` 也能得到相同的理论分布，但在固定随机种子时每次抽出的结果并不一致。而基于逆累积分布函数（inverse CDF）、每次只抽一个 `rng.random()` 的做法既便于测试，也能保证在每台机器上抽出完全相同的结果。
 
-## Where this goes next
+## 后续延伸
 
-The speculative decoding lesson samples from a draft model and a target model with the same distribution code. The serving lessons apply these filters on the GPU for a whole batch of rows at a time.
+推测解码课程会使用同一套分布采样代码分别对草稿模型和目标模型采样；推理服务课程则会在 GPU 上同时对整批词元行并行执行这些过滤操作。

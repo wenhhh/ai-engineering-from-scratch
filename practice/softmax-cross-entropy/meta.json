@@ -1,8 +1,8 @@
 {
   "id": "softmax-cross-entropy",
-  "title": "Stable softmax and cross-entropy",
+  "title": "数值稳定的 Softmax 与交叉熵",
   "kind": "implement",
-  "summary": "Batched softmax, mean cross-entropy and its gradient, without overflow for large logits.",
+  "summary": "批处理 Softmax、平均交叉熵损失及其梯度，在 logits 很大时也不会发生数值溢出。",
   "difficulty": "easy",
   "tags": ["softmax", "loss-functions", "gradients", "numerical-stability"],
   "lesson": "phases/03-deep-learning-core/05-loss-functions",

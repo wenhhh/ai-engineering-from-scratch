@@ -1,15 +1,15 @@
-## What each norm removes
+## 每种归一化各自消除什么
 
-LayerNorm removes the mean and the scale of each vector. RMSNorm removes only the scale. The residual stream of a transformer has a mean close to 0 in practice, so the centering adds little. RMSNorm saves one reduction over the vector and one subtraction for each entry.
+LayerNorm 同时消除了每个向量的均值和尺度，RMSNorm 只消除尺度。在实践中，Transformer 残差流的均值接近于 0，因此中心化带来的收益很小。RMSNorm 省去了一次对向量的归约求和，也省去了对每个元素的减法运算。
 
-## Why eps goes inside the square root
+## 为什么 eps 放在平方根内部
 
-$\sqrt{\sigma^2 + \epsilon}$ is at least $\sqrt{\epsilon}$, so a constant vector does not cause a division by 0. LayerNorm of a constant vector gives $\beta$, and RMSNorm of a zero vector gives 0.
+$\sqrt{\sigma^2 + \epsilon}$ 至少为 $\sqrt{\epsilon}$，因此常数向量不会导致除以 0。常数向量经 LayerNorm 后得到 $\beta$，全零向量经 RMSNorm 后得到 0。
 
-## The difference from BatchNorm
+## 与 BatchNorm 的区别
 
-BatchNorm normalizes each feature over the batch axis. LayerNorm and RMSNorm normalize each example over the feature axis. They do not need running statistics, and they act the same way in training and in inference. They also work for a batch of one token, which is the case during generation.
+BatchNorm 沿批次轴对每个特征进行归一化；LayerNorm 和 RMSNorm 则沿特征轴对每个样本进行归一化。它们不需要维护运行期统计量，在训练和推理时行为完全一致，也同样适用于只有单个词元的批次（生成阶段正是这种情况）。
 
-## Where this goes next
+## 后续延伸
 
-The full transformer lesson uses pre-norm blocks: `x + attention(norm(x))` and `x + ffn(norm(x))`. Llama, Mistral and Qwen use RMSNorm with eps from 1e-6 to 1e-5. The capstone lesson builds the same RMSNorm as a module with a learned `weight`.
+完整 Transformer 课程采用前置归一化（pre-norm）模块：`x + attention(norm(x))` 和 `x + ffn(norm(x))`。Llama、Mistral 和 Qwen 使用 eps 在 1e-6 到 1e-5 之间的 RMSNorm。项目实战课程会进一步构建带可学习 `weight` 的 RMSNorm 模块。

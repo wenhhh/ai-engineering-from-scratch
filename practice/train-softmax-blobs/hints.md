@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Compute the mean and the standard deviation of each column of `X` once, before the loop. Make a new scaled array from them. Keep both statistics in the model, because `predict_proba` must scale new points in the same way.
+在进入循环前，先计算一次 `X` 每一列的均值和标准差，并据此构造一个新的标准化数组。将这两个统计量都保存在模型里，因为 `predict_proba` 也必须按相同方式标准化新输入点。
 
-## Hint 2
+## 提示 2
 
-Start `W` and `b` at zero. For softmax regression the loss is convex, so zero is a good start and you do not need random numbers.
+将 `W` 和 `b` 初始化为零。Softmax 回归的损失函数是凸函数，因此全零是很好的起点，你甚至不需要使用随机数。
 
-## Hint 3
+## 提示 3
 
-The gradient of the mean cross-entropy with respect to the scores is `(P - T) / N`, where `T` is the one-hot matrix of the targets. `np.eye(4)[y]` builds `T`.
+平均交叉熵对分数的梯度为 `(P - T) / N`，其中 `T` 是目标标签的独热编码矩阵，可以用 `np.eye(4)[y]` 构造 `T`。
 
-## Hint 4
+## 提示 4
 
-The weight gradient is the scaled input transposed times that error matrix. The bias gradient is the sum of the error over the rows. Update both. With scaled features, a learning rate of about 2 reaches the targets well inside 500 steps.
+权重梯度是标准化输入矩阵的转置乘以误差矩阵，偏置梯度是误差矩阵沿行求和。同时更新两者。特征标准化之后，大约取 2 的学习率就能在远少于 500 步内达到目标。
