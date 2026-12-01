@@ -3,7 +3,7 @@
 > Anthropic 建议：“从简单提示词开始，通过全面评估优化，只在需要时增加多步骤智能体系统。”评估不是最后一步，而是驱动第 14 阶段所有其他选择的外层循环。
 
 **Type:** Learn + Build
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 第 14 阶段全部内容。
 **Time:** 约 60 分钟
 
@@ -22,7 +22,7 @@
 
 ### 三个评估层（Three evaluation layers）
 
-1. **静态基准（Static benchmarks）**：代码使用 SWE-bench Verified（第 19 课），网页/桌面使用 WebArena/OSWorld（第 20 课），通用能力使用 GAIA（第 19 课），工具使用采用 BFCL V4（第 06 课）。用于跨模型比较和回归门禁。污染确实存在：SWE-bench+ 发现 32.67% 解答泄漏。始终报告 Verified / + 审计分数。
+1. **静态基准（Static benchmarks）**：代码使用 SWE-bench Verified（第 19 课），网页/桌面使用 WebArena/OSWorld（第 20 课），通用能力使用 GAIA（第 19 课），工具使用采用 BFCL V4（第 06 课）。用于跨模型比较和回归门禁。污染确实存在：SWE-bench+ 发现 32.67% 解答泄漏。始终报告 SWE-bench Verified 或经泄漏审计的数据集（如 SWE-bench+）上的分数。
 
 2. **自定义离线评估（Custom offline evals）**：针对产品形态：
    - LLM 作为裁判（Langfuse、Phoenix、Opik，第 24 课）。
@@ -54,7 +54,7 @@
 
 ### 串联第 14 阶段（Tying Phase 14 together）
 
-第 14 阶段每一课都会生成评估用例：
+第 14 阶段多数课程都会生成评估用例，下表列出最典型的内容：
 
 | 课程 | 生成的评估用例 |
 |--------|------------------------|
@@ -77,7 +77,7 @@
 | 28 编排（Orchestration） | 监督者路由到正确专家 |
 | 29 运行时形态（Runtime Shapes） | 死信队列处理 N% 的失败 |
 
-如果评估套件为每项都有用例，你就覆盖了第 14 阶段。
+如果评估套件为每一行都有用例，你就覆盖了第 14 阶段的核心部分。
 
 ### 评估驱动开发的失效点（Where eval-driven development fails）
 
@@ -103,6 +103,7 @@ ae-eval-three-layers
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 输出：逐用例通过或失败、回归标志、CI 门禁裁决。

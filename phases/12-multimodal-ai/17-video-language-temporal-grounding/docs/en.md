@@ -1,9 +1,9 @@
 # 视频语言模型：时间词元与定位（Video-Language Models: Temporal Tokens and Grounding）
 
-> 视频不是一叠照片。5 秒片段包含因果顺序、动作动词和事件时刻，图像模型无法表达这些内容。Video-LLaMA（Zhang 等人，2023 年 6 月）推出了首个具备视听落地能力的开放视频大语言模型（LLM）。VideoChat 和 Video-LLaVA 扩展了这种模式。到 2025 年，Qwen2.5-VL 的 TMRoPE 缩小了与前沿专有模型的差距。各系统以不同方式处理时间词元：每片段一个 Q-former、逐帧拼接池化、逐词元 TMRoPE。本课解读这些模式，构建均匀与动态帧采样器，并在时间定位任务上评估。
+> 视频不是一叠照片。5 秒片段包含因果顺序、动作动词和事件时刻，图像模型无法表达这些内容。Video-LLaMA（Zhang 等人，2023 年 6 月）推出了首个具备视听落地能力的开放视频大语言模型（LLM）。VideoChat 和 Video-LLaVA 扩展了这种模式。到 2025 年，Qwen2.5-VL 的时间对齐 M-RoPE（Time-aligned M-RoPE）缩小了与前沿专有模型的差距。各系统以不同方式处理时间词元：每片段一个 Q-former、逐帧拼接池化、逐词元时间对齐 M-RoPE。本课解读这些模式，构建均匀与动态帧采样器，并在时间定位任务上评估。
 
 **Type:** Build
-**Languages:** Python（标准库，帧采样器 + 时间定位评估器）
+**Languages:** Python（标准库，帧采样器 + 时间定位评估器）, TypeScript
 **Prerequisites:** 阶段 12 · 08（LLaVA-OneVision）
 **Time:** ~180 分钟
 
@@ -11,7 +11,7 @@
 
 - 解释为什么时间位置编码可以独立于视觉编码器影响视频视觉语言模型（VLM）的性能。
 - 从每秒词元数与定位准确率的角度，比较均匀、动态帧率和事件驱动帧采样。
-- 描述每片段 Q-former（Video-LLaMA）、逐帧池化（Video-LLaVA）和逐词元 M-RoPE（Qwen2.5-VL）的设计。
+- 描述每片段 Q-former（Video-LLaMA）、逐帧池化（Video-LLaVA）和逐词元时间对齐 M-RoPE（Qwen2.5-VL）的设计。
 - 列出四个视频基准：VideoMME、TempCompass、EgoSchema、Video-MMMU。
 
 ## 问题（The Problem）
@@ -26,7 +26,7 @@
 
 每种权衡都不同。降采样损失时间细节，池化损失空间细节。Q-former 会略微损失两者，但节省词元。
 
-时间位置编码是另一个维度：模型如何知道第 5 帧在第 6 帧之前？选项包括简单的一维时间旋转位置编码（RoPE，Video-LLaMA）、学习式时间嵌入（Video-LLaVA）和 TMRoPE（Qwen2.5-VL，完整三维）。
+时间位置编码是另一个维度：模型如何知道第 5 帧在第 6 帧之前？选项包括简单的一维时间旋转位置编码（RoPE，Video-LLaMA）、学习式时间嵌入（Video-LLaVA）和时间对齐 M-RoPE（Qwen2.5-VL，完整三维）。
 
 ## 概念（The Concept）
 
@@ -46,17 +46,17 @@ VideoChat 保留了 Video-LLaMA 的思路，但去掉音频并简化了架构。
 
 两者都无法处理长视频，都是 8-16 帧系统。
 
-### Qwen2.5-VL 与 TMRoPE（Qwen2.5-VL and TMRoPE）
+### Qwen2.5-VL 与时间对齐 M-RoPE（Qwen2.5-VL and time-aligned M-RoPE）
 
-Qwen2.5-VL 引入了 TMRoPE，即时间-模态旋转位置嵌入（Temporal-Modality Rotary Position Embedding）。每个图像块词元携带 (t, h, w) 位置，其中 t 是实际时间戳（不是帧索引）。
+Qwen2.5-VL 保留了 Qwen2-VL 的 M-RoPE（多模态旋转位置嵌入，Multimodal Rotary Position Embedding），并将其时间轴与绝对时间对齐。每个图像块词元携带 (t, h, w) 位置，其中 t 遵循实际时间戳（不是帧索引）。Qwen2.5-Omni（第 12.20 课）后来将同一思想的音频与视频版本命名为 TMRoPE（时间对齐多模态 RoPE，Time-aligned Multimodal RoPE）。
 
 与简单时间嵌入的关键区别：
 
 - 使用绝对时间，而非索引。模型看到的是“在 4.2 秒”，不是“在第 15 帧”。
 - 按词元旋转，而非按片段。每个视觉词元根据自己的时间戳独立旋转。
-- 兼容动态帧率。如果这里按 2 FPS、那里按 4 FPS 采样，TMRoPE 原生支持这种不均匀间隔。
+- 兼容动态帧率。如果这里按 2 FPS、那里按 4 FPS 采样，时间对齐 M-RoPE 原生支持这种不均匀间隔。
 
-TMRoPE 支持“猫在第几秒跳起来？”这类查询。模型可以输出“在 4.2 秒”。Video-LLaMA 只能说“在片段开头”。
+时间对齐 M-RoPE 支持“猫在第几秒跳起来？”这类查询。模型可以输出“在 4.2 秒”。Video-LLaMA 只能说“在片段开头”。
 
 ### 帧采样策略（Frame sampling strategies）
 
@@ -70,7 +70,7 @@ TMRoPE 支持“猫在第几秒跳起来？”这类查询。模型可以输出�
 
 ### 逐帧池化（Pooling per frame）
 
-以 1 FPS、每帧 576 个词元计算，5 分钟片段有 172,800 个词元。Qwen2.5-VL-72B 的 128k 上下文可以处理，但成本高。
+以 1 FPS、每帧 576 个词元计算，5 分钟片段有 172,800 个词元。这会超出 Qwen2.5-VL-72B 的 128k 上下文，因此必须先降低帧率或对每帧词元做池化。
 
 3x3 双线性池化将每帧缩减至 64 个词元 -> 5 分钟共 19,200 个词元。这是多数任务的合适折中点。
 
@@ -91,7 +91,7 @@ TMRoPE 支持“猫在第几秒跳起来？”这类查询。模型可以输出�
 
 - 自由文本：“猫在大约第 4 秒跳起来。”易于解析，但不精确。
 - 结构化 JSON：`{"event": "jump", "start": 4.1, "end": 4.3}`。Qwen2.5-VL 针对此格式训练。
-- 基于词元：特殊的 `<time>4.1</time>` 词元与答案交错。这是 Qwen2.5-VL 的内部格式。
+- 基于词元：特殊的 `<time>4.1</time>` 词元与答案交错。部分视频模型采用这种方式；而 Qwen2.5-VL 则把时间编码在 M-RoPE 位置 ID 中，并以文本或 JSON 形式作答。
 
 基于词元的格式对下游使用最准确。Qwen2.5-VL 的 JSON 输出格式可以直接解析。
 
@@ -99,7 +99,7 @@ TMRoPE 支持“猫在第几秒跳起来？”这类查询。模型可以输出�
 
 对于 2026 年的视频 VLM：
 
-- 编码器：带 M-RoPE 或 TMRoPE 的 SigLIP 2（Qwen2.5-VL）。
+- 编码器：SigLIP 2 或原生分辨率 ViT，并在 LLM 中配合时间对齐 M-RoPE（Qwen2.5-VL）。
 - 帧采样：动态帧率（根据运动选择 1-4），设置最大帧数上限。
 - 逐帧池化：3x3 双线性。
 - 输出：包含时间和事件字段的结构化 JSON。
@@ -115,7 +115,7 @@ video-temporal-patches
 
 - 均匀与动态帧率采样器。
 - 简化的时间定位评估器：给定发生在时间 T 的“真实标注”事件和模型输出，在容差范围内评估准确率。
-- 对比 Video-LLaMA（16 帧，Q-former）、Video-LLaVA（8 帧，MLP）、Qwen2.5-VL（动态帧率 + TMRoPE）。
+- 对比 Video-LLaMA（16 帧，Q-former）、Video-LLaVA（8 帧，MLP）、Qwen2.5-VL（动态帧率 + 时间对齐 M-RoPE）。
 
 ## 交付成果（Ship It）
 
@@ -125,7 +125,7 @@ video-temporal-patches
 
 1. 对于 3 分钟烹饪演示，选择均匀还是动态帧率采样。用词元数量论证。
 
-2. TMRoPE 具体增加了哪些简单时间嵌入表无法提供的能力？
+2. 时间对齐 M-RoPE 具体增加了哪些简单时间嵌入表无法提供的能力？
 
 3. 编写 VLM 可以学习输出的时间定位 JSON 模式。包含错误情况。
 
@@ -138,7 +138,7 @@ video-temporal-patches
 | 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
 | 时间定位（Temporal grounding） | “带时间定位的答案” | VLM 输出事件发生的具体时间戳范围 |
-| TMRoPE | “时间-多模态 RoPE” | 带绝对时间戳的三维旋转位置编码，由 Qwen2.5-VL 使用 |
+| 时间对齐 M-RoPE（Time-aligned M-RoPE） | “TMRoPE” | 时间轴跟随绝对时间戳的三维旋转位置编码；Qwen2.5-VL 将其用于视频，Qwen2.5-Omni 将其音视频形式命名为 TMRoPE |
 | 动态帧率（Dynamic FPS） | “运动感知采样” | 高运动片段采更多帧，静态片段采更少帧 |
 | 帧池化（Frame pooling） | “逐帧空间压缩” | 在进入 LLM 前，通过双线性插值减少每帧图像块 |
 | 视频 Q-former（Video Q-former） | “片段压缩器” | 将 N 帧映射为 K 个可学习查询的交叉注意力瓶颈 |

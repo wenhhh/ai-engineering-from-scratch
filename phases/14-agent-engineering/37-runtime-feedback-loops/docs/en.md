@@ -3,7 +3,7 @@
 > 看不到真实命令输出的智能体只能猜测。反馈运行器将标准输出、标准错误、退出码与耗时捕获为结构化记录，供下一轮读取。这样，智能体回应的是事实，而非自己对事实的预测。
 
 **Type:** Build
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 阶段 14 · 32（最小工作台），阶段 14 · 35（初始化脚本）
 **Time:** 约 50 分钟
 
@@ -72,6 +72,7 @@ wb-feedback-loop
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 输出：向 `feedback_record.jsonl` 追加三条反馈记录，并直接打印各命令的最后一条记录。多次重跑时查看文件尾部，可观察循环记录的累积。

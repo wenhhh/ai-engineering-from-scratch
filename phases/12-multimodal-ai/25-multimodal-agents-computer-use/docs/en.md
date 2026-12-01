@@ -3,7 +3,7 @@
 > 2026 年的前沿产品是能阅读截图、点击按钮、浏览网页界面、填写表单并端到端完成工作流的多模态智能体。SeeClick 和 CogAgent（2024）验证了图形用户界面（GUI）定位这一基本能力。Ferret-UI 加入移动端。ChartAgent 引入面向图表的视觉工具使用。VisualWebArena 和 AgentVista（2026）是前沿模型追逐的基准，而即使 Gemini 3 Pro 和 Claude Opus 4.7，在 AgentVista 困难任务上也只有约 30% 的分数。本综合项目汇集阶段 12 的全部线索：感知（高分辨率视觉语言模型（VLM））、推理（带工具使用的大语言模型（LLM））、定位（坐标输出）、长时域记忆与评估。
 
 **Type:** Capstone
-**Languages:** Python（标准库，动作模式 + 智能体循环骨架）
+**Languages:** Python（标准库，动作模式 + 智能体循环骨架）, TypeScript
 **Prerequisites:** 阶段 12 · 05（LLaVA），阶段 12 · 09（Qwen-VL JSON），阶段 14（智能体工程）
 **Time:** ~240 分钟
 
@@ -128,7 +128,7 @@ mm-agent-loop
 
 `code/main.py` 是综合项目骨架：
 
-- 动作模式 JSON 定义（10 种动作）。
+- 动作模式 JSON 定义（10 种动作：上述九种外加 `screenshot_region`，一种裁剪 + 缩放工具）。
 - 以字典表示的模拟浏览器状态。
 - 智能体循环骨架：接收状态、输出动作、执行、循环。
 - 10 任务微型基准（合成页面），测量端到端成功率。
@@ -140,7 +140,7 @@ mm-agent-loop
 
 ## 练习（Exercises）
 
-1. 为动作模式增加 `screenshot_region` 工具（裁剪 + 缩放）。哪些任务受益？
+1. 代码的模式在九种核心动作之外加入了 `screenshot_region` 工具（裁剪 + 缩放）。哪些任务受益？
 
 2. 阅读 AgentVista（arXiv:2602.23166）。描述最难的任务类别，以及为什么前沿模型仍然失败。
 

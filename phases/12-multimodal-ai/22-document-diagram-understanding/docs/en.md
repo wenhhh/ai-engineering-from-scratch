@@ -3,7 +3,7 @@
 > 文档不是照片。PDF、科学论文、发票或手写表单具有布局、表格、图示、脚注、页眉和语义结构，普通图像理解无法捕获这些内容。视觉语言模型（VLM）之前的技术栈是流水线：Tesseract 光学字符识别（OCR）+ LayoutLMv3 + 表格提取启发式规则。VLM 浪潮用直接输出结构化标记的免 OCR 模型取代了它：Donut（2022）、Nougat（2023）、DocLLM（2023）。到 2026 年，前沿做法就是“将页面图像以 2576px 原生分辨率输入 Claude Opus 4.7”，结构化标记输出随之获得。本课解读文档 AI 的三个时代。
 
 **Type:** Build
-**Languages:** Python（标准库，布局感知文档解析器骨架）
+**Languages:** Python（标准库，布局感知文档解析器骨架）, TypeScript
 **Prerequisites:** 阶段 12 · 05（LLaVA），阶段 5（自然语言处理）
 **Time:** ~180 分钟
 
@@ -74,7 +74,7 @@ LayoutLMv3 是基于 OCR 的文档理解巅峰。擅长表单和发票。需要�
 
 ### DocLLM（2023）（DocLLM (2023)）
 
-DocLLM（Wang 等人，arXiv:2401.00908）是 LayoutLM 的生成式近亲。以布局词元为条件生成自由形式答案。更适合文档问答，但仍依赖 OCR 输入。
+DocLLM（Wang 等人，arXiv:2401.00908，于 2023 年 12 月 31 日提交，因此编号带有 2024 年 1 月前缀）是 LayoutLM 的生成式近亲。以布局词元为条件生成自由形式答案。更适合文档问答，但仍依赖 OCR 输入。
 
 ### 时代 3：VLM 原生，2024 年起（Era 3 — VLM-native (2024+)）
 
@@ -83,7 +83,7 @@ DocLLM（Wang 等人，arXiv:2401.00908）是 LayoutLM 的生成式近亲。以�
 - LLaVA-NeXT 的 336 分块任意分辨率（AnyRes）适合小文档。
 - Qwen2.5-VL 动态分辨率原生处理 2048+ 像素。
 - Claude Opus 4.7 支持 2576px 文档。
-- PaliGemma 2（2025 年 4 月）专门针对文档与手写训练。
+- PaliGemma 2（2024 年 12 月）专门针对文档与手写训练。
 
 VLM 原生与 OCR 流水线之间的差距迅速缩小。到 2026 年，VLM 原生在以下方面胜出：
 

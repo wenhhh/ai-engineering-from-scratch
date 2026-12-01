@@ -3,7 +3,7 @@
 > 缩小范围只有在能够证明重要事项时才有价值。一个很小的实现若不能改变下一步决策，就只是一个不完整的实现。
 
 **Type:** Learn + Build
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 阶段 14 第 49 课
 **Time:** 约 65 分钟
 
@@ -49,7 +49,7 @@ flowchart TD
   C2 --> G
   C3 --> G
   G -->|否| X[拒绝]
-  G -->|是| S[比较相对投入与风险的证据收益]
+  G -->|是| S[比较每个候选切片：单位投入与风险获得的证据]
   S --> B[构建一个切片]
 ```
 
@@ -79,6 +79,7 @@ flowchart TD
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 

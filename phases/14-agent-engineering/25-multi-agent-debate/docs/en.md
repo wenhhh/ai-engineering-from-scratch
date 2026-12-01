@@ -3,7 +3,7 @@
 > Du 等（ICML 2024，“心智社会”，Society of Minds）运行 N 个模型实例，各自独立提出答案，再在 R 轮中相互批评并收敛。这能改善事实性、规则遵循和推理。稀疏拓扑的词元成本优于全连接网状拓扑。
 
 **Type:** Learn + Build
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 第 14 阶段 · 12（工作流模式），第 14 阶段 · 05（自我改进（Self-Refine）与 CRITIC）
 **Time:** 约 60 分钟
 
@@ -82,6 +82,7 @@ debate-converge
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 输出：各协议的准确率与成本；稀疏拓扑以更低成本在 2/3 的问题上达到全连接水平。
@@ -117,7 +118,7 @@ python3 code/main.py
 
 ## 延伸阅读（Further Reading）
 
-- [Du 等，心智社会（Society of Minds，arXiv:2305.14325）](https://arxiv.org/abs/2305.14325)：经典多智能体辩论
+- [Du 等，通过多智能体辩论改善语言模型的事实性与推理（Improving Factuality and Reasoning in Language Models through Multiagent Debate，arXiv:2305.14325）](https://arxiv.org/abs/2305.14325)：经典多智能体辩论
 - [稀疏通信拓扑（Sparse Communication Topology，arXiv:2406.11776）](https://arxiv.org/abs/2406.11776)：稀疏拓扑结果
 - [Anthropic《构建有效的智能体》（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents)：作为辩论变体的编排器与工作者
 - [Madaan 等，Self-Refine（arXiv:2303.17651）](https://arxiv.org/abs/2303.17651)：单模型自我批评对应方案

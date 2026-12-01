@@ -3,7 +3,7 @@
 > 前面十一课介绍的工作台支撑能力（Workbench Surfaces），若经不起真实代码库的检验，就没有实际价值。本课在一个小型示例应用上运行同一任务两次：仅提示词与工作台引导。让数字来论证。
 
 **Type:** Build
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 阶段 14 · 32 至 14 · 40
 **Time:** 约 60 分钟
 
@@ -85,6 +85,7 @@ wb-ab-runs
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 输出：控制台中的逐管线结果表、保存在脚本旁的 Markdown 报告，以及供后续绘图使用的 JSON。

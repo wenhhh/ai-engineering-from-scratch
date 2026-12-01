@@ -3,7 +3,7 @@
 > Qwen-VL 家族包括 Qwen-VL（2023）、Qwen2-VL（2024）、Qwen2.5-VL（2025）、Qwen3-VL（2025），是 2026 年最具影响力的开放视觉语言模型谱系。每一代都作出一项决定性的架构选择，开放生态的其他成员在十二个月内便跟进：通过 M-RoPE 实现原生动态分辨率、带绝对时间对齐的动态帧率采样、ViT 中的窗口注意力，以及结构化智能体输出格式。到 Qwen3-VL 时，方案已稳定：接收原生宽高比输入的 2D-RoPE-ViT 编码器，通过 MLP 投影器接入大型 Qwen3 语言基座，训练阶段把 OCR、依据关联（Grounding）和智能体行为作为首要目标。本课按时间梳理该家族，帮助你理解每个调节项为何如此设计。
 
 **Type:** Learn
-**Languages:** Python（标准库，M-RoPE 编码器 + 动态 FPS 采样器）
+**Languages:** Python, TypeScript（标准库，M-RoPE 编码器 + 动态 FPS 采样器）
 **Prerequisites:** 阶段 12 · 06（分块打包，Patch-n'-pack）
 **Time:** ~120 分钟
 
@@ -53,7 +53,7 @@ Qwen2-VL 用原生动态分辨率 ViT 编码器取代固定分辨率 + Q-Former 
 
 Qwen2.5-VL 的主要转变在视频。动态 FPS 不只是“需要时采样更多帧”，论文明确了：
 
-- 绝对时间词元（Absolute time token）。用真实时间戳取代位置索引（帧 0、1、2……）。“在 0:04，猫跳起来。”模型看到 `<time>0.04</time>` 词元与帧词元交错出现。
+- 位置 ID 中的绝对时间（Absolute time in the position IDs）。不用帧索引（帧 0、1、2……），M-RoPE 的时间轴直接对应实际时间戳，因此两帧 ID 之间的间隔即对应它们相隔的秒数。“在 0:04，猫跳起来。”无需额外文本词元承载时间，因此这种编码不会增加序列长度。
 - 动态 FPS。缓慢画面使用 1 FPS，动作使用 4+ FPS。由用户或训练者选择，M-RoPE 随之适配。
 - ViT 窗口注意力（Window attention）。空间注意力限制在窗口内（块内局部），以提高吞吐量；每隔几层执行全局注意力。
 - 显式 JSON 输出格式。使用工具调用数据训练：“{\"tool\": \"click\", \"coords\": [380, 220]}”。开箱即可用于智能体。
@@ -71,10 +71,12 @@ Qwen3-VL 是以整合而非重构为主的增量升级：更大的 LLM 骨干网
 
 经典 RoPE 使用成对坐标，按位置 `m` 旋转维度为 `d` 的查询 `q`：
 
-```
-q_rot[2i]   = q[2i]   * cos(m * theta_i) - q[2i+1] * sin(m * theta_i)
-q_rot[2i+1] = q[2i]   * sin(m * theta_i) + q[2i+1] * cos(m * theta_i)
-theta_i     = 10000^(-2i/d)
+```math
+\begin{aligned}
+q_{\text{rot}}[2i] &= q[2i] \cos(m \theta_i) - q[2i+1] \sin(m \theta_i) \\
+q_{\text{rot}}[2i+1] &= q[2i] \sin(m \theta_i) + q[2i+1] \cos(m \theta_i) \\
+\theta_i &= 10000^{-2i/d}
+\end{aligned}
 ```
 
 M-RoPE 将隐藏维度分成三个区段。假设 `d = 96`，时间、高度、宽度各分配 32 维。每个区段按自身轴的位置旋转。位置 (t=5, h=10, w=20) 的图像块，三个区段分别应用 `R_t(5)`、`R_h(10)`、`R_w(20)` 旋转。
@@ -90,7 +92,7 @@ M-RoPE 将隐藏维度分成三个区段。假设 `d = 96`，时间、高度、�
 1. 计算可承担的最大 FPS：`fps_max = B / (T * tokens_per_frame)`。
 2. 从 `{1, 2, 4, 8}` 选择满足 `fps <= fps_max` 的目标 FPS。
 3. 若运动较多（光流启发式或用户显式要求），选择更高 FPS；运动较少则选择更低值。
-4. 以选定 FPS 均匀采样，在帧间插入 `<time>t</time>` 词元。
+4. 以选定 FPS 均匀采样，根据每帧以秒为单位的时间戳设置其 M-RoPE 时间 ID。
 
 Qwen2.5-VL 在训练中隐式学习这种逻辑；推理时用户通过 `fps` 参数控制。60 秒动作片段，4 FPS，每帧 81 词元 = 19440 词元，32k 上下文可以容纳。
 
@@ -145,7 +147,7 @@ mm-mrope-axes
 |------|-----------------|------------------------|
 | M-RoPE | “多模态 RoPE” | 三维旋转位置嵌入，在隐藏维度中划分时间、高度、宽度区段 |
 | 动态 FPS（Dynamic FPS） | “智能采样” | 根据运动、时长和词元预算逐视频选择帧采样率 |
-| 绝对时间词元（Absolute time token） | “时间戳词元” | 在序列中交错插入 `<time>t</time>`，让模型看到实际秒数，而非帧索引 |
+| 绝对时间编码（Absolute time encoding） | “时间对齐的 M-RoPE” | 根据每帧的时间戳设置时间位置 ID，让模型看到实际秒数而非帧索引，且不增加额外词元 |
 | 窗口注意力（Window attention） | “局部注意力” | 将空间自注意力限制在小窗口以提速，定期加入全局注意力 |
 | 结构化智能体输出（Structured agent output） | “JSON 模式” | 通过训练数据监督，让 VLM 输出包含坐标和工具名的可解析 JSON |
 | min_pixels / max_pixels | “分辨率边界” | Qwen2.5-VL 逐请求控制参数，限制总像素数，从而限制词元数 |

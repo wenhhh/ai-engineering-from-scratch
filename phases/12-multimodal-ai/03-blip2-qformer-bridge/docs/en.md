@@ -1,9 +1,9 @@
 # 从 CLIP 到 BLIP-2：作为模态桥接器的 Q-Former（From CLIP to BLIP-2 — Q-Former as Modality Bridge）
 
-> CLIP 能对齐图像与文本，却无法生成描述、回答问题或对话。BLIP-2（Salesforce，2023）用一个小型可训练桥接器解决了这个问题：32 个可学习查询向量通过交叉注意力（Cross-attention）关注冻结 ViT 的特征，再直接接入冻结 LLM 的输入流。188M 参数的桥接器将一个 11B LLM 与 ViT-g/14 相连。直到 2026 年，所有基于适配器（Adapter）的 VLM，包括 MiniGPT-4、InstructBLIP 和 LLaVA 的近亲，都是其后继者。本课将阅读 Q-Former 架构，解释两阶段训练，并构建把视觉词元送入冻结文本解码器的玩具版本。
+> CLIP 能对齐图像与文本，却无法生成描述、回答问题或对话。BLIP-2（Salesforce，2023）用一个小型可训练桥接器解决了这个问题：32 个可学习查询向量通过交叉注意力（Cross-attention）关注冻结 ViT 的特征，再直接接入冻结 LLM 的输入流。188M 参数的桥接器将 ViT-g/14 与高达 11B 的 Flan-T5-XXL 等冻结 LLM 相连。直到 2026 年，所有基于适配器（Adapter）的 VLM，包括 MiniGPT-4、InstructBLIP 和 LLaVA 的近亲，都是其后继者。本课将阅读 Q-Former 架构，解释两阶段训练，并构建把视觉词元送入冻结文本解码器的玩具版本。
 
 **Type:** Build
-**Languages:** Python（标准库，交叉注意力 + 可学习查询演示）
+**Languages:** Python, TypeScript（标准库，交叉注意力 + 可学习查询演示）
 **Prerequisites:** 阶段 12 · 02（CLIP）、阶段 7（变换器，Transformers）
 **Time:** ~180 分钟
 
@@ -117,7 +117,7 @@ modality-projection
 
 4. 阅读 BLIP-2 论文（arXiv:2301.12597）第 3.2 节，了解 Q-Former 如何初始化。解释为什么从 BERT-base 初始化（而非随机初始化）能加快收敛。
 
-5. 对一段以 1 FPS 采样为 60 帧的 10 分钟视频，计算 Q-Former（每帧 32 词元）和 MLP 投影器（每帧 576 词元）的逐帧词元开销。哪一种能放进 128k 词元的 LLM 上下文窗口？
+5. 对一段以 1 FPS 采样为 60 帧的 10 分钟视频，计算 Q-Former（每帧 32 词元）和 MLP 投影器（每帧 576 词元）的逐帧词元开销。在为提示词文本留出任何空间之前，每种桥接器最多能将多少帧放入 128k 词元的 LLM 上下文窗口？
 
 ## 关键术语（Key Terms）
 
@@ -132,7 +132,7 @@ modality-projection
 | 两阶段预训练（Two-stage pretraining） | “先表示，后生成” | 阶段 1 单独训练 Q-Former（ITC/ITM/ITG）；阶段 2 接入冻结 LLM，只训练投影 + Q-Former |
 | 冻结骨干网络（Frozen backbone） | “不微调” | 视觉编码器和 LLM 权重固定，只训练桥接器 |
 | 投影头（Projection head） | “线性映射到 LLM 维度” | 将 Q-Former 输出映射到 LLM 嵌入维度的最终线性层 |
-| Perceiver 重采样器（Perceiver resampler） | “Flamingo 的版本” | 类似的可学习查询交叉注意力，Flamingo 在每一层使用，而非作为单一桥接器 |
+| Perceiver 重采样器（Perceiver resampler） | “Flamingo 的版本” | 类似的可学习查询交叉注意力；Flamingo 对每张图像运行一次以生成固定潜在表示，然后在每个 LLM 层通过门控交叉注意力读取它们 |
 
 ## 延伸阅读（Further Reading）
 

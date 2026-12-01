@@ -1025,4 +1025,4 @@ Python 代码（`code/prompt_engineering.py`）是一个独立测试框架。将
 - [Shin 等，2023：《用提示词工程打造提示词工程师》（Prompt Engineering a Prompt Engineer）](https://arxiv.org/abs/2311.05661)：使用 LLM 自动优化提示词，是元提示的基础
 - [Arena（原 LMSYS Chatbot Arena）](https://arena.ai/) -- 实时大语言模型盲测平台，可将相同提示词交给不同模型，并投票选择更好的回答。
 - [DAIR.AI 提示词工程指南（Prompt Engineering Guide）](https://www.promptingguide.ai/)：详尽收录提示词技术及示例（零样本、少样本、CoT、ReAct、自一致性）；是从业者了解更广泛提示词工程内容的参考。
-- [Anthropic 提示词库（Prompt library）](https://docs.anthropic.com/en/prompt-library)：按场景精选且已知有效的提示词，展示用于生产环境的结构模式。
+- [Claude 提示词最佳实践（Claude prompting best practices）](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) -- Anthropic 关于提示词结构的指南及实操示例，已替代此前的提示词库。

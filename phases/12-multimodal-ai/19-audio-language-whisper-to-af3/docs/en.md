@@ -3,7 +3,7 @@
 > Whisper（Radford 等人，2022 年 12 月）解决了语音识别：680k 小时弱监督多语种语音、一个简单的编码器-解码器变换器，以及一个让此后每次自动语音识别（ASR）发布都要引用它的基准。但识别不是推理。询问“这段录音有哪些乐器”“说话人表达了什么情绪”或“第 3 分钟发生了什么”，需要的是音频理解，而非转录。Qwen-Audio、SALMONN、LTU 和 NVIDIA 的 Audio Flamingo 3（AF3，2025 年 7 月）逐步构建了这个技术栈：保留 Whisper 级编码器，接上 Q-former，用音频-文本指令数据训练，再加入思维链（Chain-of-thought）推理。本课梳理这条演进路线。
 
 **Type:** Build
-**Languages:** Python（标准库，对数梅尔频谱图 + 音频 Q-former 骨架）
+**Languages:** Python（标准库，对数梅尔频谱图 + 音频 Q-former 骨架）, TypeScript
 **Prerequisites:** 阶段 6（语音与音频），阶段 12 · 03（Q-Former）
 **Time:** ~180 分钟
 
@@ -36,7 +36,7 @@ Whisper 解决了语音识别。音频版光学字符识别（OCR）已是通用
 2. 用 25ms 窗口、10ms 帧移执行短时傅里叶变换。
 3. 取 FFT 结果的幅值。
 4. 应用梅尔滤波器组（通常为在 0-8000 Hz 对数间隔分布的 80 个滤波器），映射到感知频率。
-5. 通过对数压缩（log(1 + x)）处理动态范围。
+5. 通过对数压缩 $(\log(1 + x))$ 处理动态范围。
 
 结果：形状为 (T, 80) 的二维数组，T 为时间帧数。对于帧率为 100 Hz 的 30 秒片段，形状为 (3000, 80)。
 
@@ -54,7 +54,7 @@ Whisper 在以语音为主的数据上训练，因此对音乐和环境音频较
 
 BEATs（Chen 等人，2022）是在 AudioSet 上训练的自监督变换器。相同参数量下，它比 Whisper 更善于捕获音乐和环境声音。
 
-AF-Whisper（Audio Flamingo 3 的混合方案）：拼接 Whisper + BEATs 特征作为音频输入。Whisper 携带语言信号，BEATs 携带声学信号。
+AF-Whisper（Audio Flamingo 3 的编码器）：从 Whisper-large-v3 编码器起步，在语音、声音和音乐上继续联合训练，因此单个编码器就能同时承载语言信号和声学信号。更早的系统如 SALMONN 则通过拼接 Whisper 与 BEATs 特征获得同样的覆盖范围。
 
 ### 音频 Q-former（Audio Q-former）
 
@@ -70,7 +70,7 @@ Qwen-Audio（Chu 等人，2023）：架构类似，在更丰富的数据集上�
 
 LTU，即聆听、思考、理解（Listen, Think, Understand，Gong 等人，2023）：使用显式推理数据，侧重音频片段上的思维链。规模更小，但更专注。
 
-Audio Flamingo 3（Goel 等人，2025 年 7 月）：当前开放模型最佳水平。8B LLM 骨干网络（Qwen2 7B）、Whisper-large 编码器拼接 BEATs、64 查询 Q-former，在 1M+ 音频-文本指令对上训练。MMAU 为 0.72，在部分子任务上匹敌专有前沿模型。
+Audio Flamingo 3（Goel 等人，2025 年 7 月）：当前开放模型最佳水平。7B LLM 骨干网络（Qwen2.5-7B）、基于 Whisper-large-v3 构建的 AF-Whisper 音频编码器、接入 LLM 的小型适配器层，在 1M+ 音频-文本指令对上训练。MMAU 为 0.72，在部分子任务上匹敌专有前沿模型。
 
 AF3 还引入了音频按需思维链：模型可以选择在最终答案前输出思考词元（“让我先识别乐器：……”）。开启思考后，复杂推理任务准确率提高 3-5 分。
 

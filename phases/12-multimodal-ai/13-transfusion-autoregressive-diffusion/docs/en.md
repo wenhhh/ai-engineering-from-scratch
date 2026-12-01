@@ -3,7 +3,7 @@
 > Chameleon 和 Emu3 全面押注离散词元。它们有效，但量化瓶颈可见：图像质量在低于连续空间扩散模型的水平进入平台期。Transfusion（Meta，Zhou 等人，2024 年 8 月）作出相反选择：保持图像连续，完全去掉 VQ-VAE，用两种损失训练一个变换器。文本词元采用下一词元预测，图像块采用流匹配（Flow matching）/扩散损失。两个目标优化同一套权重。Stable Diffusion 3 的底层架构 MMDiT 是其近亲。本课阅读 Transfusion 论点，构建玩具双损失训练器，并追踪让同一变换器执行两种任务的注意力掩码。
 
 **Type:** Build
-**Languages:** Python（标准库，MNIST 规模玩具问题上的双损失训练器）
+**Languages:** Python, TypeScript（标准库，MNIST 规模玩具问题上的双损失训练器）
 **Prerequisites:** 阶段 12 · 11（Chameleon）、阶段 8（生成式 AI，Generative AI）
 **Time:** ~180 分钟
 
@@ -51,7 +51,7 @@ Transfusion 问：能否兼得？保持图像连续，仍只训练一个模型�
 M[i, j] = 1 if:
   (i is text and j is text and j <= i)   # causal for text
   OR (i is image and j is image and same_image_block(i, j))   # bidirectional within image
-  OR (i is text and j is image and j < i_image_end)   # text attends to previous images
+  OR (i is text and j is image and j < i)   # text attends to images that closed before it
   OR (i is image and j is text and j < i_image_start)   # image attends to preceding text
 ```
 
@@ -62,9 +62,9 @@ M[i, j] = 1 if:
 扩散损失是标准做法：给图像块加噪声，要求模型预测噪声（或等价地预测干净图像块）。Transfusion 的版本采用流匹配，预测从带噪到干净的速度场（Velocity field）。
 
 训练时：
-1. 对每个图像块 x0，随机采样时间步 t。
-2. 采样噪声 ε，计算 xt = (1-t) * x0 + t * ε，即流匹配的线性插值。
-3. 变换器预测 v_theta(xt, t)；loss = MSE(v_theta(xt, t), ε - x0)。
+1. 对每个图像块 $x_0$，随机采样时间步 $t$。
+2. 采样噪声 $\epsilon$，计算 $x_t = (1-t) \cdot x_0 + t \cdot \epsilon$，即流匹配的线性插值。
+3. 变换器预测 $v_\theta(x_t, t)$；$\text{loss} = \mathop{\mathrm{MSE}}(v_\theta(x_t, t), \epsilon - x_0)$。
 4. 与同一序列的文本 NTP 损失一起反向传播。
 
 推理时生成方式为：
@@ -97,7 +97,7 @@ MMDiT 主要区别：
 
 Janus-Pro（第 12.15 课）通过解耦理解与生成的视觉编码器来改进 Transfusion 的想法：一个使用 SigLIP，另一个使用 VQ，共享变换器主体。Show-o（第 12.14 课）将扩散换成离散扩散（掩码预测）。Transfusion 之后，统一生成家族迅速分化。
 
-2026 年能输出图像的生产 VLM，包括 Gemini 3 Pro、GPT-5、Claude Opus 4.7 的图像生成路径，几乎肯定采用该家族的某种后继方案。细节属于专有信息。
+能够原生输出图像的闭源生产模型可能采用该家族的某种后继方案，但其架构并未公开，因此任何此类说法都只是猜测。
 
 ```figure
 cfg-guidance-scale
@@ -111,7 +111,7 @@ cfg-guidance-scale
 - 图像是 4x4 字节网格。
 - 一对共享权重线性投影充当变换器替身；文本采用 NTP 损失，带噪图像块采用 MSE 损失。
 - 训练循环交替计算两种损失，注意力掩码显式给出。
-- 生成在一次前向传播中产生文本描述和一张 4x4 图像。
+- 一个掩码演示会为 text、image、text 序列打印块三角注意力模式。实际并未运行生成过程：真正的采样器会逐词元解码文本，然后对图像块执行多步去噪，正如下方练习所计算的那样。
 
 变换器是玩具，真正的交付物是双损失连接方式、注意力掩码构造和推理循环。
 

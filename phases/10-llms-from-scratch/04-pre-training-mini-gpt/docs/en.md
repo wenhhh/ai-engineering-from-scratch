@@ -141,13 +141,13 @@ graph LR
     style V fill:#1a1a2e,stroke:#0f3460,color:#fff
 ```
 
-除以 sqrt(d_k)，即 sqrt(64) = 8，是缩放操作。没有它，高维向量的点积会变大，把 softmax 推向梯度接近零的区域。这是最初《Attention Is All You Need》论文的关键洞见之一。
+除以 $\sqrt{d_k}$，即 $\sqrt{64} = 8$，是缩放操作。没有它，高维向量的点积会变大，把 softmax 推向梯度接近零的区域。这是最初《Attention Is All You Need》论文的关键洞见之一。
 
 ### 键值缓存：推理为何更快（KV Cache: Why Inference Is Fast）
 
-训练时一次处理整个序列，推理（Inference）时每次生成一个词元。若不优化，生成第 N 个词元就要重新计算此前 N-1 个词元的注意力，每个生成词元的复杂度为 O(N^2)，长度 N 的序列总复杂度为 O(N^3)。
+训练时一次处理整个序列，推理（Inference）时每次生成一个词元。若不优化，生成第 $N$ 个词元就要重新计算此前 $N-1$ 个词元的注意力，每个生成词元的复杂度为 $O(N^2)$，长度 $N$ 的序列总复杂度为 $O(N^3)$。
 
-键值缓存（Key-Value Cache，KV Cache）解决了这个问题。计算每个词元的 K 和 V 后，将它们保存。生成第 N+1 个词元时，只需计算新词元的 Q，并查找此前所有词元缓存的 K、V。K、V 计算的每词元成本从 O(N) 降至 O(1)。注意力分数仍需 O(N)，因为仍要关注此前所有位置，但避免了输入上的重复矩阵乘法。
+键值缓存（Key-Value Cache，KV Cache）解决了这个问题。计算每个词元的 K 和 V 后，将它们保存。生成第 $N+1$ 个词元时，只需计算新词元的 Q，并查找此前所有词元缓存的 K、V。K、V 计算的每词元成本从 $O(N)$ 降至 $O(1)$。注意力分数仍需 $O(N)$，因为仍要关注此前所有位置，但避免了输入上的重复矩阵乘法。
 
 GPT-2 有 12 层、12 个头，KV 缓存每词元保存 2 (K + V) x 12 layers x 12 heads x 64 dims = 18,432 个值。1024 词元序列使用 32 位浮点数（32-bit Floating Point，FP32）时约占 75MB。具有 128 层的 Llama 3 405B，单序列 KV 缓存可超过 10GB。这就是长上下文推理受内存限制的原因。
 
@@ -211,7 +211,7 @@ graph LR
 |-----------|-------|------------|
 | 词元嵌入 | (50257, 768) | 38,597,376 |
 | 位置嵌入 | (1024, 768) | 786,432 |
-| 每块注意力（W_q、W_k、W_v、W_out） | 4 x (768, 768) | 2,359,296 |
+| 每块注意力（$W_q, W_k, W_v, W_{\text{out}}$） | 4 x (768, 768) | 2,359,296 |
 | 每块前馈网络（升维 + 降维） | (768, 3072) + (3072, 768) | 4,718,592 |
 | 每块层归一化（2 次） | 2 x 768 x 2 | 3,072 |
 | 最终层归一化 | 768 x 2 | 1,536 |
@@ -221,6 +221,10 @@ graph LR
 输出投影，即逻辑值头，与词元嵌入矩阵共享权重。这称为权重绑定，可减少 38M 参数，还能提升性能，因为它强制模型对输入和输出使用相同的表示空间。
 
 ## 动手实现（Build It）
+
+```figure
+iso-machine {"machine":"mini-gpt"}
+```
 
 ### 步骤 1：嵌入层（Step 1: Embedding Layer）
 
@@ -258,7 +262,7 @@ def attention(Q, K, V, mask=None):
     return weights @ V
 ```
 
-softmax 实现在取指数前先减去最大值，否则 exp(large_number) 会溢出为无穷。这种数值稳定性技巧不会改变输出，因为对任意常数 c，都有 softmax(x - c) = softmax(x)。
+softmax 实现在取指数前先减去最大值，否则 exp(large_number) 会溢出为无穷。这种数值稳定性技巧不会改变输出，因为对任意常数 $c$，都有 $\mathop{\mathrm{softmax}}(x - c) = \mathop{\mathrm{softmax}}(x)$。
 
 ### 步骤 3：多头注意力（Step 3: Multi-Head Attention）
 
@@ -504,7 +508,7 @@ print(f"\nGenerated: {generated_text}")
 
 1. 将模型从 12 层、12 个头改为 24 层、16 个头，统计参数。深度翻倍与宽度，即嵌入维度，翻倍有什么差别？
 
-2. 实现 GELU 激活函数（GELU(x) = x * 0.5 * (1 + erf(x / sqrt(2))))，替换前馈网络中的 ReLU。分别训练 500 步，比较最终损失。
+2. 实现 GELU 激活函数 $(\mathop{\mathrm{GELU}}(x) = x \cdot 0.5 \cdot (1 + \mathop{\mathrm{erf}}(x / \sqrt{2})))$，替换前馈网络中的 ReLU。分别训练 500 步，比较最终损失。
 
 3. 在生成函数中加入 KV 缓存。第一次前向传播后保存每层 K、V 张量，后续词元复用。分别在有缓存、无缓存时生成 200 词元，比较实际耗时，测量加速比。
 
@@ -525,7 +529,7 @@ print(f"\nGenerated: {generated_text}")
 | 权重绑定（Weight tying） | “共享嵌入” | 输入词元嵌入与输出投影头使用同一矩阵，在 GPT-2 中节省 38M 参数 |
 | 残差连接（Residual connection） | “跳跃连接” | 将输入直接加到子层输出，x + sublayer(x)，使梯度能流经深层网络 |
 | 层归一化（Layer normalization） | “归一化激活” | 沿特征维度归一化至均值 0、方差 1，并带可学习的缩放和偏置参数 |
-| 交叉熵损失（Cross-entropy loss） | “预测错得有多厉害” | -log(probability assigned to the correct next token)，即正确下一词元概率的负对数，在所有位置上取平均，是标准大语言模型训练目标 |
+| 交叉熵损失（Cross-entropy loss） | “预测错得有多厉害” | $-\log(\text{probability assigned to the correct next token})$，即正确下一词元概率的负对数，在所有位置上取平均，是标准大语言模型训练目标 |
 
 ## 延伸阅读（Further Reading）
 

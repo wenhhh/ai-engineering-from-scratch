@@ -3,7 +3,7 @@
 > 从 GPT-2 到 Llama 3，自回归大语言模型（Autoregressive Large Language Model，LLM）都在每个位置只训练一个损失：预测下一个词元（Token）。DeepSeek-V3 在每个位置增加第二个损失，预测再下一个词元。在 671B 模型之上增加的 14B 参数，通过梯度流（Gradient Flow）将知识蒸馏回主模型；训练好的 MTP 头在推理时又被用作推测解码（Speculative Decoding）的草稿生成器，接受率超过 80%，由此获得 1.8 倍生成吞吐量。本课实现 DeepSeek 技术报告中的顺序 MTP 模块，计算损失及共享头的参数布局，并解释为何 MTP 能保持因果链，而 Gloeckle 等人最初的并行 MTP 不能。
 
 **Type:** Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), Rust
 **Prerequisites:** 阶段 10 · 04（预训练迷你 GPT）、阶段 10 · 15（推测解码）
 **Time:** 约 60 分钟
 
@@ -28,7 +28,7 @@ DeepSeek-V3（2024 年 12 月）将 MTP 重新设计为顺序模块，在每个�
 
 ### 顺序 MTP 的构造方法（The sequential MTP recipe）
 
-DeepSeek-V3 在主模型之上增加 `D` 个 MTP 模块。每个模块 `k`（其中 `k = 1..D`）预测深度 `k` 的词元，即给定截至位置 `i` 的前缀，预测 `t_{i+k}`。
+DeepSeek-V3 在主模型之上增加 `D` 个 MTP 模块。主模型预测 `t_{i+1}`。每个模块 `k`（其中 `k = 1..D`）在给定截至位置 `i` 的前缀下，再向后预测 `k` 步，即词元 `t_{i+k+1}`。
 
 模块 `k` 包含：
 
@@ -39,27 +39,29 @@ DeepSeek-V3 在主模型之上增加 `D` 个 MTP 模块。每个模块 `k`（其
 
 训练时，对于截至位置 `i` 的前缀，各深度的隐藏状态为：
 
-```
-h_i^(0) = 主模型骨干（Main Model Backbone）在位置 i 的状态
-h_i^(k) = T_k( M_k * concat(RMSNorm(h_i^(k-1)), RMSNorm(E(t_{i+k}))) )   for k >= 1
+```math
+\begin{aligned}
+h_i^{(0)} &= \text{main model backbone at position } i \\
+h_i^{(k)} &= T_k\Big( M_k \cdot \mathop{\mathrm{concat}}\big(\mathop{\mathrm{RMSNorm}}(h_i^{(k-1)}), \mathop{\mathrm{RMSNorm}}(E(t_{i+k}))\big) \Big) \quad \text{for } k \ge 1
+\end{aligned}
 ```
 
 各深度的预测为：
 
-```
-logits_{i+k} = Out(h_i^(k-1))   for k = 1..D
+```math
+\text{logits}_{i+k+1} = \mathop{\mathrm{Out}}(h_i^{(k)}) \quad \text{for } k = 1, \ldots, D
 ```
 
-各深度损失是相对于真实值（Ground Truth）`t_{i+k}` 的交叉熵（Cross-Entropy）：
+各深度损失是相对于真实值（Ground Truth）`t_{i+k+1}` 的交叉熵（Cross-Entropy）：
 
-```
-L_k = CE(logits_{i+k}, t_{i+k})
+```math
+L_k = \mathop{\mathrm{CE}}(\text{logits}_{i+k+1}, t_{i+k+1})
 ```
 
 跨深度的联合损失为：
 
-```
-L_MTP = (lambda / D) * sum_{k=1..D} L_k
+```math
+L_{\text{MTP}} = \frac{\lambda}{D} \sum_{k=1}^{D} L_k
 ```
 
 `lambda` 是较小的权重系数。DeepSeek-V3 在训练前 10% 使用 0.3，之后使用 0.1。总训练损失为 `L_main + L_MTP`。
@@ -68,9 +70,9 @@ L_MTP = (lambda / D) * sum_{k=1..D} L_k
 
 Gloeckle 最初的并行 MTP 有 D 个输出头，每个头都直接作用于 `h_i^(0)`，从同一骨干隐藏状态预测 `t_{i+k}`。这样可以正常训练，但预测之间不互为条件。不能利用 `head_1` 的输出来帮助 `head_2`，因为它们并行运行。
 
-DeepSeek-V3 的顺序设计从 `h_i^(k-1)` 和真实下一词元嵌入 `E(t_{i+k})` 构造 `h_i^(k)`。这保持了因果链：深度 `k+1` 的模块预测 `t_{i+k+1}` 时，能看到 `t_{i+k}` 的内容。这在结构上与自回归解码器读取自身输出相同，因此 MTP 模块可直接作为推测解码的草稿生成器。
+DeepSeek-V3 的顺序设计从 `h_i^(k-1)` 和真实下一词元嵌入 `E(t_{i+k})` 构造 `h_i^(k)`。这保持了因果链：深度 `k` 的模块预测 `t_{i+k+1}` 时，能看到 `t_{i+k}` 的内容。这在结构上与自回归解码器读取自身输出相同，因此 MTP 模块可直接作为推测解码的草稿生成器。
 
-推理时，将 `h_i^(k-1)` 和草稿词元 `t_{i+k}` 输入模块 `k+1`，得到 `t_{i+k+1}` 的预测，再重复此过程。这正是 EAGLE 式草稿生成，只是将训练好的 MTP 模块作为草稿网络。DeepSeek-V3 报告首个 MTP 模块的接受率（Acceptance Rate）超过 80%，加速约 1.8 倍。
+推理时，将 `h_i^(k-1)` 和草稿词元 `t_{i+k}` 输入模块 `k`，得到 `t_{i+k+1}` 的预测，再重复此过程。这正是 EAGLE 式草稿生成，只是将训练好的 MTP 模块作为草稿网络。DeepSeek-V3 报告首个 MTP 模块的接受率（Acceptance Rate）超过 80%，加速约 1.8 倍。
 
 ### 参数核算（Parameter accounting）
 
@@ -139,7 +141,7 @@ def combine(prev_hidden, next_token_embed, M_k):
 
 ### 步骤 5：各深度损失（Step 5: per-depth loss）
 
-计算 softmax(logits) 相对于偏移 `k` 处真实词元的交叉熵，再用 `lambda / D` 缩放系数汇总各深度损失。
+计算 softmax(logits) 相对于偏移 `k+1` 处真实词元的交叉熵，再用 `lambda / D` 缩放系数汇总各深度损失。
 
 ### 步骤 6：参数核算（Step 6: parameter accounting）
 
@@ -174,24 +176,24 @@ DeepSeek-V3（2024 年 12 月）和 DeepSeek-R1 系列已集成 MTP。推理方�
 
 2. 计算稠密 70B 模型（隐藏维度 8192、80 层）增加 D=1 个 MTP 模块的参数开销，与 DeepSeek-V3 报告的 14B 比较。解释后者为何更高：MTP Transformer 块继承了相同的 MoE 结构，增大了每模块参数量。
 
-3. 在玩具版本中实现 D=2：添加第二个 MTP 模块，接收 h^(1) 并预测 `t_{i+2}`。验证联合损失和参数核算与 DeepSeek 论文公式 19–21 一致。
+3. 在玩具版本中实现 D=2：添加第二个 MTP 模块，接收 $h^{(1)}$ 并预测 `t_{i+3}`。验证联合损失和参数核算与 DeepSeek 论文公式 19–21 一致。
 
 4. 将玩具版本改为并行 MTP（Gloeckle 式）：在主隐藏状态之上添加 D 个输出头，各自预测不同偏移位置。在相同合成信号上比较各深度损失。顺序版本由于以中间预测为条件，在 k > 1 时应有更低的深度 k 损失。
 
-5. 将训练好的 MTP 模块用作 EAGLE 式草稿网络：推理时调用模块 k 提议 `t_{i+k}`。在留出序列（Held-Out Sequence）上，对照主模型预测测量草稿词元接受率。如果玩具版本达到 50% 以上，就复现了 MTP 可作草稿网络的经验特性。
+5. 将训练好的 MTP 模块用作 EAGLE 式草稿网络：推理时调用模块 k 提议 `t_{i+k+1}`。在留出序列（Held-Out Sequence）上，对照主模型预测测量草稿词元接受率。如果玩具版本达到 50% 以上，就复现了 MTP 可作草稿网络的经验特性。
 
 ## 关键术语（Key Terms）
 
 | 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
 | MTP 模块（MTP Module） | “额外损失块” | 小型 Transformer 块加投影，预测主模型前方 `k` 个位置的词元 |
-| 预测深度（Prediction Depth） | “哪个偏移” | 整数 `k`；模块 `k` 从截至位置 `i` 的前缀预测 `t_{i+k}` |
+| 预测深度（Prediction Depth） | “哪个偏移” | 整数 `k`；模块 `k` 从截至位置 `i` 的前缀预测 `t_{i+k+1}`（主模型为深度 0，预测 `t_{i+1}`） |
 | 并行 MTP（Parallel MTP） | “Gloeckle 式” | D 个独立头读取同一骨干隐藏状态，没有条件依赖链 |
 | 顺序 MTP（Sequential MTP） | “DeepSeek-V3 式” | 每个模块以上一深度隐藏状态及下一词元嵌入为条件，保持因果链 |
 | 共享输出头（Shared Output Head） | “复用主输出头” | MTP 模块调用主模型的语言模型（Language Model，LM）头，不另建输出投影 |
 | 共享嵌入（Shared Embedding） | “复用主嵌入表” | 各处使用同一词表嵌入表，不重复参数 |
-| 投影矩阵 M_k（Projection Matrix M_k） | “合并隐藏状态与下一词元” | `h x 2h` 线性层，将上一隐藏状态与目标词元嵌入合并为下一深度的输入 |
-| 联合损失 L_MTP（Joint Loss L_MTP） | “额外损失取平均” | 各深度交叉熵损失的算术平均，再乘 `lambda` |
+| 投影矩阵 $M_k$（Projection Matrix） | “合并隐藏状态与下一词元” | `h x 2h` 线性层，将上一隐藏状态与目标词元嵌入合并为下一深度的输入 |
+| 联合损失 $L_{\text{MTP}}$（Joint Loss） | “额外损失取平均” | 各深度交叉熵损失的算术平均，再乘 `lambda` |
 | 深度 1 接受率（Acceptance Rate at Depth 1） | “MTP 草稿多常正确” | D=1 模块的最高分预测与主模型最高分预测一致的比例；DeepSeek-V3 超过 80% |
 | Lambda 加权（Lambda Weighting） | “额外损失的重要性” | 各深度缩放系数；DeepSeek-V3 在训练开始时为 0.3，之后为 0.1 |
 

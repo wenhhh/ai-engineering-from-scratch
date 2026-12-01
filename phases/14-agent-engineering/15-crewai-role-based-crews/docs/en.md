@@ -3,7 +3,7 @@
 > 四个基本元素：智能体（Agent）、任务（Task）、团队（Crew）、执行过程（Process）。两种顶层形态：团队（Crews，自主、基于角色的协作）和流程（Flows，事件驱动、确定性）。CrewAI 是 2026 年的参考实现，其文档直言：“任何准备投入生产的应用，都应从 Flow 开始。”
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
+**Languages:** Python (with numpy)
 **Prerequisites:** 阶段 14 · 12（工作流模式，Workflow Patterns）、阶段 14 · 14（参与者模型，Actor Model）
 **Time:** ~75 分钟
 
@@ -14,8 +14,8 @@
 - 区分自主、基于角色的 Crew 与事件驱动、确定性的 Flow，解释文档中的生产建议。
 - 通过 `@tool` 装饰器和 `BaseTool` 子类接入工具，分析结构化输出与自由文本的区别。
 - 说出 CrewAI 的四种记忆类型，以及它们何时值得使用。
-- 用标准库实现研究者、写作者、编辑组成的三智能体团队，生成简报。
-- 识别 CrewAI 的三种故障模式：提示词膨胀、管理者 LLM 额外成本、脆弱交接。
+- 用普通 Python 实现研究者、写作者、编辑组成的三智能体团队，生成简报。
+- 识别 CrewAI 的四种故障模式：提示词膨胀、管理者 LLM 额外成本、脆弱交接、将 Crew 直接用于生产。
 
 ## 问题（The Problem）
 
@@ -120,7 +120,7 @@ CrewAI 开箱即用地提供四种记忆。它们可组合，一个 Crew 可以�
 - 亚秒级延迟预算。Hierarchical 增加往返，即使 Sequential 也要序列化包含背景故事和先前输出的提示词。
 - 单智能体循环。跳过框架，智能体循环（第 1 课）加工具注册表更短。
 
-第 17 课（智能体框架权衡，Agent Framework Tradeoffs）用矩阵展开这些内容。简言之，CrewAI 位于“协作式、基于角色”这一类。
+第 28 课（编排模式，Orchestration Patterns）并列比较这些拓扑。简言之，CrewAI 位于“协作式、基于角色”这一类。
 
 ### 依赖形态（Dependency shape）
 
@@ -129,7 +129,7 @@ CrewAI 开箱即用地提供四种记忆。它们可组合，一个 Crew 可以�
 ### 这一模式会在哪里出错（Where this pattern goes wrong）
 
 - **背景故事导致提示词膨胀（Prompt-bloat from backstories）。** 五智能体团队中，每个智能体有 2000 词背景故事，会在第一次工具调用前耗尽上下文预算。背景故事应少于 200 词。跨智能体复用措辞，不要重复五次统一写作风格。
-- **管理者 LLM 的词元额外成本（Manager-LLM token tax）。** Hierarchical 在每次专门智能体调用前增加管理者 LLM 调用。五任务团队因此有六次而不是五次 LLM 调用，管理者调用还携带完整任务列表和先前输出。除非路由依赖输出，否则切换到 Sequential。
+- **管理者 LLM 的词元额外成本（Manager-LLM token tax）。** Hierarchical 在每次专门智能体调用前增加管理者 LLM 调用。五任务团队因此有十次而不是五次 LLM 调用，管理者调用还携带完整任务列表和先前输出。除非路由依赖输出，否则切换到 Sequential。
 - **脆弱交接（Brittle handoffs）。** 任务 N 的 `expected_output` 是“大纲”，任务 N+1 将其作为 `context` 读取，尝试解析三个章节，但 LLM 生成了四个，下游 Agent 只好即兴应对。为任务 N 添加 `output_pydantic`，使任务 N+1 读取带类型对象，而不是自由文本。
 - **将 Crew 直接用于生产（Crew-as-prod）。** 自由形式 Crew 没有 Flow 包装就交付生产，输出变动大、无法回放，值班人员无法对比失败与成功运行的差异。应使用 Flow 包装。
 
@@ -139,7 +139,7 @@ ae-crew-vs-flow
 
 ## 动手实现（Build It）
 
-`code/main.py` 实现两种形态的标准库版本，以及三智能体团队。
+`code/main.py` 实现两种形态的普通 Python 版本，以及三智能体团队。标准库之外的唯一依赖是用于模拟相似度的 numpy。
 
 结构如下：
 
