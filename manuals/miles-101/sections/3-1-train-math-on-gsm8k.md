@@ -1,65 +1,65 @@
-# Train math reasoning on GSM8K
+# 在 GSM8K 上训练数学推理
 
-> GSM8K with a binary reward is the smallest recipe that shows GRPO learning, and its group size decides how much each step teaches.
+> 使用二值奖励的 GSM8K 是验证 GRPO 学习效果的最小配方，而每个提示词的分组大小决定了每一步能提供多少训练信号。
 
-When you finish this section, you can train a small model on GSM8K and choose how many answers to sample for each prompt.
+学完本节后，你可以在 GSM8K 上训练一个小模型，并合理选择每个提示词采样的回答数量。
 
-**Our result:** in 24 steps, 4, 8, and 16 answers for each prompt gave reward gains inside one range. More answers made each rollout longer.
+**实测结果：**在 24 步训练中，每个提示词采样 4、8 和 16 条回答带来的奖励提升落在同一区间内，但回答数量越多，单次 rollout 耗时越长。
 
-## Run the recipe
+## 运行该配方 {#s-train-math-on-gsm8k-run-the-recipe}
 
-The launcher from [section 1.1](#s-run-grpo-on-one-gpu) is this recipe. These flags shape each step:
+[第 1.1 节](#s-run-grpo-on-one-gpu)的启动脚本默认就是这个配方。决定每步结构的核心标志如下：
 
 ```bash
 --rollout-batch-size 32 --n-samples-per-prompt 8 --global-batch-size 256 --rm-type math
 ```
 
-**Group:** the answers that the engine writes for one prompt. GRPO compares each answer with the other answers in its group, so a group where every answer gets the same reward teaches nothing.
+**分组（Group）：**引擎针对同一个提示词生成的全部回答。GRPO 会把每条回答与同组其他回答对比；如果组内所有回答得分完全相同，这一组就无法带来任何学习信号。
 
-Keep `--global-batch-size` equal to the prompts times the answers, here 32 times 8. Then each rollout gives exactly one optimizer step.
+请保持 `--global-batch-size` 等于提示词数乘以回答数（此处为 32 乘以 8）。这样每次 rollout 恰好触发一次优化器更新。
 
-## Choose the group size
+## 选择分组大小 {#s-train-math-on-gsm8k-choose-the-group-size}
 
-We changed only `--n-samples-per-prompt` and set `--global-batch-size` to match. For 4 answers, the run of [section 1.1](#s-run-grpo-on-one-gpu) gets this line:
+我们只调整 `--n-samples-per-prompt`，并同步修改 `--global-batch-size` 使其保持匹配。对于每题 4 条回答，只需为[第 1.1 节](#s-run-grpo-on-one-gpu)的命令传入以下参数：
 
 ```bash
 -e MILES_NUM_ROLLOUT=24 -e MILES_EXTRA_ARGS="--n-samples-per-prompt 4 --global-batch-size 128"
 ```
 
- The table compares the first 24 steps of each run. The gain is the mean reward of steps 16 to 23 minus the mean of steps 0 to 7.
+下表对比了各次运行前 24 步的结果。奖励增益定义为第 16 至 23 步的平均奖励减去第 0 至 7 步的平均奖励。
 
-| Answers per prompt | Runs | Reward gain | Answer length, first 8 to last 8 steps | Rollout time per step |
+| 每提示词回答数 | 运行次数 | 奖励增益 | 回答长度（前 8 步至后 8 步） | 单步 rollout 耗时 |
 |---|---|---|---|---|
-| 4 | 1 seed | +0.053 | 735 to 673 tokens | 32.5 s on 14 clean steps |
-| 8 | 3 seeds | +0.038 to +0.098 | 712 to 734, then 580 to 637 | 59.1 s on the same 14 steps, 48-step run with the default seed |
-| 16 | 1 seed | +0.097 | 728 to 591 tokens | 188.2 s, no clean step |
+| 4 | 1 个种子 | +0.053 | 735 降至 673 token | 14 个纯净步上为 32.5 秒 |
+| 8 | 3 个种子 | +0.038 至 +0.098 | 712 至 734，随后降至 580 至 637 | 在同样 14 个步号上（默认种子 48 步运行）为 59.1 秒 |
+| 16 | 1 个种子 | +0.097 | 728 降至 591 token | 188.2 秒，无纯净步 |
 
 ```figure
 id: fig-3-1
 kind: chart
-title: More answers per prompt, same learning in 24 steps
-claim: The reward gain with 4 and with 16 answers per prompt fell inside the range of three seeds with 8.
-caption: Reward gain over the first 24 steps for each run. The three green bars are the same recipe with three seeds.
+title: 每提示词回答越多，24 步内学到的效果却差不多
+claim: 每提示词 4 条与 16 条回答的奖励增益，都落在了 8 条回答三个随机种子的波动区间之内。
+caption: 各次运行前 24 步的奖励增益。三根绿色柱代表同一配方的三个不同随机种子。
 ```
 
-**We measured** no clear effect of the group size on the reward in 24 steps. The 16-answer run gained +0.097, and one of the three 8-answer seeds gained +0.098. The seed spread at 8 answers, 0.038 to 0.098, covers all the runs.
+**我们实测**在 24 步内，分组大小对奖励提升没有明显影响。16 回答运行获得了 +0.097 的增益，而 8 回答的三个种子之一也达到了 +0.098；8 回答在三种子之间的波动范围（0.038 至 0.098）完全覆盖了所有配置。
 
-The cost is clear. More answers mean more tokens to write in each step. The 4-answer rollout took 32.5 s on its 14 clean steps. Our 48-step run with 8 answers and the default seed ran on another day, before we added the heat guard, so no pause touched it. On the same 14 step numbers it took 59.1 s.
+时间成本的差异却非常明显。回答数量越多，每步要生成的 token 就越多。4 回答配置在 14 个纯净步上的 rollout 中位耗时为 32.5 秒；我们早先用默认种子跑 8 回答的 48 步实验（当时还未开启热保护，因此不受暂停影响）在相同 14 个步号上的中位耗时为 59.1 秒。
 
-Every step of the 16-answer run overlapped a heat pause, so it has no clean time. Its median of 188.2 s includes the pauses.
+16 回答运行的每一步都与热保护暂停重叠，因此没有纯净耗时；包含暂停在内的中位耗时为 188.2 秒。
 
-The 16-answer run also logged 22,357 `503 Service Unavailable` lines, in bursts of up to 60 s. The client retried each request, and the run went on. With 512 open requests, the router probably found no free engine for a short time. We did not confirm that cause. [Section 1.2](#s-add-a-watchdog) replays these bursts through the watchdog.
+此外，16 回答运行还记录了 22,357 条 `503 Service Unavailable` 日志，以最长 60 秒的突发形式出现；客户端重试了所有请求，任务得以继续完成。面对 512 个并发请求，路由器当时很可能短暂找不到空闲引擎——我们未进一步确认该原因。[第 1.2 节](#s-add-a-watchdog)用看门狗回放了这些突发日志。
 
-Read this result with its limits. The runs with 4 and 16 answers have one seed each. The 16-answer run finished all 24 steps. Then the time limit of our run queue stopped the container while it shut down, as [the lab notes](#s-ref-lab-notes) explain.
+解读这一结果时需注意其局限：4 回答和 16 回答各自只跑了一个种子；而且 16 回答运行虽然完成了全部 24 步，但随后在容器收尾退出阶段被运行队列的超时上限终止，详情见[实验笔记](#s-ref-lab-notes)。
 
-## What we did not run
+## 未运行的实验 {#s-train-math-on-gsm8k-what-we-did-not-run}
 
-We did not run the rollout batch size sweep with 16 and 64 prompts for each step. We stopped it to keep the lab inside its time limit.
+我们没有测试每步 16 个和 64 个提示词的 rollout 批次大小扫描实验，为了把实验控制在时间预算内而中止了该组测试。
 
 ```takeaways
-- Start with 32 prompts and 8 answers for each prompt.
-- Keep the global batch size equal to the prompts times the answers.
-- Change the group size only with a second seed, because one run sits inside the seed spread.
+- 起步配置建议选用每步 32 个提示词、每个提示词 8 条回答。
+- 保持全局批次大小等于提示词数乘以回答数。
+- 调整分组大小时至少跑第二个随机种子，因为单次运行的差异往往落在种子波动范围内。
 ```
 
-Sources: capture/gpu/miles_grpo.py; capture/gpu/out-gb10/503-bursts.txt; capture/gpu/summary/miles-gb10-lab.json (runs.e2-n4, runs.e2-n16, runs.plain-48, runs.plain-48-s2, runs.plain-48-s3, partial).
+Sources: capture/gpu/miles_grpo.py; capture/gpu/out-gb10/503-bursts.txt; capture/gpu/summary/miles-gb10-lab.json (runs.e2-n4, runs.e2-n16, runs.plain-48, runs.plain-48-s2, runs.plain-48-s3, partial)（启动脚本、突发日志与实验汇总）。

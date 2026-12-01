@@ -1,63 +1,63 @@
-# Choose what to offload between phases
+# 选择阶段间卸载的内存内容
 
-> On one GPU the trainer and the engine take turns, and the offload settings decide what each side gives back.
+> 在单块 GPU 上，训练器与引擎轮流执行，而卸载（offload）开关决定了每一侧在让出 GPU 时交回哪些内存。
 
-When you finish this section, you can decide which memory each side gives back while the other side runs. You can also check an offload change without the heat pauses fooling you.
+学完本节后，你可以决定一侧运行时另一侧需要释放哪些内存，并在不受温控暂停干扰的情况下评估卸载配置的影响。
 
-**Our result:** keeping the engine loaded saved 0.6 to 1.8 s of a rollout of about a minute. An earlier pair showed 12 percent, but shorter answers caused that gap.
+**实测结果：**让引擎保持常驻显存，在一分钟左右的 rollout 中节省了 0.6 至 1.8 秒。早先一组对比曾显示出 12% 的差距，但那是回答长度更短导致的假象。
 
-## Know the two switches
+## 了解两个核心开关 {#s-choose-what-to-offload-know-the-two-switches}
 
-`--colocate` turns on offload for both sides. Two flags turn each side off:
+`--colocate` 默认会为两侧开启内存卸载。有两个标志可以分别关闭一侧的卸载：
 
-- `--no-offload-rollout` keeps the engine weights and its KV cache on the GPU while the trainer works. The engine starts without its memory saver.
-- `--no-offload-train` keeps the trainer weights and its optimizer state on the GPU while the engine works.
+- `--no-offload-rollout` 在训练器工作期间将引擎权重及其 KV 缓存保留在 GPU 上，引擎启动时不启用内存节省模式。
+- `--no-offload-train` 在引擎工作期间将训练器权重及其优化器状态保留在 GPU 上。
 
-`--offload-rollout-level kv_cache` gives back the KV cache and the CUDA graph memory, and keeps the engine weights.
+`--offload-rollout-level kv_cache` 只归还 KV 缓存和 CUDA 图（CUDA graph）内存，同时将引擎权重保留在 GPU 上。
 
-Add a switch to the run of [section 1.1](#s-run-grpo-on-one-gpu) with `MILES_EXTRA_ARGS`:
+通过 `MILES_EXTRA_ARGS` 为[第 1.1 节](#s-run-grpo-on-one-gpu)的运行添加开关：
 
 ```bash
 -e MILES_EXTRA_ARGS="--no-offload-rollout --sglang-mem-fraction-static 0.25"
 ```
 
-The trainer side has its own timers. `perf/sleep_time` is the time the trainer takes to move its state to host memory after training, and Miles logs it with the next step. `perf/wake_up_time` is the time it takes to move the state back before the log probabilities. The engine release before training has no timer. The engine resume after the weight update is in `perf/finalize_and_resume_engines_time`.
+训练器侧自带计时器：`perf/sleep_time` 记录训练结束后将状态移回主机内存的时间，并由 Miles 在下一步日志中输出；`perf/wake_up_time` 记录在计算对数概率前将状态重新载入 GPU 的时间。训练开始前引擎释放内存没有单独计时，而权重更新后引擎恢复的耗时记录在 `perf/finalize_and_resume_engines_time` 中。
 
-## Compare one change at a time, on the same steps
+## 每次只改一个变量，并在相同步数上对比 {#s-choose-what-to-offload-compare-one-change-at-a-time-on-the-same-steps}
 
-We ran a same-day pair: seed 1, 12 steps, the engine memory fraction at 0.25 in both runs. The only difference was `--no-offload-rollout`.
+我们在同一天跑了一组对照实验：随机种子为 1、共 12 步、两次运行的引擎内存比例均为 0.25，唯一变量就是 `--no-offload-rollout`。
 
-| Setting | Clean rollout steps | Clean rollout median | Trainer offload, all steps | Trainer onload, all steps | Weight update, all steps |
+| 配置 | 纯净 rollout 步数 | 纯净 rollout 中位数 | 训练器卸载（全步） | 训练器重载（全步） | 权重更新（全步） |
 |---|---|---|---|---|---|
-| default offload | 4 of 12 | 60.7 s | 0.73 s | 0.76 s | 0.62 s |
-| engine kept loaded | 3 of 12 | 56.7 s | 0.75 s | 0.82 s | 0.64 s |
+| 默认卸载 | 12 步中的 4 步 | 60.7 秒 | 0.73 秒 | 0.76 秒 | 0.62 秒 |
+| 引擎保持常驻 | 12 步中的 3 步 | 56.7 秒 | 0.75 秒 | 0.82 秒 | 0.64 秒 |
 
-The table counts clean steps, as [the front matter](#s-front-how-we-tested-it) defines them.
+表中的“纯净步数”按[前言](#s-front-how-we-tested-it)中的定义统计。
 
-The two medians cover different steps, and the rollout time follows the answer length. Early steps write answers of about 800 tokens and later steps about 690. So compare the steps that were clean in both runs:
+两组中位数覆盖了不同的步号，而 rollout 耗时直接随回答长度变化——早期步骤生成的回答约 800 token，后期约 690 token。因此必须只对比在两次运行中都未受暂停影响的相同步号：
 
 ```figure
 id: fig-2-2
 kind: chart
-title: Keeping the engine loaded saves one or two seconds
-claim: On the steps that were clean in both runs, the engine kept loaded saved 0.6 to 1.8 s of each rollout.
-caption: Each pair of bars is one step of the same-day pair, with nearly the same answer length in both runs.
+title: 保持引擎常驻能省下一两秒
+claim: 在两次运行均保持纯净的步骤上，让引擎常驻仅使单次 rollout 节省了 0.6 至 1.8 秒。
+caption: 每对柱子代表同一天对照实验中步号相同的一步，两次运行在该步的回答长度几乎一致。
 ```
 
-**We measured** a small gain on steps 0, 1, and 8: 69.4 against 68.0 s, 58.5 against 56.7 s, and 55.8 against 55.2 s. The gain is 1 to 3 percent. No training phase escaped a pause in either run, so the training phase has no clean comparison. Its medians over all 12 steps were 240.3 and 239.1 s, with the pauses inside them.
+**我们实测**在第 0、第 1 和第 8 步上收益很小：69.4 秒对 68.0 秒、58.5 秒对 56.7 秒、55.8 秒对 55.2 秒，幅度仅 1% 至 3%。由于两次运行的训练阶段没有任何一步避开温控暂停，因此训练阶段无法做纯净对比；包含暂停在内的全 12 步训练中位耗时分别为 240.3 秒和 239.1 秒。
 
-Our first pair of runs showed a larger gain, 52.0 s against 59.1 s. That pair also changed the memory fraction, and its clean steps were different steps. [The lab notes](#s-ref-lab-notes-results-from-one-run) explain why it does not hold.
+我们最初跑的一组对比曾显示出更大差距（52.0 秒对 59.1 秒），但那组实验同时改动了内存比例，而且纯净步骤的步号也不同。[实验笔记](#s-ref-lab-notes-results-from-one-run)解释了为什么那组结论不成立。
 
-One seed is not enough to rank the two settings. A gain of one or two seconds is inside the step-to-step noise of our GB10 under heat pauses.
+单靠一个随机种子不足以给两种配置排出高下。在承受温控暂停的 GB10 上，一两秒的收益完全落在步间噪声范围内。
 
-## Decide
+## 决策建议 {#s-choose-what-to-offload-decide}
 
-Keep the default offload settings. Turn the engine offload off only when you have memory to spare. With the fraction at 0.25, the engine keeps about a quarter of the GPU memory while the trainer runs. On a GB10, the trainer needs that same memory. [Section 2.1](#s-pick-a-model-size) shows how little room a 4B model leaves.
+保持默认卸载设置即可。只有在显存/内存明显富余时，才关闭引擎卸载。当引擎内存比例设为 0.25 时，引擎会在训练器运行期间持续占用约四分之一的 GPU 内存；而在 GB10 上，训练器同样需要这部分内存。[第 2.1 节](#s-pick-a-model-size)展示了 4B 模型留下的余量有多紧张。
 
 ```takeaways
-- Keep the default offload settings until you have measured a reason to change them.
-- Compare offload settings on the same step numbers, because the rollout time follows the answer length.
-- Keep the memory fraction the same when you test an offload flag.
+- 在测出明确收益之前，保持默认的卸载设置。
+- 对比卸载配置时必须对齐相同步号，因为 rollout 时间随回答长度变化。
+- 测试卸载标志时保持引擎内存比例不变。
 ```
 
-Sources: capture/gpu/summary/miles-gb10-lab.json (runs.e3e-base-frac025, runs.e3f-no-offload-rollout-frac025, runs.e6a-base, runs.e3c-no-offload-rollout, runs.e3b-offload-kv, runs.e3d-no-offload-train); capture/gpu/summarize_miles.py; Miles torch_native actor sleep and wake_up at main 08752a12.
+Sources: capture/gpu/summary/miles-gb10-lab.json (runs.e3e-base-frac025, runs.e3f-no-offload-rollout-frac025, runs.e6a-base, runs.e3c-no-offload-rollout, runs.e3b-offload-kv, runs.e3d-no-offload-train); capture/gpu/summarize_miles.py; Miles torch_native actor 的 sleep 与 wake_up 实现（main 08752a12）。

@@ -1,54 +1,54 @@
-# Size the weight update
+# 评估权重更新的开销
 
-> On one GPU the weight update is a small fixed cost, so it is not the step to tune first.
+> 在单块 GPU 上，权重更新是一笔很小的固定开销，因此不该成为你最先调优的环节。
 
-After each training phase, the trainer copies its new weights into the rollout engine. On one GPU this copy stays inside the GPU, and it takes under a second for the models we ran.
+每个训练阶段结束后，训练器会将更新后的权重复制给 rollout 引擎。在单块 GPU 上，这次复制在 GPU 内部完成；对于我们运行过的模型，耗时均不到一秒。
 
-When you finish this section, you can measure the weight update and decide if it matters for your run.
+学完本节后，你可以测量权重更新耗时，并判断它是否值得在你的任务里优化。
 
-**Our result:** the weight update took 0.64 s for Qwen3-0.6B and 0.91 s for Qwen3-1.7B, under one percent of a step.
+**实测结果：**Qwen3-0.6B 的权重更新耗时 0.64 秒，Qwen3-1.7B 耗时 0.91 秒，均不到整步耗时的百分之一。
 
-## Read the update time
+## 读取更新耗时 {#s-size-the-weight-update-read-the-update-time}
 
-Every step logs `perf/update_weights_time` in seconds. Read it next to `perf/step_time`. We ran 4 short steps for two model sizes, with answers cut at 256 tokens:
+每一步都会以秒为单位记录 `perf/update_weights_time`。将它与 `perf/step_time` 放在一起查看。我们对两个尺寸的模型各跑了 4 个短步，回答截断在 256 token：
 
-| Model | Weight update, 4 steps | Trainer offload, steps 2 and 3 | Trainer onload, steps 2 and 3 |
+| 模型 | 权重更新（4 步） | 训练器卸载（第 2、3 步） | 训练器重载（第 2、3 步） |
 |---|---|---|---|
-| Qwen3-0.6B | 0.63 to 0.66 s | 1.08 to 1.20 s | 0.77 to 0.86 s |
-| Qwen3-1.7B | 0.89 to 0.95 s | 2.63 to 3.20 s | 1.42 to 1.45 s |
+| Qwen3-0.6B | 0.63 至 0.66 秒 | 1.08 至 1.20 秒 | 0.77 至 0.86 秒 |
+| Qwen3-1.7B | 0.89 至 0.95 秒 | 2.63 至 3.20 秒 | 1.42 至 1.45 秒 |
 
-Steps 0 and 1 are warm-up steps. In these 4-step runs, their trainer offload took up to 4.1 s for 0.6B and 11.8 s for 1.7B. The table leaves them out.
+第 0 步和第 1 步属于预热步骤。在这组 4 步运行中，0.6B 在预热步的训练器卸载耗时最高达 4.1 秒，1.7B 最高达 11.8 秒，上表未计入这两步。
 
-**Trainer offload:** the time the trainer takes to move its weights and optimizer state to host memory after training, logged as `perf/sleep_time`. **Trainer onload:** the time it takes to move them back before the next log probabilities, logged as `perf/wake_up_time`.
+**训练器卸载（Trainer offload）：**训练结束后训练器将权重与优化器状态移至主机内存的时间，日志字段为 `perf/sleep_time`。**训练器重载（Trainer onload）：**在下一轮计算对数概率前将其移回的时间，日志字段为 `perf/wake_up_time`。
 
-The larger model is about 2.8 times the size, and its update took about 1.4 times as long. The trainer offload and onload grew faster than the update did. A likely reason is that the update sends only the weights, while the offload also moves the gradients and the optimizer state.
+较大模型的参数量约为小模型的 2.8 倍，而其权重更新耗时仅增长约 1.4 倍；相比之下，训练器卸载与重载的增长幅度要快得多。一个可能的原因是：权重更新只发送权重本身，而卸载还会搬运梯度和优化器状态。
 
-The short answers cut almost every reply, so the reward in these runs stayed near 0. These runs measure the copy, not the training.
+由于短回答几乎截断了所有输出，这组运行中的奖励接近 0；它们只用于测量复制耗时，不代表有效训练。
 
 ```figure
 id: fig-2-4
 kind: chart
-title: A larger model costs more to offload than to update
-claim: From 0.6B to 1.7B, the weight update grew 1.4 times, and the trainer offload grew 2.6 times.
-caption: Mean seconds of steps 2 and 3, after two warm-up steps, for each model.
+title: 更大模型的卸载开销增长比权重更新更明显
+claim: 从 0.6B 升到 1.7B 时，权重更新耗时增长了 1.4 倍，而训练器卸载耗时增长了 2.6 倍。
+caption: 跳过前两步预热后，两个模型在第 2、第 3 步的平均耗时（秒）。
 ```
 
-## Compare it with the step
+## 与整步耗时对比 {#s-size-the-weight-update-compare-it-with-the-step}
 
-In our 48-step run with Qwen3-0.6B, a full step took 152.6 s at the median, and the update took 0.64 s. That is under half a percent of the step. The 1.7B model gave a similar share.
+在我们用 Qwen3-0.6B 跑的 48 步任务中，单步中位耗时为 152.6 秒，其中权重更新仅占 0.64 秒，不到整步的千分之五。1.7B 模型下的占比也大致相当。
 
-So tune the rollout and the training phase first. Come back to the update only when it passes a few percent of the step.
+因此应当优先优化 rollout 和训练阶段。只有当权重更新占到整步耗时的几个百分点以上时，再回头调它。
 
-## Change the bucket size only with a reason
+## 没有充分理由不要改分桶大小 {#s-size-the-weight-update-change-the-bucket-size-only-with-a-reason}
 
-The trainer sends the weights in buckets. `--update-weight-buffer-size` sets the bucket size in bytes. Our runs used 536870912, which is 512 MiB.
+训练器按分桶（bucket）分批发送权重，`--update-weight-buffer-size` 以字节为单位设置分桶大小。我们的运行使用 536870912，即 512 MiB。
 
-A larger bucket means fewer transfers and a higher memory peak during the update. On one GPU, with updates under a second, we left it at 512 MiB.
+分桶越大，传输次数越少，但更新瞬间的内存峰值也会更高。在单块 GPU 上，更新耗时已经不到一秒，因此我们保持了 512 MiB 默认值。
 
 ```takeaways
-- Read perf/update_weights_time next to perf/step_time for each model size.
-- Tune the rollout and the training phase before the weight update.
-- Watch the trainer offload and onload too, because they grew faster than the update did.
+- 为每个模型尺寸同时查看 perf/update_weights_time 与 perf/step_time。
+- 先优化 rollout 与训练阶段，最后再考虑权重更新。
+- 一并关注训练器的卸载与重载耗时，因为它们的增长速度比权重更新更快。
 ```
 
-Sources: capture/gpu/summary/miles-gb10-lab.json (runs.e4-0.6b, runs.e4-1.7b, runs.plain-48); capture/gpu/miles_grpo.py.
+Sources: capture/gpu/summary/miles-gb10-lab.json (runs.e4-0.6b, runs.e4-1.7b, runs.plain-48); capture/gpu/miles_grpo.py（实验汇总与启动脚本）。
