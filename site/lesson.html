@@ -4095,11 +4095,11 @@
 
       // language state (current lang + RTL direction) is owned by lang-picker.js
       function currentLang() {
-        return window.AIFS_currentLang ? window.AIFS_currentLang() : 'en';
+        return window.AIFS_currentLang ? window.AIFS_currentLang() : 'zh-CN';
       }
 
       function applyRenderedLanguage(lang) {
-        var actual = lang || 'en';
+        var actual = lang || 'zh-CN';
         if (window.AIFS_applyLangDir) {
           window.AIFS_applyLangDir(actual);
           return;
@@ -4109,6 +4109,17 @@
       }
 
       function fetchRepositoryFile(relativePath) {
+        if (currentLang() === 'en' && typeof window.AIFS_englishSourceUrl === 'function') {
+          try {
+            var english = window.AIFS_englishSourceUrl(relativePath);
+            if (english) {
+              return fetch(english).then(function (response) {
+                if (!response.ok) throw new Error('english-source-unavailable');
+                return response;
+              });
+            }
+          } catch (error) { return Promise.reject(error); }
+        }
         var source = window.AIFSContentSource;
         var localPreview = !!(source && typeof source.isLocal === 'function' && source.isLocal());
         var fetchOptions = localPreview ? { cache: 'no-store' } : undefined;
@@ -4121,7 +4132,7 @@
           if (response.ok) return response;
           throw new Error('fetch-failed');
         }).catch(function (error) {
-          if (!fallback || fallback === primary) throw error;
+          if (localPreview || !fallback || fallback === primary) throw error;
           return fetch(fallback, fetchOptions).then(function (response) {
             if (!response.ok) throw new Error('fetch-failed');
             return response;
@@ -4141,28 +4152,15 @@
       }
 
       function embeddedLessonMarkdown(path, lang) {
-        if (!embeddedLesson || embeddedLesson.path !== path || (embeddedLesson.lang || 'en') !== lang) return null;
+        if (!embeddedLesson || embeddedLesson.path !== path || (embeddedLesson.lang || 'zh-CN') !== lang) return null;
         if (lang === 'en' && ACTIVE_REF !== 'main') return null;
         return embeddedLesson.markdown;
       }
 
-      function fetchLessonDocument(lang, enPath, translatedUrl) {
-        var lessonDocument = lang === 'en'
-          ? fetchRepositoryFile(enPath).then(function (response) {
-              return { response: response, lang: 'en' };
-            })
-          : fetch(translatedUrl).then(function (response) {
-              if (!response.ok) throw new Error('fetch-failed');
-              return { response: response, lang: lang };
-            }).catch(function () {
-              return fetchRepositoryFile(enPath).then(function (response) {
-                return { response: response, lang: 'en' };
-              });
-            });
-
-        return lessonDocument.then(function (documentResult) {
-          return documentResult.response.text().then(function (markdown) {
-            return { markdown: markdown, lang: documentResult.lang };
+      function fetchLessonDocument(lang, enPath) {
+        return fetchRepositoryFile(enPath).then(function (response) {
+          return response.text().then(function (markdown) {
+            return { markdown: markdown, lang: lang };
           });
         });
       }
@@ -4217,12 +4215,9 @@
           return;
         }
 
-        // Local previews read the checked-out repository first. Deploys and a
-        // missing local file use the branch-aware raw source from build-meta.
+        // Read this branch's source directly; never fetch upstream machine translations.
         var enPath = path + '/docs/en.md';
         var lang = currentLang();
-        var translatedUrl = 'https://raw.githubusercontent.com/rohitg00/ai-engineering-from-scratch/translations/i18n/'
-          + lang + '/' + path + '/docs/' + lang + '.md';
 
         if (!retried || !lessonQuizPromise) {
           lessonQuizPromise = fetchRepositoryFile(path + '/quiz.json')
@@ -4233,7 +4228,7 @@
         var embeddedMarkdown = embeddedLessonMarkdown(path, lang);
         var lessonDocument = embeddedMarkdown !== null
           ? Promise.resolve({ markdown: embeddedMarkdown, lang: lang })
-          : fetchLessonDocument(lang, enPath, translatedUrl);
+          : fetchLessonDocument(lang, enPath);
 
         Promise.all([lessonDocument, codePromise])
           .then(function (loaded) {
@@ -4247,12 +4242,9 @@
               showError('渲染错误', '课程 Markdown 已加载，但渲染失败。详情见浏览器控制台。');
               return;
             }
-            var englishSections = documentResult.lang === 'en'
+            var englishSections = documentResult.lang === 'en' || !window.AIFSLessonMarkdown
               ? null
-              : fetchRepositoryFile(enPath)
-                .then(function (res) { return res.text(); })
-                .then(function (english) { return window.AIFSLessonMarkdown.sectionIds(english); })
-                .catch(function () { return null; });
+              : Promise.resolve(window.AIFSLessonMarkdown.sectionIds(documentResult.markdown));
             var referencePromise = englishSections
               ? Promise.race([englishSections, new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 4000); })])
               : Promise.resolve(null);

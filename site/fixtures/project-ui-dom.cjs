@@ -15,23 +15,29 @@ class Events {
 class Element extends Events {
   constructor(tag, doc) {
     super(); this.tagName = tag; this.doc = doc; this.children = []; this.attributes = {}; this.style = {}; this._text = ''; this._value = ''; this.disabled = false; this.checked = false; this.hidden = false; this.open = false; this.parentNode = null; this.dataset = {};
-    this.classList = {
+  }
+  get classList() {
+    const self = this;
+    const values = () => new Set(String(self.className || self.getAttribute('class') || '').split(/\s+/).filter(Boolean));
+    const store = set => self.setAttribute('class', [...set].join(' '));
+    return {
       add: (...names) => {
-        const set = new Set(String(this.className || this.getAttribute('class') || '').split(/\s+/).filter(Boolean));
+        const set = values();
         names.forEach(n => set.add(n));
-        this.setAttribute('class', [...set].join(' '));
+        store(set);
       },
       remove: (...names) => {
-        const set = new Set(String(this.className || this.getAttribute('class') || '').split(/\s+/).filter(Boolean));
+        const set = values();
         names.forEach(n => set.delete(n));
-        this.setAttribute('class', [...set].join(' '));
+        store(set);
       },
-      contains: name => String(this.className || this.getAttribute('class') || '').split(/\s+/).includes(name),
+      contains: name => values().has(name),
       toggle: (name, force) => {
-        const has = this.classList.contains(name);
-        const on = force === undefined ? !has : !!force;
-        if (on) this.classList.add(name);
-        else this.classList.remove(name);
+        const set = values();
+        const on = force === undefined ? !set.has(name) : !!force;
+        if (on) set.add(name);
+        else set.delete(name);
+        store(set);
         return on;
       }
     };
