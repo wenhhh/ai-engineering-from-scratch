@@ -1,54 +1,54 @@
-GRPO trains a language model with reinforcement learning and no value network. For each prompt it samples a group of $G$ answers and scores each answer. The baseline of an answer is the mean reward of its group. The update uses the clipped surrogate of PPO and a KL penalty toward a frozen reference model.
+GRPO 在不使用价值网络（value network）的情况下用强化学习训练语言模型。对于每个提示词，它采样一组共 $G$ 个回答并分别打分。每个回答的基线就是所属分组的平均奖励。更新过程采用 PPO 的裁剪代理目标，并附加一个指向冻结参考模型的 KL 惩罚项。
 
 ## Task
 
-Write three functions.
+编写三个函数。
 
-1. `group_advantages(rewards, eps=1e-8)` returns the group-relative advantages.
-2. `kl_k3(logp, ref_logp)` returns the k3 estimate of the KL divergence for each token.
-3. `grpo_objective(logp, old_logp, ref_logp, advantages, mask, clip_eps=0.2, beta=0.04)` returns the GRPO objective as a float. Training maximizes it.
+1. `group_advantages(rewards, eps=1e-8)` 返回组内相对优势。
+2. `kl_k3(logp, ref_logp)` 返回每个词元的 KL 散度 k3 估计值。
+3. `grpo_objective(logp, old_logp, ref_logp, advantages, mask, clip_eps=0.2, beta=0.04)` 以浮点数返回 GRPO 目标函数值，训练过程会最大化该值。
 
-**Advantages.** Each row of `rewards` is one group. For reward $r_i$ in a group with mean $\mu$ and population standard deviation $\sigma$ (divide by $G$, not by $G - 1$):
+**优势值。** `rewards` 的每一行代表一个分组。对于所在分组均值为 $\mu$、总体标准差为 $\sigma$（除以 $G$，而不是 $G - 1$）的奖励 $r_i$：
 
 $$A_i = \frac{r_i - \mu}{\sigma + \varepsilon}$$
 
-With outcome rewards, every token of answer $i$ gets the same advantage $A_i$.
+采用结果奖励时，回答 $i$ 的每个词元获得相同的优势值 $A_i$。
 
-**k3 estimator.** For one token with log probabilities $\log \pi_\theta$ and $\log \pi_{ref}$:
+**k3 估计量。** 对于具有对数概率 $\log \pi_\theta$ 和 $\log \pi_{ref}$ 的单个词元：
 
 $$\hat{D}_{KL} = \frac{\pi_{ref}}{\pi_\theta} - \log \frac{\pi_{ref}}{\pi_\theta} - 1$$
 
-**Objective.** For token $t$ of answer $i$, let $\rho_{i,t} = \exp(\log \pi_\theta - \log \pi_{old})$. Then
+**目标函数。** 对于回答 $i$ 的第 $t$ 个词元，令 $\rho_{i,t} = \exp(\log \pi_\theta - \log \pi_{old})$。则有：
 
 $$J = \frac{1}{N} \sum_{i=1}^{N} \frac{1}{|o_i|} \sum_{t \in o_i} \Big[ \min\big(\rho_{i,t} A_i,\ \mathrm{clip}(\rho_{i,t}, 1 - \epsilon, 1 + \epsilon)\, A_i\big) - \beta\, \hat{D}_{KL,i,t} \Big]$$
 
-Here $N$ is the number of answers, $o_i$ is the set of valid tokens of answer $i$ (where `mask` is `True`), and $|o_i|$ is their number. Average the tokens of each answer first. Then average the answers.
+其中 $N$ 为回答数量，$o_i$ 为回答 $i$ 的有效词元集合（即 `mask` 为 `True` 的位置），$|o_i|$ 为有效词元个数。先对每个回答内的有效词元求平均，再对所有回答求平均。
 
 ## Input and output
 
-| Name | Type | Shape | Meaning |
+| 名称 | 类型 | 形状 | 含义 |
 |---|---|---|---|
-| `rewards` | float array | `(num_groups, G)` | the reward of each answer, one group in each row |
-| `eps` | float | | the small number added to the standard deviation |
-| `logp` | float array | `(N, L)` | log probability of each sampled token under the current policy |
-| `old_logp` | float array | `(N, L)` | the same under the policy that sampled the answers |
-| `ref_logp` | float array | `(N, L)` | the same under the reference policy |
-| `advantages` | float array | `(N,)` | one advantage for each answer |
-| `mask` | bool array | `(N, L)` | `True` for a valid token, `False` for padding |
-| `clip_eps` | float | | $\epsilon$, the clip range |
-| `beta` | float | | the weight of the KL penalty |
+| `rewards` | 浮点数组 | `(num_groups, G)` | 每个回答的奖励，每行一个分组 |
+| `eps` | 浮点数 | | 加在标准差上的微小常数 |
+| `logp` | 浮点数组 | `(N, L)` | 当前策略下各采样词元的对数概率 |
+| `old_logp` | 浮点数组 | `(N, L)` | 采样出这些回答的旧策略下的对数概率 |
+| `ref_logp` | 浮点数组 | `(N, L)` | 参考策略下的对数概率 |
+| `advantages` | 浮点数组 | `(N,)` | 每个回答一个优势值 |
+| `mask` | 布尔数组 | `(N, L)` | 有效词元为 `True`，填充位置为 `False` |
+| `clip_eps` | 浮点数 | | 裁剪范围 $\epsilon$ |
+| `beta` | 浮点数 | | KL 惩罚项权重 |
 
-- `group_advantages` returns a float array of shape `(num_groups, G)`.
-- `kl_k3` returns a float array with the shape of its inputs.
-- `grpo_objective` returns a Python float.
+- `group_advantages` 返回形状为 `(num_groups, G)` 的浮点数组。
+- `kl_k3` 返回与输入形状相同的浮点数组。
+- `grpo_objective` 返回 Python `float`。
 
 ## Constraints
 
-- `1 <= G, N <= 64` and `1 <= L <= 512`.
-- Each answer has at least one valid token.
-- Padding tokens can hold any finite value. They must not change the result.
-- Do not change the input arrays.
-- Use numpy only.
+- `1 <= G, N <= 64` 且 `1 <= L <= 512`。
+- 每个回答至少包含一个有效词元。
+- 填充词元可能包含任意有限数值，且绝不能影响结果。
+- 不要原地修改输入数组。
+- 仅使用 NumPy。
 
 ## Examples
 

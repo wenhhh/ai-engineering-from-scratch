@@ -1,48 +1,48 @@
-CLIP trains an image encoder and a text encoder together. In a batch of $N$ pairs, image $i$ belongs with text $i$ and with no other text. The loss pulls the matched pairs together and pushes the other $N^2 - N$ pairs apart. Zero-shot classification and image search both use the embeddings that this loss trains.
+CLIP 联合训练一个图像编码器和一个文本编码器。在包含 $N$ 个图文对的批次中，图像 $i$ 只与文本 $i$ 配对，而不与任何其他文本配对。该损失函数拉近匹配对之间的距离，并推远其余 $N^2 - N$ 个不匹配对。零样本分类与图像检索都使用由该损失训练得到的嵌入表示。
 
 ## Task
 
-Write three functions.
+编写三个函数。
 
-1. `similarity_logits(image_emb, text_emb, temperature)` returns the $N \times N$ logit matrix.
-2. `symmetric_infonce(logits)` returns the symmetric contrastive loss as a float.
-3. `symmetric_infonce_grad(logits)` returns the gradient of that loss with respect to the logits.
+1. `similarity_logits(image_emb, text_emb, temperature)` 返回 $N \times N$ 的对数几率（logit）矩阵。
+2. `symmetric_infonce(logits)` 以浮点数返回对称对比损失。
+3. `symmetric_infonce_grad(logits)` 返回该损失对 `logits` 的梯度。
 
-**Logits.** Divide each image row and each text row by its L2 norm. Call the results $\hat{I}$ and $\hat{T}$. The logits are
+**对数几率（Logits）。** 将每个图像行向量和每个文本行向量分别除以其 L2 范数，所得结果记为 $\hat{I}$ 和 $\hat{T}$。对数几率矩阵为：
 
 $$S = \frac{\hat{I} \hat{T}^\top}{\tau}$$
 
-where $\tau$ is the temperature. Row $i$ holds image $i$ against every text. Column $j$ holds text $j$ against every image.
+其中 $\tau$ 是温度参数。第 $i$ 行表示图像 $i$ 与所有文本的匹配分数，第 $j$ 列表示文本 $j$ 与所有图像的匹配分数。
 
-**Loss.** The target of row $i$ and of column $i$ is index $i$, the diagonal.
+**损失函数。** 第 $i$ 行和第 $i$ 列的目标都是索引 $i$，即对角线元素。
 
 $$\mathcal{L}_{img} = -\frac{1}{N} \sum_i \log \frac{e^{S_{ii}}}{\sum_j e^{S_{ij}}}, \qquad \mathcal{L}_{txt} = -\frac{1}{N} \sum_j \log \frac{e^{S_{jj}}}{\sum_i e^{S_{ij}}}$$
 
 $$\mathcal{L} = \frac{\mathcal{L}_{img} + \mathcal{L}_{txt}}{2}$$
 
-**Gradient.** Return $\partial \mathcal{L} / \partial S$ with the same shape as `logits`. Let $R$ be the softmax of each row of $S$, and $C$ the softmax of each column of $S$. The gradient of one cross-entropy is its softmax minus the one-hot target.
+**梯度。** 返回与 `logits` 形状相同的 $\partial \mathcal{L} / \partial S$。令 $R$ 为 $S$ 每行的 softmax，令 $C$ 为 $S$ 每列的 softmax。单个交叉熵的梯度等于其 softmax 减去独热（one-hot）目标向量。
 
 ## Input and output
 
-| Name | Type | Shape | Meaning |
+| 名称 | 类型 | 形状 | 含义 |
 |---|---|---|---|
-| `image_emb` | float array | `(N, d)` | one image embedding in each row |
-| `text_emb` | float array | `(N, d)` | one text embedding in each row, row $i$ matches image $i$ |
-| `temperature` | float | | $\tau > 0$, the logits are divided by it |
-| `logits` | float array | `(N, N)` | a logit matrix, rows are images and columns are texts |
+| `image_emb` | 浮点数组 | `(N, d)` | 每行一个图像嵌入 |
+| `text_emb` | 浮点数组 | `(N, d)` | 每行一个文本嵌入，第 $i$ 行与图像 $i$ 配对 |
+| `temperature` | 浮点数 | | $\tau > 0$，对数几率须除以该值 |
+| `logits` | 浮点数组 | `(N, N)` | 对数几率矩阵，行为图像，列为文本 |
 
-- `similarity_logits` returns a float array of shape `(N, N)`.
-- `symmetric_infonce` returns a Python float.
-- `symmetric_infonce_grad` returns a float array of shape `(N, N)`.
+- `similarity_logits` 返回形状为 `(N, N)` 的浮点数组。
+- `symmetric_infonce` 返回一个 Python 浮点数。
+- `symmetric_infonce_grad` 返回形状为 `(N, N)` 的浮点数组。
 
 ## Constraints
 
-- `1 <= N <= 256` and `1 <= d <= 512`.
-- No embedding row is all zeros.
-- `0.01 <= temperature <= 1`.
-- `symmetric_infonce` and its gradient get any finite logits, with absolute values up to 1000. The results must stay finite.
-- Do not change the input arrays.
-- Use numpy only.
+- `1 <= N <= 256` 且 `1 <= d <= 512`。
+- 任意嵌入行都不会全为零。
+- `0.01 <= temperature <= 1`。
+- `symmetric_infonce` 及其梯度可能接收绝对值高达 1000 的任意有限 logits，结果必须保持有限。
+- 不要原地修改输入数组。
+- 仅使用 NumPy。
 
 ## Examples
 

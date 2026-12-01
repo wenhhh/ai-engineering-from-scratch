@@ -1,8 +1,8 @@
 {
   "id": "ddpm-forward-noising",
-  "title": "DDPM noise schedule, closed form noising and posterior",
+  "title": "DDPM 噪声调度、闭式加噪与后验分布",
   "kind": "research",
-  "summary": "Build the linear beta schedule and alpha bars, sample x_t from x_0 in closed form, and compute the mean and variance of q(x_{t-1} | x_t, x_0).",
+  "summary": "构建线性 beta 调度表和 alpha_bar，以闭式公式从 x_0 采样 x_t，并计算 q(x_{t-1} | x_t, x_0) 的均值和方差。",
   "difficulty": "medium",
   "tags": ["diffusion", "ddpm", "generative-models", "noise-schedule"],
   "lesson": "phases/08-generative-ai/06-diffusion-ddpm-from-scratch",

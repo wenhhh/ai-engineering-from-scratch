@@ -1,8 +1,8 @@
 {
   "id": "inverted-dropout",
-  "title": "Inverted dropout",
+  "title": "反向随机失活（Inverted Dropout）",
   "kind": "implement",
-  "summary": "Inverted dropout with a given random generator: training forward with an exact mask, backward with the same mask, identity at inference.",
+  "summary": "使用给定随机数生成器实现反向随机失活：训练前向生成精确掩码、反向复用同一掩码、推理阶段保持恒等映射。",
   "difficulty": "easy",
   "tags": ["dropout", "regularization", "gradients"],
   "lesson": "phases/03-deep-learning-core/07-regularization",

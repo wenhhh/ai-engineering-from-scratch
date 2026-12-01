@@ -1,64 +1,64 @@
 ---
 id: localization-workbenches
-title: Localization and Glossary Tools
+title: 本地化与术语表工具
 code: LG
-subtitle: Run, feed and check three review-first localization projects. Pick a multilingual model and a source language.
+subtitle: 运行、输入并检查三个审校优先的本地化项目。选择多语言模型与源语言。
 hue: 28
 sources: phases/05-nlp-foundations-to-advanced/18-multilingual-nlp, projects/subtitle-localization-desk, projects/ui-string-localization-workbench, projects/glossary-hovercard-publisher
 source_hash: 8406a26bb6811eb3
 ---
 
-## Three projects side by side
+## 三大项目并排对比
 type: comparison
 span: 2
 from: projects/subtitle-localization-desk/README.md, projects/subtitle-localization-desk/project.json, projects/subtitle-localization-desk/solution/cli.py, projects/ui-string-localization-workbench/README.md, projects/ui-string-localization-workbench/solution/cli.ts, projects/glossary-hovercard-publisher/README.md, projects/glossary-hovercard-publisher/solution/cli.ts
 
-| Factor | Subtitle Localization Desk | UI String Localization Workbench | Glossary Hovercard Publisher |
+| 维度 | 字幕本地化工作台（Subtitle Localization Desk） | UI 字符串本地化工作台 | 术语表悬浮卡发布器 |
 |---|---|---|---|
-| Builds | Reviewed WebVTT and an HTML desk | Reviewed locale JSON and a preview | Annotated HTML lesson |
-| Language | Python 3.10+ | Node 22.18 or newer | Node 22.18 or newer |
-| Input keys | `vtt`, `translations`, `glossary`, `cps` | `locale`, `messages`, `proposals`, `values` | `glossary`, `lesson` |
-| Outputs | `review.html`, `translation-decisions.json`, `reviewed.vtt` | `locale.json`, `unresolved-strings.json`, `report.html` | `report.html`, `glossary.json`, `coverage.json` |
-| Review file | `--decisions decisions.json` | third argument `locale-review.json` | none |
-| Hard gate | `reviewed.vtt` only when all cues approved | approve only with no issues | balanced HTML subset |
+| 构建产物 | 审校后的 WebVTT 与 HTML 审校台 | 审校后的区域设置 JSON 与预览页 | 带注解的 HTML 课程页 |
+| 开发语言 | Python 3.10+ | Node 22.18 及以上 | Node 22.18 及以上 |
+| 输入字段 | `vtt`、`translations`、`glossary`、`cps` | `locale`、`messages`、`proposals`、`values` | `glossary`、`lesson` |
+| 输出文件 | `review.html`、`translation-decisions.json`、`reviewed.vtt` | `locale.json`、`unresolved-strings.json`、`report.html` | `report.html`、`glossary.json`、`coverage.json` |
+| 审校文件 | `--decisions decisions.json` | 第三个参数 `locale-review.json` | 无 |
+| 硬性门禁 | 仅当所有字幕条目（cue）均获批时生成 `reviewed.vtt` | 仅在无问题时允许批准 | 括号/标签平衡的 HTML 子集 |
 
-## Run the reference
+## 运行参考实现
 type: command-table
 from: projects/subtitle-localization-desk/README.md, projects/ui-string-localization-workbench/README.md, projects/ui-string-localization-workbench/solution/cli.ts, projects/glossary-hovercard-publisher/README.md
 
-| Command | What it does |
+| 命令 | 作用 |
 |---|---|
-| `python3 cli.py samples/input.json --output demo-output` | Subtitle desk on the sample |
-| `python3 cli.py <input.json> --output <dir>` | Subtitle desk on your input |
-| `node cli.ts sample.json output` | UI workbench or glossary publisher |
-| `node cli.ts <input.json> <dir> <review.json>` | UI workbench with your review |
-| `node cli.ts --help` | Prints the argument line |
+| `python3 cli.py samples/input.json --output demo-output` | 使用示例输入运行字幕工作台 |
+| `python3 cli.py <input.json> --output <dir>` | 使用自定义输入运行字幕工作台 |
+| `node cli.ts sample.json output` | 运行 UI 工作台或术语表发布器 |
+| `node cli.ts <input.json> <dir> <review.json>` | 附带审校文件运行 UI 工作台 |
+| `node cli.ts --help` | 打印参数说明行 |
 
-## Build and grade your version
+## 构建与评测你的实现
 type: task-table
 span: 2
 from: projects/subtitle-localization-desk/README.md, projects/ui-string-localization-workbench/README.md, projects/glossary-hovercard-publisher/README.md
 
-| Task | Code |
+| 任务 | 代码 |
 |---|---|
-| Make a starter | `python3 scripts/project_test.py <project> --init <dir>` |
-| Grade one stage | `python3 scripts/project_test.py <project> --stage 1 --path <dir> --strict` |
-| Grade all stages | `python3 scripts/project_test.py <project> --all --path <dir> --strict` |
-| Save a completion report | `--report completion.json` |
-| Grade the reference | `python3 scripts/project_test.py <project> --all --solution --strict` |
+| 生成起步模板 | `python3 scripts/project_test.py <project> --init <dir>` |
+| 评测单个阶段 | `python3 scripts/project_test.py <project> --stage 1 --path <dir> --strict` |
+| 评测全部阶段 | `python3 scripts/project_test.py <project> --all --path <dir> --strict` |
+| 保存完成报告 | `--report completion.json` |
+| 评测参考实现 | `python3 scripts/project_test.py <project> --all --solution --strict` |
 
-## Subtitle desk pipeline
+## 字幕工作台流水线
 type: flow
 from: projects/subtitle-localization-desk/API.md, projects/subtitle-localization-desk/solution/main.py, projects/subtitle-localization-desk/solution/cli.py
 
-1. **parse_vtt**: reads WebVTT into cues. It keeps timestamp strings and gives `cue-N` to cues with no id.
-2. **propose**: takes supplied translations. It replaces source glossary terms longest first.
-3. **inspect**: counts visible characters and sets `budget=floor(duration*cps)`.
-4. **export_localized**: binds the review to a SHA-256 `fingerprint` of proposals and cps.
-5. **You**: edit `decisions.json`, set `approved` per cue, then run again with `--decisions`.
-6. **CLI**: writes `reviewed.vtt` only when every cue is approved.
+1. **parse_vtt**: 将 WebVTT 解析为字幕条目（cue），保留时间戳字符串，并为无 id 的条目分配 `cue-N`。
+2. **propose**: 接收提供的译文，按源术语从长到短的顺序替换为术语表译文。
+3. **inspect**: 统计可见字符数，并计算阅读预算 `budget=floor(duration*cps)`。
+4. **export_localized**: 将审校结果绑定到译文草案与 `cps` 的 SHA-256 `fingerprint`。
+5. **人工审校**: 编辑 `decisions.json`，为每条字幕设置 `approved`，随后带 `--decisions` 重新运行。
+6. **CLI**: 仅当全部字幕条目均获批时，才写出 `reviewed.vtt`。
 
-## Subtitle input (samples/input.json)
+## 字幕输入示例 (samples/input.json)
 type: annotated-code
 lang: text
 from: projects/subtitle-localization-desk/solution/samples/input.json, projects/subtitle-localization-desk/API.md
@@ -67,105 +67,105 @@ from: projects/subtitle-localization-desk/solution/samples/input.json, projects/
 {
   "vtt": "WEBVTT\n\nmap\n00:00.000 --> 00:03.000\nOpen the map.\n...",
   "translations": {
-    "map": "Abre el map.",  # glossary turns it into "Abre el mapa."
-    "label": "Escribe un nombre descriptivo ..."  # 2 s at cps 12, budget 24
+    "map": "Abre el map.",  # 术语表会将其替换为 "Abre el mapa."
+    "label": "Escribe un nombre descriptivo ..."  # 时长 2 秒、cps 12，预算 24
   },
-  "glossary": {"map": "mapa", "marker": "marcador"},  # source to target
-  "cps": 12  # optional, the default is 17
+  "glossary": {"map": "mapa", "marker": "marcador"},  # 源术语到目标术语映射
+  "cps": 12  # 可选参数，默认值为 17
 }
 ```
 
-## UI string workbench flow
+## UI 字符串工作台流程
 type: architecture
 from: projects/ui-string-localization-workbench/solution/main.ts, projects/ui-string-localization-workbench/solution/cli.ts, projects/ui-string-localization-workbench/README.md
 
 ```arch
-node | in | 1,1 | sample.json | messages, proposals | client
-node | read | 2,1 | readCatalog() | keys, placeholders | process
-node | prop | 3,1 | proposeTranslations() | issues, needsContext | process
-node | rev | 3,2 | reviewTranslations() | approve, reject, pending | process
-node | loc | 1,2 | locale.json | approved strings | store
-node | unr | 2,2 | unresolved-strings.json | keys with reasons | store
-edge | in | read | messages
+node | in | 1,1 | sample.json | 消息与译文草案 | client
+node | read | 2,1 | readCatalog() | 键与占位符 | process
+node | prop | 3,1 | proposeTranslations() | 问题与上下文标记 | process
+node | rev | 3,2 | reviewTranslations() | 通过、驳回与待定 | process
+node | loc | 1,2 | locale.json | 已批准字符串 | store
+node | unr | 2,2 | unresolved-strings.json | 含原因的未解决键 | store
+edge | in | read | 消息
 edge | read | prop | Message[]
 edge | prop | rev | Proposal[]
-edge | rev | loc | catalog
-edge | rev | unr | unresolved
+edge | rev | loc | 词表
+edge | rev | unr | 未解决项
 ```
 
-## Glossary publisher rules
+## 术语表发布器规则
 type: concepts
 from: projects/glossary-hovercard-publisher/solution/main.ts, projects/glossary-hovercard-publisher/README.md
 
-- **Term id**: lower case, matches `^[a-z][a-z0-9-]*$`, and is unique.
-- **Phrases**: a term or alias must not repeat across the glossary, in any case.
-- **Matching**: `matchTerms()` tries the longest phrase first and needs word boundaries.
-- **Skipped text**: text inside `pre`, `code` and `a` stays untouched.
-- **Attributes**: only `class`, `id`, `title`, `lang` and `href` on `a`.
-- **Links**: `href` must start with `https://`, `http://` or `#`.
-- **Definition**: a native button with `aria-expanded` shows a `role="note"` span.
+- **Term id**: 小写格式，匹配 `^[a-z][a-z0-9-]*$`，且全局唯一。
+- **Phrases**: 同一术语或别名不得在术语表中重复出现（不区分大小写）。
+- **Matching**: `matchTerms()` 优先匹配最长短语，并要求满足词边界。
+- **Skipped text**: `pre`、`code` 和 `a` 标签内的文本保持原样不替换。
+- **Attributes**: 仅允许 `class`、`id`、`title`、`lang`，以及 `a` 标签上的 `href`。
+- **Links**: `href` 必须以 `https://`、`http://` 或 `#` 开头。
+- **Definition**: 带 `aria-expanded` 的原生按钮控制 `role="note"` span 的展开与显示。
 
-## Error messages and fixes
+## 报错信息与修复方法
 type: troubleshooting
 from: projects/subtitle-localization-desk/solution/main.py, projects/subtitle-localization-desk/solution/cli.py, projects/ui-string-localization-workbench/solution/main.ts, projects/glossary-hovercard-publisher/solution/main.ts
 
-| Symptom | Cause | Fix |
+| 现象 | 原因 | 修复方法 |
 |---|---|---|
-| `stale review` | Proposals or cps changed after review | Use the new `decisions.json` from `review.html` |
-| `resolve glossary or acknowledge reading-budget overflow` | Approved cue misses a term or the budget | Add the term or set `override_budget` to true |
-| `STYLE and REGION are outside the supported subset` | VTT has STYLE or REGION blocks | Remove them. NOTE blocks are ignored |
-| `Placeholder multiset changed` | Translation drops or adds a `{name}` | Keep every placeholder of the source |
-| `Stale or invalid translation decision` | Review translation differs from the proposal | Download a new `locale-review.json` |
-| `Resolve translation issues or context before approving` | Ambiguous key not acknowledged | Set `acknowledgeContext` to true |
-| `Ambiguous repeated phrase` | Same phrase in two terms | Give each phrase one term |
-| `Unsupported HTML element` | Tag outside the allowed subset | Use the listed tags only |
+| `stale review` | 审校后译文草案或 `cps` 发生变化 | 使用 `review.html` 导出的新版 `decisions.json` |
+| `resolve glossary or acknowledge reading-budget overflow` | 已批准条目遗漏术语或超出阅读预算 | 补全术语或将 `override_budget` 设为 true |
+| `STYLE and REGION are outside the supported subset` | VTT 包含 STYLE 或 REGION 块 | 删除这些块；NOTE 块会被自动忽略 |
+| `Placeholder multiset changed` | 译文遗漏或新增了 `{name}` 占位符 | 完整保留源文本中的每个占位符 |
+| `Stale or invalid translation decision` | 审校文件中的译文与草案不一致 | 重新下载新版 `locale-review.json` |
+| `Resolve translation issues or context before approving` | 存在歧义的键尚未确认上下文 | 将 `acknowledgeContext` 设为 true |
+| `Ambiguous repeated phrase` | 同一短语出现在两个术语中 | 确保每个短语只对应一个术语 |
+| `Unsupported HTML element` | 使用了允许子集之外的标签 | 仅使用白名单中的 HTML 标签 |
 
-## Defaults and limits
+## 默认值与限制
 type: defaults
 from: projects/subtitle-localization-desk/solution/main.py, projects/subtitle-localization-desk/solution/cli.py, projects/ui-string-localization-workbench/solution/main.ts, projects/ui-string-localization-workbench/solution/cli.ts
 
-| Setting | Default | Note |
+| 设置 | 默认值 | 说明 |
 |---|---|---|
-| `cps` | 17 | Must be positive and finite |
-| `schema_version` | 1 | In `translation-decisions.json` |
-| `approved` | `False` | Every cue starts unapproved |
-| `override_budget` | `False` | Needed for an over-budget approval |
-| Proposal length | 2000 | Characters at most per proposal |
-| `schemaVersion` | 1 | Required in `locale-review.json` |
-| Output folder | `output` | Second argument of the Node CLIs |
-| Exit code on error | 2 | The Node CLIs print the message |
+| `cps` | 17 | 必须为正有限数 |
+| `schema_version` | 1 | 位于 `translation-decisions.json` 中 |
+| `approved` | `False` | 每条字幕初始均为未批准状态 |
+| `override_budget` | `False` | 批准超预算条目时需开启 |
+| 译文草案长度上限 | 2000 | 每条草案最多字符数 |
+| `schemaVersion` | 1 | `locale-review.json` 必填字段 |
+| 输出目录 | `output` | Node CLI 的第二个位置参数 |
+| 出错退出码 | 2 | Node CLI 会同步打印错误信息 |
 
-## Pick a multilingual model
+## 选择多语言模型
 type: task-table
 from: phases/05-nlp-foundations-to-advanced/18-multilingual-nlp/docs/en.md
 
-| Task | Code |
+| 任务 | 代码 |
 |---|---|
-| Classification, 100 languages | `XLM-R-base` fine-tuned |
-| Zero-shot classification | `joeddav/xlm-roberta-large-xnli` |
-| Translation, 200 languages | `facebook/nllb-200-distilled-600M` |
-| Low-resource language | `XLM-V` or a related-language fine-tune |
-| Few-shot epochs | `num_train_epochs=5` |
-| Few-shot learning rate | `learning_rate=2e-5` |
-| Long-tail scripts | `byte_fallback=True` |
+| 100 种语言分类 | 微调 `XLM-R-base` |
+| 零样本分类 | `joeddav/xlm-roberta-large-xnli` |
+| 200 种语言翻译 | `facebook/nllb-200-distilled-600M` |
+| 低资源语言 | `XLM-V` 或相近语系微调 |
+| 少样本训练轮数 | `num_train_epochs=5` |
+| 少样本学习率 | `learning_rate=2e-5` |
+| 长尾文字系统 | `byte_fallback=True` |
 
-## Source language choice
+## 源语言选择
 type: qa
 from: phases/05-nlp-foundations-to-advanced/18-multilingual-nlp/docs/en.md, phases/05-nlp-foundations-to-advanced/18-multilingual-nlp/code/main.py
 
-- **Is English always the best source?** No. Language similarity predicts transfer better than corpus size.
-- **Marathi target?** `rank_source_languages()` puts Hindi above English.
-- **How many target labels?** 100 to 500 examples give 95 to 98 percent of the English baseline.
-- **Why not a higher learning rate?** The multilingual alignment collapses to an English-only model.
-- **What is the fertility tax?** Hindi can need 3 to 5 times the tokens of English.
+- **英语总是最佳源语言吗？** 不是。语言相似度比语料规模更能预测迁移效果。
+- **目标语言是马拉地语时怎么选？** `rank_source_languages()` 会把印地语排在英语之前。
+- **需要多少目标语言标注样本？** 100 到 500 条样本即可达到英语基线效果的 95% 到 98%。
+- **为什么不能用更高的学习率？** 多语言对齐会坍缩退化为仅适用于英语的模型。
+- **什么是分词膨胀税（fertility tax）？** 印地语所需的 token 数可能达到英语的 3 到 5 倍。
 
-## Tips
+## 实用建议
 type: tips
 from: phases/05-nlp-foundations-to-advanced/18-multilingual-nlp/docs/en.md, projects/subtitle-localization-desk/README.md, projects/ui-string-localization-workbench/README.md, projects/glossary-hovercard-publisher/README.md
 
-- Report accuracy per language. An aggregate hides the long tail.
-- Check tokenization fertility on target text before you train.
-- Every translation needs a human review. The tools only flag problems.
-- The UI workbench supports simple named placeholders, not ICU messages.
-- Glossary phrases never cross elements or entity boundaries.
-- The HTML runs locally and sends no data to a third-party service.
+- 按语言分别报告准确率，总体均值会掩盖长尾语言的退化。
+- 训练前先检查目标文本的分词膨胀率（fertility）。
+- 每条译文都需要人工审校，工具仅负责标出潜在问题。
+- UI 工作台仅支持简单的命名占位符，不支持 ICU 消息格式。
+- 术语表短语匹配绝不会跨越元素边界或 HTML 实体边界。
+- 生成的 HTML 审校页在本地运行，不会向第三方服务发送数据。

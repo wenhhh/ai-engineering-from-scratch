@@ -1,8 +1,8 @@
 {
   "id": "lora-forward",
-  "title": "LoRA linear layer",
+  "title": "LoRA 线性层",
   "kind": "implement",
-  "summary": "Forward pass of a linear layer with a low rank adapter, merge of the adapter into the weight, and the trainable parameter count.",
+  "summary": "带低秩适配器的线性层前向传播、将适配器合并进基础权重，以及可训练参数数量统计。",
   "difficulty": "easy",
   "tags": ["lora", "fine-tuning", "linear-algebra"],
   "lesson": "phases/11-llm-engineering/08-fine-tuning-lora",

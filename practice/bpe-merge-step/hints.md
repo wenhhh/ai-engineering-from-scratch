@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Loop over the words and over the positions `i` from 0 to `len(symbols) - 2`. The pair at position `i` is `(symbols[i], symbols[i + 1])`. Add the word frequency to its count.
+遍历每个词，并对位置 `i` 从 0 到 `len(symbols) - 2` 循环。位置 `i` 处的符号对为 `(symbols[i], symbols[i + 1])`，将词频累加到该符号对的计数中。
 
-## Hint 2
+## 提示 2
 
-For the tie rule, first find the highest count. Then collect every pair with that count and take the smallest one. Python compares tuples element by element, so `min` or `sorted` gives the smallest pair.
+处理平局规则时，先找出最高计数，再收集所有达到该计数的符号对并取最小者。Python 按逐元素顺序比较元组，因此直接用 `min` 或 `sorted` 就能得到最小符号对。
 
-## Hint 3
+## 提示 3
 
-Write `apply_merge` with a `while` loop and an index `i`. On a match, append `new_id` and add 2 to `i`. Otherwise append the symbol and add 1. A `for` loop cannot skip the second symbol of a match.
+使用 `while` 循环和下标 `i` 实现 `apply_merge`。遇到匹配时，追加 `new_id` 并将 `i` 加 2；否则追加当前符号并将 `i` 加 1。`for` 循环无法跳过匹配中的第二个符号。
 
-## Hint 4
+## 提示 4
 
-In `train`, build a new dict for each step. Two words can become the same tuple after a merge, so add their frequencies. Check the best count before the merge, and stop when it is less than 2.
+在 `train` 中每步都构建一个新字典。两个不同的词在合并后可能变成相同的元组，此时需要将它们的频次相加。每次合并前检查最高计数，若小于 2 则停止。

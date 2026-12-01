@@ -1,41 +1,41 @@
-A decision tree grows by splitting a node into two children. At each node it tries every feature and every threshold. It keeps the split that gives the purest children. Gini impurity measures how mixed the labels in a node are. This search is the core of every tree, random forest and gradient boosted tree.
+决策树通过将节点划分为两个子节点来生长。在每个节点上，它都会尝试每个特征与每个候选阈值，并保留能产生最纯净子节点的划分。基尼不纯度（Gini impurity）用于衡量节点内标签的混杂程度。这一搜索是每棵决策树、随机森林与梯度提升树的核心。
 
 ## Task
 
-Write four functions.
+编写四个函数。
 
-1. `gini_impurity(labels)` returns $G = 1 - \sum_c p_c^2$, where $p_c$ is the fraction of the labels in class $c$. An empty set has $G = 0.0$.
-2. `split_impurity(x, y, threshold)` returns the weighted impurity of the split of one feature. The left child has the examples with $x \le$ `threshold`. The right child has the examples with $x >$ `threshold`. The value is $\frac{n_L}{n} G(y_L) + \frac{n_R}{n} G(y_R)$.
-3. `best_threshold(x, y)` returns `(threshold, impurity)` for the best threshold of one feature.
-4. `best_split(X, y)` returns `(feature, threshold, impurity)` for the best split over all the features.
+1. `gini_impurity(labels)` 返回 $G = 1 - \sum_c p_c^2$，其中 $p_c$ 是类别 $c$ 在标签中所占的比例。空集合的 $G = 0.0$。
+2. `split_impurity(x, y, threshold)` 返回按单个特征划分后的加权不纯度。左子节点包含满足 $x \le$ `threshold` 的样本，右子节点包含满足 $x >$ `threshold` 的样本。其值为 $\frac{n_L}{n} G(y_L) + \frac{n_R}{n} G(y_R)$。
+3. `best_threshold(x, y)` 返回单个特征的最优划分 `(threshold, impurity)`。
+4. `best_split(X, y)` 返回所有特征上的最优划分 `(feature, threshold, impurity)`。
 
-Use these rules.
+遵循以下规则。
 
-- Candidates: sort the unique values of the feature. Each candidate threshold is the midpoint of two neighbors, $(v_i + v_{i+1}) / 2$.
-- The best split has the lowest weighted impurity.
-- Tie rule: test the thresholds from low to high and the features from index 0 up. A candidate replaces the current best only when its impurity is lower by more than `1e-12`. So in a tie, the lower threshold and the lower feature index win.
-- A feature with only one unique value has no candidate. `best_threshold` returns `None` for it, and `best_split` skips it.
-- When no feature has a candidate, `best_split` returns `None`.
+- 候选阈值：将该特征的所有唯一值排序，每两个相邻唯一值的中点 $(v_i + v_{i+1}) / 2$ 构成一个候选阈值。
+- 最优划分具有最低的加权不纯度。
+- 平局规则：按阈值从低到高、特征索引从 0 开始依次测试。只有当候选划分的不纯度比当前最优值低超过 `1e-12` 时，才替换当前最优划分。因此平局时，较低的阈值和较低的特征索引胜出。
+- 只有一个唯一值的特征没有候选阈值。此时 `best_threshold` 返回 `None`，`best_split` 跳过该特征。
+- 当没有任何特征存在候选阈值时，`best_split` 返回 `None`。
 
 ## Input and output
 
-| Name | Type | Shape | Meaning |
+| 名称 | 类型 | 形状 | 含义 |
 |---|---|---|---|
-| `labels`, `y` | int array | `(n,)` | the class of each example, any integers |
-| `x` | float array | `(n,)` | the values of one feature |
-| `threshold` | float | scalar | the split point |
-| `X` | float array | `(n, d)` | one example in each row, one feature in each column |
+| `labels`, `y` | 整数数组 | `(n,)` | 每个样本的类别，任意整数 |
+| `x` | 浮点数组 | `(n,)` | 单个特征的所有取值 |
+| `threshold` | 浮点数 | 标量 | 划分阈值 |
+| `X` | 浮点数组 | `(n, d)` | 每行一个样本，每列一个特征 |
 
-- `gini_impurity` and `split_impurity` return a Python `float`.
-- `best_threshold` returns a tuple of two floats, or `None`.
-- `best_split` returns a tuple of an `int` and two floats, or `None`.
+- `gini_impurity` 和 `split_impurity` 返回 Python `float`。
+- `best_threshold` 返回由两个浮点数组成的元组，或 `None`。
+- `best_split` 返回由一个 `int` 和两个浮点数组成的元组，或 `None`。
 
 ## Constraints
 
-- `1 <= n <= 200` and `1 <= d <= 20`.
-- Features can have repeated values.
-- Do not change the input arrays.
-- Use numpy only.
+- `1 <= n <= 200` 且 `1 <= d <= 20`。
+- 特征允许包含重复值。
+- 不要原地修改输入数组。
+- 仅使用 NumPy。
 
 ## Examples
 
@@ -59,7 +59,7 @@ best_threshold(x, y)
 (2.5, 0.25)
 ```
 
-The thresholds 2.5 and 4.5 both give 0.25. The tie rule keeps 2.5.
+阈值 2.5 和 4.5 都会给出 0.25。平局规则保留 2.5。
 
 ```python
 X = np.array([[1.0, 1.0], [2.0, 2.0], [3.0, 9.0], [4.0, 3.0], [5.0, 8.0], [6.0, 7.0]])

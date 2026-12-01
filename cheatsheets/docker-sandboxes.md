@@ -1,174 +1,174 @@
 ---
 id: docker-sandboxes
-title: Docker Sandboxes for Agents
+title: 面向智能体的 Docker 沙盒
 code: DS
-subtitle: Run an agent in a microVM, control its network and keys, get its commits back. sbx 0.47.0, docker-agent 1.149.0.
+subtitle: 在微虚拟机中运行智能体、控制其网络与密钥并取回提交。sbx 0.47.0，docker-agent 1.149.0。
 hue: 210
 sources: manuals/docker-sandboxes-101
 source_hash: 27c0ba82cd494898
 ---
 
-## What runs where
+## 组件运行分布
 type: architecture
 from: manuals/docker-sandboxes-101/sections/1-1-sbx-and-docker-agent.md, manuals/docker-sandboxes-101/sections/2-2-sbx-exec-cp-and-ports.md, manuals/docker-sandboxes-101/sections/3-4-sbx-policy-log-and-the-proxy.md, manuals/docker-sandboxes-101/sections/3-5-sbx-secret-set-import-and-set-custom.md, manuals/docker-sandboxes-101/sections/2-4-sandboxd-diagnose-and-reset.md
 
 ```arch
-node | cli | 1,1 | sbx CLI | host
+node | cli | 1,1 | sbx CLI | 宿主机
 node | daemon | 2,1 | sandboxd | sandboxd.sock, daemon.log
-node | keys | 3,1 | Secret store | macOS Keychain
-node | vm | 1,2 | Sandbox microVM | own kernel, private Docker Engine
-node | agent | 2,2 | Agent | user agent, uid 1000
-node | proxy | 3,2 | Forward proxy | gateway.docker.internal:3128
-node | ws | 1,3 | Workspace | virtiofs, same absolute path
-node | net | 3,3 | Allowed hosts | policy rules
+node | keys | 3,1 | 密钥存储 | macOS Keychain
+node | vm | 1,2 | 沙盒微虚拟机 | 独立内核与私有 Docker
+node | agent | 2,2 | 智能体 | 用户 agent，uid 1000
+node | proxy | 3,2 | 正向代理 | gateway.docker.internal:3128
+node | ws | 1,3 | 工作区 | virtiofs 同路径挂载
+node | net | 3,3 | 允许的主机 | 策略规则
 edge | cli | daemon | socket
-edge | daemon | vm | starts
-edge | vm | agent | runs
+edge | daemon | vm | 启动
+edge | vm | agent | 运行
 edge | agent | proxy | HTTPS_PROXY
-edge | keys | proxy | swap
-edge | proxy | net | allowed
-edge | vm | ws | mount
+edge | keys | proxy | 替换
+edge | proxy | net | 允许
+edge | vm | ws | 挂载
 ```
 
-## One request leaves the sandbox
+## 单次请求离开沙盒流程
 type: flow
 from: manuals/docker-sandboxes-101/sections/2-1-sbx-run-create-stop-and-rm.md, manuals/docker-sandboxes-101/sections/3-3-sbx-policy-init-allow-deny-and-check-network.md, manuals/docker-sandboxes-101/sections/3-4-sbx-policy-log-and-the-proxy.md, manuals/docker-sandboxes-101/sections/3-5-sbx-secret-set-import-and-set-custom.md
 
-1. **sbx create**: sandboxd pulls the template and boots the microVM.
-2. **Agent**: sends the request to the forward proxy on the host.
-3. **Authorizer**: a matching deny wins. No matching allow is an implicit deny.
-4. **Blocked**: the proxy answers 403 inside TLS with "Approval required".
-5. **Allowed**: the proxy tunnels the host as `forward-bypass`.
-6. **Bound secret**: the proxy swaps the sentinel for the stored value.
-7. **policy log**: one row per host with proxy type and rule.
+1. **sbx create**: sandboxd 拉取模板并启动微虚拟机。
+2. **智能体**: 将请求发送至宿主机上的正向代理。
+3. **鉴权器**: 命中 deny 则拒绝；未命中任何 allow 则隐式拒绝。
+4. **已拦截**: 代理在 TLS 内返回 403，正文为 "Approval required"。
+5. **已放行**: 代理以 `forward-bypass` 方式为目标主机建立隧道。
+6. **绑定密钥**: 代理将哨兵占位符替换为实际存储的密钥值。
+7. **policy log**: 每个主机记为一行，包含代理类型与命中规则。
 
-## Sandbox lifecycle
+## 沙盒生命周期
 type: task-table
 from: manuals/docker-sandboxes-101/capture/out/04-create.txt, manuals/docker-sandboxes-101/capture/out/07-template-save.txt, manuals/docker-sandboxes-101/capture/out/06-cp.txt, manuals/docker-sandboxes-101/capture/out/05-ports.txt, manuals/docker-sandboxes-101/capture/out/04-stop.txt, manuals/docker-sandboxes-101/capture/out/04-prune.txt, manuals/docker-sandboxes-101/capture/out/04-ls.txt, manuals/docker-sandboxes-101/sections/2-1-sbx-run-create-stop-and-rm.md
 
-| Task | Code |
+| 任务 | 代码 |
 |---|---|
-| Create on a repository | `sbx create shell <path> --name <name>` |
-| Attach again | `sbx run --name <name>` |
-| Run a command as root | `sbx exec -u root <name> sh -c '<cmd>'` |
-| Copy a file in | `sbx cp <host-file> <name>:/tmp/in.txt` |
-| Publish a port | `sbx ports <name> --publish 18081:8080` |
-| Stop and keep state | `sbx stop <name>` |
-| Remove stopped sandboxes | `sbx prune --force` |
+| 基于仓库创建沙盒 | `sbx create shell <path> --name <name>` |
+| 重新连接沙盒 | `sbx run --name <name>` |
+| 以 root 身份执行命令 | `sbx exec -u root <name> sh -c '<cmd>'` |
+| 拷入文件 | `sbx cp <host-file> <name>:/tmp/in.txt` |
+| 发布端口 | `sbx ports <name> --publish 18081:8080` |
+| 停止并保留状态 | `sbx stop <name>` |
+| 清理已停止的沙盒 | `sbx prune --force` |
 
-## Secrets, MCP and health
+## 密钥、MCP 与健康检查
 type: task-table
 from: manuals/docker-sandboxes-101/capture/out/10-set-custom.txt, manuals/docker-sandboxes-101/capture/out/10-import-dry-run.txt, manuals/docker-sandboxes-101/capture/out/11-mcp-add.txt, manuals/docker-sandboxes-101/capture/out/11-load.txt, manuals/docker-sandboxes-101/capture/out/02-daemon-status.txt, manuals/docker-sandboxes-101/capture/out/02-diagnose.txt, manuals/docker-sandboxes-101/capture/out/07-template-save.txt, manuals/docker-sandboxes-101/capture/out/27-sandbox-run.txt
 
-| Task | Code |
+| 任务 | 代码 |
 |---|---|
-| Bind a secret to hosts | `sbx secret set-custom --host <host> --env <VAR> --value <value>` |
-| Find keys in host env | `sbx secret import --dry-run` |
-| Register an MCP server | `sbx mcp add <name> --url <url>` |
-| Attach it to a sandbox | `sbx mcp load <name> --sandbox <sandbox>` |
-| Run the 13 checks | `sbx diagnose` |
-| Save a template | `sbx template save <name> <tag> --output <file>.tar` |
-| Run an agent file in a sandbox | `docker-agent run --sandbox --exec <agent-file> '<prompt>'` |
+| 将密钥绑定到指定主机 | `sbx secret set-custom --host <host> --env <VAR> --value <value>` |
+| 扫描宿主机环境变量中的密钥 | `sbx secret import --dry-run` |
+| 注册 MCP 服务器 | `sbx mcp add <name> --url <url>` |
+| 将其加载到沙盒 | `sbx mcp load <name> --sandbox <sandbox>` |
+| 运行 13 项诊断检查 | `sbx diagnose` |
+| 导出保存模板 | `sbx template save <name> <tag> --output <file>.tar` |
+| 在沙盒中运行智能体文件 | `docker-agent run --sandbox --exec <agent-file> '<prompt>'` |
 
-## Clone mode round trip
+## 克隆模式往返流程
 type: annotated-code
 lang: bash
 from: manuals/docker-sandboxes-101/capture/out/08-clone-create.txt, manuals/docker-sandboxes-101/capture/out/08-clone-host.txt, manuals/docker-sandboxes-101/capture/out/08-clone-rm.txt, manuals/docker-sandboxes-101/sections/3-2-clone-and-run-sandbox-source.md, manuals/docker-sandboxes-101/sections/2-1-sbx-run-create-stop-and-rm.md
 
 ```bash
-sbx create --clone shell <repo> \  # private clone, host repo read-only
-  --name <name>  # source at /run/sandbox/source
-sbx exec <name> sh -c '<edit and git commit>'  # agent commits in the clone
-git -C <repo> remote -v  # sbx added sandbox-<name>
-git -C <repo> fetch sandbox-<name>  # bring the commits back
-sbx rm --force <name>  # VM, state and scoped secrets go
+sbx create --clone shell <repo> \  # 私有克隆，宿主机仓库只读
+  --name <name>  # 源码位于 /run/sandbox/source
+sbx exec <name> sh -c '<edit and git commit>'  # 智能体在克隆中提交
+git -C <repo> remote -v  # sbx 已添加 sandbox-<name> 远端
+git -C <repo> fetch sandbox-<name>  # 拉回提交记录
+sbx rm --force <name>  # 清除微虚拟机、状态与作用域密钥
 ```
 
-## Debug a blocked host
+## 调试被拦截的主机
 type: annotated-code
 lang: bash
 from: manuals/docker-sandboxes-101/capture/out/03-policy-init.txt, manuals/docker-sandboxes-101/capture/out/09-create.txt, manuals/docker-sandboxes-101/capture/out/09-blocked-by-rule.txt, manuals/docker-sandboxes-101/capture/out/09-policy-log.txt, manuals/docker-sandboxes-101/capture/out/09-allow.txt, manuals/docker-sandboxes-101/capture/out/09-rm-allow.txt, manuals/docker-sandboxes-101/capture/run.py
 
 ```bash
-sbx policy init balanced  # once, before the first sandbox
-sbx create shell --name m101-policy  # no workspace mount
+sbx policy init balanced  # 在创建首个沙盒前初始化一次
+sbx create shell --name m101-policy  # 不挂载工作区
 sbx exec m101-policy sh -c \
-  'curl -sS --max-time 10 https://example.com'  # Approval required
-sbx policy log m101-policy  # forward, default deny
+  'curl -sS --max-time 10 https://example.com'  # 返回 Approval required
+sbx policy log m101-policy  # 显示 forward，默认拒绝
 sbx policy allow network \
-  --sandbox m101-policy example.com  # rule for one sandbox
+  --sandbox m101-policy example.com  # 仅对该沙盒放行的规则
 sbx policy check network example.com \
-  --sandbox m101-policy --verbose --json  # read allowed, rule
+  --sandbox m101-policy --verbose --json  # 查看是否放行及命中规则
 ```
 
-## What the agent sees inside
+## 智能体内部可见内容
 type: command-table
 from: manuals/docker-sandboxes-101/capture/out/04-env.txt, manuals/docker-sandboxes-101/capture/out/10-env-sentinel.txt, manuals/docker-sandboxes-101/capture/out/09-policy-log.txt, manuals/docker-sandboxes-101/sections/3-4-sbx-policy-log-and-the-proxy.md, manuals/docker-sandboxes-101/sections/3-3-sbx-policy-init-allow-deny-and-check-network.md
 
-| Command | What it does |
+| 命令或变量 | 作用 |
 |---|---|
-| `HTTPS_PROXY=http://gateway.docker.internal:3128` | Forward proxy for HTTP and HTTPS |
-| `ANTHROPIC_API_KEY=proxy-managed` | Sentinel. The real key stays on the host |
-| `M101_RECV_KEY=sbx-cs-<rand>` | Custom secret placeholder |
-| `SSH_AUTH_SOCK=/run/ssh-agent.sock` | Host SSH agent, forwarded by default |
-| `forward-bypass` | Log proxy type. Tunnel, no inspection |
-| `transparent` | Log proxy type. Other TCP, no injection |
-| `"deny_kind": "explicit"` | A rule denied it. `implicit` means no allow |
+| `HTTPS_PROXY=http://gateway.docker.internal:3128` | HTTP 与 HTTPS 正向代理 |
+| `ANTHROPIC_API_KEY=proxy-managed` | 哨兵值，真实密钥留在宿主机 |
+| `M101_RECV_KEY=sbx-cs-<rand>` | 自定义密钥占位符 |
+| `SSH_AUTH_SOCK=/run/ssh-agent.sock` | 宿主机 SSH 代理，默认转发 |
+| `forward-bypass` | 日志代理类型：隧道直通，不解密检查 |
+| `transparent` | 日志代理类型：其他 TCP，不注入密钥 |
+| `"deny_kind": "explicit"` | 被规则显式拒绝；`implicit` 表示无放行规则 |
 
-## Defaults
+## 默认值
 type: defaults
 from: manuals/docker-sandboxes-101/sections/r-1-sbx-commands.md, manuals/docker-sandboxes-101/sections/r-3-settings-keys-environment-variables-and-paths.md
 
-| Setting | Default | Note |
+| 设置 | 默认值 | 说明 |
 |---|---|---|
-| `--name` | `<agent>-<workdir>` | Set it, so two agents stay apart |
-| `-m, --memory` | 50% of host memory | Clamped from 512 MiB to 32 GiB |
-| `--pull` | `always` | Also `missing` or `never` |
-| `--skills` | `readonly` | Also `off` or `readwrite` |
-| `secret set --refresh` | `55m` | Refresh for a dynamic source |
-| `ssh.agentForwardingEnabled` | `true` | Turn off for agents you do not trust |
-| `sandbox.disk.dockerVolume` | `10g` | Size of `/var/lib/docker` |
-| `kit.allowedSources` | `["docker.io/"]` | Allowed remote kit sources |
+| `--name` | `<agent>-<workdir>` | 建议显式指定，避免两个智能体冲突 |
+| `-m, --memory` | 50% of host memory | 限制在 512 MiB 至 32 GiB 之间 |
+| `--pull` | `always` | 可选 `missing` 或 `never` |
+| `--skills` | `readonly` | 可选 `off` 或 `readwrite` |
+| `secret set --refresh` | `55m` | 动态密钥源的刷新周期 |
+| `ssh.agentForwardingEnabled` | `true` | 不信任智能体时建议关闭 |
+| `sandbox.disk.dockerVolume` | `10g` | `/var/lib/docker` 磁盘容量 |
+| `kit.allowedSources` | `["docker.io/"]` | 允许的远程 kit 来源 |
 
-## Key concepts
+## 核心概念
 type: concepts
 from: manuals/docker-sandboxes-101/sections/r-8-glossary-and-index-of-figures.md, manuals/docker-sandboxes-101/sections/3-3-sbx-policy-init-allow-deny-and-check-network.md
 
-- **Sandbox**: a microVM with its own kernel and a private Docker Engine.
-- **Clone mode**: `--clone`. The agent works on a private clone. Commits return through a remote.
-- **Preset**: `allow-all`, `balanced` or `deny-all`, set once with `sbx policy init`.
-- **Policy scope**: `global` for all sandboxes, or one sandbox with `--sandbox`.
-- **Deny wins**: a deny rule takes precedence over an allow for the same host.
-- **Sentinel**: the placeholder the agent sees in place of a secret.
+- **沙盒**: 拥有独立内核与私有 Docker Engine 的微虚拟机。
+- **克隆模式**: `--clone`。智能体在私有克隆中工作，提交通过远端拉回。
+- **策略预设**: `allow-all`、`balanced` 或 `deny-all`，用 `sbx policy init` 初始化一次。
+- **策略作用域**: `global` 作用于所有沙盒，或用 `--sandbox` 限定单个沙盒。
+- **拒绝优先**: 同一主机同时存在拒绝与放行规则时，拒绝规则生效。
+- **哨兵值**: 智能体侧看到的替代真实密钥的占位符。
 
-## Troubleshooting
+## 故障排查
 type: troubleshooting
 from: manuals/docker-sandboxes-101/capture/out/09-blocked.txt, manuals/docker-sandboxes-101/capture/out/05-ports-curl.txt, manuals/docker-sandboxes-101/capture/out/06-cp.txt, manuals/docker-sandboxes-101/capture/out/09-deny-conflict.txt, manuals/docker-sandboxes-101/capture/out/09-rm-allow.txt, manuals/docker-sandboxes-101/capture/out/07-template-save.txt, manuals/docker-sandboxes-101/sections/2-2-sbx-exec-cp-and-ports.md, manuals/docker-sandboxes-101/sections/3-5-sbx-secret-set-import-and-set-custom.md, manuals/docker-sandboxes-101/sections/3-2-clone-and-run-sandbox-source.md, manuals/docker-sandboxes-101/sections/2-4-sandboxd-diagnose-and-reset.md
 
-| Symptom | Cause | Fix |
+| 症状 | 原因 | 解决方法 |
 |---|---|---|
-| `Approval required for example.com:443.` | No allow rule matches | `sbx policy allow network --sandbox <name> <host>` |
-| curl to `::1` fails with exit 7 | Port published as `tcp4` | Publish `8080/tcp` for both families |
-| `copying between sandboxes is not supported` | `cp` needs a host side | Copy through the host |
-| Deny `conflicts with existing allow rule` | Allow and deny in one scope | `sbx policy rm network --id <uuid>` first |
-| No API key from `~/.zshrc` | Host environment not read since v0.35.0 | `sbx secret set` or `sbx secret import` |
-| `ensure daemon: daemon exited unexpectedly` | sandboxd problem | `sbx daemon status --json`, read `daemon.log` |
+| `Approval required for example.com:443.` | 无匹配的放行规则 | `sbx policy allow network --sandbox <name> <host>` |
+| curl 访问 `::1` 返回退出码 7 | 端口仅以 `tcp4` 发布 | 发布 `8080/tcp` 以同时覆盖 IPv4/IPv6 |
+| `copying between sandboxes is not supported` | `cp` 需要一侧为宿主机 | 先拷回宿主机再中转拷贝 |
+| 拒绝规则报 `conflicts with existing allow rule` | 同作用域存在放行与拒绝冲突 | 先执行 `sbx policy rm network --id <uuid>` |
+| `~/.zshrc` 中的 API 密钥未生效 | 自 v0.35.0 起不再读取宿主机环境 | 改用 `sbx secret set` 或 `sbx secret import` |
+| `ensure daemon: daemon exited unexpectedly` | sandboxd 守护进程异常 | 运行 `sbx daemon status --json` 并检查 `daemon.log` |
 
-## Q&A
+## 问答
 type: qa
 from: manuals/docker-sandboxes-101/sections/1-1-sbx-and-docker-agent.md, manuals/docker-sandboxes-101/sections/2-1-sbx-run-create-stop-and-rm.md, manuals/docker-sandboxes-101/sections/3-4-sbx-policy-log-and-the-proxy.md, manuals/docker-sandboxes-101/sections/3-5-sbx-secret-set-import-and-set-custom.md, manuals/docker-sandboxes-101/sections/3-2-clone-and-run-sandbox-source.md
 
-- **Do I need Docker Desktop?** No. You need `sbx login`. Containers of the agent never show in host `docker ps`.
-- **stop or rm?** `sbx stop` keeps state. `sbx rm` deletes the sandbox, its state and scoped secrets.
-- **Does a host allow block a gist upload?** No. A host allow passes any method, path and body.
-- **Does the agent see my key?** No. It sees `proxy-managed`. The proxy adds the key after the VM.
+- **需要 Docker Desktop 吗？** 不需要，只需 `sbx login`。智能体内部容器不会出现在宿主机的 `docker ps` 中。
+- **用 stop 还是 rm？** `sbx stop` 会保留状态；`sbx rm` 会删除沙盒、状态及作用域密钥。
+- **放行主机后会拦截 gist 上传吗？** 不会，放行某主机后允许任意方法、路径与请求体。
+- **智能体会看到我的密钥吗？** 不会，它只看到 `proxy-managed`，密钥由代理在微虚拟机外注入。
 
-## Tips
+## 实用技巧
 type: tips
 from: manuals/docker-sandboxes-101/sections/2-1-sbx-run-create-stop-and-rm.md, manuals/docker-sandboxes-101/sections/3-3-sbx-policy-init-allow-deny-and-check-network.md, manuals/docker-sandboxes-101/sections/3-5-sbx-secret-set-import-and-set-custom.md, manuals/docker-sandboxes-101/sections/2-4-sandboxd-diagnose-and-reset.md, manuals/docker-sandboxes-101/sections/2-2-sbx-exec-cp-and-ports.md
 
-- Set memory, ports, skills and static MCP servers at creation. A re-attach ignores them.
-- Run `sbx prune --dry-run` before a prune.
-- Add narrow rules with `--sandbox`. Keep global rules for hosts every agent needs.
-- Store keys with `sbx secret set`, never with `-e KEY`.
-- Bind a custom secret to exact hosts. The proxy replaces the placeholder anywhere.
+- 内存、端口、技能与静态 MCP 服务器须在创建时指定，重新连接会忽略这些参数。
+- 清理前先执行 `sbx prune --dry-run`。
+- 用 `--sandbox` 添加精细规则，全局规则仅保留所有智能体都需要的主机。
+- 用 `sbx secret set` 存储密钥，切勿使用 `-e KEY`。
+- 将自定义密钥绑定到精确主机，代理会在任意位置替换占位符。

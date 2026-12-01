@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-`np.unique(labels, return_counts=True)` gives the count of each class. Divide the counts by `n` to get the fractions.
+`np.unique(labels, return_counts=True)` 可以返回每个类别的样本数量。将这些数量除以 `n` 即得到各类比例。
 
-## Hint 2
+## 提示 2
 
-`np.unique(x)` returns the unique values in sorted order. For `m` unique values there are `m - 1` midpoints. A feature with one unique value has no midpoint.
+`np.unique(x)` 返回按升序排列的唯一值。对于 `m` 个唯一值，共有 `m - 1` 个中点。只有一个唯一值的特征没有中点。
 
-## Hint 3
+## 提示 3
 
-Use a boolean mask for each child: `y[x <= threshold]` and `y[x > threshold]`. Weight the impurity of each child by its share of the examples. The plain mean of the two impurities gives a small child too much weight.
+用布尔掩码划分每个子节点：`y[x <= threshold]` 和 `y[x > threshold]`。再按各子节点所占样本比例对各自的不纯度加权。直接取两个不纯度的算术平均会给小子节点赋予过大权重。
 
-## Hint 4
+## 提示 4
 
-Keep the best result in a variable that starts as `None`. Replace it only when the new impurity is lower than the best impurity minus `1e-12`. Do the same over the features in `best_split`. This keeps the first candidate in every tie.
+用一个初始为 `None` 的变量记录当前最佳结果。只有当新不纯度小于最佳不纯度减去 `1e-12` 时才更新它。在 `best_split` 中对特征循环也做同样处理。这样就能在每次平局时都保留第一个候选。

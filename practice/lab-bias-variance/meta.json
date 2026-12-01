@@ -1,8 +1,8 @@
 {
   "id": "lab-bias-variance",
-  "title": "Measure bias and variance",
+  "title": "测量偏差与方差",
   "kind": "lab",
-  "summary": "Fit polynomials of degree 1 to 12 on resampled training sets and measure bias squared, variance and test error at each degree.",
+  "summary": "在重采样训练集上拟合 1 到 12 次多项式，并测量每个次数下的偏差平方、方差与测试误差。",
   "difficulty": "medium",
   "tags": ["bias-variance", "overfitting", "model-selection"],
   "lesson": "phases/02-ml-fundamentals/10-bias-variance",

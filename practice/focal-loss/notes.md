@@ -1,15 +1,15 @@
-## Why the factor helps
+## 为什么调制因子有效
 
-An easy example has $p_t$ near 1, so $(1 - p_t)^\gamma$ is near 0. With $\gamma = 2$, an example with $p_t = 0.9$ gives 100 times less loss than with cross-entropy. An example with $p_t = 0.1$ keeps 81 percent of its loss. In a detector with thousands of easy background regions for each object, this change moves most of the gradient to the hard examples.
+简单样本的 $p_t$ 接近 1，因此 $(1 - p_t)^\gamma$ 接近 0。在 $\gamma = 2$ 时，$p_t = 0.9$ 的样本损失会比普通交叉熵减小 100 倍，而 $p_t = 0.1$ 的样本则仍保留 81% 的损失。在每个前景物体对应数千个简单背景锚框的检测器中，这一变化把绝大部分梯度都转移到了困难样本上。
 
-## Alpha and gamma together
+## alpha 与 gamma 的配合
 
-The paper uses $\gamma = 2$ and $\alpha = 0.25$. It is a surprise that the best $\alpha$ gives the rare positive class a smaller weight. The factor $(1 - p_t)^\gamma$ already removes most of the easy negatives, so the remaining negatives need a larger weight.
+论文选用 $\gamma = 2$ 与 $\alpha = 0.25$。令人意外的是，最优的 $\alpha$ 反而给了稀疏的正类更小的权重：这是因为 $(1 - p_t)^\gamma$ 已经压掉了绝大多数简单负样本，因此余下的困难负样本需要更高的相对权重。
 
-## The numerical trap
+## 数值陷阱
 
-$\log \sigma(x)$ with `np.log(sigmoid(x))` gives minus infinity for $x = -1000$. The form with `np.logaddexp` gives exactly $-1000$. The same problem occurs for $1 - p_t$ when $p_t$ is near 1: compute it as $\sigma(-s)$ and not as `1 - sigmoid(s)`.
+当 $x = -1000$ 时，直接用 `np.log(sigmoid(x))` 计算 $\log \sigma(x)$ 会得到负无穷；而使用 `np.logaddexp` 则能精确给出 $-1000$。同样的问题也出现在 $p_t$ 接近 1 时的 $1 - p_t$ 上：应当直接按 $\sigma(-s)$ 计算，而不是写成 `1 - sigmoid(s)`。
 
-## Where this goes next
+## 下一步学习
 
-RetinaNet uses the binary form for each class and each anchor box. The paper also starts the bias of the last layer at $-\log((1 - \pi)/\pi)$ with $\pi = 0.01$, so that the first predictions are rare positives. The computer vision phase uses focal loss for detection.
+RetinaNet 对每个类别和每个锚框都应用这种二分类形式，论文还将最后一层的偏置初始化为 $-\log((1 - \pi)/\pi)$（其中 $\pi = 0.01$），使模型初期将正类预测为稀有事件。计算机视觉阶段会将焦点损失用于目标检测。

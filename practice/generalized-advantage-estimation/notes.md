@@ -1,15 +1,15 @@
-## Why GAE works
+## 为什么 GAE 有效
 
-The TD error $\delta_t$ is an advantage estimate with low variance and a bias from the critic. The full discounted return minus $V_t$ has no critic bias but high variance. GAE is the sum $\sum_l (\gamma \lambda)^l \delta_{t+l}$. The deltas telescope, so $\lambda = 1$ gives the discounted return minus the value, and $\lambda = 0$ gives the TD error. The lesson uses $\lambda = 0.95$, the common default.
+单步 TD 误差 $\delta_t$ 是一种方差低但带有评论家偏差的优势估计；而完整折扣回报减去 $V_t$ 虽然没有评论家偏差，方差却很高。GAE 计算的是加权和 $\sum_l (\gamma \lambda)^l \delta_{t+l}$。由于相邻 $\delta$ 可以伸缩相消，当 $\lambda = 1$ 时它退化为折扣回报减去状态价值，当 $\lambda = 0$ 时它退化为单步 TD 误差。课程采用了常见的默认值 $\lambda = 0.95$。
 
-## The two places where done acts
+## done 标记发挥作用的两个位置
 
-A done flag acts two times. It removes the next value from the TD error, because a finished episode has no next state. It also stops the recursion, because the advantage of the next episode does not belong to this one. The mutants `bootstrap_through_done` and `no_cut_in_recursion` each forget one of the two.
+done 标记会起两次作用：首先，它从 TD 误差中去掉下一状态的价值，因为已结束的回合没有下一状态；其次，它必须截断递推，因为下一回合的优势不属于当前回合。`bootstrap_through_done` 和 `no_cut_in_recursion` 两个变异测试分别漏掉了其中之一。
 
-## The bootstrap value
+## 引导价值（bootstrap value）
 
-The lesson code uses 0 after the last step of the rollout. That is correct when the rollout ends at an episode end. When the rollout stops in the middle of an episode, the critic value of the next state fills in the missing future rewards. This problem passes that value as `values[T]`. The lesson version is the same code with `values[T] = 0`.
+课程代码在采样末尾之后默认补 0，这在采样刚好在回合结束时停止才是正确的。当采样在回合中途被截断时，下一状态的评论家估值会填补缺失的未来奖励。本题将该值作为 `values[T]` 传入，课程版本相当于把 `values[T] = 0` 的特例。
 
-## Where this goes next
+## 下一步学习
 
-PPO in the next lesson calls the same function on each rollout. It then normalizes the advantages per minibatch and uses the returns as targets for the value loss. The problem on the PPO clip loss takes these advantages as input.
+下一课中的 PPO 会在每次采样上调用相同的函数，随后按小批次对优势值进行归一化，并将回报作为价值损失的训练目标。关于 PPO 裁剪损失的练习题就以这些优势值作为输入。

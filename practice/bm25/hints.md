@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Compute `avgdl` once from the lengths of all documents. Count the tokens of each document with `collections.Counter`.
+先根据所有文档的长度计算一次 `avgdl`。使用 `collections.Counter` 统计每篇文档中的词元频次。
 
-## Hint 2
+## 提示 2
 
-For `n(t)`, count documents, not occurrences. A document that contains the term three times adds 1 to `n(t)`.
+计算 `n(t)` 时统计的是包含该词的文档数，而不是出现总次数。即使某篇文档包含该词三次，也只给 `n(t)` 加 1。
 
-## Hint 3
+## 提示 3
 
-Loop over the query list as it is. Do not turn it into a set, because a repeated query term must add its weight again.
+按原样遍历查询列表，不要把它转成集合（set），因为查询中重复出现的词项必须再次累加其权重。
 
-## Hint 4
+## 提示 4
 
-The length factor is `1 - b + b * dl / avgdl`. It equals 1 for a document of mean length. Multiply it by `k1` and add `f` to get the denominator. For the ranking, sort the indices by the key `(-score, index)`.
+长度因子为 `1 - b + b * dl / avgdl`，对平均长度的文档它等于 1。将其乘以 `k1` 再加上 `f` 即得到分母。排序时使用键 `(-score, index)` 对索引排序。

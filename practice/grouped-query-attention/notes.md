@@ -1,15 +1,15 @@
-## Why GQA saves memory
+## 为什么 GQA 能节省显存
 
-At inference, the model keeps the keys and values of every earlier token in a cache. The size of the cache is proportional to the number of key and value heads. GQA keeps $G$ heads in place of $H$, so the cache is $H / G$ times smaller. Llama 3 70B uses 64 query heads and 8 groups, so its cache is 8 times smaller than the cache of the same model with full multi-head attention.
+推理时，模型需要把所有历史词元的键和值保存在缓存中，缓存大小与键值头数量成正比。GQA 只保留 $G$ 个头而不是 $H$ 个头，因此缓存缩小为原来的 $G / H$（即减少 $H / G$ 倍）。Llama 3 70B 使用 64 个查询头与 8 个键值分组，其缓存比同等规模的完整多头注意力模型小 8 倍。
 
-## Why not always one group
+## 为什么不总是只用 1 组
 
-Multi-query attention ($G = 1$) gives the smallest cache. The paper shows that it also loses quality and can make training less stable. A small number of groups gives most of the speed of multi-query attention and a quality near that of multi-head attention.
+多查询注意力（$G = 1$）能得到最小的缓存，但论文表明它也会损失模型质量，甚至使训练不够稳定。采用少量分组既能获得接近多查询注意力的推理速度，又能保持接近多头注意力的模型质量。
 
-## Uptraining
+## 增量转训（Uptraining）
 
-The paper does not train GQA models from the start. It takes a multi-head checkpoint, mean-pools the key and value heads of each group, and trains for about 5 percent of the original steps. The paper compares mean pooling with other methods, such as the first head of each group, and mean pooling works best.
+论文并不从零重新训练 GQA 模型，而是取一个已训练的多头模型检查点，对每组内的键头和值头做均值池化，然后仅再训练原步数的约 5%。论文对比了均值池化与取每组第一个头等其他做法，结果表明均值池化效果最好。
 
-## Where this goes next
+## 下一步学习
 
-The KV cache lesson stores only the $G$ groups and repeats them at attention time. The lesson on open model architectures lists the values of $H$ and $G$ that current models use.
+键值缓存（KV Cache）课程只存储这 $G$ 组键值，并在计算注意力时再将其展开匹配查询头。开源模型架构课程列出了当前主流模型所采用的 $H$ 与 $G$ 取值。

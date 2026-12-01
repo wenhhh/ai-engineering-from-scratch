@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-The reply is JSON text, and each `arguments` field inside it is JSON text too. Call `json.loads` on the body, then call it again on each `arguments` string.
+整份响应是 JSON 文本，而其中的每个 `arguments` 字段同样是 JSON 文本。先对响应正文调用 `json.loads`，再对每个 `arguments` 字符串再次调用它。
 
-## Hint 2
+## 提示 2
 
-Write one recursive function that takes a schema, a value, a path and the list of errors. It appends to the list and returns nothing. `validate_args` starts it at the empty path and shows the empty path as `/`.
+编写一个递归函数，接收模式、值、路径和错误列表，向错误列表追加报错而不返回值。`validate_args` 从空路径开始调用它，并在输出时将空路径显示为 `/`。
 
-## Hint 3
+## 提示 3
 
-Test `bool` before `int` when you name the JSON type of a value. In Python, `isinstance(True, int)` is true.
+判定一个值的 JSON 类型时，要先检查 `bool` 再检查 `int`。在 Python 中，`isinstance(True, int)` 为真。
 
-## Hint 4
+## 提示 4
 
-Return right after a type error or an enum error. For an object, finish the `required` loop before you walk the keys of the value. Escape `~` before `/` in a path segment, or the `~` of `~1` changes again.
+遇到类型错误或枚举错误后立即返回。对于对象，先完成 `required` 循环再遍历值的键。转义路径段时，先转义 `~` 再转义 `/`，否则 `~1` 中的 `~` 会被二次转义。

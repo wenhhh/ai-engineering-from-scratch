@@ -1,8 +1,8 @@
 {
   "id": "sgd-momentum",
-  "title": "SGD with momentum",
+  "title": "带动量的随机梯度下降（SGD）",
   "kind": "implement",
-  "summary": "One momentum update with the lesson's velocity rule, and a loop that minimizes a quadratic with or without Nesterov lookahead.",
+  "summary": "按课程速度规则执行单步动量更新，并使用或不使用 Nesterov 前瞻循环最小化二次函数。",
   "difficulty": "easy",
   "tags": ["optimizers", "momentum", "gradient-descent"],
   "lesson": "phases/03-deep-learning-core/06-optimizers",

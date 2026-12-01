@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Keep the weights in numpy arrays: `W1` of shape `(2, 4)`, `b1` of shape `(4,)`, `W2` of shape `(4, 1)` and `b2` of shape `(1,)`. Draw `W1` and `W2` from `rng`. Do not start all weights at zero. Equal weights give equal hidden units, and equal units cannot split the plane in two ways.
+将权重保存在 numpy 数组中：形状为 `(2, 4)` 的 `W1`、形状为 `(4,)` 的 `b1`、形状为 `(4, 1)` 的 `W2` 和形状为 `(1,)` 的 `b2`。从 `rng` 随机初始化 `W1` 和 `W2`，千万不要把所有权重初始化为零——相等的权重会导致所有隐藏单元完全一致，而相同的单元无法用两种方式切分平面。
 
-## Hint 2
+## 提示 2
 
-The forward pass for the whole batch is two matrix products. `h = sigmoid(X @ W1 + b1)` and `p = sigmoid(h @ W2 + b2)`. Reshape `y` to `(N, 1)` so that `p - t` has the shape of `p`.
+整批前向传播只需两次矩阵乘法：`h = sigmoid(X @ W1 + b1)` 与 `p = sigmoid(h @ W2 + b2)`。将 `y` 重塑为 `(N, 1)`，使 `p - t` 与 `p` 形状匹配。
 
-## Hint 3
+## 提示 3
 
-For the mean squared error, the gradient at the output before the sigmoid is `2 * (p - t) / N * p * (1 - p)`. Send it back with `@ W2.T` and multiply by `h * (1 - h)`, the derivative of the hidden sigmoid.
+对于均方误差损失，输出层在 Sigmoid 之前的梯度为 `2 * (p - t) / N * p * (1 - p)`。将其乘以 `@ W2.T` 传回隐藏层，再乘以隐藏层 Sigmoid 的导数 `h * (1 - h)`。
 
-## Hint 4
+## 提示 4
 
-The weight gradient of a layer is its input transposed times the gradient after the layer, for example `h.T @ dz2`. The bias gradient is the sum over the rows. Subtract the learning rate times each gradient. A learning rate near 2 reaches the target well inside 2000 steps.
+每一层的权重梯度等于该层输入的转置乘以该层之后的梯度（例如 `h.T @ dz2`），偏置梯度为沿行求和。将各参数减去学习率乘以对应梯度，取接近 2 的学习率就能在远少于 2000 步内达标。

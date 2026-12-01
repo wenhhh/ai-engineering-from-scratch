@@ -1,47 +1,47 @@
-BM25 is the standard ranking function for keyword search. It gives a high score to a document that contains rare query terms many times, and it corrects for the length of the document. Hybrid retrieval pipelines run BM25 next to a dense vector search.
+BM25 是关键词搜索中的标准排序函数。它会给多次包含罕见查询词的文档赋予高分，并对文档长度进行校正。混合检索流水线通常将 BM25 与稠密向量检索并行运行。
 
 ## Task
 
-Write three functions. The documents and the query are lists of tokens that are already tokenized.
+编写三个函数。文档与查询均为已完成分词的词元列表。
 
-1. `idf(corpus, term)` returns the inverse document frequency of one term.
-2. `bm25_scores(corpus, query, k1=1.5, b=0.75)` returns the BM25 score of each document for the query.
-3. `rank(corpus, query, top_k, k1=1.5, b=0.75)` returns the indices of the `top_k` documents with the highest scores.
+1. `idf(corpus, term)` 返回单个词项的逆文档频率（IDF）。
+2. `bm25_scores(corpus, query, k1=1.5, b=0.75)` 返回每篇文档针对该查询的 BM25 分数。
+3. `rank(corpus, query, top_k, k1=1.5, b=0.75)` 返回得分最高的 `top_k` 篇文档的索引。
 
-Let $N$ be the number of documents. Let $n(t)$ be the number of documents that contain the term $t$ at least once. Use this idf:
+设 $N$ 为文档总数，$n(t)$ 为至少包含一次词项 $t$ 的文档数量。使用以下 idf 公式：
 
 $$\mathrm{idf}(t) = \ln\left(1 + \frac{N - n(t) + 0.5}{n(t) + 0.5}\right)$$
 
-Let $f(t, d)$ be the number of times $t$ occurs in document $d$. Let $|d|$ be the number of tokens in $d$, and $\mathrm{avgdl}$ the mean of $|d|$ over all documents. The score of document $d$ is
+设 $f(t, d)$ 为词项 $t$ 在文档 $d$ 中出现的次数，$|d|$ 为文档 $d$ 的词元数，$\mathrm{avgdl}$ 为所有文档 $|d|$ 的平均值。文档 $d$ 的分数为：
 
 $$\mathrm{score}(d) = \sum_{t \in \text{query}} \mathrm{idf}(t) \cdot \frac{f(t, d)\,(k_1 + 1)}{f(t, d) + k_1 \left(1 - b + b \frac{|d|}{\mathrm{avgdl}}\right)}$$
 
-The sum runs over the query list. A term that occurs twice in the query adds its weight twice. A term with $f(t, d) = 0$ adds nothing.
+求和遍历查询列表。若某个词项在查询中出现两次，则其权重累加两次。对于 $f(t, d) = 0$ 的词项，贡献为 0。
 
-Tie rule: `rank` sorts the scores from high to low. When two documents have the same score, the document with the lower index comes first.
+平局规则：`rank` 按分数从高到低排序。当两篇文档分数相同时，索引较小的文档排在前面。
 
 ## Input and output
 
-| Name | Type | Shape | Meaning |
+| 名称 | 类型 | 形状 | 含义 |
 |---|---|---|---|
-| `corpus` | list of lists of str | `N` documents | the tokens of each document |
-| `query` | list of str | any length | the query tokens, repeats allowed |
-| `term` | str | scalar | one token |
-| `k1` | float | scalar | the term frequency saturation, default `1.5` |
-| `b` | float | scalar | the length normalization weight from 0 to 1, default `0.75` |
-| `top_k` | int | scalar | the number of indices to return |
+| `corpus` | 字符串列表的列表 | `N` 篇文档 | 每篇文档的词元列表 |
+| `query` | 字符串列表 | 任意长度 | 查询词元列表，允许重复 |
+| `term` | 字符串 | 标量 | 单个词元 |
+| `k1` | 浮点数 | 标量 | 词频饱和参数，默认 `1.5` |
+| `b` | 浮点数 | 标量 | 取值 0 到 1 的长度归一化权重，默认 `0.75` |
+| `top_k` | 整数 | 标量 | 返回的文档索引数量 |
 
-- `idf` returns a Python `float`.
-- `bm25_scores` returns a float array of shape `(N,)`. Entry `i` is the score of document `i`.
-- `rank` returns a list of `top_k` int document indices, best first.
+- `idf` 返回一个 Python `float`。
+- `bm25_scores` 返回形状为 `(N,)` 的浮点数组，第 `i` 项为文档 `i` 的分数。
+- `rank` 返回包含 `top_k` 个整数文档索引的列表，最优者排在最前。
 
 ## Constraints
 
-- `1 <= N <= 200` and each document has at most 200 tokens.
-- A document can be empty, but at least one document has a token.
-- `0 <= b <= 1`, `k1 > 0` and `1 <= top_k <= N`.
-- Do not change the corpus or the query.
-- Use Python and numpy only.
+- `1 <= N <= 200`，每篇文档最多包含 200 个词元。
+- 允许存在空文档，但至少有一篇文档包含词元。
+- `0 <= b <= 1`，`k1 > 0` 且 `1 <= top_k <= N`。
+- 不要修改传入的语料库或查询。
+- 仅使用 Python 和 NumPy。
 
 ## Examples
 
@@ -75,4 +75,4 @@ rank(corpus, ["cat", "sat"], 3)
 [0, 2, 1]
 ```
 
-Document 3 contains `cats`, not `cat`. Tokens must match exactly, so its score is 0.
+文档 3 包含 `cats` 而不是 `cat`。词元必须精确匹配，因此其得分为 0。

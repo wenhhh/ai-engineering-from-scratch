@@ -1,14 +1,14 @@
 [
-  {"id": "math-foundations", "title": "Math foundations", "summary": "Matrix operations, gradients and optimization written with numpy."},
-  {"id": "classical-ml", "title": "Classical ML", "summary": "The models that come before deep learning, written from the equations."},
-  {"id": "deep-learning-core", "title": "Deep learning core", "summary": "Losses, backpropagation, normalization and optimizers."},
-  {"id": "optimizers", "title": "Optimizers", "summary": "Gradient descent, momentum and Adam, one update rule at a time."},
-  {"id": "transformers-from-scratch", "title": "Transformers from scratch", "summary": "Attention, heads, positions and normalization: the parts of a transformer block."},
-  {"id": "llm-inference", "title": "LLM inference", "summary": "Tokenizers, sampling, beam search, the KV cache and LoRA."},
-  {"id": "rl-basics", "title": "RL basics", "summary": "Returns, advantages and the PPO objective."},
-  {"id": "rag-building-blocks", "title": "RAG building blocks", "summary": "Dense and sparse retrieval scores that a RAG system ranks with."},
-  {"id": "agent-building-blocks", "title": "Agent building blocks", "summary": "The parsing and validation code around an agent loop."},
-  {"id": "papers-to-code", "title": "Papers to code", "summary": "Implement the core method of a research paper and test it against the paper's equations."},
-  {"id": "train-tiny-models", "title": "Train tiny models", "summary": "Train a small model in your browser to a target score inside a step budget."},
-  {"id": "experiment-labs", "title": "Experiment labs", "summary": "Change one variable, measure the effect, and answer with numbers."}
+  {"id": "math-foundations", "title": "数学基础", "summary": "使用 NumPy 编写矩阵运算、梯度与优化。"},
+  {"id": "classical-ml", "title": "经典机器学习", "summary": "从公式出发手写深度学习之前的经典模型。"},
+  {"id": "deep-learning-core", "title": "深度学习核心", "summary": "损失函数、反向传播、归一化与优化器。"},
+  {"id": "optimizers", "title": "优化器", "summary": "梯度下降、动量法与 Adam，逐条实现更新规则。"},
+  {"id": "transformers-from-scratch", "title": "从零构建 Transformer", "summary": "注意力、多头、位置编码与归一化：Transformer 块的各个组件。"},
+  {"id": "llm-inference", "title": "大语言模型推理", "summary": "分词器、采样、束搜索、键值缓存与 LoRA。"},
+  {"id": "rl-basics", "title": "强化学习基础", "summary": "回报、优势函数与 PPO 目标函数。"},
+  {"id": "rag-building-blocks", "title": "RAG 构建模块", "summary": "RAG 系统用于排序的稠密检索与稀疏检索分数。"},
+  {"id": "agent-building-blocks", "title": "智能体构建模块", "summary": "智能体循环周围的解析与校验代码。"},
+  {"id": "papers-to-code", "title": "论文复现", "summary": "实现研究论文的核心方法，并对照论文公式进行验证。"},
+  {"id": "train-tiny-models", "title": "训练微型模型", "summary": "在浏览器中按步数预算将小模型训练到目标分数。"},
+  {"id": "experiment-labs", "title": "实验探究", "summary": "每次改变一个变量，测量其影响，并用数值作答。"}
 ]

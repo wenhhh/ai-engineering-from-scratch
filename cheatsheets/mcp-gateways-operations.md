@@ -1,62 +1,62 @@
 ---
 id: mcp-gateways-operations
-title: MCP Gateways, Registries and Conformance
+title: MCP 网关、注册表与一致性
 code: GR
-subtitle: Route through a stateless gateway, admit registry versions, catch drift, test the wire and gate releases.
+subtitle: 经由无状态网关路由、准入注册表版本、捕获漂移、测试传输协议并管控发布门禁。
 hue: 30
 sources: phases/13-tools-and-protocols/17-mcp-gateways-and-registries, phases/13-tools-and-protocols/23-capstone-tool-ecosystem, phases/13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift, phases/13-tools-and-protocols/31-mcp-conformance-versioning-and-operations
 source_hash: 30a66413dc9dbd36
 ---
 
-## Gateway request path
+## 网关请求路径
 type: architecture
 from: phases/13-tools-and-protocols/17-mcp-gateways-and-registries/docs/en.md, phases/13-tools-and-protocols/17-mcp-gateways-and-registries/code/main.py
 
 ```arch
-node | client | 1,1 | Client | bearer and _meta | client
-node | wire | 2,1 | validate_wire | headers equal body | process
-node | policy | 3,1 | RBAC and TokenBucket | per principal | process
-node | pin | 4,1 | Descriptor pin | descriptor_digest | process
-node | reg | 1,2 | Registry record | publication only | store
-node | adm | 2,2 | Admission state | verified publisher | store
-node | notes | 3,2 | notes backend | fresh request id | process
-node | issues | 4,2 | issues backend | fresh request id | process
+node | client | 1,1 | 客户端 | 令牌与 _meta | client
+node | wire | 2,1 | validate_wire | 请求头匹配正文 | process
+node | policy | 3,1 | RBAC 与 TokenBucket | 按主体限流 | process
+node | pin | 4,1 | 描述符固定 | descriptor_digest | process
+node | reg | 1,2 | 注册表记录 | 仅发布信息 | store
+node | adm | 2,2 | 准入状态 | 已验证发布者 | store
+node | notes | 3,2 | notes 后端 | 新请求 ID | process
+node | issues | 4,2 | issues 后端 | 新请求 ID | process
 edge | client | wire | POST
-edge | wire | policy | -32020 first
-edge | policy | pin | allow
+edge | wire | policy | 先验 -32020
+edge | policy | pin | 允许
 edge | pin | notes | notes.search
 edge | pin | issues | issues.list
-edge | reg | adm | join
-edge | adm | pin | admit
+edge | reg | adm | 关联
+edge | adm | pin | 准入
 ```
 
-## Run and verify
+## 运行与验证
 type: command-table
 from: phases/13-tools-and-protocols/17-mcp-gateways-and-registries/docs/en.md, phases/13-tools-and-protocols/23-capstone-tool-ecosystem/docs/en.md, phases/13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift/docs/en.md, phases/13-tools-and-protocols/31-mcp-conformance-versioning-and-operations/docs/en.md
 
-| Command | What it does |
+| 命令 | 作用 |
 |---|---|
-| `python3 code/main.py` | Runs the demo from the lesson folder |
-| `python3 -m unittest discover code/tests -v` | Runs the gateway tests (lesson 17) |
-| `python3 -m unittest discover -s code/tests -v` | Runs the registry and conformance suites |
-| `python3 -q` | Opens a shell in `code/` for the labs |
-| `from main import *` | Loads the lab functions in that shell |
+| `python3 code/main.py` | 在课程目录中运行演示 |
+| `python3 -m unittest discover code/tests -v` | 运行网关测试（第 17 课） |
+| `python3 -m unittest discover -s code/tests -v` | 运行注册表与一致性测试套件 |
+| `python3 -q` | 在 `code/` 中打开交互式实验环境 |
+| `from main import *` | 在该环境中加载实验函数 |
 
-## Gateway tasks in code
+## 代码中的网关任务
 type: task-table
 from: phases/13-tools-and-protocols/17-mcp-gateways-and-registries/code/main.py, phases/13-tools-and-protocols/23-capstone-tool-ecosystem/code/main.py
 
-| Task | Code |
+| 任务 | 代码 |
 |---|---|
-| Build a request and headers | `make_request(method, request_id, params)` |
-| Send it as a principal | `gateway.handle("bearer-alice", body, headers)` |
-| Check the wire first | `validate_wire(body, headers)` |
-| Pin one descriptor | `descriptor_digest(tool)` |
-| Rate limit a principal | `TokenBucket().consume()` |
-| Admit a registry record | `registry_record_is_admissible` |
-| Scope check in the capstone | `gateway_call(token, tool_name, args, ...)` |
+| 构造请求与请求头 | `make_request(method, request_id, params)` |
+| 以主体身份发送请求 | `gateway.handle("bearer-alice", body, headers)` |
+| 优先校验传输层格式 | `validate_wire(body, headers)` |
+| 固定单个工具描述符 | `descriptor_digest(tool)` |
+| 对主体执行速率限制 | `TokenBucket().consume()` |
+| 准入一条注册表记录 | `registry_record_is_admissible` |
+| 在综合项目中检查作用域 | `gateway_call(token, tool_name, args, ...)` |
 
-## Registry admission, drift, rollback
+## 注册表准入、漂移与回滚
 type: annotated-code
 lang: python
 from: phases/13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift/code/main.py, phases/13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift/docs/en.md
@@ -65,108 +65,108 @@ from: phases/13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift/code/
 controller = RegistryAdmissionController(clock=lambda: next(ticks))
 active_meta = {OFFICIAL_META_KEY: {"status": "active"}}
 controller.admit(sample_record("1.1.0"), active_meta,
-    namespace_for_domain("example.com"),         # gives com.example
-    evidence_for("1.1.0"), sample_live("1.1.0"))  # admit 1.0.0 the same way
+    namespace_for_domain("example.com"),         # 生成 com.example
+    evidence_for("1.1.0"), sample_live("1.1.0"))  # 同理准入 1.0.0
 drift = controller.check_live("com.example/inventory", "1.1.0",
-    sample_live("1.1.0", True))                  # extra tool: quarantined
+    sample_live("1.1.0", True))                  # 多出工具：隔离
 controller.observe_registry_status("com.example/inventory", "1.1.0", "deprecated")
 controller.rollback("com.example/inventory", "1.0.0", "unexpected delete tool")
-controller.ledger.verify()                       # False after any edit
-namespace_matches("com.exampleevil/inventory", "com.example")  # False
+controller.ledger.verify()                       # 任何篡改后返回 False
+namespace_matches("com.exampleevil/inventory", "com.example")  # 返回 False
 ```
 
-## Conformance harness
+## 一致性测试框架
 type: annotated-code
 lang: python
 from: phases/13-tools-and-protocols/31-mcp-conformance-versioning-and-operations/code/main.py, phases/13-tools-and-protocols/31-mcp-conformance-versioning-and-operations/docs/en.md
 
 ```python
-validate_result({"tools": []}, "legacy")      # infers complete
-validate_result({"tools": []}, "modern")      # raises ProtocolViolation
-select_era({"kind": "timeout"}, "fallback")   # fails closed
-select_era({"kind": "jsonrpc_error", "code": -32021}, "fallback")  # modern
-cases = [run_transcript(case) for case in transcript_suite()]  # 15 cases
-compare_sdk_view(raw_result, {"tools": []})   # droppedFields futureHint
-inspect_proxy(exchange)                       # finds a 400 turned into 500
-redact(value)                                 # before hashing or upload
-evaluate_health(healthy_window())             # samples, error rate, p95
+validate_result({"tools": []}, "legacy")      # 推断为 complete
+validate_result({"tools": []}, "modern")      # 抛出 ProtocolViolation
+select_era({"kind": "timeout"}, "fallback")   # 故障关闭
+select_era({"kind": "jsonrpc_error", "code": -32021}, "fallback")  # modern 时代
+cases = [run_transcript(case) for case in transcript_suite()]  # 共 15 个用例
+compare_sdk_view(raw_result, {"tools": []})   # 检测 droppedFields futureHint
+inspect_proxy(exchange)                       # 发现 400 被改写为 500
+redact(value)                                 # 哈希或上传前先脱敏
+evaluate_health(healthy_window())             # 样本数、错误率、p95 延迟
 ReleaseGate(signers).evaluate(cases, [sdk_report], [proxy_report],
-                              healthy_window(), rollback)  # promote or rollback
+                              healthy_window(), rollback)  # 放行或回滚
 ```
 
-## Seven admission controls
+## 七项准入控制
 type: flow
 from: phases/13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift/docs/en.md
 
-1. **Namespace**: compare the segment before `/` exactly with the verified namespace.
-2. **Provenance**: join registry type, identifier, version, ownership and artifact digest.
-3. **Pin**: store record, source, toolset and provenance digests. Never `^1.4` or latest.
-4. **Live drift**: call `server/discover`. Any descriptor digest change quarantines the pin.
-5. **Status**: read the official `_meta` status. Deprecated or deleted quarantines.
-6. **Rollback**: route to an admitted pin that is active and not quarantined.
-7. **Ledger**: append each decision with the previous hash and its own hash.
+1. **命名空间**: 将 `/` 前的字段与已验证命名空间精确比对。
+2. **来源溯源**: 关联注册表类型、标识符、版本、所有权与构件摘要。
+3. **版本固定**: 存储记录、源码、工具集与溯源摘要，绝不使用 `^1.4` 或 latest。
+4. **在线漂移**: 调用 `server/discover`。任何描述符摘要变化都会隔离该固定版本。
+5. **状态检查**: 读取官方 `_meta` 状态。标记为 deprecated 或 deleted 时立即隔离。
+6. **版本回滚**: 路由至处于 active 且未被隔离的已准入固定版本。
+7. **不可变账本**: 追加每条决策，附带前一条哈希及自身哈希。
 
-## Gateway errors
+## 网关错误
 type: troubleshooting
 from: phases/13-tools-and-protocols/17-mcp-gateways-and-registries/code/main.py, phases/13-tools-and-protocols/17-mcp-gateways-and-registries/docs/en.md
 
-| Symptom | Cause | Fix |
+| 现象 | 原因 | 修复方法 |
 |---|---|---|
-| 401 `-32001` | Bearer is not known | Authenticate the principal |
-| 403 `-32003` | Tool is not in `RBAC` for the user | Grant the role or keep the deny |
-| 429 `-32029` | `TokenBucket` is empty | Wait for refill |
-| 409 `-32010` | Live descriptor differs from the pin | Review, then re-approve the pin |
-| 400 `-32020` | Header and body disagree | Match `Mcp-Method` and `Mcp-Name` |
-| 400 `-32022` | Matched version is not supported | Send a version in `supported` |
-| 406 on `subscriptions/listen` | Accept has no `text/event-stream` | Accept SSE |
-| 405 | GET or DELETE on the endpoint | Send each message as POST |
+| 401 `-32001` | Bearer 令牌未知 | 对请求主体进行身份认证 |
+| 403 `-32003` | 工具不在该用户的 `RBAC` 权限中 | 授予角色权限或维持拒绝 |
+| 429 `-32029` | `TokenBucket` 令牌耗尽 | 等待令牌桶补充 |
+| 409 `-32010` | 在线描述符与固定摘要不一致 | 审查变更后重新批准固定版本 |
+| 400 `-32020` | 请求头与请求正文不一致 | 使 `Mcp-Method` 与 `Mcp-Name` 匹配 |
+| 400 `-32022` | 匹配的协议版本不受支持 | 发送 `supported` 列表中的版本 |
+| `subscriptions/listen` 返回 406 | Accept 缺少 `text/event-stream` | 声明接受 SSE 流 |
+| 405 | 对端点使用了 GET 或 DELETE | 每条消息均以 POST 发送 |
 
-## Defaults and numbers
+## 默认值与关键数值
 type: defaults
 from: phases/13-tools-and-protocols/17-mcp-gateways-and-registries/code/main.py, phases/13-tools-and-protocols/31-mcp-conformance-versioning-and-operations/code/main.py, phases/13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift/docs/en.md
 
-| Setting | Default | Note |
+| 设置 | 默认值 | 说明 |
 |---|---|---|
-| Gateway discover `ttlMs` | 30_000 | `cacheScope` private |
-| Gateway tools/list `ttlMs` | 10_000 | Private because RBAC filters it |
-| `TokenBucket` `capacity` | 5 | `refill_per_second` 1.0 |
-| `maxErrorRate` | 0.01 | Health gate default |
-| `maxP95Ms` | 500 | Health gate default |
-| `MODERN_VERSION` | 2026-07-28 | Needs `resultType` |
-| `LEGACY_VERSION` | 2025-11-25 | Only by allowlist and valid `initialize` |
-| Registry schema | 2025-12-11 | Independent of the protocol version |
+| 网关 discover `ttlMs` | 30_000 | `cacheScope` 为 private |
+| 网关 tools/list `ttlMs` | 10_000 | 因 RBAC 按用户过滤而设为私有 |
+| `TokenBucket` `capacity` | 5 | `refill_per_second` 为 1.0 |
+| `maxErrorRate` | 0.01 | 健康门禁默认阈值 |
+| `maxP95Ms` | 500 | 健康门禁默认阈值 |
+| `MODERN_VERSION` | 2026-07-28 | 必须包含 `resultType` |
+| `LEGACY_VERSION` | 2025-11-25 | 仅限白名单且 `initialize` 有效时使用 |
+| 注册表模式 | 2025-12-11 | 独立于协议版本号 |
 
-## Release failures
+## 发布故障
 type: troubleshooting
 from: phases/13-tools-and-protocols/31-mcp-conformance-versioning-and-operations/docs/en.md, phases/13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift/docs/en.md
 
-| Symptom | Cause | Fix |
+| 现象 | 原因 | 修复方法 |
 |---|---|---|
-| Client goes legacy after `-32021` | Recognized modern error read as legacy | Never fall back after a modern error |
-| SDK shows `resultType` the wire lacked | SDK synthesizes the discriminator | Validate the raw body |
-| Origin 400 arrives as 500 | Proxy collapses the error | Compare ingress, origin and egress |
-| Canary has zero errors and no traffic | No minimum sample count | Enforce `sampleCount` above 0 |
-| New tool appears after approval | Runtime drift | Quarantine the route |
-| Rollback target was never admitted | Route and approval state disconnected | Refuse, run a new admission |
+| 收到 `-32021` 后客户端降级为旧版 | 将已识别的现代错误误读为旧版 | 收到现代错误后绝不回退旧版 |
+| SDK 显示传输层缺失的 `resultType` | SDK 自行合成了判别字段 | 直接校验原始请求正文 |
+| 源站 400 到达客户端变成 500 | 代理折叠了错误码 | 对比入口、源站与出口响应 |
+| 金丝雀零错误且无流量 | 未设置最小样本数限制 | 强制要求 `sampleCount` 大于 0 |
+| 批准后出现新工具 | 运行时发生漂移 | 立即隔离该路由 |
+| 回滚目标从未经过准入 | 路由状态与批准状态脱节 | 拒绝回滚，重新执行准入流程 |
 
-## Rules
+## 规则
 type: tips
 from: phases/13-tools-and-protocols/17-mcp-gateways-and-registries/docs/en.md, phases/13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift/docs/en.md, phases/13-tools-and-protocols/31-mcp-conformance-versioning-and-operations/docs/en.md
 
-- Never pass the outer gateway token to a backend.
-- Do not copy outer client capabilities to a backend. The gateway is its client.
-- Key rate limits by principal, issuer, resource, tool, cost class and window.
-- Preserve `requestState` byte for byte. Re-authorize every MRTR retry.
-- Route `tasks/get`, `tasks/update`, `tasks/cancel` by `params.taskId` in `Mcp-Name`.
-- Run admission before a server appears in `tools/list`.
-- Redact before serialization, hashing, logs or upload.
+- 绝不将外层网关令牌透传给后端服务。
+- 不要把外层客户端能力复制给后端，网关本身就是其客户端。
+- 按主体、签发方、资源、工具、开销等级和窗口期设定速率限制键。
+- 逐字节原样保留 `requestState`，每次 MRTR 重试都重新鉴权。
+- 依据 `Mcp-Name` 中的 `params.taskId` 路由 `tasks/get`、`tasks/update`、`tasks/cancel`。
+- 服务器出现在 `tools/list` 之前必须先完成准入校验。
+- 在序列化、哈希计算、写日志或上传之前先执行脱敏。
 
-## Questions
+## 常见问题
 type: qa
 from: phases/13-tools-and-protocols/17-mcp-gateways-and-registries/docs/en.md, phases/13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift/docs/en.md, phases/13-tools-and-protocols/31-mcp-conformance-versioning-and-operations/docs/en.md, phases/13-tools-and-protocols/23-capstone-tool-ecosystem/docs/en.md
 
-- **Does registry presence approve a server?** No. Admission policy decides.
-- **Can `serverInfo` prove the publisher?** No. It is diagnostic data only.
-- **Is an unknown field an unknown result?** No. Keep the field. Reject an unknown `resultType`.
-- **Does rollback edit the old record?** No. It changes the active route.
-- **Does a green capstone run prove the wire?** No. It validates the simulation only.
+- **存在于注册表就等于已批准吗？** 不是。必须由准入策略决定。
+- **`serverInfo` 能证明发布者身份吗？** 不能。它仅作为诊断数据。
+- **未知字段等于未知结果类型吗？** 不是。保留未知字段，但拒绝未知 `resultType`。
+- **回滚会修改旧记录吗？** 不会。回滚只切换当前激活的路由。
+- **综合项目测试全绿能证明真实传输合规吗？** 不能。它仅验证本地模拟环境。

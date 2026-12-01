@@ -1,8 +1,8 @@
 {
   "id": "speculative-decoding-acceptance",
-  "title": "Speculative decoding: accept, reject and resample",
+  "title": "推测解码：接受、拒绝与重采样",
   "kind": "research",
-  "summary": "The min(1, p/q) acceptance rule and the residual distribution that keep speculative decoding exactly equal to the target model.",
+  "summary": "使推测解码输出分布严格等价于目标模型的 min(1, p/q) 接受规则与残差分布。",
   "difficulty": "hard",
   "tags": ["speculative-decoding", "sampling", "inference", "probability"],
   "lesson": "phases/07-transformers-deep-dive/16-speculative-decoding",

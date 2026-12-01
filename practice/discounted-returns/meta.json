@@ -1,8 +1,8 @@
 {
   "id": "discounted-returns",
-  "title": "Discounted returns with episode ends",
+  "title": "带回合结束标记的折扣回报",
   "kind": "implement",
-  "summary": "Reward-to-go returns for one episode and for a batch of joined episodes with done flags, plus return normalization.",
+  "summary": "计算单个回合以及带 done 标记的拼接批次的未来累计回报（reward-to-go），并实现回报归一化。",
   "difficulty": "easy",
   "tags": ["reinforcement-learning", "returns", "policy-gradients"],
   "lesson": "phases/09-reinforcement-learning/06-policy-gradients-reinforce",

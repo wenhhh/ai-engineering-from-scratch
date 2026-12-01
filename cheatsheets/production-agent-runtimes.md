@@ -1,182 +1,182 @@
 ---
 id: production-agent-runtimes
-title: Production Agent Runtimes and Queues
+title: 生产级智能体运行时与任务队列
 code: PA
-subtitle: Pick a runtime shape, checkpoint and replay, lease and fence jobs, retry scoped reads. Python and Go.
+subtitle: 运行时形态选型、检查点保存与重放、任务租约与栅栏锁以及带作用域的缓存读取，含 Python 与 Go 实现。
 hue: 30
 sources: phases/14-agent-engineering/29-production-runtimes, phases/15-autonomous-systems/12-durable-execution, phases/16-multi-agent-and-swarms/22-production-scaling-queues-checkpoints, projects/durable-agent-jobs, projects/cloud-agent-with-aws-strands, manuals/agent-substrate-101
 source_hash: 5089cfb1618d666e
 ---
 
-## Pick the runtime shape
+## 选择运行时形态
 type: concepts
 from: phases/14-agent-engineering/29-production-runtimes/docs/en.md, phases/15-autonomous-systems/12-durable-execution/docs/en.md, phases/16-multi-agent-and-swarms/22-production-scaling-queues-checkpoints/docs/en.md
 
-- **Request-response**: synchronous HTTP. The user waits. Short tasks only (<30s).
-- **Streaming**: SSE or WebSocket. Watch first-token latency and tail latency.
-- **Durable execution**: state checkpointed after every step. Auto-resumes on failure.
-- **Queue-based**: producer, worker pool, DLQ. Watch queue depth and DLQ size.
-- **Event-driven**: the agent subscribes to triggers. Watch event-to-start latency.
-- **Scheduled**: cron-shaped. Combine with durable execution.
-- **Workflow and activity**: deterministic orchestration code. Each LLM or tool call is a logged activity.
-- **Exactly-once effective**: at-least-once delivery plus an idempotent consumer.
+- **请求-响应**: 同步 HTTP，用户在线等待，仅适合短任务（<30s）。
+- **流式传输**: SSE 或 WebSocket，重点监控首词元延迟与长尾延迟。
+- **持久化执行**: 每步结束后保存状态检查点，故障后自动恢复重放。
+- **基于队列**: 生产者、工作池与死信队列（DLQ），监控队列深度与 DLQ 积压。
+- **事件驱动**: 智能体订阅触发器，重点监控从事件产生到启动的延迟。
+- **定时调度**: Cron 周期触发，建议与持久化执行结合使用。
+- **工作流与活动**: 编排代码保持确定性，每次 LLM 或工具调用均为已记录的活动。
+- **有效精准一次**: 至少一次投递配合幂等消费者实现等效精准一次。
 
-## Durable job store
+## 持久化作业存储架构
 type: architecture
 from: projects/durable-agent-jobs/API.md, projects/durable-agent-jobs/README.md
 
 ```arch
 node | enq | 1,1 | enqueue | --store, --input | client
-node | lock | 2,1 | ledger.lock | advisory lock | store
+node | lock | 2,1 | ledger.lock | 建议锁 | store
 node | jobs | 3,1 | jobs.json | ID, State, Version | store
-node | wrk | 1,2 | worker | claim, effect, complete | process
-node | inp | 2,2 | inputs/<id>.json | immutable input | store
-node | eff | 3,2 | effects/<id>.json | immutable receipt | store
-edge | enq | lock | read-modify-write
-edge | lock | jobs | snapshot
-edge | enq | inp | text
+node | wrk | 1,2 | 工作进程 | claim, effect, complete | process
+node | inp | 2,2 | inputs/<id>.json | 不可变输入 | store
+node | eff | 3,2 | effects/<id>.json | 不可变回执 | store
+edge | enq | lock | 读-改-写
+edge | lock | jobs | 快照
+edge | enq | inp | 文本
 edge | wrk | lock | ClaimNext
-edge | wrk | eff | receipt
+edge | wrk | eff | 回执
 ```
 
-## Job lifecycle in the stages
+## 各阶段的作业生命周期
 type: flow
 from: projects/durable-agent-jobs/solution/stage1.go, projects/durable-agent-jobs/solution/stage2.go, projects/durable-agent-jobs/solution/stage3.go, projects/durable-agent-jobs/solution/stage4.go
 
-1. **NewJob**: the ID must match `^[a-z][a-z0-9-]{0,63}$`. State is queued, version 0.
-2. **ClaimJob**: needs the expected version and state queued. Else `ErrConflict`.
-3. **ClaimJob**: `Attempts >= maxAttempts` gives `ErrLimit`.
-4. **ClaimJob**: `Version++`, `Attempts++`, `LeaseUntil = now + ttl`, state running.
-5. **Finish**: current version, state running and `now < LeaseUntil`. State completed.
-6. **Reclaim**: running and `now >= LeaseUntil`. State queued, `Version++` fences the old worker.
-7. **Save**: `ValidateJobs`, write temp, `f.Sync()`, `os.Rename`. Limit 4 MiB.
+1. **NewJob**: ID 必须匹配 `^[a-z][a-z0-9-]{0,63}$`，初始状态 queued，版本号 0。
+2. **ClaimJob**: 要求版本号一致且状态为 queued，否则返回 `ErrConflict`。
+3. **ClaimJob**: 当 `Attempts >= maxAttempts` 时返回 `ErrLimit`。
+4. **ClaimJob**: 执行 `Version++`、`Attempts++`、`LeaseUntil = now + ttl`，状态转为 running。
+5. **Finish**: 需匹配当前版本、处于 running 且 `now < LeaseUntil`，状态转为 completed。
+6. **Reclaim**: 当处于 running 且 `now >= LeaseUntil` 时重置为 queued，`Version++` 隔离旧工作进程。
+7. **Save**: 执行 `ValidateJobs`、写临时文件、`f.Sync()` 再 `os.Rename`，上限 4 MiB。
 
-## Durable jobs CLI
+## 持久化作业 CLI 命令
 type: command-table
 from: projects/durable-agent-jobs/README.md, projects/durable-agent-jobs/API.md
 
-| Command | What it does |
+| 命令 | 作用 |
 |---|---|
-| `go build -o /tmp/durable-jobs .` | Builds the reference binary in `solution` |
-| `enqueue --store <dir> --input <file>` | Adds jobs. Identical redelivery is safe |
-| `worker --store <dir> --max-jobs 100` | Claims and runs up to 100 jobs |
-| `status --store <dir>` | Shows jobs, available effects and scope |
-| `--crash-after effect` | Exits 86 after the receipt exists |
-| `--crash-after claim` | Exits 86 before an output exists |
-| `--now-ms 111 --lease-ms 10` | Logical clock. The old lease expired |
-| `go run . demo` | Runs the effect-crash sequence |
+| `go build -o /tmp/durable-jobs .` | 在 `solution` 目录编译参考二进制程序 |
+| `enqueue --store <dir> --input <file>` | 添加作业，重复提交完全相同的请求安全幂等 |
+| `worker --store <dir> --max-jobs 100` | 认领并执行最多 100 个作业 |
+| `status --store <dir>` | 展示作业列表、可用副作用回执与作用域 |
+| `--crash-after effect` | 在回执文件生成后以退出码 86 模拟崩溃 |
+| `--crash-after claim` | 在生成任何输出前以退出码 86 模拟崩溃 |
+| `--now-ms 111 --lease-ms 10` | 逻辑时钟测试，模拟旧租约已过期 |
+| `go run . demo` | 运行完整的副作用后崩溃恢复演示序列 |
 
-## Run the demos
+## 运行课程演示与项目评测
 type: task-table
 from: phases/14-agent-engineering/29-production-runtimes/docs/en.md, projects/durable-agent-jobs/README.md, projects/cloud-agent-with-aws-strands/README.md, projects/cloud-agent-with-aws-strands/requirements-framework.txt
 
-| Task | Code |
+| 任务 | 代码 |
 |---|---|
-| Run a lesson demo | `python3 code/main.py` |
-| Grade a project reference | `--all --solution --strict` |
-| Run the cloud reader | `python3 cli.py samples/input.json` |
-| Read live AWS instead | `python3 cli.py <input> --mode aws` |
-| Pin the optional SDK | `strands-agents==1.57.1` |
+| 运行课程演示 | `python3 code/main.py` |
+| 严格评测项目参考实现 | `--all --solution --strict` |
+| 运行云端只读读取器 | `python3 cli.py samples/input.json` |
+| 改用真实 AWS 实时读取 | `python3 cli.py <input> --mode aws` |
+| 锁定可选 SDK 版本 | `strands-agents==1.57.1` |
 
-## Activity replay from an event log
+## 基于事件日志的活动重放
 type: annotated-code
 lang: python
 from: phases/15-autonomous-systems/12-durable-execution/code/main.py
 
 ```python
-@activity("call_llm")                    # each LLM call is an activity
+@activity("call_llm")                    # 每次 LLM 调用都封装为一个活动
 def call_llm(doc_count: int) -> str:
     return f"summary({doc_count}_docs)"
-hit = log.lookup(name, args)             # done event with the same args
+hit = log.lookup(name, args)             # 查找相同参数的已完成事件
 if hit:
-    return hit["result"]                 # replay, no new execution
+    return hit["result"]                 # 命中日志直接重放，不重新执行
 log.append({"name": name, "args": list(args), "status": "started"})
-result = fn(*args)                       # runs only when not in the log
+result = fn(*args)                       # 仅在日志未命中时实际执行
 log.append({"name": name, "args": list(args),
             "status": "done", "result": result})
 ```
 
-## Checkpoint per super-step
+## 按超步保存检查点
 type: annotated-code
 lang: python
 from: phases/16-multi-agent-and-swarms/22-production-scaling-queues-checkpoints/code/main.py
 
 ```python
-store = CheckpointStore(db_path)         # SQLite table checkpoints
-store.write(thread_id, super_step, dict(state))  # one row per step
-restored = store.latest(thread_id)       # ORDER BY super_step DESC
+store = CheckpointStore(db_path)         # 基于 SQLite checkpoints 表存储
+store.write(thread_id, super_step, dict(state))  # 每个超步写入一行记录
+restored = store.latest(thread_id)       # 按 ORDER BY super_step DESC 读取最新步
 super_step, state = restored
-super_step += 1                          # resume after the last step
+super_step += 1                          # 从上一步之后继续恢复执行
 run_agent_with_checkpoint(store, "t-1", crash_at=3, goal=5)
-final = run_agent_with_checkpoint(store, "t-1", goal=5)  # worker 2
+final = run_agent_with_checkpoint(store, "t-1", goal=5)  # 由工作节点 2 接手
 await asyncio.gather(*(sim_llm_call_async() for _ in range(n)))
 ```
 
-## Scoped cloud reader contract
+## 带作用域的云端读取契约
 type: annotated-code
 lang: python
 from: projects/cloud-agent-with-aws-strands/API.md, projects/cloud-agent-with-aws-strands/solution/plan.py, projects/cloud-agent-with-aws-strands/solution/executor.py, projects/cloud-agent-with-aws-strands/solution/retry.py, projects/cloud-agent-with-aws-strands/solution/cli.py
 
 ```python
 ALLOWED = {"inventory.list", "metrics.read", "logs.read"}
-validate_plan(raw, scope)        # one to ten actions, read-only, in scope
+validate_plan(raw, scope)        # 1 到 10 个只读动作且均在作用域内
 execute(plan, provider, max_steps=5, max_chars=4000)
-# over budget: state budget_exhausted
-request_key(operation, resource) # sha256 of the JSON pair
+# 超出预算时：状态置为 budget_exhausted
+request_key(operation, resource) # 对操作与资源 JSON 对计算 sha256
 cached_read(operation, resource, provider, cache, retries=2)
-# cache hit: attempts 0. Only TimeoutError retries
-run(payload, provider)           # adds receipts with cached, attempts
-parse_model_plan(text, scope)    # the model plan goes to validate_plan
+# 缓存命中时：attempts 为 0；仅对 TimeoutError 重试
+run(payload, provider)           # 在回执中附加 cached 与 attempts 字段
+parse_model_plan(text, scope)    # 模型生成的计划必须送入 validate_plan 校验
 ```
 
-## Defaults
+## 默认值
 type: defaults
 from: projects/durable-agent-jobs/API.md, projects/durable-agent-jobs/solution/main.go, projects/cloud-agent-with-aws-strands/solution/executor.py, projects/cloud-agent-with-aws-strands/solution/retry.py, projects/cloud-agent-with-aws-strands/solution/cli.py
 
-| Setting | Default | Note |
+| 设置 | 默认值 | 说明 |
 |---|---|---|
-| `--lease-ms` | 30000 | Claim lease in milliseconds |
-| `--max-attempts` | 3 | Then the job waits for manual reconciliation |
-| `--max-jobs` | 1 | Jobs for one worker invocation |
-| `--delay-ms` | 0 | Range 0..60000 |
-| `--now-ms` | -1 | -1 means current wall time |
-| `max_steps` | 5 | Step budget. `max_chars` is 4000 |
-| `retries` | 2 | In `cached_read`. The CLI `run` passes 1 |
+| `--lease-ms` | 30000 | 认领租约时长（毫秒） |
+| `--max-attempts` | 3 | 达到上限后作业等待人工对账处置 |
+| `--max-jobs` | 1 | 单次工作进程调用处理的作业数 |
+| `--delay-ms` | 0 | 模拟延迟范围 0..60000 |
+| `--now-ms` | -1 | -1 表示使用当前系统挂钟时间 |
+| `max_steps` | 5 | 步数预算，`max_chars` 为 4000 |
+| `retries` | 2 | `cached_read` 默认重试次数；CLI `run` 传入 1 |
 
-## Troubleshooting
+## 故障排查
 type: troubleshooting
 from: phases/14-agent-engineering/29-production-runtimes/docs/en.md, phases/15-autonomous-systems/12-durable-execution/docs/en.md, phases/16-multi-agent-and-swarms/22-production-scaling-queues-checkpoints/docs/en.md, projects/durable-agent-jobs/README.md, projects/durable-agent-jobs/API.md, projects/durable-agent-jobs/solution/stage3.go
 
-| Symptom | Cause | Fix |
+| 现象 | 原因 | 修复方法 |
 |---|---|---|
-| Users hang up, retries compound | Request-response for a 5-minute task | Use a queue or durable shape |
-| Failed jobs vanish | Queue workers without dead-letter | Add a DLQ and surface DLQ size |
-| Failures invisible until a user reports | Background run without trace export | Export OpenTelemetry GenAI spans |
-| Crash reruns tools and re-bills LLM calls | Naive `while True` loop | Log each call as an activity and replay |
-| Completion returns conflict | Stale worker: version or lease changed | The new claim finishes the job |
-| Job stays at the attempt cap | `--max-attempts` reached | Reconcile the visible job manually |
-| Replay diverges | Wall clock inside a workflow decision | Register it as a side effect |
-| 10,000 calls use 10GB of stacks | One thread for each LLM call | Use async for the I/O layer |
+| 用户挂断连接、重试雪崩 | 对 5 分钟长任务使用同步请求-响应 | 改用消息队列或持久化执行架构 |
+| 失败作业悄然丢失 | 队列消费者未配置死信队列 | 增设 DLQ 并暴露 DLQ 积压指标 |
+| 直到用户投诉才发现故障 | 后台运行未导出分布式追踪 | 导出 OpenTelemetry GenAI 追踪 span |
+| 崩溃重启后重复调用工具并重复计费 | 朴素的 `while True` 循环 | 将每次调用记录为活动并启用日志重放 |
+| 提交完成时返回冲突错误 | 过期工作进程：版本号或租约已变更 | 由持有新租约的工作进程完成该作业 |
+| 作业始终停留在重试上限状态 | 已达到 `--max-attempts` 上限 | 对可见作业执行人工核对处置 |
+| 重放时执行路径发生分叉 | 在工作流决策中直接读取挂钟时间 | 将时间读取封装注册为副作用活动 |
+| 10,000 次并发调用耗尽 10GB 栈内存 | 每次 LLM 调用独占一个线程 | 在 I/O 层全面改用异步协程（async） |
 
-## Questions
+## 常见问题
 type: qa
 from: phases/15-autonomous-systems/12-durable-execution/docs/en.md, projects/durable-agent-jobs/README.md, projects/cloud-agent-with-aws-strands/README.md, phases/16-multi-agent-and-swarms/22-production-scaling-queues-checkpoints/docs/en.md
 
-- **Which checkpoint backend?** PostgreSQL survives deploys. SQLite is local-dev only. Redis is ephemeral unless AOF/snapshot configured.
-- **When is durable execution wrong?** Runs shorter than a few minutes with no human input, or strictly read-only retrieval.
-- **Does durability fix the 35-minute degradation?** No. Add fresh HITL on re-entry and budget kill switches.
-- **Is the receipt exactly once?** No. Execution is at least once. The receipt makes only this local effect idempotent.
-- **Why two provider reads for three steps?** Repeated metrics.read uses the request-local cache.
-- **What does recovery show?** `incident-summary` is completed v4, attempts 2, with `reused_effect: true`.
+- **该选哪种检查点存储后端？** 生产环境选 PostgreSQL 跨越部署存活；SQLite 仅限本地开发；Redis 需开启 AOF/快照否则易失。
+- **什么时候不该用持久化执行？** 耗时不到几分钟且无人工介入的任务，或纯只读检索。
+- **持久化执行能解决 35 分钟退化问题吗？** 不能。重入时需加入新的人工确认（HITL）及预算熔断开关。
+- **有回执就代表执行是严格一次吗？** 不是。执行仍是至少一次，回执仅确保该本地副作用幂等。
+- **为什么三步操作只触发了两次底层读取？** 重复的 metrics.read 命中了请求级本地缓存。
+- **崩溃恢复后的状态显示什么？** `incident-summary` 状态为 completed、v4、尝试 2 次且 `reused_effect: true`。
 
-## Tips
+## 实用提示
 type: tips
 from: phases/16-multi-agent-and-swarms/22-production-scaling-queues-checkpoints/docs/en.md, projects/durable-agent-jobs/README.md, projects/durable-agent-jobs/API.md
 
-- Start with FastAPI + Postgres. Upgrade when you measure it failing.
-- Put a dedup key in every side-effect call.
-- Use the outbox pattern for payments and external API calls.
-- Use rainbow deploys. Never kill in-flight agent runs during deploys.
-- Use async for I/O. Use threads only for CPU-bound post-processing.
-- Keep the job store on one local POSIX filesystem. Do not put it on NFS.
-- Do not edit storage files while workers run.
+- 从 FastAPI + Postgres 起步，直到压测证明其成为瓶颈再升级。
+- 为每次副作用调用都附上唯一去重键。
+- 涉及支付和外部 API 调用时采用发件箱（Outbox）模式。
+- 使用彩虹部署，绝不在发布期间强杀在途的智能体运行实例。
+- I/O 层用异步协程，仅将多线程用于 CPU 密集型后处理。
+- 作业存储必须放在同一本地 POSIX 文件系统上，切勿放到 NFS。
+- 工作进程运行期间严禁手动编辑存储文件。

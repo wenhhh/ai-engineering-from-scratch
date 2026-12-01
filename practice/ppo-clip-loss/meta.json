@@ -1,8 +1,8 @@
 {
   "id": "ppo-clip-loss",
-  "title": "PPO clipped surrogate loss",
+  "title": "PPO 裁剪代理损失",
   "kind": "implement",
-  "summary": "The PPO loss to minimize from new and old log probabilities and advantages, the clip fraction, and the gradient with respect to the new log probabilities.",
+  "summary": "基于新旧对数概率与优势值计算最小化的 PPO 损失、裁剪比例，以及对新对数概率的梯度。",
   "difficulty": "medium",
   "tags": ["reinforcement-learning", "ppo", "policy-gradient", "gradients"],
   "lesson": "phases/09-reinforcement-learning/08-ppo",

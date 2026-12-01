@@ -1,8 +1,8 @@
 {
   "id": "lab-quantization-bits",
-  "title": "Sweep the quantization bit width",
+  "title": "扫描量化位宽",
   "kind": "lab",
-  "summary": "Sweep symmetric absmax quantization from 2 to 8 bits on weights with outliers, compare one scale per tensor with one scale per row.",
+  "summary": "在含离群值的权重矩阵上扫描 2 到 8 位的对称 absmax 量化，对比张量级缩放与逐行缩放的误差。",
   "difficulty": "medium",
   "tags": ["quantization", "inference", "outliers"],
   "lesson": "phases/10-llms-from-scratch/11-quantization",

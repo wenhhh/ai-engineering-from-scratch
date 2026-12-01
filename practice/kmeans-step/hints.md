@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Broadcast to get every difference at the same time. `X[:, None, :] - centroids[None, :, :]` has shape `(n, k, d)`.
+使用广播一次性求出所有点与所有质心的差值：`X[:, None, :] - centroids[None, :, :]` 的形状为 `(n, k, d)`。
 
-## Hint 2
+## 提示 2
 
-Sum the squared differences over the last axis to get a distance matrix of shape `(n, k)`. `np.argmin(..., axis=1)` returns the first index of the smallest value, so it follows the tie rule.
+沿最后一轴对差值平方求和，得到形状为 `(n, k)` 的距离矩阵。`np.argmin(..., axis=1)` 会返回最小值的第一个索引，天然满足平局规则。
 
-## Hint 3
+## 提示 3
 
-In `update`, start from a float copy of the old centroids. Then replace centroid `j` with `X[assignments == j].mean(axis=0)` only when that selection has at least one row.
+在 `update` 中先复制一份旧质心的浮点副本，然后仅当 `X[assignments == j]` 至少包含一行时，才用 `X[assignments == j].mean(axis=0)` 替换第 `j` 个质心。
 
-## Hint 4
+## 提示 4
 
-In `kmeans`, keep the old assignments in a variable. Compare them with the new ones with `np.array_equal`. The counter is the number of update steps, so a stop after the first update gives 1.
+在 `kmeans` 中用变量保存旧分配，并使用 `np.array_equal` 与新分配比较。计数器记录的是更新步数，因此第一次更新后就停止会返回 1。

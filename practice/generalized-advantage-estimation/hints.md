@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Compute the TD errors first. `values[1:]` holds the next value of each step, and `values[:-1]` holds the value of the step itself.
+先计算 TD 误差。`values[1:]` 存放每一步的下一状态价值，`values[:-1]` 存放当前步自身的价值。
 
-## Hint 2
+## 提示 2
 
-Multiply the next value by `1 - dones` as floats. A done step has no next state, so its next value is 0.
+将下一状态价值乘以转换为浮点数的 `1 - dones`。处于 done 的步没有下一状态，因此它的下一状态价值为 0。
 
-## Hint 3
+## 提示 3
 
-The advantages need one pass from the last step to the first step. Keep a running value. At a done step, set the running value to 0 before you add the TD error of that step.
+计算优势值需要从最后一步反向遍历到第一步。维护一个累计值；在 done 这一步中，先将累计值清零，再加入该步的 TD 误差。
 
-## Hint 4
+## 提示 4
 
-At each step the new running value is the TD error plus `gamma * lam` times the old running value. The returns are the advantages plus `values[:T]`, not `values[1:]`.
+每一步新的累计值等于当前 TD 误差加上 `gamma * lam` 乘以旧的累计值。目标回报等于优势值加上 `values[:T]`，而不是 `values[1:]`。

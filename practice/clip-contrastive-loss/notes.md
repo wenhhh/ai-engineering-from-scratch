@@ -1,15 +1,15 @@
-## Why the loss is symmetric
+## 为什么损失是对称的
 
-The image term asks each image to find its text among $N$ texts. The text term asks each text to find its image among $N$ images. Both encoders get a gradient from both directions. The CLIP paper uses this mean of the two cross-entropies. A random model gives a loss near $\log N$, because each softmax is close to uniform.
+图像损失要求每张图像从 $N$ 个文本中找到配对文本；文本损失要求每个文本从 $N$ 张图像中找到配对图像。两个编码器都会从双向获得梯度信号。CLIP 论文直接采用这两个交叉熵的平均值。随机模型的损失接近 $\log N$，因为此时每行每列的 softmax 都接近均匀分布。
 
-## Why normalize and divide by a temperature
+## 为什么要先归一化再除以温度
 
-After normalization each entry of $\hat{I} \hat{T}^\top$ is a cosine similarity in $[-1, 1]$. A softmax over values in that small range is almost flat. Division by a small $\tau$, for example 0.07, makes the softmax sharp enough to learn from. CLIP learns $\log(1 / \tau)$ as a parameter and clips it so that $1 / \tau$ stays at 100 or less.
+归一化后，$\hat{I} \hat{T}^\top$ 的每个元素都是取值在 $[-1, 1]$ 内的余弦相似度。在这个小区间上直接做 softmax 分布会过于平坦。除以一个较小的 $\tau$（例如 0.07）能让 softmax 足够尖锐，从而产生有效的学习信号。CLIP 将 $\log(1 / \tau)$ 作为可学习参数，并裁剪使其满足 $1 / \tau \le 100$。
 
-## The numerical trap
+## 数值陷阱
 
-The logits can be large when $\tau$ is small or when the code gets raw scores. Subtract the maximum before `np.exp` in both the row and the column softmax.
+当 $\tau$ 很小或传入原始高分对数几率时，logits 数值可能很大。在行 softmax 和列 softmax 中都必须在调用 `np.exp` 之前先减去最大值。
 
-## Where this goes next
+## 下一步学习
 
-Every off-diagonal entry is a negative example, so a larger batch gives more negatives for free. SigLIP replaces the two softmax terms with an independent sigmoid loss for each entry of $S$. The multimodal phase of the course uses this loss to pretrain a vision and language model.
+矩阵中的每一个非对角元素都是一个负样本，因此更大的批大小会免费带来更多负样本。SigLIP 用对 $S$ 中每个元素独立计算的 sigmoid 损失替代了这两个 softmax 项。课程的多模态阶段会使用这种损失预训练视觉与语言模型。

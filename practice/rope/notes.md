@@ -1,15 +1,15 @@
-## Why the score depends on the gap only
+## 为什么分数只依赖于位置差
 
-Each pair is a point in a plane. RoPE turns the query pair by $m\theta_i$ and the key pair by $n\theta_i$. The dot product of two points in a plane depends on their lengths and on the angle between them. The angle between the turned points changes by $(m - n)\theta_i$. So the score sees only the gap $m - n$. The model gets relative positions, but each token needs only its own absolute position.
+每一对坐标都是平面上的一个点。RoPE 将查询坐标对旋转 $m\theta_i$，将键坐标对旋转 $n\theta_i$。平面上两个向量的点积只取决于它们的模长和夹角，而旋转后两点的夹角变化量正好是 $(m - n)\theta_i$。因此分数只看到相对位置差 $m - n$。模型获得了相对位置感知，但每个词元只需知道自己的绝对位置即可。
 
-## Why the norm stays the same
+## 为什么范数保持不变
 
-A rotation matrix is orthogonal. It keeps the length of every pair. So RoPE does not change the size of the scores. It changes only their direction.
+旋转矩阵是正交矩阵，它保持每对坐标的长度不变。因此 RoPE 不会改变向量的模长，只改变它们的方向。
 
-## The pairing convention
+## 配对约定
 
-This lesson pairs adjacent coordinates `(2i, 2i+1)`. Some libraries pair coordinate `i` with `i + d/2`. Both conventions give the relative property. But the weights of a trained model expect one convention. If you load weights with the other convention, the model gives wrong outputs and no error appears.
+本课程将相邻坐标 `(2i, 2i+1)` 配成一对；有些库则将坐标 `i` 与 `i + d/2` 配对。两种约定都能提供相对位置性质，但已训练模型的权重是针对其中一种约定训练的。如果加载权重时用错了配对约定，模型不会报错，但会输出错误的结果。
 
-## Where this goes next
+## 后续延伸
 
-The full transformer lesson applies RoPE to the queries and keys of each head before the attention scores. Long context methods change the base or scale the positions, so that the slow pairs do not wrap past a full turn.
+完整 Transformer 课程会在计算注意力分数之前对每个头的查询和键应用 RoPE。长上下文扩展方法会修改基数或缩放位置，防止低频坐标对在超长序列上转过一整圈。

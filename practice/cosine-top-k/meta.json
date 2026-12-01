@@ -1,8 +1,8 @@
 {
   "id": "cosine-top-k",
-  "title": "Cosine similarity top-k search",
+  "title": "余弦相似度 Top-K 检索",
   "kind": "implement",
-  "summary": "Normalize embedding rows, score queries against documents with cosine similarity, and return the top k documents with a fixed tie rule.",
+  "summary": "对嵌入矩阵按行归一化，用余弦相似度计算查询与文档的匹配分数，并按固定平局规则返回前 k 篇文档。",
   "difficulty": "easy",
   "tags": ["embeddings", "cosine-similarity", "vector-search", "retrieval"],
   "lesson": "phases/11-llm-engineering/04-embeddings",

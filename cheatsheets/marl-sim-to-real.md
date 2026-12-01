@@ -1,191 +1,191 @@
 ---
 id: marl-sim-to-real
-title: Multi-Agent RL and Sim-to-Real
+title: 多智能体强化学习与仿真到现实迁移
 code: MR
-subtitle: CTDE, value decomposition, self-play, domain randomization and VLA action formats. Formulas, numbers and fixes.
+subtitle: CTDE、值分解、自博弈、域随机化与 VLA 动作格式。公式、参考数值与排查修复。
 hue: 60
 sources: phases/09-reinforcement-learning/10-multi-agent-rl, phases/09-reinforcement-learning/11-sim-to-real-transfer, phases/16-multi-agent-and-swarms/20-marl-maddpg-qmix-mappo, phases/12-multimodal-ai/21-embodied-vlas-openvla-pi0-groot
 source_hash: 8c321f58504cb71c
 ---
 
-## Core ideas and formulas
+## 核心概念与公式
 type: concepts
 from: phases/09-reinforcement-learning/10-multi-agent-rl/docs/en.md, phases/16-multi-agent-and-swarms/20-marl-maddpg-qmix-mappo/docs/en.md, phases/09-reinforcement-learning/11-sim-to-real-transfer/docs/en.md, phases/12-multimodal-ai/21-embodied-vlas-openvla-pi0-groot/docs/en.md
 
-- **Markov game**: $(S, A_1, \ldots, A_n, P, R_1, \ldots, R_n)$. Each agent has its own reward.
-- **Reward types**: identical is cooperative, zero-sum is adversarial, mixed is general-sum.
-- **Non-stationarity**: $P(s' \mid s, a_i)$ depends on $\pi_{-i}$, and $\pi_{-i}$ changes.
-- **CTDE**: critic $Q(s, a_1, \ldots, a_n)$ in training. Policy $\pi_i$ reads only $o_i$.
-- **QMIX**: $Q_{\text{tot}} = f(Q_1, \ldots, Q_n)$ with $\partial f / \partial Q_i \ge 0$.
-- **COMA**: advantage is my Q minus the expected Q over my own action.
-- **Reality gap**: the shift between sim and real physics or sensing.
-- **Control budget**: a 30 Hz loop gives 33ms for each action.
+- **马尔可夫博弈（Markov game）**: $(S, A_1, \ldots, A_n, P, R_1, \ldots, R_n)$。每个智能体拥有各自奖励。
+- **奖励类型**: 奖励完全相同为合作型，零和为对抗型，混合型为一般和博弈。
+- **非平稳性**: $P(s' \mid s, a_i)$ 取决于他人策略 $\pi_{-i}$，而 $\pi_{-i}$ 也在同步更新。
+- **CTDE**: 训练阶段使用全局评论家 $Q(s, a_1, \ldots, a_n)$，执行时策略 $\pi_i$ 仅读取局部观测 $o_i$。
+- **QMIX**: $Q_{\text{tot}} = f(Q_1, \ldots, Q_n)$，且满足单调约束 $\partial f / \partial Q_i \ge 0$。
+- **COMA**: 优势函数等于当前 Q 值减去对自身动作取期望的基线 Q 值。
+- **现实差距（Reality gap）**: 仿真环境与真实世界物理特性或传感噪声之间的偏移。
+- **控制时间预算**: 30 Hz 控制循环留给每步动作的时间只有 33ms。
 
-## MADDPG, QMIX, MAPPO
+## MADDPG、QMIX 与 MAPPO 对比
 type: comparison
 from: phases/16-multi-agent-and-swarms/20-marl-maddpg-qmix-mappo/docs/en.md, phases/09-reinforcement-learning/10-multi-agent-rl/docs/en.md
 
-| Factor | MADDPG | QMIX | MAPPO |
+| 维度 | MADDPG | QMIX | MAPPO |
 |---|---|---|---|
-| Year | 2017 | 2018 | 2022 |
-| Idea | Per-agent critic sees all obs and actions | Monotonic mix of per-agent Qs | PPO with a centralized value function |
-| Setting | Cooperative, competitive, mixed | Cooperative only | Cooperative |
-| Testbed | Particle World | SMAC | Particle-world, SMAC, Football, Hanabi, MPE |
-| Learning | Off-policy, DDPG | Value decomposition | On-policy, PPO |
-| Key trait | Critic grows with N, ~10 agents | Monotonic constraint is strict | Stable, minimal tuning |
-| Status | Introduced CTDE | Dominant on SMAC | Default cooperative baseline |
+| 年份 | 2017 | 2018 | 2022 |
+| 核心思想 | 各智能体评论家看到全部观测与动作 | 对单智能体 Q 值做单调混合 | 结合集中式价值函数的 PPO |
+| 适用设定 | 合作、竞争、混合 | 仅限合作 | 合作 |
+| 测试平台 | Particle World | SMAC | Particle-world、SMAC、Football、Hanabi、MPE |
+| 学习方式 | 异策略（Off-policy），DDPG | 值分解 | 同策略（On-policy），PPO |
+| 关键特征 | 评论家规模随 N 增长，约限 ~10 个智能体 | 单调性约束较严格 | 稳定，极少需要调参 |
+| 地位 | 提出 CTDE 范式 | 称霸 SMAC 基准 | 默认合作基线算法 |
 
-## CTDE: train central, act local
+## CTDE：集中训练，分散执行
 type: architecture
 from: phases/16-multi-agent-and-swarms/20-marl-maddpg-qmix-mappo/docs/en.md, phases/09-reinforcement-learning/10-multi-agent-rl/docs/en.md
 
 ```arch
-node | o1 | 1,1 | Agent 1 obs | local only | client
-node | o2 | 1,2 | Agent 2 obs | local only | client
-node | act1 | 2,1 | Actor 1 | maps own obs to action | model
-node | act2 | 2,2 | Actor 2 | maps own obs to action | model
-node | env | 3,1 | Environment | joint action, shared reward
-node | critic | 3,2 | Centralized critic | all obs and actions, training only | process
+node | o1 | 1,1 | 智能体 1 观测 | 仅局部 | client
+node | o2 | 1,2 | 智能体 2 观测 | 仅局部 | client
+node | act1 | 2,1 | 行动器 1 | 局部观测到动作 | model
+node | act2 | 2,2 | 行动器 2 | 局部观测到动作 | model
+node | env | 3,1 | 环境 | 联合动作与共享奖励 | process
+node | critic | 3,2 | 集中式评论家 | 仅训练期见全量状态动作 | process
 edge | o1 | act1 |
 edge | o2 | act2 |
-edge | act1 | env | action
-edge | act2 | env | action
-edge | env | critic | reward
-edge | critic | act1 | gradient
-edge | critic | act2 | gradient
+edge | act1 | env | 动作
+edge | act2 | env | 动作
+edge | env | critic | 奖励
+edge | critic | act1 | 梯度
+edge | critic | act2 | 梯度
 ```
 
-## Sim-to-real recipe (quadruped)
+## 仿真到现实迁移流程（四足机器人）
 type: flow
 from: phases/09-reinforcement-learning/11-sim-to-real-transfer/docs/en.md
 
-1. **Sim**: massively parallel sim, with randomized gravity, friction, motor gains and payload.
-2. **Teacher**: train with privileged info, terrain map and true body velocity.
-3. **Student**: distill from the teacher with proprioception only.
-4. **Adapt**: optional observation adaptation with an autoencoder on real IMU.
-5. **Deploy**: zero-shot on 10+ environments.
-6. **Fallback**: minutes of real fine-tuning with safety-constrained PPO.
+1. **Sim**: 大规模并行仿真，随机化重力、摩擦系数、电机增益与负载质量。
+2. **Teacher**: 利用地形图与真实机身速度等特权信息训练教师策略。
+3. **Student**: 将教师策略蒸馏为仅依赖本体感知（proprioception）的学生策略。
+4. **Adapt**: 可选地在真实 IMU 数据上用自编码器做观测自适应。
+5. **Deploy**: 在 10+ 种真实环境中实现零样本部署。
+6. **Fallback**: 必要时用带安全约束的 PPO 在实机上微调数分钟。
 
-## Independent against joint Q
+## 独立 Q 学习与联合 Q 学习对比
 type: annotated-code
 lang: python
 from: phases/09-reinforcement-learning/10-multi-agent-rl/code/main.py
 
 ```python
-a1 = epsilon_greedy(Q1, s, rng, epsilon)       # each agent picks alone
+a1 = epsilon_greedy(Q1, s, rng, epsilon)       # 每个智能体各自独立决策
 a2 = epsilon_greedy(Q2, s, rng, epsilon)
-s_next, r, done = step(s, (a1, a2))            # joint step, shared reward
+s_next, r, done = step(s, (a1, a2))            # 联合步进并获得共享奖励
 target1 = r + gamma * max(Q1[s_next].values())
-Q1[s][a1] += alpha * (target1 - Q1[s][a1])     # own Q table
-reward = 10.0 if done else -1.0                # +10 when both arrive
-joint_actions = [(a, b) for a in ACTIONS for b in ACTIONS]  # 16 pairs
-ja = max(joint_actions, key=lambda a: Q[s][a]) # one greedy joint pick
+Q1[s][a1] += alpha * (target1 - Q1[s][a1])     # 更新各自的 Q 表
+reward = 10.0 if done else -1.0                # 两者同时到达奖励 +10
+joint_actions = [(a, b) for a in ACTIONS for b in ACTIONS]  # 共 16 组联合动作
+ja = max(joint_actions, key=lambda a: Q[s][a]) # 贪心选择单个联合动作
 ```
 
-## Domain randomization in code
+## 代码中的域随机化
 type: annotated-code
 lang: python
 from: phases/09-reinforcement-learning/11-sim-to-real-transfer/code/main.py
 
 ```python
-slip_ep = rng.uniform(slip_low, slip_high)     # new sim each episode
-s_next, r, done = step(s, a, slip_ep, rng)     # slip moves perpendicular
-Q_fixed = train_fixed(0.0, rng=rng)            # policy A, no DR
-Q_dr = train_dr(0.0, 0.3, rng=rng)             # policy B, DR
-for slip in (0.0, 0.1, 0.2, 0.3, 0.5, 0.7):    # 0.5 and 0.7 are OOD
+slip_ep = rng.uniform(slip_low, slip_high)     # 每个回合采样新的仿真滑移率
+s_next, r, done = step(s, a, slip_ep, rng)     # 滑移引起垂直方向的偏航移动
+Q_fixed = train_fixed(0.0, rng=rng)            # 策略 A，不启用域随机化
+Q_dr = train_dr(0.0, 0.3, rng=rng)             # 策略 B，启用域随机化 DR
+for slip in (0.0, 0.1, 0.2, 0.3, 0.5, 0.7):    # 0.5 和 0.7 属于分布外（OOD）
     r_fixed = evaluate(Q_fixed, slip)
     r_dr = evaluate(Q_dr, slip)
 ```
 
-## Four VLAs side by side
+## 四种 VLA 模型对比
 type: comparison
 span: 2
 from: phases/12-multimodal-ai/21-embodied-vlas-openvla-pi0-groot/docs/en.md
 
-| Factor | RT-2 | OpenVLA | π0 | GR00T N1 |
+| 维度 | RT-2 | OpenVLA | π0 | GR00T N1 |
 |---|---|---|---|---|
-| Action format | Text tokens, 256 bins | 256-bin tokens | Flow-matching action expert | System 1 action head |
-| Backbone | PaLM-X VLM | 7B Llama, DINOv2 + SigLIP | VLM plus small action transformer | Large VLM plus small action head |
-| Speed | 3-5 Hz | 4-5 Hz on an A100 | ~5 denoising steps, about 50 Hz | System 1 at 50-100 Hz, System 2 ~1 Hz |
-| Detail | 10 tokens per step for 10-DOF | LoRA fine-tuning for new robots | 50-step action sequence | Joint commands, >30 DOF |
-| Data | Web plus robot, ~1:1 | Open X-Embodiment, ~0.5:1 web-to-robot | Open X-Embodiment, similar ratio | Sim-to-real data from Omniverse |
+| 动作格式 | 文本 token，256 桶离散 | 256 桶 token | 流匹配（Flow-matching）动作专家 | System 1 动作头 |
+| 主干网络 | PaLM-X VLM | 7B Llama、DINOv2 + SigLIP | VLM 加小型动作 Transformer | 大型 VLM 加小型动作头 |
+| 控制频率 | 3-5 Hz | A100 上 4-5 Hz | ~5 步去噪，约 50 Hz | System 1 为 50-100 Hz，System 2 ~1 Hz |
+| 细节规格 | 10 自由度每步 10 个 token | 面向新机器人的 LoRA 微调 | 50 步动作序列块 | 关节控制指令，>30 自由度 |
+| 训练数据 | 网页与机器人数据，约 1:1 | Open X-Embodiment，网页比机器人约 0.5:1 | Open X-Embodiment，相似配比 | 来自 Omniverse 的仿真到现实数据 |
 
-## Tasks in code
+## 课程代码中的任务
 type: task-table
 from: phases/09-reinforcement-learning/10-multi-agent-rl/code/main.py, phases/09-reinforcement-learning/11-sim-to-real-transfer/code/main.py, phases/16-multi-agent-and-swarms/20-marl-maddpg-qmix-mappo/code/main.py, phases/16-multi-agent-and-swarms/20-marl-maddpg-qmix-mappo/docs/en.md, phases/12-multimodal-ai/21-embodied-vlas-openvla-pi0-groot/code/main.py
 
-| Task | Code |
+| 任务 | 代码 |
 |---|---|
-| Independent Q for two agents | `independent_q(episodes=1500)` |
-| One Q over 16 joint actions | `joint_q_learning(episodes=1500)` |
-| Train with DR | `train_dr(0.0, 0.3, rng=rng)` |
-| Zero-shot eval at one slip | `evaluate(Q_dr, slip)` |
-| Benchmark a CTDE pattern | `bench(label, run_mappo_style)` |
-| Run the MARL pattern demo | `python3 code/main.py` |
-| Action to 256 bins | `discretize(action, bins=256)` |
-| FAST-style compression | `fast_compress(trajectory, keep_coeff=4)` |
+| 双智能体独立 Q 学习 | `independent_q(episodes=1500)` |
+| 16 组联合动作的联合 Q 学习 | `joint_q_learning(episodes=1500)` |
+| 使用域随机化训练 | `train_dr(0.0, 0.3, rng=rng)` |
+| 固定滑移率零样本评估 | `evaluate(Q_dr, slip)` |
+| 评测 CTDE 模式基准 | `bench(label, run_mappo_style)` |
+| 运行 MARL 模式演示 | `python3 code/main.py` |
+| 将连续动作离散为 256 桶 | `discretize(action, bins=256)` |
+| FAST 风格轨迹压缩 | `fast_compress(trajectory, keep_coeff=4)` |
 
-## Defaults in the lesson code
+## 课程代码默认值
 type: defaults
 from: phases/09-reinforcement-learning/10-multi-agent-rl/code/main.py, phases/09-reinforcement-learning/11-sim-to-real-transfer/code/main.py, phases/16-multi-agent-and-swarms/20-marl-maddpg-qmix-mappo/code/main.py, phases/12-multimodal-ai/21-embodied-vlas-openvla-pi0-groot/code/main.py
 
-| Setting | Default | Note |
+| 设置 | 默认值 | 说明 |
 |---|---|---|
-| `alpha` | 0.1 | MARL and DR toys |
-| `gamma` | 0.95 | MARL and DR toys |
-| `epsilon`, `eps` | 0.15 | ε-greedy exploration |
-| MARL `episodes` | 1500 | 3000 in the DR toy |
-| DR slip range | Uniform[0.0, 0.3] | Policy B |
-| `max_steps` | 50 | CTDE pattern demo, 500 trials |
-| `bins` | 256 | Bin width 2/255 |
-| `keep_coeff` | 4 | Low-frequency DCT terms per dim |
+| `alpha` | 0.1 | MARL 与 DR 演示玩具 |
+| `gamma` | 0.95 | MARL 与 DR 演示玩具 |
+| `epsilon`、`eps` | 0.15 | ε-greedy 探索率 |
+| MARL `episodes` | 1500 | DR 演示玩具中为 3000 |
+| DR 滑移范围 | Uniform[0.0, 0.3] | 策略 B |
+| `max_steps` | 50 | CTDE 模式演示，500 次试验 |
+| `bins` | 256 | 桶宽 2/255 |
+| `keep_coeff` | 4 | 每维保留的低频 DCT 系数个数 |
 
-## Troubleshooting
+## 故障排查
 type: troubleshooting
 from: phases/09-reinforcement-learning/10-multi-agent-rl/docs/en.md, phases/09-reinforcement-learning/11-sim-to-real-transfer/docs/en.md
 
-| Symptom | Cause | Fix |
+| 现象 | 原因 | 修复方法 |
 |---|---|---|
-| Agents chase each other | Each best response moves | Centralized critic, slow LR, freeze one |
-| Replay makes it worse | Obsolete opponents in old data | Relabel, or weight by recency |
-| No credit for shared reward | Credit assignment | COMA baseline or per-agent shaping |
-| Self-play stuck in a cycle | Dominance cycle | League play with diverse opponents |
-| DR policy too cautious | Too much randomization | Match the expected real distribution |
-| DR does not help | Wrong parameter randomized | Profile the real robot first |
-| Student cannot match teacher | Privileged info leakage | Keep the teacher realizable from obs |
-| Policy breaks hardware | No safety envelope | Rate, torque and joint limits outside |
+| 智能体互相追逐震荡 | 彼此最优响应不断移动 | 用集中式评论家、降低学习率或轮流冻结一方 |
+| 经验回放反而使效果变差 | 旧数据包含过时的对手策略 | 重新标注历史动作或按时间近因加权 |
+| 共享奖励下分不清各自贡献 | 信用分配（Credit assignment）模糊 | 引入 COMA 基线或设计分智能体奖励塑形 |
+| 自博弈陷入循环僵局 | 出现克制循环（Dominance cycle） | 采用引入多样化对手的联赛博弈（League play） |
+| 域随机化策略过于保守 | 随机化幅度过大 | 将范围贴合真实物理分布 |
+| 域随机化完全不起作用 | 随机化选错了敏感参数 | 先对真实机器人做系统辨识剖析 |
+| 学生策略无法追上教师策略 | 教师策略泄露了不可观测的特权信息 | 确保教师行为可仅由学生观测实现 |
+| 策略在实机上损坏硬件 | 缺少安全包络限制 | 在外部强制施加速率、力矩与关节限位 |
 
-## Abbreviations
+## 缩写词表
 type: glossary
 from: phases/09-reinforcement-learning/10-multi-agent-rl/docs/en.md, phases/09-reinforcement-learning/11-sim-to-real-transfer/docs/en.md, phases/12-multimodal-ai/21-embodied-vlas-openvla-pi0-groot/docs/en.md
 
-- **CTDE**: Centralized training, decentralized execution.
-- **IPPO**: Independent PPO. Each agent runs PPO alone.
-- **COMA**: counterfactual multi-agent. Isolates my contribution.
-- **DR**: domain randomization. Random sim parameters in training.
-- **SI**: system identification. Measure the real robot, fit the sim.
-- **ADR**: Automatic Domain Randomization. Widens DR as the policy improves.
-- **VLA**: vision-language-action. Image and instruction in, actions out.
-- **FAST**: Frequency-domain Action Sequence Tokenizer. DCT, then quantize.
+- **CTDE**: 集中训练、分散执行（Centralized Training, Decentralized Execution）。
+- **IPPO**: 独立 PPO，每个智能体单独运行 PPO。
+- **COMA**: 反事实多智能体算法，用于分离单个智能体的边际贡献。
+- **DR**: 域随机化（Domain Randomization），训练期随机扰动仿真物理参数。
+- **SI**: 系统辨识（System Identification），实测真实机器人参数以校准仿真器。
+- **ADR**: 自动域随机化，随策略能力提升逐步扩宽 DR 参数范围。
+- **VLA**: 视觉-语言-动作模型，输入图像与指令，直接输出动作。
+- **FAST**: 频域动作序列分词器，先做离散余弦变换（DCT）再量化。
 
-## Rules of thumb
+## 经验法则
 type: tips
 from: phases/16-multi-agent-and-swarms/20-marl-maddpg-qmix-mappo/docs/en.md, phases/09-reinforcement-learning/10-multi-agent-rl/docs/en.md, phases/09-reinforcement-learning/11-sim-to-real-transfer/docs/en.md, phases/12-multimodal-ai/21-embodied-vlas-openvla-pi0-groot/docs/en.md
 
-- Start with MAPPO for cooperative MARL.
-- Use independent Q only for loosely-coupled tasks.
-- Use self-play for zero-sum games. Use league play for strategy cycles.
-- Log the observation and action stream of every agent.
-- Test on a held-out sim variant before you deploy.
-- Flag a DR range wider than 3× the measured real variability.
-- Close a VLA domain gap with LoRA on 100-1000 task demos.
+- 合作型多智能体强化学习默认从 MAPPO 起步。
+- 仅在智能体之间耦合很松散的任务中使用独立 Q 学习。
+- 零和博弈用自博弈，遇到策略循环克制时改用联赛博弈。
+- 记录每个智能体的观测流与动作流日志以便回溯。
+- 部署前先在未见过的留出仿真变体上验证策略。
+- 当 DR 随机化范围超过实测真实波动的 3× 时应触发告警。
+- 可用 100-1000 条任务演示对 VLA 进行 LoRA 微调，以弥合领域差距。
 
-## Questions
+## 常见问题
 type: qa
 from: phases/09-reinforcement-learning/10-multi-agent-rl/docs/en.md, phases/16-multi-agent-and-swarms/20-marl-maddpg-qmix-mappo/docs/en.md, phases/09-reinforcement-learning/11-sim-to-real-transfer/docs/en.md, phases/12-multimodal-ai/21-embodied-vlas-openvla-pi0-groot/docs/en.md
 
-- **Where does independent Q fail?** On tightly-coupled tasks, where one agent must wait.
-- **Why does QMIX allow local argmax?** The mixer is monotonic in each per-agent Q.
-- **What does narrow training do?** Slip 0.0 only drops hard as soon as real slip is above 0.
-- **Why co-fine-tune a VLA?** Robot-only models fail on new instructions.
-- **Why the GR00T split?** Slow planning does not block fast control.
+- **独立 Q 学习会在哪里失效？** 在强耦合任务中（例如必须由一方等待另一方协同通行时）。
+- **为什么 QMIX 允许每个智能体独立做局部 argmax？** 因为混合网络对每个智能体的单智能体 Q 值保持单调递增。
+- **过窄的仿真训练会导致什么后果？** 仅在 0.0 滑移下训练的策略，一旦真实滑移略大于 0 性能便会骤降。
+- **为什么要对 VLA 做联合微调？** 只用机器人数据微调会丢失泛化能力，遇到新指令即失效。
+- **为什么 GR00T 要拆分成双系统？** 让慢速的高层规划不会阻塞底层的快速高频控制。

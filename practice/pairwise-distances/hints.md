@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Compute the squared norm of each row first. For `A` this is a vector of shape `(N,)`. For `B` it is a vector of shape `(M,)`.
+先计算每一行的平方范数。对 `A` 来说是形状为 `(N,)` 的向量，对 `B` 来说是形状为 `(M,)` 的向量。
 
-## Hint 2
+## 提示 2
 
-Reshape the two norm vectors to `(N, 1)` and `(1, M)`. Their sum broadcasts to `(N, M)`. The matrix `A @ B.T` has shape `(N, M)` and holds every dot product $a_i \cdot b_j$.
+将这两个范数向量重塑为 `(N, 1)` 和 `(1, M)`，它们相加时会广播成 `(N, M)`。矩阵 `A @ B.T` 的形状为 `(N, M)`，保存了所有点积 $a_i \cdot b_j$。
 
-## Hint 3
+## 提示 3
 
-Rounding error can make a squared distance such as `-1e-7`. The square root of a negative number is NaN. Use `np.maximum(sq, 0.0)` before `np.sqrt`.
+舍入误差可能会产生类似 `-1e-7` 的平方距离，而负数的平方根是 NaN。调用 `np.sqrt` 之前先使用 `np.maximum(sq, 0.0)`。
 
-## Hint 4
+## 提示 4
 
-For cosine, divide the dot products by the outer product of the row norms. Where that product is 0, return 0. Replace the zero denominators with 1 before the division, then put 0 in those places with `np.where`.
+计算余弦相似度时，将点积矩阵除以行范数的外积。当分母乘积为 0 时应返回 0：先在除法前将零分母替换为 1，再用 `np.where` 将对应位置置为 0。

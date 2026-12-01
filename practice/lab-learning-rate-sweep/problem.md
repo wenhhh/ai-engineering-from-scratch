@@ -1,48 +1,48 @@
-The learning rate decides if gradient descent converges, crawls or blows up. A rate sweep is the first experiment on any new model: train with each rate, keep the final loss, and pick the rate. In this lab you run the sweep on a small linear regression and compare the result with the bound that theory gives.
+学习率决定了梯度下降是收敛、龟速爬行还是直接发散爆炸。学习率扫描是对任何新模型做的第一个实验：用每个学习率各自训练，记录最终损失，再挑选合适的学习率。在这个实验中，你将在一个小型线性回归上运行学习率扫描，并将实验结果与理论给出的稳定上界做对比。
 
-`support.py` gives the data, the grid of rates and the trainer. `make_regression(seed)` returns `X` of shape `(64, 4)` and `y` of shape `(64,)`. `train(X, y, lr, steps)` runs full batch gradient descent on the mean squared error from $w = 0$. It returns the loss before each step and after the last step, an array of `steps + 1` values. When the loss passes `1e10`, the trainer stops and fills the rest of the curve with `inf`.
+`support.py` 提供了数据、学习率网格和训练器。`make_regression(seed)` 返回形状为 `(64, 4)` 的 `X` 与形状为 `(64,)` 的 `y`。`train(X, y, lr, steps)` 从 $w = 0$ 开始在均方误差上执行全批量梯度下降，返回包含每一步之前及最后一步之后损失的数组，共 `steps + 1` 个值。当损失超过 `1e10` 时，训练器会停止并用 `inf` 填充曲线的剩余部分。
 
 ## Task
 
-Write five helper functions and `answers()`.
+编写五个辅助函数和 `answers()`。
 
-1. `run_sweep(X, y, lrs, steps=STEPS)` returns a float array of shape `(len(lrs), steps + 1)`. Row $i$ is `train(X, y, lrs[i], steps)`.
-2. `is_diverged(losses)` returns `True` when the final loss is not finite or is larger than the first loss. Otherwise it returns `False`.
-3. `best_lr(lrs, curves)` returns the rate with the lowest final loss among the runs that did not diverge. If two runs have the same final loss, return the smaller rate. If every run diverged, return `None`.
-4. `smallest_diverging_lr(lrs, curves)` returns the smallest rate, by value, whose run diverged. If no run diverged, return `None`.
-5. `stability_bound(X)` returns $2 / \lambda_{max}$, where $\lambda_{max}$ is the largest eigenvalue of the Hessian $H = \frac{2}{n} X^T X$ of the mean squared error.
+1. `run_sweep(X, y, lrs, steps=STEPS)` 返回形状为 `(len(lrs), steps + 1)` 的浮点数组，第 $i$ 行是 `train(X, y, lrs[i], steps)`。
+2. `is_diverged(losses)` 在最终损失不是有限数或大于初始损失时返回 `True`，否则返回 `False`。
+3. `best_lr(lrs, curves)` 在所有未发散的运行中返回最终损失最低的学习率。如果两个学习率的最终损失相同，返回较小的学习率；如果全部发散，返回 `None`。
+4. `smallest_diverging_lr(lrs, curves)` 按数值大小返回发生发散的最小学习率；如果没有运行发散，返回 `None`。
+5. `stability_bound(X)` 返回 $2 / \lambda_{max}$，其中 $\lambda_{max}$ 是均方误差的海森矩阵 $H = \frac{2}{n} X^T X$ 的最大特征值。
 
-Then do the experiment in `answers()`.
+随后在 `answers()` 中完成实验：
 
-1. Make the data with `make_regression(seed=0)`.
-2. Change the learning rate over `LEARNING_RATES`. Train each rate for `STEPS` steps.
-3. Measure the final loss of each run. Report the best rate as `best_lr` and its final loss as `best_final_loss`.
-4. Report the smallest rate that diverged as `smallest_diverging_lr`.
-5. Compute the theory bound on the same `X`. Report it as `stability_bound`.
+1. 使用 `make_regression(seed=0)` 生成数据。
+2. 在 `LEARNING_RATES` 上扫描学习率，每个学习率训练 `STEPS` 步。
+3. 测量每次运行的最终损失，将最优学习率报告为 `best_lr`，将其最终损失报告为 `best_final_loss`。
+4. 将发生发散的最小学习率报告为 `smallest_diverging_lr`。
+5. 在同一 `X` 上计算理论稳定上界，并报告为 `stability_bound`。
 
 ## Input and output
 
-| Name | Type | Shape | Meaning |
+| 名称 | 类型 | 形状 | 含义 |
 |---|---|---|---|
-| `X` | float array | `(n, d)` | the inputs, one row for each example |
-| `y` | float array | `(n,)` | the targets |
-| `lrs` | list of floats | `(k,)` | the learning rates, in any order |
-| `steps` | int | scalar | the number of gradient steps |
-| `losses` | float array | `(steps + 1,)` | one loss curve |
-| `curves` | float array | `(k, steps + 1)` | one loss curve for each rate, in the order of `lrs` |
+| `X` | 浮点数组 | `(n, d)` | 输入特征，每行一个样本 |
+| `y` | 浮点数组 | `(n,)` | 目标值 |
+| `lrs` | 浮点数列表 | `(k,)` | 按任意顺序排列的学习率 |
+| `steps` | 整数 | 标量 | 梯度步数 |
+| `losses` | 浮点数组 | `(steps + 1,)` | 单条损失曲线 |
+| `curves` | 浮点数组 | `(k, steps + 1)` | 按 `lrs` 顺序排列的各学习率损失曲线 |
 
-- `run_sweep` returns a float array of shape `(k, steps + 1)`.
-- `is_diverged` returns a bool.
-- `best_lr` and `smallest_diverging_lr` return one element of `lrs` or `None`.
-- `stability_bound` returns a float.
-- `answers()` returns a dict with the four keys above. Each value is a Python `float`.
+- `run_sweep` 返回形状为 `(k, steps + 1)` 的浮点数组。
+- `is_diverged` 返回布尔值。
+- `best_lr` 和 `smallest_diverging_lr` 返回 `lrs` 中的一个元素或 `None`。
+- `stability_bound` 返回浮点数。
+- `answers()` 返回包含上述四个键的字典，每个值都是 Python `float`。
 
 ## Constraints
 
-- A curve can hold `inf` or `nan`.
-- Do not change the input arrays.
-- Do not round the answers. The checks accept a relative difference of `1e-6` from the reference run.
-- Use numpy and the standard library only.
+- 损失曲线中可能包含 `inf` 或 `nan`。
+- 不要原地修改输入数组。
+- 不要对答案做四舍五入。校验接受与参考运行结果之间 `1e-6` 的相对误差。
+- 仅使用 NumPy 和标准库。
 
 ## Examples
 

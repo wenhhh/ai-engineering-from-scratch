@@ -1,8 +1,8 @@
 {
   "id": "layer-norm-rms-norm",
-  "title": "LayerNorm and RMSNorm",
+  "title": "LayerNorm 与 RMSNorm",
   "kind": "implement",
-  "summary": "LayerNorm with gamma and beta and RMSNorm with a weight, both over the last axis, with eps inside the square root.",
+  "summary": "对最后一个轴计算带 gamma 和 beta 的 LayerNorm 与带权重的 RMSNorm，并将 eps 放在平方根内部。",
   "difficulty": "easy",
   "tags": ["layer-norm", "rms-norm", "normalization", "transformers"],
   "lesson": "phases/07-transformers-deep-dive/05-full-transformer",

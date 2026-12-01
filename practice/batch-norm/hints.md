@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Every statistic is over the batch axis. Use `axis=0`. The mean and the variance then have shape `(D,)` and broadcast against `(N, D)`.
+所有统计量都是沿批次轴计算的。使用 `axis=0`，这样均值和方差的形状为 `(D,)`，可以直接与 `(N, D)` 广播运算。
 
-## Hint 2
+## 提示 2
 
-Keep $\hat{x}$, $1 / \sqrt{\sigma^2 + \epsilon}$ and `gamma` in the cache. The backward pass needs all three.
+在 `cache` 中保存 $\hat{x}$、$1 / \sqrt{\sigma^2 + \epsilon}$ 和 `gamma`。反向传播需要用到这三者。
 
-## Hint 3
+## 提示 3
 
-`dbeta` is the sum of `grad_output` over the batch axis. `dgamma` is the sum of `grad_output * x_hat` over the batch axis. The gradient with respect to $\hat{x}$ is `grad_output * gamma`.
+`dbeta` 是 `grad_output` 沿批次轴的求和。`dgamma` 是 `grad_output * x_hat` 沿批次轴的求和。损失对 $\hat{x}$ 的梯度为 `grad_output * gamma`。
 
-## Hint 4
+## 提示 4
 
-Each $x_{ij}$ changes $\hat{x}_{ij}$ directly and also changes $\mu_j$ and $\sigma^2_j$. With $g = \partial L / \partial \hat{x}$ and $s = 1 / \sqrt{\sigma^2 + \epsilon}$, the full result is $dx = \frac{s}{N} \left( N g - \sum_i g - \hat{x} \sum_i g \hat{x} \right)$, where each sum is over the batch axis.
+每个 $x_{ij}$ 既直接影响 $\hat{x}_{ij}$，也会影响 $\mu_j$ 和 $\sigma^2_j$。记 $g = \partial L / \partial \hat{x}$、$s = 1 / \sqrt{\sigma^2 + \epsilon}$，完整结果为 $dx = \frac{s}{N} \left( N g - \sum_i g - \hat{x} \sum_i g \hat{x} \right)$，其中每个求和都沿批次轴进行。

@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-`np.arange(T) / (T - 1)` goes from 0 to 1 in equal steps. Scale and shift it to get the betas. `np.cumprod` gives the running product for $\bar{\alpha}$.
+`np.arange(T) / (T - 1)` 会生成从 0 到 1 等步长的数组，将其缩放和平移即可得到 `betas`。使用 `np.cumprod` 可以计算 $\bar{\alpha}$ 的累积乘积。
 
-## Hint 2
+## 提示 2
 
-For an int `t`, `alpha_bars[t]` is a scalar and broadcasts over any shape. For an array `t`, `alpha_bars[t]` has shape `(B,)`. Reshape it to `(B, 1, ...)` with one 1 for each axis of `x0` after the first.
+当 `t` 为整数时，`alpha_bars[t]` 是标量，可对任意形状广播。当 `t` 为数组时，`alpha_bars[t]` 的形状为 `(B,)`，需要把它重塑为 `(B, 1, ...)`，即在第一维之后为 `x0` 的每个轴各补一个 1。
 
-## Hint 3
+## 提示 3
 
-The posterior needs $\bar{\alpha}_{t-1}$. Build an array of the previous values with a 1 in front: `[1, alpha_bars[0], ..., alpha_bars[T-2]]`. Then index it with `t` like the other arrays.
+后验分布需要用到 $\bar{\alpha}_{t-1}$。在前面拼接一个 1 构造前一步数组：`[1, alpha_bars[0], ..., alpha_bars[T-2]]`，随后就可以像其他数组一样直接用 `t` 索引它。
 
-## Hint 4
+## 提示 4
 
-At $t = 0$ the previous value is 1, so the coefficient of $x_t$ is 0 and the coefficient of $x_0$ is $\beta_0 / (1 - \bar{\alpha}_0) = 1$. Python reads `alpha_bars[-1]` as the last step, so a plain `t - 1` index gives a wrong answer at $t = 0$.
+在 $t = 0$ 时前一步的值为 1，因此 $x_t$ 的系数为 0，$x_0$ 的系数为 $\beta_0 / (1 - \bar{\alpha}_0) = 1$。Python 会把 `alpha_bars[-1]` 读作最后一步，直接用 `t - 1` 索引会在 $t = 0$ 时出错。

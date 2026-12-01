@@ -1,13 +1,13 @@
-## What the sweep shows
+## 扫描结果说明了什么
 
-Degrees 1 and 2 have a bias squared above 0.42. A line cannot follow the sine. From degree 3 the bias drops, and at degree 5 it is 0.0022. Degree 5 has the lowest test error, 0.302. From degree 9 the variance grows fast: at degree 12 it is 27.7. With 30 points, a degree 12 polynomial follows the noise of each training set and swings far between the training points.
+1 次和 2 次多项式的偏差平方都在 0.42 以上——直线无法贴合正弦曲线。从 3 次开始偏差迅速下降，到 5 次时降至 0.0022。5 次多项式取得了最低的测试误差 0.302。从 9 次开始方差急剧膨胀，到 12 次时达到 27.7。仅有 30 个样本点时，12 次多项式会去拟合每个训练集的噪声，并在训练点之间剧烈震荡。
 
-The crossover is at degree 4. The best degree is one step past the crossover, where the bias has fallen and the variance is still small.
+交叉点出现在 4 次，而最佳次数正好在交叉点之后一步——此时偏差已经降下来，方差仍然较小。
 
-## Why the identity is exact
+## 为什么恒等式是精确成立的
 
-For each test point, $\frac{1}{B} \sum_b (p_b - f)^2 = (\bar p - f)^2 + \frac{1}{B} \sum_b (p_b - \bar p)^2$. The cross term sums to 0 because the deviations from the mean sum to 0. This only holds when the variance divides by $B$. With $B - 1$, the parts do not add up to the error.
+对于每个测试点，$\frac{1}{B} \sum_b (p_b - f)^2 = (\bar p - f)^2 + \frac{1}{B} \sum_b (p_b - \bar p)^2$。交叉项求和为 0，因为各预测值对均值的偏差之和为 0。这一关系仅在方差除以 $B$ 时才严格成立；若除以 $B - 1$，各项加起来就不等于总误差。
 
-## Where this goes next
+## 下一步学习
 
-The same tradeoff controls regularization, the size of a neural network and early stopping. The regularization lesson adds a penalty that lowers the variance and raises the bias, and you can run this sweep again to see the curve move.
+同样的权衡支配着正则化、神经网络规模以及早停策略。正则化课程会添加一个降低方差、增大偏差的惩罚项，你可以重新运行这一扫描，观察曲线如何移动。

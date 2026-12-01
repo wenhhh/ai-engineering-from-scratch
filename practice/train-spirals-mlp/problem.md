@@ -1,38 +1,38 @@
-Two spirals that wind around each other are a hard test for a small classifier. No straight line and no simple curve splits them. In this task you train a network with two tanh hidden layers on mini-batches with Adam. The checks then measure it on new points that your code never sees.
+互相缠绕的双螺旋是对小型分类器的一大考验：没有任何一条直线或简单曲线能够把它们分开。在本任务中，你需要用小批量（mini-batch）和 Adam 优化器训练一个带有两层 tanh 隐藏层的网络，随后测试检查会在你的代码从未见过的新点上评估它。
 
 ## Task
 
-Write two functions.
+编写两个函数。
 
-1. `train(X, y, rng)` trains a network and returns the trained model.
-2. `predict(model, X)` returns the label 0 or 1 for each row of `X`.
+1. `train(X, y, rng)` 训练网络并返回训练好的模型。
+2. `predict(model, X)` 返回 `X` 中每一行对应的类别标签 0 或 1。
 
-The data comes from `make_spirals(n, rng)` in `support.py`. Arm $k \in \{0, 1\}$ is the curve $r(t) = 3t / (4\pi)$ at the angle $t + k\pi$, for $t$ from 0 to $4\pi$, so each arm makes two turns. Each point has Gaussian noise with standard deviation 0.08. The first half of the rows has label 0 and the second half has label 1.
+数据由 `support.py` 中的 `make_spirals(n, rng)` 生成。第 $k \in \{0, 1\}$ 条螺旋臂是以极径 $r(t) = 3t / (4\pi)$、极角 $t + k\pi$（$t$ 从 0 到 $4\pi$）绘出的曲线，因此每条螺旋臂各自绕行两圈。每个点带有标准差为 0.08 的高斯噪声，前一半样本标签为 0，后一半标签为 1。
 
-Use the layers of the lesson: `Linear(2, 24)`, `Tanh`, `Linear(24, 24)`, `Tanh`, `Linear(24, 1)` and a sigmoid output with the binary cross-entropy loss. Train with mini-batches and Adam. The rows of `X` are sorted by label, so take each mini-batch from a shuffled order of the rows. The label is 1 when the output probability is at least 0.5.
+使用对应课程的网络结构：`Linear(2, 24)`、`Tanh`、`Linear(24, 24)`、`Tanh`、`Linear(24, 1)`，加上 Sigmoid 输出和二元交叉熵损失。使用小批量和 Adam 进行训练。由于 `X` 的行按标签排过序，每次取小批量前请先对行顺序进行随机打乱。输出概率大于或等于 0.5 时预测标签为 1。
 
-During training, call `report(step, loss)` from `practice_check` once for each update step. The first step is 0. The page draws these values as a live loss curve, and the checks count them.
+训练期间，每执行一步更新调用一次 `practice_check` 中的 `report(step, loss)`，步数从 0 开始。网页端会将这些数值绘制成实时损失曲线，测试检查也会统计调用次数。
 
 ## Input and output
 
-| Name | Type | Shape | Meaning |
+| 名称 | 类型 | 形状 | 含义 |
 |---|---|---|---|
-| `X` | float array | `(N, 2)` | the training points |
-| `y` | int array | `(N,)` | the label of each point, 0 or 1 |
-| `rng` | `np.random.Generator` | | the only source of random numbers |
-| `model` | any | | the value that `train` returns |
+| `X` | float array | `(N, 2)` | 训练样本点 |
+| `y` | int array | `(N,)` | 每个点的标签，取 0 或 1 |
+| `rng` | `np.random.Generator` | | 唯一允许使用的随机数源 |
+| `model` | any | | `train` 的返回值 |
 
-- `train` returns the model. The model can be any Python value, for example a list of weight arrays.
-- `predict` returns an int array of shape `(M,)` for an input of shape `(M, 2)`.
+- `train` 返回训练好的模型，可以是任意 Python 对象（例如权重数组列表）。
+- `predict` 对形状为 `(M, 2)` 的输入返回形状为 `(M,)` 的整数数组。
 
 ## Constraints
 
-- Budget: at most 1500 update steps, so at most 1500 calls to `report`.
-- Target: accuracy of at least 0.95 on a held-out set of 2000 points made with a seed that this page does not give.
-- Take every random number from `rng`, also the shuffle order. The same seed must give the same model.
-- Do not change `X` or `y`.
-- `predict` must work for one point, shape `(1, 2)`.
-- Use numpy only. One full submit has a limit of 25 seconds.
+- 步数预算：最多 1500 次更新，因此最多调用 1500 次 `report`。
+- 目标指标：在由本页面未公开种子生成的 2000 个留出点上，准确率至少达到 0.95。
+- 所有随机数（包括打乱顺序）都必须取自 `rng`，相同种子必须产出相同模型。
+- 不要修改 `X` 或 `y`。
+- `predict` 必须能处理单个样本点，即形状为 `(1, 2)` 的输入。
+- 仅使用 numpy。单次完整提交限时 25 秒。
 
 ## Examples
 
@@ -46,4 +46,4 @@ predict(model, np.array([[0.75, 0.0], [-0.75, 0.0]]))
 [1 0]
 ```
 
-At radius 0.75 the parameter is $t = \pi$. Arm 0 is at the angle $\pi$ and arm 1 is at the angle $2\pi$, so the point $(0.75, 0)$ is on arm 1. The reference uses mini-batches of 64 and the Adam learning rate 0.01. It reaches a training accuracy of 1.0 on these 400 points. Its first reported loss is 0.7103 and its last is 0.0163, after 1500 steps.
+在半径 0.75 处参数 $t = \pi$。第 0 条螺旋臂位于角度 $\pi$，第 1 条螺旋臂位于角度 $2\pi$，因此点 $(0.75, 0)$ 落在第 1 条螺旋臂上。参考实现采用批大小 64、学习率为 0.01 的 Adam，在这 400 个点上达到 1.0 的训练准确率；首次上报的损失为 0.7103，1500 步后的最终损失为 0.0163。

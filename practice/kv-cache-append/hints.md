@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Allocate two zero arrays in `__init__`, one of shape `(max_len, d_k)` and one of shape `(max_len, d_v)`. Keep a counter of the stored steps.
+在 `__init__` 中预分配两个全零数组，形状分别为 `(max_len, d_k)` 和 `(max_len, d_v)`，并维护一个记录已存步数的计数器。
 
-## Hint 2
+## 提示 2
 
-`np.atleast_2d` turns a 1D step into an array with one row. Then every append has `n` rows.
+`np.atleast_2d` 可以把一维单步输入变成只有一行的二维数组。这样每次追加都可以统一按 `n` 行处理。
 
-## Hint 3
+## 提示 3
 
-Do all the checks before you write anything. Raise `ValueError` first, then copy the rows into the arrays, then add `n` to the counter.
+在写入任何数据之前先完成所有校验：先检查并抛出 `ValueError`，再将行复制到预分配数组中，最后把计数器加上 `n`。
 
-## Hint 4
+## 提示 4
 
-`keys()` and `values()` return only the first `len(cache)` rows. The other rows are zeros, and attention over them gives wrong weights. `decode_step` is one row of scaled dot-product attention with the stable softmax.
+`keys()` 和 `values()` 只应返回前 `len(cache)` 行；其余预分配行全是 0，若参与注意力计算会给出错误的权重。`decode_step` 本质上就是单行使用稳定 softmax 的缩放点积注意力。

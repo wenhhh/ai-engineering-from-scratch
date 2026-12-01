@@ -1,176 +1,176 @@
 ---
 id: pretraining-data
-title: Pre-Training Data Pipelines
+title: 预训练数据流水线
 code: PP
-subtitle: Clean, dedup, download, tokenize, shard and window a pretraining corpus. Python from the lessons.
+subtitle: 清洗、去重、下载、分词、分片并滑窗构建预训练语料库，附课程 Python 实现。
 hue: 28
 sources: phases/10-llms-from-scratch/03-data-pipelines, phases/19-capstone-projects/31-tokenized-dataset-sliding-window, phases/19-capstone-projects/42-large-corpus-downloader, phases/19-capstone-projects/43-hdf5-tokenized-corpus
 source_hash: 4e29cc278516394f
 ---
 
-## Tasks
+## 核心任务
 type: task-table
 from: phases/10-llms-from-scratch/03-data-pipelines/code/main.py, phases/19-capstone-projects/31-tokenized-dataset-sliding-window/code/main.py, phases/19-capstone-projects/42-large-corpus-downloader/code, phases/19-capstone-projects/43-hdf5-tokenized-corpus/code
 
-| Task | Code |
+| 任务 | 代码 |
 |---|---|
-| Run a lesson demo | `python3 code/main.py` |
-| Run the tests | `python3 -m unittest discover code/tests -v` |
-| Drop near duplicates | `deduplicate(filtered_docs, threshold=0.8)` |
-| Pack ids into sequences | `pack_sequences(token_ids, seq_length, pad_id=0)` |
-| Download one shard | `process_shard(plan, downloader, dedup, manifest)` |
-| Write HDF5 shards | `pipeline.write_corpus(shards)` |
-| Check shard hashes | `validate_corpus(entries)` |
-| Read a token range | `store.get_slice(start, stop)` |
+| 运行课程演示 | `python3 code/main.py` |
+| 运行单元测试 | `python3 -m unittest discover code/tests -v` |
+| 去除近似重复文档 | `deduplicate(filtered_docs, threshold=0.8)` |
+| 将词元 ID 打包为定长序列 | `pack_sequences(token_ids, seq_length, pad_id=0)` |
+| 下载并处理单个分片 | `process_shard(plan, downloader, dedup, manifest)` |
+| 写入 HDF5 分片文件 | `pipeline.write_corpus(shards)` |
+| 校验分片哈希完整性 | `validate_corpus(entries)` |
+| 读取指定范围词元切片 | `store.get_slice(start, stop)` |
 
-## Corpus to batch
+## 从语料到训练批次
 type: architecture
 from: phases/19-capstone-projects/42-large-corpus-downloader/docs/en.md, phases/19-capstone-projects/43-hdf5-tokenized-corpus/docs/en.md
 
 ```arch
-node | url | 1,1 | Shard URLs | ShardPlanner | client
-node | dl | 2,1 | StreamingDownloader | Range resume | process
-node | zst | 3,1 | ZstdDocIterator | one doc per line | process
-node | dedup | 4,1 | Dedup | MinHasher + LSHIndex | process
-node | man | 4,2 | manifest.json | shard sha256 | store
-node | h5 | 3,2 | HDF5ShardWriter | one .h5 per shard | store
-node | store | 2,2 | MmapTokenStore | swmr reads | store
+node | url | 1,1 | 分片 URL | ShardPlanner | client
+node | dl | 2,1 | StreamingDownloader | Range 断点续传 | process
+node | zst | 3,1 | ZstdDocIterator | 每行一篇文档 | process
+node | dedup | 4,1 | 去重器 | MinHasher + LSHIndex | process
+node | man | 4,2 | manifest.json | 分片 sha256 | store
+node | h5 | 3,2 | HDF5ShardWriter | 每分片一个 .h5 | store
+node | store | 2,2 | MmapTokenStore | swmr 读取 | store
 node | win | 1,2 | SlidingWindowDataloader | input, target | gpu
 edge | url | dl | GET
-edge | dl | zst | bytes
-edge | zst | dedup | docs
-edge | dedup | man | verdicts
-edge | man | h5 | JSONL shards
+edge | dl | zst | 字节流
+edge | zst | dedup | 文档
+edge | dedup | man | 判定
+edge | man | h5 | JSONL 分片
 edge | h5 | store | shards.json
 edge | store | win | get_slice
 ```
 
-## Clean and filter
+## 清洗与质量过滤
 type: annotated-code
 lang: python
 from: phases/10-llms-from-scratch/03-data-pipelines/code/main.py, phases/10-llms-from-scratch/03-data-pipelines/docs/en.md
 
 ```python
 def clean_text(text):
-    text = re.sub(r"<[^>]+>", "", text)  # strip HTML tags
-    text = re.sub(r"http\S+", "", text)  # drop URLs
-    text = re.sub(r"[^\x20-\x7E\n]", "", text)  # printable ASCII only
-    text = re.sub(r"\n{3,}", "\n\n", text)  # collapse blank lines
-    text = re.sub(r" {2,}", " ", text)  # collapse spaces
+    text = re.sub(r"<[^>]+>", "", text)  # 剥离 HTML 标签
+    text = re.sub(r"http\S+", "", text)  # 移除 URL 链接
+    text = re.sub(r"[^\x20-\x7E\n]", "", text)  # 仅保留可打印 ASCII 字符
+    text = re.sub(r"\n{3,}", "\n\n", text)  # 合并多余空行
+    text = re.sub(r" {2,}", " ", text)  # 合并连续空格
     return text.strip()
 
 def quality_filter(text, min_words=50, max_ratio_caps=0.3, max_ratio_special=0.1):
-    ...  # False for stubs, ALL CAPS spam, symbol noise
+    ...  # 过滤过短残页、全大写垃圾文本与符号噪声
 ```
 
-## Cleaning stages
+## 清洗流水线阶段
 type: flow
 from: phases/10-llms-from-scratch/03-data-pipelines/docs/en.md
 
-1. **HTML strip**: keep only the visible text.
-2. **Language detection**: fastText lid.176.bin. Below 0.8 confidence is not clean English.
-3. **Quality filter**: high perplexity against a Wikipedia model means spam.
-4. **Deduplication**: MinHash plus LSH. Remove one copy above 0.8 Jaccard.
-5. **PII removal**: regex for structured PII, NER models for names.
-6. **Tokenize and pack**: append `tokenizer.eos_id` after each document.
+1. **剥离 HTML**: 仅保留页面上的可见正文文本。
+2. **语言识别**: 使用 fastText lid.176.bin，置信度低于 0.8 不视为纯净英文。
+3. **质量过滤**: 相对维基百科语言模型困惑度过高通常属于垃圾文本。
+4. **模糊去重**: MinHash 加 LSH，Jaccard 相似度高于 0.8 时保留一份副本。
+5. **隐私脱敏**: 结构化 PII 用正则匹配，人名等实体用 NER 模型识别。
+6. **分词与打包**: 在每篇文档末尾追加 `tokenizer.eos_id` 并拼接打包。
 
-## Sliding window dataset
+## 滑动窗口数据集
 type: annotated-code
 lang: python
 from: phases/19-capstone-projects/31-tokenized-dataset-sliding-window/code/main.py
 
 ```python
-ds = SlidingWindowDataset(ids, context_length=16, stride=8)  # stride None means context_length
-SlidingWindowDataset.count_windows(num_ids, context_length, stride)  # 1 + usable // stride
+ds = SlidingWindowDataset(ids, context_length=16, stride=8)  # stride 为 None 时等于 context_length
+SlidingWindowDataset.count_windows(num_ids, context_length, stride)  # 公式 1 + usable // stride
 x, y = ds[0]  # window[:-1], window[1:]
 loader = make_dataloader(ds, batch_size=4, base_seed=7, epoch=0)
-generator.manual_seed(base_seed + epoch)  # same seed, same order
+generator.manual_seed(base_seed + epoch)  # 同一种子保证相同采样顺序
 ```
 
-## Resume a download
+## 断点续传下载流程
 type: flow
 from: phases/19-capstone-projects/42-large-corpus-downloader/code/main.py, phases/19-capstone-projects/42-large-corpus-downloader/docs/en.md
 
-1. **StreamingDownloader**: reads `<shard_id>.partial.json` next to `<shard_id>.zst`.
-2. **_verify_partial**: file size must equal `verified_bytes`. The sha256 must equal `sha256_prefix_hex`.
-3. **Mismatch**: delete the shard and checkpoint. Restart from byte zero.
-4. **Match**: send `Range` as `bytes={resume_from}-` and open the shard in `ab` mode.
-5. **Response check**: status must be 206 with a matching `Content-Range`. Else do a full GET.
-6. **Each chunk**: `_write_checkpoint` with `os.replace`, then `out.write(buf)`.
+1. **StreamingDownloader**: 读取与 `<shard_id>.zst` 同目录的 `<shard_id>.partial.json`。
+2. **_verify_partial**: 校验文件大小等于 `verified_bytes`，且 sha256 匹配 `sha256_prefix_hex`。
+3. **校验失败**: 删除残留分片与检查点，从零字节重新下载。
+4. **校验成功**: 发送 `Range: bytes={resume_from}-` 请求头，并以 `ab` 模式打开分片。
+5. **响应检查**: 状态码必须为 206 且 `Content-Range` 匹配，否则回退完整 GET。
+6. **逐块落盘**: 先通过 `os.replace` 执行 `_write_checkpoint`，再执行 `out.write(buf)`。
 
-## Dedup and filter defaults
+## 去重与过滤默认参数
 type: defaults
 from: phases/10-llms-from-scratch/03-data-pipelines/code/main.py, phases/19-capstone-projects/42-large-corpus-downloader/code/main.py
 
-| Setting | Default | Note |
+| 设置 | 默认值 | 说明 |
 |---|---|---|
-| `min_words` | 50 | Stub pages fail |
-| `max_ratio_caps` | 0.3 | ALL CAPS spam fails |
-| `max_ratio_special` | 0.1 | Symbol noise fails |
-| `threshold` | 0.8 | Jaccard to drop a copy |
-| `num_hashes` | 128 | Signature length |
-| `bands` | 16 | Lesson 03. Lesson 42 uses `DEFAULT_BANDS = 32` |
-| `DEFAULT_SHINGLE_WIDTH` | 5 | Demo uses `shingle_width=3` |
-| `CHUNK_BYTES` | `1 << 16` | Download read size |
+| `min_words` | 50 | 过短残页将被过滤 |
+| `max_ratio_caps` | 0.3 | 全大写垃圾文本将被过滤 |
+| `max_ratio_special` | 0.1 | 符号噪声文本将被过滤 |
+| `threshold` | 0.8 | 判定并丢弃重复文档的 Jaccard 阈值 |
+| `num_hashes` | 128 | MinHash 签名长度 |
+| `bands` | 16 | 第 03 课默认值；第 42 课用 `DEFAULT_BANDS = 32` |
+| `DEFAULT_SHINGLE_WIDTH` | 5 | 演示中使用 `shingle_width=3` |
+| `CHUNK_BYTES` | `1 << 16` | 下载流式读取块大小 |
 
-## Storage defaults
+## 存储默认配置
 type: defaults
 from: phases/19-capstone-projects/43-hdf5-tokenized-corpus/code/main.py, phases/19-capstone-projects/43-hdf5-tokenized-corpus/docs/en.md
 
-| Setting | Default | Note |
+| 设置 | 默认值 | 说明 |
 |---|---|---|
-| `DEFAULT_CHUNK_SIZE` | 8192 | Demo uses `chunk_size=512` |
-| `DEFAULT_WINDOW_SIZE` | 64 | Reads `window_size + 1` tokens |
-| `BOUNDARY_TOKEN_ID` | 0 | Separator between documents |
-| `TOKEN_DTYPE` | `np.uint16` | Byte ids offset by one |
-| `maxshape` | `(None,)` | Resizable dataset |
-| `libver` | `"latest"` | Required on the writer for SWMR |
+| `DEFAULT_CHUNK_SIZE` | 8192 | 演示中使用 `chunk_size=512` |
+| `DEFAULT_WINDOW_SIZE` | 64 | 每次读取 `window_size + 1` 个词元 |
+| `BOUNDARY_TOKEN_ID` | 0 | 文档之间的边界分隔符 |
+| `TOKEN_DTYPE` | `np.uint16` | 字节 ID 整体偏移加 1 存储 |
+| `maxshape` | `(None,)` | 支持动态扩容的 HDF5 数据集 |
+| `libver` | `"latest"` | 启用 SWMR 并发读写的必需版本参数 |
 
-## Numbers and formulas
+## 核心数值与公式
 type: concepts
 from: phases/10-llms-from-scratch/03-data-pipelines/docs/en.md, phases/19-capstone-projects/31-tokenized-dataset-sliding-window/docs/en.md, phases/19-capstone-projects/42-large-corpus-downloader/docs/en.md, phases/19-capstone-projects/42-large-corpus-downloader/code/main.py
 
-- **Window count**: `max(0, 1 + (N - (T + 1)) // S)` for N ids, context T, stride S.
-- **Stride**: `T // 2` doubles the dataset. `1` grows it by a factor of `T`.
-- **LSH collision**: `1 - (1 - s^r)^b` with `k = b * r`.
-- **LSH threshold**: near `(1/b)^(1/r)`. For b=32, r=4 it is near s = 0.42.
-- **Compression**: English is about 3-4 characters per token.
-- **Sequence utilization**: below 90% means packing wastes compute.
-- **Dedup yield**: the Llama team removed approximately 38% of web data.
-- **Chinchilla**: scale parameters and tokens roughly equally.
+- **窗口总数**: 对 N 个词元、上下文 T 与步长 S，窗口数为 `max(0, 1 + (N - (T + 1)) // S)`。
+- **步长影响**: `T // 2` 使数据集翻倍；步长 `1` 则按 `T` 倍膨胀。
+- **LSH 碰撞率**: `1 - (1 - s^r)^b`，满足 `k = b * r`。
+- **LSH 阈值**: 约等于 `(1/b)^(1/r)`；当 b=32、r=4 时阈值约为 s = 0.42。
+- **分词压缩率**: 英文文本平均每词元约占 3-4 个字符。
+- **序列利用率**: 低于 90% 说明打包策略正在浪费算力。
+- **去重收益**: Llama 团队通过去重剔除了约 38% 的网页数据。
+- **Chinchilla 缩放**: 模型参数量与训练词元数应大致等比例同步扩展。
 
-## Troubleshooting
+## 故障排查
 type: troubleshooting
 from: phases/19-capstone-projects/42-large-corpus-downloader/docs/en.md, phases/19-capstone-projects/42-large-corpus-downloader/code/main.py, phases/19-capstone-projects/43-hdf5-tokenized-corpus/docs/en.md, phases/19-capstone-projects/31-tokenized-dataset-sliding-window/docs/en.md, phases/10-llms-from-scratch/03-data-pipelines/docs/en.md
 
-| Symptom | Cause | Fix |
+| 现象 | 原因 | 修复方法 |
 |---|---|---|
-| Resumed shard holds garbage | Offset and file differ | Check the sha256 prefix first |
-| Server ignores `Range` | Status is not 206 | Close it and do a full GET |
-| Duplicated suffix after power loss | Bytes written before checkpoint | Checkpoint first, then write |
-| Model learns to predict zero | Reader reads zero padding | Truncate at `token_count` |
-| "file is locked" | No `libver="latest"` or late SWMR | Create datasets, then set `swmr_mode` |
-| Throughput halves | Chunk does not match window | Chunk a multiple of `window_size` |
-| Runs diverge for no reason | No shuffle seed | Pass `base_seed` per epoch |
-| `ValueError` from `LSHIndex` | `bands` does not divide `num_hashes` | Pick bands that divide 128 |
+| 续传分片内容损坏 | 本地偏移量与远端文件不一致 | 先核验 sha256 前缀摘要 |
+| 服务器忽略 `Range` 请求头 | 返回状态码不是 206 | 关闭连接并回退完整 GET |
+| 断电恢复后末尾出现重复字节 | 先写文件再写检查点 | 务必先原子更新检查点再写入数据 |
+| 模型学到总是预测零 | 读取器读入了零填充区域 | 在 `token_count` 处截断读取 |
+| 报错 "file is locked" | 未设 `libver="latest"` 或过早开 SWMR | 先建好所有数据集再启用 `swmr_mode` |
+| 读取吞吐量减半 | HDF5 分块与窗口大小不对齐 | 将分块大小设为 `window_size` 的整数倍 |
+| 多次运行曲线莫名分叉 | 缺少洗牌随机种子 | 为每个 epoch 传入 `base_seed` |
+| `LSHIndex` 抛出 `ValueError` | `bands` 不能整除 `num_hashes` | 选用能整除 128 的 `bands` 数 |
 
-## Q&A
+## 常见问题
 type: qa
 from: phases/10-llms-from-scratch/03-data-pipelines/docs/en.md, phases/19-capstone-projects/31-tokenized-dataset-sliding-window/docs/en.md, phases/19-capstone-projects/42-large-corpus-downloader/docs/en.md, phases/19-capstone-projects/43-hdf5-tokenized-corpus/docs/en.md
 
-- **Why pack instead of pad?** Padding wastes compute on tokens that teach nothing.
-- **Why a block-diagonal mask?** Doc A tokens must not attend to Doc B tokens.
-- **What does the slicer do with a short tail?** It drops the last window.
-- **Why dedup before tokenization?** Tokenization is expensive. Do not pay it twice.
-- **Why tombstone duplicates?** The manifest keeps the link to the keeper.
-- **Why one HDF5 per source shard?** A crash loses at most one shard.
+- **为什么用打包（pack）而不是填充（pad）？** 填充词元不提供有效梯度，白白浪费训练算力。
+- **为什么需要块对角注意力掩码？** 防止文档 A 的词元注意到拼接在同一序列中的文档 B 词元。
+- **切片器如何处理末尾不足一窗的残段？** 直接丢弃最后一个不足窗口的尾巴。
+- **为什么要在分词前做去重？** 分词开销很大，不应为重复语料支付两遍算力。
+- **为什么用墓碑标记记录重复项？** manifest 可借此保留重复文档到保留副本的映射关系。
+- **为什么每个源分片对应一个 HDF5 文件？** 单分片崩溃最多只损失该分片本身，不会波及全局。
 
-## Tips
+## 实用提示
 type: tips
 from: phases/19-capstone-projects/42-large-corpus-downloader/docs/en.md, phases/19-capstone-projects/43-hdf5-tokenized-corpus/docs/en.md, phases/19-capstone-projects/31-tokenized-dataset-sliding-window/docs/en.md
 
-- Trainers read `shards.json`, not the directory listing.
-- Verify the manifest sha256 in `manifest.lock` before you trust shard rows.
-- Call `dataset.flush()` after each resize in SWMR mode.
-- Buffer tokens to chunk size, then resize. Never write one document at a time.
-- Most runs use a stride equal to the context length.
+- 训练器应读取 `shards.json` 清单，而不是直接遍历目录列表。
+- 采信分片记录前，先校验 `manifest.lock` 中的 manifest sha256。
+- 在 SWMR 模式下每次扩容数据集后都要调用 `dataset.flush()`。
+- 先在缓冲区攒够一个 chunk 大小再批量扩容写入，绝不逐篇写入。
+- 大多数预训练任务将滑动步长（stride）设为等于上下文长度。

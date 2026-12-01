@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Compare `rng.random(x.shape)` with `p`. The result is a bool array with the shape of `x`. An entry is kept when the random number is at least `p`.
+将 `rng.random(x.shape)` 与 `p` 比较，得到与 `x` 同形的布尔数组。随机数大于等于 `p` 时该元素被保留。
 
-## Hint 2
+## 提示 2
 
-Multiply `x` by the mask. numpy treats `True` as 1 and `False` as 0. Then divide by `1 - p`, not by `p`.
+用 `x` 乘以掩码，NumPy 会把 `True` 当作 1、把 `False` 当作 0。接着除以 `1 - p`，不要错除成 `p`。
 
-## Hint 3
+## 提示 3
 
-The backward pass applies the same operation to the gradient: the same mask and the same scale. Do not draw a new mask.
+反向传播对梯度施加完全相同的操作：使用同一个掩码与同一个缩放因子，不要重新生成掩码。
 
-## Hint 4
+## 提示 4
 
-In inference mode return early, before any call to `rng`. Use `x.copy()` so that the caller gets a new array.
+在推理模式下请在任何调用 `rng` 的代码之前提前返回，并使用 `x.copy()` 以确保调用方得到新数组。

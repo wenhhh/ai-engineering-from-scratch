@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Use `np.linalg.norm(X, axis=1, keepdims=True)` to get one norm for each row, with shape `(n, 1)`.
+使用 `np.linalg.norm(X, axis=1, keepdims=True)` 计算每一行的范数，得到形状为 `(n, 1)` 的结果。
 
-## Hint 2
+## 提示 2
 
-A zero norm gives a division by zero. Replace each zero norm with 1 before you divide. A zero row divided by 1 stays a zero row, so its scores are 0.
+零范数会导致除以零。做除法前先把每个零范数替换为 1。零向量除以 1 仍为零向量，因此其得分全部为 0。
 
-## Hint 3
+## 提示 3
 
-After you normalize both matrices, one matrix product gives all the scores. The shape of the result is `(n_queries, n_docs)`.
+将两个矩阵都归一化后，一次矩阵乘法就能算出所有分数。结果的形状为 `(n_queries, n_docs)`。
 
-## Hint 4
+## 提示 4
 
-Sort the negated scores with `np.argsort(..., axis=1, kind="stable")`. A stable sort keeps equal scores in index order, so the lower index comes first. Then keep the first `k` columns.
+使用 `np.argsort(..., axis=1, kind="stable")` 对取反后的分数排序。稳定排序在分数相同时会保持原有索引顺序，从而让较小的索引排在前面。最后保留前 `k` 列即可。

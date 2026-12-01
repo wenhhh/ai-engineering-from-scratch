@@ -1,39 +1,39 @@
-A vector search finds the documents whose embeddings point in the same direction as a query embedding. Cosine similarity measures that direction and ignores the length of the vectors. The retrieval step of a RAG system starts with this search.
+向量搜索旨在找出嵌入方向与查询嵌入一致的文档。余弦相似度衡量向量方向并忽略向量长度，RAG 系统的检索步骤正是从这一搜索开始的。
 
 ## Task
 
-Write three functions.
+编写三个函数。
 
-1. `normalize_rows(X)` returns a copy of `X` with each row divided by its L2 norm.
-2. `cosine_similarity_matrix(Q, D)` returns the cosine similarity of each query row against each document row.
-3. `top_k(Q, D, k)` returns, for each query, the indices of the `k` documents with the highest cosine similarity.
+1. `normalize_rows(X)` 返回 `X` 的副本，其中每一行都除以其自身的 L2 范数。
+2. `cosine_similarity_matrix(Q, D)` 返回每个查询行向量与每个文档行向量之间的余弦相似度。
+3. `top_k(Q, D, k)` 为每个查询返回余弦相似度最高的 `k` 篇文档的索引。
 
-The cosine similarity of vectors $q$ and $d$ is $\frac{q \cdot d}{\lVert q \rVert \, \lVert d \rVert}$.
+向量 $q$ 与 $d$ 的余弦相似度为 $\frac{q \cdot d}{\lVert q \rVert \, \lVert d \rVert}$。
 
-Zero vector rule: a row with norm 0 has no direction. `normalize_rows` leaves it as a row of zeros. Its cosine similarity with any vector is `0.0`.
+零向量规则：范数为 0 的行没有方向。`normalize_rows` 将其保留为全零行，它与任何向量的余弦相似度均为 `0.0`。
 
-Tie rule: `top_k` sorts the scores from high to low. When two documents have the same score, the document with the lower index comes first.
+平局规则：`top_k` 按分数从高到低排序。当两篇文档分数相同时，索引较小的文档排在前面。
 
 ## Input and output
 
-| Name | Type | Shape | Meaning |
+| 名称 | 类型 | 形状 | 含义 |
 |---|---|---|---|
-| `X` | float array | `(n, dim)` | any matrix of row vectors |
-| `Q` | float array | `(n_queries, dim)` | one query embedding in each row |
-| `D` | float array | `(n_docs, dim)` | one document embedding in each row |
-| `k` | int | scalar | the number of documents to return for each query |
+| `X` | 浮点数组 | `(n, dim)` | 任意行向量矩阵 |
+| `Q` | 浮点数组 | `(n_queries, dim)` | 每行一个查询嵌入 |
+| `D` | 浮点数组 | `(n_docs, dim)` | 每行一个文档嵌入 |
+| `k` | 整数 | 标量 | 每个查询返回的文档数量 |
 
-- `normalize_rows` returns a new float array of shape `(n, dim)`.
-- `cosine_similarity_matrix` returns a float array of shape `(n_queries, n_docs)`. Entry `(i, j)` is the score of query `i` against document `j`.
-- `top_k` returns an int array of shape `(n_queries, k)`. Row `i` holds document indices, best first.
+- `normalize_rows` 返回形状为 `(n, dim)` 的新浮点数组。
+- `cosine_similarity_matrix` 返回形状为 `(n_queries, n_docs)` 的浮点数组。元素 `(i, j)` 是查询 `i` 对文档 `j` 的分数。
+- `top_k` 返回形状为 `(n_queries, k)` 的整数数组。第 `i` 行按最优优先的顺序存放文档索引。
 
 ## Constraints
 
-- `1 <= n_queries <= 64`, `1 <= n_docs <= 1000` and `1 <= dim <= 1024`.
-- `1 <= k <= n_docs`.
-- Rows of `Q` and `D` can be zero vectors.
-- Do not change the input arrays.
-- Use numpy only.
+- `1 <= n_queries <= 64`，`1 <= n_docs <= 1000` 且 `1 <= dim <= 1024`。
+- `1 <= k <= n_docs`。
+- `Q` 和 `D` 的行可以是零向量。
+- 不要原地修改输入数组。
+- 仅使用 NumPy。
 
 ## Examples
 
@@ -67,4 +67,4 @@ top_k(Q, D, 2)
  [2 0]]
 ```
 
-For the second query, documents 0 and 1 have the same score. The tie rule puts document 0 first.
+对于第二个查询，文档 0 和文档 1 的分数相同。根据平局规则，文档 0 排在前面。

@@ -1,36 +1,36 @@
-Nearest neighbor search, k-means and kernel methods need the distance from every point in one set to every point in another set. A double loop over the pairs is slow in Python. One matrix product computes all the cross terms at the same time. Cosine similarity gives the same kind of matrix for the angle between vectors.
+最近邻搜索、k-means 聚类和核方法都需要计算一个集合中每个点到另一个集合中每个点的距离。在 Python 中用双重循环遍历点对非常慢，而一次矩阵乘法就能同时算出所有交叉项。余弦相似度也会产生同样结构的向量夹角矩阵。
 
 ## Task
 
-Write three functions.
+编写三个函数。
 
-1. `pairwise_sq_distances(A, B)` returns the matrix of squared Euclidean distances. Entry $(i, j)$ is $\|a_i - b_j\|^2$.
-2. `pairwise_distances(A, B)` returns the matrix of Euclidean distances $\|a_i - b_j\|$.
-3. `cosine_similarity_matrix(A, B)` returns the matrix of cosine similarities. Entry $(i, j)$ is $a_i \cdot b_j / (\|a_i\| \|b_j\|)$.
+1. `pairwise_sq_distances(A, B)` 返回欧氏距离平方矩阵，元素 $(i, j)$ 为 $\|a_i - b_j\|^2$。
+2. `pairwise_distances(A, B)` 返回欧氏距离矩阵 $\|a_i - b_j\|$。
+3. `cosine_similarity_matrix(A, B)` 返回余弦相似度矩阵，元素 $(i, j)$ 为 $a_i \cdot b_j / (\|a_i\| \|b_j\|)$。
 
-Use the expansion $\|a - b\|^2 = \|a\|^2 + \|b\|^2 - 2 a \cdot b$. Compute all the dot products with one matrix product. Do not loop over the pairs.
+利用展开式 $\|a - b\|^2 = \|a\|^2 + \|b\|^2 - 2 a \cdot b$，用一次矩阵乘法算出所有点积，不要对点对做循环。
 
-Rounding can make the expansion a small negative number when two points are equal or very near. Clip each squared distance at 0. Then take the square root.
+当两个点相等或非常接近时，浮点舍入误差可能使展开式算出一个略小于 0 的数。请先将平方距离在 0 处截断，再开平方根。
 
-The zero rule: when $a_i$ or $b_j$ is the zero vector, entry $(i, j)$ of the cosine matrix is `0.0`.
+零向量规则：当 $a_i$ 或 $b_j$ 为零向量时，余弦矩阵的元素 $(i, j)$ 设为 `0.0`。
 
 ## Input and output
 
-| Name | Type | Shape | Meaning |
+| 名称 | 类型 | 形状 | 含义 |
 |---|---|---|---|
-| `A` | float array | `(N, D)` | `N` points, one in each row |
-| `B` | float array | `(M, D)` | `M` points with the same dimension `D` |
+| `A` | float array | `(N, D)` | `N` 个点，每行一个点 |
+| `B` | float array | `(M, D)` | `M` 个维度同为 `D` 的点 |
 
-- `pairwise_sq_distances` returns a float array of shape `(N, M)`. Every value is 0 or more.
-- `pairwise_distances` returns a float array of shape `(N, M)`.
-- `cosine_similarity_matrix` returns a float array of shape `(N, M)`. Every value is from -1 to 1.
+- `pairwise_sq_distances` 返回形状为 `(N, M)` 的浮点数组，每个值均大于或等于 0。
+- `pairwise_distances` 返回形状为 `(N, M)` 的浮点数组。
+- `cosine_similarity_matrix` 返回形状为 `(N, M)` 的浮点数组，每个值都在 -1 到 1 之间。
 
 ## Constraints
 
-- `1 <= N, M <= 500` and `1 <= D <= 512`.
-- Rows can be zero vectors. Values can be as large as `1e5`.
-- Do not change the input arrays.
-- Use numpy only.
+- `1 <= N, M <= 500` 且 `1 <= D <= 512`。
+- 行可以是零向量，元素数值可达 `1e5`。
+- 不要修改输入数组。
+- 仅使用 numpy。
 
 ## Examples
 
@@ -63,4 +63,4 @@ cosine_similarity_matrix(A, B)
  [0.6 0.8 1. ]]
 ```
 
-The first row of `A` is the zero vector, so its row of similarities is all 0.
+`A` 的第一行是零向量，因此其对应行的相似度全为 0。

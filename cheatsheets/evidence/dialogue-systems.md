@@ -1,27 +1,27 @@
 # Evidence: cheatsheets/dialogue-systems.md
 
-Abbreviations: P05 = phases/05-nlp-foundations-to-advanced. CB = P05/17-chatbots-rule-to-neural, DST = P05/29-dialogue-state-tracking, CE = phases/11-llm-engineering/05-context-engineering. d = docs/en.md, c = code/main.py.
+缩写: P05 = phases/05-nlp-foundations-to-advanced. CB = P05/17-chatbots-rule-to-neural, DST = P05/29-dialogue-state-tracking, CE = phases/11-llm-engineering/05-context-engineering. d = docs/en.md, c = code/main.py.
 
-## Hybrid routing (architecture, 7 nodes, 7 edges)
-- User input into hybrid_chat: CB/d:168
-- Destructive check with danger words: CB/d:169, 179-181
-- Structured flow, confirmation for destructive actions: CB/d:170, 207, 235
-- FAQ retrieval with threshold=0.6: CB/d:172-174
-- FAQ returns None below threshold, escalate: CB/d:111-116
-- LLM agent loop with RAG and tool calls: CB/d:50, 176, 194
-- Tools are callable functions: CB/d:161
-- Reply: CB/d:157, 174
+## 混合路由 (architecture, 7 nodes, 7 edges)
+- 用户输入进入 hybrid_chat: CB/d:168
+- 危险词触发破坏性检查: CB/d:169, 179-181
+- 破坏性操作进入需确认的结构化流程: CB/d:170, 207, 235
+- 阈值 0.6 的 FAQ 检索: CB/d:172-174
+- 低于阈值时 FAQ 返回 None 并升级: CB/d:111-116
+- 结合 RAG 与工具调用的 LLM 智能体循环: CB/d:50, 176, 194
+- 工具为可调用函数: CB/d:161
+- 返回回复: CB/d:157, 174
 
-## The agent loop (flow, 6 steps)
-1. history starts with the user message, range(max_steps): CB/d:136-138
-2. llm(history, tools=tools), response.get("tool_call"): CB/d:139-140
-3. unknown tool name or non-dict args append an error and continue: CB/d:144-151
-4. fn(**args) runs, call and result appended to history: CB/d:152-155
-5. no tool_call returns response["content"]: CB/d:156-157, 161
-6. step budget message: CB/d:158, 161
+## 智能体循环 (flow, 6 steps)
+1. history 以用户消息开头，最多迭代 range(max_steps): CB/d:136-138
+2. 调用 llm(history, tools=tools) 并检查 response.get("tool_call"): CB/d:139-140
+3. 未知工具名或非字典参数追加错误并继续循环: CB/d:144-151
+4. 执行 fn(**args)，将调用与结果追加到 history: CB/d:152-155
+5. 无 tool_call 时返回 response["content"]: CB/d:156-157, 161
+6. 步数耗尽返回提示信息: CB/d:158, 161
 
-## Tasks in code (task-table, 8 rows)
-- faq_respond(user_input, threshold=0.5), returns None: CB/d:107-113
+## 代码中的任务 (task-table, 8 rows)
+- faq_respond(user_input, threshold=0.5)，未命中返回 None: CB/d:107-113
 - is_destructive_action(text): CB/d:179
 - agent_loop(user_message, tools, llm, max_steps=5): CB/d:136
 - joint_goal_accuracy(predicted_states, gold_states): DST/d:129-131
@@ -30,79 +30,79 @@ Abbreviations: P05 = phases/05-nlp-foundations-to-advanced. CB = P05/17-chatbots
 - select_tools(query, token_budget=2000): CE/c:227
 - reorder_lost_in_middle(items, scores): CE/c:68-79
 
-## Rule-based state update (annotated-code, 13 lines)
-- SLOT_EXTRACTORS dict with four extractors: DST/c:56-61
-- update_state copies the state: DST/c:73-74; never reset untouched slots: DST/d:96
-- extractor value overwrites slot: DST/c:75-79; correction must overwrite: DST/d:98
-- is_negation clears the slot: DST/c:80-81, 68-70; negation must clear: DST/d:97
-- return new_state: DST/c:82
+## 基于规则的状态更新 (annotated-code, 13 lines)
+- 包含四个提取器的 SLOT_EXTRACTORS 字典: DST/c:56-61
+- update_state 复制状态: DST/c:73-74; 切勿重置未提及槽位: DST/d:96
+- 提取器返回值覆盖槽位: DST/c:75-79; 更正必须覆盖: DST/d:98
+- is_negation 清空槽位: DST/c:80-81, 68-70; 否定必须清空: DST/d:97
+- 返回 new_state: DST/c:82
 
-## LLM tracker with a schema (annotated-code, 10 lines)
-- RestaurantState fields and Literal sets: DST/d:107-112
-- day free-form slot: DST/d:112, 154
-- llm_dst prompt with render(history), "Output only the JSON state.": DST/d:115-120
+## 带模式的 LLM 追踪器 (annotated-code, 10 lines)
+- RestaurantState 字段与 Literal 枚举集合: DST/d:107-112
+- day 自由格式槽位: DST/d:112, 154
+- 含 render(history) 与 "Output only the JSON state." 的 llm_dst 提示词: DST/d:115-120
 - llm(prompt, response_model=RestaurantState): DST/d:121
-- regenerate whole state from history: DST/d:146
+- 根据历史重生成完整状态: DST/d:146
 
-## Assemble context per query (flow, 6 steps)
-1. system_prompt first, max_tokens=1000: CE/c:267, CE/d:67
-2. classify_intent then select_tools, max_tokens=2000: CE/c:228, 269-271, CE/d:151-152
-3. score_relevance, threshold filter, max_tokens=3000: CE/c:273-284
-4. reorder_lost_in_middle, best at start and end: CE/c:282, CE/d:243
-5. history from get_context, summaries plus recent, max_tokens=5000: CE/c:126-136, 286-288
-6. user_query last, max_tokens=500, generation reserve: CE/c:290, 20, CE/d:68
+## 按查询组装上下文 (flow, 6 steps)
+1. system_prompt 置于最前，max_tokens=1000: CE/c:267, CE/d:67
+2. 先 classify_intent 再 select_tools，max_tokens=2000: CE/c:228, 269-271, CE/d:151-152
+3. score_relevance 按阈值过滤，max_tokens=3000: CE/c:273-284
+4. reorder_lost_in_middle 将最佳文档放于首尾: CE/c:282, CE/d:243
+5. 通过 get_context 获取历史（摘要加近期轮次），max_tokens=5000: CE/c:126-136, 286-288
+6. user_query 置于最后，max_tokens=500，其余为生成预算: CE/c:290, 20, CE/d:68
 
-## Paradigms and DST terms (concepts, 8 bullets)
-- Rule-based patterns, intents, slot filling, fails outside scope: CB/d:44
-- Retrieval-based nearest stored response, no hallucination: CB/d:46
-- Neural seq2seq generic outputs, factual drift: CB/d:48
-- LLM agent plan, call tool, observe, decide: CB/d:50
-- Slot named parameter (cuisine, date): DST/d:205, CB/d:249
-- Classification DST yes/no per (slot, candidate_value), closed vocab: DST/d:32
-- Generation DST free text, open vocab, modern default: DST/d:33
-- JGA every slot correct, all-or-nothing: DST/d:35, 207
+## 范式与 DST 术语 (concepts, 8 bullets)
+- 基于规则的模式、意图与槽位填充，超范围即失效: CB/d:44
+- 基于检索匹配最近预存回复，无幻觉: CB/d:46
+- 神经 seq2seq 回复泛化且存在事实漂移: CB/d:48
+- LLM 智能体规划、调用工具、观察并决策: CB/d:50
+- 槽位即命名参数（cuisine、date 等）: DST/d:205, CB/d:249
+- 分类式 DST 对每个 (slot, candidate_value) 判别是/否，封闭词表: DST/d:32
+- 生成式 DST 输出自由文本，开放词表，现代默认方案: DST/d:33
+- JGA 要求所有槽位全部正确，全对或全错: DST/d:35, 207
 
-## Defaults and numbers (defaults, 8 rows)
-- max_tokens 128000: CE/c:17
-- generation_reserve 4000, reserve 2,000-4,000: CE/c:17, CE/d:102
-- max_history_tokens 5000, drop two oldest turns into a summary: CE/c:96, 110-114
-- token_budget 2000: CE/c:227
-- relevance threshold 0.05 in code, 0.1 in docs: CE/c:274, CE/d:453
-- 1.3 tokens per word: CE/c:9
-- max_steps 5: CB/d:136
-- FAQ threshold 0.5, hybrid uses 0.6: CB/d:107, 172
+## 默认值与数值 (defaults, 8 rows)
+- max_tokens 为 128000: CE/c:17
+- generation_reserve 为 4000，预留 2,000-4,000: CE/c:17, CE/d:102
+- max_history_tokens 为 5000，将最旧两轮摘要合并: CE/c:96, 110-114
+- token_budget 为 2000: CE/c:227
+- 相关性阈值在代码中为 0.05，文档中为 0.1: CE/c:274, CE/d:453
+- 每个词约 1.3 个 Token: CE/c:9
+- max_steps 为 5: CB/d:136
+- FAQ 阈值 0.5，混合路由用 0.6: CB/d:107, 172
 
-## Troubleshooting (troubleshooting, 8 rows)
-- Confident fabrication, never claim without successful tool return: CB/d:202
-- Prompt injection, untrusted input, PVE, confirmation: CB/d:203, 207
-- Infinite loops, step budget, dedup: CB/d:211
-- Context window exhaustion, summarize or retrieve old turns: CB/d:212
-- Lost in the middle, important first, query last: CE/d:61-69
-- Correction must not clear other slots: DST/d:50, 96
-- Case sensitivity, normalize everywhere: DST/d:152
-- Schema drift, version schema: DST/d:151
+## 故障排查 (troubleshooting, 8 rows)
+- 自信编造，未获成功工具返回切勿声称已执行: CB/d:202
+- 提示词注入，隔离不可信输入、PVE、二次确认: CB/d:203, 207
+- 死循环，设置步数预算与调用去重: CB/d:211
+- 上下文窗口耗尽，摘要或检索旧轮次: CB/d:212
+- 中间迷失，重要信息放前、查询放后: CE/d:61-69
+- 更正不应清空其他槽位: DST/d:50, 96
+- 大小写敏感，全链路规范化: DST/d:152
+- 模式漂移，进行模式版本管理: DST/d:151
 
-## Abbreviations (glossary, 8 bullets)
-- DST maintain slot-value dict: DST/d:204
-- JGA, MultiWOZ 2.4 top 80-83%: DST/d:134, 207
-- MultiWOZ multi-domain WOZ dataset: DST/d:208
-- LDST LLaMA + LoRA, domain-slot prompting: DST/d:41
-- TripPy copy-based with BERT, pre-LLM standard: DST/d:40
-- PVE Plan-Verify-Execute: CB/d:207
-- RAG retrieve docs then ground: CB/d:250
-- Lost-in-the-middle 85-90% at ends, 60-70% in middle: CE/d:63
+## 缩略词 (glossary, 8 bullets)
+- DST 维护槽位-值字典: DST/d:204
+- JGA 与 MultiWOZ 2.4 顶尖系统 80-83%: DST/d:134, 207
+- MultiWOZ 多领域 WOZ 数据集: DST/d:208
+- LDST 基于 LLaMA + LoRA 的领域-槽位指令微调: DST/d:41
+- TripPy 基于 BERT 的拷贝式 DST，LLM 前标准: DST/d:40
+- PVE 规划-验证-执行: CB/d:207
+- RAG 检索文档后基于事实生成: CB/d:250
+- 中间迷失：两端准确率 85-90%，中间 60-70%: CE/d:63
 
-## Questions (qa, 5 bullets)
-- No single architecture handles every request well: CB/d:198
-- Rule-based for destructive actions: CB/d:184, 235
-- Regenerate whole state handles corrections: DST/d:146
-- O(n^2) total tokens, cap or summarize: DST/d:150
-- Curated 10K often beats dumped 100K: CE/d:26
+## 常见问题 (qa, 5 bullets)
+- 单一架构无法胜任所有请求: CB/d:198
+- 破坏性操作采用规则流程: CB/d:184, 235
+- 重生成完整状态可处理更正: DST/d:146
+- 总 Token 开销 O(n^2)，需限制或摘要: DST/d:150
+- 精挑的 10K 常胜过堆砌的 100K: CE/d:26
 
-## Tips (tips, 6 bullets)
-- Return None and escalate: CB/d:116
-- Log every step (observability), off-task rate evaluations: CB/d:163, 210
-- Free-form vs closed-set slots: DST/d:154
-- Always pass the full history: DST/d:153
-- Tool pruning 60-80%: CE/d:94, 580
-- Two to three few-shot examples: CE/d:100
+## 实用技巧 (tips, 6 bullets)
+- 返回 None 并升级处理: CB/d:116
+- 记录每步日志（可观测性）并评估偏离任务率: CB/d:163, 210
+- 自由格式槽位与封闭集合槽位结合: DST/d:154
+- 始终传入完整对话历史: DST/d:153
+- 工具裁剪减少 60-80%: CE/d:94, 580
+- 两到三个少样本示例: CE/d:100

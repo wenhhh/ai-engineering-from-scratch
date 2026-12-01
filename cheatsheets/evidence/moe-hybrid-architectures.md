@@ -1,31 +1,31 @@
 # Evidence: cheatsheets/moe-hybrid-architectures.md
 
-Abbreviations: L11 = phases/07-transformers-deep-dive/11-mixture-of-experts, L14 = phases/10-llms-from-scratch/14-open-models-architecture-walkthroughs, L20 = phases/10-llms-from-scratch/20-deepseek-v3-walkthrough, L21 = phases/10-llms-from-scratch/21-jamba-hybrid-ssm-transformer. d = docs/en.md, c = code/main.py.
+缩写: L11 = phases/07-transformers-deep-dive/11-mixture-of-experts, L14 = phases/10-llms-from-scratch/14-open-models-architecture-walkthroughs, L20 = phases/10-llms-from-scratch/20-deepseek-v3-walkthrough, L21 = phases/10-llms-from-scratch/21-jamba-hybrid-ssm-transformer. d = docs/en.md, c = code/main.py.
 
-## One MoE layer (architecture, 8 nodes, 8 edges)
-- Token hidden state after attention + norm: L11/d:34-35, L14/d:120
-- Router, single linear layer, scores (N_tokens, E): L11/d:35, L11/d:42
-- scores + bias for selection only: L11/d:52, L11/d:110
-- Top-k selection, k of E per token: L11/d:36, L14/d:121
-- Shared expert, every token passes: L11/d:56
-- First routed expert is a SwiGLU FFN: L11/d:42
-- Second routed expert is a SwiGLU FFN: L11/d:42
-- Weighted sum, gates from raw scores: L11/d:52, L14/d:125
+## 单层 MoE 结构 (architecture, 8 nodes, 8 edges)
+- 注意力与归一化后的词元隐状态: L11/d:34-35, L14/d:120
+- 路由器单线性层计算 (N_tokens, E) 分数: L11/d:35, L11/d:42
+- scores + bias 仅用于选择: L11/d:52, L11/d:110
+- 每词元从 E 个专家中选 Top-k: L11/d:36, L14/d:121
+- 共享专家处理每个词元: L11/d:56
+- 第一个路由专家为 SwiGLU FFN: L11/d:42
+- 第二个路由专家为 SwiGLU FFN: L11/d:42
+- 按原始分数门控加权求和: L11/d:52, L14/d:125
 
-## Aux-loss-free balance loop (flow, 7 steps)
-1. bias = [0.0] * n_experts, target = n_tokens * top_k / n_experts: L11/c:113-114
-2. selection by biased scores: L11/c:43-44
-3. softmax over original scores of chosen experts: L11/c:45-49
-4. run_epoch counts usage: L11/c:75-81
-5. bias[e] -= gamma over target, += gamma under target: L11/c:65-72
-6. gamma=0.15 for iterations 1 to 10: L11/c:122-123
-7. entropy and max entropy ln(n_experts): L11/c:84-89, L11/c:126; converges to uniform: L11/d:114
+## 无辅助损失负载均衡循环 (flow, 7 steps)
+1. 初始化 bias = [0.0] * n_experts 与目标使用量: L11/c:113-114
+2. 按加偏置分数选择专家: L11/c:43-44
+3. 对所选专家的原始分数做 softmax: L11/c:45-49
+4. run_epoch 统计激活次数: L11/c:75-81
+5. 超目标减 gamma，低于目标加 gamma: L11/c:65-72
+6. 第 1 至 10 轮设置 gamma=0.15: L11/c:122-123
+7. 熵值与均匀最大熵 ln(n_experts) 对比及收敛性: L11/c:84-89, L11/c:126; L11/d:114
 
-## The router in code (annotated-code, 11 lines)
-- route function body: L11/c:35-50
-- bias affects selection, not gate weight: L11/c:38-39, L11/d:110
+## 路由器代码实现 (annotated-code, 11 lines)
+- route 函数体实现: L11/c:35-50
+- 偏置仅影响选择而不改变门控权重: L11/c:38-39, L11/d:110
 
-## Calculators in the lessons (task-table, 8)
+## 课程计算器函数 (task-table, 8)
 - print_report(name, cfg, ctx=131_072): L20/c:212, L20/c:235
 - update_bias(bias, usage, target, gamma=0.15): L11/c:65, L11/c:123
 - entropy(counts): L11/c:84
@@ -35,83 +35,83 @@ Abbreviations: L11 = phases/07-transformers-deep-dive/11-mixture-of-experts, L14
 - ssm_state_bytes(cfg, bytes_per_elem): L21/c:38
 - kv_cache_bytes(cfg, ctx, bytes_per_elem): L21/c:33
 
-## Formulas (concepts, 8)
-- Total = E x FFN size, active = k x FFN size: L11/d:14
-- Sparsity 37/671 ≈ 5.5%: L11/d:162
-- binom(256, 8) ≈ 400 trillion: L11/d:62
-- KV cache formula: L14/d:214
-- MLA cache formula: L20/d:36
-- SSM recurrence, constant memory: L21/d:35-36, L21/d:40
+## 核心计算公式 (concepts, 8)
+- 总参数 E x FFN 规模，激活参数 k x FFN 规模: L11/d:14
+- 稀疏度 37/671 ≈ 5.5%: L11/d:162
+- binom(256, 8) ≈ 400 万亿组合: L11/d:62
+- KV 缓存计算公式: L14/d:214
+- MLA 缓存计算公式: L20/d:36
+- SSM 递推与恒定显存: L21/d:35-36, L21/d:40
 - SwiGLU ff_dim = (2/3) * 4 * hidden = 8/3 * hidden: L14/d:85
-- l = 8, e = 2: L21/d:50-51
+- 配比参数 l = 8, e = 2: L21/d:50-51
 
-## DeepSeek-V3 config (annotated-code, 11 lines)
-- hidden_size 7168, embedding dimension: L20/d:75, L20/d:95
-- intermediate_size 18432, first 3 layers: L20/d:76, L20/d:97
+## DeepSeek-V3 配置 (annotated-code, 11 lines)
+- hidden_size 7168 嵌入维度: L20/d:75, L20/d:95
+- intermediate_size 18432 前 3 层稠密 MLP: L20/d:76, L20/d:97
 - moe_intermediate_size 2048: L20/d:77, L20/d:102
-- num_hidden_layers 61, remaining 58 MoE: L20/d:78, L20/d:97
-- first_k_dense_layers 3, dense MLP for stability: L20/d:79, L20/d:179
-- num_attention_heads 128 query heads: L20/d:80, L20/d:98
-- kv_lora_rank 512 latent: L20/d:83, L20/d:31
-- num_experts 256: L20/d:84
-- num_experts_per_tok 8, top-8: L20/d:85
-- shared_experts 1, dense floor: L20/d:86, L20/d:101
-- mtp_module 1, predicts t+2, 14B: L20/d:90, L20/d:64, L20/d:183
+- num_hidden_layers 61 含 58 层 MoE: L20/d:78, L20/d:97
+- first_k_dense_layers 3 保障稳定性: L20/d:79, L20/d:179
+- num_attention_heads 128 个查询头: L20/d:80, L20/d:98
+- kv_lora_rank 512 潜向量维度: L20/d:83, L20/d:31
+- num_experts 256 个路由专家: L20/d:84
+- num_experts_per_tok 8 即 Top-8: L20/d:85
+- shared_experts 1 个常驻稠密专家: L20/d:86, L20/d:101
+- mtp_module 1 预测 t+2 占 14B: L20/d:90, L20/d:64, L20/d:183
 
-## Models side by side (comparison, 5 rows)
-- Family: Llama 3 70B dense, Mixtral and DeepSeek MoE: L14/d:149, L14/d:152, L14/d:156. Jamba mixes Transformer, Mamba, MoE: L21/d:12
-- Total / active: 70B/70B, 47B/13B, 671B/37B: L14/d:149, 152, 156. Jamba 52B/12B: L21/d:23
-- Experts: Mixtral 8 experts top-2, DeepSeek 256 top-8: L14/d:152, L14/d:156. 1 shared: L11/d:56. Jamba MoE every other layer: L21/d:51
-- Attention: GQA (64/8), GQA, MLA: L14/d:149, 152, 156. Jamba 1 per 7 Mamba: L21/d:50
-- Context: 128k, 32k, 128k: L14/d:149, 152, 156. Jamba 256k on a single 80GB GPU: L21/d:23
+## 主流模型对比 (comparison, 5 rows)
+- 架构家族：Llama 3 70B 稠密，Mixtral 与 DeepSeek 为 MoE，Jamba 混合 Transformer、Mamba 与 MoE: L14/d:149, L14/d:152, L14/d:156. L21/d:12
+- 总参数与激活参数：70B/70B、47B/13B、671B/37B、52B/12B: L14/d:149, 152, 156. L21/d:23
+- 专家配置：Mixtral 8 选 2、DeepSeek 256 选 8 加 1 共享、Jamba 隔层 MoE: L14/d:152, L14/d:156. L11/d:56. L21/d:51
+- 注意力配置：GQA (64/8)、GQA、MLA、每 7 层 Mamba 配 1 层注意力: L14/d:149, 152, 156. L21/d:50
+- 上下文长度：128k、32k、128k、单张 80GB GPU 支持 256k: L14/d:149, 152, 156. L21/d:23
 
-## Memory numbers (concepts, 6)
-- Llama 3 8B 128k KV 17.2 GB, weights 16 GB: L14/d:218-220
-- MLA 7.6 GB, GQA 30.5 GB: L20/d:38, L20/d:45
-- Full MHA 32 layers 256k 128 GB: L21/d:83. Only the 4 attention layers contribute: L21/d:80. Jamba 1:7 at 16 GB: L21/d:83
-- SSM state 3.7 MB, fixed size: L21/d:81
-- 671B needs ~1.3 TB fp16, all experts on GPU: L11/d:79
-- MTP 14B, 2.1%: L20/d:64
+## 显存占用数值 (concepts, 6)
+- Llama 3 8B 128k 上下文 KV 17.2 GB，权重 16 GB: L14/d:218-220
+- MLA 7.6 GB 对比 GQA 30.5 GB: L20/d:38, L20/d:45
+- 32 层 256k 全量 MHA 128 GB，Jamba 1:7 仅缓存 4 层占 16 GB: L21/d:83, L21/d:80, L21/d:83
+- SSM 状态固定 3.7 MB: L21/d:81
+- 671B FP16 约需 1.3 TB 显存，专家常驻 GPU: L11/d:79
+- MTP 模块 14B 占 2.1%: L20/d:64
 
-## Calculator defaults (defaults, 6)
-- kv_lora_rank default 512: L14/c:149
-- activation default "gelu"; swiglu/geglu use gate_and_up 2*h*ff: L14/c:188-193, L14/c:200
-- norms_per_layer default 2; rmsnorm norms * h else norms * 2 * h: L14/c:204-209
-- head_dim default hidden_size // num_attention_heads: L14/c:139-140, L14/d:183. Gemma 2 9B 256: L14/d:183
-- layer_types default full_attention for every layer: L14/c:161-165, L14/d:222
-- rope_theta default 10k, Llama 3 500k: L14/d:193
+## 计算器默认值 (defaults, 6)
+- kv_lora_rank 默认 512: L14/c:149
+- activation 默认 "gelu"，swiglu/geglu 使用 2*h*ff: L14/c:188-193, L14/c:200
+- norms_per_layer 默认 2，区分 RMSNorm 与 LayerNorm: L14/c:204-209
+- head_dim 默认 hidden_size // num_attention_heads，Gemma 2 9B 为 256: L14/c:139-140, L14/d:183
+- layer_types 默认全部为 full_attention: L14/c:161-165, L14/d:222
+- rope_theta 默认 10k，Llama 3 为 500k: L14/d:193
 
-## Troubleshooting (troubleshooting, 8)
-- 90% of tokens through one expert, starve the others: L11/d:46. Bias outside the loss: L11/d:50
-- Capacity and token dropping hurts quality: L11/d:49
-- Auxiliary loss slightly degrades main-task performance: L20/d:54, aux-loss-free: L20/d:56
-- Bias must not affect gate weights: L11/d:52, L11/d:110
-- All-to-all communication dominates latency: L11/d:79. Not for latency-critical single-user serving: L11/d:138
-- Full MHA at scale is a KV cache disaster; GQA or MLA: L14/d:104, L14/d:220
-- Too little attention (1:15) fails retrieval; 1:7 or 1:8: L21/d:67-68
-- Untied LM head is 525M parameters missed: L14/d:184
+## 故障排查 (troubleshooting, 8)
+- 90% 词元集中于单专家时在损失外更新偏置: L11/d:46, L11/d:50
+- 容量溢出丢弃词元损害质量: L11/d:49
+- 辅助损失略微损害主任务性能，改用无辅助损失方案: L20/d:54, L20/d:56
+- 偏置不得影响门控权重: L11/d:52, L11/d:110
+- All-to-All 通信主导延迟，不适合延迟敏感单用户服务: L11/d:79, L11/d:138
+- 大规模全量 MHA 导致 KV 缓存灾难，改用 GQA 或 MLA: L14/d:104, L14/d:220
+- 注意力层过少（1:15）导致检索失败，改用 1:7 或 1:8: L21/d:67-68
+- 未绑定 LM 头少算 525M 参数: L14/d:184
 
-## Use each design when (tips, 7)
-- MoE for frontier quality at lower inference cost: L11/d:132
-- VRAM / expert-parallel infrastructure: L11/d:133
-- Not on edge, latency-critical single-user, under 7B: L11/d:137-139
-- Hybrid at 64k+ or single-GPU memory budget: L21/d:105, L21/d:107
-- Not under 16k or for everywhere-to-everywhere attention: L21/d:111-112
-- GQA or MLA above ~13B: L14/d:104
-- Read the ratio of full to sliding layers first: L14/d:229
+## 各类设计的选用时机 (tips, 7)
+- 追求前沿质量并降低推理成本时用 MoE: L11/d:132
+- 具备充足显存与专家并行基础设施时用 MoE: L11/d:133
+- 端侧、单用户低延迟或 7B 以下不用 MoE: L11/d:137-139
+- 64k+ 上下文或单卡预算用混合架构: L21/d:105, L21/d:107
+- 16k 以下或全位置注意力场景不用混合架构: L21/d:111-112
+- ~13B 以上使用 GQA 或 MLA: L14/d:104
+- 先核对全注意力层与滑动窗口层的比例: L14/d:229
 
-## Abbreviations (glossary, 7)
-- MoE: L14/d:296
-- GQA: L14/d:93, L14/d:294
-- MQA: L14/d:91
-- MLA: L14/d:95, L20/d:177
-- MTP predicts t+2, free speculative-decoding draft: L20/d:183
-- SSM recurrence with fixed state: L21/d:173
-- MIMO matrix-valued projections: L21/d:180
+## 缩写词表 (glossary, 7)
+- MoE 混合专家: L14/d:296
+- GQA 分组查询注意力: L14/d:93, L14/d:294
+- MQA 多查询注意力: L14/d:91
+- MLA 多头潜在注意力: L14/d:95, L20/d:177
+- MTP 预测 t+2 的投机解码草稿: L20/d:183
+- SSM 固定状态空间模型: L21/d:173
+- MIMO 矩阵值投影: L21/d:180
 
-## Questions (qa, 5)
-- Bias corrects load imbalance without steering predictions: L11/d:110
-- Shared experts capture common knowledge, routed specialize: L11/d:56
-- First k dense layers skip the router for stability: L20/d:179
-- Transformer layers handle exact recall, Mamba the cheap bulk: L21/d:70
-- Pure-Transformer + MLA + MoE wins at trillion scale: L21/d:113
+## 常见问题 (qa, 5)
+- 偏置仅纠偏负载均衡而不引导预测: L11/d:110
+- 共享专家捕获通用知识，路由专家专注特化: L11/d:56
+- 前 k 层稠密层跳过路由保证稳定: L20/d:179
+- Transformer 层精确召回，Mamba 层低成本处理主体: L21/d:70
+- 万亿规模下纯 Transformer + MLA + MoE 胜出: L21/d:113

@@ -1,8 +1,8 @@
 {
   "id": "generalized-advantage-estimation",
-  "title": "Generalized advantage estimation",
+  "title": "广义优势估计（GAE）",
   "kind": "implement",
-  "summary": "TD errors and GAE advantages with gamma, lambda, done flags and a bootstrap value, plus the critic targets.",
+  "summary": "计算带 gamma、lambda、done 标记与引导价值的 TD 误差和 GAE 优势值，以及评论家网络的目标回报。",
   "difficulty": "medium",
   "tags": ["reinforcement-learning", "advantages", "actor-critic", "ppo"],
   "lesson": "phases/09-reinforcement-learning/07-actor-critic-a2c-a3c",

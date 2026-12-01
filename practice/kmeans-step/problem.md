@@ -1,46 +1,46 @@
-K-means groups points into `k` clusters. It repeats two steps. The assignment step sends each point to its nearest centroid. The update step moves each centroid to the mean of its points. The run stops when no point changes its cluster.
+K-means 将点划分为 `k` 个簇，它不断重复两个步骤：分配步将每个点划归距离最近的质心，更新步将每个质心移动到其所属点的均值位置。当没有任何点改变所属簇时，算法停止。
 
 ## Task
 
-Write three functions.
+编写三个函数。
 
-1. `assign(X, centroids)` returns the index of the nearest centroid for each point, by squared Euclidean distance.
-2. `update(X, assignments, centroids)` returns the new centroids. Centroid $j$ is the mean of the points with assignment $j$.
-3. `kmeans(X, init_centroids, max_iterations=100)` runs the two steps from the given centroids and returns `(centroids, assignments, iterations)`.
+1. `assign(X, centroids)` 按欧氏距离的平方，为每个点返回最近质心的索引。
+2. `update(X, assignments, centroids)` 返回更新后的新质心。第 $j$ 个质心是所有分配为 $j$ 的点的均值。
+3. `kmeans(X, init_centroids, max_iterations=100)` 从给定的初始质心开始交替执行上述两步，并返回 `(centroids, assignments, iterations)`。
 
-Use these rules.
+遵循以下规则。
 
-- Tie rule: when two or more centroids are at the same distance from a point, the point goes to the lowest index.
-- Empty cluster rule: when no point has assignment $j$, centroid $j$ keeps its old value.
+- 平局规则：当两个或更多质心到某一点的距离相等时，将该点分配给索引最小的质心。
+- 空簇规则：当没有任何点被分配到 $j$ 时，质心 $j$ 保持其旧值不变。
 
-`kmeans` does these steps.
+`kmeans` 按以下流程执行：
 
-1. Compute the assignments for the initial centroids.
-2. Repeat for $t = 1, 2, \ldots,$ `max_iterations`:
-    - Update the centroids with the current assignments.
-    - Compute the new assignments for the new centroids.
-    - When the new assignments are equal to the old ones, stop and return the new centroids, the assignments and $t$.
-3. When no stop occurs, return the centroids and assignments of the last pass and `max_iterations`.
+1. 计算初始质心对应的分配结果。
+2. 对 $t = 1, 2, \ldots,$ `max_iterations` 重复执行：
+    - 根据当前分配更新质心。
+    - 基于新质心计算新的分配结果。
+    - 若新分配结果与旧分配结果完全相同，则停止并返回新质心、分配结果以及 $t$。
+3. 若始终未提前停止，则返回最后一轮的新质心、分配结果以及 `max_iterations`。
 
 ## Input and output
 
-| Name | Type | Shape | Meaning |
+| 名称 | 类型 | 形状 | 含义 |
 |---|---|---|---|
-| `X` | float array | `(n, d)` | one point in each row |
-| `centroids` | float array | `(k, d)` | one centroid in each row |
-| `assignments` | int array | `(n,)` | the cluster of each point, from `0` to `k - 1` |
-| `init_centroids` | float array | `(k, d)` | the start centroids for `kmeans` |
-| `max_iterations` | int | scalar | the largest number of update steps |
+| `X` | 浮点数组 | `(n, d)` | 每行一个数据点 |
+| `centroids` | 浮点数组 | `(k, d)` | 每行一个质心 |
+| `assignments` | 整数数组 | `(n,)` | 每个点所属的簇，范围 `0` 到 `k - 1` |
+| `init_centroids` | 浮点数组 | `(k, d)` | `kmeans` 的初始质心 |
+| `max_iterations` | 整数 | 标量 | 最大更新步数 |
 
-- `assign` returns an int array of shape `(n,)`.
-- `update` returns a new float array of shape `(k, d)`.
-- `kmeans` returns a float array of shape `(k, d)`, an int array of shape `(n,)` and an `int`.
+- `assign` 返回形状为 `(n,)` 的整数数组。
+- `update` 返回形状为 `(k, d)` 的新浮点数组。
+- `kmeans` 返回形状为 `(k, d)` 的浮点数组、形状为 `(n,)` 的整数数组以及一个 `int`。
 
 ## Constraints
 
-- `1 <= n <= 2000`, `1 <= k <= 20` and `1 <= d <= 20`.
-- Do not change the input arrays.
-- Use numpy only. Do not use random numbers. The start centroids are given.
+- `1 <= n <= 2000`，`1 <= k <= 20` 且 `1 <= d <= 20`。
+- 不要原地修改输入数组。
+- 仅使用 NumPy。不要使用随机数，初始质心已直接给出。
 
 ## Examples
 
@@ -54,7 +54,7 @@ assign(X, C)
 [0 0 0 1 1 1]
 ```
 
-The points `[1, 0]` and `[0, 1]` are at the same distance from both centroids. The tie rule sends them to cluster 0.
+点 `[1, 0]` 和 `[0, 1]` 到两个质心的距离相同。平局规则将它们分配到簇 0。
 
 ```python
 update(X, np.array([0, 0, 0, 1, 1, 1]), C)

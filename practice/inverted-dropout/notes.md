@@ -1,15 +1,15 @@
-## Why divide by 1 - p
+## 为什么要除以 1 - p
 
-An entry is kept with probability $1 - p$. Without the scale, the expected value of the output is $(1 - p) x$. The next layer then sees smaller activations in training than in inference. The division by $1 - p$ makes the expected value $x$ in training mode. Inference mode can then use the plain input.
+每个元素以概率 $1 - p$ 被保留。如果不做缩放，输出的期望值会变成 $(1 - p) x$，下一层在训练时看到的激活幅值就会比推理时更小。除以 $1 - p$ 让训练模式下的期望值保持为 $x$，于是推理模式可以直接原样传递输入。
 
-## The older form
+## 早期的实现形式
 
-The original form of dropout does not scale in training. It multiplies the activations by $1 - p$ at inference time. Both forms give the same expected values. The inverted form puts all the work in training, so inference has no cost.
+最初版本的随机失活在训练时不缩放，而是在推理时将激活值乘以 $1 - p$。两种形式的期望完全相同，但反向随机失活把所有缩放工作放在训练阶段，使推理阶段零额外开销。
 
-## Why the mask is part of the output
+## 为什么掩码要作为输出的一部分
 
-The backward pass must use the same random draw as the forward pass. A layer object keeps the mask as state. A function returns it, as in this problem.
+反向传播必须使用与前向传播完全相同的随机采样结果。面向对象的层会把掩码存为内部状态，而纯函数版本则将其随输出一同返回，正如本题所示。
 
-## Where this goes next
+## 下一步学习
 
-Transformers use dropout with $p = 0.1$ after attention and after the feed forward block. The `model.eval()` call in the lesson sets every dropout layer to inference mode. A model that stays in training mode gives a different result on each run.
+Transformer 在注意力和前馈网络模块之后通常使用 $p = 0.1$ 的随机失活。课程中的 `model.eval()` 会把所有随机失活层切换为推理模式；如果模型停留在训练模式，每次运行都会得到不同的结果。

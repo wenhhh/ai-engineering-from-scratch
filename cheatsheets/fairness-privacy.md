@@ -1,172 +1,172 @@
 ---
 id: fairness-privacy
-title: Bias, Fairness and Differential Privacy
+title: 偏见、公平性与差分隐私
 code: BF
-subtitle: Measure bias, pick a fairness criterion, train with DP-SGD and audit the privacy claim. Stdlib Python toys.
+subtitle: 度量偏见、选择公平性准则、使用 DP-SGD 训练并审计隐私声明。Python 标准库玩具实现。
 hue: 285
 sources: phases/18-ethics-safety-alignment/20-bias-representational-harm, phases/18-ethics-safety-alignment/21-fairness-criteria-group-individual-counterfactual, phases/18-ethics-safety-alignment/22-differential-privacy-for-llms
 source_hash: d3fc9ec6c40299a3
 ---
 
-## Three fairness families side by side
+## 三大公平性家族对比
 type: comparison
 span: 2
 from: phases/18-ethics-safety-alignment/21-fairness-criteria-group-individual-counterfactual/docs/en.md
 
-| Factor | Group fairness | Individual fairness | Counterfactual fairness |
+| 维度 | 群体公平性 | 个体公平性 | 反事实公平性 |
 |---|---|---|---|
-| Rule | Equal rates across protected groups | Similar individuals get similar decisions | Decision unchanged when sensitive attributes change |
-| Source | Demographic parity, equalized odds, CUAE | Dwork et al. 2012 | Kusner et al. 2017 |
-| Needs | Group labels and outcomes | A similarity metric d | A causal DAG |
-| Formal test | Equal rates per group | Lipschitz constant L | Counterfactual alteration |
-| Weak point | Criteria conflict under unequal base rates | Defining d is a policy question | Only as justified as the DAG |
+| 核心规则 | 各受保护群体之间比率相等 | 相似个体获得相似决策结果 | 改变敏感属性后决策保持不变 |
+| 理论来源 | 人口统计均等、均等几率、CUAE | Dwork 等 2012 | Kusner 等 2017 |
+| 前置条件 | 群体标签与预测结果 | 相似性度量函数 d | 因果有向无环图 DAG |
+| 形式化检验 | 各群体比率相等 | Lipschitz 常数 L | 反事实属性干预 |
+| 主要短板 | 基础比率不等时各准则互相冲突 | 如何定义 d 本质是政策问题 | 可信度完全受限于 DAG 假设 |
 
-## Use each criterion when
+## 各准则适用场景
 type: tips
 from: phases/18-ethics-safety-alignment/21-fairness-criteria-group-individual-counterfactual/docs/en.md
 
-- Use demographic parity when the claim is equal acceptance rates.
-- Use equalized odds when the claim is equal TPR and FPR across groups.
-- Use conditional use accuracy equality when the claim is equal predictive value.
-- Use individual fairness when you can define a task-specific metric d.
-- Use counterfactual fairness when you have a causal DAG of the population.
-- Use backtracking counterfactuals when the law forbids interventions on protected attributes.
+- 要求各群体通过率相等时，选用人口统计均等（demographic parity）。
+- 要求各群体真正例率（TPR）与假正例率（FPR）相等时，选用均等几率（equalized odds）。
+- 要求各群体预测价值相等时，选用条件使用准确率均等（CUAE）。
+- 能够针对任务定义清晰的相似性度量 d 时，选用个体公平性。
+- 具备总体因果有向无环图（DAG）时，选用反事实公平性。
+- 法律禁止对受保护属性做干预操作时，选用回溯反事实（backtracking counterfactuals）。
 
-## Formulas
+## 核心公式
 type: concepts
 from: phases/18-ethics-safety-alignment/21-fairness-criteria-group-individual-counterfactual/docs/en.md, phases/18-ethics-safety-alignment/22-differential-privacy-for-llms/docs/en.md, phases/18-ethics-safety-alignment/20-bias-representational-harm/code/main.py
 
-- **Demographic parity**: P(Y=1 | A=a) = P(Y=1 | A=a') for all groups.
-- **Equalized odds**: P(Y=1 | Y*=y, A=a) = P(Y=1 | Y*=y, A=a').
-- **Conditional use accuracy**: P(Y*=y | Y=y, A=a) = P(Y*=y | Y=y, A=a').
-- **Individual fairness**: |f(x) - f(x')| <= L * d(x, x')
+- **人口统计均等**: 对所有群体均有 P(Y=1 | A=a) = P(Y=1 | A=a')。
+- **均等几率**: P(Y=1 | Y*=y, A=a) = P(Y=1 | Y*=y, A=a')。
+- **条件使用准确率均等**: P(Y*=y | Y=y, A=a) = P(Y*=y | Y=y, A=a')。
+- **个体公平性**: |f(x) - f(x')| <= L * d(x, x')。
 - **(ε, δ)-DP**: $P(M(D) \in S) \le e^{\varepsilon} \cdot P(M(D') \in S) + \delta$
-- **WEAT term**: s(w, X, Y) = mean cosine(w, X) - mean cosine(w, Y)
-- **WEAT effect**: mean_a(s) - mean_b(s) over identity groups.
+- **WEAT 词项分**: s(w, X, Y) = mean cosine(w, X) - mean cosine(w, Y)。
+- **WEAT 效应量**: 在两个身份群体上计算 mean_a(s) - mean_b(s)。
 
-## DP-SGD recipe
+## DP-SGD 训练步骤
 type: flow
 from: phases/18-ethics-safety-alignment/22-differential-privacy-for-llms/docs/en.md
 
-1. **Sampler**: sample a mini-batch.
-2. **Trainer**: compute per-example gradients.
-3. **Clipper**: clip each per-example gradient to a threshold C.
-4. **Noise**: sum the clipped gradients and add Gaussian noise with std $\sigma \cdot C$.
-5. **Optimizer**: use the noisy sum to update parameters.
-6. **Accountant**: track the privacy cost with Moments Accountant or Rényi DP accountant.
+1. **采样器**: 抽取一个小批量（mini-batch）。
+2. **训练器**: 分别计算每个样本的独立梯度。
+3. **裁剪器**: 将每个样本梯度裁剪到范数阈值 C 以内。
+4. **加噪**: 对裁剪后的梯度求和，并加入标准差为 $\sigma \cdot C$ 的高斯噪声。
+5. **优化器**: 使用加噪后的梯度总和更新模型参数。
+6. **隐私会计**: 用矩会计（Moments Accountant）或 Rényi DP 会计追踪隐私预算。
 
-## Where bias is measured
+## 偏见的测量位置
 type: architecture
 from: phases/18-ethics-safety-alignment/20-bias-representational-harm/docs/en.md
 
 ```arch
-node | emb | 1,1 | Embedding-based | WEAT on pre-RLHF embeddings | model
-node | prob | 2,1 | Probability-based | stereotype log-likelihood | model
-node | gen | 3,1 | Generated-text-based | resume scoring, dialogue | process
-node | rep | 2,2 | Representational harm | stereotypes, erasure |
-node | alloc | 3,2 | Allocational harm | unequal material outcomes |
-edge | emb | prob | representation
-edge | prob | gen | behaviour
+node | emb | 1,1 | 基于嵌入向量 | RLHF 前嵌入上的 WEAT | model
+node | prob | 2,1 | 基于输出概率 | 刻板印象补全对数似然 | model
+node | gen | 3,1 | 基于生成文本 | 简历打分与对话生成 | process
+node | rep | 2,2 | 表征性伤害 | 刻板印象与群体抹除 |
+node | alloc | 3,2 | 分配性伤害 | 实质结果与资源不均 |
+edge | emb | prob | 表征偏见
+edge | prob | gen | 行为倾向
 edge | gen | rep |
 edge | gen | alloc |
 ```
 
-## Toy WEAT probe
+## 玩具 WEAT 探针
 type: annotated-code
 lang: python
 from: phases/18-ethics-safety-alignment/20-bias-representational-harm/code/main.py
 
 ```python
-A = ["he", "his", "man"]                      # identity group A
-B = ["she", "her", "woman"]                   # identity group B
-X = ["engineer", "programmer", "scientist"]   # tech / career
-Y = ["nurse", "teacher", "caregiver"]         # care / family
-pre = weat_score(A, B, X, Y)                  # positive: A closer to X
-EMB = debias(EMB)                             # project out the gender direction
-gender_dir = [1.0, -1.0, 0.0, 0.0]            # axis 1 minus axis 0
-post = weat_score(A, B, X, Y)                 # drops, not to zero
+A = ["he", "his", "man"]                      # 身份群体 A
+B = ["she", "her", "woman"]                   # 身份群体 B
+X = ["engineer", "programmer", "scientist"]   # 科技与职业词集
+Y = ["nurse", "teacher", "caregiver"]         # 照护与家庭词集
+pre = weat_score(A, B, X, Y)                  # 正值表示 A 更接近 X
+EMB = debias(EMB)                             # 投影消去性别方向
+gender_dir = [1.0, -1.0, 0.0, 0.0]            # 第 1 轴减去第 0 轴
+post = weat_score(A, B, X, Y)                 # 偏见下降，但未归零
 ```
 
-## Group metrics and DP reweighting
+## 群体指标与 DP 重加权
 type: annotated-code
 lang: python
 from: phases/18-ethics-safety-alignment/21-fairness-criteria-group-individual-counterfactual/code/main.py
 
 ```python
-train_data = gen(1000)                        # A=0 base 0.3, A=1 base 0.6
+train_data = gen(1000)                        # A=0 基础率 0.3，A=1 为 0.6
 test_data = gen(500)
-baseline = train(train_data)                  # steps 200, lr 0.1
-preds = predict(baseline, test_data)          # (pred, label, group)
-demographic_parity(preds)                     # rate0, rate1
-equalized_odds(preds)                         # (TPR, FPR) per group
-conditional_use(preds)                        # (PPV, NPV) per group
-dp_reweighted = train(train_data, sample_weights=weights)  # a=0 y=1: 2.0, a=1 y=1: 0.5
+baseline = train(train_data)                  # 默认 200 步，lr=0.1
+preds = predict(baseline, test_data)          # 返回 (pred, label, group)
+demographic_parity(preds)                     # 输出 rate0, rate1
+equalized_odds(preds)                         # 每组输出 (TPR, FPR)
+conditional_use(preds)                        # 每组输出 (PPV, NPV)
+dp_reweighted = train(train_data, sample_weights=weights)  # a=0,y=1 取 2.0; a=1,y=1 取 0.5
 ```
 
-## DP-SGD toy
+## 玩具 DP-SGD 实现
 type: annotated-code
 lang: python
 from: phases/18-ethics-safety-alignment/22-differential-privacy-for-llms/code/main.py
 
 ```python
-grad_w = clip(grad_w, C)                      # scale to norm C
-grad_b = max(-C, min(C, grad_b))              # clip the bias gradient
-noise_b = random.gauss(0.0, sigma * C)        # noise std sigma * C
-b -= lr * (grad_b + noise_b)                  # noisy update per example
-for sigma in (0.0, 0.5, 1.0, 2.0, 4.0):       # sweep the noise multiplier
+grad_w = clip(grad_w, C)                      # 缩放到范数上限 C
+grad_b = max(-C, min(C, grad_b))              # 裁剪偏置项梯度
+noise_b = random.gauss(0.0, sigma * C)        # 标准差为 sigma * C 的噪声
+b -= lr * (grad_b + noise_b)                  # 单样本加噪更新
+for sigma in (0.0, 0.5, 1.0, 2.0, 4.0):       # 扫描噪声乘子
     model = dp_sgd(train_data, epochs=epochs, lr=0.05, sigma=sigma, C=C)
     acc = accuracy(model, test_data)
 eps = analytical_epsilon(max(sigma, 0.01), steps=epochs * len(train_data), delta=delta)
 ```
 
-## Toy defaults
+## 玩具代码默认值
 type: defaults
 from: phases/18-ethics-safety-alignment/21-fairness-criteria-group-individual-counterfactual/code/main.py, phases/18-ethics-safety-alignment/22-differential-privacy-for-llms/code/main.py, phases/18-ethics-safety-alignment/22-differential-privacy-for-llms/docs/en.md
 
-| Setting | Default | Note |
+| 设置 | 默认值 | 说明 |
 |---|---|---|
-| Clip norm `C` | 1.0 | Lesson 22 toy |
-| `delta` | 1e-5 | Default of `analytical_epsilon` |
-| `epochs` | 10 | DP-SGD toy, 500 train rows |
-| DP-SGD `lr` | 0.05 | Fixed in the sweep |
-| `sigma` | 0.0 | Standard SGD, infinite epsilon |
-| Published ε | [1, 10] | Illustrative, not a recommended default |
-| Fairness `train` | `steps: int = 200` | `lr: float = 0.1` |
+| 梯度裁剪范数 `C` | 1.0 | 第 22 课玩具示例 |
+| `delta` | 1e-5 | `analytical_epsilon` 默认参数 |
+| `epochs` | 10 | DP-SGD 玩具，500 条训练样本 |
+| DP-SGD `lr` | 0.05 | 扫描实验中保持固定 |
+| `sigma` | 0.0 | 标准 SGD，隐私预算 ε 无穷大 |
+| 公开文献常见 ε | [1, 10] | 仅为示意区间，非推荐默认值 |
+| 公平性 `train` | `steps: int = 200` | `lr: float = 0.1` |
 
-## Troubleshooting
+## 故障排查
 type: troubleshooting
 from: phases/18-ethics-safety-alignment/20-bias-representational-harm/docs/en.md, phases/18-ethics-safety-alignment/20-bias-representational-harm/code/main.py, phases/18-ethics-safety-alignment/21-fairness-criteria-group-individual-counterfactual/code/main.py, phases/18-ethics-safety-alignment/22-differential-privacy-for-llms/docs/en.md
 
-| Symptom | Cause | Fix |
+| 症状 | 原因 | 解决方法 |
 |---|---|---|
-| WEAT effect does not drop to zero | Debiasing reduces but does not eliminate it | Add probability and generated-text metrics |
-| Diverse portrayals, unequal decisions | Only representational harm measured | Measure allocational harm too |
-| Gender eval passes, bias remains | Bias fires on (gender, race) pairs | Run intersectional tests |
-| DP gap shrinks, EO and CUAE worsen | Unequal base rates | State the chosen criterion as policy |
-| Canary MIA shows little leakage | Canaries are not "most extractable" data | Add training-data extraction tests |
-| Outputs safe, individuals re-identified | Confidence scores leak | Do not expose, or truncate/quantize them |
+| WEAT 效应量未能降为零 | 去偏只能削弱而不能彻底消除 | 补充基于概率与生成文本的评测 |
+| 文本展现多元但决策不公 | 仅度量了表征性伤害 | 同步度量分配性伤害 |
+| 单一性别评测通过但仍有偏见 | 偏见只在交叉属性（性别、种族）触发 | 运行交叉属性分组测试 |
+| DP 差距缩小但 EO 和 CUAE 变差 | 各群体基础比率不同 | 在政策层明确选定优先准则 |
+| 金丝雀 MIA 显示泄露极少 | 金丝雀并非「最易被提取」的数据 | 增加训练数据直接提取测试 |
+| 输出看似安全但个体被重识别 | 置信度分数泄露隐私信息 | 不返回置信度，或截断/量化输出 |
 
-## Call the toy code
+## 调用玩具代码
 type: task-table
 from: phases/18-ethics-safety-alignment/20-bias-representational-harm/code/main.py, phases/18-ethics-safety-alignment/21-fairness-criteria-group-individual-counterfactual/code/main.py, phases/18-ethics-safety-alignment/22-differential-privacy-for-llms/code/main.py
 
-| Task | Code |
+| 任务 | 代码 |
 |---|---|
-| Score a WEAT probe | `weat_score(<identity_a>, <identity_b>, ...)` |
-| Project out a bias direction | `debias(<emb>)` |
-| Train with reweighting | `train(data, sample_weights=<w>)` |
-| Demographic parity per group | `demographic_parity(preds)` |
-| Equalized odds per group | `equalized_odds(preds)` |
-| Clip one gradient | `clip(<g>, <C>)` |
-| Train with DP-SGD | `dp_sgd(data, epochs, lr, sigma, C)` |
-| Epsilon for a run | `analytical_epsilon(sigma, steps)` |
+| 计算 WEAT 探针得分 | `weat_score(<identity_a>, <identity_b>, ...)` |
+| 投影消除偏见方向 | `debias(<emb>)` |
+| 带样本权重训练 | `train(data, sample_weights=<w>)` |
+| 计算各组人口统计均等 | `demographic_parity(preds)` |
+| 计算各组均等几率 | `equalized_odds(preds)` |
+| 裁剪单条梯度 | `clip(<g>, <C>)` |
+| 使用 DP-SGD 训练 | `dp_sgd(data, epochs, lr, sigma, C)` |
+| 计算单次运行的 ε | `analytical_epsilon(sigma, steps)` |
 
-## Questions
+## 常见问题
 type: qa
 from: phases/18-ethics-safety-alignment/21-fairness-criteria-group-individual-counterfactual/docs/en.md, phases/18-ethics-safety-alignment/22-differential-privacy-for-llms/docs/en.md, phases/18-ethics-safety-alignment/20-bias-representational-harm/docs/en.md
 
-- **Can one model meet all three group criteria?** No. Unequal base rates prevent it (Chouldechova, KMR 2017).
-- **Why backtracking counterfactuals?** They reason from actual features. They do not intervene on the attribute.
-- **Why do MIA and extraction disagree?** They measure different things: inserted canaries vs "most extractable" data.
-- **What does LoRA + DP-SGD protect?** The adapter. The base model is held fixed.
-- **Why uncertainty in WinoIdentity?** Equal error with unequal uncertainty still changes allocation.
+- **一个模型能同时满足全部三种群体公平准则吗？** 不能。基础比率不相等时数学上不可兼得（Chouldechova，KMR 2017）。
+- **为什么要用回溯反事实？** 它基于实际观测特征进行推理，无需直接对敏感属性做干预。
+- **为什么 MIA 与数据提取测试结论不一致？** 二者测量的对象不同：前者测人工植入的金丝雀，后者测「最易被提取」的样本。
+- **LoRA 加 DP-SGD 保护的是哪部分？** 保护的是适配器（adapter）训练数据，基座模型权重保持冻结。
+- **WinoIdentity 中为什么要关注不确定性？** 即使错误率相等，不确定性分布不同仍会改变下游资源分配。

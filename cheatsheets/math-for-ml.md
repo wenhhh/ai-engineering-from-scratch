@@ -1,189 +1,189 @@
 ---
 id: math-for-ml
-title: Math for Machine Learning
+title: 机器学习数学基础
 code: MM
-subtitle: Gradients, probability, information, optimizers, decompositions and float safety. NumPy, SciPy and PyTorch.
+subtitle: 梯度、概率、信息论、优化器、矩阵分解与浮点数安全。基于 NumPy、SciPy 与 PyTorch。
 hue: 260
 sources: phases/01-math-foundations/02-vectors-matrices-operations, phases/01-math-foundations/04-calculus-for-ml, phases/01-math-foundations/05-chain-rule-and-autodiff, phases/01-math-foundations/06-probability-and-distributions, phases/01-math-foundations/07-bayes-theorem, phases/01-math-foundations/08-optimization, phases/01-math-foundations/09-information-theory, phases/01-math-foundations/10-dimensionality-reduction, phases/01-math-foundations/11-singular-value-decomposition, phases/01-math-foundations/12-tensor-operations, phases/01-math-foundations/13-numerical-stability, phases/01-math-foundations/14-norms-and-distances, phases/01-math-foundations/16-sampling-methods, phases/01-math-foundations/17-linear-systems
 source_hash: 9cf5b9af88d8d2f2
 ---
 
-## Computational graph, forward and backward
+## 计算图：前向传播与反向传播
 type: architecture
 from: phases/01-math-foundations/05-chain-rule-and-autodiff/docs/en.md
 
 ```arch
 node | x1 | 1,1 | x1 = 2 | dy/dx1 = 3
 node | x2 | 1,2 | x2 = 3 | dy/dx2 = 2
-node | mul | 2,1 | Multiply | a = 6
+node | mul | 2,1 | 乘法 | a = 6
 node | b | 2,2 | b = 1 | dy/db = 1
-node | add | 3,1 | Add | c = 7
+node | add | 3,1 | 加法 | c = 7
 node | relu | 4,1 | relu | y = 7
-node | seed | 4,2 | Seed | dy/dy = 1
+node | seed | 4,2 | 起点 | dy/dy = 1
 edge | x1 | mul |
 edge | x2 | mul |
 edge | mul | add | a
 edge | b | add |
 edge | add | relu | c
-edge | relu | seed | backward
+edge | relu | seed | 反向传播
 ```
 
-## Key formulas
+## 核心公式
 type: concepts
 from: phases/01-math-foundations/05-chain-rule-and-autodiff/docs/en.md, phases/01-math-foundations/07-bayes-theorem/docs/en.md, phases/01-math-foundations/09-information-theory/docs/en.md, phases/01-math-foundations/13-numerical-stability/docs/en.md, phases/01-math-foundations/14-norms-and-distances/docs/en.md, phases/01-math-foundations/11-singular-value-decomposition/docs/en.md
 
-- **Chain rule**: $\frac{dy}{dx} = f'(g(x)) \cdot g'(x)$
-- **Bayes**: $P(A \mid B) = \frac{P(B \mid A) \cdot P(A)}{P(B)}$
-- **Entropy**: $H(P) = -\sum_{x} p(x) \log(p(x))$
-- **Cross-entropy**: $H(P, Q) = -\sum_{x} p(x) \log(q(x))$
-- **KL divergence**: $D_{KL}(P \,\|\, Q) = H(P, Q) - H(P)$. Not symmetric.
+- **链式法则**: $\frac{dy}{dx} = f'(g(x)) \cdot g'(x)$
+- **贝叶斯定理**: $P(A \mid B) = \frac{P(B \mid A) \cdot P(A)}{P(B)}$
+- **信息熵**: $H(P) = -\sum_{x} p(x) \log(p(x))$
+- **交叉熵**: $H(P, Q) = -\sum_{x} p(x) \log(q(x))$
+- **KL 散度**: $D_{KL}(P \,\|\, Q) = H(P, Q) - H(P)$。不具有对称性。
 - **Log-sum-exp**: $\log \sum_i e^{x_i} = \max(x) + \log \sum_i e^{x_i - \max(x)}$
-- **Cosine similarity**: $\frac{a \cdot b}{\lVert a \rVert_2 \, \lVert b \rVert_2}$, from -1 to +1
-- **SVD**: $A = U \Sigma V^T$. Rank $k$: $A_k = U_k \Sigma_k V_k^T$
+- **余弦相似度**: $\frac{a \cdot b}{\lVert a \rVert_2 \, \lVert b \rVert_2}$，取值范围为 -1 到 +1
+- **SVD 分解**: $A = U \Sigma V^T$。秩 $k$ 近似：$A_k = U_k \Sigma_k V_k^T$
 
-## Update rules
+## 更新规则
 type: concepts
 from: phases/01-math-foundations/08-optimization/docs/en.md, phases/01-math-foundations/04-calculus-for-ml/docs/en.md, phases/01-math-foundations/16-sampling-methods/docs/en.md
 
-- **Gradient descent**: $w = w - \text{lr} \cdot \text{gradient}$
-- **Momentum**: $v = \beta v + \text{gradient}$, then $w = w - \text{lr} \cdot v$
-- **Adam moments**: $m = \beta_1 m + (1 - \beta_1) g$, $v = \beta_2 v + (1 - \beta_2) g^2$
-- **Bias correction**: $\hat{m} = m / (1 - \beta_1^t)$, $\hat{v} = v / (1 - \beta_2^t)$
-- **Adam step**: $w = w - \text{lr} \cdot \hat{m} / (\sqrt{\hat{v}} + \epsilon)$
-- **Cosine schedule**: $\text{lr}_{\min} + 0.5 (\text{lr}_{\max} - \text{lr}_{\min})(1 + \cos(\pi t / T))$
-- **Newton step**: $w_{\text{new}} = w_{\text{old}} - H^{-1} \cdot \text{gradient}$
-- **Temperature**: $p_i = e^{z_i / T} / \sum_j e^{z_j / T}$
+- **梯度下降**: $w = w - \text{lr} \cdot \text{gradient}$
+- **动量法**: $v = \beta v + \text{gradient}$，随后更新 $w = w - \text{lr} \cdot v$
+- **Adam 矩估计**: $m = \beta_1 m + (1 - \beta_1) g$，$v = \beta_2 v + (1 - \beta_2) g^2$
+- **偏差修正**: $\hat{m} = m / (1 - \beta_1^t)$，$\hat{v} = v / (1 - \beta_2^t)$
+- **Adam 更新步**: $w = w - \text{lr} \cdot \hat{m} / (\sqrt{\hat{v}} + \epsilon)$
+- **余弦退火调度**: $\text{lr}_{\min} + 0.5 (\text{lr}_{\max} - \text{lr}_{\min})(1 + \cos(\pi t / T))$
+- **牛顿法步进**: $w_{\text{new}} = w_{\text{old}} - H^{-1} \cdot \text{gradient}$
+- **温度缩放**: $p_i = e^{z_i / T} / \sum_j e^{z_j / T}$
 
-## Tasks in NumPy
+## NumPy 常用任务
 type: task-table
 from: phases/01-math-foundations/02-vectors-matrices-operations/docs/en.md, phases/01-math-foundations/11-singular-value-decomposition/docs/en.md, phases/01-math-foundations/17-linear-systems/docs/en.md, phases/01-math-foundations/14-norms-and-distances/docs/en.md, phases/01-math-foundations/12-tensor-operations/docs/en.md
 
-| Task | Code |
+| 任务 | 代码 |
 |---|---|
-| Dense layer | `np.maximum(0, weights @ inputs + bias)` |
-| Solve a square system | `np.linalg.solve(A, b)` |
-| Least squares | `np.linalg.lstsq(X, y, rcond=None)[0]` |
-| Thin SVD | `U, S, Vt = np.linalg.svd(A, full_matrices=False)` |
-| Rank k approximation | `U[:, :k] @ np.diag(S[:k]) @ Vt[:k, :]` |
-| Pseudoinverse solve | `np.linalg.pinv(A) @ b` |
-| Row norms | `np.linalg.norm(X, axis=1, keepdims=True)` |
-| Batched matmul | `np.einsum("bij,bjk->bik", batch_A, batch_B)` |
+| 全连接层 | `np.maximum(0, weights @ inputs + bias)` |
+| 求解方阵线性方程组 | `np.linalg.solve(A, b)` |
+| 最小二乘解 | `np.linalg.lstsq(X, y, rcond=None)[0]` |
+| 经济型（Thin）SVD | `U, S, Vt = np.linalg.svd(A, full_matrices=False)` |
+| 秩 k 低秩近似 | `U[:, :k] @ np.diag(S[:k]) @ Vt[:k, :]` |
+| 伪逆求解 | `np.linalg.pinv(A) @ b` |
+| 按行计算范数 | `np.linalg.norm(X, axis=1, keepdims=True)` |
+| 批量矩阵乘法 | `np.einsum("bij,bjk->bik", batch_A, batch_B)` |
 
-## Tasks in PyTorch and SciPy
+## PyTorch 与 SciPy 常用任务
 type: task-table
 from: phases/01-math-foundations/08-optimization/docs/en.md, phases/01-math-foundations/13-numerical-stability/docs/en.md, phases/01-math-foundations/16-sampling-methods/docs/en.md, phases/01-math-foundations/10-dimensionality-reduction/docs/en.md
 
-| Task | Code |
+| 任务 | 代码 |
 |---|---|
-| AdamW for transformers | `torch.optim.AdamW(model.parameters(), lr=0.001, weight_decay=0.01)` |
-| Cosine schedule | `torch.optim.lr_scheduler.CosineAnnealingLR(adam, T_max=100)` |
-| Clip by norm | `torch.nn.utils.clip_grad_norm_()` |
-| Check a backward pass | `torch.autograd.gradcheck()` |
-| Stable log of softmax | `torch.nn.functional.log_softmax()` |
-| Inverse CDF of N(0, 1) | `stats.norm(loc=0, scale=1).ppf(0.975)` |
-| PCA to 2D | `SklearnPCA(n_components=2).fit_transform(X)` |
-| t-SNE to 2D | `TSNE(n_components=2, perplexity=30, random_state=42)` |
+| Transformer 专用 AdamW | `torch.optim.AdamW(model.parameters(), lr=0.001, weight_decay=0.01)` |
+| 余弦学习率调度 | `torch.optim.lr_scheduler.CosineAnnealingLR(adam, T_max=100)` |
+| 按范数裁剪梯度 | `torch.nn.utils.clip_grad_norm_()` |
+| 校验反向传播数值梯度 | `torch.autograd.gradcheck()` |
+| 数值稳定的 log-softmax | `torch.nn.functional.log_softmax()` |
+| 标准正态 N(0, 1) 分位数 | `stats.norm(loc=0, scale=1).ppf(0.975)` |
+| PCA 降维至 2D | `SklearnPCA(n_components=2).fit_transform(X)` |
+| t-SNE 降维至 2D | `TSNE(n_components=2, perplexity=30, random_state=42)` |
 
-## Autograd in a few lines
+## 几行代码实现自动求导
 type: annotated-code
 lang: python
 from: phases/01-math-foundations/05-chain-rule-and-autodiff/docs/en.md
 
 ```python
-x = torch.tensor(2.0, requires_grad=True)  # record operations on x
-y = x ** 2 + 3 * x + 1                     # builds the graph
-y.backward()                               # reverse mode pass
+x = torch.tensor(2.0, requires_grad=True)  # 记录作用在 x 上的运算
+y = x ** 2 + 3 * x + 1                     # 构建动态计算图
+y.backward()                               # 执行反向模式求导
 print(x.grad)                              # 7.0 = 2*x + 3
 def __mul__(self, other):
     out = Value(self.data * other.data, (self, other), '*')
     def _backward():
-        self.grad += other.data * out.grad  # local grad times upstream
-        other.grad += self.data * out.grad  # += sums over all uses
+        self.grad += other.data * out.grad  # 局部梯度乘以上游梯度
+        other.grad += self.data * out.grad  # += 累加该节点被多处引用的梯度
     out._backward = _backward
     return out
-self.grad = 1.0                            # seed dy/dy = 1
-for v in reversed(topo):                   # output to inputs
-    v._backward()                          # chain rule at each node
+self.grad = 1.0                            # 播下梯度起点 dy/dy = 1
+for v in reversed(topo):                   # 按拓扑逆序从输出回传到输入
+    v._backward()                          # 在每个节点处应用链式法则
 ```
 
-## Stable softmax and cross-entropy
+## 数值稳定的 Softmax 与交叉熵
 type: annotated-code
 lang: python
 from: phases/01-math-foundations/13-numerical-stability/docs/en.md
 
 ```python
 def softmax_stable(logits):
-    max_logit = max(logits)                           # subtract the max first
-    exps = [math.exp(z - max_logit) for z in logits]  # largest term is 1
+    max_logit = max(logits)                           # 先减去最大值防止指数上溢
+    exps = [math.exp(z - max_logit) for z in logits]  # 最大项恒为 1
     total = sum(exps)
     return [e / total for e in exps]
 def cross_entropy_stable(true_class, logits):
     max_logit = max(logits)
     shifted = [z - max_logit for z in logits]
     log_sum_exp = math.log(sum(math.exp(s) for s in shifted))
-    log_prob = shifted[true_class] - log_sum_exp     # stay in log space
+    log_prob = shifted[true_class] - log_sum_exp     # 始终留在对数空间计算
     return -log_prob
 ```
 
-## PCA with SVD
+## 基于 SVD 的 PCA 流程
 type: flow
 from: phases/01-math-foundations/10-dimensionality-reduction/docs/en.md, phases/01-math-foundations/11-singular-value-decomposition/docs/en.md
 
-1. **Center**: subtract the mean from each feature.
-2. **Covariance**: $C = \frac{1}{n-1} X^T X$ for centered X.
-3. **Decompose**: call `np.linalg.svd(A)` on the data. Avoid eig of $A^T A$.
-4. **Components**: the right singular vectors V are the principal components.
-5. **Variance**: component i explains $\sigma_i^2 / (n-1)$.
-6. **Choose k**: keep components up to 90 to 95% cumulative variance.
-7. **Project**: keep the top k directions and drop the rest.
+1. **Center**: 对每个特征维减去其均值完成中心化。
+2. **Covariance**: 中心化矩阵 X 的协方差矩阵为 $C = \frac{1}{n-1} X^T X$。
+3. **Decompose**: 直接对数据矩阵调用 `np.linalg.svd(A)`，避免对 $A^T A$ 做特征分解。
+4. **Components**: 右奇异向量 V 即为主成分方向。
+5. **Variance**: 第 i 个主成分解释的方差为 $\sigma_i^2 / (n-1)$。
+6. **Choose k**: 保留累计解释方差达到 90% 到 95% 的前 k 个成分。
+7. **Project**: 保留前 k 个主方向并将其余方向丢弃。
 
-## Defaults and numbers
+## 默认值与参考数值
 type: defaults
 from: phases/01-math-foundations/08-optimization/docs/en.md, phases/01-math-foundations/13-numerical-stability/docs/en.md, phases/01-math-foundations/16-sampling-methods/docs/en.md
 
-| Setting | Default | Note |
+| 设置 | 默认值 | 说明 |
 |---|---|---|
-| Adam lr | 0.001 | start here for most problems |
-| Adam beta2 | 0.999 | beta1 is 0.9 |
-| Adam epsilon | 1e-8 | avoids division by zero |
-| SGD momentum lr | 0.01 | with momentum 0.9 |
-| Gradient check h | 1e-5 | 1e-5 to 1e-7 is typical |
-| Transformer max_norm | 1.0 | 0.5 for RL, 5.0 for simpler nets |
-| Dynamic loss scale start | 65536 | halve on inf, double after N clean steps |
-| Top-p | 0.9 | with temperature 0.7 for general use |
+| Adam 学习率 | 0.001 | 大多数问题的推荐起步值 |
+| Adam beta2 | 0.999 | 其中 beta1 默认为 0.9 |
+| Adam epsilon | 1e-8 | 防止分母除以零 |
+| SGD 动量学习率 | 0.01 | 常搭配动量系数 0.9 |
+| 梯度检验步长 h | 1e-5 | 常见范围为 1e-5 至 1e-7 |
+| Transformer max_norm | 1.0 | 强化学习常用 0.5，简单网络可用 5.0 |
+| 动态损失缩放初始值 | 65536 | 遇到 inf 减半，连续 N 步正常后翻倍 |
+| Top-p | 0.9 | 通用场景常配合温度 0.7 |
 
-## Troubleshooting
+## 故障排查
 type: troubleshooting
 from: phases/01-math-foundations/13-numerical-stability/docs/en.md, phases/01-math-foundations/17-linear-systems/docs/en.md, phases/01-math-foundations/07-bayes-theorem/docs/en.md, phases/01-math-foundations/08-optimization/docs/en.md
 
-| Symptom | Cause | Fix |
+| 现象 | 原因 | 修复方法 |
 |---|---|---|
-| Loss is NaN after a few epochs | softmax overflow or lr too high | stable softmax, lower lr, clip gradients |
-| Loss stuck at log(num_classes) | near uniform outputs | check labels, loss function, dead ReLUs |
-| Accuracy 1 to 3% low with float16 | gradient underflow | dynamic loss scaling or bfloat16 |
-| Gradient norm 0.0 in some layers | dead ReLU or float16 underflow | LeakyReLU or GELU, gradient scaling |
-| Results differ across GPUs | float addition is not associative | `torch.use_deterministic_algorithms(True)` |
-| `0.1 + 0.2 == 0.3` is False | 0.1 is not exact in binary | `math.isclose()` or a tolerance |
-| Solution changes a lot for small input changes | large condition number | add $\lambda I$ or drop collinear features |
-| One unseen word zeroes Naive Bayes | MLE gives probability zero | Laplace smoothing, add 1 to counts |
+| 训练几轮后损失变为 NaN | Softmax 数值上溢或学习率过高 | 改用稳定 Softmax、降低学习率并裁剪梯度 |
+| 损失卡在 log(num_classes) 不动 | 模型输出接近均匀分布 | 检查标签对应关系、损失函数及死 ReLU |
+| 使用 float16 时准确率低 1% 到 3% | 梯度下溢归零 | 启用动态损失缩放或改用 bfloat16 |
+| 部分层梯度范数为 0.0 | ReLU 神经元死亡或 float16 下溢 | 换用 LeakyReLU / GELU 并启用梯度缩放 |
+| 不同 GPU 上结果略有差异 | 浮点加法不满足结合律 | 调用 `torch.use_deterministic_algorithms(True)` |
+| `0.1 + 0.2 == 0.3` 返回 False | 0.1 无法用二进制精确表示 | 改用 `math.isclose()` 或容差判断 |
+| 输入微调导致方程解剧烈跳变 | 矩阵条件数（Condition number）过大 | 加入正则项 $\lambda I$ 或剔除共线特征 |
+| 遇到一个未登录词导致朴素贝叶斯概率归零 | 极大似然估计给出零概率 | 使用拉普拉斯平滑（所有计数加 1） |
 
-## Questions
+## 常见问题
 type: qa
 from: phases/01-math-foundations/05-chain-rule-and-autodiff/docs/en.md, phases/01-math-foundations/09-information-theory/docs/en.md, phases/01-math-foundations/13-numerical-stability/docs/en.md, phases/01-math-foundations/11-singular-value-decomposition/docs/en.md, phases/01-math-foundations/16-sampling-methods/docs/en.md
 
-- **Why reverse mode?** Many inputs and one loss. One backward pass gives all gradients.
-- **Why cross-entropy?** Minimizing it maximizes the likelihood of the data.
-- **Why bfloat16 for training?** It has the float32 range, so values above 65,504 do not overflow.
-- **Why SVD and not the eigenvectors of A.T @ A?** That product squares the condition number.
-- **Why the reparameterization trick?** $z = \mu + \sigma \epsilon$ lets gradients flow through $\mu$ and $\sigma$.
+- **为什么深度学习采用反向模式微分？** 因为参数多而标量损失只有一个，一次反向传播就能算出全部参数的梯度。
+- **为什么分类训练常用交叉熵损失？** 最小化交叉熵等价于最大化训练数据的对数似然。
+- **为什么训练优先选用 bfloat16？** 它拥有与 float32 相同的指数动态范围，数值超过 65,504 也不会上溢。
+- **为什么做 SVD 而不直接求 A.T @ A 的特征向量？** 计算 $A^T A$ 会把矩阵的条件数平方，显著放大数值误差。
+- **为什么需要重参数化技巧？** 将采样写为 $z = \mu + \sigma \epsilon$，才能让梯度顺畅回传给 $\mu$ 和 $\sigma$。
 
-## Tips
+## 实用建议
 type: tips
 from: phases/01-math-foundations/02-vectors-matrices-operations/docs/en.md, phases/01-math-foundations/13-numerical-stability/docs/en.md, phases/01-math-foundations/07-bayes-theorem/docs/en.md, phases/01-math-foundations/09-information-theory/docs/en.md, phases/01-math-foundations/08-optimization/docs/en.md
 
-- Check shapes: `(m x n) @ (n x p) = (m x p)`.
-- Sum log probabilities. Do not multiply many small probabilities.
-- Never compare floats with `==`.
-- Check gradients when you write a new layer or loss.
-- Perplexity is the exponential of cross-entropy in nats.
-- In a gradient check, a relative error below 1e-5 is acceptable.
+- 时刻核对张量形状：`(m x n) @ (n x p) = (m x p)`。
+- 对大量小概率连乘时改为对数概率求和，避免下溢。
+- 切勿用 `==` 直接比较浮点数是否相等。
+- 每当手写新的网络层或损失函数时，务必做一次梯度校验。
+- 困惑度（Perplexity）等于以自然对数（nat）为单位的交叉熵的指数。
+- 在梯度检验中，相对误差低于 1e-5 通常即可视为通过。

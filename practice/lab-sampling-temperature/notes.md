@@ -1,13 +1,13 @@
-## What the sweep shows
+## 扫描结果说明了什么
 
-At temperature 1.0 the distribution has 2.53 bits of entropy, about as much as a uniform choice among 5.8 tokens. At 0.7 the top token "the" has a probability of 0.497. The entropy crosses 2 bits at $T = 0.694$, so the first grid temperature above the target is 0.7.
+在温度为 1.0 时，分布的熵为 2.53 比特，大约相当于在 5.8 个词元间均匀选择。在温度 0.7 时，排名第一的词元“the”的概率达到 0.497。熵在 $T = 0.694$ 时跨过 2 比特，因此高于目标的首个网格温度为 0.7。
 
-Top p with $p = 0.9$ keeps 4 tokens at $T = 0.7$, 6 at $T = 1.0$ and 8 at $T = 1.5$. Top p does not fix the number of tokens. It adapts to the shape that the temperature gives. A higher temperature flattens the distribution, so top p must keep more tokens to reach the same mass.
+阈值为 $p = 0.9$ 的 top-p 在 $T = 0.7$ 时保留 4 个词元，在 $T = 1.0$ 时保留 6 个，在 $T = 1.5$ 时保留 8 个。top-p 并不固定保留的词元数量，而是自适应地根据温度塑形后的分布进行截断：温度越高，分布越平坦，top-p 就必须保留更多词元才能凑够相同的累积概率质量。
 
-## Why the entropy rises with the temperature
+## 为什么熵随温度上升
 
-As $T \to 0$ the softmax puts all the mass on the largest logit and the entropy goes to 0. As $T \to \infty$ every logit divided by $T$ goes to 0 and the distribution becomes uniform, with entropy $\log_2 V$. Between the two ends the entropy rises with $T$, so a bisection on $T$ finds any target in between.
+当 $T \to 0$ 时，softmax 会把全部概率质量集中到最大的 logit 上，熵趋近于 0。当 $T \to \infty$ 时，所有除以 $T$ 后的 logits 都趋近于 0，分布变为均匀分布，熵达到 $\log_2 V$。在这两端之间，熵随 $T$ 单调上升，因此对 $T$ 做二分搜索就能找到任意中间目标值。
 
-## Where this goes next
+## 下一步学习
 
-The top k and top p sampling problem builds the full sampler that draws a token. Min p, which the GPT lesson also covers, keeps the tokens with $p_i \ge p_{min} \cdot \max_j p_j$, so its cut also moves with the temperature.
+top-k 与 top-p 采样题目构建了实际抽取词元的完整采样器。GPT 课程还介绍了 min-p 采样：它保留满足 $p_i \ge p_{min} \cdot \max_j p_j$ 的词元，因此它的截断位置同样会随温度动态移动。

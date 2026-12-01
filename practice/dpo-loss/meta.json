@@ -1,8 +1,8 @@
 {
   "id": "dpo-loss",
-  "title": "DPO loss and implicit rewards",
+  "title": "DPO 损失与隐式奖励",
   "kind": "research",
-  "summary": "The direct preference optimization loss, its implicit rewards and its gradient, from policy and reference log probabilities.",
+  "summary": "基于策略模型与参考模型的对数概率，计算直接偏好优化（DPO）损失、隐式奖励及其梯度。",
   "difficulty": "medium",
   "tags": ["dpo", "alignment", "loss-functions", "gradients"],
   "lesson": "phases/10-llms-from-scratch/08-dpo",

@@ -1,15 +1,15 @@
-## Why it stops
+## 为什么算法一定会停止
 
-The inertia is the sum of the squared distances from each point to its centroid. The assignment step cannot increase it, because each point picks its nearest centroid. The update step cannot increase it, because the mean is the point with the smallest sum of squared distances to a set. There is only a finite number of ways to assign the points. So the run must stop, often after a few passes.
+簇内平方和（inertia）定义为每个点到其所属质心的平方距离之和。分配步不可能增大它，因为每个点都选了最近的质心；更新步也不可能增大它，因为均值正是使点集平方距离和最小的位置。由于点的分配方式只有有限多种，算法必定会在有限步后停止，且通常只需几轮。
 
-## A local minimum
+## 局部极小值
 
-The stop does not give the best clusters. The line example in the problem stops with one cluster at 0, one at 1.5 and one at 13.25. A better answer puts one centroid near 11 and one at 20. The start centroids decide the result. The lesson picks random points as the start. K-means++ picks start points that are far apart, and libraries run several starts and keep the one with the lowest inertia.
+算法停止并不意味着找到了全局最优聚类。题目中的一维示例停在了质心分别位于 0、1.5 和 13.25 的位置；而更好的解应该把一个质心放在 11 附近、另一个放在 20。初始质心决定了最终结果。课程中随机选取数据点作为初始质心；K-means++ 会选择彼此相距较远的初始点；实用库则会多次随机初始化并保留簇内平方和最小的结果。
 
-## Empty clusters
+## 空簇处理
 
-A centroid can lose all its points. The mean of no points is not defined, and numpy returns NaN. Keeping the old centroid is the simplest rule. The lesson moves the centroid to a random point. Some libraries move it to the point that is farthest from its centroid.
+某个质心可能会失去所有分配给它的点。空点集的均值没有定义，NumPy 会返回 NaN。保留旧质心是最简单的处理规则。课程代码会把空质心随机移动到某个数据点，而一些库则会把它移动到距离当前最近质心最远的那个点。
 
-## Where this goes next
+## 下一步学习
 
-The assignment step is the pairwise distance matrix and an argmin. Vector quantization, product quantization for vector search, and the codebooks of some audio and image tokenizers use the same two steps.
+分配步本质上就是计算成对距离矩阵并取 argmin。向量量化（Vector Quantization）、用于向量搜索的乘积量化（Product Quantization），以及部分音频与图像分词器的码本（Codebook）都使用完全相同的两个步骤。

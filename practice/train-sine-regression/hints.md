@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Reshape `x` and `y` to column vectors of shape `(N, 1)` with `reshape`. That makes a new view and keeps the caller's arrays as they are. Then `X @ W1` has shape `(N, 16)`.
+用 `reshape` 把 `x` 和 `y` 重塑为形状 `(N, 1)` 的列向量。这会返回一个新视图而不会改变调用方的原数组，从而 `X @ W1` 的形状为 `(N, 16)`。
 
-## Hint 2
+## 提示 2
 
-Draw `W1` from `rng.normal` with the scale 1, so that the 16 tanh units bend at different values of $x$. Draw `W2` with the scale `sqrt(1 / 16)`. Start the biases at zero. Zero weights give no gradient to the first layer.
+用 `rng.normal` 按标准差 1 抽取 `W1`，使 16 个 tanh 单元在 $x$ 的不同位置发生弯曲；按标准差 `sqrt(1 / 16)` 抽取 `W2`；偏置初始化为 0。如果权重全零初始化，第一层将收不到任何梯度。
 
-## Hint 3
+## 提示 3
 
-The gradient of the mean squared error at the output is `2 * (out - t) / N`. Send it back with `@ W2.T` and multiply by `1 - h ** 2`, the derivative of tanh.
+输出端均方误差的梯度为 `2 * (out - t) / N`。通过 `@ W2.T` 将梯度传回隐藏层，并乘以 tanh 的导数 `1 - h ** 2`。
 
-## Hint 4
+## 提示 4
 
-Use Adam on the four arrays: keep `m` and `v` for each, correct them with `1 - beta ** (step + 1)`, and step with `lr * m_hat / (sqrt(v_hat) + eps)`. The learning rate 0.01 reaches the target in about 1000 steps.
+对四个参数数组应用 Adam：为每个参数维护一阶矩 `m` 和二阶矩 `v`，用 `1 - beta ** (step + 1)` 做偏差校正，并按 `lr * m_hat / (sqrt(v_hat) + eps)` 更新。学习率取 0.01 大约 1000 步即可达标。

@@ -1,19 +1,19 @@
-## Why the result is exact
+## 为什么结果是精确的
 
-Softmax does not change when you subtract a constant from every score in a row. The step keeps $l$ and $a$ relative to the current max. When the max changes from $m$ to $m'$, the factor $e^{m - m'}$ moves every earlier term to the new reference. After the last block, $l$ is the exact softmax denominator relative to the final max, and $a / l$ is the exact output. The only difference from standard attention is the order of the floating point additions.
+将一行中的每个分数减去同一个常数不会改变 softmax 的结果。该算法始终以当前最大值为基准维护 $l$ 和 $a$。当最大值从 $m$ 变为 $m'$ 时，因子 $e^{m - m'}$ 会把之前的所有项精确转换到新的参考基准上。处理完最后一块后，$l$ 就是相对于最终最大值的精确 softmax 分母，而 $a / l$ 就是精确的注意力输出。它与标准注意力唯一的区别在于浮点加法的顺序。
 
-## Why it is fast
+## 为什么速度更快
 
-The full score matrix has $T_q T_k$ entries. On a GPU it does not fit in the fast on-chip memory, so standard attention writes it to slow memory and reads it back. The tiled form keeps one block of scores on the chip at a time. The memory for the scores falls from $O(T^2)$ to $O(T)$, and the kernel reads the slow memory far less often. The paper calls this IO awareness.
+完整的分数矩阵有 $T_q T_k$ 个元素。在 GPU 上它放不下高速片上内存（SRAM），因此标准注意力不得不把它写入低速显存（HBM）再读回。分块形式每次只在片上保留一块分数，分数的显存占用从 $O(T^2)$ 降到 $O(T)$，内核对低速显存的读写次数也大幅减少。论文将这种设计称为 IO 感知（IO awareness）。
 
-## The log-sum-exp
+## 对数求和指数（LSE）
 
-The kernel also stores $m + \log l$ for each row. The backward pass uses it to compute the softmax again, block by block, in place of a stored matrix of probabilities.
+内核还会为每行保存 $m + \log l$。反向传播会利用它逐块重新计算 softmax，从而无需在显存中保存庞大的概率矩阵。
 
-## A difference from the paper
+## 与论文版本的差异
 
-The first version of the paper keeps the output divided by $l$ after every block. The second version keeps the accumulator unscaled and divides once at the end, as you did here. This form uses fewer operations. Both forms give the same result.
+论文第一版在每个分块之后都让输出保持除以 $l$ 的状态；第二版则保持累加器不缩放，只在最后统一除以一次 $l$（即本题的做法）。这种形式所需的运算量更少，两种写法给出的结果一致。
 
-## Where this goes next
+## 下一步学习
 
-The KV cache lesson runs the same loop with one query at a time. Paged attention reads the blocks of keys and values from pages of memory that are not next to each other.
+键值缓存（KV Cache）课程每次只针对一个查询运行同样的循环。分页注意力（PagedAttention）则从彼此不相邻的内存页中读取键与值分块。

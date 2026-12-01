@@ -1,15 +1,15 @@
-## Why momentum helps
+## 为什么动量法有效
 
-With a constant gradient $g$, the velocity after $k$ steps is $g (1 - \beta^k) / (1 - \beta)$. For $\beta = 0.9$ the step grows to 10 times the plain gradient step in a consistent direction. When the gradient changes sign from step to step, the terms cancel and the velocity stays small. This is why momentum moves fast along a valley and slowly across it.
+当梯度保持恒定 $g$ 时，经过 $k$ 步后的速度为 $g (1 - \beta^k) / (1 - \beta)$。取 $\beta = 0.9$ 时，沿一致方向的步长可以增长到普通梯度下降的 10 倍。而当梯度在相邻步之间正负交替时，各项相互抵消，速度就会保持很小。这就是动量法能沿着山谷快速前进、同时抑制横向振荡的原因。
 
-## Two conventions
+## 两种常见约定
 
-The lesson adds the raw gradient: $v \leftarrow \beta v + g$. Some texts use an average: $v \leftarrow \beta v + (1 - \beta) g$. The two give the same direction, but the second has a step that is $1 - \beta$ times smaller. When you copy a learning rate from a paper or a framework, check which convention it uses.
+课程采用直接累加原始梯度的写法：$v \leftarrow \beta v + g$。另一些文献则采用指数移动平均写法：$v \leftarrow \beta v + (1 - \beta) g$。两种写法方向相同，但后者的步长比前者小 $1 - \beta$ 倍。从论文或框架中借鉴学习率时，务必先确认它使用的是哪一种约定。
 
-## Nesterov
+## Nesterov 动量
 
-Nesterov momentum looks ahead. It computes the gradient where the velocity will carry the parameters. When the velocity points past the minimum, the lookahead gradient already points back, so the method corrects earlier. On the example quadratic the Nesterov trajectory overshoots less.
+Nesterov 动量具有“前瞻”能力：它在速度即将把参数带去的位置计算梯度。当速度冲过最小值点时，前瞻点处的梯度已经开始指回反方向，从而让优化器更早做出纠正。在示例的二次函数上，Nesterov 轨迹的过冲明显更小。
 
-## Where this goes next
+## 后续延伸
 
-Adam keeps the same first moment, but as an average with the $1 - \beta_1$ factor and a bias correction. The learning rate schedules lesson changes `lr` from step to step around the same update.
+Adam 保留了相同的一阶矩概念，但改用带有 $1 - \beta_1$ 系数和偏差校正的平均值形式。学习率调度课程则围绕同一更新规则动态调整每一步的 `lr`。

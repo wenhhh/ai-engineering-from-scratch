@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Use `axis=-1` and `keepdims=True` for every mean. The statistics then have shape `(..., 1)` and broadcast against `x` for any number of leading axes.
+每次求均值时都使用 `axis=-1` 和 `keepdims=True`。这样统计量的形状为 `(..., 1)`，无论 `x` 前面有多少个轴都可以正确广播。
 
-## Hint 2
+## 提示 2
 
-`gamma`, `beta` and `weight` have shape `(D,)`. numpy broadcasts them over the leading axes, so you can multiply and add them directly.
+`gamma`、`beta` 和 `weight` 的形状均为 `(D,)`。numpy 会自动在前面的轴上进行广播，因此可以直接相乘和相加。
 
-## Hint 3
+## 提示 3
 
-For LayerNorm, compute the mean, then the mean of the squared differences from it. Divide by `np.sqrt(var + eps)`.
+计算 LayerNorm 时，先求均值，再求与均值之差的平方的均值，然后除以 `np.sqrt(var + eps)`。
 
-## Hint 4
+## 提示 4
 
-RMSNorm has no mean subtraction. The denominator is the square root of the mean of `x * x` plus `eps`. A row of zeros then gives $0 / \sqrt{\epsilon} = 0$.
+RMSNorm 不需要减去均值。分母是 `x * x` 的均值加上 `eps` 后的平方根。全零行会得到 $0 / \sqrt{\epsilon} = 0$。

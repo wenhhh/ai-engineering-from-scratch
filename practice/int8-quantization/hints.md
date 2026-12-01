@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-The scale uses the magnitude. Take `np.max(np.abs(tensor))`, not `np.max(tensor)`. A tensor with a large negative value must still fit in the range.
+缩放因子由绝对值的最大值决定。请取 `np.max(np.abs(tensor))`，而不是 `np.max(tensor)`。包含较大负数的张量也必须能落入量化范围内。
 
-## Hint 2
+## 提示 2
 
-Divide by the scale, round with `np.round`, clip to `[-127, 127]`, and only then cast with `.astype(np.int8)`. A cast without the round cuts off the fraction.
+先除以缩放因子，用 `np.round` 取整，裁剪到 `[-127, 127]`，最后再调用 `.astype(np.int8)` 转换类型。若不先取整直接强转，会截断小数部分。
 
-## Hint 3
+## 提示 3
 
-For the per-row case, take the maximum over `axis=1` with `keepdims=True`. The scales then have shape `(R, 1)` and broadcast against the `(R, C)` tensor.
+对于逐行量化，沿 `axis=1` 取最大值并设置 `keepdims=True`。这样得到的缩放因子形状为 `(R, 1)`，可以直接与 `(R, C)` 张量广播相除。
 
-## Hint 4
+## 提示 4
 
-Use `np.where` to put `1.0` in place of the scale of a row whose maximum is 0. Return the scales with `reshape(-1)`, so that one row gives shape `(1,)` and not a scalar.
+使用 `np.where` 将最大值为 0 的行的缩放因子设为 `1.0`。返回缩放因子时使用 `reshape(-1)`，这样即使只有一行也会保持 `(1,)` 的形状而非退化成标量。

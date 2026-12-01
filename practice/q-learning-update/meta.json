@@ -1,8 +1,8 @@
 {
   "id": "q-learning-update",
-  "title": "Q-learning and SARSA updates",
+  "title": "Q-learning 与 SARSA 更新",
   "kind": "implement",
-  "summary": "One tabular Q-learning or SARSA update with no bootstrap at a terminal step, and epsilon-greedy actions from a seeded rng with lowest-index ties.",
+  "summary": "表格型 Q-learning 与 SARSA 单步更新（终止步不自举），以及基于指定 rng 的最小索引平局 epsilon-贪心动作选择。",
   "difficulty": "easy",
   "tags": ["reinforcement-learning", "q-learning", "sarsa", "exploration"],
   "lesson": "phases/09-reinforcement-learning/04-q-learning-sarsa",

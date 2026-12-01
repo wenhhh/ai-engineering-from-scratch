@@ -1,15 +1,15 @@
-## Why normalize first
+## 为什么要先做归一化
 
-After normalization every nonzero row has length 1. The dot product of two unit vectors is the cosine of the angle between them. One matrix product then scores every query against every document. Many vector indexes store normalized embeddings for this reason and search with the dot product.
+归一化后，每个非零行向量的长度都为 1，两个单位向量的点积就等于它们夹角的余弦。只需一次矩阵乘法即可为所有查询与所有文档打分。许多向量索引因此直接存储归一化后的嵌入，并使用点积进行搜索。
 
-## The zero vector
+## 零向量处理
 
-A zero vector has no direction, so the cosine is not defined. The lesson function `cosine_similarity` returns 0 for this case. A zero embedding can come from an empty chunk or from a text with no known words. If you divide by its norm, you get NaN, and NaN breaks the sort.
+零向量没有方向，因此余弦相似度未定义。课程中的 `cosine_similarity` 函数针对这种情况返回 0。空文本块或不含已知词的文本都可能产生零嵌入；如果直接除以零范数会得到 NaN，而 NaN 会破坏排序结果。
 
-## The tie rule
+## 平局规则
 
-Exact ties occur more often than you expect. Duplicate chunks give the same score, and so do zero vectors. A stable sort on the negated scores keeps index order inside a tie. The lesson gets the same order from the Python sort with `reverse=True`, which is also stable.
+精确平局比你预想的更常见：重复文本块会得到相同的分数，零向量也是如此。对取反后的分数执行稳定排序能在平局时保留索引顺序。课程代码使用带 `reverse=True` 的 Python 排序（同样是稳定排序），因此也能得到完全一致的顺序。
 
-## Where this goes next
+## 下一步学习
 
-The RAG lessons use this search as the first stage. A reranker or a fusion step with BM25 then reorders the top candidates.
+RAG 课程会将该检索作为第一阶段，随后由重排器（Reranker）或与 BM25 的融合步骤对前列候选重新排序。

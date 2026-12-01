@@ -1,15 +1,15 @@
-## Why weighted impurity
+## 为什么要使用加权不纯度
 
-A split must make the whole node purer, not only one child. A child with 1 example is always pure. Without the weights, a split that cuts off one example looks very good. The weights $n_L / n$ and $n_R / n$ give each child a share of the score that matches its size. Minimizing the weighted impurity is the same as maximizing the information gain of the lesson, because the parent impurity is the same for every candidate.
+一次划分必须让整个节点整体更纯净，而不仅仅是让其中一个子节点纯净。只包含 1 个样本的子节点永远是纯的；若不按样本数加权，把单个样本切出去的划分看起来就会非常优秀。权重 $n_L / n$ 和 $n_R / n$ 让每个子节点在总分中占到与其规模相称的比重。最小化加权不纯度等价于最大化课程中的信息增益，因为父节点的不纯度对所有候选划分都是相同的。
 
-## Why midpoints
+## 为什么选择中点作为阈值
 
-Any threshold between two neighbor values gives the same split of the training data. The midpoint is the safest choice for new data, because it has the same distance to both sides. A threshold at a data value also works on the training data, but it moves the boundary next to one of the points.
+落在两个相邻取值之间的任意阈值对训练数据的划分结果都一样。对于新样本，中点是最稳妥的选择，因为它与左右两侧的间隔相等。直接把阈值取在某个数据点上虽也能划分训练集，但会把决策边界紧贴在某一个样本点上。
 
-## Why a tie rule
+## 为什么需要平局规则
 
-Ties are common. Labels are discrete, so many splits give the same counts. Without a fixed rule, two correct trees can differ only in the order of the loop. The tolerance of `1e-12` stops rounding error from breaking a tie in a random direction.
+平局非常常见。由于标签是离散的，许多划分会产生完全相同的类别计数。如果没有固定规则，两棵同样正确的树可能会仅仅因为循环顺序不同而产生差异。`1e-12` 的容差可以防止浮点舍入误差把平局随机推向某一侧。
 
-## Cost and where this goes next
+## 计算开销与下一步学习
 
-This search costs $O(d \cdot m \cdot n)$ for $m$ unique values. Libraries sort each feature once and update the class counts as the threshold moves, which gives $O(d \cdot n \log n)$. Random forests run the same search on a random subset of the features at each node. Gradient boosted trees use the same loop with a different score.
+对于 $m$ 个唯一值，这种搜索的时间复杂度为 $O(d \cdot m \cdot n)$。工业级库会对每个特征排一次序，并在移动阈值时增量更新类别计数，从而把复杂度降到 $O(d \cdot n \log n)$。随机森林在每个节点上对随机特征子集执行同样的搜索，梯度提升树则沿用相同的循环并改用梯度相关的分裂评分。

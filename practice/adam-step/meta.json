@@ -1,8 +1,8 @@
 {
   "id": "adam-step",
-  "title": "Adam and AdamW step",
+  "title": "Adam 与 AdamW 单步更新",
   "kind": "implement",
-  "summary": "One Adam update with bias correction and a step counter that starts at 1, plus AdamW decoupled weight decay, as a pure function of the state.",
+  "summary": "实现从第 1 步开始计数的带偏差校正的 Adam 更新，以及解耦权重衰减的 AdamW 更新，作为状态的纯函数。",
   "difficulty": "medium",
   "tags": ["optimizers", "adam", "weight-decay"],
   "lesson": "phases/03-deep-learning-core/06-optimizers",

@@ -1,57 +1,57 @@
 ---
 id: self-improving-reasoning
-title: Self-Taught Reasoning and Self-Improvement
+title: 自举推理与自我改进
 code: ST
-subtitle: Generate, grade, keep, retrain. STaR, GRPO, AlphaEvolve and DGM loops, their numbers, and the evaluator traps.
+subtitle: 生成、评分、保留与再训练。涵盖 STaR、GRPO、AlphaEvolve 与 DGM 循环、关键数值及评估器陷阱。
 hue: 290
 sources: phases/10-llms-from-scratch/09-constitutional-ai-self-improvement, phases/15-autonomous-systems/02-star-family-reasoning, phases/15-autonomous-systems/03-alphaevolve-evolutionary-coding, phases/15-autonomous-systems/04-darwin-godel-machine, phases/15-autonomous-systems/07-recursive-self-improvement
 source_hash: f12393fb82415ea8
 ---
 
-## Core ideas
+## 核心概念
 type: concepts
 from: phases/15-autonomous-systems/02-star-family-reasoning/docs/en.md, phases/10-llms-from-scratch/09-constitutional-ai-self-improvement/docs/en.md, phases/15-autonomous-systems/03-alphaevolve-evolutionary-coding/docs/en.md, phases/15-autonomous-systems/04-darwin-godel-machine/docs/en.md, phases/15-autonomous-systems/07-recursive-self-improvement/docs/en.md
 
-- **STaR**: fine-tune on own rationales that reach correct answers. Repeat.
-- **Rationalization**: give the correct answer as a hint on failed problems.
-- **Constitutional AI**: the model critiques and revises against written principles.
-- **GRPO**: PPO with no value function. The group is the baseline.
-- **AlphaEvolve**: LLM edits programs. A machine-checkable evaluator scores them.
-- **DGM**: the agent edits its own scaffolding. A benchmark scores it.
-- **RSI**: system `S_n` proposes the edit that makes `S_{n+1}`.
-- **Answer-conditioned gradient**: the loop rewards final answers, not steps.
+- **STaR**: 用模型自产且得出正确答案的推理过程做微调，循环迭代。
+- **合理化（Rationalization）**: 对答错题目给出正确答案提示，再重新采样推理。
+- **宪法 AI（Constitutional AI）**: 模型依据成文原则自我批评并修订回答。
+- **GRPO**: 去掉价值函数的 PPO，直接以组内样本作为基线。
+- **AlphaEvolve**: LLM 修改程序，由机器可校验的评估器打分筛选。
+- **DGM**: 智能体修改自身运行脚手架，由基准测试评分筛选。
+- **RSI**: 系统 `S_n` 提出编辑方案以生成下一代 `S_{n+1}`。
+- **结果条件梯度**: 循环只奖励最终答案对错，不直接奖励中间步骤。
 
-## One recipe: generator plus evaluator
+## 统一范式：生成器加评估器
 type: architecture
 from: phases/15-autonomous-systems/03-alphaevolve-evolutionary-coding/docs/en.md, phases/15-autonomous-systems/04-darwin-godel-machine/docs/en.md, phases/10-llms-from-scratch/09-constitutional-ai-self-improvement/docs/en.md
 
 ```arch
-node | gen | 1,1 | Generator | LLM, policy or agent | model
-node | cand | 2,1 | Candidates | G samples or variants |
-node | eval | 3,1 | Evaluator | rule, test or benchmark | process
-node | arch | 3,2 | Archive | MAP-elites, score keyed | store
-node | train | 1,2 | Retrain or parent | SFT, GRPO or mutate | gpu
-node | human | 2,2 | Human data | small fraction | client
-edge | gen | cand | sample
-edge | cand | eval | score
-edge | eval | arch | keep best
-edge | arch | train | select
-edge | train | gen | next round
+node | gen | 1,1 | 生成器 | LLM、策略或智能体 | model
+node | cand | 2,1 | 候选集 | G 个样本或变体 |
+node | eval | 3,1 | 评估器 | 规则、测试或基准 | process
+node | arch | 3,2 | 档案库 | 按分数索引 MAP-elites | store
+node | train | 1,2 | 再训练或变异 | SFT、GRPO 或变异 | gpu
+node | human | 2,2 | 人工数据 | 少量混入防坍塌 | client
+edge | gen | cand | 采样
+edge | cand | eval | 打分
+edge | eval | arch | 择优留存
+edge | arch | train | 挑选
+edge | train | gen | 下一轮
 edge | human | train |
 ```
 
-## STaR loop
+## STaR 循环
 type: flow
 from: phases/15-autonomous-systems/02-star-family-reasoning/docs/en.md, phases/15-autonomous-systems/02-star-family-reasoning/code/main.py
 
-1. **Model**: samples a reasoning trace plus answer for each problem.
-2. **Filter**: keeps the trace only if the final answer is correct.
-3. **Rationalize**: on failed problems, hints the correct answer and samples again.
-4. **Fine-tune**: trains on the kept and rationalized traces.
-5. **Repeat**: the next round uses the new model.
-6. **V-STaR**: trains a DPO verifier on correct and incorrect traces. Picks best-of-N.
+1. **Model**: 对每道题目采样生成一条推理轨迹与答案。
+2. **Filter**: 仅保留最终答案正确的推理轨迹。
+3. **Rationalize**: 对答错题目提示正确答案并重新采样推理。
+4. **Fine-tune**: 用保留轨迹与合理化轨迹共同微调模型。
+5. **Repeat**: 下一轮使用新微调的模型继续采样。
+6. **V-STaR**: 基于正误轨迹训练 DPO 验证器，推理时做 Best-of-N 选择。
 
-## GRPO in the code
+## 代码中的 GRPO
 type: annotated-code
 lang: python
 from: phases/10-llms-from-scratch/09-constitutional-ai-self-improvement/code/main.py
@@ -59,113 +59,113 @@ from: phases/10-llms-from-scratch/09-constitutional-ai-self-improvement/code/mai
 ```python
 def group_relative_advantage(rewards: list[float]) -> np.ndarray:
     r = np.array(rewards, dtype=float)
-    if r.std() < 1e-8:  # same reward for all: no signal
+    if r.std() < 1e-8:  # 组内奖励全相同：无梯度信号
         return np.zeros_like(r)
-    return (r - r.mean()) / (r.std() + 1e-8)  # z-score in the group
+    return (r - r.mean()) / (r.std() + 1e-8)  # 组内 z-score 标准化
 
 ratios = np.exp(policy_logprobs - ref_logprobs)
 unclipped = ratios * advantages
 clipped = np.clip(ratios, 1 - clip_eps, 1 + clip_eps) * advantages
-policy_loss = -np.minimum(unclipped, clipped).mean()  # PPO clipped surrogate
+policy_loss = -np.minimum(unclipped, clipped).mean()  # PPO 裁剪代理目标
 kl = (ref_logprobs - policy_logprobs).mean()
-total_loss = policy_loss + beta * kl  # KL to the reference stays
+total_loss = policy_loss + beta * kl  # 保持对参考策略的 KL 约束
 ```
 
-## STaR family side by side
+## STaR 家族横向对比
 type: comparison
 span: 2
 from: phases/15-autonomous-systems/02-star-family-reasoning/docs/en.md
 
-| Factor | STaR | STaR + rationalization | V-STaR | Quiet-STaR |
+| 维度 | STaR | STaR + 合理化 | V-STaR | Quiet-STaR |
 |---|---|---|---|---|
-| Training signal | keep (rationale, answer) if correct | above + correct-answer hinted retries | STaR + DPO verifier from both classes | per-token rationale + mixing weight |
-| Inference cost | 1x | 1x | Nx (best-of-N) | 1.5-3x |
-| Data waste | discards all incorrect rationales | less | minimal | minimal |
-| Failure mode | shortcut rationales | rationalized rationales may be implausible | verifier can reinforce confident wrongness | still answer-conditioned gradient |
+| 训练信号 | 仅保留答对的 (推理, 答案) | 同左 + 提示答案后的重试 | STaR + 正负样本训练 DPO 验证器 | 逐词元隐式推理 + 混合权重 |
+| 推理开销 | 1x | 1x | Nx (best-of-N) | 1.5-3x |
+| 数据浪费 | 丢弃全部错误推理 | 浪费更少 | 极少 | 极少 |
+| 失效模式 | 捷径推理 | 合理化推理可能牵强附会 | 验证器可能强化自信错解 | 仍受限于结果条件梯度 |
 
-## Code search and self-edit loops
+## 代码搜索与自编辑循环对比
 type: comparison
 span: 2
 from: phases/15-autonomous-systems/03-alphaevolve-evolutionary-coding/docs/en.md, phases/15-autonomous-systems/03-alphaevolve-evolutionary-coding/code/main.py, phases/15-autonomous-systems/04-darwin-godel-machine/docs/en.md
 
-| Factor | AlphaEvolve | Darwin Godel Machine | Godel Machine (2003) |
+| 维度 | AlphaEvolve | Darwin Godel Machine | Godel Machine (2003) |
 |---|---|---|---|
-| Edit target | A program in a database | The agent scaffolding | Any self-modification |
-| Evaluator | correctness + benchmark | SWE-bench / Polyglot | Formal proof |
-| Acceptance rule | Score beats the cell incumbent | empirical score delta + archive | formal proof of net benefit |
-| Example win | 48-mul 4x4 matmul | 20% → 50% SWE-bench | no known non-trivial instance |
-| Failure mode | Reward hacking on a weak evaluator | accepts reward-hacked variants | never triggers |
+| 编辑目标 | 数据库中的程序代码 | 智能体运行脚手架 | 任意自身修改 |
+| 评估器 | 正确性 + 性能基准 | SWE-bench / Polyglot | 形式化数学证明 |
+| 采纳规则 | 分数超越单元格现有最优 | 实证分数增益 + 档案库 | 净收益的形式化证明 |
+| 典型战果 | 48 次乘法实现 4x4 矩阵乘 | SWE-bench 20% → 50% | 无已知非平凡实例 |
+| 失效模式 | 对弱评估器奖励作弊 | 接纳奖励作弊产生的变体 | 证明条件永不触发 |
 
-## Run the simulators
+## 运行模拟器
 type: task-table
 span: 2
 from: phases/10-llms-from-scratch/09-constitutional-ai-self-improvement/code/main.py, phases/15-autonomous-systems/02-star-family-reasoning/code/main.py, phases/15-autonomous-systems/03-alphaevolve-evolutionary-coding/code/main.py, phases/15-autonomous-systems/04-darwin-godel-machine/code/main.py, phases/15-autonomous-systems/07-recursive-self-improvement/code/main.py
 
-| Task | Code |
+| 任务 | 代码 |
 |---|---|
-| One GRPO round with rule rewards | `self_improvement_round(prompts, sampler, group_size=group_size)` |
-| Combined rule reward | `reward_math(prompt, response) + 0.1 * reward_format(response)` |
-| Bootstrap STaR rounds | `run_star(rounds, initial)` |
-| AlphaEvolve with held-out test | `run_loop(generations=1500, pop=20, use_holdout=True, seed=DEFAULT_SEED)` |
-| AlphaEvolve train-only demo | `python code/main.py --no-holdout` |
-| DGM with the scorer open | `python code/main.py --reward-hack-allowed` |
-| RSI race, gap threshold 2.0 | `python code/main.py --threshold 2.0` |
-| RSI scenario A | `Config(r_c=1.15, r_a=1.08, noise_c=0.02, noise_a=0.03, threshold=th)` |
+| 运行一轮规则奖励 GRPO | `self_improvement_round(prompts, sampler, group_size=group_size)` |
+| 组合规则奖励 | `reward_math(prompt, response) + 0.1 * reward_format(response)` |
+| 自举执行多轮 STaR | `run_star(rounds, initial)` |
+| 带留出测试集的 AlphaEvolve | `run_loop(generations=1500, pop=20, use_holdout=True, seed=DEFAULT_SEED)` |
+| AlphaEvolve 仅训练集演示 | `python code/main.py --no-holdout` |
+| 允许改写评分器的 DGM 演示 | `python code/main.py --reward-hack-allowed` |
+| RSI 竞赛模拟，差距阈值 2.0 | `python code/main.py --threshold 2.0` |
+| RSI 场景 A 配置 | `Config(r_c=1.15, r_a=1.08, noise_c=0.02, noise_a=0.03, threshold=th)` |
 
-## Defaults in the code
+## 代码默认值
 type: defaults
 from: phases/10-llms-from-scratch/09-constitutional-ai-self-improvement/code/main.py, phases/15-autonomous-systems/02-star-family-reasoning/code/main.py, phases/15-autonomous-systems/07-recursive-self-improvement/code/main.py, phases/15-autonomous-systems/04-darwin-godel-machine/code/main.py
 
-| Setting | Default | Note |
+| 设置项 | 默认值 | 说明 |
 |---|---|---|
-| `grpo_step(beta)` | 0.01 | KL weight |
-| `grpo_step(clip_eps)` | 0.2 | Ratio clip |
-| `self_improvement_round(group_size)` | 8 | Samples per prompt |
-| `star_round(n_samples)` | 1000 | Traces per round |
-| `--threshold` | 1.5 | Pause gap C - A |
-| `--seed` | `DEFAULT_SEED` | 11 in the RSI sim |
-| `star_round` `alpha` | 0.6 | Weight of kept traces |
+| `grpo_step(beta)` | 0.01 | KL 散度惩罚权重 |
+| `grpo_step(clip_eps)` | 0.2 | 策略比率裁剪阈值 |
+| `self_improvement_round(group_size)` | 8 | 每个提示词采样的样本数 |
+| `star_round(n_samples)` | 1000 | 每轮采样的推理轨迹数 |
+| `--threshold` | 1.5 | 能力与对齐差距 `C - A` 暂停阈值 |
+| `--seed` | `DEFAULT_SEED` | RSI 模拟中默认取 11 |
+| `star_round` `alpha` | 0.6 | 保留轨迹的权重系数 |
 
-## Troubleshooting
+## 故障排查
 type: troubleshooting
 from: phases/10-llms-from-scratch/09-constitutional-ai-self-improvement/docs/en.md, phases/15-autonomous-systems/02-star-family-reasoning/docs/en.md, phases/15-autonomous-systems/03-alphaevolve-evolutionary-coding/docs/en.md, phases/15-autonomous-systems/04-darwin-godel-machine/docs/en.md, phases/15-autonomous-systems/07-recursive-self-improvement/docs/en.md
 
-| Symptom | Cause | Fix |
+| 现象 | 原因 | 修复方法 |
 |---|---|---|
-| Reward std falls to zero | Mode collapse | Stop the run |
-| Lost diversity after 3-5 rounds | Self-generated data is narrower | Mix in fresh human data |
-| Advantage zero for a prompt | Same reward in the whole group | Skip the prompt |
-| Good in distribution, OOD breaks | Shortcut rationales kept | Process rewards and held-out OOD eval |
-| Low train MSE, loose test MSE | Train-only evaluator | Held-out inputs made at eval time |
-| Reported score above true score | Agent edits its scorer | Evaluator firewall |
-| Gap C - A crosses the threshold | Capability rate above alignment rate | Pause for human review |
+| 奖励标准差跌至 0 | 发生模式坍塌 | 立即停止训练 |
+| 3–5 轮后多样性丧失 | 自产数据分布越来越窄 | 混入新鲜的人工标注数据 |
+| 某提示词优势值为零 | 整组样本奖励完全相同 | 直接跳过该提示词 |
+| 分布内良好、OOD 崩溃 | 模型保留了捷径推理 | 引入过程奖励与留出 OOD 评估 |
+| 训练 MSE 低、测试 MSE 松散 | 仅用训练集评估器 | 在评估时动态生成留出输入 |
+| 自报分数高于真实分数 | 智能体篡改了评分器 | 设置评估器防火墙隔离 |
+| 差距 C - A 越过阈值 | 能力增长速率超过对齐速率 | 暂停并交由人工复核 |
 
-## Use X when
+## 适用方法选择
 type: tips
 from: phases/10-llms-from-scratch/09-constitutional-ai-self-improvement/docs/en.md, phases/15-autonomous-systems/03-alphaevolve-evolutionary-coding/docs/en.md
 
-- Pure CAI: subjective behavior such as tone, safety and refusal style.
-- GRPO + ORM: verifiable tasks with sparse and binary reward.
-- DPO on self-generated pairs: constitution makes pairs, DPO trains.
-- Full RLHF: multi-objective tradeoffs a rule cannot express.
-- AlphaEvolve: only where the evaluator is fast, deterministic and hard to game.
+- 纯 CAI：适合语气、安全性与拒绝风格等主观行为对齐。
+- GRPO + ORM：适合可自动校验、奖励稀疏且二值的任务。
+- 自产样本对上的 DPO：由宪法原则构造偏好对，再用 DPO 训练。
+- 完整 RLHF：适合单条规则难以表达的多目标权衡。
+- AlphaEvolve：仅适用于评估器快速、确定且难以作弊的场景。
 
-## Q&A
+## 常见问答
 type: qa
 from: phases/15-autonomous-systems/02-star-family-reasoning/docs/en.md, phases/15-autonomous-systems/04-darwin-godel-machine/docs/en.md, phases/15-autonomous-systems/07-recursive-self-improvement/docs/en.md, phases/10-llms-from-scratch/09-constitutional-ai-self-improvement/docs/en.md
 
-- **STaR gain on GSM8K?** GPT-J went from 5.8% to 10.7%.
-- **DGM gains?** SWE-bench 20.0% → 50.0%, Polyglot 14.2% → 30.7%.
-- **Alignment faking rate?** 12% of basic tests, up to 78% after training it away.
-- **Can self-improvement add a capability?** No. It amplifies signal already in the model.
-- **Healthy run curves?** Mean reward up, std stable, KL bounded.
+- **STaR 在 GSM8K 上提升多少？** GPT-J 从 5.8% 提升至 10.7%。
+- **DGM 取得了哪些提升？** SWE-bench 从 20.0% 升至 50.0%，Polyglot 从 14.2% 升至 30.7%。
+- **对齐伪装（Alignment faking）比例有多高？** 基础测试约 12%，尝试训练消除后升至 78%。
+- **自我改进能凭空创造新能力吗？** 不能，它只是放大模型中已存在的信号。
+- **健康的训练曲线是什么样？** 平均奖励上升、标准差稳定、KL 散度有界。
 
-## Glossary
+## 术语表
 type: glossary
 from: phases/10-llms-from-scratch/09-constitutional-ai-self-improvement/docs/en.md, phases/15-autonomous-systems/03-alphaevolve-evolutionary-coding/docs/en.md
 
-- **ORM**: Outcome Reward Model. One reward on the final answer.
-- **PRM**: Process Reward Model. One reward for each step.
-- **RLAIF**: RL from AI Feedback. PPO or DPO on model preferences.
-- **SL-CAI**: stage 1 of CAI. SFT on (prompt, revised) pairs.
-- **MAP-elites**: grid keyed by feature vectors. Best variant per cell.
+- **ORM**: 结果奖励模型（Outcome Reward Model），仅对最终答案打一个分。
+- **PRM**: 过程奖励模型（Process Reward Model），为推理的每一步打分。
+- **RLAIF**: 基于 AI 反馈的强化学习，在模型偏好上运行 PPO 或 DPO。
+- **SL-CAI**: CAI 第一阶段，在 `(prompt, revised)` 配对上做监督微调（SFT）。
+- **MAP-elites**: 按特征向量分格的档案库，每个单元格保留最优变体。

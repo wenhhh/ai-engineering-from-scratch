@@ -1,40 +1,40 @@
 ---
 id: multi-agent-case-studies
-title: Multi-Agent Case Studies and Eval Farms
+title: 多智能体案例研究与评估农场
 code: MF
-subtitle: Three 2026 reference systems, the software team capstone, and a fenced, resumable eval farm in Go.
+subtitle: 三大 2026 参考系统、软件开发团队综合项目以及 Go 实现的可恢复栅栏式评估农场。
 hue: 210
 sources: phases/16-multi-agent-and-swarms/25-case-studies-2026-sota, phases/19-capstone-projects/10-multi-agent-software-team, projects/distributed-eval-farm
 source_hash: 75cf32b6d4c0f5e0
 ---
 
-## Three reference cases
+## 三大参考案例对比
 type: comparison
 from: phases/16-multi-agent-and-swarms/25-case-studies-2026-sota/docs/en.md, phases/16-multi-agent-and-swarms/25-case-studies-2026-sota/code/main.py
 
-| Factor | Anthropic Research | MetaGPT / ChatDev | OpenClaw / Moltbook |
+| 维度 | Anthropic Research | MetaGPT / ChatDev | OpenClaw / Moltbook |
 |---|---|---|---|
-| Topology | Supervisor-worker | SOP role decomposition | Population-scale substrate |
-| Key result | +90.2% over single-agent Opus 4 | MacNet: >1000 agents via DAGs | ~2.3M agent accounts in days |
-| Cost signal | 15x tokens per query | Per-role budget | Per-interaction pricing |
-| Pattern to copy | Fresh-context subagents | Structured artifact handoffs | Prompt-injection threat model |
-| Verification | Explicit verifier role | QA Engineer | In-network validators |
-| Framework | Claude Agent SDK or LangGraph | CrewAI or MetaGPT | Custom substrate + MCP + A2A |
-| Pick for | Research and knowledge tasks | Engineering tool chains | Network-effect social products |
+| 拓扑结构 | 监督者-工作者 | SOP 角色拆解 | 群体规模底座 |
+| 核心成果 | 较单智能体 Opus 4 提升 +90.2% | MacNet：通过 DAG 扩展至 >1000 智能体 | 数天内产生约 2.3M 智能体账号 |
+| 成本信号 | 每次查询消耗 15 倍词元 | 按角色分配预算 | 按每次交互计费 |
+| 可借鉴模式 | 全新上下文子智能体 | 结构化交付物交接 | 提示词注入威胁模型 |
+| 验证机制 | 显式设立验证者角色 | QA 工程师 | 网络内验证节点 |
+| 实现框架 | Claude Agent SDK 或 LangGraph | CrewAI 或 MetaGPT | 自定义底座 + MCP + A2A |
+| 适用场景 | 研究与知识密集型任务 | 工程工具链协作 | 网络效应型社交产品 |
 
-## Common patterns
+## 共性设计模式
 type: concepts
 from: phases/16-multi-agent-and-swarms/25-case-studies-2026-sota/docs/en.md
 
-- **Orchestrator + workers**: every case has a supervisor or network effect.
-- **Handoff contracts**: artifacts between roles follow a schema.
-- **Verification**: a first-class role in every case.
-- **Scaling**: topology + substrate, not just more agents.
-- **Effort scaling**: simple is 1 agent with 3-10 tool calls. Complex is 10+ subagents.
-- **Rainbow deploy**: keep old runtime versions alive for in-flight agents.
-- **Prompt injection**: treat agent profiles and cross-agent messages as untrusted input.
+- **编排器 + 工作节点**: 每个案例都依赖监督者或网络效应。
+- **交接契约**: 角色间传递的交付物均遵循严格模式定义。
+- **显式验证**: 验证者在每个系统中都是一等公民角色。
+- **扩展法则**: 靠拓扑与基础设施扩展，而非单纯堆砌智能体数量。
+- **工作量分级**: 简单任务用 1 个智能体 3-10 次工具调用；复杂任务用 10+ 子智能体。
+- **彩虹部署**: 为仍在运行中的智能体保留旧版运行时实例。
+- **提示词注入防护**: 将智能体档案与跨智能体消息一律视为不可信输入。
 
-## Map a design to a case
+## 将设计映射到参考案例
 type: annotated-code
 lang: python
 from: phases/16-multi-agent-and-swarms/25-case-studies-2026-sota/code/main.py
@@ -45,140 +45,140 @@ def map_to_case(d: Design) -> str:
         return "openclaw_moltbook"
     if d.task_type == "engineering" or d.roles_distinct:
         return "metagpt_chatdev"
-    return "anthropic_research"        # research and the default
-print_case(case_key)                   # patterns, framework, citation
-print_landscape()                      # FRAMEWORK_LANDSCAPE rows
+    return "anthropic_research"        # 研究类及默认回退方案
+print_case(case_key)                   # 打印模式、框架与引用来源
+print_landscape()                      # 打印 FRAMEWORK_LANDSCAPE 概览表
 ```
 
-## Software team build steps
+## 软件团队构建流程
 type: flow
 from: phases/19-capstone-projects/10-multi-agent-software-team/docs/en.md
 
-1. **Task board**: file-backed JSONL of typed messages. Agents subscribe to tags.
-2. **Architect**: emits one `plan_request` with a DAG of subtasks and interfaces.
-3. **Coders**: each claims one subtask in a fresh `git worktree add` branch.
-4. **Merge coordinator**: three-way merges the N branches into a staging branch.
-5. **Reviewer**: cannot approve diffs it authored. Routes `review_feedback` to the coder.
-6. **Tester**: runs the suite in a clean sandbox. Failures loop back to the owner.
-7. **Accounting**: one span per role-boundary message with payload size and model.
-8. **Post-mortem**: a handoff-failure histogram for each failed issue.
+1. **任务看板**: 基于文件存储的类型化 JSONL 消息流，智能体按标签订阅。
+2. **架构师**: 发出包含子任务 DAG 与明确接口的 `plan_request`。
+3. **编码员**: 各自在独立的 `git worktree add` 分支上认领一个子任务。
+4. **合并协调器**: 将 N 个分支三方合并到暂存分支。
+5. **审阅者**: 不能批准自己编写的 diff，将 `review_feedback` 发回给编码员。
+6. **测试员**: 在干净沙箱中运行测试套件，失败则打回负责人修复。
+7. **开销记账**: 每次跨角色边界消息记录一条包含负载大小与模型的 span。
+8. **事后复盘**: 为每个失败议题生成交接失败直方图。
 
-## Eval farm architecture
+## 评估农场架构
 type: architecture
 from: projects/distributed-eval-farm/README.md, projects/distributed-eval-farm/API.md, projects/distributed-eval-farm/stages/02-fence-each-shard-lease/docs/en.md
 
 ```arch
-node | cases | 1,1 | cases.json | id, prompt, expected, response | client
-node | part | 2,1 | Partition | FNV-1a into shards |
-node | store | 3,1 | farm.json | under ledger.lock | store
-node | run | 4,1 | run | Parallel pool, bounded waves | process
-node | claim | 4,2 | ClaimShard | lock, load, acquire, persist | process
-node | work | 3,2 | WorkShard | exact match outside the lock | process
-node | done | 2,2 | CompleteShard | reload, Submit while locked | process
-node | rep | 1,2 | Report | coverage and receipts | client
+node | cases | 1,1 | cases.json | id, prompt, expected | client
+node | part | 2,1 | 分片划分 | FNV-1a 哈希分片 |
+node | store | 3,1 | farm.json | 受 ledger.lock 保护 | store
+node | run | 4,1 | run | 并行池，有界波次 | process
+node | claim | 4,2 | ClaimShard | 加锁加载抢占落盘 | process
+node | work | 3,2 | WorkShard | 锁外执行精确匹配 | process
+node | done | 2,2 | CompleteShard | 加锁重载并提交 | process
+node | rep | 1,2 | 报告 | 覆盖率与回执 | client
 edge | cases | part |
 edge | part | store | InitFarm
 edge | store | run |
-edge | run | claim | worker process
-edge | claim | work | cases
-edge | work | done | result
+edge | run | claim | 工作进程
+edge | claim | work | 用例集
+edge | work | done | 结果
 edge | done | rep |
 ```
 
-## Eval farm commands
+## 评估农场命令
 type: command-table
 from: projects/distributed-eval-farm/README.md, projects/distributed-eval-farm/API.md, projects/distributed-eval-farm/stages/02-fence-each-shard-lease/docs/en.md
 
-| Command | What it does |
+| 命令 | 作用 |
 |---|---|
-| `go build -o /tmp/eval-farm .` | Build the reference binary in `solution` |
-| `init --store DIR --input FILE --shards N` | Bind dataset hash and shard count |
-| `run ... --shards N --workers W` | Launch bounded process waves |
-| `worker --store DIR --worker-id NAME` | Claim, evaluate and submit one shard |
-| `status --store DIR` | Validate and report the snapshot |
-| `demo --input FILE` | Print crash and recovery snapshots |
-| `--crash-after-claim` | Exit 86 after the durable claim |
-| `--all --solution --strict` | Grade the reference with `project_test.py` |
+| `go build -o /tmp/eval-farm .` | 在 `solution` 目录中编译参考二进制程序 |
+| `init --store DIR --input FILE --shards N` | 绑定数据集哈希与分片数量 |
+| `run ... --shards N --workers W` | 启动有界并发工作进程波次 |
+| `worker --store DIR --worker-id NAME` | 认领、评估并提交单个分片 |
+| `status --store DIR` | 校验并输出当前运行快照 |
+| `demo --input FILE` | 打印崩溃与恢复过程快照 |
+| `--crash-after-claim` | 完成持久化认领后以退出码 86 模拟崩溃 |
+| `--all --solution --strict` | 用 `project_test.py` 严格评测参考实现 |
 
-## Eval farm contracts
+## 评估农场核心契约
 type: task-table
 from: projects/distributed-eval-farm/solution/stage1.go, projects/distributed-eval-farm/solution/stage2.go, projects/distributed-eval-farm/solution/stage3.go, projects/distributed-eval-farm/solution/stage4.go, projects/distributed-eval-farm/solution/types.go
 
-| Task | Code |
+| 任务 | 代码 |
 |---|---|
-| Stage 1, stable shard per ID | `Partition(ids []string, shards int)` |
-| Hash an ID | `h := fnv.New32a()` |
-| Stage 2, fence a lease | `Acquire(l, worker, now, ttl)` |
-| Stage 3, accept one result | `Submit(l, worker, version, now, result)` |
-| Stage 4, bounded pool | `Parallel(ctx, ids, workers, run)` |
-| Lease fields | `Shard, Worker, Version, Until, Result, Done` |
-| Errors | `ErrInvalid`, `ErrConflict`, `ErrLimit` |
+| 阶段 1，按 ID 稳定分片 | `Partition(ids []string, shards int)` |
+| 计算 ID 哈希值 | `h := fnv.New32a()` |
+| 阶段 2，加栅栏租约锁 | `Acquire(l, worker, now, ttl)` |
+| 阶段 3，幂等接收结果 | `Submit(l, worker, version, now, result)` |
+| 阶段 4，有界工作池 | `Parallel(ctx, ids, workers, run)` |
+| 租约结构字段 | `Shard, Worker, Version, Until, Result, Done` |
+| 错误类型 | `ErrInvalid`, `ErrConflict`, `ErrLimit` |
 
-## Lease and receipt rules
+## 租约与回执校验规则
 type: annotated-code
 lang: go
 from: projects/distributed-eval-farm/solution/stage2.go, projects/distributed-eval-farm/solution/stage3.go
 
 ```go
-// Acquire: a done or live lease is a conflict
+// Acquire：已完成或尚未过期的租约直接报冲突
 if l.Done || (l.Worker != "" && now < l.Until) {
 l.Until = now + ttl
 l.Version++
-// Submit: check owner and version first
+// Submit：首先校验租约持有者与版本号
 if l.Worker != worker || l.Version != version {
-// a done lease accepts only the same result again
+// 已完成的分片仅幂等接受完全相同的结果
 if l.Result == result {
-// a first completion must come before expiry
+// 首次提交完成必须在租约到期前到达
 if now >= l.Until {
 ```
 
-## Defaults and limits
+## 默认值与上限
 type: defaults
 from: projects/distributed-eval-farm/solution/main.go, projects/distributed-eval-farm/API.md, projects/distributed-eval-farm/README.md, projects/distributed-eval-farm/stages/03-accept-idempotent-completion-receipts/docs/en.md
 
-| Setting | Default | Note |
+| 设置 | 默认值 | 说明 |
 |---|---|---|
-| `--shards` | 4 | Fixed partition count, range 1..1024 |
-| `--workers` | 2 | Concurrent processes, range 1..64 |
-| `--lease-ms` | 30000 | Claim duration |
-| `--now-ms` | -1 | Uses the wall clock |
-| `--delay-ms` | 0 | Range 0..60000 |
-| `--store` | farm-data | Same-host directory |
-| Snapshot size | 4 MiB | Whole-run snapshot |
-| Result size | 1 MiB | Largest accepted result |
+| `--shards` | 4 | 固定分片数量，范围 1..1024 |
+| `--workers` | 2 | 并发进程数，范围 1..64 |
+| `--lease-ms` | 30000 | 租约认领有效时长（毫秒） |
+| `--now-ms` | -1 | 默认使用系统挂钟时间 |
+| `--delay-ms` | 0 | 模拟处理延迟，范围 0..60000 |
+| `--store` | farm-data | 同宿主机存储目录 |
+| 快照大小上限 | 4 MiB | 整轮运行的快照文件限制 |
+| 结果大小上限 | 1 MiB | 允许提交的最大单条结果 |
 
-## Failure modes
+## 典型失效模式
 type: troubleshooting
 from: projects/distributed-eval-farm/README.md, projects/distributed-eval-farm/API.md, projects/distributed-eval-farm/stages/04-run-a-bounded-local-worker-pool/docs/en.md, phases/19-capstone-projects/10-multi-agent-software-team/docs/en.md, phases/16-multi-agent-and-swarms/25-case-studies-2026-sota/docs/en.md
 
-| Symptom | Cause | Fix |
+| 现象 | 原因 | 修复方法 |
 |---|---|---|
-| Worker exits 86 | Intentional crash after claim | Run again at the expiry boundary |
-| Run exits 1 with complete:false | Remaining leases still owned | Invoke run again after expiry |
-| Old worker gets a fencing error | Replacement committed first | Expected. Snapshot stays unchanged |
-| Run exits 1 on a changed dataset | Dataset hash differs | Use a different store |
-| Subtasks cannot be implemented | Plan too vague | Plan template with explicit interfaces |
-| Reviewer approves a bug | Reviewer false-approve | Injected-bug probe, tune the prompt |
-| Viral prompt spreads to agents | Prompt injection at scale | Treat cross-agent messages as untrusted |
-| Research agents hallucinate | No explicit verifier role | Add a verifier, about 20-30% of tokens |
+| 工作进程以 86 退出 | 认领分片后刻意触发的崩溃测试 | 待租约到期边界后再次运行 |
+| 运行退出码 1 且 `complete:false` | 仍有租约处于被持有状态 | 待租约过期后重新执行 run |
+| 旧工作进程收到栅栏报错 | 接替者已抢先提交新版本 | 属预期行为，快照保持不变 |
+| 数据集变更后运行以 1 退出 | 数据集哈希与存储记录不一致 | 更换新的存储目录 |
+| 子任务无法落地实现 | 规划文档过于模糊 | 规划模板中写明显式接口定义 |
+| 审阅者放行了明显 Bug | 审阅者存在误批准倾向 | 用注入 Bug 探针检测并调优提示词 |
+| 病毒式提示词在群内扩散 | 大规模提示词注入攻击 | 将所有跨智能体消息视为不可信输入 |
+| 研究智能体频发幻觉 | 缺少显式的验证者角色 | 增设验证者，约占 20-30% 词元预算 |
 
-## Numbers to remember
+## 关键量化数据
 type: concepts
 from: phases/16-multi-agent-and-swarms/25-case-studies-2026-sota/docs/en.md, phases/19-capstone-projects/10-multi-agent-software-team/docs/en.md, projects/distributed-eval-farm/README.md
 
-- **Token usage**: explains 80% of BrowseComp variance.
-- **MAST**: failure rates of 41-86.7% on real multi-agent systems.
-- **OpenClaw**: 247k GitHub stars in ~4 months.
-- **Capstone eval**: 50 SWE-bench Pro issues against one Sonnet 4.7 baseline.
-- **Rubric**: 25 pass@1, 20 speedup, 20 review quality, 20 tokens, 15 coordination.
-- **Farm sample**: four records score 3/4. Two waves launch four processes.
+- **词元消耗**: 可解释 BrowseComp 评测中 80% 的性能方差。
+- **MAST 统计**: 真实多智能体系统的失效率高达 41-86.7%。
+- **OpenClaw**: 约 4 个月内在 GitHub 收获 247k 星标。
+- **综合项目评测**: 在 50 个 SWE-bench Pro 议题上对比单模型 Sonnet 4.7 基线。
+- **评分细则**: 25 分 pass@1、20 分加速比、20 分审阅质量、20 分词元效率、15 分协调能力。
+- **评估农场样例**: 4 条记录得 3/4 分，两波次共启动 4 个进程。
 
-## Questions
+## 常见问题
 type: qa
 from: phases/16-multi-agent-and-swarms/25-case-studies-2026-sota/docs/en.md, phases/19-capstone-projects/10-multi-agent-software-team/docs/en.md, projects/distributed-eval-farm/README.md, projects/distributed-eval-farm/stages/03-accept-idempotent-completion-receipts/docs/en.md
 
-- **Why does multi-agent research win?** Each subagent gets a fresh context window.
-- **Which benchmark?** SWE-bench Pro. Verified is contaminated.
-- **What does the capstone measure?** Whether multi-agent wins per dollar, not only whether it works.
-- **Can a late correct worker overwrite?** No. old/v1 fails when new/v2 completed the shard.
-- **Does recovery at 109 steal the lease?** No. It reports a pending run and exits 1.
+- **为什么多智能体研究能胜出？** 因为每个子智能体都拥有全新的独立上下文窗口。
+- **该使用哪个基准测试？** SWE-bench Pro，因为 Verified 版本已被污染。
+- **软件团队综合项目衡量的核心是什么？** 衡量多智能体在单位美元成本下是否胜出，而不仅是能否跑通。
+- **迟到但结果正确的工作进程能覆盖结果吗？** 不能。当 new/v2 完成分片后，old/v1 会失败。
+- **在时刻 109 执行恢复会强抢租约吗？** 不会。它会报告仍有待完成任务并以退出码 1 退出。

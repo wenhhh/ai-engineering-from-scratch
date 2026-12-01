@@ -1,15 +1,15 @@
-## Why the gradient has a factor of 2
+## 为什么梯度前面有因子 2
 
-The cost is a mean of squares. The derivative of $(\hat{y}_i - y_i)^2$ with respect to $\hat{y}_i$ is $2(\hat{y}_i - y_i)$. The chain rule then multiplies by $x_{ij}$ for weight $j$ and by 1 for the bias. Some texts define the cost with a factor of $\frac{1}{2}$ so that the 2 cancels. Both choices are correct, but the gradient must match the cost that you compute.
+代价是平方误差的平均值。$(\hat{y}_i - y_i)^2$ 对 $\hat{y}_i$ 求导得 $2(\hat{y}_i - y_i)$，链式法则再分别乘以第 $j$ 个特征权重对应的 $x_{ij}$ 和偏置对应的 1。有些教材在定义代价时会多乘一个 $\frac{1}{2}$ 以抵消这个 2。两种定义都正确，但梯度必须与你所计算的代价相匹配。
 
-## Why the update is simultaneous
+## 为什么更新要同步进行
 
-Gradient descent takes one step from one point. Both gradients describe the slope at that point. If you update `w` and then compute `db` at the new `w`, you take a step from a mix of two points. The loop still often converges, but it is a different algorithm and its path is not the gradient path.
+梯度下降是在某一个点上迈出一步，两个梯度共同描述该点处的斜率。如果先更新 `w`，再用新 `w` 计算 `db`，实际上是在混合两个不同点的信息迈出一步。虽然循环通常仍能收敛，但它已是另一种算法，轨迹不再是标准梯度下降路径。
 
-## The learning rate
+## 学习率上限
 
-For this cost, the step is stable when $\eta$ is less than $1 / \lambda_{\max}$, where $\lambda_{\max}$ is the largest eigenvalue of $\frac{1}{n} X^\top X$ with a column of ones added. A larger step makes the cost grow at each epoch. Standardize the features first, as the lesson does, so that one learning rate works for all weights.
+对于这个代价函数，当 $\eta$ 小于 $1 / \lambda_{\max}$ 时更新步是稳定的，其中 $\lambda_{\max}$ 是给 $\frac{1}{n} X^\top X$ 拼上一列全 1 后矩阵的最大特征值。步长再大就会让代价在每一轮发散增长。像课程那样先对特征做标准化，可以让同一个学习率同时适用于所有权重。
 
-## Where this goes next
+## 下一步学习
 
-The same predict, cost, gradient and update loop trains logistic regression in the next lesson. Only the prediction and the cost change. The optimizer lessons replace the plain update with momentum and Adam.
+下一课将用完全相同的“预测、计算代价、求梯度、更新”循环来训练逻辑回归，变化的只有预测函数与代价函数。随后的优化器课程会把普通更新替换为动量法与 Adam。

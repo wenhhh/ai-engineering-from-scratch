@@ -1,15 +1,15 @@
-## What gradient descent finds
+## 梯度下降学到了什么
 
-The loss for row $a$ is a cross-entropy between the observed next characters after $a$ and $\mathrm{softmax}(W_a)$. Its minimum is at the observed frequencies, $P(b \mid a) = C_{ab} / \sum_c C_{ac}$. These are the counts of the lesson on text generation before transformers. Gradient descent moves toward them but stops after 300 steps. A pair that never occurs keeps a small, finite probability. Early stopping acts like the smoothing that the lesson adds to the counts.
+第 $a$ 行的损失是字符 $a$ 后实际观测到的下一字符分布与 $\mathrm{softmax}(W_a)$ 之间的交叉熵，其最小值恰好位于经验频率 $P(b \mid a) = C_{ab} / \sum_c C_{ac}$，也就是 Transformer 之前文本生成课程中的计数概率。梯度下降向这些频率逼近并在 300 步后停止，使得从未出现过的字符对仍保留微小但有限的概率——早停在这里起到了与课程中计数平滑类似的作用。
 
-## Why held-out text
+## 为什么需要留出文本
 
-The training loss rewards a model that copies the training text. The held-out text has the same kind of English but other words. The check measures how well the model predicts characters it did not see. A model with too much freedom for rare pairs gets a low training loss and a high held-out loss.
+训练损失奖励直接背诵训练文本的模型；而留出文本是相同风格的英文，却包含不同的词汇。测试检查衡量模型预测未见字符的能力：若模型在罕见字符对上自由度过高，就会出现训练损失很低而留出损失很高的过拟合现象。
 
-## Why the counts trick is exact
+## 为什么计数技巧是完全等价的
 
-All pairs with the same context and target have the same gradient. Summing them is the same as multiplying one gradient by the count. The count form is fast because its cost depends on $V^2$, not on the length of the text.
+上下文与目标完全相同的样本对具有完全相同的梯度，因此把它们相加就等于单个梯度乘以出现次数。计数形式的矩阵乘法开销只取决于 $V^2$，而不再随文本长度增长，因此运行极快。
 
-## Where this goes next
+## 后续延伸
 
-The GPT pre-training lesson uses the same loss. It replaces the table $W$ with an embedding, attention blocks and an output layer, so the context can be many tokens long. The first loss of that model is also close to $\log V$.
+GPT 预训练课程使用完全相同的损失函数，只是把查表矩阵 $W$ 换成了词元嵌入、注意力块和输出层，使上下文可以长达许多词元。那个模型初始时的损失同样接近 $\log V$。

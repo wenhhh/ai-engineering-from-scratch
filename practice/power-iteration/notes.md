@@ -1,15 +1,15 @@
-## Why it works
+## 为什么这样做有效
 
-Write $v_0$ in the eigenvector basis: $v_0 = \sum_i c_i u_i$. Then $M^k v_0 = \sum_i c_i \lambda_i^k u_i$. The term with the largest $|\lambda_i|$ grows fastest. After normalization, the other terms shrink by the factor $|\lambda_2 / \lambda_1|$ at each step. A small gap between $|\lambda_1|$ and $|\lambda_2|$ gives slow convergence.
+将 $v_0$ 用特征向量基展开为 $v_0 = \sum_i c_i u_i$，则 $M^k v_0 = \sum_i c_i \lambda_i^k u_i$。带有最大 $|\lambda_i|$ 的那一项增长最快；归一化之后，其余各项在每一步都会按 $|\lambda_2 / \lambda_1|$ 的比例衰减。当 $|\lambda_1|$ 与 $|\lambda_2|$ 之间的间隔较小时，收敛速度会变慢。
 
-## The Rayleigh quotient
+## 瑞利商
 
-The value $v^T M v$ is the best eigenvalue estimate for a unit vector $v$. Its error is the square of the error in $v$. For that reason, the eigenvalue is often correct to 10 digits when the vector is correct to only 5 digits.
+对于单位向量 $v$，$v^T M v$ 是最优的特征值估计。它的误差大约是 $v$ 的误差的平方，因此当特征向量的精度只达到 5 位有效数字时，特征值往往已经精确到 10 位数字了。
 
-## Why a sign rule
+## 为什么需要符号规则
 
-When $u$ is an eigenvector, $-u$ is also an eigenvector. Different start vectors give either sign. A fixed rule makes the result repeatable, so tests and later steps can compare vectors directly. Libraries such as scikit-learn use a similar rule for PCA components.
+若 $u$ 是特征向量，$-u$ 同样是特征向量，不同的初始向量可能收敛到相反的符号。固定符号规则使结果具备可重复性，从而方便测试和后续步骤直接比较向量。诸如 scikit-learn 等库在计算 PCA 主成分时也采用类似的符号约定。
 
-## Where this goes next
+## 后续延伸
 
-The SVD lesson runs power iteration on $A^T A$, then removes the found component and repeats. PageRank is power iteration on a link matrix. Large language model work uses the same idea to estimate the spectral norm of a weight matrix.
+SVD 课程会在 $A^T A$ 上运行幂迭代，然后消去已找到的分量并重复该过程。PageRank 本质上也是在链接矩阵上执行幂迭代。大语言模型研究中也会用同样的思路来估计权重矩阵的谱范数。

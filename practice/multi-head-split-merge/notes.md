@@ -1,15 +1,15 @@
-## Why the transpose is necessary
+## 为什么必须进行转置
 
-numpy stores an array in row-major order. A reshape keeps that order and only changes how the numbers are grouped. The reshape of `(B, T, D)` to `(B, T, H, d_head)` is safe, because it only cuts the last axis into blocks. A direct reshape to `(B, H, T, d_head)` groups the numbers of several tokens into one head. The shape is correct, but each head then mixes tokens with features. The transpose moves the head axis without a change to any value.
+numpy 按行优先顺序存储数组。reshape 保持底层存储顺序不变，只改变数字的分组方式。从 `(B, T, D)` 重排到 `(B, T, H, d_head)` 是安全的，因为它仅仅把最后一个轴切分成连续块；而直接重排到 `(B, H, T, d_head)` 则会把来自多个不同词元的数字归并进同一个头，结果形状虽然对了，每个头却把词元维度和特征维度混在了一起。转置操作则在不改变任何数值含义的前提下移动了头维度。
 
-## Why heads use neighbor columns
+## 为什么每个头使用相邻列
 
-Any fixed assignment of columns to heads gives an equal model, because the projection matrices can learn any order. The block layout is the convention of the lesson and of most libraries. It matters when you load trained weights: a strided layout reads the trained weights in the wrong order.
+理论上任意固定地把列分配给各头都会得到等价的模型，因为投影矩阵可以学出任意排列。但分块布局是课程代码与大多数深度学习库的通用约定。加载预训练权重时这一点尤为重要：跨步（strided）布局会按错误顺序读取已训练好的权重。
 
-## The cost of more heads
+## 增加头数的代价
 
-The number of parameters does not change with `H`. Each head has a smaller `d_head`, and the scale $\sqrt{d_{head}}$ changes with it. The weights tensor has shape `(B, H, T, T)`, so memory for the weights grows with the number of heads.
+总参数量不会随 `H` 的增加而变化。每个头的 `d_head` 会变小，缩放因子 $\sqrt{d_{head}}$ 也随之改变。但注意力权重张量的形状是 `(B, H, T, T)`，因此存储权重所需的内存会随头数线性增长。
 
-## Where this goes next
+## 后续延伸
 
-Grouped-query attention, in the same lesson, splits `K` and `V` into fewer heads than `Q` and repeats them. The KV cache lesson stores the split keys and values, one block per head.
+同一节课程中的分组查询注意力（Grouped-query attention）会将 `K` 和 `V` 拆分成比 `Q` 更少的头，然后复制扩展。KV 缓存课程则会按每个头分别存储分好头之后的键和值。

@@ -1,8 +1,8 @@
 {
   "id": "train-spirals-mlp",
-  "title": "Train a tanh network on two spirals",
+  "title": "在双螺旋数据集上训练 tanh 网络",
   "kind": "train",
-  "summary": "Train a 2-24-24-1 tanh network with mini-batch Adam until it separates two noisy spirals with 95 percent held-out accuracy.",
+  "summary": "用小批量 Adam 训练 2-24-24-1 tanh 网络，使带噪声的双螺旋留出分类准确率达到 95%。",
   "difficulty": "medium",
   "tags": [
     "mlp",

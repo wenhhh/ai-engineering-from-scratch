@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Let $s = x$ when $y = 1$ and $s = -x$ when $y = 0$. Then $p_t = \sigma(s)$ in both cases, and one formula covers every example.
+当 $y = 1$ 时令 $s = x$，当 $y = 0$ 时令 $s = -x$。这样两种情况下都有 $p_t = \sigma(s)$，一个公式即可覆盖全部样本。
 
-## Hint 2
+## 提示 2
 
-$\log \sigma(s) = -\log(1 + e^{-s})$, which is `-np.logaddexp(0.0, -s)`. In the same way, $1 - \sigma(s) = \sigma(-s)$. These forms stay finite for logits of 1000.
+$\log \sigma(s) = -\log(1 + e^{-s})$，即 `-np.logaddexp(0.0, -s)`。同理，$1 - \sigma(s) = \sigma(-s)$。即使 logits 高达 1000，这些表达式也保持有限。
 
-## Hint 3
+## 提示 3
 
-For the gradient, use $dp_t / ds = p_t (1 - p_t)$. The factor $(1 - p_t)^\gamma$ also depends on $s$, so the product rule gives two terms: $\frac{d \mathrm{FL}}{ds} = \alpha_t (1 - p_t)^\gamma \left(\gamma \, p_t \log p_t - (1 - p_t)\right)$.
+求梯度时利用 $dp_t / ds = p_t (1 - p_t)$。由于因子 $(1 - p_t)^\gamma$ 也依赖于 $s$，按乘积法则求导会得到两项：$\frac{d \mathrm{FL}}{ds} = \alpha_t (1 - p_t)^\gamma \left(\gamma \, p_t \log p_t - (1 - p_t)\right)$。
 
-## Hint 4
+## 提示 4
 
-Multiply by $ds/dx$, which is $+1$ for $y = 1$ and $-1$ for $y = 0$. Divide by $N$, because the loss is a mean.
+再乘以 $ds/dx$（$y = 1$ 时为 $+1$，$y = 0$ 时为 $-1$），最后除以 $N$，因为损失是批次平均值。

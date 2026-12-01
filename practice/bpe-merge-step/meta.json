@@ -1,8 +1,8 @@
 {
   "id": "bpe-merge-step",
-  "title": "BPE pair counts and merges",
+  "title": "BPE 词对计数与合并",
   "kind": "implement",
-  "summary": "Count weighted adjacent pairs, pick the best pair with a fixed tie rule, merge it without overlap and train a BPE merge list.",
+  "summary": "统计加权相邻符号对频次，按固定平局规则选出最佳符号对，执行非重叠合并并训练 BPE 合并表。",
   "difficulty": "medium",
   "tags": ["tokenization", "bpe", "subword"],
   "lesson": "phases/19-capstone-projects/30-bpe-tokenizer-from-scratch",

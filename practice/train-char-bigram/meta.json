@@ -1,8 +1,8 @@
 {
   "id": "train-char-bigram",
-  "title": "Train a character bigram language model",
+  "title": "训练字符二元语言模型",
   "kind": "train",
-  "summary": "Train a table of next-character logits with gradient descent until the held-out negative log-likelihood beats a unigram model.",
+  "summary": "用梯度下降训练一张下一字符 logits 表，使留出集平均负对数似然优于一元模型。",
   "difficulty": "medium",
   "tags": [
     "language-model",

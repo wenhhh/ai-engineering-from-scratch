@@ -1,8 +1,8 @@
 {
   "id": "train-sine-regression",
-  "title": "Fit a sine curve with a tanh network",
+  "title": "用 tanh 网络拟合正弦曲线",
   "kind": "train",
-  "summary": "Train a 1-16-1 tanh network on noisy samples of sin(x) until its held-out mean squared error against the true curve is below 0.01.",
+  "summary": "在带噪声的 sin(x) 样本上训练 1-16-1 tanh 网络，使相对于真实曲线的留出均方误差低于 0.01。",
   "difficulty": "medium",
   "tags": [
     "regression",

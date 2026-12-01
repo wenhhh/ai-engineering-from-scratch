@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Use `axis=-1` and `keepdims=True` for the mean and the standard deviation of each group. `np.std` divides by $G$ by default, which is what the task asks for.
+使用 `axis=-1` 和 `keepdims=True` 计算每组的均值与标准差。`np.std` 默认除以 $G$，正好符合题目要求。
 
-## Hint 2
+## 提示 2
 
-In the log domain the ratio $\pi_{ref} / \pi_\theta$ is `exp(ref_logp - logp)`. The log of that ratio is `ref_logp - logp`.
+在对数域中，比值 $\pi_{ref} / \pi_\theta$ 等于 `exp(ref_logp - logp)`，而该比值的对数就是 `ref_logp - logp`。
 
-## Hint 3
+## 提示 3
 
-Give the advantages a token axis with `advantages[:, None]`, so that they broadcast over `L`. Compute the unclipped and the clipped surrogate and take `np.minimum`.
+用 `advantages[:, None]` 为优势值增加一个词元轴，使其能沿 `L` 维度广播。分别算出未裁剪与裁剪后的代理项，再取 `np.minimum`。
 
-## Hint 4
+## 提示 4
 
-Convert the mask to float. Multiply the per token values by it, sum over axis 1, and divide by the number of valid tokens of each answer. Then take the mean over the answers.
+将掩码转换为浮点数，用它乘以逐词元计算结果，沿 `axis=1` 求和，再除以每个回答的有效词元数，最后对所有回答取均值。

@@ -1,66 +1,66 @@
 # Evidence: cheatsheets/quantization.md
 
-Abbreviations: Q = phases/10-llms-from-scratch/11-quantization, T = phases/17-infrastructure-and-production/07-tensorrt-llm-blackwell, P = phases/17-infrastructure-and-production/09-production-quantization, L = phases/11-llm-engineering/08-fine-tuning-lora.
+缩写: Q = phases/10-llms-from-scratch/11-quantization, T = phases/17-infrastructure-and-production/07-tensorrt-llm-blackwell, P = phases/17-infrastructure-and-production/09-production-quantization, L = phases/11-llm-engineering/08-fine-tuning-lora.
 
-## Production formats side by side (comparison)
-- Bits 4-5, 4-8, 4, 8 for GGUF Q4_K_M, GPTQ, AWQ, FP8: P/docs/en.md:29-32
-- Sweet spot CPU edge laptops, multi-LoRA, datacenter GPU, Hopper Ada Blackwell: P/docs/en.md:29-32
-- Engines llama.cpp Ollama, vLLM TGI, Marlin-AWQ, TRT-LLM SGLang: P/docs/en.md:29-32
-- 7B speed ~93 tok/s GGUF: P/docs/en.md:40. ~712 tok/s GPTQ: P/docs/en.md:44. ~741 tok/s AWQ: P/docs/en.md:50. No FP8 number: P/docs/en.md:56
-- Kernel gain, Marlin 2.6x vs non-Marlin: P/docs/en.md:44. Marlin-AWQ 10.9x vs naive: P/docs/en.md:50. FP8 native on Hopper Tensor Cores: P/docs/en.md:56
-- Quality, near-BF16 at 4-5 bits: P/docs/en.md:38. Calibration pass: P/docs/en.md:44. Best Pass@1 at INT4: P/docs/en.md:50. Near-lossless: P/docs/en.md:56
+## 生产量化格式横向对比 (comparison)
+- GGUF Q4_K_M、GPTQ、AWQ、FP8 位宽分别为 4-5、4-8、4、8: P/docs/en.md:29-32
+- 适用场景对比（CPU/端侧/笔记本、多 LoRA、机房 GPU、Hopper/Ada/Blackwell）: P/docs/en.md:29-32
+- 支持引擎（llama.cpp、Ollama、vLLM、TGI、Marlin-AWQ、TRT-LLM、SGLang）: P/docs/en.md:29-32
+- 7B 吞吐 ~93 tok/s GGUF、~712 tok/s GPTQ、~741 tok/s AWQ、FP8 未提供数字: P/docs/en.md:40, 44, 50, 56
+- 算子核加速 Marlin 2.6x、Marlin-AWQ 10.9x、Hopper Tensor Core 原生 FP8: P/docs/en.md:44, 50, 56
+- 精度表现对比（4-5 位近 BF16、校准、INT4 最佳 Pass@1、近无损）: P/docs/en.md:38, 44, 50, 56
 
-## Use X when (tips)
-- CPU/edge GGUF Q4_K_M: P/docs/en.md:92
-- AWQ routine chat no LoRA: P/docs/en.md:93
-- GPTQ with Marlin multi-LoRA: P/docs/en.md:94
-- Reasoning FP8: P/docs/en.md:95
-- NVFP4 + FP8 KV on Blackwell: P/docs/en.md:96
-- QLoRA NF4 on one consumer GPU: L/docs/en.md:122,130
-- 1,000-sample eval: P/docs/en.md:97
+## 各格式选用时机 (tips)
+- CPU/端侧选 GGUF Q4_K_M: P/docs/en.md:92
+- 日常对话无 LoRA 选 AWQ: P/docs/en.md:93
+- 多 LoRA 选带 Marlin 的 GPTQ: P/docs/en.md:94
+- 推理负载选 FP8: P/docs/en.md:95
+- Blackwell 机房选 NVFP4 + FP8 KV: P/docs/en.md:96
+- 单张消费级 GPU 微调选 NF4 基座 QLoRA: L/docs/en.md:122,130
+- 1,000 条样本评测对比各候选格式: P/docs/en.md:97
 
-## Bit layouts (concepts)
-- FP32 1 sign, 8 exponent, 23 mantissa: Q/docs/en.md:36. Accumulation: Q/docs/en.md:45
-- BF16 1 sign, 8 exponent, 7 mantissa: Q/docs/en.md:38. Same range as FP32: Q/docs/en.md:49
-- FP16 1 sign, 5 exponent, 10 mantissa: Q/docs/en.md:37. Max ~65,504: Q/docs/en.md:47
-- FP8 E4M3 1 sign, 4 exponent, 3 mantissa: Q/docs/en.md:39, 51
-- FP8 E5M2 1 sign, 5 exponent, 2 mantissa: Q/docs/en.md:40, 51
-- INT8 256 values from -128 to 127, scale factor: Q/docs/en.md:41, 53
-- INT4 16 levels, GPTQ or AWQ: Q/docs/en.md:42, 55
-- NVFP4 per-block scale factor: T/docs/en.md:31
+## 数值位布局 (concepts)
+- FP32 1 符号、8 指数、23 尾数及累加器用途: Q/docs/en.md:36, 45
+- BF16 1 符号、8 指数、7 尾数且与 FP32 范围一致: Q/docs/en.md:38, 49
+- FP16 1 符号、5 指数、10 尾数，最大值约 65,504: Q/docs/en.md:37, 47
+- FP8 E4M3 1 符号、4 指数、3 尾数: Q/docs/en.md:39, 51
+- FP8 E5M2 1 符号、5 指数、2 尾数: Q/docs/en.md:40, 51
+- INT8 256 档（-128 到 127）及缩放因子: Q/docs/en.md:41, 53
+- INT4 16 档需 GPTQ 或 AWQ: Q/docs/en.md:42, 55
+- NVFP4 每块共享缩放因子: T/docs/en.md:31
 
-## Quantize and dequantize (annotated-code)
-- quantize_symmetric body: Q/code/main.py:82-90
-- dequantize_symmetric: Q/code/main.py:93-94
-- zero_point line: Q/code/main.py:127
-- error at most scale / 2: Q/docs/en.md:104
+## 量化与反量化代码 (annotated-code)
+- quantize_symmetric 函数体: Q/code/main.py:82-90
+- dequantize_symmetric 函数: Q/code/main.py:93-94
+- zero_point 计算行: Q/code/main.py:127
+- 最大误差不超过 scale / 2: Q/docs/en.md:104
 
-## Llama 3 70B measured (comparison)
-- Size 140GB, 70GB, 35GB, 35GB: Q/docs/en.md:202-205
-- Perplexity 3.12, 3.14, 4.32, 4.18: Q/docs/en.md:202-205
-- MMLU 79.5%, 79.3%, 77.8%, 78.1%: Q/docs/en.md:202-205
-- Tokens/sec on A100 38, 55, 72, 75: Q/docs/en.md:202-205
+## Llama 3 70B 实测数据对比 (comparison)
+- 体积 140GB、70GB、35GB、35GB: Q/docs/en.md:202-205
+- 困惑度 3.12、3.14、4.32、4.18: Q/docs/en.md:202-205
+- MMLU 79.5%、79.3%、77.8%、78.1%: Q/docs/en.md:202-205
+- A100 吞吐 38、55、72、75: Q/docs/en.md:202-205
 
-## PTQ vs QAT (comparison)
-- Cost, minutes to hours versus full training run: Q/docs/en.md:150
-- Quality at INT8, under 0.1% loss versus excellent: Q/docs/en.md:151
-- Quality at INT4, 1-3% loss versus under 1%: Q/docs/en.md:152
-- Quality at INT2, poor versus usable for some tasks: Q/docs/en.md:153
-- Calibration data, 128-1024 examples versus full training dataset: Q/docs/en.md:154
+## PTQ 与 QAT 对比 (comparison)
+- 成本：数分钟到数小时对比完整训练: Q/docs/en.md:150
+- INT8 质量：低于 0.1% 损失对比极佳: Q/docs/en.md:151
+- INT4 质量：1-3% 损失对比低于 1%: Q/docs/en.md:152
+- INT2 质量：较差对比部分任务可用: Q/docs/en.md:153
+- 校准数据：128-1024 条样本对比完整训练集: Q/docs/en.md:154
 
-## Sensitivity, low to high (flow)
-- 1 weights: Q/docs/en.md:114, 126
-- 2 activations: Q/docs/en.md:116, 127
-- 3 KV cache: Q/docs/en.md:118, 128
-- 4 attention logits FP16: Q/docs/en.md:120, 129
+## 量化敏感度（从低到高） (flow)
+- 1 模型权重: Q/docs/en.md:114, 126
+- 2 中间激活值: Q/docs/en.md:116, 127
+- 3 KV 缓存: Q/docs/en.md:118, 128
+- 4 注意力 logits 需保持 FP16: Q/docs/en.md:120, 129
 
-## HBM budget: 70B with AWQ (architecture)
-- Weights ~35 GB: P/docs/en.md:77
-- KV cache ~20 GB at 128 x 2k: P/docs/en.md:78
-- Activations ~5 GB: P/docs/en.md:79
-- Total ~60 GB fits H100 80GB: P/docs/en.md:80
+## HBM 显存预算：70B AWQ 部署 (architecture)
+- 权重约 35 GB: P/docs/en.md:77
+- 128 x 2k 下 KV 缓存约 20 GB: P/docs/en.md:78
+- 激活显存约 5 GB: P/docs/en.md:79
+- 总计约 60 GB 可装入 H100 80GB: P/docs/en.md:80
 
-## Quantize and serve (task-table)
+## 量化与部署命令 (task-table)
 - convert_hf_to_gguf.py --outtype f16 --outfile: Q/docs/en.md:828
 - llama-quantize Q4_K_M: Q/docs/en.md:829
 - llama-server -m -c 4096 -ngl 99: Q/docs/en.md:830
@@ -70,25 +70,25 @@ Abbreviations: Q = phases/10-llms-from-scratch/11-quantization, T = phases/17-in
 - QuantizationModifier(... W4A16_ASYM ...): Q/docs/en.md:805
 - vllm serve --max-model-len 8192: Q/docs/en.md:839
 
-## QLoRA base in 4-bit (annotated-code)
-- BitsAndBytesConfig fields: L/docs/en.md:458-463
-- from_pretrained with quantization_config and device_map: L/docs/en.md:465-469
+## 4 位 QLoRA 基座配置 (annotated-code)
+- BitsAndBytesConfig 参数字段: L/docs/en.md:458-463
+- from_pretrained 传入 quantization_config 与 device_map: L/docs/en.md:465-469
 - get_peft_model: L/docs/en.md:471
-- adapters in fp16: L/docs/en.md:474. NF4 quantiles: L/docs/en.md:134. double quantization to fp8: L/docs/en.md:136
+- 适配器以 fp16 训练、NF4 分位数与 fp8 双重量化: L/docs/en.md:474, 134, 136
 
-## Troubleshooting (troubleshooting)
-- Pass@1 drop, generic web text, in-domain fix: P/docs/en.md:69-71
-- KV cache stays FP16/FP8, budget holistically: P/docs/en.md:75, 82
-- AWQ INT4 ~3-5 points on MATH, ship FP8 or BF16: P/docs/en.md:88
-- ~93 tok/s, wrong engine: P/docs/en.md:40, P/code/main.py:103
-- KV in FP4 collapses attention, keep FP8: T/docs/en.md:29
-- Naive INT4 destroys, GPTQ/AWQ calibration: Q/docs/en.md:25, 144
-- Perplexity delta > 2.0 means something went wrong: Q/docs/en.md:192
-- No LoRA support on NVFP4, GPTQ-Int4 LoRA in vLLM: P/docs/en.md:46, 63
+## 故障排查 (troubleshooting)
+- Pass@1 掉分源于通用网页校准，改用域内数据: P/docs/en.md:69-71
+- KV 缓存仍占 FP16/FP8 空间，需整体预算显存: P/docs/en.md:75, 82
+- AWQ INT4 在 MATH 掉 3-5 分，改用 FP8 或 BF16: P/docs/en.md:88
+- ~93 tok/s 源于引擎不匹配: P/docs/en.md:40, P/code/main.py:103
+- FP4 KV 导致注意力崩塌，保留 FP8: T/docs/en.md:29
+- 朴素 INT4 破坏模型，改用校准后的 GPTQ/AWQ: Q/docs/en.md:25, 144
+- 困惑度增量 > 2.0 说明配置异常: Q/docs/en.md:192
+- NVFP4 暂不支持 LoRA，vLLM 中改用 GPTQ-Int4: P/docs/en.md:46, 63
 
-## Q&A (qa)
-- Perplexity delta < 0.5 excellent: Q/docs/en.md:192
-- 128 examples typical for GPTQ: Q/docs/en.md:159
-- Blackwell config: T/docs/en.md:35-38
-- AWQ vs GPTQ same footprint, LoRA support: P/code/main.py:100
-- GGUF Q4_K_M 70B about 40GB, 10-15 tokens/second on M3 Max 64GB: Q/docs/en.md:218
+## 常见问题 (qa)
+- 困惑度增量 < 0.5 为优秀: Q/docs/en.md:192
+- GPTQ 典型校准样本数为 128 条: Q/docs/en.md:159
+- Blackwell 典型配置: T/docs/en.md:35-38
+- AWQ 与 GPTQ 占用相同，依 LoRA 支持选型: P/code/main.py:100
+- 70B GGUF Q4_K_M 约 40GB，在 64GB M3 Max 上跑 10-15 tokens/s: Q/docs/en.md:218

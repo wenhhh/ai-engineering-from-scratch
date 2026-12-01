@@ -1,17 +1,17 @@
-## What the numbers say
+## 数据揭示了什么
 
-The default model saturates at concurrency 32. From 32 to 64 the output throughput falls from 270.11 to 250.85 tokens per second. The median TTFT rises from 2,970 ms to 18,349 ms in the same step. The default KV pool has room for 24,094 tokens, so at 64 requests the scheduler cannot admit all of them and the queue grows.
+默认配置在并发数 32 时达到饱和。从 32 到 64，输出吞吐量从每秒 270.11 词元跌至 250.85 词元，同一阶段中位 TTFT 从 2,970 ms 飙升到 18,349 ms。默认 KV 缓存池只能容纳 24,094 个词元，因此在 64 个并发请求下调度器无法同时接纳所有请求，队列随之积压。
 
-The FP8 run does not saturate inside the sweep. FP8 weights and an FP8 KV cache leave room for 142,369 tokens, about six times the default pool. At concurrency 32 the FP8 run gives 1.88 times the throughput of the default run.
+FP8 运行在扫描范围内未出现饱和。FP8 权重与 FP8 KV 缓存为缓存池腾出了 142,369 个词元的空间，大约是默认缓存池的六倍。在并发数 32 时，FP8 带来了默认配置 1.88 倍的吞吐量。
 
-## Throughput, the SLO and goodput are three different answers
+## 吞吐量、SLO 与有效吞吐量是三个不同的答案
 
-The p99 TTFT meets the 1,000 ms SLO only up to concurrency 4. The goodput is highest at concurrency 16. The throughput saturates at 32. A capacity plan that uses only throughput picks a level where the goodput is 0. This is the point of the goodput lesson: report the share of requests that meet every SLO, not the token rate.
+p99 TTFT 仅在并发数不超过 4 时满足 1,000 ms 的 SLO；有效吞吐量在并发数 16 时达到最高；原始吞吐量则在 32 时饱和。如果容量规划只看吞吐量，就会选出一个有效吞吐量为 0 的并发度。这正是有效吞吐量（Goodput）课程的核心观点：应当汇报满足所有 SLO 的请求比例，而不是单纯的词元速率。
 
-## The chunk result is not a result
+## 分块大小的实验结果不算显著结果
 
-The 1024 token chunk changed the median TTFT by about 3 percent and the throughput by about minus 3 percent. The seed ranges overlap at all three rates. A change inside the seed spread is not a measured effect. On this card the workload was more than the GPU could serve, so the queue, not the chunk size, set the TTFT.
+1024 词元的预填充块只让中位 TTFT 变化了约 3%、吞吐量变化了约 -3%，且在全部三个请求速率上种子区间都互相重叠。落在种子波动范围之内的变化不能算作实测出的真实效应。在这张显卡上，工作负载本身已经超过了 GPU 的服务能力，因此真正决定 TTFT 的是排队等待时间，而不是分块大小。
 
-## Where this goes next
+## 下一步学习
 
-The same reading applies to any sweep: a saturation rule, an SLO bound and a seed range check. The SGLang serving cheat sheet and the inference load testing lessons use these steps on other engines.
+同样的分析框架适用于任何扫描实验：饱和判定规则、SLO 上界以及种子区间重叠检查。SGLang 推理服务速查表和推理负载测试课程会将这些步骤应用于其他推理引擎。

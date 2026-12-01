@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-`np.max(np.abs(tensor), axis=1, keepdims=True)` gives the largest magnitude of each row with shape `(rows, 1)`. It broadcasts against the matrix.
+`np.max(np.abs(tensor), axis=1, keepdims=True)` 会返回形状为 `(rows, 1)` 的每行最大绝对值，可以直接与矩阵广播。
 
-## Hint 2
+## 提示 2
 
-Use `np.where(abs_max > 0, abs_max / qmax, 1.0)` so that a zero row never divides 0 by 0.
+使用 `np.where(abs_max > 0, abs_max / qmax, 1.0)`，这样全零行永远不会出现 0 除以 0。
 
-## Hint 3
+## 提示 3
 
-In `dequantize`, reshape a 1D scale array to `(rows, 1)` before you multiply. A plain multiply broadcasts it along the columns.
+在 `dequantize` 中，如果 `scale` 是一维数组，先将其重塑为 `(rows, 1)` 再相乘。直接相乘会沿列方向错误广播。
 
-## Hint 4
+## 提示 4
 
-The outlier rows are only six of 64. With one scale for each row, the other 58 rows get a step set by their own weights, about ten times smaller than the step that the outlier sets.
+64 行中只有 6 行包含离群值。改用逐行缩放后，其余 58 行的量化步长由它们自身的权重决定，大约比离群值决定的步长精细 10 倍。

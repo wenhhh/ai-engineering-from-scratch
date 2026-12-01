@@ -1,183 +1,183 @@
 ---
 id: sandbox-policy
-title: Sandbox Policy Ladder
+title: 沙箱策略阶梯
 code: SB
-subtitle: Pick the least costly isolation profile, refuse bad calls in a runner, and set sbx network, secret and safety policy.
+subtitle: 选择成本最低的隔离配置文件、在运行器中拒绝危险调用，并设置 sbx 网络、密钥与安全策略。
 hue: 352
 sources: phases/19-capstone-projects/26-sandbox-runner-denylist, projects/sandbox-ladder, manuals/docker-sandboxes-101
 source_hash: b7be4aa7c12832ae
 ---
 
-## The profile ladder
+## 配置文件阶梯
 type: comparison
 span: 2
 from: projects/sandbox-ladder/solution/stage2.rs, projects/sandbox-ladder/solution/stage4.rs
 
-| Factor | process-fixture | filesystem-fixture | container-fixture | microvm-fixture |
+| 维度 | process-fixture | filesystem-fixture | container-fixture | microvm-fixture |
 |---|---|---|---|---|
-| Cost | 1 | 2 | 3 | 5 |
-| Filesystem control | no | yes | yes | yes |
-| Network denial | no | no | yes | yes |
-| Separate kernel | no | no | no | yes |
-| Residual | `shared-host-kernel`, `network-not-denied` | `shared-host-kernel`, `network-not-denied` | `shared-host-kernel` | none |
+| 成本 | 1 | 2 | 3 | 5 |
+| 文件系统控制 | 否 | 是 | 是 | 是 |
+| 网络拒绝 | 否 | 否 | 是 | 是 |
+| 独立内核 | 否 | 否 | 否 | 是 |
+| 残余风险 | `shared-host-kernel`, `network-not-denied` | `shared-host-kernel`, `network-not-denied` | `shared-host-kernel` | 无 |
 
-## Run it
+## 运行命令
 type: command-table
 span: 2
 from: projects/sandbox-ladder/README.md, projects/sandbox-ladder/solution/cli.py, phases/19-capstone-projects/26-sandbox-runner-denylist/docs/en.md
 
-| Command | What it does |
+| 命令 | 作用 |
 |---|---|
-| `python3 projects/sandbox-ladder/solution/cli.py untrusted=true,secrets=true,network=true,host_kernel=false --budget 3` | Policy simulation, JSON out |
-| `... --docker-image <image>` | Adds a `docker run` preview |
-| `... --docker-image <image> --execute` | Runs two probes on a local image |
-| `python3 scripts/project_test.py sandbox-ladder --stage 1 --path learning-artifacts/sandbox-ladder` | Grades stage 1 of your version |
-| `python3 scripts/project_test.py sandbox-ladder --all --solution --strict` | Grades the reference |
-| `python3 code/main.py` | Lesson demo, allow and deny battery |
-| `python3 -m pytest code/tests/ -v` | Lesson tests |
+| `python3 projects/sandbox-ladder/solution/cli.py untrusted=true,secrets=true,network=true,host_kernel=false --budget 3` | 策略模拟，输出 JSON |
+| `... --docker-image <image>` | 附加 `docker run` 预览 |
+| `... --docker-image <image> --execute` | 在本地镜像上运行两项探针 |
+| `python3 scripts/project_test.py sandbox-ladder --stage 1 --path learning-artifacts/sandbox-ladder` | 评分你实现的第 1 阶段 |
+| `python3 scripts/project_test.py sandbox-ladder --all --solution --strict` | 评分参考实现 |
+| `python3 code/main.py` | 课程演示，包含允许与拒绝测试集 |
+| `python3 -m pytest code/tests/ -v` | 课程测试 |
 
-## Planner steps
+## 规划器步骤
 type: flow
 from: projects/sandbox-ladder/solution/stage1.rs, projects/sandbox-ladder/solution/stage2.rs, projects/sandbox-ladder/solution/stage3.rs, projects/sandbox-ladder/solution/stage4.rs, projects/sandbox-ladder/solution/cli.py, projects/sandbox-ladder/README.md
 
-1. **needs**: parses `key=true` and `key=false` pairs. A repeated or unknown key fails.
-2. **satisfies**: untrusted or secrets need filesystem. `network=true` needs network denial.
-3. **satisfies**: `host_kernel=true` needs a separate kernel.
-4. **select**: keeps profiles with cost at most the budget, then takes the lowest cost.
-5. **plan**: prints the profile and each residual risk it leaves.
-6. **cli.py**: wraps it as `schema_version: 1` JSON with `runtime_verified` false.
+1. **needs**: 解析 `key=true` 与 `key=false` 键值对，重复或未知键报错。
+2. **satisfies**: `untrusted` 或 `secrets` 需要文件系统；`network=true` 需要网络拒绝。
+3. **satisfies**: `host_kernel=true` 需要独立内核。
+4. **select**: 保留成本不超过预算的配置文件，再取成本最低者。
+5. **plan**: 打印所选配置文件及其保留的每项残余风险。
+6. **cli.py**: 将其包装为 `schema_version: 1` 的 JSON，`runtime_verified` 为 false。
 
-## Planner output for the sample
+## 示例的规划器输出
 type: annotated-code
 lang: text
 from: projects/sandbox-ladder/solution/stage4.rs, projects/sandbox-ladder/solution/cli.py
 
 ```text
 profile=container-fixture mode=policy-simulation os_isolation=false
-residual=shared-host-kernel  # no separate kernel
-verify=runtime-configuration-and-escape-tests  # always printed
-# JSON wrapper keys from cli.py
+residual=shared-host-kernel  # 无独立内核
+verify=runtime-configuration-and-escape-tests  # 始终打印
+# 来自 cli.py 的 JSON 包装键
 "mode": "policy_simulation", "runtime_verified": false
 ```
 
-## The Docker probe command
+## Docker 探针命令
 type: annotated-code
 lang: bash
 from: projects/sandbox-ladder/solution/cli.py, projects/sandbox-ladder/README.md
 
 ```bash
-docker run --rm --pull=never \  # local image only
-  --network none --read-only \  # no route, read-only root
+docker run --rm --pull=never \  # 仅使用本地镜像
+  --network none --read-only \  # 无路由，只读根文件系统
   --cap-drop ALL --security-opt no-new-privileges \
   --pids-limit 32 --memory 64m --cpus 0.5 \
-  --user 65534:65534 <image> sh -c '<probes>'  # root_write, default_route
+  --user 65534:65534 <image> sh -c '<probes>'  # root_write、default_route
 ```
 
-## Lesson runner checks
+## 课程运行器检查流程
 type: architecture
 from: phases/19-capstone-projects/26-sandbox-runner-denylist/code/main.py, phases/19-capstone-projects/26-sandbox-runner-denylist/docs/en.md
 
 ```arch
 node | call | 1,1 | Sandbox.run() | argv, shell=False | client
-node | deny | 2,1 | _check_executable_denylist | basename on denylist | process
+node | deny | 2,1 | _check_executable_denylist | 基名黑名单检查 | process
 node | interp | 3,1 | _check_argv_interpreter | -c, -e, --eval | process
-node | meta | 4,1 | _check_shell_metachars | shell metachars, shell off | process
-node | jail | 4,2 | _check_path_jail | realpath under root | process
-node | proc | 3,2 | subprocess.run | env allowlist, timeout | process
-node | res | 2,2 | SandboxResult | denied, timed_out, truncated | store
+node | meta | 4,1 | _check_shell_metachars | 关闭 shell 时禁元字符 | process
+node | jail | 4,2 | _check_path_jail | realpath 在根下 | process
+node | proc | 3,2 | subprocess.run | 环境白名单与超时 | process
+node | res | 2,2 | SandboxResult | 拒绝/超时/截断 | store
 edge | call | deny |
 edge | deny | interp |
 edge | interp | meta |
 edge | meta | jail |
-edge | jail | proc | all pass
-edge | proc | res | capture
+edge | jail | proc | 全部通过
+edge | proc | res | 捕获输出
 ```
 
-## Lesson defaults
+## 课程默认设置
 type: defaults
 from: phases/19-capstone-projects/26-sandbox-runner-denylist/code/main.py, projects/sandbox-ladder/solution/cli.py
 
-| Setting | Default | Note |
+| 设置项 | 默认值 | 说明 |
 |---|---|---|
-| `max_output_bytes` | `64 * 1024` | Then the truncation marker |
-| `timeout_seconds` | 30.0 | Demo uses 2.0 |
-| `DENIED_EXIT_CODE` | -100 | Any refusal |
-| `TIMED_OUT_EXIT_CODE` | -101 | Wall-clock timeout |
-| `env_allowlist` | `("PATH", "HOME", "LANG", "LC_ALL", "TERM")` | All other variables are dropped |
-| `shell` | `False` | Metachars refused while off |
-| `--budget` | 3 | Planner cost ceiling |
+| `max_output_bytes` | `64 * 1024` | 超出后附加截断标记 |
+| `timeout_seconds` | 30.0 | 演示模式使用 2.0 |
+| `DENIED_EXIT_CODE` | -100 | 任意策略拒绝时的退出码 |
+| `TIMED_OUT_EXIT_CODE` | -101 | 挂钟超时退出码 |
+| `env_allowlist` | `("PATH", "HOME", "LANG", "LC_ALL", "TERM")` | 其余环境变量全部丢弃 |
+| `shell` | `False` | 关闭时拒绝 shell 元字符 |
+| `--budget` | 3 | 规划器成本上限 |
 
-## sbx network policy tasks
+## sbx 网络策略任务
 type: task-table
 span: 2
 from: manuals/docker-sandboxes-101/sections/3-3-sbx-policy-init-allow-deny-and-check-network.md, manuals/docker-sandboxes-101/sections/3-4-sbx-policy-log-and-the-proxy.md, manuals/docker-sandboxes-101/sections/7-2-org-policies-profiles-and-the-audit-log.md
 
-| Task | Code |
+| 任务 | 命令 |
 |---|---|
-| Set the global preset once | `sbx policy init balanced` |
-| List rules with their ids | `sbx policy ls --wide --json` |
-| Allow one host for one sandbox | `sbx policy allow network --sandbox <name> example.com` |
-| Deny a host at creation | `--deny-network <host>` on `create` or `run` |
-| Predict one decision | `sbx policy check network --sandbox <name> <host:port> --json` |
-| Read what the proxy decided | `sbx policy log` with `--json` |
-| Remove an allow rule | `sbx policy rm network --sandbox <name> --id <uuid> --force` |
-| Look for organization rules | `sbx policy ls --source org` |
+| 初始化全局预设一次 | `sbx policy init balanced` |
+| 列出规则及其 ID | `sbx policy ls --wide --json` |
+| 为单个沙箱放行单个主机 | `sbx policy allow network --sandbox <name> example.com` |
+| 创建时拒绝某主机 | `--deny-network <host>` 搭配 `create` 或 `run` |
+| 预测单次策略判定 | `sbx policy check network --sandbox <name> <host:port> --json` |
+| 查看代理判定日志 | `sbx policy log` 搭配 `--json` |
+| 移除放行规则 | `sbx policy rm network --sandbox <name> --id <uuid> --force` |
+| 查看组织级规则 | `sbx policy ls --source org` |
 
-## How sbx decides
+## sbx 决策机制
 type: concepts
 from: manuals/docker-sandboxes-101/sections/3-3-sbx-policy-init-allow-deny-and-check-network.md, manuals/docker-sandboxes-101/sections/3-4-sbx-policy-log-and-the-proxy.md, manuals/docker-sandboxes-101/sections/3-5-sbx-secret-set-import-and-set-custom.md, manuals/docker-sandboxes-101/sections/7-2-org-policies-profiles-and-the-audit-log.md, manuals/docker-sandboxes-101/sections/3-1-sbx-diagnose-and-the-microvm-boundary.md
 
-- **Deny wins**: a deny beats an allow for the same hostname or CIDR.
-- **deny_kind**: `implicit` means no rule matched. `explicit` names the rule.
-- **check network**: host and port only, port 443 by default. It exits 1 on a denial.
-- **forward-bypass**: a tunnel with no inspection and no credential injection.
-- **Secrets**: the agent sees `proxy-managed` or `sbx-cs-<rand>`, never the value.
-- **SSH agent**: forwarding is on by default. Keys stay on the host.
-- **Governance**: only organization allow rules grant. Local deny rules still apply.
-- **Boundary**: the hypervisor, not in-VM privilege separation.
+- **拒绝优先**: 对同一主机名或 CIDR，拒绝规则优先于放行规则。
+- **deny_kind**: `implicit` 表示未命中任何规则；`explicit` 指明命中的拒绝规则。
+- **check network**: 仅检查主机与端口，默认端口 443，拒绝时退出码为 1。
+- **forward-bypass**: 直接转发隧道，不执行内容检查也不注入凭据。
+- **密钥托管**: 智能体只看到 `proxy-managed` 或 `sbx-cs-<rand>`，永远看不到明文值。
+- **SSH 代理**: 默认开启转发，私钥保留在宿主机上。
+- **治理边界**: 仅组织级放行规则可授予权限，本地拒绝规则仍继续生效。
+- **隔离边界**: 边界在虚拟机监控器（Hypervisor），而非虚拟机内部特权分离。
 
-## Safety modes for unmatched calls
+## 未匹配调用的安全模式
 type: comparison
 from: manuals/docker-sandboxes-101/sections/5-5-permissions-safety-and-hooks.md
 
-| Factor | `strict` | `balanced` | `restricted` | `autonomous` |
+| 维度 | `strict` | `balanced` | `restricted` | `autonomous` |
 |---|---|---|---|---|
-| `safe` label | ask | allow | allow | allow |
-| `destructive` label | ask | ask | deny | allow |
-| `unknown` label | ask | ask | deny | allow |
+| `safe` 标签 | 询问 | 允许 | 允许 | 允许 |
+| `destructive` 标签 | 询问 | 询问 | 拒绝 | 允许 |
+| `unknown` 标签 | 询问 | 询问 | 拒绝 | 允许 |
 
-## Refusals and fixes
+## 拒绝报错与修复
 type: troubleshooting
 from: phases/19-capstone-projects/26-sandbox-runner-denylist/code/main.py, projects/sandbox-ladder/solution/cli.py, projects/sandbox-ladder/solution/stage3.rs, projects/sandbox-ladder/solution/main.rs, manuals/docker-sandboxes-101/sections/3-3-sbx-policy-init-allow-deny-and-check-network.md, manuals/docker-sandboxes-101/sections/3-4-sbx-policy-log-and-the-proxy.md
 
-| Symptom | Cause | Fix |
+| 现象 | 原因 | 修复方法 |
 |---|---|---|
-| `is on the denylist` | Basename of argv[0] is in `DEFAULT_DENYLIST` | Use another tool or change `denylist` |
-| `use a script file instead of -c/-e` | Interpreter with an inline code flag | Write the code to a script file |
-| `set shell=True to opt in` | Metachar in argv with shell off | Split the command into argv |
-| `resolves outside project root` | `../`, an absolute path or a symlink out | Keep paths under `project_root` |
-| `Limit` error from the planner | No sufficient profile within the budget | Raise `--budget`. A kernel needs 5 |
-| `Docker probe cannot establish independent guest kernel` | `--docker-image` with `host_kernel=true` | Use the policy simulation only |
-| `conflicts with existing allow rule` | Deny over an allow in one scope | `sbx policy rm network` first |
-| `403 Forbidden`, 90-byte body | No rule matched, approval required | Add an allow rule. It is not a network fault |
+| `is on the denylist` | `argv[0]` 基名位于 `DEFAULT_DENYLIST` 中 | 改用其他工具或修改 `denylist` |
+| `use a script file instead of -c/-e` | 解释器附带内联代码参数 | 将代码写入脚本文件后执行 |
+| `set shell=True to opt in` | 关闭 shell 时 `argv` 含元字符 | 将命令拆分为 `argv` 列表 |
+| `resolves outside project root` | 出现 `../`、绝对路径或越界符号链接 | 将路径限制在 `project_root` 下 |
+| 规划器报 `Limit` 错误 | 预算内没有满足需求的配置文件 | 提高 `--budget`，独立内核需 5 |
+| `Docker probe cannot establish independent guest kernel` | 同时传入 `--docker-image` 与 `host_kernel=true` | 仅运行策略模拟模式 |
+| `conflicts with existing allow rule` | 同一作用域内用拒绝覆盖已有放行规则 | 先执行 `sbx policy rm network` |
+| `403 Forbidden`，90 字节响应体 | 未命中规则，需要审批放行 | 添加放行规则，并非网络故障 |
 
-## Q&A
+## 常见问答
 type: qa
 from: projects/sandbox-ladder/solution/main.rs, projects/sandbox-ladder/solution/stage2.rs, projects/sandbox-ladder/README.md, projects/sandbox-ladder/solution/cli.py, phases/19-capstone-projects/26-sandbox-runner-denylist/docs/en.md, manuals/docker-sandboxes-101/sections/5-5-permissions-safety-and-hooks.md
 
-- **Does `network=true` grant network?** No. It means network denial is required.
-- **All four needs at budget 4?** `Limit`. Only `microvm-fixture` has a kernel, at cost 5.
-- **Does the Docker probe prove a microVM?** No. It tests root write and the default route only.
-- **Is the lesson sandbox an OS boundary?** No. It uses no namespaces, cgroups or seccomp.
-- **Are agent permissions a boundary?** No. They run client-side. Use a sandbox for isolation.
+- **`network=true` 是指授予网络访问吗？** 不是，它表示任务需要网络拒绝能力。
+- **预算 4 时能满足全部四项需求吗？** 会返回 `Limit`。只有 `microvm-fixture` 具备内核，成本为 5。
+- **Docker 探针能证明运行在 microVM 中吗？** 不能，它仅测试根目录写权限与默认路由。
+- **课程沙箱属于操作系统级隔离边界吗？** 不是，它未使用命名空间、cgroups 或 seccomp。
+- **智能体权限规则算隔离边界吗？** 不算，它们运行在客户端侧，必须使用沙箱隔离。
 
-## Tips
+## 实践提示
 type: tips
 from: phases/19-capstone-projects/26-sandbox-runner-denylist/docs/en.md, manuals/docker-sandboxes-101/sections/5-5-permissions-safety-and-hooks.md, manuals/docker-sandboxes-101/sections/3-5-sbx-secret-set-import-and-set-custom.md, manuals/docker-sandboxes-101/sections/3-4-sbx-policy-log-and-the-proxy.md
 
-- Run unattended agents with `--safety restricted`.
-- Put destructive commands in `deny`. No mode or hook allow overrides it.
-- Store keys with `sbx secret set`, never with `-e KEY`.
-- Turn off `ssh.agentForwardingEnabled` for an agent you would not let sign.
-- A host allow passes any body. Narrow an API with a kit HTTP rule.
-- In production, add a container or microVM, drop capabilities, mount the root read-only.
+- 无人值守运行智能体时加上 `--safety restricted`。
+- 将破坏性命令写入 `deny`，任何模式或钩子放行都无法覆盖它。
+- 用 `sbx secret set` 存储密钥，切勿使用 `-e KEY`。
+- 若不信任智能体执行签名操作，关闭 `ssh.agentForwardingEnabled`。
+- 主机级放行会放行所有请求体，请用套件 HTTP 规则进一步收窄 API 范围。
+- 生产环境应叠加容器或 microVM、丢弃 Linux capabilities，并将根文件系统只读挂载。

@@ -1,118 +1,118 @@
 # Evidence: cheatsheets/nn-debugging.md
 
-Abbreviations: L08 = phases/03-deep-learning-core/08-weight-initialization, L13 = phases/03-deep-learning-core/13-debugging-neural-networks, P12 = phases/00-setup-and-tooling/12-debugging-and-profiling, L45 = phases/19-capstone-projects/45-gradient-clipping-amp. d = docs/en.md. L13/c = L13/code/debug_neural_nets.py. P12/c = P12/code/debug_tools.py. L45/c = L45/code/main.py.
+缩写: L08 = phases/03-deep-learning-core/08-weight-initialization, L13 = phases/03-deep-learning-core/13-debugging-neural-networks, P12 = phases/00-setup-and-tooling/12-debugging-and-profiling, L45 = phases/19-capstone-projects/45-gradient-clipping-amp. d = docs/en.md. L13/c = L13/code/debug_neural_nets.py. P12/c = P12/code/debug_tools.py. L45/c = L45/code/main.py.
 
-## Symptom, cause, first fix (troubleshooting, 8)
-- Loss stuck at -log(1/num_classes), uniform distribution, check pipeline and labels: L13/d:199
-- Loss NaN after a few steps, LR too high, reduce LR by 10x: L13/d:200
-- Loss NaN immediately, log(0) or division by zero, add epsilon: L13/d:201
-- Loss oscillating wildly, LR too high or batch too small: L13/d:202
-- Loss decreasing then plateaus, add cosine or step decay: L13/d:203
-- Training acc high, test acc low, overfitting, dropout, weight decay, more data: L13/d:204
-- Training acc = test acc = chance, run overfit-one-batch: L13/d:205
-- Gradients all zero, dead ReLUs or detached graph, LeakyReLU, `.requires_grad`: L13/d:207
+## 现象、原因与首查修复 (troubleshooting, 8)
+- 损失卡在 -log(1/num_classes)，均匀分布，检查流水线与标签: L13/d:199
+- 几步后损失 NaN，学习率过高，降低 10 倍: L13/d:200
+- 损失立即 NaN，log(0) 或除零，添加 epsilon: L13/d:201
+- 损失剧烈震荡，学习率过高或批太小: L13/d:202
+- 损失下降后进入平台期，加余弦或阶梯衰减: L13/d:203
+- 训练准确率高测试低，过拟合，加 dropout、权重衰减与数据: L13/d:204
+- 训练与测试均等于随机猜测，跑单批过拟合测试: L13/d:205
+- 梯度全零，死 ReLU 或图断开，换 LeakyReLU 并查 `.requires_grad`: L13/d:207
 
-## Common PyTorch bugs (troubleshooting, 8)
-- Missing `optimizer.zero_grad()` before `loss.backward()`: L13/d:186
-- Missing `model.eval()`, add `torch.no_grad()`: L13/d:187
-- Silent broadcasting, print shapes: L13/d:188
-- `RuntimeError: expected CUDA tensor`, `.to(device)` on model AND data: L13/d:189
-- Not detaching, OOM, `.detach()` or `with torch.no_grad()`: L13/d:190
-- `RuntimeError: modified by in-place operation`, `x = x + 1`: L13/d:191
-- Data not normalized, random-chance loss, mean=0, std=1: L13/d:192
-- Expects `Long`, got `Float`, `labels.long()`: L13/d:193
+## 常见 PyTorch 编码错误 (troubleshooting, 8)
+- `loss.backward()` 前漏掉 `optimizer.zero_grad()`: L13/d:186
+- 漏掉 `model.eval()`，补上 `torch.no_grad()`: L13/d:187
+- 静默广播，打印张量形状: L13/d:188
+- `RuntimeError: expected CUDA tensor`，模型与数据同时 `.to(device)`: L13/d:189
+- 未截断图导致 OOM，使用 `.detach()` 或 `with torch.no_grad()`: L13/d:190
+- `RuntimeError: modified by in-place operation`，改为 `x = x + 1`: L13/d:191
+- 数据未归一化导致随机猜测损失，归一化至 mean=0、std=1: L13/d:192
+- 期望 `Long` 却收到 `Float`，转换 `labels.long()`: L13/d:193
 
-## Loss not decreasing: check in this order (flow, 7)
-1. LR too high oscillates or explodes, too low barely moves: L13/d:39-42, 57
-2. Three rates 10x apart, 1e-2, 1e-3, 1e-4: L13/d:57
-3. All zeros, dead ReLUs or vanishing gradients: L13/d:43
-4. NaN/Inf, exploding gradients: L13/d:44
-5. Labels shuffled, random-chance accuracy: L13/d:46
-6. Preprocessing bug, model learns noise: L13/d:47
-7. Too small underfitting, too deep optimization difficulty: L13/d:48-50
+## 损失不下降时的排查顺序 (flow, 7)
+1. 学习率过高震荡或爆炸，过低几乎不动: L13/d:39-42, 57
+2. 相差 10 倍的 3 个学习率 1e-2、1e-3、1e-4: L13/d:57
+3. 梯度全零说明死 ReLU 或梯度消失: L13/d:43
+4. NaN/Inf 说明梯度爆炸: L13/d:44
+5. 标签打乱导致随机猜测准确率: L13/d:46
+6. 预处理出错导致拟合噪声: L13/d:47
+7. 过小欠拟合，过深难优化: L13/d:48-50
 
-## Diagnostic functions (task-table, 8)
-- `debug_print(name, tensor)`: P12/c:20, prints shape, dtype, device, has_nan: P12/d:47-52
+## 诊断辅助函数 (task-table, 8)
+- `debug_print(name, tensor)` 打印形状、dtype、设备与 NaN: P12/c:20, P12/d:47-52
 - `check_shapes(model, sample_input)`: P12/c:42
-- `detect_nan(model, loss, step)`: P12/c:64, NaN and Inf gradient prints: P12/d:261-271
+- `detect_nan(model, loss, step)` 打印 NaN 与 Inf 梯度: P12/c:64, P12/d:261-271
 - `check_devices(model, *tensors)`: P12/c:77
-- `check_gradient_health(model)` total norm, > 100 large, == 0 zero: P12/c:85-97
+- `check_gradient_health(model)` 总范数、> 100 过大、== 0 归零: P12/c:85-97
 - `overfit_one_batch(model, x_batch, y_batch, criterion, ...)`: L13/c:140
 - `find_learning_rate(model, x_data, y_data, criterion, ...)`: L13/c:174-176
 - `gradient_check(model, x, y, criterion, eps=1e-4)`: L13/c:235
 
-## Hook a debugger into a model (annotated-code, 6 lines)
-- `debugger1 = NetworkDebugger(model1)`: L13/c:307. Hooks Linear, Conv2d, ReLU, LeakyReLU: L13/c:18
-- `debugger1.record_loss(loss.item())` each step: L13/c:313
-- `debugger1.print_report()` prints loss, activation and gradient checks: L13/c:316, 109-133
+## 在模型上挂载调试器 (annotated-code, 6 lines)
+- `debugger1 = NetworkDebugger(model1)` 挂载 Linear、Conv2d、ReLU、LeakyReLU: L13/c:307, 18
+- 每步调用 `debugger1.record_loss(loss.item())`: L13/c:313
+- `debugger1.print_report()` 输出损失、激活与梯度检查: L13/c:316, 109-133
 - `debugger1.remove_hooks()`: L13/c:317
-- `with torch.autograd.detect_anomaly():` then `loss.backward()`: L13/d:610-613, 711
+- `with torch.autograd.detect_anomaly():` 包裹 `loss.backward()`: L13/d:610-613, 711
 
-## Thresholds the checks use (defaults, 8)
-- `fraction_zero` > 0.5: L13/c:73. LeakyReLU or lower LR: L13/d:59
-- `std` < 1e-6 collapsed: L13/c:81-83
-- `abs_mean` < 1e-7 vanishing: L13/c:92-94
-- `abs_mean` > 100 exploding: L13/c:96-98
-- first/last ratio > 100: L13/c:103-105
-- `rel_diff` < 1e-5 pass, > 1e-3 bug: L13/d:103, L13/c:288-293
-- `final_loss` > 0.1 FAIL: L13/c:164
+## 诊断检查阈值 (defaults, 8)
+- `fraction_zero` > 0.5 改用 LeakyReLU 或降学习率: L13/c:73, L13/d:59
+- `std` < 1e-6 激活坍缩: L13/c:81-83
+- `abs_mean` < 1e-7 梯度消失: L13/c:92-94
+- `abs_mean` > 100 梯度爆炸: L13/c:96-98
+- 首尾层梯度比 > 100: L13/c:103-105
+- `rel_diff` < 1e-5 通过、> 1e-3 存在 Bug: L13/d:103, L13/c:288-293
+- `final_loss` > 0.1 判定失败: L13/c:164
 - `start_lr=1e-7`, `end_lr=10`: L13/c:175
 
-## Initialization by activation (concepts, 8)
-- Zero init, identical neurons, 1 effective neuron: L08/d:19, 112-114
+## 按激活函数选择权重初始化 (concepts, 8)
+- 全零初始化导致对称退化为 1 个有效神经元: L08/d:19, 112-114
 - Var(z) = fan_in Var(w) Var(x): L08/d:48
-- Xavier 2/(fan_in + fan_out) for sigmoid and tanh: L08/d:62, 153
-- Kaiming 2/fan_in for ReLU, Leaky ReLU, GELU, Swish: L08/d:86, 154-155
-- Residual scaling 1/sqrt(2N): L08/d:105, 156
-- N(0,1) explodes by layer 5, N(0,0.01) vanishes by layer 10: L08/d:140-141
-- Magnitudes between 0.5 and 2.0: L08/d:158
-- `nn.Linear(512, 256)` defaults to Kaiming uniform: L08/d:342
+- Xavier 2/(fan_in + fan_out) 适用 sigmoid 与 tanh: L08/d:62, 153
+- Kaiming 2/fan_in 适用 ReLU、Leaky ReLU、GELU、Swish: L08/d:86, 154-155
+- 残差缩放 1/sqrt(2N): L08/d:105, 156
+- N(0,1) 第 5 层爆炸、N(0,0.01) 第 10 层消失: L08/d:140-141
+- 激活幅度维持在 0.5 至 2.0 之间: L08/d:158
+- `nn.Linear(512, 256)` 默认采用 Kaiming 均匀初始化: L08/d:342
 
-## Clip and scale step order (architecture, 8 nodes, 7 edges)
-- Forward in autocast, loss in FP32: L45/d:29
-- isfinite loss check before backward, skip: L45/d:55
-- scaler.scale loss, backward FP16 grads: L45/d:30-31, 23
-- scaler.unscale optimizer: L45/d:32, 23
-- NaN or Inf check, skip, update halves: L45/d:34-35
-- clip_grad_norm_ to max_norm 1.0: L45/d:23, 36, 89
-- scaler.step optimizer: L45/d:37
-- scaler.update doubles or halves: L45/d:38
+## 梯度裁剪与缩放执行顺序 (architecture, 8 nodes, 7 edges)
+- autocast 前向，FP32 计算损失: L45/d:29
+- 反向传播前检查 isfinite loss，否则跳过: L45/d:55
+- scaler.scale 损失并反向得 FP16 梯度: L45/d:30-31, 23
+- scaler.unscale_ 反缩放优化器: L45/d:32, 23
+- NaN/Inf 检查，跳过并减半缩放因子: L45/d:34-35
+- clip_grad_norm_ 裁剪至 max_norm 1.0: L45/d:23, 36, 89
+- scaler.step 执行优化器步: L45/d:37
+- scaler.update 倍增或减半缩放因子: L45/d:38
 
-## One AMP training step (annotated-code, 13 lines)
+## 单步 AMP 混合精度训练 (annotated-code, 13 lines)
 - `zero_grad(set_to_none=True)`: L45/c:207
-- autocast with device_type and amp_dtype: L45/c:209
-- `torch.isfinite(loss).all().item()` skip without update: L45/c:213-215
+- autocast 传入 device_type 与 amp_dtype: L45/c:209
+- `torch.isfinite(loss).all().item()` 跳过且不调用 update: L45/c:213-215
 - `scaler.scale(loss).backward()`: L45/c:224
-- `scaler.unscale_(self.optimizer)`: L45/c:227, before clip: L45/d:23
-- `has_non_finite_grad` then `scaler.update()`: L45/c:229-231, halves: L45/d:93
+- 裁剪前先 `scaler.unscale_(self.optimizer)`: L45/c:227, L45/d:23
+- `has_non_finite_grad` 后调用 `scaler.update()` 减半: L45/c:229-231, L45/d:93
 - `clip_global_l2_norm(...)`: L45/c:255
-- `scaler.step`, `scaler.update()`: L45/c:257-258, every step: L45/d:93
-- `get_scale()` logged next to lr and norm: L45/c:267, L45/d:59
+- 每步调用 `scaler.step` 与 `scaler.update()`: L45/c:257-258, L45/d:93
+- `get_scale()` 与学习率、范数一同记录: L45/c:267, L45/d:59
 
-## Profile and inspect (command-table, 8)
+## 性能剖析与检查工具 (command-table, 8)
 - `python -m cProfile -s cumtime train.py`: P12/d:144-147
-- `kernprof -l -v train.py` with `@profile`: P12/d:154, 161
+- `kernprof -l -v train.py` 配合 `@profile`: P12/d:154, 161
 - `python -m memory_profiler your_script.py`: P12/d:199
-- `tracemalloc.take_snapshot()` after `tracemalloc.start()`: P12/d:171-177, 405
+- `tracemalloc.start()` 后调用 `tracemalloc.take_snapshot()`: P12/d:171-177, 405
 - `torch.cuda.memory_summary()`: P12/d:207
 - `tensorboard --logdir=runs`: P12/d:335
-- `breakpoint()`, `p outputs.shape`, `c`, `q`: P12/d:59, 76, 80
-- `python3 code/main.py`, at least one `SKIP` row: L45/d:78, 81
+- `breakpoint()`、`p outputs.shape`、`c`、`q`: P12/d:59, 76, 80
+- `python3 code/main.py` 至少含一行 `SKIP`: L45/d:78, 81
 
-## Numbers to watch (qa, 7)
-- Scale climbs in powers of two near 2^17 or 2^18: L45/d:59
-- Skip-rate alert above 5 percent, 1,000-step window: L45/d:87
-- Scale never changes, update forgotten on skip: L45/d:93
-- Data loading 60%, `num_workers > 0`: P12/d:137
-- OOM, reduce batch size first, `torch.cuda.empty_cache()`: P12/d:215-216
-- 99% test accuracy is a bug: P12/d:276. Split first, preprocess second: L13/d:71
-- Train loss down, val loss up, overfitting: P12/d:343
+## 关键监控指标问答 (qa, 7)
+- 缩放因子按 2 的幂次升至 2^17 或 2^18: L45/d:59
+- 1,000 步滚动窗口跳过率超 5% 告警: L45/d:87
+- 缩放因子不变因跳过路径漏掉 update: L45/d:93
+- 数据加载占 60% 时设置 `num_workers > 0`: P12/d:137
+- OOM 时先减批大小再用 `torch.cuda.empty_cache()`: P12/d:215-216
+- 99% 测试准确率属数据泄露，应先划分后预处理: P12/d:276, L13/d:71
+- 训练损失降、验证损失升为过拟合: P12/d:343
 
-## Checklist before full training (tips, 7)
-- Overfit-one-batch, stop if it fails: L13/d:659
-- Model summary, parameter count: L13/d:660
-- Single forward pass, output shape: L13/d:661
-- 5 epochs, loss decreases: L13/d:662
-- Activation statistics and gradient flow: L13/d:663-664
-- 5 random samples with labels: L13/d:665
-- Log loss, learning rate and gradient norms: P12/d:377
+## 正式训练前检查清单 (tips, 7)
+- 单批过拟合测试失败即停: L13/d:659
+- 打印模型摘要核对参数量: L13/d:660
+- 随机输入跑前向检查输出形状: L13/d:661
+- 试训 5 个 epoch 确认损失下降: L13/d:662
+- 检查激活统计量与梯度流: L13/d:663-664
+- 打印 5 条带标签随机样本: L13/d:665
+- 记录损失、学习率与梯度范数: P12/d:377

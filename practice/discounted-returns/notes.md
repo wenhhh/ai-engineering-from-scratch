@@ -1,15 +1,15 @@
-## Why the backward pass works
+## 为什么反向遍历有效
 
-The return obeys $G_t = r_t + \gamma G_{t+1}$. A pass from the end to the start computes every return in $O(T)$ time. A sum for each step from scratch takes $O(T^2)$ time.
+回报满足递推式 $G_t = r_t + \gamma G_{t+1}$。从末尾向开头遍历一遍只需 $O(T)$ 时间即可算出所有回报；若对每一步都从头单独求和，则需要 $O(T^2)$ 时间。
 
-## Why the reset goes before the add
+## 为什么重置要在累加之前
 
-At a done step the episode ends after the reward. The reward of the done step is part of its own return. The rewards after it belong to the next episode. So the running value goes to 0 first, and then the reward of the done step goes in. The mutant that resets after the store cuts the wrong episode.
+在标记为 done 的那一步，回合是在获得该步奖励**之后**才结束的。done 那一步本身的奖励计入它自己的回报，而它之后的奖励则属于下一个回合。因此必须先将累计变量重置为 0，再加入 done 这一步的奖励。如果在存储之后再重置，就会截断错误的回合。
 
-## Truncation
+## 截断处理
 
-This problem treats the end of the batch as the end of an episode. A real rollout often stops in the middle of an episode. Then the sum misses the future rewards. The actor critic and PPO lessons fix this with a bootstrap value from the critic. The problem on generalized advantage estimation uses it.
+本题将批次的末尾视为回合结束。实际采样（rollout）经常在回合中途停止，此时直接截断求和会漏掉未来奖励。Actor-Critic 和 PPO 课程通过引入评论家（critic）网络的引导价值（bootstrap value）解决这一问题，广义优势估计（GAE）题目就用到了这一做法。
 
-## Why normalize
+## 为什么要归一化
 
-Returns can be large and change scale during training. The lesson on REINFORCE scales them to mean 0 and standard deviation 1 across the batch before the gradient step. This keeps the step size stable. The same `normalize` returns in the actor critic and PPO lessons, where it acts on advantages.
+回报的数值可能很大，并且在训练过程中尺度会不断变化。REINFORCE 课程会在梯度更新前把整个批次的回报缩放到均值 0、标准差 1，以保持步长稳定。同样的 `normalize` 函数也会再次出现在 Actor-Critic 和 PPO 课程中，用于归一化优势值。

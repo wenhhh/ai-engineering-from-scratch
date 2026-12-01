@@ -1,8 +1,8 @@
 {
   "id": "focal-loss",
-  "title": "Focal loss",
+  "title": "焦点损失（Focal Loss）",
   "kind": "research",
-  "summary": "Binary and multi-class focal loss with gamma and alpha, from logits and without overflow, plus the binary gradient.",
+  "summary": "从 logits 出发无溢出地实现带 gamma 和 alpha 的二分类与多分类焦点损失，以及二分类梯度。",
   "difficulty": "easy",
   "tags": ["loss-functions", "focal-loss", "class-imbalance", "gradients"],
   "lesson": "phases/03-deep-learning-core/05-loss-functions",

@@ -1,8 +1,8 @@
 {
   "id": "kmeans-step",
-  "title": "K-means assignment and update",
+  "title": "K-means 分配与更新",
   "kind": "implement",
-  "summary": "The k-means assignment and update steps with a tie rule and an empty cluster rule, and a full run until the assignments stop changing.",
+  "summary": "实现带平局规则与空簇规则的 K-means 分配和更新步骤，并完整迭代直至分配不再变化。",
   "difficulty": "medium",
   "tags": ["clustering", "k-means", "unsupervised-learning", "vectorization"],
   "lesson": "phases/02-ml-fundamentals/07-unsupervised-learning",

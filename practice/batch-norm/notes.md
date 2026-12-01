@@ -1,19 +1,19 @@
-## Why dx has three terms
+## 为什么 dx 包含三项
 
-The first term is the direct path through $\hat{x}$. The second term removes the mean of $g$ over the batch, because each $x_{ij}$ also moves $\mu_j$. The third term removes the part of $g$ along $\hat{x}$, because each $x_{ij}$ also moves $\sigma^2_j$. For this reason, each column of `dx` sums to 0, and `dx` is orthogonal to $\hat{x}$ in each column.
+第一项是通过 $\hat{x}$ 传递的直接路径；第二项减去 $g$ 在批次上的均值，因为每个 $x_{ij}$ 也会改变 $\mu_j$；第三项减去 $g$ 沿 $\hat{x}$ 方向的分量，因为每个 $x_{ij}$ 也会改变 $\sigma^2_j$。正因如此，`dx` 的每一列之和都为 0，且 `dx` 的每一列都与 $\hat{x}$ 正交。
 
-## Why eps goes inside the square root
+## 为什么 eps 写在根号里面
 
-$\sqrt{\sigma^2 + \epsilon}$ is at least $\sqrt{\epsilon}$, so the division is safe when a feature is constant. $\sqrt{\sigma^2} + \epsilon$ also avoids a division by 0, but it gives a different output when the variance is close to $\epsilon$. Frameworks use the first form.
+$\sqrt{\sigma^2 + \epsilon}$ 至少为 $\sqrt{\epsilon}$，因此在特征为常数时除法依然安全。$\sqrt{\sigma^2} + \epsilon$ 也能避免除以 0，但当方差接近 $\epsilon$ 时输出会不同。主流框架采用前一种写法。
 
-## Biased or unbiased variance
+## 有偏方差还是无偏方差
 
-The lesson and this problem use the biased variance for the running statistics. Some frameworks store the unbiased variance, with $N - 1$, in the running statistics. The normalization of the batch uses the biased variance in both cases. Check this detail when you load weights from another framework.
+本课程与本题在更新滑动统计量时都使用有偏方差。有些框架会在滑动统计量中保存分母为 $N - 1$ 的无偏方差，而对批次本身做归一化时两种情况都使用有偏方差。从其他框架加载权重时要注意检查这一细节。
 
-## Training and inference
+## 训练模式与推理模式
 
-The forward pass depends on the mode. A model that stays in training mode at test time gives outputs that change with the other examples in the batch. This is a common bug. The `model.train()` and `model.eval()` calls in the lesson switch this mode.
+前向传播取决于当前模式。如果在测试时模型仍停留在训练模式，输出结果就会随同一批次里的其他样本而变化，这是一个常见缺陷。课程中的 `model.train()` 和 `model.eval()` 就是用来切换该模式的。
 
-## Where this goes next
+## 下一步学习
 
-LayerNorm uses the same formula over the feature axis of each example. It needs no running statistics, so training and inference are the same. Transformers use LayerNorm or RMSNorm for this reason.
+层归一化（LayerNorm）沿每个样本的特征轴使用相同的公式。它不需要滑动统计量，因此训练和推理完全一致。Transformer 出于这一原因采用 LayerNorm 或 RMSNorm。

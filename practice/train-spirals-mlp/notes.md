@@ -1,15 +1,15 @@
-## Why depth helps here
+## 为什么深度在这里很关键
 
-Each tanh unit of the first layer makes one soft line in the plane. The second layer combines these lines into curved regions. The spirals need many bends, and two layers of 24 units give enough of them inside the step budget.
+第一层的每个 tanh 单元在平面上画出一条平滑的分割线，第二层则将这些直线组合成弯曲的区域。双螺旋需要多次转折，而两层各 24 个单元足以在步数预算内表达出这些曲线。
 
-## Why the shuffle matters
+## 为什么打乱顺序很重要
 
-The rows come sorted by label. Without a shuffle, the batches near the start hold only label 0 and the batches near the end hold only label 1. Each run of such batches pulls the output toward one class. A new random order for each pass over the data gives batches that look like the whole set. The order comes from `rng`, so the run stays reproducible.
+原始数据按标签排好了序。如果不打乱顺序，前半部分小批量里全都是标签 0，后半部分全都是标签 1，每一批都会把输出猛地拉向单一类别。每遍历一遍数据集就重新生成随机排列，可以让每个小批量都近似代表整体分布；而排列顺序来自 `rng`，从而保证训练过程可复现。
 
-## Why Adam
+## 为什么选择 Adam
 
-Adam divides each step by a running estimate of the gradient size. Each weight then moves at a similar speed, also when its gradients are very small or very large. Plain gradient descent with one learning rate can reach the target too, but it needs a careful choice of the rate and more steps.
+Adam 会用梯度大小的滑动估计去缩放每一步更新，因此每个权重都能以相近的速度移动，即使不同参数的梯度差异悬殊也不例外。普通梯度下降用单一学习率也能达标，但需要精心挑选学习率并花费更多步数。
 
-## Where this goes next
+## 后续延伸
 
-The mini framework lesson puts each layer in a module with `forward` and `backward`, and the optimizer in an object. The same loop of batch, forward, backward and step trains every model in the later phases.
+迷你框架课程会把每一层封装成带有 `forward` 和 `backward` 的模块，把优化器封装成独立对象。后续所有阶段的模型训练都会沿用同样的“取批—前向—反向—更新”循环。

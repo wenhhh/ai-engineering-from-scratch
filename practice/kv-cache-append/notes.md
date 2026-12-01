@@ -1,15 +1,15 @@
-## Why the cache gives the same answer
+## 为什么缓存能给出完全相同的结果
 
-In a causal decoder, step $t$ attends only to steps 0 to $t$. The keys and values of those steps do not change when new tokens come. So the cache can store them once. The output of step $t$ with the cache equals row $t$ of full causal attention. The check that compares the two is the main test of any cache.
+在因果解码器中，第 $t$ 步只关注第 0 到第 $t$ 步。当新词元到来时，前面这些步骤的键和值都不会改变，因此缓存只需将它们存一次。使用缓存算出的第 $t$ 步输出与完整因果注意力的第 $t$ 行完全一致——对比两者正是检验任何缓存实现的核心测试。
 
-## Why a fixed capacity
+## 为什么采用固定容量
 
-A serving engine allocates the cache memory before it runs a request. It does not grow an array at each step, because a copy of a large cache at each step is slow. So the cache has a fixed `max_len`, and an append past the end is an error. The check before the write keeps the cache valid after the error.
+推理服务引擎会在处理请求之前预先分配缓存内存，而不会在每一步动态扩容数组，因为每步复制整个大缓存非常缓慢。因此缓存拥有固定的 `max_len`，超出容量追加必须报错，而在写入前先做校验能保证出错后缓存状态依然有效。
 
-## The cost of the cache
+## 缓存的内存开销
 
-Each layer stores one key and one value for each token and each key and value head. The memory is $2 \times N \times \text{layers} \times \text{heads}_{kv} \times d_{head} \times \text{bytes}$. At long context this memory is often larger than the weights. Grouped query attention reduces the number of key and value heads for this reason.
+每一层都要为每个词元和每个键值头存储一个键和一个值，总内存占用为 $2 \times N \times \text{layers} \times \text{heads}_{kv} \times d_{head} \times \text{bytes}$。在长上下文场景下，这部分的内存占用往往超过模型权重本身。分组查询注意力（GQA）正是为此减少了键值头的数量。
 
-## Where this goes next
+## 下一步学习
 
-The same lesson shows tiled attention with a running maximum. It computes the same softmax one block of keys at a time. Paged caches split the fixed array into blocks, so that many requests can share one pool of memory.
+同一节课还展示了带滑动最大值的分块注意力（FlashAttention），它一次只在一个键分块上计算同样的 softmax。分页注意力（PagedAttention）则把固定数组拆分成内存块，使多个请求得以共享同一个内存池。

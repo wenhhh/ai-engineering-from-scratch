@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Compute the ratios from the difference of the log probabilities. Do not compute `np.exp(logp_new) / np.exp(logp_old)`, because both exponentials can be 0.
+先对对数概率求差再取指数来计算比率，不要计算 `np.exp(logp_new) / np.exp(logp_old)`，因为两个指数都可能下溢为 0。
 
-## Hint 2
+## 提示 2
 
-`np.clip(r, 1 - eps, 1 + eps)` gives the clipped ratio. `np.minimum` takes the smaller term for each sample. PPO maximizes the mean of the min, so the loss is minus that mean.
+`np.clip(r, 1 - eps, 1 + eps)` 会给出裁剪后的比率，`np.minimum` 对每个样本取两者中较小的一项。PPO 最大化该最小值的均值，因此用于最小化的损失要加上负号。
 
-## Hint 3
+## 提示 3
 
-Make one boolean mask for the clipped samples. Use it for the clip fraction and for the gradient. The fraction is the mean of the mask.
+构造一个布尔掩码来标记被裁剪的样本，并在计算裁剪比例和梯度时复用它。裁剪比例就是该掩码的均值。
 
-## Hint 4
+## 提示 4
 
-On an unclipped sample the term is $r A$, and $dr / d\log\pi_{new} = r$. On a clipped sample the term is a constant. So the gradient is $-r A / N$ or 0. `np.where` selects between the two.
+未被裁剪的样本对应项为 $r A$，且 $dr / d\log\pi_{new} = r$；被裁剪的样本对应项是常数，梯度为 0。因此梯度为 $-r A / N$ 或 0，可以用 `np.where` 选择。

@@ -1,15 +1,15 @@
-## Why the hidden layer matters
+## 为什么隐藏层很关键
 
-One sigmoid unit draws one straight line. XOR needs two lines: one unit fires for "at least one bit is 1" and one for "both bits are 1". The output unit then combines them. The lesson on multi-layer networks sets these weights by hand. Here gradient descent finds weights that do the same job.
+单个 Sigmoid 单元只能画一条直线，而异或需要两条直线：一个单元负责识别“至少有一位为 1”，另一个单元负责识别“两位同时为 1”，再由输出单元把它们组合起来。多层网络课程手工设定了这些权重，而这里由梯度下降自动学出起到同样作用的权重。
 
-## Why the start values matter
+## 为什么初始值很关键
 
-When all weights start at the same value, every hidden unit gets the same gradient. The units stay the same for ever, so the network acts like one unit. Random start values break this symmetry. The scale $\sqrt{2 / n_{in}}$ keeps the first activations in the range where the sigmoid has a large slope.
+当所有权重从相同数值起步时，每个隐藏单元都会收到完全相同的梯度，从而永远保持一致，整个网络就退化成了单个单元。随机初始化打破了这种对称性；而 $\sqrt{2 / n_{in}}$ 的初始化尺度能让初始激活值落在 Sigmoid 斜率较大的区间内。
 
-## Why the checks use a held-out set
+## 为什么检查使用留出集
 
-A model can fit its training points and fail on new points. The checks build 2000 new points with a hidden seed. Only a model that learned the XOR rule gets a high score on them.
+模型完全可能死记训练点却在新点上失败。测试检查用隐藏种子生成 2000 个新点，只有真正学到异或规律的模型才能在上面拿到高分。
 
-## Where this goes next
+## 后续延伸
 
-The same forward pass, backward pass and update return in the mini framework lesson. There, each layer is a module with its own `forward` and `backward`, and an optimizer object applies the update.
+同样的前向传播、反向传播和参数更新会在迷你框架课程中再次出现——在那里每一层都是拥有独立 `forward` 和 `backward` 方法的模块，而优化器对象负责执行更新。

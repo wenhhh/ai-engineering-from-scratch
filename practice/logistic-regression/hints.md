@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Work on whole arrays. `X @ w + b` gives the vector of all `n` logits. `sigmoid` of that vector gives all the probabilities.
+直接对整组数组做向量化计算。`X @ w + b` 会得到包含全部 `n` 个未归一化分数（logits）的向量，再对其调用 `sigmoid` 即可得到全部概率。
 
-## Hint 2
+## 提示 2
 
-For a stable sigmoid, compute `e = np.exp(-np.abs(z))`. The value of `e` is never larger than 1. For `z >= 0` the sigmoid is `1 / (1 + e)`. For `z < 0` it is `e / (1 + e)`. Use `np.where` to pick the formula.
+要实现数值稳定的 sigmoid，可以先计算 `e = np.exp(-np.abs(z))`，此时 `e` 的值永远不会大于 1。当 `z >= 0` 时，sigmoid 为 `1 / (1 + e)`；当 `z < 0` 时，为 `e / (1 + e)`。使用 `np.where` 来选择对应的分支公式。
 
-## Hint 3
+## 提示 3
 
-`np.logaddexp(0.0, z)` computes $\log(1 + e^z)$ without overflow. The loss of one example is that value minus `y * z`.
+`np.logaddexp(0.0, z)` 可以在不溢出的情况下计算 $\log(1 + e^z)$。单个样本的损失就是该值减去 `y * z`。
 
-## Hint 4
+## 提示 4
 
-The gradient of the mean loss with respect to the logits is `(p - y) / n`. The chain rule through `z = X @ w + b` gives `X.T @ (p - y) / n` for `w` and the mean of `p - y` for `b`.
+平均损失对 logits 的梯度是 `(p - y) / n`。通过 `z = X @ w + b` 应用链式法则后，对 `w` 的梯度为 `X.T @ (p - y) / n`，对 `b` 的梯度为 `p - y` 的均值。

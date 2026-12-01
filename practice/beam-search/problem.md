@@ -1,46 +1,46 @@
-Greedy decoding picks the best token at each step and can never go back. Beam search keeps the `beam_width` best partial sequences at each step and picks the best finished one at the end. Translation and summarization models decode with beam search.
+贪心解码每一步只选得分最高的词元，且无法回头修改。束搜索（Beam Search）在每一步保留最优的 `beam_width` 条部分序列，并在最后选出得分最高的已完成序列。机器翻译和文本摘要模型通常使用束搜索进行解码。
 
 ## Task
 
-Write `beam_search(step_fn, bos_id, eos_id, beam_width, max_len, length_penalty=0.0)`.
+编写函数 `beam_search(step_fn, bos_id, eos_id, beam_width, max_len, length_penalty=0.0)`。
 
-A hypothesis is a tuple of token ids and a raw score. The search starts with one alive hypothesis: the tuple `(bos_id,)` with score 0. The raw score of a hypothesis is the sum of $\log p(t_i \mid t_{<i})$ over its generated tokens.
+每条假设（Hypothesis）由词元 ID 元组和一个原始分数（Raw Score）组成。搜索从一条活跃假设开始：元组 `(bos_id,)`，分数为 0。一条假设的原始分数是其所有已生成词元的 $\log p(t_i \mid t_{<i})$ 之和。
 
-Repeat at most `max_len` times:
+最多重复 `max_len` 步：
 
-1. For each alive hypothesis, call `step_fn(tokens)` once. It returns the log-probs of the next token, a float array of length $V$.
-2. Make one candidate for each alive hypothesis and each token id from 0 to $V - 1$. The candidate score is the parent score plus the log-prob of the token.
-3. Sort all candidates by raw score, highest first. For equal scores, the smaller token tuple comes first, in Python tuple order. Keep the first `beam_width` candidates.
-4. A kept candidate that ends with `eos_id` is finished. The other kept candidates are the new alive hypotheses.
-5. Stop when no hypothesis is alive.
+1. 对每条活跃假设调用一次 `step_fn(tokens)`。它返回下一个词元的对数概率，是一个长度为 $V$ 的浮点数组。
+2. 为每条活跃假设以及从 0 到 $V - 1$ 的每个词元 ID 生成一个候选。候选分数等于父假设分数加上该词元的对数概率。
+3. 按原始分数从高到低对所有候选排序。若分数相同，按 Python 元组顺序，词元元组较小的排在前面。保留前 `beam_width` 个候选。
+4. 保留下来的候选中，以 `eos_id` 结尾的视为已完成；其余候选成为新的活跃假设。
+5. 当不再有活跃假设时停止循环。
 
-After the loop, the hypotheses that are still alive are also part of the result. Each hypothesis then gets its final score $s / L^{\alpha}$, where $s$ is the raw score, $L$ is the number of generated tokens (BOS does not count, EOS counts) and $\alpha$ is `length_penalty`. With $\alpha = 0$ the final score is the raw score. The length penalty does not change the pruning in step 3.
+循环结束后，仍然活跃的假设也纳入最终结果。每条假设随后计算最终分数 $s / L^{\alpha}$，其中 $s$ 是原始分数，$L$ 是已生成的词元数（不计入 BOS，计入 EOS），$\alpha$ 是 `length_penalty`。当 $\alpha = 0$ 时，最终分数等于原始分数。长度惩罚不改变第 3 步的剪枝排序。
 
-Return every finished hypothesis as a list of `(tokens, final_score)` pairs. Sort the list by final score, highest first. For equal scores, the smaller token tuple comes first. The first pair is the answer of the search.
+将所有已完成的假设以 `(tokens, final_score)` 对的列表返回。列表按最终分数从高到低排序；若分数相同，词元元组较小的排在前面。列表中的第一对即为搜索的最终答案。
 
 ## Input and output
 
-| Name | Type | Shape | Meaning |
+| 名称 | 类型 | 形状 | 含义 |
 |---|---|---|---|
-| `step_fn` | function | tuple of ints to float array `(V,)` | the log-probs of the next token after a prefix |
-| `bos_id` | int | scalar | the first token of every sequence |
-| `eos_id` | int | scalar | the token that finishes a sequence, from 0 to `V - 1` |
-| `beam_width` | int | scalar | the number of candidates to keep at each step, `>= 1` |
-| `max_len` | int | scalar | the largest number of generated tokens, `>= 1` |
-| `length_penalty` | float | scalar | the exponent $\alpha$ of the length in the final score |
+| `step_fn` | 函数 | 整数元组到浮点数组 `(V,)` | 给定前缀后下一个词元的对数概率 |
+| `bos_id` | 整数 | 标量 | 每个序列的起始词元 |
+| `eos_id` | 整数 | 标量 | 结束序列的词元，范围 0 到 `V - 1` |
+| `beam_width` | 整数 | 标量 | 每步保留的候选数量，`>= 1` |
+| `max_len` | 整数 | 标量 | 最多生成的词元数量，`>= 1` |
+| `length_penalty` | 浮点数 | 标量 | 最终分数中长度的指数 $\alpha$ |
 
-- Returns a list of `(tokens, score)` pairs. `tokens` is a tuple of ints that starts with `bos_id`. `score` is a float.
+- 返回 `(tokens, score)` 对组成的列表。`tokens` 是以 `bos_id` 开头的整数元组，`score` 是浮点数。
 
 ## Constraints
 
-- `2 <= V <= 50` and `max_len <= 20`.
-- Never call `step_fn` on a prefix that ends with `eos_id`.
-- `step_fn` can return a new array on each call. Do not change the arrays that it returns.
-- Use Python and numpy only.
+- `2 <= V <= 50` 且 `max_len <= 20`。
+- 绝不要对以 `eos_id` 结尾的前缀调用 `step_fn`。
+- `step_fn` 每次调用都可能返回新数组。不要修改它返回的数组。
+- 仅使用 Python 和 NumPy。
 
 ## Examples
 
-The toy model has $V = 4$, BOS 4 and EOS 0. It gives these probabilities for the next token:
+玩具模型共有 $V = 4$，BOS 为 4，EOS 为 0。它对下一个词元给出如下概率：
 
 ```python
 TABLE = {

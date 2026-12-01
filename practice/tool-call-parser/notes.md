@@ -1,15 +1,15 @@
-## Why the arguments are a string
+## 为什么参数是字符串
 
-The function calling lesson shows that one provider sends `arguments` as a JSON string, and the others send an object. A string lets the provider stream the arguments token by token. The cost is a second `json.loads`, and that call can fail when the model writes bad JSON. A parser that raises `ValueError` lets the agent send the error back to the model.
+函数调用课程展示了有的模型提供方会把 `arguments` 作为 JSON 字符串返回，而另一些直接返回对象。使用字符串允许提供方按词元流式传输参数，代价是需要第二次 `json.loads`，而且当模型写出非法 JSON 时该调用会失败。抛出 `ValueError` 的解析器可以让智能体把错误消息退回给模型修正。
 
-## Why paths and a fixed order
+## 为什么需要路径和固定顺序
 
-The tool registry lesson returns JSON pointer paths, because a model fixes `/lines/1/qty: expected integer, got number` faster than a sentence. A fixed error order makes the output the same on each run. Then a test can compare it, and a retry loop can see when the model makes no progress.
+工具注册表课程返回 JSON Pointer 路径，因为相比一整段自然语言，模型能更快修复 `/lines/1/qty: expected integer, got number` 这样的精确提示。固定的报错顺序保证每次运行的输出一致，不仅方便测试比对，也能让重试循环判断模型是否真正取得了进展。
 
-## The boolean trap
+## 布尔类型陷阱
 
-In Python, `bool` is a subclass of `int`. Without a separate check, `true` passes as an integer and as a number. JSON Schema keeps these types apart, so the validator must too.
+在 Python 中，`bool` 是 `int` 的子类。如果不做单独检查，`true` 会被误认为合法的整数和数字类型。JSON Schema 严格区分这两种类型，因此校验器也必须区分。
 
-## Where this goes next
+## 后续延伸
 
-The registry lesson adds `minLength`, `maxLength` and `pattern`, and suggests `$ref` next. The MCP lessons validate tool input with the same kind of schema before a server runs the tool.
+工具注册表课程还会加入 `minLength`、`maxLength` 和 `pattern`，并在之后引入 `$ref`。MCP 课程在服务端真正执行工具前，也会用类似模式校验工具输入。

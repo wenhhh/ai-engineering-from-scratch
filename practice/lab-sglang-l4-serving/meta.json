@@ -1,8 +1,8 @@
 {
   "id": "lab-sglang-l4-serving",
-  "title": "Read an SGLang sweep on an L4",
+  "title": "解读 L4 上的 SGLang 压测扫描数据",
   "kind": "lab",
-  "summary": "Use real SGLang runs on an NVIDIA L4 to find the saturation point, the SLO limit, the FP8 gain and the effect of a smaller prefill chunk.",
+  "summary": "基于 NVIDIA L4 上真实的 SGLang 运行数据，定位吞吐饱和点、SLO 并发上限、FP8 加速比以及缩小预填充块的影响。",
   "difficulty": "medium",
   "tags": ["inference", "serving", "goodput", "benchmarking"],
   "lesson": "phases/17-infrastructure-and-production/08-inference-metrics-goodput",

@@ -1,75 +1,75 @@
 ---
 id: data-quality-workbenches
-title: Data Quality and Dataset Gates
+title: 数据质量与数据集门禁
 code: DQ
-subtitle: Load and split data with a seed, repair CSV cells, gate rows on a contract, audit leaks and rehearse migrations.
+subtitle: 使用随机种子加载切分数据、修复 CSV 单元格、按契约门禁校验行记录、审计数据泄漏并演练迁移。
 hue: 30
 sources: phases/00-setup-and-tooling/09-data-management, projects/csv-repair-workbench, projects/csv-sql-question-workbench, projects/dataset-contract-gate, projects/dataset-split-auditor, projects/database-migration-rehearsal
 source_hash: 6c2b1ac3adce3387
 ---
 
-## What each gate builds
+## 各门禁工具的核心产物
 type: comparison
 span: 2
 from: projects/csv-repair-workbench/README.md, projects/csv-repair-workbench/API.md, projects/dataset-contract-gate/README.md, projects/dataset-contract-gate/API.md, projects/dataset-split-auditor/README.md, projects/database-migration-rehearsal/README.md, projects/database-migration-rehearsal/API.md
 
-| Factor | CSV repair | Contract gate | Split auditor | Migration rehearsal |
+| 对比维度 | CSV 修复台 | 契约门禁 | 切分审计器 | 迁移演练 |
 |---|---|---|---|---|
-| Builds | Cleaned table and recipe | Accepted and quarantine rows | Leak report per record | Rehearsal receipt |
-| Input | csv text, aliases, date_columns | JSONL plus contract.json | {train,test} or {records} | Database, migration, rollback, invariants |
-| Output | cleaned.csv, recipe.json | accepted.jsonl, quarantine.jsonl | split-audit.json | rehearsal.json, schema-diff.json |
-| Pass signal | No pending cells | `passed` is true | `usable` is true | `release_ready` is true |
-| Gate exit | Nonzero on failure | exit 1 rule, exit 2 input | exit 2 when unusable | Nonzero on failure |
-| Limit | Slash and ISO dates only | No semantic truth | Exact copies, not paraphrases | SQLite policy, not OS isolation |
+| 核心产物 | 清洗后的表格与修复配方 | 放行行与隔离区行 | 逐条记录的泄漏审计报告 | 演练回执单 |
+| 输入内容 | csv 文本、别名、date_columns | JSONL 数据与 contract.json | {train,test} 或 {records} | 数据库、迁移脚本、回滚脚本与不变量 |
+| 输出文件 | cleaned.csv、recipe.json | accepted.jsonl、quarantine.jsonl | split-audit.json | rehearsal.json、schema-diff.json |
+| 通过信号 | 无待人工确认单元格 | `passed` 为 true | `usable` 为 true | `release_ready` 为 true |
+| 门禁退出码 | 失败时返回非零 | 规则违规 exit 1，输入错误 exit 2 | 不可用时 exit 2 | 失败时返回非零 |
+| 适用局限 | 仅支持斜杠与 ISO 日期 | 不检验业务语义真实性 | 仅抓精确重复，不含语义改写 | 属 SQLite 策略隔离而非 OS 级隔离 |
 
-## Run and grade
+## 运行与评分命令
 type: command-table
 span: 2
 from: projects/csv-repair-workbench/README.md, projects/csv-sql-question-workbench/README.md, projects/dataset-contract-gate/README.md, projects/dataset-split-auditor/README.md, projects/database-migration-rehearsal/README.md, phases/00-setup-and-tooling/09-data-management/docs/en.md
 
-| Command | What it does |
+| 命令 | 作用 |
 |---|---|
-| `python3 scripts/project_test.py <project> --init <workspace>` | Makes a workspace. The first run fails |
-| `python3 scripts/project_test.py <project> --all --solution --strict` | Checks the reference solution |
-| `python3 cli.py samples/input.json --output demo-output` | Runs CSV repair or migration rehearsal |
-| `python3 cli.py sample.csv --question "sum units by region" --output output/report.html` | Answers a CSV question with a receipt |
-| `python3 cli.py samples/input.jsonl --contract samples/contract.json --output demo-output` | Splits rows into accepted and quarantine |
-| `python3 cli.py samples/input.json --output split-audit.json --html split-audit.html` | Audits a train and test split |
-| `python3 cli.py --train train.jsonl --test test.jsonl --check --output split-audit.json` | Audits JSONL partitions in CI |
-| `python code/data_utils.py` | Loads, converts, splits and fingerprints a dataset |
+| `python3 scripts/project_test.py <project> --init <workspace>` | 初始化练习工作区；首次运行测试会失败 |
+| `python3 scripts/project_test.py <project> --all --solution --strict` | 校验参考答案实现 |
+| `python3 cli.py samples/input.json --output demo-output` | 运行 CSV 修复或数据库迁移演练 |
+| `python3 cli.py sample.csv --question "sum units by region" --output output/report.html` | 回答 CSV 提问并输出审计回执 |
+| `python3 cli.py samples/input.jsonl --contract samples/contract.json --output demo-output` | 将数据拆分写入放行集与隔离区 |
+| `python3 cli.py samples/input.json --output split-audit.json --html split-audit.html` | 审计训练集与测试集切分 |
+| `python3 cli.py --train train.jsonl --test test.jsonl --check --output split-audit.json` | 在 CI 中审计 JSONL 分区文件 |
+| `python code/data_utils.py` | 加载、转换、切分数据并生成指纹 |
 
-## Read-only CSV question
+## 只读 CSV 问答流程
 type: architecture
 from: projects/csv-sql-question-workbench/solution/main.py, projects/csv-sql-question-workbench/solution/cli.py, projects/csv-sql-question-workbench/README.md
 
 ```arch
-node | csv | 1,1 | sample.csv | UTF-8, under 2 MB | store
-node | load | 2,1 | load_csv | REAL or TEXT per column | process
-node | plan | 3,1 | plan_question | small question grammar | process
-node | model | 3,2 | --model | proposes SQL from schema | model
-node | run | 4,1 | run_query | authorizer, query_only, budget | process
-node | out | 4,2 | report.html | plus .json receipt | client
+node | csv | 1,1 | sample.csv | UTF-8，小于 2 MB | store
+node | load | 2,1 | load_csv | 按列推断 REAL 或 TEXT | process
+node | plan | 3,1 | plan_question | 轻量提问语法解析 | process
+node | model | 3,2 | --model | 根据模式生成 SQL | model
+node | run | 4,1 | run_query | 授权器、query_only、步数预算 | process
+node | out | 4,2 | report.html | 附带 .json 回执 | client
 edge | csv | load |
-edge | load | plan | question
-edge | load | model | schema
+edge | load | plan | 提问
+edge | load | model | 模式
 edge | plan | run | SQL
 edge | model | run | SQL
-edge | run | out | sha256 and SQL
+edge | run | out | sha256 与 SQL
 ```
 
-## Migration rehearsal
+## 数据库迁移演练步骤
 type: flow
 from: projects/database-migration-rehearsal/API.md, projects/database-migration-rehearsal/solution/main.py, projects/database-migration-rehearsal/README.md
 
-1. **snapshot**: open the source read-only and back it up into memory.
-2. **snapshot**: record schema, row counts, row-content SHA-256 and sequences.
-3. **rehearse**: apply the migration to the in-memory copy only.
-4. **rehearse**: deny ATTACH, DETACH, PRAGMA, virtual tables and file functions.
-5. **test_rollback**: run migration and rollback on one disposable backup.
-6. **reversible**: no errors and the restored snapshot equals before.
-7. **receipt**: check each invariant. `release_ready` needs all of them and rollback.
+1. **快照（snapshot）**：以只读模式打开源库，并将其备份至内存数据库中。
+2. **快照（snapshot）**：记录表结构、各表行数、行内容 SHA-256 哈希与自增序列。
+3. **演练（rehearse）**：仅对内存副本执行迁移脚本。
+4. **演练（rehearse）**：禁止 ATTACH、DETACH、PRAGMA、虚拟表与文件函数。
+5. **回滚测试（test_rollback）**：在一次性内存副本上依次执行迁移与回滚。
+6. **可逆性校验（reversible）**：全过程零错误且还原后的快照与演练前完全一致。
+7. **回执生成（receipt）**：逐项核验不变量；`release_ready` 要求所有不变量与回滚同时通过。
 
-## Split with a seed
+## 使用固定种子切分数据集
 type: annotated-code
 lang: python
 from: phases/00-setup-and-tooling/09-data-management/docs/en.md
@@ -78,99 +78,99 @@ from: phases/00-setup-and-tooling/09-data-management/docs/en.md
 dataset = load_dataset("stanfordnlp/imdb", split="train")
 split = dataset.train_test_split(test_size=0.2, seed=42)
 train_val = split["train"].train_test_split(test_size=0.125, seed=42)
-train_ds = train_val["train"]                # 70 percent of all rows
-val_ds = train_val["test"]                   # 10 percent
-test_ds = split["test"]                      # 20 percent
-dataset.to_parquet("imdb_train.parquet")     # best storage format
+train_ds = train_val["train"]                # 占总行数的 70%
+val_ds = train_val["test"]                   # 占 10%
+test_ds = split["test"]                      # 占 20%
+dataset.to_parquet("imdb_train.parquet")     # 首选存储格式
 load_dataset("wikimedia/wikipedia", "20231101.en", split="train", streaming=True)
 ```
 
-## Project functions
+## 项目核心函数
 type: task-table
 from: projects/csv-repair-workbench/API.md, projects/dataset-contract-gate/API.md, projects/dataset-split-auditor/API.md, projects/database-migration-rehearsal/API.md, projects/csv-sql-question-workbench/solution/main.py
 
-| Task | Code |
+| 任务 | 代码 |
 |---|---|
-| Profile CSV columns | `profile(text)` |
-| Preview cell changes | `preview(table, recipe)` |
-| Apply reviewed repairs | `repair(table, recipe, decisions=None)` |
-| Check one record | `row_issues(row, contract)` |
-| Find duplicate groups | `duplicate_rows(rows, contract)` |
-| Audit two partitions | `audit(train, test)` |
-| Split by group hash | `split_groups(records, test_fraction=0.2, seed='course')` |
-| Run a bounded read | `run_query(data, sql, max_rows=100, max_steps=100000)` |
+| 分析 CSV 各列画像 | `profile(text)` |
+| 预览单元格修改计划 | `preview(table, recipe)` |
+| 应用已审核修复 | `repair(table, recipe, decisions=None)` |
+| 检查单条记录问题 | `row_issues(row, contract)` |
+| 查找重复记录分组 | `duplicate_rows(rows, contract)` |
+| 审计两个切分分区 | `audit(train, test)` |
+| 按分组哈希切分 | `split_groups(records, test_fraction=0.2, seed='course')` |
+| 执行有界只读查询 | `run_query(data, sql, max_rows=100, max_steps=100000)` |
 
-## Version large files
+## 大文件版本管理
 type: command-table
 from: phases/00-setup-and-tooling/09-data-management/docs/en.md
 
-| Command | What it does |
+| 命令 | 作用 |
 |---|---|
-| `git lfs track "*.safetensors"` | Stores the file outside git with a pointer |
-| `dvc add data/training_set.parquet` | Makes a small `.dvc` pointer file |
-| `dvc remote add -d myremote s3://my-bucket/dvc-store` | Sets the DVC remote |
-| `dvc push` | Uploads tracked data to the remote |
-| `snapshot_download("sentence-transformers/all-MiniLM-L6-v2")` | Caches a full model repo |
+| `git lfs track "*.safetensors"` | 使用指针跟踪文件，大文件存放在 Git 之外 |
+| `dvc add data/training_set.parquet` | 生成轻量的 `.dvc` 指针元数据文件 |
+| `dvc remote add -d myremote s3://my-bucket/dvc-store` | 配置 DVC 远程对象存储 |
+| `dvc push` | 将受管数据上传至远程仓库 |
+| `snapshot_download("sentence-transformers/all-MiniLM-L6-v2")` | 缓存完整的模型仓库 |
 
-## Defaults and limits
+## 默认值与限制
 type: defaults
 from: projects/csv-sql-question-workbench/solution/main.py, projects/csv-sql-question-workbench/solution/cli.py, projects/dataset-split-auditor/solution/cli.py, projects/dataset-contract-gate/solution/main.py, projects/database-migration-rehearsal/README.md, phases/00-setup-and-tooling/09-data-management/docs/en.md, phases/00-setup-and-tooling/09-data-management/code/data_utils.py
 
-| Setting | Default | Note |
+| 配置项 | 默认值 | 说明 |
 |---|---|---|
-| `--limit` | 100 | Result rows, at most 1000 |
-| `max_steps` | 100000 | SQLite instruction budget |
-| `load_csv` rows | 10000 | Under 2 MB, at most 50 columns |
-| `--seed` | course | Group hash seed for `--split` |
-| Contract rows | 100000 | API input cap |
-| SQL deadline | two-second | Bounds statements, not backups |
-| `make_splits` seed | 42 | Train 0.8, validation 0.1 |
-| Local storage | 10 GB | Use cloud storage above it |
+| `--limit` | 100 | 默认返回行数，最高不超过 1000 |
+| `max_steps` | 100000 | SQLite 指令步数预算 |
+| `load_csv` 行数 | 10000 | 文件小于 2 MB，最多 50 列 |
+| `--seed` | course | `--split` 使用的分组哈希种子 |
+| 契约校验行数 | 100000 | API 单次输入上限 |
+| SQL 超时期限 | two-second | 限制单条语句执行时间，不含备份 |
+| `make_splits` 种子 | 42 | 训练集 0.8，验证集 0.1 |
+| 本地存储上限 | 10 GB | 超过该规模改用云存储 |
 
-## Errors and fixes
+## 报错与处理方式
 type: troubleshooting
 from: projects/csv-repair-workbench/solution/main.py, projects/csv-sql-question-workbench/solution/main.py, projects/dataset-contract-gate/README.md, projects/dataset-split-auditor/README.md, projects/database-migration-rehearsal/API.md
 
-| Symptom | Cause | Fix |
+| 现象 | 原因 | 处理方式 |
 |---|---|---|
-| "ragged row" | A row has the wrong cell count | Fix the source row |
-| Pending "ambiguous date" | Both parts are 12 or less and differ | Give an ISO date in decisions |
-| "stale review" | Table or recipe changed after review | Review the new preview again |
-| "Query rejected: " | SQL left the read boundary | Write one SELECT over `data` |
-| "Aggregate column must contain finite numeric values" | Column is TEXT | Aggregate a REAL column |
-| Contract `--check` exits 1 | Rows are in quarantine | Read review.html. Decide on rows apart |
-| Split `usable` is false | Content or group leak | Split by group with `--split` |
-| `release_ready` is false | Rollback is not exact | Write rollback SQL that restores rows |
+| 报错 `"ragged row"` | 某一行列数与表头不一致 | 修正源数据中的异常行 |
+| 待确认 `"ambiguous date"` | 日期两部分均小于等于 12 且互不相同 | 在人工决策中指定标准 ISO 日期 |
+| 报错 `"stale review"` | 审核后表格或配方发生变化 | 重新生成并审核新的预览结果 |
+| 报错 `"Query rejected: "` | SQL 越出了只读安全边界 | 仅编写针对 `data` 表的单条 SELECT |
+| 报错 `"Aggregate column must contain finite numeric values"` | 被聚合列类型为 TEXT | 改对 REAL 数值列执行聚合 |
+| 契约 `--check` 退出码为 1 | 存在进入隔离区的异常行 | 查看 review.html 并独立决策这些行 |
+| 切分审计 `usable` 为 false | 存在内容重复或同组跨集泄漏 | 使用 `--split` 按分组进行重新切分 |
+| `release_ready` 为 false | 回滚未做到精确还原 | 编写能完整还原数据的回滚 SQL |
 
-## Rules in code
+## 代码中的核心规则
 type: concepts
 from: projects/csv-repair-workbench/API.md, projects/dataset-contract-gate/API.md, projects/dataset-split-auditor/solution/main.py, phases/00-setup-and-tooling/09-data-management/docs/en.md
 
-- **Recipe order**: trim, then alias, then date for each column.
-- **Changes**: each change names row, column, before and after.
-- **No coercion**: Boolean true fails integer and number fields.
-- **Duplicates**: every colliding row is reported, the first one too.
-- **Gate**: a dataset passes with no quarantined rows and no dataset issues.
-- **Fingerprint**: NFKC, casefold and collapsed spaces, then SHA-256.
-- **Group split**: SHA-256 of seed and group over `2**256`, below the fraction is test.
-- **Formats**: Parquet for storage, Arrow in memory, CSV and JSON to exchange.
+- **配方执行顺序**：每列依次执行去空白（trim）、别名映射（alias）与日期标准化（date）。
+- **变更明细**：每条变更记录精确标注行号、列名、修改前与修改后值。
+- **不做隐式强转**：布尔值 true 在整数与数值校验中一律判定失败。
+- **全量报告重复行**：所有冲突成员行都会被报告，包括首次出现的那一行。
+- **门禁放行标准**：仅当无任何隔离行且无数据集级问题时才判定通过。
+- **文本指纹计算**：先做 NFKC 规范化、casefold 与空白折叠，再计算 SHA-256。
+- **分组哈希切分**：将种子与分组 ID 的 SHA-256 除以 `2**256`，小于比例阈值即划入测试集。
+- **数据格式选择**：落盘存储用 Parquet，内存处理用 Arrow，跨系统交换用 CSV 与 JSON。
 
-## Questions
+## 常见问答
 type: qa
 from: projects/dataset-split-auditor/README.md, projects/database-migration-rehearsal/API.md, projects/dataset-contract-gate/API.md, projects/csv-sql-question-workbench/README.md, phases/00-setup-and-tooling/09-data-management/docs/en.md
 
-- **Does normalization catch paraphrases?** No. It finds exact normalized copies only.
-- **Does rehearsal change the source database?** No. The source is never opened writable.
-- **Does the model run its SQL freely?** No. SQLite authorization still controls execution.
-- **Can I drop quarantined rows at once?** No. Partitions are evidence, not permission to discard.
-- **Why set a seed?** The same seed produces the same split every time.
+- **文本规范化能查出语义改写重复吗？** 不能。它仅能捕获规范化后完全一致的副本。
+- **迁移演练会修改源数据库吗？** 不会。源数据库全程不以可写模式打开。
+- **模型生成的 SQL 可以任意执行吗？** 不行。SQLite 授权器始终严格控制实际执行权限。
+- **能直接把隔离区里的行全删了吗？** 不行。分区输出是问题证据，而非直接丢弃数据的许可。
+- **为什么要固定随机种子？** 相同的随机种子可确保每次跑出完全一致的数据切分结果。
 
-## Tips
+## 实用建议
 type: tips
 from: projects/csv-repair-workbench/README.md, projects/dataset-contract-gate/API.md, projects/dataset-split-auditor/README.md, phases/00-setup-and-tooling/09-data-management/docs/en.md
 
-- Replay a recipe on another table with `--recipe recipe.json`.
-- Read cleaned.csv with `csv.DictReader` as the downstream consumer.
-- Wait for the gate command to finish before you load its outputs.
-- Keep the input beside the output so others can reproduce it.
-- Keep model weights out of git with `.gitignore`. Use DVC to reproduce runs.
+- 使用 `--recipe recipe.json` 可在另一张结构相同的表上重放修复配方。
+- 下游消费程序使用 `csv.DictReader` 读取清洗后的 cleaned.csv。
+- 务必等待门禁命令完整退出后再读取其产物文件。
+- 将输入数据保存在输出目录旁，方便他人复现结果。
+- 用 `.gitignore` 将模型权重排除在 Git 之外，借助 DVC 复现实验。

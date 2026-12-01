@@ -1,15 +1,15 @@
-## What the sweep shows
+## 扫描结果说明了什么
 
-With one scale for the matrix, the outlier near 0.29 sets the step. At 4 bits the step is about 0.04, twice the standard deviation of the normal weights, so most weights round to 0 or to one step. The relative error is 0.563. With one scale for each row it is 0.183, about 3.1 times smaller. To get under 5 percent error, the per tensor method needs 8 bits and the per row method needs 6 bits.
+整个矩阵只用一个缩放因子时，0.29 附近的离群值决定了量化步长。在 4 位量化下，步长约为 0.04，是普通权重标准差的两倍，因此绝大多数权重都会被舍入为 0 或 1 个步长，相对误差高达 0.563。改用逐行缩放后，4 位误差降至 0.183，缩小了约 3.1 倍。要把误差压到 5% 以下，张量级方法需要 8 位，而逐行方法只需要 6 位。
 
-## Why per row scales help
+## 为什么逐行缩放能帮上忙
 
-Each row scale is at most the tensor scale, so each row gets the same step or a finer one. Only the rows with an outlier keep a coarse step. This is why weight quantizers in practice use one scale per output channel or per group of 64 to 128 weights.
+每一行的缩放因子至多等于整个张量的缩放因子，因此每一行都能获得不劣于原步长或更精细的步长，只有包含离群值的行才会保留较粗的步长。这也是实际权重量化器按输出通道或每 64 至 128 个权重一组分别设置缩放因子的原因。
 
-## The error halves with each bit
+## 每多 1 比特误差减半
 
-Above the lowest bit widths, each extra bit halves the step, so the relative error falls by about a factor of 2. From 6 to 7 to 8 bits the per row error goes 0.041, 0.020, 0.010.
+在最低几个位宽以上，每增加 1 比特都会使量化步长减半，因此相对误差大约下降一半。从 6 位到 7 位再到 8 位，逐行误差依次为 0.041、0.020、0.010。
 
-## Where this goes next
+## 下一步学习
 
-GPTQ and AWQ in the quantization lesson go further. They do not stop at a finer scale: they change which error to minimize, the error of the layer output on real inputs.
+量化课程中的 GPTQ 与 AWQ 走得更远：它们不再止步于更细粒度的缩放因子，而是直接改变所要最小化的目标——最小化层在真实输入上的输出误差。
