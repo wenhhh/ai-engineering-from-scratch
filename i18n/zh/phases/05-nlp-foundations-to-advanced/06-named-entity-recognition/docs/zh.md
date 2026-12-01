@@ -1,23 +1,23 @@
-# 名称实体识别
+# 命名实体识别(名称实体识别)
 
-> 听起来很容易,直到你处理模糊的边界,嵌套的实体,和域名语.
+> 让名字提取出来.听起来很容易,直到遇到模糊边界.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 02 (BoW + TF-IDF), Phase 5 · 03 (Word Embeddings)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 02（词袋与 TF-IDF，BoW + TF-IDF），阶段 5 · 03（词嵌入，Word Embeddings）
+**Time:** ~75 分钟
 
-## 问题
+## 问题问题问题
 
-"果公司就其在美国的iPhone搜索协议起诉谷歌".五家实体:果 (ORG),谷歌 (ORG),iPhone (PRODUCT),搜索协议 (也许),美国 (GPE).一个好的NER系统将所有这些实体都用正确类型提取出来.一个坏的系统错过了iPhone,把果和果公司混为一谈,并标记"美国"为个体.
+果诉谷歌关于其在美国的iPhone搜索交易起诉谷歌.(果就其在美国的iPhone搜索交易起诉谷歌.
 
-简历分析,合规日志扫描,医疗记录匿名化,搜索查询理解,聊天机器人响应的基础,法律合同提取.你永远不会完全看到它;你总是依赖它.
+简历解析、合规日志扫描、病历匿名化、搜索查询理解、聊天机器人回答的依据关联 (基层) 、法律合同提取──你不一定会看到它,但总是依赖它──
 
-这一课程将经典的路径 (基于规则,HMM,CRF) 走向现代的路径 (BiLSTM-CRF,然后是变压器).每个步骤解决了之前的特定限制.模式是课程.
+本课从传统路线 (规则,HMM,CRF) 走向现代路线 (BiLSTM-CRF,再到变压器) .
 
-## 概念
+## 概念:概念
 
-**BIO tagging**标签每一个代币以 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标签 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标`B-TYPE`(实体的开始),`I-TYPE`(内部实体),或`O`(任何实体以外).
+**BIO 标注（BIO tagging）**或 BILOU 将实体提取转化为序列标记 (序列标记) 问题──给每个词元标记`B-TYPE`现在,我还在做什么?`I-TYPE`实体内部`O`没有任何其他方法.
 
 ```
 Apple    B-ORG
@@ -34,23 +34,23 @@ US       B-GPE
 .        O
 ```
 
-多代币实体链: `New B-GPE`现在`York I-GPE`现在`City I-GPE`了解生物的模型可以提取任意的跨度.
+多词元实体串成链:`New B-GPE`,我知道.`York I-GPE`,我知道.`City I-GPE`△理解BIO的模型可以提取任意跨度 (跨度) △
 
-建筑发展:
+架构演进如下:
 
-- **Rule-based.**已知实体的高精度,新实体的覆盖率为零.
-- **HMM.**隐藏的马科夫模型,给定的标签的发射概率,标签到标签的过渡概率,维特比解码,训练用标签数据.
-- **CRF.**条件随机场.像HMM,但有歧视性,所以你可以混合任意的特征 (字形,字母,邻近的词).仍然是2026年低资源部署的经典生产工作马.
-- **BiLSTM-CRF.**系统读取句子两方向,CRF层在上面执行一致的标签序列.
-- **Transformer-based.**精细调节BERT,具有代币分类头,最准确,最计算.
+- **基于规则（Rule-based）。**正则表达式加专名词典(Gazetteer)查找──已知实体精确率高,对新实体则完全没有覆盖────────────────────────────────────────────────────────────────────────────────────────
+- **隐马尔可夫模型（Hidden Markov Model，HMM）。**建模给定标签时词元的发射概率 (射概率),以及标签之间的转移概率 (转概率),使用Viterbi解码,在标注数据上训练――
+- **条件随机场（Conditional Random Field，CRF）。**类似于HMM,但属于判别式 (差别式) 模型,因此可混合任意特征,如词形,大小写,近词――到2026年,它仍然是传统生产系统的主力――
+- **双向 LSTM–条件随机场（BiLSTM-CRF）。**用神经特征代替手工特征――LSTM 从两个方向读句,顶部CRF层约束标签序列一致性――
+- **基于 Transformer（Transformer-based）。**加词元分类头 (加词元分类头) 微调BERT,准确率最高,计算量也最大──
 
 ```figure
 ner-bio-tagging
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:生物标签助手
+### 步骤1:BIO标注辅助函数(BIO标签助手)
 
 ```python
 def spans_to_bio(tokens, spans):
@@ -88,9 +88,9 @@ def bio_to_spans(tokens, labels):
 [(0, 1, 'ORG'), (2, 3, 'ORG'), (4, 5, 'PRODUCT')]
 ```
 
-### 步骤2:手工制作的特征
+### 步骤 2:手工特征(手工特征)
 
-对于经典 (非神经) NER,功能是游戏. 有用的是:
+对于传统非神经NER而言,特征是关键.
 
 ```python
 def token_features(token, prev_token, next_token):
@@ -120,9 +120,9 @@ def word_shape(word):
     return "".join(out)
 ```
 
-`word_shape("iPhone")`收益`xXxxxx`现在,我们要去.`word_shape("USA-2024")`收益`XXX-dddd`资本化模式对正确名词具有高信号.
+`word_shape("iPhone")`返回`xXxxxx`没有任何`word_shape("USA-2024")`返回`XXX-dddd`小写作模式对专名词具有很强的提示作用
 
-### 步骤3:基于简单的规则+字典基础
+### 步骤3:简单的规则与词典基线(一个简单的基于规则的词典基础)
 
 ```python
 ORG_GAZETTEER = {"Apple", "Google", "Microsoft", "OpenAI", "Meta", "Amazon", "Netflix"}
@@ -144,11 +144,11 @@ def rule_based_ner(tokens):
     return labels
 ```
 
-制作报纸上有数百万条文章从维基百科和DBpedia中摘录.`Apple`由于这些问题,我们必须要做出一些决定.
+生产专名词典包含来自维基百科和DBpedia 抓取的数百万条词条,覆盖不错,但消歧很差,例如区分公司 `Apple`这就是统计模型的胜利原因.
 
-### 步骤4:CRF步骤 (草图,不是完整的插入)
+### 步骤4:CRF,示意而非完整实现
 
-没有概率理论的基础,就不会有启发.`sklearn-crfsuite`换取之而言:
+没有概率论基础,使用50行代码从零完整实现CRF不能帮助理解.`sklearn-crfsuite`其他:
 
 ```python
 import sklearn_crfsuite
@@ -178,11 +178,11 @@ X_train = [to_features(s) for s in sentences_tokenized]
 crf.fit(X_train, bio_labels_train)
 ```
 
-`c1`其他`c2`         `all_possible_transitions=True`模型可以学习非法序列 (例如,`I-ORG`之后`O`) 很不可能,这就是CRF如何在没有你写下限制的情况下强制生物一致性.
+`c1`与`c2`分别是L1和L2 正则化.`all_possible_transitions=True`让模型学会非法序列(如 `O`后接`I-ORG`生物的存在是不可能的,因此不需要手写束,CRF就能维持生物的存在.
 
-### 步骤5: BiLSTM-CRF所增加的内容
+### 步骤5:BiLSTM-CRF 增加了什么(什么一个BiLSTM-CRF添加)
 
-功能变得学习.输入:代号嵌入 (GloVe或快文).LSTM读左到右和右到左. 连接隐藏状态通过CRF输出层.CRF仍然强制标签序列一致性;LSTM取代手工制造的功能与学习.
+输入是词元嵌入(GloVe或快Text) ――LSTM 从左向右、从右向左读取,将拼音后的隐藏状态送入CRF 输出层。CRF 仍然负责标签序列一致性,LSTM则使用学习特征取代手工特征。
 
 ```python
 import torch
@@ -203,11 +203,11 @@ class BiLSTM_CRF_Head(nn.Module):
         return emissions
 ```
 
-对于CRF层,使用`torchcrf.CRF`虽然手工CRF的效益是可测量的,但比你预期的小,除非你有数万个标记的句子.
+ CRF 层使用`torchcrf.CRF`由于光的光,光的光也会光.
 
-## 用它
+## 实际应用 (使用它)
 
-产品级NER的 spaCy 运输出了盒子.
+开箱即用地提供生产级 NER.
 
 ```python
 import spacy
@@ -225,9 +225,9 @@ iPhone               ORG
 US                   GPE
 ```
 
-注意`iPhone`标记`ORG`而不是`PRODUCT` spaCy的小型模型产品实体覆盖率较低.`en_core_web_lg`变压器模型 (`en_core_web_trf`) 情况更好.
+注意`iPhone`被标为`ORG`而不是`PRODUCT`空间小模型对产品实体的覆盖较弱――大模型`en_core_web_lg`更好,变压器模型`en_core_web_trf`现在还要做得更好.
 
-基于BERT的NER的拥抱面孔:
+用拥抱面孔实现基于BERT的NER:
 
 ```python
 from transformers import pipeline
@@ -243,79 +243,79 @@ print(ner("Apple sued Google over its iPhone in the US."))
  {'entity_group': 'LOC', 'word': 'US', ...}]
 ```
 
-`aggregation_strategy="simple"`没有它,你就会得到代币级别的标签,
+`aggregation_strategy="simple"`将连续的B-X、I-X 词元合并成一个跨度──不设置它,得到的是词元级标签,需要自行合并──
 
-### 基于LLM的NER (2026期选项)
+### 基于LLM的NER:2026年的选择
 
-零射和少射的LLM NER现在与许多领域的细节调整模型竞争,
+现在,零样本 (零射) 和少样本 (少射) LLM NER 在许多领域已经能与微调模型竞争,标注稀缺时则明显更好――
 
-- **Zero-shot prompting.**给LLM一个实体类型的列表和一个示例方案. 请求JSON输出. 工作出盒子;在新领域的准确度是中等的.
-- **ZeroTuneBio-style prompting.**解散任务成候选人提取 → 解释 → 判断 → 重复检查.多阶段提示 (而不是一次性) 显著提高了生物医学NER的准确性.同样的模式适用于法律,金融和科学领域.
-- **Dynamic prompting with RAG.**检索每次推断调用的小注释种子集合中最类似的标签示例;在飞行中构建几次调用提示.在2026年基准中,这将GPT-4生物医学NER F1提高11-12%于静态调用提示.
-- **Per-entity-type decomposition.**对于长文件,一个单次调用,同时提取所有实体类型,随着长度的增加而失去回忆. 每个实体类型运行一个提取通行. 推断成本更高,准确度更高. 这是临床笔记和法律合同的标准模式.
+- **零样本提示（Zero-shot prompting）。**提供实体类型列表和模式的示例,要求输出JSON──开箱可用,在新领域准确率中等──
+- **ZeroTuneBio 式提示（ZeroTuneBio-style prompting）。**将任务拆为候选提取 → 含义解释 → 判断 → 复查――多阶段而不是单一提示可以显著提高生物医学的NER准确率,同样的模式也适用于法律,金融和科学领域――
+- **结合检索增强生成（RAG）的动态提示（Dynamic prompting）。**实际构建较少样本提示词. 在2026年基准上,相较静态提示,使GPT-4生物医学NER的F1提高了11-12%.
+- **按实体类型分解（Per-entity-type decomposition）。**对于长档案,一次调用同时提取所有类型,召集率随着长度的增加而下降.
 
-根据2026年开始的生产建议:在收集训练数据之前,开始从LLM零射击基线开始.
+截至2026年,生产建议:收集训练数据之前,先做LLM零样本基线――其F1往往已经足够,以至于不必再微调――
 
-### 传统的NER仍然在胜利
+### 传统NER 仍然胜出的场景(古典NER仍然在胜利的地方)
 
-即使有LLM,经典的NER在:
+即使有LLM,以下情况仍然适应传统的NER:
 
-- 延迟预算低于50ms.
-- 你有数千个标记的例子,需要98%+F1.
-- 该域具有稳定的定性,预训练的CRF或BiLSTM转移良好.
-- 监管限制要求实地进行非创建模式.
+- 延迟预算小于50ms.
+- 需要98%的F1+
+- 领域本体(奥托罗)稳定,预训练CRF或BiLSTM 能有效迁移──
+- 监管约束要求本地部署、非生成式模型──
 
-### 在它崩的地方
+### 失效场景 (在它崩的地方)
 
-- **Domain shift.**法律合同的NER比报纸员更差.
-- **Nested entities.**美国银行塔同时是ORG和FASILITY.标准BIO不能代表重叠跨度.你需要嵌套NER (多通或跨度模型).
-- **Long entities.**美国联邦存款保险公司的代币级别模型有时会分开这个.`aggregation_strategy`或是后处理.
-- **Sparse types.**医疗NER标签如Drug_Brand,ADVERSE_EVENT,DOSE.一般用途模型没有任何想法.Scispacy和BioBERT是此起点.
+- **领域偏移（Domain shift）。**在CNLL上训练的NER 用法律合同,表现比专名词典还差.应在你的领域调微.
+- **嵌套实体（Nested entities）。**美国银行塔同时是ORG和便利性.标准BIO不能表示重叠跨度,需要嵌套NER,即多轮或基于跨度的模型.
+- **长实体（Long entities）。**美国联邦存款保险公司. 词元级模型有时会拆开. 使用`aggregation_strategy`或后处理.
+- **稀疏类型（Sparse types）。**医学 NER 标签如Drug_BRAND、ADVERSE_EVENT、DOSE,通用模型不了解──可从Scispacy 和 BioBERT 起步──
 
-## 运送它
+## 交付成果(发送它)
 
-保存如`outputs/skill-ner-picker.md`其他:
+保存为`outputs/skill-ner-picker.md`其他:
 
 ```markdown
 ---
 name: ner-picker
-description: Pick the right NER approach for a given extraction task.
+description: 为给定提取任务选择合适的命名实体识别（NER）方法。
 version: 1.0.0
 phase: 5
 lesson: 06
 tags: [nlp, ner, extraction]
 ---
 
-Given a task description (domain, label set, language, latency, data volume), output:
+根据任务描述（领域、标签集、语言、延迟、数据量），输出：
 
-1. Approach. Rule-based + gazetteer, CRF, BiLSTM-CRF, or transformer fine-tune.
-2. Starting model. Name it (spaCy model ID, Hugging Face checkpoint ID, or "custom, trained from scratch").
-3. Labeling strategy. BIO, BILOU, or span-based. Justify in one sentence.
-4. Evaluation. Use `seqeval`. Always report entity-level F1 (not token-level).
+1. 方法：规则加专名词典、CRF、BiLSTM-CRF 或 Transformer 微调。
+2. 起始模型：给出名称，如 spaCy 模型 ID、Hugging Face 检查点 ID，或“自定义，从零训练”。
+3. 标注策略：BIO、BILOU 或基于跨度，用一句话说明理由。
+4. 评估：使用 `seqeval`。始终报告实体级 F1，而不是词元级 F1。
 
-Refuse to recommend fine-tuning a transformer for under 500 labeled examples unless the user already has a pretrained domain model. Flag nested entities as needing span-based or multi-pass models. Require a gazetteer audit if the user mentions "production scale" and labels are unchanged from CoNLL-2003.
+标注样本少于 500 个时，拒绝推荐微调 Transformer，除非用户已有预训练领域模型。指出嵌套实体需要基于跨度或多轮模型。用户提及“生产规模”且标签仍与 CoNLL-2003 相同时，要求审计专名词典。
 ```
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**实施`bio_to_spans`(反向的`spans_to_bio`) 并通过10句检查回路一致性.
-2. **Medium.**训练上述 sklearn-crfsuite CRF在CoNLL-2003英语NER数据集上.`seqeval`典型结果: ~ 84 F1.
-3. **Hard.**精细调节`distilbert-base-cased`根据该数据库的数据库,您可以在一个特定领域的NER数据集 (医疗,法律或金融) 上进行比较.
+1. **简单。**实现`bio_to_spans`其他`spans_to_bio`逆操作,在10个句子上验证往返转换一致性.
+2. **中等。**在 2003 年的 NER 数据集上训练上述 sklearn-crfsuite CRF,使用 `seqeval`报告各实体类型F1,典型结果约为84个F1──
+3. **困难。**在医学,法律或金融等领域专业的NER数据集上调`distilbert-base-cased`记录数据泄漏 (数据泄漏) 检查,写下令你意外发现.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| NER | Extract names | Label token spans with types (PERSON, ORG, GPE, DATE, ...). |
-| BIO | Tagging scheme | `B-X` begins, `I-X` continues, `O` outside. |
-| BILOU | Better BIO | Adds `L-X` (last), `U-X` (unit) for cleaner boundaries. |
-| CRF | Structured classifier | Models transitions between labels, not just emissions. Enforces valid sequences. |
-| Nested NER | Overlapping entities | One span is a different entity than a sub-span of it. BIO cannot express this. |
-| Entity-level F1 | Proper NER metric | Predicted span must match true span exactly. Token-level F1 overstates accuracy. |
+| 命名实体识别（NER） | 提取名称 | 为词元跨度标注类型，如 PERSON、ORG、GPE、DATE 等。 |
+| BIO 标注（BIO） | 标注方案 | `B-X` 表示开始，`I-X` 表示延续，`O` 表示外部。 |
+| BILOU 标注（BILOU） | 更好的 BIO | 增加 `L-X`（末尾）、`U-X`（单词元实体），使边界更清晰。 |
+| 条件随机场（CRF） | 结构化分类器 | 不只建模发射，还建模标签之间的转移，约束有效序列。 |
+| 嵌套 NER（Nested NER） | 重叠实体 | 一个跨度与其子跨度属于不同实体，BIO 无法表达。 |
+| 实体级 F1（Entity-level F1） | 正确的 NER 指标 | 预测跨度必须精确匹配真实跨度；词元级 F1 会夸大准确性。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Lample et al. (2016). Neural Architectures for Named Entity Recognition](https://arxiv.org/abs/1603.01360) BiLSTM-CRF纸. 经典.
-- [Devlin et al. (2018). BERT: Pre-training of Deep Bidirectional Transformers](https://arxiv.org/abs/1810.04805)引入了成为标准的代币分类模式.
-- [spaCy linguistic features — named entities](https://spacy.io/usage/linguistic-features#named-entities) 关于每一个属性的实际参考`Doc.ents`其他`Span`现在,我们要去.
-- [seqeval](https://github.com/chakki-works/seqeval)正确的计量库.
+- [Lample 等（2016）：命名实体识别的神经架构（Neural Architectures for Named Entity Recognition）](https://arxiv.org/abs/1603.01360)经典 BiLSTM-CRF论文
+- [Devlin 等（2018）：BERT，深度双向 Transformer 预训练（Pre-training of Deep Bidirectional Transformers）](https://arxiv.org/abs/1810.04805)介绍了后来成为标准的词元分类模式.
+- [spaCy 语言特征：命名实体（Named entities）](https://spacy.io/usage/linguistic-features#named-entities)其他:`Doc.ents`和 `Span`其他类型的实用参考.
+- [seqeval](https://github.com/chakki-works/seqeval)现在,我一直在使用它.

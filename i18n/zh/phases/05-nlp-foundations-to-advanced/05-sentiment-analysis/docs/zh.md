@@ -1,38 +1,38 @@
-# 感觉分析
+# 情感分析 (情感分析)
 
-> 关于经典文本分类的大部分知识都在这里.
+> 经典的NLP任务. 传统文本分类需要掌握的大部分知识,都能在这里看到.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 02 (BoW + TF-IDF), Phase 2 · 14 (Naive Bayes)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 02（词袋与 TF-IDF，BoW + TF-IDF），阶段 2 · 14（朴素贝叶斯，Naive Bayes）
+**Time:** ~75 分钟
 
-## 问题
+## 问题问题问题
 
-"食物不好". 积极还是消极?
+食物不好吃.食物不怎么样.
 
-感觉听起来很简单.一个评论员说他们喜欢或不喜欢某种东西.标签句子.它成为了神圣的NLP任务的原因是每个容易看起来的案例都隐藏着一个难以理解的.否定翻转意义.刺反转意义. "不坏的"是积极的,尽管有两个负面编码的词.爱莫吉带有比周围文本更多的信号.域名词汇问题 (`tight`在音乐评论中`tight`在时尚审查中).
+情感判断听起来很简单:评论员说喜欢或不喜欢某种东西,给句子标签个标签即可.它成为经典的NLP任务,因为每种看起来很简单的情况背后都藏着难例.`tight`时尚评论中`tight`没有什么不同.
 
-感觉是经典NLP的工作实验室.如果你明白为什么每一个天真的基线都有特定的失败模式,你就会明白为什么每一个更丰富的模型都被发明了.这个课程从零开始构建了一个天真的贝叶斯基线,添加了物流回归,并命名了使生产感觉成为合规程度问题的陷.
+情感分析是传统NLP的实践实验场所.理解每个简单基线 (基本线) 为什么会以特定的方式失败,就能理解为什么要发明更强大的模型. 本课从零实现简单贝叶斯基线,加入逻辑回归 (逻辑回归),并指出导致生产情感分析成为需要按照规范标准处理的问题.
 
-## 概念
+## 概念:概念
 
-经典情感是一个两步的食谱.
+传统情感分析分两步.
 
-1. **Represent.**转换文本为特征向量.
-2. **Classify.**根据标记的例子,适应线性模型 (Naive Bayes,物流回归,SVM).
+1. **表示（Represent）。**把文本转换为特征向量,使用词袋(BoW)、TF-IDF 或 n 元词组(n-gram)。
+2. **分类（Classify）。**在标记样本上拟合线性模型,例如朴素贝叶斯、逻辑归归或支持向量机 ((SVM) ⋅
 
-简单的贝耶斯是最愚蠢的模型,假设每个特征都独立,`P(word | positive)`其他`P(word | negative)`根据"无常"独立假设,这是一个可笑的错误,但结果却令人震惊.原因是:由于文本的特征稀少,并且数据中等,分类器关心每个词的倾向是哪个方面,而不是多少.
+简单的贝叶斯是最简单的可行模型. 它假设给定标签后,每个特征是相互独立的.`P(word | positive)`与`P(word | negative)`由于这种理论的概率相乘. 对于单纯的独立性假设显然不符合现实,结果却很出色.
 
-逻辑回归修复了独立假设. 它学习每个特征的权重,包括负权重. `not good`简单的贝耶斯不能为它从未标记过的比格拉姆做.
+逻辑归归修改了独立性假设――它为每个特征学习权重,包括负权重――`not good`作为二元词组特征会得到负权重.
 
 ```figure
 sentiment-logits
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:一个真正的微型数据集
+### 步骤1:真实的迷你数据集 (一个真正的迷你数据集)
 
 ```python
 POSITIVE = [
@@ -52,9 +52,9 @@ NEGATIVE = [
 ]
 ```
 
-实际工作使用了数万个例子 (IMDb,SST-2,Yelp极度).数学是相同的.
+实际工作使用了数万个样本,如IMDb,SST-2,Yelp极度,数学原理完全相同.
 
-### 步骤2:从零开始,多个个字母的天真贝耶斯
+### 步骤2:从零实现多项式朴素贝叶斯(多数字天真贝伊斯从零开始)
 
 ```python
 import math
@@ -90,9 +90,9 @@ def predict_nb(doc, class_priors, class_word_probs):
     return max(scores, key=scores.get)
 ```
 
-没有它,一个词在类中看不到的概率为零,并且日志爆炸. `alpha=0.01`实际上,这种情况是常见的.`alpha=1.0`现在,我们在教学中,
+加性平滑 (加性平滑) 添加式平滑 (加性平滑) 在alpha=1.0 时就是拉普拉斯平滑 (拉普拉斯平滑) 没有它,某类中未见过的词概率为零,取对数就会出现问题――实践中常用`alpha=0.01`,教学默认使用 `alpha=1.0`,我知道.
 
-### 步骤3:从零开始的物流回归
+### 步骤3:从零实现逻辑回归 (从零实现逻辑回归)
 
 ```python
 import numpy as np
@@ -121,13 +121,13 @@ def predict_lr(X, w, b):
     return (sigmoid(X @ w + b) >= 0.5).astype(int)
 ```
 
-文本特征很少,没有L2模型记住训练示例.`0.01`听,听听.
+图文特征稀疏,不加 L2,模型就会记住训练样本.`0.01`开始调参.
 
-### 操作否定 (故障模式)
+### 步骤 4:处理否定这一失效情况
 
-考虑"不好"和"不坏".`{not, good}`其他`{not, bad}`们的们都会看到一个大类别.`not_good`其他`not_bad`对于这些问题,我们需要了解更多的信息.
+考虑不好和不坏──词袋分类器看到的是`{not, good}`与`{not, bad}`根据训练中哪一组出现更多的学习.`not_good`和 `not_bad`它们通常是足够的.
 
-没有大子的时候可以做得更好.**negation scoping**后面的代码是否定字符.`NOT_`接下来的分字.
+如果没有二元词组,有一个更粗但有效的方法:**否定作用域标记（Negation scoping）**在否定词后的词元前加`NOT_`直到下一个标点.
 
 ```python
 NEGATION_WORDS = {"not", "no", "never", "nor", "none", "nothing", "neither"}
@@ -155,21 +155,21 @@ def apply_negation(tokens):
 ['not', 'NOT_good', 'NOT_at', 'NOT_all', '.', 'but', 'funny']
 ```
 
-现在`good`其他`NOT_good`它们的分类器可以对比重重. 三行预处理,可测量的准确性跳跃于情感基准.
+现在`good`与`NOT_good`它们的重量可以相反方向.
 
-### 步骤5:重要的评估指标
+### 步骤5:重要评估指标 (重要评估指标)
 
-只有在类别不平衡的情况下,准确性就会误导.实际的情感体通常是70-80%正确的或70-80%负面的;一个常数多数的分类器获得80%的准确性,并且是无价值的.报告以下每一个:
+类别不平衡时,只看准确率会产生误导. 实际情感语料通常有70-80%正面样本或70-80%负面样本.
 
-- **Per-class precision and recall.**给每班一个对,对它们进行宏观平均,以得到一个尊重班级平衡的单个数字.
-- **Macro-F1 (primary metric for imbalanced data).**平均每类F1分数,均重.当类不平衡时,使用这个比较.
-- **Weighted-F1 (alternative).**报告与宏F1同时,当不平衡本身具有商业意义时.
-- **Confusion matrix.**总是检查之前信任任何规模度量; 它揭示模型混的类对.
-- **Per-class error samples.**每班就有五个错误预测,阅读它们. 没有什么可以取代读到实际错误.
+- **每类精确率与召回率（Per-class precision and recall）。**每类一组,取宏平均 (宏平均) 可以得到兼顾类平衡的单一数值.
+- **宏平均 F1（Macro-F1，不平衡数据的主要指标）。**类别F1 分数等权平均――类别不平衡时,用它取代准确率――
+- **加权 F1（Weighted-F1，备选指标）。**与宏平均相似,但按类别频率加权.
+- **混淆矩阵（Confusion matrix）。**报告原始计数――在信任中任何标志标志前都应检查它,它可以揭示模型混了哪两个类型――
+- **每类错误样本（Per-class error samples）。**每类抽取 5个错误预测并阅读.没有什么可以替代阅读真实错误.
 
-对于严重失衡的数据 (> 95-5 比例),报告**AUROC**其他**AUPRC**非洲人民共和国人民共和国 (AUPRC) 对少数民族群体更敏感,这就是你通常关心的 (垃圾邮件,欺诈,罕见情绪).
+对于严重不平衡的数据 (比率超过95-5),报告**ROC 曲线下面积（AUROC）**和**精确率–召回率曲线下面积（AUPRC）**少数人群对少数人群更敏感,而少数人群通常是你关心的,如垃圾邮件,欺诈,稀有情感.
 
-**Common bug to avoid.**报告微F1而不是宏F1在不平衡数据上给出一个看起来很高的数字,因为它由多数类占主导地位.
+**应避免的常见错误。**在不平衡数据上报告微平均F1 (微F1) 而不是宏平均F1,会因为大多数类主导而得到很高的分数.
 
 ```python
 def evaluate(y_true, y_pred):
@@ -183,9 +183,9 @@ def evaluate(y_true, y_pred):
     return {"tp": tp, "fp": fp, "tn": tn, "fn": fn, "precision": precision, "recall": recall, "f1": f1}
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-子学习用六行,正确.
+简单学习用六行代码就能正确完成.
 
 ```python
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -200,61 +200,61 @@ pipe.fit(X_train, y_train)
 print(pipe.score(X_test, y_test))
 ```
 
-需要注意的三个东西.`stop_words=None`没有任何证据.`ngram_range=(1, 2)`增加了大图.`not_good`成为一个特征.`sublinear_tf=True`它们是SST-2的75%准确基线和85%准确基线之间的区别.
+注意三点:`stop_words=None`保留否定词;`ngram_range=(1, 2)`加入二元词组,使 `not good`成为特征(skikit-learn 用空格连接两个词);`sublinear_tf=True`抑制重复词――这三个关键,正是SST-2上确率的75%基线与85%基线之间的区别――
 
-### 什么时候要找变压器
+### 何时使用变压器(什么时候达到变压器)
 
-- 刺的检测,古典模型失败了.
-- 长期的评论,情绪在文件中转移.
-- 基于面积的感觉. "相机很棒,但电池很糟糕".你需要把感觉归因于面积.
-- 无英语,资源低.多语言BERT免费提供零截图的基础线.
+- 反检测 (刺检测) 传统模型在这里失效,没有例外.
+- 文档中途情感发生变化长评论.
+- 基于面积情感分析 (基于面积情感) 摄像头很棒,但电池很糟糕.
+- 非英语、低资源语言(低资源语言)。多语言BERT可直接提供零样本(零射)基线。
 
-如果您需要上述任何一个,请跳转到第7阶段 (变压器深入潜水).否则,TF-IDF+大图+否定处理的无知贝斯或物流回归将是2026年生产基线.
+如果需要上述任一能力,直接跳到阶段7 ((转former深入解析) 否则,TF-IDF加二元词组、否定处理,再配朴素贝叶斯或逻辑回归,就是你的2026年生产基线――
 
-### 复制性陷 (再次)
+### 复现性陷 (复现性陷)
 
-重新训练情感模型是常规的.重新评估它们不是.报纸中报告的准确数量使用特定的分区,特定的预处理,特定的代币化.如果你比较你的新模型与一个基线,而不使用相同的管道,你会得到误导性地分数.总是重建你的基线,而不是纸质的数字.
+重新训练情感模型是常规操作,重新评估却不是――论文准确率使用特定数据分分,特定预处理和特定分词器――如果比较新模型与基线时不使用完全相同的流线,差值就会误导你――必须在自己的流线上重新运行基线,而不是直接引用论文数字――
 
-## 运送它
+## 交付成果(发送它)
 
-保存如`outputs/prompt-sentiment-baseline.md`其他:
+保存为`outputs/prompt-sentiment-baseline.md`其他:
 
 ```markdown
 ---
 name: sentiment-baseline
-description: Design a sentiment analysis baseline for a new dataset.
+description: 为新数据集设计情感分析（Sentiment analysis）基线。
 phase: 5
 lesson: 05
 ---
 
-Given a dataset description (domain, language, size, label granularity, latency budget), you output:
+根据数据集描述（领域、语言、规模、标签粒度、延迟预算），输出：
 
-1. Feature extraction recipe. Specify tokenizer, n-gram range, stopword policy (usually keep), negation handling (scoped prefix or bigrams).
-2. Classifier. Naive Bayes for baseline, logistic regression for production, transformer only if the domain needs sarcasm / aspects / cross-lingual.
-3. Evaluation plan. Report precision, recall, F1, confusion matrix, and per-class error samples (not just scalars).
-4. One failure mode to monitor post-deployment. Domain drift and sarcasm are the top two.
+1. 特征提取方案：指定分词器、n 元词组范围、停用词策略（通常保留）、否定处理（作用域前缀或二元词组）。
+2. 分类器：基线用朴素贝叶斯，生产用逻辑回归；只有领域需要反讽、方面分析或跨语言能力时才用 Transformer。
+3. 评估计划：报告精确率、召回率、F1、混淆矩阵和每类错误样本，而不只是标量。
+4. 部署后应监控的一种失效情况。领域漂移（Domain drift）和反讽是最主要的两种。
 
-Refuse to recommend dropping stopwords for sentiment tasks. Refuse to report accuracy as the sole metric when classes are imbalanced (e.g., 90% positive). Flag subword-rich languages as needing FastText or transformer embeddings over word-level TF-IDF.
+拒绝为情感任务推荐移除停用词。类别不平衡（如 90% 正面）时，拒绝只报告准确率。指出子词丰富的语言需要 FastText 或 Transformer 嵌入，而不是词级 TF-IDF。
 ```
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**加入`apply_negation`作为一个预处理步骤,在 scikit-学习管道中测量F1三角形在一个小的情感数据集.
-2. **Medium.**实施按类权重的物流回归 (通过 `class_weight="balanced"`测量对合成90-10类失衡的影响.
-3. **Hard.**通过训练第二个分类器对情感模型的残余进行刺探测器. 记录你的实验设置. 当你的准确性低于机会时,警告读者 (二级刺的机会水平是50%左右,大多数第一次尝试都会降落在那里).
+1. **简单。**在小学学习中流水线将`apply_negation`为了预处理步骤,在小型情感数据集中测量F1变化.
+2. **中等。**实现类别加权逻辑回归(类权重物流回归):给小学学习 传入 `class_weight="balanced"`综合 90-10 类不平衡数据的测量影响
+3. **困难。**在情感模型残差上训练第二分类器,构建反检测器――记录实验设置――当准确率低于随机水平时警告读者:二分类反任务的随机水平约为50%,大多数初次尝试都落在这个水平――
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Polarity | Positive or negative | Binary label; sometimes extended to neutral or fine-grained (5-star). |
-| Aspect-based sentiment | Per-aspect polarity | Attribute sentiment to specific entities or attributes mentioned in text. |
-| Negation scoping | Reversing nearby tokens | Prefix tokens after "not" with `NOT_` until punctuation. |
-| Laplace smoothing | Adding 1 to counts | Prevents zero-probability features in Naive Bayes. |
-| L2 regularization | Shrinking weights | Adds `lambda * sum(w^2)` to loss. Essential for sparse text features. |
+| 极性（Polarity） | 正面或负面 | 二元标签，有时扩展为中性或更细粒度标签，如五星评分。 |
+| 基于方面的情感分析（Aspect-based sentiment） | 每个方面的极性 | 将情感归属到文本提及的具体实体或属性。 |
+| 否定作用域标记（Negation scoping） | 翻转附近词元 | 给“not”之后的词元加 `NOT_` 前缀，直到标点。 |
+| 拉普拉斯平滑（Laplace smoothing） | 计数加 1 | 防止朴素贝叶斯出现零概率特征。 |
+| L2 正则化（L2 regularization） | 缩小权重 | 在损失中加入 `lambda * sum(w^2)`，对稀疏文本特征至关重要。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Pang and Lee (2008). Opinion Mining and Sentiment Analysis](https://www.cs.cornell.edu/home/llee/opinion-mining-sentiment-analysis-survey.html)长时间,但第一四节涵盖了古典的全部内容.
-- [Wang and Manning (2012). Baselines and Bigrams: Simple, Good Sentiment and Topic Classification](https://aclanthology.org/P12-2018/)报纸显示了大图 +天真的贝耶斯,
-- [scikit-learn text feature extraction docs](https://scikit-learn.org/stable/modules/feature_extraction.html#text-feature-extraction)参考`CountVectorizer`现在`TfidfVectorizer`你会调节每一个按.
+- [Pang 与 Lee（2008）：观点挖掘与情感分析（Opinion Mining and Sentiment Analysis）](https://www.cs.cornell.edu/home/llee/opinion-mining-sentiment-analysis-survey.html)基本的综述,篇幅长,但前四节已经覆盖了传统方法的全部内容.
+- [Wang 与 Manning（2012）：基线与二元词组，简单而有效的情感和主题分类（Baselines and Bigrams: Simple, Good Sentiment and Topic Classification）](https://aclanthology.org/P12-2018/)简单的文本上难以超越的论文.
+- [scikit-learn 文本特征提取文档](https://scikit-learn.org/stable/modules/feature_extraction.html#text-feature-extraction)其他:`CountVectorizer`,我知道.`TfidfVectorizer`及各调节参数的参考.

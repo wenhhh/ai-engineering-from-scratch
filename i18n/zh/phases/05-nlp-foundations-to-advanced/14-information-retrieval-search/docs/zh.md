@@ -1,40 +1,40 @@
-# 获取信息和搜索
+# 信息检索与搜索 (信息检索和搜索)
 
-> 虽然BM25是精确的,但很脆弱.密集的网投宽,但错过关键字.混合型是2026年默认的.其他一切都在调整.
+> 混检是2026年默认选择,其余工作都是调优.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 02 (BoW + TF-IDF), Phase 5 · 04 (GloVe, FastText, Subword)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 02（词袋与 TF-IDF，BoW + TF-IDF），阶段 5 · 04（GloVe、FastText 与子词，Subword）
+**Time:** ~75 分钟
 
-## 问题
+## 问题问题问题
 
-用户输入"如果有人说谎来获得钱会发生什么?"并希望找到实际覆盖该条例:"IPC第420条".一个关键词搜索完全错过了它 (没有共享的词汇库).一个语义搜索错过了它如果嵌入式没有训练在法律文本.真正的搜索必须处理两者.
+用户输入如果有人说谎来获得钱 (有人骗钱会怎样),希望找到实际适用的法条条 第四百二十条IPC──关键词搜索完全漏掉它,因为没有共同词汇;若嵌入没在法律文本上训练,语义搜索也会漏掉──真实搜索必须同时处理两者──
 
-根据"图库"的定义,每一个图库都会被查到一个位置,每一个图库都会被查到一个位置.
+信息检索(信息检索,IR) 是每个RAG系统,搜索框,文档站模糊查找后面的流水线.
 
-这一课构建了每一个小块,每一个捕获都失败了.
+本课程构建各部分,并指出每个部分解决哪些缺陷.
 
-## 概念
+## 概念:概念
 
-![Hybrid retrieval: BM25 + dense + RRF + cross-encoder rerank](../assets/retrieval.svg)
+![混合检索：BM25 + 稠密检索 + RRF + 交叉编码器重排](../assets/retrieval.svg)
 
-选择你需要的四层.
+按需要选择的四层.
 
-1. **Sparse retrieval (BM25).**快速,准确的匹配,可怕的语义. 翻转索引. 每次查询在数百万文件中. 获得法规引用,产品代码,错误信息,命名实体正确.
-2. **Dense retrieval.**编码查询和文件成向量. 最近邻居搜索.捕捉句子和语义相似性. 错过一个字符不同的关键字匹配. 50-200ms 每个查询与FAISS或向量DB.
-3. **Fusion.**合并排名列表从稀疏和密集. 相互排名融合 (RRF) 是简单的默认,因为它忽略原始分数 (生活在不同的尺度中) 并仅使用排名位置.当你知道一个信号为你的域占主导地位时,重量融合是一个选择.
-4. **Cross-encoder rerank.**通过合,运行一个跨编码器 (查询+文档一起,分分分每对).保持前五个.跨编码器比双编码器较慢,但更准确.
+1. **稀疏检索（Sparse retrieval，BM25）。**速度快,精确匹配准,语义能力差,运行于倒排索引(反向索引) ⋅在数百万篇文档上,每次查询低于10ms,擅长法条引用、产品代码、错误消息、命名实体──
+2. **稠密检索（Dense retrieval）。**查询与文档编码为向量,执行近邻搜索,捕捉释义与语义相似性.
+3. **融合（Fusion）。**合并稀疏与密排序列表――倒数排名融合 (RRF) 是简单默认的选择,因为它忽略了不同的原始分数,只使用排名位置――已知领域内某个信号主导时,也可用加权融合――
+4. **交叉编码器重排（Cross-encoder rerank）。**取融合后的前30项,将查询和文档联合输入交叉编码器,对比评分,保留前5项.交叉编码器对比处理速度慢,但确切得多;只处理前30项可降低成本.
 
-两向检索 (BM25 +密集 +学习空间,如SPLADE) 在2026年比较高于两向检索,但需要学习空间指数的基础设施.对于大多数团队来说,双向加加密交叉编码重排是最好的点.
+三路检索(BM25 + 密 + SPLADE等学习式稀疏检索) 在2026年基准中胜过两路,但需要学习式稀疏索引基础设施――对大多数团队,两路加交叉编码器重排是合适的平衡――
 
 ```figure
 gx-hybrid-retrieval
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:从零开始BM25
+### 步骤1:从零实现BM25(BM25从零开始)
 
 ```python
 import math
@@ -87,9 +87,9 @@ class BM25:
         return scored[:top_k]
 ```
 
-值得知道的两个参数.`k1=1.5`控制术语频率和;更高意味着更重的术语重复. `b=0.75`根据罗伯逊的建议,通常需要调整. 根据罗伯逊的建议, 罗伯逊的建议, 罗伯逊的建议是完全正常化的.
+两个参数值得了解:`k1=1.5`控制词频和(时间频率和),越高越重视重复;`b=0.75`控制长度归纳,0 忽略文档长度,1 完全归纳.默认值来自罗伯逊原论文建议,通常无需调整.
 
-### 步骤2:使用双编码器进行密集检索
+### 步骤 2:双编码器密检索(用双编码器进行密度检索)
 
 ```python
 from sentence_transformers import SentenceTransformer
@@ -109,9 +109,9 @@ def dense_search(encoder, embeddings, query, top_k=10):
     return [(float(sims[i]), int(i)) for i in order]
 ```
 
-点产量等于kosine.`all-MiniLM-L6-v2`对于多语言工作,使用 `paraphrase-multilingual-MiniLM-L12-v2`为了最准确的,`bge-large-en-v1.5`或`e5-large-v2`现在,我们要去.
+对于嵌入式 L2 归结,使点积等于余弦相似度.`all-MiniLM-L6-v2`为384维,速度快,足以胜任多数英语检索――多语言用 `paraphrase-multilingual-MiniLM-L12-v2`追求最高准确率`bge-large-en-v1.5`或`e5-large-v2`,我知道.
 
-### 步骤3:相互级别的融合
+### 步骤 3:倒数排名融合(相互级别融合)
 
 ```python
 def reciprocal_rank_fusion(rankings, k=60):
@@ -123,9 +123,9 @@ def reciprocal_rank_fusion(rankings, k=60):
     return [(score, doc_idx) for doc_idx, score in fused]
 ```
 
-其他`k=60`常数来自原始的RRF纸.`k`降低了排名差异的贡献;`k`现在,我们在这个问题上,我们需要一个问题.
+常量`k=60`来自RRF原论文`k`越高,排名差异的贡献越平缓;`k`越低,靠前排名越占主导.60是发布时的默认值,通常无调节.
 
-### 步骤4:混合搜索+重排
+### 步骤 4:混合搜索与重排
 
 ```python
 from sentence_transformers import CrossEncoder
@@ -144,91 +144,91 @@ def hybrid_search(query, bm25, encoder, dense_embeddings, corpus, top_k=5, pool_
     return reranked[:top_k]
 ```
 
-组建三个阶段.BM25发现词汇匹配.密集发现语义匹配.RRF不需要分数校准的情况下合并两个排名.跨编码器使用查询文档对进行重新评分,从而捕获了双编码器错过的细粒度相关性.保持前-5.
+将三个阶段组合起来:BM25 找词汇匹配,密检索找语义匹配,RRF 无分数校准便可融合两排名――交叉编码器将查询与文档联合输入,对前30项重新评分,捕捉双编码器遗漏的细分相关性,最终保留前5项――
 
-### 五步:评估
+### 步骤 5:评估
 
-| Metric | Meaning |
+| 指标 | 含义 |
 |--------|---------|
-| Recall@k | Of queries where the correct document exists, how often is it in the top-k? |
-| MRR (Mean Reciprocal Rank) | Average of 1/rank of first relevant document. |
-| nDCG@k | Accounts for relevance gradations, not just binary relevant/not. |
+| 前 k 项召回率（Recall@k） | 对存在正确文档的查询，正确文档有多大比例进入前 k 项？ |
+| 平均倒数排名（Mean Reciprocal Rank，MRR） | 第一个相关文档的 1/rank 的平均值。 |
+| 前 k 项归一化折损累计增益（nDCG@k） | 考虑相关性等级，而不只是相关或不相关的二元判断。 |
 
-对于RAG而言,**Recall@k**如果没有正确的段落,读者不能回答.
+对于RAG而言,检查器的**Recall@k**没有检查集中,读者就无法回答.
 
-调试提示:对于失败的查询,分别稀疏和密集的排名.如果一个找到正确的文档,而另一个没有,你会出现词汇不匹配 (修正:添加缺失的一半) 或语义模糊 (修正:更好的嵌入或重新排名).
+调试提示:对失败查询,比对稀疏与密排名. 如果一个人找到正确的文档,另一个人找不到,可能是词汇不匹配,可补齐缺失的另一种检索;也可能是语义歧义,可更好嵌入或加重排排器.
 
-## 用它
+## 实际应用 (使用它)
 
-现在,我们要做什么?
+2026 年技术:
 
-| Scale | Stack |
+| 规模 | 技术栈 |
 |-------|-------|
-| 1k-100k docs | In-memory BM25 + `all-MiniLM-L6-v2` embeddings + RRF. No separate DB. |
-| 100k-10M docs | FAISS or pgvector for dense + Elasticsearch / OpenSearch for BM25. Run in parallel. |
-| 10M+ docs | Qdrant / Weaviate / Vespa / Milvus with hybrid support. Cross-encoder rerank on top-30. |
-| Best-quality frontier | Three-way (BM25 + dense + SPLADE) + ColBERT late-interaction reranking |
+| 1k-100k 篇文档 | 内存 BM25 + `all-MiniLM-L6-v2` 嵌入 + RRF，无须独立数据库。 |
+| 100k-10M 篇文档 | FAISS 或 pgvector 负责稠密检索，Elasticsearch / OpenSearch 负责 BM25，两者并行运行。 |
+| 10M+ 篇文档 | 使用支持混合检索的 Qdrant / Weaviate / Vespa / Milvus，对前 30 项交叉编码器重排。 |
+| 追求前沿最高质量 | 三路（BM25 + 稠密 + SPLADE）加 ColBERT 后期交互（Late-interaction）重排 |
 
-根据您选择的预算进行评估. 预测检索提醒,然后再进行预测,以检测到RAG的精度.
+无论选择哪种,都必须为评估留预算――先测检索召回,再测端到端 RAG 准确率――阅读器无法补救检索器遗漏的内容――
 
-### 2026年生产RAG的难以获取教训
+### 2026年生产RAG的实践教训 (得的经验)
 
-- **80% of RAG failures trace to ingestion and chunking, not the model.**团队花了几周时间交换LLM和调整提示,而检索每第三次查询都会地返回错误的文本.
-- **Chunking strategy matters more than chunk size.**固定尺寸分开分开表,代码和嵌入式标题.句子意识是默认的;语义或LLM基于的分断为技术文件和产品手册付出代价.
-- **Parent-doc pattern.**检索小小的"孩子"块以获得精确性.当来自同一父母部分的多个孩子出现时,在父母块中交换以保持文本.这在不需要重新训练的情况下不断提高答案质量.
-- **k_rerank=3 is usually optimal.**如果 k=8 对你来说仍然比 k=3 更好,那么重新排名器的性能低.
-- **HyDE / query expansion.**通过查询生成一个假设答案,嵌入,检索. 弥合短问题和长文档之间的措辞差距. 免费的精确升降,没有训练.
-- **Context budget under 8K tokens.**连续击中这个极限意味着重排门太松散了.
-- **Version everything.**提示,分量规则,嵌入模型,重新排序器.任何漂移都会默默破坏答案质量. CI 关闭信任,文本精确性和未回答问题的率,用户在看到之前阻止回归.
-- **Three-way retrieval (BM25 + dense + learned-sparse like SPLADE) outperforms two-way**根据2026年基准,特别是对混合正确名词和语义的查询.
+- **80% 的 RAG 失效可追溯到数据摄取（Ingestion）和分块（Chunking），而不是模型。**团队花了数周换LLM、调提示词,检索却每三次查询就然回一次错误上下文――先修分块――
+- **分块策略比分块大小更重要。**定长切分会破坏表格、代码和嵌套标题──默认采用感知句子边界的切分;技术文档和产品手册值得使用语义或LLM 分块──
+- **父文档模式（Parent-doc pattern）。**检索较小块提高精确率;当出现多块块,换为块保留下文,无需重新训练便持续改善答案质量──
+- **k_rerank=3 通常最优。**超出后每块都会增加代码成本和生成延迟,但不会改善答案质量――如果 k=8 仍然优于 k=3,说明重排器的表现不足――
+- **假设文档嵌入（HyDE）或查询扩展（Query expansion）。**根据查询生成假想答案,嵌入它再检查,弥合短问题与长文档的措辞差距,无需培训即可提高精确率.
+- **上下文预算小于 8K 词元。**持续触及这一上限,意味着重排器值太宽.
+- **一切纳入版本管理。**提示词、分块规则、嵌入模型、重排器,任何漂移都会然破坏答案质量──对忠诚度、上下文精确率、未回答问题率设置CI 门禁,在用户看到前阻止回归──
+- **三路检索（BM25 + 稠密 + SPLADE 等学习式稀疏）在 2026 年基准中胜过两路**特别是混合专名词与语义的查询.
 
-根据2026年行业测量,正确的检索设计可以减少70-90%.大多数RAG性能增长来自更好的检索,而不是模型细节调整.
+根据2026年行业测量,合理检索设计可减少70-90%.
 
-## 运送它
+## 交付成果(发送它)
 
-保存如`outputs/skill-retrieval-picker.md`其他:
+保存为`outputs/skill-retrieval-picker.md`其他:
 
 ```markdown
 ---
 name: retrieval-picker
-description: Pick a retrieval stack for a given corpus and query pattern.
+description: 为给定语料库和查询模式选择检索（Retrieval）技术栈。
 version: 1.0.0
 phase: 5
 lesson: 14
 tags: [nlp, retrieval, rag, search]
 ---
 
-Given requirements (corpus size, query pattern, latency budget, quality bar, infra constraints), output:
+根据需求（语料库规模、查询模式、延迟预算、质量要求、基础设施约束），输出：
 
-1. Stack. BM25 only, dense only, hybrid (BM25 + dense + RRF), hybrid + cross-encoder rerank, or three-way (BM25 + dense + learned-sparse).
-2. Dense encoder. Name the specific model. Match to language(s), domain, and context length.
-3. Reranker. Name the specific cross-encoder model if used. Flag that rerank adds 30-100ms latency on top-30.
-4. Evaluation plan. Recall@10 is the primary retriever metric. MRR for multi-answer. Baseline first, incremental improvements measured against it.
+1. 技术栈：仅 BM25、仅稠密检索、混合（BM25 + 稠密 + RRF）、混合加交叉编码器重排，或三路（BM25 + 稠密 + 学习式稀疏）。
+2. 稠密编码器：给出具体模型名称，与语言、领域和上下文长度匹配。
+3. 重排器：若使用，给出具体交叉编码器模型。指出对前 30 项重排会增加 30-100ms 延迟。
+4. 评估计划：Recall@10 是检索器主要指标，多答案用 MRR。先建基线，再相对它测量增量改进。
 
-Refuse to recommend dense-only for corpora with named entities, error codes, or product SKUs unless the user has evidence dense handles exact matches. Refuse to skip reranking for high-stakes retrieval (legal, medical) where the final top-5 decides the user's answer.
+语料含命名实体、错误代码或产品 SKU 时，拒绝推荐纯稠密检索，除非用户证明它能处理精确匹配。在法律、医学等高风险检索中，若最终前 5 项决定用户答案，拒绝跳过重排。
 ```
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**实施`hybrid_search`测试20个查询. 仅BM25,仅密集和混合物之间的5个回忆.
-2. **Medium.**添加MRR计算.对于每个已知正确文档的测试查询,在BM25,密集和混合排名中找到正确文档的排名. 报告每个文档的MRR.
-3. **Hard.**通过多个负面排名输失 (Sentence Transformers) 调整域名上的密集编码器.从500个查询文档对构建训练集.比较调整前和调整后的回忆.
+1. **简单。**在500篇文档语料上实现上述`hybrid_search`测试20个查询,比较纯BM25、纯密、混合三种方法前5次召回率.
+2. **中等。**加入MRR 计算. 查找BM25密与混合排名中的正确文档位置,分别报告MRR.
+3. **困难。**使用句子变换器的多个负面 排名损失 在你的领域微调密编码器,从500个查询文档对构建训练集,比较微调前后召回率──
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| BM25 | Keyword search | Okapi BM25. Scores documents by term frequency, IDF, and length. |
-| Dense retrieval | Vector search | Encode query + doc into vectors, find nearest neighbors. |
-| Bi-encoder | Embedding model | Encodes query and doc independently. Fast at query time. |
-| Cross-encoder | Reranker model | Encodes query + doc together. Slow but accurate. |
-| RRF | Rank fusion | Combine two rankings by summing `1/(k + rank)`. |
-| Recall@k | Retrieval metric | Fraction of queries where a relevant doc is in the top-k. |
+| BM25 | 关键词搜索 | Okapi BM25，根据词频、IDF 和长度为文档评分。 |
+| 稠密检索（Dense retrieval） | 向量搜索 | 将查询与文档编码为向量，查找最近邻。 |
+| 双编码器（Bi-encoder） | 嵌入模型 | 独立编码查询与文档，查询时快。 |
+| 交叉编码器（Cross-encoder） | 重排模型 | 联合编码查询与文档，慢但准确。 |
+| 倒数排名融合（RRF） | 排名融合 | 将 `1/(k + rank)` 求和以组合两份排名。 |
+| 前 k 项召回率（Recall@k） | 检索指标 | 相关文档进入前 k 项的查询比例。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Robertson and Zaragoza (2009). The Probabilistic Relevance Framework: BM25 and Beyond](https://www.staff.city.ac.uk/~sbrp622/papers/foundations_bm25_review.pdf)最终的BM25治疗.
-- [Karpukhin et al. (2020). Dense Passage Retrieval for Open-Domain QA](https://arxiv.org/abs/2004.04906)DPR,是法典双码码器.
-- [Formal et al. (2021). SPLADE: Sparse Lexical and Expansion Model](https://arxiv.org/abs/2107.05720)                              
-- [Cormack, Clarke, Büttcher (2009). Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf)  纸质
-- [Khattab and Zaharia (2020). ColBERT: Efficient and Effective Passage Search](https://arxiv.org/abs/2004.12832) 晚间互动检索.
+- [Robertson 与 Zaragoza（2009）：概率相关性框架，BM25 及其扩展（The Probabilistic Relevance Framework: BM25 and Beyond）](https://www.staff.city.ac.uk/~sbrp622/papers/foundations_bm25_review.pdf)据了解,
+- [Karpukhin 等（2020）：开放域问答的稠密段落检索（Dense Passage Retrieval for Open-Domain QA）](https://arxiv.org/abs/2004.04906)们都在着.
+- [Formal 等（2021）：SPLADE，稀疏词汇与扩展模型（Sparse Lexical and Expansion Model）](https://arxiv.org/abs/2107.05720)缩小与密度检查差距的学习式稀疏检查器
+- [Cormack、Clarke、Büttcher（2009）：倒数排名融合优于 Condorcet 与单独排名学习方法（Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods）](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf)其他研究
+- [Khattab 与 Zaharia（2020）：ColBERT，高效有效的段落搜索（Efficient and Effective Passage Search）](https://arxiv.org/abs/2004.12832)后期交互检索――

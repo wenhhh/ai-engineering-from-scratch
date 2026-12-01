@@ -1,46 +1,46 @@
-# 结构化输出和限制式解码
+# 结构化输出与约束解码(结构化输出 & 限制式解码)
 
-> 要求一个LLM获得JSON. 获取JSON大部分时间. 在生产中,"大多数"是问题. 限制式解码将"大多数"转化为"总是"通过在采样之前编辑记录.
+> 对于 LLM 要求 JSON,大多数时候可以得到 JSON.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 17 (Chatbots), Phase 5 · 19 (Subword Tokenization)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 17（聊天机器人 Chatbots）、阶段 5 · 19（子词分词 Subword Tokenization）
+**Time:** 约 60 分钟
 
-## 问题
+## 问题问题问题
 
-类别器提示LLM:"返回一个 {正,负,中立}."模型返回"情绪是正的这个评论是绝对有利的,因为客户明确表示他们...".你的解析器崩.你的类别器的F1是0.
+ 返回一个 模型却返回:情感是积极的,这条评论极为正面,因为顾客明确表示他们......
 
-无机生产不是合同,而是建议.
+生产系统需要契约.
 
-2026年,有三个层.
+2026年,存在三个层次:
 
-1. **Prompting.**问好. "只返回JSON对象". 在边界模型上工作80%左右,较小的模型上工作少.
-2. **Native structured output APIs.**开放AI`response_format`通过"双子座"的JSON模式,可靠的支持方案,供应商锁定.
-3. **Constrained decoding.**修改每次生成步骤的 logits,使模型 *不能*发出无效的代币. 100% 通过构建有效.
+1. **提示（Prompting）。**好好请求:只返回JSON对象.
+2. **原生结构化输出 API（Native Structured Output APIs）。**开放AI`response_format`‧人类工具使用‧双子座JSON模式──对支持模式可靠,但绑定供应商──
+3. **约束解码（Constrained Decoding）。**在每一步的生成中修改逻辑,使模型*无法*输出无效词元――机制本身保证100%有效,适用于任何本地模型――
 
-这一课让我们有了三种直觉,
+本课建立对三者的直观理解,并说明何时选择哪种.
 
-## 概念
+## 概念:概念
 
-![Constrained decoding masking invalid tokens at each step](../assets/constrained-decoding.svg)
+![约束解码在每一步屏蔽无效词元](../assets/constrained-decoding.svg)
 
-**How constrained decoding works.**在每一代阶段,LLM产生一个对整个词汇库 (~100k代币) 的逻辑向量. 模型和样本处理器之间设有*logit处理器* 它计算了目标语法中的当前位置,根据目标语法中的当前位置,并且设置了所有不有效的语法的逻辑到负无限. 剩余的 logits上的软max只将概率量放在有效的延续上.
+**约束解码如何工作。**每步生成时,LLM 为整个词表 (约100k个词元) 产生一个逻辑向量――*逻辑处理器 (logit processor) 在模型和采样器之间,根据目标语法的当前位置计算有效词元,目标语法可以是JSON Schema、正则表达式或上下文无关文法――它将所有无效词元的逻辑设为负无穷,剩余的逻辑的软max,因此只给了概率质量分配合法连接.
 
-2026年实施:
+2026年实现:
 
-- **Outlines.**编译JSON Schema或regex到一个有限状态机器.每个代币得到一个O(1) 有效的下一个代币搜索.基于FSM,所以复制式的方案需要平坦化.
-- **XGrammar / llguidance.**无文本语法引擎.处理复制 JSON 方案.近零的解码费用.OpenAI在他们的2025年结构化输出实施中获得了指导.
-- **vLLM guided decoding.**内部`guided_json`现在`guided_regex`现在`guided_choice`现在`guided_grammar`通过轮,XGrammar或lm格式执行后台.
-- **Instructor.**基于Pydantic的包装在任何LLM上. 检查验证失败.跨供应商,但不修改记录它依赖于检查 + 结构化输出意识提示.
+- **Outlines。**将 JSON Schema 或正则表达式编译为有限状态机(Finite-State Machine,FSM) ⋅每个词元的合法下一词元查询为$O(1)$由于基于FSM,递归模式需要展平.
+- **XGrammar / llguidance。**上下文无关文法(文本自由语法,CFG) 引擎,支持递归JSON方案,解码额外开销接近零――OpenAI在其2025年结构化输出实现中致敬了指导――
+- **vLLM 引导解码（Guided Decoding）。**通过轮、X文法或lm格式执行器 后端内置 `guided_json`,我知道.`guided_regex`,我知道.`guided_choice`,我知道.`guided_grammar`,我知道.
+- **Instructor。**基于Pydantic、面向任意LLM的包装器──验证失败时重试,支持跨供应商,但不修改逻辑,而是依赖重试与适应结构化输出提示词──
 
-### 结果是反直觉的
+### 反直觉的结果 (反直觉的结果)
 
-限制式解码通常比无限制式生成更快. 原因是两种. 一,它缩小了下一个代币的搜索空间. 第二,聪明的实现完全跳过代币生成,以强制代币 (如`{"name": "`每个字节都确定).
+约束解码通常比无约束生成*更快*,原因有二.首先,它缩小了下一词元搜索空间.`{"name": "`这样的框架,每个字节都确定了.
 
-### 陷,这会让你
+### 代价高昂的陷 (陷)
 
-现场秩序是重要的.`answer`在之前`reasoning`模型在思考之前就会答复.JSON是有效的.答案是错误的.没有验证可以捕获它.
+字段顺序很重要.`answer`放在一个地方`reasoning`之前,模型就会在思考前确定答案――JSON 有效,但答案错误,任何验证都没有被捕获――
 
 ```json
 // BAD
@@ -50,17 +50,17 @@
 {"reasoning": "... therefore ...", "answer": "yes"}
 ```
 
-方案场序是逻辑,而不是格式化.
+模式字段顺序属于逻辑,而不是格式.
 
 ```figure
 constrained-decoder
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:从零开始,Regex限制的生成
+### 步骤1:从零实现正则约束生成(Regex-Constrained Generation)
 
-看到`code/main.py`基本的想法是30条:
+独立的国际社会组织实现`code/main.py`△核心思想用 30 行代码表示:
 
 ```python
 def mask_logits(logits, valid_token_ids):
@@ -83,9 +83,9 @@ def generate_constrained(model, tokenizer, prompt, fsm):
     return tokenizer.decode(ids)
 ```
 
-现在我们已经满足了语法的部分.`valid_tokens(state, tokenizer)`计算哪些词汇代币可以在不离开接受的道路上推进FSM.
+现在已经满足了哪些语法部分.`valid_tokens(state, tokenizer)`计算哪些词表词元可以推进FSM,同时不离开通向接受状态的路径.
 
-### 步骤 2: JSON 方案的概述
+### 步骤 2:使用概要 约束 JSON 方案
 
 ```python
 from pydantic import BaseModel
@@ -107,9 +107,9 @@ print(result)
 # Review(sentiment='positive', confidence=0.93, evidence_span='attentive ... hot')
 ```
 
-没有验证错误,FSM使得无效输出无法达到.
+验证错误始终为零.
 
-### 步骤3:提供商无知Pydantic的教练
+### 步骤3:用教师实现跨供应商 Pydantic
 
 ```python
 import instructor
@@ -132,9 +132,9 @@ invoice = client.messages.create(
 )
 ```
 
-导师不触及登录.它将方案格式化成提示,解析输出,并重新尝试验证故障 (默认3次).与任何提供商一起工作. 复试增加延迟和成本.跨提供商可移植性是销售点.
+机器不同. 导师不碰逻辑,而是将模式格式化为提示词中解析输出,并验证失败时重试,默认重试3次.
 
-### 步骤4:本地供应商API
+### 步骤 4:供应商原生API(原生供应商API)
 
 ```python
 from openai import OpenAI
@@ -151,76 +151,76 @@ response = client.responses.create(
 print(response.output_parsed)
 ```
 
-服务器边限制解码,可靠性与支持方案的概况等等,没有本地模型管理,锁定您到供应商.
+服务端约束解码――对支持模式,可靠性和概要相当――不必管理本地模型,但会绑定供应商――
 
-## 陷
+## 陷(陷)
 
-- **Recursive schemas.**草图将回归平坦到固定深度.树结构输出 (嵌入式评论,AST) 需要XGrammar或illguidance (基于CFG).
-- **Huge enums.**转换到一个回收器:先预测前候选人,然后限制到这些.
-- **Grammar too strict.**力量`date: "YYYY-MM-DD"`regex和模型不能输出`"unknown"`模型通过发明日期来补偿.`null`或是守卫.
-- **Premature commitment.**看到现场秩序陷,总是把推理放在第一位.
-- **Vendor JSON mode without schema.**纯JSON模式只保证有效的JSON,而不是有效的*您的使用情况*.
+- **递归模式（Recursive Schemas）。**轮将归归展平到固定深度.
+- **巨大枚举（Huge Enums）。**包含10,000个选项的枚举编译缓慢,甚至超时――改用检索器:先预测前 k个选项,再约束为这些选项――
+- **语法过严（Grammar Too Strict）。**强制使用`date: "YYYY-MM-DD"`正则时,日期缺失也无法输出`"unknown"`模型将通过编制日期补偿.应允许.`null`或哨兵值 (讯员)
+- **过早定案（Premature Commitment）。**参见上文的字段序列陷──始终将推理放在前面──
+- **没有模式的供应商 JSON 模式。**纯JSON模式只保证JSON语法有效,不保证*符合您的使用例*──始终提供完整模式──
 
-## 用它
+## 实际应用 (使用它)
 
-现在,我们要做什么?
+2026 年技术:
 
-| Situation | Pick |
+| 场景 | 选择 |
 |-----------|------|
-| OpenAI/Anthropic/Google model, simple schema | Native vendor structured output |
-| Any provider, Pydantic workflow, can tolerate retries | Instructor |
-| Local model, need 100% validity, flat schema | Outlines (FSM) |
-| Local model, recursive schema | XGrammar or llguidance |
-| Self-hosted inference server | vLLM guided decoding |
-| Batch processing with retries acceptable | Instructor + cheapest model |
+| OpenAI/Anthropic/Google 模型，简单模式 | 供应商原生结构化输出 |
+| 任意供应商，Pydantic 工作流，可容忍重试 | Instructor |
+| 本地模型，需要 100% 有效性，扁平模式 | Outlines（FSM） |
+| 本地模型，递归模式 | XGrammar 或 llguidance |
+| 自托管推理服务器 | vLLM 引导解码 |
+| 可接受重试的批处理 | Instructor + 最便宜的模型 |
 
-## 运送它
+## 交付成果(发送它)
 
-保存如`outputs/skill-structured-output-picker.md`其他:
+保存为`outputs/skill-structured-output-picker.md`其他:
 
 ```markdown
 ---
 name: structured-output-picker
-description: Choose a structured output approach, schema design, and validation plan.
+description: 选择结构化输出方案、模式设计与验证计划。
 version: 1.0.0
 phase: 5
 lesson: 20
 tags: [nlp, llm, structured-output]
 ---
 
-Given a use case (provider, latency budget, schema complexity, failure tolerance), output:
+给定用例（供应商、延迟预算、模式复杂度、失败容忍度），输出：
 
-1. Mechanism. Native vendor structured output, Instructor retries, Outlines FSM, or XGrammar CFG. One-sentence reason.
-2. Schema design. Field order (reasoning first, answer last), nullable fields for "unknown", enum vs regex, required fields.
-3. Failure strategy. Max retries, fallback model, graceful `null` handling, out-of-distribution refusal.
-4. Validation plan. Schema compliance rate (target 100%), semantic validity (LLM-judge), field-coverage rate, latency p50/p99.
+1. 机制（Mechanism）。供应商原生结构化输出、Instructor 重试、Outlines FSM 或 XGrammar CFG。用一句话说明理由。
+2. 模式设计（Schema Design）。字段顺序（推理在前、答案在后）、表示“未知”的可空字段、枚举与正则的选择、必填字段。
+3. 失败策略（Failure Strategy）。最大重试次数、回退模型、妥善处理 `null`、对分布外输入拒答。
+4. 验证计划（Validation Plan）。模式符合率（目标 100%）、语义有效性（LLM 裁判）、字段覆盖率、延迟 p50/p99。
 
-Refuse any design that puts `answer` or `decision` before reasoning fields. Refuse to use bare JSON mode without a schema. Flag recursive schemas behind an FSM-only library.
+拒绝将 `answer` 或 `decision` 放在推理字段之前的任何设计。拒绝使用没有模式的裸 JSON 模式。对使用仅支持 FSM 的库处理递归模式的方案提出警示。
 ```
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**提示一个小的开放权重模型 (例如,Llama-3.2-3B) 没有限制的解码`Review(sentiment, confidence, evidence_span)`测量在100个评论中分析为有效的JSON的分数.
-2. **Medium.**根据标准,我们可以将数据与数据的数据进行比较.
-3. **Hard.**实现从零开始对电话号码进行regex限制式解码器 (`\d{3}-\d{3}-\d{4}`) 验证1000个样本的0个不有效输出.
+1. **简单。**不使用约束解码,提示小型开放权重模型,例如Llama-3.2-3B,生成 `Review(sentiment, confidence, evidence_span)`△可用于有效的JSON的比例.
+2. **中等。**在相同语料上使用概述 JSON 模式,比较符合率、延迟和语义准确率──
+3. **困难。**从零实现电话号码正则`\d{3}-\d{3}-\d{4}`在1000个样本上验证无效输出数量为0──
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Constrained decoding | Force valid output | Mask invalid-token logits at every generation step. |
-| Logit processor | The thing that constrains | Function: `(logits, state) -> masked_logits`. |
-| FSM | Finite-state machine | Compiled grammar representation; O(1) valid-next-token lookup. |
-| CFG | Context-free grammar | Grammar that handles recursion; slower but more expressive than FSM. |
-| Schema field order | Does it matter? | Yes — first field commits; always put reasoning before answer. |
-| Guided decoding | vLLM's name for it | Same concept, integrated into the inference server. |
-| JSON mode | OpenAI's early version | Guarantees JSON syntax; does NOT guarantee schema match. |
+| 约束解码（Constrained Decoding） | 强制有效输出 | 在每步生成时屏蔽无效词元的 logits。 |
+| logit 处理器（Logit Processor） | 执行约束的组件 | 函数：`(logits, state) -> masked_logits`。 |
+| FSM | 有限状态机（Finite-State Machine） | 编译后的语法表示，合法下一词元查询为 $O(1)$。 |
+| CFG | 上下文无关文法（Context-Free Grammar） | 能处理递归的文法，比 FSM 慢，但表达能力更强。 |
+| 模式字段顺序（Schema Field Order） | 重要吗？ | 是的，首个字段会先定案；始终将推理放在答案前。 |
+| 引导解码（Guided Decoding） | vLLM 的叫法 | 同一概念，集成在推理服务器中。 |
+| JSON 模式（JSON Mode） | OpenAI 的早期版本 | 保证 JSON 语法，不保证匹配模式。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Willard, Louf (2023). Efficient Guided Generation for LLMs](https://arxiv.org/abs/2307.09702)简介报.
-- [XGrammar paper (2024)](https://arxiv.org/abs/2411.15100)快速基于CFG的限制解码.
-- [vLLM — Structured Outputs](https://docs.vllm.ai/en/latest/features/structured_outputs.html)推断服务器集成.
-- [OpenAI — Structured Outputs guide](https://platform.openai.com/docs/guides/structured-outputs) API 参考+Gotchas
-- [Instructor library](https://python.useinstructor.com/)Pydantic+在各供应商中重新尝试.
-- [JSONSchemaBench (2025)](https://arxiv.org/abs/2501.10868)基准评估 6 个限制式解码框架.
+- [Willard、Louf（2023）：LLM 的高效引导生成（Efficient Guided Generation for LLMs）](https://arxiv.org/abs/2307.09702)概述 论文──
+- [XGrammar 论文（2024）](https://arxiv.org/abs/2411.15100)根据CFG的快速约束解码.
+- [vLLM：结构化输出（Structured Outputs）](https://docs.vllm.ai/en/latest/features/structured_outputs.html)推理服务器集成──
+- [OpenAI：结构化输出指南](https://platform.openai.com/docs/guides/structured-outputs)参考与注意事项:API
+- [Instructor 库](https://python.useinstructor.com/)跨供应商的Pydantic与重试――
+- [JSONSchemaBench（2025）](https://arxiv.org/abs/2501.10868)根据6个框架进行基准评估.

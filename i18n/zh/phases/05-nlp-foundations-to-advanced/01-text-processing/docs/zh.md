@@ -1,43 +1,43 @@
-# 文本处理 标记化,排序,化
+# 文本处理:分词、词干提取与词形还原(文本处理 标记化,源源,化)
 
-> 语言是连续的,模型是离散的,预处理是桥梁.
+> 语言是连续的,模型处理是离散数据.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 2 · 14 (Naive Bayes)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 2 · 14（朴素贝叶斯，Naive Bayes）
+**Time:** ~45 分钟
 
-## 问题
+## 问题问题问题
 
-模型不能读"猫们跑了". 它读完整数.
+模型不能直接读懂 猫们跑了.,它读取的是整数.
 
-每个NLP系统都以相同的三个问题开启.一个词从哪里开始.这个词的根源是什么?我们如何把"跑","跑","跑"当它帮助的时候,当它帮助的时候,当它帮助的时候,当它帮助的时候,当它帮助时,当它帮助时,当它帮助时,当它帮助时,当它帮助时,当它帮助时,当它帮助时,当它帮助时,当它帮助时,当它帮助时,当它帮助时,当它帮助时,当它帮助时,当它帮助时,当它帮助时,当它帮助时,当它帮助时,当它帮助时,当它帮助时,当它帮助时,当它帮助时,当它帮助时,当它帮助时,当它帮助时,当它帮助时,当它对待时,当它帮助时,当它对待时,当它对待时,当它对待时,当它对它对它有所帮助时,当它对它对它对它有所帮助时,当它对它对它对它对它有不同的影响时,当它对它对它对它对它对它对它对它有所影响.
+每个自然语言处理系统必须首先回答三个问题:一个词从哪里开始?它的词根是什么?如何在合并时将运行ran视为同一件事,而在不合并时保留区别?
 
-如果你的代币器处理了,`don't`作为一个标志,但`do n't`如果你的投票崩,`organization`其他`organ`如果你的化器需要部分语文背景,但你没有通过它,动词将被视为名词.
+分词(托克尼化) 出错,模型就会从垃圾数据中学习――如果分词器(托克尼化) 把`don't`作为一个词元,却把`do n't`作为两个,训练分布就会分裂.`organization`和 `organ`归并到同一词干,主题建模 (主题建模) 就会失效.
 
-这一课程将从零开始构建三个预处理步骤,然后展示NLTK和spaCy如何做同样的工作,
+本课程从零实现这三个预处理步骤,再展示NLTK和空间如何完成相同的工作,让你理解其中的取舍.
 
-## 概念
+## 概念:概念
 
-三个操作,每个操作都有一个任务,一个失败模式.
+操作各有责任,也各有失效方式.
 
-**Tokenization**字符串分为代币. "代币"是故意模糊的,因为正确的细分性取决于任务. 经典NLP的字面级别. 变压器的字体. 语言的字符没有白色空间.
+**分词（Tokenization）**将字符串拆分为词元 (Token) 词元 刻意不限定具体单位,因为合适的粒度取决于任务:传统NLP 使用词级单位,变换器 使用子词字符,没有空格分隔的语言使用字符.
 
-**Stemming**快速,侵略性,愚蠢.`running -> run`现在,我们要去.`organization -> organ`第二个是失败模式.
+**词干提取（Stemming）**根据规则截去后──速度快──处理激进,但不理解语义──例如`running -> run`,我知道.`organization -> organ`另一个例子就是它失效的方式.
 
-**Lemmatization**通过使用语法知识将一个词缩小到词典形式. 慢慢,准确,需要一个搜索表或形态分析仪. `ran -> run`(需要知道"跑"是"跑"的过去时代).`better -> good`(需要了解相对形式).
+**词形还原（Lemmatization）**用语法知识将词还原为词典形式――速度较慢,但准确,需要查找表或形态分析器 (Morphological analyzer) 』――`ran -> run`需要知道ran是run的过去式;`better -> good`需要知道比较级别的形式.
 
-语:当速度重要时,你可以容忍噪音 (搜索索索引,粗略分类).当意义重要时,你可以语 (回答问题,语义搜索,用户会阅读任何东西).
+经验法则:当速度重要且能容忍噪音时,使用词干提取,例如搜索索引、粗粒度分类;当语义重要时,使用词形还原,例如问答、语义搜索,以及任何用户会阅读的内容──
 
 ```figure
 edit-distance
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:一个regex字符标记器
+### 步骤 1:正则表达式词级分词器(一个regex词代币器)
 
-最简单的有用代币器分成非字母符号,同时保留符号作为自己的代币. 不完美,不是最终的,但它运行在一个行.
+最简单的实用分词器按非字母数字字符分,同时将标点保留为独立词元――它不是完美的,也不是最终版本,但一行就能运行――
 
 ```python
 import re
@@ -46,18 +46,18 @@ def tokenize(text):
     return re.findall(r"[A-Za-z]+(?:'[A-Za-z]+)?|[0-9]+|[^\sA-Za-z0-9]", text)
 ```
 
-字母的排序:`don't`现在`it's`) 纯数字:任何单个非白色空间非字母符作为独立的标记 (点点).
+三个模式按优先排列:内部可含留号的单词`don't`,我知道.`it's`);纯数字;任意单个非空白、非字母数字字符,作为独立词元(标点) 』
 
 ```python
 >>> tokenize("The cats weren't running at 3pm.")
 ['The', 'cats', "weren't", 'running', 'at', '3', 'pm', '.']
 ```
 
-检测失败模式.`3pm`分成`['3', 'pm']`因为我们在字母运行和数字运行之间交替. 足够适合大多数任务. URL,电子邮件,hashtag都破裂.
+注意这些失效情况:`3pm`会拆除`['3', 'pm']`由于我们分别匹配连续字母和连续数字. 这对大多数任务已经足够了,但URL,电子邮箱和话题标签都会被拆除.
 
-### 步骤2:一个 Porter stemmer (仅步骤1a)
+### 步骤2: Porter 词干提取器,仅实现步骤 1a(A Porter stemmer)
 
-波特算法包含五个阶段的规则. 单独的第一步涵盖了最常见的英语后音,并教导了模式.
+完整的波特算法包含五个阶段的规则. 仅仅步骤1a就覆盖了最常见的英语后,也足以展示实现模式.
 
 ```python
 def stem_step_1a(word):
@@ -77,11 +77,11 @@ def stem_step_1a(word):
 ['caress', 'poni', 'caress', 'cat']
 ```
 
-阅读下面的规则.`ies -> i`规则是为什么`ponies -> poni`没有`pony`实际的波特有第一步B,可以解决问题,规则竞争,以前的规则赢得,秩序比任何单一规则都重要.
+从上到下阅读规则.`ies -> i`规则解释了为什么`ponies -> poni`没有什么.`pony`◎完整的波特的步骤 1b 会修改这一点. 规则之间存在竞争,先出现的规则优先,规则顺序比任何单条规则都更重要.
 
-### 步骤3:基于搜索的化器
+### 步骤3:基于查表的词形还原器 (基于搜索的 lemmatizer)
 
-化需要形态学.一个可操作的教学版本使用一个小的形表和一个倒退.
+完整的词形还原需要形态学(摩理学) ・ 简单的教学版本可以使用一张小词元原形表和回归规则――
 
 ```python
 LEMMA_TABLE = {
@@ -119,9 +119,9 @@ def lemmatize(word, pos):
 'watched'
 ```
 
-最后一个案例是教学的关键时刻.`watched`没有在我们的桌子上,我们的倒退只能处理.`ing`实际的化覆盖`ed`无规律的动词,比较形容词,音调变化的多元 (`children -> child`这就是为什么生产系统使用WordNet, spaCy的形态分析仪,或一个完整的形态分析仪.
+最后一个例子是关键:`watched`没有表现,而回归规则只处理`ing` 真正的词形还原还要覆盖`ed`、不规则动词、形容词比较级,以及伴随语音变化的复数`children -> child`)──这就是生产系统使用WordNet、spaCy的形态标记器或完整形态分析器的原因──
 
-### 步骤4:将它们连接在一起
+### 步骤 4:串成流水线(把它们连接在一起)
 
 ```python
 def preprocess(text, pos_tagger=None):
@@ -132,11 +132,11 @@ def preprocess(text, pos_tagger=None):
     return {"tokens": tokens, "stems": stems, "lemmas": lemmas}
 ```
 
-现在,默认所有东西都在`NOUN`承认自己的限制.
+还缺少一个词性标记器. 现在已经认定全部为.`NOUN`并明确了这一限制.
 
-## 用它
+## 实际应用 (使用它)
 
-产品版本的NLTK和SpaCy运输,每行几行.
+提供生产级版本,各用几行代码即可调用.
 
 ### 其他国家
 
@@ -170,7 +170,7 @@ def nltk_pos_to_wordnet(tag):
 lemmas = [lemmatizer.lemmatize(t, nltk_pos_to_wordnet(tag)) for t, tag in tagged]
 ```
 
-`word_tokenize`处理缩短,Unicode,边缘案例,你的regex错过了.`PorterStemmer`它们在五个阶段都运行.`WordNetLemmatizer`需要从NLTK的Penn Treebank计划转换到WordNet的缩写集.上面的翻译线程是大多数教程的跳过.
+`word_tokenize`处理缩写词、Unicode 和正则表达式漏掉的边界情况――`PorterStemmer`执行全部五个阶段.`WordNetLemmatizer`要求把词性标签从NLTK的宾恩树银行体系转换为WordNet的缩写集合――上述标签转换接正是大多数教程略过的部分――
 
 ### 空间
 
@@ -192,66 +192,66 @@ running  run     VERB
 .        .       PUNCT
 ```
 
-太空系统隐藏了整个管道.`nlp(text)`标记, POS标记和 lemmatization都运行. 比NLTK更快. 精确. 折衷是,你不能轻松交换个体组件.
+整个水线将封装在`nlp(text)`后面,分词、词性标注和词形还原都会执行――大规模处理时比NLTK更快,开箱即时使用的准确性也更好,代价是单独替换组件不那么方便――
 
-### 什么时候选择哪个
+### 何时选择哪种工具 (何时选择哪种工具)
 
-| Situation | Pick |
+| 场景 | 选择 |
 |-----------|------|
-| Teaching, research, swapping components | NLTK |
-| Production, multi-language, speed matters | spaCy |
-| Transformer pipeline (you'll tokenize with the model's tokenizer anyway) | Use `tokenizers` / `transformers` and skip classical preprocessing |
+| 教学、研究、替换组件 | NLTK |
+| 生产、多语言、重视速度 | spaCy |
+| Transformer 流水线（本来就会使用模型配套分词器） | 使用 `tokenizers` / `transformers`，跳过传统预处理 |
 
-### 没有人警告你
+### 很少有人提醒的两种失效方式
 
-两件事会造成真正的预处理管道,而且几乎从来都没有被覆盖.
+实际预处理流水线会遇到以下两个问题,但教程几乎不涉及.
 
-**Reproducibility drift.**它们的版本在NLTK和 spaCy之间改变了代码化和 lemmatizer行为.`['do', "n't"]`在 spaCy 2.x 中可能产生`["don't"]`现在,你的模型在一个分布上运行. 推理现在运行在另一个. 精度缓慢降低,没有人知道为什么.`requirements.txt`写一个预处理回归测试, 结20个样本句子的预期标记.
+**可复现性漂移（Reproducibility drift）。**转变的行为与形式在 spaCy 2.x 中产生`['do', "n't"]`输入,到达3.x可能产生`["don't"]`△模型在一种分布上训练,推理时却面对另一种分布,准确率然下降,原因不明.`requirements.txt`中固定库版本;编写预处理回归测试,固定20个示例句子的预期分词结果,每次升级都运行──
 
-**Training / inference mismatch.**训练使用积极的预处理 (小字母,停止字母删除,源),部署在原始用户输入,表现坑.这是最常见的生产NLP失败.如果你在训练中预处理,你必须在推断期间运行相同的功能. 运输预处理作为模型包内功能,而不是作为笔记本电脑细胞服务团队重写.
+**训练与推理不一致（Training / inference mismatch）。**训练时采用激进预处理(转小写、移除停用词、词干提取),部署时却直接输入用户原始文本,性能就会骤降.这是生产NLP最常见的失效原因.
 
-## 运送它
+## 交付成果(发送它)
 
-帮助工程师在没有阅读三本教科书的情况下选择预处理策略的可重复使用提示.
+交付一个可复用提示词(Prompt),帮助工程师选择预处理策略,无需先读完三本教材──
 
-保存如`outputs/prompt-preprocessing-advisor.md`其他:
+保存为`outputs/prompt-preprocessing-advisor.md`其他:
 
 ```markdown
 ---
 name: preprocessing-advisor
-description: Recommends a tokenization, stemming, and lemmatization setup for an NLP task.
+description: 为 NLP 任务推荐分词（Tokenization）、词干提取（Stemming）和词形还原（Lemmatization）方案。
 phase: 5
 lesson: 01
 ---
 
-You advise on classical NLP preprocessing. Given a task description, you output:
+你为传统 NLP 预处理提供建议。根据任务描述，输出：
 
-1. Tokenization choice (regex, NLTK word_tokenize, spaCy, or transformer tokenizer). Explain why.
-2. Whether to stem, lemmatize, both, or neither. Explain why.
-3. Specific library calls. Name the functions. Quote the POS-tag translation if NLTK is involved.
-4. One failure mode the user should test for.
+1. 分词方案（正则表达式、NLTK word_tokenize、spaCy 或 Transformer 分词器），并解释原因。
+2. 使用词干提取、词形还原、两者都用还是都不用，并解释原因。
+3. 具体库调用，给出函数名。若涉及 NLTK，列出词性标签（POS tag）的转换方式。
+4. 用户应测试的一种失效情况。
 
-Refuse to recommend stemming for user-visible text. Refuse to recommend lemmatization without POS tags. Flag non-English input as needing a different pipeline.
+拒绝为用户可见文本推荐词干提取。拒绝推荐不带词性标签的词形还原。指出非英语输入需要另一条流水线。
 ```
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**延长时间`tokenize`测试: `tokenize("Visit https://example.com today.")`应该产生一个URL代码.
-2. **Medium.**执行 Porter 步骤 1b. 如果一个词包含一个音符,`ed`或`ing`取消它. 处理双语音规则 (`hopping -> hop`没有`hopp`)
-3. **Hard.**建立一个使用WordNet作为搜索表的 lemmatizer,但当WordNet没有输入时,它会回到你的 Porter stemmer.
+1. **简单。**扩展`tokenize`让URL保留为单个词元――测试:`tokenize("Visit https://example.com today.")`应产生一个URL词元──
+2. **中等。**实现 Porter 步骤 1b.若单词包含元音且以`ed`或`ing`结尾,移除该后──处理双辅音规则(`hopping -> hop`没有什么.`hopp`
+3. **困难。**构建词形还原器,使用WordNet查表,无对应词条时回归你的波特词干提取器――在带标签的语料库上测量准确率,并与单独使用WordNet、单独使用波特比较――
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Token | A word | Whatever unit the model consumes. Can be word, subword, character, or byte. |
-| Stem | Root of a word | Result of rule-based suffix stripping. Not always a real word. |
-| Lemma | Dictionary form | The form you'd look up. Requires grammatical context to compute correctly. |
-| POS tag | Part of speech | Category like NOUN, VERB, ADJ. Needed to lemmatize accurately. |
-| Morphology | Word shape rules | How a word changes form based on tense, number, case. Lemmatization depends on it. |
+| 词元（Token） | 一个词 | 模型消耗的任意单位，可以是词、子词、字符或字节。 |
+| 词干（Stem） | 词根 | 按规则剥离后缀得到的结果，不一定是真实单词。 |
+| 词元原形（Lemma） | 词典形式 | 查词典时使用的形式，需要语法上下文才能正确计算。 |
+| 词性标签（POS tag） | 词性 | NOUN、VERB、ADJ 等类别，准确还原词形所必需。 |
+| 形态学（Morphology） | 单词形式规则 | 单词如何随时态、数和格改变形式；词形还原依赖它。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Porter, M. F. (1980). An algorithm for suffix stripping](https://tartarus.org/martin/PorterStemmer/def.txt)五页的原始论文,仍然是最清晰的解释.
-- [spaCy 101 — linguistic features](https://spacy.io/usage/linguistic-features)如何连接一个真正的管道.
-- [NLTK book, chapter 3](https://www.nltk.org/book/ch03.html)你还没有想到的代币化边缘案例.
+- [Porter, M. F.（1980）：后缀剥离算法（An algorithm for suffix stripping）](https://tartarus.org/martin/PorterStemmer/def.txt)五页的原始论文,至今仍然是最清楚的解释.
+- [spaCy 入门：语言特征（Linguistic features）](https://spacy.io/usage/linguistic-features)如何接接?
+- [NLTK 教材第 3 章](https://www.nltk.org/book/ch03.html)你还没有想到的分词边界情况.

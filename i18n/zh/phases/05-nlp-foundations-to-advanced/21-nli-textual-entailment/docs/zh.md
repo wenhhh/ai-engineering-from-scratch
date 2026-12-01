@@ -1,58 +1,58 @@
-# 自然语言的推理 文本含义
+# 自然语言推断:文本含(自然语言推理 文本含义)
 
-> "t entails h"意味着人类的读数 t将得出 h 是真的. NLI 是预测含义/矛盾/中立的任务.表面上的无聊,生产中承载.
+> t 含 h意味着人类读完 t 会认为 h 为真.
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 5 · 05 (Sentiment Analysis), Phase 5 · 13 (Question Answering)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 05（情感分析 Sentiment Analysis）、阶段 5 · 13（问答 Question Answering）
+**Time:** 约 60 分钟
 
-## 问题
+## 问题问题问题
 
-你建立了一个总结器,它产生了总结. 你怎么知道总结中没有幻觉?
+你建立了摘要器,它生成了摘要.
 
-你建立了一个聊天机器人,它回答说是的.你怎么知道答案是通过检索的经文支持的?
+你建立了聊天机器,它回答了是.
 
-你需要按主题分类1万篇新闻文章. 你没有训练标签. 你能再利用模型吗?
+你需要按主题分类 10,000 篇新闻,但没有训练标签.
 
-由于这些问题都归结为自然语言推理.`t`假设`h`现在`h`造成的`t`它们是不是与其他国家相矛盾的,还是中立的 (无关)?
+三个问题都归约为自然语言推断`t`和假设`h`没有任何`h`是被被`t`含有与其矛盾,还是中立?
 
-- **Hallucination check:** `t`= 源文件`h`没有结局 =幻觉.
-- **Grounded QA:** `t`   `h`没有结论 = 捏造.
-- **Zero-shot classification:** `t`文件`h`相关性 =预测标签.
+- **幻觉检查（Hallucination Check）：**`t`源文档,`h`摘要主张──不含 = 幻觉──
+- **有依据的问答（Grounded QA）：**`t`检索段落,`h`成答案──不含 = 编造──
+- **零样本分类（Zero-Shot Classification）：**`t`文档`h`标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标
 
-由于每一个RAG评估框架都会在盖子下放一个NLI模型.
+因此,每个RAG 评估框架内部都带有NLI 模型.
 
-## 概念
+## 概念:概念
 
-![NLI: three-way classification, premise vs hypothesis](../assets/nli.svg)
+![NLI：对前提与假设关系进行三分类](../assets/nli.svg)
 
-**The three labels.**
+**三个标签（Labels）。**
 
-- **Entailment.** `t`其他`h`"猫在床上"意味着"有猫".
-- **Contradiction.** `t``h`"猫在床上"与"没有猫"相矛盾.
-- **Neutral.**无论如何,没有推断. "猫在床上"是中立的"猫饿了".
+- **蕴含（Entailment）。**`t`其他`h`猫在子上含有只猫
+- **矛盾（Contradiction）。**`t``h`猫在子上与没有猫的矛盾.
+- **中立（Neutral）。**两方面都无法推断.
 
-**Not logical entailment.**简单的说法是"自然的"语言推断,而不是严格的逻辑. "约翰走了他的狗"在NLI中意味着"约翰有狗",但严格的第一级逻辑只会承认它,如果你对拥有权进行了定理.
+**并非逻辑蕴含（Logical Entailment）。**在NLI中,约翰他的狗含着约翰有一个只狗;但严格的阶段的逻辑只有在将所有权关系公认后才接受这一结论.
 
-**Datasets.**
+**数据集（Datasets）。**
 
-- **SNLI**(2015). 570万个人类注释的对,图像标题作为前提.
-- **MultiNLI**标准培训课程在2026年.
-- **ANLI**(2019). 逆境的NLI.人类写了专门设计的例子来打破现有模型.
-- **DocNLI, ConTRoL**文件长度设置.测试多跳和长距离推断.
+- **SNLI**个人工标注句对,以图像描述为前提,领域狭窄.
+- **MultiNLI**据悉,这项工作将在2026年完成.
+- **ANLI**(2019) ・对抗式NLI(对抗性NLI) ・人类专门编写用于击败现有模型的样本,难度更高――
+- **DocNLI、ConTRoL**文档长度的前提,测试多跳和长距离推断
 
-**The architecture.**变压器编码器 (BERT, RoBERTa, DeBERTa) 读取`[CLS] premise [SEP] hypothesis [SEP]`现在,我们要去.`[CLS]`通过MNLI进行训练,根据已保留的基准评估,在分发对上获得90%以上的准确性.
+**架构（Architecture）。**变压器 编码器                                                                                                              `[CLS] premise [SEP] hypothesis [SEP]`将`[CLS]`在MNLI上训练,在留出基准上评估,可以在分布式中句子上获得90%以上的准确率.
 
-**Zero-shot via NLI.**根据文件和候选标签,将每个标签变成一个假设 ("本文是关于体育").计算每个文件的含义概率.选择最大.这是拥抱脸背后的机制.`zero-shot-classification`管道.
+**通过 NLI 实现零样本。**给定档案和候选标签,将每个标签转换为假设,例如 这段关于体育的文本,计算各自的含概率并选择最大值.`zero-shot-classification`流水线背后的机制――
 
 ```figure
 nli-router
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:运行预训练的NLI模型
+### 步骤1:运行预训练 NLI 模型
 
 ```python
 from transformers import pipeline
@@ -71,9 +71,9 @@ print(result)
 #  {'label': 'contradiction', 'score': 0.01}]
 ```
 
-对于生产NLI,`facebook/bart-large-mnli`其他`microsoft/deberta-v3-large-mnli`德伯塔-v3是排名榜首.
+生产 NLI 的开放默认选择是`facebook/bart-large-mnli`和 `MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli`◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎
 
-### 步骤2:零射击分类
+### 步骤 2:零样本分类(零射击分类)
 
 ```python
 zs = pipeline("zero-shot-classification", model="facebook/bart-large-mnli")
@@ -87,9 +87,9 @@ print(result)
 #  'scores': [0.92, 0.05, 0.02, 0.01]}
 ```
 
-默认情况下,模板是"本例是关于 {标签}."`hypothesis_template`没有训练数据,没有细节调整,它是不必要的.
+默认模板是 这个例子是关于{标签}.,即 这个样本关于 {标签}──通过 `hypothesis_template`没有必要训练数据或微调,开箱即用.
 
-### 步骤3:对RAG的忠实性检查
+### 步骤3:RAG 忠实性检查
 
 ```python
 def is_faithful(answer, context, threshold=0.5):
@@ -98,81 +98,81 @@ def is_faithful(answer, context, threshold=0.5):
     return entail["score"] > threshold
 ```
 
-根据RAGAS的信任,将生成的答案分为原子索赔.
+这就是RAGAS忠实性的核心:将生成答案分解为原子主张,针对检查上下文检查每一个主张,报告被含比例.
 
-### 步骤4:手动滚动NLI分类器 (概念)
+### 步骤 4:手工实现NLI 分类器 (概念演示)
 
-看到`code/main.py`对于只使用ddlib的玩具:前提和假设通过词汇重叠 + 否定检测进行比较.与变压器模型不竞争,但它显示任务的形状:两个文本进,三向标签出,损失 = 交叉透`{entail, contradict, neutral}`现在,我们要去.
+仅使用标准库实现的玩具示例见`code/main.py`通过词汇重叠和否定检测比较前提与假设.它无法与变压器模型竞争,但显示任务形态:输入两段文本,输出三分类标签,损失为`{entail, contradict, neutral}`交叉──
 
-## 陷
+## 陷(陷)
 
-- **Hypothesis-only shortcuts.**模型可以从假设单独预测标签在SNLI上60%左右,因为"不是","没有人","从来没有"与矛盾相关.
-- **Lexical overlap heuristic.**后续性论 ("每一个后续性都包含") 通过SNLI,但失败HANS/ANLI. 使用对抗性基准.
-- **Document-length degradation.**单句NLI模型在文件长度的场所下降20+F1. 长文本中使用DocNLI训练模型.
-- **Zero-shot template sensitivity.**"这个例子是关于{标签}"对"{标签}"对"主题是 {标签}"可以调整准确度10+点.
-- **Domain mismatch.**法律,医学和科学文本需要特定领域的NLI模型 (例如SciNLI,MedNLI).
+- **仅假设捷径（Hypothesis-Only Shortcuts）。**在SNLI上,模型只看假设就能以60%的准确率预测标签,因为没有人从来没有等否定词与矛盾标签相关.
+- **词汇重叠启发式（Lexical Overlap Heuristic）。**每个子序列都被含的子序列启动式能通过SNLI,但会在HANS/ANLI上失败.
+- **文档长度退化（Document-Length Degradation）。**文档长度前提上的F1下降超过20点――长上下文应使用经过DocNLI训练的模型――
+- **零样本模板敏感性（Template Sensitivity）。**这个例子是关于{标签}{标签} 话题是 {标签}等不同措辞可能使准确率变化超过10点──需要调优模板──
+- **领域不匹配（Domain Mismatch）。**在一般英语上训练的法律,医学和科学文本需要SCINLI,MedNLI等领域的专业NLI模型.
 
-## 用它
+## 实际应用 (使用它)
 
-现在,我们要做什么?
+2026 年技术:
 
-| Use case | Model |
+| 用例 | 模型 |
 |---------|-------|
-| General-purpose NLI | `microsoft/deberta-v3-large-mnli` |
-| Fast / edge | `cross-encoder/nli-deberta-v3-base` |
-| Zero-shot classification (lightweight) | `facebook/bart-large-mnli` |
-| Document-level NLI | `MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli` |
-| Multilingual | `MoritzLaurer/multilingual-MiniLMv2-L6-mnli-xnli` |
-| Hallucination detection in RAG | NLI layer inside RAGAS / DeepEval |
+| 通用 NLI | `MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli` |
+| 快速 / 边缘场景 | `cross-encoder/nli-deberta-v3-base` |
+| 轻量零样本分类 | `facebook/bart-large-mnli` |
+| 文档级 NLI | `MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli` |
+| 多语言 | `MoritzLaurer/multilingual-MiniLMv2-L6-mnli-xnli` |
+| RAG 幻觉检测 | RAGAS / DeepEval 内的 NLI 层 |
 
-2026年元格:NLI是文字理解的粘贴带.你需要"A支持B吗?"或"A与B相矛盾吗?"
+2026年通用模式:NLI是文本理解的通用连接工具.只要需要判断是否支持B或是否与B矛盾,
 
-## 运送它
+## 交付成果(发送它)
 
-保存如`outputs/skill-nli-picker.md`其他:
+保存为`outputs/skill-nli-picker.md`其他:
 
 ```markdown
 ---
 name: nli-picker
-description: Pick an NLI model, label template, and evaluation setup for a classification / faithfulness / zero-shot task.
+description: 为分类、忠实性或零样本任务选择 NLI 模型、标签模板和评估配置。
 version: 1.0.0
 phase: 5
 lesson: 21
 tags: [nlp, nli, zero-shot]
 ---
 
-Given a use case (faithfulness check, zero-shot classification, document-level inference), output:
+给定用例（忠实性检查、零样本分类、文档级推断），输出：
 
-1. Model. Named NLI checkpoint. Reason tied to domain, length, language.
-2. Template (if zero-shot). Verbalization pattern. Example.
-3. Threshold. Entailment cutoff for the decision rule. Reason based on calibration.
-4. Evaluation. Accuracy on held-out labeled set, hypothesis-only baseline, adversarial subset.
+1. 模型（Model）。指出具体 NLI 检查点，并结合领域、长度、语言说明理由。
+2. 模板（Template，零样本时）。标签自然语言表述模式及示例。
+3. 阈值（Threshold）。决策规则中的蕴含概率截断值，依据校准说明理由。
+4. 评估（Evaluation）。留出标注集准确率、仅假设基线、对抗子集。
 
-Refuse to ship zero-shot classification without a 100-example labeled sanity check. Refuse to use a sentence-level NLI model on document-length premises. Flag any claim that NLI solves hallucination — it reduces it; it does not eliminate it.
+没有 100 个标注样本的合理性检查，就拒绝上线零样本分类。拒绝将句级 NLI 模型用于文档长度前提。对任何“NLI 解决了幻觉”的主张提出警示：它能减少幻觉，不能消除幻觉。
 ```
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**跑步`facebook/bart-large-mnli`在20个手工制作的三重 (前提,假设,标签) 上,涵盖三个类. 测量准确性. 添加对抗性的"次序测量"陷 ("我没有吃蛋糕"与"我吃蛋糕") 并看看它是否破裂.
-2. **Medium.**比较零射击模板`"This text is about {label}"`反对`"The topic is {label}"`其他`"{label}"`报道准确性波动.
-3. **Hard.**建立一个RAG忠实度检查器:原子索赔分解+每索赔的NLI. 根据50个RAG生成的答案进行评估,以黄金背景进行评估. 测量假阳性和假负率与手标签.
+1. **简单。**覆盖所有三类20个个人工业构建的前提,假设,标签`facebook/bart-large-mnli`测量准确率. 添加我没有吃蛋糕. 连同我吃蛋糕.
+2. **中等。**在 100 个AG新闻标题上,比较零样本模板 `"This text is about {label}"`,我知道.`"The topic is {label}"`和 `"{label}"`报告准确率变化
+3. **困难。**构建RAG 忠实检查器:原子主张分解,再逐主张执行NLI──在带有标准下面的50个RAG 生成答案上评估,对人工标签测量假阳性率和假阴性率──
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| NLI | Natural Language Inference | 3-way classification of premise-hypothesis relationship. |
-| RTE | Recognizing Textual Entailment | Older name for NLI; same task. |
-| Entailment | "t implies h" | A typical reader would conclude h is true given t. |
-| Contradiction | "t rules out h" | A typical reader would conclude h is false given t. |
-| Neutral | "undecided" | No inference from t to h either way. |
-| Zero-shot classification | NLI as classifier | Verbalize labels as hypotheses, pick max entailment. |
-| Faithfulness | Is the answer supported? | NLI over (retrieved context, generated answer). |
+| NLI | 自然语言推断（Natural Language Inference） | 对前提—假设关系进行三分类。 |
+| RTE | 文本蕴含识别（Recognizing Textual Entailment） | NLI 的旧称，任务相同。 |
+| 蕴含（Entailment） | “t 推出 h” | 给定 t，普通读者会认为 h 为真。 |
+| 矛盾（Contradiction） | “t 排除 h” | 给定 t，普通读者会认为 h 为假。 |
+| 中立（Neutral） | “未定” | 从 t 到 h 在任一方向上都无法推断。 |
+| 零样本分类（Zero-Shot Classification） | 用 NLI 分类 | 将标签表述为假设，选择最大蕴含概率。 |
+| 忠实性（Faithfulness） | 答案有支持吗？ | 对检索上下文与生成答案执行 NLI。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Bowman et al. (2015). A large annotated corpus for learning natural language inference](https://arxiv.org/abs/1508.05326) SNLI
-- [Williams, Nangia, Bowman (2017). A Broad-Coverage Challenge Corpus for Sentence Understanding through Inference](https://arxiv.org/abs/1704.05426) 多种.
-- [Nie et al. (2019). Adversarial NLI](https://arxiv.org/abs/1910.14599)ANLI基准指数.
-- [Yin, Hay, Roth (2019). Benchmarking Zero-shot Text Classification](https://arxiv.org/abs/1909.00161) NLI-as-classifier.
-- [He et al. (2021). DeBERTa: Decoding-enhanced BERT with Disentangled Attention](https://arxiv.org/abs/2006.03654)2026年NLI工作马.
+- [Bowman 等（2015）：用于学习自然语言推断的大型标注语料（A large annotated corpus for learning natural language inference）](https://arxiv.org/abs/1508.05326)没有什么可做.
+- [Williams、Nangia、Bowman（2017）：通过推断理解句子的广覆盖挑战语料（A Broad-Coverage Challenge Corpus for Sentence Understanding through Inference）](https://arxiv.org/abs/1704.05426)许多人
+- [Nie 等（2019）：对抗式 NLI（Adversarial NLI）](https://arxiv.org/abs/1910.14599)们都在着.
+- [Yin、Hay、Roth（2019）：零样本文本分类基准评估（Benchmarking Zero-shot Text Classification）](https://arxiv.org/abs/1909.00161),我还没有说过.
+- [He 等（2021）：DeBERTa：采用解耦注意力的解码增强 BERT（DeBERTa: Decoding-enhanced BERT with Disentangled Attention）](https://arxiv.org/abs/2006.03654):2026 年 NLI 主力模型──

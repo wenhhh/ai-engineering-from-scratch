@@ -1,43 +1,43 @@
-# 标签和语法解析
+# 词性标注与句法解析 (POS标签和语法解析)
 
-> 语法一段时间不适用,然后每一个LLM管道都需要验证结构化的提取,
+> 语法曾经被忽视,后来每条LLM流水线都需要验证结构化提取,它又回来了.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 01 (Text Processing), Phase 2 · 14 (Naive Bayes)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 01（文本处理，Text Processing），阶段 2 · 14（朴素贝叶斯，Naive Bayes）
+**Time:** ~45 分钟
 
-## 问题
+## 问题问题问题
 
-第1课承诺, 化需要部分语音标签.`running`是一个动词,一个 lemmatizer不能把它缩小到`run`没有意识到`better`是一个形容词,不能缩小到`good`现在,我们要去.
+第1课提到,词形还原 (Lemmatization) 需要词性标签――不知道`running`是动词,词形恢复器就无法将它恢复为`run`没有什么可知`better`是形容词,就无法恢复为`good`,我知道.
 
-语法分析恢复了句子的树结构:哪个词修改哪个,哪个动词控制哪些参数.经典NLP花了二十年时间来完善这两种.然后深度学习将它们分解成一个预训练的变压器之上的代币分类任务,研究社区继续前进.
+这句话背后藏着一个整个子领域――词性标注(言语部分标签,POS标签) 分布语法类别;句法解析(语法解析)恢复句子的树结构:哪个词修饰哪个词,哪个动词支配哪些论元(论文) ――传统NLP花了二十年完善两者――随后,深度学习将它们归纳为预训练变革者 上面的词元分类任务,研究界转向其他方向――
 
-没有应用社区.每个结构化提取管道仍然使用 POS 和依赖树在罩杯下.LLM生成的JSON得到对语法限制进行验证.问答系统使用依赖解析分解查询.机器翻译质量评估人员检查解析树的对齐.
+应用界却没有. 每条结构化提取流水线底层仍然使用词性与依赖树.
 
-这一课介绍了标签组,基线,以及你停止从零开始实现的点,
+什么时候应该停止从零实现转而调用空间
 
-## 概念
+## 概念:概念
 
-**POS tagging**标签每一个符号以语法类别.**Penn Treebank (PTB)**标签是英语默认的. 36个标签有区别,随便读者发现很尬: `NN`单一名词`NNS`复数名词`NNP`个体名词`VBD`过去时代的动词,`VBZ`动词第三个单词存在,等等.**Universal Dependencies (UD)**标签是粗的 (17标签) 和语言不认同的;它成为跨语言工作的默认.
+**词性标注（POS tagging）**为每个词标语法类别.**Penn Treebank（PTB）**标签集是英语默认选择,共36个标签,区分细可能让普通读者觉得繁:`NN`为了单数名词,`NNS`为复数名词,`NNP`为了一个名字,`VBD`为动词过去式,`VBZ`为第三人称单数现在时动词,等等等.**通用依存（Universal Dependencies，UD）**标签集粒度更粗,共17个标签,且与语言无关,已成为跨语言工作的默认选择.
 
 ```
 The/DET cats/NOUN were/AUX running/VERB at/ADP 3pm/NOUN ./PUNCT
 ```
 
-**Syntactic parsing**树木的生长方式是:
+**句法解析（Syntactic parsing）**生成一棵树,主要有两种形式:
 
-- **Constituency parsing.**词词,动词,预语词,在彼此内嵌. 输出是一个非终端类别的树 (NP,VP,PP) 具有单词的叶子.
-- **Dependency parsing.**每个字都有一个单个单词,它依赖于,标记着语法关系.输出是一个树,每个边缘是一个 (头,依赖,关系) 三倍.
+- **成分句法解析（Constituency parsing）。**名词短语、动词短语、介词短语相互嵌套──输出由非终结类别(NP、VP、PP) 构成的树,词是叶节点──
+- **依存句法解析（Dependency parsing）。**每个词有一个它依赖的中心词,并以语法关系标记.
 
-依赖性解析在2010年代取得了成功,因为它在语言中,特别是自由单词顺序中,
+依赖解析在2010年中成功,因为它可以自然泛化到不同语言,特别是自由词序语言.
 
 ```
-running is ROOT
-cats is nsubj of running
-were is aux of running
-at is prep of running
-3pm is pobj of at
+running 是 ROOT
+cats 是 running 的 nsubj
+were 是 running 的 aux
+at 是 running 的 prep
+3pm 是 at 的 pobj
 ```
 
 ```figure
@@ -48,11 +48,11 @@ pos-tagger
 dependency-arcs
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:最常见标签的基线
+### 步骤1:最高频标签基线(最频繁的标签基线)
 
-对于每一个字,预测它在训练中最常用的标签.
+最简单的可用词性标记器:为每一个词预测它在训练中最常见的应对标签.
 
 ```python
 from collections import Counter, defaultdict
@@ -74,17 +74,17 @@ def predict_mft(tokens, word_best, default_tag):
     return [word_best.get(t.lower(), default_tag) for t in tokens]
 ```
 
-在布朗体上,这个基线达到85%的准确度. 不好,但没有任何严重的模型应该落下的地板.
+在"布朗语料库"上,这个基线准确率约为85%──不算好,但任何严格的模型都不应该低于这个下限──
 
-### 步骤2:大 HMM标签
+### 步骤 2:二元 HMM标注器(大图 HMM标记器)
 
-模型对序列的联合概率:
+建模序列的联合概率:
 
+```math
+P(\text{tags}, \text{words}) = \prod_i P(\text{tag}_i \mid \text{tag}_{i-1}) \cdot P(\text{word}_i \mid \text{tag}_i)
 ```
-P(tags, words) = prod P(tag_i | tag_{i-1}) * P(word_i | tag_i)
-```
 
-两个表:过渡概率 (给前一个标签),排放概率 (给一个词标签). 根据拉普莱斯平滑计算来估算两者. 用维特比解码 (在标签网格上动态编程).
+使用两张表:转移概率,即给定前一标签时当前标签的概率;发射概率,即给定标签时词的概率──都通过计数加拉普拉斯平滑估计,使用Viterbi解码,即在标签格 (Tag网格) 上做动态规划──
 
 ```python
 import math
@@ -150,22 +150,22 @@ def viterbi(tokens, transitions, emissions, tags, vocab, alpha=0.01):
     return [tags_list[j] for j in reversed(path)]
 ```
 
-黑色的HMM大小是93%的准确度.从85%跳到93%的跳跃主要是过渡概率模型学习`DET NOUN`常见的`NOUN DET`很少见.
+元HMM在上达到93%的准确率. 从85%到93%的升高主要来自转移概率:模型学会`DET NOUN`常见,而`NOUN DET`看到你.
 
-### 步骤3:为什么现代标记器比这更好
+### 步骤3:现代标注器为何更好(为什么现代标注器击败了这个)
 
-转变+排放概率是本地的.`saw`在"我买了"中是名词,但在"我看过电影"中是动词.一个任意特征的CRF (后音,字形,字前后,字本身) 达到~97%.一个BiLSTM-CRF或变压器达到~98%+.
+转移和发射概率是局部的,无法捕捉的`saw`在我买了一张子) 中是名词,而在我看过电影 ((我看过那部电影) 中是动词――使用任意特征(后、词形、前后词、词本身) 的CRF可达到约97%,BiLSTM-CRF或变压器则可达到约98%+──
 
-们在林银行上约97%的时间都同意.超过98%的模型可能过于适合测试集.
+标志者分歧决定了这一任务的上限. 林木树银行的人工标志者一致率约为97%;超过98%的模型可能在过合适测试集中.
 
-### 步骤4:依赖性分析草图
+### 步骤 4:依赖解析概述 (依赖解析图)
 
-完全依赖从零开始分析是不适用的;正文教科书处理是Jurafsky和马丁.
+从零完整实现依赖解析超出本课范围,权威教材讲解见Jurafsky和Martin.
 
-- **Transition-based**解析器 (arc-eager,arc-standard) 像一个减变解析器一样:它们读取代币,将它们移到堆上,并应用减少创建弧的操作.贪解码是快速的.经典的实现是MaltParser.现代神经版本:陈和曼宁的过渡基于解析器.
-- **Graph-based**子 (Eisner 的算法, Dozat-Manning 白) 测量了每一个可能的根部依赖边缘,然后选择最大的跨度树.
+- **基于转移（Transition-based）**解析器:读取词元,移进,再通过创建弧的归约动作处理――贪心解码速度快――经典实现是马尔特帕尔塞,现代神经版本是陈与曼宁的转移式解析器――
+- **基于图（Graph-based）**的解析器,如艾斯纳算法、多扎特-曼宁 双仿射(Biaffine) 模型,为所有可能的中心词依词边评分,再选择最大生成树 (最大跨度树) ──速度较慢,但准确率更高──
 
-对于大多数应用工作,请拨打 spaCy:
+多数应用工作直接调用空间:
 
 ```python
 import spacy
@@ -186,69 +186,69 @@ at         tag=IN    pos=ADP    dep=prep       head=running
 .          tag=.     pos=PUNCT  dep=punct      head=running
 ```
 
-阅读`dep`列从下到上,句子的语法结构掉下来.
+从下到上阅读`dep`列,句子的语法结构已经清楚了.
 
-## 用它
+## 实际应用 (使用它)
 
-每个生产NLP图书馆都作为标准管道的一部分运送 POS和依赖性解析器.
+各生产NLP库都将词性与依赖解析器作为标准流水线的一部分提供.
 
-- **spaCy**(`en_core_web_sm`现在,`md`现在,`lg`现在,`trf`快速,精确,与代币化+NER+Lemmatization集成.`token.tag_`现在,我们要做什么?`token.pos_`其他国家`token.dep_`(依赖关系).
-- **Stanford NLP (stanza)**斯坦福大学的继任者,在60多种语言上.
-- **trankit**基于变压器,高度的DD准确性.
-- **NLTK**现在,我们要去.`pos_tag`很适合教学,很适合教学.
+- **spaCy**(`en_core_web_sm`现在,`md`现在,`lg`现在,`trf`):快速、准确,与分词、NER、词形还原集成──`token.tag_`是宾夕法尼亚州标签,`token.pos_`是 UD标签,`token.dep_`是依赖关系.
+- **Stanford NLP（stanza）**通过研究,研究人员发现,
+- **trankit**基于变压器,UD准确率高.
+- **NLTK**其他:`pos_tag`可用但较慢,更老,适合教学.
 
-### 在2026年,这仍然是重要的
+### 2026年仍然具有重要用途 (在2026年仍然有重要意义)
 
-- **Lemmatization.**第1课需要POS正确的化.
-- **Structured extraction from LLM outputs.**验证生成的句子是否遵守语法限制 (例如,主题verb协议,要求修改).
-- **Aspect-based sentiment.**依赖性解析告诉你哪个属性修改哪个名词.
-- **Query understanding.**"由韦斯安德森导演的电影,由比尔·穆雷主演",通过分析,分解成结构化限制.
-- **Cross-lingual transfer.**语言不了解语言,使得新语言的结构分析能够进行零射击.
-- **Low-compute pipelines.**如果您无法运送变压器,
+- **词形还原（Lemmatization）。**第1课 必须正确恢复原始词形就需要词性,一直如此.
+- **从 LLM 输出中结构化提取（Structured extraction）。**验证生成句子遵守语法约束,如主谓一致、必修修语──
+- **基于方面的情感分析（Aspect-based sentiment）。**依赖解析告诉你哪个形容词修饰哪个名词――
+- **查询理解（Query understanding）。**由韦斯安德森导演,主演比尔·穆雷(韦斯安德森执导,比尔·穆雷 主演的电影) 可通过解析分解为结构化约束──
+- **跨语言迁移（Cross-lingual transfer）。**由于UD标签和依赖与语言无关,因此可以对新语言进行零样本结构化分析.
+- **低计算量流水线（Low-compute pipelines）。**无法交付 变压器 时,词性加依解析再加专名词典,仍能完成超乎预期的工作──
 
-## 运送它
+## 交付成果(发送它)
 
-保存如`outputs/skill-grammar-pipeline.md`其他:
+保存为`outputs/skill-grammar-pipeline.md`其他:
 
 ```markdown
 ---
 name: grammar-pipeline
-description: Design a classical POS + dependency pipeline for a downstream NLP task.
+description: 为下游 NLP 任务设计传统词性（POS）与依存（Dependency）流水线。
 version: 1.0.0
 phase: 5
 lesson: 07
 tags: [nlp, pos, parsing]
 ---
 
-Given a downstream task (information extraction, rewrite validation, query decomposition, lemmatization), you output:
+根据下游任务（信息提取、改写验证、查询分解、词形还原），输出：
 
-1. Tagset to use. Penn Treebank for English-only legacy pipelines, Universal Dependencies for multilingual or cross-lingual.
-2. Library. spaCy for most production, stanza for academic-grade multilingual, trankit for highest UD accuracy. Name the specific model ID.
-3. Integration pattern. Show the 3-5 lines that call the library and consume the needed attributes (`.pos_`, `.dep_`, `.head`).
-4. Failure mode to test. Noun-verb ambiguity (`saw`, `book`, `can`) and PP-attachment ambiguity are the classical traps. Sample 20 outputs and eyeball.
+1. 标签集：纯英语旧流水线用 Penn Treebank，多语言或跨语言用 Universal Dependencies。
+2. 库：多数生产场景用 spaCy，学术级多语言用 stanza，追求最高 UD 准确率用 trankit。给出具体模型 ID。
+3. 集成模式：展示 3-5 行调用库并使用所需属性（`.pos_`、`.dep_`、`.head`）的代码。
+4. 待测失效情况：名词与动词歧义（`saw`、`book`、`can`）及介词短语附着歧义（PP-attachment ambiguity）是经典陷阱。抽取 20 个输出人工检查。
 
-Refuse to recommend rolling your own parser. Building parsers from scratch is a research project, not an application task. Flag any pipeline that consumes POS tags without handling lowercase/uppercase variants as fragile.
+拒绝推荐自行编写解析器。从零构建解析器是研究项目，不是应用任务。对使用词性标签却不处理大小写变体的流水线，指出其脆弱性。
 ```
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**使用一个小标签组 (例如,NLTK的Brown子组) 上最常见标签基线,测量保留的句子上的准确性. 验证~85%的结果.
-2. **Medium.**按每标签的精度/回忆报告.哪些标签最困惑?
-3. **Hard.**使用 spaCy 的依赖分析来从1000句的样本中提取主体-动词-对象三倍. 评估50个手动标记的三倍. 抽取失败的文档 (通常是被动,协调和被删除的主体).
+1. **简单。**在小型标签语料 (如NLTK的 Brown 子集) 上使用最高频标签基线,测量留出句子 (留出句子) 的准确率,验证约85%的结果.
+2. **中等。**训练上述二元HMM,报告各标签精确率和召回率──HMM最容易混的标签是哪些?
+3. **困难。**用空间 依赖解析从 1000 句样本提取主语动词宾语三元组,在 50 个个人工标注三元组上评估――记录提取失效场景,常见于动句、并列结构和省略主语――
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| POS tag | Word's type | Grammatical category. PTB has 36; UD has 17. |
-| Penn Treebank | Standard tagset | English-specific. Fine-grained verb tenses and noun number. |
-| Universal Dependencies | Multilingual tagset | Coarser than PTB; language-neutral; defaults for cross-lingual work. |
-| Dependency parse | Sentence tree | Each word has one head, each edge has a grammatical relation. |
-| Viterbi | Dynamic programming | Finds the highest-probability tag sequence given emissions and transitions. |
+| 词性标签（POS tag） | 词的类型 | 语法类别，PTB 有 36 个，UD 有 17 个。 |
+| Penn Treebank | 标准标签集 | 英语专用，细分动词时态与名词的数。 |
+| 通用依存（Universal Dependencies） | 多语言标签集 | 比 PTB 更粗，与语言无关，是跨语言工作的默认选择。 |
+| 依存解析（Dependency parse） | 句子树 | 每个词有一个中心词，每条边有一种语法关系。 |
+| Viterbi | 动态规划（Dynamic programming） | 给定发射与转移概率，寻找概率最高的标签序列。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Jurafsky and Martin — Speech and Language Processing, chapters 8 and 18](https://web.stanford.edu/~jurafsky/slp3/)可教教本处理 POS和解析.
-- [Universal Dependencies project](https://universaldependencies.org/)每一个多语言分析器使用的跨语言标签和树库集.
-- [spaCy linguistic features guide](https://spacy.io/usage/linguistic-features) 关于每一个被曝光的属性的实际参考`Token`现在,我们要去.
-- [Chen and Manning (2014). A Fast and Accurate Dependency Parser using Neural Networks](https://nlp.stanford.edu/pubs/emnlp2014-depparser.pdf)引入神经分辨器的论文.
+- [Jurafsky 与 Martin：《语音与语言处理》（Speech and Language Processing）第 8、18 章](https://web.stanford.edu/~jurafsky/slp3/)语文与解析的权威教材讲解
+- [通用依存（Universal Dependencies）项目](https://universaldependencies.org/)跨语言标签集与树库集.
+- [spaCy 语言特征指南](https://spacy.io/usage/linguistic-features)其他:`Token`暴露的各属性实用参考.
+- [Chen 与 Manning（2014）：使用神经网络的快速准确依存解析器（A Fast and Accurate Dependency Parser using Neural Networks）](https://nlp.stanford.edu/pubs/emnlp2014-depparser.pdf)推动神经解析器进入主流论文.

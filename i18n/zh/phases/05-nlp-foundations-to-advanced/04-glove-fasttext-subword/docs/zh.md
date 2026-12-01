@@ -1,39 +1,39 @@
-#  GloVe,FastText和子词嵌入
+# 快文与子词嵌入 (GloVe,快文和字幕嵌入)
 
-> 词2Vec训练每字一个嵌入. GloVe因数化了共发生矩阵. 快文本嵌入了零件. BPE 与变压器桥梁.
+> Word2Vec 为每个词训练一个嵌入;GloVe 分解共现矩阵;FastText 嵌入词的组成片段;BPE 则连接到变压器──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 03 (Word2Vec from Scratch)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 03（从零实现 Word2Vec，Word2Vec from Scratch）
+**Time:** ~45 分钟
 
-## 问题
+## 问题问题问题
 
-Word2Vec留下了两个问题.
+两个未解决的问题留下了.
 
-首先,有一个平行的研究线,直接因子化了共发生矩阵 (LSA,HAL) 而不是在线跳转图更新. Word2Vec的反复方法基本上更好,还是两种方法处理的方式的差异是构成的?**GloVe**答案是:对矩阵因数分解,以精心选择的损失匹配或超过Word2Vec,
+首先,有一条并行研究路线直接分解共现矩阵 (如LSA、HAL),而不是在线执行跳字模型 (Skip-gram)更新.**GloVe**给出答案:为矩阵分解选择合适的损失,就能匹配甚至胜过Word2Vec,训练成本也更低.
 
-第二,这两种方法都没有一个故事,`Zoomer-approved`现在`dogecoin`任何本质的名词,上周发明,每一个曲的罕见根.**FastText**字符是其部分的总和,包括形态,所以即使是词汇之外的字符也得到了合理的向量.
+另外,这两种方法都无法处理未见的词:`Zoomer-approved`,我知道.`dogecoin`、上周刚创作的专名词,以及稀有词根的各种折曲变化形式──**FastText**通过嵌入字符 n 元组 (N-gram) 解决这个问题:词是其组成部分之和,其中包括语素 (语素) 法,因此词表外 (词表外) 词也能获得合理的向量.
 
-第三,当变革者到达时,问题又发生了变化.**Byte-pair encoding (BPE)**现在,我们在研究中发现,每一个现代的代码符号都是一种代码符号.
+第三,变形器出现后,问题再次发生变化.**字节对编码（Byte-pair encoding，BPE）**及其近亲通过学习覆盖一切的高频子词单元词表解决了这个问题――所有现代大语言模型 (LLM) 使用的现代分词器都是子词分词器――
 
-这一课将包括三个,然后解释哪个是什么时候.
+本课次介绍三者,再解释何时该选择哪种.
 
-## 概念
+## 概念:概念
 
-**GloVe (Global Vectors).**构建一个词-词共发生矩阵`X`在哪里`X[i][j]`是多么经常的词`j`在"字"中出现`i`列车向量,这样`v_i · v_j + b_i + b_j ≈ log(X[i][j])`减肥,所以频繁的对子不占主导地位.
+**GloVe（Global Vectors，全局向量）。**构建词与词的共现矩阵`X`在其中`X[i][j]`表示词`j`在词语中`i`频率的出现.`v_i · v_j + b_i + b_j ≈ log(X[i][j])`对损失加权,避免高频词对主导结果.
 
-**FastText.**一个词是其字符n-grams的总和加上单词本身.`where`成为`<wh, whe, her, ere, re>, <where>`作为 Word2Vec,训练:不可见的单词 (`whereupon`) 由已知n-gram组成.
+**FastText。**一词是其字符 n 元组与整个词本身之和.`where`变为`<wh, whe, her, ere, re>, <where>`△词向量是这些组成的词向量之和,按Word2Vec的方式训练.`whereupon`) 也能由已知 n 元组组合出来──
 
-**BPE (Byte-Pair Encoding).**开始使用单个字节 (或字符) 的词汇库. 计算体内每个相邻的对. 将最频繁的对合并成一个新的代币. 重复为 `k`结果:一个词汇库`k + 256`标记,其中频繁的序列 (`ing`现在`tion`现在`the`单个代币,稀有词被分解成熟悉的部分.
+**字节对编码（Byte-Pair Encoding，BPE）。**从单个字节或字符构成的词表开始,统计语料库中的每对相邻单元,将最高频率的对合并为新词元,重复 `k`轮结果是包含基础符号加上`k`下次合并(从字节开始时为`k + 256`个词元) 的词表:高频序列`ing`,我知道.`tion`,我知道.`the`成为单个词元,稀有词被拆成已知片段.
 
 ```figure
 n5-subword-merge
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 聚合物:对合发生矩阵进行因素化
+### 结合现矩阵 (分解共现矩阵)
 
 ```python
 import numpy as np
@@ -81,9 +81,9 @@ def glove_train(vocab, pair_counts, dim=16, epochs=100, lr=0.05, x_max=100, alph
     return W + W_tilde
 ```
 
-值得命名的两个移动件.`f(x) = (x/x_max)^alpha`低权重非常频繁的对 (如`(the, and)`总数是总数,总数是总数,总数是总数,总数是总数.`W`其他`W_tilde`总结两者都是一个公布的技巧,
+有两个关键部分值得说明.`f(x) = (x/x_max)^alpha`降低极高频词对(如 `(the, and)`它们的权重,避免它们的主导损失.`W`与`W_tilde`两张表之和──将两者相加是已发表的技巧,往往优于只使用其中一个表──
 
-### 快文:有潜词的嵌入
+### 快文:感知子词的嵌入 (语)
 
 ```python
 def char_ngrams(word, n_min=3, n_max=6):
@@ -100,7 +100,7 @@ def char_ngrams(word, n_min=3, n_max=6):
 {'<where>', '<wh', 'whe', 'her', 'ere', 're>', '<whe', 'wher', 'here', 'ere>', '<wher', 'where', 'here>'}
 ```
 
-每个词由其 n-gram 集合 (通常是3至6个字符) 表示.词嵌入是其 n-gram 嵌入的总和.对于跳转-gram 训练,在 Word2Vec 使用单个向量时,插入此.
+每个词由其 n 元组集合表示,通常长度为3至6个字符.
 
 ```python
 def fasttext_vector(word, ngram_table):
@@ -111,9 +111,9 @@ def fasttext_vector(word, ngram_table):
     return np.sum(vecs, axis=0)
 ```
 
-对于一个未见的词,只要知道它的n-gram,你仍然得到一个向量.`whereupon`股票`<wh`现在`her`现在`ere`其他`<where`随着`where`两者彼此靠近.
+对于未见的词,只要其中一部分已知,仍然能产生向量.`whereupon`与`where`共享`<wh`,我知道.`her`,我知道.`ere`和 `<where`所以两者在空间中相近.
 
-### 语:学习子词汇
+### 学习子词表 (BPE:学习子词表)
 
 ```python
 def learn_bpe(corpus, k_merges):
@@ -172,13 +172,13 @@ def apply_bpe(word, merges):
 ['low', 'est</w>']
 ```
 
-首先,重复的重复将最常见的邻居对合并.`low`现在`est`现在`tion`) 成为单个代币,稀有词语也会破碎.
+第一次合并最高频率的相邻单元对对.`low`,我知道.`est`,我知道.`tion`语的发音量是很少的.
 
-实际的GPT/BERT/T5代币化器学习了30k-100k的合并.结果:任何文本都将代币化为已知ID的有限长度序列,没有OOV.
+实际GPT / BERT / T5 分词器学习 30k-100k 次合并──结果是任意文本都能被转换为长度有界的已知ID序列,不再出现词表外词──
 
-## 用它
+## 实际应用 (使用它)
 
-实际上,你很少自己训练这些.
+实践中,你很少自己训练这些模型,而是加载预训练检查点 (检查点) .
 
 ```python
 import fasttext.util
@@ -188,7 +188,7 @@ print(ft.get_word_vector("whereupon").shape)
 print(ft.get_word_vector("zoomerapproved").shape)
 ```
 
-对于变压器时代的BPE式子词代码化:
+在变压器时代,BPE 式子词分词可这样使用:
 
 ```python
 from transformers import AutoTokenizer
@@ -201,61 +201,61 @@ print(tok.tokenize("unbelievably tokenized"))
 ['un', 'bel', 'iev', 'ably', 'Ġtoken', 'ized']
 ```
 
-其他`Ġ`预सर्ग标志着词界限 (GPT-2 公约).每个现代代币是BPE变体,WordPiece (BERT),或SentencePiece (T5,LLaMA).
+`Ġ`前标记词边界,这是GPT-2的约定.现代分词器都属于BPE 变体,WordPiece (Bert) 或SentencePiece (T5、LLaMA) ⋅
 
-### 什么时候选择哪个
+### 何时选择哪一种 (何时选择哪一种)
 
-| Situation | Pick |
+| 场景 | 选择 |
 |-----------|------|
-| Pretrained general-purpose word vectors, no OOV tolerance needed | GloVe 300d |
-| Pretrained general-purpose word vectors, must handle misspellings / neologisms / morphologically rich languages | FastText |
-| Anything going into a transformer (training or inference) | Whatever tokenizer the model shipped with. Never swap. |
-| Training your own language model from scratch | Train a BPE or SentencePiece tokenizer on your corpus first |
-| Production text classification with a linear model | Still TF-IDF. Lesson 02. |
+| 需要预训练通用词向量，不要求容忍词表外词 | GloVe 300d |
+| 需要预训练通用词向量，必须处理拼写错误、新造词或形态丰富的语言 | FastText |
+| 任何要输入 Transformer 的内容，无论训练还是推理 | 使用模型配套分词器，绝不替换。 |
+| 从零训练自己的语言模型 | 先在语料库上训练 BPE 或 SentencePiece 分词器 |
+| 使用线性模型的生产文本分类 | 仍然选择 TF-IDF，见第 02 课。 |
 
-## 运送它
+## 交付成果(发送它)
 
-保存如`outputs/skill-embeddings-picker.md`其他:
+保存为`outputs/skill-embeddings-picker.md`其他:
 
 ```markdown
 ---
 name: tokenizer-picker
-description: Pick a tokenization approach for a new language model or text pipeline.
+description: 为新的语言模型或文本流水线选择分词（Tokenization）方法。
 version: 1.0.0
 phase: 5
 lesson: 04
 tags: [nlp, tokenization, embeddings]
 ---
 
-Given a task and dataset description, you output:
+根据任务和数据集描述，输出：
 
-1. Tokenization strategy (word-level, BPE, WordPiece, SentencePiece, byte-level). One-sentence reason.
-2. Vocabulary size target (e.g., 32k for an English-only LM, 64k-100k for multilingual).
-3. Library call with the exact training command. Name the library. Quote the arguments.
-4. One reproducibility pitfall. Tokenizer-model mismatch is the single most common silent production bug; call out which pair must be used together.
+1. 分词策略（词级、BPE、WordPiece、SentencePiece、字节级），用一句话说明原因。
+2. 目标词表大小，例如纯英语语言模型为 32k，多语言为 64k-100k。
+3. 库调用及精确的训练命令，给出库名并列出参数。
+4. 一个可复现性陷阱。分词器与模型不匹配是最常见的静默生产缺陷，应指出哪一对必须配套使用。
 
-Refuse to recommend training a custom tokenizer when the user is fine-tuning a pretrained LLM. Refuse to recommend word-level tokenization for any model targeting production inference. Flag non-English / multi-script corpora as needing SentencePiece with byte fallback.
+用户微调（Fine-tuning）预训练 LLM 时，拒绝推荐训练自定义分词器。拒绝为任何面向生产推理的模型推荐词级分词。指出非英语或多书写系统语料库需要带字节回退（Byte fallback）的 SentencePiece。
 ```
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**跑步`char_ngrams("playing")`其他`char_ngrams("played")`计算两个n-gram集合的Jaccard重叠.`pla`现在`lay`现在`play`),这就是为什么FastText很好地转移到其他形式变体中.
-2. **Medium.**延长时间`learn_bpe`根据数组合数,绘制每个字符的代码.你应该看到快速的压缩,每代码的压缩量接近2-3个字符.
-3. **Hard.**训练一个K合并BPE在莎士比亚的完整作品.比较普通词的标记与罕见的正名词. 测量每字的平均标记前后.写出你惊的东西.
+1. **简单。**运行`char_ngrams("playing")`和 `char_ngrams("played")`计算两个 n 元组集合的Jaccard重叠度――你应该看到大量的共享片段(`pla`,我知道.`lay`,我知道.`play`),这正是FastText能够有效地移动不同形式变体之间的原因.
+2. **中等。**扩展`learn_bpe`以跟踪词表增长――绘制每个语料字符对应的词数随着并次数变化的曲线――你应该看到,开始很快缩小,然后逐渐接近每个词数约2-3个字符――
+3. **困难。**在莎士比亚全集上训练一个合并 1k次的BPE──比较常用词与稀有专名词分词,测量前后平均每词词元数,写下命令你意外发现──
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Co-occurrence matrix | Word-word frequency table | `X[i][j]` = how often word `j` appears in a window around word `i`. |
-| Subword | Piece of a word | A character n-gram (FastText) or learned token (BPE/WordPiece/SentencePiece). |
-| BPE | Byte-pair encoding | Iterative merging of most-frequent adjacent pairs until vocabulary hits target size. |
-| OOV | Out of vocabulary | Word the model has never seen. Word2Vec/GloVe fail. FastText and BPE handle it. |
-| Byte-level BPE | BPE on raw bytes | GPT-2's scheme. Vocabulary starts with 256 bytes, so nothing is ever OOV. |
+| 共现矩阵（Co-occurrence matrix） | 词与词的频率表 | `X[i][j]` = 词 `j` 在词 `i` 周围窗口内出现的频率。 |
+| 子词（Subword） | 词的一部分 | 字符 n 元组（FastText），或学习得到的词元（BPE/WordPiece/SentencePiece）。 |
+| 字节对编码（BPE） | 字节对编码 | 迭代合并最高频的相邻单元对，直到词表达到目标大小。 |
+| 词表外（OOV） | 不在词表中 | 模型从未见过的词。Word2Vec/GloVe 无法处理，FastText 和 BPE 可以。 |
+| 字节级 BPE（Byte-level BPE） | 在原始字节上执行 BPE | GPT-2 的方案。词表从 256 个字节开始，因此不会有词表外输入。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Pennington, Socher, Manning (2014). GloVe: Global Vectors for Word Representation](https://nlp.stanford.edu/pubs/glove.pdf)七页的GloVe论文,仍然是损失的最佳衍生.
-- [Bojanowski et al. (2017). Enriching Word Vectors with Subword Information](https://arxiv.org/abs/1607.04606)快讯.
-- [Sennrich, Haddow, Birch (2016). Neural Machine Translation of Rare Words with Subword Units](https://arxiv.org/abs/1508.07909)是引入BPE到现代NLP的论文.
-- [Hugging Face tokenizer summary](https://huggingface.co/docs/transformers/tokenizer_summary)BPE,WordPiece和SentencePiece实际上是如何不同的.
+- [Pennington、Socher、Manning（2014）：GloVe，用于词表示的全局向量（Global Vectors for Word Representation）](https://nlp.stanford.edu/pubs/glove.pdf)现在仍然是损失函数的最佳推导.
+- [Bojanowski 等（2017）：用子词信息丰富词向量（Enriching Word Vectors with Subword Information）](https://arxiv.org/abs/1607.04606)快文论文:
+- [Sennrich、Haddow、Birch（2016）：使用子词单元进行稀有词神经机器翻译（Neural Machine Translation of Rare Words with Subword Units）](https://arxiv.org/abs/1508.07909)将BPE引入现代NLP的论文.
+- [Hugging Face 分词器概览（Tokenizer summary）](https://huggingface.co/docs/transformers/tokenizer_summary)字段和句子的区别在实际应用中.

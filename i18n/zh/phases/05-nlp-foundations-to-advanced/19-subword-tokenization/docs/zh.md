@@ -1,49 +1,49 @@
-# 字母标记 BPE,WordPiece,单字体,句子Piece
+# 子词分词(子词标记化):BPE、WordPiece、单形码、句子片
 
-> 字符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符符
+> 字级分词器遇到未见词就失效,字符级分词器使序列长度暴增──子词分词器在两者之间折断,每个现代的LLM都依赖于它──
 
 **Type:** Learn
 **Languages:** Python
-**Prerequisites:** Phase 5 · 01 (Text Processing), Phase 5 · 04 (GloVe / FastText / Subword)
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 5 · 01（文本处理 Text Processing）、阶段 5 · 04（GloVe / FastText / 子词 Subword）
+**Time:** 约 60 分钟
 
-## 问题
+## 问题问题问题
 
-你的词汇有5万个词.一个用户输入"不可代码化".你的代码化器返回.`[UNK]`现在模型没有任何信号,更糟糕的是,您的文件中90个百分比的文件包含40个罕见的词,这意味着每文件中丢掉的信息是40个.
+词表包含5万个词,用户输入不可定制,分词器返回 `[UNK]`模型是没有任何关于这个词的信号. 更糟糕的是,语料库中90%的文档有40个罕见词,这意味着每个文档都丢失了40个比特信息.
 
-常见词语保持单个标记.罕见词语分解成有意义的部分:`untokenizable`其他`un`现在`token`现在`izable`训练数据涵盖了一切,因为任何字符串最终都是字节的序列.
+子词分词解决了这个问题.常见词保持为单个词元,罕见词分解为有意义的片段:`untokenizable`其他`un`,我知道.`token`,我知道.`izable`△训练数据可以覆盖一切,因为任何字符串最终都是字节序列.
 
-2026年每一个跨境LLM都使用三个算法 (BPE,UniGram,WordPiece) 运行,包裹在三个图书馆 (tiktoken,SentencePiece,HF Tokenizers) 中.
+2026年每一个前沿的LLM都采用BPE、单格式、WordPiece 三种算法之一,并封装在TikToken、SentencePiece、HF Tokenizers 三个库之一之一.
 
-## 概念
+## 概念:概念
 
-![BPE vs Unigram vs WordPiece, character-by-character](../assets/subword-tokenization.svg)
+![逐字符比较 BPE、Unigram 与 WordPiece](../assets/subword-tokenization.svg)
 
-**BPE (Byte-Pair Encoding).**开始一个字符级词汇. 计算每一个相邻的对. 融合最频繁的对 into a new token. 重复直到你达到目标词汇尺寸. 主导算法:GPT-2/3/4,Llama,Gemma,Qwen2,Mistral.
+**BPE（字节对编码，Byte-Pair Encoding）。**从字符级词表开始,统计每个相邻字符对,将最常见的对合并为新词元,重复直到达到目标词表大小──这是主流算法,GPT-2/3/4、Llama、Gemma、Qwen2 和 Mistral 均采用它──
 
-**Byte-level BPE.**虽然它是无码的,但它是无码的.`[UNK]`代币 任何字节序列编码.GPT-2使用了50,257个代币 (256字节+50,000合并+1个特殊).
+**字节级 BPE（Byte-Level BPE）。**算法相同,但作用于原始字节,即 256 个基础词元,而不是 Unicode 字符.`[UNK]`字元,因为任何字节序列都编码可编码――GPT-2 使用 50,257 个字元:256 个字节 + 50,000 次合并 + 1 个特殊词元――
 
-**Unigram.**开始一个巨大的词汇库. 赋予每个代币一个单数概率. 偶尔切割代币,其删除至少增加了体积日志概率. 推断可能:可以样本代币化 (通过子词规范化来增强数据). T5, mBART, ALBERT, XLNet, Gemma 使用.
+**Unigram（一元模型）。**从巨大的词表开始,给每个词赋予一个概率,代剪除这些移除后让语料库对数似增加最小的词.
 
-**WordPiece.**结合对,最大化了训练体的可能性,而不是原始频率.
+**WordPiece。**合并能够最大化训练语料似然的词对,而不是只看原始频率──BERT、DistilBERT 和 ELECTRA使用它──
 
-**SentencePiece vs tiktoken.**文本Piece是直接在原始的Unicode文本上训练语文库 (BPE或Unigram),编码白色空间为`▁`提克是OpenAI的快速*编码器*对待预先构建的词汇库;它不训练.
+**SentencePiece 与 tiktoken。**文文Piece 是直接在原始的 Unicode 文本上*训练*词表的库,支持BPE或 Unigram,将空格编码为`▁`△tiktoken 是 OpenAI 针对预建词表的快速编码器*,不负责训练──
 
-基本规则:
+经验规则:
 
-- **Training a new vocabulary:**语句Piece (多语言,没有预先代币化) 或HF代币化器.
-- **Fast inference against GPT vocab:**投资者:
-- **Both:**一本图书馆,培训+服务.
+- **训练新词表：**语句Piece(多语言、无需预分词) 或HF标记者──
+- **针对 GPT 词表快速推理：**果公司的公司
+- **两者都要：**们在此之前,
 
 ```figure
 bpe-merge
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:从零开始的BPE
+### 步骤1:从零实现BPE
 
-看到`code/main.py`循环:
+参见`code/main.py`△循环如下:
 
 ```python
 def train_bpe(corpus, num_merges):
@@ -62,9 +62,9 @@ def train_bpe(corpus, num_merges):
     return merges
 ```
 
-算法编码的三个事实.`</w>`标记词尾,所以"低" (后) 和"低" (前) 保持分别.频率权重使高频对得早. 合并列表是顺序的推理应用合并在训练顺序.
+算法体现了三个事实.`</w>`标记词尾,使作为后的低 与作为前的低 保持区别──频率加权让高频字符对更早胜出──合并列表有序,推理按训练顺序应用合并──
 
-### 步骤2:使用学习的合并编码
+### 步骤2:使用已学到的合并规则编码
 
 ```python
 def encode_bpe(word, merges):
@@ -79,9 +79,9 @@ def encode_bpe(word, merges):
     return symbols
 ```
 
-无的O  时代 (N 时代) 制作实现,HF 托克尼斯人使用与优先排列的并列排列搜索,运行在近线性时间.
+简单实现的复杂性是$O(n \cdot \lvert \text{merges} \rvert)$△生产实现 (标,HF标记) 使用合并优先级查询和优先队列,运行时间接近线性――
 
-### 步骤3:实践中的句子
+### 步骤3:SentencePiece 实践
 
 ```python
 import sentencepiece as spm
@@ -100,9 +100,9 @@ print(sp.encode("untokenizable", out_type=str))
 # ['▁un', 'token', 'izable']
 ```
 
-通知:不需要预先进行代币化,空间编码为 `▁`现在`character_coverage`控制如何保护和映射到`<unk>`现在,我们要去.
+注意:无需预分词,空格编码为 `▁`其他`character_coverage`控制保留罕见字符与映射到`<unk>`之间的取舍力度――
 
-### 步骤4:为OpenAI兼容的词汇的Tik Token
+### 步骤 4:使用TikTok 处理OpenAI 兼容词表
 
 ```python
 import tiktoken
@@ -111,76 +111,76 @@ print(enc.encode("untokenizable"))        # [127340, 101028]
 print(len(enc.encode("Hello, world!")))   # 4
 ```
 
-仅编码,快速 (结后台).与GPT-4/5代码化完全匹配,用于字节计数,成本估计,文本窗口预算.
+仅负责编码,Rust 后端带来高速度――其分词与GPT-4/5 精确匹配,可用于字节计数、成本估计和上下文窗口预算――
 
-## 陷在2026年仍存在
+## 现在还存在陷 (陷)
 
-- **Tokenizer drift.**标记识别不同,模型输出垃圾.查看`tokenizer.json`鱼在CI.
-- **Whitespace ambiguity.**您的位置: 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页 首页`add_special_tokens`其他`add_prefix_space`显然.
-- **Multilingual undertraining.**对于GPT-3.5的阿拉伯语,这个提示成本是5-10倍.
-- **Emoji splits.**检查点处理当预算背景.
+- **分词器漂移（Tokenizer Drift）。**在词表 A 上训练,却使用词表 B 部署.`tokenizer.json`哈希.
+- **空白歧义（Whitespace Ambiguity）。**语和语产生不同词元──始终显式指定`add_special_tokens`和 `add_prefix_space`,我知道.
+- **多语言训练不足（Multilingual Undertraining）。**在英语主导语料中产生的词表将非拉丁文字切成多于510倍的词元.
+- **表情符号拆分（Emoji Splits）。**单个表情符号可能占有5个词元.
 
-## 用它
+## 实际应用 (使用它)
 
-现在,我们要做什么?
+2026 年技术:
 
-| Situation | Pick |
+| 场景 | 选择 |
 |-----------|------|
-| Training a monolingual model from scratch | HF Tokenizers (BPE) |
-| Training a multilingual model | SentencePiece (Unigram, `character_coverage=0.9995`) |
-| Serving an OpenAI-compatible API | tiktoken (`o200k_base` for GPT-4+) |
-| Domain-specific vocab (code, math, protein) | Train custom BPE on domain corpus, merge with base vocab |
-| Edge inference, small model | Unigram (smaller vocabularies work better) |
+| 从零训练单语言模型 | HF Tokenizers（BPE） |
+| 训练多语言模型 | SentencePiece（Unigram，`character_coverage=0.9995`） |
+| 提供 OpenAI 兼容 API | tiktoken（GPT-4+ 使用 `o200k_base`） |
+| 领域专用词表（代码、数学、蛋白质） | 在领域语料上训练自定义 BPE，再与基础词表合并 |
+| 边缘推理、小模型 | Unigram（小词表表现更好） |
 
-词汇大小是扩展决定,而不是常数.粗略的论: <1B参数的32k, 1-10B的50-100k,多语言/边界的200k+.
+词表大小是规模决策,不是常数. 粗略经验:参数少于1B 用32k,110B 用50100k,多语言或前沿模型用200k以上.
 
-## 运送它
+## 交付成果(发送它)
 
-保存如`outputs/skill-bpe-vs-wordpiece.md`其他:
+保存为`outputs/skill-bpe-vs-wordpiece.md`其他:
 
 ```markdown
 ---
 name: tokenizer-picker
-description: Pick tokenizer algorithm, vocab size, library for a given corpus and deployment target.
+description: 根据给定语料库和部署目标，选择分词算法、词表大小与库。
 version: 1.0.0
 phase: 5
 lesson: 19
 tags: [nlp, tokenization]
 ---
 
-Given a corpus (size, languages, domain) and deployment target (training from scratch / fine-tuning / API-compatible inference), output:
+给定语料库（规模、语言、领域）和部署目标（从零训练 / 微调 / API 兼容推理），输出：
 
-1. Algorithm. BPE, Unigram, or WordPiece. One-sentence reason.
-2. Library. SentencePiece, HF Tokenizers, or tiktoken. Reason.
-3. Vocab size. Rounded to nearest 1k. Reason tied to model size and language coverage.
-4. Coverage settings. `character_coverage`, `byte_fallback`, special-token list.
-5. Validation plan. Average tokens-per-word on held-out set, OOV rate, compression ratio, round-trip decode equality.
+1. 算法（Algorithm）。BPE、Unigram 或 WordPiece，用一句话说明理由。
+2. 库（Library）。SentencePiece、HF Tokenizers 或 tiktoken，说明理由。
+3. 词表大小（Vocabulary Size）。四舍五入到最接近的 1k，结合模型大小和语言覆盖说明理由。
+4. 覆盖设置（Coverage Settings）。`character_coverage`、`byte_fallback`、特殊词元列表。
+5. 验证计划（Validation Plan）。留出集上平均每词词元数、OOV 比例、压缩率，以及编码解码往返的一致性。
 
-Refuse to train a character-coverage <0.995 tokenizer on corpora with rare-script content. Refuse to ship a vocab without a frozen `tokenizer.json` hash check in CI. Flag any monolingual tokenizer under 16k vocab as likely under-spec.
+对于含罕见书写系统内容的语料库，拒绝训练字符覆盖率低于 0.995 的分词器。没有在 CI 中检查冻结的 `tokenizer.json` 哈希，就拒绝上线词表。单语言分词器词表少于 16k 时，提示规格可能不足。
 ```
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**起500个合式BPE`code/main.py`如何将一个代币与一个代币相比产生?
-2. **Medium.**比较100个英语维基百科句子中的代币数量`cl100k_base`现在`o200k_base`报道每一个压缩比率.
-3. **Hard.**练习相同的体积,使用BPE,Unigram和WordPiece.在使用小情感分类器时,测量下游精度.选择是否将针移动超过1点F1?
+1. **简单。**在`code/main.py`编码三个留言词,有多少恰好产生1个词元,有多少超过1个词元?
+2. **中等。**在100个英语维基百科文章上,比较`cl100k_base`,我知道.`o200k_base`与自动训练的32k词表 SentencePiece BPE的词元数,报告各自的压缩率──
+3. **困难。**在同一语料上训练BPE、单形和WordPiece──将它们分别用于小型情感分类器,测量下游准确率──选择不同的算法将使F1 变化超过1点吗?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| BPE | Byte-Pair Encoding | Greedy merge of most-frequent character pairs until target vocab size hit. |
-| Byte-level BPE | No unknown tokens ever | BPE over raw 256 bytes; GPT-2 / Llama use this. |
-| Unigram | Probabilistic tokenizer | Prunes from a large candidate set using log-likelihood; used by T5, Gemma. |
-| SentencePiece | The whitespace one | Library that trains BPE/Unigram on raw text; space encoded as `▁`. |
-| tiktoken | The fast one | OpenAI's Rust-backed BPE encoder for pre-built vocabs. No training. |
-| Merge list | The magic numbers | Ordered list of `(a, b) → ab` merges; inference applies in order. |
-| Character coverage | How rare is too rare? | Fraction of characters in training corpus the tokenizer must cover; ~0.9995 typical. |
+| BPE | 字节对编码（Byte-Pair Encoding） | 贪心合并最常见字符对，直到达到目标词表大小。 |
+| 字节级 BPE（Byte-Level BPE） | 永远没有未知词元 | 在 256 个原始字节上执行 BPE；GPT-2 / Llama 使用它。 |
+| Unigram | 概率分词器（Probabilistic Tokenizer） | 使用对数似然从大型候选集合剪枝；T5、Gemma 使用它。 |
+| SentencePiece | 处理空白的那个 | 在原始文本上训练 BPE/Unigram 的库，空格编码为 `▁`。 |
+| tiktoken | 快的那个 | OpenAI 基于 Rust 的预建词表 BPE 编码器，不训练词表。 |
+| 合并列表（Merge List） | 神奇的数字 | 有序的 `(a, b) → ab` 合并列表，推理按顺序应用。 |
+| 字符覆盖率（Character Coverage） | 多罕见才算太罕见？ | 分词器必须覆盖的训练语料字符比例，典型值约为 0.9995。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Sennrich, Haddow, Birch (2015). Neural Machine Translation of Rare Words with Subword Units](https://arxiv.org/abs/1508.07909)BPE纸
-- [Kudo (2018). Subword Regularization with Unigram Language Model](https://arxiv.org/abs/1804.10959) 单机报纸
-- [Kudo, Richardson (2018). SentencePiece: A simple and language independent subword tokenizer](https://arxiv.org/abs/1808.06226)图书馆
-- [Hugging Face — Summary of the tokenizers](https://huggingface.co/docs/transformers/tokenizer_summary)简要的参考.
-- [OpenAI tiktoken repo](https://github.com/openai/tiktoken)厨房书 +编码列表.
+- [Sennrich、Haddow、Birch（2015）：使用子词单元进行罕见词神经机器翻译（Neural Machine Translation of Rare Words with Subword Units）](https://arxiv.org/abs/1508.07909)们的生活
+- [Kudo（2018）：基于一元语言模型的子词正则化（Subword Regularization with Unigram Language Model）](https://arxiv.org/abs/1804.10959)单字体论文:
+- [Kudo、Richardson（2018）：SentencePiece：简单且与语言无关的子词分词器（SentencePiece: A simple and language independent subword tokenizer）](https://arxiv.org/abs/1808.06226)介绍该库的论文
+- [Hugging Face：分词器概览（Summary of the Tokenizers）](https://huggingface.co/docs/transformers/tokenizer_summary)简明参考:
+- [OpenAI tiktoken 仓库](https://github.com/openai/tiktoken)编码列表:

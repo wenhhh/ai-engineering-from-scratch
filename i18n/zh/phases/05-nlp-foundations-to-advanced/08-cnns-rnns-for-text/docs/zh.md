@@ -1,43 +1,43 @@
-# 语文的CNN和RNN
+# 用于文本的CNN与RNN (CNN和RNN为文本)
 
-> 转变学会 n- 克,回复记忆,两者都被注意力取代,在有限的硬件上都很重要.
+> 卷积学习 n 元词组,循环保存记忆──都被注意取代,但在有限硬件上仍然有价值──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 3 · 11 (PyTorch Intro), Phase 5 · 03 (Word Embeddings), Phase 4 · 02 (Convolutions from Scratch)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 3 · 11（PyTorch 入门，PyTorch Intro），阶段 5 · 03（词嵌入，Word Embeddings），阶段 4 · 02（从零实现卷积，Convolutions from Scratch）
+**Time:** ~75 分钟
 
-## 问题
+## 问题问题问题
 
-基于这些类别的分类器无法辨别`dog bites man`其他`man bites dog`字序有时带来信号.
+TF-IDF 和 Word2Vec 生成忽略词序的平向量.`dog bites man`与`man bites dog`但词序有时正是信号所在.
 
-在变压器到达之前,两个建筑家族填补了这一差距.
+转变器出现在前,两类架构填补了这个空白.
 
-**Convolutional nets for text (TextCNN).**应用1D卷曲在文字嵌入序列上.宽度3的过器是一种可学习的三重符号探测器:它跨越三个词并输出分数. 堆积不同的宽度 (2, 3, 4, 5) 检测多尺度模式. 最大积分到一个固定尺寸的表示. 平坦,平行,快速.
+**文本卷积网络（TextCNN）。**对词嵌序列执行一维卷积――宽度为3的波器是可学习的三元词组检测器,覆盖三个词并输出一个分数――组合不同宽度的2、3、4、5)检测多维度模式,再通过最大池化(Max-pooling)得到定长表示――结构平、可并行、速度快──
 
-**Recurrent nets (RNN, LSTM, GRU).**处理代币一次,保持一个隐藏状态,将信息传递到前方.序列,存储器,灵活的输入长度.从2014年到2017年,主导序列建模,然后引起了关注.
+**循环网络（Recurrent nets，RNN、LSTM、GRU）。**每次处理一个词元,维护将信息向前传递的隐藏状态 (隐藏状态) ⋅按序列执行、有记忆、支持灵活输入长度──它们在2014至2017年主导序列建模,随后注意力 (注意力) 出现──
 
-这一课就建立了两者,然后给出了引起人们注意的失败的名字.
+课程中,我们将重述了哪些失败促成了注意力机制.
 
-## 概念
+## 概念:概念
 
-**TextCNN**代币被嵌入.`k`连续的缩将光滑到一个光器上`k`总体的最大聚合在该地图上选择最强的激活. 连接多个过器宽度的最大聚合输出. 输入到一个分类器头.
+**TextCNN**首先,我们需要一个词,一个词.`k`让波器在连续`k`元嵌入组上滑动,生成特征图 (Feature map) ⋅对特征图做全局最大池化,选择最强的激活──拼接多种波器宽度的池化输出,送入分类头 (Classifier head) ⋅
 
-过器是可以学习的n-gram. 极共聚是位置变异性的,所以"不好"在审查的开始或中期会引发相同的功能.三个过器宽度,每个过器都有100个,给你300个学习的n-gram探测器.训练是平行的;没有连续依赖.
+其有效性在于:波器就是可学习的 n 元词组──最大池化具有位置不变性,所以不好现在出现评论开头或中间,都会激活相同的特征──三种宽度、每种100个波器,便得到300个学习到的 n 元词组检测器──训练可并行,没有顺序依赖──
 
-**RNN.**每次都会有点`t`隐藏的状态`h_t = f(W * x_t + U * h_{t-1} + b)`分享`W`现在`U`现在`b`时间的隐藏状态.`T`为了分类,集合在`h_1 ... h_T`(最大,平均或最后).
+**循环神经网络（RNN）。**每个时间步骤`t`隐藏状态为`h_t = f(W * x_t + U * h_{t-1} + b)`◎跨时间共享`W`,我知道.`U`,我知道.`b`时间`T`隐藏状态是整个前的摘要.`h_1 ... h_T`化,可取最大值,平均值或最后状态.
 
-染性质的化物质在化.**LSTM**通过长序列稳定梯度, 通过 向的向, 通过向的向, 通过向的向, 通过向的向, 通过向的向, 通过向的向, 通过向的向, 通过向的向, 通过向的向, 通过向的向, 通过向的向, 通过向的向, 通过向的向, 向的向, 向的向, 向的向, 向的向, 向的向, 向的向,向的向,向的向,向的向,向的向,向的向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,向,,,,,,.**GRU**简化LSTM为两个门;具有较少参数的性能.
+升降率的变化问题.**长短期记忆网络（LSTM）**加入门控,决定忘记什么,储存什么,输出什么,使长序列梯度更稳定.**门控循环单元（GRU）**简化为两个门,参数较少,表现相近.
 
-**Bidirectional RNNs**运行一个RNN向前和另一个向后,连接隐藏状态.每个代币的表示可以看到左和右的文本.
+**双向 RNN（Bidirectional RNN）**正向运行一个RNN,反向运行另一个,再拼写隐藏状态――每个词元表示都能看到左右两侧上下文,这对标记任务至关重要――
 
 ```figure
 rnn-unroll
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:PyTorch中文字CNN
+### 步骤1:用PyTorch实现TextCNN(PyTorch中的TextCNN)
 
 ```python
 import torch
@@ -67,9 +67,9 @@ class TextCNN(nn.Module):
         return self.fc(self.dropout(h))
 ```
 
-其他`transpose(1, 2)`转型`[batch, seq_len, embed_dim]`为了`[batch, embed_dim, seq_len]`因为`nn.Conv1d`总量输出不论输入长度如何,均为固定尺寸.
+`transpose(1, 2)`将`[batch, seq_len, embed_dim]`变为`[batch, embed_dim, seq_len]`因为`nn.Conv1d`将中轴视为通道――池化输出大小固定,不随输入长度变化――
 
-### 步骤 2:LSTM分类器
+### 步骤 2:LSTM 分类器(LSTM分类器)
 
 ```python
 class LSTMClassifier(nn.Module):
@@ -88,11 +88,11 @@ class LSTMClassifier(nn.Module):
         return self.fc(self.dropout(pooled))
 ```
 
-为了分类,最大分组通常比取最后一个隐藏状态更好,因为长序列结束的信息往往占据了最后一个状态.
+在分类任务中,最大的集合通常只能获得最后隐藏状态,因为长序列末尾的信息往往主导最后状态.
 
-### 步骤3:消失梯度演示 (直觉)
+### 步骤3:梯度消失演示与直觉(消失梯度演示)
 
-简单的RNN没有门户不能学习长距离的依赖性.`A`任何一个序列中出现.`A`如果重量低于1,梯度会消失.如果超过1,它会爆炸.如果重量低于1,梯度会消失.如果超过1,它会爆炸.
+没有门控的普通RNN 无法学习长距离依赖.考虑一个玩具任务:预测词元`A`是否在序列中出现任何位置.`A`在位置1序列有100个词元,损失梯度就必须向后穿过99次循环权重乘法――权重小于1,梯度消失;大于1,则爆炸――
 
 ```python
 def vanishing_gradient_sim(seq_len, recurrent_weight=0.9):
@@ -105,23 +105,23 @@ def vanishing_gradient_sim(seq_len, recurrent_weight=0.9):
 # The gradient from step 100 to step 1 is effectively zero.
 ```
 
-机器将这个解决**cell state**通过网络运行的只有添加互动 (忘记门乘以其量度,但梯度仍然沿着"高速公路"流动).
+通过LSTM**细胞状态（Cell state）**解决它:细胞状态穿过网络,交互主要为加法――遗忘门会乘性缩小它,但梯度仍然可以沿着这个条快速通道传播――GRU使用更少参数做类似的事――两者都能在100+步序列上稳定训练――
 
-### 步骤4:为什么这仍然不够
+### 步骤4:为什么仍然不够(为什么这仍然不够)
 
-尽管有3个问题,但即使是LSTM仍然存在.
+尽管使用了LSTM,但仍然存在三个问题.
 
-1. **Sequential bottleneck.**训练一个RNN在长度1000的序列需要1000个连续前后步骤.不能在时间间平行化.
-2. **Fixed-size context vector in encoder-decoder setups.**解码器只能看到编码器的最后隐藏状态,压缩到整个输入.长入输入会丢失细节.第09课直接涵盖这一点.
-3. **Distant-dependency accuracy ceiling.**虽然LSTM比普通RNN更有效,但仍然在200多个步骤中难以传播特定信息.
+1. **顺序瓶颈（Sequential bottleneck）。**在长度1000的序列上训练RNN,需要1000个前向、反向步骤,无法跨时间并行──
+2. **编码器–解码器中的定长上下文向量（Fixed-size context vector）。**解码器只能看到编码器压缩整个输入后的最终隐藏状态,长输入会丢失细节.
+3. **远距离依赖的准确率上限（Distant-dependency accuracy ceiling）。**虽然LSTM 胜过普通RNN,但跨越200+步骤传递特定信息仍然困难.
 
-变形器完全放弃了复发性. 第10课是旋转.
+转型器完全消除循环. 第十课是转折点.
 
-## 用它
+## 实际应用 (使用它)
 
-皮托尔奇的`nn.LSTM`现在`nn.GRU`其他`nn.Conv1d`训练规范是标准的.
+皮托尔奇的`nn.LSTM`,我知道.`nn.GRU`和 `nn.Conv1d`已可用于生产,训练代码是常规写法.
 
-拥抱面孔船,预训练嵌入式,你插入作为输入层:
+拥抱面孔 提供可作为输入层接入的预训嵌入:
 
 ```python
 from transformers import AutoModel
@@ -146,56 +146,56 @@ class BertCNN(nn.Module):
         return self.fc(torch.cat(pooled, dim=1))
 ```
 
-需要使用时适合限制的清单.
+适应相应约束时使用的检查清单:
 
-- **Edge / on-device inference.**如果你的部署目标是手机,这是堆.
-- **Streaming / online classification.**对于实时输入文本,LSTM仍然获胜.
-- **Tiny models for baselines.**在CPU上训练一个TextCNN5分钟.
-- **Sequence labeling with limited data.**对于1k-10k标记句子,BiLSTM-CRF (课06) 仍然是一个生产级NER架构.
+- **边缘或设备端推理（Edge / on-device inference）。**配合全球嵌入式文字CNN 比变压器小10-100倍.
+- **流式或在线分类（Streaming / online classification）。**转变器则需要完整序列.
+- **小型基线模型（Tiny models for baselines）。**在新任务上,用CPU训练一个文字CNN.
+- **少数据序列标注（Sequence labeling with limited data）。**对于1k-10k条标注句子,BiLSTM-CRF第06课) 仍是生产级 NER 架构.
 
-其他一切都会被转变器所控制.
+其他情况都交给了变压器.
 
-## 运送它
+## 交付成果(发送它)
 
-保存如`outputs/prompt-text-encoder-picker.md`其他:
+保存为`outputs/prompt-text-encoder-picker.md`其他:
 
 ```markdown
 ---
 name: text-encoder-picker
-description: Pick a text encoder architecture for a given constraint set.
+description: 根据给定约束选择文本编码器（Text encoder）架构。
 phase: 5
 lesson: 08
 ---
 
-Given constraints (task, data volume, latency budget, deploy target, compute budget), output:
+根据约束（任务、数据量、延迟预算、部署目标、计算预算），输出：
 
-1. Encoder architecture: TextCNN, BiLSTM, BiLSTM-CRF, transformer fine-tune, or "use a pretrained transformer as a frozen encoder + small head".
-2. Embedding input: random init, GloVe / fastText frozen, or contextualized transformer embeddings.
-3. Training recipe in 5 lines: optimizer, learning rate, batch size, epochs, regularization.
-4. One monitoring signal. For RNN/CNN models: attention mechanism absence means they miss long-range deps; check per-length accuracy. For transformers: fine-tuning collapse if LR too high; check train loss.
+1. 编码器架构：TextCNN、BiLSTM、BiLSTM-CRF、Transformer 微调，或“预训练 Transformer 作为冻结编码器，加小型输出头”。
+2. 嵌入输入：随机初始化、冻结的 GloVe / fastText，或上下文化 Transformer 嵌入。
+3. 用 5 行给出训练方案：优化器、学习率、批次大小、训练轮数、正则化。
+4. 一个监控信号。对 RNN/CNN 模型，缺少注意力机制意味着会遗漏长距离依赖，应检查各序列长度的准确率。对 Transformer，学习率过高会导致微调崩溃，应检查训练损失。
 
-Refuse to recommend fine-tuning a transformer when data is under ~500 labeled examples without showing that a TextCNN / BiLSTM baseline has plateaued. Flag edge deployment as needing architecture-before-everything.
+标注样本少于约 500 个时，在未证明 TextCNN / BiLSTM 基线已进入平台期前，拒绝推荐微调 Transformer。指出边缘部署必须优先决定架构。
 ```
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**训练一个 TextCNN 在3类玩具数据集 (你发明数据). 检查过器宽度 (2, 3, 4) 超过平均F1的单个宽度 (3).
-2. **Medium.**实现LSTM分类器的最大池,中池和最后状态聚合. 在一个小数据集上进行比较; 文件聚合中获胜的,并假设为什么.
-3. **Hard.**建立一个BiLSTM-CRF NER标签 (组合课06和这项).在CoNLL-2003上训练.比较课06的CRF单独基线和BERT细调.报告训练时间,内存和F1.
+1. **简单。**在自建三分类玩具数据集上训练 文字CNN──验证波器宽度组合(2、3、4) 的平均 F1 优于单一宽度(3)。
+2. **中等。**为LSTM 分类器实现最大池化,平均值池化,平均积分,最后状态池化,在小数据集上比较,记录哪种胜出并推测原因.
+3. **困难。**结合第06课与本课,构建BiLSTM-CRF NER标记器,在CoNLL-2003上训练――与第06课的纯CRF基线及BERT微调比较,报告训练时间、内存和F1――
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| TextCNN | CNN for text | Stack of 1D convolutions over word embeddings with global max-pool. Kim (2014). |
-| RNN | Recurrent net | Hidden state updated at each time step: `h_t = f(W x_t + U h_{t-1})`. |
-| LSTM | Gated RNN | Adds input / forget / output gates + a cell state. Trains stably through long sequences. |
-| GRU | Simpler LSTM | Two gates instead of three. Similar accuracy, fewer parameters. |
-| Bidirectional | Both directions | Forward + backward RNN concatenated. Every token sees both sides of its context. |
-| Vanishing gradient | Training signal dies | Repeated multiplication by <1 weights in plain RNNs makes early-step gradients effectively zero. |
+| 文本卷积网络（TextCNN） | 文本用 CNN | 在词嵌入上组合一维卷积并做全局最大池化，Kim（2014）。 |
+| 循环神经网络（RNN） | 循环网络 | 每个时间步更新隐藏状态：`h_t = f(W x_t + U h_{t-1})`。 |
+| 长短期记忆网络（LSTM） | 门控 RNN | 加入输入门、遗忘门、输出门及细胞状态，能在长序列上稳定训练。 |
+| 门控循环单元（GRU） | 简化 LSTM | 使用两个门而不是三个，准确率相近，参数更少。 |
+| 双向（Bidirectional） | 两个方向 | 拼接正向与反向 RNN，每个词元都能看到两侧上下文。 |
+| 梯度消失（Vanishing gradient） | 训练信号消失 | 普通 RNN 中反复乘以小于 1 的权重，使早期步骤的梯度接近零。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Kim, Y. (2014). Convolutional Neural Networks for Sentence Classification](https://arxiv.org/abs/1408.5882)文章CNN报纸,八页,可读.
-- [Hochreiter, S. and Schmidhuber, J. (1997). Long Short-Term Memory](https://www.bioinf.jku.at/publications/older/2604.pdf) LSTM 论文,意外的清晰.
-- [Olah, C. (2015). Understanding LSTM Networks](https://colah.github.io/posts/2015-08-Understanding-LSTMs/)使LSTM可供所有人使用的图表.
+- [Kim, Y.（2014）：用于句子分类的卷积神经网络（Convolutional Neural Networks for Sentence Classification）](https://arxiv.org/abs/1408.5882)文章CNN论文,八页,易读.
+- [Hochreiter, S. 与 Schmidhuber, J.（1997）：长短期记忆（Long Short-Term Memory）](https://www.bioinf.jku.at/publications/older/2604.pdf)论文,讲解比预想清楚.
+- [Olah, C.（2015）：理解 LSTM 网络（Understanding LSTM Networks）](https://colah.github.io/posts/2015-08-Understanding-LSTMs/)让所有人都能理解.

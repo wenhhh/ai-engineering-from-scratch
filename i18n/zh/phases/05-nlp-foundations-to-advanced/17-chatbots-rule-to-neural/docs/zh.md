@@ -1,59 +1,59 @@
-# 聊天机器人 基于规则的到神经系统到法学执法代理
+# 聊天机器人:从规则到神经网络,再到LLM 智能体(聊天机器人 基于规则的到神经到LLM代理)
 
-> 卡罗里斯在一个小时内,他发现了一个不错的东西,然后他开始做了一些事情.
+> 通过" 互动互动"来解决上一代最严重的失败.
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 5 · 13 (Question Answering), Phase 5 · 14 (Information Retrieval)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 13（问答 Question Answering）、阶段 5 · 14（信息检索 Information Retrieval）
+**Time:** 约 75 分钟
 
-## 问题
+## 问题问题问题
 
-系统必须弄清楚他们想要什么,缺失什么信息,如何获取它,以及如何完成操作.然后用户说"等,如果我取消?"系统必须记住文本,切换任务,保存状态.
+用户说:想改签航班.系统必须弄清楚用户想做什么.缺少哪些信息.如何获取信息.以及如何完成操作.
 
-对于 ML 系统来说,对话很难.输入是无限的.输出必须在多个转折中保持一致.系统可能需要对世界产生影响 (改变飞行,充电卡).用户可以看到每一步错误.
+对于机器学习系统来说,对话很难.输入是开放式的,输出必须跨轮保持连续,系统也可能需要对现实世界采取行动,例如改变航班或扣款.
 
-聊天机器人架构已经通过四个范式进行了循环,每个范式都被引入,因为前一个太明显失败了.这堂课让它们顺序.2026年生产景观是最后两个混合物.
+机器架构经历了四种范式,每种新范式的出现都是由于上一种的失败太明显――本课程按顺序介绍它们――2026年生产环境主要混合使用最后两种――
 
-## 概念
+## 概念:概念
 
-![Chatbot evolution: rule-based → retrieval → neural → agent](../assets/chatbot.svg)
+![聊天机器人演进：规则 → 检索 → 神经网络 → 智能体](../assets/chatbot.svg)
 
-### 剧本写的半个世纪,1950-2001
+### 脚本主导的半个世纪,1950年至2001年
 
-首先,这个模式不持续五年.它持续了五十年.知道它的弧线是重要的,因为它中的每个系统都是相同的机器匹配输入,发出一个装响应,更新一个小状态,五十年的添加规则到那台机器从来没有产生了一般的情况.这天花板是为什么两到四个范式存在.
+第一个范式持续不仅是五年,而是五十年. 了解它的发展轨迹很重要,因为其中的每个系统都是相同的机器:匹配输入,输出预设响应,更新少量状态.
 
-**1950.**图灵通过提出一个操作替代方案来回避"机器能思考吗?" 如果一个询问者无法通过电话来区分机器与人,那么哲学问题就会被争论.
+**1950 年。**图灵提出一个可操作的替代问题:如果问者通过电传打字无法区分机器和人,哲学问题便失去了意义.
 
-**1956.**根据"人工智能"的假设,每个智能特征"原则上可以以如此精确的精度描述,以使一个机器可以模拟它".
+**1956 年。**达特斯的夏季研讨会提出了人工智能,其猜测是智能的每个特征可以根据原则进行精确描述,从而让机器模拟它. 提案计划在两个月内取得实质进展.
 
-**1966.**子在一步中建立了反思技巧:分解规则从输入中抽取碎片,重组规则回声回复它们作为问题.大约200个模式总数,零状态,零理解,用户无论如何都信任它.韦森巴姆在他的职业生涯的余分时间都惊于它需要多少机器.
+**1966 年。**伊丽莎实现了你将在步骤1中构建的反射技巧:分解规则从输入提取片段,重组规则将片段作为问题回应.
 
-**1972.**帕里在斯坦福大学建立了一个偏执的模型, 恐惧,愤怒和不信任的数值变量在每一个转折和门上更新, 脚本接下来开启, 在盲目的转录测试中,精神科医生将PARRY与人类患者分开. 它是人格调节的直接祖先, 作为三个浮动系统的系统提示. 同年,这两个机器人通过ARPANET互相指向:一个治疗师采访一个偏执状态机器的脚本,
+**1972 年。**斯坦福开发了帕里来模拟偏执,它补充了ELIZA 缺少部分:内部状态――恐惧,愤怒和不信任的数值变量每轮更新,并控制下一个触发哪个脚本,因此相同的输入会根据之前的对话产生不同的反应――在对话记录盲测中,精神科医生区分了帕里和真实患者的表现与随机猜测相当――它是角色条件控制的直接祖先,相当于使用三个点实现系统提示词――同年,两个机器人通过ARPANET 相互对话:治疗脚本访谈偏执状态机,构成网络上的第一个机器人间对话.
 
-**1995.**艾利斯用AIML来扩展ELIZA的配方,这是一个用于模式模板对的XML方言.大约有4万个手写类别,赢得了三个洛伯纳奖.它证明了基于规则的系统的扩展法:更多的规则买入覆盖,从来没有通用性.每个规则都是一个责任有人必须保持.
+**1995 年。**通过AIML,ALICE扩大了ELIZA配方的规模.AIML是用于模式与模板配对的XML方言.约4万个手写类型带来了三次洛伯纳奖冠军.它证明了规则系统的扩展规律:更多规则可以扩大覆盖面,但不能带来通用性.
 
-**2001.**智能儿童将该食谱放在3000万即时消息用户面前,并添加后端查询 天气,股票,电影时间 拼接到模板中.
+**2001 年。**智能儿童将这个配方带给3000万即时通讯用户,并加入后端查询,将天气,股票,电影场次等结果拼接到模板中.
 
-五十年,一个机制,一个规则的增加. 范式结束了,不是因为有人否认它,
+五十年来,同样的机制,不断增加的规则数量. 这种范式结束,不是因为有人证实了它,而是因为手写机的维护成本随着覆盖面线性增长,用户的预期随着周围看到的新产品的增长而结束.
 
 ```figure
 chatbot-lineage
 ```
 
-**Rule-based (ELIZA, AIML, DialogFlow).**手动编写的模式与用户输入匹配,产生响应.意图分类器向预定义的流程路由.填充机器收集所需信息.它在设计的狭窄范围内工作得很好.它立即失败.仍然在安全关键领域 (银行身份验证,航空公司预订) 里运输,在这些领域不容忍幻觉.
+**基于规则（Rule-Based：ELIZA、AIML、DialogFlow）。**手工编写的模式匹配用户输入和生成响应――意图分类器将请求路由到预定义流程,槽位填充状态机收集必要信息――在设计的狭窄范围内表现出色,一旦超出范围就会立即失败――它仍然用于无法容忍的安全关键领域,例如银行身份证和机票预订――
 
-**Retrieval-based.**采用常见问题类型的系统. 编码每一对 (发言,响应). 在运行时,编码用户的消息,并检索最近存储的响应. 想象Zendesk的经典"类似文章"功能. 处理比规则更好. 没有生成,所以没有幻觉.
+**基于检索（Retrieval-Based）。**类似于FAQ的系统,对每个组话语和响应进行编码. 运行时编码用户消息,检索最接近的已存储响应. 它可以被理解为Zendesk经典的类似文章功能.
 
-**Neural (seq2seq).**编码解码器训练在对话日志上.从零开始生成响应.流动但容易产生通用输出 ("我不知道") 和事实漂移.从来没有在主题上靠谱. Google,Facebook和微软在2016-2019年都有令人失望的聊天机器人.
+**神经网络（Neural，seq2seq）。**在对话日志上训练编码器解码器,从零生成回复,但很容易给出我不知道一类泛化回应,并偏离事实,无法稳定围绕主题──这正是谷歌,Facebook和微软在2016年2019年的聊天机器人对此令人失望的原因──
 
-**LLM agents.**语言模型包裹在一个循环中,它计划,调用工具,并验证结果.不是一个长时间提示的聊天机.一个代理循环:计划 →调用工具 →观察结果 →决定下一步.检索-第一地定位 (RAG) 阻止它幻觉.工具调用让它实际上做事情.这是2026年架构.
+**LLM 智能体（LLM Agents）。**将语言模型放在规划,工具调用和结果验证的循环中. 它并不是带着长提示词的聊天机器人,而是智能体循环:规划 → 调用工具 → 观察结果 → 决定下一步――检索优先依据关联:
 
-通过所有四个路线:基于规则的身份验证和破坏性行动,查询常见问题,神经生成自然表达,对模糊的开放式查询的LLM代理.
+通过"自定义"的方法,我们可以看到一个新的方法,即通过"自定义"的方法.
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:基于规则的模式匹配
+### 步骤1:基于规则的模式匹配 (图案匹配)
 
 ```python
 import re
@@ -81,11 +81,11 @@ def rule_based_respond(user_input):
     return "I don't understand."
 ```
 
-思考技巧 ("我感到悲伤" → "你为什么感到悲伤") 是1966年威森巴姆的常规心理治疗师演示.
+我感到难过 你为什么感到难过,就是Weizenbaum在1966年的经典心理治疗师演示,至今仍然有教学价值.
 
-### 步骤2:基于检索 (FAQ)
+### 步骤 2:基于检索(FAQ)
 
-这段插图需要`pip install sentence-transformers`火的火.`code/main.py`这一课使用了Stdlib Jaccard相似性,所以课程没有外部依赖.
+这一演示需要`pip install sentence-transformers`它们会引发火.`code/main.py`改用标准库实现的Jaccard相似度,因此课程可以不依赖外部库运行.
 
 ```python
 from sentence_transformers import SentenceTransformer
@@ -113,11 +113,11 @@ def faq_respond(user_input, threshold=0.5):
     return FAQ[best][1]
 ```
 
-如果最好的匹配不够近,请返回.`None`让系统升级.
+基于值的拒绝是关键设计选择.`None`交由系统升级处理
 
-### 步骤3:神经生成 (基线)
+### 步骤3:神经生成
 
-使用一个小的指示调节的编码器-解码器 (FLAN-T5) 或一个精细调节的对话模型. 产品本身无法使用2026年 (矛盾,非主题漂移,事实无稽之谈),但在混合系统内运输自然表达. 只有DialoGPT式解码器模型需要明确的转分区和EOS处理来产生一致的答案;一个FLAN-T5文本2文本管道作为教学例子是无机的.
+使用小指令微调编码器解码器(FLAN-T5),或经过微调的对话模型――2026年,它们单独使用无法满足生产要求,会出现矛盾,跑题和事实错误,但仍然作为混合系统中的自然措辞组件.
 
 ```python
 from transformers import pipeline
@@ -128,9 +128,9 @@ response = chatbot("Respond politely to: Hi there!", max_new_tokens=40)
 print(response[0]["generated_text"])
 ```
 
-### 步骤4:LLM代理循环
+### 步骤 4:LLM 智能体循环(代理循环)
 
-2026年生产形状:
+2026年生产环境中的形态:
 
 ```python
 def agent_loop(user_message, tools, llm, max_steps=5):
@@ -158,11 +158,11 @@ def agent_loop(user_message, tools, llm, max_steps=5):
     return "I could not complete the task in the step budget."
 ```
 
-工具是 LLM可以调用的可调用函数. LLM返回最终答案而不是工具调用时循环结束.步骤预算防止无限的循环在模糊任务.
+需要明确三点:工具是 LLM 可以调用的函数;当 LLM 返回最终答案而不是工具调用的时,循环终止;步骤预算可以防止含糊任务导致无限循环.
 
-实际生产增加了:检索-第一地 (在每次LLM电话之前注入相关文件),防护护 (不确认拒绝破坏性行动),可观察性 (每一步都记录),以及评估 (自动检查代理行为保持在规范状态).
+实际生产也将加入:检索优先依关联,在每次LLM调用前注入相关文档;防护规则,无确认则拒绝破坏性操作;可观测性,记录每一步;以及评估,自动检查智能体行为是否符合规范.
 
-### 步骤5:混合路由
+### 步骤 5:混合路由 (混合路由)
 
 ```python
 def hybrid_chat(user_input):
@@ -181,86 +181,86 @@ def is_destructive_action(text):
     return any(w in text.lower() for w in danger_words)
 ```
 
-模式:任何破坏性的决定性规则,用于装常见问题,用于其他所有的事情的LLM代理.
+模式是:破坏性操作使用确定性规则,预设FAQ使用检索,其余使用LLM智能体――这是2026年客服系统上线的方案――
 
-## 用它
+## 实际应用 (使用它)
 
-现在,我们要做什么?
+2026 年技术:
 
-| Use case | Architecture |
+| 用例 | 架构 |
 |---------|---------------|
-| Booking, payment, authentication | Rule-based state machines + slot filling |
-| Customer support FAQs | Retrieval over curated answers |
-| Open-ended help chat | LLM agent with RAG + tool calls |
-| Internal tools / IDE assistants | LLM agent with tool calls (search, read, write) |
-| Companion / character chatbots | Tuned LLM with persona system prompt, retrieval on knowledge |
+| 预订、支付、身份验证 | 规则状态机 + 槽位填充 |
+| 客服 FAQ | 检索经过整理的答案 |
+| 开放式帮助对话 | 采用 RAG + 工具调用的 LLM 智能体 |
+| 内部工具 / IDE 助手 | 具备搜索、读取、写入工具调用的 LLM 智能体 |
+| 陪伴 / 角色聊天机器人 | 使用角色系统提示词调优的 LLM，加上知识检索 |
 
-总是使用混合路由在生产中.没有一个架构都能处理每一个请求.路由层本身通常是一个小的意图分类器.
+生产环境始终采用混合路由.没有单一的架构能处理所有请求.路由层本身通常是小型的意图分类器.
 
-## 仍运输的故障模式
+## 生产中仍然存在的失败模式 (失模式仍然存在)
 
-- **Confident fabrication.**减轻:验证结果,记录工具的调用,永远不要让LLM声称没有成功的工具返回.
-- **Prompt injection.**用户插入了超过系统提示的文本.在OWASP LLM应用程序2025年10大排名中排名的LLM01.两种口味:直接注射 (贴在聊天中) 和间接注射 (隐藏在文件,电子邮件或工具输出中,代理阅读).
+- **自信地编造（Confident Fabrication）。**智能体声称完成实际未完成操作――缓解方法:验证结果、记录工具调用,没有成功的工具返回就不允许 LLM声称完成操作――
+- **提示注入（Prompt Injection）。**用户插入覆盖系统提示词的文本──在OWASP 2025年 LLM 应用十大风险中排名 LLM01──分为直接注入(粘贴到聊天中) 和间接注入(藏在智能体读取的文档、邮件或工具输出中)──
 
-  攻击率因情况而异. 在一般工具使用和编码基准中,测量成功率在边界模型中为0.5-8.5%. 特定高风险设置 (适应性攻击AI编码代理,脆弱的编排) 达到84%. 产品 CVE包括 EchoLeak (CVE-2025-32711, CVSS 9.3) 微软 365 副驾驶员中零点击数据泄露漏洞是由攻击者控制的电子邮件触发的.
+  攻击成功率随场景变化.在通用工具使用和编程基准中,前沿模型的实验成功率约为0.58.5%. 特定的风险配置,例如针对AI编程智能体自适应攻击或存在漏洞的编排方式,成功率曾达到约84%.
 
-  减轻措施:将用户输入视为整个循环中不值得信赖;在工具调用之前进行清洁;将工具输出从主提示中隔离;使用计划-验证-执行 (PVE) 模式,该模式首先计划,然后在执行之前验证每个行动与该计划相反 (这阻止工具结果注入新的未计划的行动);要求用户确认破坏性行动;对工具范围应用最小特权.
+  缓解方法:在整个循环中将用户输入视为不可信的;工具调用前进行清理;将工具输出与主提示词隔离;采用规划验证执行 (计划-验证-执行,PVE) 模式,智能体先规划,再将每个操作与计划核对后执行,阻止工具结果注入计划之外的新操作;破坏性操作要求确认;工具权限范围遵循最小权限原则.
 
-  没有大量的快速工程完全消除了这种风险. 需要外部运行时防护层 (LLM Guard,允许验证,语义异常检测).
-- **Scope creep.**减轻:狭窄工具合约;保持系统的焦点;增加对任务之外的率的评估.
-- **Infinite loops.**减轻:步骤预算,工具调用减倍,法师法官说"我们正在取得进展".
-- **Context window exhaustion.**缓解:总结较早的转折,通过相似性检索相关的过去转折,或使用长文本模型.
+  必须配备外部运行时的防御层,例如LLM卫队,允许列表校验和语义异常检测.
+- **范围蔓延（Scope Creep）。**工具返回旁支相关信息,导致智能体偏离任务――缓解方法:缩小工具契约,保持系统提示词聚焦,并添加跑题率评估――
+- **无限循环（Infinite Loops）。**智能体反复调用同一个工具――缓解方法:步骤预算、工具调用去重,以及通过LLM 裁判判断是否取得进展──
+- **上下文窗口耗尽（Context Window Exhaustion）。**长对话将最早的轮次挤出下文――缓解方法:摘要旧轮次、根据相似性检查相关历史轮次,或使用长上下文模型――
 
-## 运送它
+## 交付成果(发送它)
 
-保存如`outputs/skill-chatbot-architect.md`其他:
+保存为`outputs/skill-chatbot-architect.md`其他:
 
 ```markdown
 ---
 name: chatbot-architect
-description: Design a chatbot stack for a given use case.
+description: 为给定用例设计聊天机器人技术栈。
 version: 1.0.0
 phase: 5
 lesson: 17
 tags: [nlp, agents, chatbot]
 ---
 
-Given a product context (user need, compliance constraints, available tools, data volume), output:
+给定产品背景（用户需求、合规约束、可用工具、数据量），输出：
 
-1. Architecture. Rule-based, retrieval, neural, LLM agent, or hybrid (specify which paths go where).
-2. LLM choice if applicable. Name the model family (Claude, GPT-4, Llama-3.1, Mixtral). Match to tool-use quality and cost.
-3. Grounding strategy. RAG sources, retrieval method (see lesson 14), tool contracts.
-4. Evaluation plan. Task success rate, tool-call correctness, off-task rate, hallucination rate on held-out dialogs.
+1. 架构（Architecture）。规则、检索、神经网络、LLM 智能体或混合架构，说明各路径的去向。
+2. 适用时选择 LLM。指出模型系列（Claude、GPT-4、Llama-3.1、Mixtral），匹配工具使用质量和成本要求。
+3. 依据关联策略（Grounding Strategy）。RAG 数据源、检索方法（见第 14 课）、工具契约。
+4. 评估计划（Evaluation Plan）。在留出对话上评估任务成功率、工具调用正确率、跑题率和幻觉率。
 
-Refuse to recommend a pure-LLM agent for any destructive action (payments, account deletion, data modification) without a structured confirmation flow. Refuse to skip the prompt-injection audit if the agent has write access to anything.
+对于支付、账户删除、数据修改等破坏性操作，如果没有结构化确认流程，拒绝推荐纯 LLM 智能体。只要智能体对任何内容拥有写权限，就拒绝跳过提示注入审计。
 ```
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**执行上述基于规则的响应,为咖啡店订购机器人进行10个模式. 测试边缘情况:双订单,修改,取消,不明确的意图.
-2. **Medium.**构建一个混合FAQ+LLM回复. 50个包装FAQ输入用于SaaS产品,LLM回复与文件网站检索.测量100个真正的支持问题上的拒绝率和准确性.
-3. **Hard.**执行上述代理循环,使用三个工具 (搜索,阅读用户数据,发送电子邮件).运行50个测试场景的评估,包括即时注射尝试.报告出班率,失败任务率和任何注射成功.
+1. **简单。**实现上述规则响应,为咖啡店点单机器人编写10个模式――测试重复下单、修改、取消、意图不清等边界情况――
+2. **中等。**构建FAQ+LLM 回退的混合系统――为SaaS 产品准备 50条预设FAQ,LLM 回退时检索文档站点――在100个真实客户问题上测量拒绝率和准确率――
+3. **困难。**实现上述智能体循环,提供搜索,阅读用户数据,发送电子邮件 三种工具.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Intent | What the user wants | Categorical label (book_flight, reset_password). Routed to a handler. |
-| Slot | A piece of info | Parameter the bot needs (date, destination). Slot filling is the sequence of asks. |
-| RAG | Retrieval plus generation | Retrieve relevant docs, then ground the LLM's response. |
-| Tool call | Function invocation | LLM emits a structured call with name + args. Runtime executes, returns result. |
-| Agent loop | Plan, act, verify | Controller that runs LLM calls interleaved with tool calls until task complete. |
-| Prompt injection | User attacks prompt | Malicious input that tries to override the system prompt. |
+| 意图（Intent） | 用户想做什么 | 类别标签（book_flight、reset_password），被路由到处理器。 |
+| 槽位（Slot） | 一项信息 | 机器人需要的参数，例如日期、目的地。槽位填充是依次询问的过程。 |
+| RAG | 检索加生成 | 检索相关文档，再为 LLM 的响应提供依据。 |
+| 工具调用（Tool Call） | 函数调用 | LLM 输出包含名称和参数的结构化调用，运行时执行并返回结果。 |
+| 智能体循环（Agent Loop） | 规划、行动、验证 | 控制器交替运行 LLM 调用与工具调用，直到任务完成。 |
+| 提示注入（Prompt Injection） | 用户攻击提示词 | 试图覆盖系统提示词的恶意输入。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Turing (1950). Computing Machinery and Intelligence](https://academic.oup.com/mind/article/LIX/236/433/986238)使对话成为该领域的基准.
-- [Weizenbaum (1966). ELIZA — A Computer Program For the Study of Natural Language Communication](https://web.stanford.edu/class/cs124/p36-weizenabaum.pdf)基于规则的原始聊天机器人论文.
-- [Colby, Weber, Hilf (1971). Artificial Paranoia](https://doi.org/10.1016/0004-3702(71)巴里的影响变量架构,是第一台充满状态的聊天机器人.
-- [Thoppilan et al. (2022). LaMDA: Language Models for Dialog Applications](https://arxiv.org/abs/2201.08239)谷歌的晚期神经聊天机论文, 就在法学院代理人接管之前.
-- [Yao et al. (2022). ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629)是指指代理循环模式的文件.
-- [Anthropic's guide on building effective agents](https://www.anthropic.com/research/building-effective-agents) 2024年生产预测,仍在2026年保持.
-- [Greshake et al. (2023). Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection](https://arxiv.org/abs/2302.12173)即时注射纸.
-- [OWASP Top 10 for LLM Applications 2025 — LLM01 Prompt Injection](https://genai.owasp.org/llmrisk/llm01-prompt-injection/)使即时注射成为安全问题.
-- [AWS — Securing Amazon Bedrock Agents against Indirect Prompt Injections](https://aws.amazon.com/blogs/machine-learning/securing-amazon-bedrock-agents-a-guide-to-safeguarding-against-indirect-prompt-injections/)包括计划-验证-执行和用户确认流程在内的实用调整层防御.
-- [EchoLeak (CVE-2025-32711)](https://www.vectra.ai/topics/prompt-injection)可视的零点击数据泄漏CVE从间接提示注射. 为什么写入访问代理需要运行时间防御的参考案例.
+- [Turing（1950）：计算机器与智能（Computing Machinery and Intelligence）](https://academic.oup.com/mind/article/LIX/236/433/986238)论文:将对话建立为领域基准论文.
+- [Weizenbaum（1966）：ELIZA：研究自然语言交流的计算机程序（ELIZA — A Computer Program For the Study of Natural Language Communication）](https://web.stanford.edu/class/cs124/p36-weizenabaum.pdf)机器人论文:原始规则
+- [Colby、Weber、Hilf（1971）：人工偏执（Artificial Paranoia）](https://doi.org/10.1016/0004-3702(71)们的情绪变量架构,第一个有状态聊天机器人.
+- [Thoppilan 等（2022）：LaMDA：面向对话应用的语言模型（LaMDA: Language Models for Dialog Applications）](https://arxiv.org/abs/2201.08239)谷歌在LLM 智能体接管之前发表的后期神经聊天机器人论文.
+- [Yao 等（2022）：ReAct：协同语言模型的推理与行动（ReAct: Synergizing Reasoning and Acting in Language Models）](https://arxiv.org/abs/2210.03629)智能体循环模式命名论文
+- [Anthropic 的有效智能体构建指南](https://www.anthropic.com/research/building-effective-agents):2024 年的生产指南,2026 年仍适用.
+- [Greshake 等（2023）：非你所愿：利用间接提示注入攻破真实 LLM 集成应用（Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection）](https://arxiv.org/abs/2302.12173)提示注入论文
+- [OWASP 2025 年 LLM 应用十大风险：LLM01 提示注入](https://genai.owasp.org/llmrisk/llm01-prompt-injection/)列表首要安全问题.
+- [AWS：保护 Amazon Bedrock Agents 免受间接提示注入](https://aws.amazon.com/blogs/machine-learning/securing-amazon-bedrock-agents-a-guide-to-safeguarding-against-indirect-prompt-injections/)实用编排层防护,包括规划验证执行和用户确认流程.
+- [EchoLeak（CVE-2025-32711）](https://www.vectra.ai/topics/prompt-injection)间接提示注入导致零点击数据泄露的经典CVE,说明有写权的智能体为什么需要运行时防御.

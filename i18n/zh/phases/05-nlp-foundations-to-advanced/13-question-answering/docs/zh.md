@@ -1,41 +1,41 @@
-# 答案系统
+# 问答系统 (问答系统)
 
-> 现在,我们在研究中发现了一些技术,这些技术可以帮助我们理解这些技术.
+> 三类系统塑造了现代问答:抽取式寻找跨度,检查增强式以文档为基础,生成式产出答案――现代人工智能助手都融合了这三者――
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 11 (Machine Translation), Phase 5 · 10 (Attention Mechanism)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 11（机器翻译，Machine Translation），阶段 5 · 10（注意力机制，Attention Mechanism）
+**Time:** ~75 分钟
 
-## 问题
+## 问题问题问题
 
-用户输入"第一款iPhone什么时候发布?"并预计"2007年6月29日". 不是"果的历史很长,多样化. "不是"2007年"坐隔离,没有句子.
+用户输入首款iPhone何时上市?),期望得到2007年6月29日.
 
-在过去十年中,三种建筑主导了质量评估.
+过去十年有三类架构主导问答
 
-- **Extractive QA.**给出一个问题和一个已知含有答案的段落,在段落中找到答案跨度的开始和结尾指数.
-- **Open-domain QA.**现在,我们需要找到一个答案,然后提取一个答案.这是每一个RAG管道的基础.
-- **Generative / Closed-book QA.**语言模型从其参数内存中得到答案,没有检索,最快的推断,最不靠事实.
+- **抽取式问答（Extractive QA）。**给定问题及已知含答案的段落,找出段落中答案跨度的起点索引.
+- **开放域问答（Open-domain QA）。**提供段落,先检查相关段落,再提取或生成答案――这是当今每条RAG流水线的基础――
+- **生成式或闭卷问答（Generative / Closed-book QA）。**大语言模型从参数记忆 (参数记忆) 回答,不做检索――推理最快,事实可靠性最低――
 
-2026年的趋势是混合式的:检索最好的几段落,然后要求一个生成模型根据这些段落回答.这是RAG,课程14涵盖检索的一半.这个课程构建了QA的一半.
+2026 年的趋势是混合:检索最好的几个段落,再提示生成模型以依据作答.
 
-## 概念
+## 概念:概念
 
-![QA architectures: extractive, retrieval-augmented, generative](../assets/qa.svg)
+![问答架构：抽取式、检索增强式、生成式](../assets/qa.svg)
 
-**Extractive.**编码问题和通过与变压器 (BERT家族) 一起.训练两个头脑预测答案的开始和结束标志指数.损失是有效位置的交叉透.输出是通过的跨度.从来没有幻觉 (通过构建),从来处理问题,通过无法回答 (通过构建).
+**抽取式（Extractive）。**用BERT 家族变压器 联合编码问题与段落,训练两个头预测答案的开始和结束词元索引,损失是有效位置的交叉──输出是段落中的跨度──其构成决定它不会产生幻觉,也无法处理段落答不了的问题──
 
-**Retrieval-augmented (RAG).**首先,一个车找到顶部的...`k`读者 (抽取或生成) 使用这些段落生成答案. 复习器-读者分区允许每个段落独立训练和评估. 现代RAG经常在它们之间添加一个重排器.
+**检索增强式（Retrieval-augmented，RAG）。**分两阶段:检索器(检索器) 首先从语料库找出前`k`个段落,阅读器,阅读器,可以是抽取式或生成式,再使用这些段落产出答案.
 
-**Generative.**仅使用解码器的LLM (GPT,Claude,Llama) 根据学习的重量回答.没有检索步骤.在普通知识上非常出色,在罕见或最近的事实上非常灾难性.预训数据中的幻觉率与事实频率相反相相关.
+**生成式（Generative）。**仅解码器 LLM(GPT、Claude、Llama) 从学习权重回答,无检索步骤――常识表现出色,稀有或最新事实上则可能严重失误――幻觉率与事实中预训数据中出现频率负相关――
 
 ```figure
 qa-span
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:采集型质量测试,采用预训练模型
+### 步骤1:用预训练模型做抽取式问答(提取式QA与预训练模型)
 
 ```python
 from transformers import pipeline
@@ -56,9 +56,9 @@ print(answer)
 {'score': 0.98, 'start': 57, 'end': 70, 'answer': 'June 29, 2007'}
 ```
 
-`deepset/roberta-base-squad2`根据标准, 技术技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术的基础上, 技术`question-answering`管道返回最高得分的跨度,即使模型的零得分获胜. 它不会自动返回空答案.`handle_impossible_answer=True`输入到管道调用:只有当零分数超过每一个跨度分数时,管道才会返回空答.`score`无论如何,都会有.
+`deepset/roberta-base-squad2`在包含不可回答的问题中,SQuAD 2.0 上训练.默认情况下,即使模型空答案分数胜出,`question-answering`流水线仍返回最高分跨度,不会*自动返回空答案――要显然支持无答案,调用时传入 `handle_impossible_answer=True`只有空答案分数超过所有跨度分数,才返回空答案.`score`字段.
 
-### 步骤2:采集增强的管道 (图)
+### 步骤2:检索增强流水线示意(一个提取增强管道)
 
 ```python
 from sentence_transformers import SentenceTransformer
@@ -91,9 +91,9 @@ def answer(question):
 print(answer("When was the first iPhone released?"))
 ```
 
-密集检索器 (Sentence-BERT) 通过语义相似性找到相关段落.提取读者 (RoBERTa-SQuAD) 从组合的顶段中抽取答案跨度. 在小型体中工作.对于百万份文件体,使用FAISS或矢量数据库.
+这是两个阶段流水线――密检索器 (Dense retriever,Sentence-BERT) 按语义相似度寻找相关段落,抽取式阅读器 (RoBERTa-SquAD) 从拼音的最佳段落中提取答案跨度――适合小型语料;若有一百万文档,应使用 FAISS 或向量数据库――
 
-### 步骤3:使用RAG生成
+### 步骤3:结合RAG的生成(RAG的生成)
 
 ```python
 def rag_generate(question, llm):
@@ -108,90 +108,90 @@ Answer using only the context above. If the context does not contain the answer,
     return llm(prompt)
 ```
 
-提示模式是重要的.明确地告诉模型在文本中地并返回"我不知道"当文本不足时,与天真提示相比,幻觉率减少40-60%.更精密的模式增加了引用,信心分数和结构化提取.
+提示模式很重要――明确要求模型以给定下文为基础,信息不足时回答我不知道(我不知道),相比简单提示可降低 40-60%的幻觉率――更复杂的模式加入引用、置信分数和结构化提取――
 
-### 步骤4:反映现实世界的评估
+### 步骤 4:贴近现实评估 (反映现实世界的评估)
 
-SQuAD使用**Exact Match (EM)**其他**token-level F1**现在,我们要去.  EM是正常化后的严格匹配 (小字母,条纹分分,删除文章) 预测完全匹配或得分0. 预测和参考之间的代币重叠计算 F1 并给予部分信贷. 两种低信用表达式:"2007年6月29日"与"2007年6月29日"通常获得0EM (顺序中断正常化),但仍然从重叠的代币中获得大量F1.
+鱼使用**精确匹配（Exact Match，EM）**和**词元级 F1（Token-level F1）**△EM 在归结后严格匹配,步骤是转小写、去标点、去冠词,要么完全匹配,要么得零分。F1 根据预测与参考词元重叠计算,给予部分分数。两者都会低估释义改写:2007年6月29日与2007年6月29日通常是0,因为序列形式无法归结,但重叠词元仍然可以带来更高的F1。
 
-对于生产QA:
+生产问答应评估:
 
-- **Answer accuracy**(LLM或人类判断,因为指标不捕捉到语义等效).
-- **Citation accuracy.**引用的段落是否确实支持答案? 通过自动检查生成的引用和检索的段落之间的字符串匹配是无用的.
-- **Refusal calibration.**当答案不在检索的段落中时,系统是否正确地说"我不知道"?测量虚假的信任率.
-- **Retrieval recall.**在评估读者之前, 测量读者是否得到了正确的通道到上方`k`一位读者不能修复一个缺失的段落.
+- **答案准确率（Answer accuracy）。**由于指标无法捕捉语义等价.
+- **引用准确率（Citation accuracy）。**引用段落是否实际支持答案?可通过生成引用与检索段落之间的字符串匹配自动检查,做法简单――
+- **拒答校准（Refusal calibration）。**答案不在检索段落中时,系统能否正确说我不知道?测量错误自信率──
+- **检索召回率（Retrieval recall）。**评估阅读器前,先测检索器是否将正确段落纳入前 `k`个结果,阅读器无法弥补缺失段落.
 
 ### 拉加斯:2026年生产评估框架
 
-`RAGAS`它是针对RAG系统的专用设计,并是2026年发货默认的. 它具有四个维度,而不需要黄金参考:
+`RAGAS`专为RAG 系统设计,是2026年交付默认框架,无需标准参考即可对四个维度评分:
 
-- **Faithfulness.**根据NLI的含义来测量. 你的主要幻觉指标.
-- **Answer relevance.**通过从答案中产生假设问题并与真实问题进行比较来测量.
-- **Context precision.**检索的部分中,哪些部分实际上是相关的?
-- **Context recall.**检索集是否包含所有必要信息? 低回忆 = 读者无法成功.
+- **忠实性（Faithfulness）。**答案每项陈述是否来自检索上下文?基于自然语言推断的NLI含量衡量,是主要的幻觉指标.
+- **答案相关性（Answer relevance）。**答案是否回应问题?从答案中产生假想问题,再与实际问题比较.
+- **上下文精确率（Context precision）。**检索块中实际相关比例――低精确率意味着提示中噪音多――
+- **上下文召回率（Context recall）。**检查结果是否包含所有必要信息?低调回率意味着阅读器无法成功.
 
-无引用的评分让你在没有精选的黄金答案的情况下评估现场生产流量. 在开放式问题上,Layer LLM作为评审者,在准确匹配的指标是无用的.
+无参考评分让你无需整理标准答案,就能评估真实生产流量――对精确匹配无用的开放式问题,再叠加LLM评审 (LLM-as-judge)
 
-`pip install ragas`连接回收器+读器,每次查询得到4个 skalar,警告回归.
+`pip install ragas`查器和阅读器,每个查询得到四个标志,对退化警报.
 
-## 用它
+## 实际应用 (使用它)
 
-现在我们要去.
+2026 年技术:
 
-| Use case | Recommended |
+| 用例 | 推荐 |
 |---------|-------------|
-| Given passage, find answer span | `deepset/roberta-base-squad2` |
-| Over a fixed corpus, closed-book not acceptable | RAG: dense retriever + LLM reader |
-| Real-time over a document store | RAG with hybrid (BM25 + dense) retriever + reranker (lesson 14) |
-| Conversational QA (follow-up questions) | LLM with conversation history + RAG on each turn |
-| Highly factual, regulated domains | Extractive over an authoritative corpus; never generative alone |
+| 给定段落，寻找答案跨度 | `deepset/roberta-base-squad2` |
+| 固定语料库，不接受闭卷作答 | RAG：稠密检索器 + LLM 阅读器 |
+| 文档存储上的实时问答 | RAG 加混合检索器（BM25 + 稠密）与重排器，见第 14 课 |
+| 对话式问答，包含追问 | LLM 带对话历史，每轮结合 RAG |
+| 高事实性、受监管领域 | 从权威语料抽取，绝不单独使用生成式 |
 
-提取质量检查 (QA) 已经在2026年变得不流行了,因为RAG与LLM处理更多案件.它仍然在需要字面上引用的环境中运输:法律研究,监管合规,审计工具.
+由于结合LLM的RAG可以覆盖更多情况,因此2026年抽取式问答不再流行.
 
-## 运送它
+## 交付成果(发送它)
 
-保存如`outputs/skill-qa-architect.md`其他:
+保存为`outputs/skill-qa-architect.md`其他:
 
 ```markdown
 ---
 name: qa-architect
-description: Choose QA architecture, retrieval strategy, and evaluation plan.
+description: 选择问答（QA）架构、检索策略与评估计划。
 version: 1.0.0
 phase: 5
 lesson: 13
 tags: [nlp, qa, rag]
 ---
 
-Given requirements (corpus size, question type, factuality constraint, latency budget), output:
+根据需求（语料库规模、问题类型、事实性约束、延迟预算），输出：
 
-1. Architecture. Extractive, RAG with extractive reader, RAG with generative reader, or closed-book LLM. One-sentence reason.
-2. Retriever. None, BM25, dense (name the encoder), or hybrid.
-3. Reader. SQuAD-tuned model, LLM by name, or "domain-fine-tuned DistilBERT."
-4. Evaluation. EM + F1 for extractive benchmarks; answer accuracy + citation accuracy + refusal calibration for production. Name what you are measuring and how you are measuring it.
+1. 架构：抽取式、带抽取式阅读器的 RAG、带生成式阅读器的 RAG，或闭卷 LLM，用一句话说明原因。
+2. 检索器：无、BM25、稠密检索（给出编码器名称）或混合。
+3. 阅读器：SQuAD 微调模型、明确名称的 LLM，或“领域微调的 DistilBERT”。
+4. 评估：抽取式基准用 EM + F1；生产用答案准确率、引用准确率、拒答校准。说明测什么、如何测。
 
-Refuse closed-book LLM answers for regulatory or compliance-sensitive questions. Refuse any QA system without a retrieval-recall baseline (you cannot evaluate the reader without knowing the retriever surfaced the right passage). Flag questions that require multi-hop reasoning as needing specialized multi-hop retrievers like HotpotQA-trained systems.
+对监管或合规敏感问题，拒绝闭卷 LLM 回答。拒绝没有检索召回基线的 QA 系统，因为不知道检索器是否找到了正确段落，就无法评估阅读器。指出需要多跳推理（Multi-hop reasoning）的问题，应使用 HotpotQA 训练系统等专用多跳检索器。
 ```
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**设置SQuAD提取管道上 10 个维基百科段.手工 10 个问题.测量答案是多少次正确.如果段落和问题是清洁的,你应该看到 7-9 正确.
-2. **Medium.**添加拒绝分类器.当顶级检索分数低于门值时 (例如0.3 cosine),反复"我不知道"而不是打电话给读者.按一个被保留的集合调整门值.
-3. **Hard.**根据您选择的10,000份文件组建一个RAG管道. 通过RRF融合实现混合检索 (BM25+密集) (见14课). 测量混合步骤和没有的答案精度. 文件中哪些问题类型最受益.
+1. **简单。**在10个维基百科段落上建立了上述SQuAD 抽取流水线,手写10个问题,测量正确答案比例――若段落与问题质量良好,应有7-9个正确――
+2. **中等。**添加拒答分类器──最高检索分数低于值,例如余弦相似度0.3 时,返回我不知道,不调用阅读器──在留出集上调节值──
+3. **困难。**在自选10,000篇文档的语料库上构建RAG,实现BM25加密检查的混合检查,并使用倒数排名融合 (RRF) 组合,见第14课.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Extractive QA | Find the answer span | Predict start and end indices of the answer within a given passage. |
-| Open-domain QA | QA over a corpus | No given passage; must retrieve then answer. |
-| RAG | Retrieve then generate | Retrieval-augmented generation. Retriever + reader pipeline. |
-| SQuAD | Canonical benchmark | Stanford Question Answering Dataset. EM + F1 metrics. |
-| Hallucination | Made-up answer | Reader output not supported by retrieved context. |
-| Refusal calibration | Know when to shut up | System correctly says "I don't know" when unable to answer. |
+| 抽取式问答（Extractive QA） | 找答案跨度 | 预测给定段落内答案的起止索引。 |
+| 开放域问答（Open-domain QA） | 语料库上的问答 | 不给定段落，必须先检索再作答。 |
+| 检索增强生成（RAG） | 先检索再生成 | 检索增强生成，由检索器与阅读器组成流水线。 |
+| SQuAD | 经典基准 | Stanford 问答数据集（Stanford Question Answering Dataset），使用 EM + F1 指标。 |
+| 幻觉（Hallucination） | 编造答案 | 阅读器输出没有检索上下文支持。 |
+| 拒答校准（Refusal calibration） | 知道何时不作答 | 无法回答时，系统正确地说“我不知道”。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Rajpurkar et al. (2016). SQuAD: 100,000+ Questions for Machine Comprehension of Text](https://arxiv.org/abs/1606.05250)参考文件.
-- [Karpukhin et al. (2020). Dense Passage Retrieval for Open-Domain QA](https://arxiv.org/abs/2004.04906)DPR,是QA的常规密度检索器.
-- [Lewis et al. (2020). Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks](https://arxiv.org/abs/2005.11401)报纸称Rag.
-- [Gao et al. (2023). Retrieval-Augmented Generation for Large Language Models: A Survey](https://arxiv.org/abs/2312.10997)全面的RAG调查.
+- [Rajpurkar 等（2016）：SQuAD，用于文本机器理解的 100,000+ 个问题（100,000+ Questions for Machine Comprehension of Text）](https://arxiv.org/abs/1606.05250)基准论文:
+- [Karpukhin 等（2020）：开放域问答的稠密段落检索（Dense Passage Retrieval for Open-Domain QA）](https://arxiv.org/abs/2004.04906)密检索器.
+- [Lewis 等（2020）：知识密集型 NLP 任务的检索增强生成（Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks）](https://arxiv.org/abs/2005.11401)命名RAG 的论文──
+- [Gao 等（2023）：大语言模型的检索增强生成综述（Retrieval-Augmented Generation for Large Language Models: A Survey）](https://arxiv.org/abs/2312.10997)综述:全面的RAG

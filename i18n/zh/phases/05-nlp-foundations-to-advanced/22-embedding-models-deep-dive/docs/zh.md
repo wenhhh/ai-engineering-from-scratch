@@ -1,61 +1,61 @@
-# 嵌入模型 2026年深度潜水
+# 嵌入模型:2026年深入解析(嵌入模型  2026年深入潜水)
 
-> Word2Vec给你一个单词的向量.现代嵌入式模型给你一个单词的向量,跨语言,稀疏,密集和多向量视图,以适合你的索引.选择错误,你的RAG检索错误的东西.
+> Word2Vec 为每一个词提供向量.现代嵌入模型为每段提供跨语言向量,具有稀疏,密和多向量视角,并可调整大小以适应索引.
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 5 · 03 (Word2Vec), Phase 5 · 14 (Information Retrieval)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 03（Word2Vec）、阶段 5 · 14（信息检索 Information Retrieval）
+**Time:** 约 60 分钟
 
-## 问题
+## 问题问题问题
 
-您的RAG系统40%的时间检索错误的通道. 犯人很少是向量数据库或提示.
+你的RAG系统有40%的时间检查错误段落.问题很少出现在向量数据库或提示词中,而是在嵌入式模型中.
 
-2026年选择嵌入式意味着在五个轴中选择:
+需要考虑五个维度:
 
-1. **Dense vs sparse vs multi-vector.**通过一个向量,或者一个符号,或者一个稀有重量的词包.
-2. **Language coverage.**单语言的英语模型仍然在仅用英语任务上获胜.多语言的模型在混合体时获胜.
-3. **Context length.**实际有效容量通常是广告最大的60-70%.
-4. **Dimension budget.**在100万个向量时,存储成本为1300美元/月. 马特里奥斯卡切割削减4倍.
-5. **Open vs hosted.**开放权重意味着你控制了堆和数据. 托管意味着你交易控制的总是最新.
+1. **稠密、稀疏或多向量（Dense / Sparse / Multi-Vector）。**每段一个向量、每词元一个向量,或稀疏加权词袋──
+2. **语言覆盖（Language Coverage）。**在纯英语任务上,单语言英语模型仍然胜出;语料混合多种语言时,多语言模型胜出.
+3. **上下文长度（Context Length）。**实际有效容量通常仅为标称最大值的6070%.
+4. **维度预算（Dimension Budget）。**全精度的 3,072 个浮点数等于每向量 12 KB. 储存量 100M 个向量时,月费为 1,300 美元.
+5. **开放或托管（Open / Hosted）。**开放权重意味着掌握技术和数据,托管则使用控制权换取始终使用最新模型
 
-这一课中,我们给出了这些交易的名字,以便你能根据证据来选择,而不是上个季度的流行.
+本课程说明了这些权衡,让你基于证据的选择,而不是跟随上个季度的流行方案.
 
-## 概念
+## 概念:概念
 
-![Dense, sparse, and multi-vector embeddings](../assets/embedding-modes.svg)
+![稠密、稀疏与多向量嵌入](../assets/embedding-modes.svg)
 
-**Dense embeddings.**每个通道的向量 (通常是384-3,072维度).宇宙相似性按语义近距离排列通道.`text-embedding-3-large`,BGE-M3密集模式,旅行-3.默认选择.
+**稠密嵌入（Dense Embeddings）。**每段向量,通常为3843,072维──余弦相似度按语义接近段落排序──代表包括OpenAI`text-embedding-3-large`密模式和旅行-3,是默认选择.
 
-**Sparse embeddings.**变压器预测每个词汇代号的重量,然后将大部分的重量计算为零.结果是尺寸的稀疏向量.捕获词汇匹配 (如BM25),但具有学习的术语重量.
+**稀疏嵌入（Sparse Embeddings）。**变换器 为词表中每个词的预测权重,再将大部分置零,得到大小为 词的稀疏向量.
 
-**Multi-vector (late interaction).**博电子游戏平台, 博电子游戏平台, 博电子游戏平台, 博电子游戏平台, 博电子游戏平台, 博电子游戏平台, 博电子游戏平台, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏, 博电子游戏
+**多向量（Multi-Vector，后期交互 Late Interaction）。**例如,ColBERTv2、Jina-ColBERT,每个词元一个向量──使用MaxSim 评分:为每个查询词元找到最相似的文档词元,再对分数求和和──存储和评分更昂贵,但在长查询和领域专用语料上有更大的优势──
 
-**BGE-M3: all three at once.**单个模型同时输出密度,稀少和多向量表示.每个可以独立查询;通过权重数量结合.当你想要从一个检查点灵活性时,2026年默认.
+**BGE-M3：同时提供三者。**单个模型同时输出密、稀疏和多向量表示──各自可独立查询,再通过加权求和融合分数──2026年,希望一个检查点提供灵活性时,它是默认选择──
 
-**Matryoshka Representation Learning.**训练为这样,向量的第一个N维度形成一个有用的独立嵌入.将 1,536 个dim 向量缩小到 256 个dim,并为 6 个存储节省付出 ~ 1% 的精度.支持 OpenAI 文本-3,Cohere v4, Voyage-4,Jina v5,Gemini Embedding 2,Nomic v1.5+.
+**套娃表示学习（Matryoshka Representation Learning）。**训练使向量前 N 个维度能够独立构成有用的嵌入.将 1,536 维截至 256 维,只需支付约 1% 的准确率,就能节省 6 倍的存储.
 
-### 马特伯排名榜单讲述了部分故事
+### 排行榜只反映部分情况
 
-马西维文字嵌入基准:2022年发布时,在8个任务类型中实现了56项任务,在MTEB v2中扩展到100多项任务.2026年初,Gemini Embedding 2将达到67.71 MTEB-R的顶级检索.Cohere Embed-v4将带来一般 (65.2 MTEB).BGE-M3将带来开放权重多语言 (63.0).
+大规模文本嵌入基准(大规模文本嵌入基准) 在2022年发布时包含8类任务中56个任务,MTEB v2 扩大到100多个.
 
-### 三层格式
+### 三层模式 (三层模式)
 
-| Use case | Pattern |
+| 用例 | 模式 |
 |----------|---------|
-| Fast first-pass | Dense bi-encoder (BGE-M3, text-3-small) |
-| Recall boost | Sparse (SPLADE, BGE-M3 sparse) + RRF fuse |
-| Precision on top-50 | Multi-vector (ColBERTv2) or cross-encoder reranker |
+| 快速首轮检索 | 稠密双编码器（BGE-M3、text-3-small） |
+| 提升召回 | 稀疏检索（SPLADE、BGE-M3 稀疏模式）+ RRF 融合 |
+| 提高前 50 项精度 | 多向量（ColBERTv2）或交叉编码器重排序器 |
 
-许多生产堆都使用了三种.
+多数生产技术同时使用三者──
 
 ```figure
 gx-matryoshka
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:基线 加载文本-BERT的密集嵌入
+### 步骤1:基线,使用Sentence-BERT 生成密嵌入
 
 ```python
 from sentence_transformers import SentenceTransformer
@@ -75,9 +75,9 @@ scores = emb @ q_emb
 print(sorted(enumerate(scores), key=lambda x: -x[1]))
 ```
 
-`normalize_embeddings=True`总是设置它.
+`normalize_embeddings=True`让点积等于余弦相似度──始终设置它──
 
-### 步骤2: 马特里奥斯卡切割
+### 步骤2: 子 截断(断)
 
 ```python
 def truncate(vectors, dim):
@@ -88,9 +88,9 @@ emb_256 = truncate(emb, 256)
 emb_128 = truncate(emb, 128)
 ```
 
-经过切割后重新正常化. Nomic v1.5, OpenAI text-3,和 Voyage-4 训练,因此在前几级别中,这种模式是无损的.非马特里奥斯卡模型 (原始的句子-BERT) 在切割时会大幅降低.
+截断后重新归归化――Nomic v1.5、OpenAI文本-3 和 Voyage-4 的训练让前几层级的截断无损――未采用了马特里奥斯卡的模型,例如原始句子-BERT,截断后效果会急剧下降――
 
-### 步骤3:BGE-M3多功能
+### 步骤3:BGE-M3 的多功能性(多功能性)
 
 ```python
 from FlagEmbedding import BGEM3FlagModel
@@ -108,7 +108,7 @@ output = model.encode(
 # output["colbert_vecs"]:  list of (n_tokens, 1024) arrays
 ```
 
-两个指数,一个推断号码.
+三个索引,一次推理调用,分数融合如下:
 
 ```python
 dense_score = ... # cosine over dense_vecs
@@ -117,9 +117,9 @@ colbert_score = model.colbert_score(q_col, d_col)
 final = 0.4 * dense_score + 0.2 * sparse_score + 0.4 * colbert_score
 ```
 
-调整你的权重.
+在自己的领域调优权重.
 
-### 步骤4: MTEB 评估一个定制任务
+### 步骤4:在自定义任务上进行MTEB评估
 
 ```python
 from mteb import MTEB
@@ -129,84 +129,84 @@ evaluation = MTEB(tasks=tasks)
 results = evaluation.run(encoder, output_folder="./mteb-results")
 ```
 
-运行你的候选模型在一个*代表性*子集. 不要只相信排名榜单排名你的域名是重要的.
+在*具有代表性*的子集上运行候选模型――不要只相信排名名次,你的领域很重要――
 
-### 步骤5:从零开始手动滚动的子
+### 步骤5:从零手工实现余弦相似度
 
-看到`code/main.py`.平均哈希技嵌入式 (仅仅在stdlib).与变压器嵌入式不竞争,但显示形状:代币化 →向量 →正常化 →点产品.
+参见`code/main.py`△使用仅依赖标准库的平均哈希技巧 (Hashing Trick) 嵌入──它无法与变压器 嵌入竞争,但显示流程:分词 → 向量 → 归结 → 点积──
 
-## 陷
+## 陷(陷)
 
-- **Same model for query and doc.**一些模型 (Voyage,Jina-ColBERT) 使用不对称编码查询和文档通过不同的路径.
-- **Missing prefix.** `bge-*`模型需要`"Represent this sentence for searching relevant passages: "`如果忘记了,就会有3-5点的回忆差距.
-- **Over-trimming Matryoshka.**根据你的评估设置验证.
-- **Context truncation.**大多数模型默默地缩小输入,超过其最大长度.长档需要缩小 (见23课).
-- **Ignoring latency tail.** MTEB 评分隐藏了p99延迟. 600M 模型可能比 335M 模型超过 2 分,但每次查询成本 3 倍多.
+- **查询与文档使用同一模型。**某些模型,例如 Voyage、Jina-ColBERT,采用非对称编码,查询和文档经过不同路径──始终检查模型卡──
+- **缺少前缀（Missing Prefix）。**`bge-*`模型要求在查询前加上`"Represent this sentence for searching relevant passages: "`忘记会导致召回率差距35点.
+- **Matryoshka 截断过度。**其他方面,应在自己的评估集上验证.
+- **上下文截断（Context Truncation）。**多数模型会静静切断超过最大长度的输入.长文档需要分块,见第23课.
+- **忽视延迟长尾（Latency Tail）。**模型可能比335M模型高2点,但每次查询成本高3倍.
 
-## 用它
+## 实际应用 (使用它)
 
-现在,我们要做什么?
+2026 年技术:
 
-| Situation | Pick |
+| 场景 | 选择 |
 |-----------|------|
-| English-only, fast, API | `text-embedding-3-large` or `voyage-3-large` |
-| Open-weight, English | `BAAI/bge-large-en-v1.5` |
-| Open-weight, multilingual | `BAAI/bge-m3` or `Qwen3-Embedding-8B` |
-| Long context (32k+) | Voyage-3-large, Cohere embed-v4, Qwen3-Embedding-8B |
-| CPU-only deployment | Nomic Embed v2 (137M params, MoE) |
-| Storage-constrained | Matryoshka-truncated + int8 quantization |
-| Keyword-heavy queries | Add SPLADE sparse, RRF-fuse with dense |
+| 纯英语、快速、API | `text-embedding-3-large` 或 `voyage-3-large` |
+| 开放权重、英语 | `BAAI/bge-large-en-v1.5` |
+| 开放权重、多语言 | `BAAI/bge-m3` 或 `Qwen3-Embedding-8B` |
+| 长上下文（32k 以上） | Voyage-3-large、Cohere embed-v4、Qwen3-Embedding-8B |
+| 仅 CPU 部署 | Nomic Embed v2（137M 参数，MoE） |
+| 存储受限 | Matryoshka 截断 + int8 量化 |
+| 关键词密集查询 | 添加 SPLADE 稀疏检索，通过 RRF 与稠密检索融合 |
 
-2026模式:从BGE-M3或文本-3大开始,在您的域名上评估MTEB,如果域名特定模型赢得超过3分,则更换.
+2026 年的模式:从BGE-M3或文本-3大开始,使用MTEB在自己的领域进行评估;如果领域专业模型胜出超过3点,再替换.
 
-## 运送它
+## 交付成果(发送它)
 
-保存如`outputs/skill-embedding-picker.md`其他:
+保存为`outputs/skill-embedding-picker.md`其他:
 
 ```markdown
 ---
 name: embedding-picker
-description: Pick embedding model, dimension, and retrieval mode for a given corpus and deployment.
+description: 根据给定语料库和部署环境选择嵌入模型、维度与检索模式。
 version: 1.0.0
 phase: 5
 lesson: 22
 tags: [nlp, embeddings, retrieval]
 ---
 
-Given a corpus (size, languages, domain, avg length), deployment target (cloud / edge / on-prem), latency budget, and storage budget, output:
+给定语料库（规模、语言、领域、平均长度）、部署目标（云 / 边缘 / 本地机房）、延迟预算和存储预算，输出：
 
-1. Model. Named checkpoint or API. One-sentence reason.
-2. Dimension. Full / Matryoshka-truncated / int8-quantized. Reason tied to storage budget.
-3. Mode. Dense / sparse / multi-vector / hybrid. Reason.
-4. Query prefix / template if required by the model card.
-5. Evaluation plan. MTEB tasks relevant to domain + held-out domain eval with nDCG@10.
+1. 模型（Model）。具体检查点或 API，用一句话说明理由。
+2. 维度（Dimension）。完整维度、Matryoshka 截断或 int8 量化，结合存储预算说明理由。
+3. 模式（Mode）。稠密、稀疏、多向量或混合，说明理由。
+4. 若模型卡要求，给出查询前缀或模板。
+5. 评估计划（Evaluation Plan）。与领域相关的 MTEB 任务，加上使用 nDCG@10 的领域留出评估。
 
-Refuse recommendations that truncate Matryoshka to <64 dims without domain validation. Refuse ColBERTv2 for corpora under 10k passages (overhead not justified). Flag long-document corpora (>8k tokens) routed to models with 512-token windows.
+未经领域验证，拒绝推荐将 Matryoshka 截断到少于 64 维。语料不足 10k 个段落时拒绝 ColBERTv2，因为额外开销不合理。对将超过 8k 词元的长文档语料送入 512 词元窗口模型的方案提出警示。
 ```
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**编码100个句子`bge-small-en-v1.5`在全 (384),然后在Matryoshka 128.
-2. **Medium.**根据您的域名的500个段落,比较BGE-M3密度,稀疏和Colbert. 哪个在回忆@10中获胜?
-3. **Hard.**在两个顶级域名任务中运行MTEB的三个候选模型. 报告MTEB的分数,100个查询批量上的p99延迟,以及1万美元的查询. 选择Pareto最佳的.
+1. **简单。**用`bge-small-en-v1.5`在10个查询中,测量MRR下降.
+2. **中等。**您的领域的500个段落比较BGE-M3的密度,稀疏和高尔伯特模式.
+3. **困难。**在您的两个最重要的领域任务中,对三个候选模型运行MTEB――报告MTEB 分数、100次查询批次的99个延迟,以及每100万次查询的美元成本,选择帕累托最优的利优化方案――
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Dense embedding | The vector | One fixed-size vector per text. Cosine similarity for ranking. |
-| Sparse embedding | Learned BM25 | One weight per vocab token; mostly zeros; trained end-to-end. |
-| Multi-vector | ColBERT-style | One vector per token; MaxSim scoring; bigger index, better recall. |
-| Matryoshka | Russian doll trick | First N dims are a valid smaller embedding on their own. |
-| MTEB | The benchmark | Massive Text Embedding Benchmark — 56 tasks at launch, 100+ in v2. |
-| BEIR | The retrieval benchmark | 18 zero-shot retrieval tasks; often cited for cross-domain robustness. |
-| Asymmetric encoding | Query ≠ doc path | Model uses different projections for queries and documents. |
+| 稠密嵌入（Dense Embedding） | 那个向量 | 每段文本一个固定大小向量，使用余弦相似度排序。 |
+| 稀疏嵌入（Sparse Embedding） | 学习型 BM25 | 每个词表词元一个权重，大多为零，端到端训练。 |
+| 多向量（Multi-Vector） | ColBERT 风格 | 每词元一个向量，MaxSim 评分，索引更大，召回更好。 |
+| Matryoshka | 俄罗斯套娃技巧 | 前 N 维本身就是有效的较小嵌入。 |
+| MTEB | 那个基准 | 大规模文本嵌入基准，发布时 56 个任务，v2 超过 100 个。 |
+| BEIR | 检索基准 | 18 个零样本检索任务，常用于说明跨领域鲁棒性。 |
+| 非对称编码（Asymmetric Encoding） | 查询路径 ≠ 文档路径 | 模型对查询和文档使用不同投影。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Reimers, Gurevych (2019). Sentence-BERT](https://arxiv.org/abs/1908.10084)双码码纸.
-- [Muennighoff et al. (2022). MTEB: Massive Text Embedding Benchmark](https://arxiv.org/abs/2210.07316)排名表纸
-- [Chen et al. (2024). BGE-M3: Multi-lingual, Multi-functionality, Multi-granularity](https://arxiv.org/abs/2402.03216)统一三模式模型.
-- [Kusupati et al. (2022). Matryoshka Representation Learning](https://arxiv.org/abs/2205.13147) 维度梯子培训目标.
-- [Santhanam et al. (2022). ColBERTv2: Effective and Efficient Retrieval via Lightweight Late Interaction](https://arxiv.org/abs/2112.01488)生产中迟到的相互作用.
-- [MTEB leaderboard on Hugging Face](https://huggingface.co/spaces/mteb/leaderboard)现场排名.
+- [Reimers、Gurevych（2019）：Sentence-BERT](https://arxiv.org/abs/1908.10084)编码器论文:
+- [Muennighoff 等（2022）：MTEB：大规模文本嵌入基准（Massive Text Embedding Benchmark）](https://arxiv.org/abs/2210.07316)排行榜论文
+- [Chen 等（2024）：BGE-M3：多语言、多功能、多粒度（Multi-lingual, Multi-functionality, Multi-granularity）](https://arxiv.org/abs/2402.03216)统一三模式模型――
+- [Kusupati 等（2022）：套娃表示学习（Matryoshka Representation Learning）](https://arxiv.org/abs/2205.13147)维度阶梯训练目标.
+- [Santhanam 等（2022）：ColBERTv2：通过轻量后期交互实现有效且高效的检索（Effective and Efficient Retrieval via Lightweight Late Interaction）](https://arxiv.org/abs/2112.01488)产业中后期交互――
+- [Hugging Face 上的 MTEB 排行榜](https://huggingface.co/spaces/mteb/leaderboard)现在,我在做什么?
