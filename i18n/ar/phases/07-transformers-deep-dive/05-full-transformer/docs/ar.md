@@ -1,104 +1,104 @@
-# المحول الكامل  مرموز + مرموز
+# 完整 المحول:编码器与解码器(المحول الكامل  مرموز + مرموز)
 
-> الانتباه هو النجم. كل شيء آخر  بقايا، التطبيع، التغذية، الانتباه المتقاطع  هو الرفف الذي يسمح لك بتجميعها بعمق.
+> الانتباه هو الجزء الرئيسي.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 7 · 02 (Self-Attention), Phase 7 · 03 (Multi-Head Attention), Phase 7 · 04 (Positional Encoding)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 7 · 02（自注意力），阶段 7 · 03（多头注意力），阶段 7 · 04（位置编码）
+**Time:** ~75 分钟
 
-## المشكلة
+## مشكلة (المشكلة)
 
-طبقة انتباه واحدة هي مستخرج ميزة ، وليس نموذج. واحد من المتمولات في كل طبقة ليس قدرة كافية للغة. تحتاج إلى عمق  وقطع عمق دون الأنابيب الصحيحة.
+                                                                                                                                                                                                                                                              
 
-أُحتوي ورقة فاسواني 2017 على ست قرارات تصميم حولت طبقة من الاهتمام إلى كتلة قابلة للتجميع. يتلقى كل محول منذ  إكودر فقط (BERT) ، و decoder فقط (GPT) ، و encoder-decoder (T5)  نفس العظم. في عام 2026 تمت إصلاح الكتل (RMSNorm ، SwiGLU ، pre-norm ، RoPE) ولكن العظم هو نفسه.
+في عام 2017، دمج مقال Vaswani ستة قرارات تصميم، ستحول طبقة الاهتمام إلى وحدات قابلة للتراكم. بعد ذلك، جميع Transformer، سواء كان فقط编码器 ((BERT) ✓ فقط解码器 ((GPT) أو编码器解码器 ((T5), كلها تتبع نفس الهيكل.
 
-هذه الدروس هي العظم. الدروس التالية تخصيصه  06 للكودرات، 07 للكودرات، 08 للكودرات-الديكودرات.
+هذا الدرس يتحدث عن هذا الهيكل.
 
-## المفهوم
+## مفهوم (المفهوم)
 
-![Encoder and decoder block internals, wired](../assets/full-transformer.svg)
+![编码器与解码器模块内部及连接方式](../assets/full-transformer.svg)
 
-### القطع الستة
+### 六个组成部分 (القطع الست)
 
-1. **Embedding + positional signal.**الوهم → المتجهات. وضعية حقن عن طريق RoPE (حديث) أو السينوسيدل (كلاسيكي).
-2. **Self-attention.**كل موقف يُعتني بالآخر مغرم في مُشفرات
-3. **Feed-forward network (FFN).**الموضع من حيث الطبقة الثنائية من المعدات: `W_2 · activation(W_1 · x)`نسبة التوسع 4× حسب الاختيار
-4. **Residual connection.** `x + sublayer(x)`بدون هذا، تتلاشى التدرج بعد حوالي 6 طبقات
-5. **Layer normalization.** `LayerNorm`أو`RMSNorm`يُثبت التيار المتبقية
-6. **Cross-attention (decoder only).**تظهر الأسئلة من المفكّر والفاتيح والقيم من خروج المفكّر.
+1. **嵌入与位置信号。**词元转为向量──通过 روپي 现代) أو正弦编码 经典) 注入位置──
+2. **自注意力（Self-Attention）。**كل موقع يراقب كل المواقع الأخرى.
+3. **前馈网络（Feed-Forward Network，FFN）。**逐位置的两层多层感知机(Multi-Layer Perceptron,MLP):`W_2 · activation(W_1 · x)`◊默认扩展比例为 4×♦
+4. **残差连接（Residual Connection）。** `x + sublayer(x)`بدونها، ستختفي أكثر من ستة مستويات
+5. **层归一化（Layer Normalization）。** `LayerNorm`أو الحديث`RMSNorm`, استقرار بقايا التيار
+6. **交叉注意力（Cross-Attention，仅解码器）。**استفسار من المعدل، المفاتيح والقيم من المعدل المخرج.
 
-شاهد تدفق المتجه عبر كتلة واحدة: الاهتمام يختلط عبر المواقع، والباقي يحمله إلى الأمام، FFN يغيره، والطبيعة تبقي التيار مستقرا.
+观察向量流经一个模块:注意力跨位置混合信息,残差将其向前传递,FFN 执行变换,归结保持流的稳定──
 
 ```figure
 transformer-block
 ```
 
-### بلوك المشفير (المستخدم من قبل BERT، T5 encoder)
+### 编码器模块,供 BERT、T5 编码器使用(بلوك التشفير (المستخدم من قبل BERT, T5 encoder))
 
 ```
-x → LN → MHA(self) → + → LN → FFN → + → out
+x → LN → MHA(自注意力) → + → LN → FFN → + → 输出
                      ^              ^
                      |              |
-                     └── residual ──┘
+                     └── 残差连接 ──┘
 ```
 
-إنّ المُشفّر مُتجهّيّ، لا تخفيض، كلّ المواقع تُرى كلّ المواقع.
+المُعدّر هو محيطيّ، لا يوجد مخفيّة، كلّ المواقع تُمكنُ من رؤية كلّ المواقع.
 
-### حلقة تشكيل (تستخدمها GPT، T5 decoder)
+### 解码器模块,供 GPT、T5 解码器使用(بلوك المُفكّر (المستخدم من قبل GPT, T5 المُفكّر))
 
 ```
-x → LN → MHA(masked self) → + → LN → MHA(cross to encoder) → + → LN → FFN → + → out
+x → LN → MHA(带掩码自注意力) → + → LN → MHA(与编码器交叉注意力) → + → LN → FFN → + → 输出
 ```
 
-يحتوي المفكّر على ثلاث طبقات فرعية لكل كتلة. الوسط  الاهتمام المتقاطع  هو المكان الوحيد الذي تتدفق فيه المعلومات من المفكّر إلى المفكّر. في بنية المفكّر فقط النقي (GPT) ، يتم حذف الاهتمام المتقاطع وتتمكن من تزويد الاهتمام الذاتي بمظهر + FFN.
+يُفشل الاهتمام المتبادل في كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من كل جزء من المكونة.
 
-### قبل القاعدة مقابل بعد القاعدة
+### السابقة والخلفية
 
-الورق الأصلي:`x + sublayer(LN(x))`و`LN(x + sublayer(x))`. بعد الطبيعية فقدت النحو في عام 2019  من الصعب التدريب بعمق دون تدفئة دقيقة.`LN`* قبل * طبقة فرعية) هو 2026 الافتراضي: Llama، Qwen، GPT-3+، Mistral جميع استخدامها.
+مقال أساسي يتعلق بالمقارنة هو`x + sublayer(LN(x))`مع`LN(x + sublayer(x))`◊ بعدم التأهيل في 2019 سنة قبل بعد فقدان青، لأن لا وجود دقيقة قبل الحرارة يصعب تدريب شبكة عميقة── بعدم التأهيل في 2019 سنة بعد بعد فقدان青، لأن لا وجود دقيقة قبل الحرارة يصعب تدريب شبكة عميقة── بعدم التأهيل في 2019 سنة بعد بعد بعد بعد`LN`) هو 2026 سنة المُختلفة:Llama、Qwen、GPT-3+、Mistral 都使用它──
 
-### الكتلة المتجددة لعام 2026
+### 2026 年的现代化模块(الكتلة المعاصرة 2026)
 
-قام Vaswani 2017 بإرسال LayerNorm + ReLU. استبدلت كومات حديثة كلا. كيف تبدو كتلة الإنتاج في الواقع:
+Vaswani 2017 استخدام LayerNorm مع ReLU。现代技术将两者都替换了──
 
-| Component | 2017 | 2026 |
+| 组件 | 2017 | 2026 |
 |-----------|------|------|
-| Normalization | LayerNorm | RMSNorm |
-| FFN activation | ReLU | SwiGLU |
-| FFN expansion | 4× | 2.6× (SwiGLU uses three matrices, total params match) |
-| Position | Sinusoidal absolute | RoPE |
-| Attention | Full MHA | GQA (or MLA) |
-| Bias terms | Yes | No |
+| 归一化 | LayerNorm | RMSNorm |
+| FFN 激活 | ReLU | SwiGLU |
+| FFN 扩展比例 | 4× | 2.6×（SwiGLU 使用三个矩阵，总参数量相同） |
+| 位置 | 正弦绝对位置 | RoPE |
+| 注意力 | 完整 MHA | GQA（或 MLA） |
+| 偏置项 | 有 | 无 |
 
-يقلل RMSNorm من متوسط مركزية LayerNorm (حساب واحد أقل) ، والتي توفر الحساب وتستقر تجريبيا على الأقل.`Swish(W1 x) ⊙ W3 x`) يتجاوز بشكل متسق ReLU/GELU FFN بنحو 0.5 نقطة ppl في ورق Llama و PaLM و Qwen.
+均方根归一化(روت متوسط مربع التطبيع،RMSNorm) إزالة متوسط قيمة LayerNorm 中心化,少一次减法,节省计算,且实测至少同样稳定──在 Llama、PaLM 和 Qwen 论文中,SwiGLU(`Swish(W1 x) ⊙ W3 x`) مقارنة مع RLU/GELU FFN، تحسن في الارتباكات مستقر حوالي 0.5 نقطة.
 
-### عدد المعايير
+### 参数量(عدد المعايير)
 
-لمكتبة واحدة مع`d_model = d`وتوسيع FFN `r`:
+لـ`d_model = d`、FFN                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          `r`من أحد المكونات:
 
-- (م.ه.إم):`4 · d²`(مقاطع Q، K، V، O)
-- FFN (SwiGLU): `3 · d · (r · d)`- -`3rd²`
-- المعايير: لا تُعتبر مهمّة
+- (م.ه.إم):`4 · d²`(Q、K、V、O 投影)
+- (FFN(SwiGLU):`3 · d · (r · d)`- -`3rd²`
+- 归一化:可忽略
 
-في`d = 4096, r = 2.6, layers = 32`(تقريبًا إلاما 3 8 ب) ، إجمالي: `32 · (4·4096² + 3·2.6·4096²) ≈ 32 · (16 + 32) M = ~1.5B parameters per layer × 32 ≈ 7B`(بضافة التوابع والرأس)
+في`d = 4096, r = 2.6, layers = 32`(大致为 لاما 3 8B)`32 · (4·4096² + 3·2.6·4096²) ≈ 32 · (67M + 131M) ≈ 32 · 198M ≈ 6.3B`个模块参数,加上大约1B的嵌层与输出头参数(128K 词表 × 4096,非共享权重),总计接近公布的8B──真实模型使用GQA(更小的K 和 V 投影) 与更宽的FFN(`r = 3.5`), سيتم نقل العنصر من الاهتمام إلى FFN، ولكن الحجم الإجمالي لا يزال يقترب من 8B。
 
-## بناءها
+## 动手实现(بنيها)
 
-### الخطوة الأولى: قطع البناء
+### 第 1 步:基础模块(خطوة 1: كتلة البناء)
 
-باستخدام الصفحة الصغيرة`Matrix`الصف من الدروس 03 (منسخة إلى هذا الملف من أجل الاستقلال):
+استخدام第 03 课的微型 `Matrix`类(为保持独立,复制到本文件):
 
-- `layer_norm(x, eps=1e-5)` انقطاع المتوسط، تقسيم ب std.
-- `rms_norm(x, eps=1e-6)` تقسيم بواسطة RMS لا يوجد معدل منقطعة
-- `gelu(x)`و`silu(x) * W3 x`(سويجلي)
-- `ffn_swiglu(x, W1, W2, W3)`. . .
-- `encoder_block(x, params)`و`decoder_block(x, enc_out, params)`. . .
+- `layer_norm(x, eps=1e-5)`: خفض متوسط القيمة 
+- `rms_norm(x, eps=1e-6)`:بعد الـ                                                                                                                                                                                                                                                             
+- `gelu(x)`مع`silu(x) * W3 x`(سويجلي)
+- `ffn_swiglu(x, W1, W2, W3)`.
+- `encoder_block(x, params)`مع`decoder_block(x, enc_out, params)`.
 
-انظر`code/main.py`للكابلات الكاملة
+完整连接见 `code/main.py`.
 
-### الخطوة الثانية: سلك مُشفّر طبقة 2 و مُشفّر طبقة 2
+### 第2 步:连接两层编码器与两层解码器(خطوة 2: سلك مرموز 2 طبقة و مرموز 2 طبقة)
 
-قم بتجميعها، قم بإدخال خروج المُشفّر إلى كلّ إشعار مُشفّر، أضف إشارةً أخيرةً قبل إطلاق الخروج.
+وضع الطرازات على الدوام، وضع وضع المعدل المخرج وإدخال كل صبغة من المعدل المحدد.
 
 ```python
 def encode(tokens, params):
@@ -114,61 +114,61 @@ def decode(target_tokens, encoder_out, params):
     return x
 ```
 
-### الخطوة الثالثة: اجري إلى الأمام على مثال لعبة
+### 第 3 步: على نموذج اللعبة التنفيذ 前向传播
 
-إرسال مصدر 6 رموز و هدف 5 رموز عبر. التحقق من شكل الخروج هو `(5, vocab)`لا تدريب، هذا الدروس يتعلق بالهندسة المعمارية، وليس الخسارة.
+输入 6 个词元的源序列与 5 个词元的目标序列──验证输出形状为 `(5, vocab)` لا تجري التدريبات، وتركز هذه الدورة على البنية وليس على التلف
 
-### الخطوة الرابعة: التبادل في RMSNorm + SwiGLU
+### 第 4 步:换入 RMSNorm 与 SwiGLU(خطوة 4: تبادل في RMSNorm + SwiGLU)
 
-استبدل LayerNorm و ReLU-FFN بـ RMSNorm و SwiGLU. تأكد أن الأشكال لا تزال مطابقة. هذا هو تحديث 2026 مع استبدال وظيفة واحدة.
+سوف يبدل LayerNorm 和 ReLU-FFN إلى RMSNorm 和 SwiGLU، تأكيد شكلها لا يزال متطابق.
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-تنفيذات مرجعية PyTorch/TF: `nn.TransformerEncoderLayer`،`nn.TransformerDecoderLayer`لكن معظم رمز الإنتاج 2026 يُسجل كتله الخاص لأن:
+استناد إلى PyTorch/TF`nn.TransformerEncoderLayer`.`nn.TransformerDecoderLayer`لكن معظم 2026 سنة توليد كود أنفسهم لتحقيق المودول، لأن:
 
-- الاهتمام الفلكي يُدعى داخل الاهتمام، وليس عبر `nn.MultiheadAttention`. . .
-- المجلس الوطني للشؤون القانونية/المجلس الوطني للشؤون الوطنية (GQA/MLA) ليس في إشارة المجلس الوطني للشؤون الوطنية.
-- (روبي) ، (رمس نورم) ، (سويغلو) ليست طرق (بيتورش) القابلة للتعيين.
+- الانتباه الفلاش في الانتباه الداخلي المستخدمة ، وليس من خلال `nn.MultiheadAttention`.
+- 标准库参考实现没有 GQA / MLA。
+- روبي رمس نورم سويغلو ليس تكوين متبني لبي تورش
 
-HF `transformers`يحتوي على كتيب مرجعية نظيفة يجب عليك قراءتها: `modeling_llama.py`هو الكانونيكي 2026 مجرد الكتلة المفكّرة. انها حوالي 500 سطر و يستحق المشي من خلال مرة واحدة.
+العناق في وجه`transformers`هناك ما يلي:`modeling_llama.py`هو عام 2026 نموذج الوحدة المفردة، حوالي 500 صف، يستحق القراءة الكاملة مرة واحدة.
 
-**Encoder vs decoder vs encoder-decoder — when to pick:**
+**编码器、解码器与编码器—解码器如何选择：**
 
-| Need | Pick | Example |
+| 需求 | 选择 | 示例 |
 |------|------|---------|
-| Classification, embeddings, QA over text | Encoder-only | BERT, DeBERTa, ModernBERT |
-| Text generation, chat, code, reasoning | Decoder-only | GPT, Llama, Claude, Qwen |
-| Structured input → structured output (translation, summarization) | Encoder-decoder | T5, BART, Whisper |
+| 分类、嵌入、文本问答 | 仅编码器 | BERT, DeBERTa, ModernBERT |
+| 文本生成、聊天、代码、推理过程 | 仅解码器 | GPT, Llama, Claude, Qwen |
+| 结构化输入 → 结构化输出（翻译、摘要） | 编码器—解码器 | T5, BART, Whisper |
 
-لغة المفكّر فقط فازت لأنها تتحكم في النظافة الأكثر نظافة وتتعامل مع فهم وتوليد الكلمات. لا يزال المفكّر المفكّر أفضل عندما يكون لدى المدخل هوية واضحة "سلسلة المصدر" (ترجمة، التعرف على الكلام، مهام مهيكلة).
+                                                                                                                                                                                                                                                              
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-انظر`outputs/skill-transformer-block-reviewer.md`. تقوم المهارة بمراجعة تنفيذ كتلة محول جديدة ضد الاختلافات الافتراضية لعام 2026 وتعريض الأجزاء المفقودة (معدل توسع قبل المعيار، RoPE، RMSNorm، GQA، FFN).
+参见 `outputs/skill-transformer-block-reviewer.md` هذه المهارات على المراقبة 2026 سنة الاختيار التشغيل مراجعة جديدة المحول 模块实现,标出缺失部分(前置归归一化、RoPE、RMSNorm、GQA、FFN 扩展比例)
 
-## التمارين
+## 练习(تمارين)
 
-1. **Easy.**احتساب المعايير في كودر_بلوكك في `d_model=512, n_heads=8, ffn_expansion=4, swiglu=True`. التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التحقق من التد`sum(p.numel() for p in block.parameters())`. . .
-2. **Medium.**التحول من بعد القاعدة إلى قبل القاعدة. قم بتشغيل كل منهما وقياس معايير التفعيل بعد 12 طبقة متداخلة على إدخال عشوائي. يجب أن تنفجر تنشيطات بعد القاعدة؛ يجب أن تبقى التفعيلات قبل القاعدة محدودة.
-3. **Hard.**تنفيذ تشفير- تشفير 4 طبقات على مهمة نسخة لعبة (نسخ `x`التدريب 100 خطوة. تقرير الخسارة. تبادل في RMSNorm + SwiGLU + RoPE  هل تنخفض الخسارة؟
+1. **简单。**في`d_model=512, n_heads=8, ffn_expansion=4, swiglu=True`下计算 encoder_block 的参数──实现模块,并用 `sum(p.numel() for p in block.parameters())`验证‬
+2. **中等。**من التأثيرات اللاحقة إلى التأثيرات الاولى، فان الحجم يتراكم مع 12 طبقة، ويتم الاحتفاظ بالحدود.
+3. **困难。**في مهمة نسخ الألعاب تنفيذ 4 مستويات المعدات  حل المعدات `x`■ ■ تدريب 100 步并报告损失──转入RMSNorm、SwiGLU、RoPE 后, هل انخفضت ال损失؟
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Block | "One transformer layer" | Stack of norm + attention + norm + FFN, wrapped in residual connections. |
-| Residual | "Skip connection" | `x + f(x)` output; enables gradient flow through deep stacks. |
-| Pre-norm | "Normalize before, not after" | Modern: `x + sublayer(LN(x))`. Trains deeper without warmup gymnastics. |
-| RMSNorm | "LayerNorm without the mean" | Divide by RMS; one less op, same empirical stability. |
-| SwiGLU | "The FFN everyone switched to" | `Swish(W1 x) ⊙ W3 x → W2`. Beats ReLU/GELU on LM ppl. |
-| Cross-attention | "How the decoder sees the encoder" | MHA with Q from decoder, K/V from encoder outputs. |
-| FFN expansion | "How wide the middle MLP is" | Ratio of hidden-size to d_model, usually 4 (LayerNorm) or 2.6 (SwiGLU). |
-| Bias-free | "Drop the +b terms" | Modern stacks omit biases in linear layers; slight ppl improvement, smaller model. |
+| 模块（Block） | “一个 Transformer 层” | 归一化、注意力、归一化、FFN 的堆叠，外包残差连接。 |
+| 残差（Residual） | “跳跃连接” | 输出 `x + f(x)`，使梯度能流过深层堆叠。 |
+| 前置归一化（Pre-norm） | “先归一化，而非后归一化” | 现代方案 `x + sublayer(LN(x))`，无需复杂预热即可训练更深网络。 |
+| 均方根归一化（RMSNorm） | “不减均值的 LayerNorm” | 除以均方根，少一次操作，实测稳定性相同。 |
+| SwiGLU | “大家都换用的 FFN” | `Swish(W1 x) ⊙ W3 x → W2`，语言模型困惑度优于 ReLU/GELU。 |
+| 交叉注意力（Cross-attention） | “解码器如何看到编码器” | Q 来自解码器、K/V 来自编码器输出的 MHA。 |
+| FFN 扩展比例（FFN expansion） | “中间 MLP 有多宽” | 隐藏大小与 d_model 之比，通常为 4（LayerNorm）或 2.6（SwiGLU）。 |
+| 无偏置（Bias-free） | “去掉 +b 项” | 现代技术栈在线性层省略偏置；困惑度略有改善，模型更小。 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [Vaswani et al. (2017). Attention Is All You Need](https://arxiv.org/abs/1706.03762) تحديدات الكتل الأصلية
-- [Xiong et al. (2020). On Layer Normalization in the Transformer Architecture](https://arxiv.org/abs/2002.04745)لماذا قبل الطبيعية يضرب بعد الطبيعية بشكل عميق
-- [Zhang, Sennrich (2019). Root Mean Square Layer Normalization](https://arxiv.org/abs/1910.07467) RMSNorm
-- [Shazeer (2020). GLU Variants Improve Transformer](https://arxiv.org/abs/2002.05202)ورقة SwiGLU
-- [HuggingFace `modeling_llama.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/models/llama/modeling_llama.py) الكانونيكل 2026 كتل فقط
+- [Vaswani 等（2017）：注意力就是你所需要的一切（Attention Is All You Need）](https://arxiv.org/abs/1706.03762):原始模块规范。
+- [Xiong 等（2020）：论 Transformer 架构中的层归一化（On Layer Normalization in the Transformer Architecture）](https://arxiv.org/abs/2002.04745): التأثيرات الاولى فى شبكة الدرجة العميقة
+- [Zhang、Sennrich（2019）：均方根层归一化（Root Mean Square Layer Normalization）](https://arxiv.org/abs/1910.07467):RMSNorm:
+- [Shazeer（2020）：GLU 变体改进 Transformer（GLU Variants Improve Transformer）](https://arxiv.org/abs/2002.05202):SwiGLU 论文。
+- [HuggingFace 的 `modeling_llama.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/models/llama/modeling_llama.py):2026 عام نموذج فقط

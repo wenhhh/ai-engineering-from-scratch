@@ -1,87 +1,87 @@
-# التشفير الموضعي  الحاجز الشقري، ROPE، ALiBi
+# 位置编码:正弦、RoPE、ALiBi(تشفير الموقف  سينوسيدال، RoPE، ALiBi)
 
-> الاهتمام هو محورية-غير متغير. "الجدال جلست على المفتاح" و "الجدال على القطال على المفتاح" تنتج نفس الخروج دون إشارة الموقف. ثلاثة خوارزميات تحللها  كل مع رهان مختلف على ما يعني "الموقف".
+> الانتباه مع وجود تعديل غير متغير. ليس هناك إشارة موقع. عندما "الكاتس جلست على المفتاح" مع "الكاتس على المفتاح"
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 7 · 02 (Self-Attention), Phase 7 · 03 (Multi-Head Attention)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 7 · 02（自注意力），阶段 7 · 03（多头注意力）
+**Time:** ~45 分钟
 
-## المشكلة
+## مشكلة (المشكلة)
 
-الاهتمام المتوسط من النقطة هو أعمى من النظام.`softmax(Q K^T / √d) V`يتم حسابها من تشابهات زوجية.`X`لا شيء داخل الاهتمام يهتم بالموقع
+缩放点积注意力无法感知顺序──注意力矩阵 `softmax(Q K^T / √d) V`بواسطة اثنين من التماثيلات`X`يُشكل هذا النوع من الاضطرابات.
 
-هذا ليس خطأ في نموذج كيس الكلمات. بالنسبة للغة، الرمز، الصوت، الفيديو  أي شيء حيث النظام يحمل المعنى  هو قاتل.
+بالنسبة لنموذج الكلمات، هذه ليست عيبا، ولكن بالنسبة للمحتوى اللغوي، والكود، والصوت، والفيديو وغيرها من الترتيبات التي تحمل المعنى، هذه مشكلة قاتلة.
 
-الحل هو حقن الموقف في التوابل بطريقة ما ثلاث حقول من الإجابات:
+الحل هو بطريقة ما نحو وضع الدخول في الموقع.
 
-1. **Absolute sinusoidal**(Vaswani 2017) إضافة `sin/cos`بسيط، خالي من التعلم، يستغرق بشكل ضعيف ما وراء الطول المدرب.
-2. **RoPE — Rotary Position Embeddings**(Su 2021). قم بتدوير متجهات Q و K بزاوية متناسبة بالموقع. يقوم بتشفير *موقف النسبي* مباشرة في منتج النقاط. هيمننت في عام 2026.
-3. **ALiBi — Attention with Linear Biases**(طباعة 2022). تخطي التوابل بالكامل؛ أضف عقوبة خطية لكل رأس إلى درجات الاهتمام بناءً على المسافة. استنتاج الطول ممتاز.
+1. **绝对正弦编码（Absolute sinusoidal）**(Vaswani,2017)`sin/cos`إضافة إلى التدريبات المضافة إلى التدريبات المضافة إلى التدريبات المضافة إلى التدريبات المضافة إلى التدريبات المضافة إلى التدريبات المضافة إلى التدريبات المضافة إلى التدريبات المضافة إلى التدريبات المضافة إلى التدريبات المضافة إلى التدريبات المضافة إلى التدريبات المضافة إلى التدريبات المضافة إلى التدريبات المضافة إلى التدريبات المضافة إلى التدريبات المضافة إلى التدريبات المضافة إلى التدريبات المضافة إلى التدريبات المضافة إلى التدريبات المضافة إلى التدريبات المضافة إلى التدريبات المضافة إلى التدريبات المضافة إلى التدريبات المضافة.
+2. **旋转位置嵌入（Rotary Position Embeddings，RoPE）**(Su,2021) ・ حسب المنطقة مقارنة بالمنطقة Q、K 向量, مباشرة في النقطة积中编码* مقارنة* الموقع──2026
+3. **线性偏置注意力（Attention with Linear Biases，ALiBi）**(Press,2022)  قفز تماما من عملية التثبيت، حسب المسافة إلى كل الرأس
 
-اعتبارا من عام 2026 ، تستخدم كل نموذج مفتوح حدودي بشكل أساسي RoPE: Llama 2/3/4, Qwen 2/3, Mistral, Mixtral, DeepSeek-V3, Kimi. عدد قليل من نماذج السياق الطويل تستخدم ALiBi أو إصداراتها الحديثة. التخدير الحقيقى المطلق تاريخي.
+截至 2026 年، تقريبا جميع النماذج المفتوحة المنتشرة على المحيط الأم استخدامها: RoPE:Llama 2/3/4、Qwen 2/3、Mistral、Mixtral、DeepSeek-V3、Kimi。
 
-## المفهوم
+## مفهوم (المفهوم)
 
-![Sinusoidal absolute vs RoPE rotations vs ALiBi distance bias](../assets/positional-encoding.svg)
+![正弦绝对位置、RoPE 旋转与 ALiBi 距离偏置对比](../assets/positional-encoding.svg)
 
-### الحجرة الحجرية المطلقة
+### 绝对正弦编码(الامتثال السينوسيدال)
 
-الحساب المسبق لمصفوفة ثابتة `PE`من الشكل`(max_len, d_model)`:
+预计算形状为 `(max_len, d_model)`من المُثبتة`PE`:
 
-```
-PE[pos, 2i]   = sin(pos / 10000^(2i / d_model))
-PE[pos, 2i+1] = cos(pos / 10000^(2i / d_model))
-```
-
-إذن`X' = X + PE[:N]`كل بعد هو سينوسيد في تردد مختلف. يتعلم النموذج قراءة الموقف من نمط المرحلة. يفشل خارج`max_len`: لا شيء أخبر النموذج بما يحدث في الموقف 2048 عندما رأى فقط المواقع 02047.
-
-### (ROPE)
-
-قم بتدوير متجهات Q و K (ليس منشغلات) لزوج من الأبعاد `(2i, 2i+1)`:
-
-```
-[q'_2i    ]   [ cos(pos·θ_i)  -sin(pos·θ_i) ] [q_2i   ]
-[q'_2i+1  ] = [ sin(pos·θ_i)   cos(pos·θ_i) ] [q_2i+1 ]
-
-θ_i = base^(-2i / d_head),  base = 10000 by default
+```math
+\begin{aligned}
+PE_{(pos, 2i)} &= \sin\left(pos / 10000^{2i / d_{\text{model}}}\right) \\
+PE_{(pos, 2i+1)} &= \cos\left(pos / 10000^{2i / d_{\text{model}}}\right)
+\end{aligned}
 ```
 
-تطبيق نفس التناوب على المفاتيح مع الموقف `pos_k`. منتج النقطة`q'_m · k'_n`يصبح وظيفة `(m - n)`وحدها، هذا هو:**the attention score depends only on the relative distance**على الرغم من أن الدوران كان مُفتوحاً من المواقع المطلقة
+ثم في الاهتمام قبل الحساب`X' = X + PE[:N]`◊ كل طول هو موجة الصدقة ذات تردد مختلف، النموذج من مرحلة التعلم إلى مرحلة التعلم.`max_len`في حالة عدم فعالية: لم يرى النموذج سوى موقع 02047، لا يوجد معلومات تخبرها موقع 2048 سوف تفعل ذلك.
 
-تمديد (ROPE): `base`يمكن أن يتم قياسها (NTK-وعي، YaRN، LongRoPE) لاستقطابها إلى سياقات أطول دون إعادة التدريب. تمتد Llama 3 من 8K إلى 128K السياق بهذه الطريقة.
+### 旋转位置嵌入(RoPE)
 
-### (أليبي)
+旋轉 Q、K إلى حجم، وليس في غلافها$(2i, 2i+1)$:
 
-تفوت خدعة التثبيت، تحيز الاهتمام يسجل مباشرة:
-
+```math
+\begin{bmatrix} q'_{2i} \\ q'_{2i+1} \end{bmatrix} = \begin{bmatrix} \cos(pos \cdot \theta_i) & -\sin(pos \cdot \theta_i) \\ \sin(pos \cdot \theta_i) & \cos(pos \cdot \theta_i) \end{bmatrix} \begin{bmatrix} q_{2i} \\ q_{2i+1} \end{bmatrix}
+\qquad \theta_i = \text{base}^{-2i / d_{\text{head}}}, \quad \text{base} = 10000 \text{ by default}
 ```
-attn_score[i, j] = (q_i · k_j) / √d  -  m_h · |i - j|
+
+للوضع`pos_k`يستخدم نفس التحول.$q'_m \cdot k'_n$أصبح فقط حول$(m - n)$حتى لو كانت الدورة تحدد الموقف المطلق**注意力分数也只取决于相对距离**هذا أمر رائع
+
+扩展 روبي: يمكن أن يتم توطيدها `base`(NTK 感知方法、YaRN、LongRoPE),无需重新训练即可外推至更长上下文──Llama 3 用这种方式从8K 扩展到128K 上下文──
+
+### 线性偏置注意力 ((ALiBi)
+
+跳过嵌入技巧, مباشرة على الاهتمام
+
+```math
+\text{attn\_score}[i, j] = \frac{q_i \cdot k_j}{\sqrt{d}} - m_h \cdot |i - j|
 ```
 
-أين`m_h`هو منحدر محدد للرأس (مثل `1 / 2^(8·h/H)`تُعزز الرموز القريبة؛ وتُعاقب الرموز البعيدة. لا تكلفة وقت التدريب. يظهر الورقة أن الاستخراج الطويل يتجاوز السينوسيدال ويطابق روبي على طوله المُدرب الأصلي.
+من بينهم$m_h$هو التوجه الفريدة، على سبيل المثال$1 / 2^{8h/H}$◊近词元得到提升,远词元受到惩罚──没有训练时间成本──论文显示,其长度外推优于正弦编码,在原训练长度上与RoPE相当──
 
-### ماذا تختار في عام 2026
+### 2026 年如何选择(ما الذي يجب اختياره في 2026)
 
-| Variant | Extrapolation | Training cost | Used by |
+| 变体 | 外推 | 训练成本 | 使用模型 |
 |---------|---------------|---------------|---------|
-| Absolute sinusoidal | poor | free | original transformer, early BERT |
-| Learned absolute | none | tiny | GPT-2, GPT-3 |
-| RoPE | good with scaling | free | Llama 2/3/4, Qwen 2/3, Mistral, DeepSeek-V3, Kimi |
-| RoPE + YaRN | excellent | fine-tune stage | Qwen2-1M, Llama 3.1 128K |
-| ALiBi | excellent | free | BLOOM, MPT, Baichuan |
+| 绝对正弦编码 | 差 | 无额外成本 | 原始 Transformer、早期 BERT |
+| 可学习绝对位置 | 无 | 极小 | GPT-2, GPT-3 |
+| RoPE | 配合缩放时良好 | 无额外成本 | Llama 2/3/4, Qwen 2/3, Mistral, DeepSeek-V3, Kimi |
+| RoPE + YaRN | 出色 | 微调阶段 | Qwen2-1M, Llama 3.1 128K |
+| ALiBi | 出色 | 无额外成本 | BLOOM, MPT, Baichuan |
 
-فازت (روبي) لأنها تثير الانتباه دون تغيير الهندسة المعمارية وتشفير الموقف النسبي`base`يقدم المعلم المضاد زر نظيف للتحسينات الدقيقة في السياق الطويل.
+وذلك لأنه لا يحتاج إلى تغيير البنية، ويمكن أن يضع الاهتمام، ويمكن أن يكتب مقارنة بالموقع، و`base`超参数长上下文微调提供明确的调节手段──
 
 ```figure
 rope-explorer
 ```
 
-## بناءها
+## 动手实现(بنيها)
 
-### الخطوة الأولى: تشفير السينوسويدي
+### 第 1 步:正弦编码(خطوة 1: تشفير السينوسيدال)
 
-انظر`code/main.py`حساب أربعة خطوط:
+参见 `code/main.py`△ الأساس هو 4 行计算:
 
 ```python
 def sinusoidal(N, d):
@@ -94,11 +94,11 @@ def sinusoidal(N, d):
     return pe
 ```
 
-أضف هذا إلى المصفوفة قبل طبقة الاهتمام الأولى.
+قبل أن تتم التركيز الأول، سوف تضيفها إلى المصفوفة المضمنة
 
-### الخطوة الثانية: تطبيق RoPE على Q و K
+### 第2 步:将 RoPE 应用于 Q、K(خطوة 2: RoPE تطبيق على Q، K)
 
-تعمل RoPE في مكان Q و K. لكل زوج من المضغوطات:
+روبي في Q 、K 上就地操作──对对对维度:
 
 ```python
 def apply_rope(x, pos, base=10000):
@@ -113,9 +113,9 @@ def apply_rope(x, pos, base=10000):
     return out
 ```
 
-الحاسم: تطبيق نفس الوظيفة على Q في الموقف `m`و (ك) في الموقف`n`إن منتجهم يلتقط`cos((m-n)·θ_i)`العامل على كل زوج من أزواج الإحداثيات
+المفتاح هو الموقع$m$من Q وموقع $n$من K  تطبيق نفس الوظيفة. نقاطهم تجمع في كل مقعد$\cos((m-n) \cdot \theta_i)$因子──注意力无需额外成本即可学习相对位置──
 
-### الخطوة الثالثة: منحدرات و تحيزات ALiBi
+### 第 3 步:ALiBi 斜率与偏置(خطوة 3: منحدرات و تحيزات ALiBi)
 
 ```python
 def alibi_bias(n_heads, seq_len):
@@ -128,15 +128,15 @@ def alibi_bias(n_heads, seq_len):
     return bias  # add to attention scores before softmax
 ```
 
-إضافة`bias[h]`إلى`(seq_len, seq_len)`مديرية درجة الاهتمام من الرأس`h`ثم "سوف ماكس"
+ستعمل`bias[h]`إضافة إلى رأس`h``(seq_len, seq_len)`على محور التركيز، إعادة تطبيق التركيز الرخيص
 
-### الخطوة الرابعة: التحقق من خصائص المسافة النسبية للروبي
+### 第 4 步:验证 RoPE 的相对距性质(الخطوة 4: التحقق من خاصية المسافة النسبية للروپي)
 
-اختر متجهين عشوائيين`a, b`. تدور من خلال`(pos_a, pos_b)`- ثم من قبل`(pos_a + k, pos_b + k)`. يجب أن تتطابق كلا المنتجات النقطة داخل خطأ نقطة عائمة. هذه الخصية هي نقطة كاملة من RoPE  انها غير متغيرة للتعويض المطلق، فقط الفجوة النسبية مهمة.
+取两个随机向量 `a, b`, أولاً`(pos_a, pos_b)`旋转,再按 `(pos_a + k, pos_b + k)`旋轉── دو次积在浮点差内必须一致── هذا هو معنى روپي: إنه لا يتغير تماماً، فالمسافة النسبية فقط مهمة──
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-"بيتورش 2.5+" تسافر على مصادر "روبي" في "`torch.nn.functional`معظم أسلوب استخدامات رمز الإنتاج`flash_attn`أو`xformers`حيث يتم تطبيق RoPE داخل جوهر الاهتمام.
+بيتورش 2.5+`torch.nn.functional`中提供 RoPE 工具──多数生产代码使用 `flash_attn`أو`xformers`, في الاهتمام داخل النووي تطبيق RoPE
 
 ```python
 from transformers import AutoModel
@@ -144,42 +144,42 @@ model = AutoModel.from_pretrained("meta-llama/Llama-3.2-3B")
 # model.config.rope_scaling → {"type": "yarn", "factor": 32.0, "original_max_position_embeddings": 8192}
 ```
 
-**Long-context tricks in 2026:**
+**2026 年的长上下文技巧：**
 
-- **NTK-aware interpolation.**إعادة التوسع`base`إلى`base * (scale_factor)^(d/(d-2))`عندما تمتد من 4K إلى 16K +.
-- **YaRN.**إنتربولات ذكية تحافظ على إنتروبيّة الاهتمام في سياقات طويلة.
-- **LongRoPE.**طريقة مايكروسوفت لعام 2024 التي تستخدم البحث التطوري لتحديد عوامل على نطاق الأبعاد
-- **Position interpolation + fine-tuning.**فقط تقلص المراكز بمعدل التوسع وتحسن معدلها على الرموز 15B
+- **神经正切核感知插值（NTK-aware interpolation）。**من 4K  توسع إلى 16K + 时,将 `base`重新缩放为 `base * (scale_factor)^(d/(d-2))`.
+- **YaRN。**أكثر ذكاء إضافة قيمة، الحفاظ على الاهتمام على النص التالي.
+- **LongRoPE。**اقترحت مايكروسوفت في عام 2024، باستخدام البحث التطوري اختيار كل الخصائص المكففة في العاملات.
+- **位置插值与微调（Position interpolation + fine-tuning）。**按扩展因子缩小位置,再使用15B 个词元微调,效果意料地好.
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-انظر`outputs/skill-positional-encoding-picker.md`. تتخذ المهارة استراتيجية تشفير لنموذج جديد نظراً لمدة السياق المستهدفة واحتياجات الاستخراج وميزانية التدريب.
+参见 `outputs/skill-positional-encoding-picker.md` هذه المهارة تتمحور على طول المهداف على التالي  زيادة الاحتياجات والمدونة التدريبية، لتحديد استراتيجيات التدوين للنموذج الجديد
 
-## التمارين
+## 练习(تمارين)
 
-1. **Easy.**رسم الحاجز الصناعي`PE`المصفوفة كخريطة حرارة ل`max_len=512, d=128`تأكيد نمط "الشرائط تصبح أوسع مع نمو مؤشر الأبعاد"
-2. **Medium.**قم بتنفيذ مقياسات ROPE التي تدرك NTK. قم بتدريب LM الصغير على تسلسلات بطول 256 ، ثم اختبر على طول 1024 مع ودون مقياس. قم بتقييم الارتباك.
-3. **Hard.**تنفيذ ALiBi و RoPE في نفس وحدات الاهتمام. تدريب محول 4 طبقات على مهمة نسخ مع تسلسلات طول 512. استنتاج إلى 2048 في وقت الاختبار. مقارنة التدهور.
+1. **简单。**في`max_len=512, d=128`أسفل الصور`PE`矩阵绘制为热力图──确认维度索引越大,条纹越宽的模式──
+2. **中等。**实现 NTK 感知 RoPE 缩放── باستخدام سلسلة تدريب من طول 256 نموذج لغة صغيرة، في طول 1024 下分别启用与禁用缩放进行测试,测量困惑度──
+3. **困难。**في نفس الاهتمام التركيز على الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز الجهاز
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Positional encoding | "Tells attention about order" | Any signal added to embeddings or attention that encodes position. |
-| Sinusoidal | "The original one" | `sin/cos` at geometric frequencies added to embeddings; doesn't extrapolate. |
-| RoPE | "Rotary embeddings" | Rotate Q, K by position-dependent angle; dot product encodes relative distance. |
-| ALiBi | "Linear bias trick" | Add `-m·\|i-j\|` to attention scores; no embedding needed, great extrapolation. |
-| base | "RoPE's knob" | The frequency scaler in RoPE; increase to extend context at inference. |
-| NTK-aware | "A RoPE scaling trick" | Rescale `base` so high-frequency dims aren't squeezed when context expands. |
-| YaRN | "The fancy one" | Per-dimension interpolation+extrapolation that preserves attention entropy. |
-| Extrapolation | "Works beyond trained length" | Can the position scheme serve correct output past `max_len` seen in training? |
+| 位置编码（Positional encoding） | “告诉注意力顺序” | 添加到嵌入或注意力中、用于编码位置的任何信号。 |
+| 正弦编码（Sinusoidal） | “最初的方案” | 将几何频率上的 `sin/cos` 加入嵌入；不能外推。 |
+| 旋转位置嵌入（RoPE） | “旋转嵌入” | 按位置相关角度旋转 Q、K；点积编码相对距离。 |
+| 线性偏置注意力（ALiBi） | “线性偏置技巧” | 向注意力分数添加 $-m \cdot \lvert i-j \rvert$；无需嵌入，外推出色。 |
+| base | “RoPE 的调节参数” | RoPE 中的频率缩放量；增大它可在推理时扩展上下文。 |
+| NTK 感知（NTK-aware） | “RoPE 缩放技巧” | 重缩放 `base`，避免上下文扩展时高频维度被挤压。 |
+| YaRN | “更精巧的方案” | 逐维度插值与外推，保留注意力熵。 |
+| 外推（Extrapolation） | “超出训练长度仍有效” | 位置方案能否在超出训练所见 `max_len` 后继续提供正确输出？ |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [Vaswani et al. (2017). Attention Is All You Need §3.5](https://arxiv.org/abs/1706.03762)-المنحدر الأصلي
-- [Su et al. (2021). RoFormer: Enhanced Transformer with Rotary Position Embedding](https://arxiv.org/abs/2104.09864)ورق روبي
-- [Press, Smith, Lewis (2021). Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation](https://arxiv.org/abs/2108.12409)-أليبي
-- [Peng et al. (2023). YaRN: Efficient Context Window Extension of Large Language Models](https://arxiv.org/abs/2309.00071) حالة من الفن RoPE مقياس.
-- [Chen et al. (2023). Extending Context Window of Large Language Models via Positional Interpolation](https://arxiv.org/abs/2306.15595) ورقة "إلاما 2" طويلة السياق
-- [Ding et al. (2024). LongRoPE: Extending LLM Context Window Beyond 2 Million Tokens](https://arxiv.org/abs/2402.13753) طريقة مايكروسوفت المستخدمة من قبل Phi-3-Long و التي نقلت عنها في قسم استخدامها.
-- [HuggingFace Transformers — `modeling_rope_utils.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/modeling_rope_utils.py) تنفيذات درجة الإنتاج لكل نظام قياس روبي (الرائعي، الخطي، الديناميكي، YaRN، LongRoPE، Llama-3).
+- [Vaswani 等（2017）：注意力就是你所需要的一切（Attention Is All You Need）§3.5](https://arxiv.org/abs/1706.03762):原始正弦编码──
+- [Su 等（2021）：RoFormer：利用旋转位置嵌入增强 Transformer（RoFormer: Enhanced Transformer with Rotary Position Embedding）](https://arxiv.org/abs/2104.09864):روبي 论文。
+- [Press、Smith、Lewis（2021）：短训练、长测试：线性偏置注意力支持输入长度外推（Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation）](https://arxiv.org/abs/2108.12409). . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+- [Peng 等（2023）：YaRN：高效扩展大语言模型上下文窗口（YaRN: Efficient Context Window Extension of Large Language Models）](https://arxiv.org/abs/2309.00071): 前沿 روبي 缩放方法──
+- [Chen 等（2023）：通过位置插值扩展大语言模型上下文窗口（Extending Context Window of Large Language Models via Positional Interpolation）](https://arxiv.org/abs/2306.15595): مِيتا أَلْما 2 长上下文论文。
+- [Ding 等（2024）：LongRoPE：将大语言模型上下文窗口扩展至超过 200 万词元（LongRoPE: Extending LLM Context Window Beyond 2 Million Tokens）](https://arxiv.org/abs/2402.13753):Phi-3-Long استخدام Microsoft 方法, أيضا في التطبيق العملي جزء اقتباسات.
+- [HuggingFace Transformers：`modeling_rope_utils.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/modeling_rope_utils.py): كل أنواع RoPE  تكميل المخططات 默认、线性、动态、YaRN、LongRoPE、Llama-3)

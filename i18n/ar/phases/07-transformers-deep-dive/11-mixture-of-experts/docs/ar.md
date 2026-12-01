@@ -1,97 +1,104 @@
-# مزيج من الخبراء (ميزة)
+# 混合专家(خليط من الخبراء، وزارة الخارجية)
 
-> محول 70B كثيف ينشط كل معايير لكل رمز. 671B MoE ينشط 37B فقط لكل رمز ويضربه على كل مقياس.
+> 密 70B المحول للكل الكلمة تنشيط جميع العناصر ؛671B MoE كل كلمة تنشيط 37B فقط ، لكنها نجحت في مختلف اختبارات الهيئة التحتية.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 7 · 05 (Full Transformer), Phase 7 · 07 (GPT)
-**Time:** ~45 minutes
+**Languages:** Python, Rust
+**Prerequisites:** 阶段 7 · 05（完整 Transformer），阶段 7 · 07（GPT）
+**Time:** ~45 分钟
 
-## المشكلة
+## مشكلة (المشكلة)
 
-فلوفات محولات كثيفة عند الاستنتاج يساوي عدد المعايير (مرة 2 للخطوة الأمامية). قم بتقييم نموذج كثيف وتدفع كل رمز كامل الفاتورة. بحلول عام 2024 كان الحدود تضرب جدار الحساب: لتكون أكثر ذكاءً ، كنت بحاجة إلى المزيد من فلوفات لكل رمز.
+密 المحول 推理浮点运算量等于参数乘以 2 ((前向传播) ∼扩大密模型, كل كلمة يجب أن تدفع كل التكلفة── بحلول عام 2024، قبل المحور النموذج ضرب على الحساب الجدار: يجب أن يتغير بشكل واضح, كل كلمة FLOPs على ضرورة نمو المؤشر──
 
-خليط الخبراء يقطع هذا الرابط.`E`خبراء مستقلين + جهاز توجيه يختار`k`خبراء لكل رمز. مجموع المعايير = `E × FFN_size`. المعلمات النشطة لكل رمز = `k × FFN_size`. تشكيل عام 2026: `E=256`،`k=8`. مقياسات تخزين مع`E`، حساب مقياس مع `k`. . .
+混合专家打破 this关联──将每个FFN 替换为 $E$个独立专家,加一个为每词元选择 $k$个专家的路由器──总参数 = $E \times \text{FFN size}$, في كل كلمة$k \times \text{FFN size}$◊2026 عام نموذج$E=256$.$k=8$الاحتفاظ$E$扩展,计算随 $k$扩展‬
 
-الحدود 2026 هي تقريبا تماما MoE: DeepSeek-V3 (671B إجمالي / 37B نشط) ، Mixtral 8×22B ، Qwen2.5-MoE ، Llama 4 ، Kimi K2 ، gpt-oss. على قائمة تحليل الاصطناعي المستقلة ، أفضل 10 نماذج مفتوحة المصدر هي جميعًا MoE.
+2026 年前沿模型几乎全是 MoE:DeepSeek-V3(总计 671B / 激活 37B) ✓ مزيج 8×22B、Qwen2.5-MoE、Llama 4、Kimi K2、gpt-oss── تحليل اصطناعي 独立排行榜前 10 名开源模型全部是 MoE──
 
-## المفهوم
+## مفهوم (المفهوم)
 
-![MoE layer: router selects k of E experts per token](../assets/moe.svg)
+![MoE 层：路由器为每词元从 E 个专家中选择 k 个](../assets/moe.svg)
 
-### تبادل FFN
+### 替换 FFN(الـ FFN swap)
 
-كتلة محول كثيفة:
+密 محول 模块:
 
 ```
 h = x + attn(norm(x))
 h = h + FFN(norm(h))
 ```
 
-حظر المياه
+الموقع:
 
 ```
 h = x + attn(norm(x))
 scores = router(norm(h))              # (N_tokens, E)
-top_k = argmax_k(scores)              # pick k of E per token
+top_k = argmax_k(scores)              # 每词元从 E 个专家中选择 k 个
 h = h + sum_{e in top_k}(
         gate(scores[e]) * Expert_e(norm(h))
     )
 ```
 
-كل خبير هو FFN مستقل (عادة SwiGLU). الجهاز التوجيهي هو طبقة خطية واحدة. كل رمز يختار نفسه `k`ويحصل على مزيج مغلق من نتائجهم.
+كل متخصص هو FFN مستقل، عادةً تُطلق على SwiGLU.`k`个专家,获得其输出门控混合──
 
-### مشكلة توازن الحمل
+### 负载均衡问题 (مشكلة توازن الحمل)
 
-إذا قام الجهاز بتسجيل 90% من الرموز عبر الخبير 3 ، فإن الخبراء الآخرين يضيعون
+إذا كان المجهاز يُرسل 90% من الكلمات إلى المختصين، فإن المختصين الآخرين سوف يضعون جائعين.
 
-1. **Auxiliary load-balancing loss**إضافة عقوبة متناسبة مع التباين في استخدام الخبراء يعمل، ولكن يضيف مُعدل فائض و إشارة تراجعة ثانية.
-2. **Expert capacity + token dropping**كل معالج عمل على الأكثر`C × N/E`الوهم، الوهم المفرط يخطو الطبقة، يؤذي الجودة.
-3. **Auxiliary-loss-free balancing**(DeepSeek-V3). إضافة تحيز تعلم لكل خبير الذي يغير اختيار الموجّه أعلى-ك. يتم تحديث التحيز خارج خسارة التدريب. لا جريمة على الهدف الرئيسي. فتح كبير 2024.
+1. **辅助负载均衡损失（Auxiliary load-balancing loss）**(تحول المتحول  مختلط)  إضافة مع معدل استخدام المختصين  الفعالة، ولكن إضافة إشارة فائقة المعايير والدرجة الثانية
+2. **专家容量与词元丢弃（Expert capacity + token dropping）**(مبدء مبكر) ✿ كل متخصص$C \times N/E$个词元,溢出词元跳过这个层――损害质量――
+3. **无辅助损失均衡（Auxiliary-loss-free balancing）**(DeepSeek-V3)── زيادة كل تخصص قابل للتعلم، تغيير الممرات على رأس الخيارات── تحديد الممرات خارج التدريب، لا يعاقبهم، هو الهدف الرئيسي لعام 2024──
 
-نهج DeepSeek-V3: بعد كل خطوة تدريبية، لكل خبير، تحقق ما إذا كان استخدامها فوق الهدف أو أقل منه.`±γ`. استخدامات اختيار`scores + bias`الاحتمالات الخبيرة المستخدمة في إغلاق البوابات هي الخام`scores`غير متغيرة، تفصل التوجيه عن التعبير
+ممارسة DeepSeek-V3 هي: بعد كل خطوة تدريبية، فإن استخدام كل متخصص في المراقبة مرتفع أو أقل من الهدف، سيتم تعديلها.`±γ` اختيار استخدام `scores + bias`، للاستخدام المختص في التحكم في المجال المحتمل لا يزال يستخدم`scores`                                                                                                                                                                                                                                                              
 
-### خبراء مشتركون
+### 共享专家(خبراء مشترك)
 
-تقسم DeepSeek-V2/V3 الخبراء أيضًا إلى * مشاركة * و * توجيه. تمر كل رمز عبر جميع الخبراء المشتركين. يتم اختيار الخبراء المشتركين من خلال top-k. يتم التقاط الخبراء المشتركين من المعرفة العامة. يتخصص الخبراء المشتركون. يتم تشغيل V3 بمشاركة الخبير 1 بالإضافة إلى 8 من 256 توجيه.
+DeepSeek-V2/V3 أيضاً سوف يتم تقسيم المختبرين إلى * المشتركة* و* الطريق* من فئتين. كل كلمة تمر عبر جميع المختبرين المشتركين، طريق المختبرين من خلال أعلى الخيارات.
 
-### خبراء في الحيوانات
+### 细粒度专家(خبراء في الحبوب الخفيفة)
 
-كلاسيكية (GShard، Switch): كل خبير واسع مثل FFN كامل. `E`صغيرة (864) ، `k`هو صغير (12).
+في كل الممثل مع FFN كامل مع مع宽.`E`较小(864),`k`较小(12)。
 
-الحديثات الحميدة الحمقى (DeepSeek-V3، Qwen-MoE): كل خبير أصغر (1/8 حجم FFN). `E`هو كبير (256+) ، `k`أكبر (8+) نفس مجموع المعايير، ولكن الجمعيات تتحرك بسرعة أكبر. `C(256, 8) = 400 trillion`ويمكن أن يكون هناك "خبراء" لكل رمز، حيث ترتفع الجودة، والخمول يبقى ثابتًا.
+现代细粒度 MoE(DeepSeek-V3、Qwen-MoE) 中,每个专家更窄,为FFN 大小的1/8──$E$较大(256+) ،$k$أيضاً أكبر ((8+) ✿) ✿$\binom{256}{8} \approx 400$الملايين من المحتملات
 
-### ملف التكلفة
+### 成本概况 (ملف التكلفة)
 
-لكل رمز، لكل طبقة:
+كل كلمة
 
-| Config | Active params / token | Total params |
+| 配置 | 每词元激活参数 | 总参数 |
 |--------|-----------------------|--------------|
 | Mixtral 8×22B | ~39B | 141B |
-| Llama 3 70B (dense) | 70B | 70B |
+| Llama 3 70B（稠密） | 70B | 70B |
 | DeepSeek-V3 | 37B | 671B |
-| Kimi K2 (MoE) | ~32B | 1T |
+| Kimi K2（MoE） | ~32B | 1T |
 
-ديب سيك-ف3 يضرب Llama 3 70B (كثيفة) على كل مقياس تقريباً أثناء القيام بذلك**fewer active FLOPs per token**. المزيد من المعايير = المزيد من المعرفة. أكثر فعالية FLOPs = أكثر حسابات لكل رمز.
+DeepSeek-V3 في كل اختبارات التجربة**每词元实际激活 FLOPs 更少**◊ المعاملات أكثر يعني المعرفة أكثر, تحريك FLOPs 更多 يعني كل كلمة يعد أكثر.
 
-### الصيد: الذاكرة
+### 代价:内存(القبض: الذاكرة)
 
-جميع الخبراء يعيشون على GPU بغض النظر عن أي واحد يطلق. تحتاج نموذج 671B إلى ~ 1.3 TB من VRAM لوزن fp16.
+بغض النظر عن أي متخصصين ينشطون ، جميع المهتمين في GPU.
 
 ```figure
 expert-routing
 ```
 
-## بناءها
+## 动手实现(بنيها)
 
-انظر`code/main.py`طبقة موكسيومة صغيرة من الصفراء النقية مع:
+参见 `code/main.py`بمستخدمة القواعد المحددة، يحتوي على:
 
-- `n_experts=8`خبراء في المجموعة المتحركة (حجمهم خطي واحد، للإشارة)
-- التوجيه العلوي k=2
-- أوزان المفاتيح المعتادة لـ softmax
-- التوازن الخالي من الخسائر المساعدة عبر التحيز لكل خبير
+- `n_experts=8`个类 SwiGLU 专家(للمثبات، كل واحد فقط
+- أعلى-ك=2 路由
+- softmax 归一化门控权重
+- من خلال كل تخصص في تحقيق التوازن
 
-### الخطوة الأولى: جهاز التوجيه
+`code/main.rs`يحتوي على نفس الوظيفة مع النسخة Rust 移植 من التعبير، فقط باستخدام المقاييس.
+
+```bash
+python3 code/main.py
+rustc --edition 2021 -O code/main.rs -o /tmp/lesson && /tmp/lesson
+```
+
+### 第 1 步:路由器(خطوة 1: الجهاز التوجيه)
 
 ```python
 def route(hidden, W_router, top_k, bias):
@@ -107,66 +114,66 @@ def route(hidden, W_router, top_k, bias):
     return top_idx, gates
 ```
 
-التشوه يؤثر على الاختيار، وليس وزن البوابة. هذا هو خدعة DeepSeek-V3  التشوه تصحيح عدم توازن الحمل دون توجيه توقعات النموذج.
+偏置影响选择,不影响门控制权重──这是DeepSeek-V3 الممارسة:偏置纠正负载不均,但不改变模型预测方向──
 
-### الخطوة الثانية: تشغيل 100 رمز عبر جهاز التوجيه
+### 第2 步:让100 个词元通过路由器(خطوة 2: تشغيل 100 رموز عبر الجهاز التوجيه)
 
-تتبع ماهية خبراء النار كم مرة. بدون التحيز، الاستخدام منحرف. مع حلقة تحديث التحيز (`-γ`لخبراء يستخدمونها بشكل مفرط`+γ`(بالإضافة إلى استخدامات غير مستخدمة) ، يتقارب الاستخدام إلى توزيع موحد على مدى عدة تكرارات.
+تتبع كل المختبرين في التشغيل في كثير من الأحيان.`-γ`, استخدام不足专家为`+γ`),عدد مرات                                                                                                                                                                                                                                                            
 
-### الخطوة 3: مقارنة عدد المعلمات
+### 第3 步:比较参数量(خطوة 3: مقارنة عدد المعلمات)
 
-طبع "موازي الكثافة" من إعداد MoE. DeepSeek-V3-شكل: 256 توجيه + 1 مشاركة، 8 نشطة، d_model=7168. إجمالي عدد المعايير هو عيون. العدد النشط هو سبعة من كثافة Llama 3 70B.
+印印 MOE 配置的密等效效参数──仿 DeepSeek-V3:256 个路由专家、1个共享专家、8个激活专家,d_model=7168──总参数惊人,激活数是密 Llama 3 70B 的七分之一──
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-تحميل المظهر
+" تعاطف الوجه "
 
 ```python
 from transformers import AutoModelForCausalLM, AutoTokenizer
 model = AutoModelForCausalLM.from_pretrained("mistralai/Mixtral-8x22B-v0.1")
 ```
 
-2026 استنتاج الإنتاج: vLLM تدعم توجيه MoE بشكل طبيعي. SGLang لديه أسرع مسار متوازي خبير. كلا يتعاملان تلقائيًا مع اختيار top-k وموازي الخبراء.
+2026 سنة التفكير في الإنتاج، vLLM 原生支持 MoE 路由,SGLang 提供最快的专家并行路径──都均自动处理顶级选择与专家并行──
 
-**When to pick MoE:**
-- تريد جودة الحدود بتكلفة أقل من التخمين لكل رمز
-- لديك البنية التحتية الموازية لـ VRAM / الخبراء
-- عبء عملك ثقيل من الشيكات (المحادثة، الرموز) وليس ثقيل من السياق (وثائق طويلة).
+**何时选择 MoE：**
+- أمل الحصول على جودة متقدمة في الميزانية
+- هناك ما يكفي من البنية التحتية المختصة والمعروفة.
+- 工作负载侧重词元生成(聊天、代码),而非长上下文(长文档) 』
 
-**When NOT to pick MoE:**
-- نشر الحافة  تدفع تكاليف التخزين الكامل لأي FLOP نشط.
-- خدمة مستخدم واحد مهمة للثبات  توجيه الخبراء يضيف التكلفة العامة.
-- النماذج الصغيرة (<7B)  ميزة الجودة في MoE تظهر فقط فوق عتبة الحساب (~ 6B أجزاء نشطة).
+**何时不选 MoE：**
+- 边缘部署:不管激活多少 FLOP, يجب أن تدفع كل تكاليف التخزين
+- 延迟关键的单用户服务:专家路由增加开销.
+- 小模型(<7B):تظهر ميزات الجودة في MOE فقط بعد أن تتجاوز حوالي 6B القدر الحسابي للعنصرين المفعولين
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-انظر`outputs/skill-moe-configurator.md`. تختار المهارة إيه، ك، ومشاركة الخبراء لتخطيط لوزارة التنمية الجديدة مع إعطاء ميزانية المعلمات، ورمز التدريب، والهدف التنفيذ.
+参见 `outputs/skill-moe-configurator.md` هذه المهارات حسب الميزانية المحددة  تعليمي الكلمات والتنفيذ الأهداف، لـ MoE  اختيار E ̊k 和 مشاركة المهنيين وضعها 
 
-## التمارين
+## 练习(تمارين)
 
-1. **Easy.**أركض`code/main.py`شاهد كيف تحديث التحيز الخالي من الخسائر المساعدة يُساوى استخدام الخبراء أكثر من 50 تكرار
-2. **Medium.**استبدل جهاز التوجيه المعلم بالجهاز التوجيه المستند إلى الهاش (الحدد، لا تعلم). مقارنة الجودة والتوازن. لماذا هو جهاز التوجيه المعلم أفضل؟
-3. **Hard.**تنفيذ "التوجيه المماثل للتزويج" (ممارسة DeepSeek-V3.2): سجل ما يطلقه الخبراء أثناء الاستنتاج، وإجبار نفس التوجيه أثناء حساب التراجع. قياس التأثير على إعداد سياسة لعبة-تراجع.
+1. **简单。**运行 `code/main.py`, مشاهدة كيفية استخدام المتوازن في 50 مرات
+2. **中等。**استخدام رواتيرات على أساس هاشة استبدال رواتيرات التعلم ((تحديدية 无需学习) ◊ مقارنة الجودة والتوازن ◊ لماذا أفضل رواتيرات التعلم؟
+3. **困难。**实现组相对策略优化(Group Relative Policy Optimization,GRPO)式轨迹匹配路由(DeepSeek-V3.2 技巧): سجل التفكير عند نشاط الخبراء، درجة الحساب عند إجبار استخدام نفس الطريق.
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Expert | "One FFN among many" | An independent feed-forward network; parameters dedicated to a sparse slice of the FFN computation. |
-| Router | "The gate" | A tiny linear layer that scores each token against each expert; top-k selection. |
-| Top-k routing | "k active experts per token" | Each token's FFN computation goes through exactly k experts, weighted by gate. |
-| Auxiliary loss | "Load-balance penalty" | Extra loss term that penalizes skewed expert usage. |
-| Auxiliary-loss-free | "DeepSeek-V3's trick" | Balance via per-expert bias on the router's selection only; no extra gradient. |
-| Shared expert | "Always on" | Extra expert through which every token passes; captures common knowledge. |
-| Expert parallelism | "Shard by expert" | Distribute different experts to different GPUs; route tokens across the network. |
-| Sparsity | "Active params < total params" | The ratio `k × expert_size / (E × expert_size)`; 37/671 ≈ 5.5% for DeepSeek-V3. |
+| 专家（Expert） | “许多 FFN 之一” | 独立前馈网络，其参数专用于 FFN 计算的稀疏部分。 |
+| 路由器（Router） | “门控” | 为每词元对各专家打分的小型线性层，再做 top-k 选择。 |
+| Top-k 路由（Top-k routing） | “每词元 k 个激活专家” | 每词元的 FFN 计算恰好经过 k 个专家，按门控加权。 |
+| 辅助损失（Auxiliary loss） | “负载均衡惩罚” | 惩罚专家使用率倾斜的额外损失项。 |
+| 无辅助损失（Auxiliary-loss-free） | “DeepSeek-V3 的技巧” | 只在路由器选择上使用每专家偏置实现均衡，不增加梯度。 |
+| 共享专家（Shared expert） | “始终启用” | 所有词元都经过的额外专家，用于捕捉共同知识。 |
+| 专家并行（Expert parallelism） | “按专家分片” | 将不同专家分布到不同 GPU，经网络路由词元。 |
+| 稀疏性（Sparsity） | “激活参数小于总参数” | 比值 $k \times \text{expert size} / (E \times \text{expert size})$；DeepSeek-V3 为 37/671 ≈ 5.5%。 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [Shazeer et al. (2017). Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer](https://arxiv.org/abs/1701.06538)الفكرة
-- [Fedus, Zoph, Shazeer (2022). Switch Transformer: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity](https://arxiv.org/abs/2101.03961)-التبديل، كلاسيكي
-- [Jiang et al. (2024). Mixtral of Experts](https://arxiv.org/abs/2401.04088) مخلوط 8 × 7B.
-- [DeepSeek-AI (2024). DeepSeek-V3 Technical Report](https://arxiv.org/abs/2412.19437) MLA + MoE + MTP بدون خسائر مساعدة.
-- [Wang et al. (2024). Auxiliary-Loss-Free Load Balancing Strategy for Mixture-of-Experts](https://arxiv.org/abs/2408.15664)ورقة التوازن القائمة على التحيز
-- [Dai et al. (2024). DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models](https://arxiv.org/abs/2401.06066) المختبر المشترك المشترك المشترك المشترك المشترك المشترك المشترك المشترك
-- [Kim et al. (2022). DeepSpeed-MoE: Advancing Mixture-of-Experts Inference and Training](https://arxiv.org/abs/2201.05596) ورقة خبراء مشتركة أصلية.
+- [Shazeer 等（2017）：超大规模神经网络：稀疏门控混合专家层（Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer）](https://arxiv.org/abs/1701.06538)فكرتها
+- [Fedus、Zoph、Shazeer（2022）：Switch Transformer：用简单高效的稀疏性扩展至万亿参数模型（Switch Transformer: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity）](https://arxiv.org/abs/2101.03961): كلاسيكي مو إيه، سويتش
+- [Jiang 等（2024）：Mixtral 专家混合（Mixtral of Experts）](https://arxiv.org/abs/2401.04088): مزيج 8 × 7B
+- [DeepSeek-AI（2024）：DeepSeek-V3 技术报告（DeepSeek-V3 Technical Report）](https://arxiv.org/abs/2412.19437):MLA、无辅助损失 MoE 与多词元预测(متعددة الألواح التنبؤ،MTP)
+- [Wang 等（2024）：混合专家的无辅助损失负载均衡策略（Auxiliary-Loss-Free Load Balancing Strategy for Mixture-of-Experts）](https://arxiv.org/abs/2408.15664): على أساس تحليل التوازن
+- [Dai 等（2024）：DeepSeekMoE：迈向混合专家语言模型的极致专家专门化（DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models）](https://arxiv.org/abs/2401.06066): هذا المادة تحديدات استخدام المجهزة المشتركة
+- [Kim 等（2022）：DeepSpeed-MoE：推进混合专家推理与训练（DeepSpeed-MoE: Advancing Mixture-of-Experts Inference and Training）](https://arxiv.org/abs/2201.05596):原始共享专家论文。

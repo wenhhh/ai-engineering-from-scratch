@@ -1,87 +1,87 @@
-# برت  نموذج لغة مخفية
+# بيرت:掩码语言建模 ((بيرت  نمذجة اللغة المخفية)
 
-> يتنبأ GPT الكلمة التالية. يتنبأ BERT كلمة مفقودة. جملة واحدة من الفرق  و نصف عقد من كل شيء على شكل إضافة.
+> GPT 预测 下一个词,BERT 预测缺失的词──一句话的差异,支了后五年各种嵌入相关应用──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 7 · 05 (Full Transformer), Phase 5 · 02 (Text Representation)
-**Time:** ~45 minutes
+**Languages:** Python, Rust
+**Prerequisites:** 阶段 7 · 05（完整 Transformer），阶段 5 · 02（文本表示）
+**Time:** ~45 分钟
 
-## المشكلة
+## مشكلة (المشكلة)
 
-في عام 2018 ، تدرب كل مهمة NLP  المشاعر ، NER ، QA ، entailment  نموذجها الخاص من الصفر على بياناتها المسموحة بها. لم يكن هناك نقطة تفتيش "فهم الإنجليزية" مقدمة التدريب التي يمكنك ضبطها. أظهرت ELMo (2018) أنه يمكنك تدريب إضافة سياقية مقدمة مع LSTM ثنائي الاتجاه ؛ ساعدت ولكنها لم تعاملها.
+2018، كل لغة طبيعية معالجة (NLP) مهمة، بما في ذلك تحليل العاطف، وتعرف الكائنات باسمها (NER) ، والسؤال والجواب وال含، كل شخص يستخدم بيانات له من نموذج التدريب الصفر.
 
-سأل بيرت (ديفلين وزملاء 2018): ماذا لو أخذنا مُشفّر محول، ودرّبناه على كل جملة على الإنترنت، وجبره على التنبؤ بالكلمات المفقودة من السياق على كلا الجانبين؟ ثم تقوم بتحسين رأس واحد على مهمتك التدريجية. كان كفاءة المعايير كشفًا.
+برت ((ديفلين وغيره 2018) يقدم: إذا كان يحصل على محرك تحويل 编码器، على كل جملة من الإنترنت، يضطر إلى استخدام كلمات غياب التنبؤ على الجانبين، ماذا سيحدث؟ ثم فقط تحتاج إلى تحليل واحد للقيام بالمهام التنفيذية.
 
-النتيجة: في غضون 18 شهراً كانت BERT ومتغيراتها (RoBERTa ، ALBERT ، ELECTRA) تهيمن على كل قائمة قائمة لإنل بي الموجودة. بحلول عام 2020 كانت لكل محرك بحث ، وخط أنابيب اعتدال المحتوى ، ونظام بحث معنوي على الأرض لديه BERT داخلها.
+النتيجة هي، 18 个月内 BERT 及其变体(روبرتا、البرط、اليكترا) التي تحكم جميع قائمة الدرجات البارزة للطبيعة النفسية.
 
-في عام 2026 ماثلة المكشف فقط لا تزال الأداة المناسبة للتصنيف والانتشاط والاستخرج المهيكلي  أنها تعمل 510 × أسرع لكل رمز من المكشفين وتشبكاتها هي العمود الفقري لكل كومة استرداد حديثة. دفع ModernBERT (ديسمبر 2024) الهندسة المعمارية إلى سياق 8K مع فلاش انتباه + روبي + GeGLU.
+2026، لا يزال نموذج المعدل فقط مناسبة للفئة والتحقق والتنظيم الاستخراج: فهي تعمل بسرعة 510 مرات في كل كلمة من المعدل بسرعة، وتدخلها مدعومة على تقنية الاختبار الحديثة.
 
-## المفهوم
+## مفهوم (المفهوم)
 
-![Masked language modeling: pick tokens, mask them, predict originals](../assets/bert-mlm.svg)
+![掩码语言建模：选择词元、遮蔽并预测原词元](../assets/bert-mlm.svg)
 
-### إشارة التدريب
+### 训练信号 (إشارة التدريب)
 
-خذ جملة:`the quick brown fox jumps over the lazy dog`. . .
+خذ جملة:`the quick brown fox jumps over the lazy dog`.
 
-غطاء 15% من الرموز عشوائياً:
+随机遮蔽 15% 的词元:
 
 ```
-input:  the [MASK] brown fox jumps [MASK] the lazy dog
-target: the  quick brown fox jumps  over  the lazy dog
+输入：  the [MASK] brown fox jumps [MASK] the lazy dog
+目标：  the  quick brown fox jumps  over  the lazy dog
 ```
 
-تدريب النموذج للتنبؤ بالرموز الأصلية في المواقف المخفية. لأن المُرمز هو ثنائي الاتجاه، التنبؤ `[MASK]`في الموقف 1 يمكن استخدام `brown fox jumps`هذا ما لا يستطيع (جبت) فعله
+訓練模型预测被遮蔽位置的原词元──编码器是双向的,因此预测位置 1 的 `[MASK]`时能使用位置 2 及后后的 `brown fox jumps`هذا هو GPT فعلة لا يصل
 
-### قواعد قناع بيرت
+### قواعد (كشف الأظافر)
 
-من 15% من الرموز المختارة للتنبؤ:
+في المستخدمين في التحقيقات:
 
-- يتم استبدال 80% بـ `[MASK]`. . .
-- يتم استبدال 10% بوهمة عشوائية.
-- 10% يبقى دون تغيير
+- 80% 替换为 `[MASK]`.
+- 10% 替换为随机词元。
+- 10% 保持不变──
 
-لماذا لا دائماً`[MASK]`لأن`[MASK]`لا يظهر أبدا في وقت الاستنتاج. تدريب النموذج على التوقع`[MASK]`في 100% من المواقف المخفية سيخلق تحول في التوزيع بين التدريب قبل التدريب والتحسين. 10% عشوائي + 10% غير متغير يبقى النموذج صادق.
+لماذا لا تستخدم دائما`[MASK]`لم يظهر أبداً`[MASK]` إذا تم تدريب جعل النموذج يتوقع كل المواقع المظلمة`[MASK]`، التدريب المسبق والمتغيرات بينها يحدث الانتقال التوزيعي. 10% تغييرات عشوائية مع 10% الحفاظ على النموذج الأصلي حتى النموذج لا يعتمد على هذا السبيل.
 
-### التنبؤ بالجملة التالية (NSP)  ولماذا تم إسقاطها
+### 下一句预测 و أسباب إزالتها
 
-تم تدريب BERT الأصلي أيضًا على NSP: إعطاء جملتين A و B ، التنبؤ إذا كانت B تتبع A. قام RoBERTa (2019) بإزالة ذلك وأظهر أن NSP أذيت ، وليس ساعدت. تخطي المبرمجيات الحديثة ذلك.
+تم تدريب BERT أيضاً على التنبؤ بالجملة التالية: given a determin sentence A、B,预测 B 是否跟随在 A 后面──ROBERTA(2019) من خلال التخلص يظهر أن NSP ليس فقط بلا فائدة، بل مضر──
 
-### ما تغير في عام 2026: ModernBERT
+### 2026 年的变化:ModernBERT(ما الذي تغير في 2026: ModernBERT)
 
-ورقة 2024 ModernBERT أعادت بناء الكتلة مع 2026 البدائية:
+2024 سنة ModernBERT 论文 استخدام 2026 سنة الجوهريات الإساسية
 
-| Component | Original BERT (2018) | ModernBERT (2024) |
+| 组件 | 原始 BERT（2018） | ModernBERT（2024） |
 |-----------|----------------------|-------------------|
-| Positional | Learned absolute | RoPE |
-| Activation | GELU | GeGLU |
-| Normalization | LayerNorm | Pre-norm RMSNorm |
-| Attention | Full dense | Alternating local (128) + global |
-| Context length | 512 | 8192 |
-| Tokenizer | WordPiece | BPE |
+| 位置编码 | 可学习绝对位置 | RoPE |
+| 激活函数 | GELU | GeGLU |
+| 归一化 | LayerNorm | 前置 RMSNorm |
+| 注意力 | 全稠密 | 局部（128）与全局交替 |
+| 上下文长度 | 512 | 8192 |
+| 分词器 | WordPiece | BPE |
 
-وعلى عكس كومة 2018، هو فلاش-تباين-أصل. إنفرنس هو 23 × أسرع في طول التسلسل 8K من ديبرتا-v3 مع أفضل نقاط GLUE.
+مختلفة عن 2018 سنة التقنية، فإنه كان في الأصل يدعم فلاش انتباه‬، طول المسلسل 8K 时، تقييم مقارنة بـ DeBERTa-v3 快 23 倍، GLUE 分数也更高‬
 
-### قضايا استخدام لا تزال تحصل على مبرمج في 2026
+### 2026 年仍适合编码器的用途(تلك الحالات لا تزال تختار مرموزة في 2026)
 
-| Task | Why encoder beats decoder |
+| 任务 | 编码器优于解码器的原因 |
 |------|---------------------------|
-| Retrieval / semantic search embeddings | Bidirectional context = better embedding quality per token |
-| Classification (sentiment, intent, toxicity) | One forward pass; no generation overhead |
-| NER / token labeling | Per-position output, natively bidirectional |
-| Zero-shot entailment (NLI) | Classifier head on top of encoder |
-| Reranker for RAG | Cross-encoder scoring, 10x faster than LLM rerankers |
+| 检索/语义搜索嵌入 | 双向上下文带来更高的每词元嵌入质量 |
+| 分类（情感、意图、有害内容） | 一次前向传播，没有生成开销 |
+| NER / 词元标注 | 逐位置输出，原生双向 |
+| 零样本蕴含（自然语言推断，Natural Language Inference，NLI） | 编码器顶部的分类头 |
+| 检索增强生成（Retrieval-Augmented Generation，RAG）的重排序器 | 交叉编码器打分，比大语言模型重排序器快 10 倍 |
 
 ```figure
 transformer-residual
 ```
 
-## بناءها
+## 动手实现(بنيها)
 
-### الخطوة الأولى: تزويد المنطق
+### 第 1 步:掩码逻辑(خطوة 1: تزويد المنطق)
 
-انظر`code/main.py`. الوظيفة`create_mlm_batch`يأخذ قائمة من أجهزة الهوية الرمزية، وحجم الكلمات، واحتمال القناع. يعيد أجهزة الهوية المدخلة (مع تطبيق الأقنعة) والعلامات التسمية (فقط في المواقف المخفية، -100 في أماكن أخرى  قاعدة مؤشر Ignore PyTorch).
+参见 `code/main.py`◊ 函数`create_mlm_batch`接收词元 ID 列表、词表大小和掩码概率, 回复应用掩码后的输入 ID与标签(只有被遮盖位置有标签,剩余为 -100,这是PyTorch的忽略索引约定) 
 
 ```python
 def create_mlm_batch(tokens, vocab_size, mask_prob=0.15, rng=None):
@@ -99,19 +99,19 @@ def create_mlm_batch(tokens, vocab_size, mask_prob=0.15, rng=None):
     return input_ids, labels
 ```
 
-### الخطوة الثانية: تشغيل تنبؤات إدارة الأعمال على مجموعة صغيرة
+### 第2 步:在微型语料上运行 MLM 预测(خطوة 2: تشغيل تنبؤات MLM على مجموعة صغيرة)
 
-تدريب مُرمّد طبقة 2 + رأس MLM على قاموس 20 كلمة، 200 جملة. لا تراجيع  نحن نفعل فحص الصواب الأمامي. التدريب الكامل يحتاج PyTorch.
+في يتضمن 20 كلمة 、200 جملة على القواعد التدريب على 2 طبقات المعدات والحوار لغة بناء المجهولة المجهولة لغة نموذجية، MLM) رأسها. هنا لا حساب درجة، فقط القيام قبل الالتسجيل والتنفيذ للتسجيل المنطقي. التدريب الكامل يتطلب PyTorch.
 
-### الخطوة الثالثة: مقارنة أنواع القناع
+### 第3 步:比较掩码类型(خطوة 3: مقارنة أنواع القناع)
 
-أظهر كيف أن قاعدة الثلاثة الأطراف تبقي النموذج قابلاً للاستخدام بدون `[MASK]`التنبؤ على جملة غير مقبورة وعلى جملة مقبورة يجب أن تنتج كل منهما توزيعات رمزية معقولة لأن النموذج رأى كلا النمطين في التدريب.
+展示三路规则 كيف تجعل النموذج في غياب `[MASK]`لا يزال هناك استخدامات متاحة. التمييز بين العبارات غير المغطاة والعبارات المغطاة يجب أن يكون هناك توزيع معقول للقواعد، لأن هذه النوعين من النماذج قد تمت خلال تدريب النموذج.
 
-### الخطوة الرابعة: رأس التنسيق
+### 第4 步:微调输出头(خطوة 4: رأس التنسيق الدقيق)
 
-استبدل رأس MLM برأس تصنيف على مجموعة بيانات مشاعر الألعاب. فقط الرأس تدير؛ يتم تجميد المشفير. هذا هو النمط الذي يتبعه كل تطبيق BERT.
+في مجموعة بيانات العاب الروحية، سوف تغير رأس التجارة التجارية إلى رأس التدريب فقط،结编码器.
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
 ```python
 from transformers import AutoModel, AutoTokenizer
@@ -124,39 +124,39 @@ inputs = tok(text, return_tensors="pt")
 out = model(**inputs).last_hidden_state   # (1, N, 768)
 ```
 
-**Embedding models are fine-tuned BERT.** `sentence-transformers`النماذج مثل`all-MiniLM-L6-v2`إنّهُم مُدرّبون بـ (بي إر تي) مع خسارة مُقارنة، ويكون المُشفّر نفسه، فقد تغيّر الخسارة.
+**嵌入模型是微调后的 BERT。** `sentence-transformers`وسط`all-MiniLM-L6-v2`مثلما هو الحال مع برت، ولكن التغييرات فقط
 
-**Cross-encoder rerankers are also fine-tuned BERT.**التصنيف المزدوج على`[CLS] query [SEP] doc [SEP]`الاهتمام الثنائي الإتجاه بين الاستفسار والوثيقة هو بالضبط ما يعطي المترجمين المتقاطعين حافة جودةهم على المترجمين الثنائي.
+**交叉编码器重排序器也是微调后的 BERT。**إنهم على`[CLS] query [SEP] doc [SEP]` إجراء التزامن بين الفئات                                                                                                                                                                                                                                                          
 
-**When not to pick BERT in 2026.**أي شيء مولد. لا يوجد طريقة معقولة لإنتاج الرموز بشكل مستقل. أيضا: أي شيء تحت 1B المعلمات حيث يمكن للكشف الصغير أن يطابق الجودة مع مزيد من المرونة (Phi-3-Mini ، Qwen2-1.5B).
+**2026 年何时不选 BERT。**任何生成任务──编码器没有合理的自归词元生成方式──另外,在不足 1B 参数──而小型解码器可以以更高灵活性达到同等质量的场景,也不应选择它(Phi-3-Mini、Qwen2-1.5B)──
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-انظر`outputs/skill-bert-finetuner.md`. تتحكم المهارات في تحسينات (اختيار العمود الفقري، تحديد رأس، بيانات، تقييم، وقف) لمهام تصنيف أو استخراج جديدة.
+参见 `outputs/skill-bert-finetuner.md` تحديد المهارات الجديدة أو تحديد المهام المستمدة من برت  إطار التغييرات، بما في ذلك اختيار الأصل  المواصفات DATA التقييم  وظائف التوقف
 
-## التمارين
+## 练习(تمارين)
 
-1. **Easy.**أركض`code/main.py`وطباعة توزيع القناع على 10000 رمز. تأكد ~ 15% يتم اختيارها، ومن تلك ~ 80% يصبح `[MASK]`. . .
-2. **Medium.**تنفيذ تخفيض الكلمات الكاملة: إذا تم تعريف كلمة إلى كلمات فرعية ، قم بتخفيض جميع الكلمات الفرعية معاً أو لا. قياس ما إذا كان هذا يحسن دقة MLM على مجموعة من 500 جملة.
-3. **Hard.**تدريب صغير (2 طبقة، d=64) BERT على 10،000 جمل من مجموعة بيانات عامة.`[CLS]`مقارنة مع خط أساسي فقط للكشف في المماثلة
+1. **简单。**运行 `code/main.py`, طبع 10,000 كلمة                                                                                                                                                                                                                                                             `[MASK]`.
+2. **中等。**实现全词遮蔽(全词掩饰): كلمة واحدة تم تقاطعها في كلمة واحدة، كلها تعتبر معًا غطاءً أو كلها لا تغطية، لقياس ما إذا كانت تحسن معدل التأكد من إدارة الأعمال التجارية في 500 كلمة.
+3. **困难。**استخدام 10،000 عبارة في المجموعة العامة للتدريب على النوع المختلف من البيانات`[CLS]`词元── مقارنة مع نفس العدد من الأفضل؟
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| MLM | "Masked language modeling" | Training signal: randomly replace 15% of tokens with `[MASK]`, predict the originals. |
-| Bidirectional | "Looks both ways" | Encoder attention has no causal mask — every position sees every other position. |
-| `[CLS]` | "The pooler token" | A special token prepended to every sequence; its final embedding is used as the sentence-level representation. |
-| `[SEP]` | "Segment separator" | Separates paired sequences (e.g. query/doc, sentence A/B). |
-| NSP | "Next sentence prediction" | BERT's second pretraining task; shown to be useless in RoBERTa, dropped after 2019. |
-| Fine-tuning | "Adapt to a task" | Keep the encoder mostly frozen; train a small head on top for the downstream task. |
-| Cross-encoder | "A reranker" | A BERT that takes both query and doc as input, outputs a relevance score. |
-| ModernBERT | "2024 refresh" | Encoder rebuilt with RoPE, RMSNorm, GeGLU, alternating local/global attention, 8K context. |
+| 掩码语言建模（MLM） | “遮蔽后预测语言” | 训练信号：随机把 15% 的词元替换为 `[MASK]`，预测原词元。 |
+| 双向（Bidirectional） | “两边都看” | 编码器注意力没有因果掩码，每个位置都能看到其他所有位置。 |
+| `[CLS]` | “池化词元” | 加在每个序列前的特殊词元，其最终嵌入用作句子级表示。 |
+| `[SEP]` | “片段分隔符” | 分隔成对序列，例如查询/文档、句子 A/B。 |
+| 下一句预测（NSP） | “预测下一句” | BERT 的第二项预训练任务；RoBERTa 表明它无用，2019 年后被移除。 |
+| 微调（Fine-tuning） | “适配任务” | 编码器大部分保持冻结，在顶部训练小型输出头完成下游任务。 |
+| 交叉编码器（Cross-encoder） | “重排序器” | 同时接收查询与文档，输出相关性分数的 BERT。 |
+| ModernBERT | “2024 年更新版” | 用 RoPE、RMSNorm、GeGLU、交替局部/全局注意力和 8K 上下文重建的编码器。 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [Devlin et al. (2018). BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding](https://arxiv.org/abs/1810.04805)ورقة أصلية
-- [Liu et al. (2019). RoBERTa: A Robustly Optimized BERT Pretraining Approach](https://arxiv.org/abs/1907.11692)كيف تدرب برت بشكل صحيح؟ يقتل النظام النووي.
-- [Clark et al. (2020). ELECTRA: Pre-training Text Encoders as Discriminators Rather Than Generators](https://arxiv.org/abs/2003.10555) تحديد الوهم المبدل يفوق MLM عند الحساب المماثل.
-- [Warner et al. (2024). Smarter, Better, Faster, Longer: A Modern Bidirectional Encoder](https://arxiv.org/abs/2412.13663)ورقة "مودرنبيرت"
-- [HuggingFace `modeling_bert.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/models/bert/modeling_bert.py) إشارة مُرمّدة القنونيّة.
+- [Devlin 等（2018）：BERT：面向语言理解的深度双向 Transformer 预训练（BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding）](https://arxiv.org/abs/1810.04805):原始论文──
+- [Liu 等（2019）：RoBERTa：稳健优化的 BERT 预训练方法（RoBERTa: A Robustly Optimized BERT Pretraining Approach）](https://arxiv.org/abs/1907.11692)كيف يمكن أن يكون ذلك صحيحاً؟
+- [Clark 等（2020）：ELECTRA：将文本编码器预训练为判别器而非生成器（ELECTRA: Pre-training Text Encoders as Discriminators Rather Than Generators）](https://arxiv.org/abs/2003.10555): نفس الحسابات، بدل كلمة الاختبار أفضل من MLM。
+- [Warner 等（2024）：更智能、更好、更快、更长：现代双向编码器（Smarter, Better, Faster, Longer: A Modern Bidirectional Encoder）](https://arxiv.org/abs/2412.13663)::مودرنبيرت 论文──
+- [HuggingFace 的 `modeling_bert.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/models/bert/modeling_bert.py):معدل تصنيف نموذجي للحصول على التطبيق
