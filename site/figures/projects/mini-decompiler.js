@@ -77,11 +77,11 @@
 
   const elfLab = {
     controls: [
-      { key: "base", label: "Symbol value S (.rodata section symbol)", type: "range", value: 0, min: 0, max: 64, step: 4 },
-      { key: "addend", label: "Addend A", type: "range", value: -4, min: -16, max: 16, step: 1 },
-      { key: "field", label: "Field offset P in .text", type: "range", value: 95, min: 80, max: 120, step: 1 },
-      { key: "size", label: "Instruction end minus P (bytes after the field)", type: "range", value: 4, min: 4, max: 8, step: 1 },
-      { key: "pcrel", label: "PC-relative record (R_X86_64_PC32)", type: "checkbox", value: true },
+      { key: "base", label: "符号值 S（.rodata 节符号）", type: "range", value: 0, min: 0, max: 64, step: 4 },
+      { key: "addend", label: "加数 A", type: "range", value: -4, min: -16, max: 16, step: 1 },
+      { key: "field", label: ".text 中的字段偏移 P", type: "range", value: 95, min: 80, max: 120, step: 1 },
+      { key: "size", label: "指令末尾减去 P（字段后的字节数）", type: "range", value: 4, min: 4, max: 8, step: 1 },
+      { key: "pcrel", label: "PC 相对重定位记录（R_X86_64_PC32）", type: "checkbox", value: true },
     ],
     calculate(v) {
       const end = v.field + v.size;
@@ -89,20 +89,20 @@
       const target = v.pcrel ? stored + end : stored;
       return {
         summary: v.pcrel
-          ? "The link editor stores S + A - P. The processor adds the field to the end of the instruction, so the operand reaches .rodata+" + hex(target) + "."
-          : "An absolute record stores S + A. The operand is .rodata+" + hex(target) + " with no instruction-end correction.",
+          ? "链接器写入 S + A - P。处理器将该字段与指令末尾地址相加，因此操作数指向 .rodata+" + hex(target) + "。"
+          : "绝对重定位记录写入 S + A。操作数为 .rodata+" + hex(target) + "，不加指令末尾修正。",
         formula: v.pcrel ? "target = S + A + (end - P) = " + v.base + " + (" + v.addend + ") + " + v.size + " = " + target : "target = S + A = " + target,
         metrics: [
-          { label: "Field value after linking", value: stored },
-          { label: "Instruction end", value: hex(end) },
-          { label: "Target offset in .rodata", value: hex(target) },
+          { label: "链接后的字段值", value: stored },
+          { label: "指令末尾地址", value: hex(end) },
+          { label: ".rodata 中的目标偏移", value: hex(target) },
         ],
-        columns: ["quantity", "value"],
+        columns: ["物理量", "值"],
         rows: [
-          ["P (field offset)", hex(v.field)],
-          ["end of instruction", hex(end)],
+          ["P（字段偏移）", hex(v.field)],
+          ["指令末尾", hex(end)],
           ["S + A", v.base + v.addend],
-          ["resolved target", ".rodata+" + hex(target)],
+          ["解析后的目标", ".rodata+" + hex(target)],
         ],
       };
     },
@@ -110,20 +110,20 @@
 
   const decoderLab = {
     controls: [
-      { key: "bytes", label: "Instruction bytes (hex)", type: "text", value: "48 69 c0 67 66 66 66" },
+      { key: "bytes", label: "指令字节（十六进制）", type: "text", value: "48 69 c0 67 66 66 66" },
     ],
     calculate(v) {
       const parts = String(v.bytes).trim().split(/\s+/).filter(Boolean);
       const bytes = parts.map((p) => parseInt(p, 16));
       if (!bytes.length || bytes.some((b) => !Number.isInteger(b) || b < 0 || b > 255)) {
-        return { summary: "Enter bytes as two-digit hex values separated by spaces.", metrics: [], rows: [] };
+        return { summary: "请以空格分隔的两位十六进制值输入字节。", metrics: [], rows: [] };
       }
       let i = 0;
       const rows = [];
       const prefixes = [];
       while (i < bytes.length && [0x66, 0x67, 0xf2, 0xf3, 0x2e, 0x3e, 0x26, 0x36, 0x64, 0x65, 0xf0].includes(bytes[i])) {
         prefixes.push(bytes[i]);
-        rows.push(["prefix", hex(bytes[i]), bytes[i] === 0x66 ? "operand size 16" : "legacy prefix"]);
+        rows.push(["前缀", hex(bytes[i]), bytes[i] === 0x66 ? "16 位操作数大小" : "传统前缀"]);
         i += 1;
       }
       let rex = 0;
@@ -132,11 +132,11 @@
         rows.push(["REX", hex(rex), "W=" + ((rex >> 3) & 1) + " R=" + ((rex >> 2) & 1) + " X=" + ((rex >> 1) & 1) + " B=" + (rex & 1)]);
         i += 1;
       }
-      if (i >= bytes.length) return { summary: "The bytes end before the opcode. The decoder raises an error with the address.", rows };
+      if (i >= bytes.length) return { summary: "字节流在操作码之前结束。解码器会连同地址一起报错。", rows };
       const two = bytes[i] === 0x0f;
       const opcode = two ? [bytes[i], bytes[i + 1]] : [bytes[i]];
       i += opcode.length;
-      rows.push(["opcode", opcode.filter((b) => b !== undefined).map((b) => b.toString(16).padStart(2, "0")).join(" "), two ? "two-byte map" : "one-byte map"]);
+      rows.push(["操作码", opcode.filter((b) => b !== undefined).map((b) => b.toString(16).padStart(2, "0")).join(" "), two ? "双字节映射表" : "单字节映射表"]);
       const width = rex & 8 ? 64 : prefixes.includes(0x66) ? 16 : 32;
       const names = width === 64 ? REG64 : REG32;
       const usesModrm = !(opcode[0] >= 0x50 && opcode[0] <= 0x5f) && ![0xc3, 0x90, 0x99, 0xe8, 0xe9, 0xeb].includes(opcode[0]) && !(opcode[0] >= 0x70 && opcode[0] <= 0x7f);
@@ -150,32 +150,32 @@
         length += 1;
         if (mod !== 3 && (m & 7) === 4) {
           const sib = bytes[length];
-          if (sib === undefined) return { summary: "ModRM asks for a SIB byte that is not there.", rows };
+          if (sib === undefined) return { summary: "ModRM 需要 SIB 字节，但输入中缺少该字节。", rows };
           const scale = 1 << (sib >> 6);
           const index = ((sib >> 3) & 7) | (rex & 2 ? 8 : 0);
           const base = (sib & 7) | (rex & 1 ? 8 : 0);
-          rows.push(["SIB", hex(sib), "scale=" + scale + " index=" + (index === 4 ? "none" : REG64[index]) + " base=" + REG64[base]]);
+          rows.push(["SIB", hex(sib), "scale=" + scale + " index=" + (index === 4 ? "无" : REG64[index]) + " base=" + REG64[base]]);
           length += 1;
           rm = base;
         }
         const disp = mod === 1 ? 1 : mod === 2 || (mod === 0 && (m & 7) === 5) ? 4 : 0;
         if (disp) {
-          rows.push(["displacement", disp + " byte(s) at offset " + length, mod === 0 && (m & 7) === 5 ? "RIP-relative" : "signed"]);
+          rows.push(["位移", "偏移 " + length + " 处占 " + disp + " 字节", mod === 0 && (m & 7) === 5 ? "RIP 相对寻址" : "有符号"]);
           length += disp;
         }
-        if (mod === 3) rows.push(["r/m operand", names[rm], "register form"]);
+        if (mod === 3) rows.push(["r/m 操作数", names[rm], "寄存器形式"]);
       }
       const immediate = Math.max(0, bytes.length - length);
-      if (immediate) rows.push(["immediate", immediate + " byte(s) at offset " + length, "little-endian"]);
+      if (immediate) rows.push(["立即数", "偏移 " + length + " 处占 " + immediate + " 字节", "小端序"]);
       return {
-        summary: "Operand size " + width + " bits. REX.W " + (rex & 8 ? "selects" : "does not select") + " 64-bit registers.",
+        summary: "操作数位宽 " + width + " 位。REX.W " + (rex & 8 ? "选择了" : "未选择") + " 64 位寄存器。",
         metrics: [
-          { label: "Operand size", value: width },
-          { label: "Fields before the immediate", value: length },
-          { label: "Total length", value: bytes.length },
+          { label: "操作数位宽", value: width },
+          { label: "立即数之前的字段字节数", value: length },
+          { label: "总长度", value: bytes.length },
         ],
-        bars: [{ label: "Length of 15 allowed", value: Math.min(bytes.length, 15), max: 15 }],
-        columns: ["field", "bytes", "meaning"],
+        bars: [{ label: "占 15 字节上限的比例", value: Math.min(bytes.length, 15), max: 15 }],
+        columns: ["字段", "字节", "含义"],
         rows,
       };
     },
@@ -183,9 +183,9 @@
 
   const graphLab = {
     controls: [
-      { key: "back", label: "Back edge 4 -> 2 (loop)", type: "checkbox", value: false },
-      { key: "entryLoop", label: "Back edge 4 -> 1 (loop to the entry)", type: "checkbox", value: false },
-      { key: "skip", label: "Edge 1 -> 4 (skip both arms)", type: "checkbox", value: false },
+      { key: "back", label: "回边 4 -> 2（循环）", type: "checkbox", value: false },
+      { key: "entryLoop", label: "回边 4 -> 1（回到入口的循环）", type: "checkbox", value: false },
+      { key: "skip", label: "边 1 -> 4（跳过两个分支）", type: "checkbox", value: false },
     ],
     calculate(v) {
       const edges = [[1, 2], [1, 3], [2, 4], [3, 4], [4, 5]];
@@ -193,15 +193,15 @@
       if (v.entryLoop) edges.push([4, 1]);
       if (v.skip) edges.push([1, 4]);
       const facts = dominatorFacts([1, 2, 3, 4, 5], edges, 1);
-      const rows = facts.order.map((n) => [n, facts.idom.get(n), [...facts.df.get(n)].sort().join(", ") || "none", facts.pred.get(n).join(", ") || "none"]);
+      const rows = facts.order.map((n) => [n, facts.idom.get(n), [...facts.df.get(n)].sort().join(", ") || "无", facts.pred.get(n).join(", ") || "无"]);
       return {
-        summary: facts.back.length ? "Back edges: " + facts.back.map((e) => e.join(" -> ")).join(", ") + ". The target dominates the source, so each one closes a natural loop." : "No edge returns to a dominator, so the graph has no loop.",
+        summary: facts.back.length ? "回边：" + facts.back.map((e) => e.join(" -> ")).join(", ") + "。目标基本块支配源基本块，因此每条回边都构成一个自然循环。" : "没有回到支配者的边，因此控制流图中不含循环。",
         metrics: [
-          { label: "Edges", value: edges.length },
-          { label: "Back edges", value: facts.back.length },
-          { label: "Rounds until stable", value: facts.rounds },
+          { label: "边数", value: edges.length },
+          { label: "回边数", value: facts.back.length },
+          { label: "收敛所需轮数", value: facts.rounds },
         ],
-        columns: ["block", "immediate dominator", "dominance frontier", "predecessors"],
+        columns: ["基本块", "直接支配者", "支配边界", "前驱"],
         rows,
       };
     },
@@ -209,9 +209,9 @@
 
   const ssaLab = {
     controls: [
-      { key: "left", label: "x assigned in block 2 (then arm)", type: "checkbox", value: true },
-      { key: "right", label: "x assigned in block 3 (else arm)", type: "checkbox", value: false },
-      { key: "loop", label: "Back edge 4 -> 1 and x assigned in block 4", type: "checkbox", value: false },
+      { key: "left", label: "x 在基本块 2（then 分支）中赋值", type: "checkbox", value: true },
+      { key: "right", label: "x 在基本块 3（else 分支）中赋值", type: "checkbox", value: false },
+      { key: "loop", label: "存在回边 4 -> 1 且 x 在基本块 4 中赋值", type: "checkbox", value: false },
     ],
     calculate(v) {
       const edges = [[1, 2], [1, 3], [2, 4], [3, 4], [4, 5]];
@@ -232,17 +232,17 @@
         });
       }
       const rows = [...phis].sort().map((j) => {
-        const sources = facts.pred.get(j).map((p) => "from " + p);
-        if (j === 1) sources.unshift("entry value x_0");
+        const sources = facts.pred.get(j).map((p) => "来自 " + p);
+        if (j === 1) sources.unshift("入口值 x_0");
         return [j, "x = phi(" + sources.join(", ") + ")", sources.length];
       });
       return {
-        summary: defs.length ? "Definitions in blocks " + defs.join(", ") + " reach joins through the iterated dominance frontier." : "x is never assigned, so every use reads the entry value x_0 and no phi is needed.",
+        summary: defs.length ? "基本块 " + defs.join(", ") + " 中的定值通过迭代支配边界到达汇合点。" : "x 从未被赋值，因此每次读取都使用入口值 x_0，无需插入 phi 语句。",
         metrics: [
-          { label: "Definition sites", value: defs.length },
-          { label: "Phi statements", value: phis.size },
+          { label: "定值位置数", value: defs.length },
+          { label: "Phi 语句数", value: phis.size },
         ],
-        columns: ["block", "phi", "sources"],
+        columns: ["基本块", "phi 语句", "来源数"],
         rows,
       };
     },
@@ -250,9 +250,9 @@
 
   const magicLab = {
     controls: [
-      { key: "divisor", label: "Divisor d", type: "range", value: 10, min: 2, max: 100, step: 1 },
-      { key: "shift", label: "Total shift s", type: "range", value: 34, min: 32, max: 40, step: 1 },
-      { key: "x", label: "Input x", type: "number", value: -7, min: -2147483648, max: 2147483647, step: 1 },
+      { key: "divisor", label: "除数 d", type: "range", value: 10, min: 2, max: 100, step: 1 },
+      { key: "shift", label: "总右移位数 s", type: "range", value: 34, min: 32, max: 40, step: 1 },
+      { key: "x", label: "输入 x", type: "number", value: -7, min: -2147483648, max: 2147483647, step: 1 },
     ],
     calculate(v) {
       const s = BigInt(v.shift);
@@ -270,21 +270,21 @@
       const fits = m < 1n << 31n;
       const ok = error <= bound && fits;
       return {
-        summary: ok ? "m = " + hex(Number(m)) + " passes the error bound, so the shift-and-add sequence equals x / " + v.divisor + " for every int x." : fits ? "The error m*d - 2^s exceeds 2^s / 2^31. Some int inputs would land on the wrong quotient, so the pass must not fold this pair." : "m does not fit in a signed 32-bit immediate, so the compiler cannot emit this form with imul.",
-        formula: "m = ceil(2^" + v.shift + " / " + v.divisor + ") = " + m + "\nerror = m*d - 2^s = " + error + " (bound " + bound + ")",
+        summary: ok ? "m = " + hex(Number(m)) + " 满足误差上界，因此对所有 int 型 x，移位加序列都等价于 x / " + v.divisor + "。" : fits ? "误差 m*d - 2^s 超过了 2^s / 2^31。部分 int 输入会得到错误的商，因此优化趟不能折叠这组参数。" : "m 无法装入有符号 32 位立即数，因此编译器无法用 imul 生成该形式。",
+        formula: "m = ceil(2^" + v.shift + " / " + v.divisor + ") = " + m + "\n误差 = m*d - 2^s = " + error + "（上界 " + bound + "）",
         metrics: [
-          { label: "Multiplier m", value: hex(Number(m)) },
-          { label: "Idiom result", value: Number(idiom) },
-          { label: "C division", value: Number(c) },
+          { label: "乘数 m", value: hex(Number(m)) },
+          { label: "惯用序列结果", value: Number(idiom) },
+          { label: "C 除法结果", value: Number(c) },
         ],
-        bars: [{ label: "Error against bound", value: Number(error > bound * 4n ? bound * 4n : error), max: Number(bound * 4n || 1n) }],
-        columns: ["step", "value"],
+        bars: [{ label: "误差相对上界的比例", value: Number(error > bound * 4n ? bound * 4n : error), max: Number(bound * 4n || 1n) }],
+        columns: ["步骤", "值"],
         rows: [
           ["(long)x * m", product.toString()],
-          ["product >> s (floor)", floor.toString()],
-          ["sign bit of product", sign.toString()],
-          ["quotient", idiom.toString()],
-          ["fold allowed", ok ? "yes" : "no"],
+          ["product >> s（向下取整）", floor.toString()],
+          ["乘积的符号位", sign.toString()],
+          ["商", idiom.toString()],
+          ["是否允许折叠", ok ? "是" : "否"],
         ],
       };
     },
@@ -292,29 +292,29 @@
 
   const signatureLab = {
     controls: [
-      { key: "rdi", label: "%rdi read before any write", type: "checkbox", value: true },
-      { key: "rsi", label: "%rsi read before any write", type: "checkbox", value: true },
-      { key: "rdx", label: "%rdx read before any write", type: "checkbox", value: false },
+      { key: "rdi", label: "%rdi 在写入前先被读取", type: "checkbox", value: true },
+      { key: "rsi", label: "%rsi 在写入前先被读取", type: "checkbox", value: true },
+      { key: "rdx", label: "%rdx 在写入前先被读取", type: "checkbox", value: false },
       {
         key: "shape",
-        label: "How %rdi is used",
+        label: "%rdi 的使用方式",
         type: "select",
         value: "offsets",
         options: [
-          { value: "scalar", label: "Arithmetic only" },
-          { value: "scaled", label: "Base of (rdi, index, 4)" },
-          { value: "offsets", label: "Base of 0(rdi) and 4(rdi)" },
+          { value: "scalar", label: "仅参与算术运算" },
+          { value: "scaled", label: "作为 (rdi, index, 4) 的基址" },
+          { value: "offsets", label: "作为 0(rdi) 和 4(rdi) 的基址" },
         ],
       },
       {
         key: "sign",
-        label: "Instructions that touch %esi",
+        label: "涉及 %esi 的指令",
         type: "select",
         value: "signed",
         options: [
-          { value: "none", label: "add and mov only" },
-          { value: "signed", label: "cltd and idivl" },
-          { value: "compare", label: "cmp then ja (range check)" },
+          { value: "none", label: "仅 add 和 mov" },
+          { value: "signed", label: "cltd 和 idivl" },
+          { value: "compare", label: "先 cmp 后 ja（范围检查）" },
           { value: "unsigned", label: "shrl" },
         ],
       },
@@ -325,16 +325,16 @@
       const params = [];
       for (let i = 0; i <= highest; i += 1) {
         let type = "int";
-        let evidence = v[order[i]] ? "read before write" : "unused, but a later argument register is read";
+        let evidence = v[order[i]] ? "写入前先被读取" : "未使用，但读取了更靠后的参数寄存器";
         if (i === 0 && v.rdi && v.shape === "scaled") {
           type = "int *";
-          evidence = "scaled element access";
+          evidence = "按比例缩放的元素访问";
         } else if (i === 0 && v.rdi && v.shape === "offsets") {
           type = "struct f_param_1 *";
-          evidence = "constant offsets 0x0, 0x4";
+          evidence = "常量偏移 0x0、0x4";
         } else if (i === 1) {
-          const labels = { none: "none", signed: "signed", compare: "unsigned-compare", unsigned: "unsigned" };
-          evidence = "signedness: " + labels[v.sign];
+          const labels = { none: "无", signed: "有符号", compare: "无符号比较", unsigned: "无符号" };
+          evidence = "符号性：" + labels[v.sign];
           if (v.sign === "unsigned") type = "unsigned int";
         }
         params.push([("param_" + (i + 1)), "%" + order[i], type, evidence]);
@@ -343,10 +343,10 @@
       return {
         summary: decl,
         metrics: [
-          { label: "Parameters", value: params.length },
-          { label: "Highest argument register", value: highest < 0 ? "none" : "%" + order[highest] },
+          { label: "参数个数", value: params.length },
+          { label: "最高参数寄存器", value: highest < 0 ? "无" : "%" + order[highest] },
         ],
-        columns: ["name", "register", "type", "evidence"],
+        columns: ["名称", "寄存器", "类型", "依据"],
         rows: params,
       };
     },
@@ -356,35 +356,35 @@
     controls: [
       {
         key: "join",
-        label: "Immediate post-dominator of the branch block",
+        label: "分支块的直接后支配者",
         type: "select",
         value: "fall",
         options: [
-          { value: "fall", label: "The fallthrough block" },
-          { value: "taken", label: "The taken block" },
-          { value: "other", label: "A third block after both arms" },
-          { value: "exit", label: "The virtual exit (both arms return)" },
+          { value: "fall", label: "顺序下落块（fallthrough）" },
+          { value: "taken", label: "跳转目标块（taken）" },
+          { value: "other", label: "两条分支之后的第三个块" },
+          { value: "exit", label: "虚拟出口（两条分支均 return）" },
         ],
       },
-      { key: "taken", label: "Blocks in the taken arm", type: "range", value: 1, min: 1, max: 6, step: 1 },
-      { key: "fall", label: "Blocks in the fallthrough arm", type: "range", value: 2, min: 1, max: 6, step: 1 },
-      { key: "headerExit", label: "Loop header has the exit branch", type: "checkbox", value: false },
+      { key: "taken", label: "跳转分支的基本块数", type: "range", value: 1, min: 1, max: 6, step: 1 },
+      { key: "fall", label: "顺序分支的基本块数", type: "range", value: 2, min: 1, max: 6, step: 1 },
+      { key: "headerExit", label: "循环头包含退出分支", type: "checkbox", value: false },
     ],
     calculate(v) {
       let lines;
-      if (v.join === "fall") lines = ["if (cond) {", "  /* taken arm: " + v.taken + " block(s) */", "}", "/* join */"];
-      else if (v.join === "taken") lines = ["if (!cond) {", "  /* fallthrough arm: " + v.fall + " block(s) */", "}", "/* join */"];
+      if (v.join === "fall") lines = ["if (cond) {", "  /* 跳转分支：" + v.taken + " 个基本块 */", "}", "/* 汇合点 */"];
+      else if (v.join === "taken") lines = ["if (!cond) {", "  /* 顺序分支：" + v.fall + " 个基本块 */", "}", "/* 汇合点 */"];
       else if (v.join === "exit") {
         const smallFirst = v.fall < v.taken;
-        lines = ["if (" + (smallFirst ? "!cond" : "cond") + ") {", "  /* " + (smallFirst ? v.fall : v.taken) + " block(s), ends in return */", "}", "/* " + (smallFirst ? v.taken : v.fall) + " block(s), ends in return */"];
-      } else lines = ["if (cond) {", "  /* " + v.taken + " block(s) */", "} else {", "  /* " + v.fall + " block(s) */", "}", "/* join */"];
-      const loop = v.headerExit ? ["while (cond) {", "  /* body */", "}"] : ["do {", "  /* body */", "} while (cond);"];
+        lines = ["if (" + (smallFirst ? "!cond" : "cond") + ") {", "  /* " + (smallFirst ? v.fall : v.taken) + " 个基本块，以 return 结束 */", "}", "/* " + (smallFirst ? v.taken : v.fall) + " 个基本块，以 return 结束 */"];
+      } else lines = ["if (cond) {", "  /* " + v.taken + " 个基本块 */", "} else {", "  /* " + v.fall + " 个基本块 */", "}", "/* 汇合点 */"];
+      const loop = v.headerExit ? ["while (cond) {", "  /* 循环体 */", "}"] : ["do {", "  /* 循环体 */", "} while (cond);"];
       return {
-        summary: "The branch becomes " + (v.join === "other" ? "if-else" : v.join === "exit" ? "an early-return if" : "a single if") + ". The loop becomes " + (v.headerExit ? "while" : "do-while") + ".",
+        summary: "该分支结构化为 " + (v.join === "other" ? "if-else" : v.join === "exit" ? "提前返回的 if" : "单个 if") + "。该循环结构化为 " + (v.headerExit ? "while" : "do-while") + "。",
         formula: lines.concat([""], loop).join("\n"),
         metrics: [
-          { label: "Emitted lines", value: lines.length + loop.length },
-          { label: "goto statements", value: 0 },
+          { label: "生成代码行数", value: lines.length + loop.length },
+          { label: "goto 语句数", value: 0 },
         ],
       };
     },
@@ -392,56 +392,56 @@
 
   const verifyLab = {
     controls: [
-      { key: "scalars", label: "int parameters", type: "range", value: 1, min: 0, max: 3, step: 1 },
-      { key: "pointer", label: "One pointer parameter", type: "checkbox", value: false },
-      { key: "constants", label: "Distinct compare constants outside the base values", type: "range", value: 1, min: 0, max: 4, step: 1 },
-      { key: "mismatch", label: "Cells where original and candidate differ", type: "range", value: 0, min: 0, max: 5, step: 1 },
-      { key: "bytes", label: "Unmasked bytes that differ", type: "range", value: 0, min: 0, max: 8, step: 1 },
-      { key: "clang", label: "clang on PATH", type: "checkbox", value: true },
+      { key: "scalars", label: "int 参数个数", type: "range", value: 1, min: 0, max: 3, step: 1 },
+      { key: "pointer", label: "包含 1 个指针参数", type: "checkbox", value: false },
+      { key: "constants", label: "基准值之外的不同比较常量数", type: "range", value: 1, min: 0, max: 4, step: 1 },
+      { key: "mismatch", label: "原版本与候选版本存在差异的网格单元数", type: "range", value: 0, min: 0, max: 5, step: 1 },
+      { key: "bytes", label: "存在差异的未掩码字节数", type: "range", value: 0, min: 0, max: 8, step: 1 },
+      { key: "clang", label: "PATH 中存在 clang", type: "checkbox", value: true },
     ],
     calculate(v) {
       const base = v.pointer ? 6 : 10;
       const perScalar = base + 2 * v.constants;
       const cells = Math.min(400, (v.pointer ? 5 : 1) * Math.pow(perScalar, v.scalars));
-      const behaviour = !v.clang ? "unknown" : v.mismatch ? "fail" : "pass";
-      const bytes = !v.clang ? "unknown" : v.bytes ? "differs" : "pass";
-      const status = behaviour === "fail" ? "fail" : behaviour === "unknown" || bytes === "unknown" ? "unknown" : bytes === "pass" ? "pass" : "behaviour-only";
+      const behaviour = !v.clang ? "未知" : v.mismatch ? "失败" : "通过";
+      const bytes = !v.clang ? "未知" : v.bytes ? "存在差异" : "通过";
+      const status = behaviour === "失败" ? "失败" : behaviour === "未知" || bytes === "未知" ? "未知" : bytes === "通过" ? "通过" : "仅行为一致";
       return {
-        summary: "Aggregate status: " + status + ". Fail wins over unknown, and unknown wins over pass.",
+        summary: "汇总状态：" + status + "。失败优先于未知，未知优先于通过。",
         metrics: [
-          { label: "Grid cells", value: v.clang ? cells : 0 },
-          { label: "Behaviour leg", value: behaviour },
-          { label: "Bytes leg", value: bytes },
+          { label: "网格单元数", value: v.clang ? cells : 0 },
+          { label: "行为验证支路", value: behaviour },
+          { label: "字节验证支路", value: bytes },
         ],
-        bars: [{ label: "Cells of the 400 cap", value: v.clang ? cells : 0, max: 400 }],
-        columns: ["leg", "status", "reason"],
+        bars: [{ label: "占 400 上限的网格单元数", value: v.clang ? cells : 0, max: 400 }],
+        columns: ["支路", "状态", "原因"],
         rows: [
-          ["behaviour", behaviour, v.clang ? v.mismatch + " mismatching cell(s)" : "clang is not on PATH"],
-          ["bytes", bytes, v.clang ? (v.bytes ? v.bytes + " unmasked byte(s) differ" : "masked bytes equal") : "no recompiled object"],
+          ["行为", behaviour, v.clang ? v.mismatch + " 个网格单元结果不一致" : "PATH 中未找到 clang"],
+          ["字节", bytes, v.clang ? (v.bytes ? v.bytes + " 个未掩码字节存在差异" : "掩码后的字节完全相等") : "没有重新编译的目标文件"],
         ],
       };
     },
   };
 
   const figures = [
-    ["Read an ELF relocatable object", "ElfObject, relocation_target", "Validate the header, read sections, symbols and RELA records, and resolve a PC-relative field to the offset it reaches.", "band at -O1 has one R_X86_64_PC32 record at 0x5f with addend -4; the lea ends at 0x63, so the table is at .rodata+0x0.", elfLab],
-    ["Decode the x86-64 subset", "decode, linear_sweep", "Prefixes, REX, opcode, ModRM, SIB, displacement and immediate are read in that order, and each field position is recorded.", "48 69 c0 67 66 66 66 is imulq $0x66666667, %rax, %rax: REX.W, opcode 69, ModRM c0, a 4-byte immediate at offset 3.", decoderLab],
-    ["Recover control flow", "recursive_descent, ControlFlowGraph", "Recursive descent follows targets, a jump table adds table edges, and the iterative algorithm computes immediate dominators and frontiers.", "A back edge goes to a block that dominates its source. A back edge to the entry puts the entry in its own frontier.", graphLab],
-    ["Lift to IR and build SSA", "lift_instruction, insert_phis, rename", "Each instruction becomes IR statements with flags as a variable. Phis go on the iterated dominance frontier of every definition site.", "fold at -O1 gets four phis at the loop header 0x80: esi, rdx, eax and flags.", ssaLab],
-    ["Simplify and fold idioms", "magic_divisor, optimize", "Flags become comparisons, copies and dead definitions go away, and a multiply-shift-sign sequence folds to a division when the bound holds.", "0x66666667 with shift 34 is division by 10: the error 6 is below the bound 8.", magicLab],
-    ["Recover the signature and types", "collect_params, infer_types, recover_signature", "Argument registers read before a write fix the parameter count. Memory shapes give pointer and struct types; instruction choices give signedness.", "record reads 0(%rdi) and 4(%rdi), so param_1 is a pointer to a struct with fields at 0x0 and 0x4.", signatureLab],
-    ["Structure the graph and emit C", "Structurer, decompile", "The immediate post-dominator is the join of a conditional. Loops come first, then two-way and n-way branches.", "band at -O0 becomes a switch with six cases and a default and no goto.", structureLab],
-    ["Prove the output", "mask_relocations, input_grid, verify", "Recompile, compare masked bytes and referenced constants, run the grid on both versions, and aggregate fail-closed.", "At -O1 every function passes the grid; fold differs by two bytes, so the aggregate is behaviour-only.", verifyLab],
+    ["读取 ELF 可重定位目标文件", "ElfObject, relocation_target", "校验文件头，读取节区、符号与 RELA 重定位记录，并将 PC 相对字段解析为它所指向的偏移位置。", "在 -O1 优化下，band 函数在 0x5f 处有一条加数为 -4 的 R_X86_64_PC32 记录；lea 指令在 0x63 结束，因此跳转表位于 .rodata+0x0。", elfLab],
+    ["解码 x86-64 子集指令", "decode, linear_sweep", "依次读取前缀、REX、操作码、ModRM、SIB、位移与立即数，并记录每个字段的位置。", "48 69 c0 67 66 66 66 对应 imulq $0x66666667, %rax, %rax：包含 REX.W、操作码 69、ModRM c0 以及位于偏移 3 的 4 字节立即数。", decoderLab],
+    ["恢复控制流", "recursive_descent, ControlFlowGraph", "递归下降沿着跳转目标展开，跳转表会补充多路跳转边，迭代算法则计算出直接支配者与支配边界。", "回边指向支配源基本块的目标块。指向入口块的回边会把入口块放入自身的支配边界。", graphLab],
+    ["提升为 IR 并构建 SSA", "lift_instruction, insert_phis, rename", "每条指令都会转换为包含标志位变量的 IR 语句。Phi 语句放置在每个定值位置的迭代支配边界上。", "在 -O1 优化下，fold 函数在循环头 0x80 处会插入四个 phi 语句：esi、rdx、eax 和 flags。", ssaLab],
+    ["化简与惯用模式折叠", "magic_divisor, optimize", "将标志位转化为比较表达式，消除复写与死定值，并在误差满足上界时把“乘法-移位-符号修正”序列折叠为除法。", "移位 34 配合 0x66666667 表示除以 10：误差 6 小于上界 8。", magicLab],
+    ["恢复函数签名与类型", "collect_params, infer_types, recover_signature", "先读后写的参数寄存器决定了参数个数。内存访问形态给出指针和结构体类型；指令选择给出符号性。", "record 函数读取 0(%rdi) 和 4(%rdi)，因此 param_1 是指向结构体的指针，字段位于偏移 0x0 和 0x4。", signatureLab],
+    ["结构化控制流图并生成 C 代码", "Structurer, decompile", "直接后支配者是条件分支的汇合点。先结构化循环，再处理二路分支与多路分支。", "在 -O0 优化下，band 函数会被结构化为包含六个 case 与一个 default 的 switch 语句，且不使用 goto。", structureLab],
+    ["验证反编译输出", "mask_relocations, input_grid, verify", "重新编译输出，比对掩码后的字节与引用常量，在两个版本上运行输入网格，并按故障关闭原则汇总状态。", "在 -O1 优化下，每个函数都通过了网格测试；fold 相差两个字节，因此汇总状态为“仅行为一致”。", verifyLab],
   ];
 
   const config = ([title, contract, mechanism, observe, lab]) => ({
     title,
     steps: [
-      { label: "Input contract", detail: contract },
+      { label: "输入契约", detail: contract },
       { label: title, detail: mechanism },
-      { label: "Observe the result", detail: observe },
+      { label: "观察结果", detail: observe },
     ],
-    caption: "Change the inputs and read the computed values before you run the stage tests.",
+    caption: "在运行阶段测试前，先修改输入并观察计算结果。",
     lab,
   });
   window.AIFSProjectFigures.register("pj-mini-decompiler-1", config(figures[0]));
