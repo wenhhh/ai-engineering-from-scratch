@@ -1,27 +1,27 @@
 ---
 id: vlm-from-scratch
-title: Build a VLM from Scratch
+title: 从零构建视觉语言模型
 code: BV
-subtitle: Patch embed, ViT encoder, MLP projector, cross-attention decoder, InfoNCE plus LM pretraining, R@K, EM and BLEU-4.
+subtitle: 分块嵌入、ViT 编码器、MLP 投影器、交叉注意力解码器、InfoNCE 与 LM 预训练及 R@K/EM/BLEU-4 评测。
 hue: 25
 sources: phases/19-capstone-projects/58-vision-encoder-patches, phases/19-capstone-projects/59-vit-transformer, phases/19-capstone-projects/60-projection-layer-modality-align, phases/19-capstone-projects/61-cross-attention-fusion, phases/19-capstone-projects/62-vision-language-pretraining, phases/19-capstone-projects/63-multimodal-eval
 source_hash: 70009b06f92fcb5f
 ---
 
-## The VLM stack
+## VLM 完整架构栈
 type: architecture
 from: phases/19-capstone-projects/58-vision-encoder-patches/docs/en.md, phases/19-capstone-projects/59-vit-transformer/docs/en.md, phases/19-capstone-projects/60-projection-layer-modality-align/docs/en.md, phases/19-capstone-projects/61-cross-attention-fusion/docs/en.md, phases/19-capstone-projects/62-vision-language-pretraining/docs/en.md
 
 ```arch
-node | img | 1,1 | Image | 224x224x3 | client
-node | patch | 2,1 | PatchEmbed | Conv2d, 196 tokens + CLS | process
-node | vit | 3,1 | ViT | 12 blocks, 12 heads, pre-LN | model
-node | proj | 4,1 | MLPProjector | linear, GELU, linear | process
-node | text | 1,2 | Caption ids | mean-pooled text table | client
-node | dec | 3,2 | Decoder | causal self + cross-attention | model
-node | loss | 4,2 | Losses | InfoNCE + LM | process
+node | img | 1,1 | 图像输入 | 224x224x3 | client
+node | patch | 2,1 | PatchEmbed | Conv2d, 196 块 + CLS | process
+node | vit | 3,1 | ViT | 12 块, 12 头, pre-LN | model
+node | proj | 4,1 | MLPProjector | 线性, GELU, 线性 | process
+node | text | 1,2 | 描述编号 | 均值池化文本表 | client
+node | dec | 3,2 | 解码器 | 因果自注意力 + 交叉注意力 | model
+node | loss | 4,2 | 损失函数 | InfoNCE + LM | process
 edge | img | patch |
-edge | patch | vit | 197 tokens
+edge | patch | vit | 197 词元
 edge | vit | proj | CLS
 edge | vit | dec | memory K, V
 edge | text | dec | queries
@@ -29,142 +29,142 @@ edge | proj | loss | image_emb
 edge | dec | loss | logits
 ```
 
-## Run each lesson
+## 运行各阶段课程
 type: command-table
 span: 2
 from: phases/19-capstone-projects/58-vision-encoder-patches/docs/en.md, phases/19-capstone-projects/59-vit-transformer/docs/en.md, phases/19-capstone-projects/60-projection-layer-modality-align/docs/en.md, phases/19-capstone-projects/61-cross-attention-fusion/docs/en.md, phases/19-capstone-projects/62-vision-language-pretraining/docs/en.md, phases/19-capstone-projects/63-multimodal-eval/docs/en.md
 
-| Command | What it does |
+| 命令 | 作用 |
 |---|---|
-| `python3 code/main.py` (58) | Tokens of shape `(1, 197, 768)`. Unfold matches Conv2d |
-| `python3 code/main.py` (59) | Encodes to `(1, 197, 768)`. About 86M parameters |
-| `python3 code/main.py` (60) | 200 steps. Loss from about 1.07 to about 0.80 |
-| `python3 code/main.py` (61) | Logits `(2, 10, text_vocab)`, mask `(10, 10)`, cache check |
-| `python3 code/main.py` (62) | 50 steps. Contrastive near 2.77 to 2.4. LM 6.24 to 4.7 |
-| `python3 code/main.py` (63) | Metrics before and after 50 training steps |
-| `python3 -m unittest code/test_main.py` | Run the tests of one lesson |
+| `python3 code/main.py` (58) | 输出 `(1, 197, 768)` 词元，验证 unfold 与 Conv2d 等价 |
+| `python3 code/main.py` (59) | 编码输出 `(1, 197, 768)`，约 86M 参数 |
+| `python3 code/main.py` (60) | 训练 200 步，对齐损失从约 1.07 降至约 0.80 |
+| `python3 code/main.py` (61) | 验证输出 `(2, 10, text_vocab)`、掩码 `(10, 10)` 与缓存一致性 |
+| `python3 code/main.py` (62) | 预训练 50 步，对比损失约 2.77 降至 2.4，LM 从 6.24 降至 4.7 |
+| `python3 code/main.py` (63) | 输出 50 步训练前后的各项多模态评测指标 |
+| `python3 -m unittest code/test_main.py` | 运行单节课程的单元测试 |
 
-## Build and encode
+## 构建与图像编码
 type: annotated-code
 lang: python
 from: phases/19-capstone-projects/58-vision-encoder-patches/code/main.py, phases/19-capstone-projects/59-vit-transformer/code/main.py
 
 ```python
-cfg = ViTConfig()                         # 224, 16, 768, depth 12, heads 12
-encoder = VisionEncoder(cfg).eval()       # front end plus ViT stack
-img = synthesize_image(seed=0)            # (1, 3, 224, 224) in [0, 1]
-tokens, cls = encoder(img)                # (1, 197, 768) and (1, 768)
-pos = sinusoidal_2d(grid_h, grid_w, dim)  # dim divisible by 4
+cfg = ViTConfig()                         # 224 尺寸，16 块，隐藏 768，12 层，12 头
+encoder = VisionEncoder(cfg).eval()       # 前端分块加 ViT 编码器堆叠
+img = synthesize_image(seed=0)            # 合成范围 [0, 1] 的 (1, 3, 224, 224) 图像
+tokens, cls = encoder(img)                # 返回 (1, 197, 768) 词元与 (1, 768) CLS
+pos = sinusoidal_2d(grid_h, grid_w, dim)  # 维度 dim 须能被 4 整除
 ref = unfold_then_linear(img, weight, bias, cfg.patch_size)
 nn.Conv2d(cfg.in_channels, cfg.hidden,
           kernel_size=cfg.patch_size, stride=cfg.patch_size)
-x = x + self.attn(self.ln1(x))            # pre-LN residual
-x = x + self.ffn(self.ln2(x))             # GELU MLP, 4x wide
+x = x + self.attn(self.ln1(x))            # pre-LN 注意力残差连接
+x = x + self.ffn(self.ln2(x))             # 4 倍宽度的 GELU MLP 残差块
 ```
 
-## Align, fuse and pretrain
+## 对齐、融合与预训练
 type: annotated-code
 lang: python
 from: phases/19-capstone-projects/60-projection-layer-modality-align/code/main.py, phases/19-capstone-projects/61-cross-attention-fusion/code/main.py, phases/19-capstone-projects/62-vision-language-pretraining/code/main.py
 
 ```python
 projector = MLPProjector(cfg.vision_hidden, cfg.projection_hidden, cfg.text_hidden)
-freeze(encoder)                                     # requires_grad_(False)
-loss = cosine_alignment_loss(image_emb, text_emb)   # mean of 1 - cos
-mask = causal_mask(10)                              # (10, 10) lower triangle
-logits = decoder(text_ids, memory, use_cache=True)  # image K, V cached
+freeze(encoder)                                     # 冻结编码器 requires_grad_(False)
+loss = cosine_alignment_loss(image_emb, text_emb)   # 1 - cos 的均值损失
+mask = causal_mask(10)                              # (10, 10) 下三角因果掩码
+logits = decoder(text_ids, memory, use_cache=True)  # 缓存图像 K、V 记忆向量
 contrast, sim = info_nce_loss(image_emb, text_emb, self.log_tau)
-lm = lm_loss(logits, targets, padding_id=PAD_ID)    # PAD_ID is 0
+lm = lm_loss(logits, targets, padding_id=PAD_ID)    # 忽略编号为 0 的 PAD_ID
 total = contrast + cfg.lm_weight * lm
 ```
 
-## Attention in a VLM
+## VLM 中的三种注意力
 type: comparison
 from: phases/19-capstone-projects/59-vit-transformer/docs/en.md, phases/19-capstone-projects/61-cross-attention-fusion/docs/en.md
 
-| Factor | ViT self-attention | Decoder self-attention | Cross-attention |
+| 对比维度 | ViT 自注意力 | 解码器自注意力 | 交叉注意力 |
 |---|---|---|---|
-| Query | Image tokens | Text tokens | Text tokens |
-| Keys and values | Image tokens | Text tokens | Image memory tokens |
-| Mask | No mask | Causal `(Nt, Nt)` | No mask |
-| Output shape | `(B, 197, 768)` | `(B, Nt, hidden)` | `(B, Nt, hidden)` |
-| Why | Encoder-only and bidirectional | No look-ahead in autoregression | Whole image visible |
-| Cache | Not used | Not used | Image K, V once per image |
+| 查询（Query） | 图像词元 | 文本词元 | 文本词元 |
+| 键与值（K/V） | 图像词元 | 文本词元 | 图像记忆词元 |
+| 掩码 | 无掩码 | 因果掩码 `(Nt, Nt)` | 无掩码 |
+| 输出形状 | `(B, 197, 768)` | `(B, Nt, hidden)` | `(B, Nt, hidden)` |
+| 原因 | 纯编码器且双向可见 | 自回归生成禁止前瞻 | 整张图像全局可见 |
+| 缓存机制 | 不使用 | 不使用 | 每图只计算一次图像 K、V |
 
-## One pretraining step
+## 单步预训练流程
 type: flow
 from: phases/19-capstone-projects/62-vision-language-pretraining/code/main.py, phases/19-capstone-projects/62-vision-language-pretraining/docs/en.md
 
-1. **Sampler**: picks 16 pairs without replacement from the 200-pair corpus.
-2. **Encoder**: returns memory tokens and the projected image embedding.
-3. **Text side**: mean-pools embedded caption ids to `text_emb`.
-4. **InfoNCE**: L2-normalizes both. Cross-entropy on rows and columns, then the mean.
-5. **Decoder**: reads `text_ids[:, :-1]` and predicts `text_ids[:, 1:]`.
-6. **LM loss**: cross-entropy that ignores padding id 0.
-7. **Adam**: steps on `contrast + lm_weight * lm`. Prints every 5 steps.
+1. **批次采样**: 从 200 对图文语料中无放回抽取 16 对样本。
+2. **图像编码**: 返回图像记忆词元序列与投影后的 `image_emb`。
+3. **文本编码**: 对描述编号查表后均值池化得到 `text_emb`。
+4. **InfoNCE**: 对双方 L2 归一化，分别沿行与列算交叉熵再求均值。
+5. **解码前向**: 输入 `text_ids[:, :-1]` 并预测 `text_ids[:, 1:]`。
+6. **LM 损失**: 计算忽略填充符 id 0 的交叉熵损失。
+7. **Adam 更新**: 联合优化 `contrast + lm_weight * lm`，每 5 步打印一次日志。
 
-## Shapes and numbers
+## 关键形状与参数数字
 type: concepts
 from: phases/19-capstone-projects/58-vision-encoder-patches/docs/en.md, phases/19-capstone-projects/59-vit-transformer/docs/en.md, phases/19-capstone-projects/60-projection-layer-modality-align/docs/en.md, phases/19-capstone-projects/63-multimodal-eval/docs/en.md
 
-- **Patches**: 224 / 16 gives a 14x14 grid of 196 patches of 768 values.
-- **Attention cost**: 196 tokens give 38,416 scores per head per layer.
-- **Projection**: 590,592 parameters for ViT-Base/16. CLS adds 768.
-- **Head dim**: 768 / 12 heads gives 64.
-- **Per block**: about 7.1M. 12 blocks about 85M. Encoder about 86M.
-- **Projector**: about 1.3M for a `768 -> 1024 -> 512` head.
-- **Cosine loss**: 0 when aligned, 2 when opposite.
-- **Random R@K, N=50**: R@1 0.02, R@5 0.10, R@10 0.20.
+- **图像块数量**: 224 / 16 得到 14x14 网格，共 196 个 768 维图像块。
+- **注意力开销**: 每层每个头需计算 196 词元间的 38,416 个注意力分数。
+- **投影参数量**: ViT-Base/16 投影卷积占 590,592 参数，CLS 词元另增 768 参数。
+- **头维度**: 768 / 12 个头得出单头 64 维。
+- **编码器体量**: 单块约 7.1M，12 块共约 85M，整套编码器约 86M 参数。
+- **投影头规模**: `768 -> 1024 -> 512` 结构的投影器约 1.3M 参数。
+- **余弦损失**: 完全对齐为 0，方向相反为 2。
+- **随机基线（N=50）**: R@1 为 0.02，R@5 为 0.10，R@10 为 0.20。
 
-## Evaluate the model
+## 模型评估方法
 type: task-table
 span: 2
 from: phases/19-capstone-projects/63-multimodal-eval/code/main.py
 
-| Task | Code |
+| 任务 | 代码 |
 |---|---|
-| Build the eval suite | `build_eval_suite(seed, n_samples, vocab_size, max_len)` |
-| Image and text recall | `i2t, t2i = recall_at_k(sim, k)` |
-| VQA accuracy | `vqa_exact_match(predictions, references)` |
-| Caption score | `bleu4(generated, references, smoothing=True)` |
-| All three metrics | `evaluate(model, suite)` |
-| Train between evals | `contrast, lm, _ = model(imgs, ids)` |
+| 构造评测样本集 | `build_eval_suite(seed, n_samples, vocab_size, max_len)` |
+| 计算图文双向召回率 | `i2t, t2i = recall_at_k(sim, k)` |
+| 计算 VQA 精确匹配率 | `vqa_exact_match(predictions, references)` |
+| 计算文本描述 BLEU-4 | `bleu4(generated, references, smoothing=True)` |
+| 汇总全部三项评测指标 | `evaluate(model, suite)` |
+| 评测间隙联合前向训练 | `contrast, lm, _ = model(imgs, ids)` |
 
-## Config defaults
+## 配置默认值
 type: defaults
 from: phases/19-capstone-projects/58-vision-encoder-patches/code/main.py, phases/19-capstone-projects/59-vit-transformer/code/main.py, phases/19-capstone-projects/60-projection-layer-modality-align/code/main.py, phases/19-capstone-projects/61-cross-attention-fusion/code/main.py, phases/19-capstone-projects/62-vision-language-pretraining/code/main.py
 
-| Setting | Default | Note |
+| 设置项 | 默认值 | 说明 |
 |---|---|---|
-| `image_size`, `patch_size` | 224 | Patch 16, hidden 768 |
-| `depth`, `heads` | 12 | `mlp_ratio` 4.0, LayerNorm eps 1e-6 |
-| Align `steps` | 200 | 32 pairs, lr 3e-4 |
+| `image_size`, `patch_size` | 224 | 块大小 16，隐藏层 768 |
+| `depth`, `heads` | 12 | `mlp_ratio` 4.0，LayerNorm eps 1e-6 |
+| 对齐训练 `steps` | 200 | 32 组图文对，学习率 3e-4 |
 | `projection_hidden` | 1024 | `text_hidden` 512 |
-| Decoder `hidden` | 256 | 8 heads, depth 4, 197 vision tokens |
-| Pretrain `batch_size` | 16 | 50 steps, lr 5e-4 |
-| `lm_weight` | 1.0 | Weight of the LM loss |
-| `init_log_tau` | math.log(1.0 / 0.07) | Scale clamped to 1e-3 and 100.0 |
+| 解码器 `hidden` | 256 | 8 头，4 层深度，197 个视觉词元 |
+| 预训练 `batch_size` | 16 | 50 步训练，学习率 5e-4 |
+| `lm_weight` | 1.0 | 语言模型损失的加权系数 |
+| `init_log_tau` | math.log(1.0 / 0.07) | 温度缩放因子钳位在 1e-3 到 100.0 之间 |
 
-## Errors and fixes
+## 常见报错与修复
 type: troubleshooting
 from: phases/19-capstone-projects/58-vision-encoder-patches/code/main.py, phases/19-capstone-projects/59-vit-transformer/code/main.py, phases/19-capstone-projects/60-projection-layer-modality-align/code/main.py, phases/19-capstone-projects/61-cross-attention-fusion/code/main.py, phases/19-capstone-projects/62-vision-language-pretraining/code/main.py, phases/19-capstone-projects/63-multimodal-eval/code/main.py
 
-| Symptom | Cause | Fix |
+| 现象 | 原因 | 解决方法 |
 |---|---|---|
-| `patch_size ... must divide image_size` | Grid is not whole | Pick a patch size that divides the image |
-| `spatial mismatch` from `PatchEmbed` | Input size differs from config | Resize to `image_size` |
-| `sinusoidal_2d dim must be divisible by 4` | Hidden size not a multiple of 4 | Use a hidden size divisible by 4 |
-| `hidden ... not divisible by heads` | Head dim is not whole | Pick heads that divide hidden |
-| `could not load lesson 58 main.py` | Lesson folders moved | Keep sibling lesson folders in place |
-| `causal mask shape ... does not match` | Mask is not `(Nt, Nt)` | Build it with `causal_mask(nt)` |
-| `batch_size ... cannot exceed corpus size` | Sampling without replacement | Lower batch size or add pairs |
-| `k ... not in [1, N]` | K is larger than the pool | Keep k at or below N |
+| `patch_size ... must divide image_size` | 图像块无法构成整数网格 | 选取能整除图像边长的块尺寸 |
+| `PatchEmbed` 报 `spatial mismatch` | 输入图像尺寸与配置不一致 | 将图像缩放到配置的 `image_size` |
+| `sinusoidal_2d dim must be divisible by 4` | 隐藏维度不是 4 的倍数 | 使用 4 的整数倍作为隐藏维度 |
+| `hidden ... not divisible by heads` | 注意力头维度不是整数 | 选用能整除 `hidden` 的头数 |
+| `could not load lesson 58 main.py` | 课程子目录被移动或改名 | 保持同级课程文件夹目录结构完整 |
+| `causal mask shape ... does not match` | 掩码形状不等于 `(Nt, Nt)` | 调用 `causal_mask(nt)` 重新生成 |
+| `batch_size ... cannot exceed corpus size` | 无放回采样批次过大 | 减小批大小或扩充图文语料对 |
+| `k ... not in [1, N]` | 召回 K 值超过候选池大小 | 保证 K 不超过样本总数 N |
 
-## Questions
+## 常见问题
 type: qa
 from: phases/19-capstone-projects/58-vision-encoder-patches/docs/en.md, phases/19-capstone-projects/59-vit-transformer/docs/en.md, phases/19-capstone-projects/60-projection-layer-modality-align/docs/en.md, phases/19-capstone-projects/61-cross-attention-fusion/docs/en.md, phases/19-capstone-projects/62-vision-language-pretraining/docs/en.md
 
-- **Why patches, not pixels?** 150,528 pixel tokens make attention unaffordable.
-- **Why freeze the encoder at alignment?** Only the 1.3M projector has to learn.
-- **Why late fusion?** Text stays clean. Image K, V run once per image.
-- **Why learn the temperature?** Too small is noisy. Too large flattens the softmax.
+- **为什么用图像块而不是直接输入像素？** 150,528 个像素词元会让注意力计算彻底失控。
+- **为什么对齐阶段要冻结视觉编码器？** 这样只需训练 1.3M 参数的轻量投影器，收敛极快。
+- **为什么采用交叉注意力后期融合？** 文本表示保持纯净，且每张图的图像 K、V 只需计算一次。
+- **为什么要将温度系数设为可学习参数？** 过小会使梯度带噪，过大则会抹平 softmax 分布。
