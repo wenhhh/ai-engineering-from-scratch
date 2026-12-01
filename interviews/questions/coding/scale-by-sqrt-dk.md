@@ -1,6 +1,6 @@
 ---
 id: scale-by-sqrt-dk
-title: The scale factor in dot-product attention
+title: 点积注意力中的缩放因子
 card: coding
 kind: code-reading
 level: 1
@@ -16,7 +16,7 @@ related: [coding/softmax-shift-max, coding/causal-mask-off-by-one]
 updated: 2026-11-03
 ---
 
-Here is an attention function from a take-home submission:
+以下是一位候选人在居家编程作业中提交的注意力函数：
 
 ```python
 def attention(Q, K, V):
@@ -24,15 +24,15 @@ def attention(Q, K, V):
     return softmax(scores) @ V
 ```
 
-The tests for shape pass and the tests for the attention weights fail. Find the bug and explain what the correct factor protects against.
+形状测试全都通过，而注意力权重测试却失败了。请找出其中的缺陷，并说明正确的缩放因子能防止什么问题。
 
 ## Short answer
 
-The scores are divided by the key dimension instead of its square root. Dot products of random vectors grow with the dimension, so without the square root the softmax input is either too large, which saturates it and kills the gradient, or too small, which flattens every row toward uniform. The correct line divides by the square root of the last dimension of the keys.
+分数除以的是键的维度本身，而不是它的平方根。随机向量的点积方差会随维度增长，若不除以平方根，softmax 的输入要么过大而饱和并杀死梯度，要么过小而使每一行趋于均匀分布。正确写法是除以键向量最后一维大小的平方根。
 
 ## Full answer
 
-### The fix
+### 修复方法
 
 ```python
 def attention(Q, K, V):
@@ -41,31 +41,31 @@ def attention(Q, K, V):
     return softmax(scores) @ V
 ```
 
-### Why the square root
+### 为什么除以平方根
 
-When the entries of a query and a key have unit variance, their dot product has a variance equal to the dimension. Its typical size is therefore the square root of the dimension. Dividing by that size brings the scores back to unit scale, where the softmax has useful gradients. Dividing by the dimension itself over-corrects and makes every row close to uniform, so the output is almost the mean of the values regardless of the query.
+当查询向量和键向量的各个分量具有单位方差时，它们点积的方差恰好等于向量维度。因此点积的典型量级是维度的平方根。除以该平方根可以把分数拉回单位尺度，使 softmax 处于梯度清晰有效的区间。如果直接除以维度本身，就会过度缩小分数，使每一行的权重接近均匀分布，最终输出几乎退化成与查询无关的所有值向量的平均值。
 
-### Two neighbors of this bug
+### 与此缺陷相邻的两个常见问题
 
-- No scale at all: at a head size of 64 the raw scores reach the tens and the softmax saturates to one hot rows.
-- `K.T` on a batched tensor: `.T` reverses every axis, so a shape of batch by tokens by features becomes features by tokens by batch. With distinct sizes the matmul raises a shape error, and when the sizes happen to line up it mixes batches without an error. Swap only the last two axes.
+- 完全不做缩放：当单头维度为 64 时，原始点积分数就会达到数十，导致 softmax 饱和成近似独热的行。
+- 对批处理张量使用 `K.T`：`.T` 会反转所有维度轴，于是形状为批次、词元、特征的张量会被转置成特征、词元、批次。当各轴长度不同时矩阵乘法会直接报错，而长度恰好相同时则会在不报错的情况下把不同批次混在一起。正确的做法是只交换最后两个轴。
 
-### How the practice checks it
+### 练习如何检验它
 
-The practice task compares the weights, not only the output shape. A wrong scale changes every weight, so a reference weight matrix catches it at once.
+练习任务不仅检查输出形状，还会直接比对注意力权重。错误的缩放比例会改变每一个权重值，因此对照参考权重矩阵就能立刻捕获这一缺陷。
 
 ## Follow-ups
 
-- **Level 1:** What is the shape of the scores for one sequence? Expected: tokens by tokens, one row per query over all keys.
-- **Level 2:** Why do shape tests pass with the wrong factor? Expected: scaling does not change shapes; only the values move.
-- **Level 2:** How do you transpose the keys for a batched input? Expected: swap the last two axes only, for example with `swapaxes(-1, -2)`.
+- **Level 1:** 对于单个序列，注意力分数矩阵的形状是什么？ Expected: 词元数乘词元数，每个查询占一行，对应所有键。
+- **Level 2:** 为什么缩放因子写错了，形状测试却能通过？ Expected: 标量缩放不会改变张量形状，只会改变其中的数值。
+- **Level 2:** 对于带批次维度的输入，应当如何转置键张量？ Expected: 只交换最后两个轴，例如使用 `swapaxes(-1, -2)`。
 
 ## Wrong answers
 
-- "Any constant works, the model learns around it." The learned projections can compensate in training, but the practice checks a fixed reference, and in a trained model the wrong factor changes every head.
-- "Divide by the sequence length." The growth comes from the feature dimension, not from the number of tokens.
-- "Scaling is only for numerical overflow." The max shift inside softmax handles overflow; the scale keeps the softmax out of its saturated and flat regions.
+- "随便用什么常数都行，模型在训练时会自己适应。" 可学习投影在训练中确实能部分补偿，但练习对照的是固定参考实现，而且在已训练模型上用错因子会改变每个注意力头的行为。
+- "应当除以序列长度。" 数值膨胀来自特征维度，而不是词元数量。
+- "缩放只是为了防止数值溢出。" 数值溢出由 softmax 内部减去最大值来处理；缩放的作用是让 softmax 远离饱和区和平坦区。
 
 ## Taught in
 
-The [self-attention lesson](../../../phases/07-transformers-deep-dive/02-self-attention-from-scratch/) explains the square-root scale factor, and the [attention practice](../../../practice/scaled-dot-product-attention/) checks the weights against a reference.
+[自注意力课程](../../../phases/07-transformers-deep-dive/02-self-attention-from-scratch/)推导了平方根缩放因子，而[注意力练习](../../../practice/scaled-dot-product-attention/)则对照参考实现检验注意力权重。

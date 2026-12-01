@@ -1,6 +1,6 @@
 ---
 id: top-p-crossing-token
-title: Nucleus sampling that drops the token which reaches p
+title: 漏掉跨越阈值 p 的词元的核采样实现
 card: coding
 kind: debug
 level: 3
@@ -16,7 +16,7 @@ related: [coding/top-k-then-sample, coding/temperature-knob]
 updated: 2026-11-03
 ---
 
-A nucleus filter is reviewed because a product team says small values of p give an empty distribution on some prompts:
+某团队送审了一个核采样（top-p）过滤器，因为产品团队反馈在部分提示词上取较小的 p 值时会得到空分布：
 
 ```python
 def top_p_filter(logits, p):
@@ -26,23 +26,23 @@ def top_p_filter(logits, p):
     return out
 ```
 
-Find the two bugs and explain how the filter must interact with the temperature in the full sampler.
+请找出两处缺陷，并说明在完整采样器中该过滤器必须如何与温度参数配合。
 
 ## Short answer
 
-The cumulative sum runs in vocabulary order instead of in order of decreasing probability, so the kept set is not the most probable prefix at all. The comparison also drops the token that makes the sum reach p, which for a small p leaves nothing and yields an empty distribution. Sort by probability first, keep the shortest prefix whose sum reaches p including the crossing token, and run the filter on the temperature-scaled logits.
+累积和是按词表索引顺序计算的，而不是按概率降序排列计算的，导致保留下来的集合根本不是概率最高的前缀。此外比较条件还漏掉了让累积和刚好达到 p 的那个词元，当 p 较小时可能一个词元都不剩，进而产生空分布。应当先按概率降序排列，保留累积和达到 p 的最短前缀并包含跨越阈值的那个词元，且过滤器必须运行在经过温度缩放后的 logits 上。
 
 ## Full answer
 
-### Bug one: the order
+### 缺陷一：排序顺序
 
-Nucleus sampling keeps the smallest set of most probable tokens whose mass reaches p. That requires sorting by probability, highest first, before the cumulative sum. In vocabulary order the sum crosses p at an arbitrary place and the kept set is a prefix of the vocabulary, not of the ranking.
+核采样需要保留概率质量之和达到 p 的最小高概率词元集合。这要求在求累积和之前先按概率从高到低排序。按词表索引顺序求累积和会在任意位置越过 p，留下的只是词表编号前缀，而非概率排名的前缀。
 
-### Bug two: the crossing token
+### 缺陷二：跨越阈值的词元
 
-The token whose addition makes the cumulative sum reach p is part of the nucleus. A strict comparison excludes it. When the top token alone carries more mass than p, nothing passes and the softmax of all negative infinities is NaN. Keep the prefix up to and including the first index where the sum is at least p, and if rounding keeps the sum from ever reaching p, keep every token.
+令累积和刚好达到或超过 p 的那个词元本身属于核集合的一部分。严格比较（或仅凭不越界条件截断）会把它排除在外。当概率最高的单个词元本身就超过 p 时，没有任何元素能满足条件，全部设为负无穷后再做 softmax 就会算出 NaN。正确做法是保留直到并包含第一个使累积和大于等于 p 的索引为止的前缀；如果浮点舍入导致总和略微达不到 p，则保留所有词元。
 
-### The fix
+### 修复方法
 
 ```python
 def top_p_filter(logits, p):
@@ -56,24 +56,24 @@ def top_p_filter(logits, p):
     return out
 ```
 
-The stable sort on the negated probabilities keeps the lower index first on ties.
+对取反后的概率使用稳定排序，可在概率相同时让较小索引排在前面。
 
-### Temperature comes first
+### 温度必须先于过滤执行
 
-The full sampler divides by the temperature, applies top-k, applies top-p to that result, and takes the softmax last. If the temperature is applied after the filters, the nucleus is chosen at temperature one and a hot or cold setting changes less than the user asked for. The assembly lesson lists nucleus sampling as the extension of its top-k generation loop, with the check that the kept probabilities sum to at least p.
+完整采样器依次执行：除以温度、应用 top-k、再应用 top-p，最后计算 softmax。如果把温度放到过滤之后再除以，核集合就是在温度为一的分布下选定的，用户调高或调低温度时实际产生的变化会远小于预期。GPT 组装课程将核采样列为 top-k 生成循环的扩展练习，并明确要求保留词元的概率之和至少达到 p。
 
 ## Follow-ups
 
-- **Level 3:** Why does the filter return logits with negative infinity rather than probabilities? Expected: so the final softmax renormalizes the kept tokens and gives removed tokens exactly zero, and so top-k and top-p compose.
-- **Level 3:** What does p equal to one keep? Expected: every token, unless rounding leaves the sum short, in which case the rule to keep all tokens applies.
-- **Level 4:** Top-k and top-p are both set. Which one acts first and why does it matter? Expected: top-k first, then top-p on the survivors; the reverse order can keep a different set because the nucleus mass is computed over different candidates.
+- **Level 3:** 为什么过滤器返回带负无穷的 logits 而不是直接返回概率？ Expected: 这样最后的 softmax 能自动对保留词元重新归一化并使被剔除词元概率精确为零，同时也能让 top-k 和 top-p 无缝串联组合。
+- **Level 3:** 当 p 等于一时，核采样会保留哪些词元？ Expected: 保留全部词元，除非浮点舍入使总和略低于一，此时按兜底规则同样保留全部词元。
+- **Level 4:** 同时设置 top-k 和 top-p 时，谁先执行，顺序为什么重要？ Expected: 先执行 top-k 再在幸存者上执行 top-p；颠倒顺序可能保留下不同的词元集合，因为核质量是在不同候选集上累计的。
 
 ## Wrong answers
 
-- "Use a strict comparison so you never exceed p." The definition is the smallest prefix that reaches p; excluding the crossing token breaks it and can leave an empty set.
-- "Take the cumulative sum in index order; the vocabulary is already sorted by frequency." Token ids are not sorted by probability for a given context.
-- "Apply the temperature after the filter so the nucleus is stable." The nucleus is then chosen at the wrong temperature and the knob loses most of its effect.
+- "使用严格小于比较以确保永远不会超过 p。" 核采样的定义就是达到 p 的最小前缀，排除跨越阈值的词元违背定义且可能产生空集。
+- "直接按索引顺序求累积和即可，词表本来就是按词频排好序的。" 在给定具体上下文时，词元编号并不按条件概率大小排列。
+- "先过滤再应用温度，这样核集合更稳定。" 那样是在错误的温度下挑选核集合，温度旋钮会失去大部分效果。
 
 ## Taught in
 
-The [GPT assembly lesson](../../../phases/19-capstone-projects/35-gpt-model-assembly/) adds nucleus sampling next to top-k in its exercises, and the [sampling practice](../../../practice/top-k-top-p-sampling/) pins the crossing token and the order of operations.
+[GPT 组装课程](../../../phases/19-capstone-projects/35-gpt-model-assembly/)在练习中紧随 top-k 加入了核采样，而[采样练习](../../../practice/top-k-top-p-sampling/)则锁定了跨越阈值的词元规则与操作顺序。

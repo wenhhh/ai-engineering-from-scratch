@@ -1,6 +1,6 @@
 ---
 id: loss-shift-flatten
-title: A training loss that reaches zero and learns nothing
+title: 训练损失降到零却什么都没学到
 card: coding
 kind: code-reading
 level: 2
@@ -16,7 +16,7 @@ related: [coding/softmax-shift-max, coding/bigram-beats-unigram]
 updated: 2026-11-03
 ---
 
-A colleague reports that their language model reaches a loss near zero very early in training, and the generated samples are garbage. The batch code is:
+一位同事报告说，他们的语言模型在训练极早期损失就降到了接近零，但生成的样本全是乱码。批次损失计算代码如下：
 
 ```python
 def calc_loss_batch(model, tokens):
@@ -24,17 +24,17 @@ def calc_loss_batch(model, tokens):
     return cross_entropy(logits.reshape(-1, logits.shape[-1]), tokens.reshape(-1))
 ```
 
-What went wrong, and what does the correct version look like?
+哪里出了问题，正确版本应当如何编写？
 
 ## Short answer
 
-The targets are the inputs, so the model learns to predict the token it was just given, which is trivial and converges to zero loss while learning nothing. The target at position `t` must be the input at position `t + 1`. Slice the inputs to drop the last token and the targets to drop the first, then flatten both to batch times time by vocabulary and batch times time.
+计算损失时把输入本身当作了目标，导致模型学的是预测刚刚喂给它的当前词元，这是一个无需泛化就能收敛到零损失的平凡任务。位置 `t` 的预测目标必须是位置 `t + 1` 的输入词元。需要对输入切片去掉最后一个词元、对目标切片去掉第一个词元，再将两者分别展平为批次乘时间乘词表大小和批次乘时间。
 
 ## Full answer
 
-### The alignment
+### 序列对齐
 
-For input tokens `t0, t1, t2, t3` the targets are `t1, t2, t3, t4`. Every position predicts the next token, which is why one training example covers the context length plus one raw id. The batch maker produces the two tensors already shifted, or the loss function shifts them:
+对于输入词元 `t0, t1, t2, t3`，对应的目标应当是 `t1, t2, t3, t4`。每个位置都要预测下一个词元，因此单个训练样本窗口实际上包含上下文长度加一个原始编号。批次构造器可以提前产出移位后的两个张量，也可以在损失函数中完成移位：
 
 ```python
 def calc_loss_batch(model, inputs, targets):
@@ -43,33 +43,33 @@ def calc_loss_batch(model, inputs, targets):
     return cross_entropy(logits.reshape(-1, V), targets.reshape(-1))
 ```
 
-with `inputs = window[:-1]` and `targets = window[1:]`.
+其中 `inputs = window[:-1]` 且 `targets = window[1:]`。
 
-### Why the flatten
+### 为什么要展平
 
-Cross-entropy takes a matrix of rows by classes and a vector of class ids. Flattening batch and time into one axis turns the three-dimensional logits into that matrix and the two-dimensional targets into that vector, and the mean over rows is the mean over every predicted position. Flattening is not the bug; the missing shift is.
+交叉熵函数接收一个形状为行数乘类别数的二维矩阵和一个类别编号向量。把批次轴和时间轴展平为同一个维度，就把三维 logits 变成了二维矩阵、把二维目标变成了向量，各行损失的均值正是所有被预测位置的平均损失。展平本身不是缺陷，缺失错位对齐才是。
 
-### Why the symptom is a near-zero loss
+### 为什么症状是损失接近零
 
-Predicting the current token from the current token needs only an identity through the embedding and the output head, which a tied head gives for free. The loss collapses, the eval loss collapses too, and only the qualitative sample shows that nothing was learned. That is why the training loop prints a generated continuation at every probe step and not only the two losses.
+根据当前词元预测当前词元，只需要通过嵌入层和输出头学会恒等映射即可，如果权重绑定更是天然自带这一映射。训练损失会迅速塌缩，验证损失也会同步塌缩，只有查看定性生成样本时才会发现模型什么语言规律都没学到。正因如此，训练循环在每个探针步除了打印两个损失数值外，还会输出一段生成续写。
 
-### The numeric side
+### 数值稳定性要求
 
-The practice task also checks that the cross-entropy is computed from a shifted softmax, so that large logits do not overflow, and that the loss is the mean over examples rather than the sum.
+对应练习任务还会检验两件事：交叉熵必须基于减去最大值后的平移 softmax 计算以避免大 logits 溢出，且返回的损失必须是样本均值而不是求和。
 
 ## Follow-ups
 
-- **Level 2:** Which signal in the training loop catches this bug first? Expected: the generated sample at the probe step; both losses look excellent.
-- **Level 2:** The validation loss is also near zero. Why does held-out data not catch it? Expected: the target leak is in the loss definition, which is the same on both splits.
-- **Level 3:** How does the sliding-window dataset avoid this at the source? Expected: it returns a window of context length plus one and splits it into input and target in the dataset itself, so the loop never sees unshifted pairs.
-- **Level 3:** Your supervised fine-tuning data masks the instruction tokens. Where does the mask go relative to the shift? Expected: after the shift, so the ignored positions line up with the shifted targets.
+- **Level 2:** 训练循环中的哪个信号最先暴露出这个缺陷？ Expected: 探针步骤输出的一段生成样本，因为训练和验证两个损失数字都会显得非常理想。
+- **Level 2:** 验证集损失同样接近零，为什么留出数据没能抓出问题？ Expected: 因为目标泄漏出在损失定义本身，而训练和验证两套划分共用同一个损失定义。
+- **Level 3:** 滑动窗口数据集如何从源头上避免这一错误？ Expected: 数据集直接按上下文长度加一取窗口，并在数据集内部切分成输入和目标，使训练循环永远不会见到未移位的样本对。
+- **Level 3:** 在监督微调数据中需要屏蔽指令词元，这个掩码应该放在移位之前还是之后？ Expected: 放在移位之后，这样被忽略的位置才能与移位后的目标对齐。
 
 ## Wrong answers
 
-- "The learning rate is too high." A high learning rate diverges or oscillates; a collapse to zero loss points at a leak in the objective.
-- "Flattening mixes the batch and time axes." The flatten is required; the rows are independent predictions and their order does not matter to the mean.
-- "The model overfits the training set." Overfitting shows a gap between training and validation loss; here both collapse.
+- "学习率设得太高了。" 学习率过高会导致发散或剧烈震荡，损失塌缩到零说明训练目标里存在答案泄漏。
+- "展平操作把批次和时间轴混在了一起。" 展平是必需的，各行都是独立的预测任务，顺序不会影响求均值。
+- "模型在训练集上过拟合了。" 过拟合表现为训练损失远低于验证损失，而这里是两者一同塌缩。
 
 ## Taught in
 
-The [training loop lesson](../../../phases/19-capstone-projects/36-training-loop-eval/) explains the loss alignment and the qualitative probe, and the [softmax and cross-entropy practice](../../../practice/softmax-cross-entropy/) checks the batched loss.
+[训练循环课程](../../../phases/19-capstone-projects/36-training-loop-eval/)阐明了损失对齐方式与定性生成探针，而[归一化指数函数与交叉熵练习](../../../practice/softmax-cross-entropy/)则检验分批损失计算。
