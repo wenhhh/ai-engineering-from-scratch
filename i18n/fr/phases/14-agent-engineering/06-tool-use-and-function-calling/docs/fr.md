@@ -1,140 +1,140 @@
-# Utilisation des outils et appel à la fonction
+# 工具使用与函数调用(Utilisation des outils et appel à la fonction)
 
-> Toolformer (Schick et coll., 2023) a commencé à s'auto-surveiller en annotant les outils. Berkeley Function Calling Leaderboard V4 (Patil et coll., 2025) définit la barre 2026: 40% agent, 30% multi-tour, 10% en direct, 10% non-vivant, 10% hallucination.
+> Les outils sont utilisés pour la gestion des problèmes de santé et de santé. Les outils sont utilisés pour la gestion des problèmes de santé et de santé.
 
 **Type:** Build
 **Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 13 · 01 (Function Calling Deep Dive)
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 13 · 01（深入函数调用，Function Calling Deep Dive）
+**Time:** ~60 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Expliquez le signal d'entraînement auto-surveillé de Toolformer: gardez les annotations de l'outil seulement lorsque l'exécution réduit la perte de jeton suivant.
-- Nommez les cinq catégories d'évaluation de la BFCL V4 et les mesures que chaque catégorie prend.
-- Implémenter un registre d'outils stdlib avec validation de schéma, coercition d'arguments et sandboxing d'exécution.
-- Découvrez les trois problèmes ouverts de 2026: la chaîne d'outils à long horizon, la prise de décision dynamique et la mémoire.
+- 解释 Toolformer's self-supervision training signal: seulement après l'exécution de l'outil réduit la perte de la valeur des mots suivants, et seulement conserve l'étiquette de l'outil.
+- Découvrez les cinq catégories d'évaluation de la BFCL V4, ainsi que leurs mesures.
+- Utilisation des normes de mise en œuvre de l'outil de mise en œuvre, soutien structure définition, schéma d'évaluation, paramètres de transformation obligatoire et de mise en œuvre en boîte à outils.
+- 诊断 2026 岁三个未解决问题:长时程工具链、动态决策和记忆──
 
-## Le problème
+## 问题(Le problème)
 
-L'utilisation des outils précoces a posé la question: le modèle peut-il prédire une appel de fonction correcte? l'utilisation des outils moderne demande: peut-il le modèle de chaîne d'outils sur 40 étapes, avec mémoire, avec observabilité partielle, avec récupération des défaillances des outils, sans halluciner des outils qui n'existent pas?
+L'utilisation de l'outil moderne est la suivante: le modèle peut-il prédire correctement la fonction de la réaction ? l'utilisation moderne est la suivante: le modèle peut-il réagir à une réaction de la réaction de la réaction de la réaction ?
 
-Les modèles peuvent apprendre à appeler des outils avec une autorégulation.BFCL V4 définit l'objectif d'évaluation de 2026 .L'écart entre eux est celui des agents de production spatiale dans lesquels vivent.
+Le modèle peut être utilisé à travers l'auto-surveillance. Le BFCL V4 définit l'objectif d'évaluation de 2026: la différence entre les deux est l'espace de production de l'organisme intelligent.
 
-## Le concept
+## 概念(Le concept)
 
-### Le groupe de travail de l'équipe de formation (Schick et coll., NeurIPS 2023)
+### Le groupe a été créé en 2003 par le groupe "Sick et autres", NeurIPS 2023.
 
-Idée: laissez le modèle annoter son propre corpus de pré-entraînement avec des appels API candidats. Pour chaque candidat, exécutez-le. Gardez la annotation seulement si l'inclusion du résultat de l'outil réduit les pertes sur le jeton suivant.
+C'est ainsi que le modèle peut être utilisé dans son propre langage de formation préliminaire.
 
-Les outils couverts: calculateur, système d'évaluation de qualité, moteurs de recherche, traducteur, calendrier.
+Les outils couverts comprennent les calculateurs, les systèmes de réponse, les moteurs de recherche, les traducteurs et les journaux.
 
-Les modèles plus petits sont touchés par les annotations des outils; les modèles plus grands gagnent. C'est pourquoi les modèles frontaliers 2026 ont une forte utilisation des outils, tandis que la plupart des modèles 7B nécessitent une mise en forme explicite de l'utilisation des outils pour être fiables.
+Les résultats de la dimension sont: l'utilisation des outils augmente à mesure que la dimension augmente. Les petits modèles sont affectés par les marques d'outils, tandis que les grands modèles en profitent.
 
-### Le tableau de classement des fonctions de Berkeley V4 (Patil et coll., ICML 2025)
+### Le programme de recherche de la Commission sur les activités de l'Union européenne (CIPR) est en cours de réalisation.
 
-BFCL est l'évaluation de facto de 2026 .
+La BFCL est la norme d'évaluation de la réalité de 2026[6].
 
-- **Agentic (40%)** trajectories de l'agent complet: mémoire, multiples tours, décisions dynamiques.
-- **Multi-Turn (30%)** des conversations interactives avec des chaînes d'outils.
-- **Live (10%)** réelles demandes d'information envoyées par l'utilisateur (distribution plus difficile).
-- **Non-Live (10%)** cas d'essai synthétiques.
-- **Hallucination (10%)** détecter quand aucun outil ne doit être appelé.
+- **智能体式（Agentic，40%）**Le système de gestion des données est un système de gestion des données.
+- **多轮（Multi-Turn，30%）**: contenant des outils de communication et de dialogue.
+- **真实请求（Live，10%）**: utilisateur soumettre de vrais conseils, distribution plus difficile
+- **合成请求（Non-Live，10%）**: synthé test usage exemple
+- **幻觉（Hallucination，10%）**:检测何时不应调用工具──: Je ne suis pas un homme.
 
-V3 introduit une évaluation basée sur l'état: après une séquence d'outils, vérifiez l'état réel de l'API (par exemple: "le fichier a-t-il été créé?") plutôt que de correspondre à l'AST des appels de l'outil. V4 a ajouté des catégories de recherche Web, de mémoire et de sensibilité au format.
+V3 introduit une évaluation basée sur l'état: après une série d'outils de référencement, le contrôle de l'état réel de l'API, par exemple, a-t-il créé des fichiers, plutôt que de l'extraction de la langue utilisée pour référencement d'outils de correspondance.
 
-Résultats de la recherche: l'appel à la fonction à tour unique est presque résolu. Les défaillances se concentrent dans la mémoire (le transport de contexte à travers les tours), la prise de décision dynamique (le choix d'outils basé sur des résultats antérieurs), les chaînes à long horizon (départ après plus de 20 étapes) et la détection des hallucinations (rejet de passer un appel quand aucun outil ne convient).
+La première étape de la période 2026 est la suivante: la réflexion de la fonction unique est proche de la résolution.
 
-### Schéma d' outil
+### 工具结构定义(Schéma d'outil)
 
-Chaque fournisseur a un schéma. Ils diffèrent dans les détails mais partagent la même forme:
+Chaque fournisseur a sa propre structure définie, mais la structure globale est la même:
 
 ```
 name: string
-description: string (what it does, when to use it)
+description: string（它做什么，何时使用）
 input_schema: JSON Schema (properties, required, types, enums)
 ```
 
-Utilisation anthropologique `input_schema`Directement.`function.parameters`Les deux acceptent le schéma JSON. Les descriptions sont portables  le modèle les lit pour choisir l'outil correct. Les descriptions d'outils malveillants sont la première cause de défaillances de choix de mauvais outils.
+Anthropologie 直接使用 `input_schema`, ouvrir à utiliser `function.parameters`◊ Les deux acceptent JSON 结构定义(JSON Schema) ◊ description ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒  ⇒ ⇒ ⇒    ⇒ ⇒ ⇒ ⇒ ⇒                                                                                                                     
 
-### Validation des arguments
+### 参数验证(validation du document)
 
-Ne faites confiance à aucun appel d'outil.
+Ne vous fiez à aucun outil.
 
-1. **Type coercion.**Le modèle peut retourner une chaîne "5" où le schéma dit int. Forcer si non ambigu; rejeter si non.
-2. **Enum validation.**Si le schéma dit:`status in {"open", "closed"}`et émissions de modèle `"in_progress"`, rejeter avec une erreur descriptive.
-3. **Required fields.**champ requis manquant -> observation d'erreur immédiate de retour au modèle, pas un crash.
-4. **Format validation.**Les dates, les courriels, les adresses URL  valident avec des parseurs de béton, pas avec des regex.
+1. **类型强制转换（Type coercion）。**结构 définition requérent un nombre complet, le modèle peut revenir en caractères 5──无歧义时转换,有歧义时拒绝──
+2. **枚举验证（Enum validation）。**Si la structure définit les exigences `status in {"open", "closed"}`, et le modèle de sortie`"in_progress"`, devrait retourner expliquer pourquoi l'erreur et le refus.
+3. **必填字段（Required fields）。**缺少必填字段 -> 立即向模型反错误观察结果, plutôt que de s'effondrer
+4. **格式验证（Format validation）。**Il est important de noter que les données de référence sont utilisées pour les données de référence.
 
-Chaque défaillance de validation doit renvoyer une observation structurée afin que le modèle puisse réessayer avec la forme correcte.
+Chaque test échoué doit retourner aux résultats de l'observation structurée, afin que le modèle puisse être réessayer avec la structure correcte.
 
-### Appels parallèles à l'outil
+### Il est également utilisé pour les appels parallèles.
 
-Les fournisseurs modernes prennent en charge les appels parallèles d'outils en un seul tour d'assistant.
+Les fournisseurs modernes de soutien dans un assistant de tournée et de l'utilisation de l'outil.
 
-1. Le modèle émet 3 appels d' outils avec des distincts `tool_use_id`S.
-2. Le temps d'exécution les exécute (en parallèle si indépendant).
-3. Chaque résultat revient comme un `tool_result`bloc corrélateur par `tool_use_id`- Je suis désolé .
+1. 模型输出 3 个工具调用, chacun avec des différences `tool_use_id`Il y a une autre.
+2. 运行时执行它们,若相互独立则并行执行──
+3. Chaque résultat en tant que`tool_result`Retour en arrière,并通过 `tool_use_id`Je suis en train de vous parler.
 
-Règle d'ingénierie: traiter les identifiants de corrélation comme des charges, les échanger et vous obtenez un routage de mauvais outil à mauvais résultat.
+工程规则: doit être considéré comme un élément clé.
 
-### La boîte à sable
+### - Je suis en train de faire une boîte à sable.
 
-L'exécution de l'outil est la limite de la boîte à sable. Voir leçon 09 pour plus de détails.`run_shell(cmd)`est un drapeau rouge; spécifique `git_status()`C'est plus sûr.
+工具执行就是沙箱边界──详见第13阶段 · 26 课──简而言之, chaque outil doit être déclaré à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, à la lecture, et à la lecture, à la lecture, à la lecture, et à la lecture, à la lecture,`run_shell(cmd)`Il s'agit d'un signal de danger.`git_status()`Plus sûr.
 
 ```figure
 tool-routing
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-`code/main.py`met en œuvre un registre des outils de forme de production:
+`code/main.py`), réalisé un registre des outils ayant un système de production:
 
-- Validateur de sous-ensemble JSON Schema (stdlib uniquement).
-- L'enregistrement de l'outil avec description, schéma d'entrée, délai et exécuteur.
-- La coercition des arguments et la validation enum.
-- Envoi parallèle d'outils avec identifiants de corrélation.
-- Observations d'erreur en tant que chaînes structurées.
+- 仅使用标准库、支持 JSON 结构定义(JSON Schema)子集的验证器。
+- L'écriture de l'outil est une description.
+- 参数强制转换与枚举验证──
+- 带关联标识的并行工具分派──
+- 将错误观察结果表示为结构化字符串──
 
-- Je vais le faire.
+运行:
 
 ```
 python3 code/main.py
 ```
 
-La trace montre un mini agent appelant trois outils à tour de rôle, avec un appel délibérément malformé qui est rejeté avec une erreur descriptive sur laquelle le modèle peut agir.
+轨迹 montrer qu'un petit intelligent est en train de faire trois exercices dans la même rotation, dont l'un utilise intentionnellement un format erroné, et est donc rejeté, et reçoit un modèle qui peut être décrié erroné selon cette action.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-Chaque fournisseur a son propre schéma d'outils  Anthropic, OpenAI, Gemini, Bedrock. Utilisez une couche de traduction (OpenAI Agents SDK, Vercel AI SDK, adaptateur d'outils LangChain) si vous avez besoin de plusieurs fournisseurs.
+Les outils utilisés sont les éléments de base de test. Si les outils sont utilisés comme le cœur du produit, la livraison doit être effectuée pour tester les capacités intelligentes.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-`outputs/skill-tool-registry.md`génère un catalogue d'outils, un schéma et un registre pour un domaine de tâche donné. Inclut des contrôles de qualité de la description (la description de chaque outil indique-t-elle au modèle quand l'utiliser?).
+`outputs/skill-tool-registry.md`Pour un domaine de tâches déterminées, générer le catalogue des outils, la définition de la structure, le schéma et le registre, contenant une description de la qualité de l'examen: la description de chaque outil indique-t-elle à quel moment le modèle l'utilise ?
 
-## Exercices
+## 练习(Les exercices)
 
-1. Ajouter un outil "no-op" qui permet au modèle de refuser explicitement d'utiliser tout autre outil. Mesurer sur un test d'hallucination similaire à BFCL.
-2. Où la coercition commence-t-elle à cacher de vrais insectes ?
-3. Ajouter un temps d'arrêt par outil et un disjoncteur (rejeter l'outil pendant 60 ans après 3 défaillances consécutives).
-4. Lisez la description de BFCL V4. Choisissez une catégorie (par exemple "multi-turn") et exécutez 10 invites d'exemple par l'intermédiaire de votre agent.
-5. Portes le validateur de stdlib à Pydantic ou Zod.
+1. 添加无操作(No-op) outils, faire en sorte que le modèle puisse refuser manifestement d'utiliser d'autres outils.
+2. 实现字符串形式整数和浮点数的参数强制转换―― D'où vient le fait que le transfert compulsif couvre une erreur réelle ?
+3. 添加每工具超时和断器(Circuit breaker): continuellement 3 fois après une défaite, 60 secondes dans le refus d'utiliser cet outil― comment cela changera-t-il la façon de récupérer le modèle ?
+4. 阅读 BFCL V4 说明──选择一个类别,例如多轮,将10个示例提示词交给智能体运行,报告通过率──
+5. Pour ce qui est de la mise en place de la base de données, le système de vérification des normes doit être mis en place pour les utilisateurs.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Function calling | "Tool use" | Structured-output tool invocation with validated schema |
-| Toolformer | "Self-supervised tool annotation" | Schick 2023 — keep tool calls whose results reduce next-token loss |
-| BFCL | "Berkeley Function Calling Leaderboard" | 2026 benchmark: 40% agentic, 30% multi-turn, 10% live, 10% non-live, 10% hallucination |
-| Tool schema | "Function signature for the model" | name, description, JSON Schema of arguments |
-| tool_use_id | "Correlation ID" | Ties a tool call to its result; essential for parallel dispatch |
-| Hallucination detection | "Know when not to call" | V4 category: refuse to call when no tool fits |
-| Argument coercion | "String-to-int repair" | Narrow fixes for predictable schema-mismatch; reject if ambiguous |
-| Sandboxing | "Tool execution boundary" | Per-tool read/write surface, network, timeout, memory cap |
+| 函数调用（Function calling） | “工具使用” | 以结构化输出发起工具调用，并验证其是否符合结构定义（Schema） |
+| Toolformer | “自监督工具标注” | Schick 于 2023 年提出，保留结果能够降低下一词元损失的工具调用 |
+| BFCL | “Berkeley Function Calling Leaderboard” | 2026 年基准：40% 智能体式、30% 多轮、10% 真实请求、10% 合成请求、10% 幻觉 |
+| 工具结构定义（Tool schema） | “面向模型的函数签名” | name、description 和参数的 JSON 结构定义（JSON Schema） |
+| tool_use_id | “关联标识（Correlation ID）” | 将工具调用与其结果绑定，对并行分派必不可少 |
+| 幻觉检测（Hallucination detection） | “知道何时不调用” | V4 类别：没有适用工具时拒绝调用 |
+| 参数强制转换（Argument coercion） | “字符串转整数修复” | 针对可预见的不符合结构定义（Schema）的输入进行有限修复，有歧义则拒绝 |
+| 沙箱隔离（Sandboxing） | “工具执行边界” | 每工具的读写范围、网络、超时和内存上限 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Schick et al., Toolformer (arXiv:2302.04761)](https://arxiv.org/abs/2302.04761) annotation d'outils autosuvisés
-- [Berkeley Function Calling Leaderboard (V4)](https://gorilla.cs.berkeley.edu/leaderboard.html) référence d'évaluation 2026
-- [Anthropic, Tool use documentation](https://platform.claude.com/docs/en/agent-sdk/overview) Schéma d'outil de production dans le SDK Claude Agent
-- [OpenAI Agents SDK docs](https://openai.github.io/openai-agents-python/) type d'outil de fonction et Garderrails
+- [Schick 等人，Toolformer（arXiv:2302.04761）](https://arxiv.org/abs/2302.04761):自监督工具标注。
+- [Berkeley 函数调用排行榜（Berkeley Function Calling Leaderboard，V4）](https://gorilla.cs.berkeley.edu/leaderboard.html):2026 année évaluation
+- [Anthropic，工具使用文档（Tool use documentation）](https://platform.claude.com/docs/en/agent-sdk/overview)Le programme de développement de l'environnement de production est le plus important dans la vie de l'entreprise.
+- [OpenAI Agents SDK 文档（Docs）](https://openai.github.io/openai-agents-python/): type de outil et mécanisme de protection

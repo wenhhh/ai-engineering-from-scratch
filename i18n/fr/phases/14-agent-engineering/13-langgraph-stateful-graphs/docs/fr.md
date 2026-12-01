@@ -1,125 +1,125 @@
-# Orchestration de graphes d'état  Exécution durable et points de contrôle
+# Il y a des conditions de mise en œuvre et de contrôle.
 
-> L'agent est une machine d'état; les nœuds sont des fonctions; les bords sont des transitions; l'état est placé en checkpoint après chaque nœud. Résumez à partir de toute défaillance au dernier point de contrôle réussi. LangGraph est la référence 2026 pour ce modèle d'orchestration d'état à bas niveau.
+> 智能体是状态机 (?? 州机),节点是函数,边是转移, chaque节后都保存状态检查点──任何失败都从最近成功检查点恢复──长图是2026年这种底层有状态编排模型的参考实现──
 
 **Type:** Learn + Build
 **Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 12 (Workflow Patterns)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 14 · 12（工作流模式，Workflow Patterns）
+**Time:** ~75 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Décrivez le modèle de base de LangGraph: machine d'état avec état typé, nœuds de fonction, bords conditionnels et points de contrôle post-nœud.
-- Nombre des quatre capacités que les documents mettent en évidence: exécution durable, streaming, humain-in-the-loop, mémoire complète.
-- Expliquez les trois topologies d'orchestration que LangGraph prend en charge: superviseur, peer-to-peer (swarm), hiérarchique (subgraphes nidifiés).
-- Implémenter un graphique d'état stdlib avec l'état typé, les bords conditionnels et un cycle de contrôle/résumé.
+- Description du modèle LangGraph: avec le type de l'état, le fonctionnement, le point de contrôle, le point de contrôle et le point de contrôle.
+- Il est également possible de faire des recherches sur les différents types de données et de les mettre en œuvre.
+- 解释 LangGraph 支持的三种编排拓:监督者 (Supervisor) 点对点群体 (Peer-to-Peer / Swarm) 分层 (Hérarchique,嵌套子图) ⋅
+- Utilisation de la base de normes pour réaliser avec le type de statut, les conditions et les points de contrôle de conservation, de restauration du cycle de l'état.
 
-## Le problème
+## 问题(Le problème)
 
-Les agents et les flux de travail partagent un problème: lorsqu'une mise en œuvre de 40 étapes échoue à l'étape 38, vous voulez reprendre à partir de l'étape 38, et non recommencer.
+智能体和工作流 ont un problème commun: 40 étapes du fonctionnement quand vous avez échoué à la 38e étape, vous voulez récupérer à partir de la 38e étape, plutôt que de recommencer à nouveau.
 
-La réponse de conception de LangGraph: l'état est un objet de première classe, les mutations sont explicites et les points de contrôle persistent après chaque nœud.`load_state(session_id)`Je vous appelle.
+La réponse à la conception de LangGraph est: l'état est un objet de type de bande égal, des changements se produisent de manière évidente, chaque nœud est suivi d'un point de contrôle.`load_state(session_id)`Il est très important de le faire.
 
-## Le concept
+## 概念(Le concept)
 
-### Le graphique
+### 图(Le graphique)
 
-Un graphique est défini par:
+图由以下内容定义:
 
-- **State type.**Un dicté typé (ou modèle Pydantic) que chaque nœud lit et mutent.
-- **Nodes.**Des fonctions pures`(state) -> state_update`Les mises à jour sont fusionnées dans l'état après leur retour.
-- **Edges.**Transitions conditionnelles ou directes entre les nœuds.
-- **Entry and exit.** `START`et `END`Les nœuds de sentinelle marquent la frontière.
+- **状态类型（State type）。**带类型字典或 Pydantic 模型, chaque élément est lu et modifié.
+- **节点（Nodes）。**纯函数 `(state) -> state_update`                                                                                                                                                                                                                                                              
+- **边（Edges）。**Les conditions entre les points sont transférées ou transférées directement.
+- **入口与出口（Entry and exit）。** `START`et `END`Le poste de garde a été marqué.
 
-Exemple: un agent avec `classify`- Je suis là .`refund`- Je suis là .`bug`- Je suis là .`sales`- Je suis là .`done`les nœuds  un flux de travail de routage en tant que graphique.
+Par exemple, un corps intelligent contient`classify`- Je suis là.`refund`- Je suis là.`bug`- Je suis là.`sales`- Je suis là.`done`节点,即以图表示的路由工作流──
 
-### Exécution durable
+### 持久执行(Exécution durable)
 
-Après chaque nœud retourne, le runtime sérialise l'état et l'écrit à un point de contrôle (SQLite, Postgres, Redis, personnalisé).`resume(session_id)`et reprendre à partir de l'étape N + 1 avec l'état exact.
+Chaque nœud retourne après, fonctionnement en état de séquencement,并写入检查点储存器(Checkpointer), disponible SQLite、Postgres、Redis或自定义实现──第第 N 步失败时,运行时可调用`resume(session_id)`, à l'état précis à partir de la phase N+1 步继续──
 
-Les documents LangGraph mettent explicitement en évidence les utilisateurs de production où cela compte: Klarna, Uber, JP Morgan.
+LangGraph document souligne particulièrement l'importance de cette capacité pour les utilisateurs de production de Klarna, Uber, JP Morgan et autres.
 
-### Retour en continu
+### 流式输出(Référence)
 
-Chaque nœud peut produire une sortie partielle. Le graphique transmet des événements par nœud-delta à l'appelant afin que les UI soient mis à jour au fur et à mesure que le graphique fonctionne.
+Chaque nœud peut être produit en partie.
 
-### Les humains dans le cycle
+### Il est un homme dans la boucle.
 
-Inspecter et modifier l'état entre les nœuds. Implémentations: pause avant un nœud critique, état de surface à un humain, accepter les modifications, reprendre. Le point de contrôle le rend facile parce que l'état est déjà sérialisé.
+Le mode de réalisation est: pendant le premier arrêt du point clé, à l'état de démonstration artificielle, à accepter la modification, à rétablir.
 
-### La mémoire
+### 记忆(Memorie)
 
-À court terme (dans un cours  histoire de conversation dans l'état) et à long terme (à travers les cours  persistant via le point de contrôle plus un magasin à long terme séparé). LangGraph s'intègre avec des systèmes de mémoire externes (Mem0, personnalisé) via des outils.
+rémoire à court terme se trouve dans une seule opération, c'est-à-dire l'histoire de la conversation dans un état; rémoire à long terme se trouve dans une autre opération, en passant par le point de contrôle du stockage et le stockage à long terme indépendant.
 
-### Trois topologies
+### 三种拓(trois topologies)
 
-1. **Supervisor.**Le routeur central LLM envoie des subagents spécialisés. `create_supervisor()`dans `langgraph-supervisor`(bien que l'équipe de LangChain en 2026 recommande de le faire via des appels à l'outil directement pour plus de contrôle de contexte).
-2. **Swarm / peer-to-peer.**Les agents se détachent directement via une surface d'outils partagée.
-3. **Hierarchical.**Superviseurs gérant des sous-superviseurs, mis en œuvre sous forme de sous-graphes encastrés.
+1. **监督者（Supervisor）。**Le programme de formation en sciences de l'enseignement supérieur est dédié à des enfants intelligents.`langgraph-supervisor``create_supervisor()`, cependant LangChain  équipe en 2026 suggère directement par l'outil de référencement de réalisation, pour mieux maîtriser le texte ci-dessous.
+2. **群体 / 点对点（Swarm / peer-to-peer）。**智能体 通过共享工具接口直接接口, pas de routeur central ⋅
+3. **分层（Hierarchical）。**监督者管理子监督者, par le biais de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de l'écriture.
 
-### Où ce modèle va mal
+### C'est un modèle qui va mal.
 
-- **Checkpoints too small.**Seule la conversation de point de contrôle tourne laissant l'état de l'outil et la mémoire écrit non récupérable.
-- **Non-deterministic nodes.**Le résumé suppose que les entrées de nœud produisent la même mise à jour d'état.
-- **Over-use of conditional edges.**Un graphique avec chaque bord conditionnel est une machine d'état qui ne peut être raisonnable.
+- **检查点太小（Checkpoints too small）。**Il suffit de conserver les conversations, ce qui rend l'écriture de mémoire et de l'outil impossible à récupérer.
+- **非确定性节点（Non-deterministic nodes）。**恢复假设节点输入产生相同状态更新──随机种子、壁上时钟和外部API 必须被记录──
+- **过度使用条件边（Over-use of conditional edges）。**Chaque ligne est une carte de la ligne, difficile à déduire.
 
 ```figure
 langgraph-state
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-`code/main.py`met en œuvre un graphique d'état stdlib:
+`code/main.py`实现标准库有状态图:
 
-- `State` un dicton avec`messages`- Je suis là .`step`- Je suis là .`route`- Je suis là .`output`- Je suis là .`human_approval`- Je suis désolé .
-- `Node` appel à l'état de prise et à la restitution d'un dicton de mise à jour.
-- `StateGraph` nœuds + bordes + bordes conditionnelles + exécution + CV.
-- `SQLiteCheckpointer`(fals en mémoire)  sérialise l' état après chaque nœud; `load(session_id)`- Il est en train de restaurer.
-- Un graphique de démonstration: classer -> branche(refund / bug / ventes) -> porte humaine -> envoyer.
+- `State`:带类型字典,包含 `messages`- Je suis là.`step`- Je suis là.`route`- Je suis là.`output`- Je suis là.`human_approval`Il y a une autre.
+- `Node`: acceptation de l'état, retour à l'objet modifiable du livre.
+- `StateGraph`:节点 + 边 + 条件边 + 运行 + 恢复。
+- `SQLiteCheckpointer`(内存模拟实现): état de séquence de chaque point après le point,`load(session_id)`Pour récupérer.
+- 演示图:分类 -> 分支(退款 / 缺陷 / 销售) -> 人工门禁 -> 发送──
 
-- Je vais le faire.
+运行:
 
 ```
 python3 code/main.py
 ```
 
-La trace montre la première course échouant à la porte humaine, persistance, puis reprendre à produire la sortie finale.
+轨迹 montrer la première opération dans un blocage artificiel, la réparation, la rétablissement et la production finale.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-- **LangGraph** la référence, prête à la production.`create_react_agent`- Je suis là .`create_supervisor`, ou construire votre propre graphique.
-- **AutoGen v0.4**(Létion 14)  Modèle de l'acteur alternative pour les scénarios à forte concurrence.
-- **Claude Agent SDK**(Léction 17)  Harness géré avec magasin de session intégré.
-- **Custom** lorsque vous avez besoin d'un contrôle exact sur la forme de l'état ou le backend du point de contrôle.
+- **LangGraph**: pouvant être utilisées pour la production`create_react_agent`- Je suis là.`create_supervisor`Ou construire son propre dessin.
+- **AutoGen v0.4**(第 14 课): face向高并发场景的参与者模型 (Modèle acteur)
+- **Claude Agent SDK**(第 17 课): Avec le cadre d'exécution du système de gestion du stockage (Total)
+- **自定义（Custom）**: besoin de contrôle précis de la structure ou du point de contrôle à l'arrière-plan
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-`outputs/skill-state-graph.md`génère un graphique d'état en forme de LangGraph dans n'importe quel temps d'exécution cible avec le point de contrôle et le CV câblé.
+`outputs/skill-state-graph.md`Pour un objectif de fonctionnement, générer LangGraph 式状态图,接好检查点保存和恢复──
 
-## Exercices
+## 练习(Les exercices)
 
-1. Ajouter une limite conditionnelle à partir de `classify`à `end`Lorsque la confiance de la classification est inférieure à un seuil, reprenez la course après un ensemble humain.`route`manuellement.
-2. Échangez le faux SQLite contre un vrai point de contrôle SQLite.
-3. Implémenter des bords parallèles: deux nœuds fonctionnent simultanément, fusionner par un réducteur personnalisé.
-4. Lire `langgraph-supervisor`- Remplacez le jouet à`create_supervisor`- Comparer les traces.
-5. Ajouter le flux: chaque nœud produit un état partiel pendant son exécution.
+1. 添加从 `classify`À la`end`La définition de la valeur de la confiance est différente de celle de la valeur de la confiance.`route`后恢复运行──
+2. Pour les données de calcul, le calcul de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de
+3. 实现并行边: deux nœuds并发运行, par définition propre à l'instrument de réduction) 合并── ici, l'état indéfini a une valeur ?
+4. 阅读 `langgraph-supervisor`参考文档──将玩具实现迁移到 `create_supervisor`, comparé à la trajetée
+5. 添加流式输出: chaque point de fonctionnement lorsqu'il est produit en partie, en augmentation jusqu'à l'arrivée de l'impression.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| State graph | "Agent as state machine" | Typed state + nodes + edges + reducers |
-| Checkpointer | "Persistence backend" | Serializes state after every node; enables resume |
-| Reducer | "State merger" | Function that combines current state with a node's update |
-| Conditional edge | "Branch" | Edge chosen by a function of state |
-| Subgraph | "Nested graph" | A graph used as a node inside another graph |
-| Durable execution | "Resume from failure" | Restart at the last successful node with exact state |
-| Supervisor | "Router LLM" | Central dispatcher for specialist subagents |
-| Swarm | "P2P agents" | Agents hand off via shared tools; no central router |
+| 状态图（State graph） | “智能体即状态机” | 带类型状态 + 节点 + 边 + 归约器 |
+| 检查点存储器（Checkpointer） | “持久化后端” | 每个节点后序列化状态，支持恢复 |
+| 归约器（Reducer） | “状态合并器” | 将当前状态与节点更新组合起来的函数 |
+| 条件边（Conditional edge） | “分支” | 由状态函数选择的边 |
+| 子图（Subgraph） | “嵌套图” | 在另一个图中充当节点的图 |
+| 持久执行（Durable execution） | “从失败中恢复” | 以精确状态从最近成功节点重新开始 |
+| 监督者（Supervisor） | “路由 LLM” | 专门子智能体的中央分派器 |
+| 群体（Swarm） | “点对点智能体” | 通过共享工具交接，没有中央路由器 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview) les documents de référence
-- [langgraph-supervisor reference](https://reference.langchain.com/python/langgraph/supervisor/) API de modèle de surveillance
-- [AutoGen v0.4, Microsoft Research](https://www.microsoft.com/en-us/research/articles/autogen-v0-4-reimagining-the-foundation-of-agentic-ai-for-scale-extensibility-and-robustness/) Modèle alternatif pour les acteurs
-- [Claude Agent SDK overview](https://platform.claude.com/docs/en/agent-sdk/overview) magasin de séances et sous-bagages
+- [LangGraph 概览（Overview）](https://docs.langchain.com/oss/python/langgraph/overview): voir l'article
+- [langgraph-supervisor 参考文档（Reference）](https://reference.langchain.com/python/langgraph/supervisor/): surveillant de mode API。
+- [AutoGen v0.4，Microsoft Research](https://www.microsoft.com/en-us/research/articles/autogen-v0-4-reimagining-the-foundation-of-agentic-ai-for-scale-extensibility-and-robustness/): participants模型替代方案。
+- [Claude Agent SDK 概览（Overview）](https://platform.claude.com/docs/en/agent-sdk/overview)Le référencement est un élément clé de la stratégie de la société.

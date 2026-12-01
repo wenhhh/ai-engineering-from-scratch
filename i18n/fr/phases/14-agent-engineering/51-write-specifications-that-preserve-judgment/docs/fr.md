@@ -1,98 +1,99 @@
-# Écrivez des spécifications qui préservent le jugement
+# 编写保留判断空间的规格(Écrire des spécifications qui préservent le jugement)
 
-> Une spécification utile fixe les invariants et les preuves tout en laissant des choix de mise en œuvre réversibles ouverts.
+> Il existe des règles utiles pour fixer l'imvariabilité et la preuve, tout en ouvrant des options de réalisation inverse.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lesson 50
-**Time:** ~75 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 50 课
+**Time:** 约 75 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Résultat séparé, invariants, exemples, non-objectifs et preuve.
-- Marquez les décisions comme étant fermées, limitées ou déléguées.
-- Gardez le jugement des agents où les choix sont bon marché et réversibles.
-- Exiger des points de contrôle humains où les conséquences ou le comportement public changent.
+- 区分成效、不变量、例、非目标与证明──
+- La décision est marquée par un verrouillage, une limite ou un mandat.
+- En choisissant un coût faible et à l'inverse, il faut garder un espace de jugement intelligent.
+- Les résultats ou les changements de comportement public nécessitent un contrôle artificiel.
 
-## Deux extrêmes maux
+## Deux mauvais extrêmes)
 
-Une tâche sous-spécifiée demande à un agent de deviner le système.
+Les tâches de la réglementation insuffisante obligent les exigences réelles du système de spéculation de l'intelligence; les tâches de la réglementation trop détaillées le rendent conforme à une conception qui pourrait avoir été mise en œuvre de manière erronée.
 
-Le moyen utile est un contrat exécutable:
+Le moyen moyen d'utilisation est celui d'exécuter le contrat:
 
-| Surface | Purpose |
+| 方面 | 用途 |
 |---|---|
-| Outcome | The observable result |
-| Invariants | Conditions that must always remain true |
-| Examples | Concrete cases that reveal intent |
-| Non-goals | Adjacent behavior intentionally excluded |
-| Decision policy | Which choices are locked, bounded, or delegated |
-| Proof | Evidence required before completion |
+| 成效（Outcome） | 可观察结果 |
+| 不变量（Invariants） | 必须始终成立的条件 |
+| 示例（Examples） | 揭示意图的具体案例 |
+| 非目标（Non-goals） | 有意排除的相邻行为 |
+| 决策政策（Decision Policy） | 哪些选择锁定、有界或委托 |
+| 证明（Proof） | 完成前需要的证据 |
 
-## Trois modes de décision
+## 三种决策模式(Tre modes de décision)
 
-- **Locked:**L'utilisation pour la compatibilité publique, l'autorité, la sécurité, le coût irréversible ou un engagement du produit.
-- **Bounded:**L'agent peut choisir dans des limites explicites. Utilisation pour les budgets de recherche, les recensements d'essais, les dépendances autorisées ou une famille d'interface connue.
-- **Delegated:**L'agent possède le choix et doit l'expliquer.
+- **锁定（Locked）：**智能体不得选择――用于公开兼容性、权限、安全、不可逆成本或产品承诺――
+- **有界（Bounded）：**智能体可在明确限制内选择──用于搜索预算、重试次数、允许依赖或已知接口家族──
+- **委托（Delegated）：**智能体 possède le droit de choix,并必须解释──用于本地结构、名称、可逆重构和实现细节──
 
 ```mermaid
 flowchart LR
-  D[Decision] --> C{Consequence and reversibility}
-  C -->|High consequence| L[Locked]
-  C -->|Known safe range| B[Bounded]
-  C -->|Cheap and reversible| A[Delegated]
-  L --> H[Human checkpoint]
-  B --> P[Agent proposes within limits]
-  A --> I[Agent implements and proves]
+  D[决策] --> C{后果与可逆性}
+  C -->|后果重大| L[锁定]
+  C -->|已知安全范围| B[有界]
+  C -->|成本低且可逆| A[委托]
+  L --> H[人工检查点]
+  B --> P[智能体在限制内提出方案]
+  A --> I[智能体实现并证明]
 ```
 
-## Décrivez votre comportement par des exemples
+## 通过示例规定行为(Specifier le comportement par des exemples)
 
-Les exemples comprennent mieux l'intention que les adjectifs. Utilisants,  robustes, et prêt à la production ne sont pas exécutables.
+Il est possible de trouver des solutions à la question de la sécurité et de la sécurité dans les pays en développement.
 
-Les exemples ne remplacent pas les invariants.
+Les exemples ne peuvent pas remplacer la quantité de changements.
 
-## Les preuves doivent être conformes à la revendication
+## 证明必须匹配主张(Démonstration doit être conforme à la réclamation)
 
-- Un test d'unité prouve un contrat de fonction locale.
-- Un test de fil prouve la sérialisation et le comportement de transport.
-- Un parcours de navigateur prouve un chemin d'interface.
-- Un ensemble de répétitions prouve le comportement sur des cas représentatifs.
-- Un journal d'audit prouve que les limites de l'autorité étaient respectées.
+- 单元测试证明局部函数契约──
+- 网络测试证明序列化与传输行为──
+- 浏览器操作流程证明界面路径──
+- Révélation de la preuve de représentation des cas
+- Les limites des droits sont respectées.
 
-Ne pas accepter une couche inférieure comme preuve d'une affirmation de couche supérieure.
+Ne prenez pas de preuves de basse échelle pour prouver la volonté de haute échelle.
 
-## Préservez délibérément les choses inconnues
+## Il y a des projets qui ne sont pas connus.
 
-Une spécification peut dire que l'exécution peut choisir n'importe quelle source à lire uniquement qui revient dans le budget. Ce n'est pas une vagueur.
+La réglementation peut être dite  réaliser tout ce qui peut être choisi et qui peut être retourné dans le budget du temps .
 
-Les spécifications doivent évoluer lorsque les preuves changent. Préserver la raison derrière les choix verrouillés et limités afin que les équipes ultérieures puissent les réviser sans archéologie.
+ Lorsque les preuves changent, les règles doivent également être développées                                                                                                                                                                                                                                                       
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-Le laboratoire valide chaque surface du contrat, vérifie les modes de décision et écrit `outputs/executable-specification.json`- Je suis désolé .
+实验证契约的每一个方面,检查决策模式,并写入 `outputs/executable-specification.json`Il y a une autre.
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Mettre la décision de production-écriture de verrouillé à délégué. Expliquez pourquoi le schéma accepte la valeur mais le risque produit ne l'accepte pas.
+La production et la rédaction des décisions vont de la localisation à la mise en charge.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Convertir un billet de retard dans les six surfaces de spécifications.
-2. Remplacez trois instructions d'exécution par une invariante et deux exemples.
-3. Marquez chaque décision et justifiez chaque choix bloqué ou limité.
-4. Ajoutez un reçu de preuve pour chaque invariante.
-5. Supprimer une contrainte qui n'a aucune preuve ou aucune raison de risquer.
+1. Les six aspects de la transformation des travaux seront examinés.
+2. Avec un immutable et deux exemples, remplacer trois articles de mise en œuvre de l'ordre.
+3.  marquer chaque décision, et expliquer les bases de chaque choix ou de chaque choix.
+4. Pour chaque non-changement, ajouter des preuves de preuve.
+5. 移除一项没有证据或风险依据的约束──
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Nuseibeh and Easterbrook, Requirements Engineering: A Roadmap](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), pour la relation entre les objectifs, les spécifications précises, la validation, l'accord et l'évolution.
-- [Zave and Jackson, Four Dark Corners of Requirements Engineering](https://doi.org/10.1145/267895.267896), pour séparer les hypothèses, les exigences et les spécifications environnementales.
-- [Gotel and Finkelstein, An Analysis of the Requirements Traceability Problem](https://doi.org/10.1109/ICRE.1994.292398), pour préserver la raison pour laquelle une exigence existe et d'où elle vient.
+- [Nuseibeh 与 Easterbrook：需求工程路线图（Requirements Engineering: A Roadmap）](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), débattre de la relation entre les objectifs, les spécifications, les vérifications, le consensus et l'évolution.
+- [Zave 与 Jackson：需求工程的四个暗角（Four Dark Corners of Requirements Engineering）](https://doi.org/10.1145/237432.237434), discussion de la situation environnementale, des besoins et des spécifications.
+- [Gotel 与 Finkelstein：需求可追溯性问题分析（An Analysis of the Requirements Traceability Problem）](https://doi.org/10.1109/ICRE.1994.292398), débattre de la nécessité de conserver sa nature et de son origine.
 
-## Ce que vous gardez
+## 保留产物(Ce que vous gardez)
 
-Je le garde .`outputs/executable-specification.json`Il devient le contrat partagé entre les agents de codage et les examinateurs humains.
+Garder à l' écoute`outputs/executable-specification.json`Il est devenu un accord commun entre les organismes intelligents et les examinateurs artificiels de programmation.

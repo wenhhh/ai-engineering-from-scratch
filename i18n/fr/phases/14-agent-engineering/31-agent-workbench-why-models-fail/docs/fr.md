@@ -1,231 +1,231 @@
-# Ingénierie de bureau d'agent: pourquoi les modèles capables échouent toujours
+# 智能体工作台工程:有能力的模型为什么仍然失败(Ingénierie de bureau d'agent: Pourquoi les modèles capables échouent toujours)
 
-> Un modèle capable ne suffit pas. Les agents fiables ont besoin d'un tableau de travail: instructions, état, portée, rétroaction, vérification, examen et remise en main.
+>  Un modèle de capacité forte est insuffisant. Un modèle intelligent peut être utilisé pour fournir des instructions, des conditions, des tâches, des tâches, des tâches.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 26 (Failure Modes)
-**Time:** ~45 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 01（智能体循环），第 14 阶段 · 26（失效模式）
+**Time:** 约 45 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Capacité de modèle séparée de la fiabilité de l'exécution.
-- Nommez les sept surfaces de bureau qui décident si un agent expédie.
-- Comparez une course en temps réel à une course guidée par un bureau de travail sur une petite tâche de repo.
-- Produire un rapport de mode d'échec qui trace chaque surface manquée au symptôme qu'elle a causé.
+- 区分模型能力与执行可靠性:
+- 列出决定智能体能否交付的七项工作台支能力 (Périphériques de bureau)
+- Dans les tâches de petit entrepôt, les instructions sont utilisées pour les opérations de travail.
+- Le rapport de mode de production d'échec, qui traitera chaque défaut de capacité de soutien vers les symptômes qui en sont la cause.
 
-## Le problème
+## 问题(Le problème)
 
-Vous laissez tomber un modèle frontalier dans un référentiel réel et demandez-lui d'ajouter une validation d'entrée. Il ouvre quatre fichiers, écrit un code plausible, déclare le succès et s'arrête. Vous exécutez les tests. Deux échouent. Un troisième fichier est touché qui n'a rien à voir avec la validation. Il n'y a pas de dossier de ce que l'agent a supposé, ce qu'il a essayé en premier, ou ce qu'il reste à faire.
+Vous allez mettre un modèle avant-gardiste dans un vrai entrepôt, exigeant une augmentation de l'entrée de l'école. Il ouvre quatre fichiers, écrivit un code qui semble raisonnable, déclare le succès et cesse.
 
-Le modèle n'avait pas tort à propos de Python, il avait tort à propos du travail, il n'avait aucune idée de ce qui comptait comme fait, où il était autorisé à écrire, quels tests étaient autorisés, ou comment la prochaine session devait se dérouler.
+Le modèle ne comprend pas Python, mais il ne comprend pas ce travail. Il ne sait pas ce qu'il faut accomplir. Il permet d'écrire dans quelles épreuves il a autorité, ainsi que comment il doit continuer.
 
-Ce n'est pas un modèle, c'est un bureau, la surface autour de l'agent manque des pièces qui transforment une génération à un seul coup en ingénierie fiable et réutilisable.
+Ce n'est pas une défaillance du modèle, mais une défaillance du travail.
 
-## Le concept
+## 概念(Le concept)
 
-Un bureau de travail est l'environnement de fonctionnement qui enveloppe le modèle pendant une tâche.
+工作台是模型执行任务时处的操作环境, possède sept compétences:
 
-| Surface | What it carries | Failure when missing |
+| 支撑能力 | 承载内容 | 缺失时的失败 |
 |---------|-----------------|----------------------|
-| Instructions | Startup rules, forbidden actions, definition of done | Agent guesses what shipping means |
-| State | Current task, touched files, blockers, next action | Each session restarts from zero |
-| Scope | Allowed files, forbidden files, acceptance criteria | Edits leak into unrelated code |
-| Feedback | Real command output captured into the loop | Agent declares success on a 400 |
-| Verification | Tests, lint, smoke run, scope check | "Looks good" reaches main |
-| Review | A second pass with a different role | Builder marks own homework |
-| Handoff | What changed, why, what is left | Next session re-discovers everything |
+| 指令（Instructions） | 启动规则、禁止动作、完成定义 | 智能体猜测交付意味着什么 |
+| 状态（State） | 当前任务、改动文件、阻塞、下一步动作 | 每个会话从零开始 |
+| 范围（Scope） | 允许文件、禁止文件、验收标准 | 修改蔓延到无关代码 |
+| 反馈（Feedback） | 将真实命令输出送回循环 | 智能体收到 400 仍宣告成功 |
+| 验证（Verification） | 测试、代码检查、冒烟运行、范围检查 | “看起来不错”就进入 main |
+| 审查（Review） | 不同角色的第二轮检查 | 构建者自己评判工作是否合格 |
+| 交接（Handoff） | 改了什么、为什么、还剩什么 | 下个会话重新发现一切 |
 
-Le tableau de travail est indépendant du modèle. Vous pouvez échanger le modèle et garder les surfaces. Vous ne pouvez pas échanger les surfaces et garder la fiabilité.
+工作台独立于模型── tu peux changer un modèle et conserver ces capacités, mais tu ne peux pas changer de manière volontaire ta capacité et conserver sa fiabilité──
 
 ```mermaid
 flowchart LR
-  Task[Task] --> Scope[Scope Contract]
-  Scope --> State[Repo Memory]
-  State --> Agent[Agent Loop]
-  Agent --> Feedback[Runtime Feedback]
-  Feedback --> Verify[Verification Gate]
-  Verify --> Review[Reviewer]
-  Review --> Handoff[Handoff]
+  Task[任务] --> Scope[范围契约]
+  Scope --> State[仓库记忆]
+  State --> Agent[智能体循环]
+  Agent --> Feedback[运行时反馈]
+  Feedback --> Verify[验证关卡]
+  Verify --> Review[审查者]
+  Review --> Handoff[交接]
   Handoff --> State
 ```
 
-La boucle se ferme sur le fichier d'état, pas sur l'historique du chat. Le chat est volatil.
+Le cycle entier passe par le système de fichiers, sans dépendre de l'histoire.
 
-### Tableau de travail contre l'ingénierie rapide
+### 工作台与提示词工程(Bureau de travail contre génie rapide)
 
-Le prompte indique au modèle ce que vous voulez à ce tour. Un bureau de travail indique au modèle comment faire le travail à travers les tours et à travers les sessions. La plupart des cas d'échec des agents sont des défaillances du bureau portant des vêtements de prompte-ingénierie.
+提示词告诉模型本轮要什么,工作台告诉模型如何跨轮次、跨会话做工作── la plupart sont appelés提示词工程问题智能体失败,实际是工作台失败──
 
-### Tableau de travail par rapport au cadre
+### 工作台与框架(Place de travail par rapport au cadre)
 
-Un framework vous donne un temps d'exécution (LangGraph, AutoGen, Agents SDK). Un bureau de travail donne à l'agent un endroit pour travailler à l'intérieur de ce temps d'exécution. Vous avez besoin des deux. Cette mini-track est à peu près la seconde.
+Les deux sont nécessaires à la mise en œuvre de la stratégie de développement de l'entreprise.
 
-### Réflexion à partir de primitifs, pas de taxonomies de fournisseurs
+### Du fondement de la conception, plutôt que du fabricant (en raison de la nature primitive, pas de la taxonomie du fournisseur)
 
-Il y a beaucoup à écrire sur "l'ingénierie des harnais" en ce moment. Addy Osmani, OpenAI, Anthropic, LangChain, Martin Fowler, MongoDB, HumanLayer, Code d'augmentation, Thoughtworks, la liste des laboratoires de marche incroyable, et un rythme constant de la batterie de médium et Hacker News pièces sont tous en train de le porter. Ils ne sont pas d'accord sur la limite de ce qu'est un harnais, de ce qu'il est dans la portée et du vocabulaire à utiliser. Nous n'avons pas besoin de choisir un parti. Les sept surfaces sont une couche UX; sous chaque bureau de travail se trouve le même ensemble de systèmes distribués primitifs qui tiennent un backend fiable.
+À propos de l'élaboration de cadres de travail (Arnese Engineering)   文章很多──Addy Osmani、OpenAI、Anthropic、LangChain、MongoDB、HumanLayer、Augment Code、Thoughtworks、walkinglabs 精选列表, ainsi que les médiums et les nouvelles Hacker 文章, sont en cours de discussion. Elles ont un regard sur les limites, la portée et les mots de chaque cadre d'exécution.
 
-Une course à l'agent est un calcul qui traverse le temps, les processus et les machines. Pour rendre cela fiable, vous avez besoin des mêmes primitives que tout système de production.
+暂时取消智能体标签──智能体运行是跨时间、进程和机器的计算──· Pour le rendre fiable, il faut des composants fondamentaux dont tout système de production a besoin──
 
-| Primitive | What it is | What it carries for an agent |
+| 基本构件 | 它是什么 | 为智能体承载什么 |
 |-----------|------------|------------------------------|
-| Function | Typed handler. Pure where possible. Owns its inputs and outputs. | A tool call, a rule check, a verification step, a model invocation |
-| Worker | Long-lived process that owns one or more functions and a lifecycle | The builder, the reviewer, the verifier, an MCP server |
-| Trigger | Event source that invokes a function | Agent loop tick, HTTP request, queue message, cron, file change, hook |
-| Runtime | The boundary that decides what runs where, with what timeouts and resources | Claude Code's process, LangGraph's runtime, a worker container |
-| HTTP / RPC | The wire between caller and worker | Tool-call protocol, MCP request, model API |
-| Queue | Durable buffer between trigger and worker; back-pressure, retry, idempotency | The task board, the feedback log, the review inbox |
-| Session persistence | State that survives crashes, restarts, model swaps | `agent_state.json`, checkpoints, KV stores, the repo itself |
-| Authorization policy | Who can call what function with which scope | Allowed/forbidden files, approval boundaries, MCP capability lists |
+| 函数（Function） | 带类型的处理程序，尽可能保持纯函数，拥有自身输入与输出 | 工具调用、规则检查、验证步骤、模型调用 |
+| 工作者（Worker） | 拥有一个或多个函数及生命周期的长期进程 | 构建者、审查者、验证者、MCP 服务器 |
+| 触发器（Trigger） | 调用函数的事件源 | 智能体循环节拍、HTTP 请求、队列消息、定时任务、文件变化、钩子 |
+| 运行时（Runtime） | 决定什么在哪里运行，以及超时和资源限制的边界 | Claude Code 进程、LangGraph 运行时、工作者容器 |
+| HTTP / RPC | 调用方与工作者之间的通信线路 | 工具调用协议、MCP 请求、模型 API |
+| 队列（Queue） | 触发器与工作者之间的持久缓冲，提供背压、重试、幂等性 | 任务板、反馈日志、审查收件箱 |
+| 会话持久化（Session persistence） | 在崩溃、重启、模型切换后保留的状态 | `agent_state.json`、检查点、键值存储、仓库本身 |
+| 授权策略（Authorization policy） | 谁能在何种范围内调用什么函数 | 允许/禁止文件、审批边界、MCP 能力列表 |
 
-Maintenant, cartographier les sept surfaces de bureau sur ces primitifs.
+现在将七项工作台支能力(Place de travail) Métrages à ces éléments de base.
 
-- **Instructions** les métadonnées de politique + fonction.`AGENTS.md`) est une politique attachée au démarrage de la période d'exécution.
-- **State** Persistance de session. Un stockage à clé lit le temps d'exécution à chaque étape. Fichier, KV ou DB; la sémantique de persistance importe, le backend de stockage ne le fait pas.
-- **Scope** politique d'autorisation par tâche. Les globes autorisés/interdits sont un ACL. Les approbations requises sont un réseau d'autorisation.
-- **Feedback**Chaque appel est un enregistrement, durable, jouable.
-- **Verification** une fonction. déterministe sur les entrées. déclenchée lors de la clôture de la tâche. Échec fermé.
-- **Review** un travailleur séparé ayant autorité de lecture uniquement sur les objets de construction et autorité de rédaction uniquement sur les rapports d'examen.
-- **Handoff** un enregistrement durable émis par un déclencheur de fin de session.
+- **指令**: stratégies et fonctions DATA── règles sont des fonctions de contrôle──路由器(`AGENTS.md`) est liée à la stratégie de lancement de la mise en œuvre.
+- **状态**Le nombre de données de base de données est de 0,5% et le nombre de données de base de données est de 0,5% et le nombre de données de base de données est de 0,5% et le nombre de données de base de données est de 0,5% et le nombre de données de base de données est de 0,5% et le nombre de données de base de données est de 0,5% et le nombre de données de base de données est de 0,5% et le nombre de données de base de données est de 0,5% et le nombre de données de base de données est de 0,5% et le nombre de données de base de base est de 0,5% et le nombre de données de base de base est de 0,5% et le nombre de données de base de base est de 0,5% et le nombre de données de base est de 0,5% et le nombre de données de base est de 0,5% et de 0,5% respectivement.
+- **范围**: chaque tâche autorise la stratégie.
+- **反馈**: écrit dans le journal de la convocation de la ligne de travail. Chaque fois que la convocation est effectuée, elle est un enregistrement de longue durée.
+- **验证**Une fonction. Pour ce qui est de l'entrée, elle est déterminante.
+- **审查**: travailleurs indépendants, ont le droit de lire et de lire seulement les produits des constructeurs, ont le droit de rédiger seulement les rapports d'examen,
+- **交接**: réunion fini du capteur émis record de durée, Next meeting start of the capteur
 
-La boucle d'agent elle-même est un travailleur qui consomme des événements (message utilisateur, résultat outil, timing), appelle des fonctions (le modèle, puis les outils que le modèle choisit), écrit des enregistrements (état, rétroaction) et émet des déclencheurs (vérification, révision, remise en main).
+Le cycle de l'intelligence est lui-même un employeur: consommation de messages utilisateurs, résultats d'outils, chronologies, etc.
 
-### Des motifs en circulation, traduits en primitifs
+### 将流行模式译回基本构件(Des motifs en circulation, traduits en primitifs)
 
-Chaque modèle de harnais populaire se réduit à huit primitifs.
+Chaque modèle de cadre d'exécution populaire peut être résumé dans ces huit éléments fondamentaux.
 
-| Vendor or community pattern | What it actually is |
+| 厂商或社区模式 | 实际是什么 |
 |------------------------------|--------------------|
-| Ralph Loop (Claude Code, Codex, agentic_harness book) — re-inject original intent into a fresh context window when the agent tries to stop early | A trigger that re-enqueues a task with a clean context; session persistence carries the goal forward |
-| Plan / Execute / Verify (PEV) | Three workers, one per role, communicating via state and a queue between phases |
-| Harness-compute separation (OpenAI Agents SDK, April 2026) — split control plane from execution plane | Restating control-plane / data-plane. Predates the agent label by decades |
-| Open Agent Passport (OAP, March 2026) — sign and audit every tool call against a declarative policy before execution | An authorization policy enforced by a pre-action worker, with a signed audit queue |
-| Guides and Sensors (Birgitta Böckeler / Thoughtworks) — feedforward rules + feedback observability | Authorization policy + verification functions + observability traces |
-| Progressive compaction, 5-stage (Claude Code reverse engineering, April 2026) | A state-management worker that runs cron-like over session persistence to keep it within a budget |
-| Hooks / middleware (LangChain, Claude Code) — intercept model and tool calls | Triggers + functions wrapped around the runtime's invocation path |
-| Skills as Markdown with progressive disclosure (Anthropic, Flue) | A function registry where the function metadata is loaded into context just-in-time |
-| Sandbox agents (Codex, Sandcastle, Vercel Sandbox) | The compute plane: a runtime with isolated filesystem, network, and lifecycle |
-| MCP servers | Workers exposing functions over a stable RPC, with capability lists as authorization |
+| Ralph Loop（Claude Code、Codex、agentic_harness 书籍）：智能体尝试提前停止时，将原始意图重新注入新上下文窗口 | 将任务以干净上下文重新入队的触发器；会话持久化将目标向前传递 |
+| 计划 / 执行 / 验证（PEV） | 三个工作者各担任一个角色，通过状态与阶段间队列通信 |
+| 执行框架与计算分离（OpenAI Agents SDK，2026 年 4 月）：分离控制平面与执行平面 | 重述控制平面 / 数据平面；该概念比智能体标签早几十年 |
+| Open Agent Passport（OAP，2026 年 3 月）：执行前按声明式策略签名并审计每次工具调用 | 动作前工作者执行授权策略，并附带签名审计队列 |
+| 指引与传感器（Guides and Sensors，Birgitta Böckeler / Thoughtworks）：前馈规则与反馈可观测性 | 授权策略、验证函数、可观测性追踪 |
+| 五阶段渐进压缩（Claude Code 逆向工程，2026 年 4 月） | 像定时任务一样作用于会话持久化的状态管理工作者，使其保持在预算内 |
+| 钩子 / 中间件（LangChain、Claude Code）：拦截模型和工具调用 | 包裹运行时调用路径的触发器与函数 |
+| 渐进披露的 Markdown 技能（Anthropic、Flue） | 函数注册表，函数元数据按需及时加载到上下文 |
+| 沙箱智能体（Codex、Sandcastle、Vercel Sandbox） | 计算平面：文件系统、网络、生命周期隔离的运行时 |
+| MCP 服务器 | 通过稳定 RPC 暴露函数的工作者，以能力列表作为授权 |
 
-Chaque entrée dans ce tableau est la communauté d'agents qui arrive à un primitif qui avait déjà un nom dans les systèmes distribués et lui donne un nouveau. Étiquettes utiles pour le marketing; pas utile comme vocabulaire d'ingénierie.
+Chaque élément est un élément fondamental du système distribué de la communauté intelligente, qui a déjà été reconnu, et qui lui a été donné un nouveau nom.
 
-### Ce que disent les reçus
+### 证据究竟说明什么 (Ce que disent les reçus en fait)
 
-La revendication de l'utilisation de ce modèle est maintenant très répandue, car c'est le seul argument honnête contre "attendre un modèle plus intelligent".
+ Le cadre d'exécution est essentiel au modèle La thématique de la société a aujourd'hui un soutien numérique.
 
-- Terminal Bench 2.0  même modèle, changement de harnais a déplacé un agent de codage de l'extérieur des 30 premiers à la cinquième place (LangChain, * Anatomy of an Agent Harness*).
-- Vercel  a supprimé 80% des outils de son agent; le taux de réussite est passé de 80% à 100% (MongoDB).
-- Harvey  les agents juridiques ont plus que doublé la précision grâce à l'optimisation de l'harnais seul (MongoDB).
-- 88% des projets d'agents d'IA d'entreprise ne parviennent pas à la production. Les défaillances se regroupent autour du temps d'exécution, et non du raisonnement (preprints.org, *Harness Engineering for Language Agents*, mars 2026).
-- Une étude de référence de 2025 sur trois cadres open source populaires a rapporté ~50% de fin de tâche; WebAgent de long contexte s'est effondré de 40 à 50% à moins de 10% dans les conditions de long contexte, principalement à partir de boucles infinies et de perte de but (couvert largement au début des rédactions de 2026).
+- Terminal Bench 2.0:同一个模型,仅改变执行框架,就使编码智能体从前30名之外升至第5名(LangChain,智能体执行框架剖析,Anatomie of an Agent Harness)
+- Vercel: supprimer 80% des outils intelligents, taux de réussite de 80% à 100%
+- Harvey: il n'y a que le cadre d'exécution qui est optimisé, le taux de réussite est multiplié par deux.
+- 88% des entreprises de projets d'IA 智能体未能进入生产──失败集中运行时,而非推理(preprints.org,语言智能体执行框架工程,Harness Engineering for Language Agents,2026 年 3 月) ⋅
+- Le rapport de recherche de base sur les trois cadres de sources ouvertes de l'année 2025 a pour objectif de réaliser des tâches à environ 50%; les résultats de l'étude WebAgent ont été obtenus en termes de longueur de page, passant de 40 à 50% à 10% en dessous, principalement en raison de cycles et de pertes d'objectifs illimités.
 
-Le résultat n'est pas " le harnais gagne pour toujours. " Les modèles absorbent les astuces du harnais au fil du temps. Le résultat est que aujourd'hui, l'ingénierie porteuse est autour du modèle, pas à l'intérieur, et les primitifs qui transportent cette charge sont ceux dont chaque système de production a toujours eu besoin.
+La conclusion est que l'économie de l'heure actuelle assume un rôle clé autour du modèle, et non à l'intérieur du modèle; les éléments fondamentaux de ces rôles sont ceux dont le système de production a toujours besoin.
 
-### Où les écrivains de fournisseurs s'arrêtent à court terme
+### 厂商文章止步于何处(Là où les éditions des fournisseurs s'arrêtent à court terme)
 
-C'est là que tu n'as pas besoin d'être poli.
+Cette partie n'est pas obligatoire.
 
-- LangChain * Anatomy of an Agent Harness* énumère onze composants  des instructions, des outils, des crochets, des boîtes à sable, de l'orchestration, de la mémoire, des compétences, des sous-composants et une " boucle stupide " de temps d'exécution.
-- L'ingénierie de l'agent de harnais d'Addy Osmani a fait tomber le cadre.`Agent = Model + Harness`et le modèle de la ciseau, mais ne dit pas de quoi est construit un harnais.
-- Anthropic et OpenAI vont plus profondément sur les surfaces mais restent à l'intérieur de leurs propres temps d'exécution. L'annonce de "séparation de harnais-computation" dans le SDK d'Avril 2026 Agents est la première pièce de fournisseur qui approuve explicitement la séparation contrôle-plan / données-plan. C'est une idée primitive, pas une nouvelle.
-- Le livre agent_harness traite le harnais comme un objet de configuration (Jaymin West's *Agentic Engineering*, chapitre 6) et la ligne la plus forte est "le harnais est la principale limite de sécurité dans un système agent".
-- Les fils de Hacker News continuent d'arriver au même endroit. Le fil d'avril 2026 *Le harnais d'agent appartient à l'extérieur de la boîte à sable* soutient que le harnais devrait être "plus comme un hyperviseur qui se trouve à l'extérieur de tout et autorise l'accès en fonction du contexte et de l'utilisateur".
+- LangChain intelligent corps cadre d'exécution anatomie(Anatomie d'un agent Harness) Résolue le cadre de mise en œuvre central:提示词、工具、子、沙箱、编排、记忆、技能、子智能体, ainsi que le cycle
+- Addy Osmani 智能体执行框架工程 (Agent Harness Engineering) donne le`Agent = Model + Harness`Et le modèle de la roue, mais ne décrit pas le cadre d'exécution de quoi il est constitué.
+- L'Anthropic 和 OpenAI ont discuté de ces capacités de financement le plus en profondeur, mais sont restées dans leur propre fonctionnement.
+- agent_harness 书籍将执行框架视为配置对象(Jaymin West智能体工程,Agentic Engineering,第6章), l'une des phrases les plus puissantes est que le cadre d'exécution est la principale frontière de sécurité du système de l'intelligence.
+- Les informations de hackers sont de retour en arrière. Le cadre d'exécution de l'appareil intelligent devrait être situé à l'extérieur de la boîte à sable.
 
-Vous n'avez pas besoin de ne pas être d'accord avec l'une de ces pièces pour remarquer le vide. Ils écrivent des descriptions UX d'un système qui existe déjà. Nous écrivons le système. Lorsque le système est construit correctement, les sept surfaces tombent des primitives. Quand il est construit mal, aucune quantité de`AGENTS.md`polish répare la file d'attente manquante.
+无需反对任何文章,也能看到缺点: elles sont en train d'écrire une description de l'expérience utilisateur d'un système déjà existant, nous sommes en train de construire un système.`AGENTS.md`Il y a aussi des équipes manquantes.
 
-Donc quand vous entendez "ingénierie de harnais" ailleurs, traduisez à des primitifs. Les instructions et les règles sont des politiques et des fonctions. Le plancher est le temps de course. Les barreaux sont l'autorisation + la vérification. Les crochets sont des déclencheurs. La mémoire est la persistance des séances. Le Ralph Loop est en attente. Les subagents sont des ouvriers. Les boîtes à sable sont des avions de calcul. Le vocabulaire change, mais pas l'ingénierie. Le tableau de travail est l'UX face à l'agent; le harnais, dans le sens qui survit au prochain reframe fournisseur, est des fonctions, des travailleurs, des déclencheurs, des temps d'exécution, des files d'attente, de la persistance et des politiques câblées correctement.
+Ainsi, dans d'autres endroits, on entend parler de  cadre d'exécution  quand on doit le traduire en composants fondamentaux.  Proposition et règle sont des stratégies et des fonctions, 脚手架 est en cours de fonctionnement, 护 est une autorisation et une validation, 子 est un déclencheur, 記憶 est une session de duration, Ralph Loop est un réintégration, 子智能体 est un employé, 沙箱 est un calcul de surface. 词汇会变, 工程不会工作. 台 est orienté vers l'expérience utilisateur du corps intelligent; 经受下轮厂商概念重塑的执行框架, 则是正确连接的函数, 工作者, 触发器, 运行时间, 队列, 持续和策略.
 
 ```figure
 wb-seven-surfaces
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-`code/main.py`Le script compte les surfaces manquantes lors de l'exécution ratée et imprime un rapport de mode de défaillance.
+`code/main.py`Pour le même type de dépôt, les tâches sont effectuées deux fois: d'abord avec des instructions, puis avec sept capacités de support.
 
-La tâche de repo est petite à propos: ajouter la validation de l'entrée à un gestionnaire de format FastAPI à un fichier et écrire un test de réussite.
+仓库任务刻意保持小规模:为单文件快API 式处理器添加输入试,并写一个通过测试──
 
-- Je vais le faire.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Résultats: un journal côte à côte des deux courses, un `failure_modes.json`résumant la course rapide et un verdict à une seule ligne pour la course de travail.
+输出: 两次运行的并排日志、汇总仅提示词运行的 `failure_modes.json`, ainsi que les résultats de la mise en œuvre de l'unité de travail.
 
-L'agent est un petit bâton basé sur des règles; le point est les surfaces, pas le modèle.
+Le sujet est un micro-type de règles, l'accent est mis sur la capacité de paiement et non sur le modèle. Dans le reste du cours, vous allez reconstruire chaque capacité de paiement en un produit réel et réutilisable.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-Trois surfaces de bureau de travail existent déjà dans la nature, même si personne ne les appelle comme ça:
+Il y a en réalité trois endroits où il y a des travailleurs, même si personne ne les appelle ainsi:
 
-- **Claude Code, Codex, Cursor.** `AGENTS.md`et `CLAUDE.md`Les commandes de la ligne de démarrage sont la surface des instructions, les commandes de la ligne de démarrage sont la portée, les crochets sont la vérification.
-- **LangGraph, OpenAI Agents SDK.**Les points de contrôle et les magasins de séances sont la surface de l'État.
-- **CI on a real repo.**Les tests, les liens et la vérification du type sont la vérification. Le modèle de relations publiques est remis.
+- **Claude Code、Codex、Cursor。** `AGENTS.md`et `CLAUDE.md`Il est possible de faire des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandes, des commandements, des commandements, des commandements, des commandements, des commandements, des commandements, des commandements, des commandements, des commandements, des commandements, des commandements.
+- **LangGraph、OpenAI Agents SDK。**检查点和会话存储是状态支能力,交接就是交接支能力──
+- **真实仓库的 CI。**测试、代码检查和类型检查是验证;PR 模板是交接;CODEOWNERS是审查──
 
-L'ingénierie de workbench est la discipline de rendre ces surfaces explicites et réutilisables, au lieu de laisser chaque équipe les redécouvrir.
+Le travail est une conception qui définit ces capacités et les rend réutilisables, plutôt que de permettre à chaque équipe de les retrouver.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-`outputs/skill-workbench-audit.md`est une compétence portable qui vérifie un référentiel existant pour les sept surfaces de bureau et les rapports qui manquent, qui sont partiels, et qui sont sains.
+`outputs/skill-workbench-audit.md`Il est possible de transférer des compétences, de vérifier les capacités de l'entrepôt existant, de signaler la défaillance, la disponibilité ou l'état de santé.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Choisissez un repo où vous avez déjà un agent. Marquez les sept surfaces de 0 (disparu) à 2 (saine). Quelle est votre surface la plus faible?
-2. Extension `main.py`Donc la course rapide produit aussi une fausse affirmation de "succès".
-3. Ajoutez une huitième surface à votre produit, justifiez pourquoi il ne s'effondre pas dans l'une des sept.
-4. Refaire le script avec un autre agent qui hallucine une écriture de fichier supplémentaire.
-5. Mettez les cinq modes de défaillance récurrents de l'industrie de la phase 14 · 26 sur les sept surfaces.
+1. 选择已运行智能体的仓库,为七支能力从0(缺失) 到2(健康)评分──
+2. 扩展 `main.py`La seule chose qui est nécessaire pour le succès de la campagne est de faire des efforts pour obtenir un succès.
+3. Pour augmenter la capacité de paiement de ses produits, explique pourquoi il ne peut pas être inclus dans les sept existants.
+4. Un autre système de rédaction de fichiers, reprendre le script.
+5. Le modèle de la mise en œuvre des 5 types de faillites de l'industrie est présenté en 7 types de capacités.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Workbench | "The setup" | Engineered surfaces around the model that make work reliable |
-| Surface | "A doc" or "a script" | A named, machine-readable input the agent reads or writes every turn |
-| System of record | "The notes" | The file the agent treats as truth when chat history is gone |
-| Definition of done | "Acceptance" | An objective, file-backed checklist the agent cannot fake |
-| Workbench audit | "Repo readiness check" | A pass over the seven surfaces that flags missing pieces before work begins |
+| 工作台（Workbench） | “配置环境” | 模型周围经过工程设计、使工作可靠的支撑能力 |
+| 支撑能力（Surface） | “文档”或“脚本” | 智能体每轮读写的、具名且机器可读的输入 |
+| 权威记录系统（System of record） | “笔记” | 聊天历史消失后，智能体视为事实来源的文件 |
+| 完成定义（Definition of done） | “验收” | 有文件依据、客观且智能体无法伪造的清单 |
+| 工作台审计（Workbench audit） | “仓库就绪检查” | 工作开始前检查七项支撑能力，标记缺失部分 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-Les concepts sont tous des éléments de la taxonomie partielle, et doivent être traduits en un concept primitif (fonction, travailleur, déclencheur, temps d'exécution, HTTP/RPC, file d'attente, persistance, politique) avant de décider de l'adopter.
+Les données suivantes seront considérées comme des points de données, et non comme des pouvoirs. Chaque partie est une partie de système.
 
-Les cadres du fournisseur:
+厂商视角:
 
-- [Addy Osmani, Agent Harness Engineering](https://addyosmani.com/blog/agent-harness-engineering/) `Agent = Model + Harness`et le motif de la cage; mince sur l'infrastructure
-- [LangChain, The Anatomy of an Agent Harness](https://blog.langchain.com/the-anatomy-of-an-agent-harness/) onze composants: les instructions, les outils, les crochets, l'orchestration, les sablettes, la mémoire, les compétences, les sous-gents, le temps d'exécution; omet les files d'attente, le déploiement, l'authz
-- [OpenAI, Harness engineering: leveraging Codex in an agent-first world](https://openai.com/index/harness-engineering/) La vue de l'équipe Codex sur les surfaces autour de leur temps d'exécution
-- [OpenAI, Unrolling the Codex agent loop](https://openai.com/index/unrolling-the-codex-agent-loop/) la boucle d'agent réduite à un `while`sur les appels à fonction
-- [Anthropic, Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents) surfaces à long horizon dans un temps de fonctionnement spécifique
-- [Anthropic, Harness design for long-running application development](https://www.anthropic.com/engineering/harness-design-long-running-apps) notes de conception appliquées
-- [LangChain Deep Agents harness capabilities](https://docs.langchain.com/oss/python/deepagents/harness) Surface de configuration de l'heure d'exécution
+- [Addy Osmani《智能体执行框架工程》（Agent Harness Engineering）](https://addyosmani.com/blog/agent-harness-engineering/)- Le numéro de la liste:`Agent = Model + Harness`Avec des modèles de routine, les infrastructures sont moins
+- [LangChain《智能体执行框架剖析》（The Anatomy of an Agent Harness）](https://blog.langchain.com/the-anatomy-of-an-agent-harness/)Les éléments suivants sont:
+- [OpenAI《执行框架工程：在智能体优先世界中利用 Codex》（Harness engineering: leveraging Codex in an agent-first world）](https://openai.com/index/harness-engineering/):Codex  Team sur la perception de la capacité de fonctionnement autour de la
+- [OpenAI《展开 Codex 智能体循环》（Unrolling the Codex agent loop）](https://openai.com/index/unrolling-the-codex-agent-loop/): le cycle de l'intelligence se conclut autour de la fonction de la réaction.`while`
+- [Anthropic《长时间运行智能体的有效执行框架》（Effective harnesses for long-running agents）](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)Capacité de paiement de longue période dans un temps de fonctionnement spécifique
+- [Anthropic《长时间应用开发的执行框架设计》（Harness design for long-running application development）](https://www.anthropic.com/engineering/harness-design-long-running-apps)Application de conception
+- [LangChain Deep Agents 执行框架能力](https://docs.langchain.com/oss/python/deepagents/harness):运行时配置接口
 
-Pièces de praticiens avec détails utilisables:
+含可用细节的实践文章:
 
-- [Martin Fowler / Birgitta Böckeler, Harness engineering for coding agent users](https://martinfowler.com/articles/harness-engineering.html) guides (feedforward) + capteurs (feedback); le cadre de la théorie de contrôle le plus propre
-- [HumanLayer, Skill Issue: Harness Engineering for Coding Agents](https://www.humanlayer.dev/blog/skill-issue-harness-engineering-for-coding-agents) "ce n'est pas un problème de modèle, c'est un problème de configuration"
-- [MongoDB, The Agent Harness: Why the LLM Is the Smallest Part of Your Agent System](https://www.mongodb.com/company/blog/technical/agent-harness-why-llm-is-smallest-part-of-your-agent-system) reçus: Vercel 80% à 100%, Harvey 2x précision, Terminal Bench Top 30 à Top 5
-- [Augment Code, Harness Engineering for AI Coding Agents](https://www.augmentcode.com/guides/harness-engineering-ai-coding-agents) La première traversée de la contrainte
-- [Sequoia podcast, Harrison Chase on Context Engineering Long-Horizon Agents](https://sequoiacap.com/podcast/context-engineering-our-way-to-long-horizon-agents-langchains-harrison-chase/) préoccupations concernant le temps de fonctionnement par rapport aux préoccupations relatives au modèle
+- [Martin Fowler / Birgitta Böckeler《编码智能体用户的执行框架工程》（Harness engineering for coding agent users）](https://martinfowler.com/articles/harness-engineering.html): indication (→ précédents) et sensors (→ précédents)
+- [HumanLayer《技能问题：编码智能体执行框架工程》（Skill Issue: Harness Engineering for Coding Agents）](https://www.humanlayer.dev/blog/skill-issue-harness-engineering-for-coding-agents): ne sont pas des problèmes de modèle, mais des problèmes de configuration
+- [MongoDB《智能体执行框架：为什么 LLM 是智能体系统中最小的部分》（The Agent Harness: Why the LLM Is the Smallest Part of Your Agent System）](https://www.mongodb.com/company/blog/technical/agent-harness-why-llm-is-smallest-part-of-your-agent-system)Le taux de dépistage est de 80% à 100%.
+- [Augment Code《AI 编码智能体的执行框架工程》（Harness Engineering for AI Coding Agents）](https://www.augmentcode.com/guides/harness-engineering-ai-coding-agents)Le débat est le premier.
+- [Sequoia 播客，Harrison Chase 谈长周期智能体上下文工程（Context Engineering Long-Horizon Agents）](https://sequoiacap.com/podcast/context-engineering-our-way-to-long-horizon-agents-langchains-harrison-chase/):运行时问题重重于模型问题
 
-Livres, documents et mises en œuvre de référence:
+书籍、论文和参考实现:
 
-- [Jaymin West, Agentic Engineering — Chapter 6: Harnesses](https://www.jayminwest.com/agentic-engineering-book/6-harnesses) traitement de la longueur du livre, traite l'arsenal comme la limite de sécurité principale
-- [preprints.org, Harness Engineering for Language Agents (March 2026)](https://www.preprints.org/manuscript/202603.1756) Cadrage académique en tant que contrôle / agence / temps de fonctionnement
-- [walkinglabs/awesome-harness-engineering](https://github.com/walkinglabs/awesome-harness-engineering) Liste de lecture organisée en fonction du contexte, de l'évaluation, de l'observabilité, de l'orchestration
-- [ai-boost/awesome-harness-engineering](https://github.com/ai-boost/awesome-harness-engineering) liste de sélection alternative (outils, évaluations, mémoire, MCP, autorisations)
-- [andrewgarst/agentic_harness](https://github.com/andrewgarst/agentic_harness) Implémentation de référence prête à la production avec la mémoire et la suite d'évaluation prises en charge par Redis
-- [HKUDS/OpenHarness](https://github.com/HKUDS/OpenHarness) harnais d'agent ouvert avec agent personnel intégré
+- [Jaymin West《智能体工程》第 6 章：执行框架（Agentic Engineering — Chapter 6: Harnesses）](https://www.jayminwest.com/agentic-engineering-book/6-harnesses)Les résultats de la recherche ont été publiés dans le cadre de la recherche sur les données de sécurité.
+- [preprints.org《语言智能体执行框架工程》（Harness Engineering for Language Agents，2026 年 3 月）](https://www.preprints.org/manuscript/202603.1756)Expression de l'éducation et de la pratique
+- [walkinglabs/awesome-harness-engineering](https://github.com/walkinglabs/awesome-harness-engineering): couvre le texte ci-dessous, évaluation, observation, sélection de listes de lecture
+- [ai-boost/awesome-harness-engineering](https://github.com/ai-boost/awesome-harness-engineering)Une autre liste de choix, couvrant les outils, évaluations, mémoires, PCM, droits
+- [HKUDS/OpenHarness](https://github.com/HKUDS/OpenHarness): intégré cadre d'exécution ouvert du corps intelligent
 
-Les thèmes de Hacker News valent la peine d'être lus pour les désaccords, pas pour le consensus:
+值得阅读分歧而非共识的 Hacker News 讨论:
 
-- [HN: Effective harnesses for long-running agents](https://news.ycombinator.com/item?id=46081704)
-- [HN: Improving 15 LLMs at Coding in One Afternoon. Only the Harness Changed](https://news.ycombinator.com/item?id=46988596)
-- [HN: The agent harness belongs outside the sandbox](https://news.ycombinator.com/item?id=47990675) plaide pour l'autorisation en tant qu'avion séparé
+- [HN：长时间运行智能体的有效执行框架（Effective harnesses for long-running agents）](https://news.ycombinator.com/item?id=46081704)
+- [HN：一下午改善 15 个 LLM 的编码表现，只改变执行框架（Improving 15 LLMs at Coding in One Afternoon. Only the Harness Changed）](https://news.ycombinator.com/item?id=46988596)
+- [HN：智能体执行框架应在沙箱之外（The agent harness belongs outside the sandbox）](https://news.ycombinator.com/item?id=47990675): 主张将授权作为独立平面
 
-Les références croisées dans ce programme:
+Le cours interne de l'éducation
 
-- Phase 14 · 23  Conventions OpenTelemetry GenAI: la couche d'observabilité que la littérature des capteurs pointe vers
-- Phase 14 · 26  Catalogue des modes d'échec les sept surfaces sont conçues pour absorber
-- Phase 14 · 27  Défense à injection rapide qui se situe à la base de la politique d'autorisation
-- Phase 14 · 29  Temps d'exécution de la production (file, événement, cron): où les primitifs de cette leçon vivent en déploiement
+- 第 14 阶段 · 23:OpenTelemetry GenAI 约定,传感器文献指向的可观测性层
+- Section 14 阶段 · 26: 7 compétences de conception pour résoudre les défaillances
+- 第 14 阶段 · 27: insérer des conseils sur les éléments de base de la stratégie de défense
+- Section 14 阶段 · 29: production运行时(队列、事件、定时任务), qui est le point de départ de la formation dans la mise en œuvre

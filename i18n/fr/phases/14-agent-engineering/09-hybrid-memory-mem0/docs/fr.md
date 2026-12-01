@@ -1,48 +1,48 @@
-# Mémoire hybride: vecteur + graphe + KV
+# 混合记忆:向量 + 图 + KV(mémoire hybride: vecteur + graphique + KV)
 
-> La mémoire hybride exploite trois magasins en parallèle  vecteur pour la similitude sémantique, KV pour la recherche rapide de faits, graphique pour le raisonnement entité-relation  avec une couche de notation qui les fusionne lors de la récupération.
+> 混合记忆 (hybride memory)并行运行三种储存:向量用于语义相似度,键值(KV)用于快速事实查询,图用于实体关系推理,再由评分层在检索时融合结果──这是广泛使用的生产外部记忆模式;Mem0(Chhikara 等人,2025) est l'une des réalisations de référence──
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 07 (MemGPT), Phase 14 · 08 (Letta Blocks)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 07（MemGPT）、阶段 14 · 08（Letta 记忆块，Letta Blocks）
+**Time:** ~75 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Expliquez pourquoi un seul stock (vecteur seulement, graphe seulement, KV seulement) est insuffisant pour la mémoire de l'agent.
-- Nommez les trois magasins parallèles de Mem0 et ce que chacun optimisera pour.
-- Décrivez le score de fusion de Mem0  pertinence, importance, récente  et pourquoi il s'agit d'une somme pondérée et non d'une hiérarchie.
-- Implémenter une mémoire de trois étages de jouets dans stdlib avec un `add()`qui écrit à tous les trois et à un`search()`qui fusionne les résultats.
+- Expliquer pourquoi un seul stockage, qu'il s'agisse de la taille, du graphique ou du KV, ne suffit pas à répondre aux besoins de mémoire intelligentes.
+- Découvrez les trois types de mémoires et les objectifs de chaque optimisation.
+- 描述 Mem0的融合评分(Fusion scoring):相关性, importance, courte durée, ainsi que pourquoi il est une structure de plus en plus puissante et non plus de niveau.
+- Avec des normes pour réaliser le système de mémoire de jeu,`add()`写入全部三种储存,`search()`Le résultat de la fusion
 
-## Le problème
+## 问题(Le problème)
 
-Un magasin est faux pour l'une des trois classes de requêtes:
+Chaque type de stockage ne convient qu'à une des trois catégories de requêtes:
 
-- **Semantic similarity**"Qu'est-ce que nous avons discuté de la dérive d'agent la semaine dernière?" Vector gagne, KV et la défaite graphique.
-- **Fact lookup** "Quel est le numéro de téléphone de l'utilisateur?" KV gagne; vecteur est gaspillé, graphe est exagéré.
-- **Relationship reasoning** "quels clients partagent la même entité de facturation?" Le graphique gagne; vecteur et KV ne peuvent répondre.
+- **语义相似度（Semantic similarity）**La semaine dernière, nous avons discuté de quels problèmes de déviation des corps intelligents ?
+- **事实查询（Fact lookup）**Le nombre de téléphones utilisateurs est-il ?
+- **关系推理（Relationship reasoning）**: Quels clients partagent le même compte ? 图占优,向量和KV 无法回答
 
-Les agents de production émettent les trois en une seule session. Une mémoire d'une seule boutique est toujours mauvaise pour deux d'entre eux.`add`- Je suis là.`search`la surface avec une fonction de notation qui les fusionne.
+Les trois types de requêtes sont envoyées par le 生产智能体会 lors d'une même réunion.`add`- Je suis là.`search`接接后连接三者, encore une fois en fonction de l'évaluation les fusionner.
 
-## Le concept
+## 概念(Le concept)
 
-### Trois magasins en parallèle
+### 三种存储并行(trois magasins en parallèle)
 
-Mem0 (arXiv:2504.19413, avril 2025) sur `add(text, user_id, metadata)`- Le numéro de la liste:
+Mem0(arXiv:2504.19413,2025 年 4 月) 执行`add(text, user_id, metadata)`时:
 
-1. Extraire des faits candidats du texte (étape axée sur le LLM).
-2. Écrivez chaque fait dans le vecteur de stockage (embedding) pour la recherche sémantique.
-3. Écrivez chaque fait dans le magasin KV sur lequel vous avez mis la touche (user_id, fact_type, entité) pour la recherche O(1).
-4. Écrivez chaque fait dans le graph store (Mem0g) comme des bords taillés pour les requêtes de relation.
+1. Le processus de candidature est basé sur le processus de dépistage des candidatures.
+2. Pour chaque cas, il faut utiliser le système de recherche.
+3. Pour chaque fait écrire dans KV 存储,以 (user_id, fact_type, entité)$O(1)$- Je vous en prie.
+4. Pour chaque cas, une enquête de soutien est effectuée.
 
-Je suis en train de`search(query, user_id)`- Le numéro de la liste:
+ exécuter `search(query, user_id)`时:
 
-1. Le magasin vectoriel retourne le top-k en intégrant cosine.
-2. Le magasin KV renvoie des hits directs sur la requête dérivée (user_id, type, entité).
-3. Le graph store renvoie le sous-graphe accessible par les entités de requête.
-4. Une couche de scores fusionne les trois.
+1. Pour le stockage de la quantité de réserve, le résultat est de retourner à la hauteur de la réserve.
+2. KV 存储按从查询推导出的 (user_id, type, entité) 键返回直接命中──
+3. 图库返回从查询实体可达的子图. 图库返回从查询实体可达的子图.
+4. 评分层融合三者──
 
-### Scoring de fusion
+### 融合评分(Précédents de fusion)
 
 ```
 score = w_relevance * relevance(q, record)
@@ -50,100 +50,101 @@ score = w_relevance * relevance(q, record)
       + w_recency * recency(record)
 ```
 
-- **Relevance** cosine vectoriel, correspondance exacte KV, poids de la trajectoire du graphique.
-- **Importance** étiqueté au moment de la rédaction ou appris (certains faits comptent plus: noms, identifiants, politiques).
-- **Recency** déclin exponentiel au fil du temps depuis la dernière rédaction ou lecture.
+- **相关性（Relevance）**: émetteur de ressemblance de rythme, KV  exact match, diagramme de roue, poids
+- **重要性（Importance）**Il y a des faits plus importants, comme le nom, le nom, la politique.
+- **近期性（Recency）**: une diminution de l'indice en fonction du temps d'écriture ou de lecture précédent.
 
-Les poids sont ajustés par produit.`w_recency`pour les agents de chat; plus élevé `w_importance`pour les agents de conformité; supérieur `w_relevance`pour les agents de récupération.
+权重按产品调整──聊天智能体提高 `w_recency`, 合规智能体提高 `w_importance`, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,`w_relevance`Il y a une autre.
 
-### Mem0g et raisonnement temporel
+### Mem0g avec le temps de la réflexion
 
-Mem0g ajoute un détecteur de conflit. Lorsqu'un nouveau fait contredit un bord existant, le bord existant est marqué comme non valide mais non supprimé.
+Mem0g 增加冲突检测器──新事实与已有边境矛盾时,已有边境被标记为无效,但不删除──时态查询,例如用户三月份居住在哪个城市?,遍历指定时间有效的子图──
 
-C'est le comportement de conformité que généralise le modèle d'invalidation de Letta.
+C'est le comportement de classe de conformité promulgué par le Letta 失效处理模式.
 
-### Numéros de référence
+### 基准测试数字(numéros de référence)
 
-Les rapports du document Mem0 (2025):
+Mem0 论文报告了以下结果(2025):
 
-- **LoCoMo**(mémoire de longue durée de conversation): 91,6
-- **LongMemEval**(mémoire épisodique à long horizon): 93,4
-- **BEAM 1M**(indice de référence de mémoire de jeton M): 64,1
+- **LoCoMo**(长对话记忆): 91.6
+- **LongMemEval**(长时程情景记忆): 93.4
+- **BEAM 1M**Le nombre de personnes concernées est de 64,1
 
-Les lignes de base de comparaison (LLM en plein contexte 128k, magasin vectoriel plat, KV plat) perdent toutes 10 points. Les critères de référence ne justifient pas le choix  la forme opérationnelle  mais les chiffres montrent que la conception de fusion n'est pas une erreur d'arrondissement.
+Pour les bases de données, y compris la mise en œuvre de 128K LLM, le stockage de volumes de flux plan KV, il est possible que 10 sont restés derrière.
 
-### Taxonomie de portée
+### 作用域分类(taxonomie de la portée)
 
-Mem0 partage la mémoire par champ:
+Mem0 按作用域划分记忆:
 
-- **User memory** persiste pendant les séances, enfoncée `user_id`- Je suis désolé .
-- **Session memory** persiste dans un seul fil.
-- **Agent memory** État d'instance par agent.
+- **用户记忆（User memory）**Leur activité est de plus en plus importante.`user_id`Pour la clé.
+- **会话记忆（Session memory）**Il existe une seule ligne.
+- **智能体记忆（Agent memory）**: l'état de chaque exemple de l'intelligence
 
-Chaque écriture choisit un champ. La récupération peut effectuer des requêtes sur des champs avec des poids par champ. Le mélange des champs sans réfléchir est la façon dont vous obtenez "l'assistant a dit à Alice sur le projet de Bob" incidents.
+Chaque fois que vous écrivez, choisissez un domaine de travail.
 
-### Où ce modèle va mal
+### C'est un modèle qui va mal.
 
-- **Embedding drift.**Les résultats vectoriels qui apparaissent bien sur les 100 premières requêtes se dégradent à mesure que le corpus grandit.
-- **KV schema creep.** `(user_id, type, entity)`Il semble simple jusqu' à ce que chaque équipe ajoute le sien.`type`- vérifier le type de jeu trimestriellement.
-- **Graph explosion.**Un extracteur bruyant ajoute 50 bords par message.`add`- Je ne sais pas.
+- **嵌入偏移（Embedding drift）。**Les résultats des 100 requêtes semblent être corrects, mais ils augmentent et diminuent avec la croissance et la dégradation du contenu.
+- **KV 结构定义无序扩张（KV schema creep）。** `(user_id, type, entity)`Ça a l'air simple, mais chaque équipe a ajouté sa propre.`type`后就不再如此──每季审计类型集合──
+- **图膨胀（Graph explosion）。**Un extracteur à bruit pour chaque message augmente 50 fois.`add`De l'écriture, de la mise à l'écart.
 
 ```figure
 ae-memory-fusion
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-`code/main.py`met en œuvre le modèle à trois étages dans stdlib:
+`code/main.py`Utiliser les normes pour réaliser trois modes de stockage:
 
-- `VectorStore` similitude naïve de superposition des symboles en tant que substituteur intégré.
-- `KVStore` dicté sur la touche `(user_id, fact_type, entity)`- Je suis désolé .
-- `GraphStore` bordes typées (objet, relation, objet, valide).
-- `Mem0` façade de haut niveau avec `add()`- Je suis là .`search()`, le score de fusion, et la récupération consciente de la portée.
-- Une trace de travail sur une conversation multi-utilisateur, multi-session.
+- `VectorStore`:以简单词元重叠相似度代替嵌入──
+- `KVStore`Dans le cas de:`(user_id, fact_type, entity)`Pour les livres.
+- `GraphStore`:带类型的边 (sujet, relation, objet, valide)
+- `Mem0`: top层门面(Facade), provided `add()`- Je suis là.`search()`、 recherche de la fusion entre les évaluations et les réactions cognitives
+- Un exemple complet de la trajectoire de plusieurs utilisateurs, de plusieurs conversations.
 
-- Je vais le faire.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-La sortie montre trois voies de rappel distinctes plus le top-k fusionné.`main()`et regarder le changement de classement.
+输出展示三条独立召回路径和融合后的顶点调整 `main()`Le nombre de personnes interrogées est de plus de 20 000 personnes.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-- **Mem0 (Apache 2.0)** prêt à la production. Auto-hébergement avec Postgres + Qdrant + Neo4j, ou utiliser le cloud géré.
-- **Letta** un noyau/reprise/archivage à trois niveaux; apportez vos propres arrière-plan vectoriels et graphiques.
-- **Zep** alternative commerciale avec KG temporel et extraction de faits.
-- **Custom builds** lorsque vous avez besoin d'un contrôle exact sur l'extracteur (conformité) ou les poids de fusion (agents vocaux où la récente domination).
+- **Mem0（Apache 2.0）**: Pouvant être utilisé pour la production: ■ Pouvoir Postgres + Qdrant + Neo4j
+- **Letta**: le cœur, le souvenir, le dossier à trois niveaux;
+- **Zep**Le programme de formation et de formation est un outil de formation technique.
+- **自定义构建（Custom builds）**: adapté à la situation où le tirage est contrôlé de manière précise, comme la convention, ou à la situation où le poids de la fusion est contrôlé, comme la situation où le langage intelligent est dominant à court terme.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-`outputs/skill-hybrid-memory.md`génère un échafaudage de mémoire à trois étages avec un scorer de fusion, une taxonomie de champ et une invalidation temporelle câblés.
+`outputs/skill-hybrid-memory.md`Les données de l'équipe de gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion
 
-## Exercices
+## 练习(Les exercices)
 
-1. Remplacez la similitude vectorielle de jouet par un modèle d'intégration réel (transformateurs de phrases, Ollama, intégrations OpenAI). Mesurer le rappel@10 sur une longue conversation synthétique.
-2. Ajoutez une requête temporelle: `search(query, as_of=timestamp)`- Retourner uniquement des dossiers valides à cette date ou avant.
-3. Implémenter un détecteur de conflit: si un fait entrant contredit un bord de graphique, invalidez l'ancien bord et enregistrez les deux.
-4. Port le scorer de fusion pour inclure un `user_feedback`dimension (poignée en haut sur les enregistrements récupérés). Comment prévenir les jeux (l'agent ne renvoie que les enregistrements qu'il a déjà aimés)?
-5. Lire les documents du mémoire (`docs.mem0.ai`Prenez le jouet à la main .`mem0`Comparer la qualité de récupération sur les mêmes 20 requêtes de test.
+1. Avec un modèle de réalisme intégré, vous pouvez remplacer les simulations de volumes de jouets, comme les transformateurs de phrases, les Ollama, les emplacements OpenAI.
+2. 添加时态查询:`search(query, as_of=timestamp)` Retourner à ce moment ou à des enregistrements déjà valides  Quel type de stockage a le plus besoin d'être modifié ?
+3. 实现冲突检测器:传入事实与图边矛盾时,使旧边失效并记录两者──使用用户居住在柏林 -> 用户居住在里斯本测试──
+4. 扩展融合评分器,加入 `user_feedback`Comment prévenir les sacs de pierre, par exemple, un corps intelligent ne renvoie que les sacs qu'il aime ?
+5. 阅读 Mem0 文档(`docs.mem0.ai`)¬••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••`mem0`客户端调用, avec le même 20 条测试查询比较检索质量──
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Hybrid memory | "Vector plus graph plus KV" | Three stores written in parallel, fused on retrieval |
-| Fact extraction | "Memory ingestion" | LLM step that breaks text into (entity, relation, fact) tuples |
-| Fusion scoring | "Relevance ranking" | Weighted sum of relevance, importance, recency |
-| Scope | "Memory namespace" | user / session / agent — determines who sees what |
-| Mem0g | "Memory graph" | Typed edges with temporal validity for relationship queries |
-| Temporal invalidation | "Soft delete" | Mark contradicted edges invalid; never delete |
-| Embedding drift | "Retrieval rot" | Vector quality degrades as corpus grows; re-embed periodically |
+| 混合记忆（Hybrid memory） | “向量加图加 KV” | 并行写入三种存储，检索时融合 |
+| 事实抽取（Fact extraction） | “记忆摄入” | 用 LLM 将文本分解为 (entity, relation, fact) 元组 |
+| 融合评分（Fusion scoring） | “相关性排序” | 相关性、重要性、近期性的加权和 |
+| 作用域（Scope） | “记忆命名空间” | user / session / agent，决定谁能看到什么 |
+| Mem0g | “记忆图” | 带时态有效性的类型化边，用于关系查询 |
+| 时态失效（Temporal invalidation） | “软删除” | 将被反驳的边标记为无效，绝不删除 |
+| 嵌入偏移（Embedding drift） | “检索腐化” | 向量质量随语料增长而退化，应定期重新嵌入 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Chhikara et al., Mem0 (arXiv:2504.19413)](https://arxiv.org/abs/2504.19413) le papier original
-- [Mem0 docs](https://docs.mem0.ai/platform/overview) API de production, SDK, cloud géré
-- [Packer et al., MemGPT (arXiv:2310.08560)](https://arxiv.org/abs/2310.08560) le prédécesseur de contexte virtuel
-- [Letta, Memory Blocks blog](https://www.letta.com/blog/memory-blocks) la conception de trois niveaux
+- [Chhikara 等人，Mem0（arXiv:2504.19413）](https://arxiv.org/abs/2504.19413): original论文──
+- [Mem0 文档（Docs）](https://docs.mem0.ai/platform/overview)Il est également possible de faire des recherches sur les différents types de produits.
+- [Packer 等人，MemGPT（arXiv:2310.08560）](https://arxiv.org/abs/2310.08560)Il est un homme de la famille de la femme.
+- [Letta，记忆块博客（Memory Blocks）](https://www.letta.com/blog/memory-blocks)Le design de trois étages:

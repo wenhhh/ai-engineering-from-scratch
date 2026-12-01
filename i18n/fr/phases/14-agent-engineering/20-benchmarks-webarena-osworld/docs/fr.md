@@ -1,122 +1,123 @@
-# Les points de référence: WebArena et OSWorld
+# 基准测试:WebArena et OSWorld(Préférentiels: WebArena et OSWorld)
 
-> WebArena teste la capacité d'agent Web sur quatre applications auto-hébergées. OSWorld teste la capacité d'agent de bureau sur Ubuntu, Windows, macOS. À la sortie (20232024) les deux ont montré un grand écart entre les meilleurs agents de classe et les humains.
+> WebArena 通过四个自托管应用测试网页智能体能力──OSWorld 跨 Ubuntu、Windows 和 macOS 测试桌面智能体能力──发布时间(20232024年), tous deux montrent une différence évidente entre les meilleurs organismes intelligents et les humains── la différence se réduit, le mode d'échec ne change pas──
 
 **Type:** Learn
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 19 (SWE-bench, GAIA)
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 19（SWE-bench、GAIA）
+**Time:** 约 60 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Décrivez les quatre applications auto-hébergées de WebArena et pourquoi l'évaluation basée sur l'exécution est importante.
-- Expliquez pourquoi OSWorld utilise des captures d'écran réelles du système d'exploitation au lieu des API d'accessibilité.
-- Nombre des deux modes de défaillance OSWorld principaux: la mise à terre de l'interface graphique et les connaissances opérationnelles.
-- Résumez ce que les systèmes OSWorld-G et OSWorld-Human ajoutent au niveau de référence de base.
+- Décrire les quatre applications de gestion de WebArena, ainsi que l'importance de l'évaluation basée sur l'exécution.
+- Expliquer pourquoi OSWorld utilise des clichés de véritables systèmes d'exploitation plutôt que des API sans obstacle.
+- 列出 OSWorld's two main fail-effect modes: 图形界面定位 (GUI) et connaissance opérationnelle (Operational Knowledge)
+- 概述 OSWorld-G et OSWorld-Human en base à la base de base
 
-## Le problème
+## 问题(Le problème)
 
-Les agents généralistes peuvent appeler des outils. Pouvent-ils faire un navigateur à 20 clics pour effectuer une vérification de magasinage? Pouvent-ils configurer une boîte Linux en utilisant uniquement le clavier et la souris?
+Les outils de configuration sont utilisés par les utilisateurs. Mais ils peuvent-ils faire un clic 20 fois, effectuer le compte-rendu ?
 
-## Le concept
+## 概念(Le concept)
 
-### Le projet de développement de l'entreprise est prévu pour la période de référence.
+### Le site WebArena (Zhou et ICLR 2024)
 
-- 812 tâches à long horizon sur quatre applications Web auto-hébergées: un site de magasinage, un forum, un outil de développement comme GitLab, un CMS d'entreprise.
-- Plus des utilitaires: carte, calculatrice, scratchpad.
-- L'évaluation est basée sur l'exécution via des API de gymnase  a-t-elle été passée, le problème a-t-il été fermé, la page CMS a-t-elle été mise à jour?
-- À la sortie: le meilleur agent GPT-4 atteint 14,41% de succès contre 78,24% chez l'homme.
+- 812 tâches de longue durée, couvrant quatre applications web: achats de sites Web, forums, outils de développement et système de gestion de contenu d'entreprise similaires à GitLab.
+- 其他 outils de cartographie, de calcul et de rédaction de plans de travail.
+-                                                                                                                                                                                                                                                               
+- 发布时: meilleur taux de réussite GPT-4 智能体 est de 14,41%, humains de 78,24%.
 
-Les cadres auto-hébergés sont importants  le critère de référence n'est pas flou parce que les applications cibles sont fixées et reproduisables.
+La mise en place de l'auto-administration est importante: la version de l'application cible est fixe et réalisable, de sorte que le fondement ne sera pas instable en raison de changements externes de l'application.
 
-### Extensions
+### 扩展(Extensions)
 
-- **VisualWebArena** des tâches basées sur des données visuelles où le succès dépend de l'interprétation des images (captures d'écran comme observations de première classe).
-- **TheAgentCompany**(Dec 2024)  ajoute le terminal + le codage; plus comme un véritable environnement de travail à distance.
+- **VisualWebArena**Le succès dépend de la compréhension de l'image, la couverture est considérée comme un premier niveau de l'observation.
+- **TheAgentCompany**(2024 年 12 月): augmenter le terminal et le code, plus proche du véritable milieu de travail à distance.
 
-### OSWorld (Xie et coll., NeurIPS 2024)
+### OSWorld (Xie et autres, NeurIPS 2024)
 
-- 369 tâches réelles sur ordinateur sur Ubuntu, Windows, macOS.
-- Contrôle de clavier et de souris de form libre d'applications réelles.
-- 1920×1080 captures d'écran comme observation.
-- Au moment de la sortie: meilleur modèle 12,24% contre humain 72,36%.
+- 369 tâches d'ordinateur réelles, à travers Ubuntu、Windows 和 macOS。
+- Libre utilisation de la clé et du souris
+- É 1920×1080 截图作为观测──
+- 发布时: le meilleur modèle est de 12,24%, l'homme de 72,36%.
 
-### Mode de défaillance primaire
+### Mode de défaillance primaire)
 
-1. **GUI grounding.**Le modèle a du mal à localiser les éléments de l'interface utilisateur de manière fiable en 1920×1080.
-2. **Operational knowledge.**Quel menu a le réglage, quel raccourci clavier, quel panneau de préférence.
+1. **图形界面定位（GUI grounding）。**像素到元素的映射──模型难以在 1920×1080 画面中可靠定位 UI 元素──
+2. **操作知识（Operational knowledge）。**设置在哪个菜单,应使用哪个快捷键,哪个偏好设置板――人类通过多年积累获得这种长尾知识――
 
-### Suivi des mesures
+### 后续工作(Les suivis)
 
-- **OSWorld-G** 564 échantillons de la suite de mise à terre + Jedi formation ensemble.
-- **OSWorld-Human** des trajectoires d'action de l'or sélectionnées manuellement.
+- **OSWorld-G**Il contient 564 échantillons de cadres de positionnement et de formation Jedi.
+- **OSWorld-Human**Il montre que les étapes de l'utilisation des meilleurs systèmes intelligents sont nécessaires 1,4 à 2,7 fois plus que les étapes précédentes, soit la différence de rendement de la trajectoire.
 
-### Pourquoi cela importe ?
+### Pourquoi ça compte ?
 
-Claude utilisation de l'ordinateur, OpenAI CUA, Gemini 2.5 utilisation de l'ordinateur (leçon 21) tous entraînés sur des charges de travail façonnées par WebArena et OSWorld.
+Claude utilisation de l'ordinateur ∞OpenAI CUA、Gemini 2.5 Utilisation de l'ordinateur ∞21 课) ∞Todo utilisation ∞WebArena 和 OSWorld 塑造工作负载训练──基准是目标,生产模型则是交付的答案──
 
-### Lorsque l'analyse comparative se trompe
+### 基准测试的误区(Là où le benchmarking va mal)
 
-- **Screenshot-only evals.**OSWorld est basé sur des captures d'écran; l'évaluation d'un agent qui utilise des API DOM ou d'accessibilité sur OSWorld manque le défi de mise à terre.
-- **Ignoring trajectory length.**Le score de succès ne fait que rater les 1,4-2,7 fois l'inefficacité des étapes OSWorld-Human surfaces.
-- **Stale self-hosted apps.**Les applications WebArena sont en version spécifique; la mise à jour sans récuration rompt la comparabilité.
+- **仅截图评估（Screenshot-only evals）。**OSWorld est exploité par des images; il est utilisé pour évaluer les capacités intelligentes d'un API DOM ou sans obstacle, et il perd le défi de positionnement.
+- **忽略轨迹长度（Ignoring trajectory length）。**Le taux de réussite est calculé en fonction des résultats de l'OSWorld-Human.
+- **陈旧的自托管应用（Stale self-hosted apps）。**L'application de WebArena est fixée à une version spécifique; la mise à niveau ne réorganise pas les tâches, ce qui détruira la compatibilité.
 
 ```figure
 ae-agent-human-gap
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-`code/main.py`met en place un harnais de jouets avec agent web:
+`code/main.py` réaliser un cadre d'exécution intelligent de la page Web utilisée pour l'expérience:
 
-- Une machine d'état "applications de magasinage" minimale: liste_articles, add_to_cart, paiement.
-- Des trajectoires en or pour 3 tâches.
-- Un agent avec un script qui tente chaque tâche.
-- Évaluateur basé sur l'exécution (contrôle d'état) et métrique de l'efficacité de la trajectoire (étapes contre or).
+- La dernière étape de la liste des articles
+- 3 tâches de la route d'or
+- 尝试每个任务的脚本化智能体──
+- 基于 l'évaluation de l'exécution des contrôles de l'état et des indicateurs d'efficacité des trajets
 
-- Je vais le faire.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Résultats: taux de réussite par tâche et efficacité de la trajectoire, en suivant la méthodologie d'OSWorld-Human.
+输出: taux de réussite et efficacité de chaque mission, pour répondre à la méthode OSWorld-Human
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-- **WebArena Verified**auto-hébergé sur un cluster interne pour une évaluation continue.
-- **OSWorld**dans une flotte de machines virtuelles pour les agents de bureau.
-- **Computer-use agents**(Léction 21) Claude, OpenAI CUA, Gémeaux sont tous formés à des tâches comme celle-ci.
-- **Your own product flows** capturer des trajectoires d'or pour vos 20 principales tâches; exécuter des agents contre eux chaque semaine.
+- **WebArena Verified**: dans le groupe interne de l'auto-administration, évaluation continue
+- **OSWorld**: dans le groupe de machines virtuelles évaluer le tableau intelligent.
+- **计算机使用智能体（Computer-use agents）**(第 21 课):Claude、OpenAI CUA、Gemini étaient en train de faire des exercices similaires à la charge de travail。
+- **自己的产品流程**Pour les 20 tâches les plus courantes, chaque semaine, le corps intelligent effectue et effectue des analyses.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-`outputs/skill-web-desktop-harness.md`construit un harnais d'agent web/desktop avec une évaluation et une métrique d'efficacité de trajectoire basées sur l'exécution.
+`outputs/skill-web-desktop-harness.md`construire un cadre d'exécution de la page en ligne ou de la table en utilisant des données, fournir des indicateurs d'évaluation et d'efficacité de la trajectoire basés sur l'exécution.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Élargir le harnais de jouets avec une deuxième application (un forum).
-2. Ajouter des rapports d'efficacité par tâche.
-3. La méthode de l'or ne peut pas être utilisée.
-4. Comment sépareriez-vous les échecs de mise à terre des échecs de planification dans vos propres évaluations ?
-5. Qu'est-ce qui se passe quand vous mettez à jour une version de l'application enfoncée ?
+1. Pour l'expérimentation de la mise en œuvre du cadre de travail, il faut ajouter une deuxième application:
+2. Dans votre expérience, le nombre d'étapes intelligentes est-il 1 fois 2 fois ou 3 fois plus élevé que celui de l'or ?
+3.  réaliser un outil d'interférence, ou encore un outil inutilisé  Êtes-vous tenté de faire passer le chemin de l'or ?
+4. Comment distinguer le défaut de positionnement et le défaut de planification dans votre évaluation ?
+5. Lire l'application de WebArena Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire l'article Lire la suite
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| WebArena | "Web agent benchmark" | 812 tasks across 4 self-hosted apps; gym-style evaluation |
-| VisualWebArena | "Visual WebArena" | Visually grounded WebArena; screenshots are observations |
-| OSWorld | "Desktop agent benchmark" | 369 tasks on real Ubuntu/Windows/macOS |
-| GUI grounding | "Pixel-to-element mapping" | Model localizing UI elements in 1920x1080 |
-| Operational knowledge | "OS know-how" | Which menu, which shortcut, which preference pane |
-| OSWorld-G | "Grounding suite" | 564 grounding-only samples + training set |
-| OSWorld-Human | "Gold trajectories" | Manual expert action sequences to measure efficiency |
-| Trajectory efficiency | "Steps over gold" | Agent step count divided by human minimum |
+| WebArena | “网页智能体基准” | 跨 4 个自托管应用的 812 个任务，采用 gym 式评估 |
+| VisualWebArena | “视觉版 WebArena” | 需要视觉定位的 WebArena，以截图作为观测 |
+| OSWorld | “桌面智能体基准” | 在真实 Ubuntu/Windows/macOS 上执行 369 个任务 |
+| 图形界面定位（GUI grounding） | “像素到元素的映射” | 模型在 1920x1080 画面中定位 UI 元素 |
+| 操作知识（Operational knowledge） | “操作系统使用知识” | 使用哪个菜单、快捷键和偏好设置面板 |
+| OSWorld-G | “定位套件” | 564 个仅测定位的样本，加上训练集 |
+| OSWorld-Human | “黄金轨迹” | 人工专家动作序列，用于衡量效率 |
+| 轨迹效率（Trajectory efficiency） | “相对黄金轨迹的步骤数” | 智能体步骤数除以人类最少步骤数 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Zhou et al., WebArena (arXiv:2307.13854)](https://arxiv.org/abs/2307.13854) Un référentiel web de quatre applications
-- [Xie et al., OSWorld (arXiv:2404.07972)](https://arxiv.org/abs/2404.07972) référence de bureau cross-OS
-- [Anthropic, Introducing computer use](https://www.anthropic.com/news/3-5-models-and-computer-use) La capacité de Claude en forme de référence
-- [OpenAI, Computer-Using Agent](https://openai.com/index/computer-using-agent/) Numéros OSWorld et WebArena
+- [Zhou 等，WebArena（arXiv:2307.13854）](https://arxiv.org/abs/2307.13854): 4 applications
+- [Xie 等，OSWorld（arXiv:2404.07972）](https://arxiv.org/abs/2404.07972): trans-système d'exploitation
+- [Anthropic《引入计算机使用能力》（Introducing computer use）](https://www.anthropic.com/news/3-5-models-and-computer-use): Création de la capacité de Claude
+- [OpenAI，Computer-Using Agent](https://openai.com/index/computer-using-agent/): OSWorld et WebArena

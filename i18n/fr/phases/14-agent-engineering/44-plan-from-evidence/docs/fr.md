@@ -1,125 +1,126 @@
-# Faites un plan d'exécution fondé sur des preuves
+# 构建有证据支的执行计划(Construire un plan d'exécution fondé sur des preuves)
 
-> Un plan n'est pas une liste de tâches plus jolie. C'est un graphique de dépendance dans lequel chaque changement a une raison et chaque nœud terminal a une preuve.
+> Le plan n'est pas un tableau d'attente plus beau, mais un diagramme de dépendance: chaque changement a une raison, chaque élément final a une preuve de fin.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lesson 43
-**Time:** ~65 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 43 课
+**Time:** 约 65 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Convertir un cadre de tâche en éléments de travail avec des preuves et des preuves.
-- L'ordre de modèle est une dépendance au lieu d'une séquence de prose.
-- Détecter les faits manquants, les dépendances inconnues et les cycles avant de modifier.
-- Des étapes séparées qui peuvent couler ensemble et des étapes qui doivent attendre.
+- Le cadre de tâches sera transformé en un projet de travail doté de preuves de réalisation et de base.
+- Utiliser des relations de dépendance plutôt que des séquences de narrations.
+- 编辑前检测 Facts de manque 未知依赖和环路──
+- 区分可同时运行与必须等待的步骤──
 
-## Pourquoi les plans des agents échouent
+## 智能体计划为何失败(Pourquoi les plans des agents échouent)
 
-Les plans faibles répètent la demande dans le futur:
+薄弱计划只是 une demande de répétition pour le futur:
 
-1. Mettez à jour l'API.
-2. Ajoutez des tests.
-3. Mettre à jour la documentation.
+1. 更新API♪
+2. Il y a une autre question.
+3. Je suis en train de faire une nouvelle histoire.
 
-Rien dans cette liste ne dit ce qui a été trouvé, pourquoi ces fichiers sont corrects, quel contrat change en premier, ou ce qui peut se passer simultanément.
+Cette liste ne précise pas ce que l'enquête a révélé, pourquoi ces documents doivent être modifiés, quelles sont les conditions de travail qui doivent être modifiées, ni quelles sont les tâches qui peuvent être effectuées.
 
-Un plan solide comporte cinq engagements pour chaque élément de travail:
+Un plan fiable doit être réalisé en cinq étapes:
 
-| Commitment | Purpose |
+| 承诺 | 用途 |
 |---|---|
-| Identifier | Stable reference for dependencies and handoff |
-| Change | The smallest behavior or contract change |
-| Evidence | Repository facts that justify the change |
-| Dependencies | Work that must be true first |
-| Proof | The exact check that closes the item |
+| 标识符（Identifier） | 依赖与交接中的稳定引用 |
+| 变更（Change） | 最小行为或契约变更 |
+| 依据（Evidence） | 支持变更的仓库事实 |
+| 依赖（Dependencies） | 必须先成立的工作 |
+| 证明（Proof） | 关闭工作项的确切检查 |
 
-## Planifiez le contrat avant de le mettre en œuvre
+## Prévoir le contrat avant sa mise en œuvre)
 
-Lorsque plusieurs surfaces dépendent du même comportement, définissez d'abord le comportement. Les tests, la mise en œuvre, la documentation et l'intégration peuvent ensuite partager un contrat au lieu d'inventer quatre versions.
+Lorsque plusieurs parties dépendent du même comportement, il faut d'abord définir ce comportement. Ainsi, les essais, les réalisations, les documents et les intégrations peuvent partager un accord, évitant ainsi que chacun de ces derniers ne forme une version en conflit.
 
 ```mermaid
 flowchart LR
-  C[Contract] --> I[Implementation]
-  C --> D[Documentation]
-  I --> G[Integration gate]
+  C[契约] --> I[实现]
+  C --> D[文档]
+  I --> G[集成关卡]
   D --> G
 ```
 
-Le graphique expose une simultanée sûre. La mise en œuvre et la documentation peuvent se poursuivre ensemble après la fixation du contrat.
+图: 图: 图: 图: 图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图:图::::::图:::::Tute:Tute:Tute:Tute:Tute:Tute:Tute:Tute:Tute:Tute:Tute:Tute:Tute:Tute:Tute:Tute:Tute:Tute:Tute
 
-## Des preuves changent le plan
+## 证据改变计划(Démonstrations modifient le plan)
 
-Les preuves de référentiel ne sont pas une décoration.
+仓库证据不是装饰,应能改变工作:
 
-- Un assistant existant supprime une nouvelle abstraction prévue.
-- Un test de compatibilité force une étape de migration.
-- Une contrainte de déploiement déplace un changement de schéma dans une autre tâche.
-- Un type de réponse publique modifie l'ordre de mise en œuvre et de documentation.
+-  Les nouvelles abstractions du programme ne sont plus nécessaires à la fonction de complément existante
+- 兼容性测试迫使计划增加迁移步骤──
+- La mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en en en en en en en en en en.
+- Les modifications de type public response sont réalisées dans l'ordre des documents.
 
-Si les preuves ne peuvent pas modifier le plan, elles ne sont probablement pas des preuves de cette décision.
+Si les preuves ne peuvent pas changer le plan, il est fort probable que ce ne soit pas la base de cette décision.
 
-## Conception pour l'interruption
+## Pour interrompre le design
 
-Les sessions d'agent de codage se terminent de façon inattendue.
+编程智能体会话会意外结束――可恢复计划的工作项足够小,让另一次会话能判断:
 
-- le poste complet;
-- la preuve qui a été déposée;
-- les objets modifiés;
-- les dépendances désormais débloquées;
-- Quel est le prochain élément de sécurité.
+- 哪项已完成;
+- 哪项证明已运行;
+- 哪些产品改变了;
+- 哪些 dependance déjà levé l'obstacle;
+- La sécurité est la première chose que je fais.
 
-Ne cochez pas l'état uniquement dans les cases à cocher dans un chat.
+Ne pas simplement mettre le plan à côté du travail.
 
-## Validation du plan
+## 计划验证(Validation du plan)
 
-Rejeter le plan avant l'exécution lorsque:
+Dans les cas suivants, le plan de rejet avant exécution:
 
-- un identifiant est dupliqué;
-- un article de travail n'a pas de preuve;
-- un article de travail n'a pas de preuve;
-- une dépendance nomme un élément inconnu;
-- le graphique contient un cycle;
-- la première action irréversible a lieu avant que l'incertitude pertinente ne soit résolue.
+- 标识符重复;
+- 工作项没有依据;
+- 工作项没有完成证明;
+- En fonction de projets inconnus;
+- 图中存在环路;
+- Avant de résoudre l'incertitude, nous avons effectué le premier mouvement irréversible.
 
-Les cinq premiers contrôles sont mécaniques, le dernier exige un jugement et doit être appelé explicitement.
+Il faut préciser que la première partie est un examen mécanique.
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-`code/main.py`Les modèles de travail des éléments, valident leurs reçus, calculent les ondes d'exécution avec un sort topologique, et écrit `outputs/evidence-plan.json`- Je suis désolé .
+`code/main.py`Pour les projets de construction, les certificats d'essai, les opérations de calcul et de calcul de la mise en œuvre des ondes d'exécution,并写入`outputs/evidence-plan.json`Il y a une autre.
 
-Je vais courir .
+运行:
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-L'exemple produit trois ondes. La définition du contrat se déroule en premier. La mise en œuvre et la documentation se rejoignent. La porte d'intégration se déroule en dernier.
+Pour les résultats de l'étude, il est possible de définir les conditions de travail et de travail.
 
-## Utilisez-le avec un agent de codage
+## Avec un programme intelligent avec vous utiliser avec un agent de codage)
 
-Demandez à l'agent de produire le plan avant qu'il change les fichiers.
+让智能体在修改文件前产出计划──审查三件事:
 
-1. Chaque revendication de chemin et de comportement a un reçu de référentiel.
-2. Chaque article a une preuve claire de finition.
-3. Le graphique retarde un travail coûteux ou irréversible jusqu'à ce que l'incertitude dont il dépend soit résolue.
+1. Chaque approche et comportement est caractérisé par des preuves de stockage.
+2. Chaque travail a une preuve de sa réalisation.
+3. Le travail sera coûteux ou irréversible et sera prolongé jusqu'à ce que l'incertitude qui en dépend soit résolue.
 
-Approuvez le plan, pas une promesse vague d'être prudent.
+La ratification est un plan, et non une promesse.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Ajouter un élément de migration qui nécessite une approbation humaine explicite.
-2. Créez un cycle et expliquez le désaccord de produit caché derrière.
-3. Divisez un élément qui a deux commandes de preuve.
-4. Ajoutez un élément de travail qui peut fonctionner dans la deuxième vague sans toucher aucune des branches existantes.
-5. Rendez le plan comme Markdown tout en gardant JSON comme source de vérité.
+1. ∙ ajouter un projet de déménagement qui nécessite une approbation artificielle
+2. 创建环路,并解释其背后隐藏的产品分歧──
+3. 拆分一包含两条证明命令的工作项──
+4. Ajouter un autre qui peut être utilisé dans la deuxième vague sans toucher à deux projets de travail existants.
+5. Le programme sera rendu en Markdown, tout en conservant JSON pour la source de faits.
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Nuseibeh and Easterbrook, Requirements Engineering: A Roadmap](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), pour la relation itérative entre les objectifs, les spécifications, l'accord et l'évolution.
-- [Barry Boehm, A Spiral Model of Software Development and Enhancement](https://dl.acm.org/doi/10.1145/12944.12948), pour l'ordre de développement autour de la résolution des risques plutôt que d'une séquence linéaire fixe.
+- [Nuseibeh 与 Easterbrook：需求工程路线图（Requirements Engineering: A Roadmap）](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), débattre des relations entre les objectifs, les règles, le consensus et l'évolution.
+- [Barry Boehm：软件开发与改进的螺旋模型（A Spiral Model of Software Development and Enhancement）](https://dl.acm.org/doi/10.1145/12944.12948), la discussion autour de la résolution des risques et non de la mise en place d'un ordre de séquences linéaires fixe.
 
-## Ce que vous gardez
+## 保留产物(Ce que vous gardez)
 
-Je le garde .`outputs/evidence-plan.json`Il devient le contrat de délégation dans la prochaine leçon.
+Garder à l' écoute`outputs/evidence-plan.json`Il sera en cours de formation.

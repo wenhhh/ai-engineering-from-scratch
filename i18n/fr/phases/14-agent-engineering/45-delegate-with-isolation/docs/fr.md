@@ -1,109 +1,110 @@
-# Les agents délégués travaillent avec des contrats d'isolement et de fusion
+# 通过隔离与合并契约委派智能体工作(Agent délégué Travailler avec des contrats d'isolement et de fusion)
 
-> Les agents parallèles ne permettent d'économiser du temps sur le mur que lorsque le travail est indépendant.
+>  seulement les tâches sont indépendantes les unes des autres, et les intelligents peuvent économiser du temps réel. sinon, ils ne font qu'envoyer une tâche claire en une question de coordination plus rapide.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lessons 39 and 44
-**Time:** ~70 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 39、44 课
+**Time:** 约 70 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Décider si la délégation est justifiée par une véritable indépendance.
-- Donnez à chaque travailleur la propriété exclusive des dossiers et une preuve explicite.
-- Des ondes d'exécution de calcul provenant de dépendances.
-- Conçuez un contrat de fusion pour combiner le travail des agents en toute sécurité.
+- Le Comité est-il raisonnable selon la réelle indépendance ?
+- Pour chaque travailleur, le droit de propriété et de délivrance de documents exclusifs sont attribués.
+- Selon le calcul de l'exécution de la série.
+- 设计合并契约,安全组合智能体工作──
 
-## Le test de parallélisme
+## Il s'agit de la première étape de la procédure de contrôle.
 
-Ne déléguer pas parce qu'il y a plus d'agents disponibles.
+Ne pas avoir plus de compétences disponibles.
 
-- deux enquêtes peuvent répondre de manière indépendante à des inconnues différentes;
-- deux mises en œuvre possèdent des dossiers et des contrats disjoints;
-- un examinateur peut inspecter un artefact fini sans le modifier;
-- un contrôle extérieur lent peut être effectué pendant que les travaux locaux se poursuivent.
+- ∆ Deux enquêtes peuvent répondre indépendamment à des questions inconnues différentes;
+- ¦ deux projets de réalisation de documents et de conventions qui ne sont pas en lien;
+- 审查者可检查已完成产品而不修改它;
+- 缓慢的外部检查可与本地工作同时运行──
 
-Gardez le travail en série lorsque les agents ont besoin des mêmes fichiers, de la même décision non résolue ou du même environnement changeant.
+Si un être intelligent a besoin des mêmes documents, des mêmes décisions ou des mêmes environnements changeants, il doit rester en phase.
 
-## Une unité de travail est un contrat
+## 工作单元就是契约 (une unité de travail est un contrat)
 
-Chaque unité déléguée a besoin de:
+Chaque unité de commande a besoin de:
 
-| Field | Meaning |
+| 字段 | 含义 |
 |---|---|
-| Goal | One observable result |
-| Owner | One accountable worker |
-| Paths | Exclusive write ownership |
-| Dependencies | Completed units required before starting |
-| Proof | Exact evidence returned to the integrator |
-| Handoff | Files changed, decisions made, remaining risk |
+| 目标（Goal） | 一个可观察结果 |
+| 负责人（Owner） | 一个承担责任的工作者 |
+| 路径（Paths） | 独占写入所有权 |
+| 依赖（Dependencies） | 开始前必须完成的单元 |
+| 证明（Proof） | 返回给集成者的确切证据 |
+| 交接（Handoff） | 变更文件、所作决定、剩余风险 |
 
-Manifiez le backend n'est pas une unité de travail. Implémenter le double contrôle `app/accounts.py`et prouver avec le test de compte ciblé est.
+ traitement après fin  n'est pas unité de travail `app/accounts.py`En réalisant le contrôle répété, il a utilisé un test de calcul à foyer pour prouver que c'était le cas.
 
-## L'isolement est constitué de trois couches
+## L'isolement a trois couches.
 
-1. **Filesystem isolation:**Les arbres de travail ou les boîtes à sable séparés empêchent les modifications partagées accidentelles.
-2. **Ownership isolation:**Les contrats empêchent deux travailleurs de modifier intentionnellement le même chemin.
-3. **State isolation:**Les journaux et les sorties séparés empêchent un travailleur de surécrire les preuves d'un autre travailleur.
+1. **文件系统隔离（Filesystem Isolation）：**独立工作树或沙箱防止意外共享编辑──
+2. **所有权隔离（Ownership Isolation）：**契约 empêcher deux travailleurs d'écrire la même chose.
+3. **状态隔离（State Isolation）：**独立日志与输出 empêcher un travailleur de couvrir une autre preuve.
 
-L'isolement du système de fichiers ne résout pas la propriété. Deux arbres de travail propres peuvent toujours produire des conceptions contradictoires.
+文件系统隔离不能解决所有权──两个干净工作树仍可能产出冲突设计──合并契约必须在工作开始前解决共享接口问题──
 
 ```mermaid
 flowchart TD
-  P[Approved plan] --> A[API work unit]
-  P --> D[Docs work unit]
-  A --> H1[Proof and handoff]
-  D --> H2[Proof and handoff]
-  H1 --> R[Read-only integration review]
+  P[已批准计划] --> A[API 工作单元]
+  P --> D[文档工作单元]
+  A --> H1[证明与交接]
+  D --> H2[证明与交接]
+  H1 --> R[只读集成审查]
   H2 --> R
-  R --> G[Full verification gate]
+  R --> G[完整验证关卡]
 ```
 
-## L'intégrateur ne reconstruit pas l'œuvre
+## 集成者不重做工作 (l'intégrateur ne reconstruit pas le travail)
 
-L'intégrateur doit:
+集成者应:
 
-1. confirmer que chaque remise correspond à sa portée assignée;
-2. lire la preuve, et pas seulement le résumé du travailleur;
-3. combiner les changements d'ordre de dépendance;
-4. faire fonctionner la porte de l'unité transversale complète;
-5. rejeter l'expansion cachée du champ d'application;
-6. enregistrer les conflits comme de nouvelles décisions, pas des éditions silencieuses.
+1. ¢ confirmer que chaque liaison est conforme à la portée de la distribution;
+2. 阅读证明输出,而不只是工作者摘要;
+3. 按依序组合变更;
+4. 运行完整的跨单元关卡;
+5.  refuser de développer la portée de la cachette;
+6. Pour la nouvelle décision, et non pour l'édition silencieuse.
 
-Si l'intégration nécessite la réécriture de la plupart des résultats d'un travailleur, la décomposition initiale était erronée.
+Si l'intégration nécessite une réécriture de la plupart des résultats du travailleur, le décomposition original est un défaut.
 
-## Les rôles de l'homme et de l'agent
+## 人工与智能体角色 (Rôle humain et agent)
 
-La délégation ne supprime pas le jugement humain. L'homme possède toujours des choix qui modifient le comportement public, le risque, l'autorité ou les coûts irréversibles.
+Les commissions ne vont pas éliminer les jugements artificiels. Le choix de modifier les comportements publics, les risques, les pouvoirs ou les coûts irréversibles appartient toujours à l'homme. Les organismes intelligents peuvent assumer des enquêtes, des réalisations, des vérifications et des examens de bord.
 
-Il s'agit d'une autonomie calibrée: le système accorde la liberté lorsque les preuves et le retour sont solides, et nécessite un point de contrôle lorsque les conséquences sont élevées.
+C'est la définition de l'autonomie: les certificats et les contrôles sont suffisants pour assurer la liberté, les résultats sont importants.
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-Le laboratoire vérifie le chevauchement des chemins, valide les dépendances, calcule les ondes d'exécution sûres et écrit `outputs/delegation-plan.json`- Je suis désolé .
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `outputs/delegation-plan.json`Il y a une autre.
 
-Je vais courir .
+运行:
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Changez l' unité de docs à la propriété `app/`Le plan devrait être bloqué parce que ce chemin parent se chevauchera sur l'unité API.
+Pour le document`app/`◊ le plan doit être bloqué, car les unités de route et d'API se superposent.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Décomposer un changement réel en deux unités de travail indépendantes et un intégrateur.
-2. Trouvez une fraction parallèle proposée qui ne semble qu'indépendante.
-3. Ajoutez un chercheur qui ne peut lire que le contenu de son produit est un tableau de faits.
-4. Ajouter une passerelle de fusion qui vérifie le jeu de fichiers modifiés final contre tous les contrats unitaires.
-5. Définir une règle d'annulation pour un travailleur dont la dépendance devient invalide.
+1. La réalité sera divisée en deux unités de travail indépendantes et un intégrateur.
+2. Trouver une seule et unique séparation, expliquer sa décision de partage.
+3. 添加一个只读研究工作者,输出事实表──
+4. 添加合并关卡,将最终变更文件集合与全部单元契约比对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对
+5. Pour une personne qui travaille dans un état de chômage, la définition des règles de chômage est une règle.
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Reid Smith, The Contract Net Protocol](https://doi.org/10.1109/TC.1980.1675516), pour un traitement formel précoce de l'allocation de tâches distribuées et de la communication des résultats.
-- [Eric Horvitz, Principles of Mixed-Initiative User Interfaces](https://dl.acm.org/doi/10.1145/302979.303030), pour décider quand l'automatisation doit agir et quand elle doit rendre le contrôle à une personne.
+- [Reid Smith：契约网协议（The Contract Net Protocol）](https://doi.org/10.1109/TC.1980.1675516), une première description formalisée des rapports sur la répartition et les résultats des tâches distribuées.
+- [Eric Horvitz：混合主动用户界面原则（Principles of Mixed-Initiative User Interfaces）](https://dl.acm.org/doi/10.1145/302979.303030), discutent de l'automatisation, de la réaction, du retour au contrôle.
 
-## Ce que vous gardez
+## 保留产物(Ce que vous gardez)
 
-Je le garde .`outputs/delegation-plan.json`Il indique pourquoi la fraction est sûre, qui possède chaque chemin et quelle preuve l'intégration doit recevoir.
+Garder à l' écoute`outputs/delegation-plan.json`Il est également important de comprendre que les actions de l'entreprise sont en train de se poursuivre.

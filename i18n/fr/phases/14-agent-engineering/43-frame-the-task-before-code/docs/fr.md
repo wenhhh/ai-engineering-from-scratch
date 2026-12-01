@@ -1,129 +1,130 @@
-# Réglez la tâche avant que l'agent n'écrive le code
+# Dans le cadre de la tâche avant que l'agent n'écrive le code)
 
-> Un codeur peut mettre en œuvre une tâche claire rapidement. Il peut aussi mettre en œuvre une tâche non claire rapidement. La vitesse est la même. Le coût n'est pas.
+> 编程智能体能快速实现清晰任务,也能快速实现含糊任务──速度相同,成本不同──
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lessons 31 and 36
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 31、36 课
+**Time:** 约 60 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Transformer une demande en un cadre de tâches limité avant de la modifier.
-- Séparer les faits du référentiel des hypothèses et des questions ouvertes.
-- Définir les chemins autorisés, les chemins interdits et les preuves d'acceptation.
-- Décidez quand la reconnaissance est suffisante pour commencer à travailler.
+- Dans l'édition précédente, la requête sera transférée en un cadre de tâches avec des limites.
+- 区分仓库事实、假设与待遇问题──
+- definieren voie autorisée  voie interdite et certificat d'acceptation 
+- Juge quand il y a assez d'informations de reconnaissance, on peut commencer à travailler.
 
-## L'échec coûteux
+## Le prix du déficit (Le prix du déficit)
 
- Ajouter une protection par courrier électronique dupliquée semble spécifique. Ce n'est pas le cas. L'unicité appartient-elle à l'API, au service de domaine ou à la base de données? Est-ce que la comparaison est sensible aux cas? Quelle forme d'erreur est déjà publique? Est-ce qu'une migration est autorisée? Quel test prouve le comportement?
+添加重复邮箱保护听起来具体,实际上否──唯一属于API,领域服务还是数据库?
 
-Un agent compétent comblera ces lacunes avec des choix plausibles.
+Une société intelligente capable de remplir le vide par des choix raisonnables est une situation dangereuse: elle peut être entièrement épurée, mais elle ne peut pas être compatible avec le système.
 
-La première unité de travail de codeur n'est donc pas une modification, mais un cadre de tâches soutenu par des données de référentiel.
+Ainsi, la première unité de programmation du travail de l'intelligence n'est pas l'éditeur, mais le cadre de tâches de l'entrepôt.
 
-## Le cadre des tâches
+## 任务框架 (la structure des tâches)
 
-Un cadre utile comporte six champs:
+Il existe un cadre utile qui comprend six paragraphes:
 
-| Field | Question |
+| 字段 | 问题 |
 |---|---|
-| Goal | What observable behavior must change? |
-| Repository facts | What did you verify in code, tests, config, or history? |
-| Allowed paths | Where may the change land? |
-| Forbidden paths | What must remain untouched? |
-| Acceptance evidence | Which commands or observations prove the goal? |
-| Unknowns | Which decisions still need evidence or human judgment? |
+| 目标（Goal） | 哪种可观察行为必须改变？ |
+| 仓库事实（Repository Facts） | 你在代码、测试、配置或历史中验证了什么？ |
+| 允许路径（Allowed Paths） | 变更可以落在哪里？ |
+| 禁止路径（Forbidden Paths） | 哪些内容必须保持不动？ |
+| 验收证据（Acceptance Evidence） | 哪些命令或观察能够证明目标？ |
+| 未知项（Unknowns） | 哪些决定仍需证据或人工判断？ |
 
-Les faits ont besoin de reçus. L'API utilise 409 pour les duplicates n'est pas un fait tant que vous ne pouvez pas indiquer le test ou le gestionnaire existant. Un chemin de fichier et une ligne suffisent. Un résultat de commande est meilleur lorsque le comportement compte.
+Les faits nécessitent des preuves. L'API peut être utilisée pour les situations de répétition.
 
 ```mermaid
 flowchart LR
-  R[Request] --> I[Inspect repository]
-  I --> F[Facts with evidence]
-  F --> B[Bounded task frame]
-  B --> D{Unknown blocks design?}
-  D -->|Yes| Q[Ask or investigate]
-  D -->|No| P[Plan the change]
+  R[请求] --> I[检查仓库]
+  I --> F[有证据的事实]
+  F --> B[有边界的任务框架]
+  B --> D{未知项阻碍设计?}
+  D -->|是| Q[询问或调查]
+  D -->|否| P[规划变更]
 ```
 
-## La reconnaissance est une recherche de contraintes
+## Reconnaissance est une recherche de contraintes)
 
-Ne lisez pas l'ensemble du référentiel.
+Il faut lire l'ensemble du stockage, et trouver les parties connexes de ce changement:
 
-1. Le comportement actuel et son appelant.
-2. Le test le plus proche.
-3. Le contrat public ou la forme sérialisée.
-4. Les instructions du projet qui régissent le chemin.
-5. Les commandes de construction et de vérification.
-6. Des modifications similaires qui révèlent des schémas locaux.
+1. Les comportements et les modes de fonctionnement actuels
+2. Le test le plus proche est actuellement en cours.
+3. Le système de gestion des données
+4. 管理该路径的项目目标命令──
+5. 构建与验证命令──
+6. 揭示本地模式的相似已完成变更──
 
-Arrêtez quand chaque décision prévue est soit appuyée par des preuves, explicitement déléguée, ou répertoriée comme inconnue.
+Lorsque chaque décision est prise avec des preuves qui confirment qu'elle a été clairement autorisée ou qu'elle est en cours de résolution, on peut arrêter l'enquête.
 
-## Les inconnus ne sont pas des échecs
+## 未知项不是失败 (les inconnus ne sont pas des échecs)
 
-Une hypothèse est une réponse incontrôlée à cette lacune.
+Les projets inconnus sont des lacunes d'information déjà identifiées et intégrées à la gestion; en cas de non-révélation, les hypothèses sont directement remplies en remplacement de cette lacune.
 
-Classifier chaque inconnu:
+Pour chaque catégorie de choses inconnues:
 
-- **Discoverable:**le référentiel ou le système d'exploitation peut répondre.
-- **Decidable:**le contrat de tâche confère au mandataire le pouvoir de choisir.
-- **Human:**le choix modifie le comportement du produit, le coût, le risque ou la compatibilité avec le public.
-- **Deferred:**Le choix est en dehors de cette tranche et appartient à des non-objectifs.
+- **可发现（Discoverable）：**Le système de stockage ou de fonctionnement peut répondre à:
+- **可决定（Decidable）：**任务契约授权智能体选择──
+- **需人工（Human）：**选择会改变产品行为、成本、风险或公开兼容性──
+- **延期（Deferred）：**选择在当前切片外,应纳入非目标──
 
-L'agent doit continuer à parcourir les inconnus découvertables et délégués, il doit s'arrêter sur les inconnus humains avant que le choix ne soit enterré dans le code.
+智能体应继续解决可发现和授权的未知项目── Pour les projets inconnus qui nécessitent une intervention artificielle, il faut choisir d'être enterré dans le code.
 
-## Acceptation avant mise en œuvre
+## 实现前定义验收(Acceptation avant mise en œuvre)
 
-Écrivez la preuve avant le patch.
+Précédent document de preuve programme, réécriture de supplément.
 
-- une commande d'essai d'unité ou d'intégration centrée;
-- un parcours de navigateur avec un point de vue nommé et l'état attendu;
-- une demande par voie électronique et un contrat de réponse exacte;
-- une mesure de performance avec un seuil;
-- une vérification de la portée qui confirme qu'aucun fichier non lié n'a été modifié.
+- l'ordre de test de concentration ou de concentration;
+- désigner le processus d'exploitation du navigateur du point de vue et de l'état prévu;
+- 网络请求与确切响应契约;
+- Mesure de la performance de la valeur;
+- 确认未改动无关文件的范围检查──
 
-Le test de réussite  n'est pas un plan de preuve.
+测试通过不是证据计划──应指明权威测试及其支持的主张──
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-Le laboratoire crée une`TaskFrame`, valide ses limites et ses preuves, et écrit `outputs/task-frame.md`- Je suis désolé .
+实验创建 `TaskFrame`,verification de ses frontières avec des preuves,并写入 `outputs/task-frame.md`Il y a une autre.
 
-Retournez dans ce répertoire de leçons:
+Dans le cadre de la formation:
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Décomposez l'exemple de quatre façons: supprimez l'objectif, supprimez un reçu de facteur, chevauchez un chemin autorisé et interdit, et supprimez la commande d'acceptation.
+Il est possible de supprimer l'exemple de quatre façons: supprimer l'objectif, supprimer un facteur, permettre et interdire la mise en place de routes, supprimer les ordres de réception, supprimer les ordres de réception, supprimer chaque cadre pour différentes raisons.
 
-## Utilisez- le dans un réel entrepôt
+## Dans un référentiel réel)
 
-Avant de demander à un agent de modifier:
+要求智能体编辑前:
 
-1. Écrivez l'objectif comme un comportement, pas un changement de fichier.
-2. Enregistrez deux ou trois faits avec des preuves exactes.
-3. Nommez le plus petit ensemble de chemins autorisé.
-4. Nommez explicitement l'espace négatif.
-5. Écrivez la commande ou l'observation qui clôture la tâche.
-6. Faites une liste des décisions que vous n'avez pas encore prises.
+1. Pour que l'objectif soit un comportement, pas un changement de document.
+2. 记录两三项带确实证据的事实──
+3. 指定最小允许路径集合──
+4. Il y a des choses interdites.
+5. 写出能关闭任务的命令或观察.
+6. 列出尚无充分依据作出的决定──
 
-Le cadre doit s'adapter à un écran. Si ce n'est pas le cas, la tâche peut contenir plusieurs modifications vérifiables indépendamment.
+框架应能放进一屏. Si elle est laissée, les tâches peuvent contenir plusieurs changements indépendants.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Encadrez un vrai bug dans un de vos référentiels sans proposer une solution.
-2. Trouvez une affirmation dans le cadre qui est en fait une hypothèse.
-3. Ajoutez un humain inconnu dont la réponse changerait le contrat public.
-4. Partagez un large chemin permis dans le plus petit ensemble de sécurité.
-5. Ajouter un reçu de champ à la preuve d'acceptation.
+1. Pour une tâche de défini­tion de la vraie erreur dans son propre entrepôt, mais ne propose pas de solution.
+2. 找出框架中实际上是假设的一个主张,用证据替换而成.
+3. Ajouter une réponse requise de l'homme et la réponse modifiera les inconnus du contrat public.
+4. La mise en œuvre d'un système de sécurité est une technique de décomposition de la sécurité minimale.
+5. Dans le cadre de l'acceptation de certificats, les diplômes sont inclus:
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Nuseibeh and Easterbrook, Requirements Engineering: A Roadmap](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), pour ancrer la mise en œuvre aux objectifs du monde réel et aux contraintes en évolution.
-- [Yang et al., SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering](https://arxiv.org/abs/2405.15793), pour prouver que l'interface autour d'un agent de codage modifie son efficacité.
+- [Nuseibeh 与 Easterbrook：需求工程路线图（Requirements Engineering: A Roadmap）](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf)Les discussions ont été menées sur la façon de réaliser les objectifs concrets et les liens qui se développent.
+- [Yang 等：SWE-agent，智能体与计算机接口实现自动化软件工程（SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering）](https://arxiv.org/abs/2405.15793), fournissant des preuves de l'efficacité de l'interface autour du programmeur intelligent.
 
-## Ce que vous gardez
+## 保留产物(Ce que vous gardez)
 
-Je le garde .`outputs/task-frame.md`Il est l'entrée de la prochaine leçon, où le cadre devient un plan d'exécution fondé sur des preuves.
+Garder à l' écoute`outputs/task-frame.md`Il s'agit de l'entrée de la classe suivante, alors que le cadre deviendra un plan d'exécution avec des preuves.

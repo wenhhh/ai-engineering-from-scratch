@@ -1,135 +1,136 @@
-# Réfléchissez: Apprendre à renforcer la parole
+# Réflexion: langue forte
 
-> La RL basée sur les gradients a besoin de milliers d'essais et d'un graphiteur pour corriger un mode défaillance. Reflexion (Shinn et coll., NeurIPS 2023) le fait en langage naturel: après chaque essai raté, l'agent écrit une réflexion, la stocke dans la mémoire épisodique et conditionne le prochain essai sur cette mémoire. C'est le modèle derrière le calcul du temps de sommeil de Letta, les apprentissages de Claude Code sur CLAUDE.md et la règle d'apprentissage pro-flux de travail.
+> Il faut des milliers de tentatives et de GPU pour corriger un mode de défaillance. Réflexion. Shinn et d'autres, NeurIPS 2023) réaliser cette tâche en langage naturel: après chaque tentative échouée, le corps intelligent écrit et réfléchit, entre dans la mémoire épisodique.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 02 (ReWOO)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 14 · 02（ReWOO）
+**Time:** ~60 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Nombre des trois composantes de Réflexion (Acteur, Évaluateur, Autoreflex) et le rôle de la mémoire épisodique.
-- Implémenter une boucle de réflexion stdlib avec évaluateur binaire, tampon de réflexion et nouvelles tentatives de réécriture.
-- Choisissez entre des sources de rétroaction scalaires, heuristiques et auto-évaluées pour une tâche donnée.
-- Expliquez pourquoi le renforcement verbal capture des erreurs que la RL basée sur le gradient aurait besoin de milliers d'essais pour corriger.
+- Il est également possible de trouver des solutions à la question de la réflexion, en particulier en ce qui concerne les actions de l'acteur.
+- Utilisation de la base de normes pour réaliser avec deux évaluateurs, un réflexe et un reprise de la réflexion.
+- Pour une tâche déterminée, choisir des critères (échelle) ∞ démarrage (début) ∞ hérétique (évaluation) ∞ auto-évaluation (auto-évaluation) ∞ source (en anglais) ∞
+- Expliquer pourquoi les linguistes renforcés sont capables de détecter les erreurs de RL basées sur des échelles qui nécessitent des milliers d'essais pour les corriger.
 
-## Le problème
+## 问题(Le problème)
 
-Un agent échoue à une tâche. Dans la RL standard, vous pourriez effectuer des milliers d'essais supplémentaires, calculer des gradients, mettre à jour des poids.
+智能体执行任务失败了―― selon la méthode standard RL, vous allez refaire des milliers d'essais―calculation de la échelle―actualisation du poids―, ce qui est à la fois coûteux et lent, tandis que la plupart des producteurs de smartphones n'ont pas de budget pour effectuer des entraînements en cas de défaillance.
 
-La réflexion (Shinn et coll., arXiv:2303.11366) pose une autre question: et si l'agent pensait simplement à pourquoi il a échoué et essayait à nouveau avec cette pensée dans son prompt? Pas de mises à jour de poids. Pas de gradient.
+Réflexion ((Shinn 等人, arXiv:2303.11366) a changé une question: si le corps intelligent ne pense qu'à lui-même pourquoi il a échoué, il va refaire cette pensée en propositions, il va faire quoi ?
 
-Le résultat: sur ALFWorld, il bat ReAct et d'autres lignes de base non finement réglées. sur HotpotQA, il s'améliore par rapport à ReAct. sur la génération de code (HumanEval / MBPP) il met à jour l'état de l'art à l'époque. Tout cela sans un seul pas de gradient.
+Le résultat est: sur ALFWorld, il dépasse ReAct et d'autres lignes de base non modifiées; sur HotpotQA, il est meilleur que ReAct; sur la génération de code HumanEval/MBPP, il a atteint le meilleur niveau de l'époque.
 
-## Le concept
+## 概念(Le concept)
 
-### Les trois composantes
-
-```
-Actor         : generates a trajectory (ReAct-style loop)
-Evaluator     : scores the trajectory — binary, heuristic, or self-eval
-Self-Reflector: writes a natural-language reflection on the failure
-```
-
-Plus une structure de données:
+### Les trois composants)
 
 ```
-Episodic memory: list of prior reflections, prepended to the next trial's prompt
+行动者（Actor）：生成轨迹（ReAct 风格循环）
+评估者（Evaluator）：为轨迹评分，可采用二元判定、启发式或自我评估
+自我反思者（Self-Reflector）：用自然语言撰写针对失败的反思
 ```
 
-Un essai est effectué par l'Acteur. L'évaluateur le note. Si le score est faible, l'Auto-Reflecteur produit une réflexion ("J'ai choisi l'outil incorrect parce que j'ai mal lu la question comme posant une question sur X quand il demandait sur Y"). La réflexion entre dans la mémoire épisodique.
+Récupérer une structure de données:
 
-### Trois types d'évaluateurs
+```
+情景记忆（Episodic Memory）：此前反思的列表，放在下一次试验的提示词开头
+```
 
-1. **Scalar** un signal binaire externe. ALFWorld réussit ou échoue. Tests HumanEval réussissent ou échouent.
-2. **Heuristic** signatures de défaillance prédéfinies. "Si l'agent a produit la même action deux fois de suite, marquez comme coincé". "Si la trajectoire dépasse 50 étapes, marquez comme inefficace".
-3. **Self-evaluated** le LLM marque sa propre trajectoire. nécessaire lorsqu'aucune vérité fondée n'est disponible. signal plus faible; bien associé à la vérification fondée sur des outils (leçon 05  CRITIC).
+Si le nombre d'expériences est faible, le réflexeur se génère, par exemple: 我选错了工具, parce que je mets le problème à l'erreur dans la question X, alors que la question réelle est Y── réflexion dans la mémoire de l'état.
 
-Le modèle par défaut de 2026 est un mélange: scalaire quand il est disponible, auto-égale quand il n'est pas, heuristique comme rails de sécurité.
+### 三类评估器(Trois types d'évaluateurs)
 
-### Pourquoi cela généralise-t-il
+1. **标量（Scalar）**L'ALFM a réussi ou a échoué, l'HumanEval a réussi à réussir ou à échouer.
+2. **启发式（Heuristic）**Le système de gestion de la route est un système de gestion de la route qui est en train de fonctionner.
+3. **自我评估（Self-evaluated）**Il est nécessaire de faire preuve de la même capacité et de la même capacité.
 
-La réflexion n'est pas un nouvel algorithme mais un modèle nommé.
+La pratique standard de 2026 est l'utilisation mixte: avec des signaux de marque sur les marques, sans évaluation de soi, à nouveau avec des règles de démarrage comme ligne de sécurité.
 
-- Letta's sleep-time computation (leçon 08): un agent séparé réfléchit sur les conversations passées et écrit aux blocs de mémoire.
-- Le code de Claude `CLAUDE.md`/ "sauvage de la mémoire": réflexions capturées en tant qu'apprentissage, pré-pendées pour les futures séances.
-- Les flux de travail pro`/learn-rule`commandes: corrections prises en tant que règles explicites.
-- Les nœuds de réflexion de LangGraph: un nœud qui note la sortie et les routes pour les affiner si nécessaire.
+### Pourquoi ça se généralise)
 
-Tout cela découle du même point de vue: le langage naturel est un moyen suffisamment riche pour transporter "ce que j'ai appris de l'échec" entre les deux sessions.
+La réflexion est un nouveau algorithme, non comme on dit, mais comme on dit, c'est un modèle nommé.
 
-### Quand ça marche et quand ça ne marche pas
+- Letta 的休眠时计算 (第08 课): Independen智能体反思过去的对话,并写入记忆块 (Block de mémoire)
+- Claude Code `CLAUDE.md`/ 保存记忆模式:将反思记录为经验,前置到未来会话──
+- Pro-flux de travail `/learn-rule`命令:将纠正意见记录为显式规则──
+- Pour les résultats de l'analyse, il faut un temps pour passer à un point de révision.
 
-La réflexion fonctionne lorsque:
+Elles viennent toutes du même savoir: la capacité d'expression des langues naturelles suffit à supporter ce que j'ai appris de l'échec, et elles seront transmises à la suite.
 
-- Il y a un signal de défaillance clair (faillance des tests, erreur de l'outil, mauvaise réponse).
-- La classe de tâches est reproduisable (le même type de question peut être posé à nouveau).
-- La réflexion a de la place pour améliorer la trajectoire (budget d'action suffisant).
+### 何时有效,何时无效(Quand ça marche et quand ça ne marche pas)
 
-La réflexion ne peut pas aider si:
+La réflexion est valable dans les conditions suivantes:
 
-- L'agent réussit déjà à la première tentative.
-- L'échec est externe (réseau en panne, outil cassé)  la réflexion sur "réseau était en panne" n'aide pas les futurs exécutions.
-- La réflexion se transforme en superstition  en stockant un récit sur une course à pied unique.
+- Il y a des signes de défaillance évidents, tels que le test échoué, l'erreur d'outil ou l'erreur de réponse.
+- 任务类别可复现, c'est-à-dire qu'on peut encore poser le même type de questions.
+- Réfléchissez à l'opportunité d'améliorer le parcours, soit le budget de l'action est suffisant.
 
-2026: dépôt: pourriture de la mémoire. Les réflexions s'accumulent; certaines sont obsolètes ou fausses; les ré-exécutions deviennent plus lentes à mesure que le tampon épisodique augmente.
+Réflexion dans les cas suivants n'a pas aidé:
+
+- Le premier est un succès.
+- 失败 provenant de l'extérieur, tels que la rupture du réseau 工具损坏;反思 网络断断对未来运行没有帮助
+- Le réflexe devient la superstition, c'est-à-dire la création et la conservation d'histoires pour une opération instable qui se produit parfois.
+
+La rattrapage de la mémoire est une évolution de la mémoire: une réflexion continue accumulée, dont certaines sont passées ou erronées; avec l'augmentation de la zone de réaction, la réaction est aussi plus lente.
 
 ```figure
 react-trace
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-`code/main.py`Il met en œuvre Reflexion sur un puzzle de jouet: produire une liste de 3 éléments qui s'ajoute à une cible. L'acteur émet des listes de candidats; l'évaluateur vérifie la somme; l'auto-réflecteur écrit une ligne sur ce qui est mal passé. La réflexion va dans la mémoire épisodique pour le prochain essai.
+`code/main.py`Réflexion: générer une liste contenant 3 éléments, et le total égal à la valeur cible. Les acteurs sortent une liste de candidats, évaluent le résultat de l'examen, et écrivent une ligne de description de la situation.
 
-Components:
+组件 comme suit:
 
-- `Actor` une politique écrite qui s'améliore lorsqu'elle voit des réflexions.
-- `Evaluator.binary()` Passer ou échouer sur la somme cible.
-- `SelfReflector` génère un diagnostic à une seule ligne de l'échec.
-- `EpisodicMemory` une liste limitée avec la sémantique TTL.
+- `Actor`: voir réflexion après-midi amélioration de la stratégie de scripting
+- `Evaluator.binary()`: juger si l'objectif est atteint, retourné par le biais ou échoué.
+- `SelfReflector`Il y a aussi une série de tests de dépistage.
+- `EpisodicMemory`:带 TTL 语义的有界列表──
 
-- Je vais le faire.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-La trace montre trois essais. L'essai 1 échoue, une réflexion est stockée, l'essai 2 voit le reflet et s'améliore mais échoue toujours, l'essai 3 réussit.
+轨迹展示三次试点――试点1 失败并保存反思;试点2 看到反思后有所改进,但仍失败;试点3 成功──与不使用反思的基线运行比较,后者始终停留在试点1的答案──
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-LangGraph envoie la réflexion comme un modèle de nœud.`/memory`Les commandes et les flux de travail pro`/learn-rule`Letta's compute de temps de sommeil exécute l'auto-réflecteur en temps d'arrêt afin que l'agent principal reste lié à la latence. OpenAI Agents SDK ne délivre pas directement la réflexion; vous le construisez avec une garde personnalisée qui rejette les trajectoires par score et une mémoire`Session`qui survit à travers les courants.
+LangGraph va réfléchir comme un modèle de point de fourniture.`/memory`命令和 pro-workflow `/learn-rule`Le système de réflexion de l'agent ouverte (SDK) ne fournit pas directement de réflexion; vous pouvez utiliser un mécanisme de protection auto-défini ((Guardrail) pour refuser le trajet en fonction du nombre de particules, réutiliser la mémoire de la rétention de la réflexion à travers le fonctionnement.`Session`- Je le construis.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-`outputs/skill-reflexion-buffer.md`crée et maintient un tampon épisodique avec capture de réflexion, TTL et déduplication.
+`outputs/skill-reflexion-buffer.md`创建并维护情景缓冲区,支持反思记录、TTL 和去重 (Deduplication) ⋅ En cas de défaillance ou de classation de tâches, il peut produire des réflexions vraiment utiles à la prochaine expérience, plutôt que de penser à un point de plus petit niveau 🏼
 
-## Exercices
+## 练习(Les exercices)
 
-1. Passer de l'évaluation binaire à l'évaluation scalaire qui renvoie une mesure de distance (à quelle distance de la cible).
-2. Ajoutez à la réflexion un TTL de 10 essais.
-3. Appliquez l'évaluation heuristique: marquez l'essai comme bloqué si la même action se répète.
-4. Exécutez Reflexion avec un Acteur adversaire qui ignore les réflexions.
-5. Lisez la section 4 du document Reflexion sur AlfWorld.
+1. Le second évaluateur sera transformé en évaluateur de la distance de retour de l'indicateur de volume, pour mesurer la distance de l'objectif.
+2. Le TTL de l'expérience sera mis en place pour 10 fois. Après cela, l'expérience de l'expérience sera-t-elle utile ou nuisible ?
+3. 实现启发式评估器: si la même action se répète, alors la tentative est marquée comme un logement. Comment interagit-elle avec le réflexeur-soi ?
+4. Utilisation sans regard à l'opinion des opposants à l'actionnement Réflexion, au moins besoin comment faire réflexion, pour forcer l'opinion des opposants à la réflexion ?
+5. 阅读反思论文 第4节关于AlfWorld的内容──从概念上复现成功率提高130%的结果: Comparé à ReAct ordinaire, quelle est la différence clé ?
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Reflexion | "Self-correction" | Shinn et al. 2023 — Actor, Evaluator, Self-Reflector plus episodic memory |
-| Verbal reinforcement | "Learning without gradients" | Natural-language reflection prepended to the next trial's prompt |
-| Episodic memory | "Per-task reflections" | Bounded buffer of prior reflections for one task class |
-| Scalar evaluator | "Binary success signal" | Pass/fail or numeric score from ground truth |
-| Heuristic evaluator | "Pattern-based detector" | Predefined failure signatures (e.g. stuck-loop, too-many-steps) |
-| Self-evaluator | "LLM-as-judge on own trace" | Lower-signal fallback when no ground truth — pair with tool-grounded verification |
-| Memory rot | "Stale reflections" | Episodic buffer fills with obsolete entries; fix with compaction/TTL |
-| Sleep-time reflection | "Async self-reflection" | Run Self-Reflector off the hot path so primary agent stays fast |
+| Reflexion | “自我纠错” | Shinn 等人于 2023 年提出，包含行动者、评估器、自我反思器与情景记忆 |
+| 语言强化（Verbal reinforcement） | “无梯度学习” | 将自然语言反思前置到下一次试验的提示词 |
+| 情景记忆（Episodic memory） | “按任务保存的反思” | 针对某一任务类别，保存先前反思的有界缓冲区 |
+| 标量评估器（Scalar evaluator） | “二元成功信号” | 来自真实参照的通过、失败信号或数值分数 |
+| 启发式评估器（Heuristic evaluator） | “基于模式的检测器” | 预定义故障特征，如循环卡住、步数过多 |
+| 自我评估器（Self-evaluator） | “LLM 为自己的轨迹当裁判” | 没有真实参照时的弱信号后备方案，应结合以工具为依据的验证 |
+| 记忆腐化（Memory rot） | “过时反思” | 情景缓冲区被过时条目填满，通过压缩或 TTL 修复 |
+| 休眠时反思（Sleep-time reflection） | “异步自我反思” | 在关键执行路径之外运行自我反思器，使主智能体保持快速响应 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Shinn et al., Reflexion: Language Agents with Verbal Reinforcement Learning (arXiv:2303.11366)](https://arxiv.org/abs/2303.11366) le papier canonique
-- [Letta, Sleep-time Compute](https://www.letta.com/blog/sleep-time-compute) Réflexion asynchrone dans la production
-- [Anthropic, Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) gérer le tampon épisodique dans le cadre du contexte
-- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview) modèle de nœud de réflexion
+- [Shinn 等人，Reflexion：采用语言强化学习的语言智能体（Language Agents with Verbal Reinforcement Learning，arXiv:2303.11366）](https://arxiv.org/abs/2303.11366)Le thème de la rédaction de l'article
+- [Letta，休眠时计算（Sleep-time Compute）](https://www.letta.com/blog/sleep-time-compute)Le réflexe de la production dans l'environnement
+- [Anthropic，面向 AI 智能体的有效上下文工程（Effective context engineering for AI agents）](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents):将情景缓冲区作为上下文的一部分管理──
+- [LangGraph 概览（Overview）](https://docs.langchain.com/oss/python/langgraph/overview)Le modèle de réflexion

@@ -1,144 +1,145 @@
-# Planification avec HTN et recherche évolutionnaire
+# Utiliser HTN et progresser dans la recherche pour planifier (planifier avec HTN et Evolutionary Search)
 
-> La planification symbolique traite les cas où le plan est prouvablement correct. La recherche de code évolutionnaire traite les cas où la fonction de fitness est vérifiable par machine. ChatHTN (2025) et AlphaEvolve (2025) montrent ce que chacun déverrouille lorsqu'il est associé à un LLM.
+> 符号规划(Symbolic planning)处理需要证明计划正确的场景――进化代码搜索(Evolutionnaire code search)处理适应度函数可由机器检查的场景――ChatHTN(2025) et AlphaEvolve(2025) ont montré que les deux sont liés à LLM 后各自能实现什么──
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 02 (ReWOO and Plan-and-Execute)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 02（ReWOO 与先规划后执行，ReWOO and Plan-and-Execute）
+**Time:** ~75 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Expliquer les réseaux de tâches hiérarchiques: tâches, méthodes, opérateurs, pré-conditions, effets.
-- Décrivez la recherche symbolique  en boucle hybride de ChatHTN avec décomposition de la chute de LLM.
-- Expliquez la boucle évolutionnaire d'AlphaEvolve et pourquoi elle ne fonctionne qu'avec un évaluateur programmatique.
-- Mettre en œuvre un planificateur de jouets HTN plus une recherche évolutionnaire de jouets dans Stdlib.
+- 解释分层任务网络(Hiérarchique des réseaux de tâches,HTN): tâches, méthodes, calculs, conditions et effets
+- 描述 ChatHTN 的混合循环:符号搜索结合 LLM 后备分解──
+- Expliquer le cycle d'évolution d'AlphaEvolve, ainsi que pourquoi il doit y avoir un évaluateur procédural pour pouvoir travailler.
+- Utiliser la bibliothèque de mise en œuvre des jouets HTN  planificateur et recherche d'évolution des jouets 
 
-## Le problème
+## 问题(Le problème)
 
-ReWOO (leçon 02), Plan-et-Execute et ReAct couvrent la plupart des projets d'agents.
+ReWOO (第 02 课) 、先规划后执行 (Plan-et-Execute) et ReAct couvrent la plupart des projets intelligents.
 
-1. **Plans with provable correctness.**Le plan doit être solide par construction.Un plan de LLM fluide qui parfois hallucine une étape est inacceptable.
-2. **Optimizations with a machine-checkable fitness function.**La multiplication de matrice, l'heuristique de planification, le compilateur passe  l'objectif n'est pas "un plan correct" mais "le meilleur plan".
+1. **可证明正确的计划（Plans with provable correctness）。**La mise en œuvre de la planification des routes de vol, la conformité des travaux, etc. est une exigence qui garantit la fiabilité du plan de construction.
+2. **具有机器可检查适应度函数的优化（Optimizations with a machine-checkable fitness function）。**矩阵乘法、调度启发式、编译器优化阶段等, l'objectif n'est pas de planifier correctement, mais plutôt de planifier le mieux possible.
 
-HTN Planning et AlphaEvolve résolvent les deux problèmes différents.
+HTN 规划和 AlphaEvolve séparément résoudre ces deux problèmes différents.
 
-## Le concept
+## 概念(Le concept)
 
-### Réseaux hiérarchiques de tâches
+### 分层任务网络(Réseaux de tâches hiérarchiques)
 
-Un HTN est:
+HTN incluant:
 
-- **Tasks** composé (à décomposer) et primitif (exécutable directement).
-- **Methods** des moyens de décomposer une tâche composée en sous-tâches, avec des conditions préalables.
-- **Operators** actions primitives avec des conditions préalables et des effets.
-- **State** un ensemble de faits.
+- **任务（Tasks）**: Les tâches complexes sont à décomposer, les tâches originales peuvent être exécutées directement.
+- **方法（Methods）**:将复合任务分解为子任务的方式,带前置条件──
+- **算子（Operators）**:带前置条件和效果的原始行动──
+- **状态（State）**Une série de faits.
 
-Planification: compte tenu d'une tâche cible et d'un état initial, trouver une décomposition en opérateurs primitifs dont les conditions préalables sont satisfaites en séquence.
+规划就是: donner des tâches et des objectifs déterminés à l'état initial, trouver la décomposition des éléments composés par les éléments originaux, afin que leurs conditions de préposition soient satisfaites en ordre.
 
-Le HTN est plus ancien que les LLM et constitue toujours la référence pour des plans prouvablement corrects.
+Le programme de formation professionnelle est encore un moyen de référence à la formation professionnelle.
 
-### Le projet de loi de l'Union européenne sur les droits de l'homme (CATHN)
+### ChatHTN(Gopalakrishnan 等人, 2025)
 
-ChatHTN (arXiv:2505.11814) interpose le HTN symbolique avec les requêtes de LLM:
+ChatHTN(arXiv:2505.11814)交替使用符号 HTN 与 LLM 查询:
 
-1. Essayez de décomposer la tâche complète actuelle avec les méthodes existantes.
-2. Si aucune méthode n'est appliquée, demandez au LLM: "comment décomposeriez-vous `task`dans l' État `s`Je suis là.
-3. Transformer la réponse du LLM en sous-tâches candidates.
-4. Valider contre le schéma de l'opérateur; rejeter les décompositions invalides.
-5. - Il faut recourir.
+1. 尝试用已有方法分解当前复合任务──
+2. Si aucune méthode n'est appliquée, demandez à la MLL:`s`Vous allez vous défaire.`task`- Je suis désolé.
+3. Le programme de formation en maîtrise de la médecine est un outil de formation en maîtrise de la médecine.
+4. Pour le calcul de la structure définie, le schéma est testé, il est rejeté.
+5. 递归处理──
 
-L'affirmation centrale du document: chaque plan produit est prouvablement solide car les suggestions de LLM ne sont introduites que sous forme de décompositions candidates, jamais sous forme de modifications directes du plan.
+Le thème central de l'article est: chaque plan de production est fiable, car les recommandations de la LLM ne sont pas directement éditées dans le système, mais elles sont directement responsables de la validité de la méthode de la LLM.
 
-Apprentissage en ligne des méthodes (OpenReview `gwYEDY9j2x`Le programme de suivi de la formation (en 2025) ajoute un apprenant qui généralise les décompositions produites par le LLM par régression  réduisant la fréquence de requête du LLM à 75%.
+En ligne, méthode d'apprentissage, OpenReview `gwYEDY9j2x`,2025 ans de recherche ultérieure) augmenter les appareils d'apprentissage, en recourant à la généralisation de la décomposition des études de droit, réduire au maximum la fréquence de recherche de la formation de droit de la loi de 75%:
 
-### AlphaEvolve (Novikov et coll., 2025)
+### AlphaEvolve (Novikov et autres, 2025)
 
-AlphaEvolve (arXiv:2506.13131, DeepMind, juin 2025) est une bête différente: recherche de code évolutif orchestrée par un ensemble de Gémeaux 2.0 Flash/Pro.
+AlphaEvolve(arXiv:2506.13131,DeepMind,2025 年 6 月) adopte différentes méthodes:
 
-- Le boucle:
+Les cycles suivants:
 
-1. Commencez par un programme de semence + un évaluateur programme (retourne un score de fitness).
-2. L'ensemble des LLM propose des mutations.
-3. Faites passer les mutations par l'évaluateur.
-4. Gardez le meilleur, muter à nouveau.
+1. Les résultats de l'évaluation des résultats de la recherche ont été analysés par le programme de recherche et de recherche.
+2. Le MLL 集成 a proposé une mutation ().
+3. 通过评估器运行变异版本──
+4. Il est toujours le meilleur, il change de nouveau.
 
-Les gains publiés:
+Œuvres publiées comprennent:
 
-- Première amélioration par rapport à Strassen pour la multiplication de matrice complexe 4x4 en 56 ans (48 multiplication scalaire).
-- 0,7% ont récupéré le calcul de Google via une heuristique de planification Borg.
-- 32% de vitesse de FlashAttention sur une charge de travail frontalière.
+- Il faut 48 fois le nombre de fois.
+- 通过 Borg 调度启发式回收 Google 0,7% des ressources de calcul
+- En un premier temps, la charge de travail, FlashAttention augmentera de 32%
 
-La contrainte dure: la fonction de fitness doit être vérifiable par machine.
+La fonction de la capacité doit être vérifiée par un appareil.
 
-### Quand utiliser quel
+### 何时使用哪一种(Quand utiliser lequel)
 
-| Problem class | Use | Why |
+| 问题类别 | 使用方案 | 原因 |
 |---------------|-----|-----|
-| Scheduling with hard constraints | HTN + ChatHTN | Provable soundness |
-| Compiler optimization | AlphaEvolve | Machine-checkable fitness |
-| Multi-step task execution | ReAct / ReWOO | LLM in the loop, no formal guarantees |
-| Code improvement with tests | AlphaEvolve | Tests are the evaluator |
-| Policy-bound automation | HTN | Preconditions encode policy |
+| 带硬约束的调度 | HTN + ChatHTN | 可证明可靠性（Provable soundness） |
+| 编译器优化 | AlphaEvolve | 机器可检查的适应度 |
+| 多步任务执行 | ReAct / ReWOO | LLM 在循环中，没有形式化保证 |
+| 带测试的代码改进 | AlphaEvolve | 测试就是评估器 |
+| 受策略约束的自动化 | HTN | 前置条件编码策略 |
 
-### Où ce modèle va mal
+### C'est un modèle qui va mal.
 
-- **HTN without operators.**Sans précondictions/ schémas d'effet, l'affirmation de solidité s'effondre.
-- **AlphaEvolve without a real evaluator.**" Demandez au LLM si le code est meilleur " n'est pas une fonction de fitness.
-- **Over-engineering.**La plupart des tâches d'agent n'en ont pas besoin.
+- **没有算子的 HTN（HTN without operators）。**无前置条件和效果的结构定义 (Schema), la fiabilité de la proposition n'est pas établie.
+- **没有真实评估器的 AlphaEvolve（AlphaEvolve without a real evaluator）。**question LLM 代码 否更好不是适应度函数──évaluateur doit être déterminé et rapide──
+- **过度工程（Over-engineering）。**La plupart des tâches intelligentes ne nécessitent pas de réaction.
 
 ```figure
 htn-tree-expand
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-`code/main.py`Il met en œuvre deux jouets:
+`code/main.py`实现 deux exemples de jouets:
 
-- Un planificateur de réseau de téléphonie électronique avec opérateurs, méthodes, préconitions, effets et un`LLMFallback`Le "LLM" est un décomposateur scripté, donc le planificateur fonctionne hors ligne.
-- Une recherche évolutive stdlib sur les programmes arithmétiques: développer des expressions dont la production est minimisée `|f(x) - target|`L'évaluation est déterministe.
+- 标准库 HTN 规划器, contenant des calculs, des méthodes, des conditions de mise en avant, des effets, ainsi que des interventions lors de tâches complexes sans méthode`LLMFallback`LLM est un découpageur scripté, donc le planificateur peut être utilisé en ligne
+- Pour les procédures de calcul effectuer des recherches standard de recherche: générer progressivement des expressions, faire des essais sur les ensembles`|f(x) - target|`Le plus petit des évaluateurs est celui de la certitude.
 
-- Je vais le faire.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-La trace montre le planificateur HTN décomposant une tâche composée (avec un retrait de LLM au milieu du plan) et la boucle évolutionnaire convergeant sur une expression cible.
+轨迹展示 HTN 规划器分解复合任务, middleway use LLM 后备方案, ainsi que le processus de cycle d'élaboration de la réception à l'expression des objectifs.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-- **HTN planners** `pyhop`- Je suis là .`SHOP3`, ou construire votre propre pour l'application de la politique spécifique à un domaine.
-- **ChatHTN** code de recherche; le modèle (symbolique + LLM fallback) est porté de manière propre à tout planificateur HTN.
-- **AlphaEvolve** Paper DeepMind; le modèle (ensemble + évaluateur) est reproduisable. OpenEvolve et autres fourches open source similaires sont en train d'émerger.
-- **Agent frameworks** aucun navire de première classe HTN ou AlphaEvolve encore.
+- **HTN 规划器（HTN planners）**- Le numéro de la liste:`pyhop`- Je suis là.`SHOP3`, ou pour mettre en œuvre des stratégies spécialisées dans le domaine de la construction autonome.
+- **ChatHTN**:研究代码;符号方法 + LLM 后备的模式可直接迁移到任意HTN 规划器──
+- **AlphaEvolve**Le modèle de l'évaluation est en cours de développement.
+- **智能体框架（Agent frameworks）**Il n'existe actuellement aucun cadre pour fournir un premier HTN ou AlphaEvolve 支持──可将其构建为子智能体或后台工作单元──
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-`outputs/skill-hybrid-planner.md`génère un échafaudage de planificateurs hybrides (HTN ou évolutionnaire) avec un rôle de MLL explicitement défini.
+`outputs/skill-hybrid-planner.md`Il peut être HTN ou évolué, et clairement limiter la portée du rôle de LLM.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Prendre le plan de la ligne de transmission en mode rétro-traçage: lorsque le post-conditionnement d'un opérateur échoue à l'heure de fonctionnement, faire demi-tour et essayer la méthode suivante.
-2. Ajouter un cache de méthode LLM à ChatHTN: lorsque le LLM décompose la tâche `T`dans le modèle de l'état `P`Retournez à la bibliothèque de méthodes à l'appel suivant.
-3. Évoluer l'évaluateur de recherche évolutionnaire vers une suite de tests réelle. Évoluer une fonction de tri qui passe 20 cas de test; rapporter des générations à la convergence.
-4. Lisez les notes de conception de l'évaluateur d'AlphaEvolve. Concevez un évaluateur pour un domaine qui vous intéresse (optimisation de requête SQL, minimisation de la suite de tests, déploiement YAML).
-5. Combiner: utiliser HTN pour décomposer une tâche composée en sous-tâches, puis utiliser la recherche évolutionnaire sur l'opérateur primitif de chaque sous-tâche. Où brille-t-il, où est-il sur-ingénierie?
+1. Pour HTN 规划器扩展回溯: lorsque les conditions de mise en arrière de l'arithmétique échouent en cours de fonctionnement, rassemblez et essayez la prochaine méthode:
+2. Pour le chatHTN 添加 LLM 方法缓存:LLM 在状态模式 `P`La tâche est à résoudre`T`时保存结果──下次调用先重新检查方法库──
+3. Pour modifier le système d'évaluation de recherche, il est nécessaire de modifier le système de test réel.
+4. 阅读 AlphaEvolve's assessment apparatus design说明── Pour les domaines qui vous intéressent, les évaluateurs de conception, tels que SQL 查询优化、测试套件最小化、部署 YAML──
+5. 组合两者: utiliser HTN pour diviser les tâches complexes en tâches sub, refaire des calculs originaux de chaque tâche sub utilisant la recherche évoluée.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| HTN | "Hierarchical planner" | Task decomposition with operators, preconditions, effects |
-| Method | "Decomposition rule" | Way to break a compound task into subtasks |
-| Operator | "Primitive action" | Concrete step with precondition and effect |
-| ChatHTN | "LLM + HTN" | Symbolic planner asks LLM when no method matches |
-| AlphaEvolve | "Evolutionary code search" | Ensemble LLMs mutate code; deterministic evaluator selects |
-| Fitness function | "Evaluator" | Deterministic, machine-checkable score over outputs |
-| Online method learning | "Cached LLM decomposition" | Store + generalize LLM plans to cut query cost |
+| 分层任务网络（HTN） | “分层规划器” | 带算子、前置条件、效果的任务分解 |
+| 方法（Method） | “分解规则” | 将复合任务拆为子任务的方式 |
+| 算子（Operator） | “原始行动” | 带前置条件和效果的具体步骤 |
+| ChatHTN | “LLM + HTN” | 没有匹配方法时，符号规划器询问 LLM |
+| AlphaEvolve | “进化代码搜索” | LLM 集成对代码进行变异，确定性评估器进行选择 |
+| 适应度函数（Fitness function） | “评估器” | 对输出进行确定、机器可检查的评分 |
+| 在线方法学习（Online method learning） | “缓存 LLM 分解” | 保存并泛化 LLM 计划，以减少查询成本 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Gopalakrishnan et al., ChatHTN (arXiv:2505.11814)](https://arxiv.org/abs/2505.11814) symbolique + planificateur hybride LLM
-- [Novikov et al., AlphaEvolve (arXiv:2506.13131)](https://arxiv.org/abs/2506.13131) recherche de code évolutif avec des mutations de LLM
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents) quand trouver un planificateur par rapport à une boucle simple
+- [Gopalakrishnan 等人，ChatHTN（arXiv:2505.11814）](https://arxiv.org/abs/2505.11814):符号方法 + LLM 混合规划器。
+- [Novikov 等人，AlphaEvolve（arXiv:2506.13131）](https://arxiv.org/abs/2506.13131): utiliser LLM 变异的进化代码搜索──
+- [Anthropic，构建有效智能体（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents):何时选择规划器,何时使用简单循环──

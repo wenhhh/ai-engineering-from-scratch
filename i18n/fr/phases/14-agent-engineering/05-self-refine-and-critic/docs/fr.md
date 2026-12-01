@@ -1,30 +1,30 @@
-# Autoprofit et critique: amélioration du rendement par répétition
+# Autoprofit et critique: 代改进输出
 
-> Self-Refine (Madaan et coll., 2023) utilise un LLM dans trois rôles  générer, rétroaction, affiner  dans une boucle. Gain moyen: +20 absolu sur 7 tâches. CRITIC (Gou et coll., 2023) durcit l'étape de rétroaction en routant la vérification via des outils externes. En 2026, ce modèle se déploie dans chaque cadre comme un "évaluateur-optimisateur" (Anthropic) ou une boucle de garde (OpenAI Agents SDK).
+> L'équipe de recherche de l'Université de Toronto (EAC) a été créée en 2023, et elle a été créée en 2023, en 2023, en 2023, en 2023, en 2023, en 2023, en 2023, en 2023, en 2026, les différents cadres sont utilisés pour évaluer les processus d'optimisation.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 03 (Reflexion)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 14 · 03（Reflexion）
+**Time:** ~60 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Les trois instructions de l'État Self-Refine (générer, rétroaction, affiner) et expliquer pourquoi l'histoire est importante pour le prompt de raffinage.
-- Expliquez l'idée critique de CRITIC: les LLM ne sont pas fiables pour l'auto-vérification sans fondement externe.
-- Implémenter une boucle stdlib Self-Refine avec l'historique et un vérificateur externe optionnel.
-- Mettez ce schéma dans le flux de travail "évaluateur-optimisateur" d'Anthropic et les barreaux de sortie du SDK OpenAI Agents.
+- Il est également important de comprendre pourquoi les données historiques sont importantes pour les changements.
+- 解释Critic 的关键认识:没有外部依据时,LLM 的自我验证不可靠──
+- Utilisation de la bibliothèque de normes pour réaliser un cycle d'auto-réfinition avec des enregistrements historiques et des vérificateurs externes sélectibles.
+- Le modèle de développement de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des performances de l'optimisation des opérations de l'optimisation de l'optimisation de l'optimisation de l'optimisation de l'optimisation des utilisateur.
 
-## Le problème
+## 问题(Le problème)
 
-Un agent produit une réponse presque correcte. Peut-être qu'une ligne de code a une erreur de syntaxe. Peut-être qu'un résumé est trop long. Peut-être qu'un plan manque un cas d'extrémité. Ce que vous voulez, c'est: l'agent critique sa propre sortie, puis la corrige.
+智能体生成一个接近正确的答案――可能某行代码存在语法错误,可能摘要太长,也可能计划错过边界情况――你希望智能体批评自己的输出,然后修改它――
 
-Autorefinement montre que cela fonctionne avec un seul modèle, pas de données de formation, pas de RL. Mais il y a un problème: les LLM sont mauvais à l'auto-vérification sur des faits concrets.
+L'auto-réfiguraison montre que le modèle unique n'a pas besoin de formation de données ou de RL, il peut le faire. Mais il y a un problème: LLM ne sait pas bien faire de l'auto-réfiguraison de faits.
 
-Ensemble, ces deux documents définissent la norme par défaut de 2026 pour l'amélioration itérative: générer, vérifier (externellement lorsque cela est possible), affiner, arrêter lorsque le vérificateur passe.
+Ces deux articles définissent ensemble la pratique partagée de l'amélioration de la génération 2026: générer, tester, utiliser autant que possible des tests externes, améliorer, arrêter en passant par les testateurs.
 
-## Le concept
+## 概念(Le concept)
 
-### Autorefinition (Madaan et coll., NeurIPS 2023)
+### L'équipe de la société de l'éducation et de la formation a été créée en 2003 par le gouvernement de la République de Moldova.
 
 Un LLM, trois rôles:
 
@@ -35,110 +35,111 @@ refine(task, output_0, critique_0, history) -> output_1
 feedback(task, output_1)  -> critique_1
 refine(task, output_1, critique_1, history) -> output_2
 ...
-stop when feedback says "no issues" or budget exhausted.
+反馈为 "no issues"（没有问题）或预算耗尽时停止。
 ```
 
-Détail clé:`refine`Le document ablè ce point: l'historique de la chute et la qualité de la chute sont nettement.
+Je suis en train de faire une petite histoire.`refine`能看到全部历史,即所有前前输出和批评意见,因此不会重复错误──论文做消融实验: 消融实验: 消融实验: 消融实验: 消融实验: 消融实验: 消融实验: 消融实验: 消融实验: 消融实验: 消融实验: 消融实验: 消融实验: 消融实验: 消融实验: 消融实验: 消灭历史记录后,质明显下降: 消融实验: 消融实验: 消融实验: 消融实验: 消融实验: 消融实验: 消融实验: 消融实验: 消融实验: 消融实验: 消融实验: 消融实验: 消融实验: 消融实验: 消化: 消化: 消化: 消化: 消化: 消化: 消化: 消化: 消化: 消化: 消化: 消化: 消化: 消化: 消化:
 
-Titre: +20 amélioration absolue moyenne sur 7 tâches (mathématiques, code, acronyme, dialogue) y compris GPT-4.
+Résultat principal: en mathématiques, code, abréviation de la première lettre, dialogue, etc. sur 7 tâches, la moyenne absolue est augmentée à 20 points de pourcentage, le modèle de test comprend GPT-4;.
 
-### CRIQUE (Gou et coll., arXiv:2305.11738, v4 février 2024)
+### C'est un peu comme ça que je suis en train de faire.
 
-La faiblesse de l'auto-réfinition: l'étape de rétroaction est un LLM en soi. Pour les affirmations factuelles, cela est peu fiable (une hallucination semble souvent convaincante pour le modèle qui l'a produite).`feedback(task, output)`avec `verify(task, output, tools)`où `tools`comprend:
+Le point faible de l'auto-réfibration est le fait que les phénomènes de l'auto-réfibration sont souvent très convaincants.`feedback(task, output)`替换为 `verify(task, output, tools)`, parmi lesquels `tools`Les éléments suivants:
 
-- Un moteur de recherche pour des affirmations factuelles.
-- Un interprète de code pour la correction du code.
-- Une calculatrice pour l'arithmétique.
-- Les vérificateurs spécifiques à un domaine (essais unitaires, vérificateurs de type, linters).
+- Utilisé dans le moteur de recherche de la réalité.
+- Utilisé pour expliquer correctement le code.
+- Utilisé dans le calcul.
+-  des vérificateurs spécialisés dans le domaine, tels que les unités de test, les types d'inspecteurs et les codes de contrôle (Linter) 
 
-Le vérificateur produit une critique structurée basée sur les résultats des outils.
+Les tests sont générés en fonction des résultats des évaluations structurées, les améliorations sont réécrites en fonction de ces évaluations.
 
-Titre: CRITIC dépasse Auto-Réfinition sur les tâches factuelles parce que la critique est basée.
+Conclusion principale:CRIQUE sur les tâches de réalités est supérieur à l'auto-réfinition, car la critique a des bases externes.
 
-### Condition d'arrêt
+### 停止条件 (condition de l'arrêt)
 
-Deux formes communes:
+两种常见形式:
 
-1. **Verifier passes.**Les tests externes donnent le résultat. préférentiel lorsque cela est possible (essais d'unité, vérificateur de type, affirmation de barrière).
-2. **No feedback issued.**Le modèle dit "la sortie est bonne". Cheap mais peu fiable; coupler avec un capot d'iteration maximale.
+1. **验证器通过（Verifier passes）。**Les tests externes sont réussies.
+2. **没有反馈（No feedback issued）。**Le coût est inférieur, mais non fiable; il doit être adapté au maximum de générations.
 
-2026 par défaut: les combiner. " Arrêtez si le vérificateur passe OR modèle dit bien ET itérations >= 2 OR itérations >= max_iterations. "
+La pratique standard de 2026 est de mettre en place deux méthodes de test: 验证器通过 OR 模型认为没问题 AND iterations >= 2 OR iterations >= max_iterations 时停止──
 
-### Évaluateur-optimisateur (Anthropic, 2024)
+### 评估器-优化器(Evaluator-Optimizer,Anthropic,2024)
 
-Le post de décembre 2024 d'Anthropic l'appelle l'un des cinq modèles de flux de travail.
+Anthropic dans un article de décembre 2024, le classera comme l'un des cinq modes de travail. Il contient deux rôles:
 
-- Évaluateur: note la production et produit une critique.
-- Optimisateur: révise la sortie en raison de la critique.
+- 评估器(Evaluateur): pour la production de la réaction et la production de la réaction.
+- 优化器(Optimizer): selon les critiques
 
-La conception de l'analyse est un processus de révision de la structure de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de la analyse de la recherche.
+循环 jusqu'à ce que l'évaluateur détermine le passage. Ceci est l'Anthropic Expression Auto-Réfinition/CRITIC.
 
-### Garde-roue de sortie OpenAI Agents SDK
+### SDK 输出防护机制(Rèles de sortie)
 
-Un protecteur est un validateur qui fonctionne sur la sortie finale d'un agent.`OutputGuardrailTripwireTriggered`Les gardages peuvent appeler des outils (au style CRITIC) ou être des fonctions pures (au style Auto-Réfinition).
+Le modèle de protection est fourni par le SDK OpenAI Agents, un système de protection qui est utilisé par les testateurs pour la sortie finale de l'intelligence.`OutputGuardrailTripwireTriggered`, la sortie est rejetée, le corps intelligent peut être réessayer.
 
-### 2026 pièges
+### Les pièges de 2026.
 
-- **Rubber-stamp loops.**Le même modèle de génération et de critique avec le même style de prompt converge sur "il me semble bien". Utilisez des instructions structurellement différentes, ou un modèle moins cher pour critiquer.
-- **Over-refinement.**Chaque passe de raffinage ajoute de la latence et des jetons.
-- **CRITIC on trivial tasks.**Si il n'y a pas de vérificateur externe, CRITIC dégénère en Auto-Réfinition; ne payez pas la latence pour un vérificateur de stub.
+- **盲目认可循环（Rubber-stamp loop）。**Un modèle avec le même modèle de suggestion est utilisé pour générer et critiquer, recevoir jusqu'à ce que je pense que c'est pas mal.
+- **过度改进（Over-refinement）。**Chaque amélioration augmente le retard et la consommation de mots. Le budget est de 1 à 3 tours, puis est mis à niveau pour l'évaluation artificielle.
+- **在简单任务上使用 CRITIC。** lorsque le test est effectué par un testateur externe, le test critique est automatiquement effectué par un testateur externe; ne pas payer de coûts de retard pour le testateur en place.
 
 ```figure
 self-refine
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-`code/main.py`Il implique Auto-Réfinition et CRITIC sur une tâche de jouet: produire une courte liste de balles donnée à un sujet. Le vérificateur vérifie le format (3 balles, chacune inférieure à 60 chars).
+`code/main.py`Dans les tâches de jouets, il est possible de réaliser l'auto-réfinition et la CRITIC: selon le thème généré une liste de symboles de projet courte.
 
-Components:
+组件 comme suit:
 
-- `generate`- Producteur du scénario.
-- `feedback` Autoscritie au style de la maîtrise de la loi.
-- `verify_external` vérificateur fondé de style CRITIC.
-- `refine` réécrit l'expérience de sortie donnée.
-- Condition d'arrêt  passe de vérificateur ou max 4 itérations.
+- `generate`: scénario générateur
+- `feedback`:LLM 式自我批评──
+- `verify_external`:Critic 式有依据的验证器──
+- `refine`Selon les historiques, il y a eu une récente rédaction de la même histoire.
+- 停止条件: le testateur passe, ou atteint au plus 4 fois 代。
 
-- Je vais le faire.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Comparer les tests Auto-réfinition versus CRITIC. CRITIC capture une erreur factuelle Auto-réfinition manquée parce que le vérificateur externe a mis à terre l'auto-critique ne le fait pas.
+Comparer l'auto-réfiguraison et la mise en œuvre de la critique.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-L'optimisateur d'évaluation d'Anthropic est ce modèle dans le langage convivial à Claude. Les barreaux de sortie du OpenAI Agents SDK sont en forme de CRITIC (les barreaux peuvent appeler des outils). LangGraph envoie un nœud de réflexion qui se lit comme Self-Refine. L'utilisation de l'ordinateur Gemini 2.5 de Google ajoute un évaluateur de sécurité à chaque étape qui est une variante CRITIC: chaque action est vérifiée avant de se commit.
+L'analyse de l'analyse de l'anthropologie est utilisée pour s'adapter à la description de Claude. Le mécanisme de protection de sortie de l'OpenAI Agents SDK a une forme critique, car le mécanisme de protection peut être utilisé comme un outil.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-`outputs/skill-refine-loop.md`Configure une boucle d'évaluation-optimisateur en fonction de la forme de la tâche, de la disponibilité du vérificateur et du budget d'itération. Émet des requêtes pour le générateur, l'évaluateur/ vérificateur et l'optimisateur, ainsi qu'une politique d'arrêt.
+`outputs/skill-refine-loop.md`En fonction de la forme de tâche, de la disponibilité du testateur et du cycle d'évaluation des budgets, de la mise en place de l'optimisateur, de la mise en œuvre des conseils de l'optimisateur, ainsi que de la stratégie de mise en place de l'optimisateur.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Exécutez le jouet avec max_iterations=1.
-2. Le système de vérification externe doit être remplacé par un vérificateur bruyant (faux positifs aléatoires de 30%).
-3. Implémenter une variante "critique génératrice sur différents modèles": génère des modèles de grande taille, critique de modèles de petite taille.
-4. Lisez la section 3 de CRITIC (arXiv:2305.11738 v4). Nommez les trois catégories d'outils de vérification et donnez un exemple pour chacune.
-5. La carte OpenAI Agents SDK `output_guardrails`Qu'est-ce qui ne va pas avec le SDK, et qu'est-ce qui va bien ?
+1. Êtes-vous en mesure de faire une analyse de la situation ?
+2. Le cycle de test est-il réel ? C'est la réalité de la plupart des techniques de protection de 2026 .
+3. 实现生成器和批评器使用不同模型的变体:大模型生成,小模型批评──¿Est-ce que c'est mieux que d'utiliser le même modèle?
+4. 阅读Critique 第 3 节(arXiv:2305.11738 v4) ❖说出三类验证工具,并分别举例──
+5. Pour OpenAI Agents SDK `output_guardrails`映射到Critic's verifier role──SDK 哪些地方做错了,哪些地方做对了?
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Self-Refine | "LLM that fixes itself" | Generate -> feedback -> refine loop in one model, with history |
-| CRITIC | "Tool-grounded verification" | Replace feedback with an external verifier (search, code, calc, tests) |
-| Evaluator-Optimizer | "Anthropic workflow pattern" | Two roles — evaluator scores, optimizer revises — looped to convergence |
-| Output guardrail | "Post-hoc check" | OpenAI Agents SDK validator that runs after an agent produces output |
-| Verify step | "Critique phase" | The load-bearing decision: grounded or self-rated |
-| Refine history | "What the model already tried" | Prior outputs + critiques prepended to refine prompt; drop and quality collapses |
-| Rubber-stamp loop | "Self-agreement failure" | Same-prompt critique returns "looks good"; fix with structurally different prompts |
-| Stop condition | "Convergence test" | Verifier passes OR no feedback AND iteration cap; never single-condition |
+| Self-Refine | “会修正自己的 LLM” | 单模型中的生成 -> 反馈 -> 改进循环，带历史记录 |
+| CRITIC | “以工具为依据的验证” | 用外部验证器替代反馈，如搜索、代码、计算器、测试 |
+| 评估器-优化器（Evaluator-Optimizer） | “Anthropic 工作流模式” | 两个角色：评估器评分、优化器修改，循环到收敛 |
+| 输出防护机制（Output guardrail） | “事后检查” | 智能体产生输出后运行的 OpenAI Agents SDK 验证器 |
+| 验证步骤（Verify step） | “批评阶段” | 关键决策在于使用外部依据还是自我评分 |
+| 改进历史（Refine history） | “模型已经尝试过什么” | 将先前输出和批评意见前置到改进提示词；去掉后质量会崩塌 |
+| 盲目认可循环（Rubber-stamp loop） | “自我赞同故障” | 同提示词批评只返回“看起来不错”，用结构不同的提示词修复 |
+| 停止条件（Stop condition） | “收敛测试” | 验证器通过 OR 没有反馈 AND 迭代上限，绝不只用单一条件 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Madaan et al., Self-Refine (arXiv:2303.17651)](https://arxiv.org/abs/2303.17651) le papier canonique
-- [Gou et al., CRITIC (arXiv:2305.11738)](https://arxiv.org/abs/2305.11738) vérification fondée sur des outils
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents) modèle de flux de travail évaluateur-optimisateur
-- [OpenAI Agents SDK docs](https://openai.github.io/openai-agents-python/) barreaux de sortie en tant que vérificateurs en forme de CRITIC
+- [Madaan 等人，Self-Refine（arXiv:2303.17651）](https://arxiv.org/abs/2303.17651)Le thème de la rédaction de l'article
+- [Gou 等人，CRITIC（arXiv:2305.11738）](https://arxiv.org/abs/2305.11738): en tant qu'outil de vérification
+- [Anthropic，构建有效智能体（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents): évaluateur-optimisateur mode de travail
+- [OpenAI Agents SDK 文档（Docs）](https://openai.github.io/openai-agents-python/):将输出防护机制用作 CRITIC 式验证器──: Le système de protection est utilisé pour la détection de la maladie.

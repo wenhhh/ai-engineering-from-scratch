@@ -1,102 +1,103 @@
-# Choisissez la plus petite tranche qui puisse changer la décision
+# 选择能够改变决定的最小切片(Choisissez la plus petite tranche qui peut changer la décision)
 
-> Une petite chose n'est utile que si elle prouve quelque chose d'important.
+> La réduction de la portée n'a de valeur que lorsqu'elle est capable de prouver des choses importantes. Une réalisation très petite, si elle ne peut pas modifier la décision de l'étape suivante, n'est qu'une réalisation incomplète.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lesson 49
-**Time:** ~65 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 49 课
+**Time:** 约 65 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Définissez une tranche par les hypothèses qu'elle prouve.
-- Équilibrer la valeur des résultats, la réduction de l'incertitude, l'effort et les conséquences.
-- Je préfère des preuves réversibles à l'engagement de production prématurée.
-- Rejetez les tranches qui omettent la partie risquée du flux de travail.
+- Selon l'hypothèse de la preuve de coupe, elle le définit.
+- Balance de valeur de l'effet de production ∞ incertitude de réduction ∞ investissement et résultat ∞
+-  priorités pour obtenir des preuves de contrefaçon, éviter de mettre la production en phase précoce
+- 拒绝遗漏工作流风险部分的切片──
 
-## Des moyens verticaux: preuves de bout en bout
+## 垂直 signifie " bout à bout "
 
-Une tranche utile traverse le flux de travail réel minimum nécessaire pour observer un résultat. Elle peut être étroite en termes d'utilisateurs, de données, de durée et de capacité. Elle ne doit pas être étroite en éliminant l'incertitude exacte dont vous avez besoin pour tester.
+Il peut limiter la portée de l'utilisateur, la quantité de données, le temps de durée et la capacité, mais ne peut pas, dans le but de réduire la portée, éliminer l'incertitude de l'examen.
 
-Les exemples:
+Par exemple:
 
-- Une répétition en lecture seulement sur dix incidents réels teste l'identification du service et la confiance de l'opérateur.
-- Un tableau de bord polissé sur des données synthétiques peut tester la compréhension mais pas la faisabilité des données.
-- Un remédiateur automatique de production teste tout en même temps avec des conséquences inacceptables.
+- Pour 10 accidents réels, il faut lire et lire seulement, tester service identification et confiance de l'opérateur.
+- Il est possible de tester la compréhension de données synthétiques, mais pas la faisabilité des données.
+- Produire automatiquement réparateur une fois test tout le contenu, les résultats sont inacceptables.
 
-## Définissez d'abord les preuves requises
+## 先定義必需证明 (définir la preuve requise en premier)
 
-Prenez les hypothèses ouvertes à risque élevé et transformez-les en un ensemble de preuves requis.
+Les épisodes de la série sont les plus élevés et les plus élevés.
 
-Comparer les tranches admissibles sur:
+Puis comparer les pièces qualifiées:
 
-| Dimension | Direction |
+| 维度 | 方向 |
 |---|---|
-| Outcome value | More is better |
-| Uncertainty reduced | More is better |
-| Effort | Less is better |
-| Consequence | Less is better |
-| Reversibility | More is better |
+| 成效价值（Outcome Value） | 越多越好 |
+| 降低的不确定性（Uncertainty Reduced） | 越多越好 |
+| 投入（Effort） | 越少越好 |
+| 后果（Consequence） | 越小越好 |
+| 可逆性（Reversibility） | 越高越好 |
 
-Le score du laboratoire est intentionnellement simple.
+实验评分刻意保持简单――资格关卡比算术更重要――
 
 ```mermaid
 flowchart TD
-  R[Required proof] --> C1[Candidate slice 1]
-  R --> C2[Candidate slice 2]
-  R --> C3[Candidate slice 3]
-  C1 --> G{Covers all proof?}
+  R[必需证明] --> C1[候选切片 1]
+  R --> C2[候选切片 2]
+  R --> C3[候选切片 3]
+  C1 --> G{覆盖全部证明?}
   C2 --> G
   C3 --> G
-  G -->|No| X[Reject]
-  G -->|Yes| S[Compare evidence per effort and risk]
-  S --> B[Build one slice]
+  G -->|否| X[拒绝]
+  G -->|是| S[比较每个候选切片：单位投入与风险获得的证据]
+  S --> B[构建一个切片]
 ```
 
-## Des faux minimums courants
+## 常见的伪最小方案(Les faux minima communs)
 
-- **The UI-only minimum:**supprime les données et l'incertitude opérationnelle.
-- **The infrastructure-only minimum:**prouve une possibilité technique sans valeur utilisateur.
-- **The happy-path minimum:**Il n'y a pas de risque.
-- **The demo minimum:**produit un artefact persuasif mais aucune mesure répétée.
-- **The platform minimum:**construit des machines réutilisables avant qu'un seul flux de travail ne les gagne.
+- **仅 UI 的最小方案：**∆ Élimination des données et de l'incertitude de fonctionnement¬
+- **仅基础设施的最小方案：**证明技术可能性,但没有用户价值──
+- **仅正常路径的最小方案：**遗漏 générer la plupart des risques de l'abnormal¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬
+- **演示型最小方案：**产出有说服力的产品, mais pas de mesure répétable.
+- **平台型最小方案：**Il n'existe pas encore de méthode de travail qui prouve la rationalité de la situation.
 
-## Ajouter une règle d'arrêt
+## 添加停止规则(Ajouter une règle d'arrêt)
 
-Avant la mise en œuvre, écrivez ce qui se passe si la tranche échoue:
+实现前写明切片失败时怎么办:
 
-- abandonner le résultat;
-- modifier l'utilisateur cible ou la situation;
-- tester un mécanisme différent;
-- recueillir de meilleures preuves;
-- - Il faut encore plus de pouvoir.
+-  abandonner cet effet;
+-  modifier l'utilisateur cible ou la situation;
+- 测试不同机制;
+- 收集更好证据;
+-  plus de restrictions 
 
-Si chaque résultat conduit à la construction, la tranche n'est pas une expérience.
+Si chaque résultat est orienté vers la construction, les pièces ne sont pas une expérience.
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-Le laboratoire filtre les candidats par la preuve requise, marque les tranches admissibles et écrit `outputs/slice-decision.json`- Je suis désolé .
+实验根据必需证明 选选候选人,对合格切片评分,并写入 `outputs/slice-decision.json`Il y a une autre.
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Ajouter un candidat moins cher qui prouve une seule hypothèse requise. Il devrait rester ineligible même si son score numérique est élevé.
+Ajouter un plus bon marché, mais seulement prouver une candidature nécessaire à l'hypothèse. Même si la valeur de la note est très élevée, elle devrait également rester non qualifiée.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Conçuez trois tranches pour le même résultat à différents niveaux de conséquences.
-2. Indiquez la preuve requise avant de les marquer.
-3. Retirez une capacité tout en préservant les preuves décisives.
-4. Ajoutez une règle d'arrêt pour un pilote raté.
-5. Identifier un composant de plateforme réutilisable qui devrait attendre après la tranche.
+1. Pour le même résultat, trois coupes de différents niveaux de résultats.
+2. 评分前说明 评分前说明 评分前说明 评分前说明 评分前说明 评分前说明 评分前说明 评分前说明 评分前说明 评分前说明 评分前说明 评分前说明 评分前说明 评分前说明 评分前说明 评分前
+3. 移除一项能力, tout en conservant des preuves décisives.
+4. Pour échouer, essayez de mettre en place des règles de suspension.
+5.  trouver un composant de plateforme réutilisable à reconstruire après avoir terminé le processus de construction 
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Barry Boehm, A Spiral Model of Software Development and Enhancement](https://dl.acm.org/doi/10.1145/12944.12948), pour adapter chaque cycle de développement aux risques qu'il doit résoudre.
-- [Lenarduzzi and Taibi, MVP Explained: A Systematic Mapping Study on the Definitions of Minimal Viable Product](https://arxiv.org/abs/1609.07592), pour l'ambiguïté concernant les minimum et viable dans la pratique des produits logiciels.
+- [Barry Boehm：软件开发与改进的螺旋模型（A Spiral Model of Software Development and Enhancement）](https://dl.acm.org/doi/10.1145/12944.12948), discutent de la nécessité de faire correspondre chaque cycle de développement à la résolution des risques.
+- [Lenarduzzi 与 Taibi：MVP 释义，最小可行产品定义的系统映射研究（MVP Explained: A Systematic Mapping Study on the Definitions of Minimal Viable Product）](https://arxiv.org/abs/1609.07592), discutent des différences entre les produits logiciels et les pratiques pratiques minimales.
 
-## Ce que vous gardez
+## 保留产物(Ce que vous gardez)
 
-Je le garde .`outputs/slice-decision.json`Il indique pourquoi cette tranche est la plus petite qui puisse changer la décision.
+Garder à l' écoute`outputs/slice-decision.json`Il raconte pourquoi cette pièce est la plus petite des solutions qui peuvent changer la décision.

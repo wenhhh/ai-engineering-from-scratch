@@ -1,120 +1,121 @@
-# Transformer chaque correction d'agent en amélioration du système
+# Pour chaque correction intelligente, il faut changer la correction de chaque agent en une amélioration du système.
 
-> Une correction qui ne vit que dans le chat répare une mise en ligne. Une correction promue dans un test, une limite, un exemple ou un outil améliore chaque mise en ligne ultérieure.
+> Il suffit de rester dans le chat pour corriger, de corriger une seule fois la fonctionnement.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lessons 37 to 41
-**Time:** ~65 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 37 至 41 课
+**Time:** 约 65 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Convertir les corrections d'agent en contrôles durables.
-- Placez chaque contrôle dans la couche la plus précoce qui puisse empêcher la récidive.
-- Déduplicer les leçons répétées avec des empreintes digitales stables.
-- Retirez les contrôles qui ne protègent plus un risque réel.
+- La réparation de l'intelligence se transforme en mesure de contrôle durable.
+- Mettre le contrôle sur chaque élément jusqu'à ce qu'il puisse empêcher le réapparition au plus tôt.
+- Avec des traits de doigt, on peut refaire des expériences de reprise.
+- Le contrôle des risques réels a cessé d'être utilisé.
 
-## Les corrections sont la preuve
+## Les corrections sont des preuves)
 
-Lorsque vous dites à un agent ne modifiez pas ce fichier, vous avez appris que la limite de portée n'était pas exécutable. Lorsque vous dites ce format de sortie est erroné, vous avez appris qu'un exemple ou un test manquait. Lorsque la configuration échoue à nouveau, vous avez appris que la connaissance de l'environnement appartient à l'automatisation.
+告诉智能体不要编辑文件时,你发现范围边界不可执行时,你发现输出格式错误时,你发现缺少示例或测试时,环境准备再次失败时,你发现环境知识应进入自动化时,你发现环境知识应进入自动化时,你发现环境知识应进入自动化时,你发现环境知识应进入自动化时,你发现环境知识应进入自动化时,你发现环境知识应进入自动化时,你发现环境知识应进入自动化时,你发现环境知识应进入自动化时,你发现范围边界不可执行.
 
-Traitez la correction comme une observation sur le système de travail, et non comme une erreur de rédaction rapide.
+Régler comme observation du système de travail, et non comme suggestion de l'échec de la rédaction.
 
-## Promenons à la première couche efficace
+## 提升至最早有效层 (Promotion vers la couche la plus efficace)
 
-Utilisez cette commande:
+按以下顺序处理:
 
-| Recurring failure | Durable destination |
+| 反复失败 | 持久化归宿 |
 |---|---|
-| Wrong result or regression | Test or evaluation |
-| Off-scope or unsafe action | Scope or permission policy |
-| Repeated setup or command mistake | Automation or tool |
-| Repeated output-format mistake | Canonical example plus validator |
-| Ambiguous local convention | Instruction with a scenario check |
-| Product disagreement | Human decision record |
+| 错误结果或回归 | 测试或评估 |
+| 范围外或不安全操作 | 范围或权限政策 |
+| 反复发生的环境准备或命令错误 | 自动化或工具 |
+| 反复发生的输出格式错误 | 规范示例加验证器 |
+| 含糊的本地惯例 | 带场景检查的指令 |
+| 产品分歧 | 人工决策记录 |
 
-Un type qui empêche un état invalide est plus fort qu'un commentaire de critique qui le reçoit plus tard. Un test axé est plus fort qu'un paragraphe demandant à l'agent de se souvenir.
+Le coût de contrôle plus tôt est plus bas. Le type de blocage de l'état inefficace est plus fort.
 
 ```mermaid
 flowchart LR
-  O[Observed correction] --> C[Find root cause]
-  C --> T{Earliest owner}
-  T --> E[Example or type]
-  T --> V[Test or evaluation]
-  T --> S[Scope or policy]
-  T --> A[Automation]
-  T --> H[Human decision]
-  E --> N[Next run starts stronger]
+  O[观察到的纠正] --> C[寻找根因]
+  C --> T{最早责任层}
+  T --> E[示例或类型]
+  T --> V[测试或评估]
+  T --> S[范围或政策]
+  T --> A[自动化]
+  T --> H[人工决定]
+  E --> N[下次运行从更强基础开始]
   V --> N
   S --> N
   A --> N
   H --> N
 ```
 
-## Le dossier Ratchet
+## 棘轮记录 (le dossier du ratchet)
 
-Capture:
+记录:
 
-- symptôme;
-- cause profonde;
-- conséquence;
-- le nombre de récurrents;
-- le contrôle choisi;
-- la vérification pour le contrôle;
-- propriétaire;
-- date de révision ou de retraite.
+- symptômes;
+- 根因;
+- 后果;
+- 复发次数;
+- la gestion des ressources;
+- 控制的验证方式;
+-  responsable;
+- 复查或退役日期──
 
-Ne favorisez pas chaque préférence unique, mais favorisez une correction lorsque la récurrence ou la conséquence justifient une complexité permanente.
+Il n'est pas nécessaire de fixer chaque préférence temporaire. Seule la fréquence de réapparition des problèmes ou les conséquences qui valent la peine d'être ajoutées à la complexité du système à long terme permettent de corriger cette correction.
 
-## Cause séparée du symptôme
+## 区分原因与症状(Cauze séparée du symptôme)
 
-L'agent modifié README est un symptôme.
+智能体编辑了 README是症状──:
 
-- la tâche a permis la racine du référentiel;
-- les documents ont été implicitement considérés comme sûrs;
-- la mise en œuvre et la documentation du plan en série;
-- Deux travailleurs avaient des propriétés qui se chevauchent.
+- 任务允许修改仓库根目录;
+- 文档被隐含视为安全;
+- 计划把实现和文档捆绑;
+- 两个工作者所有权重叠──
 
-Chaque cause appartient à un contrôle différent. Une règle qui ne fait que répéter le symptôme échouera dans le cas suivant légèrement différent.
+Chaque cause est contrôlée différemment. Il y a des règles de répétition des symptômes, mais elles échoueront dans les cas suivants.
 
-## Les contrôles se détériorent également
+## 控制也会退化(Les contrôles aussi déclinent)
 
-Les anciens contrôles peuvent entrer en conflit, gonfler le contexte et encoder un système qui n'existe plus.
+Les mesures de contrôle anciennes peuvent être en conflit entre elles, ou encore continuer à utiliser le système dans des conditions qui ne sont plus disponibles.
 
-- la structure sous-jacente a changé;
-- une régulation exécutable plus stricte l'a remplacé;
-- l'échec n'a pas été récurrent dans une période significative;
-- Le contrôle crée plus de friction que le risque qu'il empêche.
+- Modification de l'architecture de base;
+- Le contrôle exécutable est remplacé par un contrôle exécutable plus fort;
+- Dans un sens, la fenêtre d'observation n'a pas été réinitialisée;
+- La résistance du contrôle dépasse la résistance de la protection.
 
-L'objectif n'est pas le plus long fichier d'instructions, mais le plus petit système qui préserve le jugement durement gagné.
+L'objectif n'est pas le plus long du document d'instruction, mais le plus petit système de réserve de pouvoir de jugement.
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-Le laboratoire classe les corrections, les fait passer en contrôles, duplique les empreintes digitales et écrit.`outputs/feedback-ratchet.json`- Je suis désolé .
+ expérimenter les classes de correction, les améliorer pour les contrôler, utiliser des traits d'empreintes reconnaissance de récapitulations,并写入 `outputs/feedback-ratchet.json`Il y a une autre.
 
-Je vais courir .
+运行:
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Ajouter deux corrections formulées différemment avec la même cause. Améliorer la normalisation jusqu'à ce qu'elles s'effondrent dans un seul contrôle sans effondrement d'échecs non liés.
+添加两条措辞不同但原因相同的纠正──改进规范化,直到它们合并为一个控制,同时不合并无关失败──
 
-## Exercices
+## 练习(Les exercices)
 
-1. Prenez cinq corrections d'une récente session de codage et classez leurs vrais propriétaires.
-2. Remplacez une règle de prose par un test exécutable.
-3. Ajoutez une pondération des conséquences afin que la première occurrence sévère puisse être immédiatement encouragée.
-4. Ajoutez un propriétaire et une date de retraite à la sortie du laboratoire.
-5. Revoir une instruction d'agent existante et la supprimer seulement après avoir prouvé l'existence d'un contrôle plus fort.
+1. Depuis le récent programme, il y a eu cinq corrections, et il y a eu une récente réforme.
+2. Utilisation de l'écriture
+3. En plus de ce qui est arrivé, il faut que les problèmes graves soient immédiatement mis en place pour les contrôler.
+4. Pour expérimenter, faire des expérimentations, ajouter des responsables et des élus.
+5. 审查 une directive existante sur les êtres intelligents, seulement prouver qu'il y a un contrôle plus fort après l'avoir supprimée.
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Basili, Caldiera, and Rombach, The Goal Question Metric Approach](https://www.cs.toronto.edu/~sme/CSC444F/handouts/GQM-paper.pdf)Les objectifs sont conçus pour la transformation des questions et des mesures opérationnelles.
-- [Shinn et al., Reflexion](https://arxiv.org/abs/2303.11366), pour utiliser des traces de rétroaction pour améliorer les décisions ultérieures sans changer les poids du modèle.
-- [Madaan et al., Self-Refine](https://arxiv.org/abs/2303.17651), pour les retours et les révision itératifs à l'intérieur d'une boucle de tâches.
+- [Basili、Caldiera 与 Rombach：目标—问题—度量方法（The Goal Question Metric Approach）](https://www.cs.toronto.edu/~sme/CSC444F/handouts/GQM-paper.pdf), la discussion se tournera vers des questions et des mesures exploitables.
+- [Shinn 等：Reflexion](https://arxiv.org/abs/2303.11366), discuss不改变模型权重, utilisez le contr轨迹 pour améliorer les décisions ultérieures.
+- [Madaan 等：自我改进（Self-Refine）](https://arxiv.org/abs/2303.17651), discutent des tâches dans le cycle des réformes et des modifications.
 
-## Ce que vous gardez
+## 保留产物(Ce que vous gardez)
 
-Je le garde .`outputs/feedback-ratchet.json`Il s'agit de la fin durable du chemin de l'ingénierie assistée par l'agent et de l'entrée pour les futurs changements de bureau.
+Garder à l' écoute`outputs/feedback-ratchet.json`.It is intelligent body assist engineering (en ingénierie assistée par un agent) route finale laissé sous le produit durable, est également la dernière étape de la transformation de l'entrée.

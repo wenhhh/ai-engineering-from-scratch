@@ -1,134 +1,135 @@
-# L'arbre des pensées et des actions: recherche délibérée
+# 思维树与 LATS:审慎搜索(Arbre des pensées et LATS: recherche délibérée)
 
-> Une seule trajectoire de chaîne de pensée n'a pas de place pour retomber. ToT (Yao et coll., 2023) transforme le raisonnement en un arbre avec une auto-évaluation sur chaque nœud. LATS (Zhou et coll., 2024) unifie ToT avec ReAct et Réflexion dans la recherche d'arbre de Monte Carlo. Le jeu de 24 passe de 4% (CoT) à 74% (ToT); LATS atteint 92,7% pass@1 sur HumanEval.
+> 单条思维链(Chain-of-thought,CoT)轨迹没有回溯空间──思维树(Tree of Thoughts,ToT,Yao 等人,2023) Turn the thought into a tree,并对每个节点进行自我评估──LATS(Zhou 等人,2024) 通过蒙特卡洛树搜索(Monte Carlo Tree Search,MCTS)统一 ToT、React and Reflection──24点游戏的准确率从Ct的4% 升至ToT的74%,LATS atteint 92.7% de la réussite du cours de l'Evalue humaine@1──
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 03 (Reflexion)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 14 · 03（Reflexion）
+**Time:** ~75 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Le raisonnement de cadre comme la recherche: les nœuds sont des "pensées", les bords sont des "expansions", la valeur est "comme prometteuse".
-- Implémenter une recherche sur les arbres BFS de style stdlib ToT avec un score d'auto-évaluation.
-- S' étendre à une boucle de jouets LATS MCTS avec sélection / extension / simulation / backpropagate.
-- Décidez quand la recherche vaut le multiplicateur des jetons (jeu de 24, génération de code) et quand une seule trajectoire est suffisante (question simple et réponse).
+- Pour les résultats de recherche, le point de vue est de réfléchir, le côté est de se développer, le point de vue est de voir comment le projet se développe.
+- Utilisation des critères de réalisation avec l'évaluation de soi
+- 扩展为玩具 LATS MCTS 循环, contenant la sélection, l'expansion, la simulation et la réaction à la propagation.
+- 判断何时值得承受搜索带来的词元倍增,如24点游戏、代码生成;何时单条轨迹就够用,如简单问答──
 
-## Le problème
+## 问题(Le problème)
 
-La chaîne de pensée est une marche linéaire. Si la première étape est incorrecte, chaque étape ultérieure fonctionne sur une mauvaise prémisse.
+Si la première étape est erronée, chaque étape ultérieure est basée sur une erreur. Dans un jeu de 24 points, avec quatre chiffres et + − × ÷ calculé 24, le taux d'exactitude de GPT-4 CoT est de seulement 4%.
 
-Ce qui est nécessaire au raisonnement, c'est la capacité de proposer plusieurs candidats, de les évaluer, de choisir ceux qui sont prometteurs et de revenir en arrière quand des endroits bloqués apparaissent.
+La raison est de proposer plusieurs candidats, d'évaluer des candidats, de choisir des candidats qui ont de l'espoir et de retrouver la capacité de rencontrer des morts.
 
-## Le concept
+## 概念(Le concept)
 
-### L'arbre des pensées (Yao et coll., NeurIPS 2023)
+### C'est un peu comme ça.
 
-Chaque nœud est une étape intermédiaire cohérente ("une pensée"). Chaque nœud peut s'étendre à des pensées de K enfant. Le LLM auto-évaluent chaque nœud avec une demande de notation.
+Chaque élément est un intermédiaire de chaque étape, c'est-à-dire un élément de pensée. Chaque élément peut être étendu à K 个子思考.
 
 ```
-                     (root: "find 24 from 4 6 4 1")
+                     (根节点（root）: "find 24 from 4 6 4 1")
                     /               |            \
-           ("6 - 4 = 2")    ("4 + 1 = 5")    ("4 * 6 = 24")  <- Score: HIGH
+           ("6 - 4 = 2")    ("4 + 1 = 5")    ("4 * 6 = 24")  <- 评分（Score）: HIGH
               /   \              |                  |
           ...    ...          ...                finish
 ```
 
-L'auto-évaluation est la pièce à porter.`sure / likely / impossible`classification `1..10`Les trois ont battu CoT de façon substantielle sur le jeu de 24 (4% -> 74% avec GPT-4).
+L'autoévaluation est un élément clé du thème.`sure / likely / impossible`Classe`1..10`Les résultats de la sélection des candidats ont été positifs, et le taux de réussite de la sélection des candidats a été nettement supérieur à celui du CoT, GPT-4 passant de 4% à 74%.
 
-### LATS (Zhou et coll., ICML 2024)
+### LATS(Zhou 等人,ICML 2024)
 
-LATS unit le TOT, le ReAct et la Réflexion sous MCTS.
+LATS dans le cadre du MCTS 统一 ToT、ReAct 和 Reflexion。LLM joue trois rôles:
 
-- **Policy**: proposer des actions candidates suivantes (react).
-- **Value function**: score une trajectoire partielle (auto-évalue à la ToT).
-- **Self-reflector**: en cas d'échec, écrivez une réflexion en langage naturel (à la Réflexion) et utilisez-la pour revoir les déploiements futurs.
+- **策略（Policy）**: proposer la prochaine étape de l'action de candidature, adopter ReAct 风格──
+- **价值函数（Value function）**Pour une partie de l'évaluation, utilisez le style de l'auto-évaluation.
+- **自我反思器（Self-reflector）**Il est également utilisé pour la réflexion et la réflexion.
 
-Les résultats en temps papier: HumanEval pass@1 92,7% avec GPT-4 (SOTA), WebShop moyenne 75,9 avec GPT-3.5 (approche de l'ajustement basé sur le gradient).
+环境反, c'est-à-dire les résultats d'observation, seront mélangés dans la fonction de valeur, permettant à la recherche de se baser sur des résultats de vrais outils, et non seulement sur des idées de modèle.
 
-### MCTS, au minimum
+### MCTS 最简说明(MCTS, au minimum)
 
-Quatre phases par itération:
+Chaque génération a quatre étapes:
 
-1. **Select** passer de la racine à la feuille en utilisant la TCC (confiance supérieure liée aux arbres).
-2. **Expand** générer des enfants K par l'intermédiaire de la politique.
-3. **Simulate** déploiement d'un enfant utilisant la politique, score la feuille avec la fonction de valeur (ou la récompense environnementale).
-4. **Backpropagate** les comptes de visites et les estimations de valeur actualisés sur le parcours.
+1. **选择（Select）**Le niveau de confiance est supérieur à celui des arbres, du point de racine au point de feuille.
+2. **扩展（Expand）**: par la stratégie de génération de K 个子节点。
+3. **模拟（Simulate）**Le point de départ est le suivant:
+4. **反向传播（Backpropagate）**Le nombre de visites et l'estimation de la valeur sont mises à jour.
 
-Formule de l' UCT: `Q(s, a) + c * sqrt(ln N(s) / N(s, a))`Le premier terme est l'exploitation, le second est l'exploration.`c`par tâche.
+La formule UCT:`Q(s, a) + c * sqrt(ln N(s) / N(s, a))` la première est l'exploitation, la seconde est l'exploration.`c`Il y a une autre.
 
-### La réalité des coûts
+### 成本现实(La réalité du coût)
 
-La recherche explose des jetons. ToT sur Game of 24 utilise 1001000x les jetons de CoT. LATS est similaire.
+搜索使词元使用量激增──24点游戏上 ToT 使用 CoT 的 1001000 倍词元,LATS 也类似──
 
-- Les tâches dans lesquelles une seule trajectoire est démontrativement insuffisante (jeu de 24, code complexe).
-- Les tâches où l'horloge murale est moins importante que la précision.
-- Les tâches avec une fonction de valeur bon marché et fiable (tests unitaires pour le code, cible explicite pour les mathématiques).
+- 已证明单条轨迹不够的任务,如24点游戏、复杂代码──
+- La validité est une tâche plus importante que le temps réel.
+-  des tâches de fonction de valeur peu coûteuse et fiable, telles que le code de test de unités  des objectifs précis de la mathématique
 
-Si votre tâche a une seule bonne réponse et un évaluateur bruyant, la recherche rend souvent les choses pires  elle trouve une mauvaise réponse " bonne note ".
+Si la tâche ne donne qu'une seule réponse correcte et que le bruit de l'évaluateur est grand, la recherche rend souvent la situation pire: elle trouve une réponse erronée qui donne un score très élevé.
 
-### 2026 positionnement
+### 2026 année de position
 
-La plupart des agents de production n'exécutent pas de LATS. Ils exécutent ReAct avec une vérification basée sur des outils (CRITIC, leçon 05).
+La plupart des entreprises produisent des appareils intelligents qui ne fonctionnent pas dans des LATS, mais qui fonctionnent en combinaison avec des outils de réaction.
 
-- Les agents de codage qui exécutent des tests en tant que fonction de valeur (au style HumanEval).
-- Des agents de recherche approfondie qui explorent plusieurs chemins de requête.
-- Des flux de travail lourds à planifier à l'intérieur des sous-graphes LangGraph.
+- Tester comme un code intelligent de fonction de valeur, similaire à HumanEval.
+- 探索多条查询路径的深度研究智能体──
+- LangGraph 子图中 hautement dépendant du flux de travail de la planification.
 
-AlphaEvolve (Léction 11) est l'extrême de 2025: recherche évolutionnaire sur le code, aptitude vérifiable par machine, gains frontaliers (première amélioration de la matmul 4x4 en 56 ans).
+AlphaEvolve (n° 11) est un exemple extrême de 2025: recherche évolutionnaire de code, utilisation d'un appareil à contrôler, amélioration de la capacité de fonctionnement, amélioration de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de la répartition de répartition de répartition.
 
 ```figure
 tree-of-thoughts
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-`code/main.py`les implémentations:
+`code/main.py`实现:
 
-- Un petit BFS sur une tâche stylisée "opération de sélection d'arithmétique".
-- Un jeu LATS MCTS en boucle sur la même tâche (Sélection / Expansion / Simulation / Backpropagate) avec la sélection UCT.
-- Une fonction de valeur qui compose un score symbolique plus un score auto-équivalent.
+- Dans la simplification, le choix des opérations de calcul est effectué sur une petite tâche de fonctionnement de la BFS.
+- Dans le même travail, il est utilisé un cycle de LATS MCTS, qui comprend la sélection, l'expansion, la simulation, la propagation et l'utilisation de la sélection UCT.
+- La valeur de la fonction est la valeur de la fonction qui est obtenue en combinant les notes de symbole et les fractions d'auto-évaluation.
 
-- Je vais le faire.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-La trace montre que ToT élargit trois candidats par nœud avec BFS, comparativement à LATS convergeant sur le meilleur déploiement via MCTS.
+轨迹展示 ToT 如何使用BFS为每个节点扩展三个候选人,并与LATS 通过MCTS 收到最佳模拟轨迹的过程对比──两者都会印字元数──
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-LangGraph envoie l'exploration de style ToT comme modèles de sous-graphes; le blog de l'équipe LangChain sur LATS (mai 2024) est le tutoriel de référence. LlamaIndex envoie un `TreeOfThoughts`Pour la plupart des agents de production de 2026 ce modèle vit derrière une`if task_complexity > threshold: use_search()` voir le modèle d'évaluation-optimisation dans la leçon 05.
+LangGraph 以子图模式提供 ToT 式探索;LangChain 团队 2024 年 5 月关于LATS 的博客是参考教程──LlamaIndex 提供 `TreeOfThoughts`智能体── pour la plupart des 2026 productions de smart body, ce modèle est établi `if task_complexity > threshold: use_search()`门禁后;参见第 05 课的评估器-优化器(Evaluator-optimiser)
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-`outputs/skill-search-policy.md`choisit entre ReAct linéaire, ToT, LATS et recherche évolutionnaire compte tenu de la forme de la tâche, du budget et de la fidélité de l'évaluateur.
+`outputs/skill-search-policy.md`En fonction de la nature des tâches, du budget et de la fiabilité des évaluateurs, on peut choisir entre ReAct, ToT, LATS et recherche d'amélioration en ligne.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Exécutez le jouet LATS avec UCT c=0,1 vs c=2,0.
-2. Le MCTS trouve-t-il toujours la meilleure feuille ? quelle est la limite minimale de signal-à-bruit qu'il tolère ?
-3. Mettre en œuvre des ToT de recherche de faisceaux (maintient le top-k à chaque niveau) et comparer avec BFS.
-4. Lire la section 5.1.Réproduire le nombre de trajectories HumanEval: combien de déploiements faut-il pour atteindre le passage@1 signalé?
-5. Lisez la discussion du document LATS sur "quand le LATS aide moins". Écrivez une règle de décision en un paragraphe pour cartographier la forme de la tâche pour la stratégie de recherche.
+1. Les différents types de jouets sont:
+2. Le MCTS peut-il encore trouver le meilleur niveau de bruit ?
+3. 实现束搜索 TOT, chaque niveau de conservation de k 个节点,并与BFS比较──词元预算紧张时哪个更好?
+4. Le nombre de trajets de l'Eval humain: atteindre le rapport du thèse pass@1 需要多少次模拟?
+5. 阅读 LATS 论文关于LATS 何时帮助比小的讨论──写一段决策规则,将任务形态映射到搜索策略──
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Tree of Thoughts | "Branching CoT" | Yao et al. — tree of thought nodes with self-evaluation |
-| LATS | "MCTS for LLMs" | Zhou et al. — unifies ToT + ReAct + Reflexion under MCTS |
-| UCT | "Upper confidence bound" | Select formula balancing exploitation (Q) and exploration (ln N / n) |
-| Value function | "How good is this state" | Prompted LLM score or environment reward; feeds backprop |
-| Policy | "Action proposer" | ReAct-style generator; emits candidate next thoughts/actions |
-| Rollout | "Simulated trajectory" | Walk from a node to a leaf using policy, score with value |
-| Backpropagate | "Update ancestors" | Push the leaf's reward up the path, updating visit counts and Q |
-| Search cost | "Token explosion" | 100-1000x CoT on Game of 24; budget before you adopt |
+| 思维树（Tree of Thoughts） | “分支式 CoT” | Yao 等人提出，由带自我评估的思考节点构成的树 |
+| LATS | “面向 LLM 的 MCTS” | Zhou 等人提出，在 MCTS 下统一 ToT + ReAct + Reflexion |
+| 树置信上界（UCT） | “置信上界” | 平衡利用（Q）与探索（ln N / n）的选择公式 |
+| 价值函数（Value function） | “这个状态有多好” | 提示词诱导的 LLM 评分或环境奖励，用于反向传播 |
+| 策略（Policy） | “行动提议器” | ReAct 式生成器，输出下一步候选思考或行动 |
+| 模拟轨迹（Rollout） | “模拟的轨迹” | 使用策略从节点走到叶节点，再用价值函数评分 |
+| 反向传播（Backpropagate） | “更新祖先节点” | 将叶节点奖励沿路径向上传递，更新访问次数与 Q |
+| 搜索成本（Search cost） | “词元激增” | 24 点游戏中为 CoT 的 100-1000 倍，采用之前先做预算 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Yao et al., Tree of Thoughts (arXiv:2305.10601)](https://arxiv.org/abs/2305.10601) le papier canonique
-- [Zhou et al., LATS (arXiv:2310.04406)](https://arxiv.org/abs/2310.04406) MCTS avec rétroaction Réflexion
-- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview) modèles de sous-graphe pour la recherche
-- [AlphaEvolve (arXiv:2506.13131)](https://arxiv.org/abs/2506.13131) recherche évolutionnaire avec des évaluateurs programmatiques
+- [Yao 等人，思维树（Tree of Thoughts，arXiv:2305.10601）](https://arxiv.org/abs/2305.10601)Le thème de la rédaction de l'article
+- [Zhou 等人，LATS（arXiv:2310.04406）](https://arxiv.org/abs/2310.04406)Le résultat de la réflexion
+- [LangGraph 概览（Overview）](https://docs.langchain.com/oss/python/langgraph/overview): pour la recherche de la façon de voir
+- [AlphaEvolve（arXiv:2506.13131）](https://arxiv.org/abs/2506.13131): utilisation de l'évaluation des processus de recherche évolutive

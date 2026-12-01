@@ -1,141 +1,142 @@
-# Agent de révision: constructeur séparé de marqueur
+# 审查智能体:分离构建者与评分者(Reviewer Agent: Separé constructeur de Marker)
 
-> L'agent qui a écrit le code ne peut pas le classer. Un réviseur est une deuxième boucle avec un prompt système différent, un objectif différent et un accès à la lecture uniquement à tout ce que le constructeur a produit. L'écart entre le constructeur et le réviseur est où la plus grande fiabilité vit.
+> Le réviseur est un deuxième cycle, qui utilise différents systèmes, propositions et objectifs différents, et accède à tout le contenu produit par le constructeur de manière à lire. La plupart de la fiabilité provient de la séparation entre le constructeur et le réviseur.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 38 (Verification Gate)
-**Time:** ~55 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 · 38（验证关卡）
+**Time:** 约 55 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Expliquez pourquoi le même agent ne peut pas examiner de manière fiable son propre travail.
-- Construire une boucle d'agent de révision qui consomme des artefacts de constructeurs et émet un rapport de révision structuré.
-- Rédacteur d'une rubrique qui note des dimensions spécifiques, pas des vibrations.
-- Faites entrer le réviseur dans le bureau de travail pour que l'étape de révision humaine commence à partir d'un véritable artefact.
+- Expliquer pourquoi un seul être intelligent ne peut pas examiner son travail de manière fiable.
+- construire consommation constructeur produits et exporter le rapport de contrôle structurel de contrôle du cycle de contrôle intelligent.
+- Œuvres de rédaction pour des dimensions spécifiques, et non pour des critères d'examen de la réputation.
+- La révision des données est une technique de révision des données.
 
-## Le problème
+## 问题(Le problème)
 
-Vous demandez à l'agent de corriger un bug. Il modifie quatre fichiers, exécute les tests et rapports effectués. La passerelle de vérification (phase 14 · 38) confirme l'acceptation et la portée conservée.`passed: true`Deux jours plus tard, vous découvrez que la solution a résolu la mauvaise moitié du bug.
+Vous faites que le cerveau réponde à une défaillance. Il édite quatre documents, effectue un test, puis rapporte son travail.`passed: true`Deux jours plus tard, tu découvres qu'elle n'a corrigé qu'une partie de la faille, et que ce n'est pas vraiment la partie qui a besoin d'être corrigée.
 
-L'acceptation est nécessaire, pas suffisante. L'examen pose les questions que l'acceptation ne peut pas poser: cela a-t-il résolu le problème correctement? a-t-il étendu son champ de travail sans le signaler? a-t-il documenté des hypothèses qui auraient dû être remises en question? a-t-il laissé le tableau de travail dans un état que la prochaine session peut reprendre?
+L'acceptation est une condition nécessaire, mais insuffisante. L'examinateur pose la question: est-ce que la question est correcte?
 
-## Le concept
+## 概念(Le concept)
 
 ```mermaid
 flowchart LR
-  Builder[Builder Agent] --> Artifacts[diff + state + feedback + verdict]
-  Artifacts --> Reviewer[Reviewer Agent]
+  Builder[构建智能体] --> Artifacts[差异与状态与反馈与判定]
+  Artifacts --> Reviewer[审查智能体]
   Reviewer --> Rubric[reviewer_checklist.md]
   Reviewer --> Report[review_report.json]
-  Report --> Human[Human Sign-Off]
+  Report --> Human[人工批准]
 ```
 
-### Rubrique de réviseur
+### 审查评分标准(Rubrique du réviseur)
 
-Cinq dimensions, chacun avec un score de 0 à 2.
+5 dimensions, chaque dimension est de 0 à 2 minutes.
 
-| Dimension | Question |
+| 维度 | 问题 |
 |-----------|----------|
-| Problem fit | Did the change solve the task as stated, not a nearby task? |
-| Scope discipline | Were edits confined to the contract or was the contract grown deliberately? |
-| Assumptions | Are all hidden assumptions written down somewhere reviewable? |
-| Verification quality | Does the acceptance command actually prove the goal, or did it prove a weaker version? |
-| Handoff readiness | Could the next session pick up cleanly from the current state? |
+| 问题匹配度（Problem Fit） | 变更是否解决了明确提出的任务，而非相近任务？ |
+| 范围纪律（Scope Discipline） | 编辑是否限定在契约内，或者契约是否经过有意扩展？ |
+| 假设（Assumptions） | 所有隐藏假设是否都记录在可审查的位置？ |
+| 验证质量（Verification Quality） | 验收命令是否真的证明目标达成，还是只证明了较弱版本？ |
+| 交接就绪度（Handoff Readiness） | 下一次会话能否从当前状态顺利接手？ |
 
-Un échec inférieur à 7 est un échec doux; un échec inférieur à 5 est un échec dur.
+总分 10 分──低于 7 分为软失败;低于 5 分,或任一维度为 0 分,均为硬失败──
 
-### Le réviseur est un rôle distinct, pas un modèle distinct
+### 审查者是独立角色,而非独立模型 (Le critique est un rôle distinct, pas un modèle distinct)
 
-Vous pouvez exécuter le réviseur avec le même modèle que le constructeur. La discipline est la séparation de rôles: une demande de système différente, des entrées différentes, aucun accès à l'écriture différente. Le changement de posture est le changement de signal.
+Le réviseur peut utiliser le même modèle que le constructeur.
 
-### Le réviseur ne peut pas modifier la différence
+### 审查者不能编辑差异 (le réviseur ne peut pas modifier le diff)
 
-Le réviseur lit le diff, l'état, le retour, le verdict. Il écrit un rapport. Il ne patche pas le diff. Si le rapport dit " réparer cela ", le prochain tour de constructeur fait le correctif; le réviseur revient à la révision. Le mélange de rôles vainc le vide.
+Les rédacteurs de l'étude ont été informés que les rédacteurs de l'étude ont été informés de la situation et de la situation de l'examen.
 
-### Rubrique de réviseur par rapport à la passerelle de vérification
+### 审查标准与验证关卡(Rubrique de l'examen contre porte de vérification)
 
-La porte (phase 14 · 38) vérifie les faits déterministes: l'acceptation a-t-elle été effectuée, les règles ont-elles été adoptées, la portée a-t-elle été maintenue.
+关卡(阶段 14 · 38) Check determination Facts:验收是否运行、规则是否通过、范围是否守住──审查者作定性判断:工作是否正确、是否有文档、交接是否可用──两者都需要──
 
 ```figure
 wb-builder-marker
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-`code/main.py`les implémentations:
+`code/main.py`实现:
 
-- Une .`ReviewerInputs`classe de données regroupant les objets que l'examenateur lit.
-- Une rubrique de scorer avec une fonction par dimension. Chaque fonction est déterministe et stub-grade pour la leçon; les applications réelles appelleraient un LLM.
-- Une .`review_report.json`l'écrivain avec les cinq points, le total et un verdict (`pass`- Je suis là .`soft_fail`- Je suis là .`hard_fail`)
-- Deux cas de démonstration: un changement propre et un changement "les bons tests, le mauvais problème".
+- `ReviewerInputs`Les produits de l'industrie du transport sont classés en:
+- Chaque dimension d'un évaluateur de fonctionnement.
+- `review_report.json`写入器, contenant cinq éléments`pass`- Je suis là.`soft_fail`- Je suis là.`hard_fail`)。
+- Deux exemples: changement de netteur, ainsi que changement de test correct, problème d'erreur.
 
-- Je vais le faire.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Résultats: deux rapports d'examen écrits sur disque et une table de la console de scores dimensionnels.
+输出: deux rapports d'examen de l'écriture sur le disque, ainsi que le tableau de bord de la taille du disque de contrôle.
 
-## Modèles de production dans la nature
+## 实际生产中的模式(Prouches de production dans la nature)
 
-Les reçus: Le système d'examen du code d'IA de Cloudflare d'avril 2026 a effectué 131.246 visites d'examen sur 48.095 demandes de fusion dans 5.169 repos en 30 jours. L'examen médian a été terminé en 3 minutes et 39 secondes. Jusqu'à sept examinateurs spécialisés (sécurité, performance, qualité du code, documents, gestion des libérations, conformité, codex d'ingénierie) ont travaillé en parallèle sous un coordonnateur d'examen qui a dédoublement les résultats et jugé la gravité. Modèle de premier niveau réservé exclusivement au coordinateur; les spécialistes ont travaillé sur des niveaux moins chers.
+实证:Cloudflare's 2026 Year April AI Code Review 系统, en 30 jours, a réalisé 131.246 fois de revues contre 5169 entrepôts de 48 095 requêtes de fusion.
 
-Quatre modèles permettent de faire fonctionner à l'échelle.
+Il existe quatre modes permettant de faire évoluer cette méthode.
 
-**Specialist pool, not one big reviewer.**Un réviseur avec une rubrique 5 dimensions fonctionne pour les repos en solo. Une fois que la base de code a des surfaces critiques en matière de sécurité, de performance et de documents, divisez-vous en spécialistes avec des instructions plus petites. Le coordonnateur fait la déduplication; les spécialistes ne gèrent jamais la rubrique complète.
+**专业审查池（Specialist Pool），而非一个庞大审查者。**Une fois que la bibliothèque de code a une clé de sécurité, une clé de performance et une zone de archives, on se décompose en un rôle spécialisé plus petit. Le coordonnateur est responsable de la charge; le rôle spécialisé ne fonctionne pas pleinement.
 
-**Bias mitigation as design requirement, not optimization.**Les juges de la LLM montrent quatre biais fiables (Adnan Masood, avril 2026): le biais de position (GPT-4 ~40% incohérent sur (A,B) vs (B,A) l'ordre), le biais de verbosité (~15% de score d'inflation vers des résultats plus longs), la préférence personnelle (les juges préfèrent les résultats de la même famille de modèles), l'autorité (juges des références de taux excessifs à des auteurs connus). Atténuations: évaluer les deux ordres et ne compter que les gains cohérents; utiliser des échelles de 1 à 4 qui récompensent explicitement la concision; faire tourner les juges entre les familles de modèles; débarrasser les noms des auteurs avant de marquer.
+**把偏差缓解（Bias Mitigation）作为设计要求，而非优化项。**Le juge de la LLM présente quatre types de préjugés stables: le juge de la GPT-4 à (A,B) et le juge de la séquence (B,A) à (B,A) à (GPT-4) à (A,B) à (B,A) à (GPT-4) à (B,B) à (B,B) à (B) à (B,B) à (B) à (B,B) à (B,B) à (B,B) à (B,B) à (B,B) à (B,B,B) à (B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,
 
-**Calibration set, not vibes.**Un ensemble historique de 10 à 20 tâches avec des verdicts corrects connus. Exécuter le réviseur sur elle à chaque changement rapide. Si l'accord avec le dossier historique tombe sous 80%, la rubrique doit être révisée avant que le réviseur ne le fasse. C'est ce que chaque équipe finit par redécouvrir; mieux vaut commencer avec elle.
+**使用校准集（Calibration Set），而非凭感觉。** préparer 1020 已知正确判定历史任务──每次修改提示词都让审查员一遍遍──若与历史记录一致率低于80%,必须先修改标准,再交付审查员──每团队迟早都会重新发现这一点,不如从一开始就做──
 
-**Hybrid norm with the gate.**La passerelle de vérification (phase 14 · 38) gère les contrôles déterministes (la réception a-t-elle été effectuée, les tests ont-ils été passés, la portée a-t-elle été maintenue). Le réviseur gère les contrôles sémantiques (si c'est le bon travail, les hypothèses sont documentées, est-ce que la remise est utilisable).
+**与关卡配合的混合规范（Hybrid Norm）。**验证关卡(阶段 14 · 38) 处理确定性检查(验收是否运行、测试是否通过、范围是否守住) 审查者处理语义检查(工作是否正确、假设是否记录、交接是否可用)  Anthropic's 2026 Year Guide 明确要求这种分工: don't let the reviewer do something关卡 has proven──
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-Modèles de production:
+Mode de production:
 
-- **Claude Code subagents.**Un sous-reviseur se lance après que le constructeur a fermé une tâche. Il publie un commentaire sur les relations publiques avec les scores des rubriques.
-- **OpenAI Agents SDK handoffs.**Le constructeur remet à l'examinateur une tâche achevée, et le réviseur peut lui remettre une liste de résultats ou un humain.
-- **Two-model pairing.**Le constructeur utilise un modèle plus rapide et moins cher, le critique utilise un modèle plus fort et plus petit, axé sur le jugement.
+- **Claude Code 子智能体（Subagents）。**Constructeur closes les tâches après la mise en œuvre du contrôle de l'organisme intelligent, et publiera le nombre de dimensions comme commentaires à la PR。
+- **OpenAI Agents SDK 交接（Handoffs）。**Lorsque la tâche est terminée, le constructeur peut se rendre au réviseur.
+- **双模型配对（Two-model Pairing）。**Les constructeurs utilisent des modèles plus rapides et plus petits, en mettant l'accent sur le jugement.
 
-Le critique est le deuxième couple d'yeux que le bureau de travail développe lorsque les humains ne peuvent pas faire chaque examen eux-mêmes.
+Lorsque l'homme ne peut pas examiner individuellement, le contrôleur est le deuxième œil de l'augmentation du travail.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-`outputs/skill-reviewer-agent.md`génère une rubrique de réviseur spécifique au projet, un boîtier d'agent de réviseur câblé aux objets du constructeur et une intégration avec la passerelle de vérification afin que l'examen humain commence par un rapport écrit au lieu d'une page vide.
+`outputs/skill-reviewer-agent.md`Les projets de développement sont soumis à des critères d'examen spécialisés, de la révision des produits des constructeurs, ainsi que de l'intégration des cartes d'évaluation, permettant à l'examen de l'artisanat de commencer par des rapports écrits et non pas sur des pages vides.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Ajouter une sixième dimension spécifique à votre domaine de produit. Défendre pourquoi il n'est pas absorbé par les cinq existants.
-2. Exécutez le réviseur avec deux instructions système différentes (terse, verbeuse).
-3. Ajouter un `confidence`refuser d'envoyer le rapport lorsque la confiance dans la dimension la plus basse est inférieure à 0,6.
-4. Construisez un ensemble d'étalonnage: 10 tâches historiques de clôture avec des verdicts connus corrects.
-5. Ajouter une offre de " demandez plus de preuves ": l'examen peut demander au constructeur un test spécifique avant de marquer.
+1. Ajouter la sixième dimension liée à votre domaine de produits. Expliquez pourquoi les cinq dimensions existantes ne peuvent pas l'expliquer.
+2. Utilisez deux types de références de références:
+3. Pour chaque dimension ajoutée`confidence`字段── la confiance minimale en la qualité de la valeur inférieure à 0,6 时, refusé de livrer le rapport──
+4. 构建校准集:10 个已知正确判定的历史任务尾记录――让审查员评估,找出与历史记录不一致的处处――
+5. 添请求更多证据的交互: le réviseur peut, avant l'évaluation, exiger du constructeur qu'il effectue un test.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Reviewer rubric | "Checklist" | Five-dimension 0-2 scoring with a written question per dimension |
-| Soft fail | "Needs revisions" | Total below 7; builder gets findings to address |
-| Hard fail | "Reject" | Total below 5 or any dimension at 0; halt and surface to human |
-| Role separation | "Different prompt" | Same model can be both roles; the discipline is inputs and posture |
-| Confidence floor | "Don't ship low-signal reports" | Refuse to emit a verdict when the rubric is uncertain |
+| 审查评分标准（Reviewer Rubric） | “检查清单” | 五维 0–2 分评分，每个维度有书面问题 |
+| 软失败（Soft Fail） | “需要修改” | 总分低于 7；构建者收到待处理发现 |
+| 硬失败（Hard Fail） | “拒绝” | 总分低于 5 或任一维度为 0；中止并告知人工 |
+| 角色分离（Role Separation） | “换提示词” | 同一模型可担任两个角色；关键在输入与立场 |
+| 置信度下限（Confidence Floor） | “不交付低信号报告” | 标准判断不确定时拒绝输出判定 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [OpenAI Agents SDK handoffs](https://openai.github.io/openai-agents-python/handoffs/)
-- [Anthropic Claude Code subagents](https://code.claude.com/docs/en/sub-agents)
-- [Cloudflare, Orchestrating AI Code Review at Scale](https://blog.cloudflare.com/ai-code-review/) 7 spécialistes + architecture de coordination, 131 000 courses / 30 jours
-- [Agent-as-a-Judge: Evaluating Agents with Agents (OpenReview / ICLR)](https://openreview.net/forum?id=DeVm3YUnpj) Indice de référence DevAI, 366 exigences de solution hiérarchique
-- [Adnan Masood, Rubric-Based Evaluations and LLM-as-a-Judge: Methodologies, Biases, Empirical Validation](https://medium.com/@adnanmasood/rubric-based-evals-llm-as-a-judge-methodologies-and-empirical-validation-in-domain-context-71936b989e80) les 4 préjugés et atténuations
-- [MLflow, LLM-as-a-Judge Evaluation](https://mlflow.org/llm-as-a-judge) outils de production pour constructeur/évaluateur séparé
-- [LangChain, How to Calibrate LLM-as-a-Judge with Human Corrections](https://www.langchain.com/articles/llm-as-a-judge) flux de travail de calibration
-- [Evidently AI, LLM-as-a-judge: a complete guide](https://www.evidentlyai.com/llm-guide/llm-as-a-judge)
-- [Arize, LLM as a Judge — Primer and Pre-Built Evaluators](https://arize.com/llm-as-a-judge/)
-- Phase 14 · 05  Autorefinition et CRITIC (baseline d'auto-révision à l'aide d'un seul agent)
-- Phase 14 · 30  Développement d'un agent à propulsion Eval (générateur de réglage de calibration)
-- Phase 14 · 38  la passerelle de vérification que l'examenateur lit
-- Phase 14 · 40  le paquet de remise que le rapport de l'examen fournit
+- [OpenAI Agents SDK 交接（Handoffs）](https://openai.github.io/openai-agents-python/handoffs/)
+- [Anthropic Claude Code 子智能体（Subagents）](https://code.claude.com/docs/en/sub-agents)
+- [Cloudflare：规模化编排 AI 代码审查（Orchestrating AI Code Review at Scale）](https://blog.cloudflare.com/ai-code-review/) 七专业角色加协调员架构, 30 天运行 13.1万次
+- [智能体作为裁判：用智能体评估智能体（Agent-as-a-Judge: Evaluating Agents with Agents，OpenReview / ICLR）](https://openreview.net/forum?id=DeVm3YUnpj) DevAI 基准,366 项分层解决方案要求
+- [Adnan Masood：基于评分标准的评估与 LLM 裁判：方法、偏差与实证验证（Rubric-Based Evaluations and LLM-as-a-Judge: Methodologies, Biases, Empirical Validation）](https://medium.com/@adnanmasood/rubric-based-evals-llm-as-a-judge-methodologies-and-empirical-validation-in-domain-context-71936b989e80) Quatre méthodes de préférence et de réduction
+- [MLflow：LLM 裁判评估（LLM-as-a-Judge Evaluation）](https://mlflow.org/llm-as-a-judge) Outils de production du constructeur/évaluateur
+- [LangChain：用人工修正校准 LLM 裁判（How to Calibrate LLM-as-a-Judge with Human Corrections）](https://www.langchain.com/articles/llm-as-a-judge) 校准集工作流
+- [Evidently AI：LLM 裁判完整指南（LLM-as-a-judge: A Complete Guide）](https://www.evidentlyai.com/llm-guide/llm-as-a-judge)
+- [Arize：LLM 裁判入门与预置评估器（LLM as a Judge — Primer and Pre-Built Evaluators）](https://arize.com/llm-as-a-judge/)
+- 阶段 14 · 05   自我改进(Self-Refine) avec CRITIC(单智能体自审基线)
+- 阶段 14 · 30  评估驱动的智能体开发 (élaboration de l'équipe de formation)
+- 阶段 14 · 38  审查者读取的验证关卡
+- 阶段 14 · 40  审查报告进入的交接包

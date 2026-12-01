@@ -1,128 +1,129 @@
-# SDK OpenAI Agents: remise en main, garde-corps, suivi
+# SDK OpenAI Agents:交接、护与追踪(Mantenages, garde-filles, suivi)
 
-> OpenAI Agents SDK est le framework multicommandé léger construit sur l'API Responses. cinq primitifs: Agent, Handoff, Guardrail, Session, Tracing.`transfer_to_<agent>`Les rails de garde sont activés par défaut.
+> Le SDK d'agents OpenAI est basé sur le framework de l'API de réponses à haute fréquence. Il contient cinq éléments de base: intelligent corps (Agent) 交接 (Handoff) 护 (Guardrail) 会话 (Session) 追踪 (Tracking) 交接 (Special) 交接) `transfer_to_<agent>`Les outils de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 06 (Tool Use)
-**Time:** ~75 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 01（智能体循环），第 14 阶段 · 06（工具使用）
+**Time:** 约 75 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Nombre des cinq primitifs du SDK OpenAI Agents.
-- Expliquez les remises: pourquoi elles sont modélisées comme des outils, quelle forme de nom le modèle voit et comment le contexte se transmet.
-- Distinguer les barreaux d'entrée, les barreaux de sortie et les barreaux d'outillage; expliquer `run_in_parallel`contre le mode de blocage.
-- Implémenter un runtime stdlib avec des remises + barreaux + traçage de style span.
+- 列出 OpenAI Agents SDK's 5 éléments de base:
+- 解释交接:为何将它建模为工具、模型看的名称形式,以及上下文如何转移──
+- 区分输入护、输出护和工具护; expliquer `run_in_parallel`Avec le mode de blocage.
+- Utilisation des normes pour réaliser le contenu de la mise en relation, du suivi et de la traçabilité.
 
-## Le problème
+## 问题(Le problème)
 
-Les agents qui ne peuvent pas déléguer de manière propre finissent par tout remplir dans un seul prompt. Les agents sans barreaux expédient des PII, des sorties violant les politiques ou des boucles pour toujours. Le SDK d'OpenAI codifie les trois primitives qui rendent le travail multi-agent traitable.
+Les systèmes intelligents qui ne peuvent pas être clairement délégués à un travail, finissent par mettre tout le contenu dans un seul mot. Les systèmes intelligents qui manquent de protection peuvent divulguer des informations d'identité personnelle.
 
-## Le concept
+## 概念(Le concept)
 
-### Cinq primitifs
+### 五种基本构件 (cinq primitives)
 
-1. **Agent.**LLM + instructions + outils + remises.
-2. **Handoff.**Délégué à un autre agent.`transfer_to_<agent_name>`- Je suis désolé .
-3. **Guardrail.**Validation sur entrée (seulement le premier agent), sortie (seulement le dernier agent) ou invocation d'outil (par outil de fonction).
-4. **Session.**L'historique de conversation automatique à travers les virages.
-5. **Tracing.**Des couches intégrées pour les générations de LLM, des appels à l'outil, des remises, des barreaux.
+1. **智能体（Agent）。**Le modèle de langue est le plus grand.
+2. **交接（Handoff）。**Envoyer des tâches à un autre corps intelligent.`transfer_to_<agent_name>`De l'outil
+3. **护栏（Guardrail）。**校验输入 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出 (), 输入 (), 输入 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出 (), 输入 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出 (), 输出) 输出 (), 输出 (), 输出) 输出 (), 输入) 输入 (), 输入) 输入 (), 输入) 输入 (), 输入) 输入 (), 输入) 输入 (), 输入) 输入 (), 输入) 输入) 输入 (), 输入) 输入) 输入 (), 输入) 输入 (), 输入) 输入) 输入 (), 输入) 输入) 输入 (), 输入) 输入) 输入 (), 输入) 输入) 输入 (
+4. **会话（Session）。**Autonomie maintenance de l'histoire du dialogue
+5. **追踪（Tracing）。**Pour le LLM, les outils sont utilisés, les contacts et les enregistrements de transition sont intégrés.
 
-### Les outils
+### 作为工具的交接 (en tant qu'outils)
 
-Le modèle voit .`transfer_to_billing_agent`L'appel indique le temps de fonctionnement à:
+模型会在工具列表中看到 `transfer_to_billing_agent`❖调用它会通知运行时执行以下操作:
 
-1. Copiez le contexte de la conversation (ou effondre via `nest_handoff_history`- le beta).
-2. Initializer l'agent cible avec ses instructions.
-3. Continuez la course avec l'agent cible.
+1. 复制对话上下文                                                                                                                                                                                                                                                            `nest_handoff_history`Je vais le plier.
+2. Utiliser l'instruction initiale de l'objectif de l'intelligence.
+3. Le but de l'intelligence continue à fonctionner.
 
-C'est le modèle de supervision (leçon 13 / leçon 28) produit.
+C'est la réalisation de la production du modèle de surveillant.
 
-### Rennes de garde
+### Les gardiens
 
-Trois saveurs:
+Trois types:
 
-- **Input guardrails.**Rejetez les demandes dangereuses ou hors de portée avant toute appel de LLM.
-- **Output guardrails.**On peut détecter les fuites d'informations, les violations de la politique, les réponses malformées.
-- **Tool guardrails.**Exécutez l'outil par fonction, validez les arguments, vérifiez les autorisations, exécutez l'audit.
+- **输入护栏（Input guardrails）。**作用 à la première entrée de l'intelligent.  Avant toute demande de MLL 调用, refuser l'insécurité ou dépasser la portée.
+- **输出护栏（Output guardrails）。**作用 à la sortie finale de l'intelligent.  Capture de PII  divulgation  stratégie de violation et de format de réponse erronée.
+- **工具护栏（Tool guardrails）。**Pour chaque outil de fonctionnement, le processus de vérification des paramètres de vérification et de vérification des autorisations de vérification est effectué.
 
-Mode:
+运行模式:
 
-- **Parallel**(par défaut). le LLM Guardrail fonctionne à côté du LLM principal.
-- **Blocking**(le secteur de l'énergie)`run_in_parallel=False`Le Master de la Garde routière passe en premier, si vous trébuchez, aucun jeton n'est gaspillé sur l'appel principal.
+- **并行（Parallel）**(默认) 护 LLM avec Master LLM 同时运行,尾延迟更低.
+- **阻塞（Blocking）**(le secteur de l'énergie)`run_in_parallel=False`Il est également possible de faire une demande de permis de conduire.
 
-Les câbles triplé s' élèvent .`InputGuardrailTripwireTriggered`- Je suis là .`OutputGuardrailTripwireTriggered`- Je suis désolé .
+触发拦截时会抛出 `InputGuardrailTripwireTriggered`- Je suis là .`OutputGuardrailTripwireTriggered`Il y a une autre.
 
-### Traçage
+### 追踪(Résultats)
 
-Chaque génération de LLM, appel à l'outil, remise en main et garde-corps émet une durée. `OPENAI_AGENTS_DISABLE_TRACING=1`Il décide de ne pas le faire.`add_trace_processor(processor)`Les fans s'étendent à votre propre backend à côté de OpenAI.
+默认开启──每次 LLM 生成、工具调用、交接和护执行都发发出一个跨度──设置`OPENAI_AGENTS_DISABLE_TRACING=1`- Je suis en train de vous suivre.`add_trace_processor(processor)`Il va passer à travers le même temps à partir de votre propre bout et de l'arrière de OpenAI.
 
 ### Les séances
 
-`Session`stocke l'historique de conversation dans un backend (SQLite, Redis, personnalisé). `Runner.run(agent, input, session=session)`les charges automatiques et les appendages.
+`Session`Pour les données à caractère personnel, le dépôt de données est effectué à partir de la date de publication.`Runner.run(agent, input, session=session)`会自动加载历史并添加新内容──
 
-### Où ce modèle va mal
+### 模式的失效点(Là où ce modèle va mal)
 
-- **Handoff drift.**L'agent A passe à l'agent B qui le remet à l'agent A. Ajoutez un compteur de saut.
-- **Guardrail bypass.**Les barreaux d'outils ne tirent que sur les outils fonctionnels; les outils intégrés (lecteur de fichiers, récupération Web) ont besoin d'une politique distincte.
-- **Over-tracing.**Contenu sensible en spans. Parler avec OTel GenAI règles de capture de contenu (leçon 23)  stockage externe, référence par ID.
+- **交接漂移（Handoff drift）。**智能体 A 交给 B,B 又交回 A──应添加跳数计器──
+- **护栏绕过（Guardrail bypass）。**工具护 工具触发 工具内置 工具 文件读取 网页获取) nécessite une stratégie unique.
+- **过度追踪（Over-tracing）。**跨度可能包含敏感内容──应结合 OTel GenAI 内容采集规则 (第 23 课),将内容存存到外部,通过ID 引用──
 
 ```figure
 ae-agent-handoff
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-`code/main.py`met en œuvre la forme SDK dans stdlib:
+`code/main.py`Utilisation de la norme de mise en œuvre de la forme de base du SDK:
 
-- `Agent`- Je suis là .`FunctionTool`- Je suis là .`Handoff`(en tant qu'outil de fonction avec la sémantique de transfert).
-- `Runner`avec des barreaux d'entrée/sortie/outil, un déploiement de dépêche et un compteur de saut.
-- Un émetteur simple pour montrer la forme de la trace.
-- Un agent de triage qui se livre à la facturation ou au support en fonction de la requête de l'utilisateur; les sorties de garde-garde sur une entrée.
+- `Agent`- Je suis là.`FunctionTool`- Je suis là.`Handoff`(具有转移语义的函数工具)
+- incluant les entrées, les sorties et les outils de calcul des fractions et des sauts`Runner`Il y a une autre.
+- Utilisé pour démontrer la structure de suivi d'un simple émetteur à travers la longueur de l'onde.
+- Selon les requêtes des utilisateurs, le système de contrôle de l'information est soumis à un système de contrôle de l'information ou à un système de contrôle de l'information.
 
-- Je vais le faire.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-La trace montre deux remises réussie, un voyage sur la garde-ferre d'entrée, et un arbre d'espace reflétant ce que le SDK réel émet.
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-- **OpenAI Agents SDK**pour les premiers produits OpenAI.
-- **Claude Agent SDK**(Létion 17) pour les produits Claude-first.
-- **LangGraph**(Létion 13) quand vous voulez un état explicite et un CV durable.
-- **Custom**lorsque vous avez besoin d'un contrôle exact (voix, multi-fournisseurs, déploiements fédérés).
+- **OpenAI Agents SDK**: pour les produits principaux d'OpenAI
+- **Claude Agent SDK**(第 17 课): utilisé pour les produits de Claude
+- **LangGraph**(§ 13 课): pour les situations qui nécessitent une rétablissement de l'état manifest et durable.
+- **自定义实现（Custom）**Les services de télécommunication sont utilisés dans les situations qui nécessitent un contrôle précis, comme le langage, le service de télécommunication et le service de télécommunication.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-`outputs/skill-agents-sdk-scaffold.md`échafaudage d'une application SDK Agents avec un agent de triage, des remises, des barreaux d'entrée/sortie/outil, un magasin de session et un processeur de suivi.
+`outputs/skill-agents-sdk-scaffold.md`Pour les agents SDK  appliquer à construire un cadre, contenant des systèmes intelligents, des systèmes de communication, des outils de communication et de suivi.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Ajouter un compteur de dépôt: rejet après N transfert.
-2. Mise en œuvre `nest_handoff_history`en option  coller les messages précédents en un seul résumé avant de les transférer.
-3. Écrivez une barrière de sortie bloquant. Comparer la latence sur les commandes qui le bousculeraient contre celles qui passent.
-4. Le fil`add_trace_processor`Quelle forme émet-il par intervalle ?
-5. Lisez les documents du SDK. Portez votre jouet stdlib à `openai-agents-python`- Vous avez mal modelé quoi ?
+1. 添加交接跳数计计器:转移 N 次后拒绝继续── suivre ce comportement──
+2. Il va`nest_handoff_history`实现为可选配置, before transfer 之前把此前消息折叠为一条摘要──
+3. 编写一个阻塞式输出护──比较触发拦截和通过检查的提示词各自的延迟──
+4. Il va`add_trace_processor`接到 JSON 日志记录器── c'est à chaque tranche de sortie quelle structure ?
+5. 阅读 SDK 文档──将标准库实验程序移植到 `openai-agents-python`Quelles sont les parties qui ont été créées ?
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Agent | "LLM + instructions" | Agent type in the SDK; owns tools and handoffs |
-| Handoff | "Transfer" | Tool the model calls to delegate to another agent |
-| Guardrail | "Policy check" | Validation on input / output / tool invocation |
-| Tripwire | "Guardrail trip" | Exception raised when guardrail rejects |
-| Session | "History store" | Conversation memory persisted between runs |
-| Tracing | "Spans" | Built-in observability over LLM + tool + handoff + guardrail |
-| Blocking guardrail | "Sequential check" | Guardrail runs first; no token waste on trip |
-| Parallel guardrail | "Concurrent check" | Guardrail runs alongside; lower latency, wastes tokens on trip |
+| 智能体（Agent） | “LLM + 指令” | SDK 中的智能体类型，拥有工具和交接 |
+| 交接（Handoff） | “转移” | 模型调用的工具，用于委派给另一个智能体 |
+| 护栏（Guardrail） | “策略检查” | 对输入、输出或工具调用进行校验 |
+| 触发线（Tripwire） | “护栏触发拦截” | 护栏拒绝时抛出的异常 |
+| 会话（Session） | “历史存储” | 在运行之间持久保存的对话记忆 |
+| 追踪（Tracing） | “跨度” | 对 LLM、工具、交接和护栏提供内置可观测性 |
+| 阻塞式护栏（Blocking guardrail） | “顺序检查” | 先运行护栏；拦截时不浪费词元 |
+| 并行式护栏（Parallel guardrail） | “并发检查” | 护栏同时运行；延迟更低，但拦截时会浪费词元 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [OpenAI Agents SDK docs](https://openai.github.io/openai-agents-python/) primitivité, remise en main, garde-corps, traçage
-- [Claude Agent SDK overview](https://platform.claude.com/docs/en/agent-sdk/overview) Cote-partie à la saveur de claude
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents) quand se rendre à la demande
-- [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/) le SDK standard Agents couvre la carte à
+- [OpenAI Agents SDK 文档](https://openai.github.io/openai-agents-python/)Les éléments de base:
+- [Claude Agent SDK 概览](https://platform.claude.com/docs/en/agent-sdk/overview)Le programme de réaction de Claude
+- [Anthropic《构建有效的智能体》（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents): Où est la valeur de l'utilisation de l'interface ?
+- [OpenTelemetry GenAI 语义约定](https://opentelemetry.io/docs/specs/semconv/gen-ai/): Agents SDK 跨度所映射的标准

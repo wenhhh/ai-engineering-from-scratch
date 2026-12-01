@@ -1,105 +1,106 @@
-# Découvrez le flux de travail que les gens effectuent réellement
+# 发现人们实际执行的工作流(Descouvrir le flux de travail que les gens effectuent réellement)
 
-> Les exigences ne sont pas à attendre dans une réunion pour être collectées, elles sont dispersées sur des actions, des solutions, des dossiers et des désaccords.
+> Les besoins ne sont pas collectés au cours des réunions. Ils sont dispersés dans les mouvements, les changements de méthodes, les enregistrements et les différends.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lesson 47
-**Time:** ~70 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 47 课
+**Time:** 约 70 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Modéliser le flux de travail actuel en actions ordonnées avec des preuves.
-- Séparer l'observation directe du comportement rapporté ou déduit.
-- Trouvez les frictions, les délivrances, l'autorité et l'état caché.
-- Gardez les affirmations incertaines visibles au lieu de les transformer en exigences.
+- La mise en œuvre des travaux en cours sera organisée en fonction des éléments de preuve.
+- La différence entre observation directe et comportement de transmission ou de conclusion.
+- La position de l'obstacle, la relation, le pouvoir et l'état caché.
+- 保持不确定主张可见, ne les transforme pas directement en besoins.
 
-## Commencez par le système actuel
+## 从当前系统开始( Commencez par le système courant)
 
-Ne commencez pas par demander quelles caractéristiques les gens veulent, mais reconstruisez ce qui se passe maintenant.
+Ne demandez pas d'abord ce que les gens veulent.
 
-Pour chaque étape, enregistrer:
+Chaque étape est enregistrée:
 
-| Field | Example |
+| 字段 | 示例 |
 |---|---|
-| Actor | On-call engineer |
-| Trigger | Production alert arrives |
-| Action | Opens alert, then searches dashboards |
-| Input | Alert payload and deployment record |
-| Output | Candidate service and owner |
-| Friction | Context switching across three tools |
-| Authority | Incident commander approves a write |
-| Evidence | Screen recording, incident log, runbook |
+| 行动者（Actor） | 值班工程师 |
+| 触发（Trigger） | 生产告警到达 |
+| 动作（Action） | 打开告警，然后搜索仪表盘 |
+| 输入（Input） | 告警载荷与部署记录 |
+| 输出（Output） | 候选服务与负责人 |
+| 阻力（Friction） | 在三个工具间切换上下文 |
+| 权限（Authority） | 事故指挥者批准写入 |
+| 证据（Evidence） | 屏幕录制、事故日志、操作手册 |
 
-Le flux de travail est plus grand que l'écran. Il comprend l'attente, la copie-collage, les canaux latéraux, l'approbation, la récupération d'erreur et les étapes que les gens ont cessé de remarquer.
+工作流不止屏幕所见──il comprend l'attente, la copie, le collage, la révision, l'approuvation, la récupération des erreurs, ainsi que les étapes qui ont été oubliées.
 
-## Les preuves sont solides
+## 证据有强弱 (la preuve est forte)
 
-Utilisez une échelle simple:
+Utilisation simple des preuves:
 
-1. **Direct behavior:**observation, trace, enregistrement ou événement du système.
-2. **Artifact:**billet, annuaire, journal, formulaire ou sortie complète.
-3. **Reported behavior:**une personne décrit ce qu'elle fait.
-4. **Inference:**L'équipe conclut ce qui se passe probablement.
+1. **直接行为（Direct Behavior）：**观察、追踪、录制或系统事件──
+2. **产物（Artifact）：**工单、操作手册、日志、表单或完成的输出──
+3. **转述行为（Reported Behavior）：**Quelqu'un décrit comment je fais.
+4. **推断（Inference）：**Le groupe a supposé ce qui s'est passé.
 
-Les quatre peuvent être utiles. Seuls les deux premiers prouvent directement le comportement actuel.
+Il n'y a que les deux types de comportements qui prouvent directement le comportement actuel.
 
 ```mermaid
 flowchart TD
-  T[Trigger] --> A1[Actor action]
-  A1 --> H[Handoff]
-  H --> A2[Next actor action]
-  A2 --> O[Outcome]
-  E1[Direct evidence] -.supports.-> A1
-  E2[Artifact] -.supports.-> H
-  E3[Reported behavior] -.supports.-> A2
+  T[触发] --> A1[行动者动作]
+  A1 --> H[交接]
+  H --> A2[下一位行动者动作]
+  A2 --> O[成效]
+  E1[直接证据] -.支持.-> A1
+  E2[产物] -.支持.-> H
+  E3[转述行为] -.支持.-> A2
 ```
 
-## Recherchez quatre choses
+## 寻找四类信息(Chercher pour quatre choses)
 
-- **Friction:**des efforts répétés, des retards, des réentrées ou des rétablissements.
-- **Hidden state:**des faits contenus dans la mémoire, la conversation ou les notes personnelles.
-- **Authority:**la personne ou le système autorisé à apporter un changement conséquent.
-- **Exceptions:**le cas où le flux de travail normal cesse d'être normal.
+- **阻力（Friction）：**Réinitialisation ou rétablissement.
+- **隐藏状态（Hidden State）：**Garder des souvenirs, des conversations ou des faits dans les notes personnelles.
+- **权限（Authority）：**être autorisés à effectuer des changements majeurs dans le système.
+- **异常（Exceptions）：**Le flux de travail normal n'est plus normal.
 
-Les caractéristiques de l'IA échouent souvent à des remises et des exceptions parce que le chemin heureux était le seul chemin façonné.
+Les fonctions de l'IA sont souvent en conflit avec les anomalies, car la conception ne prend en compte que les voies normales.
 
-## Ne négligez pas les désaccords
+## Ne pas utiliser la moyenne pour les désaccords)
 
-Deux utilisateurs peuvent effectuer des flux de travail différents pour de bonnes raisons.
+两名用户可能因合理原因执行不同工作流.
 
-- différents rôles;
-- différents niveaux de risque;
-- l'héritage et le processus actuel;
-- les différences d'expertise;
-- Un véritable désaccord politique.
+- Les différents rôles;
+- Classe de risque différente;
+- 旧流程与现行流程;
+-  différences de compétences professionnelles;
+- La politique de la république est différente.
 
-Un flux de travail moyen ne peut décrire personne.
+Le flux de travail moyen peut ne pas correspondre à quiconque.
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-Le laboratoire stocke des données sur chaque étape du flux de travail, valide l'ordre et la confiance, calcule le rapport direct-évidence et écrit `outputs/workflow-evidence.json`- Je suis désolé .
+ expérience dans chaque processus de travail étape de stockage des preuves, séquence de vérification et confiance, calculer la proportion de preuves directes,并写入 `outputs/workflow-evidence.json`Il y a une autre.
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Ajoutez un chemin d'exception dans lequel le dossier de déploiement manque.
+添加部署记录缺失的异常路径──保持主序不变,记录分支从何处开始──
 
-## Exercices
+## 练习(Les exercices)
 
-1. Reconstruire un flux de travail à partir d'un journal sans interviewer personne.
-2. Interroger un utilisateur et marquer toute allégation qui manque encore de preuves directes.
-3. Ajouter une limite d'autorité et une étape de récupération de défaillance.
-4. Modèle deux variantes de flux de travail sans les fusionner.
-5. Identifiez une caractéristique proposée qui supprime une étape visible mais laisse le travail caché intact.
+1. Il n'y a pas de personne à interviewer, seulement selon le journal.
+2. 访谈用户,并标记 没有直接证据的每一项主张──
+3. Ajouter une limite de pouvoir et une étape de récupération ratée.
+4. Pour deux flux de travail, ils ne se combinent pas.
+5.  trouver une fonction proposée: elle a supprimé les étapes visibles, mais n'a pas changé le travail caché
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Nuseibeh and Easterbrook, Requirements Engineering: A Roadmap](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf)Il est important de noter que les données de base sont disponibles dans les pays tiers.
-- [Gotel and Finkelstein, An Analysis of the Requirements Traceability Problem](https://doi.org/10.1109/ICRE.1994.292398), pour la difficulté de préserver la relation entre les exigences et leurs sources.
+- [Nuseibeh 与 Easterbrook：需求工程路线图（Requirements Engineering: A Roadmap）](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf)La recherche et l'expérience de la formation et de l'apprentissage sont particulièrement préoccupées par la recherche et l'explication, et non par la simple collecte.
+- [Gotel 与 Finkelstein：需求可追溯性问题分析（An Analysis of the Requirements Traceability Problem）](https://doi.org/10.1109/ICRE.1994.292398), pour discuter des difficultés de maintenir la demande et de la relation entre la source et la demande.
 
-## Ce que vous gardez
+## 保留产物(Ce que vous gardez)
 
-Je le garde .`outputs/workflow-evidence.json`Il transforme l'observation de la friction et de l'incertitude en une carte d'hypothèse dans la prochaine leçon.
+Garder à l' écoute`outputs/workflow-evidence.json` La résistance et l'incertitude observées seront transformées en cartes hypothétiques.

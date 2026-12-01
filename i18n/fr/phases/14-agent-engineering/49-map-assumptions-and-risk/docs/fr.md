@@ -1,105 +1,106 @@
-# Mettez en cartographie les hypothèses et résolvez d'abord celles qui présentent le plus de risques
+# 绘制假设地图,先解决风险最高的一项(Assumptions de carte et résoudre le plus risqué d'abord)
 
-> Une feuille de route cache l'incertitude à l'intérieur des caractéristiques.
+> 路线图把不确定性藏在功能里. 路线图: quelles conditions doivent être établies, ces fonctions ne valent pas la peine d'exister.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lesson 48
-**Time:** ~65 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 48 课
+**Time:** 约 65 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Convertir les travaux proposés en hypothèses explicites.
-- Les résultats de l'impact, de l'incertitude et de l'irréversibilité sont séparés.
-- Choisissez l'expérience suivante par risque, pas par enthousiasme.
-- Remplacez les hypothèses testées par des preuves et des décisions.
+- Le projet de loi sera transposé en une hypothèse définie.
+- Les effets de l'évaluation sont définis en termes d'incertitude et d'irréversibilité.
+- 根据风险而非热情选择下一项实验──
+- Utilisation des preuves et des décisions en remplacement des hypothèses de test.
 
-## Chaque bâtiment contient des paris
+## Chaque construction contient des paris
 
-Un outil d'incident peut dépendre de la véracité de tous ces éléments:
+事故工具可能依赖以下条件全部成立:
 
-- le contexte d'alerte contient suffisamment d'informations pour identifier un service;
-- les ingénieurs font confiance à une recommandation qu'ils n'ont pas dérivées eux-mêmes;
-- le temps de réponse souhaité est opérationnellement important;
-- les données requises peuvent être consultées sans autorisation dangereuse;
-- le flux de travail se produit assez souvent pour justifier la maintenance.
+- - le service d'identification des informations suffisamment disponible sur le site;
+- 工程师信任并非 recommandation auto-guidé;
+- L'attente de réponse est significative dans le transport;
+- 无需不安全权限即可访问所需数据;
+- La fréquence de l'accumulation de travail est suffisante pour prouver que le maintien est raisonnable.
 
-Ce ne sont pas des tâches de mise en œuvre, mais des conditions pour que la construction soit précieuse, utilisable, viable et sûre.
+Ces tâches ne sont pas réalisées, mais constituent des conditions de valeur, utilisables, exploitables et sûres.
 
-## Classes d'hypothèse
+## 假设类别(Classes d'hypothèse)
 
-| Class | Question |
+| 类别 | 问题 |
 |---|---|
-| Value | Will the outcome matter enough? |
-| Usability | Can the user understand and act on it? |
-| Feasibility | Can the system produce it with available data and constraints? |
-| Viability | Can the organization sustain cost, ownership, and operation? |
-| Safety | Can it fail without unacceptable consequence? |
+| 价值（Value） | 成效是否足够重要？ |
+| 可用性（Usability） | 用户能否理解并据此行动？ |
+| 技术可行性（Feasibility） | 系统能否在现有数据与约束下产出它？ |
+| 运营可持续性（Viability） | 组织能否承担成本、责任与运营？ |
+| 安全性（Safety） | 失败时能否避免不可接受的后果？ |
 
-Écrivez des hypothèses comme des déclarations falsifiables. La fonctionnalité est utilene peut pas être testée. 8 ingénieurs sur dix sur appel identifient le service correct plus rapidement avec le résultat de lecture seulement peut.
+Faire écrire une hypothèse en faux témoignage.  fonction utile  impossible à tester.                                                                                                                                                                                                                                                    
 
-## Le risque n'est pas un nombre
+## 风险不是单个数字 (Le risque n'est pas un seul nombre)
 
-Le laboratoire utilise trois dimensions de 1 à 5:
+实验使用三个 1 à 5 分维度:
 
-- **Impact:**les dommages si l'hypothèse est fausse.
-- **Uncertainty:**faiblesse des preuves actuelles.
-- **Irreversibility:**le coût de l'apprentissage après engagement.
+- **影响（Impact）：**假设为假时的损害──
+- **不确定性（Uncertainty）：**La faiblesse des preuves
+- **不可逆性（Irreversibility）：** après avoir été mis en œuvre, il n'est pas possible de trouver le coût de la nouvelle situation 
 
-Le score d'exemple multiplie l'impact et l'incertitude, puis ajoute l'irréversibilité. La formule n'est pas universelle. Son but est de forcer l'équipe à déclarer pourquoi un inconnu doit être résolu avant un autre.
+Le nombre d'exemples aura un effet sur l'incertitude, la multiplication, la réintégration et l'irréversibilité.
 
 ```mermaid
 flowchart LR
-  A[Assumptions] --> S[Score risk]
-  S --> H[Highest open risk]
-  H --> X[Cheapest decisive experiment]
-  X --> E{Evidence}
-  E -->|Supports| B[Bounded build]
-  E -->|Rejects| R[Reframe or stop]
+  A[假设] --> S[风险评分]
+  S --> H[最高未解风险]
+  H --> X[最便宜的决定性实验]
+  X --> E{证据}
+  E -->|支持| B[有边界的构建]
+  E -->|否定| R[重新界定或停止]
 ```
 
-## Conçuez une expérience, pas un rituel de confirmation
+## 设计实验,而非确认仪式 (Dessin d'une expérience, pas un rituel de confirmation)
 
-Un test utile a:
+Test équipement utile:
 
-- une allégation qui pourrait être fausse;
-- une population ou un échantillon réaliste;
-- un résultat observable;
-- un seuil décidé avant le résultat;
-- une décision suivante pour la réussite, l'échec et des preuves ambiguës.
+- Peut-être une fausse proposition;
+- Les données de l'entreprise sont fournies par le groupe de travail.
+- Les résultats observés
+- 看到结果前决定的值;
+- La décision de la prochaine étape est prise en fonction de la séparation entre les preuves de défaillance et de défaillance.
 
-Évitez les tests qui démontrent que l'équipe peut construire l'idée.
+避免只演示团队能把想法做出来的测试──
 
-## La réversibilité change l'ordre
+## 可逆性改变顺序(La réversibilité change d'ordre)
 
-Les choix irréversibles et de haute conséquence nécessitent des preuves antérieures. Un jeu de lecture uniquement peut précéder une intégration de production. Un adaptateur temporaire peut précéder une migration de données. Une recommandation approuvée par l'homme peut précéder une action automatique.
+Les résultats de sélection significatives et irréversibles nécessitent une preuve plus précoce.
 
-La forme de la construction doit suivre la forme de l'incertitude.
+La manière dont les travaux de construction sont organisés doit être déterminée par l'incertitude qui est en attente de résolution.
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-Le laboratoire classe les hypothèses, distingue les affirmations testées des affirmations ouvertes, sélectionne le risque ouvert le plus élevé et écrit `outputs/assumption-map.json`- Je suis désolé .
+ expérience à la séquence des hypothèses, distinction déjà testée et non résolue`outputs/assumption-map.json`Il y a une autre.
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Modifiez les preuves sur l'hypothèse de risque le plus élevé et observez comment l'expérience suivante change.
+改变最高风险假设的证据, observer comment l'expérience suivante a changé.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Écrivez cinq hypothèses pour une fonctionnalité que vous voulez construire.
-2. Ajoutez une hypothèse de sécurité que votre liste de fonctionnalités a omise.
-3. Définissez un seuil qui vous amènerait à arrêter la construction.
-4. Remplacez une grande expérience par un test décisif moins cher.
-5. Comparer le classement des risques avec la priorité de la feuille de route et expliquer le désaccord.
+1. Pour concevoir la fonction de construire, écrivez cinq hypothèses:
+2. 添加功能清单遗漏 Une hypothèse de sécurité
+3. Définir une valeur qui conduira à l'arrêt de la construction.
+4. Avec un test décisif plus abordable, il est remplacé par une expérience de grande envergure.
+5. Comparer les priorités de la classification des risques et des priorités des itinéraires, explication inconséquence
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Barry Boehm, A Spiral Model of Software Development and Enhancement](https://dl.acm.org/doi/10.1145/12944.12948), pour un cycle de développement axé sur le risque qui résout l'incertitude avant un engagement plus profond.
-- [Dardenne, van Lamsweerde, and Fickas, Goal-Directed Requirements Acquisition](https://doi.org/10.1016/0167-6423(93)90021-G), pour le raffinement des objectifs tout en supprimant les obstacles et les contraintes.
+- [Barry Boehm：软件开发与改进的螺旋模型（A Spiral Model of Software Development and Enhancement）](https://dl.acm.org/doi/10.1145/12944.12948), discuter avant de s'enfoncer plus profondément dans le cycle de développement de l'incertitude.
+- [Dardenne、van Lamsweerde 与 Fickas：目标导向需求获取（Goal-Directed Requirements Acquisition）](https://doi.org/10.1016/0167-6423(93)90021-G), discutent des objectifs spécifiques, tout en dévoilant les obstacles et les liens.
 
-## Ce que vous gardez
+## 保留产物(Ce que vous gardez)
 
-Je le garde .`outputs/assumption-map.json`La leçon suivante l'utilise pour choisir la plus petite tranche qui puisse produire des preuves décisives.
+Garder à l' écoute`outputs/assumption-map.json`️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️

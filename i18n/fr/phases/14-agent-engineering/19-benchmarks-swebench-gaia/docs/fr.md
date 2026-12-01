@@ -1,137 +1,138 @@
-# Les critères de référence: banc SWE, GAIA, agentBench
+# 基准测试:SWE-bench、GAIA、AgentBench(Benchmarks: SWE-bench, GAIA, AgentBench)
 
-> Trois critères de référence évaluation des agents d'ancrage en 2026. SWE-bench teste le patchage de code. GAIA teste l'utilisation des outils généralistes. AgentBench teste le raisonnement multi-environnement. Connaître leur composition, leur histoire de contamination et ce qu'ils ne mesurent pas.
+> Trois bases de la construction de 2026 ans de l'évaluation des êtres intelligents. Le banc de test de l'ASE modifie le code, le GAIA teste l'utilisation des outils généraux, l'Agent Bench teste les hypothèses multi-environnementales.
 
 **Type:** Learn
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 06 (Tool Use)
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 06（工具使用）
+**Time:** 约 60 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Nommez le harnais d'essai du banc SWE (FAIL_TO_PASS) et expliquez pourquoi il est exempt des tests unitaires.
-- Expliquez pourquoi SWE-bench Verified (OpenAI, 500 tâches) existe et ce qu'il supprime.
-- Décrivez la conception de GAIA: simple pour les humains, difficile pour l'IA; trois niveaux de difficulté.
-- Nommez les huit environnements d'AgentBench et son principal bloqueur pour les LLM open source.
-- Résumez la constatation de contamination du banc SWE+ et ses implications.
+- Pour les tests de test de la banque SWE, le mécanisme de mise en œuvre de l'essai est le FAIL_TO_PASS.
+- 解释 SWE-bench Verified ((OpenAI,500 个任务) 什么是什么,以及它除了什么──
+- 描述 GAIA's design: pour l'homme simple, pour l'IA difficile; divisé en trois niveaux de difficulté:
+- 列出 AgentBench's八个环境及开源 LLM 面临的主要障碍──
+- 概述 SWE-bench+  关于发现数据污染及其影响
 
-## Le problème
+## 问题(Le problème)
 
-Les classements vous indiquent quel modèle gagne sur un critère de référence.
+Le classement vous dit quel modèle gagne sur un certain niveau, mais ne vous dit pas:
 
-- Si le point de référence est contaminé (résolutions dans les données de formation, fuite de test).
-- Si le benchmark mesure ce qui vous intéresse (code vs navigation vs généraliste).
-- Si l'évaluateur est robuste (conformité AST, vérification de l'état, examen humain).
+- 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基准 基
+- 基准 est-il une mesure de la capacité de votre intérêt, par exemple la capacité de code, de navigation ou de consommation générale ?
+-  évaluateur est stable, par exemple si l'on utilise des techniques de résumé 
 
-Connaître les trois indicateurs d'ancrage et leurs modes d'échec avant de citer un nombre.
+Avant de citer le chiffre, il faut d'abord comprendre ces trois bases fondamentales et leur mode de défaillance.
 
-## Le concept
+## 概念(Le concept)
 
-### SWE-bench (Jimenez et coll., ICLR 2024 orale)
+### Le rapport de la Commission sur les mesures de sécurité et de sécurité des personnes concernées (voir paragraphe 1.
 
-- 2 294 problèmes réels de GitHub provenant de 12 repositories Python populaires.
-- L'agent obtient: la base de code à la préfix commit + description du problème en langage naturel.
-- L'agent produit un patch.
-- Évaluateur: appliquer le correctif, exécuter la suite de tests du repo. Le correctif doit faire revenir les tests FAIL_TO_PASS (anciennement échecs, maintenant réussissant) sans casser les tests PASS_TO_PASS.
+- Les données de base de l'application sont fournies par le site Web de la société.
+- 智能体获得:修复前提交对应的代码库,以及自然语言问题描述──
+- 智能体产出:补丁。
+- 评估器:应用补丁,运行仓库测试套件──补丁必须让 FAIL_TO_PASS 测试从此前失败变为通过,且不能破坏 PASS_TO_PASS 测试──
 
-SWE-agent (Yang et coll., 2024) a atteint 12,5% à la sortie en mettant l'accent sur les interfaces agent-ordinateur (commandes de l'éditeur de fichiers, syntaxe de recherche que le modèle comprend).
+SWE-agent ((Yang et d'autres, 2024) atteint 12,5% au moment de la publication, mettant l'accent sur l'optimisation de l'interface entre les organes intelligents et les ordinateurs, y compris les commandes d'édition de fichiers et les méthodes de recherche intelligentes.
 
-### Banque SWE vérifiée
+### Le montant de la demande de règlement (UE) 2015/2446 est calculé en fonction de la valeur de la demande.
 
-OpenAI, août 2024. sous-ensemble de 500 tâches géré par l'homme. Élimine les problèmes ambiguës, les tests peu fiables et les tâches où la correction n'était pas claire.
+OpenAI a été lancé en août 2024 en un ensemble de 500 tâches, qui élimine les problèmes de compréhension, les tests indéfectibles et les tâches non précises.
 
-### Contamination
+### Numéro de contamination
 
-- Plus de 94% des émissions de banque SWE précèdent la plupart des coupes de modèle.
-- **SWE-bench+**Il a été constaté que 32,67% des correctifs réussis ont vu des solutions fuites dans le texte de l'émission (le modèle a vu la correction dans la description), et 31,08% étaient suspects en raison de la faible couverture des tests.
-- Il est plus propre, mais pas sans contamination.
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
+- **SWE-bench+**Le nombre de réussites de la réparation de problèmes de réparation est de 32,67% et les résultats de la réparation sont de 31,08% car la couverture des tests est faible et douteuse.
+- Il a été vérifié, mais n'a pas été totalement contaminé.
 
-Implication pratique: un modèle qui obtient 50% de score sur le banc SWE peut obtenir 35% sur le banc SWE+. Rapporte toujours les deux si vous revendiquez des performances sur le banc SWE.
+实际影响:在SWE-bench 上得分 50% 的模型,在SWE-bench+ 上可能只有 35%──如果宣称SWE-bench 性能,应始终同时报告二者──
 
-### GAIA (Mialon et coll., novembre 2023)
+### GAIA(Mialon 等,2023 年 11 月)
 
-- 466 questions; 300 ont été conservées pour le classement privé à huggingface.co/gaia-benchmark.
-- Philosophie de conception: "conceptuellement simple pour les humains (92%) mais difficile pour l'IA (GPT-4 avec plugins: 15%)."
-- Tests de raisonnement, de multi-modalité, de web, d'utilisation des outils.
-- Trois niveaux de difficulté; le niveau 3 nécessite de longues chaînes d'outils sur les différentes modalités.
+- Il y a 466 questions; 300 d'entre elles sont réservées à huggingface.co/gaia-benchmark
+- 设计理念: 概念上对人类简单(92%), mais pour l'IA 困难(带插件的 GPT-4:15%) 
+- 测试推理、多模态、网页和工具使用──
+- Trois niveaux de difficulté; troisième niveaux nécessitent des chaînes de longue durée.
 
-GAIA est ce que vous utilisez pour mesurer la "capacité généraliste". Ne la confond pas avec des critères de référence spécifiques au code.
+GAIA est utilisé pour mesurer la capacité générale, ne pas la confondre avec les bases de référence de code spécifiquement orienté.
 
-### L'agent Bench (Liu et coll., ICLR 2024)
+### L'agent Bench (Lui et CICLR 2024)
 
-- 8 environnements à travers le code (Bash, DB, KG), les jeux (Alfworld, LTP), le web (WebShop, Mind2Web) et la génération ouverte.
-- Multi-tours, environ 4K-13K de tours par partage.
-- Résumé: Le raisonnement à long terme, la prise de décision et l'instruction suivantes sont les obstacles aux LLM OSS qui arrivent à la commercialisation.
+- 8 个环境,覆盖代码(Bash、DB、KG)、游戏(Alfworld、LTP)、网页(WebShop、Mind2Web) 和开放式生成──
+- Plusieurs roues, chaque division de données est d'environ 4 000 à 13 000 roues.
+- Les résultats de la recherche ont été très positifs et ont été très positifs.
 
-### Ce que ces mesures ne mesurent pas
+### Ces基准不衡量什么(Ce que ceux-ci ne mesurent pas)
 
-- Coût opérationnel réel (tokens, horloge murale).
-- Comportement de sécurité dans des conditions adverses.
-- Performance sur votre domaine (utilisez vos propres évaluations, leçon 30).
-- Les défaillances de la queue (moyenne des points de référence; les opérateurs de production s'occupent des 1% les plus graves).
+- 现实运行成本, par exemple les coûts de production et de production réelles.
+- À la sécurité dans des conditions résistantes.
+- Vous devez utiliser votre propre évaluation des performances de votre domaine.
+- 尾部失败:基准关注平均值, while production运维人员关心最差的1%──
 
-### Lorsque l'analyse comparative se trompe
+### 基准测试的误区(Là où le benchmarking va mal)
 
-- **Single-number fixation.**Le SWE-bench 50% vous indique moins que le coût P50/P75/P95 + distribution étape.
-- **Contaminated claims.**Le fait de déclarer le benchmark SWE sans mentionner le benchmark Verified ou le benchmark SWE+ est trompeur.
-- **Benchmark-as-development-target.**L'optimisation pour le point de référence diffère de l'utilité de la production.
+- **执着于单个数字（Single-number fixation）。**Les données fournies ne sont pas les mêmes que celles fournies par P50/P75/P95 成本加步数分布──
+- **受污染的性能宣称（Contaminated claims）。**报告 SWE-bench 却不提 Verifié ou SWE-bench+, produira une erreur.
+- **把基准当作开发目标（Benchmark-as-development-target）。** la production de produits à base de données
 
 ```figure
 ae-swebench-gate
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-`code/main.py`met en place un harnais de jeu SWE-bench:
+`code/main.py` réaliser un cadre d'évaluation de l'exécution similaire à celui du banc SWE:
 
-- Les tâches de correction de bugs synthétiques (3 tâches).
-- Un "agent" avec un script qui propose des correctifs.
-- Un test qui vérifie FAIL_TO_PASS (bug maintenant corrigé) et PASS_TO_PASS (rien cassé).
-- Un classificateur de difficulté de style GAIA basé sur la profondeur de la décomposition des questions.
+- 合成的缺陷修复任务,共 3 个
+-  proposer des correctifs  脚本化智能体 ──
+- 检查 FAIL_TO_PASS(缺陷已修复) avec PASS_TO_PASS(没有破坏其他功能) du test运行器──
+- 根据问题分解深度分类的 GAIA 式难度分类器──
 
-- Je vais le faire.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-La sortie montre le taux de résolution par tâche + par difficulté et rend les règles de l'évaluateur concrètes.
+ exprimer le taux de résolution de chaque tâche et de chaque niveau de difficulté, afin de rendre les règles d'évaluation concrètes.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-- **SWE-bench Verified**Pour les agents de code, rapportez toujours les scores vérifiés.
-- **GAIA**Pour les agents généralistes, utilisez la division privée.
-- **AgentBench**pour la comparaison multi-environnement.
-- **Custom evals**(Létion 30) pour la forme réelle de votre produit.
+- **SWE-bench Verified**Le rapport de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de l'équipe de l'équipe de recherche de recherche de recherche de l'équipe de l'équipe de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de recherche de recherche de l'équipe de recherche de l'équipe de recherche de recherche de recherche de recherche de l'équipe de l'équipe de recherche de recherche de l'équipe de recherche de recherche de recherche de l'équipe de recherche de recherche de recherche de recherche de recherche de l'équipe de recherche de recherche de recherche de recherche de recherche de recherche de recherche de l'équipe
+- **GAIA**: Face vers le monde de l'intelligence.
+- **AgentBench**: pour une comparaison en milieu
+- **自定义评估（Custom evals）**(第 30 课): la forme réelle du produit.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-`outputs/skill-benchmark-harness.md`construit un harnais de style SWE-bench pour toute paire de tâches de base de code avec une fermeture FAIL_TO_PASS / PASS_TO_PASS.
+`outputs/skill-benchmark-harness.md`Pour créer un ensemble de code et de tâches, utilisez FAIL_TO_PASS / PASS_TO_PASS 门禁──
 
-## Exercices
+## 练习(Les exercices)
 
-1. Portez le harnais de jouet pour qu'il fonctionne sur un réel repo (en choisissez un de vos).
-2. Pour les 3 tâches, combien d'acteurs par résolution ?
-3. Lire le document SWE-bench+.Mettre en œuvre une vérification de fuite de solution (parallèlement du modèle du texte de la question par rapport au diff).
-4. Téléchargez une question de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de l'Agence de la recherche sur la recherche et de la recherche sur le suivi du public.
-5. Lisez l'analyse de l'agent Bench sur l'environnement, quel environnement reflète la surface de votre produit, à quoi ressemble le "SOTA" ?
+1. 选择一个自己的真实仓库,将实验性评估执行框架(Harness)移植过去──为已知缺陷编写3个 FAIL_TO_PASS 测试──
+2. En plus de ces trois tâches, combien de mesures intelligentes sont nécessaires pour résoudre chaque problème ?
+3. 阅读 SWE-bench+ 论文──实现解答泄漏检查,将问题文本与差异内容做模式匹配──
+4. Le GPT-4 est un système intelligent de gestion de données.
+5. 阅读 AgentBench 根据环境划分的结果──哪个环境与您的产品使用场景相近?
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| SWE-bench | "Code agent benchmark" | 2,294 GitHub issues; patch must flip FAIL_TO_PASS tests |
-| SWE-bench Verified | "Clean SWE-bench" | 500 human-curated tasks, OpenAI |
-| FAIL_TO_PASS | "Fix gate" | Tests previously failing that must pass after the patch |
-| PASS_TO_PASS | "No-regression gate" | Tests that were passing and must still pass |
-| GAIA | "Generalist benchmark" | 466 human-easy / AI-hard multi-tool questions |
-| AgentBench | "Multi-env benchmark" | 8 environments; long-horizon multi-turn |
-| Contamination | "Training-set leak" | Benchmark tasks present in model training |
-| SWE-bench+ | "Contamination audit" | 32.67% solution leakage found in successful SWE-bench patches |
+| SWE-bench | “代码智能体基准” | 2,294 个 GitHub 问题；补丁必须使 FAIL_TO_PASS 测试转为通过 |
+| SWE-bench Verified | “干净的 SWE-bench” | OpenAI 人工筛选的 500 个任务 |
+| FAIL_TO_PASS | “修复门禁” | 此前失败、补丁后必须通过的测试 |
+| PASS_TO_PASS | “无回归门禁” | 此前通过、之后必须继续通过的测试 |
+| GAIA | “通用能力基准” | 466 个对人类简单、对 AI 困难的多工具问题 |
+| AgentBench | “多环境基准” | 8 个环境，长周期多轮交互 |
+| 数据污染（Contamination） | “训练集泄漏” | 基准任务出现在模型训练中 |
+| SWE-bench+ | “污染审计” | 在成功的 SWE-bench 补丁中发现 32.67% 存在解答泄漏 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Jimenez et al., SWE-bench (arXiv:2310.06770)](https://arxiv.org/abs/2310.06770) l'indice de référence initial
-- [OpenAI, SWE-bench Verified](https://openai.com/index/introducing-swe-bench-verified/) le sous-ensemble sélectionné
-- [Mialon et al., GAIA (arXiv:2311.12983)](https://arxiv.org/abs/2311.12983) référence générale
-- [Liu et al., AgentBench (arXiv:2308.03688)](https://arxiv.org/abs/2308.03688) suite multi-environnement
+- [Jimenez 等，SWE-bench（arXiv:2310.06770）](https://arxiv.org/abs/2310.06770): original基准
+- [OpenAI，SWE-bench Verified](https://openai.com/index/introducing-swe-bench-verified/): collection de sélection
+- [Mialon 等，GAIA（arXiv:2311.12983）](https://arxiv.org/abs/2311.12983): base de compétences générales
+- [Liu 等，AgentBench（arXiv:2308.03688）](https://arxiv.org/abs/2308.03688): plusieurs équipements

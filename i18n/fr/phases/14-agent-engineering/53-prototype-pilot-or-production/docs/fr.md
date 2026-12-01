@@ -1,105 +1,106 @@
-# Choisissez délibérément le prototype, le pilote ou la production
+# Il faut choisir délibérément le prototype, le pilote ou la production.
 
-> Il s'agit d'environnements d'apprentissage différents, pas de niveaux de polissage.
+> Ces étapes sont utilisées pour obtenir des connaissances dans différentes conditions, la différence n'est pas que le produit soit plus précis.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lessons 50 to 52
-**Time:** ~70 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 50 至 52 课
+**Time:** 约 70 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Choisissez une étape de construction parmi l'inconnu, le public, les données, les conséquences et la préparation.
-- Définir les contrôles et les critères de sortie spécifiques à chaque étape.
-- empêcher les prototypes de devenir silencieusement des systèmes de production.
-- Retarder l'autorité réelle jusqu'à ce que des preuves et des opérations la justifient.
+-  Les résultats et les résultats de la sélection des étapes de construction sont déterminés.
+- Définir les critères de contrôle et de sortie de chaque étape.
+- 防止原型变成生产系统──
+- Dans le cas de la réforme, la Commission a décidé de mettre en place un programme de réforme de la structure de l'entreprise.
 
-## Trois questions différentes
+## 三个不同问题 (trois questions différentes)
 
-| Stage | Primary question |
+| 阶段 | 主要问题 |
 |---|---|
-| Prototype | Can this mechanism produce the evidence at all? |
-| Pilot | Does it work safely with a bounded real audience and real conditions? |
-| Production | Can we own it continuously at the promised reliability and risk level? |
+| 原型（Prototype） | 该机制是否有可能产生所需证据？ |
+| 试点（Pilot） | 在有边界的真实受众和真实条件下，能否安全工作？ |
+| 生产（Production） | 能否以承诺的可靠性与风险水平持续承担责任？ |
 
-Un prototype peut être techniquement complet et être jetable. Un pilote peut utiliser les données de production tout en restant limité en audience et autorité.
+Même si la technologie est complète, elle peut toujours être abandonnée.
 
-## Prototype
+## Prototipe)
 
-Utilisez un prototype lorsque l'inconnu ne nécessite pas de vrais utilisateurs ou de vrais données.
+Les données de l'utilisateur ou de l'utilisateur sont disponibles pour répondre aux questions suivantes:
 
-- décomposable;
-- isolé;
-- étroit dans le comportement;
-- explicite sur la question de l'apprentissage;
-- exempt de fausses garanties opérationnelles.
+- - Il est abandonné.
+- - séparation;
+-  comportement de la population;
+- Le problème de l'apprentissage est précis;
+- Il n'y a pas de garantie de service.
 
-Ne pas optimiser l'architecture avant que le mécanisme ne gagne une autre étape.
+Le mécanisme n'a pas encore prouvé qu'il valait la peine d'entrer dans la phase suivante.
 
-## Pilot
+## 试点(Pilot)
 
-Utilisez un pilote lorsque l'inconnu nécessite un comportement réel, des données réalistes ou un véritable flux de travail, mais la conséquence ou la préparation n'est pas encore compatible avec la diffusion générale.
+Les projets inconnus nécessitent un comportement réel, des données ou des flux de travail réels, mais les résultats ou les résultats ne sont pas encore adaptés à une publication large, utilisez les points de recherche.
 
-Un pilote a besoin de:
+试点需要:
 
-- un public désigné;
-- un propriétaire humain;
-- durée et autorité limitées;
-- l'audit et le retour en action;
-- les seuils de sortie et de garde;
-- critères de sortie pour l'expansion, la révision ou l'arrêt.
+- 明确受众;
+- Responsable de l'emploi;
+- Il existe des limites de durée et de pouvoir;
+- 审计与回滚;
+- Les effets et la valeur de protection;
+- 扩大、修订或停止的退出标准──
 
-## Production
+## Produit (production)
 
-La production a besoin de plus que de déploiement:
+Produit et services de production
 
-- objectif de niveau de service;
-- propriété à l'appel et en cas d'incident;
-- l'examen de la sécurité et de la confidentialité;
-- contrôles des coûts et des capacités;
-- le retour et la récupération;
-- la surveillance continue;
-- une voie de retraite.
+- 服务等级目标(Objectif de niveau de service);
+- 值班与事故责任归属;
+- Sécurité et confidentialité;
+- Contrôle de la composition et de la capacité;
+- Retour et récupération;
+- 持续监控;
+- - Je suis en train de vous dire.
 
 ```mermaid
 flowchart LR
-  U[Unknown] --> R{Needs real users or data?}
-  R -->|No| P[Prototype]
-  R -->|Yes| C{Consequence bounded and operations ready?}
-  C -->|No| L[Pilot]
-  C -->|Yes| D[Production]
+  U[未知项] --> R{需要真实用户或数据?}
+  R -->|否| P[原型]
+  R -->|是| C{后果有界且运营就绪?}
+  C -->|否| L[试点]
+  C -->|是| D[生产]
 ```
 
-## Départ de la phase
+## 阶段漂移 (Départ de la scène)
 
-Le code prototype devient dangereux lorsqu'il acquiert des utilisateurs, des données ou une autorité sans acquérir la propriété.
+Le code de type original obtient des utilisateurs, des données ou des droits, mais ne parvient pas à assumer les responsabilités de l'attribution, il devient dangereux.
 
-L'étape doit être observable à partir du système lui-même.
+La phase doit être observée par le système lui-même.
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-Le laboratoire choisit une étape du contexte de la décision, renvoie les contrôles requis et écrit `outputs/stage-decisions.json`- Je suis désolé .
+实验根据决策上下文选择阶段, retourner à la volonté,并写入 `outputs/stage-decisions.json`Il y a une autre.
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Modifier l'exemple pilote à faible conséquence avec préparation opérationnelle.
+Pour ce qui est de la production, il faut aussi des preuves pour soutenir la production.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Classifier trois projets en cours par étape d'apprentissage et non par statut de déploiement.
-2. Écrivez des critères de sortie du pilote qui incluent une décision d'arrêt.
-3. Ajouter un contrôle technique qui empêche un prototype d'atteindre les données de production.
-4. Identifier la première responsabilité opérationnelle qui fait la production de construction.
-5. Conçuez un reçu de retour pour le pilote délimité.
+1. 按学习阶段而非部署状态给三个当前项目分类──
+2. 写出包含停止决定的试点退出标准──
+3. 添加技术控制, bloquer le contact avec la production de données
+4. 找出使构建成为生产首项运营责任──
+5. Pour une tentative de conception de bord.
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Barry Boehm, A Spiral Model of Software Development and Enhancement](https://dl.acm.org/doi/10.1145/12944.12948), pour correspondre l'engagement de chaque itération au risque résolu.
-- [Fagerholm et al., Building Blocks for Continuous Experimentation](https://doi.org/10.1145/2601248.2601276)Il est important de noter que les résultats obtenus par les chercheurs ont été évalués en fonction des conditions organisationnelles et techniques requises pour mener des expériences en continu.
+- [Barry Boehm：软件开发与改进的螺旋模型（A Spiral Model of Software Development and Enhancement）](https://dl.acm.org/doi/10.1145/12944.12948)Les débats ont été menés à l'élimination des risques.
+- [Fagerholm 等：持续实验的构建模块（Building Blocks for Continuous Experimentation）](https://doi.org/10.1145/2601248.2601276), pour discuter des conditions organisationnelles et techniques nécessaires à la poursuite des expériences.
 
-## Ce que vous gardez
+## 保留产物(Ce que vous gardez)
 
-Je le garde .`outputs/stage-decisions.json`Il indique pourquoi chaque étape est justifiée et quels contrôles doivent exister avant la prochaine.
+Garder à l' écoute`outputs/stage-decisions.json`Il enregistre les raisons de chaque étape et les contrôles qu'il faut avoir avant d'entrer dans la phase suivante.

@@ -1,143 +1,144 @@
-# Temps d'exécution de la production: file d'attente, événement, chron
+# 生产运行时:队列、事件与定时任务(Times de fonctionnement de la production: file d'attente, événement, cron)
 
-> Les agents de production fonctionnent sur six formes de temps d'exécution: requête-réponse, streaming, exécution durable, arrière-plan basé sur la file d'attente, événement-orienté et planifié. Choisissez la forme avant de choisir le cadre.
+> Le système intelligent de production fonctionne sous six formes: demande de réponse, flux, exécution, réaction, événement, fonctionnement.
 
 **Type:** Learn
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 13 (LangGraph), Phase 14 · 22 (Voice)
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 13（LangGraph），第 14 阶段 · 22（语音）
+**Time:** 约 60 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Nombre des six formes de production et correspondent chacune à un modèle de cadre / produit.
-- Expliquez pourquoi l'exécution durable (LangGraph) est importante pour les tâches à long terme.
-- Décrivez le temps de fonctionnement de l'événement et le moment où Claude Managed Agents convient.
-- Expliquer la déclaration de capacité d'observabilité à charge pour les agents à plusieurs étapes.
+- 列出六种生产运行时形态,并为每种匹配框架或产品模式.
+- Expliquer pourquoi il est important de s'attaquer à des tâches de longue durée.
+- 描述事件驱动运行时及 Claude Managed Agents 适用场景──
+- Expliquer pourquoi la perception est la base indispensable du corps intelligent à plusieurs étapes.
 
-## Le problème
+## 问题(Le problème)
 
-Les agents de production échouent de manière à ce qu'un ordinateur portable Jupyter ne soit pas sur la surface: les délais de réseau à l'étape 37, l'utilisateur suspend une appel vocale au milieu, le travail cron meurt lors du redémarrage de la machine, le travailleur d'arrière-plan se débarrasse de la mémoire.
+Les problèmes de gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la
 
-## Le concept
+## 概念(Le concept)
 
-### Réponse à la demande
+### • demande de réponse
 
-- HTTP synchrone, l'utilisateur attend la finition.
-- Uniquement viable pour des tâches courtes (< 30 ans).
-- Les piles: Agno (Python + FastAPI), Mastra (TypeScript + Express/Hono/Fastify/Koa).
-- Observabilité: journaux d'accès HTTP standard + spans OTel.
+- En même temps, HTTP, l'utilisateur attend la finition.
+-  seulement adapté à des tâches courtes, < 30 secondes 
+- 技术:Agno(Python + FastAPI)、Mastra(TypeScript + Express/Hono/Fastify/Koa)。
+- 可观测性: standard HTTP 访问日志与 OTel 跨度。
 
-### Retour en continu
+### - Je suis en train de faire une vidéo.
 
-- SSE ou WebSocket pour la sortie progressive.
-- LiveKit étend cela à WebRTC pour la voix/vidéo (leçon 22).
-- Stacks: tout cadre avec support de streaming + une frontend qui gère SSE/WS.
-- Observabilité: le timing par pièce, la latence du premier jeton, la latence de la queue.
+-  par SSE ou WebSocket 逐步输出──
+- LiveKit est en train de se développer en vue de la mise en œuvre de WebRTC pour les voix et vidéos.
+- 技术: cadre de traitement des flux de sortie, plus capable de traiter les SSE/WS
+- 可观测性: chaque bloc de temps, le premier mot est retard, le dernier retard.
 
-### Exécution durable
+### 持久执行(Exécution durable)
 
-- Le poste de contrôle de l'État après chaque étape, les CV automatiques en cas d'échec.
-- Le modèle d'acteur AutoGen v0.4 isole les défaillances à un agent (leçon 14).
-- Le différentiateur de base de LangGraph (leçon 13).
-- Essentiel lorsque le nombre d'étapes est inconnu et que le coût de récupération est élevé.
+- Chaque étape après l'état, établir un point de contrôle, récupérer automatiquement après une défaite.
+- AutoGen v0.4  Le modèle participant va échouer à se séparer à un seul intelligent corps (§14 课) ⋅
+- La capacité de différenciation centrale de LangGraph (§ 13 课)
+- Le nombre d'étapes inconnus et de coûts de récupération élevés est indispensable à la réalisation.
 
-### Basé sur la file d'attente / arrière-plan
+### 队列式 / 后台 (basée sur la queue / arrière-plan)
 
-- Le travail entre en file d'attente, les travailleurs se rassemblent, les résultats reviennent via des webhooks ou des pubs/subs.
-- Essentiel pour les agents à long horizon (de dizaines à des centaines d'étapes par tâche, par annonce d'utilisation informatique d'Anthropic).
-- Les piles: Céléri (Python), BullMQ (Node), SQS + Lambda (AWS), sur mesure.
-- Observabilité: profondeur de file d'attente, répartition de la latence par emploi, taille du DLQ.
+- 作业进入队列,工作者领取, via Webhook ou publié les résultats de la recherche.
+- Pour les cycles longs, les capacités intelligentes sont indispensables; selon l'annonce d'utilisation de l'Anthropic Computer, chaque tâche peut avoir de dizaines à des centaines de étapes.
+- 技术:Celery(Python)、BullMQ(Node)、SQS + Lambda(AWS)、自定义实现。
+- 可观测性: rangée de rangées de profondeur ‧ par activité ‧ retard de distribution ‧ rangée de rangées de rangées ‧ DLC ‧
 
-### Événements
+### 事件驱动(Événement-driven)
 
-- Les agents s'abonnent aux déclencheurs: nouveau courriel, relations publiques ouvertes, feu de cron.
-- Claude Managed Agents couvre cela à l'extérieur de la boîte (leçon 17).
-- Les flux d'IAC (leçon 15) structurent les flux de travail déterministes basés sur les événements.
-- Observabilité: source de déclenchement, latence de l'événement au démarrage, latence de l'agent.
+- 智能体订阅触发条件: 新邮件、PR 创建、定时任务触发──
+- Claude Gestion des agents 开箱即用地覆盖此场景 (第 17 课)
+- Les flux d'équipage de l'équipage (§ 15 课)
+- 可观测性:触发来源、事件到启动的延迟、智能体延迟──
 
-### Les programmes
+### 定时运行(Prévisionnel)
 
-- Des agents en forme de Cron qui fonctionnent périodiquement.
-- Combinez avec une exécution durable pour que la course nocturne échoue à la prochaine fois.
-- Stacks: Kubernetes CronJob + un cadre durable; hébergé (Render cron, Vercel cron).
+- 周期运行的 Cron 式智能体──
+- Avec le prolongement de l'exécution, la mise en œuvre de la nuit de la défaite continue à se poursuivre au cours de la prochaine période.
+- 技术:Kubernetes CronJob + 持久框架;托管服务如Render cron、Vercel cron。
 
-### Modèles de déploiement 2026
+### Modèle de déploiement de 2026
 
-- **CrewAI Flows**pour la production axée sur les événements.
-- **Agno**FastAPI sans état pour les microservices Python.
-- **Mastra**adaptateurs de serveur (Express, Hono, Fastify, Koa) pour intégration.
-- **Pipecat Cloud / LiveKit Cloud**pour la voix gérée (leçon 22).
-- **Claude Managed Agents**pour l'asynchronisation à long terme hébergée.
+- **CrewAI Flows**: pour la production d'événements
+- **Agno**: en sans état FastAPI 服务 Python 微服务。
+- **Mastra**: par le biais de Express、Hono、Fastigation、Koa 服务器适配器嵌入──
+- **Pipecat Cloud / LiveKit Cloud**Il est également un des principaux acteurs de la formation.
+- **Claude Managed Agents**Le temps de travail est de 30 jours.
 
-### La visibilité est porteur de charge
+### 可观测性是必要基础 (la capacité d'observation est lourde)
 
-Sans OpenTelemetry GenAI (leçon 23) plus un Langfuse/Phoenix/Opik backend (leçon 24), vous ne pouvez pas débogager un agent multi-étape qui a échoué à l'étape 40. Ce n'est pas facultatif pour la production. C'est la différence entre "nous débogageons rapidement" et "nous reproduisons à partir de zéro avec plus de logging".
+无OpenTelemetry GenAI 跨度(第23 课) ainsi que Langfuse/Phoenix/Opik 后端(第24 课),就无法调试在第40步失败的多步骤智能体──生产中这不是可选项──它决定你是快速调试,还是增加日志后从头重放──
 
-### Lorsque les temps de production ne sont pas satisfaisants
+### Point d'échec de la production (où les temps de production ne fonctionnent pas)
 
-- **Wrong shape choice.**Choisir une requête-réponse pour une tâche de 5 minutes.
-- **No DLQ.**Les travailleurs font la queue sans lettre morte.
-- **Opaque background work.**Les défaillances sont invisibles jusqu'à ce que l'utilisateur les rapporte.
-- **Skipping durable state.**Toute course > 30 secondes où vous ne pouvez pas vous permettre de redémarrer nécessite une exécution durable.
+- **形态选择错误（Wrong shape choice）。**Pour 5 minutes de sélection des tâches, demande de réponse.
+- **没有死信队列（No DLQ）。**Les travailleurs de la ligne de travail n'ont pas de mécanisme de mort, ils ne réussissent pas leur travail et disparaissent.
+- **不透明的后台工作（Opaque background work）。**Le système de surveillance ne fait pas de suivi avant que le rapport de l'utilisateur ne sache que le défaut.
+- **跳过持久状态（Skipping durable state）。**Toutes les opérations qui dépassent 30 secondes et ne peuvent être tolérées pour recommencer à fonctionner, doivent être exécutées de manière continue.
 
 ```figure
 wb-runtime-shapes
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-`code/main.py`est une démo multi-forme stdlib:
+`code/main.py`C'est une démonstration de la norme:
 
-- Point final de demande-réponse (fonction simple).
-- Gestionnaire de diffusion (générateur).
-- Travailleur en file d'attente avec DLQ.
-- Registre de déclenchement d'événement.
-- Un planificateur en forme de Cron.
+- Soyez attentif à la réponse.
+- 流式处理器, utiliser générateur
+- 带死信队列的队列式工作者──
+- - Je suis un homme.
+- C'est un référentiel.
 
-- Je vais le faire.
+运行:
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Exécution: cinq traces montrant le comportement de chaque forme sur la même tâche. La même logique d'agent, différentes coquilles extérieures. L'exécution durable (la sixième forme) est intentionnellement couverte dans la leçon 13 avec la vérification LangGraph.
+输出:五条追踪展示不同形态处理相同任务的行为──同样智能体逻辑,不同外──第六种形态持久执行,特意放在第13课时 LangGraph 检查点讲解──
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-- **Request-response**pour une expérience utilisateur de chat.
-- **Streaming**pour les réponses progressives.
-- **Durable**pour des tâches à long terme.
-- **Queue**pour les lots / asynchronyme / longue durée.
-- **Event**pour la réactivité de l'agent.
-- **Cron**pour le ménage (consolidation de la mémoire, évaluations, rapports de coûts).
+- **请求响应（Request-response）**: Chatting式用户体验──
+- **流式（Streaming）**: à chaque fois.
+- **持久执行（Durable）**Le temps de travail est de 10 jours.
+- **队列（Queue）**Le nombre de personnes concernées est de 7 à 7 ans.
+- **事件（Event）**: le réacteur intelligent
+- **定时任务（Cron）**Le rapport de coûts, comme le rapport de mémoire, est également utilisé pour les travaux de révision.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-`outputs/skill-runtime-shape.md`choisit une forme de temps de fonctionnement pour une tâche et fixe les exigences d'observabilité.
+`outputs/skill-runtime-shape.md`Pour choisir le mode de fonctionnement, et connecter les besoins de la capacité de perception.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Portes ta leçon 01 ReAct boucle à toutes les six formes de ta pile. Quelle forme correspond à quelle surface du produit?
-2. Ajouter un DLQ à la démo basée sur la file d'attente. Simuler 10% d'échec de travail; surface taille DLQ.
-3. Écrivez un agent d'évaluation à l'aide de cron qui fonctionne chaque nuit contre vos 20 principales traces de la journée.
-4. Implémenter le streaming avec la pression de contre: si le client est lent, pause l'agent. Comment cela interagit-il avec un budget de tour?
-5. Quand vous déménagerez-vous avec un agent à long horizon ?
+1. Dans sa technique, le cycle de réaction est porté à toutes les six formes.
+2. Pour les épreuves de la ligne de travail augmenter la ligne de travail.
+3.  éditer 定时触发的评估智能体, évaluer chaque soir les 20 articles les plus importants de la journée 追踪──
+4. 实现带背压(Backpressure) 流式输出: clientèle ralentir lorsqu'il suspend le système intelligent.
+5. 阅读Claude Managed Agents 文档──何时会自托管长周期智能体转移到托管服务?
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Request-response | "Synchronous" | User waits; short tasks only |
-| Streaming | "SSE / WS" | Progressive output; better UX; latency observable per chunk |
-| Durable execution | "Resume from failure" | Checkpointed state; restart at last step |
-| Queue-based | "Background jobs" | Producer / worker pool / DLQ |
-| Event-driven | "Trigger-based" | Agent reacts to external events |
-| DLQ | "Dead-letter queue" | Parking lot for failed jobs |
-| Claude Managed Agents | "Hosted harness" | Anthropic-hosted long-running async with caching + compaction |
+| 请求响应（Request-response） | “同步” | 用户等待，仅用于短任务 |
+| 流式（Streaming） | “SSE / WS” | 逐步输出，改善体验，可按块观测延迟 |
+| 持久执行（Durable execution） | “失败后恢复” | 对状态建立检查点，从最后一步重启 |
+| 队列式（Queue-based） | “后台作业” | 生产者 / 工作者池 / 死信队列 |
+| 事件驱动（Event-driven） | “基于触发器” | 智能体响应外部事件 |
+| DLQ | “死信队列（Dead-letter queue）” | 暂存失败作业的位置 |
+| Claude Managed Agents | “托管执行框架（Harness）” | Anthropic 托管的长时间异步工作，带缓存与压缩 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview) Détails d'exécution durables
-- [Claude Managed Agents overview](https://platform.claude.com/docs/en/managed-agents/overview) Asynchronisation à long terme hébergée
-- [Anthropic, Introducing computer use](https://www.anthropic.com/news/3-5-models-and-computer-use) "Des dizaines à des centaines de pas par tâche"
-- [AutoGen v0.4 (Microsoft Research)](https://www.microsoft.com/en-us/research/articles/autogen-v0-4-reimagining-the-foundation-of-agentic-ai-for-scale-extensibility-and-robustness/) Isolement des défauts du modèle acteur
+- [LangGraph 概览](https://docs.langchain.com/oss/python/langgraph/overview):持久执行细节
+- [Claude Managed Agents 概览](https://platform.claude.com/docs/en/managed-agents/overview):托管长时间异步
+- [Anthropic《引入计算机使用能力》（Introducing computer use）](https://www.anthropic.com/news/3-5-models-and-computer-use): Chaque tâche de plusieurs centaines à plusieurs centaines de étapes
+- [AutoGen v0.4（Microsoft Research）](https://www.microsoft.com/en-us/research/articles/autogen-v0-4-reimagining-the-foundation-of-agentic-ai-for-scale-extensibility-and-robustness/): participant模型故障隔离

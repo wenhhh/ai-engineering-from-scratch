@@ -1,132 +1,133 @@
-# Les modes d'échec: pourquoi les agents se débandent
+# 失效模式:智能体为什么出错(Fail Mode: Pourquoi les agents se cassent)
 
-> MASFT (Berkeley, 2025) catalogue 14 modes de défaillance multi-agents dans 3 catégories. La taxonomie de Microsoft documente comment les défaillances existantes de l'IA s'amplifient dans les paramètres agence. Les données du domaine de l'industrie convergent sur cinq modes récurrents: actions hallucinées, glissement de portée, erreurs en cascade, perte de contexte, mauvaise utilisation des outils.
+> MASFT(Berkeley, 2025) classifiera 14 types de modes de défaillance multi-intelligents en 3 catégories. Microsoft's classification système enregistre les défaillances d'IA existantes dans le scénario de l'intelligence intelligente.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 05 (Self-Refine and CRITIC), Phase 14 · 24 (Observability)
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 05（自我改进（Self-Refine）与 CRITIC），第 14 阶段 · 24（可观测性）
+**Time:** 约 60 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Nommer les trois catégories de défaillance du MASFT et au moins quatre modes spécifiques dans chacune d'elles.
-- Expliquez pourquoi l'échec agentrique amplifie les modes d'échec existants de l'IA (bias, hallucinations).
-- Décrivez les cinq modes récurrents dans l'industrie et leurs atténuations.
-- Implémenter un détecteur stdlib qui trace les étiquettes de l'agent avec des étiquettes de mode défaillance.
+- 列出 MASFT's three types of failure categories, et en énumérer au moins quatre types spécifiques de chaque classe.
+- Expliquer pourquoi l'échec de l'intelligence intelligente augmente les modes de défaillance de l'IA existants, tels que les préjugés et les fantasmes.
+- Décrire les cinq modes de réapparition et les mesures de réduction de la crise.
+- Utilisation de la norme de mise en œuvre de l'analyseur, pour le suivi des corps intelligents.
 
-## Le problème
+## 问题(Le problème)
 
-Les équipes envoient des agents qui travaillent sur 90% des traces. Les défaillances de 10% ne sont pas du bruit aléatoire  ils tombent dans un petit nombre de catégories récurrentes. Une fois que vous pouvez les nommer, vous pouvez les surveiller et les corriger.
+D'un point de vue de la traçabilité des opérations, les équipes de délivrance de l'intelligence peuvent avoir 90% de fonctionnement normal. Les 10% restants de défaillance ne sont pas des bruits aléatoires, mais se trouvent dans une minorité de catégories récurrentes.
 
-## Le concept
+## 概念(Le concept)
 
-### Les résultats de l'enquête ont été obtenus au cours de la première année de l'enquête.
+### Il est également un des principaux acteurs de la société.
 
-La taxonomie des défaillances du système multi-agents. 14 modes de défaillance regroupés en 3 catégories.
+Les différents types de défaillances sont classés en trois catégories:
 
-L'affirmation centrale: les défaillances sont des défaillances de conception fondamentales dans les systèmes multi-agents, et non des limites de la MLL à corriger avec de meilleurs modèles de base.
+L'échec est dû à la défaillance fondamentale du système multi-intelligente, et non aux limites de la solution de la meilleure base de modèle LLM.
 
-### Taxonomie de Microsoft du mode d'échec dans les systèmes d'IA agencés
+### Microsoft 智能体 AI 系统失效模式分类(Taxonomie de Microsoft du mode de défaillance dans les systèmes d'IA agencés)
 
-- Les défaillances existantes de l'IA (bias, hallucinations, fuites de données) se amplifient dans les paramètres agents.
-- De nouveaux échecs émergent de l'autonomie: action involontaire à grande échelle, utilisation abusive des outils, dérive de mission.
-- Le livre blanc est le registre des risques pour les produits agencés.
+-  Les défaillances d'IA existantes, telles que les préjugés, les illusions et les fuites de données, sont amplifiées dans le scénario des organismes intelligents
+- Autonomie entraîne de nouveaux échecs: action à grande échelle non prévue, utilisation erronée des outils, déménagement de tâches.
+- Le livre blanc est un registre des produits intelligents.
 
-### Caractériser les défauts de l'IA agentique (arXiv:2603.06847)
+### 智能体 AI 故障特征(Characterizing Faults in Agentic AI,arXiv:2603.06847)
 
-- Les échecs résultent de l'orchestration, de l'évolution de l'état interne et de l'interaction environnementale.
-- Pas seulement "mauvais code" ou "mauvais modèle de sortie".
+- 失败 provient de la planification, de l'évolution de l'état interne et de l'interaction environnementale.
+- Ce n'est pas juste un mauvais code ou un mauvais modèle.
 
-### Enquête sur les hallucinations d'agents de la LLM (arXiv:2509.18970)
+### LLM 智能体幻觉综述(LLM Enquête sur les hallucinations des agents,arXiv:2509.18970)
 
-Deux manifestations principales:
+两种主要表现:
 
-1. **Instruction-following Deviation**L'agent ne suit pas les instructions du système.
-2. **Long-range Contextual Misuse** l'agent oublie ou utilise mal le contexte des virages précédents.
+1. **指令遵循偏离（Instruction-following Deviation）**Le corps intelligent ne suit pas le système de suggestions.
+2. **长距离上下文误用（Long-range Contextual Misuse）**: L'oubli ou l'erreur d'utilisation des rares premières séries de l'intelligence
 
-Erreurs de sous-intention: omission (pas de étape), redondance (étape répétée), désordre (étapes hors ordre).
+意图错误: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏: 遗漏
 
-### Les cinq modes récurrents dans l'industrie
+### L'industrie réapparaît dans cinq modes:
 
-Les analyses de terrain d'Arize, Galileo et NimbleBrain 2024-2026 convergent sur:
+Arize, Galileo, NimbleBrain, dans l'analyse des résultats de la période 2024-2026, souligne:
 
-1. **Hallucinated actions.**L'agent invoque un outil qui n'existe pas ou fabrique des arguments.
-2. **Scope creep.**L'agent élargit la tâche au-delà de la demande de l'utilisateur (crée des relations publiques supplémentaires, envoie des courriels supplémentaires).
-3. **Cascading errors.**Un faux appel déclenche des effets en aval. Une hallucination fantôme SKU déclenche quatre appels API  un incident multi-système.
-4. **Context loss.**Les tâches à long horizon oublient les contraintes de tour en début de journée.
-5. **Tool misuse.**Appelle le bon outil avec les mauvais arguments, ou le mauvais outil entièrement.
+1. **幻觉动作（Hallucinated actions）。**智能体调用不存在的工具或捏造参数──
+2. **范围蔓延（Scope creep）。**智能体将任务扩展到用户要求之外,如创建额外PR、发送额外邮件──
+3. **级联错误（Cascading errors）。**Une erreur de configuration provoque des effets négatifs.
+4. **上下文丢失（Context loss）。**长周期任务忘记早期轮次的约束──
+5. **工具误用（Tool misuse）。**Utiliser des paramètres erronés pour utiliser des outils corrects ou utiliser des outils erronés complètement.
 
-Les agents ne peuvent pas distinguer "j'ai échoué" de "la tâche est impossible" et hallucinent souvent un message de succès sur 400 erreurs pour fermer la boucle.
+                                                                                                                                                                                                                                                              
 
-### L'atténuation: portes à chaque étape
+### 缓解措施:每步设置门禁: portes à chaque étape
 
-Ports de vérification automatisés à chaque étape d'une chaîne de raisonnement, vérifiant la base factuelle par rapport à l'état de l'environnement.
+Dans la chaîne de recommandation, chaque étape de la mise en place de l'autodétection est interdite, en fonction des faits de contrôle de l'état de l'environnement.
 
-- Classifiateur de sécurité par étape (leçon 21).
-- Validation des arguments d'appel à l'outil (leçon 06).
-- Contrôle croisé des contenus récupérés par rapport à des faits connus (leçon 05, CRITIC).
-- Détecter les hallucinations de succès en réessayant l'état (le fichier a-t-il été créé?).
+- 逐步步安全分类器 (第 21 课)
+- 工具调用参数校验 (第 06 课)
+- La révision des données et les informations relatives aux données de l'entreprise
+- 重新探测状态,检测成功幻觉,例如文件是否真的创建了──
 
-### Où le contrôle des défaillances va mal
+### 失败监控的误区 (où le contrôle des défaillances ne fonctionne pas correctement)
 
-- **Tagging only crashes.**La plupart des défaillances d'agents produisent une sortie valide.
-- **No baseline.**La détection de la dérive a besoin d'un dernier bien connu; sans elle, vous ne pouvez pas dire "cela s'aggrave".
-- **Over-alerting.**Chaque défaillance produit une page, un cluster et une limite de taux.
+- **只标注崩溃（Tagging only crashes）。**La plupart des appareils intelligents ne réussissent pas à produire des résultats efficaces, nécessitant des contrôles de niveau de contenu.
+- **没有基线（No baseline）。**漂移检测 nécessite une dernière version normale connue; sinon on ne peut pas juger  la situation est en train de changer──
+- **过度告警（Over-alerting）。**Chaque défaite est un appel à la classe.
 
 ```figure
 failure-cascade
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-`code/main.py`met en œuvre un étiquetage de mode d'échec stdlib:
+`code/main.py`Utiliser le marqueur de mode standard:
 
-- Un ensemble de données de traces synthétiques couvrant les cinq modes.
-- Les fonctions du détecteur par mode (patterns de signature des appels à l'outil, sorties, répétitions d'actions).
-- Un étiquetage qui étiquette chaque trace et rapporte la distribution de mode.
+- 覆盖五种模式的合成追踪数据集──
+- Les caractéristiques correspondantes de chaque mode de fonction de test, dans les outils de réutilisation, de sortie et de répétition sont:
+- Pour chaque article de suivi des marqueurs et de rapport des marqueurs de mode de distribution.
 
-- Je vais le faire.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Produit: étiquettes par trace + distribution agrégée, une reproduction bon marché de ce que les surfaces de clustering de trace de Phoenix.
+输出: suivi des étiquettes et la distribution globale, à faible coût réétablissement Phoenix  suivi des révélations de la classe de révélations 
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-- **Phoenix**pour le regroupement des dérives de production (leçon 24).
-- **Langfuse**pour la répétition de session + annotation.
-- **Custom**pour les signatures spécifiques à un domaine que votre plateforme d'observabilité ne peut pas détecter.
+- **Phoenix**: pour la production de mouvement de masse
+- **Langfuse**: pour les réunions et les rencontres
+- **自定义实现（Custom）**: les caractéristiques spécifiques du domaine de la plateforme incapable de reconnaître
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-`outputs/skill-failure-detector.md`génère des détecteurs de mode d'échec adaptés à votre domaine, câblés à un magasin de traces.
+`outputs/skill-failure-detector.md`Il a été développé pour tester les défaillances de mode dans son domaine, et connecté à la réserve de suivi.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Ajouter un détecteur pour "hallucination réussie": l'agent renvoie le succès mais l'état cible est inchangé.
-2. Étiquettez 100 traces réelles d'un produit que vous avez construit. Quel mode domine?
-3. Mettre en œuvre une métrique de "radius de cascade": compte tenu d'une défaillance à l'étape N, combien d'étapes en aval a-t-elle affectées?
-4. Lisez les 14 modes de défaillance de MASFT, choisissez trois qui s'appliquent à votre produit, écrivez des détecteurs.
-5. Le câblage d'un détecteur dans un travail d'informatique: défaillance de la construction si >=5% des traces étiquetent un mode.
+1. 添加成功幻觉检测器: le corps intelligent retourne au succès, mais l'état de l'objectif n'a pas changé.
+2. 标注自开发产品的100条真实追踪―― quel modèle est dominant?
+3.                                                                                                                                                                                                                                                               
+4. 阅读 MASFT's 14 types de défaillances, choisir trois types de défaillances pour votre produit, rédiger un testeur.
+5. Connecter un détecteur à l'IC: si >=5% du suivi marque un certain type de modèle, la construction échoue.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| MASFT | "Multi-agent failure taxonomy" | Berkeley 14-mode categorization |
-| Cascading error | "Ripple failure" | One early mistake propagates through N steps |
-| Context loss | "Forgot the constraint" | Long-horizon turn drops early-turn facts |
-| Tool misuse | "Wrong tool / wrong args" | Valid call, wrong invocation |
-| Success hallucination | "Faked completion" | Agent claims success on a 400; state unchanged |
-| Scope creep | "Overreach" | Agent does more than asked |
-| Instruction-following deviation | "Disobedience" | Ignores system prompt or user constraint |
-| Sub-intention errors | "Plan bugs" | Omission, redundancy, disorder in plan execution |
+| MASFT | “多智能体失败分类体系” | Berkeley 的 14 模式分类 |
+| 级联错误（Cascading error） | “连锁失败” | 一个早期错误传播到 N 个步骤 |
+| 上下文丢失（Context loss） | “忘了约束” | 长周期轮次丢失早期事实 |
+| 工具误用（Tool misuse） | “工具错 / 参数错” | 调用形式有效，实际使用错误 |
+| 成功幻觉（Success hallucination） | “伪造完成” | 收到 400 时声称成功，但状态未变 |
+| 范围蔓延（Scope creep） | “越界” | 智能体做得比要求更多 |
+| 指令遵循偏离（Instruction-following deviation） | “不服从” | 忽略系统提示词或用户约束 |
+| 子意图错误（Sub-intention errors） | “计划缺陷” | 执行计划时遗漏、冗余或乱序 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Cemri et al., MASFT (arXiv:2503.13657)](https://arxiv.org/abs/2503.13657) 14 modes de défaillance, 3 catégories
-- [Microsoft, Taxonomy of Failure Mode in Agentic AI Systems](https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/microsoft/final/en-us/microsoft-brand/documents/Taxonomy-of-Failure-Mode-in-Agentic-AI-Systems-Whitepaper.pdf) registre des risques
-- [Arize Phoenix](https://docs.arize.com/phoenix) Clustering à la dérive dans la pratique
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents) lorsque les modèles plus simples évitent complètement les modes
+- [Cemri 等，MASFT（arXiv:2503.13657）](https://arxiv.org/abs/2503.13657)14 种模式, 3 个类别
+- [Microsoft《智能体 AI 系统失效模式分类》（Taxonomy of Failure Mode in Agentic AI Systems）](https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/microsoft/final/en-us/microsoft-brand/documents/Taxonomy-of-Failure-Mode-in-Agentic-AI-Systems-Whitepaper.pdf): le référencement
+- [Arize Phoenix](https://docs.arize.com/phoenix): déménagement
+- [Anthropic《构建有效的智能体》（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents): quand est-ce que le mode plus simple est possible de l'utiliser complètement éviter le mode défaillant
