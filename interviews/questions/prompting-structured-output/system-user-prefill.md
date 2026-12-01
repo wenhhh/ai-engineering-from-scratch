@@ -1,6 +1,6 @@
 ---
 id: system-user-prefill
-title: The three parts of a chat call and the prefill trick
+title: 聊天接口调用的三部分构成与预填充技巧
 card: prompting-structured-output
 kind: concept
 level: 1
@@ -16,49 +16,49 @@ related: [prompting-structured-output/json-mode-is-not-a-schema]
 updated: 2026-11-03
 ---
 
-Walk me through the three parts of a chat API call and what each one is for. Then tell me how you would get a model to return a JSON object with no preamble, without a structured output API.
+请完整拆解一次聊天接口调用中的三个组成部分及其各自职责。然后说明：在不使用结构化输出接口的情况下，如何让模型直接返回不带任何前置废话的 JSON 对象。
 
 ## Short answer
 
-The system message sets identity, rules and output constraints and persists across turns. The user message carries the task and changes every turn. The assistant prefill starts the model's reply for it, so a prefill of an opening brace makes the model continue as JSON with no preamble, on the providers that accept a partial assistant turn.
+系统消息负责设定身份、行为规则和输出约束，并在多轮对话中保持不变。用户消息承载具体任务，每轮都会变化。助手预填充（Assistant prefill）则由你替模型写出回复的开头字符，因此在支持半截助手消息的供应商上，预填充一个左花括号就能让模型紧接着输出 JSON 而没有任何前置废话。
 
 ## Full answer
 
-### The three parts
+### 三个组成部分
 
-| Part | Role | Lifetime |
+| 部分 | 作用 | 生命周期 |
 |---|---|---|
-| System message | identity, behavioral rules, output rules; the model treats it as the highest-priority context | persists across turns |
-| User message | the task or the question | changes every turn |
-| Assistant prefill | the first characters of the reply, written by you | one turn |
+| 系统消息（System） | 设定身份、行为规则与输出规范；模型将其视为最高优先级上下文 | 跨轮次持续保留 |
+| 用户消息（User） | 具体任务或提问内容 | 每轮都会变化 |
+| 助手预填充（Assistant prefill） | 由调用方预先写下的回复前几个字符 | 仅作用于当前轮 |
 
-Without a system message, the user message is under-constrained and the model fills the gaps with guesses.
+缺少系统消息时，用户消息的约束往往不够充分，模型只能靠猜测去填补空白。
 
-### The prefill
+### 预填充技巧
 
-Send a final message with the assistant role and the content `{`. The model continues from there, so the reply is the rest of the object, and your code puts the brace back in front. No preamble, no code fence. Where the provider does not accept a partial assistant turn, use its structured output mode instead.
+在消息列表末尾加上一条角色为 assistant、内容为 `{` 的消息。模型会紧接着这个字符继续往下续写，返回对象的剩余部分，你的代码只需在解析前把开头的花括号拼回去即可，既没有前置寒暄也没有代码块围栏。如果目标供应商不支持传入未完结的助手轮次，则改用其结构化输出模式。
 
-### Write the instruction, not the wish
+### 写清指令，而非许愿
 
-The lesson's rules for a clear instruction: name the format, the length, the audience, what to include and what to exclude, and give one example of the output. Three kinds of constraint work: negative ones that remove regions of the output space, positive ones that guarantee a structure in every reply, and conditional ones that handle edge cases.
+课程给出了编写清晰指令的原则：明确指定输出格式、长度、受众、必须包含什么与必须排除什么，并给出一个输出示例。有三类约束行之有效：排除输出空间中不需要区域的负向约束、确保每次回复都满足固定结构的正向约束，以及处理边界情况的条件约束。
 
-### Do not over-constrain
+### 不要过度约束
 
-A system prompt of 2,000 words of rules leaves the model less room for the task. The lesson keeps most system prompts under 500 tokens, and checks them for contradictions, because when two rules conflict the model picks one at random.
+把 2,000 词的规则全塞进系统提示词，只会挤压模型留给实际任务的容量。课程建议将大多数任务的系统提示词控制在 500 词元以内，并仔细排查互相冲突的规则，因为两条规则打架时模型会随机挑选一条遵守。
 
 ## Follow-ups
 
-- **Level 1:** Why does the system message come first? Expected: the model gives it the highest priority, and it stays constant while user turns change.
-- **Level 2:** What does the prefill save compared with an instruction to respond in JSON? Expected: the preamble and the code fence; the reply starts inside the object, so the parser sees JSON from the first character.
-- **Level 2:** Your system prompt has grown to 2,000 words of rules. What does the lesson say? Expected: over-constraining; the model spends its capacity on the rules instead of the task, and most tasks want a system prompt under 500 tokens.
-- **Level 3:** How do you write one prompt that behaves the same on several providers? Expected: plain English, an explicit format, XML style delimiters, the instructions at the start and the end, temperature zero while testing, and two or three examples.
+- **Level 1:** 为什么要把系统消息放在最前面？ Expected: 模型赋予它最高优先级，而且在用户轮次不断变化时它保持稳定不变。
+- **Level 2:** 相比只在提示词里要求返回 JSON，预填充省掉了什么？ Expected: 省掉了前置废话和代码块围栏；回复从对象内部开始，解析器从第一个字符起拿到的就是 JSON。
+- **Level 2:** 如果系统提示词膨胀到 2,000 词的规则，课程怎么评价？ Expected: 属于过度约束；模型会把注意力消耗在规则上而非任务本身，大多数任务更适合把系统提示词控制在 500 词元以内。
+- **Level 3:** 如何写一份在多个供应商模型上表现一致的提示词？ Expected: 使用直白清晰的语言、显式指定格式、使用 XML 风格分隔符、把关键指令放在开头和结尾、测试时将温度设为零，并附上两到三个示例。
 
 ## Wrong answers
 
-- "The system message is just the first user message." It is processed with a higher priority and persists while user turns change.
-- "A prefill works on every provider." Only some accept a partial assistant turn; elsewhere use the structured output mode.
-- "More rules in the system prompt means more control." Past a point the model spends its capacity on the rules; the lesson keeps most system prompts under 500 tokens.
+- "系统消息只不过是第一条用户消息。" 模型会以更高优先级处理系统消息，且它在多轮用户对话中始终保持不变。
+- "所有供应商都支持助手预填充。" 只有部分供应商接受未完结的助手轮次；不支持的平台应改用结构化输出模式。
+- "系统提示词里的规则越多，控制力越强。" 超过一定限度后模型会把容量耗费在规则上；课程建议大多数系统提示词不超过 500 词元。
 
 ## Taught in
 
-The lesson [prompt engineering](../../../phases/11-llm-engineering/01-prompt-engineering/) gives the anatomy of a call, the prefill and the rules for clear instructions.
+课程[提示词工程](../../../phases/11-llm-engineering/01-prompt-engineering/)讲解了聊天调用的三段结构、预填充技巧以及清晰指令的编写规则。

@@ -1,6 +1,6 @@
 ---
 id: schema-valid-value-wrong
-title: Zero validation errors and wrong invoice totals
+title: 零校验错误但发票总额依然算错
 card: prompting-structured-output
 kind: debug
 level: 3
@@ -16,52 +16,52 @@ related: [prompting-structured-output/json-mode-is-not-a-schema, prompting-struc
 updated: 2026-11-03
 ---
 
-An extraction pipeline with strict schema enforcement has reported zero validation errors for a month. A finance review finds that a share of the extracted invoice totals do not match the source documents, and that a status field often holds a value that is allowed by the enum and wrong for the document. The engineers say the schema guarantees correctness. What do you tell them, and what do you build?
+一条启用了严格模式强制校验的提取流水线，连续一个月零校验报错。但财务复核发现，相当一部分提取出的发票总额与原始单据不符，而且状态字段经常填着一个「枚举允许、但对当前单据而言错误」的值。研发工程师认为只要模式通过就代表结果正确。你该如何向他们解释，又要搭建什么来解决问题？
 
 ## Short answer
 
-Schema enforcement guarantees shape, not truth. A total with the right type and the wrong number passes every format check, and an enum member can be allowed and still be the wrong one. Build a semantic eval: a labeled set of documents with gold records, exact match and field-level accuracy per field, plus a confidence signal from repeated extraction or token probabilities that sends low-confidence fields to human review.
+模式强制约束只保证结构形状正确，不保证事实真值。一个类型正确但数字错误的总金额能通过所有格式检查，枚举成员也可能合法却与业务事实相悖。需要搭建语义评估与复核机制：准备一套带黄金标准记录的标注文档集来统计整条完全匹配率与逐字段准确率，并利用重复提取的一致性或词元概率生成置信度信号，把低置信度字段送交人工复核。
 
 ## Full answer
 
-### The failures a schema cannot see
+### 模式看不见的失败类型
 
-The structured outputs lesson lists them even with enforcement on:
+结构化输出课程列举了即使开启强制约束依然会出现的错误：
 
-| Failure | Example | Why the schema passes it |
+| 失败类型 | 示例 | 模式为何放行 |
 |---|---|---|
-| Invented value | the text says one amount and the record holds another | right type, wrong content |
-| Enum confusion | the model picks an allowed member that does not fit the document | the member is in the set |
-| Array length | too many or too few line items | not every provider enforces the item bounds at decode time |
-| Optional omission | a field left out when it was inconvenient | optional means allowed to be absent |
+| 编造取值 | 原文写着一个金额，记录里填了另一个 | 类型合法，内容错误 |
+| 枚举混淆 | 模型选了枚举里允许但不符合单据的成员 | 该成员确实在集合内 |
+| 数组长度偏差 | 明细项过多或过少 | 并非所有供应商都在解码阶段强制检查数组长度边界 |
+| 可选字段遗漏 | 模型在不便填写时直接省略该字段 | 可选本身就意味着允许缺席 |
 
-The constrained decoding lesson adds two causes that make the values worse: a grammar too strict for missing data, which pushes the model to invent, and a decision field placed before the reasoning.
+约束解码课程还补充了两个导致取值变差的根因：对缺失数据使用了过严的语法（逼着模型编造），以及把决策字段放在了推理字段之前。
 
-### What to build
+### 需要搭建的防线
 
-1. **A labeled set.** The lesson's exercise uses 50 documents with hand-labeled records. Label real invoices, including the hard cases.
-2. **Field-level metrics.** Exact match on the record, accuracy per field, and type compliance as a sanity row that should sit near 100 percent.
-3. **A confidence per field.** Run the extraction three times and measure agreement, or read the token probabilities, and flag the fields that disagree.
-4. **A review queue.** Low-confidence records go to a human before they reach accounting.
-5. **Schema repairs.** Put a reasoning field ahead of the status, give enum members descriptions that make their meaning explicit, and add a null or an "other" member if the source has cases that none of the members fit.
+1. **带标注数据集。** 课程练习使用了 50 份手工标注标准记录的文档。用真实发票建集，包含各种疑难边缘单据。
+2. **逐字段评估指标。** 统计整条记录的完全匹配率、每个字段的准确率，并将类型合规率作为接近 100% 的基础健康基线。
+3. **逐字段置信度。** 对同一文档跑三次提取统计一致率，或读取词元概率，对出现分歧的字段打标。
+4. **人工复核队列。** 低置信度记录在进入财务系统前先交给人工处理。
+5. **模式结构修复。** 在状态字段之前加入推理字段，为每个枚举成员编写清晰说明，并在原文可能超出预设类别时增加 null 或「other」选项。
 
-### Why size does not fix it
+### 为什么单纯换大模型无法根治
 
-The structured output lesson notes that grammar enforcement lets a small model beat a much larger one on structured tasks, because the format is decoupled from the model size. The values are not. Only a labeled eval tells you how often they are right.
+结构化输出课程指出，语法强制约束能让小模型在结构化任务上胜过更大的模型，因为格式合规性与模型参数规模已经解耦。但字段取值的准确性并未解耦，只有基于标注集的语义评估才能告诉你准确率到底有多高。
 
 ## Follow-ups
 
-- **Level 3:** Which failure can a schema never see? Expected: a value with the right type and the wrong content, such as a total copied from the wrong line.
-- **Level 3:** How do you get a confidence per field without a new model? Expected: run the extraction three times and measure agreement, or read token probabilities, and flag fields that disagree for review.
-- **Level 4:** The status enum has a member the model keeps picking wrongly. What are the candidate fixes? Expected: describe the members so their meaning is explicit, put a reasoning field before the status, and check whether the source has cases no member fits, which calls for a null or an "other" member.
-- **Level 4:** What does the finished eval report look like? Expected: schema compliance near 100 percent as a sanity row, then exact match and field-level accuracy per field on the labeled set, with the hardest fields named.
+- **Level 3:** 哪类错误是模式校验永远发现不了的？ Expected: 类型完全合法但内容错误的字段值，例如从错误行抄来的总金额。
+- **Level 3:** 在不引入新模型的前提下，如何获得逐字段置信度？ Expected: 将提取流程运行三次并统计一致率，或者读取词元概率，然后把存在分歧的字段标记送审。
+- **Level 4:** 模型总是把状态枚举里的某个成员选错，有哪些候选修复手段？ Expected: 为各枚举成员补全明确含义描述、在状态字段前放置推理字段，并检查原文是否存在现有成员都不适用的情况以决定是否补充 null 或「other」成员。
+- **Level 4:** 一份完整的语义评估报告应该包含哪些内容？ Expected: 以接近 100% 的模式合规率作为基础基线，随后展示标注集上的整条完全匹配率和各字段准确率，并点名准确率最低的困难字段。
 
 ## Wrong answers
 
-- "Zero validation errors means zero extraction errors." Validation checks shape; the review found value errors that no shape check can see.
-- "Switch to a bigger model and the values will be right." Size changes the error rate, not the blind spot; without a labeled eval you cannot tell by how much.
-- "Add a tighter pattern to the total field." A tighter grammar does not make the number true; a grammar too strict even pushes the model to invent one.
+- "零校验错误就等于零提取错误。" 校验只查结构形状；财务复核发现的是任何形状检查都看不到的取值错误。
+- "换一个更大的模型，数值自然就对了。" 模型大小只能改变出错概率，消除不了盲区；没有标注评估集你甚至不知道改善了多少。
+- "给总金额字段加上更严格的正则模式。" 更严的语法不会让数字变真，过严的语法反而会逼着模型编造一个合规数字。
 
 ## Taught in
 
-The lesson [structured outputs](../../../phases/11-llm-engineering/03-structured-outputs/) lists the failures that survive a schema and sets the labeled extraction eval, the lesson [constrained decoding](../../../phases/05-nlp-foundations-to-advanced/20-structured-outputs-constrained-decoding/) covers the strict grammar and field order causes, and the lesson [structured output](../../../phases/13-tools-and-protocols/04-structured-output/) separates format reliability from model size.
+课程[结构化输出](../../../phases/11-llm-engineering/03-structured-outputs/)列出了模式无法拦截的失败类型并设立了标注提取评估，课程[约束解码](../../../phases/05-nlp-foundations-to-advanced/20-structured-outputs-constrained-decoding/)分析了过严语法与字段顺序诱因，课程[结构化输出（工具与协议）](../../../phases/13-tools-and-protocols/04-structured-output/)区分了格式可靠性与模型规模。

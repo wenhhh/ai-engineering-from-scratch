@@ -1,6 +1,6 @@
 ---
 id: self-consistency-at-temperature-zero
-title: Five votes, one path, five times the bill
+title: 五次投票同路径，账单翻五倍的故障排查
 card: prompting-structured-output
 kind: debug
 level: 2
@@ -16,43 +16,43 @@ related: [prompting-structured-output/cot-when-it-hurts, prompting-structured-ou
 updated: 2026-11-03
 ---
 
-A math assistant samples five reasoning paths per question and takes a majority vote. Accuracy did not move compared with a single path, and the bill is five times higher. The team set the temperature to zero for reproducibility. What happened, and what else do you check before you keep the voting?
+一个数学助手对每道题采样五条推理路径再做多数投票。结果准确率相比单条路径毫无提升，账单却翻了五倍。团队为了可复现性把温度（temperature）设成了零。究竟发生了什么，在保留投票机制前你还要检查哪些条件？
 
 ## Short answer
 
-At temperature zero the samples should be identical, and only a nondeterministic serving stack makes them differ a little, so the five paths are close to one path counted five times and the vote changes almost nothing. The lesson samples at 0.7 so the paths differ enough for their errors to cancel. Then check that the final answer comes out in a fixed format, because without a line such as "The answer is" followed by the number the votes cannot be compared, and check that the single-path accuracy sits in the range where a vote helps, about 60 to 85 percent.
+在温度为零时，各次采样的输出本应完全相同，只有服务栈的非确定性才会带来微小差异，因此五条路径几乎等同于把同一条路径数五遍，投票毫无效果。课程以 0.7 的温度采样，使不同路径产生足够差异从而让独立错误相互抵消。此外还要检查最终答案是否以固定格式输出（没有类似「The answer is」后跟数字的结尾行就无法比对投票），以及单条路径的准确率是否处于投票能起作用的区间，即大约 60% 到 85%。
 
 ## Full answer
 
-### What the vote needs
+### 投票需要什么条件
 
-Self-consistency works because a single chain can contain a reasoning error while independent chains rarely make the same one. Independence comes from sampling. The lesson's solver runs the same prompt N times at temperature 0.7, extracts the final number from each, and takes the most common one. The vote share is the confidence.
+自一致性（Self-consistency）之所以有效，是因为单条推理链可能犯偶发错误，但相互独立的推理链很少犯完全相同的错误。独立性来自随机采样。课程中的求解器在温度 0.7 下把同一提示词运行 N 次，从每次输出中提取最终数字，然后取出现次数最多的答案。得票占比就是置信度。
 
-### Where the lift is
+### 收益发生在哪里
 
-In the original experiments on a 540B model, the vote moved the grade-school math score from 56.5 percent for one chain to 74.4 percent with 40 samples. On a model that already scores 97 percent, the vote adds about one point. The technique pays most when single-chain accuracy is between 60 and 85 percent: errors are frequent but not systematic.
+在早期针对 540B 模型的实验中，投票将小学数学分数从单条思维链的 56.5% 提升到 40 次采样的 74.4%。而对于单链本身就能拿到 97% 的模型，投票大约只能再增加一个百分点。该技术最划算的区间是单链准确率在 60% 到 85% 之间：此时错误经常发生，但并非系统性错误。
 
-### How many samples
+### 需要采样多少次
 
-Five samples capture most of the benefit. Three is the minimum for a meaningful vote. Beyond ten the returns diminish, and every sample is a full call. Reasoning models do their own internal sampling, so the vote adds little there.
+五次采样就能拿到绝大部分收益，三次是有意义投票的下限。超过十次之后边际收益递减，且每次采样都是一整次完整调用。推理模型会在内部自行完成采样搜索，因此外部再做投票提升甚微。
 
-### The format constraint
+### 输出格式约束
 
-The system prompt asks for the final answer on the last line in a fixed form. Without it the extractor has nothing to compare, and a vote over free text is noise.
+系统提示词必须在最后一行要求以固定格式给出最终答案。缺少这一约束时，提取器无从比对，对自由文本做投票只会得到噪声。
 
 ## Follow-ups
 
-- **Level 2:** Why 0.7 and not something much higher? Expected: enough randomness for diverse paths and not so much that the model produces gibberish.
-- **Level 2:** How are the five answers compared? Expected: the prompt forces a final line in a fixed form and the code extracts the number from it; without that, the vote has nothing to count.
-- **Level 3:** When is the vote worth five times the cost? Expected: when single-chain accuracy is in the 60 to 85 percent range; on a model at 97 percent the lift is about one point.
-- **Level 3:** How does the lesson turn the vote into a decision? Expected: the vote share is a confidence; with 4 of 5 in agreement, a confidence of 0.8, and a match with the deterministic answer, accept, otherwise escalate to a tree search.
+- **Level 2:** 为什么温度选 0.7，而不是设得高得多？ Expected: 既能提供足够的多样性让路径分化，又不至于高到让模型输出胡言乱语。
+- **Level 2:** 五个输出答案是如何比对统计的？ Expected: 提示词要求最后一行采用固定格式，代码从中提取数字；缺少固定格式，投票就无从统计。
+- **Level 3:** 什么时候投票值得付出五倍成本？ Expected: 当单链准确率落在 60% 到 85% 区间时；在已经达到 97% 的模型上，提升只有大约一个百分点。
+- **Level 3:** 课程如何把投票结果转化为最终决策？ Expected: 将得票率作为置信度；当 5 票中有 4 票一致（置信度 0.8）且与确定性路径答案吻合时直接采纳，否则升级到树搜索。
 
 ## Wrong answers
 
-- "Temperature zero makes the vote more reliable." It makes the samples the same or nearly the same, so there is no real vote.
-- "Use forty samples like the paper." Five captures most of the benefit and more than ten shows diminishing returns; forty multiplies the cost for little gain.
-- "Voting fixes a systematic error." If most paths make the same mistake, the majority is wrong with high confidence; the vote cancels independent errors only.
+- "温度为零能让投票更稳定。" 温度为零会让所有采样几乎一模一样，根本形不成真正的投票。
+- "像论文那样采样四十次。" 五次就已经拿走大部分收益，超过十次收益明显递减；四十次只会成倍放大费用却几乎没有额外收获。
+- "投票能修复系统性错误。" 如果大多数路径都犯同一个错，多数派反而会以极高置信度给出错误答案；投票只能抵消相互独立的偶发错误。
 
 ## Taught in
 
-The lesson [few-shot and chain-of-thought](../../../phases/11-llm-engineering/02-few-shot-cot/) builds the self-consistency solver, sets the temperature and the format constraint, and gives the sample counts.
+课程[少样本与思维链](../../../phases/11-llm-engineering/02-few-shot-cot/)构建了自一致性求解器，设定了温度与格式约束，并给出了采样次数规律。
