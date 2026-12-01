@@ -1,100 +1,100 @@
 # Evidence: cheatsheets/ml-model-comparison.md
 
-Abbreviations: P2 = phases/02-ml-fundamentals. LR = P2/02-linear-regression, LG = P2/03-logistic-regression, DT = P2/04-decision-trees, SV = P2/05-support-vector-machines, KN = P2/06-knn-and-distances, NB = P2/14-naive-bayes. d = docs/en.md. Code files: LRc = LR/code/linear_regression.py, DTc = DT/code/trees.py, SVc = SV/code/svm.py, KNc = KN/code/knn.py, NBc = NB/code/naive_bayes.py.
+缩写: P2 = phases/02-ml-fundamentals. LR = P2/02-linear-regression, LG = P2/03-logistic-regression, DT = P2/04-decision-trees, SV = P2/05-support-vector-machines, KN = P2/06-knn-and-distances, NB = P2/14-naive-bayes. d = docs/en.md. Code files: LRc = LR/code/linear_regression.py, DTc = DT/code/trees.py, SVc = SV/code/svm.py, KNc = KN/code/knn.py, NBc = NB/code/naive_bayes.py.
 
-## Models side by side (defaults)
-- Linear regression, gradient descent, hyperplane, normal equation O(n^3): LR/d:62, 105, 115
-- Logistic regression, binary cross-entropy, linear boundary at 0.5: LG/d:73, 77, 123
-- Decision tree, Gini impurity, rectangular regions, greedy, high variance: DT/d:29, 49, 89, 135
-- Random forest, bagging, majority vote or average: DT/d:147, 155
-- SVM, hinge loss, maximum margin, only support vectors stored: SV/d:84, 117, 382
-- KNN lazy, no training, O(n · d) per query, stores training set: KN/d:198-204
-- Naive Bayes, count frequencies, linear, matrix multiply: NB/d:191, 197, 200
+## 模型横向对比 (defaults)
+- 线性回归采用梯度下降与超平面，正规方程为 O(n^3): LR/d:62, 105, 115
+- 逻辑回归采用二元交叉熵，p = 0.5 处线性边界: LG/d:73, 77, 123
+- 决策树用基尼不纯度贪心划分出矩形区域且高方差: DT/d:29, 49, 89, 135
+- 随机森林采用 Bagging 多数投票或平均: DT/d:147, 155
+- SVM 用合页损失与最大间隔，仅存储支持向量: SV/d:84, 117, 382
+- KNN 惰性学习无训练，单次查询 O(n · d) 且存全量数据: KN/d:198-204
+- 朴素贝叶斯统计频次，线性边界一次矩阵乘: NB/d:191, 197, 200
 
-## Scaling and best data (defaults)
-- Linear regression: standardize features, baseline for every regression task: LR/d:23, 117
-- Trees: mixed types without preprocessing, small datasets < 10k rows: DT/d:21, 182
-- SVM: always scale, small data and high-dim sparse: SV/d:231-232, 341
-- KNN: requires scaling, works up to about 20-50 features: KN/d:163, 305
-- Multinomial NB: no scaling, text, small training sets: NB/d:23, 412
-- Gaussian NB: no scaling, continuous bell-curve features: NB/d:123, 129, 412
+## 特征缩放与最佳适用数据 (defaults)
+- 线性回归需标准化特征，适用于所有回归任务基线: LR/d:23, 117
+- 树模型无需预处理即可处理混合类型与 < 10k 行小数据: DT/d:21, 182
+- SVM 始终需要缩放，适合小数据与高维稀疏数据: SV/d:231-232, 341
+- KNN 需要缩放，适合约 20-50 维以内小数据: KN/d:163, 305
+- 多项式朴素贝叶斯无需缩放，适合小样本文本: NB/d:23, 412
+- 高斯朴素贝叶斯无需缩放，适合钟形连续特征: NB/d:123, 129, 412
 
-## Use each model when (tips)
-- linear regression baseline: LR/d:23
-- logistic regression yes-or-no with probabilities, linear boundary: LG/d:3, 21, 123
-- random forest, almost no hyperparameter tuning, trees default for flat tables: DT/d:188, 435
-- SVM small data, TF-IDF sparse: SV/d:231-232
-- KNN when data changes often, zero training time: KN/d:209-211
-- TF-IDF + MultinomialNB, fewer than 10,000 samples: NB/d:372
-- BernoulliNB short text, binary=True in CountVectorizer: NB/d:376, 388
+## 各模型选用时机 (tips)
+- 线性回归作为回归任务基线: LR/d:23
+- 逻辑回归提供带概率的线性二分类决策: LG/d:3, 21, 123
+- 随机森林几乎无需调参，表格数据首选: DT/d:188, 435
+- SVM 适合小数据与 TF-IDF 稀疏文本: SV/d:231-232
+- 数据频繁变化且要求零训练时间时用 KNN: KN/d:209-211
+- 样本少于 10,000 用 TF-IDF + MultinomialNB: NB/d:372
+- 短文本用 BernoulliNB 与 CountVectorizer binary=True: NB/d:376, 388
 
-## Losses and formulas (concepts)
-- MSE and gradient 2/n: LR/d:52-53, 79-82
-- R squared, 1.0 perfect, 0.0 the mean: LR/d:135-143
-- Sigmoid, 0.5 at z = 0: LG/d:47-54
-- Binary cross-entropy and gradient (p - y) x: LG/d:79-80, 95-98
-- Gini, 6 cats 4 dogs 0.48: DT/d:51-60
-- Hinge, zero beyond margin: SV/d:117
-- RBF kernel, near 1 for close points: SV/d:184, 188
-- Multinomial NB smoothing, log space: NB/d:115-116, 178-181
+## 损失函数与核心公式 (concepts)
+- MSE 及其 2/n 梯度公式: LR/d:52-53, 79-82
+- R 方取值 1.0 为完美、0.0 等于均值: LR/d:135-143
+- Sigmoid 在 z = 0 处等于 0.5: LG/d:47-54
+- 二元交叉熵及其梯度 (p - y) x: LG/d:79-80, 95-98
+- 基尼系数 6 猫 4 狗示例 0.48: DT/d:51-60
+- 合页损失在间隔外为零: SV/d:117
+- RBF 核对相近点接近 1: SV/d:184, 188
+- 多项式朴素贝叶斯平滑与对数空间: NB/d:115-116, 178-181
 
-## Scale, then fit (annotated-code)
-- Pipeline, StandardScaler, SVC(kernel="rbf", C=1.0, gamma="scale"): SV/d:331-334
-- clf.fit, clf.score, n_support_: SV/d:335-337
-- LinearSVC(C=1.0, max_iter=10000), primal for large data: SV/d:343, 350
+## 先缩放再拟合 (annotated-code)
+- Pipeline、StandardScaler 与 SVC(kernel="rbf", C=1.0, gamma="scale"): SV/d:331-334
+- clf.fit、clf.score 与 n_support_: SV/d:335-337
+- 大数据集用 LinearSVC(C=1.0, max_iter=10000) 原始形式: SV/d:343, 350
 - KNeighborsClassifier(n_neighbors=5, metric="euclidean"): KN/d:330
-- MultinomialNB(alpha=1.0), mnb.fit(X_train_counts, y_train): NB/d:334-335
-- MultinomialNB no scaling: NB/d:412
+- MultinomialNB(alpha=1.0) 与 mnb.fit(X_train_counts, y_train): NB/d:334-335
+- MultinomialNB 无需缩放: NB/d:412
 
-## Grow a random forest (flow)
-1. bootstrap with replacement, about 63%: DT/d:155
-2. out-of-bag rows for validation: DT/d:155
-3. sqrt(n_features) for classification: DT/d:157
-4. highest information gain: DT/d:89, 99
-5. pure node or pre-pruning limit: DT/d:246
-6. n_trees default 100: DTc:226
-7. majority vote or average: DT/d:147
+## 构建随机森林 (flow)
+1. 有放回自助采样约 63% 样本: DT/d:155
+2. 袋外样本用于验证: DT/d:155
+3. 分类分裂随机选 sqrt(n_features) 特征: DT/d:157
+4. 按最大信息增益分裂: DT/d:89, 99
+5. 纯叶节点或预剪枝限值停止: DT/d:246
+6. n_trees 默认值 100: DTc:226
+7. 多数投票或求平均: DT/d:147
 
-## Knobs that trade bias and variance (command-table)
-- Large C narrow margin, overfits: SV/d:104
-- Small C wide margin, underfits: SV/d:105
-- K = 1 zero training error, high variance: KN/d:59
-- K = N majority class, maximum bias: KN/d:62
-- max depth pre-pruning: DT/d:109-110
-- NB alpha higher stronger smoothing: NB/d:163
-- Ridge lambda higher smaller weights: LR/d:154
-- SVR epsilon wider tube fewer support vectors: SV/d:216
+## 权衡偏差与方差的旋钮 (command-table)
+- 大 C 窄间隔易过拟合: SV/d:104
+- 小 C 宽间隔易欠拟合: SV/d:105
+- K = 1 训练零误差高方差: KN/d:59
+- K = N 预测多数类最大偏差: KN/d:62
+- 最大深度预剪枝: DT/d:109-110
+- 朴素贝叶斯 alpha 越大平滑越强: NB/d:163
+- 岭回归 lambda 越大权重越小: LR/d:154
+- SVR epsilon 越宽支持向量越少: SV/d:216
 
-## Defaults in the lesson code (defaults)
+## 课程代码默认值 (defaults)
 - max_depth=None, min_samples_split=2, criterion="gini": DTc:76-77
-- pure leaves without stopping: DT/d:107
-- Gini vs entropy nearly identical: DTc:574, 636
-- n_trees=100, max_features="sqrt": DTc:226-227, n_estimators=100: DT/d:429
-- regression n_features/3: DT/d:157
-- k=5: KNc:50, sqrt(N) and odd K: KN/d:64
+- 无停止条件时生长至纯叶节点: DT/d:107
+- 基尼与熵分裂效果几乎相同: DTc:574, 636
+- n_trees=100, max_features="sqrt" 与 n_estimators=100: DTc:226-227, DT/d:429
+- 回归任务使用 n_features/3: DT/d:157
+- k=5 与按 sqrt(N) 取奇数 K: KNc:50, KN/d:64
 - rbf_kernel gamma=0.5, polynomial_kernel degree=3: SVc:29, 33
-- var_smoothing=1e-9: NBc:49, zero variance smoothing: NB/d:408
+- var_smoothing=1e-9 防止零方差除零: NBc:49, NB/d:408
 
-## Failures and fixes (troubleshooting)
-- logistic on circles, linear boundary, polynomial features: LG/d:123, 509
-- SVM unscaled features: SV/d:341
-- SVC O(n^2) to O(n^3), LinearSVC: SV/d:343
-- KNN curse of dimensionality, PCA/UMAP first: KN/d:163
-- single tree high variance, forests: DT/d:135
-- MDI bias, permutation importance: DT/d:171-173
-- zero probability, Laplace smoothing alpha 1: NB/d:153-161
-- negative values, GaussianNB or shift: NB/d:406
+## 常见失效与修复 (troubleshooting)
+- 逻辑回归环形边界失败需多项式特征: LG/d:123, 509
+- SVM 未缩放特征失真: SV/d:341
+- SVC O(n^2) 至 O(n^3) 改用 LinearSVC: SV/d:343
+- KNN 维度灾难先做 PCA/UMAP: KN/d:163
+- 单棵树高方差改用随机森林: DT/d:135
+- MDI 偏向高基数特征改用置换重要性: DT/d:171-173
+- 零概率问题用 alpha 1 拉普拉斯平滑: NB/d:153-161
+- 负值特征改用 GaussianNB 或平移: NB/d:406
 
-## Questions (qa)
-- MSE non-convex with sigmoid, BCE convex: LG/d:77, 89
-- ranking over calibration: NB/d:56, 62
-- averaging decorrelated trees: DT/d:159
-- support vectors only, hinge zero outside margin: SV/d:117, 146
-- start with NB, switch to LR: NB/d:207
-- normal equation small, gradient descent large: LR/d:105
-- CalibratedClassifierCV cv=5: NB/d:392-397
+## 常见问题 (qa)
+- MSE 配合 Sigmoid 非凸而 BCE 为凸: LG/d:77, 89
+- 分类依赖排序而非绝对校准概率: NB/d:56, 62
+- 平均去相关树降低方差: DT/d:159
+- 间隔外样本合页损失为零故仅留支持向量: SV/d:117, 146
+- 先用 NB 起步再切换 LR: NB/d:207
+- 小数据用正规方程、大数据用梯度下降: LR/d:105
+- 使用 CalibratedClassifierCV cv=5 校准概率: NB/d:392-397
 
-## From-scratch classes (task-table)
+## 从零实现类与函数 (task-table)
 - LinearRegressionNormal(): LRc:68
 - gini_impurity(labels): DTc:5
 - rbf_kernel(x, z, gamma=0.5): SVc:33

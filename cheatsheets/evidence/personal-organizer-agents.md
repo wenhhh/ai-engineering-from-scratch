@@ -1,95 +1,95 @@
 # Evidence: cheatsheets/personal-organizer-agents.md
 
-Abbreviations. BP = projects/bookmark-path-organizer. CF = projects/calendar-focus-planner. DF = projects/download-folder-sort-desk. FN = projects/field-notes-map-builder. CR = projects/catalog-record-linker.
+缩写: BP = projects/bookmark-path-organizer. CF = projects/calendar-focus-planner. DF = projects/download-folder-sort-desk. FN = projects/field-notes-map-builder. CR = projects/catalog-record-linker.
 
-## Front matter
-- id, title, sources: cheatsheets/topics.yaml:1558-1566
+## 元数据头
+- id、title 与 sources: cheatsheets/topics.yaml:1558-1566
 
-## Node projects side by side (comparison)
-- Builds: BP/README.md:5, CF/README.md:5, FN/README.md:5
-- Input: BP/solution/cli.ts:26-28, CF/solution/cli.ts:8,11, FN/solution/cli.ts:26-27
-- Outputs: BP/solution/cli.ts:30,36,37. CF/solution/cli.ts:19-21. FN/solution/cli.ts:30-32
-- Review file: BP/README.md:16, BP/solution/cli.ts:11,29. CF/solution/cli.ts:11 (no review argument). FN/solution/cli.ts:11,28, FN/solution/main.ts:201 (group-review.json download)
-- Never does: BP/README.md:48. CF/README.md:45. FN/README.md:48
+## Node 项目横向对比 (comparison)
+- 构建产物对比: BP/README.md:5, CF/README.md:5, FN/README.md:5
+- 输入参数对比: BP/solution/cli.ts:26-28, CF/solution/cli.ts:8,11, FN/solution/cli.ts:26-27
+- 输出文件对比: BP/solution/cli.ts:30,36,37. CF/solution/cli.ts:19-21. FN/solution/cli.ts:30-32
+- 审阅文件对比（CF 无审阅参数，FN 下载 group-review.json）: BP/README.md:16, BP/solution/cli.ts:11,29. CF/solution/cli.ts:11. FN/solution/cli.ts:11,28, FN/solution/main.ts:201
+- 严禁行为对比: BP/README.md:48. CF/README.md:45. FN/README.md:48
 
-## Python projects side by side (comparison)
-- Builds: DF/README.md:3, CR/README.md:3
-- Input: DF/README.md:31, DF/solution/cli.py:13,19. CR/README.md:31, CR/solution/cli.py:12-14
-- Outputs: DF/solution/cli.py:23-24,31. CR/solution/cli.py:22-23,31
-- Review file: DF/README.md:31, CR/README.md:31
-- Never does: DF/README.md:37. CR/README.md:37
+## Python 项目横向对比 (comparison)
+- 构建产物对比: DF/README.md:3, CR/README.md:3
+- 输入参数对比: DF/README.md:31, DF/solution/cli.py:13,19. CR/README.md:31, CR/solution/cli.py:12-14
+- 输出文件对比: DF/solution/cli.py:23-24,31. CR/solution/cli.py:22-23,31
+- 审阅文件对比: DF/README.md:31, CR/README.md:31
+- 严禁行为对比: DF/README.md:37. CR/README.md:37
 
-## Run the reference (command-table)
+## 运行参考实现 (command-table)
 - node cli.ts sample.json output: BP/README.md:13, FN/README.md:13
-- review as third argument: BP/README.md:16, BP/solution/cli.ts:13
-- node cli.ts sample.ics tasks.json 2026-10-14 output 10: CF/README.md:13, buffer argument CF/solution/cli.ts:8,11
+- 审阅文件作为第三个参数: BP/README.md:16, BP/solution/cli.ts:13
+- node cli.ts sample.ics tasks.json 2026-10-14 output 10 与缓冲参数: CF/README.md:13, CF/solution/cli.ts:8,11
 - python3 cli.py samples/input.json --output demo-output: DF/README.md:27, CR/README.md:27
 - --decisions decisions.json: DF/README.md:31, CR/README.md:31
 - --all --solution --strict: BP/README.md:45, CF/README.md:42, DF/README.md:25, CR/README.md:25, FN/README.md:45
 
-## Calendar planner steps (flow)
-- 09:00 to 17:00 UTC window: CF/solution/cli.ts:13, CF/README.md:45
-- UID, DTSTART, DTEND required: CF/solution/main.ts:46. Skip CANCELLED, TRANSPARENT: CF/solution/main.ts:51
-- buffer, merge overlaps, gaps: CF/solution/main.ts:75-93
-- sort by priority then id: CF/solution/main.ts:105
-- earliest gap long enough: CF/solution/main.ts:106-110
-- unscheduled reason: CF/solution/main.ts:107
-- exportCalendar to focus.ics: CF/solution/cli.ts:19, CF/README.md:5
+## 日历规划器步骤 (flow)
+- 09:00 至 17:00 UTC 工作窗口: CF/solution/cli.ts:13, CF/README.md:45
+- 校验 UID、DTSTART、DTEND 并跳过 CANCELLED 与 TRANSPARENT: CF/solution/main.ts:46, 51
+- 添加缓冲、合并重叠并列出空闲槽位: CF/solution/main.ts:75-93
+- 按优先级再按 id 排序: CF/solution/main.ts:105
+- 放入最早足够长的槽位: CF/solution/main.ts:106-110
+- 记录未排期任务与原因: CF/solution/main.ts:107
+- exportCalendar 导出至 focus.ics: CF/solution/cli.ts:19, CF/README.md:5
 
-## Download sort desk (architecture)
-- input.json folder, occupied: DF/solution/samples/input.json:2-5, DF/solution/cli.py:13,19
-- inventory() path, size, sha256: DF/solution/main.py:20-27
-- categorize() scores, evidence: DF/solution/main.py:51-55
-- plan_moves() destination, duplicate_groups: DF/solution/main.py:71-85
-- review_plan() fingerprint, approved: DF/solution/main.py:94-121
-- moves.json for a file manager: DF/solution/cli.py:23, DF/API.md:39
+## 下载整理台架构 (architecture)
+- input.json 中的 folder 与 occupied: DF/solution/samples/input.json:2-5, DF/solution/cli.py:13,19
+- inventory() 提取 path、size、sha256: DF/solution/main.py:20-27
+- categorize() 计算得分与证据: DF/solution/main.py:51-55
+- plan_moves() 生成目标路径与 duplicate_groups: DF/solution/main.py:71-85
+- review_plan() 校验指纹与 approved: DF/solution/main.py:94-121
+- 导出 moves.json 供文件管理器使用: DF/solution/cli.py:23, DF/API.md:39
 
-## Scoring rules (concepts)
-- title 3, notes 1: BP/solution/main.ts:107-109
-- fragment removed, query kept: BP/solution/main.ts:65,79, BP/README.md:48
-- extension 3, workshop/handout 1: DF/API.md:19
-- -2, -3 case-insensitive: DF/API.md:27
-- 0.8 title, 0.2 creator Jaccard: CR/API.md:19
-- distanceMeters, 6371008.8: FN/solution/main.ts:58-74, spherical earth FN/README.md:48
-- connected components: FN/solution/main.ts:86-97, FN/README.md:48
+## 评分与聚类规则 (concepts)
+- 标题加 3 分、备注加 1 分: BP/solution/main.ts:107-109
+- 去除片段保留查询字符串: BP/solution/main.ts:65,79, BP/README.md:48
+- 扩展名加 3 分、workshop/handout 加 1 分: DF/API.md:19
+- 冲突避让追加 -2、-3 且不区分大小写: DF/API.md:27
+- 标题 Jaccard 0.8 加创作者 0.2: CR/API.md:19
+- distanceMeters 采用球面半径 6371008.8: FN/solution/main.ts:58-74, FN/README.md:48
+- 半径内合并为连通分量: FN/solution/main.ts:86-97, FN/README.md:48
 
-## Defaults and limits (defaults)
-- buffer 10, range 0 to 120: CF/solution/cli.ts:11, CF/solution/main.ts:74
-- output focus-output: CF/solution/cli.ts:11
-- max 100 tasks, 5 to 480 minutes, priority 1 to 5: CF/solution/main.ts:97,100
-- threshold 0.25, finite in [0,1]: CR/API.md:16,19
-- folder nesting 32: BP/solution/main.ts:29
-- radius 0..1000000: FN/solution/main.ts:80-85
-- approved False: DF/solution/main.py:77
-- schema_version 1: DF/solution/main.py:80, CR/solution/main.py:145 (cli.py:23 writes both)
+## 默认值与上限 (defaults)
+- 缓冲默认 10 分钟，范围 0 至 120: CF/solution/cli.ts:11, CF/solution/main.ts:74
+- 默认输出目录 focus-output: CF/solution/cli.ts:11
+- 最大任务 100、时长 5 至 480 分钟、优先级 1 至 5: CF/solution/main.ts:97,100
+- threshold 0.25 位于 [0,1]: CR/API.md:16,19
+- 目录嵌套上限 32: BP/solution/main.ts:29
+- 半径范围 0..1000000: FN/solution/main.ts:80-85
+- approved 默认 False: DF/solution/main.py:77
+- schema_version 为 1: DF/solution/main.py:80, CR/solution/main.py:145
 
-## Error messages and fixes (troubleshooting)
+## 错误消息与修复 (troubleshooting)
 - Expand recurrence and timezone values...: CF/solution/main.ts:60
-- Event needs UID, DTSTART and DTEND, DURATION outside subset: CF/solution/main.ts:46, CF/README.md:45
+- Event needs UID, DTSTART and DTEND，不支持 DURATION: CF/solution/main.ts:46, CF/README.md:45
 - stale approval...: DF/solution/main.py:97-98
 - output must be outside the input folder: DF/solution/cli.py:15-16
-- Progress order must contain every current id exactly once: BP/solution/main.ts:140-150. Third argument optional: BP/solution/cli.ts:11,17-19
+- Progress order must contain every current id exactly once，第三个参数可选: BP/solution/main.ts:140-150, BP/solution/cli.ts:11,17-19
 - one-to-one match violated: CR/solution/main.py:87-88
 
-## Write a review file (task-table)
-- Split a map group, keep-separate: FN/solution/main.ts:134,141
-- Keep a map group, keep-group: FN/solution/main.ts:134
-- Save reading order, order and completed: BP/solution/main.ts:19-23
-- Approve file moves, approved array of source paths: DF/README.md:31
-- Accept a catalog pair, match and values: CR/API.md:27
-- Version a Node review, schemaVersion 1: FN/solution/main.ts:124, BP/solution/main.ts:142
+## 编写审阅文件 (task-table)
+- 拆分地图分组 keep-separate: FN/solution/main.ts:134,141
+- 保留地图分组 keep-group: FN/solution/main.ts:134
+- 保存阅读顺序 order 与 completed: BP/solution/main.ts:19-23
+- 批准文件移动 approved 路径数组: DF/README.md:31
+- 接受目录配对 match 与 values: CR/API.md:27
+- Node 审阅版本 schemaVersion 1: FN/solution/main.ts:124, BP/solution/main.ts:142
 
-## Worked examples (qa)
-- events 09:30-10:15 and 10:00-11:00 overlap: CF/solution/sample.ics:5-6,11-12. Buffer padding: CF/solution/main.ts:78. Busy 09:20-11:10 computed in memory with schedule()
-- deep 120 minutes unscheduled: CF/solution/tasks.json:5, CF/solution/main.ts:107 (computed in memory)
-- map-1 and map-2 URLs: BP/solution/sample.json:9,15, BP/solution/main.ts:61-66
-- documents/handout.txt occupied, -2: DF/solution/samples/input.json:4, DF/API.md:27
-- left:map-1 and right:r-7: CR/README.md:35
+## 示例演练问答 (qa)
+- 09:30-10:15 与 10:00-11:00 事件重叠并加缓冲后在 09:20-11:10 忙碌: CF/solution/sample.ics:5-6,11-12, CF/solution/main.ts:78
+- 120 分钟的 deep 任务因无足够槽位而未排期: CF/solution/tasks.json:5, CF/solution/main.ts:107
+- map-1 与 map-2 规范化后 URL 相同: BP/solution/sample.json:9,15, BP/solution/main.ts:61-66
+- documents/handout.txt 被占用故重命名为 -2: DF/solution/samples/input.json:4, DF/API.md:27
+- left:map-1 与 right:r-7 仅在批准后合并: CR/README.md:35
 
-## Tips (tips)
-- DTEND;VALUE=DATE exclusive, 20261015: CF/README.md:45
-- recheck identity, not a transaction: DF/README.md:37
-- ready meaning: CR/README.md:37
-- longitude/latitude order: FN/README.md:48
-- JSON folder tree, not browser HTML: BP/README.md:48
-- test a new input: CF/README.md:47
+## 实用提示 (tips)
+- DTEND;VALUE=DATE 为排他边界，结束于 20261015: CF/README.md:45
+- 移动前重新校验身份，计划非事务: DF/README.md:37
+- ready 含义说明: CR/README.md:37
+- 经度在前纬度在后顺序: FN/README.md:48
+- 读取 JSON 文件夹树而非浏览器 HTML: BP/README.md:48
+- 集成前用新输入测试: CF/README.md:47

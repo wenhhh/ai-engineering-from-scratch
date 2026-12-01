@@ -1,162 +1,162 @@
 ---
 id: ml-model-comparison
-title: Classical Models Compared
+title: 经典机器学习模型对比
 code: CC
-subtitle: Linear and logistic regression, trees and forests, SVM, KNN and Naive Bayes side by side, with when to use each.
+subtitle: 线性与逻辑回归、决策树与随机森林、SVM、KNN 与朴素贝叶斯横向对比及适用场景。
 hue: 30
 sources: phases/02-ml-fundamentals/02-linear-regression, phases/02-ml-fundamentals/03-logistic-regression, phases/02-ml-fundamentals/04-decision-trees, phases/02-ml-fundamentals/05-support-vector-machines, phases/02-ml-fundamentals/06-knn-and-distances, phases/02-ml-fundamentals/14-naive-bayes
 source_hash: e76464be4e3d4e8a
 ---
 
-## Models side by side
+## 模型横向对比
 type: comparison
 span: 2
 from: phases/02-ml-fundamentals/02-linear-regression/docs/en.md, phases/02-ml-fundamentals/03-logistic-regression/docs/en.md, phases/02-ml-fundamentals/04-decision-trees/docs/en.md, phases/02-ml-fundamentals/05-support-vector-machines/docs/en.md, phases/02-ml-fundamentals/06-knn-and-distances/docs/en.md, phases/02-ml-fundamentals/14-naive-bayes/docs/en.md
 
-| Model | Trains with | Boundary, prediction cost and memory |
+| 模型 | 训练方法 | 决策边界、预测开销与内存占用 |
 |---|---|---|
-| Linear regression | Gradient descent | A hyperplane. Normal equation is $O(n^3)$ in features |
-| Logistic regression | binary cross-entropy | Always linear. Boundary where p = 0.5 |
-| Decision tree | Gini impurity | Rectangular regions from greedy splits. High variance |
-| Random forest | Bagging | Majority vote or average of many trees |
-| SVM | Hinge loss | Maximum margin. Stores only the support vectors |
-| KNN | Lazy | No training. $O(n \cdot d)$ per query, stores all data |
-| Naive Bayes | Count frequencies | Linear. Prediction is one matrix multiply |
+| 线性回归 | 梯度下降 | 超平面，正规方程在特征维度上为 $O(n^3)$ |
+| 逻辑回归 | 二元交叉熵 | 始终为线性边界，在 p = 0.5 处划分 |
+| 决策树 | 基尼不纯度 | 贪心划分形成的矩形区域，高方差 |
+| 随机森林 | Bagging 集成 | 多棵决策树的多数投票或均值 |
+| SVM | 合页损失（Hinge） | 最大间隔超平面，仅存储支持向量 |
+| KNN | 惰性学习 | 无训练阶段，单次查询 $O(n \cdot d)$，存储全部数据 |
+| 朴素贝叶斯 | 统计频次 | 线性边界，预测仅为一次矩阵乘法 |
 
-## Scaling and best data
+## 特征缩放与最佳适用数据
 type: comparison
 from: phases/02-ml-fundamentals/02-linear-regression/docs/en.md, phases/02-ml-fundamentals/04-decision-trees/docs/en.md, phases/02-ml-fundamentals/05-support-vector-machines/docs/en.md, phases/02-ml-fundamentals/06-knn-and-distances/docs/en.md, phases/02-ml-fundamentals/14-naive-bayes/docs/en.md
 
-| Model | Scale features | Wins on |
+| 模型 | 需要缩放 | 最擅长的数据类型 |
 |---|---|---|
-| Linear regression | yes | Baselines for every regression task |
-| Trees and forests | no | Tabular data, mixed types, under 10k rows |
-| SVM | yes | Small or high-dimensional sparse data |
-| KNN | yes | Small data, up to about 20-50 features |
-| Multinomial NB | no | Text with few training samples |
-| Gaussian NB | no | Continuous features near a bell curve |
+| 线性回归 | 是 | 各类回归任务的基线模型 |
+| 树与随机森林 | 否 | 表格数据、混合类型特征、1 万行以下 |
+| SVM | 是 | 小数据集或高维稀疏数据 |
+| KNN | 是 | 小数据集，特征数约 20-50 维以内 |
+| 多项式朴素贝叶斯 | 否 | 训练样本较少的文本分类 |
+| 高斯朴素贝叶斯 | 否 | 近似钟形分布的连续特征 |
 
-## Use each model when
+## 各模型选用时机
 type: tips
 from: phases/02-ml-fundamentals/02-linear-regression/docs/en.md, phases/02-ml-fundamentals/03-logistic-regression/docs/en.md, phases/02-ml-fundamentals/04-decision-trees/docs/en.md, phases/02-ml-fundamentals/05-support-vector-machines/docs/en.md, phases/02-ml-fundamentals/06-knn-and-distances/docs/en.md, phases/02-ml-fundamentals/14-naive-bayes/docs/en.md
 
-- Use linear regression as the baseline for every regression task.
-- Use logistic regression for yes-or-no answers with probabilities and a linear boundary.
-- Use a random forest for flat tables. It needs almost no hyperparameter tuning.
-- Use an SVM for small data or sparse text with TF-IDF features.
-- Use KNN when the data changes often and you want zero training time.
-- Use TF-IDF with MultinomialNB for text with fewer than 10,000 training samples.
-- Use BernoulliNB for short text. Set `binary=True` in CountVectorizer.
+- 将线性回归作为所有回归任务的基准模型。
+- 需要带概率输出且边界为线性的二分类任务时选用逻辑回归。
+- 扁平表格数据优先用随机森林，几乎无需超参数调优。
+- 小数据集或基于 TF-IDF 的稀疏文本特征选用 SVM。
+- 数据频繁变化且希望零训练时间时选用 KNN。
+- 文本样本少于 10,000 条时使用 TF-IDF 配合 MultinomialNB。
+- 短文本分类使用 BernoulliNB，并在 CountVectorizer 中设置 `binary=True`。
 
-## Losses and formulas
+## 损失函数与核心公式
 type: concepts
 from: phases/02-ml-fundamentals/02-linear-regression/docs/en.md, phases/02-ml-fundamentals/03-logistic-regression/docs/en.md, phases/02-ml-fundamentals/04-decision-trees/docs/en.md, phases/02-ml-fundamentals/05-support-vector-machines/docs/en.md, phases/02-ml-fundamentals/06-knn-and-distances/docs/en.md, phases/02-ml-fundamentals/14-naive-bayes/docs/en.md
 
-- **MSE**: $\frac{1}{n} \sum (\hat{y} - y)^2$. The gradient for w is $\frac{2}{n} \sum (\hat{y} - y) x$.
-- **R squared**: $1 - SS_{\text{res}} / SS_{\text{tot}}$. 1.0 is perfect. 0.0 equals the mean.
-- **Sigmoid**: $\sigma(z) = 1 / (1 + e^{-z})$. At $z = 0$ it gives 0.5.
-- **Binary cross-entropy**: $-\frac{1}{n} \sum (y \log p + (1-y) \log(1-p))$. Gradient $\frac{1}{n} \sum (p - y) x$.
-- **Gini**: $1 - \sum_k p_k^2$. 6 cats and 4 dogs give 0.48.
-- **Hinge**: $\max(0, 1 - y f(x))$. Zero beyond the margin.
-- **RBF kernel**: $\exp(-\gamma \lVert x - z \rVert^2)$. Near 1 for close points.
-- **Multinomial NB**: $(\text{count} + \alpha) / (\text{total} + \alpha \cdot V)$, summed in log space.
+- **MSE**: $\frac{1}{n} \sum (\hat{y} - y)^2$。权重 w 的梯度为 $\frac{2}{n} \sum (\hat{y} - y) x$。
+- **R 方**: $1 - SS_{\text{res}} / SS_{\text{tot}}$。1.0 表示完美拟合，0.0 相当于均值预测。
+- **Sigmoid**: $\sigma(z) = 1 / (1 + e^{-z})$。当 $z = 0$ 时输出为 0.5。
+- **二元交叉熵**: $-\frac{1}{n} \sum (y \log p + (1-y) \log(1-p))$。梯度为 $\frac{1}{n} \sum (p - y) x$。
+- **基尼系数**: $1 - \sum_k p_k^2$。6 只猫和 4 只狗的基尼系数为 0.48。
+- **合页损失**: $\max(0, 1 - y f(x))$。在间隔边界之外损失为零。
+- **RBF 核**: $\exp(-\gamma \lVert x - z \rVert^2)$。相近样本点的核值接近 1。
+- **多项式朴素贝叶斯**: $(\text{count} + \alpha) / (\text{total} + \alpha \cdot V)$，在对数空间相加。
 
-## Scale, then fit
+## 先缩放再拟合
 type: annotated-code
 lang: python
 from: phases/02-ml-fundamentals/05-support-vector-machines/docs/en.md, phases/02-ml-fundamentals/06-knn-and-distances/docs/en.md, phases/02-ml-fundamentals/14-naive-bayes/docs/en.md
 
 ```python
 clf = Pipeline([
-    ("scaler", StandardScaler()),                       # SVM and KNN need it
-    ("svm", SVC(kernel="rbf", C=1.0, gamma="scale")),   # dual form, kernels
+    ("scaler", StandardScaler()),                       # SVM 与 KNN 必须做特征缩放
+    ("svm", SVC(kernel="rbf", C=1.0, gamma="scale")),   # 对偶形式，支持核函数
 ])
 clf.fit(X_train, y_train)
-clf.score(X_test, y_test)                               # accuracy
-clf['svm'].n_support_                                   # support vectors
-("svm", LinearSVC(C=1.0, max_iter=10000))               # large data, primal
+clf.score(X_test, y_test)                               # 计算分类准确率
+clf['svm'].n_support_                                   # 各类的支持向量数量
+("svm", LinearSVC(C=1.0, max_iter=10000))               # 大数据集采用原始形式
 ("knn", KNeighborsClassifier(n_neighbors=5, metric="euclidean"))
-mnb = MultinomialNB(alpha=1.0)                          # counts, no scaling
+mnb = MultinomialNB(alpha=1.0)                          # 基于词频计数，无需缩放
 mnb.fit(X_train_counts, y_train)
 ```
 
-## Grow a random forest
+## 构建随机森林
 type: flow
 from: phases/02-ml-fundamentals/04-decision-trees/docs/en.md, phases/02-ml-fundamentals/04-decision-trees/code/trees.py
 
-1. **Bootstrap**: sample rows with replacement. About 63% of rows appear.
-2. **Out-of-bag**: the other rows can validate the tree.
-3. **Feature subset**: each split sees $\sqrt{n_{\text{features}}}$ features for classification.
-4. **Greedy split**: pick the feature and threshold with the highest information gain.
-5. **Stop**: a pure node or a pre-pruning limit ends the branch.
-6. **Repeat**: build `n_trees` trees. The default is 100.
-7. **Aggregate**: majority vote for classes, average for regression.
+1. **自助采样**: 有放回地随机抽取样本行，约 63% 的行会被抽中。
+2. **袋外验证**: 未被抽中的其余样本可用于验证单棵树。
+3. **特征子集**: 分类任务每次分裂仅考察 $\sqrt{n_{\text{features}}}$ 个随机特征。
+4. **贪心分裂**: 选择信息增益最大的特征及切分阈值。
+5. **停止条件**: 到达纯叶节点或触及预剪枝限制时停止生长。
+6. **重复建树**: 共构建 `n_trees` 棵决策树，默认值为 100。
+7. **聚合结果**: 分类任务取多数投票，回归任务取平均值。
 
-## Knobs that trade bias and variance
+## 权衡偏差与方差的旋钮
 type: command-table
 from: phases/02-ml-fundamentals/05-support-vector-machines/docs/en.md, phases/02-ml-fundamentals/06-knn-and-distances/docs/en.md, phases/02-ml-fundamentals/04-decision-trees/docs/en.md, phases/02-ml-fundamentals/14-naive-bayes/docs/en.md, phases/02-ml-fundamentals/02-linear-regression/docs/en.md
 
-| Command | What it does |
+| 参数旋钮 | 效果 |
 |---|---|
-| Large `C` | Narrow margin, fewer misclassifications. Overfits |
-| Small `C` | Wide margin, more violations. Underfits |
-| `K = 1` | Zero training error. High variance |
-| `K = N` | Predicts the majority class. Maximum bias |
-| Max depth | Stops the tree early. Pre-pruning |
-| NB `alpha` | Higher alpha gives stronger smoothing |
-| Ridge $\lambda$ | Higher gives smaller weights |
-| SVR $\epsilon$ | Wider tube, fewer support vectors |
+| 较大的 `C` | 间隔变窄、错分更少，容易过拟合 |
+| 较小的 `C` | 间隔变宽、容忍更多违规，容易欠拟合 |
+| `K = 1` | 训练误差为零，但方差极高 |
+| `K = N` | 始终预测多数类，偏差达到最大 |
+| 最大深度 | 提前停止树生长，属于预剪枝控制 |
+| 朴素贝叶斯 `alpha` | alpha 越大，平滑力度越强 |
+| 岭回归 $\lambda$ | 取值越大，模型权重越小 |
+| SVR $\epsilon$ | 容差管道越宽，支持向量越少 |
 
-## Defaults in the lesson code
+## 课程代码默认值
 type: defaults
 from: phases/02-ml-fundamentals/04-decision-trees/code/trees.py, phases/02-ml-fundamentals/04-decision-trees/docs/en.md, phases/02-ml-fundamentals/06-knn-and-distances/code/knn.py, phases/02-ml-fundamentals/06-knn-and-distances/docs/en.md, phases/02-ml-fundamentals/05-support-vector-machines/code/svm.py, phases/02-ml-fundamentals/14-naive-bayes/code/naive_bayes.py, phases/02-ml-fundamentals/14-naive-bayes/docs/en.md
 
-| Setting | Default | Note |
+| 设置 | 默认值 | 说明 |
 |---|---|---|
-| Tree `max_depth` | None | Grows until every leaf is pure |
-| Tree `min_samples_split` | 2 | A pre-pruning control |
-| Tree `criterion` | "gini" | Gini and entropy split almost the same |
-| Forest `n_trees` | 100 | scikit-learn uses `n_estimators=100` |
-| Forest `max_features` | "sqrt" | Regression uses n_features/3 |
-| KNN `k` | 5 | Start near sqrt(N). Odd K for binary |
-| SVM `rbf_kernel` gamma | 0.5 | `polynomial_kernel` degree 3 |
-| GaussianNB `var_smoothing` | 1e-9 | Stops division by zero variance |
+| 决策树 `max_depth` | None | 持续生长直到所有叶节点纯化 |
+| 决策树 `min_samples_split` | 2 | 预剪枝控制参数 |
+| 决策树 `criterion` | "gini" | 基尼与熵的分裂结果几乎一致 |
+| 森林 `n_trees` | 100 | scikit-learn 使用 `n_estimators=100` |
+| 森林 `max_features` | "sqrt" | 回归任务使用 n_features/3 |
+| KNN `k` | 5 | 建议从 sqrt(N) 起步，二分类取奇数 K |
+| SVM `rbf_kernel` gamma | 0.5 | `polynomial_kernel` 默认 degree 为 3 |
+| GaussianNB `var_smoothing` | 1e-9 | 防止方差为零导致除零错误 |
 
-## Failures and fixes
+## 常见失效与修复
 type: troubleshooting
 from: phases/02-ml-fundamentals/03-logistic-regression/docs/en.md, phases/02-ml-fundamentals/04-decision-trees/docs/en.md, phases/02-ml-fundamentals/05-support-vector-machines/docs/en.md, phases/02-ml-fundamentals/06-knn-and-distances/docs/en.md, phases/02-ml-fundamentals/14-naive-bayes/docs/en.md
 
-| Symptom | Cause | Fix |
+| 现象 | 原因 | 修复方法 |
 |---|---|---|
-| Logistic fails on circles | The boundary is always linear | Add polynomial features |
-| SVM accuracy is poor | Unscaled features distort the margin | `StandardScaler` in a `Pipeline` |
-| `SVC` too slow | Dual form is $O(n^2)$ to $O(n^3)$ | `LinearSVC` primal form |
-| KNN degrades with many features | Curse of dimensionality | PCA or UMAP first |
-| One tree changes with the data | A single tree is high variance | Use a random forest |
-| MDI ranks a noise feature high | Bias to high cardinality | Permutation importance |
-| NB gives probability 0 | Unseen word in a class | Laplace smoothing, alpha 1 |
-| MultinomialNB rejects features | Negative feature values | GaussianNB or shift values |
+| 逻辑回归无法区分环形数据 | 决策边界始终是线性的 | 添加多项式特征 |
+| SVM 准确率很差 | 未缩放的特征扭曲了间隔 | 在 `Pipeline` 中加入 `StandardScaler` |
+| `SVC` 训练过慢 | 对偶形式复杂度为 $O(n^2)$ 到 $O(n^3)$ | 改用原始形式的 `LinearSVC` |
+| 高维特征下 KNN 性能下降 | 维度灾难导致距离失真 | 先做 PCA 或 UMAP 降维 |
+| 单棵树随数据剧烈波动 | 单棵决策树方差过高 | 改用随机森林 |
+| MDI 将噪声特征排在前列 | 偏向高基数特征 | 改用置换重要性（Permutation） |
+| 朴素贝叶斯输出概率为 0 | 测试集出现未见过的词 | 使用拉普拉斯平滑，alpha 设为 1 |
+| MultinomialNB 报错拒收特征 | 存在负特征值 | 改用 GaussianNB 或将特征平移非负 |
 
-## Questions
+## 常见问题
 type: qa
 from: phases/02-ml-fundamentals/02-linear-regression/docs/en.md, phases/02-ml-fundamentals/03-logistic-regression/docs/en.md, phases/02-ml-fundamentals/04-decision-trees/docs/en.md, phases/02-ml-fundamentals/05-support-vector-machines/docs/en.md, phases/02-ml-fundamentals/14-naive-bayes/docs/en.md
 
-- **Why not MSE for logistic regression?** With a sigmoid, MSE is non-convex. Binary cross-entropy is convex.
-- **Why does NB work with a wrong assumption?** Classification needs correct rankings, not correct probabilities.
-- **Why does a forest beat one tree?** Averaging decorrelated trees reduces variance without more bias.
-- **Why do only support vectors count?** Points beyond the margin have zero hinge loss.
-- **NB or logistic regression?** Start with NB. Switch when data is large and NB plateaus.
-- **Normal equation or gradient descent?** Normal equation for small data. Gradient descent for large data.
-- **Do I trust NB probabilities?** No. Use `CalibratedClassifierCV` with `cv=5`.
+- **为什么逻辑回归不用 MSE？** 配合 Sigmoid 时 MSE 非凸，而二元交叉熵是凸函数。
+- **为什么朴素贝叶斯假设错误还能奏效？** 分类只需排序正确，不要求概率校准绝对准确。
+- **为什么随机森林优于单棵树？** 对去相关的多棵树取平均能降低方差而不增加偏差。
+- **为什么只有支持向量起作用？** 间隔边界之外的样本点合页损失均为零。
+- **选朴素贝叶斯还是逻辑回归？** 先用朴素贝叶斯起步，数据量大且它遇到瓶颈时切换逻辑回归。
+- **选正规方程还是梯度下降？** 小数据集用正规方程，大数据集用梯度下降。
+- **能直接信任朴素贝叶斯的概率吗？** 不能。请配合 `cv=5` 使用 `CalibratedClassifierCV`。
 
-## From-scratch classes
+## 从零实现类与函数
 type: task-table
 from: phases/02-ml-fundamentals/02-linear-regression/code/linear_regression.py, phases/02-ml-fundamentals/03-logistic-regression/code/logistic_regression.py, phases/02-ml-fundamentals/04-decision-trees/code/trees.py, phases/02-ml-fundamentals/05-support-vector-machines/code/svm.py, phases/02-ml-fundamentals/14-naive-bayes/code/naive_bayes.py
 
-| Task | Code |
+| 任务 | 代码 |
 |---|---|
-| Closed-form line | `LinearRegressionNormal()` |
-| Node impurity | `gini_impurity(labels)` |
-| Kernel value | `rbf_kernel(x, z, gamma=0.5)` |
-| Batch hinge loss | `hinge_loss(X, y, w, b)` |
-| Text classifier | `MultinomialNB(alpha=1.0)` |
+| 闭式解线性回归 | `LinearRegressionNormal()` |
+| 计算节点基尼不纯度 | `gini_impurity(labels)` |
+| 计算 RBF 核函数值 | `rbf_kernel(x, z, gamma=0.5)` |
+| 计算批量合页损失 | `hinge_loss(X, y, w, b)` |
+| 文本分类器 | `MultinomialNB(alpha=1.0)` |
