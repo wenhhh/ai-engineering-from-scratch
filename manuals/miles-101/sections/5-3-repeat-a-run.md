@@ -1,61 +1,61 @@
-# Repeat a run and compare
+# 重复运行与对比
 
-> One run cannot tell an effect from noise, so a change needs a second seed before you trust it.
+> 单次运行无法区分真实效果与随机噪声，因此在采信某项改动之前，至少需要再跑一个随机种子。
 
-We ran the same GRPO setup three times. The first run used the default seed, which the engine logged as 1234, and the others used seeds 2 and 3. Nothing else changed. The three runs still ended in different places.
+我们将同一套 GRPO 配置连续运行了三次。第一次使用默认随机种子（推理引擎日志中记录为 1234），另外两次分别使用随机种子 2 和 3，其余设置完全不变。这三次运行最终仍收束到了不同的结果。
 
-When you finish this section, you can tell a real effect from seed noise, and time a run on a hot GPU.
+读完本节后，你将能够从随机种子噪声中分辨出真实效果，并学会在发热的 GPU 上准确计时。
 
-**Our result:** in our 12-step run with seed 1, the median rollout was 83.9 s over all steps. Over its 6 clean steps, it was 59.1 s.
+**我们的结果：**在以随机种子 1 运行的 12 步实验中，全部步骤的 rollout 耗时中位数为 83.9 s；而在未触发温控暂停的 6 个干净步骤中，中位数为 59.1 s。
 
-## Know the noise of your setup
+## 了解当前配置下的噪声范围 {#s-repeat-a-run-know-the-noise-of-your-setup}
 
-Each run trained Qwen3-0.6B on GSM8K for 48 steps, with 32 prompts and 8 answers each. We compare the mean of the first 8 steps with the mean of the last 8:
+每次运行均在 GSM8K 上训练 Qwen3-0.6B，共 48 步，每步 32 条提示词、每条提示词生成 8 个回答。下面对比前 8 步与后 8 步的均值：
 
-| Seed | Reward, first 8 steps | Reward, last 8 steps | Length, first 8 | Length, last 8 | Cut share, first 8 | Cut share, last 8 |
+| 随机种子 | 前 8 步奖励 | 后 8 步奖励 | 前 8 步长度 | 后 8 步长度 | 前 8 步截断比例 | 后 8 步截断比例 |
 |---|---|---|---|---|---|---|
-| default (1234) | 0.636 | 0.758 | 724 | 447 | 0.33 | 0.08 |
+| 默认 (1234) | 0.636 | 0.758 | 724 | 447 | 0.33 | 0.08 |
 | 2 | 0.653 | 0.736 | 712 | 480 | 0.30 | 0.12 |
 | 3 | 0.614 | 0.766 | 734 | 456 | 0.34 | 0.09 |
 
-**Length:** the mean answer length in tokens. **Cut share:** the share of answers that reached the 1,024-token limit.
+**长度：**回答的平均词元（token）数。**截断比例：**达到 1,024 词元上限的回答所占比例。
 
-All three seeds learned: the reward rose and the answers got shorter. The final reward still spread from 0.736 to 0.766, so a difference under 0.03 in that number is inside the noise of this setup.
+三个随机种子都学到了有效策略：奖励逐步上升，回答变得更简短。然而最终奖励仍在 0.736 到 0.766 之间波动，因此低于 0.03 的奖励差异都属于该配置下的固有噪声。
 
-The gap between the trainer and the engine stayed between 0.0136 and 0.0164 in every step of the three runs.
+在这三次运行的每一步中，训练器与推理引擎之间的对数概率差距都保持在 0.0136 到 0.0164 之间。
 
-## Compare a change against the spread
+## 将改动放在波动范围中对比 {#s-repeat-a-run-compare-a-change-against-the-spread}
 
-Before you report that a change helped:
+在汇报某项改动带来了提升之前，请按以下步骤验证：
 
-1. Run the change with at least two seeds.
-2. Compare it with the spread of your baseline seeds, not with one baseline run.
-3. Report the change only when it falls outside that spread.
+1. 至少使用两个随机种子运行该改动。
+2. 将结果与基线多种子的波动范围对比，而不是只与单次基线运行对比。
+3. 只有当结果落在基线波动范围之外时，才可认定该改动有效。
 
-A change of 0.01 in reward on one seed tells you nothing on this setup. A change of 0.05 on two seeds is worth a third run.
+在此配置下，单次随机种子上 0.01 的奖励变化说明不了任何问题；而在两个随机种子上都出现 0.05 的变化，则值得再跑第三次以确认。
 
-## Time only clean steps
+## 只统计干净步骤的耗时 {#s-repeat-a-run-time-only-clean-steps}
 
-Our GB10 got hot under long runs. The heat guard of [section 1.2](#s-add-a-watchdog-guard-the-gpu-heat) pauses the container at 84 C. It resumes the container after the GPU cools, or after two minutes. A pause adds to the phase time of the step it falls in. We expect a pause to leave the samples and the losses unchanged. We have not tested that yet.
+我们的 GB10 在长时间运行下会明显发热。[第 1.2 节](#s-add-a-watchdog-guard-the-gpu-heat) 中的温控保护会在 GPU 达到 84 C 时暂停容器，并在 GPU 降温后或最多两分钟后恢复运行。每次暂停都会叠加到它所在步骤的阶段耗时中。我们预期暂停不会改变采样结果和损失值，但尚未对此进行实测验证。
 
-So we report times from steps whose rollout overlapped no pause. Our summary script finds those steps from the pause log and the step timestamps. [The lab notes](#s-ref-lab-notes) give the rule.
+因此，我们只统计 rollout 阶段未与任何温控暂停重叠的步骤耗时。我们的汇总脚本会根据暂停日志和步骤时间戳自动筛选这些步骤，具体规则见[实验说明](#s-ref-lab-notes)。
 
-Clean steps are not enough on their own. The same setting gave a median rollout of 47.5 s in our first 48-step run. That run came before we added the heat guard, so no pause could touch it. Our 12-step run with seed 1, four days later, gave 59.1 s over its 6 clean steps. On the same 6 step numbers, the 48-step run took 60.9 s.
+仅仅只看干净步骤还不够。相同配置在首次 48 步运行中的 rollout 耗时中位数为 47.5 s——那次运行发生在我们加入温控保护之前，没有受到任何暂停影响。四天后，我们在随机种子 1 上运行 12 步，其 6 个干净步骤的中位数为 59.1 s；而在完全相同的这 6 个步号上，48 步运行的中位数为 60.9 s。
 
-The rollout time follows the answer length, and the 48-step median includes the late steps with short answers. So compare times on the same step numbers, and repeat them with a second seed.
+rollout 耗时随回答长度变化，而 48 步的整体中位数包含了后期回答变短的步骤。因此，必须在相同步号上对比耗时，并用第二个随机种子重复验证。
 ```figure
 id: fig-5-3
 kind: chart
-title: A heat pause adds time that is not the work
-claim: Steps that overlapped a heat pause took about 45 s longer than the clean steps.
-caption: Rollout seconds per step for one 12-step run.
+title: 温控暂停会引入与计算无关的耗时
+claim: 与温控暂停重叠的步骤比干净步骤大约多耗时 45 s。
+caption: 某次 12 步运行中每步的 rollout 耗时（秒）。
 ```
 
 
 ```takeaways
-- Run at least two seeds for every change you want to report.
-- Report a change only when it falls outside the spread of your baseline seeds.
-- Time only steps without a pause, and compare the same step numbers.
+- 凡是要汇报的改动，至少使用两个随机种子运行验证。
+- 只有当结果落在基线种子的波动范围之外时，才汇报改动有效。
+- 只统计未触发暂停的干净步骤耗时，并在相同的步号上进行对比。
 ```
 
-Sources: capture/gpu/summary/miles-gb10-lab.json (runs.plain-48, runs.plain-48-s2, runs.plain-48-s3, runs.e6a-base, median_unpaused); capture/gpu/summarize_miles.py; capture/gpu/out-gb10/thermostat.log; capture/gpu/out-gb10/unpaused-timing.txt.
+Sources: 见 capture/gpu/summary/miles-gb10-lab.json (runs.plain-48, runs.plain-48-s2, runs.plain-48-s3, runs.e6a-base, median_unpaused)、capture/gpu/summarize_miles.py、capture/gpu/out-gb10/thermostat.log、capture/gpu/out-gb10/unpaused-timing.txt。

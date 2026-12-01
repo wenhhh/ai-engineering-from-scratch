@@ -1,76 +1,76 @@
-# Keep a long run going after a failure
+# 让长任务在故障后继续运行
 
-> Long runs on many machines lose engines and nodes, and Miles has fault tolerance and checkpoints for that.
+> 在多机上持续运行的长任务难免遇到推理引擎或节点掉线，Miles 为此提供了容错机制与检查点恢复能力。
 
-A run on one GPU fails in simple ways, and you restart it. A run on hundreds of GPUs for days will lose an engine or a node along the way. The question is how much of the run you lose with it.
+在单卡上，任务出问题的方式很简单，直接重启即可。但如果在数百张 GPU 上连续跑几天，中途几乎必然会遇到引擎或节点故障。关键在于故障发生时，你会损失多少已完成的工作。
 
-When you finish this section, you can set up checkpoints and fault tolerance for a long run, and test them before you rely on them.
+读完本节后，你将能够为长任务配置检查点与容错机制，并在正式依赖它们之前完成验证测试。
 
-We cannot test fault tolerance on our single GB10. On one GPU, a dead engine means a dead run, as [section 1.2](#s-add-a-watchdog) shows. This page comes from the Miles source and release notes.
+我们无法在单张 GB10 上测试容错，因为单卡上引擎挂掉就意味着整个任务结束，正如[第 1.2 节](#s-add-a-watchdog)所示。本页内容来自 Miles 的源码与发布说明。
 
-## Save checkpoints first
+## 先把检查点配好 {#s-survive-failures-save-checkpoints-first}
 
-Checkpoints limit the work you lose when you restart after a failure. They do not help when the storage fails, when a checkpoint is damaged, or for the steps after the last checkpoint. Set them before anything else.
+检查点能限制故障重启时丢失的进度，但它无法挽回存储故障、检查点损坏或上次保存之后刚跑完的步数损失。尽管如此，依然应最先把它配置妥当。
 
-The container starts with `--rm`, so a folder inside it goes away with it. Mount a host folder for the checkpoints, and add two lines to the run of [section 1.1](#s-run-grpo-on-one-gpu):
+由于容器启动时带有 `--rm`，容器内的目录会随容器销毁而消失。请挂载宿主机目录用于保存检查点，并在[第 1.1 节](#s-run-grpo-on-one-gpu)的运行参数基础上添加以下配置：
 
 ```bash
 -v "$HOME/miles-lab/ckpt:/ckpt" -e MILES_EXTRA_ARGS="--save /ckpt/run-a --save-interval 20 --load /ckpt/run-a"
 ```
 
-`--save-interval` counts steps. Choose it from the step time, so that a crash loses less work than you can accept. With a step of five minutes, an interval of 12 loses at most one hour.
+`--save-interval` 按训练步数计数。请结合单步耗时来设定，使崩溃时的最大损失处于可接受范围内。若每步耗时 5 分钟，间隔设为 12 步就意味着最多丢失 1 小时的进度。
 
-## Resume from a checkpoint
+## 从检查点恢复训练 {#s-survive-failures-resume-from-a-checkpoint}
 
-Start the same command again after a failure, with a new log file, such as `> runs/plain-resume.log`. The redirect of [section 1.1](#s-run-grpo-on-one-gpu) empties the old log, and you need it to find the cause of the failure. `--load` names the parent folder, never one `iter_` folder inside it. Miles reads its tracker file to find the last saved step. On the first run, the folder is empty, and Miles starts fresh.
+故障发生后，用相同的命令重新启动，并指定一个新的日志文件（例如 `> runs/plain-resume.log`）。[第 1.1 节](#s-run-grpo-on-one-gpu)中的重定向会清空旧日志，而你需要保留旧日志来排查故障根因。`--load` 指定的是检查点父目录，切勿指向其中某个具体的 `iter_` 子目录。Miles 会读取追踪文件来定位最后保存的一步；首次运行时目录为空，Miles 便会从头开始。
 
-With the FSDP trainer of this manual, a resume restores these parts of the run:
+使用本手册采用的 FSDP 训练器时，恢复会还原以下运行状态：
 
-- the model weights and the optimizer state
-- the learning-rate schedule and the random state
-- the step count, so the run continues at the next step
-- the position in the prompt data, which the rollout side saves next to the trainer state
+- 模型权重与优化器状态
+- 学习率调度器与随机数状态
+- 步数计数，使训练从下一步接续推进
+- 提示词数据的读取位置（由 rollout 侧紧邻训练器状态一并保存）
 
-The log of a resumed run should show `[FSDP] Loaded model from` and `[FSDP] Loaded optimizer from`, each with the folder of the step. If these lines are missing, the run started fresh. Our first run with an empty folder printed no message about the missing checkpoint. In our resume check, the first trainer line after the load was `step 2`.
+成功恢复的日志中应能看到 `[FSDP] Loaded model from` 和 `[FSDP] Loaded optimizer from`，并附带对应的步数目录。如果缺少这两行，说明任务实际上是从头启动的。我们首次用空目录运行时，日志并未打印任何“未找到检查点”的提示；而在后续恢复测试中，加载后的第一行训练日志即显示为 `step 2`。
 
-Test a restart on a short run before the long run starts. Miles always saves after the last step, so run the command above with `MILES_NUM_ROLLOUT=2`. Then run it again with `MILES_NUM_ROLLOUT=4`. The first step line of the second run should be `step 2`, not `step 0`. We ran this test on our GB10 with Qwen3-0.6B, and it passed. We also ran the converter below on the step 2 checkpoint, and it wrote a model folder with the weights and the tokenizer files.
+在开启正式长任务前，先用一个短运行测试重启恢复。由于 Miles 在最后一步结束后总会保存一次，可以先用 `MILES_NUM_ROLLOUT=2` 跑一遍上述命令，再用 `MILES_NUM_ROLLOUT=4` 重跑一次，第二次运行打印的第一条步数日志应是 `step 2` 而不是 `step 0`。我们在 GB10 上用 Qwen3-0.6B 实测了这一流程，测试通过；我们还对第 2 步的检查点运行了下方的转换脚本，成功生成了包含权重和分词器文件的模型目录。
 
-## Convert a checkpoint for serving
+## 转换检查点以便部署推理 {#s-survive-failures-convert-a-checkpoint-for-serving}
 
-The FSDP trainer writes PyTorch distributed checkpoints, and other tools cannot load them as they are. Miles has a converter to a Hugging Face model folder. Run it inside the container:
+FSDP 训练器写入的是 PyTorch 分布式检查点，其他推理工具无法直接加载。Miles 提供了将其转换为 Hugging Face 模型目录的脚本，可在容器内执行：
 
 ```bash
 python3 /root/miles/tools/convert_fsdp_to_hf.py --input-dir /ckpt/run-a/iter_0000020 --output-dir /root/lab/models/run-a-step-20 --origin-hf-dir /root/lab/models/Qwen3-0.6B
 ```
 
-`--origin-hf-dir` gives the converter the configuration and the tokenizer of the base model. The Megatron trainer writes its own format, and [section 6.1](#s-split-rollout-and-training-choose-the-trainer) names its converters.
+`--origin-hf-dir` 用于向转换脚本提供基础模型的配置与分词器文件。Megatron 训练器则有自己的检查点格式，对应转换工具见[第 6.1 节](#s-split-rollout-and-training-choose-the-trainer)。
 
-## Turn on fault tolerance
+## 开启容错机制 {#s-survive-failures-turn-on-fault-tolerance}
 
 ```bash
 --use-fault-tolerance --ft-components rollout
 ```
 
-`--ft-components` picks what Miles watches and replaces: `rollout`, `train`, or both. Without the flag, Miles watches `rollout`. Each part has limits in the Miles version we ran:
+`--ft-components` 用于指定 Miles 监控并自动替换的组件，可选 `rollout`、`train` 或两者都选。若不传该参数，默认只监控 `rollout`。在我们实测的 Miles 版本中，各组件存在以下限制：
 
-- Rollout fault tolerance does not work with a dedicated eval fleet, or with `--fully-async --colocate`.
-- Train fault tolerance turns on independent data-parallel groups, and those need the Megatron trainer.
+- rollout 容错不能与独立评估集群同时使用，也不支持 `--fully-async --colocate`。
+- 训练容错会启用独立的数据并行组，而这必须依赖 Megatron 训练器。
 
-Miles main of 2026-10-20 changes this. It adds `weight_update` as a third part. It also allows rollout fault tolerance only with `p2p` weight transfer on a split layout. Read the flag help in your image before you copy a command.
+2026-10-20 的 Miles main 分支对此有所调整：新增了 `weight_update` 作为第三个容错组件，并且要求 rollout 容错只能在拆分部署配合 `p2p` 权重传输时启用。复制命令前，请先查看你所用镜像内的参数帮助说明。
 
-## What the Miles team reports
+## Miles 团队的实测报告 {#s-survive-failures-what-the-miles-team-reports}
 
-The Miles team built a fault injector for its tests. Their release notes report a run where a rollout engine crashed. Its loss curve matched a run without a crash, bit for bit. That is their test on their hardware. Repeat a crash test on your own setup before you trust it.
+Miles 团队在其测试套件中内置了故障注入器。根据其发布说明，在一次模拟 rollout 引擎崩溃的测试中，恢复后的损失曲线与无故障运行逐比特完全一致。不过这是他们团队在自有硬件上的测试结果；在完全信任容错之前，请务必在你的实际环境中复现一次崩溃测试。
 
-## Known problems
+## 已知问题 {#s-survive-failures-known-problems}
 
-- A report in the Miles issue tracker covers six agent example launchers. Each starts with a cleanup that stops every process with `sglang` in its command line. With `MILES_SCRIPT_EXTERNAL_RAY=1`, that cleanup also stops the Ray cluster that you started. With those launchers, remove the cleanup or give Miles its own Ray cluster.
-- After an engine dies without fault tolerance, the trainer keeps sending requests to it and never fails. Add a watchdog to every run.
+- Miles 问题追踪中有一份报告指出，六个智能体示例启动脚本在开头都会执行清理命令，杀掉所有命令行中包含 `sglang` 的进程。当你使用 `MILES_SCRIPT_EXTERNAL_RAY=1` 接入外部 Ray 集群时，这一清理步骤会连带把你的 Ray 集群一起杀掉。若使用这些脚本，请先移除清理逻辑，或为 Miles 单独启动一个专属 Ray 集群。
+- 在未开启容错时，一旦推理引擎崩溃，训练器会持续向其发送请求且永不自行退出。务必为每次运行加上看门狗脚本。
 
 ```takeaways
-- Mount a host folder for checkpoints, and test a restart on a short run.
-- Read the fault tolerance limits in the flag help of your image before a long run.
-- Test an engine crash on your own setup before a long run.
+- 为检查点挂载宿主机目录，并在正式长跑前用短运行实测断点续训。
+- 在启动长任务前，先在所用镜像内查看当前版本的容错参数限制说明。
+- 在投入长任务之前，先在自己的环境里做一次推理引擎崩溃测试。
 ```
 
-Sources: Miles main 08752a12 files miles/backends/fsdp_utils/checkpoint.py, miles/ray/rollout/rollout_executor.py, miles/rollout/data_source.py, tools/convert_fsdp_to_hf.py, docs/user-guide/training-backend.md, miles/utils/arguments.py, docs/advanced/fault-tolerance.md, miles/ray/placement_group.py, miles/backends/training_utils/checkpoint/io.py, miles/utils/test_utils/fault_injector.py, compared with miles/utils/arguments.py at main ee36bb2a of 2026-10-20; Miles release notes v0.1.2; Miles issue 3649; capture/gpu/out-gb10/engine-died-503.log; capture/gpu/out-gb10/resume-check.txt (live check, 2026-10-23).
+Sources: Miles main 08752a12 源码与文档 miles/backends/fsdp_utils/checkpoint.py, miles/ray/rollout/rollout_executor.py, miles/rollout/data_source.py, tools/convert_fsdp_to_hf.py, docs/user-guide/training-backend.md, miles/utils/arguments.py, docs/advanced/fault-tolerance.md, miles/ray/placement_group.py, miles/backends/training_utils/checkpoint/io.py, miles/utils/test_utils/fault_injector.py（对比 2026-10-20 main ee36bb2a 的 miles/utils/arguments.py）；Miles 发布说明 v0.1.2；Miles issue 3649；capture/gpu/out-gb10/engine-died-503.log；capture/gpu/out-gb10/resume-check.txt（实测核对，2026-10-23）。

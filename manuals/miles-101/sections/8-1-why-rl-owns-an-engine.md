@@ -1,54 +1,54 @@
-# Why an RL framework owns an inference engine
+# 为什么强化学习框架需要自带推理引擎
 
-> RL needs fast generation and exact probabilities from the same weights, and an engine under the trainer's control gives both.
+> 强化学习需要极快的文本生成速度以及与训练器同一份权重下的精确概率，而受训练器直接控制的推理引擎能同时满足这两点。
 
-Reinforcement learning on a language model spends most of its time generating text. A training library can generate, but slowly: one sequence at a time, with no shared cache. An inference engine generates fast, but it was built to serve users, not to agree with a trainer.
+大语言模型的强化学习训练，绝大部分时间都花在生成文本上。训练库本身也能做生成，但速度极慢：每次只能按单个序列推进，且无法共享前缀缓存。专用推理引擎生成速度很快，但它的设计初衷是服务线上用户，而不是与训练器的数值计算保持一致。
 
-When you finish this section, you can explain why Miles runs its own inference engine, and name the five ways the two sides can disagree.
+读完本节后，你将能够解释为什么 Miles 要自己掌控一套推理引擎，并能说出两侧产生概率偏差的五种原因。
 
-Miles puts an SGLang engine under the trainer's control. This page explains why, and what that control has to cover. The Inside Miles guide walks one step from start to end, so this page stays with the reasons.
+Miles 将 SGLang 推理引擎置于训练器的直接控制之下。本页解释这样做的原因，以及这种控制必须覆盖哪些能力；《Inside Miles》指南会从头到尾追踪完整的一步执行流程，因此本页聚焦于设计动机。
 
-## What RL asks of the engine
+## 强化学习对推理引擎提出了什么要求 {#s-why-rl-owns-an-engine-what-rl-asks-of-the-engine}
 
-A GRPO step generates many answers for each prompt. Our runs generated 8 answers for each of 32 prompts, 256 answers per step. Three things make that fast:
+每一步 GRPO 都需要为每条提示词生成大量回答。在我们的运行中，每步有 32 条提示词、每条生成 8 个回答，共计 256 个回答。想要跑得快，必须依赖三项引擎能力：
 
-- **Batching.** The engine runs hundreds of sequences in one pass.
-- **A shared prompt cache.** The 8 answers of one prompt share the same prompt, so the engine can compute it once and reuse it.
-- **Short answers end early.** A finished answer leaves the batch, and its memory goes to the next one.
+- **高并发批处理（Batching）。** 引擎在单次前向传播中同时推进数百条序列。
+- **共享提示词缓存。** 同一条提示词对应的 8 个回答共用完全相同的提示词前缀，因此引擎只需计算一次即可多路复用。
+- **短回答提前结束。** 已经生成完毕的回答立即退出当前批次，其释放的内存马上让渡给下一条序列。
 
-A training library is not built for these. So an RL framework that cares about speed needs a real engine.
+常规训练库并不是为这些特性设计的。因此，只要在乎训练吞吐，强化学习框架就必须引入真正的推理引擎。
 
-## What the engine must do for RL
+## 推理引擎必须为强化学习提供哪些能力 {#s-why-rl-owns-an-engine-what-the-engine-must-do-for-rl}
 
-A serving engine never changes its weights while it runs. An RL engine must:
+普通在线服务引擎在运行期间绝不会更换模型权重，而强化学习引擎必须做到：
 
-- Take new weights after every training step, in seconds.
-- Give its memory back while the trainer runs on the same GPU, and take it back after.
-- Pause or stop the requests that are still running when the weights change.
-- Return the log probability of every token it sampled.
+- 在每个训练步结束后几秒内接收并切换新权重。
+- 当训练器在同一张 GPU 上运行时让出显存，训练结束后再重新收回。
+- 当权重即将更新时，暂停或中止仍在运行中的生成请求。
+- 返回它所采样的每一个词元的对数概率。
 
-Each of these needs a hook into the engine. That is why Miles runs a patched SGLang build, and why the SGLang inside the image is not a stock release.
+以上每一项都需要在引擎内部植入钩子（hook）。正因如此，Miles 必须运行打过补丁的 SGLang 构建版，镜像里的 SGLang 才不是上游标准发行版。
 
-## Five ways the two sides disagree
+## 两侧产生偏差的五种来源 {#s-why-rl-owns-an-engine-five-ways-the-two-sides-disagree}
 
-GRPO assumes that the trainer and the engine agree on the probability of each sampled token. They can disagree in five ways:
+GRPO 的数学假设是：推理引擎采样某个词元时给出的概率，与训练器重新计算该词元时得到的概率完全一致。实际上，两者可能通过五种途径产生偏差：
 
-| Source | What happens | What Miles offers |
+| 来源 | 发生了什么 | Miles 提供的对策 |
 |---|---|---|
-| Tokens | text turns into tokens in a different way on each side, often between agent turns | the session server, which passes tokens and not text |
-| Routing | a MoE router picks different experts on each side | routing replay |
-| Sampling | with top-p or top-k, the engine samples from a cut-down set of tokens, and the trainer scores over the full vocabulary | sampling replay |
-| Numbers | different kernels add in a different order, or one side uses lower precision | importance-sampling corrections, true on-policy mode |
-| Staleness | a sample came from older weights than the trainer now holds | limits on sample age, and corrections |
+| 词元（Tokens） | 两侧将文本转为词元序列的结果不一致，常见于智能体多轮对话间隙 | 会话服务器（session server），在各轮之间直接传递词元而非文本 |
+| 路由（Routing） | MoE 路由器在两侧选中了不同的专家 | 路由重放（routing replay） |
+| 采样（Sampling） | 开启 top-p 或 top-k 时，引擎仅从截断后的词元子集采样，而训练器在全词表上打分 | 采样重放（sampling replay） |
+| 数值（Numbers） | 不同计算内核的浮点累加顺序不同，或者其中一侧使用了更低的数值精度 | 重要性采样校正、严格同策略模式（true on-policy mode） |
+| 陈旧性（Staleness） | 采样样本来自较早版本的权重，而训练器此刻已经持有更新的权重 | 限制样本权重年龄，并配合相应校正方法 |
 
-Most of our runs on one GB10 had only the numbers source. One run sampled with top-p and top-k, so it also had the sampling source. In our Qwen3-0.6B runs, the gap stayed at 0.013 to 0.016 per token. [Section 8.2](#s-the-correction-methods) matches each correction to its source.
+我们在单张 GB10 上的绝大多数运行只存在“数值”这一种偏差来源；另有一次运行开启了 top-p 与 top-k 采样，因此同时带有“采样”来源。在我们的 Qwen3-0.6B 运行中，每词元平均对数概率差距稳定在 0.013 到 0.016 之间。[第 8.2 节](#s-the-correction-methods)将逐一给出每种来源对应的校正方法。
 
-Our view: most of what makes an RL framework hard is not the loss function. It is keeping these five sources small and measured while the engine runs at full speed.
+我们的观点：强化学习框架之所以复杂，核心往往不在损失函数本身，而在于如何在推理引擎全速运转的同时，把这五种偏差来源持续压低并准确度量出来。
 
 ```takeaways
-- RL needs a real inference engine for speed, and the engine needs RL hooks for weights, memory, and probabilities.
-- The trainer and the engine disagree through tokens, routing, sampling, numbers, and staleness.
-- Measure the gap first, then pick the correction that matches its source.
+- 强化学习需要真正的推理引擎来提速，而推理引擎需要专为 RL 设计的钩子来支持权重切换、显存让渡与概率回传。
+- 训练器与推理引擎的偏差来自五个方面：词元、路由、采样、数值与陈旧性。
+- 先定量测量偏差，再针对实际的偏差来源选用相应的校正方法。
 ```
 
-Sources: Miles architecture documentation, inference controller, and session server at main 08752a12; capture/gpu/summary/miles-gb10-lab.json; capture/gpu/miles_grpo.py.
+Sources: 本节参考 Miles main 08752a12 架构文档、推理控制器与会话服务器；capture/gpu/summary/miles-gb10-lab.json；capture/gpu/miles_grpo.py。
