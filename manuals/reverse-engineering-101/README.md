@@ -1,62 +1,62 @@
-# Reverse Engineering 101
+# 逆向工程 101（Reverse Engineering 101）
 
-rea, the `rea-agents` package at 6.7.0, with the Ghidra 12.1.4 provider, from the first `rea doctor` to an agent that keeps an evidence ledger over MCP. The web edition is at [aiengineeringfromscratch.com/manual-reverse-engineering-101.html](https://aiengineeringfromscratch.com/manual-reverse-engineering-101.html), and each release of the course attaches the PDF as `aiefs-manual-reverse-engineering-101.pdf`.
+以 rea（`rea-agents` 6.7.0 软件包）配合 Ghidra 12.1.4 提供方为主线，从首次运行 `rea doctor` 讲起，一直到构建一个通过 MCP 维护证据台账的智能体。网页版位于 [aiengineeringfromscratch.com/manual-reverse-engineering-101.html](https://aiengineeringfromscratch.com/manual-reverse-engineering-101.html)，课程每次发布时均附带 PDF 版本 `aiefs-manual-reverse-engineering-101.pdf`。
 
-## What is in it
+## 内容概览
 
-- 26 sections in 8 parts, then six reference sections. Part 1 puts rea on one page, Part 2 covers the right to analyze and the install, Parts 3 to 5 cover the artifact, the Ghidra provider, and the Evidence record, Part 6 covers JavaScript and WASM, Part 7 proves a rebuild equal, and Part 8 drives rea from an agent.
-- A cover plate and the figures that the figure index lists, drawn with the figure kit from the capture files. They animate on the web and show the final frame in print.
-- A capture kit in `capture/`, in Python with the standard library only. It runs the real `rea` command line and its MCP server with Ghidra and writes what they return to `capture/out/`.
-- Listings cut from `capture/out/`, and quotes checked against the rea README and documentation at the tag.
-- Four fixture programs written for this manual: `ledger.c` with four functions, `ledger-main.c`, a six-file JavaScript application, and a WebAssembly text module. The fixtures also hold an Evidence bundle that rea 6.5.0 wrote and two small Claude Code configuration files for `rea setup`.
+- 共 8 个部分 26 节，外加 6 节参考内容。第 1 部分用一页讲清 rea，第 2 部分讲解分析授权与安装配置，第 3 至第 5 部分分别剖析工件本身、Ghidra 提供方和 Evidence 记录，第 6 部分覆盖 JavaScript 与 WASM，第 7 部分证明重构函数与原函数等价，第 8 部分演示由智能体驱动 rea。
+- 包含一张封面插图以及图表索引中列出的全部图表，均使用 figure kit 根据采集文件绘制。网页版支持动画播放，打印版则展示最终帧。
+- `capture/` 目录内含一套仅使用 Python 标准库的采集套件。它会运行真实的 `rea` 命令行工具及其搭配 Ghidra 的 MCP 服务端，并将返回结果写入 `capture/out/`。
+- 清单截取自 `capture/out/`，规范引文对照锁定 tag 处的 rea README 与文档核验。
+- 为本手册专门编写了四个测试固件（fixture）程序：含四个函数的 `ledger.c`、`ledger-main.c`、一个由六个文件构成的 JavaScript 应用，以及一个 WebAssembly 文本模块。固件中还包含一份由 rea 6.5.0 生成的证据包，以及两份用于 `rea setup` 的小型 Claude Code 配置文件。
 
-## Files
+## 目录与文件
 
-| Path | Holds |
+| 路径 | 内容 |
 |---|---|
-| `manual.json` | the manifest: the pin, the parts, the palette, the sources, the cover plate |
-| `front.md`, `sections/` | the text, one file per section |
-| `figures/src/` | the figure sources, built to `figures/*.svg` |
-| `capture/` | the kit, its fixtures, and its recorded output in `capture/out/` |
-| `examples/` | `mcp-registration.json`, the MCP registration that section 8.1 lists |
+| `manual.json` | 清单文件：版本锁定、部分划分、配色表、来源列表、封面插图 |
+| `front.md`, `sections/` | 正文内容，每节一个文件 |
+| `figures/src/` | 图表源码，构建为 `figures/*.svg` |
+| `capture/` | 采集套件、测试固件以及保存在 `capture/out/` 中的录制输出 |
+| `examples/` | `mcp-registration.json`，即第 8.1 节列出的 MCP 注册配置 |
 
-## The pin
+## 版本锁定
 
-| Item | Value |
+| 项目 | 值 |
 |---|---|
-| rea | `rea-agents` 6.7.0, published 2026-10-18, tag `rea-agents-6.7.0`, commit `27dc42d10249f0410904a75c0997842eb03b931c` |
-| Ghidra | 12.1.4 PUBLIC, built 2026-Sep-21 |
+| rea | `rea-agents` 6.7.0，发布于 2026-10-18，tag `rea-agents-6.7.0`，commit `27dc42d10249f0410904a75c0997842eb03b931c` |
+| Ghidra | 12.1.4 PUBLIC，构建于 2026-Sep-21 |
 | JDK | OpenJDK 21.0.12.1 |
-| Verified | 2026-10-18 |
+| 验证日期 | 2026-10-18 |
 
-Release 6.7.0 holds the changes of 6.6.0, which was tagged but not published to npm. The WebAssembly and Go providers, the raw-binary format, and `DISCLAIMER.md` came in 6.5.0. Every claim in this manual describes 6.7.0, and every capture was recorded again with it.
+6.7.0 版本包含了 6.6.0 的改动（6.6.0 仅打了 tag，未发布到 npm）。WebAssembly 与 Go 提供方、原始二进制（raw-binary）格式以及 `DISCLAIMER.md` 均在 6.5.0 引入。本手册中的所有论断均面向 6.7.0，全部采集记录也已使用 6.7.0 重新录制。
 
-## The recording host
+## 录制宿主机环境
 
-The kit was recorded on one Mac with macOS 26.2 on Apple silicon, with these versions:
+本采集套件在一台运行 macOS 26.2（Apple silicon）的 Mac 上录制，具体版本如下：
 
-| Item | Version |
+| 项目 | 版本 |
 |---|---|
-| rea | `rea-agents` 6.7.0 from the npx cache, Node 22.22.0 |
-| Ghidra | 12.1.4 from Homebrew, `GHIDRA_INSTALL_DIR=/opt/homebrew/Cellar/ghidra/12.1.4/libexec` |
-| JDK | OpenJDK 21.0.12.1 from Homebrew, `JAVA_HOME=/opt/homebrew/opt/openjdk@21` |
+| rea | 来自 npx 缓存的 `rea-agents` 6.7.0，Node 22.22.0 |
+| Ghidra | 来自 Homebrew 的 12.1.4，`GHIDRA_INSTALL_DIR=/opt/homebrew/Cellar/ghidra/12.1.4/libexec` |
+| JDK | 来自 Homebrew 的 OpenJDK 21.0.12.1，`JAVA_HOME=/opt/homebrew/opt/openjdk@21` |
 | clang | Apple clang 17.0.0 |
-| WABT | 1.0.42 from Homebrew. `inspect-wasm-artifact` runs its tools through `REA_WABT_BIN_DIRECTORY`. |
+| WABT | 来自 Homebrew 的 1.0.42。`inspect-wasm-artifact` 通过 `REA_WABT_BIN_DIRECTORY` 调用其工具。 |
 
-## Run the kit
+## 运行采集套件
 
 ```bash
 cd manuals/reverse-engineering-101
 python3 capture/run.py --check
 ```
 
-The check captures again into a temporary directory. Then it compares each file with `capture/out/` after it masks timestamps, durations, run ids, temporary paths, and process ids. If rea 6.7.0, Ghidra 12.1.4, or JDK 21 is absent, the check prints `skipped` with the reason and exits 0. A full run takes about 125 s on the recording host, and `capture/README.md` lists every file it writes and every cut it makes.
+检查脚本会重新录制一份输出到临时目录中，然后对时间戳、耗时、运行 ID、临时路径与进程 ID 进行掩码，再逐一与 `capture/out/` 比对。若本机缺少 rea 6.7.0、Ghidra 12.1.4 或 JDK 21，检查脚本会打印 `skipped` 及原因并以退出码 0 结束。在录制宿主机上完整运行一次约需 125 秒，`capture/README.md` 列出了写入的每个文件以及所做的每一处截取。
 
-Run `python3 capture/run.py` to record the files again, and `python3 capture/run.py --build-fixtures` to rebuild the fixture binaries. Another clang changes the executables and the objects, and with them every SHA-256, `evidence_id`, and bundle digest in `capture/out/`, so a rebuild needs a new recording.
+运行 `python3 capture/run.py` 可重新录制全部输出文件，运行 `python3 capture/run.py --build-fixtures` 可重新编译测试固件二进制文件。更换 clang 会生成不同的可执行文件与目标文件，进而改变 `capture/out/` 中的所有 SHA-256、`evidence_id` 与证据包摘要，因此重新编译后需要重新录制。
 
-## Build and check
+## 构建与检查
 
-From the repository root:
+在仓库根目录执行：
 
 ```bash
 node manuals/_shared/figkit.js build manuals/reverse-engineering-101
@@ -64,4 +64,4 @@ node site/build-manuals.js
 node scripts/audit_manuals.js --manual reverse-engineering-101
 ```
 
-On a host with rea, Ghidra, and the JDK, the audit runs the full capture check, which takes about two minutes. Set `AIEFS_CAPTURE_SKIP=1` to skip that check. The audit must report `TOTAL 0`. See [manuals/AUTHORING.md](../AUTHORING.md) for the contract.
+在装有 rea、Ghidra 与 JDK 的宿主机上，审计脚本会执行完整的采集核验，耗时约两分钟；设置 `AIEFS_CAPTURE_SKIP=1` 可跳过该核验。审计必须报告 `TOTAL 0`。编写契约参见 [manuals/AUTHORING.md](../AUTHORING.md)。

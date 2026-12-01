@@ -1,18 +1,18 @@
-# Errors seen in the captures
+# 采集中遇到的错误
 
-> Three error envelopes, two unavailability codes, one setup refusal, and two refused conclusions appear in the captures, and every rea error has the same five fields.
+> 采集中出现了三个错误信封、两个不可用状态码、一次配置拒绝以及两份被拒绝的结论；rea 的每一项错误都遵循相同的五个字段结构。
 
-The capture kit recorded three calls that failed and kept each reply whole. All three came from rea's own error projection, two from the CLI and one from the MCP server. Other files hold codes that are not errors. They show providers that are not installed, a setup plan that needs a person, and a comparison without a conclusion. This section lists all of them, then the schema they follow.
+采集套件记录了三次失败调用，并将每次响应完整保存下来。这三次均来自 rea 自身的错误投影（error projection），其中两次出自 CLI，一次出自 MCP 服务端。另有一些文件记录了并非错误信封的状态码，包括未安装的提供方、需要人工干预的配置计划，以及没有得出结论的对比结果。本节汇总了所有这些情况及其共同遵循的 Schema。
 
-## The three error envelopes
+## 三个错误信封 {#s-ref-errors-the-three-error-envelopes}
 
-The CLI printed its envelope to stdout and exited 1 when `inspect-binary-layout` met a Mach-O file on macOS:
+在 macOS 上对 Mach-O 文件运行 `inspect-binary-layout` 时，CLI 将错误信封打印到标准输出并以状态码 1 退出：
 
 ```listing
-title: capability_unavailable from the CLI
+title: CLI 返回的 capability_unavailable 错误
 source: capture/out/04-inspect-binary-layout.json
 lang: json
-note: Nothing is cut. The exit status 1 is in [the command record](manuals/reverse-engineering-101/capture/out/00-commands.txt).
+note: 未做任何删节。退出状态码 1 记录在[命令记录](manuals/reverse-engineering-101/capture/out/00-commands.txt)中。
 ---
 {
   "code": "capability_unavailable",
@@ -30,13 +30,13 @@ note: Nothing is cut. The exit status 1 is in [the command record](manuals/rever
 }
 ```
 
-Over MCP the same projection travels as text. A failed `tools/call` returns `isError: true` and the `{ "error":... }` object as JSON in `content[0].text`, with no `structuredContent`, because the advertised output schema describes success only {{mcp Tool results}}. The capture kit decoded that text into `decoded_text` beside the raw reply:
+在 MCP 通道上，同样的错误投影以文本形式传输。失败的 `tools/call` 会返回 `isError: true`，并在 `content[0].text` 中以 JSON 字符串承载 `{ "error":... }` 对象，且不带 `structuredContent`，因为对外公布的输出 Schema 仅描述成功响应 {{mcp Tool results}}。采集套件将该文本解码为 `decoded_text` 并附在原始响应旁：
 
 ```listing
-title: invalid_request for a procedure that does not exist
+title: 查询不存在的过程时返回 invalid_request
 source: capture/out/10-mcp-13-analyze-function-missing.json
 lang: json
-note: The request and the raw response are cut, and so are most fields of details.diagnostics. The raw response holds the same object as one JSON string. The cut diagnostics hold the Ghidra run id, the bridge endpoint, the launch output, and the remote failure message.
+note: 请求与原始响应已省略，details.diagnostics 中的大部分字段也已省略。原始响应中以单个 JSON 字符串保存同一对象；被省略的诊断信息包含 Ghidra 运行 ID、桥接端点、启动输出以及远端失败消息。
 ---
   "decoded_text": {
     "error": {
@@ -71,17 +71,17 @@ note: The request and the raw response are cut, and so are most fields of detail
           …
 ```
 
-The bridge raised `not_found` with the message in `issues[0].message`, and rea mapped a remote `not_found` to `AnalysisInputError`, whose code is `invalid_request`. The server log recorded the failure twice, once for the bridge layer and once for the server layer, both at level 40 ([the capture](manuals/reverse-engineering-101/capture/out/10-mcp-server.log)).
+桥接层抛出了 `not_found` 错误，并将具体原因放在 `issues[0].message` 中；rea 随后把远端的 `not_found` 映射为错误码为 `invalid_request` 的 `AnalysisInputError`。服务端日志将这次失败记录了两次，一次在桥接层，一次在服务端层，日志级别均为 40（[采集记录](manuals/reverse-engineering-101/capture/out/10-mcp-server.log)）。
 
-The diagnostics tell you whether the Ghidra side can explain a failure. `configured_jvm_max_heap` is the heap that rea gave the JVM, `2G` when neither `GHIDRA_HEADLESS_MAXMEM` nor `GHIDRA_MAXMEM` is set. `failure_output` holds the stdout and stderr that Ghidra wrote during the failed request, empty here, and `complete: true` says that nothing was lost. `output_incomplete: false` says the same for the whole process output. With empty output and a remote code, the failure is in your input and not in the engine.
+借助诊断信息（diagnostics），你可以判断 Ghidra 一侧是否能解释失败原因。`configured_jvm_max_heap` 表示 rea 分配给 JVM 的堆内存，当既未设置 `GHIDRA_HEADLESS_MAXMEM` 也未设置 `GHIDRA_MAXMEM` 时为 `2G`。`failure_output` 保存失败请求期间 Ghidra 写入的标准输出和标准错误（此处为空），`complete: true` 表示没有丢失任何输出；`output_incomplete: false` 则对整个进程输出作出同样声明。若输出为空且附带远端错误码，说明问题出在你的输入参数，而非分析引擎。
 
-The CLI refused a bundle that rea 6.5.0 wrote, before it read any record into a session:
+在将记录读入会话之前，CLI 拒绝了一个由 rea 6.5.0 写出的证据包：
 
 ```listing
-title: evidence_integrity_mismatch for an older bundle
+title: 旧版证据包触发 evidence_integrity_mismatch
 source: capture/out/13-evidence-import-rea-6.5.0.json
 lang: json
-note: Cut to the head of the envelope. The remediation repeats the message, and the details are cut.
+note: 仅截取信封头部。remediation 字段重复了 message 内容，details 字段已省略。
 ---
 {
   "error": "Analysis failed",
@@ -92,21 +92,21 @@ note: Cut to the head of the envelope. The remediation repeats the message, and 
 …
 ```
 
-The bundle was not modified. The id rule changed: the hash now covers `relationship_coverage` also when it is `null`. Records 0 to 2 are `analyze_function` dossiers with a coverage object. Record 3 is a `list_procedures` record with `null` coverage, so its id is the first that fails ([R.2](#s-ref-evidence-fields)). The CLI exited 1. Saved Evidence is not migrated, so regenerate it with the release you run.
+这个证据包并未被篡改，只是 ID 计算规则发生了变化：现在即使 `relationship_coverage` 为 `null`，也必须纳入哈希计算。记录 0 到 2 是带有 coverage 对象的 `analyze_function` 档案；记录 3 是一条带有 `null` 覆盖率的 `list_procedures` 记录，因此它的 ID 第一个校验失败（[R.2](#s-ref-evidence-fields)）。CLI 随后以状态码 1 退出。已保存的旧版 Evidence 不会自动迁移，请使用当前运行的版本重新生成。
 
-A call to a tool that the server does not have never reaches rea's projection. The MCP SDK answers with a JSON-RPC error `-32602` and the message `Tool <name> not found`, with no tool result. The 6.7.0 capture has no such call.
+如果调用服务端根本没有的工具，请求甚至不会进入 rea 的错误投影。MCP SDK 会直接回复 JSON-RPC 错误 `-32602` 与消息 `Tool <name> not found`，而不返回工具结果。6.7.0 采集中未包含此类调用。
 
-A misspelt CLI command gets the parser envelope `COMMAND_NOT_FOUND` with a `cta` object that suggests the nearest command. `analysisErrorProjectionSchema` does not define them. A script that reads rea errors needs a branch for a misspelt or missing command before it reads `category`. The 6.7.0 capture has no such call either.
+拼错 CLI 命令时会触发解析器错误信封 `COMMAND_NOT_FOUND`，其中带有一个给出最接近命令建议的 `cta` 对象。`analysisErrorProjectionSchema` 并未定义这两类返回。因此，读取 rea 错误的脚本在读取 `category` 之前，应先为拼写错误或缺失命令准备好分支处理。6.7.0 采集中同样未包含此类调用。
 
-## Codes that are not errors
+## 非错误状态码 {#s-ref-errors-codes-that-are-not-errors}
 
-`rea capabilities` lists every provider with an `availability` object. Three providers were absent on the capture host, and their codes name the cause without failing the command:
+`rea capabilities` 会为每个提供方列出一个 `availability` 对象。采集宿主机上有三个提供方未安装，它们通过状态码说明原因，而不会导致整条命令失败：
 
 ```listing
-title: two unavailable providers
+title: 两个不可用的提供方
 source: capture/out/02-capabilities.json
 lang: json
-note: The availability objects of hopper and ida. The diagnostics that follow each one are cut, and so is the kuna object, which has the same code as ida.
+note: 展示 hopper 与 ida 的可用性对象。各自后方的诊断字段已省略，kuna 对象也已省略（它的状态码与 ida 相同）。
 ---
       "availability": {
         "status": "unavailable",
@@ -119,23 +119,23 @@ note: The availability objects of hopper and ida. The diagnostics that follow ea
         "reason": "Set REA_IDA_MCP_CONFIG to an upstream IDA MCP JSON registration; see docs/ida-provider.md.",
 ```
 
-`rea setup` on a Claude Code file with a comment returned `status: "needs_human"` and exit 1 ([the capture](manuals/reverse-engineering-101/capture/out/18-setup-claude-jsonc.json), [Section 8.1](#s-the-rea-mcp-server)). It planned no action and reported the registration state `invalid`. It is a setup result and not an error envelope, so a script reads `status` and `remediation`, not `code`.
+对带有注释的 Claude Code 配置文件执行 `rea setup` 时，命令返回 `status: "needs_human"` 并以状态码 1 退出（[采集记录](manuals/reverse-engineering-101/capture/out/18-setup-claude-jsonc.json)、[第 8.1 节](#s-the-rea-mcp-server)）。它未规划任何修改动作，并将注册状态报告为 `invalid`。这属于 setup 结果而非错误信封，因此脚本应当读取 `status` 和 `remediation`，而不是 `code`。
 
-Two results in the captures refused a conclusion and exited 0. `rea compare` over the two bundles returned `status: "unknown"` with ten unresolved records ([the capture](manuals/reverse-engineering-101/capture/out/14-compare-bundles.json), [Section 5.5](#s-compare-and-compare-functions)). No record is a member of both bundles, and a bundle carries no completeness marker. `verify_reconstruction` returned `status: "fail"` with two failed claims ([the capture](manuals/reverse-engineering-101/capture/out/10-mcp-22-verify-reconstruction.json), [Section 7.1](#s-verify-reconstruction)). Neither is an error envelope, and both are results that say the question stays open or the claim is false. A script that treats a non-zero exit as the only failure signal misses both.
+采集中还有两项结果在拒绝得出结论的同时以状态码 0 退出。`rea compare` 对比两个证据包时返回 `status: "unknown"`，并附带十条未决记录（[采集记录](manuals/reverse-engineering-101/capture/out/14-compare-bundles.json)、[第 5.5 节](#s-compare-and-compare-functions)）——因为没有任何记录同时属于两个证据包，且证据包本身不携带完备性标记。`verify_reconstruction` 返回 `status: "fail"` 并附带两条失败的验证声明（[采集记录](manuals/reverse-engineering-101/capture/out/10-mcp-22-verify-reconstruction.json)、[第 7.1 节](#s-verify-reconstruction)）。两者都不是错误信封，而是表明“问题尚无定论”或“声明不成立”的业务结果。若脚本把非零退出码当作唯一的失败信号，就会漏判这两种情况。
 
-## The shape every rea error has
+## 所有 rea 错误的统一结构 {#s-ref-errors-the-shape-every-rea-error-has}
 
-| Field | Meaning |
+| 字段 | 含义 |
 | --- | --- |
-| `code` | the discriminator, one of 20 codes listed below |
-| `category` | one of ten: `invalid_input`, `unsupported_provider`, `unsupported_target`, `integrity_mismatch`, `truncated`, `cancelled`, `timeout`, `resource_constraint`, `unavailable`, `execution_failure` |
-| `message` | one plain sentence for a person, with provider names and internal reasons removed |
-| `retryable` | true for `artifact_changed`, `invalid_request`, `provider_timeout`, `cancelled`, `revision_conflict`, and `provider_unavailable`, for a `capability_unavailable` error that the provider marks retryable, and for a `resource_constraint` error that is marked retryable, or that is about capacity when it has no mark |
-| `remediation.action` | one sentence that says what to do |
-| `details` | optional, free JSON for generic codes, and a fixed object with `logical_path`, `declared_sha256`, `calculated_sha256`, and `unpacked` for `artifact_integrity_mismatch` |
+| `code` | 判别字段，取值见下文列出的 20 个错误码 |
+| `category` | 十种分类之一：`invalid_input`、`unsupported_provider`、`unsupported_target`、`integrity_mismatch`、`truncated`、`cancelled`、`timeout`、`resource_constraint`、`unavailable`、`execution_failure` |
+| `message` | 面向人类读者的一句平实说明，已剥离提供方名称与内部原因 |
+| `retryable` | 对 `artifact_changed`、`invalid_request`、`provider_timeout`、`cancelled`、`revision_conflict` 与 `provider_unavailable` 为 true；对提供方标记为可重试的 `capability_unavailable` 为 true；对标记为可重试或未作标记但与容量相关的 `resource_constraint` 也为 true |
+| `remediation.action` | 说明下一步该如何处理的一句话 |
+| `details` | 可选字段：通用错误码下为自由 JSON；`artifact_integrity_mismatch` 下为固定包含 `logical_path`、`declared_sha256`、`calculated_sha256` 与 `unpacked` 的对象 |
 
-The 20 codes are `invalid_request`, `access_denied`, `artifact_changed`, `unreadable_output`, `capability_unavailable`, `unsupported_target`, `provider_unavailable`, `provider_timeout`, `resource_constraint`, `cancelled`, `artifact_integrity_mismatch`, `artifact_operation_failed`, `evidence_integrity_mismatch`, `truncated`, `process_capture_failed`, `cleanup_incomplete`, `revision_conflict`, `configuration_invalid`, `target_unavailable`, and `execution_failure`. Each internal error class maps to one code. `AnalysisInputError` maps to `invalid_request`, `AnalysisCapabilityUnavailableError` to `capability_unavailable`, `AnalysisTimeoutError` to `provider_timeout`, and `ConfigurationError` to `configuration_invalid`. `NoBinaryOpenError` maps to `target_unavailable`, and `ProviderAdapterError` to `execution_failure`. A failure whose cleanup left owned resources behind takes the code `cleanup_incomplete` whatever the underlying code was, and lists them in `details`. The rea docs publish the same union as a JSON Schema, `error-contract.schema.json`.
+这 20 个错误码分别是：`invalid_request`、`access_denied`、`artifact_changed`、`unreadable_output`、`capability_unavailable`、`unsupported_target`、`provider_unavailable`、`provider_timeout`、`resource_constraint`、`cancelled`、`artifact_integrity_mismatch`、`artifact_operation_failed`、`evidence_integrity_mismatch`、`truncated`、`process_capture_failed`、`cleanup_incomplete`、`revision_conflict`、`configuration_invalid`、`target_unavailable` 和 `execution_failure`。每个内部错误类都一一对应一个错误码：`AnalysisInputError` 映射到 `invalid_request`，`AnalysisCapabilityUnavailableError` 映射到 `capability_unavailable`，`AnalysisTimeoutError` 映射到 `provider_timeout`，`ConfigurationError` 映射到 `configuration_invalid`，`NoBinaryOpenError` 映射到 `target_unavailable`，`ProviderAdapterError` 映射到 `execution_failure`。如果某次失败后的清理流程留下了未释放的托管资源，无论底层错误码原本是什么，对外都会统一改为 `cleanup_incomplete`，并在 `details` 中列出残留资源。rea 文档还将同一套联合类型发布为 JSON Schema `error-contract.schema.json`。
 
-Two codes deserve a note for the Ghidra provider. `provider_timeout` is what the first Ghidra-backed call returns when the startup deadline of [Section 8.1](#s-the-rea-mcp-server) passes. `target_unavailable` is what every provider tool returns before `open_binary`, with the message "No app is open. Ask the user which app to investigate, then call open_binary with its local path.". Neither appeared in the captures, because the kit set a long client deadline and opened a target first.
+针对 Ghidra 提供方，有两个错误码值得特别留意。当由 Ghidra 支持的首次调用超过[第 8.1 节](#s-the-rea-mcp-server)所述的启动超时上限时，就会返回 `provider_timeout`。而在调用 `open_binary` 之前调用任何提供方工具都会返回 `target_unavailable`，并提示 "No app is open. Ask the user which app to investigate, then call open_binary with its local path."。采集中未触发这两种错误，因为套件设置了较长的客户端超时并提前打开了目标程序。
 
-Sources: capture/out/04-inspect-binary-layout.json, 10-mcp-13-analyze-function-missing.json, 13-evidence-import-rea-6.5.0.json, 18-setup-claude-jsonc.json, 02-capabilities.json, 14-compare-bundles.json, 10-mcp-22-verify-reconstruction.json, 10-mcp-server.log, 00-commands.txt; rea docs/mcp-contracts.md (Tool results); rea at 27dc42d: src/contracts/errorSchemas.ts, src/domain/analysisErrorProjection.ts, src/domain/analysisErrorPresentation.ts, src/domain/configurationErrors.ts, src/ghidra/GhidraProviderClient.ts, src/ghidra/GhidraDiagnostics.ts, src/ghidra/GhidraClient.ts, src/ghidra/GhidraJavaLaunch.ts, src/domain/evidence.ts, bridge/ghidra/ReaGhidraBridge.java, docs/user-visible-errors.csv, docs/error-contract.schema.json
+Sources: 本节参考来源：capture/out/04-inspect-binary-layout.json, 10-mcp-13-analyze-function-missing.json, 13-evidence-import-rea-6.5.0.json, 18-setup-claude-jsonc.json, 02-capabilities.json, 14-compare-bundles.json, 10-mcp-22-verify-reconstruction.json, 10-mcp-server.log, 00-commands.txt; rea docs/mcp-contracts.md (Tool results); rea at 27dc42d: src/contracts/errorSchemas.ts, src/domain/analysisErrorProjection.ts, src/domain/analysisErrorPresentation.ts, src/domain/configurationErrors.ts, src/ghidra/GhidraProviderClient.ts, src/ghidra/GhidraDiagnostics.ts, src/ghidra/GhidraClient.ts, src/ghidra/GhidraJavaLaunch.ts, src/domain/evidence.ts, bridge/ghidra/ReaGhidraBridge.java, docs/user-visible-errors.csv, docs/error-contract.schema.json

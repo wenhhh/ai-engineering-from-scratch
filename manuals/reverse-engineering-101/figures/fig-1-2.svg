@@ -1,21 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 604" role="img" aria-labelledby="fig-1-2-title fig-1-2-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-1-2-title">One rea function run, step by step</title>
-  <desc id="fig-1-2-desc">Six lifelines: you, the rea 6.7.0 one-shot CLI, the BinarySession, the GhidraClient, the headless Ghidra JVM behind bridge.sock, and the artifact ledger-arm64-O1. Twelve numbered rows: rea function _percent_change with --provider ghidra --format json, runDirectAnalysis for analyze_function with the procedure _percent_change, the session parses the Mach-O header and hashes the file in 64 KiB chunks, ghidra is bound with selection source request and profile digest 3fc72c9b4b78498f, the client launches java AnalyzeHeadless with -import, -readOnly and -deleteProject under a 330 second deadline, the file is copied as target-01b5d08b08fb.bin into a private runtime root, the ping handshake returns analysis_complete true after the run_id and token are checked, one JSON line asks analyze_function, the reply carries ok true with the procedure, the pseudocode and 6 instructions, the client returns Evidence ev_b492c85e with confidence observed and 10 limitations, shutdown deletes the project within 10 seconds, and the JSON reaches stdout with exit 0 after 7 to 9 seconds.</desc>
+  <title id="fig-1-2-title">一次 rea function 运行的逐步流程</title>
+  <desc id="fig-1-2-desc">六条生命线：读者（you）、rea 6.7.0 单次 CLI、BinarySession 会话、GhidraClient 客户端、bridge.sock 背后的无头 Ghidra JVM 以及产物 ledger-arm64-O1。共十二个编号步骤：执行 rea function _percent_change --provider ghidra --format json；调用 runDirectAnalysis 处理 _percent_change 的 analyze_function；会话解析 Mach-O 文件头并按 64 KiB 分块计算文件哈希；以选择来源 request 与配置摘要 3fc72c9b4b78498f 绑定 ghidra；客户端以 330 秒超时启动带 -import、-readOnly 和 -deleteProject 的 java AnalyzeHeadless；将文件复制为私有运行根目录下的 target-01b5d08b08fb.bin；校验 run_id 与 token 后 ping 握手返回 analysis_complete: true；发送一行 JSON 请求 analyze_function；返回 ok: true 及过程信息、伪代码和 6 条指令；客户端返回置信度为 observed、含 10 条局限的 Evidence ev_b492c85e；shutdown 在 10 秒内删除项目；约 7 至 9 秒后 JSON 输出至 stdout 并以退出码 0 结束。</desc>
   <defs><marker id="fig-1-2-head-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-ink, #1a1a1a)"/></marker><marker id="fig-1-2-head-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-amber-ink, #85590c)"/></marker><marker id="fig-1-2-head-olive" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-olive-ink, #515f26)"/></marker></defs>
   <rect x="10" y="8" width="100" height="40" fill="var(--m-grey-fill, #ecebe3)" stroke="var(--m-grey-ink, #5e5e59)"/>
-  <text x="60" y="22.8" font-size="11" text-anchor="middle" font-weight="700">you</text>
-  <text x="60" y="39.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">the reader</text>
+  <text x="60" y="22.8" font-size="11" text-anchor="middle" font-weight="700">你</text>
+  <text x="60" y="39.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">读者</text>
   <line x1="60" y1="48" x2="60" y2="596" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-dasharray="2 3"/>
   <rect x="114" y="8" width="100" height="40" fill="var(--m-blue-fill, #e6edf6)" stroke="var(--m-blue-ink, #2f5d9a)"/>
   <text x="164" y="22.8" font-size="11" text-anchor="middle" font-weight="700">rea 6.7.0</text>
-  <text x="164" y="39.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">one-shot CLI</text>
+  <text x="164" y="39.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">单次 CLI</text>
   <line x1="164" y1="48" x2="164" y2="596" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-dasharray="2 3"/>
   <rect x="218" y="8" width="100" height="40" fill="var(--m-blue-fill, #e6edf6)" stroke="var(--m-blue-ink, #2f5d9a)"/>
-  <text x="268" y="22.8" font-size="11" text-anchor="middle" font-weight="700">session</text>
+  <text x="268" y="22.8" font-size="11" text-anchor="middle" font-weight="700">会话</text>
   <text x="268" y="39.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">BinarySession</text>
   <line x1="268" y1="48" x2="268" y2="596" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-dasharray="2 3"/>
   <rect x="322" y="8" width="100" height="40" fill="var(--m-violet-fill, #ebe8f5)" stroke="var(--m-violet-ink, #5b4fa3)"/>
-  <text x="372" y="22.8" font-size="11" text-anchor="middle" font-weight="700">client</text>
+  <text x="372" y="22.8" font-size="11" text-anchor="middle" font-weight="700">客户端</text>
   <text x="372" y="39.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">GhidraClient</text>
   <line x1="372" y1="48" x2="372" y2="596" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-dasharray="2 3"/>
   <rect x="426" y="8" width="100" height="40" fill="var(--m-violet-fill, #ebe8f5)" stroke="var(--m-violet-ink, #5b4fa3)"/>
@@ -23,7 +23,7 @@
   <text x="476" y="39.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">bridge.sock</text>
   <line x1="476" y1="48" x2="476" y2="596" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-dasharray="2 3"/>
   <rect x="530" y="8" width="100" height="40" fill="var(--m-green-fill, #e5f0e4)" stroke="var(--m-green-ink, #336b40)"/>
-  <text x="580" y="22.8" font-size="11" text-anchor="middle" font-weight="700">artifact</text>
+  <text x="580" y="22.8" font-size="11" text-anchor="middle" font-weight="700">产物</text>
   <text x="580" y="39.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">ledger-arm64-O1</text>
   <line x1="580" y1="48" x2="580" y2="596" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-dasharray="2 3"/>
   <g data-beat="1"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="0.45s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="0.45s" begin="indefinite" fill="freeze"/>
@@ -52,9 +52,9 @@
   <line x1="268" y1="172" x2="579" y2="172" stroke="var(--m-ink, #1a1a1a)" stroke-width="1.2" marker-end="url(#fig-1-2-head-ink)"/>
   <circle class="m-packet" r="3.5" fill="var(--m-ink, #1a1a1a)" opacity="0"><animateMotion path="M268 172 L579 172" keyPoints="0;0;1;1" keyTimes="0;0.6;0.875;1" calcMode="linear" dur="2s" begin="indefinite" fill="freeze"/><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.6;0.64;0.875;1" dur="2s" begin="indefinite" fill="freeze"/></circle>
   <rect class="m-knock" x="348.05" y="155.03" width="150.9" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="423.5" y="166" font-size="11.5" text-anchor="middle">parse header, SHA-256</text>
+  <text x="423.5" y="166" font-size="11.5" text-anchor="middle">解析文件头，SHA-256</text>
   <rect class="m-knock" x="340.31" y="176.42" width="166.38" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="423.5" y="187" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">mach-o magic, 64 KiB chunks</text>
+  <text x="423.5" y="187" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">mach-o 魔数，64 KiB 分块</text>
   </g>
   <g data-beat="4"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.8;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="2.25s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.8;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="2.25s" begin="indefinite" fill="freeze"/>
   <circle cx="16" cy="216" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -62,9 +62,9 @@
   <line x1="268" y1="216" x2="371" y2="216" stroke="var(--m-amber-ink, #85590c)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#fig-1-2-head-amber)"/>
   <circle class="m-packet" r="3.5" fill="var(--m-amber-ink, #85590c)" opacity="0"><animateMotion path="M268 216 L371 216" keyPoints="0;0;1;1" keyTimes="0;0.692;0.904;1" calcMode="linear" dur="2.6s" begin="indefinite" fill="freeze"/><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.692;0.723;0.904;1" dur="2.6s" begin="indefinite" fill="freeze"/></circle>
   <rect class="m-knock" x="209.55" y="199.03" width="219.9" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="319.5" y="210" font-size="11.5" text-anchor="middle" fill="var(--m-amber-ink, #85590c)">ghidra bound, selection request</text>
+  <text x="319.5" y="210" font-size="11.5" text-anchor="middle" fill="var(--m-amber-ink, #85590c)">已绑定 ghidra，来源 request</text>
   <rect class="m-knock" x="248.19" y="220.42" width="142.62" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="319.5" y="231" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">profile digest 3fc72c9b</text>
+  <text x="319.5" y="231" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">配置摘要 3fc72c9b</text>
   </g>
   <g data-beat="5"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.842;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="2.85s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.842;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="2.85s" begin="indefinite" fill="freeze"/>
   <circle cx="16" cy="260" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -74,7 +74,7 @@
   <rect class="m-knock" x="323.9" y="243.03" width="199.2" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
   <text x="423.5" y="254" font-size="11.5" text-anchor="middle" fill="var(--m-olive-ink, #515f26)">java AnalyzeHeadless -import</text>
   <rect class="m-knock" x="301.7" y="264.42" width="243.6" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="423.5" y="275" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">-readOnly -deleteProject, 330 s deadline</text>
+  <text x="423.5" y="275" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">-readOnly -deleteProject，超时 330 秒</text>
   </g>
   <g data-beat="6"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.87;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="3.45s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.87;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="3.45s" begin="indefinite" fill="freeze"/>
   <circle cx="16" cy="304" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -82,9 +82,9 @@
   <line x1="372" y1="304" x2="579" y2="304" stroke="var(--m-ink, #1a1a1a)" stroke-width="1.2" marker-end="url(#fig-1-2-head-ink)"/>
   <circle class="m-packet" r="3.5" fill="var(--m-ink, #1a1a1a)" opacity="0"><animateMotion path="M372 304 L579 304" keyPoints="0;0;1;1" keyTimes="0;0.789;0.934;1" calcMode="linear" dur="3.8s" begin="indefinite" fill="freeze"/><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.789;0.811;0.934;1" dur="3.8s" begin="indefinite" fill="freeze"/></circle>
   <rect class="m-knock" x="365.55" y="287.03" width="219.9" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="475.5" y="298" font-size="11.5" text-anchor="middle">copy as target-01b5d08b08fb.bin</text>
+  <text x="475.5" y="298" font-size="11.5" text-anchor="middle">复制为 target-01b5d08b08fb.bin</text>
   <rect class="m-knock" x="374.49" y="308.42" width="202.02" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="475.5" y="319" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">private runtime root rea-ghidra-*</text>
+  <text x="475.5" y="319" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">私有根目录 rea-ghidra-*</text>
   </g>
   <g data-beat="7"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.889;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="4.05s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.889;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="4.05s" begin="indefinite" fill="freeze"/>
   <circle cx="16" cy="348" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -94,7 +94,7 @@
   <rect class="m-knock" x="342.15" y="331.03" width="164.7" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
   <text x="424.5" y="342" font-size="11.5" text-anchor="middle" fill="var(--m-amber-ink, #85590c)">analysis_complete: true</text>
   <rect class="m-knock" x="302.7" y="352.42" width="243.6" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="424.5" y="363" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">ping handshake, run_id and token checked</text>
+  <text x="424.5" y="363" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">ping 握手，校验 run_id 与 token</text>
   </g>
   <g data-beat="8"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.903;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="4.65s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.903;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="4.65s" begin="indefinite" fill="freeze"/>
   <circle cx="16" cy="392" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -104,7 +104,7 @@
   <rect class="m-knock" x="365.3" y="375.03" width="116.4" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
   <text x="423.5" y="386" font-size="11.5" text-anchor="middle">analyze_function</text>
   <rect class="m-knock" x="337.34" y="396.42" width="172.32" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="423.5" y="407" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">one JSON line on bridge.sock</text>
+  <text x="423.5" y="407" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">经 bridge.sock 发送一行 JSON</text>
   </g>
   <g data-beat="9"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.914;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="5.25s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.914;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="5.25s" begin="indefinite" fill="freeze"/>
   <circle cx="16" cy="436" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -114,7 +114,7 @@
   <rect class="m-knock" x="366.3" y="419.03" width="116.4" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
   <text x="424.5" y="430" font-size="11.5" text-anchor="middle">ok: true, result</text>
   <rect class="m-knock" x="311.61" y="440.42" width="225.78" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="424.5" y="451" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">procedure, pseudocode, 6 instructions</text>
+  <text x="424.5" y="451" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">过程、伪代码、6 条指令</text>
   </g>
   <g data-beat="10"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.923;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="5.85s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.923;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="5.85s" begin="indefinite" fill="freeze"/>
   <circle cx="16" cy="480" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -124,7 +124,7 @@
   <rect class="m-knock" x="248.5" y="463.03" width="144" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
   <text x="320.5" y="474" font-size="11.5" text-anchor="middle">Evidence ev_b492c85e</text>
   <rect class="m-knock" x="213.55" y="484.42" width="213.9" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="320.5" y="495" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">confidence observed, 10 limitations</text>
+  <text x="320.5" y="495" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">置信度 observed，10 条局限</text>
   </g>
   <g data-beat="11"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.93;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="6.45s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.93;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="6.45s" begin="indefinite" fill="freeze"/>
   <circle cx="16" cy="524" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -134,7 +134,7 @@
   <rect class="m-knock" x="392.9" y="507.03" width="61.2" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
   <text x="423.5" y="518" font-size="11.5" text-anchor="middle">shutdown</text>
   <rect class="m-knock" x="331.4" y="528.42" width="184.2" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="423.5" y="539" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">project deleted, 10 s deadline</text>
+  <text x="423.5" y="539" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">已删项目，超时 10 秒</text>
   </g>
   <g data-beat="12"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.936;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="7.05s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.936;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="7.05s" begin="indefinite" fill="freeze"/>
   <circle cx="16" cy="568" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -142,8 +142,8 @@
   <line x1="164" y1="568" x2="61" y2="568" stroke="var(--m-ink, #1a1a1a)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#fig-1-2-head-ink)"/>
   <circle class="m-packet" r="3.5" fill="var(--m-ink, #1a1a1a)" opacity="0"><animateMotion path="M164 568 L61 568" keyPoints="0;0;1;1" keyTimes="0;0.892;0.966;1" calcMode="linear" dur="7.4s" begin="indefinite" fill="freeze"/><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.892;0.903;0.966;1" dur="7.4s" begin="indefinite" fill="freeze"/></circle>
   <rect class="m-knock" x="46.1" y="551.03" width="157.8" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="125" y="562" font-size="11.5" text-anchor="middle">JSON on stdout, exit 0</text>
+  <text x="125" y="562" font-size="11.5" text-anchor="middle">JSON 输出 stdout，退出码 0</text>
   <rect class="m-knock" x="41.81" y="572.42" width="166.38" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="125" y="583" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">7 to 9 s on the capture Mac</text>
+  <text x="125" y="583" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">采集 Mac 上耗时 7 至 9 秒</text>
   </g>
 </svg>

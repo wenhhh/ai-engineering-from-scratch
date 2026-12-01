@@ -1,21 +1,21 @@
-# Index of figures
+# 图表索引
 
-> Every figure of this manual, in order, by the one claim its caption makes.
+> 按顺序列出本手册的每一张图表，以及图注所主张的那一句话核心论断。
 
-Each row links to its figure, and the claim is the bold sentence that opens the caption. Every number in a figure comes from [our captured runs](manuals/reverse-engineering-101/capture/out), and the source of each figure is linked from its section. The colours follow the palette of the front matter:
+每行都链接到对应的图表，右侧的论断即图注开头加粗的那句话。图表中的每一项数值均来自[我们的实测采集记录](manuals/reverse-engineering-101/capture/out)，每张图的数据来源均在其所在章节中给出了链接。配色遵循前言中的约定：
 
-- blue is rea, its CLI, its MCP server, and its domain layer
-- violet is the Ghidra provider
-- green is the fixture files and their bytes
-- plum is the agent and its model calls
-- olive is scripted and managed code
-- indigo is MCP messages and sessions
-- amber is a lifecycle state, such as a claim status
-- teal is a durable record, such as an Evidence bundle
-- rose is a failure or a refused claim
-- grey is the host, the compiler, and the reader
+- blue（蓝色）表示 rea、其 CLI、MCP 服务端及其领域层
+- violet（紫罗兰色）表示 Ghidra 提供方
+- green（绿色）表示测试固件文件及其字节
+- plum（梅红色）表示智能体及其模型调用
+- olive（橄榄绿）表示脚本与托管代码
+- indigo（靛蓝色）表示 MCP 消息与会话
+- amber（琥珀色）表示生命周期状态，例如声明状态
+- teal（青绿色）表示持久化记录，例如证据包
+- rose（玫瑰红）表示失败或被拒绝的声明
+- grey（灰色）表示宿主机、编译器与读者
 
 ```figure-index
 ```
 
-Sources: the figure blocks of front.md and of every file under sections/; manual.json (palette)
+Sources: 本节参考来源：the figure blocks of front.md and of every file under sections/; manual.json (palette)

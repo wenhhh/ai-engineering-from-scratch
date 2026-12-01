@@ -1,9 +1,9 @@
 {
   "id": "reverse-engineering-101",
-  "title": "Reverse Engineering 101",
-  "subtitle": "Reading a compiled program you built, from file bytes to evidence-backed pseudocode, with rea and Ghidra",
-  "summary": "How to read a compiled program without its source and prove what you found. Every listing comes from a recorded run of rea 6.7.0 and Ghidra 12.1.4 on programs written for this manual.",
-  "audience": "You are an engineer who writes C, Python, or JavaScript and uses a coding agent. You have never read machine code with a decompiler. You want to understand what a compiled program does and to check what an agent tells you about it.",
+  "title": "逆向工程 101",
+  "subtitle": "读懂你亲手编译的程序：借助 rea 与 Ghidra，从文件字节一路走到有证据支撑的伪代码",
+  "summary": "如何在没有源码的情况下读懂已编译程序，并证明你得出的结论。每段清单均来自 rea 6.7.0 配合 Ghidra 12.1.4 在本手册专用程序上的真实运行记录。",
+  "audience": "你是一名编写 C、Python 或 JavaScript 并使用编程智能体的工程师。你此前从未用反编译器阅读过机器码，希望弄清已编译程序究竟做了什么，并能够核查智能体告诉你的分析结果。",
   "edition": "2026.10",
   "status": "ready",
   "pin": {
@@ -15,89 +15,89 @@
     "verified": "2026-10-18"
   },
   "outcomes": [
-    "Read the file header, sections, symbols, and relocations of a compiled program, and map an address to a file offset.",
-    "Run rea with the Ghidra provider on a program you built, and read its Evidence record: confidence, authority, limitations, and unknowns.",
-    "Find a function, read its assembly and pseudocode, follow its references, and say where the decompiler output is incomplete.",
-    "Prove a rebuilt function equal to the original by running both over an input grid and by comparing bytes after masking relocations.",
-    "Drive rea from an agent over MCP, and keep an evidence ledger that separates what was observed from what was inferred."
+    "读取已编译程序的文件头、节、符号与重定位信息，并将虚拟地址映射到文件偏移。",
+    "在自己构建的程序上配合 Ghidra 提供方运行 rea，并解读其 Evidence 记录中的置信度、权威性、局限性与未知项。",
+    "定位函数，阅读其汇编与伪代码，追踪交叉引用，并指明反编译器输出在何处并不完整。",
+    "通过在输入网格上同时运行原函数与重构函数，以及在掩码重定位后逐字节比对，证明重构结果与原函数等价。",
+    "通过 MCP 由智能体驱动 rea，并维护一份区分“实测观察”与“分析推断”的证据台账。"
   ],
   "palette": [
     {
       "hue": "blue",
-      "meaning": "rea: the CLI, the MCP server, and its domain layer"
+      "meaning": "rea：CLI 命令行、MCP 服务端及其领域层"
     },
     {
       "hue": "violet",
-      "meaning": "the Ghidra provider: analyzeHeadless, the bridge, and the decompiler"
+      "meaning": "Ghidra 提供方：analyzeHeadless、桥接脚本与反编译器"
     },
     {
       "hue": "green",
-      "meaning": "the artifact: the fixture files, their bytes, sections, and symbols"
+      "meaning": "目标工件：测试固件文件及其字节、节与符号"
     },
     {
       "hue": "plum",
-      "meaning": "the agent and its model calls"
+      "meaning": "智能体及其模型调用"
     },
     {
       "hue": "olive",
-      "meaning": "scripted and managed code: the JavaScript app and the WASM module"
+      "meaning": "脚本与托管代码：JavaScript 应用与 WASM 模块"
     },
     {
       "hue": "indigo",
-      "meaning": "MCP messages and sessions"
+      "meaning": "MCP 消息与会话"
     },
     {
       "hue": "amber",
-      "meaning": "lifecycle: sessions, analysis phases, and claim states"
+      "meaning": "生命周期：会话、分析阶段与声明状态"
     },
     {
       "hue": "teal",
-      "meaning": "durable records: Evidence bundles and snapshots"
+      "meaning": "持久化记录：证据包（Evidence bundle）与快照"
     },
     {
       "hue": "rose",
-      "meaning": "failure: error envelopes, refused claims, and wrong output"
+      "meaning": "失败：错误信封、被拒声明与错误输出"
     },
     {
       "hue": "grey",
-      "meaning": "outside rea: the host, the compiler, and the reader"
+      "meaning": "rea 之外：宿主机、编译器与读者"
     }
   ],
   "sources": [
     {
-      "name": "rea source at the release tag",
+      "name": "发布 tag 处的 rea 源码",
       "path": "rea-agents-6.7.0 (27dc42d)",
-      "usedFor": "every claim about how rea works; files listed in each Sources line"
+      "usedFor": "所有关于 rea 工作机制的论断；各节 Sources 行中列出的源文件"
     },
     {
-      "name": "rea documentation at the release tag",
+      "name": "发布 tag 处的 rea 文档",
       "path": "docs/ and DISCLAIMER.md at 27dc42d",
-      "usedFor": "documented behaviour, limits, and the responsible use rules"
+      "usedFor": "已记录的行为、限制条件以及负责任使用规则"
     },
     {
-      "name": "Captured runs",
+      "name": "实测采集记录",
       "path": "capture/out/ (rea 6.7.0, Ghidra 12.1.4, macOS 26.2 arm64)",
-      "usedFor": "every listing and every number in a figure"
+      "usedFor": "所有清单及图表中的每一项数值"
     },
     {
-      "name": "Format and architecture specifications",
+      "name": "格式与架构规范",
       "path": "ELF gABI, Mach-O headers, Intel SDM, Arm ARM",
-      "usedFor": "ELF, Mach-O, x86-64 and AArch64 encoding, and calling conventions"
+      "usedFor": "ELF、Mach-O、x86-64 与 AArch64 编码及调用约定"
     },
     {
-      "name": "Papers on program analysis",
+      "name": "程序分析论文",
       "path": "papers named in each Sources line",
-      "usedFor": "disassembly, control-flow structuring, SSA, type recovery, and decompiler evaluation"
+      "usedFor": "反汇编、控制流结构化、SSA、类型恢复以及反编译器评测"
     },
     {
-      "name": "Statutes and court decisions",
+      "name": "法律条文与法院判例",
       "path": "17 U.S.C. 1201, Directive 2009/24/EC, CJEU and US decisions",
-      "usedFor": "the law of analysis and interoperability"
+      "usedFor": "程序分析与互操作相关的法律规定"
     },
     {
-      "name": "Tool release notes",
+      "name": "工具发布说明",
       "path": "vendor release notes named in each Sources line",
-      "usedFor": "Ghidra and other tool versions and features"
+      "usedFor": "Ghidra 及其他工具的版本与特性"
     }
   ],
   "quoteSources": {
@@ -130,15 +130,15 @@
   "front": "front.md",
   "plate": {
     "figure": "plate-rea-investigation",
-    "title": "One function, four views",
-    "caption": "The C you wrote, the six instructions clang made, the pseudocode Ghidra returned, and the Evidence record rea wrote for them, from capture/out/06-function-percent-change.json."
+    "title": "一个函数，四种视图",
+    "caption": "你写的 C 源码、clang 生成的六条指令、Ghidra 返回的伪代码，以及 rea 为它们写入的 Evidence 记录，来自 capture/out/06-function-percent-change.json。"
   },
   "parts": [
     {
       "number": 1,
-      "title": "rea on One Page",
-      "thesis": "rea asks an analysis engine about a program and returns each answer as an Evidence record that says how it knows.",
-      "summary": "What rea standardizes, what it leaves to Ghidra, and one complete investigation of a function.",
+      "title": "一页看懂 rea",
+      "thesis": "rea 向分析引擎询问程序信息，并将每项回答作为标明“如何得知”的 Evidence 记录返回。",
+      "summary": "rea 标准化了什么、将什么留给 Ghidra，以及一个函数的完整调查过程。",
       "accent": "blue",
       "sections": [
         {
@@ -153,9 +153,9 @@
     },
     {
       "number": 2,
-      "title": "Authority and Setup",
-      "thesis": "You analyze a program only when you have the right to, and only after rea doctor reports the provider healthy.",
-      "summary": "The law and rea's responsible use rules, the Ghidra provider install, and the capabilities each command declares.",
+      "title": "授权与配置",
+      "thesis": "只有在拥有分析权限且 rea doctor 报告提供方状态健康之后，才可以开始分析程序。",
+      "summary": "相关法律与 rea 的负责任使用规则、Ghidra 提供方安装，以及每条命令声明的能力。",
       "accent": "grey",
       "sections": [
         {
@@ -174,9 +174,9 @@
     },
     {
       "number": 3,
-      "title": "The Artifact",
-      "thesis": "Before any engine runs, rea reads the file itself: its format, its load image, and where each address lives on disk.",
-      "summary": "inspect-artifact, the binary layout and Mach-O load image, address-to-file-offset, and the analyze overview.",
+      "title": "工件本身",
+      "thesis": "在任何分析引擎启动之前，rea 先自行读取文件本身：格式、加载映像以及各地址在磁盘上的位置。",
+      "summary": "inspect-artifact、二进制布局与 Mach-O 加载映像、地址到文件偏移映射，以及 analyze 概览。",
       "accent": "green",
       "sections": [
         {
@@ -199,9 +199,9 @@
     },
     {
       "number": 4,
-      "title": "The Ghidra Provider",
-      "thesis": "Each question rea asks Ghidra becomes one bridge call into a fresh headless project, and the answer carries the limits of that engine.",
-      "summary": "open_binary and the bridge, procedures, assembly, references and the jump table, strings, and pseudocode.",
+      "title": "Ghidra 提供方",
+      "thesis": "rea 向 Ghidra 提出的每个问题都会变成对一个新建无头项目的桥接调用，其结果也带有该引擎自身的局限性。",
+      "summary": "open_binary 与桥接服务、过程列表、汇编、引用与跳转表、字符串以及伪代码。",
       "accent": "violet",
       "sections": [
         {
@@ -232,9 +232,9 @@
     },
     {
       "number": 5,
-      "title": "Evidence",
-      "thesis": "An Evidence record names its subject, its engine, its confidence, and its limits, and its id changes when any of them changes.",
-      "summary": "The Evidence record, residual unknowns, snapshots, bundles, and comparing two builds.",
+      "title": "证据记录",
+      "thesis": "一条 Evidence 记录标明了分析对象、引擎、置信度与局限性，其中任一项变化都会改变其 ID。",
+      "summary": "Evidence 记录、残余未知项、快照、证据包，以及两次构建之间的对比。",
       "accent": "teal",
       "sections": [
         {
@@ -261,9 +261,9 @@
     },
     {
       "number": 6,
-      "title": "Scripted and Managed Code",
-      "thesis": "For JavaScript, rea reads the files without running them and returns a graph of modules and their relationships.",
-      "summary": "analyze-javascript-application and the application graph, and inspect-wasm-artifact with the WABT provider.",
+      "title": "脚本与托管代码",
+      "thesis": "对于 JavaScript，rea 在不执行代码的情况下读取文件，并返回模块及其关系的图谱。",
+      "summary": "analyze-javascript-application 与应用图谱，以及借助 WABT 提供方运行的 inspect-wasm-artifact。",
       "accent": "olive",
       "sections": [
         {
@@ -278,9 +278,9 @@
     },
     {
       "number": 7,
-      "title": "Rebuild and Prove",
-      "thesis": "rea records whether declared claims passed, so the proof that a rebuilt function is equal must come from your own tests.",
-      "summary": "verify_reconstruction and its limits, and a harness that proves a rebuild equal by execution and by bytes.",
+      "title": "重构与等价证明",
+      "thesis": "rea 只记录所声明的验证项是否通过，因此“重构函数等价”的证明必须来自你自己的测试。",
+      "summary": "verify_reconstruction 及其局限性，以及通过运行和字节比对证明重构等价的测试框架。",
       "accent": "rose",
       "sections": [
         {
@@ -295,9 +295,9 @@
     },
     {
       "number": 8,
-      "title": "Agents over MCP",
-      "thesis": "An agent reaches rea through one MCP server with 207 tools, and its findings are only as good as the evidence it keeps.",
-      "summary": "The MCP server, its tools and deadlines, and one agent investigation from question to evidence.",
+      "title": "通过 MCP 驱动智能体",
+      "thesis": "智能体通过一个拥有 207 个工具的 MCP 服务端访问 rea，其结论的可靠程度取决于它维护的证据有多扎实。",
+      "summary": "MCP 服务端、工具与超时期限，以及一次从提问到证据的完整智能体调查。",
       "accent": "indigo",
       "sections": [
         {
@@ -312,10 +312,10 @@
     }
   ],
   "reference": {
-    "title": "Reference",
+    "title": "参考",
     "accent": "grey",
-    "thesis": "Lookup tables for every rea name in the manual.",
-    "summary": "Commands and MCP tools, Evidence fields, errors seen in the captures, a glossary, the sources, and the figure index.",
+    "thesis": "本手册中涉及的所有 rea 名称速查表。",
+    "summary": "CLI 命令与 MCP 工具、Evidence 字段、采集中遇到的错误、术语表、来源说明以及图表索引。",
     "sections": [
       {
         "id": "R.1",

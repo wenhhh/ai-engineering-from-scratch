@@ -1,20 +1,20 @@
-# rea mcp: initialize, tools/list, and the startup deadline
+# rea mcp：initialize、tools/list 与启动超时
 
-> rea mcp serves 207 tools over stdio after one initialize handshake, and the first Ghidra-backed call pays for the import under a server deadline the client does not share.
+> rea mcp 在一次 initialize 握手后通过 stdio 提供 207 个工具，而第一次由 Ghidra 支撑的调用会在客户端并不共享的服务端超时预算下承担导入开销。
 
-You added rea to the MCP configuration of your agent and asked it for the dossier of `_grade`. The client reported a timeout after one minute while a Java process kept running. Nothing was wrong with rea or with Ghidra. Two deadlines with two owners had crossed.
+你将 rea 添加到了智能体的 MCP 配置中，并让它获取 `_grade` 的档案。客户端在一分钟后报告了超时，而后台一个 Java 进程仍在运行。rea 和 Ghidra 本身都没有出问题，只是两个归属不同主体的超时时钟发生了错位。
 
-The capture kit drove `rea mcp` with a small client of its own and recorded 25 exchanges. This section reads the first ones and the log beside them. When you finish this section, you can read the `initialize` reply and the `tools/list` answer and register the server with one exact version. You can also check a `rea setup` plan before it writes, and set the client deadline that the first Ghidra call needs.
+捕获工具使用自带的小型客户端驱动 `rea mcp`，并记录了 25 次交互。本节将解读前几次交互以及旁边的服务端日志。学完本节后，你将能读懂 `initialize` 回复和 `tools/list` 应答，以精确版本号注册服务端，在写入配置前核查 `rea setup` 计划，并为首次 Ghidra 调用设置所需的客户端超时时间。
 
-## Starting the server
+## 启动服务端 {#s-the-rea-mcp-server-starting-the-server}
 
-The published way to register the server is one `mcpServers` entry that runs the package through `npx` with the `mcp` command:
+官方发布的服务端注册方式是一条 `mcpServers` 配置项，通过 `npx` 运行包内的 `mcp` 命令：
 
 ```listing
-title: the registration shape this manual uses
+title: 本手册使用的注册配置形态
 source: examples/mcp-registration.json
 lang: json
-note: Nothing is cut. The shape follows the install docs {{install MCP Registry}}. Run through npx, rea setup writes the same shape for the clients it knows and pins the version that ran it.
+note: 未做任何删节。该形态遵循安装文档 {{install MCP Registry}}。通过 npx 运行时，rea setup 会为其识别的客户端写入相同形态，并锁定运行它时的版本号。
 ---
 {
   "mcpServers": {
@@ -26,19 +26,19 @@ note: Nothing is cut. The shape follows the install docs {{install MCP Registry}
 }
 ```
 
-The docs ask for one exact version in a persistent registration {{install MCP Registry}}. A client that supports registry discovery finds the same stdio server under `io.github.morluto/rea`. `rea setup` writes this shape for Claude Code, Codex, Cursor, and the other clients it lists. `rea doctor --client <id>` reports whether a registration is aligned, stale, missing, or invalid ([Section 2.2](#s-rea-doctor-and-the-ghidra-provider)).
+文档要求在持久化注册中锁定一个精确版本 {{install MCP Registry}}。支持注册表发现的客户端可以通过 `io.github.morluto/rea` 找到同一个 stdio 服务端。`rea setup` 会为 Claude Code、Codex、Cursor 以及它支持的其他客户端写入这一配置形态；`rea doctor --client <id>` 则会报告注册状态是已对齐、已过时、缺失还是无效（见[第 2.2 节](#s-rea-doctor-and-the-ghidra-provider)）。
 
-### Registering with rea setup
+### 使用 rea setup 注册 {#s-the-rea-mcp-server-registering-with-rea-setup}
 
-`rea setup` writes the entry for you. For Claude Code it edits `.claude.json` in your home directory, or in `CLAUDE_CONFIG_DIR` when that variable is set. The capture kit ran setup twice against copies of two small files. For each run it set `HOME` and `CLAUDE_CONFIG_DIR` to a private work directory. Setup therefore never read or wrote a configuration of the host user ([the capture](manuals/reverse-engineering-101/capture/README.md)). Do the same when you want to try setup without risk.
+`rea setup` 可以替你写入该配置项。对于 Claude Code，它会编辑你主目录下的 `.claude.json`，或者在设置了 `CLAUDE_CONFIG_DIR` 时编辑该变量指定目录下的对应文件。捕获工具针对两份小型配置副本各运行了一次 setup，并在每次运行时将 `HOME` 和 `CLAUDE_CONFIG_DIR` 指向私有工作目录，从而确保 setup 从未读取或修改宿主用户的配置（见[捕获说明](manuals/reverse-engineering-101/capture/README.md)）。当你想零风险试用 setup 时，也应采取同样做法。
 
-The first file holds a comment and a trailing comma. Claude Code reads `.claude.json` as strict JSON, and setup applies the same rule before it makes a backup or writes anything:
+第一份文件包含一条注释和一个尾随逗号。Claude Code 以严格 JSON 解析 `.claude.json`，而 setup 在备份或写入任何内容之前也会执行同样的校验：
 
 ```listing
-title: setup refuses a Claude Code file with a comment
+title: setup 拒绝带有注释的 Claude Code 配置文件
 source: capture/out/18-setup-claude-jsonc.json
 lang: json
-note: The command was rea setup --client claude_code --skill=false --dry-run. The other fields of the registration are cut.
+note: 运行的命令为 rea setup --client claude_code --skill=false --dry-run，省略了注册详情的其他字段。
 ---
 {
   "status": "needs_human",
@@ -49,15 +49,15 @@ note: The command was rea setup --client claude_code --skill=false --dry-run. Th
 …
 ```
 
-The dry run exited 1 with no planned action and the registration state `invalid`. The remediation gives the line and column of the comment. Remove the comment and the trailing comma, then run the dry run again.
+空跑（dry run）以退出码 1 结束，没有生成任何计划操作，并将注册状态标记为 `invalid`。修复提示给出了注释所在的行号与列号。删掉注释和尾随逗号后再次空跑即可。
 
-The second file holds two `rea` members in `mcpServers`. `JSON.parse` keeps the last member with a repeated name, so Claude Code reads the second one. Setup with `--yes` edited that member and left the first one as it was:
+第二份文件在 `mcpServers` 中包含两个同名的 `rea` 成员。`JSON.parse` 在遇到重复键名时会保留最后一个成员，因此 Claude Code 实际读取的是第二个。带 `--yes` 运行 setup 时，它编辑了后一个成员而保持前一个原封不动：
 
 ```listing
-title: the configuration after setup edited the last rea member
+title: setup 编辑最后一个 rea 成员后的配置
 source: capture/out/18-setup-configs.txt
 lang: text
-note: The args array of the new entry is cut.
+note: 省略了新条目的 args 数组。
 ---
 # claude-duplicate.json after rea setup --yes
 {
@@ -75,23 +75,23 @@ note: The args array of the new entry is cut.
 }
 ```
 
-Setup reported `ready` with the action `configured_claude_code` ([the capture](manuals/reverse-engineering-101/capture/out/18-setup-claude-duplicate.json)). The entry also carries the Ghidra directory and the resolved JDK home of the capture Mac. Its command is a path in the npx cache, because the kit started rea from that path directly. The install docs tell you not to register a path inside the temporary package cache of npm {{install Package runners and global installation}}. Run setup as `npx -y rea-agents@6.7.0 setup` to get the pinned `npx` form, or from a global install.
+Setup 报告了 `ready` 状态与 `configured_claude_code` 动作（见[重复配置捕获](manuals/reverse-engineering-101/capture/out/18-setup-claude-duplicate.json)）。该条目同时记录了捕获所用 Mac 上的 Ghidra 目录和解析出的 JDK 主目录。这里的命令指向 npx 缓存中的路径，是因为捕获工具直接从该路径启动了 rea；安装文档明确提示不要把 npm 临时包缓存内的路径写入长期注册 {{install Package runners and global installation}}。应以 `npx -y rea-agents@6.7.0 setup` 的方式运行 setup 以生成锁定版本的 `npx` 形态，或者从全局安装路径运行。
 
-Run every setup with `--dry-run` first and read the plan. Then run it again without that flag and approve the changes it lists.
+每次运行 setup 都应先加 `--dry-run` 阅读执行计划，确认无误后再去掉该标志运行并批准列出的变更。
 
-The `rea.mjs` dispatcher routes the single argument `mcp` to `dist/main.js`. `run()` there parses the environment into a configuration and exits 1 with the projected error when a value is invalid. It then creates the logger and the one `BinarySession`, opens an initial target only when `HOPPER_TARGET_PATH` is set, and starts the stdio transport. Shutdown is bound to `SIGINT`, `SIGTERM`, and the end of stdin. An unexpected startup failure prints one fixed sentence and hides its cause: "REA could not start. Run `rea doctor`, then restart REA from your MCP client.".
+`rea.mjs` 分发器会将单个参数 `mcp` 路由至 `dist/main.js`。其中的 `run()` 函数会把环境变量解析为配置对象，若有无效值则输出投影后的错误并以退出码 1 终止；接着它会创建日志器与唯一的 `BinarySession`，仅在设置了 `HOPPER_TARGET_PATH` 时打开初始目标，随后启动 stdio 传输。进程关闭绑定了 `SIGINT`、`SIGTERM` 以及 stdin 结束事件。若启动发生意外失败，它会输出固定的一句话并隐藏内部原因："REA could not start. Run `rea doctor`, then restart REA from your MCP client."。
 
-The transport is newline-delimited JSON-RPC 2.0 on stdin and stdout, and stderr carries one pino JSON line per tool call. The capture kit started the server as `node.../scripts/rea.mjs mcp` with `GHIDRA_INSTALL_DIR` and `JAVA_HOME` set, as [the kit notes](manuals/reverse-engineering-101/capture/README.md) describe. It kept the stderr lines in [the server log](manuals/reverse-engineering-101/capture/out/10-mcp-server.log).
+传输协议是跑在 stdin 和 stdout 上的换行分隔 JSON-RPC 2.0，而 stderr 则在每次工具调用时输出一行 pino JSON 日志。捕获工具按[捕获说明](manuals/reverse-engineering-101/capture/README.md)的方式，在设置了 `GHIDRA_INSTALL_DIR` 和 `JAVA_HOME` 的环境下以 `node.../scripts/rea.mjs mcp` 启动服务端，并将 stderr 日志完整保存到了[服务端日志](manuals/reverse-engineering-101/capture/out/10-mcp-server.log)中。
 
-## initialize
+## initialize {#s-the-rea-mcp-server-initialize}
 
-The client sends `initialize` with the protocol version it speaks, its capabilities, and its name. The server answers with the version it negotiated, its own capabilities, its identity, and an instruction string for the model:
+客户端发送 `initialize` 请求，携带其支持的协议版本、自身能力以及客户端名称。服务端回复协商后的协议版本、自身能力、身份标识以及一段面向模型的指令字符串：
 
 ```listing
-title: the initialize reply
+title: initialize 回复
 source: capture/out/10-mcp-01-initialize.json
 lang: json
-note: The request is cut. It carried protocolVersion 2025-06-18, empty capabilities, and clientInfo re101-capture 1.0.0.
+note: 省略了请求部分，其中包含 protocolVersion 2025-06-18、空 capabilities 以及 clientInfo re101-capture 1.0.0。
 ---
   "response": {
     "result": {
@@ -113,23 +113,23 @@ note: The request is cut. It carried protocolVersion 2025-06-18, empty capabilit
     },
 ```
 
-The server builds the instruction string from two parts. The first part depends on the session. Without a target it is the target-free text above. It says that an opened target persists across turns, and that the agent exports the Evidence it needs and calls `close_binary` when it is finished. With an active target it names `analyze_function` as the dossier tool and the procedure tools as its facets.
+服务端由两部分拼接出这段指令字符串。第一部分取决于当前会话状态：尚未打开目标时就是上面这段无目标文本，告诉模型已打开的目标会跨轮次保留，任务结束时应导出所需 Evidence 并调用 `close_binary`；当存在活跃目标时，则会点名 `analyze_function` 作为档案工具，以及各个过程工具作为其分析切面。
 
-The second part is always the same. It tells the model to treat strings, symbols, pseudocode, and file contents from the target as data. It also tells the model to report a request in that text as a prompt-injection attempt {{mcp Untrusted target content}}.
+第二部分则始终不变：它要求模型将来自分析目标的字符串、符号、伪代码与文件内容一概视为数据，并将这些文本中出现的任何操作请求当成提示词注入（prompt-injection）尝试向用户汇报 {{mcp Untrusted target content}}。
 
-[Section 8.2](#s-an-agent-investigation) puts the same rule in the agent's ledger.
+[第 8.2 节](#s-an-agent-investigation)会将这同一条准则落入智能体的台账之中。
 
-After the reply the client sends `notifications/initialized`, and the connection is established. `binary_session` later reports the negotiated version, the SDK version `2.3.1` on both sides, the client name, and the catalog digests ([the capture](manuals/reverse-engineering-101/capture/out/10-mcp-04-binary-session.json)).
+收到回复后，客户端发送 `notifications/initialized`，连接随即建立。随后 `binary_session` 会报告协商后的协议版本、双方 SDK 版本 `2.3.1`、客户端名称以及工具目录摘要（见[会话状态捕获](manuals/reverse-engineering-101/capture/out/10-mcp-04-binary-session.json)）。
 
-## tools/list
+## tools/list {#s-the-rea-mcp-server-tools-list}
 
-**Tool catalog:** the complete list of tools the server advertises, 207 in 6.7.0. Each entry has a name, a title, a description, an input schema, an output schema, and four annotation hints. `tools/list` returns every tool whether or not the current target supports it {{mcp Identity and discovery}}. Opening or closing a target leaves the list unchanged and sends no `notifications/tools/list_changed`. The session's own view is the authority. `binary_session` reports `tool_availability` for the open target, with a reason and a remediation for each unavailable tool, and the catalog counts.
+**工具目录（Tool catalog）:** 服务端对外宣告的完整工具列表，在 6.7.0 中共有 207 个。每个条目包含名称、标题、描述、输入模式、输出模式以及四个注解提示。无论当前目标是否支持， `tools/list` 都会返回全部工具 {{mcp Identity and discovery}}；打开或关闭目标不会改变这份列表，也不会发送 `notifications/tools/list_changed`。真正具有权威性的是会话自身的视图：`binary_session` 会针对当前打开的目标报告 `tool_availability`（对每个不可用工具给出原因与修复方法）以及目录计数。
 
 ```listing
-title: the first tool of 207
+title: 207 个工具中的第一个
 source: capture/out/10-mcp-02-tools-list.json
 lang: json
-note: The description is cut after its second sentence, and the schemas were cut by the capture kit for the tools the session did not call.
+note: description 在第二句之后被截断，且对于会话未曾调用的工具，捕获工具裁剪了其模式定义。
 ---
 {
   "request": {
@@ -156,15 +156,15 @@ note: The description is cut after its second sentence, and the schemas were cut
         },
 ```
 
-The annotations describe effects and are hints, never authorization. `readOnlyHint` counts session state, so `analyze_function` is marked non-read-only because it records Evidence, although it never changes the file {{mcp Request scope and local effects}}. Five tools of the 207 carry `readOnlyHint: true` in the capture: `get_evidence_bundle`, `list_unknowns`, `verify_unknown_resolution`, `evaluate_reconstruction_coverage`, and `gdb_session_status`. `binary_session` is not one of them, because it can start a provider process to check health.
+这些注解描述的是副作用倾向，属于提示信息而非授权凭证。`readOnlyHint` 会把会话状态的变化计入其中，因此尽管 `analyze_function` 从不修改目标文件，但它会在台账中记录 Evidence，所以仍被标为非只读 {{mcp Request scope and local effects}}。在捕获的 207 个工具中，只有五个携带 `readOnlyHint: true`：`get_evidence_bundle`、`list_unknowns`、`verify_unknown_resolution`、`evaluate_reconstruction_coverage` 和 `gdb_session_status`；`binary_session` 不在其列，因为它可能会为检查健康状态而启动提供方进程。
 
-Thirty-one tools carry `destructiveHint: true`. The docs set this hint for three cases {{mcp Request scope and local effects}}. The tool can discard data, run code that rea does not own, or change an attached Android device. Among them are `export_evidence_bundle`, which can overwrite a file, and `close_binary`, which discards the session. The annotation tools such as `annotate_native_function` are among them too, because they overwrite analyst names and comments.
+共有 31 个工具携带 `destructiveHint: true`。文档在三种情形下设置该提示 {{mcp Request scope and local effects}}：工具可能丢弃数据、运行非 rea 所有的代码，或者修改已连接的 Android 设备。其中包括可能覆写文件的 `export_evidence_bundle`、会清空会话的 `close_binary`，以及会覆写分析人员名称与注释的注释类工具（如 `annotate_native_function`）。
 
 ```listing
-title: the catalog counts the session reports
+title: 会话报告的目录计数
 source: capture/out/10-mcp-04-binary-session.json
 lang: json
-note: Six lines of the server_identity object. The digests that follow identify this exact catalog.
+note: server_identity 对象中的六行，紧随其后的摘要唯一标识了这一精确目录。
 ---
               "counts": {
                 "cli_commands": 153,
@@ -173,17 +173,17 @@ note: Six lines of the server_identity object. The digests that follow identify 
               },
 ```
 
-The digest `tools_sha256` is `af39310c…` in this capture. It covers the name, description, and schemas of every tool, and the output schema profile the server runs with. A schema edit therefore changes the digest when no tool is added or removed. Compare the digest, not the counts, when you check that a client sees the catalog you tested.
+在本次捕获中，`tools_sha256` 摘要为 `af39310c…`。它覆盖了每个工具的名称、描述、输入输出模式，以及服务端运行时使用的输出模式配置档。因此即使没有增减工具，只要修改了模式定义，摘要就会改变。检查客户端看到的目录是否与测试版本一致时，应当比对这个摘要，而不是只数工具数量。
 
-### Self-contained input schemas
+### 自包含的输入模式 {#s-the-rea-mcp-server-self-contained-input-schemas}
 
-Every input schema in the capture is self-contained. Each property states its type, its pattern or enum, and its description in place, with no `$defs` or `$ref` to follow. The `list_procedures` input schema is 270 bytes in that form. The output schemas still share definitions through `$ref`. The `architecture` property of `open_binary` shows one enum in full:
+捕获中的每一份输入模式都是自包含的：每个属性都就地声明了自己的类型、正则或枚举以及描述，无需顺着 `$defs` 或 `$ref` 跳转查找。这种形态下，`list_procedures` 的输入模式只有 270 字节。输出模式则仍通过 `$ref` 共享定义。`open_binary` 的 `architecture` 属性展示了一个完整的枚举定义：
 
 ```listing
-title: the architecture enum of open_binary
+title: open_binary 的 architecture 枚举
 source: capture/out/10-mcp-02-tools-list.json
 lang: json
-note: One property of the open_binary input schema. The other five properties are cut.
+note: open_binary 输入模式的六个属性之一，省略了其余五个。
 ---
               "architecture": {
                 "description": "Caller-supplied CPU family. Required with format=raw-binary; rejected otherwise.",
@@ -199,65 +199,65 @@ note: One property of the open_binary input schema. The other five properties ar
               },
 ```
 
-`architecture` applies only with `format: "raw-binary"`, where you give the CPU family and the entry address yourself. `6502` and `m68k` are raw-only families, because header detection never reports them. An m68k image is big-endian and needs an entry address aligned to 2 bytes. This manual has no m68k program and makes no claim about its results.
+`architecture` 仅在指定 `format: "raw-binary"` 时适用，此时由你自行提供 CPU 架构族与入口地址。`6502` 和 `m68k` 属于纯原始镜像架构，因为文件头检测永远不会报告它们；m68k 镜像为大端序，且要求入口地址按 2 字节对齐。本手册没有包含 m68k 程序，也不对其结果做任何断言。
 
-Of the 207 tools, 65 have no CLI command, among them `open_binary`, `list_procedures`, `compare_functions`, and `verify_reconstruction`. The six prompts are `investigate_feature`, `compare_application_versions`, `verify_reconstruction`, `trace_crash`, `audit_residual_unknowns`, and `prepare_bounded_process_capture`, and each asks the agent to keep observations, inferences, and unknowns apart. A client that rejects large tool schemas can start the server with `REA_MCP_INPUT_SCHEMA_PROFILE=compact` {{mcp Compact input schema profile}}. That profile renders every input schema within 13,312 bytes and leaves the validation unchanged.
+在 207 个工具中，有 65 个没有对应的 CLI 命令，其中包括 `open_binary`、`list_procedures`、`compare_functions` 和 `verify_reconstruction`。六个提示模板分别是 `investigate_feature`、`compare_application_versions`、`verify_reconstruction`、`trace_crash`、`audit_residual_unknowns` 和 `prepare_bounded_process_capture`，它们均要求智能体把观测结果、推断结论与未知项严格区分开。如果客户端拒绝过大的工具模式，可以在启动服务端时设置 `REA_MCP_INPUT_SCHEMA_PROFILE=compact` {{mcp Compact input schema profile}}——该配置档会将每份输入模式渲染到 13,312 字节以内，同时保持校验规则完全不变。
 
-## The startup deadline against the client default
+## 启动超时与客户端默认超时 {#s-the-rea-mcp-server-the-startup-deadline-against-the-client-default}
 
-**Startup deadline:** the time rea allows for Ghidra to import the target, run default auto-analysis, connect the bridge, and report healthy. It is 330,000 ms by default and set with `REA_GHIDRA_STARTUP_TIMEOUT_MS`. `open_binary` does not start that clock. It validates the file, checks the provider install, binds the provider, and returns before any import. The first Ghidra-backed call starts the engine and waits, and the client's own per-call deadline runs at the same time {{mcp Ghidra first-query deadlines and recovery}}.
+**启动超时（Startup deadline）:** rea 允许 Ghidra 导入目标、执行默认自动分析、连接桥接服务并报告健康状态的时间上限。默认为 330,000 ms，可通过 `REA_GHIDRA_STARTUP_TIMEOUT_MS` 设置。`open_binary` 并不会启动这个计时器：它只校验文件、检查提供方安装、绑定提供方，然后便在任何导入开始之前返回。真正启动引擎并开始等待的是第一次由 Ghidra 支撑的调用，而客户端自身的单次调用超时也会在此时同时开始倒计时 {{mcp Ghidra first-query deadlines and recovery}}。
 
-| Deadline | Owner | Value |
+| 超时限制 | 归属方 | 数值 |
 |---|---|---|
-| `initialize` | the client | before any target query |
-| Ghidra startup | rea | 330,000 ms by default, `REA_GHIDRA_STARTUP_TIMEOUT_MS` from 1 to 2,147,483,647 ms |
-| one tool call | the client | 60,000 ms in the pinned SDK 2.3.1, which is `DEFAULT_REQUEST_TIMEOUT_MSEC` in `@modelcontextprotocol/server` |
+| `initialize` | 客户端 | 在任何目标查询之前完成 |
+| Ghidra 启动 | rea | 默认 330,000 ms，可通过 `REA_GHIDRA_STARTUP_TIMEOUT_MS` 设为 1 至 2,147,483,647 ms |
+| 单次工具调用 | 客户端 | 锁定的 SDK 2.3.1 中为 60,000 ms，即 `@modelcontextprotocol/server` 中的 `DEFAULT_REQUEST_TIMEOUT_MSEC` |
 
-The docs list two more server deadlines that this manual does not use. Hopper startup is 120,000 ms by default (`REA_HOPPER_STARTUP_TIMEOUT_MS`). The Darwin `swiftc` helper is 120,000 ms by default (`REA_SWIFTC_COMPILE_TIMEOUT_MS`).
+文档还列出了另外两个本手册未使用的服务端超时：Hopper 启动超时默认为 120,000 ms（`REA_HOPPER_STARTUP_TIMEOUT_MS`），Darwin `swiftc` 辅助工具超时默认为 120,000 ms（`REA_SWIFTC_COMPILE_TIMEOUT_MS`）。
 
-The capture shows both clocks. `open_binary` took 1,632 ms. It checked the Ghidra install the way `rea doctor` does, bound the provider, and imported nothing. `list_procedures`, the first Ghidra-backed call, took 6,349 ms. Every later call on the same target took 44 ms or less:
+捕获清楚地记录了这两个时钟。`open_binary` 耗时 1,632 ms，它像 `rea doctor` 一样检查了 Ghidra 安装并绑定提供方，并未执行任何导入；随后首次由 Ghidra 支撑的调用 `list_procedures` 耗时 6,349 ms；此后同一目标上的每次调用耗时都不超过 44 ms：
 
 ```listing
-title: the first three tool calls in the server log
+title: 服务端日志中的前三次工具调用
 source: capture/out/10-mcp-server.log
 lang: jsonl
-note: Lines 1 to 3 of 17. The time field is epoch milliseconds.
+note: 17 行中的第 1 到第 3 行，time 字段为毫秒级 Unix 时间戳。
 ---
 {"level":30,"time":1792316953452,"application":"rea","mode":"mcp","layer":"server","tool":"open_binary","durationMs":1629.64,"status":"ok","msg":"MCP tool execution completed"}
 {"level":30,"time":1792316959840,"application":"rea","mode":"mcp","layer":"server","tool":"list_procedures","durationMs":6346.88,"status":"ok","msg":"MCP tool execution completed"}
 {"level":30,"time":1792316959847,"application":"rea","mode":"mcp","layer":"server","tool":"procedure_assembly","durationMs":2.97,"status":"ok","msg":"MCP tool execution completed"}
 ```
 
-Six seconds fit under a 60 s default on this Mac, for a 33,872-byte executable. The docs record a cold first overview of about 64 s on a Linux x64 host under WSL2 {{mcp Ghidra first-query deadlines and recovery}}. On Windows x64 it took about 163 s with Ghidra 12.1.4 and a small fixture, and the default client request timed out there. A larger target, a slower disk, or a smaller heap moves the number. The client deadline is a request option, the second argument of `callTool` in the SDK. The docs use 240,000 ms as a measured example, and they do not give it as a rule.
+在这台 Mac 上，针对一个 33,872 字节的可执行文件，6 秒多的耗时可以轻松落在 60 秒默认超时之内。但文档也记录了一组跨平台实测：在 WSL2 下的 Linux x64 宿主机上，冷启动首次概览耗时约 64 秒 {{mcp Ghidra first-query deadlines and recovery}}；在 Windows x64 上搭配 Ghidra 12.1.4 和一个小型样本时耗时约 163 秒，直接导致客户端默认请求超时。目标文件更大、磁盘更慢或堆内存更小都会推高这一耗时。客户端超时是一个请求级选项，即 SDK 中 `callTool` 的第二个参数；文档举过 240,000 ms 的实测配置示例，但并未把它定为硬性规则。
 
-While Ghidra starts, rea sends a waiting notification every ten seconds if the request has a progress token. These notifications do not extend the client deadline. To let progress reset the deadline, set `resetTimeoutOnProgress: true` and a `maxTotalTimeout` in the same request options.
+当 Ghidra 正在启动时，如果请求携带了进度令牌（progress token），rea 会每隔十秒发送一次等待通知。但这些通知本身并不会延长客户端的超时时间；要让进度通知重置超时计时器，必须在同一请求选项中同时设置 `resetTimeoutOnProgress: true` 与 `maxTotalTimeout`。
 
 ```figure
 id: fig-8-1
 kind: sequence
-title: one connection from initialize to close_binary
-claim: open_binary returns in 1,632 ms without a Ghidra import, and list_procedures pays 6,349 ms for the import before the session answers in milliseconds.
-caption: Read top down. The grey lifeline is the capture client, blue is rea mcp, and violet is Ghidra. Solid plum is the import and analysis that rea waits for under its 330,000 ms deadline. From capture/out/10-mcp-session.txt and 10-mcp-server.log.
+title: 从 initialize 到 close_binary 的一次完整连接
+claim: open_binary 在不导入 Ghidra 的情况下 1,632 ms 返回，list_procedures 支付了 6,349 ms 的导入开销，此后会话便以毫秒级响应。
+caption: 从上到下阅读。灰色生命线为捕获客户端，蓝色为 rea mcp，紫罗兰色为 Ghidra。实心梅红色条是 rea 在其 330,000 ms 超时预算内等待的导入与分析阶段。数据取自 capture/out/10-mcp-session.txt 和 10-mcp-server.log。
 ```
 
 ```figure
 id: fig-8-2
 kind: timeline
-title: two deadlines and three measured first calls
-claim: The 60 s client default covers the 6.3 s first call on this Mac, the 64 s Linux call fails it, and rea waits up to 330 s.
-caption: Read left to right in seconds. The grey bar is the client default and the dashed grey bar is the 240 s example setting from the docs. The blue bar is the rea startup deadline. Numbered marks are the three measured first calls. From capture/out/10-mcp-session.txt and the rea MCP contracts page at the tag.
+title: 两个超时时钟与三次实测首次调用
+claim: 客户端 60 秒的默认超时能容纳这台 Mac 上 6.3 秒的首次调用，但 64 秒的 Linux 调用就会触及超时，而 rea 自身最多可等待 330 秒。
+caption: 按秒从左向右阅读。灰色条为客户端默认超时，虚线灰色条为文档中的 240 秒示例配置，蓝色条为 rea 启动超时上限。带编号的标记对应三次实测的首次调用耗时。数据取自 capture/out/10-mcp-session.txt 及对应版本标签下的 rea MCP 契约文档页。
 ```
 
-When the client gives up during startup, the pending query can have been interrupted. A second `open_binary` on the same target reuses the current client instead of starting fresh. The documented recovery stays on the same connection {{mcp Ghidra first-query deadlines and recovery}}. Export a bundle if retained records matter, then call `close_binary` and check its result. Then call `open_binary` with the same path and `provider_id: "ghidra"`, and retry the first query with a longer client deadline.
+当客户端在启动期间放弃等待时，挂起的查询可能已被中断；而在同一目标上再次调用 `open_binary` 只会复用当前已有的客户端状态，并不会重新启动。文档给出的恢复流程保持在同一个连接内完成 {{mcp Ghidra first-query deadlines and recovery}}：如果保留的记录很重要，先导出证据包；然后调用 `close_binary` 并检查其返回结果；接着用同一路径与 `provider_id: "ghidra"` 重新调用 `open_binary`，并以更长的客户端超时时间重试首次查询。
 
-The docs add that recovery from a cold start was not tested on macOS {{mcp Ghidra first-query deadlines and recovery}}. So the Mac that recorded this manual has no recorded recovery run either. `close_binary` itself took 491 ms here and shut the Ghidra process down with the ephemeral project. Both tool descriptions say when to close: `open_binary` ends with `Call close_binary when the investigation is finished.`, and `close_binary` starts with `When the investigation is finished`.
+文档补充说明，尚未在 macOS 上测试过冷启动超时的恢复流程 {{mcp Ghidra first-query deadlines and recovery}}，因此录制本手册的这台 Mac 也没有留下恢复流程的实测记录。`close_binary` 在本次捕获中耗时 491 ms，随同临时工程一并关闭了 Ghidra 进程。两个生命周期工具的描述在首尾互相呼应：`open_binary` 的末尾写着 `Call close_binary when the investigation is finished.`，而 `close_binary` 的开头则写着 `When the investigation is finished`。
 
 ```takeaways
-- Register `npx -y rea-agents@6.7.0 mcp` with one exact version and restart the client.
-- Run `rea setup` with `--dry-run` first, and approve the plan only after you read it.
-- Read binary_session for the tools the open target supports, because tools/list lists all 207.
-- Set the client's per-call deadline above the first Ghidra call before you make that call.
-- After a client timeout during startup, call close_binary, then open_binary, then retry.
+- 使用精确版本注册 `npx -y rea-agents@6.7.0 mcp`，然后重启客户端。
+- 先带 `--dry-run` 运行 `rea setup`，读懂执行计划后再批准修改。
+- 通过 binary_session 查看当前打开目标支持哪些工具，因为 tools/list 会列出全部 207 个工具。
+- 在发起首次 Ghidra 调用前，先将客户端的单次调用超时设为高于首次启动所需的时间。
+- 若客户端在启动阶段超时，依次调用 close_binary、open_binary，然后重试查询。
 ```
 
-Sources: examples/mcp-registration.json; capture/out/10-mcp-01-initialize.json, 10-mcp-02-tools-list.json, 10-mcp-03-open-binary-O1.json, 10-mcp-04-binary-session.json, 10-mcp-05-list-procedures.json, 10-mcp-15-close-binary-O1.json, 10-mcp-session.txt, 10-mcp-server.log, 00-fixtures.txt, 00-commands.txt, 18-setup-claude-jsonc.json, 18-setup-claude-duplicate.json, 18-setup-configs.txt; capture/fixtures/setup/claude-jsonc.json, claude-duplicate.json; capture/README.md; rea docs/installation.md (MCP Registry, Review setup changes, Package runners and global installation), docs/client-configuration.md (Claude Code), docs/mcp-contracts.md (Identity and discovery, Schema advertisement, Compact input schema profile, Ghidra first-query deadlines and recovery, Request scope and local effects, Untrusted target content), docs/raw-binary.md; rea at rea-agents-6.7.0 (27dc42d): scripts/rea.mjs, src/main.ts, src/main/messages.ts, src/main/processShutdown.ts, src/server/createServer.ts, src/catalogIdentity.ts, src/application/ClientConfigurationDocument.ts, src/application/binary/AnalysisProviderRegistry.ts, src/domain/binaryTargetTypes.ts, src/config/providerStartupTimeout.ts, src/config/environment.ts, src/contracts/toolEffects.ts, src/cliCommandNames.ts, docs/mcp-prompts.md; @modelcontextprotocol/server 2.3.1 as installed in the npx cache
+Sources: 本节参考来源：examples/mcp-registration.json; capture/out/10-mcp-01-initialize.json, 10-mcp-02-tools-list.json, 10-mcp-03-open-binary-O1.json, 10-mcp-04-binary-session.json, 10-mcp-05-list-procedures.json, 10-mcp-15-close-binary-O1.json, 10-mcp-session.txt, 10-mcp-server.log, 00-fixtures.txt, 00-commands.txt, 18-setup-claude-jsonc.json, 18-setup-claude-duplicate.json, 18-setup-configs.txt; capture/fixtures/setup/claude-jsonc.json, claude-duplicate.json; capture/README.md; rea docs/installation.md (MCP Registry, Review setup changes, Package runners and global installation), docs/client-configuration.md (Claude Code), docs/mcp-contracts.md (Identity and discovery, Schema advertisement, Compact input schema profile, Ghidra first-query deadlines and recovery, Request scope and local effects, Untrusted target content), docs/raw-binary.md; rea at rea-agents-6.7.0 (27dc42d): scripts/rea.mjs, src/main.ts, src/main/messages.ts, src/main/processShutdown.ts, src/server/createServer.ts, src/catalogIdentity.ts, src/application/ClientConfigurationDocument.ts, src/application/binary/AnalysisProviderRegistry.ts, src/domain/binaryTargetTypes.ts, src/config/providerStartupTimeout.ts, src/config/environment.ts, src/contracts/toolEffects.ts, src/cliCommandNames.ts, docs/mcp-prompts.md; @modelcontextprotocol/server 2.3.1 as installed in the npx cache

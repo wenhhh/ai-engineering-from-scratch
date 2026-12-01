@@ -1,20 +1,20 @@
-# export_evidence_bundle, evidence-export, and evidence-import
+# export_evidence_bundle、evidence-export 与 evidence-import
 
-> An Evidence bundle is seven sorted arrays in canonical JSON, so the same records give the same bytes from the MCP server and from the CLI.
+> 证据包是一个按规范 JSON 排序的七数组对象，因此相同的记录无论是从 MCP 服务器还是从 CLI 导出，都会得到完全相同的字节序列。
 
-Your agent's MCP connection closes tonight, and with it the eight records it collected on `ledger-arm64-O1`. Tomorrow a colleague wants to check them on another Mac, without Ghidra. When you finish this section, you can export a session to a bundle and read its summary without an engine. You can also import it into a new session or a CLI check.
+智能体的 MCP 连接今晚就要断开，它在 `ledger-arm64-O1` 上收集的八条记录也会随之清空。明天同事想在另一台没有安装 Ghidra 的 Mac 上核查这些结果。学完本节后，你将能把一个会话导出为证据包，在没有分析引擎的情况下阅读其摘要，并将其重新导入新的会话或 CLI 校验流程中。
 
-## export_evidence_bundle
+## export_evidence_bundle {#s-evidence-bundles-export-and-import-export-evidence-bundle}
 
-**Evidence bundle:** one JSON object with seven arrays. They are `artifacts`, `providers`, `environments`, `scenarios`, `captures`, `unknowns`, and `records`. The first five are built from the records themselves. They hold the distinct subjects as digest, format, and architecture, the distinct providers, and the distinct environments. Then come the controlled-replay records and the process-capture records. Records are sorted by `evidence_id`, and the order carries no meaning.
+**证据包（Evidence bundle）:** 一个包含七个数组的 JSON 对象，分别是 `artifacts`、`providers`、`environments`、`scenarios`、`captures`、`unknowns` 和 `records`。前五个数组直接由记录本身构建：它们依次存放去重后的目标对象（按摘要、格式和架构）、去重后的提供方、去重后的环境，以及可控重放记录和进程捕获记录。所有记录按 `evidence_id` 排序，排列顺序本身不带任何业务含义。
 
-The MCP tool takes a `path` and an `overwrite` flag. It answers with the path, the byte count, and the record and unknown counts.
+该 MCP 工具接收一个 `path` 参数和一个 `overwrite` 标志，并返回路径、字节数、记录数量以及未知项数量。
 
 ```listing
-title: export_evidence_bundle after eight calls on ledger-arm64-O1
+title: 在 ledger-arm64-O1 上执行八次调用后导出的 export_evidence_bundle
 source: capture/out/10-mcp-14-export-evidence-bundle-O1.json
 lang: json
-note: The request and the text copy of the result are cut.
+note: 省略了请求体以及结果的文本副本。
 ---
 "structuredContent": {
   "result": {
@@ -26,29 +26,29 @@ note: The request and the text copy of the result are cut.
 }
 ```
 
-The write is canonical and atomic. `writeEvidenceBundle` validates the bundle again and streams canonical JSON parts. `writeTextParts` creates a staging file with `wx` and mode `0600` and syncs it. It then renames the file over the destination when `overwrite` is true, or hard-links it when the destination must not exist. The contract says the same: a complete bundle export streams canonical JSON into a file that appears in one atomic step {{mcp Tool results}}.
+写入过程兼具规范性与原子性。`writeEvidenceBundle` 会再次校验证据包并流式输出规范 JSON 片段；`writeTextParts` 则以 `wx` 标志和 `0600` 权限创建暂存文件并刷盘同步。若 `overwrite` 为 true，它会将文件重命名覆盖目标路径；若要求目标文件不得存在，则通过硬链接将其就位。契约也作出了同样规定：完整的证据包导出会将规范 JSON 流式写入文件，并在一个原子步骤中对外可见 {{mcp Tool results}}。
 
-The capture copied the file the server wrote to `11-bundle-O1.json`, with the capture directory masked and a newline added. Its seven arrays hold one artifact, one provider, no environments, no scenarios, no captures, no unknowns, and eight records.
+捕获工具将服务器写出的文件复制为 `11-bundle-O1.json`，对其中的捕获目录做了脱敏处理，并在末尾追加了一个换行符。其七个数组分别包含：1 个产物、1 个提供方、0 个环境、0 个场景、0 个捕获、0 个未知项以及 8 条记录。
 
 ```listing
-title: the two bundle files of the capture
+title: 本次捕获生成的两个证据包文件
 source: capture/out/11-bundles.txt
 lang: text
-note: Nothing is cut.
+note: 未做任何删节。
 ---
 94fca3db…  178398  11-bundle-O1.json (the bytes export_evidence_bundle wrote, with the capture path masked and a newline added)
 6130b135…  286433  11-bundle-O2.json (the bytes export_evidence_bundle wrote, with the capture path masked and a newline added)
 ```
 
-## inspect-evidence-bundle
+## 检查证据包：inspect-evidence-bundle {#s-evidence-bundles-export-and-import-inspect-evidence-bundle}
 
-You do not need rea's engine, or a session, to read a bundle. `rea inspect-evidence-bundle` takes a JSON argument with `path`, `detail`, and optional `filters` and prints one row per record without the payloads. The MCP tool `get_evidence_bundle` shares the projection for the records of a live session.
+你不需要 rea 的引擎，也不需要打开会话，就可以读取一个证据包。`rea inspect-evidence-bundle` 接收包含 `path`、`detail` 和可选 `filters` 的 JSON 参数，为每条记录打印一行摘要而省去完整载荷。MCP 工具 `get_evidence_bundle` 对当前活跃会话中的记录使用完全相同的投影视图。
 
 ```listing
-title: the summary of bundle O1, the first row and the first dossier row
+title: 证据包 O1 的摘要，展示第一条记录与第一条档案记录
 source: capture/out/11-inspect-evidence-bundle-O1.json
 lang: json
-note: The subject and provider of each row, the second row, and the last five rows are cut.
+note: 省略了每行的 subject 与 provider、第二条记录以及最后五条记录。
 ---
 {
   "kind": "evidence-bundle-summary",
@@ -85,19 +85,19 @@ note: The subject and provider of each row, the second row, and the last five ro
         …
 ```
 
-The rows are in `evidence_id` order, so the first row is the `procedure_assembly` record and the `_grade` dossier is the third. A row that is not a dossier reports `native_dossier` as unavailable, with the reason `different-operation`. The eight rows name four `analyze_function` dossiers, `_percent_change`, `_grade`, `_total`, and `_grade_label`, and one record each for `list_procedures`, `procedure_assembly`, `xrefs`, and `list_strings`. Every row carries the same profile digest, `3fc72c9b…`, because one Ghidra session produced them all. The O2 bundle has two rows, the `_total` and `_percent_change` dossiers of the -O2 build (`11-inspect-evidence-bundle-O2.json`).
+这些行按 `evidence_id` 排序，因此第一行是 `procedure_assembly` 记录，而 `_grade` 档案排在第三。对于非档案类型的记录，`native_dossier` 会报告不可用，原因为 `different-operation`。这八行分别对应四份 `analyze_function` 档案（`_percent_change`、`_grade`、`_total` 和 `_grade_label`），以及 `list_procedures`、`procedure_assembly`、`xrefs` 和 `list_strings` 各一条记录。由于它们全部由同一个 Ghidra 会话生成，每行都携带相同的配置摘要 `3fc72c9b…`。O2 证据包则包含两行，即 -O2 构建版本中 `_total` 与 `_percent_change` 的档案（见 `11-inspect-evidence-bundle-O2.json`）。
 
-The contract names the filters a summary accepts. The optional `filters` match an exact `evidence_id`, `operation`, `target_sha256`, `analysis_profile_digest`, or `procedure_address` {{mcp Tool results}}.
+契约列出了摘要支持的过滤条件：可选的 `filters` 可以精确匹配 `evidence_id`、`operation`、`target_sha256`、`analysis_profile_digest` 或 `procedure_address` {{mcp Tool results}}。
 
-## evidence-export and evidence-import on the CLI
+## CLI 上的 evidence-export 与 evidence-import {#s-evidence-bundles-export-and-import-evidence-export-and-evidence-import-on-the-cli}
 
-`rea evidence-export SOURCE OUTPUT` reads a bundle, validates it, and writes it again in canonical form. The answer is the path, the byte count, and the record count. The capture exported `11-bundle-O1.json` to a work file and compared the digests.
+`rea evidence-export SOURCE OUTPUT` 读取一个证据包，执行校验后再次以规范格式写出，返回输出路径、字节数和记录数。捕获脚本将 `11-bundle-O1.json` 导出到一个临时工作文件，并对比了两者的摘要。
 
 ```listing
-title: the MCP export and the CLI export of the same records
+title: 相同记录经由 MCP 导出与 CLI 导出的对比
 source: capture/out/12-evidence-export.txt
 lang: text
-note: Nothing is cut.
+note: 未做任何删节。
 ---
 94fca3db…  178398  export_evidence_bundle over MCP, out/11-bundle-O1.json
 47160c2d…  178397  evidence-export over the CLI, $WORK/canonical-O1.json
@@ -105,19 +105,19 @@ same bytes as the MCP export: no
 same JSON content as the MCP export: yes
 ```
 
-The one byte of difference is the newline the kit appended to its copy. Strip it, and the copy has 178,397 bytes and the digest `47160c2d`, the digest of the CLI file. The MCP server and the CLI write the same canonical bytes for the same records, which is what the thesis of this section promised.
+那 1 字节的差异正是捕获工具在副本末尾追加的换行符。去掉这个换行符后，该副本就是 178,397 字节，其摘要为 `47160c2d`，与 CLI 输出文件完全一致。对于同一批记录，MCP 服务器与 CLI 会写出逐字节一致的规范输出，这正印证了本节开篇的主旨句。
 
-`rea evidence-import PATH` validates a bundle and reports its counts. On the CLI there is no session, so `imported` and `total` are both the number of records in the file: `{"imported": 8, "unknowns_added": 0, "total": 8}` in `13-evidence-import.json`. The CLI documentation draws the line: separate CLI calls read the full saved records {{cli Import, export and compare Evidence}}.
+`rea evidence-import PATH` 校验证据包并报告其计数。在 CLI 中并不存在会话，因此 `imported` 和 `total` 都是文件中的记录总数：在 `13-evidence-import.json` 中返回 `{"imported": 8, "unknowns_added": 0, "total": 8}`。CLI 文档明确了二者的界限：如需读取完整保存的记录内容，需使用独立的 CLI 命令 {{cli Import, export and compare Evidence}}。
 
-## import_evidence_bundle into a live session
+## 导入活跃会话：import_evidence_bundle {#s-evidence-bundles-export-and-import-import-evidence-bundle-into-a-live-session}
 
-In MCP the same verb merges into the connection's ledger. The handler reads and validates the file, calls `importEvidenceBundle`, and answers with the records added, the unknown revisions added, and the new total. The ledger adds each record it does not hold and keeps a record it already holds. It refuses a record whose id it holds with different content: "Conflicting evidence record".
+在 MCP 中，同名词的命令会把记录合并进当前连接的台账。处理程序读取并校验文件后调用 `importEvidenceBundle`，返回新增记录数、新增未知项修订数以及新的总数。台账会添加它尚未持有的每条记录，并保留它已经持有的记录；如果遇到 id 相同但内容冲突的记录，则会拒绝并报错 "Conflicting evidence record"。
 
 ```listing
-title: bundle O1 imported into the session that analysed O2
+title: 将 O1 证据包导入分析过 O2 的会话
 source: capture/out/10-mcp-23-import-evidence-bundle-O1.json
 lang: json
-note: The request and the text copy of the result are cut.
+note: 省略了请求体和结果的文本副本。
 ---
 "result": {
   "imported": 6,
@@ -126,37 +126,37 @@ note: The request and the text copy of the result are cut.
 }
 ```
 
-Six of eight, and a total of fifteen. The session had closed O1 before, and `close_binary` empties the ledger, even when no binary is open {{mcp Retained application Evidence inputs}}. Opening another target or restarting the current target keeps the records.
+八条中导入了六条，总计十五条。该会话此前已经关闭过 O1，而 `close_binary` 会清空台账——即便当时并没有打开任何二进制文件也不例外 {{mcp Retained application Evidence inputs}}。打开另一个目标或重启当前目标则会保留已有记录。
 
-So the O1 records were gone when O2 opened. Then `compare_functions` ran twice, with the O1 dossiers of `_percent_change` and `_total` passed inline. The tool records both sides before its own result. Those two O1 records were back in the ledger, so the import added the other six.
+因此，当 O2 打开时，O1 的记录已经不在台账中了。随后会话针对 `_percent_change` 和 `_total` 运行了两次 `compare_functions`，并以行内参数传入了两份 O1 档案。该工具会在记录自身结果之前先将两侧输入记录写入台账，于是这两条 O1 记录又回到了台账中，随后的导入便只新增了其余六条。
 
-The fifteen are the six new records and nine that were already there:
+这十五条记录由六条新导入的记录和九条原本已在台账中的记录组成：
 
-- The two O2 dossiers, from calls 17 and 18.
-- The two O1 dossiers that the comparisons recorded as their sources.
-- The two comparison records, from calls 20 and 21.
-- The `verify_reconstruction` record, from call 22.
-- The two mutation records of the unknowns that the two comparisons opened ([residual unknowns](#s-residual-unknowns-and-coverage)).
+- 来自第 17、18 次调用的两份 O2 档案。
+- 两次对比作为源记录重新写入台账的两份 O1 档案。
+- 来自第 20、21 次调用的两条对比记录。
+- 来自第 22 次调用的 `verify_reconstruction` 记录。
+- 两次对比自动开启的未知项所对应的两条变更记录（见[残留未知项](#s-residual-unknowns-and-coverage)）。
 
-[Figure](#fig-5-5) follows the bundle from the session to its four readers.
+[图 5.5](#fig-5-5) 追踪了一个证据包从会话流向四个读取方的完整路径。
 
 ```figure
 id: fig-5-5
 kind: flow
-title: one bundle from the MCP session to four readers
-claim: One canonical file leaves the session, and the CLI summary, the CLI export, the CLI import, and a second MCP session all read it without Ghidra.
-caption: Read left to right. Solid teal is a durable write, solid ink a call. From capture/out/10-mcp-14-export-evidence-bundle-O1.json, 11-bundles.txt, 11-inspect-evidence-bundle-O1.json, 12-evidence-export.txt, 13-evidence-import.json, and 10-mcp-23-import-evidence-bundle-O1.json.
+title: 一个证据包从 MCP 会话流向四个读取方
+claim: 一个规范文件离开会话后，CLI 摘要、CLI 导出、CLI 导入以及第二个 MCP 会话都可以无需 Ghidra 直接读取它。
+caption: 从左向右阅读。实线青色代表持久化写入，实线墨色代表调用。数据取自 capture/out/10-mcp-14-export-evidence-bundle-O1.json、11-bundles.txt、11-inspect-evidence-bundle-O1.json、12-evidence-export.txt、13-evidence-import.json 和 10-mcp-23-import-evidence-bundle-O1.json。
 ```
 
-## A bundle from an earlier release
+## 来自早期版本的证据包 {#s-evidence-bundles-export-and-import-a-bundle-from-an-earlier-release}
 
-The release that reads a bundle checks every id with its own hash rule. The kit kept the O1 bundle that rea 6.5.0 wrote for this manual, and gave it to `rea evidence-import` at 6.7.0. The import stopped with exit code 1.
+读取证据包的 rea 版本会使用它自己的哈希规则校验每一条 id。捕获工具保留了 rea 6.5.0 为本手册生成的 O1 证据包，并在 6.7.0 中将其传给 `rea evidence-import`，结果导入以退出码 1 终止。
 
 ```listing
-title: rea 6.7.0 refuses the O1 bundle of rea 6.5.0
+title: rea 6.7.0 拒绝 rea 6.5.0 生成的 O1 证据包
 source: capture/out/13-evidence-import-rea-6.5.0.json
 lang: json
-note: The remediation and the details are cut.
+note: 省略了修复建议和详细信息。
 ---
 {
   "error": "Analysis failed",
@@ -168,16 +168,16 @@ note: The remediation and the details are cut.
 }
 ```
 
-The bundle bytes are the bytes that 6.5.0 wrote. Release 6.5.0 left a `null` `relationship_coverage` out of the semantic projection, and 6.7.0 hashes it as `null` ([the Evidence record](#s-the-evidence-record)). Records 0 to 2 of the old bundle are `analyze_function` dossiers with coverage, and their ids still verify. Record 3 is the `list_procedures` record, the first one with `null` coverage, so it is the first id that fails.
+该证据包的字节内容正是 6.5.0 写出的原样字节。6.5.0 版本在计算语义投影时会略过值为 `null` 的 `relationship_coverage`，而 6.7.0 版本则会把 `null` 一同纳入哈希（见[Evidence 记录](#s-the-evidence-record)）。旧证据包中的第 0 到第 2 条记录是带有覆盖度的 `analyze_function` 档案，因此它们的 id 依然校验通过；第 3 条记录是 `list_procedures` 记录，它是第一条覆盖度为 `null` 的记录，所以成为了第一条校验失败的 id。
 
-The error is not retryable, and rea does not migrate saved Evidence. Keep the rea version with every bundle you archive, so that you can read the bundle again with that version. To use old evidence with a new release, run the analysis again with that release and export a new bundle.
+此错误不可重试，且 rea 不会迁移已保存的 Evidence。归档每个证据包时请一并记录生成它的 rea 版本，以便日后仍能用对应版本重新读取。若要在新版本中使用旧证据，请使用新版本重新运行分析并导出新的证据包。
 
 ```takeaways
-- Export a bundle before `close_binary`, because closing empties the ledger.
-- Read a bundle with `rea inspect-evidence-bundle` before you import it anywhere.
-- Compare bundle digests, never file names, when two people exchange evidence.
-- Expect `imported` below the record count when the session already holds some of the records.
-- Archive the rea version with each bundle, and regenerate evidence after an upgrade.
+- 在调用 `close_binary` 之前先导出证据包，因为关闭会清空台账。
+- 将证据包导入任何地方之前，先用 `rea inspect-evidence-bundle` 查看其内容。
+- 两人交换证据时，请比对证据包的摘要，切勿只看文件名。
+- 当会话中已包含部分记录时，导入返回的 `imported` 小于包内记录总数属正常现象。
+- 归档每个证据包时一并记录 rea 版本，并在工具升级后重新生成证据。
 ```
 
-Sources: capture/README.md; capture/out/10-mcp-14-export-evidence-bundle-O1.json, capture/out/10-mcp-23-import-evidence-bundle-O1.json, capture/out/11-bundle-O1.json, capture/out/11-bundles.txt, capture/out/11-inspect-evidence-bundle-O1.json, capture/out/11-inspect-evidence-bundle-O2.json, capture/out/12-evidence-export.json, capture/out/12-evidence-export.txt, capture/out/13-evidence-import.json, capture/out/13-evidence-import-rea-6.5.0.json, capture/fixtures/bundle-rea-6.5.0-O1.json; rea 6.7.0 at 27dc42d: src/domain/evidenceBundle.ts, src/server/registerSessionRecordTools.ts, src/application/EvidenceBundleFiles.ts, src/application/EvidenceBundleCommands.ts, src/application/JsonFiles.ts, src/cliEvidenceCommands.ts, src/cli/analysisViewCommands.ts, src/application/investigation/EvidenceLedger.ts, src/server/registerFunctionComparisonTool.ts, src/server/sessionEvidence.ts; rea docs/mcp-contracts.md, rea docs/cli.md
+Sources: 本节参考来源：capture/README.md; capture/out/10-mcp-14-export-evidence-bundle-O1.json, capture/out/10-mcp-23-import-evidence-bundle-O1.json, capture/out/11-bundle-O1.json, capture/out/11-bundles.txt, capture/out/11-inspect-evidence-bundle-O1.json, capture/out/11-inspect-evidence-bundle-O2.json, capture/out/12-evidence-export.json, capture/out/12-evidence-export.txt, capture/out/13-evidence-import.json, capture/out/13-evidence-import-rea-6.5.0.json, capture/fixtures/bundle-rea-6.5.0-O1.json; rea 6.7.0 at 27dc42d: src/domain/evidenceBundle.ts, src/server/registerSessionRecordTools.ts, src/application/EvidenceBundleFiles.ts, src/application/EvidenceBundleCommands.ts, src/application/JsonFiles.ts, src/cliEvidenceCommands.ts, src/cli/analysisViewCommands.ts, src/application/investigation/EvidenceLedger.ts, src/server/registerFunctionComparisonTool.ts, src/server/sessionEvidence.ts; rea docs/mcp-contracts.md, rea docs/cli.md

@@ -1,18 +1,18 @@
-# xrefs and the jump table
+# xrefs 与跳转表
 
-> xrefs lists the addresses that refer to one address, and the single reference to _grade shows what the optimizer did to the switch and its callers.
+> xrefs 列出所有引用某个地址的源地址，而指向 _grade 的唯一一条引用正好揭示了优化器对 switch 及其调用方做了什么。
 
-`main` calls `grade_label`, and `grade_label` calls `grade`. You ask `xrefs` who refers to `_grade` at `0x100000518` and get one address, `0x10000811a`, which is not in any function. The answer is right, and it tells you two things about the build.
+`main` 调用 `grade_label`，`grade_label` 调用 `grade`。但当你向 `xrefs` 查询谁引用了位于 `0x100000518` 的 `_grade` 时，却只得到一个地址 `0x10000811a`——而且它根本不在任何函数内部。这个答案是完全正确的，它还揭示了关于这次构建的两件事。
 
-When you finish this section, you can read an `xrefs` result and find the kind of each reference in the dossier. You can also tell a jump table from a value table in two builds of `grade`.
+读完本节后，你可以读懂 `xrefs` 结果，并在函数档案中查出每条引用的类型。你还可以从 `grade` 的两个构建版本中区分跳转表（jump table）与值表（value table）。
 
-## The call
+## 调用本身 {#s-xrefs-and-the-jump-table-the-call}
 
 ```listing
-title: xrefs for the entry of _grade
+title: 针对 _grade 入口地址的 xrefs 查询
 source: capture/out/10-mcp-07-xrefs-grade.json
 lang: json
-note: The request arguments, the result, and two of the seven limitations.
+note: 请求参数、结果以及七条限制说明中的两条。
 ---
 "name": "xrefs",
 "arguments": {
@@ -31,19 +31,19 @@ note: The request arguments, the result, and two of the seven limitations.
 ],
 ```
 
-The bridge asks Ghidra's `ReferenceManager` for every reference to the address. It skips the synthetic entry-point references, collects the distinct source addresses, and sorts them. The result is addresses only. The `incoming_references` facet of the dossier keeps the kind of each reference, call, jump, or data.
+桥接器向 Ghidra 的 `ReferenceManager` 查询所有指向该地址的引用。它会跳过合成的入口点引用，收集去重后的源地址并排序。该结果只包含地址；函数档案中的 `incoming_references` 切片才会保留每条引用的类型——调用（call）、跳转（jump）或数据（data）。
 
-## What is at 0x10000811a
+## 0x10000811a 处是什么 {#s-xrefs-and-the-jump-table-what-is-at-0x10000811a}
 
-The address is in `__LINKEDIT`, which starts at `0x100008000` and maps file offset 32768. The difference `0x11a` is 282, so the byte is at file offset 33050. [Section 3.2](#s-inspect-binary-layout-and-the-load-image) lists `LC_FUNCTION_STARTS` at offset 33048 with 8 bytes. The reference points into the function starts table.
+该地址位于 `__LINKEDIT` 段内，该段起始于 `0x100008000`，映射到文件偏移 32768。差值 `0x11a` 是 282，因此该字节位于文件偏移 33050。[第 3.2 节](#s-inspect-binary-layout-and-the-load-image)列出 `LC_FUNCTION_STARTS` 从偏移 33048 开始、长度为 8 字节。这条引用正是指向了函数起始表。
 
-**Function starts:** a table of unsigned LEB128 deltas, one per function, that dyld and debuggers use to find function entries in a stripped image. The eight bytes in the fixture are `80 0a 18 3c 34 48 00 00`. The first delta is `0x500`, which gives `0x100000500`, `_percent_change`. The second, at offset 33050, is `0x18`, which gives `0x100000518`, `_grade`. Then `0x3c` gives `_total`, `0x34` gives `_grade_label`, and `0x48` gives `entry`. Ghidra's Mach-O loader marks each entry as a data reference to the function it names, and the dossier shows exactly that.
+**Function starts（函数起始表）：** 一张由无符号 LEB128 增量组成的表，每个函数占一项，供 dyld 与调试器在剥离符号后的映像中定位函数入口。夹具中的这八个字节是 `80 0a 18 3c 34 48 00 00`。第一个增量为 `0x500`，加上基址得到 `0x100000500` 即 `_percent_change`。偏移 33050 处的第二项是 `0x18`，累加得到 `0x100000518` 即 `_grade`。接着 `0x3c` 给出 `_total`，`0x34` 给出 `_grade_label`，`0x48` 给出 `entry`。Ghidra 的 Mach-O 加载器会将表中的每一项标记为指向对应函数的数据引用，档案中记录的正是这一点。
 
 ```listing
-title: the one incoming reference of _grade
+title: _grade 的唯一一条入向引用
 source: capture/out/06-function-grade.json
 lang: json
-note: Cut from incoming_references. The target_procedure block repeats the procedure block of section 4.2 and is cut.
+note: 截取自 incoming_references。target_procedure 区块与第 4.2 节的 procedure 区块重复，此处已省略。
 ---
 "incoming_references": [
   {
@@ -65,13 +65,13 @@ note: Cut from incoming_references. The target_procedure block repeats the proce
 ],
 ```
 
-`source_procedure` is `null` because no function owns the table. The kind is `DATA`, and `call` is false. So nothing in the code calls `_grade`. Compare `_grade_label`, whose dossier lists two incoming references. One is an `UNCONDITIONAL_CALL` from `0x1000006ec` inside `entry`. The other is a `DATA` reference from `0x10000811c`, the fourth entry of the same table.
+`source_procedure` 为 `null`，因为没有任何函数拥有这张表。引用类型为 `DATA`，且 `call` 为 false。可见代码中没有任何地方调用 `_grade`。对比 `_grade_label`，它的档案列出了两条入向引用：一条是来自 `entry` 内部 `0x1000006ec` 的 `UNCONDITIONAL_CALL`，另一条是来自同一张表第四项 `0x10000811c` 的 `DATA` 引用。
 
 ```listing
-title: the two incoming references of _grade_label
+title: _grade_label 的两条入向引用
 source: capture/out/10-mcp-12-analyze-function-grade-label-O1.json
 lang: json
-note: Cut from incoming_references to the addresses and the reference types.
+note: 仅保留 incoming_references 中的地址与引用类型。
 ---
 "source_address": "0x1000006ec",
 "target_address": "0x100000588",
@@ -85,47 +85,47 @@ note: Cut from incoming_references to the addresses and the reference types.
 "type": "DATA",
 ```
 
-The call that the source makes, `grade_label` to `grade`, is gone. At `-O1` clang inlined `grade` into `grade_label`. The assembly of `_grade_label` repeats the whole multiply and compare sequence of [section 4.3](#s-procedure-assembly) at `0x100000588` to `0x1000005a4`. The dossier of `_grade` says the same from the other side: `callers` is an empty list, and `relationship_coverage.status` is `complete`. Ghidra returned every resolved call reference, and none of them targets `_grade`. `_grade` still exists as a function because it is exported, and the only thing that refers to it is a table the linker wrote.
+源码中的那次调用——`grade_label` 调用 `grade`——已经消失了。在 `-O1` 优化级别下，clang 将 `grade` 内联进了 `grade_label`。[第 4.3 节](#s-procedure-assembly)里的整套乘法和比较指令序列，在 `_grade_label` 的 `0x100000588` 到 `0x1000005a4` 处又重复出现了一遍。`_grade` 自身的档案从另一侧印证了这一点：`callers` 为空列表，而 `relationship_coverage.status` 为 `complete`。Ghidra 返回了所有已解析的调用引用，而其中没有任何一条指向 `_grade`。`_grade` 之所以仍然作为独立函数存在，是因为它是导出符号；唯一引用它的，只是链接器写下的一张元数据表。
 
 ```figure
 id: fig-4-6
 kind: tree
-title: every reference to the four ledger functions
-claim: entry calls three of the four functions, the function starts table refers to all four, and nothing calls _grade because its body was inlined.
-caption: Read across each row. Green boxes on the left are call sites inside entry, violet boxes are the functions, green boxes on the right are entries of LC_FUNCTION_STARTS. From the four analyze_function dossiers and capture/fixtures/ledger-arm64-O1.
+title: 指向四个 ledger 函数的全部引用
+claim: entry 调用了四个函数中的三个，函数起始表引用了全部四个，而没有任何代码调用 _grade，因为它的函数体已被内联。
+caption: 按每行横向阅读。左侧绿色方框是 entry 内部的调用点，紫色方框是函数本身，右侧绿色方框是 LC_FUNCTION_STARTS 中的条目。取自四份 analyze_function 档案与 capture/fixtures/ledger-arm64-O1。
 ```
 
-## The jump table that is not there
+## 不存在的跳转表 {#s-xrefs-and-the-jump-table-the-jump-table-that-is-not-there}
 
-Every dossier in the captures has `"jump_tables": []` in its `native_api` facet, and the profile names the contract `jump_table_evidence: "typed-case-default-blocks-v1"`. Ghidra would fill the field if it found one. It found none, because at `-O1` neither compiler emitted a jump table for the switch in `grade`. Both turned the five cases into a table of the five return values and one bounds check.
+捕获中的所有函数档案在 `native_api` 切片下都是 `"jump_tables": []`，配置文件将此契约命名为 `jump_table_evidence: "typed-case-default-blocks-v1"`。如果 Ghidra 发现了跳转表，就会填入这个字段；它什么都没填，是因为在 `-O1` 下两个编译器都没有为 `grade` 中的 switch 语句生成跳转表。它们都把五个分支转化成了一张存放五个返回值的数据表和一次边界检查。
 
-| Build | Transfer | Table | Blocks in `grade` |
+| 构建 | 跳转方式 | 查找表 | `grade` 中的基本块数 |
 |---|---|---|---|
-| `ledger-x86_64-O0.o`, lesson 33 fixture | `jmpq *%rax` | `.rodata+0x0`, five `R_X86_64_PC32` relocations, targets `0x91`, `0x88`, `0x7f`, `0x76`, `0x76` | 8 with the table, 3 without |
-| `ledger-x86_64-O1.o`, this capture | none, one `JA` | `DAT_001000b4`, `.rodata+0x14`, values `1, 2, 3, 4, 4` | 3 |
-| `ledger-arm64-O1`, this capture | none, one `b.hi` | `0x1000007d0` in `__TEXT,__const`, values `1, 2, 3, 4, 4` | 3 |
+| `ledger-x86_64-O0.o`，第 33 课夹具 | `jmpq *%rax` | `.rodata+0x0`，五个 `R_X86_64_PC32` 重定位，目标 `0x91`, `0x88`, `0x7f`, `0x76`, `0x76` | 含跳转表时 8 个，不含时 3 个 |
+| `ledger-x86_64-O1.o`，本次捕获 | 无，单条 `JA` | `DAT_001000b4`，`.rodata+0x14`，数值 `1, 2, 3, 4, 4` | 3 |
+| `ledger-arm64-O1`，本次捕获 | 无，单条 `b.hi` | `__TEXT,__const` 中的 `0x1000007d0`，数值 `1, 2, 3, 4, 4` | 3 |
 
-**Jump table:** a table of code addresses that an indirect jump indexes, so one instruction reaches one of several blocks. **Value table:** a table of data that a load indexes, so one instruction returns one of several values. The first changes the control-flow graph. The second changes one load. At `-O0` the x86-64 object has the first, and in the object file its five entries are zero bytes with five relocations in `.rela.rodata`. At `-O1` both builds have the second.
+**Jump table（跳转表）：** 一张存放代码地址的表，由间接跳转指令按索引查表，从而让一条指令跳转到多个基本块之一。**Value table（值表）：** 一张存放数据的表，由加载指令按索引查表，从而让一条指令直接返回多个值之一。前者改变控制流图，后者只改变一次内存加载。在 `-O0` 下，x86-64 目标文件拥有的是前者，且在目标文件中那五个表项本身是全零字节，配合 `.rela.rodata` 中的五条重定位记录；在 `-O1` 下，两个构建使用的都是后者。
 
-The `outgoing_references` of `_grade` name the two edges the dossier does see. One is a `CONDITIONAL_JUMP` from `0x100000538` to `0x10000054c`. The other is a `DATA` read from `0x100000544` to `0x1000007d0`. The `referenced_names` facet labels the targets `LAB_10000054c` and `DAT_1000007d0`. The decompiler in [section 4.6](#s-analyze-function-and-pseudocode) keeps the second as a byte address and never lists the five values.
+`_grade` 的 `outgoing_references` 列出了档案确实看到的两条边：一条是从 `0x100000538` 跳向 `0x10000054c` 的 `CONDITIONAL_JUMP`，另一条是从 `0x100000544` 读向 `0x1000007d0` 的 `DATA` 读取。`referenced_names` 切片将这两个目标分别标记为 `LAB_10000054c` 和 `DAT_1000007d0`。而[第 4.6 节](#s-analyze-function-and-pseudocode)中的反编译器只保留了后者的字节地址，从不列出那五个具体数值。
 
 ```figure
 id: fig-4-5
 kind: comparison
-title: a jump table at -O0 and a value table at -O1
-claim: At -O0 an indirect jump through five relocated entries reaches five case blocks, and at -O1 one load from five values replaces all of them.
-caption: Read each column top to bottom. The left column comes from the lesson 33 fixture ledger-x86_64-O0.o, the right from the arm64 dossier. The green boxes are data in the file, the violet boxes are what Ghidra saw. From phases/13-tools-and-protocols/33-disassembly-and-control-flow/code/fixtures and capture/out/06-function-grade.json.
+title: -O0 的跳转表与 -O1 的值表对比
+claim: 在 -O0 下，一条经由五个重定位表项的间接跳转会到达五个分支基本块；在 -O1 下，从五个数值中做一次加载就取代了所有这些块。
+caption: 按每列自上而下阅读。左列来自第 33 课夹具 ledger-x86_64-O0.o，右列来自 arm64 函数档案。绿色方框是文件中的数据，紫色方框是 Ghidra 所见结果。取自 phases/13-tools-and-protocols/33-disassembly-and-control-flow/code/fixtures 与 capture/out/06-function-grade.json。
 ```
 
-[Lesson 33](phases/13-tools-and-protocols/33-disassembly-and-control-flow) recovers the `-O0` table from the relocations with the rule `S + A - P`. It shows the control-flow graph with and without the table: 8 blocks and 11 edges against 3 blocks and one unresolved jump.
+[第 33 课](phases/13-tools-and-protocols/33-disassembly-and-control-flow)用重定位公式 `S + A - P` 恢复了 `-O0` 的跳转表，并对比了有跳转表与无跳转表时的控制流图：8 个基本块、11 条边，对比 3 个基本块、1 条未解析跳转。
 
-When Ghidra does not resolve a jump table, the case blocks are missing from `callers`, `callees`, and `basic_blocks`. The dossier limitation says that unresolved computed flows are not represented as edges. The `unresolved_calls` facet lists each call site whose destination has no known procedure. An unresolved indirect jump through a table is not a call, so it does not appear in that facet. An empty `jump_tables` list does not prove the function has no switch. Read the transfer instruction and the table bytes, as you did here.
+当 Ghidra 无法解析跳转表时，各个分支基本块就会从 `callers`、`callees` 和 `basic_blocks` 中消失。档案的限制说明明确指出，未解析的计算控制流不会被表示为边。`unresolved_calls` 切片仅列出目标过程未知的调用点；而通过跳转表进行的未解析间接跳转不是函数调用，因此不会出现在该切片中。空的 `jump_tables` 列表并不能证明函数里没有 switch。请像本节这样，亲自查看跳转指令和表中的字节。
 
 ```takeaways
-- Resolve an `xrefs` address to its segment and load command before you call it a caller.
-- Use `incoming_references` in the dossier to learn whether a reference is a call or data.
-- Read `callers: []` on an exported function as a sign of inlining, then check the caller's body.
-- Name what the bytes show: a jump table changes the graph, a value table changes a load.
+- 在把 `xrefs` 返回的地址称为调用者之前，先将它解析到所属的段和加载命令。
+- 利用函数档案中的 `incoming_references` 判断一条引用究竟是调用还是数据引用。
+- 当导出函数的 `callers: []` 为空时，应警惕函数已被内联，并去检查原本调用方的函数体。
+- 根据字节实际表现命名结构：跳转表改变控制流图，值表只改变一次数据加载。
 ```
 
-Sources: capture/out/10-mcp-07-xrefs-grade.json, capture/out/06-function-grade.json, capture/out/10-mcp-12-analyze-function-grade-label-O1.json, capture/out/10-mcp-09-analyze-function-percent-change-O1.json, capture/out/10-mcp-11-analyze-function-total-O1.json, capture/out/06-function-grade-x86_64-O1.json, capture/out/04-inspect-macho.json, capture/fixtures/ledger-arm64-O1; phases/13-tools-and-protocols/33-disassembly-and-control-flow/code/fixtures/ledger-x86_64-O0.objdump.txt; rea 6.7.0 at 27dc42d: bridge/ghidra/ReaGhidraBridge.java, src/ghidra/GhidraProviderCapabilities.ts
+Sources: 本节来源：capture/out/10-mcp-07-xrefs-grade.json, capture/out/06-function-grade.json, capture/out/10-mcp-12-analyze-function-grade-label-O1.json, capture/out/10-mcp-09-analyze-function-percent-change-O1.json, capture/out/10-mcp-11-analyze-function-total-O1.json, capture/out/06-function-grade-x86_64-O1.json, capture/out/04-inspect-macho.json, capture/fixtures/ledger-arm64-O1; phases/13-tools-and-protocols/33-disassembly-and-control-flow/code/fixtures/ledger-x86_64-O0.objdump.txt; rea 6.7.0 at 27dc42d: bridge/ghidra/ReaGhidraBridge.java, src/ghidra/GhidraProviderCapabilities.ts
