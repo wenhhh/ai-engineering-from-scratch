@@ -1,6 +1,6 @@
 ---
 id: a-worker-died-mid-run
-title: A worker died mid-run, and the user paid for the run
+title: 工作节点运行中途崩溃，用户却已为该次运行付费
 card: multi-agent
 kind: design
 level: 3
@@ -16,15 +16,15 @@ related: []
 updated: 2026-11-03
 ---
 
-Your multi-agent prototype runs in one process with an in-memory event loop. In production, runs last hours while they wait for human input, worker processes crash and lose everything, peak load is ten times the average, and users are charged per run so a retried side effect is a double charge. Design the layer that goes under the agents, and say what you would build first.
+你的多智能体原型目前跑在单进程的内存事件循环里。进入生产环境后，单次运行在等待人工输入时会持续数小时，工作节点进程崩溃后会丢失全部状态，峰值负载是平均值的十倍，而且系统按次向用户计费，因此副作用重试会造成重复扣费。请设计智能体底层的运行支撑层，并说明你第一步会先搭建什么。
 
 ## Short answer
 
-Put a durable execution layer under the agents: persist the full run state after each step under a run id, so that when a worker crashes its lease expires and any other worker resumes from the last checkpoint. That needs serializable state, a deterministic resume, and idempotent side effects. For the charge, use a deduplication key per run and an outbox so that side effects are written as intent first and executed once, use asynchronous I/O for the model calls, and deploy new versions beside old ones so that in-flight runs are never killed. Build the simplest version first, a web service with a relational database, and adopt a workflow engine when a measured problem demands it.
+在智能体下方引入持久执行层：每一步结束后按运行 ID 持久化完整运行状态，一旦工作节点崩溃，其租约到期后其他节点即可从最近的检查点恢复执行。这要求状态可序列化、恢复过程具有确定性且副作用具备幂等性。针对计费问题，为每次运行配置去重键并采用发件箱模式，先将副作用以意图形式落库再由独立执行器单次执行；对模型调用使用异步 I/O，同时让新旧版本并行部署，避免正在进行的运行被强行终止。最初先实现最简架构，即 Web 服务搭配关系型数据库，只有当实测暴露出瓶颈时再引入工作流引擎。
 
 ## Full answer
 
-### The resume path
+### 恢复路径
 
 ```text
 worker crashes mid-step
@@ -34,55 +34,55 @@ worker crashes mid-step
   -> no duplicate side effect
 ```
 
-Three requirements make this work:
+实现这一路径需要满足三个条件：
 
-1. **Serializable state.** Everything the agent holds must be persistable. A closure with a live database connection does not survive a crash.
-2. **Deterministic resume.** Given the same state and the same inputs, the agent takes the same actions, or defers to a recorded result for the model calls.
-3. **Idempotent side effects.** Every external call carries a key, or writes to a table first and is executed by a separate process.
+1. **状态可序列化。** 智能体持有的所有状态都必须能够持久化，携带活跃数据库连接的闭包无法在崩溃后存活。
+2. **恢复具有确定性。** 给定相同的状态和输入，智能体会采取相同的动作，或在恢复模型调用步骤时直接复用已记录的结果。
+3. **副作用具备幂等性。** 每次外部调用都必须携带去重键，或先写入数据库表再由独立进程实际执行。
 
-Graph runtimes write a checkpoint after each step under a thread id. Workflow engines write after each activity. Event-sourced runtimes keep a journal. The pattern is the same.
+图运行时会在每一步之后按线程 ID 写入检查点，工作流引擎在每个活动后写入，事件溯源运行时则维护操作日志，本质模式完全一致。
 
-### The waiting run
+### 长时间等待的运行
 
-A run that waits hours for a human must not hold a worker. The runtime persists the run, releases the worker, and any worker resumes when the input arrives. That is what makes the checkpoint the unit of the system rather than the process.
+等待人工输入数小时的运行绝不能一直占用工作节点。运行时应先持久化运行状态并释放工作节点，待人工输入到达后再由任意空闲工作节点接管恢复。正是这一点让检查点而非进程成为系统的基本调度单元。
 
-### Exactly once, effectively
+### 实质上的恰好一次执行
 
-At-least-once delivery plus an idempotent consumer is the only kind of exactly-once you get.
+至少一次投递加上幂等消费端，是分布式系统里唯一能实现的恰好一次语义。
 
-| Move | What it does |
+| 做法 | 作用 |
 |---|---|
-| Deduplication key per run | Included in every side-effect call so a retry is recognized |
-| Outbox | Intent is written to a table, and a separate executor performs it and marks it done |
-| Compensating transaction | When the effect succeeded and the tracking write failed, schedule the reverse |
+| 每次运行的去重键 | 附带在每次副作用调用中，使下游能识别出重复尝试 |
+| 发件箱模式 | 先将执行意图写入数据库表，再由独立执行器执行并标记完成 |
+| 补偿事务 | 当外部副作用已成功但追踪写入失败时，调度执行反向撤销操作 |
 
-These are database patterns. The only agent-specific tax is that model calls are slow.
+这些都是成熟的数据库工程模式，智能体唯一带来的额外开销只是模型调用本身耗时较长。
 
-### Concurrency
+### 并发模型
 
-Model calls are I/O bound, and a thread waiting for the next token is idle 99 percent of the time. At 10,000 concurrent calls, threads of about 1 MB each need about 10 GB for stacks alone, while cooperative fibers fit in one process. Use asynchronous I/O for the model layer and threads or processes only for CPU-bound work such as embedding.
+模型调用属于 I/O 密集型任务，等待下一个词元的线程有 99% 的时间处于空闲。面对 10,000 个并发调用，每个约 1 MB 的线程栈仅栈空间就要占用约 10 GB 内存，而协作式纤程只需在单进程内即可容纳。因此模型调用层应当使用异步 I/O，仅把线程或进程留给嵌入计算这类 CPU 密集型工作。
 
-### Deploys
+### 部署方式
 
-Long-running stateful agents cannot be hot-swapped. Run several versions of the runtime at once, send a slice of new runs to the new version, and retire the old version when its runs finish.
+长时间运行的有状态智能体无法直接热替换。应当同时运行多个版本的运行时，将部分新发起的运行路由到新版本，并让旧版本上的在途运行自然结束后再下线旧版本。
 
-### What to build first
+### 第一步先搭建什么
 
-The lesson's counterpoint is that most teams over-engineer before they measure. A web service and a relational database, with each run as a row, optimistic concurrency on the state, a simple background worker and application-level retries, carries loads under about 100 concurrent runs on manageable tasks. Adopt a durable-execution engine when you hit a concrete problem the simple design cannot solve: hour-long waits at scale, cross-region coordination, or complex compensation policies.
+课程的反直觉提醒是：大多数团队在尚未测量前就过早过度设计。一套 Web 服务加上关系型数据库，将每次运行存为一行记录，配合状态乐观锁、简单的后台工作节点和应用层重试，就能支撑约 100 并发以内且任务复杂度可控的负载。只有遇到简单设计解决不了的具体问题时，例如大规模的长时等待、跨区域协调或复杂的补偿策略，才应当引入专门的持久执行引擎。
 
 ## Follow-ups
 
-- **Level 3:** Why is the model call the hard part of deterministic resume? Expected: it is not deterministic, so the resume must replay the recorded result of the call rather than make it again.
-- **Level 3:** What does the lease do? Expected: it marks a run as owned by one worker for a bounded time, so a crash frees the run for another worker without two workers running it at once.
-- **Level 4:** How do you test the outbox? Expected: run the same side effect twice through the executor and assert one external call, then crash the executor between the effect and the mark and assert that the compensation or the idempotent redo leaves one effect.
-- **Level 4:** Which feature of a workflow engine is hardest to replicate by hand, and is that a reason to adopt it? Expected: a reasoned pick such as durable timers for hour-long waits or compensation policies, with the rule that adoption follows a measured failure of the simple design.
+- **Level 3:** 为什么模型调用是实现确定性恢复中最棘手的部分？ Expected: 因为模型推理本身不是确定性的，所以恢复时必须重放已记录的调用结果，而不是重新发起模型请求。
+- **Level 3:** 租约在恢复机制中起什么作用？ Expected: 租约标明某个运行在有限时间内归单个工作节点所有，从而在节点崩溃后把任务释放给其他节点，同时避免两个节点同时执行同一次运行。
+- **Level 4:** 如何测试发件箱模式？ Expected: 将同一副作用通过执行器运行两次并断言只触发了一次外部调用，然后模拟执行器在完成外部调用后、更新完成标记前崩溃，验证补偿逻辑或幂等重做最终只留下一次有效作用。
+- **Level 4:** 工作流引擎中哪项特性最难手工复刻，它是否足以成为引入引擎的理由？ Expected: 给出有理据的选择，例如支撑数小时等待的持久定时器或补偿策略编排，但遵循只有在简单方案出现实测瓶颈后才引入的原则。
 
 ## Wrong answers
 
-- "Retry the whole run from the start when a worker dies." That repeats every side effect that already happened, which is the double charge in the prompt.
-- "Use a thread per run; it is simpler." Threads idle while they wait for tokens, and at ten thousand concurrent calls the stacks alone exhaust memory.
-- "Adopt a workflow engine on day one to be safe." The simple design carries about a hundred concurrent runs, and the engine's ceremony costs time until a measured problem pays for it.
+- "工作节点挂掉后，从头重试整次运行。" 这会把已经完成的所有副作用再执行一遍，正是题干中导致重复扣费的原因。
+- "每次运行分配一个线程，这样更简单。" 线程在等待词元时会持续空转，一万并发时仅线程栈就会耗尽内存。
+- "从第一天起就上完整的工作流引擎以策安全。" 简单方案足以承载约一百并发，在出现实测需求前引入引擎只会白白增加维护与开发成本。
 
 ## Taught in
 
-The [production scaling lesson](../../../phases/16-multi-agent-and-swarms/22-production-scaling-queues-checkpoints/) builds the checkpoint store, the per-agent queue and the asynchronous demo, and lands the start-simple rule.
+[生产扩展：队列、检查点与持久性课程](../../../phases/16-multi-agent-and-swarms/22-production-scaling-queues-checkpoints/)构建了检查点存储、按智能体划分的队列和异步演示，并总结了从简起步原则。

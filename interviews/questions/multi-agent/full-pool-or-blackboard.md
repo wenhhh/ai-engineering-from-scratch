@@ -1,6 +1,6 @@
 ---
 id: full-pool-or-blackboard
-title: Every agent reads everything, or agents subscribe to topics
+title: 让所有智能体读取全量日志，还是按主题订阅黑板
 card: multi-agent
 kind: tradeoff
 level: 2
@@ -16,58 +16,58 @@ related: [multi-agent/a-number-that-never-existed, multi-agent/four-primitives-f
 updated: 2026-11-03
 ---
 
-A team of four agents shares one message log, and every agent reads all of it. The team is about to grow to a few dozen agents, and the context each agent carries is already large. Compare keeping the single log with moving to topics that agents subscribe to, and say how you would handle several agents writing at once.
+一个四人智能体团队共享同一份消息日志，每个智能体都会读取全部内容。现在团队即将扩张到数十个智能体，而每个智能体携带的上下文已经很大。请对比保留单一全量日志与改用智能体按主题订阅的黑板模式，并说明如何处理多个智能体同时写入的情况。
 
 ## Short answer
 
-A full pool is simple, transparent and easy to inspect, and it stops scaling at about 10 agents because each agent's window fills with the others' work. A blackboard with subscriptions routes only the relevant messages to each agent, so it scales further, and it costs an up-front schema that makes the topics meaningful. Many systems mix the two: a small pool at the planning layer and blackboards below it. For writes, most systems serialize through one writer, because model calls are slow enough that contention is rare.
+全量消息池简单、透明且易于排查，但在超过约 10 个智能体后便难以扩展，因为每个智能体的上下文窗口很快就会被其他成员的工作填满。带订阅机制的黑板只向每个智能体路由相关消息，因此扩展性更强，代价是必须提前设计好赋予主题语义的模式（Schema）。许多系统会把两者结合起来：在规划层使用小型全量池，在下方工作层使用黑板。对于并发写入，大多数系统通过单一写入者串行化处理，因为模型调用本身耗时很长，实际写入竞争很少成为瓶颈。
 
 ## Full answer
 
-### The two topologies
+### 两种拓扑结构对比
 
-| Topology | Who reads what | Wins when | Costs |
+| 拓扑结构 | 谁读取什么 | 适用时机 | 代价 |
 |---|---|---|---|
-| Full message pool | Every agent reads every message | Few agents, mixed roles, short horizon | Context grows with every turn, and poisoning spreads to everyone |
-| Blackboard with subscriptions | Agents declare topics and receive only those | Many agents, similar roles, long-running | A schema must exist before the topics mean anything |
+| 全量消息池 | 每个智能体读取每一条消息 | 智能体数量少、角色混杂、任务周期短 | 上下文随轮次膨胀，且投毒会波及所有人 |
+| 带订阅的黑板 | 智能体声明主题，只接收订阅内容 | 智能体数量多、角色相近、长时间运行 | 必须先有模式定义，主题才有明确含义 |
 
-The pool wins when reasoning about who said what is cheap because everyone saw everything. The blackboard wins when routing saves tokens and keeps unrelated work out of each window.
+当大家需要低成本地了解彼此说了什么时，全量池胜出，因为所有人看到的内容完全一致；当需要通过路由节省词元、避免无关工作挤占上下文窗口时，黑板胜出。
 
-### Projection goes one step further
+### 投影视图更进一步
 
-A blackboard gives every subscriber of a topic the same view. A per-agent projection gives each role a view computed from the global state, which is what state reducers do in graph runtimes. It scales furthest and needs a schema, and without one each agent rebuilds its own projection in its prompt.
+黑板会让同一主题的所有订阅者看到相同视图。而按智能体定制的投影视图，则会从全局状态中为每个角色计算专属视图，这正是图运行时里状态归约器的工作方式。投影视图的可扩展性最强，也同样依赖模式定义；如果没有模式，每个智能体就不得不在自己的提示词里重新拼装视图。
 
-### Writes
+### 并发写入处理
 
-Concurrent writes from many agents are a concurrency problem, not a model problem. Three patterns work:
+多个智能体同时写入属于并发工程问题，而非模型能力问题。有三种可行模式：
 
-1. **A single writer.** All writes go through one coordinator that serializes them. Simple, and a bottleneck.
-2. **Optimistic concurrency with versions.** Each entry carries a version, and a write fails and retries on a mismatch.
-3. **Topic partitioning.** Each agent owns topics, so there is no cross-topic contention, and the partition boundaries must be designed.
+1. **单一写入者。** 所有写入都经由一个协调者串行落盘。实现简单，但存在潜在吞吐瓶颈。
+2. **基于版本的乐观并发控制。** 每条记录带有版本号，发生版本冲突时写入失败并重试。
+3. **主题分区。** 每个智能体拥有各自负责的主题，跨主题不存在写入竞争，但需要精心划定分区边界。
 
-Most frameworks default to the single writer, because model calls are slow enough that the bottleneck does not hurt.
+大多数框架默认采用单一写入者，因为每次写入前通常都有一次较慢的模型调用，串行队列本身很少成为瓶颈。
 
-### What does not change
+### 无论哪种方案都不变的底线
 
-Both topologies are shared state, the only stateful part of the system, and both need provenance on every entry, an append-only log and a read-only verifier. Topic partitioning limits who reads a poisoned entry. It does not stop the poisoning.
+两种拓扑结构本质上都是共享状态，也就是整个系统中唯一有状态的部分，因此都需要每次写入附带来源信息、采用只追加日志以及配备只读验证器。主题分区只能限制谁会读到被投毒的条目，并不能阻止投毒发生。
 
-### The pattern has a history
+### 这一模式的历史渊源
 
-The blackboard predates model agents by four decades. Specialist knowledge sources watch a shared board, contribute partial solutions and trigger each other. The current systems are the same pattern with model agents as the knowledge sources and structured entries as the partial solutions, and the old literature already documents write contention and consistency.
+黑板架构比现代模型智能体早出现了四十年。当年由多个专家知识源共同盯住一块共享黑板，各自贡献局部解并互相触发协作。今天的系统只是把知识源换成了模型智能体，把局部解换成了结构化条目，而早期文献早已充分讨论过写入竞争与一致性问题。
 
 ## Follow-ups
 
-- **Level 2:** A planning layer of three agents and a worker layer of thirty. Which topology where? Expected: a full pool for the three planners, who need to see each other, and blackboards for the workers, who need only their topics.
-- **Level 2:** Which poisoning scenarios does topic partitioning make harder? Expected: a poisoned entry reaches only the subscribers of its topic, so cross-topic spread is cut, while subscribers of that topic are poisoned the same way.
-- **Level 3:** When would you move from a single writer to optimistic versioning? Expected: when writes are frequent enough that the coordinator's queue adds visible latency, which is rare while each write follows a slow model call.
-- **Level 3:** What goes wrong when you add a blackboard without a schema? Expected: topics are named ad hoc, agents subscribe to the wrong ones or to everything, and you rebuild the full pool with more code.
+- **Level 2:** 一个包含三名智能体的规划层和三十名智能体的工作层，各自适合哪种拓扑？ Expected: 三名规划者彼此需要看到全局动态，适合全量消息池；三十名工作智能体只需关注各自负责的主题，适合使用黑板。
+- **Level 2:** 主题分区能缓解哪类投毒场景，又防不住什么？ Expected: 被投毒的条目只会送达该主题的订阅者，从而切断了跨主题扩散，但同一主题下的所有订阅者依然会同样中毒。
+- **Level 3:** 什么时候应当从单一写入者切换到乐观版本控制？ Expected: 当写入频率高到协调者队列开始引入可感知的延迟时再切换；只要每次写入仍紧跟在较慢的模型调用之后，这种情况就很少发生。
+- **Level 3:** 如果在没有模式定义的情况下贸然引入黑板，会出什么问题？ Expected: 主题命名会变得随意混乱，智能体要么订阅错主题，要么干脆订阅全部主题，最后用更多代码重新造出了一个全量池。
 
 ## Wrong answers
 
-- "Keep the pool and give agents bigger windows." The pool grows with every turn from every agent, and a bigger window delays the limit without removing it.
-- "Pass messages directly between agents instead of sharing state." Direct messages are shared state with extra copying, and they lose the inspectable log.
-- "Partition by topic and the poisoning problem is solved." Partitions limit the spread, and an entry with no provenance and no verifier still poisons every subscriber of its topic.
+- "继续保留全量消息池，给智能体换更大的上下文窗口就行。" 池子会随每个智能体的每一轮发言不断增长，更大的窗口只是推迟触顶时间，并没有消除瓶颈。
+- "让智能体之间直接互相发消息，不要共享状态。" 直接发消息本质上仍是带额外复制开销的共享状态，而且还丢失了可集中检查的日志。
+- "只要按主题分区，记忆投毒问题就解决了。" 分区只能限制传播范围，缺少来源信息和独立验证器时，错误条目依然会污染同一主题下的所有订阅者。
 
 ## Taught in
 
-The [shared memory lesson](../../../phases/16-multi-agent-and-swarms/13-shared-memory-blackboard/) builds both topologies and the write-contention patterns.
+[共享记忆与黑板模式课程](../../../phases/16-multi-agent-and-swarms/13-shared-memory-blackboard/)实现了这两种拓扑结构与三种写入竞争控制模式。

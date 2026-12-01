@@ -1,6 +1,6 @@
 ---
 id: why-a-fresh-context-wins
-title: Why a lead with workers beats one agent on research
+title: 为什么主控搭配工作智能体在研究任务上胜过单智能体
 card: multi-agent
 kind: concept
 level: 1
@@ -16,45 +16,45 @@ related: [multi-agent/the-single-agent-ceiling]
 updated: 2026-11-03
 ---
 
-A research system with one lead agent and several worker agents beat a single agent on an internal evaluation by a wide margin. Explain the mechanism, and say which single variable explains most of the gain.
+一个由单个主控智能体和多个工作智能体组成的研究系统，在内部评估中大幅击败了单智能体。请解释背后的作用机制，并指出哪一个单一变量解释了大部分的成绩提升。
 
 ## Short answer
 
-The lead plans and decomposes the question, each worker gets a fresh window for one narrow sub-question, and the lead synthesizes the worker summaries without ever reading the raw sources. Three mechanisms carry the gain: fresh context per worker, a narrow prompt per role, and workers that run at the same time. The variable that explains most of it is total token usage, which the lesson's source puts at 80 percent of the variance on one browsing benchmark. A worker that does not carry the lead's planning tokens has room to read.
+主控负责规划并拆解问题，每个工作智能体获得一个全新上下文窗口去攻克单个窄子问题，最后由主控在不直接阅读原始材料的前提下综合各工作节点的摘要。这一提升由三大机制共同驱动：每个工作节点拥有干净的全新上下文、每个角色配有聚焦的窄提示词，以及多个工作节点能够并行执行。解释了其中绝大部分方差的单一变量是总词元消耗量，课程引用来源显示，在某项浏览基准测试中仅这一项就解释了 80% 的方差。没有背负主控规划词元的工作智能体，才有充足窗口去深入阅读资料。
 
 ## Full answer
 
-### The shape
+### 系统形态
 
-The lead receives the question, splits it into sub-questions, and sends one to each worker. Each worker starts from its own system prompt and its sub-question, not from the lead's history. The workers return summaries. The lead never sees the raw material, only the summaries, and writes the answer from them.
+主控接收用户提问，将其拆解为若干子问题后分别派发给工作智能体。每个工作智能体都从自己的系统提示词和单一子问题起步，完全不继承主控的历史记录，执行完后只返回精简摘要。主控从不碰原始材料，只根据这些摘要撰写最终答案。
 
-### The three mechanisms
+### 三大核心机制
 
-1. **Fresh context.** A worker on one sub-question does not carry the tens of thousands of tokens the lead spent planning. It has a full window for its question. The lesson's figure is a 200k window per worker against the 40k the lead already used.
-2. **Specialization by prompt.** The lead's prompt says decompose and synthesize. Each worker's prompt says find what changed in one thing. Narrow prompts produce narrow, usable outputs.
-3. **Parallelism.** Workers run concurrently, so wall-clock time is about the longest worker plus planning plus synthesis, not the sum of all workers.
+1. **全新上下文。** 负责单一子问题的工作智能体不用背负主控在规划阶段消耗的数万词元，能把完整的窗口容量留给检索与阅读。课程给出的对比数据是工作节点独占 200k 窗口，而主控自己早已用掉 40k。
+2. **提示词专业化。** 主控提示词专注拆解与综合，工作节点提示词只聚焦「查明某一项具体变化」。窄提示词能产出窄而扎实、可直接复用的输出。
+3. **并行加速。** 多个工作节点同时运行，因此整体端到端耗时约等于规划、综合加上最慢那个工作节点的时间，而不是所有工作节点耗时之和。
 
-### The gain and its price
+### 收益与代价
 
-The lesson reports a gain of 90.2 percent over the single agent on the internal evaluation, and a cost of about 15 times the tokens of a single agent. The same source says that about 80 percent of the variance on one browsing benchmark is explained by token usage alone. The pattern wins because it spends more tokens where they help, not because the lead is clever.
+课程报告称该系统在内部评估中比单智能体取得了 90.2% 的提升，但代价是词元消耗约为单智能体的 15 倍。同一研究来源指出，在某项浏览基准测试上约 80% 的性能方差仅靠词元消耗量就能解释。这套模式胜出的原因在于它把更多词元花在了真正产生阅读收益的地方，而不是因为主控模型有多聪明。
 
-### Operational lessons that come with it
+### 伴随而来的工程实践要点
 
-Scale the effort to the question: a simple query needs one agent and a few tool calls, and a complex one may need more than ten workers, and the lead must estimate that. Decompose broad first, then go deeper where an answer warrants it. Long-running stateful agents need a gradual deployment where old versions drain, not a hot swap.
+让投入算力随问题复杂度伸缩：简单查询只派一个智能体和少数工具调用，复杂问题则可能需要超过十个工作节点，而这一规模应由主控估算。拆解时坚持先宽后深，仅在某条线索值得深挖时继续细化。长时间运行的有状态智能体需要让旧版本自然排空的渐进式部署，而不能粗暴热替换。
 
 ## Follow-ups
 
-- **Level 1:** Why does the lead not read the raw sources? Expected: so that its window stays free for planning and synthesis, and so that each source is read once by the worker who owns it.
-- **Level 2:** When does the pattern lose to a pipeline? Expected: when step two needs step one's output, because then there is no parallel work and the extra agents only add tokens.
-- **Level 2:** What does the lead do when two workers disagree? Expected: it re-asks or notes the disagreement in the answer, and never picks one side in silence.
-- **Level 3:** A worker drifts beyond its sub-question. What stops it? Expected: an explicit scope in its prompt, a timeout at about twice the median worker runtime, and a token cap, after which the lead re-spawns with a narrower question or proceeds without it.
+- **Level 1:** 为什么不让主控自己也去读一遍原始来源？ Expected: 为了把主控窗口留给规划与综合，同时让每份原始资料只由负责它的工作节点阅读一次。
+- **Level 2:** 什么时候这种模式会输给简单的顺序流水线？ Expected: 当第二步强依赖第一步的输出时，因为此时不存在可并行的工作，额外引入多个智能体只会平白增加词元开销。
+- **Level 2:** 如果两个工作智能体给出的结论互相矛盾，主控该如何处理？ Expected: 缩小范围重新派发提问，或者在答案中如实注明分歧，绝不静默挑选其中一方。
+- **Level 3:** 如果某个工作智能体跑偏出了自己的子问题范围，靠什么拦住它？ Expected: 在提示词里写清明确职责边界，设置约为中位运行时间两倍的超时与词元上限，触发截断后由主控收窄问题重派或直接跳过该结果继续。
 
 ## Wrong answers
 
-- "The lead is a bigger model, so it is smarter." The gain tracks token usage, and the workers do the reading; a bigger lead alone changes nothing about context.
-- "Multi-agent is cheaper because workers are small." It costs about 15 times the tokens, and it is worth it only when the task value covers that.
-- "Give the lead the raw sources too, so it can check the workers." That fills the lead's window with what the workers already read and removes the fresh-context advantage.
+- "主控用的是更大的模型，所以它更聪明。" 收益主要随总词元消耗量增长，真正阅读材料的是工作智能体；单靠换更大的主控模型无法解决上下文挤占问题。
+- "多智能体更省钱，因为工作节点可以用小模型。" 该模式总词元消耗约为单智能体的 15 倍，只有当任务本身的价值足以覆盖这笔开销时才划算。
+- "把原始来源也全部塞给主控，方便它复核工作节点。" 这会瞬间把工作节点读过的内容重新塞满主控窗口，彻底毁掉全新上下文的优势。
 
 ## Taught in
 
-The [supervisor pattern lesson](../../../phases/16-multi-agent-and-swarms/05-supervisor-orchestrator-pattern/) builds the lead and the parallel workers and reports the measured gain.
+[监督者 / 编排者-工作者模式课程](../../../phases/16-multi-agent-and-swarms/05-supervisor-orchestrator-pattern/)构建了主控与并行工作智能体，并报告了实测收益数据。

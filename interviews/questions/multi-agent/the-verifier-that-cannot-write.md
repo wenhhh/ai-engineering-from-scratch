@@ -1,6 +1,6 @@
 ---
 id: the-verifier-that-cannot-write
-title: Design the verifier that has no write handle
+title: 设计没有写入权限的只读验证器
 card: multi-agent
 kind: design
 level: 3
@@ -16,55 +16,55 @@ related: [multi-agent/a-number-that-never-existed]
 updated: 2026-11-03
 ---
 
-You are adding a checking agent to a team that shares a memory. A colleague wants the checker to fix wrong entries directly, because that is the simplest design. Specify the checker: what it reads, what it may write, where its results go, and what it can and cannot protect against. Defend the restrictions.
+你正在为一个共享同一份记忆的智能体团队新增核查智能体。有位同事希望让核查器直接原地修改错误条目，认为这样设计最简单。请给出这套核查器的完整规约：它读取什么、被允许写入哪里、结果发往何处、它能防住什么以及防不住什么，并论证为什么要施加这些限制。
 
 ## Short answer
 
-The checker reads the shared memory like every other agent, re-fetches the sources that entries cite, and compares. It has no write handle to the shared memory, only to a separate verification channel that a human or a decision agent reads. It cannot stop a bad entry from being written, and it can be fooled by an entry that cites no source, but its verdicts can never become a shared fact. A checker that writes into the memory is poisoned by the same memory it checks, and then its verdicts carry the poison further.
+核查器像其他智能体一样读取共享记忆，重新抓取条目所引用的原始来源并逐项比对。它对共享记忆没有写入句柄，只能把结果写入专用的验证通道，供人工或独立的决策智能体读取。它无法阻止错误条目被写入，也可能被没有任何引用的条目绕过，但它的判断结果绝不会直接变成全局共享事实。如果允许核查器往共享记忆里写入，它就会被自己正在检查的记忆反向污染，进而把带着权威背书的毒素传播得更远。
 
 ## Full answer
 
-### The specification
+### 组件规约
 
-| Aspect | Rule |
+| 维度 | 规则 |
 |---|---|
-| Reads | The whole pool, or the topics it is subscribed to on a blackboard |
-| Writes | Nothing in the shared memory, only entries on its own verification channel |
-| Method | For each entry with a cited source, fetch the source independently and compare the content |
-| Output | A finding per mismatch with the entry id and the reason, routed to a human or a separate decision agent |
-| Effect | The verifier writes nothing to the pool. The caller can attach the finding to the entry as a flag, as the lesson's demo does, but the entry's content does not change, and a correction is a new entry that supersedes it |
+| 读取范围 | 读取全量消息池，或在黑板架构下仅订阅其负责的主题 |
+| 写入范围 | 对共享记忆零写入权限，仅向专属验证通道写入核查条目 |
+| 核查方法 | 针对每条附带引用来源的记录，独立重新抓取来源并比对内容 |
+| 输出内容 | 为每处不一致生成一条发现记录，包含条目 ID 与原因，路由给人工或独立决策智能体 |
+| 生效方式 | 验证器本身不碰记忆池；调用方可以像课程演示那样将发现作为标记挂在条目上，但原条目内容保持不变，纠正必须作为新条目写入以替代旧条目 |
 
-In the lesson's code the verifier returns a list of findings and never touches the pool. The caller decides what to do with them.
+在课程的代码实现中，验证器只返回发现列表，完全不接触共享记忆池，由调用方决定如何处置这些发现。
 
-### Why no write handle
+### 为什么不能拥有写入句柄
 
-Shared memory is the only stateful part of the system, and it is where poisoning happens. A verifier that writes becomes one more writer that can be wrong. Worse, it reads the pool it writes to, so a poisoned pool shapes the verifier's view, and the verifier's conclusions re-enter the pool as new facts with the authority of a check behind them. Separation breaks that cycle. The verifier can be fooled by a bad entry, but its mistakes stay on its channel.
+共享记忆是整个系统中唯一有状态的部分，也是记忆投毒的温床。一旦验证器拥有写入权限，它就成了又一个可能犯错的写入者。更糟糕的是，它既读又写同一个池子，被投毒的记忆池会扭曲验证器的判断，而验证器的结论又会顶着「已核查」的光环回流进池子变成新事实。读写分离彻底切断了这个闭环：验证器仍然可能被糟糕条目欺骗，但它的失误只会留在验证通道里。
 
-### Why not fix entries in place
+### 为什么不能就地修改条目
 
-An in-place fix destroys the audit trail. The lesson's rule is append-only: a correction is a new entry that references the one it supersedes. With the verifier's finding attached, the record shows that a value was written, that a check disagreed, and what the check found. A reader three steps later can see the dispute. An overwritten entry shows nothing.
+就地修改会抹除审计轨迹。课程的原则是只追加写入：纠正动作是一条引用并替代旧条目 ID 的新记录。把验证器的发现挂上去之后，历史记录清晰保留了曾经写入的值、核查发现的分歧以及具体的核查依据，三步之后的读取者都能看见这项争议；如果直接覆盖，痕迹就彻底消失了。
 
-### What it protects against, and what it does not
+### 它能防住什么，防不住什么
 
-It catches an entry that cites a source and does not match it, which is the poisoning case. It does not catch an entry with no citation, an entry whose source is itself wrong, or a wrong conclusion drawn correctly from flagged inputs. For those you need provenance so that uncited claims are weighed lower, a diversity of sources, and a decision agent that reads the findings.
+它能精准捕获「声称引用某来源但内容与来源不符」的记忆投毒情形。但它防不住完全没有引用的条目、原始来源本身就写错的条目，或者基于已标记输入却依然逻辑推理错误的结论。应对后面这些情况，还需要靠来源元数据来压低无引用主张的权重、引入多源交叉对比，以及让真正读取验证标记的决策智能体来做取舍。
 
-### How it fits the rest
+### 与其他防护措施的协同
 
-Provenance on every write gives the verifier something to check. The append-only log gives its findings a place to attach. The verification channel gives its output a reader that is not the pool. The three mitigations are one design.
+每次写入附带来源信息，验证器才有线索去回溯核查；只追加日志为验证标记和替代条目提供了落脚点；独立验证通道则为验证结果提供了记忆池之外的接收者。这三项措施共同构成一个完整防线。
 
 ## Follow-ups
 
-- **Level 3:** The verifier flags an entry that the analyst already used. What happens to the analyst's entry? Expected: it stays in the log, a new entry can supersede it with the finding as the reason, and the final report carries the retraction.
-- **Level 3:** How many verifiers do you deploy? Expected: at least one, and more if the pool is partitioned by topic, with each verifier subscribed to the topics it can check.
-- **Level 4:** How do you keep the verifier's source access independent? Expected: it fetches from the original location with its own tools, not from a cache that a writer filled, otherwise it checks the entry against a copy of itself.
-- **Level 4:** What metric tells you the verifier is doing useful work? Expected: the share of writes that are supersessions and the share of flagged entries, read together, with a rising flag rate as an early sign of a writer that hallucinates.
+- **Level 3:** 如果验证器标记了一条已经被分析智能体用过的条目，分析智能体的那条记录怎么处理？ Expected: 该记录继续保留在日志中，可以新写一条引用该验证发现的替代条目来取代它，同时在最终报告中附带撤回说明。
+- **Level 3:** 系统里需要部署多少个验证器？ Expected: 至少一个；如果共享记忆池按主题做了分区，则应部署多个验证器，各自订阅自己有能力核查的主题。
+- **Level 4:** 如何确保验证器访问来源时的独立性？ Expected: 必须让它使用自己的工具直接从原始地址抓取，而不能读取写入者填充过的缓存，否则等于拿着条目去核对它自己的副本。
+- **Level 4:** 哪些指标能说明验证器确实在发挥作用？ Expected: 将替代写入在总写入中的占比与被标记条目的占比放在一起看，标记率上升往往意味着某个写入者已经开始频繁产生幻觉。
 
 ## Wrong answers
 
-- "Let the checker fix the entry, since it has the source." The fix overwrites the audit trail and gives the checker a write path that a poisoned pool can turn against it.
-- "A second reviewer agent that reads the pool is enough." A reviewer that only reads the pool compares entries with each other and inherits the same poisoned facts; the verifier must re-fetch the source.
-- "Route the verifier's findings into the pool so every agent sees them." The findings then become shared facts, and a wrong finding poisons the pool in a new way; the finding on the verification channel, keyed by entry id, is the visible signal, not a new entry in the pool.
+- "既然核查器拿到了原始来源，就让它顺手把条目改对。" 就地修正会破坏审计轨迹，还会留下一条可能被投毒记忆池反过来利用的写入路径。
+- "再加第二个只读共享池的审校智能体就够了。" 只读池子的审校者只是在条目之间互相比较，会继承同样的有毒事实，验证器必须亲自重新抓取原始来源。
+- "把验证器的发现直接发进记忆池里，让所有智能体都能看到。" 这会让验证发现直接变成共享事实，一旦验证器误判就会以新方式污染池子；正确的做法是放在按条目 ID 索引的独立验证通道上作为可见信号，而不是池中的新条目。
 
 ## Taught in
 
-The [shared memory lesson](../../../phases/16-multi-agent-and-swarms/13-shared-memory-blackboard/) specifies the read-only verifier and its separate channel.
+[共享记忆与黑板模式课程](../../../phases/16-multi-agent-and-swarms/13-shared-memory-blackboard/)规定了只读验证器的设计及其独立通道。

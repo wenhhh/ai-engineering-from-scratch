@@ -1,6 +1,6 @@
 ---
 id: a-quarterly-failure-audit
-title: Design the quarterly failure audit for an agent team
+title: 为智能体团队设计季度故障审计
 card: multi-agent
 kind: design
 level: 4
@@ -16,68 +16,68 @@ related: [multi-agent/the-retry-storm, multi-agent/a-number-that-never-existed]
 updated: 2026-11-03
 ---
 
-A multi-agent product has been in production for two quarters. Failures arrive as a stream of unrelated tickets and nothing gets fixed systematically. Design the audit that turns the stream into a ranked list of fixes, and say which failure class you would weight most heavily even if it is not the most frequent.
+一个多智能体产品已在生产环境中运行了两个季度。故障以大量互不关联的工单形式不断涌入，却始终没有系统性的修复方案。请设计一套审计流程，把这些零散的反馈转化为按优先级排序的修复清单，并说明即使某类故障的发生频率并非最高，你仍会赋予它最高权重的原因。
 
 ## Short answer
 
-Sample about 1000 real execution traces each quarter, categorize every failure into the three root categories of the published taxonomy and the five groupthink patterns, compute the failure rate per category, rank the mitigations by how many failures each would remove, and commit to two or three for the quarter. Weight verification gaps most heavily even though they were the smallest category by count, because they are silent: a plausible wrong output produces no exception, no alert and no ticket until a human notices.
+每季度抽样约 1000 条真实执行追踪记录，将每次故障归入公开分类体系的三大根因类别和五种群体思维模式，计算各类别的故障率，按每项缓解措施所能消除的故障数量排序，并确定本季度重点落地的两到三项改进。即便验证缺口在数量上是占比最小的一类，也应赋予它最高权重，因为这类故障往往静默发生，看似合理的错误输出不会触发异常、告警或工单，直到人工察觉为止。
 
 ## Full answer
 
-### The baseline you are measured against
+### 用于对标的基线体系
 
-The reference taxonomy was built from 1642 execution traces across 7 open-source multi-agent systems and found failure rates between 41 percent and 86.7 percent. Three root categories:
+参考分类体系基于来自 7 个开源多智能体系统的 1642 条执行追踪构建，实测故障率在 41% 到 86.7% 之间。三大根因类别如下：
 
-| Category | Share | What it looks like |
+| 类别 | 占比 | 典型表现 |
 |---|---|---|
-| Specification problems | 41.77 percent | Role ambiguity, an underspecified task, implicit success criteria |
-| Coordination failures | 36.94 percent | Unsynchronized writes to shared state, lost messages, state drift |
-| Verification gaps | 21.30 percent | One agent claims success and nobody checks, each agent trusts the one before |
+| 规约问题 | 41.77% | 角色职责不清、任务描述不充分、成功标准隐含未明 |
+| 协调失败 | 36.94% | 对共享状态的非同步写入、消息丢失、状态漂移 |
+| 验证缺口 | 21.30% | 某个智能体声称成功却无人核查，每个智能体都盲目信任上一个 |
 
-Beside them sit the five groupthink patterns: monoculture, conformity, a missing model of each other's beliefs, compromise drift and cascading failures.
+此外还有五种群体思维模式：单一化、从众效应、缺少对彼此信念的建模、妥协漂移以及级联故障。
 
-### The audit, step by step
+### 审计的分步流程
 
-1. **Sample.** Pull about 1000 real traces, stratified by task type, not the ones that produced tickets.
-2. **Categorize.** Map each failure to a root category and any groupthink pattern. Two reviewers per trace until the categories are stable.
-3. **Compute.** Failure rate per category for your system. The published shares are a prior, not your number.
-4. **Rank.** For each candidate mitigation, count the failures it would have removed.
-5. **Commit.** Two or three mitigations for the quarter, each with an owner and a re-audit date.
+1. **抽样。** 按任务类型分层抽取约 1000 条真实执行追踪，不要只抽取产生过工单的记录。
+2. **归类。** 将每条故障映射到三大根因类别及对应的群体思维模式，由两名评审员独立标注每条追踪直至分类标准稳定。
+3. **计算。** 统计你自身系统在各类别上的故障率，公开分布仅作先验参考，不能直接当成自己的数字。
+4. **排序。** 针对每项候选缓解措施，统计它在抽样中本可消除的故障数。
+5. **承诺落地。** 每季度选定两到三项措施，每项明确责任人与复审日期。
 
-The discipline matters more than the choices. Without the audit, failures blend into noise.
+这套纪律本身比具体选择更重要。没有定期审计，各种故障就会混成一团噪声。
 
-### The mitigation menu
+### 缓解措施清单
 
-- Specification: explicit role contracts that say what an agent does and does not do, acceptance tests written before dispatch, a pre-flight check of the task definition.
-- Coordination: versioned shared state with optimistic concurrency, acknowledgments for critical messages, periodic state-sync checkpoints.
-- Verification: an independent read-only verifier with its own source access, handoff contracts that require a check before the next agent starts, outcome logging.
-- Cascades: circuit breakers on every outbound call with a default open threshold at 5 to 10 percent error rate, and capped retry budgets.
+- 规约问题：制定明确的角色契约，写明智能体能做什么与不能做什么；在派发前编写验收测试；对任务定义执行前置检查。
+- 协调失败：采用带乐观并发控制的版本化共享状态；为关键消息增加确认机制；设置周期性状态同步检查点。
+- 验证缺口：引入拥有独立来源访问权限的只读验证器；在交接契约中强制要求下一智能体启动前先做校验；记录结果日志。
+- 级联故障：在每个出站调用上部署熔断器，默认在错误率达到 5% 到 10% 时断开，并设定有限的重试预算。
 
-### Why verification gaps weigh more
+### 为什么验证缺口的权重更高
 
-A loud failure, a crash or a timeout, is cheap to detect. A silent correctness failure cannot be found in exception logs. That is why verification gaps are the most expensive category per failure. Invest in sample-based human review, a small hand-audited golden dataset run weekly, and cross-checks between agents on important outputs.
+崩溃或超时这类显性故障的检测成本很低。静默的正确性故障则无法在异常日志里找到。正因如此，验证缺口平均每次故障的代价最高。应当投入建设基于抽样的人工复核、每周运行的小型人工审校黄金数据集，以及智能体之间对重要输出的交叉核验。
 
-### Catch slow failures before the audit
+### 在审计前捕获慢故障
 
-Instrument proxies for drift: the agreement rate across parallel agents, the retry rate, the distribution of output lengths, and the edit distance between successive agent versions. The lesson also describes a trio of specialized agents, detection, diagnosis and validation, that improved mitigation success by 1.5 times; start with detection only and add diagnosis when the symptoms are noisy.
+埋点监测漂移代理指标：并行智能体之间的一致率、重试率、输出长度分布以及相邻智能体版本间的编辑距离。课程还介绍了一组由检测、诊断和验证三个专门智能体构成的三元组，能将缓解成功率提升 1.5 倍；建议先从检测智能体起步，待症状出现噪声时再增加诊断智能体。
 
-### Make it binding
+### 让审计具有约束力
 
-Set a failure budget per category, an explicit objective for the rate. When a category exceeds its budget, the next release waits.
+为每个类别设定故障预算，即针对故障率制定明确的目标上限。一旦某个类别超出预算，下一次发布就必须暂停等待修复。
 
 ## Follow-ups
 
-- **Level 3:** Why sample traces instead of auditing tickets? Expected: tickets are the loud failures, and the silent ones never produce a ticket, so a stratified sample is the only way to see them.
-- **Level 3:** Which single proxy would you instrument first? Expected: agreement rate across parallel agents, because a sharp rise signals conformity and a sharp fall signals drift, and both precede visible errors.
-- **Level 4:** The audit finds that specification problems dominate. What is the cheapest fix? Expected: a pre-flight check of the task definition by a separate agent before dispatch, with role contracts that include what each agent does not do.
-- **Level 4:** How do you keep the audit from becoming a report nobody acts on? Expected: the failure budget with a stop-shipping rule, owners per mitigation, and the re-audit date on the calendar before the quarter starts.
+- **Level 3:** 为什么要抽样执行追踪，而不是直接审计工单？ Expected: 工单反映的都是显性故障，而静默故障从不产生工单，因此分层抽样是发现它们的唯一方式。
+- **Level 3:** 如果只能先埋点一个代理指标，你会选哪一个？ Expected: 并行智能体之间的一致率，因为该指标骤升通常预示从众效应，骤降则预示漂移，两者都会在显性错误出现之前发生。
+- **Level 4:** 如果审计发现规约问题占主导，成本最低的修复方法是什么？ Expected: 在派发前由独立智能体对任务定义做前置检查，并配合写明每个智能体职责边界的角色契约。
+- **Level 4:** 如何避免季度审计沦为无人执行的纸面报告？ Expected: 建立绑定停发规则的故障预算，为每项缓解措施指定负责人，并在季度开始前就把复审日期排进日程。
 
 ## Wrong answers
 
-- "Fix the most frequent category first." Frequency is not cost, and the silent verification gaps cost more per failure than the loud specification problems.
-- "Audit once a year, when the system is stable." Categories shift as the system grows, and a year of unranked failures is the stream you started with.
-- "Add more agents to check each other." Agents that share a model share their blind spots, and the check that matters is an independent verifier with its own source access.
+- "优先修复频率最高的类别。" 频率不等同于代价，静默的验证缺口单次故障损失远高于显性的规约问题。
+- "等系统稳定后每年审计一次就行。" 故障分布会随系统演进发生变化，一年才梳理一次无非是回到最初零散工单的状态。
+- "多加几个智能体互相检查。" 使用相同模型的智能体会共享盲区，真正有效的是拥有独立来源访问权限的验证器。
 
 ## Taught in
 
-The [failure modes lesson](../../../phases/16-multi-agent-and-swarms/23-failure-modes-mast-groupthink/) gives the taxonomy, the audit steps and the slow-failure proxies.
+[失败模式：MAST、群体思维、单一化与级联错误课程](../../../phases/16-multi-agent-and-swarms/23-failure-modes-mast-groupthink/)给出了故障分类体系、审计步骤与慢故障代理指标。

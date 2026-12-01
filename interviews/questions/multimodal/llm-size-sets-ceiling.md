@@ -1,6 +1,6 @@
 ---
 id: llm-size-sets-ceiling
-title: Which knob moves a multimodal reasoning score
+title: 哪个旋钮真正拉动多模态推理分数
 card: multimodal
 kind: concept
 level: 2
@@ -16,50 +16,50 @@ related: [multimodal/qformer-or-mlp]
 updated: 2026-11-03
 ---
 
-Your 7B vision-language model trails a competitor on a multimodal reasoning benchmark by several points. The team's plan is a new connector design. Argue for or against, using what the ablation literature says about where the score comes from.
+你的 7B 视觉语言模型在一项多模态推理基准测试上落后竞争对手好几个百分点。团队计划重新设计一套新的连接器架构来追分。请结合消融实验文献中关于分数来源的实证结论，论证支持或反对这一计划的理由。
 
 ## Short answer
 
-Against. Across the controlled studies, swapping the connector moved a reasoning benchmark by less than a point at a fixed token count, while swapping the encoder moved it by three or more, and doubling the language model from 7B to 13B added two to four points. The reasoning ceiling of such a model is the text reasoning ceiling of its language model; the visual side can only feed it. Spend the effort on the language model size, the encoder, the token count and the data before the connector.
+反对这个计划。在各项控制变量研究中，保持每张图视觉词元数不变仅更换连接器，在推理基准上的分数波动不到一分；相比之下，更换更强的视觉编码器能带来三分以上的提升，而把语言模型从 7B 翻倍到 13B 则稳定增加两到四分。此类模型的推理天花板本质上取决于其语言模型的文本推理天花板，视觉侧只能把画面特征喂给它。因此，在折腾连接器之前，应当优先投入语言模型规模、视觉编码器、视觉词元数量以及训练数据。
 
 ## Full answer
 
-### The decomposition
+### 方差来源分解
 
-The one study that held every axis fixed but one found that the per-image visual-token count explained about 60 percent of the variance in scores, the encoder about 20 percent, the connector about 5 percent, and everything else about 15 percent.
+一项每次只变动单个设计维度的控制变量研究发现：每张图像的视觉词元数量解释了约 60% 的分数方差，视觉编码器解释了约 20%，连接器仅占约 5%，其余因素合计约 15%。
 
-### The language model sets the ceiling
+### 语言模型决定了推理上限
 
-Going from a 7B to a 13B language model reliably added 2 to 4 points on the flagship reasoning benchmark across the papers in the lesson, and at 70B most benchmarks saturate. The reason is structural: the encoder produces features and the connector translates them, but the reasoning happens in the language model. A 7B model cannot stand in for a 70B model through a cleverer connector.
+在课程梳理的多篇论文中，将语言模型从 7B 升级到 13B 稳定在旗舰推理基准上带来 2 到 4 分的增益，而升至 70B 时多数基准趋于饱和。这是由结构决定的：视觉编码器负责提取特征，连接器负责翻译对齐，但真正的逻辑推理全发生在语言模型内部。无论连接器设计得多巧妙，都无法让 7B 模型具备 70B 模型的推理深度。
 
-### The encoder is the second lever
+### 视觉编码器是第二大杠杆
 
-Swapping the common contrastive encoder for a stronger one added 3 or more points on the reasoning benchmark in one study, and self-supervised encoders led a vision-centric benchmark by about 5 to 7 points over the common contrastive one. The 2026 default pairs a strong contrastive encoder with a self-supervised one for dense features when grounding matters.
+一项研究中将常用的对比学习编码器替换为更强的编码器后，推理基准得分提升了 3 分以上；而在以纯视觉感知为核心的基准上，自监督编码器更是领先常用对比学习编码器约 5 到 7 分。到 2026 年，当任务对细粒度定位要求较高时，主流默认方案会把强对比学习编码器与提供稠密特征的自监督编码器配对使用。
 
-### The connector is a wash
+### 连接器本身几乎拉不开差距
 
-At a fixed token count, an MLP, a query bridge and a resampler landed within about 1 point of each other in several independent studies. The connector is a cost question about tokens, not a quality question.
+在固定视觉词元数的条件下，多层感知机（MLP）、查询向量桥接器以及重采样器在多项独立研究中彼此差距都在 1 分以内。连接器的选型实质上是关于词元预算与延迟的成本问题，而不是决定模型上限的质量问题。
 
-### What to do instead
+### 团队真正应该采取的行动
 
-1. Check the token count per image; more visual tokens up to the sweet spot helps more than any connector.
-2. Check the encoder and the resolution schedule.
-3. Check the data: detailed human captions beat distilled synthetic captions at the same token count.
-4. If the gap is in reasoning, the honest fix is a larger language model, and the budget question follows.
+1. 检查每张图像的视觉词元数量；在甜点区间之前，增加视觉词元比改任何连接器都更管用。
+2. 检查视觉编码器选型以及高分辨率调度策略。
+3. 检查训练数据：在相同词元数下，高密度人工精细描述明显胜过蒸馏合成描述。
+4. 如果短板明确出在复杂推理上，最诚实的解法就是换用更大的语言模型，随后再去权衡随之而来的算力预算问题。
 
 ## Follow-ups
 
-- **Level 2:** Why does a bigger language model help a visual task? Expected: the benchmark asks for reasoning over what the encoder saw, and the reasoning happens in the language model; the visual side sets what it knows, not how well it thinks.
-- **Level 2:** When would a connector change still be the right move? Expected: when the token budget binds, because then the connector decides how many tokens you can afford, which is the axis that matters most.
-- **Level 3:** Which benchmarks move with the encoder and which do not? Expected: vision-centric benchmarks, counting and grounding, move with a self-supervised encoder, by about 5 to 7 points in one study; the reasoning benchmark also moves, by 3 or more points for a stronger contrastive encoder, so the encoder matters for both kinds.
-- **Level 3:** Design the smallest ablation that settles this for your model. Expected: hold the data, the encoder, the token count, the resolution schedule and the training schedule fixed, swap the language model size in one run and the connector in another, and compare both with the baseline on the same eval.
+- **Level 2:** 为什么增大语言模型能直接提升视觉任务成绩？ Expected: 因为基准考察的是基于视觉信息的推理，而推理运算发生在语言模型之中；视觉侧决定它看见了什么，语言模型决定它能想得多深。
+- **Level 2:** 什么情况下改动连接器反而是正确选择？ Expected: 当上下文词元预算成为硬约束时，因为此时连接器决定了每张图需要多少词元，而词元数量恰恰是最具决定性的维度。
+- **Level 3:** 哪些基准对视觉编码器敏感，哪些同样受影响？ Expected: 计数与定位等以视觉感知为主的基准对自监督编码器尤为敏感，一项研究中带来约 5 到 7 分领先；而综合推理基准也会受影响，更强的对比学习编码器可带来 3 分以上的提升，因此两类任务都依赖编码器质量。
+- **Level 3:** 请为你们自己的模型设计一个最小消融实验来一锤定音。 Expected: 固定训练数据、视觉编码器、视觉词元数、分辨率策略与训练超参，分别跑两组实验：一组只放大语言模型尺寸，另一组只更换连接器架构，在同一套评估集上与基线对比。
 
 ## Wrong answers
 
-- "The connector is where the modalities meet, so it must matter most." Its measured share is about 5 percent of the variance; the token count and the encoder dominate.
-- "A better connector lets a small language model reason like a large one." The reasoning ceiling is the language model's; no bridge adds reasoning the language model does not have.
-- "More visual tokens always help." They help up to the sweet spot and then give diminishing returns at a growing compute cost; the gain is in the token count, not in the architecture that emits them.
+- "连接器是两种模态交汇的桥梁，所以它一定最重要。" 实测数据显示它只占分数方差的约 5%，真正主导结果的是视觉词元数量与视觉编码器。
+- "更聪明的连接器能让小语言模型发挥出大模型的推理水平。" 推理上限由语言模型自身决定，任何模态桥接器都无法凭空变出语言模型不具备的推理能力。
+- "视觉词元越多越好，没有上限。" 视觉词元只在达到甜点区间前收益显著，超过后边际收益迅速递减而计算成本持续攀升，且收益来自词元数量本身而非产生词元的连接器花样。
 
 ## Taught in
 
-The [open-weight recipes lesson](../../../phases/12-multimodal-ai/07-open-weight-vlm-recipes/) decomposes the variance across the five design axes, and the [vision-language models lesson](../../../phases/04-computer-vision/25-vision-language-models/) lays out the pattern the axes belong to.
+[开放权重 VLM 方案：真正重要的因素课程](../../../phases/12-multimodal-ai/07-open-weight-vlm-recipes/)对五个设计维度的方差贡献进行了分解，[视觉语言模型：ViT-MLP-LLM 模式课程](../../../phases/04-computer-vision/25-vision-language-models/)则梳理了这些维度所属的基础模式。
