@@ -1,46 +1,46 @@
-# Run GRPO on one GPU with the radixark/miles image
+# 使用 radixark/miles 镜像在单块 GPU 上运行 GRPO
 
-> One container, one small model, and one launcher script give you a logged GRPO step on a single GPU in about ten minutes.
+> 仅需一个容器、一个小模型和一份启动脚本，大约十分钟即可在单块 GPU 上完成并记录一步 GRPO 训练。
 
-We start from an empty folder and end with one finished GRPO step, logged to a file. The model is Qwen3-0.6B and the data is GSM8K, so the run fits on one GPU and each step takes a few minutes.
+我们从一个空目录出发，最终会在日志文件中看到完整运行结束的第一步 GRPO。本节使用的模型是 Qwen3-0.6B，数据集是 GSM8K，因此整个任务可以放进单块 GPU，每一步只需几分钟。
 
-When you finish this section, you can start a GRPO run on one GPU. You can also find the log lines that prove the first step finished.
+学完本节后，你就能在单块 GPU 上启动 GRPO 训练，并从日志中找出证明第一步已完成的输出行。
 
-**Our result:** in a 12-step run of Qwen3-0.6B on one GB10, the first step took 233 s and the median step 167 s.
+**实测结果：**在一块 GB10 上运行 12 步 Qwen3-0.6B 时，第一步耗时 233 秒，单步中位耗时 167 秒。
 
 ```figure
 id: fig-1-1
 kind: flow
-title: One GRPO step on one GPU
-claim: Each step runs rollout, scoring, log probabilities, training, and a weight update, in that order, on one GPU.
-caption: Medians of our 48-step run, made before we added the heat guard, so no pause could occur. Qwen3-0.6B on one GB10. The numbers follow the order of the arrows.
+title: 单块 GPU 上的一步 GRPO
+claim: 每一步都在单块 GPU 上按顺序执行 rollout、评分、对数概率计算、训练和权重更新。
+caption: 48 步运行的中位数（在添加热保护之前测得，因此未发生温控暂停）。硬件为单块 GB10，模型为 Qwen3-0.6B。图中数字沿箭头顺序排列。
 ```
 
-## Check what you need
+## 检查前置条件 {#s-run-grpo-on-one-gpu-check-what-you-need}
 
-You need one NVIDIA GPU, Docker, and the NVIDIA container toolkit. Run this check first:
+你需要一块 NVIDIA GPU、Docker 以及 NVIDIA Container Toolkit。首先运行以下检查：
 
 ```bash
 docker run --rm --gpus all radixark/miles:latest nvidia-smi --query-gpu=name,memory.total --format=csv
 ```
 
-You should see your GPU name. If Docker says it cannot select a device driver, install the NVIDIA container toolkit and restart Docker.
+此时你应该能看到自己的 GPU 型号名称。如果 Docker 提示无法选择设备驱动，请安装 NVIDIA Container Toolkit 并重启 Docker。
 
 ```listing
-title: the GPU check on our machine
+title: 我们机器上的 GPU 检查结果
 source: capture/gpu/out-gb10/gpu-check.txt
 lang: text
-note: The GB10 shares one memory pool between the CPU and the GPU, so it reports no separate GPU memory.
+note: GB10 在 CPU 与 GPU 之间共享同一内存池，因此不会单独报告显存大小。
 ---
 name, memory.total [MiB]
 NVIDIA GB10, [N/A]
 ```
 
-Our GPU was a DGX Spark GB10 with 128 GB of shared memory. We did not test a smaller card. [Section 2.1](#s-pick-a-model-size) covers model size and memory.
+我们使用的 GPU 是配备 128 GB 共享内存的 DGX Spark GB10，未在显存更小的显卡上测试。[第 2.1 节](#s-pick-a-model-size)会介绍模型尺寸与内存占用。
 
-## Pull the image and record what you pulled
+## 拉取镜像并记录镜像标识 {#s-run-grpo-on-one-gpu-pull-the-image-and-record-what-you-pulled}
 
-The `latest` tag moves. Record the image digest and the Miles commit before the run, so you can compare runs later.
+`latest` 标签会随版本更新而变化。运行前请记录镜像摘要（digest）和 Miles 提交哈希，以便日后对比不同运行的结果。
 
 ```bash
 docker pull radixark/miles:latest
@@ -50,73 +50,73 @@ docker run --rm --entrypoint /opt/sglang/bin/python3 radixark/miles:latest -c "i
 ```
 
 ```listing
-title: the image we ran
+title: 我们运行的镜像信息
 source: capture/gpu/out-gb10/image-identity.txt
 lang: text
-note: The digest, the CPU architecture, the Miles commit, and the SGLang version inside the image.
+note: 镜像摘要、CPU 架构、Miles 提交哈希以及镜像内嵌的 SGLang 版本。
 ---
 radixark/miles@sha256:c64fa344e3a86715f03c0a1b6a422c474e0035355591a2f6da87bf52a74c52da arm64
 08752a1283 2026-10-15 fix(ci): keep host networks out of the builder disk cleanup (#4130)
 0.5.22.dev46+g7b6993a
 ```
 
-The image is built for `arm64` and `amd64`. It holds its own build of SGLang, which is the rollout engine. Use that build and do not install another SGLang into the image.
+该镜像同时支持 `arm64` 与 `amd64` 架构，并内置了作为 rollout 引擎的 SGLang 构建版本。请直接使用镜像内的这一版本，不要向镜像中另行安装其他 SGLang。
 
-## Make a lab folder
+## 创建实验目录 {#s-run-grpo-on-one-gpu-make-a-lab-folder}
 
-The container reads the launcher script, the model, and the data from one folder that you mount at `/root/lab`. Create it and download the launcher script of this manual into it:
+容器会从挂载到 `/root/lab` 的单个目录中读取启动脚本、模型和数据集。创建该目录并将本手册的启动脚本下载进去：
 
 ```bash
 mkdir -p ~/miles-lab/runs ~/.cache/huggingface
 curl -fsSL -o ~/miles-lab/miles_grpo.py https://raw.githubusercontent.com/rohitg00/ai-engineering-from-scratch/main/manuals/miles-101/capture/gpu/miles_grpo.py
 ```
 
-If you have a clone of this repository, run `cp manuals/miles-101/capture/gpu/miles_grpo.py ~/miles-lab/` from its root instead. The second folder is the model cache that the run mounts. If it does not exist, Docker creates it as root, and later downloads on the host fail.
+如果你已经克隆了本仓库，可以直接在仓库根目录运行 `cp manuals/miles-101/capture/gpu/miles_grpo.py ~/miles-lab/`。第二个目录是运行时挂载的模型缓存目录。如果它事先不存在，Docker 会以 root 权限自动创建它，导致之后在宿主机上下载模型失败。
 
-The launcher downloads `Qwen/Qwen3-0.6B` and the `zhuzilin/gsm8k` dataset into the folder on its first run. Then it builds the Miles command and starts it.
+首次运行时，启动脚本会自动将 `Qwen/Qwen3-0.6B` 和 `zhuzilin/gsm8k` 数据集下载到挂载目录中，然后构造 Miles 启动命令并运行。
 
-## Read the settings the launcher uses
+## 查看启动脚本使用的参数 {#s-run-grpo-on-one-gpu-read-the-settings-the-launcher-uses}
 
-The launcher passes 36 flags to Miles. Most of them keep their defaults. These are the ones that shape the run:
+启动脚本会向 Miles 传入 36 个标志，其中大多数保持默认值。以下参数决定了运行的核心行为：
 
-| Flag | Value | What it decides |
+| 标志 | 值 | 作用说明 |
 |---|---|---|
-| `--colocate` | on | the trainer and the rollout engine share the one GPU and take turns |
-| `--train-backend` | `fsdp` | the trainer uses PyTorch FSDP. Megatron, the default trainer of Miles, needs a checkpoint conversion first |
-| `--rollout-batch-size` | 32 | prompts per step |
-| `--n-samples-per-prompt` | 8 | answers per prompt, which form one group |
-| `--global-batch-size` | 256 | samples per optimizer step, which is 32 times 8 |
-| `--rollout-max-response-len` | 1024 | the longest answer, in tokens |
-| `--rm-type` | `math` | the reward is 1 for a correct final answer and 0 otherwise |
-| `--sglang-mem-fraction-static` | 0.4 | the share of GPU memory the rollout engine keeps for weights and the KV cache |
+| `--colocate` | 开启 | 训练器（trainer）与 rollout 引擎共享同一块 GPU 并轮流执行 |
+| `--train-backend` | `fsdp` | 训练器使用 PyTorch FSDP。Miles 默认的 Megatron 后端需要先做检查点格式转换 |
+| `--rollout-batch-size` | 32 | 每步采样的提示词数量 |
+| `--n-samples-per-prompt` | 8 | 每个提示词生成的回答数量，构成一个分组（group） |
+| `--global-batch-size` | 256 | 每次优化器更新的样本数，即 32 乘以 8 |
+| `--rollout-max-response-len` | 1024 | 单条回答的最大长度（单位：token） |
+| `--rm-type` | `math` | 最终答案正确则奖励为 1，否则为 0 |
+| `--sglang-mem-fraction-static` | 0.4 | rollout 引擎为模型权重和 KV 缓存预留的 GPU 内存比例 |
 
-**Group:** the answers that one prompt gets in one step. GRPO scores each answer against the mean reward of its group.
+**分组（Group）：**单步中一个提示词所生成的全部回答。GRPO 会把每条回答与所在分组的平均奖励进行比较并评分。
 
-The rollout batch size counts prompts, and the global batch size counts samples. With 32 prompts and 8 answers each, one rollout gives 256 samples, so each step makes one optimizer update.
+rollout 批次大小统计的是提示词数量，而全局批次大小（global batch size）统计的是样本数量。当每步有 32 个提示词、每个提示词生成 8 条回答时，一次 rollout 共产生 256 个样本，因此每步恰好执行一次优化器更新。
 
-## Add flags to a run
+## 向运行添加额外标志 {#s-run-grpo-on-one-gpu-add-flags-to-a-run}
 
-The launcher reads its settings from environment variables. Set each one with `-e` on the `docker run` line:
+启动脚本通过环境变量读取配置。在 `docker run` 命令中使用 `-e` 设置这些变量：
 
-| Variable | Default | What it sets |
+| 变量名 | 默认值 | 作用说明 |
 |---|---|---|
-| `MILES_NUM_ROLLOUT` | 12 | the number of steps |
-| `MILES_RUN` | `plain` | the run name, which names the folder of the step events under `runs/` |
-| `MILES_SEED` | not set | the trainer seed and the rollout seed |
-| `MILES_MODEL` | `Qwen3-0.6B` | the Qwen model that the launcher downloads |
-| `MILES_EXTRA_ARGS` | empty | more Miles flags, added after the 36 flags of the launcher |
+| `MILES_NUM_ROLLOUT` | 12 | 训练步数 |
+| `MILES_RUN` | `plain` | 运行名称，同时决定 `runs/` 下步级事件目录的名称 |
+| `MILES_SEED` | 未设置 | 训练器与 rollout 的随机种子 |
+| `MILES_MODEL` | `Qwen3-0.6B` | 启动脚本下载的 Qwen 模型名称 |
+| `MILES_EXTRA_ARGS` | 空 | 追加在启动脚本 36 个默认标志之后的额外 Miles 标志 |
 
-Every recipe in this manual adds its flags through `MILES_EXTRA_ARGS`. For example, this line adds the top-p and top-k settings of [section 4.4](#s-lower-the-logprob-gap):
+本手册中的每个配方都通过 `MILES_EXTRA_ARGS` 添加标志。例如，下面这行设置了[第 4.4 节](#s-lower-the-logprob-gap)中的 top-p 和 top-k 参数：
 
 ```bash
 -e MILES_EXTRA_ARGS="--rollout-top-p 0.95 --rollout-top-k 64"
 ```
 
-When a flag is in the launcher and also in `MILES_EXTRA_ARGS`, the value in `MILES_EXTRA_ARGS` wins, because Miles keeps the last value. Our runs with an engine memory fraction of 0.25 set it that way. There is one exception. With `MILES_TRUE_ON_POLICY=1`, the launcher adds its true on-policy flags after `MILES_EXTRA_ARGS`, so those flags win. Set the attention backends of that mode with `MILES_SGLANG_ATTENTION` and `MILES_FSDP_ATTENTION` instead.
+当某个标志同时出现在启动脚本和 `MILES_EXTRA_ARGS` 中时，Miles 会保留最后出现的值，因此 `MILES_EXTRA_ARGS` 中的配置会生效。我们把引擎内存比例设为 0.25 的几组运行就是这样配置的。但有一个例外：启用 `MILES_TRUE_ON_POLICY=1` 时，启动脚本会把 true on-policy 相关标志加在 `MILES_EXTRA_ARGS` 之后，从而覆盖后者。在这种模式下，请改用 `MILES_SGLANG_ATTENTION` 和 `MILES_FSDP_ATTENTION` 设置注意力后端。
 
-## Start the run
+## 启动运行 {#s-run-grpo-on-one-gpu-start-the-run}
 
-Run the container with the GPU, the lab folder, and your model cache mounted:
+挂载 GPU、实验目录和模型缓存目录并启动容器：
 
 ```bash
 cd ~/miles-lab
@@ -126,75 +126,75 @@ docker run --rm --name miles-plain --gpus all --ipc=host --shm-size 32g --ulimit
   radixark/miles:latest python /root/lab/miles_grpo.py > runs/plain.log 2>&1
 ```
 
-Our 12-step run took 35 minutes on the GB10, from the first log line to the last. Start the watchdog from [section 1.2](#s-add-a-watchdog) in a second terminal before you leave the run alone.
+在 GB10 上，我们的 12 步运行从第一行日志到最后一行共耗时 35 分钟。如果你打算让任务无人值守运行，请先在第二个终端启动[第 1.2 节](#s-add-a-watchdog)中的看门狗脚本（watchdog）。
 
-To end a run early, stop its container from another terminal:
+若需提前结束运行，请在另一个终端停止容器：
 
 ```bash
 docker stop miles-plain
 ```
 
-Give each run its own container name, `MILES_RUN`, and log file, so that two runs never share a log.
+请为每次运行指定独立的容器名、`MILES_RUN` 和日志文件，避免两次运行写入同一份日志。
 
-## Read the startup lines
+## 查看启动日志 {#s-run-grpo-on-one-gpu-read-the-startup-lines}
 
-Open the log in another terminal with `tail -f runs/plain.log`. The run starts Ray, then the rollout engine, then the trainer. These lines tell you each part came up:
+在另一个终端用 `tail -f runs/plain.log` 查看日志。程序会依次启动 Ray、rollout 引擎和训练器。看到下面几行，说明各个组件均已成功拉起：
 
 ```listing
-title: the startup of a colocated run
+title: 同卡部署运行的启动日志
 source: capture/gpu/out-gb10/plain-first-step.log
 lang: text
-note: Three lines from our 12-step run. The middle of each long line is cut.
+note: 摘自我们 12 步运行的三行日志，较长行中间部分已省略。
 ---
 [2026-10-17 15:53:16.726 launcher] common.py:290 - EXEC: export PYTHONUNBUFFERED=1 && ray start --head --node-ip-address 127.0.0.1 --num-gpus 1 …
 (CommandActor pid=2546) [2026-10-17 15:54:38] Load weight end. elapsed=5.85 s, type=Qwen3ForCausalLM, avail mem=94.82 GB, mem usage=1.40 GB.
 (CommandActor pid=2546) [2026-10-17 15:54:40] KV Cache is allocated. dtype: torch.bfloat16, #tokens: 345645, K size: 18.46 GB, V size: 18.46 GB
 ```
 
-The engine loaded 1.40 GB of weights and kept room for 345,645 tokens of KV cache. One step needs at most 256 answers of 1,024 tokens each, plus their prompts.
+引擎加载了 1.40 GB 权重，并为 KV 缓存预留了可容纳 345,645 个 token 的空间。单步最多需要 256 条长度不超过 1,024 token 的回答加上对应的提示词。
 
-If no `KV Cache is allocated` line appears within five minutes, the rollout engine did not start. Read the lines above it for an `Error` or an `AssertionError`, and see [section 7.1](#s-troubleshoot-by-symptom).
+如果五分钟内没有出现 `KV Cache is allocated` 这一行，说明 rollout 引擎未能正常启动。请向上查找日志中的 `Error` 或 `AssertionError`，并参考[第 7.1 节](#s-troubleshoot-by-symptom)进行排查。
 
-## Find the first finished step
+## 找到第一个已完成的步骤 {#s-run-grpo-on-one-gpu-find-the-first-finished-step}
 
-A step ends when the trainer logs a `step 0` line and a `perf 0` line. Search for them:
+当训练器输出一条 `step 0` 日志和一条 `perf 0` 日志时，说明这一步已经完成。可以用下面的命令统计已完成步数：
 
 ```bash
 grep -c " - step [0-9]*: {" runs/plain.log
 ```
 
-The count is the number of finished steps. Our first step logged these lines:
+返回的计数就是已完成的步数。我们的第一步输出了以下日志：
 
 ```listing
-title: the first step, from rollout to timers
+title: 第一步从 rollout 到各阶段计时的日志
 source: capture/gpu/out-gb10/plain-first-step.log
 lang: text
-note: Each line is cut to the fields that this section uses.
+note: 每行仅保留本节用到的字段。
 ---
 (FSDPTrainRayActor pid=2551) [2026-10-17 15:56:48.271 actor_cell00000_rank00000] log_utils.py:125 - rollout 0: {'rollout/response_lengths': 739.92578125, … 'rollout/raw_reward': 0.62890625, …
 (FSDPTrainRayActor pid=2551) [2026-10-17 15:58:15.687 actor_cell00000_rank00000] log_utils.py:554 - step 0: { … 'train/train_rollout_logprob_abs_diff': 0.015336457639932632, …
 (FSDPTrainRayActor pid=2551) [2026-10-17 15:58:15.688 actor_cell00000_rank00000] perf.py:56 - perf 0: {'perf/sleep_time': 2.1116080284118652, … 'perf/update_weights_time': 0.6647534370422363, … 'perf/step_time': 233.29494333267212, …
 ```
 
-In this 12-step run, the first step took 233 s and the median step took 167 s. In a typical step, the rollout took 57 s and the training phase took 105 s, and 25 s of that computed log probabilities. The weight update from the trainer to the engine took 0.65 s.
+在这组 12 步运行中，第一步耗时 233 秒，单步中位耗时 167 秒。在典型的一步中，rollout 耗时 57 秒，训练阶段耗时 105 秒（其中 25 秒用于计算对数概率），而从训练器向引擎更新权重耗时 0.65 秒。
 
-The two figures on this page use our 48-step run of the same setup. Its median step was 152.6 s and its median rollout 47.5 s. Its later steps wrote shorter answers, so its medians are lower.
+本页的两张图表来自同一配置的 48 步运行。该次运行单步中位耗时 152.6 秒，rollout 中位耗时 47.5 秒。因为后期步骤生成的回答更短，所以中位耗时更低。
 
-[Section 1.3](#s-read-your-first-ten-steps) explains how to read these numbers over the first ten steps.
+[第 1.3 节](#s-read-your-first-ten-steps)会讲解如何在前十步中解读这些指标。
 ```figure
 id: fig-1-1b
 kind: chart
-title: Where the time of one step goes
-claim: Training and rollout take almost all of a step, and the hand-offs take about 2 s.
-caption: Median seconds per phase over our 48-step run, made before we added the heat guard. The log-probability pass and the gradient step together make the training phase.
+title: 单步时间消耗分布
+claim: 训练与 rollout 几乎占满了整步时间，阶段切换仅耗时约 2 秒。
+caption: 在添加热保护之前的 48 步运行中，各阶段的中位耗时（秒）。对数概率前向与梯度更新共同构成训练阶段。
 ```
 
 
 ```takeaways
-- Record the image digest and the Miles commit before every run.
-- Set the rollout batch in prompts and the global batch in samples.
-- Wait for the KV cache line before you trust that the engine started.
-- Count finished steps with the step lines in the log.
+- 每次运行前都记录镜像摘要与 Miles 提交哈希。
+- rollout 批次大小按提示词数量设置，全局批次大小按样本数量设置。
+- 看到 KV 缓存分配成功的日志行后，再确认引擎已启动。
+- 通过日志中的 step 行统计已完成的步数。
 ```
 
-Sources: capture/gpu/miles_grpo.py; capture/gpu/out-gb10/gpu-check.txt; capture/gpu/out-gb10/image-identity.txt; capture/gpu/out-gb10/plain-first-step.log; capture/gpu/summary/miles-gb10-lab.json (runs.plain); Miles arguments at main 08752a12.
+Sources: capture/gpu/miles_grpo.py; capture/gpu/out-gb10/gpu-check.txt; capture/gpu/out-gb10/image-identity.txt; capture/gpu/out-gb10/plain-first-step.log; capture/gpu/summary/miles-gb10-lab.json (runs.plain); Miles 参数定义（main 08752a12）。

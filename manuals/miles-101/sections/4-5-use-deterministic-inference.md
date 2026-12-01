@@ -1,76 +1,76 @@
-# Know what deterministic inference fixes
+# 了解确定性推理能解决什么问题
 
-> Deterministic inference makes the engine repeat itself, and it does not make the engine agree with the trainer.
+> 确定性推理能让引擎每次复现完全相同的输出，但不能让引擎的计算结果与训练器一致。
 
-We turned on deterministic inference to close the gap between the trainer and the engine. The gap did not move. What changed was that two runs with the same seed now gave the same rollout at step 0.
+我们曾打开确定性推理，试图把训练器与引擎之间的对数概率差彻底抹平。结果差值纹丝不动；真正发生的变化，是相同随机种子下的两次运行在第 0 步产生了完全一模一样的 rollout。
 
-When you finish this section, you can decide when deterministic inference is worth its cost.
+学完本节后，你可以判断什么时候值得为确定性推理付出额外耗时代价。
 
-**Our result:** with and without deterministic inference, the median gap stayed between 0.0151 and 0.0153. Two deterministic runs repeated the rollout of step 0 exactly.
+**实测结果：**无论是否开启确定性推理，中位对数概率差都稳定在 0.0151 至 0.0153 之间。两次确定性运行在第 0 步精确复现了同一批 rollout。
 
-## Turn it on
+## 开启确定性推理 {#s-use-deterministic-inference-turn-it-on}
 
-Add the engine flag and an attention backend that supports it to the run of [section 1.1](#s-run-grpo-on-one-gpu), both through `MILES_EXTRA_ARGS`:
+通过 `MILES_EXTRA_ARGS` 为[第 1.1 节](#s-run-grpo-on-one-gpu)的运行添加引擎标志以及支持该模式的注意力后端：
 
 ```bash
 -e MILES_EXTRA_ARGS="--sglang-enable-deterministic-inference --sglang-attention-backend triton"
 ```
 
-The launcher also reads `MILES_SGLANG_ATTENTION`, but only in true on-policy mode with `MILES_TRUE_ON_POLICY=1`. In a normal run, that variable changes nothing.
+启动脚本也会读取 `MILES_SGLANG_ATTENTION`，但仅在启用 `MILES_TRUE_ON_POLICY=1` 的 true on-policy 模式下生效；普通运行中该环境变量不起任何作用。
 
-On our GB10, both `triton` and `flashinfer` started with the flag. The engine also switches its sampler, and the log says so:
+在我们的 GB10 上，`triton` 和 `flashinfer` 都能配合该标志正常启动。开启后引擎还会自动切换采样器并在日志中打印提示：
 
 ```listing
-title: the engine changes its sampler for deterministic mode
+title: 引擎为确定性模式切换采样器
 source: capture/gpu/out-gb10/deterministic-sampler.log
 lang: text
-note: One line from the Triton run and one from the FlashInfer run.
+note: 分别摘自 Triton 运行与 FlashInfer 运行的一行日志。
 ---
 [2026-10-21 13:45:36] Sampling backend is set to pytorch for deterministic inference.
 [2026-10-21 14:55:18] Sampling backend is set to pytorch for deterministic inference.
 ```
 
-## The gap stays the same
+## 对数概率差保持不变 {#s-use-deterministic-inference-the-gap-stays-the-same}
 
-We ran four 12-step runs with seed 1 on Qwen3-0.6B:
+我们在 Qwen3-0.6B 上用种子 1 跑了四组 12 步对比实验：
 
-| Run | Median gap | Gap at step 0 |
+| 运行配置 | 中位对数概率差 | 第 0 步差值 |
 |---|---|---|
-| Default engine | 0.01526 | 0.015271 |
-| Deterministic, Triton | 0.01518 | 0.015404 |
-| Deterministic, FlashInfer | 0.01520 | 0.015320 |
-| Deterministic, Triton, second run | 0.01515 | 0.015404 |
+| 默认引擎 | 0.01526 | 0.015271 |
+| 确定性推理，Triton | 0.01518 | 0.015404 |
+| 确定性推理，FlashInfer | 0.01520 | 0.015320 |
+| 确定性推理，Triton（第二次重复） | 0.01515 | 0.015404 |
 
-**We measured** the same gap with and without deterministic inference. The four medians are within 0.0002 of each other.
+**我们实测**无论是否开启确定性推理，对数概率差几乎完全相同——四个中位数相互差距均在 0.0002 以内。
 
-This points to the kernels as the cause: the two sides compute with different kernels. Deterministic inference makes the engine give the same result for the same input, whatever the batch around it. It does not make the engine compute like the trainer.
+这进一步说明差值根源在于计算内核不同：两侧本来就在用不同的算子实现。确定性推理保证的是无论周围批处理请求如何变化，引擎对同一输入始终给出相同结果；它并不能让引擎按训练器的方式做浮点运算。
 
-## The first step repeats
+## 第一步可以精确复现 {#s-use-deterministic-inference-the-first-step-repeats}
 
-The two Triton runs gave the same gap at step 0, to six decimal places: 0.015404. From step 1 they drifted apart.
+两次 Triton 确定性运行在第 0 步给出了小数点后六位完全一致的差值：0.015404；从第 1 步开始两者才逐渐分岔。
 
-The engine repeated itself, and the trainer most likely did not. These runs did not set the trainer's deterministic mode, so the weights after the first update can differ between the runs. We have not tested that with the trainer flags on.
+这是因为引擎本身复现了输出，但训练器大概率没有——这几组实验并未开启训练器的确定性模式，因此首次参数更新后的权重在两次运行间可能略有不同。我们尚未测试同时开启训练器确定性标志的效果。
 
-So use deterministic inference when you need to repeat an experiment, for example to test a reward function on the same samples. Do not use it to lower the gap.
+因此，当你需要复现一次实验（例如用同一批样本测试不同的奖励函数）时，适合开启确定性推理；但不要指望用它缩小对数概率差。
 
 ```figure
 id: fig-4-5
 kind: chart
-title: Deterministic inference repeats, and the gap stays
-claim: The two deterministic Triton runs gave the same gap at step 0, and all four runs kept a gap near 0.015.
-caption: The logprob gap per step for four 12-step runs with seed 1.
+title: 确定性推理可复现第 0 步，但概率差依旧存在
+claim: 两次确定性 Triton 运行在第 0 步给出了完全相同的差值，且四组运行的差值均维持在 0.015 附近。
+caption: 种子 1 下四组 12 步运行的逐 step 对数概率差。
 ```
 
-## The cost
+## 额外的时间成本 {#s-use-deterministic-inference-the-cost}
 
-Deterministic kernels are slower. Four steps had no heat-guard pause in all four runs: steps 0, 1, 4, and 10. On those four steps, the median rollout took 56.5 s with the default engine. The 59.1 s of [section 5.3](#s-repeat-a-run) is the same default run over its 6 clean steps. It took 79.1 to 82.0 s in the three deterministic runs, with answers of about the same length.
+确定性内核运行更慢。四组运行共有四步（第 0、1、4、10 步）均未触发热保护暂停。在这四步上，默认引擎的 rollout 中位耗时为 56.5 秒（[第 5.3 节](#s-repeat-a-run)中同一默认运行的 6 个纯净步中位数为 59.1 秒），而在回答长度相近的情况下，三组确定性运行的 rollout 中位耗时均达到 79.1 至 82.0 秒。
 
-That is 40 to 45 percent more rollout time, from one run of each setting on a GPU under heat pauses. Treat it as an unconfirmed result. Measure the cost on your own GPU before you leave the flag on for a long run.
+也就是说 rollout 耗时增加了 40% 至 45%。但这一数字仅来自承受温控暂停的单一 GPU 上每种配置各跑一次的结果，请将其视为未经多种子确认的参考值——在长跑默认开启之前，先在自己的 GPU 上实测一次开销。
 
 ```takeaways
-- Use deterministic inference to repeat an experiment.
-- Do not use deterministic inference to close the gap with the trainer.
-- Measure the rollout cost on your GPU before a long run.
+- 需要复现实验时再开启确定性推理。
+- 不要用确定性推理来缩小与训练器之间的对数概率差。
+- 开启前先在自己的 GPU 上实测它增加的 rollout 耗时。
 ```
 
-Sources: capture/gpu/miles_grpo.py; capture/gpu/summary/miles-gb10-lab.json (runs.e6a-base, runs.e6b-det-triton, runs.e6c-det-flashinfer, runs.e6d-det-triton-repeat, median_unpaused); capture/gpu/out-gb10/deterministic-sampler.log; capture/gpu/out-gb10/engine-settings.txt; capture/gpu/out-gb10/unpaused-timing.txt.
+Sources: capture/gpu/miles_grpo.py; capture/gpu/summary/miles-gb10-lab.json (runs.e6a-base, runs.e6b-det-triton, runs.e6c-det-flashinfer, runs.e6d-det-triton-repeat, median_unpaused); capture/gpu/out-gb10/deterministic-sampler.log; capture/gpu/out-gb10/engine-settings.txt; capture/gpu/out-gb10/unpaused-timing.txt（启动脚本、实验汇总与实测日志）。
