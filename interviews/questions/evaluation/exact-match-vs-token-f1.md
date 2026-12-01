@@ -1,6 +1,6 @@
 ---
 id: exact-match-vs-token-f1
-title: Exact match gives zero to a correct answer
+title: 精确匹配给了正确答案零分
 card: evaluation
 kind: concept
 level: 1
@@ -16,45 +16,45 @@ related: [evaluation/tokenizer-is-the-benchmark]
 updated: 2026-11-03
 ---
 
-Your question answering system returns "June 29th, 2007." The reference says "June 29, 2007." A teammate reports that this case gets a zero and asks you to replace the whole eval with token F1. What do you tell them?
+你的问答系统输出了 `"June 29th, 2007."`，而标准答案写的是 `"June 29, 2007."`。队友反馈这条样本得了零分，并要求你把整套评估全部换成词元 F1。你会怎么回应对方？
 
 ## Short answer
 
-Both metrics are right for different answer shapes. Exact match compares the whole string after normalization, so one extra character makes it zero. Token F1 compares the bags of tokens, so this pair scores about 75 percent. First add normalization to exact match, then pick the metric by the shape of the answers you grade.
+这两个指标分别适用于不同形态的答案，本身都没有错。精确匹配先做文本归一化再逐字符比对整个字符串，因此多出几个字母就会得零分。词元 F1 比较的是词元多重集合，所以这对答案能拿到大约 75% 的分数。正确的做法是先为精确匹配补上归一化步骤，再根据待评分答案的形态选择合适的指标。
 
 ## Full answer
 
-### What each metric compares
+### 两个指标各自在比较什么
 
-Exact match normalizes both sides and then asks for equality. The capstone's exact match eval lowercases, strips the ends, collapses runs of whitespace and drops trailing terminal punctuation when the two sides differ only by it. After that step "Paris", "Paris." and "  paris  " all count as the same answer. The suffix in "29th" is not punctuation, so this pair still fails.
+精确匹配先对两侧文本做归一化，然后判断是否完全相等。评估流水线项目中的精确匹配会执行转小写、去首尾空白、折叠连续空白符，并在两侧仅差末尾句末标点时去掉末尾标点。经过这步处理后，`"Paris"`、`"Paris."` 和 `"  paris  "` 都会算作同一个答案。而 `"29th"` 里的序数后缀不是标点符号，所以原题中那一对依然无法通过精确匹配。
 
-Token F1 splits both sides into tokens, counts the multiset intersection, and takes the harmonic mean of precision and recall. It forgives word order and paraphrase. It is fooled by lexical overlap: a prediction that shares most tokens with the reference but changes one fact still scores high.
+词元 F1 会把两侧切分为词元序列，统计多重集合的交集大小，再计算精确率与召回率的调和平均值。它对词序和同义改写都很宽容，但也容易被纯词汇重合欺骗：如果预测文本几乎复述了参考答案里的所有词元，却唯独改错了一个关键事实，它依然能拿高分。
 
-### Which one to use
+### 不同答案形态该选哪一个
 
-| Answer shape | Metric |
+| 答案形态 | 适用指标 |
 |---|---|
-| A date, a number, a letter, a label | Exact match with normalization |
-| A short phrase with several valid wordings | Token F1, best score over all references |
-| A sentence or a paragraph | Token F1 as a floor, a calibrated judge for meaning |
+| 日期、数字、选项字母或分类标签 | 带归一化的精确匹配 |
+| 允许几种合法措辞的短语 | 词元 F1（取所有参考答案中的最高分） |
+| 完整句子或段落 | 以词元 F1 作底线检查，语义用经校准的裁判 |
 
-### Why not switch everything
+### 为什么不能全盘替换成词元 F1
 
-Token F1 pays for shared words, not for correctness. A long answer that repeats the question and then gives the wrong entity can score higher than a short correct answer. Keep exact match where the answer is deterministic. Use token F1 where paraphrase is normal. Use a judge where only meaning counts, and calibrate it first.
+词元 F1 奖励的是「用了多少相同的词」，而不是「事实是否正确」。一个冗长的回答哪怕先重复一遍题干、最后给出错误实体，得分也可能高于简短但正确的答案。答案确定性强的地方继续用精确匹配；同义改写常见的短语用词元 F1；只看重语义等价的场景则使用经过校准的裁判模型。
 
 ## Follow-ups
 
-- **Level 1:** What does a token F1 of one mean? Expected: the prediction and the reference have the same multiset of tokens after normalization, in any order.
-- **Level 2:** The reference is "Paris" and the prediction is "Paris." Which metric fails without normalization? Expected: exact match; with the trailing punctuation rule it passes.
-- **Level 2:** When do you take the best score over several references? Expected: when a question has more than one valid answer string; the F1 and ROUGE-L metrics take the highest scoring target.
-- **Level 3:** Token F1 is high and the answer is wrong. How did that happen? Expected: lexical overlap with wrong content, such as a wrong entity inside a sentence that shares most tokens with the reference; grade the entity with exact match or use a judge.
+- **Level 1:** 词元 F1 等于一意味着什么？ Expected: 预测文本与参考答案在归一化之后，所含词元构成的多重集合完全相同，词序可以不同。
+- **Level 2:** 参考答案是「Paris」，模型输出「Paris.」。不加归一化时哪个指标会判错？ Expected: 精确匹配会判错；加上去除末尾标点规则后就能通过。
+- **Level 2:** 什么时候需要取多个参考答案中的最高分？ Expected: 当一个问题存在多个同样合法的标准答案字符串时；F1 和 ROUGE-L 指标都会取匹配度最高的那一条。
+- **Level 3:** 出现词元 F1 很高但答案本身明显错误，这是怎么发生的？ Expected: 发生了「词面高度重合但核心事实错误」，例如一句话里大部分词都和参考答案一样，却填错了关键实体；应当对实体部分改用精确匹配或使用裁判模型。
 
 ## Wrong answers
 
-- "Exact match is broken, so remove it." Exact match with normalization is the right metric for dates, numbers and multiple choice letters; the missing step is normalization.
-- "Token F1 understands meaning." It counts shared tokens; two answers with no shared tokens can both be right, and a wrong answer can share most tokens.
-- "A human would give this 100, so always use a judge." A judge costs money and needs a calibration run; for a date, normalized exact match is free and exact.
+- "精确匹配已经过时坏掉了，直接删掉。" 带归一化的精确匹配正是日期、数字和选择题字母最合适的指标；真正缺的是归一化步骤。
+- "词元 F1 能够理解语义。" 它只统计重合词元个数；两句毫无相同词的回答可能都对，而一个错误答案也可能和参考答案共享绝大多数词元。
+- "人类看这题肯定给 100 分，所以干脆一律用裁判模型。" 裁判既花钱又需要事先做校准；对于日期这类确定性答案，带归一化的精确匹配免费且精准。
 
 ## Taught in
 
-The [LLM evaluation frameworks lesson](../../../phases/05-nlp-foundations-to-advanced/27-llm-evaluation-frameworks/) opens with this pair, and the [eval pipeline capstone](../../../phases/19-capstone-projects/41-eval-pipeline/) gives the normalization rules for exact match and token F1.
+课程 [大语言模型评估框架](../../../phases/05-nlp-foundations-to-advanced/27-llm-evaluation-frameworks/) 以这组日期对比开篇，综合项目 [评估流水线](../../../phases/19-capstone-projects/41-eval-pipeline/) 给出了精确匹配与词元 F1 的具体归一化规则。

@@ -1,6 +1,6 @@
 ---
 id: decision-brief-after-setback
-title: Brief the decision owner after a setback
+title: 遭遇受挫后向决策负责人汇报简报
 card: behavioral
 kind: design
 level: 3
@@ -16,51 +16,51 @@ related: [behavioral/prototype-became-production, behavioral/feedback-ratchet-ow
 updated: 2026-11-03
 ---
 
-Tell me about a project where the evidence turned against your plan. What did you do inside your own authority, and how did you present the situation to the person who had to decide?
+请讲一个实际项目经历：证据最终推翻了你原本的计划。你在自身权限范围内做了哪些推进，又是如何向最终拍板人呈现当时局面的？
 
 ## Short answer
 
-I separate what I observed from what was reported and what I inferred, name the setback and the evidence that changed my understanding, and move the reversible work I am allowed to do while the blocked decision waits. Then I write a short brief for the decision owner: the user problem and the new evidence, at least two options including a cheaper manual or no-build option where it is credible, the tradeoffs in quality, effort, cost and risk, my recommendation with its remaining uncertainty, and the decision needed with its owner and date.
+我会先把直接观察到的事实、他人转述的情况和自己做出的推断分开，明确指出受挫点以及改变认知的具体证据，同时在等待关键决策期间推进权限范围内可逆的工作。接着我为决策负责人撰写一份简明简报：包含用户问题与新证据、至少两个备选方案（在合理时必须包含成本更低的人工或零开发方案）、质量与成本及风险等维度权衡、附带剩余不确定性的建议方案，以及需要拍板的事项、负责人和截止日期。
 
 ## Full answer
 
-### Establish what happened
+### 厘清事实真相
 
-A setback is a failed assumption, an unusable result, an unexpected cost or a delayed handoff. I record the user, the task, the current workflow and the outcome I wanted, and link a consented observation, a redacted record or a reproducible trace. Simulated observations stay labeled as simulated. I do not invent interviews, approvals or adoption.
+受挫可能是核心假设失效、产出结果不可用、成本超出预期，或交接流程受阻。我会记录具体用户、任务、当前工作流与期望结果，并附上经授权的观察记录、脱敏后的日志或可复现的追踪信息。模拟观察必须明确标为模拟。我绝不虚构访谈、审批结论或采用情况。
 
-### Progress inside my authority
+### 在自身权限内推进
 
-I list the unknowns and pick the cheapest reversible action that resolves the most consequential one. I state what I can decide, what an existing agreement bounds, and what needs authorization. Preparing a redacted offline replay while waiting for permission to use customer data is initiative. Expanding my own access is not.
+我会列出所有未知项，并挑选代价最低的可逆动作来消解影响最大的不确定性。同时界定清楚哪些事项我可以自行决定、哪些受现有协议约束、哪些必须申请授权。在等待客户数据使用许可期间准备脱敏离线回放测试属于主动推进；擅自扩大自己的访问权限则不是。
 
-### The brief
+### 决策简报的结构
 
-The brief is for someone who does not need the implementation detail:
+简报面向的是不需要了解实现细节的决策者，内容包括：
 
-- the user problem and the evidence that changed the plan;
-- at least two options, with a cheaper manual or no-build option where it is credible;
-- the tradeoffs in quality, interaction design, effort, operating cost and risk;
-- my recommendation, the remaining uncertainty and the decision needed;
-- the decision owner, the affected stakeholders and the date the decision is needed.
+- 用户核心问题与导致原计划改变的新证据；
+- 至少两个备选方案，在合理前提下包含成本更低的人工方案或零开发方案；
+- 质量、交互设计、投入工作量、运营成本与风险维度的权衡对比；
+- 我的建议方案、尚未消除的不确定性以及当前需要做出的决定；
+- 决策负责人、受影响的利益相关方以及最迟需要拍板的日期。
 
-I ask a peer to represent an affected stakeholder and challenge one tradeoff, and I record whether the objection changes the recommendation. Role-play stays labeled; it cannot stand in for the real stakeholder's agreement.
+我还会请一位同事代表受影响的利益相关方，对其中一项权衡提出质疑，并记录这条反对意见是否改变了我的推荐方案。角色扮演会明确标注，它无法替代真实利益相关方的同意。
 
-### Close the loop
+### 形成闭环
 
-I recommend continue, change or stop against criteria declared in advance. If the evidence is inconclusive, I name the missing observation and the next bounded test. The decision owner's response goes in the record, or stays pending if none was made. Human review and correction time count as part of the workflow: a faster model response can still make the whole task slower or harder to trust.
+我会对照事先声明的判定标准，建议继续、调整或终止。如果现有证据仍不足以得出结论，我会指明缺失哪项观察以及下一步有界测试怎么做。决策负责人的回应会记入记录；如果对方尚未做出决定，也会如实标为待定。人工复核与纠偏耗时同样计入工作流总成本：模型响应变快了，仍可能让整个端到端任务变得更慢或更难信任。
 
 ## Follow-ups
 
-- **Level 3:** Why include a no-build option whenever it is credible? Expected: narrowing the workflow or keeping a manual step can be the better decision; without that option the brief only asks for permission to continue.
-- **Level 3:** What goes next to each number in the outcome comparison? Expected: the sample counts, the exclusions and the evidence links, with the same metric definition and comparable windows for baseline and follow-up.
-- **Level 4:** A simulated walkthrough passed every step. What claim can you make? Expected: a bounded learning claim only; unobserved real-user behavior stays a named gap with the next observation needed to close it.
-- **Level 4:** How do you turn the setback into a change in how the team delivers? Expected: pick one process improvement with an owner and a review date, then keep, revise or retire it on evidence.
+- **Level 3:** 为什么只要条件允许，简报里就必须包含零开发方案？ Expected: 缩小工作流范围或保留人工步骤有时反而是更优决策；如果缺少这个选项，简报就只是在请求批准继续开发。
+- **Level 3:** 在效果对比中，每个指标数字旁边应当附上什么信息？ Expected: 样本数量、排除规则和证据链接，并确保基线期与后续对照期采用完全一致的指标定义与可比时间窗口。
+- **Level 4:** 一次模拟演练每一步都通过了，你能据此做出什么宣称？ Expected: 只能做出有界的学习宣称；尚未观察到的真实用户行为必须列为明确缺口，并说明需要用哪项观察来补齐。
+- **Level 4:** 如何把这次受挫转化为团队交付方式的改进？ Expected: 选定一项流程改进措施，指定负责人与复审日期，随后依据后续证据决定保留、修订还是退役。
 
 ## Wrong answers
 
-- "Wait for the decision before doing anything." Reversible, authorized work can move forward; only the blocked decision waits.
-- "Present the recommendation alone to keep it simple." The owner needs the options and the tradeoffs to make a decision rather than approve a conclusion.
-- "Report the measured gain and leave out the review time." The complete task includes human review and correction; a faster model can still make the task slower.
+- "在决策落地前暂停一切动作干等。" 权限范围内可逆的工作应当继续向前推进，需要等待的只是被阻塞的那个决策本身。
+- "为了简洁，只向负责人汇报推荐方案。" 决策负责人需要看到备选方案与各自权衡才能拍板，而不是替你批复一个既定结论。
+- "只汇报模型指标提升，忽略人工复核时间。" 完整任务必须包含人工复核与纠偏成本；单步模型更快依然可能拖慢整个流程。
 
 ## Taught in
 
-The [feedback ratchet lesson](../../../phases/14-agent-engineering/54-build-the-feedback-ratchet/) gives the decision brief, the authority rule and the acceptance rubric.
+课程 [构建反馈棘轮](../../../phases/14-agent-engineering/54-build-the-feedback-ratchet/) 给出了决策简报结构、权限边界规则与验收评估标准。

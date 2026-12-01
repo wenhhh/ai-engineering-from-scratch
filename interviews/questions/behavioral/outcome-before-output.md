@@ -1,6 +1,6 @@
 ---
 id: outcome-before-output
-title: Reframe a request that names its own solution
+title: 重构自带具体方案的业务需求
 card: behavioral
 kind: concept
 level: 1
@@ -16,48 +16,48 @@ related: [behavioral/riskiest-assumption-first]
 updated: 2026-11-03
 ---
 
-A product manager asks you to build an incident assistant for the on-call team. You have one week. Before you plan any work, what do you ask, and what do you write down first?
+一位产品经理要求你用一周时间为值班团队开发一个事故排查助手。在排期开发任何工作前，你会先追问什么，又会先写下什么？
 
 ## Short answer
 
-The request names an artifact, not a result. I write an outcome frame first: who has the problem, when it happens, what they do today, which observable state must improve, which limits are fixed, and which nearby work is out of scope. Then I check the frame for a product form, a model or an architecture that no evidence supports yet.
+这个请求指定了一个具体交付物，而不是要达成的业务结果。我会先编写一份结果框架：谁遇到了问题、问题何时发生、他们今天如何应对、哪项可观测状态必须改善、哪些限制条件不可动摇，以及哪些相邻工作不在本次范围内。接着我会检查这份框架里是否悄悄夹带了尚未获得证据支撑的产品形态、模型选型或系统架构。
 
 ## Full answer
 
-### The six parts of the frame
+### 结果框架的六个部分
 
-| Part | Question I answer |
+| 组成部分 | 我要回答的问题 |
 |---|---|
-| User | Who feels the problem directly? |
-| Situation | When and where does it happen? |
-| Current behavior | What happens today, including the workarounds? |
-| Desired outcome | Which observable state must get better? |
-| Constraints | Which safety, policy, cost or compatibility limits are fixed? |
-| Non-goals | Which tempting adjacent work is excluded? |
+| 目标用户 | 谁最直接感受到这个问题？ |
+| 触发场景 | 问题在何时何地发生？ |
+| 当前行为 | 今天实际是如何处理的（包括变通手段）？ |
+| 期望结果 | 哪项可观测状态必须变得更好？ |
+| 约束条件 | 哪些安全、策略、成本或兼容性限制是固定的？ |
+| 非目标 | 哪些诱人但偏离主线的相邻工作应排除在外？ |
 
-For the on-call team, the desired outcome could read: when an alert arrives, the engineer finds the failing service and one safe next step inside the incident time budget, and the diagnosis stays read-only and auditable. A runbook, a data repair or a smaller interface change can all satisfy that sentence. The team stays attached to the result, not to the first tool someone imagined.
+针对值班团队，期望结果可以写成：当告警触发时，工程师能在事故时间预算内定位出故障服务及一个安全的下一步动作，且诊断过程保持只读并可审计。一份运维手册、一次数据修复或一次更克制的界面改造，都可能满足这句话。团队应当绑定在结果上，而不是绑定在某人最先想到的工具形态上。
 
-### Leakage
+### 方案泄漏检查
 
-A frame leaks a solution when it contains an interface, a model choice, a framework or a storage system that evidence has not earned. "Users get a weekly summary from a model" leaks the summary and the cadence. "Users understand account changes before approval" states the result. A constraint can name a technology when compatibility really fixes it. I record why it is fixed.
+只要框架里出现了缺乏证据支撑的界面形式、模型选择、开发框架或存储系统，就属于方案泄漏。「用户每周从模型收到一份摘要」泄漏了摘要形态与推送频率；而「用户在审批前能看清账户变更」陈述的才是结果。当兼容性或政策确实强制规定了某项技术时，约束条件里可以指名该技术，但必须写明它为什么不可改变。
 
-### Constraints and non-goals do real work
+### 约束与非目标的实际作用
 
-Constraints are part of the goal. No production writes during diagnosis, a response inside the incident time budget, and no new runtime dependency all remove whole classes of solutions. Non-goals keep the first slice from growing into a platform: no automatic remediation, no new alert routing, no replacement of the incident commander.
+约束条件本身就是目标的一部分。诊断期间禁止生产写入、必须在事故时间预算内响应、不引入新的运行时依赖，这几条直接排除了整批不合适的方案。非目标则防止第一个切片膨胀成一个大平台：不做自动修复、不改现有告警路由、不取代事故指挥官角色。
 
 ## Follow-ups
 
-- **Level 1:** How do you tell an outcome from an output? Expected: an outcome names an observable change for a user; an output names an artifact such as a page, a tool or a model.
-- **Level 2:** The manager insists on a chat interface. Where does that go in the frame? Expected: into the constraints only when policy or compatibility fixes it, with the reason written down; otherwise it waits for evidence.
-- **Level 2:** Name two non-goals that keep the first slice small. Expected: no automatic fix of the incident and no new alert routing, for example; each one must be concrete enough to reject work.
-- **Level 3:** What is the first observation that would show the desired outcome is wrong? Expected: a measured time to find the failing service that is already short, which means the frame targets a problem that does not exist.
+- **Level 1:** 如何区分结果与产出？ Expected: 结果描述的是用户侧可观测到的状态改善；产出指的是页面、工具或模型等具体交付物。
+- **Level 2:** 如果产品经理坚持要求做成聊天界面，这在框架里应该放哪里？ Expected: 只有当策略或兼容性确实要求如此时才放进约束条件并写明原因；否则必须等后续证据支持再决定。
+- **Level 2:** 请举两个能把首个切片控制在最小范围的非目标。 Expected: 例如不做自动修复事故和不做新的告警路由；每条非目标都必须具体到能直接拒绝多余需求。
+- **Level 3:** 最先看到什么观察结果会让你发现期望结果设错了？ Expected: 实测定位故障服务的耗时原本就已经很短，说明这份框架瞄准的是一个根本不存在的问题。
 
 ## Wrong answers
 
-- "Start with the interface and refine the goal later." The interface is one output. It ties the team to the first artifact before anyone knows what must improve.
-- "Constraints are implementation details for later." A build that reaches the outcome and breaks a constraint has not reached the outcome.
-- "Non-goals are optional." Without them, a useful slice grows into a platform before the first result is measured.
+- "先把界面做出来，目标后面再慢慢细化。" 界面只是诸多产出之一，这会在无人明确该改善什么之前就把团队绑死在第一个交付物上。
+- "约束条件只是后期的实现细节。" 一个达成了目标指标却打破了硬约束的实现，等同于根本没有达成目标。
+- "非目标只是可选项，写不写都行。" 缺少非目标的制约，一个原本精干的小切片还没来得及测出首个结果就会膨胀成庞杂平台。
 
 ## Taught in
 
-The [outcome frame lesson](../../../phases/14-agent-engineering/47-outcomes-before-output/) gives the six-part frame and the leakage check.
+课程 [结果先于产出](../../../phases/14-agent-engineering/47-outcomes-before-output/) 给出了六要素结果框架与方案泄漏检查方法。

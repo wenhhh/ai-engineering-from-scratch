@@ -1,6 +1,6 @@
 ---
 id: judge-calibration-before-trust
-title: Before a judge score can gate a release
+title: 在裁判分数充当发布门禁之前
 card: evaluation
 kind: concept
 level: 2
@@ -16,46 +16,46 @@ related: [evaluation/pick-the-eval-method]
 updated: 2026-11-03
 ---
 
-You wrote a rubric, and a judge model now scores faithfulness for your retrieval system. The dashboard shows a high mean, and the team wants to use it as the release gate from Monday. What has to happen before this number can block or approve a release?
+你写好了一套评分细则，现在由裁判模型为检索系统的忠实度打分。监控面板上的平均分很高，团队打算从下周一开始直接用它作为发布门禁。在这个数字获得放行或拦停发布的权力之前，必须先完成哪些步骤？
 
 ## Short answer
 
-Calibrate the judge against people first. Hand label about 100 cases, score them with the judge, and compute the Spearman correlation between the two rankings. Below 0.7 the rubric needs work and the number is noise. Then freeze the judge model and version, and read the bottom scores as well as the mean.
+必须先拿人类标注给裁判模型做校准。人工标注大约 100 个案例，用裁判模型对同一批案例打分，再计算两组排序之间的斯皮尔曼相关系数。只要相关系数低于 0.7，就说明评分细则仍需打磨，这个分数目前只是噪声。校准通过后，还要冻结裁判模型及其版本号，并且在均值之外同步检查分布底部的低分切片。
 
 ## Full answer
 
-### Why a raw judge score lies
+### 为什么未经校准的裁判分数会撒谎
 
-A judge fails in three silent ways. It carries biases: it prefers longer answers, answers from its own model family and answers that match the prompt style. It can return bad JSON, which becomes a missing score that drops out of the aggregate and raises the mean. It drifts: a new judge version changes every metric at once.
+裁判模型存在三种静默失效模式。第一是自带偏见：偏好更长的回答、偏好与自己同一模型家族的产出，也偏好迎合提示词风格的文本。第二是可能返回格式损坏的 JSON，导致缺失分数被直接踢出聚合分母，反而虚高拉升平均值。第三是版本漂移：裁判模型只要悄悄升级一次，所有指标就会集体跳变。
 
-### The calibration run
+### 校准验证步骤
 
-1. Label at least 50 cases by hand; the lesson uses 100. Cover the bottom of the distribution, not only easy cases.
-2. Score the same cases with the judge.
-3. Plot judge against human and compute the Spearman rank correlation.
-4. A correlation below 0.7 means the rubric needs work. A judge at 0.3 is noise.
+1. 人工标注至少 50 个案例，课程示例中使用了 100 个。务必覆盖分布底部的差样本，不能只挑简单正常的案例。
+2. 让裁判模型对完全相同的这批案例打分。
+3. 把裁判分与人工分放在一起画图对比，计算斯皮尔曼等级相关系数。
+4. 相关系数低于 0.7 说明评分细则还需要返工；如果只有 0.3，这个裁判输出基本等同于噪声。
 
-Use a judge from a different model family than the generator. A model that grades its own family inflates the score by about 10 to 20 percent.
+此外，务必选用与生成模型不同家族的模型来担任裁判。让模型评估同一家族的产出，往往会把分数虚高抬升约 10% 到 20%。
 
-### After the run
+### 校准通过后的运维约束
 
-- Freeze the judge model and version. When you upgrade, run the old and the new judge on the same baseline before you compare anything.
-- Inspect the bottom quantile. A mean of 0.85 can hide a 5 percent slice of catastrophic failures.
-- Version the eval set and tag it with every change, so that a score this month means the same as a score last month.
+- 冻结裁判模型与具体版本。日后升级时，必须先在同一个基线上并行跑通新旧两版裁判再做任何比较。
+- 检查底部分位数切片。平均分高达 0.85 的背后，依然可能藏着占 5% 的灾难性严重失败。
+- 对评估集做版本管理并在每次改动时打标签，确保这个月的分数和上个月的分数具备可比性。
 
 ## Follow-ups
 
-- **Level 2:** Why Spearman and not the mean difference between judge and human scores? Expected: Spearman compares rankings, so a judge that is harsh but orders the cases the same way still passes.
-- **Level 2:** What is the smallest hand labeled set the lesson accepts? Expected: it refuses a judge tested on fewer than 50 human labeled examples.
-- **Level 3:** The judge is the same model that writes the answers. What will the calibration run probably show? Expected: inflated scores by about 10 to 20 percent; switch the judge to another model family.
-- **Level 3:** The correlation passes, but the bottom decile holds confident wrong scores. Do you ship? Expected: no; the mean correlation can hide catastrophic failures, so inspect the lowest 10 percent before the number gates anything.
+- **Level 2:** 为什么要用斯皮尔曼相关系数，而不是直接算裁判分与人工分的均值差？ Expected: 斯皮尔曼比较的是排序一致性，因此一个打分偏严苛但能按同样顺序区分好坏的裁判依然可以通过校验。
+- **Level 2:** 课程能接受的最小人工标注校准集是多少？ Expected: 课程拒收任何仅在少于 50 条人工标注样本上检验过的裁判模型。
+- **Level 3:** 如果裁判恰好就是生成答案的同一个模型，校准跑下来通常会暴露什么现象？ Expected: 分数会虚高约 10% 到 20%；此时应当把裁判切换到另一个模型家族。
+- **Level 3:** 相关性检验达标了，但最低十分位里藏着一批高置信度的严重错误回答，能直接上线吗？ Expected: 不能；整体相关系数高仍可能掩盖灾难性个案，在用它做发布门禁前必须先逐一排查最低的 10% 样本。
 
 ## Wrong answers
 
-- "The rubric is clear, so the judge is right." Length and family biases survive a clear rubric; only a correlation against human labels shows their size.
-- "It agrees with our old metric, so it is calibrated." The old metric may share the bias; calibrate against people.
-- "Calibrate once and keep upgrading the judge." Each judge version changes every score; freeze the version or rerun the baseline in parallel.
+- "评分细则写得很清楚了，所以裁判打分一定准确。" 长度偏见与同家族偏见在细则很清晰时依然存在；只有对照人类标注算相关系数才能看出影响幅度。
+- "它和我们原来的旧指标结果高度一致，说明已经校准好了。" 旧指标本身也可能带着同样偏见；校准必须对照真实人类标注来进行。
+- "校准过一次之后，裁判模型就可以放心跟着自动升级。" 裁判的每次版本变动都会改变全部指标刻度；必须冻结版本号，或先在基线上并行重跑。
 
 ## Taught in
 
-The [LLM evaluation frameworks lesson](../../../phases/05-nlp-foundations-to-advanced/27-llm-evaluation-frameworks/) gives the calibration recipe and the three silent failures of a judge.
+课程 [大语言模型评估框架](../../../phases/05-nlp-foundations-to-advanced/27-llm-evaluation-frameworks/) 给出了裁判校准流程以及裁判模型的三种静默失效模式。

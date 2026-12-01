@@ -1,6 +1,6 @@
 ---
 id: benchmark-jump-capability-or-leak
-title: Eight points after a new training corpus
+title: 引入新训练语料后基准分数暴涨八分
 card: evaluation
 kind: design
 level: 4
@@ -16,41 +16,41 @@ related: [evaluation/benchmarks-stop-discriminating]
 updated: 2026-11-03
 ---
 
-A model you fine tuned jumped eight points on a public benchmark after you added a new web scraped corpus to the training mix. Leadership wants to announce it. Design the audit that tells you whether the jump is capability or leakage, and say what you would publish instead if it is leakage.
+你在微调配比里加入了一批新抓取的网页语料后，模型在某公开基准测试上骤然提高了八分。管理层准备立刻对外官宣。请设计一套审计方案，分辨这波涨分究竟是真实能力提升还是数据泄漏，并说明如果确认是泄漏，你应当改发什么数据。
 
 ## Short answer
 
-Audit for contamination before anyone announces anything. Search the new corpus for the benchmark questions and their close paraphrases and report the share found, then rerun the model on a versioned custom eval that the corpus cannot contain and diff the individual test cases against the previous model. If the overlap is material and the custom eval did not move, the jump is memorization, and you publish the custom eval result with the contamination share.
+在任何人对外发布消息之前，先做数据污染审计。在新语料中检索基准测试原题及其相近改写并报告命中占比，再将模型跑在绝不可能被该语料覆盖的内部版本化自定义评估集上，同时逐题对比新旧模型的表现差异。如果文本重合比例显著而自定义评估集纹丝不动，那么这次涨分就只是死记硬背，此时应当发布附带数据污染占比的自定义评估结果。
 
 ## Full answer
 
-### Why the jump is suspect
+### 为什么这波涨分高度可疑
 
-Training corpora scrape the web and the benchmark questions live on the web. Nobody has to intend it. A new scraped corpus is the most likely path for the test to enter training, and a saturated benchmark rewards memorization with large jumps. The same lesson lists teaching to the test and saturation as the other two mechanisms that move a score without moving capability.
+训练语料普遍抓取自互联网，而公开基准的题目也恰恰挂在互联网上，根本不需要任何人有意作弊。新引入的网页抓取语料正是测试题混入训练集的最常见途径，而已经饱和的基准测试往往会用大幅跳分来「奖励」模型死记硬背。同一门课程还将「面向考试调参」与「基准饱和」列为另外两种无需提升真实能力就能拉高分数的机制。
 
-### The audit
+### 污染审计四步法
 
-1. **Contamination search.** Check what share of the eval questions, or close paraphrases of them, appear in the new corpus. Report exact matches and near matches separately with the method.
-2. **Model diff.** Compare the two model versions case by case: which items improved, which regressed, which stayed. If the improvements cluster on the items the search found, the diff names the leak.
-3. **Custom eval.** Run both models on your own versioned suite of at least 200 cases with edge cases, kept separate from every training and prompt example. A real gain shows there with an interval; a leak does not.
-4. **Separation check.** Confirm that no eval case overlaps with the prompt examples or the fine tuning data, because a test case that was also a training example measures memorization.
+1. **数据污染检索。** 核查有多少比例的评估原题或其相近改写出现在新语料中。将精确匹配与近似匹配分别统计，并附上所用检索方法。
+2. **模型逐例对比。** 对两个版本的模型逐题比对：哪些题变好了、哪些退化了、哪些没变化。如果得分提升高度集中在检索命中的题目上，这份差异对比就直接坐实了泄漏。
+3. **自定义评估集验证。** 在你自己维护的版本化测试集上运行新旧两个模型（至少包含 200 条覆盖边界情况的样本），且该测试集与所有训练数据及提示词示例完全隔离。真实能力提升会在自定义集上伴随置信区间体现出来；单纯的数据泄漏则不会。
+4. **隔离性检查。** 确认没有任何评估用例与提示词示例或微调数据重合，因为拿当过训练样本的题目来做测试，测出来的只是记忆能力。
 
-### What to publish
+### 应该公开发布什么
 
-The custom eval numbers with intervals, the contamination share and the method, and the benchmark score with that caveat attached. Never a bare benchmark number. And add the dedup step to the training pipeline so the next corpus is checked against every eval set before training starts.
+公布带置信区间的自定义评估数值、数据污染占比及检索方法，若仍要提及公开基准分数，则必须把污染警示附在旁边。绝不能只发一个光秃秃的基准分数。此外，要把去重检查步骤接入训练流水线，让下一批语料在训练开始前就先与所有评估集做比对排查。
 
 ## Follow-ups
 
-- **Level 3:** The search finds exact matches for a small share and paraphrases for more. Which count? Expected: both; paraphrases leak the answer as well, so report exact and near matches separately with the method.
-- **Level 3:** The custom eval also rose. Is the jump real? Expected: more likely, if the suite is versioned, separate from training data and large enough that the rise exceeds its interval.
-- **Level 4:** How do you prevent the question next time? Expected: deduplicate training corpora against every eval set before training, keep eval data out of prompts and fine tuning data, and record the check in the training report.
+- **Level 3:** 检索发现少量原题精确匹配，但改写版命中率更高。这两类都要算进污染里吗？ Expected: 都要算；相近改写同样会泄漏答案，因此应当分别报告精确匹配和近似匹配的比例，并说明统计方法。
+- **Level 3:** 如果自定义评估集也涨分了，这说明能力提升是真的吗？ Expected: 真实提升的可能性大得多，前提是这套自定义集已做版本化管理、与训练数据严格隔离，且涨幅超出了其置信区间范围。
+- **Level 4:** 下次如何从源头避免再次出现这个疑问？ Expected: 训练前先将训练语料对所有评估集做去重过滤，确保评估数据不进入提示词示例与微调集，并将核查结果写入训练报告。
 
 ## Wrong answers
 
-- "We did not include the benchmark on purpose, so it is clean." Web scale scraping includes it without intent; the lesson calls this the normal path to contamination.
-- "Eight points is too large to be noise." Noise is not the alternative; memorization is, and it produces large jumps.
-- "Announce the benchmark and add the caveat later." Publish the custom eval with intervals and the contamination share; a bare benchmark number is the claim you cannot defend.
+- "我们并没有刻意把基准题放进训练集，所以数据一定是干净的。" 大规模网页抓取会无意间把公开题库带进来；课程明确指出这正是数据污染的常规路径。
+- "整整八分的涨幅太大了，不可能是随机噪声。" 这里的另一半可能并不是噪声，而是死记硬背，记忆恰恰能制造大幅跳分。
+- "先把基准分数发出去宣传，后面再补说明。" 应当发布带置信区间的自定义评估结果与污染占比；单发一个裸基准分数是经不起推敲的。
 
 ## Taught in
 
-The [evaluation lesson](../../../phases/10-llms-from-scratch/10-evaluation/) explains contamination and sets the contamination detection and model diff exercises, and the [evaluation and testing lesson](../../../phases/11-llm-engineering/10-evaluation/) warns against testing on training examples.
+课程 [模型评估](../../../phases/10-llms-from-scratch/10-evaluation/) 讲解了数据污染成因并设置了污染检测与模型差异对比练习，课程 [评估与测试](../../../phases/11-llm-engineering/10-evaluation/) 则警示切勿在训练样本上做测试。

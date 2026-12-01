@@ -1,6 +1,6 @@
 ---
 id: locked-bounded-delegated
-title: Write a specification that leaves judgment where it belongs
+title: 编写将判断权留在合适位置的规范
 card: behavioral
 kind: design
 level: 3
@@ -16,58 +16,58 @@ related: [behavioral/agent-decides-alone, behavioral/plan-you-would-reject]
 updated: 2026-11-03
 ---
 
-You hand a task to a coding agent, or to a new engineer, to add a read-only diagnosis step to an incident tool. Last time the brief was two sentences and the result guessed the system. The time before, the brief was a twelve-page design and the result transcribed a mistake in it. How do you write this one?
+你把一项任务交给编程智能体或新入职工程师，要求为事故排查工具增加一个只读诊断步骤。上一次的说明只有两句话，结果对方全靠猜测系统结构；再上一次的说明长达十二页，结果对方照抄了设计文档里的错误。这一次你该如何编写规范？
 
 ## Short answer
 
-I write an executable contract with six surfaces: the outcome, the invariants that must always hold, concrete examples, non-goals, a decision policy, and the proof required before completion. Every decision is marked locked, bounded or delegated by its consequence and reversibility. The production-write boundary is locked, the time budget for the data source is bounded, and local structure and names are delegated with an explanation required.
+我编写一份包含六个要素的可执行契约：目标结果、必须始终成立的不变量、具体示例、非目标、决策策略以及完成前所需的证明。每项决策都会依据其影响后果与可逆性标为锁定、有界或委派。其中生产写入边界属于锁定决策，数据源的时间预算属于有界决策，而局部结构与命名属于委派决策并要求附带说明。
 
 ## Full answer
 
-### Two bad extremes
+### 两个糟糕的极端
 
-An underspecified task makes the builder guess the system. An overspecified task makes the builder transcribe a design that may already be wrong. The useful middle fixes invariants and evidence and leaves reversible choices open.
+规范过浅会迫使执行者猜测系统；规范过细则会让执行者照搬原本就可能写错的设计。真正有用的中间地带是固定不变量与验证证据，同时把可逆的局部选择开放给执行者。
 
-### The six surfaces
+### 六大核心要素
 
-| Surface | Purpose |
+| 要素 | 作用 |
 |---|---|
-| Outcome | The observable result |
-| Invariants | Conditions that must always stay true |
-| Examples | Concrete cases that show intent |
-| Non-goals | Adjacent behavior excluded on purpose |
-| Decision policy | Which choices are locked, bounded or delegated |
-| Proof | Evidence required before completion |
+| 目标结果 | 可观测的最终产出状态 |
+| 不变量 | 必须始终保持为真的条件 |
+| 具体示例 | 直观表达意图的具体用例 |
+| 非目标 | 有意排除在外的相邻行为 |
+| 决策策略 | 明确哪些选择被锁定、有界或委派 |
+| 证明要求 | 认定完成前必须提交的证据 |
 
-### Three decision modes
+### 三种决策模式
 
-- Locked: the builder must not choose. Public compatibility, authority, safety, irreversible cost, product commitments.
-- Bounded: the builder may choose inside explicit limits. Search budgets, retry counts, allowed dependencies, a known interface family.
-- Delegated: the builder owns the choice and explains it. Local structure, names, reversible refactors, implementation detail.
+- 锁定：执行者不得自行选择。包括对外兼容性、权限控制、安全性、不可逆成本以及产品承诺。
+- 有界：执行者可在明确限度内选择。包括搜索预算、重试次数、允许使用的依赖白名单以及既定接口族。
+- 委派：执行者拥有选择权并解释原因。包括局部代码结构、命名、可逆重构以及实现细节。
 
-"The implementation may use any read-only source that returns inside the time budget" is not vague. It is a delegated decision with a boundary and a proof.
+「实现可以使用任意能在时间预算内返回的只读数据源」并不是含糊其辞，而是一项附带边界与证明要求的委派决策。
 
-### Examples compress intent
+### 示例用于压缩意图
 
-"Helpful", "robust" and "production-ready" are not executable. A small set of normal, edge, failure and forbidden cases gives the builder and the verifier the same target. Examples do not replace invariants; one passing case cannot prove a universal safety rule.
+「有帮助」「健壮」「生产可用」这类形容词无法执行。一组精简的正常用例、边界用例、失败用例和禁止用例，能让实现者与验证者对齐同一个目标。示例不能替代不变量；单条通过的用例无法证明一条全局安全规则。
 
-### Proof matches the claim
+### 证明必须与宣称匹配
 
-A unit test proves a local function contract. A wire test proves serialization and transport. A browser journey proves an interface path. A replay set proves behavior over representative cases. An audit log proves that authority boundaries held. I do not accept a lower layer as proof of a higher-layer claim.
+单元测试只能证明局部函数契约。线缆级测试能证明序列化与传输行为。浏览器端到端旅程能证明界面交互路径。回放数据集能证明在代表性案例上的整体表现。审计日志能证明权限边界未被突破。我绝不接受用低层级的测试充当高层级宣称的证明。
 
 ## Follow-ups
 
-- **Level 3:** Someone moves the production-write decision from locked to delegated. The schema accepts it. Why is it still wrong? Expected: the schema checks shape, not product risk; a write to production is irreversible and changes authority, so it stays locked.
-- **Level 3:** A retry count is set to a fixed number in the brief. Is that locked or bounded? Expected: bounded is the better mode; the builder may pick inside a stated range and the range carries the reason.
-- **Level 4:** Three implementation instructions describe the same behavior. What do you replace them with? Expected: one invariant and two examples, so the intent survives a change of implementation.
-- **Level 4:** Why record the reason behind each locked choice? Expected: so a later team can revise it when the evidence changes, without archaeology through old threads.
+- **Level 3:** 有人把生产写入决策从锁定改成了委派，且模式校验器也放行了。为什么这依然是错的？ Expected: 模式校验器只检查字段格式，不评估产品风险；向生产环境写入具有不可逆性且涉及权限变更，因此必须保持锁定。
+- **Level 3:** 说明文档里把重试次数写死成一个固定值。这属于锁定还是有界？ Expected: 写成有界模式更合适；允许执行者在明确区间内挑选数值，并把选择该区间的理由一并写明。
+- **Level 4:** 三条实现指令其实在描述同一套行为，你会用什么替换它们？ Expected: 替换为一条不变量加两个具体示例，使原始意图在实现方式变化后依然稳固保留。
+- **Level 4:** 为什么要记录每项锁定决策背后的原因？ Expected: 这样后续团队在证据变化时可以安全修订它，而不必去翻找尘封已久的讨论记录考古。
 
 ## Wrong answers
 
-- "Specify every step so nothing can go wrong." A step-by-step script transcribes the author's mistakes and removes the judgment that catches them.
-- "Give the goal and trust the builder." Without invariants and proof, the builder guesses the system and the result cannot be verified.
-- "A passing unit test proves the feature works." A unit test proves a local contract, not an interface path or an authority boundary.
+- "把每一步操作都写死，这样就不会出错。" 逐行脚本不仅会照搬作者自己的失误，还会剥夺执行者发现错误的判断力。
+- "只给目标，充分信任执行者自行发挥。" 缺少不变量与证明要求时，执行者只能盲猜系统，产出也无法验收。
+- "单元测试通过就证明这个功能可用。" 单元测试只能证明局部契约，不能证明界面路径或权限边界。
 
 ## Taught in
 
-The [specification lesson](../../../phases/14-agent-engineering/51-write-specifications-that-preserve-judgment/) gives the six surfaces, the three decision modes and the rule that proof must match the claim.
+课程 [编写保留判断力的规范](../../../phases/14-agent-engineering/51-write-specifications-that-preserve-judgment/) 讲授了六大契约要素、三种决策模式以及证明需匹配宣称的原则。

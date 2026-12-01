@@ -1,6 +1,6 @@
 ---
 id: eval-pipeline-take-home
-title: Build an offline eval pipeline for a small model
+title: 为小模型搭建离线评估流水线
 card: evaluation
 kind: take-home
 level: 4
@@ -16,48 +16,48 @@ related: [evaluation/regression-gate-ci, evaluation/perplexity-padding-and-shift
 updated: 2026-11-03
 ---
 
-Take home. We give you a small instruction tuned model, a held out corpus, a set of short factual prompts with gold answers, a set of open form prompts with reference answers, and no network access. Build an evaluation pipeline that reports more than one number and explains its aggregate, and describe how it would run in CI once a network and a judge model are available. What do you deliver, and what do you leave out on purpose?
+这是一道居家作业题。我们提供给你一个经过指令微调的小模型、一份留出语料、一组带标准答案的短事实问答提示词、一组带参考答案的开放式提示词，且运行环境没有网络访问权限。请构建一条能输出多项指标并解释其汇总分数的评估流水线，同时说明在具备网络和裁判模型后如何将其接入 CI。你会交付哪些内容，又会有意略去哪些部分？
 
 ## Short answer
 
-Deliver one runnable file with four evals: held out perplexity with honest token accounting, normalized exact match on the factual set, token F1 on the open form set, and a deterministic mock judge on a 1 to 5 scale with the same interface a real judge will have. Report every per eval number, a weighted aggregate with the weights in a config, and per example records for diagnosis. Leave out the real judge, intervals on the aggregate and anything that needs a network, and say so in the readme.
+交付一个可运行的单文件程序，涵盖四项评估：按真实词元精确统计的留出集困惑度、事实问答集上的归一化精确匹配、开放问答集上的词元 F1，以及采用与真实裁判相同接口、按 1 到 5 分打分的确定性模拟裁判。报告中列出每项评估的独立得分、读取配置文件权重算出的加权汇总分，以及用于问题诊断的逐样本明细记录。同时有意略去真实裁判调用、汇总分上的置信区间以及任何需要联网的检查，并在说明文档中明确交代。
 
 ## Full answer
 
-### The four evals
+### 四项评估各有侧重
 
-Each eval covers a dimension the others miss. Perplexity says whether the model fits the language at all. Exact match says whether it produces the gold string on short answers. Token F1 forgives paraphrase on open answers. The judge scores quality that string metrics cannot see. Each is a function from the model and a dataset to a result with the metric, the per example details and a name.
+每一项评估都覆盖了另外三项测不到的维度。困惑度衡量模型整体上是否符合语言分布。精确匹配检验短事实问答能否命中标准字符串。词元 F1 在开放回答中允许合理的同义改写。裁判模型则评价字符串指标看不出的回答质量。每个评估器都是一个从模型与数据集映射到结果对象的函数，返回指标值、逐样本明细以及评估名称。
 
-### The details a reviewer checks
+### 审阅者必查的实现细节
 
-- **Perplexity.** Sum the loss over real target positions, exclude pad targets from the denominator, shift the targets by one, divide once at the end.
-- **Normalization.** Lowercase, strip, collapse whitespace, drop trailing terminal punctuation when the sides differ only by it. Token F1 is one when both sides are empty and zero when only one is.
-- **Mock judge.** A 5 when the normalized strings match, a 4 at token F1 of at least 0.8, a 3 between 0.5 and 0.8, a 2 between 0.2 and 0.5, a 1 otherwise, with a one line rationale. It is not a judge. It fixes the interface so a real model is a one function swap.
+- **困惑度。** 仅在真实目标位置上累加损失，把填充目标从分母中剔除，目标序列右移一位对齐，最后只做一次总体除法。
+- **文本归一化。** 转小写、去除首尾空白、折叠连续空白符，当两侧仅差末尾句末标点时去掉该标点。两边皆为空时词元 F1 为一，只有一边为空时为零。
+- **模拟裁判。** 归一化字符串完全匹配给 5 分，词元 F1 至少达到 0.8 给 4 分，0.5 到 0.8 之间给 3 分，0.2 到 0.5 之间给 2 分，其余给 1 分，并附带一行理由说明。它并不是真正的裁判，其作用是固定接口契约，使日后接入真实模型只需替换一个函数。
 
-### The aggregate
+### 汇总分数的计算方式
 
-Normalize each eval into the unit range: perplexity as one over one plus the log of perplexity, exact match and F1 as they are, the judge divided by 5. The default weights are 0.2, 0.3, 0.3 and 0.2. Put them in a config and print them in the report, because the choice is a product decision, not a fact. Write the report with stable JSON keys and a table for the terminal.
+把每项评估结果归一化到单位区间：困惑度映射为「一除以一加困惑度的对数」，精确匹配和 F1 直接保持原值，裁判得分除以 5。默认权重依次为 0.2、0.3、0.3 和 0.2。把权重放进配置文件并在报告中印出，因为权重取舍属于产品决策，而不是客观事实。报告输出应同时提供键名稳定的 JSON 文件和终端可读的汇总表格。
 
-### The CI story
+### 接入 CI 后的完整方案
 
-When a network exists, swap the mock judge for a real one and calibrate it against at least 50 hand labeled cases, with a Spearman correlation of 0.7 or more, before its scores gate anything. Grow the suite to about 200 cases, compare two runs with Wilson and bootstrap intervals, block on a regression beyond 0.3 on any criterion, trigger on prompt and model paths, and upload the report as an artifact.
+一旦具备网络条件，就把模拟裁判替换为真实裁判，并在分值用于任何门禁之前，先在至少 50 条人工标注案例上完成校准，要求斯皮尔曼相关系数达到 0.7 以上。随后将测试集扩充到约 200 条用例，使用威尔逊区间和自助法区间对比两次运行，任意维度回退超过 0.3 即阻断合并，将触发条件绑定到提示词与模型路径改动，并将评估报告作为构建交付物上传留存。
 
-### What to leave out and why
+### 刻意略去的内容及原因
 
-The real judge, because there is no network and no human labels to calibrate it. Intervals on the aggregate, because the weights make it a product number; put intervals on the components. Contamination checks, because the training corpus is not provided. Say each omission in the readme.
+略去真实裁判，因为当前既无网络连接也没有用来校准它的人工标注数据。略去汇总总分上的置信区间，因为权重本身使总分成为产品口径数字，区间应当算在各个分项指标上。略去数据污染检查，因为题目并未提供训练语料。每一项省略都要在说明文档里写清楚。
 
 ## Follow-ups
 
-- **Level 3:** Why keep a mock judge in the deliverable at all? Expected: it fixes the interface and the aggregation path so the real judge is a one function swap, and it keeps the loop runnable offline.
-- **Level 3:** Why is the weighted mean a product decision? Expected: weights encode what the product values; the pipeline exposes them in config and reports every component so a reviewer can see what the aggregate hides.
-- **Level 4:** What is the first thing you add when a network appears? Expected: a real judge behind the same function, then a calibration run against hand labels before any of its scores gate anything.
+- **Level 3:** 既然离线跑不出真实裁判，为什么还要在交付物里保留模拟裁判？ Expected: 它能提前固定接口契约与聚合路径，日后只需替换一个函数就能接上真实裁判，同时保证整条流水线在离线状态下依然可运行。
+- **Level 3:** 为什么说加权均值本质上是一项产品决策？ Expected: 权重体现了产品更看重哪类能力；流水线把权重暴露在配置里并打印全部分项，就是为了让审阅者看清总分掩盖的取舍。
+- **Level 4:** 一旦环境恢复联网，你最先补充什么？ Expected: 在同一函数接口背后接入真实裁判模型，然后在人工标注集上跑通校准验证，未校准前绝不让裁判分数充当任何门禁。
 
 ## Wrong answers
 
-- "One accuracy number is the deliverable." A single metric never describes a model; the brief asks for several and for an explanation of the aggregate.
-- "Skip perplexity, it is not a task metric." It is the cheapest check that the model fits the language at all, and wrong accounting there is what a reviewer looks for.
-- "Hard code the weights." The weights are the product decision; expose them and print them next to the numbers.
+- "只交付一个总体准确率数字就行。" 单一指标永远无法刻画模型表现；题目明确要求提供多项指标并解释汇总方式。
+- "困惑度不是业务任务指标，可以直接跳过。" 它是检验模型是否具备基本语言拟合度的最廉价检查，而且审阅者往往专查这里的词元统计是否作假或算错。
+- "把权重直接硬编码进代码。" 权重代表产品取舍；必须外置配置并把实际权重直接印在报告数值旁边。
 
 ## Taught in
 
-The [eval pipeline capstone](../../../phases/19-capstone-projects/41-eval-pipeline/) builds the four evals and the aggregator, the [evaluation and testing lesson](../../../phases/11-llm-engineering/10-evaluation/) adds the CI gate, and the [LLM evaluation frameworks lesson](../../../phases/05-nlp-foundations-to-advanced/27-llm-evaluation-frameworks/) gives the judge calibration rules.
+综合项目 [评估流水线](../../../phases/19-capstone-projects/41-eval-pipeline/) 实现了四项评估与聚合器，课程 [评估与测试](../../../phases/11-llm-engineering/10-evaluation/) 补充了 CI 门禁机制，课程 [大语言模型评估框架](../../../phases/05-nlp-foundations-to-advanced/27-llm-evaluation-frameworks/) 给出了裁判校准规则。

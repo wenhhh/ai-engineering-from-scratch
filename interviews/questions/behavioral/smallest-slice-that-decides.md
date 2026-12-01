@@ -1,6 +1,6 @@
 ---
 id: smallest-slice-that-decides
-title: Define the first slice so it can change the decision
+title: 定义足以改变决策的首个最小切片
 card: behavioral
 kind: design
 level: 2
@@ -16,47 +16,47 @@ related: [behavioral/riskiest-assumption-first, behavioral/prototype-became-prod
 updated: 2026-11-03
 ---
 
-Your team agrees to ship a minimum viable version of a new assistant. Three proposals are on the table: a polished interface on synthetic data, a working data pipeline with no interface, and a read-only replay over ten real incidents. Which one do you argue for, and how do you justify the choice?
+你的团队同意为新智能助手交付一个最小可行版本。桌面上摆着三个方案：基于合成数据的精致交互界面、没有用户界面的完整数据流水线，以及基于十起真实事故的只读回放。你会支持哪一个，又如何论证你的选择？
 
 ## Short answer
 
-I argue for the replay over real incidents. Small is useful only when the slice proves something that matters, so I first write the required proof set from the highest-risk open assumptions and reject any candidate that does not cover it. The polished page over fake data and the pipeline without users each remove the exact uncertainty the team needs to test.
+我支持基于真实事故的只读回放方案。精简只有在切片能证明关键问题时才有意义，因此我会先从风险最高的未解假设出发列出必需证明集，并淘汰无法覆盖该集合的候选方案。基于假数据的精致界面与没有用户的数据流水线，恰好各自剔除了团队最需要验证的不确定性。
 
 ## Full answer
 
-### Vertical means evidence end to end
+### 纵向切片意味着端到端证据
 
-A useful slice crosses the minimum real workflow needed to observe an outcome. It can be narrow in users, data, duration and capability. It must not be narrow by cutting out the uncertainty under test. The replay across ten real incidents tests service identification and operator trust at once. A polished page over fake data may test comprehension but not data feasibility. A production auto-remediator would test everything at once with unacceptable consequence.
+一个有用的切片必须穿过观测真实结果所需的最小真实工作流。它可以在用户范围、数据量、持续时间和功能覆盖上尽量收窄，但绝不能靠砍掉待验证的核心不确定性来「变小」。基于十起真实事故的只读回放能够同时检验服务定位能力与运维信任度。基于假数据的精致页面或许能测界面理解度，却测不出数据可行性；而直接上生产的自动修复器则会一次性把所有风险推上台面，后果不可接受。
 
-### Required proof comes before scoring
+### 必需证明门禁先于打分排序
 
-I take the highest-risk open assumptions and turn them into a proof set. A candidate is eligible only if it covers that set. Among eligible candidates I compare outcome value, uncertainty reduced, effort, consequence and reversibility. The eligibility gate matters more than the arithmetic. A cheaper candidate that proves one required assumption stays ineligible even with a high score.
+我会把风险最高的未解假设转化为一份必需证明集。候选方案只有完整覆盖这套证明集才有资格入选。在符合资格的方案之间，我再比较结果价值、消减的不确定性、投入工作量、影响后果与可逆性。资格门禁远比加权算分重要。一个只能证明某一条必需假设的低成本方案，即便综合打分再高也仍然不合格。
 
-### False minimums I name in the room
+### 我会当场指出的五种伪最小方案
 
-- The interface-only minimum removes the data and operational uncertainty.
-- The infrastructure-only minimum proves possibility without user value.
-- The happy-path minimum omits the exception that creates most of the risk.
-- The demo minimum produces a persuasive artifact but no repeatable measurement.
-- The platform minimum builds reusable machinery before one workflow has earned it.
+- 仅界面最小化方案：剔除了真实数据与运维可用性的不确定性。
+- 仅基础设施最小化方案：只证明了技术可行，却证明不了用户价值。
+- 仅正常路径最小化方案：跳过了绝大多数风险所在的异常分支。
+- 演示型最小化方案：产出了颇具说服力的展示品，却没有任何可复现度量。
+- 平台型最小化方案：在单一工作流尚未被证明有价值前，就急着搭建通用复用底座。
 
-### The stop rule
+### 止损规则
 
-Before anyone builds, I write what happens if the slice fails: abandon the outcome, change the target user, test a different mechanism, collect better evidence, or narrow authority further. If every possible result leads to "keep building", the slice is not an experiment.
+在任何人动手开发之前，我都会写明切片失败后的应对路径：放弃该目标结果、更换目标用户、测试另一种机制、收集更高质量证据，或者进一步收窄权限。如果无论实验得出什么结果最终都会导向「继续开发」，那这个切片根本算不上实验。
 
 ## Follow-ups
 
-- **Level 2:** The replay fails. Name two valid next moves. Expected: change the target user or situation, or test a different mechanism; both were written in the stop rule before the build.
-- **Level 2:** Why does a replay beat a live pilot here? Expected: it produces reversible evidence about trust and identification without exposing real users to a system nobody has measured.
-- **Level 3:** A reusable component would speed up all three proposals. When does it get built? Expected: after the slice has produced decisive evidence; building platform machinery first is the platform minimum.
-- **Level 3:** How do you keep the replay from becoming a demo? Expected: a repeatable measurement with a threshold decided in advance, not a persuasive walkthrough.
+- **Level 2:** 假设回放实验失败了，请说出两个合规的下一步动作。 Expected: 更换目标用户或适用场景，或者改测另一种机制；这两项都在动手前就写进了止损规则里。
+- **Level 2:** 为什么在这里离线回放胜过直接上线真实试点？ Expected: 它能以可逆的方式产出关于信任度与定位准确性的证据，同时避免把真实用户暴露在未经度量的系统风险下。
+- **Level 3:** 某个可复用组件能同时加速这三个方案，它应该在什么时候开发？ Expected: 在首个切片已经产出决定性证据之后；在此之前抢先搭建平台基础设施，属于典型的平台型伪最小方案。
+- **Level 3:** 如何防止回放实验退化成一场纯演示？ Expected: 建立带有事先定好阈值的可复现度量方法，而不是只做一场具有说服力的流程走查。
 
 ## Wrong answers
 
-- "The smallest build is the one with the fewest features." Smallness is measured by the evidence gained, not by the feature count.
-- "Build the interface first so stakeholders can see progress." A persuasive artifact without a measurement is the demo minimum.
-- "If the slice fails we iterate." Without a written stop rule, every result leads to more building and nothing was tested.
+- "功能数量最少的就是最小交付版本。" 切片的「小」是用换取到的验证证据来衡量的，而不是数功能个数。
+- "先把界面做出来，让利益相关方能看到进展。" 没有度量支撑的说服力展示品，正是典型的演示型伪最小方案。
+- "要是这个切片失败了，我们就继续迭代优化。" 如果没有白纸黑字的止损规则，任何实验结果都会变成继续砸钱开发，等同于什么都没测。
 
 ## Taught in
 
-The [smallest slice lesson](../../../phases/14-agent-engineering/50-choose-the-smallest-testable-slice/) gives the required proof gate, the false minimums and the stop rule.
+课程 [选择最小可测试切片](../../../phases/14-agent-engineering/50-choose-the-smallest-testable-slice/) 给出了必需证明门禁、五种伪最小方案与止损规则。

@@ -1,6 +1,6 @@
 ---
 id: split-that-only-looks-parallel
-title: Decide whether to split work across parallel workers
+title: 判断是否应当将工作拆给并行执行者
 card: behavioral
 kind: tradeoff
 level: 3
@@ -16,56 +16,56 @@ related: [behavioral/plan-you-would-reject, behavioral/agent-decides-alone]
 updated: 2026-11-03
 ---
 
-Your manager wants a feature finished faster and suggests that you run two coding agents, or two engineers, in parallel on it. Tell me about a time you had to make that call. How did you decide, and what did you put in place before anyone started?
+你的经理希望加快某个功能的交付速度，建议你同时派出两个编程智能体或两位工程师并行推进。请讲一次你必须做出这个判断的经历：你当时是如何决策的，在大家动手前又落实了哪些前置约束？
 
 ## Short answer
 
-I delegate only when the work is really independent: two investigations that answer different unknowns, two implementations with disjoint files and contracts, a reviewer who only reads, or a slow external check that runs while local work continues. When the parts need the same files, the same open decision or the same mutable environment, I keep them serial, because a parallel split then converts one clear task into a coordination problem. Before anyone starts, each unit gets a goal, an owner, exclusive write paths, dependencies, a proof and a handoff.
+我只在工作确实彼此独立时才做并行委派：例如互不干扰的调研分别解答不同未知项、改动互不重叠文件与契约的两个实现、只读不改的审查者，或可在本地开发推进时同步等待的慢速外部检查。一旦子任务需要触碰同一批文件、依赖同一个未决设计，或共用同一个可变环境，我就会保持串行，因为强行并行只会把一件清晰的任务变成棘手的协调难题。在任何人开工前，每个工作单元都必须写明目标、唯一负责人、独占写入路径、前置依赖、证明方式和交接清单。
 
 ## Full answer
 
-### The parallelism test
+### 并行性检验标准
 
-More available workers is not a reason. The split is justified when at least one of these holds:
+「手头有空闲人手」不是拆分的理由。只有满足以下至少一条时，并行拆分才成立：
 
-- two investigations can answer different unknowns on their own;
-- two implementations own disjoint files and contracts;
-- a reviewer can inspect a finished artifact without changing it;
-- a slow external check can run while local work continues.
+- 两项调研各自独立解答不同的未知问题；
+- 两项实现拥有完全不相交的文件集与接口契约；
+- 审查者只查看已完成交付物，不修改任何内容；
+- 耗时的外部检查可以在本地其余工作推进期间同步运行。
 
-### A work unit is a contract
+### 工作单元就是契约
 
-"Handle the backend" is not a unit. "Implement the duplicate check in one named file and prove it with the focused account test" is. Each unit records the goal, one accountable owner, exclusive paths, completed units it waits for, the exact evidence it returns, and a handoff with the files changed, the decisions made and the remaining risk.
+「负责后端部分」不算有效工作单元。「在指定单文件中实现重复校验，并用聚焦账户测试证明其通过」才是。每个单元都必须记录目标、一名可追责的负责人、独占修改路径、需等待的已完成前置单元、必须返回的精确证据，以及包含已改文件、已做决策和剩余风险的交接说明。
 
-### Three layers of isolation
+### 三层隔离机制
 
-1. Filesystem: separate worktrees or sandboxes stop accidental shared edits.
-2. Ownership: the contract stops two workers from editing the same path on purpose.
-3. State: separate logs and outputs stop one worker from overwriting another's evidence.
+1. 文件系统层：使用独立工作树或沙箱，阻止意外的共享编辑冲突。
+2. 所有权层：通过任务契约禁止两名执行者刻意修改同一路径。
+3. 运行状态层：使用独立的日志与输出目录，防止一个执行者覆盖另一个执行者的证明证据。
 
-Filesystem isolation does not solve ownership. Two clean worktrees can still produce two conflicting designs. The merge contract has to settle shared interfaces before work begins.
+文件系统隔离解决不了所有权冲突。两棵干净的工作树照样可能写出两套互相打架的设计方案。共享接口必须在开工前由合并契约事先拍板。
 
-### What the integrator does
+### 集成者的职责
 
-The integrator confirms each handoff matches its scope, reads the proof output rather than the summary, combines changes in dependency order, runs the full cross-unit gate, rejects hidden scope growth, and records conflicts as new decisions instead of silent edits. If integration means rewriting most of a worker's result, the split was wrong.
+集成者核查每份交接是否守住了范围边界，直接审阅证明输出而非只听总结汇报，按依赖顺序合并改动，运行完整的跨单元验证门禁，拒收暗中膨胀的范围外改动，并把新出现的冲突记录为明确决策而非私下静默修改。如果集成意味着要把某个执行者的大部分产出重写一遍，那就说明当初拆分错了。
 
-### The call I made
+### 我当时做出的取舍
 
-The time this mattered most, the two halves looked independent but both needed the same response type to change. I ran one short unit to fix that contract first, then let the two implementations run in parallel against it. The serial step was shorter than the merge conflict it prevented.
+那次最关键的决定是：表面上看两半工作各自独立，但实际上它们都需要修改同一个响应体类型。我先跑了一个短小的串行单元把那份接口契约固定下来，然后再让两项实现并行对齐这份契约推进。那一点串行耗时，远远小于它帮我们省下的合并冲突代价。
 
 ## Follow-ups
 
-- **Level 3:** A docs unit asks to own the whole application directory. What happens? Expected: the plan is blocked, because that parent path overlaps the paths of the implementation unit.
-- **Level 3:** A worker's dependency becomes invalid half way through. What is the rule? Expected: a written cancellation rule decided before the start, so the worker stops and returns a handoff instead of building on a dead contract.
-- **Level 4:** Where does the human stay in the loop when agents do the work? Expected: on choices that change public behavior, risk, authority or irreversible cost; agents own bounded investigation, implementation, verification and review.
-- **Level 4:** How do you know the decomposition was right after the fact? Expected: the integrator combined the handoffs without rewriting them, and the final changed-file set matched the union of the unit contracts.
+- **Level 3:** 文档单元要求独占整个应用根目录，会发生什么？ Expected: 该计划会被阻塞，因为这个父目录路径与实现单元的独占路径发生了重叠。
+- **Level 3:** 某位执行者进行到一半时，它依赖的前置契约突然作废了，规则是什么？ Expected: 开工前就写明取消规则，让执行者立即停手并提交当前交接记录，而不是继续在失效契约上叠加开发。
+- **Level 4:** 当智能体承担具体执行时，人类应当留在决策环的哪些位置？ Expected: 留在改变对外行为、风险姿态、权限授予或不可逆成本的决策点；智能体则负责有界调研、实现、验证与审查。
+- **Level 4:** 事后如何判断当时的任务拆分是否合理？ Expected: 集成者无需重写产出就能顺利合入全部交接，且最终变更文件集合恰好等于各单元契约路径的并集。
 
 ## Wrong answers
 
-- "Two agents are always faster than one." Parallel work saves wall time only when the pieces are independent; otherwise it raises the failure rate.
-- "Separate worktrees solve the conflicts." They prevent accidental shared edits, not two conflicting designs of one interface.
-- "The integrator fixes whatever does not fit." If most of a result must be rewritten at integration, the original split was the mistake.
+- "两个智能体一起干永远比一个快。" 只有各部分真正独立时并行才能缩短墙上时钟时间；否则只会推高失败率。
+- "每人分一个独立工作树就能解决冲突。" 工作树只能避免无意覆盖同一文件，挡不住针对同一接口的两套冲突设计。
+- "合不上的地方由集成者最后统一修平就行。" 如果集成阶段需要重写大半结果，根源在于最初的任务拆分本身就是错的。
 
 ## Taught in
 
-The [delegation lesson](../../../phases/14-agent-engineering/45-delegate-with-isolation/) gives the parallelism test, the unit contract and the isolation layers.
+课程 [带隔离的委派](../../../phases/14-agent-engineering/45-delegate-with-isolation/) 给出了并行性检验标准、工作单元契约与三层隔离机制。

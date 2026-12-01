@@ -1,6 +1,6 @@
 ---
 id: code-exec-sandbox-contract
-title: Score generated code without an exec in the eval process
+title: 不在评估主进程中执行 exec 来评测生成代码
 card: evaluation
 kind: design
 level: 3
@@ -16,59 +16,59 @@ related: [evaluation/two-pass-at-k-formulas]
 updated: 2026-11-03
 ---
 
-You must score generated code by running it. A teammate proposes a call to the interpreter's eval function inside the harness process with a try block around it. Design the execution contract instead, and say how a timeout, a crash and a denylist hit each appear in the result.
+你需要通过实际运行生成代码来打分。一位队友提议直接在评估运行框架主进程里套一个 try 代码块去调用解释器的 eval 函数。请改写设计一套执行契约，并说明超时、崩溃以及命中导入黑名单在结果中应如何体现。
 
 ## Short answer
 
-Run every candidate in a fresh interpreter subprocess with a wall clock timeout, an output cap and an import denylist, never in the harness process. The score is the fraction of assertions that pass. A timeout, a syntax error, an assertion failure and any other crash each map to a distinct exit reason, so a reviewer can tell a slow solution from a wrong one while the score for most of them is zero.
+绝不要在运行框架主进程中执行候选代码，而应将每段代码放进全新的解释器子进程中运行，并配上墙上时钟超时、输出上限和导入黑名单。最终得分为通过的断言占比。超时、语法错误、断言失败以及其他崩溃都会映射到各自的退出原因字段，这样尽管其中大多数的得分都是零，审阅者仍能分清代码究竟是跑得太慢还是逻辑写错了。
 
 ## Full answer
 
-### Why the subprocess
+### 为什么要起独立子进程
 
-An in process call cannot survive a generated infinite loop, and it cannot survive a generated call that deletes the file system. A fresh interpreter per candidate takes the code on standard input, writes a JSON envelope of per assertion results to standard output, and dies when it overruns. The harness keeps running.
+进程内直接调用根本扛不住生成出来的死循环，也拦不住顺手删掉文件系统的恶意或错误代码。为每个候选解拉起全新的解释器子进程：它从标准输入读取待测代码，将逐条断言结果的 JSON 信封写回标准输出，一旦越界立即终止。主评估运行框架得以安然继续。
 
-### The contract
+### 执行契约的五个步骤
 
-1. **Extract** the first fenced code block from the generation, with the same post process rule the task spec uses.
-2. **Build** a runner script around the code with the task's assertion strings.
-3. **Spawn** a new interpreter with a default budget of 3 seconds of wall clock, clamped between 0.1 and thirty seconds by the runner.
-4. **Cap** the output: the runner streams standard output and kills the child when the total passes 256 KB, recorded as an error with the detail output overflow.
-5. **Deny** dangerous imports by rewriting them to raise an import error: the operating system shell call, subprocess, socket, shutil, the request libraries, and the foreign function interface. The list is a backstop. The timeout and the cap are the load bearing controls.
+1. **提取代码：** 按任务规范约定的后处理规则，从模型生成文本中提取第一个围栏代码块。
+2. **拼装脚本：** 将提取的代码与该任务的断言字符串组装成执行脚本。
+3. **拉起子进程：** 启动全新解释器进程，默认墙上时钟预算为 3 秒，并由运行器钳制在 0.1 到三十秒之间。
+4. **限制输出：** 运行器流式读取标准输出，一旦总字节数超过 256 KB 立即强杀子进程，并记为错误且附带详情 `output overflow`。
+5. **拦截高危导入：** 通过重写导入机制让危险模块抛出导入错误，包括操作系统 shell 调用、子进程、套接字、文件工具 shutil、网络请求库以及外部函数接口。黑名单只是兜底防线，超时限制和输出上限才是真正承重的核心控制。
 
-### The result vocabulary
+### 结果退出词表
 
-| Exit reason | Meaning |
+| 退出原因 | 含义 |
 |---|---|
-| pass | every assertion passed |
-| assertion_fail | the code ran and at least one assertion failed |
-| syntax_error | the code did not import |
-| timeout | the wall clock expired |
-| error | any other crash, including a denylist hit and output overflow |
+| pass | 全部断言通过 |
+| assertion_fail | 代码成功运行，但至少一条断言失败 |
+| syntax_error | 代码连导入解析都未通过 |
+| timeout | 墙上时钟超时终止 |
+| error | 其他任何崩溃，包括命中黑名单与输出溢出 |
 
-The score stays a fraction: two of three assertions is 0.667. The exit reason is metadata, so the leaderboard layer can decide whether a timeout counts as zero or as missing data.
+得分始终保持为通过比例：三条断言过两条就是 0.667。退出原因作为元数据一并返回，从而让排行榜聚合层决定超时是按零分计入还是当作缺失数据处理。
 
-### What the smaller harness does
+### 轻量版运行框架的做法
 
-The smaller harness in the leaderboard lesson runs the prediction in a namespace with stripped builtins, and its test asserts that an import of the operating system module fails. It also caps the batch size for rate limits and pins the task files with a hash so a moved score can be traced to a moved task.
+排行榜课程里的轻量运行框架则是在剥离了内建函数的命名空间中执行预测代码，其单元测试专门验证导入操作系统模块会直接失败。同时它还会限制批次大小以应对速率限制，并用哈希值锁定任务文件，确保分数变动能够追溯到任务文件本身的改动。
 
-### What this is not
+### 这套方案的边界在哪里
 
-Not a sandbox for untrusted code from the open web, not a home for stateful tasks with files or network. Those need a container or a microVM.
+它既不是用来运行公网不可信代码的严密安全沙箱，也不适合需要读写文件或联网的有状态任务。那些场景必须动用容器或微虚拟机。
 
 ## Follow-ups
 
-- **Level 3:** Why is the denylist not the main control? Expected: determined code can escape any in process guard; the wall clock timeout and the output cap bound run time and output size whatever the code does. They do not bound memory or file writes, so production adds a read only file system and network isolation, or a container.
-- **Level 3:** A candidate prints inside an infinite loop. Which control fires? Expected: the output cap at 256 KB, recorded as an error with the detail output overflow; the timeout would fire later.
-- **Level 4:** How should the leaderboard treat timeouts, zero or missing? Expected: a documented choice; zero if slow code is wrong for the task, missing if you measure correctness alone, and the exit reason lets you report both.
-- **Level 4:** When do assertion strings stop being enough? Expected: when the eval should match production CI; replace them with real unit test files in a container and stop calling the strings tests.
+- **Level 3:** 为什么说导入黑名单不是最主要的控制手段？ Expected: 蓄意绕过的代码总有办法逃出进程内防护；而墙上时钟超时和输出上限无论代码内部怎么写，都能硬性封住运行时间与输出体积。它们管不住内存暴涨或文件写入，因此生产环境还会补上只读文件系统与网络隔离，或直接上容器。
+- **Level 3:** 候选代码在死循环里不停打印日志，哪道控制会先触发？ Expected: 会在 256 KB 处先触发输出上限，被记为错误并注明输出溢出；超时控制要到后面才会触发。
+- **Level 4:** 排行榜应该把超时算作零分还是缺失值？ Expected: 这是一项需要明确记录的设计抉择：如果运行太慢在业务上就算错，则计为零分；如果只考察逻辑正确性，则记为缺失值，而退出原因字段能让你把两种口径一并算清。
+- **Level 4:** 什么时候简单的断言字符串不再够用？ Expected: 当评估需要对齐生产环境 CI 门禁时；届时应换成容器内运行的真实单元测试文件，并停止把几行断言字符串称作完整测试。
 
 ## Wrong answers
 
-- "A try block around the call is a sandbox." It catches exceptions, not infinite loops, not file deletion, not memory floods.
-- "The denylist makes it safe." It is a conservative backstop; the capstone states that it is not bulletproof.
-- "Score a timeout as a crash." Keep them distinct in the exit reason; the score can be zero for both, but the reason tells you whether to raise the budget.
+- "外面包一层 try 块就算沙箱了。" try 块只能捕获普通异常，挡不住死循环、删除文件或内存耗尽。
+- "有高危导入黑名单就足够安全了。" 黑名单只是一道保守的兜底线；综合项目明确说明过它并非无懈可击。
+- "把超时直接当成普通崩溃合并统计。" 退出原因里必须把两者分开；哪怕两者的分数都计为零，退出原因能告诉你是否该放宽时间预算。
 
 ## Taught in
 
-The [code exec metric capstone](../../../phases/19-capstone-projects/72-code-exec-metric/) gives the subprocess contract, the exit reasons and the limits, and the [language model evaluation harness capstone](../../../phases/19-capstone-projects/49-lm-eval-harness/) runs predictions in a stripped namespace and pins the task files.
+综合项目 [代码执行指标](../../../phases/19-capstone-projects/72-code-exec-metric/) 给出了子进程契约、退出原因词表与资源上限，综合项目 [语言模型评估运行框架](../../../phases/19-capstone-projects/49-lm-eval-harness/) 展示了在受限命名空间执行预测并哈希锁定任务文件的做法。

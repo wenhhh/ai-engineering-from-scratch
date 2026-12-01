@@ -1,6 +1,6 @@
 ---
 id: leave-work-resumable
-title: Leave work so that someone else can resume it
+title: 让工作处于他人随时可接续的状态
 card: behavioral
 kind: concept
 level: 1
@@ -16,44 +16,44 @@ related: [behavioral/plan-you-would-reject]
 updated: 2026-11-03
 ---
 
-Your session ends without warning in the middle of a multi-step change, and a colleague picks it up the next morning. What must they be able to find, and where?
+你在执行一项多步骤变更时会话突然中断，第二天早上由一位同事接着往下做。对方必须能从哪里找到哪些关键信息？
 
 ## Short answer
 
-They need to see which items are done, which proof ran for each one, which files changed, which dependencies are now unblocked, and what the next safe item is. That state lives next to the work, in the repository, as small items with explicit proof, not as checked boxes inside a chat.
+他们需要看清哪些任务项已经完成、每项运行过什么证明、改动了哪些文件、解除了哪些依赖阻塞，以及下一个安全可执行的任务项是什么。这些状态必须紧挨着工作本身保存在代码仓库里，体现为带有明确证明的小粒度任务项，而不是聊天记录里勾选的复选框。
 
 ## Full answer
 
-### Design for interruption
+### 为中断而设计
 
-Sessions end unexpectedly. A resumable plan has work items small enough that another person, or another agent, can determine the state of each one from the artifacts alone. The five things they must be able to read:
+会话随时可能意外终止。一份可接续的计划会把工作拆得足够小，使另一个人或另一个智能体仅凭仓库里的交付物就能判断每一项的真实状态。他们必须能读出以下五项信息：
 
-- which item is complete;
-- which proof ran and what it returned;
-- which artifacts changed;
-- which dependencies are now unblocked;
-- what the next safe item is.
+- 哪一个任务项已经完成；
+- 运行过什么证明以及返回结果如何；
+- 修改了哪些交付物或文件；
+- 哪些下游依赖已经解除阻塞；
+- 下一个安全可做的任务项是什么。
 
-### Why chat is the wrong place
+### 为什么聊天记录不是正确存放处
 
-A checked box in a conversation says that someone believed an item was done. It does not say which command proved it or which files it touched. The next person either trusts the box or redoes the work. A plan stored next to the code, with one identifier per item and the proof command written down, lets them verify instead of trust.
+对话里一个打勾的复选框只代表当时有人相信它做完了，并没有说明是哪条命令验证的，也没有列出触及了哪些文件。接手的人要么盲目轻信，要么被迫全部重做。如果把计划放在代码旁边，每个任务项都有唯一编号和写明的验证命令，接手者就能直接核验而不必猜测信任。
 
-### The habit
+### 养成工作习惯
 
-I stop at item boundaries when I can. When I cannot, the plan still shows the last proof that passed, so the resume point is the first item whose proof has not run.
+只要条件允许，我都会在任务项边界处收尾。即使无法在边界停下，计划里依然记录着最近一次通过的验证证明，因此恢复执行的起点就是第一项尚未运行证明的任务。
 
 ## Follow-ups
 
-- **Level 1:** Where do you keep the plan? Expected: in the repository next to the work, as the source of truth, with any rendering such as a Markdown view generated from it.
-- **Level 2:** An item is marked done but has no proof recorded. What does the colleague do? Expected: treat it as not done and run its proof; a box without proof is a belief.
-- **Level 2:** Why does item size matter for resumption? Expected: a small item either finished or did not; a large half-done item forces the next person to reconstruct where it stopped.
+- **Level 1:** 这份计划应该存放在哪里？ Expected: 作为单一事实来源存放在仓库中紧邻代码的位置，任何 Markdown 视图等展示形式都从它生成。
+- **Level 2:** 某项任务标为已完成，但没有任何证明记录，接手同事该怎么办？ Expected: 把它视作未完成并重新运行对应验证；没有证明支撑的勾选只是一种主观信念。
+- **Level 2:** 为什么任务项的粒度大小会影响可恢复性？ Expected: 足够小的任务项状态非完即未完；体积过大的半成品会迫使接手者费力还原当时究竟停在了哪一步。
 
 ## Wrong answers
 
-- "Write a summary message at the end of the session." The session can end before the summary; the state must exist as the work proceeds.
-- "The git log is enough." Commits show what changed, not which proof ran or which item is next.
-- "Only the person who started can finish it." That is the failure the plan should prevent.
+- "在会话结束时发一条总结消息就行。" 会话可能在发总结前就意外断开；状态必须在工作推进过程中实时落盘。
+- "直接看 git 提交日志就够了。" 提交记录只能反映改了什么，不能说明运行过哪些证明或下一步该做什么。
+- "只有一开始动手的人才能把它做完。" 这恰恰是可接续计划本该避免的系统失效。
 
 ## Taught in
 
-The [evidence-backed plan lesson](../../../phases/14-agent-engineering/44-plan-from-evidence/) covers designing a plan for interruption and storing it next to the work.
+课程 [基于证据制定计划](../../../phases/14-agent-engineering/44-plan-from-evidence/) 讲解了如何为中断设计计划并将其紧邻代码存放。

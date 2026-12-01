@@ -1,6 +1,6 @@
 ---
 id: two-users-two-workflows
-title: Two users describe two different workflows
+title: 两位用户描述了两条不同的工作流
 card: behavioral
 kind: tradeoff
 level: 2
@@ -16,52 +16,52 @@ related: [behavioral/evidence-ladder-for-workflows]
 updated: 2026-11-03
 ---
 
-Two senior analysts on the same team show you how they triage a flagged transaction. Their steps differ in order, in the tools they open, and in who they ask before they act. Your deadline allows one workflow in the first version. What do you do with the disagreement?
+同一团队的两位资深分析师向你演示他们如何分诊一笔可疑交易。两人的步骤顺序不同、打开的工具不同，行动前请示的对象也不同。但你的工期只够在第一版里支持一条工作流。你会如何处理这种分歧？
 
 ## Short answer
 
-I keep both variants separate until I know why they differ. The difference can come from different roles, different risk levels, a legacy process next to a current one, a difference in expertise, or a real policy disagreement, and each of those leads to a different product. An averaged workflow can describe nobody, so the first version targets one variant on purpose and names the other as a known gap.
+在弄清楚两人做法为什么不同之前，我会把两条变体分开保留。差异可能源于角色职责不同、风险等级不同、新旧流程并存、专业熟练度差异，或是真实的策略分歧，而每一种原因都会导向不同的产品设计。把两种做法强行折中平均可能谁的真实工作都不符合，因此第一版会有意识地选定其中一条变体作为目标，并把另一条明确记为已知缺口。
 
 ## Full answer
 
-### Why not average
+### 为什么不能取平均合并
 
-Two people can perform different workflows for good reasons. Merging their steps into one path produces a sequence that neither of them follows. The assistant then fails at the first handoff or exception, which is where these features fail most.
+两个人执行不同流程往往各有正当理由。把他们的步骤硬揉成一条标准路径，只会造出一条谁都不会按它工作的序列。随后智能助手就会在第一次交接或异常分支上失效，而这正是此类功能最容易翻车的地方。
 
-### What the difference can mean
+### 差异背后可能意味着什么
 
-| Cause | What it tells the build |
+| 差异原因 | 对构建方案的启示 |
 |---|---|
-| Different roles | Two user types, maybe two outcome frames |
-| Different risk levels | The branch is a feature, not noise |
-| Legacy and current process | One variant may be retiring; confirm with the owner |
-| Expertise difference | The expert path may be the target and the other the training gap |
-| Policy disagreement | A human decision is needed before any build |
+| 角色不同 | 对应两类用户，可能需要两份结果框架 |
+| 风险等级不同 | 这个分支是必需功能，不是噪声 |
+| 新旧流程并存 | 其中一条变体可能即将退役；向流程负责人确认 |
+| 经验熟练度差异 | 资深路径可能是目标标杆，另一条暴露了培训缺口 |
+| 策略理解分歧 | 在任何开发动工前必须由人类负责人拍板 |
 
-### How I resolve it
+### 我如何处理并收敛
 
-1. Record both variants as ordered steps with evidence and the rung of that evidence.
-2. Find where the branch begins and which authority boundary each variant crosses.
-3. Ask the owner of the process which cause applies; if it is a policy disagreement, that decision goes to a human and the build waits for it.
-4. Pick one variant for the first slice by risk and frequency, and write the other as a non-goal with the reason.
+1. 将两条变体分别记录为有序步骤，每步附上证据及其所处的证据阶梯层级。
+2. 找出分叉从哪一步开始，以及各自跨越了哪条权限边界。
+3. 向流程负责人确认属于上述哪种原因；如果是策略分歧，该决定必须交由人类拍板，开发先行等待。
+4. 依据风险和发生频率挑选第一切片要服务的变体，并把另一条附带理由写进非目标列表。
 
-### Where the exception hides
+### 异常路径往往藏在多出来的那一步里
 
-Often one analyst's "extra" step is the exception path the other analyst has stopped noticing. I ask for a real case where the normal path failed before I call a step optional.
+很多时候，一位分析师看似「多余」的那一步，恰恰是另一位分析师已经习以为常而漏掉的异常处理路径。在把某一步标为可选之前，我会先索要一个正常路径失败时的真实案例。
 
 ## Follow-ups
 
-- **Level 2:** One analyst asks a supervisor before acting and the other does not. What is that step? Expected: an authority boundary; the build must respect it, and the two variants may differ in risk level or role.
-- **Level 2:** You can only ship one path. How do you choose? Expected: by the risk and the frequency of each variant, with the other recorded as a named gap, not by averaging.
-- **Level 3:** The owner says both are fine. What do you record? Expected: that the policy allows both, with the evidence, so the assistant does not force one on everybody.
-- **Level 3:** How do you keep the second variant from disappearing from the plan? Expected: write it as a non-goal with its reason and a review point, so it stays visible as a decision instead of an omission.
+- **Level 2:** 一位分析师行动前会请示主管，另一位则不会。这属于什么步骤？ Expected: 一道权限边界；系统设计必须尊重它，同时这也提示两条变体可能对应不同的风险等级或角色权限。
+- **Level 2:** 工期只允许先交付一条路径，你怎么选？ Expected: 根据每条变体的风险严重性与发生频率来选择，并把未选中的那条记为明确缺口，绝不取折中平均。
+- **Level 3:** 如果流程负责人表示两种做法都允许，你该记录什么？ Expected: 记录策略确实允许这两种变体并附上依据，避免系统把其中某一种强制套在所有人头上。
+- **Level 3:** 如何防止第二条变体从后续计划里悄悄消失？ Expected: 把它连同原因和复审节点一起写进非目标清单，使其作为一项显式决策留在视野里，而不是变成被遗忘的遗漏。
 
 ## Wrong answers
 
-- "Merge the two into one standard process." The averaged workflow may describe nobody and breaks at the handoff.
-- "Follow the more senior person." Seniority is not evidence; the cause of the difference decides.
-- "Treat the extra steps as optional and skip them." The extra step is often the exception path that carries most of the risk.
+- "把两种做法合并成一套统一标准流程。" 平均拼出来的流程可能根本不贴合任何人的真实作业，最终在交接点崩溃。
+- "直接照着资历更老那位分析师的步骤做。" 资历不等于证据；真正决定取舍的是产生差异的根本原因。
+- "把多出来的步骤当成可选项直接跳过。" 多出来的步骤往往就是承载了绝大部分风险的异常路径。
 
 ## Taught in
 
-The [workflow discovery lesson](../../../phases/14-agent-engineering/48-discover-the-real-workflow/) explains why disagreement must not be averaged away and lists the causes behind variants.
+课程 [发掘真实工作流](../../../phases/14-agent-engineering/48-discover-the-real-workflow/) 解释了为何绝不能用平均法抹平分歧，并列出了工作流变体背后的常见成因。
