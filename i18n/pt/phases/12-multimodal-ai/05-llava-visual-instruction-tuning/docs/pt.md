@@ -1,178 +1,179 @@
-# LLaVA e sintonização de instruções visuais
+# LLaVA 与视觉指令微调(LLaVA e sintonização de instruções visuais)
 
-> LLaVA (abril de 2023) é a arquitetura multimodal mais copiada do planeta. Substituiu o Q-Former do BLIP-2 com um MLP de 2 camadas, substituiu a atenção cruzada fechada do Flamingo com concatenamento de token ingênuo e treinou em 158k viradas de instrução visual geradas pelo GPT-4 a partir de legendas apenas de texto. Qualquer praticante que construiu um VLM entre 2023 e 2026 construiu alguma variante do LLaVA. LLaVA-1.5 adicionou AnyRes. A resolução do LVA-NEXT aumentou. LLaVA-OneVision imagem unificada, multi-imagem e vídeo em uma receita. Esta lição lê a receita, implementa o projetor e explica por que "o mais simples venceu".
+> LLaVA(4 de abril de 2023) é a mais duplicada estrutura multimodelo em todo o mundo. Utilizou duas camadas de MLP para substituir o BLIP-2 em Q-Former, usando simples palavras para substituir o Flamingo por um controle de intervalo de atenção, e usou GPT-4 em um treino de dados de 158k rotas de instruções de visão gerado em texto puro.
 
 **Type:** Build
-**Languages:** Python (stdlib, projector + instruction-template builder)
-**Prerequisites:** Phase 12 · 02 (CLIP), Phase 11 (LLM Engineering — instruction tuning)
-**Time:** ~180 minutes
+**Languages:** Python, TypeScript（标准库，投影器 + 指令模板构建器）
+**Prerequisites:** 阶段 12 · 02（CLIP）、阶段 11（LLM 工程，LLM Engineering：指令微调）
+**Time:** ~180 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Construa um projetor MLP de 2 camadas que mapeie as incorporações de parches ViT (dim 1024) para a dim de incorporação de um LLM (dim 4096).
-- Caminhe pela receita de duas etapas do LLaVA: (1) alinhamento do projeto em pares de legendas 558k, (2) sintonização de instruções visuais em viradas geradas por GPT-4 de 158k.
-- Construa um prompt em formato LLaVA com o marcador de lugar da imagem, o prompt do sistema e as viradas de usuário/assistente.
-- Explique por que a comunidade mudou-se de Q-Former para MLP apesar da vitória do orçamento de token do Q-Former.
+- 构建两层多层感知机(MLP)投影机,将 ViT 图像块嵌入(1024 维)映射到LLM 嵌入维度(4096 维)。
+- 理 LLaVA 两阶段方案:(1) em 558k 描述对上对齐投影机;(2) em 158k 轮数据 GPT-4 生成进行视觉指令微调) 视觉指令微调) 视觉指令调整) 视觉指令微调
+- 构构包含图像词元占位符、系统提示词和用户/assistente轮次的 LLaVA 形式提示词──
+- 解释为何尽管Q-Former 在词元预算上占优,社区仍从Q-Former 转向MLP──
 
-## O problema
+## 问题(O problema)
 
-O Q-Former do BLIP-2 (Lessão 12.03) comprime uma imagem para 32 tokens. Limpo, eficiente, bom para benchmarks. Mas tem dois problemas.
+Q-Former (BIP-2) (第 12.03 课) vai comprimir imagens para 32 个词元―― estrutura clara、 eficiência alta、基准表现好, mas há duas questões――
 
-Primeiro, o Q-Former é treinável, mas sua perda não é a tarefa final. A primeira fase treina ITC+ITM+ITG. A segunda fase treina perda de LM. As consultas aprendem alguma representação intermediária que o LLM então tem que decodificar.
+Primeiro, Q-Former pode ser treinado, mas sua perda não é a tarefa final.
 
-Em segundo lugar, o Q-Former toma 188 milhões de parâmetros, e na escala de 2023 da LLaVA você teve que co-desenhá-lo com o seu LLM alvo. Mudança o LLM, retrain o Q-Former. Mudança o codificador de visão, retrain. Cada combinação foi um projeto de P&D separado.
+Em segundo lugar, Q-Former  necessita de 188M paramontes; na escala de 2023 do LLaVA, deve estar em conformidade com o objetivo LLM 协同设计;; mudança LLM, deve ser re-treinado Q-Former; mudança de visual editor, também deve ser re-treinado;; cada conjunto são projetos de pesquisa e desenvolvimento individuais;;
 
-A resposta LLaVA foi embaraçosa em sua simplicidade: pegue os 576 tokens de parche do ViT, cada um através de um MLP de 2 camadas (`1024 → 4096 → 4096`Não há gargalos, não há estágio 1 de pré-treino em objetivos estranhos, apenas treine o MLP em uma perda direta de LM.
+LLaVA's Answer Simple is Surprising: Get ViT's 576 个图像块词元,让每个经过两层 MLP(`1024 → 4096 → 4096`), re-envio total de 576 个入 LLM 输入序列──没有瓶,没有针对特殊目标的阶段 1 预训,只使用直接的LM 损失训练MLP──
 
-A segunda visão da LLaVA: usar GPT-4 (apenas texto) para gerar dados de instrução. Alimentar GPT-4 a legenda COCO e dados de caixa de limites para uma imagem, pedir que produzam conversas, descrições e perguntas de raciocínio complexas. 158k instrução-resposta gira gratuitamente.
+O segundo ponto de vista da LLaVA é o de usar dados de instruções de produção em texto puro GPT-4  O quadro de dados de entrada em GPT-4, requer a sua geração de diálogo, descrição e raciocínio complexo  O acesso gratuito a 158 mil instruções  Responde aos dados, sem marcas artificiais 
 
-O resultado: um VLM que correu em 8 A100s por um dia, venceu Flamingo no MMMU, e enviou um ponto de controle aberto que a comunidade poderia estender.
+O resultado foi um lançamento de 8 A100 em um dia, derrotando o VLM do Flamingo no MMMU, e entregando um ponto de verificação aberto para a comunidade expandível. Até o final de 2023, já havia sido criado mais de 50 unidades.
 
-## O conceito
+## 概念(O conceito)
 
-### A arquitetura
+### 架构(A arquitetura)
 
-LLaVA-1.5 em 13B:
-- Encoder de visão: CLIP ViT-L/14 @ 336 (congelado durante a fase 1, opcionalmente descongelado na fase 2).
-- Projector: MLP de 2 camadas com ativação GELU, `1024 → 4096 → 4096`- Não .
-- LLM: Vicuna-13B (mais tarde Llama-3.1-8B).
+LLaVA-1.5 de dimensão 7B:
+- 视觉编码器:CLIP ViT-L/14 @ 336(阶段 1 结,阶段 2 可选解)
+- 投影器(Projector): adoção de GELU 激活的两层 MLP,`1024 → 4096 → 4096`- Não.
+- LLM:Vicuna-7B v1.5(13B 变体使用Vicuna-13B;后来的分支转向Llama-3.1-8B)
 
-Passe para a frente uma imagem + texto de solicitação:
+图像 + 文本提示词的前向传播:
 
 ```
-img -> ViT -> 576 patches of dim 1024
-patches -> MLP -> 576 tokens of dim 4096
-prompt: system + "<image>" placeholder + user question
-replace <image> token with the 576 projected tokens
-feed the full sequence to the LLM
-decode response
+img -> ViT -> 576 个 1024 维图像块
+patches -> MLP -> 576 个 4096 维词元
+prompt: system + "<image>" 占位符 + 用户问题
+用 576 个投影后的词元替换 <image> 词元
+将完整序列输入 LLM
+解码响应
 ```
 
-A imagem ocupa 576 tokens do contexto LLM. No contexto de 2048, isso deixa 1472 tokens para o texto. No contexto de 32k, é um erro de arredondamento.
+图像占据 LLM 上下文的 576 个词元──上下文为 2048 时,留给文本 1472 个词元; 上下文为 32k 时,这一点占用几乎可以忽视──
 
-### Fase 1: Alineação do projector
+### 阶段 1:投影器对齐(Étape 1: alinhamento do projector)
 
-Freeze ViT. Freeze LLM. Treinar apenas a MLP de 2 camadas. Dataset: 558k pares de imagem-caption (LAION-CC-SBU). Loss: modelagem de linguagem na legenda, condicionada aos tokens de imagem projetados.
+结 ViT,结 LLM, 结, 训练两层 MLP──数据集是558k 个图像描述对LAION-CC-SBU)──损失在投影后的图像词元条件下,对描述进行语言建模──
 
-Em uma única época no lote 128 isso é feito em algumas horas. O projetor aprende a mapear o espaço ViT para o espaço LLM.
+O volume é de 128 ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ 
 
-### Fase 2: sintonização das instruções visuais
+### 阶段 2:视觉指令微调(Éfase 2: sintonização de instruções visuais)
 
-Desbloquear o projector (ainda treinável). Desbloquear o LLM (geralmente totalmente, às vezes LoRA). Treinar em 158k viradas de instrução visual.
+解投影器 (still可训练) ――解 LLM (通常全量,有时使用LoRA) 』 (Use 158k 轮视觉指令数据训练) 』
 
-Os dados de instrução são o truque.
-1. Tome uma imagem do COCO.
-2. Extrair a descrição do texto (5 legendas humanas + lista de caixa de limite).
-3. Enviar para o GPT-4 com três modelos de solicitação:
-   - Conversa: "Generar um diálogo entre um usuário e um assistente sobre esta imagem".
-   - Descrição detalhada: "Dá uma descrição rica e detalhada da imagem".
-   - Raciocínio complexo: "Pergunte uma pergunta que exige raciocínio sobre a imagem, e depois responda-a".
-4. Parse a saída do GPT-4 em pares (instrução, resposta).
+ в в указание данные──Liu 等人 através do seguinte modo gerado:
+1. - Não, não.
+2. 提取文本描述(5 条人工描述 + 边界框列表) 』
+3. Usar três dicas para GPT-4:
+   - Para:  gerar uma sessão de diálogo entre usuário e assistente em torno desta imagem.
+   - 详细描述:对图像做丰富、详细的描述──
+   - 复杂推理: apresentar uma questão que precisa ser analisada em relação à imagem, e depois responder a ela.
+4. 将 GPT-4 输出解析为(指令、回答) 对。
 
-Nada disso toca diretamente à imagem  apenas a descrição do texto. GPT-4 alucina conteúdo de imagem plausível. Um pouco de ruído, mas funcionou: 158k voltas foi suficiente para desbloquear o diálogo.
+O processo não é diretamente relacionado com imagens, apenas usando a descrição do texto.
 
-### Por que a comunidade copiou isto
+### Por que a comunidade copiou este esquema?
 
-- Não há perdas específicas para a fase 1, perdas de LM ao longo.
-- O projector treina em horas, não dias.
-- O LLM pode ser trocado (LLaVA-Llama2, LLaVA-Mistral, LLaVA-Llama3) apenas reestruturando o projetor.
-- O pipeline de dados de instrução visual utiliza o GPT-4 e é barato para regenerar para um novo domínio.
+- 无需调节阶段 1 Perda especial, uso total de LM 损失──
+- O treino do projector só leva algumas horas, não dias.
+- Só preciso re-treinar o projector, vamos poder substituir o LLM (((LLaVA-Llama2、LLaVA-Mistral、LLaVA-Llama3)
+- 视觉指令数据流水线 GPT-4, para novos domínios reproduzir dados custo baixo.
 
-### LLaVA-1.5 e LLaVA-NeXT
+### LLaVA-1.5 Com LLaVA-NeXT
 
-LLaVA-1.5 (outubro de 2023) acrescentou:
-- Dados académicos (VQA, OKVQA, RefCOCO) misturados para a sintonização das instruções.
-- Melhor sistema de urgência.
-- 2048 → 32k contexto.
+LLaVA-1.5(2023 年 10 月) 新增:
+- O que é um "computador de dados" de um computador?
+- Melhor sistema de sugestões.
+- Usou duas camadas MLP 投影器 substituir o primeiro plano único lineal, e usou 336px de CLIP ViT-L/14(576 个词元) substituir 224px(256 个词元) ―― treinamento sequência de longo prazo ainda manter para 2048 个词元。
+- 论文中的一种网格切分高清(HD)变体, mais tarde lançado por LLaVA-NeXT 作为 AnyRes 推出──
 
-LLaVA-NeXT ( janeiro de 2024) acrescentou:
-- AnyRes: dividir imagens de alta resolução em uma grade de 2x2 ou 1x3 de 336x336 culturas, mais uma miniatura global de baixa resolução. Cada cultura se torna 576 tokens; total de cerca de 2880 tokens visuais por imagem.
-- Melhor mistura de dados de instrução com ShareGPT4V (captions GPT-4V de alta qualidade).
-- Mestrado em Direito Jurídico de base mais forte (Mistral-7B, Yi-34B).
+LLaVA-NEXT(2024 年 1 月) 新增:
+- AnyRes: vai cortar imagens de alta resolução em 336x336  cortar blocos compostos por 2x2 ou 1x3 网格, mais uma vez um 张全局低分辨率缩略图.
+- 混合 ShareGPT4V(高质量 GPT-4V 描述) 的更好指令数据──
+- 更强基础 LLM(Mistral-7B、Yi-34B)
 
 ### LLaVA-OneVision
 
-A lição 12.08 abrange OneVision em profundidade. versão curta: o mesmo projetor, mas treinado com um currículo que abrange uma imagem única, várias imagens e vídeo em um modelo com orçamento compartilhado de tokens visuais.
+Seção 12.08 课将深入讨论 OneVision──简而言之,它使用相同投影机,但通过课程训练课程) 让单个模型覆盖单图、多图和视频,共享视觉词元预算──
 
-### A comparação com o Q-Former
+### Comparar com Q-Former
 
-| | Q-Former (BLIP-2) | MLP (LLaVA) |
+| | Q-Former（BLIP-2） | MLP（LLaVA） |
 |---|---|---|
-| Visual tokens per image | 32 | 576 (base) or 2880 (AnyRes) |
-| Trainable params | 188M + LM | 40M + LM |
-| Stage 1 loss | ITC+ITM+ITG | LM only |
-| LLM drop-in | Requires retrain | Swap with minimal retrain |
-| Multi-image | Awkward | Natural (concat) |
-| Video | Awkward | Natural (per-frame concat) |
-| Token budget | Small | Large |
+| 每张图像的视觉词元 | 32 | 576（基础）或约 2880（AnyRes，2x2 网格） |
+| 可训练参数 | 188M + LM | ~22M（7B）+ LM |
+| 阶段 1 损失 | ITC+ITM+ITG | 仅 LM |
+| LLM 替换 | 需要重新训练 | 最少量重新训练即可替换 |
+| 多图像 | 不便 | 自然支持（拼接） |
+| 视频 | 不便 | 自然支持（逐帧拼接） |
+| 词元预算 | 小 | 大 |
 
-O MLP ganha na simplicidade e flexibilidade de tokens. Q-Former ganha no orçamento de tokens. No final de 2023, o orçamento de tokens não era mais a restrição obrigatória (contextos LLM cresceram para 32k-128k +) e a simplicidade dominou.
+MLP 胜在简单和词元灵活性,Q-Former 胜在词元预算── até o final de 2023, o orçamento dos termos já não é mais um grande fator.
 
-### O formato de solicitação
+### 提示词格式 (o formato de prompt)
 
 ```
-A chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions. USER: <image> Describe this image in detail. ASSISTANT: The image shows ...
+一个好奇的人类与人工智能助手之间的对话。助手会对人类的问题给出有帮助、详细且礼貌的回答。USER: <image> 详细描述这张图像。ASSISTANT: 图像展示了……
 ```
 
-`<image>`O Tokenizer vê uma sequência ligeiramente mais longa do que foi treinado, mas o LLM lida com a nova entrada porque a etapa 1 ensinou a.
+`<image>`É o que significa que o sistema de ensino superior pode ser substituído por 576 palavras de visão.
 
-### Economia de parâmetros
+### 参数经济性 (economia de parâmetros)
 
-LLaVA-1.5-7B:
-- CLIP ViT-L/14 @ 336: 303M (estadião congelada 1, muitas vezes des congelada, etapa 2).
-- Projector (2x linear): ~ 22M de treino.
-- Llama-7B: 7B.
-- Total: 7,3 B parâmetros. Treinável durante a fase 2: projector completo 7B + 22M.
+LLaVA-1.5-7B 参数明细:
+- CLIP ViT-L/14 @ 336:303M(阶段 1 结,阶段 2 常解)
+- 投影器(2 个线性层): cerca de 22M 可训练参数──
+- Llama-7B:7B:
+- 总计:7.3B 参数──阶段 2 可训练部分:完整 7B + 22M 投影器──
 
-O custo de treinamento para a etapa 2: ~ 20 horas em 8xA100. Este é o número chave  um dia, um nó, reprodutivel.
+阶段 2 训练成本:8xA100 上约 20 小时──这是关键数字:一天、一个节点、可复现──这是LLaVA 广泛传播的原因──
 
 ```figure
 mm-llava-projector
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-`code/main.py`Implementos:
+`code/main.py`实现:
 
-1. O projeto MLP de 2 camadas (dim 16 → 32 → 32 para escala de brinquedo) em Python puro.
-2. O canal de construção de sistemas de controlo: sistema de controlo de controlo + `<image>`substituído por N tokens projetados + turno de usuário + colocação de geração assistente.
-3. Um visualizer para o que o bloco visual de 576 tokens parece no contexto de LLM (percentagem de 2k / 32k / 128k contexto consumido).
+1. Pure Python 两层 MLP 投影器(玩具规模维度为 16 → 32 → 32)。
+2. 提示词构建流水线:系统提示词 + 将 `<image>`替换为 N 个投影词元 + 用户轮次 + 助手生成占位符──
+3. 可视化 576 词元视觉块在LLM 上下文中的占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-llava-vibes-eval.md`. Tendo em conta um ponto de controlo da família LLaVA, ele opera uma suite de vibrações de 10 pulsos (3 subtítulos, 3 VQA, 2 raciocínios, 2 recusa) e informa um cartão de pontuação legível ao ser humano.
+本课交付 `outputs/skill-llava-vibes-eval.md` dado LLaVA Family Checkpoint, ele executa contém 10 条提示词的直观评估 (Vibes-eval) 条描述 (三条描述) 条 VQA、2条推理、2条拒绝,并报告便于人类阅读的评分表── não é um teste de基准, mas sim uma prova de que o projetor está bem ligado ao LLM 烟雾测试 (Smoke test) ⋅
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Calcule o número de parâmetros treinaveis para o projeto MLP de 2 camadas em `1024 → 4096 → 4096`Com GELU e Bias, que fracção de LLaVA-13B representa?
+1. 计算 `1024 → 4096 → 4096` 2 Layer MLP  Projector                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    
 
-2. Construir um aviso de LLaVA para um caso de "recusar"  a imagem contém um indivíduo privado. Escrever a resposta esperada do assistente. Por que o LLaVA deve recusar este tiro zero e que dados de treinamento seriam necessários para reforçar a recusa?
+2.  Construir um  rejeitar  cenário de LLaVA 提示词:图像包含私人个体──写出预期助手回答──为什么LLaVA 应在零样本情况下拒绝,又需要什么训练数据强化这种拒绝?
 
-3. Leia a seção AnyRes do blog LLaVA-NeXT. Calcule a contagem de tokens visuais para uma imagem de 1344x672 em AnyRes. Compare com 576 tokens base em 336x336.
+3. 阅读 LLaVA-NeXT 博客的 AnyRes 部分──计算 1344x672 图像在 AnyRes 下的视觉词元数,与 336x336 时的基础 576 词元比较──
 
-4. O projeto LLaVA estágio 1 é treinado com perda de LM em legendas. O que acontece se você saltar a etapa 1 e passar diretamente para a etapa 2 (ajuste de instruções visuais)? Cite a ablação Prismatic VLMs (arXiv:2402.07865) para a resposta.
+4. LLaVA 阶段 1 投影器使用描述上的 LM 损失训练──如果跳过阶段 1,直接进入阶段 2(视觉指令微调),会怎样?引用Prismatic VLMs 消融实验(arXiv:2402.07865)
 
-5. LLaVA-Instruct-150k usa GPT-4 com legendas COCO para gerar instruções. Para um novo domínio (radiografias médicas, imagens de satélite), descreva o pipeline de dados em quatro etapas para gerar instruções de domínio. O que pode dar errado em cada etapa?
+5. LLaVA-Instruir-150k usando GPT-4 e COCO  descrição de instruções de geração.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|----------------|------------------------|
-| Projector | "MLP bridge" | 2-layer MLP with GELU mapping ViT dim to LLM dim |
-| Image token | "<image> placeholder" | Prompt marker replaced by N projected visual tokens before inference |
-| Visual instruction tuning | "LLaVA stage 2" | Training on GPT-4-generated (image, instruction, response) triplets |
-| Stage 1 alignment | "Projector pretraining" | Freeze ViT and LLM, train projector with LM loss on captions |
-| AnyRes | "Multi-crop tiling" | Split high-res image into a tile grid and concatenate each tile's visual tokens |
-| LLaVA-Instruct | "GPT-4-generated" | 158k instruction-response pairs synthesized from COCO captions + GPT-4 |
-| Vision encoder freeze | "Backbone locked" | CLIP weights do not update in stage 1, sometimes not in stage 2 either |
-| ShareGPT4V | "Better captions" | 1M dense captions generated by GPT-4V, used for higher-quality alignment |
-| VQA | "Visual question answering" | Task of answering a free-form question about an image |
-| Prismatic VLMs | "Design-space paper" | Karamcheti 2024 ablation systematically testing projector and data choices |
+| 投影器（Projector） | “MLP 桥接器” | 采用 GELU 的两层 MLP，将 ViT 维度映射为 LLM 维度 |
+| 图像词元（Image token） | “<image> 占位符” | 推理前被 N 个投影视觉词元替换的提示词标记 |
+| 视觉指令微调（Visual instruction tuning） | “LLaVA 阶段 2” | 使用 GPT-4 生成的（图像、指令、回答）三元组训练 |
+| 阶段 1 对齐（Stage 1 alignment） | “投影器预训练” | 冻结 ViT 和 LLM，使用描述上的 LM 损失训练投影器 |
+| AnyRes | “多裁剪分块” | 将高分辨率图像切成瓦片网格，并拼接每块的视觉词元 |
+| LLaVA-Instruct | “GPT-4 生成” | 使用 COCO 描述 + GPT-4 合成的 158k 个指令—回答对 |
+| 视觉编码器冻结（Vision encoder freeze） | “锁定骨干网络” | CLIP 权重在阶段 1 不更新，有时阶段 2 也不更新 |
+| ShareGPT4V | “更好的描述” | GPT-4V 生成的 1M 条密集描述，用于更高质量对齐 |
+| 视觉问答（VQA） | “Visual question answering” | 回答关于图像的自由形式问题的任务 |
+| Prismatic VLMs | “设计空间论文” | Karamcheti 2024 年的消融实验，系统测试投影器和数据选择 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Liu et al. — Visual Instruction Tuning (arXiv:2304.08485)](https://arxiv.org/abs/2304.08485)O papel LLaVA.
-- [Liu et al. — Improved Baselines with Visual Instruction Tuning (arXiv:2310.03744)](https://arxiv.org/abs/2310.03744) LLaVA-1.5.
-- [Chen et al. — ShareGPT4V (arXiv:2311.12793)](https://arxiv.org/abs/2311.12793) conjunto de dados de legendas densas.
-- [Karamcheti et al. — Prismatic VLMs (arXiv:2402.07865)](https://arxiv.org/abs/2402.07865) Ablações de design-espaço.
-- [Li et al. — LLaVA-OneVision (arXiv:2408.03326)](https://arxiv.org/abs/2408.03326) Unificado de imagem única, multi-imagem, vídeo.
+- [Liu 等人：《视觉指令微调（Visual Instruction Tuning）》（arXiv:2304.08485）](https://arxiv.org/abs/2304.08485)O que é que é que é?
+- [Liu 等人：《通过视觉指令微调改进基线（Improved Baselines with Visual Instruction Tuning）》（arXiv:2310.03744）](https://arxiv.org/abs/2310.03744):LLaVA-1.5
+- [Chen 等人：ShareGPT4V（arXiv:2311.12793）](https://arxiv.org/abs/2311.12793):密集描述数据集──
+- [Karamcheti 等人：Prismatic VLMs（arXiv:2402.07865）](https://arxiv.org/abs/2402.07865)O design espaço é o que é o design espaço.
+- [Li 等人：LLaVA-OneVision（arXiv:2408.03326）](https://arxiv.org/abs/2408.03326)O que é que é o que é?

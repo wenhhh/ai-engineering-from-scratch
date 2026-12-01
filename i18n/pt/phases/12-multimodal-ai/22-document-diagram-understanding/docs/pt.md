@@ -1,175 +1,175 @@
-# Compreensão do documento e do diagrama
+# 文档与图示理解(Conhecimento de documentos e diagramas)
 
-> Os documentos não são fotos. Um PDF, documento científico, faturamento ou formulário manuscrito tem um layout, tabelas, diagramas, notas de rodapé, cabeçalhos e estrutura semântica que a compreensão de imagens simples não pode capturar. A pilha pré-VLM era um pipeline: Tesseract OCR + LayoutLMv3 + heurísticas de extracção de tabela. A onda VLM substituiu os modelos sem OCR  Donut (2022), Nougat (2023), DocLLM (2023)  que emitem marcas estruturadas diretamente. Em 2026, a fronteira é apenas "alimentar a imagem da página para Claude Opus 4.7 em 2576px nativo", e a saída de marcação estruturada vem gratuitamente. Esta lição lê o arco de três eras da IA de documentos.
+> 文档不是照片──PDF、科学论文、发票或手写表单单具有布局、表格、图示、脚注、页眉和语义结构,普通图像理解无法捕获这些内容──视觉语言模型(VLM) 之前的技术是流水线:Tesseract 光学字符识别(OCR) + LayoutLMv3 + 表格提取启发式规则──VLM 潮流直接输出结构化标签的免它:Donut(2022) 、Nougat(2023) 、DocLLM(2023) ⋅ Até 2026 ano, a prática da frente é que 将页面图像以 2576px 原生分辨率输入 Claude Opus 4.7,解构标签随之而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而而.
 
 **Type:** Build
-**Languages:** Python (stdlib, layout-aware document parser skeleton)
-**Prerequisites:** Phase 12 · 05 (LLaVA), Phase 5 (NLP)
-**Time:** ~180 minutes
+**Languages:** Python（标准库，布局感知文档解析器骨架）, TypeScript
+**Prerequisites:** 阶段 12 · 05（LLaVA），阶段 5（自然语言处理）
+**Time:** ~180 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Explique as três eras da IA de documentos: OCR pipeline, OCR-free, VLM-native.
-- Descreva os três fluxos de entrada do LayoutLMv3: texto, layout (bbox), patches de imagem, com mascaragem unificada.
-- Compare Donut (livre de OCR, imagem → marcação), Nougat (papel científico → LaTeX), DocLLM (generativo de layout), PaliGemma 2 (nativo VLM).
-- Escolha um modelo de documento para uma nova tarefa (facturas, trabalhos científicos, formulários manuscritos, recibos chineses).
+- 解释文档 AI's三个时代:OCR 流水线、免OCR、VLM 原生──
+- 描述 LayoutLMv3 的三种输入流:文本、布局(边界框)、图像块,以及统一掩码──
+- Compare Donut(免 OCR,图像 → 标记)、Nougat(科学论文 → LaTeX)、DocLLM(布局感知生成式)、PaliGemma 2(VLM 原生)。
+- Para novos trabalhos (en: 发票,科学论文,手写表单,中文收据)
 
-## O problema
+## 问题(O problema)
 
-"Entender este PDF" é enganosamente difícil.
+ Entender este PDF é mais difícil do que parecer.
 
-- Conteúdo de texto (90% do sinal).
-- Layout (títulos, notas de rodapé, barras laterais, formato de duas colunas).
-- Tablas (linhas, colunas, células combinadas).
-- Figuras e diagramas.
-- Anotativas manuscritas.
-- Fontes e tipografia (título vs corpo).
+- 文本内容(90% 的信号)
+- 布局(页眉、脚注、侧、双格式)
+- 表格(行、列、合并单元格)
+- 图片与图片──
+- Escrevi-o em vários números.
+- 字体与排版 (字体与排版)
 
-O OCR bruto descarta o texto e perde o resto. Um sistema que se importa com as faturas precisa saber "Total: $1.245" veio da parte inferior à direita, não de uma nota de rodapé.
+O OCR original apenas exporta texto, perde o resto de informações.
 
-## O conceito
+## 概念(O conceito)
 
-### Era 1  OCR (antes de 2021)
+### 时代 1:OCR 流水线,2021 年前(Era 1  OCR pipeline (antes de 2021))
 
-A pilha clássica:
+经典技术:
 
-1. PDF → imagem por página.
-2. O Tesseract (ou OCR comercial) extrai texto com caixas de limite por palavra.
-3. O analisador de layout identifica blocos (título, tabela, parágrafo).
-4. Reconhecedor de estrutura de tabela paralisa tabelas.
-5. Regras de domínio + campos de extração de regex.
+1. PDF → Cada página de imagens
+2. Tesseract (ou OCR comercial) 提取文本及逐词边界框
+3. 布局分析器识别块 (Bloco de análise)
+4. 表格 结构识别器解析表格──
+5. 领域规则 + 正则表达式提取字段──
 
-Funciona para texto impresso limpo. Fugas na escrita, digitalização distorcida, tabelas complexas, scripts não-inglês.
+ Aplicação para textos impressos claros                                                                                                                                                                                                                                                         
 
-### TrOCR (2021)
+### TrOCR(2021)
 
-TrOCR (Li et al., arXiv:2109.10282) substituiu o clássico CNN-CTC da Tesseract por um transformador encoder-decoder treinado em imagens de texto sintéticas + reais.
+TrOCR(Li 等人,arXiv:2109.10282) Usado em síntese com imagens de texto real treinado em transformador codificador-descodificador, substituindo Tesseract 经典的卷积神经网络与连接时序分类(CNN-CTC) estrutura。 em escrita manual e em várias línguas textbook 上明确胜出──仍然流水线;;先检测器,再 TrOCR,再布局), mas os passos de OCR foram significativamente melhorados。
 
-### Era 2  Livre de OCR (2022-2023)
+### 时代 2:免 OCR,2022-2023 年(Era 2  OCR-free (2022-2023))
 
-Os primeiros modelos sem OCR disseram: "Salte a detecção inteiramente, mapeie os pixels de imagem para a saída estruturada diretamente".
+Primeiro grupo de modelos de OCR propôs: totalmente saltar de inspecção, diretamente mapear imagens de imagens para o resultado estruturado.
 
-Donut (Kim et al., arXiv:2111.15664):
-- Transformador de codificador-decodificador, codificador é Swin-B.
-- A saída é JSON para compreensão de formulários, marcação para resumo ou qualquer esquema específico de tarefa.
-- Sem OCR, sem layout, sem detecção.
+Não é o que eu quero dizer.
+- 编码器-解码器变换器,编码器为Swin-B──
+- 表单理解输出 JSON,摘要输出 Markdown,也可输出任何任务专属模式──
+- Não há OCR, não há análise, não há teste.
 
-Nougat (Blecher et al., arXiv:2308.13418):
-- Formada especificamente em artigos científicos.
-- A saída é LaTeX / markdown.
-- Manuseia equações, layout de colunas múltiplas, figuras.
-- O modelo que cada arXiv-parser chama.
+Não é o que se passa?
+- 专门在科学论文上训练──
+- 输出 LaTeX / Marcação
+- 处理公式、多布局、图片──
+- Cada arXiv 解析器都会调用模型──
 
-São especialistas, não generalistas. O donut num artigo científico falha; o nougat numa fatura falha.
+Estes são modelos especiais, não modelos gerais.
 
-### LayoutLMv3 (2022)
+### LayoutLMv3(2022)
 
-Uma faixa diferente. LayoutLMv3 (Huang et al., arXiv:2204.08387) mantém OCR mas adiciona compreensão de layout:
+É outra linha. O layout é o seguinte:
 
-- Três fluxos de entrada: tokens de texto OCR, caixas de limite 2D por token, parches de imagem.
-- Objectivo de formação mascarada em todas as três modalidades (texto mascarado, parches mascarados, layout mascarado).
-- A seguir: classificação, extração de entidades, tabela QA.
+- 三种输入流:OCR 文本词元、逐词元二维边界框、图像块──
+- Para três modalidades de uso combinado de esconde-se o objetivo de treinamento:
+- A primeira é a primeira, que é a primeira.
 
-LayoutLMv3 é o auge da compreensão de documentos baseados em OCR. Forte em formulários e faturas. Requer OCR upstream. Melhor precisão pré-VLM em referências padronizadas de documentos.
+LayoutLMv3 é baseado em OCR de arquivo compreensão 峰──擅长表单和发票──需要上游 OCR──在标准化文档基准上获得VLM出现前最佳准确率──
 
-### DocLLM (2023)
+### DocLLM(2023)
 
-DocLLM (Wang et al., arXiv:2401.00908) é o irmão gerador do LayoutLM. Gera respostas de forma livre condicionadas a tokens de layout. Melhor para QA em documentos; ainda depende da entrada de OCR.
+DocLLM(Wang 等人,arXiv:2401.00908, emitiu em 23 de dezembro de 2023, portanto, o número é de LayoutLM (LayoutLM) é um formato de produção próximo de:
 
-### Era 3  VLM-nativo (2024+)
+### 时代 3:VLM 原生,2024 年起(Era 3  VLM-nativo (2024+))
 
-2024 VLMs tornou-se bom o suficiente para substituir o gasoduto inteiramente.
+Em 2024, o VLM  já está suficientemente bom, capaz de substituir completamente o fluxo de água  vai inserir imagens de página completa em alta resolução no VLM, apresentar questões, obter respostas
 
-- LLaVA- NEXT 336-tile AnyRes funciona para pequenos documentos.
-- Qwen2.5VL de resolução dinâmica lida com 2048+ pixels nativo.
-- Claude Opus 4.7 suporta documentos de 2576px.
-- PaliGemma 2 (abril de 2025) treina especificamente para documentos + escrita à mão.
+- LLaVA-NeXT 336 分块任意分辨率 (任意分辨率)
+- Qwen2.5-VL 动态分辨率原生处理 2048+ 像素。
+- Claude Opus 4.7 支持 2576px 文档。
+- PaliGemma 2(2024 年 12 月) é uma série de treinamentos de escrita e escrita em língua inglesa.
 
-A lacuna entre o VLM-nativo e o OCR-pipeline foi rapidamente encerrada.
+A diferença entre o VLM original e o OCR 流水线 rapidamente diminuiu. Até 2026, o VLM original está vencendo nos seguintes aspectos:
 
-- Texto de cena (escrito à mão + impresso, scripts mistos).
-- Tablas complexas com células fundidas.
-- Equações matemáticas incorporadas no texto.
-- Figuras com anotações de texto.
+- 场景文字(手写 + 印刷,混合文字系统)。
+- 带合并单元格的复杂表格──
+- 嵌入文中数学公式──
+- 带文本标注的图片──
 
-Os gasodutos OCR continuam a ganhar:
+O OCR 流水线 ainda está em:
 
-- Cargas de trabalho de escaneamento puro em escala maciça onde a latência por página importa.
-- Confiabilidade do gasoduto (falhas deterministas versus alucinações VLM).
-- Ambientes regulamentados que exigem uma saída de OCR auditável.
+- Grande quantidade de trabalho de limpeza, por página atrasada é importante.
+- 流水线可靠性 (contabilidade de falhas de segurança)
+-  requisitos auditiveis OCR  saída de ambiente de supervisão
 
-### A fronteira Claude 4.7 / GPT-5
+### Claude 4.7 / GPT-5 前沿 ((A fronteira Claude 4.7 / GPT-5)
 
-Com entrada nativa de 2576 pixels, os VLMs de fronteira documentam a compreensão com precisão quase humana.
+Em 2576 像素原生输入下,前沿 VLM 文档理解准确率接近人类──2026 早期基准数字:
 
-- DocVQA: Claude 4.7 ~ 95,1, PaliGemma 2 ~ 88,4, Nougat ~ 77,3, Layout em tubulaçãoLMv3 ~ 83.
-- ChartQA: Claude 4.7 ~ 92,2, GPT-4V ~ 78.
-- VisualMRC: Claude 4.7 ~ 94.
+- DocVQA:Claude 4.7 约95.1,PaliGemma 2 约88.4,Nougat 约77.3,流水线 LayoutLMv3 约83──
+- ChartQA:Cláude 4.7 约 92.2,GPT-4V 约 78──
+- VisualMRC:Claude 4.7 约 94。
 
-O espaço entre os modelos fechados é principalmente de resolução e escala LLM base. Os modelos abertos em 7B estão alguns pontos atrás, mas conseguem alcançar.
+A diferença entre o modelo de origem fechada e o modelo de linguagem baseada na sua resolução é muito grande.
 
-### Equações matemáticas e saída de LaTeX
+### Matemática e resultados de LaTeX)
 
-Os trabalhos científicos precisam de exata saída de LaTeX para equações. Nougat foi treinado sobre isso. VLMs treinados com metas LaTeX (Qwen2.5-VL-Math, derivados de Nougat) produzem LaTeX utilizável. Sem treinamento explícito LaTeX, VLMs produzem transcrições legíveis, mas imprecisas.
+O estudo científico precisa de fórmulas precisas para o LaTeX 输出──Nougat para este efeito recebeu treinamento.
 
-Para os canais de papel científico em 2026: cadeia Nougat no PDF, depois um VLM em páginas complicadas.
+对于2026年的科学论文流水线:先用Nougat 处理 PDF,再用VLM 处理难页──
 
-### Escrita à mão
+### Handwriting (Escrita à mão)
 
-Ainda é a sub-tarefa mais difícil. A impressão mista + escrita à mão (notificações de médicos, formulários preenchidos) é onde os canais de OCR ainda superam os VLM em custo.
+Esta é a mais difícil sub-tarefa. Em impressão e escrita manual, o custo da OCR 流水线 ainda é superior ao VLM.
 
-### 2026 receita
+### 2026 年配方(2026 receita)
 
-Para um novo projecto de IA documental:
+ para novos projetos de IA:
 
-- Faturas impressas em escala: LayoutLMv3 + regras, custo-eficiente.
-- Documentos mistos (científicos + manuscritos + formulários): nativos do VLM (PaliGemma 2 ou Qwen2.5-VL).
-- Ingestão completa do arXiv: Nougat para matemática, VLM para números.
-- Regulatório: OCR pipeline + VLM validador para verificação cruzada.
+- Masselha de imprensa em grande escala:LayoutLMv3 + 规则, custo-eficácia alta
+- 混合文档(科学 + 手写 + 表单):VLM 原生(PaliGemma 2 或 Qwen2.5-VL) 』
+- 完整 arXiv 摄取:Nougat 处理数学,VLM 处理图片──
+- 监管场景: OCR 流水线 + VLM 验证器进行交叉核对──
 
 ```figure
 mm-doc-layout
 ```
 
-## Usá-lo
+## 动手使用(Use It)
 
 `code/main.py`- Não .
 
-- Um tokenizer de brinquedo consciente de layout: dado (texto, bbox) pares, produz a entrada de estilo LayoutLMv3.
-- Um gerador de esquema de tarefa de estilo Donut: modelo JSON para formulários.
-- Uma comparação de orçamentos de tokens por página em toda a pipeline OCR, Donut, Nougat e VLM-native.
+- 简化的布局感知分词器:给定(文本、边界框) 对,生成 LayoutLMv3 风格输入。
+- Donut 风格任务模式生成器:表单的 JSON 模板──
+- Comparar OCR 流水线、Donut、Nougat 和 VLM original
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-document-ai-stack-picker.md`- Tendo em conta um projecto de IA de documentos (domínio, escala, qualidade, regulamentação), escolha entre o pipeline de OCR, o especialista livre de OCR e o VLM nativo.
+本课产 出 `outputs/skill-document-ai-stack-picker.md` fornecer documentos sobre os projetos de IA (sede, dimensão, qualidade, supervisão), entre o modelo de OCR e o modelo de VLM
 
-## Exercícios
+## 练习(Exercícios)
 
-1. O teu projeto é de 10 milhões de faturas por dia.
+1. 项目每天处理10M 张发票―― qual técnica 能在不损失准确率的情况下最小化每页成本?
 
-2. Por que o layoutLMv3 supera os CLIP-VLMs puros no formulário QA mas tem um desempenho inferior no texto de cena?
+2. Por que o layoutLMv3 é melhor em um simples questionário do que o CLIP VLM, mas é mais fraco no cenário?
 
-3. Propõe um caso de teste onde a saída nativa VLM vence o Nougat na fidelidade LaTeX, e um caso em que o Nougat ganha.
+3. Nougat 生成 LaTeX── propôs um teste de VLM original de saída em LaTeX, bem como um caso de Nougat 胜出的──
 
-4. Leia o artigo PaliGemma 2 (Google, 2024). Qual foi a adição chave de dados de treinamento que levantou a precisão do documento versus PaliGemma 1?
+4. 阅读 PaliGemma 2 论文(Google,2024) ―― Comparado com PaliGemma 1, quais dados de treinamento-chave foram adicionados para melhorar a precisão dos documentos?
 
-5. Desenhar um híbrido regulatório seguro: OCR como principal, VLM como secundário de verificação cruzada. Como resolver desentendimentos?
+5. 设计满足监管要求的混合方案:OCR 流水线为主,VLM 为辅进行交叉核对.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| OCR pipeline | "Tesseract-style" | Stage-wise stack: detect -> OCR -> layout -> rules; deterministic, fragile |
-| OCR-free | "Donut-style" | Image-to-output transformer that skips explicit OCR; single model |
-| Layout-aware | "LayoutLM" | Input includes per-token bbox coordinates; unified masking across modalities |
-| VLM-native | "Frontier VLM" | Feed page image directly to Claude/GPT/Qwen VLM at high resolution; no pipeline |
-| DocVQA | "Doc benchmark" | Document VQA standard; most-cited score |
-| Markup output | "LaTeX / MD" | Structured output format instead of free-form text; enables downstream automation |
+| OCR 流水线（OCR pipeline） | “Tesseract 风格” | 分阶段技术栈：检测 -> OCR -> 布局 -> 规则；确定性强，但脆弱 |
+| 免 OCR（OCR-free） | “Donut 风格” | 跳过显式 OCR、直接从图像到输出的单个变换器模型 |
+| 布局感知（Layout-aware） | “LayoutLM” | 输入包含逐词元边界框坐标；跨模态统一掩码 |
+| VLM 原生（VLM-native） | “前沿 VLM” | 直接将高分辨率页面图像输入 Claude/GPT/Qwen VLM；无流水线 |
+| DocVQA | “文档基准” | 文档视觉问答标准；被引用最多的分数 |
+| 标记输出（Markup output） | “LaTeX / MD” | 用结构化输出格式替代自由文本，使下游自动化成为可能 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Li et al. — TrOCR (arXiv:2109.10282)](https://arxiv.org/abs/2109.10282)
-- [Blecher et al. — Nougat (arXiv:2308.13418)](https://arxiv.org/abs/2308.13418)
-- [Huang et al. — LayoutLMv3 (arXiv:2204.08387)](https://arxiv.org/abs/2204.08387)
-- [Kim et al. — Donut (arXiv:2111.15664)](https://arxiv.org/abs/2111.15664)
-- [Wang et al. — DocLLM (arXiv:2401.00908)](https://arxiv.org/abs/2401.00908)
+- [Li 等人：TrOCR（arXiv:2109.10282）](https://arxiv.org/abs/2109.10282)
+- [Blecher 等人：Nougat（arXiv:2308.13418）](https://arxiv.org/abs/2308.13418)
+- [Huang 等人：LayoutLMv3（arXiv:2204.08387）](https://arxiv.org/abs/2204.08387)
+- [Kim 等人：Donut（arXiv:2111.15664）](https://arxiv.org/abs/2111.15664)
+- [Wang 等人：DocLLM（arXiv:2401.00908）](https://arxiv.org/abs/2401.00908)

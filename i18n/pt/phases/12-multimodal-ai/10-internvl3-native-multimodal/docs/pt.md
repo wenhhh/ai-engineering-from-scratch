@@ -1,141 +1,141 @@
-# InternVL3: Pré-treinamento Multimodal Nativo
+# InternVL3:原生多模态预训练(InternVL3: Pré-treinamento Multimodal Nativo)
 
-> Todos os VLM abertos antes do InternVL3 seguiram a mesma receita de três passos: pegue num texto LLM treinado em trilhões de tokens de texto, aperte um codificador de visão, e depois ajuste as costuras. O texto LLM gastou todo o seu orçamento pré-treino em texto puro e não entende nativamente os tokens visuais. Quando adicionar a visão post-hoc, o LLM tem que reaprender a relacionar a entrada visual ao seu raciocínio do texto sem esquecer o texto. O InternVL3 (Zhu et al., abril 2025) rejeita a abordagem pós-hoc: uma corrida pré-treino, texto e multimodal interligados a partir do primeiro passo. O resultado coincide com o Gemini 2.5 Pro no MMMU-Pro com 78B params abertos. Esta lição diz o caso do pré-treino nativo e o que muda quando o fizer.
+> Antes do InternVL3, cada VLM aberto seguiu o mesmo esquema de três etapas: tirar um LLM de texto treinado em milhões de textos, conectar um codificador de vídeo, re-minimizar a parte de ligação. Essa prática é eficaz, mas gerará uma dívida de alinhamento: o LLM de texto já vai usar todo o orçamento de treinamento em texto puro, não entendeu o visual.
 
 **Type:** Learn
-**Languages:** Python (stdlib, training-corpus mixer)
-**Prerequisites:** Phase 12 · 05, Phase 12 · 07 (recipes)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript（标准库，训练语料混合器）
+**Prerequisites:** 阶段 12 · 05、阶段 12 · 07（方案）
+**Time:** ~120 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Explique por que o treinamento de VLM pós-hoc acumula dívidas de alinhamento, citando os três sintomas mensuráveis (oblitário catastrófico, deriva de resposta, inconsistência visual-texto).
-- Descreva a mistura de corpus pré-treino nativa do InternVL3 e porque a proporção de texto: interligado: subtítulos importa.
-- Compare o V2PE (codelagem de posição visual variável) com o M-RoPE do Qwen2-VL.
-- Nomear as optimizações de implantação do Router de Resolução Visual (ViR) e da Língua de Visão Desacoplada (DvD).
+- 解释事后 VLM 训练为何积累对齐债务,引用三种可测症状: catastrophe性遗忘、回答漂移、视觉文本不一致──
+- 描述 InternVL3 原生预训语料混合,以及文本: 交错: 描述比例的重要性──
+- Comparar a posição visual de Qwen2-VL com a M-RoPE.
+- Exposição: R.A.M.E.S.
 
-## O problema
+## 问题(O problema)
 
-O treinamento pós-hoc é o padrão. LLaVA, BLIP-2, Qwen-VL, Idefics  todos tomam um LLM já treinado (Llama, Vicuna, Qwen, Mistral) e adicionam visão.
+O processo de formação de VLM é um programa de formação em LVA, BLIP-2, Qwen-VL, Idefics, que recebem um LLM já treinado, Llama, Vicuna, Qwen, Mistral, re-apresentar a sua formação.
 
-1. Mestrado em LLM congelado + codificador de visão congelado + projetor treinável, treinado em pares de legendas para alinhar embutimentos.
-2. Descongelar o Mestrado em Direito e Formação em Dados de Instrução (LLaVA-Instruir, ShareGPT4V).
-3. Opcional, ajuste específico de tarefa.
+1. 结 LLM + 结视觉编码器 + 可训练投影机,在描述对上训练对齐嵌入的中文版
+2. 解 LLM,在指令数据(LLaVA-Instruct、ShareGPT4V) 上训练──
+3. A tarefa escolhida é determinada.
 
-Três sintomas da dívida de alinhamento aparecem:
+Três sintomas de dívida em geral:
 
-- O VLM pós-hoc esquece as habilidades apenas de texto, os resultados do GSM8K caem de 5 a 10 pontos, os resultados do Hellaswag caem, os agentes de texto puro regressam.
-- A resposta deriva. Pequenas frases da mesma pergunta visual obtêm respostas diferentes. O codificador de visão se conecta ao LLM com ligações mais fracas do que os próprios tokens do LLM.
-- Incoerência visual-textual. O VLM pode descrever uma imagem corretamente e, em seguida, responder a uma pergunta contradizendo sua própria descrição.
+- 灾难性遗忘 (Catastrophic forgetting) 事后 VLM 遗忘纯文体技能──GSM8K 分数下降 5-10 个百分点,Hellaswag 分数下降,纯文本智能体退化──
+- 回答漂移(Answer drift) ―― O mesmo problema visual alterar um pouco a linguagem, já obtido uma resposta diferente―
+- 视觉文本不一致 (Visual-text inconsistency)  VLM 能正确描述图像,随后回答问题却与自己的描述矛盾──视觉词元不像文本那样参与 LLM 内部一致性检查──
 
-Os sintomas são bem documentados. MM1.5 Secção 4 quantifica-los. As ablações da LLaVA-OneVision sugerem-lhes.
+Os sintomas são bem documentados. MM1.5 § 4 foi quantificado, LLaVA-OneVision 消融 também sugere.
 
-## O conceito
+## 概念(O conceito)
 
-### Pre-treino nativo multimodal
+### 原生多模态预训练(pré-treinamento multimodal nativo)
 
-O InternVL3 treina a partir do zero em um corpus que é nativo multimodal a partir do primeiro passo.
+InternVL3 Desde o zero, o material de treinamento desde o primeiro passo é o modo original.
 
-- 40% de dados apenas de texto (FineWeb, Proof-Pile-2, etc.)
-- 35% de dados de imagem-texto entrelaçados (OBELICS, estilo MMC4)
-- 20% de dados de captura de imagem em par
-- 5% de dados de vídeo-texto
+- 40% 纯文本数据(FineWeb、Proof-Pile-2 etc)
+- 35% 交错图文数据(OBELICS、MMC4 风格)
+- 20% 配对图像描述数据
+- 5% 视频文本数据
 
-Tokens de visão, tokens de texto e interações transmodais participam da mesma perda desde o primeiro passo do gradiente.
+视觉词元、文本词元和跨模态交互 从第一梯度步骤起就参与同损失──没有对齐预训练,没有投影机结阶段,也没有需要恢复的灾难性遗忘──
 
-O modelo base é uma fase única, seguindo-se a sintonia de instruções, mas o modelo base já entende os tokens visuais como cidadãos de primeira classe.
+O modelo base adota um treino de fase única, depois realiza instruções de modificação, mas o modelo base já vai ver o visual como um primeiro input e não pode entender.
 
-### V2PE (codificação de posição visual variável)
+### V2PE:可变视觉位置编码(V2PE (codificação de posição visual variável))
 
-O Qwen2-VL utiliza M-RoPE com alocação de eixo fixo. InternVL3 introduz V2PE: a codificação de posição varia por tipo de modalidade (texto, imagem, vídeo) com escalabilidade apropriada.
+Qwen2-VL de M-RoPE utiliza fixação de eixos. Introdução V2PE: posição codificada em termos de tipo de texto, imagem, vídeo) mudança, e tem um acréscimo de aprendizagem.
 
-- Tokens de texto obter posição 1D (index de texto).
-- Os parches de imagem obtêm posição 2D (linha, coluna).
-- Os quadros de vídeo obtêm posição 3D (tempo, linha, col).
+- 文本词元使用一维位置 (文本索引)
+- 图像块使用二维位置(行、列) 』
+- 视频使用三维位置(时间、行、列)
 
-Os três compartilham a mesma base de frequência RoPE, mas a alocação de dim oculta por banda é um parâmetro aprendido em vez de uma divisão fixa.
+Os três participantes compartilham o mesmo número base de frequência de RoPE, mas a distribuição de dimensões ocultas de cada segmento é um parâmetro apropriado, e não uma divisão fixa.
 
-A afirmação de ablação do V2PE: 1-2 pontos em benchmarks de vídeo sobre M-RoPE no mesmo cálculo.
+O V2PE é um vídeo com base em dados de vídeo, com um volume de vídeo igual ao M-RoPE.
 
-### Roteador de resolução visual (ViR)
+### 视觉分辨率路由器(Routeiro de resolução visual, ViR)
 
-Optimização de implantação. Nem todas as imagens precisam de codificação em resolução completa. Uma foto com um objeto em baixo detalhe desperdiça tokens quando codificada em 1280px nativo. ViR é um pequeno classificador que prevê a resolução mínima necessária para responder à pergunta, antes de codificar.
+Esta é uma implementação de otimização. Não todas as imagens precisam de codificação em resolução completa.
 
-O roteamento tem três níveis: baixa resolução (256 tokens), média (576), alta (2048+). Para 60% das consultas no tráfego de produção, baixa ou média é suficiente. Efeito líquido: 2-3x de transmissão em qualidade igual.
+路由分三档:低分辨率(256 词元) 中等(576) 、高分辨率(2048+) ・・・ 60% do volume de produção utilizou pesquisas de baixo ou médio nível já é suficiente。
 
-### Descopação de Língua de Visão (DvD)
+### 视觉语言解部署(Desployment Dissociated Vision-Language, DVD)
 
-Quando você serve um grande VLM, o codificador de visão é executado uma vez por imagem, mas o LLM é executado autoregressivamente para cada token de saída. Os dois componentes têm gargalos de engarrafamento diferentes (visão = largura de banda de memória da GPU para conv + atenção; LLM = cache KV).
+服务大型VLM 时,视觉编码器每张图像运行一次,LLM 则为每输出词元自归运行.
 
-Para um modelo de codificador 8B + 400M, DvD aproximadamente dobrar a capacidade de transmissão por nó versus co-localizado.
+Para o modelo de 8B + 400M, a capacidade de transmissão de um único ponto de DVD é aproximadamente duas vezes maior do que a de uma mesma instalação.
 
-### Qualidade de uma fase versus de várias fases
+### 单阶段与多阶段质量(Qualidade de fase única versus qualidade de várias fases)
 
-A principal referência de InternVL3 é: em 78B params, coincidem com o MMMU-Pro do Gemini 2.5 Pro. Em 38B, coincidem com o GPT-4o. Em 8B, liderem o ranking de 8B aberto. Tudo em uma receita de preparação de um único estágio + instrução-tune.
+InternVL3                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
 
-A hipótese de dívida de alinhamento é mensurável: o InternVL3-8B perde menos pontos de referência de texto (MMLU, GSM8K) do que o Qwen2.5-VL-7B por unidade de ganho de referência de visão.
+Para a hipoteca de dívida pode ser medida: por unidade de aumento de nível de visão, InternVL3-8B                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  
 
 ### InternVL3.5 e InternVL-U
 
-O InternVL3.5 (agosto 2025) amplia a receita. A mesma abordagem nativa, mais dados, mais parâmetros. Melhorias no MMMU são incrementais.
+InternVL3.5(2025 年 8 月) ampliar este esquema.
 
-O InternVL-U (2026) adiciona a saída de imagem de geração unificada  através de cabeças MMDiT no topo da mesma espinha dorsal. A "U" significa "Entendimento + geração", perseguindo modelos unificados de estilo Transfusão (Lessão 12.13).
+InternVL-U(2026) 加入统一生成:在同一骨干网络之上通过MMDiT 输出头生成图像──U代表理解 + 生成(U代表理解 + 生成) ,追求Transfusion 式统一模型(第 12.13 课)──同一原生预训骨干网络支持理解头与生成头──
 
-### Compensações de pré-formação nativa
+### Origins de pré-treinamento (em inglês)
 
-A formação pré-aprendizagem nativa não é gratuita:
+O treinamento de vida não é gratuito:
 
-- Computação. Treinar um novo VLM a partir do zero custa o mesmo que treinar um texto LLM  milhões de horas de GPU.
-- Dados. Corpos de imagem-texto interligados em escala são raros. OBELICS é 141M documentos; MMC4 é 571M. O texto sozinho é enviado em tokens 15T. A escassez de dados pré-treinamento multimodal é uma restrição dura.
-- Base-LLM reutilização. Pre-treinamento nativo desiste da opção de deixar em um novo LLM mais tarde. Post-hoc permite-lhe trocar Llama-3.1 por Llama-4 re-treinando apenas o adaptador.
+- 計算── 零訓練新VLM的成本與訓練文本 LLM 相似,需要数百万GPU 小時── 事後适配重复使用既有LLM 权重,节省大部分成本──
+- Número de dados:: 141.000 文档, MMC4 571.000 文本则已达到15T 词元.
+- 基础 LLM 复用──原生预训练放弃后直接替换新 LLM的选项──事后方式只需重新训练适配器,就能将 Llama-3.1 换成 Llama-4──
 
-A aposta que faz o InternVL3 é que a dívida de alinhamento é pior do que a perda de reutilização. Os valores de referência apoiam a alegação. Os custos para produzir impedem que futuros laboratórios replicem barato.
+O InternVL3 julgou que a dívida em conjunto é mais cara do que a perda de repetição.
 
 ```figure
 l5-native-pretrain
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-`code/main.py`é um misturador de treinamento e um simulador de roteador ViR.
+`code/main.py`É um treinamento de linguagem e mistura de linguagem.
 
-- Tome um mix de corpus-alvo (% texto, % interleaved, % caption, % video) e calcula as etapas esperadas por modalidade.
-- Simula o roteamento ViR em um lote de consultas (distribuição: 50% de baixo detalhe, 30% de médio e 20% de alto detalhe) e relata a contagem média de tokens.
-- Relatórios estimativas de transmissão DvD dados em relação a FLOPs de codificação versus LLM.
-- Imprime um lado a lado de pós-hoc vs nativo pré-treino em params, computação, dados e sintomas esperados de alinhamento-devedor.
+- 接收目标语料比例 ((文本%、交错%、描述%、视频%), calcular o número de etapas pré-espectadas de cada tipo de modelo.
+- Para um lote de consultas, a distribuição: 50% 低细节、30% 中等、20% 高细节), report average词元数──
+- DvD 吞吐量估算 DvD 吞吐量估算 DvD 吞吐量估算
+- Equação de resultados e resultados de um estudo de resultados de uma avaliação de resultados.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-native-vs-posthoc-auditor.md`- Tendo em conta um plano de formação VLM proposto, verifica se é necessário proceder a um processo de formação nativa ou pós-hoc, indica o risco de alinhamento-devedor e recomenda um mix de corpus.
+本课交付 `outputs/skill-native-vs-posthoc-auditor.md` dar um plano de treinamento VLM, que deve ser avaliado para selecionar o modo de vida ou de vida, marcar o risco de dívida, e recomendar a proporção de material.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Estima o delta de computação entre o InternVL3-8B (pre-treino nativo) e o LLaVA-OneVision-7B (post-hoc).
+1. Estimação de diferença de quantidade de cálculo entre InternVL3-8B (prato-vida) e LLaVA-OneVision-7B (eventual adaptação)
 
-2. InternVL3 relata 40% de texto / 35% entrelaçado / 20% de legenda / 5% de vídeo. Se a sua tarefa-alvo é video-pesado, propor uma nova proporção e argumentar por que o modelo base ainda precisa de substantivos dados de texto e legenda.
+2. InternVL3  relatório 40% 文本 / 35% 交错 / 20% 描述 / 5% 视频──若目标任务以视频为主,提出新比例,并论证为何基础模型仍需要大量文本和描述数据──
 
-3. Leia MM1.5 Secção 4 sobre esquecimento. Nomear o indicador exato onde o treinamento pós-hoc mostrou a maior regressão.
+3. 阅读MM1.5 第4节关于遗忘的内容――说出后训退化最大具体基准,退化幅度是多少?
 
-4. O ViR encaminha 60% do tráfego para codificação de baixa resolução. Que tipos de consultas encaminha mal (envia para baixa resolução quando é necessária alta resolução)? Propõe três modos de falha do roteador.
+4. A ViR irá encoder 60% do tráfego de rotação a baixa resolução. Quais são as consultas que serão encadas erroneamente, ou seja, que necessitam de alta resolução para enviar a baixa resolução?
 
-5. O DvD divide a visão e o LLM em GPUs separadas.
+5. O DVD vai dividir a visão com o LLM em diferentes GPUs.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|-----------------|------------------------|
-| Native multimodal pretraining | "From scratch together" | Text + image + video tokens participate in the loss from step 1, not bolted on later |
-| Alignment debt | "Post-hoc penalty" | Measurable regression in text skills and answer consistency that comes from bolting vision onto a frozen LLM |
-| V2PE | "Variable visual pos encoding" | Per-modality learnable position encoding allocation; InternVL3's M-RoPE successor |
-| ViR | "Resolution router" | Small classifier that picks minimum resolution needed per query before encoding, saving inference tokens |
-| DvD | "Decoupled deployment" | Vision encoder on one GPU, LLM on another, with stream handoff; doubles throughput for large VLMs |
-| InternVL-U | "Unified understanding + generation" | 2026 follow-up that adds image-generation heads to the native-pretrain backbone |
-| Interleaved corpus | "OBELICS / MMC4" | Documents with text and images in natural reading order; the raw material for native pretraining |
+| 原生多模态预训练（Native multimodal pretraining） | “一起从零训练” | 文本 + 图像 + 视频词元从第 1 步起参与损失，而非事后添加 |
+| 对齐债务（Alignment debt） | “事后代价” | 向冻结 LLM 添加视觉导致的、可测量的文本技能与回答一致性退化 |
+| V2PE | “可变视觉位置编码” | 按模态学习位置编码分配，是 InternVL3 对 M-RoPE 的后继方案 |
+| ViR | “分辨率路由器” | 编码前逐查询选择最低所需分辨率的小分类器，节省推理词元 |
+| DvD | “解耦部署” | 视觉编码器在一个 GPU，LLM 在另一个，通过流交接；大型 VLM 吞吐量翻倍 |
+| InternVL-U | “统一理解 + 生成” | 2026 年后续模型，为原生预训练骨干网络增加图像生成头 |
+| 交错语料（Interleaved corpus） | “OBELICS / MMC4” | 按自然阅读顺序包含文本和图像的文档，是原生预训练原料 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Chen et al. — InternVL 1 (arXiv:2312.14238)](https://arxiv.org/abs/2312.14238)
-- [Zhu et al. — InternVL3 (arXiv:2504.10479)](https://arxiv.org/abs/2504.10479)
-- [InternVL3.5 (arXiv:2508.18265)](https://arxiv.org/abs/2508.18265)
-- [InternVL-U (arXiv:2603.09877)](https://arxiv.org/abs/2603.09877)
-- [Zhang et al. — MM1.5 (arXiv:2409.20566)](https://arxiv.org/abs/2409.20566)
+- [Chen 等人：InternVL 1（arXiv:2312.14238）](https://arxiv.org/abs/2312.14238)
+- [Zhu 等人：InternVL3（arXiv:2504.10479）](https://arxiv.org/abs/2504.10479)
+- [InternVL3.5（arXiv:2508.18265）](https://arxiv.org/abs/2508.18265)
+- [InternVL-U（arXiv:2603.09877）](https://arxiv.org/abs/2603.09877)
+- [Zhang 等人：MM1.5（arXiv:2409.20566）](https://arxiv.org/abs/2409.20566)

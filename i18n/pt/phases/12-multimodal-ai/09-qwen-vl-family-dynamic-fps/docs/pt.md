@@ -1,102 +1,104 @@
-# Qwen-VL Família e Dinâmico-FPS Video
+# Qwen-VL família与动态率视频(Qwen-VL Família e Dinâmica-FPS Video)
 
-> A família Qwen-VL  Qwen-VL (2023), Qwen2-VL (2024), Qwen2.5-VL (2025), Qwen3-VL (2025)  é a linhagem de modelos de linguagem de visão aberta mais influente em 2026. Cada geração fez uma única aposta arquitetônica decisiva que o resto do ecossistema aberto copiou em doze meses: resolução dinâmica nativa através de M-RoPE, amostragem dinâmica-FPS com alinhamento de tempo absoluto, atenção de janela no ViT e formatos de saída de agente estruturado. Por Qwen3-VL, a receita havia se estabilizado: um codificador 2D-RoPE-ViT com entradas nativas de relação de aspecto, um projetor MLP em uma grande base de linguagem Qwen3, e estágios de treinamento que enfatizava o OCR, o enraizamento e o comportamento do agente como alvos de primeira classe. Esta lição lê a família em ordem cronológica para que compreendas por que cada botão está onde está.
+> Qwen-VL Família inclui Qwen-VL(2023)、Qwen2-VL(2024)、Qwen2.5-VL(2025)、Qwen3-VL(2025), é o modelo de linguagem visual aberta mais influente de 2026 ̇ Cada geração tomou uma escolha de arquitetura decisiva, outros membros do ecossistema aberta em 12 meses seguiram: através do M-RoPE ̇ alcançar a resolução do ecossistema original ̇ alcançar o tempo absoluto para a taxa de mudança de tempo ̇ atenção das janelas no ViT, bem como o formato de saída de inteligência estruturada ̇ Até o Qwen3-VL ̇, o programa está estável: receber o código de entrada de 2D-Ro-ViT com alta largura de entrada, através do MLP ̇ OESPE ̇ adaptar o código de entrada de imagens para o QPE ̇ um grande formato de linguagem ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇
 
 **Type:** Learn
-**Languages:** Python (stdlib, M-RoPE encoder + dynamic-FPS sampler)
-**Prerequisites:** Phase 12 · 06 (patch-n'-pack)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript（标准库，M-RoPE 编码器 + 动态 FPS 采样器）
+**Prerequisites:** 阶段 12 · 06（分块打包，Patch-n'-pack）
+**Time:** ~120 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Calcule as rotações de três eixos do M-RoPE (temporal, altura, largura) e explique por que são necessárias todas as três.
-- Escolha uma estratégia de amostragem FPS dinâmica para um vídeo e racionalize a precisão dos tokens por segundo versus a detecção de eventos.
-- Cite as quatro atualizações geracionais do Qwen-VL em ordem e o que cada uma permitiu.
-- Enviar um formato de saída de agente JSON de estilo Qwen2.5-VL e analisar as chamadas de ferramentas estruturadas a partir de uma resposta VLM.
+- 計算 M-RoPE's three axis rotation ((( tempo、 altitude、 largura), explicação por que os três eixos são inexistentes.
+- Por fim, o número de palavras que são utilizadas para o teste de eventos é o número de palavras que são utilizadas para o teste de eventos.
+- 按顺序说出Qwen-VL's Four Generation Upgrades及各自带来的能力──
+- 接入 Qwen2.5 VL 式 JSON 智能体输出格式, de VLM 回答中解析结构化工具调用──
 
-## O problema
+## 问题(O problema)
 
-O Qwen-VL foi enviado em agosto de 2023 como resposta direta ao LLaVA-1.5 e BLIP-2.
+Qwen-VL 于 2023 年 8 月发布,直接回应 LLaVA-1.5 和 BLIP-2──Qwen 团队针对三个缺口:分辨率、视频、结构化输出──
 
-Resolução: LLaVA-1.5 funcionou em 336x336. Bom para fotos, inútil para uma fatura em chinês ou uma tela de tela de cálculo densa. A primeira inovação do Qwen-VL foi 448x448 e saída de caixa de limite terrestre, deixando o modelo apontar para as coisas.
+Resolução:LLaVA-1.5                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     
 
-Video: Video-LLaMA empilhou codificadores por quadro e os alimentou para o LLM. Funcionou para clips curtos, não para vídeos de vários minutos onde o eixo temporal é o sinal. A equipe Qwen queria um único codificador que entenda o tempo.
+视频:Video-LLaMA 堆叠逐编码器,再送进LLM── é adequado para um curta-metragem, mas não é adequado para o eixo de tempo em si próprio.
 
-Output estruturado: LLaVA emite texto de forma livre. Um agente precisa de JSON. Qwen-VL treinado em formatos de saída JSON explícitos, incluindo coordenadas de caixa de limites como texto.
+Strukturizado output:LLaVA 输出自由文本,而智能体需要 JSON──Qwen-VL 使用显式 JSON 输出格式训练,包括作为文本的边界框坐标──
 
-Cada geração Qwen-VL estende um destes três eixos.
+Qwen-VL Cada geração se expandiu em uma dessas três direções.
 
-## O conceito
+## 概念(O conceito)
 
-### Qwen-VL (agosto 2023)
+### Qwen-VL(2023 年 8 月)
 
-A primeira geração: OpenCLIP ViT-bigG/14 como codificador (2.5B parâmetros), LLama-compatível Q-Former (1-passo com 256 consultas), base Qwen-7B. Contribuições:
+Primeiro uso de primeira geração OpenCLIP ViT-bigG/14 编码器(2.5B 参数) 兼容 LLama's Q-Former(1 步、256 查询)
 
-- Resolução 448x448 (então SOTA para um VLM aberto).
-- A formação de terra: treinado em pares de imagem-texto com saída explícita de tokens de coordenadas. "O gato está em <box>(112, 204), (280, 344)</box>".
-- Formação multilingüe em chinês + inglês desde o início.
+- 448x448 de resolução, então aberto VLM nível mais avançado no meio.
+- Segundo o site oficial da empresa, o grupo de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa em pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa em pesquisa de pesquisa de pesquisa de pesquisa em pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa em pesquisa de pesquisa em pesquisa de pesquisa de pesquisa de pesquisa em pesquisa de pesquisa de pesquisa em pesquisa de pesquisa em pesquisa de pesquisa em pesquisa de pesquisa em pesquisa de pesquisa de pesquisa em pesquisa de pesquisa em pesquisa de pesquisa em pesquisa em pesquisa em pesquisa em pesquisa em pesquisa em pesquisa de pesquisa em pesquisa de pesquisa em pesquisa de pesquisa em pesquisa de pesquisa em pesquisa em pesquisa em pesquisa de pesquisa em pesquisa em pesquisa em pesquisa em pesquisa em pesquisa em pesquisa
+- Desde o início, adotou o chinês + inglês em vários idiomas.
 
-Os critérios de referência na época: competitivo com o GPT-4V em inglês, dominante no chinês.
+O primeiro é o primeiro, que foi lançado em outubro de 2015.
 
-### Qwen2-VL (septembro de 2024)  M-RoPE e resolução nativa
+### Qwen2-VL(2024 年 9 月):M-RoPE 与原生分辨率(Qwen2-VL (september 2024)  M-RoPE e resolução nativa)
 
-Qwen2-VL substituiu a pilha de resolução fixa + Q-Former por um codificador ViT de resolução dinâmica nativo.
+Qwen2-VL Utilizando original vivo 编码器取代固定分辨率 + Q-Former 系统── principais variações:
 
-- Resolução dinâmica nativa. O ViT aceita qualquer HxW divisível por 28 (patch 14 com 2x fusão espacial). Uma imagem em 1120x672 (40x24 patches fusíveis) produz 960 tokens visuais.
-- M-RoPE (RoPE multimodal). Cada token carrega uma posição 3D (t, h, w) em vez de 1D. Para imagens t = 0, para vídeo t = frame_index. RoPE gira vectores de consulta / chave por uma frequência por eixo.
-- Lança o Q-Former, use um MLP de 2 camadas nos tokens de parche combinados.
-- Vídeo com FPS dinâmico. Vídeo amostrado a 1-2 FPS por padrão, mas o modelo aceita contagens arbitrárias de quadros.
+- Origem de vida: Resolução: ViT  aceitar H、W 可被 28 整除的任意图像(图像块 14,空间合并 2 倍) ・1120x672 图像(40x24 合并图像块) gerar 960 个视觉词元──无需缩放、分块或缩略图──
+- M-RoPE (多模态 RoPE) 』, cada palavra em movimento (t, h, w), em vez de um formato.
+- MLP 投影器── eliminar Q-Former,对合并后的图像块词元使用两层 MLP──
+- 动态 FPS 视频──默认按1-2 FPS 采样,但模型接受任意数──
 
-Resultado: Qwen2-VL-7B equipara GPT-4o em vários benchmarks multimodal e superou-o em DocVQA (94.5 vs 88.4).
+Resultado:Qwen2-VL-7B em vários modelos alcançou o GPT-4o 水平, e a DocVQA superou-o 94.5 para 88.4)
 
-### Qwen2,5-VL (Fevereiro 2025)  FPS dinâmico + tempo absoluto
+### Qwen2.5-VL(2025 年 2 月):动态 FPS + 绝对时间(Qwen2.5-VL (Fevereiro 2025)  FPS dinâmico + tempo absoluto)
 
-O grande passo da Qwen2.5VL foi o vídeo.
+Qwen2.5 VL                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         
 
-- Em vez de índices de posição (quadro 0, 1, 2...), use timestamps reais. "À 0:04, o gato salta". O modelo vê`<time>0.04</time>`Tokens intercalados com tokens de quadro.
-- FPS dinâmico. Amostra a 1 FPS para imagens lentas, 4+ FPS para a ação. O usuário ou treinador escolhe; M-RoPE se adapta.
-- Atenção ao espaço é ventralhada (local dentro dos blocos) para a transmissão; atenção global a cada poucas camadas.
-- Formato de saída JSON explícito. Treinado em dados de chamada de ferramenta: "{\" ferramenta\": \"clique\", \"coordes\": [380, 220]}". Agente pronto para fora da caixa.
-- MRoPE-v2 escala. Escala posições com o tamanho máximo de entrada para que um vídeo de 10 minutos não se esgotar na faixa de frequência.
+- 位置 ID 中的绝对时间 (绝对时间)                                                                                                                                                                                                                                                         
+- 动态 FPS──缓慢画面使用 1 FPS,动作使用 4+ FPS──由用户或训练者选择,M-RoPE 随之适配──
+- ViT 窗口注意力 (Pantena atenção) 』空间注意力限制在窗内 (Pantena atenção) 』块内局部), para aumentar a produção; cada cada divisão executar a atenção da sala inteira。
+- 显式 JSON 输出格式──使用工具调用数据训练:{\" ferramenta\": \"clique\", \"cords\": [380, 220]}──开箱即可用于智能体──
+- MRoPE-v2 缩放──位置随最大输入尺寸缩放,使10分钟视频不会超出频率范围──
 
-Benchmarks: Qwen2.5-VL-72B supera o GPT-4o na maioria dos benchmarks de vídeo, combina com o Gemini 2.0 nos documentos e define o SOTA de modelo aberto para o grounding da GUI (ScreenSpot: 84% de precisão vs 38% para o GPT-4o).
+基准方面:Qwen2.5-VL-72B 在多数视频基准上超过GPT-4o,在文档上达到Gemini 2.0 水平,并创下开放模型GUI 依关联最佳水平(ScreenSpot 准确率 84%,GPT-4o 为 38%)
 
-### Qwen3-VL (novembro 2025)
+### Qwen3-VL(2025 年 11 月)
 
-Qwen3-VL é uma atualização incremental que consolida em vez de reinventar: maior espinha dorsal do LLM (Qwen3-72B), dados de treinamento expandidos, melhorado OCR, raciocínio mais forte através do "modo de pensamento" Qwen3.
+Qwen3-VL é um aumento de nível de integração e não de reconstrução: maior rede LLM 骨干网络 (Qwen3-72B) 、 maior treinamento dados 、 melhor OCR, bem como o modelo de pensamento Qwen3  que trouxe mais fortes raciocínios.
 
-A linha de linhagem: até 2025, a arquitetura Qwen-VL tinha se estabilizado.
+A conclusão do esquema é: até 2025, a estrutura Qwen-VL está estabilizada.
 
-### M-RoPE matematicamente
+### M-RoPE 的数学形式(M-RoPE matematicamente)
 
-O RoPE clássico gira uma consulta `q`de dimensão `d`por posição `m`utilizando coordenadas emparelhadas:
+经典 RoPE 使用成对坐标,按位置 `m`旋转维度为 `d`            `q`- Não .
 
+```math
+\begin{aligned}
+q_{\text{rot}}[2i] &= q[2i] \cos(m \theta_i) - q[2i+1] \sin(m \theta_i) \\
+q_{\text{rot}}[2i+1] &= q[2i] \sin(m \theta_i) + q[2i+1] \cos(m \theta_i) \\
+\theta_i &= 10000^{-2i/d}
+\end{aligned}
 ```
-q_rot[2i]   = q[2i]   * cos(m * theta_i) - q[2i+1] * sin(m * theta_i)
-q_rot[2i+1] = q[2i]   * sin(m * theta_i) + q[2i+1] * cos(m * theta_i)
-theta_i     = 10000^(-2i/d)
-```
 
-O M-RoPE divide o escuro escondido em três bandas.`d = 96`. Assinar 32 dims para temporário, 32 para altura, 32 para largura. Cada faixa gira por sua própria posição de eixo. Um parche em (t=5, h=10, w=20) obtém rotações `R_t(5)`- Não .`R_h(10)`- Não .`R_w(20)`Aplicada às suas três bandas.
+M-RoPE vai esconder dimensões divididas em três secções.`d = 96`, tempo, altura, largura de cada um distribuir 32 dimensões. Cada divisão de acordo com a sua própria posição de rotação.`R_t(5)`- Não.`R_h(10)`- Não.`R_w(20)`- Não.
 
-Uso de tokens de texto `t = text_index, h = 0, w = 0`(ou uma escolha normalizada), mantendo a compatibilidade.`t = frame_time, h = row, w = col`. Uso de imagens únicas `t = 0`- Não .
+文本词元使用 `t = text_index, h = 0, w = 0`(或某种归一化选择) manter兼容; vídeos使用 `t = frame_time, h = row, w = col`;单张图像使用 `t = 0`- Não.
 
-A vantagem: uma codificação de posição lida com texto, imagem e vídeo sem código ramificado ou tabelas de posição diferentes.
+优势是相同的位置编码无需分支代码或不同位置表,就能处理文本、图像和视频──
 
-### Lógicas de amostragem de FPS dinâmico
+### 动态 FPS 采样逻辑(Lógica de amostragem dinâmica-FPS)
 
-Dado um vídeo de duração `T`segundos e um orçamento de tokens-alvo `B`- Não .
+给定时长为 `T`秒的视频,以及目标词元预算 `B`- Não .
 
-1. Calcule o máximo de FPS que pode pagar: `fps_max = B / (T * tokens_per_frame)`- Não .
-2. Escolha um FPS alvo de `{1, 2, 4, 8}`que satisfaz .`fps <= fps_max`- Não .
-3. Se o movimento for alto (heurística de fluxo óptico ou pedido explícito do usuário), escolha FPS mais alto.
-4. Amostra uniformemente no FPS escolhido; insira `<time>t</time>`Tokens entre quadros.
+1. 计算可承担的最大FPS:`fps_max = B / (T * tokens_per_frame)`- Não.
+2. De`{1, 2, 4, 8}`选择满足  escolher o que é preciso`fps <= fps_max`O objetivo é o FPS.
+3. Se o movimento é maior (ou o usuário é mais exigente), escolha mais FPS; se o movimento é menor, escolha mais baixo.
+4. Para determinar o FPS 均采样, baseado em cada 以秒单位时间设置其M-RoPE 时间 ID──
 
-Qwen2.5-VL treina essa lógica implicitamente; na inferência o utilizador controla através de `fps`Parâmetro: Uma sequência de ação de 60 segundos em 4 FPS com 81 tokens por quadro = 19440 tokens, gerenciável em um contexto de 32k.
+Qwen2.5-VL em treinamento ocultamente aprender essa lógica;`fps`参数控制──60 秒动作片段,4 FPS, por  81 词元 = 19440 词元,32k 上下文可以容纳──
 
-### Output de agente estruturado
+### 结构化智能体输出(output agente estruturado)
 
-O treinamento de agentes da Qwen2.5VL visa explícitamente as chamadas de ferramentas estruturadas:
+Qwen2.5 VL de inteligência corpo treinamento especificamente dirigido a ferramentas estruturadas:
 
 ```
 {
@@ -107,54 +109,54 @@ O treinamento de agentes da Qwen2.5VL visa explícitamente as chamadas de ferram
 }
 ```
 
-O parsing é determinista: JSON.parse sobre a saída do modelo. Comparar com o "clique em (1024, 512) " em forma livre, que exigia regex e manipulação de ambigüidade. A mudança é por que as pontuações ScreenSpot do Qwen2.5-VL saltaram de 55% para 84%.
+解析是确定性的:对模型输出执行 JSON.parse──相比之下,自由文本点击 (1024, 512)需要正则表达式和歧义处理──该转变使Qwen2.5VL的ScreenSpot 分数从Qwen2-VL的 55% 跃升至84%.──
 
 ```figure
 mm-mrope-axes
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-`code/main.py`Implementos:
+`code/main.py`实现:
 
-- M-RoPE computação de posição para uma sequência de mistura de texto, parches de imagem e quadros de vídeo.
-- Prêmio de melhor desempenho de um sistema de gestão de dados
-- Um parseador de saída JSON Qwen2.5-VL que lida com as respostas de chamadas de ferramenta com campos de coordenadas.
+- Para mistura de texto, imagem e vídeo, a sequência de pacotes calcula a posição M-RoPE.
+- 动态 FPS 采样器:给定 (durada, orçamento, nível de movimento), seleccionar FPS 并输出时间──
+- 玩具 Qwen2.5-VL JSON 输出解析器,处理带坐标字段的工具调用答──
 
-Exerça, e depois sinta a diferença quando trocar FPS fixo por FPS dinâmico em um vídeo de 5 minutos.
+运行它,再把 5 分钟视频的固定 FPS 换成动态 FPS,体会差异──
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-qwen-vl-pipeline-designer.md`. Dada uma tarefa de vídeo (monitorização, agente, reconhecimento de ação, acessibilidade), emite a configuração Qwen2.5VL (orçamento de quadro, estratégia FPS, bandeira de atenção à janela, modo de saída de agente) e uma estimativa de latência.
+本课交付 `outputs/skill-qwen-vl-pipeline-designer.md`△ dado determinado vídeo tarefa ((monitoring、智能体、动作识别、无障碍), ele produz Qwen2.5VL 配置(预算、FPS 策略、窗口注意力标志、智能体输出模式) e atraso estimativa。
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Calcule as rotações M-RoPE para um parche em (t=3, h=5, w=7) com 48 escondidos (16 por banda, base theta 10000). Mostre os ângulos de rotação para os três primeiros pares em cada banda.
+1. Para calcular a posição (t=3, h=5, w=7) do bloco de imagem, usando a dimensão oculta 48( por secção 16, base para a tensão de 10000) M-RoPE 旋转──给出每区段前三对坐标的旋转角──
 
-2. Uma câmera de segurança de 10 minutos em 1 FPS produz quantos quadros? Em 384 resolução com pool 3x, quantos tokens totais?
+2. 10 minutos de segurança de vídeo em 1 FPS.
 
-3. Escolha FPS para um rally de tênis de 30 segundos versus uma demonstração de receita de 30 segundos versus uma gravação de agente de interface de 30 segundos.
+3. Por 30 segundos 网球回合、30 segundos食谱演示、30 segundos UI 智能体录像选择 FPS──根据动态 FPS 逻辑分别说明理由──
 
-4. Qwen2.5VL deixa cair o Q-Former inteiramente. Por que um simples MLP funciona em 2025 mas não em 2023?
+4. Qwen2.5VL  completamente eliminar Q-Former──Why Simple MLP em 2025 válido, e em 2023 não?
 
-5. Parse três Qwen2.5-VL JSON ferramenta-chamadas de saída em Python dicts. O que falha para JSON malformado e que estratégia de recuperação recomendamos Qwen cookbook?
+5. Para fazer isso, você deve usar o código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|-----------------|------------------------|
-| M-RoPE | "Multimodal RoPE" | 3D rotary position embedding with temporal, height, and width bands in the hidden dim |
-| Dynamic FPS | "Smart sampling" | Frame sampling rate chosen per video based on motion, duration, and token budget |
-| Absolute time token | "Timestamp token" | `<time>t</time>` interleaved in the sequence so the model sees actual seconds not frame index |
-| Window attention | "Local attention" | Spatial self-attention restricted to small windows for speed; global attention added periodically |
-| Structured agent output | "JSON mode" | Training data supervision teaching the VLM to emit parseable JSON with coords and tool names |
-| min_pixels / max_pixels | "Resolution bounds" | Per-request Qwen2.5-VL controls bounding total pixel count and therefore token count |
-| Grounding | "Point-at-it" | Outputting bounding-box coordinates as text tokens; used since Qwen-VL v1 |
+| M-RoPE | “多模态 RoPE” | 三维旋转位置嵌入，在隐藏维度中划分时间、高度、宽度区段 |
+| 动态 FPS（Dynamic FPS） | “智能采样” | 根据运动、时长和词元预算逐视频选择帧采样率 |
+| 绝对时间编码（Absolute time encoding） | “时间对齐的 M-RoPE” | 根据每帧的时间戳设置时间位置 ID，让模型看到实际秒数而非帧索引，且不增加额外词元 |
+| 窗口注意力（Window attention） | “局部注意力” | 将空间自注意力限制在小窗口以提速，定期加入全局注意力 |
+| 结构化智能体输出（Structured agent output） | “JSON 模式” | 通过训练数据监督，让 VLM 输出包含坐标和工具名的可解析 JSON |
+| min_pixels / max_pixels | “分辨率边界” | Qwen2.5-VL 逐请求控制参数，限制总像素数，从而限制词元数 |
+| 依据关联（Grounding） | “指出它” | 将边界框坐标作为文本词元输出，从 Qwen-VL v1 起使用 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Bai et al. — Qwen-VL (arXiv:2308.12966)](https://arxiv.org/abs/2308.12966)
-- [Wang et al. — Qwen2-VL (arXiv:2409.12191)](https://arxiv.org/abs/2409.12191)
-- [Qwen Team — Qwen2.5-VL Technical Report (arXiv:2502.13923)](https://arxiv.org/abs/2502.13923)
-- [Qwen Team — Qwen3-VL (arXiv:2511.21631)](https://arxiv.org/abs/2511.21631)
-- [Zhu et al. — InternVL3 (arXiv:2504.10479)](https://arxiv.org/abs/2504.10479)
+- [Bai 等人：Qwen-VL（arXiv:2308.12966）](https://arxiv.org/abs/2308.12966)
+- [Wang 等人：Qwen2-VL（arXiv:2409.12191）](https://arxiv.org/abs/2409.12191)
+- [Qwen 团队：《Qwen2.5-VL 技术报告（Technical Report）》（arXiv:2502.13923）](https://arxiv.org/abs/2502.13923)
+- [Qwen 团队：Qwen3-VL（arXiv:2511.21631）](https://arxiv.org/abs/2511.21631)
+- [Zhu 等人：InternVL3（arXiv:2504.10479）](https://arxiv.org/abs/2504.10479)

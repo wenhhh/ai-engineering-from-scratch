@@ -1,134 +1,134 @@
-# LLaVA-OneVision: Imagem única, imagem múltipla, vídeo em um modelo
+# LLaVA-OneVision: um modelo de tratamento de um único quadro, um único vídeo em um modelo)
 
-> Antes de LLaVA-OneVision (Li et al., agosto de 2024) o mundo de VLM aberto tinha linhagens separadas: LLaVA-1.5 para imagens individuais, modelos de imagens múltiplas como Mantis e VILA, modelos de vídeo como Video-LLaVA e Video-LLaMA. Cada um ganhou o seu valor de referência e falhou nos outros. A LLaVA-OneVision argumentou que um único currículo poderia treinar um modelo para dominar os três cenários, e que os efeitos emergentes de transferência de tarefas (habilidades de imagem única exportadas para vídeo, raciocínio de imagem múltipla exportado para imagem única) superaram a soma de especialistas. A receita é deceptivamente simples: um orçamento visual-token que permanece constante em todos os cenários, além de um currículo explícito que passa de uma imagem única para OneVision (multi-imagem) para vídeo. Esta lição lê o orçamento, o currículo e os comportamentos emergentes.
+> LLaVA-OneVision (Li 等人, 2024 ao mês de agosto) antes de abrir, VLM mundo tem uma gama independente: processar modelos de imagens únicas LLaVA-1.5, Mantis、VILA etc., bem como modelos de vídeo Video-LLaVA、Video-LLaMA etc. Cada modelo vence em sua própria base, mas não consegue vencer em outros cenários. LLaVA-OneVision 主张, através de um programa de treinamento (Curriculum), permite que um modelo liderar em três cenários; a migração de tarefas emergentes, incluindo a migração de imagens únicas para vídeos, até mesmo a migração de imagens para gráficos únicos, melhor do que o resumo de modelos especializados.
 
 **Type:** Build
-**Languages:** Python (stdlib, token budget solver + curriculum planner)
-**Prerequisites:** Phase 12 · 05 (LLaVA), Phase 12 · 06 (any-resolution)
-**Time:** ~180 minutes
+**Languages:** Python, TypeScript（标准库，词元预算求解器 + 课程规划器）
+**Prerequisites:** 阶段 12 · 05（LLaVA）、阶段 12 · 06（任意分辨率）
+**Time:** ~180 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Projetar um orçamento visual-token que mantém constante em entrada de imagem única, imagem múltipla e vídeo.
-- Encomenda um currículo de formação que transfira habilidades de uma única imagem para um vídeo sem esquecer catastrófico.
-- Explique por que um único modelo supera os especialistas na mesma contagem de parâmetros quando o currículo é feito corretamente.
-- Cite as três capacidades emergentes relatadas pela LLaVA-OneVision: raciocínio com várias câmeras, solicitação de marcação, agente de captura de tela do iPhone.
+- design                                                                                                                                                                                                                                                              
+- An排 单图向视频迁移技能的训练课程,避免灾难性遗忘 (em inglês: catastrophic forgetting)
+- Explicar, no programa de instrução, por que o modelo unificado de parâmetros semelhantes é melhor do que o modelo especial.
+- Exposição de LLaVA-OneVision  relatório de três surgências:多摄像头推理、标记集提示(Set-of-mark prompting)、iPhone 截图智能体──
 
-## O problema
+## 问题(O problema)
 
-Imagem, multi-imagem e vídeo cada um enfatizam um modelo de forma diferente.
+单图、多图和视频分别提出不同要求对模型的不同要求──
 
-A imagem única requer tokens de alta resolução (AnyRes, ~ 2880 tokens visuais) para capturar OCR e detalhes finos. Orçamento por amostra: uma imagem, 2880 tokens.
+单图需要高分辨率词元 (AnyRes,约2880个视觉词元), para identificar OCR 和细节──
 
-Multi-imagem quer várias imagens com resolução moderada (~ 576 tokens cada) para que o raciocínio entre imagens se encaixa no contexto. Orçamento por amostra: 4-8 imagens, 576 cada, 2300-4600 tokens.
+O quadro requer várias imagens de resolução média (cerca de 576 palavras por dia), para que a ideia possa ser colocada no texto seguinte.
 
-O vídeo precisa de muitos quadros com baixa resolução (~ 196 tokens por quadro após a agregação) para capturar a dinâmica temporal. Orçamento por amostra: 8-32 quadros, 196 cada, 1600-6200 tokens.
+视频需要许多低分辨率(池化后每约196 词元),以捕捉时间动态──每样本预算:8-32 ,每 196 词元,总计1600-6200 词元──
 
-Se treinarmos modelos separados, escolheremos um orçamento. Se treinarmos um modelo, precisamos do orçamento para escalar sensatamente em todos os cenários sem estragar o contexto.
+Quando se exercita um modelo independente, pode-se escolher um orçamento.
 
-Antes da OneVision, a resposta padrão era "treinar um cenário, ignorar os outros". Video-LLaVA retrofittado vídeo em um modelo de imagem com etapas de treinamento extra. LLaVA-NeXT adicionou suporte a imagem múltipla com azulejos. Nenhum manuseou as três limpos.
+OneVision 之前,默认答案是训练一个场景,忽略其他场景──视频-LLaVA 通过额外训练阶段为图像模型补充视频能力──LLaVA-Next 通过分块加入多图支持──没有哪个能妥善处理全部三种场景──
 
-## O conceito
+## 概念(O conceito)
 
-### O orçamento do token OneVision
+### OneVision 词元预算(O orçamento de tokens OneVision)
 
-A LLaVA-OneVision escolhe um orçamento unificado de tokens visuais de aproximadamente 3000-4000 tokens por amostra, atribuídos de forma diferente por cenário:
+LLaVA-OneVision não fixa um número de palavras precisas, mas equilibra o maior número de palavras visuais de cada amostra, fazendo com que três cenários se encontrem na mesma área entre cerca de 6.000 a 9.000 palavras e sejam distribuídos de acordo com a cena:
 
-- Imagem única: AnyRes-9 (3x3 azulejos + miniatura), cada azulejo em 384 com 729 parches, agressão bilinear de 2x2 → 182 por azulejo. Total: 9 * 182 + 182 = 1820 tokens.
-- Multi-imagem: cada imagem em resolução moderada (384, sem telas), 729 tokens sem pooling. Orçamento 6 imagens → 4374 tokens.
-- Vídeo: 32 quadros com resolução 384 com pool bilinear agressivo 3x3 → 81 tokens por quadro.
+- 单图:AnyRes-Max-9(máximo 9 个块加 1 个基础视图), cada 384x384 视图经 SigLIP SO400M 产生 729 个词元──上限:729 * (1 + 9) = 7290 个词元──
+- 多图: 每张图像分辨率为 384(不分块),不池化,729 词元──最多 12 张图像 → 8748 词元──
+- 视频: maximum 32 , resolução 384, adoção 2x2 双线性池化 → 每 196 词元──总计:32 * 196 = 6272 词元──
 
-A alocação mantém tokens totais praticamente constantes. O LLM nunca vê um lote que sopra seu contexto. O codificador produz geometria diferente por cenário, mas o LLM consome o mesmo orçamento.
+Esta distribuição manterá o maior volume total na mesma escala, evitando uma situação dominada por um cenário ou gradiente.`code/main.py`规划器 utiliza um orçamento escolar menor de 4096 para demonstrar o mesmo equilíbrio lógico.
 
-### O currículo em três fases
+### 三阶段课程 (O currículo em três etapas)
 
-Os trens LLaVA-OneVision são divididos em três fases:
+LLaVA-OneVision 分三阶段训练:
 
-1. SFT de imagem única (estadio SI). Todos os dados são de imagem única e texto. Treinar com entrada AnyRes de alta resolução. Isso ensina percepção, OCR e compreensão de grãos finos.
-2. OneVision SFT (estadio OV). Misture imagem única + imagem múltipla + vídeo (quadros de amostra uniformemente). Treine no orçamento de token unificado. Isso ensina o modelo a lidar com formas de lote heterogêneas. Nenhum reset de peso continua a partir do estágio SI.
-3. Transferência de tarefas (fase TT). Continuar com um mix de tarefas alvo, normalmente mais pesado em imagem ou vídeo múltipla dependendo do produto. Opcional de ajuste fino para implantação.
+1. 单图监督微调(SFT,SI 阶段) ⋅ Todos os dados são单图加文本, em alta resolução AnyRes 输入上训练,教授感知、OCR 和细粒度理解──使用LLaVA-NeXT 数据及 OneVision 专用单图数据──
+2. OneVision SFT(OV 阶段) ――混合单图 + 多图 + 视频(均采样), de acordo com o treinamento de orçamento, igreja modelo de tratamento de diferentes formatos de loteamento.
+3. 任务迁移 (Task transfer,TT 阶段) ;; continua a utilizar o conjunto de tarefas-alvo, normalmente dependendo do produto e do seu peso em relação a um gráfico ou vídeo.
 
-O estudo também mostra que a formação de vídeo primeiro ou de imagem múltipla primeiro produz um desempenho de imagem pior do que a imagem única primeiro, mesmo com os mesmos dados.
+O que é importante é que o programa seja bem organizado.
 
-### Por que o currículo funciona
+### Por que o currículo funciona?
 
-O treinamento de imagem única constrói a base perceptiva. Os tokens de patch carregam características visuais de grãos finos; o LLM aprende a integrá-los com o texto. A imagem e o vídeo multi-introduem desafios estruturais (que imagem é qual, o que aconteceu primeiro) que são difíceis de aprender sem uma base perceptiva forte.
+单图训练建立感觉基础――图像块词元携带细粒度视觉特征,LLM 学习将其与文本整合――多图和视频引入结构挑战,例如哪张图是哪张、什么先发生;没有扎实感觉基础,这些很难学会――
 
-Se você treinar todos os cenários a partir do zero juntos, o modelo não se encaixa na percepção (data limitada de imagem única por lote) e na estrutura de sobre-excesso (muitos dados de imagem / vídeo).
+Se todos os cenários se juntarem a partir de zero, o modelo ficará em falta de adaptação no sentido, mas a compreensão visual é muito baixa.
 
-A ordem do currículo dá-lhe força de percepção a partir da fase SI, depois raciocínio composto/temporal a partir da fase OV, sem perder nenhum.
+O programa permite que o modelo obtenha a capacidade de percepção primeiro na fase SI, e, em seguida, a capacidade de combinação com o tempo na fase OV, mantendo ambos.
 
-### Competências emergentes em situações transversais
+### 跨场景涌现技能 (habilidades emergentes em cenários cruzados)
 
-O artigo LLaVA-OneVision relata três capacidades emergentes:
+LLaVA-OneVision 论文报告三项涌现能力:
 
-1. Raciocínio com várias câmeras. Treinado em várias imagens + vídeo separadamente; em inferência, solicitado a raciocínio sobre uma cena de condução com várias câmeras. O modelo integra corretamente as visões apesar de nunca ver esse formato exato no treinamento.
-2. Instrução de conjunto de marcas. O usuário anota objetos em uma imagem com marcas numeradas; o modelo argumenta sobre "o que a marca 3 faz em relação à marca 7." Treinado nem em marcas nem anotações; aprendido a partir da combinação de aterragem espacial + referência de imagem múltipla.
-3. Agente de captura de tela do iPhone. O usuário fornece uma captura de tela de uma tela do iPhone e pede para planejar o próximo clique. Fornecido em captura de tela da interface, vídeo dos fluxos de trabalho do usuário e imagem múltipla antes / depois de pares. Generaliza para o caso de uso do agente.
+1. O modelo ainda pode ser integrado correctamente em diferentes aspectos.
+2. 标记集提示──用户使用编号标记图中对象,模型推理标记3 相对标记7 正在做什么──训练中既没有标记也没有标记,而是通过空间依据关联与多图引用的组合学会──
+3. iPhone 截图智能体── usuário fornece iPhone 屏幕截图,要求规划下一次点击── modelo treinado sobre UI 截图、 usuário trabalho流视频和多图前后对照, portanto, generalizado para uso do corpo inteligente──
 
-Estas não são tarefas formadas; emergem da estrutura composta do currículo.
+Estas não são tarefas treinadas diretamente, mas surgem da estrutura composta do curso.
 
-### Compartilhamento de tokens visuais
+### 视觉词元池化(Juntação de tokens visuais)
 
-O orçamento de tokens requer pooling. OneVision usa interpolação bilinear na grade de parches 2D: 24x24 = 576 parches torna-se 12x12 = 144 (2x factor) ou 8x8 = 64 (3x factor).
+词元预算要求池化. OneVision 在二维图像块网格上使用双线性插值. Interpolação bilínea.
 
-A escolha de um fator de pooling por cenário é em si um hiperparâmetro. Menos pooling = mais tokens = representação mais rica.
+Cada cenário é um elemento de hiperparâmetro.
 
 ### LLaVA-OneVision-1.5
 
-O seguimento de 2025 (LLaVA-OneVision-1.5, arXiv 2509.23661) é "totalmente aberto" em dados de treinamento, pesos de modelo e código.
+A versão posterior de 2025 LLaVA-OneVision-1.5 ((arXiv 2509.23661) está totalmente aberta em dados de treinamento, peso e código do modelo.
 
-### Contraste com Qwen2.5-VL
+### Com Qwen2.5-VL 对照(Em contraste com Qwen2.5-VL)
 
-Qwen2.5-VL (Lessão 12.09) faz escolhas diferentes. Utiliza M-RoPE e FPS dinâmico em vez de pooling fixo. Suas escalas de orçamento com entrada  um vídeo de 1 minuto usa mais tokens do que um vídeo de 5 segundos. LLaVA-OneVision fixa o orçamento e escala o pooling. Ambos funcionam; eles trocam configurabilidade por previsibilidade.
+Qwen2.5-VL(第 12.09 课)选择不同──它使用M-RoPE 和动态 FPS,取代固定池化──预算随输入扩展:1 分钟视频比 5 秒视频使用更多词元──LLaVA-OneVision 固定预算,调整池化──两者都有效,在可配置性和可预测性之间作出不同权衡──
 
 ```figure
 l5-onevision-budget
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-`code/main.py`É um planejador curricular e orçamental para um VLM de estilo OneVision. Dada uma quantidade de tokens por amostra e uma mistura de cenários-alvo (por exemplo, 40% de imagem única, 30% de imagem múltipla, 30% de vídeo), ele:
+`code/main.py`Para um plano de programação e orçamento de VLM, "OneVision" é um programa de programação e orçamento.
 
-- Aloca resolução, fator de agregação e quadros por cenário.
-- Verifica que cada cenário se encaixa no orçamento compartilhado.
-- Relatórios de contabilidade de tokens esperados, FLOPs de LLM e quais cenários são sub-tokenizados.
-- Imprime um cronograma de treinamento passo a passo.
+- Para cada cenário, distribuição de resolução, fator e número de elementos.
+- Chequear cada cenário pode ser colocado no orçamento comum.
+- 報告预期词元数、LLM 浮点运算量(FLOPs), bem como quais são os casos em que os termos são insuficientes。
+- 打印逐阶段训练调度──
 
-Usá-lo para planejar um ajuste da OneVision ou para verificar o custo por pedido de uma implantação de VLM.
+Usá-lo para planejar a OneVision 微调, ou verificar se o custo de cada pedido da VLM 部署 é razoável.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-onevision-budget-planner.md`. Dada uma distribuição de tarefas-alvo e um orçamento por amostra, ele emite o fator AnyRes, o pooling por quadro, a contagem de quadros de vídeo e os pesos de estágios do currículo.
+本课交付 `outputs/skill-onevision-budget-planner.md` Dado o objetivo de distribuição de tarefas e orçamento de cada amostra, ele produz qualquer elemento, de forma gradual, o número de vídeos e o peso de cada fase do curso.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. O seu produto suporta 80% de imagem única, 10% de imagem multi (2-4 imagens), 10% de vídeo (8-16 quadros).
+1. 产品支持 80% 单图、10% 多图(2-4 张图像) 、10% 视频(8-16 ) ・・・ design词元预算──不做重度多图处理节省所出的额外预算,应放在哪里?
 
-2. Leia a Seção 4.3 (Capacidades emergentes) do LLaVA-OneVision. Propõe uma quarta habilidade emergente que o currículo provavelmente desbloquearia, mas o artigo não relatou.
+2. 阅读 LLaVA-OneVision 第 4.3 节(涌现能力) ⋅ propõe um curso possivelmente desencadeado, mas o artigo não relata o quarto item emergência habilidades ⋅
 
-3. Troque a ordem do currículo  treine a imagem múltipla primeiro, depois a imagem única, depois o vídeo.
+3. 交换课程顺序:先多图,再单图,最后视频──预测哪些基准会下降,以及原因──
 
-4. O artigo relata que os benchmarks de vídeo treinados em apenas 8 quadros por amostra. Isso se generaliza para vídeos de 30 segundos na inferência?
+4. O estudo de estudo de vídeo base de treinamento por amostra usa apenas 8 . Pode-se generalizar para 30 segundos de vídeo de tempo de avaliação?
 
-5. A combinação bilinear de 24x24 patches para 12x12 é uma redução de 4x por dim. Implementar a combinação em stdlib Python e verificar que a média sobre cada bloco 2x2 corresponde à saída bilinear.
+5. Para que o número de imagens seja reduzido em dois quadros, é necessário que o número de imagens seja reduzido em dois quadros.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|-----------------|------------------------|
-| OneVision scenario | "Single-image, multi-image, or video" | One of three input shapes the unified VLM handles; the budget stays constant across |
-| Token budget | "How many tokens per sample" | Total visual tokens the LLM sees per training / inference sample, typically 3000-4000 |
-| Curriculum | "Training order" | Stage ordering (single-image → multi-image → video) chosen for emergent transfer |
-| Bilinear pooling | "Token shrink" | Applying bilinear interpolation to the patch grid (2D) to reduce token count while preserving locality |
-| Emergent skill | "Not trained, still works" | Capability that appears at inference without matching training data, due to curriculum composition |
-| AnyRes-k | "k-tile setup" | k sub-tiles of fixed resolution plus one thumbnail, typical k ∈ {4, 9} |
-| Task transfer | "Cross-scenario generalization" | Skills learned on single-image that apply to video (and vice versa) via shared backbone |
+| OneVision 场景（OneVision scenario） | “单图、多图或视频” | 统一 VLM 处理的三种输入形状之一；跨场景保持预算平衡 |
+| 词元预算（Token budget） | “每样本多少词元” | LLM 在每个训练/推理样本中看到的视觉词元总数，LLaVA-OneVision 中上限约为 6k 到 9k |
+| 课程（Curriculum） | “训练顺序” | 为涌现迁移而选择的阶段顺序：单图 → 多图 → 视频 |
+| 双线性池化（Bilinear pooling） | “缩减词元” | 对二维图像块网格应用双线性插值，在保留局部性的同时减少词元数 |
+| 涌现技能（Emergent skill） | “没训练过，仍能做到” | 由于课程组合而在推理时出现、没有匹配训练数据的能力 |
+| AnyRes-k | “k 图块设置” | k 个固定分辨率子图块加一张缩略图，典型 $k \in \lbrace 4, 9 \rbrace$ |
+| 任务迁移（Task transfer） | “跨场景泛化” | 通过共享骨干网络，将单图学到的技能应用于视频，反之亦然 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Li et al. — LLaVA-OneVision (arXiv:2408.03326)](https://arxiv.org/abs/2408.03326)
-- [LLaVA-OneVision-1.5: Fully Open Framework (arXiv:2509.23661)](https://arxiv.org/abs/2509.23661)
-- [Lin et al. — Video-LLaVA (arXiv:2311.10122)](https://arxiv.org/abs/2311.10122)
-- [Lin et al. — VILA (arXiv:2312.07533)](https://arxiv.org/abs/2312.07533)
-- [Wang et al. — Qwen2-VL (arXiv:2409.12191)](https://arxiv.org/abs/2409.12191)
+- [Li 等人：LLaVA-OneVision（arXiv:2408.03326）](https://arxiv.org/abs/2408.03326)
+- [LLaVA-OneVision-1.5：完全开放框架（Fully Open Framework）（arXiv:2509.23661）](https://arxiv.org/abs/2509.23661)
+- [Lin 等人：Video-LLaVA（arXiv:2311.10122）](https://arxiv.org/abs/2311.10122)
+- [Lin 等人：VILA（arXiv:2312.07533）](https://arxiv.org/abs/2312.07533)
+- [Wang 等人：Qwen2-VL（arXiv:2409.12191）](https://arxiv.org/abs/2409.12191)

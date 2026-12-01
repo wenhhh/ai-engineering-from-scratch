@@ -1,153 +1,153 @@
-# Modelos de Língua em Vídeo: Tokens Temporais e Grounding
+# 视频语言模型:时间词元与定位(Modelos de Vídeo-Languagem: Tokens Temporais e Grounding)
 
-> O vídeo não é uma pilha de fotos. Um clip de 5 segundos tem ordem causal, verbos de ação e cronometragem de eventos que um modelo de imagem não pode representar. Video-LLaMA (Zhang et al., junho 2023) enviou o primeiro open video-LLM com a terração audiovisual. O VideoChat e o Video-LLaVA escalaram o padrão. Até 2025, o TMRoPE da Qwen2.5-VL encerrou a lacuna com os modelos proprietários de fronteira. Cada sistema resolveu tokens temporais de forma diferente  Q-former por clip, concat-pool por frame, TMRoPE por token. Esta lição lê os padrões, constrói um amostragem de quadro uniforme versus dinâmico e avalia as tarefas de aterragem temporal.
+> 视频不是一叠照片──5 秒段包含因果顺序、动作动词和事件时刻,图像模型无法表达这些内容──Video-LLaMA(Zhang 等人,2023年6月) lançou o primeiro modelo de vídeo aberto com capacidade de ouvir videolâmpago.
 
 **Type:** Build
-**Languages:** Python (stdlib, frame sampler + temporal-grounding evaluator)
-**Prerequisites:** Phase 12 · 08 (LLaVA-OneVision)
-**Time:** ~180 minutes
+**Languages:** Python（标准库，帧采样器 + 时间定位评估器）, TypeScript
+**Prerequisites:** 阶段 12 · 08（LLaVA-OneVision）
+**Time:** ~180 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Explique por que a codificação posicional temporal altera o desempenho do VLM de vídeo independentemente do codificador de visão.
-- Compare a amostragem uniforme, dinâmica-FPS e de quadros orientados por eventos em tokens-por-segundo versus precisão de aterragem.
-- Descreva Q-former-per-clip (Video-LLaMA) vs pooled-per-frame (Video-LLaVA) vs M-RoPE-per-token (Qwen2.5-VL) projetos.
-- Cite os quatro critérios de referência para o vídeo: VideoMME, TempCompass, EgoSchema, Video-MMMU.
+- 解释为什么时间位置编码可以独立于视觉编码器影响视频视觉语言模型 (VLM) 性能──
+- A partir do ponto de vista do número de palavras por segundo e da taxa de precisão de localização, a comparação é média, a taxa de movimento e a taxa de eventos são impulsionados por uma análise.
+- 描述每片段 Q-former(Video-LLaMA) 逐池化(Video-LLaVA) 和逐词元时间对齐 M-RoPE(Qwen2.5-VL) 的设计──
+- 列出四个视频基准:VideoMME、TempCompass、EgoSchema、Video-MMMU──
 
-## O problema
+## 问题(O problema)
 
-Um vídeo de 1 minuto a 30 FPS é de 1800 quadros. A 196 tokens visuais por quadro (ViT-B em 224), que é 352k tokens  maior do que qualquer contexto LLM da era de 2024.
+30 FPS de 1 minuto de vídeo tem 1800 ──按每 196 视觉词元计算(224 分辨率的 ViT-B), com 352k 词元, superior a qualquer LLM de 2024 ──
 
-Existem três estratégias de redução:
+Há três estratégias de redução:
 
-1. Quadros de submuestra (1-8 FPS dependendo do conteúdo).
-2. Agrupar os tokens de patch de cada quadro de forma agressiva (3x3 ou 4x4 pool bilinear).
-3. Compressão através de um Q-former que toma um clip de 16 quadros e sai 64 tokens.
+1. Para a redução da produção, basear-se no conteúdo escolhido em 1 a 8 FPS).
+2. Para cada bloco de imagem, a colheita é feita de forma forte (x3) ou de forma binária (x4)).
+3. 通過 Q-former 压缩,将16 片段作为输入,输出64 个词元──
 
-Cada troca é diferente. sub-sampling perde detalhes temporais. pooling perde detalhes espaciais. Q-former perde um pouco, mas economiza tokens.
+Cada tipo de peso é diferente.
 
-A codificação de posição temporal é o outro eixo: como o modelo sabe que o quadro 5 veio antes do quadro 6? As opções incluem RoPE temporal simples 1D (Video-LLaMA), incorporações temporais aprendidas (Video-LLaVA) e TMRoPE (Qwen2.5-VL, 3D completa).
+时间位置编码是另一个维度:模型如何知道第5 在第6 之前?选项包括简单一维时间旋转位置编码(RoPE,Video-LLaMA) 、学习式时间嵌入(Video-LLaVA) 和时间对齐 M-RoPE(Qwen2.5-VL,完整三维) 👇
 
-## O conceito
+## 概念(O conceito)
 
-### Video-LLaMA: Q-former por clip + ramo de áudio
+### Video-LLaMA: 每片段 Q-former + 音频分支(Video-LLaMA: Q-former por clipe + ramo de áudio)
 
-Video-LLaMA (2023) foi o primeiro vídeo-LLM aberto. Arquitetura:
+Video-LLaMA(2023) é o primeiro vídeo aberto LLM.
 
-- Clip de 16 quadros a 2 FPS (de 8 segundos).
-- Características de ViT por quadro -> Video Q-former que atende cruzando sobre todos os 16 quadros -> 32 consultas aprendidas -> LLM.
-- Ramo de áudio paralelo: forma de onda -> Encoder de áudio ImageBind -> Áudio Q-former -> 32 consultas -> LLM.
+- E2 FPS 采样 16 片段(即 8 秒)
+- 逐 ViT 特征 -> 在全部 16 上执行交叉注意力的视频 Q-former -> 32 个可学习查询 -> LLM。
+- Não foi feito nenhum trabalho de forma a que a pessoa possa ser identificada.
 
-Força: raciocínio conjunto audiovisual. Fraqueza: comprimento fixo do clip, sem fixação arbitrária de tempo.
+优势:视听联合推理──弱点:片段长度固定,不支持任意时间定位──
 
 ### VideoChat e Video-LLaVA
 
-O VideoChat manteve a ideia de Video-LLaMA, mas deixou cair o áudio e simplificou. O Video-LLaVA (Lin et al., 2023) treinou um único codificador visual em ambas as imagens e quadros de vídeo ("alinhamento antes da projeção"), dando uma representação unificada. Ambos são o codificador CLIP congelado + MLP + LLM.
+VideoChat manteve a ideia de Video-LLaMA, mas eliminou o audio频并简化架构──Video-LLaVA(Lin 等人,2023)
 
-Nenhum deles lida com vídeo longo.
+两者都无法处理长视频, são 8-16 系统──
 
-### Qwen2,5-VL e TMRoPE
+### Qwen2.5-VL e M-RoPE alinhados com o tempo)
 
-Qwen2.5-VL introduziu TMRoPE  Temporal-Modality Rotary Position Embedding. Cada patch token carrega uma posição (t, h, w) onde t é o timestamp real (não o índice de quadro).
+Qwen2.5-VL guardou o M-RoPE do Qwen2-VL(多模态旋转位置嵌入,Multimodal Rotary Position Embedding),并将其时间轴与绝对时间对齐.
 
-Diferenças fundamentais do simples incorporamento temporal:
+Diferença fundamental entre o tempo simples e o tempo embutidos:
 
-- O modelo vê "em 4,2 segundos" e não "no quadro 15".
-- Cada token visual gira independentemente por sua marca de tempo.
-- Compativel com FPS dinâmico. Se você amostrar a 2 FPS aqui e 4 FPS ali, o TMRoPE lida com o espaçamento desigual de forma nativa.
+- Utilize absolutamente tempo, não índice. O modelo que vê é em 4,2 segundos, não em 15 segundos.
+- 按词元旋转,而非按片段──每个视觉词元根据自己的时间独立旋转──
+- 兼容动态率──若这里按2 FPS、那里按4 FPS 采样,时间对齐 M-RoPE 原生支持这种不均间隔──
 
-O TMRoPE permite que "em que segundo o gato salta?" consultas. O modelo pode emitir "em 4,2 segundos".
+Time对齐 M-RoPE 支持猫在几秒跳起?                                                                                                                                                                                                                                                      
 
-### Estratexias de amostragem de quadro
+### 采样策略(estratégias de amostragem de quadro)
 
-Uniforme: mostra N quadros uniformemente ao longo da duração.
+均采样:                                                                                                                                                                                                                                                            
 
-FPS dinâmico: amostra adaptativamente com base na intensidade de movimento. fluxo óptico ou diferenciação de quadro escolhe segmentos de alta moção para amostragem mais densa. Qwen2.5-VL traz sobre isso.
+动态率(Dynamic FPS): De acordo com a intensidade do movimento auto-adaptada de formação。光流或差选择高运动片段, realizar uma formação mais intensiva。Qwen2.5-VL este tipo de uso de formação。
 
-Event-driven: executar um detector leve, amostrar mais onde a ação acontece.
+事件驱动:运行轻量检测器,在动作发生处增加采样──VideoAgent 使用该方式──
 
-Quadro de teclado + contexto: amostra em limites de tomadas + alguns quadros adjacentes.
+关键 + 上下文: 在镜头边界及其相邻若干采样――用于电影类内容――
 
-### Reunião por quadro
+### 逐池化(Poulining por quadro)
 
-A 1 FPS e 576 tokens por quadro, um clip de 5 minutos é de 172.800 tokens.
+Em 1 FPS  576 个词元计算,5 分钟片段 个词段  172.800 个词元── isso vai superar Qwen2.5-VL-72B  128k 上下文, portanto, é necessário primeiro reduzir 率 ou fazer um acúmulo para cada 词元──
 
-3x3 bilinear pool reduz para 64 tokens por quadro -> 19.200 tokens por 5 minutos.
+3x3 双线性池化将每缩至64个词元 -> 5 分钟共 19,200个词元── é o ponto de correspondência da maioria das tarefas.
 
-Poem mais agressivamente (6x6 -> 16 tokens por quadro) para fluxos de trabalho de agentes onde o detalhe espacial importa menos.
+Para o espaço detalhes não são importantes, o corpo inteligente pode usar mais forte de acumulação.
 
-### Os quatro critérios de referência de vídeo
+### O que é o "video" (quatro vídeos)
 
-- VideoMME: compreensão completa do vídeo, curto + médio + longo.
-- TempCompass: raciocínio temporal de graus finos, perguntas "antes" / "depois".
-- EgoSchema: vídeo em primeira pessoa de longo horizonte.
-- Video-MMMU: perguntas multimodal de vídeo multidisciplinares.
+- VideoMME: compreensão integral do vídeo, cobertura短、中、长视频。
+- TempCompass: 细粒度时间推理, 之前 / 后问题──
+- EgoSchema:长时域第一人称视频──
+- Video-MMMU:多模态、多学科视频问题──
 
-Uma avaliação completa de vídeo-VLM atinge os quatro. Eles enfatizam diferentes eixos  TempCompass é tudo sobre encomendar, EgoSchema é sobre 3 + minutos de raciocínio, VideoMME abrange durações.
+完整的视频 VLM 评估应覆盖四者──它们强调不同维度:TempCompass 专注顺序,EgoSchema 专注 3+ 分钟推理,VideoMME 跨越多种时长──
 
-### Formatos de saída de aterragem
+### 定位输出格式(Formados de saída de fundo)
 
-Formatos de saída para aterragem temporal:
+时间定位的输出格式:
 
-- "O gato salta ao redor da marca de 4 segundos". Facil de analisar mas impreciso.
-- JSON estruturado: `{"event": "jump", "start": 4.1, "end": 4.3}`O Qwen2.5VL treina isto.
-- Baseado em tokens: especial `<time>4.1</time>`Os tokens estão entrelaçados com a resposta.
+- Liberdade de texto: 猫大大約4秒跳起──易解析,但不精确──
+-  Structured JSON:`{"event": "jump", "start": 4.1, "end": 4.3}`◊ Qwen2.5VL                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       
+- Baseado em palavras: especial `<time>4.1</time>`O modelo de vídeo parte do método de codificação do tempo em M-RoPE, em formato de texto ou JSON.
 
-O formato de saída JSON do Qwen2.5VL analisa diretamente.
+基于词元的格式对下游使用最准确──Qwen2.5-VL  JSON 输出格式可以直接解析──
 
-### 2026 melhores práticas
+### 2026 年最佳实践(2026 melhores práticas)
 
-Para VLMs de vídeo em 2026:
+对于2026年的视频 VLM:
 
-- Encoder: SigLIP 2 com M-RoPE ou TMRoPE (Qwen2.5-VL).
-- Amostragem de quadro: FPS dinâmico (1-4 dependendo do movimento) com tampa máxima do quadro.
-- A combinação por quadro: 3x3 bilinear.
-- Saída: JSON estruturado com campos de tempo + evento.
-- Referências: VideoMME + TempCompass para geral; EgoSchema para longo horizonte.
+- 编码器:SigLIP 2 或原生分辨率 ViT, e LLM 中配合时间对齐 M-RoPE(Qwen2.5-VL) ⋅
+- 采样:动态率(根据运动选择 1-4), definir o máximo 数上限──
+- 逐池化:3x3 双线性──
+- 输出:包含时间和事件字段的结构化 JSON。
+- 基准:通用任务用 VideoMME + TempCompass;长时域用 EgoSchema。
 
 ```figure
 video-temporal-patches
 ```
 
-## Usá-lo
+## 动手使用(Use It)
 
-`code/main.py`inclui:
+`code/main.py`包含:
 
-- Amplificadores de quadros de FPS uniformes e dinâmicos.
-- Um avaliador de fixação temporal de brinquedos: dado um evento de "verdade básica" no tempo T e uma saída de modelo, pontuação de precisão com tolerância.
-- Uma comparação entre o Video-LLaMA (16 quadros, Q-former), o Video-LLaVA (8 quadros, MLP), o Qwen2.5-VL (FPS dinâmico + TMRoPE).
+-                                                                                                                                                                                                                                                               
+-  simplificação de tempo de localização avaliador: dado a ocorrer no tempo T de  real marcas  eventos e modelos de saída, em capacidade diferença de avaliação de precisão taxas 
+- Comparado com Video-LLaMA(16 ,Q-ex) 、Video-LLaVA(8 ,MLP) 、Qwen2.5-VL(动态率 + 时间对齐 M-RoPE) ⋅
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-video-vlm-frame-planner.md`. Dada uma tarefa de vídeo (monitorização, reconhecimento de ação, fixação temporal, resumo), ele escolhe o amostragem de quadro, o factor de agregação, o formato de saída e o nível de precisão esperado.
+本课产 出 `outputs/skill-video-vlm-frame-planner.md` dado um determinado vídeo tarefa ((monitoring]], movimentos de identificação, tempo de localização, resumo), ele vai escolher um tipo de amostragem, um fator de produção, um formato de saída e um nível de precisibilidade de previsão.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Para uma demonstração de 3 minutos, escolha uniforme vs FPS dinâmico.
+1. Para 3 minutos, a seleção é média ou está em movimento.
 
-2. O TMRoPE acrescenta o que especificamente uma simples tabela de inserção temporal não pode fazer?
+2.  Tempo em linha M-RoPE  especificamente aumentou quais simples tempos emplacamento de câmbio não pode fornecer capacidade?
 
-3. Escreva um esquema JSON para o aterramento temporal que um VLM possa aprender a emitir. Incluir casos de erro.
+3. 编写 VLM 可以学习输出时间定位 JSON 模式──包含错误情况──
 
-4. Leia a Seção 3 do Video-LLaVA sobre "Alignment Before Projection". Por que é melhor que treinar codificadores de imagem e vídeo separados?
+4. 阅读 Video-LLaVA 第 3 节 Projeção pre对齐── Por que é melhor que separar treinamento de um editor de imagem e um editor de vídeo?
 
-5. Dada a classificação de vídeo-ME, qual é a diferença entre o modelo aberto superior e o modelo proprietário superior em 2026?
+5. De acordo com o VideoMME  Ranking, até 2026, qual é a diferença entre o modelo mais forte aberto e o modelo mais forte compatível?
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Temporal grounding | "Time-localized answers" | VLM outputs a specific timestamp range for when an event happens |
-| TMRoPE | "Time-Multimodal RoPE" | 3D rotary position with absolute timestamps, used by Qwen2.5-VL |
-| Dynamic FPS | "Motion-aware sampling" | Sample more frames in high-motion segments, fewer in static ones |
-| Frame pooling | "Spatial compress per frame" | Reduce patches per frame with bilinear interpolation before the LLM |
-| Video Q-former | "Clip compressor" | Cross-attention bottleneck mapping N frames to K learned queries |
-| VideoMME | "Video bench" | Comprehensive short/medium/long video benchmark, 2500+ samples |
+| 时间定位（Temporal grounding） | “带时间定位的答案” | VLM 输出事件发生的具体时间戳范围 |
+| 时间对齐 M-RoPE（Time-aligned M-RoPE） | “TMRoPE” | 时间轴跟随绝对时间戳的三维旋转位置编码；Qwen2.5-VL 将其用于视频，Qwen2.5-Omni 将其音视频形式命名为 TMRoPE |
+| 动态帧率（Dynamic FPS） | “运动感知采样” | 高运动片段采更多帧，静态片段采更少帧 |
+| 帧池化（Frame pooling） | “逐帧空间压缩” | 在进入 LLM 前，通过双线性插值减少每帧图像块 |
+| 视频 Q-former（Video Q-former） | “片段压缩器” | 将 N 帧映射为 K 个可学习查询的交叉注意力瓶颈 |
+| VideoMME | “视频基准” | 全面的短、中、长视频基准，包含 2500+ 个样本 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Zhang et al. — Video-LLaMA (arXiv:2306.02858)](https://arxiv.org/abs/2306.02858)
-- [Li et al. — VideoChat (arXiv:2305.06355)](https://arxiv.org/abs/2305.06355)
-- [Lin et al. — Video-LLaVA (arXiv:2311.10122)](https://arxiv.org/abs/2311.10122)
-- [Qwen Team — Qwen2.5-VL (arXiv:2502.13923)](https://arxiv.org/abs/2502.13923)
-- [Lin et al. — VILA-1.5 (arXiv:2312.07533)](https://arxiv.org/abs/2312.07533)
+- [Zhang 等人：Video-LLaMA（arXiv:2306.02858）](https://arxiv.org/abs/2306.02858)
+- [Li 等人：VideoChat（arXiv:2305.06355）](https://arxiv.org/abs/2305.06355)
+- [Lin 等人：Video-LLaVA（arXiv:2311.10122）](https://arxiv.org/abs/2311.10122)
+- [Qwen 团队：Qwen2.5-VL（arXiv:2502.13923）](https://arxiv.org/abs/2502.13923)
+- [Lin 等人：VILA-1.5（arXiv:2312.07533）](https://arxiv.org/abs/2312.07533)

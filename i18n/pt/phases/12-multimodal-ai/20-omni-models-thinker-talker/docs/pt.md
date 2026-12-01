@@ -1,142 +1,142 @@
-# Modelos Omni: Qwen2.5-Omni e o Thinker-Talker Split
+# 全模态模型:Qwen2.5-Omni 与思考器-发声器拆分(Omni Modelos: Qwen2.5-Omni e o Pensador-Falar Split)
 
-> A demonstração do produto do GPT-4o em maio de 2024 foi perturbadora não por causa do modelo subjacente, mas por causa da forma do produto  uma interface de voz onde você fala, o modelo vê o que a câmera vê, e fala de volta em menos de 250ms. O ecossistema aberto passou o resto de 2024 e 2025 a correr para alcançar essa superfície do produto. Qwen2.5-Omni (março 2025) é o projeto aberto de referência: um Thinker (grande transformador de geração de texto) mais um Talker (transformador paralelo de geração de voz), ligado por tokens de streaming de fala. Mini-Omni simplificou, Moshi combinou a latência, GLM-4-Voice estendeu para o chinês. Esta lição lê a arquitetura Thinker-Talker e o orçamento de latência que faz com que o diálogo em tempo real funcione.
+> GPT-4o em 2024 apresentação de produto de maio é por isso que tem subversão, não por causa do modelo de fundo, mas porque o modelo é de forma: você via interface de voz, o modelo vê imagens de vídeo, e não até 250ms dentro de um aberto de resposta.
 
 **Type:** Build
-**Languages:** Python (stdlib, streaming pipeline latency simulator + VAD loop)
-**Prerequisites:** Phase 12 · 19 (audio-LLMs), Phase 12 · 16 (any-to-any)
-**Time:** ~180 minutes
+**Languages:** Python（标准库，流式流水线延迟模拟器 + 语音活动检测循环）, TypeScript
+**Prerequisites:** 阶段 12 · 19（音频大语言模型），阶段 12 · 16（任意模态互转）
+**Time:** ~180 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Divida o pipeline de inferência em Thinker (razão de texto) e Talker (sinteze de fala) e explique por que o streaming paralelo funciona.
-- Calcular o orçamento de tempo para primeiro byte de áudio (TTFAB) para uma interação de conversação, componente por componente.
-- Descreva a posição alinhada com o tempo do TMRoPE codificando visão, áudio e texto dentro do Pensador.
-- Nomear os três padrões de conversação em tempo real: meio duplex, turno-tomando, duplex completo.
+- Será o que fazer para que o processo de processamento seja eficaz?
+- 逐组件计算对话交互的首音频字节时间 (TTFAB) orçamento
+- Descrição de um pensador interno TMRoPE em posição em tempo em linha entre visão, som e texto.
+- 列出两种实时对话模式半双工与全双工,并解释语音活动检测(VAD)
 
-## O problema
+## 问题(O problema)
 
-Um assistente de voz em tempo real tem que fazer muito, rápido:
+O assistente de voz tem de fazer muitas coisas rapidamente.
 
-1. Ouça o usuário. Tokenização de fala em tempo real, detecção de atividade vocal (VAD) para saber quando terminam de falar.
-2. A entrada da câmera a 2 a 4 FPS, fluída para o Thinker ao lado do áudio.
-3. Pense, escreva uma resposta condicionada ao histórico da conversa.
-4. Sintetizar tokens de áudio, decodificar para forma de onda, transmitir para os alto-falantes do usuário.
+1. 听用户──实时语音词元化,通过语音活动检测(VAD) julgar usuário何时说完──
+2. Foto: 2 a 4 FPS, entrada, transmissão em pensador
+3. 思考──以对话史为条件组织响应──
+4. Há um número de usuários que estão em contato com o seu usuário.
 
-Cada passo adiciona latência. A sensação de conversação requer total de ida e volta < 500ms  abaixo disso, o usuário deixa de notar o atraso. GPT-4o afirma ~250ms. Moshi ~160ms. Qwen2.5-Omni ~350-500ms.
+Cada passo aumenta o atraso. O requisito de experiência de diálogo sempre retarda < 500ms; abaixo deste valor, o usuário não mais percebe atraso.
 
-Nada pode ser "batch everything then decode".
+Cada componente precisa de tratamento em linha.
 
-## O conceito
+## 概念(O conceito)
 
-### Pensador e Falador
+### 思考器与发声器 (pensador e falante)
 
-A decomposição do Qwen2.5 Omni:
+Qwen2.5 Omni:
 
-- Pensador: um transformador de geração de texto 7B-80B. Consome tokens de texto + imagem + áudio entrelaçados.
-- Falante: um transformador gerador de fala menor (200M-1B). Consome os tokens de saída de texto do Thinker além de tokens recentes de contexto de fala.
-- Decodificador de voz: um decodificador de forma de onda de streaming (SNAC, família MoVQGAN) que leva tokens de voz para amostras de áudio em tempo real.
+- 思考器:7B-80B 文本生成变换器──接收交错的文本 + 图像 + 音频词元,输出表示要说什么的文本词元──
+- 发声器:较小的语音生成变换器(200M-1B) ・・・接收思考器的文本输出词元及近来的语音上下文词元,输出离散语音词元(残差向量量化(Restaur-VQ)索引) ・・・
+- 语音解码器:流式波形解码器(SNAC、MoVQGAN 系列),实时将语音词元转换为音频采样。
 
-A separação é importante. O pensador tem que ser grande para um bom raciocínio. O conversador pode ser pequeno porque seu trabalho é local  converter texto em tokens de fala. O grande conversador não é mais expressivo; é mais lento.
+Esta separação é importante. O pensador deve ser grande o suficiente para fornecer uma boa raciocínio. O vocalista pode ser menor, porque seu trabalho é local: transformar o texto em palavras-chave.
 
-- Elas estão em paralelo.
+两者并行运行:
 
-1. O pensador emite um sinal de texto.
-2. O falante consome t_i (via streaming) e emite tokens de fala s_i, s_{i+1}, ..., s_{i+k}.
-3. O decodificador de voz consome tokens de voz à medida que eles chegam e emite amostras de áudio.
-4. Quando o Thinker está no token de texto, o Talker já transmitiu áudio para t_0..t_{i+2}.
+1. 思考器输出文本词元 $t_i$- Não.
+2. 发声器接收 $t_i$(通過流式方式),输出语音词元 $s_i, s_{i+1}, \ldots, s_{i+k}$- Não.
+3. 语音解码器随随随处理语音词元,并输出音频采样──
+4. Quando o pensador processar até o texto$t_{i+3}$O aparelho de som já está a funcionar.$t_0, \ldots, t_{i+2}$À frente de um rádio.
 
-### Posições multimodal TMRoPE  alinhadas no tempo
+### TMRoPE: segundo o tempo em várias posições (TMRoPE  posições multimodal alinhadas com o tempo)
 
-O pensador precisa integrar quadros de imagem (que chegam a, digamos, 4 FPS), quadros de áudio (que chegam a 50 quadros/segundo) e texto do histórico de conversação.
+思考器 precisa integrar imagens (por exemplo, em 4 FPS até) 音频( por 50 segundos 到达) e diálogo histórico texto。
 
-TMRoPE atribui timestamps absolutos a cada token. token de visão em t = 2,3s. token de áudio em t = 2,32s. token de texto do usuário "stop" em t = 2,35s. RoPE gira a atenção por timestamp; o modelo vê-los como temporariamente simultâneos.
+TMRoPE para cada palavra distribuir absolutamente tempo──视觉词元在 t=2.3s,音频词元在 t=2.32s, usuário diz停的文本词元在 t=2.35s──旋转位置编码(RoPE) por tempo旋转注意力, modelo vai vê-los acontecer ao mesmo tempo──
 
-Esta é a infraestrutura para "ele acenou enquanto dizia olá" para funcionar  o modelo vê o quadro de vídeo e o áudio no mesmo momento conceitual.
+É assim que ele diz que você está bem em ter uma infraestrutura de criação: o modelo vai ter o vídeo e o vídeo como um mesmo conceito.
 
-### Sintese de fala em streaming
+### 流式语音合成(Síntese de fala em streaming)
 
-Tokens de fala devem ser transmitidos. Mini-Omni (Xie & Wu, 2024) introduziu "modelos de linguagem podem ouvir, falar enquanto pensam em streaming": Tokens de saída do pensador e tokens de saída do conversador interceptam-se na mesma sequência.
+语音词元必须流式输出──Mini-Omni(Xie 和 Wu,2024) propôs语言模型能够听说,说,并同时以流式方式思考: pensador输出词元与发音机输出词元交错在同一序列中── pensador uma vez determinado o próximo texto,发音机就立即启动──没有批次边界──
 
-Moshi (Défossez et al., outubro 2024) é a implementação aberta mais rápida. 160ms TTFAB em um único A100. Arquitetura: um único transformador 7B que emite tokens de texto e fala em posições alternadas, com um "monólogo interno" que separa o fluxo de pensamento do fluxo de fala.
+Moshi(Défossez 等人,2024 年 10 月) é a implementação aberta mais rápida. A única A100 上 TTFAB é 160ms. A estrutura é uma única câmara de conversão 7B, em troca de saída de texto e palavras-chave, utilizando o seu próprio interior.
 
-### VAD e viragem
+### VAD 与轮流发言(VAD e turnos)
 
-A detecção da atividade vocal é executada no lado de entrada.
+语音活动检测在输入侧运行── há dois modos:
 
-- Meio duplex: usuário fala, modelo ouve. Modelo fala, usuário ouve. Transferência clara através da detecção de silêncio VAD (~ 200ms).
-- Duplex completo: ambos podem falar simultaneamente. Modelo pode backchannel ("uh-huh") ou interromper. Muito mais difícil. Moshi suporta isso.
+- 半双工(Half-duplex): usuário diz,模型听;模型说, usuário听──通过 VAD 静音检测(约200ms)
+- O modelo pode dar resposta à sua composição e/ou a sua interrupção.
 
-Qwen2.5 Omni suporta meio duplex por padrão, com a tomada de turno através do limiar de silêncio.
+Qwen2.5 Omni 默认支持半双工,通过静音值轮流发言──全双工需要应用层处理──
 
-### Qwen3-Omni (novembro 2025)
+### Qwen3-Omni(2025 年 11 月)
 
-O sucessor. Qwen3-80B Thinker, maior Talker, melhorou TMRoPE-v2. Latência próxima a 250ms de GPT-4o. Pesos abertos. Benchmarks em OmniBench competitivo com Gemini 2.0 Live.
+É a última versão. Adopta Qwen3-80B 思考器、 maior altavozador e melhorado TMRoPE-v2──延迟接近GPT-4o 的250ms──权重开放──在OmniBench 上与Gemini 2.0 Live 具备竞争力──
 
-### Orçamento de latência de produção
+### O orçamento de atraso da produção
 
-Para uma interação de streaming típica:
+典型流式交互:
 
-- Mic -> tokens de áudio: 40-80ms.
-- Preenchimento (promete + histórico): 100-200 ms em 7B, muito mais em 70B.
-- Primeiro token de texto do Thinker: 40ms.
-- Talker processar o primeiro token de texto: 20ms.
-- Primeiros tokens de fala comprometem-se: 40ms.
-- Decodificação residual-VQ: 30 ms.
-- Decodificação de forma de onda de fala: 50-80ms.
+- 麦克风 -> 音频词元:40-80ms。
+- 预填充(提示词 + 历史):7B 时 100-200ms,70B 时多得多──
+- 首个思考器文本词元:40ms──
+- 发声器处理首个文本词元:20ms。
+- 首批语音词元确定:40ms。
+- O restante é de 30 minutos.
+- 语音波形解码: 50-80ms──
 
-TTFAB total: 320-510ms em 7B, 600-900ms em 70B. A qualidade de fronteira geralmente significa 70B +; portanto, a diferença de latência de fronteira.
+总 TTFAB:7B 时 320-490ms,70B 时 600-900ms。质量前沿通常意味着70B+,因此存在前沿模型延迟差距──
 
-### Matemática de taxa de tokens
+### 词元速率计算(Matemática da taxa de toques)
 
-Em 16kHz de fala com 50 Hz de tokens de fala base, você precisa de 50 tokens de fala por segundo de saída. O falante deve emitir ≥ 50 tok/s para acompanhar. Em um rendimento típico de LLM de 30-80 tok/s em um H100, um pequeno (200-300M) falante é rápido o suficiente; um 7B falante ficaria para trás.
+16kHz 语音、50 Hz 基础语音词元 significa que por segundo a saída precisa de 50 语音词元。发声器必须输出 ≥50 tok/s 才能跟上。 Em H100, típico LLM 吞吐量为 30-80 tok/s,小型(200-300M)发声器足够快;7B 发声器则会落后。
 
-É por isso que existem pequenos modelos dedicados Talker em vez de "apenas usar o modelo principal".
+É por isso que existem pequenos e especiais, e não o modelo principal.
 
 ```figure
 l5-thinker-talker
 ```
 
-## Usá-lo
+## 动手使用(Use It)
 
 `code/main.py`- Não .
 
-- Simula um pipeline Thinker-Talker com taxas de emissão de tokens falsas.
-- Computa TTFAB para tamanhos de modelos configuráveis e taxas de amostragem de microfones.
-- Demonstra uma rotação de meio duplex com um limiar de silêncio VAD.
+- Usar palavras-chave de saída de velocidade de saída de pensador-computador de água-fluxo.
+- Para a configuração do modelo de tamanho e de qualidade de produção, calcula-se o TTFAB.
+- 演示基于 VAD 静音值的半双工轮流发言──
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-omni-streaming-budget.md`. Tendo em conta o objetivo TTFAB e o conjunto de recursos (visão, bilíngue, duplex completo) de um produto de voz em tempo real, escolhe Qwen2.5-Omni, Qwen3-Omni, Moshi ou Mini-Omni e dimensionar o Thinker/Talker.
+本课产 出 `outputs/skill-omni-streaming-budget.md`△ dado determinado tempo de produtos de voz objetos TTFAB 和功能集合(视觉输入、双语、全双工), escolher Qwen2.5Omni、Qwen3-Omni、Moshi ou Mini-Omni,并确定思考器/发音器规模──
 
-## Exercícios
+## 练习(Exercícios)
 
-1. O seu alvo TTFAB é de 300ms. num Thinker 7B e 300M Talker, escreva a latência de cada componente.
+1. 目標 TTFAB 为300ms──采用7B 思考器和300M 发声器,写出每个组件的延迟──
 
-2. Qwen2.5-Omni usa TMRoPE. Descreva o que o modelo vê para um prompt em que o usuário começa a falar em t=1s e a câmera capta um gesto em t=1.2s.
+2. Qwen2.5-Omni Utilize TMRoPE。 para usuário em t=1s  começar a falar、摄像头 em t=1.2s 捕捉到手势的提示词,描述模型看的内容──
 
-3. O suporte de duplex completo exige que o modelo emite áudio enquanto ouve.
+3. O modelo de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação de formação
 
-4. Leia o artigo de Moshi, Secção 4. Descreva a separação do "monólogo interno" e por que ela evita a divisão Pensador-Falar.
+4. 阅读Moshi 论文第 4 节──descrever o modo de separação do seu coração, bem como por que ele evitou a separação do pensador-emotor.
 
-5. Calcule o orçamento de transmissão: a que velocidade um Talker deve emitir tokens para acompanhar a fala de 16 kHz a 50 tokens de camada base/segundo?
+5. 計算吞吐量预算: Para seguir a camada básica de 50 palavras por segundo de 16 kHz 语音, o emitente deve produzir palavras muito rápido?
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Thinker | "Reasoning brain" | Large text-generating transformer producing what to say |
-| Talker | "Speech-generating mouth" | Small transformer producing discrete speech tokens from Thinker's text |
-| TTFAB | "Latency budget" | Time-to-first-audio-byte: from user speech end to first audio sample out |
-| TMRoPE | "Time-aligned RoPE" | Position encoding using absolute timestamps across vision, audio, text |
-| Half-duplex | "Turn-taking" | User and model alternate; VAD silence detects user-done |
-| Full-duplex | "Simultaneous" | Model can speak and listen at the same time; backchannel capable |
-| Inner monologue | "Moshi separation" | Single-model design where thinking-stream and speaking-stream interleave |
+| 思考器（Thinker） | “推理大脑” | 生成要说的内容的大型文本生成变换器 |
+| 发声器（Talker） | “生成语音的嘴” | 根据思考器文本生成离散语音词元的小型变换器 |
+| TTFAB | “延迟预算” | 首音频字节时间：从用户说话结束到首个音频采样输出 |
+| TMRoPE | “时间对齐 RoPE” | 在视觉、音频、文本间使用绝对时间戳的位置编码 |
+| 半双工（Half-duplex） | “轮流发言” | 用户与模型交替；VAD 静音检测用户是否说完 |
+| 全双工（Full-duplex） | “同时” | 模型可同时说和听；能给出回应性附和 |
+| 内心独白（Inner monologue） | “Moshi 分离” | 思考流与发声流交错的单模型设计 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Xu et al. — Qwen2.5-Omni (arXiv:2503.20215)](https://arxiv.org/abs/2503.20215)
-- [Qwen Team — Qwen3-Omni (arXiv:2509.17765)](https://arxiv.org/html/2509.17765v1)
-- [Xie & Wu — Mini-Omni (arXiv:2408.16725)](https://arxiv.org/abs/2408.16725)
-- [Défossez et al. — Moshi (arXiv:2410.00037)](https://arxiv.org/abs/2410.00037)
-- [Zeng et al. — GLM-4-Voice (arXiv:2412.02612)](https://arxiv.org/abs/2412.02612)
+- [Xu 等人：Qwen2.5-Omni（arXiv:2503.20215）](https://arxiv.org/abs/2503.20215)
+- [Qwen 团队：Qwen3-Omni（arXiv:2509.17765）](https://arxiv.org/html/2509.17765v1)
+- [Xie 与 Wu：Mini-Omni（arXiv:2408.16725）](https://arxiv.org/abs/2408.16725)
+- [Défossez 等人：Moshi（arXiv:2410.00037）](https://arxiv.org/abs/2410.00037)
+- [Zeng 等人：GLM-4-Voice（arXiv:2412.02612）](https://arxiv.org/abs/2412.02612)

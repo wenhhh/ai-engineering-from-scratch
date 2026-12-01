@@ -1,51 +1,51 @@
-# CLIP e treinamento de linguagem visual contraditório
+# CLIP Comparado à Comparativa de Língua de Visão Pre-Training
 
-> O CLIP (2021) da OpenAI provou uma única ideia grande o suficiente para alimentar os próximos cinco anos: alinhar um codificador de imagem e um codificador de texto no mesmo espaço vetorial usando apenas pares ruidosos de imagem-caption da web e uma perda contrastiva. Zero rótulos supervisionados. 400 milhões de pares. O espaço de incorporação resultante faz classificação de tiro zero, recuperação de imagem-texto e conecta-se a cada VLM de 2026 como sua torre de visão. SigLIP 2 (2025) substituiu o softmax pelo sigmoide e ultrapassou o CLIP a um custo mais baixo. Esta lição percorre as matemáticas do InfoNCE para a perda pares sigmoid e constrói o passo de treinamento em stdlib Python.
+> O CLIP da OpenAI(2021) provou uma ideia suficiente para suportar o desenvolvimento subsequente de cinco anos: apenas usar imagens de páginas web com ruído para descrever e comparar perdas(Perdas contrastáveis), já poderão ser combinadas em espaço de veículo em um mesmo formato com um codificador de imagens e um codificador de texto. Não há etiqueta de supervisão, 400M de dados foram obtidos.
 
 **Type:** Build
-**Languages:** Python (stdlib, InfoNCE + sigmoid loss implementations)
-**Prerequisites:** Phase 12 · 01 (ViT patches), Phase 7 (Transformers)
-**Time:** ~180 minutes
+**Languages:** Python, TypeScript（标准库，InfoNCE + sigmoid 损失实现）
+**Prerequisites:** 阶段 12 · 01（ViT 图像块）、阶段 7（变换器，Transformers）
+**Time:** ~180 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Derivar a perda de InfoNCE a partir de informações mútuas e implementar uma versão vectorizada numericamente estável.
-- Explique por que a perda em pares sigmoide (SigLIP) se escala para lote 32768+ sem as exigências de softmax de carga total.
-- Execute classificação de imagem de zero-shot construindo modelos de texto (`a photo of a {class}`) e tomar argmax em vez de similaridade cosínica.
-- Nomear as quatro alavancas que o CLIP / SigLIP pré-treino lhe dá: tamanho do lote, temperatura, modelo de solicitação, qualidade dos dados.
+- From互信息(Mutual information) 推导 InfoNCE 损失,实现数值稳定的向量化版本──
+- Explicação de por que o sigmoide 成对损失 (SigLIP) pode ser expandido para 32768+ de grandeza de lote, sem necessidade de softmax.
+- 通過构造文本模板 ( através de construção de texto)`a photo of a {class}`)并对余弦相似度取 argmax,执行 ImageNet 零样本分类──
+- Explicar os quatro meios de regulação fornecidos pelo CLIP / SigLIP 预训练:
 
-## O problema
+## 问题(O problema)
 
-A visão pré-CLIP foi supervisionada. Coletar conjuntos de dados rotulados (ImageNet: 1.2M imagens, 1000 classes), treinar uma CNN, enviá-la.
+O CLIP                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
 
-A web de captura de imagens tem mais de um bilhão de pares de rotulagem vagas gratuitamente. Uma foto de um retriever de ouro com texto alternativo "meu cão Max no parque" carrega um sinal de supervisão.
+ Descrição de dados gratuitos em rede forneceu mais de um bilhão de amostras para marcas de marcas de marcas.
 
-A resposta do CLIP: trate os pares de imagens-caption como uma tarefa de correspondência. Dado um lote de imagens N e captions N, aprenda a combinar cada imagem com sua própria legenda contra distractores N-1. A supervisão é "estas duas coisas pertencem juntas; estes N-1 não".
+A resposta do CLIP é: "Dizem imagens para a tarefa de correspondência visual". "Dizem que cada imagem em N-1 se corresponde a sua própria descrição". "Sinais de vigilância" "Estas duas coisas pertencem a um par, o resto de N-1 não pertence a". "Não há necessidade de etiqueta de classe, não há necessidade de etiqueta artificial, só há necessidade de comparação de perda".
 
-O espaço de inserção resultante faz mais do que o CLIP foi treinado para. ImageNet funciona com tiros zero porque "uma foto de um gato" se inclui perto de fotos de gatos que nunca foram expressamente rotulados gatos. Esta é a aposta que gerou cada 2026 VLM.
+ O espaço de inserção obtido pode completar além do objetivo de treinamento CLIP .ImageNet 零样本分类之所以有效, é porque 张猫的照片.
 
-## O conceito
+## 概念(O conceito)
 
-### O duplo codificador
+### 双编码器 (O codificador duplo)
 
-O CLIP tem duas torres:
+CLIP tem duas torres:
 
-- Encoder de imagem `f`: ViT ou ResNet, produz um vetor D-dim por imagem.
-- Encoder de texto`g`: transformador pequeno, produz um vetor D-dim por subtítulo.
+-  imagem codificador `f`:ViT ou ResNet, para cada imagem de saída de um D 维向量──
+- 文本编码器 `g`: pequeno transformador, para cada descrição
 
-Ambas as torres normalizam suas saídas para a extensão da unidade.`cos(f(x), g(y)) = f(x)^T g(y)`já que ambas são norma-unidade.
+两座塔都将输出归结为单位长度──由于两座塔都范数均为 1,相似度为 由于两座塔都均为 1,相似度为 由于两座塔都均为 1,相似度为 由于两座塔都均为 1,相似度为 由于两座塔都均为 1,相似度为 由于两座塔都均为 1,相似度为 由于两座塔都均为 1,相似度为`cos(f(x), g(y)) = f(x)^T g(y)`- Não.
 
-Para um lote de pares N (imagem, legenda), construa a matriz de semelhança `S`de forma`(N, N)`- Não .
+对于含 $N$个(图像、描述) para os lotes, construção de forma`(N, N)`de ressemblança`S`- Não .
 
+```math
+S[i, j] = \cos(f(x_i), g(y_j)) / \tau
 ```
-S[i, j] = cos(f(x_i), g(y_j)) / tau
-```
 
-onde`tau`é uma temperatura aprendida (CLIP inicializa-se em 0,07; aprendida no log-space).
+Entre eles `tau`É possível aprender temperatura, temperatura, CLIP inicialmente 0.07, em um espaço de estudo em números)
 
-### Perda de InfoNCE
+### Informações sobre o INFONCE 损失(InfoNCE perda)
 
-O CLIP utiliza uma entropia cruzada simétrica sobre linhas e colunas:
+CLIP para行和列使用对称交叉(entropia cruzada):
 
 ```
 loss_i2t = CE(S, labels=identity)     # each image's positive is its own caption
@@ -53,108 +53,108 @@ loss_t2i = CE(S^T, labels=identity)   # each caption's positive is its own image
 loss = (loss_i2t + loss_t2i) / 2
 ```
 
-Esta é a InfoNCE. A softmax em CE obriga cada imagem a corresponder à sua legenda mais do que qualquer outra legenda no lote. Os "negativos" são todos os outros itens do lote. Batches maiores = mais negativos = sinal mais forte. CLIP treinado no lote 32k; escala importa.
+É o que é InfoNCE. 交叉中的软max 强制每张图像与自描述的匹配程度高于批次内的其他所有描述. 负样本就是批次中的其他全部样本. 较大的批次 = 更多负样本 = 更强信号.
 
-### Temperatura
+### 温度(Temperatura)
 
-`tau`O sistema de controle de temperatura é o sistema de controle de temperatura. o sistema de controle de temperatura é o sistema de controle de temperatura. o sistema de controle de temperatura é o sistema de controle de temperatura. o sistema de controle de temperatura é o sistema de controle de temperatura. o sistema de controle de temperatura é o sistema de controle de temperatura. o sistema de controle de temperatura é o sistema de controle de temperatura. o sistema de controle de temperatura é o sistema de controle de temperatura. o sistema de controle de temperatura é o sistema de controle de temperatura. o sistema de controle de temperatura é o sistema de controle de temperatura. o sistema de controle de temperatura é o sistema de controle de temperatura. o sistema de controle de temperatura é o sistema de controle de temperatura. o sistema de controle de temperatura é o sistema de controle de temperatura. o sistema de controle de temperatura é o sistema de controle de temperatura. o sistema de controle de temperatura é o sistema de controle de temperatura. o sistema de controle de temperatura é o sistema de controle de temperatura. o sistema de controle de temperatura é o sistema de controle de temperatura é o sistema de controle de temperatura. o sistema de controle de temperatura é o sistema de controle de temperatura é o sistema de controle de temperatura é o sistema de controle de temperatura ética ética é o sistema de controle de temperatura ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética ética é
+`tau`Controle a suavidade de máxima ponta.$\tau$→ 分布尖,产生难负样本挖掘(Hard negative mining)$\tau$→ Distribuição de dados, todos os padrões contribuem para o desenvolvimento.$\log(1/\tau)$,并进行截断以防崩──SigLIP 2 固定初始 $\tau$, transformando e usando pode aprender a colocar.
 
-### Por que a sigmoide se balança melhor (SigLIP)
+### Por que o sigmoide é melhor?
 
-Softmax precisa de toda a matriz de semelhança em sincronia. No treinamento distribuído você deve reunir todas as incorporações para cada réplica, então fazer o softmax.
+Softmax  necessita de uma matriz de semelhança completa. Em treinamento distribuído, cada inserção deve ser coletada em cada dupla, e depois calcular softmax.
 
-SigLIP substitui softmax por sigmoide por elemento: para cada par `(i, j)`, a perda é uma classificação binária de "estes são o par de correspondência?"
+SigLIP Used per element sigmoid  substituir softmax: para cada par `(i, j)`, perda para o correspondente se são para a correspondência para a segunda classe de .
 
-```
-L = -1/N sum over (i, j) [ y_ij log sigmoid(S[i,j]) + (1-y_ij) log sigmoid(-S[i,j]) ]
-```
-
-`y_ij = 1`se`i == j`Cada GPU calcula seu bloco local e somas. SigLIP 2 escala para lotes 32k-512k a baixo custo onde CLIP precisaria de proporcionalmente mais comunicação.
-
-### Classificação de tiros zero
-
-Dados nomes de classes N, para cada classe criar um modelo de texto:
-
-```
-"a photo of a {class}"
+```math
+L = -\frac{1}{N} \sum_{(i, j)} \Big[ y_{ij} \log \mathop{\mathrm{sigmoid}}(S[i,j]) + (1-y_{ij}) \log \mathop{\mathrm{sigmoid}}(-S[i,j]) \Big]
 ```
 
-Embed cada modelo com o codificador de texto. Embed sua imagem com o codificador de imagem. Argmax cosine similaridade = classe prevista. Nenhum treinamento sobre as classes alvo.
+- Não .`i == j`, , ,`y_ij = 1`O seglip 2 pode ser expandido a baixo custo para 32k-512k volumes, enquanto o seglip precisa aumentar a comunicação em proporção.
 
-Templates de imediato importam. O papel original do CLIP usava 80 modelos por classe (planos, artísticos, fotos, pinturas, etc.) e mediou os embutidos. +3 pontos ImageNet. O uso moderno normalmente escolhe um ou dois modelos.
+### 零样本分类(Classificação de tiro zero)
 
-### Análises lineares e ajustes finos
+给定 N 个类别名称,为每类构建一个文本模板:
 
-A sonda linear (treinar uma camada linear em cima de recursos CLIP congelados para suas classes alvo) supera a sonda linear em tarefas no domínio.
+```
+"一张{class}的照片"
+```
 
-### SigLIP 2: NaFlex e características densas
+Use um codificador de texto embutidos em cada modelo, use um codificador de imagem embutidos em imagem.
 
-A SigLIP 2 (2025) acrescenta:
-- NaFlex: um modelo único lida com proporções de aspecto e resoluções variáveis.
-- Melhores características densas para a segmentação e a estimativa da profundidade, com foco na utilização como espinha dorsal congelada em VLMs.
-- Multilíngue: formado em mais de 100 línguas, onde o CLIP era apenas em inglês.
-- 1B escala paramétrica onde o CLIP alcançou o topo em 400M.
+提示词模板很重要──CLIP Originis论文对每个类别使用80个模板(普通、艺术、照片、绘画等),并对嵌入取平均,使ImageNet表现提升3个百分点──现代用法通常选择一个两个模板──
 
-Em 2026 VLMs abertos, SigLIP 2 SO400m/14 é a torre de visão padrão. CLIP continua a ser o padrão para recuperação de texto de imagem pura, onde a distribuição de treinamento específica LAION-2B corresponde ao padrão de consulta.
+### 线性探测与微调 (sondes lineares e ajustes finos)
 
-### A Comissão deve apresentar ao Parlamento Europeu e ao Conselho um relatório sobre a aplicação do artigo 108.o, n.o 1, do Regulamento (CE) n.o 1069/2009 do Parlamento Europeu e do Conselho.
+零样本是基线――线性探测(Linear probe, isto é, em 结的 CLIP特征之上为目标类训练一线性层) em tarefas de domínio superior a zero样本――
 
-ALIGN (Google, 2021): a mesma ideia que CLIP, escala de pares 1,8B, 90% barulhento. Escalas de dados barulhentos comprovadas. OpenCLIP (LAION): reprodução aberta de CLIP no LAION-400M / 2B, escalas múltiplas, o ponto de verificação de entrada para abertura. EVA-CLIP: inicializa a partir de modelagem de imagem mascarada; forte espinha dorsal para VLMs. Básico: híbrido CLIP+ALIGN do Google. Todas as mesmas famílias, dados diferentes e sintonização.
+### SigLIP 2: NaFlex 与密集特征(SigLIP 2: NaFlex e características densas)
 
-### O teto de tiro zero
+SigLIP 2(2025) 新增:
+- NaFlex: Single Modelo Processamento de largura e resolução de variação.
+- Melhor divisão e profundidade de avaliação características, orientadas para o uso em VLM como rede de estrutura óssea.
+- 多语言: usar 100+ 种语言训练, enquanto CLIP 仅使用英语──
+- A dimensão dos parâmetros alcança 1B, enquanto o CLIP máxima é de 400M.
 
-Os modelos CLIP-class cobrem cerca de 76% ImageNet zero-shot (CLIP-G, OpenCLIP-G). Além disso, requer dados muito maiores (SigLIP 2 obtém 80% +) ou mudanças de arquitetura (cabeças supervisionadas, mais parâmetros).
+Em 2026 aberta no VLM, SigLIP 2 SO400m/14 é uma torre de visão padrão.
+
+### 模型家族: ALIGN、BASIC、OpenCLIP、EVA-CLIP(ALIGN, BASIC, OpenCLIP, EVA-CLIP)
+
+ALIGN(Google,2021): A mesma forma de pensar que o CLIP, com 1,8B de dados, 90% de ruído, prova que os dados de ruído podem ser expandidos.
+
+### 零样本上限 (O teto de tiro zero)
+
+O limite de desempenho de imagem de imagem de um modelo CLIP 类 零样本表现上限为76% (CCLIP-G、OpenCLIP-G)  Para melhorar ainda mais, é necessário um grande número de dados (SigLIP 2 达到80%+) ou alterações de estrutura (监督输出头、更多参数)  Este está a funcionar; o valor real é o espaço de inserção utilizado pelo VLM para o download.
 
 ```figure
 multimodal-fusion
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-`code/main.py`Implementos:
+`code/main.py`实现:
 
-1. Um duplo codificador de brinquedo (funções de imagem baseadas em hash, funções de gráfico de texto) para que você possa ver a forma InfoNCE sem numpy.
-2. Perda de InfoNCE em Python puro (estabilidade numérica através de log-sum-exp).
-3. Perda em pares Sigmoide para comparação.
-4. Uma rotina de classificação de tiro zero: computa a semelhança cosínica contra um conjunto de instruções de texto, argmax para previsão.
+1. 玩具双编码器(基于哈希的图像特征、文本字符特征),让你不用呆呆 就能观察InfoNCE的形态──
+2. 純 Python InfoNCE 损失(通過日記-総額-exp 保证数值稳定) ▽
+3. Utilizado em relação ao sigmoide 成对损失.
+4. 零样本分类流程:计算与一组文本提示词的余弦相似度,通过 argmax 得到预测──
 
-Os números absolutos são brinquedos, a forma corresponde ao que um treinador real emite.
+运行它并观察损失曲线──绝对数值来自玩具示例,但曲线形态与真实CLIP 训练机的输出一致──
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-clip-zero-shot.md`. Tendo em conta um conjunto de imagens (via caminho) e uma lista de classes-alvo, ele cria instruções de texto com o modelo CLIP, incorpora ambos os lados com um ponto de controlo indicado (por exemplo, `openai/clip-vit-large-patch14`A habilidade recusa-se a fazer alegações sobre classes não na lista de solicitações.
+本课交付 `outputs/skill-clip-zero-shot.md` dado um conjunto de imagens (por meio de rotas) e lista de categorias de objetivos, ele usa CLIP 模板 construção de texto de sugestão, usando o checkpoint de declaração, por exemplo `openai/clip-vit-large-patch14`) embutidos em ambos os lados,并返带相似度分数的 top-1 / top-5 预测──
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Implementar InfoNCE para um lote de 4 pares à mão. Construa a matriz de semelhança 4x4, execute softmax, escolha a diagonal, computa entropia cruzada. Verifique sua implementação Python contra este cálculo manual.
+1. Manual de cálculo de um contendo 4 para batas de amostras de InfoNCE──construção de 4x4 Similaridade de matrizes, cálculo softmax, extração de contra-esquina, cálculo交叉── usando manual de cálculo para verificar Python 实现──
 
-2. O SigLIP utiliza um parâmetro de preconceito `b`Além da temperatura: `S'[i,j] = S[i,j]/tau + b`- Que papel faz ?`b`A série de jogo é executada quando o lote apresenta um grande desequilíbrio de classes (muitos mais negativos do que positivos por fila)?
+2. SigLIP Além de temperatura também usar paramétricos de posicionamento `b`- Não .`S'[i,j] = S[i,j]/tau + b`◊ quando as categorias são gravemente desequilibradas (para cada série de negativos, muito mais do que para a verdadeira),`b`O que é que acontece?
 
-3. Construir um classificador de tiros zero para gatos versus cães. Tente dois modelos rápidos: `a photo of a {class}`E ...`a picture of a {class}`- Medir a precisão em 100 imagens de teste.
+3. 构建猫狗零样本分类器──尝试两个提示词模板:`a photo of a {class}`和 `a picture of a {class}`◊ Precision rate de medição em 100 张试试图图片.
 
-4. Calcule o custo de comunicação de softmax InfoNCE vs sigmoid em pares para uma corrida de 512 GPU no lote 32k. Que escalas como O(N), que como O(N^2)? Cite Secção SigLIP 4.
+4. 計算 512  GPU 量 32k 时软max InfoNCE与 sigmoid 成对损失的通信成本──哪种按 $O(N)$扩展,哪种按 $O(N^2)$扩展?引用 SigLIP 第 4 节──
 
-5. Leia o artigo sobre as leis de escalagem do OpenCLIP (arXiv:2212.07143, Cherti et al.). Reproduzir a sua conclusão para a escalagem de dados a partir dos números: em tamanho fixo do modelo, qual é a relação log-linear entre a precisão de imagem de imagem de imagem de imagem de imagem zero e o tamanho dos dados de treinamento?
+5. 阅读 OpenCLIP 缩放定律论文(arXiv:2212.07143,Cherti 等人) ◦ Based on diagrams复现其数据缩放结论:
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|----------------|------------------------|
-| InfoNCE | "Contrastive loss" | Cross-entropy over a batch's similarity matrix; each item's positive is its paired item, negatives are everything else |
-| Sigmoid loss | "SigLIP loss" | Per-pair binary cross-entropy; no softmax, no all-gather, scales cheaply in distributed training |
-| Temperature | "tau" | Scalar that scales logits before softmax/sigmoid; controls sharpness of the distribution |
-| Zero-shot | "no-finetune classification" | Use text prompts to construct class embeddings and classify by cosine similarity; no training on target classes |
-| Prompt template | "a photo of a ..." | Text scaffold around a class name; affects zero-shot accuracy by 1-5 points |
-| Dual encoder | "Two-tower" | One image encoder + one text encoder, outputs in shared D-dim space |
-| Hard negative | "Tough distractor" | A negative similar enough to the positive that the model has to work to separate them |
-| Linear probe | "Frozen + one layer" | Train only a linear classifier on top of frozen features; measures feature quality |
-| NaFlex | "Native flexible resolution" | SigLIP 2 capability to ingest images at any aspect ratio and resolution without resizing |
-| Temperature scaling | "log-parametrized tau" | CLIP parametrizes `log(1/tau)` so gradients behave; clips to prevent collapse to near-zero tau |
+| InfoNCE | “对比损失” | 对批次相似度矩阵计算交叉熵；每项的正样本是其配对项，其余全部是负样本 |
+| Sigmoid 损失（Sigmoid loss） | “SigLIP 损失” | 逐对二元交叉熵；无需 softmax 或全收集，在分布式训练中可低成本扩展 |
+| 温度（Temperature） | “tau” | 在 softmax/sigmoid 前缩放未归一化分数（Logits）的标量；控制分布的尖锐程度 |
+| 零样本（Zero-shot） | “无需微调的分类” | 使用文本提示词构建类别嵌入，按余弦相似度分类；不对目标类别训练 |
+| 提示词模板（Prompt template） | “一张……的照片” | 包围类别名称的文本框架；影响零样本准确率 1-5 个百分点 |
+| 双编码器（Dual encoder） | “双塔” | 一个图像编码器 + 一个文本编码器，输出位于共享 D 维空间 |
+| 难负样本（Hard negative） | “难以区分的干扰项” | 与正样本足够相似、模型必须努力才能分开的负样本 |
+| 线性探测（Linear probe） | “冻结 + 一层” | 只在冻结特征之上训练线性分类器；衡量特征质量 |
+| NaFlex | “原生灵活分辨率” | SigLIP 2 不经缩放就接收任意宽高比和分辨率图像的能力 |
+| 温度缩放（Temperature scaling） | “对数参数化的 tau” | CLIP 将 `log(1/tau)` 参数化以改善梯度行为；通过截断防止坍塌到接近零的 tau |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Radford et al. — Learning Transferable Visual Models From Natural Language Supervision (arXiv:2103.00020)](https://arxiv.org/abs/2103.00020)- O documento CLIP.
-- [Zhai et al. — Sigmoid Loss for Language Image Pre-Training (arXiv:2303.15343)](https://arxiv.org/abs/2303.15343) SigLIP.
-- [Tschannen et al. — SigLIP 2 (arXiv:2502.14786)](https://arxiv.org/abs/2502.14786) multilíngue + NaFlex.
-- [Jia et al. — ALIGN (arXiv:2102.05918)](https://arxiv.org/abs/2102.05918) Escala com dados da web barulhentos.
-- [Cherti et al. — Reproducible scaling laws for contrastive language-image learning (arXiv:2212.07143)](https://arxiv.org/abs/2212.07143) Leis de escalação OpenCLIP.
+- [Radford 等人：《从自然语言监督中学习可迁移的视觉模型（Learning Transferable Visual Models From Natural Language Supervision）》（arXiv:2103.00020）](https://arxiv.org/abs/2103.00020)O que é que se passa?
+- [Zhai 等人：《语言图像预训练的 Sigmoid 损失（Sigmoid Loss for Language Image Pre-Training）》（arXiv:2303.15343）](https://arxiv.org/abs/2303.15343)- Não, não.
+- [Tschannen 等人：SigLIP 2（arXiv:2502.14786）](https://arxiv.org/abs/2502.14786):多语言 + NaFlex。
+- [Jia 等人：ALIGN（arXiv:2102.05918）](https://arxiv.org/abs/2102.05918)O uso de dados de rede de ruído é amplo.
+- [Cherti 等人：《对比式语言图像学习的可复现缩放定律（Reproducible scaling laws for contrastive language-image learning）》（arXiv:2212.07143）](https://arxiv.org/abs/2212.07143)O "OpenCLIP" é um código de lei.
