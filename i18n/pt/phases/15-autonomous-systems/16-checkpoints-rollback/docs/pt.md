@@ -1,128 +1,128 @@
-# Pontos de controlo e retorno
+# 检查点与回滚(Pontos de verificação e Rollback)
 
-> Cada transição grafico-estado persiste. Quando um trabalhador cai, o contrato de locação expira e outro trabalhador pega no último ponto de controlo. Os objetos duráveis Cloudflare mantêm o estado durante horas ou semanas. Propõe-se então um compromisso (Lessão 15) define um plano de retrocesso por acção. A verificação pós-ação fecha o ciclo. O artigo 14.o da Lei da UE sobre IA torna obrigatória a supervisão humana eficaz para os sistemas de alto risco  na prática, isto significa que os pontos de controlo devem ser interrogáveis, os rollbacks devem ser ensaiados e a trilha de auditoria deve sobreviver à implantação. O modo de falha aguda: sem as chaves de idempotencia e os controlos de pré-condição, uma nova tentativa após uma falha transitória pode duplicar a execução de uma ação já aprovada. A verificação pós-ação é o que a apanha.
+> O processo de trabalho deve ser continuado. O processo de trabalho deve ser interrompido. O contrato deve ser concluído. O processo de trabalho deve ser interrompido. O processo de trabalho deve ser interrompido. Os objetos duráveis podem ser interrompidos durante horas ou semanas.
 
 **Type:** Learn
-**Languages:** Python (stdlib, checkpoint and rollback state machine)
-**Prerequisites:** Phase 15 · 12 (Durable execution), Phase 15 · 15 (Propose-then-commit)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，检查点与回滚状态机）, TypeScript
+**Prerequisites:** 阶段 15 · 12（持久执行，Durable execution），阶段 15 · 15（先提案后提交，Propose-then-commit）
+**Time:** ~60 分钟
 
-## O problema
+## 问题(O problema)
 
-A execução duradoura (Lessão 12) torna um agente quebrado reiniciável. Propõe-depois-compromete (Lessão 15) torna uma ação aprovada auditável. Esta lição se junta a eles: o que acontece quando uma ação aprovada executar parcialmente, quebrou e reiniciou? Quando é que o rollback é executado e contra que estado?
+持久执行 (第 12 课) 让智能体能在崩后恢复; 先提案后提交 (第 15 课) 让批准操作有可查可见. 持久执行 (第 12 课) 让智能体能在崩后恢复; 先提案后提交 (第 15 课) 让批准操作有可查可见. 持久执行 (第 12 课) 让智能体能在崩后恢复; 先提案后提交 (第 15 课) 让批准操作有可查可见. 持久执行 (第 12 课) 让智能体在崩后恢复; 先提案后提交 (第 15 课) 让批准操作有可查可查可; 让批准操作有可查可查可. 本课将两者结合起来: se a批准操作执行到一半就崩后,恢复后会发生什么?
 
-Os sistemas reais transmitem isto de forma diferente:
+O sistema de ligação é diferente:
 
-- **LangGraph**Os dados de trabalho são de acordo com o sistema de verificação de dados de um funcionário.`interrupt()`, que por si só persiste.
-- **Cloudflare Durable Objects**Mantém o estado de cada chave durante horas ou semanas. Co-localize o cálculo com o armazenamento para a ação aprovada.
-- **Microsoft Agent Framework**expõe`Checkpoint`As alterações de desempenho são consideradas como "primitivas" na API do fluxo de trabalho; replay mais idempotency cobre retemptations.
+- **LangGraph**Transferir o estado de cada gráfico do ponto de verificação para PostgreSQL.`interrupt()`O que é que é que é?
+- **Cloudflare Durable Objects**按键保持状态数小时到数周,将已批准动作的计算与存储放在一起──
+- **Microsoft Agent Framework**Em trabalho  exposição `Checkpoint` mecanismo básico,                                                                                                                                                                                                                                                            
 
-Em todos os casos, a combinação que realmente funciona é: chave de idempotency (preventa dupla execução) + verificação de pré-condição (o estado ainda é o que aprovamos contra) + verificação pós-ação (o efeito colateral realmente aconteceu) + retrocesso na verificação-falha.
+Em cada caso, a combinação realmente válida é: 等键防重复执行 + 前置条件检查确认状态仍符合批准时依据 + 动作后验证确认副作用发生 + 验证失败时回滚──
 
-## O conceito
+## 概念(O conceito)
 
-### Cada transição persiste .
+### Cada transição persiste)
 
-Uma transição grafico-estado é qualquer passo que move o fluxo de trabalho de um estado chamado para outro. Implementações ingênuos persistem apenas em pontos específicos de compromisso; implementações de produção persistem em cada transição. O custo (alguns escritos extras) é pequeno em relação ao ganho de confiabilidade (replay aterrissa em qualquer lugar, recuperação de arrendamento é precisa).
+图状态转移, é um processo de trabalho que passa de um estado designado para outro. 简单实现只在特定提交点持续;生产实现则会持续每次状态转移. 简单实现只在特定提交点持续;生产实现则会持续每次状态转移. 简单实现只增加少量写入,但能从任一记录的状态恢复,并租交接后准确继续执行,可靠性收益远大于成本.
 
-### Recuperação do arrendamento
+### 租约恢复 (Regulamentação do arrendamento)
 
-Quando um trabalhador cai, o fluxo de trabalho não é perdido; o contrato de locação (uma alegação de curta duração de que esse trabalhador está executando essa corrida) simplesmente expira. Outro trabalhador pega o último ponto de controle e retoma. O mecanismo de locação é o que permite que os sistemas de produção sobrevivam às implantações em movimento sem perder o trabalho em voo.
+O contrato de arrendamento, ou seja, o contrato de arrendamento, que, durante um período limitado, é responsável pela execução da tarefa seguinte, vai expirar, e outro processo pode ler o último ponto de verificação e continuar a executar.
 
-### Idempotencia mais condições prévias
+### 等性加前置条件 (Idementidade mais condições prévias)
 
-A independência não basta.$100 from A to B when balance > $1000. " O fluxo de trabalho é comprometido, desabar no meio da execução e retoma. Se apenas a chave de idempotencia for verificada e a execução for retomada, a transferência será executada uma vez (correto). Mas considere que entre o crash e o resume, o saldo de A cai para $500 através de um fluxo de trabalho diferente. O controle de idempotencia ainda passa; a pré-condição não. Sem um controle de pré-condição, enviamos um overdraft.
+等性不够──设工作流获准余额 > $1000 时从 A 向 B 转账 $100, submetido , intermédio , recuperação, se apenas verifica, etc.
 
-Toda a acção consequente requer:
+Cada movimento com resultados concretos requer:
 
-- **Idempotency key**: previne a dupla execução.
-- **Precondition check**A Comissão considera que o Estado deve dar continuidade ao seu acordo.
+- **幂等键（Idempotency key）**:防重复执行──
+- **前置条件检查（Precondition check）**O Estado de Confirmação continua a cumprir o que já foi aprovado.
 
-### Verificação pós-ação
+### 动作后验证 (verificação pós-ação)
 
-"A ferramenta devolvida 200" não é verificação. Verificação real lê novamente o estado-alvo e confirma o efeito colateral realmente aconteceu. padrões:
+工具返回 200不是验证──真实验证重新读取目标状态, confirmar que os efeitos secundários ocorrerão──模式包括:
 
-- Atualização da base de dados: `UPDATE ... RETURNING *`A seguir, afirmar o estado previsto das correspondências de filas devolvidas.
-- Envio de e-mail: verifique a pasta enviada para a identificação da mensagem após a submissão.
-- Escrever arquivo: ler o arquivo de volta e hash-o.
-- Aplicação da API: acompanhamento `GET`sobre o recurso alvo.
+- Database actualização:`UPDATE ... RETURNING *`, reafirmação de regresso ao estado previsto.
+- 邮件发送: enviado em emissão em emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão emissão em nome de deissão emissão em nome de de de deissão emissão emissão emissão emissão emissão emissão em nome de de de de de de de de
+- 文件写入:回读文件并计算哈希──
+- API 调用: subsequentemente à meta`GET`- Não.
 
-Se a verificação falhar, o fluxo de trabalho está num estado conhecido de mau desempenho.
+O teste de falha significa estado de anomalia conhecido, iniciação de rolagem.
 
-### Planejamento de reestruturação
+### 回滚计划( planos de retorno)
 
-Cada acção consequente na proposta-depois-compromisso (Lessão 15) contém um plano de retrocesso.
+Pre-proposição posterior submissão (§ 15 课) de cada um dos seus resultados
 
-- **In-band rollback**: inverter directamente o efeito colateral (`DELETE`Depois`INSERT`- Não .`Send-correction-email`após a envio).
-- **Compensating transaction**: uma nova acção que neutraliza o original (patrão SAGA padrão).
-- **Out-of-band rollback**Alerta um ser humano, pausa o fluxo de trabalho, deixa o mau estado para investigação.
+- **带内回滚（In-band rollback）**: efeitos secundários reversos directos,`INSERT`后  `DELETE`, Envio após`Send-correction-email`- Não.
+- **补偿事务（Compensating transaction）**O que é o "São Paulo"
+- **带外回滚（Out-of-band rollback）**O processo de investigação de emergência e de desenvolvimento de novas tecnologias de informação e comunicação
 
-Ações sem retrocesso exigem um maior nível de TIH no momento do compromisso (Lessão 15 - desafio e resposta).
+Não é necessário que o sistema de controlo seja aplicado em todos os casos.
 
-### Lei da IA da UE Artigo 14 Leitura operacional
+### 欧盟 AI 法案第 14 条的运行解读(Lei da AI da UE Artigo 14 leitura operacional)
 
-O artigo 14.o exige "supervisão humana eficaz" dos sistemas de alto risco.
+Seção 14 条要求高风险系统有效人工监督──实施者在运行层解读为:
 
-- Os pontos de controlo são consultáveis por um auditor.
-- Os rollbacks são ensaiados (testados de ponta a ponta pelo menos uma vez).
-- A trilha de auditoria sobrevive a uma implantação (o backend do checkpoint não é efêmero).
-- As verificações falhadas são alertadas, não registadas silenciosamente.
+- O auditor pode consultar o ponto de inspecção.
+- Já fiz o exercício, pelo menos uma vez de ponta a ponta.
+- O registro de auditoria continua a ser mantido após a nova implantação, o ponto de inspecção deve ser fornecido em um armazém permanente.
+- O que é que é que é?
 
-Um fluxo de trabalho que falhe no meio do compromisso, retoma e completa o efeito colateral sem um caminho de verificação + retrocesso não sobrevive ao teste do artigo 14.o.
+Se o fluxo de trabalho for apresentado em colapso, recuperação, conclusão de efeitos secundários, mas não tiver sido verificado o caminho de regresso, não poderá ser aprovado o artigo 14.o
 
-### Modo de falha aguda: duplo executador
+### 关键失效模式:重复执行(O modo de falha aguda: o duplo executar)
 
-O incidente de produção mais comum neste espaço:
+Os acidentes de produção mais comuns no sector:
 
-1. Ação aprovada, chave de independência k.
-2. Compromissos inicia, executa, retorna 200.
-3. O fluxo de trabalho falha antes de persistir o status de "compromiso".
-4. O fluxo de trabalho é reiniciado; vê "aprovado, mas não comprometido"; re-executado.
-5. Efeito secundário disparos duas vezes.
+1. 动作获批, 等键 k⋅
+2. 提交开始,执行,返回 200。
+3. 持久化已提交状态前崩──
+4. 恢复后见已批准但未提交,重新执行
+5. Dois efeitos secundários ocorreram.
 
-Mitigação: persistir em uma intenção "em voo" antes da execução, executar com uma chave de idempotency, em seguida, marcar "comprometeu" apenas após a verificação pós-ação ser bem sucedida. Se o tiro de ação e o status write falhar, você sabe para verificar e (se necessário) refire. Se o status write é bem sucedido e a ação falha, você verificar e disparar exatamente uma vez através do caminho de recuperação.
+缓解: execução pre-perdurada  executar 意图,带等键 execução, apenas em movimento após a verificação de sucesso é marcado  já enviado .
 
 ```figure
 checkpoint-replay
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-`code/main.py`Implementa um fluxo de trabalho com controle de controle com idempotencia, pré-condições, verificação e retrocesso. O motorista simula quatro cenários: execução limpa, retoma após o acidente (apanhadas de idempotencia), falha de pré-condição (abortes de fluxo de trabalho sem disparos), verificação de falha (incêndios de retrocesso).
+`code/main.py`                                                                                                                                                                                                                                                              
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-`outputs/skill-rollback-rehearsal.md`concebe um teste de ensaio de retrocesso para um fluxo de trabalho proposto e verifica o backend do ponto de controlo para verificar a persistência da trilha de auditoria.
+`outputs/skill-rollback-rehearsal.md`Para a proposta de trabalho, o projeto de revisão e a análise de resultados da revisão e da análise de resultados.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Corra .`code/main.py`Verifique os quatro cenários, para o caso de acidente durante o compromisso, confirme os disparos de ação exatamente uma vez em todas as retemptadas.
+1. 运行 `code/main.py`,验证四场景――提交中崩场景需要确认跨重试动作恰好执行一次――
 
-2. Modifique o padrão "marque como feito primeiro, depois faça" para que o status escreva incêndios após a ação. Reinicie o cenário de crash. Messa quantas ações duplicadas disparam.
+2. Modificação  Pré-exercício, re-execução  Modelo, deixe o estado escrito ocorrer em movimento                                                                                                                                                                                                                                                
 
-3. Desenhar um plano de reestruturação para uma ação de produção específica (por exemplo, "postar para um canal Slack"). Classificar como dentro da banda, compensando ou fora da banda. Justificar a escolha.
+3. Para a produção específica, como por exemplo, para Slack, o canal de transmissão de mensagens, o programa de desenvolvimento de projetos, o programa de produção, o programa de produção, o programa de produção, o programa de produção, o programa de produção, o programa de produção, o programa de produção, o programa de produção, o programa de produção, o programa de produção, o programa de produção, o programa de produção, o programa de produção, o programa de produção, o programa de produção, o programa de produção, o programa de produção e o programa de produção, o programa de produção, o programa de produção e a produção de produtos, o programa de produção e a produção de produtos, o programa de produção e a produção de produtos, o programa de produção e a produção de produtos, o programa de produção e a produção, o programa de produção e a produção de produtos e a produção, o programa de produção e a produção de produtos e a partir de produtos.
 
-4. Tome um fluxo de trabalho que você conhece. Identifique cada transição de estado. Marque cada uma com um requisito de durabilidade (persistir / não persistir). Conte aqueles que você não está atualmente persistir.
+4. 选择熟悉工作流,找出全部状态转移,标注持久性要求(持久化 / 不持久化),统计当前未持久化的转移──
 
-5. Teste repetido de retrocesso: desenhar um teste de ponta a ponta que execute um fluxo de trabalho real, o bloqueie e confirme os incêndios do caminho de retrocesso.
+5. 设计端到端回滚演练测试,运行真实工作流、使其崩、确认回滚路触发──测试断言什么?
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Checkpoint | "Save point" | Every graph-state transition persists to a durable store |
-| Lease | "Worker claim" | Short-lived claim that a worker is executing a run; expires on crash |
-| Precondition | "State gate" | Assertion that the state is still consistent with the approved action |
-| Post-action verify | "Re-read check" | Confirm the side effect actually happened in the target system |
-| In-band rollback | "Direct undo" | Reverse the side effect with the inverse operation |
-| Compensating transaction | "SAGA undo" | A new action that neutralizes the original |
-| Mark-as-done-first | "Status write order" | Persist the committed status before returning from commit |
-| Article 14 | "EU AI Act human oversight" | Operational: queryable checkpoints, rehearsed rollbacks, auditable trail |
+| 检查点（Checkpoint） | “存档点” | 每次图状态转移都持久化 |
+| 租约（Lease） | “工作进程声明” | 执行某次运行的短期声明，崩溃后过期 |
+| 前置条件（Precondition） | “状态门禁” | 断言状态仍符合获准动作 |
+| 动作后验证（Post-action verify） | “回读检查” | 确认副作用确实在目标系统发生 |
+| 带内回滚（In-band rollback） | “直接撤销” | 用逆操作逆转副作用 |
+| 补偿事务（Compensating transaction） | “SAGA 撤销” | 用新动作抵消原动作 |
+| 先标记完成（Mark-as-done-first） | “状态写入顺序” | 从提交返回前持久化已提交状态 |
+| 第 14 条（Article 14） | “欧盟 AI 法案人工监督” | 运行要求：可查询检查点、已演练回滚、可审计轨迹 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Microsoft Agent Framework — Checkpointing and HITL](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop) Primitivos de pontos de controlo e recuperação de arrendamento.
-- [Cloudflare Agents — Human in the loop](https://developers.cloudflare.com/agents/concepts/human-in-the-loop/) Objetos duráveis como um substrato de estado.
-- [EU AI Act — Article 14: Human oversight](https://artificialintelligenceact.eu/article/14/) Linha de base regulatória.
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy) enquadramento de confiabilidade para os fluxos de trabalho de longo prazo.
-- [Anthropic — Claude Code Agent SDK: agent loop](https://code.claude.com/docs/en/agent-sdk/agent-loop) Forma do fluxo de trabalho para Routines de código Claude.
+- [Microsoft Agent Framework：检查点与 HITL](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop)O sistema de inspecção e de aluguel é de novo estabelecido.
+- [Cloudflare Agents：人在回路](https://developers.cloudflare.com/agents/concepts/human-in-the-loop/)Objetos duráveis 作为状态底座。
+- [欧盟 AI 法案第 14 条：人工监督](https://artificialintelligenceact.eu/article/14/)A Comissão Europeia
+- [Anthropic：在实践中衡量智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy)O processo de trabalho é de longo prazo.
+- [Anthropic：Claude Code Agent SDK 智能体循环](https://code.claude.com/docs/en/agent-sdk/agent-loop):Code de claude Routines 工作流形态。

@@ -1,108 +1,108 @@
-# Agentes de navegador e tarefas da Web de longo prazo
+# 浏览器智能体与长时程网页任务(Agencios de navegador e tarefas da Web de longo prazo)
 
-> O agente ChatGPT (julho de 2025) combinou o Operador e a pesquisa profunda em um único agente do navegador/terminal e estabeleceu o BrowseComp SOTA em 68,9%. A OpenAI fechou a Operator em 31 de agosto de 2025  consolidação na camada de produto. A aquisição da Vercept da Anthropic levou Claude Sonnet no OSWorld de menos de 15% para 72,5%. WebArena-Verified (ServiceNow, ICLR 2026) fixou 11,3 pontos percentuais de taxa de falsos negativos na WebArena original e enviou o subconjunto Hard de 258 tarefas. Os números são reais. Assim como a superfície do ataque: o chefe de preparação da OpenAI declarou publicamente que a injeção direta direta de um agente de navegador "não é um bug que possa ser totalmente corrigido". Ataques documentados 20252026: Memórias contaminadas (Atlas CSRF), HashJack (Cato Networks), e sequestros de um clique no Perplexity Comet.
+> O operador de chatGPT (WEB) vai trabalhar com a Deep Research Associated for Browser/Terminal Smart Body, em BrowseComp 创下 68.9% de melhor resultados. SOTA)  OpenAI  OpenAI                                                                                                                                                                                                                                     
 
 **Type:** Learn
-**Languages:** Python (stdlib, indirect prompt-injection attack surface model)
-**Prerequisites:** Phase 15 · 10 (Permission modes), Phase 15 · 01 (Long-horizon agents)
-**Time:** ~45 minutes
+**Languages:** Python（标准库，间接提示词注入攻击面模型）, TypeScript
+**Prerequisites:** 阶段 15 · 10（权限模式，Permission modes），阶段 15 · 01（长时程智能体，Long-horizon agents）
+**Time:** ~45 分钟
 
-## O problema
+## 问题(O problema)
 
-Um agente de navegador é um agente de longo horizonte que lê conteúdo não confiável e toma ações consequentes. Cada página que o agente visita é uma entrada que o usuário não escreveu. Cada formulário em cada página é um potencial canal de comando. O corpus de ataque 20252026 mostra que isso não é hipotético: Memórias contaminadas permite que um atacante ligue instruções maliciosas à memória do agente através de uma página criada; HashJack esconde comandos em fragmentos de URL que o agente visita; Perplexity Comet hijacks atingido em um único clique.
+浏览器智能体(Browser agent) é uma ferramenta inteligente que leva a um longo período de atividades que têm um efeito significativo. Cada página de acesso é uma entrada escrita por um usuário, cada página de acesso é um processo de instrução.
 
-O quadro defensivo é desconfortável. O chefe de preparação da OpenAI disse que a parte silenciosa é alta: a injeção direta direta "não é um bug que possa ser totalmente corrigido". Isso ocorre porque o ataque vive na fronteira leitura-versus-ação do agente, que é arquitetonicamente confusa.
+O ataque está localizado na fronteira entre a leitura e a ação do corpo inteligente, e esta está confusa na estrutura: em princípio, cada palavra lida pelo modelo pode ser considerada como instrução.
 
-Esta lição nomeia a superfície de ataque, nomeia a paisagem de referência (BrowseComp, OSWorld, WebArena-Verified), e modela um cenário mínimo de injeção indireta-imprenta para que você possa raciocinar sobre defesas reais nas lições 14 e 18.
+Este curso define o uso de dados e informações para a análise de dados e informações sobre o uso de dados e informações.
 
-## O conceito
+## 概念(O conceito)
 
-### A paisagem de 2026, num parágrafo por sistema
+### 2026 年版图:每个系统一段(A paisagem de 2026, em um parágrafo por sistema)
 
-**ChatGPT agent (OpenAI).**Lançado em julho de 2025. Unifica Operador (navegamento) e Pesquisa Profunda (pesquisa de várias horas). Fechou o Operador independente em 31 de agosto de 2025. SOTA em BrowseComp em 68,9%; números fortes em OSWorld e WebArena-Verified.
+**ChatGPT agent（OpenAI）。**Introdução, co-ação Operador (WEB) e Deep Research (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB (WEB) (WEB) (WEB (WEB) (WEB (WEB) (WEB (WEB) (WEB (WEB) (WEB (WEB) (WEB (WEB) (WEB (WEB) (WEB (WEB (WEB) (WEB (WEB) (WEB) (WEB) (WEB (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (WEB) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en)
 
-**Claude Sonnet + Vercept (Anthropic).**A aquisição da Vercept da Anthropic focou nas capacidades de uso de computadores. Moveu Claude Sonnet no OSWorld de <15% para 72,5%.
+**Claude Sonnet + Vercept（Anthropic）。**Antropic  compra Vercept 聚焦计算机使用能力, faz Claude Sonnet em OSWorld de <15% 升至72.5%──Claude Computador Utilização 以工具 API 交付──
 
-**Gemini 3 Pro with Browser Use (DeepMind).**O navegador Usa integração navega controles de uso de computador; FSF v3 (abril de 2026, lição 20) rastreia autonomia no domínio de P&D do ML especificamente.
+**Gemini 3 Pro 与 Browser Use（DeepMind）。**Uso do navegador 集成提供计算机使用控制;FSF v3(2026年4月,第 20 课) especializado em acompanhar a autonomia do campo de aprendizagem de máquinas e desenvolvimento.
 
-**WebArena-Verified (ServiceNow, ICLR 2026).**Corrige um problema bem documentado: o WebArena original tinha ~ 11,3% taxa de falsos negativos (tarefas marcadas falharam que foram realmente resolvidas). A versão Verified re-classifica com critérios de sucesso curados pelo homem e adiciona um subconjunto Hard de 258 tarefas (papel ICLR 2026, openreview.net/forum?id=94tlGxmqkN).
+**WebArena-Verified（ServiceNow，ICLR 2026）。**修正一个已充分记录的问题:原 WebArena 约有 ~11.3% 假阴性率,即已解决任务被判失败── Verificados 按人工选成功标准重新评分,并增加 258题 Hard 子集(ICLR 2026 论文,openreview.net/forum?id=94tlGxmqkN) 』
 
-### BrowseComp vs OSWorld vs WebArena
+### BrowseComp、OSWorld e WebArena contra o comparativo
 
-| Benchmark | What it measures | Horizon |
+| 基准 | 测量内容 | 时程 |
 |---|---|---|
-| BrowseComp | Finding specific facts on the open web under time pressure | minutes |
-| OSWorld | Agent operating a full desktop (mouse, keyboard, shell) | tens of minutes |
-| WebArena-Verified | Transactional web tasks in simulated sites | minutes |
-| Hard subset | WebArena-Verified tasks with multi-page state transitions | tens of minutes |
+| BrowseComp | 时间压力下在开放网络寻找具体事实 | 分钟 |
+| OSWorld | 智能体操作完整桌面（鼠标、键盘、shell） | 数十分钟 |
+| WebArena-Verified | 模拟网站上的事务性网页任务 | 分钟 |
+| Hard 子集 | 有跨页面状态转移的 WebArena-Verified 任务 | 数十分钟 |
 
-Os resultados da WebArena-Verified são mais próximos de "pode terminar um fluxo". Qualquer decisão de produção precisa de um índice de referência que corresponda à distribuição de tarefas.
+维度不同──BrowseComp 高分表示会找事实,不表示会订机票──OSWorld 更接近能否在我的桌面工作,WebArena-Verified 更接近能否完成流程──
 
-### A superfície de ataque, chamada
+### 具体攻击面(A superfície de ataque, nomeado)
 
-1. **Indirect prompt injection.**O conteúdo da página não confiável contém instruções. O agente as lê. O agente as executa. Exemplos públicos: 2024 Kai Greshake et al., 2025 Tainted Memories paper, 2026 HashJack (Cato Networks).
-2. **URL fragment / query injection.**O `#fragment`ou uma cadeia de consulta de uma URL rastreada contém comandos. Nunca renderado visível; ainda dentro do contexto do agente.
-3. **Memory-binding attacks.**A página instrui o agente a escrever uma memória persistente (a lição 12 abrange o estado duradouro).
-4. **CSRF-shaped attacks on authenticated sessions.**Classe Memórias contaminadas: o agente está conectado em algum lugar; a página do atacante emite pedidos de mudança de estado que o agente executa com os cookies do usuário.
-5. **One-click hijack.**Um botão visualmente inofensivo transporta uma carga útil que o agente segue.
-6. **Content-Security-Policy holes in the agent's host surface.**As camadas de renderização e ferramentas podem ser vetores de ataque; a pilha de agente de navegador em um navegador é ampla.
+1. **间接提示词注入（Indirect prompt injection）。**Não há dúvida de que o seu nome é o mesmo que o de "Cao" (Cao) (em inglês).
+2. **URL 片段 / 查询注入（URL fragment / query injection）。**抓取页时,URL 的 `#fragment`Ou um envio de enquisas pode conter ordens. Estas ordens não são exibidas na página, mas ainda entram no texto superior do corpo inteligente.
+3. **记忆绑定攻击（Memory-binding attacks）。**ページ指示智能体写入持久记忆 (第 12 课介绍持久状态) ⋅ 下一会话中记忆触发载荷,没有可见触发点──
+4. **已认证会话上的 CSRF 类攻击。**Memórias contaminadas 类: Inteligentes já estão conectados em algum lugar, página do atacante emite um pedido de alteração de estado, Inteligentes utilizam o usuário Cookie 执行──
+5. **一键劫持（One-click hijack）。**Parece um pressão inofensiva, que acompanha a carga, pertence à classe Cometa.
+6. **智能体宿主环境中的内容安全策略（Content-Security-Policy）漏洞。**A camada de colocação e a camada de ferramentas em si também podem ser vías de ataque; a gama de técnicas envolvidas no navegador é muito ampla.
 
-### Por que "não é totalmente corrigível"
+### Porquê não é totalmente reparável?
 
-O ataque é isomorfo à capacidade do agente. O agente deve ler conteúdo não confiável para fazer o seu trabalho. Qualquer conteúdo que o agente leia pode conter instruções. Qualquer instrução que o agente siga pode ser desalinhada com a solicitação real do usuário. As defesas (limite de confiança, classificadores, alistadores de ferramentas, HITL sobre ações consequentes) aumentam o custo do ataque e reduzem o seu raio de explosão. Não fecham a aula.
+Este tipo de ataque utiliza, é a capacidade necessária para o corpo inteligente para completar tarefas: ele deve ler conteúdo incrível para trabalhar, e esse conteúdo pode incluir instruções; se ele seguir essas instruções, pode desviar-se das solicitações reais do usuário.
 
-Este é o mesmo padrão de raciocínio que o teorema de Lob (Lessão 8): o agente não pode provar que o próximo token é seguro; ele só pode configurar um sistema onde os tokens inseguros são mais detectáveis.
+Este é o mesmo modelo de raciocínio do Lob 定理 (第 8 课) que o corpo inteligente não pode provar a segurança do seguinte, só pode criar um sistema mais fácil de detectar os elementos inseguros.
 
-### Posição de defesa que realmente navega
+### Métodos de defesa de terra (Posta de defesa que realmente navega)
 
-- **Read / write boundary.**A leitura nunca é consequente. A escrita (submissão de um formulário, publicação de conteúdo, chamada de uma ferramenta com efeitos colaterais) requer a aprovação humana se o conteúdo iniciante vier de fora dos limites da confiança.
-- **Tool allowlist per task.**O agente pode navegar; não pode iniciar uma transferência bancária a menos que essa ferramenta tenha sido explicitamente habilitada para a tarefa.
-- **Session isolation.**As sessões de agente do navegador são executadas apenas com credenciais de alcance.
-- **Content sanitizer.**O HTML extraído é despojado de padrões conhecidos antes de ser concatenado no contexto do modelo. (Reduz os ataques fáceis; não interrompe cargas úteis sofisticadas.)
-- **HITL on consequential actions.**Padrão de proposta e de compromisso (Lessão 15).
-- **Canary tokens on memory.**Se uma entrada de memória for acesa, o usuário vê-la (Lessão 14).
+- **读写边界（Read / write boundary）。**读取从不产生实质后果──若发起内容来自信任边界外,写入(提交表单、发帖、调用有副作用工具) Requer uma nova vez de aprovação artificial──
+- **逐任务工具允许列表（Tool allowlist per task）。**O corpo inteligente pode navegar, mas não pode enviar eletricidade, a menos que a tarefa seja explicitamente ativada com o instrumento correspondente.
+- **会话隔离（Session isolation）。**浏览器智能体会话只使用有限范围凭证,无生产认证、无个人邮件──保留每个 HTTP 请求的日志供审──
+- **内容清洗器（Content sanitizer）。**Get HTML 拼入模型上下文前, remove já conhecido malintenção模式──( reduzir simples ataques,不住复杂载荷──)
+- **有实质后果动作上的 HITL。**Precedente proposta após apresentação de propostas
+- **记忆中的金丝雀词元（Canary tokens）。**Se lembrar de um item, o usuário pode ver o artigo.
 
 ```figure
 injection-boundary
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-`code/main.py`O script mostra (a) o que um agente ingênuo faria, (b) o que uma fronteira de leitura / escrita pega, (c) o que um desinfetador pega, (d) o que nenhum deles pega.
+`code/main.py`建模一次面向三合成页面的微型浏览器智能体运行: 一良性页面, 一可见文本含直接提示词注入块, 一含URL 片段注入(不可见但进入上下文) ・・・脚本展示(a) simplesmente inteligente体会做什么、(b)读写边界捕获什么、(c) limparadores capturar o que、(d) ambos deixaram de lado qualquer coisa。
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-`outputs/skill-browser-agent-trust-boundary.md`O programa de segurança de um navegador é um programa de segurança de base que permite a utilização de um navegador de base.
+`outputs/skill-browser-agent-trust-boundary.md`界定拟议部署: tocar sobre quais são as áreas de confiança 获准写什么 首次运行前必须配置哪些防御──
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Corra .`code/main.py`. Identificar quais são os ataques que o desinfectante capta, mas não o limite de leitura/escritura, e quais são os ataques que só captam o limite de leitura/escritura.
+1. 运行 `code/main.py` indicar que os aparelhos de limpeza podem capturar ataques que não podem ser detectados por bordas, bem como ataques que só podem ser detectados por bordas de leitura.
 
-2. Estender o desinfectante para detectar uma classe de injecção de fragmentos de URL no estilo HashJack.
+2. 扩展清洗器,检测一类 HashJack 式 URL 片段注入──用含合法片段的良性 URL 测量误报率──
 
-3. Escolha um fluxo de trabalho de um agente de navegador que você conheça (por exemplo, "reservar um voo"). Enumere cada leitura e cada escrita.
+3. 选择熟悉的真实浏览器智能体工作流,例如订机票,列出每次读写,标记哪些写入需要HITL 及原因──
 
-4. Leia o documento ICLR 2026 verificado pela WebArena. Identifique uma categoria de tarefa em que a pontuação original da WebArena não era confiável e explique como o subconjunto verificado resolve isso.
+4. 阅读 WebArena-Verified's ICLR 2026 论文──指出原 WebArena 评分不可靠的一类任务,解释 Verified 子集如何解决──
 
-5. Desenhe um canário de memória para uma configuração de agente do navegador.
+5. Para o navegador design inteligente memória de pinheiros.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Indirect prompt injection | "Bad page text" | Untrusted content in a page the agent reads contains instructions the agent executes |
-| Tainted Memories | "Memory attack" | Agent writes an attacker-supplied instruction to durable memory; triggered next session |
-| HashJack | "URL fragment attack" | Payload hidden in URL fragment / query string is in the agent's context but not visibly rendered |
-| One-click hijack | "Bad button" | Visible affordance rides a follow-on payload the agent executes |
-| BrowseComp | "Web search benchmark" | Finding specific facts on the open web; minute-scale horizon |
-| OSWorld | "Desktop benchmark" | Full OS control; multi-step GUI tasks |
-| WebArena-Verified | "Fixed web-task benchmark" | ServiceNow's regraded WebArena with Hard subset |
-| Read/write boundary | "Side-effect gate" | Reading never consequential; writing requires fresh approval if content is out-of-trust |
+| 间接提示词注入（Indirect prompt injection） | “恶意页面文字” | 智能体读取的不可信页面内容含有它会执行的指令 |
+| Tainted Memories | “记忆攻击” | 智能体将攻击者指令写入持久记忆，下次会话触发 |
+| HashJack | “URL 片段攻击” | URL 片段 / 查询字符串隐藏载荷，进入上下文但不可见渲染 |
+| 一键劫持（One-click hijack） | “恶意按钮” | 可见交互元素携带智能体执行的后续载荷 |
+| BrowseComp | “网络搜索基准” | 在开放网络寻找具体事实，分钟级时程 |
+| OSWorld | “桌面基准” | 完整操作系统控制，多步图形界面任务 |
+| WebArena-Verified | “修正后的网页任务基准” | ServiceNow 重新评分的 WebArena，含 Hard 子集 |
+| 读写边界（Read/write boundary） | “副作用门禁” | 读取从不产生实质后果，源于信任区外内容的写入需新批准 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [OpenAI — Introducing ChatGPT agent](https://openai.com/index/introducing-chatgpt-agent/) fusão de Operação e investigação profunda; BrowseComp SOTA.
-- [OpenAI — Computer-Using Agent](https://openai.com/index/computer-using-agent/) a linhagem do Operador e a arquitetura que se tornou agente do ChatGPT.
-- [Zhou et al. — WebArena](https://webarena.dev/) o índice de referência original.
-- [WebArena-Verified (OpenReview)](https://openreview.net/forum?id=94tlGxmqkN) Papel ICLR 2026 de subconjunto fixo.
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy) inclui discussão sobre a superfície de ataque para agentes de uso de computadores.
+- [OpenAI：介绍 ChatGPT agent](https://openai.com/index/introducing-chatgpt-agent/):合并 Operator 与深度研究;BrowseComp 最佳成绩──
+- [OpenAI：计算机使用智能体](https://openai.com/index/computer-using-agent/)O operador 谱系及后来成为ChatGPT agente 的架构──
+- [Zhou 等：WebArena](https://webarena.dev/):原始基准──
+- [WebArena-Verified（OpenReview）](https://openreview.net/forum?id=94tlGxmqkN):ICLR 2026 修正子集论文──
+- [Anthropic：在实践中衡量智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy)O que é o problema?

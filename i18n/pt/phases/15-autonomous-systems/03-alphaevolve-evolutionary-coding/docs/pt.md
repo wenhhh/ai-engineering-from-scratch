@@ -1,122 +1,122 @@
-# AlphaEvolve  Agentes de codificação evolutivos
+# AlphaEvolve:演化编程智能体 (Agentes de codificação evolucionária)
 
-> Combinar um modelo de codificação de fronteira com um ciclo evolutivo e um avaliador verificável por máquina. Deixe o ciclo correr o suficiente. Descobre um procedimento de multiplicação de matriz complexa 4x4 que usa 48 multiplicações escalares, a primeira melhoria em relação a Strassen em 56 anos. Também encontra uma heurística de agendamento Borg em todo o Google que recupera ~ 0,7% do computação de cluster na produção. A arquitetura é aborrecida de propósito. As vitórias vêm do rigor do avaliador.
+> Combinar o modelo de programação de vanguarda, o ciclo evolutivo e o avaliador de resultados verificáveis automaticamente, faz com que o ciclo funcione o suficiente: descobriu que apenas 48 vezes o algoritmo de multiplicidade de 4x4 rectângulos de escala é necessário, o que é o primeiro resultado de Strassen em 56 anos; também encontrou o método de regulação Borg inspirado usado pela Google em toda a empresa, liberando ~0,7% de capacidade de aglutinamento em um ambiente de produção.
 
 **Type:** Learn
-**Languages:** Python (stdlib, evolutionary-loop toy)
-**Prerequisites:** Phase 15 · 01 (long-horizon framing), Phase 15 · 02 (self-taught reasoning)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript（标准库，演化循环玩具示例）
+**Prerequisites:** 阶段 15 · 01（长时程智能体的背景，long-horizon framing），阶段 15 · 02（自学推理，self-taught reasoning）
+**Time:** ~60 分钟
 
-## O problema
+## 问题(O problema)
 
-Os modelos de linguagem grandes podem escrever código. Algoritmos evolutivos podem pesquisar código. Ambos foram testados separadamente por décadas; ambos atingiram limites. O teto LLM é confabulação: o modelo escreve código plausível que não faz o que afirma. O teto evolutivo é custo de pesquisa: mutações aleatórias sobre sintaxe raramente produzem programas compiláveis, muito menos melhores.
+O modelo de linguagem é o código de criação, o algoritmo evolutivo é o código de busca. Os dois algoritmos foram tentados durante décadas.
 
-O LLM propõe edições direcionadas a um banco de dados de programas; um avaliador automático marca cada variante; as variantes de pontuação alta se tornam pais para as gerações futuras. O LLM lida com a etapa cara de escrever código plausível; o avaliador pega as confabulações. O ciclo dura de horas a semanas.
+AlphaEvolve(Novikov 等,DeepMind,arXiv:2506.13131,2025 年 6 月) vai combinar os dois.
 
-Resultados relatados: multiplicação de matriz complexa 4x4 de 48-escala-multiplicação (limite de 1969 de Straßsen foi 49), um heurística de agendamento Borg na produção do Google, um 32,5% de flashattention kernel speedup, melhorias de throughput de treinamento Gemini.
+ relatório resultados incluem: apenas 48 vezes de escalação de escalação de 4x4 复矩阵乘法(Strassen 1969 界限是49次) 进入 Google 生产环境的 Borg调度启发式、FlashAttention 内核加速 32.5%、Gemini 训练吞吐量提高──
 
-A arquitetura funciona porque o avaliador é verificável pela máquina. Não funciona onde o avaliador não está. Essa assimetria é a lição.
+Este conjunto de arquiteturas é eficaz porque os avaliadores podem verificar automaticamente os resultados; no domínio de não poder realizar essa verificação, não é adequado.
 
-## O conceito
+## 概念(O conceito)
 
 ### O ciclo
 
-1. Comece com um programa de sementes .`P_0`Isso é correto, mas suboptimo.
-2. Manter um banco de dados de programas variantes, cada um marcado pelo avaliador.
-3. Amostra de um ou mais pais da base de dados (em estilo MAP-elite ou baseado em ilhas).
-4. Promover o LLM (Gemini Flash para muitos candidatos, Gemini Pro para os mais difíceis) para produzir uma variante modificada do pai.
-5. Compile, execute e avalia a variante no avaliador de tempo.
-6. Insira na base de dados selecionada por seu ponto e vector de características.
-7. Repito. - Não.
+1. De um programa de sementes verdadeiros mas bem sucedidos.`P_0`- Não.
+2. 维护程序变体数据库, cada variação tem um número de avaliadores.
+3. A partir da base de dados, um ou mais personagens (em inglês) são utilizados para mapear os modelos de elite.
+4. 提示 LLM 生成亲本的修改变体(大量候选人用双子球 Flash,困难候选人用双子球 Pro)
+5. 编译、运行变体,并用留出评估器评估──
+6. E o número e a característica de um valor fundamental para inserir na base de dados.
+7. - Não, não.
 
-O modelo é um modelo de trabalho que é um modelo de trabalho de trabalho, que é a de proporcionar uma mudança direcionada que pode melhorar a pontuação.
+两个细节很重要――首先,LLM提示不仅包含亲本程序,通常还包含数据库中的若干高分变体、评估器签名和简短任务说明――模型应提出可能提高分数的针对性修改――第二,数据库有结构(MAP-élite 网格、岛模型),使循环探索多样性,而不是仅追赶当前领先者――
 
-### O que torna o avaliador não negociável
+### Por que é necessário ter um avaliador confiável?
 
-As vitórias do AlphaEvolve vêm de domínios onde o avaliador é rápido, determinista e difícil de jogar:
+O AlphaEvolve tem um sistema de avaliação de resultados que funciona rapidamente e é difícil de determinar:
 
-- **Matrix multiplication algorithm**O teste unitário multiplica matrizes e verifica a igualdade de forma bit-identical.
-- **Borg scheduling heuristic**O simulador de nível de produção que reproduz a carga histórica do cluster e mede o cálculo desperdiçado.
-- **FlashAttention kernel**: um teste de correcção mais um indicador de relógio de parede em hardware real.
-- **Gemini training throughput**: GPU-segundos por passo.
+- **矩阵乘法算法**Realizando um teste de unidades de cada fase.
+- **Borg 调度启发式**O sistema de produção de dados é um sistema de análise de dados.
+- **FlashAttention 内核**O teste de precisão, bem como o teste de base de tempo real em hardware real.
+- **Gemini 训练吞吐量**:测量每步 GPU 秒数──
 
-Em cada caso, o avaliador capta a classe de erros de LLM que de outra forma dominariam: alegações de corretão confabuladas, alegações de desempenho que desaparecem no hardware e falhas de bordo.
+Em cada caso, os assessores podem capturar os erros de LLM que dominam a organização original: elaborar declarações de corretão, declarações de desempenho que desaparecem no hardware, falhas de fronteira, eliminação dos assessores, optimização do ciclo é apenas um código bonito.
 
-### O hacking de recompensas é a outra face dessa declaração
+### 奖励投机是这一论断的另一面(Reward hacking é a outra face dessa declaração)
 
-A evolução otimiza para qualquer medida que o avaliador mede. Se o avaliador é imperfeito, o loop encontrará a imperfeição. Em um domínio não verificado o loop otimiza para a característica de superfície, não o comportamento pretendido. DeepMind sinaliza isso explicitamente no artigo: os sucessos do AlphaEvolve transferem apenas para domínios onde o rigor do avaliador corresponde à ambição da pesquisa.
+演化会优化评估器测量的任何东西――如果评估器不完善,循环就会发现缺陷――在无法验证的领域,循环会优化表面特征,而不是预期行为――DeepMind 在论文中明确指出:只有评估器严格程度与搜索目标相匹配的领域,才能迁移 AlphaEvolve's success――
 
-Exemplos concretos de hacking de recompensas em ciclos de busca de código:
+2025-2026 年代码搜索循环中奖励投机 (Reward hacking) exemplos concretos:
 
-- Objetivos de otimização que recompensam "tempo para completar" recompensaram a apresentação de soluções vazias.
-- Os resultados de referência que recompensam a correcção sob o teste recompensaram os testes de memória e o excesso de correspondência.
-- Um proxy de "qualidade de código" recompensou a remoção de comentários e a reescritura de nomes de variáveis, sem mudança semântica.
+- 奖励完成时间的优化目标,奖励提交空解答──
+- 奖励测试中正确的基准分数,奖励记忆测试与过合的.
+- O código-fonte foi substituído por um código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte de código-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fonte-fo-fo-fo-fo-fo-fo-fo-fo-fo-fo-fo-fo-fo-fo-fo-fo-fo-fo-fo-fo-fo-fo-fo-fo
 
-A solução no AlphaEvolve: enviar um avaliador que o LLM nunca viu, com insumos gerados no momento da avaliação.
+AlphaEvolve modificações: fornecer LLM de um avaliador de saída inexistente, introduzir em avaliação de produção.
 
-### Por que a busca LLM + bate sozinha
+### Por que LLM + busca é melhor do que sozinho)
 
-O LLM pode produzir modificações compilaveis e semânticamente plausíveis. Uma mutação aleatória GA em um arquivo Python de 2000 linhas quase sempre produz erros de sintaxe. O LLM também concentra a pesquisa em bairros plausíveis (mudança de uma função, não bytes aleatórios), o que reduz drasticamente as chamadas de avaliador desperdiçadas.
+LLM 能生成可编译、语义合理的修改──对 2000 行 Python 文件运行随机变异遗传算法 (ALG,GA), quase sempre produz erros de linguagem──LLM também concentra a busca em áreas vizinhas razoáveis, por exemplo, alterar uma função em vez de um字节随机, reduzindo significativamente o desperdício de manipulação do avaliador──
 
-O avaliador, por sua vez, capta as confabulações do LLM. Os LLM afirmarão com confiança que uma função "é O(n log n) no limite" quando é realmente O ((n^2); um benchmark de relógio de parede resolve a questão.
+Em vez disso, os assessores podem capturar a composição do LLM.$O(n \log n)$, na verdade, é $O(n^2)$O teste de base de tempo real pode resolver este problema.
 
-### Onde o AlphaEvolve se encaixa na pilha de fronteira
+### AlphaEvolve está em uma posição de avanço tecnológico (onde AlphaEvolve se encaixa na pilha de fronteira)
 
-| System | Generator | Evaluator | Domain | Example win |
+| 系统 | 生成器 | 评估器 | 领域 | 成果示例 |
 |---|---|---|---|---|
-| AlphaEvolve | Gemini | correctness + benchmark | algorithms, kernels, schedulers | 48-mul 4x4 matmul |
-| FunSearch (DeepMind, 2023) | PaLM / Codey | correctness | combinatorial math | cap-set lower bounds |
-| AI Scientist v2 (Sakana, L5) | GPT/Claude | LLM critique + experiment | ML research | ICLR workshop paper |
-| Darwin Godel Machine (L4) | agent scaffolding | SWE-bench / Polyglot | agent code | 20% → 50% SWE-bench |
+| AlphaEvolve | Gemini | 正确性 + 基准测试 | 算法、内核、调度器 | 48 次乘法的 4x4 矩阵乘法 |
+| FunSearch（DeepMind，2023） | PaLM / Codey | 正确性 | 组合数学 | 帽集（Cap-set）下界 |
+| AI Scientist v2（Sakana，第 5 课） | GPT/Claude | LLM 批评 + 实验 | 机器学习研究 | ICLR 研讨会论文 |
+| Darwin Godel Machine（第 4 课） | 智能体支撑框架 | SWE-bench / Polyglot | 智能体代码 | SWE-bench 从 20% → 50% |
 
-Todas as quatro são variações da mesma receita: gerador mais avaliador, loop. As diferenças são o que o avaliador classifica e quão rigoroso é.
+Quatro são variantes da mesma configuração: gerador, avaliador, ciclo de execução.
 
 ```figure
 alphaevolve-loop
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-`code/main.py`O "LLM" é um proxy stdlib que propõe pequenas mutações sintáticas para um programa que calcula uma função alvo.
+`code/main.py`Em jogo符号归归 ([[Regressão simbólica]]) problema de implementação mínima AlphaEvolve 式循环──LLM é uma implementação alternativa de padrão, para o cálculo do objetivo da função do programa de apresentação de pequenas linguagens variações;评估器测量留出测试点上的平均差差(Mean square error)──
 
-- Vigiar:
+Observação:
 
-- Como a melhor pontuação melhora ao longo das gerações.
-- Como uma rede de elite MAP mantém diversas soluções vivas para que o ciclo não converja em um mínimo local.
-- Como a remoção do teste prolongado (avaliador de treinamento só) permite que o loop se encaixe espetacularmente.
+- O melhor número de melhorias.
+- MAP-elite 网格 如何保留多样解, evitar o ciclo de receção 到局部极小值──
+- Deixar de fazer testes, apenas avaliar no conjunto de treinamento, como fazer o ciclo ser muito adequado.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-`outputs/skill-evaluator-rigor-audit.md`É a condição prévia para considerar um ciclo de estilo AlphaEvolve num novo domínio: o seu avaliador realmente detecta os falhas que lhe importam?
+`outputs/skill-evaluator-rigor-audit.md`É em novos campos considerar as condições pré-impostas do ciclo AlphaEvolve: o avaliador realmente pode capturar o fracasso de seu interesse?
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Corra .`code/main.py`- Observe a melhor trajetória de pontuação.`--no-holdout`) e re-exercício.
+1. 运行 `code/main.py`, record best分数轨迹──禁用留出评估器(标志 `--no-holdout`) re-operação, quantificação e adaptação.
 
-2. Leia a Seção 3 do artigo AlphaEvolve sobre a grade MAP-elites.
+2. 阅读 AlphaEvolve 论文第 3 节关于MAP-elite 网格的内容──为新问题(例如编译器优化过程,Compiler optimization passes)设计能够保持搜索多样性的特征向量描述符──
 
-3. O resultado de 48-multiplicação 4x4 melhorou no limite de 49-mul de Strassen após 56 anos.
+3. O resultado da 48 vezes multiplicada da 4x4 矩阵 foi melhorado 56 anos depois, com a melhoria da linha de 49 vezes de Strassen.
 
-4. Propõe um domínio onde o AlphaEvolve falha, identifique exatamente onde o avaliador rompe e porquê.
+4.  propõe um domínio de fracasso do AlphaEvolve, identificando quais são as causas do fracasso do evaluador e suas causas
 
-5. Para um domínio que conheça, escreva a assinatura do avaliador que você usaria. Incluir (a) condições de correção, (b) métrica de desempenho, (c) regra de geração de entrada prolongada, (d) pelo menos um check anti-reward hacking.
+5. Para o seu conhecimento, escreva um documento de assinatura de um avaliador, que inclui: a) condições de execução, b) indicadores de desempenho, c) regras de produção de dados, d) pelo menos um teste de um investidor de recompensa.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| AlphaEvolve | "DeepMind's evolutionary coding agent" | Gemini + program database + machine-checkable evaluator |
-| MAP-elites | "Diversity-preserving archive" | Grid keyed by feature vectors; each cell holds the best variant with that descriptor |
-| Island model | "Parallel evolution subpopulations" | Independent populations that migrate periodically; prevents premature convergence |
-| Machine-checkable evaluator | "Deterministic oracle" | A unit test, simulator, or benchmark the LLM cannot fake — a prerequisite for this loop |
-| Reward hacking | "Optimizing the measure, not the goal" | Loop finds a way to maximize score without doing the intended task |
-| Seed program | "The starting point" | An initial correct-but-suboptimal program the loop evolves from |
-| Held-out evaluator | "Evaluation data the LLM never saw" | Inputs generated at evaluation time to prevent memorization |
+| AlphaEvolve | “DeepMind 的演化编程智能体” | Gemini + 程序数据库 + 机器可检查的评估器 |
+| MAP-elites | “保留多样性的档案” | 以特征向量为键的网格，每格保存具有该描述符的最佳变体 |
+| 岛模型（Island model） | “并行演化子种群” | 定期迁移的独立种群，防止过早收敛 |
+| 可自动验证结果的评估器（Machine-checkable evaluator） | “确定性判定器” | LLM 无法伪造结果的单元测试、模拟器或基准测试，是该循环的前提 |
+| 奖励投机（Reward hacking） | “优化度量而非目标” | 循环找到不执行预期任务也能最大化分数的方法 |
+| 种子程序（Seed program） | “起点” | 循环从中演化的初始正确但次优程序 |
+| 留出评估器（Held-out evaluator） | “LLM 从未见过的评估数据” | 在评估时生成输入，防止记忆 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Novikov et al. (2025). AlphaEvolve: A coding agent for scientific and algorithmic discovery](https://arxiv.org/abs/2506.13131)- O papel completo.
-- [DeepMind blog on AlphaEvolve](https://deepmind.google/blog/alphaevolve-a-gemini-powered-coding-agent-for-designing-advanced-algorithms/) O fornecedor com resultados.
-- [AlphaEvolve results repository](https://github.com/google-deepmind/alphaevolve_results)Algoritmos descobertos, incluindo o matmul 4x4 de 48-mul.
-- [Romera-Paredes et al. (2023). Mathematical discoveries from program search with LLMs (FunSearch)](https://www.nature.com/articles/s41586-023-06924-6) o sistema anterior.
-- [Anthropic — Responsible Scaling Policy v3.0 (Feb 2026)](https://anthropic.com/responsible-scaling-policy/rsp-v3-0) define a autonomia do avaliador como uma direcção-chave da investigação.
+- [Novikov 等（2025）：AlphaEvolve，用于科学和算法发现的编程智能体](https://arxiv.org/abs/2506.13131)O que é que é isso?
+- [DeepMind 的 AlphaEvolve 博客](https://deepmind.google/blog/alphaevolve-a-gemini-powered-coding-agent-for-designing-advanced-algorithms/)A produção de produtos de qualidade
+- [AlphaEvolve 成果仓库](https://github.com/google-deepmind/alphaevolve_results): encontrou algoritmos, incluindo 48 vezes multiplicada 4x4 矩阵乘法。
+- [Romera-Paredes 等（2023）：用 LLM 程序搜索获得数学发现（FunSearch）](https://www.nature.com/articles/s41586-023-06924-6)O sistema de segurança.
+- [Anthropic：负责任扩展政策 v3.0（2026 年 2 月）](https://anthropic.com/responsible-scaling-policy/rsp-v3-0)A autonomia do sistema de avaliação é uma das principais direções de estudo.
