@@ -1,6 +1,6 @@
 ---
 id: batch-lane-triage
-title: Sort a workload into interactive, async or batch
+title: 将工作负载归类为交互式、异步或批处理
 card: cost-capacity
 kind: concept
 level: 1
@@ -16,51 +16,51 @@ related: [cost-capacity/two-cache-layers]
 updated: 2026-11-03
 ---
 
-A team runs its nightly report pipeline through the same synchronous endpoint as the chat product, because the pipeline is production. How do you classify model workloads, and where does this one belong?
+某团队将夜间报表流水线与在线聊天产品共用同一个同步端点，理由是该流水线也是生产任务。你如何对模型工作负载进行分类，这项任务又该归入哪一类？
 
 ## Short answer
 
-Sort every workload by the latency its user accepts, not by where it runs. Interactive work has a user waiting for the first token and stays synchronous with prompt caching, and semi-interactive work returns in minutes through an async queue. Anything whose user can wait for the full promise belongs on the batch API, which gives a 50 percent discount with a return promised within 24 hours and typical in a few hours. The nightly report is batch when a return at the 24-hour limit still meets its deadline, or when a synchronous fallback covers a late batch.
+应当依据用户可接受的延迟来划分工作负载，而不是根据它是否运行在生产环境。交互式任务需要用户等待首词元返回，应保持同步调用并启用提示词缓存；半交互式任务在数分钟内返回结果，适合走异步队列。凡是用户能等待完整承诺周期的任务都应交给批处理 API，它提供 50% 的折扣，承诺在 24 小时内返回且通常数小时即可完成。当 24 小时上限仍能满足夜间报表的交付期限，或同步回退机制能兜底偶发延迟时，夜间报表就属于批处理任务。
 
 ## Full answer
 
-### The three lanes
+### 三条通道
 
-| Lane | The user | The path |
+| 通道 | 用户预期 | 处理路径 |
 |---|---|---|
-| interactive | waits for the first token | synchronous, with prompt caching |
-| semi-interactive | submits and checks back in minutes | async queue, with a synchronous fallback |
-| batch | expects the result by morning or end of day | batch API, with cached input stacked on top |
+| 交互式 | 等待首词元返回 | 同步调用，配合提示词缓存 |
+| 半交互式 | 提交后几分钟回来查看 | 异步队列，配合同步回退 |
+| 批处理 | 期待次日早晨或当天结束前拿到结果 | 批处理 API，叠加缓存输入 |
 
-### The misclassification
+### 常见误分类
 
-The lesson's rule is blunt: production is not a latency spec, the SLA is. The common mistake is to call everything interactive because it runs in production. Its cousin is the partial-interactivity trap: a report with a refresh button that users happily wait ten minutes for, shipped as a synchronous call. The lesson puts 50 concurrent refreshes at 10x the cost of the same report batched and delivered by mail.
+课程的判断标准十分明确：生产环境不是延迟规格，SLA 才是。最常见的错误是因为任务运行在生产环境，就把所有任务都归为交互式。与之相似的是「半交互陷阱」：报表页面带有一个刷新按钮，用户其实完全不介意等上十分钟，团队却把它做成同步请求。课程算了一笔账，50 个并发刷新请求的成本，是同一份报表经批处理生成并通过邮件发送成本的 10 倍。
 
-### What batch promises
+### 批处理的交付承诺
 
-A return within 24 hours, with a typical return of a few hours, because the provider runs the batch when its capacity is idle. The lesson calls this asynchronous, not slow.
+服务商承诺在 24 小时内返回结果，实际通常只需几小时，因为服务商会在算力空闲时段调度批处理任务。课程将其定义为异步处理，而不是慢速处理。
 
-### Stack it with caching
+### 与缓存叠加使用
 
-A nightly pipeline shares one system prompt across every call. Cache that prefix, run the pipeline on batch, and the lesson's arithmetic lands near 10 percent of the synchronous uncached cost. Its opening example takes a nightly pipeline from a four-hour synchronous run to a batch run at about 9 percent of the bill with three configuration changes.
+夜间流水线在每次调用时往往共用同一段系统提示词。将该前缀缓存下来并在批处理通道运行整条流水线，课程算出的成本大约只有未缓存同步调用的 10%。课程开篇示例仅通过三处配置调整，就把一条耗时四小时的同步夜间流水线改造成批处理运行，账单降至原来的约 9%。
 
-### The other trap
+### 另一个陷阱
 
-Batch file formats differ per provider, so one batch client needs an adapter per provider, and a gateway that advertises multi-provider batch still wraps the raw formats.
+不同服务商的批处理文件格式各不相同，因此单个批处理客户端需要为每家服务商编写适配器，即便网关宣称支持多服务商批处理，底层也仍然是在封装各自的原始格式。
 
 ## Follow-ups
 
-- **Level 1:** Which question sorts a workload into a lane? Expected: what a wait of a day means to this user. If they would not notice, it is batch.
-- **Level 2:** A user clicks refresh on a health report and waits ten minutes without complaint. Which lane? Expected: semi-interactive at most, and batch if the report can arrive by mail. Shipping it synchronous is the partial-interactivity trap.
-- **Level 2:** Why does the lesson call batch asynchronous rather than slow? Expected: the promise is a return within a day, and the typical return is a few hours, because the provider runs it when capacity is idle.
-- **Level 3:** What breaks when you write one batch client for two providers? Expected: the file formats differ, so you need an adapter per provider.
+- **Level 1:** 靠哪一个问题就能把工作负载分进正确通道？ Expected: 对该用户来说等待一天意味着什么。如果用户根本不会察觉或介意，它就属于批处理。
+- **Level 2:** 用户点击健康报表上的刷新按钮，等上十分钟也没有抱怨。它属于哪条通道？ Expected: 最多属于半交互式，如果报表可以通过邮件送达，则直接归为批处理。把它做成同步接口就掉进了半交互陷阱。
+- **Level 2:** 为什么课程把批处理称为异步而不是慢？ Expected: 服务商承诺在一天内返回，而实际通常只需几小时，因为任务是在算力空闲时执行的。
+- **Level 3:** 为两家服务商编写同一个批处理客户端时会遇到什么问题？ Expected: 两家的文件格式不同，因此必须为每家服务商单独准备适配器。
 
 ## Wrong answers
 
-- "It runs in production, so it is interactive." Production is where it runs. The lane comes from the latency the user accepts.
-- "Batch means the answer takes a day." The promise is within a day. The typical return is a few hours.
-- "A 50 percent discount is not worth the complexity." On a shared prefix it stacks with caching to about a tenth of the synchronous cost, which the lesson calls the cheapest lever that nobody pulls.
+- "它运行在生产环境，所以就是交互式。" 生产环境只是运行位置。通道划分取决于用户能够接受的延迟。
+- "批处理意味着要等一整天才能拿到结果。" 一天只是承诺上限。通常几小时就会返回。
+- "50% 的折扣不值得引入这些复杂度。" 在共用前缀的场景下，它与缓存叠加后成本只有同步调用的约十分之一，课程称之为最划算却没人拉动的杠杆。
 
 ## Taught in
 
-The [batch APIs lesson](../../../phases/17-infrastructure-and-production/15-batch-apis/) defines the three lanes and the two traps.
+本问题由[批处理 API 课程](../../../phases/17-infrastructure-and-production/15-batch-apis/)定义三条工作负载通道与两个常见陷阱。

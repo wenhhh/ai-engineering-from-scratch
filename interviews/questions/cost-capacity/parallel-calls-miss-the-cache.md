@@ -1,6 +1,6 @@
 ---
 id: parallel-calls-miss-the-cache
-title: Ten parallel tool calls, ten cache writes, no reads
+title: 十次并行工具调用，十次缓存写入，零次读取
 card: cost-capacity
 kind: debug
 level: 2
@@ -16,42 +16,42 @@ related: [cost-capacity/cache-break-even, cost-capacity/two-cache-layers]
 updated: 2026-11-03
 ---
 
-An agent fans out ten tool calls at once for every user question. All ten share the same long system prompt, and prompt caching is on. The bill is several times what the cache should allow, and the usage fields show cache writes on nearly all calls and almost no cache reads. What is happening?
+一个智能体每收到用户问题就会同时扇出十次工具调用。这十次调用共用同一段很长的系统提示词，并且已经开启了提示词缓存。然而账单却是开启缓存应有水平的数倍，用量字段也显示几乎每次调用都在写入缓存，几乎没有读取命中。究竟发生了什么？
 
 ## Short answer
 
-All ten requests reach the provider before the first one has finished writing the prefix into the cache. Each one sees a miss, each one pays the write premium, and none of them reads. The fix is sequential-first: send one request alone, let its cache write land, then fan out the other nine. It adds about one write latency to the first tool call and removes the inflation.
+这十个请求在第一个请求把前缀写入缓存完成之前就全部到达了模型服务商。于是每一个请求都遇到缓存未命中，全部支付了写入溢价，没有一个命中读取。修复方法是「首包串行」：先单独发出一个请求等它的缓存写入落地，再并行扇出其余九个请求。这只会给首次工具调用增加约一次写入延迟，却能彻底消除账单膨胀。
 
 ## Full answer
 
-### The mechanism
+### 发生机制
 
-Cache writes happen per request. The lesson puts the first write at about 300 ms after the provider sees the prompt. Requests that arrive inside that window find nothing to read, so each of them writes. Ten writes and zero reads, on every user question that finds the prefix cold. A question that arrives while an earlier write is still inside the cache lifetime reads it, so the trap shows when the questions are further apart than that lifetime. The lesson reports a bill of 5 to 10 times the expected cached cost from this pattern alone.
+缓存写入是按单次请求执行的。课程指出，服务商收到提示词后大约需要 300 ms 才能完成首次写入。在这个时间窗口内到达的所有请求都读不到缓存，只能各自执行写入。于是每当用户提问撞上冷前缀，就会发生十次写入、零次读取。如果下一个提问赶在前一次写入的存活期内到达就能命中读取，因此当用户提问间隔大于缓存存活期时这个陷阱最明显。课程报告仅此一种模式就让实际账单达到预期缓存成本的 5 到 10 倍。
 
-### Read the usage fields
+### 解读用量字段
 
-Each response reports the tokens written to the cache and the tokens read from it. In this incident the written count is high on every request and the read count is near zero. That is the signature. A later sequential request with the same prefix does read, which separates this case from a prefix that never matches.
+每次响应都会返回写入缓存的词元数与从缓存读取的词元数。在这类故障中，每个请求的写入计数都很高而读取计数接近于零，这就是典型特征。如果紧接着再串行发一个相同前缀的请求却能命中读取，就能把这种并发竞争与前缀永远不匹配区分开。
 
-### The fix
+### 修复方案
 
-Send the first request alone and wait for it to return. Its write has landed by then. Fan out the remaining nine, and each of them reads. The cost is about 300 ms on the first tool call. The lesson's exercise asks for the same fix without adding end-to-end latency: warm the prefix with one call at the start of the session, before the first fan-out, so the first tool call already reads.
+先单独发送第一个请求并等待它返回，此时缓存写入已经完成，然后再并行扇出其余九个请求，它们便全都能读取命中。付出的代价仅是首次工具调用增加约 300 ms。课程练习还提出了不增加端到端延迟的改进方案：在会话开始时、第一次扇出之前就用一个轻量请求预先预热前缀，使首次工具调用一上来就能读到缓存。
 
-### Rule out the other cause
+### 排除另一种常见病因
 
-A prefix that carries dynamic text looks the same in the usage fields: writes on every request, no reads ever. The lesson's example has the time to the minute, a user id and a reshuffled example order inside the system prompt. One field report moved the hit rate from 7 to 74 percent by moving that text below the cache boundary. Check the prompt template before you blame the fan-out.
+前缀中夹带动态文本在用量字段上表现几乎一样：每次都在写入，永远没有读取。课程举例包括精确到分钟的时间、用户 ID 以及在系统提示词内部打乱示例顺序。曾有一份现场报告仅仅把这些动态文本挪到缓存边界之后，就把命中率从 7% 提升到了 74%。把问题归咎于并行扇出之前，先检查提示词模板。
 
 ## Follow-ups
 
-- **Level 2:** How do you tell the fan-out trap from dynamic text in the prefix? Expected: both show writes and no reads. After the fan-out trap, a later sequential request with the same prefix reads. With dynamic text, nothing ever reads.
-- **Level 3:** How do you fix the fan-out without adding latency for the user? Expected: warm the prefix with one call when the session starts, so the first fan-out already reads.
-- **Level 3:** Does a self-hosted prefix cache have the same trap? Expected: the lesson says the self-hosted caches follow the same prefix pattern at your own compute, so measure the cached tokens on a fan-out before you assume they are shared.
+- **Level 2:** 如何区分并行扇出陷阱和前缀里混入动态文本？ Expected: 两者都会表现为只写不读。但在扇出陷阱下，紧随其后的串行同前缀请求会命中读取；若混入了动态文本，则永远没有任何请求能读取命中。
+- **Level 3:** 怎样在不给用户增加端到端延迟的前提下修复扇出问题？ Expected: 在会话刚建立时发一次预热调用把前缀写进缓存，这样等到第一次并行扇出时就能直接命中读取。
+- **Level 3:** 自托管推理引擎的前缀缓存也会遇到同样的陷阱吗？ Expected: 课程指出自托管缓存同样按前缀匹配且消耗自有算力，因此在假设并发请求能共享前缀之前，应当先实测扇出时的已缓存词元数。
 
 ## Wrong answers
 
-- "Caching is on, so the provider should deduplicate them." Writes are per request, and the cache can be read only after the first write has landed.
-- "Shorten the system prompt." That lowers every bill a little and leaves ten writes and zero reads in place.
-- "Turn caching off, it costs more." It costs more only because of the arrival pattern. Sequential-first turns ten writes into one write and nine reads.
+- "既然开了缓存，服务商应该会自动去重。" 缓存写入按请求触发，只有当第一次写入完成后，后续请求才能读取到它。
+- "把系统提示词改短一点。" 这只能略微压低每次单价，却依然改变不了十次写入和零次读取的格局。
+- "关掉缓存算了，开着反而更贵。" 它变贵只是因为请求到达时序有问题。改用首包串行就能把十次写入变成一次写入和九次读取。
 
 ## Taught in
 
-The [caching economics lesson](../../../phases/17-infrastructure-and-production/14-prompt-semantic-caching/) names the parallelization anti-pattern and its fix, and the [prompt caching lesson](../../../phases/11-llm-engineering/15-prompt-caching/) shows the usage fields to read.
+本问题出自[缓存经济学课程](../../../phases/17-infrastructure-and-production/14-prompt-semantic-caching/)对并发扇出反模式及其解法的分析，并结合[提示词缓存课程](../../../phases/11-llm-engineering/15-prompt-caching/)讲解需核对的用量字段。

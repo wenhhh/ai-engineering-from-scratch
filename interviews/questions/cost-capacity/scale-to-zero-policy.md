@@ -1,6 +1,6 @@
 ---
 id: scale-to-zero-policy
-title: Warm replicas per tier, with the arithmetic
+title: 按服务层级计算预热副本策略与成本账
 card: cost-capacity
 kind: design
 level: 4
@@ -16,56 +16,56 @@ related: [cost-capacity/warm-pool-or-cold-start, cost-capacity/cold-start-anatom
 updated: 2026-11-03
 ---
 
-You run three tiers on a serverless GPU platform: paid users on a live chat, trial users on the same chat, and a nightly batch pipeline. Design the warm-pool policy per tier, show the arithmetic behind it, and say what you would measure after a month to revisit it.
+你在无服务器 GPU 平台上运行三个服务层级：使用实时聊天的付费用户、使用同一聊天的试用用户，以及一条夜间批处理流水线。请为各层级设计预热池策略，列出背后的成本算账，并说明运行一个月后要测量哪些指标来复核调整。
 
 ## Short answer
 
-Give the paid chat one or two warm replicas, because its first-token target cannot absorb a cold start of minutes on a large model. Give trial users a smaller margin, or let them ride on the paid pool's spare capacity, and let the batch pipeline scale to zero, because it tolerates a cold start of several minutes. The arithmetic is the hourly GPU price times the idle hours against the requests that would miss the target during a cold start, and after a month you compare the measured utilization, the cold-start count and the missed-target count per tier.
+为付费实时聊天保留一到两个预热副本，因为它的首词元延迟目标无法承受大模型长达数分钟的冷启动。为试用用户配置更小的预热余量，或让他们借用付费池的空闲容量，而让夜间批处理流水线直接缩容到零，因为它能容忍数分钟的冷启动。这笔账的核心是拿 GPU 小时单价乘以闲置小时数，去对比冷启动期间会违反延迟目标的请求量，并在一个月后按层级复盘实测利用率、冷启动次数以及未达标请求数。
 
 ## Full answer
 
-### The arithmetic the lesson gives
+### 课程给出的成本算账
 
-A warm replica costs one GPU hour every hour. One replica per product is a full month of GPU hours whether anyone calls, and the lesson's example of five products with one warm replica each comes to 3,600 GPU-hours a month idle. The lesson calls the trade brutal on small models, where you pay 0.85 to 1.50 dollars an hour to avoid a 30 second start, and kind on large ones, where about 4 dollars an hour avoids a 5 minute start. Its threshold for a mandatory warm pool: a first-token target at P99 under 60 seconds on a model of 70B or more.
+一个预热副本每小时都要消耗整整一小时的 GPU 租金。每个产品保留一个副本意味着无论有没有人调用，每月都要支付一整月的 GPU 时长；课程举过一个例子，五个产品各留一个预热副本，每月就是 3,600 GPU 小时的纯闲置开销。课程认为这笔交易在小模型上显得苛刻（每小时花 0.85 到 1.50 美元只为省去 30 秒启动），在大模型上则很划算（每小时约 4 美元就能避开 5 分钟启动）。课程给出的强制预热池门槛是：在 70B 及以上规模的模型上要求 P99 首词元时间低于 60 秒。
 
-### The policy per tier
+### 分层级策略
 
-| Tier | Policy | Why |
+| 层级 | 策略 | 依据 |
 |---|---|---|
-| paid live chat | one to two warm replicas | the lesson's high-value interactive path, where a cold start is an outage |
-| trial chat | zero warm, or overflow into the paid pool at lower priority | the loss is a conversion, which you can measure, against a month of GPU hours |
-| nightly batch | scale to zero | the lesson accepts a cold start of 5 to 10 minutes on background paths |
+| 付费实时聊天 | 一到两个预热副本 | 课程定义的高价值交互路径，冷启动即等同故障 |
+| 试用聊天 | 零预热，或低优先级溢出进付费池 | 损失的是转化率（可量化），对比的是整月 GPU 时长 |
+| 夜间批处理 | 缩容至零 | 课程认可后台路径接受 5 到 10 分钟的冷启动 |
 
-The lesson's exercise asks exactly this split and asks for the math. The paid tier is decided by the SLA. The batch tier is decided by its tolerance. The trial tier is the real decision, and it is an experiment: the conversion loss from a cold start on the first session against the price of an idle GPU.
+课程练习提出的正是这套分层题及其成本核算。付费层由 SLA 拍板，批处理层由延迟容忍度拍板，真正需要做商业权衡和实验验证的是试用层：拿首次会话遇上冷启动导致的转化损失，去对比一台常驻空闲 GPU 的账单。
 
-### Make the policy cheaper by shrinking the start
+### 缩短冷启动让策略更省钱
 
-Every mitigation layer moves a tier toward zero. A pre-seeded node image removes the image pull, model streaming halves the weight load, a GPU memory snapshot restores the loaded state in a fraction of the time, and tiered loading keeps weights in host memory. The lesson's table takes a cold start of 328 seconds to about 15 seconds. With a 15 second start, the trial tier can scale to zero with a small loss, and the paid pool can hold one replica instead of two.
+每叠加一层冷启动缓解措施，就能把一个层级向缩容至零推近一步。预置节点镜像省去镜像拉取，模型流式加载把权重加载耗时砍半，GPU 内存快照在极短时间内恢复已加载状态，分层加载则把权重留在主机内存中。课程中的对比表把 328 秒的冷启动一路压到了约 15 秒。一旦启动只需 15 秒，试用层就能以很小代价缩容至零，付费预热池也可以从两个副本减到一个。
 
-### Match the billing to the tier
+### 为不同层级匹配计费模式
 
-The warm replicas run at high utilization, which is where per-minute billing beats per-token, above about 30 percent sustained utilization in the economics lesson. Trial bursts and the overnight batch sit below that line, so per-token or a batch tier at about half the serverless rate fits them.
+预热副本持续处于高利用率区间，此时按分钟计费优于按词元计费（推理经济学课程给出的交叉点约为 30% 持续利用率）。试用突发流量与夜间批处理都落在这条线之下，因此更适合按词元计费或约占无服务器费率一半的批处理档位。
 
-### What to measure after a month
+### 一个月后需要复盘的数据
 
-- Utilization per tier, hour by hour.
-- Cold starts per day and their duration.
-- Requests that missed the first-token target, and whether they fell inside a cold start.
-- Trial conversions for sessions that hit a cold start against sessions that did not.
-- The break-even request rate per tier from the lesson's simulator, against the measured rate.
+- 各层级逐小时的 GPU 利用率。
+- 每天触发的冷启动次数及其耗时分布。
+- 错过首词元目标的请求数，以及其中有多少恰好落在冷启动窗口内。
+- 对比遭遇冷启动与未遭遇冷启动的试用会话转化率。
+- 对照课程模拟器算出的各层级盈亏平衡请求速率与实测请求速率。
 
 ## Follow-ups
 
-- **Level 3:** Why not give trial users the same warm pool as paid users? Expected: a warm replica costs a month of GPU hours whether trial traffic arrives or not. The decision is the conversion loss from a cold start against that cost, and the month of measurement answers it.
-- **Level 4:** How does a 15 second cold start change the policy? Expected: tiers that tolerate seconds scale to zero, so the warm pool shrinks to the paths with targets of a second or two.
-- **Level 4:** Which signal says a warm replica count is too low? Expected: the share of requests that miss the first-token target during scale-outs, together with the cold-start count per day.
+- **Level 3:** 为什么不给试用用户配置和付费用户一样的预热池？ Expected: 无论试用流量来不来，一个预热副本每月都要花掉整月的 GPU 时长。究竟留不留取决于冷启动造成的转化损失与这部分租金孰轻孰重，跑一个月观测数据就能给出答案。
+- **Level 4:** 如果冷启动压到了 15 秒，分层策略会怎么变？ Expected: 能够容忍十来秒等待的层级就可以缩容到零，于是预热池只需保留给那些要求一两秒内响应的路径。
+- **Level 4:** 哪些信号表明当前的预热副本数量偏低？ Expected: 扩容期间错过首词元目标的请求占比升高，同时每天发生的冷启动次数偏多。
 
 ## Wrong answers
 
-- "Warm replicas for every tier, the cost is small." One replica per product is a month of GPU hours each. Five products idle come to thousands of hours.
-- "Scale trial to zero, those users are free." A cold start of minutes on the first trial session is a lost conversion. Measure it before you decide.
-- "Keep the batch pipeline warm so that it finishes earlier." Batch tolerates minutes. A warm GPU for it is paid idle time for the rest of the day.
+- "所有层级都配预热副本，反正花不了多少钱。" 每个产品配一个副本就是每月整整一个月的 GPU 时长。五个产品闲置下来就是数千小时的开销。
+- "试用用户反正免费，直接全缩到零。" 首次试用会话等上几分钟冷启动意味着直接流失转化率。先测量损失再拍板。
+- "让批处理流水线也保持预热，这样能早点跑完。" 批处理本来就容忍数分钟启动。给它留一台常驻 GPU 只会白白支付当天其余所有时间段的闲置费。
 
 ## Taught in
 
-The [cold start lesson](../../../phases/17-infrastructure-and-production/10-cold-start-mitigation/) gives the warm-pool arithmetic and the tiered policy exercise, and the [inference platform economics lesson](../../../phases/17-infrastructure-and-production/02-inference-platform-economics/) gives the per-minute against per-token crossover.
+本问题结合[冷启动缓解课程](../../../phases/17-infrastructure-and-production/10-cold-start-mitigation/)的预热池算账与分层策略练习，以及[推理平台经济学课程](../../../phases/17-infrastructure-and-production/02-inference-platform-economics/)对按分钟与按词元计费交叉点的分析。
