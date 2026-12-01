@@ -3,7 +3,7 @@
 > LDA：文档是主题的混合，主题是词上的分布。BERTopic：文档在嵌入空间中聚类，簇就是主题。目标相同，分解方式不同。
 
 **Type:** Learn
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 5 · 02（词袋 BoW + TF-IDF）、阶段 5 · 03（Word2Vec）
 **Time:** 约 45 分钟
 
@@ -174,7 +174,7 @@ tags: [nlp, topic-modeling]
 | 混合隶属（Mixed Membership） | 文档有多个主题 | LDA 为每篇文档分配一个覆盖所有主题的分布。 |
 | UMAP | 降维 | 保留局部结构的流形学习（Manifold Learning），用于 BERTopic。 |
 | HDBSCAN | 密度聚类 | 寻找大小不一的簇；为离群点生成“噪声”标签（-1）。 |
-| c_v 一致性（c_v Coherence） | 主题质量指标 | 滑动窗口内主题高排名词的平均点互信息。 |
+| c_v 一致性（c_v Coherence） | 主题质量指标 | 滑动窗口内主题高排名词的归一化点互信息（NPMI），转为上下文向量并用余弦相似度比较。 |
 
 ## 延伸阅读（Further Reading）
 

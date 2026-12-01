@@ -3,7 +3,7 @@
 > 感知机（Perceptron）是神经网络（Neural Network）的基本单元。拆开来看，其中只有权重、偏置和一次决策。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, Julia, Rust
 **Prerequisites:** 阶段 1（线性代数直觉，Linear Algebra Intuition）
 **Time:** ~60 分钟
 
@@ -26,7 +26,7 @@
 
 ### 一个神经元，一次决策（One Neuron, One Decision）
 
-感知机接收 n 个输入，将每个输入乘以相应权重后求和，加上偏置，再将结果传入激活函数（Activation Function）。
+感知机接收 $n$ 个输入，将每个输入乘以相应权重后求和，加上偏置，再将结果传入激活函数（Activation Function）。
 
 ```mermaid
 graph LR
@@ -38,11 +38,10 @@ graph LR
     step --> out["输出（0 或 1）"]
 ```
 
-阶跃函数（Step Function）的处理很直接：如果加权和加上偏置 >= 0，就输出 1；否则输出 0。
+阶跃函数（Step Function）的处理很直接：如果加权和加上偏置 $\ge 0$，就输出 1；否则输出 0。
 
-```
-step(z) = 1  if z >= 0
-           0  if z < 0
+```math
+\text{step}(z) = \begin{cases} 1 & \text{if } z \ge 0 \\ 0 & \text{if } z < 0 \end{cases}
 ```
 
 这是一个线性分类器（Linear Classifier）。权重和偏置定义了一条直线（在更高维度中则是超平面，Hyperplane），将输入空间划分为两个区域。
@@ -80,7 +79,7 @@ step(z) = 1  if z >= 0
     bias = bias + learning_rate * error
 ```
 
-如果预测正确，error = 0，不作任何修改。如果预测为 0、实际应为 1，权重增大；如果预测为 1、实际应为 0，权重减小。学习率（Learning Rate）控制每次调整的幅度。
+如果预测正确，$\text{error} = 0$，不作任何修改。如果预测为 0、实际应为 1，权重增大；如果预测为 1、实际应为 0，权重减小。学习率（Learning Rate）控制每次调整的幅度。
 
 ### XOR 问题（The XOR Problem）
 
@@ -213,7 +212,7 @@ for inputs, expected in xor_data:
 
 ### 步骤 4：用两层网络解决 XOR（Step 4: Solve XOR with two layers）
 
-关键在于：XOR = (x1 OR x2) AND NOT (x1 AND x2)。把三个感知机组合起来：
+关键在于：$\text{XOR} = (x_1 \text{ OR } x_2) \text{ AND NOT } (x_1 \text{ AND } x_2)$。把三个感知机组合起来：
 
 ```mermaid
 graph LR
@@ -359,7 +358,7 @@ print([clf.predict([x])[0] for x in X])
 ## 练习（Exercises）
 
 1. 训练一个感知机来实现与非门（NAND，它是通用逻辑门，任何逻辑电路都可以由 NAND 构建）。验证它的权重和偏置是否构成有效的决策边界。
-2. 修改 Perceptron 类，记录每个训练轮次（Epoch）的决策边界 (w1*x1 + w2*x2 + b = 0)。打印训练 AND 门时这条直线如何移动。
+2. 修改 Perceptron 类，记录每个训练轮次（Epoch）的决策边界（$w_1 x_1 + w_2 x_2 + b = 0$）。打印训练 AND 门时这条直线如何移动。
 3. 构建一个具有 3 个输入的感知机，仅当其中至少 2 个输入为 1 时才输出 1（即多数投票函数）。这个问题是线性可分的吗？为什么？
 
 ## 关键术语（Key Terms）
@@ -372,7 +371,7 @@ print([clf.predict([x])[0] for x in X])
 | 激活函数（Activation Function） | “把数值压缩一下的东西” | 应用于加权和之后的函数：感知机使用阶跃函数，现代网络使用 Sigmoid/ReLU |
 | 线性可分（Linearly Separable） | “可以画一条线把它们分开” | 一个超平面就能将各类别完全分开的数据集性质 |
 | XOR 问题（XOR Problem） | “感知机做不到的事” | 证明单层网络无法学会线性不可分的函数 |
-| 决策边界（Decision Boundary） | “分类器改变判断的位置” | 将输入空间划分为两个类别的超平面 w*x + b = 0 |
+| 决策边界（Decision Boundary） | “分类器改变判断的位置” | 将输入空间划分为两个类别的超平面 $w \cdot x + b = 0$ |
 | 多层感知机（Multi-Layer Perceptron，MLP） | “真正的神经网络” | 分层堆叠的感知机，每一层的输出作为下一层的输入 |
 
 ## 延伸阅读（Further Reading）

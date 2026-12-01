@@ -3,7 +3,7 @@
 > 图像是图块的网格，句子是词元的网格，同一个 Transformer 都能处理。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, Rust
 **Prerequisites:** 阶段 7 · 05（完整 Transformer），阶段 4 · 03（卷积神经网络），阶段 4 · 14（视觉 Transformer 入门）
 **Time:** ~45 分钟
 

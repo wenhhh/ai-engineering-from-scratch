@@ -3,7 +3,7 @@
 > 音频是频率随时间变化的图像。Whisper 就像读取梅尔频谱图并以文字回应的 ViT。
 
 **Type:** Learn
-**Languages:** Python
+**Languages:** Python, Rust
 **Prerequisites:** 阶段 7 · 05（完整 Transformer），阶段 7 · 08（编码器—解码器），阶段 7 · 09（ViT）
 **Time:** ~45 分钟
 

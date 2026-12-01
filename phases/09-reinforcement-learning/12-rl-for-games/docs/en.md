@@ -1,9 +1,9 @@
 # 游戏强化学习：AlphaZero、MuZero 与大语言模型推理时代（RL for Games — AlphaZero, MuZero, and the LLM-Reasoning Era）
 
-> 1992 年，TD-Gammon 仅用 TD 就在双陆棋中击败人类冠军。2016 年，AlphaGo 击败李世石。2017 年，AlphaZero 从零开始称霸国际象棋、将棋和围棋。2024 年，DeepSeek-R1 证明把 PPO 换成 GRPO 后，同一方案也适用于推理。游戏是推动本阶段每次突破的基准。
+> 1992 年，TD-Gammon 仅用 TD 就在双陆棋中击败人类冠军。2016 年，AlphaGo 击败李世石。2017 年，AlphaZero 从零开始称霸国际象棋、将棋和围棋。2025 年，DeepSeek-R1 证明把 PPO 换成 GRPO 后，同一方案也适用于推理。游戏是推动本阶段每次突破的基准。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 9 · 05（DQN），阶段 9 · 08（PPO），阶段 9 · 09（RLHF），阶段 9 · 10（MARL）
 **Time:** 约 120 分钟
 
@@ -30,19 +30,19 @@ while True:
 
 **AlphaZero（2017）。** Silver 等提出。给定规则已知的游戏，如国际象棋、将棋、围棋：
 
-- 策略—价值网络：一个网络主干 `f_θ(s) → (p, v)`。`p` 是合法走法的先验，`v` 是期望对局结果。
-- 蒙特卡洛树搜索（Monte Carlo Tree Search，MCTS）：每步扩展可能后续的搜索树，用 `(p, v)` 作为先验与自举。通过置信上界（UCB，采用 PUCT）选择节点：`a* = argmax Q(s, a) + c · p(a|s) · √N(s) / (1 + N(s, a))`。
-- 自我对弈：智能体彼此对战。在第 `t` 步，MCTS 访问分布 `π_t` 成为策略训练目标。
-- 损失：`L = (v - z)² - π · log p + c · ||θ||²`。`z` 为对局结果（+1 / 0 / -1）。
+- 策略—价值网络：一个网络主干 $f_\theta(s) \to (p, v)$。$p$ 是合法走法的先验，$v$ 是期望对局结果。
+- 蒙特卡洛树搜索（Monte Carlo Tree Search，MCTS）：每步扩展可能后续的搜索树，用 $(p, v)$ 作为先验与自举。通过置信上界（UCB，采用 PUCT）选择节点：$a^{\ast} = \arg\max_a Q(s, a) + c \cdot p(a \mid s) \cdot \sqrt{N(s)} / (1 + N(s, a))$。
+- 自我对弈：智能体彼此对战。在第 $t$ 步，MCTS 访问分布 $\pi_t$ 成为策略训练目标。
+- 损失：$L = (v - z)^2 - \pi \cdot \log p + c \cdot \lVert \theta \rVert^2$。$z$ 为对局结果（+1 / 0 / -1）。
 
 不使用人类知识，不使用手工启发式。同一套方案在每种游戏上进行数千万次自我对弈后，就掌握了国际象棋、将棋和围棋。
 
 **MuZero（2019）。** Schrittwieser 等提出，去掉了规则已知的要求。
 
-- 不使用固定环境，而是学习*潜在动力学模型（Latent Dynamics Model）* `(h, g, f)`：
-  - `h(s)`：将观测编码为潜在状态。
-  - `g(s_latent, a)`：预测下一潜在状态与奖励。
-  - `f(s_latent)`：预测策略先验与价值。
+- 不使用固定环境，而是学习*潜在动力学模型（Latent Dynamics Model）* $(h, g, f)$：
+  - $h(s)$：将观测编码为潜在状态。
+  - $g(s_{\text{latent}}, a)$：预测下一潜在状态与奖励。
+  - $f(s_{\text{latent}})$：预测策略先验与价值。
 - MCTS 在*学习到的潜在空间*中运行。搜索相同，训练循环也相同。
 - 适用于围棋、国际象棋、将棋*以及* Atari；一个算法，不需要规则知识。
 
@@ -54,13 +54,12 @@ while True:
 
 - “游戏”是回答数学、编程或推理问题。“胜利”指验证器返回 1，如测试通过或数值答案匹配。
 - 策略是大语言模型，动作是词元，状态是提示词加当前已生成的回答。
-- 没有评论家，即 PPO 风格的 V_φ。对每个提示词，从策略采样 `G` 个补全文本，分别计算奖励，使用**组相对优势（Group-relative Advantage）** `A_i = (r_i - mean_r) / std_r` 作为 REINFORCE 风格更新的信号。
+- 没有评论家，即 PPO 风格的 $V_\phi$。对每个提示词，从策略采样 $G$ 个补全文本，分别计算奖励，使用**组相对优势（Group-relative Advantage）** $A_i = (r_i - \text{mean}_r) / \text{std}_r$ 作为 REINFORCE 风格更新的信号。
 - 像 RLHF 一样，对参考策略施加 KL 惩罚以防止漂移。
 - 完整损失：
+  $L_{\text{GRPO}}(\theta) = -\mathbb E_{q, \lbrace o_i \rbrace} \left[ \frac{1}{G} \sum_i A_i \cdot \log \pi_\theta(o_i \mid q) \right] + \beta \cdot \mathrm{KL}(\pi_\theta \Vert \pi_{\text{ref}})$
 
-  `L_GRPO(θ) = -E_{q, {o_i}} [ (1/G) Σ_i A_i · log π_θ(o_i | q) ] + β · KL(π_θ || π_ref)`
-
-没有奖励模型，没有评论家，也没有 MCTS。组相对基线取代三者。仅用一小部分计算量，就能在推理基准上达到或超过 PPO-RLHF 的质量。
+没有学习得到的奖励模型，没有评论家，也没有 MCTS。基于规则的验证器提供奖励，组相对基线取代评论家，并且省去搜索步骤。仅用一小部分计算量，就能在推理基准上达到或超过 PPO-RLHF 的质量。
 
 **完整 R1 方案。** DeepSeek-R1（DeepSeek，2025）在同一论文中介绍两个模型：
 
@@ -86,7 +85,7 @@ f3-selfplay-ladder
 
 ## 动手实现（Build It）
 
-`code/main.py` 实现了**微缩 GRPO**：一个带多组样本的老虎机（Bandit）问题。算法与大语言模型上的版本相同，只是策略和环境更简单。它讲授*损失*与*组相对优势*，也就是 2025 年的创新。
+`code/main.py` 实现了**微缩 GRPO**：一个带多组样本的老虎机（Bandit）问题。算法与大语言模型上的版本相同，只是策略和环境更简单。它讲授*损失*与*组相对优势*，也就是源于 DeepSeekMath 的 2024 年创新。
 
 ### 第 1 步：微型验证器环境（Step 1: a tiny verifier environment）
 
@@ -144,7 +143,7 @@ def grpo_step(theta, p_idx, G=8, beta=0.01, lr=0.1, rng=None):
 ## 常见陷阱（Pitfalls）
 
 - **利用验证器漏洞进行奖励投机。** GRPO 继承 RLHF 的风险：验证器有错或可被利用，大语言模型就会找到漏洞。稳健的验证器很重要，例如多测试用例、形式化证明。
-- **组太小。** 组基线的方差按 `1/√G` 变化。小于 `G = 4` 时优势信号噪声大；标准选择为 `G = 8` 到 `64`。
+- **组太小。** 组均值基线的方差按 $1/G$ 变化（其标准误按 $1/\sqrt{G}$ 变化）。小于 $G = 4$ 时优势信号噪声大；标准选择为 $G = 8$ 到 64。
 - **长度偏差。** 不同长度的大语言模型补全文本具有不同对数概率。按词元数归一化，或使用序列级对数概率，或截断到最大长度。
 - **纯自我对弈循环。** AlphaZero 风格训练在一般和游戏中可能陷入优势循环。通过多样对手池缓解，见联赛训练（第 10 课）。
 - **搜索与策略不匹配。** AlphaZero 训练策略模仿搜索输出。策略网络若太小，无法表示搜索分布，训练就停滞。
@@ -195,7 +194,7 @@ tags: [rl, alphazero, muzero, grpo, self-play]
 
 ## 练习（Exercises）
 
-1. **简单。** 实现 `code/main.py` 的 GRPO 老虎机构造。对 2 个提示词训练，每个有 4 个答案词元。取 `G=8`，在少于 1,000 次更新内收敛。
+1. **简单。** 实现 `code/main.py` 的 GRPO 老虎机构造。对 2 个提示词训练，每个有 4 个答案词元。取 $G=8$，在少于 1,000 次更新内收敛。
 2. **中等。** 接入裁剪 PPO 与普通 REINFORCE，在同一老虎机问题上与 GRPO 比较样本效率和奖励方差。
 3. **困难。** 扩展为长度 2 的“推理链”：智能体输出两个词元，验证器对词元对给奖励。衡量 GRPO 如何处理两步序列的信用分配。（提示：按*完整序列*计算组优势，再传播到两个词元位置。）
 
@@ -203,11 +202,11 @@ tags: [rl, alphazero, muzero, grpo, self-play]
 
 | 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| 蒙特卡洛树搜索（MCTS） | “带学习网络的树搜索” | 用学习到的 `(p, v)` 先验进行 UCB1/PUCT 选择。 |
+| 蒙特卡洛树搜索（MCTS） | “带学习网络的树搜索” | 用学习到的 $(p, v)$ 先验进行 UCB1/PUCT 选择。 |
 | AlphaZero | “自我对弈 + MCTS” | 训练策略—价值网络，匹配 MCTS 访问分布和对局结果。 |
 | MuZero | “学习模型的 AlphaZero” | 相同循环，但通过学习的动力学在潜在空间中进行。 |
 | 组相对策略优化（Group Relative Policy Optimization，GRPO） | “无评论家的 PPO” | REINFORCE 加组均值基线与 KL。 |
-| PUCT | “AlphaZero 的 UCB” | `Q + c · p · √N / (1 + N_a)`，平衡价值估计与先验。 |
+| PUCT | “AlphaZero 的 UCB” | $Q + c \cdot p \cdot \sqrt{N} / (1 + N_a)$，平衡价值估计与先验。 |
 | 自我对弈（Self-play） | “智能体对战过去的自己” | 零和游戏的标准方法，训练信号对称。 |
 | 联赛训练（League Play） | “基于种群的自我对弈” | 从历史策略、当前策略和利用者中采样对手。 |
 | 验证器奖励（Verifier Reward） | “可验证强化学习” | 奖励来自确定性检查器，如测试通过、答案匹配。 |

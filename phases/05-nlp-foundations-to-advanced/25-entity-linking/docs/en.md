@@ -3,7 +3,7 @@
 > NER 找到了“Paris”。实体链接判断它是法国巴黎、Paris Hilton、得克萨斯州 Paris，还是特洛伊王子 Paris？没有链接，知识图谱就始终存在歧义。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 5 · 06（命名实体识别 NER）、阶段 5 · 24（共指消解 Coreference Resolution）
 **Time:** 约 60 分钟
 

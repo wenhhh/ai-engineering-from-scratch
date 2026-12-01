@@ -239,6 +239,14 @@ AI 工作中的常见流程：
 2. 创建一个同时包含 Markdown 和代码单元格的笔记本，加载 CSV、显示数据帧（DataFrame）并绘制图表。然后执行“内核（Kernel）> 重启并运行全部（Restart & Run All）”，验证其能够从上到下运行
 3. 将 `code/notebook_tips.py` 中的代码粘贴到 Colab 笔记本，使用免费 GPU 运行
 
+### 提示（Hints）
+
+**练习 1。** 用 `jupyter lab` 启动 JupyterLab，再将两种实现放进各自以 `%timeit` 开头的单元格。两个单元格都使用相同的 100,000 规模，确保对比的是相同工作量。
+
+**练习 2。** 用 `pd.read_csv` 读取数据，把数据帧写在单元格最后一行以显示出来，并用 `df.plot()` 或 matplotlib 绘图。执行 Kernel > Restart & Run All 后，每个单元格的执行计数器都应显示编号，且不能有任何报错。
+
+**练习 3。** 粘贴代码前先在 Colab 选择 Runtime > Change runtime type > GPU。当 `code/notebook_tips.py` 的每个函数都顺利打印输出，且单元格中 `torch.cuda.is_available()` 返回 `True` 时，说明运行正确。
+
 ## 关键术语（Key Terms）
 
 | 术语 | 常见说法 | 实际含义 |

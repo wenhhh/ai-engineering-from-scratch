@@ -3,7 +3,7 @@
 > 声音克隆的交付速度超过了防护。2026 年生产语音系统需要两样东西：区分真实与伪造语音的检测器（AASIST、RawNet2），以及经压缩和编辑仍保留的水印（AudioSeal）。两者都交付，否则不要交付声音克隆。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 6 · 06（说话人识别），阶段 6 · 08（声音克隆）
 **Time:** ~75 分钟
 

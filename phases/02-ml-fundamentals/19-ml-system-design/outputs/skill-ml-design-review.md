@@ -1,52 +1,52 @@
 ---
 name: skill-ml-design-review
-description: Review an ML system design document before training starts, blocking gaps first
+description: 在开始训练前审查机器学习系统设计文档，优先排查阻断性缺口
 version: 1.0.0
 phase: 2
 lesson: 19
 tags: [ml-system-design, design-review, baselines, serving, rollout]
 ---
 
-# ML Design Review
+# 机器学习设计评审（ML Design Review）
 
-Use this skill when someone shares a design document, a proposal, or a plan for a model that will make real decisions. Review the document in the order below. Report the blocking gaps first, then the other gaps, then the questions.
+当有人提交一份针对即将做出真实决策的模型的设计文档、方案或计划时，使用本技能。请严格按以下顺序审查文档，先报告阻断性缺口，再列出其他缺口，最后提出待确认问题。
 
-## Step 1: Check the six blocking items
+## 第 1 步：检查六项阻断要素
 
-Stop the review and ask for a fix when any of these items is missing:
+若以下任意一项缺失，立即中止通过评审并要求补齐：
 
-1. **Decision.** The document names the action that uses each prediction and who or what takes it.
-2. **Business metric.** The document names the company outcome that the decision must change and how an experiment measures it.
-3. **Strong baseline.** The document compares the model with a heuristic rule or with the current system. A majority-class baseline alone does not count.
-4. **No leakage.** The document confirms that every feature exists at the moment of the prediction.
-5. **Rollout and rollback.** The plan has a shadow or canary stage and a rollback that takes minutes.
-6. **Failure defaults.** Every failure mode has a default action, such as the heuristic rule or the last good score.
+1. **决策动作（Decision）。** 文档写明了使用每条预测结果的动作，以及由谁或哪个系统执行该动作。
+2. **业务指标（Business metric）。** 文档写明了该决策必须改善的业务结果，以及通过何种实验来衡量它。
+3. **强基线（Strong baseline）。** 文档将模型与启发式规则或现行系统进行了对比；仅有多数类基线不算通过。
+4. **无数据泄露（No leakage）。** 文档确认每个特征在做出预测的那一刻均已真实存在。
+5. **发布与回滚（Rollout and rollback）。** 方案包含影子发布或金丝雀阶段，以及可在几分钟内完成的回滚手段。
+6. **故障兜底（Failure defaults）。** 每种故障模式都有明确默认动作，例如退回启发式规则或沿用上一次有效分数。
 
-## Step 2: Check the problem framing
+## 第 2 步：检查问题界定
 
-- The prediction names an entity, a target, and a horizon, such as "user cancels in the next 30 days".
-- The document says why a rule or a lookup table is not enough.
-- The ML task type matches the decision: classification, regression, ranking, forecasting, or anomaly detection.
+- 预测目标明确包含实体、指标与时间跨度，例如“用户在未来 30 天内退订”。
+- 文档说明了为什么单靠规则或查表不够用。
+- 所选机器学习任务类型与决策匹配：分类、回归、排序、预测或异常检测。
 
-## Step 3: Check the metrics
+## 第 3 步：检查指标体系
 
-| Layer | Ask |
+| 层次 | 追问要点 |
 |---|---|
-| Offline | Does the metric match the decision threshold? Use precision in the top 5 percent if the job acts on the top 5 percent. |
-| Online | Which live signals show that the model works: acceptance rate, share of requests scored, score distribution? |
-| Business | Which experiment measures the outcome, and how long until the result? |
-| Guardrails | Which metrics must not get worse: cost, latency, complaints, unsubscribes? |
+| 离线指标 | 指标是否匹配真实决策阈值？如果任务只作用于前 5%，就应看前 5% 的精确率。 |
+| 在线指标 | 靠哪些实时信号观察模型运转情况：采纳率、获评请求占比、分数分布？ |
+| 业务指标 | 用哪个实验来测量最终业务结果，需要多久才能看到结论？ |
+| 护栏指标 | 哪些指标绝不能变差：成本、延迟、投诉率、退订通知率？ |
 
-## Step 4: Check the data and labels
+## 第 4 步：检查数据与标签
 
-- Where the labels come from and who owns that table
-- The label delay in days, and what the team monitors until labels arrive
-- The number of positive examples
-- A time-based holdout set, with the most recent period held out
+- 标签从哪张表或事件产生，由谁负责维护
+- 标签延迟有多少天，在标签到达前团队监控什么信号
+- 正样本总数量是否足够
+- 是否按时间留出验证集，且留出的是最近一段时间
 
-## Step 5: Check the serving choice with arithmetic
+## 第 5 步：用算术复核服务模式选择
 
-Ask for five numbers: entities, requests per day, peak QPS, maximum staleness in hours, and the p99 latency budget. Then price both modes:
+索要五个数字：实体数、每日请求数、峰值 QPS、最大允许数据时效（小时）以及 p99 延迟预算，然后分别核算两种模式的成本：
 
 ```text
 batch runs per day   = 24 / (max_staleness_hours - batch_job_hours)
@@ -55,23 +55,23 @@ online replicas      = max(2, ceil(peak_qps / qps per replica))
 online cost per day  = replicas * price per replica hour * 24
 ```
 
-- Batch cannot work when the staleness limit is shorter than one batch job.
-- Online cannot work when model latency is above the p99 budget.
-- When both work, prefer the cheaper one, and check how many batch scores nobody reads.
-- New entities with no history need an online path or a rule.
+- 当数据时效上限短于单次批量任务耗时时，批量模式不可行。
+- 当模型推理耗时超过 p99 延迟预算时，在线模式不可行。
+- 当两者都可行时优先选更便宜的方案，同时核算有多少批量算出的分数其实从未被读取过。
+- 没有任何历史数据的新实体需要走在线路径或业务规则。
 
-## Step 6: Check feedback loops
+## 第 6 步：检查反馈闭环
 
-Ask how the model's decisions change its future training data:
+追问模型的决策会如何反过来改变未来的训练数据：
 
-- Does an intervention, such as an offer or a block, hide the true outcome?
-- Do only the items that the model shows collect feedback?
-- Is there a random holdout group or an exploration share that keeps clean data?
-- Does the system log the score and the decision with each example?
+- 发优惠或拦截等干预动作是否会掩盖真实结果？
+- 是否只有模型展示出去的条目才能收集到反馈？
+- 是否留出了随机对照组或一定比例的探索流量来保留干净数据？
+- 系统是否把每次打分的分数和最终决策一起落盘？
 
-## Step 7: Write the review
+## 第 7 步：输出评审结论
 
-Use this format:
+请使用以下格式输出评审结果：
 
 ```text
 Verdict: ready for review | revise
@@ -81,4 +81,4 @@ Serving check: <batch $/day, online $/day, chosen mode, pass or fail>
 Questions: <at most five questions for the author>
 ```
 
-To score a JSON version of the document, run `python3 code/main.py path/to/design_doc.json` from the lesson folder.
+要对 JSON 格式的设计文档直接评分，请在对应课程目录下运行 `python3 code/main.py path/to/design_doc.json`。

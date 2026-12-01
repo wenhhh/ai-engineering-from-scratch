@@ -3,7 +3,7 @@
 > 先计数，再思考。到 2026 年，在边界明确的任务上，TF-IDF 仍能胜过嵌入（Embedding）。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 5 · 01（文本处理，Text Processing），阶段 2 · 02（从零实现线性回归，Linear Regression from Scratch）
 **Time:** ~75 分钟
 
@@ -23,9 +23,11 @@
 
 **词频–逆文档频率（Term Frequency–Inverse Document Frequency，TF-IDF）**重新加权词袋。在每篇文档都出现的词信息量低，应降低权重；在整个语料库中稀有、却在某一篇文档中频繁出现的词携带信号，应提高权重。
 
-```
-TF-IDF(w, d) = TF(w, d) * IDF(w)
-             = count(w in d) / |d| * log(N / df(w))
+```math
+\begin{aligned}
+\text{TF-IDF}(w, d) &= \text{TF}(w, d) \cdot \text{IDF}(w) \\
+&= \frac{\mathop{\mathrm{count}}(w \text{ in } d)}{|d|} \cdot \log\frac{N}{\mathop{\mathrm{df}}(w)}
+\end{aligned}
 ```
 
 其中 `TF` 是文档内的词频（Term frequency），`df` 是文档频率（Document frequency，即多少篇文档包含该词），`N` 是文档总数。`log` 使普遍出现的词的权重保持在有限范围。
@@ -124,7 +126,7 @@ def tfidf(bow_matrix):
 >>> tfidf(bow)
 ```
 
-三篇文档，词表含五个词（`the`、`cat`、`sat`、`dog`、`ran`）。`the` 在三篇中都出现，因此 IDF 低；`dog` 只在一篇中出现，因此 IDF 高。向量是稀疏的（大多数元素较小），有区分力的词会凸显出来。
+三篇文档，词表含五个词（`the`、`cat`、`sat`、`dog`、`ran`）。`the` 在三篇中都出现，因此 IDF 低；`dog` 只在一篇中出现，因此 IDF 高。在包含数千个词的真实词表中，这些向量是稀疏的（大多数元素为零）。即使在这个玩具示例中，有区分力的词也会凸显出来。
 
 ### 步骤 5：逐行 L2 归一化（L2-normalize rows）
 

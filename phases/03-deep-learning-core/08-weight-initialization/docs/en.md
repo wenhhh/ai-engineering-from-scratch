@@ -3,7 +3,7 @@
 > 初始化错误，训练根本无法开始。初始化正确，50 层也能像 3 层一样平稳训练。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 第 03.04 课（激活函数，Activation Functions），第 03.07 课（正则化，Regularization）
 **Time:** ~90 分钟
 
@@ -38,40 +38,40 @@
 
 考虑一个有 fan_in 个输入的单层：
 
-```
-z = w1*x1 + w2*x2 + ... + w_n*x_n
-```
-
-如果每个权重 wi 取自方差为 Var(w) 的分布，每个输入 xi 的方差为 Var(x)，则输出方差为：
-
-```
-Var(z) = fan_in * Var(w) * Var(x)
+```math
+z = w_1 x_1 + w_2 x_2 + \cdots + w_n x_n
 ```
 
-若 Var(w) = 1 且 fan_in = 512，输出方差为输入方差的 512x。经过 10 层：512^10 = 1.2e27，信号已经爆炸。
+如果每个权重 $w_i$ 取自方差为 $\mathrm{Var}(w)$ 的分布，每个输入 $x_i$ 的方差为 $\mathrm{Var}(x)$，则输出方差为：
 
-若 Var(w) = 0.001，输出方差每层缩小为原来的 0.001 * 512 = 0.512。经过 10 层：0.512^10 = 0.00013，信号已经消失。
+```math
+\mathrm{Var}(z) = \text{fan}_{\text{in}} \cdot \mathrm{Var}(w) \cdot \mathrm{Var}(x)
+```
 
-目标是选择 Var(w)，使 Var(z) = Var(x)，让信号幅度跨层保持恒定。
+若 $\mathrm{Var}(w) = 1$ 且 $\text{fan}_{\text{in}} = 512$，输出方差为输入方差的 512x。经过 10 层：$512^{10} = 1.2 \times 10^{27}$，信号已经爆炸。
+
+若 $\mathrm{Var}(w) = 0.001$，输出方差每层缩小为原来的 $0.001 \cdot 512 = 0.512$。经过 10 层：$0.512^{10} = 0.00013$，信号已经消失。
+
+目标是选择 $\mathrm{Var}(w)$，使 $\mathrm{Var}(z) = \mathrm{Var}(x)$，让信号幅度跨层保持恒定。
 
 ### Xavier/Glorot 初始化（Xavier/Glorot Initialization）
 
 Glorot 和 Bengio（2010）为 Sigmoid 和 tanh 激活推导了解法。要在前向与反向传播中都保持方差恒定：
 
-```
-Var(w) = 2 / (fan_in + fan_out)
+```math
+\mathrm{Var}(w) = \frac{2}{\text{fan}_{\text{in}} + \text{fan}_{\text{out}}}
 ```
 
 实践中，权重采样自：
 
-```
-w ~ Uniform(-limit, limit)  其中 limit = sqrt(6 / (fan_in + fan_out))
+```math
+w \sim \text{Uniform}(-\text{limit}, \text{limit}) \quad \text{where } \text{limit} = \sqrt{\frac{6}{\text{fan}_{\text{in}} + \text{fan}_{\text{out}}}}
 ```
 
 或者：
 
-```
-w ~ Normal(0, sqrt(2 / (fan_in + fan_out)))
+```math
+w \sim \text{Normal}\left(0, \sqrt{\frac{2}{\text{fan}_{\text{in}} + \text{fan}_{\text{out}}}}\right)
 ```
 
 这之所以有效，是因为正确初始化的激活值位于零附近，而 Sigmoid 和 tanh 在这里近似线性。方差经过数十层仍能保持稳定。
@@ -82,27 +82,27 @@ ReLU 会丢弃一半输出，所有负值都变成零。平均一半输入被置
 
 He 等人（2015）调整了公式：
 
-```
-Var(w) = 2 / fan_in
+```math
+\mathrm{Var}(w) = \frac{2}{\text{fan}_{\text{in}}}
 ```
 
 权重采样自：
 
-```
-w ~ Normal(0, sqrt(2 / fan_in))
+```math
+w \sim \text{Normal}\left(0, \sqrt{\frac{2}{\text{fan}_{\text{in}}}}\right)
 ```
 
-系数 2 补偿了 ReLU 将一半激活置零的影响。没有它，信号每层缩小到约 0.5x。经过 50 层：0.5^50 = 8.8e-16。Kaiming 初始化能防止这种情况。
+系数 2 补偿了 ReLU 将一半激活置零的影响。没有它，信号每层缩小到约 0.5x。经过 50 层：$0.5^{50} = 8.8 \times 10^{-16}$。Kaiming 初始化能防止这种情况。
 
 ### Transformer 初始化（Transformer Initialization）
 
 GPT-2 引入了另一种模式。残差连接（Residual Connection）将每个子层的输出加到其输入上：
 
-```
-x = x + sublayer(x)
+```math
+x = x + \text{sublayer}(x)
 ```
 
-每次相加都会增加方差。N 个残差层使方差按 N 的比例增长。GPT-2 将残差层权重乘以 1/sqrt(2N)，其中 N 为层数，以保持累积信号幅度稳定。
+每次相加都会增加方差。$N$ 个残差层使方差按 $N$ 的比例增长。GPT-2 将残差层权重乘以 $1/\sqrt{2N}$，其中 $N$ 为层数，以保持累积信号幅度稳定。
 
 Llama 3（405B 参数，126 层）使用类似方案。没有这种缩放，残差流（Residual Stream）经过 126 层注意力与前馈块时，会无界增长。
 
@@ -341,7 +341,7 @@ nn.init.zeros_(layer.bias)
 
 调用 `nn.Linear(512, 256)` 时，PyTorch 默认使用 Kaiming 均匀初始化。因此多数简单网络能“直接工作”，PyTorch 已替你作出正确选择。但构建自定义架构或深度超过 20 层时，你需要理解具体过程，并可能覆盖默认值。
 
-对于 Transformer，HuggingFace 模型通常在 `_init_weights` 方法中处理初始化。GPT-2 的实现将残差投影乘以 1/sqrt(N)。如果从零构建 Transformer，就需要自己添加这一步。
+对于 Transformer，HuggingFace 模型通常在 `_init_weights` 方法中处理初始化。GPT-2 的实现将残差投影乘以 $1/\sqrt{N}$。如果从零构建 Transformer，就需要自己添加这一步。
 
 ## 交付成果（Ship It）
 
@@ -350,13 +350,13 @@ nn.init.zeros_(layer.bias)
 
 ## 练习（Exercises）
 
-1. 添加 LeCun 初始化（Var = 1/fan_in，为 SELU 激活设计）。用 LeCun 初始化 + tanh 运行 50 层实验，与 Xavier + tanh 比较。
+1. 添加 LeCun 初始化（$\mathrm{Var} = 1/\text{fan}_{\text{in}}$，为 SELU 激活设计）。用 LeCun 初始化 + tanh 运行 50 层实验，与 Xavier + tanh 比较。
 
-2. 实现 GPT-2 残差缩放：每层输出先乘以 1/sqrt(2*N)，再加入残差流。分别运行有无缩放的 50 层网络，测量残差幅度增长速度。
+2. 实现 GPT-2 残差缩放：每层输出先乘以 $1/\sqrt{2N}$，再加入残差流。分别运行有无缩放的 50 层网络，测量残差幅度增长速度。
 
 3. 创建“初始化健康检查”函数，接收网络各层维度和激活类型，推荐正确初始化，并在当前初始化会出问题时发出警告。
 
-4. 分别以 fan_in = 16 和 fan_in = 1024 运行实验。Xavier 和 Kaiming 会适应 fan_in，随机初始化不会。展示层变大后，“有效”与“失效”之间的差距如何扩大。
+4. 分别以 $\text{fan} _{\text{in}} = 16$ 和 $\text{fan} _{\text{in}} = 1024$ 运行实验。Xavier 和 Kaiming 会适应 fan_in，随机初始化不会。展示层变大后，“有效”与“失效”之间的差距如何扩大。
 
 5. 实现正交初始化（Orthogonal Initialization）：生成随机矩阵，计算奇异值分解（SVD），使用正交矩阵 U。在 50 层 ReLU 网络上与 Kaiming 比较。
 
@@ -368,10 +368,10 @@ nn.init.zeros_(layer.bias)
 | 对称性破缺（Symmetry Breaking） | “让神经元不同” | 通过随机初始化确保神经元学习不同特征，而非计算相同函数 |
 | 扇入（Fan-in） | “神经元的输入数量” | 传入连接数，决定输入方差如何在加权和中累积 |
 | 扇出（Fan-out） | “神经元的输出数量” | 传出连接数，与反向传播中保持梯度方差有关 |
-| Xavier/Glorot 初始化（Xavier/Glorot Init） | “Sigmoid 的初始化” | Var(w) = 2/(fan_in + fan_out)，旨在使方差经过 Sigmoid 和 tanh 后保持不变 |
-| Kaiming/He 初始化（Kaiming/He Init） | “ReLU 的初始化” | Var(w) = 2/fan_in，考虑 ReLU 将一半激活置零的影响 |
+| Xavier/Glorot 初始化（Xavier/Glorot Init） | “Sigmoid 的初始化” | $\mathrm{Var}(w) = 2/(\text{fan} _{\text{in}} + \text{fan} _{\text{out}})$，旨在使方差经过 Sigmoid 和 tanh 后保持不变 |
+| Kaiming/He 初始化（Kaiming/He Init） | “ReLU 的初始化” | $\mathrm{Var}(w) = 2/\text{fan}_{\text{in}}$，考虑 ReLU 将一半激活置零的影响 |
 | 方差传播（Variance Propagation） | “信号逐层如何增大或缩小” | 根据权重尺度分析激活方差如何逐层变化的数学方法 |
-| 残差缩放（Residual Scaling） | “GPT-2 的初始化技巧” | 将残差连接权重乘以 1/sqrt(2N)，防止方差经过 N 个 Transformer 层时增长 |
+| 残差缩放（Residual Scaling） | “GPT-2 的初始化技巧” | 将残差连接权重乘以 $1/\sqrt{2N}$，防止方差经过 $N$ 个 Transformer 层时增长 |
 | 死亡网络（Dead Network） | “完全训练不动” | 初始化不当导致全部梯度为零或全部激活饱和的网络 |
 | 激活爆炸（Exploding Activations） | “数值趋向无穷大” | 权重方差过高，使激活值幅度逐层指数级增长 |
 

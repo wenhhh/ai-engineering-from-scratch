@@ -4,7 +4,7 @@ import torch.nn as nn
 
 
 def _sync(device):
-    """Block until queued GPU work finishes, so timing is accurate."""
+    """等待排队的 GPU 任务全部完成，以确保计时准确。"""
     kind = torch.device(device).type
     if kind == "cuda":
         torch.cuda.synchronize()

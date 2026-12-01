@@ -143,11 +143,11 @@ class MLP(nn.Module):
 
 | 模块 | 功能 | 参数量 |
 |--------|-------------|------------|
-| nn.Linear(in, out) | Wx + b | in*out + out |
+| nn.Linear(in, out) | $Wx + b$ | in*out + out |
 | nn.Conv2d(in_ch, out_ch, k) | 二维卷积（2D Convolution） | in_ch*out_ch*k*k + out_ch |
 | nn.BatchNorm1d(features) | 归一化激活值 | 2 * features |
 | nn.Dropout(p) | 随机置零 | 0 |
-| nn.ReLU() | max(0, x) | 0 |
+| nn.ReLU() | $\max(0, x)$ | 0 |
 | nn.GELU() | 高斯误差线性激活 | 0 |
 | nn.Embedding(vocab, dim) | 查找表（Lookup Table） | vocab * dim |
 | nn.LayerNorm(dim) | 逐样本归一化 | 2 * dim |
@@ -356,7 +356,7 @@ class MNISTModel(nn.Module):
 
 输出层产生 10 个原始 Logit，每个数字一个。不用 Softmax，`CrossEntropyLoss` 会在内部处理。
 
-参数量：784*256 + 256 + 256*128 + 128 + 128*10 + 10 = 235,146。按现代标准很小，GPT-2 small 有 124M 参数。这个模型几秒就能训练。
+参数量：$784 \cdot 256 + 256 + 256 \cdot 128 + 128 + 128 \cdot 10 + 10 = 235{,}146$。按现代标准很小，GPT-2 small 有 124M 参数。这个模型几秒就能训练。
 
 ### 步骤 3：训练循环（Step 3: Training Loop）
 

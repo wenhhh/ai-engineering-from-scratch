@@ -245,6 +245,16 @@ python code/data_utils.py
 3. 将数据集转换为 Parquet，比较它与 CSV 的文件大小
 4. 使用固定种子按 70/15/15 划分训练集、验证集和测试集，并核实各部分大小
 
+### 提示（Hints）
+
+**练习 1。** 调用 `code/data_utils.py` 中的 `load_and_inspect("glue", "mrpc")`，或直接调用 `load_dataset("glue", "mrpc")`，并打印 `ds["train"][:5]`。每条样本都必须包含 `sentence1`、`sentence2` 和 `label` 字段。
+
+**练习 2。** 像 `stream_dataset` 那样传入 `streaming=True` 加载数据集，并在循环中读取样本，当 `time.time()` 超过开始时间加 10 秒时停止。打印读取计数；请连续运行两次，因为第一次包含建立连接的启动耗时。
+
+**练习 3。** 参照 `convert_format`，用 `to_csv` 和 `to_parquet` 保存同一份数据集，然后用 `ls -lh` 或 `os.path.getsize` 对比文件大小。再用 `load_from_parquet` 把 Parquet 文件读回，检查总行数没有发生变化。
+
+**练习 4。** 使用固定 `seed` 调用两次 `train_test_split`：第一次拆出 30%，第二次把这 30% 平分。三个划分的长度之和必须等于原数据集长度，且用相同种子再次运行时每个划分的第一行应完全一致。
+
 ## 关键术语（Key Terms）
 
 | 术语 | 常见说法 | 实际含义 |

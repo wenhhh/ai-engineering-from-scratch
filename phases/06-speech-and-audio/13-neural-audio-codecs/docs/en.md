@@ -3,7 +3,7 @@
 > 2026 年的音频生成几乎都基于词元。EnCodec、SNAC、Mimi 和 DAC 将连续波形转成 Transformer 可以预测的离散序列。第一个码本负责语义、其余码本负责声学的分离，是音频 Transformer 以来最重要的架构变化。
 
 **Type:** Learn
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 6 · 02（频谱图），阶段 10 · 11（量化），阶段 5 · 19（子词分词）
 **Time:** ~60 分钟
 
@@ -24,7 +24,7 @@
 
 ### 核心技巧：残差向量量化（The core trick: Residual Vector Quantization (RVQ)）
 
-单个大码本若要高质量，需要数百万码字。因此，所有现代音频编解码器都采用**残差向量量化（Residual Vector Quantization，RVQ）**：级联多个小码本。第一个量化编码器输出，第二个量化残差，依此类推。每个码本有 1024 个码字，8 个码本的有效词表为 1024^8 = 10^24。
+单个大码本若要高质量，需要数百万码字。因此，所有现代音频编解码器都采用**残差向量量化（Residual Vector Quantization，RVQ）**：级联多个小码本。第一个量化编码器输出，第二个量化残差，依此类推。每个码本有 1024 个码字，8 个码本的有效词表为 $1024^8 = 10^{24}$。
 
 推理时，解码器对每帧选中的全部码字求和进行重建。
 
@@ -129,8 +129,8 @@ acoustic = codes[:, 1:]
 
 10 秒语音在 Mimi 的 12.5 Hz、8 个码本下：
 
-```
-N_tokens = 10 * 12.5 * 8 = 1000 tokens
+```math
+N_{\text{tokens}} = 10 \times 12.5 \times 8 = 1000 \text{ tokens}
 ```
 
 1000 个词元对 Transformer 只是很短的上下文。2.56 亿参数的 Transformer 可在现代 GPU 上以毫秒级耗时生成 10 秒语音。

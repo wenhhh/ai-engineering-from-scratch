@@ -54,8 +54,8 @@ flowchart LR
 
 ### 三元组损失的形式化定义（Triplet loss formally）
 
-```
-L = max(0, ||f(a) - f(p)||^2 - ||f(a) - f(n)||^2 + margin)
+```math
+L = \max\left(0, \lVert f(a) - f(p) \rVert^2 - \lVert f(a) - f(n) \rVert^2 + \text{margin}\right)
 ```
 
 将锚点 `a` 拉近正样本 `p`，推离负样本 `n`，并通过 `margin` 保证间隔。三图结构可以推广到任意相似度排序。
@@ -235,7 +235,7 @@ for step in range(200):
 | 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
 | 度量学习（Metric learning） | “塑造空间” | 训练编码器，让输出空间距离反映目标相似性 |
-| 三元组损失（Triplet loss） | “拉近与推远” | L = max(0, d(a, p) - d(a, n) + margin)，经典度量学习损失 |
+| 三元组损失（Triplet loss） | “拉近与推远” | $L = \max(0, d(a, p) - d(a, n) + \text{margin})$，经典度量学习损失 |
 | 半困难挖掘（Semi-hard mining） | “有用负样本” | 比正样本离锚点更远、但仍在间隔内的负样本，经验上信息量最大 |
 | 基于代理的损失（Proxy-based loss） | “类别原型” | 每类一个可学习代理，对与代理的相似度做交叉熵，无需样本对挖掘 |
 | 前 K 项召回率（Recall@K） | “前 K 项命中率” | 前 K 项至少含一个正确结果的查询占比 |

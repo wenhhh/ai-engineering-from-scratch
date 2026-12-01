@@ -54,23 +54,24 @@
 
 ### 分解（The Decomposition）
 
-对任意点 x，平方损失下的期望预测误差可以精确分解为：
+对任意点 $x$，平方损失下的期望预测误差可以精确分解为：
 
+```math
+\begin{aligned}
+& \text{Expected Error} = \text{Bias}^2 + \text{Variance} + \text{Irreducible Noise} \\[6pt]
+& \text{where:} \\
+& \quad \text{Bias}^2 = (\mathbb{E}[\hat{f}(x)] - f(x))^2 \\
+& \quad \text{Variance} = \mathbb{E}[(\hat{f}(x) - \mathbb{E}[\hat{f}(x)])^2] \\
+& \quad \text{Noise} = \mathbb{E}[(y - f(x))^2] \quad (\sigma^2)
+\end{aligned}
 ```
-Expected Error = Bias^2 + Variance + Irreducible Noise
 
-where:
-  Bias^2   = (E[f_hat(x)] - f(x))^2
-  Variance = E[(f_hat(x) - E[f_hat(x)])^2]
-  Noise    = E[(y - f(x))^2]             (sigma^2)
-```
+- $f(x)$ 是真实函数
+- $\hat{f}(x)$ 是模型预测
+- $\mathbb{E}[\ldots]$ 是对不同训练集取期望
+- $y$ 是观测标签，即真实函数加噪声
 
-- `f(x)` 是真实函数
-- `f_hat(x)` 是模型预测
-- `E[...]` 是对不同训练集取期望
-- `y` 是观测标签，即真实函数加噪声
-
-噪声项不可约。在含噪数据上，任何模型都无法优于 sigma^2。你的任务是在 bias^2 与 variance 之间找到合适平衡。
+噪声项不可约。在含噪数据上，任何模型都无法优于 $\sigma^2$。你的任务是在 $\text{bias}^2$ 与 variance 之间找到合适平衡。
 
 ### 模型复杂度与误差（Model Complexity vs Error）
 
@@ -131,9 +132,9 @@ graph LR
 
 | 区域 | 参数数与样本数 | 行为 |
 |--------|----------------------|----------|
-| 欠参数化（Underparameterized） | p << n | 经典权衡适用 |
-| 插值阈值 | p ~ n | 方差达峰，测试误差突增 |
-| 过参数化（Overparameterized） | p >> n | 隐式正则化起作用，测试误差下降 |
+| 欠参数化（Underparameterized） | $p \ll n$ | 经典权衡适用 |
+| 插值阈值 | $p \sim n$ | 方差达峰，测试误差突增 |
+| 过参数化（Overparameterized） | $p \gg n$ | 隐式正则化起作用，测试误差下降 |
 
 实践上，使用神经网络或大型树集成时，不要停在插值阈值。要么借助显式正则化远低于阈值，要么远远越过阈值。恰好处于阈值是最糟的位置。
 
@@ -180,7 +181,7 @@ flowchart TD
 
 **自助聚合（Bootstrap Aggregating，Bagging）**在训练数据的不同自助样本上训练多个模型，再对预测取平均。各个模型方差高，但平均后的方差低得多。随机森林就是将自助聚合应用于决策树。
 
-数学原因是：对 N 个方差均为 sigma^2 的独立预测取平均，平均值的方差为 sigma^2 / N。模型并非真正独立，因为它们见到相似数据，所以降幅达不到独立情形的 1/N 水平，但仍然显著。
+数学原因是：对 $N$ 个方差均为 $\sigma^2$ 的独立预测取平均，平均值的方差为 $\sigma^2 / N$。模型并非真正独立，因为它们见到相似数据，所以降幅达不到独立情形的 $1/N$ 水平，但仍然显著。
 
 **提升（Boosting）**通过顺序构建模型降低偏差，每个新模型关注当前集成的错误。梯度提升（Gradient Boosting）和 AdaBoost 是主要例子。加入模型过多时，提升也会过拟合，因此需要早停或正则化。
 
@@ -306,10 +307,10 @@ variance = np.mean(predictions.var(axis=0))
 total_error = np.mean(np.mean((predictions - y_true) ** 2, axis=1))
 ```
 
-- `mean_pred` 是从自助样本估计的 E[f_hat(x)]
+- `mean_pred` 是从自助样本估计的 $\mathbb{E}[\hat{f}(x)]$
 - `bias_sq` 是平均预测与真值差距的平方
 - `variance` 是跨自助样本预测离散程度的平均值
-- `total_error` 应近似等于 bias^2 + variance + noise
+- `total_error` 应近似等于 $\text{bias}^2 + \text{variance} + \text{noise}$
 
 ### 第 4 步：学习曲线（Learning Curves）
 
@@ -440,7 +441,7 @@ for alpha in alphas:
 
 2. 将训练集从 30 增至 300。方差分量受何影响？最佳多项式次数是否移动？
 
-3. 在实验中加入 L2 正则化（岭回归）。固定高次多项式（15 次），将 lambda 从 0 遍历到 100，绘制 bias^2 和 variance 随 lambda 变化的曲线。
+3. 在实验中加入 L2 正则化（岭回归）。固定高次多项式（15 次），将 lambda 从 0 遍历到 100，绘制 $\text{bias}^2$ 和 variance 随 lambda 变化的曲线。
 
 4. 将真实函数从多项式改为 `sin(x)`。偏差–方差分解如何变化？是否仍有明确的最佳次数？
 

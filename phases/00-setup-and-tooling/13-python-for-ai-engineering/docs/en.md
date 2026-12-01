@@ -1,107 +1,107 @@
-# Python for AI Engineering
+# 面向 AI 工程的 Python（Python for AI Engineering）
 
-> Most code in this course uses the same small set of Python idioms. Learn that set here, before the math and model lessons depend on it.
+> 本课程的大多数代码都只使用一小套固定的 Python 惯用法（Idiom）。在数学与模型课程依赖它们之前，先在这里掌握这套工具。
 
 **Type:** Build
 **Languages:** Python, TypeScript
-**Prerequisites:** Dev Environment, Python Environments
-**Time:** ~120 minutes
+**Prerequisites:** 开发环境（Dev Environment）、Python 环境（Python Environments）
+**Time:** ~120 分钟
 
-## Learning Objectives
+## 学习目标（Learning Objectives）
 
-- Read and write the idioms that most course code uses, from unpacking and f-strings to dataclasses and comprehensions.
-- Find three Python mistakes that give wrong results with no error: shared lists, mutable defaults, and used-up generators.
-- Build a CSV and JSON loader, a seeded split, and a mini-batch generator with only the standard library.
-- Write dot product, mean, and standard deviation in pure Python, and measure their speed and memory use.
-- Explain why a pure-Python loop over numbers is slow, and how NumPy broadcasting moves the loop into compiled code.
+- 读写课程代码最常用的惯用法，从解包（Unpacking）与 f-string 到数据类（Dataclass）与推导式（Comprehension）
+- 找出三类不报错却给出错误结果的 Python 陷阱：共享列表（Shared List）、可变默认参数（Mutable Default）与耗尽的生成器（Generator）
+- 仅使用标准库编写 CSV 与 JSON 加载器、固定随机种子的划分函数以及小批量（Mini-batch）生成器
+- 用纯 Python 实现点积（Dot Product）、均值与标准差，并测量其运行速度与内存占用
+- 解释为什么纯 Python 数值循环很慢，以及 NumPy 广播（Broadcasting）如何把循环放进编译代码执行
 
-## The Problem
+## 问题（The Problem）
 
-The lessons after this phase use plain Python for the math and the models. Of the 541 Python files in the lessons, 276 import `dataclasses`. Also, 187 files call `random.seed` or create a `random.Random` generator. If those idioms are new to you, you read syntax when you want to read the math.
+本阶段之后的课程都使用纯 Python 来讲解数学原理与模型结构。在课程的 541 个 Python 文件中，有 276 个导入了 `dataclasses`；此外有 187 个文件调用了 `random.seed` 或创建了 `random.Random` 生成器。如果你还不熟悉这些惯用法，原本想读懂数学推导时，注意力却会被语法细节拖住。
 
-Python also has behaviors that give wrong results with no error message. Two names can refer to one list, so a change through one name also changes the other. A default argument keeps its value from one call to the next. A generator is empty after one pass, so a second training epoch gets no data and the loss does not change.
+Python 还有一些不会抛出报错信息、却会悄悄算出错误结果的行为：两个变量名可能指向同一个列表，通过其中一个名字修改就会同时改掉另一个；默认参数会在多次调用之间保留上次的值；生成器在遍历一次之后就会变成空的，导致第二个训练轮次（Epoch）读不到任何数据，损失（Loss）也纹丝不动。
 
-The last problem is speed. On our test laptop, a pure-Python loop over a million floats took about 30 milliseconds. NumPy computed the same dot product in less than one millisecond. You need to know the reason, so that you can choose between a clear loop and an array operation.
+最后一个问题是速度。在我们的测试笔记本上，对一百万个浮点数执行纯 Python 循环大约耗时 30 毫秒，而 NumPy 计算同一个点积耗时不到 1 毫秒。你需要理解背后的原因，才能在“直观循环”和“数组运算”之间做出正确取舍。
 
-## The Concept
+## 概念（The Concept）
 
-### What the course code uses
+### 课程代码都在用什么
 
-We parsed all 541 Python files in `phases/*/*/code/` with the `ast` module. The table counts the files that use each construct at least once. The counts are from the day we wrote this lesson, and they change as lessons are added.
+我们用 `ast` 模块解析了 `phases/*/*/code/` 下的全部 541 个 Python 文件。下表统计了至少使用过一次各语言特性的文件数（数据采集自编写本课时，随课程扩充会有所变化）。
 
-| Construct | Files | Share |
+| 语法结构 | 文件数 | 占比 |
 |-----------|-------|-------|
-| Function definitions | 541 | 100% |
+| 函数定义 | 541 | 100% |
 | `if __name__ == "__main__":` | 529 | 98% |
-| f-strings | 517 | 96% |
-| Tuple unpacking | 448 | 83% |
-| Classes | 379 | 70% |
-| List comprehensions | 375 | 69% |
-| Type hints on functions | 342 | 63% |
-| Generator expressions | 326 | 60% |
-| Slices | 314 | 58% |
-| `lambda` | 175 | 32% |
-| `try` and `except` | 120 | 22% |
-| `with` statements | 96 | 18% |
-| Dict comprehensions | 93 | 17% |
-| Generator functions with `yield` | 14 | 3% |
+| f-string 格式化字符串 | 517 | 96% |
+| 元组解包（Tuple Unpacking） | 448 | 83% |
+| 类（Class） | 379 | 70% |
+| 列表推导式（List Comprehension） | 375 | 69% |
+| 函数类型注解（Type Hint） | 342 | 63% |
+| 生成器表达式（Generator Expression） | 326 | 60% |
+| 切片（Slice） | 314 | 58% |
+| `lambda` 匿名函数 | 175 | 32% |
+| `try` 与 `except` | 120 | 22% |
+| `with` 上下文语句 | 96 | 18% |
+| 字典推导式（Dict Comprehension） | 93 | 17% |
+| 带 `yield` 的生成器函数 | 14 | 3% |
 
-Imports show which standard modules matter. Of the 541 files, 340 start with `from __future__ import annotations`, and 276 import `dataclasses`. The `math`, `random`, and `json` modules appear in 187, 175, and 126 files. The `collections` module appears in 70 files, and `itertools` appears in only 4.
+导入语句同样能看出哪些标准模块最核心。在 541 个文件中，有 340 个以 `from __future__ import annotations` 开头，276 个导入了 `dataclasses`。`math`、`random` 和 `json` 模块分别出现在 187、175 和 126 个文件中；`collections` 出现在 70 个文件中，而 `itertools` 仅在 4 个文件中出现。
 
-No lesson calls `map()` or `filter()`. Comprehensions do that work. Calls to `sorted`, `min`, `max`, or `.sort` with a `key=` function appear in more than 140 files. This lesson spends the most time on the idioms at the top of these lists.
+没有任何课程调用 `map()` 或 `filter()`，因为推导式已经完成了这些工作。调用 `sorted`、`min`、`max` 或 `.sort` 并传入 `key=` 参数的文件超过 140 个。本课会把重点放在这些榜单最前列的惯用法上。
 
-### Names refer to objects
+### 变量名只是对象的引用
 
-In Python, a variable is a name that refers to an object. Assignment binds a name to an object. It does not copy the object. When two names refer to one list, a change through either name is visible through both. Numbers, strings, and tuples cannot change, so this rule causes no problems for them. Lists, dicts, and sets can change, so make a copy when you need an independent version.
+在 Python 中，变量是指向对象的名称（Name）。赋值操作会把一个名称绑定到对象上，并不会复制对象本身。当两个名称指向同一个列表时，通过任一名称所做的修改都会反映在另一个名称上。数字、字符串和元组不可变（Immutable），因此这条规则不会给它们带来意外；列表、字典和集合可变（Mutable），因此当你需要独立副本时必须显式拷贝。
 
-### A list holds pointers, an array holds numbers
+### 列表存的是指针，数组存的是数字
 
-A Python list does not store numbers directly. It stores pointers, and each pointer refers to a full Python object. On a 64-bit build of CPython, each pointer takes 8 bytes and each `float` object takes 24 bytes. A NumPy `float64` array stores the raw 8-byte values side by side in one block of memory.
+Python 列表并不直接存放数值，它存放的是指针，每个指针指向一个完整的 Python 对象。在 64 位 CPython 上，每个指针占 8 字节，而每个 `float` 对象还要占 24 字节；相比之下，NumPy 的 `float64` 数组会把原始 8 字节数值紧挨着存放在同一块连续内存中。
 
 ```mermaid
 graph LR
-    subgraph PY["Python list of 3 floats"]
-        L["list object<br/>3 pointers, 8 bytes each"] --> F1["float object<br/>24 bytes"]
-        L --> F2["float object<br/>24 bytes"]
-        L --> F3["float object<br/>24 bytes"]
+    subgraph PY["包含 3 个浮点数的 Python 列表"]
+        L["list 对象<br/>3 个指针，每个 8 字节"] --> F1["float 对象<br/>24 字节"]
+        L --> F2["float 对象<br/>24 字节"]
+        L --> F3["float 对象<br/>24 字节"]
     end
-    subgraph NP["NumPy float64 array of 3 values"]
-        A["one data block<br/>3 values, 8 bytes each"]
+    subgraph NP["包含 3 个数值的 NumPy float64 数组"]
+        A["单块连续数据区<br/>3 个数值，每个 8 字节"]
     end
 ```
 
-A loop over a list does a lot of work for each element. The interpreter runs one bytecode instruction at a time. For each element, it follows a pointer and checks the type of each operand. Then it calls the float multiply code and makes a Python float object to hold the result.
+遍历列表的循环在每个元素上都要做大量工作：解释器逐条执行字节码指令，对每个元素先顺着指针找到对象、检查两个操作数的类型，再调用浮点乘法函数，并新创建一个 Python float 对象来保存结果。
 
-NumPy does the same arithmetic in a loop of compiled code over the raw values. It checks the data type once for the whole array, and it makes no Python object for each element. Vectorized code describes one operation over a whole array, such as `(x - mean) / std`, and a library runs the loop. The vector functions in this lesson follow that rule. Each one does one array operation, so you can replace it with one NumPy call later.
+NumPy 则在编译好的本地代码循环里对原始数值直接做同样的算术运算：它对整块数组只检查一次数据类型，也不会为每个元素单独分配 Python 对象。向量化代码（Vectorized Code）把一次运算直接写成作用于整块数组的形式，例如 `(x - mean) / std`，由底层库去跑循环。本课中的向量函数也遵循这一思路——每个函数只做一种数组运算，方便你日后直接替换成单个 NumPy 调用。
 
-### A list holds every item, a generator holds one
+### 列表保存全部元素，生成器每次只产出一个
 
-A list comprehension builds every item before the next line runs. A generator builds one item each time the caller asks for the next one. The memory for a list grows with the number of items. The memory for a generator stays about the same for any number of items.
+列表推导式会在下一行代码执行之前把所有元素一次性构建出来；生成器（Generator）则只在调用方请求下一个元素时才计算那一个元素。列表占用的内存随元素数量线性增长，而生成器的内存占用无论处理多少条数据都几乎保持不变。
 
-A generator can run only once. After the last item, it raises `StopIteration` on each request, so a second `for` loop over it gets no items. Training code reads the dataset once per epoch, so it must create a new generator for each epoch.
+生成器只能遍历一次。到达最后一个元素后，每次再请求都会抛出 `StopIteration`，因此第二个 `for` 循环遍历它时不会拿到任何元素。训练代码每个 epoch 都会读取一次数据集，因此必须在每个 epoch 重新创建一个生成器。
 
-Generator functions are rare in the lesson code. The data loaders that the deep learning lessons use are iterables of batches, so the idea is in every training loop. The figure shows both approaches on the same eight rows.
+带 yield 的生成器函数在课程代码里不算多，但深度学习课程里的数据加载器（Data Loader）全都是可迭代的批次流，所以这个概念几乎出现在每一个训练循环中。下图展示了两种方式处理同一批八行数据时的差异。
 
 ```figure
 s0-list-vs-generator
 ```
 
-## The Idioms You Need
+## 必备惯用法（The Idioms You Need）
 
-Each block in this section runs on its own. Save it to a file and run it with `python3`. The blocks need Python 3.11 or newer, the version that we installed in the dev environment lesson.
+本节中的每个代码块都可以独立运行。把它存成文件并用 `python3` 执行即可。代码块需要 Python 3.11 或更新版本，即我们在开发环境课中安装的版本。
 
-### 1. Values, collections, and unpacking
+### 1. 值、容器与解包
 
-Python has four built-in collections. Learn when to use each one.
+Python 有四种内置容器，要弄清楚各自适合的场景。
 
-| Type | Example | Ordered | Can change | Typical use in the course |
+| 类型 | 示例 | 是否有序 | 是否可变 | 在课程中的典型用途 |
 |------|---------|---------|------------|---------------------------|
-| `list` | `[0.5, 1.2]` | Yes | Yes | Samples, losses, weights |
-| `tuple` | `(32, 784)` | Yes | No | Shapes, fixed records, dict keys |
-| `dict` | `{"lr": 0.01}` | Insertion order | Yes | Configs, vocabularies, JSON rows |
-| `set` | `{"cat", "dog"}` | No | Yes | Unique tokens, overlap checks |
+| `list` | `[0.5, 1.2]` | 是 | 是 | 样本、损失列表、权重 |
+| `tuple` | `(32, 784)` | 是 | 否 | 张量形状、固定记录、字典键 |
+| `dict` | `{"lr": 0.01}` | 按插入顺序 | 是 | 配置、词表（Vocabulary）、JSON 行数据 |
+| `set` | `{"cat", "dog"}` | 否 | 是 | 唯一词元（Token）、重合度检查 |
 
-This block shows that assignment does not copy a list.
+下面这段代码演示了赋值并不会复制列表。
 
 ```python
 weights = [0.5, -1.2, 3.0]
@@ -129,9 +129,9 @@ print(grid)
 [[1, 0, 0], [0, 0, 0]]
 ```
 
-The expression `[[0] * 3] * 2` makes an outer list with two references to one inner list. The comprehension makes a new inner list for each row. The math phase builds matrices from lists, so use the comprehension form.
+表达式 `[[0] * 3] * 2` 造出的外层列表里有两个指向同一内层列表的引用；而列表推导式会为每一行创建新的内层列表。数学阶段会用列表构造矩阵，因此请使用推导式写法。
 
-Unpacking assigns the items of a sequence to several names in one line. A starred name collects the remaining items. An f-string puts the value of an expression into a string, with an optional format after a colon.
+解包（Unpacking）可以用一行代码把序列里的元素赋给多个变量名，带星号的变量名会收集剩余元素。f-string 则能把表达式的值嵌入字符串中，还可以在冒号后面附带格式说明符。
 
 ```python
 shape = (32, 784)
@@ -156,9 +156,9 @@ print(f"lr={config['lr']:.0e} loss={0.123456:.3f} n={60_000:,} {batch_size=}")
 lr=1e-02 loss=0.123 n=60,000 batch_size=32
 ```
 
-`dict.get` returns a default value when the key is missing. The `in` test on a set takes about the same time for any set size. The `{batch_size=}` form prints the name and the value, which helps when you debug.
+当键不存在时，`dict.get` 会返回默认值。对集合做 `in` 成员判断的耗时几乎与集合大小无关。`{batch_size=}` 这种写法会同时打印变量名和值，调试时非常顺手。
 
-A slice `a[start:stop:step]` includes `start` and excludes `stop`. Negative indexes count from the end. A slice of a list is a new list, so a slice of a large list copies all of its pointers.
+切片 `a[start:stop:step]` 包含 `start` 而不包含 `stop`，负索引表示从末尾倒数。列表切片会生成一个新列表，因此对大列表做切片会复制其中的全部指针。
 
 ```python
 tokens = ["<s>", "the", "cat", "sat", "on", "the", "mat", "</s>"]
@@ -178,9 +178,9 @@ print(len(windows), windows[0])
 6 ['<s>', 'the', 'cat']
 ```
 
-### 2. Comprehensions
+### 2. 推导式
 
-A comprehension builds a list, dict, or set from an iterable in one expression. It reads like the math that it describes.
+推导式只用一行表达式就能从可迭代对象构造出列表、字典或集合，读起来就像它所表达的数学公式。
 
 ```python
 scores = [0.91, 0.42, 0.77, 0.15, 0.66]
@@ -203,13 +203,13 @@ print(transposed, flat)
 [[1, 4], [2, 5], [3, 6]] [1, 2, 3, 4, 5, 6]
 ```
 
-A trailing `if` keeps only some items. The expression before `for` can be a conditional expression, `a if condition else b`. Two `for` clauses run in the same order as two nested loops.
+末尾的 `if` 只保留符合条件的元素；`for` 前面的表达式也可以写成条件表达式 `a if condition else b`；两个 `for` 子句的执行顺序与两层嵌套循环完全相同。
 
-Round brackets make a generator expression. In `sum(s * s for s in scores)`, `sum` reads one square at a time, and Python builds no list. In `zip(*matrix)`, the star passes each row as a separate argument, and `zip` pairs the items at each position.
+圆括号构造的是生成器表达式。在 `sum(s * s for s in scores)` 中，`sum` 每次只读取一个平方值，Python 不会构建中间列表。而在 `zip(*matrix)` 中，星号会把每一行拆成独立参数传进去，再由 `zip` 把相同位置的元素配对起来。
 
-### 3. Functions, arguments, and closures
+### 3. 函数、参数与闭包
 
-A default value makes an argument optional. A keyword argument names the parameter at the call. A `*` by itself in the parameter list makes the next parameters keyword-only.
+默认值使参数变成可选参数；关键字参数在调用时显式写出参数名；参数列表里单独的一个 `*` 会让它后面的参数变成仅限关键字参数（Keyword-only Argument）。
 
 ```python
 def clip(value, low=0.0, high=1.0):
@@ -238,13 +238,13 @@ print(to_percent([0.25, 0.5]))
 [25.0, 50.0]
 ```
 
-With keyword-only arguments, a call such as `train(data, 0.1, 3)` raises `TypeError`. The caller must write `lr=0.1`, so two numbers cannot change places by accident.
+使用仅限关键字参数后，像 `train(data, 0.1, 3)` 这样的位置传参会直接抛出 `TypeError`。调用方必须写 `lr=0.1`，这样两个数值参数就不会因为顺序写反而不声不响地传错。
 
-The inner function `scale` uses `factor` from the function that created it. Python keeps `factor` for as long as `scale` exists. A function that keeps variables from its creator is a closure. The standardizer in Build It uses a closure to keep the training statistics.
+内层函数 `scale` 引用了创建它的函数中的 `factor`。只要 `scale` 还存在，Python 就会一直保留这个 `factor`。这种记住外层创建者变量的函数称为闭包（Closure）。后面“动手实现”中的标准化器就用闭包来保存训练集统计量。
 
-A `lambda` is a one-expression function with no name. Course code uses it mostly as a `key=` function, which part 8 shows.
+`lambda` 是没有名字的单表达式函数。课程代码主要把它用作 `key=` 参数传入排序和极值函数，第 8 小节会展示具体写法。
 
-Python evaluates a default value once, when it runs the `def` statement. Every call that uses the default gets the same object.
+Python 只在执行 `def` 语句时对默认参数求值一次，之后每次使用默认参数的调用拿到的都是同一个对象。
 
 ```python
 def add_bad(item, bucket=[]):
@@ -270,11 +270,11 @@ print(add_good("b"))
 ['b']
 ```
 
-Use `None` as the default for a list, dict, or set. Create the new object inside the function.
+当默认参数应该是列表、字典或集合时，请一律把默认值设为 `None`，并在函数体内部创建新对象。
 
-### 4. Classes and dataclasses
+### 4. 类与数据类（Dataclass）
 
-The `@dataclass` decorator writes `__init__`, `__repr__`, and `__eq__` from the annotated fields. With `frozen=True`, the object cannot change after creation, and you can use it as a dict key or put it in a set.
+`@dataclass` 装饰器会根据带类型注解的字段自动生成 `__init__`、`__repr__` 和 `__eq__`。加上 `frozen=True` 后，对象创建后就不可修改，因而可以作为字典键或放入集合。
 
 ```python
 from dataclasses import dataclass, field
@@ -313,9 +313,9 @@ lr=0.01 epochs=10 hidden=[64, 32]
 FrozenInstanceError
 ```
 
-`field(default_factory=...)` gives each instance a new list. It solves the shared-default problem from part 3 inside a dataclass.
+`field(default_factory=...)` 会为每个实例单独创建一个新列表，从而在 dataclass 内部解决了第 3 小节提到的共享默认对象陷阱。
 
-Special methods connect a class to Python syntax. `len(ds)` calls `__len__`, and `ds[2]` calls `__getitem__`.
+特殊方法（魔术方法）把类连接到 Python 语法：`len(ds)` 会调用 `__len__`，而 `ds[2]` 会调用 `__getitem__`。
 
 ```python
 class SquaresDataset:
@@ -341,11 +341,11 @@ print(list(ds))
 [(0, 0), (1, 1), (2, 4), (3, 9)]
 ```
 
-The `for` loop inside `list(ds)` works without an `__iter__` method. Python calls `__getitem__` with 0, 1, 2, and so on until it gets `IndexError`. PyTorch map-style datasets use the same two methods, `__len__` and `__getitem__`.
+即使没有定义 `__iter__` 方法，`list(ds)` 里的 `for` 循环也能正常工作：Python 会依次用 0、1、2……去调用 `__getitem__`，直到遇到 `IndexError` 才停下。PyTorch 的映射式数据集（Map-style Dataset）使用的正是 `__len__` 和 `__getitem__` 这两个方法。
 
-### 5. Iterators and generators
+### 5. 迭代器与生成器
 
-An iterable is any object that a `for` loop accepts. `iter()` gets an iterator from it, and `next()` asks the iterator for one item. When the iterator has no more items, it raises `StopIteration`. A `for` loop calls `next()` for you and stops at `StopIteration`.
+凡是能放进 `for` 循环的对象都是可迭代对象（Iterable）。`iter()` 可以从中取出一个迭代器（Iterator），`next()` 则向迭代器请求下一个元素。没有更多元素时，它会抛出 `StopIteration`。`for` 循环会帮你自动调用 `next()`，并在遇到 `StopIteration` 时停下。
 
 ```python
 numbers = [10, 20, 30]
@@ -377,9 +377,9 @@ generator
 []
 ```
 
-A function with `yield` in its body is a generator function. A call to it runs none of its code and returns a generator object. Each `next()` runs the body to the next `yield` and pauses there. The second `list(gen)` is empty because the first one used up the generator.
+函数体内只要出现 `yield`，它就是生成器函数。调用它时函数体一行也不会立即执行，而是返回一个生成器对象；每次调用 `next()` 才会运行到下一个 `yield` 并暂停在那里。第二次调用 `list(gen)` 得到空列表，正是因为第一次已经把生成器耗尽了。
 
-A generator can read a file one line at a time.
+生成器可以做到一次只读取文件的一行。
 
 ```python
 import os
@@ -408,7 +408,7 @@ with tempfile.TemporaryDirectory() as tmp:
 4
 ```
 
-`read_rows` keeps one line of the file in memory at a time. It is the `read_rows` in the figure. It splits on commas to keep the example short. Real CSV files can contain commas inside quoted fields, so Build It uses the `csv` module.
+`read_rows` 每次只在内存里保留文件的一行，它就是前面交互图里的那个 `read_rows`。这里为了保持示例简短直接用逗号切分；真实 CSV 文件的带引号字段内部可能包含逗号，因此“动手实现”部分会使用标准库 `csv` 模块。
 
 ```python
 import sys
@@ -419,13 +419,13 @@ print(sys.getsizeof(as_list), sys.getsizeof(as_generator))
 print(sum(as_list) == sum(as_generator))
 ```
 
-On 64-bit CPython, the list reports about 8 MB and the generator about 200 bytes. `sys.getsizeof` counts only the pointers of the list, and the integer objects use more memory. Build It measures the real peak with `tracemalloc`, which we used in the debugging and profiling lesson.
+在 64 位 CPython 上，这个列表本身报告约 8 MB，而生成器只有约 200 字节。`sys.getsizeof` 只统计列表指针数组的开销，整数对象本身还会占用更多内存。“动手实现”部分会用 `tracemalloc` 测量真实的内存峰值——我们在调试与性能分析课里已经用过它。
 
-### 6. Context managers and exceptions
+### 6. 上下文管理器与异常
 
-A `with` statement runs setup code, then its body, and then cleanup code. The cleanup runs even when the body raises an exception. The file object from `open()` is a context manager that closes the file.
+`with` 语句会先执行准备代码，再执行主体代码，最后执行清理代码；即使主体代码抛出了异常，清理代码也依然会运行。`open()` 返回的文件对象就是一个会在退出时自动关闭文件的上下文管理器（Context Manager）。
 
-In the debugging and profiling lesson, we wrote a `Timer` class with `__enter__` and `__exit__`. The `contextlib.contextmanager` decorator makes the same kind of object from a generator. The code before `yield` is the setup, and the `finally` block is the cleanup.
+在调试与性能分析课中，我们写过一个带有 `__enter__` 和 `__exit__` 的 `Timer` 类。`contextlib.contextmanager` 装饰器可以把一个生成器变成同款上下文管理器：`yield` 之前是准备代码，`finally` 块里则是清理代码。
 
 ```python
 import time
@@ -464,11 +464,11 @@ sum of squares: 9.4 ms
 rejected: label must be an integer, got 'cat'
 ```
 
-The time on your machine will be different. Name the exact exception that you expect in the `except` clause, such as `ValueError` or `KeyError`. An `except:` clause with no exception type also handles `KeyboardInterrupt`, so Ctrl+C can fail to stop a loop that contains it. Raise an exception with a clear message when the input is wrong. Add `from None` when your message replaces the original traceback.
+你机器上的耗时数字会有所不同。在 `except` 子句中要明确写上你预期捕获的具体异常类型，例如 `ValueError` 或 `KeyError`。不带异常类型的裸 `except:` 连 `KeyboardInterrupt` 也会一并吞掉，导致按 Ctrl+C 都无法中断包含它的循环。当输入不合法时，请抛出带有清晰信息的异常；如果你希望用自己的报错替代原始调用栈，可以加上 `from None`。
 
-### 7. Type hints, modules, and the main guard
+### 7. 类型注解、模块与主入口守卫
 
-Type hints tell the reader what a function takes and returns. Python does not check them when the code runs. A type checker, such as mypy, reads them before the code runs.
+类型注解（Type Hint）告诉读者一个函数接收什么、返回什么。Python 在运行代码时并不会校验它们；静态类型检查器（如 mypy）会在运行前进行检查。
 
 ```python
 from __future__ import annotations
@@ -502,13 +502,13 @@ if __name__ == "__main__":
 {'values': 'Sequence[float]', 'return': 'float'}
 ```
 
-With `from __future__ import annotations`, Python stores each hint as a string, as the last line shows. `Sequence` means any object with `len()` and indexes, such as a list or a tuple. `Iterable` means any object that a `for` loop accepts. Many course files import the same names from `typing`, which also works.
+加上 `from __future__ import annotations` 后，Python 会把每条类型注解保存成字符串，正如最后一行输出所示。`Sequence` 表示支持 `len()` 和索引访问的任何对象（如列表或元组）；`Iterable` 表示任何能放进 `for` 循环的对象。许多课程文件从 `typing` 导入同名类型，效果同样适用。
 
-Every `.py` file is a module. When you run a file with `python3 file.py`, Python sets its `__name__` to `"__main__"`. When another file imports it, `__name__` is the module name. The guard calls `main()` only in the first case. Because of the guard, the tests in `code/tests/` can import `main.py` without a start of the demo.
+每个 `.py` 文件都是一个模块（Module）。当你用 `python3 file.py` 直接运行文件时，Python 会把它的 `__name__` 设为 `"__main__"`；而当别的模块导入它时，`__name__` 则是模块名。主入口守卫保证只有直接运行时才调用 `main()`。正因为有这个守卫，`code/tests/` 中的测试才能放心导入 `main.py` 而不会顺带触发演示程序。
 
-### 8. Files, JSON, CSV, and sorting
+### 8. 文件、JSON、CSV 与排序
 
-`pathlib.Path` joins paths with `/` and can read or write a whole file in one call. Always give `encoding="utf-8"`, because the default encoding depends on the operating system.
+`pathlib.Path` 用 `/` 拼接路径，并且能用一次调用读写整个文件。读写文本时请始终显式传入 `encoding="utf-8"`，因为默认编码取决于操作系统。
 
 ```python
 import csv
@@ -552,13 +552,13 @@ great movie
 ['fine acting', 'great movie', 'boring plot']
 ```
 
-JSON keeps numbers as numbers. CSV gives every field back as a string, so you must convert each field. Open CSV files with `newline=""`, as the `csv` documentation tells you to.
+JSON 会把数字保留为数字类型，而 CSV 返回的每个字段全都是字符串，因此你必须手动转换每个字段的类型。打开 CSV 文件时请加上 `newline=""`，这也是 `csv` 官方文档明确给出的要求。
 
-A `key=` function returns the value that Python compares for each item. `sorted`, `min`, and `max` all accept one. A tuple key sorts by the first value, and it uses the second value only for ties. The minus sign puts the larger label first. Python's sort is stable, so items with equal keys keep their original order.
+`key=` 函数返回 Python 在比较每个元素时真正使用的键值，`sorted`、`min` 和 `max` 都支持它。返回元组作为排序键时，会先按第一个值排序，相等时再用第二个值决胜；前面的负号让较大的标签排在前面。Python 的排序是稳定排序（Stable Sort），键值相等的元素会保持原有的相对顺序。
 
-### 9. Counting, grouping, and iterator tools
+### 9. 计数、分组与迭代器工具
 
-These two modules hold the data structures and iterator tools that plain lists and dicts do not give you.
+下面这两个标准库模块提供了普通列表和字典所没有的数据结构与迭代器工具。
 
 ```python
 from collections import Counter, defaultdict, deque
@@ -592,13 +592,13 @@ print(list(islice(range(100), 5, 10)))
 [5, 6, 7, 8, 9]
 ```
 
-`Counter` counts hashable items, such as labels or tokens. `defaultdict(list)` creates an empty list the first time that you use a new key, so a grouping loop needs no key check. `deque(maxlen=3)` removes the oldest item when you add a fourth, which gives a moving window over recent losses. `enumerate` gives each item with its index.
+`Counter` 用于统计可哈希元素（如标签或词元）的频次；`defaultdict(list)` 在首次访问新键时会自动创建一个空列表，让分组循环省去判空逻辑；`deque(maxlen=3)` 会在插入第四个元素时自动挤掉最旧的元素，恰好形成最近损失的滑动窗口；`enumerate` 会同时给出每个元素及其索引。
 
-`product` gives every combination of its inputs, which is a hyperparameter grid. `chain` joins iterables end to end. `islice` takes a slice of any iterator, including a generator. The mini-batch generator in Build It uses `islice`.
+`product` 生成输入的笛卡尔积组合，非常适合超参数网格搜索；`chain` 把多个可迭代对象首尾拼接起来；`islice` 可以对任何迭代器（包括生成器）做切片。“动手实现”中的小批量生成器就会用到 `islice`。
 
-### 10. Why loops over numbers are slow
+### 10. 为什么数值循环这么慢
 
-The `dis` module prints the bytecode instructions that the interpreter runs for a function.
+`dis` 模块可以打印出解释器为一个函数执行的所有字节码指令。
 
 ```python
 import dis
@@ -614,17 +614,17 @@ def dot(a, b):
 dis.dis(dot)
 ```
 
-The instructions from `FOR_ITER` to the jump back to it run once for each element. That is about ten instructions for each multiply and add. The exact instruction names change between Python versions.
+从 `FOR_ITER` 到跳回它的那段指令，每处理一个元素都要跑一遍——每做一次乘加大约要执行十条字节码指令（具体指令名随 Python 版本略有差异）。
 
-A loop gets faster when fewer of its steps run as bytecode. Built-in functions such as `sum`, `map`, and `zip` are written in C. Build It measures this effect in pure Python, and Use It moves the whole loop into NumPy.
+当越少步骤以字节码形式执行时，循环就越快。`sum`、`map`、`zip` 这类内置函数都是用 C 语言实现的。“动手实现”部分会在纯 Python 中测量这种差异，而“实际应用”部分则会把整层循环放进 NumPy。
 
-## Build It
+## 动手实现（Build It）
 
-Now build the pieces that later lessons need. The full version is `code/main.py`, and `code/tests/test_main.py` tests it. Each block below runs on its own.
+现在来构建后续课程会用到的基础组件。完整版本位于 `code/main.py`，`code/tests/test_main.py` 则对其进行了测试。下面的每个代码块都可以独立运行。
 
-### Step 1: A record type and a dataset loader
+### 第 1 步：记录类型与数据集加载器
 
-The loader reads a CSV file or a JSON file into one shape: a tuple of float features and an integer label.
+这个加载器把 CSV 文件或 JSON 文件读入成统一的结构：由浮点特征构成的元组和一个整型标签。
 
 ```python
 import csv
@@ -677,9 +677,9 @@ with tempfile.TemporaryDirectory() as tmp:
 [Record(features=(1.5, 60.0), label=1)]
 ```
 
-The first row sets the feature names and their order. `DictReader` and `json.loads` keep the keys in file order, and a dict keeps the order in which keys were added. The JSON standard does not define an order for the keys in an object, so `row_to_record` reads each row by name, in the order of the first row. A missing label, a missing or extra feature, or an unknown file type raises `ValueError` with a message, so a bad file stops the run at the start. `main.py` also has `save_records`, which writes the same two formats.
+第一行决定了特征名及其顺序。`DictReader` 和 `json.loads` 会按文件中的顺序保留键，而字典会保持键插入的顺序。由于 JSON 标准本身并不规定对象键的顺序，`row_to_record` 会按照第一行确定的顺序逐一按名读取。缺少标签、缺少或多余特征、以及未知文件类型都会直接抛出带有说明的 `ValueError`，让损坏的数据文件在最开始就暴露出来。`main.py` 里还包含 `save_records`，用于把记录写回这两种格式。
 
-### Step 2: A seeded train and test split
+### 第 2 步：固定随机种子的训练/测试集划分
 
 ```python
 import random
@@ -712,11 +712,11 @@ True
 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
 ```
 
-`random.Random(seed)` creates a private random number generator. `random.seed(seed)` resets the one global generator that all modules share, so a call in another library can change your sequence. In the course, 100 lesson files call `random.seed` and 96 create `random.Random`. Use the private generator in new code.
+`random.Random(seed)` 创建的是私有的随机数生成器；而 `random.seed(seed)` 会重置所有模块共享的全局生成器，于是其他库里的一次调用就可能改变你的随机序列。在已有课程代码中，有 100 个文件调用了 `random.seed`，96 个创建了 `random.Random`；在编写新代码时请使用私有生成器。
 
-The function shuffles a list of indexes, so the input list stays unchanged. The same seed always gives the same split. Each side keeps at least one item, so a list with fewer than 2 items raises `ValueError`. Split the data before any step that learns from it, such as standardization. In the debugging and profiling lesson, we saw that overlap between train and test data gives test scores that are too high.
+这个函数打乱的是索引列表，因此不会修改传入的原始列表。相同的随机种子每次都会得到完全相同的划分。两侧都至少保留一个样本，所以少于 2 个元素的列表会抛出 `ValueError`。请务必先划分数据，再执行标准化等会从数据中学习的步骤。我们在调试与性能分析课里已经看到，训练集与测试集存在重叠会导致测试分数虚高。
 
-### Step 3: A mini-batch generator
+### 第 3 步：小批量（Mini-batch）生成器
 
 ```python
 from itertools import islice
@@ -754,11 +754,11 @@ epoch 0: [4, 4, 2]
 epoch 1: [4, 4, 2]
 ```
 
-`islice` takes up to `batch_size` items from the iterator. `batches` needs only `iter()`, so it accepts lists, files, and other generators. The last batch is smaller when the length is not a multiple of the batch size. `drop_last=True` removes that batch, for a model that needs a fixed batch shape.
+`islice` 每次从迭代器中最多取出 `batch_size` 个元素。`batches` 只依赖 `iter()`，因此它既能接收列表，也能接收文件和其它生成器。当总长度不是批次大小的整数倍时，最后一个批次会较小；如果模型要求固定的批次形状，传入 `drop_last=True` 即可丢弃这个末尾残缺批次。
 
-The work is in two functions because a generator function runs no code until the first `next()`. With the check inside the generator, `batches(data, 0)` would return with no error. The error would come later, from inside the training loop. The outer function is a normal function, so it checks the argument at once. The epoch loop calls `batches()` again for each epoch, because a generator gives its items only once.
+之所以拆成两个函数，是因为生成器函数在第一次调用 `next()` 之前一行代码都不会运行。如果把参数校验放进生成器内部，那么 `batches(data, 0)` 会毫无报错地返回，错误直到训练循环内部才会延迟爆发；外层写成普通函数就能在调用瞬间立即检查参数。每个 epoch 的循环里都要重新调用一次 `batches()`，因为生成器只能提供一次数据。
 
-### Step 4: Vector math and a standardizer
+### 第 4 步：向量数学与标准化器
 
 ```python
 import math
@@ -807,17 +807,17 @@ print([round(v, 3) for v in standardize((4.0, 700.0))])
 [2.449, 2.449]
 ```
 
-With `strict=True`, `zip` raises `ValueError` when the two vectors have different lengths. Without it, `zip` stops at the end of the shorter input and returns a wrong answer with no error. The `strict` argument needs Python 3.10 or newer.
+加上 `strict=True` 后，一旦两个向量长度不同，`zip` 就会抛出 `ValueError`；如果不加它，`zip` 会在较短序列结束时悄无声息地停下来，返回不报错的错误结果。`strict` 参数需要 Python 3.10 或更新版本。
 
-`std` divides by `n`, so it gives the population standard deviation, as `statistics.pstdev` does. Divide by `n - 1` when you estimate the spread of a larger population from a sample.
+`std` 除以 `n`，因此它计算的是总体标准差，与 `statistics.pstdev` 一致；当你用样本估计更大总体的离散程度时，分母需要改为 `n - 1`。
 
-`make_standardizer` is a closure. It computes the means and standard deviations from the training rows once, and `standardize` keeps them. You apply the same function to the test rows, so the test data has no effect on the statistics. A constant column has a standard deviation of 0, so the standardizer uses a scale of 1 for it.
+`make_standardizer` 是一个闭包：它只从训练行中计算一次均值和标准差，并把它们保存在 `standardize` 中。你把同一个函数应用到测试行上，这样测试数据就不会影响任何统计量。常量特征列的标准差为 0，因此标准化器会把它的缩放因子设为 1。
 
-### Step 5: A complete run
+### 第 5 步：完整运行
 
-`code/main.py` connects the pieces. It makes 400 records from two clusters, saves them as CSV and JSON, and loads both files back. Then it splits the records, fits the standardizer on the training split, and computes class centroids from batches of 48.
+`code/main.py` 把这些积木串在了一起：它从两个簇中生成 400 条记录，分别保存成 CSV 与 JSON 再读回来；接着划分训练集与测试集，在训练集上拟合标准化器，并按每批 48 条计算各类质心。
 
-A nearest-centroid classifier stores the mean feature vector of each class. It predicts the class whose mean is closest to the input. `fit_centroids` adds up the rows one batch at a time, so it never needs the full training set in memory. `predict` uses `min()` with a `key=` function to find the closest centroid.
+最近质心分类器（Nearest-centroid Classifier）为每个类别保存一条均值特征向量，预测时返回均值向量离输入最近的那个类别。`fit_centroids` 每次只累加一个批次的行，因此永远不需要把整个训练集都读进内存；`predict` 则用带 `key=` 的 `min()` 找出最近的质心。
 
 ```bash
 python3 phases/00-setup-and-tooling/13-python-for-ai-engineering/code/main.py
@@ -840,9 +840,9 @@ memory   peak bytes to sum 100,000 squares:
            generator               472
 ```
 
-The two features have very different scales. The second feature has ten times the spread of the first, so it controls the raw distances, and the raw accuracy is lower. Your speed and memory numbers will differ from these numbers.
+这两个特征的尺度差异极大：第二个特征的离散程度是第一个的十倍，因此在原始特征上它主导了距离计算，导致原始准确率较低。你运行出来的速度和内存数字会与示例略有差异。
 
-### Step 6: Measure speed and memory
+### 第 6 步：测量速度与内存
 
 ```python
 import operator
@@ -894,23 +894,23 @@ print(peak_bytes(lambda: sum([i * i for i in range(100_000)])))
 print(peak_bytes(lambda: sum(i * i for i in range(100_000))))
 ```
 
-`best_time` reports the fastest of several runs. Other programs on the machine can only add time, so the minimum is the closest to the real cost. The documentation of the `timeit` module gives the same advice.
+`best_time` 报告的是多次运行中最快的一次。机器上的其他后台程序只会把运行时间拉长，因此最小值才最接近真实计算开销——`timeit` 模块的文档也给出了同样的建议。
 
-On our test laptop with Python 3.11, the index loop took about 33 ms. The zip version took about 30 ms, and the `map` version about 14 ms. All three do the same arithmetic. The `map` version is faster because `map` and `operator.mul` are written in C, so fewer bytecode instructions run for each element. The memory numbers repeat the figure: about 4 MB for the list and less than 1 KB for the generator.
+在运行 Python 3.11 的测试笔记本上，索引循环耗时约 33 ms，zip 版本耗时约 30 ms，而 `map` 版本约 14 ms。三者执行的算术完全相同，`map` 版本更快是因为 `map` 和 `operator.mul` 都是 C 实现，每个元素跑的字节码指令少得多。内存数字也复现了前文的对比图：列表约 4 MB，而生成器不到 1 KB。
 
-## Use It
+## 实际应用（Use It）
 
-### The standard library versions
+### 标准库里的现成版本
 
-The standard library has a tested version of most of the pieces that you built.
+你刚才手写的绝大多数积木，Python 标准库里都有经过充分测试的现成实现。
 
-| You built | Standard library | Note |
+| 你手写的函数 | 标准库版本 | 说明 |
 |-----------|------------------|------|
-| `mean`, `std` | `statistics.fmean`, `statistics.pstdev` | The tests compare against these |
-| `dot` | `math.sumprod` | Python 3.12 or newer |
-| `batches` | `itertools.batched` | Python 3.12 or newer, gives tuples |
-| `best_time` | `timeit.repeat` | Also turns off garbage collection during the runs |
-| `peak_bytes` | `tracemalloc` | The same module, with snapshots and per-line statistics |
+| `mean`, `std` | `statistics.fmean`, `statistics.pstdev` | 测试用例会拿你的实现与它们核对 |
+| `dot` | `math.sumprod` | 需要 Python 3.12 或更新版本 |
+| `batches` | `itertools.batched` | 需要 Python 3.12 或更新版本，返回元组 |
+| `best_time` | `timeit.repeat` | 运行期间还会自动关闭垃圾回收 |
+| `peak_bytes` | `tracemalloc` | 同一个模块，还支持快照和按行统计 |
 
 ```python
 import statistics
@@ -933,11 +933,11 @@ if sys.version_info >= (3, 12):
 [(0, 1, 2, 3), (4, 5, 6, 7), (8, 9)]
 ```
 
-The course supports Python 3.11, so `main.py` uses its own `dot` and `batches`. On Python 3.11, the block prints only the first line.
+本课程支持 Python 3.11，所以 `main.py` 自己实现了 `dot` 和 `batches`。在 Python 3.11 上运行时，这段代码只会打印第一行。
 
-### The same math with compiled arrays
+### 用编译数组完成同样的计算
 
-Install NumPy in the virtual environment from the Python environments lesson, for example with `uv pip install numpy`. The lesson code and tests do not need it.
+在你在 Python 环境课搭建好的虚拟环境中安装 NumPy，例如执行 `uv pip install numpy`。本课的代码与测试本身不依赖它。
 
 ```python
 import time
@@ -964,19 +964,19 @@ print(f"difference  {abs(slow - fast):.1e}")
 print(a.dtype, a.itemsize, a.nbytes)
 ```
 
-On our test laptop, NumPy took less than 1 ms, and the pure-Python version took about 30 ms. The two results differ in the last digits, because the two versions add the products in a different order. Floating-point addition gives slightly different results in a different order.
+在我们的测试笔记本上，NumPy 耗时不到 1 ms，而纯 Python 版本约 30 ms。两个结果的最后几位数字略有差异，这是因为两者累加乘积的顺序不同——浮点加法在不同求和顺序下会产生极微小的舍入差异。
 
-NumPy is faster for three reasons:
+NumPy 之所以更快，有三个原因：
 
-- The array stores raw `float64` values, 8 bytes each, in one block of memory. A list of floats needs an 8-byte pointer and a 24-byte float object for each value.
-- The loop runs in compiled code. NumPy checks the data type once for the whole array and makes no Python object for each element.
-- Values that sit side by side in memory let NumPy use SIMD instructions, which process several values with one instruction.
+- 数组把每个占 8 字节的原始 `float64` 数值紧挨着存在一块内存里，而浮点数列表对每个元素都需要一个 8 字节指针外加一个 24 字节的 float 对象。
+- 循环运行在已编译的本地代码中：NumPy 对整块数组只检查一次数据类型，不为单个元素创建 Python 对象。
+- 相邻存放的数值让 NumPy 能利用 SIMD 指令，用一条指令同时处理多个数值。
 
-For very small arrays, the fixed cost of one NumPy call can be larger than a short Python loop. Exercise 4 finds the size where NumPy becomes faster on your machine.
+当数组非常小时，调用一次 NumPy 的固定开销可能会超过一个简短的 Python 循环。练习 4 会让你亲手测出在你的机器上 NumPy 何时开始反超。
 
-### Broadcasting
+### 广播（Broadcasting）
 
-Broadcasting lets NumPy combine arrays of different shapes without a loop in your code. This block does the same work as `make_standardizer` from Step 4.
+广播让 NumPy 无需在你的代码里写循环就能把不同形状的数组组合在一起运算。下面这段代码干的正是第 4 步里 `make_standardizer` 的活。
 
 ```python
 import numpy as np
@@ -1000,73 +1000,73 @@ print(norms.shape, (X / norms).shape)
 (3, 1) (3, 2)
 ```
 
-NumPy compares the two shapes from the last dimension back to the first. Two dimensions are compatible when they are equal or when one of them is 1. A missing leading dimension counts as 1. A dimension of size 1 is used again along the larger dimension, and NumPy makes no copy of the data.
+NumPy 会从最后一维开始往前逐维比较两个形状：当两个维度相等，或者其中之一为 1 时，它们就是兼容的；缺失的前导维度一律视为 1。长度为 1 的维度会沿着更大的维度方向被复用，并且 NumPy 不会为此复制数据。
 
-| Shape of `X` | Shape of the other array | Result |
+| `X` 的形状 | 另一个数组的形状 | 结果 |
 |--------------|--------------------------|--------|
-| `(3, 2)` | `(2,)`, column means | `(3, 2)` |
-| `(3, 2)` | `(3, 1)`, row norms with `keepdims=True` | `(3, 2)` |
-| `(3, 2)` | `(3,)`, row norms without `keepdims` | `ValueError` |
+| `(3, 2)` | `(2,)`，列均值 | `(3, 2)` |
+| `(3, 2)` | `(3, 1)`，带 `keepdims=True` 的行范数 | `(3, 2)` |
+| `(3, 2)` | `(3,)`，不带 `keepdims` 的行范数 | `ValueError` |
 
-The last row is a common error. NumPy compares the trailing 2 with 3, and neither one is 1. Keep `keepdims=True` when you reduce over rows and then combine the result with the original array.
+最后一行是个极易踩的坑：NumPy 把末尾的 2 和 3 对比，两者既不相等也不为 1。当你按行做归约（Reduction）并准备再和原数组运算时，请务必保留 `keepdims=True`。
 
-## Ship It
+## 交付物（Ship It）
 
-This lesson produces `outputs/prompt-python-review.md`. It is a review prompt for Python code in AI and data projects. Give it a file or a diff. It checks the code for the idioms and the silent errors from this lesson:
+本课交付物为 `outputs/prompt-python-review.md`，它是一份针对 AI 与数据项目 Python 代码的审查提示词。给它传入一个文件或一次 diff，它就会对照本课讲过的惯用法和静默错误来排查问题：
 
-- Shared references and mutable default arguments
-- Generators that a second epoch reads after they are used up
-- Random numbers without a seed, or with only the global seed
-- Statistics that come from the test split
-- Pure-Python loops over large numeric arrays
+- 共享引用与可变默认参数
+- 耗尽之后又被第二个 epoch 再次读取的生成器
+- 不带随机种子、或只依赖全局种子的随机数调用
+- 混入了测试集信息的统计量
+- 对大型数值数组使用纯 Python 循环
 
-It reports each finding with a location, the problem, and a fix.
+它会为每一处发现给出位置、原因以及可直接粘贴的修复方案。
 
-## Exercises
+## 练习（Exercises）
 
-1. Run `run_demo(seed=8)` from `main.py`. Find the output lines that change and the lines that stay the same. Explain why the split sizes stay the same.
-2. Write `median(values)` in pure Python. Test it against `statistics.median` on lists of odd length and even length.
-3. Write `stream_records(path)`, a generator that yields one `Record` at a time from a CSV file. Make a file of 200,000 rows. Compare the peak memory of `stream_records` and `load_records` with `tracemalloc`.
-4. Write `matvec(matrix, vector)` in pure Python and in NumPy. Measure both with `best_time` for sizes 4, 64, and 1024. Find the size where NumPy becomes faster on your machine.
-5. Write the construct scan from The Concept. Use `ast.parse` and `ast.walk` on each file in `phases/*/*/code/*.py`. Count the files that contain `ast.ListComp`, `ast.Yield`, and `ast.With`, and compare your counts with the table.
+1. 运行 `main.py` 中的 `run_demo(seed=8)`，找出输出结果中发生变化的行和保持不变的行，并解释为什么划分大小没有变。
+2. 用纯 Python 编写 `median(values)`，在奇数长度和偶数长度的列表上用 `statistics.median` 校验其结果。
+3. 编写生成器 `stream_records(path)`，每次从 CSV 文件中产出一条 `Record`。生成一个包含 200,000 行的文件，并用 `tracemalloc` 对比 `stream_records` 与 `load_records` 的内存峰值。
+4. 分别用纯 Python 和 NumPy 编写 `matvec(matrix, vector)`，用 `best_time` 测量尺寸 4、64 和 1024 的耗时，找出在你的机器上 NumPy 何时变得更快。
+5. 复现“概念”一节中的代码结构扫描：对 `phases/*/*/code/*.py` 下的每个文件运行 `ast.parse` 和 `ast.walk`，统计包含 `ast.ListComp`、`ast.Yield` 和 `ast.With` 的文件数，并与前文的表格核对。
 
-### Hints
+### 提示（Hints）
 
-**Exercise 1.** Import `run_demo` from `code/main.py` and call it with `seed=7` and with `seed=8`, then print both results with `format_report`. The values that come from random data change; the split sizes depend only on `n` and `test_fraction`, so they stay the same.
+**练习 1。** 从 `code/main.py` 导入 `run_demo`，分别以 `seed=7` 和 `seed=8` 调用并用 `format_report` 打印结果。依赖随机数据生成的值会变，而划分大小只取决于 `n` 和 `test_fraction`，所以保持不变。
 
-**Exercise 2.** Sort a copy of the list first, then take the middle item for odd lengths and the mean of the two middle items for even lengths. Compare your result with `statistics.median` on lists such as `[3, 1, 2]` and `[4, 1, 3, 2]`; both must give the same numbers.
+**练习 2。** 先对列表副本排序，奇数长度取正中间元素，偶数长度取中间两个元素的均值。在 `[3, 1, 2]` 和 `[4, 1, 3, 2]` 等列表上与 `statistics.median` 对比，两者必须给出完全相同的数值。
 
-**Exercise 3.** Read `load_records` in `code/main.py` and keep its parsing step, but `yield` each `Record` instead of appending it to a list. Use `save_records` with `make_dataset(200_000)` to make the file, then compare `peak_bytes(lambda: load_records(path))` with `peak_bytes(lambda: sum(1 for _ in your_generator(path)))`. The generator must be consumed inside the callable, or `peak_bytes` measures only its creation. It must report a much smaller peak.
+**练习 3。** 参考 `code/main.py` 中的 `load_records` 并保留其解析逻辑，但改为逐条 `yield` 每个 `Record` 而不是追加到列表。用 `save_records` 配合 `make_dataset(200_000)` 生成测试文件，再对比 `peak_bytes(lambda: load_records(path))` 与 `peak_bytes(lambda: sum(1 for _ in your_generator(path)))`。生成器必须在可调用对象内部被消费掉，否则 `peak_bytes` 测到的只是创建生成器对象的开销；正确测法下的峰值应远小于列表版本。
 
-**Exercise 4.** Use `dot` as the model for the pure Python version and call it once for each row, then use `np.array(matrix) @ np.array(vector)` for NumPy. Time both with `best_time` and print one table row for each size; the two results must be equal before you compare the times.
+**练习 4。** 纯 Python 版本可以以 `dot` 为模板逐行调用，NumPy 版本则直接写 `np.array(matrix) @ np.array(vector)`。用 `best_time` 为两种版本计时并按尺寸打印成表格行；在对比耗时前请先确认两者的计算结果一致。
 
-**Exercise 5.** Read each file with `Path.read_text`, parse it with `ast.parse`, and use `any(isinstance(node, ast.ListComp) for node in ast.walk(tree))` to test one construct. Count each file one time, because the table in The Concept counts files.
+**练习 5。** 用 `Path.read_text` 读取每个文件，用 `ast.parse` 解析语法树，再用 `any(isinstance(node, ast.ListComp) for node in ast.walk(tree))` 判断是否包含某类节点。注意每个文件只计一次，因为“概念”一节中的表格统计的是文件数。
 
-## Key Terms
+## 核心术语（Key Terms）
 
-| Term | What people say | What it means |
+| 术语 | 通俗说法 | 准确含义 |
 |------|----------------|----------------------|
-| Iterable | "Something you can loop over" | An object that `iter()` accepts, such as a list, a file, or a generator |
-| Iterator | "A cursor" | An object whose `__next__` method returns one item per call and raises `StopIteration` at the end |
-| Generator | "A lazy list" | An iterator from a `yield` function or a generator expression. It makes each item on request and runs only once. |
-| Comprehension | "A one-line loop" | An expression that builds a list, dict, or set from an iterable, with an optional filter |
-| Closure | "A function inside a function" | A function that keeps variables from the function that created it |
-| Dataclass | "A struct" | A class whose `__init__`, `__repr__`, and `__eq__` methods Python writes from the annotated fields |
-| Context manager | "A with block" | An object that runs setup code at the start of a `with` block and cleanup code at the end, even after an exception |
-| Seed | "The random number" | The start value of a pseudo-random generator. The same seed gives the same sequence. |
-| Vectorized code | "Fast code" | Code that applies one operation to a whole array, so that compiled code runs the loop |
-| Broadcasting | "Automatic shape matching" | The NumPy rules that combine arrays of different shapes by using size-1 dimensions again, with no copy |
+| 可迭代对象（Iterable） | “能用 for 遍历的东西” | 任何 `iter()` 接受的对象，如列表、文件或生成器 |
+| 迭代器（Iterator） | “游标” | 每次调用 `__next__` 返回一个元素、并在结束时抛出 `StopIteration` 的对象 |
+| 生成器（Generator） | “懒加载列表” | 由带 `yield` 的函数或生成器表达式创建的迭代器，按需生成元素且只能遍历一次 |
+| 推导式（Comprehension） | “单行循环” | 从可迭代对象构造列表、字典或集合的表达式，可附带过滤条件 |
+| 闭包（Closure） | “函数里的函数” | 记住了创建它的外层函数作用域中变量的函数 |
+| 数据类（Dataclass） | “结构体” | Python 根据带类型注解的字段自动生成 `__init__`、`__repr__` 和 `__eq__` 的类 |
+| 上下文管理器（Context manager） | “with 代码块” | 在 `with` 块开始时执行准备逻辑、结束时执行清理逻辑（即便发生异常）的对象 |
+| 随机种子（Seed） | “随机数起点” | 伪随机数生成器的初始状态，相同种子会生成完全相同的随机序列 |
+| 向量化代码（Vectorized code） | “高速代码” | 把单一操作直接施加到整个数组上，由编译代码执行底层循环的写法 |
+| 广播（Broadcasting） | “自动对齐形状” | NumPy 按规则将不同形状的数组通过复用长度为 1 的维度进行组合而不拷贝数据的机制 |
 
-## Further Reading
+## 延伸阅读（Further Reading）
 
-- [The Python Tutorial: Data Structures](https://docs.python.org/3/tutorial/datastructures.html): lists, tuples, sets, dicts, and comprehensions.
-- [The Python Tutorial: Classes](https://docs.python.org/3/tutorial/classes.html): scopes, classes, iterators, and generators.
-- [dataclasses](https://docs.python.org/3/library/dataclasses.html): every option of the decorator, including `frozen` and `field`.
-- [collections](https://docs.python.org/3/library/collections.html): `Counter`, `defaultdict`, `deque`, and the other container types.
-- [itertools](https://docs.python.org/3/library/itertools.html): `islice`, `chain`, `product`, `batched`, and recipes that combine them.
-- [Sorting Techniques](https://docs.python.org/3/howto/sorting.html): key functions, stable sorts, and sorts on several keys.
-- [timeit](https://docs.python.org/3/library/timeit.html): how to measure small pieces of code, and why to report the minimum.
-- [random](https://docs.python.org/3/library/random.html): the global generator, `random.Random` instances, and reproducibility.
-- [PEP 255: Simple Generators](https://peps.python.org/pep-0255/): the proposal that added `yield`, with the reasons for its design.
-- [NumPy: Broadcasting](https://numpy.org/doc/stable/user/basics.broadcasting.html): the full shape rules, with diagrams.
-- [Harris et al., Array programming with NumPy, Nature 585, 2020](https://doi.org/10.1038/s41586-020-2649-2): the design of the NumPy array and the reasons for its speed.
+- [Python 官方教程：数据结构](https://docs.python.org/3/tutorial/datastructures.html)：列表、元组、集合、字典与推导式。
+- [Python 官方教程：类](https://docs.python.org/3/tutorial/classes.html)：作用域、类、迭代器与生成器。
+- [dataclasses 文档](https://docs.python.org/3/library/dataclasses.html)：装饰器的全部选项，包括 `frozen` 与 `field`。
+- [collections 文档](https://docs.python.org/3/library/collections.html)：`Counter`、`defaultdict`、`deque` 及其他容器类型。
+- [itertools 文档](https://docs.python.org/3/library/itertools.html)：`islice`、`chain`、`product`、`batched` 及其组合配方。
+- [排序指南](https://docs.python.org/3/howto/sorting.html)：键函数、稳定排序以及多键排序。
+- [timeit 文档](https://docs.python.org/3/library/timeit.html)：如何测量小段代码耗时，以及为何应报告最小值。
+- [random 文档](https://docs.python.org/3/library/random.html)：全局生成器、`random.Random` 实例与可复现性。
+- [PEP 255: Simple Generators](https://peps.python.org/pep-0255/)：引入 `yield` 的提案及其设计动机。
+- [NumPy：广播机制](https://numpy.org/doc/stable/user/basics.broadcasting.html)：完整的形状匹配规则与示意图。
+- [Harris 等，Array programming with NumPy，Nature 585，2020](https://doi.org/10.1038/s41586-020-2649-2)：NumPy 数组的设计及其高性能成因。

@@ -11,7 +11,7 @@
 
 - 仅用 NumPy 从零实现缩放点积自注意力（Scaled Dot-Product Self-Attention），包括查询、键、值投影和 softmax 加权求和
 - 构建多头注意力（Multi-Head Attention）层，拆分注意力头、并行计算注意力并拼接结果
-- 追踪注意力矩阵如何捕捉词元关系，解释为何除以 sqrt(d_k) 能避免 softmax 饱和
+- 追踪注意力矩阵如何捕捉词元关系，解释为何除以 $\sqrt{d_k}$ 能避免 softmax 饱和
 - 应用因果掩码（Causal Masking），将双向注意力转变为自回归（解码器式）注意力
 
 ## 问题（The Problem）
@@ -109,10 +109,10 @@ attention-matrix
 
 ### 为什么要缩放？（Why Scale?）
 
-点积随维度 dk 增长。若 dk = 64，点积可能达到几十，把 softmax 推入梯度消失的区域。解决办法是除以 sqrt(dk)。
+点积随维度 $d_k$ 增长。若 $d_k = 64$，点积可能达到几十，把 softmax 推入梯度消失的区域。解决办法是除以 $\sqrt{d_k}$。
 
-```text
-Scaled scores = (Q @ K^T) / sqrt(dk)
+```math
+\text{Scaled scores} = \frac{Q K^T}{\sqrt{d_k}}
 ```
 
 这使数值保持在 softmax 能产生有效梯度的范围内。
@@ -159,8 +159,8 @@ flowchart LR
 
 用一行公式表示：
 
-```text
-Attention(Q, K, V) = softmax( Q @ K^T / sqrt(dk) ) @ V
+```math
+\text{Attention}(Q, K, V) = \mathop{\mathrm{softmax}}\left( \frac{Q K^T}{\sqrt{d_k}} \right) V
 ```
 
 ```figure
@@ -168,6 +168,10 @@ softmax-attention-scaling
 ```
 
 ## 动手实现（Build It）
+
+```figure
+iso-machine {"machine":"self-attention"}
+```
 
 ### 第 1 步：从零实现 Softmax（Step 1: Softmax from scratch）
 
@@ -302,7 +306,7 @@ print(f"\nAttn weights (averaged over heads):")
 print(attn_weights[0].detach().numpy().round(3))
 ```
 
-关键区别在于：多头注意力并行运行多个注意力函数，每个函数使用自身大小为 dk = d_model / n_heads 的 Q、K、V 投影，随后拼接结果。这让模型同时关注不同类型的关系。
+关键区别在于：多头注意力并行运行多个注意力函数，每个函数使用自身大小为 $d_k = d_{\text{model}} / n_{\text{heads}}$ 的 Q、K、V 投影，随后拼接结果。这让模型同时关注不同类型的关系。
 
 ## 交付成果（Ship It）
 
@@ -322,7 +326,7 @@ print(attn_weights[0].detach().numpy().round(3))
 | 查询（Query，Q） | “问题向量” | 输入的学习投影，表示该词元正在寻找什么信息 |
 | 键（Key，K） | “标签向量” | 表示该词元包含什么信息的学习投影，用于与查询匹配 |
 | 值（Value，V） | “内容向量” | 携带实际信息的学习投影，依据注意力分数聚合 |
-| 缩放点积注意力（Scaled dot-product attention） | “注意力公式” | softmax(QK^T / sqrt(dk)) @ V；缩放防止高维下 softmax 饱和 |
+| 缩放点积注意力（Scaled dot-product attention） | “注意力公式” | $\mathop{\mathrm{softmax}}(QK^T / \sqrt{d_k}) V$；缩放防止高维下 softmax 饱和 |
 | 自注意力（Self-attention） | “词元观察自己和其他词元” | Q、K、V 来自同一序列的注意力，让每个位置关注其他所有位置 |
 | 注意力权重（Attention weights） | “关注程度” | 对缩放点积应用 softmax 得到的位置概率分布 |
 | 多头注意力（Multi-head attention） | “并行注意力” | 以不同投影运行多个注意力函数，再拼接结果，形成更丰富的表示 |

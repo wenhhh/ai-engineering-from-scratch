@@ -3,7 +3,7 @@
 > 浮点数是一种会暴露底层细节的抽象。它会在训练中引发问题，而你往往毫无预兆。
 
 **Type:** Build
-**Language:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 1，第 01-04 课
 **Time:** ~120 分钟
 
@@ -96,7 +96,7 @@ b = 1.0000000    （在 float32 中存储为 1.00000000000000）
 
 一次减法就产生了 19% 的相对误差。在机器学习中，下列操作都会遇到这个问题：
 
-- 用 `E[x^2] - E[x]^2` 计算均值很大的数据的方差，此时 E[x] 很大
+- 用 $\mathbb{E}[x^2] - \mathbb{E}[x]^2$ 计算均值很大的数据的方差，此时 $\mathbb{E}[x]$ 很大
 - 两个几乎相等的对数概率相减
 - 使用过小的 epsilon 计算有限差分梯度
 
@@ -141,20 +141,22 @@ log(1e-46) = -inf        （输入下溢为 0，然后 log(0) = -inf）
 
 技巧是：取指数前先减去最大值。
 
-```text
-log(sum(exp(x_i))) = max(x) + log(sum(exp(x_i - max(x))))
+```math
+\log\left(\sum_i \exp(x_i)\right) = \max(x) + \log\left(\sum_i \exp(x_i - \max(x))\right)
 ```
 
 原理：减去 `max(x)` 后，最大的指数函数值为 `exp(0) = 1`，不可能上溢。求和中至少有一项为 1，因此总和至少为 1，而 `log(1) = 0`，不可能因为下溢而得到 `-inf`。
 
 证明：
 
-```text
-log(sum(exp(x_i)))
-= log(sum(exp(x_i - c + c)))                    （加上并减去 c）
-= log(sum(exp(x_i - c) * exp(c)))               (exp(a+b) = exp(a)*exp(b))
-= log(exp(c) * sum(exp(x_i - c)))               （提出因子 exp(c)）
-= c + log(sum(exp(x_i - c)))                    (log(a*b) = log(a) + log(b))
+```math
+\begin{aligned}
+& \log\left(\sum_i \exp(x_i)\right) \\
+&= \log\left(\sum_i \exp(x_i - c + c)\right) && \text{(add and subtract } c\text{)} \\
+&= \log\left(\sum_i \exp(x_i - c) \cdot \exp(c)\right) && (\exp(a+b) = \exp(a) \cdot \exp(b)) \\
+&= \log\left(\exp(c) \cdot \sum_i \exp(x_i - c)\right) && \text{(factor out } \exp(c)\text{)} \\
+&= c + \log\left(\sum_i \exp(x_i - c)\right) && (\log(a \cdot b) = \log(a) + \log(b))
+\end{aligned}
 ```
 
 设 `c = max(x)`，即可消除上溢。
@@ -170,8 +172,8 @@ log(sum(exp(x_i)))
 
 Softmax 将逻辑值转换为概率：
 
-```text
-softmax(x_i) = exp(x_i) / sum(exp(x_j))
+```math
+\mathop{\mathrm{softmax}}(x_i) = \frac{\exp(x_i)}{\sum_j \exp(x_j)}
 ```
 
 不使用该技巧时，逻辑值 [100, 101, 102] 会导致上溢：
@@ -182,7 +184,7 @@ exp(101) = 7.31e43
 exp(102) = 1.99e44
 sum      = 2.99e44
 
-这些值会使 float32 上溢吗（最大值约为 ~3.4e38）？不会，2.69e43 < 3.4e38？实际上：
+2.69e43 > 3.4e38，即 float32 的最大值，因此每一项都会上溢。
 exp(88.7) 已经达到 float32 的极限。
 在 float32 中，exp(100) = inf。
 ```
@@ -242,18 +244,18 @@ math.isfinite(x)    # x 既不是 nan 也不是 inf 时返回 True
 
 中心差分公式：
 
-```text
-df/dx ~= (f(x + h) - f(x - h)) / (2h)
+```math
+\frac{df}{dx} \approx \frac{f(x + h) - f(x - h)}{2h}
 ```
 
-它的误差阶为 O(h^2)，远优于只有 O(h) 的前向差分 `(f(x+h) - f(x)) / h`。
+它的误差阶为 $O(h^2)$，远优于只有 $O(h)$ 的前向差分 $(f(x+h) - f(x)) / h$。
 
-选择 h 时，过大会造成近似不准，过小则会让灾难性消减破坏结果。通常取 `h = 1e-5` 到 `1e-7`。
+选择 $h$ 时，过大会造成近似不准，过小则会让灾难性消减破坏结果。通常取 `h = 1e-5` 到 `1e-7`。
 
 检查方法：计算解析梯度与数值梯度之间的相对差异。
 
-```text
-relative_error = |grad_analytical - grad_numerical| / max(|grad_analytical|, |grad_numerical|, 1e-8)
+```math
+\text{relative\_error} = \frac{\lvert \text{grad}_{\text{analytical}} - \text{grad}_{\text{numerical}} \rvert}{\max(\lvert \text{grad}_{\text{analytical}} \rvert, \lvert \text{grad}_{\text{numerical}} \rvert, 10^{-8})}
 ```
 
 经验规则：
@@ -289,7 +291,7 @@ relative_error = |grad_analytical - grad_numerical| / max(|grad_analytical|, |gr
 5. 最终效果：更新相同，但不再下溢
 ```
 
-动态损失缩放（Dynamic Loss Scaling）自动调整缩放因子。初始使用较大的值（65536）；如果梯度上溢为 `inf`，就减半；如果连续 N 步都没有上溢，就翻倍。
+动态损失缩放（Dynamic Loss Scaling）自动调整缩放因子。初始使用较大的值（65536）；如果梯度上溢为 `inf`，就减半；如果连续 $N$ 步都没有上溢，就翻倍。
 
 ### bfloat16 与 float16：为什么训练更适合 bfloat16（bfloat16 vs float16: Why bfloat16 Wins for Training）
 
@@ -350,8 +352,8 @@ if ||grad|| > max_norm:
 
 归一化在每一层重新对激活值进行中心化与缩放：
 
-```text
-LayerNorm(x) = (x - mean(x)) / (std(x) + epsilon) * gamma + beta
+```math
+\mathop{\mathrm{LayerNorm}}(x) = \frac{x - \mathop{\mathrm{mean}}(x)}{\mathop{\mathrm{std}}(x) + \epsilon} \cdot \gamma + \beta
 ```
 
 `epsilon`（通常为 1e-5）防止所有激活值相同时出现除零。可学习参数 `gamma` 和 `beta` 让网络恢复它需要的任意尺度。
@@ -556,7 +558,7 @@ check_tensor("bad",  [1.0, float('nan'), 3.0])
 check_tensor("ugly", [1.0, float('inf'), 3.0])
 ```
 
-完整实现及所有边界情况的演示见 `code/numerical.py`。
+完整实现及所有边界情况的演示见 `code/numerical.py`。文件 `code/numerical.ts` 是包含相同函数和演示的 TypeScript 移植版本。
 
 ## 交付成果（Ship It）
 
@@ -568,7 +570,7 @@ check_tensor("ugly", [1.0, float('inf'), 3.0])
 
 ## 练习（Exercises）
 
-1. **灾难性消减。** 使用 float32 和朴素公式 `E[x^2] - E[x]^2` 计算 [1000000.0, 1000001.0, 1000002.0] 的方差，再用 Welford 在线算法计算。将误差与真实方差（0.6667）对比。
+1. **灾难性消减。** 使用 float32 和朴素公式 $\mathbb{E}[x^2] - \mathbb{E}[x]^2$ 计算 [1000000.0, 1000001.0, 1000002.0] 的方差，再用 Welford 在线算法计算。将误差与真实方差（0.6667）对比。
 
 2. **寻找精度边界。** 在 Python 中找出最小正 float32 值 `x`，使 `1.0 + x == 1.0` 成立。这就是机器精度（Machine Epsilon）。验证它与 `numpy.finfo(numpy.float32).eps` 一致。
 
@@ -578,17 +580,29 @@ check_tensor("ugly", [1.0, float('inf'), 3.0])
 
 5. **损失缩放实验。** 模拟 float16 训练：创建范围为 [1e-9, 1e-3] 的随机梯度，转换为 float16，测量变为零的比例。然后应用损失缩放（乘以 1024），转换为 float16，缩放回来，再次测量零值比例。
 
+### 提示（Hints）
+
+**练习 1。** 在平方之前先用 `np.float32` 转换这三个数值，然后调用 `variance_naive` 和 `welford_variance`。float32 中接近 $10^{12}$ 的数值间距远大于 1，因此预期朴素结果会远离 0.6667，而 Welford 结果会很接近。
+
+**练习 2。** 从 `x = np.float32(1.0)` 开始，在满足 `np.float32(1.0) + x != np.float32(1.0)` 时不断减半。始终保持所有数值为 float32，然后将最后一个仍能改变总和的值与 `numpy.finfo(numpy.float32).eps`（即 $2^{-23}$）对比。
+
+**练习 3。** 先预测每个结果。对于 $n$ 个相等的值 $c$，结果为 $c + \ln n$。对于一个大值的情况，结果接近该值。对于接近 -1000 的值，结果接近 $-1000 + \ln n$，而 `logsumexp_naive` 会返回 `-inf`，因为每个指数都下溢为 0。
+
+**练习 4。** 对于带损失 $L$ 的 $y = Wx + b$，权重 $W$ 的梯度是上游梯度与 $x$ 的外积。将损失封装为关于展平后 $W$ 的函数，调用 `numerical_gradient`，并将两个结果都传给 `check_gradient`。
+
+**练习 5。** 使用 `10 ** np.random.uniform(-9, -3, n)` 在对数尺度上采样幅值，并用 `np.float16` 转换。Float16 无法保留低于约 $6 \times 10^{-8}$ 的值，因此预期在缩放前大约有四分之一的值会变为零，而乘以 1024 后几乎没有值变为零。
+
 ## 关键术语（Key Terms）
 
 | 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
 | IEEE 754 | “浮点标准” | 定义二进制浮点格式、舍入规则和特殊值（inf、nan）的国际标准。所有现代中央处理器（Central Processing Unit，CPU）与 GPU 都实现了它。 |
-| 机器精度（Machine Epsilon） | “精度极限” | 给定浮点格式中，使 1.0 + e != 1.0 成立的最小值 e。对 float32 约为 1.19e-7。 |
+| 机器精度（Machine Epsilon） | “精度极限” | 给定浮点格式中，使 $1.0 + e \ne 1.0$ 成立的最小值 $e$。对 float32 约为 1.19e-7。 |
 | 灾难性消减（Catastrophic Cancellation） | “减法导致精度损失” | 两个几乎相等的浮点数相减时，有效数字抵消，舍入噪声主导结果。 |
 | 上溢（Overflow） | “数字太大” | 结果超出最大可表示值，变成 inf。exp(89) 会使 float32 上溢。 |
 | 下溢（Underflow） | “数字太小” | 结果比最小可表示正数更接近零，变成 0.0。exp(-104) 会使 float32 下溢。 |
-| 对数和指数技巧（Log-Sum-Exp Trick） | “先减去最大值” | 计算 log(sum(exp(x))) 时提出 exp(max(x))，防止上溢和下溢。用于 softmax、交叉熵与对数概率运算。 |
-| 稳定 softmax（Stable Softmax） | “不会爆炸的 softmax” | 取指数前减去 max(logits)。结果在数值上相同，且不可能上溢。 |
+| 对数和指数技巧（Log-Sum-Exp Trick） | “先减去最大值” | 计算 $\log(\sum \exp(x))$ 时提出 $\exp(\max(x))$，防止上溢和下溢。用于 softmax、交叉熵与对数概率运算。 |
+| 稳定 softmax（Stable Softmax） | “不会爆炸的 softmax” | 取指数前减去 $\max(\text{logits})$。结果在数值上相同，且不可能上溢。 |
 | 梯度检查（Gradient Checking） | “验证反向传播” | 对比反向传播得到的解析梯度与有限差分得到的数值梯度，发现实现缺陷。 |
 | 混合精度（Mixed Precision） | “Float16 前向，float32 反向” | 对速度关键运算使用低精度浮点数，对数值敏感运算使用高精度浮点数。典型加速比为 2-3 倍。 |
 | 损失缩放（Loss Scaling） | “防止梯度下溢” | 反向传播前将损失乘以大常数，使梯度落在 float16 可表示范围内；更新权重前再除以同一常数。 |
@@ -596,7 +610,7 @@ check_tensor("ugly", [1.0, float('inf'), 3.0])
 | 梯度裁剪（Gradient Clipping） | “限制梯度范数” | 缩放梯度向量，使其范数不超过阈值，防止梯度爆炸破坏权重。 |
 | 非数（Not a Number，NaN） | “不是一个数” | 未定义运算（0/0、inf-inf、sqrt(-1)）产生的特殊浮点值，会传播到所有后续算术运算中。 |
 | 无穷大（Infinity，Inf） | “无穷大” | 上溢或除零产生的特殊浮点值，组合运算可能产生 NaN（inf - inf、inf * 0）。 |
-| 数值梯度（Numerical Gradient） | “暴力求导” | 计算 f(x+h) 与 f(x-h)，将差值除以 2h 来近似导数。速度慢，但用于验证可靠。 |
+| 数值梯度（Numerical Gradient） | “暴力求导” | 计算 $f(x+h)$ 与 $f(x-h)$，将差值除以 $2h$ 来近似导数。速度慢，但用于验证可靠。 |
 
 ## 延伸阅读（Further Reading）
 

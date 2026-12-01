@@ -3,7 +3,7 @@
 > 一个词让模型意外，说明模型不够好。困惑度将意外程度量化，平滑让它保持有限。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 5 · 01（文本处理 Text Processing）、阶段 2 · 14（朴素贝叶斯 Naive Bayes）
 **Time:** 约 45 分钟
 
@@ -41,8 +41,8 @@ prediction-game
 
 **N 元语法概率（N-gram Probability）：**`P(w_i | w_{i-n+1}, ..., w_{i-1})`。固定 `n`，通常三元语法取 3，四元语法取 4，根据计数计算：
 
-```text
-P(w | context) = count(context, w) / count(context)
+```math
+P(w \mid \text{context}) = \frac{\mathop{\mathrm{count}}(\text{context}, w)}{\mathop{\mathrm{count}}(\text{context})}
 ```
 
 **零计数问题（Zero-Count Problem）。**训练中没有见过的 N 元语法都会得到零概率。2007 年一项针对 Brown 语料库的研究发现，即使使用四元语法模型，留出数据中仍有 30% 的四元语法未在训练中出现。不做平滑，就无法在任何真实文本上评估。
@@ -60,8 +60,8 @@ Kneser-Ney 的洞见很深刻。“San Francisco” 是常见的二元语法。�
 
 **评估：困惑度（Perplexity）。**在留出的测试集上，计算每个词的平均负对数似然，再取指数。越低越好。困惑度为 100，意味着模型的困惑程度相当于在 100 个词之间均匀选择。
 
-```text
-perplexity = exp(- (1/N) * Σ log P(w_i | context_i))
+```math
+\text{perplexity} = \exp\left(-\frac{1}{N} \sum_i \log P(w_i \mid \text{context}_i)\right)
 ```
 
 ```figure

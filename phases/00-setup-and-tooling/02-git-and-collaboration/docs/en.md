@@ -110,6 +110,14 @@ git push origin my-progress
 2. 创建 `.gitignore`，排除模型检查点文件（`.pt`、`.pth`、`.safetensors`）
 3. 使用 `git log --oneline` 查看本仓库的提交历史，了解各课是如何添加的
 
+### 提示（Hints）
+
+**练习 1。** 在 GitHub 上点击 Fork，然后 `git clone` 你自己派生仓库的 URL。执行 `git push -u origin my-progress` 后，在 GitHub 上打开你的派生仓库，确认分支列表里出现了 `my-progress` 及你的文件。
+
+**练习 2。** 在仓库根目录的 `.gitignore` 文件中为每种扩展名各添加一行模式，例如 `*.pt`。为每种扩展名创建一个空文件后运行 `git status`；它们都不应出现在未跟踪文件列表中。
+
+**练习 3。** 运行 `git log --oneline`，再运行 `git log --oneline -- phases/00-setup-and-tooling` 以仅显示修改过本阶段的提交。挑选其中一次提交并运行 `git show --stat <hash>`，查看它新增了哪些课程文件。
+
 ## 关键术语（Key Terms）
 
 | 术语 | 常见说法 | 实际含义 |

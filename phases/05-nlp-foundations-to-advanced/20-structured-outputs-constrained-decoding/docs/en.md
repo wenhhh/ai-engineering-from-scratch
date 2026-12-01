@@ -3,7 +3,7 @@
 > 向 LLM 请求 JSON，大多数时候能得到 JSON。但在生产环境中，“大多数”就是问题。约束解码在采样前修改 logits，将“大多数”变成“始终”。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 5 · 17（聊天机器人 Chatbots）、阶段 5 · 19（子词分词 Subword Tokenization）
 **Time:** 约 60 分钟
 
@@ -29,7 +29,7 @@
 
 2026 年的实现：
 
-- **Outlines。**将 JSON Schema 或正则表达式编译为有限状态机（Finite-State Machine，FSM）。每个词元的合法下一词元查询为 O(1)。由于基于 FSM，递归模式需要展平。
+- **Outlines。**将 JSON Schema 或正则表达式编译为有限状态机（Finite-State Machine，FSM）。每个词元的合法下一词元查询为 $O(1)$。由于基于 FSM，递归模式需要展平。
 - **XGrammar / llguidance。**上下文无关文法（Context-Free Grammar，CFG）引擎，支持递归 JSON Schema，解码额外开销接近零。OpenAI 在其 2025 年结构化输出实现中致谢了 llguidance。
 - **vLLM 引导解码（Guided Decoding）。**通过 Outlines、XGrammar 或 lm-format-enforcer 后端内置 `guided_json`、`guided_regex`、`guided_choice`、`guided_grammar`。
 - **Instructor。**基于 Pydantic、面向任意 LLM 的包装器。验证失败时重试，支持跨供应商，但不修改 logits，而是依赖重试与适配结构化输出的提示词。
@@ -210,7 +210,7 @@ tags: [nlp, llm, structured-output]
 |------|-----------------|-----------------------|
 | 约束解码（Constrained Decoding） | 强制有效输出 | 在每步生成时屏蔽无效词元的 logits。 |
 | logit 处理器（Logit Processor） | 执行约束的组件 | 函数：`(logits, state) -> masked_logits`。 |
-| FSM | 有限状态机（Finite-State Machine） | 编译后的语法表示，合法下一词元查询为 O(1)。 |
+| FSM | 有限状态机（Finite-State Machine） | 编译后的语法表示，合法下一词元查询为 $O(1)$。 |
 | CFG | 上下文无关文法（Context-Free Grammar） | 能处理递归的文法，比 FSM 慢，但表达能力更强。 |
 | 模式字段顺序（Schema Field Order） | 重要吗？ | 是的，首个字段会先定案；始终将推理放在答案前。 |
 | 引导解码（Guided Decoding） | vLLM 的叫法 | 同一概念，集成在推理服务器中。 |

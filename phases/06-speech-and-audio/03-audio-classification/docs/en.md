@@ -3,7 +3,7 @@
 > 从“狗叫还是警笛”到“这是什么语言”，都是音频分类。特征是梅尔特征，架构每十年演进一次，评估始终离不开曲线下面积（Area Under the Curve，AUC）、F1 和逐类召回率。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 6 · 02（频谱图与梅尔特征），阶段 3 · 06（卷积神经网络），阶段 5 · 08（用于文本的卷积神经网络与循环神经网络）
 **Time:** ~75 分钟
 

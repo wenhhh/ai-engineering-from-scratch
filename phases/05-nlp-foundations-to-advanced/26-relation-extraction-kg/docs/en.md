@@ -3,7 +3,7 @@
 > NER 找到实体，实体链接将它们锚定，关系抽取找到实体间的边。知识图谱是节点、边及其来源的集合。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 5 · 06（命名实体识别 NER）、阶段 5 · 25（实体链接 Entity Linking）
 **Time:** 约 60 分钟
 
@@ -67,21 +67,21 @@ PATTERNS = [
 
 完整玩具抽取器见 `code/main.py`。Hearst 模式由于便于调试，仍用于领域专用流水线。
 
-### 步骤 2：监督关系分类（Supervised Relation Classification）
+### 步骤 2：监督序列到序列关系抽取（Supervised Seq2Seq Relation Extraction）
 
 ```python
-from transformers import AutoTokenizer, AutoModelForSequenceClassification
+from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
 
 tok = AutoTokenizer.from_pretrained("Babelscape/rebel-large")
-model = AutoModelForSequenceClassification.from_pretrained("Babelscape/rebel-large")
+model = AutoModelForSeq2SeqLM.from_pretrained("Babelscape/rebel-large")
 
 text = "Tim Cook was born in Alabama. He later became CEO of Apple."
 encoded = tok(text, return_tensors="pt", truncation=True)
 output = model.generate(**encoded, max_length=200)
-triples = tok.batch_decode(output, skip_special_tokens=False)
+decoded = tok.batch_decode(output, skip_special_tokens=False)
 ```
 
-REBEL 是 seq2seq 关系抽取器：输入文本，输出已使用 Wikidata 属性 ID 的三元组，在远程监督数据上微调，是标准开放权重基线。
+REBEL 是基于 BART 的 seq2seq 关系抽取器：它生成三元组而不是对实体对分类。输入文本，输出三元组，关系名称取自 Wikidata 属性。解码后的字符串仍带有 REBEL 的 `<triplet>`、`<subj>` 和 `<obj>` 标记，因此按这些标记拆分（如模型卡中的解析器所做的那样）即可得到 `(subject, relation, object)` 记录。它在远程监督数据上微调，是标准开放权重基线。
 
 ### 步骤 3：带锚定的 LLM 提示式抽取
 

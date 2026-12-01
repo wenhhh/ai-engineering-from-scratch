@@ -146,6 +146,14 @@ with urllib.request.urlopen(req) as resp:
 2. 尝试原始 HTTP 版本，并将响应格式与 SDK 版本对比
 3. 故意使用错误的 API 密钥，阅读错误消息
 
+### 提示（Hints）
+
+**练习 1。** 在 Anthropic 控制台创建一个密钥，按本课演示的方法将其填入 `ANTHROPIC_API_KEY`，然后运行 `code/first_api_call.py`。当脚本打印出模型回复且没有报错时，调用即告成功。
+
+**练习 2。** `code/first_api_call.py` 中的两个函数都只打印了文本内容和词元计数。在 `call_with_sdk()` 中加上 `print(response)`，在 `call_raw_http()` 中加上 `print(result)`，然后运行脚本查看完整响应。对比字段名：原始 JSON 同样包含 `content`、`usage` 和 `stop_reason` 字段，SDK 只是把它们映射成了对象属性。
+
+**练习 3。** 仅在当前终端里把 `ANTHROPIC_API_KEY` 设为伪造值，然后再次运行脚本。在输出中找到 HTTP 状态码和错误类型；鉴权失败会返回 401 状态码。
+
 ## 关键术语（Key Terms）
 
 | 术语 | 常见说法 | 实际含义 |

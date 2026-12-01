@@ -9,7 +9,7 @@
 
 ## 学习目标（Learning Objectives）
 
-- 解释生成器与判别器之间的极小极大博弈，以及为何均衡对应 p_model = p_data
+- 解释生成器与判别器之间的极小极大博弈，以及为何均衡对应 $p_{\text{model}} = p_{\text{data}}$
 - 用不到 60 行 PyTorch 实现 DCGAN，生成结构连贯的 32x32 合成图像
 - 使用三种标准技巧稳定 GAN 训练：非饱和损失、谱归一化和双时间尺度更新规则
 - 阅读训练曲线，区分正常收敛、模式崩溃、振荡与判别器完全获胜
@@ -45,8 +45,8 @@ flowchart LR
 
 G 希望 D 判断错误，D 希望自己正确。形式化表示：
 
-```
-min_G max_D  E_x[log D(x)] + E_z[log(1 - D(G(z)))]
+```math
+\min_G \max_D \; \mathbb{E}_x[\log D(x)] + \mathbb{E}_z[\log(1 - D(G(z)))]
 ```
 
 从右向左读：D 最大化对真实图像（`log D(real)`）和假图像（`log (1 - D(fake))`）的判断准确性。G 最小化 D 对假图像的准确性，希望 `D(G(z))` 越高越好。
@@ -57,9 +57,11 @@ Goodfellow 证明，这个极小极大问题有一个全局均衡：`p_G = p_dat
 
 上面的形式在数值上不稳定。训练早期，每个假样本的 `D(G(z))` 都接近零，因此 `log(1 - D(G(z)))` 对 G 的梯度会消失。修复方法是反转 G 的损失。
 
-```
-L_D = -E_x[log D(x)] - E_z[log(1 - D(G(z)))]
-L_G = -E_z[log D(G(z))]                          # 非饱和
+```math
+\begin{aligned}
+L_D &= -\mathbb{E}_x[\log D(x)] - \mathbb{E}_z[\log(1 - D(G(z)))] \\
+L_G &= -\mathbb{E}_z[\log D(G(z))] \qquad \text{(non-saturating)}
+\end{aligned}
 ```
 
 现在，当 `D(G(z))` 接近零时，G 的损失很大，梯度仍有信息。现代 GAN 都使用这一变体训练。
@@ -299,8 +301,8 @@ def build_sn_discriminator(img_channels=3, feat=64):
 |------|----------------|----------------------|
 | 生成器（Generator，G） | “绘图网络” | 将噪声映射为图像，训练目标是骗过判别器 |
 | 判别器（Discriminator，D） | “评判者” | 二分类器，训练目标是区分真实与生成图像 |
-| 极小极大（Minimax） | “博弈” | 对对抗损失关于 G 取最小、关于 D 取最大，均衡为 p_G = p_data |
-| 非饱和损失（Non-saturating loss） | “数值合理的版本” | G 损失为 -log(D(G(z)))，而非 log(1 - D(G(z)))，避免训练早期梯度消失 |
+| 极小极大（Minimax） | “博弈” | 对对抗损失关于 G 取最小、关于 D 取最大，均衡为 $p_G = p_{\text{data}}$ |
+| 非饱和损失（Non-saturating loss） | “数值合理的版本” | G 损失为 $-\log(D(G(z)))$，而非 $\log(1 - D(G(z)))$，避免训练早期梯度消失 |
 | 模式崩溃（Mode collapse） | “生成器只造一种东西” | G 仅产生数据分布的一小部分，使用谱归一化、小批次判别或更大批次修复 |
 | 双时间尺度更新规则（TTUR） | “两种学习率” | D 学得比 G 快，通常为 2–4 倍，从而稳定训练 |
 | 谱归一化（Spectral norm） | “1-Lipschitz 层” | 为每层 Lipschitz 常数设上界的权重归一化，防止 D 变得任意陡峭 |

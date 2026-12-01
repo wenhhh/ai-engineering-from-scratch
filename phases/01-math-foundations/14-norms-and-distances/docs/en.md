@@ -3,7 +3,7 @@
 > 距离函数定义了“相似”的含义。选错它，下游的一切都会出问题。
 
 **Type:** Build
-**Language:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 1，第 01 课（线性代数直觉，Linear Algebra Intuition）、第 02 课（向量、矩阵与运算，Vectors, Matrices & Operations）
 **Time:** ~90 分钟
 
@@ -28,14 +28,14 @@
 
 ### 范数：衡量向量大小（Norms: measuring vector magnitude）
 
-范数（Norm）衡量向量的“大小”。两个向量之间的每个距离函数都可以写成其差的范数：d(a, b) = ||a - b||。因此，理解范数就是理解距离。
+范数（Norm）衡量向量的“大小”。两个向量之间的每个距离函数都可以写成其差的范数：$d(a, b) = \lVert a - b \rVert$。因此，理解范数就是理解距离。
 
 ### L1 范数与曼哈顿距离（L1 Norm (Manhattan distance)）
 
 L1 范数将所有分量的绝对值相加。
 
-```text
-||x||_1 = |x_1| + |x_2| + ... + |x_n|
+```math
+\lVert x \rVert_1 = |x_1| + |x_2| + \cdots + |x_n|
 ```
 
 它称为曼哈顿距离（Manhattan Distance），因为它衡量的是在城市网格上只能沿坐标轴行走时的路程，不能走对角线。
@@ -54,7 +54,7 @@ L1 距离 = |4-1| + |5-1| = 3 + 4 = 7
 - 需要对异常值具有鲁棒性时（单个巨大差异不会主导结果）
 - 特征选择问题（L1 正则化促进稀疏性）
 
-与 L1 正则化（Lasso）的联系：在损失函数中加入 ||w||_1，惩罚权重绝对值之和。这会将小权重推到恰好为零，实现自动特征选择。L1 惩罚在权重空间中形成菱形约束区域，菱形顶点位于某些权重为零的坐标轴上。
+与 L1 正则化（Lasso）的联系：在损失函数中加入 $\lVert w \rVert_1$，惩罚权重绝对值之和。这会将小权重推到恰好为零，实现自动特征选择。L1 惩罚在权重空间中形成菱形约束区域，菱形顶点位于某些权重为零的坐标轴上。
 
 与损失函数的联系：平均绝对误差（Mean Absolute Error，MAE）是预测值与目标值之间 L1 距离的平均值。它对所有误差施加线性惩罚，因此相比均方误差（Mean Squared Error，MSE），对异常值更具鲁棒性。
 
@@ -62,11 +62,11 @@ L1 距离 = |4-1| + |5-1| = 3 + 4 = 7
 
 L2 范数对应直线距离，即分量平方和的平方根。
 
-```text
-||x||_2 = sqrt(x_1^2 + x_2^2 + ... + x_n^2)
+```math
+\lVert x \rVert_2 = \sqrt{x_1^2 + x_2^2 + \cdots + x_n^2}
 ```
 
-这就是几何课上学过的距离，是勾股定理在 n 维空间中的推广。
+这就是几何课上学过的距离，是勾股定理在 $n$ 维空间中的推广。
 
 ```text
 点 A = (1, 1)
@@ -83,24 +83,26 @@ L2 距离 = sqrt((4-1)^2 + (5-1)^2) = sqrt(9 + 16) = sqrt(25) = 5.0
 - 物理距离（空间数据、传感器读数）
 - 像素级图像相似性
 
-与 L2 正则化（岭正则化，Ridge）的联系：在损失函数中加入 ||w||_2^2，会惩罚大权重。与 L1 不同，它不会将权重推到零，而是按比例将所有权重向零收缩。L2 惩罚形成圆形约束区域，坐标轴上没有顶点。权重会变小，但很少恰好为零。
+与 L2 正则化（岭正则化，Ridge）的联系：在损失函数中加入 $\lVert w \rVert_2^2$，会惩罚大权重。与 L1 不同，它不会将权重推到零，而是按比例将所有权重向零收缩。L2 惩罚形成圆形约束区域，坐标轴上没有顶点。权重会变小，但很少恰好为零。
 
 与损失函数的联系：均方误差（MSE）是 L2 距离平方的平均值。平方使大误差受到比小误差更重的惩罚。
 
-```text
-MAE（L1 损失）: |y - y_hat|         线性惩罚。对异常值鲁棒。
-MSE（L2 损失）: (y - y_hat)^2       二次惩罚。对异常值敏感。
+```math
+\begin{aligned}
+\text{MAE (L1 loss):} \quad & |y - \hat{y}| && \text{Linear penalty. Robust to outliers.} \\
+\text{MSE (L2 loss):} \quad & (y - \hat{y})^2 && \text{Quadratic penalty. Sensitive to outliers.}
+\end{aligned}
 ```
 
 ### Lp 范数：通用范数族（Lp Norms: the general family）
 
 L1 与 L2 是 Lp 范数的特例：
 
-```text
-||x||_p = (|x_1|^p + |x_2|^p + ... + |x_n|^p)^(1/p)
+```math
+\lVert x \rVert_p = (|x_1|^p + |x_2|^p + \cdots + |x_n|^p)^{1/p}
 ```
 
-不同 p 值产生不同形状的“单位球（Unit Ball）”（与原点距离为 1 的所有点构成的集合）：
+不同 $p$ 值产生不同形状的“单位球（Unit Ball）”（与原点距离不超过 1 的所有点构成的集合；下方图形为其边界）：
 
 ```text
 p=1:    菱形              （顶点位于坐标轴上）
@@ -111,19 +113,20 @@ p=inf:  正方形/超立方体   （平直边沿着坐标轴）
 
 ### L 无穷范数与切比雪夫距离（L-infinity Norm (Chebyshev distance)）
 
-当 p 趋向无穷时，Lp 范数收敛到最大的分量绝对值。
+当 $p$ 趋向无穷时，Lp 范数收敛到最大的分量绝对值。
 
-```text
-||x||_inf = max(|x_1|, |x_2|, ..., |x_n|)
+```math
+\lVert x \rVert_\infty = \max(|x_1|, |x_2|, \ldots, |x_n|)
 ```
 
 两点之间的距离由差异最大的单个维度决定，其余维度都被忽略。
 
-```text
-点 A = (1, 1)
-点 B = (4, 5)
-
-L-inf 距离 = max(|4-1|, |5-1|) = max(3, 4) = 4
+```math
+\begin{aligned}
+\text{Point } A &= (1, 1) \\
+\text{Point } B &= (4, 5) \\[6pt]
+L_\infty \text{ distance} &= \max(|4-1|, |5-1|) = \max(3, 4) = 4
+\end{aligned}
 ```
 
 何时使用 L 无穷范数：
@@ -135,19 +138,20 @@ L-inf 距离 = max(|4-1|, |5-1|) = max(3, 4) = 4
 
 余弦相似度衡量两个向量之间的夹角，忽略它们的大小。
 
-```text
-cos_sim(a, b) = (a . b) / (||a||_2 * ||b||_2)
+```math
+\text{cos\_sim}(a, b) = \frac{a \cdot b}{\lVert a \rVert_2 \, \lVert b \rVert_2}
 ```
 
 其范围从 -1（方向相反）到 +1（方向相同）。垂直向量的余弦相似度为 0。
 
 余弦距离（Cosine Distance）将其转换为距离：cosine_distance = 1 - cosine_similarity。范围从 0（方向相同）到 2（方向相反）。
 
-```text
-a = (1, 0)    b = (1, 1)
-
-cos_sim = (1*1 + 0*1) / (1 * sqrt(2)) = 1/sqrt(2) = 0.707
-cos_dist = 1 - 0.707 = 0.293
+```math
+\begin{aligned}
+& a = (1, 0) \qquad b = (1, 1) \\[6pt]
+& \text{cos\_sim} = \frac{1 \cdot 1 + 0 \cdot 1}{1 \cdot \sqrt{2}} = \frac{1}{\sqrt{2}} = 0.707 \\
+& \text{cos\_dist} = 1 - 0.707 = 0.293
+\end{aligned}
 ```
 
 为什么余弦相似度在自然语言处理与嵌入中占主导地位：对文本而言，文档长度不应影响相似性。一篇关于猫的文档即使是另一篇同主题文档的两倍长，也应该仍然“相似”。余弦相似度忽略大小（长度），只关心方向。词分布相同但长度不同的两篇文档指向同一方向，余弦相似度为 1.0。
@@ -162,16 +166,17 @@ cos_dist = 1 - 0.707 = 0.293
 
 两个向量的点积（Dot Product）为：
 
-```text
-a . b = a_1*b_1 + a_2*b_2 + ... + a_n*b_n
-      = ||a|| * ||b|| * cos(angle)
+```math
+\begin{aligned}
+a \cdot b &= a_1 b_1 + a_2 b_2 + \cdots + a_n b_n \\
+&= \lVert a \rVert \, \lVert b \rVert \cos(\text{angle})
+\end{aligned}
 ```
 
 余弦相似度就是用两个向量的大小对点积进行归一化。当两个向量都已单位归一化（大小 = 1）时，点积与余弦相似度完全相同。
 
-```text
-如果 ||a|| = 1 且 ||b|| = 1：
-    a . b = cos(angle between a and b)
+```math
+\text{If } \lVert a \rVert = 1 \text{ and } \lVert b \rVert = 1: \quad a \cdot b = \cos(\text{angle between } a \text{ and } b)
 ```
 
 两者何时不同：点积包含大小信息。向量越大，点积分数越高。这在希望“热门”项目排名更高的检索系统中很重要，向量大小充当了隐式的质量或重要性信号。
@@ -197,13 +202,13 @@ cos(a, b) = 1.0   cos(a, c) = 0.0
 
 马氏距离考虑数据的协方差（Covariance）结构。
 
-```text
-d_M(x, y) = sqrt((x - y)^T * S^(-1) * (x - y))
+```math
+d_M(x, y) = \sqrt{(x - y)^T S^{-1} (x - y)}
 ```
 
-其中 S 为数据的协方差矩阵。
+其中 $S$ 为数据的协方差矩阵。
 
-直观来说，马氏距离先对数据去相关并归一化，即白化（Whitening），再在变换后的空间中计算 L2 距离。如果 S 是单位矩阵（特征不相关且方差为 1），马氏距离就退化为欧氏距离。
+直观来说，马氏距离先对数据去相关并归一化，即白化（Whitening），再在变换后的空间中计算 L2 距离。如果 $S$ 是单位矩阵（特征不相关且方差为 1），马氏距离就退化为欧氏距离。
 
 ```text
 例如：身高与体重相关。
@@ -225,8 +230,8 @@ d_M(x, y) = sqrt((x - y)^T * S^(-1) * (x - y))
 
 杰卡德相似度（Jaccard Similarity）衡量两个集合的重叠程度。
 
-```text
-J(A, B) = |A intersect B| / |A union B|
+```math
+J(A, B) = \frac{|A \cap B|}{|A \cup B|}
 ```
 
 其范围从 0（没有重叠）到 1（集合相同）。杰卡德距离 = 1 - 杰卡德相似度。
@@ -263,7 +268,7 @@ sittin -> sitting （插入 g）
 编辑距离 = 3
 ```
 
-使用动态规划（Dynamic Programming）计算。填充一个矩阵，其中元素 (i, j) 是字符串 A 的前 i 个字符与字符串 B 的前 j 个字符之间的编辑距离。
+使用动态规划（Dynamic Programming）计算。填充一个矩阵，其中元素 $(i, j)$ 是字符串 A 的前 $i$ 个字符与字符串 B 的前 $j$ 个字符之间的编辑距离。
 
 ```text
         ""  s  i  t  t  i  n  g
@@ -286,20 +291,20 @@ sittin -> sitting （插入 g）
 
 KL 散度（Kullback-Leibler Divergence，KL）衡量一个概率分布与另一个分布的差异。第 09 课已介绍过它，这里仍要讨论，因为人们常把它当作“距离”，尽管它并不是。
 
-```text
-D_KL(P || Q) = sum(p(x) * log(p(x) / q(x)))
+```math
+D_{KL}(P \,\|\, Q) = \sum_x p(x) \log\frac{p(x)}{q(x)}
 ```
 
 关键性质：KL 散度**不对称**。
 
-```text
-D_KL(P || Q) != D_KL(Q || P)
+```math
+D_{KL}(P \,\|\, Q) \ne D_{KL}(Q \,\|\, P)
 ```
 
 这意味着它不满足距离度量的基本要求，也不满足三角不等式（Triangle Inequality）。它是散度，不是距离。
 
-正向 KL（D_KL(P || Q)）是“均值寻求（Mean-Seeking）”的：Q 尝试覆盖 P 的所有模态。
-反向 KL（D_KL(Q || P)）是“模态寻求（Mode-Seeking）”的：Q 聚焦于 P 的单个模态。
+正向 KL $(D_{KL}(P \Vert Q))$ 是“均值寻求（Mean-Seeking）”的：$Q$ 尝试覆盖 $P$ 的所有模态。
+反向 KL $(D_{KL}(Q \Vert P))$ 是“模态寻求（Mode-Seeking）”的：$Q$ 聚焦于 $P$ 的单个模态。
 
 何时会见到 KL 散度：
 - 变分自编码器（Variational Autoencoder，VAE）：证据下界（Evidence Lower Bound，ELBO）中的 KL 项将潜在分布推向先验
@@ -311,14 +316,14 @@ D_KL(P || Q) != D_KL(Q || P)
 
 瓦瑟斯坦距离衡量把一个概率分布变成另一个分布所需的最小“功”。可以这样理解：一个分布是一堆土，另一个是一个坑，需要搬多少土，又要搬多远？
 
-```text
-W(P, Q) = inf over all transport plans gamma of E[d(x, y)]
+```math
+W(P, Q) = \inf_{\gamma} \mathbb{E}[d(x, y)] \quad \text{(over all transport plans } \gamma\text{)}
 ```
 
 对一维分布，它简化为累积分布函数（Cumulative Distribution Function，CDF）之差的绝对值的积分：
 
-```text
-W_1(P, Q) = integral |CDF_P(x) - CDF_Q(x)| dx
+```math
+W_1(P, Q) = \int |\text{CDF}_P(x) - \text{CDF}_Q(x)| \, dx
 ```
 
 瓦瑟斯坦距离为何重要：
@@ -353,7 +358,7 @@ KL 散度：无穷大（零的对数）
 | 集合重叠（标签、类别） | 杰卡德 | 数据天然是集合，而不是向量 |
 | 字符串匹配 | 编辑距离 | 操作符合人的编辑直觉 |
 | 异常值检测 | 马氏距离 | 考虑特征相关性和尺度 |
-| 比较分布 | KL 散度 | 衡量以 Q 代替 P 造成的信息损失 |
+| 比较分布 | KL 散度 | 衡量以 $Q$ 代替 $P$ 造成的信息损失 |
 | GAN 训练 | 瓦瑟斯坦距离 | 即使分布不重叠也能提供梯度 |
 | 嵌入（向量数据库） | 余弦或点积 | 嵌入经训练后用方向编码含义 |
 | 推荐 | 点积 | 大小可以编码热度或置信度 |
@@ -404,7 +409,7 @@ L2 正则化（Ridge）:   loss + lambda * ||w||_2^2
 
 每个距离函数都对应一个最近邻搜索问题：给定查询点，找出数据集中最近的点。
 
-对于含 n 个 d 维点的数据集，精确最近邻搜索每次查询的复杂度为 O(n * d)。对于大型数据集，这太慢了。
+对于含 $n$ 个 $d$ 维点的数据集，精确最近邻搜索每次查询的复杂度为 $O(n \cdot d)$。对于大型数据集，这太慢了。
 
 近似最近邻（Approximate Nearest Neighbor，ANN）算法牺牲少量准确率，换取大幅加速：
 
@@ -431,7 +436,7 @@ norm-unit-balls
 
 ### 第 1 步：所有范数与距离函数（Step 1: All norm and distance functions）
 
-完整实现见 `code/distances.py`。每个函数都只使用基础 Python 数学运算从零构建。
+完整实现见 `code/distances.py`。每个函数都只使用基础 Python 数学运算从零构建。文件 `code/distances.ts` 是包含相同函数和演示的 TypeScript 移植版本。
 
 ### 第 2 步：相同数据、不同距离、不同邻居（Step 2: Same data, different distances, different neighbors）
 
@@ -469,7 +474,7 @@ print(f"Similarities: {similarities[top_k]}")
 
 ## 练习（Exercises）
 
-1. 计算 (1, 2, 3) 与 (4, 0, 6) 之间的 L1、L2 和 L 无穷距离。验证对任意点对总有 L-inf <= L2 <= L1。证明这个顺序为何必然成立。
+1. 计算 (1, 2, 3) 与 (4, 0, 6) 之间的 L1、L2 和 L 无穷距离。验证对任意点对总有 $L_\infty \le L_2 \le L_1$。证明这个顺序为何必然成立。
 
 2. 构造两个余弦相似度高（> 0.9）但 L2 距离大（> 10）的向量，从几何角度解释原因。然后构造两个余弦相似度低（< 0.3）但 L2 距离小（< 0.5）的向量。
 
@@ -479,6 +484,18 @@ print(f"Similarities: {similarities[top_k]}")
 
 5. 实现 MinHash 以近似杰卡德相似度。生成 100 个随机集合，计算所有集合对的精确杰卡德相似度，并与使用 50、100、200 个哈希函数的 MinHash 近似结果比较。绘制近似误差。
 
+### 提示（Hints）
+
+**练习 1。** 差向量为 (-3, 2, -3)，因此请使用 `l1_norm`、`l2_norm` 和 `linf_norm` 计算该向量的三个范数。证明时，将最大的 $\lvert d_i \rvert$ 与平方和比较，并将平方和与绝对值之和的平方比较。
+
+**练习 2。** 余弦相似度忽略长度，因此先取两个方向几乎相同的向量，并把其中一个拉长很多。对于第二种情况，使用原点附近两个方向不同的短向量，然后用 `cosine_similarity` 和 `l2_distance` 验证这两个条件。
+
+**练习 3。** 分别针对 `l1_distance`、`l2_distance`、`cosine_distance` 和 `mahalanobis_distance` 调用 `find_nearest_neighbor(query, dataset, distance_fn)`。`demo_different_neighbors` 展示了一个使这些度量产生分歧的数据集，因此先阅读它，再修改数据点直到四个答案各不相同。
+
+**练习 4。** 写出每个分布的累积和，再将两个累积和的绝对差相加。用 `wasserstein_1d(p, q)` 验证两次手算结果，然后通过概率质量需要移动的距离来解释哪个值更大。
+
+**练习 5。** 对于每个哈希函数，集合的 MinHash 签名是其元素上的最小哈希值；两个集合取得相同最小值的哈希函数所占比例就是对它们杰卡德相似度的估计。将每次估计与 `jaccard_similarity` 对比；对于 $k$ 个哈希函数，误差应大致按 $1/\sqrt{k}$ 下降。
+
 ## 关键术语（Key Terms）
 
 | 术语 | 常见说法 | 实际含义 |
@@ -486,15 +503,15 @@ print(f"Similarities: {similarities[top_k]}")
 | 范数（Norm） | “向量的大小” | 将向量映射为非负标量的函数，满足三角不等式、绝对齐次性，且仅零向量的范数为零 |
 | L1 范数（L1 Norm） | “曼哈顿距离” | 分量绝对值之和，在优化中产生稀疏性，对异常值鲁棒 |
 | L2 范数（L2 Norm） | “欧氏距离” | 分量平方和的平方根，即欧氏空间中的直线距离 |
-| Lp 范数（Lp Norm） | “广义范数” | 分量绝对值的 p 次幂之和再取 p 次方根，L1 和 L2 是其特例 |
-| L 无穷范数（L-infinity Norm） | “最大范数”或“切比雪夫距离（Chebyshev Distance）” | 最大的分量绝对值，是 p 趋向无穷时 Lp 的极限 |
+| Lp 范数（Lp Norm） | “广义范数” | 分量绝对值的 $p$ 次幂之和再取 $p$ 次方根，L1 和 L2 是其特例 |
+| L 无穷范数（L-infinity Norm） | “最大范数”或“切比雪夫距离（Chebyshev Distance）” | 最大的分量绝对值，是 $p$ 趋向无穷时 Lp 的极限 |
 | 余弦相似度（Cosine Similarity） | “向量之间的夹角” | 用两个向量大小归一化的点积，范围为 -1 到 +1，忽略向量长度 |
 | 余弦距离（Cosine Distance） | “1 减去余弦相似度” | 将余弦相似度转换为距离，范围为 0 到 2 |
 | 点积（Dot Product） | “未归一化的余弦” | 逐分量乘积之和，等于余弦相似度乘以两个向量的大小 |
 | 马氏距离（Mahalanobis Distance） | “考虑相关性的距离” | 在利用数据协方差矩阵白化（去相关并归一化）后的空间中计算的 L2 距离 |
 | 杰卡德相似度（Jaccard Similarity） | “集合重叠” | 交集大小除以并集大小，用于集合而非向量 |
 | 编辑距离（Edit Distance） | “莱文斯坦距离（Levenshtein Distance）” | 将一个字符串变成另一个所需的最少插入、删除和替换次数 |
-| KL 散度（KL Divergence） | “分布之间的距离” | 不是真正的距离（不对称），衡量用 Q 编码 P 所需的额外比特数 |
+| KL 散度（KL Divergence） | “分布之间的距离” | 不是真正的距离（不对称），衡量用 $Q$ 编码 $P$ 所需的额外比特数 |
 | 瓦瑟斯坦距离（Wasserstein Distance） | “推土机距离（Earth Mover's Distance）” | 将质量从一个分布搬运到另一个分布所需的最小功，是真正的度量 |
 | 近似最近邻（Approximate Nearest Neighbor，ANN） | “ANN 搜索” | 比精确搜索快得多地寻找近似最近点的算法（HNSW、LSH、IVF） |
 | 分层可导航小世界（Hierarchical Navigable Small World，HNSW） | “向量数据库算法” | 用于快速近似最近邻搜索的多层图 |

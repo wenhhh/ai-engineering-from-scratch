@@ -3,7 +3,7 @@
 > 音频是采样率 16 至 48 kHz 的一维信号。五秒片段有 80k 至 240k 个采样点。没有 Transformer 直接对这么长的序列做注意力。2026 年所有生产音频模型采用同一解法：神经编解码器（Encodec、SoundStream、DAC）以 50 至 75 Hz 将音频压缩成离散词元，再由 Transformer 或扩散模型生成词元。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 6 · 02（音频特征），阶段 6 · 04（自动语音识别），阶段 8 · 06（DDPM）
 **Time:** ~45 分钟
 

@@ -9,7 +9,7 @@
 
 ## 学习目标（Learning Objectives）
 
-- 通过幂迭代（Power Iteration）实现奇异值分解（Singular Value Decomposition，SVD），解释 U、Sigma 和 V^T 的几何含义
+- 通过幂迭代（Power Iteration）实现奇异值分解（Singular Value Decomposition，SVD），解释 $U$、$\Sigma$ 和 $V^T$ 的几何含义
 - 应用截断 SVD 压缩图像，并衡量压缩比与重建误差之间的关系
 - 通过 SVD 计算 Moore-Penrose 伪逆（Pseudoinverse），求解超定最小二乘系统
 - 将 SVD 与主成分分析（Principal Component Analysis，PCA）、推荐系统（潜在因子）和自然语言处理（Natural Language Processing，NLP）中的潜在语义分析联系起来
@@ -26,17 +26,14 @@ SVD 适用于任意矩阵，任意形状、任意秩，没有额外条件。它�
 
 无论形状如何，每个矩阵都依次执行三种操作：旋转、缩放、旋转。SVD 将这一分解显式表示出来。
 
-```
-A = U * Sigma * V^T
-
-      m x n     m x m    m x n    n x n
-     （任意）  （旋转）  （缩放）  （旋转）
+```math
+\underset{\substack{m \times n \\ \text{(any)}}}{A} = \underset{\substack{m \times m \\ \text{(rotate)}}}{U} \cdot \underset{\substack{m \times n \\ \text{(scale)}}}{\Sigma} \cdot \underset{\substack{n \times n \\ \text{(rotate)}}}{V^T}
 ```
 
-给定任意矩阵 A，SVD 将它分解为：
-- V^T 在输入空间（n 维）旋转向量
-- Sigma 沿各轴缩放（拉伸或压缩）
-- U 将结果旋转到输出空间（m 维）
+给定任意矩阵 $A$，SVD 将它分解为：
+- $V^T$ 在输入空间（$n$ 维）旋转向量
+- $\Sigma$ 沿各轴缩放（拉伸或压缩）
+- $U$ 将结果旋转到输出空间（$m$ 维）
 
 ```mermaid
 graph LR
@@ -44,35 +41,35 @@ graph LR
     B -->|"U\n（旋转）"| C["输出空间（m 维）\n旋转至输出\n朝向"]
 ```
 
-可以这样理解：把矩阵交给 SVD，它告诉你：“这个矩阵将球形输入先用 V^T 旋转，再用 Sigma 拉伸成椭球，最后用 U 旋转椭球。”奇异值就是椭球各轴的长度。
+可以这样理解：把矩阵交给 SVD，它告诉你：“这个矩阵将球形输入先用 $V^T$ 旋转，再用 $\Sigma$ 拉伸成椭球，最后用 $U$ 旋转椭球。”奇异值就是椭球各轴的长度。
 
 ### 完整分解（The full decomposition）
 
-对于形状为 m x n 的矩阵 A：
+对于形状为 $m \times n$ 的矩阵 $A$：
 
+```math
+\begin{aligned}
+& A = U \cdot \Sigma \cdot V^T \\[6pt]
+& \text{where:} \\
+& \quad U \text{ is } m \times m, \text{ orthogonal } (U^T U = I) \\
+& \quad \Sigma \text{ is } m \times n, \text{ diagonal (singular values on the diagonal)} \\
+& \quad V \text{ is } n \times n, \text{ orthogonal } (V^T V = I) \\[6pt]
+& \text{The singular values } \sigma_1 \ge \sigma_2 \ge \cdots \ge \sigma_r > 0 \\
+& \text{where } r = \mathop{\mathrm{rank}}(A)
+\end{aligned}
 ```
-A = U * Sigma * V^T
 
-其中：
-  U     为 m x m 正交矩阵（U^T U = I）
-  Sigma 为 m x n 对角矩阵（对角线上是奇异值）
-  V     为 n x n 正交矩阵（V^T V = I）
-
-奇异值满足 sigma_1 >= sigma_2 >= ... >= sigma_r > 0
-其中 r = rank(A)
-```
-
-U 的列称为左奇异向量（Left Singular Vector），V 的列称为右奇异向量（Right Singular Vector），Sigma 的对角元素称为奇异值（Singular Value）。奇异值始终非负，通常按降序排列。
+$U$ 的列称为左奇异向量（Left Singular Vector），$V$ 的列称为右奇异向量（Right Singular Vector），$\Sigma$ 的对角元素称为奇异值（Singular Value）。奇异值始终非负，通常按降序排列。
 
 ### 左奇异向量、奇异值与右奇异向量（Left singular vectors, singular values, right singular vectors）
 
 SVD 的每个组成部分都有明确的几何含义。
 
-**右奇异向量（V 的列）：** 构成输入空间（R^n）的标准正交基。这些输入方向经矩阵映射后，对应输出空间中的正交方向。可以把它们视为定义域的自然坐标系。
+**右奇异向量（$V$ 的列）：** 构成输入空间（$\mathbb{R}^n$）的标准正交基。这些输入方向经矩阵映射后，对应输出空间中的正交方向。可以把它们视为定义域的自然坐标系。
 
-**奇异值（Sigma 的对角线）：** 它们是缩放因子。第 i 个奇异值告诉你，矩阵沿第 i 个右奇异向量方向将向量拉伸多少。奇异值为零，意味着矩阵将该方向完全压扁。
+**奇异值（$\Sigma$ 的对角线）：** 它们是缩放因子。第 i 个奇异值告诉你，矩阵沿第 i 个右奇异向量方向将向量拉伸多少。奇异值为零，意味着矩阵将该方向完全压扁。
 
-**左奇异向量（U 的列）：** 构成输出空间（R^m）的标准正交基。第 i 个左奇异向量是第 i 个右奇异向量缩放后落入的输出方向。
+**左奇异向量（$U$ 的列）：** 构成输出空间（$\mathbb{R}^m$）的标准正交基。第 i 个左奇异向量是第 i 个右奇异向量缩放后落入的输出方向。
 
 它们之间的关系：
 
@@ -98,20 +95,20 @@ A = sigma_1 * u_1 * v_1^T + sigma_2 * u_2 * v_2^T + ... + sigma_r * u_r * v_r^T
 
 这种形式是低秩近似（Low-rank Approximation）的基础。每一项增加一层结构：第一项捕捉最重要的模式，第二项捕捉次重要模式，以此类推。截断这个和式，就能得到任意给定秩下的最佳近似。
 
-```
-秩 1 近似：      A_1 = sigma_1 * u_1 * v_1^T
-                  （捕捉主导模式）
-
-秩 2 近似：      A_2 = sigma_1 * u_1 * v_1^T + sigma_2 * u_2 * v_2^T
-                  （捕捉两个最重要的模式）
-
-秩 k 近似：      A_k = 前 k 项之和
-                  （由 Eckart-Young 定理保证最优）
+```math
+\begin{aligned}
+\text{Rank-1 approx:} \quad & A_1 = \sigma_1 u_1 v_1^T \\
+& \text{(captures the dominant pattern)} \\[6pt]
+\text{Rank-2 approx:} \quad & A_2 = \sigma_1 u_1 v_1^T + \sigma_2 u_2 v_2^T \\
+& \text{(captures the two most important patterns)} \\[6pt]
+\text{Rank-}k\text{ approx:} \quad & A_k = \text{sum of top } k \text{ terms} \\
+& \text{(optimal by the Eckart-Young theorem)}
+\end{aligned}
 ```
 
 ### 与特征分解的关系（Relationship to eigendecomposition）
 
-SVD 与特征分解有深刻联系。A 的奇异值和奇异向量，直接来自 A^T A 和 A A^T 的特征值与特征向量。
+SVD 与特征分解有深刻联系。$A$ 的奇异值和奇异向量，直接来自 $A^T A$ 和 $A A^T$ 的特征值与特征向量。
 
 ```
 A^T A = V * Sigma^T * U^T * U * Sigma * V^T
@@ -135,41 +132,41 @@ A A^T = U * Sigma * V^T * V * Sigma^T * U^T
 
 这一联系说明三点：
 1. 奇异值始终为非负实数（它们是半正定矩阵特征值的平方根）。
-2. 可以通过 A^T A 的特征分解计算 SVD，但这会使条件数平方，损失数值精度。专门的 SVD 算法会避免这一点。
-3. 当 A 为对称半正定方阵时，SVD 与特征分解是同一件事。
+2. 可以通过 $A^T A$ 的特征分解计算 SVD，但这会使条件数平方，损失数值精度。专门的 SVD 算法会避免这一点。
+3. 当 $A$ 为对称半正定方阵时，SVD 与特征分解是同一件事。
 
 ### 截断 SVD：低秩近似（Truncated SVD: low-rank approximation）
 
-Eckart-Young-Mirsky 定理表明，只保留前 k 个奇异值及对应向量，即可得到 A 的最佳秩 k 近似（对弗罗贝尼乌斯范数和谱范数均成立）：
+Eckart-Young-Mirsky 定理表明，只保留前 $k$ 个奇异值及对应向量，即可得到 $A$ 的最佳 $\text{rank-}k$ 近似（对弗罗贝尼乌斯范数和谱范数均成立）：
 
+```math
+\begin{aligned}
+& A_k = U_k \cdot \Sigma_k \cdot V_k^T \\[6pt]
+& \text{where:} \\
+& \quad U_k \text{ is } m \times k \quad \text{(first } k \text{ columns of } U\text{)} \\
+& \quad \Sigma_k \text{ is } k \times k \quad \text{(top-left } k \times k \text{ block of } \Sigma\text{)} \\
+& \quad V_k \text{ is } n \times k \quad \text{(first } k \text{ columns of } V\text{)} \\[6pt]
+& \text{Approximation error} = \sigma_{k+1} \quad \text{(in spectral norm)} \\
+& \text{Approximation error} = \sqrt{\sigma_{k+1}^2 + \cdots + \sigma_r^2} \quad \text{(in Frobenius norm)}
+\end{aligned}
 ```
-A_k = U_k * Sigma_k * V_k^T
 
-其中：
-  U_k     为 m x k（U 的前 k 列）
-  Sigma_k 为 k x k（Sigma 左上角的 k x k 子块）
-  V_k     为 n x k（V 的前 k 列）
-
-近似误差 = sigma_{k+1}（谱范数）
-         = sqrt(sigma_{k+1}^2 + ... + sigma_r^2)（弗罗贝尼乌斯范数）
-```
-
-这不只是“不错的”近似，而是可以证明的最佳秩 k 近似。没有其他秩 k 矩阵比它更接近 A。
+这不只是“不错的”近似，而是可以证明的最佳秩 $k$ 近似。没有其他 $\text{rank-}k$ 矩阵比它更接近 $A$。
 
 | 分量 | 相对大小 | 秩 3 近似中保留？ |
 |-----------|-------------------|------------------------|
-| sigma_1 | 最大 | 是 |
-| sigma_2 | 大 | 是 |
-| sigma_3 | 中等偏大 | 是 |
-| sigma_4 | 中等 | 否（误差） |
-| sigma_5 | 中等偏小 | 否（误差） |
-| sigma_6 | 小 | 否（误差） |
-| sigma_7 | 很小 | 否（误差） |
-| sigma_8 | 极小 | 否（误差） |
+| $\sigma_1$ | 最大 | 是 |
+| $\sigma_2$ | 大 | 是 |
+| $\sigma_3$ | 中等偏大 | 是 |
+| $\sigma_4$ | 中等 | 否（误差） |
+| $\sigma_5$ | 中等偏小 | 否（误差） |
+| $\sigma_6$ | 小 | 否（误差） |
+| $\sigma_7$ | 很小 | 否（误差） |
+| $\sigma_8$ | 极小 | 否（误差） |
 
-保留前 3 个：A_3 捕捉三个最大的奇异值。误差 = 剩余值（sigma_4 到 sigma_8）。
+保留前 3 个：$A_3$ 捕捉三个最大的奇异值。误差 = 剩余值（$\sigma_4$ 到 $\sigma_8$）。
 
-如果奇异值衰减快，较小的 k 就能捕捉矩阵的大部分内容。如果衰减慢，矩阵就没有低秩结构。
+如果奇异值衰减快，较小的 $k$ 就能捕捉矩阵的大部分内容。如果衰减慢，矩阵就没有低秩结构。
 
 ### 使用 SVD 压缩图像（Image compression with SVD）
 
@@ -211,9 +208,9 @@ Netflix Prize 让这种方法广为人知。你有一个用户–电影评分矩
 思路是：评分矩阵具有低秩结构。用户的品味并非完全独立。少数潜在因子（Latent Factor，如动作片与剧情片、新片与老片、重思考与重感官）就能解释多数偏好。
 
 对填补后的评分矩阵做 SVD，将其分解为：
-- U：潜在因子空间中的用户画像
-- Sigma：各潜在因子的重要性
-- V^T：潜在因子空间中的电影画像
+- $U$：潜在因子空间中的用户画像
+- $\Sigma$：各潜在因子的重要性
+- $V^T$：潜在因子空间中的电影画像
 
 用户对电影的预测评分，是用户画像与电影画像的点积（以奇异值加权）。低秩近似填补了缺失条目。
 
@@ -253,23 +250,23 @@ LSA 是最早成功从原始文本捕捉语义相似性的方法之一。它之�
 
 | 分量 | 大小 | 类型 |
 |-----------|-----------|------|
-| sigma_1 | 很大 | 信号 |
-| sigma_2 | 大 | 信号 |
-| sigma_3 | 中等 | 信号 |
-| sigma_4 | 接近零 | 可忽略 |
-| sigma_5 | 接近零 | 可忽略 |
+| $\sigma_1$ | 很大 | 信号 |
+| $\sigma_2$ | 大 | 信号 |
+| $\sigma_3$ | 中等 | 信号 |
+| $\sigma_4$ | 接近零 | 可忽略 |
+| $\sigma_5$ | 接近零 | 可忽略 |
 
 **含噪信号的奇异值（噪声影响所有分量）：**
 
 | 分量 | 大小 | 类型 |
 |-----------|-----------|------|
-| sigma_1 | 很大 | 信号 |
-| sigma_2 | 大 | 信号 |
-| sigma_3 | 中等 | 信号 |
-| sigma_4 | 小 | 噪声 |
-| sigma_5 | 小 | 噪声 |
-| sigma_6 | 小 | 噪声 |
-| sigma_7 | 小 | 噪声 |
+| $\sigma_1$ | 很大 | 信号 |
+| $\sigma_2$ | 大 | 信号 |
+| $\sigma_3$ | 中等 | 信号 |
+| $\sigma_4$ | 小 | 噪声 |
+| $\sigma_5$ | 小 | 噪声 |
+| $\sigma_6$ | 小 | 噪声 |
+| $\sigma_7$ | 小 | 噪声 |
 
 ```mermaid
 graph TD
@@ -283,7 +280,7 @@ graph TD
 
 ### 通过 SVD 计算伪逆（Pseudoinverse via SVD）
 
-Moore-Penrose 伪逆 A+ 将矩阵求逆推广到非方阵和奇异矩阵。SVD 让计算变得简单。
+Moore-Penrose 伪逆 $A^+$ 将矩阵求逆推广到非方阵和奇异矩阵。SVD 让计算变得简单。
 
 ```
 如果 A = U * Sigma * V^T，则：
@@ -299,7 +296,7 @@ A+ = V * Sigma+ * U^T
 对于 Sigma (m x n)： Sigma+ 为 (n x m)
 ```
 
-伪逆可求解最小二乘（Least Squares）问题。如果 Ax = b 没有精确解（超定系统），那么 x = A+ b 就是最小二乘解（最小化 ||Ax - b||）。
+伪逆可求解最小二乘（Least Squares）问题。如果 $Ax = b$ 没有精确解（超定系统），那么 $x = A^+ b$ 就是最小二乘解（最小化 $\lVert Ax - b \rVert$）。
 
 ```
 超定系统（方程数多于未知数）：
@@ -317,7 +314,7 @@ A+ = V * Sigma+ * U^T
 
 ### 数值稳定性优势（Numerical stability advantages）
 
-计算 A^T A 的特征分解会使奇异值平方（A^T A 的特征值为 sigma_i^2）。这会使条件数（Condition Number）平方，放大数值误差。
+计算 $A^T A$ 的特征分解会使奇异值平方（$A^T A$ 的特征值为 $\sigma_i^2$）。这会使条件数（Condition Number）平方，放大数值误差。
 
 ```
 示例：
@@ -332,7 +329,7 @@ A+ = V * Sigma+ * U^T
                     （额外损失 6 位精度）
 ```
 
-现代 SVD 算法（Golub-Kahan 双对角化）直接处理 A，从不构造 A^T A。因此应始终优先选择 `np.linalg.svd(A)`，而不是 `np.linalg.eig(A.T @ A)`。
+现代 SVD 算法（Golub-Kahan 双对角化）直接处理 $A$，从不构造 $A^T A$。因此应始终优先选择 `np.linalg.svd(A)`，而不是 `np.linalg.eig(A.T @ A)`。
 
 ### 与 PCA 的联系（Connection to PCA）
 
@@ -368,7 +365,7 @@ svd-rank-reconstruction
 
 ### 第 1 步：用幂迭代从零实现 SVD（Step 1: SVD from scratch using power iteration）
 
-思路是：在 A^T A（或 A A^T）上用幂迭代求最大奇异值及其向量。然后从矩阵中消去该分量，再重复求下一个奇异值。
+思路是：在 $A^T A$（或 $A A^T$）上用幂迭代求最大奇异值及其向量。然后从矩阵中消去该分量，再重复求下一个奇异值。
 
 ```python
 import numpy as np
@@ -513,7 +510,7 @@ julia svd.jl
 
 ## 练习（Exercises）
 
-1. 不使用幂迭代，从零实现完整 SVD。改为对 A^T A 做特征分解，得到 V 与奇异值，再计算 U = A V Sigma^{-1}。与幂迭代版本及 NumPy 比较数值精度。
+1. 不使用幂迭代，从零实现完整 SVD。改为对 $A^T A$ 做特征分解，得到 $V$ 与奇异值，再计算 $U = A V \Sigma^{-1}$。与幂迭代版本及 NumPy 比较数值精度。
 
 2. 加载真实灰度图像（或将一张图转为灰度）。分别以秩 1、5、10、25、50、100 压缩。对每个秩计算压缩比与相对误差，找出图像在视觉上达到可接受质量时的秩。
 
@@ -521,23 +518,35 @@ julia svd.jl
 
 4. 创建具有 3 个合成主题的 100x50 文档–词项矩阵，每个主题有 5 个相关词项。加入噪声后应用 SVD，验证前 3 个奇异值远大于其余值。将文档投影到三维潜在空间，检查相同主题的文档是否聚在一起。
 
-5. 生成一个纯净低秩矩阵（秩 3，大小 50x40），加入不同强度的高斯噪声（sigma = 0.1, 0.5, 1.0, 2.0）。对每个噪声级别，将 k 从 1 扫描到 40，衡量相对纯净矩阵的重建误差，找出最佳截断秩。绘制最优 k 随噪声级别变化的曲线。
+5. 生成一个纯净低秩矩阵（秩 3，大小 50x40），加入不同强度的高斯噪声（$\sigma$ = 0.1, 0.5, 1.0, 2.0）。对每个噪声级别，将 $k$ 从 1 扫描到 40，衡量相对纯净矩阵的重建误差，找出最佳截断秩。绘制最优 $k$ 随噪声级别变化的曲线。
+
+### 提示（Hints）
+
+**练习 1。** 计算 $A^T A$，使用 `np.linalg.eigh` 求其特征值和特征向量，并按降序排序。奇异值就是特征值的平方根；检查 $U \Sigma V^T$ 是否能重建 $A$，并与 `svd_from_scratch` 和 `np.linalg.svd` 比较误差。
+
+**练习 2。** 为每个秩调用 `truncated_svd`，使用 `reconstruct` 重建图像，并用 `compression_ratio(m, n, k)` 计算存储大小。随着秩增大，相对误差必须下降，第一个不再有明显块状失真的秩即为答案。
+
+**练习 3。** 标记缺失单元格，用行均值填充，然后使用 `truncated_svd` 和 `reconstruct` 重建秩 3 近似。接着评估结果：统计超出评分范围的预测数量，并打印已知单元格中的最大变化量。秩 3 近似并不保证这两项性质，因此如果需要有效评分，应将预测值裁剪到合法范围内。
+
+**练习 4。** 为每个主题分配一组 5 个词项，并在属于该主题的文档中赋予高计数，然后加入小噪声。打印奇异值：前 3 个必须远大于第 4 个。接着按主题为三维坐标着色，检查每个主题是否各自聚成一簇。
+
+**练习 5。** 将纯净矩阵构造为 50x3 随机矩阵与 3x40 随机矩阵的乘积，然后针对每个 $\sigma$ 加入噪声。对每个 $k$，将秩 $k$ 重建结果与纯净矩阵比较；低噪声时最佳 $k$ 应接近 3，高噪声时则应更小。
 
 ## 关键术语（Key Terms）
 
 | 术语 | 通俗说法 | 实际含义 |
 |------|----------------|----------------------|
-| 奇异值分解（SVD） | “分解任意矩阵” | 将 A 分解为 U Sigma V^T，其中 U、V 正交，Sigma 为非负对角矩阵。适用于任意形状的矩阵。 |
-| 奇异值（Singular Value） | “这个分量有多重要” | Sigma 的第 i 个对角元素，衡量矩阵沿第 i 个主方向拉伸多少。始终非负，按降序排列。 |
-| 左奇异向量（Left Singular Vector） | “输出方向” | U 的一列，即第 i 个右奇异向量按 sigma_i 缩放后映射到的输出方向。 |
-| 右奇异向量（Right Singular Vector） | “输入方向” | V 的一列，即矩阵按 sigma_i 缩放后映射到第 i 个左奇异向量的输入方向。 |
-| 截断 SVD（Truncated SVD） | “低秩近似” | 只保留前 k 个奇异值及向量，产生可以证明的原矩阵最佳秩 k 近似（Eckart-Young 定理）。 |
+| 奇异值分解（SVD） | “分解任意矩阵” | 将 $A$ 分解为 $U \Sigma V^T$，其中 $U$、$V$ 正交，$\Sigma$ 为非负对角矩阵。适用于任意形状的矩阵。 |
+| 奇异值（Singular Value） | “这个分量有多重要” | $\Sigma$ 的第 $i$ 个对角元素，衡量矩阵沿第 i 个主方向拉伸多少。始终非负，按降序排列。 |
+| 左奇异向量（Left Singular Vector） | “输出方向” | $U$ 的一列，即第 $i$ 个右奇异向量按 $\sigma_i$ 缩放后映射到的输出方向。 |
+| 右奇异向量（Right Singular Vector） | “输入方向” | $V$ 的一列，即矩阵按 $\sigma_i$ 缩放后映射到第 $i$ 个左奇异向量的输入方向。 |
+| 截断 SVD（Truncated SVD） | “低秩近似” | 只保留前 $k$ 个奇异值及向量，产生可以证明的原矩阵最佳 $\text{rank-}k$ 近似（Eckart-Young 定理）。 |
 | 秩（Rank） | “真实维度” | 非零奇异值的数量，表示矩阵实际使用多少个独立方向。 |
-| 伪逆（Pseudoinverse） | “广义逆” | V Sigma+ U^T。将非零奇异值取倒数，零保持不变。求解非方阵或奇异矩阵的最小二乘问题。 |
-| 条件数（Condition Number） | “对误差有多敏感” | sigma_max / sigma_min。条件数大意味着微小输入变化会导致大幅输出变化，SVD 直接揭示这一点。 |
+| 伪逆（Pseudoinverse） | “广义逆” | $V \Sigma^+ U^T$。将非零奇异值取倒数，零保持不变。求解非方阵或奇异矩阵的最小二乘问题。 |
+| 条件数（Condition Number） | “对误差有多敏感” | $\sigma_{\max} / \sigma_{\min}$。条件数大意味着微小输入变化会导致大幅输出变化，SVD 直接揭示这一点。 |
 | 潜在因子（Latent Factor） | “隐藏变量” | SVD 发现的低秩空间中的一个维度。在推荐中可能对应类型偏好，在 NLP 中可能对应主题。 |
 | 弗罗贝尼乌斯范数（Frobenius Norm） | “矩阵整体大小” | 所有元素平方和的平方根，也等于奇异值平方和的平方根，用于衡量近似误差。 |
-| Eckart-Young 定理（Eckart-Young Theorem） | “SVD 给出最佳压缩” | 对任意目标秩 k，截断 SVD 在所有可能的秩 k 矩阵中使近似误差最小。 |
+| Eckart-Young 定理（Eckart-Young Theorem） | “SVD 给出最佳压缩” | 对任意目标秩 $k$，截断 SVD 在所有可能的 $\text{rank-}k$ 矩阵中使近似误差最小。 |
 | 幂迭代（Power Iteration） | “寻找最大特征向量” | 反复将随机向量乘以矩阵并归一化，收敛到最大特征值对应的特征向量，是许多 SVD 算法的基础。 |
 
 ## 延伸阅读（Further Reading）

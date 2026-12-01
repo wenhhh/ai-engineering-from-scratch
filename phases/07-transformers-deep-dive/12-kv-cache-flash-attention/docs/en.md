@@ -3,19 +3,19 @@
 > 训练是并行的，受浮点计算限制；推理是串行的，受内存限制。瓶颈不同，技巧也不同。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, Rust
 **Prerequisites:** 阶段 7 · 02（自注意力），阶段 7 · 05（完整 Transformer），阶段 7 · 07（GPT）
 **Time:** ~75 分钟
 
 ## 问题（The Problem）
 
-朴素自回归解码器生成 `N` 个词元需要 `O(N²)` 工作量，每步都对完整前缀重算注意力。4K 词元响应需要 16M 次注意力操作，大部分冗余。前缀词元的每个隐藏状态一旦算出就确定了，只需用新词元查询对之前所有缓存的键和值计算注意力。
+朴素自回归解码器生成 $N$ 个词元需要 $O(N^2)$ 工作量，每步都对完整前缀重算注意力。4K 词元响应需要 16M 次注意力操作，大部分冗余。前缀词元的每个隐藏状态一旦算出就确定了，只需用新词元查询对之前所有缓存的键和值计算注意力。
 
 此外，注意力本身搬运大量数据。标准注意力实体化 N×N 分数矩阵、N×d softmax 输出、N×d 最终输出，对高带宽内存（High Bandwidth Memory，HBM）的读写过多。N≥2K 时，注意力先受内存限制，再受 FLOPs 限制。经典注意力内核对现代 GPU 的利用率比可实现水平低 4–10 倍。
 
 两项均来自 Dao 等人的优化，将前沿推理从“慢”变成“快”：
 
-1. **键值缓存（Key-Value Cache，KV Cache）。** 保存每个前缀词元的 K、V 向量。新词元注意力只需一个查询对缓存键计算，每生成步骤从 `O(N²)` 降为 `O(N)`。
+1. **键值缓存（Key-Value Cache，KV Cache）。** 保存每个前缀词元的 K、V 向量。新词元注意力只需一个查询对缓存键计算，每生成步骤从 $O(N^2)$ 降为 $O(N)$。
 2. **Flash Attention。** 对注意力分块，使完整 N×N 矩阵从不进入 HBM。softmax 与矩阵乘法全部在静态随机存取存储器（Static Random-Access Memory，SRAM）中完成。A100 上实际耗时快 2–4 倍，H100 配合 FP8 快 5–10 倍。
 
 到 2026 年，两者已普及。所有生产推理技术栈（vLLM、TensorRT-LLM、SGLang、llama.cpp）都假设使用它们，所有前沿模型默认启用 Flash Attention。
@@ -26,32 +26,32 @@
 
 ### KV 缓存数学（KV cache math）
 
-每解码器层、每词元、每个头：
+每解码器层、每词元、跨所有 KV 头：
 
 ```
-bytes_per_token_per_layer = 2 * d_head * dtype_size
+bytes_per_token_per_layer = 2 * n_kv_heads * d_head * dtype_size
                           ^
                           K 和 V
 ```
 
-对于 7B 模型，32 层、32 头、d_head=128、fp16：
+对于 7B 模型，32 层、32 头（全部用于 K 和 V）、d_head=128、fp16：
 
 ```
-每词元每层 = 2 * 128 * 2 = 512 字节
-每词元（32 层）= 16 KB
-每 32K 上下文 = 512 MB
+每词元每层 = 2 * 32 * 128 * 2 = 16384 字节 (16 KiB)
+每词元（32 层）= 512 KiB
+每 32K 上下文 = 16 GiB
 ```
 
 对于 Llama 3 70B，80 层、d_head=128、GQA 有 8 个 KV 头：
 
 ```
-每词元每层 = 2 * 8 * 128 * 2 = 4096 字节 (4 KB)
-每 32K 上下文 = 10.4 GB
+每词元每层 = 2 * 8 * 128 * 2 = 4096 字节 (4 KiB)
+每 32K 上下文 = 10 GiB
 ```
 
-正是这 10 GB，使 Llama 3 70B 在 128K 上下文、批次大小 1 时，仅 KV 缓存就需要占据 40 GB A100 的大部分显存。
+32K 时的 10 GiB 在 128K 时增长到 40 GiB，在批次大小 1 时仅 KV 缓存就会占满整张 40 GB A100 显存。
 
-**GQA 带来 KV 缓存收益。** 64 头 MHA 会需要 32 GB，MLA 则进一步压缩。
+**GQA 带来 KV 缓存收益。** 使用 64 个 KV 头的 MHA 将达到 8 倍大，在 32K 时约 80 GiB；MLA 则进一步压缩。
 
 拖动各维度，观察缓存大小变化。增大序列长度或批次，看看它多快超过单张 GPU 容量：
 
@@ -84,7 +84,7 @@ Flash Attention：
     将 O_tile 写入 HBM
 ```
 
-每块一次 HBM 往返，总内存占用从 `O(N²)` 降到 `O(N)`。反向传播重算部分前向值，而非存储它们，进一步节省内存。
+每块一次 HBM 往返，总内存占用从 $O(N^2)$ 降到 $O(N)$。反向传播重算部分前向值，而非存储它们，进一步节省内存。
 
 **数值技巧。** 流式 softmax 跨块维护 `(max, sum)`，保证最终归一化精确。不是近似；除去 fp16 非结合性，Flash Attention 与标准注意力的输出逐比特相同。
 
@@ -124,10 +124,14 @@ flash-attention-memory
 
 ## 动手实现（Build It）
 
-参见 `code/main.py`，我们实现：
+```figure
+iso-machine {"machine":"kv-cache"}
+```
 
-1. 朴素 `O(N²)` 增量解码器。
-2. 使用 KV 缓存的 `O(N)` 解码器。
+参见 `code/main.py` 或其 Rust 移植版本 `code/main.rs`。运行 Rust 版本：`rustc --edition 2021 -O code/main.rs -o /tmp/lesson && /tmp/lesson`。我们实现：
+
+1. 朴素 $O(N^2)$ 增量解码器。
+2. 使用 KV 缓存的 $O(N)$ 解码器。
 3. 模拟 Flash Attention 运行最大值算法的分块 softmax。
 
 ### 第 1 步：KV 缓存（Step 1: KV cache）
@@ -172,9 +176,9 @@ def tiled_softmax_dot(q, K, V, tile=4):
 
 输出与一次性 `softmax(qK) V` 逐比特相同，但任意时刻工作集只是 `tile × d_head` 块，而非完整的 `N × d_head`。
 
-### 第 3 步：比较生成 100 词元时的朴素与缓存解码（Step 3: compare naive vs cached decoding on 100-token generation）
+### 第 3 步：比较朴素与缓存解码（Step 3: compare naive vs cached decoding）
 
-计算注意力操作数。朴素版本：`O(N²)` = 5050。缓存版本：`O(N)` = 100。代码打印两者。
+计算注意力操作数。两个解码器执行的查询—键比较次数相同：第 `t` 步关注 `t` 个词元，因此总计为 1 + 2 + ... + N = N(N+1)/2。代码使用 N = 10，为每个解码器都打印 55。生成 100 个词元时，两者都执行 5050 次比较。缓存节省的是 K 与 V 投影。没有缓存时，每一步都要为完整前缀重新计算 K 和 V，因此生成 100 个词元会计算 5050 个词元状态；使用缓存后，每个词元的 K 和 V 只计算一次，同样生成任务只需计算 100 个词元状态。
 
 ## 实际应用（Use It）
 

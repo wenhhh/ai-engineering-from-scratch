@@ -3,7 +3,7 @@
 > 把名称提取出来。听上去容易，直到遇到模糊边界、嵌套实体和领域行话。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 5 · 02（词袋与 TF-IDF，BoW + TF-IDF），阶段 5 · 03（词嵌入，Word Embeddings）
 **Time:** ~75 分钟
 

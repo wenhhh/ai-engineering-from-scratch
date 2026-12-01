@@ -1,42 +1,42 @@
 ---
 name: skill-drift-monitoring
-description: Plan drift monitors for a deployed model and triage a drift alert
+description: 为已部署模型规划漂移监控体系，并在漂移告警触发时进行分诊排查
 version: 1.0.0
 phase: 2
 lesson: 20
 tags: [monitoring, drift, psi, kolmogorov-smirnov, chi-square, alerting]
 ---
 
-# Drift Monitoring
+# 漂移监控与分诊（Drift Monitoring）
 
-Use this skill in two situations. Use Part A when a model is about to launch and needs monitors. Use Part B when a drift alert fires.
+本技能适用于两种场景：当模型即将上线需要配套监控时，执行 A 部分；当线上触发漂移告警时，执行 B 部分。
 
-## Part A: Plan the monitors
+## A 部分：规划监控体系
 
-### Step 1: List the signals per layer
+### 第 1 步：列出各层次最小监控信号
 
-| Layer | Minimum signals |
+| 层次 | 最小必需信号 |
 |---|---|
-| System health | p99 latency, error rate, requests per minute |
-| Inputs | One drift test per important feature, missing-value rate, new categories |
-| Predictions | Score distribution (PSI on score deciles), positive-prediction rate |
-| Outcomes | The offline metric from the design, computed on labeled events only |
+| 系统健康 | p99 延迟、错误率、每分钟请求数 |
+| 输入特征 | 每个重要特征配一项漂移检验、缺失值率、新出现类别 |
+| 模型预测 | 分数分布（基于分数十分位数的 PSI）、正类预测率 |
+| 业务结果 | 设计文档中选定的离线指标，仅在已获标签事件上计算 |
 
-### Step 2: Pick the test for each input
+### 第 2 步：为每个输入特征挑选检验方法
 
-- Numeric feature: PSI on reference deciles, plus the KS statistic `D`
-- Categorical feature: chi-square test on a two-row table, plus Cramér's V
-- Feature with five or fewer distinct values: treat it as categorical
+- 数值特征：基于参考集十分位数的 PSI，配合 KS 统计量 `D`
+- 类别特征：两行列联表上的卡方检验，配合 Cramér's V
+- 不同取值不超过 5 个的特征：按类别特征处理
 
-### Step 3: Set the windows
+### 第 3 步：设定对比窗口
 
-- Reference: the training data, or a production period that someone checked
-- Current: a window large enough that clean windows stay below the warning level. Run the tests on old clean data to measure this.
-- Cover a full weekly cycle in the reference when traffic changes by weekday
+- 参考窗口：训练数据，或经过人工核查的稳定生产周期数据
+- 当前窗口：窗口需足够大，使正常无漂移窗口低于预警线；在历史干净数据上试跑检验以确定大小
+- 当流量随星期几显著波动时，让参考窗口覆盖完整的一周周期
 
-### Step 4: Set the alert policy
+### 第 4 步：写定告警策略
 
-Write these numbers down before launch:
+在上线前把下列数值白纸黑字定下来：
 
 ```text
 family alpha          = 0.01
@@ -48,37 +48,37 @@ persistence           = 2 consecutive drift windows before an alert
 outcome alert         = metric below reference metric - tolerance, for 2 windows
 ```
 
-Send warnings to a dashboard. Send alerts to a person.
+预警信息发往看板；正式告警才推送给负责人。
 
-### Step 5: Record the label delay
+### 第 5 步：记录标签延迟
 
-State how long labels take to arrive and what the team watches until they do. If the delay is longer than a week, add a performance estimate that uses calibrated probabilities. Such an estimate handles covariate drift but cannot detect concept drift.
+写明标签需要多久才能回流，以及在标签到达前团队盯着什么信号。如果延迟超过一周，请补充基于校准概率的性能预估器；同时写明该预估只能处理协变量漂移，无法察觉概念漂移。
 
-## Part B: Triage an alert
+## B 部分：分诊漂移告警
 
-### Step 1: Rule out a pipeline defect
+### 第 1 步：先排除数据流水线故障
 
-Check these first, because they look like drift:
+先检查下列故障，因为它们在监控图上长得和漂移一模一样：
 
-- A schema change, a renamed column, or a unit change
-- A spike in missing values or in a default value
-- A new category that comes from a code change, not from users
-- A broken join that fills features with nulls
+- 表结构变更、字段改名或计量单位改动
+- 缺失值或默认填充值比例突然飙升
+- 来自代码改动（而非真实用户）的新类别取值
+- 关联表失效导致特征大面积变成空值
 
-### Step 2: Name the kind of drift
+### 第 2 步：判断漂移类型
 
-| Evidence | Likely drift | Action |
+| 观测证据 | 可能的漂移类型 | 应对动作 |
 |---|---|---|
-| Inputs moved, outcome metric stable | Covariate drift | Keep watching. Retrain only if traffic moved into regions with little data. |
-| Positive rate moved, inputs per class look the same | Prior drift | Recalibrate scores or move the decision threshold |
-| Inputs stable, outcome metric dropped | Concept drift | Collect new labels, then retrain on recent labeled data |
-| Inputs moved and outcome metric dropped | Covariate drift with damage, or both kinds | Retrain on recent labeled data and check the new model on the newest period |
+| 输入发生偏移，结果指标稳定 | 协变量漂移 | 保持观察；仅当流量移入训练样本稀疏区域时重训 |
+| 正类预测比例偏移，各类别下的输入分布看似未变 | 先验漂移 | 重新校准输出分数，或调整决策阈值 |
+| 输入分布稳定，结果指标显著下跌 | 概念漂移 | 先收集最新标签，再用近期有标签数据重新训练 |
+| 输入发生偏移且结果指标下跌 | 伴随性能损伤的协变量漂移，或两者并发 | 用近期有标签数据重训，并在最新时段上验证新模型 |
 
-### Step 3: Check the size of the effect
+### 第 3 步：核实效应量大小
 
-A small p-value with a large window says little. Report PSI, `D`, or Cramér's V, and the change in the outcome metric. Rank the drifted features by their importance to the model.
+大窗口下的小 p 值说明不了多少问题。请一并报告 PSI、`D` 或 Cramér's V，以及结果指标的真实变化幅度，并按特征对模型的重要性排列漂移特征。
 
-### Step 4: Write the triage note
+### 第 4 步：输出分诊记录
 
 ```text
 Alert: <signal, window end, value, threshold>
@@ -89,4 +89,4 @@ Action: wait | recalibrate | collect labels | retrain | roll back
 Owner and review date: <name, date>
 ```
 
-After any retraining, reset the reference window to the new training data.
+每次完成重训并上线后，请将参考窗口重置为新的训练数据。

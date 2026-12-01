@@ -3,7 +3,7 @@
 > 两个 RNN 尝试充当翻译器。它们遇到的瓶颈，正是注意力机制出现的原因。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 5 · 08（用于文本的 CNN 与 RNN，CNNs + RNNs for Text），阶段 3 · 11（PyTorch 入门，PyTorch Intro）
 **Time:** ~75 分钟
 

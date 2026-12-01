@@ -1,115 +1,115 @@
-# Monitoring Models in Production — Data Drift and Concept Drift
+# 生产环境模型监控：数据漂移与概念漂移（Monitoring Models in Production — Data Drift and Concept Drift）
 
-> A deployed model fails without an error message. It keeps returning scores while the world moves away from its training data, and only monitoring shows the gap.
+> 已部署的模型失效时往往不会抛出任何报错。当真实世界逐渐偏离训练数据时，它依然会照常返回分数，只有完善监控才能及时暴露这一落差。
 
 **Type:** Build
 **Languages:** Python, TypeScript
-**Prerequisites:** Phase 2, Lessons 09 (Model Evaluation), 16 (Anomaly Detection), and 19 (ML System Design)
-**Time:** ~110 minutes
+**Prerequisites:** 阶段 2，第 09 课（模型评估）、第 16 课（异常检测）与第 19 课（机器学习系统设计）
+**Time:** ~110 分钟
 
-## Learning Objectives
+## 学习目标（Learning Objectives）
 
-- Choose monitoring signals at four layers: system health, inputs, predictions, and outcomes
-- Distinguish covariate drift, prior drift, and concept drift by the part of the joint distribution that changes
-- Implement the Population Stability Index, the two-sample Kolmogorov-Smirnov statistic, and the chi-square test from scratch
-- Compare a fixed reference window with sliding current windows, and explain how window size changes noise and delay
-- Design an alert policy that limits false alarms with effect sizes, a multiple-testing correction, and a persistence rule
-- Decide which kind of drift needs retraining, which needs new labels, and which needs no action
+- 在四个层次上选择监控信号：系统健康、输入特征、模型预测与业务结果
+- 根据联合分布中发生变化的因子，区分协变量漂移（Covariate Drift）、先验漂移（Prior Drift）与概念漂移（Concept Drift）
+- 从零实现群体稳定性指标（PSI）、双样本 Kolmogorov-Smirnov 统计量以及卡方检验
+- 对比固定参考窗口与滑动当前窗口，并解释窗口大小如何权衡噪声与响应延迟
+- 设计一套结合效应量、多重检验校正与连续触发规则的告警策略，抑制误报
+- 判断哪类漂移需要重新训练、哪类需要先收集新标签、哪类无需立即操作
 
-## The Problem
+## 问题（The Problem）
 
-A payment-risk model goes live with 95 percent accuracy. Two months later, a marketing campaign brings in app users with larger baskets. Four months later, fraudsters change their tactics, and payments that used to be safe start to turn into chargebacks.
+一个支付风控模型以 95% 的准确率上线。两个月后，一次营销活动带来了客单价更高的 App 新用户；四个月后，欺诈分子改变作案手法，原本安全的交易开始频频变成拒付（Chargeback）。
 
-The model service returns HTTP 200 for every request during all of this. The latency is normal, and the logs show no errors. The first sign of trouble is a finance report about chargebacks, weeks after the damage.
+在此期间，模型服务对每一次请求都返回 HTTP 200，请求延迟正常，日志里也没有任何错误。团队发现问题的第一个信号，竟是几周后财务发来的一份拒付暴涨报告——此时损失早已造成。
 
-Software monitoring checks whether a service answers. Model monitoring checks whether the answers are still right, and whether the data still looks like the data that trained the model. This lesson builds the statistics, the windows, and the alert policy for that second job. You run them on a synthetic stream with two injected changes and watch which monitor reacts to which change.
+软件监控只检查服务有没有响应；模型监控则检查回答是否依然准确、输入数据是否还像训练时的数据。本课将从零构建完成第二项工作的统计指标、滑动窗口与告警策略。你会在一条注入了两次人工变化的合成数据流上运行这些监控器，亲眼观察哪种监控器对哪种变化做出反应。
 
-## The Concept
+## 概念（The Concept）
 
-### What to monitor
+### 监控什么
 
-Monitor four layers. The first three give early warnings. Only the fourth measures correctness, and it arrives late.
+监控应当覆盖四个层次。前三层能够提供早期预警；只有第四层直接衡量模型是否还准确，但它往往来得最晚。
 
-| Layer | Signals | Available | Question it answers |
+| 层次 | 监控信号 | 何时可用 | 它回答的问题 |
 |---|---|---|---|
-| System health | p50 and p99 latency, error rate, throughput, memory | At once | Does the service answer? |
-| Inputs | Distribution of each feature, missing-value rate, schema, new categories | At once | Does live data look like training data? |
-| Predictions | Score distribution, positive rate, share of default answers | At once | Does the model behave as before? |
-| Outcomes | Accuracy, precision, calibration, business metric | After the label delay | Is the model still right? |
+| 系统健康（System health） | p50 与 p99 延迟、错误率、吞吐量、内存 | 实时 | 服务正常应答吗？ |
+| 输入（Inputs） | 各特征分布、缺失值率、数据模式（Schema）、新出现类别 | 实时 | 线上数据还像训练数据吗？ |
+| 预测（Predictions） | 分数分布、正类预测率、默认兜底输出占比 | 实时 | 模型的输出行为和之前一致吗？ |
+| 结果（Outcomes） | 准确率、精确率、校准度、业务指标 | 标签延迟到达之后 | 模型预测得还准吗？ |
 
-Input monitoring is the main subject of this lesson, because it works before labels arrive. It has a limit that the demo shows: some changes leave the inputs untouched.
+输入监控是本课的核心，因为它在真实标签到达之前就能起作用。但它也有一个局限（后文演示会直观展现）：有些变化并不会改变输入特征的分布。
 
-### Three kinds of drift
+### 三种漂移（Three Kinds of Drift）
 
-Write the joint distribution of inputs `x` and labels `y` in two ways:
+输入 `x` 与标签 `y` 的联合分布可以写成两种等价分解形式：
 
 ```math
 P(x, y) = P(x) \cdot P(y \mid x) = P(y) \cdot P(x \mid y)
 ```
 
-Each kind of drift changes a different factor:
+每种漂移改变的因子各不相同：
 
-| Drift | What changes | What stays | Payment example | Which monitor sees it |
+| 漂移类型 | 发生变化的部分 | 保持不变的部分 | 支付风控示例 | 哪个监控能看到 |
 |---|---|---|---|---|
-| Covariate drift | `P(x)` | `P(y \| x)` | More app users with larger baskets | Input monitors |
-| Prior drift | `P(y)` | `P(x \| y)` | The fraud rate doubles during an attack, and fraud looks the same | Prediction and outcome monitors |
-| Concept drift | `P(y \| x)` | Can stay | The same basket now has a different fraud risk | Outcome monitors only |
+| 协变量漂移（Covariate drift） | `P(x)` | `P(y \| x)` | 更多客单价更高的 App 用户涌入 | 输入监控 |
+| 先验漂移（Prior drift） | `P(y)` | `P(x \| y)` | 攻击期间欺诈率翻倍，但欺诈订单长相没变 | 预测与结果监控 |
+| 概念漂移（Concept drift） | `P(y \| x)` | 可保持不变 | 同样金额的订单如今对应不同的欺诈风险 | 仅结果监控可见 |
 
-Gama et al. call a change in `P(y | x)` real concept drift. They call a change in `P(x)` that leaves `P(y | x)` alone virtual drift. Their survey also sorts drift by how it happens over time: sudden, incremental, gradual, or as a concept that comes back.
+Gama 等人把 `P(y | x)` 的变化称为“真实概念漂移”，而把只改变 `P(x)`、不改变 `P(y | x)` 的变化称为“虚拟漂移”。他们的综述还按时间形态将漂移分为突发型、渐增型、缓变型以及周期重现型。
 
-Covariate drift does not always hurt. If the model learned `P(y | x)` well, it stays right for each input. It can still lose accuracy when traffic moves into regions with little training data or close to the decision boundary.
+协变量漂移并不一定会伤害模型表现。只要模型已经学好了 `P(y | x)`，面对新的输入它依然能判断正确；但如果流量涌入了训练数据稀疏的区域或贴近决策边界的地带，准确率仍可能下滑。
 
-### Delayed labels
+### 延迟标签
 
-The outcome arrives after the prediction. The delay depends on the problem:
+真实结果往往在预测发出很久之后才能回收，具体延迟取决于业务场景：
 
-| Problem | When the label arrives |
+| 业务问题 | 标签何时到达 |
 |---|---|
-| Ad click | Seconds |
-| Churn in the next 30 days | 30 days |
-| Card fraud | When the chargeback arrives, often weeks later |
-| Loan default | Months or years |
+| 广告点击 | 数秒内 |
+| 未来 30 天流失 | 30 天后 |
+| 银行卡欺诈 | 收到拒付通知时，通常在数周之后 |
+| 贷款违约 | 数月甚至数年 |
 
-During the delay, you have inputs and predictions but no outcomes. Monitor the inputs and predictions, join the labels when they arrive, and compute outcome metrics on the labeled part only. The demo uses a label delay of 500 events, so the outcome monitor always looks 500 events into the past.
+在标签到达前的这段空白期里，你手里只有输入和预测，没有真实结果。请先监控输入与预测，等标签回流后再关联起来，并仅在已获得标签的样本上计算结果指标。本课演示设定了 500 条事件的标签延迟，因此结果监控器看到的永远是 500 条之前的窗口。
 
-### Reference and current windows
+### 参考窗口与当前窗口
 
-Every drift test compares two samples:
+每一次漂移检验都是在对比两个样本：
 
-- **Reference window.** The training data, or a period of production that you checked by hand. It stays fixed until you retrain.
-- **Current window.** The most recent events, either the last `N` events or the last `T` hours.
+- **参考窗口（Reference window）。** 通常是训练数据，或者经过人工核验的一段稳定生产期数据。在重新训练前它保持固定。
+- **当前窗口（Current window）。** 最近一段时间的事件，例如最近 `N` 条事件或最近 `T` 小时的数据。
 
-A sliding window moves forward by a step smaller than its size, so consecutive windows overlap. A tumbling window moves by its full size. Window size is a trade-off. A small window reacts quickly but scores noise as drift. A large window is stable but reports a change late.
+滑动窗口每次向前移动小于窗口长度的步长，因此相邻窗口会有重叠；滚动窗口（Tumbling window）每次直接前进整个窗口长度。窗口大小是一种权衡：太小的窗口反应快，但容易把随机噪声当成漂移；太大的窗口很稳，但发现真正变化太晚。
 
-Seasonality breaks naive windows. Monday traffic differs from Saturday traffic in many products. Make the reference cover a full cycle, or compare each window with the same period in an earlier cycle.
+周期性（Seasonality）会击穿天真的窗口切分。许多产品的周一流量与周六流量天然不同。因此要么让参考窗口覆盖完整周期，要么把当前窗口与上一周期的同一时段对比。
 
-### Population Stability Index
+### 群体稳定性指标（Population Stability Index，PSI）
 
-PSI comes from credit scoring. Cut the reference values into bins, usually ten bins at the reference deciles, so that each bin holds 10 percent of the reference. Count the share of current values in each bin. Then add up one term per bin:
+PSI 源自信用评分领域。先把参考样本切分成若干分箱（通常按参考样本十分位数切成 10 个箱，每箱占参考样本的 10%），再统计当前样本落入每个箱的比例，最后对各箱求和：
 
 ```math
 \text{PSI} = \sum_{\text{bins}} (\text{current\_share} - \text{reference\_share}) \cdot \ln\left(\frac{\text{current\_share}}{\text{reference\_share}}\right)
 ```
 
-A bin with a share of zero makes the log infinite, so clip every share to a small value such as 0.0001. PSI is symmetric. It equals the KL divergence from current to reference plus the KL divergence from reference to current.
+如果某个分箱占比为 0，对数会趋于无穷大，因此需要把每个占比裁剪到一个极小正值（例如 0.0001）。PSI 具有对称性，它恰好等于从当前分布到参考分布的 KL 散度加上从参考分布到当前分布的 KL 散度。
 
-Practitioners read PSI with fixed bands: below 0.1 is stable, 0.1 to 0.25 is a moderate shift, and above 0.25 is a significant shift. Treat these bands as a convention, not a test. PSI grows with the number of bins and shrinks with sample size. In the demo, windows of 500 events with no drift score between 0.01 and 0.04.
+工程实践中常按固定经验区间解读 PSI：低于 0.1 视为稳定，0.1 到 0.25 视为中等偏移，高于 0.25 视为显著偏移。但请把这些区间当作经验约定，而不是严格的假设检验——PSI 会随分箱数增加而变大，也会随样本量变小而波动。在我们的演示中，没有漂移的 500 条事件窗口测出的 PSI 大致在 0.01 到 0.04 之间。
 
-### Kolmogorov-Smirnov statistic
+### Kolmogorov-Smirnov 统计量
 
-The two-sample KS statistic `D` is the largest vertical gap between the two empirical cumulative distribution functions:
+双样本 KS 统计量 `D` 是两条经验累积分布函数（ECDF）之间最大的垂直距离：
 
 ```math
 D = \max_x \left\lvert F_{\text{reference}}(x) - F_{\text{current}}(x) \right\rvert
 ```
 
-`D` is 0 for identical samples and 1 for samples that do not overlap. It needs no bins. The p-value comes from the Kolmogorov distribution with the effective sample size `n * m / (n + m)`.
+两个完全相同的样本 `D` 为 0，完全不重叠的样本 `D` 为 1，且它不需要预先分箱。p 值由有效样本量 `n * m / (n + m)` 对应的 Kolmogorov 分布算出。
 
-With large samples, the p-value goes to zero for a gap that nobody cares about. A shift of 0.02 standard deviations is "significant" with a million events per window. Use `D` itself as an effect size, and alert only when both `D` and the p-value pass their thresholds.
+当样本量很大时，哪怕微小到毫无业务意义的偏移，p 值也会跌到接近 0——如果每个窗口有一百万条事件，仅 0.02 个标准差的移动就会被判为“统计显著”。因此请同时把 `D` 本身当作效应量（Effect Size），只有当 D 和 p 值双双越过阈值时才触发告警。
 
-### Chi-square test for categorical features
+### 针对类别特征的卡方检验
 
-For a categorical feature, such as the payment channel, build a table with two rows (reference, current) and one column per category. The expected count in each cell comes from the row and column totals:
+对于支付渠道这类类别特征，构造一张两行（参考窗口、当前窗口）、每个类别占一列的列联表。每个单元格的期望频次由行合计与列合计算出：
 
 ```math
 \begin{aligned}
@@ -118,51 +118,51 @@ For a categorical feature, such as the payment channel, build a table with two r
 \end{aligned}
 ```
 
-The test has `k - 1` degrees of freedom for `k` categories. A category that appears only in the current window adds a large term, so the test reacts to new values. Cramér's V is the effect size. For a table with two rows, it equals the square root of `chi2 / grand_total`.
+对于 `k` 个类别，该检验有 `k - 1` 个自由度。如果某个类别只在当前窗口出现，它会贡献极大的卡方项，从而让检验敏锐捕捉到新类别的出现。Cramér's V 是对应的效应量：在只有两行的列联表上，它等于 `chi2 / grand_total` 的平方根。
 
-### Alert thresholds and false alarms
+### 告警阈值与误报控制
 
-Each test has a false-alarm rate `alpha` when nothing changed. Monitoring runs many tests. With 50 features checked every hour at `alpha = 0.05`, you expect about 60 false alarms per day when nothing changed. People stop reading alerts long before that.
+当什么变化都没发生时，每次统计检验仍存在 `alpha` 概率的误报率。监控系统往往同时跑着几十项检验：如果每小时以 `alpha = 0.05` 检查 50 个特征，即便系统风平浪静，每天也会产生约 60 次误报——用不了多久，值班人员就会彻底无视告警。
 
-Four rules keep the alert rate useful:
+以下四条规则能让告警真正有价值：
 
-1. **Correct for multiple tests.** The Bonferroni correction divides `alpha` by the number of tests. The demo uses a family `alpha` of 0.01 over two tests, so each test uses 0.005.
-2. **Require an effect size.** Alert only when PSI, `D`, or Cramér's V also passes a threshold.
-3. **Require persistence.** Alert only after `k` consecutive drift windows. The demo uses `k = 2`.
-4. **Separate warnings from alerts.** A warning goes to a dashboard. An alert goes to a person.
+1. **做多重检验校正。** Bonferroni 校正把总显著性水平 `alpha` 均分给每项检验。本课演示在两项检验上设定家族 `alpha` 为 0.01，因此单项检验阈值为 0.005。
+2. **要求满足效应量门槛。** 只有当 PSI、`D` 或 Cramér's V 同样越过阈值时才告警。
+3. **要求持续性。** 连续 `k` 个窗口都出现漂移才发告警（演示采用 `k = 2`）。
+4. **把预警和告警分开。** 轻微异常发给监控看板（Warning），真正需要介入的告警才通知到人（Alert）。
 
-The demo shows rule 2 at work. One clean window has a chi-square p-value of 0.0009, below the per-test `alpha`. Its Cramér's V is below 0.1, so the policy logs a warning, not an alert.
+演示程序直观展示了第 2 条规则的作用：其中一个正常窗口的卡方 p 值低至 0.0009（低于单项 `alpha`），但它的 Cramér's V 不足 0.1，于是策略只记录一条预警，没有发出告警。
 
-### Retraining triggers
+### 重训练触发条件
 
-There are three common triggers for retraining:
+工程中常见的重训练触发器有三种：
 
-- **Schedule.** Retrain every week or month. This is simple, but it retrains when nothing changed and waits when something did.
-- **Drift.** Retrain when input drift on important features stays above the threshold.
-- **Performance.** Retrain when an outcome metric drops below the reference value minus a tolerance.
+- **定时触发（Schedule）。** 每周或每月重训一次。实现简单，但会在数据没变时白跑，又在数据突变时干等。
+- **漂移触发（Drift）。** 当关键特征上的输入漂移持续超过阈值时触发重训。
+- **性能触发（Performance）。** 当结果指标跌破参考基线减去容忍度时触发重训。
 
-The kind of drift decides what retraining can do:
+究竟该采取什么动作，取决于发生了哪一种漂移：
 
-| Drift | Useful action |
+| 漂移类型 | 有效应对方式 |
 |---|---|
-| Covariate drift, accuracy stable | Often none. Keep watching the outcome metric. |
-| Covariate drift into regions with little data | Retrain on recent data that includes those regions |
-| Prior drift | Recalibrate the scores or move the decision threshold |
-| Concept drift | Collect new labels first. Retraining on old labels teaches the old concept again. |
+| 协变量漂移，准确率稳定 | 通常无需动作，继续盯紧结果指标即可 |
+| 协变量漂移到样本稀疏区域 | 用包含这些新区域的近期数据重新训练 |
+| 先验漂移 | 重新校准模型输出概率，或调整决策阈值 |
+| 概念漂移 | 必须先收集新标签。拿旧标签重训只会把过时概念再学一遍 |
 
-After retraining, test the new model on the most recent labeled data. Roll it out with the shadow and canary stages from the system design lesson. Then reset the reference window to the new training data.
+重新训练完成后，请在最近的有标签数据上验证新模型，按系统设计一课中的影子与金丝雀阶段逐步发布，然后把参考窗口重置为新的训练数据。
 
 ```figure
 mlprod-drift-psi
 ```
 
-## Build It
+## 动手实现（Build It）
 
-The code in `code/main.py` uses only the standard library.
+`code/main.py` 中的代码仅使用 Python 标准库。
 
-### Step 1: Quantile bins and PSI
+### 第 1 步：分位数分箱与 PSI
 
-The bin edges are the reference deciles. `bisect_right` finds the bin of each value.
+分箱边界取参考样本的十分位数，用 `bisect_right` 查找每个数值落入的箱。
 
 ```python
 def quantile_edges(reference: list[float], bins: int = 10) -> list[float]:
@@ -180,9 +180,9 @@ def psi_from_fractions(expected: list[float], actual: list[float], eps: float = 
     return total
 ```
 
-### Step 2: The KS statistic and its p-value
+### 第 2 步：KS 统计量与 p 值
 
-Walk both sorted samples together. At each distinct value, move past every copy of it in both samples, then compare the two cumulative shares. This handles ties correctly.
+同时扫描两个已排序的样本：每遇到一个不同取值，先跨过它在两个样本里的所有重复项，再比较两条累积分布函数之差。这样可以正确处理重复值。
 
 ```python
 def ks_statistic(sample_a: list[float], sample_b: list[float]) -> float:
@@ -200,11 +200,11 @@ def ks_statistic(sample_a: list[float], sample_b: list[float]) -> float:
     return d
 ```
 
-The p-value uses the series for the Kolmogorov distribution, `2 * sum((-1)^(k-1) * exp(-2 k^2 lambda^2))`, with `lambda = sqrt(n * m / (n + m)) * D`.
+p 值采用 Kolmogorov 分布的级数展开 `2 * sum((-1)^(k-1) * exp(-2 k^2 lambda^2))`，其中 `lambda = sqrt(n * m / (n + m)) * D`。
 
-### Step 3: The chi-square test
+### 第 3 步：卡方检验
 
-`chi2_sf` computes the chi-square survival function through the regularized upper incomplete gamma function. It uses a series for small arguments and a continued fraction for large ones. `chi_square_test` builds the two-row table, computes the statistic, and returns the p-value and Cramér's V.
+`chi2_sf` 通过正则化上不完全伽马函数计算卡方生存函数：小自变量用级数展开，大自变量用连分式展开。`chi_square_test` 构造两行列联表、计算卡方统计量，并返回 p 值与 Cramér's V。
 
 ```python
 def chi_square_test(reference_counts: dict[str, int], current_counts: dict[str, int]) -> ChiSquareResult:
@@ -225,13 +225,13 @@ def chi_square_test(reference_counts: dict[str, int], current_counts: dict[str, 
     return ChiSquareResult(statistic, dof, chi2_sf(statistic, dof), math.sqrt(statistic / grand))
 ```
 
-### Step 4: Windows and the drift monitor
+### 第 4 步：滑动窗口与漂移监控器
 
-`SlidingWindow` keeps the last `size` events in a `deque`. `DriftMonitor` computes the reference bins and counts once. Its `check` method returns PSI, `D`, and the KS p-value for each numeric feature, and the chi-square result for each categorical feature.
+`SlidingWindow` 用 `deque` 维护最近 `size` 条事件；`DriftMonitor` 预先算好参考分箱边界与类别计数，其 `check` 方法为每个数值特征返回 PSI、`D` 与 KS p 值，并为每个类别特征返回卡方检验结果。
 
-### Step 5: The alert policy
+### 第 5 步：告警策略
 
-The policy turns each metric set into a level and counts consecutive drift windows per signal:
+告警策略把每个指标集合判定为状态级别，并针对每个信号统计连续处于漂移状态的窗口数：
 
 ```python
 def level(self, metrics: dict[str, float]) -> str:
@@ -244,20 +244,20 @@ def level(self, metrics: dict[str, float]) -> str:
     return "warn" if metrics["p"] < self.alpha else "ok"
 ```
 
-`update` returns `ALERT` on the window that completes the streak, and `resolved` on the first clean window after an alert.
+`update` 在连续窗口数达标时返回 `ALERT`，并在告警触发后首次恢复正常的窗口上返回 `resolved`。
 
-### Step 6: A stream with injected drift
+### 第 6 步：注入漂移的数据流
 
-The stream has 9000 payment events with an `amount`, a `channel`, and a fraud `label`. Four segments define it:
+合成数据流包含 9000 条支付事件，每条记录带有 `amount`、`channel` 以及欺诈 `label`，共分为四段：
 
-| Events | Amount | Channel mix (app, store, web) | Label boundary | Change |
+| 事件区间 | 金额（Amount） | 渠道占比（app, store, web） | 标签分界线 | 变化类型 |
 |---|---|---|---|---|
-| 0 to 2999 | mean 100, sd 20 | 35, 15, 50 percent | 120 | Reference period |
-| 3000 to 4999 | mean 118, sd 24 | 60, 10, 30 percent | 120 | Covariate drift |
-| 5000 to 6499 | mean 100, sd 20 | 35, 15, 50 percent | 120 | Back to normal |
-| 6500 to 8999 | mean 100, sd 20 | 35, 15, 50 percent | 105 | Concept drift |
+| 0 到 2999 | 均值 100，标准差 20 | 35%、15%、50% | 120 | 参考基准期 |
+| 3000 到 4999 | 均值 118，标准差 24 | 60%、10%、30% | 120 | 协变量漂移 |
+| 5000 到 6499 | 均值 100，标准差 20 | 35%、15%、50% | 120 | 恢复正常 |
+| 6500 到 8999 | 均值 100，标准差 20 | 35%、15%、50% | 105 | 概念漂移 |
 
-The model is a threshold on `amount`, fitted on the first 2000 events. Windows hold 500 events and move by 250. Labels arrive 500 events late.
+模型是拟合在前 2000 条事件上的 `amount` 阈值规则。窗口容量为 500 条事件、步长为 250 条，标签延迟 500 条事件才到达。
 
 ```bash
 python3 code/main.py
@@ -277,15 +277,15 @@ npx tsx code/main.ts
  7500  0.022  0.039  6.1e-01  0.778  ok/ok/drift                        ALERT accuracy
 ```
 
-Read the result in three parts:
+按三段来解读这份输出：
 
-- **Covariate drift.** Drift starts at event 3000, and the `amount` alert follows at 3500. Accuracy stays between 0.89 and 0.95, because the label rule did not change.
-- **Recovery.** The inputs return to normal at 5000, and both alerts resolve at 5500.
-- **Concept drift.** Drift starts at 6500, and the input monitors stay quiet because the inputs did not change. Accuracy falls from 0.946 to between 0.76 and 0.79. The accuracy alert comes at 7500, 1000 events after the change, and the label delay accounts for 500 of them.
+- **协变量漂移。** 漂移从第 3000 条开始，`amount` 告警在 3500 时触发；因为标签规则未变，准确率仍稳定在 0.89 到 0.95 之间。
+- **恢复正常。** 第 5000 条起输入分布恢复正常，两条告警都在 5500 时自动解除。
+- **概念漂移。** 第 6500 条起发生概念漂移，由于输入特征本身没有变化，所有输入监控都保持静默；准确率从 0.946 跌落至 0.76–0.79。准确率告警在 7500 时触发，距变化发生晚了 1000 条事件，其中 500 条正是标签延迟造成的。
 
-## Use It
+## 实际应用（Use It）
 
-**scipy.** `scipy.stats` implements both tests. The statistics match the from-scratch code. scipy is not needed to run this lesson.
+**scipy。** `scipy.stats` 实现了上述两项检验，且统计量与我们的手写代码一致。运行本课不需要安装 scipy。
 
 ```python
 from scipy import stats
@@ -298,53 +298,53 @@ chi2 = stats.chi2_contingency(table)
 print(chi2.statistic, chi2.pvalue, chi2.dof)
 ```
 
-We checked `ks_statistic` and `chi_square_test` against scipy 1.18.1 on random samples. The KS statistic, the chi-square statistic, and the chi-square p-value matched to floating-point precision. Over 200 random pairs of samples, the KS p-values differed from scipy's by up to 18 percent of scipy's value. The largest gaps were at very small p-values.
+我们在随机样本上将 `ks_statistic` 和 `chi_square_test` 与 scipy 1.18.1 做了逐项核对：KS 统计量、卡方统计量和卡方 p 值均在浮点精度内完全吻合；在 200 组随机样本对上，KS p 值与 scipy 的差异最多为其值的 18%，最大差异出现在极小的 p 值区域。
 
-The gap comes from the method. Our code uses the limiting Kolmogorov distribution. By default, `ks_2samp` uses an exact method when both samples have at most 10,000 values. Its asymptotic mode uses a finite-sample distribution with the rounded effective sample size. With two categories, `chi2_contingency` applies Yates' continuity correction by default, so the statistics differ there.
+这一差异源于计算方法不同：我们的代码使用了渐近 Kolmogorov 分布；而当两个样本都不超过 10,000 个元素时，`ks_2samp` 默认采用精确计算法，其渐近模式也会使用取整后的有效样本量套用有限样本分布。此外，当类别只有 2 个时，`chi2_contingency` 默认会应用 Yates 连续性校正，因此统计量也会略有不同。
 
-**Monitoring libraries.** Several open-source libraries package these tests with reports and dashboards:
+**开源监控库。** 多款开源工具把这些统计检验连同报告与看板打包在一起：
 
-- **Evidently** picks a drift test per column. For a reference with 1000 rows or fewer, it uses the KS test for numeric columns and the chi-square test for categorical columns. For larger data, it uses the Wasserstein distance and the Jensen-Shannon divergence with a threshold of 0.1. PSI is one of the other methods that you can select.
-- **NannyML** estimates model performance before labels arrive. Its Confidence-based Performance Estimation (CBPE) uses the model's predicted probabilities, which must be well calibrated. The NannyML documentation states that CBPE handles covariate shift but does not cope with concept drift. The demo stream shows why: only labels revealed the concept drift.
-- **TensorFlow Data Validation** compares consecutive spans of data. It uses the L-infinity distance for categorical features and an approximate Jensen-Shannon divergence for numeric features. It also compares training data with serving data, which the feature store lesson covers.
+- **Evidently** 按列自动挑选漂移检验方法：当参考集不超过 1000 行时，数值列用 KS 检验、类别列用卡方检验；更大数据集上则默认使用 Wasserstein 距离与阈值为 0.1 的 Jensen-Shannon 散度，同时也支持选用 PSI。
+- **NannyML** 能在标签到达前预估模型表现。它的基于置信度的性能估计（CBPE）依赖经过良好校准的预测概率；NannyML 文档明确指出 CBPE 适用于协变量偏移，但无法应对概念漂移——正如本课演示所示，只有真实标签能揭露概念漂移。
+- **TensorFlow Data Validation** 用于对比连续阶段的数据切片：类别特征采用 L-无穷距离，数值特征采用近似 Jensen-Shannon 散度；它还支持对比训练数据与线上服务数据，这正是下一课“特征存储”的主题。
 
-The from-scratch code shows what every one of these tools computes. The tools add storage, scheduling, dashboards, and many more tests.
+本课的从零实现揭示了这些工具底层究竟在算什么，而成熟工具在此基础上补齐了存储、定时调度、可视化看板与更多检验方法。
 
-For LLM applications, the [LLM observability lesson](../../../17-infrastructure-and-production/13-llm-observability/docs/en.md) in the infrastructure phase covers tracing and evaluation tools. The ideas in this lesson still apply to the inputs and outputs of those systems.
+对于大语言模型应用，基础设施阶段的[LLM 可观测性课](../../../17-infrastructure-and-production/13-llm-observability/docs/en.md)讲解了链路追踪与评估工具，但本课关于输入输出分布监控的核心思想同样适用。
 
-## Ship It
+## 交付物（Ship It）
 
-This lesson produces `outputs/skill-drift-monitoring.md`. The skill plans the monitors for a new model and triages a drift alert. It asks which layer fired, which kind of drift fits the evidence, and whether the right action is to wait, recalibrate, collect labels, or retrain.
+本课交付物为 `outputs/skill-drift-monitoring.md`。该技能既可用于为新上线模型规划监控体系，也可在漂移告警触发时按步骤分诊：排查是哪一层触发、证据指向哪类漂移，以及应当选择继续观察、重新校准、补采标签还是重新训练。
 
-## Exercises
+## 练习（Exercises）
 
-1. Run the stream with windows of 200 and 2000 events. Record the false warnings before event 3000 and the alert delay.
-2. Set `n_tests=1`, `patience=1`, and `min_cramers_v=0`. Count the alerts in the clean period from 5000 to 6500.
-3. Add a feature whose mean grows by 0.01 per 100 events. Find which signal, PSI or KS, reacts first.
-4. Implement the Jensen-Shannon distance on the same decile bins. Compare it with PSI on every window.
-5. Add a monitor for the model's positive-prediction rate. Explain why it stays quiet during the concept drift.
+1. 分别将窗口大小改为 200 和 2000 条事件重跑数据流，记录第 3000 条之前的误预警次数以及告警触发延迟。
+2. 设置 `n_tests=1`、`patience=1` 与 `min_cramers_v=0`，统计在 5000 到 6500 这段正常区间内产生了多少次告警。
+3. 新增一个均值每 100 条事件增长 0.01 的渐变特征，观察 PSI 和 KS 哪个信号更早报警。
+4. 在相同的十分位数分箱上实现 Jensen-Shannon 距离，并在每个窗口上与 PSI 对比。
+5. 新增一个针对模型正类预测率的监控器，并解释为什么它在概念漂移期间依然保持静默。
 
-## Key Terms
+## 核心术语（Key Terms）
 
-| Term | What people say | What it means |
+| 术语 | 通俗说法 | 准确含义 |
 |------|----------------|----------------------|
-| Data drift | "The data changed" | A change in the distribution of inputs, predictions, or labels compared with a reference window |
-| Covariate drift | "New kinds of users" | `P(x)` changes while `P(y \| x)` stays the same |
-| Prior drift | "More positives than before" | `P(y)` changes while `P(x \| y)` stays the same, also called label shift |
-| Concept drift | "The rules of the game changed" | `P(y \| x)` changes, so the same input now has a different correct answer |
-| Reference window | "The baseline data" | A fixed sample, often the training data, that every current window is compared with |
-| PSI | "The stability score" | A symmetric sum over bins of (current share minus reference share) times the log of their ratio |
-| KS statistic | "The KS test" | The largest gap between two empirical cumulative distribution functions |
-| Cramér's V | "Effect size for categories" | The chi-square statistic scaled to the range 0 to 1 |
-| Label delay | "Ground truth comes later" | The time between a prediction and the arrival of its true outcome |
-| Alert fatigue | "Too many pages" | People ignore alerts because most of them were false alarms |
+| 数据漂移（Data drift） | “数据变了” | 相比参考窗口，输入、预测或标签的分布发生了变化 |
+| 协变量漂移（Covariate drift） | “来了不同类型的新用户” | `P(x)` 发生变化而 `P(y \| x)` 保持不变 |
+| 先验漂移（Prior drift） | “正样本比例比以前高了” | `P(y)` 发生变化而 `P(x \| y)` 保持不变，也称标签偏移（Label shift） |
+| 概念漂移（Concept drift） | “游戏规则变了” | `P(y \| x)` 发生变化，导致相同的输入如今对应不同的正确答案 |
+| 参考窗口（Reference window） | “基准数据” | 固定的对比样本（通常是训练数据），每个当前窗口都与之比较 |
+| PSI | “稳定性分数” | 对称的分布差异指标：各分箱中（当前占比减参考占比）乘以两者比值的自然对数之和 |
+| KS 统计量 | “KS 检验” | 两条经验累积分布函数之间的最大垂直距离 |
+| Cramér's V | “类别特征效应量” | 缩放到 0 至 1 区间的卡方统计量 |
+| 标签延迟（Label delay） | “真实结果晚点才到” | 做出预测与真实业务结果回流之间的时间间隔 |
+| 告警疲劳（Alert fatigue） | “告警刷屏麻木了” | 因绝大多数告警都是误报，导致值班人员开始忽略告警 |
 
-## Further Reading
+## 延伸阅读（Further Reading）
 
-- [Gama et al., A Survey on Concept Drift Adaptation (ACM Computing Surveys, 2014)](https://research.tue.nl/en/publications/a-survey-on-concept-drift-adaptation): real and virtual drift, drift patterns, and adaptation methods
-- [Rabanser, Günnemann, and Lipton, Failing Loudly: An Empirical Study of Methods for Detecting Dataset Shift (NeurIPS 2019)](https://arxiv.org/abs/1810.11953): two-sample tests for shift detection
-- [Lu et al., Learning under Concept Drift: A Review (2020)](https://arxiv.org/abs/2004.05785): drift detection, understanding, and adaptation methods
-- [Yurdakul, Statistical Properties of Population Stability Index (Western Michigan University, 2018)](https://scholarworks.wmich.edu/dissertations/3208/): how PSI behaves with sample size and bin count
-- [scipy.stats.ks_2samp documentation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.ks_2samp.html): exact and asymptotic p-value methods for the two-sample KS test
-- [Evidently, How data drift detection works](https://docs.evidentlyai.com/metrics/explainer_drift): default test selection by column type and data size
-- [NannyML, Performance estimation](https://nannyml.readthedocs.io/en/stable/how_it_works/performance_estimation.html): CBPE and its assumptions
+- [Gama 等，A Survey on Concept Drift Adaptation (ACM Computing Surveys, 2014)](https://research.tue.nl/en/publications/a-survey-on-concept-drift-adaptation)：真实漂移与虚拟漂移、漂移形态及适应方法综述
+- [Rabanser、Günnemann 与 Lipton，Failing Loudly: An Empirical Study of Methods for Detecting Dataset Shift (NeurIPS 2019)](https://arxiv.org/abs/1810.11953)：数据集偏移检测的双样本检验实证研究
+- [Lu 等，Learning under Concept Drift: A Review (2020)](https://arxiv.org/abs/2004.05785)：概念漂移的检测、理解与自适应方法综述
+- [Yurdakul，Statistical Properties of Population Stability Index (Western Michigan University, 2018)](https://scholarworks.wmich.edu/dissertations/3208/)：PSI 随样本量与分箱数量变化的统计性质
+- [scipy.stats.ks_2samp 文档](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.ks_2samp.html)：双样本 KS 检验的精确法与渐近 p 值计算说明
+- [Evidently：数据漂移检测原理](https://docs.evidentlyai.com/metrics/explainer_drift)：按列类型与数据规模自动选择默认检验方法的规则
+- [NannyML：性能预估](https://nannyml.readthedocs.io/en/stable/how_it_works/performance_estimation.html)：CBPE 算法原理及其适用前提

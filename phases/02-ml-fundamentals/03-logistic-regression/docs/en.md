@@ -3,7 +3,7 @@
 > 逻辑回归将直线弯成 S 形曲线，用概率回答是非问题。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, Julia, Rust
 **Prerequisites:** 阶段 2 第 1–2 课（什么是机器学习、线性回归）
 **Time:** ~90 分钟
 
@@ -18,7 +18,7 @@
 
 你想根据肿瘤大小预测其为恶性还是良性。尝试线性回归后，它输出 0.3、1.7 或 -0.5。它们是什么意思？1.7 表示“非常恶性”吗？-0.5 表示“非常良性”吗？线性回归输出无界数值，而分类需要 0 到 1 之间的有界概率，以及明确的是非决策。
 
-逻辑回归解决了这个问题。它将相同的线性组合（wx + b）输入 Sigmoid 函数，将任意数压缩到 (0, 1) 范围。输出是概率，设置阈值（Threshold，通常为 0.5）后即可决策。
+逻辑回归解决了这个问题。它将相同的线性组合（$wx + b$）输入 Sigmoid 函数，将任意数压缩到 (0, 1) 范围。输出是概率，设置阈值（Threshold，通常为 0.5）后即可决策。
 
 这是实践中使用最广泛的算法之一。尽管名字中有“回归”，逻辑回归是分类算法，而非回归算法。名称来自它使用的逻辑函数（Logistic Function），也称 Sigmoid 函数。
 
@@ -44,22 +44,22 @@ actual: 0   0   0   0   1   1   1   1   1   1
 
 Sigmoid 函数正好实现这一点：
 
-```
-sigmoid(z) = 1 / (1 + e^(-z))
+```math
+\sigma(z) = \frac{1}{1 + e^{-z}}
 ```
 
 性质如下：
-- z 为很大的正数时，sigmoid(z) 趋近于 1
-- z 为绝对值很大的负数时，sigmoid(z) 趋近于 0
-- z = 0 时，sigmoid(z) = 0.5
+- $z$ 为很大的正数时，$\sigma(z)$ 趋近于 1
+- $z$ 为绝对值很大的负数时，$\sigma(z)$ 趋近于 0
+- $z = 0$ 时，$\sigma(z) = 0.5$
 - 输出始终位于 0 和 1 之间
 - 函数光滑且处处可微
 
-其导数形式很方便：sigmoid'(z) = sigmoid(z) * (1 - sigmoid(z))。这使梯度计算很高效。
+其导数形式很方便：$\sigma'(z) = \sigma(z) (1 - \sigma(z))$。这使梯度计算很高效。
 
 ### 逻辑回归 = 线性模型 + Sigmoid（Logistic Regression = Linear Model + Sigmoid）
 
-模型计算 z = wx + b（与线性回归相同），然后应用 Sigmoid：
+模型计算 $z = wx + b$（与线性回归相同），然后应用 Sigmoid：
 
 ```mermaid
 flowchart LR
@@ -70,34 +70,36 @@ flowchart LR
     D -->|否| N[预测 0]
 ```
 
-输出 p 解释为 P(y=1 | x)，即输入属于类别 1 的概率。决策边界位于 wx + b = 0 处，此时 Sigmoid 的输出恰好为 0.5。
+输出 $p$ 解释为 $P(y=1 \mid x)$，即输入属于类别 1 的概率。决策边界位于 $wx + b = 0$ 处，此时 Sigmoid 的输出恰好为 0.5。
 
 ### 二元交叉熵损失（Binary Cross-Entropy Loss）
 
 逻辑回归不能使用均方误差（Mean Squared Error，MSE）。MSE 与 Sigmoid 结合会产生含有许多局部最小值的非凸代价曲面。应使用二元交叉熵（Binary Cross-entropy），也称对数损失（Log Loss）：
 
-```
-Loss = -(1/n) * sum(y * log(p) + (1-y) * log(1-p))
+```math
+\text{Loss} = -\frac{1}{n} \sum \left( y \log(p) + (1-y) \log(1-p) \right)
 ```
 
 为什么有效：
-- y=1 且 p 接近 1 时：log(1) = 0，因此损失接近 0（预测正确，代价低）
-- y=1 且 p 接近 0 时：log(0) 趋向负无穷，因此损失极大（预测错误，代价高）
-- y=0 且 p 接近 0 时：log(1) = 0，因此损失接近 0（预测正确，代价低）
-- y=0 且 p 接近 1 时：log(0) 趋向负无穷，因此损失极大（预测错误，代价高）
+- $y=1$ 且 $p$ 接近 1 时：$\log(1) = 0$，因此损失接近 0（预测正确，代价低）
+- $y=1$ 且 $p$ 接近 0 时：$\log(0)$ 趋向负无穷，因此损失极大（预测错误，代价高）
+- $y=0$ 且 $p$ 接近 0 时：$\log(1) = 0$，因此损失接近 0（预测正确，代价低）
+- $y=0$ 且 $p$ 接近 1 时：$\log(0)$ 趋向负无穷，因此损失极大（预测错误，代价高）
 
-对于逻辑回归，这个损失函数是凸的，保证存在单一全局最小值。
+对于逻辑回归，这个损失函数是凸的，因此每个局部最小值都是全局最小值，梯度下降不会陷入劣质局部极小值。在完全线性可分的数据上，随着权重增大，损失会持续下降，因而不存在有限最小值；L2 正则化可以解决这个问题，使最小值唯一。
 
 ### 逻辑回归的梯度下降（Gradient Descent for Logistic Regression）
 
 二元交叉熵与 Sigmoid 结合后的梯度形式简洁：
 
-```
-dL/dw = (1/n) * sum((p - y) * x)
-dL/db = (1/n) * sum(p - y)
+```math
+\begin{aligned}
+\frac{\partial L}{\partial w} &= \frac{1}{n} \sum (p - y) \, x \\
+\frac{\partial L}{\partial b} &= \frac{1}{n} \sum (p - y)
+\end{aligned}
 ```
 
-它们看起来与线性回归的梯度相同。区别是 p = sigmoid(wx + b)，而不是 p = wx + b。Sigmoid 引入了非线性，但梯度更新规则保持不变。
+它们看起来与线性回归的梯度相同。区别是 $p = \sigma(wx + b)$，而不是 $p = wx + b$。Sigmoid 引入了非线性，但梯度更新规则保持不变。
 
 ```mermaid
 flowchart TD
@@ -114,29 +116,29 @@ flowchart TD
 
 对于二维输入（两个特征），决策边界是满足下式的直线：
 
-```
-w1*x1 + w2*x2 + b = 0
+```math
+w_1 x_1 + w_2 x_2 + b = 0
 ```
 
 一侧的点被分类为 1，另一侧为 0。逻辑回归总是产生线性决策边界。如果需要曲线边界，应添加多项式特征或使用非线性模型。
 
 ### 用 Softmax 进行多分类（Multi-Class Classification with Softmax）
 
-二元逻辑回归处理两个类别。对于 k 个类别，使用 Softmax 函数：
+二元逻辑回归处理两个类别。对于 $k$ 个类别，使用 Softmax 函数：
 
-```
-softmax(z_i) = e^(z_i) / sum(e^(z_j) for all j)
+```math
+\text{softmax}(z_i) = \frac{e^{z_i}}{\sum_j e^{z_j}}
 ```
 
-每个类别都有自己的权重向量。模型计算各类别的分数 z_i，再由 Softmax 将分数转换为总和为 1 的概率。概率最高的类别就是预测类别。
+每个类别都有自己的权重向量。模型计算各类别的分数 $z_i$，再由 Softmax 将分数转换为总和为 1 的概率。概率最高的类别就是预测类别。
 
 损失函数变为类别交叉熵（Categorical Cross-entropy）：
 
-```
-Loss = -(1/n) * sum(sum(y_k * log(p_k)))
+```math
+\text{Loss} = -\frac{1}{n} \sum \sum_k y_k \log(p_k)
 ```
 
-其中，真实类别对应的 y_k 为 1，其他类别为 0，这就是独热编码（One-hot Encoding）。
+其中，真实类别对应的 $y_k$ 为 1，其他类别为 0，这就是独热编码（One-hot Encoding）。
 
 ### 评估指标（Evaluation Metrics）
 
@@ -150,18 +152,18 @@ Loss = -(1/n) * sum(sum(y_k * log(p_k)))
 | 实际为负 | 假阳性（False Positive，FP） | 真阴性（True Negative，TN） |
 
 **精确率（Precision）**：所有预测正例中，有多少实际为正？
-```
-Precision = TP / (TP + FP)
+```math
+\text{Precision} = \frac{TP}{TP + FP}
 ```
 
 **召回率（Recall）**，也称灵敏度（Sensitivity）：所有实际正例中，我们找到了多少？
-```
-Recall = TP / (TP + FN)
+```math
+\text{Recall} = \frac{TP}{TP + FN}
 ```
 
 **F1 分数（F1 Score）**：精确率与召回率的调和平均数，用来平衡两个指标。
-```
-F1 = 2 * (Precision * Recall) / (Precision + Recall)
+```math
+F_1 = 2 \cdot \frac{\text{Precision} \cdot \text{Recall}}{\text{Precision} + \text{Recall}}
 ```
 
 如何确定优先级：
@@ -501,10 +503,11 @@ print(f"\nClassification Report:\n{classification_report(y_te, y_pred)}")
 
 本课产出：
 - `code/logistic_regression.py`：从零实现的逻辑回归及评估指标
+- `code/main.rs`：仅使用标准库的同等功能 Rust 实现，可使用 `rustc --edition 2021 code/main.rs && ./main` 运行
 
 ## 练习（Exercises）
 
-1. 生成一个非线性可分数据集（如两个同心圆）。训练逻辑回归并观察其失败，然后添加多项式特征（x1^2, x2^2, x1*x2）再次训练，展示准确率的提升。
+1. 生成一个非线性可分数据集（如两个同心圆）。训练逻辑回归并观察其失败，然后添加多项式特征（$x_1^2, x_2^2, x_1 x_2$）再次训练，展示准确率的提升。
 2. 为三分类 Softmax 模型实现多分类混淆矩阵，计算每个类别的精确率和召回率。哪个类别最难分类？
 3. 从零构建受试者工作特征曲线（Receiver Operating Characteristic，ROC）。在 0 到 1 之间取 100 个阈值，计算真阳性率与假阳性率，并用梯形法则计算曲线下面积（Area Under the Curve，AUC）。
 
@@ -513,14 +516,14 @@ print(f"\nClassification Report:\n{classification_report(y_te, y_pred)}")
 | 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
 | 逻辑回归（Logistic Regression） | “用于分类的回归” | 在线性模型后接 Sigmoid 函数，输出类别概率 |
-| Sigmoid 函数（Sigmoid Function） | “S 形曲线” | 将任意实数映射到 (0, 1) 范围的函数 1/(1+e^(-z)) |
-| 二元交叉熵（Binary Cross-entropy） | “对数损失” | 损失函数 -[y*log(p) + (1-y)*log(1-p)]，对置信度高但错误的预测施加重罚 |
+| Sigmoid 函数（Sigmoid Function） | “S 形曲线” | 将任意实数映射到 (0, 1) 范围的函数 $1/(1+e^{-z})$ |
+| 二元交叉熵（Binary Cross-entropy） | “对数损失” | 损失函数 $-[y \log(p) + (1-y) \log(1-p)]$，对置信度高但错误的预测施加重罚 |
 | 决策边界（Decision Boundary） | “分界线” | 模型输出概率等于 0.5 的曲面，将预测类别分开 |
 | Softmax | “多分类的 Sigmoid” | 将分数向量转换为总和为 1 的概率的函数 |
-| 精确率（Precision） | “选中的有多少相关” | TP / (TP + FP)，预测正例中实际为正的比例 |
-| 召回率（Recall） | “相关的有多少被选中” | TP / (TP + FN)，实际正例中被模型正确识别的比例 |
-| F1 分数（F1 Score） | “平衡的准确率” | 精确率与召回率的调和平均数：2*P*R / (P+R) |
+| 精确率（Precision） | “选中的有多少相关” | $TP / (TP + FP)$，预测正例中实际为正的比例 |
+| 召回率（Recall） | “相关的有多少被选中” | $TP / (TP + FN)$，实际正例中被模型正确识别的比例 |
+| F1 分数（F1 Score） | “平衡的准确率” | 精确率与召回率的调和平均数：$2PR / (P+R)$ |
 | 混淆矩阵（Confusion Matrix） | “错误明细” | 展示各类别对的 TP、TN、FP、FN 计数的表格 |
 | 阈值（Threshold） | “分界值” | 模型在概率超过该值时预测类别 1，默认 0.5，可调整 |
-| 独热编码（One-hot Encoding） | “用二进制列表示类别” | 用一个除第 k 位为 1 外其余均为零的向量表示类别 k |
-| 类别交叉熵（Categorical Cross-entropy） | “多分类对数损失” | 使用独热编码标签，将二元交叉熵扩展到 k 个类别 |
+| 独热编码（One-hot Encoding） | “用二进制列表示类别” | 用一个除第 $k$ 位为 1 外其余均为零的向量表示类别 $k$ |
+| 类别交叉熵（Categorical Cross-entropy） | “多分类对数损失” | 使用独热编码标签，将二元交叉熵扩展到 $k$ 个类别 |

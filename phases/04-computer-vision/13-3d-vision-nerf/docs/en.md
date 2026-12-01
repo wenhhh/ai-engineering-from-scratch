@@ -26,7 +26,7 @@
 
 ### 点云（Point clouds）
 
-点云是 R^3 中 N 个点构成的无序集合，每点还可附带特征，例如颜色、强度、法向量。
+点云是 $\mathbb{R}^3$ 中 $N$ 个点构成的无序集合，每点还可附带特征，例如颜色、强度、法向量。
 
 ```
 cloud = [
@@ -44,8 +44,8 @@ cloud = [
 
 PointNet（Qi 等，2017）用一个思路解决了两者：对每个点应用共享的多层感知机（Multilayer Perceptron，MLP），再用对称函数（最大池化）聚合。结果是一个与顺序无关的固定大小向量。
 
-```
-f(P) = max_{p in P} MLP(p)
+```math
+f(P) = \max_{p \in P} \mathop{\mathrm{MLP}}(p)
 ```
 
 这就是 PointNet 的全部核心。更深的变体，例如 PointNet++、Point Transformer，增加了分层采样和局部聚合，但对称函数技巧保持不变。
@@ -89,22 +89,23 @@ NeRF MLP:  (x, y, z, theta, phi) -> (sigma, r, g, b)
 
 直接输入 `(x, y, z)` 的普通 MLP 无法表示高频细节，因为 MLP 在频谱上偏向低频。NeRF 在输入 MLP 前，将每个坐标编码为傅里叶特征（Fourier Feature）向量来解决这个问题：
 
-```
-gamma(p) = (sin(2^0 pi p), cos(2^0 pi p), sin(2^1 pi p), cos(2^1 pi p), ...)
+```math
+\gamma(p) = \left(\sin(2^0 \pi p), \cos(2^0 \pi p), \sin(2^1 \pi p), \cos(2^1 \pi p), \ldots\right)
 ```
 
-最多使用 L=10 个频率层级。这与 Transformer 处理位置的技巧相同，也会再次出现在扩散模型的时间条件中（第 10 课）。缺少它，NeRF 的结果就会模糊。
+最多使用 $L=10$ 个频率层级。这与 Transformer 处理位置的技巧相同，也会再次出现在扩散模型的时间条件中（第 10 课）。缺少它，NeRF 的结果就会模糊。
 
 ### 体渲染（Volumetric rendering）
 
+```math
+\begin{aligned}
+C(r) &= \sum_i T_i \left(1 - \exp(-\sigma_i \delta_i)\right) c_i \\[4pt]
+T_i &= \exp\left(-\sum_{j<i} \sigma_j \delta_j\right) \\
+\delta_i &= t_{i+1} - t_i
+\end{aligned}
 ```
-C(r) = sum_i T_i * (1 - exp(-sigma_i * delta_i)) * c_i
 
-T_i  = exp(- sum_{j<i} sigma_j * delta_j)
-delta_i = t_{i+1} - t_i
-```
-
-`T_i` 是透射率（Transmittance），表示有多少光到达点 i。`(1 - exp(-sigma_i * delta_i))` 是点 i 的不透明度。`c_i` 是颜色。最终像素是沿光线的加权和。
+`T_i` 是透射率（Transmittance），表示有多少光到达点 $i$。`(1 - exp(-sigma_i * delta_i))` 是点 $i$ 的不透明度。`c_i` 是颜色。最终像素是沿光线的加权和。
 
 ### NeRF 的后继方法（What replaced NeRFs）
 

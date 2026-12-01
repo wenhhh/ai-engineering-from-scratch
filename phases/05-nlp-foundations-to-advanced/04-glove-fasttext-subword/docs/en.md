@@ -3,7 +3,7 @@
 > Word2Vec 为每个词训练一个嵌入；GloVe 分解共现矩阵；FastText 嵌入词的组成片段；BPE 则连接到 Transformer。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 5 · 03（从零实现 Word2Vec，Word2Vec from Scratch）
 **Time:** ~45 分钟
 
@@ -25,7 +25,7 @@ Word2Vec 留下了两个未解决的问题。
 
 **FastText。** 一个词是其字符 n 元组与整个词自身之和。`where` 变为 `<wh, whe, her, ere, re>, <where>`。词向量是这些组成向量之和，按 Word2Vec 的方式训练。好处是未见过的词（`whereupon`）也能由已知 n 元组组合出来。
 
-**字节对编码（Byte-Pair Encoding，BPE）。** 从单个字节或字符构成的词表开始，统计语料库中的每一对相邻单元，将最高频的一对合并为新词元，重复 `k` 轮。结果是包含 `k + 256` 个词元的词表：高频序列（`ing`、`tion`、`the`）成为单个词元，稀有词拆成已知片段。每个句子都能被分词。
+**字节对编码（Byte-Pair Encoding，BPE）。** 从单个字节或字符构成的词表开始，统计语料库中的每一对相邻单元，将最高频的一对合并为新词元，重复 `k` 轮。结果是包含基础符号加上 `k` 次合并（从字节开始时为 `k + 256` 个词元）的词表：高频序列（`ing`、`tion`、`the`）成为单个词元，稀有词拆成已知片段。每个句子都能被分词。
 
 ```figure
 n5-subword-merge

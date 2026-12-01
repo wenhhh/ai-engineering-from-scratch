@@ -81,11 +81,11 @@ flowchart TB
     Fold5 --> R
 ```
 
-1. 将数据分成 K 个等大的折
-2. 对每一折，用其他 K-1 折训练，在这一折上验证
-3. 对 K 个验证分数取平均
+1. 将数据分成 $K$ 个等大的折
+2. 对每一折，用其他 $K-1$ 折训练，在这一折上验证
+3. 对 $K$ 个验证分数取平均
 
-K=5 或 K=10 是标准选择。每个数据点恰好用于验证一次。平均分数比任何一次划分都更稳定。
+$K=5$ 或 $K=10$ 是标准选择。每个数据点恰好用于验证一次。平均分数比任何一次划分都更稳定。
 
 **分层 K 折（Stratified K-fold）**：在各折中保留类别分布。如果数据集中 A 类占 70%、B 类占 30%，每折比例也大致相同。这对不平衡数据很重要，因为随机划分可能把所有少数类样本放到同一折。
 
@@ -100,18 +100,18 @@ K=5 或 K=10 是标准选择。每个数据点恰好用于验证一次。平均�
 
 其他指标都可由该矩阵推导：
 
-- **准确率（Accuracy）** = (TP + TN) / (TP + TN + FP + FN)。正确预测的比例，类别不平衡时会误导。
-- **精确率（Precision）** = TP / (TP + FP)。预测为正的对象中有多少确实为正？适用于假阳性代价高的情况，如垃圾邮件过滤器将正常邮件判为垃圾邮件。
-- **召回率（Recall，灵敏度 Sensitivity）** = TP / (TP + FN)。实际正例中找到了多少？适用于假阴性代价高的情况，如癌症筛查漏掉肿瘤。
-- **F1 分数（F1 Score）** = 2 * precision * recall / (precision + recall)。精确率和召回率的调和平均数，二者没有明确优先级时用于平衡。
+- **准确率（Accuracy）** = $(TP + TN) / (TP + TN + FP + FN)$。正确预测的比例，类别不平衡时会误导。
+- **精确率（Precision）** = $TP / (TP + FP)$。预测为正的对象中有多少确实为正？适用于假阳性代价高的情况，如垃圾邮件过滤器将正常邮件判为垃圾邮件。
+- **召回率（Recall，灵敏度 Sensitivity）** = $TP / (TP + FN)$。实际正例中找到了多少？适用于假阴性代价高的情况，如癌症筛查漏掉肿瘤。
+- **F1 分数（F1 Score）** = $2 \cdot \text{precision} \cdot \text{recall} / (\text{precision} + \text{recall})$。精确率和召回率的调和平均数，二者没有明确优先级时用于平衡。
 - **受试者工作特征曲线下面积（Area Under the Receiver Operating Characteristic Curve，AUC-ROC）**：绘制各分类阈值下真阳性率相对于假阳性率的曲线。AUC = 0.5 表示随机猜测，AUC = 1.0 表示完美分离。它与阈值无关，衡量模型将正例排在负例之前的能力，不受所选截断值影响。
 
 ### 回归指标（Regression Metrics）
 
-- **均方误差（Mean Squared Error，MSE）** = mean((y_true - y_pred)^2)。按平方惩罚大误差，对异常值敏感。
-- **均方根误差（Root Mean Squared Error，RMSE）** = sqrt(MSE)。与目标变量单位相同，比 MSE 更易解释。
-- **平均绝对误差（Mean Absolute Error，MAE）** = mean(|y_true - y_pred|)。线性对待所有误差，比 MSE 更能抵抗异常值。
-- **决定系数（R-squared）** = 1 - SS_res / SS_tot，其中 SS_res = sum((y_true - y_pred)^2)，SS_tot = sum((y_true - y_mean)^2)。表示模型解释的方差比例。R^2 = 1.0 为完美，R^2 = 0.0 表示不优于始终预测均值；若比均值还差，R^2 可以为负。
+- **均方误差（Mean Squared Error，MSE）** = $\text{mean}((y_{\text{true}} - y_{\text{pred}})^2)$。按平方惩罚大误差，对异常值敏感。
+- **均方根误差（Root Mean Squared Error，RMSE）** = $\sqrt{\text{MSE}}$。与目标变量单位相同，比 MSE 更易解释。
+- **平均绝对误差（Mean Absolute Error，MAE）** = $\text{mean}(\lvert y_{\text{true}} - y_{\text{pred}} \rvert)$。线性对待所有误差，比 MSE 更能抵抗异常值。
+- **决定系数（R-squared）** = $1 - SS_{\text{res}} / SS_{\text{tot}}$，其中 $SS_{\text{res}} = \sum (y_{\text{true}} - y_{\text{pred}})^2$，$SS_{\text{tot}} = \sum (y_{\text{true}} - y_{\text{mean}})^2$。表示模型解释的方差比例。$R^2 = 1.0$ 为完美，$R^2 = 0.0$ 表示不优于始终预测均值；若比均值还差，$R^2$ 可以为负。
 
 ### 学习曲线（Learning Curves）
 
@@ -664,10 +664,10 @@ scores = cross_val_score(model, X, y, cv=StratifiedKFold(5), scoring="f1")
 |------|----------------|----------------------|
 | 过拟合（Overfitting） | “记住训练数据” | 模型捕捉训练数据中的噪声，在训练数据上好，在未见数据上差 |
 | 交叉验证（Cross-validation） | “在不同子集上测试” | 系统轮换用于验证的数据部分，对所有轮换结果取平均 |
-| 精确率（Precision） | “预测正例中有多少正确” | TP / (TP + FP)：预测正例中实际为正的比例 |
-| 召回率（Recall） | “找到了多少实际正例” | TP / (TP + FN)：实际正例中被正确识别的比例 |
+| 精确率（Precision） | “预测正例中有多少正确” | $TP / (TP + FP)$：预测正例中实际为正的比例 |
+| 召回率（Recall） | “找到了多少实际正例” | $TP / (TP + FN)$：实际正例中被正确识别的比例 |
 | AUC-ROC | “模型区分类别的能力” | 所有阈值下真阳性率对假阳性率曲线的面积，从 0.5（随机）到 1.0（完美） |
-| 决定系数（R-squared） | “解释了多少方差” | 1 - (sum of squared residuals / total sum of squares)：模型捕捉的目标方差比例 |
+| 决定系数（R-squared） | “解释了多少方差” | $1 - (\text{sum of squared residuals} / \text{total sum of squares})$：模型捕捉的目标方差比例 |
 | 数据泄漏（Data Leakage） | “模型作弊了” | 训练时使用预测时不可获得的信息，导致评估乐观 |
 | 学习曲线（Learning Curve） | “数据增多时性能如何变化” | 训练、验证分数相对于训练集大小的图，揭示欠拟合或过拟合 |
 | 分层划分（Stratified Split） | “保持类别比例平衡” | 划分数据，使每个子集的各类别比例与完整数据集相同 |

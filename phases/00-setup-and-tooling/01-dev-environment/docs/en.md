@@ -220,3 +220,11 @@ Next: python3 phases/01-math-foundations/01-linear-algebra-intuition/code/vector
 1. 运行验证脚本并修复所有失败项
 2. 为本课程创建 Python 虚拟环境并安装 PyTorch
 3. 用四种语言分别编写“hello world”程序，并逐一运行
+
+### 提示（Hints）
+
+**练习 1。** 从仓库根目录运行 `python3 phases/00-setup-and-tooling/01-dev-environment/code/verify.py --route beginner`，先修复第一行失败的检查，再去处理下一行。当你重新运行脚本且所有必检项全部通过时，检查即告完成。
+
+**练习 2。** 在仓库根目录用 `uv venv` 创建虚拟环境，激活它，再按照第 6 步中对应你硬件的命令安装 PyTorch。在环境内运行 `python -c "import torch; print(torch.__version__)"`；若打印出版本号，说明安装成功。
+
+**练习 3。** 使用“概念（The Concept）”技术栈里的四个运行时：Python、基于 Node.js 的 TypeScript、Rust 和 Julia。各自写一个小文件并分别用 `python3`、`npx tsx`（Node.js 无法直接运行 `.ts` 文件）、`cargo run` 或 `rustc` 以及 `julia` 执行。每次运行都必须打印出你的消息并以退出码 0 结束。

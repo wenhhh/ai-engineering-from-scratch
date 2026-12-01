@@ -26,35 +26,32 @@ GAN 一次生成：输入噪声，输出图像，只需一次前向传播。它�
 
 ### 前向过程（The forward process）
 
-取图像 `x_0`，加入少量高斯噪声得到 `x_1`，再加一点得到 `x_2`。持续 T 步，直到 `x_T` 几乎无法与纯高斯噪声区分。
+取图像 `x_0`，加入少量高斯噪声得到 `x_1`，再加一点得到 `x_2`。持续 $T$ 步，直到 `x_T` 几乎无法与纯高斯噪声区分。
 
-```
-q(x_t | x_{t-1}) = N(x_t; sqrt(1 - beta_t) * x_{t-1},  beta_t * I)
+```math
+q(x_t \mid x_{t-1}) = \mathcal{N}\left(x_t; \sqrt{1 - \beta_t} \, x_{t-1}, \; \beta_t I\right)
 ```
 
-`beta_t` 是一组较小方差的调度，通常在 T=1000 步内从 0.0001 线性增加到 0.02。每一步略微缩短信号，并注入新噪声。
+`beta_t` 是一组较小方差的调度，通常在 $T=1000$ 步内从 0.0001 线性增加到 0.02。每一步略微缩短信号，并注入新噪声。
 
 ### 闭式跳转（The closed-form jump）
 
 逐步加噪形成马尔可夫链（Markov chain），但数学上可以合并：只需一步就能直接从 `x_0` 采样 `x_t`。
 
-```
-定义 alpha_t = 1 - beta_t
-定义 alpha_bar_t = prod_{s=1..t} alpha_s
-
-则：
-  q(x_t | x_0) = N(x_t; sqrt(alpha_bar_t) * x_0,  (1 - alpha_bar_t) * I)
-
-等价地：
-  x_t = sqrt(alpha_bar_t) * x_0 + sqrt(1 - alpha_bar_t) * epsilon
-  其中 epsilon ~ N(0, I)
+```math
+\begin{aligned}
+&\text{Define } \alpha_t = 1 - \beta_t \\
+&\text{Define } \bar{\alpha}_t = \prod_{s=1}^{t} \alpha_s \\[6pt]
+&\text{Then: } q(x_t \mid x_0) = \mathcal{N}\left(x_t; \sqrt{\bar{\alpha}_t} \, x_0, \; (1 - \bar{\alpha}_t) I\right) \\[6pt]
+&\text{Equivalently: } x_t = \sqrt{\bar{\alpha}_t} \, x_0 + \sqrt{1 - \bar{\alpha}_t} \, \epsilon \quad \text{where } \epsilon \sim \mathcal{N}(0, I)
+\end{aligned}
 ```
 
 这个方程正是扩散能实际使用的原因。训练时随机选择 `t`，直接从 `x_0` 采样 `x_t`，一步完成训练，无需模拟整条马尔可夫链。
 
 ### 反向过程（The reverse process）
 
-前向过程固定，神经网络学习的是反向过程 `p(x_{t-1} | x_t)`。扩散模型不直接预测 `x_{t-1}`，而预测第 t 步加入的噪声 `epsilon`，再通过数学公式由它推导 `x_{t-1}`。
+前向过程固定，神经网络学习的是反向过程 `p(x_{t-1} | x_t)`。扩散模型不直接预测 `x_{t-1}`，而预测第 $t$ 步加入的噪声 `epsilon`，再通过数学公式由它推导 `x_{t-1}`。
 
 ```mermaid
 flowchart LR
@@ -79,7 +76,7 @@ flowchart LR
 每个训练步骤：
 
 1. 采样真实图像 `x_0`。
-2. 从 [1, T] 均匀采样时间步 `t`。
+2. 从 $[1, T]$ 均匀采样时间步 `t`。
 3. 采样噪声 `epsilon ~ N(0, I)`。
 4. 计算 `x_t = sqrt(alpha_bar_t) * x_0 + sqrt(1 - alpha_bar_t) * epsilon`。
 5. 用网络预测 `epsilon_theta(x_t, t)`。
@@ -103,7 +100,7 @@ return x_0
 
 ### 为什么是 1000 步（Why 1000 steps）
 
-前向噪声调度让每步加入的噪声恰好足够少，使反向步骤近似高斯。步数太少，反向步骤远离高斯，网络难以建模；步数太多，采样昂贵且收益递减。T=1000 配线性调度是 DDPM 默认设置。
+前向噪声调度让每步加入的噪声恰好足够少，使反向步骤近似高斯。步数太少，反向步骤远离高斯，网络难以建模；步数太多，采样昂贵且收益递减。$T=1000$ 配线性调度是 DDPM 默认设置。
 
 ### DDIM：采样加速 20 倍（DDIM: 20x faster sampling）
 
@@ -263,7 +260,7 @@ def sample_ddim(model, schedule, shape, steps=50, T=1000, device="cpu", eta=0.0)
     x = torch.randn(shape, device=device)
     alphas_cumprod = schedule["alphas_cumprod"].to(device)
 
-    ts = torch.linspace(T - 1, 0, steps + 1).long()
+    ts = torch.linspace(T - 1, -1, steps + 1).round().long()
     for i in range(steps):
         t = ts[i]
         t_prev = ts[i + 1]
@@ -279,7 +276,7 @@ def sample_ddim(model, schedule, shape, steps=50, T=1000, device="cpu", eta=0.0)
     return x
 ```
 
-`eta=0` 完全确定，相同噪声输入始终产生相同输出。`eta=1` 则恢复 DDPM。
+调度在 `t_prev = -1` 处结束，因此最后一步使用 `a_prev = 1.0`，返回不残留噪声的干净 `x0_pred`。`eta=0` 完全确定，相同噪声输入始终产生相同输出。当调度访问每个时间步（`steps=T`）时，`eta=1` 恢复 DDPM。
 
 ## 实际应用（Use It）
 
@@ -313,14 +310,14 @@ scheduler = DDPMScheduler(num_train_timesteps=1000)
 
 | 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| 前向过程（Forward process） | “逐步加噪” | 在 T 步内将图像破坏成高斯噪声的固定马尔可夫链 |
+| 前向过程（Forward process） | “逐步加噪” | 在 $T$ 步内将图像破坏成高斯噪声的固定马尔可夫链 |
 | 反向过程（Reverse process） | “逐步去噪” | 从噪声逐步回到图像的学习分布 |
-| 噪声预测（Epsilon prediction） | “预测噪声” | 训练目标：`epsilon_theta(x_t, t)` 预测第 t 步加入的噪声 |
-| Beta 调度（Beta schedule） | “噪声量” | T 个小方差组成的序列，定义每步加入多少噪声 |
-| alpha_bar_t | “累计保留因子” | 到时间 t 为止 (1 - beta_s) 的乘积，t 越大，剩余信号越少 |
-| DDPM 采样器（DDPM sampler） | “祖先采样、随机” | 从条件高斯分布采样每个 x_{t-1}，共 1000 步 |
+| 噪声预测（Epsilon prediction） | “预测噪声” | 训练目标：`epsilon_theta(x_t, t)` 预测第 $t$ 步加入的噪声 |
+| Beta 调度（Beta schedule） | “噪声量” | $T$ 个小方差组成的序列，定义每步加入多少噪声 |
+| $\bar{\alpha}_t$ | “累计保留因子” | 到时间 $t$ 为止 $(1 - \beta_s)$ 的乘积，$t$ 越大，剩余信号越少 |
+| DDPM 采样器（DDPM sampler） | “祖先采样、随机” | 从条件高斯分布采样每个 $x_{t-1}$，共 1000 步 |
 | DDIM 采样器（DDIM sampler） | “确定、快速” | 将采样改写为确定性常微分方程（ODE），20–100 步即可获得相近质量 |
-| 时间条件（Time conditioning） | “告诉模型哪个 t” | 将 t 的正弦嵌入注入 U-Net，让它知道噪声水平 |
+| 时间条件（Time conditioning） | “告诉模型哪个 t” | 将 $t$ 的正弦嵌入注入 U-Net，让它知道噪声水平 |
 
 ## 延伸阅读（Further Reading）
 

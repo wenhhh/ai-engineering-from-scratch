@@ -375,6 +375,16 @@ docker logs -f <container_id>
 3. 将 `flask` 加入 Dockerfile，重新构建，在端口 5000 运行一个简单的 API 服务器。使用 `-p 5000:5000` 映射端口
 4. 使用 `docker images` 查看镜像大小。尝试将基础镜像从 `devel` 换成 `runtime`，比较大小
 
+### 提示（Hints）
+
+**练习 1。** 使用本课中的命令 `docker build -t ai-dev -f phases/00-setup-and-tooling/07-docker-for-ai/code/Dockerfile .` 构建镜像，然后在 `docker run --rm ai-dev` 内运行导入检查。在 Mac 上按本课说明去掉 `--gpus all`。容器必须打印出以 `2.6.0` 开头的版本号。
+
+**练习 2。** 在 `code/` 目录运行 `docker compose up -d`，再用 `docker compose exec ai-dev bash` 进入 `ai-dev` 服务终端。在容器内运行 `curl http://qdrant:6333/collections`；如果返回 JSON，说明服务名在 compose 网络上解析成功。
+
+**练习 3。** 在 Dockerfile 中加上一行 `RUN pip install flask`，重新构建镜像，并用 `host="0.0.0.0"` 启动服务，因为绑定到容器内 localhost 的服务无法从宿主机访问。在本机打开 `http://localhost:5000` 确认端口映射生效。
+
+**练习 4。** 运行 `docker images ai-dev` 并记下 SIZE 列数值。将 `FROM` 行里的 `devel` 改为 `runtime`，用新标签重新构建并对比两个镜像大小；runtime 镜像省去了编译器和头文件。
+
 ## 关键术语（Key Terms）
 
 | 术语 | 常见说法 | 实际含义 |

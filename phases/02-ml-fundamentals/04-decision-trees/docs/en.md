@@ -3,7 +3,7 @@
 > 决策树就是一张流程图。但由它们组成的森林，是机器学习（Machine Learning，ML）中最强大的工具之一。
 
 **Type:** Build
-**Language:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 1（第 09 课信息论，第 06 课概率）
 **Time:** ~90 分钟
 
@@ -48,10 +48,8 @@ graph TD
 
 **基尼不纯度（Gini Impurity）**衡量：如果按该节点的类别分布为随机选取的样本赋予标签，该样本被误分类的概率。
 
-```
-Gini(S) = 1 - sum(p_k^2)
-
-其中 p_k 是集合 S 中类别 k 的比例。
+```math
+\text{Gini}(S) = 1 - \sum_k p_k^2 \quad \text{where } p_k \text{ is the proportion of class } k \text{ in set } S.
 ```
 
 对于纯节点（全部属于一个类别），Gini = 0。对于类别各占 50/50 的二分类划分，Gini = 0.5。越低越好。
@@ -64,8 +62,8 @@ Gini = 1 - (0.6^2 + 0.4^2) = 1 - (0.36 + 0.16) = 0.48
 
 **熵（Entropy）**衡量节点中的信息量（混乱程度）。阶段 1 第 09 课介绍过这一概念。
 
-```
-Entropy(S) = -sum(p_k * log2(p_k))
+```math
+\text{Entropy}(S) = -\sum_k p_k \log_2(p_k)
 ```
 
 对于纯节点，entropy = 0。对于类别各占 50/50 的二分类划分，entropy = 1.0。越低越好。
@@ -81,20 +79,21 @@ Entropy = -(0.6 * log2(0.6) + 0.4 * log2(0.4))
 
 **信息增益（Information Gain）**是划分后不纯度（熵或基尼不纯度）的下降量。
 
-```
-IG(S, feature, threshold) = Impurity(S) - weighted_avg(Impurity(S_left), Impurity(S_right))
-
-其中权重是各子节点的样本占比。
+```math
+\begin{aligned}
+& IG(S, \text{feature}, \text{threshold}) = \text{Impurity}(S) - \text{weighted\_avg}(\text{Impurity}(S_{\text{left}}), \text{Impurity}(S_{\text{right}})) \\[4pt]
+& \text{where the weights are the proportions of samples in each child.}
+\end{aligned}
 ```
 
 每个节点采用贪心算法（Greedy Algorithm）：尝试每个特征和每个可能的阈值，选择使信息增益最大的（特征，阈值）组合。
 
 ### 划分如何进行（How splitting works）
 
-对于当前节点中具有 n 个特征、m 个样本的数据集：
+对于当前节点中具有 $n$ 个特征、$m$ 个样本的数据集：
 
-1. 对每个特征 j（j = 1 到 n）：
-   - 按特征 j 对样本排序
+1. 对每个特征 $j$（$j = 1$ 到 $n$）：
+   - 按特征 $j$ 对样本排序
    - 将相邻不同取值之间的每个中点作为候选阈值
    - 计算每个阈值的信息增益
 2. 选择信息增益最高的特征和阈值
@@ -105,11 +104,11 @@ IG(S, feature, threshold) = Impurity(S) - weighted_avg(Impurity(S_left), Impurit
 
 ### 停止条件（Stopping conditions）
 
-没有停止条件时，树会一直生长，直到每个叶节点都纯净（每个叶节点一个样本）。这会完全记住训练数据，却导致极差的泛化（Generalization）能力。
+没有停止条件时，树会一直生长，直到每个叶节点都纯净，或没有划分能够分开其中的样本，往往会细化到每个叶节点一个样本。这会完全记住训练数据，却导致极差的泛化（Generalization）能力。
 
 **预剪枝（Pre-pruning）**在树完全长成之前停止生长：
 - 最大深度：树达到设定深度时停止划分
-- 每个叶节点的最小样本数：节点样本少于 k 个时停止
+- 每个叶节点的最小样本数：节点样本少于 $k$ 个时停止
 - 最小信息增益：最佳划分带来的不纯度改善小于阈值时停止
 - 最大叶节点数：限制叶节点总数
 
@@ -125,8 +124,8 @@ IG(S, feature, threshold) = Impurity(S) - weighted_avg(Impurity(S_left), Impurit
 
 用**方差减少量（Variance Reduction）**替代信息增益：
 
-```
-VR(S, feature, threshold) = Var(S) - weighted_avg(Var(S_left), Var(S_right))
+```math
+VR(S, \text{feature}, \text{threshold}) = \text{Var}(S) - \text{weighted\_avg}(\text{Var}(S_{\text{left}}), \text{Var}(S_{\text{right}}))
 ```
 
 选择使方差下降最多的划分。树将输入空间划分成多个区域，并在每个区域预测一个常数（均值）。
@@ -155,7 +154,7 @@ graph TD
 
 **自助聚合（Bootstrap Aggregating，Bagging）：**每棵树都在一个自助样本上训练，即从训练数据中有放回随机抽样得到的样本。每次自助采样中约有 63% 的原始样本出现（其余为袋外样本（Out-of-bag Samples），可用于验证）。
 
-**特征随机化（Feature Randomization）：**每次划分只考虑随机选取的特征子集。分类时默认数量是 sqrt(n_features)，回归时是 n_features/3。这可防止所有树都使用同一个主导特征进行划分。
+**特征随机化（Feature Randomization）：**每次划分只考虑随机选取的特征子集。分类时默认数量是 $\sqrt{n_{\text{features}}}$，回归时是 $n_{\text{features}}/3$。这可防止所有树都使用同一个主导特征进行划分。
 
 关键认识是：对多棵去相关的树取平均，可以降低方差而不增加偏差（Bias）。单棵树可能表现平平，集成起来却很强。
 
@@ -165,9 +164,8 @@ graph TD
 
 **平均不纯度下降（Mean Decrease in Impurity，MDI）：**对于每个特征，将所有树中使用该特征的所有节点带来的不纯度下降量相加。在较早的划分中产生更大不纯度下降的特征更重要。
 
-```
-importance(feature_j) = sum over all nodes where feature_j is used:
-    (n_samples_at_node / n_total_samples) * impurity_decrease
+```math
+\text{importance}(\text{feature}_j) = \sum_{\text{nodes where feature}_j \text{ is used}} \frac{n_{\text{samples at node}}}{n_{\text{total samples}}} \cdot \text{impurity\_decrease}
 ```
 
 这种方法很快（在训练时计算），但偏向高基数（High-cardinality）特征和具有大量候选划分点的特征。
@@ -414,7 +412,7 @@ class RandomForest:
         return predictions
 ```
 
-包含全部辅助方法的完整实现见 `code/trees.py`。
+包含全部辅助方法的完整实现见 `code/trees.py`。`code/trees.ts` 是包含相同函数与演示的 TypeScript 移植版，可使用 `npx tsx code/trees.ts` 运行。
 
 ## 实际应用（Use It）
 
@@ -444,7 +442,7 @@ print(f"Feature importances: {rf.feature_importances_}")
 
 1. 在包含 3 个类别的二维数据集上训练一棵决策树。手动追踪划分过程，画出矩形决策边界（Decision Boundary）。比较 max_depth=2 与 max_depth=10 时的边界。
 
-2. 为回归树实现基于方差减少量的划分。生成 200 个满足 y = sin(x) + noise 的点，并拟合你的回归树。绘制树的分段常数预测，与真实曲线对比。
+2. 为回归树实现基于方差减少量的划分。生成 200 个满足 $y = \sin(x) + \text{noise}$ 的点，并拟合你的回归树。绘制树的分段常数预测，与真实曲线对比。
 
 3. 分别构建包含 1、5、10、50、200 棵树的随机森林。绘制训练准确率和测试准确率随树数量变化的曲线。观察测试准确率趋于平稳而不下降的现象（森林能抵抗过拟合）。
 

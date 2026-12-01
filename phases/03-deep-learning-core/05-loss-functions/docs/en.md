@@ -30,8 +30,8 @@
 
 回归任务的默认选择。计算预测与目标之差的平方，再对所有样本取平均。
 
-```
-MSE = (1/n) * sum((y_pred - y_true)^2)
+```math
+\text{MSE} = \frac{1}{n} \sum (y_{\text{pred}} - y_{\text{true}})^2
 ```
 
 平方为什么重要：它以二次方惩罚大误差。误差为 2 的代价是误差为 1 的 4x，误差为 10 则为 100x。因此 MSE 对离群值（Outlier）敏感，一次极端错误的预测就可能主导损失。
@@ -40,8 +40,8 @@ MSE = (1/n) * sum((y_pred - y_true)^2)
 
 MSE 对预测值的梯度为：
 
-```
-dMSE/dy_pred = (2/n) * (y_pred - y_true)
+```math
+\frac{\partial \text{MSE}}{\partial y_{\text{pred}}} = \frac{2}{n} (y_{\text{pred}} - y_{\text{true}})
 ```
 
 梯度与误差呈线性关系。误差越大，梯度越大。这对回归是优点（大误差需要大修正），对分类则是缺点（你希望指数级而非线性地惩罚自信的错误答案）。
@@ -52,31 +52,31 @@ dMSE/dy_pred = (2/n) * (y_pred - y_true)
 
 **二元交叉熵（Binary Cross-Entropy，BCE）：**
 
-```
-BCE = -(y * log(p) + (1 - y) * log(1 - p))
+```math
+\text{BCE} = -\left(y \log(p) + (1 - y) \log(1 - p)\right)
 ```
 
-其中 y 为真实标签（0 或 1），p 为预测概率。
+其中 $y$ 为真实标签（0 或 1），$p$ 为预测概率。
 
--log(p) 为什么有效：真实标签为 1、预测 p = 0.99 时，损失为 -log(0.99) = 0.01；预测 p = 0.01 时，损失为 -log(0.01) = 4.6。这 460x 的差异就是交叉熵有效的原因：它严厉惩罚自信的错误预测，对自信的正确预测几乎不作惩罚。
+$-\log(p)$ 为什么有效：真实标签为 1、预测 $p = 0.99$ 时，损失为 $-\log(0.99) = 0.01$；预测 $p = 0.01$ 时，损失为 $-\log(0.01) = 4.6$。这 460x 的差异就是交叉熵有效的原因：它严厉惩罚自信的错误预测，对自信的正确预测几乎不作惩罚。
 
 梯度也表达了同样的规律：
 
-```
-dBCE/dp = -(y/p) + (1-y)/(1-p)
+```math
+\frac{\partial \text{BCE}}{\partial p} = -\frac{y}{p} + \frac{1-y}{1-p}
 ```
 
-当 y = 1 且 p 接近零时，梯度为 -1/p，趋向负无穷大。模型收到极强的信号来修正错误。p 接近 1 时梯度很小，因为已经正确，无需修正。
+当 $y = 1$ 且 $p$ 接近零时，梯度为 $-1/p$，趋向负无穷大。模型收到极强的信号来修正错误。$p$ 接近 1 时梯度很小，因为已经正确，无需修正。
 
 **类别交叉熵（Categorical Cross-Entropy，CCE）：**
 
 用于目标采用独热编码（One-Hot Encoding）的多分类任务。
 
-```
-CCE = -sum(y_i * log(p_i))
+```math
+\text{CCE} = -\sum_i y_i \log(p_i)
 ```
 
-只有真实类别贡献损失，因为其他 y_i 都为零。若共有 10 类，正确类概率为 0.1（随机猜测），损失为 -log(0.1) = 2.3；正确类概率为 0.9 时，损失为 -log(0.9) = 0.105。模型学习将概率质量集中在正确答案上。
+只有真实类别贡献损失，因为其他 $y_i$ 都为零。若共有 10 类，正确类概率为 0.1（随机猜测），损失为 $-\log(0.1) = 2.3$；正确类概率为 0.9 时，损失为 $-\log(0.9) = 0.105$。模型学习将概率质量集中在正确答案上。
 
 ### MSE 为什么不适合分类（Why MSE Fails for Classification）
 
@@ -96,19 +96,19 @@ graph TD
     C3 -->|"交叉熵梯度在<br/>错误答案附近<br/>急剧增大"| Fast["修正快速"]
 ```
 
-预测接近 0 或 1 时，MSE 的梯度会因 Sigmoid 饱和而变平。交叉熵梯度能补偿这一效应：-log 抵消 Sigmoid 的平坦区域，在最需要的位置提供强梯度。
+预测接近 0 或 1 时，MSE 的梯度会因 Sigmoid 饱和而变平。交叉熵梯度能补偿这一效应：$-\log$ 抵消 Sigmoid 的平坦区域，在最需要的位置提供强梯度。
 
 ### 标签平滑（Label Smoothing）
 
 标准独热标签表示“100% 属于类别 3，其他类别都是 0%”。这是一个很强的断言，标签平滑会将其软化：
 
-```
-smooth_label = (1 - alpha) * one_hot + alpha / num_classes
+```math
+\text{smooth\_label} = (1 - \alpha) \cdot \text{one\_hot} + \frac{\alpha}{\text{num\_classes}}
 ```
 
-alpha = 0.1 且有 10 个类别时，目标由 [0, 0, 1, 0, ...] 变为 [0.01, 0.01, 0.91, 0.01, ...]，模型以 0.91 而不是 1.0 为目标。
+$\alpha = 0.1$ 且有 10 个类别时，目标由 [0, 0, 1, 0, ...] 变为 [0.01, 0.01, 0.91, 0.01, ...]，模型以 0.91 而不是 1.0 为目标。
 
-它之所以有效，是因为模型若想通过 Softmax 精确输出 1.0，就必须将 Logit 推向无穷大。这会导致过度自信、损害泛化（Generalization），并让模型难以应对分布偏移（Distribution Shift）。标签平滑将目标上限设为 0.9（alpha=0.1 时），使 Logit 保持在合理范围。GPT 和大多数现代模型都使用标签平滑或等效方法。
+它之所以有效，是因为模型若想通过 Softmax 精确输出 1.0，就必须将 Logit 推向无穷大。这会导致过度自信、损害泛化（Generalization），并让模型难以应对分布偏移（Distribution Shift）。标签平滑将目标上限设为 0.9（$\alpha = 0.1$ 时），使 Logit 保持在合理范围。GPT 和大多数现代模型都使用标签平滑或等效方法。
 
 ### 对比损失（Contrastive Loss）
 
@@ -118,20 +118,20 @@ alpha = 0.1 且有 10 个类别时，目标由 [0, 0, 1, 0, ...] 变为 [0.01, 0
 
 取一张图像，创建两个增强视图（裁剪、旋转、颜色抖动）。它们构成“正样本对（Positive Pair）”，应有相似的嵌入。批次中的其他每张图像都构成“负样本对（Negative Pair）”，应有不同的嵌入。
 
-```
-L = -log(exp(sim(z_i, z_j) / tau) / sum(exp(sim(z_i, z_k) / tau)))
+```math
+L = -\log \frac{\exp(\text{sim}(z_i, z_j) / \tau)}{\sum_k \exp(\text{sim}(z_i, z_k) / \tau)}
 ```
 
-其中 sim() 为余弦相似度（Cosine Similarity），z_i 和 z_j 为正样本对，对所有负样本求和；tau（温度，Temperature）控制分布有多尖锐。温度越低，负样本越难，分离就越强。
+其中 $\text{sim}()$ 为余弦相似度（Cosine Similarity），$z_i$ 和 $z_j$ 为正样本对，对所有负样本求和；$\tau$（温度，Temperature）控制分布有多尖锐。温度越低，负样本越难，分离就越强。
 
-实际数值：批量大小为 256，意味着每个正样本对有 255 个负样本。温度 tau = 0.07（SimCLR 默认值）。损失看起来像对相似度执行 Softmax，希望正样本对的相似度在全部 256 个选项中最高。
+实际数值：批量大小为 256，意味着每个正样本对有 255 个负样本。温度 $\tau = 0.07$（SimCLR 默认值）。损失看起来像对相似度执行 Softmax，希望正样本对的相似度在全部 256 个选项中最高。
 
 **三元组损失（Triplet Loss）：**
 
 接收三个输入：锚点（Anchor）、正样本（同类）、负样本（异类）。
 
-```
-L = max(0, d(anchor, positive) - d(anchor, negative) + margin)
+```math
+L = \max\left(0, d(\text{anchor}, \text{positive}) - d(\text{anchor}, \text{negative}) + \text{margin}\right)
 ```
 
 间隔（Margin，通常为 0.2-1.0）强制正负样本距离至少相差一定数值。负样本已经足够远时，损失为零，没有梯度，也不更新。这使训练高效，但需要仔细进行三元组挖掘（Triplet Mining），挑选靠近锚点的困难负样本。
@@ -140,14 +140,14 @@ L = max(0, d(anchor, positive) - d(anchor, negative) + margin)
 
 用于不平衡数据集。标准交叉熵同等对待所有分类正确的样本，焦点损失降低简单样本的权重：
 
-```
-FL = -alpha * (1 - p_t)^gamma * log(p_t)
+```math
+\text{FL} = -\alpha (1 - p_t)^\gamma \log(p_t)
 ```
 
-其中 p_t 为真实类别的预测概率，gamma 控制聚焦程度。gamma = 0 时就是标准交叉熵。gamma = 2（默认值）时：
+其中 $p_t$ 为真实类别的预测概率，$\gamma$ 控制聚焦程度。$\gamma = 0$ 时就是标准交叉熵。$\gamma = 2$（默认值）时：
 
-- 简单样本（p_t = 0.9）：weight = (0.1)^2 = 0.01，实际上被忽略。
-- 困难样本（p_t = 0.1）：weight = (0.9)^2 = 0.81，保留充分的梯度信号。
+- 简单样本（$p_t = 0.9$）：weight $= (0.1)^2 = 0.01$，实际上被忽略。
+- 困难样本（$p_t = 0.1$）：weight $= (0.9)^2 = 0.81$，保留充分的梯度信号。
 
 Lin 等人为目标检测提出了焦点损失，其中 99% 的候选区域是背景（简单负样本）。没有焦点损失，模型会淹没在简单背景样本中，始终学不会检测物体。有了它，模型就能将能力集中到真正重要、困难且模糊的样本上。
 
@@ -213,7 +213,7 @@ def mse_gradient(predictions, targets):
 
 ### 步骤 2：二元交叉熵（Step 2: Binary Cross-Entropy）
 
-log(0) 确实是个问题。如果模型对正样本的预测恰好为 0，log(0) = 负无穷大。裁剪可以防止这种情况。
+log(0) 确实是个问题。如果模型对正样本的预测恰好为 0，$\log(0) = -\infty$。裁剪可以防止这种情况。
 
 ```python
 import math
@@ -425,15 +425,15 @@ ce_smooth = F.cross_entropy(logits, labels, label_smoothing=0.1)
 
 ## 练习（Exercises）
 
-1. 实现 Huber 损失（平滑 L1 损失，Smooth L1 Loss），小误差时用 MSE，大误差时用 MAE。为 5% 的训练目标加入随机噪声（离群值），分别用 MSE 和 Huber 训练预测 y = sin(x) 的回归网络，比较最终测试误差。
+1. 实现 Huber 损失（平滑 L1 损失，Smooth L1 Loss），小误差时用 MSE，大误差时用 MAE。为 5% 的训练目标加入随机噪声（离群值），分别用 MSE 和 Huber 训练预测 $y = \sin(x)$ 的回归网络，比较最终测试误差。
 
-2. 为二元分类训练循环添加焦点损失。构建不平衡数据集（90% 为类别 0，10% 为类别 1），比较训练 200 轮后标准 BCE 与焦点损失（gamma=2）的少数类召回率（Recall）。
+2. 为二元分类训练循环添加焦点损失。构建不平衡数据集（90% 为类别 0，10% 为类别 1），比较训练 200 轮后标准 BCE 与焦点损失（$\gamma = 2$）的少数类召回率（Recall）。
 
 3. 实现带半困难负样本挖掘（Semi-Hard Negative Mining）的三元组损失。生成 5 个类别的二维嵌入数据。对每个锚点，找出仍比正样本更远的最困难负样本（半困难），与随机选择三元组的收敛情况比较。
 
 4. 运行 MSE 与交叉熵对比，并在训练中追踪各层梯度幅度。绘制每轮平均梯度范数，验证模型最不确定的早期轮次中，交叉熵产生更大的梯度。
 
-5. 实现 KL 散度（KL Divergence）损失，验证真实分布为独热分布时，最小化 KL(true || predicted) 与交叉熵产生相同梯度。然后尝试软目标（如知识蒸馏，Knowledge Distillation），“真实”分布来自教师模型的 Softmax 输出。
+5. 实现 KL 散度（KL Divergence）损失，验证真实分布为独热分布时，最小化 $\mathrm{KL}(\text{true} \Vert \text{predicted})$ 与交叉熵产生相同梯度。然后尝试软目标（如知识蒸馏，Knowledge Distillation），“真实”分布来自教师模型的 Softmax 输出。
 
 ## 关键术语（Key Terms）
 
@@ -441,12 +441,12 @@ ce_smooth = F.cross_entropy(logits, labels, label_smoothing=0.1)
 |------|----------------|----------------------|
 | 损失函数（Loss Function） | “模型错得多远” | 将预测与目标映射为标量的可微函数，由优化器最小化 |
 | 均方误差（MSE） | “平方误差的平均值” | 预测与目标之差的平方均值，以二次方惩罚大误差 |
-| 交叉熵（Cross-Entropy） | “分类损失” | 使用 -log(p) 衡量预测概率分布与真实分布的差异 |
-| 二元交叉熵（Binary Cross-Entropy） | “BCE” | 用于两个类别的交叉熵：-(y*log(p) + (1-y)*log(1-p)) |
+| 交叉熵（Cross-Entropy） | “分类损失” | 使用 $-\log(p)$ 衡量预测概率分布与真实分布的差异 |
+| 二元交叉熵（Binary Cross-Entropy） | “BCE” | 用于两个类别的交叉熵：$-(y \log(p) + (1-y) \log(1-p))$ |
 | 标签平滑（Label Smoothing） | “软化目标” | 将硬 0/1 目标替换为软数值（如 0.1/0.9），防止过度自信并改善泛化 |
 | 对比损失（Contrastive Loss） | “拉近、推远” | 让嵌入空间中的相似样本对靠近、不相似样本对远离，以此学习表示的损失 |
 | 信息噪声对比估计（InfoNCE） | “CLIP/SimCLR 的损失” | 对相似度分数计算归一化温度缩放交叉熵，将对比学习视为分类 |
-| 焦点损失（Focal Loss） | “解决数据不平衡” | 用 (1-p_t)^gamma 加权交叉熵，降低简单样本权重并聚焦困难样本 |
+| 焦点损失（Focal Loss） | “解决数据不平衡” | 用 $(1-p_t)^\gamma$ 加权交叉熵，降低简单样本权重并聚焦困难样本 |
 | 三元组损失（Triplet Loss） | “锚点、正样本、负样本” | 在嵌入空间中，让锚点到正样本的距离至少比到负样本小一个间隔 |
 | 温度（Temperature） | “尖锐度旋钮” | Logit/相似度的标量除数，控制所得分布的尖锐程度，越低越尖锐 |
 

@@ -3,7 +3,7 @@
 > 自动语音识别将语音转为文本，文本转语音则反向将文本转为语音。2026 年的技术栈分三部分：文本 → 词元、词元 → 梅尔特征、梅尔特征 → 波形。每部分都有适合笔记本电脑的默认模型。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 6 · 02（频谱图与梅尔特征），阶段 5 · 09（序列到序列），阶段 7 · 05（完整 Transformer）
 **Time:** ~75 分钟
 

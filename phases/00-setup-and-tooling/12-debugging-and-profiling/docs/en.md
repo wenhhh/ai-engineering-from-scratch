@@ -395,3 +395,15 @@ python phases/00-setup-and-tooling/12-debugging-and-profiling/code/debug_tools.p
 3. 用 `tracemalloc` 找出数据加载流水线中分配内存最多的代码行。
 4. 为一次简单训练配置 TensorBoard，判断模型是否过拟合。
 5. 在训练循环内使用 `breakpoint()`，练习从调试器提示符检查张量形状、设备和梯度值。
+
+### 提示（Hints）
+
+**练习 1。** 运行 `python3 phases/00-setup-and-tooling/12-debugging-and-profiling/code/debug_tools.py` 并阅读每个演示函数的输出。然后修改 `demo_nan_detection` 中的模型使其输出出现除以零的情况并重新运行；`detect_nan` 必须打印出带有步数编号的 NaN 警告。
+
+**练习 2。** 使用 `python -m cProfile -s cumtime your_script.py` 运行循环，或用 `cProfile.Profile()` 包裹它。查看 `cumtime` 列的前几行；其中属于你自己代码且耗时最多的函数就是最慢的瓶颈。
+
+**练习 3。** 参照 `demo_memory_tracking`，在数据加载代码前调用 `tracemalloc.start()`，在加载结束后调用 `tracemalloc.take_snapshot()`。打印 `snapshot.statistics("lineno")[:5]`；第一行会显示分配内存最多的文件与行号。
+
+**练习 4。** 在每个 epoch 用 `SummaryWriter` 记录训练损失和验证损失，然后运行 `tensorboard --logdir=runs`。如果训练损失持续下降而验证损失反而上升，说明模型发生了过拟合。
+
+**练习 5。** 在循环内部 `loss.backward()` 之后插入 `breakpoint()` 并运行脚本。在 `(Pdb)` 提示符下打印 `x.shape`、`x.device` 和 `next(model.parameters()).grad`，然后输入 `c` 继续执行到下一步。

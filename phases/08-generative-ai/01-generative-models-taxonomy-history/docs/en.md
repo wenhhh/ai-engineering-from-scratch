@@ -3,15 +3,15 @@
 > 图像、文本、视频和 3D 模型都能归入五大类之一。选错类别，你会花数周与数学约束较劲；选对类别，过去十二年的领域进展就能在脑中形成清晰脉络。
 
 **Type:** Learn
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 2（机器学习基础），阶段 3（深度学习核心），阶段 7 · 14（Transformer）
 **Time:** ~45 分钟
 
 ## 问题（The Problem）
 
-生成模型（Generative Model）只做一件事：给定从未知分布 `p_data(x)` 抽取的训练样本，输出看起来来自同一分布的新样本。人脸、句子、MIDI 文件、蛋白质结构，从这个角度看都是同一个问题。
+生成模型（Generative Model）只做一件事：给定从未知分布 $p_{\text{data}}(x)$ 抽取的训练样本，输出看起来来自同一分布的新样本。人脸、句子、MIDI 文件、蛋白质结构，从这个角度看都是同一个问题。
 
-难点是 `p_data` 所在空间有数百万维（512x512 RGB 图像约有 786k 维），样本分布在其中很薄的流形（Manifold）上，而你可能只有 10M 个例子。暴力估计密度没有希望。每种生成模型都是折中：把一个难题换成稍微容易一点的难题。
+难点是 $p_{\text{data}}$ 所在空间有数百万维（512x512 RGB 图像约有 786k 维），样本分布在其中很薄的流形（Manifold）上，而你可能只有 10M 个例子。暴力估计密度没有希望。每种生成模型都是折中：把一个难题换成稍微容易一点的难题。
 
 过去十二年有五类方法留了下来。了解各类方法的折中，就能明白它们为何在某些任务上胜出、在另一些任务上失效。
 
@@ -19,13 +19,13 @@
 
 ![生成模型的五大类：按建模对象分类](../assets/taxonomy.svg)
 
-**1. 显式密度，可精确计算（Explicit Density, Tractable）。** 将 `log p(x)` 写成实际可计算的求和。自回归模型（Autoregressive Model，如 PixelCNN、WaveNet、GPT）分解 `p(x) = ∏ p(x_i | x_<i)`。归一化流（Normalizing Flow，如 RealNVP、Glow）用简单基分布的可逆变换构造 `p(x)`。优点：精确似然、清晰的训练损失。缺点：自回归推理是串行的（长序列慢），流需要可逆架构（限制架构选择）。
+**1. 显式密度，可精确计算（Explicit Density, Tractable）。** 将 $\log p(x)$ 写成实际可计算的求和。自回归模型（Autoregressive Model，如 PixelCNN、WaveNet、GPT）分解 $p(x) = \prod_i p(x_i \mid x_{<i})$。归一化流（Normalizing Flow，如 RealNVP、Glow）用简单基分布的可逆变换构造 $p(x)$。优点：精确似然、清晰的训练损失。缺点：自回归推理是串行的（长序列慢），流需要可逆架构（限制架构选择）。
 
-**2. 显式密度，近似计算（Explicit Density, Approximate）。** 为 `log p(x)` 构造证据下界（Evidence Lower Bound，ELBO）并优化它。变分自编码器（Variational Autoencoder，VAE；Kingma，2013）采用带变分后验的编码器与解码器。扩散模型（Diffusion Model，如 DDPM；Ho，2020）训练去噪器，隐式优化加权 ELBO。扩散是 2026 年图像、视频和 3D 的主流骨干。
+**2. 显式密度，近似计算（Explicit Density, Approximate）。** 为 $\log p(x)$ 构造证据下界（Evidence Lower Bound，ELBO）并优化它。变分自编码器（Variational Autoencoder，VAE；Kingma，2013）采用带变分后验的编码器与解码器。扩散模型（Diffusion Model，如 DDPM；Ho，2020）训练去噪器，隐式优化加权 ELBO。扩散是 2026 年图像、视频和 3D 的主流骨干。
 
-**3. 隐式密度（Implicit Density）。** 完全跳过密度；学习产生样本的生成器 `G(z)` 和区分真假的判别器 `D(x)`。这就是生成对抗网络（Generative Adversarial Network，GAN；Goodfellow，2014）。推理快（一次前向传播），但训练出了名地不稳定。即使在 2026 年，StyleGAN 1/2/3 在固定领域的照片级真实感（人脸、卧室）上仍属最先进水平。
+**3. 隐式密度（Implicit Density）。** 完全跳过密度；学习产生样本的生成器 $G(z)$ 和区分真假的判别器 $D(x)$。这就是生成对抗网络（Generative Adversarial Network，GAN；Goodfellow，2014）。推理快（一次前向传播），但训练出了名地不稳定。即使在 2026 年，StyleGAN 1/2/3 在固定领域的照片级真实感（人脸、卧室）上仍属最先进水平。
 
-**4. 基于分数／连续时间（Score-based / Continuous-time）。** 直接学习对数密度梯度 `∇_x log p(x)`，即分数（Score）。Song 与 Ermon（2019）证明分数匹配（Score Matching）将扩散推广为随机微分方程（Stochastic Differential Equation，SDE）。流匹配（Flow Matching；Lipman，2023）是 2024 至 2026 年的热门方法：训练无需模拟、路径更直，采样比 DDPM 快 4 至 10 倍。Stable Diffusion 3、Flux、AudioCraft 2 都使用流匹配。
+**4. 基于分数／连续时间（Score-based / Continuous-time）。** 直接学习对数密度梯度 $\nabla_x \log p(x)$，即分数（Score）。Song 与 Ermon（2019）证明分数匹配（Score Matching）将扩散推广为随机微分方程（Stochastic Differential Equation，SDE）。流匹配（Flow Matching；Lipman，2023）是 2024 至 2026 年的热门方法：训练无需模拟、路径更直，采样比 DDPM 快 4 至 10 倍。Stable Diffusion 3、Flux、AudioCraft 2 都使用流匹配。
 
 **5. 离散编码上的词元自回归（Token-based Autoregressive）。** 用向量量化变分自编码器（Vector Quantized VAE，VQ-VAE）或残差量化器把高维数据压缩成短的离散词元（Token）序列，再用 Transformer 建模序列。Parti、MuseNet、AudioLM、VALL-E 和 Sora 的图块分词器都采用此法。这就是第 1 类加上学习得到的分词器（Tokenizer）。
 
@@ -53,7 +53,7 @@
 看到新的生成模型论文时，先回答以下五问，再读方法部分。
 
 1. **建模对象是什么？** 像素、潜变量、离散词元、3D 高斯、网格，还是波形？
-2. **密度是显式还是隐式？** 作者是否写出了 `log p(x)`？
+2. **密度是显式还是隐式？** 作者是否写出了 $\log p(x)$？
 3. **采样一次完成还是迭代完成？** 迭代意味着推理更慢；单次生成通常意味着对抗训练或蒸馏。
 4. **条件是无条件、类别、文本、图像，还是姿态？** 它决定损失和架构支撑结构。
 5. **评估采用弗雷歇起始距离（Fréchet Inception Distance，FID）、CLIP 分数、起始分数（Inception Score，IS）、人类偏好，还是任务准确率？** 每种都有已知失效模式（见第 14 课）。
@@ -90,7 +90,7 @@ implicit (nearest-sample gen): 20 new samples printed, no p(x)
 | 文生视频 | 扩散 Transformer 与流匹配 | Sora、Veo 2、Kling。 |
 | 语音与音乐 | 基于词元的自回归（AR；AudioLM、VALL-E、MusicGen）或流匹配（AudioCraft 2） | 离散词元可低成本扩展。 |
 | 3D 场景 | 高斯泼溅（Gaussian Splatting）拟合与扩散先验 | 3D-GS 用于重建，扩散用于新视角。 |
-| 密度估计（不采样） | 流（Flow） | 唯一具有精确 `log p(x)` 的类别。 |
+| 密度估计（不采样） | 流（Flow） | 唯一具有精确 $\log p(x)$ 的类别。 |
 | 仿真／物理 | 流匹配、分数 SDE | 直线路径、平滑向量场。 |
 
 ## 交付成果（Ship It）
@@ -109,11 +109,11 @@ implicit (nearest-sample gen): 20 new samples printed, no p(x)
 
 | 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| 生成模型（Generative Model） | “生成新东西” | 学习 `p_data(x)` 的采样器，也可能提供 `log p(x)`。 |
-| 显式密度（Explicit Density） | “可以计算它” | 模型提供闭式或可计算的 `log p(x)`。 |
-| 隐式密度（Implicit Density） | “GAN 风格” | 只有采样器，无法计算给定点的 `p(x)`。 |
-| 证据下界（ELBO） | “证据下界” | `log p(x)` 的可计算下界；VAE 与扩散优化它。 |
-| 分数（Score） | “对数密度的梯度” | `∇_x log p(x)`；扩散和 SDE 模型学习这个场。 |
+| 生成模型（Generative Model） | “生成新东西” | 学习 $p_{\text{data}}(x)$ 的采样器，也可能提供 $\log p(x)$。 |
+| 显式密度（Explicit Density） | “可以计算它” | 模型提供闭式或可计算的 $\log p(x)$。 |
+| 隐式密度（Implicit Density） | “GAN 风格” | 只有采样器，无法计算给定点的 $p(x)$。 |
+| 证据下界（ELBO） | “证据下界” | $\log p(x)$ 的可计算下界；VAE 与扩散优化它。 |
+| 分数（Score） | “对数密度的梯度” | $\nabla_x \log p(x)$；扩散和 SDE 模型学习这个场。 |
 | 流形假设（Manifold Hypothesis） | “数据分布在曲面上” | 高维数据集中于低维流形，解释了降维为何有效。 |
 | 自回归（Autoregressive） | “预测下一个部分” | 将联合分布分解为条件分布的乘积。 |
 | 潜变量（Latent） | “压缩编码” | 解码器可据以重建输入的低维表示。 |

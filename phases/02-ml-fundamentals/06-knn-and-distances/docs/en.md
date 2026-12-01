@@ -3,7 +3,7 @@
 > 存储全部数据，通过查看邻居来预测。这是最简单且确实有效的算法。
 
 **Type:** Build
-**Language:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 1（第 14 课范数与距离）
 **Time:** ~90 分钟
 
@@ -56,12 +56,12 @@ K 是唯一的超参数，控制偏差与方差的权衡（Bias-Variance Trade-o
 
 | K | 行为 |
 |---|----------|
-| K = 1 | 决策边界跟随每个点。训练误差为零，方差高，会过拟合 |
+| $K = 1$ | 决策边界跟随每个点。训练误差为零，方差高，会过拟合 |
 | 小 K（3–5） | 对局部结构敏感，可以捕捉复杂边界 |
 | 大 K | 边界更平滑，对噪声更稳健，可能欠拟合 |
-| K = N | 对每个点都预测多数类，偏差最大 |
+| $K = N$ | 对每个点都预测多数类，偏差最大 |
 
-对于 N 个点的数据集，常从 K = sqrt(N) 开始。二分类使用奇数 K，避免平票。
+对于 $N$ 个点的数据集，常从 $K = \sqrt{N}$ 开始。二分类使用奇数 K，避免平票。
 
 ```mermaid
 graph LR
@@ -83,32 +83,33 @@ graph LR
 
 默认使用 **L2 欧氏距离（Euclidean Distance）**，即直线距离。
 
-```
-d(a, b) = sqrt(sum((a_i - b_i)^2))
+```math
+d(a, b) = \sqrt{\sum_i (a_i - b_i)^2}
 ```
 
 它对特征尺度敏感。KNN 使用 L2 前，始终先将特征标准化。
 
 **L1 曼哈顿距离（Manhattan Distance）**对绝对差求和。它不对差值平方，因此比 L2 更能抵抗异常值。
 
-```
-d(a, b) = sum(|a_i - b_i|)
+```math
+d(a, b) = \sum_i \lvert a_i - b_i \rvert
 ```
 
 **余弦距离（Cosine Distance）**度量向量夹角，忽略模长，对文本和嵌入数据至关重要。
 
-```
-d(a, b) = 1 - (a . b) / (||a|| * ||b||)
+```math
+d(a, b) = 1 - \frac{a \cdot b}{\lVert a \rVert \, \lVert b \rVert}
 ```
 
-**闵可夫斯基距离（Minkowski Distance）**用参数 p 将 L1 和 L2 推广。
+**闵可夫斯基距离（Minkowski Distance）**用参数 $p$ 将 L1 和 L2 推广。
 
-```
-d(a, b) = (sum(|a_i - b_i|^p))^(1/p)
-
-p=1: 曼哈顿距离（Manhattan）
-p=2: 欧氏距离（Euclidean）
-p->inf: 切比雪夫距离（Chebyshev，最大绝对差）
+```math
+\begin{aligned}
+& d(a, b) = \left( \sum_i \lvert a_i - b_i \rvert^p \right)^{1/p} \\[6pt]
+& p=1\text{: Manhattan} \\
+& p=2\text{: Euclidean} \\
+& p \to \infty\text{: Chebyshev (max absolute difference)}
+\end{aligned}
 ```
 
 选择哪种度量取决于数据：
@@ -127,14 +128,15 @@ p->inf: 切比雪夫距离（Chebyshev，最大绝对差）
 
 **距离加权 KNN（Distance-weighted KNN）**按距离的倒数为各邻居赋权：
 
+```math
+\begin{aligned}
+& \text{weight}_i = \frac{1}{\text{distance}_i + \epsilon} \\[6pt]
+& \text{For classification: weighted vote} \\
+& \text{For regression: weighted average} = \frac{\sum_i w_i y_i}{\sum_i w_i}
+\end{aligned}
 ```
-weight_i = 1 / (distance_i + epsilon)
 
-分类：加权投票
-回归：加权平均，weighted average = sum(w_i * y_i) / sum(w_i)
-```
-
-epsilon 用于防止查询点与训练点完全重合时除以零。
+$\epsilon$ 用于防止查询点与训练点完全重合时除以零。
 
 加权 KNN 对 K 的选择更不敏感，因为无论如何，远处邻居的贡献都很小。
 
@@ -162,7 +164,7 @@ d=1000: max_dist / min_dist ~ 1.001
 
 ### KD 树：快速近邻搜索（KD-trees: fast nearest neighbor search）
 
-暴力 KNN 计算查询点到每个训练点的距离，每次查询为 O(n * d)，对大数据集而言太慢。
+暴力 KNN 计算查询点到每个训练点的距离，每次查询为 $O(n \cdot d)$，对大数据集而言太慢。
 
 KD 树（KD-tree）沿特征轴递归划分空间，每层沿一个维度在中位数处划分。
 
@@ -178,7 +180,7 @@ graph TD
 
 寻找最近邻时，沿树遍历到包含查询点的叶节点，然后回溯，仅在相邻分区可能包含更近点时才检查它们。
 
-低维时平均查询时间为 O(log n)。但在高维（d > 20）时，KD 树退化为 O(n)，因为回溯能够排除的分支越来越少。
+低维时平均查询时间为 $O(\log n)$。但在高维（$d > 20$）时，KD 树退化为 $O(n)$，因为回溯能够排除的分支越来越少。
 
 ### 球树：更适合中等维度（Ball trees: better for moderate dimensions）
 
@@ -197,8 +199,8 @@ KNN 是惰性学习器（Lazy Learner）：训练时不工作，所有工作都�
 
 | 维度 | 惰性学习（KNN） | 急切学习（SVM、神经网络） |
 |--------|------------|------------------------|
-| 训练时间 | O(1)，只存储数据 | O(n * epochs) |
-| 预测时间 | 每次查询 O(n * d) | O(d) 或 O(parameters) |
+| 训练时间 | $O(1)$，只存储数据 | $O(n \cdot \text{epochs})$ |
+| 预测时间 | 每次查询 $O(n \cdot d)$ | $O(d)$ 或 $O(\text{parameters})$ |
 | 预测时内存 | 存储整个训练集 | 只存储模型参数 |
 | 适应新数据 | 立即添加点 | 重新训练模型 |
 | 决策边界 | 隐式，实时计算 | 显式，训练后固定 |
@@ -213,12 +215,12 @@ KNN 是惰性学习器（Lazy Learner）：训练时不工作，所有工作都�
 
 KNN 回归不做多数投票，而是对 K 个邻居的目标值取平均。
 
-```
-prediction = (1/K) * sum(y_i for i in K nearest neighbors)
-
-或采用距离加权：
-prediction = sum(w_i * y_i) / sum(w_i)
-where w_i = 1 / distance_i
+```math
+\begin{aligned}
+& \text{prediction} = \frac{1}{K} \sum_{i \in K \text{ nearest neighbors}} y_i \\[6pt]
+& \text{Or with distance weighting:} \\
+& \text{prediction} = \frac{\sum_i w_i y_i}{\sum_i w_i} \quad \text{where } w_i = \frac{1}{\text{distance}_i + \epsilon}
+\end{aligned}
 ```
 
 KNN 回归产生分段常数预测，加权后可得到分段平滑预测。它无法外推（Extrapolate）到训练数据范围之外。若训练目标都在 0 到 100 之间，KNN 永远不会预测 200。
@@ -296,7 +298,7 @@ class KDTree:
         ...
 ```
 
-包含全部辅助方法及演示的完整实现见 `code/knn.py`。
+包含全部辅助方法及演示的完整实现见 `code/knn.py`。`code/knn.ts` 是包含相同函数与演示的 TypeScript 移植版，可使用 `npx tsx code/knn.ts` 运行。
 
 ### 第 4 步：特征缩放（Feature scaling）
 
@@ -345,7 +347,7 @@ distances, indices = index.search(query_vectors, k=5)
 
 ## 练习（Exercises）
 
-1. 在三分类二维数据集上实现 KNN 分类。绘制 K=1、K=5、K=15 和 K=N 的决策边界，观察从过拟合到欠拟合的变化。
+1. 在三分类二维数据集上实现 KNN 分类。绘制 $K=1$、$K=5$、$K=15$ 和 $K=N$ 的决策边界，观察从过拟合到欠拟合的变化。
 
 2. 分别在 2、5、10、50、100、500 维空间生成 1000 个随机点。对各维度计算最大两两距离与最小两两距离之比，绘制比值随维度变化的曲线，展示维度灾难。
 
@@ -353,7 +355,7 @@ distances, indices = index.search(query_vectors, k=5)
 
 4. 实现 KD 树，对 2D、10D、50D 空间中包含 1k、10k、100k 个点的数据集，测量并比较它与暴力搜索的查询时间。从多少维起，KD 树不再比暴力搜索快？
 
-5. 为 y = sin(x) + noise 构建加权 KNN 回归器。在 K=3、10、30 时与未加权 KNN 比较，展示加权如何产生更平滑的预测，尤其在 K 较大时。
+5. 为 $y = \sin(x) + \text{noise}$ 构建加权 KNN 回归器。在 $K=3, 10, 30$ 时与未加权 KNN 比较，展示加权如何产生更平滑的预测，尤其在 K 较大时。
 
 ## 关键术语（Key Terms）
 
@@ -363,14 +365,14 @@ distances, indices = index.search(query_vectors, k=5)
 | 惰性学习（Lazy Learning） | 训练时不计算，所有工作在预测时完成。KNN 是典型例子 |
 | 急切学习（Eager Learning） | 训练时大量计算，构建紧凑模型。大多数机器学习算法属于此类 |
 | 维度灾难（Curse of Dimensionality） | 高维中距离趋同，邻域扩大到覆盖大部分空间，使 KNN 失效 |
-| KD 树（KD-tree） | 沿特征轴递归划分空间的二叉树，低维查询为 O(log n) |
+| KD 树（KD-tree） | 沿特征轴递归划分空间的二叉树，低维查询为 $O(\log n)$ |
 | 球树（Ball Tree） | 嵌套超球体构成的树，在中等维度（最高约 50 维）中优于 KD 树 |
 | 加权 KNN（Weighted KNN） | 按距离倒数赋予邻居权重，越近的邻居对预测影响越大 |
 | 特征缩放（Feature Scaling） | 将特征归一到可比较的范围，KNN 等基于距离的方法需要这一步 |
 | 多数投票（Majority Vote） | 统计 K 个邻居中哪个类别最常见，以此分类 |
-| 暴力搜索（Brute Force Search） | 计算到每个训练点的距离，每次查询 O(n*d)。精确，但 n 大时很慢 |
+| 暴力搜索（Brute Force Search） | 计算到每个训练点的距离，每次查询 $O(n \cdot d)$。精确，但 $n$ 大时很慢 |
 | 近似最近邻（Approximate Nearest Neighbor） | 比精确搜索快得多地寻找近似最近点的算法，如 HNSW、LSH、IVF |
-| 沃罗诺伊图（Voronoi Diagram） | 一种空间划分，每个区域包含距离某个训练点比其他训练点更近的所有点。K=1 的 KNN 产生这种边界 |
+| 沃罗诺伊图（Voronoi Diagram） | 一种空间划分，每个区域包含距离某个训练点比其他训练点更近的所有点。$K=1$ 的 KNN 产生这种边界 |
 
 ## 延伸阅读（Further Reading）
 

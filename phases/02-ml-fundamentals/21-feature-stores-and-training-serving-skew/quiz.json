@@ -1,78 +1,78 @@
 {
   "lesson": "21-feature-stores-and-training-serving-skew",
-  "title": "Feature Stores and Training-Serving Skew",
+  "title": "特征存储与训练-服务偏差（Feature Stores and Training-Serving Skew）",
   "questions": [
     {
       "stage": "pre",
-      "question": "A team joins churn labels to a user feature table on user_id only. The table holds each user's newest values. What goes wrong?",
+      "question": "某团队只按 user_id 把流失标签表和用户特征表连接起来，而特征表里只存每位用户的最新值。这会出什么问题？",
       "options": [
-        "The join drops every user who has more than one label in the set",
-        "Training rows get feature values from after the label time",
-        "Nothing, because the newest values are the most accurate ones",
-        "The model trains slower because the table has too many columns"
+        "连接会丢失在数据集中拥有多条标签的每一位用户",
+        "训练样本会混入来自标签时刻之后的未来特征值",
+        "不会有任何问题，因为最新特征值总是最准确的数值",
+        "模型训练会变慢，因为特征表包含了太多字段列"
       ],
       "correct": 1,
-      "explanation": "Newest values come from after most label times. For churn, they already show the quiet period that the label measures, so the input contains the answer."
+      "explanation": "最新值来自大多数标签时刻之后；对于流失任务，它们已经包含了标签所要预测的静默期，等于把答案放进了输入。"
     },
     {
       "stage": "check",
-      "question": "A label is at day 20. Feature rows exist at days 6, 17, and 24, and the TTL is 7 days. Which row does a point-in-time join use?",
+      "question": "某条标签位于第 20 天，该用户在第 6、17 和 24 天有特征行，TTL 为 7 天。时间点连接会选用哪一行？",
       "options": [
-        "No row, so the default value is used",
-        "The day 6 row",
-        "The day 17 row",
-        "The day 24 row"
+        "不选用任何行，直接填入默认值",
+        "第 6 天的特征行",
+        "第 17 天的特征行",
+        "第 24 天的特征行"
       ],
       "correct": 2,
-      "explanation": "The join keeps rows at or before day 20, takes the latest one, and checks its age. Day 17 is 3 days old, inside the 7-day TTL."
+      "explanation": "时间点连接只保留不晚于第 20 天的行并取最晚的一行，再核验年龄；第 17 天距今 3 天，处于 7 天 TTL 有效期之内。"
     },
     {
       "stage": "check",
-      "question": "Training fills a missing purchase history with 365 days. The serving service fills it with -1. What kind of skew is this?",
+      "question": "训练路径对没有购买历史的新用户填充 365 天，而线上服务却填充 -1。这属于哪一种偏差？",
       "options": [
-        "Different defaults between the two paths",
-        "Stale features from a failed materialization job",
-        "Concept drift in the relation between input and label",
-        "Time travel from a naive join on the user key"
+        "两条路径之间的默认值不一致",
+        "物化任务失败造成的过期特征",
+        "输入与标签关系变化的概念漂移",
+        "仅按用户键朴素连接的时间穿越"
       ],
       "correct": 0,
-      "explanation": "The two paths disagree only when a value is missing. New users then get an input that the model never saw in training."
+      "explanation": "两条路径仅在特征缺失时产生分歧，导致新用户在服务时会收到模型在训练期间从未见过的输入值。"
     },
     {
       "stage": "check",
-      "question": "Why does a feature registry create a new version when a definition changes, instead of editing the old one?",
+      "question": "为什么当特征定义修改时，特征注册表要新建一个版本号，而不是直接覆盖旧定义？",
       "options": [
-        "Editing a definition deletes the backfilled history in the offline store",
-        "Models trained on the old definition still need the old values",
-        "The online store can hold only one feature per entity at a time",
-        "Versions make the point-in-time join run faster on large tables"
+        "直接修改定义会清空离线存储里已经回填的历史数据",
+        "基于旧定义训练出来的模型依然需要旧口径的特征值",
+        "在线存储每个实体每次只能保存一个版本的特征字段",
+        "加上版本号能让时间点连接在大表上运行得更加迅速"
       ],
       "correct": 1,
-      "explanation": "A deployed model expects the feature exactly as it was during training. A silent edit changes its inputs without a retrain."
+      "explanation": "已上线的模型期望输入完全符合训练时的特征口径；静默覆盖定义会在不重训模型的情况下改变它的输入。"
     },
     {
       "stage": "post",
-      "question": "Logged serving values match the training join exactly, but values computed fresh on request differ on 83 percent of requests. What does this show?",
+      "question": "线上记录的服务特征与训练连接完全一致，但实时现算值却在 83% 的请求上存在差异。这说明什么？",
       "options": [
-        "The online store is broken, because fresh values are always the correct values",
-        "The point-in-time join leaks the future, because snapshots are newer than requests",
-        "The model trained on snapshot values, so a fresh compute path would add skew",
-        "The registry has two versions of each feature, and serving reads the wrong one"
+        "在线存储已经损坏，因为实时现算值总是正确的特征值",
+        "时间点连接泄露了未来，因为快照往往比请求时刻更新",
+        "模型是拿快照值训出来的，改走实时现算反而引入偏差",
+        "注册表里存了两个特征版本，服务读到了错误的版本"
       ],
       "correct": 2,
-      "explanation": "Freshness is part of the feature. A path that is fresher than the training data gives the model inputs from a different distribution."
+      "explanation": "数据时效本身也是特征分布的一部分；使用比训练数据更实时的新路径，会让模型面对来自不同分布的输入。"
     },
     {
       "stage": "post",
-      "question": "A backfill that runs today writes rows for last year's dates, using data that was corrected last month. How does a strict point-in-time join avoid the leak?",
+      "question": "今天跑的历史回填用上个月才修正好的数据写出了去年的特征行。严格的时间点连接如何避免这种泄露？",
       "options": [
-        "It joins on the entity key only and takes the newest row for each label",
-        "It also requires the created timestamp to be at or before the label time",
-        "It shortens the TTL so that last year's rows expire before training starts",
-        "It runs the backfill again with the online store as its data source"
+        "只按实体键做连接并直接读取每条标签对应的最新行",
+        "同时要求特征行的创建时间戳不晚于标签时间戳",
+        "缩短特征的 TTL，使去年的数据行在训练开始前过期",
+        "改以在线存储作为数据源重新运行一次历史回填作业"
       ],
       "correct": 1,
-      "explanation": "The event timestamp says when a value was true. The created timestamp says when the system knew it. A strict join checks both."
+      "explanation": "事件时间戳记录特征何时成立，创建时间戳记录系统何时获知该值；严格的时间点连接必须同时校验这两个时间。"
     }
   ]
 }

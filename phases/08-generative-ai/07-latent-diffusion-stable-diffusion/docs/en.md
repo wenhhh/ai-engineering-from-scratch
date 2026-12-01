@@ -3,7 +3,7 @@
 > 在 512×512 图像上做像素空间扩散，计算浪费堪称灾难。Rombach 等（2022）注意到，生成图像不需要全部 786k 维，只需足够表达语义结构的维度，剩余部分交给单独的解码器。在 VAE 潜空间里运行扩散，这一个想法就是 Stable Diffusion。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 8 · 02（VAE），阶段 8 · 06（DDPM），阶段 7 · 09（视觉 Transformer）
 **Time:** ~75 分钟
 
@@ -21,9 +21,9 @@
 
 **两个阶段，分别训练。**
 
-1. **阶段 1：VAE。** 编码器 `E(x) → z`，解码器 `D(z) → x`。压缩目标：每个空间轴下采样 8 倍，再调整通道，使潜变量总大小约为像素数的 1/16。损失 = 重建（L1 + 学习感知图像块相似度（Learned Perceptual Image Patch Similarity，LPIPS）感知损失）+ KL（权重小，不强迫 `z` 过于高斯，因为无需从 `z` 精确采样）。常加入对抗损失训练，使解码图像清晰。
+1. **阶段 1：VAE。** 编码器 $E(x) \to z$，解码器 $D(z) \to x$。压缩目标：每个空间轴下采样 8 倍，再调整通道，使潜变量总大小约为像素数的 1/16。损失 = 重建（L1 + 学习感知图像块相似度（Learned Perceptual Image Patch Similarity，LPIPS）感知损失）+ KL（权重小，不强迫 $z$ 过于高斯，因为无需从 $z$ 精确采样）。常加入对抗损失训练，使解码图像清晰。
 
-2. **阶段 2：在 `z` 上扩散。** 将 `z = E(x_real)` 视为数据，训练 U-Net（或 DiT）对 `z_t` 去噪。推理时通过扩散采样 `z_0`，再令 `x = D(z_0)`。
+2. **阶段 2：在 $z$ 上扩散。** 将 $z = E(x_{\text{real}})$ 视为数据，训练 U-Net（或 DiT）对 $z_t$ 去噪。推理时通过扩散采样 $z_0$，再令 $x = D(z_0)$。
 
 **文本条件（Text Conditioning）。** 额外两个组件。冻结文本编码器（SD 1.x 用 CLIP-L，SD 2/XL 用 CLIP-L+OpenCLIP-G，SD3 和 Flux 用 T5-XXL）。交叉注意力（Cross-attention）注入：每个 U-Net 块接收 `[Q = image features, K = V = text tokens]` 并混合。词元（Token）是文本影响图像的唯一途径。
 
@@ -49,7 +49,7 @@ noise-schedule
 
 ## 动手实现（Build It）
 
-`code/main.py` 在第 06 课 DDPM 上叠加玩具一维“VAE”（用于演示的恒等编码器与解码器；真实 VAE 会是卷积网络），并通过无分类器引导（Classifier-Free Guidance，CFG）加入类别条件。它展示，无论处理原始一维值还是编码值，同样的扩散损失都有效，这正是关键洞见。
+`code/main.py` 在第 06 课 DDPM 上叠加玩具一维“VAE”（用于演示的固定 0.5 倍缩放编码器及其精确逆操作解码器；真实 VAE 会是卷积网络），并通过无分类器引导（Classifier-Free Guidance，CFG）加入类别条件。它展示，无论处理原始一维值还是编码值，同样的扩散损失都有效，这正是关键洞见。
 
 ### 第 1 步：编码器与解码器（Step 1: encoder/decoder）
 
@@ -58,21 +58,21 @@ def encode(x):    return x * 0.5          # toy "compression" to smaller scale
 def decode(z):    return z * 2.0
 ```
 
-真实 VAE 有训练好的权重。教学中，这个线性映射足以说明扩散在 `z` 上运行，无需关心原始数据空间。
+真实 VAE 有训练好的权重。教学中，这个线性映射足以说明扩散在 $z$ 上运行，无需关心原始数据空间。
 
 ### 第 2 步：在 `z` 空间扩散（Step 2: diffusion in z-space）
 
-与第 06 课相同的 DDPM。网络看到的数据是 `z = E(x)`。采样 `z_0` 后，用 `D(z_0)` 解码。
+与第 06 课相同的 DDPM。网络看到的数据是 $z = E(x)$。采样 $z_0$ 后，用 $D(z_0)$ 解码。
 
 ### 第 3 步：无分类器引导（Step 3: classifier-free guidance）
 
-训练时以 10% 概率丢弃类别标签（换为空词元）。推理时计算 `ε_cond` 与 `ε_uncond`，然后：
+训练时以 10% 概率丢弃类别标签（换为空词元）。推理时计算 $\epsilon_{\text{cond}}$ 与 $\epsilon_{\text{uncond}}$，然后：
 
 ```python
 eps_cfg = (1 + w) * eps_cond - w * eps_uncond
 ```
 
-`w = 0` 表示无引导（完整多样性），`w = 3` 是默认值，`w = 7+` 会饱和／过度锐化。
+$w = 0$ 表示无引导（完整多样性），$w = 3$ 是默认值，$w = 7+$ 会饱和／过度锐化。
 
 ### 第 4 步：文本条件，概念而非代码（Step 4: text conditioning (concept, not code)）
 
@@ -90,7 +90,7 @@ h = h + CrossAttention(Q=h, K=text_embed, V=text_embed)
 - **文本编码器静默出错。** SD3 需要至少 128 词元的 T5-XXL，退回仅 CLIP 会损失信息。务必检查 `use_t5=True`，否则提示词保真度骤降。
 - **混用潜空间。** SDXL、SD3、Flux 使用不同 VAE。在 SDXL 潜变量上训练的低秩适配（Low-Rank Adaptation，LoRA）不能用于 SD3。Hugging Face diffusers 0.30+ 拒绝加载不匹配检查点。
 - **CFG 太高。** `w > 10` 产生过饱和、油腻图像，过拟合提示词而牺牲多样性。最佳区间为 `w = 3-7`。
-- **负向提示词泄漏。** 空负向提示词变成空词元；有内容的负向提示词成为 `ε_uncond`。两者不同，有些流水线静默默认使用空词元。
+- **负向提示词泄漏。** 空负向提示词变成空词元；有内容的负向提示词成为 $\epsilon_{\text{uncond}}$。两者不同，有些流水线静默默认使用空词元。
 
 ## 实际应用（Use It）
 
@@ -111,7 +111,7 @@ h = h + CrossAttention(Q=h, K=text_embed, V=text_embed)
 
 ## 练习（Exercises）
 
-1. **简单。** 使用引导 `w ∈ {0, 1, 3, 7, 15}` 运行 `code/main.py`，按类别记录样本均值。在哪个 `w` 下类别均值偏离并超出真实数据均值？
+1. **简单。** 使用引导 $w \in \lbrace 0, 1, 3, 7, 15 \rbrace$ 运行 `code/main.py`，按类别记录样本均值。在哪个 $w$ 下类别均值偏离并超出真实数据均值？
 2. **中等。** 将玩具线性编码器换成带重建损失的 tanh-MLP 编码器与解码器。在新潜变量上重新训练扩散。样本质量是否改变？
 3. **困难。** 用 diffusers 配置真实 Stable Diffusion 推理：加载 `sdxl-base`，CFG=7，运行 30 个 Euler 步并计时。再换成 `sdxl-turbo`，4 步、CFG=0。同一主体、不同质量，描述变化及原因。
 
@@ -121,8 +121,8 @@ h = h + CrossAttention(Q=h, K=text_embed, V=text_embed)
 |------|-----------------|-----------------------|
 | 第一阶段（First Stage） | “VAE” | 训练好的编码器与解码器，将 512² 压缩为 64²。 |
 | 第二阶段（Second Stage） | “U-Net” | 潜空间上的扩散模型。 |
-| CFG | “引导尺度” | `(1+w)·ε_cond - w·ε_uncond`；调节条件强度。 |
-| 空词元（Null Token） | “空提示词嵌入” | 用于 `ε_uncond` 的无条件嵌入。 |
+| CFG | “引导尺度” | $(1+w) \cdot \epsilon_{\text{cond}} - w \cdot \epsilon_{\text{uncond}}$；调节条件强度。 |
+| 空词元（Null Token） | “空提示词嵌入” | 用于 $\epsilon_{\text{uncond}}$ 的无条件嵌入。 |
 | 交叉注意力（Cross-attention） | “文本进入的方式” | 每个 U-Net 块将文本词元作为 K 和 V 进行注意力计算。 |
 | DiT | “扩散 Transformer” | 用潜变量图块上的 Transformer 替代 U-Net，扩展性更好。 |
 | MMDiT | “多模态 DiT” | SD3 架构，文本与图像流通过联合注意力交互。 |
@@ -132,7 +132,7 @@ h = h + CrossAttention(Q=h, K=text_embed, V=text_embed)
 
 参考 Flux 集成是“我只有消费级 GPU，能交付吗？”的典型方案。技巧是将生产推理文献中的同一套三项调节方法应用到扩散 DiT：
 
-1. **错峰加载（Staggered Loading）。** Flux 有三个无需同时驻留显存的网络：T5-XXL 文本编码器（fp32 约 10 GB）、CLIP-L（小）、12B MMDiT，以及 VAE。先编码提示词，*删除*编码器，加载 DiT，去噪，*删除* DiT，再加载 VAE 解码。消费级 8GB GPU 每次只能容纳一个阶段。
+1. **错峰加载（Staggered Loading）。** Flux 有四个无需同时驻留显存的网络：T5-XXL 文本编码器（fp32 约 10 GB）、CLIP-L（小）、12B MMDiT，以及 VAE。先编码提示词，*删除*编码器，加载 DiT，去噪，*删除* DiT，再加载 VAE 解码。消费级 8GB GPU 每次只能容纳一个阶段。
 2. **通过 bitsandbytes 做 4 位量化（Quantization）。** T5 编码器和 DiT 都使用 `BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.bfloat16)`。内存减少 8 倍；根据 Aritra 的基准测试（笔记本中有链接），文生图质量下降不可察觉。
 3. **CPU 卸载（CPU Offload）。** `pipe.enable_model_cpu_offload()` 随前向传播自动在 CPU 与 GPU 间交换模块。延迟增加 10% 至 20%，但让流水线得以运行。
 

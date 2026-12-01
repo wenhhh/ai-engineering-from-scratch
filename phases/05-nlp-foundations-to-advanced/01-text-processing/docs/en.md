@@ -3,7 +3,7 @@
 > 语言是连续的，模型处理的是离散数据。预处理（Preprocessing）连接了两者。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 2 · 14（朴素贝叶斯，Naive Bayes）
 **Time:** ~45 分钟
 

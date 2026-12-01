@@ -3,7 +3,7 @@
 > 语法一度不受重视，后来每条 LLM 流水线都需要验证结构化提取，它又回来了。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 5 · 01（文本处理，Text Processing），阶段 2 · 14（朴素贝叶斯，Naive Bayes）
 **Time:** ~45 分钟
 
@@ -80,8 +80,8 @@ def predict_mft(tokens, word_best, default_tag):
 
 建模序列的联合概率：
 
-```
-P(tags, words) = prod P(tag_i | tag_{i-1}) * P(word_i | tag_i)
+```math
+P(\text{tags}, \text{words}) = \prod_i P(\text{tag}_i \mid \text{tag}_{i-1}) \cdot P(\text{word}_i \mid \text{tag}_i)
 ```
 
 使用两张表：转移概率，即给定前一标签时当前标签的概率；发射概率，即给定标签时词的概率。两者都通过计数加拉普拉斯平滑估计，使用 Viterbi 解码，即在标签格（Tag lattice）上做动态规划。

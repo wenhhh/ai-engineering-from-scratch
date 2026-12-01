@@ -42,7 +42,7 @@ flowchart LR
 
 ### 优化目标（The objective）
 
-给定包含 N 对图像与描述的批次，构建 NxN 相似度矩阵。训练两个编码器，让对角线上的匹配对相似度高，非对角线的不匹配对相似度低。
+给定包含 $N$ 对图像与描述的批次，构建 $N \times N$ 相似度矩阵。训练两个编码器，让对角线上的匹配对相似度高，非对角线的不匹配对相似度低。
 
 ```
 sim_matrix = image_embeddings @ text_embeddings.T / tau
@@ -58,9 +58,11 @@ loss = (loss_i2t + loss_t2i) / 2
 
 SigLIP（Zhai 等，2023）用逐对 sigmoid 替换 softmax：
 
-```
-loss = 对所有配对的 log(1 + exp(-y_ij * sim_ij)) 取平均
-y_ij = 匹配时为 +1，否则为 -1
+```math
+\begin{aligned}
+\text{loss} &= \mathop{\mathrm{mean}}\limits_{\text{pairs}} \log\left(1 + \exp(-y_{ij} \cdot \text{sim}_{ij})\right) \\
+y_{ij} &= \begin{cases} +1 & \text{if matching} \\ -1 & \text{otherwise} \end{cases}
+\end{aligned}
 ```
 
 逐对损失去掉了 CLIP 所需的批次级归一化。SigLIP 在小批量下训练更好，相同数据量时可匹配或超过 CLIP。

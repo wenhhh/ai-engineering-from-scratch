@@ -3,7 +3,7 @@
 > 一个神经元画一条直线。将它们堆叠起来，就能画出任意形状。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 01（数学基础，Math Foundations），第 03.01 课（感知机，The Perceptron）
 **Time:** ~90 分钟
 
@@ -75,8 +75,8 @@ graph LR
 
 目前使用 Sigmoid 激活函数：
 
-```
-sigmoid(z) = 1 / (1 + e^(-z))
+```math
+\text{sigmoid}(z) = \frac{1}{1 + e^{-z}}
 ```
 
 Sigmoid 将任意数压缩到 (0, 1) 区间。较大的正输入使输出趋近 1，较大的负输入使输出趋近 0，零映射到 0.5。这条平滑曲线让学习成为可能：不同于感知机的硬阶跃，Sigmoid 处处都有梯度（Gradient）。
@@ -99,9 +99,11 @@ graph TD
 
 每层依次执行三项操作：
 
-```
-z = W * input + b       （线性变换，Linear Transformation）
-a = sigmoid(z)           （激活，Activation）
+```math
+\begin{aligned}
+z &= W \cdot \text{input} + b \quad \text{(linear transformation)} \\
+a &= \text{sigmoid}(z) \quad \text{(activation)}
+\end{aligned}
 ```
 
 一层的输出成为下一层的输入，这就是整个前向传播过程。
@@ -112,13 +114,13 @@ a = sigmoid(z)           （激活，Activation）
 
 | 步骤 | 运算 | 维度 | 结果形状 |
 |------|-----------|------------|-------------|
-| 输入 | x | -- | (2,) |
-| 隐藏层线性运算 | W1 * x + b1 | W1: (3, 2), b1: (3,) | (3,) |
-| 隐藏层激活 | sigmoid(z1) | -- | (3,) |
-| 输出层线性运算 | W2 * h + b2 | W2: (1, 3), b2: (1,) | (1,) |
-| 输出层激活 | sigmoid(z2) | -- | (1,) |
+| 输入 | $x$ | -- | (2,) |
+| 隐藏层线性运算 | $W_1 x + b_1$ | $W_1$: (3, 2), $b_1$: (3,) | (3,) |
+| 隐藏层激活 | $\text{sigmoid}(z_1)$ | -- | (3,) |
+| 输出层线性运算 | $W_2 h + b_2$ | $W_2$: (1, 3), $b_2$: (1,) | (1,) |
+| 输出层激活 | $\text{sigmoid}(z_2)$ | -- | (1,) |
 
-规则是：第 k 层的权重矩阵 W 的形状为 (neurons_in_layer_k, neurons_in_layer_k_minus_1)。行对应当前层，列对应上一层。形状对不上，就说明存在错误。
+规则是：第 $k$ 层的权重矩阵 $W$ 的形状为 (neurons_in_layer_k, neurons_in_layer_k_minus_1)。行对应当前层，列对应上一层。形状对不上，就说明存在错误。
 
 ### 通用逼近定理（Universal Approximation Theorem）
 
@@ -168,7 +170,7 @@ def sigmoid(x):
 
 ### 步骤 2：Layer 类（Step 2: Layer Class）
 
-整个深度学习中最重要的运算是矩阵乘法（Matrix Multiplication）。每一层、每个注意力头（Attention Head）、每次前向传播，底层都是矩阵乘法。线性层接收输入向量，乘以权重矩阵，再加上偏置向量：y = Wx + b。仅这个等式就占神经网络计算量的 90%。
+整个深度学习中最重要的运算是矩阵乘法（Matrix Multiplication）。每一层、每个注意力头（Attention Head）、每次前向传播，底层都是矩阵乘法。线性层接收输入向量，乘以权重矩阵，再加上偏置向量：$y = Wx + b$。仅这个等式就占神经网络计算量的 90%。
 
 一层保存一个权重矩阵和一个偏置向量，其 forward 方法接收输入向量，返回激活后的输出。
 
@@ -204,7 +206,7 @@ class Layer:
 
 ### 步骤 3：Network 类（Step 3: Network Class）
 
-网络就是层的列表。前向传播将它们串起来：第 k 层的输出传入第 k+1 层。
+网络就是层的列表。前向传播将它们串起来：第 $k$ 层的输出传入第 $k+1$ 层。
 
 ```python
 class Network:
@@ -346,11 +348,11 @@ print(output)
 | 隐藏层（Hidden Layer） | “中间部分” | 输入与输出之间的任一层，其数值不能在数据中直接观察到 |
 | 多层网络（Multi-Layer Network） | “深度神经网络” | 按顺序堆叠的神经元层，每层的输出作为下一层的输入 |
 | 激活函数（Activation Function） | “非线性” | 在线性变换之后应用的函数，使决策边界能够弯曲 |
-| S 形函数（Sigmoid） | “S 曲线” | sigma(z) = 1/(1+e^(-z))，将任意实数压缩至 (0,1)，处处平滑可微 |
-| 权重矩阵（Weight Matrix） | “参数” | 形状为 (current_layer_neurons, previous_layer_neurons) 的矩阵 W，包含可学习的连接强度 |
+| S 形函数（Sigmoid） | “S 曲线” | $\sigma(z) = 1/(1+e^{-z})$，将任意实数压缩至 (0,1)，处处平滑可微 |
+| 权重矩阵（Weight Matrix） | “参数” | 形状为 (current_layer_neurons, previous_layer_neurons) 的矩阵 $W$，包含可学习的连接强度 |
 | 偏置向量（Bias Vector） | “偏移量” | 矩阵乘法之后加上的向量，让所有输入为零时神经元也能激活 |
 | 通用逼近（Universal Approximation） | “神经网络什么都能学” | 神经元足够多的单隐藏层可以逼近任意连续函数，但“足够多”可能意味着数十亿个 |
-| 线性变换（Linear Transformation） | “矩阵相乘那一步” | z = W * x + b，激活前将输入映射到新空间的计算 |
+| 线性变换（Linear Transformation） | “矩阵相乘那一步” | $z = W x + b$，激活前将输入映射到新空间的计算 |
 | 决策边界（Decision Boundary） | “分类器改变判断的位置” | 输入空间中网络输出越过分类阈值的曲面 |
 
 ## 延伸阅读（Further Reading）

@@ -172,8 +172,8 @@ RGB 是采集格式，却不总是模型最有用的表示。
 
 RGB 转灰度是加权和，不是平均，因为人眼对绿色比对红蓝更敏感：
 
-```
-Y = 0.299 R + 0.587 G + 0.114 B       （ITU-R BT.601，经典权重）
+```math
+Y = 0.299 R + 0.587 G + 0.114 B \qquad \text{(ITU-R BT.601, the classic weights)}
 ```
 
 ### 纵横比、调整大小与插值（Aspect ratio, resizing, and interpolation）

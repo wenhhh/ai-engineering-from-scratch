@@ -259,6 +259,16 @@ bash phases/00-setup-and-tooling/06-python-environments/code/env_setup.sh
 3. 为一个同时需要 PyTorch 和 Anthropic SDK 的项目编写 `pyproject.toml`
 4. 故意全局安装一个包（不激活 venv），观察它的安装位置，然后卸载
 
+### 提示（Hints）
+
+**练习 1。** 从仓库根目录运行 `bash phases/00-setup-and-tooling/06-python-environments/code/env_setup.sh`。逐行阅读输出；若有检查项失败，修好那一项后重新运行脚本，直到全部检查通过。
+
+**练习 2。** 在新文件夹中用 `uv venv` 创建第二个环境，激活它，并指定版本号安装较旧版本的 numpy（例如 `numpy==1.26.4`）。在两个环境中分别运行 `python -c "import numpy; print(numpy.__version__)"`；输出的两个版本号必须不同。
+
+**练习 3。** 以“pyproject.toml 基础”中的示例为起点，在 `dependencies` 下列出 `torch` 和 `anthropic`。在新环境中运行 `uv pip install -e .` 或 `uv sync`；当两个包都能无报错导入时，文件即配置正确。
+
+**练习 4。** 退出所有虚拟环境，运行 `pip install --user <small package>`，然后执行 `pip show <package>` 并查看 `Location` 一行。接着用 `pip uninstall <package>` 卸载它，再运行一次 `pip show` 确认已被移除。
+
 ## 关键术语（Key Terms）
 
 | 术语 | 常见说法 | 实际含义 |
