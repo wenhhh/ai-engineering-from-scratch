@@ -2,7 +2,7 @@
   "name": "Roboflow",
   "url": "https://roboflow.com",
   "category": "data",
-  "description": "Computer vision datasets, labeling and deployment.",
+  "description": "计算机视觉数据集管理、标注与部署平台。",
   "open_source": false,
   "logo": "roboflow.png"
 }

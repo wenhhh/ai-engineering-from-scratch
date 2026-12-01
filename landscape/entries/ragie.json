@@ -2,7 +2,7 @@
   "name": "Ragie",
   "url": "https://ragie.ai",
   "category": "rag",
-  "description": "Managed RAG service for developers.",
+  "description": "面向开发者的托管 RAG 服务。",
   "open_source": false,
   "logo": "ragie.png"
 }

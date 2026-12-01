@@ -2,7 +2,7 @@
   "name": "TransformerLens",
   "url": "https://transformerlensorg.github.io/TransformerLens",
   "category": "interpretability",
-  "description": "Library for mechanistic interpretability of language models.",
+  "description": "用于语言模型机制可解释性研究的库。",
   "open_source": true,
   "repo": "https://github.com/TransformerLensOrg/TransformerLens",
   "logo": "transformerlens.png"

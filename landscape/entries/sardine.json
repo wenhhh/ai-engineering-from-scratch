@@ -2,7 +2,7 @@
   "name": "Sardine",
   "url": "https://www.sardine.ai/",
   "category": "payments",
-  "description": "Agentic financial-crime platform for fraud prevention and AML.",
+  "description": "用于反欺诈与 AML 的智能体金融犯罪防控平台。",
   "open_source": false,
   "x": "sardine",
   "logo": "sardine.png"

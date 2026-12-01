@@ -2,7 +2,7 @@
   "name": "Refact",
   "url": "https://refact.ai",
   "category": "coding",
-  "description": "Coding agent with self-hosting support.",
+  "description": "支持自托管的编程智能体。",
   "open_source": true,
   "repo": "https://github.com/smallcloudai/refact",
   "logo": "refact.png"

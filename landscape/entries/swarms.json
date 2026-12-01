@@ -2,7 +2,7 @@
   "name": "Swarms",
   "url": "https://swarms.ai",
   "category": "agents",
-  "description": "Framework for orchestrating many agents.",
+  "description": "用于编排多智能体协同的框架。",
   "open_source": true,
   "repo": "https://github.com/kyegomez/swarms",
   "logo": "swarms.png"

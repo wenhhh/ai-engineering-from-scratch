@@ -2,7 +2,7 @@
   "name": "Superagent",
   "url": "https://base44.com/superagents",
   "category": "work-assistants",
-  "description": "A Base44 platform for building and deploying agents.",
+  "description": "基于 Base44 构建和部署智能体的平台。",
   "open_source": false,
   "x": "base44",
   "logo": "superagent.png"

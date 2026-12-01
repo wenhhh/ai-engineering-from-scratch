@@ -2,7 +2,7 @@
   "name": "Stripe",
   "url": "https://stripe.com",
   "category": "payments",
-  "description": "Payments, billing and agentic commerce tools.",
+  "description": "支付、计费与智能体商业基础设施工具。",
   "open_source": false,
   "logo": "stripe.png"
 }

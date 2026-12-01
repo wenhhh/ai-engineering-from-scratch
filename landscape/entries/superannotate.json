@@ -2,7 +2,7 @@
   "name": "SuperAnnotate",
   "url": "https://superannotate.com",
   "category": "data",
-  "description": "Annotation platform for multimodal data.",
+  "description": "面向多模态数据的标注平台。",
   "open_source": false,
   "logo": "superannotate.png"
 }

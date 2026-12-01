@@ -2,7 +2,7 @@
   "name": "Poke",
   "url": "https://poke.com/",
   "category": "personal-assistants",
-  "description": "A proactive assistant available through Messages, WhatsApp, and Telegram.",
+  "description": "可通过 Messages、WhatsApp 和 Telegram 使用的主动式助手。",
   "open_source": false,
   "x": "interaction",
   "logo": "poke.png"

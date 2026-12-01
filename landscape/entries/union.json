@@ -2,7 +2,7 @@
   "name": "Union",
   "url": "https://union.ai",
   "category": "orchestration",
-  "description": "Managed Flyte for AI workflow orchestration.",
+  "description": "基于托管 Flyte 的 AI 工作流编排平台。",
   "open_source": false,
   "logo": "union.png"
 }

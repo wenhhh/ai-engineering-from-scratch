@@ -2,7 +2,7 @@
   "name": "PyTorch Lightning",
   "url": "https://lightning.ai",
   "category": "training",
-  "description": "Training loop framework on top of PyTorch.",
+  "description": "基于 PyTorch 构建的训练循环框架。",
   "open_source": true,
   "repo": "https://github.com/Lightning-AI/pytorch-lightning",
   "logo": "pytorch-lightning.png"

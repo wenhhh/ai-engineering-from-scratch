@@ -2,7 +2,7 @@
   "name": "Trigger.dev",
   "url": "https://trigger.dev",
   "category": "orchestration",
-  "description": "Background jobs and durable workflows in TypeScript.",
+  "description": "使用 TypeScript 编写的后台任务与持久化工作流平台。",
   "open_source": true,
   "repo": "https://github.com/triggerdotdev/trigger.dev",
   "logo": "trigger-dev.png"

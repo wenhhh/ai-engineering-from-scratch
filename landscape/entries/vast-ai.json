@@ -2,7 +2,7 @@
   "name": "Vast.ai",
   "url": "https://vast.ai",
   "category": "gpu-clouds",
-  "description": "Marketplace for renting GPUs from many hosts.",
+  "description": "汇聚多方算力主机的 GPU 租赁市场。",
   "open_source": false,
   "logo": "vast-ai.png"
 }

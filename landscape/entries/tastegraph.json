@@ -2,7 +2,7 @@
   "name": "TasteGraph",
   "url": "https://tastegraph.ai/",
   "category": "context",
-  "description": "Preference data for shopping-agent recommendations.",
+  "description": "为购物智能体提供商品推荐所需的偏好数据服务。",
   "open_source": false,
   "logo": "tastegraph.png"
 }

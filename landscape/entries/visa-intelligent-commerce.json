@@ -2,7 +2,7 @@
   "name": "Visa Intelligent Commerce",
   "url": "https://www.visa.com/en-us/solutions/intelligent-commerce",
   "category": "payments",
-  "description": "Visa infrastructure for agent-initiated commerce.",
+  "description": "Visa 面向智能体发起商业交易的支付基础设施。",
   "open_source": false,
   "x": "Visa",
   "logo": "visa-intelligent-commerce.png"

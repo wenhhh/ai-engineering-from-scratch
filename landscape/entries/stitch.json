@@ -2,7 +2,7 @@
   "name": "Stitch",
   "url": "https://stitch.withgoogle.com",
   "category": "builders",
-  "description": "Generates interface designs and code from prompts.",
+  "description": "根据提示词生成界面设计与前端代码的工具。",
   "open_source": false,
   "logo": "stitch.png"
 }

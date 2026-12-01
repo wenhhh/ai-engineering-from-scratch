@@ -2,7 +2,7 @@
   "name": "Sculptor",
   "url": "https://imbue.com/sculptor",
   "category": "orchestrators",
-  "description": "Runs parallel coding agents in isolated containers.",
+  "description": "在隔离容器中并行运行编程智能体的编排工具。",
   "open_source": false,
   "logo": "sculptor.png"
 }

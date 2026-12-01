@@ -2,7 +2,7 @@
   "name": "Vercel Sandbox",
   "url": "https://vercel.com/sandbox",
   "category": "sandboxes",
-  "description": "Isolated compute for running untrusted code.",
+  "description": "用于运行不可信代码的隔离计算环境。",
   "open_source": false,
   "logo": "vercel-sandbox.png"
 }

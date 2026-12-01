@@ -2,7 +2,7 @@
   "name": "Vertex AI",
   "url": "https://cloud.google.com/vertex-ai",
   "category": "model-clouds",
-  "description": "Google Cloud platform for models, tuning and agents.",
+  "description": "Google Cloud 提供的模型推理、微调与智能体开发平台。",
   "open_source": false,
   "logo": "vertex-ai.png"
 }

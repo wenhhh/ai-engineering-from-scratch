@@ -2,7 +2,7 @@
   "name": "Pneum",
   "url": "https://pneum.ai/",
   "category": "voice-agents",
-  "description": "An assistant that takes requests by voice or text.",
+  "description": "可通过语音或文本接收请求的助手。",
   "open_source": false,
   "x": "Pneum_ai",
   "logo": "pneum.png"

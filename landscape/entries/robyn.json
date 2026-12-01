@@ -2,7 +2,7 @@
   "name": "Robyn",
   "url": "https://www.meetrobyn.com/",
   "category": "personal-assistants",
-  "description": "A personal agent platform accessed through text messages.",
+  "description": "通过短信访问的个人智能体平台。",
   "open_source": false,
   "x": "meetrobyn",
   "logo": "robyn.png"

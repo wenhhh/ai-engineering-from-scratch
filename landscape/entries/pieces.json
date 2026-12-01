@@ -2,7 +2,7 @@
   "name": "Pieces",
   "url": "https://pieces.app",
   "category": "memory",
-  "description": "Long-term memory for developer workflows.",
+  "description": "面向开发者工作流的长期记忆系统。",
   "open_source": false,
   "logo": "pieces.png"
 }

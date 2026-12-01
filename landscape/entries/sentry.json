@@ -2,7 +2,7 @@
   "name": "Sentry",
   "url": "https://sentry.io",
   "category": "evaluation",
-  "description": "Error tracking and agent monitoring.",
+  "description": "错误追踪与智能体监控平台。",
   "open_source": true,
   "repo": "https://github.com/getsentry/sentry",
   "logo": "sentry.png"

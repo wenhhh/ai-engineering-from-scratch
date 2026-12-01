@@ -2,7 +2,7 @@
   "name": "Straiker",
   "url": "https://straiker.ai",
   "category": "security",
-  "description": "Security for agentic applications.",
+  "description": "面向智能体应用的安全防护平台。",
   "open_source": false,
   "logo": "straiker.png"
 }

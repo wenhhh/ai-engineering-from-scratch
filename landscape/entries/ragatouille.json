@@ -2,7 +2,7 @@
   "name": "RAGatouille",
   "url": "https://github.com/AnswerDotAI/RAGatouille",
   "category": "embeddings",
-  "description": "Late-interaction retrieval with ColBERT models.",
+  "description": "基于 ColBERT 模型的晚期交互检索工具。",
   "open_source": true,
   "repo": "https://github.com/AnswerDotAI/RAGatouille",
   "logo": "ragatouille.png"

@@ -2,7 +2,7 @@
   "name": "Reducto",
   "url": "https://reducto.ai",
   "category": "docs",
-  "description": "Document parsing API for complex layouts.",
+  "description": "面向复杂版面的文档解析 API。",
   "open_source": false,
   "logo": "reducto.png"
 }

@@ -5,7 +5,7 @@
   "also": [
     "harnesses"
   ],
-  "description": "Editor coding agent with custom modes.",
+  "description": "支持自定义模式的编辑器编程智能体。",
   "open_source": true,
   "repo": "https://github.com/RooCodeInc/Roo-Code",
   "logo": "roo-code.png"

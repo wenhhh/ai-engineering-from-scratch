@@ -2,7 +2,7 @@
   "name": "Tavily",
   "url": "https://tavily.com/",
   "category": "search",
-  "description": "Search and web-extraction API built for AI agents.",
+  "description": "专为 AI 智能体打造的搜索与网页内容提取 API。",
   "open_source": false,
   "x": "tavilyai",
   "logo": "tavily.png"

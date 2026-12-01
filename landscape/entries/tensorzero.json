@@ -2,7 +2,7 @@
   "name": "TensorZero",
   "url": "https://tensorzero.com",
   "category": "gateways",
-  "description": "Gateway, observability and optimization for model applications.",
+  "description": "集网关、可观测性与优化于一体的模型应用平台。",
   "open_source": true,
   "repo": "https://github.com/tensorzero/tensorzero",
   "logo": "tensorzero.png"

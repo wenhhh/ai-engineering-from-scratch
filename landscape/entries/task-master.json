@@ -2,7 +2,7 @@
   "name": "Task Master",
   "url": "https://github.com/eyaltoledano/claude-task-master",
   "category": "agent-workflows",
-  "description": "Task management system that drives coding agents.",
+  "description": "用于驱动编程智能体的任务管理系统。",
   "open_source": true,
   "repo": "https://github.com/eyaltoledano/claude-task-master",
   "logo": "task-master.png"

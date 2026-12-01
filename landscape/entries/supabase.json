@@ -2,7 +2,7 @@
   "name": "Supabase",
   "url": "https://supabase.com",
   "category": "databases",
-  "description": "Postgres platform with auth, storage and vectors.",
+  "description": "集成身份认证、对象存储与向量能力的 Postgres 平台。",
   "open_source": true,
   "repo": "https://github.com/supabase/supabase",
   "logo": "supabase.png"

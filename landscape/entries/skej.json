@@ -2,7 +2,7 @@
   "name": "Skej",
   "url": "https://skej.com/",
   "category": "email-calendar-agents",
-  "description": "Assistant in email, SMS and Slack that schedules, drafts and follows up.",
+  "description": "在电子邮件、SMS 和 Slack 中完成日程安排、草稿撰写与跟进的助手。",
   "open_source": false,
   "x": "ccskej",
   "logo": "skej.png"

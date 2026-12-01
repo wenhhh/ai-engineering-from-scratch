@@ -2,7 +2,7 @@
   "name": "PolyAI",
   "url": "https://poly.ai",
   "category": "voice-platforms",
-  "description": "Enterprise voice assistants for customer service.",
+  "description": "面向客户服务的企业级语音助手。",
   "open_source": false,
   "logo": "polyai.png"
 }

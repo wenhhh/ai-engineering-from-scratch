@@ -2,7 +2,7 @@
   "name": "Ruflo",
   "url": "https://github.com/ruvnet/ruflo",
   "category": "orchestrators",
-  "description": "Orchestration platform for swarms of coding agents.",
+  "description": "用于编排多编程智能体集群的平台。",
   "open_source": true,
   "repo": "https://github.com/ruvnet/ruflo",
   "logo": "ruflo.png"

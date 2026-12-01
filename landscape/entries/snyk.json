@@ -2,7 +2,7 @@
   "name": "Snyk",
   "url": "https://snyk.io",
   "category": "security",
-  "description": "Developer security for code, dependencies and AI.",
+  "description": "覆盖代码、依赖项与 AI 的开发者安全平台。",
   "open_source": false,
   "logo": "snyk.png"
 }

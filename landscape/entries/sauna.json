@@ -2,7 +2,7 @@
   "name": "Sauna",
   "url": "https://www.sauna.ai/",
   "category": "work-assistants",
-  "description": "An AI workspace for managing work.",
+  "description": "用于管理日常工作的 AI 工作区。",
   "open_source": false,
   "x": "wordware",
   "logo": "sauna.png"

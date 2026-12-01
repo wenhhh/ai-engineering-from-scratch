@@ -2,7 +2,7 @@
   "name": "Pusher",
   "url": "https://pusher.com",
   "category": "messaging",
-  "description": "Real-time channels and push notifications.",
+  "description": "实时通信频道与推送通知服务。",
   "open_source": false,
   "logo": "pusher.png"
 }

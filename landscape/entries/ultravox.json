@@ -2,7 +2,7 @@
   "name": "Ultravox",
   "url": "https://ultravox.ai",
   "category": "voice-platforms",
-  "description": "Speech language model and voice agent platform.",
+  "description": "语音语言模型与语音智能体平台。",
   "open_source": true,
   "repo": "https://github.com/fixie-ai/ultravox",
   "logo": "ultravox.png"

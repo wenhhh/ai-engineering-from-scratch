@@ -2,7 +2,7 @@
   "name": "Tusk",
   "url": "https://usetusk.ai",
   "category": "review",
-  "description": "Generates unit and integration tests for pull requests.",
+  "description": "为 Pull Request 自动生成单元测试与集成测试的工具。",
   "open_source": false,
   "logo": "tusk.png"
 }

@@ -2,7 +2,7 @@
   "name": "Plandex",
   "url": "https://github.com/plandex-ai/plandex",
   "category": "coding",
-  "description": "Terminal agent for large coding tasks.",
+  "description": "用于大型编程任务的终端智能体。",
   "open_source": true,
   "repo": "https://github.com/plandex-ai/plandex",
   "logo": "plandex.png"

@@ -2,7 +2,7 @@
   "name": "Playwright MCP",
   "url": "https://github.com/microsoft/playwright-mcp",
   "category": "browser-infra",
-  "description": "MCP server for browser automation with Playwright.",
+  "description": "基于 Playwright 的浏览器自动化 MCP 服务器。",
   "open_source": true,
   "repo": "https://github.com/microsoft/playwright-mcp",
   "logo": "playwright-mcp.png"

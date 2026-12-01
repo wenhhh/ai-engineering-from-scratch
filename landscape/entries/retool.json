@@ -2,7 +2,7 @@
   "name": "Retool",
   "url": "https://retool.com",
   "category": "agent-platforms",
-  "description": "Builder for internal tools and agents.",
+  "description": "内部工具与智能体构建平台。",
   "open_source": false,
   "logo": "retool.png"
 }

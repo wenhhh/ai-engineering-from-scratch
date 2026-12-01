@@ -2,7 +2,7 @@
   "name": "Steel",
   "url": "https://steel.dev",
   "category": "browser-infra",
-  "description": "Browser API for agents.",
+  "description": "面向智能体的浏览器 API。",
   "open_source": true,
   "repo": "https://github.com/steel-dev/steel-browser",
   "logo": "steel.png"

@@ -5,7 +5,7 @@
   "also": [
     "coding"
   ],
-  "description": "Minimal terminal coding agent.",
+  "description": "极简终端编程智能体。",
   "open_source": true,
   "repo": "https://github.com/earendil-works/pi",
   "logo": "pi.png"

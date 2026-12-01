@@ -2,7 +2,7 @@
   "name": "ScrapingAnt",
   "url": "https://scrapingant.com",
   "category": "search",
-  "description": "Web scraping API with headless browsers.",
+  "description": "内置无头浏览器的网页抓取 API。",
   "open_source": false,
   "logo": "scrapingant.png"
 }

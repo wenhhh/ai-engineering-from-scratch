@@ -2,7 +2,7 @@
   "name": "Poe",
   "url": "https://poe.com",
   "category": "chat-assistants",
-  "description": "Chat app with access to many models and bots.",
+  "description": "可访问多种模型与机器人的聊天应用。",
   "open_source": false,
   "logo": "poe.png"
 }

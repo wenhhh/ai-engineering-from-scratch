@@ -2,7 +2,7 @@
   "name": "Spec Kit",
   "url": "https://github.com/github/spec-kit",
   "category": "agent-workflows",
-  "description": "Toolkit for spec-driven development with coding agents.",
+  "description": "支持编程智能体开展规范驱动开发的工具包。",
   "open_source": true,
   "repo": "https://github.com/github/spec-kit",
   "logo": "spec-kit.png"

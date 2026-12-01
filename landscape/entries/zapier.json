@@ -2,7 +2,7 @@
   "name": "Zapier",
   "url": "https://zapier.com",
   "category": "agent-platforms",
-  "description": "Automation across apps with agents and AI steps.",
+  "description": "结合智能体与 AI 步骤的跨应用自动化平台。",
   "open_source": false,
   "logo": "zapier.png"
 }

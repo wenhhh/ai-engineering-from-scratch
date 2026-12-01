@@ -2,7 +2,7 @@
   "name": "Tambo",
   "url": "https://tambo.co",
   "category": "builders",
-  "description": "Generative UI toolkit for React.",
+  "description": "面向 React 的生成式 UI 工具包。",
   "open_source": true,
   "repo": "https://github.com/tambo-ai/tambo",
   "logo": "tambo.png"

@@ -2,7 +2,7 @@
   "name": "Town",
   "url": "https://www.town.com/",
   "category": "work-assistants",
-  "description": "An assistant that learns how you work and takes on tasks.",
+  "description": "学习你的工作方式并代为处理任务的助手。",
   "open_source": false,
   "x": "TownAI",
   "logo": "town.png"

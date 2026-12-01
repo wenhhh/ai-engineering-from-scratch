@@ -2,7 +2,7 @@
   "name": "text-generation-webui",
   "url": "https://github.com/oobabooga/text-generation-webui",
   "category": "inference",
-  "description": "Web interface for running local language models.",
+  "description": "用于运行本地语言模型的 Web 界面。",
   "open_source": true,
   "repo": "https://github.com/oobabooga/text-generation-webui",
   "logo": "text-generation-webui.png"

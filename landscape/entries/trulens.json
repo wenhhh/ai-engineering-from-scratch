@@ -2,7 +2,7 @@
   "name": "TruLens",
   "url": "https://trulens.org",
   "category": "evaluation",
-  "description": "Evaluation and tracing for agents.",
+  "description": "面向智能体的评估与链路追踪工具。",
   "open_source": true,
   "repo": "https://github.com/truera/trulens",
   "logo": "trulens.png"

@@ -2,7 +2,7 @@
   "name": "Versine",
   "url": "https://versine.com/",
   "category": "payments",
-  "description": "Lets an AI agent send and receive money.",
+  "description": "让 AI 智能体能够收发资金的支付服务。",
   "open_source": false,
   "x": "VersineApp",
   "logo": "versine.png"

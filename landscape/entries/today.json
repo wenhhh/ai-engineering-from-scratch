@@ -2,7 +2,7 @@
   "name": "Today",
   "url": "https://today.ai/",
   "category": "personal-assistants",
-  "description": "A proactive assistant that uses personal context to anticipate tasks.",
+  "description": "结合个人上下文预判待办事项的主动式助手。",
   "open_source": false,
   "x": "TodayAIofficial",
   "logo": "today.png"

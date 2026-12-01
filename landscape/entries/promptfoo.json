@@ -2,7 +2,7 @@
   "name": "Promptfoo",
   "url": "https://promptfoo.dev",
   "category": "evaluation",
-  "description": "Tests and red teams prompts, agents and RAG.",
+  "description": "用于测试及红队评估提示词、智能体与 RAG 的工具。",
   "open_source": true,
   "repo": "https://github.com/promptfoo/promptfoo",
   "logo": "promptfoo.png"

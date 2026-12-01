@@ -2,7 +2,7 @@
   "name": "Pipedream",
   "url": "https://pipedream.com/",
   "category": "connectors",
-  "description": "Integration layer for AI agents.",
+  "description": "面向 AI 智能体的集成层平台。",
   "open_source": false,
   "x": "pipedream",
   "logo": "pipedream.png"

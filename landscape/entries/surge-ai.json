@@ -2,7 +2,7 @@
   "name": "Surge AI",
   "url": "https://surgehq.ai",
   "category": "data",
-  "description": "Human data labeling for language models.",
+  "description": "面向语言模型的人工数据标注服务。",
   "open_source": false,
   "logo": "surge-ai.png"
 }

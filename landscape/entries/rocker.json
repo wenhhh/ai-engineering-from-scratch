@@ -2,7 +2,7 @@
   "name": "Rocker",
   "url": "https://www.rocker.ai/",
   "category": "work-assistants",
-  "description": "A work assistant that uses company context.",
+  "description": "结合企业上下文的工作助手。",
   "open_source": false,
   "x": "rocker_hq",
   "logo": "rocker.png"

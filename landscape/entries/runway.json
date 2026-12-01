@@ -2,7 +2,7 @@
   "name": "Runway",
   "url": "https://runwayml.com",
   "category": "media",
-  "description": "Video generation models and tools.",
+  "description": "视频生成模型与创作工具平台。",
   "open_source": false,
   "logo": "runway.png"
 }

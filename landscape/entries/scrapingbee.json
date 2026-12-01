@@ -2,7 +2,7 @@
   "name": "ScrapingBee",
   "url": "https://scrapingbee.com",
   "category": "search",
-  "description": "Web scraping API that handles browsers and proxies.",
+  "description": "统一处理浏览器渲染与代理的网页抓取 API。",
   "open_source": false,
   "logo": "scrapingbee.png"
 }

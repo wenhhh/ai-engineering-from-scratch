@@ -2,7 +2,7 @@
   "name": "smolagents",
   "url": "https://huggingface.co/docs/smolagents",
   "category": "agents",
-  "description": "Small library for agents that write code.",
+  "description": "用于构建代码生成型智能体的轻量级库。",
   "open_source": true,
   "repo": "https://github.com/huggingface/smolagents",
   "logo": "smolagents.png"

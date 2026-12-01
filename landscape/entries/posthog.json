@@ -2,7 +2,7 @@
   "name": "PostHog",
   "url": "https://posthog.com",
   "category": "evaluation",
-  "description": "Product analytics with LLM observability.",
+  "description": "具备 LLM 可观测性的产品分析平台。",
   "open_source": true,
   "repo": "https://github.com/PostHog/posthog",
   "logo": "posthog.png"

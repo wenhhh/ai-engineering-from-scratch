@@ -2,7 +2,7 @@
   "name": "Reka",
   "url": "https://reka.ai",
   "category": "models",
-  "description": "Multimodal models for text, image, video and audio.",
+  "description": "支持文本、图像、视频与音频的多模态模型。",
   "open_source": false,
   "logo": "reka.png"
 }
