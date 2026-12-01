@@ -1,62 +1,62 @@
-# APIs & Chaves
+# API & Key (API e Chaves)
 
-> Todas as API de IA funcionam da mesma forma: enviar uma solicitação, obter uma resposta. Os detalhes mudam, o padrão não.
+> Todas as API de AI trabalham da mesma forma: enviar solicitações, receber respostas, mudar de modo.
 
 **Type:** Build
 **Languages:** Python, TypeScript
-**Prerequisites:** Phase 0, Lesson 01
-**Time:** ~30 minutes
+**Prerequisites:** 阶段 0，第 01 课
+**Time:** ~30 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Armazenar as chaves API com segurança usando variáveis do ambiente e `.env`Arquivos
-- Faça uma chamada de API LLM usando tanto o SDK Anthropic Python quanto o HTTP bruto
-- Compare formatos de solicitação/resposta HTTP baseados em SDK e crus para depuração
-- Identificar e lidar com erros comuns da API, incluindo limites de autenticação e taxa
+- Utilizando ambiente`.env`文件安全地存储 API 密钥(API Key)
+- 分別使用 Antropic Python SDK 和原始 HTTP 调用大语言模型(Large Language Model,LLM) API
+- Comparar o SDK com o formato de solicitação, resposta e ajuda de HTTP
+- Identificação e processamento de identificação  Autenticação  Rate Limit  Rate Limit  etc.
 
-## O problema
+## 问题(O problema)
 
-A partir da Fase 11, você vai chamar APIs LLM (Antropic, OpenAI, Google). Na Fase 13-16 você vai construir agentes que usam essas APIs em loops. Você precisa saber como as chaves API funcionam, como armazená-las com segurança, e como fazer sua primeira chamada API.
+A partir da fase 11                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         
 
-## O conceito
+## 概念(O conceito)
 
 ```mermaid
 sequenceDiagram
-    participant C as Your Code
-    participant S as API Server
-    C->>S: HTTP Request (with API key)
-    S->>C: HTTP Response (JSON)
+    participant C as 你的代码（Your Code）
+    participant S as API 服务器（API Server）
+    C->>S: HTTP 请求（Request，携带 API 密钥）
+    S->>C: HTTP 响应（Response，JSON）
 ```
 
-Cada chamada de API tem:
-1. Um endpoint (URL)
-2. Uma chave API (autenticação)
-3. Um organismo de solicitação (o que desejar)
-4. Um corpo de resposta (o que você retorna)
+Cada API 调用都包含:
+1. 端点(Endpoint,URL)
+2. API 密钥(para a verificação de identidade)
+3. Peço-lhe o corpo de pedido, para que ele me diga o que você quer.
+4. Responsável Corpo, devolver o seu conteúdo)
 
 ```figure
 s0-secret-inject
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: Armazenar as chaves API de forma segura
+### 第 1 步: segurança armazenamento API 密钥(Passo 1: Armazenar as chaves da API de forma segura)
 
-Nunca coloque chaves API em código. Use variáveis ambientais.
+Não é preciso escrever a API como chave para o código.
 
 ```bash
 export ANTHROPIC_API_KEY="sk-ant-..."
 export OPENAI_API_KEY="sk-..."
 ```
 
-Ou usar um`.env`arquivo (ajustar `.gitignore`):
+Também posso usar.`.env`文件(将其加入 `.gitignore`):
 
-```
+```text
 ANTHROPIC_API_KEY=sk-ant-...
 OPENAI_API_KEY=sk-...
 ```
 
-### Passo 2: Primeira chamada de API (Python)
+### 第 2 步:第一次 API 调用,Python(Passo 2: Primeira chamada de API (Python))
 
 ```python
 import os
@@ -76,9 +76,9 @@ response = client.messages.create(
 print(response.content[0].text)
 ```
 
-`LLM_MODEL`seleciona o id do modelo Anthropic, e o padrão é o alias Sonnet não datado. Outros provedores (OpenAI, Google e outros) seguem o mesmo padrão de uma chave mais um id do modelo, mas cada um tem seu próprio SDK, endpoint e esquema de solicitação / resposta.
+`LLM_MODEL`Usado para escolher o modelo de ID antropico, o valor de referência é o Sonnet 别名――其他供应商(OpenAI、Google等) também adota o modelo de ID de código de código de código, mas cada um deles possui diferentes SDK、端点以及请求和响应结构 (Regulamento) ↓
 
-### Passo 3: Primeira chamada de API (TypeScript)
+### 第 3 步:第一次 API 调用,TypeScript(Step 3: Primeira chamada de API (TypeScript))
 
 ```typescript
 import Anthropic from "@anthropic-ai/sdk";
@@ -96,7 +96,7 @@ const response = await client.messages.create({
 console.log(response.content[0].text);
 ```
 
-### Passo 4: HTTP bruto (sem SDK)
+### 第 4 步:原始 HTTP,不使用SDK(Passo 4: HTTP bruto (sem SDK))
 
 ```python
 import os
@@ -121,36 +121,44 @@ with urllib.request.urlopen(req) as resp:
     print(result["content"][0]["text"])
 ```
 
-Isto é o que os SDKs fazem sob o capô. Entender a chamada HTTP crua ajuda ao depurar.
+É o que o SDK faz no nível inferior.
 
-## Usá-lo
+## 实际应用(Use It)
 
-Para este curso:
+Condições de utilização do presente curso:
 
-| API | When you need it | Free tier |
+| API | 何时需要 | 免费额度 |
 |-----|-----------------|-----------|
-| Anthropic (Claude) | Phases 11-16 (agents, tools) | $5 credit on signup |
-| OpenAI | Phase 11 (comparison) | $5 credit on signup |
-| Hugging Face | Phases 4-10 (models, datasets) | Free |
+| Anthropic (Claude) | 阶段 11–16（智能体、工具） | 注册赠送 $5 额度 |
+| OpenAI | 阶段 11（对比） | 注册赠送 $5 额度 |
+| Hugging Face | 阶段 4–10（模型、数据集） | 免费 |
 
-Não precisas de todos agora, arranja-os quando a lição precisar.
+Agora não é necessário que tudo seja configurado.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz:
-- `outputs/prompt-api-troubleshooter.md`- diagnóstico de erros comuns na API
+本课产出:
+- `outputs/prompt-api-troubleshooter.md`: diagnóstico habitual API  erro
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Obtenha uma chave de API Anthropic e faça sua primeira chamada de API
-2. Tente a versão HTTP crua e compare o formato de resposta com a versão SDK
-3. Usar intencionalmente uma chave de API errada e ler a mensagem de erro
+1. 获取 Anthropic API 密钥,完成第一次 API 调用
+2. 尝试原始 HTTP 版本,并将响应格式与SDK 版本对比
+3. Por isso, não é preciso usar o código de código de código de código de código.
 
-## Termos-chave
+### 提示(Pensas)
 
-| Term | What people say | What it actually means |
+**练习 1。**Em Antropic  Control台 criar uma chave, conforme o método mostrado neste curso será preenchido `ANTHROPIC_API_KEY`, e depois ,`code/first_api_call.py`◊ Quando o livro é impresso sem qualquer erro, o seu uso é o resultado.
+
+**练习 2。** `code/first_api_call.py`As duas funções médias imprimem apenas o conteúdo do texto e o número de palavras.`call_with_sdk()`- Não .`print(response)`, em `call_raw_http()`- Não .`print(result)`, então executar o script , ver o seu total.`content`- Não.`usage`和 `stop_reason`O SDK apenas os mapeia como propriedades de objetos.
+
+**练习 3。**                                                                                                                                                                                                                                                              `ANTHROPIC_API_KEY`设为伪值,然后再运行脚本──在输出中找到 HTTP 状态码和错误类型; 鉴权失败会返回 401 状态码──
+
+## 关键术语(Condimentos-chave)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| API key | "Password for the API" | A unique string that identifies your account and authorizes requests |
-| Rate limit | "They're throttling me" | Maximum requests per minute/hour to prevent abuse and ensure fair usage |
-| Token | "A word" (in API context) | A billing unit: input and output tokens are counted and charged separately |
-| Streaming | "Real-time responses" | Getting the response word by word instead of waiting for the full response |
+| API 密钥（API Key） | “API 的密码” | 标识你的账户并授权请求的唯一字符串 |
+| 速率限制（Rate Limit） | “他们在限流” | 每分钟或每小时允许的最大请求数，用于防止滥用并保证公平使用 |
+| 词元（Token） | “一个单词”（在 API 语境中） | 一种计费单位：输入词元和输出词元分别统计、分别收费 |
+| 流式传输（Streaming） | “实时响应” | 逐字接收响应，而不是等待完整响应生成后再接收 |

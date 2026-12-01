@@ -1,61 +1,61 @@
-# Configuração do editor
+# 编辑器配置(Editor Configuração)
 
-> O editor é o seu co-piloto, configure-o uma vez para não te atrapalhar e começar a puxar o peso.
+> O editor é o teu companheiro. Uma vez configurado, deixe-o não impede o trabalho, mas ajuda-o a fazer as tarefas.
 
 **Type:** Build
 **Languages:** --
-**Prerequisites:** Phase 0, Lesson 01
-**Time:** ~20 minutes
+**Prerequisites:** 阶段 0，第 01 课
+**Time:** ~20 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Instalar VS Code com extensões essenciais para Python, Jupyter, linting e SSH remoto
-- Configurar o formato-on-save, a verificação de tipo e o rolamento de saída do notebook para fluxos de trabalho de IA
-- Configure Remote SSH para editar e depurar o código em máquinas remotas de GPU como se fossem locais
-- Avaliação das alternativas de editor (Cursor, Windsurf, Neovim) e suas compensações para o trabalho de IA
+- Instalação VS Código e Python、Jupyter、Código de verificação(Linting) e remota SSH necessária expansão
+- Para AI 工作流程配置保存时格式化(Formatar em Save) 类型检查(Type Checking) 和笔记本输出滚动
+- Configurar Remote SSH, como operação local como editar e modificar código de GPU de distância  máquina
+- 评估替代编辑器(Cursor、Windsurf、Neovim), compará-los com os seus utilizadores em trabalho com IA
 
-## O problema
+## 问题(O problema)
 
-Você passará milhares de horas dentro do editor a escrever Python, executar notebooks, depurar os loops de treinamento e inserir SSH nas caixas da GPU. Um editor mal configurado transforma cada sessão em atrito: sem autocompleto, sem sugestões de tipo, sem erros de linha, formatagem manual e um fluxo de trabalho terminal desajeitado.
+Você vai gastar milhares de horas no editor para escrever Python, executar o seu diário, fazer o ciclo de treinamento, e passar por SSH, conectando GPUs.
 
-A configuração correta leva 20 minutos, mas saltar custa 20 minutos por dia.
+A configuração precisa de 20 minutos. Salto sobre ele, e todos perdem 20 minutos por dia.
 
-## O conceito
+## 概念(O conceito)
 
-Uma configuração de editor de engenharia de IA precisa de cinco coisas:
+A configuração do editor de AI 工程(AI Engineering) requer cinco partes:
 
 ```mermaid
 graph TD
-    L5["5. Remote Development<br/>SSH into GPU boxes, cloud VMs"] --> L4
-    L4["4. Terminal Integration<br/>Run scripts, debug, monitor GPU"] --> L3
-    L3["3. AI-Specific Settings<br/>Auto-format, type checking, rulers"] --> L2
-    L2["2. Extensions<br/>Python, Jupyter, Pylance, GitLens"] --> L1
-    L1["1. Base Editor<br/>VS Code — free, extensible, universal"]
+    L5["5. 远程开发（Remote Development）<br/>通过 SSH 连接 GPU 机器、云端虚拟机"] --> L4
+    L4["4. 终端集成（Terminal Integration）<br/>运行脚本、调试、监控 GPU"] --> L3
+    L3["3. AI 专用设置<br/>自动格式化、类型检查、列标尺"] --> L2
+    L2["2. 扩展（Extension）<br/>Python、Jupyter、Pylance、GitLens"] --> L1
+    L1["1. 基础编辑器<br/>VS Code：免费、可扩展、通用"]
 ```
 
 ```figure
 s0-lsp-roundtrip
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: Instalar o código VS
+### 第 1 步:安装 VS Code(Passo 1: Instale o código VS)
 
-VS Code é o editor recomendado. É gratuito, funciona em todos os sistemas operacionais, tem suporte a notebook Jupyter de primeira classe, e o ecossistema de extensão cobre tudo o que você precisa para o trabalho de IA.
+ Usar VS Code── é gratuito── suporta todos os tipos de sistemas operacionais─ para o Jupyter 笔记本支持完善,扩展生态涵盖 AI 工作所需的各种功能──
 
-Descarregue-o de [code.visualstudio.com](https://code.visualstudio.com/)- Não .
+De[code.visualstudio.com](https://code.visualstudio.com/)Desça.
 
-Verifique a partir do terminal:
+Em final de contas:
 
 ```bash
 code --version
 ```
 
-Se`code`Não está disponível no macOS, abre VS Code, pressione `Cmd+Shift+P`, digite "Comando de shell", e selecione "Instalou o comando 'código' no PATH".
+Se macOS 找不到 `code`, abre VS Código, press `Cmd+Shift+P`,输入Shell Command,选择将 'code' 命令安装到 PATH(Instale 'code' command em PATH)。
 
-### Passo 2: Instale extensões essenciais
+### 第 2 步:安装必需扩展(Passo 2: Instalar Extensões Essenciais)
 
-Abre o terminal integrado em Código VS (`` Ctrl+``` em todas as plataformas) e instalar as extensões que são importantes para o trabalho da IA:
+打开 VS Code 的集成终端( Todas as plataformas são` Ctrl+```), instal instal 工作需要的扩展:
 
 ```bash
 code --install-extension ms-python.python
@@ -68,26 +68,26 @@ code --install-extension ms-python.black-formatter
 code --install-extension charliermarsh.ruff
 ```
 
-O que cada um faz:
+Utilização de diferentes extensões:
 
-| Extension | Why |
+| 扩展 | 用途 |
 |-----------|-----|
-| Python | Language support, virtual env detection, run/debug |
-| Pylance | Fast type checking, autocomplete, import resolution |
-| Jupyter | Run notebooks inside VS Code, variable explorer |
-| GitLens | See who changed what, inline git blame |
-| Remote SSH | Open a folder on a remote GPU box as if it were local |
-| Debugpy | Step-through debugging for Python |
-| Black Formatter | Auto-format on save, consistent style |
-| Ruff | Fast linting, catches common mistakes |
+| Python | 语言支持、虚拟环境检测、运行与调试 |
+| Pylance | 快速类型检查、自动补全、导入解析 |
+| Jupyter | 在 VS Code 内运行笔记本，浏览变量 |
+| GitLens | 查看谁修改了什么，行内显示 git blame |
+| Remote SSH | 像打开本地目录一样打开远程 GPU 机器上的文件夹 |
+| Debugpy | Python 单步调试（Step-through Debugging） |
+| Black Formatter | 保存时自动格式化，保持风格一致 |
+| Ruff | 快速代码检查，发现常见错误 |
 
-O arquivo .`code/.vscode/extensions.json`Quando você abrir a pasta do projeto, o VS Code irá pedir-lhe para instalar.
+本课的 `code/vscode/extensions.json`O documento contém uma lista completa de recomendações.`.vscode/extensions.json`Abre o arquivo do projeto e encontre o código VS.
 
-### Passo 3: Configurar as configurações
+### 第 3 步: configuração de configuração(Passo 3: Configurar Configurações)
 
-Copie as configurações de `code/.vscode/settings.json`Neste curso, ou aplicá-los manualmente através de`Settings > Open Settings (JSON)`- Não .
+复制本课 `code/vscode/settings.json`No meio do ambiente, ou através de`Settings > Open Settings (JSON)`Aplicação manual.
 
-As configurações-chave para o trabalho da IA:
+Configuração de AI 工作的关键设置:
 
 ```jsonc
 {
@@ -99,19 +99,19 @@ As configurações-chave para o trabalho da IA:
 }
 ```
 
-Por que é importante:
+Importância destas configurações:
 
-- **Type checking on basic**Capta tipos de argumento errados antes de executar. Economiza tempo de depuração em tensor de forma desajustes e parâmetros de API errados.
-- **Format on save**Nunca mais pense na formatação.
-- **Rulers at 88 and 120**O marcador 120 mostra quando as linhas de documentos e comentários estão ficando muito longas.
-- **Notebook output scrolling**Os circuitos de treinamento imprimem milhares de linhas.
-- **Auto-save**O seu script de treinamento irá executar código obsoleto.
+- **基础类型检查（basic）**O tempo de execução é de aproximadamente um ano.
+- **保存时格式化**Não é preciso pensar mais sobre o formato, entregue ao negro.
+- **第 88 和 120 列的标尺（Ruler）**: Negro 在第 88 列换行;第 120 列标记用于提醒文档字符串(Docstring) 和注释过长──
+- **笔记本输出滚动**O ciclo de treinamento pode imprimir milhares de linhas.
+- **自动保存（Auto-save）**O que é que é o que acontece?
 
-### Passo 4: Integração do terminal
+### 第 4 步:终端集成(Passo 4: Integração do Terminal)
 
-O terminal integrado do VS Code é onde você executa scripts de treinamento, monitora GPUs e gerencia ambientes.
+Você pode operar no terminal integrado do VS Code, treinamento, monitoramento de GPU e gestão de ambiente.
 
-Configure-o corretamente:
+按以下方式配置:
 
 ```jsonc
 {
@@ -122,37 +122,37 @@ Configure-o corretamente:
 }
 ```
 
-Cortar de olhos úteis:
+实用快捷键:
 
-| Action | macOS | Linux/Windows |
+| 操作 | macOS | Linux/Windows |
 |--------|-------|---------------|
-| Toggle terminal | `` Ctrl+` `` | `` Ctrl+` `` |
-| New terminal | `` Ctrl+Shift+` `` | `` Ctrl+Shift+` `` |
-| Split terminal | `Cmd+\` | `Ctrl+Shift+5` |
+| 显示或隐藏终端 | `` Ctrl+` `` | `` Ctrl+` `` |
+| 新建终端 | `` Ctrl+Shift+` `` | `` Ctrl+Shift+` `` |
+| 拆分终端 | `Cmd+\` | `Ctrl+Shift+5` |
 
-Os terminais divididos são úteis: um para executar o seu script, outro para monitorar a GPU com `nvidia-smi -l 1`ou `watch -n 1 nvidia-smi`- Não .
+拆分终端很实用: um é executado, outro é usado `nvidia-smi -l 1`Ou `watch -n 1 nvidia-smi`- Supervisão de GPU.
 
-### Passo 5: Desenvolvimento remoto (SSH em GPU Boxes)
+### 第 5 步:远程开发, através de SSH 连接 GPU 机器(Step 5: Desenvolvimento remoto (SSH em GPU Boxes))
 
-Esta é a extensão mais importante para o trabalho de IA. Você executará treinamento em máquinas remotas (VMs em nuvem, servidores de laboratório, Lambda, Vast.ai).
+É a maior expansão do trabalho da IA. Você vai trabalhar em máquinas de distância.
 
-Configuração:
+配置步骤:
 
-1. Instale a extensão SSH remota (feita na etapa 2).
-2. Pressão `Ctrl+Shift+P`(ou `Cmd+Shift+P`), o tipo "Remote-SSH: Conectar-se ao host".
-3. Entrem .`user@your-gpu-box-ip`- Não .
-4. O VS Code instala automaticamente o seu componente de servidor na máquina remota.
+1. 安装 Remote SSH 扩展(第 2 步已完成)
+2. 按 `Ctrl+Shift+P`(ou `Cmd+Shift+P`),输入Remote-SSH: Conectar-se ao Host(连接到主机)
+3. 输入 `user@your-gpu-box-ip`- Não.
+4. O código VS irá ser instalado automaticamente em um dispositivo remoto.
 
-Para acesso sem senha, configure chaves SSH:
+Para realizar o acesso de código aberto, configure a chave SSH:
 
 ```bash
 ssh-keygen -t ed25519 -C "your-email@example.com"
 ssh-copy-id user@your-gpu-box-ip
 ```
 
-Adicionar o host para `~/.ssh/config`Para conveniência:
+Para facilitar o uso, será o principal`~/.ssh/config`- Não .
 
-```
+```text
 Host gpu-box
     HostName 203.0.113.50
     User ubuntu
@@ -160,52 +160,62 @@ Host gpu-box
     ForwardAgent yes
 ```
 
-Agora .`Remote-SSH: Connect to Host > gpu-box`liga-se instantaneamente.
+Agora, por aqui.`Remote-SSH: Connect to Host > gpu-box`É possível ligar-se directamente.
 
-## Alternativas
+## 替代方案 (alternativas)
 
-### Cursor
+### Cursor 编辑器(Cursor)
 
-[cursor.com](https://cursor.com)é um fork VS Code com geração de código de IA incorporada. Ele usa o mesmo ecossistema de extensão e formato de configurações. Se você usar Cursor, tudo nesta lição ainda se aplica. Importa o mesmo `settings.json`E ...`extensions.json`- Não .
+[cursor.com](https://cursor.com)É baseado em um editor de VS Code 派生、内置 AI 代码生成功能的编辑器, usando o mesmo extensão de ecossistema e formato de configuração.`settings.json`和 `extensions.json`É o que se passa.
 
-### Windsurf
+### Windsurf 编辑器(Windsurf)
 
-[windsurf.com](https://windsurf.com)A mesma história: as mesmas extensões, o mesmo formato de configurações, o mesmo suporte de Remote SSH.
+[windsurf.com](https://windsurf.com)É outro editor baseado em AI como núcleo, baseado em VS Code, que também possui a mesma extensão, configuração e suporte a Remote SSH.
 
-### Vim/Neovim
+### Vim/Neovim 编辑器(Vim/Neovim)
 
-Se você já usa Vim ou Neovim e é produtivo nele, fique lá. A configuração mínima para o trabalho da AI Python:
+Se já estiveres usando o Vim ou o Neovim, e a eficiência de trabalho não é errada, continua a usar o Python AI  Trabalho  As configurações mínimas necessárias para o trabalho são as seguintes:
 
-- **pyright**ou **pylsp**para controlo de tipo (via instalação manual ou de maçonaria)
-- **nvim-lspconfig**para integração de servidores de linguagem
-- **jupyter-vim**ou **molten-nvim**para execução de tipo notebook
-- **telescope.nvim**para a pesquisa de arquivos/símbolos
-- **none-ls.nvim**com preto e ruff para formatagem/limpação
+- - Não .**pyright**Ou **pylsp** realizar tipo de inspecção ((por meio de Mason ou manual)
+- - Não .**nvim-lspconfig**集成语言服务器(Language Server)
+- - Não .**jupyter-vim**Ou **molten-nvim**实现类似笔记本的执行方式
+- - Não .**telescope.nvim**搜索文件和符号(símbolo)
+- - Não .**none-ls.nvim**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
 
-Se você ainda não usa o Vim, não comece agora. A curva de aprendizagem irá competir com o aprendizado de engenharia de IA. Use o código VS.
+Se você ainda não usou o Vim, não comece agora. Sua curva de aprendizagem irá deslocar sua aprendizagem de IA.
 
-## Usá-lo
+## 实际应用(Use It)
 
-Com esta configuração, o seu fluxo de trabalho diário parece:
+完成配置后, o processo de trabalho diário é o seguinte:
 
-1. Abra a pasta do projeto no VS Code (ou conecte através do Remote SSH a uma caixa de GPU).
-2. Escreva Python no editor com autocompleto, sugestões de digitação e erros de linha.
-3. Execute os portáteis do Jupyter em linha com a extensão do Jupyter.
-4. Usar o terminal integrado para os scripts de formação,`uv pip install`, e monitoramento de GPU.
-5. Revisar as alterações com GitLens antes de se comprometer.
+1. Em VS Code 中打开项目文件(或通过远程SSH 连接GPU 机器) ⋅
+2. 借助自动补全、类型提示和行内错误提示编写Python──
+3. Utilize Jupyter 扩展在编辑器内运行 Jupyter 笔记本。
+4. Utilize integrado terminal operando treinamento`uv pip install`Não monitorizar GPU.
+5. 提交前使用 GitLens 审阅修改──
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Instalar o código VS e todas as extensões listadas na etapa 2
-2. Copie o `settings.json`A partir desta lição, para a configuração do código VS
-3. Abra um arquivo Python e verifique se Pylance mostra dicas de tipo e formatos em preto no save
-4. Se você tem acesso a uma máquina remota, configure Remote SSH e abra uma pasta nela
+1. Instalação VS Código e 2o 步列出的所有扩展
+2. O que é isso?`settings.json` Copy to your VS Código  Configuração
+3. 打开 Python 文件,验证 Pylance 能显示类型提示,Black 能在保存时格式化
+4. Se puder acessar uma máquina remota, configure o Remote SSH e abra os arquivos.
 
-## Termos-chave
+### 提示(Pensas)
 
-| Term | What people say | What it actually means |
+**练习 1。**Instalação 2o 步表中列出的扩张,或使用 `code --install-extension <id>`个个安装 `code/vscode/extensions.json`O que é o "expansion ID"?`code --list-extensions`E, por fim, a análise do documento é feita em cada documento.
+
+**练习 2。**打开 Configurações > Configurações abertas (JSON),将 `code/vscode/settings.json`Se o arquivo já estiver configurado, por favor, mantenha o valor JSON legal; JSON 语法损坏时 VS Code 会使用红线标标出──
+
+**练习 3。** escrever uma função com tipo de inatividade, e colocar o mouse pendente no lugar de consulta, o piloto irá mostrar o tipo de inatividade.  Adicionar vários espaços em uma linha e salvar o arquivo.
+
+**练习 4。**Primeiro servidor adicionado`~/.ssh/config`, e confirmado no terminal `ssh <host>`Pode ser conectado normalmente. Em seguida, use o comando de conectividade remota de SSH. Quando o código VS estiver em funcionamento em máquinas de distância, o estado do canto esquerdo mostrará o nome do usuário.
+
+## 关键术语(Condimentos-chave)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| LSP | "Autocomplete engine" | Language Server Protocol: a standard for editors to get type info, completions, and diagnostics from a language-specific server |
-| Pylance | "The Python plugin" | Microsoft's Python language server using Pyright for type checking and IntelliSense |
-| Remote SSH | "Working on the server" | VS Code extension that runs a lightweight server on a remote machine and streams the UI to your local editor |
-| Format on save | "Auto-prettier" | The editor runs a formatter (Black, Ruff) every time you save, so code style is always consistent |
+| 语言服务器协议（Language Server Protocol，LSP） | “自动补全引擎” | 编辑器向特定语言服务器获取类型信息、补全和诊断结果的标准协议 |
+| Pylance | “Python 插件” | Microsoft 的 Python 语言服务器，使用 Pyright 进行类型检查并提供 IntelliSense |
+| Remote SSH | “在服务器上工作” | 在远程机器上运行轻量服务器，并将界面传送到本地编辑器的 VS Code 扩展 |
+| 保存时格式化（Format on Save） | “自动美化” | 每次保存时编辑器都会运行格式化器（Black、Ruff），使代码风格始终一致 |

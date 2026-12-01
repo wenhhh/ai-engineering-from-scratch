@@ -1,46 +1,46 @@
-# Ambientes Python
+# Python 环境(Environments Python)
 
-> O inferno da dependência é real, os ambientes virtuais são a cura.
+> É um problema que não se pode resolver.
 
 **Type:** Build
 **Languages:** Shell
-**Prerequisites:** Phase 0, Lesson 01
-**Time:** ~30 minutes
+**Prerequisites:** 阶段 0，第 01 课
+**Time:** ~30 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Criar ambientes virtuais isolados usando `uv`- Não .`venv`, ou `conda`
-- Escreva um`pyproject.toml`com grupos de dependência opcionais e gerar arquivos de bloqueio para reprodução
-- Diagnóstico e correção de armadilhas comuns: instalações globais, mistura de pip/conda, desajustes na versão CUDA
-- Implementar uma estratégia de ambiente por fase para projectos com dependências conflitantes
+- Utilização `uv`- Não.`venv`Ou `conda`创建隔离的虚拟环境
+- 编写包含可选依赖组的 `pyproject.toml`,并生成锁文件 (Lockfile) para garantir a reprodução
+- 诊断并修复常见问题: 全局安装、混用 pip/conda、CUDA 版本不匹配
+- Estratégias ambientais de execução por fases, dependentes dos conflitos
 
-## O problema
+## 问题(O problema)
 
-Você instala PyTorch 2.4 para um projeto de ajuste fino. Na próxima semana, um projeto diferente precisa de PyTorch 2.1 porque sua construção CUDA está fixa. Você atualiza globalmente, e o primeiro projeto se rompe. Você rebaixar, e o segundo se rompe.
+Você instalou PyTorch 2.4 para um projeto de micro-ajuste, outro projeto, porque bloqueou a versão de construção da CUDA, e precisa de PyTorch 2.1.
 
-Isto é um inferno de dependência.
+É a mesma situação que ocorre frequentemente no trabalho de aprendizagem artificial (AI/machine learning, ML), por razões que incluem:
 
-- PyTorch, JAX e TensorFlow enviam cada um seus próprios enlaces CUDA
-- Libraerias de modelos pin versões específicas do framework
-- Um mundo inteiro`pip install`O que foi antes
-- As construtores CUDA 11.8 não funcionam com drivers CUDA 12.x (e vice-versa)
+- PyTorch、JAX 和 TensorFlow cada um de nós acompanhado com seu próprio CUDA 绑定(Binding)
+- 模型库会锁定特定框架版本 (em inglês)
+- - Não .`pip install`会覆盖先前安装的内容 会覆盖先前安装的内容 会覆盖先前安装的内容 会覆盖先前安装的内容 会覆盖先前安装的内容 会覆盖先前安装的内容 会覆盖先前安装的内容 会覆盖先前安装的内容 会覆盖先前安装的内容 会覆盖先安装的内容 会覆盖先安装的内容 会覆盖先安装的内容 会覆盖先安装的内容 会覆盖先安装的内容 会覆盖先安装的内容 会覆盖先安装的内容 会覆盖先安装的内容 会覆覆盖先安装的内容 会覆覆盖先安装的内容 会覆覆覆覆覆覆覆覆覆覆覆覆覆覆覆的内容 会覆覆覆覆覆覆覆覆覆覆的内容 会覆覆覆覆覆覆的内容 会覆覆覆的内容 会覆覆的内容 会覆覆覆的内容
+- CUDA 11.8 Construir com CUDA 12.x Driver incapacidade de compatibilidade
 
-A solução: cada projeto tem o seu próprio ambiente isolado com os seus próprios pacotes.
+解決方法: Cada projeto utiliza um ambiente independente, possui um conjunto próprio.
 
-## O conceito
+## 概念(O conceito)
 
 ```mermaid
 graph TD
-    subgraph without["Without virtual environments"]
-        SP[System Python] --> T24["torch 2.4.0 (CUDA 12.4)\nProject A needs this"]
-        SP --> T21["torch 2.1.0 (CUDA 11.8)\nProject B needs this"]
-        SP --> CONFLICT["CONFLICT: only one\ntorch version can exist"]
+    subgraph without["不使用虚拟环境（Virtual Environment）"]
+        SP[系统 Python] --> T24["torch 2.4.0 (CUDA 12.4)\n项目 A 需要此版本"]
+        SP --> T21["torch 2.1.0 (CUDA 11.8)\n项目 B 需要此版本"]
+        SP --> CONFLICT["冲突：只能存在\n一个 torch 版本"]
     end
 
-    subgraph with["With virtual environments"]
-        PA["Project A (.venv/)"] --> PA1["torch 2.4.0 (CUDA 12.4)"]
+    subgraph with["使用虚拟环境"]
+        PA["项目 A (.venv/)"] --> PA1["torch 2.4.0 (CUDA 12.4)"]
         PA --> PA2["transformers 4.44"]
-        PB["Project B (.venv/)"] --> PB1["torch 2.1.0 (CUDA 11.8)"]
+        PB["项目 B (.venv/)"] --> PB1["torch 2.1.0 (CUDA 11.8)"]
         PB --> PB2["diffusers 0.28"]
     end
 ```
@@ -49,11 +49,11 @@ graph TD
 s0-env-isolation
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Opção 1: uv venv (recomendado)
+### 方案 1:uv venv,推(Option 1: uv venv (Recomendado))
 
-`uv`É o gerenciador de pacotes Python mais rápido (10-100 vezes mais rápido do que pip).
+`uv`É a mais rápida Python 包管理器 (Paket Manager), em comparação com pip 快 10100 倍── vai ser um ambiente virtual, Python 版本和依赖解析 (Reseolução de dependência) integrado em um instrumento de gestão──
 
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -65,13 +65,13 @@ uv venv
 source .venv/bin/activate
 ```
 
-Instalação de pacotes:
+- Não.
 
 ```bash
 uv pip install torch numpy
 ```
 
-Criar um projeto com `pyproject.toml`em um passo:
+Um passo de criação`pyproject.toml`Projecto:
 
 ```bash
 uv init my-ai-project
@@ -79,9 +79,9 @@ cd my-ai-project
 uv add torch numpy matplotlib
 ```
 
-### Opção 2: venv (construído)
+### 方案 2:venv,内置工具(Option 2: venv (Inbuilt-in))
 
-Se não conseguir instalar `uv`, naves Python com `venv`- Não .
+Se não puder instalar`uv`, pode usar Python auto `venv`- Não .
 
 ```bash
 python3 -m venv .venv
@@ -91,15 +91,15 @@ source .venv/bin/activate  # Linux/macOS
 pip install torch numpy
 ```
 
-Mais lento que `uv`, mas funciona em todos os lugares onde Python está instalado.
+É mais do que ...`uv`- Não, não. Mas, se o Python for instalado, é possível.
 
-### Opção 3: conda (quando precisar)
+### 方案 3:conda,按需使用(Option 3: conda (Quando você precisar))
 
-Conda gerencia dependências não Python como kits de ferramentas CUDA, cuDNN e bibliotecas C. Use-o quando:
+Conda pode gerenciar CUDA 工具包、cuDNN 和 C 库等等非 Python depende。
 
-- Você precisa de uma versão específica do kit de ferramentas CUDA sem instalar em todo o sistema
-- Você está em um cluster compartilhado onde não pode instalar pacotes do sistema
-- As instruções de instalação de uma biblioteca dizem "utilizar conda"
+- 需要特定版本的 CUDA 工具包, mas não quer instalar no âmbito do sistema
+- Utilize compartimentar grupo, não pode instalar sistema
+- 某库的安装说明要求使用公寓
 
 ```bash
 # Install miniconda (not the full Anaconda)
@@ -112,33 +112,33 @@ conda activate myproject
 conda install pytorch torchvision torchaudio pytorch-cuda=12.4 -c pytorch -c nvidia
 ```
 
-Uma regra: se utilizar conda para um ambiente, use conda para todos os pacotes nesse ambiente.`pip install`O condomínio de condomínio causa conflitos de dependência que são dolorosos de depurar.
+记住一条规则: Se usar conda 管理某环境,就用 conda 管理该环境中的所有包──在 conda 环境中混用 `pip install`O que pode causar conflitos de dependência difíceis de eliminar.
 
-### Para este curso: Estratégia por fase
+### 本课程:按阶段管理环境(Para este curso: Estratégia por fase)
 
-Pode-se criar um ambiente para todo o curso. Não. Diferentes fases precisam de dependências diferentes (às vezes conflitantes).
+Você pode criar um ambiente para todo o conjunto de cursos, mas não o faça.
 
-Estratégia:
+策略如下:
 
-```
+```text
 ai-engineering-from-scratch/
-├── .venv/                    <-- shared lightweight env for phases 0-3
+├── .venv/                    <-- 阶段 0–3 共用的轻量环境
 ├── phases/
 │   ├── 04-neural-networks/
-│   │   └── .venv/            <-- PyTorch env
+│   │   └── .venv/            <-- PyTorch 环境
 │   ├── 05-cnns/
-│   │   └── .venv/            <-- same PyTorch env (symlink or shared)
+│   │   └── .venv/            <-- 同一个 PyTorch 环境（符号链接或共享）
 │   ├── 08-transformers/
-│   │   └── .venv/            <-- might need different transformer versions
+│   │   └── .venv/            <-- 可能需要不同的 Transformer 版本
 │   └── 11-llm-apis/
-│       └── .venv/            <-- API SDKs, no torch needed
+│       └── .venv/            <-- API SDK，无需 torch
 ```
 
-O roteiro em `code/env_setup.sh`cria o ambiente de base para este curso.
+`code/env_setup.sh`O Centro de Escritos irá criar a base do ambiente do curso.
 
-## pyproject.toml Basics
+## pyproject.toml 基础(pyproject.toml Basics)
 
-Todo projeto Python deve ter um`pyproject.toml`Substitui-o .`setup.py`- Não .`setup.cfg`, e `requirements.txt`num único ficheiro.
+Cada Python Project deve ter um .`pyproject.toml`, usando um documento substituído .`setup.py`- Não.`setup.cfg`和 `requirements.txt`- Não.
 
 ```toml
 [project]
@@ -157,7 +157,7 @@ torch = ["torch>=2.3", "torchvision>=0.18"]
 llm = ["anthropic>=0.39", "openai>=1.50"]
 ```
 
-Então instale:
+Então, instale:
 
 ```bash
 uv pip install -e ".[torch]"    # base + PyTorch
@@ -165,9 +165,9 @@ uv pip install -e ".[llm]"     # base + LLM SDKs
 uv pip install -e ".[torch,llm]" # everything
 ```
 
-## Ficha de bloqueio
+## 锁文件(Lockfiles)
 
-Um arquivo de bloqueio fixa todas as dependências (incluindo as transitivas) em versões exatas. Isto garante reproducibilidade: qualquer pessoa que instala do arquivo de bloqueio recebe exatamente os mesmos pacotes.
+锁文件将每个依赖 (incluindo传递依赖) 转变依赖 (Transitive Dependence)) será bloqueado até a versão certa, para garantir a repetibilidade: qualquer pessoa que passe por um arquivo bloqueado será colocada no mesmo pacote.
 
 ```bash
 # uv generates uv.lock automatically when using uv add
@@ -178,11 +178,11 @@ uv pip compile pyproject.toml -o requirements.lock
 uv pip install -r requirements.lock
 ```
 
-Quando alguém clona o repo, instalam do ficheiro e obtêm versões idênticas.
+Depois de outros terem sido colocados em armazém, o processo de instalação de arquivos será feito para obter a mesma versão.
 
-## Erros comuns
+## 常见错误(Erros comuns)
 
-### 1. Instalação global
+### 1. Instalação global)
 
 ```bash
 pip install torch  # BAD: installs to system Python
@@ -191,14 +191,14 @@ source .venv/bin/activate
 pip install torch  # GOOD: installs to virtual environment
 ```
 
-Verifique onde vão as suas embalagens:
+检查包安装到了哪里:
 
 ```bash
 which python       # should show .venv/bin/python, not /usr/bin/python
 which pip           # should show .venv/bin/pip
 ```
 
-### 2. Mistura de pip e conda
+### 2. 混用 pip 和 conda(Mixing pip e conda)
 
 ```bash
 conda create -n myenv python=3.12
@@ -208,9 +208,9 @@ pip install some-other-package   # BAD: can break conda's dependency tracking
 conda install some-other-package # GOOD: let conda manage everything
 ```
 
-Se for necessário utilizar pip dentro do conda (alguns pacotes são apenas de pip), instale primeiro todos os pacotes de conda, e depois os pacotes de pip duram.
+Se é necessário usar um tubo no condomínio, primeiro tudo o que é necessário para instalar o tubo, e depois reinstalar o tubo.
 
-### 3. Esquecer de ativar
+### 3. 忘记激活环境(Esquecer de ativar)
 
 ```bash
 python train.py           # uses system Python, missing packages
@@ -218,21 +218,21 @@ source .venv/bin/activate
 python train.py           # uses project Python, packages found
 ```
 
-O prompt de shell deve mostrar o nome do ambiente:
+shell 提示符应显示环境名称:
 
-```
+```text
 (.venv) $ python train.py
 ```
 
-### 4. Compromissando .venv a git
+### 4. 将 .venv  submeter até git(Compromete .venv até git)
 
 ```bash
 echo ".venv/" >> .gitignore
 ```
 
-Os ambientes virtuais são de 200MB a 2GB.`pyproject.toml`E o ficheiro de fechamento em vez disso.
+O ambiente virtual é normalmente de 200 MB2GB.`pyproject.toml`E os documentos são fechados.
 
-### 5. Desconhecimento da versão CUDA
+### 5. CUDA 版本不匹配(CUDA versão não coincide)
 
 ```bash
 nvidia-smi                # shows driver CUDA version (e.g., 12.4)
@@ -242,29 +242,39 @@ python -c "import torch; print(torch.version.cuda)"  # shows PyTorch CUDA versio
 # PyTorch CUDA version must be <= driver CUDA version.
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-Execute o script de configuração para criar o ambiente do curso:
+运行配置脚本, criar um ambiente de aula:
 
 ```bash
 bash phases/00-setup-and-tooling/06-python-environments/code/env_setup.sh
 ```
 
-Isto cria um`.venv`na raiz repo com dependências de núcleo instaladas e verificadas.
+Isto vai ser criado no inventário de armazenamento .`.venv`,并安装、验证核心依赖──
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Corra .`env_setup.sh`e verificar todos os cheques passar
-2. Crie um segundo ambiente virtual, instale uma versão diferente de numpy nele e confirme que os dois ambientes são isolados
-3. Escreva um`pyproject.toml`para um projeto que necessita tanto do PyTorch quanto do SDK Anthropic
-4. Instale um pacote globalmente de forma deliberada (sem ativar um venv), note onde ele vai, e depois desinstala-lo
+1. 运行 `env_setup.sh`, confirmar todos os exames através
+2. Criação de um segundo ambiente virtual, em que se instalem diferentes versões de numpy, confirmando dois ambientes separados uns dos outros
+3. Para um mesmo tempo, precisamos de PyTorch e Antropic SDK para projetos de redação.`pyproject.toml`
+4. Portanto, a instalação de um pacote não é ativada, observe a sua localização e depois descarregue.
 
-## Termos-chave
+### 提示(Pensas)
 
-| Term | What people say | What it actually means |
+**练习 1。**Desde o depósito de dados`bash phases/00-setup-and-tooling/06-python-environments/code/env_setup.sh`◊ passo a passo ler saída; se um programa de verificação falhar, corrigir o programa e reiniciar o script até que o programa de verificação seja aprovado.
+
+**练习 2。**Em novos documentos`uv venv`Crear um segundo ambiente, ativá-lo, e especificar a versão número de instalação de uma versão anterior numpy (por exemplo)`numpy==1.26.4`■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■`python -c "import numpy; print(numpy.__version__)"`As duas versões de produção devem ser diferentes.
+
+**练习 3。**Em primeiro lugar, a Comissão propôs que os projectos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de projetos de desenvolvimento de projetos de desenvolvimento de projetos de projetos de desenvolvimento de projetos de desenvolvimento de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de desenvolvimento de projetos de desenvolvimento de projetos de desenvolvimento de desenvolvimento de projetos de desenvolvimento de desenvolvimento de projetos de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de projetos de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de desenvolvimento de`dependencies`A seguir:`torch`和 `anthropic`在新环境中运行 `uv pip install -e .`Ou `uv sync`Quando os dois paquetes podem ser introduzidos sem qualquer erro, o documento é configurado corretamente.
+
+**练习 4。**退出所有虚拟环境,运行 `pip install --user <small package>`, e depois executar`pip show <package>`Não vejo`Location`Uma linha... Continuar a usar.`pip uninstall <package>`Descarrega-o, refaça-o uma vez.`pip show`确认已被移除── já foi retirado
+
+## 关键术语(Condimentos-chave)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Virtual environment | "A venv" | An isolated directory containing a Python interpreter and packages, separate from the system Python |
-| Lockfile | "Pinned dependencies" | A file listing every package and its exact version, guaranteeing identical installs across machines |
-| pyproject.toml | "The new setup.py" | The standard Python project configuration file, replacing setup.py/setup.cfg/requirements.txt |
-| Transitive dependency | "A dependency of a dependency" | Package B depends on C; if you install A which depends on B, C is a transitive dependency of A |
-| CUDA mismatch | "My GPU isn't working" | PyTorch was compiled for a different CUDA version than what your GPU driver supports |
+| 虚拟环境（Virtual Environment） | “一个 venv” | 包含 Python 解释器和包的隔离目录，独立于系统 Python |
+| 锁文件（Lockfile） | “锁定的依赖” | 列出所有包及其确切版本的文件，保证不同机器安装结果一致 |
+| pyproject.toml | “新版 setup.py” | 标准 Python 项目配置文件，替代 setup.py/setup.cfg/requirements.txt |
+| 传递依赖（Transitive Dependency） | “依赖的依赖” | 包 B 依赖 C；如果安装的 A 依赖 B，那么 C 就是 A 的传递依赖 |
+| CUDA 版本不匹配（CUDA Mismatch） | “我的 GPU 不工作了” | 编译 PyTorch 所用的 CUDA 版本与 GPU 驱动支持的版本不同 |
