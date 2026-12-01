@@ -5,7 +5,7 @@ code: VD
 subtitle: 采样视频帧、建模时间维度、渲染 NeRF 与高斯溅射、估计单目深度并跨帧追踪目标。
 hue: 190
 sources: phases/04-computer-vision/12-video-understanding, phases/04-computer-vision/13-3d-vision-nerf, phases/04-computer-vision/22-3d-gaussian-splatting, phases/04-computer-vision/26-monocular-depth, phases/04-computer-vision/27-multi-object-tracking, phases/04-computer-vision/28-world-models-video-diffusion
-source_hash: c86ac84265db2ca6
+source_hash: 17f4a9b95673bacf
 ---
 
 ## 视频理解模型
@@ -156,12 +156,12 @@ from: phases/04-computer-vision/12-video-understanding/docs/en.md, phases/04-com
 
 | 设置项 | 默认值 | 说明 |
 |---|---|---|
-| 每个片段采样帧数 T | 8, 16, 32, or 64 | T 越大运动信息越足，算力开销也越大 |
+| 每个片段采样帧数 T | 8、16、32 或 64 | T 越大运动信息越足，算力开销也越大 |
 | `time_kernel` | 3 | 权重膨胀后须除以该值以保方差 |
 | NeRF 位置编码 `L` | 10 | 视角方向通常使用 `L_dir=4` |
 | 每条光线采样点数 | 64 | 采样区间 t 从 2.0 到 6.0 |
 | 球谐函数阶数 | 3 | 每通道 16 个系数，共 48 个浮点数 |
-| 3DGS 迭代次数 | ~30,000 | 将约 10 万初始高斯扩增至 1–5M |
+| 3DGS 迭代次数 | 约 30,000 | 将约 10 万初始高斯扩增至 1–5M |
 | 追踪器 `iou_threshold` | 0.3 | 配套 `max_age=5` |
 | Delta 精度阈值 | 1.25 | 误差落在真值 25% 以内的像素占比 |
 

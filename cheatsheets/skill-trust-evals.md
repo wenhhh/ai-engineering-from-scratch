@@ -5,7 +5,7 @@ code: SE
 subtitle: 运行前审查技能动作、实施隔离、按评估层级把关发布，并扫描技能包风险。
 hue: 340
 sources: phases/13-tools-and-protocols/26-skill-permissions-sandboxes-and-trust, phases/13-tools-and-protocols/27-skill-evals-packaging-and-portability, phases/14-agent-engineering/10-skill-libraries-voyager, projects/skill-scanner, projects/self-improving-skill-loop
-source_hash: f18344df1d141366
+source_hash: 72dbdc30a659cb9a
 ---
 
 ## 现象、原因与修复

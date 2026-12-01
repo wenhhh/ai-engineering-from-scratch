@@ -5,7 +5,7 @@ code: MH
 subtitle: 路由器、专家网络、无辅助损失负载均衡、MLA、DeepSeek-V3 参数账与 Jamba SSM 混合架构及标准库计算器。
 hue: 168
 sources: phases/07-transformers-deep-dive/11-mixture-of-experts, phases/10-llms-from-scratch/14-open-models-architecture-walkthroughs, phases/10-llms-from-scratch/20-deepseek-v3-walkthrough, phases/10-llms-from-scratch/21-jamba-hybrid-ssm-transformer
-source_hash: 47145a3c1db1c893
+source_hash: b1105615744bd2e5
 ---
 
 ## 单层 MoE 结构

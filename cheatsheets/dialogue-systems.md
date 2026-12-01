@@ -5,7 +5,7 @@ code: CS
 subtitle: 路由对话轮次、运行智能体循环、跨轮追踪槽位并分配上下文窗口预算。课程 Python 实现。
 hue: 170
 sources: phases/05-nlp-foundations-to-advanced/17-chatbots-rule-to-neural, phases/05-nlp-foundations-to-advanced/29-dialogue-state-tracking, phases/11-llm-engineering/05-context-engineering
-source_hash: e4e39898a4e411b5
+source_hash: a68e67b0336de5a3
 ---
 
 ## 混合路由

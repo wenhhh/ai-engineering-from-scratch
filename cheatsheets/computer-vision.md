@@ -5,7 +5,7 @@ code: CV
 subtitle: 图像预处理、卷积、分类、微调、目标检测、语义/实例分割与分块编码；附课程 PyTorch 与 NumPy 实现。
 hue: 5
 sources: phases/04-computer-vision/01-image-fundamentals, phases/04-computer-vision/02-convolutions-from-scratch, phases/04-computer-vision/03-cnns-lenet-to-resnet, phases/04-computer-vision/04-image-classification, phases/04-computer-vision/05-transfer-learning, phases/04-computer-vision/06-object-detection-yolo, phases/04-computer-vision/07-semantic-segmentation-unet, phases/04-computer-vision/08-instance-segmentation-mask-rcnn, phases/04-computer-vision/14-vision-transformers
-source_hash: 39d79137b3c784bf
+source_hash: 92baec90f3bc2e9a
 ---
 
 ## Mask R-CNN 流水线

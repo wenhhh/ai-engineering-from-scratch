@@ -5,7 +5,7 @@ code: MV
 subtitle: 嵌入页面图像、使用 MaxSim 评分、融合多模态并引用证据区域；含课程 Python 与 TypeScript 实现。
 hue: 285
 sources: phases/12-multimodal-ai/23-colpali-vision-native-rag, phases/12-multimodal-ai/24-multimodal-rag-cross-modal, phases/19-capstone-projects/04-multimodal-document-qa, projects/visual-evidence-library
-source_hash: f1c3b60c3549aa6a
+source_hash: ab58dd3ac2ffe502
 ---
 
 ## 视觉优先文档问答流水线

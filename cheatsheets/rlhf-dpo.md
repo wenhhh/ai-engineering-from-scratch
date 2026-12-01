@@ -5,7 +5,7 @@ code: RD
 subtitle: 对比奖励模型加 PPO 与 DPO 家族：损失函数、beta 与 KL 设置及故障修复。
 hue: 20
 sources: phases/09-reinforcement-learning/09-reward-modeling-rlhf, phases/10-llms-from-scratch/07-rlhf, phases/10-llms-from-scratch/08-dpo, phases/18-ethics-safety-alignment/03-direct-preference-optimization-family, phases/19-capstone-projects/40-dpo-from-scratch
-source_hash: 72f1a1b5224c3ea9
+source_hash: c2571ac984ad5656
 ---
 
 ## RLHF 与 DPO 对比

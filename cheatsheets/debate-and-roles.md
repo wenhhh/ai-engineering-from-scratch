@@ -5,7 +5,7 @@ code: DR
 subtitle: 让 N 个智能体辩论 R 轮，按规划者、执行者、批判者与验证者分工，并用法定人数门禁代码评审。
 hue: 285
 sources: phases/16-multi-agent-and-swarms/07-society-of-mind-debate, phases/16-multi-agent-and-swarms/08-role-specialization, phases/14-agent-engineering/25-multi-agent-debate, phases/19-capstone-projects/10-multi-agent-software-team, projects/multi-agent-code-review-panel
-source_hash: 5dd0d12b5d9d7748
+source_hash: ee98f77cc88aecde
 ---
 
 ## 辩论协议
@@ -135,7 +135,7 @@ from: phases/16-multi-agent-and-swarms/07-society-of-mind-debate/docs/en.md, pha
 |---|---|---|
 | 辩论轮次上限 | 3 | 3 轮即可获取绝大部分收益 |
 | 辩论智能体上限 | 5 | 超过 5 个后上下文膨胀与开销占主导 |
-| Du 等人原始配置 | N=3, R=2 | 出于算力成本考虑所做的折中 |
+| Du 等人原始配置 | N=3、R=2 | 出于算力成本考虑所做的折中 |
 | 批判者修订轮次 | 2 | 超过后升级交由人工处理 |
 | CLI `quorum` | 2 | 达成共识所需的最少支持人数 |
 | CLI `budget` | 3 | 评审员成本预算单位 |

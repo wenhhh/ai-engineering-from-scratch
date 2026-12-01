@@ -5,7 +5,7 @@ code: LC
 subtitle: 核算单次调用成本、缓存提示词前缀与语义、批量处理离线任务并限制预算。课程 Python 与 Rust 实现。
 hue: 40
 sources: phases/11-llm-engineering/11-caching-cost, phases/11-llm-engineering/15-prompt-caching, phases/17-infrastructure-and-production/14-prompt-semantic-caching, phases/17-infrastructure-and-production/15-batch-apis, phases/17-infrastructure-and-production/27-finops-llms, projects/token-counter-and-cost-meter, projects/agent-budget-planner
-source_hash: 379e5b3c4af278f4
+source_hash: f51d25a4fc9a5fa3
 ---
 
 ## 常用任务
@@ -112,7 +112,7 @@ from: phases/11-llm-engineering/11-caching-cost/code/caching_cost.py, phases/17-
 | `monthly_budget` | 1000.0 | `CostTracker` 月度告警基线 |
 | `spend_cap_multiplier` | 2.0 | 消费上限等于合同基线乘以此倍数 |
 | `kill_z_score` | 4.0 | 超过此 z-score 自动暂停租户 |
-| Anthropic 默认 TTL | 5 min | 设为 `"ttl": "1h"` 可延至一小时 |
+| Anthropic 默认 TTL | 5 分钟 | 设为 `"ttl": "1h"` 可延至一小时 |
 
 ## 提交批处理任务
 type: annotated-code

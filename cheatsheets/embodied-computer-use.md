@@ -5,7 +5,7 @@ code: EC
 subtitle: 机器人动作格式、GUI 动作模式、安全门控，以及面向浏览器与桌面的有界智能体循环。
 hue: 28
 sources: phases/12-multimodal-ai/21-embodied-vlas-openvla-pi0-groot, phases/12-multimodal-ai/25-multimodal-agents-computer-use, phases/14-agent-engineering/21-computer-use-agents, phases/15-autonomous-systems/11-browser-agents, projects/browser-agent, projects/desktop-control
-source_hash: ed62e605dc94b3cc
+source_hash: 741d4f7a1291fa66
 ---
 
 ## 核心术语

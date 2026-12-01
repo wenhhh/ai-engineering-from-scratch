@@ -5,7 +5,7 @@ code: AM
 subtitle: 状态、节点、边、归约器、检查点、中断审批与租约任务恢复；涵盖 LangGraph 与 Go 任务队列。
 hue: 165
 sources: phases/11-llm-engineering/16-langgraph-state-machines, phases/14-agent-engineering/13-langgraph-stateful-graphs, projects/durable-agent-jobs
-source_hash: 9903f6332bc1bd69
+source_hash: f6968f687b23d720
 ---
 
 ## 状态图的核心构件

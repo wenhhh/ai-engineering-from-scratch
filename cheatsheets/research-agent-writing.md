@@ -5,7 +5,7 @@ code: PW
 subtitle: 基于 UCB 调度实验，利用五维评审循环迭代草稿，并输出 LaTeX、BibTeX 与清单。
 hue: 280
 sources: phases/19-capstone-projects/54-paper-writer, phases/19-capstone-projects/55-critic-loop, phases/19-capstone-projects/56-iteration-scheduler, phases/19-capstone-projects/57-end-to-end-research-demo
-source_hash: 68a4188a61fb9e49
+source_hash: 6c9f51bab0673109
 ---
 
 ## 端到端研究演示

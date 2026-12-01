@@ -5,7 +5,7 @@ code: MR
 subtitle: CTDE、值分解、自博弈、域随机化与 VLA 动作格式。公式、参考数值与排查修复。
 hue: 60
 sources: phases/09-reinforcement-learning/10-multi-agent-rl, phases/09-reinforcement-learning/11-sim-to-real-transfer, phases/16-multi-agent-and-swarms/20-marl-maddpg-qmix-mappo, phases/12-multimodal-ai/21-embodied-vlas-openvla-pi0-groot
-source_hash: 8c321f58504cb71c
+source_hash: 2325905fb03720ee
 ---
 
 ## 核心概念与公式

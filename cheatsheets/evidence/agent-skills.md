@@ -18,7 +18,7 @@
 - Codex 中的 /skills: L22/d:120, L25/d:87
 - python3 <SKILL_ROOT>/scripts/check_skill.py <TARGET_ROOT>/my-first-skill 展示 argv、cwd 与退出码: L22/d:129, 146-148
 - npx skills remove skill-contract-reviewer 使用相同宿主与作用域: L22/d:171-174
-- python3 scripts/install_skills.py /tmp/aiefs-skills --phase 13 --type skill 生成 manifest.json: L22/d:411-415
+- python3 scripts/install_skills.py /tmp/aiefs-skills --phase 13 --type skill 生成 manifest.json: L22/d:382-385
 - python3 -m unittest discover -s code/tests -v: L22/d:365, L24/d:238, L25/d:261
 
 ## 实战项目运行与评分 (task-table, 8)

@@ -5,7 +5,7 @@ code: EV
 subtitle: 文本编码、度量选型、向量压缩、索引选择与召回率排障。基于 Python、NumPy 与 FAISS。
 hue: 170
 sources: phases/11-llm-engineering/04-embeddings, phases/05-nlp-foundations-to-advanced/22-embedding-models-deep-dive, phases/05-nlp-foundations-to-advanced/03-word-embeddings-word2vec, phases/05-nlp-foundations-to-advanced/04-glove-fasttext-subword, phases/05-nlp-foundations-to-advanced/14-information-retrieval-search, phases/01-math-foundations/14-norms-and-distances, phases/02-ml-fundamentals/06-knn-and-distances, phases/04-computer-vision/20-image-retrieval-metric, phases/19-capstone-projects/65-hybrid-retrieval-bm25-dense
-source_hash: 16665e2c8ff93f4e
+source_hash: 3c7df34aff96c389
 ---
 
 ## 先检索再重排

@@ -5,7 +5,7 @@ code: CT
 subtitle: 分词、词干提取、词形还原、词频统计、TF-IDF 加权、情感分类，以及使用 LDA 或 BERTopic 提取主题。
 hue: 30
 sources: phases/05-nlp-foundations-to-advanced/01-text-processing, phases/05-nlp-foundations-to-advanced/02-bag-of-words-tfidf, phases/05-nlp-foundations-to-advanced/05-sentiment-analysis, phases/05-nlp-foundations-to-advanced/15-topic-modeling
-source_hash: 8993666a55a0debd
+source_hash: a9f70f9fd03a9498
 ---
 
 ## 经典文本处理流水线

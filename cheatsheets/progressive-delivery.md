@@ -5,7 +5,7 @@ code: SC
 subtitle: 影子流量回放、金丝雀门禁、秒级回滚、序贯 A/B 检验、混沌防护与配置漂移报告。
 hue: 28
 sources: phases/17-infrastructure-and-production/20-shadow-canary-progressive, phases/17-infrastructure-and-production/21-ab-testing-llm-features, phases/17-infrastructure-and-production/24-chaos-engineering-llm, projects/configuration-drift-explainer
-source_hash: 496849859cbd8fe9
+source_hash: 6bb2b5589edb925c
 ---
 
 ## 渐进式发布序列

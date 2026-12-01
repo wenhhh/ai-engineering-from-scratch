@@ -5,7 +5,7 @@ code: RR
 subtitle: 选择、构建并适时终止智能体推理循环：ReAct、ReWOO、Reflexion、ToT、LATS、Self-Refine、CRITIC 与 CoT。
 hue: 280
 sources: phases/14-agent-engineering/01-the-agent-loop, phases/14-agent-engineering/02-rewoo-plan-and-execute, phases/14-agent-engineering/03-reflexion-verbal-rl, phases/14-agent-engineering/04-tree-of-thoughts-lats, phases/14-agent-engineering/05-self-refine-and-critic, phases/11-llm-engineering/02-few-shot-cot
-source_hash: f39d998186f057e3
+source_hash: d81d93afa86fd729
 ---
 
 ## 四种推理模式横向对比

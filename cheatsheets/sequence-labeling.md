@@ -5,7 +5,7 @@ code: NP
 subtitle: BIO 标签、CRF 与 HMM 标注器、Viterbi 解码、依存句法、共指聚类及知识库实体链接。
 hue: 160
 sources: phases/05-nlp-foundations-to-advanced/06-named-entity-recognition, phases/05-nlp-foundations-to-advanced/07-pos-tagging-parsing, phases/05-nlp-foundations-to-advanced/24-coreference-resolution, phases/05-nlp-foundations-to-advanced/25-entity-linking
-source_hash: 7dc1ba47e8b7fdac
+source_hash: 7f926892a6b1f716
 ---
 
 ## 信息抽取流水线
@@ -107,13 +107,13 @@ from: phases/05-nlp-foundations-to-advanced/07-pos-tagging-parsing/docs/en.md, p
 
 | 指标项 | 默认参考值 | 说明 |
 |---|---|---|
-| Brown 语料最高频标签基线 | ~85% | 所有词性标注器的底线 |
-| Brown 语料二元 HMM | ~93% | 提升来自状态转移概率 |
-| 带特征工程的 CRF | ~97% | BiLSTM-CRF 或 Transformer 可达 ~98%+ |
+| Brown 语料最高频标签基线 | 约 85% | 所有词性标注器的底线 |
+| Brown 语料二元 HMM | 约 93% | 提升来自状态转移概率 |
+| 带特征工程的 CRF | 约 97% | BiLSTM-CRF 或 Transformer 可达 ~98%+ |
 | PTB 人工标注一致率 | 97% | 超过 98% 多半是过拟合 |
 | 词性标签集大小 | 36 | PTB 含 36 个标签，UD 含 17 个 |
-| CoNLL-2012 共指 SOTA | ~83 F1 | MUC、B³ 与 CEAF 的均值 |
-| 每个指称的候选数 | 10-30 | 来自别名索引 |
+| CoNLL-2012 共指 SOTA | 83 F1 | 约为 83 F1（MUC、B³ 与 CEAF 的均值） |
+| 每个指称的候选数 | 10–30 | 来自别名索引 |
 | 经典 NER 延迟优势线 | 50ms | 低于该延迟要求时经典 NER 胜出 |
 
 ## 故障排查

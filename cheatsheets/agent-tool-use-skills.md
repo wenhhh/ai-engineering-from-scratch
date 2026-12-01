@@ -5,7 +5,7 @@ code: AT
 subtitle: 定义、校验、分发与保护工具调用；将技能存为代码并实现检索、组合与精炼。
 hue: 160
 sources: phases/14-agent-engineering/06-tool-use-and-function-calling, phases/14-agent-engineering/10-skill-libraries-voyager, phases/11-llm-engineering/09-function-calling
-source_hash: 38005f151c51ea9a
+source_hash: af1954734240b6bc
 ---
 
 ## 函数调用循环

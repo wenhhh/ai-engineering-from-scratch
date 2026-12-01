@@ -5,7 +5,7 @@ code: GC
 subtitle: 检查 GPU 与显存容量、在 Docker 中启用 CUDA、安全存储 API 密钥并排查接口报错。
 hue: 135
 sources: phases/00-setup-and-tooling/03-gpu-setup-and-cloud, phases/00-setup-and-tooling/04-apis-and-keys, phases/00-setup-and-tooling/07-docker-for-ai
-source_hash: e45710fb5dcd7c6b
+source_hash: e57f4412bb5c8698
 ---
 
 ## 运行环境选择
@@ -16,9 +16,9 @@ from: phases/00-setup-and-tooling/03-gpu-setup-and-cloud/docs/en.md
 |---|---|---|
 | 本地 NVIDIA GPU | $0 | 需装 CUDA 与 cuDNN；适合日常开发与大数据集 |
 | Google Colab（免费版） | $0 | 菜单 Runtime > Change runtime type > T4 GPU |
-| 云端 GPU（Lambda、RunPod、Vast.ai） | $0.20-2.00/hr | SSH 连上安装环境，适合正式训练 |
-| CPU | phases 1-3 | 课程前几阶段大多数实验在 CPU 即可流畅运行 |
-| fp16 显存经验法则 | 2 bytes per parameter | 务必为中间激活值留出额外显存余量 |
+| 云端 GPU（Lambda、RunPod、Vast.ai） | $0.20-2.00/小时 | SSH 连上安装环境，适合正式训练 |
+| CPU | 阶段 1–3 | 课程前几阶段大多数实验在 CPU 即可流畅运行 |
+| fp16 显存经验法则 | 每个参数占 2 字节 | 务必为中间激活值留出额外显存余量 |
 
 ## 检查 GPU 环境
 type: annotated-code

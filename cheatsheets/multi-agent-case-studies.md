@@ -5,7 +5,7 @@ code: MF
 subtitle: 三大 2026 参考系统、软件开发团队综合项目以及 Go 实现的可恢复栅栏式评估农场。
 hue: 210
 sources: phases/16-multi-agent-and-swarms/25-case-studies-2026-sota, phases/19-capstone-projects/10-multi-agent-software-team, projects/distributed-eval-farm
-source_hash: 75cf32b6d4c0f5e0
+source_hash: 27b038057ef345fe
 ---
 
 ## 三大参考案例对比

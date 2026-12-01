@@ -5,7 +5,7 @@ code: OP
 subtitle: 在监督者、蜂群、层级架构、辩论或普通工作流之间做选型，附课程标准库 Python 实现。
 hue: 285
 sources: phases/14-agent-engineering/28-orchestration-patterns, phases/16-multi-agent-and-swarms/05-supervisor-orchestrator-pattern, phases/16-multi-agent-and-swarms/06-hierarchical-architecture, phases/16-multi-agent-and-swarms/09-parallel-swarm-networks, phases/14-agent-engineering/12-anthropic-workflow-patterns
-source_hash: c3f552bc4f7bff2a
+source_hash: 0f975c7c106b432b
 ---
 
 ## 四种拓扑结构横向对比
@@ -131,9 +131,9 @@ from: phases/14-agent-engineering/28-orchestration-patterns/code/main.py, phases
 | `max_iter` | 5 | 评估-优化器最多尝试 5 轮 |
 | 层级树深度 | 2 | 超过 3 层会掩盖绝大多数底层错误 |
 | 对账协商轮数 | 2 | 超出后顶层管理者必须拍板提交 |
-| 工作节点超时 | 2× median runtime | 终止后拆窄重新派发或跳过 |
-| 工作节点词元上限 | 10× | 相对于预期汇总输入量的倍数上限 |
-| 监督者专家数 | 2-4 | 决策选型顺序第 2 步的建议规模 |
+| 工作节点超时 | 运行时间中位数 2 倍 | 终止后拆窄重新派发或跳过 |
+| 工作节点词元上限 | 10 倍 | 相对于预期汇总输入量的倍数上限 |
+| 监督者专家数 | 2–4 | 决策选型顺序第 2 步的建议规模 |
 
 ## 核心量化指标
 type: concepts

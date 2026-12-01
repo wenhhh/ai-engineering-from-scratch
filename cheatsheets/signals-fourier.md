@@ -5,7 +5,7 @@ code: CN
 subtitle: 复平面旋转、DFT 与 FFT、窗函数、采样、语谱图、梅尔滤波器组与 MFCC。附课程 Python 实现。
 hue: 290
 sources: phases/01-math-foundations/19-complex-numbers, phases/01-math-foundations/20-fourier-transform, phases/06-speech-and-audio/01-audio-fundamentals, phases/06-speech-and-audio/02-spectrograms-mel-features
-source_hash: 0f1df4b429171683
+source_hash: ead190f8a5c574b5
 ---
 
 ## 8 点 Cooley-Tukey FFT 分解
@@ -135,7 +135,7 @@ from: phases/06-speech-and-audio/01-audio-fundamentals/docs/en.md, phases/06-spe
 | 对数梅尔 epsilon | 1e-10 | 用于 `log(mel_spec + eps)` |
 | 对数幅值 epsilon | 1e-6 | 用于 `log(abs(X) + eps)` |
 | 16 kHz 下 1024 点 FFT | 15.6 Hz | 0 至 8 kHz 共 512 个可用频点 |
-| PCM 交换格式 | 16-bit | int16，取值范围 ±32,767 |
+| PCM 交换格式 | 16 位 | int16，取值范围 ±32,767 |
 
 ## 故障排查
 type: troubleshooting

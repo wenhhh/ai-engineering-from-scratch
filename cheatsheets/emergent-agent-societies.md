@@ -5,7 +5,7 @@ code: NS
 subtitle: 合同网协议、OG-Narrator 议价、Smallville 记忆、心智理论测试、Shapley 归因与次价拍卖。
 hue: 30
 sources: phases/16-multi-agent-and-swarms/16-negotiation-bargaining, phases/16-multi-agent-and-swarms/17-generative-agents-simulation, phases/16-multi-agent-and-swarms/18-theory-of-mind-coordination, phases/16-multi-agent-and-swarms/21-agent-economies
-source_hash: 9c7a6188a8e515ae
+source_hash: 8a7c27d25e2a5c51
 ---
 
 ## 合同网任务市场

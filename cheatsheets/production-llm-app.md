@@ -5,7 +5,7 @@ code: SP
 subtitle: 请求流水线、退避重试、回退链、SSE 流式响应、断点恢复、演示限流与回退网关。
 hue: 15
 sources: phases/11-llm-engineering/13-production-app, phases/17-infrastructure-and-production/29-model-demo-interfaces, projects/streaming-answer-recovery, projects/llm-gateway-with-fallbacks
-source_hash: 55ab30194be15d70
+source_hash: c0f0cf6003f95374
 ---
 
 ## 课程实战任务

@@ -5,7 +5,7 @@ code: SQ
 subtitle: 文本摘要、抽取与生成问答、文本蕴含校验及跨语言迁移。涵盖模型、指标、默认值与常见失效。
 hue: 285
 sources: phases/05-nlp-foundations-to-advanced/12-text-summarization, phases/05-nlp-foundations-to-advanced/13-question-answering, phases/05-nlp-foundations-to-advanced/18-multilingual-nlp, phases/05-nlp-foundations-to-advanced/21-nli-textual-entailment
-source_hash: 452c3d3b36b29868
+source_hash: 65827df491edaf2e
 ---
 
 ## 带 NLI 门禁的有据问答
@@ -149,7 +149,7 @@ from: phases/05-nlp-foundations-to-advanced/12-text-summarization/docs/en.md, ph
 | BART `max_length` | 120 | 常配合 `min_length=60` 使用 |
 | 拒答阈值 `threshold` | 0.3 | 最高检索分低于此值即拒答 |
 | `is_faithful` 阈值 | 0.5 | 蕴含得分须高于该阈值 |
-| 少样本迁移示例数 | 100-500 | 目标语言样本数，可达英文 95–98% 效果 |
+| 少样本迁移示例数 | 100–500 | 目标语言样本数，可达英文 95–98% 效果 |
 | `learning_rate` | 2e-5 | 学习率过高会破坏跨语言对齐 |
 | `num_train_epochs` | 5 | 适合 100–500 条样本的安全轮数 |
 

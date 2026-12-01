@@ -5,7 +5,7 @@ code: CA
 subtitle: 计算卷积输出尺寸、构建从 LeNet 到 ResNet 的架构、训练分类器并微调预训练主干；附 PyTorch 与 NumPy 实现。
 hue: 15
 sources: phases/04-computer-vision/02-convolutions-from-scratch, phases/04-computer-vision/03-cnns-lenet-to-resnet, phases/04-computer-vision/04-image-classification, phases/04-computer-vision/05-transfer-learning
-source_hash: d153dcbc9565a455
+source_hash: fe53906273ab4e56
 ---
 
 ## 核心公式

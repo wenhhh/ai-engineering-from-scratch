@@ -5,7 +5,7 @@ code: MP
 subtitle: 通过 stdio 与 Streamable HTTP 探测、合并并路由 MCP 2026-07-28 节点。重试 MRTR 轮次并封装 JSON-RPC 帧。
 hue: 190
 sources: phases/11-llm-engineering/14-model-context-protocol, phases/13-tools-and-protocols/08-building-an-mcp-client, phases/13-tools-and-protocols/09-mcp-transports, phases/13-tools-and-protocols/11-mcp-sampling, phases/19-capstone-projects/22-jsonrpc-stdio-transport, projects/mcp-at-scale
-source_hash: d897fd9af9387495
+source_hash: 03fcfe385f02a8fd
 ---
 
 ## 多服务端客户端

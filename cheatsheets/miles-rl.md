@@ -5,7 +5,7 @@ code: PM
 subtitle: 在单张 GPU 上运行 GRPO、监控训练过程、终止失效引擎并排查常见故障。
 hue: 205
 sources: manuals/miles-101
-source_hash: b3fd372636af8146
+source_hash: 5c0e8c7c7efd9ffc
 ---
 
 ## 单卡运行架构

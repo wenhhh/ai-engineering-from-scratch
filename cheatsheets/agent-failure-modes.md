@@ -5,7 +5,7 @@ code: WA
 subtitle: 识别失效模式、在追踪中定位并设门禁拦截：检测器、MAST 分类、重试风暴、PVE 与追踪调试器。
 hue: 0
 sources: phases/14-agent-engineering/25-multi-agent-debate, phases/14-agent-engineering/26-failure-modes-agentic, phases/14-agent-engineering/27-prompt-injection-defense, phases/16-multi-agent-and-swarms/23-failure-modes-mast-groupthink, projects/agent-trace-debugger
-source_hash: 7b1f84213ea46a0a
+source_hash: 3b50958ccf2fa0fd
 ---
 
 ## 症状、原因与修复
@@ -99,10 +99,10 @@ from: phases/16-multi-agent-and-swarms/23-failure-modes-mast-groupthink/code/mai
 | `failure_threshold` | 0.5 | 触发熔断器打开的错误率阈值 |
 | `window_size` | 20 | 计算错误率的最近请求窗口大小 |
 | `open_cooldown_s` | 0.5 | 进入 HALF_OPEN 前的冷却时长 |
-| 生产环境熔断阈值 | 5-10% | 每次出站调用的错误率阈值 |
+| 生产环境熔断阈值 | 5–10% | 每次出站调用的错误率阈值 |
 | CI 轨迹门禁 | >=5% | 课程练习：轨迹命中失效模式时阻断构建 |
-| 审计轨迹抽样量 | ~1000 | 每次失效模式审计抽检的真实轨迹数 |
-| 辩论参数 N, R | N=3, R=2 | 受限于开销的原始实验设定 |
+| 审计轨迹抽样量 | 约 1000 | 每次失效模式审计抽检的真实轨迹数 |
+| 辩论参数 N, R | N=3、R=2 | 受限于开销的原始实验设定 |
 
 ## PVE：提示词-验证器-执行器
 type: architecture

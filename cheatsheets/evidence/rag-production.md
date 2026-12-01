@@ -56,7 +56,7 @@
 4. 缺失 id 归入 delete（全量语料说明见 RF/README.md:39）: RF/s/changes.py:22
 5. flock、版本比较、mkstemp、fsync、os.replace: RF/s/snapshot.py:31-43
 6. age < 0 或 age > max_age 跳过: RF/s/retrieve.py:17-19
-7. 得分 len(found)/len(terms)，按 score、age、id 排序: RF/s/retrieve.py:25, 30
+7. 得分 len(found)/len(terms)，按 score、age、id 排序: RF/s/retrieve.py:24, 29
 
 ## 项目输入、输出与检查对比（comparison，6 行）
 - 构建目标: DQ/README.md:3, RF/README.md:3, SN/README.md:37, RE/README.md:3

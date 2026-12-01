@@ -5,7 +5,7 @@ code: LG
 subtitle: 运行、输入并检查三个审校优先的本地化项目。选择多语言模型与源语言。
 hue: 28
 sources: phases/05-nlp-foundations-to-advanced/18-multilingual-nlp, projects/subtitle-localization-desk, projects/ui-string-localization-workbench, projects/glossary-hovercard-publisher
-source_hash: 8406a26bb6811eb3
+source_hash: cd278a773ec1f873
 ---
 
 ## 三大项目并排对比

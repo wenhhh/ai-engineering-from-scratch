@@ -5,7 +5,7 @@ code: AI
 subtitle: 选型并调优 RLHF、DPO、IPO、KTO、SimPO、ORPO、BPO 与宪法 AI；涵盖损失函数、默认超参与常见故障。
 hue: 290
 sources: phases/18-ethics-safety-alignment/01-instruction-following-alignment-signal, phases/18-ethics-safety-alignment/03-direct-preference-optimization-family, phases/18-ethics-safety-alignment/05-constitutional-ai-rlaif, phases/10-llms-from-scratch/07-rlhf, phases/10-llms-from-scratch/08-dpo
-source_hash: b28964c127b9549a
+source_hash: b33624a738ac882d
 ---
 
 ## RLHF、RLAIF 与 DPO 对比

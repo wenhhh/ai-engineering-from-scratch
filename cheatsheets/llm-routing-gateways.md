@@ -5,7 +5,7 @@ code: LR
 subtitle: 选型 AI 网关、配置模型别名与回退链、在廉价与前沿模型间路由，以及对冲慢速安全读请求。
 hue: 28
 sources: phases/13-tools-and-protocols/21-llm-routing-layer, phases/17-infrastructure-and-production/16-model-routing, phases/17-infrastructure-and-production/19-ai-gateways, projects/hedged-request-lab
-source_hash: a1945e8a5b44ac60
+source_hash: 22d6c4487a13b5d5
 ---
 
 ## 主流 AI 网关横向对比

@@ -5,7 +5,7 @@ code: ME
 subtitle: 数据划分与交叉验证、评估指标公式、偏差方差诊断、搜索策略及类别不平衡处理。
 hue: 210
 sources: phases/02-ml-fundamentals/09-model-evaluation, phases/02-ml-fundamentals/10-bias-variance, phases/02-ml-fundamentals/12-hyperparameter-tuning, phases/02-ml-fundamentals/17-imbalanced-data
-source_hash: cea3e6a1e5fa41e7
+source_hash: 837d81a35426756b
 ---
 
 ## 诊断训练与测试误差
@@ -112,12 +112,12 @@ from: phases/02-ml-fundamentals/17-imbalanced-data/docs/en.md
 
 | 场景 | 默认方案 | 说明 |
 |---|---|---|
-| 轻度，低于 70/30 | class weights | 优先尝试类别权重 |
-| 中度，70/30 至 95/5 | SMOTE + class weights | 或结合 SMOTE 与阈值调优 |
-| 严重，高于 95/5 | combine multiple strategies | 组合 SMOTE、类别权重与阈值调优 |
-| 样本数少于 1000 | Oversample or SMOTE, avoid undersampling | 小数据集避免欠采样 |
-| 1000-10000 样本 | SMOTE + threshold tuning | 中等规模数据集 |
-| 样本数超过 10000 | Undersampling OK, or class weights | 大数据集适用 |
+| 轻度，低于 70/30 | 类别权重 | 优先尝试类别权重 |
+| 中度，70/30 至 95/5 | SMOTE + 类别权重 | 或结合 SMOTE 与阈值调优 |
+| 严重，高于 95/5 | 组合多种策略 | 组合 SMOTE、类别权重与阈值调优 |
+| 样本数少于 1000 | 过采样或 SMOTE，避免欠采样 | 小数据集避免欠采样 |
+| 1000-10000 样本 | SMOTE + 阈值调优 | 中等规模数据集 |
+| 样本数超过 10000 | 可欠采样，或使用类别权重 | 大数据集适用 |
 
 ## 必知关键数值
 type: defaults

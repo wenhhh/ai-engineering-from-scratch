@@ -5,7 +5,7 @@ code: TC
 subtitle: 声明工具、读取模型调用、回传执行结果、并行与流式解析参数，并强制输出通过校验的 JSON。
 hue: 30
 sources: phases/11-llm-engineering/03-structured-outputs, phases/11-llm-engineering/09-function-calling, phases/13-tools-and-protocols/01-the-tool-interface, phases/13-tools-and-protocols/02-function-calling-deep-dive, phases/13-tools-and-protocols/03-parallel-and-streaming-tool-calls, phases/13-tools-and-protocols/04-structured-output, phases/13-tools-and-protocols/05-tool-schema-design, phases/19-capstone-projects/21-tool-registry-schema-validation, phases/19-capstone-projects/23-function-call-dispatcher, projects/tool-contract-migration-checker
-source_hash: ba9bf49229d13a30
+source_hash: 23f8a176e7b28626
 ---
 
 ## 函数调用任务
@@ -148,8 +148,8 @@ from: phases/13-tools-and-protocols/02-function-calling-deep-dive/docs/en.md, ph
 | OpenAI 单次请求工具数 | 128 | 平台硬上限 |
 | Anthropic 单次请求工具数 | 64 | 平台硬上限 |
 | OpenAI Schema 深度 | 5 | 严格模式下最大嵌套层级 |
-| OpenAI 参数字符串长度 | 8192 bytes | 单次调用参数体积上限 |
-| 工具描述长度上限 | 1024 characters | 超出部分会被截断 |
+| OpenAI 参数字符串长度 | 8192 字节 | 单次调用参数体积上限 |
+| 工具描述长度上限 | 1024 个字符 | 超出部分会被截断 |
 | `MAX_TURNS` | 5 | 课程循环最大轮次 |
 | 修复重试次数 | 3x | 超过 3 次多半是 Schema 有问题 |
 | `timeout_ms` | 30_000 | 单个工具记录默认超时毫秒数 |

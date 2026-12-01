@@ -5,7 +5,7 @@ code: IO
 subtitle: KV 缓存、量化、连续批处理与投机采样。汇总核心公式、调度器常数以及拖累延迟的常见误区。
 hue: 200
 sources: phases/07-transformers-deep-dive/12-kv-cache-flash-attention, phases/10-llms-from-scratch/11-quantization, phases/10-llms-from-scratch/12-inference-optimization, phases/17-infrastructure-and-production/04-vllm-serving-internals, phases/17-infrastructure-and-production/05-eagle3-speculative-decoding, phases/17-infrastructure-and-production/08-inference-metrics-goodput, phases/17-infrastructure-and-production/09-production-quantization
-source_hash: 24eabbf93445b948
+source_hash: 6af9544bcf195126
 ---
 
 ## 推理流水线

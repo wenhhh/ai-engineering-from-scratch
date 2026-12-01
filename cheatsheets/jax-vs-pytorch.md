@@ -5,7 +5,7 @@ code: JP
 subtitle: 动态磁带自动微分对比追踪编译纯函数。同一 MNIST MLP 的双框架实现、API 映射与常见陷阱。
 hue: 280
 sources: phases/03-deep-learning-core/10-mini-framework, phases/03-deep-learning-core/11-intro-to-pytorch, phases/03-deep-learning-core/12-intro-to-jax
-source_hash: 74354f7a9889b59d
+source_hash: 070e4f15cf334c17
 ---
 
 ## 核心特性横向对比

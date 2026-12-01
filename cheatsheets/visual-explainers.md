@@ -5,7 +5,7 @@ code: DE
 subtitle: 四个本地解释器项目：运行方式、输入格式、输出产物与常见错误修复指南。
 hue: 262
 sources: projects/chart-storyboard-builder, projects/diagram-reading-companion, projects/infrastructure-plan-explainer, projects/service-ownership-navigator
-source_hash: 6fb01345df287c0d
+source_hash: 70da55df925b7fe1
 ---
 
 ## 四个项目横向对比

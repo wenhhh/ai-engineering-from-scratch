@@ -5,7 +5,7 @@ code: DT
 subtitle: 四类证据导向工具：多准则决策打分、网页变更简报、API 教程校验与本地模型评测对比。
 hue: 205
 sources: projects/decision-tradeoff-explorer, projects/web-change-brief, projects/api-tutorial-runner, projects/local-model-eval-harness
-source_hash: 966cc7216fdac29d
+source_hash: cf0781ab463ff34a
 ---
 
 ## 四个项目横向对比

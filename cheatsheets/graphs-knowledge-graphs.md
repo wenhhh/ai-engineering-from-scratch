@@ -5,7 +5,7 @@ code: GK
 subtitle: 图矩阵、拉普拉斯特征分解与消息传递、实体链接、关系抽取以及混合图记忆。
 hue: 160
 sources: phases/01-math-foundations/21-graph-theory, phases/05-nlp-foundations-to-advanced/25-entity-linking, phases/05-nlp-foundations-to-advanced/26-relation-extraction-kg, phases/14-agent-engineering/09-hybrid-memory-mem0
-source_hash: 3bbbf6cfcfc85a68
+source_hash: a1bd26ccbb688ce8
 ---
 
 ## 图矩阵与核心方程

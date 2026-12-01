@@ -5,7 +5,7 @@ code: EI
 subtitle: 选择边缘端目标与量化格式。涵盖带宽上限、量化格式、导出步骤与端侧实测。
 hue: 262
 sources: phases/17-infrastructure-and-production/12-edge-inference, phases/04-computer-vision/15-real-time-edge, phases/10-llms-from-scratch/11-quantization
-source_hash: a5869cfd5f78f468
+source_hash: 111ba8a97e77fc49
 ---
 
 ## 四类边缘目标横向对比

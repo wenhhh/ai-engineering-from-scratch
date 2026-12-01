@@ -5,7 +5,7 @@ code: RM
 subtitle: 动笔改代码前先框定任务，在模式校验文件中持久化状态，启动前探测环境，会话结束时生成交接包。
 hue: 30
 sources: phases/14-agent-engineering/34-repo-memory-and-state, phases/14-agent-engineering/35-initialization-scripts, phases/14-agent-engineering/40-multi-session-handoff, phases/14-agent-engineering/41-workbench-for-real-repos, phases/14-agent-engineering/43-frame-the-task-before-code
-source_hash: 02eda89dcde22cea
+source_hash: 4b7b66be7a3f2548
 ---
 
 ## 单次工作台会话流程

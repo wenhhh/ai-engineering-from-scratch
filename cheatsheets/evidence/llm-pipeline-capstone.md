@@ -9,7 +9,7 @@
 - gate 输出 SHIP 或 HOLD: P/code/main.py:225-230, P/docs/en.md:227
 - 无参数运行演示（含通过与失败门控）: P/code/main.py:212, 232-269
 - ./pipeline.sh config/llama3.3-8b-domainX.yaml: F/docs/en.md:96, F/code/main.py:150
-- run_demo 成功返回零退出码: K/code/main.py:617, S/code/main.py:676, D/code/main.py:563, K/docs/en.md:125
+- run_demo 成功返回零退出码: K/code/main.py:617, S/code/main.py:676, D/code/main.py:557, 561, K/docs/en.md:125
 
 ## 十二阶段流水线 DAG (architecture)
 - 01-02 分词器: P/docs/en.md:35, P/code/main.py:21-22

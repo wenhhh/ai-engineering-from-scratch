@@ -5,7 +5,7 @@ code: QF
 subtitle: 按硬件、推理引擎与负载选型权重格式，涵盖位宽、显存、命令以及容易损失精度的常见陷阱。
 hue: 30
 sources: phases/10-llms-from-scratch/11-quantization, phases/17-infrastructure-and-production/07-tensorrt-llm-blackwell, phases/17-infrastructure-and-production/09-production-quantization, phases/11-llm-engineering/08-fine-tuning-lora
-source_hash: c4748b8c82542092
+source_hash: a4a824ff902ab0d0
 ---
 
 ## 生产量化格式横向对比

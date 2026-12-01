@@ -5,7 +5,7 @@ code: MT
 subtitle: 在 MCP 2026-07-28 中实现显式作用域、MRTR 信息引导、持久化任务、Apps 界面资源与安全取消。
 hue: 280
 sources: phases/13-tools-and-protocols/12-mcp-roots-and-elicitation, phases/13-tools-and-protocols/13-mcp-async-tasks, phases/13-tools-and-protocols/14-mcp-apps, phases/13-tools-and-protocols/29-mcp-reliability-cancellation-and-flow-control
-source_hash: 79e5ebd870162891
+source_hash: 977d01ab937cd2e0
 ---
 
 ## MRTR 信息引导往返流程

@@ -5,7 +5,7 @@ code: CO
 subtitle: 批判与修订训练、层级仲裁、输入输出护栏及其绕过手法，以及 YAML 规则引擎。
 hue: 160
 sources: phases/15-autonomous-systems/17-constitutional-ai, phases/15-autonomous-systems/18-llama-guard, phases/18-ethics-safety-alignment/05-constitutional-ai-rlaif, phases/19-capstone-projects/86-constitutional-rules-engine
-source_hash: c5179b39b7adf239
+source_hash: ebd515c61c93dbbb
 ---
 
 ## 宪法 AI 训练的两个阶段

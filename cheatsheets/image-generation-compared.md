@@ -5,7 +5,7 @@ code: GD
 subtitle: 横向对比 GAN、DDPM、潜在扩散、矫正流 DiT、流匹配与 VAR。含目标函数、步数、代码与修复。
 hue: 315
 sources: phases/04-computer-vision/09-image-generation-gans, phases/04-computer-vision/10-image-generation-diffusion, phases/04-computer-vision/11-stable-diffusion, phases/04-computer-vision/23-diffusion-transformers-rectified-flow, phases/08-generative-ai/13-flow-matching-rectified-flows, phases/08-generative-ai/19-visual-autoregressive-var
-source_hash: 45fc3bd2c684c3f5
+source_hash: 9b14627bb56bcc6b
 ---
 
 ## 采样步数与开销对比

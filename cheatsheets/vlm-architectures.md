@@ -5,7 +5,7 @@ code: VL
 subtitle: ViT、模态桥接与 LLM：投影器、Q-Former、Perceiver、门控交叉注意力、训练阶段与配方数值。
 hue: 265
 sources: phases/04-computer-vision/25-vision-language-models, phases/12-multimodal-ai/03-blip2-qformer-bridge, phases/12-multimodal-ai/04-flamingo-gated-cross-attention, phases/12-multimodal-ai/05-llava-visual-instruction-tuning, phases/12-multimodal-ai/07-open-weight-vlm-recipes, phases/19-capstone-projects/60-projection-layer-modality-align, phases/19-capstone-projects/61-cross-attention-fusion
-source_hash: b92752a01ece3c9a
+source_hash: e2448354cd51f62a
 ---
 
 ## ViT-MLP-LLM 基本范式
@@ -111,7 +111,7 @@ from: phases/12-multimodal-ai/03-blip2-qformer-bridge/docs/en.md, phases/12-mult
 | LLaVA 单图词元数 | 576 | 24x24 网格，MLP 维度 `1024 → 4096 → 4096` |
 | AnyRes 单图词元数 | 2880 | 由 336x336 分块切片加缩略图拼接 |
 | 词元数量甜点区间 | 576-1024 | 64 个词元对于 OCR 远远不够 |
-| 动态分辨率范围 | min 256, max 1280 | 按长边像素限制区间 |
+| 动态分辨率范围 | 最少 256、最多 1280 | 按长边像素限制区间 |
 
 ## 故障排查
 type: troubleshooting

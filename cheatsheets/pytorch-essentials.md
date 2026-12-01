@@ -5,7 +5,7 @@ code: PT
 subtitle: 张量、自动求导、nn.Module、训练循环、DataLoader 与计算设备，源自课程实战讲解。
 hue: 60
 sources: phases/03-deep-learning-core/11-intro-to-pytorch, phases/03-deep-learning-core/13-debugging-neural-networks, phases/00-setup-and-tooling/03-gpu-setup-and-cloud, phases/00-setup-and-tooling/12-debugging-and-profiling
-source_hash: 37c75e06555d8bf9
+source_hash: e2542be3026325da
 ---
 
 ## 核心任务

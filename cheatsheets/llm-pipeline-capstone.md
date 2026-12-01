@@ -5,7 +5,7 @@ code: EE
 subtitle: 规划、运行并门控带哈希校验的阶段 DAG。涵盖分类头替换、SFT 损失掩码、DPO 损失及默认配置。
 hue: 215
 sources: phases/10-llms-from-scratch/13-building-complete-llm-pipeline, phases/19-capstone-projects/07-end-to-end-fine-tuning-pipeline, phases/19-capstone-projects/38-classifier-finetuning, phases/19-capstone-projects/39-instruction-tuning-sft, phases/19-capstone-projects/40-dpo-from-scratch
-source_hash: 2d1fd91ad69bc1db
+source_hash: 037cba8654e3334d
 ---
 
 ## 常用命令

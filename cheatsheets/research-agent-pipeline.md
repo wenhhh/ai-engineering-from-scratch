@@ -5,7 +5,7 @@ code: RP
 subtitle: 生成假设、检索论文、沙盒运行实验、统计评估结果并发布带引用的报告。
 hue: 165
 sources: phases/19-capstone-projects/05-autonomous-research-agent, phases/19-capstone-projects/50-hypothesis-generator, phases/19-capstone-projects/51-literature-retrieval, phases/19-capstone-projects/52-experiment-runner, phases/19-capstone-projects/53-result-evaluator, projects/research-report-agent
-source_hash: e3bed71e0634229b
+source_hash: 279e7bae8abe6b47
 ---
 
 ## 研究闭环架构

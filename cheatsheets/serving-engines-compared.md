@@ -5,7 +5,7 @@ code: SN
 subtitle: 并排对比 vLLM、SGLang、TRT-LLM 与 llama.cpp：调度器、KV 复用、精度、卸载及选型策略。
 hue: 262
 sources: phases/17-infrastructure-and-production/04-vllm-serving-internals, phases/17-infrastructure-and-production/06-sglang-radixattention, phases/17-infrastructure-and-production/07-tensorrt-llm-blackwell, phases/17-infrastructure-and-production/18-vllm-production-stack-lmcache, phases/17-infrastructure-and-production/28-self-hosted-serving-selection
-source_hash: b662bf5b651f8306
+source_hash: 10f3cd426efa2a3c
 ---
 
 ## 引擎横向对比

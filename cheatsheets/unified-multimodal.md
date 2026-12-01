@@ -5,7 +5,7 @@ code: UM
 subtitle: 选择统一多模态设计方案：离散 NTP、双损失扩散、掩码扩散、解耦编码器、下一尺度预测及全模态流式交互。
 hue: 290
 sources: phases/08-generative-ai/19-visual-autoregressive-var, phases/12-multimodal-ai/11-chameleon-early-fusion-tokens, phases/12-multimodal-ai/12-emu3-next-token-for-generation, phases/12-multimodal-ai/13-transfusion-autoregressive-diffusion, phases/12-multimodal-ai/14-show-o-discrete-diffusion-unified, phases/12-multimodal-ai/15-janus-pro-decoupled-encoders, phases/12-multimodal-ai/16-mio-any-to-any-streaming
-source_hash: 7f3e1ab854d2d772
+source_hash: e79f84056897e620
 ---
 
 ## 四种统一架构横向对比

@@ -5,7 +5,7 @@ code: CG
 subtitle: 导数、自动微分、梯度下降、动量法、Adam、牛顿法与凸性检验；附从零实现 Python 与 PyTorch 代码。
 hue: 30
 sources: phases/01-math-foundations/04-calculus-for-ml, phases/01-math-foundations/05-chain-rule-and-autodiff, phases/01-math-foundations/08-optimization, phases/01-math-foundations/18-convex-optimization
-source_hash: e8999348285411d1
+source_hash: 30b50ee2e5be5375
 ---
 
 ## 单个神经元的前向与反向传播

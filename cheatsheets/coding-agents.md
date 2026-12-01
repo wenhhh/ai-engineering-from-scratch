@@ -5,7 +5,7 @@ code: CL
 subtitle: 选择合适的脚手架、设定预算与门禁，运行课程综合智能体及三个实战编程智能体项目。
 hue: 25
 sources: phases/15-autonomous-systems/09-coding-agent-landscape, phases/19-capstone-projects/01-terminal-native-coding-agent, phases/19-capstone-projects/09-code-migration-agent, phases/19-capstone-projects/16-github-issue-to-pr-agent, phases/19-capstone-projects/29-end-to-end-coding-task-demo, projects/tiny-coding-agent, projects/rust-agent-shell, projects/pr-review-reporter
-source_hash: 409e63299e9dca9c
+source_hash: 83728eaf37cd1ed3
 ---
 
 ## JSON 工具调用 vs CodeAct

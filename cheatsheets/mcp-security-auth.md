@@ -5,7 +5,7 @@ code: SA
 subtitle: 排查令牌拒绝、被投毒的工具元数据与注入内容，涵盖 CIMD、PKCE、iss、受众与 PVE 校验。
 hue: 350
 sources: phases/13-tools-and-protocols/15-mcp-security-tool-poisoning, phases/13-tools-and-protocols/16-mcp-security-oauth-2-1, phases/13-tools-and-protocols/18-mcp-auth-production, phases/14-agent-engineering/27-prompt-injection-defense
-source_hash: 697206fef977f478
+source_hash: f3c2145efdd1f759
 ---
 
 ## 令牌拒绝排查

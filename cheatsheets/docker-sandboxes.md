@@ -5,7 +5,7 @@ code: DS
 subtitle: 在微虚拟机中运行智能体、控制其网络与密钥并取回提交。sbx 0.47.0，docker-agent 1.149.0。
 hue: 210
 sources: manuals/docker-sandboxes-101
-source_hash: 27c0ba82cd494898
+source_hash: 0eda8cd33b0a7f91
 ---
 
 ## 组件运行分布
@@ -122,7 +122,7 @@ from: manuals/docker-sandboxes-101/sections/r-1-sbx-commands.md, manuals/docker-
 | 设置 | 默认值 | 说明 |
 |---|---|---|
 | `--name` | `<agent>-<workdir>` | 建议显式指定，避免两个智能体冲突 |
-| `-m, --memory` | 50% of host memory | 限制在 512 MiB 至 32 GiB 之间 |
+| `-m, --memory` | 宿主机内存的 50% | 限制在 512 MiB 至 32 GiB 之间 |
 | `--pull` | `always` | 可选 `missing` 或 `never` |
 | `--skills` | `readonly` | 可选 `off` 或 `readwrite` |
 | `secret set --refresh` | `55m` | 动态密钥源的刷新周期 |

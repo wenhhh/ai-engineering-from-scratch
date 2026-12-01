@@ -5,7 +5,7 @@ code: RA
 subtitle: 切分、索引、检索、融合、重排、带引用生成并逐阶段评估。源自课程 Python 实现。
 hue: 100
 sources: phases/11-llm-engineering/06-rag, phases/11-llm-engineering/07-advanced-rag, phases/05-nlp-foundations-to-advanced/13-question-answering, phases/05-nlp-foundations-to-advanced/23-chunking-strategies-rag, phases/19-capstone-projects/64-chunking-strategies-advanced, phases/19-capstone-projects/65-hybrid-retrieval-bm25-dense, phases/19-capstone-projects/66-reranker-cross-encoder, phases/19-capstone-projects/67-query-rewriting-hyde, phases/19-capstone-projects/68-rag-eval-precision-recall, phases/19-capstone-projects/69-end-to-end-rag-system
-source_hash: daba05d015cad49c
+source_hash: b44098785cce19de
 ---
 
 ## 端到端 RAG 流水线
@@ -127,8 +127,8 @@ from: phases/19-capstone-projects/65-hybrid-retrieval-bm25-dense/code/main.py, p
 | BM25 `b` | 0.75 | 0 忽略文档长度，1 完全归一化 |
 | RRF `k` | 60 | 第 1 名贡献 1/61 |
 | 文本块大小 | 256-512 | 单位为词元，重叠 50 个词元 |
-| 每次查询块数 | 5 to 10 | 约 2,500-5,000 词元上下文 |
-| 重排候选池 N | 50 to 200 | 交叉编码器从中保留前 K 项 |
+| 每次查询块数 | 5 至 10 | 约 2,500-5,000 词元上下文 |
+| 重排候选池 N | 50 至 200 | 交叉编码器从中保留前 K 项 |
 | `top_n`、`top_k` | 12 | 流水线在重排后保留 5 项 |
 | `REFUSE_THRESHOLD` | 0.05 | 低于该阈值时拒答 `"I do not know."` |
 

@@ -5,7 +5,7 @@ code: PA
 subtitle: 运行时形态选型、检查点保存与重放、任务租约与栅栏锁以及带作用域的缓存读取，含 Python 与 Go 实现。
 hue: 30
 sources: phases/14-agent-engineering/29-production-runtimes, phases/15-autonomous-systems/12-durable-execution, phases/16-multi-agent-and-swarms/22-production-scaling-queues-checkpoints, projects/durable-agent-jobs, projects/cloud-agent-with-aws-strands, manuals/agent-substrate-101
-source_hash: 5089cfb1618d666e
+source_hash: bfba183b1f106740
 ---
 
 ## 选择运行时形态

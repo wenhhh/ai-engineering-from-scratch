@@ -5,7 +5,7 @@ code: FT
 subtitle: 添加 LoRA 适配器、为 QLoRA 加载 4-bit 基座、掩蔽 SFT 标签、训练、合并与调试。基于 PyTorch、PEFT 与 bitsandbytes。
 hue: 310
 sources: phases/11-llm-engineering/08-fine-tuning-lora, phases/10-llms-from-scratch/06-instruction-tuning-sft, phases/19-capstone-projects/38-classifier-finetuning, phases/19-capstone-projects/39-instruction-tuning-sft
-source_hash: e5edb281987b0b15
+source_hash: 60af43ccc4316d8c
 ---
 
 ## 常用任务
@@ -120,7 +120,7 @@ from: phases/11-llm-engineering/08-fine-tuning-lora/outputs/skill-fine-tuning-gu
 | r | 16 | 大多数任务的稳妥起步值 |
 | lora_alpha | 32 | 通常取 2 倍秩；alpha = rank 较为保守 |
 | lora_dropout | 0.05 | 数据量低于 5K 条时可设 0.1 |
-| target_modules | q_proj, v_proj | 仅在效果不足时扩展到更多层 |
+| target_modules | `["q_proj", "v_proj"]` | 仅在效果不足时扩展到更多层 |
 | QLoRA 学习率 | 2e-4 | 高于全量微调的学习率 |
 | LoRA fp16 学习率 | 5e-5 | 低于 QLoRA |
 | 全量 SFT 学习率 | 2e-5 | Llama 2 Chat 标准，约为预训练的 1/15 |

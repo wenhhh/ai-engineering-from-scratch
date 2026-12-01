@@ -5,7 +5,7 @@ code: ST
 subtitle: 生成、评分、保留与再训练。涵盖 STaR、GRPO、AlphaEvolve 与 DGM 循环、关键数值及评估器陷阱。
 hue: 290
 sources: phases/10-llms-from-scratch/09-constitutional-ai-self-improvement, phases/15-autonomous-systems/02-star-family-reasoning, phases/15-autonomous-systems/03-alphaevolve-evolutionary-coding, phases/15-autonomous-systems/04-darwin-godel-machine, phases/15-autonomous-systems/07-recursive-self-improvement
-source_hash: f12393fb82415ea8
+source_hash: dc19f35c4238f4d4
 ---
 
 ## 核心概念

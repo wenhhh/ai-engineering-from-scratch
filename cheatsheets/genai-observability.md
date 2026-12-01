@@ -5,7 +5,7 @@ code: OG
 subtitle: 发送 gen_ai.* Span、采样追踪链路、导出指标、选型平台并调试追踪文件。课程标准库实现。
 hue: 25
 sources: phases/13-tools-and-protocols/20-opentelemetry-genai, phases/14-agent-engineering/23-otel-genai-conventions, phases/14-agent-engineering/24-agent-observability-platforms, phases/17-infrastructure-and-production/13-llm-observability, phases/19-capstone-projects/11-llm-observability-dashboard, phases/19-capstone-projects/28-observability-otel-traces, projects/agent-trace-debugger
-source_hash: 413430fbc0d5ea57
+source_hash: 26eccd418996cfa1
 ---
 
 ## 智能体 Span 层级树

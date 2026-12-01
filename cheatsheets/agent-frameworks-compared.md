@@ -5,7 +5,7 @@ code: AC
 subtitle: 按问题形态、状态管理与路由成本，在 LangGraph、CrewAI、AutoGen、Agno、Mastra、Agent SDK 与纯 Python 间做选型。
 hue: 280
 sources: phases/11-llm-engineering/17-agent-framework-tradeoffs, phases/14-agent-engineering/14-autogen-actor-model, phases/14-agent-engineering/15-crewai-role-based-crews, phases/14-agent-engineering/16-openai-agents-sdk, phases/14-agent-engineering/17-claude-agent-sdk, phases/14-agent-engineering/18-agno-and-mastra-runtimes, projects/typed-workflow-agent-with-mastra, projects/support-agent-with-google-adk
-source_hash: e7088d4e33659396
+source_hash: 37b5cd3be046e921
 ---
 
 ## 编排框架横向对比

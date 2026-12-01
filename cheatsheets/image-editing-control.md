@@ -5,7 +5,7 @@ code: CI
 subtitle: Diffusers 文生图、图生图、局部重绘、LoRA 与 ControlNet 调用速查，含关键参数、默认值与排障。
 hue: 265
 sources: phases/08-generative-ai/08-controlnet-lora-conditioning, phases/08-generative-ai/09-inpainting-outpainting-editing, phases/04-computer-vision/11-stable-diffusion
-source_hash: a2512a00213a927e
+source_hash: 68e415206fb2c078
 ---
 
 ## 注入 U-Net 的控制信号
@@ -145,9 +145,9 @@ from: phases/04-computer-vision/11-stable-diffusion/docs/en.md, phases/04-comput
 | img2img `strength` | 0.6 | 风格迁移常用 0.5-0.7 |
 | CFG 训练丢弃提示词比例 | 10% | 构造无条件训练分支 |
 | VAE 缩放因子 | 0.18215 | SDXL 使用 0.13025 |
-| LoRA 秩 `r` | 4-16 | 重度微调可用 64-128 |
+| LoRA 秩 `r` | 4 至 16 | 重度微调可用 64-128 |
 | ControlNet 权重之和 | 1.0 | 安全默认配置 |
-| 掩码膨胀像素数 | 8-16 | 用于消除拼接接缝痕迹 |
+| 掩码膨胀像素数 | 8 至 16 | 用于消除拼接接缝痕迹 |
 
 ## 故障排查
 type: troubleshooting

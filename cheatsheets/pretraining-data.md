@@ -5,7 +5,7 @@ code: PP
 subtitle: 清洗、去重、下载、分词、分片并滑窗构建预训练语料库，附课程 Python 实现。
 hue: 28
 sources: phases/10-llms-from-scratch/03-data-pipelines, phases/19-capstone-projects/31-tokenized-dataset-sliding-window, phases/19-capstone-projects/42-large-corpus-downloader, phases/19-capstone-projects/43-hdf5-tokenized-corpus
-source_hash: 4e29cc278516394f
+source_hash: edd945640c5ac24a
 ---
 
 ## 核心任务

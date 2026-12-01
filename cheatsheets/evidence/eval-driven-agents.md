@@ -59,7 +59,7 @@
 - COVERAGE_REGRESSION_DELTA 0.01: L38/c:27, 132-136
 - release_gate min_pass 1.0，范围 [0,1]: PRT/solution/main.py:84, 90
 - release_gate max_regressions 0，整数: PRT/solution/main.py:84, 91-92
-- judge_claim threshold 0.8: RJ/solution/support.py:38, 49
+- judge_claim threshold 0.8: RJ/solution/support.py:37, 48
 - compare samples 2000，seed=7: RJ/solution/compare.py:11
 
 ## 提示词回归测试器 (task-table, 8)

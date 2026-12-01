@@ -5,7 +5,7 @@ code: PC
 subtitle: 过滤、融合、缓存、防护并附引用。保持索引新鲜并评估每次排序变更。
 hue: 160
 sources: phases/19-capstone-projects/02-rag-over-codebase, phases/19-capstone-projects/08-production-rag-chatbot, projects/doc-qa-with-citations, projects/rag-freshness-pipeline, projects/semantic-notes-search, projects/retrieval-evaluation-lab
-source_hash: ce31382d60cbd54a
+source_hash: b5aa73bf5c8afac7
 ---
 
 ## 单轮合规对话流程
@@ -131,7 +131,7 @@ from: projects/doc-qa-with-citations/API.md, projects/rag-freshness-pipeline/sol
 | 笔记大小上限 | 100 KB | 超出大小限制会报错 |
 | 相关性分级 | 0..3 | 仅限整数 |
 | 重排候选池 | top-20 | 前 5 项送入生成阶段 |
-| 缓存命中目标 | 60-80% | 稳定前缀优先放前面 |
+| 缓存命中目标 | 60–80% | 稳定前缀优先放前面 |
 | 漂移告警阈值 | 5% | 每周检索质量下跌幅度 |
 
 ## 故障排查

@@ -5,7 +5,7 @@ code: PO
 subtitle: 五个本地整理工具项目：构建产物、运行方式、输入输出、审阅文件与校验规则。
 hue: 152
 sources: projects/bookmark-path-organizer, projects/calendar-focus-planner, projects/download-folder-sort-desk, projects/field-notes-map-builder, projects/catalog-record-linker
-source_hash: 4017cd6c40080599
+source_hash: a13655c9f78b8f55
 ---
 
 ## Node 项目横向对比

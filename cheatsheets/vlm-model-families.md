@@ -5,7 +5,7 @@ code: OV
 subtitle: 横向对比 LLaVA、LLaVA-OneVision、Qwen-VL 与 InternVL3 的连接器、分辨率、视频、词元与训练方案。
 hue: 265
 sources: phases/12-multimodal-ai/05-llava-visual-instruction-tuning, phases/12-multimodal-ai/06-any-resolution-patch-n-pack, phases/12-multimodal-ai/08-llava-onevision-single-multi-video, phases/12-multimodal-ai/09-qwen-vl-family-dynamic-fps, phases/12-multimodal-ai/10-internvl3-native-multimodal
-source_hash: 854d13f0d4ee45ed
+source_hash: e83f3e03568b511c
 ---
 
 ## 模型家族横向对比

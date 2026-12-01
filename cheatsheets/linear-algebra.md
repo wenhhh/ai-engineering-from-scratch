@@ -5,7 +5,7 @@ code: LA
 subtitle: 向量、矩阵变换、特征值、SVD 分解与 Ax = b 求解器。基于课程从零 Python 与 NumPy 实现。
 hue: 230
 sources: phases/01-math-foundations/01-linear-algebra-intuition, phases/01-math-foundations/02-vectors-matrices-operations, phases/01-math-foundations/03-matrix-transformations, phases/01-math-foundations/11-singular-value-decomposition, phases/01-math-foundations/17-linear-systems
-source_hash: d0fc32de779910f0
+source_hash: 331cc162eaa37967
 ---
 
 ## SVD：旋转、缩放、再旋转

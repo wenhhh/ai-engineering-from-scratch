@@ -5,7 +5,7 @@ code: AD
 subtitle: 共享、拆分、路由与卸载 KV 缓存；涵盖公式推导、拐点数值及各方案失效边界。
 hue: 170
 sources: phases/10-llms-from-scratch/22-async-hogwild-inference, phases/17-infrastructure-and-production/11-multi-region-kv-locality, phases/17-infrastructure-and-production/17-disaggregated-prefill-decode, phases/17-infrastructure-and-production/18-vllm-production-stack-lmcache
-source_hash: 72cc74e8fb23f65f
+source_hash: d710e4cb426d0612
 ---
 
 ## 核心理念

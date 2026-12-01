@@ -5,7 +5,7 @@ code: CP
 subtitle: 欧盟 AI 法案时间线、四大监管体系、三类透明卡、AB 2013 字段、模型福利期望值与外部评估机构。
 hue: 30
 sources: phases/18-ethics-safety-alignment/19-model-welfare-research, phases/18-ethics-safety-alignment/24-regulatory-frameworks-eu-us-uk-korea, phases/18-ethics-safety-alignment/26-model-system-dataset-cards, phases/18-ethics-safety-alignment/27-data-provenance-training-governance, phases/18-ethics-safety-alignment/28-alignment-research-ecosystem
-source_hash: 96dcbbdf572f3a15
+source_hash: 440aa18264b94015
 ---
 
 ## 欧盟 AI 法案时间线
@@ -125,11 +125,11 @@ from: phases/18-ethics-safety-alignment/19-model-welfare-research/code/main.py, 
 | 结束对话干预成本 | 0.002 | 第 19 课代码中单次对话的美元成本 |
 | 道德受动者概率 p | 0.01 | 中等 0.10，高概率 0.50 |
 | 含伦理考量的模型卡比例 | 0.3% | Hugging Face 审计，Oreamuno et al. 2023 |
-| 详尽卡片带来的下载提升 | up to 29% | Liang et al. 2024 研究结论 |
-| AB 2013 公示起始日 | January 1, 2026 | 适用于 2022 年 1 月 1 日及之后发布的系统 |
-| 热门来源新增限制比例 | about 25% | 2023 -> 2024 年变化，Consent in Crisis |
-| MATS 项目规模 | 527+ researchers | 产出 180+ 篇论文，h-index 47 |
-| MATS 校友流向安全领域比例 | ~80% | 2025 年前校友统计 |
+| 详尽卡片带来的下载提升 | 最高提高 29% | Liang et al. 2024 研究结论 |
+| AB 2013 公示起始日 | 2026 年 1 月 1 日 | 适用于 2022 年 1 月 1 日及之后发布的系统 |
+| 热门来源新增限制比例 | 约 25% | 2023 -> 2024 年变化，Consent in Crisis |
+| MATS 项目规模 | 527 名以上研究者 | 产出 180+ 篇论文，h-index 47 |
+| MATS 校友流向安全领域比例 | 80% | 约 80%（2025 年前校友统计） |
 
 ## 故障排查
 type: troubleshooting

@@ -5,7 +5,7 @@ code: V3
 subtitle: 视频 DiT 分块与时空分离注意力、世界模型、高斯溅射（3DGS）、NeRF 与多视角 3D：核心公式与故障修复。
 hue: 170
 sources: phases/08-generative-ai/10-video-generation, phases/08-generative-ai/12-3d-generation, phases/04-computer-vision/22-3d-gaussian-splatting, phases/04-computer-vision/28-world-models-video-diffusion
-source_hash: 25b0ab34ed437c9b
+source_hash: 38ab20d6dd5f0e48
 ---
 
 ## 视频扩散流水线
@@ -156,7 +156,7 @@ from: phases/04-computer-vision/28-world-models-video-diffusion/code/main.py, ph
 | `num_splats` | 64 | 代码文件中的 `Splats2D` 高斯数 |
 | Adam `lr` | 0.05 | 配套代码文件中使用 0.08 |
 | Alpha 截断上限 | 0.99 | 单个高斯的最高不透明度 |
-| 初始高斯数量 | ~100k | 由 SfM 稀疏点云初始化 |
+| 初始高斯数量 | 约 100k | 由 SfM 稀疏点云初始化 |
 
 ## 故障排查
 type: troubleshooting

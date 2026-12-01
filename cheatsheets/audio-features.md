@@ -5,7 +5,7 @@ code: AF
 subtitle: 采样、分帧、加窗、梅尔频谱、MFCC、音频分类与指标评分；附课程标准库 Python 实现。
 hue: 25
 sources: phases/06-speech-and-audio/01-audio-fundamentals, phases/06-speech-and-audio/02-spectrograms-mel-features, phases/06-speech-and-audio/03-audio-classification, phases/06-speech-and-audio/17-audio-evaluation-metrics
-source_hash: bfd4e5e3ac478c89
+source_hash: d15810aa67e33083
 ---
 
 ## 从波形到类别标签
@@ -56,7 +56,7 @@ from: phases/06-speech-and-audio/02-spectrograms-mel-features/docs/en.md, phases
 | 分类任务梅尔频箱数 | 128 | 适用于 AST、PANNs、BEATs |
 | MFCC 系数数量 | 13 | 舍弃代表能量的第 0 号系数 |
 | 对数下限 `eps` | 1e-10 | 计算 log(mel_spec + 1e-10) |
-| 关键词唤醒 | 40 MFCCs | 适用于小型端侧设备 |
+| 关键词唤醒 | 40 维 MFCC | 适用于小型端侧设备 |
 
 ## 代码常用操作
 type: task-table

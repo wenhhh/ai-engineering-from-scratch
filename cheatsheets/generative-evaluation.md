@@ -5,7 +5,7 @@ code: EG
 subtitle: 详解 FID、CLIP Score、CMMD、Elo、WER、MOS、SECS、EER 与 FAD，含代码、样本量与常见失真陷阱。
 hue: 45
 sources: phases/08-generative-ai/14-evaluation-fid-clip-score, phases/06-speech-and-audio/17-audio-evaluation-metrics, phases/12-multimodal-ai/14-show-o-discrete-diffusion-unified
-source_hash: 90f888ea41e1551e
+source_hash: c54f91b92fdc866d
 ---
 
 ## FID 与 CLIP Score 流程
@@ -154,7 +154,7 @@ from: phases/08-generative-ai/14-evaluation-fid-clip-score/docs/en.md, phases/08
 | FID 样本数 | 10k | 样本量过小会导致 FID 不可靠 |
 | CLIP Score 样本数 | 30k | 全部样本取平均得到标量分 |
 | Inception 输入尺寸 | 299×299 | 对比各模型时须保持分辨率一致 |
-| MOS 试听人数 | 20+ | 每个模型至少测 100 条以上样本 |
+| MOS 试听人数 | 至少 20 名听者 | 每个模型至少测 100 条以上样本 |
 | Show-o 步数 `T` | 8 | 采用余弦调度 |
 | 保留比例下限 | 0.15 | 每步 `keep_ratio` 最低值 |
 

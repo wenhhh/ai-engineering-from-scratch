@@ -5,7 +5,7 @@ code: MO
 subtitle: 欺骗性对齐的术语定义、实验证据、关键数字、演示代码及 AI 控制协议（第 18 阶段第 6 至 10 课）。
 hue: 330
 sources: phases/18-ethics-safety-alignment/06-mesa-optimization-deceptive-alignment, phases/18-ethics-safety-alignment/07-sleeper-agents-persistent-deception, phases/18-ethics-safety-alignment/08-in-context-scheming-frontier-models, phases/18-ethics-safety-alignment/09-alignment-faking, phases/18-ethics-safety-alignment/10-ai-control-subversion
-source_hash: 2007ece07430c3e9
+source_hash: 2d257a3a305e4cca
 ---
 
 ## 核心词汇

@@ -5,7 +5,7 @@ code: SI
 subtitle: 生成器-评估器闭环、自我修改代码智能体、科研树搜索循环、RSI 失配差距与各类安全护栏。
 hue: 280
 sources: phases/15-autonomous-systems/03-alphaevolve-evolutionary-coding, phases/15-autonomous-systems/04-darwin-godel-machine, phases/15-autonomous-systems/05-ai-scientist-v2, phases/15-autonomous-systems/06-automated-alignment-research, phases/15-autonomous-systems/07-recursive-self-improvement, phases/19-capstone-projects/05-autonomous-research-agent
-source_hash: e7c7931b49e48d32
+source_hash: a6baa924e0e3a10b
 ---
 
 ## 生成器与评估器闭环

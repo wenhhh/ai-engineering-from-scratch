@@ -5,7 +5,7 @@ code: PR
 subtitle: 选型、构建并验证位置编码方案；横向对比正弦波、可学习、RoPE、YaRN 与 ALiBi（附 Python 实现）。
 hue: 285
 sources: phases/07-transformers-deep-dive/04-positional-encoding, phases/19-capstone-projects/32-token-positional-embeddings, phases/10-llms-from-scratch/14-open-models-architecture-walkthroughs
-source_hash: c52bb51c4688d3d8
+source_hash: ce2fd3d65ff55a67
 ---
 
 ## 位置编码方案对比

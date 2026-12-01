@@ -5,7 +5,7 @@ code: BG
 subtitle: 并列对比仅编码器、仅解码器与编码器-解码器三大家族：训练目标、掩码、模块、解码策略及选型依据。
 hue: 32
 sources: phases/07-transformers-deep-dive/05-full-transformer, phases/07-transformers-deep-dive/06-bert-masked-language-modeling, phases/07-transformers-deep-dive/07-gpt-causal-language-modeling, phases/07-transformers-deep-dive/08-t5-bart-encoder-decoder
-source_hash: 074f078a03208c41
+source_hash: 4dcf7479417823a9
 ---
 
 ## 三大家族横向对比

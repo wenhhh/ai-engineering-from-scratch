@@ -5,7 +5,7 @@ code: GA
 subtitle: 损失函数、DCGAN 代码、Pix2Pix、CycleGAN 与 StyleGAN。涵盖默认值、失效特征与修复方法。
 hue: 12
 sources: phases/08-generative-ai/01-generative-models-taxonomy-history, phases/08-generative-ai/03-gans-generator-discriminator, phases/08-generative-ai/04-conditional-gans-pix2pix, phases/08-generative-ai/05-stylegan, phases/04-computer-vision/09-image-generation-gans
-source_hash: bcbf16df3147b7bf
+source_hash: e8cb6dad45f34477
 ---
 
 ## StyleGAN 生成器架构
@@ -121,9 +121,9 @@ from: phases/04-computer-vision/09-image-generation-gans/docs/en.md, phases/04-c
 | `z_dim` | 64 | 32x32 DCGAN 的噪声维度 |
 | D LeakyReLU 斜率 | 0.2 | 应用于 D 的全部层 |
 | Pix2Pix L1 权重 λ | 100 | 初始取值，后续逐步退火 |
-| PatchGAN 感受野 | ~70×70 | 每个输出单元对应的像素区域 |
+| PatchGAN 感受野 | 约 70×70 | 每个输出单元对应的像素区域 |
 | 截断系数 ψ | 0.7 | 追求多样性时设 1.0 |
-| TTUR 倍率 | 2-4 | D 的学习步幅快于 G |
+| TTUR 倍率 | 2–4 | D 的学习步幅快于 G |
 
 ## 故障排查
 type: troubleshooting

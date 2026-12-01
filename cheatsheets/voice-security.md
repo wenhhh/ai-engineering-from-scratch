@@ -5,7 +5,7 @@ code: SV
 subtitle: 注册并校验说话人声纹、检测伪造合成语音，并为每次生成的语音嵌入水印与 C2PA 签名。
 hue: 0
 sources: phases/06-speech-and-audio/06-speaker-recognition-verification, phases/06-speech-and-audio/16-anti-spoofing-audio-watermarking, phases/18-ethics-safety-alignment/23-watermarking-synthid-stable-signature-c2pa
-source_hash: 724639f70381c5ae
+source_hash: 76a2806b313edb41
 ---
 
 ## 验证与水印签名架构
@@ -113,13 +113,13 @@ from: phases/06-speech-and-audio/06-speaker-recognition-verification/docs/en.md,
 
 | 设置项 | 默认值 | 说明 |
 |---|---|---|
-| ECAPA 嵌入维度 | 192-d | WavLM-large 为 256 维 |
+| ECAPA 嵌入维度 | 192 维 | WavLM-large 为 256 维 |
 | ECAPA 判别阈值 | 0.25 | SpeechBrain 典型起步值，需按数据校准 |
 | 注册样本数量 | 3-5 | 取干净录音求向量均值 |
 | ECAPA 在 VoxCeleb1-O | 0.87% | EER 指标，参数量约 15M |
-| ASVspoof 5 SOTA | ~7.23% | EER；真实开放场景下通常为 5-10% |
-| AudioSeal 负载长度 | 16-bit | 16 kHz 下逐帧局部嵌入 |
-| AudioSeal 检测速度 | 485× realtime | 比 WavMark 快约 1000 倍 |
+| ASVspoof 5 SOTA | 约 7.23% | EER；真实开放场景下通常为 5-10% |
+| AudioSeal 负载长度 | 16 位 | 16 kHz 下逐帧局部嵌入 |
+| AudioSeal 检测速度 | 实时 485 倍 | 比 WavMark 快约 1000 倍 |
 | 文本水印 z-score | 4 | z >= 4 即为极强的水印证据 |
 
 ## 缩写词表

@@ -5,7 +5,7 @@ code: AU
 subtitle: 密钥库托管、PII 脱敏、审计日志、签名 Webhook、框架控制项与 AI 法规时间线。
 hue: 140
 sources: phases/17-infrastructure-and-production/25-security-secrets-audit, phases/17-infrastructure-and-production/26-compliance-frameworks, phases/18-ethics-safety-alignment/24-regulatory-frameworks-eu-us-uk-korea, projects/signed-webhook-inbox
-source_hash: 67e98f82b081e529
+source_hash: faed267dbf38ee45
 ---
 
 ## 运行实验
@@ -45,9 +45,9 @@ from: phases/17-infrastructure-and-production/25-security-secrets-audit/docs/en.
 | 设置项 | 默认值 | 说明 |
 |---|---|---|
 | 密钥轮换周期 | ≤ 90 days | 密钥、密钥库根令牌与 CI/CD 凭据 |
-| 令牌有效期 | hours | 短期令牌，不可按天计 |
-| 审计保留（SOC 2） | 1 year | 按法规要求保留 |
-| 审计保留（HIPAA） | 6 years | 按法规要求保留 |
+| 令牌有效期 | 按小时 | 短期令牌，不可按天计 |
+| 审计保留（SOC 2） | 1 年 | 按法规要求保留 |
+| 审计保留（HIPAA） | 6 年 | 按法规要求保留 |
 | Webhook 时钟偏移 | `5*time.Minute` | 当前时间前后各 5 分钟 |
 | Webhook 请求体大小 | 1..65536 bytes | 解码前先行读取校验 |
 | Webhook 密钥 | WEBHOOK_SECRET | 至少 16 字节 |

@@ -5,7 +5,7 @@ code: LV
 subtitle: 安装、启动、容量估算、调优与排障 vLLM 0.31.0 服务；汇总常用参数、默认值、指标与典型故障。
 hue: 210
 sources: manuals/vllm-101
-source_hash: c5e8d324d6b0c26b
+source_hash: 1e6d202890cf5937
 ---
 
 ## 推理服务架构栈
@@ -76,7 +76,7 @@ from: manuals/vllm-101/sections/r-1-flags-and-defaults.md
 
 | 设置项 | 默认值 | 说明 |
 |---|---|---|
-| `--host` | every network interface | 本地测试可显式设为 `127.0.0.1` |
+| `--host` | 未设置（监听全部网络接口） | 本地测试可显式设为 `127.0.0.1` |
 | `--port` | 8000 | 服务端监听的 HTTP 端口 |
 | `--gpu-memory-utilization` | 0.92 | 单实例占用的 GPU 总显存比例 |
 | `--max-num-batched-tokens` | 2048 | 显存低于 70 GiB 为 2048；70 GiB 及以上为 8192 |

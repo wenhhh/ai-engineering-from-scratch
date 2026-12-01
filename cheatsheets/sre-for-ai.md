@@ -5,7 +5,7 @@ code: IP
 subtitle: 用多智能体分诊 LLM 线上事故、对每次修复动作设审批门禁、撰写有据可查的复盘报告并压缩日志上下文。
 hue: 352
 sources: phases/17-infrastructure-and-production/23-sre-for-ai, phases/17-infrastructure-and-production/24-chaos-engineering-llm, phases/19-capstone-projects/06-devops-troubleshooting-agent, projects/postmortem-writer, projects/log-volume-reduction-lab
-source_hash: 3245264d2ae57f3e
+source_hash: 4ca8a87bc544f7a2
 ---
 
 ## 故障现象与处置

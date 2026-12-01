@@ -5,7 +5,7 @@ code: TB
 subtitle: 训练、编码与解码字节级 BPE 分词器，并将词元 ID 流切分为固定长度的训练滑动窗口。
 hue: 45
 sources: phases/05-nlp-foundations-to-advanced/19-subword-tokenization, phases/10-llms-from-scratch/01-tokenizers, phases/10-llms-from-scratch/02-building-a-tokenizer, phases/19-capstone-projects/30-bpe-tokenizer-from-scratch, phases/19-capstone-projects/31-tokenized-dataset-sliding-window
-source_hash: 61eb8b567821c32e
+source_hash: 8c8666fb0835bd0e
 ---
 
 ## 核心任务

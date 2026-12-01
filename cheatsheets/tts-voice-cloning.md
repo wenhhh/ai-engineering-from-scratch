@@ -5,7 +5,7 @@ code: TV
 subtitle: 文本转音素转梅尔谱再转波形、带授权与水印的声音克隆，以及基于 RVQ 编解码器的音频离散化。
 hue: 320
 sources: phases/06-speech-and-audio/07-text-to-speech, phases/06-speech-and-audio/08-voice-cloning-conversion, phases/06-speech-and-audio/13-neural-audio-codecs
-source_hash: 0c206b955d3a0633
+source_hash: 964f9763a3245088
 ---
 
 ## TTS 与克隆流水线
@@ -112,7 +112,7 @@ from: phases/06-speech-and-audio/13-neural-audio-codecs/docs/en.md, phases/06-sp
 | SNAC-24k 粗粒度帧率 | ~12 Hz | 细节层运行在 50 Hz |
 | Mimi 帧率 | 12.5 Hz | 8 个码本 @ 4.4 kbps |
 | 单码本码字数 | 1024 | 每个编码取值 0–1023 |
-| 常用码本总数 | 8-12 | 更多码本提升音质但拉长序列 |
+| 常用码本总数 | 8–12 | 更多码本提升音质但拉长序列 |
 | Kokoro 输出采样率 | 24 kHz | 接入 16 kHz 下游须先重采样 |
 
 ## 代表模型概览

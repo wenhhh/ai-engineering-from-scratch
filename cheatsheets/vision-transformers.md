@@ -5,7 +5,7 @@ code: VT
 subtitle: 分块、嵌入、添加 CLS 与位置编码并运行 Pre-LN 块；涵盖词元计数、参数计算与任意分辨率打包。
 hue: 220
 sources: phases/04-computer-vision/14-vision-transformers, phases/07-transformers-deep-dive/09-vision-transformers, phases/12-multimodal-ai/01-vision-transformer-patch-tokens, phases/12-multimodal-ai/06-any-resolution-patch-n-pack, phases/19-capstone-projects/58-vision-encoder-patches, phases/19-capstone-projects/59-vit-transformer
-source_hash: 75419a9d2b4e8c01
+source_hash: cc1367db29a160ed
 ---
 
 ## ViT 流水线
@@ -108,8 +108,8 @@ from: phases/04-computer-vision/14-vision-transformers/docs/en.md, phases/07-tra
 | 设置项 | 默认值 | 说明 |
 |---|---|---|
 | ViT-B/16 | 86M | dim=768，depth=12，heads=12 |
-| ViT-Large | ~307M | hidden=1024，depth=24，heads=16 |
-| ViT-Huge | ~632M | 特征维度 1280 |
+| ViT-Large | 约 307M | hidden=1024，depth=24，heads=16 |
+| ViT-Huge | 约 632M | 特征维度 1280 |
 | SigLIP So400M | 400M | hidden=1152，depth=27，heads=16 |
 | 微型 ViT（第 4.14 课） | 2.8M | dim=192，depth=6，适配 CPU |
 | MLP 扩展倍率 | 4x | 2x 易欠拟合，8x 易过拟合 |
@@ -122,13 +122,13 @@ from: phases/04-computer-vision/14-vision-transformers/docs/en.md, phases/12-mul
 
 | 设置项 | 默认值 | 说明 |
 |---|---|---|
-| 224 分辨率，块大小 16 | 196 tokens | 标准配置 |
-| 224 分辨率，块大小 32 | 49 tokens | 速度更快但分辨率更低 |
-| 224 分辨率，块大小 8 | 784 tokens | 粒度更细，注意力呈平方开销 |
-| SigLIP 2 SO400m/14（384） | 729 patch tokens | 2026 默认 VLM 视觉塔 |
-| NaFlex 词元预算 | 256, 729, 1024 | 单个检查点，推理时按需选取 |
+| 224 分辨率，块大小 16 | 196 个词元 | 标准配置 |
+| 224 分辨率，块大小 32 | 49 个词元 | 速度更快但分辨率更低 |
+| 224 分辨率，块大小 8 | 784 个词元 | 粒度更细，注意力呈平方开销 |
+| SigLIP 2 SO400m/14（384） | 729 个图像块词元 | 2026 默认 VLM 视觉塔 |
+| NaFlex 词元预算 | 256、729、1024 | 单个检查点，推理时按需选取 |
 | AnyRes 672x672（2x2 + 缩略图） | 2880 | 4 * 576 + 576 |
-| OCR 与文档任务 | 1024-4096 tokens | 自然照片仅需 256-576 |
+| OCR 与文档任务 | 1024-4096 词元 | 自然照片仅需 256-576 |
 
 ## 混合批次 Patch-n'-Pack 打包
 type: flow

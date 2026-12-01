@@ -5,7 +5,7 @@ code: NN
 subtitle: 感知机、前向传播、反向传播、损失函数选型与迷你训练框架，涵盖公式、张量形状、默认值与排错。
 hue: 265
 sources: phases/03-deep-learning-core/01-the-perceptron, phases/03-deep-learning-core/02-multi-layer-networks, phases/03-deep-learning-core/03-backpropagation, phases/03-deep-learning-core/05-loss-functions, phases/03-deep-learning-core/10-mini-framework
-source_hash: 79fe5ec046db5770
+source_hash: ab844e2f6b4f31f4
 ---
 
 ## 两层网络的前向与反向传播

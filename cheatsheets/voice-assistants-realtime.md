@@ -5,7 +5,7 @@ code: RT
 subtitle: VAD、轮次检测、打断插话、延迟预算与全双工语音流，打造准时响应的语音智能体。
 hue: 285
 sources: phases/06-speech-and-audio/11-real-time-audio-processing, phases/06-speech-and-audio/12-voice-assistant-pipeline, phases/06-speech-and-audio/14-voice-activity-detection-turn-taking, phases/06-speech-and-audio/15-streaming-speech-to-speech-moshi-hibiki, phases/14-agent-engineering/22-voice-agents-pipecat-livekit, phases/19-capstone-projects/03-realtime-voice-assistant
-source_hash: bd10481585db3e17
+source_hash: 2cdcab9e8141c2b2
 ---
 
 ## 级联式语音流水线
@@ -67,11 +67,11 @@ from: phases/06-speech-and-audio/14-voice-activity-detection-turn-taking/docs/en
 |---|---|---|
 | Silero 判定阈值 | 0.5 | 设 0.3 更灵敏，可减少首字吞音 |
 | 最短语音时长 | 250 ms | 过滤咳嗽声与椅子摩擦声 |
-| 静音拖尾保留 | 500-800 ms | 过短容易在停顿时误打断用户 |
-| 预卷缓冲（Pre-roll） | 300-500 ms | 保留触发前的首字发音 |
+| 静音拖尾保留 | 500–800 ms | 过短容易在停顿时误打断用户 |
+| 预卷缓冲（Pre-roll） | 300–500 ms | 保留触发前的首字发音 |
 | 能量门限 | -40 dBFS | 只要声压高过阈值就会触发 |
 | 音频帧大小 | 20 ms | 16 kHz 采样下每帧 320 个采样点 |
-| 环形缓冲区 | 32,000 samples | 16 kHz 下可容纳 2 秒音频 |
+| 环形缓冲区 | 32,000 个采样点 | 16 kHz 下可容纳 2 秒音频 |
 | 轮次提交阈值（综合项目） | 0.6 | 另需叠加 500ms VAD 静音 |
 
 ## Silero VAD 语音切分

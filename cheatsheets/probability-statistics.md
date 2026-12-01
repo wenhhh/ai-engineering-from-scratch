@@ -5,7 +5,7 @@ code: PS
 subtitle: 概率分布、贝叶斯推断、假设检验、自助法、Logits 采样与马尔可夫链，附从零实现 Python 与 SciPy 代码。
 hue: 160
 sources: phases/01-math-foundations/06-probability-and-distributions, phases/01-math-foundations/07-bayes-theorem, phases/01-math-foundations/15-statistics-for-ml, phases/01-math-foundations/16-sampling-methods, phases/01-math-foundations/22-stochastic-processes
-source_hash: 229da09316216de4
+source_hash: 2b0d4081c272ad27
 ---
 
 ## 从 Logits 到采样词元

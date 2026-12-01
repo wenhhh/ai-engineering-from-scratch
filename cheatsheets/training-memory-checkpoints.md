@@ -5,7 +5,7 @@ code: TM
 subtitle: 解决 NaN 步、显存上限、累积缩放与断点续训故障：梯度裁剪、AMP、重计算与原子检查点。
 hue: 20
 sources: phases/10-llms-from-scratch/34-gradient-checkpointing, phases/19-capstone-projects/45-gradient-clipping-amp, phases/19-capstone-projects/46-gradient-accumulation, phases/19-capstone-projects/47-checkpoint-save-resume, phases/19-capstone-projects/80-checkpoint-sharded-resume, phases/19-capstone-projects/81-end-to-end-distributed-train
-source_hash: 0ea0fe65eca26d48
+source_hash: fa1072a7c3a4b833
 ---
 
 ## 训练异常现象

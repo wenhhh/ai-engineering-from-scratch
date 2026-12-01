@@ -5,7 +5,7 @@ code: AV
 subtitle: 对比全注意力、滑动窗口、跨步稀疏、BigBird、差分注意力与原生稀疏注意力；涵盖计算开销、KV 缓存、代码与排查。
 hue: 265
 sources: phases/07-transformers-deep-dive/12-kv-cache-flash-attention, phases/07-transformers-deep-dive/15-attention-variants, phases/10-llms-from-scratch/16-differential-attention-v2, phases/10-llms-from-scratch/17-native-sparse-attention
-source_hash: 2d7b00775e872f21
+source_hash: cafe2acd1ed2ac5c
 ---
 
 ## 注意力变体横向对比
@@ -123,11 +123,11 @@ from: phases/07-transformers-deep-dive/12-kv-cache-flash-attention/docs/en.md, p
 
 | 设置 | 默认值 | 说明 |
 |---|---|---|
-| Llama 3 70B 每层每 Token KV | 4096 bytes | 80 层、8 个 KV 头、fp16 |
+| Llama 3 70B 每层每 Token KV | 4096 字节 | 80 层、8 个 KV 头、fp16 |
 | Llama 3 70B 32K 上下文 KV | 10 GiB | 采用 8 个 KV 头的 GQA |
-| Gemma 3 层配比 | 5:1 SWA:global | 局部滑动窗口 window=1024 |
-| SWA 在 128K 上下文的压缩比 | 128× | 窗口 1024，仅保留最近 W 个词元 |
-| Gemma-3 混排 KV 节省 | ~6x | 相比纯全注意力方案 |
+| Gemma 3 层配比 | 5:1 | SWA:全局比例，局部滑动窗口 window=1024 |
+| SWA 在 128K 上下文的压缩比 | 128 倍 | 窗口 1024，仅保留最近 W 个词元 |
+| Gemma-3 混排 KV 节省 | 约 6 倍 | 相比纯全注意力方案 |
 | DIFF `lambda_init` | 0.8 | 按每个注意力头独立学习 |
 | NSA 滑动窗口 `W` | 512 | 64k 下取 `l = 64, k = 16`，节省 25x |
 | NSA 在 128k 下的键数 | 3536 keys | 相比全注意力减少 36x |

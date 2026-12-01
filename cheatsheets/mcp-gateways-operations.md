@@ -5,7 +5,7 @@ code: GR
 subtitle: 经由无状态网关路由、准入注册表版本、捕获漂移、测试传输协议并管控发布门禁。
 hue: 30
 sources: phases/13-tools-and-protocols/17-mcp-gateways-and-registries, phases/13-tools-and-protocols/23-capstone-tool-ecosystem, phases/13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift, phases/13-tools-and-protocols/31-mcp-conformance-versioning-and-operations
-source_hash: 30a66413dc9dbd36
+source_hash: 5620dd204c4df378
 ---
 
 ## 网关请求路径

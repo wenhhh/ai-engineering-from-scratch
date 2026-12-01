@@ -5,7 +5,7 @@ code: AB
 subtitle: 选对基准测试、把关正确测试门禁、排查数据污染并在同分母条件下公平对比。
 hue: 28
 sources: phases/14-agent-engineering/19-benchmarks-swebench-gaia, phases/14-agent-engineering/20-benchmarks-webarena-osworld, phases/16-multi-agent-and-swarms/24-evaluation-coordination-benchmarks, projects/harness-bench
-source_hash: 7ff044c00ba88674
+source_hash: 12426c88bccca20e
 ---
 
 ## 单智能体基准测试横向对比
@@ -124,7 +124,7 @@ from: projects/harness-bench/solution/main.go, projects/harness-bench/README.md
 | `--temperature` | 0 | HTTP 采样温度 |
 | `--max-tokens` | 128 | HTTP 输出 Token 上限 |
 | 用例数量上限 | 1000 | 单文件大小限制为 1 MiB |
-| HTTP 单次请求超时 | ten seconds | 拒绝重定向及携带查询参数的端点 |
+| HTTP 单次请求超时 | 十秒 | 拒绝重定向及携带查询参数的端点 |
 
 ## 故障排查
 type: troubleshooting

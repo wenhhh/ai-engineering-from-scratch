@@ -5,7 +5,7 @@ code: PI
 subtitle: 发现、追踪并阻断间接提示词注入：EchoLeak 攻击链、PVE 验证器、规则检测器与工具调用防火墙。
 hue: 350
 sources: phases/18-ethics-safety-alignment/15-indirect-prompt-injection, phases/18-ethics-safety-alignment/25-echoleak-cves-for-ai, phases/14-agent-engineering/27-prompt-injection-defense, phases/19-capstone-projects/83-prompt-injection-detector, projects/tool-call-firewall
-source_hash: 1fcd87fb0e87220a
+source_hash: 42b99dbe797e1dca
 ---
 
 ## 症状、原因与修复

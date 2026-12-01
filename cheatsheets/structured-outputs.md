@@ -5,7 +5,7 @@ code: SO
 subtitle: 每次稳定输出合法 JSON：Schema、严格模式、Logit 掩码、校验器、重试与输出守卫项目。
 hue: 215
 sources: phases/05-nlp-foundations-to-advanced/20-structured-outputs-constrained-decoding, phases/11-llm-engineering/03-structured-outputs, phases/13-tools-and-protocols/04-structured-output, projects/json-schema-output-guard
-source_hash: 85ee821939cf37d5
+source_hash: bc47161db22dd45e
 ---
 
 ## 输出守卫流水线
@@ -153,7 +153,7 @@ from: phases/11-llm-engineering/03-structured-outputs/docs/en.md, phases/05-nlp-
 | 嵌套深度上限 | 32 | `checkSchema` 与 `validate` 共用 |
 | 输出体积上限 | 100_000 | 字节上限，在 `JSON.parse` 前检查 |
 | CLI 退出码 | 2 | 拒绝或预算耗尽时的退出码 |
-| 纯提示词 JSON 成功率 | 85 to 95 percent | 前沿模型仅靠提示词的成功率 |
+| 纯提示词 JSON 成功率 | 85% 到 95% | 前沿模型仅靠提示词的成功率 |
 
 ## 故障排查
 type: troubleshooting

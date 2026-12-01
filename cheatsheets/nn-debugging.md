@@ -5,7 +5,7 @@ code: DN
 subtitle: 从症状定位静默训练 Bug；涵盖检查项、阈值、权重初始化、梯度裁剪与 AMP 顺序及剖析器。
 hue: 12
 sources: phases/03-deep-learning-core/08-weight-initialization, phases/03-deep-learning-core/13-debugging-neural-networks, phases/00-setup-and-tooling/12-debugging-and-profiling, phases/19-capstone-projects/45-gradient-clipping-amp
-source_hash: af3f0a481904da40
+source_hash: 573cc7520f7c1064
 ---
 
 ## 现象、原因与首查修复

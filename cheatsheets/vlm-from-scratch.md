@@ -5,7 +5,7 @@ code: BV
 subtitle: 分块嵌入、ViT 编码器、MLP 投影器、交叉注意力解码器、InfoNCE 与 LM 预训练及 R@K/EM/BLEU-4 评测。
 hue: 25
 sources: phases/19-capstone-projects/58-vision-encoder-patches, phases/19-capstone-projects/59-vit-transformer, phases/19-capstone-projects/60-projection-layer-modality-align, phases/19-capstone-projects/61-cross-attention-fusion, phases/19-capstone-projects/62-vision-language-pretraining, phases/19-capstone-projects/63-multimodal-eval
-source_hash: 70009b06f92fcb5f
+source_hash: 8717d52afefe713e
 ---
 
 ## VLM 完整架构栈

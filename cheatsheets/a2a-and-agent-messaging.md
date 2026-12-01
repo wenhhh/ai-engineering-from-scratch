@@ -5,7 +5,7 @@ code: A2
 subtitle: 并列对比 MCP、A2A、ACP、ANP 与 FIPA-ACL；涵盖名片、任务、报文名称及常见故障（A2A 1.0.1）。
 hue: 165
 sources: phases/13-tools-and-protocols/19-a2a-protocol, phases/16-multi-agent-and-swarms/02-fipa-acl-heritage, phases/16-multi-agent-and-swarms/03-communication-protocols, phases/16-multi-agent-and-swarms/12-a2a-protocol
-source_hash: 67d717f0e4fbfde7
+source_hash: dbf787cff93c7789
 ---
 
 ## 四种协议横向对比
@@ -111,7 +111,7 @@ from: phases/13-tools-and-protocols/19-a2a-protocol/docs/en.md, phases/16-multi-
 | `returnImmediately` | False | `SendMessage` 阻塞直至进入终态或中断态 |
 | `A2A_MEDIA_TYPE` | "application/a2a+json" | HTTP+JSON 绑定的内容类型 |
 | `PORT` | 8765 | 第 16.12 课示例服务端端口 |
-| ANP 协议协商 | max 10 rounds | 超过上限后超时终止 |
+| ANP 协议协商 | 最多 10 轮 | 超过上限后超时终止 |
 
 ## FIPA-ACL 历史传承
 type: comparison

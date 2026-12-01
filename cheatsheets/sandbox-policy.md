@@ -5,7 +5,7 @@ code: SB
 subtitle: 选择成本最低的隔离配置文件、在运行器中拒绝危险调用，并设置 sbx 网络、密钥与安全策略。
 hue: 352
 sources: phases/19-capstone-projects/26-sandbox-runner-denylist, projects/sandbox-ladder, manuals/docker-sandboxes-101
-source_hash: b7be4aa7c12832ae
+source_hash: d76f3c0146b64a78
 ---
 
 ## 配置文件阶梯

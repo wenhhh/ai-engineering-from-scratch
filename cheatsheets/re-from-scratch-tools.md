@@ -5,7 +5,7 @@ code: BA
 subtitle: 解析 ELF 与 Mach-O，解码 x86-64，构建 CFG，提升为 C 并验证。仅用 Python 标准库。
 hue: 28
 sources: phases/13-tools-and-protocols/32-program-anatomy-elf-from-scratch, phases/13-tools-and-protocols/33-disassembly-and-control-flow, phases/13-tools-and-protocols/34-lifting-to-pseudocode, projects/binary-inspector, projects/mini-decompiler
-source_hash: 41d66339fce016da
+source_hash: e6f8a0256d569024
 ---
 
 ## 从字节到受检 C 代码

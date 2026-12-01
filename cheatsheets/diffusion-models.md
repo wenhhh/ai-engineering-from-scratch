@@ -5,7 +5,7 @@ code: DG
 subtitle: 训练与采样 VAE、GAN、DDPM、潜在扩散与流匹配，并度量生成质量。课程玩具级 Python 实现。
 hue: 300
 sources: phases/08-generative-ai/02-autoencoders-vae, phases/08-generative-ai/03-gans-generator-discriminator, phases/08-generative-ai/06-diffusion-ddpm-from-scratch, phases/08-generative-ai/07-latent-diffusion-stable-diffusion, phases/08-generative-ai/08-controlnet-lora-conditioning, phases/08-generative-ai/13-flow-matching-rectified-flows, phases/08-generative-ai/14-evaluation-fid-clip-score
-source_hash: fa31bd8433c7b343
+source_hash: e1fc3edc01d8439a
 ---
 
 ## 带 CFG 的潜在扩散
@@ -119,7 +119,7 @@ from: phases/08-generative-ai/06-diffusion-ddpm-from-scratch/docs/en.md, phases/
 | CFG 引导系数 $w$ | 3 | 3 到 7 为最佳区间 |
 | CFG 标签丢弃率 | 10% | 训练时使用空条件 Token |
 | SD 1.x VAE 缩放因子 | 0.18215 | 编码后乘以该系数 |
-| LoRA 秩 $r$ | 4-16 | 用于注意力层，重度微调取 64 到 128 |
+| LoRA 秩 $r$ | 4 至 16 | 用于注意力层，重度微调取 64 到 128 |
 | FID 样本数 | 10k | 样本量过小会导致 FID 虚低 |
 
 ## 故障排查

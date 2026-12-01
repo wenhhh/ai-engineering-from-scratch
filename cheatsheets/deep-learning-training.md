@@ -5,7 +5,7 @@ code: TN
 subtitle: 选对优化器、初始化、归一化、正则化与学习率调度，并在损失异常时精准排错。
 hue: 270
 sources: phases/03-deep-learning-core/03-backpropagation, phases/03-deep-learning-core/04-activation-functions, phases/03-deep-learning-core/06-optimizers, phases/03-deep-learning-core/07-regularization, phases/03-deep-learning-core/08-weight-initialization, phases/03-deep-learning-core/09-learning-rate-schedules, phases/03-deep-learning-core/13-debugging-neural-networks
-source_hash: 1b7829256d417a05
+source_hash: 5ce2f5345af9d91c
 ---
 
 ## 单步 AdamW 更新

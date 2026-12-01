@@ -5,7 +5,7 @@ code: IT
 subtitle: 信息熵、交叉熵与 KL 散度、稳定 Softmax 与 Log-Sum-Exp、浮点格式、PCA 降维与距离度量选型。
 hue: 280
 sources: phases/01-math-foundations/09-information-theory, phases/01-math-foundations/10-dimensionality-reduction, phases/01-math-foundations/13-numerical-stability, phases/01-math-foundations/14-norms-and-distances
-source_hash: d0a4a6ec261cbebc
+source_hash: 3c2b22dc50393089
 ---
 
 ## 信息论公式
@@ -131,7 +131,7 @@ from: phases/01-math-foundations/13-numerical-stability/docs/en.md, phases/01-ma
 | `max_norm` | 1.0 | Transformer 默认；RL 用 0.5，简单网络用 5.0 |
 | LayerNorm `epsilon` | 1e-5 | 防止方差为零时除以零 |
 | 对数与除法平滑极小值 | 1e-8 | 写成 `log(x + 1e-8)` |
-| t-SNE perplexity | 5-50 | 课程正文示例使用 30 |
+| t-SNE perplexity | 5–50 | 课程正文示例使用 30 |
 | UMAP `n_neighbors` | 15 | 配合 `min_dist` 0.1 |
 | PCA 累计方差占比 | 0.95 | 或取 90-95% 方差阈值 |
 

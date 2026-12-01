@@ -5,7 +5,7 @@ code: PE
 subtitle: 编写高质量提示词、添加示例与推理链、投票自洽以及精细预算上下文窗口，附课程 Python 实现。
 hue: 230
 sources: phases/11-llm-engineering/01-prompt-engineering, phases/11-llm-engineering/02-few-shot-cot, phases/11-llm-engineering/05-context-engineering, phases/11-llm-engineering/15-prompt-caching
-source_hash: 3156fd874b6b7119
+source_hash: 28a11ef1bf0bcdb0
 ---
 
 ## 上下文窗口的组成
@@ -119,7 +119,7 @@ from: phases/11-llm-engineering/01-prompt-engineering/docs/en.md, phases/11-llm-
 | `n_samples` | 5 | 在温度 0.7 下采样；N=3 是投票下限 |
 | 投票采纳置信度阈值 | 0.8 | 低于该阈值时升级为思维树（ToT） |
 | `generation_reserve` | 4000 | 为模型生成回复预留的词元空间 |
-| 系统提示词长度 | under 500 tokens | 适用于绝大多数常规任务 |
+| 系统提示词长度 | 500 个词元以内 | 适用于绝大多数常规任务 |
 
 ## 故障排查
 type: troubleshooting

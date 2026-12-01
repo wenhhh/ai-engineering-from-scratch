@@ -5,7 +5,7 @@ code: MS
 subtitle: 界定任务、核算服务成本、超越基线、安全灰度发布并捕获数据漂移与训练-服务偏差。
 hue: 220
 sources: phases/02-ml-fundamentals/01-what-is-machine-learning, phases/02-ml-fundamentals/19-ml-system-design, phases/02-ml-fundamentals/20-model-monitoring-and-drift, phases/02-ml-fundamentals/21-feature-stores-and-training-serving-skew
-source_hash: 89d7b8dde8c0353a
+source_hash: d0108a5214d6203e
 ---
 
 ## 一份定义，两套读取方

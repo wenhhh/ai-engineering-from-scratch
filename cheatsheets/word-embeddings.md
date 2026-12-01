@@ -5,7 +5,7 @@ code: WG
 subtitle: 词频统计、TF-IDF 加权、稠密词向量训练以及稀有词的子词切分；附课程原生 Python 实现。
 hue: 25
 sources: phases/05-nlp-foundations-to-advanced/02-bag-of-words-tfidf, phases/05-nlp-foundations-to-advanced/03-word-embeddings-word2vec, phases/05-nlp-foundations-to-advanced/04-glove-fasttext-subword
-source_hash: 0383ae27ed824c5a
+source_hash: 56aa7a51e7753012
 ---
 
 ## 负采样跳字模型（Skip-gram）
@@ -107,7 +107,7 @@ from: phases/05-nlp-foundations-to-advanced/03-word-embeddings-word2vec/docs/en.
 | 初始化标准差 | 0.1 | `rng.normal(0, 0.1, size=(vocab_size, dim))` |
 | GloVe `x_max` | 100 | 共现次数达到或超过后权重固定为 1.0 |
 | GloVe `alpha` | 0.75 | 压低超高频词对的权重占比 |
-| FastText n-gram 长度 | 3 to 6 | 按字符切分，词首尾带 `<` 与 `>` 标记 |
+| FastText n-gram 长度 | 3 至 6 | 按字符切分，词首尾带 `<` 与 `>` 标记 |
 
 ## 故障排查
 type: troubleshooting

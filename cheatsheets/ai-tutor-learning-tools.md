@@ -5,7 +5,7 @@ code: AL
 subtitle: 追踪知识掌握度、每张学习卡片溯源到原文、规划学习路径与物料，并基于自有语料提供补全建议。
 hue: 280
 sources: phases/19-capstone-projects/17-personal-ai-tutor, projects/source-grounded-study-coach, projects/community-learning-path-finder, projects/vocabulary-autocomplete-pad, projects/workshop-materials-planner
-source_hash: a4fbfc69c50084ba
+source_hash: 60b855cc1b2ee221
 ---
 
 ## 各实战项目构建内容对比

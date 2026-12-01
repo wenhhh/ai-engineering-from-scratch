@@ -5,7 +5,7 @@ code: FE
 subtitle: 在无数据泄露的单一流水线中完成缺失值填补、缩放、编码、特征选择与集成。课程 Python 实现。
 hue: 30
 sources: phases/02-ml-fundamentals/08-feature-engineering, phases/02-ml-fundamentals/11-ensemble-methods, phases/02-ml-fundamentals/13-ml-pipelines, phases/02-ml-fundamentals/18-feature-selection
-source_hash: 25a47477c7c00c8d
+source_hash: 45d260673aa8afca
 ---
 
 ## 混合列的单一流水线
@@ -130,7 +130,7 @@ from: phases/02-ml-fundamentals/08-feature-engineering/code/features.py, phases/
 | `AdaBoostScratch` `n_estimators` | 50 | 弱学习器为决策树桩 |
 | `GradientBoostingScratch` | 100 | learning_rate=0.1, max_depth=3 |
 | `BaggingClassifier` | 20 | n_estimators=20, max_depth=5 |
-| 学习率区间 | 0.01 to 0.3 | 学习率越小通常需要更多棵树 |
+| 学习率区间 | 0.01 到 0.3 | 学习率越小通常需要更多棵树 |
 | 自助采样唯一样本比 | 63.2% | 其余 36.8% 作为袋外验证集 |
 | 随机森林分裂特征数 | `sqrt(n_features)` | 回归任务默认取 `n_features / 3` |
 

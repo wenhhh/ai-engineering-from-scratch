@@ -5,7 +5,7 @@ code: AP
 subtitle: A2A 1.0.1 的名片、消息、任务、状态、三种绑定、错误码与 0.3 兼容层。事实均出自手册。
 hue: 200
 sources: manuals/a2a-101
-source_hash: ad21d385000c4e28
+source_hash: b4eb6d1c0e6c8f78
 ---
 
 ## 协议架构
@@ -56,7 +56,7 @@ from: manuals/a2a-101/sections/4-1-send-message.md, manuals/a2a-101/sections/4-3
 | 设置 | 默认值 | 说明 |
 |---|---|---|
 | `returnImmediately` | false | 发送请求默认等待直到进入终态或中断态 |
-| `historyLength` | unset | 由服务端决定返回多少历史记录；`0` 表示不返回历史 |
+| `historyLength` | 未设置 | 由服务端决定返回多少历史记录；`0` 表示不返回历史 |
 | `pageSize` | 50 | `ListTasks` 的最大值为 100 |
 | `includeArtifacts` | false | 列表结果默认不包含产出物（Artifact） |
 | `A2A-Version` | 1.0 | 每次请求必填，不带补丁版本号 |

@@ -5,7 +5,7 @@ code: AW
 subtitle: 在固定工作流、HTN 与演化规划器或重规划执行器间做出选型；附带课程中的标准库 Python 实现。
 hue: 32
 sources: phases/14-agent-engineering/11-planning-htn-and-evolutionary, phases/14-agent-engineering/12-anthropic-workflow-patterns, phases/19-capstone-projects/24-plan-execute-control-flow, phases/14-agent-engineering/44-plan-from-evidence
-source_hash: 28f779dbd6acbd70
+source_hash: a8a82f6190c759eb
 ---
 
 ## 选择合适的规划器

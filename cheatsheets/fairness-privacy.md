@@ -5,7 +5,7 @@ code: BF
 subtitle: 度量偏见、选择公平性准则、使用 DP-SGD 训练并审计隐私声明。Python 标准库玩具实现。
 hue: 285
 sources: phases/18-ethics-safety-alignment/20-bias-representational-harm, phases/18-ethics-safety-alignment/21-fairness-criteria-group-individual-counterfactual, phases/18-ethics-safety-alignment/22-differential-privacy-for-llms
-source_hash: d3fc9ec6c40299a3
+source_hash: 8db0faa6f34c07ad
 ---
 
 ## 三大公平性家族对比
@@ -130,7 +130,7 @@ from: phases/18-ethics-safety-alignment/21-fairness-criteria-group-individual-co
 | `epochs` | 10 | DP-SGD 玩具，500 条训练样本 |
 | DP-SGD `lr` | 0.05 | 扫描实验中保持固定 |
 | `sigma` | 0.0 | 标准 SGD，隐私预算 ε 无穷大 |
-| 公开文献常见 ε | [1, 10] | 仅为示意区间，非推荐默认值 |
+| 公开文献常见 ε | [1,10] | 仅为示意区间，非推荐默认值 |
 | 公平性 `train` | `steps: int = 200` | `lr: float = 0.1` |
 
 ## 故障排查

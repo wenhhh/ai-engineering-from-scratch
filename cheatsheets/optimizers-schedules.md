@@ -5,7 +5,7 @@ code: OL
 subtitle: 选用 SGD、Adam 或 AdamW，规划学习率衰减曲线，并安全地执行梯度裁剪、缩放与累积。
 hue: 28
 sources: phases/03-deep-learning-core/06-optimizers, phases/03-deep-learning-core/09-learning-rate-schedules, phases/19-capstone-projects/44-cosine-lr-warmup, phases/19-capstone-projects/45-gradient-clipping-amp, phases/19-capstone-projects/46-gradient-accumulation
-source_hash: 6af6a467fef2cb6e
+source_hash: bf03787da1b7d6a1
 ---
 
 ## 优化器横向对比
@@ -131,13 +131,13 @@ from: phases/03-deep-learning-core/06-optimizers/docs/en.md, phases/03-deep-lear
 
 | 设置 | 默认值 | 说明 |
 |---|---|---|
-| Adam/AdamW lr | 1e-4 to 3e-4 | 微调阶段使用 1e-5 到 5e-5 |
+| Adam/AdamW lr | 1e-4 到 3e-4 | 微调阶段使用 1e-5 到 5e-5 |
 | 预热比例 | 1-5% | 第 44 课建议占总步数的 1-3% |
-| `lr_min` | 10 percent | 相对 `lr_max` 的比例；设为零会令末尾训练停滞 |
+| `lr_min` | 10% | 相对 `lr_max` 的比例；设为零会令末尾训练停滞 |
 | 阶梯衰减 | $\gamma = 0.1$ | step_size = 30 表示每 30 轮学习率降为 1/10 |
 | `max_norm` | 1.0 | 语言模型训练的默认裁剪阈值 |
 | 缩放因子 | `2^17` | 健康训练通常稳定在 `2^17` 或 `2^18` 附近 |
-| 跳过率告警 | 5 percent | 在 1,000 步滚动窗口内触发告警 |
+| 跳过率告警 | 5% | 在 1,000 步滚动窗口内触发告警 |
 | 梯度累积校验 | `max_abs_diff < 1e-4` | 整批训练与微批次累积的差异容限 |
 
 ## 故障排查

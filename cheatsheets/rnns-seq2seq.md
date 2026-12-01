@@ -5,7 +5,7 @@ code: RS
 subtitle: TextCNN、LSTM 与 GRU、带教师强制的编解码器、束搜索、BLEU、Kneser-Ney 与注意力兴起。
 hue: 330
 sources: phases/05-nlp-foundations-to-advanced/08-cnns-rnns-for-text, phases/05-nlp-foundations-to-advanced/09-sequence-to-sequence, phases/05-nlp-foundations-to-advanced/11-machine-translation, phases/05-nlp-foundations-to-advanced/16-text-generation-pre-transformer, phases/07-transformers-deep-dive/01-why-transformers
-source_hash: 534e047c38ab5109
+source_hash: 8f57eb91c3bcf32d
 ---
 
 ## Seq2seq 编码器-解码器

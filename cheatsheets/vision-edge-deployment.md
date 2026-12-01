@@ -5,7 +5,7 @@ code: VP
 subtitle: 实测延迟、量化压缩、导出 ONNX 并部署视觉推理服务；按显存带宽评估边缘端 LLM 解码上限。
 hue: 25
 sources: phases/04-computer-vision/15-real-time-edge, phases/04-computer-vision/16-vision-pipeline-capstone, phases/17-infrastructure-and-production/12-edge-inference
-source_hash: bbe79d292f291682
+source_hash: 2cdc42571799239e
 ---
 
 ## 视觉服务流水线阶段
@@ -117,9 +117,9 @@ from: phases/04-computer-vision/15-real-time-edge/docs/en.md, phases/04-computer
 | `min_crop` | 32 | 文档值（代码用 16）；更小框跳过分类器 |
 | 裁剪缩放尺寸 | 224 | 文档值（代码用 64） |
 | `backend` | x86 | PTQ 量化配置后端 |
-| 微批处理时间窗 | 20ms | 攒够短窗口内的请求再合并推理 |
+| 微批处理时间窗 | 20 毫秒 | 攒够短窗口内的请求再合并推理 |
 | INT8 精度损失 | 0.1-1 | 静态 PTQ 通常损失 0.1–1 个百分点 |
-| CPU 各阶段耗时 | 300-500 ms | 检测占主力，预处理仅约 3 ms |
+| CPU 各阶段耗时 | 300-500 毫秒 | 检测占主力，预处理仅约 3 ms |
 
 ## 边缘硬件与部署格式
 type: concepts

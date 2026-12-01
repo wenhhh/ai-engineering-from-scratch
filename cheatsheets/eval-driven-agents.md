@@ -5,7 +5,7 @@ code: ED
 subtitle: 运行评测用例、阻塞不合规合并、依据评分细则审阅，并把关提示词与报告变更。Python 标准库实现。
 hue: 140
 sources: phases/14-agent-engineering/30-eval-driven-agent-development, phases/14-agent-engineering/38-verification-gates, phases/14-agent-engineering/39-reviewer-agent, projects/prompt-regression-tester, projects/report-judge
-source_hash: 59650a4ecbe2d8fb
+source_hash: ca1d17ca5fb6d7d5
 ---
 
 ## 从构建到签核

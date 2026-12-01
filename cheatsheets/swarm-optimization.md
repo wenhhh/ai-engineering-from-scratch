@@ -5,7 +5,7 @@ code: SM
 subtitle: 用于提示词与路由的 PSO 和 ACO、队列蜂群调度，以及 MADDPG、QMIX、MAPPO 与自博弈横向对比。
 hue: 160
 sources: phases/16-multi-agent-and-swarms/19-swarm-optimization-pso-aco, phases/16-multi-agent-and-swarms/20-marl-maddpg-qmix-mappo, phases/16-multi-agent-and-swarms/09-parallel-swarm-networks, phases/09-reinforcement-learning/10-multi-agent-rl
-source_hash: 9890d657357bead1
+source_hash: f39f3a8bb10e3f68
 ---
 
 ## PSO 与 ACO 对比

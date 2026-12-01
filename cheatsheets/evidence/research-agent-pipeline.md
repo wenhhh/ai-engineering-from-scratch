@@ -49,9 +49,9 @@
 2. plan：plan_research，max_facets=4: RA/pipeline.py:36-38, RA/planner.py:116
 3. gather：gather_snippets，per_facet=3: RA/pipeline.py:42-43, RA/writer.py:42
 4. write：write_report，[S1] 标记: RA/pipeline.py:51-52, RA/citations.py:11
-5. verify：review 与 apply_verdicts: RA/pipeline.py:56-59, RA/critic.py:96-154
+5. verify：review 与 apply_verdicts: RA/pipeline.py:56-59, RA/critic.py:93-151
 6. state：decide_state 返回 completed、needs_review、failed: RA/pipeline.py:66, RA/critic.py:125-132
-7. publish：write_outputs 生成 report.html、report.json、trace.json: RA/pipeline.py:78-82, RRA/README.md:20-22
+7. publish：write_outputs 生成 report.html、report.json、trace.json: RA/pipeline.py:78-80, RRA/README.md:20-22
 
 ## 评分与公式（concepts，8 项）
 - 余弦距离 1 - dot(a, b): L50/d:74
@@ -91,7 +91,7 @@
 - p_value 为 None（n < 2）时判 noise: L53/d:103, 115, L53/c:294-295
 - loss_diverged 超过 4.0: L05/c:95-100
 - 名称或数字不在源文，坚持抽取式写作: RA/critic.py:79-81, RRA/README.md:80
-- 无效模型 JSON 或 CassetteMiss（KeyError）触发 rules-fallback: RA/planner.py:128-134, RA/model.py:16, 41-42
+- 无效模型 JSON 或 CassetteMiss（KeyError）触发 rules-fallback: RA/planner.py:126-132, RA/model.py:16, 41-42
 
 ## 常见问题（qa，7 项）
 - 温度爬坡原因，低于 0.2 复述种子: L50/d:21, 70

@@ -5,7 +5,7 @@ code: CD
 subtitle: 在无标签数据中完成聚类、降维与离群检测：K-Means、DBSCAN、GMM、PCA、孤立森林与 LOF。
 hue: 280
 sources: phases/02-ml-fundamentals/07-unsupervised-learning, phases/02-ml-fundamentals/16-anomaly-detection, phases/01-math-foundations/10-dimensionality-reduction
-source_hash: 3ccb116dd003a31f
+source_hash: 14c78bdd02fd6caf
 ---
 
 ## 无标签数据的三大任务

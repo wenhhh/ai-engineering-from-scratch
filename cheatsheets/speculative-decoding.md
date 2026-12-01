@@ -5,7 +5,7 @@ code: SD
 subtitle: 在不损失生成质量的前提下草稿并验证：标准草稿、Medusa、EAGLE-3 与 MTP、加速比公式、vLLM 配置及门禁。
 hue: 252
 sources: phases/07-transformers-deep-dive/16-speculative-decoding, phases/10-llms-from-scratch/15-speculative-decoding-eagle3, phases/10-llms-from-scratch/18-multi-token-prediction, phases/10-llms-from-scratch/25-speculative-decoding, phases/17-infrastructure-and-production/05-eagle3-speculative-decoding, phases/19-capstone-projects/14-speculative-decoding-server
-source_hash: defbe2502f92af6a
+source_hash: bf5c9442f84d3c0a
 ---
 
 ## 草稿方案横向对比

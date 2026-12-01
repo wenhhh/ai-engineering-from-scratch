@@ -5,7 +5,7 @@ code: IM
 subtitle: 找出压测数据失真的根源。涵盖 TTFT、TPOT、有效吞吐、P99、真实提示词分布、重试风暴与对冲读请求。
 hue: 352
 sources: phases/17-infrastructure-and-production/08-inference-metrics-goodput, phases/17-infrastructure-and-production/22-load-testing-llm-apis, projects/retry-storm-lab, projects/hedged-request-lab
-source_hash: 26e858df4a14ef8f
+source_hash: f0ed8d276f93bcc7
 ---
 
 ## 症状、根因与修复

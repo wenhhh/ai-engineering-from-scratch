@@ -5,7 +5,7 @@ code: RL
 subtitle: MDP、价值方法、策略梯度、PPO、RLHF 与 GRPO。涵盖第 9 阶段公式、更新语句与诊断指标。
 hue: 75
 sources: phases/09-reinforcement-learning/01-mdps-states-actions-rewards, phases/09-reinforcement-learning/02-dynamic-programming, phases/09-reinforcement-learning/03-monte-carlo-methods, phases/09-reinforcement-learning/04-q-learning-sarsa, phases/09-reinforcement-learning/05-dqn, phases/09-reinforcement-learning/06-policy-gradients-reinforce, phases/09-reinforcement-learning/07-actor-critic-a2c-a3c, phases/09-reinforcement-learning/08-ppo, phases/09-reinforcement-learning/09-reward-modeling-rlhf, phases/09-reinforcement-learning/12-rl-for-games
-source_hash: a115ea75e61f42aa
+source_hash: a108c6b25b295263
 ---
 
 ## PPO 训练循环

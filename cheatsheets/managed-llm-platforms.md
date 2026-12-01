@@ -5,7 +5,7 @@ code: MN
 subtitle: 选择超大规模云厂商、推理平台或自托管引擎。计算成本、评估容量并缩短冷启动时间。
 hue: 28
 sources: phases/17-infrastructure-and-production/01-managed-llm-platforms, phases/17-infrastructure-and-production/02-inference-platform-economics, phases/17-infrastructure-and-production/10-cold-start-mitigation, phases/17-infrastructure-and-production/28-self-hosted-serving-selection
-source_hash: 989d353d0e149310
+source_hash: 77ae36ec5381f559
 ---
 
 ## 三大超大规模云厂商对比

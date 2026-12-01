@@ -5,7 +5,7 @@ code: FS
 subtitle: 横向对比 RSP v3.0、PF v2 与 FSF v3，及 METR 时间跨度、WMDP、CAIS、CAISI 与 2025 两用风险证据。
 hue: 350
 sources: phases/15-autonomous-systems/19-anthropic-rsp, phases/15-autonomous-systems/20-openai-preparedness-deepmind-fsf, phases/15-autonomous-systems/21-metr-external-evaluation, phases/15-autonomous-systems/22-cais-caisi-societal-risk, phases/18-ethics-safety-alignment/17-wmdp-dual-use-evaluation, phases/18-ethics-safety-alignment/18-frontier-safety-frameworks-rsp-pf-fsf, phases/18-ethics-safety-alignment/30-dual-use-risk-cyber-bio-chem-nuclear
-source_hash: 5ea1af55b3c4a341
+source_hash: c7b28b94f95c68df
 ---
 
 ## 三大实验室安全框架

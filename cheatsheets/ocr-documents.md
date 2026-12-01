@@ -5,7 +5,7 @@ code: OD
 subtitle: 训练 CTC OCR 模型、选择文档处理技术栈、用 MaxSim 检索页面并对照源码精确跨度审批提取字段。
 hue: 165
 sources: phases/04-computer-vision/19-ocr-document-understanding, phases/12-multimodal-ai/22-document-diagram-understanding, phases/12-multimodal-ai/23-colpali-vision-native-rag, phases/19-capstone-projects/04-multimodal-document-qa, projects/document-extraction-desk
-source_hash: 31f050e1ba845909
+source_hash: 0df9deca722c2449
 ---
 
 ## 经典 OCR 流水线

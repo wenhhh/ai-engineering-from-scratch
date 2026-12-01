@@ -5,7 +5,7 @@ code: AR
 subtitle: 编写、安装、发现、调用并路由 SKILL.md 技能包；涵盖校验器、目录、路由器与安装器项目。
 hue: 130
 sources: phases/13-tools-and-protocols/22-skills-and-agent-sdks, phases/13-tools-and-protocols/24-skill-discovery-and-progressive-disclosure, phases/13-tools-and-protocols/25-skill-invocation-and-routing, projects/skill-router, projects/skill-installer, projects/skill-validator
-source_hash: 42ff5f76dc9ee9e5
+source_hash: 6ad1aaa8f6b7411f
 ---
 
 ## 技能生命周期

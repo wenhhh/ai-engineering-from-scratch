@@ -58,7 +58,7 @@
 - betas=[0.01, 0.1, 0.3, 1.0]: L08/c:457
 - sequence_log_prob(policy, prompt, chosen): CAP/c:481
 - python3 code/main.py 六种损失对比演示: FAM/c:10
-- sys.exit(run_demo()): CAP/c:562-563
+- sys.exit(run_demo()): CAP/c:560-561
 
 ## 损失函数（concepts，6 项）
 - RM Bradley-Terry 损失: RM9/d:30-32

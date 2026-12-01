@@ -5,7 +5,7 @@ code: SL
 subtitle: Chinchilla 公式、过训练权衡、从原始文本到打包批次的数据流水线，以及迷你 GPT 训练循环。
 hue: 12
 sources: phases/07-transformers-deep-dive/13-scaling-laws, phases/10-llms-from-scratch/03-data-pipelines, phases/10-llms-from-scratch/04-pre-training-mini-gpt
-source_hash: b09c039a81d2efa9
+source_hash: 25df98856cc91049
 ---
 
 ## 数据流水线

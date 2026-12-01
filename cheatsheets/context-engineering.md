@@ -5,7 +5,7 @@ code: CE
 subtitle: 规划上下文预算与排序、在内外存间分页调度记忆、融合多类记忆存储并持久化智能体状态。
 hue: 280
 sources: phases/11-llm-engineering/05-context-engineering, phases/14-agent-engineering/07-memory-virtual-context-memgpt, phases/14-agent-engineering/08-memory-blocks-sleep-time-compute, phases/14-agent-engineering/09-hybrid-memory-mem0, phases/14-agent-engineering/34-repo-memory-and-state, projects/memory-server
-source_hash: de3d6fbb8902e981
+source_hash: fdc2d16bf12b9221
 ---
 
 ## 上下文窗口预算

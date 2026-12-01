@@ -5,7 +5,7 @@ code: ND
 subtitle: 安全运行 Notebook、加载与划分数据集、将大文件排除出 Git、剖析耗时与内存并捕获静默 AI Bug。
 hue: 285
 sources: phases/00-setup-and-tooling/05-jupyter-notebooks, phases/00-setup-and-tooling/09-data-management, phases/00-setup-and-tooling/12-debugging-and-profiling
-source_hash: 51d70b9241509845
+source_hash: f24d8946e6237244
 ---
 
 ## Notebook 快捷键
@@ -92,10 +92,10 @@ from: phases/00-setup-and-tooling/09-data-management/docs/en.md
 
 | 格式/设置 | 性能/默认值 | 说明 |
 |---|---|---|
-| CSV | Slow | 体积大，便于人工阅读与电子表格查看 |
-| JSON | Slow | 体积大，适合 API 与嵌套数据结构 |
-| Parquet | Fast | 体积小，AI 工程首选磁盘存储格式 |
-| Arrow | Fastest | 体积小，内存零拷贝，`datasets` 内部采用 |
+| CSV | 慢 | 体积大，便于人工阅读与电子表格查看 |
+| JSON | 慢 | 体积大，适合 API 与嵌套数据结构 |
+| Parquet | 快 | 体积小，AI 工程首选磁盘存储格式 |
+| Arrow | 最快 | 体积小，内存零拷贝，`datasets` 内部采用 |
 | 训练集划分比例 | 80% | 验证集 10%，测试集 10% |
 | 数据集缓存路径 | `~/.cache/huggingface/datasets/` | 模型缓存位于 `~/.cache/huggingface/hub/` |
 

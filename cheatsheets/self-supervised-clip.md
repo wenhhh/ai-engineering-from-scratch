@@ -5,7 +5,7 @@ code: SS
 subtitle: 无标签预训练、图文跨模态对齐、零样本分类、构造嵌入空间并执行向量检索。基于 PyTorch。
 hue: 285
 sources: phases/04-computer-vision/17-self-supervised-vision, phases/04-computer-vision/18-open-vocab-clip, phases/04-computer-vision/20-image-retrieval-metric, phases/12-multimodal-ai/02-clip-contrastive-pretraining
-source_hash: 7c8ba7f92fca8ec6
+source_hash: aa9bf7dbb6f0e0a4
 ---
 
 ## 方法家族与模型
@@ -146,7 +146,7 @@ from: phases/04-computer-vision/17-self-supervised-vision/docs/en.md, phases/04-
 | CLIP `tau` 初始值 | 0.07 | 可学习；`logit_scale` 初值为 ln(1/0.07) |
 | SimCLR 批次大小 | 512-8192 | 每个正样本配对大量负样本 |
 | MAE `mask_ratio` | 0.75 | 对比之下 BERT 仅遮蔽 15% 词元 |
-| MAE 解码器 | 8-layer, 512-dim | 编码器仅处理未被遮蔽的可见块 |
+| MAE 解码器 | 8 层、512 维 | 编码器仅处理未被遮蔽的可见块 |
 | DINO EMA m | 0.996 | 教师权重为学生权重的指数滑动平均 |
 | DINO 教师 `temp` | 0.04 | 学生温度为 0.1 |
 | Triplet `margin` | 0.2 | 半难负样本挖掘沿用同一间隔 |

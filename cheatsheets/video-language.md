@@ -5,7 +5,7 @@ code: VV
 subtitle: 抽帧采样、控制词元预算、时间位置编码、时序事件定位，以及带时间戳的长视频检索问答。
 hue: 320
 sources: phases/12-multimodal-ai/17-video-language-temporal-grounding, phases/12-multimodal-ai/18-long-video-million-token, phases/04-computer-vision/12-video-understanding, phases/19-capstone-projects/12-video-understanding-pipeline
-source_hash: 196574547a8febbc
+source_hash: b41049970024c78a
 ---
 
 ## 场景索引流水线（毕业项目）

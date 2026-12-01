@@ -5,7 +5,7 @@ code: DC
 subtitle: 边界框、像素掩码、实例掩码、关键点与文本提示分割：输出形态、损失函数、指标与排错全景对比。
 hue: 355
 sources: phases/04-computer-vision/06-object-detection-yolo, phases/04-computer-vision/07-semantic-segmentation-unet, phases/04-computer-vision/08-instance-segmentation-mask-rcnn, phases/04-computer-vision/21-keypoint-pose, phases/04-computer-vision/24-sam3-open-vocab-segmentation
-source_hash: e1f1a8ff6ce84643
+source_hash: bca46762a237299c
 ---
 
 ## 任务形态横向对比

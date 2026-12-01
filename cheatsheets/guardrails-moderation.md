@@ -5,7 +5,7 @@ code: GM
 subtitle: 校验输入输出、路由分类器裁决、脱敏敏感跨度并门控工具调用。课程 Python 与 Rust 实现。
 hue: 350
 sources: phases/11-llm-engineering/12-guardrails, phases/15-autonomous-systems/18-llama-guard, phases/18-ethics-safety-alignment/29-moderation-systems-openai-perspective-llamaguard, phases/19-capstone-projects/85-content-classifier-integration, projects/sensitive-text-redaction-gate, projects/tool-call-firewall
-source_hash: 085673fb0fa20fef
+source_hash: 3920e1a60a5ec1cb
 ---
 
 ## 护栏检查函数

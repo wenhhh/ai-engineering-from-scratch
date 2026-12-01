@@ -5,7 +5,7 @@ code: SR
 subtitle: 实现 CTC 解码、运行并微调 Whisper、接入 VAD 门禁，并交付 WAV 转字幕流水线。
 hue: 265
 sources: phases/06-speech-and-audio/04-speech-recognition-asr, phases/06-speech-and-audio/05-whisper-architecture-finetuning, phases/07-transformers-deep-dive/10-audio-transformers-whisper, phases/06-speech-and-audio/14-voice-activity-detection-turn-taking, projects/voice-note-transcriber-pipeline
-source_hash: 778a930fb3a9e490
+source_hash: e022cf952606f0ed
 ---
 
 ## 代码常用操作
@@ -99,8 +99,8 @@ from: phases/06-speech-and-audio/05-whisper-architecture-finetuning/docs/en.md, 
 | `no_speech_threshold` | 0.6 | 静音段判定阈值 |
 | Silero `threshold` | 0.5 | 设 0.3 会更灵敏 |
 | `min_speech_duration_ms` | 250 | 过滤咳嗽与椅子摩擦噪声 |
-| 静音挂起时长 | 500-800 ms | 过短易打断说话，过长响应迟钝 |
-| 预卷缓冲时长 | 300-500 ms | 保留句首第一个音节 |
+| 静音挂起时长 | 500–800 ms | 过短易打断说话，过长响应迟钝 |
+| 预卷缓冲时长 | 300–500 ms | 保留句首第一个音节 |
 
 ## 运行实战项目
 type: annotated-code

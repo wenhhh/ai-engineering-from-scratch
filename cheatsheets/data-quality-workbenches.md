@@ -5,7 +5,7 @@ code: DQ
 subtitle: 使用随机种子加载切分数据、修复 CSV 单元格、按契约门禁校验行记录、审计数据泄漏并演练迁移。
 hue: 30
 sources: phases/00-setup-and-tooling/09-data-management, projects/csv-repair-workbench, projects/csv-sql-question-workbench, projects/dataset-contract-gate, projects/dataset-split-auditor, projects/database-migration-rehearsal
-source_hash: 6c2b1ac3adce3387
+source_hash: 0fbc6e8566bb8d26
 ---
 
 ## 各门禁工具的核心产物
@@ -123,7 +123,7 @@ from: projects/csv-sql-question-workbench/solution/main.py, projects/csv-sql-que
 | `load_csv` 行数 | 10000 | 文件小于 2 MB，最多 50 列 |
 | `--seed` | course | `--split` 使用的分组哈希种子 |
 | 契约校验行数 | 100000 | API 单次输入上限 |
-| SQL 超时期限 | two-second | 限制单条语句执行时间，不含备份 |
+| SQL 超时期限 | 两秒 | 限制单条语句执行时间，不含备份 |
 | `make_splits` 种子 | 42 | 训练集 0.8，验证集 0.1 |
 | 本地存储上限 | 10 GB | 超过该规模改用云存储 |
 

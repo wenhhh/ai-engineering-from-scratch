@@ -5,7 +5,7 @@ code: VM
 subtitle: 并排对比 Q-learning、SARSA、DQN、REINFORCE、A2C 与 PPO：目标值、默认超参、诊断与修复。
 hue: 150
 sources: phases/09-reinforcement-learning/04-q-learning-sarsa, phases/09-reinforcement-learning/05-dqn, phases/09-reinforcement-learning/06-policy-gradients-reinforce, phases/09-reinforcement-learning/07-actor-critic-a2c-a3c, phases/09-reinforcement-learning/08-ppo
-source_hash: 7bd8a51529d66de6
+source_hash: afa98e0fd9b42a81
 ---
 
 ## 四类方法横向对比

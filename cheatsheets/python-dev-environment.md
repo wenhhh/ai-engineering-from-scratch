@@ -5,7 +5,7 @@ code: PD
 subtitle: 安装 uv、为每个项目创建独立虚拟环境、使用锁文件固定依赖、校验环境并配置 VS Code 与避坑。
 hue: 210
 sources: phases/00-setup-and-tooling/01-dev-environment, phases/00-setup-and-tooling/06-python-environments, phases/00-setup-and-tooling/08-editor-setup, phases/00-setup-and-tooling/13-python-for-ai-engineering
-source_hash: c1902990e64b40be
+source_hash: 864cbe529bd7f6a2
 ---
 
 ## 四层工具栈架构

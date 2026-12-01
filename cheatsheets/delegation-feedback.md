@@ -5,7 +5,7 @@ code: DI
 subtitle: 基于证据制定计划、按排他性所有权拆分任务，并将每次纠偏沉淀到最早负责的系统层。
 hue: 280
 sources: phases/14-agent-engineering/44-plan-from-evidence, phases/14-agent-engineering/45-delegate-with-isolation, phases/14-agent-engineering/46-turn-feedback-into-system, phases/14-agent-engineering/54-build-the-feedback-ratchet, projects/workflow-hooks
-source_hash: f0b703417fb900be
+source_hash: 9ce978ecc7008a90
 ---
 
 ## 规划、委派与集成

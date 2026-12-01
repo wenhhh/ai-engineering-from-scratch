@@ -5,7 +5,7 @@ code: MG
 subtitle: 编解码词元、MusicGen、音频编码器与投影器、Thinker 与 Talker、TTFAB 预算及常见音频陷阱。
 hue: 285
 sources: phases/06-speech-and-audio/09-music-generation, phases/06-speech-and-audio/10-audio-language-models, phases/08-generative-ai/11-audio-generation, phases/12-multimodal-ai/19-audio-language-whisper-to-af3, phases/12-multimodal-ai/20-omni-models-thinker-talker
-source_hash: 453110680f89bafa
+source_hash: fabaaeb65df33ee3
 ---
 
 ## 音频如何化为编解码词元
@@ -108,8 +108,8 @@ from: phases/12-multimodal-ai/19-audio-language-whisper-to-af3/docs/en.md, phase
 | 帧移 | 10ms | `hop_ms: int = 10` |
 | 梅尔滤波器数 | 80 | 覆盖 0-8000 Hz |
 | 对数压缩 | `math.log(1 + x)` | 压缩幅度动态范围 |
-| Q-former 查询数 | 32 or 64 | AF3 采用 64 个查询 |
-| Whisper 编码器 | 12-layer | 在 ALM 范式中保持冻结 |
+| Q-former 查询数 | 32 或 64 | AF3 采用 64 个查询 |
+| Whisper 编码器 | 12 层 | 在 ALM 范式中保持冻结 |
 
 ## Thinker 与 Talker 双核架构
 type: architecture

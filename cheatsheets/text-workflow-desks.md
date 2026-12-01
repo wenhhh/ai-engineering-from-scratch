@@ -5,7 +5,7 @@ code: TW
 subtitle: 邮件分诊、提取行动项、通俗改写、反馈聚类与生成变更日志。所有输出均须先经人工审阅。
 hue: 200
 sources: projects/inbox-triage-desk, projects/meeting-notes-to-actions, projects/plain-language-rewrite-desk, projects/feedback-theme-board, projects/changelog-writer-from-git
-source_hash: 9a0e9b97988adf97
+source_hash: 5c58a11beacd4ba8
 ---
 
 ## 各审批台的输入与产物

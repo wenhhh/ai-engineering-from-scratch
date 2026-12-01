@@ -5,7 +5,7 @@ code: OW
 subtitle: 界定期望结果、锚定真实工作流、排序假设风险、挑选最小切片、编写规格、设定指标并选定阶段。
 hue: 330
 sources: phases/14-agent-engineering/47-outcomes-before-output, phases/14-agent-engineering/48-discover-the-real-workflow, phases/14-agent-engineering/49-map-assumptions-and-risk, phases/14-agent-engineering/50-choose-the-smallest-testable-slice, phases/14-agent-engineering/51-write-specifications-that-preserve-judgment, phases/14-agent-engineering/52-design-success-metrics, phases/14-agent-engineering/53-prototype-pilot-or-production
-source_hash: 9fddd57a6902430a
+source_hash: 9effe47d7be8d222
 ---
 
 ## 从需求到发布阶段

@@ -5,7 +5,7 @@ code: CC
 subtitle: 线性与逻辑回归、决策树与随机森林、SVM、KNN 与朴素贝叶斯横向对比及适用场景。
 hue: 30
 sources: phases/02-ml-fundamentals/02-linear-regression, phases/02-ml-fundamentals/03-logistic-regression, phases/02-ml-fundamentals/04-decision-trees, phases/02-ml-fundamentals/05-support-vector-machines, phases/02-ml-fundamentals/06-knn-and-distances, phases/02-ml-fundamentals/14-naive-bayes
-source_hash: e76464be4e3d4e8a
+source_hash: 6a5c15a35a33aba7
 ---
 
 ## 模型横向对比

@@ -5,7 +5,7 @@ code: BM
 subtitle: 校验、分发、封装并缓存无状态 MCP 2026-07-28 服务器，涵盖工具、资源、提示词与策略。
 hue: 172
 sources: phases/13-tools-and-protocols/07-building-an-mcp-server, phases/13-tools-and-protocols/10-mcp-resources-and-prompts, phases/13-tools-and-protocols/28-mcp-tool-contracts-and-content, phases/19-capstone-projects/13-mcp-server-with-registry, projects/memory-server
-source_hash: 04ba5f070c3f22cc
+source_hash: 6f27bd4cd5883092
 ---
 
 ## 运行课程服务器

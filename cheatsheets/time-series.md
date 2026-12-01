@@ -5,7 +5,7 @@ code: TS
 subtitle: 检验平稳性、构建滞后特征、执行前向步进验证并击败朴素基线；涵盖随机游走与马尔可夫链。
 hue: 170
 sources: phases/02-ml-fundamentals/15-time-series, phases/01-math-foundations/22-stochastic-processes, phases/02-ml-fundamentals/16-anomaly-detection
-source_hash: 32f26254a2e7a0f0
+source_hash: 9e6f6bc8c914da18
 ---
 
 ## 从原始序列到可信预测
@@ -113,8 +113,8 @@ from: phases/02-ml-fundamentals/15-time-series/docs/en.md, phases/02-ml-fundamen
 | ADF 检验 p 值 | 0.05 | 低于此值拒绝非平稳原假设 |
 | `max_lag` | 20 | 自相关函数的默认最大滞后阶 |
 | `n_splits`, `min_train` | 5 | 首个测试折前至少有 `min_train=50` 行 |
-| 常用滚动窗口 | 7 and 14 | 按天统计均值、标准差与极值 |
-| 周季节性滞后 | lag 7 | 必要时同时加入 lag 14 |
+| 常用滚动窗口 | 7 天和 14 天 | 按天统计均值、标准差与极值 |
+| 周季节性滞后 | 滞后 7 | 必要时同时加入 lag 14 |
 
 ## 常见错误与修复
 type: troubleshooting

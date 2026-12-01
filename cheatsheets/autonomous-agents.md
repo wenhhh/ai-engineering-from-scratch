@@ -5,7 +5,7 @@ code: AA
 subtitle: 在受控边界内无人值守运行智能体：权限模式、预算上限、急停开关、持久化执行、审批与回滚。
 hue: 330
 sources: phases/15-autonomous-systems/01-long-horizon-agents, phases/15-autonomous-systems/08-bounded-self-improvement, phases/15-autonomous-systems/10-claude-code-permission-modes, phases/15-autonomous-systems/12-durable-execution, phases/15-autonomous-systems/13-cost-governors, phases/15-autonomous-systems/14-kill-switches-canaries, phases/15-autonomous-systems/15-propose-then-commit, phases/15-autonomous-systems/16-checkpoints-rollback
-source_hash: 103b764609d13d4e
+source_hash: 609e95f5d97e8c7f
 ---
 
 ## 运维与控制常见任务
@@ -123,7 +123,7 @@ from: phases/15-autonomous-systems/13-cost-governors/code/main.py, phases/15-aut
 | `velocity_window_min` | 10.0 | 计算消费速率的滑动窗口分钟数 |
 | `monthly_cap_usd` | 500.0 | 月度封顶，用于兜底捕获慢泄漏 |
 | `threshold` | 5 | 触发熔断器打开的连续相同调用次数 |
-| 半开探测次数 | default 1 | 冷却期过后尝试 1 至 3 次探测 |
+| 半开探测次数 | 默认 1 次 | 冷却期过后尝试 1 至 3 次探测 |
 
 ## 各类上限各自拦截什么异常
 type: concepts

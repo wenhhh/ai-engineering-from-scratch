@@ -5,7 +5,7 @@ code: GS
 subtitle: 提交与建分支、管道过滤训练日志、用 tmux 保活任务、向 GPU 服务器传文件与排查 Linux 报错。
 hue: 25
 sources: phases/00-setup-and-tooling/02-git-and-collaboration, phases/00-setup-and-tooling/10-terminal-and-shell, phases/00-setup-and-tooling/11-linux-for-ai
-source_hash: 33bae92371a3e28d
+source_hash: 4eea153ecba63a16
 ---
 
 ## Git 工作区流转模型

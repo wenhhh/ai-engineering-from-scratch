@@ -5,7 +5,7 @@ code: GP
 subtitle: Karpenter 节点扩容、KAI 组调度、队列深度扩副本、缓存感知路由与事件故事板。
 hue: 212
 sources: phases/17-infrastructure-and-production/03-gpu-autoscaling-kubernetes, phases/17-infrastructure-and-production/10-cold-start-mitigation, phases/17-infrastructure-and-production/11-multi-region-kv-locality, projects/kubernetes-event-storyboard
-source_hash: 70134a16f41f0991
+source_hash: 41718e1b42abff9e
 ---
 
 ## 常用任务
