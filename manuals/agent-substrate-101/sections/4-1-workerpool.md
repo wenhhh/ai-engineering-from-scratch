@@ -1,39 +1,39 @@
 # WorkerPool
 
-> A WorkerPool is a set of worker pods that you size, and each pod reports a capacity taken from its own CPU and memory limits.
+> WorkerPool 是一组由你指定规格和数量的 Worker Pod，每个 Pod 都把自身的 CPU 与内存 limit 上报为可用容量。
 
-You create an actor, send it a request, and look for its pod. There is no pod with the name of the actor. The actor runs inside a worker pod that existed before the actor did, and that hosts other actors too. The WorkerPool is the object that made that pod.
+你创建了一个 Actor，向它发送请求，然后去集群里找它的 Pod——结果找不到任何以这个 Actor 命名的 Pod。因为 Actor 运行在早在它之前就已经存在的 Worker Pod 内部，而且同一个 Worker Pod 里还住着其他 Actor。真正创建出这个 Pod 的对象，就是 WorkerPool。
 
-When you finish this section, you can write a WorkerPool, read the output of `kubectl ate get workers`, and say where each capacity number comes from.
+学完本节后，你可以编写一个 WorkerPool、读懂 `kubectl ate get workers` 的输出，并说清其中每一个容量数字的来源。
 
-## Three CRDs, and no Actor among them
+## 三个 CRD，其中并没有 Actor {#s-workerpool-three-crds-and-no-actor-among-them}
 
-**WorkerPool:** a namespaced Kubernetes object that asks for a number of worker pods of one sandbox class.
+**WorkerPool：** 一个命名空间作用域的 Kubernetes 对象，用于申请指定数量、属于同一沙箱类的 Worker Pod。
 
-Substrate adds three CRDs to your cluster, all in the group `ate.dev` at version `v1`. A WorkerPool is the only one you write often. A SandboxConfig names the sandbox binaries for a class, and the install creates a default for each class. A CSIDriverConfig belongs to a preview feature for external volumes.
+Substrate 会向集群添加三个 CRD，全部位于 `ate.dev` 组的 `v1` 版本下。日常你需要频繁编写的只有 WorkerPool：SandboxConfig 用于声明某个沙箱类对应的二进制程序，安装器会为每个类创建默认对象；CSIDriverConfig 则属于外部卷的预览特性。
 
 ```listing
-title: the CRDs after the install
+title: 安装后的 CRD 列表
 source: capture/lab/A-quickstart/60-state.log
 lang: text
-note: Three lines from the state dump that we took after the quickstart.
+note: 节选自快速入门之后导出的状态文件中的三行。
 ---
 csidriverconfigs.ate.dev   Cluster      v1(storage)   2026-11-12T10:05:33Z
 sandboxconfigs.ate.dev     Cluster      v1(storage)   2026-11-12T10:05:33Z
 workerpools.ate.dev        Namespaced   v1(storage)   2026-11-12T10:05:33Z
 ```
 
-Actors, ActorTemplates and atespaces are absent from that list. They are rows in Postgres that `ate-api-server` serves, so `kubectl get` cannot show them {{run}}. Use `kubectl` for the pool and `kubectl ate` for all that runs on the pool.
+Actor、ActorTemplate 和 atespace 并不在这份列表里。它们是 `ate-api-server` 托管在 Postgres 中的记录行，因此 `kubectl get` 看不到它们 {{run}}。管理资源池用 `kubectl`，管理跑在池子上的对象则用 `kubectl ate`。
 
-## The pool we used
+## 我们使用的资源池 {#s-workerpool-the-pool-we-used}
 
-This is the pool behind most measurements in this manual. It asks for two gVisor workers, each with 2 CPUs and 3 GiB.
+本手册中的大多数实测都基于下面这个资源池：它申请两个 gVisor Worker，每个配置 2 颗 CPU 和 3 GiB 内存。
 
 ```listing
-title: a WorkerPool with two workers
+title: 拥有两个 Worker 的 WorkerPool
 source: capture/lab/C-resume-vs-size/pool.yaml
 lang: yaml
-note: The Namespace object above the pool is cut.
+note: 省略了资源池上方的 Namespace 对象。
 ---
 apiVersion: ate.dev/v1
 kind: WorkerPool
@@ -57,46 +57,46 @@ spec:
         memory: 3Gi
 ```
 
-Four fields carry the meaning {{code}}:
+其中四个字段最为关键 {{code}}：
 
-- `spec.replicas` is the number of worker pods. The pool has a `scale` subresource, so `kubectl scale` and an autoscaler can change it.
-- `spec.workerImage` is the worker binary for the class. Use `ateworker-gvisor` for `gvisor` and `ateworker-microvm` for `microvm`.
-- `spec.sandboxClasses` takes exactly one entry at v1.0.0, and you cannot change its `name` later. [Sandbox classes](#s-sandbox-classes) compares the two.
-- `spec.template.resources.limits` is the capacity of each worker. It is the most important field in the object.
+- `spec.replicas` 是 Worker Pod 的数量。该资源拥有 `scale` 子资源，因此 `kubectl scale` 和自动扩缩容控制器都可以修改它。
+- `spec.workerImage` 是对应沙箱类的 Worker 二进制镜像：`gvisor` 使用 `ateworker-gvisor`，`microvm` 使用 `ateworker-microvm`。
+- `spec.sandboxClasses` 在 v1.0.0 中只能填恰好一个条目，且之后不能修改 `name`。[沙箱类](#s-sandbox-classes)对两者进行了对比。
+- `spec.template.resources.limits` 决定了每个 Worker 的可用容量，是整个对象中最重要的字段。
 
-The label `workload: ballast` sits on the pool object, under `metadata.labels`. An ActorTemplate selects pools with `workerSelector.matchLabels`, and the match reads the labels of the pool object. Labels under `spec.template.labels` go to the Deployment and its pods, and they do not affect which actors the pool accepts {{code}}.
+标签 `workload: ballast` 写在资源池对象自己的 `metadata.labels` 下。ActorTemplate 通过 `workerSelector.matchLabels` 选择资源池，匹配的就是资源池对象上的标签；而写在 `spec.template.labels` 下的标签只会传给 Deployment 及其 Pod，并不会影响该资源池接收哪些 Actor {{code}}。
 
-A selector is the only link between a template and a pool. The namespace of the pool and Kubernetes RBAC do not limit which templates can select it {{code}}. An actor can add its own `workerSelector`, which narrows the selector of the template and takes effect at the next resume. Put a label on each pool that only the intended templates use.
+标签选择器是连接模板与资源池的唯一纽带，资源池所在的命名空间与 Kubernetes RBAC 都不会限制哪些模板可以选中它 {{code}}。Actor 也可以追加自己的 `workerSelector`，进一步收窄模板的选择范围并在下次恢复时生效。请为每个资源池配置只有目标模板才会使用的专用标签。
 
-## From the pool to a registered worker
+## 从资源池到已注册的 Worker {#s-workerpool-from-the-pool-to-a-registered-worker}
 
 ```figure
 id: fig-4-1
 kind: flow
-title: from a WorkerPool to two registered workers
-claim: A WorkerPool becomes a Deployment of worker pods, and each pod becomes a Worker record that reports the limits of the pod as capacity.
-caption: Read left to right. Grey is Kubernetes, blue is the Substrate control plane, violet is the worker side. The numbers under each worker are one row of kubectl ate get workers. From capture/lab/C-resume-vs-size/pool.yaml and capture/lab/I-capacity/02-workers-when-full.txt.
+title: 从一个 WorkerPool 到两个已注册的 Worker
+claim: WorkerPool 会转化为一个由 Worker Pod 组成的 Deployment，每个 Pod 又对应一条将 Pod 的 limits 上报为容量的 Worker 记录。
+caption: 从左向右阅读。灰色为 Kubernetes，蓝色为 Substrate 控制面，紫罗兰色为 Worker 侧。每个 Worker 下方的数字对应 kubectl ate get workers 的一行输出。数据来自 capture/lab/C-resume-vs-size/pool.yaml 与 capture/lab/I-capacity/02-workers-when-full.txt。
 ```
 
-Four steps separate your YAML from a worker that can take an actor {{code}}:
+从你的 YAML 到一个可以接收 Actor 的 Worker，要经历四个步骤 {{code}}：
 
-1. `ate-controller` reads the WorkerPool and writes a Deployment with the same replica count. Each pod has the label `ate.dev/worker-pool`.
-2. `ate-controller` watches those pods and creates one Worker record for each in `ate-api-server`. The name of the record is the UID of the pod.
-3. `atelet` on the node registers the worker and reports which sandbox runtimes it can run.
-4. When the pod is Ready, the Worker moves to `WORKER_STATE_ACTIVE`. Only an active worker receives actors.
+1. `ate-controller` 读取 WorkerPool 并创建一个相同副本数的 Deployment，每个 Pod 都带有标签 `ate.dev/worker-pool`。
+2. `ate-controller` 监听这些 Pod，并为每个 Pod 在 `ate-api-server` 中创建一条 Worker 记录，记录名即 Pod 的 UID。
+3. 节点上的 `atelet` 注册该 Worker，并上报它能运行的沙箱运行时。
+4. 当 Pod 变为 Ready 后，该 Worker 转换到 `WORKER_STATE_ACTIVE`。只有处于 Active 状态的 Worker 才会接收 Actor。
 
-**Worker:** the record in `ate-api-server` for one worker pod, with its state, its capacity, and the resources that actors have booked on it.
+**Worker：** `ate-api-server` 中对应单个 Worker Pod 的记录，包含它的状态、总容量以及 Actor 已预订的资源量。
 
-A Worker has three states. `WORKER_STATE_UNAVAILABLE` means registered and not Ready. `WORKER_STATE_ACTIVE` means ready for actors. `WORKER_STATE_DRAINING` means the pod is terminating, and a worker never leaves that state.
+Worker 共有三种状态：`WORKER_STATE_UNAVAILABLE` 表示已注册但尚未 Ready；`WORKER_STATE_ACTIVE` 表示已就绪可接收 Actor；`WORKER_STATE_DRAINING` 表示 Pod 正在终止，且 Worker 一旦进入该状态就永远不会再离开。
 
-A terminating worker pod is slow on purpose. The controller sets its termination grace period to 3,600 seconds, and the worker gives its actors up to 30 minutes to stop {{code}}. A rollout of a pool with running actors can take that long.
+正在终止的 Worker Pod 会特意拖得很慢：控制器将其优雅终止宽限期设为了 3,600 秒，Worker 也会留给上面运行的 Actor 最多 30 分钟的停止时间 {{code}}。因此，对一个跑着 Actor 的资源池执行滚动更新（rollout）可能要花这么久。
 
-## What `kubectl ate get workers` shows
+## `kubectl ate get workers` 显示什么 {#s-workerpool-what-kubectl-ate-get-workers-shows}
 
-We ran the command when four actors with 1 CPU each were running on the pool.
+当四个各占 1 颗 CPU 的 Actor 在该资源池上运行时，我们执行了这条命令：
 
 ```listing
-title: both workers full
+title: 两个 Worker 均已满载
 source: capture/lab/I-capacity/02-workers-when-full.txt
 lang: text
 ---
@@ -105,25 +105,25 @@ b17a6492-9643-42f1-bfdb-8bb88ee46772   ballast   WORKER_STATE_ACTIVE   2/1000   
 ee4ba8b4-dbfa-4555-a621-7cf7662c1091   ballast   WORKER_STATE_ACTIVE   2/1000   2000/2000         512Mi/3008Mi   lab-c/ballast-65cf95d875-f65dl   114s
 ```
 
-Each of the three middle columns is a pair: booked, then capacity.
+中间三列每一列都是一对数字：斜杠前是已预订量，斜杠后是总容量。
 
-| Column | Capacity comes from | In our pool |
+| 列名 | 容量来源 | 在我们的资源池中 |
 |---|---|---|
-| `ACTORS` | the worker flag `--max-actors`, default 1000 | 2 of 1000 |
-| `CPU(MILLICORES)` | the CPU limit of the worker container | 2000 of 2000 |
-| `MEMORY` | the memory limit, less what the worker keeps for itself | 512Mi of 3008Mi |
+| `ACTORS` | Worker 启动标志 `--max-actors`，默认 1000 | 1000 中占了 2 |
+| `CPU(MILLICORES)` | Worker 容器的 CPU limit | 2000 中占了 2000 |
+| `MEMORY` | 内存 limit 减去 Worker 为自身预留的部分 | 3008Mi 中占了 512Mi |
 
-The worker kept 64 MiB of its 3 GiB limit, so it reported 3008Mi. The demo pools with a 1 GiB limit reported 960Mi, the same 64 MiB less {{run}}.
+Worker 从 3 GiB 的 limit 中为自身保留了 64 MiB，因此上报总容量为 3008Mi；同理，1 GiB limit 的示例资源池少掉同样的 64 MiB 后上报为 960Mi {{run}}。
 
-The booked side is the sum of the limits that each running actor declares in its ActorTemplate. Each actor here declared 1000 millicores and 256 MiB. Two actors booked the whole CPU capacity and a sixth of the memory. The worker is full, and CPU is the reason.
+已预订量是每个运行中 Actor 在其 ActorTemplate 里声明的资源上限之和。这里的每个 Actor 声明了 1000 millicores 和 256 MiB，因此 2 个 Actor 就占满了全部 CPU 容量，而内存只占用了六分之一。此时 Worker 已满，瓶颈在 CPU。
 
-`cpuMillicores` has two jobs. The worker books it for placement, and the worker also writes it into the sandbox as a CPU quota for each 100 ms period {{code}}. The documentation says that the node kernel slows the actor to that quota {{docs}}.
+`cpuMillicores` 有双重作用：Worker 一方面用它来记账调度，另一方面还会把它作为每 100 ms 周期的 CPU 配额写入沙箱 {{code}}。文档说明节点内核会将 Actor 限制在这个配额以内 {{docs}}。
 
-The quota is a hard cap. We tested it with a program that runs a fixed number of loop steps, about 5 seconds of work on one free core. It ran on 1 thread and on 4 threads, under four templates. We read the CPU time of the actor from its cgroup on the node, before and after each run.
+这个配额是一道硬性上限。我们写了一个运行固定循环步数的程序（在单颗空闲核上大约跑 5 秒）来验证它：分别在 1 线程和 4 线程、四种模板配置下运行，并在每次运行前后从节点上的 cgroup 读取该 Actor 消耗的 CPU 时间。
 
-**We measured** three runs for each row on a second x86 server guest (16 vCPU, 23 GB). The pool had one worker pod with a Kubernetes limit of 6 CPU.
+**我们实测**了第二台 x86 服务器客户机（16 vCPU、23 GB）上每行各 3 次运行的数据。资源池里只有一个 Worker Pod，其 Kubernetes limit 为 6 颗 CPU。
 
-| `cpuMillicores` | Threads | Wall time, s | Host cores used |
+| `cpuMillicores` | 线程数 | 墙钟耗时（s） | 实际占用的宿主机核心数 |
 |---|---|---|---|
 | 250 | 1 | 27.1 to 27.6 | 0.25 |
 | 250 | 4 | 26.5 to 27.9 | 0.25 |
@@ -137,20 +137,20 @@ The quota is a hard cap. We tested it with a program that runs a fixed number of
 ```figure
 id: fig-4-1b
 kind: chart
-title: host cores an actor used at four CPU limits
-claim: An actor used 0.25, 0.50, and 1.0 host cores at limits of 250, 500, and 1000 millicores, and it needed four threads to use 2.0 cores at 2000.
-caption: Read the cores on the vertical axis against the limit of the template. The solid line is 1 thread and the dashed line is 4 threads, with one dot for each run. The thin dashed line is the limit itself. From capture/lab/summary/cpu-limit-x86.json.
+title: 四种 CPU 上限下 Actor 实际使用的宿主机核心数
+claim: 在 250、500 和 1000 millicores 上限下，Actor 分别使用了 0.25、0.50 和 1.0 颗宿主机核心；在 2000 上限下需要 4 个线程才能跑满 2.0 颗核心。
+caption: 纵轴为相对模板上限实际使用的核心数。实线为 1 线程，虚线为 4 线程，每个圆点代表一次运行，细虚线标出上限本身。数据来自 capture/lab/summary/cpu-limit-x86.json。
 ```
 
-The actor never used more host cores than its limit. Up to 1000 millicores, four threads did not get more CPU than one thread. The same work took 5.4 times longer at 250 millicores than at 1000. In one row the limit was not the bound: one thread at 2000 millicores used 1.12 cores, because one thread fills one core. Four threads used the whole limit there.
+Actor 从未用超它的宿主机核心上限。在 1000 millicores 及以下，4 个线程拿到的 CPU 并不比 1 个线程多；在 250 millicores 下跑完同一份计算耗时是 1000 millicores 下的 5.4 倍。只有一行没碰到上限：2000 millicores 配 1 个线程只用了 1.12 颗核，因为单个线程最多只能跑满一颗核，到 4 个线程才用满了全部配额。
 
-The cap is a cgroup for each actor, inside the cgroup of the worker pod. The worker pod had `cpu.max=600000 100000`, which is its Kubernetes limit of 6 CPU. Inside it we found one cgroup for each actor, named with the uid of the actor and the suffix `_sandbox`. Its `cpu.max` was the template limit, and the gVisor processes of the actor ran in it.
+这道硬上限来自 Worker Pod cgroup 内部为每个 Actor 单独建的子 cgroup。Worker Pod 自己的 `cpu.max=600000 100000` 对应它 6 颗 CPU 的 Kubernetes limit；而在它里面，每个 Actor 都有一个以自身 uid 加上 `_sandbox` 后缀命名的子 cgroup，其 `cpu.max` 正是模板的上限值，该 Actor 的 gVisor 进程就运行在里面：
 
 ```listing
-title: the CPU quota of four actors, as the node reports it
+title: 节点上读取到的四个 Actor 的 CPU 配额
 source: capture/lab/Q-network/n-cpu-limit/42-cgroup-after.txt
 lang: text
-note: The complete file, read after the runs. The columns are the limit in millicores, the quota and the period in microseconds, and the counters of the cgroup.
+note: 运行结束后读取的完整文件。各列依次为上限（millicores）、配额与周期（微秒）以及 cgroup 计数器。
 ---
 250 25000/100000 usage_usec 41467478 nr_periods 1672 nr_throttled 1649 throttled_usec 428931388 
 500 50000/100000 usage_usec 38723256 nr_periods 793 nr_throttled 765 throttled_usec 157096786 
@@ -158,25 +158,25 @@ note: The complete file, read after the runs. The columns are the limit in milli
 2000 200000/100000 usage_usec 23220151 nr_periods 204 nr_throttled 38 throttled_usec 854079 
 ```
 
-Two facts about the inside of the sandbox follow, and both can mislead you.
+关于沙箱内部还有两个很容易误导你的事实：
 
-- **The actor does not see its limit.** The program counted 2 CPUs at all four limits, and it could not read the cgroup files. A runtime that sizes a thread pool from the CPU count gets 2 at 250 millicores.
-- **CPU time read inside a throttled sandbox is wrong.** At 250 millicores with 1 thread, the program reported 22 to 24 seconds of CPU time. The same run used 6.9 seconds on the host. Do not use `getrusage` or `/proc` inside an actor to measure CPU use. Read the cgroup on the node.
+- **Actor 自己看不到这个上限。** 在全部四种上限下，测试程序读到的 CPU 数量都是 2，而且它读不到宿主机的 cgroup 文件。如果某个运行时根据 CPU 核数去建线程池，它在 250 millicores 下照样会看到 2 颗 CPU。
+- **在被限流的沙箱内部读取到的 CPU 时间是错的。** 在 250 millicores 配 1 线程时，沙箱内部程序报告自己用了 22 到 24 秒 CPU 时间，但同一轮在宿主机上实际只使用了 6.9 秒。千万不要在 Actor 内部用 `getrusage` 或 `/proc` 来统计 CPU 用量，请直接读取节点上的 cgroup。
 
-The second fact explains an earlier reading of ours. A demo command reported 2.0 seconds of CPU time in 2.38 seconds under 500 millicores, which looked like no cap. That CPU time came from inside the sandbox, so it does not count. [A tool sandbox](#s-a-tool-sandbox) has that run and the correction.
+第二个事实也解释了我们早先的一次困惑：之前一条示例命令在 500 millicores 下用 2.38 秒就报告跑了 2.0 秒 CPU 时间，乍看好像没被限流。其实那个 CPU 时间是从沙箱内部读出来的，根本作不得数。[工具沙箱](#s-a-tool-sandbox)记录了那次运行与纠偏。
 
-We tested one actor at a time. Memory limits, and CPU limits with several busy actors on one worker, come in the next edition. One row is not explained. Four threads at 2000 millicores used 2.8 seconds of host CPU, and 1 thread used 4.6 to 5.1 seconds for the same work.
+这里我们每次只测了一个 Actor。内存限制以及多个繁忙 Actor 共用同一 Worker 时的 CPU 限制表现，留待下一版补充。表格中还有一行暂未完全解释：在 2000 millicores 下，4 线程跑同一份工作只花了 2.8 秒宿主机 CPU，而 1 线程花了 4.6 至 5.1 秒。
 
-A suspended actor books nothing. The command counts running actors only.
+已挂起的 Actor 不预订任何容量，命令只统计正在运行的 Actor。
 
-Two habits from `kubectl` do not carry over. The command has no `-A` flag, and it lists the workers of every namespace by default. It has four filters: `-n` for one Kubernetes namespace, `-l` for pool labels, `-a` for the workers that host actors of one atespace, and `--sandbox-class`.
+`kubectl` 的两个习惯在这里不适用：这条命令没有 `-A` 标志，它默认就会列出所有命名空间的 Worker；另外它提供四个过滤选项：`-n` 按 Kubernetes 命名空间过滤、`-l` 按资源池标签过滤、`-a` 按承载指定 atespace 中 Actor 的 Worker 过滤，以及 `--sandbox-class` 过滤。
 
-## A pool without limits reports the whole node
+## 没有设置 limits 的资源池会上报整台节点 {#s-workerpool-a-pool-without-limits-reports-the-whole-node}
 
-kagent v1.0.0 installs a pool named `kagent-default` with no `resources` at all. We listed its worker on a guest with 16 vCPUs and 31 GiB.
+kagent v1.0.0 安装了一个名为 `kagent-default` 的资源池，其中完全没有设置 `resources`。我们在拥有 16 vCPU、31 GiB 内存的客户机上查看了它的 Worker：
 
 ```listing
-title: the worker of a pool without limits
+title: 未设置 limits 的资源池对应的 Worker
 source: capture/lab/K-kagent/inventory/workers-end.txt
 lang: text
 ---
@@ -184,22 +184,22 @@ NAME                                   POOL             STATE                 AC
 6dfb9d1d-cce7-4e42-af53-799a4132fa5d   kagent-default   WORKER_STATE_ACTIVE   0/1000   0/16000           0/32797744Ki   kagent/kagent-default-679c58c6cb-pljdk   19m
 ```
 
-The worker claims all 16 CPUs and all the memory of the node. The Substrate documentation says that a worker without limits reports zero and has no bound. Our run disagrees: the worker read the size of the node and reported that. A user reported the same on a larger cluster {{issue #3479}}.
+这个 Worker 声称自己拥有整台节点全部 16 颗 CPU 和全部内存。Substrate 文档称未设置 limits 的 Worker 会上报零且无上限，但我们的实测结果恰恰相反——Worker 直接读取整台节点的规格并上报了出来。另一位用户在更大的集群上也报告了完全相同的现象 {{issue #3479}}。
 
-The result is a capacity that nothing backs. The pod has no limit, so Kubernetes reserves nothing for it. A second pool on the same node would claim the same 16 CPUs again. The control plane, the dataplane and Postgres run on that node too. [kagent 1.0 on Substrate](#s-kagent-on-substrate) shows what that worker did under load.
+结果就是出现了一笔没有任何实际预留作支撑的虚高容量。由于 Pod 没有设置 limit，Kubernetes 不会为它保留任何资源；如果同一节点上还有第二个资源池，它也会再次宣称拥有同样的 16 颗 CPU，而控制面、数据面和 Postgres 也都跑在这台节点上。[kagent 1.0 运行在 Substrate 上](#s-kagent-on-substrate)展示了这个 Worker 在高负载下的表现。
 
-Our position: always set `limits` on a pool, and set the memory request equal to the memory limit. Then the memory that the worker reports is memory that Kubernetes has reserved. Kubernetes reserves CPU only up to the CPU request. The example above requests 500 millicores and reports 2 CPUs. Set the CPU request equal to the limit when actors must get the CPU that they book. [Sizing a pool](#s-sizing-a-pool) turns that rule into numbers.
+我们的立场：务必为每个资源池设置 `limits`，并将内存 request 设为等于内存 limit，这样 Worker 上报的内存才是 Kubernetes 真正为你预留的内存。至于 CPU，Kubernetes 只按 CPU request 的数值做预留——上面的示例只请求了 500 millicores 却上报了 2 颗 CPU。如果希望 Actor 一定能拿到它预订的 CPU，请把 CPU request 也设为等于 limit。[规划资源池规模](#s-sizing-a-pool)会把这条原则转化为具体计算数字。
 
-One more fact matters before you give a pool to a team. A worker pod runs as root with `SYS_ADMIN` and `NET_ADMIN`, and its seccomp profile is unconfined {{run}}. The sandbox inside the pod isolates the actor. The pod does not isolate the worker from the node, so run pools on nodes that you trust.
+在把资源池交给业务团队之前，还有一点必须明白：Worker Pod 以 root 身份运行，带有 `SYS_ADMIN` 和 `NET_ADMIN` 能力，且其 seccomp 配置档为 unconfined {{run}}。Pod 内部的沙箱确实隔离了 Actor，但 Pod 本身并没有把 Worker 与宿主机节点隔离开——所以请只把资源池部署在你完全信任的节点上。
 
 ```takeaways
-- Use kubectl for WorkerPools and kubectl ate for workers, actors, and templates.
-- Put the selector label under metadata.labels of the pool, where templates match it.
-- Set CPU and memory limits on every pool, with the memory request equal to the limit.
-- Read each pair in kubectl ate get workers as booked, then capacity.
-- Treat cpuMillicores as a hard cap for each actor, and set thread counts in the template yourself.
-- Measure the CPU use of an actor from its cgroup on the node, never inside the sandbox.
-- Expect a pool rollout to wait up to 30 minutes for running actors.
+- 用 kubectl 管理 WorkerPool，用 kubectl ate 管理 Worker、Actor 和模板。
+- 把选择器标签写在资源池对象的 metadata.labels 下，模板匹配的是这里。
+- 为每个资源池设置 CPU 与内存 limits，并将内存 request 设为等于 limit。
+- 将 kubectl ate get workers 中每对数字理解为“已预订量 / 总容量”。
+- 把 cpuMillicores 当作每个 Actor 的硬上限，并在模板里自行配置合理的线程数。
+- 从节点上的 cgroup 统计 Actor 的 CPU 用量，切勿在沙箱内部读取。
+- 预期运行中资源池的滚动更新可能需要等待长达 30 分钟。
 ```
 
-Sources: capture/lab/summary/demos-x86.json, capture/lab/N-demos/tool-sandbox/tasks.tsv, capture/lab/summary/cpu-limit-x86.json, capture/lab/Q-network/n-cpu-limit/40-work.tsv, capture/lab/Q-network/n-cpu-limit/42-cgroup-after.txt, capture/lab/Q-network/n-cpu-limit/22-cgroup-250.txt, capture/lab/Q-network/n-cpu-limit/41-info-250.json, capture/lab/Q-network/n-cpu-limit/03-worker-pod-resources.json, capture/lab/Q-network/n-cpu-limit/10-burn.tsv, capture/lab/A-quickstart/60-state.log, capture/lab/C-resume-vs-size/pool.yaml, capture/lab/C-resume-vs-size/tmpl-0.yaml, capture/lab/I-capacity/02-workers-when-full.txt, capture/lab/I-capacity/03-actors-when-full.txt, capture/lab/I-capacity/14-workers-full.txt, capture/lab/K-kagent/inventory/workers-end.txt, capture/lab/K-kagent/inventory/workerpools.yaml, capture/lab/K-kagent/inventory/worker-pod-spec.json; api/infra/k8s/ate/v1/workerpool_types.go, cmd/atecontroller/internal/controllers/workerpool_apply.go, cmd/atecontroller/internal/workersync/syncer.go, cmd/ateworker-gvisor/main.go, cmd/ateworker-gvisor/memory.go, api/ateapi/v1/ateapi.proto (Worker, WorkerStatus, WorkerState), cmd/kubectl-ate/internal/cmd/worker.go at v1.0.0; docs/reference/api-guide.md at v1.0.0; issue https://github.com/agent-substrate/substrate/issues/3479.
+Sources: 见 capture/lab/summary/demos-x86.json、capture/lab/N-demos/tool-sandbox/tasks.tsv、capture/lab/summary/cpu-limit-x86.json、capture/lab/Q-network/n-cpu-limit/40-work.tsv、capture/lab/Q-network/n-cpu-limit/42-cgroup-after.txt、capture/lab/Q-network/n-cpu-limit/22-cgroup-250.txt、capture/lab/Q-network/n-cpu-limit/41-info-250.json、capture/lab/Q-network/n-cpu-limit/03-worker-pod-resources.json、capture/lab/Q-network/n-cpu-limit/10-burn.tsv、capture/lab/A-quickstart/60-state.log、capture/lab/C-resume-vs-size/pool.yaml、capture/lab/C-resume-vs-size/tmpl-0.yaml、capture/lab/I-capacity/02-workers-when-full.txt、capture/lab/I-capacity/03-actors-when-full.txt、capture/lab/I-capacity/14-workers-full.txt、capture/lab/K-kagent/inventory/workers-end.txt、capture/lab/K-kagent/inventory/workerpools.yaml、capture/lab/K-kagent/inventory/worker-pod-spec.json；v1.0.0 下的 api/infra/k8s/ate/v1/workerpool_types.go、cmd/atecontroller/internal/controllers/workerpool_apply.go、cmd/atecontroller/internal/workersync/syncer.go、cmd/ateworker-gvisor/main.go、cmd/ateworker-gvisor/memory.go、api/ateapi/v1/ateapi.proto（Worker、WorkerStatus、WorkerState）、cmd/kubectl-ate/internal/cmd/worker.go；v1.0.0 下的 docs/reference/api-guide.md；以及 issue https://github.com/agent-substrate/substrate/issues/3479。

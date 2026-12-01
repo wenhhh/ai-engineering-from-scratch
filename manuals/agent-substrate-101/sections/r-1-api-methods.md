@@ -1,119 +1,119 @@
-# API methods
+# API 方法
 
-> The Substrate API at v1.0.0 is two gRPC services with 50 methods, and four plugin services that a third party can implement.
+> Substrate v1.0.0 API 由两个包含 50 个方法的 gRPC 服务，以及四个可由第三方实现的插件服务组成。
 
-`ate-api-server` serves both services on one port, 443 in the Service named `api` in `ate-system`. The proto package is `substrate.ateapi.v1`, so the full name of a method is `/substrate.ateapi.v1.Control/GetActor`. The Go package is `go.ate.dev/substrate/api/ateapi/v1`. A client authenticates as [section 5.1](#s-client-authentication) describes, and each `Control` method is checked against the access policies of [section 5.2](#s-access-policies).
+`ate-api-server` 在 `ate-system` 命名空间下名为 `api` 的 Service 中通过同一个 443 端口提供这两项服务。Proto 包名为 `substrate.ateapi.v1`，因此方法的完整路径形如 `/substrate.ateapi.v1.Control/GetActor`。对应的 Go 包为 `go.ate.dev/substrate/api/ateapi/v1`。客户端按[第 5.1 节](#s-client-authentication)所述方式完成认证，而每个 `Control` 方法都会依据[第 5.2 节](#s-access-policies)中的访问策略进行鉴权。
 
-The tables give each method, what it does at v1.0.0, and the `kubectl ate` command that calls it. A dash means that the CLI has no command for it. Our runs called every actor method, the egress policy methods, and the create, get, and list methods for templates, atespaces, and workers. `UpdateActor` ran in the template move of [section 3.1](#s-actortemplate-and-the-golden-snapshot). Our runs also created, replaced, and deleted an atespace access policy and read the global one, in [section 5.2](#s-access-policies).
+下表列出了每个方法在 v1.0.0 中的作用以及对应的 `kubectl ate` 子命令，短横线表示 CLI 暂未提供对应命令。我们的实验调用了全部 Actor 方法、出站策略方法，以及模板、atespace 和 Worker 的创建、查询与列举方法。`UpdateActor` 在[第 3.1 节](#s-actortemplate-and-the-golden-snapshot)的模板迁移实验中运行过；在[第 5.2 节](#s-access-policies)中，我们也创建、替换并删除了 atespace 访问策略，并读取了全局访问策略。
 
-Our runs created three tags, started three actors from them, and deleted tags, in [section 3.4](#s-snapshot-fidelity-and-where-a-snapshot-lives). They did not change the scope of a tag.
+我们在[第 3.4 节](#s-snapshot-fidelity-and-where-a-snapshot-lives)创建了三个标签、据此启动了三个 Actor 并删除了标签，但未修改过标签的作用域（scope）。
 
-## Control: actors
+## Control：Actor 操作 {#s-ref-api-methods-control-actors}
 
-| Method | What it does | `kubectl ate` |
+| 方法 | 作用 | `kubectl ate` |
 |---|---|---|
-| `CreateActor` | Creates an actor from a template or a tag. The new actor is `ACTOR_STATE_SUSPENDED`. | `create actor` |
-| `GetActor` | Returns one actor with its state and snapshots. | `get actor <name>` |
-| `ListActors` | Lists actors in one atespace or in all. | `get actor` |
-| `UpdateActor` | Changes the template or the worker selector of an actor. Needs the `uid` and the `version`. | `update actor` |
-| `SuspendActor` | Checkpoints a running actor to a new snapshot. A suspended actor is returned unchanged. `options.mode` is asynchronous by default. | `suspend actor` |
-| `ResumeActor` | Resumes a suspended actor from its latest snapshot. A running actor is returned unchanged, with `resumed=false`. The router calls it for every request and relies on that reply. | `resume actor` |
-| `RevertActor` | Returns an actor to `ACTOR_STATE_SUSPENDED` at its durable snapshot. Accepts a crashed actor, a running actor, and a suspended actor with a node-local snapshot. Also accepts an actor already in `ACTOR_STATE_REVERTING`, for a retry. In our run that retry worked only after the node of the actor was back. A revert calls `atelet` on the node that the actor is assigned to. It continues without `atelet` only for a suspended actor whose latest snapshot is already durable {{code}}. | `revert actor` |
-| `DeleteActor` | Stops the workload, releases the worker, and removes the record. Accepts any state. | `delete actor` |
-| `MintActorJwt` | Issues a token that states the identity of an actor. Only the egress gateway is allowed to call it. | - |
+| `CreateActor` | 根据模板或标签创建 Actor，新建 Actor 初始处于 `ACTOR_STATE_SUSPENDED`。 | `create actor` |
+| `GetActor` | 返回单个 Actor 及其状态和快照列表。 | `get actor <name>` |
+| `ListActors` | 列举某个或全部 atespace 中的 Actor。 | `get actor` |
+| `UpdateActor` | 修改 Actor 绑定的模板或 Worker 选择器，需要提供 `uid` 与 `version`。 | `update actor` |
+| `SuspendActor` | 将运行中的 Actor 检查点保存为新快照。若 Actor 已挂起则原样返回。`options.mode` 默认为异步。 | `suspend actor` |
+| `ResumeActor` | 从最新快照恢复已挂起的 Actor。若 Actor 已在运行则原样返回且 `resumed=false`。路由器对每次请求都会调用它并依赖这一返回行为。 | `resume actor` |
+| `RevertActor` | 将 Actor 退回至其持久快照对应的 `ACTOR_STATE_SUSPENDED` 状态。接受崩溃中、运行中以及持有节点本地快照的已挂起 Actor，也接受已处于 `ACTOR_STATE_REVERTING` 的 Actor 以供重试。在我们的实验中，仅当 Actor 所在节点恢复在线后该重试才成功。回退操作会调用所分配节点上的 `atelet`；只有当已挂起 Actor 的最新快照本就已持久化时，才无需 `atelet` 即可直接完成 {{code}}。 | `revert actor` |
+| `DeleteActor` | 停止工作负载、释放 Worker 并移除记录，接受任何状态。 | `delete actor` |
+| `MintActorJwt` | 签发声明 Actor 身份的令牌，仅允许出站网关调用。 | - |
 
-## Control: egress policies
+## Control：出站策略操作 {#s-ref-api-methods-control-egress-policies}
 
-An egress policy is one object under one actor. [Section 6.2](#s-egresspolicy-and-default-deny) explains its rules.
+每个出站策略隶属于一个 Actor，[第 6.2 节](#s-egresspolicy-and-default-deny)解释了其规则语法。
 
-| Method | What it does | `kubectl ate` |
+| 方法 | 作用 | `kubectl ate` |
 |---|---|---|
-| `CreateActorEgressPolicy` | Creates the policy of an actor. | `create egress-policy <actor> -f` |
-| `GetActorEgressPolicy` | Returns the policy. | `get egress-policy <actor>` |
-| `UpdateActorEgressPolicy` | Replaces the policy. Needs `metadata.uid` and `metadata.version`. | `update egress-policy <actor> -f` |
-| `DeleteActorEgressPolicy` | Deletes the policy. The actor returns to default deny. | `delete egress-policy <actor>` |
+| `CreateActorEgressPolicy` | 为 Actor 创建出站策略。 | `create egress-policy <actor> -f` |
+| `GetActorEgressPolicy` | 返回指定 Actor 的出站策略。 | `get egress-policy <actor>` |
+| `UpdateActorEgressPolicy` | 替换出站策略，需要提供 `metadata.uid` 与 `metadata.version`。 | `update egress-policy <actor> -f` |
+| `DeleteActorEgressPolicy` | 删除出站策略，使 Actor 恢复默认拒绝状态。 | `delete egress-policy <actor>` |
 
-## Control: templates, tags, and atespaces
+## Control：模板、标签与 Atespace 操作 {#s-ref-api-methods-control-templates-tags-and-atespaces}
 
-| Method | What it does | `kubectl ate` |
+| 方法 | 作用 | `kubectl ate` |
 |---|---|---|
-| `CreateActorTemplate` | Creates a template. A reconciler then builds its golden snapshot. | `create actor-template -f` |
-| `GetActorTemplate` | Returns one template with the status of its golden snapshot. | `get actor-template <name>` |
-| `ListActorTemplates` | Lists templates. | `get actor-template` |
-| `DeleteActorTemplate` | Deletes a template, its golden actor, and its golden tag. | `delete actor-template` |
-| `CreateTag` | Gives a name to a copy of the durable snapshot of a suspended actor. Uploads the snapshot first if it is not uploaded. | `create tag --actor` |
-| `GetTag` | Returns one tag. | `get tag <name>` |
-| `ListTags` | Lists tags. | `get tag` |
-| `UpdateTag` | Changes the scope of a tag between `atespace` and `published`. | `update tag --scope` |
-| `DeleteTag` | Deletes a tag and its snapshot. Actors that still start from the tag cannot resume afterwards. It accepts the golden tag of a template, and `create actor` for that template then fails with `Tag not found`. | `delete tag` |
-| `CreateAtespace` | Creates an atespace. | `create atespace` |
-| `GetAtespace` | Returns one atespace. | `get atespace <name>` |
-| `ListAtespaces` | Lists atespaces. | `get atespace` |
-| `DeleteAtespace` | Deletes an empty atespace. Fails while an actor or a tag remains. | `delete atespace` |
+| `CreateActorTemplate` | 创建模板，随后由协调器为其构建黄金快照。 | `create actor-template -f` |
+| `GetActorTemplate` | 返回单个模板及其黄金快照状态。 | `get actor-template <name>` |
+| `ListActorTemplates` | 列举模板。 | `get actor-template` |
+| `DeleteActorTemplate` | 删除模板及其黄金 Actor 和黄金标签。 | `delete actor-template` |
+| `CreateTag` | 为已挂起 Actor 的持久快照复制一份并命名；若快照尚未上传则会先触发上传。 | `create tag --actor` |
+| `GetTag` | 返回单个标签。 | `get tag <name>` |
+| `ListTags` | 列举标签。 | `get tag` |
+| `UpdateTag` | 在 `atespace` 与 `published` 之间切换标签作用域。 | `update tag --scope` |
+| `DeleteTag` | 删除标签及其快照。此前从该标签启动的 Actor 此后将无法恢复。它也允许删除模板的黄金标签，随后针对该模板执行 `create actor` 会报错 `Tag not found`。 | `delete tag` |
+| `CreateAtespace` | 创建 atespace。 | `create atespace` |
+| `GetAtespace` | 返回单个 atespace。 | `get atespace <name>` |
+| `ListAtespaces` | 列举 atespace。 | `get atespace` |
+| `DeleteAtespace` | 删除空的 atespace；若其中仍存在 Actor 或标签则会失败。 | `delete atespace` |
 
-## Control: workers
+## Control：Worker 操作 {#s-ref-api-methods-control-workers}
 
-`ate-controller` and `atelet` call most of these. An operator reads workers and rarely writes them.
+下列方法中大多数由 `ate-controller` 和 `atelet` 调用，运维人员通常只读取 Worker 而不直接修改它们。
 
-| Method | What it does | `kubectl ate` |
+| 方法 | 作用 | `kubectl ate` |
 |---|---|---|
-| `ListWorkers` | Lists workers with capacity and reserved resources. | `get worker`, `top worker` |
-| `GetWorker` | Returns one worker. | `get worker <name>` |
-| `ListWorkerActorAssignments` | Lists the actors on one worker. | - |
-| `CreateWorker` | Registers a worker when its pod has an address. The worker starts as unavailable. | - |
-| `UpdateWorker` | Updates the pool state that the controller observed. | - |
-| `DeleteWorker` | Removes a worker record. | - |
-| `DrainWorker` | Marks a worker as terminating. The scheduler places no new actor on it. One-way. | - |
-| `MarkWorkerAvailable` | Moves an unavailable worker to active. | - |
-| `MarkWorkerUnavailable` | Moves an active worker to unavailable, for example while its pod is not ready. | - |
+| `ListWorkers` | 列举 Worker 及其容量与已预留资源。 | `get worker`, `top worker` |
+| `GetWorker` | 返回单个 Worker。 | `get worker <name>` |
+| `ListWorkerActorAssignments` | 列举某个 Worker 上承载的所有 Actor。 | - |
+| `CreateWorker` | 当 Worker Pod 获得 IP 地址时进行注册，初始状态为不可用。 | - |
+| `UpdateWorker` | 更新控制器观测到的池状态。 | - |
+| `DeleteWorker` | 移除 Worker 记录。 | - |
+| `DrainWorker` | 将 Worker 标记为正在排空（draining），调度器不再向其放置新 Actor，该操作不可逆。 | - |
+| `MarkWorkerAvailable` | 将不可用 Worker 切换为活跃状态。 | - |
+| `MarkWorkerUnavailable` | 将活跃 Worker 切换为不可用（例如其 Pod 尚未就绪时）。 | - |
 
-## Control: access policies
+## Control：访问策略操作 {#s-ref-api-methods-control-access-policies}
 
-| Method | What it does | `kubectl ate` |
+| 方法 | 作用 | `kubectl ate` |
 |---|---|---|
-| `GetGlobalAccessPolicy` | Returns the one policy for the whole install. | `get access-policy --global` |
-| `CreateGlobalAccessPolicy` | Creates it. The owners named at install can always do this. | `create access-policy --global -f` |
-| `UpdateGlobalAccessPolicy` | Replaces it. Empty bindings remove every grant except those of the install owners. | `update access-policy --global -f` |
-| `GetAtespaceAccessPolicy` | Returns the policy of one atespace. | `get access-policy -a` |
-| `CreateAtespaceAccessPolicy` | Creates it. | `create access-policy -a -f` |
-| `UpdateAtespaceAccessPolicy` | Replaces it. | `update access-policy -a -f` |
-| `DeleteAtespaceAccessPolicy` | Deletes it. | `delete access-policy -a` |
+| `GetGlobalAccessPolicy` | 返回整个安装实例唯一的全局访问策略。 | `get access-policy --global` |
+| `CreateGlobalAccessPolicy` | 创建全局访问策略，安装时指定的引导所有者始终有权执行此操作。 | `create access-policy --global -f` |
+| `UpdateGlobalAccessPolicy` | 替换全局访问策略。空绑定会移除除安装引导所有者之外的所有授权。 | `update access-policy --global -f` |
+| `GetAtespaceAccessPolicy` | 返回单个 atespace 的访问策略。 | `get access-policy -a` |
+| `CreateAtespaceAccessPolicy` | 创建 atespace 访问策略。 | `create access-policy -a -f` |
+| `UpdateAtespaceAccessPolicy` | 替换 atespace 访问策略。 | `update access-policy -a -f` |
+| `DeleteAtespaceAccessPolicy` | 删除 atespace 访问策略。 | `delete access-policy -a` |
 
-The global policy has no delete method.
+全局访问策略没有删除方法。
 
-## WorkerService: for atelet only
+## WorkerService：仅供 atelet 调用 {#s-ref-api-methods-workerservice-for-atelet-only}
 
-`atelet` on each node calls these eight methods. A client of yours never does. They explain log lines and states that you see.
+每个节点上的 `atelet` 会调用以下八个方法，你的客户端程序绝不会调用它们，但它们有助于理解日志和状态变化。
 
-| Method | What it does |
+| 方法 | 作用 |
 |---|---|
-| `AcquireWorkerEpoch` | Gives a worker process a new epoch number when it starts. |
-| `RegisterWorker` | Records that the worker process runs under that epoch. Actors from an older epoch become crashed. |
-| `SetWorkerSandboxRuntimes` | Reports which sandbox classes and versions the worker can run and restore. |
-| `MintWorkerActorCertificate` | Issues a certificate for a worker that acts for one actor. Its SPIFFE path starts with `worker-for-actor`, so it is not an identity of the actor itself. |
-| `MintWorkerActorJwt` | Issues a token for a worker that acts for one actor. Its subject is `worker-for-actor/<atespace>/<name>`, and it speaks for the worker. |
-| `RequestActorSuspend` | Asks the control plane to suspend an actor on behalf of the worker. `atelet` forwards the call from a worker-side library, and no binary at v1.0.0 imports that library. So nothing triggers it. |
-| `ReportActorSnapshotState` | Reports that a pending snapshot reached the bucket, or that the actor left the node. |
-| `ReportActorCrashed` | Reports that a sandbox died. The actor moves from running to crashed. |
+| `AcquireWorkerEpoch` | 在 Worker 进程启动时为其分配新的纪元编号（epoch）。 |
+| `RegisterWorker` | 记录 Worker 进程正以该纪元运行，旧纪元的 Actor 均转为崩溃状态。 |
+| `SetWorkerSandboxRuntimes` | 上报该 Worker 能够运行与恢复哪些沙箱类及版本。 |
+| `MintWorkerActorCertificate` | 为代表特定 Actor 执行操作的 Worker 签发证书。其 SPIFFE 路径以 `worker-for-actor` 开头，并非 Actor 自身的身份。 |
+| `MintWorkerActorJwt` | 为代表特定 Actor 执行操作的 Worker 签发令牌。其 subject 为 `worker-for-actor/<atespace>/<name>`，代表的是 Worker。 |
+| `RequestActorSuspend` | 代表 Worker 请求控制面挂起某个 Actor。`atelet` 会转发来自 Worker 侧客户端库的调用，但 v1.0.0 中没有任何二进制文件导入该库，因此不会有组件主动触发它。 |
+| `ReportActorSnapshotState` | 上报待处理快照已上传至存储桶，或报告该 Actor 已离开节点。 |
+| `ReportActorCrashed` | 上报沙箱已死亡，使 Actor 从运行中转为崩溃状态。 |
 
-## Plugin services
+## 插件服务 {#s-ref-api-methods-plugin-services}
 
-Substrate calls these services over gRPC. The repository includes one implementation of each, and another party can supply its own.
+Substrate 通过 gRPC 调用这些插件服务。代码仓库中为每项服务提供了一套默认实现，第三方也可自行提供实现。
 
-| Service | Methods | Who calls it | Purpose |
+| 服务 | 方法 | 调用方 | 用途 |
 |---|---|---|---|
-| `NodeProvider` | `FetchSnapshot`, `UploadSnapshot` | `atelet` | moves snapshot files between a node and the bucket |
-| `ControlProvider` | `CleanupSnapshot`, `CopySnapshot` | `ate-api-server` | deletes a snapshot, and copies one for a tag |
-| `AssetProvider` | `FetchAsset` | `atelet` | downloads sandbox runtime files |
-| `CredentialProvider` | `FetchSecret` | the egress gateway | returns the secret that replaces a header, as [section 6.5](#s-credential-injection) shows |
+| `NodeProvider` | `FetchSnapshot`, `UploadSnapshot` | `atelet` | 在节点与存储桶之间传输快照文件 |
+| `ControlProvider` | `CleanupSnapshot`, `CopySnapshot` | `ate-api-server` | 删除快照，或为标签复制快照 |
+| `AssetProvider` | `FetchAsset` | `atelet` | 下载沙箱运行时文件 |
+| `CredentialProvider` | `FetchSecret` | 出站网关 | 返回用于替换请求头的密钥，如[第 6.5 节](#s-credential-injection)所示 |
 
-## Conventions that every method shares
+## 所有方法遵循的通用约定 {#s-ref-api-methods-conventions-that-every-method-shares}
 
-- **Names:** an object is addressed by an atespace and a name. Workers and atespaces have a name only.
-- **Preconditions:** each object has `metadata.uid` and `metadata.version`. An update or a guarded delete that names an old version fails with `ABORTED`.
-- **Wrong state:** a lifecycle call from a state that it does not accept fails with `FAILED_PRECONDITION`. A resume of a crashed actor is the case that we recorded.
-- **Lists:** list methods take `page_size` and `page_token`.
-- **Deadline:** the server ends any call after 10 minutes.
-- **Preview fields:** a field behind a preview feature is rejected unless the server enables it and the client sends the header `Ate-Preview-Allowed: true`.
+- **命名：** 多数对象通过 atespace 与名称联合寻址；Worker 与 atespace 本身只有名称。
+- **前置条件：** 每个对象都带有 `metadata.uid` 和 `metadata.version`。使用旧版本号执行更新或带条件删除时会以 `ABORTED` 失败。
+- **状态不匹配：** 在不支持当前状态的生命周期阶段发起调用会以 `FAILED_PRECONDITION` 失败；我们实测记录过恢复已崩溃 Actor 时的该类报错。
+- **列表分页：** 列举方法均接收 `page_size` 与 `page_token` 参数。
+- **超时限制：** 服务端会在 10 分钟后终止任何未完成的调用。
+- **预览字段：** 属于预览特性的字段会被拒绝，除非服务端开启该特性且客户端携带 `Ate-Preview-Allowed: true` 请求头。
 
-Sources: capture/lab/P-node-loss/86-tags.txt, capture/lab/P-node-loss/74-second-revert.tsv, capture/lab/P-node-loss/96-golden-tag-deleted.txt, api/ateapi/v1/ateapi.proto (services Control and WorkerService, and the request messages), api/objectstore/v1/objectstore.proto, api/credprovider/v1/credprovider.proto, cmd/ateapi/main.go (the port and the deadline), cmd/kubectl-ate/internal/cmd/ (the command for each method) and docs/dev/preview-gates.md at v1.0.0; capture/lab/B-lifecycle/20-trace-ops.tsv, capture/lab/F-egress/envoy/20-results.txt, capture/lab/A-quickstart/60-state.log, capture/lab/K-kagent/session1/ (the methods that our runs called).
+Sources: capture/lab/P-node-loss/86-tags.txt, capture/lab/P-node-loss/74-second-revert.tsv, capture/lab/P-node-loss/96-golden-tag-deleted.txt, v1.0.0 标签处的 api/ateapi/v1/ateapi.proto（Control 与 WorkerService 服务及请求消息）、api/objectstore/v1/objectstore.proto、api/credprovider/v1/credprovider.proto、cmd/ateapi/main.go（端口与超时限制）、cmd/kubectl-ate/internal/cmd/（各方法对应命令）与 docs/dev/preview-gates.md；capture/lab/B-lifecycle/20-trace-ops.tsv、capture/lab/F-egress/envoy/20-results.txt、capture/lab/A-quickstart/60-state.log、capture/lab/K-kagent/session1/（实测调用过的方法）。

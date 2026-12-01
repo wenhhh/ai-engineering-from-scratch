@@ -1,191 +1,191 @@
-# Sizing a pool
+# 规划资源池规模
 
-> The limits that you declare decide how many actors run at one time, and disk decides how many suspended actors you can keep.
+> 你声明的资源上限决定了同一时刻能运行多少个 Actor，而磁盘空间决定了你能保留多少个已挂起的 Actor。
 
-Someone asks how many agents your cluster can hold. The question has two answers, and they differ by orders of magnitude. One answer is the number of actors that run at the same moment. The other is the number of actors that exist and wait in a suspended state.
+有人问你集群一共能承载多少个智能体。这个问题有两个截然不同的答案，彼此相差几个数量级：一个是同一瞬间正在运行的 Actor 数量，另一个是已经存在、正处于挂起等待状态的 Actor 数量。
 
-When you finish this section, you can compute both numbers for a pool and choose the limits of a worker. You can also name the resource that runs out first.
+学完本节后，你可以为资源池算出这两个数字、确定 Worker 的资源上限，并说出哪种资源会最先耗尽。
 
-## Running actors: the arithmetic of declared limits
+## 运行中的 Actor：按声明上限做算术 {#s-sizing-a-pool-running-actors-the-arithmetic-of-declared-limits}
 
-A worker reports a capacity, and each running actor books a part of it. [WorkerPool](#s-workerpool) showed where the capacity comes from. The booking is the limit that the ActorTemplate declares, plus a memory overhead that the sandbox runtime reports {{code}}. The scheduler never looks at what an actor uses.
+Worker 会上报自己的可用容量，而每个运行中的 Actor 都会从中预订一部分——[WorkerPool](#s-workerpool) 已经展示过容量的来源。预订量等于 ActorTemplate 声明的上限，再加上沙箱运行时上报的一笔内存额外开销 {{code}}。调度器从不看 Actor 实际消耗了多少资源。
 
-The number of actors that one worker runs is the smallest of three values:
+单个 Worker 能同时运行的 Actor 数量取决于以下三者中的最小值：
 
-- the CPU limit of the worker, divided by the CPU limit of the actor
-- the memory limit of the worker less 64 MiB, divided by the memory booking of the actor
-- 1,000, the default of `--max-actors`
+- Worker 的 CPU limit 除以 Actor 的 CPU limit
+- Worker 的内存 limit 减去 64 MiB，再除以 Actor 的内存预订量
+- 1,000，即 `--max-actors` 的默认值
 
 ```figure
 id: fig-4-5
 kind: comparison
-title: running actors per worker follow the CPU that the worker reports
-claim: Two workers with a 2 CPU limit ran four one-CPU actors, and one worker with no limits ran sixteen on a node with 16 vCPUs.
-caption: Each green square is a running actor that declares 1 CPU. The rose square is an actor that found no room. The amber squares are turns that waited. The two columns are two different test machines. From capture/lab/I-capacity/02-workers-when-full.txt and capture/lab/K-kagent/parallel/workers-during.txt.
+title: 每个 Worker 上运行的 Actor 数量取决于 Worker 上报的 CPU 容量
+claim: 两个带有 2 CPU limit 的 Worker 共运行了 4 个单核 Actor，而一个未设 limits 的 Worker 在 16 vCPU 节点上同时运行了 16 个。
+caption: 每个绿色方块代表一个声明了 1 CPU 的运行中 Actor，玫瑰红方块代表未找到空位的 Actor，琥珀色方块代表排队等待的交互轮次。两列对应两台不同的测试机器。数据来自 capture/lab/I-capacity/02-workers-when-full.txt 与 capture/lab/K-kagent/parallel/workers-during.txt。
 ```
 
-**We measured** the left column on the x86 server guest (24 vCPU, 47 GB, nested KVM). The pool had two workers with a limit of 2 CPUs and 3 GiB. Each actor declared 1 CPU and 256 MiB. Four actors ran, two on each worker. Eight requests that needed a fifth running actor all returned 503. CPU was the limit: each worker had booked 512Mi of 3008Mi.
+**我们实测**过左侧一列，环境为 x86 服务器客户机（24 vCPU、47 GB、嵌套 KVM）。资源池有 2 个 Worker，每个 limit 为 2 CPU、3 GiB；每个 Actor 声明 1 CPU、256 MiB。结果共运行了 4 个 Actor，每个 Worker 各 2 个；需要启动第 5 个运行中 Actor 的 8 次请求全部返回了 503。卡住容量的是 CPU：每个 Worker 的 3008Mi 内存中其实只预订了 512Mi。
 
-**We measured** the right column on a second x86 server guest (16 vCPU, 31 GB), in the kagent run. The kagent pool sets no limits, and each actor declares 1 CPU and 1 GiB. We started 24 turns at the same time, one run. The worker reached 16 running actors and 16000 of 16000 millicores, and the other 8 turns waited. All 24 turns completed, in 4.3 to 7.8 seconds. With 8 turns at the same time, all 8 completed in 2.5 to 3.6 seconds.
+**我们实测**过右侧一列，环境为第二台 x86 服务器客户机（16 vCPU、31 GB）上的 kagent 实验。kagent 资源池未设任何 limits，而每个 Actor 声明 1 CPU 和 1 GiB。我们同时发起了 24 轮交互（单次运行）：Worker 达到了 16 个运行中 Actor、占满 16000 / 16000 millicores，其余 8 轮进入等待，最终全部 24 轮在 4.3 至 7.8 秒内完成；而当同时发起 8 轮时，全部 8 轮在 2.5 至 3.6 秒内完成。
 
-[The parallel turns chart in section 7.1](#fig-7-1c) shows the time of each turn in both runs.
+[第 7.1 节中的并行轮次图](#fig-7-1c)展示了这两次运行中每一轮的耗时。
 
-The second result looks like free capacity, and it is the opposite. That worker promised every CPU of the node to actors, and the control plane runs on the same node. Set limits, as [WorkerPool](#s-workerpool) explains.
+右边这个结果看似“白赚了免费容量”，实则恰恰相反：那个 Worker 把整台节点的所有 CPU 都许诺给了 Actor，而控制面也跑在同一台节点上。如[WorkerPool](#s-workerpool)所述，务必设置 limits。
 
-The CPU value of a template is a booking for placement, and the worker also writes it into the sandbox as a CPU quota {{code}}. That quota is a hard cap.
+模板的 CPU 数值不仅用于调度记账，Worker 还会把它作为 CPU 配额写入沙箱 {{code}}，而这道配额是硬上限。
 
-**We measured** a fixed amount of work under four limits on a second x86 server guest (16 vCPU, 23 GB). Each of eight rows had three runs. The actor used 0.25, 0.50, and 1.01 host cores at 250, 500, and 1000 millicores, with one thread or with four. At 2000 millicores, one thread used 1.12 cores and four threads used 1.96 to 2.01. The work took 27.1 to 27.6 seconds at 250 millicores and 4.9 to 5.4 seconds at 1000.
+**我们实测**过第二台 x86 服务器客户机（16 vCPU、23 GB）上四种限制下的固定计算任务，八行配置各跑 3 次。无论是 1 线程还是 4 线程，在 250、500 和 1000 millicores 下 Actor 分别消耗了 0.25、0.50 和 1.01 颗宿主机核心；在 2000 millicores 下，1 线程使用了 1.12 颗核，4 线程使用了 1.96 至 2.01 颗核。在 250 millicores 下任务耗时 27.1 至 27.6 秒，而在 1000 millicores 下耗时 4.9 至 5.4 秒。
 
-[WorkerPool](#s-workerpool) has the table and the chart.
+[WorkerPool](#s-workerpool) 给出了完整的表格与图表。
 
-So a low value packs more actors on a worker, and each of them is that much slower when it is busy. Size the value from the CPU that one turn needs, not from the average. The actor still sees 2 CPUs at every limit, so set thread counts in the template yourself. Several busy actors on one worker at the same time are a run for the next edition.
+因此，虽然把单个 Actor 的 CPU 上限调小能在 Worker 上塞进更多 Actor，但每个 Actor 真正干活时也会相应变慢。请按单轮计算实际需要的 CPU 来设定该值，而不是按平均值；并且由于 Actor 在任意上限下都会看到 2 颗 CPU，请自行在模板中配置合适的线程数。多个繁忙 Actor 同时共享一个 Worker 的实测留待下一版补充。
 
-A burst of resumes inside the capacity of the pool is cheap.
+在资源池容量范围之内的突发恢复成本很低。
 
-**We measured** 16 resumes at the same instant on the x86 server guest (24 vCPU, 47 GB, nested KVM), 80 requests in five rounds. The median was 0.37 seconds, against 0.23 seconds for one resume alone, and all 80 returned 200. [Request parking](#s-request-parking) has the chart.
+**我们实测**过 x86 服务器客户机（24 vCPU、47 GB、嵌套 KVM）上同时发起 16 个恢复的情况（5 轮共 80 次请求）：中位数耗时 0.37 秒，对比单个独立恢复的 0.23 秒，全部 80 次请求均返回 200。图表见[请求停泊](#s-request-parking)。
 
-A dead actor counts as a running one. An actor whose process has exited stays `ACTOR_STATE_RUNNING`, and it keeps its booking. Two such actors each held 1,000 millicores of a worker for the 20 minutes of our watch. A burst of 32 resumes then found 14 free places in a pool of 16. [CRASHED and RevertActor](#s-crashed-and-revertactor) shows how to find and free them.
+已经死亡的 Actor 依然算作运行中。进程退出的 Actor 会一直停留在 `ACTOR_STATE_RUNNING` 并继续占着资源预订：两个这样的 Actor 在我们 20 分钟的观察期间各自占用了 Worker 的 1,000 millicores，导致随后针对容量为 16 的资源池发起 32 并发恢复时只剩 14 个空位。如何发现并释放它们见[CRASHED 与 RevertActor](#s-crashed-and-revertactor)。
 
-Two reports by other people help you choose the CPU limit of an actor. We did not repeat either.
+另有两份他人提交的实测报告有助于你确定 Actor 的 CPU 上限，我们未复测其中任何一项：
 
-A contributor measured real CPU use on workers that were fully booked, in issue 3441 {{issue #3441}}. Seven actors with 1 CPU each used between 0.55 and 0.8 cores together, at the median. A generous limit therefore costs you most of a worker, because Substrate at v1.0.0 has no overcommit.
+一位贡献者在 issue 3441 中测量了已被完全订满的 Worker 上的真实 CPU 使用量 {{issue #3441}}：7 个各声明 1 CPU 的 Actor 合计的中位数 CPU 占用仅在 0.55 到 0.8 颗核之间。由于 Substrate v1.0.0 不支持超卖（overcommit），把上限设得过于宽裕会白白浪费掉 Worker 的大部分算力。
 
-A user measured resume time against the CPU limit of the actor on a release candidate of v1.0.0, in issue 3431 {{issue #3431}}. The median was 0.46 seconds at 50 millicores, 0.23 seconds at 100, and about 0.15 seconds from 250 up. A limit below 250 millicores saves capacity and costs resume time.
+另一位用户在 issue 3431 中于 v1.0.0 候选版上测量了恢复耗时与 Actor CPU 上限的关系 {{issue #3431}}：50 millicores 时中位数为 0.46 秒，100 millicores 时为 0.23 秒，250 millicores 及以上约稳定在 0.15 秒。将上限压到 250 millicores 以下虽然省了容量，却会拖慢恢复时间。
 
-## Suspended actors: disk, in three places
+## 已挂起的 Actor：三个位置上的磁盘占用 {#s-sizing-a-pool-suspended-actors-disk-in-three-places}
 
-A suspended actor books nothing on a worker. You can keep far more suspended actors than running ones. Each of them costs disk.
+已挂起的 Actor 不在 Worker 上预订任何容量，因此你能保留的挂起 Actor 数量远超运行中 Actor——每个挂起 Actor 消耗的是磁盘空间。
 
-[The footprint chart in section 3.4](#fig-3-4c) shows these sizes as bars.
+[第 3.4 节中的占用柱状图](#fig-3-4c)以柱形图形式展示了这些体积。
 
-**We measured** disk use on the x86 server guest (24 vCPU, 47 GB, nested KVM) with 25 suspended actors, one sample. The actors held 8,750 MiB of memory in total. The node held 8,801 MiB of snapshots and the object store held 10,824 MiB. After we deleted the actors, the node held 1 MiB of snapshots and the object store held 2,064 MiB. A cache of 1,765 MiB stayed on the node in both samples.
+**我们实测**过 x86 服务器客户机（24 vCPU、47 GB、嵌套 KVM）上 25 个已挂起 Actor 的磁盘占用（单次采样）。这些 Actor 合计持有 8,750 MiB 内存；节点上存放了 8,801 MiB 快照，对象存储中存放了 10,824 MiB。将它们全部删除后，节点上残留 1 MiB 快照，对象存储中保留 2,064 MiB，而节点上始终留有一份 1,765 MiB 的缓存。
 
-Three rules come out of those numbers:
+从这些数字可以得出三条规律：
 
-- **A memory snapshot is as large as the memory that holds data.** An actor with 200 MiB of random bytes made a snapshot of 201.9 MiB. Random bytes are the worst case. The same actor with 200 MiB of zero bytes made a snapshot of 4.0 MiB, and with half of each, 103.8 MiB. On the microVM class the snapshot also holds the guest, and it was 59 to 70 MiB larger, as [sandbox classes](#s-sandbox-classes) shows.
-- **You pay two times for 30 minutes.** With the default timers, the node keeps its copy for 30 minutes after the suspend. The object store has a second copy after 5 minutes. [Snapshot fidelity, and where a snapshot lives](#s-snapshot-fidelity-and-where-a-snapshot-lives) has the timeline.
-- **Golden snapshots stay.** The 2,064 MiB that remained belong to the five templates. Deleting actors does not free that space.
+- **内存快照大小等于持有数据的内存大小。** 持有 200 MiB 随机字节的 Actor 生成了 201.9 MiB 快照（随机字节是最坏情况）；同样持有 200 MiB 但全为零字节时快照只有 4.0 MiB，半零半随机时为 103.8 MiB。在 microVM 类下快照还包含整台客户机，会再大出 59 至 70 MiB，见[沙箱类](#s-sandbox-classes)。
+- **在 30 分钟内需要付双份空间。** 按默认定时器，挂起后节点会保留本地副本 30 分钟，而 5 分钟后对象存储就会生成第二份副本，时间线见[快照保真度与快照的存放位置](#s-snapshot-fidelity-and-where-a-snapshot-lives)。
+- **黄金快照会一直保留。** 删掉所有 Actor 后剩下的 2,064 MiB 属于那五个模板——删除 Actor 并不会释放模板的空间。
 
-The disk that one node needs for snapshots is therefore the number of suspends in 30 minutes, times the snapshot size. A node that suspends 200 actors of 200 MiB each half hour needs 40 GiB for snapshots alone. The snapshot directory is a path on the node, and Kubernetes charges it to no pod.
+因此，单台节点所需的快照磁盘空间，等于 30 分钟内发生的挂起次数乘以单次快照大小。如果一台节点每半小时挂起 200 个各占 200 MiB 的 Actor，仅快照就需要 40 GiB。快照目录是节点宿主机上的路径，Kubernetes 不会把它计入任何 Pod 的磁盘限额。
 
-On a pool that spans nodes, size each node by itself. A suspended actor resumes only on the node of its last suspend, for 30 minutes with the default timers. In our runs on two worker nodes, no actor moved off a node that stopped. When the node returned, Kubernetes left the new worker pods on the other node. [Placement](#s-placement) has those runs.
+在跨越多个节点的资源池中，必须按每台节点独立核算空间：按默认定时器，已挂起的 Actor 在 30 分钟内只会恢复到它上一次挂起所在的节点。在我们的双 Worker 节点实验中，没有一个 Actor 会从停机节点自动迁走；当节点恢复上线后，Kubernetes 也把新建的 Worker Pod 留在了另一台节点上，详见[调度与放置](#s-placement)。
 
-## Many resumes at one time
+## 同一时刻的大量恢复 {#s-sizing-a-pool-many-resumes-at-one-time}
 
-A pool with free workers still has a limit on how fast it starts actors. We sent bursts of resumes to one node and timed each request. [Figure 4.5b](#fig-4-5b) shows every request of two runs.
+哪怕资源池里有大把空闲 Worker，单节点同时启动 Actor 的速率也有天花板。我们向单台节点发送了不同规模的突发恢复并记录了每个请求的耗时，[图 4.5b](#fig-4-5b) 展示了两轮实验的每一次请求。
 
 ```figure
 id: fig-4-5b
 kind: chart
-title: resumes at one time on one node
-claim: One node finished 32 to 39 resumes each second from 50 to 300 at one time, so the wait grew with the size of the burst.
-caption: In the left panel each line is one burst, with its requests in order from the first answer to the last. A line passes through 31 of them. The sizes on its horizontal axis are not to scale. The right panel has the rate of each burst against the burst size. The dashed line is the 0.5 s that the project site states. Four requests of the second run got no answer in 90 s and are not drawn. From capture/lab/summary/scale-x86.json and capture/lab/summary/bursts-one-node-x86.json.
+title: 单节点上同一时刻的并发恢复表现
+claim: 从 50 到 300 并发恢复，单台节点每秒完成 32 至 39 次恢复，因此等待时间随突发规模线性增长。
+caption: 左图中每条折线代表一次突发测试，请求按从最先响应到最后响应的顺序排列（每条折线抽样 31 个点，横轴规模非等比例）。右图展示各次突发的恢复速率与突发规模的关系，虚线为项目官网宣称的 0.5 秒基线。第二轮实验中有 4 个请求在 90 秒内未返回，未绘制在图中。数据来自 capture/lab/summary/scale-x86.json 与 capture/lab/summary/bursts-one-node-x86.json。
 ```
 
-**We measured** the first run on the x86 server guest (24 vCPU, 47 GB, nested KVM). It had one kind node and a pool of 200 gVisor workers. The actor was a Python counter with a 128 MiB limit, and each actor had its own snapshot on the node. One client process in a pod sent each burst to the router, over one or two HTTP/2 connections. Each burst size ran three times, and all 933 requests returned 200.
+**我们实测**过 x86 服务器客户机（24 vCPU、47 GB、嵌套 KVM）上的第一轮实验：单节点 kind 集群，200 个 gVisor Worker 的资源池，Actor 为限额 128 MiB 的 Python 计数器，且每个 Actor 在节点上都有自己的本地快照。测试由 Pod 内的单个客户端进程通过 1 到 2 条 HTTP/2 连接向路由器发送突发流量，每种并发规模运行三轮，全部 933 个请求均返回 200：
 
-| Resumes at one time | Median of each burst | Slowest request | Resumes each second |
+| 瞬时并发恢复数 | 每轮突发中位数 | 最慢请求 | 每秒完成恢复数 |
 |---|---|---|---|
-| 1, 30 times in a row | 0.36 s (0.33 to 0.40) | 0.40 s | not a burst |
-| 10 | 0.38 to 0.40 s | 0.43 s | 23 to 24 |
-| 50 | 1.16 to 1.34 s | 1.38 s | 36 to 38 |
-| 100 | 2.21 to 2.26 s | 2.73 s | 36 to 39 |
-| 150 | 3.16 to 3.42 s | 4.14 s | 36 to 38 |
+| 1（连续 30 次） | 0.36 s（0.33 至 0.40） | 0.40 s | 非突发 |
+| 10 | 0.38 至 0.40 s | 0.43 s | 23 至 24 |
+| 50 | 1.16 至 1.34 s | 1.38 s | 36 至 38 |
+| 100 | 2.21 至 2.26 s | 2.73 s | 36 至 39 |
+| 150 | 3.16 至 3.42 s | 4.14 s | 36 至 38 |
 
-The rate stops rising at about 37 resumes each second. From there a larger burst only waits longer, and twice the burst took twice the time. A first start from the golden snapshot ran at the same rate: 34 to 38 each second for 150 new actors, in three waves.
+恢复速率在大约每秒 37 次后就不再上升。超过这个阈值，更大的突发只会让队尾等得更久——规模翻倍，耗时也翻倍。从黄金快照首次启动新 Actor 的速率也一样：分三波启动 150 个新 Actor 时，速率为每秒 34 至 38 个。
 
-**We measured** a second run on the same guest, on a new kind node with a limit of 700 pods. The pool grew from 50 to 300 workers in steps of 50, and each step was ready in 17 to 21 s. At every step the Kubernetes API answered `/readyz` in a median of 105 to 108 ms, so 300 workers did not slow it. The actor was the same counter, and each request opened its own connection. A single resume took a median of 0.35 s, in 20 resumes.
+**我们实测**过同一台客户机上的第二轮实验，换用了配置 700 Pod 上限的新 kind 节点。资源池从 50 个 Worker 以每次 50 个的步长扩到 300 个，每步都在 17 至 21 秒内就绪；每一步之后 Kubernetes API 响应 `/readyz` 的中位数都稳定在 105 至 108 ms，说明 300 个 Worker 并没有拖慢它。Actor 仍为同一计数器，每个请求各自建立独立连接。在 20 次单次恢复中，中位数耗时为 0.35 秒：
 
-| Resumes at one time | Bursts | Median of each burst | 95th percentile | Resumes each second |
+| 瞬时并发恢复数 | 突发轮次 | 每轮突发中位数 | 95 分位耗时 | 每秒完成恢复数 |
 |---|---|---|---|---|
-| 150 | 3 | 3.15 to 3.55 s | 3.83 to 4.09 s | 35 to 39 |
-| 200 | 2 | 4.33 and 4.55 s | 5.42 and 5.61 s | 35 and 36 |
-| 300 | 2 | 7.29 and 7.42 s | 9.10 and 9.17 s | 32 and 32 |
+| 150 | 3 | 3.15 至 3.55 s | 3.83 至 4.09 s | 35 至 39 |
+| 200 | 2 | 4.33 与 4.55 s | 5.42 与 5.61 s | 35 与 36 |
+| 300 | 2 | 7.29 与 7.42 s | 9.10 与 9.17 s | 32 与 32 |
 
-1,448 of 1,450 requests in these bursts returned 200. The other two got no answer in 90 s, and the rate counts the answered requests up to the slowest answer. A first start of 300 new actors, 150 at a time, ran at 30 and 34 each second. So the rate held at 32 to 39 from 50 to 300 at one time, and fell a little at 300.
+在这些突发测试中，1,450 个请求有 1,448 个返回了 200，另外 2 个在 90 秒内未返回；速率按直到最慢成功响应为止完成的数量计算。分两批每批 150 个首次启动 300 个新 Actor 的速率为每秒 30 和 34 个。也就是说，从 50 到 300 并发，恢复速率稳定在每秒 32 至 39 次，在 300 并发时略有下降。
 
-## What sets that rate
+## 是什么卡住了这个速率 {#s-sizing-a-pool-what-sets-that-rate}
 
-[Figure 4.5c](#fig-4-5c) shows the restore inside the worker, the step of a resume that took the most time.
+[图 4.5c](#fig-4-5c) 展示了 Worker 内部的恢复阶段——整个恢复流程中最耗时的环节。
 
 ```figure
 id: fig-4-5c
 kind: chart
-title: the worker restore of each actor, alone and inside a burst
-claim: Inside a burst about 100 restores ran at once, and each one took about ten times as long as a restore alone.
-caption: The first column has 20 restores sent one at a time, one dot each. Each other column is one burst of 134 to 150 resumes, as a box of its restore times. The number over a box is the median count of restores in progress at one moment. The bursts of 200 and 300 are not in the log. From capture/lab/summary/restore-limit-x86.json.
+title: 单个 Actor 在 Worker 内部的恢复耗时：单独执行与突发并发对比
+claim: 突发期间大约有 100 个恢复同时在运行，而每一个的耗时变成了单独恢复时的大约十倍。
+caption: 第一列为依次单独发送的 20 次恢复（每个圆点代表一次）。其余各列分别对应 134 至 150 并发恢复的突发测试，以箱线图展示 Worker 内部恢复耗时。箱线图上方的数字为同一时刻正在进行的恢复数的中位数。200 和 300 并发的突发数据未记入该日志。数据来自 capture/lab/summary/restore-limit-x86.json。
 ```
 
-**We measured** this in the second run, from the restore log of `atelet` and the CPU of each process, sampled each second. Alone, the restore inside the worker took a median of 0.27 s, in 20 restores. In eight bursts, a median of 75 to 116 restores were in progress at one moment. Each one took a median of 2.1 to 2.9 s inside the worker, and each burst finished 35 to 41 restores each second. So nothing limits how many restores start at once, and each one slows when about 100 run together.
+**我们实测**了第二轮实验中的这一数据，来自 `atelet` 的恢复日志以及每秒采样的各进程 CPU 占用。单独执行时，20 次恢复在 Worker 内部的中位数耗时只有 0.27 秒；而在 8 次突发中，同一时刻在途恢复数的中位数高达 75 至 116 个，结果每一个在 Worker 内部的中位数耗时拉长到了 2.1 至 2.9 秒，而每次突发每秒完成 35 至 41 次恢复。可见没有任何机制限制同时启动多少次恢复，于是一旦大约 100 个恢复撞在一起，彼此都会被拖慢。
 
-We ruled out the parts that we could change or watch, in 13 bursts with no hung request:
+在 13 次没有挂死请求的突发测试中，我们逐一排除了所有可调整或可观测的组件：
 
-- `ate-api-server`: with 1, 2, and 4 replicas the rate was 36 to 37, 35 to 39, and 32 to 36 each second. It used 0.24 to 0.39 cores on average in a burst, and no thread more than 0.06 cores.
-- The router: with 1 replica of `atenet-router` the rate was 35 to 39, and with 4 replicas 35.5 and 36.3.
-- Postgres, `kube-apiserver`, and etcd: each used less than 0.25 cores on average, and no thread more than 0.07 cores.
-- The client: one or four curl processes gave the same rate. So did one connection for each request, against one or two in the first run.
-- The node: 9.5 to 11.4 of its 24 cores were busy on average in a burst, with peaks of 14 to 16. I/O wait was 0.02 to 0.12 cores on average, in the bursts that recorded it.
+- `ate-api-server`：分别配置 1、2 和 4 个副本时，速率依次为每秒 36 至 37、35 至 39 以及 32 至 36 次；突发期间平均只用了 0.24 至 0.39 颗核，没有任何线程超过 0.06 颗核。
+- 路由器：`atenet-router` 1 个副本时速率为 35 至 39，4 个副本时为 35.5 和 36.3。
+- Postgres、`kube-apiserver` 与 etcd：各自平均使用不到 0.25 颗核，没有任何线程超过 0.07 颗核。
+- 客户端：用 1 个还是 4 个 curl 进程速率完全相同；每个请求单独建连接与复用 1 到 2 条连接也完全相同。
+- 节点：24 颗核在突发期间平均繁忙 9.5 至 11.4 颗，峰值 14 至 16 颗；在记录了 I/O 等待的突发中，平均 I/O wait 只有 0.02 至 0.12 颗核。
 
-The busiest processes were the gVisor sandboxes, at 2.1 to 2.9 cores on average, and the worker processes, at 1.5 to 2.2. So the limit is on the node, inside the gVisor restores that run together. Plain CPU, disk wait, and the control plane of Substrate are ruled out. This edition does not measure its cause, and the next one does. Lock contention in the guest kernel or in gVisor, and a cost of nested virtualisation, are possible. We are sure of what the limit is not, and less sure of where it is.
+真正最忙的进程是 gVisor 沙箱（平均 2.1 至 2.9 颗核）和 Worker 进程（1.5 至 2.2 颗核）。因此，瓶颈就在节点本地、并发执行的 gVisor 恢复过程内部；纯 CPU 算力、磁盘 I/O 等待以及 Substrate 控制面都已被排除。本版尚未定位到确切根因，留待下一版测出——可能是客户机内核或 gVisor 内部的锁竞争，也可能是嵌套虚拟化的开销。我们确定瓶颈不在哪里，但还不太确定它具体在内核或沙箱里的哪一处。
 
-## More replicas of ate-api-server
+## 增加 ate-api-server 副本数 {#s-sizing-a-pool-more-replicas-of-ate-api-server}
 
-**We measured** two bursts of 150 with four replicas of `ate-api-server`, in the second run. 33 of 300 requests returned 500 and 3 returned 503. The bundled Postgres allows 100 connections, and the four replicas ran it out of them. The API server logged `FATAL: remaining connection slots are reserved for roles with the SUPERUSER attribute (SQLSTATE 53300)` and `FATAL: sorry, too many clients already`. Its arguments have no flag for the size of its connection pool.
+**我们实测**过第二轮实验中将 `ate-api-server` 扩至 4 个副本后跑两次 150 并发突发：300 个请求中有 33 个返回 500，3 个返回 503。原因是内置 Postgres 默认上限只有 100 个连接，4 个副本把它耗尽了。API server 打印了 `FATAL: remaining connection slots are reserved for roles with the SUPERUSER attribute (SQLSTATE 53300)` 和 `FATAL: sorry, too many clients already`，而且它的启动参数里没有限制自身数据库连接池大小的配置项。
 
-Eight actors ended `ACTOR_STATE_CRASHED`, and one `revert` brought each one back, in 0.33 to 0.38 s. Two more actors stayed in `ACTOR_STATE_RESUMING` for at least 4 minutes, and [section 8.2](#s-when-a-dependency-is-down) has them.
+那次实验中有 8 个 Actor 最终变成了 `ACTOR_STATE_CRASHED`，每次 `revert` 花 0.33 至 0.38 秒将它们救回；另有 2 个 Actor 在 `ACTOR_STATE_RESUMING` 卡了至少 4 分钟，见[第 8.2 节](#s-when-a-dependency-is-down)。
 
-**Our position:** keep the two replicas of `ate-api-server` that the install sets, when you use the bundled Postgres. More replicas did not raise the rate on one node, and four of them failed resumes and crashed actors. If you need more replicas for availability, raise the connection limit of Postgres first. A run with that change is planned for the next edition.
+**我们的立场：** 当你使用内置 Postgres 时，请保持安装默认的 2 个 `ate-api-server` 副本。在单节点上增加副本并没有提高恢复速率，4 个副本反而把数据库打爆并弄崩溃了 Actor。如果你为了高可用需要更多副本，请先调高 Postgres 的连接数上限；带该调整的实测计划在下一版进行。
 
-## The count of stored actors
+## 已存储的 Actor 总数 {#s-sizing-a-pool-the-count-of-stored-actors}
 
-The count of stored actors did not change these numbers. In the first run we raised the count to 10,750 actor rows in Postgres. A single resume took a median of 0.36 to 0.38 s at each of four sizes, with 10 resumes each. The database was 20 MB at 10,750 rows, and `kubectl ate get actors` took 0.86 s. The creates ran at 76 to 86 each second, and none of 10,000 failed.
+数据库中存储了多少个 Actor 并没有改变上述性能数字。在第一轮实验中，我们把 Postgres 中的 Actor 记录增加到了 10,750 行。在四个不同规模阶段分别测 10 次单次恢复，中位数耗时依然稳在 0.36 至 0.38 秒。在 10,750 行时数据库大小只有 20 MB，`kubectl ate get actors` 耗时 0.86 秒；批量创建速率达每秒 76 至 86 个，10,000 次创建无一失败。
 
-**Our position:** plan the pool for the burst, and not only for the peak count. If 100 sessions wake in the same second on one node like ours, the last one waits about 2.7 s. With 300 it waits about 9 s. Spread a wake-up of many actors over time in your client. More nodes are the other answer. Until the next edition measures them, measure that rate yourself.
+**我们的立场：** 请按并发突发规模来规划资源池，而不要只盯着峰值总量。如果像我们测试机这样的单节点在同一瞬间唤醒 100 个会话，最后一个大约要等 2.7 秒；唤醒 300 个则要等大约 9 秒。请在客户端把大规模唤醒错峰摊开，或者增加节点数。在下一版完成多节点突发实测前，请务必在你的目标硬件上实测这个速率。
 
-Two limits stopped the runs. Each suspended actor of this kind kept 12.9 MB on the node disk, and 450 of them left 3.9 GB free on the guest. We also stopped at 10,750 rows, below the 20,000 that we planned. In the second run the delayed upload of 300 snapshots took the guest disk from 4.9 to 4.0 GB in one minute. So 200 and 300 at one time ran twice each, and not three times. An idle worker used a median of 16.7 MB of memory, in 200 workers.
+实验最后被两项空间限制叫停：这种规格的已挂起 Actor 每个要在节点磁盘占 12.9 MB，创建 450 个后客户机只剩 3.9 GB 空闲空间，因此我们在 10,750 行停了下来（未达到原计划的 20,000 行）；在第二轮实验中，300 个快照的延迟上传在一分钟内就把客户机剩余磁盘从 4.9 GB 压到了 4.0 GB，因此 200 和 300 并发各只跑了两轮而非三轮。此外，在 200 个 Worker 的统计中，一个空闲 Worker 进程占用的内存中位数为 16.7 MB。
 
-## No autoscaler
+## 没有自动扩缩容 {#s-sizing-a-pool-no-autoscaler}
 
-Substrate v1.0.0 has no code that changes `spec.replicas` {{code}}. The WorkerPool has a `scale` subresource, so a HorizontalPodAutoscaler or your own controller can change the count. The controller publishes `ate.workerpool.desired_workers` and `ate.workerpool.ready_workers` for that purpose {{docs}}. A run with an autoscaler is planned for the next edition.
+Substrate v1.0.0 中没有任何代码会自动修改 `spec.replicas` {{code}}。WorkerPool 确实暴露了 `scale` 子资源，因此你可以用 HorizontalPodAutoscaler 或自研控制器来调整副本数，控制器也为此发布了 `ate.workerpool.desired_workers` 与 `ate.workerpool.ready_workers` 指标 {{docs}}。搭配自动扩缩容的实测计划在下一版补充。
 
-Plan as if you have none. [Request parking](#s-request-parking) holds a request for 5 seconds. Do not plan for a new worker pod to start and register in that time.
+现阶段请按“没有自动扩缩容”来做容量规划。[请求停泊](#s-request-parking)只会把请求留住 5 秒，千万不要指望一个新 Worker Pod 能在 5 秒内完成启动并注册。
 
-**We measured** two such starts, each once. On the x86 server guest (24 vCPU, 47 GB, nested KVM), a new pool of 200 workers was ready after 75 s. On the second x86 server guest (16 vCPU, 23 GB), we scaled a pool from 4 workers to 6 while a request waited for room. That request returned 200 in 1.55 s, 1.7 s after the scale command. Both clusters had the worker image on the node already, so a first pull is not in these numbers.
+**我们实测**过两次这种启动耗时（各测一次）：在 x86 服务器客户机（24 vCPU、47 GB、嵌套 KVM）上，一个新建的 200 Worker 资源池在 75 秒后全部就绪；在第二台 x86 服务器客户机（16 vCPU、23 GB）上，我们趁一个请求正在停泊等待空位时把资源池从 4 个 Worker 扩到 6 个，结果该请求在扩容命令发出 1.7 秒后成功返回了 200（请求本身耗时 1.55 秒）。这两次实验前节点上都已经缓存了 Worker 镜像，因此没有包含首次拉取镜像的时间。
 
- Size the pool for the peak of running actors, with room to spare.
+请直接按运行中 Actor 的峰值需求来配置资源池规模，并留出余量。
 
-## What others reported at scale
+## 大规模场景下的社区反馈 {#s-sizing-a-pool-what-others-reported-at-scale}
 
-Our largest cluster had two worker nodes. Our largest count was 10,750 actor rows on one node, of which 150 had a snapshot of their own. The project site states `10×` the density of container runtimes. The documentation gives a benchmark method and no result. We measured two parts of that claim and made no comparison with a container runtime. A suspended actor used no worker and 12.9 MB of node disk, and an idle worker used 16.7 MB of memory.
+我们自己实测的最大集群规模是 2 个 Worker 节点，单节点最多存储了 10,750 行 Actor 记录（其中 150 个拥有独立快照）。项目官网宣称密度可达容器运行时的 `10×`，文档中给出了压测方法却没有实测结果。我们只测量了该宣称的两个侧面，未与容器运行时做横向对比：一个已挂起的 Actor 占用 0 个 Worker 与 12.9 MB 节点磁盘，而一个空闲 Worker 占用 16.7 MB 内存。
 
-These reports come from the issue tracker of Substrate. Their authors ran them, and we did not.
+下表整理自 Substrate 的 issue tracker，由社区作者亲自跑出，我们未曾复测：
 
-| Report | Conditions | Result |
+| 反馈来源 | 实验条件 | 结果 |
 |---|---|---|
-| Issue 3479, pools without limits {{issue #3479}} | 320 workers, eight on each 8 vCPU node, no limits on the pool | every worker registered the whole node, so placement never refused an actor |
-| Issue 3408, density on one node {{issue #3408}} | one node with 192 vCPUs and 503 GiB, gVisor, a development build | at 6,200 actors, 1,187 sandboxes died and all actors stayed RUNNING. With a newer gVisor build, 5,600 actors ran with no deaths, and at 6,000 the node ran out of memory |
-| Issue 3702, Postgres under load {{issue #3702}} | 9,000 actors in create and delete cycles, 900 workers, v1.0.0-rc.1 | Postgres used 53 to 60 of 64 cores. The first command came 4 to 18 seconds after create. With 2,700 workers the wait went away |
-| Issue 3101, disk after asynchronous suspends {{issue #3101}} | a 50 GB node disk, 10 suspends of 512 MB each | the kubelet evicted both worker pods and then `atelet`, and the node stayed under disk pressure for more than 34 minutes |
+| Issue 3479，未设 limits 的资源池 {{issue #3479}} | 320 个 Worker，每台 8 vCPU 节点跑 8 个，资源池未设 limits | 每个 Worker 都把整台节点算力上报为可用容量，导致调度放置永远不会拒绝 Actor |
+| Issue 3408，单节点高密度 {{issue #3408}} | 单台 192 vCPU、503 GiB 节点，gVisor，开发构建版 | 跑到 6,200 个 Actor 时，1,187 个沙箱死亡而所有 Actor 仍保持 RUNNING；换用较新 gVisor 构建后，5,600 个 Actor 稳定运行，6,000 个时节点内存耗尽 |
+| Issue 3702，高负载下的 Postgres {{issue #3702}} | 9,000 个 Actor 不断创建与删除，900 个 Worker，v1.0.0-rc.1 | Postgres 跑满了 64 核中的 53 至 60 核，create 之后要等 4 至 18 秒才收到首条命令；改用 2,700 个较小 Worker 后等待消失 |
+| Issue 3101，异步挂起后的磁盘压力 {{issue #3101}} | 50 GB 节点磁盘，10 次各 512 MB 的挂起 | kubelet 先驱逐了两个 Worker Pod，随后又驱逐了 `atelet`，节点在超过 34 分钟内一直处于磁盘压力状态 |
 
-Read the table as four separate limits: missing limits, node memory, Postgres row locks, and node disk. Each one appeared before CPU ran out. The Postgres report adds one design hint. Many small workers behaved better than few large ones at that scale: about 3 actors on each worker, not 10.
+可以把这张表看作四道彼此独立的瓶颈：漏设 limits、节点内存、Postgres 行锁与节点磁盘——每一种都会比 CPU 更早耗尽。Postgres 那条还附带一条架构建议：在那种规模下，大量小规格 Worker 的表现优于少量大规格 Worker（每个 Worker 大约放 3 个 Actor，而不是 10 个）。
 
-## A procedure
+## 规划步骤 {#s-sizing-a-pool-a-procedure}
 
-1. Measure the peak memory of one actor, and set the template limit a little above it.
-2. Set the CPU limit of the actor to 250 millicores or more.
-3. Choose the actors for each worker. Set the worker limits to that count times the booking of one actor, plus 64 MiB. On `microvm` the memory booking is the limit plus an overhead, 7.6 MiB in our run.
-4. Set `replicas` to the peak of running actors divided by that count, plus spare workers.
-5. Size the node disk for 30 minutes of snapshots, and watch it.
+1. 实测单个 Actor 的峰值内存，将模板的内存上限设得略高于该值。
+2. 将 Actor 的 CPU 上限设为 250 millicores 或以上。
+3. 确定每个 Worker 承载的 Actor 数量，然后将 Worker 的 limits 设为“该数量 × 单个 Actor 预订量 + 64 MiB”（在 `microvm` 上，内存预订量还要加上一笔额外开销，我们实测为 7.6 MiB）。
+4. 将 `replicas` 设为“运行中 Actor 峰值 ÷ 单 Worker 承载数”，再加上备用冗余 Worker。
+5. 按 30 分钟内的快照总量规划节点磁盘空间，并持续监控它。
 
 ```takeaways
-- Compute running actors per worker from declared limits, never from real use.
-- Count an actor with a dead process as running, until a suspend marks it crashed.
-- Keep actor CPU limits at 250 millicores or more to protect resume time.
-- Size node disk as suspends in 30 minutes times the snapshot size.
-- Size the pool for the peak, because Substrate has no autoscaler.
-- Plan for about 37 resumes each second on one node, and spread a larger wake-up over time.
-- Keep two replicas of ate-api-server with the bundled Postgres, because four ran it out of connections.
-- Watch node memory, node disk, and Postgres before you add CPU.
+- 按模板声明的 limits 计算每个 Worker 可运行的 Actor 数，切勿按实际用量估算。
+- 把进程已死亡但尚未挂起的 Actor 依然计作占用容量的运行中 Actor，直到挂起将其标记为崩溃。
+- 将 Actor 的 CPU 上限保持在 250 millicores 或以上，以保障恢复速度。
+- 按“30 分钟内的挂起次数 × 单次快照体积”来规划节点磁盘。
+- 按峰值需求预设资源池规模，因为 Substrate 没有内置自动扩缩容。
+- 按单节点每秒约 37 次恢复来规划并发，规模更大的唤醒请错峰分散。
+- 使用内置 Postgres 时保持 ate-api-server 为 2 个副本，4 个副本会耗尽数据库连接。
+- 在盲目增加 CPU 之前，先盯紧节点内存、节点磁盘与 Postgres。
 ```
 
-Sources: capture/lab/summary/scale-x86.json, capture/lab/summary/bursts-one-node-x86.json, capture/lab/summary/restore-limit-x86.json, capture/lab/Z-bursts/10-run/20-concurrency.tsv, capture/lab/Z-bursts/00-setup/20-growth.tsv, capture/lab/Z-bursts/10-run/51-restore-concurrency.txt, capture/lab/Z-bursts/10-run/40-errors/40-postgres.log, capture/lab/Z-bursts/10-run/43-ateapi-pool-settings.json, capture/lab/summary/full-node-x86.json, capture/lab/U-pg-upgrade-scale/40-scale/10-run/20-concurrency.tsv, capture/lab/U-pg-upgrade-scale/40-scale/10-run/30-rows.tsv, capture/lab/U-pg-upgrade-scale/40-scale/00-setup/30-setup.log, capture/lab/summary/microvm-x86.json, capture/lab/summary/validation-parallel-x86.json, capture/lab/summary/validation-memory-x86.json, capture/lab/summary/demos-x86.json, capture/lab/summary/cpu-limit-x86.json, capture/lab/Q-network/n-cpu-limit/40-work.tsv, capture/lab/V-validation/03-parallel-resume/11-workers-before-32.txt, capture/lab/V-validation/11-process-exit-long-watch/11-workers-end.txt, capture/lab/N-demos/tool-sandbox/tasks.tsv, capture/lab/L-gaps/multinode/52-placement-counts.txt, capture/lab/L-gaps/multinode/70-stop-after-upload.tsv, capture/lab/L-gaps/multinode/85-node-return.tsv, capture/lab/I-capacity/01-unplanned-full-pool-503.tsv, capture/lab/I-capacity/02-workers-when-full.txt, capture/lab/I-capacity/03-actors-when-full.txt, capture/lab/C-resume-vs-size/pool.yaml, capture/lab/C-resume-vs-size/tmpl-0.yaml, capture/lab/C-resume-vs-size/20-storage-footprint.txt, capture/lab/C-resume-vs-size/23-storage-after-delete.txt, capture/lab/summary/footprint-x86.json, capture/lab/summary/parking-x86.json, capture/lab/K-kagent/parallel/workers-during.txt, capture/lab/K-kagent/parallel/states-during.txt, capture/lab/K-kagent/parallel/timings.tsv, capture/lab/K-kagent/inventory/workers-end.txt, capture/lab/D-durability/10-watch-part1.tsv, capture/lab/E-dependency-loss/00-setup.log, capture/lab/E-dependency-loss/22-actors-5min-later.txt; cmd/ateapi/internal/scheduling/scheduling.go, cmd/ateworker-gvisor/memory.go, cmd/ateworker-gvisor/main.go, api/infra/k8s/ate/v1/workerpool_types.go, cmd/atelet/main.go at v1.0.0; docs/reference/api-guide.md, docs/guides/observability.md, docs/guides/node-storage.md, docs/guides/benchmarking.md, site/layouts/_shortcodes/home.html at v1.0.0; issues https://github.com/agent-substrate/substrate/issues/3479, https://github.com/agent-substrate/substrate/issues/3408, https://github.com/agent-substrate/substrate/issues/3702, https://github.com/agent-substrate/substrate/issues/3101, https://github.com/agent-substrate/substrate/issues/3441, https://github.com/agent-substrate/substrate/issues/3431.
+Sources: 见 capture/lab/summary/scale-x86.json、capture/lab/summary/bursts-one-node-x86.json、capture/lab/summary/restore-limit-x86.json、capture/lab/Z-bursts/10-run/20-concurrency.tsv、capture/lab/Z-bursts/00-setup/20-growth.tsv、capture/lab/Z-bursts/10-run/51-restore-concurrency.txt、capture/lab/Z-bursts/10-run/40-errors/40-postgres.log、capture/lab/Z-bursts/10-run/43-ateapi-pool-settings.json、capture/lab/summary/full-node-x86.json、capture/lab/U-pg-upgrade-scale/40-scale/10-run/20-concurrency.tsv、capture/lab/U-pg-upgrade-scale/40-scale/10-run/30-rows.tsv、capture/lab/U-pg-upgrade-scale/40-scale/00-setup/30-setup.log、capture/lab/summary/microvm-x86.json、capture/lab/summary/validation-parallel-x86.json、capture/lab/summary/validation-memory-x86.json、capture/lab/summary/demos-x86.json、capture/lab/summary/cpu-limit-x86.json、capture/lab/Q-network/n-cpu-limit/40-work.tsv、capture/lab/V-validation/03-parallel-resume/11-workers-before-32.txt、capture/lab/V-validation/11-process-exit-long-watch/11-workers-end.txt、capture/lab/N-demos/tool-sandbox/tasks.tsv、capture/lab/L-gaps/multinode/52-placement-counts.txt、capture/lab/L-gaps/multinode/70-stop-after-upload.tsv、capture/lab/L-gaps/multinode/85-node-return.tsv、capture/lab/I-capacity/01-unplanned-full-pool-503.tsv、capture/lab/I-capacity/02-workers-when-full.txt、capture/lab/I-capacity/03-actors-when-full.txt、capture/lab/C-resume-vs-size/pool.yaml、capture/lab/C-resume-vs-size/tmpl-0.yaml、capture/lab/C-resume-vs-size/20-storage-footprint.txt、capture/lab/C-resume-vs-size/23-storage-after-delete.txt、capture/lab/summary/footprint-x86.json、capture/lab/summary/parking-x86.json、capture/lab/K-kagent/parallel/workers-during.txt、capture/lab/K-kagent/parallel/states-during.txt、capture/lab/K-kagent/parallel/timings.tsv、capture/lab/K-kagent/inventory/workers-end.txt、capture/lab/D-durability/10-watch-part1.tsv、capture/lab/E-dependency-loss/00-setup.log、capture/lab/E-dependency-loss/22-actors-5min-later.txt；v1.0.0 下的 cmd/ateapi/internal/scheduling/scheduling.go、cmd/ateworker-gvisor/memory.go、cmd/ateworker-gvisor/main.go、api/infra/k8s/ate/v1/workerpool_types.go、cmd/atelet/main.go；v1.0.0 下的 docs/reference/api-guide.md、docs/guides/observability.md、docs/guides/node-storage.md、docs/guides/benchmarking.md、site/layouts/_shortcodes/home.html；以及 issue https://github.com/agent-substrate/substrate/issues/3479、https://github.com/agent-substrate/substrate/issues/3408、https://github.com/agent-substrate/substrate/issues/3702、https://github.com/agent-substrate/substrate/issues/3101、https://github.com/agent-substrate/substrate/issues/3441、https://github.com/agent-substrate/substrate/issues/3431。
