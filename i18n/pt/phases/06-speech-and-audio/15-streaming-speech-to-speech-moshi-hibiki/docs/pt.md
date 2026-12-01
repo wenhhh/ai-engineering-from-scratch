@@ -1,86 +1,86 @@
-# Transmissão de Diálogo de Fala a Fala  Moshi, Hibiki e Full-Duplex Dialogue
+# 流式语音到语音:Moshi、Hibiki 与全双工对话(Streaming Speech-to-Speech  Moshi, Hibiki, e Full-Duplex Dialogue)
 
-> 2024-2026 redefinido voz IA. Moshi envia um único modelo que ouve e fala simultaneamente em 200 ms de latência. Hibiki faz a tradução de fala para fala pedaço por pedaço. Ambos abandonam o pipeline ASR → LLM → TTS para uma arquitetura unificada de duplex completo sobre tokens de codec Mimi. Este é o novo design de referência.
+> 20242026                                                                                                                                                                                                                                                             
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 6 · 13 (Neural Audio Codecs), Phase 6 · 11 (Real-Time Audio), Phase 7 · 05 (Full Transformer)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 13（神经音频编解码器），阶段 6 · 11（实时音频），阶段 7 · 05（完整 Transformer）
+**Time:** ~75 分钟
 
-## O problema
+## 问题(O problema)
 
-Cada agente de voz construído a partir das lições 11 + 12 tem um nível de latência fundamental de cerca de 300-500 ms: incêndios VAD, processos STT, razões LLM, gera TTS. Cada etapa tem sua própria latência mínima. Você pode sintonizar e paralelalizar, mas a forma do pipeline o limita.
+Segundo a secção 11 、12                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      
 
-Moshi (Kyutai, 2024-2026) faz uma pergunta diferente: e se não houver um pipeline? e se um modelo absorver áudio e emitir áudio diretamente, continuamente, com texto como um "monólogo interno" intermediário em vez de um estágio necessário?
+Moshi ((Kyutai,20242026) propõe outra questão: se não houver fluxo de água? se um modelo continuasse a receber e a fazer ouvir, o texto só seria como um intermediário, e não como um período de transmissão?
 
-A resposta é:**full-duplex speech-to-speech**A latença teórica de 160 ms (80 ms Mimi frame + 80 ms atraso acústico) a latença prática de 200 ms em uma única GPU L4.
+A resposta é:**全双工语音到语音（Full-Duplex Speech-to-Speech）**△ teoria延迟 160 ms(80 ms Mimi 加 80 ms 声学延迟),单张 L4 GPU 实际延迟 200 ms, apenas para a melhor fluência de água
 
-## O conceito
+## 概念(O conceito)
 
-![Moshi architecture: two parallel Mimi streams + inner-monologue text](../assets/moshi-hibiki.svg)
+![Moshi 架构：两条并行 Mimi 流与内心独白文本](../assets/moshi-hibiki.svg)
 
-### A arquitetura Moshi
+### Moshi 架构(A arquitetura de Moshi)
 
-**Inputs.**Dois fluxos de codec Mimi, ambos a 12,5 Hz × 8 codes:
+**输入（Inputs）。**两条 Mimi 编解码流, média de 12,5 Hz、8 个码本:
 
-- Fluxo 1: áudio do usuário (Mimi-encodado, chegando constantemente)
-- Stream 2: Áudio próprio de Moshi (generado por Moshi)
+- 流 1: usuário 音频,经 Mimi 编码,持续到达──
+- 流 2:Moshi 自身音频,由 Moshi 生成。
 
-**The transformer.**Um Transformador Temporal de parâmetro 7B processa ambos os fluxos e um fluxo de texto "monólogo interno".
+**Transformer。**Uma transição de tempo de 70 mil milhões de parametros (Temporal Transformer) processar dois fluxos e um texto 內心独白流── cada 80 ms 步骤中,它:
 
-1. Consuma os mais recentes tokens Mimi (8 codes).
-2. Consume os mais recentes tokens Moshi Mimi (8 codes, conforme produzido).
-3. Gera o próximo token de texto Moshi (monólogo interno).
-4. Gera os próximos tokens Moshi Mimi (8 cédulos através de um pequeno Transformador de Profundeza).
+1. 接收最新用户 Mimi 词元,8 个码本。
+2. Recebi o último filme de Moshi Mimi.
+3. 生成下一个莫西文词元,即内心独白──
+4. 经小型深度 Transformer 生成下一个Moshi Mimi 词元组,8 个码本。
 
-Os três fluxos  áudio do usuário, áudio de Moshi, texto de Moshi  funcionam em paralelo. Moshi pode ouvir o usuário enquanto fala; pode interromper-se quando o usuário interrompe; pode retrocânal ("mhm") sem quebrar sua pronunciação principal.
+Usador de som, usuário de sugestão, usuário de sugestão, também pode fazer o seu próprio comentário sem interromper o seu discurso principal.
 
-**The depth transformer.**Dentro de um quadro, os 8 codebooks não são previstos em paralelo  eles têm dependências entre os codebooks. Um pequeno "transformador de profundidade" de 2 camadas prevê-los sequencialmente dentro de 80 ms. Esta é a fatorização padrão para os LMs de codec AR (também usado por VALL-E, VibeVoice).
+**深度 Transformer（Depth Transformer）。**单内 8 个码本并非并行预测,因为码本间存在依赖――小型两层深度变压器 在 80 ms内顺序预测它们――这是自归编解码语言模型的标准分解方式,VALL-E、VibeVoice也使用──
 
-### Por que o texto interno do monólogo ajuda
+### Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao livro Introdução ao qual é (P.
 
-Sem texto explícito, o modelo tem que modelar a linguagem em sua corrente acústica. Moshi: forçá-lo a emitir tokens de texto ao lado do áudio. O fluxo de texto é essencialmente a transcrição do que Moshi está dizendo. Isso melhora a coerência semântica, torna mais fácil trocar uma cabeça de modelo de linguagem e dá-lhe transcrições gratuitamente.
+没有显式文本,模型必须在声学流中隐式建模语言──Moshi's洞见是强制音频旁同时输出文本词元──文本流实质上是Moshi's所说内容的转录,可以改善语义连贯性,更容易更换语言模型头,也免费提供转录──
 
-### Hibiki: translação de fala em fala em streaming
+### Hibiki:流式语音到语音翻译 (Hibiki: translação de fala em fala em streaming)
 
-A mesma arquitetura, treinada em pares de traduções. Áudio de origem, áudio de língua-alvo, continuamente. Hibiki-Zero (Feb 2026) elimina a necessidade de dados de treinamento alinhados a nível de palavras  usa dados de nível de frase + aprendizado de reforço GRPO para otimização de latência.
+Assim, a construção de um sistema de dados em tradução para o treinamento, continuação de dados em língua estrangeira e continuação de dados em língua estrangeira.
 
-Quatro pares de línguas suportados inicialmente; podem ser adaptados a uma nova língua com ≈1000 horas.
+Inicialmente, suportou quatro idiomas, cerca de 1000 horas de dados.
 
-### A pilha mais ampla de Kyutai (2026)
+### 更完整的 Kyutai 技术,2026 年(A pilha mais ampla de Kyutai (2026))
 
-- **Moshi** Diálogo duplex completo (em primeiro lugar em francês, com boa assistência em inglês)
-- **Hibiki / Hibiki-Zero** Tradução simultânea de fala
-- **Kyutai STT** RAS de streaming (500 ms ou 2,5 segundos de antecedência)
-- **Kyutai Pocket TTS** TTS de 100M-param executado em CPU (Jan 2026)
-- **Unmute** um conjunto completo de canais combinando estes em servidores públicos
+- **Moshi**:全双工对话, francês prioritário, francês suportado bem.
+- **Hibiki / Hibiki-Zero**O que é que eu faço?
+- **Kyutai STT**:流式自动语音识别,前 500 ms ou 2,5 segundos
+- **Kyutai Pocket TTS**O sistema operacional pode ser executado em 1 bilhão de páginas em 2026
+- **Unmute**A linha de água completa dos componentes é montada em servidores públicos.
 
-Transmissão em uma GPU L40S: 64 sessões simultâneas em 3x em tempo real.
+L40S GPU 吞吐量:64 个并发会话, velocidade为实时 3 倍.
 
-### Sesame CSM  o primo
+### Césamo de sésamo (Césamo de sésamo)
 
-O Sesame CSM (2025) usa uma ideia similar  uma espinha dorsal Llama-3 com uma cabeça de codec Mimi. Mas o CSM é unidirecional (tomando contexto + texto, produz fala) em vez de duplex completo. É o melhor TTS "presença de voz" no mercado; não é o mesmo que a capacidade de duplex completo de Moshi.
+O CSM de sésamo (Llama-3 骨干加 Mimi 编解码头―― mas o CSM é unidirecional, recebe o texto e o texto, produz o som, e não o conjunto de trabalhos. É o melhor TTS do mercado, mas não é igual ao conjunto de trabalhos de Moshi.
 
-### Números de desempenho 2026
+### 2026 Anos de desempenho dados ((2026 números de desempenho)
 
-| Model | Latency | Use case | License |
+| 模型 | 延迟 | 用例 | 许可 |
 |-------|---------|----------|---------|
-| Moshi | 200 ms (L4) | full-duplex English / French dialogue | CC-BY 4.0 |
-| Hibiki | 12.5 Hz framerate | French ↔ English streaming translation | CC-BY 4.0 |
-| Hibiki-Zero | same | 5 language-pairs, no aligned data | CC-BY 4.0 |
-| Sesame CSM-1B | 200 ms TTFA | context-conditioned TTS | Apache-2.0 |
-| GPT-4o Realtime | ~300 ms | closed, OpenAI API | commercial |
-| Gemini 2.5 Live | ~350 ms | closed, Google API | commercial |
+| Moshi | 200 ms（L4） | 英语 / 法语全双工对话 | CC-BY 4.0 |
+| Hibiki | 帧率 12.5 Hz | 法语 ↔ 英语流式翻译 | CC-BY 4.0 |
+| Hibiki-Zero | 相同 | 5 个语言对，无需对齐数据 | CC-BY 4.0 |
+| Sesame CSM-1B | 首音频时间 200 ms | 上下文条件 TTS | Apache-2.0 |
+| GPT-4o Realtime | ~300 ms | 闭源，OpenAI API | 商业 |
+| Gemini 2.5 Live | ~350 ms | 闭源，Google API | 商业 |
 
 ```figure
 sp-fullduplex
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: interface
+### 第 1 步:接口(Passo 1: a interface)
 
-Moshi expõe um servidor WebSocket que recebe 80 ms de áudio codificado por Mimi e retorna 80 ms de áudio codificado por Mimi.
+Moshi expõe WebSocket  servidor, contínua recepção e retorno de 80 ms de Mimi 编码音频块, executado em duplo sentido.
 
 ```python
 import asyncio
@@ -94,7 +94,7 @@ async def moshi_chat():
         await asyncio.gather(mic_task, spk_task)
 ```
 
-### Passo 2: o ciclo duplex completo
+### 第 2 步:全双工循环(Passo 2: o ciclo duplex completo)
 
 ```python
 async def stream_mic_to(ws):
@@ -109,76 +109,76 @@ async def stream_from_to_speaker(ws):
         await play(audio)
 ```
 
-As duas direções executam simultaneamente. Python asyncio ou futuros Rust são o transporte padrão.
+两个方向同时运行,Python asyncio或Rust futures 是标准传输实现方式──
 
-### Passo 3: objectivo da formação (concepcional)
+### 第 3 步: trainingobjective,概念说明(Passo 3: o objectivo da formação (conceptual))
 
-Por cada quadro de 80 ms `t`- Não .
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `t`- Não .
 
-- - Introdução:`user_mimi[0..t]`- Não .`moshi_mimi[0..t-1]`- Não .`moshi_text[0..t-1]`
-- Previsão: `moshi_text[t]`, então`moshi_mimi[t, codebook_0..7]`
+- 输入:`user_mimi[0..t]`- Não.`moshi_mimi[0..t-1]`- Não.`moshi_text[0..t-1]`
+- 预测:`moshi_text[t]`, subsequentemente `moshi_mimi[t, codebook_0..7]`
 
-O texto é previsto antes do áudio (monólogo interno); o áudio é previsto como sequencial de código dentro do transformador de profundidade.
+文本先于音频预测,即内心独白;音频在深度 Transformer 内按码本顺序预测。
 
-### Passo 4: onde o Moshi ganha e onde não ganha
+### 第 4 步:Moshi's优势与不足(Step 4: onde Moshi ganha e onde não ganha)
 
-Moshi ganha:
+Os benefícios de Moshi:
 
-- Sub-250 ms de ponta a ponta em hardware barato.
-- - Cabeça natural e interrupções.
-- Não há código de cola de oleoduto.
+- 便宜硬件上端到端低于250 ms。
+- Naturals                                                                                                                                                                                                                                                              
+- Não é preciso fluir água.
 
-Moshi não ganha:
+Moshi não é bom:
 
-- O curso de formação profissional é gratuito e é gratuito.
-- Raciocínio longo (Moshi é um modelo de diálogo 8B, não Claude/GPT-4).
-- Precisão factual em tópicos de nicho.
-- A maioria dos casos de utilização das empresas de produção (a seguir a utilizar oleodutos em 2026).
+- 工具调用,未针对它训练,需要独立 LLM 路径──
+- 长推理,Moshi é um modelo de diálogo de 80 mil milhões de dólares, não é Claude/GPT-4.
+- O que é que é o problema?
+- Empresas de produção em número elevado, em 2026, ainda usam as linhas de fluxo de água.
 
-## Usá-lo
+## 实际应用(Use It)
 
-| Situation | Pick |
+| 情况 | 选择 |
 |-----------|------|
-| Lowest-latency voice companion | Moshi |
-| Live translation call | Hibiki |
-| Voice demo / research | Moshi, CSM |
-| Enterprise agent with tools | Pipeline (Lesson 12), not Moshi |
-| Custom-voice TTS in context | Sesame CSM |
-| Speech-to-speech, any languages | GPT-4o Realtime or Gemini 2.5 Live (commercial) |
+| 最低延迟语音陪伴 | Moshi |
+| 实时翻译通话 | Hibiki |
+| 语音演示 / 研究 | Moshi、CSM |
+| 带工具的企业智能体 | 第 12 课流水线，而非 Moshi |
+| 上下文中的自定义声音 TTS | Sesame CSM |
+| 任意语言语音到语音 | GPT-4o Realtime 或 Gemini 2.5 Live，商业 |
 
-## Encurralagens
+## 常见陷(Pitfalls)
 
-- **Limited tool calling.**O Moshi é um modelo de diálogo, não um quadro de agentes.
-- **Specific-voice conditioning.**Moshi usa uma única persona treinada; clonagem é uma corrida de treinamento separada.
-- **Language coverage.**O francês + inglês é excelente; outros são limitados. Hibiki-Zero ajuda, mas ainda precisa de dados de treinamento.
-- **Resource cost.**Uma sessão completa do Moshi tem um slot da GPU; não um padrão de implantação barata de inquilinos compartilhados.
+- **工具调用受限。**Moshi é um modelo de diálogo, não um quadro de inteligência, precisa de um conjunto de ferramentas de tratamento de fluxo de água.
+- **特定声音条件。**Moshi usa um único treinamento papel, Klon precisa de treinamento independente.
+- **语言覆盖。**Français e Inglês, Outro limitado. Hibiki-Zero tem ajuda, mas ainda precisa de treinamento.
+- **资源成本。**完整Moshi 会话占用GPU槽位, não é um baixo custo de distribuição de aluguel.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Salva como`outputs/skill-duplex-pipeline.md`Escolha pipeline versus arquitetura duplex completa para uma carga de trabalho de agente de voz, com razão.
+保存为 `outputs/skill-duplex-pipeline.md`❖ para a língua inteligente corpo de trabalho carga escolher fluxo de água ou total dupla estrutura,并说明理由──
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Corra .`code/main.py`Simula simbolicamente a arquitetura de dois fluxos + monólogo interno.
-2. **Medium.**Pegue Moshi no HuggingFace, execute o servidor, teste uma conversa, mede a latência do relógio de parede do end-of-user speech ao começo da resposta de Moshi.
-3. **Hard.**Leve o seu agente de pipeline lição 12 e compare a latência P50 vs Moshi em 20 declarações de teste correspondentes.
+1. **简单。**运行 `code/main.py`, usando símbolos de forma dupla,
+2. **中等。**Desde Abraçando o Rosto 拉取 Moshi,运行服务器,测试一次对话──测量用户说完到 Moshi 开始响应的实际墙钟延迟──
+3. **困难。**A primeira é a de um sistema de controle de dados de um sistema de controle de dados de um sistema de controle de dados de um sistema de controle de dados de um sistema de controle de dados de um sistema de controle de dados de um sistema de controle de dados de um sistema de controle de dados de um sistema de controle de dados de um sistema de controle de dados de um sistema de controle de dados de um sistema de controle de dados de um sistema de controle de dados de um sistema de controle de dados de um sistema de controle de dados de um sistema de controle de dados de um sistema de controle de dados de dados de um sistema de controle de dados de dados de um sistema de controle de dados de dados de um sistema de controle de dados de dados de um sistema de controle de dados de dados de um sistema de dados de dados de dados de dados de um sistema de dados de dados de dados de dados de dados de dados de dados de um sistema de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Full-duplex | Hear-and-speak at once | Two audio streams active simultaneously on the same model. |
-| Inner monologue | Model's text stream | Moshi emits text tokens alongside its audio output. |
-| Depth transformer | Inter-codebook predictor | Small transformer that predicts 8 codebooks within one 80 ms frame. |
-| Mimi | Kyutai's codec | 12.5 Hz × 8 codebooks; semantic+acoustic; powers Moshi. |
-| Streaming S2S | Audio → audio live | Chunk-by-chunk translation/dialogue, no pipeline stages. |
-| Back-channeling | "Mhm" reactions | Moshi can emit small acknowledgments without breaking its turn. |
+| 全双工（Full-Duplex） | 同时听和说 | 同一模型上两条音频流同时活跃。 |
+| 内心独白（Inner Monologue） | 模型文本流 | Moshi 输出音频的同时输出文本词元。 |
+| 深度 Transformer（Depth Transformer） | 码本间预测器 | 在一个 80 ms 帧内预测 8 个码本的小型 Transformer。 |
+| Mimi | Kyutai 编解码器 | 12.5 Hz、8 个码本，语义加声学，支撑 Moshi。 |
+| 流式语音到语音（Streaming Speech-to-Speech，S2S） | 实时音频 → 音频 | 逐块翻译或对话，没有流水线阶段。 |
+| 反馈应答（Back-Channeling） | “嗯”式回应 | Moshi 可发出简短确认，不打断自身轮次。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Défossez et al. (2024). Moshi — speech-text foundation model](https://arxiv.org/html/2410.00037v2)- O jornal.
-- [Kyutai Labs (2026). Hibiki-Zero](https://arxiv.org/abs/2602.12345) Translação em streaming sem dados alinhados.
-- [Sesame (2025). Crossing the uncanny valley of voice](https://www.sesame.com/research/crossing_the_uncanny_valley_of_voice) Especificidade do CSM.
-- [Kyutai — Moshi repo](https://github.com/kyutai-labs/moshi) instalar + servidor.
-- [OpenAI — Realtime API](https://platform.openai.com/docs/guides/realtime)- Peer comercial fechado.
-- [Kyutai — Delayed Streams Modeling](https://github.com/kyutai-labs/delayed-streams-modeling) o quadro STT/TTS sob o capô.
+- [Défossez 等（2024）：Moshi，语音–文本基础模型](https://arxiv.org/html/2410.00037v2)O que é que é o que é?
+- [Kyutai Labs（2026）：Hibiki-Zero 论文](https://arxiv.org/abs/2602.12345)Não é necessário que haja um conjunto de dados.
+- [Sesame（2025）：跨越声音的恐怖谷](https://www.sesame.com/research/crossing_the_uncanny_valley_of_voice):CSM 规格──
+- [Kyutai：Moshi 仓库](https://github.com/kyutai-labs/moshi):安装与服务器──
+- [OpenAI：Realtime API 文档](https://platform.openai.com/docs/guides/realtime)• encerramento dos negócios e dos programas;
+- [Kyutai：延迟流建模](https://github.com/kyutai-labs/delayed-streams-modeling): Estrutura de base STT/TTS 框架。
