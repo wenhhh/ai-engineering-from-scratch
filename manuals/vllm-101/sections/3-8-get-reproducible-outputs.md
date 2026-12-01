@@ -1,53 +1,53 @@
-# Get reproducible outputs
+# 获取可复现的输出结果
 
-> A seed alone does not give the same output in a busy batch, and batch invariance costs speed.
+> 在繁忙的批处理中，单靠固定随机种子并不能得到完全一致的输出；而开启批处理不变模式则会牺牲推理速度。
 
-You run evals and the scores change between runs. When you finish this section, you can get the same output for the same request.
+你在跑评测时发现，两轮运行之间的分数会飘。学完本节后，你将能够让同一条请求稳定产出完全相同的文本。
 
-## Know why outputs change
+## 了解输出为什么会变化 {#s-get-reproducible-outputs-know-why-outputs-change}
 
-The vLLM documentation says that vLLM does not promise the same output by default, for the sake of speed. Three things change the result of one request:
+vLLM 官方文档明确指出，为了追求极致速度，vLLM 默认并不保证每次输出完全一致。以下因素会改变单条请求的生成结果：
 
-- **The batch.** The kernels split their sums by the batch size. The same request adds its numbers in a different order in a batch of 3 than in a batch of 30. Floating-point sums depend on the order. A small difference in one logit can change a sampled token, and every later token then differs.
-- **The schedule.** In the default multiprocess server, the timing of requests decides which batch each one joins.
-- **The prefix cache.** A request that reuses cached blocks computes its prompt in a different way than a request with no cache hit. In our runs on 0.31.0, a warm cache changed the greedy output of 11 of 32 prompts. The 2026 paper "Same Request, Different Answer" found the same effect on vLLM 0.11.
-- **The dtype.** BF16 and FP16 round each number differently, so the same model in the two dtypes writes different text.
+- **批处理大小（The batch）。** GPU 内核会按批大小切分归约累加（sum）。同一条请求处于 3 条请求的批里还是 30 条请求的批里，数值累加顺序是不同的，而浮点数加法并不满足结合律。只要某个 logit 出现极微小的差异，就可能改变采样出的下一个 token，进而导致后续整段文本彻底分叉。
+- **调度时机（The schedule）。** 在默认的多进程服务模式下，请求到达的微妙时间差决定了它会被编入哪一个批处理。
+- **前缀缓存（The prefix cache）。** 复用缓存块的请求，其提示词计算路径与未命中缓存的请求不同。在我们在 0.31.0 上的实测中，热缓存改变了 32 条提示词里 11 条的贪心输出。2026 年论文《Same Request, Different Answer》在 vLLM 0.11 上也观测到了同样现象。
+- **数据类型（The dtype）。** BF16 与 FP16 对每个数值的舍入方式不同，同一个模型在这两种精度下会写出不同的文本。
 
-The seed defaults to 0 in the current engine, and you cannot unset it. Speculative decoding needs every worker to sample the same tokens. So a seed is always there, and it is not enough by itself.
+在当前引擎中，随机种子默认就是 0 且无法取消设置——因为投机解码要求所有 worker 采样出相同的 token。也就是说，种子一直都在，只是单靠它远远不够。
 
-## Pick the fix for your case
+## 按你的场景选择修复方案 {#s-get-reproducible-outputs-pick-the-fix-for-your-case}
 
-| Case | Fix | Cost |
+| 场景 | 修复方案 | 代价 |
 |---|---|---|
-| Offline evals with the `LLM` class | set `VLLM_ENABLE_V1_MULTIPROCESSING=0`, use the same seed, and send the same prompts in the same order | the engine runs in your process, so the schedule repeats |
-| A server with live traffic | turn on the batch-invariant mode, as the next section shows | slower kernels for every request |
-| Greedy evals that must match exactly | combine greedy sampling with one of the two fixes above | as above |
+| 使用 `LLM` 类的离线评测 | 设置 `VLLM_ENABLE_V1_MULTIPROCESSING=0`，固定相同种子，并按完全相同的顺序传入提示词 | 引擎在主进程内串行调度，因此执行顺序可复现 |
+| 承载在线流量的服务器 | 开启下一小节介绍的批处理不变模式（batch-invariant mode） | 每条请求都会走较慢的计算内核 |
+| 必须逐 token 严格一致的贪心评测 | 将贪心采样与上述两种方案之一结合使用 | 同上 |
 
-Every fix also needs the same hardware, the same vLLM version, and the same settings. A new release or a new GPU changes the kernels, and the outputs change with them.
+所有方案都还要求硬件型号、vLLM 版本与启动参数完全一致。更换新版本或新 GPU 都会改变底层内核，输出结果也会随之变化。
 
-## Turn on the batch-invariant mode
+## 开启批处理不变模式 {#s-get-reproducible-outputs-turn-on-the-batch-invariant-mode}
 
-Set one environment variable when you start the server:
+启动服务器时只需设置一个环境变量：
 
 ```bash
 VLLM_BATCH_INVARIANT=1 vllm serve Qwen/Qwen3-8B 2>&1 | tee server.log
 ```
 
-The mode needs an NVIDIA GPU with compute capability 8.0 or higher, which includes the L4 and the GB10. The vLLM documentation lists Qwen3-8B among the models it tested in this mode. The mode turns off some speed features that change the order of the sums, such as custom all-reduce with tensor parallelism.
+该模式要求计算能力（compute capability）8.0 及以上的 NVIDIA GPU（L4 和 GB10 均满足）。vLLM 文档将 Qwen3-8B 列为在该模式下测试通过的模型之一。开启后，系统会禁用一些会改变累加顺序的加速特性，例如张量并行下的自定义 all-reduce。
 
-We ran one probe with the small Qwen3-0.6B on an L4. With the mode on, a greedy prompt gave the same text alone and inside a batch of 32 requests. With the mode off, the two texts differed. One prompt on one small model proves little for yours, so run the test at the end of this page on your own model.
+我们在 L4 上用小模型 Qwen3-0.6B 做过一次探针测试：开启该模式后，同一条贪心提示词在单独运行和混入 32 并发批处理时给出了完全相同的文本；而关闭该模式时，两段文本出现了分歧。不过单条提示词加小模型不足以代表你的生产模型，请务必用文末的方法在自己的模型上实测。
 
-## See what changed the output in our runs
+## 看看我们的测试中是什么改变了输出 {#s-get-reproducible-outputs-see-what-changed-the-output-in-our-runs}
 
-We sent ShareGPT questions after one shared system prompt of about 170 tokens, greedy, with 128 output tokens and thinking off. We compared each output with the output of a second run, token by token. This was on the second GPU of our L4 node on 2026-10-22 and 2026-10-23, with `Qwen/Qwen3-0.6B`. That GPU is shared with its owner and had no clock lock.
+我们构造了一段约 170 token 的共享系统提示词，后面接 ShareGPT 问题，采用贪心采样、最大输出 128 token 且关闭思考模式，随后逐 token 比对两次运行的输出。测试于 2026-10-22 和 2026-10-23 在 L4 节点的第二张 GPU 上使用 `Qwen/Qwen3-0.6B` 完成。该卡与机主共享且未锁频。
 
-A clock changes the speed of a run. It does not change the greedy tokens. Each count is still one session on one GPU.
+时钟频率只影响运行速度，不会改变贪心采样的 token 结果；每次计数均来自同一张 GPU 上的同一次会话。
 
 ```listing
-title: outputs that differ at one user, out of 32
+title: 单用户下 32 条提示词中输出出现差异的数量
 source: capture/gpu/out-l4/greedy-output-cache-batch-dtype.txt
 lang: text
-note: The table for concurrency 1. The number in brackets is the median position of the first token that differs. The SGLang column comes from the same probe on SGLang 0.5.22.
+note: 本表为 1 并发下的数据，括号中的数字是首个出现差异 token 的中位位置；SGLang 列来自 SGLang 0.5.22 上的同一探针测试。
 ---
 comparison                     SGLang 0.6B   vLLM 0.6B
 flushed repeat against fresh   0 of 32       0 of 32
@@ -56,36 +56,36 @@ fresh against warm cache       21 of 32 (45) 11 of 32 (57)
 cache on against cache off     25 of 32 (26) 21 of 32 (48)
 ```
 
-- **One user, the same cache state.** A repeat after a cache reset, or a repeat with the cache off, gave the same text for all 32 prompts.
-- **One user, a warm cache.** The same prompts against a warm cache changed 11 of 32 outputs. The cache on against the cache off changed 21 of 32.
-- **Many users.** At 64 users sent at once, two runs with the cache off differed in 50 of 64 outputs. The batch alone changed most outputs, so the cache effect could not be separated at that load.
-- **The dtype.** We sent 64 questions at one user with the cache off. BF16 against FP16 changed 48 of 64 outputs for Qwen3-0.6B and 56 of 64 for Qwen3-1.7B. The first different token came at a median position of 51 and 56. A repeat in the same dtype changed none.
+- **单用户、缓存状态一致。** 清空缓存后重跑，或者在关闭缓存下重跑，32 条提示词的输出全部一模一样。
+- **单用户、热缓存。** 将相同提示词发往已预热的缓存，32 条中有 11 条输出变了；开启缓存对比关闭缓存则有 21 条变了。
+- **多用户并发。** 在 64 并发下同时发送，即使关闭缓存，两次运行的 64 条输出里仍有 50 条不一样——仅靠批处理本身就改变了绝大多数输出，在这种负载下已经无法单独剥离缓存的影响。
+- **数据类型差异。** 在关闭缓存的单用户下发送 64 个问题，对比 BF16 与 FP16：Qwen3-0.6B 有 48 条输出不同，Qwen3-1.7B 有 56 条不同，首个分叉 token 的中位位置分别为第 51 位和第 56 位；而在同一种精度下重跑则没有任何一条不同。
 
-So at one user, a cache reset is enough to repeat a greedy output exactly. Under load, a reset was not enough in our runs. For a live server, the batch-invariant mode is the fix this page covers, and we did not test it at that load. Our counts come from small models and one GPU, so test your own model.
+可见在单用户下，只要清空缓存就足以让贪心输出完全复现；但一旦上了并发负载，光靠清缓存是不够的。对于在线服务器，本节重点介绍的是批处理不变模式，不过我们尚未在 64 并发下测试该模式。这里的统计全部来自小模型与单卡，请务必测试你自己的模型。
 
-## Know what the batch-invariant mode does not cover
+## 了解批处理不变模式尚未覆盖的场景 {#s-get-reproducible-outputs-know-what-the-batch-invariant-mode-does-not-cover}
 
-At 0.31.0 the mode is in beta. Work by other teams shows three limits. We did not measure them ourselves:
+在 0.31.0 中该模式仍处于测试阶段（beta）。其他团队的研究揭示了三项局限（我们未亲自复测）：
 
-- **The speed cost.** In the post "Defeating Nondeterminism in LLM Inference" of September 2025, Thinking Machines Lab ran 1,000 Qwen3-8B requests on vLLM. They took 26 s by default and 55 s with batch-invariant kernels, and 42 s with a better attention kernel. The 2026 CoRun paper reports that batch-invariant kernels more than double the latency and cut throughput by up to 74 percent.
-- **Other changes in execution.** The 2026 paper "Vosti: Specifying, Implementing, and Verifying Deterministic LLM Inference" tested changes such as prompt chunking and KV cache reuse. The batch-invariant mode of vLLM gave different logits under some of them.
-- **Some model paths.** At 0.31.0, a model that picks its own attention backend skips the check for the mode, so its output can still depend on the batch. Release 0.32.0 checks the backend of every attention layer. A fix for MoE models with data, tensor, and expert parallelism under torch.compile is not in 0.32.0.
+- **速度代价。** Thinking Machines Lab 在 2025 年 9 月的文章《Defeating Nondeterminism in LLM Inference》中用 vLLM 跑了 1,000 条 Qwen3-8B 请求：默认耗时 26 秒，开启批处理不变内核耗时 55 秒，换用改进版注意力内核后耗时 42 秒。2026 年 CoRun 论文也报告称，批处理不变内核会使延迟翻倍以上，并导致吞吐最高下降 74%。
+- **其他执行路径变化。** 2026 年论文《Vosti: Specifying, Implementing, and Verifying Deterministic LLM Inference》测试了提示词分块（prompt chunking）与 KV cache 复用等机制，发现在某些组合下 vLLM 的批处理不变模式依然会算出不同的 logits。
+- **部分模型路径绕过检查。** 在 0.31.0 中，自行选择注意力后端的模型会跳过该模式检查，输出仍可能随批大小变化。0.32.0 修复了对每个注意力层后端的检查；但 MoE 模型在 torch.compile 下同时使用数据并行、张量并行和专家并行时的修复尚未合入 0.32.0。
 
-So test the exact setup that you serve: the model, the parallel layout, the prefix cache setting, and the token budget.
+因此，请务必按生产环境一模一样的配置去验证：相同的模型、并行切分方式、前缀缓存设置与 token 预算。
 
-## Check the result
+## 校验输出结果 {#s-get-reproducible-outputs-check-the-result}
 
-Run the same eval twice and compare the outputs token by token, not only the score. Between the two runs, reset the prefix cache or restart the server, as [the benchmark page](#s-benchmark-your-server-in-15-minutes) shows. If the outputs differ, send one failing prompt alone twice. If the two answers match when alone, the batch causes the difference.
+连续跑两次相同的评测，逐 token 比对生成文本，而不仅仅看最终得分。两次之间按[15 分钟基准测试页](#s-benchmark-your-server-in-15-minutes)的方法清空前缀缓存或重启服务器。如果结果仍有出入，把那条不一致的提示词单独连发两次：如果单发时两次完全一致，就说明是批处理带来了差异。
 
-## Know the speed cost on our L4
+## 了解它在 L4 上的速度代价 {#s-get-reproducible-outputs-know-the-speed-cost-on-our-l4}
 
-We measured the cost on our L4 on 2026-10-23, with the clock locked at 900 MHz. The runs went in the order default, batch-invariant, default again, with two seeds each and a cache reset before each run.
+2026-10-23，我们在锁定 900 MHz 频率的 L4 上实测了它的性能代价。测试按“默认 -> 批处理不变 -> 再次默认”的顺序交替运行，每组两个随机种子，每次运行前都清空缓存。
 
 ```listing
-title: the batch-invariant mode against the default, Qwen3-0.6B on vLLM 0.31.0
+title: Qwen3-0.6B 在 vLLM 0.31.0 下的批处理不变模式与默认模式性能对比
 source: capture/gpu/out-l4/batch-invariant-cost.txt
 lang: text
-note: The Qwen3-0.6B rows, where every run had a median clock of 900 MHz. The setup lines before them and the Qwen3-8B rows after them are cut.
+note: 节选了中位频率稳定在 900 MHz 的 Qwen3-0.6B 行；前置环境信息与后面的 Qwen3-8B 行已省略。
 ---
 …
 users   median TPOT default / batch-invariant   output tok/s default / batch-invariant
@@ -95,14 +95,14 @@ users   median TPOT default / batch-invariant   output tok/s default / batch-inv
 …
 ```
 
-On `Qwen/Qwen3-8B` at 8 users, the time per token was 1.4 times longer and the output tok/s 27 percent lower. At 32 users they were 1.3 times longer and 23 percent lower. The 1-user runs of the 8B model ran below the lock, so we leave them out. The relative cost fell as more users shared each step, and it was larger on the small model. Measure it on your model before you turn the mode on for a live server.
+在 `Qwen/Qwen3-8B` 上，8 并发时单 token 生成耗时延长了 1.4 倍、输出吞吐下降 27%；32 并发时单 token 耗时延长 1.3 倍、输出吞吐下降 23%（8B 模型的 1 并发测试因频率低于锁频线而被排除）。随着更多用户共享同一调度步，相对性能损耗逐渐缩小，且小模型上的相对损耗比大模型更明显。在在线服务器开启该模式前，请先在自己的模型上实测这笔开销。
 
 ```takeaways
-- A seed is not enough, because the batch changes the order of the sums.
-- Offline, run the engine in one process with the same seed and order.
-- Online, the batch-invariant mode is the main fix, but it costs speed and misses some paths.
-- Reset the prefix cache between two runs that you compare.
-- Keep the dtype the same between two runs that you compare.
+- 单靠随机种子不够，因为批处理会改变浮点累加顺序。
+- 离线场景下，使用单进程引擎配合相同的种子和提示词顺序。
+- 在线场景下，批处理不变模式是主力方案，但存在速度代价且尚未覆盖所有路径。
+- 对比两次运行前，务必先清空前缀缓存。
+- 对比两次运行之间，必须保持模型数据类型完全一致。
 ```
 
-Sources: vLLM documentation at v0.31.0 (docs/usage/reproducibility.md, docs/features/batch_invariance.md), the vLLM source at v0.31.0 (vllm/envs.py), Same Request, Different Answer: Quantization Amplifies Cache-Induced Divergence in LLM Serving (arXiv 2609.04748, 2026), Defeating Nondeterminism in LLM Inference by Horace He and Thinking Machines Lab (2025-09-10), CoRun: Padding is Simple and Efficient for Deterministic LLM Inference (arXiv 2608.14376, 2026), Vosti: Specifying, Implementing, and Verifying Deterministic LLM Inference (arXiv 2609.38981, 2026), the release notes for v0.32.0 (attention backend check for the batch-invariant mode), vLLM pull request 61118 (inductor batch-invariant mode, merged on 2026-10-17 and not in v0.32.0), capture/gpu/out-l4/livecheck-2026-10-22.txt, capture/gpu/out-l4/greedy-output-cache-batch-dtype.txt, capture/gpu/out-l4/batch-invariant-cost.txt.
+Sources: vLLM v0.31.0 官方文档 (docs/usage/reproducibility.md, docs/features/batch_invariance.md), vLLM v0.31.0 源码 (vllm/envs.py), 论文 Same Request, Different Answer: Quantization Amplifies Cache-Induced Divergence in LLM Serving (arXiv 2609.04748, 2026), Horace He 与 Thinking Machines Lab 文章 Defeating Nondeterminism in LLM Inference (2025-09-10), 论文 CoRun: Padding is Simple and Efficient for Deterministic LLM Inference (arXiv 2608.14376, 2026), 论文 Vosti: Specifying, Implementing, and Verifying Deterministic LLM Inference (arXiv 2609.38981, 2026), v0.32.0 发布说明 (批处理不变模式的注意力后端检查), vLLM pull request 61118 (inductor 批处理不变模式，于 2026-10-17 合并但未包含在 v0.32.0 中), capture/gpu/out-l4/livecheck-2026-10-22.txt, capture/gpu/out-l4/greedy-output-cache-batch-dtype.txt, capture/gpu/out-l4/batch-invariant-cost.txt.

@@ -1,74 +1,74 @@
-# Change the attention backend only for a reason
+# 只在有明确理由时才更改注意力后端
 
-> vLLM picks the attention backend for your GPU, and you have two reasons to override it.
+> vLLM 会为你的 GPU 自动挑选注意力后端，你只有两个正当理由去手动覆盖它。
 
-A forum post says a different attention backend is faster. When you finish this section, you can read the backend vLLM picked and decide when to override it.
+你在论坛帖子里看到有人说某个注意力后端更快。学完本节后，你将能够查看 vLLM 实际选用的后端，并判断何时应该手动覆盖它。
 
-**Our result:** on our L4, a forced Triton backend fixed a start that failed in the backend vLLM picked.
+**我们的实测结果：** 在我们的 L4 上，强制指定 Triton 后端成功修复了默认选中后端导致的启动失败。
 
-## Read the backend vLLM picked
+## 查看 vLLM 选择了哪个后端 {#s-change-the-attention-backend-only-for-a-reason-read-the-backend-vllm-picked}
 
-vLLM writes one line at startup that names the backend and the other backends that could run. Search the log for it:
+vLLM 在启动时会打印一行日志，明确列出当前选用的后端以及其余可运行的候选后端。在日志中搜索它：
 
 ```bash
 grep "attention backend" server.log
 ```
 
-On our DGX Spark, with `Qwen3-30B-A3B` and the default settings, the line was:
+在我们的 DGX Spark 上使用 `Qwen3-30B-A3B` 与默认设置时，这行日志如下：
 
 ```listing
-title: the attention backend line on our DGX Spark
+title: DGX Spark 上的注意力后端日志行
 source: capture/gpu/out-gb10/server-load-vllm.log
 lang: text
-note: The list holds only the backends that can run with this model and these settings, in the order vLLM tries them.
+note: 列表里只包含兼容当前模型和配置、且按 vLLM 尝试顺序排列的可行后端。
 ---
 (EngineCore pid=143) INFO 10-21 10:53:17 [cuda.py:526] Using FLASH_ATTN attention backend out of potential backends: ['FLASH_ATTN', 'FLASHINFER', 'TRITON_ATTN', 'FLEX_ATTENTION'].
 ```
 
-## Know the order vLLM tries
+## 了解 vLLM 尝试的顺序 {#s-change-the-attention-backend-only-for-a-reason-know-the-order-vllm-tries}
 
-vLLM has one list of backends for each GPU class. It removes each backend that cannot run with your model and your settings, and it picks the first one that is left. For a standard model in vLLM 0.31.0, the order is:
+vLLM 为每类 GPU 都维护了一张后端优先级列表。它会剔除与当前模型或配置不兼容的后端，然后选用剩下的第一个。在 vLLM 0.31.0 中，标准模型的尝试顺序如下：
 
-| GPU | Examples | Order |
+| GPU 类型 | 代表显卡 | 尝试顺序 |
 |---|---|---|
-| SM 10.x | B200, GB200 | FlashInfer, FlashAttention, Triton, FlexAttention, TurboQuant |
-| other NVIDIA GPUs | L4 (SM 8.9), H100 (SM 9.0), DGX Spark (SM 12.1) | FlashAttention, FlashInfer, Triton, FlexAttention, TurboQuant |
+| SM 10.x | B200、GB200 | FlashInfer、FlashAttention、Triton、FlexAttention、TurboQuant |
+| 其他 NVIDIA GPU | L4 (SM 8.9)、H100 (SM 9.0)、DGX Spark (SM 12.1) | FlashAttention、FlashInfer、Triton、FlexAttention、TurboQuant |
 
-The reasons for each removal go to the debug log, not to the info log. To see them, compare the list in the startup line with the table. A backend that is missing from the list was removed.
+每个被剔除后端的具体原因只记录在 debug 日志里，不会出现在 info 日志中。想知道哪些后端被排除了，只需把启动日志里的列表和上表对照：凡是表里有而日志列表里没有的，都是被排除的后端。
 
-## Know the switch that an FP8 KV cache makes
+## 了解 FP8 KV 缓存引发的悄悄切换 {#s-change-the-attention-backend-only-for-a-reason-know-the-switch-that-an-fp8-kv-cache-makes}
 
-In vLLM 0.31.0, FlashAttention reads an FP8 KV cache only on SM 9.0 and on the SM 10.x family. So on an L4 or a DGX Spark, `--kv-cache-dtype fp8` changes the backend with no warning. [The FP8 KV cache page](#s-fit-more-users-with-an-fp8-kv-cache) tells what happened on our L4.
+在 vLLM 0.31.0 中，FlashAttention 仅支持在 SM 9.0 与 SM 10.x 系列显卡上读取 FP8 KV cache。因此到了 L4 或 DGX Spark 上，加上 `--kv-cache-dtype fp8` 会导致系统悄无声息地切换后端，且没有任何警告。[FP8 KV 缓存页](#s-fit-more-users-with-an-fp8-kv-cache)记录了当时在 L4 上发生的情况。
 
-## Force a backend
+## 强制指定后端 {#s-change-the-attention-backend-only-for-a-reason-force-a-backend}
 
-Set the backend with `--attention-backend`:
+用 `--attention-backend` 显式指定后端：
 
 ```bash
 vllm serve Qwen/Qwen3-8B --kv-cache-dtype fp8 --attention-backend TRITON_ATTN
 ```
 
-If the backend you set cannot run with your model and settings, vLLM stops at startup with an error that gives the reason. It does not move to another backend. So a forced backend is safe to try: it runs, or it fails at once.
+如果你强制指定的后端与当前模型或配置不兼容，vLLM 会在启动时直接报错退出并给出原因，绝不会擅自换用另一个后端。因此强制指定后端很安全：要么顺利跑起来，要么立刻报错告诉你为什么不行。
 
-`--block-size` also removes backends. If it removes a backend that is higher in the list, vLLM writes a warning that names it.
+`--block-size` 同样会过滤掉部分后端。如果它排除了列表中排在更靠前的后端，vLLM 会在日志中打印警告并点出被排除后端的名称。
 
-## See what our run shows
+## 查看我们的实测结果 {#s-change-the-attention-backend-only-for-a-reason-see-what-our-run-shows}
 
-Our only forced-backend run changed the backend and the KV data type together, so [its result](#s-fit-more-users-with-an-fp8-kv-cache) does not show which backend is faster. We have not compared backends with one KV data type on any of our GPUs.
+我们唯一一次强制指定后端的运行同时改变了后端与 KV 数据类型，因此[那组结果](#s-fit-more-users-with-an-fp8-kv-cache)并不能说明哪个后端本身更快。我们尚未在任何一块 GPU 上对同一 KV 数据类型下的不同后端做过横向测速。
 
-## Decide
+## 如何决策 {#s-change-the-attention-backend-only-for-a-reason-decide}
 
-Leave the backend to vLLM. Override it for one of two reasons:
+平时就交给 vLLM 自动选择。只有遇到下面两种情况之一时才手动覆盖：
 
-- The start fails in the backend that vLLM picked, as FlashInfer did on our L4.
-- You measured a slowdown on your own load, and a different backend fixed it on the same load.
+- vLLM 默认选中的后端在启动时报错失败，就像 FlashInfer 在我们 L4 上那样。
+- 你在自己的真实负载上实测发现了性能退化，且切换另一个后端在相同负载下确实解决了这个问题。
 
-A forum post that says a backend is faster tested a different GPU, model, or load. Measure on yours before you change it.
+论坛帖子里说“某个后端更快”，通常测的是另一块卡、另一个模型或另一套负载。修改前，务必先在自己的环境上实测。
 
 ```takeaways
-- Read the attention backend line in the startup log before you change it.
-- Override the backend only to fix a startup failure or a measured slowdown.
-- Expect a forced backend that cannot run to stop the start with a reason.
+- 动手修改前，先查看启动日志中的注意力后端一行。
+- 只在解决启动失败或实测确认变慢时才手动覆盖后端。
+- 如果强制指定的后端不兼容，服务器会在启动时直接报错并说明原因。
 ```
 
-Sources: capture/gpu/out-gb10/server-load-vllm.log, capture/gpu/incidents/l4-vllm-kv-fp8-flashinfer-attention-jit.txt, capture/gpu/summary/l4.json (load.vllm-fast-b, load.vllm-kv-fp8-triton), the vLLM source at v0.31.0 (vllm/platforms/cuda.py, vllm/v1/attention/backends/fa_utils.py, vllm/v1/attention/backends/flash_attn.py).
+Sources: capture/gpu/out-gb10/server-load-vllm.log, capture/gpu/incidents/l4-vllm-kv-fp8-flashinfer-attention-jit.txt, capture/gpu/summary/l4.json (load.vllm-fast-b, load.vllm-kv-fp8-triton), vLLM v0.31.0 源码 (vllm/platforms/cuda.py, vllm/v1/attention/backends/fa_utils.py, vllm/v1/attention/backends/flash_attn.py).

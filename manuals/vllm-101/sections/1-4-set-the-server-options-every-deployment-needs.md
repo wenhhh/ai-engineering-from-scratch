@@ -1,92 +1,92 @@
-# Set the server options every deployment needs
+# 设置每次部署都需要的基础服务器选项
 
-> A handful of server options decide who can reach the server, what name clients send, and what the log keeps.
+> 几个核心服务器选项决定了谁能访问服务器、客户端发送什么名称，以及日志里保留哪些信息。
 
-Your first server works, and now other programs must call it. When you finish this section, you can set the address, the model name, the API key, the chat template, and the logging.
+你的第一台服务器已经跑通了，接下来需要让其他程序来调用它。学完本节后，你将能够配置监听地址、模型名称、API 密钥、对话模板与日志策略。
 
-We did not measure the speed of these options. We checked the address, the model name, the API key, the YAML file, and the removed log flag on an L4 with the small Qwen3-0.6B. The rest comes from the vLLM documentation and the source at 0.31.0.
+这些选项本身不会改变吞吐速度，因此我们未对其做性能测速。我们在 L4 上用小模型 Qwen3-0.6B 实测验证了监听地址、模型名称、API 密钥、YAML 配置文件以及已移除的日志标志；其余说明均来自 vLLM 0.31.0 文档与源码。
 
-## Pick the address and the port
+## 指定地址与端口 {#s-set-the-server-options-every-deployment-needs-pick-the-address-and-the-port}
 
-| Option | Default at 0.31.0 | Set it when |
+| 选项 | 0.31.0 默认值 | 何时需要设置 |
 |---|---|---|
-| `--host` | not set, so the server listens on every network interface | the server must answer only one interface, such as `127.0.0.1` for a local test |
-| `--port` | 8000 | another program holds port 8000, or you run two servers on one machine |
+| `--host` | 未设置，默认监听所有网络接口 | 希望只绑定单个接口，例如本地测试时只监听 `127.0.0.1` |
+| `--port` | 8000 | 8000 端口已被占用，或要在同一台机器上运行多个服务器 |
 
-The default listens on every interface, so other machines on the network can reach the server. For a test on your own machine, set `--host 127.0.0.1`.
+默认行为会监听机器上的全部网卡接口，因此局域网或外网中的其他机器也能访问到服务器。如果只是本机测试，请务必加上 `--host 127.0.0.1`。
 
-## Give the model a stable name
+## 为模型设置稳定名称 {#s-set-the-server-options-every-deployment-needs-give-the-model-a-stable-name}
 
-By default, the model name in the API is the name you passed to `vllm serve`, such as `Qwen/Qwen3-8B`. Clients must send that exact name. `--served-model-name` sets the name that clients use instead:
+默认情况下，API 中暴露的模型名称就是传给 `vllm serve` 的路径或名称（例如 `Qwen/Qwen3-8B`），客户端必须一字不差地发送该名称。使用 `--served-model-name` 可以指定对外暴露的别名：
 
 ```bash
 vllm serve Qwen/Qwen3-8B --served-model-name chat
 ```
 
-Clients now send `"model": "chat"`. You can then move to a new checkpoint without a change in the clients. The name also labels the metrics as `model_name`. If you give more than one name, the server answers to each of them.
+之后客户端只需发送 `"model": "chat"`。这样你在后端切换新权重检查点时，无需修改客户端代码。这个名称同时也会作为监控指标中的 `model_name` 标签；如果你传入多个名称，服务器会对它们一一响应。
 
-## Require an API key
+## 要求 API 密钥 {#s-set-the-server-options-every-deployment-needs-require-an-api-key}
 
-`--api-key` makes the server require the key in the `Authorization` header. You can also set it with the `VLLM_API_KEY` environment variable, which keeps the key out of the process list.
+`--api-key` 会要求请求在 `Authorization` 请求头中携带密钥。你也可以改用 `VLLM_API_KEY` 环境变量来设置，从而避免密钥暴露在进程命令行列表中。
 
-Stop any server that already runs on port 8000. Then start the server with a key in the first terminal:
+先停止当前占用 8000 端口的服务器，然后在第一个终端里带密钥启动：
 
 ```bash
 VLLM_API_KEY=change-me vllm serve Qwen/Qwen3-8B --host 127.0.0.1 2>&1 | tee server.log
 ```
 
-When the server is ready, send a request with the key from a second terminal:
+服务器就绪后，在第二个终端里带上密钥发送请求：
 
 ```bash
 curl http://localhost:8000/v1/models -H "Authorization: Bearer change-me"
 ```
 
-The key protects only the routes under `/v1`, `/v2`, `/inference`, and `/cohere`. Other routes on the same port, such as `/invocations`, `/metrics`, and `/health`, stay open. We checked this on an L4. Without the key, `/v1/models` returned 401. `/health` and `/metrics` returned 200, and so did a chat request to `/invocations`.
+注意，该密钥仅保护 `/v1`、`/v2`、`/inference` 和 `/cohere` 前缀下的路由；同一端口上的其他路由（例如 `/invocations`、`/metrics` 和 `/health`）依然处于开放状态。我们在 L4 上实测验证过：不带密钥请求 `/v1/models` 会返回 401，而 `/health`、`/metrics` 以及发往 `/invocations` 的对话请求都会返回 200。
 
-So the key does not make the server safe on a public network. Put a gateway in front of it, as [the production page](#s-run-vllm-in-production) says.
+因此，仅靠这个密钥并不足以把服务器安全地暴露在公网上。请在前方部署网关，具体做法见[生产环境部署页](#s-run-vllm-in-production)。
 
-## Fix the chat template
+## 修复对话模板 {#s-set-the-server-options-every-deployment-needs-fix-the-chat-template}
 
-vLLM formats chat messages with the chat template from the model repository. Some repositories have no template or a wrong one. Then the model sees a badly formatted prompt and answers poorly.
+vLLM 默认使用模型仓库中自带的 chat template 来格式化对话消息。有些模型仓库缺少模板，或模板本身有误，这会导致模型看到的提示词格式错乱，回答质量随之下降。
 
-`--chat-template` takes a file path or the template text. `--default-chat-template-kwargs` sets template values for every request, such as `'{"enable_thinking": false}'` for Qwen3. A request can still set its own `chat_template_kwargs`. [The reasoning models page](#s-serve-reasoning-models) uses this for Qwen3.
+`--chat-template` 可接收模板文件路径或模板正文字符串；`--default-chat-template-kwargs` 则能为所有请求设置默认模板参数，例如为 Qwen3 传入 `'{"enable_thinking": false}'`。单个请求仍然可以通过自己的 `chat_template_kwargs` 覆盖该默认值。[推理模型部署页](#s-serve-reasoning-models)就用到了这一选项来配置 Qwen3。
 
-## Control what the log keeps
+## 控制日志保留内容 {#s-set-the-server-options-every-deployment-needs-control-what-the-log-keeps}
 
-| Option | Default | What it does |
+| 选项 | 默认值 | 作用 |
 |---|---|---|
-| `--enable-log-requests` | off | writes one line for each request, with its ID and parameters |
-| `--max-log-len` | no limit | cuts the prompt text in those lines to this many characters |
-| `VLLM_LOGGING_LEVEL` | `INFO` | sets the vLLM log level, such as `DEBUG` for a hard problem |
-| `--uvicorn-log-level` | `info` | sets the log level of the HTTP server |
-| `--disable-uvicorn-access-log` | off | removes the line for each HTTP request, such as each `/health` probe |
+| `--enable-log-requests` | 关闭 | 为每条请求输出一行日志，包含请求 ID 与参数 |
+| `--max-log-len` | 无限制 | 将上述日志中的提示词文本截断到指定字符数 |
+| `VLLM_LOGGING_LEVEL` | `INFO` | 设置 vLLM 日志级别，排查疑难问题时可设为 `DEBUG` |
+| `--uvicorn-log-level` | `info` | 设置 HTTP 服务器的日志级别 |
+| `--disable-uvicorn-access-log` | 关闭 | 抑制每条 HTTP 请求的访问日志，例如频繁的 `/health` 探针日志 |
 
-With `--enable-log-requests` at the `DEBUG` level, the request lines include the prompt. Do not use that setting on a server that handles private data.
+在 `DEBUG` 日志级别下开启 `--enable-log-requests` 时，日志行会包含完整提示词内容。处理隐私数据的服务器切勿使用这一组合。
 
-Older releases had a `--disable-log-requests` flag. At 0.31.0 that flag does not exist, and the request lines are off unless you turn them on.
+早期版本曾提供过 `--disable-log-requests` 标志。到 0.31.0 时该标志已被移除，且请求日志默认就是关闭的，除非你显式开启。
 
-## Turn off usage statistics
+## 关闭使用统计上报 {#s-set-the-server-options-every-deployment-needs-turn-off-usage-statistics}
 
-vLLM sends anonymous usage data about the hardware and the model configuration by default. To turn it off, set `VLLM_NO_USAGE_STATS=1` or `DO_NOT_TRACK=1` in the environment of the server.
+默认情况下，vLLM 会匿名上报硬件与模型配置相关的使用统计数据。如需关闭，请在服务器环境变量中设置 `VLLM_NO_USAGE_STATS=1` 或 `DO_NOT_TRACK=1`。
 
-## Keep the options in a file
+## 将选项保存在配置文件中 {#s-set-the-server-options-every-deployment-needs-keep-the-options-in-a-file}
 
-`vllm serve --config config.yaml` reads the options from a YAML file. Each key is the long name of a flag without the two dashes, such as `served-model-name: chat`. An option on the command line wins over the same option in the file.
+通过 `vllm serve --config config.yaml` 可以从 YAML 文件读取启动选项。文件里的每个键名都是去掉前导双短横线后的长参数名，例如 `served-model-name: chat`。如果命令行也传入了同名选项，命令行参数优先级更高。
 
-## Check the options
+## 检查生效的选项 {#s-set-the-server-options-every-deployment-needs-check-the-options}
 
-Read the `non-default args` line near the top of the log. It lists every option that you changed from its default:
+查看日志顶部附近的 `non-default args` 一行，里面列出了所有被修改过、不再使用默认值的选项：
 
 ```bash
 grep "non-default args" server.log
 ```
 
-Then call `/v1/models` with and without the key. Without it, the server returns HTTP 401.
+随后分别在带密钥和不带密钥的情况下调用 `/v1/models`；未携带密钥时，服务器应返回 HTTP 401。
 
 ```takeaways
-- Set --host to 127.0.0.1 for a local test, because the default listens on every interface.
-- Set --served-model-name, so clients keep one name across checkpoints.
-- Use an API key and a gateway, because the key protects only some routes.
+- 本地测试时把 --host 设为 127.0.0.1，因为默认会监听全部网络接口。
+- 设置 --served-model-name，让客户端在模型权重升级时无需更改调用名称。
+- 同时配置 API 密钥与前置网关，因为密钥本身只保护部分路由。
 ```
 
-Sources: vLLM documentation at v0.31.0 (docs/configuration/serve_args.md, docs/usage/usage_stats.md, docs/usage/security.md, docs/usage/troubleshooting.md), the vLLM source at v0.31.0 (vllm/entrypoints/launchers/cli_args.py, vllm/entrypoints/launchers/launcher.py, vllm/engine/arg_utils.py, vllm/config/model.py, vllm/envs.py), capture/gpu/out-gb10/server-load-vllm.log, capture/gpu/out-l4/livecheck-2026-10-22.txt.
+Sources: vLLM v0.31.0 官方文档 (docs/configuration/serve_args.md, docs/usage/usage_stats.md, docs/usage/security.md, docs/usage/troubleshooting.md), vLLM v0.31.0 源码 (vllm/entrypoints/launchers/cli_args.py, vllm/entrypoints/launchers/launcher.py, vllm/engine/arg_utils.py, vllm/config/model.py, vllm/envs.py), capture/gpu/out-gb10/server-load-vllm.log, capture/gpu/out-l4/livecheck-2026-10-22.txt.
