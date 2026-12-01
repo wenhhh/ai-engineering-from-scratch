@@ -3,7 +3,7 @@
 > 高维数据蕴含结构，从合适的角度观察就能发现它。
 
 **Type:** Build
-**Language:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 1，第 01 课（线性代数直觉）、第 02 课（向量、矩阵与运算）、第 03 课（特征值与特征向量）、第 06 课（概率与分布）
 **Time:** ~90 分钟
 
@@ -38,9 +38,9 @@
 1000         ~1.02
 ```
 
-**体积集中在角落。** d 维单位超立方体有 2^d 个角。在 100 维中，几乎所有体积都位于远离中心的角落。数据点散布到边缘，模型在内部区域得不到足够数据。
+**体积集中在角落。** $d$ 维单位超立方体有 $2^d$ 个角。在 100 维中，几乎所有体积都位于远离中心的角落。数据点散布到边缘，模型在内部区域得不到足够数据。
 
-**数据需求呈指数增长。** 为保持相同的样本密度，从 2 维扩展到 20 维意味着需要 10^18 倍的数据。数据永远不够。降低维度能使数据密度回到可用水平。
+**数据需求呈指数增长。** 为保持相同的样本密度，从 2 维扩展到 20 维意味着需要 $10^{18}$ 倍的数据。数据永远不够。降低维度能使数据密度回到可用水平。
 
 ### PCA：寻找重要方向（PCA: find the directions that matter）
 
@@ -88,7 +88,7 @@ PC4          0.89          0.089              0.925
 
 1. **阈值。** 保留足够多的主成分，解释 90–95% 的方差。
 2. **肘部法。** 绘制各主成分的解释方差，寻找急剧下降的位置。
-3. **下游性能。** 用 PCA 做预处理，扫描 k 并衡量模型准确率。准确率进入平台期的位置就是最佳 k。
+3. **下游性能。** 用 PCA 做预处理，扫描 $k$ 并衡量模型准确率。准确率进入平台期的位置就是最佳 $k$。
 
 ### t-SNE：保留邻域（t-SNE: preserve neighborhoods）
 
@@ -101,7 +101,7 @@ t-SNE 的关键性质：
 - 随机性。不同运行会产生不同布局。
 - 困惑度（Perplexity）参数控制考虑多少邻居（典型范围：5–50）。
 - 输出中簇与簇之间的距离没有意义，只有簇本身有意义。
-- 大型数据集上较慢，默认复杂度为 O(n^2)。
+- 大型数据集上较慢，默认复杂度为 $O(n^2)$。
 
 ### UMAP：更快且更好地保留全局结构（UMAP: faster, better global structure）
 
@@ -135,27 +135,27 @@ UMAP 在高维空间构建加权图（“模糊拓扑表示”，Fuzzy Topologic
 核 PCA 在核函数诱导的高维特征空间中应用 PCA，而不显式计算该空间的坐标。这就是核技巧（Kernel Trick），与支持向量机（Support Vector Machine，SVM）背后的思想相同。
 
 算法如下：
-1. 计算核矩阵 K，其中 K_ij = k(x_i, x_j)
+1. 计算核矩阵 $K$，其中 $K_{ij} = k(x_i, x_j)$
 2. 在特征空间中中心化核矩阵
 3. 对中心化后的核矩阵做特征分解
-4. 前几个特征向量（按 1/sqrt(eigenvalue) 缩放）就是投影
+4. 前几个特征向量（按 $1/\sqrt{\text{eigenvalue}}$ 缩放）就是投影
 
 常见核函数：
 
 | 核 | 公式 | 适用情况 |
 |--------|---------|----------|
-| 径向基函数（RBF，高斯） | exp(-gamma * \|\|x - y\|\|^2) | 多数非线性数据、光滑流形 |
-| 多项式（Polynomial） | (x . y + c)^d | 多项式关系 |
-| Sigmoid | tanh(alpha * x . y + c) | 类似神经网络的映射 |
+| 径向基函数（RBF，高斯） | $\exp(-\gamma \lVert x - y \rVert^2)$ | 多数非线性数据、光滑流形 |
+| 多项式（Polynomial） | $(x \cdot y + c)^d$ | 多项式关系 |
+| Sigmoid | $\tanh(\alpha x \cdot y + c)$ | 类似神经网络的映射 |
 
 核 PCA 与标准 PCA 的选择：
 
 | 标准 | 标准 PCA | 核 PCA |
 |-----------|-------------|------------|
 | 数据结构 | 线性子空间 | 非线性流形 |
-| 速度 | O(min(n^2 d, d^2 n)) | O(n^2 d + n^3) |
+| 速度 | $O(\min(n^2 d, d^2 n))$ | $O(n^2 d + n^3)$ |
 | 可解释性 | 主成分是特征的线性组合 | 主成分无法直接从特征角度解释 |
-| 可扩展性 | 可处理数百万样本 | 核矩阵为 n x n，受内存限制 |
+| 可扩展性 | 可处理数百万样本 | 核矩阵为 $n \times n$，受内存限制 |
 | 重建 | 直接逆变换 | 需要原像近似（Pre-image Approximation） |
 
 经典例子是二维同心圆：两圈点，一圈位于另一圈内部。标准 PCA 把它们投影到同一条线上，对分类无用。使用 RBF 核的核 PCA 将内圈与外圈映射到不同区域，使它们线性可分。
@@ -165,22 +165,24 @@ UMAP 在高维空间构建加权图（“模糊拓扑表示”，Fuzzy Topologic
 降维效果如何？把 784 维压缩到 50 维，丢失了什么？
 
 衡量重建误差：
-1. 将数据投影到 k 维：X_reduced = X @ W_k
-2. 重建：X_hat = X_reduced @ W_k^T
-3. 计算均方误差（Mean Squared Error，MSE）：mean((X - X_hat)^2)
+1. 将数据投影到 $k$ 维：$X_{\text{reduced}} = X W_k$
+2. 重建：$\hat{X} = X_{\text{reduced}} W_k^T$
+3. 计算均方误差（Mean Squared Error，MSE）：$\text{mean}((X - \hat{X})^2)$
 
 对于 PCA，重建误差与解释方差之间存在简洁关系：
 
-```
-重建误差 = 未保留特征值的总和
-总方差 = 所有特征值的总和
-丢失比例 = （丢弃特征值的总和）/（所有特征值的总和）
+```math
+\begin{aligned}
+\text{Reconstruction error} &= \text{sum of eigenvalues NOT included} \\
+\text{Total variance} &= \text{sum of ALL eigenvalues} \\
+\text{Fraction lost} &= \frac{\text{sum of dropped eigenvalues}}{\text{sum of all eigenvalues}}
+\end{aligned}
 ```
 
 每个主成分的解释方差比为：
 
-```
-explained_ratio_k = eigenvalue_k / sum(all eigenvalues)
+```math
+\text{explained\_ratio}_k = \frac{\text{eigenvalue}_k}{\sum \text{all eigenvalues}}
 ```
 
 以主成分数量为横轴、累积解释方差为纵轴绘图，得到“肘部”曲线。合适的主成分数量位于：
@@ -188,13 +190,20 @@ explained_ratio_k = eigenvalue_k / sum(all eigenvalues)
 - 累积方差越过阈值处（通常为 0.90 或 0.95）
 - 下游任务性能进入平台期处
 
-重建误差不仅能用于选择 k，也能用于异常检测：重建误差高的样本是不符合学得子空间的离群值。这是生产系统中基于 PCA 的异常检测的基础。
+重建误差不仅能用于选择 $k$，也能用于异常检测：重建误差高的样本是不符合学得子空间的离群值。这是生产系统中基于 PCA 的异常检测的基础。
 
 ```figure
 pca-axes
 ```
 
 ## 动手实现（Build It）
+
+TypeScript 移植版位于 `code/dim_reduction.ts`。MNIST 演示需要 scikit-learn，因此仅在 Python 中运行。
+
+```bash
+python3 code/dim_reduction.py
+npx tsx code/dim_reduction.ts
+```
 
 ### 第 1 步：从零实现 PCA（Step 1: PCA from scratch）
 
@@ -353,6 +362,14 @@ for k in [10, 30, 50, 100, 200]:
 
 3. 取一个包含 50 个特征、其中只有 5 个提供信息的数据集（用 `sklearn.datasets.make_classification` 生成）。应用 PCA，检查解释方差曲线是否正确识别出数据实质上是 5 维的。
 
+### 提示（Hints）
+
+**练习 1。** 阅读 `PCA` 类中的 `inverse_transform`，并为每个主成分数量分别拟合一个模型。计算 10、50 和 200 个主成分时的 `reconstruction_error`；随着主成分数量增加，误差必须下降。
+
+**练习 2。** 在同一子集上仅改变 `perplexity` 对 `sklearn.manifold.TSNE` 拟合三次，并使用相同的 `random_state`。较低的困惑度只关注少数近邻，因此预期形成紧凑的小簇；较高的困惑度关注更多近邻，因此预期形成更大、更平滑的簇群。
+
+**练习 3。** 调用 `make_classification(n_features=50, n_informative=5, n_redundant=45)`，拟合 `PCA` 并打印累积解释方差。冗余特征是信息特征的线性组合，因此曲线在 5 个主成分处就几乎达到 1.0。接着尝试 `n_redundant=0`：其余 45 个特征变为独立噪声，曲线不会再趋于平缓。
+
 ## 关键术语（Key Terms）
 
 | 术语 | 通俗说法 | 实际含义 |
@@ -360,8 +377,8 @@ for k in [10, 30, 50, 100, 200]:
 | 维度灾难（Curse of Dimensionality） | “特征太多” | 随维度增加，距离、体积和数据密度都表现得违背直觉，模型需要指数增长的数据来弥补。 |
 | 主成分分析（PCA） | “减少维度” | 旋转坐标系，使轴对齐最大方差方向，然后丢弃低方差轴。 |
 | 主成分（Principal Component） | “重要方向” | 协方差矩阵的特征向量，即特征空间中数据变化最多的方向。 |
-| 解释方差比（Explained Variance Ratio） | “这个成分有多少信息” | 一个主成分捕捉的总方差比例。将前 k 个比例求和，可知 k 个成分保留了多少信息。 |
-| 协方差矩阵（Covariance Matrix） | “特征如何相关” | 对称矩阵，其中 (i,j) 项衡量特征 i 和 j 如何共同变化，对角项为各特征的方差。 |
+| 解释方差比（Explained Variance Ratio） | “这个成分有多少信息” | 一个主成分捕捉的总方差比例。将前 $k$ 个比例求和，可知 $k$ 个成分保留了多少信息。 |
+| 协方差矩阵（Covariance Matrix） | “特征如何相关” | 对称矩阵，其中 $(i,j)$ 项衡量特征 $i$ 和 $j$ 如何共同变化，对角项为各特征的方差。 |
 | t 分布随机邻域嵌入（t-SNE） | “那个聚类图” | 通过保留点对邻域概率将高维数据映射到二维的非线性方法，适合可视化，不适合预处理。 |
 | 统一流形近似与投影（UMAP） | “更快的 t-SNE” | 基于拓扑数据分析的非线性方法，保留局部和部分全局结构，比 t-SNE 更易扩展。 |
 | 困惑度（Perplexity） | “t-SNE 的调节旋钮” | 控制每个点考虑的有效邻居数量。低困惑度关注很局部的结构，高困惑度捕捉更广泛的模式。 |

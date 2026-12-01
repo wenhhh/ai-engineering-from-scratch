@@ -28,15 +28,15 @@ SVM 与阶段 1 直接相连：其优化是凸的（第 18 课），间隔通过
 
 ### 最大间隔分类器（The maximum margin classifier）
 
-给定线性可分数据，标签 y_i 属于 {-1, +1}，特征向量为 x_i。我们希望找到将类别分开的超平面 w^T x + b = 0。
+给定线性可分数据，标签 $y_i \in \lbrace -1, +1 \rbrace$，特征向量为 $x_i$。我们希望找到将类别分开的超平面 $w^T x + b = 0$。
 
-点 x_i 到超平面的距离为：
+点 $x_i$ 到超平面的距离为：
 
+```math
+\text{distance} = \frac{\lvert w^T x_i + b \rvert}{\lVert w \rVert}
 ```
-distance = |w^T x_i + b| / ||w||
-```
 
-对正确分类的点，有 y_i * (w^T x_i + b) > 0。间隔宽度等于超平面到任意一侧最近点距离的两倍。
+对正确分类的点，有 $y_i (w^T x_i + b) > 0$。间隔宽度等于超平面到任意一侧最近点距离的两倍。
 
 ```mermaid
 graph LR
@@ -51,19 +51,23 @@ graph LR
 
 优化问题为：
 
-```
-maximize    2 / ||w||     (the margin width)
-subject to  y_i * (w^T x_i + b) >= 1  for all i
-```
-
-等价地，最小化 ||w||^2 更容易优化：
-
-```
-minimize    (1/2) ||w||^2
-subject to  y_i * (w^T x_i + b) >= 1  for all i
+```math
+\begin{aligned}
+\text{maximize} \quad & \frac{2}{\lVert w \rVert} \quad \text{(the margin width)} \\
+\text{subject to} \quad & y_i (w^T x_i + b) \ge 1 \quad \text{for all } i
+\end{aligned}
 ```
 
-这是凸二次规划（Convex Quadratic Program），具有唯一全局解。恰好落在间隔边界上的数据点，即 y_i * (w^T x_i + b) = 1 的点，是支持向量（Support Vector）。只有它们决定决策边界。移动或移除任何非支持向量点，边界都不会改变。
+等价地，最小化 $\lVert w \rVert^2$ 更容易优化：
+
+```math
+\begin{aligned}
+\text{minimize} \quad & \frac{1}{2} \lVert w \rVert^2 \\
+\text{subject to} \quad & y_i (w^T x_i + b) \ge 1 \quad \text{for all } i
+\end{aligned}
+```
+
+这是凸二次规划（Convex Quadratic Program），具有唯一全局解。恰好落在间隔边界上的数据点，即 $y_i (w^T x_i + b) = 1$ 的点，是支持向量（Support Vector）。只有它们决定决策边界。移动或移除任何非支持向量点，边界都不会改变。
 
 ### 支持向量：关键的少数（Support vectors: the critical few）
 
@@ -85,30 +89,32 @@ graph TD
 
 真实数据很少完全可分。有些点可能位于边界错误的一侧，或落在间隔内部。软间隔（Soft Margin）形式引入松弛变量（Slack Variable），允许违反间隔约束。
 
-```
-minimize    (1/2) ||w||^2 + C * sum(xi_i)
-subject to  y_i * (w^T x_i + b) >= 1 - xi_i
-            xi_i >= 0  for all i
+```math
+\begin{aligned}
+\text{minimize} \quad & \frac{1}{2} \lVert w \rVert^2 + C \sum_i \xi_i \\
+\text{subject to} \quad & y_i (w^T x_i + b) \ge 1 - \xi_i \\
+& \xi_i \ge 0 \quad \text{for all } i
+\end{aligned}
 ```
 
-松弛变量 xi_i 衡量点 i 违反间隔约束的程度。C 控制这一权衡：
+松弛变量 $\xi_i$ 衡量点 $i$ 违反间隔约束的程度。$C$ 控制这一权衡：
 
-| C 值 | 行为 |
+| $C$ 值 | 行为 |
 |---------|----------|
-| 大 C | 重罚违约。间隔窄，误分类少。过拟合 |
-| 小 C | 允许更多违约。间隔宽，误分类多。欠拟合 |
+| 大 $C$ | 重罚违约。间隔窄，误分类少。过拟合 |
+| 小 $C$ | 允许更多违约。间隔宽，误分类多。欠拟合 |
 
-C 与正则化强度成反比。C 大意味着正则化弱，C 小意味着正则化强。
+$C$ 与正则化强度成反比。大 $C$ = 弱正则化。小 $C$ = 强正则化。
 
 ### 合页损失：SVM 的损失函数（Hinge loss: the SVM loss function）
 
 软间隔 SVM 可以改写为无约束优化：
 
-```
-minimize    (1/2) ||w||^2 + C * sum(max(0, 1 - y_i * (w^T x_i + b)))
+```math
+\text{minimize} \quad \frac{1}{2} \lVert w \rVert^2 + C \sum_i \max(0, 1 - y_i (w^T x_i + b))
 ```
 
-其中 max(0, 1 - y_i * f(x_i)) 就是合页损失（Hinge Loss）。当点分类正确且位于间隔之外时，它为零；当点位于间隔内或被误分类时，它呈线性增长。
+其中 $\max(0, 1 - y_i f(x_i))$ 就是合页损失（Hinge Loss）。当点分类正确且位于间隔之外时，它为零；当点位于间隔内或被误分类时，它呈线性增长。
 
 ```
 单个点的合页损失：
@@ -130,9 +136,11 @@ y*f(x) < 1 时施加线性惩罚。
 
 与逻辑损失（Logistic Loss，逻辑回归使用）比较：
 
-```
-合页损失： max(0, 1 - y*f(x))          在间隔处硬截断
-逻辑损失： log(1 + exp(-y*f(x)))        平滑，永远不恰好为零
+```math
+\begin{aligned}
+\text{Hinge:} \quad & \max(0, 1 - y f(x)) && \text{Hard cutoff at margin} \\
+\text{Logistic:} \quad & \log(1 + \exp(-y f(x))) && \text{Smooth, never exactly zero}
+\end{aligned}
 ```
 
 合页损失产生稀疏解（Sparse Solution），只有支持向量的贡献非零。逻辑损失使用所有数据点，因此 SVM 在预测时更节省内存。
@@ -141,36 +149,40 @@ y*f(x) < 1 时施加线性惩罚。
 
 可以对合页损失加 L2 正则化进行梯度下降（Gradient Descent），训练线性 SVM，无须求解约束二次规划（Quadratic Program，QP）：
 
+```math
+\begin{aligned}
+& L(w, b) = \frac{\lambda}{2} \lVert w \rVert^2 + \frac{1}{n} \sum_i \max(0, 1 - y_i (w^T x_i + b)) \\[6pt]
+& \text{Gradient with respect to } w\text{:} \\
+& \quad \text{If } y_i (w^T x_i + b) \ge 1\text{:} \quad \frac{\partial L}{\partial w} = \lambda w \\
+& \quad \text{If } y_i (w^T x_i + b) < 1\text{:} \quad \frac{\partial L}{\partial w} = \lambda w - y_i x_i \\[6pt]
+& \text{Gradient with respect to } b\text{:} \\
+& \quad \text{If } y_i (w^T x_i + b) \ge 1\text{:} \quad \frac{\partial L}{\partial b} = 0 \\
+& \quad \text{If } y_i (w^T x_i + b) < 1\text{:} \quad \frac{\partial L}{\partial b} = -y_i
+\end{aligned}
 ```
-L(w, b) = (lambda/2) * ||w||^2 + (1/n) * sum(max(0, 1 - y_i * (w^T x_i + b)))
 
-关于 w 的梯度：
-  If y_i * (w^T x_i + b) >= 1:  dL/dw = lambda * w
-  If y_i * (w^T x_i + b) < 1:   dL/dw = lambda * w - y_i * x_i
-
-关于 b 的梯度：
-  If y_i * (w^T x_i + b) >= 1:  dL/db = 0
-  If y_i * (w^T x_i + b) < 1:   dL/db = -y_i
-```
-
-这称为原始形式（Primal Formulation）。每轮复杂度为 O(n * d)，其中 n 是样本数，d 是特征数。对于大型、稀疏、高维数据（如文本分类），这种方法很快。
+这称为原始形式（Primal Formulation）。每轮复杂度为 $O(n \cdot d)$，其中 $n$ 是样本数，$d$ 是特征数。对于大型、稀疏、高维数据（如文本分类），这种方法很快。
 
 ### 对偶形式与核技巧（The dual formulation and the kernel trick）
 
 SVM 问题的拉格朗日对偶（Lagrangian Dual，见阶段 1 第 18 课 KKT 条件）为：
 
-```
-maximize    sum(alpha_i) - (1/2) * sum_ij(alpha_i * alpha_j * y_i * y_j * (x_i . x_j))
-subject to  0 <= alpha_i <= C
-            sum(alpha_i * y_i) = 0
+```math
+\begin{aligned}
+\text{maximize} \quad & \sum_i \alpha_i - \frac{1}{2} \sum_{i,j} \alpha_i \alpha_j y_i y_j (x_i \cdot x_j) \\
+\text{subject to} \quad & 0 \le \alpha_i \le C \\
+& \sum_i \alpha_i y_i = 0
+\end{aligned}
 ```
 
-对偶问题只涉及数据点之间的点积 x_i . x_j。这是关键：把每个点积替换为核函数（Kernel Function）K(x_i, x_j)，SVM 就能学习非线性边界，而无须显式计算变换。
+对偶问题只涉及数据点之间的点积 $x_i \cdot x_j$。这是关键：把每个点积替换为核函数（Kernel Function）$K(x_i, x_j)$，SVM 就能学习非线性边界，而无须显式计算变换。
 
-```
-线性核：            K(x, z) = x . z
-多项式核：          K(x, z) = (x . z + c)^d
-RBF（高斯核）：     K(x, z) = exp(-gamma * ||x - z||^2)
+```math
+\begin{aligned}
+\text{Linear kernel:} \quad & K(x, z) = x \cdot z \\
+\text{Polynomial kernel:} \quad & K(x, z) = (x \cdot z + c)^d \\
+\text{RBF (Gaussian):} \quad & K(x, z) = \exp(-\gamma \lVert x - z \rVert^2)
+\end{aligned}
 ```
 
 径向基函数核（Radial Basis Function Kernel，RBF）将数据映射到无限维空间。输入空间中相近点的核值接近 1，远离点的核值接近 0。它可以学习任意平滑决策边界。
@@ -186,20 +198,22 @@ graph LR
     A -->|"核技巧<br>K(x,z) = phi(x).phi(z)"| B
 ```
 
-核技巧无须进入高维空间，就能计算该空间中的点积。对于 D 维输入上的 d 次多项式核，显式特征空间有 O(D^d) 维，而计算 K(x, z) 只需 O(D) 时间。
+核技巧无须进入高维空间，就能计算该空间中的点积。对于 $D$ 维输入上的 $d$ 次多项式核，显式特征空间有 $O(D^d)$ 维，而计算 $K(x, z)$ 只需 $O(D)$ 时间。
 
 ### 用于回归的 SVM（SVM for regression，SVR）
 
-支持向量回归（Support Vector Regression，SVR）围绕数据拟合一个宽度为 epsilon 的管道。管道内的点损失为零，外部的点受到线性惩罚。
+支持向量回归（Support Vector Regression，SVR）围绕数据拟合一个宽度为 $\epsilon$ 的管道。管道内的点损失为零，外部的点受到线性惩罚。
 
-```
-minimize    (1/2) ||w||^2 + C * sum(xi_i + xi_i*)
-subject to  y_i - (w^T x_i + b) <= epsilon + xi_i
-            (w^T x_i + b) - y_i <= epsilon + xi_i*
-            xi_i, xi_i* >= 0
+```math
+\begin{aligned}
+\text{minimize} \quad & \frac{1}{2} \lVert w \rVert^2 + C \sum_i (\xi_i + \xi_i^*) \\
+\text{subject to} \quad & y_i - (w^T x_i + b) \le \epsilon + \xi_i \\
+& (w^T x_i + b) - y_i \le \epsilon + \xi_i^* \\
+& \xi_i, \xi_i^* \ge 0
+\end{aligned}
 ```
 
-epsilon 参数控制管道宽度。管道越宽，支持向量越少，拟合越平滑；管道越窄，支持向量越多，拟合越紧密。
+$\epsilon$ 参数控制管道宽度。管道越宽，支持向量越少，拟合越平滑；管道越窄，支持向量越多，拟合越紧密。
 
 ### SVM 为何被深度学习超越，以及何时仍占优（Why SVMs lost to deep learning and when they still win）
 
@@ -208,7 +222,7 @@ epsilon 参数控制管道宽度。管道越宽，支持向量越少，拟合越
 | 因素 | SVM | 深度学习（Deep Learning） |
 |--------|------|---------------|
 | 特征工程 | 需要 | 学习特征 |
-| 可扩展性 | 核方法为 O(n^2) 到 O(n^3) | SGD 每轮为 O(n) |
+| 可扩展性 | 核方法为 $O(n^2)$ 到 $O(n^3)$ | SGD 每轮为 $O(n)$ |
 | 图像/文本/音频 | 需要手工特征 | 从原始数据学习 |
 | 大数据集（>100k） | 慢 | 扩展性好 |
 | GPU 加速 | 收益有限 | 大幅提速 |
@@ -324,9 +338,9 @@ print(f"Accuracy: {clf.score(X_test, y_test):.4f}")
 print(f"Support vectors: {clf['svm'].n_support_}")
 ```
 
-重要：训练 SVM 前始终先缩放特征。SVM 对特征量级敏感，因为间隔依赖于 ||w||，未经缩放的特征会扭曲几何结构。
+重要：训练 SVM 前始终先缩放特征。SVM 对特征量级敏感，因为间隔依赖于 $\lVert w \rVert$，未经缩放的特征会扭曲几何结构。
 
-对于大数据集，使用 `LinearSVC`（原始形式，每轮 O(n)），而不是 `SVC`（对偶形式，O(n^2) 到 O(n^3)）：
+对于大数据集，使用 `LinearSVC`（原始形式，每轮 $O(n \cdot d)$，关于 $n$ 为线性），而不是 `SVC`（对偶形式，$O(n^2)$ 到 $O(n^3){}$）：
 
 ```python
 from sklearn.svm import LinearSVC
@@ -341,13 +355,13 @@ clf = Pipeline([
 
 1. 生成二维线性可分数据集。训练你的 LinearSVM 并识别支持向量，验证支持向量就是离决策边界最近的点。
 
-2. 在含噪数据集上将 C 从 0.001 调到 1000。为每个 C 绘制决策边界，观察宽间隔（欠拟合）向窄间隔（过拟合）的转变。
+2. 在含噪数据集上将 $C$ 从 0.001 调到 1000。为每个 $C$ 值绘制决策边界，观察宽间隔（欠拟合）向窄间隔（过拟合）的转变。
 
 3. 创建类别边界为圆形而非线性的数据集，展示线性 SVM 的失败。计算 RBF 核矩阵，展示类别在核诱导的特征空间中变得可分。
 
 4. 在同一数据集上比较合页损失与逻辑损失。训练线性 SVM 和逻辑回归，统计各模型中有多少训练点对决策边界有贡献，即支持向量与所有点的对比。
 
-5. 实现 SVR，采用 epsilon 不敏感损失（Epsilon-insensitive Loss）。拟合 y = sin(x) + noise，围绕预测绘制 epsilon 管道，并突出标记支持向量，即管道外的点。
+5. 实现 SVR，采用 epsilon 不敏感损失（Epsilon-insensitive Loss）。拟合 $y = \sin(x) + \text{noise}$，围绕预测绘制 epsilon 管道，并突出标记支持向量，即管道外的点。
 
 ## 关键术语（Key Terms）
 
@@ -355,16 +369,16 @@ clf = Pipeline([
 |------|----------------------|
 | 支持向量（Support Vectors） | 距决策边界最近的训练点，只有它们决定超平面 |
 | 间隔（Margin） | 决策边界与最近支持向量之间的距离，SVM 将其最大化 |
-| 合页损失（Hinge Loss） | max(0, 1 - y*f(x))。分类正确且在间隔外时为零，否则线性惩罚 |
-| C 参数（C Parameter） | 权衡间隔宽度与分类错误。C 大则间隔窄，C 小则间隔宽 |
+| 合页损失（Hinge Loss） | $\max(0, 1 - y f(x))$。分类正确且在间隔外时为零，否则线性惩罚 |
+| C 参数（C Parameter） | 权衡间隔宽度与分类错误。大 $C$ = 窄间隔，小 $C$ = 宽间隔 |
 | 软间隔（Soft Margin） | 通过松弛变量允许违反间隔约束的 SVM 形式，用于不可分数据 |
 | 核技巧（Kernel Trick） | 无须显式映射到高维特征空间，即可计算该空间中的点积 |
-| 线性核（Linear Kernel） | K(x, z) = x . z。等价于标准点积，用于线性可分数据 |
-| RBF 核（RBF Kernel） | K(x, z) = exp(-gamma * \|\|x-z\|\|^2)。映射到无限维，学习任意平滑边界 |
-| 多项式核（Polynomial Kernel） | K(x, z) = (x . z + c)^d。映射到由多项式组合构成的特征空间 |
+| 线性核（Linear Kernel） | $K(x, z) = x \cdot z$。等价于标准点积，用于线性可分数据 |
+| RBF 核（RBF Kernel） | $K(x, z) = \exp(-\gamma \Vert x-z \Vert^2)$。映射到无限维，学习任意平滑边界 |
+| 多项式核（Polynomial Kernel） | $K(x, z) = (x \cdot z + c)^d$。映射到由多项式组合构成的特征空间 |
 | 对偶形式（Dual Formulation） | 将 SVM 问题改写为仅依赖数据点间点积的形式，使核方法成为可能 |
 | 支持向量回归（Support Vector Regression，SVR） | 围绕数据拟合 epsilon 管道，内部点的损失为零 |
-| 松弛变量（Slack Variables） | xi_i：衡量某点违反间隔约束的程度。分类正确且位于间隔外时为零 |
+| 松弛变量（Slack Variables） | $\xi_i$：衡量某点违反间隔约束的程度。分类正确且位于间隔外时为零 |
 | 最大间隔（Maximum Margin） | 选择使到每个类别最近点的距离最大的超平面的原则 |
 
 ## 延伸阅读（Further Reading）

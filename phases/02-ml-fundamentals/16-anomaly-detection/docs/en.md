@@ -82,7 +82,7 @@ flowchart TD
 
 ### Z 分数方法（Z-Score Method）
 
-最简单的方法：计算每个特征的均值和标准差，将偏离均值超过 k 个标准差的点标记为异常。
+最简单的方法：计算每个特征的均值和标准差，将偏离均值超过 $k$ 个标准差的点标记为异常。
 
 ```text
 z_score = (x - mean) / std
@@ -148,11 +148,11 @@ flowchart TD
 
 异常得分基于所有树的平均路径长度，再按随机二叉搜索树的期望路径长度归一化：
 
-```
-score(x) = 2^(-average_path_length(x) / c(n))
+```math
+\text{score}(x) = 2^{-\text{average\_path\_length}(x) / c(n)}
 ```
 
-其中 `c(n)` 是 n 个样本的期望路径长度。得分接近 1 表示异常，接近 0.5 表示正常，接近 0 表示非常正常，位于密集簇深处。
+其中 `c(n)` 是 $n$ 个样本的期望路径长度。得分接近 1 表示异常，接近 0.5 表示正常，接近 0 表示非常正常，位于密集簇深处。
 
 **优点：**不假设分布，适用于高维，扩展性好。每棵树使用子样本，因此相对于样本规模是次线性的。支持混合特征类型。
 
@@ -168,7 +168,7 @@ score(x) = 2^(-average_path_length(x) / c(n))
 LOF 比较一个点周围的局部密度与其邻居周围的密度。一个位于稀疏区域、却被密集区域包围的点是异常。
 
 **工作方式：**
-1. 为每个点寻找 k 个最近邻
+1. 为每个点寻找 $k$ 个最近邻
 2. 计算局部可达密度（Local Reachability Density），即邻域有多密集
 3. 比较每个点的密度与其邻居密度
 4. 如果一个点的密度远低于邻居，就是离群点
@@ -182,7 +182,7 @@ LOF 比较一个点周围的局部密度与其邻居周围的密度。一个位�
 
 **优点：**检测局部异常，即在邻域内异常、即使全局不异常的点。适用于不同密度的簇。
 
-**缺点：**在大数据集上慢，朴素实现为 O(n^2)；对 k 的选择敏感；在很高维时效果不好，维度灾难会影响距离计算。
+**缺点：**在大数据集上慢，朴素实现为 $O(n^2)$；对 $k$ 的选择敏感；在很高维时效果不好，维度灾难会影响距离计算。
 
 ### 方法比较（Comparison）
 
@@ -199,7 +199,7 @@ LOF 比较一个点周围的局部密度与其邻居周围的密度。一个位�
 
 - **极端类别不平衡。**异常占 0.1% 时，对所有点预测“正常”就有 99.9% 准确率，因此准确率无用。
 - **AUROC 会误导。**严重不平衡时，即使模型在实际阈值下漏掉大部分异常，AUROC 也可能很好看。
-- **更好的指标：**前 k 项精确率（Precision@k，前 k 个标记项中多少是真异常）、精确率–召回率曲线下面积（AUPRC），以及固定假阳性率下的召回率。
+- **更好的指标：**前 k 项精确率（Precision@k，前 $k$ 个标记项中多少是真异常）、精确率–召回率曲线下面积（AUPRC），以及固定假阳性率下的召回率。
 
 ```mermaid
 flowchart LR
@@ -267,6 +267,14 @@ def iqr_detect(X, factor=1.5):
 从零实现通过构建孤立树，随机划分特征空间：
 
 ```python
+def _c_factor(n):
+    if n <= 1:
+        return 0.0
+    if n == 2:
+        return 1.0
+    return 2.0 * (np.log(n - 1) + 0.5772156649) - 2.0 * (n - 1.0) / n
+
+
 class IsolationTree:
     def __init__(self, max_depth):
         self.max_depth = max_depth
@@ -290,6 +298,13 @@ class IsolationTree:
         self.left = IsolationTree(self.max_depth).fit(X[left_mask], depth + 1)
         self.right = IsolationTree(self.max_depth).fit(X[~left_mask], depth + 1)
         return self
+
+    def path_length(self, x, depth=0):
+        if self.is_leaf:
+            return depth + _c_factor(self.size)
+        if x[self.feature] < self.threshold:
+            return self.left.path_length(x, depth + 1)
+        return self.right.path_length(x, depth + 1)
 ```
 
 隔离一个点的路径长度决定异常得分，路径越短越异常。
@@ -301,8 +316,14 @@ class IsolationForest:
     def __init__(self, n_estimators=100, max_samples=256, seed=42):
         self.n_estimators = n_estimators
         self.max_samples = max_samples
+        self.seed = seed
+        self.trees = []
+        self.n_train = 0
 
     def fit(self, X):
+        self.n_train = X.shape[0]
+        rng = np.random.RandomState(self.seed)
+        self.trees = []
         sample_size = min(self.max_samples, X.shape[0])
         max_depth = int(np.ceil(np.log2(sample_size)))
         for _ in range(self.n_estimators):
@@ -310,14 +331,19 @@ class IsolationForest:
             tree = IsolationTree(max_depth=max_depth)
             tree.fit(X[idx])
             self.trees.append(tree)
+        return self
 
     def anomaly_score(self, X):
-        avg_path = average path length across all trees
-        scores = 2.0 ** (-avg_path / c(max_samples))
-        return scores
+        avg_path = np.zeros(X.shape[0])
+        for tree in self.trees:
+            for i in range(X.shape[0]):
+                avg_path[i] += tree.path_length(X[i])
+        avg_path /= self.n_estimators
+        c = _c_factor(min(self.max_samples, self.n_train))
+        return 2.0 ** (-avg_path / c) if c > 0 else np.zeros(X.shape[0])
 ```
 
-归一化因子 `c(n)` 是包含 n 个元素的二叉搜索树中失败查找的期望路径长度，等于 `2 * H(n-1) - 2*(n-1)/n`，其中 `H` 是调和数（Harmonic Number）。归一化确保不同规模数据集的得分可比较。
+归一化因子 `c(n)`（代码中的 `_c_factor`）是包含 $n$ 个元素的二叉搜索树中失败查找的期望路径长度，等于 `2 * H(n-1) - 2*(n-1)/n`，其中 `H` 是调和数（Harmonic Number）。正如原始孤立森林论文一样，代码使用了标准近似 `H(i) ≈ ln(i) + 0.5772`（欧拉常数）。归一化确保不同规模数据集的得分可比较。
 
 ### 演示场景（Demo Scenarios）
 
@@ -433,7 +459,7 @@ predictions = oc_svm.predict(X_test)
 
 2. **多变量异常。**构造二维数据，使每个特征单独看都正常，但组合异常，例如远离主簇对角线的点。展示逐特征 Z 分数会漏掉它们，而孤立森林能捕捉。
 
-3. **从零实现 LOF。**使用 k 近邻实现局部离群因子，在相同数据上与 sklearn 的 LocalOutlierFactor 比较。分别用 k=10 和 k=50，k 的选择如何影响结果？
+3. **从零实现 LOF。**使用 k 近邻实现局部离群因子，在相同数据上与 sklearn 的 LocalOutlierFactor 比较。分别用 $k=10$ 和 $k=50$，$k$ 的选择如何影响结果？
 
 4. **流式异常检测。**修改 Z 分数检测器，使其适用于流式环境：新点到达时，用 Welford 在线算法更新运行均值和方差。在同一数据上与批量 Z 分数比较。
 
@@ -448,10 +474,10 @@ predictions = oc_svm.predict(X_test)
 | 上下文异常（Contextual Anomaly） | “正常值，错误上下文” | 在时间、地点等给定上下文中不寻常，但在其他上下文可能正常的观测 |
 | 孤立森林（Isolation Forest） | “随机分裂找离群点” | 通过比正常点更少的分裂隔离异常的随机树集成 |
 | 局部离群因子（Local Outlier Factor） | “与邻居比较密度” | 标记局部密度远低于邻居密度的点的方法 |
-| Z 分数（Z-Score） | “离均值多少个标准差” | (x - mean) / std，以标准差为单位衡量点偏离中心的距离 |
-| 四分位距（IQR） | “四分位间距” | Q3 - Q1，衡量中间 50% 数据的离散程度，用于鲁棒离群检测 |
+| Z 分数（Z-Score） | “离均值多少个标准差” | $(x - \text{mean}) / \text{std}$，以标准差为单位衡量点偏离中心的距离 |
+| 四分位距（IQR） | “四分位间距” | $Q3 - Q1$，衡量中间 50% 数据的离散程度，用于鲁棒离群检测 |
 | 污染比例（Contamination） | “预期异常比例” | 告诉检测器应将多少比例数据标为异常的超参数 |
-| 前 k 项精确率（Precision@k） | “前 k 个标记中多少是真的” | 仅对最可疑的 k 个点计算精确率，适用于不平衡异常检测 |
+| 前 k 项精确率（Precision@k） | “前 k 个标记中多少是真的” | 仅对最可疑的 $k$ 个点计算精确率，适用于不平衡异常检测 |
 | 精确率–召回率曲线下面积（AUPRC） | “PR 曲线下的面积” | 汇总所有阈值下精确率与召回率表现的指标，对不平衡数据优于 AUROC |
 
 ## 延伸阅读（Further Reading）

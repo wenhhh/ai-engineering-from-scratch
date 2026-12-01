@@ -30,8 +30,8 @@
 
 贝叶斯定理将条件概率反转：
 
-```
-P(class | features) = P(features | class) * P(class) / P(features)
+```math
+P(\text{class} \mid \text{features}) = \frac{P(\text{features} \mid \text{class}) \cdot P(\text{class})}{P(\text{features})}
 ```
 
 我们需要 `P(class | features)`，即给定文档中的词后，文档属于某个类别的概率。可由以下各项计算：
@@ -43,15 +43,15 @@ P(class | features) = P(features | class) * P(class) / P(features)
 
 ### 朴素独立性假设（The Naive Independence Assumption）
 
-精确计算 `P(features | class)` 需要估计所有特征共同出现的联合概率。若词表含 10,000 个词，就要估计覆盖 2^10,000 种可能组合的分布，这是不可能的。
+精确计算 `P(features | class)` 需要估计所有特征共同出现的联合概率。若词表含 10,000 个词，就要估计覆盖 $2^{10{,}000}$ 种可能组合的分布，这是不可能的。
 
 朴素假设是：给定类别后，每个特征都条件独立（Conditionally Independent）。
 
-```
-P(w1, w2, ..., wn | class) = P(w1 | class) * P(w2 | class) * ... * P(wn | class)
+```math
+P(w_1, w_2, \ldots, w_n \mid \text{class}) = P(w_1 \mid \text{class}) \cdot P(w_2 \mid \text{class}) \cdots P(w_n \mid \text{class})
 ```
 
-你不再估计一个不可处理的联合分布，而是估计 n 个简单的单特征分布，每个只需要计数。
+你不再估计一个不可处理的联合分布，而是估计 $n$ 个简单的单特征分布，每个只需要计数。
 
 这个假设显然不对。在任何文档中，“machine”（机器）与“learning”（学习）都不是独立的。但分类器不需要正确的概率估计，而是需要正确排序：哪个类别的概率最高。独立性假设引入系统性误差，但这些误差对所有类别的影响相似，因此排序仍然正确。
 
@@ -59,7 +59,7 @@ P(w1, w2, ..., wn | class) = P(w1 | class) * P(w2 | class) * ... * P(wn | class)
 
 有三个原因：
 
-1. **排序比校准更重要。**分类只需要排第一的类别正确。即便真实概率为 0.7，而 P(spam) = 0.99999，分类器仍会正确选择垃圾邮件。我们不需要正确概率，只需要正确的胜出者。
+1. **排序比校准更重要。**分类只需要排第一的类别正确。即便真实概率为 0.7，而 $P(\text{spam}) = 0.99999$，分类器仍会正确选择垃圾邮件。我们不需要正确概率，只需要正确的胜出者。
 
 2. **高偏差、低方差。**独立性假设是一个强先验，对模型施加强约束，防止过拟合。训练数据有限时，一个稍有偏差但稳定的模型，胜过理论正确却极不稳定的模型。这就是偏差–方差权衡的实际体现。
 
@@ -76,31 +76,33 @@ P(w1, w2, ..., wn | class) = P(w1 | class) * P(w2 | class) * ... * P(wn | class)
 - 正常邮件提及“free”5 次、“money”10 次、“meeting”100 次，共 115 个词
 - 40% 的邮件是垃圾邮件，60% 是正常邮件
 
-采用拉普拉斯平滑，alpha=1：
+采用拉普拉斯平滑（$\alpha=1$）：
 
-```
-P(free | spam)    = (80 + 1) / (150 + 3) = 81/153 = 0.529
-P(money | spam)   = (60 + 1) / (150 + 3) = 61/153 = 0.399
-P(meeting | spam) = (10 + 1) / (150 + 3) = 11/153 = 0.072
-
-P(free | not-spam)    = (5 + 1) / (115 + 3) = 6/118 = 0.051
-P(money | not-spam)   = (10 + 1) / (115 + 3) = 11/118 = 0.093
-P(meeting | not-spam) = (100 + 1) / (115 + 3) = 101/118 = 0.856
+```math
+\begin{aligned}
+P(\text{free} \mid \text{spam}) &= (80 + 1) / (150 + 3) = 81/153 = 0.529 \\
+P(\text{money} \mid \text{spam}) &= (60 + 1) / (150 + 3) = 61/153 = 0.399 \\
+P(\text{meeting} \mid \text{spam}) &= (10 + 1) / (150 + 3) = 11/153 = 0.072 \\[6pt]
+P(\text{free} \mid \text{not-spam}) &= (5 + 1) / (115 + 3) = 6/118 = 0.051 \\
+P(\text{money} \mid \text{not-spam}) &= (10 + 1) / (115 + 3) = 11/118 = 0.093 \\
+P(\text{meeting} \mid \text{not-spam}) &= (100 + 1) / (115 + 3) = 101/118 = 0.856
+\end{aligned}
 ```
 
 新邮件包含“free”2 次、“money”1 次、“meeting”0 次。
 
+```math
+\begin{aligned}
+\log P(\text{spam} \mid \text{email}) &= \log(0.4) + 2 \log(0.529) + 1 \log(0.399) + 0 \log(0.072) \\
+&= -0.916 + 2(-0.637) + (-0.919) + 0 \\
+&= -3.109 \\[6pt]
+\log P(\text{not-spam} \mid \text{email}) &= \log(0.6) + 2 \log(0.051) + 1 \log(0.093) + 0 \log(0.856) \\
+&= -0.511 + 2(-2.976) + (-2.375) + 0 \\
+&= -8.838
+\end{aligned}
 ```
-log P(spam | email) = log(0.4) + 2*log(0.529) + 1*log(0.399) + 0*log(0.072)
-                    = -0.916 + 2*(-0.637) + (-0.919) + 0
-                    = -3.109
 
-log P(not-spam | email) = log(0.6) + 2*log(0.051) + 1*log(0.093) + 0*log(0.856)
-                        = -0.511 + 2*(-2.976) + (-2.375) + 0
-                        = -8.838
-```
-
-垃圾邮件以大幅优势胜出。“free”出现两次是支持垃圾邮件的强证据。注意，“meeting”没有出现，对两个对数和的贡献均为零，即 0 * log(P)。在多项式朴素贝叶斯中，未出现的词没有影响；显式建模词语缺席的是伯努利朴素贝叶斯。
+垃圾邮件以大幅优势胜出。“free”出现两次是支持垃圾邮件的强证据。注意，“meeting”没有出现，对两个对数和的贡献均为零，即 $0 \cdot \log P$。在多项式朴素贝叶斯中，未出现的词没有影响；显式建模词语缺席的是伯努利朴素贝叶斯。
 
 ### 三种变体（Three Variants）
 
@@ -110,8 +112,8 @@ log P(not-spam | email) = log(0.6) + 2*log(0.051) + 1*log(0.093) + 0*log(0.856)
 
 将每个特征建模为计数，最适合以词频或 TF-IDF 值为特征的文本数据。
 
-```
-P(word_i | class) = (count of word_i in class + alpha) / (total words in class + alpha * vocab_size)
+```math
+P(\text{word}_i \mid \text{class}) = \frac{\text{count of } \text{word}_i \text{ in class} + \alpha}{\text{total words in class} + \alpha \cdot \text{vocab\_size}}
 ```
 
 `alpha` 是拉普拉斯平滑参数，下文会解释。这种变体是文本分类的主力。
@@ -120,8 +122,8 @@ P(word_i | class) = (count of word_i in class + alpha) / (total words in class +
 
 将每个特征建模为正态分布，最适合连续特征。
 
-```
-P(x_i | class) = (1 / sqrt(2 * pi * var)) * exp(-(x_i - mean)^2 / (2 * var))
+```math
+P(x_i \mid \text{class}) = \frac{1}{\sqrt{2 \pi \cdot \text{var}}} \cdot \exp\left(-\frac{(x_i - \text{mean})^2}{2 \cdot \text{var}}\right)
 ```
 
 每个类别的每个特征都有自己的均值和方差。如果特征在各类别内确实呈钟形分布，效果会很好。
@@ -130,8 +132,8 @@ P(x_i | class) = (1 / sqrt(2 * pi * var)) * exp(-(x_i - mean)^2 / (2 * var))
 
 将每个特征建模为二元值，表示出现或缺席，最适合短文本或二元特征向量。
 
-```
-P(word_i | class) = (docs in class containing word_i + alpha) / (total docs in class + 2 * alpha)
+```math
+P(\text{word}_i \mid \text{class}) = \frac{\text{docs in class containing } \text{word}_i + \alpha}{\text{total docs in class} + 2 \alpha}
 ```
 
 不同于多项式变体，伯努利变体明确考虑一个词未出现所带来的惩罚。如果“free”通常出现在垃圾邮件中，却没有出现在这封邮件中，伯努利模型会把它视为反对垃圾邮件的证据。
@@ -152,11 +154,11 @@ P(word_i | class) = (docs in class containing word_i + alpha) / (total docs in c
 
 拉普拉斯平滑为每个特征计数增加一个小计数 `alpha`，通常为 1：
 
-```
-P(word_i | class) = (count(word_i, class) + alpha) / (total_words_in_class + alpha * vocab_size)
+```math
+P(\text{word}_i \mid \text{class}) = \frac{\text{count}(\text{word}_i, \text{class}) + \alpha}{\text{total\_words\_in\_class} + \alpha \cdot \text{vocab\_size}}
 ```
 
-alpha=1 时，每个词至少有一个很小的概率。测试邮件中出现“discombobulate”（使困惑）不再让垃圾邮件概率归零。平滑具有贝叶斯解释：它等价于给词分布施加均匀狄利克雷先验（Uniform Dirichlet Prior）。
+$\alpha=1$ 时，每个词至少有一个很小的概率。测试邮件中出现“discombobulate”（使困惑）不再让垃圾邮件概率归零。平滑具有贝叶斯解释：它等价于给词分布施加均匀狄利克雷先验（Uniform Dirichlet Prior）。
 
 更大的 alpha 表示更强平滑，分布更均匀；更小的 alpha 表示模型更信任数据。Alpha 是需要调节的超参数。
 
@@ -175,8 +177,8 @@ alpha 的影响：
 
 解决办法是在对数空间工作，将概率相乘改为对数相加：
 
-```
-log P(class | x1, x2, ..., xn) = log P(class) + sum_i log P(xi | class)
+```math
+\log P(\text{class} \mid x_1, x_2, \ldots, x_n) = \log P(\text{class}) + \sum_i \log P(x_i \mid \text{class})
 ```
 
 这样预测就变成点积：
@@ -194,7 +196,7 @@ prediction = argmax(log_scores)
 
 | 方面 | 朴素贝叶斯（Naive Bayes） | 逻辑回归（Logistic Regression） |
 |--------|------------|-------------------|
-| 类型 | 生成式，建模 P(X\|Y) | 判别式，建模 P(Y\|X) |
+| 类型 | 生成式，建模 $P(X \mid Y){}$ | 判别式，建模 $P(Y \mid X){}$ |
 | 训练 | 统计频率 | 优化损失函数 |
 | 小数据 | 更好，强先验有帮助 | 更差，数据不足以估计权重 |
 | 大数据 | 更差，错误假设造成损害 | 更好，边界灵活 |
@@ -221,8 +223,8 @@ flowchart LR
 
 实践中，我们在对数空间计算以避免浮点下溢。不把许多小概率相乘，而是将它们的对数相加：
 
-```
-log P(class | features) = log P(class) + sum_i log P(feature_i | class)
+```math
+\log P(\text{class} \mid \text{features}) = \log P(\text{class}) + \sum_i \log P(\text{feature}_i \mid \text{class})
 ```
 
 ```figure
@@ -239,7 +241,7 @@ naive-bayes
 
 1. **fit(X, y)**：对每个类别统计各特征频率，加入拉普拉斯平滑，计算对数概率，保存类别先验，即类别频率的对数。
 
-2. **predict_log_proba(X)**：对每个样本，为所有类别计算 log P(class) 加上各项 log P(feature_i | class) 之和。这是矩阵乘法：X @ log_probs.T + log_priors。
+2. **predict_log_proba(X)**：对每个样本，为所有类别计算 $\log P(\text{class})$ 加上各项 $\log P(\text{feature}_i \mid \text{class})$ 之和。这是矩阵乘法：X @ log_probs.T + log_priors。
 
 3. **predict(X)**：返回对数概率最高的类别。
 
@@ -312,9 +314,9 @@ class GaussianNB:
 
 ### 预测速度（Prediction Speed）
 
-朴素贝叶斯预测是矩阵乘法。对于 n 个样本、d 个特征和 k 个类别：
-- MultinomialNB：一次矩阵乘法 (n x d) @ (d x k) = O(n * d * k)
-- GaussianNB：n * k 次高斯 PDF 计算，每次覆盖 d 个特征 = O(n * d * k)
+朴素贝叶斯预测是矩阵乘法。对于 $n$ 个样本、$d$ 个特征和 $k$ 个类别：
+- MultinomialNB：一次矩阵乘法 $(n \times d) \mathbin{@} (d \times k) = O(n \cdot d \cdot k)$
+- GaussianNB：$n \cdot k$ 次高斯 PDF 计算，每次覆盖 $d$ 个特征 = $O(n \cdot d \cdot k)$
 
 两者对每个维度都是线性复杂度。相比之下，KNN 需要计算到所有训练点的距离，使用 RBF 核的 SVM 需要对所有支持向量计算核函数。NB 在预测时快几个数量级。
 
@@ -387,7 +389,7 @@ CountVectorizer 的 `binary=True` 标志将所有计数转换为 0/1。不设置
 
 ### 校准朴素贝叶斯概率（Calibrating NB Probabilities）
 
-NB 的概率校准较差。当 NB 给出 P(spam) = 0.95 时，真实概率可能只有 0.7。如果需要可靠概率估计，例如设置阈值或与其他模型组合，可以使用 sklearn 的 CalibratedClassifierCV：
+NB 的概率校准较差。当 NB 给出 $P(\text{spam}) = 0.95$ 时，真实概率可能只有 0.7。如果需要可靠概率估计，例如设置阈值或与其他模型组合，可以使用 sklearn 的 CalibratedClassifierCV：
 
 ```python
 from sklearn.calibration import CalibratedClassifierCV
@@ -405,7 +407,7 @@ proba = calibrated_nb.predict_proba(X_test)
 
 2. **零方差特征。**GaussianNB 要除以方差。如果某个特征在某类中方差为零，即所有值相同，概率计算就会失效。代码给所有方差加入小平滑项 1e-9 来防止这一问题。
 
-3. **类别不平衡。**如果 99% 的邮件都是正常邮件，先验 P(not-spam) = 0.99 会强到压倒似然证据。可以手动设置类别先验，或使用 sklearn 的 class_prior 参数。
+3. **类别不平衡。**如果 99% 的邮件都是正常邮件，先验 $P(\text{not-spam}) = 0.99$ 会强到压倒似然证据。可以手动设置类别先验，或使用 sklearn 的 class_prior 参数。
 
 4. **特征缩放。**MultinomialNB 基于计数，不需要缩放；GaussianNB 估计逐特征统计量，也不需要缩放。相较于对特征尺度敏感的逻辑回归和 SVM，这是优势。
 
@@ -431,7 +433,7 @@ proba = calibrated_nb.predict_proba(X_test)
 
 1. **平滑实验。**在文本数据上使用 alpha 为 0.01、0.1、1.0、10.0 和 100.0 训练 MultinomialNB。绘制准确率随 alpha 变化的曲线，性能在哪里达到峰值？为什么很大的 alpha 有害？
 
-2. **特征独立性检验。**选一个真实文本数据集，挑两个明显相关的词，例如“machine”和“learning”。计算 P(word1 | class) * P(word2 | class)，与 P(word1 AND word2 | class) 比较。独立性假设错得有多大？是否影响分类准确率？
+2. **特征独立性检验。**选一个真实文本数据集，挑两个明显相关的词，例如“machine”和“learning”。计算 $P(\text{word}_1 \mid \text{class}) \cdot P(\text{word}_2 \mid \text{class})$，与 $P(\text{word}_1 \text{ AND } \text{word}_2 \mid \text{class})$ 比较。独立性假设错得有多大？是否影响分类准确率？
 
 3. **伯努利实现。**扩展代码，加入 BernoulliNB 类。将词袋转换为二元形式，表示出现或缺席，在文本数据上与 MultinomialNB 比较准确率。伯努利何时获胜？
 
@@ -444,14 +446,14 @@ proba = calibrated_nb.predict_proba(X_test)
 | 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
 | 朴素贝叶斯（Naive Bayes） | “简单概率分类器” | 在给定类别后特征条件独立的假设下，应用贝叶斯定理的分类器 |
-| 条件独立（Conditional Independence） | “特征互不影响” | P(A, B \| C) = P(A \| C) * P(B \| C)：已知 C 后，知道 B 不会提供关于 A 的新信息 |
+| 条件独立（Conditional Independence） | “特征互不影响” | $P(A, B \mid C) = P(A \mid C) \cdot P(B \mid C)$：已知 $C$ 后，知道 $B$ 不会提供关于 $A$ 的新信息 |
 | 拉普拉斯平滑（Laplace Smoothing） | “加一平滑” | 给每个特征添加小计数，防止零概率主导预测 |
-| 先验（Prior） | “看到数据前的信念” | P(class)：观测任何特征之前各类别的概率 |
-| 似然（Likelihood） | “数据有多吻合” | P(features \| class)：已知类别时观测到这些特征的概率 |
-| 后验（Posterior） | “看到数据后的信念” | P(class \| features)：观测特征后更新的类别概率 |
-| 生成模型（Generative Model） | “建模数据如何生成” | 学习 P(X \| Y) 和 P(Y)，再用贝叶斯定理得到 P(Y \| X) 的模型 |
-| 判别模型（Discriminative Model） | “建模决策边界” | 直接学习 P(Y \| X)，不建模 X 如何生成的模型 |
-| 对数概率（Log Probability） | “避免下溢” | 使用 log P 而非 P，防止许多小数乘积在浮点表示中变为零 |
+| 先验（Prior） | “看到数据前的信念” | $P(\text{class})$：观测任何特征之前各类别的概率 |
+| 似然（Likelihood） | “数据有多吻合” | $P(\text{features} \mid \text{class})$：已知类别时观测到这些特征的概率 |
+| 后验（Posterior） | “看到数据后的信念” | $P(\text{class} \mid \text{features})$：观测特征后更新的类别概率 |
+| 生成模型（Generative Model） | “建模数据如何生成” | 学习 $P(X \mid Y)$ 和 $P(Y)$，再用贝叶斯定理得到 $P(Y \mid X)$ 的模型 |
+| 判别模型（Discriminative Model） | “建模决策边界” | 直接学习 $P(Y \mid X)$，不建模 $X$ 如何生成的模型 |
+| 对数概率（Log Probability） | “避免下溢” | 使用 $\log P$ 而非 $P$，防止许多小数乘积在浮点表示中变为零 |
 
 ## 延伸阅读（Further Reading）
 

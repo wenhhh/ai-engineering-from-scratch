@@ -3,7 +3,7 @@
 > 没有标签，没有老师。算法自行发现结构。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 1（范数与距离、概率与分布），阶段 2 第 1–6 课
 **Time:** ~90 分钟
 
@@ -58,9 +58,9 @@ Lloyd 算法：
 
 有两种标准方法：
 
-**肘部法（Elbow Method）：**对 K = 1, 2, 3, ..., n 分别运行 K 均值。绘制惯性随 K 变化的曲线，寻找增加簇数量不再显著降低惯性的“肘部”。
+**肘部法（Elbow Method）：**对 $K = 1, 2, 3, \ldots, n$ 分别运行 K 均值。绘制惯性随 K 变化的曲线，寻找增加簇数量不再显著降低惯性的“肘部”。
 
-**轮廓分数（Silhouette Score）：**对每个点，比较其与所属簇的相似程度（a）及与最近其他簇的相似程度（b）。轮廓系数为 (b - a) / max(a, b)，范围从 -1（分错簇）到 +1（聚类良好）。对所有点取平均得到全局分数。
+**轮廓分数（Silhouette Score）：**对每个点，比较其与所属簇的相似程度（$a$）及与最近其他簇的相似程度（$b$）。轮廓系数为 $(b - a) / \max(a, b)$，范围从 -1（分错簇）到 +1（聚类良好）。对所有点取平均得到全局分数。
 
 ### DBSCAN：基于密度的聚类（DBSCAN: Density-Based Clustering）
 
@@ -112,7 +112,7 @@ GMM 能建模椭圆形簇，而不像 K 均值只处理球形簇，并能自然�
 |--------|----------|------------|
 | K 均值（K-Means） | 大数据集、球形簇、已知 K | 形状不规则、存在异常值 |
 | DBSCAN | 未知 K、任意形状、异常值检测 | 密度不一、维度很高 |
-| 层次聚类（Hierarchical） | 小数据集、需要树状图、未知 K | 大数据集，内存为 O(n^2) |
+| 层次聚类（Hierarchical） | 小数据集、需要树状图、未知 K | 大数据集，内存为 $O(n^2)$ |
 | GMM | 重叠簇、需要软分配 | 数据集极大、维度过多 |
 
 ### 用聚类进行异常检测（Anomaly Detection with Clustering）
@@ -488,7 +488,7 @@ gmm_model = GaussianMixture(n_components=3, random_state=42).fit(data)
 | 聚类（Clustering） | “把相似事物分组” | 根据特定距离度量，将数据划分为组内相似度高于组间相似度的子集 |
 | 质心（Centroid） | “簇的中心” | 分配到簇的所有点的均值，K 均值用它代表簇 |
 | 惯性（Inertia） | “簇有多紧密” | 每个点到所属质心的距离平方和，越低越紧密 |
-| 轮廓分数（Silhouette Score） | “簇分得有多开” | 对每个点计算 (b - a) / max(a, b)，a 为平均簇内距离，b 为到最近其他簇的平均距离 |
+| 轮廓分数（Silhouette Score） | “簇分得有多开” | 对每个点计算 $(b - a) / \max(a, b)$，$a$ 为平均簇内距离，$b$ 为到最近其他簇的平均距离 |
 | 核心点（Core Point） | “密集区域中的点” | DBSCAN 中 eps 距离内至少有 min_samples 个邻居的点 |
 | EM 算法（EM Algorithm） | “软 K 均值” | 期望最大化：迭代计算归属概率（E-step），更新分布参数（M-step） |
 | 树状图（Dendrogram） | “簇组成的树” | 展示层次聚类中簇合并顺序及合并距离的树形图 |

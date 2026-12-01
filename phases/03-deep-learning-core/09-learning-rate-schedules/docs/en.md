@@ -3,7 +3,7 @@
 > 最重要的单个超参数是学习率。不是架构，不是数据集大小，也不是激活函数，就是学习率。其他都不调，也要调它。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 第 03.06 课（优化器，Optimizers），第 03.08 课（权重初始化，Weight Initialization）
 **Time:** ~90 分钟
 
@@ -30,8 +30,8 @@
 
 最简单的方法：选一个数，每一步都用它。
 
-```
-lr(t) = lr_0
+```math
+\text{lr}(t) = \text{lr}_0
 ```
 
 它很少最优：要么在训练后期过高（围绕最小值振荡），要么在早期过低（用微小步长浪费计算）。适合小模型和调试，但训练超过一小时的任务选它就很糟。
@@ -40,11 +40,11 @@ lr(t) = lr_0
 
 ResNet 时代的传统方法，在固定轮次按比例降低学习率，通常降低 10 倍。
 
-```
-lr(t) = lr_0 * gamma^(floor(epoch / step_size))
+```math
+\text{lr}(t) = \text{lr}_0 \cdot \gamma^{\lfloor \text{epoch} / \text{step\_size} \rfloor}
 ```
 
-gamma = 0.1、step_size = 30 意味着每 30 轮将 lr 降至原来的 1/10。ResNet-50 就用了它：lr=0.1，第 30、60、90 轮各降低 10 倍。
+$\gamma = 0.1$、step_size = 30 意味着每 30 轮将 lr 降至原来的 1/10。ResNet-50 就用了它：lr=0.1，第 30、60、90 轮各降低 10 倍。
 
 问题是最优衰减时点取决于数据集和架构。换个问题就需要重新调节何时下降。切换很突然，学习率骤变可能导致损失尖峰。
 
@@ -52,24 +52,24 @@ gamma = 0.1、step_size = 30 意味着每 30 轮将 lr 降至原来的 1/10。Re
 
 沿余弦曲线从最大学习率平滑衰减到最小值：
 
+```math
+\text{lr}(t) = \text{lr}_{\min} + 0.5 \cdot (\text{lr}_{\max} - \text{lr}_{\min}) \cdot \left(1 + \cos\left(\frac{\pi t}{T}\right)\right)
 ```
-lr(t) = lr_min + 0.5 * (lr_max - lr_min) * (1 + cos(pi * t / T))
-```
 
-其中 t 为当前步数，T 为总步数。
+其中 $t$ 为当前步数，$T$ 为总步数。
 
-t=0 时，余弦项为 1，因此 lr = lr_max；t=T 时，余弦项为 -1，因此 lr = lr_min。开始时衰减平缓，中间加快，临近结束时再次放缓。
+$t=0$ 时，余弦项为 1，因此 $\text{lr} = \text{lr} _{\max}$；$t=T$ 时，余弦项为 -1，因此 $\text{lr} = \text{lr} _{\min}$。开始时衰减平缓，中间加快，临近结束时再次放缓。
 
-这是多数现代训练任务的默认方案。除 lr_max 和 lr_min 外，没有超参数需要调节。余弦形状符合经验观察：大部分学习发生在训练中期，关键时期应保持合理步长。
+这是多数现代训练任务的默认方案。除 $\text{lr} _{\max}$ 和 $\text{lr} _{\min}$ 外，没有超参数需要调节。余弦形状符合经验观察：大部分学习发生在训练中期，关键时期应保持合理步长。
 
 ### 预热：为什么从小步开始（Warmup: Why You Start Small）
 
 Adam 和其他自适应优化器维护梯度均值与方差的移动估计。第 0 步时，这些估计初始化为零，最初几次梯度更新依据的是不可靠统计。如果此时学习率很大，模型就会迈出巨大而方向不准的步子。
 
-预热解决了这一点。先用很小的学习率，通常为 lr_max / warmup_steps，甚至为零，再在前 N 步线性升至 lr_max。达到完整学习率时，Adam 的统计已经稳定。
+预热解决了这一点。先用很小的学习率，通常为 lr_max / warmup_steps，甚至为零，再在前 $N$ 步线性升至 $\text{lr}_{\max}$。达到完整学习率时，Adam 的统计已经稳定。
 
-```
-lr(t) = lr_max * (t / warmup_steps)     当 t < warmup_steps 时
+```math
+\text{lr}(t) = \text{lr}_{\max} \cdot \frac{t}{\text{warmup\_steps}} \quad \text{for } t < \text{warmup\_steps}
 ```
 
 典型预热时长为总训练步数的 1-5%。Llama 3 用约 1.8 万亿词元训练，预热 2000 步。GPT-3 在前 3.75 亿词元上预热。
@@ -398,13 +398,13 @@ scheduler = get_cosine_schedule_with_warmup(
 
 ## 练习（Exercises）
 
-1. 实现指数衰减（Exponential Decay）：lr(t) = lr_0 * gamma^t，其中 gamma = 0.999。在圆形数据集上与余弦退火比较。
+1. 实现指数衰减（Exponential Decay）：$\text{lr}(t) = \text{lr}_0 \cdot \gamma^t$，其中 $\gamma = 0.999$。在圆形数据集上与余弦退火比较。
 
 2. 实现学习率范围测试（LR Range Test，Leslie Smith）：训练数百步，同时将学习率从 1e-7 指数级升至 1。绘制损失与学习率的关系。损失开始上升之前的学习率，就是最优的最大学习率。
 
 3. 使用预热加余弦训练，分别让预热占总步数的 0%、1%、5%、10%、20%，找出训练最稳定的合适时长。
 
-4. 实现带热重启的余弦退火（SGDR）：每 T 步将学习率重置为 lr_max，再次衰减。在更长的训练任务中与标准余弦比较。
+4. 实现带热重启的余弦退火（SGDR）：每 $T$ 步将学习率重置为 $\text{lr}_{\max}$，再次衰减。在更长的训练任务中与标准余弦比较。
 
 5. 构建“调度调整器”，监控训练损失，在损失稳定时自动从预热切换到余弦，并在平台期持续过久时降低 lr。
 
@@ -414,12 +414,12 @@ scheduler = get_cosine_schedule_with_warmup(
 |------|----------------|----------------------|
 | 学习率（Learning Rate） | “模型学得多快” | 乘以梯度以确定参数更新大小的标量 |
 | 调度（Schedule） | “随时间改变学习率” | 将训练步数映射到学习率、旨在优化收敛的函数 |
-| 预热（Warmup） | “从小学习率开始” | 前 N 步将学习率从接近零线性升至目标值，以稳定优化器统计 |
-| 余弦退火（Cosine Annealing） | “平滑衰减学习率” | 训练期间沿余弦曲线将学习率从 lr_max 降至 lr_min |
+| 预热（Warmup） | “从小学习率开始” | 前 $N$ 步将学习率从接近零线性升至目标值，以稳定优化器统计 |
+| 余弦退火（Cosine Annealing） | “平滑衰减学习率” | 训练期间沿余弦曲线将学习率从 $\text{lr} _{\max}$ 降至 $\text{lr} _{\min}$ |
 | 阶梯衰减（Step Decay） | “在里程碑降低学习率” | 每隔固定轮次将学习率乘以一个因子，通常为 0.1 |
 | 单周期策略（1cycle Policy） | “先升后降” | Leslie Smith 提出的学习率单周期升降方法，用于更快收敛 |
 | 学习率范围测试（LR Range Test） | “找出最佳学习率” | 短暂训练并不断提高学习率，找出损失开始发散的值 |
-| 带热重启的余弦调度（Cosine with Warm Restarts） | “重置再重复” | 定期将学习率重置为 lr_max，然后再次衰减（SGDR） |
+| 带热重启的余弦调度（Cosine with Warm Restarts） | “重置再重复” | 定期将学习率重置为 $\text{lr} _{\max}$，然后再次衰减（SGDR） |
 | 最小学习率（Eta Min） | “学习率下限” | 调度衰减到的最小学习率 |
 | 峰值学习率（Peak Learning Rate） | “最大学习率” | 训练期间达到的最高学习率，通常在预热结束时达到 |
 

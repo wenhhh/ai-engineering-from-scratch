@@ -3,7 +3,7 @@
 > 反向传播（Backpropagation）是让学习成为可能的算法。没有它，神经网络只是昂贵的随机数生成器。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, Julia, Rust
 **Prerequisites:** 第 03.02 课（多层网络，Multi-Layer Networks）
 **Time:** ~120 分钟
 
@@ -26,7 +26,7 @@
 
 ### 将链式法则应用于网络（The Chain Rule, Applied to Networks）
 
-阶段 01 第 05 课介绍过链式法则。快速回顾：若 y = f(g(x))，则 dy/dx = f'(g(x)) * g'(x)，即沿链条将导数相乘。
+阶段 01 第 05 课介绍过链式法则。快速回顾：若 $y = f(g(x))$，则 $\frac{dy}{dx} = f'(g(x)) \cdot g'(x)$，即沿链条将导数相乘。
 
 在神经网络中，“链条”是从输入到损失的一系列操作。每层应用权重、加上偏置并经过激活函数。损失函数比较最终输出与目标。反向传播沿这条链逆向追踪，计算每项操作对误差的贡献。
 
@@ -45,9 +45,9 @@ graph LR
     y["目标（target）"] --> loss
 ```
 
-前向传播：数值从左向右流动。x 和 w 产生 z1 = w*x，加上 b 得到 z2，Sigmoid 产生激活值 a，再用损失函数比较 a 与目标 y。
+前向传播：数值从左向右流动。$x$ 和 $w$ 产生 $z_1 = w x$，加上 $b$ 得到 $z_2$，Sigmoid 产生激活值 $a$，再用损失函数比较 $a$ 与目标 $y$。
 
-反向传播：梯度从右向左流动。从 dL/da（损失随激活值的变化率）开始，乘以 da/dz2（Sigmoid 的导数），得到 dL/dz2。再分为 dL/db（由于 z2 = z1 + b，它等于 dL/dz2）和 dL/dz1。然后 dL/dw = dL/dz1 * x，dL/dx = dL/dz1 * w。
+反向传播：梯度从右向左流动。从 $\partial L/\partial a$（损失随激活值的变化率）开始，乘以 $\partial a/\partial z_2$（Sigmoid 的导数），得到 $\partial L/\partial z_2$。再分为 $\partial L/\partial b$（由于 $z_2 = z_1 + b$，它等于 $\partial L/\partial z_2$）和 $\partial L/\partial z_1$。然后 $\partial L/\partial w = \partial L/\partial z_1 \cdot x$，$\partial L/\partial x = \partial L/\partial z_1 \cdot w$。
 
 反向传播时，图中每个节点只做一件事：接收上方传来的梯度，乘以自身的局部导数，再向下传递。
 
@@ -84,7 +84,7 @@ graph RL
     L1 -- "dL/dz1 = dL/da1 * sigmoid'(z1)" --> I["输入（Input）"]
 ```
 
-每层都会将梯度乘以 Sigmoid 的导数。该导数为 a * (1 - a)，最大值为 0.25（当 a = 0.5 时）。经过三层，梯度最多乘以 0.25^3 = 0.0156；经过十层，则为 0.25^10 = 0.000001。
+每层都会将梯度乘以 Sigmoid 的导数。该导数为 $a(1 - a)$，最大值为 0.25（当 $a = 0.5$ 时）。经过三层，梯度最多乘以 $0.25^3 = 0.0156$；经过十层，则为 $0.25^{10} = 0.000001$。
 
 ### 梯度消失（Vanishing Gradients）
 
@@ -102,32 +102,35 @@ sigmoid'(z):    最大值 0.25（在 z = 0 时）
 
 ### 推导双层网络的梯度（Deriving Gradients for a 2-Layer Network）
 
-下面给出具体数学推导：网络输入为 x，隐藏层与输出层均使用 Sigmoid，损失为均方误差（Mean Squared Error，MSE）。
+下面给出具体数学推导：网络输入为 $x$，隐藏层与输出层均使用 Sigmoid，损失为均方误差（Mean Squared Error，MSE）。
 
 前向传播：
-```
-z1 = W1 * x + b1
-a1 = sigmoid(z1)
-z2 = W2 * a1 + b2
-a2 = sigmoid(z2)
-L = (a2 - y)^2
+
+```math
+\begin{aligned}
+z_1 &= W_1 x + b_1 \\
+a_1 &= \text{sigmoid}(z_1) \\
+z_2 &= W_2 a_1 + b_2 \\
+a_2 &= \text{sigmoid}(z_2) \\
+L &= (a_2 - y)^2
+\end{aligned}
 ```
 
 反向传播（逐步应用链式法则）：
-```
-dL/da2 = 2(a2 - y)
-da2/dz2 = a2 * (1 - a2)
-dL/dz2 = dL/da2 * da2/dz2 = 2(a2 - y) * a2 * (1 - a2)
 
-dL/dW2 = dL/dz2 * a1
-dL/db2 = dL/dz2
-
-dL/da1 = dL/dz2 * W2
-da1/dz1 = a1 * (1 - a1)
-dL/dz1 = dL/da1 * da1/dz1
-
-dL/dW1 = dL/dz1 * x
-dL/db1 = dL/dz1
+```math
+\begin{aligned}
+\frac{\partial L}{\partial a_2} &= 2(a_2 - y) \\
+\frac{\partial a_2}{\partial z_2} &= a_2 (1 - a_2) \\
+\frac{\partial L}{\partial z_2} &= \frac{\partial L}{\partial a_2} \cdot \frac{\partial a_2}{\partial z_2} = 2(a_2 - y) \cdot a_2 (1 - a_2) \\[6pt]
+\frac{\partial L}{\partial W_2} &= \frac{\partial L}{\partial z_2} \cdot a_1 \\
+\frac{\partial L}{\partial b_2} &= \frac{\partial L}{\partial z_2} \\[6pt]
+\frac{\partial L}{\partial a_1} &= \frac{\partial L}{\partial z_2} \cdot W_2 \\
+\frac{\partial a_1}{\partial z_1} &= a_1 (1 - a_1) \\
+\frac{\partial L}{\partial z_1} &= \frac{\partial L}{\partial a_1} \cdot \frac{\partial a_1}{\partial z_1} \\[6pt]
+\frac{\partial L}{\partial W_1} &= \frac{\partial L}{\partial z_1} \cdot x \\
+\frac{\partial L}{\partial b_1} &= \frac{\partial L}{\partial z_1}
+\end{aligned}
 ```
 
 每个梯度都是从损失反向追踪得到的局部导数的乘积。反向传播就是这么回事。
@@ -185,9 +188,9 @@ def __mul__(self, other):
     return out
 ```
 
-对于加法：d(a+b)/da = 1，d(a+b)/db = 1，因此两个输入都直接接收输出的梯度。
+对于加法：$\partial(a+b)/\partial a = 1$，$\partial(a+b)/\partial b = 1$，因此两个输入都直接接收输出的梯度。
 
-对于乘法：d(a*b)/da = b，d(a*b)/db = a。每个输入接收另一个输入的值乘以输出梯度。
+对于乘法：$\partial(ab)/\partial a = b$，$\partial(ab)/\partial b = a$。每个输入接收另一个输入的值乘以输出梯度。
 
 `+=` 至关重要。一个 Value 可能被多个操作使用，其梯度是所有路径传来梯度的总和。
 
@@ -209,7 +212,7 @@ def sigmoid(self):
     return out
 ```
 
-Sigmoid 的导数为 sigmoid(x) * (1 - sigmoid(x))。前向传播已经算出 sigmoid(x) = s，直接复用，无需额外计算。
+Sigmoid 的导数为 $\text{sigmoid}(x) \cdot (1 - \text{sigmoid}(x))$。前向传播已经算出 $\text{sigmoid}(x) = s$，直接复用，无需额外计算。
 
 ```python
 def mse_loss(predicted, target):
@@ -217,7 +220,7 @@ def mse_loss(predicted, target):
     return diff * diff
 ```
 
-单输出的 MSE 为 (predicted - target)^2。我们用加上取负的 Value 来表示减法。
+单输出的 MSE 为 $(\text{predicted} - \text{target})^2$。我们用加上取负的 Value 来表示减法。
 
 ### 步骤 4：反向传播（Step 4: Backward Pass）
 
@@ -241,7 +244,7 @@ def backward(self):
         v._backward()
 ```
 
-从损失开始（gradient = 1.0，因为 dL/dL = 1），沿排序后的图逆向遍历。每个节点的 `_backward` 将梯度传给其子节点。
+从损失开始（gradient = 1.0，因为 $dL/dL = 1$），沿排序后的图逆向遍历。每个节点的 `_backward` 将梯度传给其子节点。
 
 ### 步骤 5：Layer 与 Network（Step 5: Layer and Network）
 
@@ -301,7 +304,7 @@ class Network:
             p.grad = 0.0
 ```
 
-Neuron 接收输入，计算加权和与偏置，再应用 Sigmoid。初始化权重时按 sqrt(2/n_inputs) 缩放，以防较深网络中的 Sigmoid 饱和（Saturation）。Layer 是 Neuron 列表，Network 是 Layer 列表。`parameters()` 方法收集全部可学习的 Value，供我们更新。
+Neuron 接收输入，计算加权和与偏置，再应用 Sigmoid。初始化权重时按 $\sqrt{2/n_{\text{inputs}}}$ 缩放，以防较深网络中的 Sigmoid 饱和（Saturation）。Layer 是 Neuron 列表，Network 是 Layer 列表。`parameters()` 方法收集全部可学习的 Value，供我们更新。
 
 ### 步骤 6：训练 XOR（Step 6: Train on XOR）
 
@@ -439,9 +442,9 @@ with torch.no_grad():
 
 ## 练习（Exercises）
 
-1. 为 Value 类添加 `__sub__` 方法（a - b = a + (-1 * b)），然后实现 `__neg__` 方法。对 (a - b)^2 等简单表达式手算梯度，与实现结果对比，验证正确性。
+1. 为 Value 类添加 `__sub__` 方法 $(a - b = a + (-1 \cdot b))$，然后实现 `__neg__` 方法。对 $(a - b)^2$ 等简单表达式手算梯度，与实现结果对比，验证正确性。
 
-2. 为 Value 添加 `relu` 方法（输出 max(0, x)，x > 0 时导数为 1，否则为 0）。用 relu 替换隐藏层的 Sigmoid，再次训练 XOR 并比较收敛速度。你应当看到训练更快，这为第 04 课作了预告。
+2. 为 Value 添加 `relu` 方法（输出 $\max(0, x)$，$x \gt 0$ 时导数为 1，否则为 0）。用 relu 替换隐藏层的 Sigmoid，再次训练 XOR 并比较收敛速度。你应当看到训练更快，这为第 04 课作了预告。
 
 3. 为 Value 实现整数幂的 `__pow__` 方法。用它将 `mse_loss` 替换为规范的 `(predicted - target) ** 2` 表达式，验证梯度与原始实现一致。
 
@@ -453,14 +456,14 @@ with torch.no_grad():
 
 | 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| 反向传播（Backpropagation） | “网络在学习” | 沿计算图反向应用链式法则，为每个权重计算 dL/dw 的算法 |
+| 反向传播（Backpropagation） | “网络在学习” | 沿计算图反向应用链式法则，为每个权重计算 $\partial L/\partial w$ 的算法 |
 | 计算图（Computational Graph） | “网络结构” | 有向无环图，节点表示操作，边向前传递数值、向后传递梯度 |
-| 链式法则（Chain Rule） | “把导数相乘” | 若 y = f(g(x))，则 dy/dx = f'(g(x)) * g'(x)，这是反向传播的数学基础 |
+| 链式法则（Chain Rule） | “把导数相乘” | 若 $y = f(g(x))$，则 $\frac{dy}{dx} = f'(g(x)) \cdot g'(x)$，这是反向传播的数学基础 |
 | 梯度（Gradient） | “最陡上升方向” | 损失对参数的偏导数，指出怎样改变该参数才能减小损失 |
 | 梯度消失（Vanishing Gradient） | “深层网络学不动” | 梯度经过使用 Sigmoid 等饱和激活函数的层时指数级缩小 |
 | 前向传播（Forward Pass） | “运行网络” | 依次应用各层操作，从输入计算输出并保存中间值 |
 | 反向计算（Backward Pass） | “计算梯度” | 逆向遍历计算图，用链式法则在每个节点累积梯度 |
-| 学习率（Learning Rate） | “学得多快” | 控制权重更新步长的标量：w_new = w_old - lr * gradient |
+| 学习率（Learning Rate） | “学得多快” | 控制权重更新步长的标量：$w_{\text{new}} = w_{\text{old}} - \text{lr} \cdot \text{gradient}$ |
 | 拓扑排序（Topological Sort） | “正确顺序” | 对图节点排序，使每个节点都出现在它依赖的所有节点之后，确保传播前梯度已完整累积 |
 | 自动求导（Autograd） | “自动微分” | 在前向计算时构建计算图并自动计算梯度的系统，即 PyTorch 引擎所做的事 |
 

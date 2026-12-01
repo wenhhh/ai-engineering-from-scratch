@@ -35,25 +35,27 @@
 | 实际为正 | 0 (TP) | 10 (FN) |
 | 实际为负 | 0 (FP) | 990 (TN) |
 
-准确率：Accuracy = (0 + 990) / 1000 = 99.0%
+```math
+\text{Accuracy} = (0 + 990) / 1000 = 99.0\%
+```
 
 模型没有抓到任何欺诈、疾病或缺陷，但准确率却说 99%。这就是在不平衡问题中使用准确率的危险。
 
 ### 更好的指标（Better Metrics）
 
-**精确率（Precision）** = TP / (TP + FP)。所有被标为正类的样本中，有多少确实为正？高精确率意味着误报少。
+**精确率（Precision）** = $\text{TP} / (\text{TP} + \text{FP})$。所有被标为正类的样本中，有多少确实为正？高精确率意味着误报少。
 
-**召回率（Recall）** = TP / (TP + FN)。所有真实正类中，捕捉到多少？高召回率意味着漏掉的正类少。
+**召回率（Recall）** = $\text{TP} / (\text{TP} + \text{FN})$。所有真实正类中，捕捉到多少？高召回率意味着漏掉的正类少。
 
-**F1 得分（F1 Score）** = 2 * precision * recall / (precision + recall)。它是调和平均数，对精确率和召回率的极端不均衡，比算术平均惩罚更重。
+**F1 得分（F1 Score）** = $2 \cdot \text{precision} \cdot \text{recall} / (\text{precision} + \text{recall})$。它是调和平均数，对精确率和召回率的极端不均衡，比算术平均惩罚更重。
 
-**F-beta 得分（F-beta Score）** = (1 + beta^2) * precision * recall / (beta^2 * precision + recall)。beta > 1 时更重视召回率，beta < 1 时更重视精确率。欺诈检测常用 F2，因为漏掉欺诈比误报更糟。
+**F-beta 得分（F-beta Score）** = $(1 + \beta^2) \cdot \text{precision} \cdot \text{recall} / (\beta^2 \cdot \text{precision} + \text{recall})$。$\beta > 1$ 时更重视召回率，$\beta < 1$ 时更重视精确率。欺诈检测常用 F2，因为漏掉欺诈比误报更糟。
 
 **精确率–召回率曲线下面积（Area Under Precision-Recall Curve，AUPRC）**。类似 AUC-ROC，但对不平衡数据更有信息量。随机分类器的 AUPRC 等于正类比例，而不像 ROC 基线为 0.5，因此更容易看出改善。
 
-**马修斯相关系数（Matthews Correlation Coefficient）** = (TP * TN - FP * FN) / sqrt((TP+FP)(TP+FN)(TN+FP)(TN+FN))。范围为 -1 到 +1，只有模型对两个类别都表现好时才给高分。即使类别规模相差很大也保持平衡。
+**马修斯相关系数（Matthews Correlation Coefficient）** = $(\text{TP} \cdot \text{TN} - \text{FP} \cdot \text{FN}) / \sqrt{(\text{TP}+\text{FP})(\text{TP}+\text{FN})(\text{TN}+\text{FP})(\text{TN}+\text{FN})}$。范围为 -1 到 +1，只有模型对两个类别都表现好时才给高分。即使类别规模相差很大也保持平衡。
 
-对上面的“始终预测负类”模型：precision = 0/0，无定义，通常设为 0；recall = 0/10 = 0；F1 = 0；MCC = 0。这些指标正确指出模型毫无价值。
+对上面的“始终预测负类”模型：$\text{precision} = 0/0$，无定义，通常设为 0；$\text{recall} = 0/10 = 0$；$\text{F1} = 0$；$\text{MCC} = 0$。这些指标正确指出模型毫无价值。
 
 ### 不平衡数据流水线（The Imbalanced Data Pipeline）
 
@@ -79,9 +81,9 @@ flowchart TD
 
 SMOTE 创建合理但并非副本的新合成少数类样本。算法如下：
 
-1. 对每个少数类样本 x，在其他少数类样本中寻找 k 个最近邻
+1. 对每个少数类样本 $x$，在其他少数类样本中寻找 $k$ 个最近邻
 2. 随机选择一个邻居
-3. 在 x 与该邻居之间的线段上创建新样本
+3. 在 $x$ 与该邻居之间的线段上创建新样本
 
 公式为：`new_sample = x + random(0, 1) * (neighbor - x)`
 
@@ -137,24 +139,24 @@ flowchart LR
 不改变数据，而是改变模型对待错误的方式。给少数类误分类更高权重。
 
 对包含 950 个负类、50 个正类的二分类问题：
-- 负类权重 = n_samples / (2 * n_negative) = 1000 / (2 * 950) = 0.526
-- 正类权重 = n_samples / (2 * n_positive) = 1000 / (2 * 50) = 10.0
+- 负类权重 = $n_{\text{samples}} / (2 \cdot n_{\text{negative}}) = 1000 / (2 \cdot 950) = 0.526$
+- 正类权重 = $n_{\text{samples}} / (2 \cdot n_{\text{positive}}) = 1000 / (2 \cdot 50) = 10.0$
 
 正类权重是负类的 19 倍。错分一个正类样本的代价，相当于错分 19 个负类样本，模型因此被迫关注少数类。
 
 在逻辑回归中，这会修改损失函数：
 
-```
-weighted_loss = -sum(w_i * [y_i * log(p_i) + (1-y_i) * log(1-p_i)])
+```math
+\text{weighted\_loss} = -\sum \bigl( w_i \cdot [y_i \log(p_i) + (1-y_i) \log(1-p_i)] \bigr)
 ```
 
-其中 w_i 取决于样本 i 的类别。
+其中 $w_i$ 取决于样本 $i$ 的类别。
 
 从期望上看，类别权重与过采样在数学上等价，但无须创建新数据点，因此更快，也避免重复样本带来的过拟合风险。
 
 ### 阈值调优（Threshold Tuning）
 
-大多数分类器输出概率，默认阈值为 0.5：若 P(positive) >= 0.5，就预测正类。但 0.5 是任意选择。类别不平衡时，最优阈值通常低得多。
+大多数分类器输出概率，默认阈值为 0.5：若 $P(\text{positive}) \ge 0.5$，就预测正类。但 0.5 是任意选择。类别不平衡时，最优阈值通常低得多。
 
 过程如下：
 1. 训练模型
@@ -172,7 +174,7 @@ flowchart LR
     E --> F[用于生产]
 ```
 
-模型可能为一笔欺诈交易输出 P(fraud) = 0.15。阈值为 0.5 时被判为非欺诈，阈值为 0.10 时则能正确捕捉。概率校准不如排序重要：只要欺诈的概率高于非欺诈，就存在能分开它们的阈值。
+模型可能为一笔欺诈交易输出 $P(\text{fraud}) = 0.15$。阈值为 0.5 时被判为非欺诈，阈值为 0.10 时则能正确捕捉。概率校准不如排序重要：只要欺诈的概率高于非欺诈，就存在能分开它们的阈值。
 
 ### 成本敏感学习（Cost-Sensitive Learning）
 
@@ -180,8 +182,8 @@ flowchart LR
 
 | | 预测为正 | 预测为负 |
 |--|---|---|
-| 实际为正 | 0（正确） | C_FN = 100 |
-| 实际为负 | C_FP = 1 | 0（正确） |
+| 实际为正 | 0（正确） | $C_{\text{FN}} = 100$ |
+| 实际为负 | $C_{\text{FP}} = 1$ | 0（正确） |
 
 漏掉欺诈交易（FN）的成本是误报（FP）的 100 倍。模型优化总成本，而非总错误数。
 
@@ -453,8 +455,14 @@ w_cw, b_cw = logistic_regression_weighted(
 probs_cw = sigmoid(X_test @ w_cw + b_cw)
 preds_cw = (probs_cw >= 0.5).astype(int)
 
-# Threshold tuning (tune on held-out validation set, not test set)
-probs_val = sigmoid(X_val @ w_cw + b_cw)
+# Threshold tuning (tune on a validation slice of the training set, not the test set)
+val_split = int(0.75 * len(y_train))
+X_tr, X_val = X_train[:val_split], X_train[val_split:]
+y_tr, y_val = y_train[:val_split], y_train[val_split:]
+w_val, b_val = logistic_regression_weighted(
+    X_tr, y_tr, compute_class_weights(y_tr), lr=0.1, epochs=300
+)
+probs_val = sigmoid(X_val @ w_val + b_val)
 best_thresh, best_f1 = find_optimal_threshold(y_val, probs_val, metric="f1")
 preds_thresh = (probs_cw >= best_thresh).astype(int)
 ```

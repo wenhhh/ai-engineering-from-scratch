@@ -3,7 +3,7 @@
 > 信息论衡量意外程度，损失函数以此为基础。
 
 **Type:** Learn
-**Language:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 1，第 06 课（概率）
 **Time:** ~60 分钟
 
@@ -28,10 +28,10 @@
 
 不太可能的事情发生时，携带的信息更多。硬币正面朝上？不意外。彩票中奖？很意外。
 
-概率为 p 的事件，其信息量（Information Content）为：
+概率为 $p$ 的事件，其信息量（Information Content）为：
 
-```
-I(x) = -log(p(x))
+```math
+I(x) = -\log(p(x))
 ```
 
 以 2 为底的对数得到比特（Bit），自然对数得到奈特（Nat）。概念相同，单位不同。
@@ -50,98 +50,104 @@ I(x) = -log(p(x))
 
 熵是一个分布所有可能结果的意外程度的期望。
 
-```
-H(P) = -sum( p(x) * log(p(x)) )  for all x
+```math
+H(P) = -\sum_{x} p(x) \log(p(x))
 ```
 
 公平硬币的熵达到二元变量的最大值：1 比特。有偏硬币（99% 为正面）的熵很低：0.08 比特。你基本知道结果，因此每次抛掷几乎不提供信息。
 
-```
-公平硬币：    H = -(0.5 * log2(0.5) + 0.5 * log2(0.5)) = 1.0 比特
-有偏硬币：    H = -(0.99 * log2(0.99) + 0.01 * log2(0.01)) = 0.08 比特
+```math
+\begin{aligned}
+\text{Fair coin:} \quad & H = -(0.5 \log_2(0.5) + 0.5 \log_2(0.5)) = 1.0 \text{ bit} \\
+\text{Biased coin:} \quad & H = -(0.99 \log_2(0.99) + 0.01 \log_2(0.01)) = 0.08 \text{ bits}
+\end{aligned}
 ```
 
 熵衡量分布中不可消除的不确定性。压缩不能突破这个下限。
 
 ### 交叉熵：你每天使用的损失函数（Cross-Entropy (The Loss Function You Use Every Day)）
 
-交叉熵衡量用分布 Q 编码实际来自分布 P 的事件时，平均有多意外。
+交叉熵衡量用分布 $Q$ 编码实际来自分布 $P$ 的事件时，平均有多意外。
 
+```math
+H(P, Q) = -\sum_{x} p(x) \log(q(x))
 ```
-H(P, Q) = -sum( p(x) * log(q(x)) )  for all x
-```
 
-P 是真实分布（标签），Q 是模型的预测。如果 Q 与 P 完全一致，交叉熵就等于熵。任何不匹配都会使它增大。
+$P$ 是真实分布（标签），$Q$ 是模型的预测。如果 $Q$ 与 $P$ 完全一致，交叉熵就等于熵。任何不匹配都会使它增大。
 
-分类中，P 是独热向量（One-hot Vector，真实类别概率为 1，其余为 0）。因此交叉熵简化为：
+分类中，$P$ 是独热向量（One-hot Vector，真实类别概率为 1，其余为 0）。因此交叉熵简化为：
 
-```
-H(P, Q) = -log(q(true_class))
+```math
+H(P, Q) = -\log(q(\text{true\_class}))
 ```
 
 这就是分类交叉熵损失的完整公式：最大化正确类别的预测概率。
 
 ### KL 散度：分布之间的距离（KL Divergence (Distance Between Distributions)）
 
-KL 散度衡量用 Q 代替 P 时增加了多少意外程度。
+KL 散度衡量用 $Q$ 代替 $P$ 时增加了多少意外程度。
 
-```
-D_KL(P || Q) = sum( p(x) * log(p(x) / q(x)) )  for all x
-             = H(P, Q) - H(P)
+```math
+\begin{aligned}
+D_{KL}(P \,\|\, Q) &= \sum_{x} p(x) \log(p(x) / q(x)) \\
+&= H(P, Q) - H(P)
+\end{aligned}
 ```
 
 交叉熵等于熵加 KL 散度。训练期间真实分布的熵恒定，因此最小化交叉熵就等于最小化 KL 散度。你在推动模型分布接近真实分布。
 
-KL 散度不对称：D_KL(P || Q) != D_KL(Q || P)。它不是真正的距离度量。
+KL 散度不对称：$D_{KL}(P \Vert Q) \ne D_{KL}(Q \Vert P)$。它不是真正的距离度量。
 
 ### 互信息（Mutual Information）
 
 互信息衡量知道一个变量后，能获得多少关于另一个变量的信息。
 
-```
-I(X; Y) = H(X) - H(X|Y)
-        = H(X) + H(Y) - H(X, Y)
+```math
+\begin{aligned}
+I(X; Y) &= H(X) - H(X \mid Y) \\
+&= H(X) + H(Y) - H(X, Y)
+\end{aligned}
 ```
 
-如果 X 与 Y 独立，互信息为零，知道一个变量并不能提供另一个变量的信息。如果两者完全相关，互信息等于任意一个变量的熵。
+如果 $X$ 与 $Y$ 独立，互信息为零，知道一个变量并不能提供另一个变量的信息。如果两者完全相关，互信息等于任意一个变量的熵。
 
 特征选择中，特征与目标的互信息高，说明特征有用；互信息低，则说明它是噪声。
 
 ### 条件熵（Conditional Entropy）
 
-H(Y|X) 衡量观察 X 后，Y 还剩多少不确定性。
+$H(Y \mid X)$ 衡量观察 $X$ 后，$Y$ 还剩多少不确定性。
 
-```
-H(Y|X) = H(X,Y) - H(X)
+```math
+H(Y \mid X) = H(X,Y) - H(X)
 ```
 
 两种极端情况：
-- 如果 X 完全决定 Y，则 H(Y|X) = 0。知道 X 就消除了 Y 的全部不确定性。例如：X = 摄氏温度，Y = 华氏温度。
-- 如果 X 不提供任何关于 Y 的信息，则 H(Y|X) = H(Y)。知道 X 完全不会减少不确定性。例如：X = 抛硬币的结果，Y = 明天的天气。
+- 如果 $X$ 完全决定 $Y$，则 $H(Y \mid X) = 0$。知道 $X$ 就消除了 $Y$ 的全部不确定性。例如：$X$ = 摄氏温度，$Y$ = 华氏温度。
+- 如果 $X$ 不提供任何关于 $Y$ 的信息，则 $H(Y \mid X) = H(Y)$。知道 $X$ 完全不会减少不确定性。例如：$X$ = 抛硬币的结果，$Y$ = 明天的天气。
 
-条件熵始终非负，且不超过 H(Y)：
+条件熵始终非负，且不超过 $H(Y)$：
 
+```math
+0 \le H(Y \mid X) \le H(Y)
 ```
-0 <= H(Y|X) <= H(Y)
-```
 
-在机器学习中，决策树会使用条件熵。每次分裂时，算法选择使 H(Y|X) 最小的特征 X，即消除标签 Y 最多不确定性的特征。
+在机器学习中，决策树会使用条件熵。每次分裂时，算法选择使 $H(Y \mid X)$ 最小的特征 $X$，即消除标签 $Y$ 最多不确定性的特征。
 
 ### 联合熵（Joint Entropy）
 
-H(X,Y) 是 X 与 Y 联合分布的熵。
+$H(X,Y)$ 是 $X$ 与 $Y$ 联合分布的熵。
 
-```
-H(X,Y) = -sum sum p(x,y) * log(p(x,y))   for all x, y
+```math
+H(X,Y) = -\sum_{x} \sum_{y} p(x,y) \log(p(x,y))
 ```
 
 关键性质：
 
-```
-H(X,Y) <= H(X) + H(Y)
+```math
+H(X,Y) \le H(X) + H(Y)
 ```
 
-当 X 与 Y 独立时等号成立。如果它们共享信息，联合熵就小于各自熵之和。“少掉”的熵恰好就是互信息。
+当 $X$ 与 $Y$ 独立时等号成立。如果它们共享信息，联合熵就小于各自熵之和。“少掉”的熵恰好就是互信息。
 
 ```mermaid
 graph TD
@@ -167,50 +173,52 @@ graph TD
 ```
 
 关系如下：
-- H(X,Y) = H(X) + H(Y|X) = H(Y) + H(X|Y)
-- I(X;Y) = H(X) - H(X|Y) = H(Y) - H(Y|X)
-- H(X,Y) = H(X) + H(Y) - I(X;Y)
+- $H(X,Y) = H(X) + H(Y \mid X) = H(Y) + H(X \mid Y)$
+- $I(X;Y) = H(X) - H(X \mid Y) = H(Y) - H(Y \mid X)$
+- $H(X,Y) = H(X) + H(Y) - I(X;Y)$
 
 ### 深入理解互信息（Mutual Information (Deep Dive)）
 
-互信息 I(X;Y) 量化知道一个变量后，另一个变量的不确定性减少了多少。
+互信息 $I(X;Y)$ 量化知道一个变量后，另一个变量的不确定性减少了多少。
 
-```
-I(X;Y) = H(X) - H(X|Y)
-       = H(Y) - H(Y|X)
-       = H(X) + H(Y) - H(X,Y)
-       = sum sum p(x,y) * log(p(x,y) / (p(x) * p(y)))
+```math
+\begin{aligned}
+I(X;Y) &= H(X) - H(X \mid Y) \\
+&= H(Y) - H(Y \mid X) \\
+&= H(X) + H(Y) - H(X,Y) \\
+&= \sum_{x} \sum_{y} p(x,y) \log\left(\frac{p(x,y)}{p(x) \, p(y)}\right)
+\end{aligned}
 ```
 
 性质：
-- 始终有 I(X;Y) >= 0。观察不会使你损失信息。
-- 当且仅当 X 与 Y 独立时，I(X;Y) = 0。
-- I(X;Y) = I(Y;X)。它具有对称性，这与 KL 散度不同。
-- I(X;X) = H(X)。变量与自身共享全部信息。
+- 始终有 $I(X;Y) \ge 0$。观察不会使你损失信息。
+- 当且仅当 $X$ 与 $Y$ 独立时，$I(X;Y) = 0$。
+- $I(X;Y) = I(Y;X)$。它具有对称性，这与 KL 散度不同。
+- $I(X;X) = H(X)$。变量与自身共享全部信息。
 
 **用互信息做特征选择。** 在机器学习中，你需要能提供目标信息的特征。互信息给出了有理论依据的特征排序方法：
 
-1. 对每个特征 X_i，计算 I(X_i; Y)，其中 Y 是目标变量。
+1. 对每个特征 $X_i$，计算 $I(X_i; Y)$，其中 $Y$ 是目标变量。
 2. 按互信息（MI）得分对特征排序。
-3. 保留前 k 个特征。
+3. 保留前 $k$ 个特征。
 
-这适用于特征与目标之间的任意关系：线性、非线性、单调或非单调。相关系数只能捕捉线性关系，MI 则能捕捉所有关系。
+这适用于特征与目标之间的任意关系：线性、非线性、单调或非单调。皮尔逊相关系数只能捕捉线性关系。互信息能捕捉任意统计依赖，但在有限数据下，其估计需要足够的样本量和合理的分箱。
 
 | 方法 | 可检测关系 | 计算成本 | 能处理类别变量？ |
 |--------|---------|-------------------|---------------------|
-| 皮尔逊相关（Pearson Correlation） | 线性关系 | O(n) | 否 |
-| 斯皮尔曼相关（Spearman Correlation） | 单调关系 | O(n log n) | 否 |
-| 互信息（Mutual Information） | 任意统计依赖 | 使用分箱时 O(n log n) | 是 |
+| 皮尔逊相关（Pearson Correlation） | 线性关系 | $O(n)$ | 否 |
+| 斯皮尔曼相关（Spearman Correlation） | 单调关系 | $O(n \log n)$ | 否 |
+| 互信息（Mutual Information） | 任意统计依赖 | 使用分箱时 $O(n \log n)$ | 是 |
 
 ### 标签平滑与交叉熵（Label Smoothing and Cross-Entropy）
 
 标准分类使用硬目标：[0, 0, 1, 0]。真实类别概率为 1，其余为 0。标签平滑（Label Smoothing）用软目标替代它们：
 
-```
-soft_target = (1 - epsilon) * hard_target + epsilon / num_classes
+```math
+\text{soft\_target} = (1 - \epsilon) \cdot \text{hard\_target} + \epsilon / \text{num\_classes}
 ```
 
-当 epsilon = 0.1 且有 4 个类别时：
+当 $\epsilon = 0.1$ 且有 4 个类别时：
 - 硬目标：[0, 0, 1, 0]
 - 软目标：[0.025, 0.025, 0.925, 0.025]
 
@@ -224,8 +232,8 @@ soft_target = (1 - epsilon) * hard_target + epsilon / num_classes
 
 使用标签平滑后，交叉熵损失变为：
 
-```
-L = (1 - epsilon) * CE(hard_target, prediction) + epsilon * H_uniform(prediction)
+```math
+L = (1 - \epsilon) \cdot \text{CE}(\text{hard\_target}, \text{prediction}) + \epsilon \cdot H_{\text{uniform}}(\text{prediction})
 ```
 
 第二项惩罚偏离均匀分布的预测，直接对信心进行正则化。
@@ -236,12 +244,14 @@ L = (1 - epsilon) * CE(hard_target, prediction) + epsilon * H_uniform(prediction
 
 **信息论视角。** 交叉熵衡量用模型分布代替真实分布时浪费了多少比特。最小化它，使模型成为现实最有效率的编码器。
 
-**最大似然视角。** 对于真实类别为 y_i 的 N 个训练样本：
+**最大似然视角。** 对于真实类别为 $y_i$ 的 $N$ 个训练样本：
 
-```
-似然           = product( q(y_i) )
-对数似然       = sum( log(q(y_i)) )
-负对数似然     = -sum( log(q(y_i)) )
+```math
+\begin{aligned}
+\text{Likelihood} &= \prod_i q(y_i) \\
+\text{Log-likelihood} &= \sum_i \log(q(y_i)) \\
+\text{Negative log-likelihood} &= -\sum_i \log(q(y_i))
+\end{aligned}
 ```
 
 最后一行就是交叉熵损失。最小化交叉熵 = 最大化模型下训练数据的似然。
@@ -258,15 +268,17 @@ L = (1 - epsilon) * CE(hard_target, prediction) + epsilon * H_uniform(prediction
 以 10 为底的对数 -> 哈特莱（hartleys，很少使用）
 ```
 
-1 nat = 1/ln(2) bits = 1.4427 bits。PyTorch 和 TensorFlow 默认使用自然对数（奈特）。
+1 nat = $1/\ln(2)$ bits = 1.4427 bits。PyTorch 和 TensorFlow 默认使用自然对数（奈特）。
 
 ### 困惑度（Perplexity）
 
 困惑度是交叉熵的指数，表示模型无法确定选择时，相当于面对多少个等可能选项。
 
-```
-困惑度 = 2^H(P,Q)   （使用比特时）
-困惑度 = e^H(P,Q)   （使用奈特时）
+```math
+\begin{aligned}
+\text{Perplexity} &= 2^{H(P,Q)} \quad \text{(if using bits)} \\
+\text{Perplexity} &= e^{H(P,Q)} \quad \text{(if using nats)}
+\end{aligned}
 ```
 
 困惑度为 50 的语言模型，平均而言，相当于必须从 50 个可能的下一个词元中均匀选择。越低越好。
@@ -445,19 +457,29 @@ print(f"KL div:     {np_kl_divergence(true, pred):.4f} nats")
 
 2. 模型对真实类别为 1 的样本输出 logits [5.0, 2.0, 0.5]。手算交叉熵损失，再用你的 `cross_entropy_loss` 函数验证。什么 logits 会得到零损失？
 
-3. 展示 KL 散度不对称。选择两个分布 P 和 Q，计算 D_KL(P || Q) 与 D_KL(Q || P)，解释它们为何不同。
+3. 展示 KL 散度不对称。选择两个分布 $P$ 和 $Q$，计算 $D_{KL}(P \Vert Q)$ 与 $D_{KL}(Q \Vert P)$，解释它们为何不同。
 
 4. 构建函数，计算词元预测序列的困惑度。给定 (true_token_index, predicted_logits) 对的列表，返回序列的困惑度。
+
+### 提示（Hints）
+
+**练习 1。** 使用 26 个相等的概率调用 `entropy`，结果必须为 $\log_2 26 \approx 4.70$ 比特。真实字母频率并不均匀，因此使用它们计算出的熵必须更低。
+
+**练习 2。** 对 logits 计算 `softmax`，然后取索引 1 处概率的 $-\ln$，并与 `cross_entropy_loss(1, logits)` 比较；两者都必须接近 3.06。只有当类别 1 的 logit 远大于另外两个类别时，损失才会趋近于 0。
+
+**练习 3。** 使用两个形状不同的小分布，例如 $P = [0.9, 0.1]$ 和 $Q = [0.5, 0.5]$，按两种顺序分别调用 `kl_divergence`。这两个值必然不同，因为每个方向都在用不同的分布对对数比值加权。
+
+**练习 4。** 对每一对计算 `cross_entropy_loss(true_token_index, predicted_logits)`，求平均值，再传给 `perplexity`。用 $V$ 个词元上的均匀 logits 检查：困惑度必须等于 $V$。
 
 ## 关键术语（Key Terms）
 
 | 术语 | 通俗说法 | 实际含义 |
 |------|----------------|----------------------|
-| 信息量（Information Content） | “意外程度” | 编码事件所需的比特数（或奈特数）：-log(p) |
+| 信息量（Information Content） | “意外程度” | 编码事件所需的比特数（或奈特数）：$-\log(p)$ |
 | 熵（Entropy） | “随机性” | 分布所有结果的平均意外程度，衡量不可消除的不确定性。 |
-| 交叉熵（Cross-entropy） | “损失函数” | 用模型分布 Q 编码来自真实分布 P 的事件时，平均的意外程度。 |
-| KL 散度（KL Divergence） | “分布间的距离” | 用 Q 代替 P 浪费的额外比特，等于交叉熵减熵，不对称。 |
-| 互信息（Mutual Information） | “X 和 Y 有多相关” | 知道 Y 后，X 的不确定性减少的量。零表示独立。 |
+| 交叉熵（Cross-entropy） | “损失函数” | 用模型分布 $Q$ 编码来自真实分布 $P$ 的事件时，平均的意外程度。 |
+| KL 散度（KL Divergence） | “分布间的距离” | 用 $Q$ 代替 $P$ 浪费的额外比特，等于交叉熵减熵，不对称。 |
+| 互信息（Mutual Information） | “X 和 Y 有多相关” | 知道 $Y$ 后，$X$ 的不确定性减少的量。零表示独立。 |
 | Softmax | “把 logits 转为概率” | 求指数并归一化，将任意实数向量映射为有效概率分布。 |
 | 困惑度（Perplexity） | “模型有多困惑” | 交叉熵的指数，模型每一步选择时面对的有效词表大小。 |
 | 比特（Bits） | “Shannon 的单位” | 用以 2 为底的对数衡量的信息。1 比特消除一次公平抛硬币的不确定性。 |

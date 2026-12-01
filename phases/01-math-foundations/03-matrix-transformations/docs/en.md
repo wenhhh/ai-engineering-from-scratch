@@ -45,7 +45,7 @@ graph LR
 
 ### 旋转（Rotation）
 
-在二维空间中旋转 theta 角度，会保持距离与角度不变，使每个点沿圆弧移动。
+在二维空间中旋转 $\theta$ 角度，会保持距离与角度不变，使每个点沿圆弧移动。
 
 ```mermaid
 graph LR
@@ -66,18 +66,12 @@ graph LR
 
 三维旋转围绕某条轴进行，每条轴都有对应的旋转矩阵：
 
-```text
-Rz(theta) = | cos  -sin  0 |     绕 z 轴旋转
-            | sin   cos  0 |     （x-y 平面旋转，z 不变）
-            |  0     0   1 |
-
-Rx(theta) = | 1   0     0    |   绕 x 轴旋转
-            | 0  cos  -sin   |   （y-z 平面旋转，x 不变）
-            | 0  sin   cos   |
-
-Ry(theta) = |  cos  0  sin |     绕 y 轴旋转
-            |   0   1   0  |     （x-z 平面旋转，y 不变）
-            | -sin  0  cos |
+```math
+\begin{aligned}
+R_z(\theta) &= \begin{bmatrix} \cos\theta & -\sin\theta & 0 \\ \sin\theta & \cos\theta & 0 \\ 0 & 0 & 1 \end{bmatrix} \quad \text{Rotate around z-axis (x-y plane spins, z stays)} \\[6pt]
+R_x(\theta) &= \begin{bmatrix} 1 & 0 & 0 \\ 0 & \cos\theta & -\sin\theta \\ 0 & \sin\theta & \cos\theta \end{bmatrix} \quad \text{Rotate around x-axis (y-z plane spins, x stays)} \\[6pt]
+R_y(\theta) &= \begin{bmatrix} \cos\theta & 0 & \sin\theta \\ 0 & 1 & 0 \\ -\sin\theta & 0 & \cos\theta \end{bmatrix} \quad \text{Rotate around y-axis (x-z plane spins, y stays)}
+\end{aligned}
 ```
 
 ### 缩放（Scaling）
@@ -123,8 +117,8 @@ graph LR
 ```
 
 剪切矩阵：
-- `Shx = [[1, k], [0, 1]]` 使 x 偏移 k * y
-- `Shy = [[1, 0], [k, 1]]` 使 y 偏移 k * x
+- `Shx = [[1, k], [0, 1]]` 使 $x$ 偏移 $k \cdot y$
+- `Shy = [[1, 0], [k, 1]]` 使 $y$ 偏移 $k \cdot x$
 
 ### 反射（Reflection）
 
@@ -196,7 +190,7 @@ lambda 是特征值（缩放倍数）
 
 ### 特征分解（Eigendecomposition）
 
-如果矩阵具有 n 个线性无关特征向量，就可以进行如下分解：
+如果矩阵具有 $n$ 个线性无关特征向量，就可以进行如下分解：
 
 ```text
 A = V @ D @ V^(-1)
@@ -210,7 +204,7 @@ V^(-1) = V 的逆矩阵
 
 ### 为什么特征值很重要（Why eigenvalues matter）
 
-**主成分分析（PCA）。** 协方差矩阵（Covariance matrix）的特征向量就是主成分（Principal component），特征值则表示各主成分包含多少方差。按特征值排序，保留前 k 个，就完成了降维（Dimensionality reduction）。
+**主成分分析（PCA）。** 协方差矩阵（Covariance matrix）的特征向量就是主成分（Principal component），特征值则表示各主成分包含多少方差。按特征值排序，保留前 $k$ 个，就完成了降维（Dimensionality reduction）。
 
 **稳定性（Stability）。** 在循环网络和动力系统（Dynamical system）中，模大于 1 的特征值会使输出爆炸，模小于 1 则会使输出趋于消失。这用一句话概括了梯度消失与梯度爆炸（Vanishing / exploding gradient）问题。
 
@@ -309,7 +303,7 @@ print(f"Same? {result1 == result2}")
 
 ### 步骤 3：从零计算特征值（Eigenvalues from scratch，2x2）
 
-对于 2x2 矩阵 `[[a, b], [c, d]]`，特征值是特征方程 `lambda^2 - (a+d)*lambda + (ad - bc) = 0` 的解。
+对于 2x2 矩阵 `[[a, b], [c, d]]`，特征值是特征方程 $\lambda^2 - (a+d)\lambda + (ad - bc) = 0$ 的解。
 
 ```python
 def eigenvalues_2x2(matrix):
@@ -443,6 +437,14 @@ print(f"Rotate 90 around x: {np.round(rotated_x, 4)}")
 
 3. 复合三个变换：旋转 30 度、按 [1.5, 0.8] 缩放、以 kx=0.3 剪切。将复合变换应用于沿圆周排列的 8 个点，打印变换前后的坐标。计算复合矩阵的行列式，验证其等于各矩阵行列式的乘积。
 
+### 提示（Hints）
+
+**练习 1。** 使用 `mat_vec_mul` 将 `rotation_2d`、`scaling_2d` 和 `shearing_2d` 分别应用于每个顶点。对于旋转变换，分别计算变换前后的 4 条边长和 2 条对角线长度，每一项都必须保持不变。
+
+**练习 2。** 写出特征方程 $\lambda^2 - (\text{trace})\lambda + \det = 0$ 并求解。检查两个根之和是否等于迹（7）、之积是否等于行列式（10），然后与 `eigenvalues_2x2` 和 `np.linalg.eigvals` 的结果对比。
+
+**练习 3。** 构造这三个矩阵（剪切使用 `shearing_2d(0.3, 0)`），按应用顺序使用 `mat_mul` 相乘，并将结果应用于 8 个点 $(\cos\theta, \sin\theta)$。旋转和剪切的行列式均为 1，因此复合矩阵的 `det_2x2` 必须等于 $1.5 \times 0.8 = 1.2$。
+
 ## 关键术语（Key Terms）
 
 | 术语 | 常见说法 | 准确含义 |
@@ -454,9 +456,9 @@ print(f"Rotate 90 around x: {np.round(rotated_x, 4)}")
 | 复合（Composition） | “做两件事” | 通过变换矩阵相乘串联操作，顺序重要：B @ A 表示先应用 A，再应用 B。 |
 | 特征向量（Eigenvector） | “特殊方向” | 矩阵只会缩放、不使其旋转的方向，体现变换的特征。 |
 | 特征值（Eigenvalue） | “拉伸多少” | 矩阵缩放其特征向量的标量因子，可以为负数（翻转）或复数（旋转）。 |
-| 特征分解（Eigendecomposition） | “拆开矩阵” | 将矩阵写成 V @ D @ V^(-1)，分离其基本缩放方向与缩放量。 |
+| 特征分解（Eigendecomposition） | “拆开矩阵” | 将矩阵写成 $V D V^{-1}$，分离其基本缩放方向与缩放量。 |
 | 行列式（Determinant） | “矩阵算出的一个数” | 变换对二维面积或三维体积的缩放因子，为零表示变换不可逆。 |
-| 特征方程（Characteristic equation） | “特征值从哪里来” | det(A - lambda * I) = 0，其多项式的根就是特征值。 |
+| 特征方程（Characteristic equation） | “特征值从哪里来” | $\det(A - \lambda I) = 0$，其多项式的根就是特征值。 |
 
 ## 延伸阅读（Further Reading）
 
