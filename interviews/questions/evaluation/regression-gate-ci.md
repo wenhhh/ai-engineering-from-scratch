@@ -1,6 +1,6 @@
 ---
 id: regression-gate-ci
-title: An eval gate on every pull request
+title: 为每次拉取请求设计评估门禁
 card: evaluation
 kind: design
 level: 3
@@ -16,52 +16,52 @@ related: [evaluation/fifty-cases-is-not-enough, evaluation/judge-upgrade-moved-e
 updated: 2026-11-03
 ---
 
-Design the evaluation gate that runs on every pull request that touches prompts or model code for a support assistant. Say what runs, what blocks the merge, what it costs per month, and how you stop the gate from blocking on noise.
+请为客服助手设计一套评估门禁，使其在每次修改提示词或模型代码的拉取请求（PR）上自动运行。说明门禁运行什么、依据什么阻塞合并、每月成本几何，以及如何防止门禁因噪声而误拦截。
 
 ## Short answer
 
-Trigger on changes to the prompt and model paths, run a fixed versioned suite of about 200 cases through the proposed prompt, score four anchored criteria with a frozen calibrated judge, and compare with the stored scores of the last known good baseline. Block when any criterion drops beyond the threshold and the interval on the difference excludes zero, and store the results as artifacts. With a small judge tier a 200 case run costs about 4 dollars, so ten merges a week cost about 160 dollars a month.
+仅在提示词与模型路径变更时触发，使用待合入提示词跑一套固定版本的约 200 条用例评测集，由版本冻结且已校准的评判器对四项锚定标准打分，并与最近一次已知良好基线的存档分数对比。当任一标准跌幅超过阈值且差值置信区间不包含零时阻塞合并，并将运行结果作为产物留存。使用小规格评判模型跑一次 200 条用例约花费 4 美元，因此每周十次合并每月成本约为 160 美元。
 
 ## Full answer
 
-### What runs
+### 运行内容
 
-- **Trigger.** A path filter on the prompt directory and the model code, so documentation commits do not pay for a run.
-- **Suite.** A golden core of 50 to 100 curated cases, 20 to 50 adversarial cases such as injections, out of domain questions and harmful requests, and 100 to 200 samples of real traffic. Version the suite and tag every change.
-- **Scoring.** Deterministic assertions first, such as a contains check or a regex, because they are free. Then the judge on relevance, correctness, helpfulness and safety, each on an anchored 1 to 5 scale, with the judge model and version frozen and calibrated against hand labels.
+- **触发条件。** 对提示词目录与模型代码设置路径过滤，避免修改文档的提交也触发昂贵的评估运行。
+- **评测集构成。** 包含 50 到 100 条精选黄金核心用例、20 到 50 条对抗性用例（如提示词注入、域外问题和有害请求），以及 100 到 200 条真实流量抽样。对评测集做版本管理，并为每次变更打标签。
+- **评分方式。** 先执行免费的确定性断言（如包含检查或正则表达式）。再用版本号固定且经人工标注校准的评判器，按 1 到 5 分的锚定量表对相关性、正确性、有用性和安全性四个维度打分。
 
-### What blocks
+### 阻塞合并的规则
 
-Score the baseline once, when it becomes the last known good version, and store its scores. Each pull request scores only the new prompt on the same suite version. For each criterion compute the mean difference and the pass rate at 4 or more with a Wilson interval. The lesson's code blocks on any mean drop of more than 0.3. It computes a bootstrap interval for each run separately, not an interval on the difference, so a noisy drop can block. Its written workflow asks for a statistical test, a paired t test or a bootstrap. Add a paired bootstrap on the per case differences to the code, and block only when both hold: a drop of more than 0.3 and an interval on the difference that excludes zero. The report lists the cases that degraded so the author can read them.
+在基线成为最近一次已知良好版本时为其打分一次并存档。之后每个 PR 只在同一版本的评测集上跑新提示词。对每项标准计算均值差值以及 4 分及以上通过率的 Wilson 置信区间。课程代码会在任一均值下降超过 0.3 时阻塞合并，但原代码为两次运行分别计算自助法区间，而非差值区间，因此仍可能因噪声波动误拦截。课程文字流程要求使用配对 t 检验或配对自助法。请在代码中补上针对逐条用例差值的配对自助法，仅当跌幅超过 0.3 且差值区间排除零时才阻塞合并。报告应列出退步的具体用例，便于作者直接排查。
 
-### What it costs
+### 成本预算
 
-| Suite | Small judge tier | Time |
+| 评测集规模 | 小规格评判模型成本 | 耗时 |
 |---|---|---|
-| 100 cases, 4 criteria | about 2 dollars | about 2 minutes |
-| 200 cases, 4 criteria | about 4 dollars | about 4 minutes |
-| 500 cases, 4 criteria | about 10 dollars | about 10 minutes |
-| 1000 cases, 4 criteria | about 20 dollars | about 20 minutes |
+| 100 条用例，4 项标准 | 约 2 美元 | 约 2 分钟 |
+| 200 条用例，4 项标准 | 约 4 美元 | 约 4 分钟 |
+| 500 条用例，4 项标准 | 约 10 美元 | 约 10 分钟 |
+| 1000 条用例，4 项标准 | 约 20 美元 | 约 20 分钟 |
 
-Ten pull requests a week at 200 cases is about 160 dollars a month, because each pull request pays for one run and reuses the stored baseline scores. If you score the baseline again on every pull request, the cost doubles. The lesson's counter example is a prompt change that cut answer completeness by 34 percent and went unnoticed for 11 days.
+每周十个 PR、每次 200 条用例每月约花费 160 美元，因为每个 PR 只需支付一次运行成本并复用已存档的基线分数；若每次 PR 都重跑基线，成本会翻倍。课程中的反面案例是一次提示词改动将回答完整度拉低了 34%，却在长达 11 天里未被察觉。
 
-### How to keep noise out
+### 如何排除噪声干扰
 
-At 50 cases the interval is 19 points wide and a 5 percent regression is invisible, so the suite needs about 200 cases. Freeze the judge, because a judge upgrade moves every score. Keep the suite versioned and never edit it inside the pull request that fails it. Add a bottom quantile alert and a per category breakdown, because a prompt can improve overall and regress on safety.
+在 50 条用例规模下区间宽度高达 19 个百分点，5% 的性能回退根本看不出来，因此评测集至少需要约 200 条用例。务必冻结评判模型版本，因为评判模型升级会改变所有基准分数。保持评测集版本化，绝不在未通过门禁的 PR 内部顺手修改评测集。增加底部分位数告警和分类别拆解，防止整体均值上升却掩盖了安全性回退。
 
 ## Follow-ups
 
-- **Level 3:** Why a path filter on the trigger? Expected: the eval costs money and minutes; run it when prompts or model code change, not on every commit.
-- **Level 3:** A criterion moved by 0.1 and the author calls it a regression. Expected: the threshold is 0.3 on the mean with intervals; 0.1 is inside noise at 200 cases, so report it and do not block.
-- **Level 4:** The gate blocks the merge and the author says the suite is stale. What is the process? Expected: suite changes are their own reviewed and versioned change; rerun the baseline when the suite version changes, and never edit the suite inside the failing pull request.
-- **Level 4:** How do you catch an aggregate improvement that regresses one category? Expected: a stratified per category report with intervals and a block rule on any category.
+- **Level 3:** 为什么要在触发条件上加路径过滤？ Expected: 每次评估既花钱又耗时；只在提示词或模型代码改动时运行，避免每次文档或杂项提交都买单。
+- **Level 3:** 某项标准波动了 0.1，作者怀疑发生回退，如何处理？ Expected: 带置信区间的均值阈值是 0.3；在 200 条用例规模下 0.1 处于噪声范围内，只需在报告中展示而不阻塞合并。
+- **Level 4:** 门禁阻塞了合并，而作者认为评测集本身已经过时，规范流程是什么？ Expected: 修改评测集必须作为独立的、经过审阅和版本递增的变更提交；评测集版本变更后需重跑基线，绝不允许在失败的 PR 内直接改题。
+- **Level 4:** 如何发现整体指标提升但某一细分门类退步的情况？ Expected: 输出按类别分层的报告及各自分层区间，并对任一类别设置阻塞规则。
 
 ## Wrong answers
 
-- "Run the eval nightly instead." Nightly finds the regression after the merge; the lesson's story is 11 days of a shipped drop. Run before merge.
-- "Fifty golden cases are enough for a gate." At 50 cases the interval is 19 points wide, and a 5 percent regression cannot be detected.
-- "Use the newest judge model on each run." Judge changes move every score; freeze the judge and change it only with a parallel baseline.
+- "改成每晚定时跑评估就行了。" 夜间批量运行是在代码合并后才发现回退；课程中那个上线退步长达 11 天的案例就是教训，必须在合并前拦截。
+- "五十条黄金用例就足以做发布门禁了。" 在 50 条规模下区间宽达 19 个百分点，根本测不出 5% 的回退。
+- "每次运行都选用最新的评判模型。" 更换评判模型会让所有分数整体偏移；必须冻结评判器，仅在同步重跑并行基线后才升级。
 
 ## Taught in
 
-The [evaluation and testing lesson](../../../phases/11-llm-engineering/10-evaluation/) gives the pipeline, the thresholds and the cost table, and the [LLM evaluation frameworks lesson](../../../phases/05-nlp-foundations-to-advanced/27-llm-evaluation-frameworks/) gives the test gate pattern and the calibration rules.
+[评估与测试课程](../../../phases/11-llm-engineering/10-evaluation/)给出了完整流水线、阈值与成本表，而[大模型评估框架课程](../../../phases/05-nlp-foundations-to-advanced/27-llm-evaluation-frameworks/)提供了测试门禁模式与校准规范。

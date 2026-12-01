@@ -1,6 +1,6 @@
 ---
 id: sweep-trap-addq-at-0x13
-title: Every byte decoded, and the jump lands inside an instruction
+title: 每个字节都解码了，但跳转却落在了指令内部
 card: evidence-reverse-engineering
 kind: debug
 level: 2
@@ -16,43 +16,43 @@ related: [evidence-reverse-engineering/addend-0x10-table-0x14]
 updated: 2026-11-03
 ---
 
-A 24-byte function keeps a four-byte table `31 c0 90 48` inside its body and jumps over it with `jmp 0x14`. `llvm-objdump -d` prints `xorl %eax, %eax`, `nop`, and `addq $0x1, %rax` at `0x13`; every byte decodes and a `retq` is present. Name the three ways this listing is wrong, say which method gets it right and why the reference tool shares the mistake, and say what agreement between your decoder and that tool does and does not prove.
+一个 24 字节的函数在函数体内部嵌入了一张四字节的数据表 `31 c0 90 48`，并用 `jmp 0x14` 跳过它。`llvm-objdump -d` 在 `0x13` 处打印出了 `xorl %eax, %eax`、`nop` 以及 `addq $0x1, %rax`；每个字节都成功解码了，末尾也有 `retq`。请指出这份反汇编列表错在何处（共有三处错误），说明哪种方法能做对以及参考工具为何会犯同样的错误，并说明你的解码器与该参考工具保持一致能证明什么、又不能证明什么。
 
 ## Short answer
 
-The listing is wrong three times: the jump at `0xe` targets `0x14` and no instruction in the listing starts there; the instruction that runs at `0x14` is a 32-bit `addl $0x1, %eax`, while the listing shows a 64-bit `addq` one byte early because the table's last byte `48` was swallowed as a REX prefix; and the four table bytes appear as code. Recursive descent from the symbol follows the jump, decodes six instructions, reads `addl` at the target and claims no table or padding byte. `llvm-objdump` is itself a linear sweep, so it inherits the sweep's blind spot: agreement with it checks the decoder on instruction boundaries, and only the descent checks which instructions run.
+这份列表有三处错误：`0xe` 处的跳转目标是 `0x14`，但列表中没有任何一条指令从 `0x14` 开始；实际在 0x14 执行的指令是 32 位的 `addl $0x1, %eax`，而列表却提前一个字节显示成 64 位的 `addq`，因为数据表的最后一个字节 `48` 被吞并成了 REX 前缀；此外那四个数据表字节还被当成了指令显示出来。从符号入口出发的递归下降会沿着跳转前进，解码出六条指令，在目标地址正确读出 `addl`，并且不会把任何数据表或填充字节算作代码。`llvm-objdump` 本身采用的是线性扫描，因此天生带有线性扫描的盲区：与它保持一致只检验了解码器对单条指令边界的切分是否正确，只有递归下降才能检验哪些指令会真正执行。
 
 ## Full answer
 
-### Two methods, opposite failures
+### 两种方法，截然相反的失效模式
 
-A linear sweep starts at the first byte of the code section, decodes one instruction, continues at the byte after it, and stops at the end; data inside code gets decoded as instructions, and on x86 the decoder usually re-synchronises within a few bytes, which is why the error is hard to see and why the method is said to fail silently. Recursive descent starts at a known entry, follows direct jumps and both arms of a conditional, continues after a call, stops at a return, and keeps a visited set. Its failure is the opposite one: an indirect jump has no target in its bytes, so the walk stops there and every block reachable only through it stays unknown, which is what happens at `jmpq *%rax` in the unoptimized `grade`.
+线性扫描从代码节的第一个字节开始，解码一条指令后紧接着从下一个字节继续，直到节尾才停下；夹在代码中的数据会被当成指令解码，而且在 x86 上解码器通常在几个字节内就会重新对齐同步，这正是错误极难察觉、该方法被称为「静默失败」的原因。递归下降则从已知入口出发，追踪直接跳转与条件跳转的两个分支，跨过调用继续向后，遇到返回指令停下，并维护已访问集合。它的失效模式恰恰相反：间接跳转的字节本身不含目标地址，因此遍历会在那里停下，所有仅能通过它抵达的基本块都会保持未知，未优化 `grade` 函数里的 `jmpq *%rax` 遇到的问题正是如此。
 
-### The trap under five tools
+### 五个工具面前的陷阱表现
 
-The comparison harness reports the sweep with 8 instruction starts in the trap range, with extra starts at `0x10`, `0x12` and `0x13` and a missing start at `0x14`. Three graph builders report 6 starts, 2 blocks and 1 edge, and leave `0x10` to `0x14` unclaimed. One framework also invents a function on the table bytes, two instructions in a four-byte block, so the REX byte at `0x13` belongs to no instruction. The last finding is the useful one: no graph builder decodes `0x10` to `0x14`, so those bytes sit inside a function and are data.
+对比测试框架记录显示，线性扫描在该陷阱区域内报出了 8 个指令起点，在 `0x10`、`0x12` 和 `0x13` 处多出了起点，同时漏掉了 `0x14` 处的起点。三个控制流图构建器均报出 6 个起点、2 个块和 1 条边，并将 `0x10` 到 `0x14` 留为未认领区域。还有一套框架在这四个数据表字节上虚构了一个函数，一个四字节块里塞进两条指令，使得 `0x13` 处的 REX 字节根本不属于任何指令。最后那组发现最有价值：没有任何控制流图构建器去解码 `0x10` 到 `0x14`，从而反证这些字节位于函数体内部却只是数据。
 
-### What the oracle is for
+### 基准神谕究竟用来测什么
 
-The decoder must agree with `llvm-objdump -d` on every instruction of every fixture, and it does, on 86, 56, 84 and 11 instructions, 237 in all. That agreement proves the decoder reads prefixes, opcodes, ModRM, SIB, displacements and immediates the way the manual says. It proves nothing about reachability, because the oracle never asked. A measurement of nine disassemblers on 981 compiler-generated binaries found inline data rarer than the literature assumed and function starts the hard primitive; the trap is rare in compiler output, and the indirect jump is common.
+你的解码器必须在每个夹具的每条指令上与 `llvm-objdump -d` 完全一致，它也确实在四组共 86、56、84 和 11 条（合计 237 条）指令上全部一致。这种一致证明解码器按手册规范正确解析了前缀、操作码、ModRM、SIB、位移与立即数。但它对可达性（Reachability）没有任何证明力，因为基准神谕从来没问过这个问题。一项针对九个反汇编器在 981 个编译器生成二进制文件上的实测研究发现，代码内嵌数据其实比文献假设的要罕见，真正困难的基础原语反而是函数起点识别；这种内联数据陷阱在编译器产物中罕见，而间接跳转则十分普遍。
 
-### Byte accounting
+### 逐字节核算
 
-Compare the two methods byte by byte. Bytes that only the sweep claims are padding, data, code behind an indirect jump, or code of a function with no known entry. The sweep decodes the whole section, so these are the bytes to account for. Bytes the descent claims are the ones it reaches from that entry; that is reachability, not proof that they run.
+对两种方法进行逐字节比对。只有线性扫描声称归属的字节，必定属于对齐填充、内嵌数据、间接跳转背后的代码，或没有已知入口的函数代码。线性扫描覆盖了整个代码节，因此这些正是必须解释清楚的字节。递归下降认领的字节则是从该入口可达的字节；那代表可达性，还不能直接等同于运行时必然执行。
 
 ## Follow-ups
 
-- **Level 2:** Change the last table byte from `48` to `e8` and rebuild. What does the sweep print? Expected: a `callq` that swallows the `addl` and the `retq`, with a target outside the section; the function appears to have no return.
-- **Level 3:** Why does the descent stop at `jmpq *%rax` in the unoptimized `grade`, and what fixes it? Expected: no target is in the bytes; the resolver reads the five relocations of the table and pushes four distinct targets.
-- **Level 3:** What does "fail silently" mean in operational terms? Expected: the decoder re-synchronises within a few bytes and detects nothing unless it hits an invalid opcode, so a wrong listing looks complete.
-- **Level 4:** How do you classify bytes that the descent does not claim? Expected: padding, data, code behind an indirect jump, or part of a function with no known entry; account for every byte as one of these or as reached by the descent.
+- **Level 2:** 如果把数据表的最后一个字节从 `48` 改成 `e8` 并重新编译，线性扫描会打印出什么？ Expected: 会解码出一条吞掉 `addl` 与 `retq`、且跳转目标落在节外的 `callq` 指令，从而让这个函数看起来像没有返回指令一样。
+- **Level 3:** 为什么递归下降会在未优化的 `grade` 中的 `jmpq *%rax` 处停下，什么方法能解决？ Expected: 指令字节里不包含跳转目标；必须由解析器读取跳转表对应的五条重定位记录并压入四个不同目标。
+- **Level 3:** 在操作层面，「静默失败」到底是什么意思？ Expected: 解码器往往在几个字节内就能重新同步指令边界，除非撞上非法操作码否则不会报错，于是错误的反汇编列表看起来依然完整无缺。
+- **Level 4:** 如何对递归下降未认领的字节进行分类？ Expected: 归类为填充字节、数据、间接跳转之后的代码或无已知入口的函数片段；整节的每一个字节都必须要么被递归下降抵达，要么明确归入上述四类之一。
 
 ## Wrong answers
 
-- "The reference tool is right because it is the reference." It is a sweep; it is the oracle for decoding, not for reachability.
-- "Use the descent alone." It stops at indirect jumps and leaves reachable code unknown until a table is recovered.
-- "Every byte decoded, so the listing is complete." A listing says which bytes form which instruction, not which instructions run.
+- "参考工具肯定是对的，因为它就是基准。" 它只是一套线性扫描器；它是指令解码的神谕，但不是控制流可达性的神谕。
+- "只用递归下降就行了。" 它会在间接跳转处停下，直到恢复出跳转表之前都会把大片可达代码留在未知状态。
+- "每个字节都解码出来了，所以列表是完整的。" 一份解码列表只能说明哪些字节能拼出哪些指令，不能说明哪些指令会被执行。
 
 ## Taught in
 
-The [disassembly lesson](../../../phases/13-tools-and-protocols/33-disassembly-and-control-flow/) builds both methods and the trap fixture, and the [landscape lesson](../../../phases/13-tools-and-protocols/37-the-reverse-engineering-landscape/) runs five tools over it and accounts for every byte.
+[反汇编与控制流课程](../../../phases/13-tools-and-protocols/33-disassembly-and-control-flow/)构建了两种方法及该陷阱夹具，而[逆向工程工具全景课程](../../../phases/13-tools-and-protocols/37-the-reverse-engineering-landscape/)用五个工具跑过该夹具并核算了每一个字节。

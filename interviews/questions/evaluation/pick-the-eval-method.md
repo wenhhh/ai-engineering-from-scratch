@@ -1,6 +1,6 @@
 ---
 id: pick-the-eval-method
-title: Overlap metric, judge model or human review
+title: 重叠度指标、评判模型还是人工评审
 card: evaluation
 kind: tradeoff
 level: 1
@@ -16,49 +16,49 @@ related: [evaluation/judge-calibration-before-trust]
 updated: 2026-11-03
 ---
 
-You can score a summarization feature in three ways: n-gram overlap against a reference, a strong model that grades with a rubric, or human experts. The team has one afternoon and a small budget. How do you decide which to use, and for what?
+你可以通过三种方式评估一个摘要生成功能：与参考答案的 n-gram 重叠度、依据评分细则打分的强模型评判器，或者人类专家评审。团队只有一下午时间和有限预算，你如何决定各自的使用方式与职责？
 
 ## Short answer
 
-Use all three, each for a different job. Overlap metrics are free and instant but agree with people only 40 to 60 percent of the time, so they serve as a baseline and a smoke test. A judge model costs a few dollars per thousand cases and agrees 82 to 88 percent with people on a well anchored rubric, so it is the default scorer. People are the ground truth, so spend them on calibrating the judge and on edge cases, not on every commit.
+三种方法全部使用，但各自承担不同职责。重叠度指标免费且瞬时完成，但与人类的一致率只有 40% 到 60%，适合用作基线与冒烟测试。评判模型每千条用例花费几美元，且在锚定良好的评分细则下与人类一致率可达 82% 到 88%，适合作为默认评分器。人工评审才是真正的基准真相，因此要把人力花在校准评判器和处理边界案例上，而不是每次提交都全量人工打分。
 
 ## Full answer
 
-### The trade
+### 三方权衡对比
 
-| Method | Speed | Cost per thousand | Agreement with people | Use |
+| 方法 | 速度 | 每千条成本 | 与人类一致率 | 适用场景 |
 |---|---|---|---|---|
-| BLEU or ROUGE | under a second | nothing | 40 to 60 percent | baselines, smoke tests |
-| Embedding similarity | about 30 seconds | nothing | 55 to 70 percent | screening |
-| Judge model, small tier | about 3 minutes | about 8 dollars | 82 to 86 percent | default CI judge |
-| Judge model, large tier | about 5 minutes | about 25 dollars | 85 to 88 percent | high stakes, safety |
-| Human expert | about 2 hours | about 500 dollars | ground truth | calibration, policy |
+| BLEU 或 ROUGE | 不到一秒 | 免费 | 40% 到 60% | 基线对比、冒烟测试 |
+| 嵌入相似度 | 约 30 秒 | 免费 | 55% 到 70% | 初筛过滤 |
+| 小规格评判模型 | 约 3 分钟 | 约 8 美元 | 82% 到 86% | 默认 CI 评判器 |
+| 大规格评判模型 | 约 5 分钟 | 约 25 美元 | 85% 到 88% | 高风险、安全性评估 |
+| 人类专家 | 约 2 小时 | 约 500 美元 | 基准真相 | 校准评判器、制定规范 |
 
-### Why each one stays
+### 为什么每一种都不可或缺
 
-Overlap metrics miss meaning. Two answers with no shared words can both be right, and a high ROUGE answer can be wrong in context. They stay because they cost nothing, run in seconds and do not drift when a judge model changes.
+重叠度指标无法理解语义。两个毫无共同词汇的回答可能都完全正确，而 ROUGE 很高的回答放在具体语境下却可能是错的。保留它们是因为它们零成本、几秒跑完，且不会随着评判模型的版本升级而发生漂移。
 
-The judge captures relevance, correctness, helpfulness and safety. It stays the workhorse because it scales. It needs a rubric with anchored levels and a calibration run against human labels before its number means anything.
+评判模型能够捕捉相关性、正确性、有用性与安全性。它之所以成为主力工具，是因为具备可扩展性。但在指标具备可信度之前，必须先建立带锚定档位的评分细则，并与人工标注完成校准。
 
-Human review is slow and expensive. It stays because it is the only ground truth. Reserve it for calibrating the automated scores and for the cases the judge cannot settle.
+人工评审速度慢且成本高。它之所以必须保留，是因为它是唯一的基准真相。应当把人工投入在自动化分数校准，以及评判器无法裁决的疑难样本上。
 
-### For the afternoon
+### 针对这一下午的落地安排
 
-Run the overlap metric on everything to catch gross breakage. Run the judge on the golden set with the four criteria. Have two people label a small slice and compare it with the judge before anyone reads the mean.
+先在全量样本上跑一遍重叠度指标以捕获明显破坏。再用带有四项标准的评判器跑黄金测试集。在任何人解读均值之前，先让两位评审员标注一小部分切片并与评判器结果比对。
 
 ## Follow-ups
 
-- **Level 1:** What does ROUGE measure? Expected: recall of reference n-grams, built for summarization.
-- **Level 2:** Why keep the overlap metric once you have a judge? Expected: it is free and fast, it catches gross regressions in seconds, and it does not move when the judge model changes.
-- **Level 2:** When is a judge not enough? Expected: high stakes or policy decisions, and any time the judge has not been calibrated against human labels on this task.
-- **Level 3:** The lesson says the judge must be at least as capable as the model it grades. Why? Expected: a weak judge gives noisy, inconsistent scores and cannot see the errors a stronger model makes.
+- **Level 1:** ROUGE 衡量的是什么？ Expected: 衡量参考答案中 n-gram 的召回率，最初专为文本摘要设计。
+- **Level 2:** 既然已经有了评判模型，为什么还要保留重叠度指标？ Expected: 它免费且极快，几秒钟就能拦截严重回退，而且不会随评判模型升级而漂移。
+- **Level 2:** 什么时候不能只靠评判模型？ Expected: 涉及高风险或政策合规决策时，以及评判器尚未在当前任务上用人工标注校准过的时候。
+- **Level 3:** 课程指出评判模型的能力必须至少不弱于被评估模型，为什么？ Expected: 较弱的评判器会给出噪声大、不一致的分数，也看不出更强模型所犯的错误。
 
 ## Wrong answers
 
-- "People are the gold standard, so grade everything by hand." Human review takes hours and costs about 500 dollars per thousand cases, so it cannot run on every change.
-- "Overlap metrics are useless for generation." They catch gross regressions and cost nothing; they only miss meaning.
-- "Pick one metric and optimize it." Optimizing only correctness yields terse answers that nobody can use; score several criteria.
+- "人工才是金标准，所以所有结果都手工打分。" 人工评审耗时数小时，每千条用例成本约 500 美元，无法覆盖每一次改动。
+- "重叠度指标对生成任务毫无用处。" 它们能以零成本捕捉严重退化，只是无法直接衡量语义。
+- "只选一个指标全力优化。" 只优化正确性会产生干瘪难用的回答；必须同时评估多个维度。
 
 ## Taught in
 
-The [evaluation and testing lesson](../../../phases/11-llm-engineering/10-evaluation/) compares the three methods by speed, cost and agreement with people.
+[评估与测试课程](../../../phases/11-llm-engineering/10-evaluation/)按速度、成本与人类一致率对比了这三种评估方法。

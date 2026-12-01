@@ -1,6 +1,6 @@
 ---
 id: niah-is-not-enough
-title: A perfect needle test and a long contract
+title: 大海捞针测试满分与长合同任务
 card: evaluation
 kind: concept
 level: 2
@@ -16,46 +16,46 @@ related: [evaluation/effective-context-spec-sheet]
 updated: 2026-11-03
 ---
 
-A model card advertises a context window of one million tokens and a perfect score on a needle in a haystack test at that length. Your product asks the model to reconcile figures that appear in several places across a long contract. Does the card answer your question, and what do you measure instead?
+某模型卡宣传其具备一百万个词元的上下文窗口，并且在该长度下的大海捞针测试（NIAH）取得满分。你的产品需要让模型在一份长合同的多处条款之间核对数字。模型卡的这项分数能回答你的问题吗？你应该改测什么？
 
 ## Short answer
 
-No. A single needle test measures retrieval of one planted fact, and frontier models saturate it. Your task is multi hop aggregation, which degrades sharply past about 128k tokens on most models. Run a multi hop test at your target length and report two numbers: the effective retrieval length and the effective reasoning length.
+不能。单针测试只衡量对单个植入事实的检索能力，前沿模型在该测试上早已饱和。你的任务属于多跳聚合推理，而大多数模型在超过大约 128k 词元后该能力会急剧退化。请按目标长度运行多跳测试，并同时报告两个数字：有效检索长度和有效推理长度。
 
 ## Full answer
 
-### What the needle test measures
+### 单针测试衡量的是什么
 
-Place one fact at a controlled depth in filler text and ask for it. Sweep depth and length. It is the baseline, and it is necessary but not sufficient. Single needle success does not predict multi needle success, and neither predicts reasoning over dispersed facts, which is the first task to fail.
+将单个事实植入填充文本的可控深度位置并提问提取，同时扫描深度与长度。它是基础测试，属于必要条件而非充分条件。单针检索成功不能预测多针检索成功，更无法预测分散事实上的推理能力，而后者往往最先崩溃。
 
-### What the harder benchmarks add
+### 更严格基准测试补充的维度
 
-- A multi task suite with 13 task types across retrieval, multi hop tracing, aggregation and question answering. In its first release only half of 17 models that claimed 32k context kept their quality at 32k.
-- A multi round coreference test with 8, 24 or 100 needles, which shows how many facts a model can hold at once. On one advertised 10M token model, the 8 needle variant fell to 26.3 percent at 1M tokens.
-- Non lexical needles that share no words with the query, so retrieval needs one reasoning step.
+- 包含 13 类任务的多任务评测集，覆盖检索、多跳追踪、聚合与问答。在其首发版本中，宣称支持 32k 上下文的 17 个模型里，只有一半能在 32k 处保持原有质量。
+- 包含 8、24 或 100 根针的多轮共指测试，用于揭示模型能同时追踪多少个事实。在某款宣称支持 10M 词元的模型上，8 针变体在 1M 词元处跌至 26.3%。
+- 与查询不共享词面的非词汇匹配针（Non-lexical needles），迫使检索必须经过一步推理。
 
-### The two numbers for your spec sheet
+### 规格表上应记录的两个数字
 
-1. **Effective retrieval length**: the longest context where the needle test still passes at a threshold such as 90 percent.
-2. **Effective reasoning length**: the longest context where a multi hop or aggregation task passes at a threshold such as 70 percent. It is usually 25 to 50 percent of the advertised window.
+1. **有效检索长度（Effective retrieval length）**：单针测试仍能通过指定阈值（例如 90%）的最长上下文。
+2. **有效推理长度（Effective reasoning length）**：多跳或聚合任务能通过指定阈值（例如 70%）的最长上下文，通常只有宣传窗口长度的 25% 到 50%。
 
-### Build the test for your contract
+### 为长合同构建专属测试
 
-Plant three linked assignments in filler, such as a value, a second value defined from the first and a third defined from the second, and ask for the last one. Test depths 0, 0.25, 0.5, 0.75 and 1.0 at each length. Use needles that do not share keywords with the filler. Record the time to first token with every run; a million token prompt can take 30 to 120 seconds to prefill.
+在填充文本中植入三条彼此关联的赋值关系（例如先定义一个值，再由第一个值推导出第二个值，进而推导出第三个值），并询问最后一个值。在每个目标长度下测试 0、0.25、0.5、0.75 和 1.0 五个深度。使用与填充文本不共享关键词的探针事实。每次运行都要记录首词元延迟（TTFT）；一百万词元的提示词在预填充阶段可能需要 30 到 120 秒。
 
 ## Follow-ups
 
-- **Level 2:** Why does a single needle pass not predict a three needle pass? Expected: several facts need attention at several positions at once; the multi needle test measures juggling, not retrieval.
-- **Level 2:** Which depths do you test? Expected: 0, 0.25, 0.5, 0.75 and 1.0, because models under attend to the middle of the input.
-- **Level 3:** The planted fact uses the same words as the surrounding text. What goes wrong? Expected: retrieval becomes trivial lexical matching; use a needle with no literal overlap.
-- **Level 3:** What do you measure next to accuracy at the target length? Expected: time to first token and cost per query; a million token prompt can take 30 to 120 seconds to prefill.
+- **Level 2:** 为什么单针测试通过不能预测三针测试通过？ Expected: 同时跟踪多个事实需要同时将注意力分配到多个位置；多针测试检验的是多线索保持能力，而非单点检索。
+- **Level 2:** 你会测试哪些深度位置？ Expected: 0、0.25、0.5、0.75 和 1.0，因为模型对输入中部位置的注意力往往不足。
+- **Level 3:** 如果植入的事实与周围文本使用了相同词汇，会有什么问题？ Expected: 检索会退化为简单的字面词汇匹配；应使用没有字面重叠的探针。
+- **Level 3:** 在目标长度下除了准确率之外，还需要测量什么？ Expected: 首词元延迟（TTFT）与单次查询成本；一百万词元的提示词预填充可能需要 30 到 120 秒。
 
 ## Wrong answers
 
-- "The vendor's score is independent evidence." Vendors publish their own scores; rerun on your task at your length.
-- "Pass at one million means pass at every shorter length and every task." Report the curve per task type; an aggregate hides large task level differences.
-- "Test the middle depth only." Many implementations do; the middle is where models under attend, so test five depths.
+- "厂商公布的分数就是独立证据。" 厂商发布的是自测分数；必须在目标长度上针对真实业务任务重新测试。
+- "一百万长度通过意味着所有更短长度和所有任务都通过。" 必须按任务类型报告随长度变化的曲线；单一聚合数会掩盖巨大的任务级差异。
+- "只测中间深度就够了。" 许多实现确实只测中间位置；虽然中间位置最容易失真，但仍应完整测试五个深度。
 
 ## Taught in
 
-The [long context evaluation lesson](../../../phases/05-nlp-foundations-to-advanced/28-long-context-evaluation/) names the benchmarks and the two numbers for a spec sheet.
+[长上下文评估课程](../../../phases/05-nlp-foundations-to-advanced/28-long-context-evaluation/)给出了相关基准测试以及规格表所需的两个关键长度指标。
