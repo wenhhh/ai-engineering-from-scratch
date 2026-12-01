@@ -12,7 +12,7 @@ export function createRepl({ onSubmit }) {
     autocapitalize: 'off',
     autocomplete: 'off',
     autocorrect: 'off',
-    'aria-label': 'Python prompt. Enter runs the line. Shift+Enter adds a line.',
+    'aria-label': 'Python 交互提示符。按 Enter 运行当前代码，按 Shift+Enter 换行。',
   });
   const prompt = h('label.pg-repl-prompt', { for: id, 'aria-hidden': 'true', text: '>>>' });
   const element = h('form.pg-repl', { hidden: true }, prompt, input);

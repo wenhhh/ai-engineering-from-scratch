@@ -19,9 +19,9 @@ const COMPARE_DELAY = 250;
 const STOP_GUARD = 250;
 const RUN_LIMIT_MS = 120000;
 const FEEDBACK = 1600;
-const PYTHON_SIZE = 'about 6 MB';
+const PYTHON_SIZE = '约 6 MB';
 const SCRATCH = 'scratch.py';
-const SCRATCH_TEXT = '# Your own Python for this lesson. It is not part of the lesson code.\n# Paste a snippet from the lesson, change it, and press Run.\n\nprint("Hello from the Playground")\n';
+const SCRATCH_TEXT = '# 你可以在这里编写自己的 Python 代码，它不会影响原课程代码。\n# 从课程中粘贴一段代码，修改后点击“运行”即可查看结果。\n\nprint("你好，演练场")\n';
 
 function formatDuration(ms, ticking) {
   if (ms < 1000 && !ticking) return Math.round(ms) + ' ms';
@@ -31,7 +31,7 @@ function formatDuration(ms, ticking) {
 }
 
 function spokenDuration(ms) {
-  return ms < 1000 ? Math.round(ms) + ' milliseconds' : (ms / 1000).toFixed(1) + ' seconds';
+  return ms < 1000 ? Math.round(ms) + ' 毫秒' : (ms / 1000).toFixed(1) + ' 秒';
 }
 
 function errorLabel(error) {
@@ -52,7 +52,7 @@ function copyButton(getText, label) {
   let timer = 0;
   button.addEventListener('click', async () => {
     const done = await copyText(getText());
-    text.textContent = done ? 'Copied' : 'Copy failed';
+    text.textContent = done ? '已复制' : '复制失败';
     clearTimeout(timer);
     timer = setTimeout(() => {
       text.textContent = label;
@@ -62,7 +62,7 @@ function copyButton(getText, label) {
 }
 
 function commandBlock(command) {
-  return h('div.pg-cmd', null, h('code.pg-cmd-text', { text: command }), copyButton(() => command, 'Copy'));
+  return h('div.pg-cmd', null, h('code.pg-cmd-text', { text: command }), copyButton(() => command, '复制'));
 }
 
 export function mount(container, { lesson, loadFile, runtime, storage = null, layout = 'dock', share = null, links = [] }) {
@@ -134,53 +134,53 @@ export function mount(container, { lesson, loadFile, runtime, storage = null, la
 
   const ids = { code: uid('code'), log: uid('log'), plot: uid('plot'), compare: uid('compare'), local: uid('local'), hint: uid('hint') };
 
-  const root = h('section.pg', { 'data-layout': layout, 'data-run': 'idle', 'aria-label': 'Playground for ' + lesson.title });
+  const root = h('section.pg', { 'data-layout': layout, 'data-run': 'idle', 'aria-label': lesson.title + ' 演练场' });
   const live = h('span.pg-sr', { role: 'status' });
 
-  const fileTabs = createTabs({ label: 'Files', className: 'pg-files', onSelect: name => selectFile(name, true) });
-  const viewTabs = createTabs({ label: 'Views', className: 'pg-views', onSelect: (id, { keyboard }) => selectView(id, { instant: keyboard, fromTab: true }) });
+  const fileTabs = createTabs({ label: '文件', className: 'pg-files', onSelect: name => selectFile(name, true) });
+  const viewTabs = createTabs({ label: '视图', className: 'pg-views', onSelect: (id, { keyboard }) => selectView(id, { instant: keyboard, fromTab: true }) });
 
-  const runButton = h('button.pg-run', { type: 'button' }, h('span.pg-run-face', null, icon('play'), h('span', { text: 'Run' })));
-  const stopButton = h('button.pg-run.pg-run--stop', { type: 'button', hidden: true, 'data-tip': 'Stop the program' }, h('span.pg-run-face', null, icon('stop'), h('span', { text: 'Stop' })));
+  const runButton = h('button.pg-run', { type: 'button' }, h('span.pg-run-face', null, icon('play'), h('span', { text: '运行' })));
+  const stopButton = h('button.pg-run.pg-run--stop', { type: 'button', hidden: true, 'data-tip': '停止程序' }, h('span.pg-run-face', null, icon('stop'), h('span', { text: '停止' })));
   const runSlot = h('div.pg-runslot', { hidden: local }, runButton, stopButton);
 
   const notice = h('div.pg-notice', { hidden: true });
   const codeState = h('div.pg-code-state');
   const codeHost = h('div.pg-code', { id: ids.code, role: 'tabpanel' }, codeState);
   const statusText = h('span.pg-status-text');
-  const hint = h('span.pg-status-hint', { id: ids.hint, text: 'Esc then Tab leaves the editor' });
-  const undoButton = textButton('Undo', () => undoReset());
-  const undoBox = h('span.pg-status-undo', { hidden: true }, h('span', { text: 'Reset to lesson code.' }), undoButton);
-  const resetButton = h('button.pg-textbtn', { type: 'button', hidden: true, 'aria-label': 'Reset to lesson code', onclick: () => resetFile(activeFile) },
-    h('span.pg-long', { text: 'Reset to lesson code' }), h('span.pg-short', { text: 'Reset' }));
-  const shareLabel = h('span', { text: 'Share' });
-  const shareButton = h('button.pg-textbtn.pg-share', { type: 'button', hidden: true, 'data-tip': 'Copy a link to this code', onclick: () => shareFile(activeFile) }, shareLabel);
+  const hint = h('span.pg-status-hint', { id: ids.hint, text: '按 Esc 后按 Tab 可离开编辑器' });
+  const undoButton = textButton('撤销', () => undoReset());
+  const undoBox = h('span.pg-status-undo', { hidden: true }, h('span', { text: '已重置为课程代码。' }), undoButton);
+  const resetButton = h('button.pg-textbtn', { type: 'button', hidden: true, 'aria-label': '重置为课程代码', onclick: () => resetFile(activeFile) },
+    h('span.pg-long', { text: '重置为课程代码' }), h('span.pg-short', { text: '重置' }));
+  const shareLabel = h('span', { text: '分享' });
+  const shareButton = h('button.pg-textbtn.pg-share', { type: 'button', hidden: true, 'data-tip': '复制此代码的分享链接', onclick: () => shareFile(activeFile) }, shareLabel);
   const status = h('div.pg-status', null, statusText, hint, undoBox, shareButton, resetButton);
   const codeHead = h('div.pg-codehead', null, fileTabs.element, runSlot);
-  const codePane = h('section.pg-pane.pg-pane--code', { 'aria-label': 'Code' }, codeHead, notice, codeHost, status);
+  const codePane = h('section.pg-pane.pg-pane--code', { 'aria-label': '代码' }, codeHead, notice, codeHost, status);
 
   const readoutLabel = h('span.pg-readout-label');
   const readoutTime = h('span.pg-readout-time');
   const readout = h('div.pg-readout', { 'aria-hidden': 'true', 'data-kind': 'quiet' }, readoutLabel, readoutTime);
-  const wrapButton = h('button.pg-iconbtn', { type: 'button', 'aria-pressed': 'false', 'aria-label': 'Wrap long lines', 'data-tip': 'Wrap long lines', onclick: () => setWrap(wrapButton.getAttribute('aria-pressed') !== 'true') }, icon('wrap'));
-  const copyOutput = h('button.pg-iconbtn', { type: 'button', 'aria-label': 'Copy all output', 'data-tip': 'Copy all output' }, icon('copy'));
-  const clearOutput = h('button.pg-iconbtn', { type: 'button', 'aria-label': 'Clear output', 'data-tip': 'Clear output', onclick: () => clearLog() }, icon('clear'));
+  const wrapButton = h('button.pg-iconbtn', { type: 'button', 'aria-pressed': 'false', 'aria-label': '自动换行', 'data-tip': '自动换行', onclick: () => setWrap(wrapButton.getAttribute('aria-pressed') !== 'true') }, icon('wrap'));
+  const copyOutput = h('button.pg-iconbtn', { type: 'button', 'aria-label': '复制全部输出', 'data-tip': '复制全部输出' }, icon('copy'));
+  const clearOutput = h('button.pg-iconbtn', { type: 'button', 'aria-label': '清空输出', 'data-tip': '清空输出', onclick: () => clearLog() }, icon('clear'));
   const actions = h('div.pg-actions', { hidden: local }, wrapButton, copyOutput, clearOutput);
   const meta = h('div.pg-meta', null, actions, readout);
   const outHead = h('div.pg-outhead', null, viewTabs.element, meta);
   const runline = h('div.pg-runline', { 'aria-hidden': 'true' }, h('span'));
   const outBody = h('div.pg-out');
-  const outPane = h('section.pg-pane.pg-pane--out', { 'aria-label': local ? 'How to run this lesson' : 'Output' }, outHead, runline, outBody);
+  const outPane = h('section.pg-pane.pg-pane--out', { 'aria-label': local ? '如何运行本课程' : '输出' }, outHead, runline, outBody);
 
-  const divider = h('div.pg-divider', { role: 'separator', tabindex: '0', 'aria-label': 'Resize code and output', 'aria-controls': ids.code, 'aria-valuemin': '0', 'aria-valuemax': '100' });
+  const divider = h('div.pg-divider', { role: 'separator', tabindex: '0', 'aria-label': '调整代码与输出区域大小', 'aria-controls': ids.code, 'aria-valuemin': '0', 'aria-valuemax': '100' });
   const top = h('div.pg-top');
   const work = h('div.pg-work', null, top, codePane, divider, outPane);
 
   if (layout === 'page') {
     root.append(h('header.pg-head', null,
-      lesson.url ? h('a.pg-back', { href: lesson.url }, icon('back'), h('span', { text: 'Lesson' })) : null,
+      lesson.url ? h('a.pg-back', { href: lesson.url }, icon('back'), h('span', { text: '返回课程' })) : null,
       h('h1.pg-title', { text: lesson.title }),
-      lesson.sourceUrl ? h('a.pg-source', { href: lesson.sourceUrl, target: '_blank', rel: 'noopener' }, h('span', { text: 'Source' }), icon('out')) : null,
+      lesson.sourceUrl ? h('a.pg-source', { href: lesson.sourceUrl, target: '_blank', rel: 'noopener' }, h('span', { text: '源码' }), icon('out')) : null,
     ));
   }
   root.append(work, live);
@@ -219,8 +219,8 @@ export function mount(container, { lesson, loadFile, runtime, storage = null, la
   }
 
   function outputSummary() {
-    const lines = log.lineCount === 1 ? '1 line of output' : log.lineCount + ' lines of output';
-    return (log.figureCount ? lines + ' and ' + figuresText(log.figureCount) : lines) + '.';
+    const lines = '共 ' + log.lineCount + ' 行输出';
+    return (log.figureCount ? lines + '和 ' + figuresText(log.figureCount) : lines) + '。';
   }
 
   function prose(text, className = 'pg-prose') {
@@ -249,14 +249,14 @@ export function mount(container, { lesson, loadFile, runtime, storage = null, la
   }
 
   function idleNote() {
-    const lines = [prose('Output appears here. Press ' + runKey + ' to run ' + target() + '.')];
+    const lines = [prose('输出将显示在这里。按 ' + runKey + ' 运行 ' + target() + '。')];
     const extra = [];
-    if (runtime.state === 'booting' && !pythonSeen) extra.push('Python is downloading now, ' + PYTHON_SIZE + '. This happens once. After that it starts from the browser cache.');
-    else if (runtime.state === 'idle' && !pythonSeen) extra.push('Python downloads on the first run, ' + PYTHON_SIZE + '. After that it starts from the browser cache.');
+    if (runtime.state === 'booting' && !pythonSeen) extra.push('正在下载 Python（' + PYTHON_SIZE + '），仅首次需要下载，之后将从浏览器缓存启动。');
+    else if (runtime.state === 'idle' && !pythonSeen) extra.push('首次运行时会下载 Python（' + PYTHON_SIZE + '），之后将从浏览器缓存启动。');
     const lessonTarget = target() === lessonEntry;
     const packages = lessonTarget ? lesson.run.packages || [] : [];
-    if (packages.length) extra.push('This lesson also loads ' + listNames(packages) + '.');
-    if (lessonTarget && lesson.run.seconds >= 5) extra.push('This program runs for about ' + Math.round(lesson.run.seconds) + ' seconds.');
+    if (packages.length) extra.push('本课程还会加载 ' + listNames(packages) + '。');
+    if (lessonTarget && lesson.run.seconds >= 5) extra.push('该程序大约需要运行 ' + Math.round(lesson.run.seconds) + ' 秒。');
     if (extra.length) lines.push(prose(extra.join(' '), 'pg-prose.pg-prose--soft'));
     return lines.concat(practiceLinks());
   }
@@ -273,12 +273,12 @@ export function mount(container, { lesson, loadFile, runtime, storage = null, la
     const file = fileOf(activeFile);
     const ready = file && loadState.get(file.name) === 'ready';
     let text = '';
-    if (ready && !isEditable(file)) text = languageName(file.language) + ', read-only';
+    if (ready && !isEditable(file)) text = languageName(file.language) + '，只读';
     else if (ready && !edited.has(file.name)) text = 'Python';
-    else if (ready && arrivals.has(file.name)) text = 'From a shared link, not saved';
-    else if (ready && examples.has(file.name)) text = 'Lesson example, not saved';
-    else if (ready && unsaved.has(file.name)) text = drafts.available ? 'Edited, not saved. Browser storage is full or blocked.' : 'Edited, not saved';
-    else if (ready) text = 'Edited, saved in this browser';
+    else if (ready && arrivals.has(file.name)) text = '来自共享链接，尚未保存';
+    else if (ready && examples.has(file.name)) text = '课程示例，尚未保存';
+    else if (ready && unsaved.has(file.name)) text = drafts.available ? '已编辑，未保存（浏览器存储空间已满或被禁用）。' : '已编辑，未保存';
+    else if (ready) text = '已编辑，已保存至当前浏览器';
     statusText.textContent = text;
     hint.hidden = !(ready && isEditable(file));
     const showUndo = Boolean(undoState && undoState.name === activeFile);
@@ -294,14 +294,14 @@ export function mount(container, { lesson, loadFile, runtime, storage = null, la
   async function shareFile(name) {
     const fragment = await encodeShare(name, editor.text(name));
     const copied = fragment ? await copyText(shareUrl + '#' + fragment) : false;
-    let message = 'Copy failed';
-    if (!fragment) message = 'Too long for a link';
-    else if (copied) message = 'Link copied';
+    let message = '复制失败';
+    if (!fragment) message = '内容过长，无法生成链接';
+    else if (copied) message = '链接已复制';
     shareLabel.textContent = message;
-    announce(copied ? 'Link copied. Anyone who opens it sees this code.' : message + '.');
+    announce(copied ? '链接已复制，打开该链接即可查看当前代码。' : message + '。');
     clearTimeout(shareTimer);
     shareTimer = setTimeout(() => {
-      shareLabel.textContent = 'Share';
+      shareLabel.textContent = '分享';
     }, FEEDBACK);
   }
 
@@ -319,7 +319,7 @@ export function mount(container, { lesson, loadFile, runtime, storage = null, la
     editor.replace(name, previous);
     consumeShare();
     renderNotice();
-    announce('Shared code removed.');
+    announce('已移除共享代码。');
     editor.focus();
   }
 
@@ -328,7 +328,7 @@ export function mount(container, { lesson, loadFile, runtime, storage = null, la
     examples.delete(name);
     editor.replace(name, previous);
     renderNotice();
-    announce('Your code is back.');
+    announce('已恢复你的代码。');
     editor.focus();
   }
 
@@ -337,33 +337,33 @@ export function mount(container, { lesson, loadFile, runtime, storage = null, la
     const nodes = [];
     if (file && examples.has(file.name)) {
       nodes.push(
-        prose('This is code from the lesson. Your own ' + file.name + ' is kept until you edit this code.', 'pg-notice-text'),
-        h('div.pg-notice-actions', null, textButton('Restore my code', () => restoreDraft(file.name))),
+        prose('这是课程中的示例代码。在你编辑此代码前，你自己的 ' + file.name + ' 会一直保留。', 'pg-notice-text'),
+        h('div.pg-notice-actions', null, textButton('恢复我的代码', () => restoreDraft(file.name))),
       );
     } else if (file && arrivals.has(file.name)) {
       nodes.push(
-        prose('This code came from a shared link, not from the lesson. Read it before you run it.', 'pg-notice-text'),
+        prose('此代码来自共享链接，而非课程原代码。运行前请先仔细阅读。', 'pg-notice-text'),
         h('div.pg-notice-actions', null,
-          textButton('Compare with lesson code', () => selectView('compare')),
-          textButton('Keep this code', () => keepShared(file.name)),
-          textButton('Remove it', () => discardShared(file.name)),
+          textButton('与课程代码对比', () => selectView('compare')),
+          textButton('保留此代码', () => keepShared(file.name)),
+          textButton('移除', () => discardShared(file.name)),
         ),
       );
     } else if (file && upstream.has(file.name)) {
       nodes.push(
-        prose('The lesson code changed after you saved this draft.', 'pg-notice-text'),
+        prose('你在保存此草稿后，课程代码已发生更新。', 'pg-notice-text'),
         h('div.pg-notice-actions', null,
-          textButton('Compare with lesson code', () => selectView('compare')),
-          textButton('Keep my draft', () => keepDraft(file.name)),
-          textButton('Use lesson code', () => resetFile(file.name)),
+          textButton('与课程代码对比', () => selectView('compare')),
+          textButton('保留我的草稿', () => keepDraft(file.name)),
+          textButton('使用课程代码', () => resetFile(file.name)),
         ),
       );
     } else if (file && !local && file.language === 'python' && !isEditable(file) && loadState.get(file.name) === 'ready') {
-      nodes.push(prose(localReason(lesson.run) + ' This file is read-only here. Your own code runs in ' + SCRATCH + '.', 'pg-notice-text'));
+      nodes.push(prose(localReason(lesson.run) + ' 此文件在此处为只读。你可以在 ' + SCRATCH + ' 中运行自己的代码。', 'pg-notice-text'));
       if (lesson.command) nodes.push(commandBlock(lesson.command));
     } else if (file && file.language !== 'python' && loadState.get(file.name) === 'ready' && (lesson.entry || file !== files[0])) {
       const command = fileCommand(lesson, file);
-      nodes.push(prose(file.name + ' is ' + languageName(file.language) + '. It does not run in the browser.' + (command ? ' To run it on your computer:' : ''), 'pg-notice-text'));
+      nodes.push(prose(file.name + ' 为 ' + languageName(file.language) + ' 代码，无法在浏览器中运行。' + (command ? '如需在本地电脑运行：' : ''), 'pg-notice-text'));
       if (command) nodes.push(commandBlock(command));
     }
     notice.replaceChildren(...nodes);
@@ -377,13 +377,13 @@ export function mount(container, { lesson, loadFile, runtime, storage = null, la
     if (state === 'ready') return;
     if (state === 'failed') {
       codeState.replaceChildren(
-        prose('Could not load ' + name + '. Check your connection, then try again.'),
-        textButton('Try again', () => {
+        prose('无法加载 ' + name + '。请检查网络连接后重试。'),
+        textButton('重试', () => {
           load(name).catch(() => {});
           renderCodeState();
         }, 'pg-textbtn.pg-textbtn--solid'),
       );
-    } else codeState.replaceChildren(prose('Loading ' + name, 'pg-code-loading'));
+    } else codeState.replaceChildren(prose('正在加载 ' + name, 'pg-code-loading'));
   }
 
   function renderFile() {
@@ -402,7 +402,7 @@ export function mount(container, { lesson, loadFile, runtime, storage = null, la
     if (on === edited.has(name)) return;
     if (on) edited.add(name);
     else edited.delete(name);
-    fileTabs.mark(name, on, 'edited');
+    fileTabs.mark(name, on, '已编辑');
     updateCompareTab();
   }
 
@@ -443,7 +443,7 @@ export function mount(container, { lesson, loadFile, runtime, storage = null, la
     if (upstream.delete(name)) renderNotice();
     undoState = { name, text: previous };
     renderStatus();
-    announce('Reset to lesson code.');
+    announce('已重置为课程代码。');
     undoButton.focus();
   }
 
@@ -452,7 +452,7 @@ export function mount(container, { lesson, loadFile, runtime, storage = null, la
     const { name, text } = undoState;
     editor.replace(name, text);
     editor.focus();
-    announce('Your code is back.');
+    announce('已恢复你的代码。');
   }
 
   function keepDraft(name) {
@@ -507,12 +507,12 @@ export function mount(container, { lesson, loadFile, runtime, storage = null, la
   }
 
   function fileTip(name) {
-    if (name === SCRATCH) return 'Your own code. Press Run while this file is open to run it.';
-    return name === lessonEntry ? 'Runs when you press Run' : null;
+    if (name === SCRATCH) return '你的自定义代码，点击“运行”即可执行';
+    return name === lessonEntry ? '点击“运行”时将执行此文件' : null;
   }
 
   function updateRunTip() {
-    runButton.dataset.tip = 'Run ' + target() + ' (' + runKey + ')';
+    runButton.dataset.tip = '运行 ' + target() + ' (' + runKey + ')';
   }
 
   function selectFile(name, fromTab = false) {
@@ -544,8 +544,8 @@ export function mount(container, { lesson, loadFile, runtime, storage = null, la
     log.clear();
     signals.reset();
     refreshPlot();
-    log.setNote(prose('Output cleared.'));
-    announce('Output cleared.');
+    log.setNote(prose('输出已清空。'));
+    announce('输出已清空。');
   }
 
   function refreshPlot() {
@@ -572,23 +572,23 @@ export function mount(container, { lesson, loadFile, runtime, storage = null, la
   function showCompare() {
     const file = fileOf(activeFile);
     if (!file || !isEditable(file)) {
-      renderCompareMessage(prose(activeFile + ' is read-only. Open a Python file to compare your edits.'));
+      renderCompareMessage(prose(activeFile + ' 为只读文件。请打开一个 Python 文件以对比你的修改。'));
       return;
     }
     if (!edited.has(file.name)) {
-      renderCompareMessage(prose(file.name + ' matches the lesson code.'));
+      renderCompareMessage(prose(file.name + ' 与课程原代码一致。'));
       return;
     }
     if (!compareModule) {
       if (compareLoading) return;
-      compareHost.replaceChildren(prose('Loading the compare view.', 'pg-prose.pg-prose--soft'));
+      compareHost.replaceChildren(prose('正在加载代码对比视图。', 'pg-prose.pg-prose--soft'));
       compareLoading = import('./ui/compare.js').then(module => {
         compareModule = module;
         if (!destroyed && view === 'compare') showCompare();
       }, () => {
         compareLoading = null;
         if (destroyed) return;
-        compareHost.replaceChildren(prose('The compare view did not load. Check your connection, then try again.'), textButton('Try again', () => showCompare(), 'pg-textbtn.pg-textbtn--solid'));
+        compareHost.replaceChildren(prose('代码对比视图未能加载。请检查网络连接后重试。'), textButton('重试', () => showCompare(), 'pg-textbtn.pg-textbtn--solid'));
       });
       return;
     }
@@ -605,10 +605,10 @@ export function mount(container, { lesson, loadFile, runtime, storage = null, la
   }
 
   function replPlaceholder(usable) {
-    if (usable) return 'Type Python. Enter runs it.';
-    if (running) return 'This prompt is ready when the run ends.';
-    if (hasRun) return 'Run the file again to use this prompt.';
-    return 'Run the file. Then type Python here.';
+    if (usable) return '输入 Python 代码，按 Enter 运行。';
+    if (running) return '当前程序运行结束后即可使用交互提示符。';
+    if (hasRun) return '请重新运行文件以启用交互提示符。';
+    return '先运行文件，之后即可在此输入 Python 代码。';
   }
 
   function updateRepl() {
@@ -675,14 +675,14 @@ export function mount(container, { lesson, loadFile, runtime, storage = null, la
   function failRuntime(detail) {
     loadFailed = true;
     stopClock();
-    setReadout('error', 'Python did not load');
+    setReadout('error', 'Python 未能加载');
     root.dataset.run = 'error';
     if (!log) return;
-    const nodes = [prose('Python did not load. Check your connection, then press Run to try again.')];
+    const nodes = [prose('Python 未能加载。请检查网络连接，然后点击“运行”重试。')];
     if (detail) nodes.push(h('p.pg-detail', { text: detail }));
     if (hasOutput()) log.setEnd(...nodes);
     else log.setNote(...nodes);
-    announce('Python did not load.');
+    announce('Python 未能加载。');
   }
 
   function finish(result) {
@@ -697,43 +697,43 @@ export function mount(container, { lesson, loadFile, runtime, storage = null, la
     const endNotes = [];
     let spoken = '';
     if (result.status === 'ok') {
-      setReadout('ok', 'Exit ' + result.exitCode, time);
+      setReadout('ok', '退出码 ' + result.exitCode, time);
       root.dataset.run = 'ok';
-      spoken = 'Finished. Exit code ' + result.exitCode + ' in ' + spokenDuration(ms) + '. ' + outputSummary();
-      if (!hasOutput()) log.setNote(prose('The program ended with no output.'));
+      spoken = '运行完成。退出码 ' + result.exitCode + '，耗时 ' + spokenDuration(ms) + '。' + outputSummary();
+      if (!hasOutput()) log.setNote(prose('程序已结束，没有输出内容。'));
       endNotes.push(...practiceLinks());
     } else if (result.status === 'stopped') {
-      setReadout('warn', 'Stopped', time);
+      setReadout('warn', '已停止', time);
       root.dataset.run = 'stopped';
-      spoken = 'Stopped after ' + spokenDuration(ms) + '.';
-      const text = 'Stopped. Python starts again on the next run.';
+      spoken = '已在 ' + spokenDuration(ms) + ' 后停止。';
+      const text = '已停止运行。下次运行时将重新启动 Python。';
       if (hasOutput()) endNotes.push(prose(text, 'pg-prose.pg-prose--soft'));
       else log.setNote(prose(text));
     } else if (result.status === 'timeout') {
-      setReadout('error', 'Timed out', time);
+      setReadout('error', '已超时', time);
       root.dataset.run = 'error';
-      spoken = 'The program passed the time limit and was stopped.';
-      const stopped = 'The program passed the time limit of the browser and was stopped.';
-      if (runTarget === lessonEntry && lesson.command) endNotes.push(prose(stopped + ' To run all of it, use your computer:', 'pg-prose.pg-prose--soft'), commandBlock(lesson.command));
+      spoken = '程序运行超时，已停止。';
+      const stopped = '程序运行超出了浏览器时间限制，已停止。';
+      if (runTarget === lessonEntry && lesson.command) endNotes.push(prose(stopped + ' 如需完整运行，请在本地电脑执行：', 'pg-prose.pg-prose--soft'), commandBlock(lesson.command));
       else endNotes.push(prose(stopped, 'pg-prose.pg-prose--soft'));
     } else if (loadFailed || (result.error && result.error.type === 'LoadError')) {
       failRuntime(result.error ? result.error.message : '');
     } else {
       const error = result.error;
-      setReadout('error', 'Exit ' + result.exitCode, time);
+      setReadout('error', '退出码 ' + result.exitCode, time);
       root.dataset.run = 'error';
       if (error && !error.traceback && error.message) log.write('stderr', errorLabel(error) + '\n');
-      const summary = error ? errorLabel(error) : 'The program stopped with an error.';
-      spoken = 'The program stopped with an error. ' + summary;
+      const summary = error ? errorLabel(error) : '程序因错误中止。';
+      spoken = '程序因错误中止。' + summary;
       if (error && error.file && error.line && fileOf(error.file) && loadState.get(error.file) === 'ready') {
         selectFile(error.file);
         editor.setError(error.file, error.line, summary);
-        viewTabs.mark('code', true, 'an error line is marked');
-        spoken += ' Line ' + error.line + ' of ' + error.file + ' is marked.';
+        viewTabs.mark('code', true, '已标记错误行');
+        spoken += ' 已标记 ' + error.file + ' 第 ' + error.line + ' 行。';
       }
       log.settle();
     }
-    if (result.truncated) endNotes.push(prose('The output was cut here. The program printed more than the console keeps.', 'pg-prose.pg-prose--soft'));
+    if (result.truncated) endNotes.push(prose('输出已在此处截断，程序打印的内容超出了控制台保留上限。', 'pg-prose.pg-prose--soft'));
     if (endNotes.length) log.setEnd(...endNotes);
     if (spoken) announce(spoken);
     updateRepl();
@@ -754,13 +754,13 @@ export function mount(container, { lesson, loadFile, runtime, storage = null, la
     signals.reset();
     refreshPlot();
     if (view === 'compare' || (mode === 'tabs' && face === 'code')) selectView(view === 'compare' ? 'output' : view, { instant: true });
-    if (runtime.state === 'ready') setReadout('busy', 'Starting');
-    else setReadout('busy', 'Loading Python');
+    if (runtime.state === 'ready') setReadout('busy', '正在启动');
+    else setReadout('busy', '正在加载 Python');
     startClock();
-    if (runtime.state !== 'ready') log.setNote(prose(pythonSeen ? 'Python is starting.' : 'Python is downloading, ' + PYTHON_SIZE + '. This happens once. After that it starts from the browser cache.', 'pg-prose.pg-prose--soft'));
+    if (runtime.state !== 'ready') log.setNote(prose(pythonSeen ? '正在启动 Python。' : '正在下载 Python（' + PYTHON_SIZE + '），仅首次需要下载，之后将从浏览器缓存启动。', 'pg-prose.pg-prose--soft'));
     else log.setNote();
     runTarget = target();
-    announce('Running ' + runTarget + '.');
+    announce('正在运行 ' + runTarget + '。');
     let names = runNames;
     let supports = supportNames;
     let supportTexts = [];
@@ -778,13 +778,13 @@ export function mount(container, { lesson, loadFile, runtime, storage = null, la
         supportTexts = await Promise.all(supportNames.map(name => named(name, loadSupport)));
       }
     } catch (failed) {
-      const what = typeof failed === 'string' ? failed.split('/').pop() : 'A lesson file';
+      const what = typeof failed === 'string' ? failed.split('/').pop() : '课程文件';
       stopClock();
       setRunning(false);
       root.dataset.run = 'error';
-      setReadout('error', 'Files did not load');
-      log.setNote(prose(what + ' did not load, so the program cannot run. Check your connection, then press Run.'));
-      announce('The lesson files did not load.');
+      setReadout('error', '文件未能加载');
+      log.setNote(prose(what + ' 未能加载，程序无法运行。请检查网络连接后再次点击“运行”。'));
+      announce('课程文件未能加载。');
       return;
     }
     if (destroyed || !running) return;
@@ -827,8 +827,8 @@ export function mount(container, { lesson, loadFile, runtime, storage = null, la
       const timedOut = Boolean(result && result.status === 'timeout');
       stopped = timedOut || Boolean(result && result.status === 'stopped');
       const error = result && result.error;
-      if (timedOut) log.write('stderr', 'This code passed the time limit of the browser and was stopped. Run the program again to use this prompt.\n');
-      else if (stopped) log.write('stderr', 'Stopped. Run the program again to use this prompt.\n');
+      if (timedOut) log.write('stderr', '该代码超出了浏览器运行时间限制，已停止。请重新运行程序以继续使用交互提示符。\n');
+      else if (stopped) log.write('stderr', '已停止。请重新运行程序以继续使用交互提示符。\n');
       else if (error && !printed) log.write('stderr', (error.traceback || errorLabel(error)) + '\n');
     } catch (failure) {
       log.write('stderr', failureMessage(failure) + '\n');
@@ -845,10 +845,10 @@ export function mount(container, { lesson, loadFile, runtime, storage = null, la
     const command = lesson.entry ? lesson.command : fileCommand(lesson, files[0] || { language: '', name: '' });
     return h('div.pg-local', { id: ids.local, role: 'tabpanel', tabindex: '0' },
       prose(localReason(lesson.run)),
-      command ? prose('To run it, open a terminal in your copy of the repository and use this command:') : null,
+      command ? prose('如需运行本课程，请在本地仓库副本目录中打开终端，并执行以下命令：') : null,
       command ? commandBlock(command) : null,
-      lesson.sourceUrl ? h('p.pg-prose', null, h('a.pg-link', { href: lesson.sourceUrl, target: '_blank', rel: 'noopener' }, h('span', { text: 'Open the code folder on GitHub' }), icon('out'))) : null,
-      local ? null : prose('Your own Python still runs here. Open ' + SCRATCH + ' and press Run.'),
+      lesson.sourceUrl ? h('p.pg-prose', null, h('a.pg-link', { href: lesson.sourceUrl, target: '_blank', rel: 'noopener' }, h('span', { text: '在 GitHub 上打开代码目录' }), icon('out'))) : null,
+      local ? null : prose('你仍可在这里运行自己的 Python 代码。打开 ' + SCRATCH + ' 并点击“运行”即可。'),
       practiceLinks(),
     );
   }
@@ -860,20 +860,20 @@ export function mount(container, { lesson, loadFile, runtime, storage = null, la
     fileTabs.add(file.name, { text: file.name, tabId, controls: ids.code, tip: fileTip(file.name) });
   }
   const viewTabIds = { code: uid('view'), main: uid('view'), plot: uid('view'), compare: uid('view'), local: uid('view') };
-  viewTabs.add('code', { text: 'Code', tabId: viewTabIds.code, controls: ids.code });
+  viewTabs.add('code', { text: '代码', tabId: viewTabIds.code, controls: ids.code });
   function addLocalPanel(tabId) {
-    viewTabs.add('local', { text: 'How to run', tabId, controls: ids.local });
+    viewTabs.add('local', { text: '如何运行', tabId, controls: ids.local });
     localPanel = buildLocalPanel();
     localPanel.setAttribute('aria-labelledby', tabId);
     outBody.append(localPanel);
   }
   if (local) {
     addLocalPanel(viewTabIds.main);
-    setReadout('quiet', 'Runs on your computer');
+    setReadout('quiet', '在本地电脑运行');
   } else {
-    viewTabs.add('output', { text: 'Output', tabId: viewTabIds.main, controls: ids.log });
-    viewTabs.add('plot', { text: 'Plot', tabId: viewTabIds.plot, controls: ids.plot, tip: 'Curves of the values the program prints for each epoch or step' });
-    viewTabs.add('compare', { text: 'Compare', tabId: viewTabIds.compare, controls: ids.compare, tip: 'Compare with lesson code' });
+    viewTabs.add('output', { text: '输出', tabId: viewTabIds.main, controls: ids.log });
+    viewTabs.add('plot', { text: '图表', tabId: viewTabIds.plot, controls: ids.plot, tip: '按轮次或步数绘制输出指标曲线' });
+    viewTabs.add('compare', { text: '对比', tabId: viewTabIds.compare, controls: ids.compare, tip: '与课程代码对比' });
     viewTabs.show('plot', false);
     viewTabs.show('compare', false);
     log.element.id = ids.log;
@@ -892,8 +892,8 @@ export function mount(container, { lesson, loadFile, runtime, storage = null, la
     if (repl) outPane.append(repl.element);
     setWrap(preferences.get('wrap', false));
     let readyLabel = '';
-    if (runtime.state === 'ready') readyLabel = 'Ready';
-    else if (runtime.state === 'booting') readyLabel = 'Loading Python';
+    if (runtime.state === 'ready') readyLabel = '就绪';
+    else if (runtime.state === 'booting') readyLabel = '正在加载 Python';
     setReadout('quiet', readyLabel);
     showIdleNote();
     runButton.addEventListener('click', run);
@@ -901,7 +901,7 @@ export function mount(container, { lesson, loadFile, runtime, storage = null, la
     copyOutput.addEventListener('click', async () => {
       const done = await copyText(log.text());
       copyOutput.replaceChildren(icon(done ? 'check' : 'copy'));
-      announce(done ? 'Output copied.' : 'The output was not copied.');
+      announce(done ? '输出已复制。' : '输出未能复制。');
       setTimeout(() => copyOutput.replaceChildren(icon('copy')), FEEDBACK);
     });
   }
@@ -976,23 +976,23 @@ export function mount(container, { lesson, loadFile, runtime, storage = null, la
           preferences.set('python', true);
         }
         if (!running) {
-          if (!hasRun) setReadout('quiet', 'Ready');
+          if (!hasRun) setReadout('quiet', '就绪');
           showIdleNote();
         }
       } else if (event.phase === 'runtime') {
-        if (running) setReadout('busy', 'Loading Python', readoutTime.textContent);
-        else if (!hasRun) setReadout('quiet', 'Loading Python');
+        if (running) setReadout('busy', '正在加载 Python', readoutTime.textContent);
+        else if (!hasRun) setReadout('quiet', '正在加载 Python');
         showIdleNote();
       } else if (event.phase === 'packages') {
         if (!running) return;
-        const loading = 'Loading ' + (event.detail || 'packages');
+        const loading = '正在加载 ' + (event.detail || '依赖包');
         setReadout('busy', loading, readoutTime.textContent);
-        log.setNote(prose(loading + '.', 'pg-prose.pg-prose--soft'));
+        log.setNote(prose(loading + '。', 'pg-prose.pg-prose--soft'));
       } else if (event.phase === 'running') {
         if (!running) return;
-        setReadout('busy', 'Running');
+        setReadout('busy', '正在运行');
         startClock();
-        if (runTarget === lessonEntry && lesson.run.seconds >= 5) log.setNote(prose('This program runs for about ' + Math.round(lesson.run.seconds) + ' seconds. Output appears when the program prints it.', 'pg-prose.pg-prose--soft'));
+        if (runTarget === lessonEntry && lesson.run.seconds >= 5) log.setNote(prose('该程序大约需要运行 ' + Math.round(lesson.run.seconds) + ' 秒，程序打印内容后将显示输出。', 'pg-prose.pg-prose--soft'));
         else log.setNote();
       } else if (event.phase === 'failed') {
         if (running) loadFailed = true;

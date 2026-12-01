@@ -85,7 +85,7 @@ export function createTabs({ label, className, onSelect }) {
       const item = items.get(id);
       if (!item) return;
       item.mark.hidden = !on;
-      if (on && description) item.button.setAttribute('aria-label', item.text + ', ' + description);
+      if (on && description) item.button.setAttribute('aria-label', item.text + '，' + description);
       else item.button.removeAttribute('aria-label');
       place(true);
     },

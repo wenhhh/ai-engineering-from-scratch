@@ -2,7 +2,7 @@ import { h, uid } from './dom.js';
 
 const IMAGE_URL = /^data:image\/(?:png|jpeg|gif|svg\+xml);base64,/;
 const PNG_URL = 'data:image/png;base64,';
-const NUMBERED = /^Figure \d+$/;
+const NUMBERED = /^(?:Figure|图) \d+$/;
 const MAX_HEIGHT = 420;
 const FALLBACK = { width: 480, height: 360 };
 const GAIN = 1.15;
@@ -43,7 +43,7 @@ export function createFigureNames() {
       const text = typeof name === 'string' ? name.trim() : '';
       if (text && !NUMBERED.test(text)) return text;
       count += 1;
-      return 'Figure ' + count;
+      return '图 ' + count;
     },
     reset() {
       count = 0;
@@ -52,14 +52,14 @@ export function createFigureNames() {
 }
 
 export function figuresText(count) {
-  return count === 1 ? '1 figure' : count + ' figures';
+  return count + ' 张图表';
 }
 
 export function createFigure({ dataUrl, name }, { onOpen, onLoad }) {
   let natural = pngSize(dataUrl);
   const image = h('img.pg-fig-img', { alt: name, decoding: 'async', draggable: 'false' });
   const sizeLabel = h('span.pg-fig-size');
-  const open = h('button.pg-textbtn.pg-fig-open', { type: 'button', 'aria-label': 'Open ' + name + ' at full size', text: 'Full size' });
+  const open = h('button.pg-textbtn.pg-fig-open', { type: 'button', 'aria-label': '以原始尺寸打开 ' + name, text: '查看原图' });
   const plate = h('div.pg-fig-plate', null, image);
   const element = h('figure.pg-fig', { 'aria-label': name }, plate, h('figcaption.pg-fig-cap', null, h('span.pg-fig-name', { text: name }), sizeLabel, open));
 
@@ -97,8 +97,8 @@ export function createViewer(host) {
   const titleId = uid('figure');
   const title = h('h2.pg-viewer-name', { id: titleId });
   const sizeLabel = h('span.pg-viewer-size');
-  const zoom = h('button.pg-textbtn', { type: 'button', 'aria-pressed': 'false', text: 'Actual size' });
-  const close = h('button.pg-textbtn', { type: 'button', text: 'Close' });
+  const zoom = h('button.pg-textbtn', { type: 'button', 'aria-pressed': 'false', text: '实际尺寸' });
+  const close = h('button.pg-textbtn', { type: 'button', text: '关闭' });
   const image = h('img.pg-viewer-img', { alt: '', draggable: 'false' });
   const stage = h('div.pg-viewer-stage', null, image);
   const dialog = h('dialog.pg-viewer', { 'aria-labelledby': titleId }, h('div.pg-viewer-bar', null, title, sizeLabel, zoom, close), stage);

@@ -167,7 +167,7 @@ test('the lesson object carries the title, files, run facts, command, branch sou
     command: 'python3 phases/01-math/08-optimization/code/optimizers.py',
     sourceUrl: 'https://github.com/learner/aiefs-fork/tree/feat%2Frun/phases/01-math/08-optimization/code',
   });
-  assert.deepEqual(view.options.links, [{ label: 'Practice: Momentum step', href: '/practice/momentum' }]);
+  assert.deepEqual(view.options.links, [{ label: '练习：Momentum step', href: '/practice/momentum' }]);
   assert.deepEqual(view.options.storage, { name: 'storage' });
   const untitled = await api.open({}, BROWSER, { storage: null });
   assert.equal(untitled.options.lesson.title, 'Optimization');
@@ -339,15 +339,15 @@ test('the command matches the one the lesson page shows', () => {
 });
 
 test('the reason for a local-only lesson is one plain sentence', () => {
-  assert.equal(loader.reasonText({ run: 'local', reason: 'packages', needs: ['torch'] }), 'This lesson needs PyTorch, which is not available in the browser.');
-  assert.equal(loader.reasonText({ run: 'local', reason: 'packages', needs: ['torch', 'torchvision'] }), 'This lesson needs PyTorch and torchvision, which are not available in the browser.');
-  assert.equal(loader.reasonText({ run: 'local', reason: 'packages', needs: ['langchain_core', 'langchain_anthropic', 'langgraph', 'z3'] }), 'This lesson needs LangChain, LangGraph and Z3, which are not available in the browser.');
-  assert.equal(loader.reasonText({ run: 'local', reason: 'something-new' }), 'This lesson has not been tested in the browser yet.');
+  assert.equal(loader.reasonText({ run: 'local', reason: 'packages', needs: ['torch'] }), '本课程需要 PyTorch，浏览器环境中暂不支持该依赖包。');
+  assert.equal(loader.reasonText({ run: 'local', reason: 'packages', needs: ['torch', 'torchvision'] }), '本课程需要 PyTorch 和 torchvision，浏览器环境中暂不支持这些依赖包。');
+  assert.equal(loader.reasonText({ run: 'local', reason: 'packages', needs: ['langchain_core', 'langchain_anthropic', 'langgraph', 'z3'] }), '本课程需要 LangChain、LangGraph 和 Z3，浏览器环境中暂不支持这些依赖包。');
+  assert.equal(loader.reasonText({ run: 'local', reason: 'something-new' }), '本课程尚未在浏览器中完成测试。');
   assert.equal(loader.reasonText({ run: 'browser' }), '');
   const reasons = ['packages', 'no-python', 'no-entry', 'error', 'network', 'async', 'threads', 'files', 'process', 'unverified'];
   for (const reason of reasons) {
     const text = loader.reasonText({ run: 'local', reason, needs: ['numpy'] });
-    assert.match(text, /^This lesson [^—–!]+\.$/, reason);
-    assert.equal(text.split('. ').length, 1, reason);
+    assert.match(text, /^本课程[^—–!]+。$/, reason);
+    assert.equal(text.split('。').filter(Boolean).length, 1, reason);
   }
 });

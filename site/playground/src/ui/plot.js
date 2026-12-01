@@ -50,7 +50,7 @@ function createPanel() {
 }
 
 export function createPlot() {
-  const empty = h('p.pg-prose', { text: 'No repeated numbers yet. The plot draws a value when the program prints it on three lines or more.' });
+  const empty = h('p.pg-prose', { text: '暂无可绘制的指标数据。当程序连续输出三行及以上数值指标时，图表会自动绘制曲线。' });
   const grid = h('div.pg-charts');
   const element = h('div.pg-plot', null, empty, grid);
   const panels = [];
@@ -114,13 +114,13 @@ export function createPlot() {
     panel.art.replaceChildren(...nodes);
 
     panel.key.textContent = item.key;
-    panel.by.textContent = 'by ' + axisName(item);
+    panel.by.textContent = '按 ' + axisName(item);
     panel.yMax.textContent = highPoint.text + item.unit;
     panel.yMin.textContent = yMax === yMin ? '' : lowPoint.text + item.unit;
     panel.xMin.textContent = String(xMin);
     panel.xMax.textContent = String(xMax);
-    panel.note.textContent = stride > 1 ? '1 of every ' + stride + ' printed values is drawn' : '';
-    panel.art.setAttribute('aria-label', item.key + ' by ' + axisName(item) + '. ' + item.count + ' printed values in ' + item.segments.length + (item.segments.length === 1 ? ' run' : ' runs') + '. Arrow keys read the values.');
+    panel.note.textContent = stride > 1 ? '每 ' + stride + ' 个输出值绘制 1 个点' : '';
+    panel.art.setAttribute('aria-label', item.key + '（横轴：' + axisName(item) + '），共 ' + item.segments.length + ' 次运行中的 ' + item.count + ' 个输出值。可使用方向键逐点查看数值。');
 
     const many = item.segments.length > 1;
     panel.legend.hidden = !many;
@@ -128,7 +128,7 @@ export function createPlot() {
       panel.legend.replaceChildren(...item.segments.map((segment, order) => h('span.pg-chart-run', null,
         svg('svg', { class: 'pg-chart-swatch', viewBox: '0 0 26 8', width: 26, height: 8, 'aria-hidden': 'true' },
           svg('line', { class: 'pg-chart-line', x1: 0, x2: 26, y1: 4, y2: 4, 'stroke-dasharray': dashFor(order) })),
-        h('span', { text: segment.label || 'run ' + (order + 1) }),
+        h('span', { text: segment.label || '第 ' + (order + 1) + ' 次运行' }),
       )));
     }
     panel.cursor = -1;
