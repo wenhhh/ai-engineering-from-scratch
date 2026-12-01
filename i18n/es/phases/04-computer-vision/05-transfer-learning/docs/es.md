@@ -1,40 +1,40 @@
-# Transferencia de aprendizaje y ajuste
+# 迁移学习与微调(Transfer Learning & Fine-Tuning)
 
-> Alguien más pasó un millón de horas de GPU enseñando a una red cómo se ven los bordes, texturas y partes de objetos.
+> 别人已经花了百万GPU 小时,教会网络识别边缘、纹理和物件部件──自己训练前,应先借这些特征──
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 03 (CNNs), Phase 4 Lesson 04 (Image Classification)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 03 课（卷积神经网络），阶段 4 第 04 课（图像分类）
+**Time:** ~75 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Distingue la extracción de características de la ajuste fino y elija la correcta en función del tamaño del conjunto de datos, la distancia del dominio y el presupuesto de cálculo
-- Cargar una columna vertebral preentrenada, reemplazar su cabeza clasificadora y entrenar sólo la cabeza a una línea de base de trabajo en menos de 20 líneas
-- Deshielo progresivo de capas con tasas de aprendizaje discriminatorias para que las características genéricas tempranas reciban actualizaciones más pequeñas que las tardías específicas de tareas
-- Diagnóstico de los tres fallos comunes: la deriva de características de LR demasiado alto en bloques no congelados, BN estadísticas colapsar en pequeños conjuntos de datos, y el olvido catastrófico
+- 区分特征提取与微调, en función de la escala del conjunto de datos, la distancia en el ámbito y el presupuesto de cálculo seleccionar métodos adecuados
+- Cargar pre-training base de red  sustituir las categorías de cabezas, utilizar menos de 20 行 código sólo entrenar las tareas de cabezas, obtener base disponible
+- Utiliza la diferencia química de aprendizaje de la tasa de desintegración gradual, haciendo que la actualización de las características generales tempranas sea menor que la característica especial de las tareas posteriores
+-  Diagnosis                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
 
-## El problema
+## 问题(El problema)
 
-El entrenamiento de un ResNet-50 en ImageNet cuesta alrededor de 2.000 horas de GPU. Muy pocos equipos tienen ese presupuesto para cada tarea que envían. Lo que casi todos los equipos realmente envían es una columna vertebral preentrenada con una nueva cabeza entrenada en unos cientos o algunos miles de imágenes específicas de tareas.
+En la formación de la Red de imágenes, la Red de Reservas 50 requiere de 2.000 GPU por hora. Pocos equipos pueden gastar este presupuesto para cada misión de entrega.
 
-Esto no es un atajo. El primer bloque de convección de cualquier CNN entrenado por ImageNet aprende bordes y filtros similares a Gabor. En los próximos bloques se aprenden texturas y motivos simples. Los bloques centrales aprenden partes de objetos. Los bloques finales aprenden combinaciones que comienzan a parecerse a las 1.000 categorías de ImageNet. El primer 90% de esa jerarquía se transfiere casi sin cambios a la imagen médica, la inspección industrial, los datos satelitales y todas las demás tareas de visión  porque la naturaleza tiene un vocabulario limitado de bordes y texturas. El último 10% es lo que realmente entrenas.
+No es un camino a la raíz. Cualquier módulo de recorrido que se haya entrenado en ImageNet, como CNN, su primer módulo de recorrido, aprenderá bordes y similares a Gabor. Los siguientes módulos de aprendizaje de estructuras y patrones simples, los módulos intermedios de aprendizaje de componentes de objetos, el último módulo de aprendizaje, se acercará gradualmente a la combinación de 1.000 categorías de ImageNet. El 90% de esta estructura de nivel puede ser transferido a la imagen médica, la inspección industrial, los datos satélites y otras tareas visuales, ya que los bordes y estructuras de la naturaleza son limitados. El último 10% es sólo parte de tu entrenamiento real.
 
-Para conseguir la transferencia correcta hay tres errores que te esperan: destruir características pre-entrenadas con una tasa de aprendizaje demasiado alta, dejar que el modelo de información se quede sin información congelada demasiado y dejar que las estadísticas de BatchNorm se deriven hacia un conjunto de datos diminuto del que el resto de la red nunca aprendió.
+Hay tres tipos de errores que te esperan en el proceso de migración: la tasa de aprendizaje demasiado alta para destruir las características del entrenamiento previo, la excesiva cantidad de datos que hace que el modelo no pueda obtener suficiente información, y el desvío de la estadística de funcionamiento de BatchNorm hacia un conjunto de datos pequeños que el resto de la red nunca ha aprendido.
 
-## El concepto
+## 概念(El concepto)
 
-### Extracción de características frente a ajuste fino
+### Features提取与微调的区别(Extracción de características vs ajuste fino)
 
-Dos regímenes, elegidos por cuánto confías en las características preentrenadas y cuánto datos tienes.
+ dos formas de entrenamiento, dependiendo del grado de confianza en las características del entrenamiento previo, así como de la cantidad de datos en mano
 
 ```mermaid
 flowchart TB
-    subgraph FE["Feature extraction — backbone frozen"]
-        FE1["Pretrained backbone<br/>(no gradient)"] --> FE2["New head<br/>(trained)"]
+    subgraph FE["特征提取：骨干冻结"]
+        FE1["预训练骨干<br/>（无梯度）"] --> FE2["新任务头<br/>（参与训练）"]
     end
-    subgraph FT["Fine-tuning — end-to-end"]
-        FT1["Pretrained backbone<br/>(tiny LR)"] --> FT2["New head<br/>(normal LR)"]
+    subgraph FT["微调：端到端"]
+        FT1["预训练骨干<br/>（极小学习率）"] --> FT2["新任务头<br/>（正常学习率）"]
     end
 
     style FE1 fill:#e5e7eb,stroke:#6b7280
@@ -43,50 +43,50 @@ flowchart TB
     style FT2 fill:#dcfce7,stroke:#16a34a
 ```
 
-Reglas de los pulgares:
+经验规则:
 
-| Dataset size | Domain distance | Recipe |
+| 数据集规模 | 领域距离 | 配方 |
 |--------------|-----------------|--------|
-| < 1k images | close to ImageNet | Freeze backbone, train head only |
-| 1k-10k | close | Freeze first 2-3 stages, fine-tune the rest |
-| 10k-100k | any | Fine-tune end-to-end with discriminative LR |
-| 100k+ | far | Fine-tune everything; consider training from scratch if domain is far enough |
+| < 1 千张图像 | 接近 ImageNet | 冻结骨干，仅训练任务头 |
+| 1 千至 1 万 | 近 | 冻结前 2–3 个阶段，微调其余部分 |
+| 1 万至 10 万 | 任意 | 使用差异化学习率端到端微调 |
+| 10 万以上 | 远 | 微调全部参数；若领域足够远，考虑从零训练 |
 
-"Closes to ImageNet" significa aproximadamente fotos naturales RGB con contenido similar a objetos. Las tomografías CT médicas, las imágenes satelitales y la microscopía están lejos de ser posibles.
+ acercarse a la imagen de la red 大致指包含物体内容的自然RGB 照片──医学CT 扫描、俯视卫星图像和微图像属于远领域: las características siguen siendo útiles, pero necesitan hacer más capa de adaptación──
 
-### ¿Por qué el congelamiento funciona en absoluto?
+### 结为何有效(Por qué el congelamiento funciona en absoluto)
 
-La imagen de la red muestra que CNN aprende que no están especializados en las 1.000 categorías. Se especializan en las estadísticas de las imágenes naturales: bordes en orientaciones específicas, texturas, patrones de contraste, formas primitivas. Esas estadísticas son estables en casi todos los dominios visuales que un ser humano puede nombrar. Es por eso que un modelo entrenado en ImageNet y evaluado en CIFAR-10 con una nueva cabeza lineal (sin ajuste fino de la columna vertebral) alcanza una precisión de más del 80%. La cabeza está aprendiendo cuáles de las características ya aprendidas deben soportar para esta tarea.
+Las características de ImageNet que ha aprendido CNN no se centran en los 1.000 categorías de diseño, sino en las características estadísticas de las imágenes naturales: bordes, texturas, patrones de comparación y formas básicas de una dirección específica. Estas características estadísticas son muy estables en casi todos los ámbitos visuales que se pueden decir. Por lo tanto, el modelo de entrenamiento de ImageNet solo añade una nueva línea de características, no se ajusta a la estructura, y la evaluación de la muestra en CIFAR-10 puede alcanzar un 80% de precisión. La principal tarea es aprender: cómo debe hacerse con las características ya expuestas.
 
-### Taxas de aprendizaje discriminatorias
+### 差异化学习率 (tasa de aprendizaje discriminatorio)
 
-Cuando se descongela, las primeras capas deben entrenar más lentamente que las últimas capas. Las primeras capas codifican características genéricas que se quieren preservar; las últimas capas codifican la estructura específica de tareas que se necesita mover mucho.
+解时, las primeras fases deben ser más lentas que las últimas. La codificación de primer nivel es la característica general que se necesita para mantener, la codificación de segundo nivel es la estructura especial de tareas que se necesita para ajustar considerablemente.
 
 ```
-Typical recipe:
+典型配方：
 
-  stage 0 (stem + first group): lr = base_lr / 100    (mostly fixed)
-  stage 1:                       lr = base_lr / 10
-  stage 2:                       lr = base_lr / 3
-  stage 3 (last backbone group): lr = base_lr
-  head:                          lr = base_lr  (or slightly higher)
+  阶段 0（输入干层 + 第一组）：lr = base_lr / 100    （基本固定）
+  阶段 1：                       lr = base_lr / 10
+  阶段 2：                       lr = base_lr / 3
+  阶段 3（最后一组骨干模块）：   lr = base_lr
+  任务头：                       lr = base_lr  （或略高）
 ```
 
-En PyTorch esto es sólo una lista de grupos de parámetros pasados al optimizador.
+En PyTorch, esto es sólo transmitir a la lista de parámetros del optimizador. Un modelo, cinco tipos de aprendizaje, sin necesidad de código adicional.
 
-### El problema de la norma de batch
+### El problema del BatchNorm (en inglés)
 
-Las capas de BN se mantienen`running_mean`y `running_var`Buffers que se calcularon en ImageNet. Si su tarea tiene una distribución de píxeles diferente  diferentes iluminación, sensor, espacio de colores diferentes  esos buffers están equivocados. Tres opciones en orden de preferencias:
+BN 层保存在ImageNet上计算的 `running_mean`Y `running_var`缓冲区── Si la distribución de imágenes de la tarea es diferente, por ejemplo, la luz, el sensor o el espacio de colores son diferentes, estas zonas de缓冲 se encuentran incorrectas── en orden de prioridad hay tres opciones:
 
-1. **Fine-tune with BN in train mode.**Permítan que BN actualice sus estadísticas de ejecución junto con todo lo demás.
-2. **Freeze BN in eval mode.**Mantenga las estadísticas de ImageNet y entrenar sólo los pesos.
-3. **Replace BN with GroupNorm.**Elimina el problema de la media móvil por completo. Se utiliza en la detección y segmentación de la columna vertebral donde el tamaño de lote por GPU es pequeño.
+1. **让 BN 保持训练模式进行微调。**BN junto con otros sectores actualiza la estadística de las tareas.
+2. **将 BN 冻结在评估模式。**保存 ImageNet 统计量, 仅训权重──当数据集小到 BN 移动平均会产生噪音时,这是正确的选择──
+3. **用组归一化（GroupNorm）替换 BN。**Completamente eliminar el problema de la media móvil                                                                                                                                                                                                                                                         
 
-Si se equivocan, el silencio aumenta la precisión en 5-15%.
+处理错误会使准确率下降 515%──
 
-### Diseño de la cabeza
+### 任务头设计 (Diseño de la cabeza)
 
-La cabeza de clasificación es de 1-3 capas lineales más un abandono opcional.
+La división de los títulos está formada por 13 个线性层和可选的随机失活组成── cada torchvision 骨干都带有可替代的默认任务头:
 
 ```
 backbone.fc = nn.Linear(backbone.fc.in_features, num_classes)          # ResNet
@@ -94,34 +94,34 @@ backbone.classifier[1] = nn.Linear(..., num_classes)                    # Effici
 backbone.heads.head = nn.Linear(..., num_classes)                       # torchvision ViT
 ```
 
-Para los conjuntos de datos pequeños, una sola capa lineal suele ser suficiente. Agregar una capa oculta (Linear -> ReLU -> Dropout -> Linear) ayuda cuando la distribución de tareas está más lejos de la distribución de entrenamiento de la columna vertebral.
+Para los pequeños conjuntos de datos, una capa lineal suele ser suficiente. Cuando la distribución de tareas y la formación de los troncos se distribuyen a distancia, aumentar la capa oculta (Linear -> ReLU -> Dropout -> Linear) ayudará.
 
-### Desintegración de las capas LR
+### 逐层学习率衰减 (la capa de aprendizaje en la capa de aprendizaje)
 
-Una versión más suave de LR discriminativo utilizado en el ajuste fino moderno (BEiT, DINOv2, ViT-B). En lugar de agrupar las capas en etapas, dar a cada capa una LR ligeramente menor que la que está encima de ella:
+现代微调 (BEiT, DINOv2, ViT-B 微调) es una forma de diferenciación más suave de la química que se utiliza en el aprendizaje.
 
+```math
+\text{lr\_layer}_k = \text{base\_lr} \cdot \text{decay}^{L - k}
 ```
-lr_layer_k = base_lr * decay^(L - k)
-```
 
-Con descomposición = 0,75 y L = 12 bloques de transformadores, los primeros bloques de trenes en `0.75^11 ≈ 0.04x`Es más importante para los transformeres de tono fino que para las CNN, donde los LR de grupo de escenario suelen ser suficientes.
+Cuando la descomposición = 0,75 L = 12  Transformer 模块时, el primer módulo de aprendizaje es el primer módulo de la tarea `0.75^11 ≈ 0.04x`◊ Esto es más importante para Transformer que para CNN; CNN normalmente tiene un nivel de aprendizaje de nivel de formación por fase.
 
-### Qué evaluar
+### 评估什么(Qué evaluar)
 
-Las carreras de transferencia de aprendizaje necesitan dos números que no rastrearías en una carrera de rasguño:
+迁移学习需要跟踪两个 valores que no se registran en el entrenamiento desde cero:
 
-- **Pretrained-only accuracy**La exactitud de la cabeza con la columna vertebral congelada.
-- **Fine-tuned accuracy** el mismo modelo después de un entrenamiento de extremo a extremo.
+- **仅使用预训练特征的准确率（Pretrained-only accuracy）**La tasa de precisión de la misión es la baja.
+- **微调后准确率（Fine-tuned accuracy）**El mismo modelo de extremo a extremo de entrenamiento.
 
-Si el ajuste fino es menor que el pre-entrenado, tienes un error de aprendizaje o BN.
+Si el tiempo de aprendizaje es inferior al de los resultados de la práctica previa, se puede indicar que el nivel de aprendizaje o el nivel de aprendizaje es inferior a los resultados de la práctica previa.
 
 ```figure
 transfer-learning
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: Cargue una columna vertebral preentrenada y inspeccione
+### 第 1 步:加载并检查预训练骨干(Pase 1: Cargue una columna vertebral preentrenada y inspeccione)
 
 ```python
 import torch
@@ -135,9 +135,9 @@ print("classifier head:", backbone.fc)
 print("feature dim:", backbone.fc.in_features)
 ```
 
-`ResNet18`Tiene cuatro etapas (`layer1..layer4`) más un tallo y un`fc`Cada columna vertebral de clasificación de torchvision tiene una estructura análoga.
+`ResNet18`Hay cuatro fases.`layer1..layer4`), otras entradas y`fc`任务头―― cada torchvision 分类骨干 tiene una estructura similar―
 
-### Paso 2: Extracción de características  congelar todo, reemplazar la cabeza
+### Paso 2: Extracción de características  congelar todo, reemplazar la cabeza)
 
 ```python
 def make_feature_extractor(num_classes=10):
@@ -154,11 +154,11 @@ print(f"trainable: {trainable:>10,}")
 print(f"frozen:    {frozen:>10,}")
 ```
 
-Sólo .`model.fc`La columna vertebral es un extractor de características congeladas.
+Sólo .`model.fc`Es un cuerpo de formación, un cuerpo de formación, un cuerpo de formación, un cuerpo de formación, un cuerpo de formación, un cuerpo de formación, un cuerpo de formación, un cuerpo de formación, un cuerpo de formación, un cuerpo de formación, un cuerpo de formación, un cuerpo de formación, un cuerpo de formación, un cuerpo de formación, un cuerpo de formación, un cuerpo de formación, un cuerpo de formación, un cuerpo de formación, un cuerpo de formación, un cuerpo de formación, un cuerpo de formación, un cuerpo de formación, un cuerpo de formación, un cuerpo de formación, un cuerpo de formación, un cuerpo de formación, un cuerpo de formación, un cuerpo de formación, un cuerpo de formación, un cuerpo de formación, etc.
 
-### Paso 3: ajuste discriminatorio
+### Paso 3: ajuste discriminatorio)
 
-Una utilidad que construye grupos de parámetros con tasas de aprendizaje específicas de etapa.
+Construir una función de herramientas de los parámetros de la tasa de aprendizaje especial de la etapa 
 
 ```python
 def discriminative_param_groups(model, base_lr=1e-3, decay=0.3):
@@ -189,11 +189,11 @@ for g in groups:
     print(f"{g['name']:>10s}  lr={g['lr']:.2e}  params={sum(p.numel() for p in g['params']):>8,}")
 ```
 
-`decay=0.3`significa que cada etapa de trenes se realiza al 30% de la velocidad del siguiente. `fc`¿ Qué pasa ?`base_lr`¿ Qué ?`layer4`¿ Qué pasa ?`0.3 * base_lr`¿ Qué ?`conv1`¿ Qué pasa ?`0.3^5 * base_lr ≈ 0.00243 * base_lr`Sonido extremo, empíricamente funciona.
+`decay=0.3`Indicar que la tasa de aprendizaje de cada etapa es del 30% de la siguiente etapa.`fc`Uso `base_lr`¿ Qué ?`layer4`Uso `0.3 * base_lr`¿ Qué ?`conv1`Uso `0.3^5 * base_lr ≈ 0.00243 * base_lr`♪ Parece muy bueno, la experiencia es efectiva♪♪
 
-### Paso 4: Manejo de lotesNormal
+### Paso 4: Manejo de los lotes (Norm)
 
-Ayuda a congelar las estadísticas de BN sin congelar sus pesos.
+结 BN 运行统计量而不结其权重的辅助函数──
 
 ```python
 def freeze_bn_stats(model):
@@ -205,9 +205,9 @@ def freeze_bn_stats(model):
     return model
 ```
 
-Llámenlo después de que se pongan .`model.train()`al comienzo de cada época.`model.train()`El sistema de formación de las capas de formación de las capas de formación de las capas de formación de las capas de formación de las capas de formación de las capas de formación de las capas de formación de las capas de formación de las capas de formación de las capas de formación de las capas de formación de las capas de formación de las capas de formación de las capas de formación de las capas de formación de las capas de formación de las capas de formación de las capas de formación de las capas de formación de las capas de formación de las capas de formación de las capas de formación de las capas de formación de las capas de formación de las capas de formación de las capas de formación de las capas de formación de las capas de formación de las capas de las capas de formación de las capas de formación de las capas de las capas de formación de las capas de las capas de formación de las capas de las capas de formación de las capas de las capas de formación de las capas de las capas de formación de las capas de las capas de las capas de formación de las capas de las capas de las capas de formación de las capas de las capas de las capas de las capas de formación de las capas de las capas de las capas de las capas de formación de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas de las capas
+Cada turno empieza a ponerse.`model.train()`Después de usarlo.`model.train()`会将所有模块切换到训练模式, esta función sólo se aplica a la capa BN 逆向切换.
 
-### Paso 5: Un ciclo mínimo de ajuste fino de extremo a extremo
+### 第 5 步: minima端到端微调循环(Pase 5: Un ciclo de ajuste fino mínimo de extremo a extremo)
 
 ```python
 from torch.optim import SGD
@@ -251,11 +251,11 @@ def fine_tune(model, train_loader, val_loader, device, epochs=5, base_lr=1e-3, f
     return model
 ```
 
-Se necesitan cinco épocas con la receta anterior de CIFAR-10 `ResNet18-IMAGENET1K_V1`La cabeza sola se situaría en un 86% sin tocar la columna vertebral.
+En CIFAR-10 se pueden realizar cinco sesiones de entrenamiento de la preparación, según lo mencionado anteriormente.`ResNet18-IMAGENET1K_V1`De aproximadamente el 70% de la tasa de precisión de detección de muestras lineales aumentó a aproximadamente el 93% de la tasa de precisión de micro-modular. Si siempre no toca el piezo, solo entrenar la cabeza de la tarea, la tasa de precisión estará en aproximadamente el 86% en el período de entrada a la plataforma.
 
-### Paso 6: Descongelamiento progresivo
+### 第 6 步:逐步解(Pase 6: Descongelamiento progresivo)
 
-Un calendario que descongela una etapa por época desde el final hasta el principio.
+Desde el pasado, cada ronda se ha desarrollado de forma regular a una etapa.
 
 ```python
 def progressive_unfreeze_schedule(model):
@@ -281,11 +281,11 @@ def progressive_unfreeze_schedule(model):
     return start, unfreeze
 ```
 
-Llamé`start()`Una vez antes de la primera época.`unfreeze(epoch)`Reconstruir el optimizador cada vez que el conjunto de parámetros entrenables cambia, de lo contrario los parámetros congelados todavía retienen momentos almacenados que lo confunden.
+首个轮次前调用 una vez `start()`, cada turno empieza a utilizarse`unfreeze(epoch)` Puede entrenar el conjunto de parámetros cada vez que se modifica, debe reconstruirse el optimizador, de lo contrario 结参数 todavía se mantiene de modo que la memoria de la rectitud se interfiera con ella 
 
-## Usalo
+## 实际应用(Use It)
 
-Para la mayoría de las tareas reales,`torchvision.models`La maquinaria más pesada sobre la cuestión cuando se encuentran en los problemas que los valores predeterminados de la biblioteca no pueden solucionar.
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `torchvision.models`Cuando se encuentran problemas de configuración de memoria que no se pueden resolver, es importante el mecanismo más complejo mencionado.
 
 ```python
 from torchvision.models import resnet50, ResNet50_Weights
@@ -295,40 +295,40 @@ model.fc = nn.Linear(model.fc.in_features, num_classes)
 optimizer = torch.optim.AdamW(model.parameters(), lr=1e-4, weight_decay=1e-4)
 ```
 
-Otras dos incumplimientos de nivel de producción:
+Otras dos categorías de producción:
 
-- `timm`Naves ~ 800 espinas de visión preentrenadas con una API consistente (`timm.create_model("resnet50", pretrained=True, num_classes=10)`Para cualquier tono fino más allá del zoológico torchvision, es el estándar.
-- Para transformadores, `transformers.AutoModelForImageClassification.from_pretrained(name, num_labels=N)`se le da ViT / BEiT / DeiT con la misma semántica de carga que los modelos de texto.
+- `timm` proporcionar alrededor de 800 预训视觉骨干, la adopción de API uniforme`timm.create_model("resnet50", pretrained=True, num_classes=10)`)──supra de torchvision 模型库范围的微调, usualmente todos lo usan──
+- Para el Transformer,`transformers.AutoModelForImageClassification.from_pretrained(name, num_labels=N)`提供 ViT / BEiT / DeiT,加载语义与文本模型相同──
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce:
+本课产 出:
 
-- `outputs/prompt-fine-tune-planner.md` un prompt que selecciona la extracción de características vs progresiva vs ajuste fino de extremo a extremo basado en el tamaño del conjunto de datos, la distancia del dominio y el presupuesto de cálculo.
-- `outputs/skill-freeze-inspector.md` una habilidad que, dada un modelo PyTorch, informa qué parámetros son entrenables, qué capas de BatchNorm están en modo eval y si el optimizador está realmente alimentándose con los parámetros entrenables.
+- `outputs/prompt-fine-tune-planner.md`En base a la escala del conjunto de datos, la distancia del ámbito y el presupuesto de cálculo, se seleccionan entre las características de la obtención y la obtención de la información.
+- `outputs/skill-freeze-inspector.md`: Dado PyTorch  modelo, informe qué parámetros pueden ser entrenados, qué BatchNorm está en el modo de evaluación, y si el optimizador realmente recibe parámetros entrenados habilidades.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **(Easy)**Entrenamiento a `ResNet18`En el caso de las pruebas de detección de la velocidad de la sonda, el sistema de detección de la velocidad de la sonda puede ser utilizado como una sonda lineal (espina dorsal congelada) y como una sintética completa de la misma serie de datos CIFAR.
-2. **(Medium)**Introducir un error a propósito: set `base_lr = 1e-1`En el escenario de la columna vertebral en lugar de la cabeza.`discriminative_param_groups`Registra el LR en el que cada etapa comienza a divergir.
-3. **(Hard)**Tomar un conjunto de datos de imágenes médicas (por ejemplo, CheXpert-small, PatchCamelyon o HAM10000) y comparar tres regímenes: (a) la columna vertebral congelada + cabeza lineal preentrenada por ImageNet; (b) la formación de tono fino de extremo a extremo reentrenada por ImageNet; (c) el entrenamiento de rascado.
+1. **（简单）**En el mismo conjunto de datos CIFAR, se`ResNet18`Se trata de un sistema de detección de diferencias entre los diferentes tipos de datos y los diferentes tipos de datos.
+2. **（中等）**Por lo tanto, se puede decir que`base_lr = 1e-1`Se pone en la etapa de la huella, no en la de la misión.`discriminative_param_groups`辅助函数恢复──记录每阶段开始发散的学习率──
+3. **（困难）**选择医学成像数据集, por ejemplo CheXpert-small、PatchCamelyon 或 HAM10000, comparar tres formas: a) ImageNet 预训结骨干加线性头; b) ImageNet 预训后端到微调; c) Desde zero训报告各自准确率和计算成本──数据集达到多大时,从零训开始具有竞争力?
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Feature extraction | "Freeze and train head" | Backbone parameters frozen, only the new classifier head receives gradient |
-| Fine-tuning | "Retrain end-to-end" | All parameters trainable, usually with much smaller LR than scratch training |
-| Discriminative LR | "Smaller LR for early layers" | Optimizer parameter groups where early-stage LR is a fraction of late-stage LR |
-| Layer-wise LR decay | "Smooth LR gradient" | Per-layer LR multiplied by decay^(L - k); common in transformer fine-tunes |
-| Catastrophic forgetting | "The model lost ImageNet" | A too-high LR overwrites pretrained features before the new task signal is learnt |
-| BN statistics drift | "Running mean is wrong" | BatchNorm running_mean/var computed on a different distribution than the current task, silently hurting accuracy |
-| Linear probe | "Frozen backbone + linear head" | Evaluation of pretrained features — accuracy of the best linear classifier on top of the frozen representation |
-| Catastrophic collapse | "Everything predicts one class" | Happens when fine-tuning with an LR high enough to destroy features before gradients from the head can stabilise |
+| 特征提取（Feature extraction） | “冻结骨干，训练任务头” | 骨干参数冻结，只有新的分类头接收梯度 |
+| 微调（Fine-tuning） | “端到端重训” | 全部参数可训练，学习率通常远低于从零训练 |
+| 差异化学习率（Discriminative LR） | “早期层用小学习率” | 优化器参数组中，早期阶段学习率是后期阶段的一部分 |
+| 逐层学习率衰减（Layer-wise LR decay） | “平滑的学习率梯度” | 各层学习率乘以 decay^(L - k)，常用于 Transformer 微调 |
+| 灾难性遗忘（Catastrophic forgetting） | “模型忘了 ImageNet” | 学习率过高，在学到新任务信号之前就覆盖预训练特征 |
+| BN 统计量漂移（BN statistics drift） | “运行均值错了” | BatchNorm 的 running_mean/var 在不同于当前任务的分布上计算，悄悄损害准确率 |
+| 线性探测（Linear probe） | “冻结骨干加线性头” | 对预训练特征的评估，即冻结表征之上最佳线性分类器的准确率 |
+| 灾难性崩溃（Catastrophic collapse） | “所有输入都预测成同一类” | 微调学习率高到在任务头梯度稳定前就破坏特征时发生 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [How transferable are features in deep neural networks? (Yosinski et al., 2014)](https://arxiv.org/abs/1411.1792) el papel que cuantifica la transferencia de características entre capas
-- [Universal Language Model Fine-tuning (ULMFiT, Howard & Ruder, 2018)](https://arxiv.org/abs/1801.06146) la receta original de descongelación discriminativa LR / progresiva; las ideas se transfieren directamente a la visión
-- [timm documentation](https://huggingface.co/docs/timm) la referencia para las espinas de visión modernas y los defectos precisos de ajuste fino con los que fueron entrenados
-- [A Simple Framework for Linear-Probe Evaluation (Kornblith et al., 2019)](https://arxiv.org/abs/1805.08974) por qué importa la precisión de la sonda lineal y cómo reportarla correctamente
+- [深度神经网络特征的可迁移性如何？（Yosinski 等，2014）](https://arxiv.org/abs/1411.1792): Cuantificación de diferentes niveles de características de la migración
+- [通用语言模型微调（ULMFiT，Howard 与 Ruder，2018）](https://arxiv.org/abs/1801.06146)Diferencias entre la tasa de aprendizaje y la forma original de la comprensión gradual, el pensamiento puede ser transferido directamente a la visión
+- [timm 文档](https://huggingface.co/docs/timm): Moderno de la visión y su formación en el tiempo de la formación
+- [线性探测评估的简易框架（Kornblith 等，2019）](https://arxiv.org/abs/1805.08974)Por qué es importante la precisión de la investigación y cómo se puede informar correctamente

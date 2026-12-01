@@ -1,43 +1,43 @@
-# Segmentación de instancia  Máscara R-CNN
+# 实例分割:Máscara R-CNN(Segmentación de instancia Máscara R-CNN)
 
-> Añadir una pequeña rama de máscara a un detector R-CNN más rápido y tienes segmentación de instancia. La parte difícil es RoIAlign, y es más difícil de lo que parece.
+> Para un R-CNN más rápido, el inspector aumenta una pequeña sección de escondite, se obtiene el ejemplo de división.
 
 **Type:** Build + Learn
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 06 (YOLO), Phase 4 Lesson 07 (U-Net)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 06 课（YOLO），阶段 4 第 07 课（U-Net）
+**Time:** ~75 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Rastrear la arquitectura de la máscara R-CNN de extremo a extremo: columna vertebral, FPN, RPN, RoIAlign, cabeza de caja, cabeza de máscara
-- Implementar RoIAlign desde cero y explicar por qué ya no se utiliza RoIPool
-- Usa la visión de la antorcha `maskrcnn_resnet50_fpn_v2`modelo pre-entrenado para máscaras de instancia de calidad de producción y lectura correcta de su formato de salida
-- La capa de máscara R-CNN de ajuste fino en un pequeño conjunto de datos personalizado mediante la sustitución de la caja y las cabezas de máscara y la congelación de la columna vertebral
+- 端到端 理 Mask R-CNN 架构:骨干、FPN、RPN、RoIAlign、边界框头和掩码头
+- Desde la implementación RoIAlign, explica por qué dejar de usar RoIPool
+- Usando torchvision de`maskrcnn_resnet50_fpn_v2`预训模型生成生产质量的实例掩码,正确解读输出格式
+- En pequeños conjuntos de datos de auto-definición, mediante el reemplazo de la caja de bordes y la caja de cubierta, se reduce la estructura del cuello de la máscara R-CNN
 
-## El problema
+## 问题(El problema)
 
-La segmentación semántica le da una máscara por clase. La segmentación de instancia le da una máscara por objeto, incluso cuando dos objetos comparten una clase. Contar individuos, rastrear los marcos y medir cosas (la caja de límite de cada ladrillo en una pared, cada célula en una imagen del microscopio) todo requiere segmentación de instancia.
+语义分为每类提供一个掩护; ejemplos divididos para cada objeto proporcionan un掩护, incluso si dos objetos pertenecen a la misma clase también así.
 
-Mask R-CNN (He et al., 2017) resolvió esto reformando la segmentación de instancia como detección-más-una-máscara. El diseño fue tan limpio que durante los próximos cinco años casi todos los papeles de segmentación de instancia fueron una variante de Mask R-CNN, y la implementación de torchvision sigue siendo el estándar de producción para conjuntos de datos pequeños a medianos.
+Máscara R-CNN (en inglés)  He 等,2017) 通过将实例分割重新表述为检测加掩码解决这个问题──设计非常清晰,在过去的五年中几乎每篇实例分割论文都是Máscara R-CNN 变体;torchvision 实现到今天仍然是中小数据集的生产默认选择──
 
-El problema difícil de la ingeniería es la muestreo: ¿cómo extraer una región de características de tamaño fijo de una caja de propuestas cuyos rincones no se alinean con los límites de píxeles?
+困难的工程问题是采样: candid candidate box corner point与像素边界不对齐时, cómo cortar de la mitad de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la cuya de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la cuya superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la cuya superficie de la superficie de la superficie de la superficie de la cuya superficie de la superficie de la cuya superficie de la superficie de la superficie de la superficie de la superficie de la superficie de la cuya
 
-## El concepto
+## 概念(El concepto)
 
-### La arquitectura
+### 架构(La arquitectura)
 
 ```mermaid
 flowchart LR
-    IMG["Input"] --> BB["ResNet<br/>backbone"]
-    BB --> FPN["Feature<br/>Pyramid Network"]
-    FPN --> RPN["Region<br/>Proposal<br/>Network"]
+    IMG["输入"] --> BB["ResNet<br/>骨干网络"]
+    BB --> FPN["特征<br/>金字塔网络"]
+    FPN --> RPN["区域<br/>候选<br/>网络"]
     FPN --> RA["RoIAlign"]
-    RPN -->|"top-K proposals"| RA
-    RA --> BH["Box head<br/>(class + refine)"]
-    RA --> MH["Mask head<br/>(14x14 conv)"]
+    RPN -->|"前 K 个候选区域"| RA
+    RA --> BH["边界框头<br/>（分类 + 细化）"]
+    RA --> MH["掩码头<br/>（14x14 卷积）"]
     BH --> NMS["NMS"]
     MH --> NMS
-    NMS --> OUT["boxes +<br/>classes + masks"]
+    NMS --> OUT["边界框 +<br/>类别 + 掩码"]
 
     style BB fill:#dbeafe,stroke:#2563eb
     style FPN fill:#fef3c7,stroke:#d97706
@@ -45,82 +45,82 @@ flowchart LR
     style OUT fill:#dcfce7,stroke:#16a34a
 ```
 
-Cinco piezas para entender:
+需要理解五部件:
 
-1. **Backbone** ResNet-50 o ResNet-101 entrenado en ImageNet. Produce una jerarquía de mapas de características en los pasos 4, 8, 16, 32.
-2. **FPN (Feature Pyramid Network)** Conexiones laterales de arriba hacia abajo que dan a cada nivel C canales de características ricas en semántica.
-3. **RPN (Region Proposal Network)** una pequeña cabeza de concha que, en cada posición de anclaje, predice "¿hay un objeto aquí?" y "cómo refinar la caja?". Produce ~ 1000 propuestas por imagen.
-4. **RoIAlign** muestra un parche de tamaño fijo (por ejemplo, 7x7) de cualquier caja en cualquier nivel de FPN.
-5. **Heads** cabezal de caja de dos capas que refina la caja y elige una clase, más una pequeña cabeza de caja que saca una `28x28`mascarilla binaria para cada propuesta.
+1. **骨干网络（Backbone）**:ImageNet  entrenamiento de ResNet-50 o ResNet-101, generar un incremento de 4、8、16、32 de niveles de características gráficas.
+2. **特征金字塔网络（Feature Pyramid Network，FPN）**Desde arriba hacia abajo la conexión se incrementa hacia abajo, haciendo que cada nivel tenga características de C通道丰富语义――检测时查询与目标尺寸匹配的 FPN层级――
+3. **区域候选网络（Region Proposal Network，RPN）**: pequeños volúmenes, en cada posición de la caja de pronóstico  Aquí hay un objetivo  y  Cómo se manifiesta la caja ── cada imagen produce aproximadamente 1000 个候选区──
+4. **感兴趣区域对齐（RoIAlign）**: En cualquier marco de la escala FPN, se puede tomar un bloque de características de tamaño fijo, por ejemplo, 7x7── utilizar un modelo binario, no se puede medir──
+5. **任务头（Heads）**: Dos niveles de bordes de cuadro responsables de la especificación de los cuadros y la selección de clases, otro pequeño volumen de cuadro para cada área de la salida de candidatos `28x28`Dos valores ocultos.
 
-### ¿Por qué RoIAlign y no RoIPool?
+### ¿Por qué usar RoIAlign y no RoIPool?
 
-El R-CNN rápido original utilizó RoIPool, que divide una caja de propuestas en una cuadrícula, toma la característica máxima en cada célula y redondea todas las coordenadas a números enteros.
+R-CNN utilización de la región de interés de la red de grupos de interés, RoIPool: el cuadro de candidaturas se divide en red, cada unidad toma el mayor rasgo, y se ejecuta todo el eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje eje
 
 ```
 RoIPool:
-  box (34.7, 51.3, 98.2, 142.9)
-  round -> (34, 51, 98, 142)
-  split grid -> round each cell boundary
-  misalignment accumulates at every step
+  边界框 (34.7, 51.3, 98.2, 142.9)
+  取整 -> (34, 51, 98, 142)
+  划分网格 -> 对每个单元边界取整
+  每一步都累积错位
 
 RoIAlign:
-  box (34.7, 51.3, 98.2, 142.9)
-  sample at exact float coordinates using bilinear interpolation
-  no rounding anywhere
+  边界框 (34.7, 51.3, 98.2, 142.9)
+  用双线性插值在精确浮点坐标处采样
+  全程不取整
 ```
 
-RoIAlign aumenta la máscara AP en 3-4 puntos en COCO de forma gratuita.
+RoIAlign  No hay necesidad de extra costo, vamos a aumentar el COCO 掩码 AP 提高 34 个百分点──如今每重视定位的检测器都使用它,YOLOv7 seg、RT-DETR、Máscara2Former 也一样──
 
-### El RPN en un párrafo
+### 一段话理解 RPN(La RPN en un párrafo)
 
-En cada posición de un mapa de características, coloque cajas de anclaje K de diferentes tamaños y formas. Prevé un puntaje de objetividad para cada ancla y una compensación de regresión para convertir el anclaje en una caja más adecuada. Mantenga las cajas superiores por puntaje, aplique NMS en IoU 0.7, y entregue a los supervivientes a las cabezas. El RPN está entrenado con su propia mini-pérdida  la misma estructura que la pérdida de YOLO de la Lección 6, sólo con dos clases (objeto / ningún objeto).
+En cada posición de la gráfica se coloca un cuadro de K de diferentes tamaños y formas. Para cada cuadro se predice la existencia de los puntos de partida y el desplazamiento de regreso, se convertirá en un cuadro más apto al objetivo.
 
-### La cabeza de la máscara
+### La cabeza de la máscara)
 
-Para cada propuesta (después de RoIAlign) la cabeza de la máscara es una pequeña FCN: cuatro convases 3x3, una deconv 2x, una final 1x1 conv que produce `num_classes`canales de salida en `28x28`Resolución. Sólo se mantiene el canal correspondiente a la clase prevista; los demás se ignoran. Esto desacopla la predicción de la máscara de la clasificación.
+Para cada área de candidato posterior al RoIAline, el buscador es una red de microvolúmenes completos (Full Convolutional Network, FCN): cuatro volúmenes 3x3 ∞, uno 2 veces contravolúmenes, y el final 1x1 ∞, en`28x28`Se produce bajo la resolución`num_classes`个输出通道―― sólo conservar la predicción de los tipos de pasajes, ignorar los otros tipos de pasajes― esto ocultará la predicción y la clasificación de las soluciones──
 
-Muestre la máscara de 28x28 al tamaño original de píxeles de la propuesta para producir la máscara binaria final.
+Colocar 28x28 掩码上采样到候选区的原始像素尺寸, obtén el segundo valor final 掩码.
 
-### Las pérdidas
+### 损失(Perdidas)
 
-Mask R-CNN tiene cuatro pérdidas sumadas:
+Máscara R-CNN se va a perder cinco veces más:
 
+```math
+L = L_{\text{rpn\_cls}} + L_{\text{rpn\_box}} + L_{\text{box\_cls}} + L_{\text{box\_reg}} + L_{\text{mask}}
 ```
-L = L_rpn_cls + L_rpn_box + L_box_cls + L_box_reg + L_mask
-```
 
-- `L_rpn_cls`¿ Qué ?`L_rpn_box` objetividad + recuento de regresión de las propuestas de RPN.
-- `L_box_cls` entropía cruzada sobre las clases (C+1) (incluyendo el fondo) en el clasificador de la cabeza.
-- `L_box_reg` L1 suave en el refinamiento de la caja de la cabeza.
-- `L_mask` Entropia binaria cruzada por píxel en la salida de máscara 28x28.
+- `L_rpn_cls`¿Qué es esto?`L_rpn_box`El objetivo de la RPN es la existencia y el regreso de los candidatos a la región.
+- `L_box_cls`En el caso de los sistemas de cálculo, el número de unidades de cálculo de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los mismos.
+- `L_box_reg`El trabajo de la empresa se ha desarrollado en el campo de la información.
+- `L_mask`28x28 掩码输出 上一个像素二元交叉──
 
-Cada pérdida tiene su propio peso predeterminado; la implementación de torchvision las expone como argumentos de constructor.
+Cada pérdida tiene un peso y un peso por defecto, y la visión de la torcha se realiza como exponente de la función de construcción.
 
-### Formatos de salida
+### 输出格式(Formatos de salida)
 
-`torchvision.models.detection.maskrcnn_resnet50_fpn_v2`devuelve una lista de dicts, uno por imagen:
+`torchvision.models.detection.maskrcnn_resnet50_fpn_v2`返回字典列表,每张图像对应一个字典:
 
 ```
 {
-    "boxes":  (N, 4) in (x1, y1, x2, y2) pixel coordinates,
-    "labels": (N,) class IDs, 0 = background so indices are 1-based,
-    "scores": (N,) confidence scores,
-    "masks":  (N, 1, H, W) float masks in [0, 1] — threshold at 0.5 for binary,
+    "boxes":  (N, 4)，(x1, y1, x2, y2) 像素坐标，
+    "labels": (N,) 类别 ID，0 = 背景，因此索引从 1 开始，
+    "scores": (N,) 置信度分数，
+    "masks":  (N, 1, H, W)，[0, 1] 内的浮点掩码，以 0.5 为阈值转为二值，
 }
 ```
 
-La máscara ya tiene resolución completa de imagen.
+El cuadro ya tiene una resolución de toda la imagen.
 
 ```figure
 cv3-roialign-sampling
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: Alineación de la roya desde cero
+### 第 1 步: desde el punto de vista de la implementación de la RoIA align(Pase 1: RoIA align desde cero)
 
-Este es el componente de Mask R-CNN que es más fácil de entender como código que como prosa.
+Es un componente más fácil de entender en R-CNN que en las páginas de código.
 
 ```python
 import torch
@@ -150,9 +150,9 @@ def roi_align_single(feature, box, output_size=7, spatial_scale=1 / 16.0):
     return sampled.squeeze(0)
 ```
 
-Cada número está en una posición de muestreo bilinear, sin redondeo, sin quantización, sin gradientes caídos.
+Cada valor es de una posición de doble línea.
 
-### Paso 2: Compare con el RoIAlign de torchvision
+### 第 2 步: Compare con la línea de rotación de la torchvision)
 
 ```python
 from torchvision.ops import roi_align
@@ -168,9 +168,9 @@ print(f"shape theirs: {tuple(theirs.shape)}")
 print(f"max|diff|:    {(ours - theirs).abs().max().item():.3e}")
 ```
 
-Con `sampling_ratio=1`y `aligned=True`, los dos coinciden con dentro `1e-5`¿ Qué ?
+ configuración `sampling_ratio=1`Y `aligned=True`时,两者差差在 `1e-5`En el interior.
 
-### Paso 3: Cargar una máscara pre-entrenada R-CNN
+### Paso 3: Cargar una máscara preentrenada R-CNN)
 
 ```python
 import torch
@@ -182,9 +182,9 @@ print(f"params: {sum(p.numel() for p in model.parameters()):,}")
 print(f"classes (including background): {len(model.roi_heads.box_predictor.cls_score.out_features * [0])}")
 ```
 
-Los parámetros de 46M, 91 clases (COCO). La primera clase (id 0) es el fondo; todo lo que el modelo detecta realmente comienza en id 1.
+4,600.000 parametros,91 类(COCO)。第一类 ID 0 是背景,模型实际检测的类别从 ID 1 开始──
 
-### Paso 4: ejecutar inferencias
+### Paso 4: ejecutar la inferencia)
 
 ```python
 with torch.no_grad():
@@ -197,15 +197,15 @@ print(f"scores: {tuple(p['scores'].shape)}")
 print(f"masks:  {tuple(p['masks'].shape)}")
 ```
 
-El tensor de la máscara es forma .`(N, 1, H, W)`. Umbral de 0,5 para obtener una máscara binaria por objeto:
+掩码张量形为                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       `(N, 1, H, W)`: en 0,5 para el valor, obtendemos el segundo valor de cada objeto:
 
 ```python
 binary_masks = (p['masks'] > 0.5).squeeze(1)  # (N, H, W) boolean
 ```
 
-### Paso 5: Cambiar las cabezas para un conteo de clases personalizado
+### 第 5 步:为自定义类别数替换任务头(Pase 5: Cambiar las cabezas para un conteo de clases personalizado)
 
-La receta común de ajuste fino: reutilice la columna vertebral, FPN y RPN; reemplace las dos cabezas del clasificador.
+常见微调配方是重用骨干、FPN和RPN, sustituyendo dos clases de tareas.
 
 ```python
 from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
@@ -224,11 +224,11 @@ custom = build_custom_maskrcnn(num_classes=5)
 print(f"custom cls_score.out_features: {custom.roi_heads.box_predictor.cls_score.out_features}")
 ```
 
-`num_classes`debe incluir la clase de fondo, por lo que un conjunto de datos con 4 clases de objetos utiliza `num_classes=5`¿ Qué ?
+`num_classes` debe contener clases de contexto, por lo que hay 4 tipos de objetos de datos de uso `num_classes=5`¿Qué es eso?
 
-### Paso 6: Congela lo que no necesita entrenamiento
+### Paso 6: Congela lo que no necesita entrenamiento)
 
-En conjuntos de datos pequeños, congela la columna vertebral y el FPN. Sólo la objetividad RPN + regresión y las dos cabezas aprenden.
+Solo se aprende RPN  objetivo existencia y regreso, así como dos tareas principales.
 
 ```python
 def freeze_backbone_and_fpn(model):
@@ -244,11 +244,11 @@ trainable = sum(p.numel() for p in custom.parameters() if p.requires_grad)
 print(f"trainable after freeze: {trainable:,}")
 ```
 
-En conjuntos de datos de 500 imágenes esta es la diferencia entre convergencia y sobreajuste.
+En un conjunto de datos de sólo 500 imágenes, esto determina si el modelo es normal o está demasiado adecuado.
 
-## Usalo
+## 实际应用(Use It)
 
-El ciclo de entrenamiento completo de Mask R-CNN en torchvision es de 40 líneas y no cambia significativamente entre las tareas  intercambiar conjuntos de datos y ir.
+El ciclo de entrenamiento completo de R-CNN tiene 40 行, diferentes tareas entre los datos de la misión.
 
 ```python
 def train_step(model, images, targets, optimizer):
@@ -261,39 +261,39 @@ def train_step(model, images, targets, optimizer):
     return {k: v.item() for k, v in loss_dict.items()}
 ```
 
-El `targets`La lista debe tener dicts por imagen con `boxes`¿ Qué ?`labels`, y `masks`(como `(num_instances, H, W)`El modelo devuelve un dictado de cuatro pérdidas durante el entrenamiento y una lista de predicciones durante la evaluación, con teclas en `model.training`¿ Qué ?
+`targets`La lista debe incluir cada imagen en el libro, con`boxes`¿Qué es esto?`labels`Y `masks`, entre ellos esconde`(num_instances, H, W)`Segundo valor de la cantidad.`model.training`, entrenamiento en el regreso de cinco puntos de pérdida, evaluación en el regreso de la lista de pronóstico.
 
-El `pycocotools`evaluador produce mAP@IoU=0.5:0.95 tanto para cajas como para máscaras; necesita ambos números para saber si la cabeza de caja o la cabeza de máscara es el cuello de botella.
+`pycocotools`评估器 simultáneamente de salida y de encubierto de mAP@IoU=0.5:0.95; hay que ver dos valores, para saber si el botellón está en el marco de la frontera o en el encubierto.
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce:
+本课产 出:
 
-- `outputs/prompt-instance-vs-semantic-router.md` un mensaje que hace tres preguntas y elige instancia vs semántica vs panóptica más el modelo exacto para comenzar.
-- `outputs/skill-mask-rcnn-head-swapper.md` una habilidad que genera las 10 líneas de código para intercambiar cabezas en cualquier modelo de detección de torchvision, dado el nuevo `num_classes`¿ Qué ?
+- `outputs/prompt-instance-vs-semantic-router.md`Se plantean tres cuestiones, se escogen ejemplos, se hacen palabras o se dividen en un panorama completo, y se dan sugerencias de un modelo específico.
+- `outputs/skill-mask-rcnn-head-swapper.md`: dar un nuevo`num_classes`, para la visión de la antorcha arbitraria 检测模型生成十行任务头替代代码的技能──
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **(Easy)**Verifique su línea de trabajo con `torchvision.ops.roi_align`En 100 cajas aleatorias. Informar la diferencia absoluta máxima. También ejecuta RoIPool (comportamiento pre-2017) y muestre que se desvía por ~1-2 píxeles de mapa de características en cajas cerca de la frontera.
-2. **(Medium)**- No . - ¿ Qué ?`maskrcnn_resnet50_fpn_v2`En un conjunto de datos personalizados de 50 imágenes (de cualquier clase: globos, peces, agujeros, logotipos).
-3. **(Hard)**Reemplaza la cabeza de máscara de Mask R-CNN por una que predica a 56x56 en lugar de 28x28. Mide mAP@IoU = 0,75 antes y después. Explique por qué la ganancia (o falta de una) coincide con el límite de precisión / memoria esperado.
+1. **（简单）**En 100 cuadros de juego, alinear tu roya con el`torchvision.ops.roi_align`En comparación, el informe reaparece en el RoIPool, que muestra comportamientos anteriores a 2017, que se producen cerca de la frontera, generando aproximadamente 12                                                                                                                                                                                                                                            
+2. **（中等）**En el conjunto de datos de auto-definición de 50 imágenes`maskrcnn_resnet50_fpn_v2`,任選兩類,例如氣球、魚、路面坑洞、标志──结骨干, entrenamiento 20 轮次, informes掩码 AP@0.5──
+3. **（困难）**La medida de la variación de la medida anterior a la medida mAP@IoU=0.75, explicar cómo las causas de la pérdida o no de la pérdida se ajustan a la precisión de la frontera esperada y a la pérdida de memoria.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Mask R-CNN | "Detection plus masks" | Faster R-CNN + a small FCN head that predicts a 28x28 mask per proposal per class |
-| FPN | "Feature pyramid" | Top-down + lateral connections that give every stride level C channels of semantic-rich features |
-| RPN | "Region proposer" | A small conv head that produces ~1000 object/no-object proposals per image |
-| RoIAlign | "No-rounding crop" | Bilinearly samples a fixed-size feature grid from any float-coordinate box |
-| RoIPool | "Pre-2017 crop" | Same purpose as RoIAlign but rounds box coordinates; obsolete |
-| Mask AP | "Instance mAP" | Average precision computed with mask IoU instead of box IoU; the COCO instance segmentation metric |
-| Binary mask head | "Per-class mask" | Predicts one binary mask per class for each proposal; only the predicted class's channel is kept |
-| Background class | "Class 0" | The catch-all "no object" class; indices for real classes start at 1 |
+| Mask R-CNN | “检测加掩码” | Faster R-CNN 加小型 FCN 头，为每个候选区域的每一类预测 28x28 掩码 |
+| 特征金字塔网络（FPN） | “特征金字塔” | 自顶向下与横向连接，使每个步幅层级都有 C 通道的丰富语义特征 |
+| 区域候选网络（RPN） | “区域提议器” | 每张图像产生约 1000 个目标/无目标候选区域的小型卷积头 |
+| 感兴趣区域对齐（RoIAlign） | “不取整的裁剪” | 从任意浮点坐标框中双线性采样固定尺寸的特征网格 |
+| 感兴趣区域池化（RoIPool） | “2017 年前的裁剪” | 与 RoIAlign 目的相同，但对框坐标取整，已过时 |
+| 掩码平均精度（Mask AP） | “实例 mAP” | 用掩码 IoU 而非框 IoU 计算平均精度，是 COCO 实例分割指标 |
+| 二值掩码头（Binary mask head） | “逐类别掩码” | 为每个候选区域的每一类预测二值掩码，只保留预测类别通道 |
+| 背景类（Background class） | “类别 0” | 统一表示“无目标”的类别，真实类别索引从 1 开始 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Mask R-CNN (He et al., 2017)](https://arxiv.org/abs/1703.06870) el documento; la sección 3 sobre RoIAlign es la lectura crítica
-- [FPN: Feature Pyramid Networks (Lin et al., 2017)](https://arxiv.org/abs/1612.03144) el papel FPN; todos los detectores modernos lo usan
-- [torchvision Mask R-CNN tutorial](https://pytorch.org/tutorials/intermediate/torchvision_tutorial.html) la referencia para el circuito de ajuste fino
-- [Detectron2 model zoo](https://github.com/facebookresearch/detectron2/blob/main/MODEL_ZOO.md) Implementaciones de producción con pesas entrenadas para casi todas las variantes de detección y segmentación
+- [Mask R-CNN（He 等，2017）](https://arxiv.org/abs/1703.06870):原始论文,第 3 节 RoIAlign es重点
+- [FPN：特征金字塔网络（Lin 等，2017）](https://arxiv.org/abs/1612.03144):FPN 论文,现代检测器都使用它
+- [torchvision Mask R-CNN 教程](https://pytorch.org/tutorials/intermediate/torchvision_tutorial.html): micro-reciclo
+- [Detectron2 模型库](https://github.com/facebookresearch/detectron2/blob/main/MODEL_ZOO.md): Casi todos los controles y divisiones de los cambios de producción y realización de entrenamiento

@@ -1,60 +1,60 @@
-# Visión auto supervisada  SimCLR, DINO, MAE
+# Autos de la visión supervisa  SimCLR, DINO, MAE)
 
-> Las etiquetas son el cuello de botella de la visión supervisada. El autocontrol pre-entrenamiento las elimina: aprende las características visuales de 100 millones de imágenes sin etiquetar, ajuste a las etiquetadas 10k.
+> 标签是监督视觉的瓶──自监督预训练 eliminó esta dependencia: desde 100M 张无标签图像学习视觉特征, reutilizar 10k 张有标签图像微调──
 
 **Type:** Learn + Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 04 (Image Classification), Phase 4 Lesson 14 (ViT)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 04 课（图像分类），阶段 4 第 14 课（视觉 Transformer）
+**Time:** 约 75 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Rastrear las tres principales familias auto supervisadas  contrastivas (SimCLR), maestras-estudiantes (DINO), reconstrucción enmascarada (MAE)  y indicar lo que cada una optimiza
-- Implementar una pérdida de InfoNCE desde cero y explicar por qué un lote de 512 funciona pero un lote de 32 falla
-- Explicar por qué la proporción de mascaramiento del 75% de MAE no es arbitraria y cómo difiere del 15% de BERT para el texto
-- Utilice los puntos de control DINOv2 o MAE ImageNet para la exploración lineal y la extracción de disparos cero
+- 理三类主要自监督方法:对比学习(SimCLR) 、教师学生(DINO) 、掩码重建(MAE),说明各自优化什么
+- Desde la implementación de InfoNCE  Perdida, explicar por qué el lote de 512 fue eficaz, mientras que 32 se fracasó
+- Explicar por qué el 75% de la proporción de oscurecimiento de MAE no es arbitrario y la diferencia entre el 15% de la proporción de oscurecimiento de la misma y el texto BERT
+- Utiliza DINOv2 o MAE de ImagenNet  Checkpoint para realizar búsquedas y muestras de datos
 
-## El problema
+## 问题(El problema)
 
-Supervised ImageNet tiene 1.3 millones de imágenes etiquetadas, que cuestan aproximadamente 10 millones de dólares para anotear. Los conjuntos de datos médicos e industriales son más pequeños e incluso más caros de etiquetar. Cada equipo de visión pregunta: ¿podemos preentrenar con datos baratos sin etiquetar  Frames de YouTube, rastreos web, imágenes de webcam, barridos por satélite  y luego ajustar en un pequeño conjunto etiquetado?
+监督式 ImageNet tiene 1.3M 张标签图像, estimación de costos de los marcadores hasta 1000 millones de dólares. 医疗和工业数据集更小,标签更贵. Cada equipo de visualización se pregunta: ¿Podría primero usar un barato preentrenamiento de datos sin etiqueta, como YouTube , webpage grabando imágenes, cámaras de red, imágenes satelitales, análisis de satélites, reutilizar pequeños grupos de marcadores?
 
-El aprendizaje auto supervisado es la respuesta. Un ViT moderno auto supervisado entrenado en LAION o JFT alcanza o supera la precisión de ImageNet supervisado cuando se sintoniza. También se transfiere mejor a tareas descendentes (detección, segmentación, profundidad) que el preentrenamiento supervisado. DINOv2 (Meta, 2023) y MAE (Meta, 2022) son los valores predeterminados actuales de producción para las características de visión transferibles.
+El aprendizaje de autocontrol (en inglés: Self-Supervised Learning, SSL) es la respuesta. En LAION o JFT, el moderno autocontrol de visión (en inglés: Self-Supervised Learning, SSL) es un proceso de aprendizaje que puede alcanzar o superar la tasa de supervisión.
 
-El cambio conceptual es que la tarea de pretexto  la cosa que el modelo está entrenado para hacer  no tiene que ser la tarea de aguas abajo. Lo importante es que obliga al modelo a aprender características útiles. Prevé el color de las imágenes en escala de grises, gire las imágenes y pídale al modelo que clasifique la rotación, enmasque los parches y los reconstruya  todo ha funcionado. Los tres enfoques que se aplican a esa escala son el aprendizaje contrastivo, la destilación entre profesores y estudiantes y la reconstrucción enmascarada.
+观念变化在于,代理任务,即模型在训练中要完成任务,不必等于下游任务――, es importante que debe obligar al modelo a aprender características útiles―, predicción de la grasa, el color, la rotación de la imagen y la división de la rotación de ángulos, la reconstrucción de los bloques de imágenes, todos han sido eficaces―, puede extenderse a una escala masiva.
 
-## El concepto
+## 概念(El concepto)
 
-### Tres familias
+### 三类方法 (tres familias)
 
 ```mermaid
 flowchart LR
-    A["Contrastive<br/>SimCLR, MoCo, CLIP"] --> AT["positive pairs<br/>(same image, 2 augs)<br/>pulled together,<br/>negatives pushed apart"]
-    B["Teacher-student<br/>DINO, BYOL, iBOT"] --> BT["student predicts<br/>teacher's output;<br/>teacher is EMA of student"]
-    C["Masked reconstruction<br/>MAE, BEiT, SimMIM"] --> CT["mask 75% of patches;<br/>reconstruct pixel or<br/>token targets"]
+    A["对比学习<br/>SimCLR, MoCo, CLIP"] --> AT["拉近正样本对<br/>（同一图像，两次增强）<br/>推远负样本"]
+    B["教师学生<br/>DINO, BYOL, iBOT"] --> BT["学生预测教师输出；<br/>教师权重是学生权重<br/>的指数移动平均"]
+    C["掩码重建<br/>MAE, BEiT, SimMIM"] --> CT["遮蔽 75% 图像块；<br/>重建像素或<br/>词元目标"]
 
     style A fill:#dbeafe,stroke:#2563eb
     style B fill:#fef3c7,stroke:#d97706
     style C fill:#dcfce7,stroke:#16a34a
 ```
 
-### Aprendizaje contrastivo (SimCLR)
+### Para la comparación de aprendizaje (SIMCLR)
 
-Tomar una imagen, aplicar dos aumentos aleatorios, obtener dos vistas. alimentar a ambos a través del mismo codificador más una cabeza de proyección. Minimizar una pérdida que dice "estas dos incorporaciones deben estar cerca" y "esta incorporación debe estar lejos de las incorporaciones de todas las otras imágenes en el lote".
+Para una aplicación de imágenes, dos veces se mejoran, se obtienen dos imágenes. Dejan que ambas pasen por el mismo codificador y la misma cabeza de proyección. Minimizan una pérdida de este tipo:
 
 ```
-Loss for positive pair (z_i, z_j) among 2N views per batch:
+每批 2N 个视图中，正样本对 (z_i, z_j) 的损失：
 
    L_ij = -log( exp(sim(z_i, z_j) / tau) / sum_k in batch \ {i} exp(sim(z_i, z_k) / tau) )
 
-sim = cosine similarity
-tau = temperature (0.1 standard)
+sim = 余弦相似度
+tau = 温度（标准值 0.1）
 ```
 
-Esta es la pérdida de InfoNCE. Requiere muchos negativos por positivo, por lo que el tamaño del lote importa.
+Esto es lo que InfoNCE 损失──每一个正品样本需要很多负样本,因此批量大小很重要,SimCLR 需要512-8192──MoCo 引入保存过去批次特征的动量队列(Momentum Queue),将负样本数量与批量大小解──
 
-### Profesa-estudiante (DINO)
+### Teacher-student,DINO)
 
-Dos redes con la misma arquitectura: estudiante y maestro. El profesor es un promedio móvil exponencial (EMA) de los pesos del estudiante. Ambos ven vistas aumentadas de la imagen. La salida del estudiante se entrena para que coincida con los  negativos explícitos del profesor.
+两个 similares estructuras de red, entre ellos: estudiantes y profesores.  El peso del profesor es el índice de peso del estudiante.  El promedio exponencial de movimiento, EMA)  Los dos reciben imágenes para aumentar la capacidad de visión.  Entrenamiento de los estudiantes para producir resultados, no se utiliza un modelo negativo.
 
 ```
 loss = CE( student_output(view_1),  teacher_output(view_2) )
@@ -63,55 +63,55 @@ loss = CE( student_output(view_1),  teacher_output(view_2) )
 teacher_weights = m * teacher_weights + (1 - m) * student_weights   (m ≈ 0.996)
 ```
 
-Por qué no se desmorona para "predicir una constante": la producción del profesor se centra (sustraer la media por dimensión) y se afila (dividir por una pequeña temperatura).
+Por qué no se desplome en una temperatura menor? Prevención de una determinada dimensión de la ocupación dominante, Prevención de la producción en una distribución media.
 
-DINO es lo que DINOv2 escala, en 142M imágenes seleccionadas. Las características resultantes son la actual SOTA para la recuperación visual de cero disparos y predicción densa.
+DINOv2 extenderá DINO  hasta 142M 张精选图像── obtener características en el proceso de análisis de imágenes y la previsión de datos de la información de la información de la información de la información de la información.
 
-### Reconstrucción enmascarada (MAE)
+### 掩码重建 (Reconstrucción enmascarada, MAE)
 
-Enmascarar el 75% de los parches de una entrada ViT. Pasar sólo el 25% visible a través del codificador. Un pequeño decodificador recibe la salida del codificador más tokens de máscara en posiciones enmascaradas, y se entrena para reconstruir los píxeles de los parches enmascarados.
+遮蔽 ViT 输入的75% 图像块, sólo se verá el 25% 送入编码器──小型解码器接收编码器输出,以及放置在遮蔽位置的掩码词元,训练目标是重建被遮蔽图像块的像素──
 
 ```
-Encoder:  visible 25% of patches -> features
-Decoder:  features + mask tokens at masked positions -> reconstructed pixels
-Loss:     MSE between reconstructed and original pixels on masked patches only
+编码器：可见的 25% 图像块 -> 特征
+解码器：特征 + 遮蔽位置的掩码词元 -> 重建像素
+损失：仅在被遮蔽图像块上计算重建像素与原始像素的均方误差（MSE）
 ```
 
-Las opciones clave de diseño que hacen que MAE funcione:
+Para que MAE tenga efectos:
 
-- **75% mask ratio** alto. Oblige al codificador a aprender características semánticas; reconstruir el 25% sería casi trivial (los píxeles vecinos están tan correlacionados que una CNN podría clavarlo).
-- **Asymmetric encoder/decoder** el gran codificador ViT sólo ve parches visibles; un pequeño decodificador (8 capas, 512-dim) maneja la reconstrucción. 3 veces más rápido preentrenamiento que el ingenuo BEiT.
-- **Pixel-space reconstruction target** más simple que el objetivo tokenizado de BEiT y funciona mejor en ViT.
+- **75% 遮蔽比例（Mask ratio）**Si sólo se reconstruye un 25%, la tarea es casi demasiado simple, ya que la altura de la imagen es muy relacionada, CNN puede realizarla fácilmente.
+- **非对称编码器与解码器（Asymmetric encoder/decoder）**: grandes ViT 编码器只看可见图像块; pequeños解码器,8层、512维, responsable de la reconstrucción。预训比朴素BEiT 快3倍。
+- **像素空间重建目标（Pixel-space reconstruction target）**:Bei BEIT's vocabulario objetivo más sencillo, en ViT 上效果也更好──
 
-Después del entrenamiento, descarte el decodificador.
+预训练后丢弃解码器,编码器就是特征提取器──
 
-### ¿Por qué el 75% y no el 15%?
+### ¿Por qué es el 75% y no el 15%?
 
-BERT enmascara el 15% de los tokens. MAE enmascara el 75%. La diferencia es la densidad de información.
+BERT 遮蔽 15% 的词元,MAE 遮蔽 75%──区别在于信息密度──
 
-- El lenguaje natural tiene una alta entropía por token. Predicir el 15% de los tokens es todavía difícil porque cada posición enmascarada tiene muchas finalizaciones plausibles.
-- Los parches de imagen tienen baja entropía  un vecindario desmascarado a menudo determina los píxeles del parche enmascarado casi exactamente. Para hacer predicciones requieren comprensión semántica, hay que enmascarar agresivamente.
+- Aunque solo se predica un 15%, sigue siendo difícil, ya que en cada posición de cobertura hay muchos complementos razonables.
+-  de un bloque de imágenes  más bajo, el vecino no cubierto generalmente puede determinar con precisión la imagen del bloque cubierto . Si hacer que la predicción dependa de la comprensión de la lengua, se obtiene un gran obstrucción.
 
-El 75% es lo suficientemente alto como para que una simple extrapolación espacial no pueda resolver la tarea; el codificador debe representar el contenido de la imagen.
+El 75% es suficiente para que el espacio fuera de la máquina no pueda resolver la tarea, el programador debe mostrar el contenido de la imagen.
 
-### Evaluación de la sonda lineal
+### 线性探测评估 (evaluación de la sonda lineal)
 
-Después de una preparación de autocontrol, la evaluación estándar es una evaluación de la calidad de la formación.**linear probe**: congelar el codificador, entrenar un único clasificador lineal en la parte superior de las etiquetas de ImageNet.
+Después de la formación, la evaluación está en el estándar.**线性探测（Linear Probe）**结编码器, en sus características utiliza ImageNet 标签训练单个线性分类器,报告 top-1 准确率──
 
-- Resnet-50 de SimCLR: ~71% (2020)
-- DINO ViT-S/16: ~77% (2021)
-- MAE ViT-L/16: ~76% (2022)
-- DINOv2 ViT-g/14: ~86% (2023)
+- SimCLR ResNet-50: alrededor del 71% ((2020 años)
+- DINO ViT-S/16: alrededor del 77%(2021 años)
+- MAE ViT-L/16: aproximadamente 76%(2022 años)
+- DINOv2 ViT-g/14: alrededor del 86%(2023 años)
 
-La sonda lineal es una medida pura de la calidad de las características; el ajuste fino generalmente agrega 2-5 puntos, pero también se mezcla en el efecto de la reentrenamiento de la cabeza.
+La investigación lineal mide la calidad de las características; las modificaciones suelen aumentar de 2 a 5 puntos porcentuales, pero también se mezclan en el efecto de la reentrenamiento y la producción.
 
 ```figure
 data-augmentation
 ```
 
-## Construye el mismo
+## 动手构建(Construirlo)
 
-### Paso 1: Pipeline de aumento de dos vistas
+### 第 1 步:双视图增强流水线(Pase 1: Dual-view amplificación de la tubería)
 
 ```python
 import torch
@@ -141,9 +141,9 @@ class TwoViewDataset(torch.utils.data.Dataset):
         return v1, v2
 ```
 
-Cada uno .__getitem__devuelve dos vistas aumentadas de la misma imagen; no se necesitan etiquetas.
+Cada vez que__getitem__Vuelve a dos imágenes de la misma imagen, no necesita etiqueta.
 
-### Paso 2: pérdida de InfoNCE
+### Sección 2: Información 损失
 
 ```python
 import torch.nn.functional as F
@@ -163,9 +163,9 @@ def info_nce(z1, z2, tau=0.1):
     return F.cross_entropy(sim, targets)
 ```
 
-L2 normaliza las incorporaciones antes de llamar. `tau=0.1`es el valor imprevista de SimCLR; más bajo hace que la pérdida sea más nítida y requiere más negativos.
+调用前对嵌入进行 L2 归一化──`tau=0.1`Es el valor de la simCLR 默认; temperatura cada vez menor, pérdida cada vez más alta, necesidad de muestras negativas cada vez más.
 
-### Paso 3: Verificación de la cordura
+### Paso 3: Control de la salud mental de la información (InfoNCE)
 
 ```python
 z1 = F.normalize(torch.randn(16, 32), dim=-1)
@@ -177,9 +177,9 @@ print(f"InfoNCE with identical pairs:  {loss_same:.3f}")
 print(f"InfoNCE with random pairs:     {loss_random:.3f}")
 ```
 
-Los pares idénticos deben dar una baja pérdida (cerca de 0 para un lote grande y temperatura fría). los pares aleatorios deben dar log(2N-1) = ~log(31) = ~3.4 con un lote de 16 pares.
+Los mismos tipos de parados se producen con menor pérdida, en grandes cantidades y bajo temperaturas, cerca de 0−16 por cada lote de muestras, y se producen en forma de parados.$\log(2N-1) \approx \log(31) \approx 3.4$¿Qué es eso?
 
-### Paso 4: Enmascaramiento al estilo MAE
+### 第 4 步:MAE 风格遮蔽 (Etaposo 4: Enmascaramiento al estilo MAE)
 
 ```python
 def random_mask_indices(num_patches, mask_ratio=0.75, seed=0):
@@ -197,11 +197,11 @@ print(f"visible: {len(visible)} / {num_patches}")
 print(f"masked:  {len(masked)} / {num_patches}")
 ```
 
-Las implementaciones reales de MAE hacen esto en lote y mantienen máscaras por muestra.
+简单、快速,给定种子后结果确定──实际 MAE 实现会批量处理,并保留独立掩码为每样本──
 
-## Usalo
+## 实际使用(Use It)
 
-DINOv2 es el estándar de producción en 2026:
+DINOv2 es el estándar de producción para 2026:
 
 ```python
 import torch
@@ -218,39 +218,39 @@ with torch.no_grad():
     embedding = outputs.last_hidden_state[:, 0]  # CLS token
 ```
 
-La incorporación de 768 dimensiones resultante es la columna vertebral de la recuperación de imágenes moderna, la correspondencia densa y las tuberías de transferencia de disparos cero.
+El diseño de 768 dimensiones de embedaje es la base de la búsqueda de imágenes moderna, la búsqueda de imágenes y la búsqueda de datos de datos.
 
-Para las incorporaciones de texto en imágenes, SigLIP o OpenCLIP es el equivalente; para la ajuste fino de estilo MAE, el `timm`Repo envían a todos los puntos de control de MAE.
+图文嵌入中的对应选择是 SigLIP o OpenCLIP;对 MAE 风格微调,`timm`仓库提供所有 MAE 检查点──
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce:
+本课产 出:
 
-- `outputs/prompt-ssl-pretraining-picker.md` una solicitud que selecciona SimCLR / MAE / DINOv2 dado el tamaño del conjunto de datos, el cálculo y la tarea descendente.
-- `outputs/skill-linear-probe-runner.md` una habilidad que escribe la evaluación de la sonda lineal para cualquier codificador congelado + conjunto de datos etiquetado.
+- `outputs/prompt-ssl-pretraining-picker.md`Según la cantidad de datos, el recurso de cálculo y las tareas de selección de las tareas de simulación de datos (SimCLR / MAE / DINOv2)
+- `outputs/skill-linear-probe-runner.md`: Habilidad para la evaluación de la investigación lineal para combinar el codificador con un conjunto de datos con etiquetas.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **(Easy)**Verifique si la pérdida de InfoNCE disminuye cuando disminuye la temperatura para los embebidos bien alineados y aumenta cuando disminuye la temperatura para los embebidos aleatorios.`tau in [0.05, 0.1, 0.2, 0.5]`contra la pérdida.
-2. **(Medium)**Implemente un amortiguador de centro al estilo DINO. Muestre que sin el centrar, el estudiante se desploma a un vector constante en unas pocas épocas.
-3. **(Hard)**Entrenar a MAE en CIFAR-100 utilizando la TinyUNet de la Lección 10 como la columna vertebral. Reporte la precisión de la sonda lineal en 10, 50 y 200 épocas. Muestre que una sonda lineal entrenada por MAE supera a una sonda lineal supervisada desde cero en el mismo subconjunto de 1.000 imágenes.
+1. **（简单）**验证: para una buena instalación, la baja temperatura hará que InfoNCE 损失降低; para una instalación rápida, la baja temperatura hará que la pérdida aumente.`tau in [0.05, 0.1, 0.2, 0.5]`La relación con la pérdida.
+2. **（中等）**实现 DINO 风格的中心缓冲区──展示没有中心化时,学生会在数轮内塌为常数向量──
+3. **（困难）**En el 10o curso de TinyUNet, en el CIFAR-100 se ha entrenado MAE.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Self-supervised | "Label-free" | A pretext task that produces useful representations from unlabelled data |
-| Pretext task | "The fake task" | The objective used during SSL (reconstruct patches, match views); discarded after pretraining |
-| Linear probe | "Frozen encoder + linear head" | Standard SSL evaluation: train only a linear classifier on top of frozen features |
-| InfoNCE | "Contrastive loss" | softmax over cosine similarities; positive pair is the target class, all others are negatives |
-| EMA teacher | "Moving-average teacher" | Teacher whose weights are an exponential moving average of the student's; used by BYOL, MoCo, DINO |
-| Mask ratio | "% of patches hidden" | Fraction of patches masked during MAE; 75% for vision, 15% for text |
-| Representation collapse | "Constant output" | SSL failure where the encoder outputs a constant vector for all inputs; prevented by centring, sharpening, or negatives |
-| DINOv2 | "Production SSL backbone" | Meta's 2023 self-supervised ViT; strongest general-purpose image features in 2026 |
+| 自监督（Self-supervised） | “无需标签” | 用代理任务从无标签数据产生有用表示 |
+| 代理任务（Pretext task） | “替代任务” | 自监督学习期间使用的目标，例如重建图像块、匹配视图，预训练后丢弃 |
+| 线性探测（Linear probe） | “冻结编码器加线性头” | 标准自监督评估，只在冻结特征上训练线性分类器 |
+| InfoNCE | “对比损失” | 对余弦相似度做 softmax，正样本对作为目标类别，其余都是负样本 |
+| 指数移动平均教师（EMA teacher） | “移动平均教师” | 教师权重是学生权重的指数移动平均，BYOL、MoCo、DINO 使用此方法 |
+| 遮蔽比例（Mask ratio） | “隐藏图像块的百分比” | MAE 中被遮蔽图像块的占比，视觉为 75%，文本为 15% |
+| 表示坍塌（Representation collapse） | “常数输出” | 编码器对所有输入输出同一常数向量的自监督失败，可用中心化、锐化或负样本防止 |
+| DINOv2 | “生产自监督主干” | Meta 2023 年的自监督 ViT，2026 年最强的通用图像特征 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [SimCLR (Chen et al., 2020)](https://arxiv.org/abs/2002.05709) Referencia de aprendizaje contrastable
-- [DINO (Caron et al., 2021)](https://arxiv.org/abs/2104.14294) docente-estudiante con impulso, centrarse, afilarse
-- [MAE (He et al., 2022)](https://arxiv.org/abs/2111.06377) Autoencoder enmascarado preentrenamiento para ViT
-- [DINOv2 (Oquab et al., 2023)](https://arxiv.org/abs/2304.07193) La escalación de las VIT auto supervisadas a las características de producción
+- [SimCLR（Chen 等，2020）](https://arxiv.org/abs/2002.05709):对比学习参考
+- [DINO（Caron 等，2021）](https://arxiv.org/abs/2104.14294)El método de los profesores estudiantiles
+- [MAE（He 等，2022）](https://arxiv.org/abs/2111.06377):ViT's掩码自编码器预训练
+- [DINOv2（Oquab 等，2023）](https://arxiv.org/abs/2304.07193):将自监督 ViT  ampliar para la producción de características utilizables

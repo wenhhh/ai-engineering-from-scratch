@@ -1,36 +1,36 @@
-# Generación de imágenes  GAN
+# 图像生成:生成对抗网络(Generación de imágenes  GANs)
 
-> Un GAN es dos redes neuronales en un juego fijo, uno empate, otro critique, se vuelven mejores juntos hasta que los dibujos engañan al crítico.
+> GAN es una red de dos neuronas de la cual se establece una regla fija. Una dibuja, una evaluación, y la segunda progresión conjunta, hasta que la imagen pueda engañar al juez.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 03 (CNNs), Phase 3 Lesson 06 (Optimizers), Phase 3 Lesson 07 (Regularization)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 03 课（卷积神经网络），阶段 3 第 06 课（优化器），阶段 3 第 07 课（正则化）
+**Time:** ~75 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Explica el juego de mínimas entre generador y discriminador y por qué el equilibrio corresponde a p_modelo = p_datos
-- Implemente un DCGAN en PyTorch y haga que genere imágenes sintéticas coherentes 32x32 en menos de 60 líneas
-- Estabilizar el entrenamiento en GAN con los tres trucos estándar: pérdida no saturante, norma espectral, TTUR (regla de actualización en dos escalas)
-- Lea curvas de entrenamiento que distinguen la convergencia saludable del colapso de modo, la oscilación y el discriminador-ganas-completamente
+- Explique el equilibrio entre generador y mediador y por qué el equilibrio entre el$p_{\text{model}} = p_{\text{data}}$
+- Utiliza no hasta 60 行 PyTorch  ejecutar DCGAN, generar estructura conectada de 32x32  imágenes sintéticas
+- Utiliza tres técnicas estándar para estabilizar GAN  entrenamiento: no y pérdida 谱归归归化和双时间尺度更新规则
+- 阅读训练曲线,区分正常收、模式崩、振荡和判辨器完全获胜
 
-## El problema
+## 问题(El problema)
 
-La clasificación enseña a una red a mapear imágenes a etiquetas. La generación invierte el problema: muestra nuevas imágenes que parecen provenir de la misma distribución. No hay salida "correcta" que pueda diferenciar; solo hay una distribución que desea imitar.
+La red de clases clasifica las imágenes como etiquetas, generando así las imágenes que se ven de la misma distribución.
 
-Las funciones de pérdida estándar (MSE, entropía cruzada) no pueden medir "¿esta muestra proviene de la distribución real?" Minimizando el error por píxel se producen promedios borrosos, no muestras realistas.
+La función de pérdida estándar, por ejemplo MSE y交叉, no puede medir si este modelo proviene de una distribución real── minimizar los errores de imagen es obtener una imagen mediana de la imagen, en lugar de un modelo real── truncar en el aprendizaje de pérdida: entrenar la segunda red para identificar falsas, con su juicio impulsar el generador──
 
-Los modelos de difusión han tomado el trono en cuanto a calidad y control, pero cada truco que hace que la difusión sea práctica  opciones de normalización, espacios latentes, pérdidas de características  fue entendido por primera vez en los GAN.
+Las redes generacionales adversarias, las GANs, Goodfellow, etc., (2014) establecieron este marco. Hasta 2018, StyleGAN ha podido generar con fotos difíciles de distinguir 1024×1024 personas. Más tarde, el modelo de difusión lideró en calidad y capacidad de control, pero permitió la difusión de diversas técnicas disponibles, como la selección de la unificación ▌potencial espacio y pérdida de características, las primeras fueron comprendidas en GAN.
 
-## El concepto
+## 概念(El concepto)
 
-### Las dos redes
+### 两个网络(Las dos redes)
 
 ```mermaid
 flowchart LR
-    Z["z ~ N(0, I)<br/>noise"] --> G["Generator<br/>transposed convs"]
-    G --> FAKE["Fake image"]
-    REAL["Real image"] --> D["Discriminator<br/>conv classifier"]
+    Z["z ~ N(0, I)<br/>噪声"] --> G["生成器<br/>转置卷积"]
+    G --> FAKE["生成图像"]
+    REAL["真实图像"] --> D["判别器<br/>卷积分类器"]
     FAKE --> D
     D --> OUT["P(real)"]
 
@@ -39,80 +39,82 @@ flowchart LR
     style OUT fill:#dcfce7,stroke:#16a34a
 ```
 
-El **generator**G toma un vector de ruido `z`y saca una imagen.**discriminator**D toma una imagen y saca un solo escalar: la probabilidad de que la imagen sea real.
+**生成器（Generator）**G 接收噪声向量 `z`Y no se ha producido imagen.**判别器（Discriminator）**D recepción de imágenes, salida de un solo indicador, indicación de imágenes por verdadera probabilidad.
 
 ### El juego
 
-G quiere que D esté equivocado, D quiere que tenga razón.
+G espero D 判断错, D espero que yo mismo tenga razón.
 
-```
-min_G max_D  E_x[log D(x)] + E_z[log(1 - D(G(z)))]
-```
-
-Leer de derecha a izquierda: D maximiza la precisión en real (`log D(real)`) y falsificados (`log (1 - D(fake))`G está minimizando la precisión de D en las falsificaciones  quiere `D(G(z))`para estar drogado.
-
-Goodfellow demostró que este mínimo tiene un equilibrio global donde `p_G = p_data`, D produce 0.5 en todas partes, y la divergencia Jensen-Shannon entre las distribuciones generales y reales es cero.
-
-### Las pérdidas no saturantes
-
-La forma anterior es numéricamente inestable.`D(G(z))`es casi cero para cada falso, así que `log(1 - D(G(z)))`tiene gradientes desapareciendo con respecto a G. La solución: la pérdida de G.
-
-```
-L_D = -E_x[log D(x)] - E_z[log(1 - D(G(z)))]
-L_G = -E_z[log D(G(z))]                          # non-saturating
+```math
+\min_G \max_D \; \mathbb{E}_x[\log D(x)] + \mathbb{E}_z[\log(1 - D(G(z)))]
 ```
 
-Ahora , ¿ cuándo ?`D(G(z))`El tren GAN moderno tiene esta variante.
+Desde derecha a izquierda:D maximizamiento a imagen real`log D(real)`) y imágenes falsas`log (1 - D(fake))`La precisión de los juicios.`D(G(z))`越高越好。
 
-### Reglas de arquitectura DCGAN
+Bienvenido, prueba que este pequeño problema tiene un equilibrio general.`p_G = p_data`,D en todas las posiciones de salida 0,5, generar distribución y distribución real de Jensen-Shannon 散度为零.
 
-Radford, Metz, Chintala (2015) destilaron años de experimentos fallidos en cinco reglas que hacen que el entrenamiento GAN sea estable:
+### Falta de capacidad de producción y pérdida de energía
 
-1. Reemplazar la agrupación con condes de paso (ambas redes).
-2. Utilice la norma de lote tanto en el generador como en el discriminador, excepto la salida de G y la entrada de D.
-3. Elimine las capas completamente conectadas en arquitecturas más profundas.
-4. G utiliza ReLU en todas las capas excepto en la salida (tanh para la salida en [-1, 1]).
-5. D utiliza LeakyReLU (negativo_inclinación=0.2) en todas las capas.
+La forma anterior está inestable en el valor numérico.`D(G(z))`Todos están cerca de zero, por lo tanto.`log(1 - D(G(z)))`El método de reparación es la pérdida de la G en reversa.
 
-Cada GAN moderno basado en conchas (StyleGAN, BigGAN, GigaGAN) todavía comienza con estas reglas y reemplaza las piezas una a la vez.
+```math
+\begin{aligned}
+L_D &= -\mathbb{E}_x[\log D(x)] - \mathbb{E}_z[\log(1 - D(G(z)))] \\
+L_G &= -\mathbb{E}_z[\log D(G(z))] \qquad \text{(non-saturating)}
+\end{aligned}
+```
 
-### Modo de falla y sus firmas
+Ahora, ahora.`D(G(z))`接近零时,G的损失很大,梯度仍有信息──现代GAN都使用这个变体训练──
+
+### 架构规则 (reglas de arquitectura de DCGAN)
+
+Radford、Metz、Chintala(2015)将多年失败实验归纳为五条稳定 GAN 训练的规则:
+
+1. Las dos redes utilizan un volumen de secuencias alternativas.
+2. Los sistemas de producción y de evaluación utilizan la clasificación de los grupos, pero excluyen la capa G y la capa D de entrada.
+3. Más profundo de la estructura de la construcción.
+4. G excepto la salida de la capa exterior utilizan ReLU;
+5. D 所有层使用 LeakyReLU(negativo_slope=0.2)。
+
+现代 Based on卷积 GAN, como StyleGAN、BigGAN、GigaGAN, todavía se basa en estas reglas para iniciar, cada uno sustituye su componente.
+
+### 失败模式及其特征(Modos de falla y sus firmas)
 
 ```mermaid
 flowchart LR
-    M1["Mode collapse<br/>G produces a narrow<br/>set of outputs"] --> S1["D loss low,<br/>G loss oscillating,<br/>sample variety drops"]
-    M2["Vanishing gradients<br/>D wins completely"] --> S2["D accuracy ~100%,<br/>G loss huge and static"]
-    M3["Oscillation<br/>G and D keep trading<br/>wins forever"] --> S3["Both losses swing<br/>wildly with no downward trend"]
+    M1["模式崩溃<br/>G 只产生<br/>少数几种输出"] --> S1["D 损失低，<br/>G 损失振荡，<br/>样本多样性下降"]
+    M2["梯度消失<br/>D 完全获胜"] --> S2["D 准确率约 100%，<br/>G 损失巨大且不变"]
+    M3["振荡<br/>G 与 D 不断<br/>交替获胜"] --> S3["两个损失都剧烈波动，<br/>没有下降趋势"]
 
     style M1 fill:#fecaca,stroke:#dc2626
     style M2 fill:#fecaca,stroke:#dc2626
     style M3 fill:#fecaca,stroke:#dc2626
 ```
 
-- **Mode collapse**G encuentra una imagen que engaña a D y produce sólo eso.
-- **Discriminator wins**Se puede ver que la etiqueta de la etiqueta es más pequeña, o se puede aplicar un suavización de etiqueta en las etiquetas reales.
-- **Oscillation**Las operaciones de las dos redes ganan sin acercarse nunca al equilibrio.
+- **模式崩溃（Mode collapse）**:G 找到一张能骗过D的图像,后只生成它──修复:加入小批次判别、谱归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归
+- **判别器获胜（Discriminator wins）**:D 过快变得太强,G 的梯度消失──修复:缩小D、降低D 学习率,或对真标使用标签平滑──
+- **振荡（Oscillation）**Dos red de rotas ganan, pero siempre no se acercan al equilibrio.
 
-### Evaluación
+### 评估(Evaluación)
 
-Los GAN no tienen verdad, ¿cómo sabes que funcionan?
+GAN  没有 real objetivo, ¿cómo saber si es efectivo?
 
-- **Sample inspection** sólo miren 64 muestras al final de cada época.
-- **FID (Fréchet Inception Distance)** distancia entre las distribuciones de los conjuntos reales y generados de las características de Inception-v3.
-- **Inception Score** mayor, más frágil; prefiere FID.
-- **Precision/Recall for generative models** mide la calidad (precisión) y la cobertura (recall) por separado.
+- **样本检查（Sample inspection）**Cada ronda termina y se ven 64 muestras, eso es lo que hay que hacer.
+- **弗雷歇 Inception 距离（Fréchet Inception Distance，FID）**La diferencia entre la realidad y la generación de muestras de ensayo de la Inception-v3
+- **Inception 分数（Inception Score）**Más vieja, más vulnerable, prioridad para usar FID.
+- **生成模型精确率/召回率（Precision/Recall for generative models）**: Se comparen las medidas de calidad y cobertura, sólo se puede ver más información de la FID.
 
-Para una pequeña prueba de datos sintéticos, basta con la inspección de muestras.
+En el experimento de datos de pequeñas formas, el ejemplar de control es suficiente.
 
 ```figure
 cv-gan-image
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: Generador
+### 第 1 步: generador
 
-Un pequeño generador DCGAN que toma ruido de 64 dimensiones y produce una imagen de 32x32.
+GAN, DCGAN) generador, recepción 64 维噪声, producir 32x32 图像──
 
 ```python
 import torch
@@ -139,11 +141,11 @@ class Generator(nn.Module):
         return self.net(z.view(z.size(0), -1, 1, 1))
 ```
 
-Cuatro convoyes transpuestas, cada una con `kernel_size=4, stride=2, padding=1`Así que duplican el tamaño espacial.
+Cuatro volúmenes de cambio, cada uno de ellos.`kernel_size=4, stride=2, padding=1`, hacer que el espacio tamaño de la máquina de hacer de la máquina de hacer de la máquina de hacer de la máquina de hacer de la máquina de hacer de la máquina de hacer de la máquina de hacer de la máquina de hacer de la máquina de hacer de la máquina de hacer de la máquina de hacer de la máquina de hacer de la máquina de hacer de la máquina de hacer de la máquina de hacer de la máquina de hacer de la máquina de hacer de la máquina de hacer de la máquina de hacer de la máquina de hacer de la máquina de hacer de la máquina de hacer de la máquina de hacer de hacer de la máquina de hacer de hacer de la máquina de hacer de hacer de la máquina de hacer de hacer de la máquina de hacer de hacer de la máquina de hacer de hacer de la máquina de hacer de hacer de la máquina de hacer de hacer de la máquina de hacer de hacer de la máquina de hacer de hacer de la máquina de hacer de hacer de la máquina de hacer de hacer de la máquina de hacer de hacer de la máquina de hacer de hacer de hacer de la máquina de hacer de hacer de [-1, 1]
 
-### Paso 2: Discriminación
+### Se trata de un sistema de control de la información.
 
-Espejo del generador.
+Espejo de la máquina de producción: LeakyReLU 带步幅卷积,最后输出标量逻辑值──
 
 ```python
 class Discriminator(nn.Module):
@@ -165,11 +167,11 @@ class Discriminator(nn.Module):
         return self.net(x).view(-1)
 ```
 
-El último conv reduce un `4x4`mapa de características a `1x1`. La salida es un solo escalar por imagen; aplicar sigmoid sólo durante el cálculo de pérdidas.
+Última vez Volúgio `4x4`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `1x1`◊ Por cada imagen se produce una imagen, sólo en el cálculo de pérdida de la aplicación sigmoid。
 
-### Paso 3: Paso de formación
+### Sección 3: Formación (Step 3)
 
-Alternativa: actualizar D una vez, luego G una vez, cada lote.
+Cada lote cambia de nuevo: primero actualiza D una vez, otra vez actualiza G una vez.
 
 ```python
 import torch.nn.functional as F
@@ -197,9 +199,9 @@ def train_step(G, D, real, z, opt_g, opt_d, device):
     return loss_d.item(), loss_g.item()
 ```
 
-`G(z).detach()`En el paso D es crítico: no queremos que los gradientes fluyan a G durante su actualización.
+D 步骤中的                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         `G(z).detach()`至关重要: actualizar D 时不希望梯度流入 G. Olvídalo es un error clásico.
 
-### Paso 4: Ciclo de entrenamiento completo en formas sintéticas
+### Paso 4: ciclo de entrenamiento completo sobre la forma sintética
 
 ```python
 from torch.utils.data import DataLoader, TensorDataset
@@ -234,9 +236,9 @@ for epoch in range(10):
     print(f"epoch {epoch}  D {ld:.3f}  G {lg:.3f}")
 ```
 
-`Adam(lr=2e-4, betas=(0.5, 0.999))`es el DCGAN por defecto  la baja beta1 mantiene el tiempo de impulso de estabilizar demasiado el juego adversario.
+`Adam(lr=2e-4, betas=(0.5, 0.999))`Es la configuración por defecto de DCGAN.
 
-### Paso 5: Muestreo
+### Se trata de un proceso de selección de muestras.
 
 ```python
 @torch.no_grad()
@@ -248,11 +250,11 @@ def sample(G, n=16, z_dim=64, device="cpu"):
     return imgs.clamp(0, 1)
 ```
 
-Siempre cambia al modo de evaluación antes de la muestreo. para DCGAN esto importa porque se utilizan estadísticas de ejecución de la norma del lote en lugar de las estadísticas del lote.
+采样前始终切换到评估模式―― para DCGAN es importante, ya que ahora se utiliza la estadística de la operación de la matriz, y no la actual estadística de la matriz―
 
-### Paso 6: Normalización espectral
+### 第 6 步:谱归一化(Pase 6: Normalización espectral)
 
-Un reemplazo de BN en el discriminador que garantiza la red es 1-Lipschitz.
+Puede sustituirse directamente el método de BN, asegurando que la red cumpla con las condiciones de 1 Lippschitz, resolver la mayoría de los problemas y ganar el fracaso demasiado completo.
 
 ```python
 from torch.nn.utils import spectral_norm
@@ -269,46 +271,46 @@ def build_sn_discriminator(img_channels=3, feat=64):
     )
 ```
 
-Cambiar`Discriminator`por`build_sn_discriminator()`La norma espectral es la mejor actualización de robustez única que puede aplicar.
+¿ Qué ?`build_sn_discriminator()` sustitución `Discriminator`后,往往不再需要TTUR. 谱归归归归化是最容易应用的单项鲁棒性改进.
 
-## Usalo
+## 实际应用(Use It)
 
-Para generación seria, utilice pesas preentrenadas o cambie a difusión.
+的生成任务应使用预训权重,或改用扩散模型── dos bases de criterios:
 
-- `torch_fidelity`computa FID / IS en su generador sin escribir código de evaluación personalizado.
-- `pytorch-gan-zoo`(legado) y `StudioGAN`el buque ha probado las implementaciones de DCGAN, WGAN-GP, SN-GAN, StyleGAN y BigGAN.
+- `torch_fidelity`Por el generador calcular FID / IS, no es necesario escribir código de evaluación.
+- `pytorch-gan-zoo`(anciana versión)`StudioGAN`提供经过测试的 DCGAN、WGAN-GP、SN-GAN、StyleGAN 和 BigGAN 实现──
 
-En 2026, los GAN siguen siendo la mejor opción para: generación de imágenes en tiempo real (latencia <10 ms), transferencia de estilo, traducción de imagen a imagen con control preciso (Pix2Pix, CycleGAN).
+En 2026 años, GAN  sigue siendo la mejor opción para la generación de imágenes en tiempo real ([[:]]:]]:]]:]]:]]:]]:]]:]]:]]:]]::]]::::]]::]]::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce:
+本课产 出:
 
-- `outputs/prompt-gan-training-triage.md` una instrucción que lee una descripción de la curva de entrenamiento y selecciona el modo de falla (colapso de modo, D-win, oscilación) más la única solución recomendada.
-- `outputs/skill-dcgan-scaffold.md` una habilidad que escribe un andamio DCGAN de `z_dim`, objetivo`image_size`, y `num_channels`, incluyendo el bucle de entrenamiento y el salvador de muestras.
+- `outputs/prompt-gan-training-triage.md`: leer el entrenamiento curva describe, seleccionar el modelo de desplome, ganar o reventar etc.
+- `outputs/skill-dcgan-scaffold.md`Según:`z_dim`、 objetivo `image_size`Y `num_channels` redactar DCGAN  proyecto estructura, que contiene la formación de ciclos y las habilidades de almacenamiento de muestras 
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **(Easy)**Entrenar el DCGAN anterior en el conjunto de datos del círculo sintético y guardar una cuadrícula de 16 muestras al final de cada época.
-2. **(Medium)**Replace la norma de lote del discriminador con la norma espectral. Entrenar ambas versiones lado a lado. ¿Cuál converge más rápido? ¿Cuál tiene menor variación entre tres semillas?
-3. **(Hard)**Implementar un DCGAN condicional: introducir la etiqueta de clase en G y D (concertar un solo calor al ruido en G, concat un canal de incorporación de clase en D). Entrenar el conjunto de datos sintético "círculos vs cuadrados" de la lección 7 y demostrar que el acondicionamiento de clase funciona mediante muestreo con etiquetas específicas.
+1. **（简单）**En el ensayo de datos de forma sintética, DCGAN, cada ronda termina con 16 muestras de red. ¿De qué ronda comienza la generación de círculos con una forma circular?
+2. **（中等）**¿Cuál es el más rápido de los tres tipos de semillas? ¿Cuál es el menor de las tres semillas?
+3. **（困难）**实现条件 DCGAN:将类别标签同时输入 G 和 D,在 G 中将独热标签与噪音拼接,在 D 中拼接类别嵌入通道―― en la 7 课时的合成圆形与正方形数据集上训练,通过指定标签采样,证明类别条件有效――
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Generator (G) | "The draws-stuff net" | Maps noise to images; trained to fool the discriminator |
-| Discriminator (D) | "The critic" | Binary classifier; trained to distinguish real from generated images |
-| Minimax | "The game" | min over G, max over D of an adversarial loss; equilibrium is p_G = p_data |
-| Non-saturating loss | "The numerically sane version" | G's loss is -log(D(G(z))) instead of log(1 - D(G(z))) to avoid vanishing gradients early in training |
-| Mode collapse | "Generator makes one thing" | G produces only a small subset of the data distribution; fix with SN, minibatch discrimination, or larger batch |
-| TTUR | "Two learning rates" | D learns faster than G, typically by a factor of 2-4; stabilises training |
-| Spectral norm | "1-Lipschitz layer" | A weight-normalisation that bounds each layer's Lipschitz constant; stops D from becoming arbitrarily steep |
-| FID | "Fréchet Inception Distance" | Distance between Inception-v3 feature distributions of real and generated sets; the standard evaluation metric |
+| 生成器（Generator，G） | “绘图网络” | 将噪声映射为图像，训练目标是骗过判别器 |
+| 判别器（Discriminator，D） | “评判者” | 二分类器，训练目标是区分真实与生成图像 |
+| 极小极大（Minimax） | “博弈” | 对对抗损失关于 G 取最小、关于 D 取最大，均衡为 $p_G = p_{\text{data}}$ |
+| 非饱和损失（Non-saturating loss） | “数值合理的版本” | G 损失为 $-\log(D(G(z)))$，而非 $\log(1 - D(G(z)))$，避免训练早期梯度消失 |
+| 模式崩溃（Mode collapse） | “生成器只造一种东西” | G 仅产生数据分布的一小部分，使用谱归一化、小批次判别或更大批次修复 |
+| 双时间尺度更新规则（TTUR） | “两种学习率” | D 学得比 G 快，通常为 2–4 倍，从而稳定训练 |
+| 谱归一化（Spectral norm） | “1-Lipschitz 层” | 为每层 Lipschitz 常数设上界的权重归一化，防止 D 变得任意陡峭 |
+| 弗雷歇 Inception 距离（FID） | “Fréchet Inception 距离” | 真实与生成样本集的 Inception-v3 特征分布距离，是标准评估指标 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Generative Adversarial Networks (Goodfellow et al., 2014)](https://arxiv.org/abs/1406.2661) el periódico que comenzó todo
-- [DCGAN (Radford, Metz, Chintala, 2015)](https://arxiv.org/abs/1511.06434) las reglas de arquitectura que hicieron que los GAN pudieran ser entrenados
-- [Spectral Normalization for GANs (Miyato et al., 2018)](https://arxiv.org/abs/1802.05957) el truco de estabilización más útil
-- [StyleGAN3 (Karras et al., 2021)](https://arxiv.org/abs/2106.12423) el SOTA GAN; se lee como un álbum de los mejores éxitos de cada truco de la última década
+- [生成对抗网络（Goodfellow 等，2014）](https://arxiv.org/abs/1406.2661)El artículo de apertura en este ámbito
+- [DCGAN（Radford、Metz、Chintala，2015）](https://arxiv.org/abs/1511.06434): hacer que GAN pueda entrenar las normas de la estructura
+- [GAN 谱归一化（Miyato 等，2018）](https://arxiv.org/abs/1802.05957): las técnicas de entrenamiento de estabilidad de un solo elemento más útiles
+- [StyleGAN3（Karras 等，2021）](https://arxiv.org/abs/2106.12423): mejor nivel GAN, lee como la última década de varias técnicas

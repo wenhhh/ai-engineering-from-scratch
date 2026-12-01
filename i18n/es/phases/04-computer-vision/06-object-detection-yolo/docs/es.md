@@ -1,42 +1,42 @@
-# Detección de objetos  YOLO desde cero
+# 目标检测: desde零实现 YOLO(Detección de objetos  YOLO desde cero)
 
-> La detección es la clasificación más regresión, ejecutada en cada posición en un mapa de características, luego limpiada con supresión no máxima.
+> 检测就是在特征图中运行分类与归归,再使用非极大值抑制清理结果──
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 03 (CNNs), Phase 4 Lesson 04 (Image Classification), Phase 4 Lesson 05 (Transfer Learning)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 03 课（卷积神经网络），阶段 4 第 04 课（图像分类），阶段 4 第 05 课（迁移学习）
+**Time:** ~75 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Explica el diseño de la cuadrícula y el anclaje que convierte la detección en un problema de predicción denso y especifique lo que significa cada número en el tensor de salida
-- Computación de la intersección entre cajas y implementación de la supresión no máxima desde cero
-- Construir una cabeza de estilo YOLO mínima en la parte superior de una columna vertebral preentrenada, incluyendo la clasificación, objetosidad y pérdidas de regresión de caja
-- Lea una fila métrica de detección (precision@0.5, recall, mAP@0.5, mAP@0.5:0.95) y elija el botón que girar a continuación
+- 解释网格与框设计如何将检测变成密集预测问题,并说出输出张量每个数值的含义
+- 计算边界框之间的交并比,并从零实现非极大值抑制
+- En el preentrenamiento de la estructura de la construcción de la menor YOLO 风格检测头, contiene la clasificación 目标存在性和边界框回归损失
+- 阅读一行检测指标(precision@0.5、recall、mAP@0.5、mAP@0.5:0.95), decide el siguiente paso para modificar qué
 
-## El problema
+## 问题(El problema)
 
-La clasificación dice "esta imagen es un perro". La detección dice "hay un perro en píxeles (112, 40, 280, 210), hay un gato en (400, 180, 560, 310), y nada más en el marco". Ese cambio estructural  que predice un número variable de cajas etiquetadas en lugar de una etiqueta por imagen  es de lo que depende todo sistema autónomo, todo producto de vigilancia, cada analizador de diseño de documentos y cada línea de visión de fábrica.
+La prueba dice que el cuadrado es un perro. La prueba dice que el cuadrado es un perro. El cuadrado es un cuadrado de un cuadrado. El cuadrado es un cuadrado de un cuadrado. El cuadrado es un cuadrado de un cuadrado. El cuadrado es un cuadrado de un cuadrado. El cuadrado es un cuadrado de un cuadrado. El cuadrado es un cuadrado de un cuadrado.
 
-La detección es también donde cada cambio de ingeniería en la visión aparece de una vez. Se quieren cajas que son precisas (cabeza de regresión), se quiere la clase correcta para cada caja (cabeza de clasificación), se quiere que el modelo sabe cuando no hay nada para detectar (puntuación de objetividad), y se quiere exactamente una predicción por objeto real (suppresión no máxima). Si se pierde cualquiera de estos, la tubería o bien se pierde objetos, informa cajas alucinadas, o predice el mismo objeto quince veces en posiciones ligeramente diferentes.
+检测也让视觉中的各种工程取舍同时出现──你需要准确的边界框(回归头)、每个框的正确类别(分类头)、模型知道何时没有目标可检测(目标存在性分数),以及每个真实目标恰好一个预测(非极大值抑制)──缺少任意一项,流水线都会漏检测目标、报告虚构边界框,或在略有不同的位置对同一目标预测十五次──
 
-YOLO (You Only Look Once, Redmon et al. 2016) fue el diseño que hizo todo esto en tiempo real haciéndolo con un solo paso hacia adelante de una red de conexión, y las mismas decisiones estructurales siguen siendo la columna vertebral de los detectores modernos (YOLOv8, YOLOv9, YOLO-NAS, RT-DETR).
+YOLO(You Only Look Once, Redmon 等,2016) a través de una primera tendencia de la red de roll积传播 completar todas las operaciones, haciendo posible el funcionamiento real tiempo.
 
-## El concepto
+## 概念(El concepto)
 
-### Detección como predicción densa
+### 将检测视为密集预测(Detección como predicción densa)
 
-Un clasificador emite números C por imagen. Un detector de estilo YOLO emite.`(S x S x (5 + C))`números por imagen, donde S es el tamaño de la cuadrícula espacial.
+C 个数值. YOLO 风格检测器 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输出 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输     输    输 输          输  输             输  输 输                                                                             `(S x S x (5 + C))`个数值, entre ellos S es espacio 网格大小──
 
 ```mermaid
 flowchart LR
-    IMG["Input 416x416 RGB"] --> BB["Backbone<br/>(ResNet, DarkNet, ...)"]
-    BB --> FM["Feature map<br/>(C_feat, 13, 13)"]
-    FM --> HEAD["Detection head<br/>(1x1 convs)"]
-    HEAD --> OUT["Output tensor<br/>(13, 13, B * (5 + C))"]
-    OUT --> DEC["Decode<br/>(grid + sigmoid + exp)"]
-    DEC --> NMS["Non-max suppression"]
-    NMS --> RESULT["Final boxes"]
+    IMG["输入 416x416 RGB"] --> BB["骨干网络<br/>(ResNet, DarkNet, ...)"]
+    BB --> FM["特征图<br/>(C_feat, 13, 13)"]
+    FM --> HEAD["检测头<br/>（1x1 卷积）"]
+    HEAD --> OUT["输出张量<br/>(13, 13, B * (5 + C))"]
+    OUT --> DEC["解码<br/>（网格 + sigmoid + exp）"]
+    DEC --> NMS["非极大值抑制"]
+    NMS --> RESULT["最终边界框"]
 
     style IMG fill:#dbeafe,stroke:#2563eb
     style HEAD fill:#fef3c7,stroke:#d97706
@@ -44,106 +44,110 @@ flowchart LR
     style RESULT fill:#dcfce7,stroke:#16a34a
 ```
 
-Cada uno de los `S * S`las células de la cuadrícula predicen `B`Cajas. Para cada caja:
+`S * S`个网格单元中, cada uno de ellos`B`个框──对于每个框:
 
-- 4 números describen la geometría: `tx, ty, tw, th`¿ Qué ?
-- 1 es el puntaje de objetividad: "¿hay un objeto centrado en esta célula?"
-- Los números C son probabilidades de clase.
+- 4 个数值 describir几何信息:`tx, ty, tw, th`¿Qué es eso?
+- 1 个数值是目标存在分数: ¿Hay algún centro de objetivo dentro de esta unidad?
+- C 个数值是类概率──
 
-Total por célula: `B * (5 + C)`. para VOC con `S=13, B=2, C=20`, eso es 50 números por célula.
+Cada unidad de la comunidad`B * (5 + C)`个数值──VOC 设置 `S=13, B=2, C=20`时, cada unidad tiene un valor de 50 个数量.
 
-### ¿Por qué las redes y los anclajes
+### ¿Por qué usar la red y el cuadro?
 
-La regresión simple predijo .`(x, y, w, h)`Para cada objeto como una coordenada absoluta. Eso es difícil para una red conve, porque traducir la imagen no debe traducir todas las predicciones por la misma cantidad  cada objeto está anclado espacialmente. La cuadrícula responde a esto asignando cada cuadro de verdad de base a la celda de la cuadrícula en la que cae su centro; sólo esa celda es responsable de ese objeto.
+Normal regreso para cada objetivo , ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡`(x, y, w, h)` Esta es una dificultad para la red de volúmenes, ya que la imagen plana no debe permitir que todas las predicciones se muevan a la misma distancia, cada objetivo en el espacio tiene su propia posición fija.
 
-Los anclajes abordan un segundo problema. Un conv 3x3 no puede regresar fácilmente una caja de 500 píxeles de ancho de una célula de campo receptivo de 16 píxeles.`B`El modelo aprende a elegir el anclaje correcto y empujarlo en lugar de regredir desde la nada.
-
-```
-Anchor box priors (example for 416x416 input):
-
-  small:   (30,  60)
-  medium:  (75,  170)
-  large:   (200, 380)
-
-At each grid cell, every anchor emits (tx, ty, tw, th, obj, c_1, ..., c_C).
-```
-
-Los detectores modernos a menudo usan FPN con diferentes conjuntos de anclajes por resolución  pequeños anclajes en mapas de alta resolución superficiales, grandes anclajes en mapas de baja resolución profunda.
-
-### Las predicciones de decodificación
-
-El crudo`tx, ty, tw, th`no son coordenadas de caja; son objetivos de regresión que deben transformarse antes de la traza:
+框(Anchor) resolver el segundo problema──3x3 卷积很难感受野为16 像素的特征单元中直接归归归一个500 像素宽的框──因此, nosotros lo definimos previamente para cada unidad `B`种先验框形,即框,预测相对各框的小偏移──模型学习选对框并微调它,而不是凭空回归──
 
 ```
-centre x  = (sigmoid(tx) + cell_x) * stride
-centre y  = (sigmoid(ty) + cell_y) * stride
-width     = anchor_w * exp(tw)
-height    = anchor_h * exp(th)
+锚框先验（416x416 输入示例）：
+
+  小型：   (30,  60)
+  中型：   (75,  170)
+  大型：   (200, 380)
+
+在每个网格单元中，每个锚框输出 (tx, ty, tw, th, obj, c_1, ..., c_C)。
 ```
 
-`sigmoid`mantiene los desplazamientos del centro dentro de la celda. `exp`permite la escala de ancho libremente desde el anclaje sin un giro de señal. `stride`Este paso de decodificación es el mismo en todas las versiones de YOLO desde v2.
+现代检测器常使用特征金字塔网络(Feature Pyramid Network,FPN), por tipo de resolución con diferentes框集合:浅层高分辨率图上放小框,深层低分辨率图上放大框──思想相同,只是尺寸更多──
 
-### El mismo
+### 解码预测(Predicciones de decodificación)
 
-Metrica de similitud universal de detección entre dos cajas:
+Originario`tx, ty, tw, th`No es un bordero de bordes, sino que regresa a la meta, el dibujo antes necesita cambiar:
 
+```math
+\begin{aligned}
+\text{centre } x &= (\sigma(t_x) + \text{cell}_x) \cdot \text{stride} \\
+\text{centre } y &= (\sigma(t_y) + \text{cell}_y) \cdot \text{stride} \\
+\text{width} &= \text{anchor}_w \cdot \exp(t_w) \\
+\text{height} &= \text{anchor}_h \cdot \exp(t_h)
+\end{aligned}
 ```
-IoU(A, B) = area(A intersect B) / area(A union B)
+
+`sigmoid`La movilidad del centro se limitará a la unidad interna;`exp`让宽度可以相对框自由缩放, sin cambiar el símbolo;`stride`Se aclarará el red de la red en la imagen. Desde v2, cada versión de YOLO tiene los mismos pasos de decodificación.
+
+### 交并比(Intersección sobre la Unión,IoU)
+
+检测中衡量两边框相似度的通用指标:
+
+```math
+\mathrm{IoU}(A, B) = \frac{\mathop{\mathrm{area}}(A \cap B)}{\mathop{\mathrm{area}}(A \cup B)}
 ```
 
-IoU = 1 significa idéntico; IoU = 0 significa que no hay superposición. IoU entre la predicción y la caja de verdad fundamental es lo que decide si una predicción cuenta como una verdadera positiva (típicamente IoU >= 0,5).
+$\mathrm{IoU} = 1$Se muestra completamente igual,$\mathrm{IoU} = 0$Indicar no sobreposición. En el caso de la realidad, la UO decide si la realidad es un caso real.$\mathrm{IoU} \ge 0.5$◊ IoU entre dos cuadros de predicción 则用于非极大值抑制 (Non-Maximum Suppression,NMS)去重──
 
-### Represión no máxima
+### No muy grande de la supresión
 
-Una red de conexión entrenada en anclas adyacentes a menudo predice cajas superpuestas para el mismo objeto. NMS mantiene la predicción de mayor confianza y elimina cualquier otra predicción con IoU por encima de un umbral.
+En el cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro cuadro de cuadro de cuadro de cuadro cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento cuento
 
 ```
 NMS(boxes, scores, iou_threshold):
-    sort boxes by score descending
+    按分数降序排列 boxes
     keep = []
-    while boxes not empty:
-        pick the top-scoring box, add to keep
-        remove every box with IoU > iou_threshold to the picked box
+    当 boxes 非空时：
+        选出最高分框，加入 keep
+        删除与所选框的 IoU > iou_threshold 的所有框
     return keep
 ```
 
-El límite típico: 0,45 para la detección de objetos.`soft-NMS`¿ Qué ?`DIoU-NMS`, o aprender la supresión directamente (RT-DETR) pero el propósito estructural es el mismo.
+目标检测中的典型值为0.45──较新检测器用 `soft-NMS`¿Qué es esto?`DIoU-NMS`替换标准 NMS,或直接学习抑制过程 (RT-DETR), pero el propósito estructural es el mismo.
 
-### La pérdida
+### 损失(La pérdida)
 
-La pérdida de YOLO es tres pérdidas añadidas con pesas:
+YOLO  pérdida es tres clases de pérdida de la adición de derechos y:
 
+```math
+\begin{aligned}
+L = {} & \lambda_{\text{coord}} \cdot L_{\text{box}}(\text{pred}, \text{target}, \text{where obj}=1) \\
++ {} & \lambda_{\text{obj}} \cdot L_{\text{obj}}(\text{pred}, 1, \text{where obj}=1) \\
++ {} & \lambda_{\text{noobj}} \cdot L_{\text{obj}}(\text{pred}, 0, \text{where obj}=0) \\
++ {} & \lambda_{\text{cls}} \cdot L_{\text{cls}}(\text{pred}, \text{target}, \text{where obj}=1)
+\end{aligned}
 ```
-L = lambda_coord * L_box(pred, target, where obj=1)
-  + lambda_obj   * L_obj(pred, 1,     where obj=1)
-  + lambda_noobj * L_obj(pred, 0,     where obj=0)
-  + lambda_cls   * L_cls(pred, target, where obj=1)
-```
 
-Las células sin objetos contribuyen sólo a la pérdida de objetos (enseñar al modelo a permanecer en silencio). `lambda_noobj`Es generalmente pequeño (~0,5) porque la gran mayoría de las células están vacías y de otra manera dominarían la pérdida total.
+ sólo contiene unidad de contribución objetivo  Frontera de regreso y de pérdida de clases                                                                                                                                                                                                                                                   `lambda_noobj`Normalmente es menor, alrededor de 0,5, porque la mayoría de las unidades están en vacío, de lo contrario, se conducirá a la pérdida total.
 
-Las variantes modernas intercambian la pérdida de caja MSE por CIoU / DIoU (que optimizan directamente la UIO), utilizan la pérdida focal para el desequilibrio de clase y equilibran la objetividad con la pérdida focal de calidad.
+现代变体用完全交并比比 (Complete IoU, CIoU) o distancia交并比 (Distance IoU, DIoU) sustitución media de la forma de error (Median Square Error, MSE) de la caja de pérdida, directamente optimización IoU; con foco de pérdida (Focal Loss) de tratamiento (Class:Balance), con la calidad de foco de pérdida de equilibrio (Quote Focus Loss) de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la cubo de la cubo de la cubo de la cubo de la cubo de la cubo de la cubo de la cubo de la cubo de la cubo de la cubo de la cubo de la cubo de la cubo de la cubo de la cubo de la cubo de la cubo de la cubo de la cubo de la cubo de la cubo de la cubo de la cubo de la
 
-### Metricas de detección
+### 检测指标(Metricas de detección)
 
-La precisión no se transfiere a la detección.
+准确率 no puede ser utilizado directamente para la detección, los siguientes cuatro indicadores pueden:
 
-- **Precision@IoU=0.5** de las predicciones contadas como positivas, cuántas son realmente correctas.
-- **Recall@IoU=0.5**¿Cuántos de los objetos reales encontramos?
-- **AP@0.5** área de curva de recopilación de precisión en el umbral de UIO 0,5; un número por clase.
-- **mAP@0.5:0.95** promedio de AP sobre los umbrales de UO 0,5, 0,55, ..., 0,95.
+- **IoU=0.5 时的精确率（Precision@IoU=0.5）**En el caso de las previsiones, hay muchas cosas reales.
+- **IoU=0.5 时的召回率（Recall@IoU=0.5）**En el verdadero objetivo encontré lo que quería.
+- **AP@0.5**:IU value de 0.5 时精确率召回率曲线下面积, por clase de un valor numérico―
+- **mAP@0.5:0.95**En IoU valor 0.5、0.55、...、0.95  上对 AP 求平均──这是 COCO índice, más estricto, también más con información──
 
-Reporte los cuatro. Un detector que es fuerte en mAP@0.5 pero débil en mAP@0.5:0.95 está localizando aproximadamente pero no con fuerza; fija con una mejor pérdida de regresión de caja. Un detector con alta precisión y bajo recuerdo es demasiado conservador; baja el umbral de confianza o aumenta el peso de objetividad.
+Cuatro cosas deben reportarse: mAP@0.5 很强、mAP@0.5:0.95 很弱, indicó que el inspector sólo puede ubicarse de manera aproximada, el marco de frontera no es suficiente para sujetarlo; se puede usar un marco mejor para regresar a la pérdida de reparación.
 
 ```figure
 object-detection-nms
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: IU
+### 第 1 步:交并比(Pase 1: IoU)
 
-El caballo de trabajo de toda la lección.`(x1, y1, x2, y2)`el formato.
+La base de este curso es el cálculo.`(x1, y1, x2, y2)`格式的边界框数组──
 
 ```python
 import numpy as np
@@ -167,9 +171,9 @@ def box_iou(boxes_a, boxes_b):
     return inter / np.clip(union, 1e-8, None)
 ```
 
-Retorna un `(N_a, N_b)`Matrix de IoU en par. Utilice contra una sola caja de verdad de base haciendo que una de las matrices forme`(1, 4)`¿ Qué ?
+返回形状为                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        `(N_a, N_b)`Para comparar con un solo cuadro real, se establecerá un número de dos.`(1, 4)`¿Qué es eso?
 
-### Paso 2: Supresión no máxima
+### Sección 2: Represión de no máximo)
 
 ```python
 def nms(boxes, scores, iou_threshold=0.45):
@@ -186,11 +190,11 @@ def nms(boxes, scores, iou_threshold=0.45):
     return np.array(keep, dtype=np.int64)
 ```
 
-Determinista,`O(N log N)`de la especie, y coincide con el comportamiento de `torchvision.ops.nms`en entradas idénticas.
+ Resultados definidos, ordenados `O(N log N)`complejidad, y se ajustan a la misma entrada `torchvision.ops.nms`De comportamiento.
 
-### Paso 3: codificación y decodificación de cajas
+### Paso 3: Código y decodificación de caja)
 
-Convertir entre las coordenadas de píxeles y el `(tx, ty, tw, th)`objetivos que la red realmente regresa.
+En la imagen de la red de la realidad regreso `(tx, ty, tw, th)`目標之间转换──
 
 ```python
 def encode(box_xyxy, cell_x, cell_y, stride, anchor_wh):
@@ -199,8 +203,10 @@ def encode(box_xyxy, cell_x, cell_y, stride, anchor_wh):
     cy = 0.5 * (y1 + y2)
     w = x2 - x1
     h = y2 - y1
-    tx = cx / stride - cell_x
-    ty = cy / stride - cell_y
+    off_x = np.clip(cx / stride - cell_x, 1e-6, 1 - 1e-6)
+    off_y = np.clip(cy / stride - cell_y, 1e-6, 1 - 1e-6)
+    tx = np.log(off_x / (1 - off_x))
+    ty = np.log(off_y / (1 - off_y))
     tw = np.log(w / anchor_wh[0] + 1e-8)
     th = np.log(h / anchor_wh[1] + 1e-8)
     return np.array([tx, ty, tw, th])
@@ -219,11 +225,11 @@ def sigmoid(x):
     return 1.0 / (1.0 + np.exp(-x))
 ```
 
-Prueba: codificar una caja y luego decodificar  debe volver a algo muy cerca del original (hasta que la sigmoide inversa no sea perfectamente invertible cuando `tx`no está en el rango possigmoide).
+测试: para el centro estrictamente se encuentra en el marco interno del unidad primero codificar y descifrar, debe poder volver a salir del marco original (solo hay un error de punto)`encode`La tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia de la tendencia a la tendencia a la tendencia a la tendencia a la tendencia a la tendencia a la tendencia a la tendencia a la tendencia a la tendencia a la tendencia a la tendencia a la tendencia a la tendencia a la tendencia a la tendencia a la tendencia a la tendencia a la tendencia a la tendencia a la tendencia a la tendencia a la tendencia a la tendencia a la tendencia a la tendencia a la tendencia a la tendencia a la tendencia a a a a a a a a a a a a a la tendencia a a a a la tendencia a a a a a a a a a a a a a a a a a la tendencia a a a a a a a a a a a.`decode`En el centro`sigmoid`La diferencia de cambio de la línea de trabajo es muy alta.`1e-6`个单元──下文 `assign_targets` almacenamiento de la misma lógica, por lo tanto, la inspección en `decode`期望的空间中训练──
 
-### Paso 4: Una cabeza de YOLO mínima
+### 第 4 步: mínimo YOLO 检测头(Pase 4: Una cabeza mínima de YOLO)
 
-Una conformación 1x1 en un mapa de características, remodelación a `(B, S, S, num_anchors, 5 + C)`¿ Qué ?
+Para el rasgo de ejecutar un 1x1 卷积, volver a plasmar`(B, S, S, num_anchors, 5 + C)`¿Qué es eso?
 
 ```python
 import torch
@@ -244,11 +250,11 @@ class YOLOHead(nn.Module):
         return y
 ```
 
-Forma de salida: `(N, H, W, num_anchors, 5 + C)`La última dimensión es válida .`[tx, ty, tw, th, obj, cls_0, ..., cls_{C-1}]`¿ Qué ?
+输出形状:`(N, H, W, num_anchors, 5 + C)`❖ Última conservación `[tx, ty, tw, th, obj, cls_0, ..., cls_{C-1}]`¿Qué es eso?
 
-### Paso 5: Asenamiento de la verdad fundamental
+### 第 5 步: distribuir verdadero objetivo
 
-Para cada caja de verdad fundamental, decide cuál.`(cell, anchor)`es responsable.
+Para cada verdadera caja decide por cuál.`(cell, anchor)` Responsable
 
 ```python
 def assign_targets(boxes_xyxy, classes, anchors, stride, grid_size, num_classes):
@@ -269,8 +275,10 @@ def assign_targets(boxes_xyxy, classes, anchors, stride, grid_size, num_classes)
         best = int(np.argmax(ious))
         aw, ah = anchors[best]
 
-        target[gy, gx, best, 0] = cx / stride - gx
-        target[gy, gx, best, 1] = cy / stride - gy
+        off_x = np.clip(cx / stride - gx, 1e-6, 1 - 1e-6)
+        off_y = np.clip(cy / stride - gy, 1e-6, 1 - 1e-6)
+        target[gy, gx, best, 0] = np.log(off_x / (1 - off_x))
+        target[gy, gx, best, 1] = np.log(off_y / (1 - off_y))
         target[gy, gx, best, 2] = np.log(bw / aw + 1e-8)
         target[gy, gx, best, 3] = np.log(bh / ah + 1e-8)
         target[gy, gx, best, 4] = 1.0
@@ -279,9 +287,9 @@ def assign_targets(boxes_xyxy, classes, anchors, stride, grid_size, num_classes)
     return target, has_obj
 ```
 
-La selección de anclaje es "mejor forma IoU con la verdad de la tierra"  un proxy barato que coincide con la asignación YOLOv2/v3. v5 y posteriores utilizan estrategias más sofisticadas (ajuste alineado con tareas, k dinámico) que refinan la misma idea.
+框选择采用与真实框形 IoU 最佳的规则, es un poco más caro, es compatible con el modo de distribución de YOLOv2/v3──v5 及后续版本用任务对齐匹配、动态 k等更复杂策略完善相同思想──
 
-### Paso 6: Las tres pérdidas
+### Seis pasos: tres pérdidas
 
 ```python
 def yolo_loss(pred, target, has_obj, lambda_coord=5.0, lambda_obj=1.0, lambda_noobj=0.5, lambda_cls=1.0):
@@ -315,11 +323,11 @@ def yolo_loss(pred, target, has_obj, lambda_coord=5.0, lambda_obj=1.0, lambda_no
                    "obj_neg": loss_obj_neg.item(), "cls": loss_cls.item()}
 ```
 
-Cinco hiperparámetros que cada tutorial de YOLO codifica o borra.`lambda_coord=5, lambda_noobj=0.5`refleja el papel original YOLOv1 y sigue funcionando como un defecto razonable.
+Cada programa de YOLO se codifica o se escanea con la fuerza de los cuatro.`lambda_coord=5, lambda_noobj=0.5`Para la respuesta original de YOLOv1, hasta el momento sigue siendo un valor de referencia razonable.
 
-### Paso 7: Pipeline de interferencia
+### Sección 7: Introducción de la línea de flujo de agua
 
-Decodificar la salida de cabeza en bruto, aplicar sigmoid/exp, umbral de objetividad y NMS.
+解码检测头原始输出,应用 sigmoid/exp,按目标存在性值选,再执行 NMS──
 
 ```python
 def postprocess(pred_tensor, anchors, stride, img_size, conf_threshold=0.25, iou_threshold=0.45):
@@ -353,11 +361,11 @@ def postprocess(pred_tensor, anchors, stride, img_size, conf_threshold=0.25, iou
     return boxes[keep], scores[keep], classes[keep]
 ```
 
-Ese es el camino de evaluación completo: cabeza -> decodificación -> umbral -> NMS.
+Éste es el camino completo de evaluación:检测头 -> 解码 -> 值选 -> NMS。
 
-## Usalo
+## 实际应用(Use It)
 
-`torchvision.models.detection`El modelo de carga de un modelo pre-entrenado requiere tres líneas.
+`torchvision.models.detection`提供概念结构相同的生产检测器, carga pre-entrenamiento modelo sólo necesita tres ramas.
 
 ```python
 import torch
@@ -373,37 +381,37 @@ print(f"scores: {predictions[0]['scores'].shape}")
 print(f"labels: {predictions[0]['labels'].shape}")
 ```
 
-Para las tuberías de inferencia en tiempo real,`ultralytics`(YOLOv8/v9) es la norma: `from ultralytics import YOLO; model = YOLO('yolov8n.pt'); model(img)`. El modelo maneja el decodificación y el NMS internamente y devuelve lo mismo `boxes / scores / labels`triple que construiste arriba.
+实时推理流水线 usualmente se utiliza `ultralytics`(YOLOv8/v9):`from ultralytics import YOLO; model = YOLO('yolov8n.pt'); model(img)` El modelo interno está comprendido en el código y NMS, regresando al mismo que el que se construye en el modelo.`boxes / scores / labels`Tres grupos.
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce:
+本课产 出:
 
-- `outputs/prompt-detection-metric-reader.md` un aviso que gira un `precision, recall, AP, mAP@0.5:0.95`en un diagnóstico de una línea y el siguiente experimento más útil.
-- `outputs/skill-anchor-designer.md` una habilidad que, dada una serie de datos de cajas de verdad fundamental, ejecuta k-medios en `(w, h)`y devuelve conjuntos de anclajes por nivel FPN más las estadísticas de cobertura que necesita para elegir el número correcto de anclajes.
+- `outputs/prompt-detection-metric-reader.md`:将一行 `precision, recall, AP, mAP@0.5:0.95`Indicativo de la prueba y de la prueba más útil siguiente.
+- `outputs/skill-anchor-designer.md`: Give Definit Real Box Dataset, en el`(w, h)`Sobre la aplicación de k 均值聚类, regresar a cada FPN 层的框集合及选择合适框数所需覆盖率统计的技能──
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **(Easy)**Implementación `box_iou`y correr contra .`torchvision.ops.box_iou`Verifique si la diferencia absoluta máxima es inferior.`1e-6`¿ Qué ?
-2. **(Medium)**Puerto `yolo_loss`a una versión que utiliza `CIoU`En un conjunto de datos sintéticos de 100 imágenes, muestra que la CIoU converge a un mAP@0.5:0.95 final mejor que la MSE en el mismo número de épocas.
-3. **(Hard)**Implemente inferencia a múltiples escalas: alimenta la misma imagen a tres resoluciones a través del modelo, une las predicciones de la caja y ejecuta un solo NMS al final. Mide la inferencia a escala única en un conjunto prolongado.
+1. **（简单）**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `box_iou`, en 1.000 para el marco de fronteras de la`torchvision.ops.box_iou`Comparar, prueba máxima absoluta diferencia menor que `1e-6`¿Qué es eso?
+2. **（中等）**¿ Qué ?`yolo_loss`改为使用 `CIoU`En el conjunto de datos de 100 imágenes, demostrando la misma formación en la siguiente ronda, CIoU 收后的 mAP@0.5:0.95 优于MSE。
+3. **（困难）**实现推理多尺度: realizar la misma imagen en tres modelos de entrada de resolución, juntar y predicir, y finalmente ejecutar una vez NMS.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Anchor | "Box prior" | A pre-defined box shape at each grid cell from which the network predicts deltas instead of absolute coordinates |
-| IoU | "Overlap" | Intersection-over-union of two boxes; the universal similarity measure in detection |
-| NMS | "Deduplicate" | Greedy algorithm that keeps highest-score predictions and removes overlapping ones above a threshold |
-| Objectness | "Is there something here" | Per-anchor, per-cell scalar predicting whether an object is centred in that cell |
-| Grid stride | "Downsample factor" | Pixels per grid cell; a 416-px input with a 13-grid head has stride 32 |
-| mAP | "Mean average precision" | Average of the area under the precision-recall curve, averaged over classes and (for COCO) IoU thresholds |
-| AP@0.5 | "PASCAL VOC AP" | Average precision with IoU threshold 0.5; the lenient version of the metric |
-| mAP@0.5:0.95 | "COCO AP" | Average over IoU thresholds 0.5..0.95 step 0.05; the strict version and current community standard |
+| 锚框（Anchor） | “边界框先验” | 每个网格单元上的预定义框形状，网络预测相对它的偏移而非绝对坐标 |
+| 交并比（Intersection-over-Union，IoU） | “重叠度” | 两个框的交集面积除以并集面积，是检测中的通用相似度指标 |
+| 非极大值抑制（Non-Maximum Suppression，NMS） | “去重” | 保留最高分预测，移除与其重叠超过阈值的预测的贪心算法 |
+| 目标存在性（Objectness） | “这里有东西吗” | 每个锚框、每个单元的标量，预测是否有目标中心位于该单元内 |
+| 网格步幅（Grid stride） | “下采样倍数” | 每个网格单元对应的像素数；416 像素输入配 13 格检测头，步幅为 32 |
+| 平均精度均值（Mean Average Precision，mAP） | “平均精度的平均值” | 对精确率召回率曲线下面积按类别求平均，COCO 还按 IoU 阈值平均 |
+| AP@0.5 | “PASCAL VOC AP” | IoU 阈值为 0.5 的平均精度，是较宽松的版本 |
+| mAP@0.5:0.95 | “COCO AP” | 对 0.5..0.95、步长 0.05 的 IoU 阈值求平均，是严格版本和当前社区标准 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [YOLOv1: You Only Look Once (Redmon et al., 2016)](https://arxiv.org/abs/1506.02640) el papel de fundación; cada YOLO desde entonces es un refinamiento de esta estructura
-- [YOLOv3 (Redmon & Farhadi, 2018)](https://arxiv.org/abs/1804.02767) el papel que introdujo cabezas de estilo FPN a múltiples escalas; todavía el diagrama más claro
-- [Ultralytics YOLOv8 docs](https://docs.ultralytics.com) la referencia de producción actual; cubre los formatos de los conjuntos de datos, los complementos, las recetas de formación
-- [The Illustrated Guide to Object Detection (Jonathan Hui)](https://jonathan-hui.medium.com/object-detection-series-24d03a12f904) mejor recorrido en inglés simple por el zoológico de detectores completos; invaluable para entender cómo se relacionan DETR, RetinaNet, FCOS y YOLO
+- [YOLOv1：只看一次（Redmon 等，2016）](https://arxiv.org/abs/1506.02640)En el futuro, cada uno de los proyectos de desarrollo de la estructura se ha mejorado.
+- [YOLOv3（Redmon 与 Farhadi，2018）](https://arxiv.org/abs/1804.02767): introducción de la FPN de múltiples dimensiones 风格检测头的论文,图解仍最清晰
+- [Ultralytics YOLOv8 文档](https://docs.ultralytics.com): actual producción referencia, cobertura de datos conjunto formato, aumento y formación de la formación
+- [目标检测图解指南（Jonathan Hui）](https://jonathan-hui.medium.com/object-detection-series-24d03a12f904)En el contexto de la investigación, el estudio de la tecnología de detección de datos (RETINET) y la investigación de la tecnología de detección de datos (YOLO) se ha desarrollado en el campo de la detección de datos (RETINET).

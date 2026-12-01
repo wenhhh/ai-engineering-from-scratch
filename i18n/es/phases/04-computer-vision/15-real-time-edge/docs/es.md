@@ -1,38 +1,38 @@
-# Visión en tiempo real  Despliegue de borde
+# 实时视觉:边缘部署 实时视觉  Edge Deployment)
 
-> La inferencia de borde es la disciplina de conseguir que un modelo de 90 fps ejecute a 30 fps en un dispositivo con 2 GB de RAM.
+> Researching how to make accuracy rate 90% en un modelo que se ejecuta en 30 segundos por segundo en dispositivos de sólo 2 GB de memoria interna.
 
 **Type:** Learn + Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 04 (Image Classification), Phase 10 Lesson 11 (Quantization)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 04 课（图像分类），阶段 10 第 11 课（量化）
+**Time:** 约 75 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Medir la latencia de inferencia, la memoria máxima y el rendimiento para cualquier modelo PyTorch, y leer las FLOPs / params / compensación de latencia
-- Cuantizar un modelo de visión a INT8 utilizando la cuantificación posterior a la formación de PyTorch y verificar la pérdida de precisión < 1%
-- Exportar a ONNX y compilar con ONNX Runtime o TensorRT; nombrar las tres fallas de exportación más comunes y sus correcciones
-- Explicar cuándo elegir MobileNetV3, EfficientNet-Lite, ConvNeXt-Tiny o MobileViT para una restricción de borde
+- medir cualquier PyTorch  modelo de la hipótesis de la demora ∞ peak value memoria y la capacidad de desglose, y entender el peso de la carga de los puntos ∞ parametros y la demora
+- Utiliza PyTorch  entrenamiento después de la medición del modelo visual se medición a INT8, y la medición de la tasa de precisión de pérdida < 1%
+- 导出为 ONNX, utilizar ONNX Runtime o TensorRT 编译;列举三类最常见的导出失败及修复方法
+- 解释在何种边缘约束下选择 MobileNetV3、EfficientNet-Lite、ConvNeXt-Tiny o MobileViT
 
-## El problema
+## 问题(El problema)
 
-Un modelo de visión de entrenamiento es un monstruo de punto flotante. 100M parámetros, 10 GFLOPs por pase hacia adelante, 2 GB de VRAM. Ninguno de esos se ajusta a un teléfono, una unidad de infoentretenimiento de un automóvil, una cámara industrial o un dron.
+El modelo de visión durante el entrenamiento es un gran número de puntos de cálculo: 100M parámetros, por primera vez en la transmisión 10 GFLOPs, 2 GB de almacenamiento.
 
-Tres botones hacen la mayor parte del trabajo: la elección del modelo (una arquitectura más pequeña con la misma receta), la cuantificación (INT8 en lugar de FP32) y el tiempo de ejecución de inferencia (ONNX Runtime, TensorRT, Core ML, TFLite).
+Tres proyectos de ajuste asumen la mayor parte del trabajo: modelo seleccion, es decir, el mismo programa de entrenamiento con una estructura más pequeña; cuantía, es decir, con INT8  sustitución de FP32; sugerir la ejecución, incluido ONNX Runtime、TensorRT、Core ML、TFLite;; los seleccionar, decidir el resultado es la demostración en la estación de trabajo, o puede ser entregado en un módulo de 30 USD de cámara.
 
-Esta lección establece primero la disciplina de medición (no se puede optimizar lo que no se puede medir), luego se camina los tres botones.
+En esta clase, primero se establece la norma de medición, ya que no se puede medir, no se puede optimizar, y luego se introducen estos tres regímenes.
 
-## El concepto
+## 概念(El concepto)
 
-### Los tres presupuestos
+### 三项预算 (Los tres presupuestos)
 
 ```mermaid
 flowchart LR
-    M["Model"] --> LAT["Latency<br/>ms per image"]
-    M --> MEM["Memory<br/>peak MB"]
-    M --> PWR["Power<br/>mJ per inference"]
+    M["模型"] --> LAT["延迟<br/>每张图像的毫秒数"]
+    M --> MEM["内存<br/>峰值 MB"]
+    M --> PWR["能耗<br/>每次推理的毫焦耳数"]
 
-    LAT --> SHIP["Ship / no-ship<br/>decision"]
+    LAT --> SHIP["交付 / 不交付<br/>决策"]
     MEM --> SHIP
     PWR --> SHIP
 
@@ -41,74 +41,74 @@ flowchart LR
     style PWR fill:#dbeafe,stroke:#2563eb
 ```
 
-- **Latency**El promedio de sólo p50 esconde el comportamiento de cola que es importante para los sistemas en tiempo real.
-- **Peak memory**El objetivo de la OOM es el máximo que el dispositivo pueda ver, no el promedio de estado estacionario.
-- **Power / energy**En el caso de los dispositivos de alta velocidad, el tiempo de utilización de la CPU/GPU es de aproximadamente un millón de juegos por inferencia en un dispositivo alimentado por batería.
+- **延迟（Latency）**El informe p50 (p50 ̊p95 ̊p99¬) sólo se basa en el hecho de que el sistema de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de
+- **峰值内存（Peak memory）**El valor máximo, y no el valor medio estable, que aparece en el funcionamiento de los dispositivos.
+- **功率与能耗（Power / energy）**El tiempo de uso de los equipos de la batería como indicador de aproximación
 
-Una tabla de (modelo, latencia, memoria, precisión) es de la que se toma una decisión de borde.
+La decisión de la implementación de bordes se basa en el modelo, la demora, la memoria, la tasa de precisión, la comparación entre los elementos.
 
-### Disciplina de medición
+### 测量规范(Disciplina de medición)
 
-Tres reglas que debe seguir cada perfil de borde:
+Cada análisis de rendimiento de la margen debe seguir tres reglas:
 
-1. **Warm up**El modelo con 5-10 pasos adicionales de maniobra antes de medir.
-2. **Synchronise**Cargas de trabajo de GPU con `torch.cuda.synchronize()`Sin esto se mide el despacho del núcleo, no la ejecución del núcleo.
-3. **Fix input sizes**La latencia en 224x224 no es la latencia en 512x512.
+1. 测量前, con 5-10 veces de entrada y transmisión**预热（Warm up）**模型──冷缓存与即时编译(Just-in-Time Compilation,JIT) conducirá a la representación inicial de los números.
+2. En el tiempo de la historia de los bloques`torch.cuda.synchronize()` **同步（Synchronise）**GPU 工作负载──否则测到 es la distribución de energía, y no la ejecución de energía.
+3. ¿Qué es eso ?**输入尺寸固定（Fix input sizes）**Por la resolución de producción: 224x224 de la demora no es igual a 512x512 de la demora:
 
-### FLOPs como un agente
+### Utilize浮点运算量作近似指标(FLOPs como un proxy)
 
-FLOPs (operaciones de puntos flotantes por inferencia) es un proxy barato, independiente del dispositivo para la latencia. Útil para la comparación de arquitectura, engañoso como un reloj de pared absoluto. Un modelo con un 10% más de FLOPs puede ser 2 veces más rápido en la práctica porque utiliza opciones amigables con hardware (convistas profundas compilar bien, grandes convistas 7x7 no).
+浮点运算量 (浮点运算量, FLOPs) es un indicador de operación de floating point de cada raciocinio, que es bajo en costo y no tiene relación con el dispositivo.
 
-Regla: utilizar FLOPs para la búsqueda de arquitectura, utilizar latencia en el dispositivo para las decisiones de implementación.
+Originario: Arquitectura búsqueda utilizando FLOPs, deposición de decisiones utilizando dispositivos
 
-### Cuantificación en un párrafo
+### 一段话理解量化 (Cuantificación en un párrafo)
 
-Replace los pesos y las activaciones de FP32 con INT8. El tamaño del modelo disminuye 4x, el ancho de banda de memoria disminuye 4x, la computación disminuye 2-4x en el hardware que tiene núcleos INT8 (todo SoC móvil moderno, cada GPU NVIDIA con Tensor Cores).
+La capacidad de carga y activación se reemplazan por 8 puntos de carga. La capacidad de carga y activación se reducen en 4 veces, la demanda de memoria se reduce en 4 veces, la tasa de pérdida de precisión en las tareas visuales se reduce en 2 a 4 veces, incluidos los sistemas modernos de movilidad en chips, SoC y NVIDIA con tensión.
 
-Tipo de las plantas:
+类型:
 
-- **Dynamic** Peso cuántico a INT8, activaciones calculadas en FP.
-- **Static (post-training)** Peso cuántico + rango de activación de calibración en un conjunto de calibración pequeño.
-- **Quantisation-aware training (QAT)** simulación de la cuantificación durante el entrenamiento para que el modelo aprenda a su alrededor.
+- **动态量化（Dynamic）**: el peso de la carga se calcula en INT8, activar el uso de flote.
+- **静态量化，训练后（Static, post-training）**El peso de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación en la formación de la formación en la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación en la formación en la formación en la formación de la formación en la formación de la formación en la formación de la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en la formación en
+- **量化感知训练（Quantisation-Aware Training，QAT）**La tasa de precisión es la mejor, pero necesita tener datos de etiquetado.
 
-Para la visión, la cuantificación estática post-entrenamiento proporciona el 95% de los beneficios con el 5% del esfuerzo.
+ Con el 5% de la cantidad de trabajo obtenida en el ejercicio, la evaluación de la situación post-entrenamiento obtiene un beneficio del 95%.
 
-### Alcaza y destilación
+### 剪枝与蒸(Pruning y destilación)
 
-- **Pruning** eliminar pesos no importantes (basados en magnitud) o canales (estructurados). Funciona bien en modelos sobreparametrizados; menos útil en arquitecturas ya compactas.
-- **Distillation** entrenar a un estudiante pequeño para imitar las logitas de un maestro grande. A menudo recupera la mayor parte de la precisión perdida mediante la reducción del modelo.
+- **剪枝（Pruning）**El movimiento de un eje de construcción es un proceso de construcción de un eje de construcción que se adapta a un modelo de construcción ya estrecho.
+- **蒸馏（Distillation）**Los logitos (Logits) ⋅ normalmente pueden recuperar la mayor parte de la precisión de la pérdida del modelo reducido, es el método estándar de producción del modelo marginal ⋅
 
-### Los tiempos de ejecución de la inferencia
+### 推理运行时(Los tiempos de ejecución de la inferencia)
 
-- **PyTorch eager** lento, no para el despliegue.
-- **TorchScript** legado.`torch.compile`y la exportación de ONNX.
-- **ONNX Runtime**CPU, CUDA, CoreML, TensorRT, OpenVINO todos tienen proveedores ONNX.
-- **TensorRT** Compilador de NVIDIA. Mejor latencia en las GPUs de NVIDIA (estación de trabajo y Jetson).
-- **Core ML** Tiempo de ejecución de Apple para iOS/macOS. Necesidades `.mlmodel`o `.mlpackage`¿ Qué ?
-- **TFLite** El tiempo de ejecución de Google para Android/ARM. Necesidades `.tflite`¿ Qué ?
-- **OpenVINO** Tiempo de ejecución de Intel para CPU/VPU. Necesidades `.xml`¿ Qué es eso ?`.bin`¿ Qué ?
+- **PyTorch 即时执行（Eager）**:慢,不适合部署, sólo para el desarrollo.
+- **TorchScript**El viejo programa, ya se ha aprobado`torch.compile`Con ONNX 导出取代──
+- **ONNX Runtime**En el caso de los sistemas operativos, el sistema operativo tiene un sistema operativo de control de datos (CPU, CUDA, CoreML, TensorRT, OpenVINO) que puede ser utilizado para ejecutar el programa.
+- **TensorRT**NVIDIA 编译器, en NVIDIA GPU, incluyendo工作站与 Jetson 上延迟最佳──可与 ONNX Runtime 集成,也可独立使用──
+- **Core ML**:Apple iOS / macOS 运行时,需要 `.mlmodel`O `.mlpackage`¿Qué es eso?
+- **TFLite**Google Android / ARM 运行时,需要 `.tflite`¿Qué es eso?
+- **OpenVINO**Intel 面向 CPU / 视觉处理单元(Vision Processing Unit,VPU) de la operación, necesita `.xml`¿ Qué es eso ?`.bin`¿Qué es eso?
 
-En la práctica: exportar PyTorch -> ONNX -> elegir el tiempo de ejecución para el objetivo.
+实际路径:从 PyTorch 导出 -> ONNX -> 为目标选择运行时。ONNX 是通用交换语言。
 
-### Selector de arquitectura de borde
+### 边缘架构选择(Picker de arquitectura de borde)
 
-| Budget | Model | Why |
+| 预算 | 模型 | 原因 |
 |--------|-------|-----|
-| < 3M params | MobileNetV3-Small | Compiles everywhere, good baseline |
-| 3-10M | EfficientNet-Lite-B0 | Best accuracy per param on TFLite |
-| 10-20M | ConvNeXt-Tiny | Best accuracy-per-param, CPU-friendly |
-| 20-30M | MobileViT-S or EfficientViT | Transformer with ImageNet accuracy |
-| 30-80M | Swin-V2-Tiny | If stack supports window attention |
+| < 3M 参数 | MobileNetV3-Small | 可编译到各类平台，是良好基线 |
+| 3-10M | EfficientNet-Lite-B0 | TFLite 上单位参数准确率最高 |
+| 10-20M | ConvNeXt-Tiny | 单位参数准确率最高，CPU 友好 |
+| 20-30M | MobileViT-S 或 EfficientViT | 具有 ImageNet 准确率表现的 Transformer |
+| 30-80M | Swin-V2-Tiny | 技术栈支持窗口注意力时使用 |
 
-Cuantice todos estos a INT8 a menos que tenga una razón específica para no hacerlo.
+A menos que haya razones claras, la totalidad se calificará como INT8
 
 ```figure
 cnn-param-count
 ```
 
-## Construye el mismo
+## 动手构建(Construirlo)
 
-### Paso 1: Medir correctamente la latencia
+### 第 1 步:正确测量延迟(Pase 1: Medir la latencia correctamente)
 
 ```python
 import time
@@ -140,9 +140,9 @@ def measure_latency(model, input_shape, device="cpu", warmup=10, iters=50):
     }
 ```
 
-Calentar, sincronizar, usar `time.perf_counter()`- Informar porcentiles, no sólo mediocres.
+预热、同步,并使用 `time.perf_counter()`                                                                                                                                                                                                                                                              
 
-### Paso 2: Parámetro y recuento de FLOP
+### Paso 2: Parámetro y FLOP contados)
 
 ```python
 def parameter_count(model):
@@ -175,9 +175,9 @@ def flops_estimate(model, input_shape):
     return total
 ```
 
-Para proyectos reales `fvcore.nn.FlopCountAnalysis`o `ptflops`; manejan cada tipo de módulo correctamente.
+实际项目使用  proyectos reales`fvcore.nn.FlopCountAnalysis`O `ptflops`, pueden procesar correctamente todo tipo de módulos.
 
-### Paso 3: Cuantificación estática después del entrenamiento
+### Paso 3: Cuantización estática post-entrenamiento)
 
 ```python
 def quantise_ptq(model, calibration_loader, backend="x86"):
@@ -192,9 +192,9 @@ def quantise_ptq(model, calibration_loader, backend="x86"):
     return model
 ```
 
-Tres pasos: configurar, preparar (insertar observadores), calibrar con datos reales, convertir (fusión + cuantización).`Conv -> BN -> ReLU`- ¿ Qué ?`ConvBnReLU`), que `torch.ao.quantization.fuse_modules`- ¿Qué?
+Tres pasos: configuración, preparación, inserción en el observador, con datos reales, preparación, transformación, integración y cuantificación,`Conv -> BN -> ReLU`- ¿ Qué ?`ConvBnReLU`, por`torch.ao.quantization.fuse_modules`处理──
 
-### Paso 4: Exportación a ONNX
+### Sección 4: Exportación a ONNX
 
 ```python
 def export_onnx(model, sample_input, path="model.onnx"):
@@ -211,9 +211,9 @@ def export_onnx(model, sample_input, path="model.onnx"):
     return path
 ```
 
-`opset_version=17`es el default seguro en 2026. `dynamic_axes`permite ejecutar el modelo ONNX con tamaño de lote arbitrario.
+`opset_version=17`Es el valor garantizado para el año 2026:`dynamic_axes`允许以任意批量大小运行 ONNX 模型──
 
-### Paso 5: Indicar y comparar los regímenes
+### Paso 5: Comparar y comparar regímenes de referencia)
 
 ```python
 import torch.nn as nn
@@ -228,47 +228,47 @@ def compare_regimes():
           f"p50={lat_fp32['p50_ms']:.2f}ms  p95={lat_fp32['p95_ms']:.2f}ms")
 ```
 
-Ejecutar la misma función para `resnet50`¿ Qué ?`efficientnet_v2_s`, y `convnext_tiny`y tienes la tabla de comparación que necesitas para una decisión de despliegue.
+¿ Qué ?`resnet50`¿Qué es esto?`efficientnet_v2_s`¿Qué es esto?`convnext_tiny`运行相同函数,即可获得部署决策所需的比率表──
 
-## Usalo
+## 实际使用(Use It)
 
-Las pilas de producción convergen en una de las tres vías:
+La producción de tecnología se puede resumir en tres formas:
 
-- **Web / serverless**PyTorch -> ONNX -> ONNX Runtime (proveedor de CPU o CUDA).
-- **NVIDIA edge (Jetson, GPU server)**PiTorch -> ONNX -> TensorRT. Mejor latencia, mayor esfuerzo de ingeniería.
-- **Mobile**PyTorch -> ONNX -> Core ML (iOS) o TFLite (Android). Cuantice antes de exportar.
+- **网页 / 无服务器（Web / serverless）**:PyTorch -> ONNX -> ONNX Runtime, utilizar CPU o CUDA  ejecutar un programa.
+- **NVIDIA 边缘端（Jetson、GPU 服务器）**En el caso de las máquinas de la industria de la energía, el sistema de energía de la energía de la energía de la energía de la energía de la energía de la energía de la energía de la energía de la energía de la energía de la energía de la energía de la energía de la energía de la energía de la energía de la energía de la energía de la energía de la energía de la energía de la energía de la energía de la energía.
+- **移动端（Mobile）**El programa de trabajo de la empresa es un proyecto de investigación de la Universidad de California, San Diego.
 
-Para la medición, `torch-tb-profiler`¿ Qué ?`nvprof`- ¿ Qué ?`nsys`, y los instrumentos en macOS dan rupturas capas por capas. `benchmark_app`(OpenVINO) y `trtexec`(TensorRT) dar números independientes de CLI.
+测量时,`torch-tb-profiler`¿Qué es esto?`nvprof`- ¿ Qué ?`nsys`Y macOS Instruments  proporcionar cada uno de los niveles de detalles`benchmark_app`(OpenVINO)`trtexec`(TensorRT) proporcionar resultados de medición de orden independiente.
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce:
+本课产 出:
 
-- `outputs/prompt-edge-deployment-planner.md` un prompt que selecciona la columna vertebral, la estrategia de cuantificación y el tiempo de ejecución dado el dispositivo objetivo y la latencia SLA.
-- `outputs/skill-latency-profiler.md` una habilidad que escribe un guión completo de benchmarking de latencia con calentamiento, sincronización, percentiles y seguimiento de memoria.
+- `outputs/prompt-edge-deployment-planner.md`Según el acuerdo de nivel de servicio (SLA), seleccionar la estrategia de cuantificación y la sugerencia de la ejecución.
+- `outputs/skill-latency-profiler.md`: redacción de la capacidad de un guión de guión completo, que incluye el pre-热、同步、百分位数和内存跟踪──
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **(Easy)**Medir la latencia p50 para `resnet18`¿ Qué ?`mobilenet_v3_small`¿ Qué ?`efficientnet_v2_s`, y `convnext_tiny`En el punto 224x224 en la CPU, informe la tabla y identifique cuál arquitectura tiene la mejor precisión por ms.
-2. **(Medium)**Aplicar la cuantificación estática después del entrenamiento a `mobilenet_v3_small`. Informar pérdida de latencia e exactitud FP32 vs INT8 en un subconjunto de CIFAR-10 o similar.
-3. **(Hard)**Exportación `convnext_tiny`En ONNX, hazlo pasar.`onnxruntime`con el `CPUExecutionProvider`, y comparar la latencia con la línea de base de PyTorch ansioso. Identificar la primera capa donde ONNX Runtime es más rápido y explicar por qué.
+1. **（简单）**En la CPU en la medida de 224x224 `resnet18`¿Qué es esto?`mobilenet_v3_small`¿Qué es esto?`efficientnet_v2_s`¿Qué es esto?`convnext_tiny`El informe presenta un índice de precisión de cada mil segundo en el que se encuentre la mejor estructura.
+2. **（中等）**¿ Qué ?`mobilenet_v3_small` aplicación de la formación posterior a la estadística de la cuantificación.  Informe FP32 con INT8                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   
+3. **（困难）**¿ Qué ?`convnext_tiny`导出为 ONNX,使用 `onnxruntime`Con`CPUExecutionProvider`运行, comparar su tardanza con PyTorch 即时执行基线──找出 ONNX Runtime 首次更快的层,并解释原因──
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Latency | "How fast" | Time from input to output; p50/p95/p99 percentiles, not mean |
-| FLOPs | "Model size" | Floating-point ops per forward pass; rough proxy for compute cost |
-| INT8 quantisation | "8-bit" | Replace FP32 weights/activations with 8-bit integers; ~4x smaller, 2-4x faster |
-| PTQ | "Post-training quantisation" | Quantise a trained model without retraining; easy, usually enough |
-| QAT | "Quantisation-aware training" | Simulate quantisation during training; best accuracy, requires labelled data |
-| ONNX | "The neutral format" | Model exchange format supported by every mainstream inference runtime |
-| TensorRT | "NVIDIA compiler" | Compiles ONNX into an optimised engine for NVIDIA GPUs |
-| Distillation | "Teacher -> student" | Train a small model to mimic a big model's logits; recovers most lost accuracy |
+| 延迟（Latency） | “有多快” | 从输入到输出的时间，用 p50/p95/p99 百分位数而非均值表示 |
+| 浮点运算量（FLOPs） | “模型大小” | 每次前向传播的浮点操作数，粗略反映计算成本 |
+| INT8 量化（INT8 quantisation） | “8 位” | 用 8 位整数替换 FP32 权重与激活，约缩小 4 倍、加速 2-4 倍 |
+| 训练后量化（Post-Training Quantisation，PTQ） | “训练完再量化” | 不重新训练，直接量化已训练模型，简单且通常足够 |
+| 量化感知训练（Quantisation-Aware Training，QAT） | “训练时考虑量化” | 训练时模拟量化，准确率最佳，需要有标签数据 |
+| 开放神经网络交换格式（Open Neural Network Exchange，ONNX） | “中立格式” | 所有主流推理运行时支持的模型交换格式 |
+| TensorRT | “NVIDIA 编译器” | 将 ONNX 编译为针对 NVIDIA GPU 优化的引擎 |
+| 蒸馏（Distillation） | “教师 -> 学生” | 训练小模型模仿大模型的未归一化得分，恢复大部分损失的准确率 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [EfficientNet (Tan & Le, 2019)](https://arxiv.org/abs/1905.11946) escalación compuesta para arquitecturas eficientes
-- [MobileNetV3 (Howard et al., 2019)](https://arxiv.org/abs/1905.02244) Arquitectura móvil con h-swish y squeeze-excite
-- [A Practical Guide to TensorRT Optimization (NVIDIA)](https://developer.nvidia.com/blog/accelerating-model-inference-with-tensorrt-tips-and-best-practices-for-pytorch-users/) Cómo obtener los números de rendimiento en el papel
-- [ONNX Runtime docs](https://onnxruntime.ai/docs/) Cuantificación, optimización de gráficos, selección de proveedores
+- [EfficientNet（Tan 与 Le，2019）](https://arxiv.org/abs/1905.11946):高效架构的复合缩放 (escalación de compuestos)
+- [MobileNetV3（Howard 等，2019）](https://arxiv.org/abs/1905.02244)La aplicación de la estructura de prioridad móvil de h-swish y de expresión de la excitación
+- [NVIDIA：使用 Torch-TensorRT 将 PyTorch 推理最高加速 6 倍（Accelerating Inference Up to 6x Faster in PyTorch with Torch-TensorRT）](https://developer.nvidia.com/blog/accelerating-inference-up-to-6x-faster-in-pytorch-with-torch-tensorrt/)  Cómo alcanzar la capacidad de producción de los informes de los trabajos en el transcurso de la ejecución real.
+- [ONNX Runtime 文档](https://onnxruntime.ai/docs/): cuantificación, optimización, ejecución, selección de procedimientos

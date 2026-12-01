@@ -1,42 +1,42 @@
-# Modelos y vídeos de todo el mundo
+# Mundo modelo y difusión de video)
 
-> Un modelo de video que predice los próximos segundos de una escena es un simulador de mundo, condiciona esa predicción sobre acciones y tienes un motor de juego aprendido.
+> 能预测场景未来几秒的视频模型,就是世界模拟器──再动作为预测条件,就得到一个学习出来的游戏引擎──
 
 **Type:** Learn + Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 10 (Diffusion), Phase 4 Lesson 12 (Video Understanding), Phase 4 Lesson 23 (DiT + Rectified Flow)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 10 课（扩散）、阶段 4 第 12 课（视频理解）、阶段 4 第 23 课（DiT 与整流流）
+**Time:** 约 75 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Explica la diferencia entre un modelo de generación de video puro (Sora 2) y un modelo de mundo con condiciones de acción (Genie 3, DreamerV3)
-- Describa un video DiT: parches espacio-temporales, codificación de posición en 3D, atención conjunta en tokens (T, H, W)
-- Trazar cómo un modelo mundial se conecta a la robótica: VLM planea → el modelo de video simula → la dinámica inversa emite acciones
-- Elija entre Sora 2, Genie 3, Runway GWM-1 Worlds, Wan-Video y HunyuanVideo para un caso de uso determinado (vídeo creativo, sim interactivo, síntesis de conducción autónoma)
+- 解释纯视频生成模型(Sora 2) con el cambio de condiciones del mundo modelo(Genie 3、DreamerV3)
+- 描述视频扩散 Transformer(Diffusion Transformer,DiT):时空图像块、三维位置编码、跨 (T, H, W) 词元的联合注意力
+- 理世界模型如何接入机器人:视觉语言模型(Vision-Language Model,VLM)规划 → 视频模型模拟 → 逆动力学输出动作
+- 针对创意视频、交互仿真、自动驾驶合成等用例, seleccionar Sora 2、Genie 3、Runway GWM-1 Worlds、Wan-Video o HunyuanVideo
 
-## El problema
+## 问题(El problema)
 
-La generación de video y el modelado mundial convergieron en 2026. Un modelo que puede generar un minuto coherente de video ha aprendido, en cierto sentido, cómo se mueve el mundo: permanencia de objetos, gravedad, causalidad, estilo. Si condicionas esa predicción sobre acciones (caminar a la izquierda, abrir la puerta), el modelo de video se convierte en un simulador que se puede aprender que puede reemplazar un motor de juego, un simulador de conducción, o un entorno robótico.
+视频生成与世界建模在2026年走向融合―― un modelo de vídeo que puede generar un minuto de continuidad, en cierto sentido ya ha aprendido cómo se mueve el mundo, incluyendo la existencia de objetos, la gravedad, las relaciones causativas y el estilo―― si hace que el movimiento ([[Vía hacia la izquierda]], la puerta abierta) se convierta en una condición de previsión, el modelo de vídeo se convierte en un simulador de aprendizaje, capaz de sustituir el motor de juego, el simulador de conducción o el ambiente de los robots―.
 
-Las apuestas son concretas. Genie 3 genera entornos jugables a partir de una sola imagen. La pista GWM-1 Worlds sintetiza infinitas escenas explorables. Sora 2 produce videos de minutos de duración con audio sincronizado y física modelada. NVIDIA Cosmos-Drive, Wayve Gaia-2 y Tesla DrivingWorld generan un video de conducción realista para datos de entrenamiento de vehículos autónomos. El paradigma del modelo mundial está tomando silenciosamente el sim-to-real para la robótica.
+实际影响已经显现了――Genie 3 从单张图像生成可玩的环境;Runway GWM-1 Worlds 合成无限可探索场景;Sora 2 生成带同步音频和物理建模一分钟视频。NVIDIA Cosmos-Drive、Wayve Gaia-2 和 Tesla DrivingWorld 生成真实驾驶视频,作为自动驾驶训练数据──世界模型范式正逐渐接收机器人的仿真迁移(Sim-to-real) ⋅
 
-Esta lección es la lección de "la imagen general" para la Fase 4. Conecta la generación de imágenes, la comprensión de video y el razonamiento agente con el patrón arquitectónico hacia el que se está moviendo la investigación dominante.
+Este curso es un curso de visión integral de la fase 4, que se relacionará con la generación de imágenes, la comprensión de vídeos y la reflexión de los cuerpos inteligentes en el modelo de arquitectura que se está desarrollando en la investigación principal.
 
-## El concepto
+## 核心概念 (El concepto)
 
-### Tres familias de modelos mundiales
+### Tres familias de modelos mundiales)
 
 ```mermaid
 flowchart LR
-    subgraph GEN["Pure video generation"]
-        G1["Text / image prompt"] --> G2["Video DiT"] --> G3["Video frames"]
+    subgraph GEN["纯视频生成"]
+        G1["文本 / 图像提示"] --> G2["视频 DiT"] --> G3["视频帧"]
     end
-    subgraph ACTION["Action-conditioned world model"]
-        A1["Past frames + action"] --> A2["Latent-action video DiT"] --> A3["Next frames"]
+    subgraph ACTION["动作条件世界模型"]
+        A1["过去帧 + 动作"] --> A2["潜动作视频 DiT"] --> A3["后续帧"]
         A3 --> A1
     end
-    subgraph RL["World models for RL (DreamerV3)"]
-        R1["State + action"] --> R2["Latent transition model"] --> R3["Next latent + reward"]
+    subgraph RL["用于 RL 的世界模型（DreamerV3）"]
+        R1["状态 + 动作"] --> R2["潜空间转移模型"] --> R3["下一潜变量 + 奖励"]
         R3 --> R1
     end
 
@@ -45,87 +45,87 @@ flowchart LR
     style RL fill:#dcfce7,stroke:#16a34a
 ```
 
-- **Sora 2**Es la generación de video condicionada a las instrucciones. No hay interfaz de acción. No se puede "dirigir" en medio de la implementación.
-- **Genie 3**¿ Qué ?**GWM-1 Worlds**¿ Qué ?**Mirage / Magica**En el video observado, se pueden invertir acciones latentes, luego condicionar las predicciones de los fotogramas futuros sobre las acciones.
-- **DreamerV3**y la familia clásica de modelos mundiales RL predicen en un espacio latente con acondicionamiento de acción explícito, entrenados en una señal de recompensa.
+- **Sora 2**Es un modelo de generación de video puro, sin interfaz de movimiento, no puede manejarlo en el proceso de desarrollo.
+- **Genie 3**¿Qué es esto?**GWM-1 Worlds**¿Qué es esto?**Mirage / Magica**Es decir, el tiempo de la acción es el tiempo de la acción.
+- **DreamerV3**Con el uso de la técnica de aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, pero el aprendizaje de refuerzo de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, el aprendizaje de refuerzo, y el desarrollo de la mejor, el mejor de la mejor de la mejor de la capacidad de la RL.
 
-### Arquitectura de vídeo
+### 视频 DiT 架构(Video DiT arquitectura)
 
 ```
-Video latent:          (C, T, H, W)
-Patchify (spatial):    grid of P_h x P_w patches per frame
-Patchify (temporal):   group P_t frames into a temporal patch
-Resulting tokens:      (T / P_t) * (H / P_h) * (W / P_w) tokens
+视频潜变量：          (C, T, H, W)
+空间分块：            每帧划分为 P_h x P_w 图像块网格
+时间分块：            将 P_t 帧组合成一个时间块
+最终词元：            (T / P_t) * (H / P_h) * (W / P_w) 个词元
 ```
 
-La codificación posicional es 3D: una incorporación rotativa o aprendida por (t, h, w) coordenadas.
+位置编码是三维的:为每一个 (t, h, w) 坐标使用旋转嵌入或学习嵌入──注意力可采用:
 
-- **Full joint** todos los tokens atender a todos los tokens. O ((N ^ 2) con N tokens. Prohibido para videos largos.
-- **Divided** atención temporal alterna (la misma posición espacial, a lo largo del tiempo: `(H*W) * T^2`) y la atención espacial (el mismo paso de tiempo, a través del espacio: `T * (H*W)^2`Se utiliza por TimeSformer y la mayoría de los videos.
-- **Window** ventanas locales en (t, h, w). Usado por Video Swin.
+- **全联合注意力（Full Joint Attention）**: todos los términos$N$个词元的复杂性为 $O(N^2)$,长视频 difícil de soportar
+- **分离注意力（Divided Attention）**En el mismo espacio, el tiempo pasa por el mismo espacio.`(H*W) * T^2`) con el espacio de atención:`T * (H*W)^2`(■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+- **窗口注意力（Window Attention）**En el (t, h, w) 局部窗口内计算,Video Swin 使用此方式──
 
-Cada modelo de difusión de vídeo 2026 utiliza uno de estos tres patrones más el acondicionamiento AdaLN (lección 23) y el flujo rectificado.
+2026 año cada modelo de difusión de vídeo adopta uno de los tres modelos mencionados, reincorporando la adaptación de la capa de regeneración (Adaptive Layer Normalization, AdaLN) condiciones de reglamentación (第 23 课) con el flujo completo (Relicted Flow) ⋅
 
-### Condicionamiento de las acciones: modelos de acción latente
+### 以动作为条件:潜动作模型 (Condicionamiento de las acciones: modelos de acción latente)
 
-El genio aprende una**latent action**El decodificador del modelo luego condiciona la acción latente inferida  no en teclas de teclado explícitas. En la inferencia, un usuario puede especificar una acción latente (o muestra una de una anterior nueva) y el modelo genera el siguiente marco consistente con esa acción.
+Genius 通过判别式预测连续两之间的动作,为每学习一个**潜动作（Latent Action）** El modelo descifrador luego deduce el potencial como condición, y no como un claves de la tecla.
 
-Sora omite la interfaz de acción por completo. Su decodificador predice los próximos tokens del espacio-tiempo de los tokens del espacio-tiempo pasado.
+Sora 完全跳过动作接口──解码器 de pasado 时空词元预测后续 时空词元,提示决定起始条件, no hay control extra en el proceso de generación──
 
-### Plausibilidad física
+### 物理合理性 (Plausibilidad física)
 
-El lanzamiento de Sora 2 para 2026 se anuncia explícitamente **physical plausibility**El modelo mejora visiblemente en objetos caídos, personajes chocando y fallos en el propósito (un salto perdido) frente a Sora 1.
+Sora 2 en 2026 año de publicación**物理合理性（Physical Plausibility）**, incluido el peso, el equilibrio, la existencia y la relación de los objetos, la razón y la consecuencia. Los equipos han medido la eficacia de la evaluación de la razón artificial; en comparación con Sora 1, el rendimiento de los objetos que se caen, los accidentes de los papeles y los fracasos intencionados (por ejemplo, saltos sin éxito) ha mejorado de forma notable.
 
-La plausibilidad sigue siendo el modo de fracaso dominante. Los videos 2024-2025 de personas comiendo espaguetis o bebiendo de copas revelaron la falta de representación de objetos persistente del modelo. Los modelos 2026 (Sora 2, Runway Gen-5, HunyuanVideo) reducen pero no eliminan estos.
+La razón es todavía el principal punto de falla. En el año 2024 se han reducido estos problemas, pero no se han eliminado.
 
-### Modelos mundiales de conducción autónoma
+### Autónico modelo de conducción mundial)
 
-Los modelos de conducción de mundo generan escenas de carretera realistas condicionadas a trayectorias, cajas de límite o mapas de navegación.
+驾驶世界模型以轨迹、边界框或导航地图为条件生成逼真道路场景, usos incluyen:
 
-- **Cosmos-Drive-Dreams**(NVIDIA)  genera minutos de vídeo de conducción para el entrenamiento RL.
-- **Gaia-2**(Wayve)  Síntesis de escenarios condicionada por trayectoria para la evaluación de políticas.
-- **DrivingWorld**Simula el clima, la hora del día y las condiciones del tráfico.
-- **Vista**(ByteDance)  Síntesis de escena de conducción reactiva.
+- **Cosmos-Drive-Dreams**(NVIDIA): Producción de video, para el entrenamiento RL
+- **Gaia-2**(Wayve): En el contexto de la trayectoria, se utiliza para evaluar la estrategia.
+- **DrivingWorld**(Tesla): "Mejorar el clima, el tiempo y el tráfico".
+- **Vista**(ByteDance): Cambio de conducción de la escena de conducción.
 
-Reemplazan la costosa recopilación de datos del mundo real para casos de esquina  paseos peatonales por las calles de noche, intersecciones heladas, tipos de vehículos inusuales  que de otro modo requerirían millones de kilómetros de conducción.
+Los vehículos de la zona de la ciudad de Nueva York, que se encuentran en la zona de la capital, han sustituido a los costosos recopilaciones de escenarios de la zona real, como los pasajeros nocturnos que se desplazan por el camino, las puertas de hielo, y los tipos de vehículos que se encuentran en la zona, que podrían necesitar millones de libras para conducir.
 
-### Estaca de robótica: VLM + modelo de vídeo + dinámica inversa
+### 机器人技术:VLM、视频模型与逆动力学(Robotics stack: VLM + modelo de vídeo + dinámica inversa)
 
-El nuevo ciclo de robótica de tres componentes:
+Está en formación tres componentes:
 
-1. **VLM**analiza el objetivo ("recabar la copa roja"), planea una secuencia de acción de alto nivel.
-2. **Video generation model**simula cómo se vería ejecutando cada acción  predice observaciones N marcos hacia adelante.
-3. **Inverse dynamics model**extrae los comandos motores concretos que producirían esas observaciones.
+1. **VLM**解析目标, por ejemplo, 拿起红色杯,规划高层动作序列──
+2. **视频生成模型（Video Generation Model）**模拟执行各动作后的画面,预测未来 N  的观测──
+3. **逆动力学模型（Inverse Dynamics Model）**提取能产生这些观测的具体电机指令──
 
-Esto reemplaza la formación de la recompensa y el RL pesado en muestras. El modelo mundial hace la imaginación; la dinámica inversa cierra el bucle en la activación.
+Esto sustituye a la forma de recompensa (Reward Shaping) con el consumo de un gran número de muestras de RL. El modelo mundial responsable de imaginar, la inversionismo responsable de ejecutar, es un ejemplo de ello.
 
-### Evaluación
+### 评估(Evaluación)
 
-- **Visual quality** FVD (Distancia de vídeo de Frechet), estudios de usuarios.
-- **Prompt alignment** CLIPScore por marco, evaluación al estilo VQA.
-- **Physical plausibility** calificación manual en una suite de benchmarks (el benchmark interno de Sora 2, VBench).
-- **Controllability**(para modelos interactivos del mundo)  acción → consistencia de observación; ¿puedes volver a un estado anterior?
+- **视觉质量（Visual Quality）**El usuario de la aplicación puede utilizar el dispositivo de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la ley.
+- **提示对齐（Prompt Alignment）**• CLIPScore, VQA, VQA y VQA
+- **物理合理性（Physical Plausibility）**En el caso de los equipos de base, el equipo de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de
+- **可控性（Controllability）**En el caso de los Estados Unidos, el sistema de control de la información sobre el mundo es el sistema de control de la información.
 
-### Paisaje modelo en 2026
+### 2026 年模型格局(Paisaje modelo en 2026)
 
-| Model | Use | Parameters | Output | License |
+| 模型 | 用途 | 参数量 | 输出 | 许可 |
 |-------|-----|------------|--------|---------|
-| Sora 2 | text-to-video, audio | — | 1-min 1080p + audio | API only |
-| Runway Gen-5 | text/image-to-video | — | 10s clips | API |
-| Runway GWM-1 Worlds | interactive world | — | infinite 3D rollout | API |
-| Genie 3 | interactive world from image | 11B+ | playable frames | research preview |
-| Wan-Video 2.1 | open text-to-video | 14B | high-quality clips | non-commercial |
-| HunyuanVideo | open text-to-video | 13B | 10s clips | permissive |
-| Cosmos / Cosmos-Drive | autonomous driving sim | 7-14B | driving scenes | NVIDIA open |
-| Magica / Mirage 2 | AI-native game engine | — | modifiable worlds | product |
+| Sora 2 | 文生视频、音频 | — | 1 分钟 1080p 视频与音频 | 仅 API |
+| Runway Gen-5 | 文本或图像生成视频 | — | 10 秒片段 | API |
+| Runway GWM-1 Worlds | 交互世界 | — | 无限三维展开 | API |
+| Genie 3 | 从图像生成交互世界 | 110 亿以上 | 可玩的画面 | 研究预览 |
+| Wan-Video 2.1 | 开放文生视频 | 140 亿 | 高质量片段 | 非商用 |
+| HunyuanVideo | 开放文生视频 | 130 亿 | 10 秒片段 | 宽松许可 |
+| Cosmos / Cosmos-Drive | 自动驾驶仿真 | 70–140 亿 | 驾驶场景 | NVIDIA 开放许可 |
+| Magica / Mirage 2 | AI 原生游戏引擎 | — | 可修改世界 | 产品 |
 
 ```figure
 v4-world-rollout
 ```
 
-## Construye el mismo
+## 动手构建(Construirlo)
 
-### Paso 1: 3D parche para el vídeo
+### Paso 1: 3D parche para el video)
 
 ```python
 import torch
@@ -152,11 +152,11 @@ class VideoPatch3D(nn.Module):
         return tokens, (t, h, w)
 ```
 
-Un conv de 3D con paso igual al núcleo actúa como el patchador espacio-temporal. `(T, H, W) -> (T/2, H/2, W/2)`la cuadrícula de tokens.
+步幅等于卷积核尺寸的三维卷积充当空分块器, generar `(T, H, W) -> (T/2, H/2, W/2)`La verdad es que no hay nada que decir.
 
-### Paso 2: codificación de posición rotativa en 3D
+### Paso 2: codificación de posición rotativa en 3D)
 
-Embedings de posición rotaria (RoPE) aplicados por separado a lo largo de `t`¿ Qué ?`h`¿ Qué ?`w`Eje:
+ junto `t`¿Qué es esto?`h`¿Qué es esto?`w`轴分别应用旋转位置嵌入(Rotary Position Embeddings,RoPE):
 
 ```python
 def rope_3d(tokens, t_dim, h_dim, w_dim, grid):
@@ -183,9 +183,9 @@ def rope_3d(tokens, t_dim, h_dim, w_dim, grid):
     return tokens + torch.cat([emb_t, emb_h, emb_w], dim=-1)
 ```
 
-Forma aditiva simplificada: el RoPE real gira canales emparejados en frecuencias; la información de posición es la misma.
+Aquí hay una forma simplificada de añadir. La verdadera RoPE se gira en la frecuencia de la ruta, la información de la ubicación es la misma.
 
-### Paso 3: Bloqueo de atención dividido
+### Paso 3: Bloqueo de atención dividido)
 
 ```python
 class DividedAttentionBlock(nn.Module):
@@ -213,9 +213,9 @@ class DividedAttentionBlock(nn.Module):
         return xs
 ```
 
-La atención temporal se concentra en cada posición espacial a través del tiempo; la atención espacial se concentra en cada marco a través de las posiciones. Dos operaciones O(T^2 + (HW) ^2) en lugar de una O((THW) ^2).
+Time attention in various space positions 跨时间计算, espacio atención en various 跨位置计算──用两次 $O(T^2 + (HW)^2)$操作 sustituir una vez $O((THW)^2)$操作, esto es el núcleo de TimeSformer 和所有现代视频 DiT.
 
-### Paso 4: Compón un pequeño video
+### Paso 4: Compone un pequeño video DiT)
 
 ```python
 class TinyVideoDiT(nn.Module):
@@ -232,9 +232,9 @@ class TinyVideoDiT(nn.Module):
         return self.out(tokens), grid
 ```
 
-No es un generador de vídeo que funcione; es una demostración estructural que da forma a cada pieza correctamente.
+Este no es un generador de vídeo disponible, sino que prueba la forma correcta de cada componente de la demostración estructural.
 
-### Paso 5: Compruebe las formas
+### 第 5 步:检查形状 (paso 5: comprobar las formas)
 
 ```python
 vid = torch.randn(1, 4, 8, 16, 16)  # (N, C, T, H, W)
@@ -245,59 +245,59 @@ print(f"tokens grid {grid}")
 print(f"output {tuple(out.shape)}")
 ```
 
-Esperar .`grid = (4, 8, 8)`y `out = (1, 256, 32)`Después de la parcheada, la cabeza luego proyecta a parches espaciotemporales por token, listos para ser desparcheados de nuevo en un video.
+Se lo esperaba.`grid = (4, 8, 8)`Y `out = (1, 256, 32)`; pré测头随后投影到逐词元时空块,可再逆分块恢复视频──
 
-## Usalo
+## 实际应用(Use It)
 
-Modelos de acceso a la producción para 2026:
+2026 años de producción
 
-- **Sora 2 API**(OpenAI)  texto a video, audio sincronizado. Precios premium.
-- **Runway Gen-5 / GWM-1**(Runway)  Imagen a video, mundos interactivos.
-- **Wan-Video 2.1 / HunyuanVideo** auto-host de código abierto.
-- **Cosmos / Cosmos-Drive**Simulación de conducción de pesos abiertos.
-- **Genie 3** Previsión de la investigación, solicitud de acceso.
+- **Sora 2 API**(OpenAI):文生视频、同步音频, adopción de alta definición.
+- **Runway Gen-5 / GWM-1**(Runway): 图生视频、交互世界──
+- **Wan-Video 2.1 / HunyuanVideo**:: Fuente abierta de gestión
+- **Cosmos / Cosmos-Drive**(NVIDIA): "Asegurado el derecho de conducir"
+- **Genie 3**:研究预览, necesita solicitar la visita.
 
-Para construir una demostración interactiva de un modelo mundial: comience con Wan-Video para la calidad, capa en un adaptador de acción latente para la interactividad. Para la simulación de conducción autónoma: Cosmos-Drive es la referencia abierta 2026 .
+构建交互世界模型演示时,先使用 Wan-Video保证质量,再叠加潜动作适配器提供交互――自动驾驶仿真则以Cosmos-Drive 作为2026年开放参考――
 
-Para la robótica, la pila en el medio silvestre:
+机器人实践中的技术:
 
-1. Objetivo de lenguaje -> VLM (Qwen3-VL) -> plan de alto nivel.
-2. Plan -> modelo de vídeo de acción latente -> despliegue imaginado.
-3. Rollout -> modelo de dinámica inversa -> acciones de bajo nivel.
-4. Acciones ejecutadas -> observación devuelta al paso 1.
+1. 语言目标 → VLM(Qwen3-VL)→ 高层计划──
+2. 计划 → 潜动作视频模型 → 想象展开──
+3. 展开结果 → 逆动力学模型 → 低层动作──
+4. 执行动作 → 将观测反到第 1 步──
 
-## Envío
+## 交付产物(Envío)
 
-Esta lección produce:
+本课产 出:
 
-- `outputs/prompt-video-model-picker.md` elige entre Sora 2 / Runway / Wan / HunyuanVideo / Cosmos dada tarea, licencia y latencia.
-- `outputs/skill-physical-plausibility-checks.md` una habilidad que define las comprobaciones automatizadas (permanencia de objeto, gravedad, continuidad) para ejecutar en cualquier video generado antes de su envío.
+- `outputs/prompt-video-model-picker.md`Según las tareas, permiso y tardanza, elegir Sora 2 Runway Wan Hunuan Video o Cosmos
+- `outputs/skill-physical-plausibility-checks.md`Definir la habilidad de autocontrol, abarcar la existencia, la gravedad y la continuidad de los objetos, en la entrega de cualquier producción de vídeo.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **(Easy)**Calcule el recuento de tokens para un video de 5 segundos en 360p en parche-t=2, parche-h=8, parche-w=8. Razón sobre la memoria para la atención en este tamaño.
-2. **(Medium)**Cambiar el bloque de atención dividido por encima para un bloque de atención conjunto completo y medir la forma y el número de parámetros. Explique por qué la atención dividida es necesaria para los modelos de video reales.
-3. **(Hard)**Construir un modelo de video latente mínimo: tomar un conjunto de datos de (frame_t, action_t, frame_{t+1}) triples (cualquier juego 2D simple), entrenar un pequeño video DiT condicionado a embebedidos de acción, y mostrar que diferentes acciones producen diferentes cuadros siguientes.
+1. **（简单）**计算 5 秒 360p 视频在补丁-t=2、补丁-h=8、补丁-w=8 时的词元数,推理该规模注意的内存需求──
+2. **（中等）**Para explicar por qué se necesita separar la atención, se debe sustituir el modelo de atención separado por el modelo de atención separado.
+3. **（困难）**构建最简单潜动作视频模型:使用任意简单二维游戏的 (frame_t, action_t, frame_{t+1}) 三元组数据集,以动作嵌入为条件训练微型视频 DiT,展示不同动作产生不同后续──
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| World model | "Learned simulator" | A model that predicts future observations given state and action |
-| Video DiT | "Spacetime transformer" | Diffusion transformer with 3D patchification and divided attention |
-| Latent action | "Inferred control" | Discrete or continuous action latent inferred from frame pairs; used to condition next-frame generation |
-| Divided attention | "Time then space" | Two attention operations per block — across time then across space — to keep O(N^2) manageable |
-| Object permanence | "Things stay real" | Scene property that video models must learn; classic failure mode on food, glassware |
-| FVD | "Fréchet Video Distance" | Video equivalent of FID; primary visual quality metric |
-| Inverse dynamics model | "Observations to actions" | Given (state, next state), output the action that connects them; closes robotics loop |
-| Cosmos-Drive | "NVIDIA driving sim" | Open-weights autonomous-driving world model for RL and evaluation |
+| 世界模型（World Model） | “学习出来的模拟器” | 给定状态与动作，预测未来观测的模型 |
+| 视频 DiT（Video DiT） | “时空 Transformer” | 使用三维分块与分离注意力的扩散 Transformer |
+| 潜动作（Latent Action） | “推断出的控制” | 从帧对推断的离散或连续动作潜变量，用于下一帧生成的条件 |
+| 分离注意力（Divided Attention） | “先时间后空间” | 每个模块执行两次注意力，先跨时间再跨空间，使 $O(N^2)$ 成本可控 |
+| 对象恒存性（Object Permanence） | “物体持续存在” | 视频模型必须学习的场景属性，在食物与玻璃器皿上是经典失效点 |
+| 弗雷歇视频距离（Fréchet Video Distance，FVD） | “视频分布距离” | 弗雷歇 Inception 距离（Fréchet Inception Distance，FID）的视频对应指标，主要视觉质量指标 |
+| 逆动力学模型（Inverse Dynamics Model） | “观测转动作” | 给定当前状态与下一状态，输出连接两者的动作，闭合机器人控制回路 |
+| Cosmos-Drive | “NVIDIA 驾驶仿真” | 用于 RL 与评估的开放权重自动驾驶世界模型 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Sora technical report (OpenAI)](https://openai.com/index/video-generation-models-as-world-simulators/)
-- [Genie: Generative Interactive Environments (Bruce et al., 2024)](https://arxiv.org/abs/2402.15391) Modelos de mundo de acción latente
-- [TimeSformer (Bertasius et al., 2021)](https://arxiv.org/abs/2102.05095) la atención dividida para los transformadores de vídeo
-- [DreamerV3 (Hafner et al., 2023)](https://arxiv.org/abs/2301.04104) modelos mundiales para RL
-- [Cosmos-Drive-Dreams (NVIDIA, 2025)](https://research.nvidia.com/labs/toronto-ai/cosmos-drive-dreams/) modelo mundial de conducción
-- [Top 10 Video Generation Models 2026 (DataCamp)](https://www.datacamp.com/blog/top-video-generation-models)
-- [From Video Generation to World Model — survey repo](https://github.com/ziqihuangg/Awesome-From-Video-Generation-to-World-Model/)
+- [Sora 技术报告（OpenAI）](https://openai.com/index/video-generation-models-as-world-simulators/)
+- [Genie：生成式交互环境（Bruce 等，2024）](https://arxiv.org/abs/2402.15391):潜动作世界模型
+- [TimeSformer（Bertasius 等，2021）](https://arxiv.org/abs/2102.05095): Video Transformer 的分离注意力
+- [DreamerV3（Hafner 等，2023）](https://arxiv.org/abs/2301.04104): para RL de modelo mundial
+- [Cosmos-Drive-Dreams（NVIDIA，2025）](https://research.nvidia.com/labs/toronto-ai/cosmos-drive-dreams/): conduciendo el mundo modelo
+- [2026 年十大视频生成模型（DataCamp）](https://www.datacamp.com/blog/top-video-generation-models)
+- [从视频生成到世界模型：综述仓库](https://github.com/ziqihuangg/Awesome-From-Video-Generation-to-World-Model/)

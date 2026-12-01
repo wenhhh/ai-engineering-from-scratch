@@ -1,149 +1,151 @@
-# Segmentación semántica  U-Net
+# 语义分割:U-Net(Segmentación semántica  U-Net)
 
-> La segmentación es la clasificación en cada píxel. U-Net hace que funcione emparejando un codificador de muestreo descendente con un decodificador de muestreo ascendente y cableando las conexiones entre ellas.
+> La división es para cada tipo de imagen. U-Net se va a hacer un par de codificadores de muestras y de codificadores de muestras, y se unirá a la conexión entre ambos para lograr esta tarea.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 03 (CNNs), Phase 4 Lesson 04 (Image Classification)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 03 课（卷积神经网络），阶段 4 第 04 课（图像分类）
+**Time:** ~75 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Distinguir la segmentación semántica, instancia y panóptica y elegir la tarea correcta para un problema dado
-- Construir una U-Net desde cero en PyTorch con bloques de codificación, un cuello de botella, un decodificador con convoluciones transpuestas, y saltar conexiones
-- Implementar pixel-wise cross-entropy, pérdida de dados, y la pérdida combinada que es el defecto actual para la segmentación médica e industrial
-- Lea las métricas de IoU y Dice por clase y diagnostique si una mala puntuación proviene de un recuerdo de objetos pequeños, precisión de límites o desequilibrio de clase
+- 区分语义分分、实例分和全景分分, para determinar el problema seleccionar la tarea correcta
+- Utilice PyTorch desde cero construcción de U-Net, que contiene módulos de codificador, botellas, con un descifrador de volúmenes y conexión de salto
+-  la pérdida de la información, así como la pérdida de la combinación de la división médica e industrial de uso actual en forma predeterminada
+- 阅读按类IU与指标, diagnóstico bajo分源自小目标召回率、边界精度还是类不平衡
 
-## El problema
+## 问题(El problema)
 
-La clasificación da una etiqueta por imagen. La detección da una puesta de cuadros por imagen. La segmentación da una etiqueta por píxel. Para una entrada de tamaño `H x W`, la salida es un tensor de forma `H x W`(semántica) o `H x W x N_instances`Eso son millones de predicciones por imagen, no una sola.
+Se divide cada imagen para producir una etiqueta, se examina cada imagen para producir varios cuadros, se divide cada imagen para producir una etiqueta.`H x W`de entrada, salida y volumen de forma`H x W`(语义分割) o `H x W x N_instances`(实例分割) ・ Cada imagen necesita millones de veces de predicción, y no una sola vez―
 
-La estructura de la segmentación es la razón por la que impulsa casi todos los productos de visión de predicción densa: imágenes médicas (máscaras tumorales), conducción autónoma (calzada, carril, obstáculo), satélite (huellas de edificios, límites de cultivos), análisis de documentos (zonas de diseño), robótica (regiones agarrables). Ninguna de esas tareas se puede resolver colocando una caja alrededor del objeto; necesitan la silueta exacta.
+Esta estructura ha contribuido a la división de casi todos los productos de previsión visual: el oculto de tumores en imágenes médicas, las carreteras, carreteras y obstáculos en conducción automática, las rutas de construcción y las fronteras de los campos en imágenes satélites, las rutas de diseño en análisis de documentos y las rutas de captura en los robots.
 
-El problema arquitectónico es simple de decir y no simple de resolver: necesitas la red para ver el contexto global de una imagen (qué tipo de escena es esta) y el detalle de píxel local (que píxel es exactamente carretera vs pavimento) simultáneamente. Una CNN estándar comprime espacialmente para obtener contexto, lo que arroja el detalle. U-Net fue el diseño que obtuvo ambos.
+La estructura del problema se dice simple, la solución no es simple: la red debe ver al mismo tiempo la imagen en su totalidad, es decir, qué es el escenario, así como los detalles de la imagen local, es decir, qué imagen es el camino, qué es el camino de la gente.
 
-## El concepto
+## 概念(El concepto)
 
-### Semántica vs instancia vs panóptica
+### 语义、实例与全景分割(Semantic vs. instancia vs. panóptica)
 
 ```mermaid
 flowchart LR
-    IN["Input image"] --> SEM["Semantic<br/>(pixel → class)"]
-    IN --> INS["Instance<br/>(pixel → object id,<br/>only foreground classes)"]
-    IN --> PAN["Panoptic<br/>(every pixel → class + id)"]
+    IN["输入图像"] --> SEM["语义分割<br/>（像素 → 类别）"]
+    IN --> INS["实例分割<br/>（像素 → 物体 ID，<br/>仅前景类别）"]
+    IN --> PAN["全景分割<br/>（每个像素 → 类别 + ID）"]
 
     style SEM fill:#dbeafe,stroke:#2563eb
     style INS fill:#fef3c7,stroke:#d97706
     style PAN fill:#dcfce7,stroke:#16a34a
 ```
 
-- **Semantic**dice "este píxel es carretera, ese píxel es coche". Dos coches uno al lado del otro se derrumban en una sola mancha.
-- **Instance**dice "este píxel es el coche #3, ese píxel es el coche #5." Ignora las cosas de fondo ("cosas" = cielo, carretera, césped).
-- **Panoptic**unifica ambos: cada píxel obtiene una etiqueta de clase, cada instancia obtiene un ID único, cosas y cosas ambos segmentados.
+- **语义分割（Semantic segmentation）**Dije que esta imagen es una carretera, esa imagen es un automóvil. Dos vehículos vecinos se juntan en un bloque.
+- **实例分割（Instance segmentation）**Dice que esta imagen pertenece a 3o car, esa imagen pertenece a 5o car.
+- **全景分割（Panoptic segmentation）**统一二者: cada imagen tiene una categoría de etiqueta, cada caso tiene una identificación única, la zona de contexto y los objetos de la imagen se dividen en diferentes partes.
 
-Esta lección abarca la semántica. La siguiente lección (Máscara R-CNN) abarca la instancia.
+本课讲语义分割, 下一课 Máscara R-CNN 讲实例分割──
 
-### La forma de la red
+### La estructura de la red U-Net (la forma de la red U-Net)
 
 ```mermaid
 flowchart LR
-    subgraph ENC["Encoder (contracting)"]
+    subgraph ENC["编码器（收缩）"]
         E1["64<br/>H x W"] --> E2["128<br/>H/2 x W/2"]
         E2 --> E3["256<br/>H/4 x W/4"]
         E3 --> E4["512<br/>H/8 x W/8"]
     end
-    subgraph BOT["Bottleneck"]
+    subgraph BOT["瓶颈"]
         B1["1024<br/>H/16 x W/16"]
     end
-    subgraph DEC["Decoder (expanding)"]
+    subgraph DEC["解码器（扩张）"]
         D4["512<br/>H/8 x W/8"] --> D3["256<br/>H/4 x W/4"]
         D3 --> D2["128<br/>H/2 x W/2"]
         D2 --> D1["64<br/>H x W"]
     end
     E4 --> B1 --> D4
-    E1 -. skip .-> D1
-    E2 -. skip .-> D2
-    E3 -. skip .-> D3
-    E4 -. skip .-> D4
-    D1 --> OUT["1x1 conv<br/>classes"]
+    E1 -. 跳跃连接 .-> D1
+    E2 -. 跳跃连接 .-> D2
+    E3 -. 跳跃连接 .-> D3
+    E4 -. 跳跃连接 .-> D4
+    D1 --> OUT["1x1 卷积<br/>类别"]
 
     style ENC fill:#dbeafe,stroke:#2563eb
     style BOT fill:#fef3c7,stroke:#d97706
     style DEC fill:#dcfce7,stroke:#16a34a
 ```
 
-El codificador reduce a la mitad la resolución espacial cuatro veces y duplica los canales. El decodificador inverte: duplica la resolución espacial cuatro veces y media los canales. Las conexiones de salto concatenan características de codificador coincidentes con características de decodificador en cada resolución. Los mapas finales de 1x1 conv `64 -> num_classes`en plena resolución.
+El codificador cuatro veces reduce la resolución espacial a la mitad,并将通道数倍――解码器反向操作:四次将空间分辨率翻倍,并将通道数减半――跳连接在每个分辨率上,将应对编码器特征与解码器特征拼拼──最后的1x1卷积在完整分辨率下完成`64 -> num_classes`映射── en el que se encuentra el
 
-Por qué las conexiones de salto son necesarias: el decodificador ha visto sólo pequeños mapas de características para el momento en que intenta emitir predicciones a nivel de píxeles. Sin los saltos no puede localizar los bordes con precisión porque esa información se comprimió en el codificador.
+ Jump Connection es indispensable, porque el decodificador intenta emitir una predicción de nivel de imagen, y en el pasado sólo veía un pequeño número de características.  No se puede determinar el borde de la conexión, ya que esta información se ha comprimido en el decodificador.  Jump Connection distribuye las características de alta resolución calculadas en el proceso de toma de datos.
 
-### Transpuesto vs muestra ascendente bilinear
+### 转置卷积与双线性上采样 (transpuesto frente a la muestra de arriba bilínea)
 
-El decodificador tiene que ampliar las dimensiones espaciales.
+El descifrador debe ampliar la dimensión del espacio, hay dos opciones:
 
-- **Transposed convolution**(El artículo`nn.ConvTranspose2d` muestra de aprendizaje. U-Net histórico predeterminado. Puede producir artefactos de tablero de ajedrez si el paso y el tamaño del núcleo no se dividen uniformemente.
-- **Bilinear upsample + 3x3 conv** un modelo de montaje liso seguido de un conv. Menos artefactos, menos parámetros, ahora el estándar moderno.
+- **转置卷积（Transposed convolution）**(El artículo`nn.ConvTranspose2d`):: se puede aprender de la forma en que se puede aprender, es un programa de U-Net temprano 默认方案──
+- **双线性上采样加 3x3 卷积（Bilinear upsample + 3x3 conv）**La primera es la de la forma más moderna, la de la forma más moderna.
 
-Para una primera U-Net, bilinear es más seguro.
+En el sistema real hay dos: la primera construcción de U-Net, la doble línea es más estable.
 
-### Entropia cruzada en una cuadrícula de píxeles
+### 像素网格上交叉(Entropia cruzada en una cuadrícula de píxeles)
 
-Para la segmentación semántica con clases C, la salida del modelo es `(N, C, H, W)`El objetivo es`(N, H, W)`La entropía cruzada es idéntica al caso de clasificación, sólo aplicada en cada posición espacial:
+ para $C$类语义分,模型输出为 `(N, C, H, W)`, objetivo para contener un número completo de ID de clases `(N, H, W)`◊交叉与分类时相同, sólo se aplica a cada posición espacial:
 
-```
-Loss = mean over (n, h, w) of -log( softmax(logits[n, :, h, w])[target[n, h, w]] )
-```
-
-`F.cross_entropy`PyTorch maneja esta forma de forma nativa.
-
-### La pérdida de dados y por qué la necesitas
-
-La entropía cruzada trata todos los píxeles de manera igual. Eso es incorrecto cuando una clase domina el marco (imagen médica: 99% de fondo, 1% de tumor).
-
-La pérdida de dados resuelve esto optimizando directamente la superposición entre la máscara predicha y la verdadera:
-
-```
-Dice(p, y) = 2 * sum(p * y) / (sum(p) + sum(y) + epsilon)
-Dice_loss = 1 - Dice
+```math
+\text{Loss} = \mathop{\mathrm{mean}}\limits_{(n, h, w)} \left[ -\log\left( \mathop{\mathrm{softmax}}(\text{logits}[n, :, h, w])[\text{target}[n, h, w]] \right) \right]
 ```
 
-donde`p`es el mapa de probabilidad sigmoide/softmax para una clase y `y`La pérdida es cero sólo cuando la superposición es perfecta. Porque está basada en la relación, el desequilibrio de clase es irrelevante.
+PyTorch de `F.cross_entropy`Origin生支持该形状, no necesita re-posición.
 
-En la práctica, utilice el **combined loss**¿Qué es esto ?
+### Dice 损失及其必要性(Pérdida de dados y por qué lo necesitas)
 
+交叉平等对待每像素──当某类占占绝大多数画面时, this is not appropriate, e.g. 99% 背景、1% 瘤──网络只要处处预测背景就能达到 99% 准确率,但无用──
+
+Dice 损失直接优化预测掩码与真实掩码的重叠, resuelve este problema:
+
+```math
+\begin{aligned}
+\mathop{\mathrm{Dice}}(p, y) &= \frac{2 \sum (p \cdot y)}{\sum p + \sum y + \epsilon} \\
+\text{Dice}_{\text{loss}} &= 1 - \text{Dice}
+\end{aligned}
 ```
-L = L_cross_entropy + lambda * L_dice       (lambda ~ 1)
+
+Entre ellos `p`Es un tipo de sigmoide/softmax 概率图,`y`Es un segundo valor real escondido. Sólo cuando se superpone completamente, la pérdida es para cero.
+
+实践中使用**组合损失（Combined loss）**¿Qué es esto ?
+
+```math
+L = L_{\text{cross\_entropy}} + \lambda \cdot L_{\text{dice}} \qquad (\lambda \approx 1)
 ```
 
-La entropía cruzada da gradientes estables al principio del entrenamiento; Dice centra la cola del entrenamiento en coincidir realmente con la forma de la máscara. Esta combinación es el estándar de imagen médica y difícil de superar en cualquier conjunto de datos desequilibrado de clase.
+交叉 en el entrenamiento temprano proporcionar un nivel estable, Dice 让 entrenamiento posterior se centra en la forma de encubierto de verdadera coincidencia.
 
-### Metricas de evaluación
+### 评估指标(Métricas de evaluación)
 
-- **Pixel accuracy**% de píxeles predicho correctamente. Baratos. Se rompen en datos desequilibrados por la misma razón que la precisión en la clasificación.
-- **IoU per class** intersección entre la unión de cada clase de máscara; promedio entre las clases = mIoU.
-- **Dice (F1 on pixels)** similar a IoU; `Dice = 2 * IoU / (1 + IoU)`La imagen médica prefiere los diés, la comunidad de conductores prefiere la IoU; están monótona.
-- **Boundary F1** mide la proximidad de los límites previstos a los límites de la realidad del terreno, penalizando incluso pequeños cambios.
+- **像素准确率（Pixel accuracy）**El porcentaje de imágenes correctas de pronóstico es fácil de calcular. Pero en los datos desequilibrados, las razones son las mismas que la tasa de precisión de las categorías.
+- **逐类别交并比（IoU per class）**Las tasas de producción de los productos de la industria de la industria de la producción de productos de la industria de la industria de la producción de la industria de la industria de la producción de productos de la industria de la industria de la industria de la producción de la industria de la industria de la producción de la industria de la industria de la industria de la producción de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del
+- **Dice，像素上的 F1**: con IoU  similar,$\text{Dice} = 2 \cdot \text{IoU} / (1 + \text{IoU})$◊ medicina成像更常用 Dice, auto-conductora社区更常用 IoU,二者单调相关──
+- **边界 F1（Boundary F1）**Para medir la proximidad de la frontera de predicción a la frontera real, incluso los pequeños desplazamientos también sufrirán penalidades.
 
-La media de la UIE oculta una clase en 15% cuando otras nueve en 85%.
+应报告单类IU,而不仅仅是单类IU. 其他九类为85%时,平均值将掩盖某类只有15%的事实.
 
-### Compromiso de resolución de entrada
+### 输入分辨率取舍(comercio de resolución de entrada)
 
-El codificador de U-Net reduce la resolución a la mitad cuatro veces, por lo que la entrada debe ser divisible por 16. Las imágenes médicas son a menudo 512x512 o 1024x1024.`H * W * C_max`, y en 1024x1024 con 1024 canales de cuello de botella el pase hacia adelante ya utiliza gigabytes de VRAM.
+U-Net 编码器 cuatro veces reducirá la resolución a la mitad, por lo que sólo cuando la dimensión de entrada puede ser 16 整除时, saltar conectarse才能精确对齐; otras dimensiones necesitan llenar o en el módulo de la toma de ejemplos.`H * W * C_max`增长;1024x1024 输入配 1024 瓶通道时, sólo antes de la difusión ya ocupaba el número de GB 显存──
 
-Dos soluciones estándar:
-1. Tela la entrada  proceso 256x256 azulejos con superposición y costura.
-2. Reemplazar el cuello de botella con convulsiones dilatadas que mantienen una resolución espacial más alta pero amplían el campo receptivo (la familia DeepLab).
+两种标准应对方式:
+1. Introduciremos los bloques, trataremos los 256x256 bloques superpuestos entre sí, volveremos a escribirlo.
+2. Usar la convulsión dilatada) sustituir la botella, en el mantenimiento de una resolución de espacio más alta, mientras que ampliar el campo de percepción, por ejemplo, DeepLab Familia。
 
-Para un primer modelo, una entrada de 256x256 con una U-Net de base de 64 canales se transmite cómodamente en 8 GB de VRAM.
+El primer modelo utiliza 256x256 输入和基础通道数为64 U-Net, en 8 GB 显存上即可顺训练.
 
 ```figure
 segmentation-flood
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: Bloqueo de codificación
+### Paso 1: bloque de codificación)
 
-Dos convases 3x3 con norma de lote y ReLU.
+两个 3x3 卷积配批归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归
 
 ```python
 import torch
@@ -166,9 +168,9 @@ class DoubleConv(nn.Module):
         return self.net(x)
 ```
 
-Este bloque se reutiliza en todo.`bias=False`porque la beta de BN maneja el sesgo.
+ Toda la red utiliza este módulo `bias=False`, porque la beta de BN es responsable de la colocación.
 
-### Paso 2: Bloques hacia abajo y hacia arriba
+### Paso 2: Bloques hacia abajo y hacia arriba)
 
 ```python
 class Down(nn.Module):
@@ -197,9 +199,9 @@ class Up(nn.Module):
         return self.conv(x)
 ```
 
-El control de forma sólo espacial (`shape[-2:]`) maneja entradas cuyas dimensiones no son divisible por 16; una caja fuerte `F.interpolate`La comparación de la forma completa también desencadenaría diferencias en el número de canales, lo que debería ser un error fuerte, no un interpolado silencioso.
+Sólo revisar el espacio`shape[-2:]`), las dimensiones procesables no pueden ser 16 整除的输入;安全调用 `F.interpolate`, en el prefijo de la composición a la composición completa, la diferencia de los canales también se desencadena, mientras que la diferencia de los canales debe ser evidente, no debe ser
 
-### Paso 3: La red de Internet
+### Paso 3: La red de U-Net)
 
 ```python
 class UNet(nn.Module):
@@ -234,9 +236,9 @@ print(f"output: {net(x).shape}")
 print(f"params: {sum(p.numel() for p in net.parameters()):,}")
 ```
 
-Forma de salida `(1, 2, 256, 256)` el mismo tamaño espacial que la entrada, `num_classes`Los canales. unos 7,7M de parámetros en`base=32`¿ Qué ?
+输出形为                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         `(1, 2, 256, 256)`, tamaño del espacio con la entrada, hay `num_classes`¿Por qué no?`base=32`Un número de 770 millones.
 
-### Paso 4: pérdidas
+### Sección 4: pérdidas
 
 ```python
 def dice_loss(logits, targets, num_classes, eps=1e-6):
@@ -255,9 +257,9 @@ def combined_loss(logits, targets, num_classes, lam=1.0):
     return ce + lam * dc, {"ce": ce.item(), "dice": dc.item()}
 ```
 
-Los dados se calculan por clase y luego se promedian (macro dados).`eps`evita la división por cero en las clases ausentes del lote.
+Antes de empezar, vuelve a obtener la media, obtiene la media de la media.`eps` evitar que la falta de clases en la serie lleve a la separación de los elementos.
 
-### Paso 5: Metrica de la UIE
+### Paso 5: Metrica de la UVA
 
 ```python
 @torch.no_grad()
@@ -273,11 +275,11 @@ def iou_per_class(logits, targets, num_classes):
     return ious
 ```
 
-Retorna un vector de longitud C. `nan`Las clases ausentes del lote  no tienen un promedio sobre las que se calculan en mIoU.
+返回长度为 C 的向量──`nan`标记批次中缺失类别,计算mIoU 时不要将它们纳入平均.
 
-### Paso 6: conjunto de datos sintéticos para la verificación de extremo a extremo
+### Sección 6: Para utilizarse de extremo a extremo de la verificación de datos sintetizados
 
-Generar formas en fondos de colores para que la red tenga que aprender forma, no color de píxel.
+En el contexto de colores se generan imágenes, por lo que la red debe aprender forma, y no imagen de color.
 
 ```python
 import numpy as np
@@ -323,7 +325,7 @@ class SegDataset(Dataset):
         return img, mask
 ```
 
-Tres clases: fondo (0), círculos (1), cuadrados (2). La red debe aprender a distinguir la forma.
+Tres clases: contexto (0)、 círculo (1)、 cuadrangular (2)。 red debe aprender a distinguir la forma。
 
 ### Paso 7: Ciclo de entrenamiento
 
@@ -345,11 +347,11 @@ def train_one_epoch(model, loader, optimizer, device, num_classes):
     return loss_sum / total, iou_sum / len(loader)
 ```
 
-Ejecutar esto durante 10 a 30 épocas en el conjunto de datos sintéticos y ver mIoU subir más allá de 0,9 para las clases de forma.`nan_to_num(0)`trata como cero las clases ausentes de un lote; para la UIE exacta por clase, máscara por presencia y uso `torch.nanmean`en los lotes en el momento de la evaluación en lugar de promediar aquí.
+En el conjunto de datos de la formación 1030 轮次, observar la forma de clase de mIoU 超过 0.9 注意,`nan_to_num(0)`Para evaluar la existencia de un tratamiento oculto en el lote, y el uso de los mismos, se debe calcular con precisión el valor de la cantidad de unidades de producción por lote.`torch.nanmean`, en lugar de aquí en la media directa.
 
-## Usalo
+## 实际应用(Use It)
 
-Para la producción, `segmentation_models_pytorch`("smp") envuelve cada arquitectura de segmentación estándar con cualquier visión de torcha o columna vertebral de timm. Tres líneas:
+En el medio de la producción,`segmentation_models_pytorch`(简称 smp) Usar cualquier torchvision o timm 骨干封装各种标准分割架构──只需三行:
 
 ```python
 import segmentation_models_pytorch as smp
@@ -362,42 +364,42 @@ model = smp.Unet(
 )
 ```
 
-También vale la pena saber para el trabajo real:
-- **DeepLabV3+**sustituye el muestreo de abajo basado en el máximo pool por conectores dilatados para que el cuello de botella mantenga la resolución; límites más rápidos en los datos de satélite y de conducción.
-- **SegFormer**el código de conversión de la conexión se sustituye por un transformador jerárquico; SOTA actual en muchos puntos de referencia.
-- **Mask2Former**- ¿ Qué ?**OneFormer**unificar la segmentación semántica, instancia y panóptica en una sola arquitectura.
+实际工作中 también vale la pena conocer:
+- **DeepLabV3+**Utiliza el volumen en vacío en sustitución de la baja de la mayor acumulación, lo que permite mantener la resolución del botellón; en satélites y datos de conducción, más rápido procesar las fronteras.
+- **SegFormer**Utilizando un transformador de nivel  sustituir un codificador de volumen, en muchos niveles alcanzando el nivel óptimo actual.
+- **Mask2Former**- ¿ Qué ?**OneFormer**Utilizando una única estructura, ejemplos y un completo reparto de la escena.
 
-Los tres son reemplazos de entrega en .`smp`o `transformers`con el mismo cargador de datos.
+Tres personas están en el`smp`O `transformers`En sustitución directa, y en el mismo cargador de datos.
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce:
+本课产 出:
 
-- `outputs/prompt-segmentation-task-picker.md` un prompt que escoge entre la segmentación semántica, instancia y panóptica y nombra la arquitectura para una tarea dada.
-- `outputs/skill-segmentation-mask-inspector.md` una habilidad que informa sobre la distribución de clases, las estadísticas de máscaras predichas y las clases que son sub-predecidas o borrosas.
+- `outputs/prompt-segmentation-task-picker.md`Para una determinada tarea, seleccionar el lenguaje, el ejemplo o el panorama completo, y señalar la estructura de la palabra de la sugerencia.
+- `outputs/skill-segmentation-mask-inspector.md`El informe de la clasificación de la distribución, la previsión de la estadística de la ocultación, así como las habilidades de la clasificación de la falta de previsión o de la falta de límites.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **(Easy)**Implementación `bce_dice_loss`Para una tarea de segmentación binaria (frontejo vs fondo). Verifique en un conjunto de datos sintético de dos clases que la pérdida combinada converge más rápido que BCE solo cuando el primer plano es del 5% de píxeles.
-2. **(Medium)**Reemplazar el `nn.Upsample + conv`bloque superior con un `nn.ConvTranspose2d`En el caso de los datos de la versión transpuesta, observe dónde aparecen los artefactos de tablero de ajedrez.
-3. **(Hard)**Tome un conjunto de datos de segmentación real (Pets de Oxford-IIIT, mini split de Cityscapes o un subconjunto médico) y entrenar la U-Net a dentro de 2 puntos de la UU de la red.`smp.Unet`Se debe informar de la UIO por clase y identificar qué clases se benefician más de añadir los dados a la pérdida.
+1. **（简单）**Para la realización de la tarea de división de dos valores de perspectiva y contexto`bce_dice_loss`                                                                                                                                                                                                                                                              
+2. **（中等）**¿ Qué ?`nn.ConvTranspose2d`上采样模块 sustitución `nn.Upsample + conv`模块── en el conjunto de datos de formación de los dos y comparar mIoU, observar la versión de volúmenes en las posiciones en que aparecen figuras de la tela de juego 模块──
+3. **（困难）**Usando datos de división real, por ejemplo, Oxford-IIIT Pets, Ciudad paisajes, pequeños tipos de división o medicina, U-Net  entrenar hasta con `smp.Unet`参考结果相差不超过 2 个 IoU 百分点――报告对类 IoU,指出哪些类从加入 Dice 损失中受益最大――
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Semantic segmentation | "Label every pixel" | Per-pixel classification into C classes; instances of the same class merge |
-| Instance segmentation | "Label every object" | Separates distinct instances of the same class; foreground-only |
-| Panoptic segmentation | "Semantic + instance" | Every pixel gets a class; every thing instance also gets a unique id |
-| Skip connection | "U-Net bridge" | Concatenation of encoder features into matching-resolution decoder features; preserves high-frequency detail |
-| Transposed conv | "Deconvolution" | Learnable upsampling; can produce checkerboard artifacts |
-| Dice loss | "Overlap loss" | 1 - 2|A ∩ B| / (|A| + |B|); optimises mask overlap directly and is robust to class imbalance |
-| mIoU | "Mean intersection over union" | Average IoU across classes; the community-standard metric for segmentation |
-| Boundary F1 | "Boundary accuracy" | F1 score computed on boundary pixels only; matters for precision-critical tasks |
+| 语义分割（Semantic segmentation） | “标记每个像素” | 逐像素分为 C 类，同类实例会合并 |
+| 实例分割（Instance segmentation） | “标记每个物体” | 区分同类中的不同实例，只处理前景 |
+| 全景分割（Panoptic segmentation） | “语义加实例” | 每个像素有类别，每个可数物体实例还有唯一 ID |
+| 跳跃连接（Skip connection） | “U-Net 桥梁” | 将编码器特征拼接到对应分辨率的解码器特征中，保留高频细节 |
+| 转置卷积（Transposed conv） | “反卷积” | 可学习上采样，可能产生棋盘格伪影 |
+| Dice 损失（Dice loss） | “重叠损失” | 1 - 2|A ∩ B| / (|A| + |B|)；直接优化掩码重叠，对类别不平衡稳健 |
+| 平均交并比（Mean Intersection over Union，mIoU） | “交并比的平均值” | 跨类别平均 IoU，是分割社区标准指标 |
+| 边界 F1（Boundary F1） | “边界准确率” | 仅在边界像素上计算的 F1，对精度关键任务很重要 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [U-Net: Convolutional Networks for Biomedical Image Segmentation (Ronneberger et al., 2015)](https://arxiv.org/abs/1505.04597) el papel original; la figura que todos copian está en la página 2
-- [Fully Convolutional Networks (Long et al., 2015)](https://arxiv.org/abs/1411.4038) el papel que primero hizo de la segmentación un problema de con-
-- [segmentation_models_pytorch](https://github.com/qubvel/segmentation_models.pytorch) la referencia para la segmentación de la producción; cada arquitectura estándar más cada pérdida estándar
-- [Lessons learned from training SOTA segmentation (kaggle.com competitions)](https://www.kaggle.com/code/iafoss/carvana-unet-pytorch) una descripción de por qué TTA, pseudoetiquetado y pesos de clase importan en datos reales
+- [U-Net：用于生物医学图像分割的卷积网络（Ronneberger 等，2015）](https://arxiv.org/abs/1505.04597)El artículo original, que se cita con frecuencia en la segunda página
+- [全卷积网络（Long 等，2015）](https://arxiv.org/abs/1411.4038): primer se dividirá en partes de la cuestión del volumen
+- [segmentation_models_pytorch 分割模型库](https://github.com/qubvel/segmentation_models.pytorch)Producción dividida en referencias, que contienen varias estructuras y pérdidas estándar
+- [iafoss：使用测试时增强的 Unet34 提交（Unet34 submission with TTA，Kaggle notebook）](https://www.kaggle.com/code/iafoss/unet34-submission-tta-0-699-new-public-lb) En realidad imágenes de división de concurso en U-Net 

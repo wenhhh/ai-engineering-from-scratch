@@ -1,136 +1,138 @@
-# CNNs  LeNet a ResNet
+# 卷积神经网络: desde LeNet hasta ResNet(CNNs  LeNet a ResNet)
 
-> Cada gran CNN de los últimos treinta años es la misma receta de no linealidad con una nueva idea.
+> En los últimos tres años, cada una de las principales cadenas de televisión de CNN ha sido una nueva idea en la misma forma de crear y desarrollar estas ideas.
 
 **Type:** Learn + Build
 **Languages:** Python
-**Prerequisites:** Phase 3 Lesson 11 (PyTorch), Phase 4 Lesson 01 (Image Fundamentals), Phase 4 Lesson 02 (Convolutions from Scratch)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 3 第 11 课（PyTorch），阶段 4 第 01 课（图像基础），阶段 4 第 02 课（从零实现卷积）
+**Time:** ~75 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Trazar el linaje arquitectónico LeNet-5 -> AlexNet -> VGG -> Inception -> ResNet y indicar la única nueva idea que cada familia contribuyó
-- Implemente LeNet-5, un bloque de estilo VGG, y un ResNet BasicBlock en PyTorch, cada uno de menos de 40 líneas
-- Explica por qué las conexiones residuales convierten una red de 1.000 capas de inentrainable en el estado de la técnica
-- Lea una columna vertebral moderna (ResNet-18, ResNet-50) y predica su forma de salida, campo receptivo y número de parámetros antes de mirar la fuente
+- 理 LeNet-5 -> AlexNet -> VGG -> Inception -> Arquitectura de ResNet, decir fuera de cada familia contribución de la nueva idea
+- En PyTorch implementar LeNet-5、VGG 风格模块 y ResNet BasicBlock, cada implementación no excede de 40 行
+- Explicar por qué las redes de 1.000 niveles que no pueden entrenarse se convierten en las mejores redes de nivel
+- 阅读现代骨干网络(ResNet-18、ResNet-50), en la que se puede ver la fuente de la información, antes de que se pueda prever la salida de la información, la forma, el sentido y la cantidad de datos.
 
-## El problema
+## 问题(El problema)
 
-En 2011, el mejor clasificador de ImageNet obtuvo una precisión del 74% en el top-5. En 2012 AlexNet obtuvo un 85%. En 2015, ResNet obtuvo un puntaje del 96%. No hay nuevos datos. No hay nueva generación de GPU. Las ganancias provinieron de las ideas de arquitectura. Un ingeniero de visión que trabaje tiene que saber de qué papel vino la idea porque cada espina dorsal de producción que envías en 2026 es una recombinación de esas mismas piezas y porque las ideas continúan transferidas: las conexiones agrupadas pasaron de CNN a transformadores, las conexiones residuales pasaron de ResNet a cada LLM existente, la normalización de lotes vive en modelos de difusión.
+En 2011, la mejor tasa de precisión de ImageNet fue de 74% en 2012 y de 85% en 2015, no hay nuevos datos ni GPU de nueva generación, estos avances provienen de la idea de la estructura. Los ingenieros de la visión deben saber de dónde proviene cada idea, porque en 2026 se entregarán cada red de producción, son reajustes de estos componentes, y estas ideas siguen en movimiento:
 
-Estudiar estas redes para poder también te inmunizará contra un error común: buscar el modelo más grande disponible cuando una red del tamaño de LeNet resolvería el problema.
+按顺序研究这些网络也可以避免一个常见错误:明明 LeNet 规模的网络就能解决问题,但直接选择最大的模型――MNIST no necesita ResNet――了解每个家庭的规模扩展曲线,才能知道应选择哪个位置在曲线――
 
-## El concepto
+## 概念(El concepto)
 
-### Las cuatro ideas que cambiaron la visión
+### 改变视觉的四个想法(Las cuatro ideas que cambiaron la visión)
 
 ```mermaid
 timeline
-    title Four ideas, four families
-    1998 : LeNet-5 : Conv + pool + FC for digits, trained on CPU, 60k params
-    2012 : AlexNet : Deeper + ReLU + dropout + two GPUs, won ImageNet by 10 points
-    2014 : VGG / Inception : 3x3 stacks (VGG), parallel filter sizes (Inception)
-    2015 : ResNet : Identity skip connections unlock 100+ layer training
+    title 四个想法，四个家族
+    1998 : LeNet-5 : 卷积 + 池化 + 全连接识别数字，CPU 训练，6 万参数
+    2012 : AlexNet : 更深网络 + ReLU + 随机失活 + 双 GPU，领先 10 个百分点赢得 ImageNet
+    2014 : VGG / Inception : 3x3 堆叠（VGG），并行的多尺寸滤波器（Inception）
+    2015 : ResNet : 恒等跳跃连接使 100 多层网络得以训练
 ```
 
-Nada más en la visión clásica importaba tanto como estos cuatro saltos.
+En el campo de la visión clásica, no hay otros avances que puedan compararse con este cuatro cruces.
 
-### LeNet-5 (1998)
+### LeNet-5 (en 1998)
 
-El reconocedor de dígitos de Yann LeCun. 60.000 parámetros. Dos bloques de conjuntos, dos capas completamente conectadas, activaciones tanh. Definía la plantilla que hereda cada CNN:
-
-```
-input (1, 32, 32)
-  conv 5x5 -> (6, 28, 28)
-  avg pool 2x2 -> (6, 14, 14)
-  conv 5x5 -> (16, 10, 10)
-  avg pool 2x2 -> (16, 5, 5)
-  flatten -> 400
-  dense -> 120
-  dense -> 84
-  dense -> 10
-```
-
-Todo lo que el mundo moderno llama una CNN  convolucras alternadas y muestras de descenso alimentando una pequeña cabeza de clasificador  es LeNet con más capas, canales más grandes y mejores activaciones.
-
-### AlexNet (2012)
-
-Tres cambios que juntos rompieron ImageNet:
-
-1. **ReLU**Los gradientes dejan de desaparecer, el entrenamiento se acelera un factor de seis.
-2. **Dropout**La regularización se convierte en una capa, no en un truco.
-3. **Depth and width**Cinco capas de concha, tres capas densas, parámetros de 60M, entrenados en dos GPUs con el modelo dividido entre ellos.
-
-La figura 2 del documento muestra todavía la división de la GPU como dos flujos paralelos. Ese paralelismo fue una solución de hardware, no una visión arquitectónica  pero las tres ideas anteriores todavía están en cada modelo que uses.
-
-### VGG (2014)
-
-VGG preguntó: ¿qué pasa si sólo usas 3x3 convolsiones y vas a la profundidad?
+El identificador digital de Yann LeCun, con unos 60.000 parámetros, dos volúmenes de módulos de acumulación, dos niveles de conexión completa y tanh activ, estableció todos los modelos de CNN:
 
 ```
-stack:   conv 3x3 -> conv 3x3 -> pool 2x2
-repeat:  16 or 19 conv layers
+输入 (1, 32, 32)
+  卷积 5x5 -> (6, 28, 28)
+  平均池化 2x2 -> (6, 14, 14)
+  卷积 5x5 -> (16, 10, 10)
+  平均池化 2x2 -> (16, 5, 5)
+  展平 -> 400
+  全连接 -> 120
+  全连接 -> 84
+  全连接 -> 10
 ```
 
-Dos convases 3x3 ven el mismo área de entrada 5x5 que una conva 5x5 pero con menos parámetros (2 * 9 * C^2 = 18C^2 vs 25 * C^2) y un ReLU adicional entre ambos. VGG convirtió esta observación en una arquitectura completa. La simplicidad  un tipo de bloque, repetido  lo convirtió en el punto de referencia para todo lo que vino después.
+Hoy se conoce como la estructura de CNN, es decir, el volúmenes y las subtilizaciones, el último de los siguientes pequeños segmentos, que son en esencia el aumento de la cantidad de niveles, el aumento de la vía y la mejora de la función de activación LeNet.
 
-Costo: 138 millones de parámetros, lento en el entrenamiento, caro en la inferencia.
+### AlexNet (en inglés)
 
-### Iniciación (2014, mismo año)
+Tres cambios han llevado a ImageNet a un gran avance:
 
-La respuesta de Google a "¿qué tamaño de núcleo debería usar?" fue: todos ellos, en paralelo.
+1. ¿Qué es eso?**修正线性单元（Rectified Linear Unit，ReLU）**替代 tanh――梯度不再消失, entrenamiento acelerar 六倍──
+2. En todo el conexión**随机失活（Dropout）**La normalización no es más un simple arte, sino una red.
+3. **深度和宽度**❖ Cinco volúmenes de capa de conexión ❖ Tres niveles de conexión ❖ 6.000.000 parámetros, el modelo se divide en dos GPUs ❖
+
+论文图 2 仍将 GPU 拆分成两条并行流―― Esta并行 es una medida de respuesta bajo la limitación de hardware, y no una estructura, pero las tres ideas anteriores todavía existen en cada modelo que uses―.
+
+### VGG(2014)
+
+La pregunta que VGG plantea es: ¿Qué pasaría si solo usas 3x3 rolls, y continuas creciendo en la red?
+
+```
+堆叠：   卷积 3x3 -> 卷积 3x3 -> 池化 2x2
+重复：   16 或 19 个卷积层
+```
+
+Dos 3x3 volúmenes con un 5x5 volúmenes observar la misma 5x5 输入区域, pero los parámetros son menores($2 \cdot 9 \cdot C^2 = 18C^2$En comparación$25 \cdot C^2$), en medio de un ReLU. VGG va a desarrollar esta observación para la estructura completa. Sólo repite un modulo de diseño simple, para que sea un referente de la estructura posterior.
+
+El precio es 1.38 mil millones de parámetros, el entrenamiento es lento, la venta es alta.
+
+### Iniciación(2014,同年)
+
+Para que se utilice más volumen de datos, Google responde: todo lo grande se utiliza, y se ejecuta.
 
 ```mermaid
 flowchart LR
-    IN["Input feature map"] --> A["1x1 conv"]
-    IN --> B["3x3 conv"]
-    IN --> C["5x5 conv"]
-    IN --> D["3x3 max pool"]
-    A --> CAT["Concatenate<br/>along channel axis"]
+    IN["输入特征图"] --> A["1x1 卷积"]
+    IN --> B["3x3 卷积"]
+    IN --> C["5x5 卷积"]
+    IN --> D["3x3 最大池化"]
+    A --> CAT["沿通道轴<br/>拼接"]
     B --> CAT
     C --> CAT
     D --> CAT
-    CAT --> OUT["Next block"]
+    CAT --> OUT["下一模块"]
 
     style IN fill:#dbeafe,stroke:#2563eb
     style CAT fill:#fef3c7,stroke:#d97706
     style OUT fill:#dcfce7,stroke:#16a34a
 ```
 
-Cada rama se especializa en  1x1 para mezclar canales, 3x3 para textura local, 5x5 para patrones más grandes, agrupando para características invariables de cambio  y el concat permite a la capa siguiente elegir cuál rama sea útil.
+Cada uno de ellos tiene un largo: 1x1  mixto, 3x3  capturar estructuras de la zona, 5x5  capturar un patrón más grande, piquetear, moverse y moverse.
 
-### El problema de la degradación
+### 退化问题 (problema de degradación)
 
-En 2015, VGG-19 funcionó y VGG-32 no. La profundidad se suponía que ayudaría, pero después de ~20 capas tanto el entrenamiento como la pérdida de prueba empeoraron. Eso no es sobreajuste. Eso es el optimizador que no encuentra pesos útiles porque los gradientes se reducen multiplicativamente a través de cada capa.
+Hasta 2015, VGG-19 能工作, VGG-32 却不行──深度原本应有帮助,但超过20层后, entrenamiento y prueba pérdida fueron alterados──这不是过拟,而是梯度经过每层时按乘法缩小,导致优化器无法找到有用权重──
 
 ```
-Plain deep network:
+普通深层网络：
   y = f_L( f_{L-1}( ... f_1(x) ... ) )
 
-Gradient wrt early layer:
+相对于早期层的梯度：
   dL/dW_1 = dL/dy * df_L/df_{L-1} * ... * df_2/df_1 * df_1/dW_1
 
-Each multiplicative term has magnitude roughly (weight magnitude) * (activation gain).
-Stack 100 of them with gains < 1 and the gradient is effectively zero.
+每个相乘项的量级大致为（权重量级）*（激活增益）。
+当增益 < 1 时，堆叠 100 项后，梯度实际上就变为零。
 ```
 
-VGG trabajó en 19 capas porque la norma de lote (publicada simultáneamente) mantuvo las activaciones bien escaladas.
+VGG en 19 niveles puede trabajar, debido a la normalización de lote de la misma temporada, que permite que el valor de activación se mantenga en una escala razonable.
 
-### ResNet (2015)
+### ResNet (en inglés)
 
-Él, Zhang, Ren, Sun propusieron un cambio que arregló todo:
+He, Zhang, Ren, Sun propuso una modificación, resolvió estos problemas:
 
+```math
+\begin{aligned}
+\text{standard block:} \quad & y = F(x) \\
+\text{residual block:} \quad & y = F(x) + x
+\end{aligned}
 ```
-standard block:   y = F(x)
-residual block:   y = F(x) + x
-```
 
-El `+ x`significa que la capa siempre puede optar por no hacer nada conduciendo.`F(x)`Un ResNet de 1.000 capas es ahora tan malo como una red de 1 capa, porque cada bloque extra tiene una escotilla de escape trivial. Con esa garantía, el optimizador está dispuesto a hacer que cada bloque *ligeramente* útil  y ligeramente útil, apilado 100 veces, es de última generación.
+`+ x`Significa que esta capa siempre puede pasar.`F(x)`变为零来选择什么都不做―― ahora, 1.000 niveles de ResNet, lo peor no será peor que una red de una sola capa, porque cada módulo adicional tiene un camino de salida simple.
 
 ```mermaid
 flowchart LR
-    X["Input x"] --> F["F(x)<br/>conv + BN + ReLU<br/>conv + BN"]
-    X -.->|identity skip| PLUS(["+"])
+    X["输入 x"] --> F["F(x)<br/>卷积 + BN + ReLU<br/>卷积 + BN"]
+    X -.->|恒等跳跃连接| PLUS(["+"])
     F --> PLUS
     PLUS --> RELU["ReLU"]
     RELU --> OUT["y"]
@@ -140,26 +142,26 @@ flowchart LR
     style OUT fill:#dcfce7,stroke:#16a34a
 ```
 
-Dos variantes del bloque aparecen en todas partes:
+两种模块变体随处可见:
 
-- **BasicBlock**Dos convoyes 3x3, saltar alrededor de ambos.
-- **Bottleneck**1x1 abajo, 3x3 medio, 1x1 arriba, saltar alrededor del trío.
+- **基本模块（BasicBlock）**(ResNet-18、ResNet-34): dos 3x3 卷积, saltar en conexión跨越二者──
+- **瓶颈模块（Bottleneck）**(ResNet-50、-101、-152): 1x1 降维、3x3 中间处理、1x1 升维, saltar en contacto transversal 三者──通道数高时成本更低──
 
-Cuando el salto tiene que cruzar una muestra descendente (pasada=2), el camino de identidad se sustituye por un 1x1 paso=2 conv para que coincida con las formas.
+Cuando el salto de conexión necesita atravesar la siguiente forma de uso, el paso = 2 y el paso = 2 se sustituyen por un paso = 1 x 1 en forma de paso.
 
-### Por qué los residuos son importantes más allá de la visión
+### 残差为何不仅影响视觉 (por qué los residuos importan más allá de la visión)
 
-La idea no era realmente la clasificación de imágenes. Se trataba de convertir las redes profundas de "cruzar los dedos y esperar que los gradientes sobrevivan" en una herramienta de ingeniería confiable y escalable.
+Esta idea en realidad no es sólo acerca de la clasificación de imágenes, sino de transformar la red profunda de la que sólo puede pedir la escala de sobrevivencia en un instrumento de ingeniería fiable y extensible. En la siguiente etapa, cada transformador que leerás, cada módulo utiliza la misma conexión de salto.
 
 ```figure
 pooling
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
 ### Paso 1: LeNet-5
 
-Una LeNet mínima y fiel, activaciones tanh, agrupación media, la única concesión a la modernidad es que usemos`nn.CrossEntropyLoss`abajo en lugar de las conexiones gaussianas originales.
+Un ajuste moderno único, en uso en el mundo, es el siguiente:`nn.CrossEntropyLoss`, y no original alta conexión.
 
 ```python
 import torch
@@ -190,11 +192,11 @@ print(f"output: {net(x).shape}")
 print(f"params: {sum(p.numel() for p in net.parameters()):,}")
 ```
 
-Producción esperada: `output: torch.Size([1, 10])`¿ Qué ?`params: 61,706`Es el clasificador de dígitos que comenzó la visión moderna.
+预期输出:`output: torch.Size([1, 10])`¿Qué es esto?`params: 61,706` Éste es el inicio de la completa clasificación digital de la moderna visión
 
-### Paso 2: Bloqueo de VGG
+### Se trata de un proyecto de investigación que se desarrolla en el sector de la energía.
 
-Un bloque reutilizable: dos convases 3x3, ReLU, norma de lote, máxima piscina.
+Un módulo replicable: dos 3x3 卷积、ReLU、批归归归化和最大池化──
 
 ```python
 class VGGBlock(nn.Module):
@@ -234,11 +236,11 @@ print(f"output: {net(x).shape}")
 print(f"params: {sum(p.numel() for p in net.parameters()):,}")
 ```
 
-Tres bloques VGG en una entrada de tamaño CIFAR, un grupo adaptativo, una capa lineal. ~290k parámetros.
+Para la entrada de CIFAR, se utilizan tres módulos VGG, reajuste de la adaptación y una capa lineal, con unos 290.000 parámetros, suficientes para procesar CIFAR-10.
 
-### Paso 3: Un bloqueo básico de ResNet
+### Paso 3: Un bloque básico de ResNet)
 
-El bloque de construcción central de ResNet-18 y ResNet-34.
+Modulos de construcción centrales de ResNet-18 y ResNet-34
 
 ```python
 class BasicBlock(nn.Module):
@@ -263,11 +265,11 @@ class BasicBlock(nn.Module):
         return F.relu(out)
 ```
 
-`bias=False`En las capas de convección se encuentra una convención de norma de lote  El parámetro beta de BN ya maneja el sesgo, por lo que llevar un sesgo de convección también es un desperdicio.`shortcut`Sólo necesita un conv real cuando el número de pasos o canales cambia; de lo contrario es una identidad sin operación.
+卷积层 configuración `bias=False`Es la práctica de la combinación de los grupos: los betaparámetros de la Bn han sido procesados y los extracontenidos sólo se perderán.`shortcut`Sólo se necesita un verdadero volumen cuando el paso o el número de canales cambia, de lo contrario no se hace ningún cambio de constante y similar.
 
-### Paso 4: Una pequeña ResNet
+### Paso 4: Una pequeña red de rescate)
 
-Coloque cuatro grupos de Bloques básicos para obtener una ResNet funcional para entradas del tamaño de CIFAR.
+堆叠四组 BasicBlock, get能处理 CIFAR 尺寸输入的ResNet
 
 ```python
 class TinyResNet(nn.Module):
@@ -308,11 +310,11 @@ print(f"output: {net(x).shape}")
 print(f"params: {sum(p.numel() for p in net.parameters()):,}")
 ```
 
-Cuatro grupos de dos bloques cada uno. Paso 2 al comienzo de los grupos 2, 3, 4. El número de canales se duplica en cada muestra descendente. Parámetros de aproximadamente 2,8M. Esa es la receta estándar que escala limpio hasta ResNet-152.
+Cuatro grupos, cada grupo dos módulos. El segundo, tres, cuatro grupos de uso inicial de la escala 2, cada uno de los modelos de uso de la escala duplicará el número de canales, aproximadamente 280 millones de parámetros.
 
-### Paso 5: Comparar la eficiencia entre parámetros y características
+### Paso 5: Comparar la eficiencia entre parámetros y características)
 
-Ejecutar la misma entrada a través de las tres redes y comparar los recuentos de parámetros.
+让同样输入通过三个网络,比较参数――
 
 ```python
 def summary(name, net, x):
@@ -326,11 +328,11 @@ summary("MiniVGG",    MiniVGG(),      x)
 summary("TinyResNet", TinyResNet(),   x)
 ```
 
-Tres modelos, tres épocas, tres órdenes de magnitud en el conteo de parámetros. Para la precisión de CIFAR-10, necesitas aproximadamente: LeNet 60%, MiniVGG 89%, TinyResNet 93% después de unas pocas épocas de entrenamiento.
+Tres modelos, tres tiempos, tres niveles de parámetros, después de varias sesiones de entrenamiento, el CIFAR-10 tiene una tasa de precisión de aproximadamente:
 
-## Usalo
+## 实际应用(Use It)
 
-`torchvision.models`La firma de llamada es idéntica en todas las familias, que es exactamente el punto de la abstracción de la columna vertebral.
+`torchvision.models` proporcionar la versión de entrenamiento previo de todos los modelos anteriores.
 
 ```python
 from torchvision.models import resnet18, ResNet18_Weights, vgg16, VGG16_Weights
@@ -347,9 +349,9 @@ v16.eval()
 print(f"VGG-16   params: {sum(p.numel() for p in v16.parameters()):,}")
 ```
 
-ResNet-18 tiene 11.7M parámetros. VGG-16 tiene 138M. Precisión similar a ImageNet top-1 (69.8% vs 71.6%). Las conexiones residuales te compran una victoria de eficiencia de parámetro de 12x. Es por eso que las variantes de ResNet dominaron desde 2016 hasta que ViT llegó en 2021  y todavía dominan las implementaciones del mundo real donde la computación es la restricción.
+ResNet-18 tiene 1.170 millones de parámetros, VGG-16 tiene 1.38 mil millones, ambos de ImageNet 首选准确率 (Top-1 precisión) similar, entre otros 69.8% y 71.6%──残差连接带来了12倍参数效率提升──因此, ResNet 变体从2016一直主导到2021年 ViT出发,而且仍然主导在计算有限的实际部署──
 
-Para el aprendizaje de transferencia, la receta es siempre la misma: carga preentrenada, congelación de la columna vertebral, reemplazo de la cabeza del clasificador.
+迁移学习 (transfer learning) siempre se utiliza el mismo método:
 
 ```python
 for p in r18.parameters():
@@ -357,37 +359,37 @@ for p in r18.parameters():
 r18.fc = nn.Linear(r18.fc.in_features, 10)
 ```
 
-Ahora tienes un clasificador CIFAR de 10 clases que hereda las representaciones que ImageNet pagó.
+Sólo necesitas tres líneas, tienes una decima clase de CIFAR, reingresó en la formación de ImageNet para poner en marcha el cambio de caracteres.
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce:
+本课产 出:
 
-- `outputs/prompt-backbone-selector.md` una solicitud que seleccione la familia de CNN adecuada (LeNet/VGG/ResNet/MobileNet/ConvNeXt) para una tarea determinada, el tamaño del conjunto de datos y el presupuesto de cálculo.
-- `outputs/skill-residual-block-reviewer.md` una habilidad que lee un módulo PyTorch y señala los errores de omisión de conexión (falta de atajo en el cambio de paso, orden de activación de atajo, colocación BN en relación con la adición).
+- `outputs/prompt-backbone-selector.md`Según las tareas, el tamaño del conjunto de datos y el presupuesto de cálculo seleccionar para CNN Familia (LeNet/VGG/ResNet/MobileNet/ConvNeXt)
+- `outputs/skill-residual-block-reviewer.md`:读取 PyTorch 模块,标记跳跳连接错误的技能, incluida la falta de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de reglas de
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **(Easy)**Cuenta los parámetros a mano para `TinyResNet`capa por capa. Comparar con `sum(p.numel() for p in net.parameters())`¿Dónde se destina la mayor parte del presupuesto de parámetros  convs, BN o la cabeza de clasificación?
-2. **(Medium)**Implemente el bloque de cuello de botella (1x1 -> 3x3 -> 1x1 con saltar) y use para construir una red de estilo ResNet-50 para CIFAR.`TinyResNet`¿ Qué ?
-3. **(Hard)**Retira la conexión de salto de `BasicBlock`En el caso de las redes de formación de la red de "plain" de 34 bloques y de ResNet de 34 bloques en CIFAR-10 durante 10 épocas cada una.
+1. **（简单）**手工逐层计算 `TinyResNet`La cantidad de elementos, con`sum(p.numel() for p in net.parameters())`Comparación: ¿La mayor parte del presupuesto de los parámetros se gasta en volúmenes?
+2. **（中等）**实现瓶模块(1x1 -> 3x3 -> 1x1,带跳连接), con él construido para CIFAR's ResNet-50 风格网络──与`TinyResNet`Comparar con la cantidad de parámetros.
+3. **（困难）**Desde`BasicBlock`En el CIFAR-10 se realizan 34 módulos de red ordinaria y 34 módulos de red resenada, cada uno de ellos se realiza 10 veces.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Backbone | "The model" | The stack of convolutional blocks that produces the feature map fed to the task head |
-| Residual connection | "Skip connection" | `y = F(x) + x`; lets the optimiser learn identity by setting F to zero, which makes arbitrary depth trainable |
-| BasicBlock | "Two 3x3 convs with a skip" | The ResNet-18/34 building block: conv-BN-ReLU-conv-BN-add-ReLU |
-| Bottleneck | "1x1 down, 3x3, 1x1 up" | The ResNet-50/101/152 block; cheap at high channel counts because the 3x3 runs on a reduced width |
-| Degradation problem | "Deeper is worse" | Past ~20 plain conv layers, both training and test error increase; solved by residual connections, not by more data |
-| Stem | "The first layer" | The initial conv that converts 3-channel input into the base feature width; usually 7x7 stride 2 for ImageNet, 3x3 stride 1 for CIFAR |
-| Head | "The classifier" | The layers after the final backbone block: adaptive pool, flatten, linear(s) |
-| Transfer learning | "Pretrained weights" | Loading a backbone trained on ImageNet and fine-tuning only the head on your task |
+| 骨干网络（Backbone） | “模型” | 产生特征图并将其送入任务头的卷积模块堆叠 |
+| 残差连接（Residual connection） | “跳跃连接” | `y = F(x) + x`；让优化器通过将 F 设为零学到恒等映射，使任意深度可以训练 |
+| 基本模块（BasicBlock） | “两个 3x3 卷积加跳跃连接” | ResNet-18/34 的模块：卷积、BN、ReLU、卷积、BN、相加、ReLU |
+| 瓶颈模块（Bottleneck） | “1x1 降维、3x3、1x1 升维” | ResNet-50/101/152 的模块；3x3 在较窄通道上运行，因此通道数高时成本低 |
+| 退化问题（Degradation problem） | “越深越差” | 超过约 20 个普通卷积层后，训练与测试误差都增大；靠残差连接而非更多数据解决 |
+| 输入干层（Stem） | “第一层” | 将三通道输入转换为基础特征宽度的初始卷积；ImageNet 通常用 7x7、步幅 2，CIFAR 用 3x3、步幅 1 |
+| 任务头（Head） | “分类器” | 最后一个骨干模块之后的层：自适应池化、展平、一个或多个线性层 |
+| 迁移学习（Transfer learning） | “预训练权重” | 加载在 ImageNet 上训练的骨干网络，只针对当前任务微调任务头 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Deep Residual Learning for Image Recognition (He et al., 2015)](https://arxiv.org/abs/1512.03385) el documento ResNet; cada cifra vale la pena estudiar
-- [Very Deep Convolutional Networks (Simonyan & Zisserman, 2014)](https://arxiv.org/abs/1409.1556) el documento VGG; sigue siendo la mejor referencia para "por qué 3x3"
-- [ImageNet Classification with Deep CNNs (Krizhevsky et al., 2012)](https://papers.nips.cc/paper_files/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html) AlexNet; el periódico que puso fin a la era de las características artesanales
-- [Going Deeper with Convolutions (Szegedy et al., 2014)](https://arxiv.org/abs/1409.4842) La idea de filtro paralelo que todavía aparece en los transformadores de visión
+- [用于图像识别的深度残差学习（He 等，2015）](https://arxiv.org/abs/1512.03385)ResNet 论文, cada uno de ellos vale la pena ser estudiado
+- [极深卷积网络（Simonyan 与 Zisserman，2014）](https://arxiv.org/abs/1409.1556):VGG 论文, todavía se entiende por qué utilizar 3x3 es la mejor referencia
+- [使用深度 CNN 进行 ImageNet 分类（Krizhevsky 等，2012）](https://papers.nips.cc/paper_files/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html)El artículo de AlexNet, Terminando el trabajo de la revista
+- [用卷积走向更深网络（Szegedy 等，2014）](https://arxiv.org/abs/1409.4842)La idea de la máquina de transformador de imágenes todavía aparece en el

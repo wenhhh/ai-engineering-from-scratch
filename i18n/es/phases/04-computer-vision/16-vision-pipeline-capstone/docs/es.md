@@ -1,60 +1,60 @@
-# Construir un oleoducto completo de visión  Capstone
+# 构建完整视觉流水线:综合项目(Construir un oleoducto de visión completa  Capstone)
 
-> Un sistema de visión de producción es una cadena de modelos y reglas cosidas con contratos de datos.
+> El sistema de producción de imágenes es una serie de modelos y reglas conectados con un acuerdo de datos.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lessons 01-15
-**Time:** ~120 minutes
+**Prerequisites:** 阶段 4 第 01-15 课
+**Time:** 约 120 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Diseñar una línea de visión de producción que detecte objetos, los clasifique y emita JSON estructurado  con cada trayecto de falla manejado
-- Conectar un detector (Máscara R-CNN o YOLO), un clasificador (ConvNeXt-Tiny) y un contrato de datos (Pydantic) en un solo servicio
-- Marque de referencia de la tubería de extremo a extremo e identifique el primer cuello de botella (generalmente preprocesamiento, luego el detector)
-- Envía un servicio FastAPI mínimo que acepta una carga de imágenes, ejecuta la tubería y devuelve las detecciones con clasificaciones
+-  diseñar producción de vídeos fluidos de agua, inspección de objetivos, realizar la clasificación, la salida estructurada JSON, y el tratamiento de todos los caminos fallidos
+- 将检测器(Máscara R-CNN o YOLO) 分类器(ConvNeXt-Tiny) y datos契约(Pydantic) integrados a un servicio
+- Para hacer pruebas de base de la línea de flujo de agua de extremo a extremo, encontrar la primera botella, normalmente primero es el preprocesamiento, luego es el examinador
+- Línea de entrega mínima  Servicio de FastAPI  Servicio, aceptación de imágenes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        
 
-## El problema
+## 问题(El problema)
 
-Los modelos de visión individuales son útiles; los productos de visión son cadenas de ellos. Una auditoría de estantería minorista es un detector más un clasificador de productos más un pipeline OCR de precios. La conducción autónoma es un detector 2D más un detector 3D más un segmentador más un rastreador más un planificador. Una pre-escreen médica es un segmentador más un clasificador de región más una interfaz de usuario clínica.
+个视觉模型很有用,而视觉产品由一串模型组成──零售货架审计是检测器,商品分类器和价格光学字符识别的组合──光学字符识别,OCR) 流水线的组合──自动驾驶由二维检测器,三维检测器,分分器,跟踪器和规划器组成──医疗预查由分类器,区域分类器和医生用户界面组成──
 
-El cableado de esas cadenas es la parte que separa un prototipo de ML de un producto. Cada interfaz entre modelos es un nuevo lugar para los errores. Cada transformación de coordenadas, cada normalización, cada tamaño de la máscara es un candidato a fallas silenciosas. Una tubería es tan fuerte como su interfaz más débil.
+Para conectar estos modelos, es preciso aprender máquinas. Cada interfaz entre los modelos es un nuevo punto de salida. Cada sesión de cambio, reintegración, reducción de cubo puede ser un fracaso silencioso.
 
-Esta piedra angular establece el mínimo de tubería viable: detección + clasificación + salida estructurada + una capa de servicio. Todo lo demás en las ranuras de la Fase 4 en este esqueleto: intercambiar Mask R-CNN por YOLOv8, agregar una cabeza OCR, agregar una rama de segmentación, agregar un rastreador. La arquitectura es estable; las piezas son enchufable.
+Este proyecto conjunto establece la línea de flujo mínimo disponible: la prueba, la clasificación, la producción y el servicio de la estructura.
 
-## El concepto
+## 概念(El concepto)
 
-### El oleoducto
+### 流水线(El oleoducto)
 
 ```mermaid
 flowchart LR
-    REQ["HTTP request<br/>+ image bytes"] --> LOAD["Decode<br/>+ preprocess"]
-    LOAD --> DET["Detector<br/>(YOLO / Mask R-CNN)"]
-    DET --> CROP["Crop + resize<br/>each detection"]
-    CROP --> CLS["Classifier<br/>(ConvNeXt-Tiny)"]
-    CLS --> AGG["Aggregate<br/>detections + classes"]
-    AGG --> SCHEMA["Pydantic<br/>validation"]
-    SCHEMA --> RESP["JSON response"]
+    REQ["HTTP 请求<br/>+ 图像字节"] --> LOAD["解码<br/>+ 预处理"]
+    LOAD --> DET["检测器<br/>(YOLO / Mask R-CNN)"]
+    DET --> CROP["逐个检测区域<br/>裁剪与缩放"]
+    CROP --> CLS["分类器<br/>(ConvNeXt-Tiny)"]
+    CLS --> AGG["聚合<br/>检测与类别"]
+    AGG --> SCHEMA["Pydantic<br/>校验"]
+    SCHEMA --> RESP["JSON 响应"]
 
-    REQ -.->|error| RESP
+    REQ -.->|错误| RESP
 
     style DET fill:#fef3c7,stroke:#d97706
     style CLS fill:#dbeafe,stroke:#2563eb
     style SCHEMA fill:#dcfce7,stroke:#16a34a
 ```
 
-Las dos etapas son caras, las otras cinco son donde viven los insectos.
+Comienzan siete etapas. Dos modelos tienen un alto costo, y los otros cinco están muy mal.
 
-### Contratos de datos con Pydantic
+### Utiliza Pydantic 定义数据契约(Contrato de datos con Pydantic)
 
-Cada límite modelo se convierte en un objeto tipado, lo que convierte los fallos silenciosos en ruidosos.
+Cada modelo se transforma en un tipo de objeto, haciendo que el silencio fallezca para el claro informe.
 
 ```
 Detection(
-    box: tuple[float, float, float, float],   # (x1, y1, x2, y2), absolute pixels
+    box: tuple[float, float, float, float],   # (x1, y1, x2, y2)，绝对像素坐标
     score: float,                              # [0, 1]
-    class_id: int,                             # from detector's label map
-    mask: Optional[list[list[int]]],           # RLE-encoded if present
+    class_id: int,                             # 来自检测器标签映射
+    mask_rle: Optional[str],                   # 若存在则为 RLE 字符串
 )
 
 PipelineResult(
@@ -65,39 +65,39 @@ PipelineResult(
 )
 ```
 
-Cuando un detector devuelve las cajas en `(cx, cy, w, h)`en lugar de`(x1, y1, x2, y2)`, la validación de Pydantic falla en el límite y se averigua inmediatamente en lugar de depurar un cultivo aguas abajo que en silencio devuelve regiones vacías.
+Si el detector regresa `(cx, cy, w, h)`格式边界框,而非 `(x1, y1, x2, y2)`,Pydantic 校验会在边界处失败,让你立即发现,而不是排查下游剪为什么沉默回空区域──
 
-### Donde la latencia va
+### 延迟花在哪里 (donde se encuentra la latencia)
 
-Tres verdades contienen casi todas las vías:
+Casi todas las imágenes fluyen en línea con tres hechos:
 
-1. **Preprocessing is often the biggest single block.**Decodificar JPEGs, convertir espacios de color, redimensionar  estos son CPU-ligados y fácil de olvidar.
-2. **The detector dominates GPU time.**El 70-90% del tiempo de la GPU está en el pase de detección hacia adelante.
-3. **Postprocessing (NMS, RLE encode/decode) is cheap on GPU, expensive on CPU.**Siempre se relaciona con el objetivo real.
+1. **预处理通常是开销最大的单个环节。**JPEG 解码、颜色空间转换、缩放都受CPU 限制,而且很容易被忽略──
+2. **检测器占据大部分 GPU 时间。**El 70-90% del tiempo de la GPU se pasa en la detección y la difusión.
+3. **后处理在 GPU 上便宜，在 CPU 上昂贵。**Incluye no-múltiples valores de inhibición (Non-Maximum Suppression, NMS) 游程编码 (Run-Length Encoding, RLE) 编解码 (编解码) 始终在实际目标上分析性能──
 
-Conocer la distribución es lo que convierte la optimización en una lista de prioridades.
+ Comprender la distribución del tiempo, para priorizar la optimización de los trabajos.
 
-### Modo de falla
+### 失效模式 (Modos de falla)
 
-- **Empty detections** devuelva la lista vacía, no se estrellará.
-- **Out-of-bounds boxes** Aglutinar el tamaño de la imagen antes de recortar.
-- **Tiny crops** omitir la clasificación para cuadros más pequeños que la entrada mínima del clasificador.
-- **Corrupt upload** 400 respuestas con un código de error específico, no 500.
-- **Model load failure** fallar en el inicio del servicio, no en la primera solicitud.
+- **空检测结果（Empty detections）**: regresar a la lista, no se derrumbe,并记录日志。
+- **越界框（Out-of-bounds boxes）**: cortar en el primer lugar se limita en la talla de la imagen en el siguiente.
+- **过小裁剪（Tiny crops）**Cuando el límite es menor que la entrada mínima, el límite es menor que la entrada mínima.
+- **损坏上传（Corrupt upload）**El error de respuesta es 400, no 500.
+- **模型加载失败（Model load failure）**En el servicio de inicio, el fracaso, en lugar de esperar a la primera solicitud.
 
-Una línea de producción maneja cada uno de estos sin escribir genéricos `try/except`Cada fracaso recibe un código y una respuesta.
+La producción de agua debe ser procesada por cada uno, en lugar de escribir un libro que oculte el fracaso general.`try/except` Cada tipo de fracaso tiene un nombre y una respuesta equivocados
 
-### Los grupos
+### 批处理(particiones)
 
-Un servicio de producción sirve a múltiples clientes. La detección de lotes y las clasificaciones de las solicitudes multiplican el rendimiento. La compensación: latencia extra de esperar a que un lote se llene. Configuración típica: recoger solicitudes hasta 20 ms, juntar lotes, procesar, distribuir respuestas. `torchserve`y `triton`Los servicios pequeños con carga predecible lanzan su propio micro-batcher.
+El servicio de producción se dirige a múltiples clientes. Por lo tanto, la demanda de producción se realiza en un conjunto de grupos de clientes, que pueden aumentar de forma exponencial la capacidad de producción.`torchserve`Con`triton`Origin生支持; load可预测的小服务可以自行实现微批处理器 (Microbatcher) ⋅
 
 ```figure
 v4-vision-pipeline
 ```
 
-## Construye el mismo
+## 动手构建(Construirlo)
 
-### Paso 1: Contratos de datos
+### 第 1 步: datos契约(Pase 1: contratos de datos)
 
 ```python
 from pydantic import BaseModel, Field
@@ -124,9 +124,9 @@ class PipelineResult(BaseModel):
     inference_ms: float
 ```
 
-Cinco segundos de código ahorran una hora de descomposición en cualquier tubería seria.
+Para cualquier línea de flujo, los códigos que se escriben en unos segundos pueden ahorrar una hora.
 
-### Paso 2: Una clase mínima de tuberías
+### 第 2 步: minima clase de oleoductos 类(Pase 2: una clase de oleoductos mínima)
 
 ```python
 import time
@@ -215,9 +215,9 @@ class VisionPipeline:
         )
 ```
 
-Cada interfaz está escrita, cada ruta de falla tiene una decisión específica de manejo.
+Cada contacto tiene un tipo, cada camino de fracaso tiene una decisión específica de tratamiento.
 
-### Paso 3: Conectar un detector y un clasificador
+### Paso 3: Conectar un detector y un clasificador)
 
 ```python
 from torchvision.models.detection import maskrcnn_resnet50_fpn_v2
@@ -236,7 +236,7 @@ result = pipe.run(test_image, image_id="demo")
 print(result.model_dump_json(indent=2)[:500])
 ```
 
-### Paso 4: Servicio de FastAPI
+### 第 4 步:FastAPI 服务(Pase 4: Servicio de FastAPI)
 
 ```python
 from fastapi import FastAPI, UploadFile, HTTPException
@@ -265,9 +265,9 @@ async def detect_endpoint(file: UploadFile):
     return result.model_dump()
 ```
 
-Corra con`uvicorn main:app --host 0.0.0.0 --port 8000`Prueba con`curl -F 'file=@dog.jpg' http://localhost:8000/detect`¿ Qué ?
+Uso `uvicorn main:app --host 0.0.0.0 --port 8000`运行。使用 `curl -F 'file=@dog.jpg' http://localhost:8000/detect`¿Qué es eso?
 
-### Paso 5: Marque de referencia el oleoducto
+### 第 5 步:流水线基准测试(Pase 5: Indicar el gasoducto)
 
 ```python
 import time
@@ -306,49 +306,49 @@ def benchmark(pipe, num_runs=20, image_size=(400, 600)):
         print(f"{stage:12s}  p50={times[len(times)//2]:7.1f} ms  p95={times[int(len(times)*0.95)]:7.1f} ms")
 ```
 
-En la CPU, la salida típica es de 20 a 40 ms y en la GPU, la detección es de 20 a 40 ms y el preproceso + clasificar comienza a importar más en términos relativos.
+La producción típica de la CPU: preprocesamiento de aproximadamente 3 milisegundos, análisis de 300-500 milisegundos, clasificación de 20-40 milisegundos, total de 350-550 milisegundos.
 
-## Usalo
+## 实际使用(Use It)
 
-Las plantillas de producción convergen a la misma estructura, más:
+El modelo de producción se orienta a la misma estructura, y aumenta el contenido siguiente:
 
-- **Model versioning** siempre registrar el nombre del modelo y los pesos hash en la respuesta.
-- **Per-request trace IDs** Registre cada momento de cada etapa para cada solicitud para que pueda correlacionar las respuestas lentas con las etapas.
-- **Fallback path** si el clasificador se descompone, devuelva las detecciones sin clasificaciones en lugar de no cumplir con toda la solicitud.
-- **Safety filters** Los filtros NSFW / PII se ejecutan después de la clasificación, antes de que la respuesta salga del servicio.
-- **Batch endpoint** un `/detect_batch`aceptar una lista de URL de imágenes para el procesamiento masivo.
+- **模型版本管理（Model versioning）**El nombre del modelo y el peso de la respuesta:始终在响应中记录模型名称与权重哈希──
+- **逐请求跟踪 ID（Per-request trace IDs）**Para cada solicitud, el tiempo de registro de cada etapa se utiliza para que la respuesta sea lenta y se conecte con la etapa concreta.
+- **降级路径（Fallback path）**: 分类器超时, devolver no con 分类检测结果, en lugar de hacer que toda la solicitud fracase.
+- **安全过滤器（Safety filters）**No seguro para el trabajo, NSFW) y información personal identificable, PII) 过在分类后、响应离开服务前运行。
+- **批量端点（Batch endpoint）**: proporcionar imágenes aceptadas URL  lista de `/detect_batch`, para el tratamiento en grandes cantidades.
 
-Para la producción de servicio, `torchserve`¿ Qué ?`Triton Inference Server`, y `BentoML`manejar el lote, la versión, las métricas y los controles de salud fuera de la caja.`FastAPI`En el caso de los prototipos y productos a pequeña escala, el producto es directamente compatible.
+Productos y servicios disponibles`torchserve`¿Qué es esto?`Triton Inference Server`¿Qué es esto?`BentoML`, se abren en el lugar de procesamiento de la cantidad de productos, gestión de la versión, indicación y control de salud.`FastAPI`También puedo.
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce:
+本课产 出:
 
-- `outputs/prompt-vision-service-shape-reviewer.md` una solicitud que revisa el código de un servicio de visión para violaciones de la forma de contrato/respuesta y nombra el primer error de ruptura.
-- `outputs/skill-pipeline-budget-planner.md` una habilidad que, dada la latencia y el rendimiento objetivo, asigna un presupuesto temporal a cada etapa de la tubería y indica qué etapa se perderá primero su presupuesto.
+- `outputs/prompt-vision-service-shape-reviewer.md`El artículo 4 del Código de Servicios de la Comisión de Educación y la Educación (CEDEAO) establece que los programas de educación y educación en la educación son los mejores para los jóvenes.
+- `outputs/skill-pipeline-budget-planner.md`De acuerdo con el objetivo de retraso y la capacidad de desembolso, se asignará el presupuesto de tiempo para cada fase de la línea fluvial, y se marcará la habilidad de superar el presupuesto en la primera etapa.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **(Easy)**Ejecutar la línea de 10 imágenes de cualquier conjunto de datos abierto.
-2. **(Medium)**Añadir un campo de salida de la máscara a `Detection`Verifique que el JSON se mantiene bajo 1 MB incluso para una imagen de 10 objetos.
-3. **(Hard)**Añadir un micro-batcher delante del clasificador: recoger cultivos durante hasta 10 ms, clasificarlos todos en una llamada de GPU, devolver resultados por solicitud. Medir el aumento de rendimiento a 5 solicitudes simultáneas por segundo y la latencia agregada.
+1. **（简单）**En el conjunto de datos abierto, las 10 imágenes se ejecutan en línea de flujo de agua.
+2. **（中等）**Por lo tanto ,`Detection`增加掩码输出字段,以 RLE编码──验证 Incluso si la imagen contiene 10 objetivos, JSON también se mantiene en 1MB 以下──
+3. **（困难）**En el segmentación antes de aumentar el procesador de micro-grupo: recoger al máximo 10 milímetros de corte, en una GPU 调用中全部分类,并按要求返回结果── medir 5 发发请求时吞吐量增多与新增延迟──
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Pipeline | "The system" | An ordered chain of preprocessing, inference, and postprocessing steps with a typed interface between each pair |
-| Data contract | "The schema" | Pydantic / dataclass definitions that every stage input and output conforms to; catches integration bugs at the boundary |
-| Preprocessing | "Before the model" | Decoding, colour conversion, resizing, normalising; usually the biggest CPU time sink |
-| Postprocessing | "After the model" | NMS, mask resize, threshold, RLE encode; cheap on GPU, expensive on CPU |
-| Microbatcher | "Collect then forward" | Aggregator that waits a fixed window for multiple requests, runs a single batched forward pass |
-| Trace ID | "Request id" | Per-request identifier logged at every stage so slow requests can be traced end-to-end |
-| Failure code | "Named error" | Specific error code per failure class instead of generic 500; enables client retry logic |
-| Health check | "Readiness probe" | Cheap endpoint that reports whether the service can answer; loadbalancers rely on this |
+| 流水线（Pipeline） | “系统” | 预处理、推理、后处理的有序链条，相邻步骤间都有带类型接口 |
+| 数据契约（Data contract） | “模式” | 各阶段输入输出遵循的 Pydantic / dataclass 定义，在边界发现集成错误 |
+| 预处理（Preprocessing） | “模型之前” | 解码、颜色转换、缩放、归一化，通常是最大的 CPU 时间开销 |
+| 后处理（Postprocessing） | “模型之后” | NMS、掩码缩放、阈值处理、RLE 编码，在 GPU 上便宜，在 CPU 上昂贵 |
+| 微批处理器（Microbatcher） | “先收集再前向” | 在固定窗口内等待多个请求，再执行一次批量前向传播的聚合器 |
+| 跟踪 ID（Trace ID） | “请求 ID” | 在各阶段记录的逐请求标识，支持端到端追踪慢请求 |
+| 失败码（Failure code） | “具名错误” | 每类失败对应具体错误码，而非通用 500，支持客户端重试逻辑 |
+| 健康检查（Health check） | “就绪探针” | 低成本端点，报告服务能否响应；负载均衡器依赖它 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Full Stack Deep Learning — Deploying Models](https://fullstackdeeplearning.com/course/2022/lecture-5-deployment/) la visión general canónica del despliegue de ML en la producción
-- [BentoML docs](https://docs.bentoml.com) marco de servicio con lotes, versiones y métricas
-- [torchserve docs](https://pytorch.org/serve/) La biblioteca oficial de servicio de PyTorch
-- [NVIDIA Triton Inference Server](https://developer.nvidia.com/triton-inference-server) servicio de alto rendimiento con soporte de lotes y múltiples modelos
+- [全栈深度学习：模型部署](https://fullstackdeeplearning.com/course/2022/lecture-5-deployment/): Clásico resumen de la producción de máquinas de aprendizaje
+- [BentoML 文档](https://docs.bentoml.com)• proporcionar un marco de servicio para el tratamiento de la cantidad, la gestión de la versión y los indicadores
+- [torchserve 文档](https://pytorch.org/serve/):PyTorch 官方服务库
+- [NVIDIA Triton 推理服务器](https://developer.nvidia.com/triton-inference-server): apoyo al procesamiento de la cantidad y al servicio de alta capacidad de producción de múltiples modelos
