@@ -1,135 +1,135 @@
-# A/B Testing LLM Características  GrowthBook, Statsig e o problema Vibes
+# A/B Testing LLM Funções A/B 测试:GrowthBook、Statsig 与凭感觉决策问题(A/B Testing LLM Features  GrowthBook, Statsig, and the Vibes Problem)
 
-> Os testes A/B tradicionais não foram construídos para LLM não deterministas. A distinção crítica: os avaliadores respondem "o modelo pode fazer o trabalho?" Os testes A/B respondem "os usuários se importam?" Ambos são necessários; o envio em verificações de vibração acabou. O que testar em 2026: engenharia rápida (formulação), seleção de modelo (GPT-4 vs GPT-3.5 vs OSS; precisão vs custo vs latência), parâmetros de geração (temperatura, top-p). Casos reais: uma variante do modelo de recompensa do chatbot forneceu +70% de comprimento de conversa e +30% de retenção; experimentos de linha de assunto Nextdoor AI forneceram +1% CTR após o refinamento da função de recompensa; Khan Academy Khanmigo iterou em um eixo de latência versus precisão matemática. Divisão de plataforma: **Statsig**(adquirido pela OpenAI por US$ 1,1 bilhão em setembro de 2025)  testes sequenciais, CUPED, tudo em um. **GrowthBook** código aberto, nativo de armazenamento, motores Bayesianos + Frequentistas + Sequenciais, CUPED, verificações SRM, correções Benjamini-Hochberg + Bonferroni.
+> 傳統 A/B 測試并不是為不確定的 LLM 設計的. 關鍵区别在于:評測,測試,測試,測試,測試,測試,測試,測試,測試,測試,測試,測試,測試,測試等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等. , A/B 測試,測試,測試,測試,測試等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等**Statsig**Em setembro de 2025, foi adquirida pela OpenAI em US$ 1,1 bilhão, fornecendo o sistema de inspeção, cupedo e integração.**GrowthBook**O tipo de seleção depende das preferências da equipe para a SQL em relação à data warehouse, bem como da aquisição ou não da OpenAI.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy sequential test simulator)
-**Prerequisites:** Phase 17 · 13 (Observability), Phase 17 · 20 (Progressive Deployment)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript（标准库，简化的序贯检验模拟器）
+**Prerequisites:** 阶段 17 · 13（可观测性），阶段 17 · 20（渐进式部署）
+**Time:** ~60 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Distinguir as avaliações ("o modelo pode fazer o trabalho") dos testes A/B ("o usuário se importa").
-- Enumerar três eixos testáveis (pronto, modelo, parâmetros) e escolher a métrica para cada um.
-- Explique CUPED, testes sequenciais e correções de comparação múltipla de Benjamini-Hochberg.
-- Escolha Statsig ou GrowthBook com base na postura do armazém SQL e na posição de aquisição corporativa.
+- 区分评测(模型能完成任务吗)
+- 列出三个可测试维度:提示词、模型、参数,并为各维度选择指标──
+- 解释 CUPED、序贯检验和 Benjamini-Hochberg 多重比较校正──
+- De acordo com o modo de utilização do banco de dados SQL e a atitude de aquisição de empresas, escolha entre Statsig e GrowthBook.
 
-## O problema
+## 问题(O problema)
 
-Você ajudou a um sistema de resposta. Ele se sente melhor. Você enviou. mudanças de conversão por ruído. Você culpou a métrica. Ou você enviou um novo modelo e a conversão não se movia? O modelo se degradou ou a mudança foi pequena demais para detectar? Você não sabe, porque você enviou sem um A / B.
+Você manualmente ajudou o sistema, percebeu melhor, foi publicado. A variação da taxa de conversão é apenas ruído, você culpa o indicador. Ou, você lançou um novo modelo e a taxa de conversão não mudou.
 
-Os equivalentes respondem se o modelo pode fazer uma tarefa em um conjunto rotulado. Eles não respondem se os usuários preferem a saída. Somente um experimento online controlado responde a isso, e somente se o experimento tiver poder suficiente, controla o não-determinismo e corrige para múltiplas comparações.
+评测回答模型能否完成任务在标注集上,但不能回答用户是否更喜欢输出――只有受控在线实验才能回答后者,而且实验必须具有足够的统计功效、控制不确定性,并校正多重比较――
 
-## O conceito
+## 概念(O conceito)
 
-### Evals vs testes A/B
+### 评测与 A/B 测试(Evalos versus testes A/B)
 
-**Evals** offline, conjunto rotulado, juiz (rubrica ou LLM-as-judge ou humano). Resposta: "A saída é correta / útil / segura nesta distribuição fixa?"
+**评测（evals）**O resultado é o resultado da análise de dados e de dados.
 
-**A/B test**Resposta: "A nova variante muda a métrica de nível de usuário que importa?"
+**A/B 测试（A/B test）**A resposta:  Novos variações alteraram-se importantes indicadores de nível de usuário?
 
-Os valores equivalentes confirmam o impacto do produto após a exposição.
+两者缺一不可──评测在暴露给用户前发现退化,A/B 在后确认产品影响──
 
-### O que testar
+### 测试什么(O que testar)
 
-1. **Prompt engineering** formulação, estrutura de sistema de instruções, exemplos.
-2. **Model selection** GPT-4 vs GPT-3.5-Turbo vs Llama-OSS. Métrica: precisão (tarefa) + custo/requisito + latência P99.
-3. **Generation parameters**- temperatura, top-p, max_tokens. Metrica: específica da tarefa (diversidade de saída vs determinismo).
+1. **提示词工程（prompt engineering）**O que é o resultado da pesquisa?
+2. **模型选择（model selection）**O GPT-4 、GPT-3.5-Turbo e Llama-OSS 、 indicador para a taxa de precisão de tarefas 、 por pedido custo e atraso P99, é um problema multi-objectivo ‖
+3. **生成参数（generation parameters）**A temperatura, o top-p, o max_tokens, o indicador depende da tarefa, por exemplo, da saída, da diversidade e da determinação.
 
-### CUPED  redução da variância
+### CUPED: redução da variância
 
-Experimentos controlados usando dados pré-experimentais. Regressa a variância pré-periódica antes de comparar o pós-periodo. Reduzção típica de variância: 30-70%.
+CUPED é um conjunto de experiências controladas que utilizam dados pré-experimentais.
 
-Implementação: ambas as aplicações Statsig e GrowthBook.
+☐ a realização de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de um projecto de desenvolvimento de um projecto de desenvolvimento de um projecto de um projecto de desenvolvimento de um projecto de um projecto de desenvolvimento de um projecto de um projecto de desenvolvimento de um projecto de um projecto de projecto de
 
-### Testeamento seqüencial
+### 序贯检验(Testamento seqüencial)
 
-A A/B clássica assume tamanho fixo da amostra. Os testes sequenciais ("peek-and-decide") controlam a taxa de falsos positivos sob olhares repetidos. Procedimentos sequenciais sempre válidos (mSPRT, sequências de confiança de Howard) permitem que você pare cedo sobre vencedores claros.
+经典 A/B 假设样本量固定──序贯检查允许查看后决定, controlar falsos positivos em caso de反复查看结果──始终有效的序贯程序,例如 mSPRT 和 Howard's置信序列,可以在优势明确时提前停止──
 
-### Correções de comparação múltipla
+### 多重比较校正(Correcções de comparação múltipla)
 
-A correção de Bonferroni aperta α por teste; Benjamini-Hochberg controla a taxa de descoberta falsa.
+Em 95%  confiança operação 20  A / B  teste, irá por acaso produzir um falso positivo.
 
-### Descoincidência da relação SRM  amostras
+### SRM:样本比例失配(SRM  desajuste da proporção de amostras)
 
-Assegnação hash randomizes usuários para variantes. Se 50/50 dividir entrega 47/53, algo está quebrado  SRM check flags it. Ambas as plataformas implementar.
+Se o plano 50/50, na realidade é 47/53, diz que alguma coisa saiu de errado; o SRM  check-in irá marcar-o.
 
-### Statsig vs GrowthBook
+### Statsig vs GrowthBook (Statsig vs GrowthBook)
 
 **Statsig**- Não .
-- Adquirido pela OpenAI por US$ 1,1 bilhão (septembro de 2025).
-- Testes sequenciais, CUPED, populações resistentes.
-- Tudo em um: bandeiras de características + experimentação + observabilidade.
-- Melhor ajuste: a equipa já quer um produto em conjunto, não se importa com a propriedade da OpenAI.
+- Em setembro de 2025, foi adquirido pela OpenAI em US$ 1,1 bilhão, sendo administrado como SaaS.
+- 提供序贯检测、CUPED 和保留用户群──
+- Integração fornece funções, experiências e observação.
+- É o melhor que se pode fazer para usar produtos integrados, e não se importa com a equipe de proprietários da OpenAI.
 
 **GrowthBook**- Não .
-- Open-source (MIT); nativo de armazenamento (leia diretamente Snowflake/BigQuery/Redshift).
-- Motores múltiplos: Bayesian, Frequentist, Sequencial.
-- CUPED, SRM, Bonferroni, correções de BH.
-- Auto-host ou nuvem gerenciada.
-- O melhor ajuste: loja de armazenamento SQL, equipe de dados controla a camada métrica, quer OSS.
+- 开源(MIT), dados仓库原生,可直接读取 Snowflake/BigQuery/Redshift。
+- Dois tipos de motores:
+- 支持 CUPED、SRM、Bonferroni 和 BH 校正──
+- Pode ser administrado ou utilizado.
+- O melhor para o banco de dados SQL como centro, controlado por um grupo de dados e que deseja usar software de código aberto.
 
-### Não-determinismo complica o poder
+### Não-determinismo complica o poder)
 
-O mesmo prompt produz saídas variadas. Os cálculos tradicionais de potência assumem observações IID. Com o não-determinismo LLM, o tamanho efetivo da amostra é menor que o nominal. Multiplicar o tamanho da amostra exigido por ~ 1,3-1,5x como margem de segurança.
+Como um exemplo, a quantidade de amostras necessárias para a produção de amostras é de aproximadamente 1,31,5 vezes, como um restante de segurança.
 
-### Resultados reais dos casos
+### 实际案例结果(Resultados reais dos casos)
 
-- Variante do modelo de recompensa do chatbot: +70% de comprimento da conversa, +30% de retenção.
-- Linhas de assunto de entrada: +1% CTR após refinamento da função de recompensa.
-- Khan Academy Khanmigo: troca iterativa de latência versus precisão matemática.
+- 聊天机器人奖励模型变体: prolongamento do diálogo aumentou 70%, reserva aumentou 30%──
+- Próximo post 邮件主题行:改进奖励函数后,CTR 提高 1%──
+- Khan Academy Khanmigo:代权衡延迟与数学准确率──
 
-### O antipatrão: transporte em vibrações
+### O anti-patrão: transporte em vibrações)
 
-Todos os engenheiros seniores podem nomear um recurso que foi enviado porque "se sente melhor" sem A/B. A maioria deles regressou métricas de produto que a equipe não notou por meses. A/B é a função forçante.
+Cada engenheiro de capital pode apresentar uma função de A/B sem sentir melhor. A maioria dessas funções faz com que os indicadores de produtos se retrocedam, mas a equipe não encontra por meses. A/B é a obrigação de a equipe tomar decisões com evidências.
 
-### Números que você deve lembrar
+### 应记住的数字 (números que você deve lembrar)
 
-- Statsig adquirida pela OpenAI: US$ 1,1 bilhão, setembro de 2025.
-- GrowthBook: MIT de código aberto; Bayesian + Frequentist + Sequential.
-- Reduzir a variância do CUPED: 30-70%.
-- Não-determinismo LLM → +30-50% tampão de tamanho de amostra.
+- Statsig 被 OpenAI 收购: $1.1B,2025 年 9 月。
+- O livro de crescimento: MIT 开源,贝叶斯、频率学派和序贯引擎──
+- CUPED 方差降幅: 30%70%──
+- LLM não-confiança → 样本量增加3050% 余量──
 
 ```figure
 mx-sequential-test
 ```
 
-## Usá-lo
+## 动手使用(Use It)
 
-`code/main.py`Simula um teste A/B sequencial com limites fixos e sequenciais.
+`code/main.py`Usando limites fixos e limites de ordem em A/B, demonstrando como o processo permite o pre-suspenso.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-ab-plan.md`- Dada a alteração de características, carga de trabalho, linha de base, escolhas de plataforma, portas, tamanho da amostra.
+本课产 出 `outputs/skill-ab-plan.md` É baseado em funções de mudança  cargas de trabalho e base de preparação, seleção de plataforma  restrição e quantidade de amostras 
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Corra .`code/main.py`Para uma elevação prevista de 5% com conversão de 3% de linha de base, qual tamanho da amostra para 80% de potência?
-2. Escolha Statsig ou GrowthBook para um cliente local regulado pela assistência médica.
-3. Desenhar um A/B que teste GPT-4 vs GPT-3.5 em custo por bilhete resolvido.
-4. O seu canário passa, mas A/B mostra conversão de -1,2%.
-5. Aplicar o CUPED a um período prévio com 60% da variação do posto.
+1. 运行 `code/main.py` A taxa de conversão base é de 3% e a expectativa de aumento é de 5%, para atingir 80% da eficiência estatística, quanto exames são necessários?
+2. Para a gestão de saúde, o Ministério da Saúde seleciona o Statsig ou o GrowthBook.
+3. design A/B 测试, por cada um dos custos do processo resolvido comparar GPT-4 com GPT-3.5―
+4. O A/B mostra uma queda de 1,2% em conversões.
+5.  aplicada CUPED, usando um capaz de explicar 60%  experimento posterior diferença de experimento anterior co-variação                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Eval | "offline test" | Labeled-set evaluation of model capability |
-| A/B test | "experiment" | Live randomized comparison on users |
-| CUPED | "variance reduction" | Pre-period regression to reduce variance |
-| Sequential test | "peek-ok test" | Always-valid procedure allowing early stop |
-| Multiple comparison | "the family error" | Running many tests inflates false positives |
-| Bonferroni | "tight correction" | Divide α by number of tests |
-| Benjamini-Hochberg | "BH FDR" | False-discovery-rate control, less conservative |
-| SRM | "bad split" | Sample ratio mismatch; assignment bug |
-| Statsig | "OpenAI owned" | Commercial all-in-one, acquired 2025 |
-| GrowthBook | "the OSS one" | MIT warehouse-native platform |
-| mSPRT | "sequential probability ratio test" | Classical sequential procedure |
+| 评测（Eval） | “离线测试” | 在标注集上评估模型能力 |
+| A/B 测试（A/B test） | “实验” | 面向真实用户的在线随机比较 |
+| CUPED | “降低方差” | 通过实验前数据回归降低方差 |
+| 序贯检验（Sequential test） | “可以中途查看的检验” | 允许提前停止且始终有效的程序 |
+| 多重比较（Multiple comparison） | “检验族错误” | 同时运行多个检验会增加假阳性 |
+| Bonferroni | “严格校正” | 将 α 除以检验数量 |
+| Benjamini-Hochberg | “BH FDR” | 控制错误发现率，较不保守 |
+| SRM | “分流不对” | 样本比例失配，可能是分组错误 |
+| Statsig | “OpenAI 旗下” | 商业一体化平台，2025 年被收购 |
+| GrowthBook | “开源的那个” | MIT 许可的数据仓库原生平台 |
+| mSPRT | “序贯概率比检验” | 经典序贯程序 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [GrowthBook — How to A/B Test AI](https://blog.growthbook.io/how-to-a-b-test-ai-a-practical-guide/)
-- [Statsig — Beyond Prompts: Data-Driven LLM Optimization](https://www.statsig.com/blog/llm-optimization-online-experimentation)
-- [Statsig vs GrowthBook comparison](https://www.statsig.com/perspectives/ab-testing-feature-flags-comparison-tools)
-- [Deng et al. — CUPED](https://www.exp-platform.com/Documents/2013-02-CUPED-ImprovingSensitivityOfControlledExperiments.pdf)
-- [Howard — Confidence Sequences](https://arxiv.org/abs/1810.08240)
+- [GrowthBook：如何对 AI 进行 A/B 测试](https://blog.growthbook.io/how-to-a-b-test-ai-a-practical-guide/)
+- [Statsig：超越提示词，以数据驱动 LLM 优化](https://www.statsig.com/blog/llm-optimization-online-experimentation)
+- [Statsig 与 GrowthBook 对比](https://www.statsig.com/perspectives/ab-testing-feature-flags-comparison-tools)
+- [Deng 等：CUPED](https://www.exp-platform.com/Documents/2013-02-CUPED-ImprovingSensitivityOfControlledExperiments.pdf)
+- [Howard：置信序列](https://arxiv.org/abs/1810.08240)

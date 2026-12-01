@@ -1,122 +1,122 @@
-# Plataformas de LLM gerenciadas  Bedrock, Vertex AI, Azure OpenAI
+# 托管 LLM 平台(Managed LLM Platforms):Bedrock、Vertex AI、Azure OpenAI
 
-> Três hiperescaladores, três estratégias distintas. AWS Bedrock é um mercado modelo  Claude, Llama, Titan, Estabilidade, Cohere por trás de uma API. O Azure OpenAI é uma parceria exclusiva com o OpenAI, além de unidades de transferência de dados (PTUs) para capacidade dedicada. A IA Vertex é a primeira Gemini com a melhor história de longo contexto e multimodal. Em 2026, a Análise Artificial mede o Azure OpenAI em ~ 50 ms de mediana e o Bedrock em ~ 75 ms em equivalentes Llama 3.1 405B  PTUs explicam a lacuna porque a capacidade dedicada supera a capacidade compartilhada sob demanda. A regra da decisão não é "o que é mais rápido", mas "o que catálogo de modelos e a superfície FinOps coincide com o meu produto". Esta lição ensina a escolher com as compensações escritas, não com vibrações.
+> Os três fornecedores de serviços em nuvem super-grande escala (Hyperscaler) adotaram três estratégias. A AWS Bedrock é um mercado de modelos, através da mesma API. Fornece Claude、Llama、Titan、Stability 和 Cohere. Azure OpenAI através da cooperação exclusiva com a OpenAI, bem como fornece unidades de pronúncia e tração de capacidade especializada.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy cost-and-latency comparator)
-**Prerequisites:** Phase 11 (LLM Engineering), Phase 13 (Tools & Protocols)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (标准库，成本与延迟的简化比较器)
+**Prerequisites:** 阶段 11（LLM 工程，LLM Engineering）、阶段 13（工具与协议，Tools & Protocols）
+**Time:** ~60 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Cite as três estratégias de plataforma (mercado vs exclusivo vs Gemini-first) e combina cada uma com um caso de uso do produto.
-- Explique o que as Unidades de Transmissão Provisória (PTUs) compram no Azure OpenAI e por que o Bedrock sob demanda normalmente lê cerca de 25 ms mais lentamente na escala 405B.
-- Diagrama a superfície de atribuição FinOps para cada plataforma (profis de inferência de aplicativos Bedrock vs Vertex projeto por equipe vs escopo de Azure + reservas de PTU).
-- Escreva uma política de "mínimo de dois fornecedores" e explique por que o bloqueio de um único fornecedor é o erro caro em 2026.
+- Explicar três estratégias de plataforma (model market, exclusive cooperation, Gemini  priority), e adaptar-se a cada estratégia para o uso de produtos.
+- Explicar o que a unidade de pronótipo de pronótipo do Azure OpenAI (PTU) traz, e por que, em 405B, a demora de teste de Bedrock é normalmente de cerca de 25 ms.
+- 绘制各平台的FinOps 归因能力图:Bedrock Application Inference Profiles、Vertex Cada equipa um projeto、Azure 作用域加PTU 预留──
+- Escrever uma estratégia de pelo menos dois fornecedores de serviços, explicando por que em 2026 um único fornecedor pagará um preço elevado.
 
-## O problema
+## 问题背景 (O problema)
 
-Você escolheu Claude 3.7 Sonnet para o seu produto. Agora você precisa servi-lo. Você pode ligar para a API Anthropic diretamente, ou você pode chamá-la através da AWS Bedrock, ou você pode passar por um gateway. A API direta é a mais simples; Bedrock adiciona BAAs, pontos finais VPC, IAM e atribuição CloudWatch. O gateway adiciona falhaover, faturamento unificado e limites de taxas entre provedores.
+Você escolheu o seu produto para o Claude 3.7 Sonnet, agora precisa de fornecer um serviço de sugestão. Você pode usar diretamente a API Anthropic, também pode usar a API AWS Bedrock ou a rede.
 
-A questão mais profunda é o catálogo. Se você precisa de Claude e Llama e Gemini no mesmo produto, você não pode comprá-los todos de um só lugar a menos que esse lugar seja Bedrock mais Vertex mais Azure OpenAI simultaneamente. Os hiperescaladores não são intercâmbios.
+Mais profundo problema é o catálogo de modelos. Se o mesmo produto precisar de Claude、Llama 和 Gemini, não poderá comprar todos os modelos da mesma loja, a menos que esta entrada simultaneamente integre Bedrock、Vertex e Azure OpenAI.
 
-Esta lição mapeia as três apostas, a lacuna de latência, a lacuna de FinOps e o risco de bloqueio.
+Esta categoria inclui três tipos de apostas, bem como diferença de atraso, diferença e risco de bloqueio de fornecedores.
 
-## O conceito
+## 核心概念 (O conceito)
 
-### Três estratégias
+### 三种策略 (Três estratégias)
 
-**AWS Bedrock**O mercado. Claude (Anthropic), Llama (Meta), Titan (AWS primeira-parte), Estabilidade (imagem), Cohere (embeddings), Mistral, mais imagem e inserção de sub-catálogos. Uma API, uma superfície IAM, uma CloudWatch exportação.
+**AWS Bedrock**É um modelo de mercado, fornecendo Claude(Antropic)、Llama(Meta)、Titan(AWS 第一方)、Stability(图像)、Cohere(嵌入)、Mistral, bem como imagens e emplacamentos.
 
-**Azure OpenAI** a parceria exclusiva. Você recebe GPT-4 / 4o / 5 / o-série, DALL·E, Whisper e ajuste fino de modelos OpenAI nos datacenters Azure. Nenhum modelo não OpenAI no catálogo "Azure OpenAI Service"  aqueles vão para a Azure AI Foundry (produto separado). A aposta da Azure é que OpenAI continua a ser a fronteira e os clientes querem controles empresariais sobre esse relacionamento específico.
+**Azure OpenAI**Adoptando estratégias de cooperação únicas. Você pode usar GPT-4 / 4o / 5 / o-série do Azure Data Center, DALL·E、Whisper, bem como o modelo do OpenAI 微调(Fine-tuning) Azure OpenAI Service目录不包含非OpenAI 模型; estes modelos pertencem a produtos independentes da Azure AI Foundry。
 
-**Vertex AI** Gemini primeiro, tudo o resto em segundo lugar. Gemini 1.5 / 2.0 / 2.5 Flash e Pro, além do Model Garden (terceiro).
+**Vertex AI**Para colocar Gemini em primeiro lugar, outros modelos em segundo lugar. Ele fornece Gemini 1.5 / 2.0 / 2.5 Flash 和 Pro, bem como o terceiro modelo Catálogo Model Garden.
 
-### Diferença de latência na escala
+### 规模化部署的延迟差距 (Disacordar a diferença de atraso na escala)
 
-A Análise Artificial apresenta valores de referência contínuos. Em implementações equivalentes Llama 3.1 405B (compartilhadas sob demanda), a latença média do primeiro token do Azure OpenAI é de cerca de 50 ms; Bedrock é de cerca de 75 ms. A diferença não é uma falha da AWS  é uma diferença de modelo de capacidade. O Azure vende PTUs (Provisioned Throughput Units), que reservam capacidade de GPU para o seu inquilino. O equivalente do Bedrock (Provisioned Throughput) existe, mas começa em torno de US$ 21/hora por unidade, e a maioria dos clientes permanece em compartilhamento sob demanda.
+Análise Artificial continuar a realizar testes de base ∼ em Llama 3.1 405B ∼ em implementação,Azure utiliza o primeiro termo de PTU ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ 
 
-Capacidade compartilhada sob demanda compete com o tráfego de todos os outros clientes. Capacidade dedicada não. Se o seu produto SLA é TTFT < 100 ms em P99, você compra PTUs no Azure, compra Bedrock Provisioned Throughput ou aceita a variância padrão.
+Compartilhar capacidade por demanda irá competir com todos os outros clientes, capacidade especial não vai. Se o produto serviço acordo de nível de serviço acordo, SLA) exigir P99 de TTFT < 100 ms, você quer comprar Azure PTU ou Bedrock Provisioned Throughput, quer aceitar em conformidade em capacidade baixo.
 
-### Economia da produção de dados
+### 预配吞吐量的经济性 (economia da produção de energia)
 
-Azure PTUs: um bloco reservado de computação de inferência. Até ~ 70% de poupança vs. sob demanda para cargas de trabalho previsíveis. Custos fixos por hora independentemente do tráfego  você paga pela reserva mesmo quando está ociosa. O equilíbrio de ruptura geralmente é de cerca de 40-60% de utilização sustentada.
+O Azure PTU é um bloco de cálculo pré-reservado. Para a carga de trabalho previsível, a maior economia é de cerca de 70% em relação ao modelo de demanda por carga.
 
-Transmissão de Bedrock: $21-$50 por hora dependendo do modelo e região. Matemática similar  equilíbrio de ruptura é cerca de metade da utilização máxima. compromisso mensal requerido.
+Bedrock Provisioned Throughput  preço por hora $21-$50, depende do modelo e da região.
 
-A capacidade de fornecimento da Vertex é vendida por SKU Gemini; os preços variam de acordo com o modelo e a região e são menos publicamente anunciados.
+Vertex  segundo Gemini SKU  venda de capacidade de pré-aposição, preço determinado com o modelo e mudança regional, divulgação pública menor
 
-### Superfície FinOps  o diferenciador real
+### FinOps 能力: verdadeira diferença
 
-**Bedrock Application Inference Profiles**As atribuições de um perfil são as mais limpas do mercado.`team`- Não .`product`- Não .`feature`· rotear todas as invocações de modelo através dele; CloudWatch quebra o custo por perfil sem pós-processamento. Adicionado 2025, ainda o mais granular nativo de hipercaler.
+**Bedrock Application Inference Profiles** forneceu o modo de atribuição mais direto do mercado de modelos  para um arquivo de configuração `team`- Não.`product`- Não.`feature`O CloudWatch pode ser dividido em custos por arquivo, sem necessidade de processamento posterior.
 
-**Vertex**A atribuição é projeto por equipe mais rótulos em todos os lugares. Você modela cada equipe como um projeto GCP, coloca rótulos em cada recurso, e usa BigQuery Billing Export + DataStudio para rolups. Mais trabalho, mas BigQuery dá-lhe SQL arbitrário sobre os dados de custo.
+**Vertex**O método de atribuição é para cada equipe um projeto, e para todos os recursos adicionar etiquetas. Você vai construir um grupo para GCP  projeto, para cada recurso marcar, reutilizar BigQuery Billing Export + DataStudio 汇总.
 
-**Azure**baseia-se em escopo de assinatura/grupo de recursos mais tags, com reservas de PTU como um objeto de custo de primeira classe. Tags são herdados de grupos de recursos, não de solicitações, por isso a atribuição por solicitação requer métricas personalizadas de Application Insights ou um gateway que marca cabeçalhos.
+**Azure**Dependendo da subscrição ou do grupo de recursos, o PTU  reserva-se como um objeto de custo de primeira classe.
 
-O padrão: Bedrock é o nativo mais limpo, Vertex é o mais flexível através do BigQuery, Azure é o mais opaco a menos que você use o instrumento.
+总体模式是:Bedrock 原生能力最直接,Vertex 借借助 BigQuery 最灵活;Azure Se não houver pontos de enterro, o custo é mais opaco¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬
 
-### O bloqueio é o risco de 2026
+### 供应商锁定是 2026 年的风险(Lock-in é o risco de 2026)
 
-O compromisso de um único hiperescalado estava bem quando um modelo dominava. Em 2026 a fronteira se move mensalmente  Claude 3.7 no primeiro trimestre, Gemini 2.5 no próximo, GPT-5 no trimestre seguinte.
+Quando um modelo ocupa o domínio, o compromisso de usar apenas um servidor de nuvem não tem grandes dificuldades. Em 2026, o modelo da frente está mudando todos os meses: este trimestre é Claude 3.7, o próximo trimestre é Gemini 2.5, o próximo trimestre é GPT-5.
 
-Os equipes de trabalho de padrão adotam: dois provedores mínimos para qualquer chamada de LLM crítica ao produto. Bedrock mais Azure OpenAI é o par comum  Claude de um, GPT do outro, falha-over entre eles, o mesmo gateway. O aumento de custos é insignificante porque as rotas do gateway são ótimas; o aumento da disponibilidade durante interrupções (como o incidente do Azure OpenAI de janeiro de 2025, a interrupção AWS us-east-1) é decisivo.
+O modelo de adoção da equipe prática é: produto chave LLM 调用至少接入两服务商──常见组合是Bedrock加Azure OpenAI:一家提供Claude,另一家提供GPT,通过同一网关进行故障转移──网关会选择最优路由,因此成本增幅可以忽视; mas durante o período de falência, por exemplo, o Azure OpenAI 事故和AWS us-east-1 中断, seus benefícios de disponibilidade são decisivos.
 
-### Residência de dados, BAAs e indústrias regulamentadas
+### Número de empresas em risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco de risco
 
-Bedrock: BAAs na maioria das regiões; pontos finais VPC; barris.
-Azure OpenAI: HIPAA, SOC 2, ISO 27001; residência de dados da UE; padrão regulamentado pela empresa.
-Vertex: HIPAA, GDPR, residência de dados por região; Google Cloud compliance stack.
+Bedrock: a maioria das regiões fornece BAA、VPC 端点和防护机制 (Guardrails), é uma das opções comuns na área da tecnologia financeira.
+Azure OpenAI: fornece HIPAA, SOC 2, ISO 27001 e EU dados de residência, é uma escolha padrão das empresas reguladas.
+Vertex: fornece HIPAA, GDPR, data residence de acordo com a região, bem como o sistema de conformidade do Google Cloud.
 
-As diferenças são nas políticas de retenção de dados, como os registos são manuseados e se o monitoramento de abuso lê o seu tráfego (opt-in por defeito na maioria; opt-out disponível para empresas).
+O que é diferente é a estratégia de retenção de dados, o modo de tratamento de registros, bem como a monitorização de abuso (monitorização de abuso) de se o seu tráfego está sendo lido.
 
-### Números que você deve lembrar
+### 应记住的数值 (números que você deve lembrar)
 
-- TTFT médio do Azure OpenAI em equivalentes Llama 3.1 405B: ~ 50 ms (com PTUs).
-- TTFT mediano de cama sob demanda: ~75 ms.
-- Transmissão de Bedrock: $21-$50/hora por unidade.
-- Azure PTU-break-even: ~ 40-60% de utilização sustentada.
-- Poupança de PTU vs. demanda em alta utilização: até 70%.
+- O Azure OpenAI em comparação com a implementação do Llama 3.1 405B, o TFT média é de cerca de 50 ms (utilizando PTU) ⋅
+- TTFT de padrão de cama 按需模式
+- Capa de cama Provisão de transmissão: 每单位 $21-$50/小时──
+- PTU de Azure  PTU de Azure  PTU de Azure  PTU de Azure  PTU de Azure  PTU de Azure  PTU de Azure  PTU  PTU de Azure  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  PTU  P PTU  P P P P P P P P P P P P P P P P P P P P P P P P P P P P P P P P P P P P P P P P P P P P P P P P P P
+- Alta utilização de PTU em relação ao modelo de demanda, mais 70% de economia
 
 ```figure
 i4-platform-lanes
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-`code/main.py`Comparar as três plataformas em uma carga de trabalho sintética  modela economia on-demand vs PTU, variância TTFT e fidelidade de atribuição de custos.
+`code/main.py`Em comparação com três plataformas, a construção por demanda e a economia da PTU, a precisão da taxa de variação e da atribuição de custos, a execução, a análise de PTU em que condições é planejada e a cobertura do mercado do modelo, quando a diferença entre as TTFT é mais importante,
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-managed-platform-picker.md`. Tendo em conta o perfil da carga de trabalho (modelos necessários, TTFT SLA, volume diário, requisitos de conformidade), recomenda uma plataforma primária, um retorno e um plano de instrumentação FinOps.
+本课产 出 `outputs/skill-managed-platform-picker.md` Introdução de imagens de trabalho, incluindo modelos necessários  TTFT SLA  volume diário de consumo e requisitos de conformidade, que irá recomendar a plataforma principal  plataforma de reserva, bem como o esquema de finalização 
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Corra .`code/main.py`Em que utilização sustentada o Azure PTU supera a demanda para um modelo de classe 70B?
-2. O seu produto precisa de Claude 3.7 Sonnet e GPT-4o. Desenhar uma implantação de dois fornecedores que vai para qual hiperescalador, qual gateway fica na frente, qual é a política de falhaover?
-3. Um cliente de saúde regulado requer BAAs, residência de dados do leste dos EUA e sub-100ms P99 TTFT. Escolha uma plataforma e justifique com três características específicas.
-4. Descobres que a tua conta da Bedrock aumentou 4 vezes neste mês sem mudanças de tráfego.
-5. Leia as páginas de preços do Azure OpenAI e Bedrock. Para uma carga de trabalho Claude de 100 milhões de tokens / mês, que é mais barato  API Antropic direta, Bedrock on-demand ou Bedrock Provisioned Throughput?
+1. 运行 `code/main.py` Para o modelo de classe 70B, a taxa de utilização contínua alcançada em quanto tempo a PTU de Azure é mais fácil do que o modelo de demanda?
+2. 产品需要Claude 3.7 Sonnet 和 GPT-4o。设计双服务商部署:各模型部署到哪个云服务商,前端使用什么网关,故障转移策略是什么?
+3. Um cliente médico regulado requer BAA, dados de estadia nos EUA, bem como P99 TTFT de menos de 100ms.
+4. Você encontrou que esta semana o Bedrock 账单增至4倍,而流量没有变化──没有使用应用推理资料 时,如何找到原因?
+5. 阅读Antropic API 和 Bedrock 定价页面──对于每月100M 词元的Claude 工作负载,直接Antropic API、Bedrock 按需模式和Bedrock Provisioned Throughput 哪个更便宜?
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Bedrock | "AWS LLM service" | Model marketplace across Claude, Llama, Titan, Mistral, Cohere |
-| Azure OpenAI | "Azure's ChatGPT" | Exclusive OpenAI models in Azure datacenters with enterprise controls |
-| Vertex AI | "Google's LLM" | Gemini-first platform with Model Garden for third-party models |
-| PTU | "dedicated capacity" | Provisioned Throughput Unit — reserved inference GPUs, priced per hour |
-| Application Inference Profile | "Bedrock tagging" | Per-product cost/usage profile with tags, CloudWatch-native |
-| Model Garden | "Vertex catalog" | Vertex AI's third-party model section, separate from Gemini |
-| Two-provider minimum | "LLM redundancy" | Policy of running every critical LLM path across ≥2 hyperscalers |
-| BAA | "HIPAA paperwork" | Business Associate Agreement; required for PHI; provided by all three |
-| Abuse monitoring | "the log watcher" | Provider-side safety scan on prompts/outputs; opt-out in enterprise |
+| Bedrock | “AWS 的 LLM 服务” | 覆盖 Claude、Llama、Titan、Mistral、Cohere 的模型市场 |
+| Azure OpenAI | “Azure 的 ChatGPT” | 在 Azure 数据中心提供专属 OpenAI 模型，附带企业级管控 |
+| Vertex AI | “Google 的 LLM” | 以 Gemini 为先，并通过 Model Garden 提供第三方模型的平台 |
+| 预配吞吐量单位（PTU） | “专用容量” | Provisioned Throughput Unit，预留推理 GPU，按小时计费 |
+| Application Inference Profile | “Bedrock 打标签” | 按产品记录成本和用量的带标签配置档案，由 CloudWatch 原生支持 |
+| Model Garden | “Vertex 模型目录” | Vertex AI 的第三方模型区域，与 Gemini 分开 |
+| 至少两家服务商（Two-provider minimum） | “LLM 冗余” | 每条关键 LLM 路径跨 ≥2 家超大规模云服务商运行的策略 |
+| 业务伙伴协议（BAA） | “HIPAA 文书” | Business Associate Agreement，处理受保护健康信息（PHI）所必需，三家均提供 |
+| 滥用监控（Abuse monitoring） | “日志监视器” | 服务商对提示词和输出执行安全扫描，企业客户可以退出 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [AWS Bedrock Pricing](https://aws.amazon.com/bedrock/pricing/) cartão de taxa autorizada e preços de transferência fornecidos.
-- [Azure OpenAI Service Pricing](https://azure.microsoft.com/en-us/pricing/details/azure-openai/) Economia da PTU e cartões de taxas.
-- [Vertex AI Generative AI Pricing](https://cloud.google.com/vertex-ai/generative-ai/pricing) Níveis Gemini e cobranças adicionais para o Model Garden.
-- [Artificial Analysis LLM Leaderboard](https://artificialanalysis.ai/) Referências contínuas de latência e de rendimento entre os prestadores.
-- [The AI Journal — AWS Bedrock vs Azure OpenAI CTO Guide 2026](https://theaijournal.co/2026/03/aws-bedrock-vs-azure-openai/) quadro de decisão empresarial.
-- [Finout — Bedrock vs Vertex vs Azure FinOps](https://www.finout.io/blog/bedrock-vs.-vertex-vs.-azure-cognitive-a-finops-comparison-for-ai-spend) Mecânica de atribuição lado a lado.
+- [AWS Bedrock 定价](https://aws.amazon.com/bedrock/pricing/)O preço de produção é de aproximadamente R$ 5 milhões.
+- [Azure OpenAI Service 定价](https://azure.microsoft.com/en-us/pricing/details/azure-openai/)O PTU 经济性及费率表
+- [Vertex AI 生成式 AI 定价](https://cloud.google.com/vertex-ai/generative-ai/pricing):Gemini 档位及 Model Garden 附加费用──
+- [Artificial Analysis LLM 排行榜](https://artificialanalysis.ai/)• A transição de um sistema de gestão de dados para o desenvolvimento de um sistema de gestão de dados e de dados.
+- [The AI Journal：AWS Bedrock 与 Azure OpenAI 的 2026 年 CTO 指南](https://theaijournal.co/2026/03/aws-bedrock-vs-azure-openai/)• estrutura de decisão empresarial.
+- [Finout：Bedrock、Vertex 与 Azure 的 FinOps 对比](https://www.finout.io/blog/bedrock-vs.-vertex-vs.-azure-cognitive-a-finops-comparison-for-ai-spend)O mecanismo de atribuição de custos:

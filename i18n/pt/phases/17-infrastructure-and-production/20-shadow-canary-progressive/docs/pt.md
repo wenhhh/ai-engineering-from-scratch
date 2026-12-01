@@ -1,134 +1,134 @@
-# Tráfico de sombras, implantação das Canárias e implantação progressiva dos LLM
+# O programa de formação em matéria de formação profissional (LLC) é um programa de formação profissional de formação profissional.
 
-> Os implementos LLM combinam as partes mais difíceis da implantação de software: não existem testes unitários, modos de falha difusos, sinais atrasados. A sequência é (1) modo sombra  pedidos duplicados de prod para modelo candidato, registro, comparação com impacto zero do usuário; pega problemas óbvios de distribuição, mas não é uma garantia de qualidade; (2) implantação canária  mudança progressiva de tráfego 10% → 25% → 50% → 75% → 100% com portas em cada etapa; percentilhas de latência de rastreamento, custo / pedido, taxa de erro / recusa, distribuição de comprimento de saída, taxa de feedback do usuário; (3) testes A / B para alternativas distintas após a estabilidade confirmar. O não-determinismo é irredutível  variação de precisão de até 15% em corridas com entradas idênticas devido à não-asociabilidade do GPU FP mais variação de tamanho de lote. O custo é variável, não constante  um modelo 20% melhor pode ser 3x mais caro por chamada. A velocidade de retorno é decisiva: se o retorno requer uma redeplocação, é muito lento. Política vive em configuração/flag; modelo vive em registro com digestões fixas; rollback = política de reversão + limiar de reversão + pin modelo antigo em segundos.
+> O LLM lançou um conjunto de componentes mais complicados da implementação de software: sem testes de unidades, sem padrões de desativação, sem sinal de atraso. O processo é: 1) padrão de sombra, copiar as solicitações de produção para um modelo candidato, registar e comparar resultados, sem afetar o usuário; pode detectar problemas de distribuição evidentes, mas não garante a qualidade. 2) Lançamento de canários, em 10% → 25% → 50% → 75% → 100% de fluxo de troca gradual, em cada passo imposto, acompanhamento de atraso de cada requisito, custo de cada pedido, erro e taxa de rejeição, distribuição de saída e taxa de usuário. 3) Reaccionabilidade, a diferença de seleção de valor A/B é verificada em segundos não é inequívoca: GPU não pode satisfazer a mesma regra, o mesmo valor de troca de troca de tempo, o mesmo valor de troca de troca de tempo, mesmo que seja possível, pode ser de 15%, por vezes mais rápido, por vezes mais rápido, mas também pode ser de 15%, por vezes mais rápido, se o modelo for usado para completar o mesmo processo de troca de tempo, por vezes mais rápido, por vezes mais rápido, por vezes mais rápido, por vezes, por vezes mais rápido, por vezes, por vezes, por vezes mais rápido, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por vezes, por
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy canary-progression simulator)
-**Prerequisites:** Phase 17 · 13 (Observability), Phase 17 · 21 (A/B Testing)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，简化的金丝雀推进模拟器）
+**Prerequisites:** 阶段 17 · 13（可观测性），阶段 17 · 21（A/B 测试）
+**Time:** ~60 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Distinguir o modo sombra (comparar com impacto zero), canário (trafego ao vivo progressivo) e A/B (comparar confirmado pela estabilidade).
-- Cite cinco métricas canárias específicas do MLL (latença, custo/requisito, erro/recusão, distribuição de comprimento de saída, feedback do utilizador).
-- Explique por que o não-determinismo do MLL (até 15%) muda o que significa "estavel" numa implantação.
-- Desenhar um caminho de retrocesso que leve segundos (flip de política) e não horas (redistribuição).
+- 区分影子模式 (→ "Não afeta o comparativo dos usuários")                                                                                                                                                                                                                                                     
+- 列出五项 LLM                                                                                                                                                                                                                                                            
+- Explicação de por que a incerteza do LLM (até 15%) alterou o significado da publicação.
+- Design a rotolha completa em poucos segundos, ou seja, estratégia de troca, em vez de passar algumas horas a redeploga-la.
 
-## O problema
+## 问题(O problema)
 
-Enviamos um novo modelo, as avaliações offline mostram um aumento de 3% de precisão, e depois o colocamos em produção, dentro de 24 horas, o custo aumenta 40%, os dedos do usuário aumentam 8%, três bilhetes de clientes relatam respostas estranhas.
+Você publicou um novo modelo. Os comentários online mostram que a taxa de precisão aumentou 3%, então foi ativado diretamente na produção.
 
-Cada peça disso era evitável. O modo sombra teria pegado o aumento de 40% antes que qualquer usuário o visse. Canary teria parado em 10% quando os polegares baixaram. O retorno da bandeira política teria demorado 30 segundos. A disciplina é o que preenche o fosso entre "a avaliação offline parece boa" e "os usuários reais estão felizes".
+Estas situações podem ser evitadas. O modelo de sombra pode ser visto por qualquer usuário antes de descobrir 40% de aumento de custos; o sistema de lançamento de um modelo de lançamento pode parar em 10%; o sistema de lançamento de um modelo de lançamento pode ser usado em apenas 30 segundos.
 
-## O conceito
+## 概念(O conceito)
 
-### Modo de sombra
+### 影子模式(modo sombra)
 
-O candidato recebe as mesmas solicitações que a produção; as saídas são registradas, não devolvidas aos usuários.
+O modelo candidato recebe a mesma solicitação que o modelo de produção; output only records, não retorna ao usuário, portanto não afeta o usuário.
 
-- Conteúdo de produção (diferência em relação à produção).
-- Contas de tokens (delta de custo).
-- - A latência.
-- Rejeição e erro.
+- output content, comparado com produção
+- 词元数量, para calcular a diferença de custo.
+- 延迟── Não sei.
+- 拒答与错误── Não, não.
 
-Captures: custos aumentados, regressões de comprimento, mudanças óbvias de recusa, erros difíceis. NÃO captura: qualidade que os usuários do delta perceberiam.
+Pode detectar custos altos, degradação de duração, mudanças de resposta óbvias e erros de funcionamento claros, mas não pode detectar diferenças de qualidade que o usuário percebe.
 
-### Lançamento das Canárias
+### O lançamento do Canário
 
-Progresso do tráfego com portões. Progressão típica: 1% → 10% → 25% → 50% → 75% → 100%. Portão em 5 métricas em cada etapa:
+Em um processo típico, o fluxo de mudança é de 1% → 10% → 25% → 50% → 75% → 100%.
 
-1. **Latency percentiles** P50, P95, P99. violação: canário tem P99 > 1,5x de linha de base.
-2. **Cost per request** misturado.
-3. **Error / refusal rate**5xx mais recusas explícitas.
-4. **Output length distribution** média + P99. violação: deslocamento distributivo.
-5. **User-feedback rate**- Infração: 1,5x da linha de base.
+1. **延迟分位数（latency percentiles）**P50、P95、P99。 incumprimento:
+2. **每请求成本（cost per request）**• custos em dólares mixtos:
+3. **错误与拒答率（error / refusal rate）**5xx 加显然拒答──违规条件: attained 2 倍基准──
+4. **输出长度分布（output length distribution）**O valor médio é igual ao P99¬, violação das condições: distribuição ocorre em deslocamento¬.
+5. **用户反馈率（user-feedback rate）**• Ponto de trabalho e de apresentação de trabalhos:
 
-### O não-determinismo é a nova variância
+### Não-determinismo é a nova variação)
 
-As entradas idênticas produzem saídas não idênticas.
+As mesmas entradas e saídas são diferentes.
 
-- Não-asociabilidade do GPU FP (ordem de redução de ponto flutuante varia de acordo com o lote).
-- Variância de tamanho do lote (a mesma solicitação num lote de 128 versus um lote de 16).
-- Amostragem (temperatura > 0).
+- GPU 浮点运算不满足结合律, diferentes batches de浮点归约顺序不同.
+- Batas de grandes variações, a mesma palavra pode estar localizada em 128 ou 16 batas de pedidos.
+- 采样, temperatura >0:
 
-Medido: variação de precisão de até 15% em conjuntos de avaliação idênticos. "Stable" num lançamento significa que as métricas estão dentro da variância esperada, não idênticas à linha de base.
+Os resultados da medição mostram que, no mesmo conjunto de avaliações, a taxa de precisão entre diferentes operações varia até 15%.
 
-### O custo é uma variável
+### 成本是变量 (Costo é uma variável)
 
-Um modelo 20% melhor pode ser 3 vezes mais caro por chamada. custo/requisito é um dos cinco portões. Envio de um modelo "melhor" que quebra a economia de unidade é um caso de retrocesso.
+O modelo de efeito é bom 20%, mas a cada refação pode ser caro 3 vezes mais.
 
-### O Rollback é a arma.
+### O "Rollback" é a arma.
 
-- Flagão de política (sistema de flag de características): porcentagem de desvio em configuração; demora segundos.
-- Modelo de fixação (digestão do registo): o modelo fixa não se actualiza automaticamente.
-- Rollback = reverter a bandeira + definir digestado fixado para o anterior.
+- 策略开关(功能开关系统): porcentagem de modificações na configuração, em poucos segundos pode ser concluída.
+- 模型固定(注册表摘要): modelo fixo não será automaticamente atualizado。
+- 回滚 = 恢复开关 + 将固定摘要设回上一版本──应花几秒,而不是几小时──
 
-Se a pilha precisar de ser redistribuída para o rollback, corrija-a antes de rolar.
+Se o seu serviço tiver de ser re-implementado para voltar a funcionar, deve primeiro reparar isso, reiniciar a publicar.
 
-### Ferramentas
+### 工具( ferramentas)
 
-**Argo Rollouts**- Não .**Flagger** Controllers de entrega progressivos Kubernetes. Integrados com roteamento ponderado Istio/Linkerd.
+**Argo Rollouts**- Não .**Flagger**Kubernetes 渐进式交付控制器,可与 Istio/Linkerd 的加权路由集成──
 
-**Istio weighted routing** Divisão do tráfego a nível de rede de serviços.
+**Istio 加权路由（Istio weighted routing）**O que é o "serviço"
 
-**KServe / Seldon Core** modelo servindo com canário incorporado.
+**KServe / Seldon Core**:内置金丝雀能力的模型服务──
 
-**Feature flags**Lançamento: Darkly, Flagsmith, Unleash.
+**功能开关（feature flags）**Lançamento:Darkly、Flagsmith、Unleash──切换策略,无需重新部署──
 
-### Cadência de métricas
+### Indicador de frequência de verificação
 
-Canary gates verifica a cada 5-15 minutos dependendo do volume de tráfego. 1% do tráfego com 10 req / min dá 50-150 pontos de dados por janela  suficiente para latência, mas barulhento para o feedback do usuário. 10% dá ~ 10x mais.
+De acordo com o volume de tráfego, cada 515 minutos de verificação é de 1% de cada minuto de 1.000 pedidos (ou seja, 10 pedidos de entrada em um arco-íris) Por exemplo, cada 515 minutos de janela tem 50150 pontos de dados; suficiente para avaliar o atraso, mas o usuário contra o ruído é maior.
 
-### O passo A/B é opcional
+### A/B 步骤可选(A etapa A/B é opcional)
 
-Se o novo modelo é claramente diferente (comportamento diferente, curva de custo diferente, tom diferente), teste-o A/B em 50% após canário passar.
+Se o novo modelo for claramente diferente, por exemplo, comportamento, curva de custo ou mudança de linguagem, deve ser realizado A/B testes com 50% de tráfego após a passagem. Se for apenas uma versão melhorada do mesmo comportamento, a passagem pode ser promovida diretamente para 100%.
 
-### Números que você deve lembrar
+### 应记住的数字 (números que você deve lembrar)
 
-- Progressão canária: 1% → 10% → 25% → 50% → 75% → 100%.
-- O limite máximo de não-determinismo: até 15% de variação corrida para corrida em insumos idênticos.
-- Cinco métricas canárias: latência, custo, erro/recusão, comprimento de saída, feedback do utilizador.
-- Por exemplo, o valor de um produto em causa é de 20% ou mais.
-- Segundo, não horas.
+- Introdução: 1% → 10% → 25% → 50% → 75% → 100%
+- Limites de incerteza: a mesma entrada varia em mais de 15% entre diferentes operações.
+- 五项金丝雀指标:延迟、成本、错误与拒答、输出长度、用户反──
+- 成本门禁:比基准高20%以上即违规──
+- Não é apenas um minuto.
 
 ```figure
 i4-canary-ramp
 ```
 
-## Usá-lo
+## 动手使用(Use It)
 
-`code/main.py`Simula uma implantação de canários com regressões injetadas.
+`code/main.py`O relatório de publicação de que estágio cessou, bem como o que provocou o bloqueio.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-rollout-runbook.md`. Tendo em conta o modelo candidato, a linha de base e a tolerância ao risco, desenha um plano shadow→canary→100%.
+本课产 出 `outputs/skill-rollout-runbook.md` Baseado em modelos de candidatura, base e tolerância ao risco, design shadow → 金丝雀 → 100% de solução
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Corra .`code/main.py`Injectar uma regressão de 25% dos custos.
-2. O seu novo modelo tem 3% de precisão ganho offline mas custo/requisito é +18%. É um navio?
-3. Desenhe um rollback que leve menos de 60 segundos de ponta a ponta.
-4. Não-determinismo mostra ±7% na sua avaliação.
-5. O modo sombra aumenta o custo de 40% antes do canário.
+1. 运行 `code/main.py`O que é que a linha de ferro está a fazer?
+2. A taxa de precisão de novo modelo aumentou 3%, mas o custo por pedido aumentou 18%.
+3. Design end to end em menos de 60 segundos, lista de infraestrutura necessária.
+4. Suas avaliações mostram incerteza de ±7%... Como definir o limite de erro de comunicação?
+5. O modelo de sombra entra em crescimento de 40% antes de ser descoberto.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Shadow mode | "duplicate to new" | Zero-impact send-to-candidate for logging |
-| Canary | "progressive traffic" | Gradual user-exposed rollout with gates |
-| Gates | "rollout checks" | Metric thresholds that block progression |
-| Non-determinism | "LLM variance" | Irreducible run-to-run differences |
-| Policy flag | "flag flip rollback" | Config-level rollback, seconds not hours |
-| Model pin | "registry digest" | Immutable reference to a model version |
-| Argo Rollouts | "K8s progressive" | Kubernetes-native canary/rollback controller |
-| KServe | "inference K8s" | Model serving with canary primitives |
-| Istio weighted | "mesh split" | Service-mesh traffic splitter |
+| 影子模式（Shadow mode） | “复制给新版本” | 将请求发给候选版本用于记录，不影响用户 |
+| 金丝雀（Canary） | “渐进流量” | 在门禁约束下逐步向用户发布 |
+| 门禁（Gates） | “发布检查” | 阻止继续推进的指标阈值 |
+| 非确定性（Non-determinism） | “LLM 波动” | 无法彻底消除的跨运行差异 |
+| 策略开关（Policy flag） | “切开关回滚” | 配置层回滚，耗时几秒而非几小时 |
+| 模型固定（Model pin） | “注册表摘要” | 对模型版本的不可变引用 |
+| Argo Rollouts | “K8s 渐进发布” | Kubernetes 原生金丝雀与回滚控制器 |
+| KServe | “推理 K8s” | 提供金丝雀基础能力的模型服务 |
+| Istio 加权路由（Istio weighted） | “网格分流” | 服务网格流量拆分器 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [TianPan — Releasing AI Features Without Breaking Production](https://tianpan.co/blog/2026-04-09-llm-gradual-rollout-shadow-canary-ab-testing)
-- [MarkTechPost — Safely Deploying ML Models](https://www.marktechpost.com/2026/03/21/safely-deploying-ml-models-to-production-four-controlled-strategies-a-b-canary-interleaved-shadow-testing/)
-- [APXML — Advanced LLM Deployment Patterns](https://apxml.com/courses/mlops-for-large-models-llmops/chapter-4-llm-deployment-serving-optimization/advanced-llm-deployment-patterns)
-- [Argo Rollouts docs](https://argo-rollouts.readthedocs.io/)
-- [Flagger docs](https://docs.flagger.app/)
+- [TianPan：在不破坏生产环境的前提下发布 AI 功能](https://tianpan.co/blog/2026-04-09-llm-gradual-rollout-shadow-canary-ab-testing)
+- [MarkTechPost：安全部署机器学习模型](https://www.marktechpost.com/2026/03/21/safely-deploying-ml-models-to-production-four-controlled-strategies-a-b-canary-interleaved-shadow-testing/)
+- [APXML：高级 LLM 部署模式](https://apxml.com/courses/mlops-for-large-models-llmops/chapter-4-llm-deployment-serving-optimization/advanced-llm-deployment-patterns)
+- [Argo Rollouts 文档](https://argo-rollouts.readthedocs.io/)
+- [Flagger 文档](https://docs.flagger.app/)

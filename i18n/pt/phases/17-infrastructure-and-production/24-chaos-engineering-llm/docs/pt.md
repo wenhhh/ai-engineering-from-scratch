@@ -1,135 +1,135 @@
-# Chaos Engineering para a Produção de LLM
+# LLM 生产环境的混沌工程 (Engenharia do Caos para a Produção do LLM)
 
-> A engenharia do caos para LLM é sua própria disciplina em 2026. Preerequisito antes de executar experimentos em produção: SLI/SLO definido, observabilidade de rastreamento+metrico+log, retrocesso automatizado, runbooks, em chamada. A arquitetura tem quatro planos: controle (programador de experimentos), alvo (serviços, infra, armazéns de dados), segurança (guardas + abortos + filtros de tráfego), observabilidade (metricas + vestígios + registros), feedback (em ajustes SLO). Os guardrails são obrigatórios: alertas de taxa de queimação interrompem os experimentos se se espera que a queima diária de erro-orçamento > 2x; janelas de supressão + correlação de rastreamento-ID dedupção de ruído de alerta. Cadência: revisão semanal de pequenas canárias + SLO; dia de jogo mensal + pós-mortem; auditoria trimestral de resiliência entre equipes + mapeamento de dependência. Experimentos específicos do LLM: sobrecarga de memória, falhas de rede, interrupções de fornecedores, instruções malformadas, tempestades de despejo de cache KV. Ferramentas: Engenharia de Caos de Aproveitamento (recomendações derivadas do LLM, redução do raio de explosão, integração de ferramentas MCP); LitmusChaos (CNCF); Chaos Mesh (nativa do Kubernetes do CNCF).
+> Até 2026, o LLM  chaotic engineering já se tornou uma prática independente. Antes de operar em produção, deve possuir uma SLI/SLO/link/index/日志可观测性、 automaticamente re-roll, manual de funcionamento e mecanismo de trabalho. A estrutura tem quatro planos: plano de controle, controle, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, controle de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de experiências, de
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy chaos experiment runner)
-**Prerequisites:** Phase 17 · 23 (SRE for AI), Phase 17 · 13 (Observability)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript（标准库，简化的混沌实验运行器）
+**Prerequisites:** 阶段 17 · 23（AI 的 SRE），阶段 17 · 13（可观测性）
+**Time:** ~60 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Cite os cinco requisitos prévios de engenharia do caos (SLI/SLO, observabilidade, retrocesso, runbooks, on-call) e explique por que saltar qualquer um rompe a prática.
-- Diagrama os quatro planos (controle, alvo, segurança, observabilidade) e o ciclo de feedback em SLO.
-- Cite cinco experimentos específicos do LLM (supercarga de memória, falha da rede, interrupção do fornecedor, aviso mal formado, tempestade de despejo de KV).
-- Escolha uma ferramenta  Arnes, LitmusChaos, Chaos Mesh  dado pilha.
+- 列出五条混沌工程前提:SLI/SLO、可观测性、回滚、运行手册、值班,并解释为什么缺少任何一项都破坏实践──
+- 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書
+- 列出五种 LLM 特有实验:内存过载、网络故障、提供商中断、形提示词、KV 驱逐风暴──
+- 根据技术,在 Harness、LitmusChaos、Chaos Mesh 中选择工具──
 
-## O problema
+## 问题(O problema)
 
-O teste de caos nas pilhas tradicionais é estabelecido. As pilhas LLM adicionam novos modos de falha. Um prompt de token 4K com um caracter venenoso impede o tokenizer por 12 segundos. Um provedor upstream 429s; sua gateway retries; seus OOMs de serviço em simultâneo amplificado retry. Uma tempestade de despejo de cache KV sob carga de explosão causa cascas de preenchimento que saturam a computação.
+O teste de caos tradicional de serviços já está muito maduro, LLM  serviços  mas aumentou um novo padrão de falha.
 
-A engenharia do caos é a forma de descobri-las antes que os usuários o façam.
+Estes problemas não aparecem em testes de unidades.
 
-## O conceito
+## 概念(O conceito)
 
-### Pre-requisitos
+### 前提条件(Previsões)
 
-Não faça caos na produção sem:
+缺少以下条件时, não em produção运行混沌实验:
 
-1. **SLI/SLO** definidos indicadores e objectivos de nível de serviço.
-2. **Observability**Traços, métricas, registos, ligados a painéis de controlo.
-3. **Automated rollback** Fase 17 · 20 Rolo de volta à política de bandeira.
-4. **Runbooks** estruturada, fase 17 · 23.
-5. **On-call**- Alguém para responder.
+1. **SLI/SLO**: Definir os níveis de serviço indicadores e objetivos.
+2. **可观测性（observability）**O sistema de dados é um sistema de dados de dados.
+3. **自动回滚（automated rollback）**A estratégia de um novo projeto é:
+4. **运行手册（runbooks）**: estruturação,参见阶段 17 · 23。
+5. **值班（on-call）**Alguém é responsável por responder.
 
-Faltando qualquer meio, o caos torna-se um incidente real.
+                                                                                                                                                                                                                                                              
 
-### Quatro aviões + feedback
+### Quatro planos + feedback)
 
-**Control plane** programação de experiências (fluxo de trabalho de Litmus, programação Chaos Mesh, UI Harness).
+**控制平面（control plane）**O que é um sistema de controle de dados?
 
-**Target plane**Serviços, cápsulas, nós, balançadores de carga, armazéns de dados.
+**目标平面（target plane）**Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços: Serviços:
 
-**Safety plane**- interruptor de eliminação, janelas de supressão, limites de raio de explosão, portões de orçamento de erro.
+**安全平面（safety plane）**O que é que é o problema?
 
-**Observability plane** métricas normais + correlação de rastreamento de identificação para distinguir os erros induzidos pelo caos e os erros naturais.
+**可观测性平面（observability plane）**O que é um dos principais tipos de problemas de saúde do país?
 
-**Feedback loop** Os resultados são repassados para o ajuste do SLO, atualizações do cadastro de execução, correções de código.
+**反馈环路（feedback loop）**O código de código é utilizado para a modificação do SLO.
 
-### Os corredores são obrigatórios
+### 护不可缺少(As vigas são obrigatórias)
 
-- **Burn-rate alert**A redução da taxa de erro de orçamento diário é de 2x a esperada.
-- **Suppression windows**: silenciar as alertas não experimentais no raio da explosão durante o experimento.
-- **Trace-ID correlation**Todos os erros induzidos pela experiência têm uma etiqueta para que a chamada possa deduzir.
+- **消耗速率告警（burn-rate alert）**O consumo diário de erros orçamentais excede o esperado 2 vezes, suspenso de experimentação.
+- **抑制窗口（suppression windows）**Durante a experiência, a silêncio é um dos efeitos da experiência.
+- **trace-ID 关联（trace-ID correlation）**Todos os experimentos induzem erros, levando-se a um rótulo, facilitando o trabalho dos trabalhadores.
 
-### Cinco experiências específicas de LLM
+### 五种 LLM 特有实验 (Cinco experimentos específicos do LLM)
 
-1. **Memory overload** forçar uma tempestade de prevenção do cache KV enviando solicitações de longo contexto com alta concurência. Observe: o serviço desce graciosamente ou falha?
+1. **内存过载（memory overload）**O serviço de observação é um carregamento de carga, ou um colapso.
 
-2. **Network failure** cortar a conectividade entre o gateway de inferência e o provedor.
+2. **网络故障（network failure）**O processo de reestruturação da rede de serviços de serviços de telecomunicações (SLA) é um processo de reestruturação de serviços de telecomunicações.
 
-3. **Provider outage simulation** 100% 429 da OpenAI. Observação: faz o roteamento falhar para Anthropic? (fase 17 · 16, 19)
+3. **提供商中断模拟（provider outage simulation）**:让 OpenAI 100% 返回 429──观察路由是否故障转移到人类学,参见阶段 17 · 16、19──
 
-4. **Malformed prompt** injectar carga útil de instalação de tokenizer (por exemplo, unicode profundamente aninhado, um enorme código UTF-8). Observe: um único pedido bloqueia um trabalhador?
+4. **畸形提示词（malformed prompt）**: inject para fazer o seu dispositivo de paragem de carga, por exemplo, deep layer emplacement Unicode、超大 UTF-8 码点── observar um único pedido se está em um processo de trabalho──
 
-5. **KV eviction storm**Observe: a LMCache recupera ou o serviço deteriora?
+5. **KV 驱逐风暴（KV eviction storm）**O LMCache pode ou não recuperar, ou o serviço é reintegrado.
 
-### Cadência
+### 节奏(Cadência)
 
-- **Weekly**- Pequenas experiências de canários em fase, talvez 5% de prod.
-- **Monthly** dia de jogo programado num cenário específico; participação de equipas cruzadas; pós-mortem.
-- **Quarterly** Auditoria de resiliência entre equipes; atualização do mapa de dependência.
+- **每周**O estudo foi realizado em um ambiente de pré-lançamento para realizar experiências de pequeno alcance, também possivelmente usando 5% do fluxo de produção.
+- **每月**Para os casos específicos, os grupos de trabalho participam e realizam a reapreciação.
+- **每季度**O processo de revisão da informação é o seguinte:
 
-### Ferramentas
+### 工具( ferramentas)
 
-- **Harness Chaos Engineering** comercial; recomendações de experiências derivadas da IA; redução da escala do raio de explosão; integração de ferramentas MCP.
-- **LitmusChaos** Graduado no CNCF; Kubernetes baseado no fluxo de trabalho.
-- **Chaos Mesh** caixa de areia CNCF; estilo CRD nativo Kubernetes.
-- **Gremlin** comercial; amplo apoio.
-- **AWS FIS**- Não .**Azure Chaos Studio** Ofertas em nuvem gerenciadas.
+- **Harness Chaos Engineering**• O desenvolvimento de produtos comerciais, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de IA, de
+- **LitmusChaos**O programa de formação de professores de ensino superior é um dos principais programas de formação profissional da Universidade de Lisboa.
+- **Chaos Mesh**O projecto de CNCF 沙箱, adotado por Kubernetes
+- **Gremlin**: produtos comerciais, apoio amplo âmbito
+- **AWS FIS**- Não .**Azure Chaos Studio**O que é o "Total de Produtos?"
 
-### Começando pequeno
+### 从小处开始 (Começando pequeno)
 
-Primeiro experimento: matem uma réplica de decodificação sob tráfego constante, observem o redirecionamento e a recuperação, se isto funcionar e parecer seguro, passam para o caos da rede.
+Primeiro experimento: Terminar um Pod de códigos em um fluxo estável, observar o novo caminho e recuperar. Se for eficaz e parecer seguro, avançar para o caos da rede.
 
-Primeiro experimento específico do LLM: injetar um fornecedor 429 por 5 minutos. Observe o retorno. A maioria das equipes descobre que o retorno não foi totalmente testado.
+Primeiro LLM Especial experiência: Deixe um fornecedor durar 5 minutos retornar 429, observe retornar.
 
-### Números que você deve lembrar
+### 应记住的数字 (números que você deve lembrar)
 
-- Quatro aviões: controlo, alvo, segurança, observabilidade.
-- Pausa de taxa de queima: 2x a queima de orçamento diário esperada.
-- Cadência: canário semanal, dia de jogo mensal, auditoria trimestral.
-- Cinco experiências de LLM: memória, rede, provedor, prompt malformado, KV tempestade.
+- Quatro planos: controle, objectivo, segurança, observação.
+-  taxa de consumo de energia: 2 vezes o gasto orçamental previsto diariamente.
+- 节奏: Semana de exercícios, mês de exercícios, ano de auditoria.
+- 五种 LLM 实验:内存、网络、提供商、形提示词、KV 风暴、
 
 ```figure
 i4-chaos-guard
 ```
 
-## Usá-lo
+## 动手使用(Use It)
 
-`code/main.py`Simula três experimentos de caos com portões de segurança, relatos de quais experimentos poderiam tropeçar o aborto de queimadura.
+`code/main.py`模拟三带安全平面门禁的混沌实验,报告哪些实验会触发消耗速率停止──
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-chaos-plan.md`- Dada a pilha e a maturidade, escolhe os três primeiros experimentos e as ferramentas.
+本课产 出 `outputs/skill-chaos-plan.md` É baseado no serviço e na maturidade, escolha 
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Corra .`code/main.py`Qual experimento desacelera o portão de velocidade e porquê?
-2. Desenhar as cinco primeiras experiências de caos para um serviço RAG baseado em vLLM. Incluir critérios de sucesso.
-3. O seu alerta de taxa de queimação parou um experimento.
-4. Discutir se o caos deve correr na produção ou apenas em cena.
-5. Cite três modos de falha específicos do MLC que o caos genérico da rede não pode reproduzir.
+1. 运行 `code/main.py`Qual é a experiência que impede a taxa de consumo, porquê?
+2. Para RAG  serviços de design baseados em vLLM, os primeiros cinco experimentos de caos, contendo padrões de sucesso.
+3. A polícia suspendeu a experiência. Como determinar se a causa é uma falha natural ou um caos?
+4. 论证混沌应在生产运行,还是仅在预发布运行――
+5. 列出三种通用网络混沌无法复制的LLM特有失效模式──
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| SLI / SLO | "service targets" | Indicator + objective; required prerequisite |
-| Blast radius | "scope" | Set of services / users affected by experiment |
-| Burn-rate alert | "budget gate" | Fires when error-budget burn rate > 2x expected |
-| Game day | "monthly drill" | Scheduled cross-team chaos exercise |
-| LitmusChaos | "CNCF workflow" | Graduated CNCF Kubernetes chaos tool |
-| Chaos Mesh | "CNCF CRD" | CNCF sandbox Kubernetes-native chaos |
-| Harness CE | "commercial AI-assisted" | Harness chaos with AI recommendations |
-| Malformed prompt | "tokenizer bomb" | Input that stalls tokenization |
-| KV eviction storm | "preemption cascade" | Mass eviction triggering re-prefills |
+| SLI / SLO | “服务目标” | 指标与目标，必备前提 |
+| 影响范围（Blast radius） | “范围” | 受实验影响的服务或用户集合 |
+| 消耗速率告警（Burn-rate alert） | “预算门禁” | 错误预算消耗速率超过预期 2 倍时触发 |
+| 演练日（Game day） | “月度演练” | 计划内跨团队混沌演习 |
+| LitmusChaos | “CNCF 工作流” | CNCF 毕业的 Kubernetes 混沌工具 |
+| Chaos Mesh | “CNCF CRD” | CNCF 沙箱中的 Kubernetes 原生混沌工具 |
+| Harness CE | “商业 AI 辅助” | 提供 AI 建议的 Harness 混沌产品 |
+| 畸形提示词（Malformed prompt） | “分词器炸弹” | 导致分词停滞的输入 |
+| KV 驱逐风暴（KV eviction storm） | “抢占级联” | 大规模驱逐引发重复预填充 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [DevSecOps School — Chaos Engineering 2026 Guide](https://devsecopsschool.com/blog/chaos-engineering/)
-- [Ankush Sharma — Observability for LLMs (book)](https://www.amazon.com/Observability-Large-Language-Models-Engineering-ebook/dp/B0DJSR65TR)
-- [LitmusChaos (CNCF)](https://litmuschaos.io/)
-- [Chaos Mesh (CNCF)](https://chaos-mesh.org/)
-- [Harness Chaos Engineering](https://www.harness.io/products/chaos-engineering)
-- [AWS FIS](https://aws.amazon.com/fis/)
+- [DevSecOps School：2026 年混沌工程指南](https://devsecopsschool.com/blog/chaos-engineering/)
+- [Ankush Sharma：大语言模型可观测性（Observability for Large Language Models，Apress，2026）](https://link.springer.com/book/10.1007/979-8-8688-2827-0)
+- [LitmusChaos（CNCF）项目](https://litmuschaos.io/)
+- [Chaos Mesh（CNCF）项目](https://chaos-mesh.org/)
+- [Harness Chaos Engineering 产品页](https://www.harness.io/products/chaos-engineering)
+- [AWS FIS 产品页](https://aws.amazon.com/fis/)

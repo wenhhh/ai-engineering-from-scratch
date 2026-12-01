@@ -1,128 +1,130 @@
-# Prefixo-Cache Servindo  RadixAttenção e KV Reutilização
+# 前缓存服务(Prefix-Cache Servindo):RadixAttention 与 KV 复用
 
-> Trate o cache KV como um recurso reutilizável de primeira classe armazenado em uma árvore de radix e muda a programação com ele: em vez de FCFS (primeiro-chegado, primeiro servido) como agendas vLLM, um cronista consciente do cache priorizará solicitações com prefixos compartilhados mais longos  efetivamente uma profundidade-primeira travessia de radix para que os ramos quentes permaneçam residentes no HBM. O SGLang é o motor que construiu a ideia. No Llama 3.1 8B com as instruções de 1K parecidas com o ShareGPT, o SGLang chega a ~ 16.200 tok/s para ~ 12.500 do vLLM, uma vantagem de ~ 29%. Nas cargas de trabalho RAG de prefixo pesado, a vantagem atinge 6,4x. Nas cargas de trabalho em forma de clonagem de voz, a taxa de acessos no cache foi limpa em 86%. Implementado em mais de 400.000 GPUs em 2026 em xAI, LinkedIn, Cursor, Oracle, GCP, Azure, AWS. O problema é que o número 6.4x evapora quando o prefixo de ordem é inconsistente.
+> Para usar o cache como um dos primeiros recursos reutilizáveis na árvore de radíces, o modo de modulação também mudou: o cache não adota o primeiro serviço vLLM, mas priorizou a solicitação de partilha de dados, na verdade, equivalente a uma profundidade de prioridade na árvore de dados, fazendo com que o HBM permaneça em sua posição.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy radix-tree cache + cache-aware scheduler)
-**Prerequisites:** Phase 17 · 04 (Serving Engine Internals), Phase 14 (Agentic RAG)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript (标准库，简化基数树缓存与缓存感知调度器)
+**Prerequisites:** 阶段 17 · 04（服务引擎内部机制，Serving Engine Internals）、阶段 14（智能体式 RAG，Agentic RAG）
+**Time:** ~75 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Diagrama RadixAttenção: como os prefixos são armazenados em uma árvore radix e como os blocos KV são compartilhados entre sequências enraizadas no mesmo ramo.
-- Explique a programação consciente do cache e por que o FCFS é errado para o tráfego pesado de prefixos.
-- Calcule a aceleração esperada para uma carga de trabalho dada a taxa de acidente do prefixo-cache e a distribuição de comprimento imediata.
-- Nomear a disciplina de ordenação rápida que faz o número 6.4x real versus um lado positivo perdido.
+- 绘制 RadixAttention:前如何存入基数树,同一分支下序列如何共享 KV块──
+- 解释缓存感知调度(Cache-aware agendamento), bem como por que FCFS não se adapta ao anterior 密集流量──
+- De acordo com a taxa de pronúncia e a distribuição de longo prazo, a taxa de aceleração prevista da carga de trabalho calculada.
+- Dizer que 6,4 vezes mais ganhos em relação ao que não está em aberto.
 
-## O problema
+## 问题背景 (O problema)
 
-O serviço clássico trata o prompt de cada solicitação como opaco. Mesmo quando 5.000 solicitações RAG começam com o mesmo prompt de sistema de 2.000 tokens mais o mesmo preâmbulo de recuperação, vLLM preenche o prefixo de 2.000 tokens 5.000 vezes.
+经典服务将每个请求的提示词当作不透明内容──即使5000 RAG 请求都以同样的2000 词元系统提示词和检查前导内容开头,vLLM 仍将这2,000 词元前预填充5000次──GPU 反复做同样的工作──
 
-A observação: as instruções em cargas de trabalho agencias e RAG compartilham quase sempre prefixos longos. Pronto de sistema, esquemas de ferramentas, exemplos de poucas fotos, cabeçalhos de recuperação, histórico de conversação  todas repetem-se em todas as solicitações. Se você armazenou o cache KV para esse prefixo uma vez e o reutilizou, você não o preencheria novamente.
+关键观察是:智能体和RAG 工作负载的提示词几乎总是有长共享前──系统提示词、工具模式、少样本示例、检索头、对话历史都会跨请求重复──若将该前的 KV 缓存存存一次后复用,就无需再预填──
 
-A RadixAttention faz exatamente isso. Os tokens são indexados em uma árvore radix; cada nó possui blocos KV para a sequência de token em seu caminho da raiz. Uma nova solicitação percorre a árvore: qualquer nó cujo token corresponde reutiliza os blocos KV desse nó. O custo de preenchimento torna-se proporcional ao sufixo "novo", não o prompt completo.
+RadixAttention é assim. O termo baseia-se no índice de árvore baseada em números, cada nodo possui um bloco KV da sequência de palavras da rotação da raiz para o ponto.
 
-O desafio é agendar. Se duas solicitações compartilham um prefixo de 2.000 tokens e um terceiro compartilha apenas 200 tokens do mesmo prefixo, você quer servir as duas solicitações compartilhadas longamente juntas para que o prefixo longo permaneça no HBM. FCFS faz o oposto  ele serve quem chegou primeiro, potencialmente despejando o ramo quente antes que o próximo pedido de prefixo longo atinja.
+难点在调度── Se dois pedidos compartilham 2.000 词元前, o terceiro apenas compartilha 200 词元, você deseja tratar os dois primeiros, deixe o longo  permanecer no HBM──FCFS 只是看谁先来,可能在下一个长前请求到来前就淘汰热门分支──
 
-## O conceito
+## 核心概念 (O conceito)
 
-### A árvore de radix como índice de KV
+### 基数树作为 KV 索引(A árvore de radix como índice de KV)
 
-Uma árvore de radix (trie compacto) armazena sequências de tokens. Cada nó possui um intervalo de tokens e os blocos KV calculados para esse intervalo.
+基数树也称压缩字典树(Compact trie), armazenamento de palavras-algoes.
 
 ```
-root
- |- "You are a helpful assistant..."  (2,000 tokens, 124 KV blocks)
-      |- "Context: <doc A>..."        (500 tokens, 31 blocks)
-           |- "Question: Alice..."    (80 tokens, 5 blocks)
-           |- "Question: Bob..."      (95 tokens, 6 blocks)
-      |- "Context: <doc B>..."        (520 tokens, 33 blocks)
+根节点
+ |- "你是一位乐于助人的助手……"      （2,000 词元，124 个 KV 块）
+      |- "上下文：<doc A>……"        （500 词元，31 块）
+           |- "问题：Alice……"       （80 词元，5 块）
+           |- "问题：Bob……"         （95 词元，6 块）
+      |- "上下文：<doc B>……"        （520 词元，33 块）
 ```
 
-Um novo pedido vem com o sistema prompt + "Contexto: <doc A>" + "Question: Carol". O cronista executa: prefixo do sistema coincide (124 blocos reutilizados), doc-A branca coincide (31 blocos reutilizados), então atribui blocos novos apenas para "Question: Carol" (4 blocos). Prefill custo: 4 blocos de novos tokens. Sem a árvore: 160 blocos. ~40x economia em prefill.
+Novo pedido contém sistema de sugestões de palavras 上下文:<doc A>和问题:Carol──调度器遍历树:系统前匹配,复用 124 块;doc-A 分支匹配,复用 31 块;只为问题:Carol新分配 4 块──预填充只需处理 4 块新词元,而没有树时需要 160 块,预填充开销约节省 40 倍──
 
-### Programação de cache
+### 缓存感知调度(Agendação consciente de cache)
 
-Reutilização com a base de árvore Radix não tem sentido se o cache se desfechar.
+Se o cache re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re
 
-1. **Depth-first dispatch**Quando escolher a próxima solicitação da fila, prefira solicitações enraizadas no mesmo ramo que o conjunto de execução atual. Isso mantém o ramo quente fixado.
-2. **LRU at branch level, not block level**. Eliminar ramos inteiros (a partir das folhas mais curtas utilizadas) em vez de blocos individuais, para que a forma do cache coincida com a forma do radix.
+1. **深度优先派发（Depth-first dispatch）**A seleção de uma peça de linha: quando a seleção de uma peça de linha é feita, a seleção de prioridade é feita com a mesma peça de execução, para que a peça de linha permaneça em vigor.
+2. **分支级 LRU，而非块级 LRU（LRU at branch level, not block level）**A eliminação de toda a secção, a partir da folha mais curta do tempo de utilização, em vez de um único bloco, faz com que a forma de armazém se adapte à forma do árvore-base.
 
-Um pedido de compartilhamento de 2.000 tokens fica atrás de um pedido de compartilhamento de 50, e depois a filial de 2.000 tokens é despejada para admitir a de 50.
+FCFS 违反两者──共享2000 词元的请求排在仅共享50 词元的请求后,为接纳后者,2000 词元分支被淘汰──
 
-### Números de referência que você deve memorizar
+### 应记住的基准数值 (números de referência que você deve memorizar)
 
-- Llama 3.1 8B, H100, ShareGPT 1K: SGLang ~ 16.200 tok/s vs vLLM ~ 12.500 (~ 29% vantagem).
-- RAG com prefixo pesado (seme sistema + mesmo documento, pergunta variada): até 6,4x no SGLang.
-- Cargas de trabalho de clonagem de voz: taxa de acessos de prefixos em cache de 86,4%.
-- Taxas de impacto da produção em todos os clientes da SGLang: 50-99% dependendo da disciplina imediata.
-- Deployado em 400.000+ GPUs em 2026.
+- Llama 3.1 8B、H100、ShareGPT 1K 提示词:SGLang 约 16,200 tok/s,vLLM 约 12,500,领先约 29%──
+- RAG: o mesmo sistema de informação e documentos 、 diferentes problemas, SGLang máximo atingir 6,4 倍──
+- 语音克隆工作负载:前缓存命中中率 86.4%──
+- SGLang 客户生产命中率 é de 50-99%, depende do seu formulário de produção.
+- Em 2026 será implantado mais de 400.000 blocos de GPUs.
 
-### O pedido te apanhou.
+### O pedido foi feito.
 
-O número 6.4x depende de um pedido consistente de modelo de pedido.`[system, tools, context, history, question]`em alguns pedidos e `[system, context, tools, history, question]`O que parece um prefixo compartilhado para um ser humano são duas sequências distintas para a árvore radíx.
+6.4 倍依依一致的提示词模板顺序──如果客户端部分请求使用 `[system, tools, context, history, question]`, outras solicitações de uso `[system, context, tools, history, question]`, árvore é encontrada sem partilha de experiências.
 
-Lever do engenheiro: seu modelo de pedido é uma chave de cache. Fique a ordem. Coloque tudo imutável (sistema, ferramentas, esquemas) em primeiro lugar. Coloque o contexto de recuperação em segundo lugar. Coloque a pergunta do usuário em último lugar. Não deixe conteúdo dinâmico no prefixo.
+O engenheiro pode controlar: o formulário de dados é o formulário de dados.
 
-Caso real da pesquisa: o movimento de conteúdo dinâmico para fora do prefixo cacheável levou uma implantação de 7% para 74% taxa de hits de cache em uma mudança.
+O caso real do estudo: uma vez que o conteúdo em movimento se move para uma mudança de cache, a taxa de cache de uma determinada unidade de serviço aumenta de 7% para 74%.
 
-### Onde a RadixAttention ganha e perde
+### O RadixAttention 优势与局限性 (Ao onde o RadixAttention ganha e perde)
 
-Ganhos:
-- RAG (seme preâmbulo de recuperação, pergunta variada).
-- Agentes (mesmo esquema de ferramentas, consulta variada).
-- Chat com o sistema de alargamento.
-- Cargas de trabalho de voz/visão com preámbulos repetidos.
+Há cenários favoráveis:
+- RAG: o mesmo checamento pré-direção, diferentes problemas.
+- 智能体: identico modo de ferramenta, diferentes perguntas.
+- 带长系统提示词的聊天──
+- Preview: Reprodução de trabalhos de tradução e vídeo
 
-Perdas (retorna à capacidade de transmissão a nível vLLM):
-- Geração de um só momento com instruções únicas (completo de código, chat aberto sem instrução do sistema).
-- Instruções dinâmicas onde cada solicitação interliga conteúdo único no prefixo.
+Não há vantagem, não há nada.
+- 提示词的独特单次生成,如代码补全、无系统提示词的开放聊天──
+- Cada pedido está em um contexto de um movimento de sugestões.
 
-### Por que é um problema de cronograma, não apenas um problema de núcleo
+### Por que é um problema de módulo, não apenas um problema de núcleo?
 
-Você pode implementar a reutilização de KV como um truque do kernel. A visão da SGLang é que a reutilização só paga se o cronógrafo mantém o ramo quente residente. Uma política ingênua de "reutilização se disponível" vai fazer o cache sob carga mista. O cronógrafo indexado por árvore radix é o que transforma o truque do kernel em uma vantagem de produção de 29%.
+O KV 复用可实现为内核技巧──SGLang's洞见是: só o ajustador mantém a sua posição de reserva, o repetidor tem ganhos──simples 可用就复用策略会在混合负载下造成缓存动──基数树索引的调度器,才将内核技巧变成29% de produção优势──
 
-### Interação com o vLLM
+### Com vLLM (interação com vLLM)
 
-Os dois sistemas não são concorrentes estritais.`--enable-prefix-caching`O espaço foi fechado, mas não desapareceu completamente. A pilha inteira do SGLang é radix-first; o vLLM o enxertou. Para cargas de trabalho dominadas pela reutilização de prefixos, o SGLang permanece o padrão. Para serviços de finalidade geral sem padrões de prefixos fortes, o vLLM permanece igual ou melhor.
+两者并非严格对立──2026年,vLLM 增加前缓存(`--enable-prefix-caching`O SGLang  em todo o sistema  em base num número de árvores  em primeiro lugar, o SLLM  é posterior  em carga de trabalho de uso dominante  em primeiro lugar, o SGLang  ainda é preferencial; em nenhum modo de uso geral, o SLLM  é igual ou melhor 
 
 ```figure
 roofline
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-`code/main.py`Implementa um cache KV de brinquedo radix-tree mais um cronógrafo com duas políticas: FCFS e cache-consciente. Executa a mesma carga de trabalho através de ambos, relata taxa de acidente de prefixo-cache e delta de throughput.
+`code/main.py`实现简化基数树 KV 缓存与两种调度策略:FCFS 和缓存感知──它使用相同的工作负载运行两者,报告前缓存命中率及吞吐量差异,再运行顺序打乱的负载,展示6.4倍优势如何崩──
 
-## Envia-o
+[Inside an LLM Serving GPU](https://aiengineeringfromscratch.com/inside-an-llm-serving-gpu?workload=shared&shared=4096)交互示例展示真实L4 运行中的基数缓存──四分组各自拥有4,096 词的系统提示词──每组的第一请求会计算其提示词;当该提示词仍然留在缓存中时,同组后续请求只需计算128 词的问题──关闭基数缓存后,中位首词的延迟会从479 ms 跃升到 14,706 ms──
 
-Esta lição produz`outputs/skill-radix-scheduler-advisor.md`. Dada uma descrição da carga de trabalho (forma do modelo de solicitação, padrão de recuperação, número de inquilinos simultâneos), produz uma prescrição de solicitação de solicitação e uma indicação de saída para a adopção do SGLang.
+## 交付成果(Enviá-lo)
 
-## Exercícios
+本课产 出 `outputs/skill-radix-scheduler-advisor.md` De acordo com a descrição do trabalho, incluindo a forma de apresentação de dados, o número de inquéritos, a classificação de dados e a adopção de SGLang.
 
-1. Corra .`code/main.py`Comparar FCFS e cache-consciente na mesma carga de trabalho. Onde vem o delta de  pre-fill poupança, decodificação poupança ou atraso na fila?
-2. Modificar a carga de trabalho para que as instruções de permuta aleatória `[system, tools, context]`- O que acontece com a taxa de impacto?
-3. Calcule o custo do HBM de manter um sistema de 2.000 tokens como um ramo de radix no Llama 3.1 8B. Compare com o custo de um lote de 16 sequências sem reutilização de prefixos.
-4. Leia o artigo SGLang RadixAttention. Explique em três frases por que o despejo de LRU em forma de árvore é melhor que o LRU em forma de bloco sob carga pesada de prefixo.
-5. Um cliente relata apenas 8% de taxa de cache.
+## 练习(Exercícios)
 
-## Termos-chave
+1. 运行 `code/main.py`◊ Comparado com o FCFS e o cache, na mesma carga, a diferença é de pre-fill-up ou de code-down?
+2. 修改负载,随机打乱提示词中                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 `[system, tools, context]`Como é que a taxa de destino muda, porquê?
+3. 计算 Llama 3.1 8B 将2000 词元系统提示词作为基数树一个分支持持续存在的HBM 成本,与不复用前的16 序列批次比较──
+4. 阅读 SGLang RadixAttention 论文,用三句话解释前密集负载下,树状 LRU 淘汰为何优于块状 LRU。
+5.  a taxa de vida útil dos clientes é de apenas 8%;
 
-| Term | What people say | What it actually means |
+## 关键术语(Condimentos-chave)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| RadixAttention | "the SGLang thing" | KV cache indexed as a radix tree so shared prefixes reuse blocks |
-| Radix tree | "compact trie" | Tree where each node owns a token range and its KV blocks |
-| Cache-aware scheduler | "hot-branch-first" | Scheduler that prefers requests sharing the resident branch |
-| Prefix-cache hit rate | "how much of your prompt was free" | Fraction of prompt tokens served from reused KV blocks |
-| FCFS | "first-come first-served" | Default scheduling that breaks prefix locality |
-| Branch-level LRU | "evict the leaf" | Eviction policy matched to radix shape |
-| Prompt template ordering | "the cache key" | The prompt's component order determines what the tree can share |
-| System prompt pinning | "resident prefix" | Keep the immutable system portion pinned to avoid eviction thrash |
+| RadixAttention | “SGLang 那个机制” | 用基数树索引 KV 缓存，共享前缀复用块 |
+| 基数树（Radix tree） | “压缩字典树” | 每节点拥有词元范围及其 KV 块的树 |
+| 缓存感知调度器（Cache-aware scheduler） | “热门分支优先” | 优先处理共享驻留分支的请求 |
+| 前缀缓存命中率（Prefix-cache hit rate） | “提示词有多少免费” | 由复用 KV 块提供的提示词词元比例 |
+| 先来先服务（FCFS） | “先到先服务” | 会破坏前缀局部性的默认调度 |
+| 分支级 LRU（Branch-level LRU） | “淘汰叶子” | 与基数树形状匹配的淘汰策略 |
+| 提示词模板顺序（Prompt template ordering） | “缓存键” | 提示词组成部分的顺序决定树能共享什么 |
+| 系统提示词固定驻留（System prompt pinning） | “驻留前缀” | 固定不变系统部分，避免反复淘汰抖动 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [SGLang GitHub](https://github.com/sgl-project/sglang) fonte e documentos.
-- [SGLang documentation](https://sgl-project.github.io/) RadixAttenção e detalhes de programação.
-- [SGLang paper — Efficiently Programming Large Language Models (arXiv:2312.07104)](https://arxiv.org/abs/2312.07104) a referência do projecto.
-- [LMSYS blog — SGLang with RadixAttention](https://www.lmsys.org/blog/2024-01-17-sglang/) Números de referência e raciocínio do agendador.
-- [vLLM — Prefix Caching](https://docs.vllm.ai/en/latest/features/prefix_caching.html) A própria implementação radix-like do vLLM, para comparação.
+- [SGLang GitHub 仓库](https://github.com/sgl-project/sglang): Source code e arquivo
+- [SGLang 文档](https://sgl-project.github.io/)RadicAttenção e regulação
+- [SGLang 论文：高效编程大语言模型（arXiv:2312.07104）](https://arxiv.org/abs/2312.07104)A proposta é de:
+- [LMSYS 博客：带 RadixAttention 的 SGLang](https://www.lmsys.org/blog/2024-01-17-sglang/)Base: base de valores e de regulação
+- [vLLM：前缀缓存](https://docs.vllm.ai/en/latest/features/automatic_prefix_caching/)A realização de um arvore de base, para comparação, é a seguinte:

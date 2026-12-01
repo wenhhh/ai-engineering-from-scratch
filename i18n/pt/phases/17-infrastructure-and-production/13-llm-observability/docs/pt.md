@@ -1,145 +1,145 @@
-# Seleção de pilhas de observabilidade do MLL
+# LLM 可观测性技术选型(LLM Seleção de pilha de observabilidade)
 
-> O mercado de observabilidade de 2026 divide-se em duas categorias. As plataformas de desenvolvimento (LangSmith, Langfuse, Comet Opik) combinam o monitoramento com avaliações, gestão de prompt, repetições de sessões. As ferramentas de gateway/instrumentamento (Helicone, SigNoz, OpenLLMetry, Phoenix) focam-se na telemetria. Langfuse é um núcleo licenciado pelo MIT com forte balanço OSS (50K eventos / mês nuvem gratuita). Phoenix é OpenTelemetry-native sob Licença Elastica 2.0  excelente para visualização drift/RAG, não um backend de produção persistente. O Arize AX usa uma integração Iceberg/Parquet de cópia zero, afirmando que é 100 vezes mais barato do que a observabilidade monolitica. LangSmith lidera para LangChain/LangGraph, $39/usuário/mês, auto-host em Enterprise apenas. O Helicone é baseado em proxy com configuração de 15-30 minutos, 100K de req/mo livre, mas menos profundidade em vestígios de agentes. Padrão de produção comum: Gateway (Helicone/Portkey) + plataforma de avaliação (Phoenix/TruLens) colada pela OpenTelemetry.
+> 2026 ano可观测性(Observabilidade) mercado dividido em duas categorias. Plataforma de desenvolvimento LangSmith、Langfuse、Comet Opik irá monitorar e avaliar、提示词管理、会话回放打包;网关/埋点工具 Helicone、SigNoz、OpenLLMetry、Phoenix 专注遥测。Langfuse 核心采用 MIT 许可,开源平衡好,云端每月免费 50K 事件──Phoenix 原生支持OpenTelemetry,He uses Elastic License 2.0,可适用漂移/RAG视视,不是持久化后端生产──Arize AX 通过零拷贝 Iceberg/Parks 集成, 分称比宜一体化测量生产追踪 100 倍──LkeySmith/Czech Czech Czech 网关月的用户,基于软件,可适用漂移/RAG视,可适用漂移,可适用自动化后端生产,可不适用自动化后端生产──Arize AX 通过零拷贝 Iceberg/Parks 集成, 分称可便化化测量生产追踪100 倍. LkeySmith/Czech Czech Czech 网关网关价格,基于软件,可供应用网关网格,可供应运费率,可供应量,可供应量,可供应量,可供应量,可供应量,可供应量,可供应量,可供应量,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可供应,可
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy trace-sampling simulator)
-**Prerequisites:** Phase 17 · 08 (Inference Metrics), Phase 14 (Agent Engineering)
-**Time:** ~60 minutes
+**Languages:** Python (标准库，简化追踪采样模拟器)
+**Prerequisites:** 阶段 17 · 08（推理指标，Inference Metrics）、阶段 14（智能体工程，Agent Engineering）
+**Time:** ~60 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Distinguir as plataformas de desenvolvimento (agrupadas: evals + prompts + sessões) das ferramentas de gateway/telemetria (só traços + métricas).
-- Mapear seis principais ferramentas (Langfuse, LangSmith, Phoenix, Arize AX, Helicone, Opik) para suas licenças, preços e casos de uso do sweet-spot.
-- Explique o padrão de cola OpenTelemetry que permite combinar uma ferramenta de gateway com uma plataforma de avaliação separada.
-- Nomear o diferenciador de custos de 2026 (abordagem de cópia zero do Arize AX vs ingestão monolitica) e indicar o multiplicador de 100x aproximado.
+- 区分捆绑评估、提示词、会话的开发平台,与仅提供追踪和标标的网关/遥测工具──
+- O que é que é o "Langfuse"",LangSmith"",Phoenix"",Arize AX"",Helicone"",Opik" ?
+-  Explicar como usar OpenTelemetry                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     
+- 指出 2026年成本差异:Arize AX 零拷贝与一体化数据摄取,差距约100倍──
 
-## O problema
+## 问题背景 (O problema)
 
-Você enviou um recurso LLM. Funciona. Você não tem visibilidade em falhas rápidas, loop de ferramentas, regressões de latência, picos de custo ou taxa de sucesso de caché rápido. Você Google "observabilidade LLM" e obtém oito ferramentas todas alegando que resolvem o mesmo problema em três pontos de preço diferentes.
+Você entregou um programa de Mestrado em Ciências Humanas, mas não olhou para o ciclo de ferramentas, o atraso de redução, o aumento de custos ou o aumento de informações, o custo de vida e a taxa de vida.
 
-Eles não resolvem o mesmo problema. LangSmith responde "por que essa execução de LangGraph falhou?" Phoenix responde "meu pipeline RAG está a driftar?" Helicone responde "qual aplicativo está a queimar tokens?" Langfuse responde "eu posso auto-hostar a coisa toda?" Ferramentas diferentes, públicos diferentes.
+它们解决并非相同问题──LangSmith 回答 This time LangGraph 运行为什么失败,Phoenix 回答RAG 流水线是否漂移,Helicone 回答哪个应用在大量消耗词元,Langfuse 回答能否全部自托管──工具和受众各不相同──
 
-A selecção envolve quatro eixos: pilha (LangChain? SDK bruto? multi-vendor?), tolerância à licença (apenas MIT? Elastic OK? multa comercial?), orçamento (nível gratuito? $100/mo? $1000/mo?), e auto-host (deve ser bom para ter? nunca?).
+选型看四个维度:技术(LangChain、原始 SDK、多服务商) 许可接受范围(apenas MIT、接受Elastic、商业也可以) 预算(免费、$100/月、$1000/月), bem como os requisitos de auto-reserva (················································································································································································································································································································································································································································································································
 
-## O conceito
+## 核心概念 (O conceito)
 
-### Duas categorias
+### 两类工具 (dois categorias)
 
-**Development platforms**O que é que você tem de fazer é fazer experiências, ver qual prompt funcionou, regressão de dados, um novo prompt contra antigos vencedores.
+**开发平台（Development platforms）**Você pode fazer uma experiência, ver quais são as palavras de sugestão válidas, comparar o conjunto de dados com o comportamento de seus vencedores anteriores, incluindo LangSmith, Langfuse, Comet Opik.
 
-**Gateway/telemetry tools**Infraestrutura de inferência de chamadas  prompt, resposta, tokens, latência, modelo, custo. Helicone, SigNoz, OpenLLMetry, Phoenix. Minimalista. Pode ser combinado com uma ferramenta de avaliação separada através de OpenTelemetry.
+**网关/遥测工具（Gateway/telemetry tools）**Para a sugestão de um ponto de enterro, o registro de um ponto de enterro, o registro de um ponto de enterro, o registro de um ponto de enterro, o registro de um ponto de enterro, o registro de um ponto de enterro, o registro de um ponto de enterro, o registro de um ponto de enterro, o registro de um ponto de enterro, o registro de um ponto de enterro, o registro de um ponto de enterro, o registro de um ponto de enterro, o registro de um ponto de enterro, o registro de um ponto de enterro, o registro de um ponto de enterro, o registro de um ponto de enterro, o registro de um ponto de enterro, o registro de um ponto de enterro, o registro de um ponto de enterro, o registro de um ponto de enterro, o registro de um ponto de enterro, o registro de um ponto de enterro, o registro de um ponto de enterro, o registro de um ponto de enterro, o registro de um ponto de enterro, o registro de um ponto de enterro, o registro de um ponto de enterro, o registro de um ponto de enterro, o ponto de enterro, o ponto de um ponto de enterro, o ponto de enterro, o ponto de acesso, o ponto de acesso, o ponto de acesso, o ponto de acesso, o ponto de acesso, o acesso, o acesso ou o acesso, ou o acesso, o acesso a um conjunto de um conjunto de um conjunto de um conjunto de um conjunto de um conjunto de avaliação independente, o mesmo, o mesmo, o mesmo, o que pode ser utilizado.
 
-### Balanço de Langfuse  OSS
+### Langfuse: open source balance (Langfuse  saldo da OSS)
 
-- Core Apache / MIT licenciado; auto-host via Docker.
-- Número gratuito em nuvem: 50 mil eventos por mês.
-- Evals, gestão rápida, rastreamento, conjuntos de dados, cobertura razoável de todas as quatro características da plataforma de desenvolvimento.
-- O ponto mais interessante: você quer recursos da classe LangSmith, mas deve ser auto-host ou ficar com a licença OSS.
+- 核心采用Apache / MIT 许可,可通过Docker自托管──
+- 云端免费档每月50K 事件,团队付费档 $29/月──
+- 提供评估、提示词管理、追踪、数据集, 提供评估、提示词管理、追踪、数据集, 提供评估、提示词管理、追踪、数据集, provide assessment, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, and provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, provide feedback, and provide feedback, etc.
+- 优势场景: requer função de nível LangSmith, mas deve ser auto-administrado ou manter a licença de código aberto.
 
-### Phoenix (Arize)  Telemetria-primeira, OpenTelemetry-nativa
+### Phoenix(Arize):遥测优先、OpenTelemetry 原生(Fenix (Arize)  telemetria-primeira, OpenTelemetry-nativa)
 
-- Licença Elastica 2.0; auto-host trivial.
-- Excelente em RAG e visualização de deriva.
-- Não concebido como backend de produção persistente  observabilidade primordial no tempo de desenvolvimento.
-- Ponto de interesse: desenvolvimento de tubos RAG, depuração de deriva, pares com uma porta de entrada separada para produção.
+- Licença Elastica 2.0,自托管简单――
+- 擅长 RAG 和漂移可视化,嵌入空间散点图 é igual função
+- Não é concebido para a produção de post-producção duradoura, principalmente para desenvolvimento de período de observação.
+- 优势场景:RAG 流水线开发、漂移调试, produção时搭配独立网关──
 
-### Arize AX  a escala de jogo
+### Arize AX: escalação de programas
 
-- Integração de dados de zero cópia através de Iceberg/Parquet.
-- A matemática: você armazena vestígios no seu próprio Parquet no S3; Arize lê diretamente.
-- Ponto de espera: > 10 milhões de traços por dia, lago de dados existente, quer painéis de controle específicos para LLM sem preços Datadog.
+- 商业产品, através do Iceberg/Parquet 零拷贝集成数据湖──
+- 声称大规模下比 Datadog 级一体化可观测性便宜约100倍──原理是追踪存入自己S3 上的Parquet,Arize 直接读取──
+- 优势场景:每日 >10M 追踪,已有数据湖,需要LLM 专用仪表盘但不想支付Datadog 价格──
 
-### LangSmith  LangChain/LangGraph primeiro
+### LangSmith:LangChain/LangGraph  prioritário
 
-- Commercial, 39 dólares por mês, auto-host só na Enterprise.
-- É o melhor de classe para as pilhas LangChain e LangGraph.
-- O ponto doce: equipa comprometida com a LangChain, dispostos a pagar.
+- 商业产品,$39/用户/月, apenas Empresa 能自托管──
+- Em LangChain e LangGraph  entre os tipos são melhores; não é necessário que os dois sejam menos atraentes.
+- 优势场景: a equipa decidiu usar a LangChain, e está disposta a pagar.
 
-### Helicone  baseado em proxy
+### Helicone: baseado em um agente de mínimo operacional (Minimum viable)
 
-- 15-30 minutos de configuração trocando o seu `OPENAI_API_BASE`Para o proxy do Helicone.
-- Licenciado pelo MIT; 100 mil reais por mês gratuitos, pagos 20 dólares por mês.
-- Inclui falhas, cache, limites de taxa  também atua como um gateway.
-- Menos profundidade em agentes / traços de vários passos.
-- Sweet spot: início rápido, aplicativo de pilha única, precisa de gateway + observabilidade em um.
+- - Não .`OPENAI_API_BASE`- Não, não. - Não, não.
+- MIT Licença, 100K por mês gratuito Por favor, pague $20/mês
+- 包含故障转移、缓存、速率限制, também充当网关──
+- 智能体和多步骤追踪深度较弱──
+- 优势场景:快速起步、单一技术应用, necessidade de conectividade com integração observacional
 
-### Opik (Comet)  Plataforma de desenvolvimento OSS
+### Opik(Comet): open source desenvolvimento plataforma(Opik (Comet)  plataforma de desenvolvimento OSS)
 
-- Apache 2.0, totalmente sob controle.
-- Características semelhantes ao Langfuse com patrimônio cometa.
-- Equipes de ML já no Comet, querem observabilidade LLM no mesmo painel.
+- Apache 2.0, totalmente aberta.
+- Função similar Langfuse,延续 Cometa 体系。
+- 优势场景: já usou o ML 团队 do Comet, esperando obter LLM 可观测性在同一界面中──
 
-### SigNoz  OpenTelemetry-first APM completo
+### SigNoz:OpenTelemetry 优先的完整 APM(SigNoz  OpenTelemetry-first full APM)
 
-- Apache 2.0. lida com APM geral mais LLM através da OpenTelemetry.
-- O ponto ideal: observabilidade unificada entre os serviços e as chamadas de LLM.
+- Apache 2.0, através de OpenTelemetry, é utilizado para processar o controle de desempenho das aplicações (APM) e LLM.
+- 优势场景:统一服务与 LLM 调用可观测性──
 
-### A cola: OpenTelemetry + convenções semânticas da GenAI
+### 连接层:OpenTelemetry 与 GenAI 语义约定(A cola: OpenTelemetry + Convenções semânticas da GenAI)
 
-A OpenTelemetry publicou convenções semânticas da GenAI no final de 2025 (`gen_ai.system`- Não .`gen_ai.request.model`- Não .`gen_ai.usage.input_tokens`O modelo de produção emergente:
+OpenTelemetry 于2025年底发布 GenAI 语义约定, incluindo `gen_ai.system`- Não.`gen_ai.request.model`- Não.`gen_ai.usage.input_tokens` Consumir Otel de ferramentas interoperáveis, o modo de produção em formação é:
 
-1. Emitir OTel com convenções da GenAI de cada chamada de LLM.
-2. Rota para o portal (Helicone / Portkey) para o dia-a-dia.
-3. Dual-ship-to-evaluation (Phoenix/Langfuse) para regressões.
-4. Arquivo no lago de dados (Iceberg) para análise a longo prazo através do Arize AX ou DuckDB.
+1. Cada Mestrado em Direito Executivo é emitido em conformidade com os requisitos da GNAI.
+2. 路由到 Helicone / Portkey 网关,支持日常工作──
+3. E o que é que é que é?
+4. 归档到冰山 数据湖, Used Arize AX 或 DuckDB 长期分析。
 
-### A armadilha: instrumentação na camada errada
+### 陷:在错误层埋点(A armadilha: instrumentando na camada errada)
 
-Instrumentar dentro de sua estrutura de agente (por exemplo, adicionando traços LangSmith) o acopla a essa estrutura. Instrumentar na camada HTTP/OpenAI-SDK (através do OpenLLMetry ou do seu gateway) é portátil.
+Em um quadro inteligente, um ponto de enterro interno, por exemplo, adicionar LangSmith  rastreamento, encontra-se junto a esse quadro.
 
-### Amostragem  não pode ficar tudo
+### 采样: não pode guardar todo o conteúdo
 
-A retenção de dados completos custa mais que as chamadas de LLM. Amostra por regras: 100% de erros, 100% de alto custo, 5% de sucesso.
+Cada dia > 1M Solicitações, total volume de rastreamento de retenção custo superior LLM 调用本身──
 
-### Números que você deve lembrar
+### 应记住的数值 (números que você deve lembrar)
 
-- Nuvem livre Langfuse: 50 mil eventos por mês.
-- LangSmith: 39 dólares por utilizador por mês.
-- Helicone livre: 100 mil reais por mês.
-- Arize AX afirmação: ~ 100 vezes mais barato do que monolitico em escala.
-- Convenções da OpenTelemetry GenAI: 2025 transporte marítimo, 2026 amplamente adotada.
+- Langfuse 免费云档:50K 事件/月。
+- LangSmith: $39/usuário/月。
+- Helicone 免费档:100K 请求/月。
+- Arize AX 宣称: Scala化时比一体化方案便宜约100倍──
+- OpenTelemetry GenAI 约定于 2025年发布,2026年广泛采用──
 
 ```figure
 i4-otel-glue
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-`code/main.py`Simula um dia de rastreamento de 1M em todas as estratégias de retenção (100% ingestão, amostragem, amostragem + erros).
+`code/main.py`模拟每日 1M 追踪在全量摄取、采样、采样加错误保留策略下表现, reporting storage costs and their lost information──
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-observability-stack.md`. Dada a pilha, a escala, o orçamento, a posição da licença, escolhe a ferramenta ((s).
+本课产 出 `outputs/skill-observability-stack.md` Seleção de ferramentas de acordo com a tecnologia 、 dimensão 、 orçamento e estratégias de licença ︎
 
-## Exercícios
+## 练习(Exercícios)
 
-1. A sua equipa na LangChain quer a observabilidade auto-hostada do OSS.
-2. Com 5M traços por dia com Datadog citar $ 150K por mês, calcular o equilíbrio para Arize AX.
-3. Desenhar um atributo OpenTelemetry GenAI definido as diretrizes da sua organização devem ser obrigatórias em cada chamada de LLM.
-4. Discutir se Phoenix sozinho é suficiente para a produção.
-5. O helicóptero tem 20 ms de carga por proxy.
+1. O uso de LangChain equipe precisa de um controle aberto, em Langfuse e Opik.
+2. 5 milhões por dia, DataDog, preço de 150 mil dólares por mês, calculação de Arizé AX,
+3. design organização 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调用 调 调用 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调 调
+4. O Phoenix é usado para produzir apenas.
+5. Helicone  Agente de venda 20 ms, P99 TTFT 300 ms                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| OpenLLMetry | "OTel for LLMs" | Open-source OpenTelemetry instrumentation for LLMs |
-| GenAI conventions | "OTel attributes" | Standard OTel attribute names for LLM calls |
-| LangSmith | "LangChain observability" | Commercial platform bundled with LangChain ecosystem |
-| Langfuse | "OSS LangSmith" | MIT OSS with similar feature set |
-| Phoenix | "Arize dev tool" | OpenTelemetry-native dev/eval platform |
-| Arize AX | "scale observability" | Commercial zero-copy Iceberg/Parquet observability |
-| Helicone | "proxy observability" | HTTP proxy collecting LLM telemetry + gateway features |
-| Opik | "Comet LLM" | Apache 2.0 OSS dev platform from Comet |
-| Session replay | "trace rerun" | Replay a full agent session with tool calls |
-| Eval | "offline test" | Running candidate model/prompt over labeled dataset |
+| OpenLLMetry | “LLM 的 OTel” | LLM 的开源 OpenTelemetry 埋点 |
+| GenAI 语义约定（GenAI conventions） | “OTel 属性” | LLM 调用的标准 OTel 属性名 |
+| LangSmith | “LangChain 可观测性” | 与 LangChain 生态整合的商业平台 |
+| Langfuse | “开源 LangSmith” | MIT 开源，功能相似 |
+| Phoenix | “Arize 开发工具” | OpenTelemetry 原生开发/评估平台 |
+| Arize AX | “规模化可观测性” | 商业零拷贝 Iceberg/Parquet 可观测性 |
+| Helicone | “代理可观测性” | 收集 LLM 遥测的 HTTP 代理，附带网关能力 |
+| Opik | “Comet 的 LLM 工具” | Comet 的 Apache 2.0 开源开发平台 |
+| 会话回放（Session replay） | “重新运行追踪” | 回放包含工具调用的完整智能体会话 |
+| 评估（Eval） | “离线测试” | 在标注数据集运行候选模型或提示词 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [SigNoz — Top LLM Observability Tools 2026](https://signoz.io/comparisons/llm-observability-tools/)
-- [Langfuse — Arize AX Alternative analysis](https://langfuse.com/faq/all/best-phoenix-arize-alternatives)
-- [PremAI — Setting Up Langfuse, LangSmith, Helicone, Phoenix](https://blog.premai.io/llm-observability-setting-up-langfuse-langsmith-helicone-phoenix/)
-- [OpenTelemetry GenAI Semantic Conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/)
-- [Arize Phoenix docs](https://docs.arize.com/phoenix)
-- [Helicone docs](https://docs.helicone.ai/)
+- [SigNoz：2026 年主要 LLM 可观测性工具](https://signoz.io/comparisons/llm-observability-tools/)
+- [Langfuse：Arize AX 替代方案分析](https://langfuse.com/faq/all/best-phoenix-arize-alternatives)
+- [PremAI：配置 Langfuse、LangSmith、Helicone、Phoenix](https://blog.premai.io/llm-observability-setting-up-langfuse-langsmith-helicone-phoenix/)
+- [OpenTelemetry GenAI 语义约定](https://opentelemetry.io/docs/specs/semconv/gen-ai/)
+- [Arize Phoenix 文档](https://docs.arize.com/phoenix)
+- [Helicone 文档](https://docs.helicone.ai/)

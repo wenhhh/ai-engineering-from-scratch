@@ -1,130 +1,130 @@
-# Mitigação do início no frio para LLM sem servidor
+# 无服务器 LLM 的冷启动缓解(Cold Start Mitigation for Serverless LLM)
 
-> Uma imagem de modelo de 20 GB leva 5-10 minutos (7B) a 20+ minutos (70B) para passar de frio para servir. Num mundo sem servidores, isso não é um aquecimento, é uma interrupção. As mitigações operam em cinco camadas: imagens pré-seed nodes (Bottlerocket na AWS, arco de duplo volume), streaming de modelo (NVIDIA Run:ai Model Streamer, nativo no vLLM), instantâneos de memória da GPU (punto de verificação Modal, até 10 vezes mais rápido reinicialização), pools quentes (`min_workers=1`O Modal publica 2-4s de início frio como um piso; Baseten 5-10s padrão, subsegundo com pré-aquecimento. Esta lição ensina a medir, orçar e empilhar as cinco camadas.
+> O modelo de 70B em geração de primeiros palavras previamente cerca de 3-8 minutos. Em um cenário sem servidor, não é pré-calor, mas um intervalo de serviço.`min_workers=1`O sistema de transferência de dados de dados (em inglês: ServerlessLLM's NVMe→DRAM→HBM 流水线,延迟降低10-200 倍), é um sistema de transferência de dados (KB) em vez de KV 缓存(GB) em linha.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy cold-start path simulator)
-**Prerequisites:** Phase 17 · 02 (Inference Platform Economics), Phase 17 · 03 (GPU Autoscaling)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (标准库，简化冷启动路径模拟器)
+**Prerequisites:** 阶段 17 · 02（推理平台经济性，Inference Platform Economics）、阶段 17 · 03（GPU 自动扩缩容，GPU Autoscaling）
+**Time:** ~60 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Enumere as cinco camadas de mitigação do arranque a frio e nomeie uma ferramenta ou padrão em cada camada.
-- Calcule o tempo total de arranque a frio como a soma de (provimento de nó) + (pesos de descarga) + (pesos de carga no HBM) + (motor init) para um modelo 70B.
-- Explique por que a migração ao vivo transfere tokens de entrada (KB) e não cache KV (GB) e qual é a penalidade (recomputamento).
-- Nomear a compensação de polas de aquecimento (pagar por GPU em inatividade ou aceitar coda de arranque a frio) e o limiar de SLA em que `min_workers > 0`torna-se obrigatório.
+- 列出冷启动缓解的五层,并为每层说出一个工具或模式──
+- Para o modelo 70B, por ponto de criação, peso de download, peso de carga em HBM, motor inicialização e cálculo do tempo de arranque total.
+- 解释在线迁移为何传输输入词元(KB) em vez de KV 缓存(GB),以及代价是重新计算──
+- Explicar o pre-calor: 付费, 付费, 接受冷启动尾延迟; indicar que deve ser configurado `min_workers > 0`O SLA 值──
 
-## O problema
+## 问题背景 (O problema)
 
-O seu endpoint do LLM sem servidor sobe para zero durante a noite, às 8 da manhã, o tráfego aumenta.
+无服务器 LLM 端点夜间缩容容到零, morning 8 点流量突增──
 
-1. Karpenter fornece um nó GPU: 45-60s.
-2. O recipiente tira uma imagem de 30 GB com pesos: 120-300s.
-3. O motor carrega pesos em HBM: 45-120s dependendo do tamanho do modelo e da velocidade de armazenamento.
-4. VLLM ou TRT-LLM inicializa gráficos CUDA, pool de cache KV, tokenizer: 10-30s.
+1. Karpenter  criar GPU 节点:45-60s。
+2. O recipiente tem um peso de 30 GB.
+3. O motor vai carregar em HBM:45-120s, depende do tamanho do modelo e da velocidade de armazenamento.
+4. VLLM ou TRT-LLM Ini始化 CUDA 图、KV 缓存池、分词器:10-30s。
 
-Total: 220-510s (cerca de 3-8 minutos) antes de um token voltar.`min_workers=1`Se o seu serviço tem 5 produtos cada com uma réplica quente, isso é 5 × 24 × 30 = 3.600 horas de GPU / mês, quer um único usuário tenha ou não chamado.
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `min_workers=1`Depois, o problema parece desaparecer, mas agora você precisa de todo o tempo para um bloco de GPUs em aberto.
 
-A mitigação do início frio é como manter a economia sem servidor enquanto se aproxima a latência do sempre-on.
+O objetivo da redução do funcionamento do servidor é manter a economia do servidor, ao mesmo tempo em que se aproxima do atraso do serviço aberto.
 
-## O conceito
+## 核心概念 (O conceito)
 
-### Layer 1  imagens de nós pré-sementados (Bottlerocket)
+### 第 1 层:预置节点镜像(Layer 1  imagens pré-sementadas de nós,Bottlerocket)
 
-Na AWS, a arquitetura de dois volumes do Bottlerocket separa o sistema operacional dos dados.`EC2NodeClass`. Novos nós de arranque com pesos já em local NVMe  passos 2 e parte de 3 desaparecem. Funciona com Karpenter nativo. Economia típica: 2-4 minutos por arranque a frio para modelos grandes.
+AWS Bottlerocket 双卷架构将操作系统与数据分开.`EC2NodeClass`O peso já desapareceu no local NVMe, 2o passo e 3o passo.
 
-Equivalente no GCP: imagens personalizadas de VM com camadas de contêiner pré-cozadas. No Azure: instantâneos de disco gerenciados com o mesmo padrão.
+GCP para solução é a configuração de um dispositivo de armazenamento de imagem de máquina virtual, Azure usa o mesmo modelo de armazenamento de imagem.
 
-### Layer 2  streaming modelo (Run:ai Model Streamer)
+### 第 2 层:模型流式加载(Layer 2  streaming modelo,Run:ai Streamer modelo)
 
-Em vez de carregar o arquivo completo antes de responder ao primeiro pedido, transmita pesos para a memória GPU camada por camada e comece o processamento assim que o primeiro bloco de transformador estiver residente. O NVIDIA Run:ai Model Streamer é originário em vLLM 2026. Funciona com S3, GCS e NVMe local. Cortar o tempo de carga de peso em cerca de metade para modelos grandes por sobreposição de I / O com configuração de computação.
+Não é necessário carregar o arquivo completo para responder ao primeiro pedido, mas, em vez disso, cada camada vai transferir o peso para o GPU 显存, o primeiro Transformer 块留留后即可处理。NVIDIA Run:ai Model Streamer em 2026 vLLM 中原生提供, suportar S3、GCS、本地 NVMe。 através de sobreposição I/O e computação, o tempo de carga do grande modelo é aproximadamente reduzido em metade。
 
-### Layer 3  Snapshots de memória GPU (Modal)
+### 第 3 层:GPU 显存快照(Layer 3  Snapshots da memória da GPU, Modal)
 
-O Modal toma um ponto de verificação do estado da GPU (pesos, gráficos CUDA, região cache KV) após a primeira carga. Reinicializações subsequentes deserializam diretamente em HBM  10 vezes mais rápido do que reinicializando. Esta é a coisa mais próxima de "iniciar uma GPU quente em 2 segundos".
+Modal em primeiro carregamento para o estado de produção de GPU, incluindo o peso, CUDA 图、KV 缓存区域──后续重启直接反序列化到HBM,比重启动快10倍,最接近2秒启动预热 GPU──代价是快照绑定 GPU 拓,如果卡珀特转移到另一个 SKU,就要重启查点──
 
-### Layer 4  Piscinas quentes (min_workers=1)
+### 第 4 层:预热池(Layer 4  piscinas quentes,min_workers=1)
 
-A redução mais simples: manter sempre uma réplica pronta. O custo é a taxa horária de uma GPU 24x7.$0.85-$1,50/hora para evitar um início frio de 30s) e gentil para os grandes (pagar $ 4 / hora para evitar um início frio de 5 minutos). O limiar SLA onde piscinas quentes se tornam obrigatórias: tipicamente TTFT P99 < 60s em um modelo 70B +.
+A solução mais simples é manter sempre uma cópia pronta, custo para um bloco de GPU, taxa de tempo todo.$0.85-$1,50/hora evitar 30s Frio inicialização; Grande modelo mais planeamento: gastar $4/hora evitar 5 minutos Frio inicialização.
 
-### Layer 5  Carregamento em camadas (ServerlessLLM)
+### 第 5 层:分层加载(Layer 5  carga em camadas,ServerlessLLM)
 
-O ServerlessLLM trata o armazenamento como uma hierarquia: NVMe (rápido, mas grande), DRAM (médio, mas com camadas), HBM (minúsculo, mas instantâneo). Pesos são pré-carregados para DRAM; carga a pedido para HBM. O papel relata redução de latência de 10-200x em cargas frias em comparação com o navio disco para HBM. A adoção da produção é precoce, mas integrações com vLLM existem.
+ServidorlessLLM vai armazenar em camadas:NVMe 快且容量大,DRAM 中等并承担中层,HBM 小但访问即时――权重预载到DRAM,再按需载入HBM──论文报告,相比简单磁盘到HBM加载,冷载延迟降低10-200倍── produção adotada ainda em fase inicial, mas já há vLLM 集成──
 
-### Layer 6  Migração ao vivo (patrão de bônus)
+### 第 6 层:在线迁移,额外模式(Layer 6  migração ao vivo, padrão de bônus)
 
-Quando um nó fica indisponível (deslocamento de pontos, drenagem de nós), o padrão tradicional é iniciar a replica em frio e fazer uma fila de solicitações de drenagem. A migração ao vivo move os tokens de entrada (kilobytes) para um destino que tem o modelo carregado e recompõe o cache KV no destino. A recomputada é mais barata do que transferir GB de cache KV pela rede. Aplicável para implementações desagregadas.
+节点因竞价实例回收或排空而不可用时,传统模式是冷启动另副本,并排空请求队列──在线迁移(Live migration) será输入词元, apenas número de KB, transferido para o ponto-alvo do modelo carregado, novamente lá re-calculação KV 缓存──重算比通过网络传输数 GB 的 KV 缓存便宜,适用于分离部署──
 
-### A matemática da piscina quente
+### 预热池计算(A matemática da piscina quente)
 
-Para um serviço com P99 TTFT SLA de 2s, a questão não é "poalha quente sim/não" mas "quantas réplicas quentes, e quais caminhos obtê-los".
+Para o serviço P99 TTFT SLA para 2s, a questão não é se é necessária uma reserva de pré-calor, mas sim quanto pré-calor será distribuído para quais rotas.
 
-- Caminhos interativos de alto valor (chat ao vivo, agente de voz): `min_workers=1-2`- Não .
-- Caminhos de batch de fundo (classificação noturna): escala a zero aceita, início a frio de 5 a 10 minutos tolerável.
-- Nível de prémio: `min_workers`por inquilino com capacidade específica.
+- High value inter-route, como on-line chatting、语音智能体:`min_workers=1-2`- Não.
+- 后台批处理路径,如夜间分类:允许缩到零,可接受 5-10 分钟冷启动──
+-  高级付费档位: Setup per rent户 `min_workers`, utilizar capacidade especial:
 
-### Messa antes de otimizar
+### 先测量再优化 (Messura antes de otimizar)
 
-Anatomia de arranque a frio para um modelo 70B num nó fresco (ilustre):
+Novo ponto 70B  modelo de início frio de desintegração, abaixo para exemplo:
 
-| Phase | Time | Mitigation |
+| 阶段 | 时间 | 缓解措施 |
 |-------|------|-----------|
-| Node provision | 50s | Bottlerocket + pre-seeded image, warm pool |
-| Image pull | 180s | Pre-seeded data volume (eliminate) |
-| Weights to HBM | 75s | Model streamer (halve); GPU snapshot (eliminate) |
-| Engine init | 20s | Persistent CUDA graph cache |
-| First forward | 3s | Min inherent latency |
-| **Total cold** | **328s** | |
-| **Total with mitigations** | **~15s** | 22x reduction |
+| 节点创建 | 50s | Bottlerocket + 预置镜像、预热池 |
+| 镜像拉取 | 180s | 预置数据卷，可消除 |
+| 权重载入 HBM | 75s | 模型流式加载减半；GPU 快照消除 |
+| 引擎初始化 | 20s | 持久化 CUDA 图缓存 |
+| 首次前向 | 3s | 固有延迟下限 |
+| **原始冷启动总计** | **328s** | |
+| **缓解后总计** | **~15s** | 降低 22 倍 |
 
-### Números que você deve lembrar
+### 应记住的数值 (números que você deve lembrar)
 
-- Começo a frio modal: 2-4 segundos (com instantâneos de GPU).
-- Base de base de início a frio por defeito: 5 a 10 segundos; subsegundo com pré-aquecimento.
-- Começo a frio de 70B: 3-8 minutos.
-- Run:ai Modelo Streamer: ~ 2x aceleração de carga de peso.
-- Carregamento em camadas de ServerlessLLM: redução de 10-200x de latência (números de papel).
+- Modal: 2-4s, usando GPU 快照──
+- Baseado em 5-10s, pre-calor inferior a um segundo.
+- O primeiro 70B: 3-8 minutos.
+- Run:ai Model Streamer:权重加载约加速 2倍──
+- ServidorlessLLM 分层加载:延迟降低 10-200 倍,为论文数值──
 
 ```figure
 cold-start-pipeline
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-`code/main.py`O relatório da Comissão sobre a aplicação do princípio da igualdade de oportunidades de trabalho e de emprego, que foi elaborado em 2002 e que foi publicado em 2002 e que foi publicado em 2002 e que foi publicado em 2002 e que foi publicado em 2002 e que foi publicado em 2002 e que foi publicado em 2002 e que foi publicado em 2006 e que foi publicado em 2006 e que foi publicado em 2006 e que foi publicado em 2006 e que foi publicado em 2006 e que foi publicado em 2006 e que foi publicado em 2006 e que foi publicado em 2006 e que foi publicado em 2006 e que foi publicado em 2006 e que foi publicado em 2006 e que foi publicado em 2006 e que foi publicado em 2006 e que foi publicado em 2006 e que foi publicado em 2006 e que foi publicado em 2006 e que foi publicado em 2006 e que foi publicado em 2006 e que foi publicado em 2006 e que foi publicado em 2006 e que foi publicado em 2006 e que foi publicado em 2006 e que foi publicado em 2006 e que foi publicado em 2006 e que foi publicado em 2007.
+`code/main.py`Para as medidas de alívio, a construção de vias de inicialização a frio durante a abertura e a fechadura, o relatório sobre o total de tempo de consumo e o custo da piscina de pré-calor, bem como a taxa de recuperação de perdas e de desequilíbrio de pedidos de custos de recuperação da piscina de pré-calor superior a posterior utilização.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-cold-start-planner.md`- Tendo em conta o SLA, o tamanho do modelo e a forma do tráfego, escolhe quais as medidas de mitigação a empilhar.
+本课产 出 `outputs/skill-cold-start-planner.md` De acordo com a SLA, a escala do modelo e o formato do fluxo, escolher quais medidas de alívio podem ser adicionadas.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Corra .`code/main.py`- Calcular a taxa de pedido de equilíbrio, acima da qual uma réplica quente é mais barata do que o pagamento do imposto de arranque a frio através de descontos adicionais de pedido no SLO.
-2. Você implanta um modelo 13B com P99 TTFT SLA de 3s. Escolha a pilha de mitigação mínima (menos camadas) que o atinja.
-3. A pré-sementação de botelhas elimina a atração da imagem, mas os pesos ainda carregam da imagem para o HBM.
-4. O seu provedor sem servidor oferece instantâneos de GPU (Modal) e sua equipe recusa porque "snapshots vazam PII".
-5. Desenhe uma política de piscina quente em camadas: quantas réplicas quentes para usuários pagos, usuários de teste e cargas de trabalho em lote? Mostre a matemática.
+1. 运行 `code/main.py` Quando a taxa de solicitação calculada for atingida, o preço de pré-calor é mais barato do que o preço de início de um pedido de SLO extra.
+2. 部署 13B 模型,P99 TTFT SLA 为 3s──选择能达到目标、层数最小的缓解组合──
+3. Bottlerocket  pré-imposição eliminação de imagem de retorno, mas o peso ainda precisa de um rápido contato com HBM── rápido contato com o NVMe 读取为 7 GB/s 时,计算 70B 模型实际耗时──
+4. 无服务器服务商 Modal 提供 GPU 快照,团队以快照泄露个人身份信息(PII) 为由拒绝──论证 Opinião das duas partes:真实风险是什么,如何通过临时快照、加密、命名空间隔离缓解?
+5. 设计分档预热池策略:付费用户、试用用户、批处理负载各需要多少预热副本?展示计算。
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Cold start | "the big pause" | Time from request to first token on a fresh replica |
-| Warm pool | "always-on minimum" | `min_workers >= 1` to keep at least one replica ready |
-| Pre-seeded image | "baked AMI" | Node image with container weights pre-resident |
-| Bottlerocket | "AWS node OS" | AWS container-optimized OS with dual-volume snapshot support |
-| Model streamer | "streaming load" | Overlap weights I/O with compute setup |
-| GPU snapshot | "checkpoint to HBM" | Serialize post-load GPU state; deserialize on restart |
-| Tiered loading | "NVMe + DRAM + HBM" | Hierarchy of storage tiers; load on demand |
-| Live migration | "move tokens" | Transfer input (KB), recompute KV on destination |
-| `min_workers` | "warm replicas" | Serverless minimum keep-alive count |
-| Scale-to-zero | "full serverless" | No cost when idle; accept full cold-start tax |
+| 冷启动（Cold start） | “长时间停顿” | 新副本从请求到首词元的时间 |
+| 预热池（Warm pool） | “最少常开实例” | `min_workers >= 1`，至少一个副本就绪 |
+| 预置镜像（Pre-seeded image） | “预制 AMI” | 容器权重预先驻留的节点镜像 |
+| Bottlerocket | “AWS 节点系统” | AWS 面向容器优化的操作系统，支持双卷快照 |
+| 模型流式加载器（Model streamer） | “流式加载” | 重叠权重 I/O 与计算准备 |
+| GPU 快照（GPU snapshot） | “恢复检查点到 HBM” | 序列化加载后 GPU 状态，重启时反序列化 |
+| 分层加载（Tiered loading） | “NVMe + DRAM + HBM” | 存储层级结构，按需加载 |
+| 在线迁移（Live migration） | “移动词元” | 传输 KB 级输入，在目标重算 KV |
+| `min_workers` | “预热副本数” | 无服务器最少保活数量 |
+| 缩容到零（Scale-to-zero） | “完全无服务器” | 空闲不收费，但承担完整冷启动代价 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Modal — Cold start performance](https://modal.com/docs/guide/cold-start) Os valores de referência e a arquitetura dos pontos de controlo publicados pela Modal.
-- [AWS Bottlerocket](https://github.com/bottlerocket-os/bottlerocket) padrão de imagem de volume de dados pré-seeded.
-- [NVIDIA Run:ai Model Streamer](https://github.com/run-ai/runai-model-streamer) Pesos de sobreposição de carga com configuração de cálculo.
-- [Baseten — Cold-start mitigation](https://www.baseten.co/blog/cold-start-mitigation/) Manual de jogo de pré- aquecimento.
-- [ServerlessLLM paper (USENIX OSDI'24)](https://www.usenix.org/conference/osdi24/presentation/fu) Projeto de carga em camadas.
-- [NVIDIA — Disaggregated LLM Inference on Kubernetes](https://developer.nvidia.com/blog/deploying-disaggregated-llm-inference-workloads-on-kubernetes/) migração ao vivo para as instalações desagregadas.
+- [Modal：冷启动性能](https://modal.com/docs/guide/cold-start)O programa de investigação e investigação foi desenvolvido em
+- [AWS Bottlerocket 仓库](https://github.com/bottlerocket-os/bottlerocket)O que é que se passa?
+- [NVIDIA Run:ai Model Streamer 仓库](https://github.com/run-ai/runai-model-streamer)O que é o "preparar"
+- [Baseten — 冷启动（Cold starts）](https://docs.baseten.co/deployment/autoscaling/cold-starts) 预热操作指南──
+- [ServerlessLLM 论文（USENIX OSDI'24）](https://www.usenix.org/conference/osdi24/presentation/fu)A primeira é a "Casa de Desenho".
+- [NVIDIA：Kubernetes 上的分离式 LLM 推理](https://developer.nvidia.com/blog/deploying-disaggregated-llm-inference-workloads-on-kubernetes/): 分离式部署的在线迁移──

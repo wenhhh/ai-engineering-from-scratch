@@ -1,121 +1,121 @@
-# APIs de lote  o desconto de 50% como padrão do setor
+# 批处理 API(batch API): 5折已成为行业标准
 
-> Todos os principais fornecedores enviam uma API de lote asíncrono com um desconto de 50% e uma rotação de ~ 24 horas. OpenAI, Anthropic, Google e a maioria das plataformas de inferência (Fireworks batch tier, Together batch) implementam o mesmo padrão. Batch de pilha com cache rápida e canalizações de noite caem para ~10% do custo sincrono-descoberto. A regra é brutalmente simples: se não é interativo, pertence ao lote. Os canais de geração de conteúdo, classificação de documentos, extração de dados, geração de relatórios, rotulagem em massa, etiquetado de catálogos  qualquer coisa tolerante à latença de 24 horas é dinheiro deixado na mesa até que se transfira para batches. O padrão de produção de 2026 consiste em triagar cada nova carga de trabalho do LLM em três linhas: interativa (sincronizada com o caching), semi-interativa (fila assíncrona com fallback), lote (overnight, input em caching empilhado). Cargas de trabalho que fingem ser interativas mas toleram minutos de atraso desperdiçam mais.
+> Cada grande fornecedor de serviços oferece API de processamento em série, desconto de 50%, cerca de 24 horas. OpenAI, Antropic, Google e a maioria das plataformas de sugestão, incluindo Fireworks, processamento em série, juntamente, usam o mesmo modelo. Após o cessar-fogo, o custo da linha de fluxo nocturno cai para cerca de 10% da taxa de cessar-fogo. As regras são diretas: se puder tolerar um pequeno atraso, deve ser adotado o processamento em série.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy batch-vs-sync cost simulator)
-**Prerequisites:** Phase 17 · 14 (Prompt & Semantic Caching)
-**Time:** ~45 minutes
+**Languages:** Python (标准库，简化批处理与同步成本模拟器)
+**Prerequisites:** 阶段 17 · 14（提示词与语义缓存，Prompt & Semantic Caching）
+**Time:** ~45 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Cite as três APIs de lote dos fornecedores (OpenAI, Anthropic, Google) e as garantias comuns de desconto de 50% + 24 horas de recuperação.
-- Calcular o custo de empilhamento de lote + entrada em cache numa carga de trabalho de classificação durante a noite e comparar com a linha de base sincrónica de entrada não em cache.
-- Triagem de uma carga de trabalho em lote interativo/semiinterativo/parcela e justifique a faixa de trabalho.
-- Nomear as duas armadilhas: interatividade parcial (o utilizador espera mais rápido do que 24h) e derivação do esquema de saída (formato de arquivo de lote diferem por fornecedor).
+- Expõe a OpenAI, Anthropic e Google três API de processamento em série, bem como 50% de desconto e garantia de transferência de 24 horas.
+- 計算夜间分类 負荷重量批处理与缓存输入的成本,同步无缓存基线相比较──
+- O processo de produção de produtos de base deve ser realizado em conformidade com o artigo 5.o, n.o 1, do Regulamento (UE) n.o 1095/2010.
+-  apontando duas armadilhas: a interação de parte dos usuários esperada para 24 horas, bem como as diferenças de modo de saída resultantes de diferentes formatos de ficheiros dos servidores.
 
-## O problema
+## 问题背景 (O problema)
 
-A sua equipa envia um canal de geração de relatórios noturno. 50.000 documentos, resuma cada um, agrupa os resumos, redige um resumo executivo.
+团队交付夜间报告生成流水线:50,000 文档,逐一总结、聚类摘要、起草管理层简报──同步运行耗时4小时,每晚2000美元──你听说批处理API──
 
-O lote recebe 50% de desconto. Você também permite o cache de prompt no sistema de prompt (compartilhado em todas as chamadas 50k).
+批处理提供五折,再为全部50k 调用共享的系统提示词启用缓存,账单降至每晚$180,约为基线9%──同一流水线,只改三处配置──
 
-O batch é a alavanca mais barata no conjunto de ferramentas de custos de LLM que ninguém tira. A razão é principalmente organizacional: as equipes pensam "em tempo real" quando o SLA é realmente "até de manhã". Esta lição é sobre não deixar 90% da conta na mesa.
+O processamento em lote é o mais barato de LLM, mas não é usado por ninguém, por muitas razões a nível organizacional: a equipe pensa em tempo real, mas o SLA é realmente o mais cedo possível.
 
-## O conceito
+## 核心概念 (O conceito)
 
-### As três APIs de lote
+### 三种批处理 API (As três partidas de API)
 
-**OpenAI Batch API**A versão JSONL é uma versão de um ficheiro de vídeo que inclui uma lista de solicitações. Promete-se uma volta de 24 horas (geralmente 2-8 horas na prática). 50% de desconto em tokens de entrada e saída. `/v1/batches`As entradas elegíveis para o caché também recebem preços de entradas no caché.
+**OpenAI Batch API**A lista de pedidos contém JSONL 文件, compromissos 24 horas para serem concluídos, prática normalmente cerca de 2-8 horas.`/v1/batches`◊ satisfazer as condições de entrada e adição de entrada e fixação de preços.
 
-**Anthropic Message Batches**JSONL upload, 24 horas de turnaround, desconto de 50%. Suporta`cache_control` As gravações no cache são explícitas, as leituras acontecem automaticamente dentro do lote.
+**Anthropic Message Batches**JSONL, 24 horas por dia, 5 voltas.`cache_control`, expressamente escrita, em lote automático
 
-**Google Vertex AI Batch Prediction**BigQuery ou GCS entrada. Desconto semelhante de 50% para Gemini. Integra com canais Vertex.
+**Google Vertex AI Batch Prediction**O que é o que acontece com o BigQuery ou GCS, Gemini,
 
-### Semântica: assíncrona, não lenta
+### 语义是异步,而非慢(Semantic: assíncrono, não lento)
 
-Batch é "Eu prometo voltar dentro de 24 horas"  não "isso vai levar 24 horas". Tipicamente P50 é de 2 a 6 horas.
+批处理 significa 保证 24 小时内回归, não 一定花 24 小时──典型 P50 为 2-6 小时,服务商在 GPU 库存利用率不足的低峰窗口调度批次──
 
-### Apilação com cache
+### 叠加缓存(Stack com cache)
 
-Uma resumidação de 50k documentos com o mesmo sistema de 4K-token prompt:
+50k 文档摘要使用相同的4K 词元系统提示词:
 
-- Sincrono não caché: 50000 × ($input × 4000 + $Output × 200) em taxas completas.
-- Cachado sincrono: o sistema de solicitação em cache após a primeira escrita; restantes 49999 obtêm entrada 10 vezes mais barata.
-- Batch caché: todas as indicações acima, mais desconto de 50% em leitura e escrita.
+- Sim, não há reservas.$input × 4000 + $Output × 200), em termos de taxa completa:
+- Compreensão: primeira escrita após a introdução, restante 49999 vezes
+- 批处理有缓存: baseado no acima, read取和写入再打五折──
 
-A pilha: batch + cache = ~ 10% da conta sincronizada não caçada. Qualquer carga de trabalho que seja executada durante a noite e tenha um prompt do sistema compartilhado deve usar isso.
+批处理 + 缓存约占同步无缓存账单的10%──夜间运行和共享系统提示词的负载都应采用──
 
-### Classificação da carga de trabalho
+### 工作负载分流(Trição da carga de trabalho)
 
-**Interactive** usuário aguarda a resposta. TTFT importa. chamada sincrónica com cache imediato. Não pode batch.
+**交互式（Interactive）**O usuário espera resposta, TTTFT importante, utilizao同步调用加提示词缓存, não pode ser tratado
 
-**Semi-interactive** usuário envia uma tarefa, verifica em minutos. fila de sincronização com fallback para sincronizar se o lote não estiver disponível. Pense em indexação RAG de volume moderado.
+**半交互式（Semi-interactive）**O usuário submete tarefas, alguns minutos depois voltar para ver.
 
-**Batch** o usuário espera resultados "até manhã" ou "na próxima hora".
+**批处理（Batch）**O usuário espera resultados antes do final do dia, incluindo o conteúdo fluir em linha, grande escala, categorias, análise de linha, processamento em lote, e superposição de armazenamento.
 
-Erro comum: classificar tudo como interativo porque o pipeline é produção.
+ errores comuns são porque o fluxo de água é usado para a produção, assim como todas as tarefas são atribuídas à comunicação.
 
-### A armadilha de interatividade parcial
+### 部分交互性陷(A armadilha da interatividade parcial)
 
-Alguns recursos parecem interativos, mas toleram 5-10 minutos. Exemplo: um relatório de saúde do cliente noturno com botão "refrescir". Clique em "refrescir"; espere 10 minutos é bom. A equipe envia como sincrônico. 50 atualizações simultâneas custam 10 vezes o que custaria o batch-and-deliver-via-email.
+Alguns recursos parecem interagir, mas podem esperar 5-10 minutos. Por exemplo, com o relatório de saúde do cliente durante a noite, o clique do usuário, etc. 10 minutos, a equipe pode fazer o mesmo passo.
 
-A pergunta a ser feita: "O que significa 24 horas para este usuário?" Se a resposta for "não perceberão", faça o batch.
+应问:24小时对这个用户意味着什么?如果答案是不会注意到,就批处理
 
-### A armadilha do esquema de saída
+### 输出模式陷(A armadilha do esquema de saída)
 
-Os formatos de arquivos de lote diferem por fornecedor:
+服务商批文件格式不同:
 
-- JSONL, uma solicitação por linha.
-- Antropico: JSONL, uma mensagem por linha; formato de resposta incorporado.
-- Vertex: Tabela BigQuery ou prefixo GCS com TFRecord.
+- - Não, não.
+- Antropic: JSONL, cada linha de uma história,
+- Vertex:BigQuery 表,或含 TFRecord 的 GCS 前──
 
-Escrever "um cliente de lote" em todos os provedores significa código de adaptador por fornecedor. Gateways que anunciam lote de multi-provedor (Portkey, LiteLLM em alguns níveis) ainda embalam o formato bruto.
+跨服务商编写一个批处理客户端,需要各服务商适应代码;;宣传多服务商批处理的网关,如Portkey、LiteLLM 某些档位,也只是对原始形式做薄封装;;
 
-### Números que você deve lembrar
+### 应记住的数值 (números que você deve lembrar)
 
-- Desconto de lote entre os prestadores: 50% fixo em entrada + saída.
-- SLA de reviravolta: 24 horas garantidas, 2 a 6 horas típicas P50.
-- Batch empilhado + entrada em cache: ~10% do custo sincronizado não em cache.
-- Regra de triagem da carga de trabalho: se a latência de 24 horas for aceitável, sempre em lote.
+- 服务商批处理折扣:输入、输出统一五折。
+- 周转 SLA:保证 24 小时, típico P50 为 2-6 小时──
+- 批处理加缓存输入:同步无缓存成本约10%──
+- 分流规则:可接受 24h 延迟时,始终批处理──
 
 ```figure
 batch-lane-triage
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-`code/main.py`Calcula os custos em sincronização, sincronização + cache, lote e lote + cache para uma carga de trabalho de documentos de 50k. Relata economias em $ e em percentagem.
+`code/main.py`计算 50k 文件载的同步、同步加缓存、批处理、批处理加缓存成本,报告美元和百分比节省──
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-batch-triager.md`- Dadas as características da carga de trabalho, triagem em interativos/semi/parceiros e estimativas de poupança.
+本课产 出 `outputs/skill-batch-triager.md` De acordo com as características de carga, divisão em interação ∞ semis interação ∞ loteamento e estimativa de economia ∞
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Corra .`code/main.py`. Para um pipeline de 100k-doc com 3K-token system prompt e 500-token output, calcular a economia de pilha completa (batch + cache) vs sincronização linha de base.
-2. Escolha três características num produto real que conhece, triando cada uma em interativo/semi/batch.
-3. Um usuário reclama que o relatório demorou 3 horas. Foi um erro de triagem de lote ou um interativo legítimo? Escreva o critério de decisão.
-4. O seu batch API return SLA é de 24h mas P99 é de 20 horas. Como você comunica isso ao usuário  qual é o comportamento do sistema downstream no caso de borda?
-5. Computação de equilíbrio: em que comprimento de prefixo compartilhado o batch + cache torna-se mais barato do que executar durante a noite em sua própria GPU reservada?
+1. 运行 `code/main.py`∼100k 文档流水线、3K 词元系统提示词、500 词元输出,计算批处理加缓存相对同步基线的节省──
+2. A partir de produtos reais conhecidos, escolha três funções, separadamente, realizar três categorias de distribuição:
+3. O relatório de reclamações do usuário levou 3 horas, foi um erro de distribuição de lote, ou é realmente necessário?
+4. Batch Processing Returns SLA 24h, P99 20h, como é que o usuário explica?
+5. 计算共享前多长时,批处理加缓存比夜间运行自备备备用GPU更便宜──
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Batch API | "async discount" | 50% off with 24h turnaround |
-| JSONL | "batch format" | One JSON request per line; OpenAI/Anthropic standard |
-| Message Batches | "Anthropic batch" | Anthropic's batch API product name |
-| Batch prediction | "Vertex batch" | Vertex AI's batch API product |
-| Turnaround SLA | "24h promise" | Guarantee, not typical; typical is 2-6h |
-| Workload triage | "interactivity decision" | Interactive / semi / batch routing decision |
-| Output schema | "response format" | Per-provider JSONL layout; not portable |
-| Stacked discount | "batch + cache" | ~10% of uncached sync bill when both apply |
+| 批处理 API（Batch API） | “异步折扣” | 五折，24h 周转 |
+| JSONL | “批处理格式” | 每行一个 JSON 请求，OpenAI/Anthropic 标准 |
+| Message Batches | “Anthropic 批处理” | Anthropic 批处理 API 产品名 |
+| Batch prediction | “Vertex 批处理” | Vertex AI 批处理 API 产品 |
+| 周转 SLA（Turnaround SLA） | “24h 承诺” | 是保证而非典型值，典型为 2-6h |
+| 工作负载分流（Workload triage） | “交互性决策” | 交互式、半交互式、批处理路由决策 |
+| 输出模式（Output schema） | “响应格式” | 各服务商 JSONL 布局不同，不可直接移植 |
+| 叠加折扣（Stacked discount） | “批处理加缓存” | 两者同时适用时，约为无缓存同步账单 10% |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [OpenAI Batch API](https://platform.openai.com/docs/guides/batch) Formatos JSONL e `/v1/batches`- Não, não.
-- [Anthropic Message Batches](https://docs.anthropic.com/en/docs/build-with-claude/batch-processing) formato de lote e `cache_control`Interação.
-- [Vertex AI Batch Prediction](https://cloud.google.com/vertex-ai/generative-ai/docs/multimodal/batch-prediction-gemini)Semântica de lote de Gémeos.
-- [Finout — OpenAI vs Anthropic API Pricing 2026](https://www.finout.io/blog/openai-vs-anthropic-api-pricing-comparison)
-- [Zen Van Riel — LLM API Cost Comparison 2026](https://zenvanriel.com/ai-engineer-blog/llm-api-cost-comparison-2026/)
+- [OpenAI Batch API 文档](https://platform.openai.com/docs/guides/batch):JSONL 格式与 `/v1/batches`- Não, não.
+- [Anthropic Message Batches 文档](https://docs.anthropic.com/en/docs/build-with-claude/batch-processing):批格式与 `cache_control`交互── Não é o que é?
+- [Vertex AI Batch Prediction 文档](https://cloud.google.com/vertex-ai/generative-ai/docs/multimodal/batch-prediction-gemini)Gêmeos 批处理语义。
+- [Finout：2026 年 OpenAI 与 Anthropic API 定价对比](https://www.finout.io/blog/openai-vs-anthropic-api-pricing-comparison)
+- [Zen Van Riel：2026 年 LLM API 成本比较](https://zenvanriel.com/ai-engineer-blog/llm-api-cost-comparison-2026/)

@@ -1,74 +1,74 @@
-# Servidores internos do motor  PagedAttenção, Batch contínuo, Preenchimento em pedaços
+# 服务引擎内部机制(Serving Engine Internals):PageAttention、连续批处理与分块预填充
 
-> A capacidade moderna do motor de serviço baseia-se em três defeitos compostos, não num único truque. PagedAttention está sempre ligado. A batch contínua injeta novos pedidos no lote ativo entre iterações de decodificação. As fatias de preenchimento em pedaços são longas, para que os tokens de decodificação nunca morram de fome. Ligue os três e um Llama 3.3 70B FP8 em um H100 SXM5 empurra 2.200-2.400 tok/s em 128 torque simultâneo  cerca de 25% acima do próprio padrão do vLLM e 3-4x um ciclo PyTorch ingênuo. Esta lição lê o programação e o núcleo de atenção de vLLM  o motor de referência para todas as três técnicas  em um nível que você pode diagramar, e termina com um batch contínuo de brinquedo em `code/main.py`que os horários preenchem e decodificam como o VLLM faz.
+> A capacidade de transmissão do motor de serviço moderno depende de três mecanismos padrão mutuamente reforçados, e não de uma única técnica. A atenção pagada 始终开启──连续批处理 (continuous batching) entre as gerações irá fazer novos pedidos em lote ativo.`code/main.py`Implementar a simplificação do processador de lote contínuo, com o modo de VLLM, a regulação do preenchimento e o código.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy continuous batching scheduler)
-**Prerequisites:** Phase 17 · 01 (Model Serving), Phase 11 (LLM Engineering)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript (标准库，简化连续批处理调度器)
+**Prerequisites:** 阶段 17 · 01（模型服务，Model Serving）、阶段 11（LLM 工程，LLM Engineering）
+**Time:** ~75 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Explique PagedAttention como um alocador de cache de KV: blocos, tabelas de blocos e por que a fragmentação permanece abaixo de 4% na carga de produção.
-- Diagrama de batches contínuos no nível de iteração: como as sequências acabadas deixam o lote e as novas se juntam sem drenar.
-- Descreva preenchimento em pedaços numa frase e nomear qual métrica de latência protege (indicação: é cauda TTFT, não significa transferência).
-- Nomear o 2026 vLLM v0.18.0 gotcha que morde equipes possibilitando toda otimização de uma só vez.
+- 将 PagedAttention  explicação para KV 缓存分配器, explicação de blocos 块表, e por que a taxa de fragmentos sob carga de produção é inferior a 4%
+- 按代绘制连续批处理过程:完成的序列如何离开,新序列如何加入,而无需清空批次──
+- Use um frase descrever o bloco de preenchimento, e indicar que ela protege o indicador de atraso.
+- Ao mesmo tempo, ativar todas as optimizações, antes de fazer o controle da versão usada de compatibilidade de matrizes de verificação vLLM.
 
-## O problema
+## 问题背景 (O problema)
 
-Um ciclo de serviço PyTorch ingênuo executa uma solicitação por vez: tokenize, prefill, decode até EOS, retornar. Em um usuário, isto funciona. A 100 é uma fila de pacientes. A solução óbvia  batching estático  pads cada solicitação para o prompt mais longo na janela, pads cada decodificação para a saída mais longa esperada, e impede o lote inteiro na sequência mais lenta. Pagas por tampas que nunca usas, e pedidos rápidos esperam para pedidos lentos.
+O ciclo de serviço de PyTorch é simplesmente executado por um usuário, mas ele vai preencher cada pedido até o prazo mais longo, o que levará a que o lote seja adiado.
 
-O vLLM resolve três problemas de uma só vez. PagedAttention impede a fragmentação do cache KV de consumir 60-80% da memória da GPU da maneira que a alocação contígua clássica faz. Batching contínuo permite que os pedidos se juntem e deixem o lote entre cada iteração de decodificação, de modo que o lote está sempre cheio de trabalho real. O preenchimento em pedaços quebra um token de 32k em ~512 tokens que se interagem com a decodificação, de modo que um longo prompt não congela cada token de decodificação na GPU.
+VLLM 同时解决三个问题──经典连续内存分配会让KV 缓存碎片占用60-80% GPU 显存,PagedAttention 避免这种浪费──连续批处理让请求在每次解码代之间加入和离开批次,使批次始终承担实际工作──分块预填将32k 词元提示词切成约512 词元的片段,与解码交错执行,避免长提示词结结 GPU 上所有解码词元──
 
-O padrão de produção 2026 está todos os três ligados. Você precisa entender o que cada um faz porque os modos de falha estão todos no agendador, não no modelo.
+A prática de produção em 2026 é totalmente aberta. Você precisa entender o seu papel, porque os modelos de falhas são produzidos no regulador, e não no modelo.
 
-## O conceito
+## 核心概念 (O conceito)
 
-### PagedAttention como um sistema de memória virtual
+### 将 PagedAttention entender为虚拟内存系统(PagedAttention como um sistema de memória virtual)
 
-Um cache KV é `num_layers × 2 × num_heads × head_dim × seq_len × bytes_per_element`Para Llama 3.3 70B em 8192 tokens, que é aproximadamente 1,25 GB por sequência em BF16. Se você reservar 8192 slots para cada solicitação, mas a solicitação média usa apenas 1500 tokens, você desperdiça cerca de 82% do HBM reservado.
+Cada sequência de KV 缓存大小为 `num_layers × 2 × num_heads × head_dim × seq_len × bytes_per_element` Para Llama 3.3 70B, BF16 下 por sequência de 8192 词元, aproximadamente 1.25 GB.
 
-PagedAttention empresta a ideia da memória virtual do sistema operacional. O cache KV não é contiguo por sequência. É alocado em blocos de tamanho fixo (tokens 16 por defeito). Cada sequência tem uma tabela de blocos que mapeia suas posições lógicas de token para IDs de blocos físicos. Quando uma sequência cresce além dos blocos alocados, mais um bloco é adicionado. Quando termina, seus blocos retornam ao pool.
+PagedAttention 借借鉴操作系统虚拟内存: cada sequência de KV 缓存不必连续,而是按固定大小的块分配,默认每块16 词元。 cada sequência tem blocs表(Block table),将逻辑词元位置映射到物理块 ID。序列超过已分配块时再加一块,完成时将块归归池中。
 
-A fragmentação cai de 60-80% (clássico) para menos de 4% (Attenção Pagada).`--gpu-memory-utilization`(padrão 0.9), que indica à vLLM quanto HBM deve reservar para blocos KV após pesos de carga e ativas.
+碎片率 de 60-80% do programa clássico 降低到 PagedAttention 的 4% 以下──无需通过开关启动 PagedAttention,它是vLLM 唯一提供的分配器──可调参数是`--gpu-memory-utilization`, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,
 
-### Batchamento contínuo no nível de iteração
+### 代级连续批处理(Batchagem contínua no nível de iteração)
 
-A velha "batchagem dinâmica" esperava uma janela (digamos 10 ms) para encher um lote, em seguida, executou prefill + decode + decode + decode + até que cada sequência terminasse.
+旧式动态批处理等一个窗口 (例如 10 ms) 齐批次,然后执行预填充和多轮解码,直到所有序列完成──快序列提前完成后,其位置置,等 GPU 处理完慢序列──
 
-A batchagem contínua opera entre cada etapa de decodificação.`RUNNING`Em cada iteração:
+连续批处理在每个解码步骤之间运行―― será chamado de conjunto de processos no funcionamento `RUNNING`Lista de trabalhos:
 
-1. Qualquer sequência em `RUNNING`que apenas acerta EOS ou max_tokens é removido.
-2. O programador olha para a fila de espera. Se houver blocos KV livres, ele admite novas sequências (preencher ou retomar).
-3. O passe para a frente corre em qualquer coisa que esteja agora dentro .`RUNNING`, emitindo um novo token por sequência.
+1. De`RUNNING`移除刚达到 EOS 或 max_tokens 的序列──
+2. 调度器检查等队列; se houver blocos de KV em aberto, então, aceitar uma nova sequência, incluindo a sequência de preenchimento ou de recuperação de execução.
+3. Para o presente`RUNNING`A sequência do meio executa o cálculo, cada sequência produz um novo valor.
 
-O tamanho do lote nunca é empolhado para um número fixo. Sequências em diferentes posições em sua saída compartilham um fundido para a frente.`V1 scheduler`. A invariante chave: o programador é executado uma vez por iteração de decodificação, não uma vez por solicitação.
+批次大小从不填充到固定数量――输出进度 序列共享一次融合前向计算――2026年 vLLM将其称为 `V1 scheduler`                                                                                                                                                                                                                                                              
 
-### Preenchimento em pedaços protege a cauda TTFT
+### 分块预填充保护 ITL 尾延迟(O preenchimento em pedaços protege a cauda do ITL)
 
-O prefill é computacional. Um prompt de 32k-token no Llama 3.3 70B leva ~800 ms de prefill puro em um H100. Enquanto prefill executa, decodifica tokens para cada outra sequência na bateria de espera. Em um loop de serviço, a latença de primeiro token (TTFT) de um longo prompt se torna o blip de latença inter-token (ITL) para dezenas de outros usuários.
+预填受计算限制──一块 H100 上,Llama 3.3 70B 处理 32k 词元提示词,仅预填就耗时约800 ms──预填运行时,预填运行时,批次中其他序列的解码词元都在等待──在服务循环中,一个长提示词的首词元延迟(TTFT),将变成其他数十位用户的词元间延迟(Inter-token latency,ITL) 尖峰──
 
-O prefill fragmentado divide o prefill em pedaços de tamanho fixo (tokens padrão 512) e agenda cada pedaço como uma unidade. Entre pedaços o cronista pode avançar as sequências de decodificação em um token. Você troca um pequeno hit de latência de prefill absoluta (alguns ms por pedaço) por um jitter de tempo de decodificação muito menor. P99 ITL sob carga mista cai de ~ 50 ms para ~ 15 ms em benchmarks publicados.
+O bloco pré-reemplindo será preenchido dividido em blocos de tamanho fixo, padrão 512 palavras, por bloco de ajuste. O bloco intermodulador pode fazer o processo de desencodeamento avançar em um único termo. O preço é um aumento absoluto de atraso, por bloco de ms, os benefícios são o desencodeamento.
 
-### Os três padrões interagem
+### 三种默认机制的交互 (As três configurações interagem)
 
-As três características assumem-se mutuamente. PagedAttention dá ao cronista um recurso KV de grãos finos para negociar contra. Batchings contínuos necessitam de esse recurso de grãos finos para que a admissão de uma nova sequência não força uma reorganização global. Preenchimento em pedaços é uma decisão que o cronista faz sobre o mesmo .`RUNNING`Lista  é mais uma política de agendamento, não um sistema separado.
+Três funções interdependentes. Atenção pagada para o redutor fornecer pequenas partículas KV recursos, para medir a distribuição de peso.`RUNNING`A decisão tomada pela lista é uma outra estratégia de regulação, e não um sistema independente.
 
-Não é preciso conhecer todas as bandeiras, é preciso saber o que o programador otimiza: um bom rendimento sob o orçamento do bloco KV, sujeito a cortes de pré-enchimento em pedaços.
+Você não precisa lembrar cada parâmetro, mas precisa entender o objetivo de otimização do módulo: dentro do orçamento de blocos KV, e receber blocos pré-reempleados, optimize o tótoto eficaz (Goodput) ⋅
 
-### O 2026 v0.18.0 tem-te
+### 核查兼容性矩阵
 
-Em vLLM v0.18.0 não pode combinar `--enable-chunked-prefill`com decodificação especulativa de modelo de projecto (`--speculative-model`)). A exceção documentada é a descodificação especulativa da GPU de N-gram no cronógrafo V1. As equipes que deslizam todas as bandeiras sem ler as notas de lançamento recebem um erro no tempo de execução no início, não uma regressão suave. Se o seu ganho especulativo valeria a pena permitir preenchimento em pedaços, revisite a escolha  a resposta correta em 2026 é muitas vezes EAGLE-3 sem preenchimento em pedaços, não um modelo de projeto mais preenchimento em pedaços que não compila.
+Antes de ativar várias funções, cada um deve comparar com a combinação de matriz de compatibilidade de versões específicas de vLLM, pois as combinações de versões diferentes suportadas variam. A matriz de funções de v0.18.0 irá sugerir o código desligado com o bloco de preenchimento prévio; a página de avaliação de código desligado também lista duas situações de incompatibilidade conhecidas: até v0.15.0 de fluxo de água, e até v0.10.0 de modelo de esboço de código desligado.`"method": "eagle3"`),详见阶段 17 · 05。
 
-### Números que você deve lembrar
+### 应记住的数值 (números que você deve lembrar)
 
-- Llama 3.3 70B FP8, H100 SXM5, 128 simultâneos, todos os três em: 2.200-2.400 tok/s.
-- O modelo é o mesmo, vLLM padrão (sem preenchimento em pedaços): ~1.800 tok/s.
-- O mesmo modelo, o ciclo PyTorch avançado ingênuo: ~600 tok/s.
-- Resíduos de fragmentação de KV no âmbito da PagedAttention na carga de produção: < 4%.
-- P99 ITL sob carga mista: ~ 15 ms com preenchimento em pedaços, ~ 50 ms sem.
+- Llama 3.3 70B FP8、H100 SXM5、128 并发, 三项全开:2,200-2,400 tok/s。
+- Como um modelo,默认 vLLM(无分块预填充): cerca de 1.800 tok/s。
+- Assim como um modelo, simples PyTorch 前向循环: cerca de 600 tok/s
+- 生产负载下 PagedAttention 的 KV 碎片浪费:<4%──
+- 混合负载 P99 ITL: activado分块预填充约15 ms,未启用约50 ms──
 
-### Como é que o cronograma
+### 调度器的样子(Como o agendador parece)
 
 ```
 while True:
@@ -91,53 +91,53 @@ while True:
     run_forward(batch)                            # one fused GPU call
 ```
 
-`code/main.py`É exatamente esse ciclo no stdlib Python com contagens de tokens falsas e latência avançada falsa.
+`code/main.py`É o que acontece com o Python standards library, usando o número de palavras em formato e o tempo de cálculo de adiamento.
 
 ```figure
 tensor-parallel
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-`code/main.py`Simula um programação de estilo vLLM com recursos com alternância.
+`code/main.py`模拟支持功能开关的 vLLM 式调度器──运行它, observar:
 
-- `NAIVE`modo: uma solicitação por vez, sem lotes.
-- `STATIC`modo: pad e espera, batchagem clássica.
-- `CONTINUOUS`Modo: admissão e liberação a nível de iteração.
-- `CONTINUOUS + CHUNKED`modo: preencher as fatias entrelaçadas com decodificação.
+- `NAIVE`模式: uma vez, uma solicitação, não é processada em lote.
+- `STATIC`模式: fill fill fill并等待,即经典批处理──
+- `CONTINUOUS`Modelo: cada geração executar aceitação e liberação.
+- `CONTINUOUS + CHUNKED`模式: pré-remplão片段与解码交错执行──
 
-A saída mostra o rendimento total (tokens por segundo virtual), média TTFT e P99 ITL.`CONTINUOUS + CHUNKED`A linha deve dominar o tráfego misto.
+输出展示总吞吐量(每虚拟秒词元数) 、平均 TTFT 和 P99 ITL──混合流量下,`CONTINUOUS + CHUNKED`Esta linha deve ser a melhor.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-vllm-scheduler-reader.md`. Dada uma configuração de serviço ( tamanho de lote, utilização de memória KV, tamanho de preenchimento em pedaços, configuração especulativa), produz um diagnóstico de cronograma que indica quais dos três padrões são os gargalos de engarrafamento e quais a ajustar.
+本课产 出 `outputs/skill-vllm-scheduler-reader.md` Configuração de serviços de entrada, incluindo a utilização de grandes volumes de KV, a utilização de grandes volumes de KV, a preenchimento de grandes volumes de blocos e a avaliação de configuração, o que permite o diagnóstico do regulador, a indicação de quais dos três mecanismos de preferência constituem a embalagem e o que deve ser ajustado.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Corra .`code/main.py`- Comparar .`STATIC`- Não .`CONTINUOUS`Em que se deve a diferença de rendimento entre a eficiência de preenchimento, a eficiência de decodificação ou a latência de cauda?
-2. Modificar o cronograma de brinquedos para adicionar `--max-num-batched-tokens`Qual é o valor correto para um H100 com Llama 3.3 70B FP8? (Punta: é uma função do tamanho do bloco KV e do número de blocos livres, não de HBM bruto).
-3. Leia novamente as notas de lançamento do vLLM v0.18.0. Que combinações de bandeiras são mutuamente exclutivas?
-4. Calcule o desperdício de fragmentação do cache KV para uma traça de 1.000 solicitações com 1500 tokens de saída médias, std 600 tokens, sob (a) alocação contígua por solicitação em 8192 max, (b) PagedAttention com blocos de 16 tokens.
-5. Explique num parágrafo por que o preenchimento em pedaços ajuda o P99 ITL mas não a produção isolada.
+1. 运行 `code/main.py`◊ em longa-curso requisito de trabalho mixto`STATIC`Com`CONTINUOUS`◊ A diferença de volume de transmissão é a de pre-reempimento, de decodificação ou de atraso?
+2. Modificar simplificar o módulo, aumentar`--max-num-batched-tokens` H100 上运行 Llama 3.3 70B FP8 时,正确值是多少?提示: depender de KV 块大小和空块数,而不是原始 HBM 容量──
+3. 重读 vLLM v0.18.0 发行说明,列出互斥参数组合──
+4. Para 1.000 个请求的轨迹计算 KV 缓存碎片浪费:平均输出 1,500 词元,标准差 600 词元――比较(a) Por pedido, de acordo com o máximo de 8192 连续分配,(b) PagedAttention Per block 16 词元――
+5. Use um parágrafo para explicar por que o bloco de preenchimento melhorou o P99 ITL, mas o uso individual não aumentou a produção.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| PagedAttention | "the KV trick" | Fixed-size block allocator for KV cache; fragmentation <4% |
-| Block table | "the page table" | Per-sequence map from logical token position to physical KV block |
-| Continuous batching | "dynamic batching, but right" | Admit/release decisions made every decode iteration |
-| Chunked prefill | "prefill splitting" | Break long prefill into 512-token slices interleaved with decode |
-| TTFT | "first token time" | Prefill + queue + network; dominated by prefill at long prompts |
-| ITL | "inter-token latency" | Time between consecutive decode tokens; dominated by batch size |
-| Goodput | "throughput that meets SLO" | Tokens/sec where every request still hit TTFT and ITL targets |
-| V1 scheduler | "the new scheduler" | vLLM's 2026 scheduler; N-gram spec decode is the chunked-prefill-compatible path |
-| `--gpu-memory-utilization` | "the memory knob" | Fraction of HBM reserved for KV blocks after weights and activations |
+| PagedAttention | “KV 技巧” | KV 缓存固定大小块分配器，碎片率 <4% |
+| 块表（Block table） | “页表” | 每序列从逻辑词元位置到物理 KV 块的映射 |
+| 连续批处理（Continuous batching） | “正确的动态批处理” | 每次解码迭代都做出接纳与释放决策 |
+| 分块预填充（Chunked prefill） | “拆分预填充” | 将长预填充分成 512 词元片段，与解码交错执行 |
+| 首词元延迟（TTFT） | “首个词元时间” | 预填充、排队与网络耗时之和，长提示词下由预填充主导 |
+| 词元间延迟（ITL） | “词元之间的延迟” | 相邻解码词元的时间间隔，主要受批次大小影响 |
+| 有效吞吐量（Goodput） | “满足 SLO 的吞吐量” | 仍能达到 TTFT 和 ITL 目标的请求/秒（阶段 17 · 08 将其报告为满足要求的请求占比） |
+| V1 调度器 | “新调度器” | vLLM 在 2026 年使用的调度器；通过分块预填充执行连续批处理 |
+| `--gpu-memory-utilization` | “显存旋钮” | 加载权重和激活后，为 KV 块预留的 HBM 比例 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [vLLM documentation — Speculative Decoding](https://docs.vllm.ai/en/latest/features/spec_decode/) fonte oficial sobre compatibilidade com preenchimento em pedaços e decodificação especulativa.
-- [vLLM Release Notes (NVIDIA)](https://docs.nvidia.com/deeplearning/frameworks/vllm-release-notes/index.html) 2026 liberação de cadência e comportamento específico de versão.
-- [vLLM Blog — PagedAttention](https://blog.vllm.ai/2023/06/20/vllm.html) o texto original que ainda define como pensar sobre o alocador.
-- [PagedAttention paper (arXiv:2309.06180)](https://arxiv.org/abs/2309.06180) Análise de fragmentação e projeto de programação.
-- [Aleksa Gordic — Inside vLLM](https://www.aleksagordic.com/blog/vllm) A programação detalhada do V1 com gráficos de chama.
+- [vLLM 文档：推测解码](https://docs.vllm.ai/en/latest/features/spec_decode/)O que é o "computador" de um sistema de dados?
+- [vLLM 发行说明（NVIDIA）](https://docs.nvidia.com/deeplearning/frameworks/vllm-release-notes/index.html):2026 Ano de publicação ritmo e versão
+- [vLLM 博客：PagedAttention](https://blog.vllm.ai/2023/06/20/vllm.html)O sistema de distribuição é um sistema de distribuição de dados.
+- [PagedAttention 论文（arXiv:2309.06180）](https://arxiv.org/abs/2309.06180): análise de fragmentos e design de módulos
+- [Aleksa Gordic：深入 vLLM](https://www.aleksagordic.com/blog/vllm)O V1 do motor de regulação

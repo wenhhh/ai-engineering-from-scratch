@@ -1,140 +1,142 @@
-# Quantização da produção  AWQ, GPTQ, GGUF K-quants, FP8, MXFP4/NVFP4
+# Produção Quantização:AWQ、GPTQ、GGUF K-quantes、FP8、MXFP4/NVFP4
 
-> O formato de quantização não é uma escolha universal  é uma função de hardware, motor de serviço e carga de trabalho. O GGUF Q4_K_M ou Q5_K_M possui CPU e Edge, entregues através de llama.cpp e Ollama. O GPTQ ganha dentro do VLLM quando você precisa de multi-LoRA na mesma base. AWQ com kernels Marlin-AWQ entrega ~741 tok/s em um modelo de classe 7B com o melhor Pass@1 em INT4  o padrão 2026 para produção de datacenter. FP8 permanece no meio de Hopper, Ada e Blackwell  quase sem perdas e amplamente apoiado. NVFP4 e MXFP4 (microscaling Blackwell) são agressivos e exigem validação por bloco. Duas equipes de armadilhas: o conjunto de dados de calibração deve corresponder ao domínio de implantação, e o cache KV é separado da quantização de peso  a lição AWQ "meu modelo é 4 GB agora" esquece o cache KV de 10-30 GB em tamanhos de lote de produção.
+> O formato quantificado não tem resposta geral, depende do hardware, do serviço motor e da carga de trabalho. GGUF Q4_K_M ou Q5_K_M  através de llama.cpp 和 Ollama CPU principal e de bordo de depósito. Em vLLM, o GPTQ ocupa o mesmo modelo básico para suportar vários LoRA 时, GPTQ 优优. AWQ em conjunto com Marlin-AWQ 内核, alcança cerca de 741 tok/s em um modelo de classe 7B, e INT4 Pass@1 最好, é o 2026 data center default seleção.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy memory and throughput comparison across formats)
-**Prerequisites:** Phase 10 · 13 (Quantization foundations), Phase 17 · 04 (Serving Engine Internals)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript (标准库，不同格式的显存与吞吐量简化比较)
+**Prerequisites:** 阶段 10 · 13（量化基础，Quantization foundations）、阶段 17 · 04（服务引擎内部机制，Serving Engine Internals）
+**Time:** ~75 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Nomear os seis formatos de quantização da produção e os seus pontos de sucesso em 2026.
-- Escolha um formato dado ao hardware (CPU vs GPU, Hopper vs Blackwell), motor (vLLM, TRT-LLM, llama.cpp), e carga de trabalho (chat de rotina, raciocínio, multi-LoRA).
-- Calcule a memória de peso salvada e o cache KV deixado intocado para um formato escolhido.
-- Nomear a armadilha do conjunto de dados de calibração que degrada os modelos quantizados no tráfego de domínio.
+- Há seis tipos de produção quantificada e suas vantagens para 2026.
+- 根据硬件(CPU/GPU、Hopper/Blackwell) 、引擎(vLLM、TRT-LLM、llama.cpp) 和负载(常规聊天、推理过程、多 LoRA) 选择格式──
+- 計算所選式省的权重显存,以及未受影响的KV 缓存──
+- Diz-se que o fluxo de dados em áreas de quantificação do modelo de degradação de dados de calibração
 
-## O problema
+## 问题背景 (O problema)
 
-A quantização reduz a memória e a largura de banda HBM, que é exatamente o que a decodificação precisa. Um modelo FP16 70B é de 140 GB de pesos. Quantize pesos para INT4 (AWQ ou GPTQ) e o modelo é de 35 GB  cabe em um H100 com espaço para cache KV, o que importa porque em 128 sequências simultâneas com contexto 2k, o cache KV sozinho é de 20-30 GB.
+量化(Quantization) reduzir o grande armazenamento com HBM 带宽消耗, 正好满足解码需求──FP16 模型权重为140 GB,量化到INT4(AWQ或GPTQ) 后为35 GB,能装入单块H100并留出KV 缓存空间──这是很重要的,因为128并发序列、2k 上下文时,只有KV 缓存就有20-30 GB──
 
-Mas a quantização não é gratuita. A quantização agressiva degrada a qualidade, especialmente em tarefas pesadas de raciocínio. Diferentes formatos funcionam com diferentes motores. Diferentes hardware suportam diferentes precisões nativamente. O formato zoológico 2026 é real e você não pode copiar a escolha de outra pessoa.
+Mas a quantificação não é gratuita. A quantificação intensificada prejudica a qualidade, especialmente o processo de raciocínio.
 
-## O conceito
+## 核心概念 (O conceito)
 
-### Os seis formatos
+### Os seis formatos)
 
-| Format | Bits | Sweet spot | Engines |
+| 格式 | 位数 | 优势场景 | 引擎 |
 |--------|------|-----------|---------|
-| GGUF Q4_K_M / Q5_K_M | 4-5 | CPU, edge, laptops | llama.cpp, Ollama |
-| GPTQ | 4-8 | Multi-LoRA on vLLM | vLLM, TGI |
-| AWQ | 4 | Datacenter GPU production | vLLM (Marlin-AWQ), TGI |
-| FP8 | 8 | Hopper/Ada/Blackwell datacenter | vLLM, TRT-LLM, SGLang |
-| MXFP4 | 4 | Blackwell multi-user | TRT-LLM |
-| NVFP4 | 4 | Blackwell multi-user | TRT-LLM |
+| GGUF Q4_K_M / Q5_K_M | 4-5 | CPU、边缘设备、笔记本 | llama.cpp, Ollama |
+| GPTQ | 4-8 | vLLM 上的多 LoRA | vLLM, TGI |
+| AWQ | 4 | 数据中心 GPU 生产服务 | vLLM (Marlin-AWQ), TGI |
+| FP8 | 8 | Hopper/Ada/Blackwell 数据中心 | vLLM, TRT-LLM, SGLang |
+| MXFP4 | 4 | Blackwell 多用户服务 | TRT-LLM |
+| NVFP4 | 4 | Blackwell 多用户服务 | TRT-LLM |
 
-### GGUF  o padrão de CPU/edge
+### GGUF:CPU 与边缘默认选择(GGUF  o CPU/edge padrão)
 
-GGUF é um formato de arquivo, não um esquema de quantização por si só. Ele agrupa variantes K-quantificadas (Q2_K, Q3_K_M, Q4_K_M, Q5_K_M, Q6_K, Q8_0) em um recipiente. Q4_K_M e Q5_K_M são os padrões de produção  qualidade próxima de BF16 em 4-5 bits. A melhor escolha para CPU ou Edge serve porque llama.cpp é de longe o motor de inferência de CPU mais rápido.
+GGUF é um formato de arquivo, e não um esquema quantificado, que irá transformar o K-quantico em Q2_K、Q3_K_M、Q4_K_M、Q5_K_M、Q6_K、Q8_0 embuxado em um mesmo recipiente.
 
-Penaltia de throughput em vLLM: ~93 tok/s em 7B  o formato não é otimizado para kernels de GPU. Use GGUF quando o objetivo de implantação é CPU/edge. Não de outra forma.
+Em vLLM há um custo de produção: 7B  93 tok/s, pois o formato não é voltado para a GPU  内核优化.
 
-### GPTQ  multi-LoRA em VLLM
+### GPTQ:vLLM 上的多 LoRA(GPTQ  multi-LoRA em vLLM)
 
-O GPTQ é um algoritmo de quantização pós-treino com um passo de calibração.
+GPTQ é um algoritmo de quantificação de formação e de preparação.
 
-A vitória única: o GPTQ-Int4 suporta adaptadores LoRA em vLLM. Se você estiver servindo um modelo base mais 10 a 50 variantes afinadas (cada uma como um LoRA), o GPTQ é o seu caminho.
+A vantagem única é que o GPTQ-Int4 em vLLM  suporta LoRA 适配器──如果基础模型上服务 10-50 微调变体,每个作为 LoRA,GPTQ 就是合适路径──截至2026年初,NVFP4 尚不支持 LoRA──
 
-### AWQ  o GPU padrão do datacenter
+### AWQ: Datacenter GPU 默认选择(AWQ  o datacenter GPU padrão)
 
-Quantização de peso consciente de ativação. Protege os ~1% mais salientes durante a quantização. Núcleos Marlin-AWQ: 10,9x velocidade versus ingênuo. ~ 741 tok/s em 7B, melhor Pass@1 entre formatos INT4.
+激活感知权重化 (Activação-consciente Quantização do Peso) durante a quantização (MQ) protege cerca de 1% do peso mais significativo.
 
-Escolha AWQ para o novo GPU de serviço, a menos que você precise de multi-LoRA (GPTQ) ou Blackwell FP4 agressivo (NVFP4).
+Novo GPU  serviços devem ser escolhidos AWQ, excepto que precise de mais LoRA(GPTQ), ou para a Blackwell FP4(NVFP4)。
 
-### FP8  o meio confiável
+### FP8: programa de flexibilidade de mercado (FP8)
 
-FP8 é o padrão seguro de 2026 quando a qualidade não é negociável (razão, médico, código-gen).
+8 位浮点,接近无损且支持广泛──Hopper Tensor Core 原生加速 FP8,Blackwell 继承此能力──质量不能妥协的推理过程、医疗、代码生成任务,FP8 é uma escolha segura e padrão de 2026──显存储是INT4的一半,但质量风险低得多──
 
-### MXFP4 / NVFP4  Blackwell agressivo
+### MXFP4 / NVFP4:激进的黑威尔格式(MXFP4 / NVFP4 黑威尔侵略)
 
-Microescalação FP4. Cada bloco de pesos tem seu próprio fator de escala. Agressivo, mas acelerado por hardware em Blackwell Tensor Cores.
+微缩放 FP4 为每一个权重块设置独立缩放因子──虽然激进,但有黑威尔电压芯硬件加速──相比 FP8,每词元字节数减半,即阶段 17 · 07 的经济收益──
 
-Cavernas:
-- Ainda não há apoio ao LoRA (inicial de 2026).
-- A queda de qualidade é visível nas cargas de trabalho pesadas.
-- Valida o seu conjunto de avaliações por modelo.
+Atenção:
+- 2026 尚無 LoRA 支持──
+- 推理过程密集负载会出现可见质量下降──
+-  deve cada modelo em sua avaliação 
 
-### A armadilha de calibração
+### 校准陷(A armadilha de calibração)
 
-AWQ e GPTQ exigem um conjunto de dados de calibração  tipicamente C4 ou WikiText. Para modelos de domínio (código, médico, legal), calibrar em texto web genérico permite que o algoritmo tome decisões erradas sobre quais pesos proteger. Pass@1 no HumanEval pode cair vários pontos.
+AWQ e GPTQ 需要校准数据集(Calibration dataset), normalmente C4 ou WikiText──代码、医疗、法律等领域模型若用通用网络文本校准,算法会错误决定保护哪些权重,HumanEval 的 Pass@1可能下降几百分点──
 
-A solução é calibrar os dados do domínio, centenas de amostras de domínio são suficientes, testar o conjunto de avaliação antes de ser enviado.
+O método de modificação é a classificação de dados dentro do campo de uso, geralmente centenas de áreas de amostra são suficientes.
 
-### A armadilha de cache KV
+### KV 缓存陷(A armadilha do cache KV)
 
-AWQ reduz os pesos para 4 bits. O cache KV é separado e permanece em FP16/FP8. Para um modelo 70B com AWQ:
+AWQ vai reduzir o peso de 4 bits, mas KV 缓存独立, ainda é FP16/FP8―70B AWQ 模型的预算:
 
-- Peso: ~ 35 GB (INT4 a partir de 140 GB).
-- Cachem KV em 128 conteúdo simultâneo × 2k: ~ 20 GB.
-- Ativações: ~ 5 GB.
-- Total: ~ 60 GB  cabe no H100 80 GB.
+- 权重: cerca de 35 GB, de 140 GB 量化为INT4──
+- 128 并发 × 2k 上下文的 KV 缓存: cerca de 20 GB。
+- 激活: cerca de 5 GB.
+- 总计: cerca de 60 GB, pode ser instalado em H100 80 GB.
 
-Naivamente "Quantizei o meu modelo para 4 GB" esquece os outros 30-50 GB.
+ Após a quantificação do modelo, apenas 4 GB esta simples afirmação foi ignorada em 30 a 50 GB¬¬HBM  orçamento deve ser considerado em geral¬¬
 
-Separadamente, a quantização do cache KV (FP8 KV ou INT8 KV) é uma escolha diferente com suas próprias compensações  afeta diretamente a precisão da atenção e não é uma vitória livre.
+Além disso, KV 缓存量化 (FP8 KV ou INT8 KV) é uma escolha independente, tem seu próprio peso, influencia diretamente a precisão da atenção, não é um custo-benefício.
 
-### AWQ INT4 é perigoso para o raciocínio
+### AWQ INT4 para o processo de avaliação tem risco ((AWQ INT4 é perigoso para o raciocínio)
 
-Cadeia de pensamento, matemática, código-gen com longo contexto  estes sofrem visiblemente de quantização agressiva. AWQ INT4 perde ~ 3-5 pontos em MATH. Para cargas de trabalho pesadas de raciocínio, envia FP8 ou BF16; aceitar o custo de memória.
+O desenvolvimento de código-fonte é claramente influenciado pela quantificação de atividade. A AWQ INT4 em MATH perde cerca de 3 a 5 pontos por cento.
 
-### Guia de escolha 2026
+### 2026 年选型指南(2026 guia de escolha)
 
-- Serviço de CPU/edge: GGUF Q4_K_M. Feito.
-- Serviço de GPU, chat de rotina, sem LoRA.
-- GPU serve, multi-LoRA: GPTQ com Marlin.
-- Carga de trabalho de raciocínio: FP8.
-- Centro de dados Blackwell, qualidade validada: NVFP4 + FP8 KV.
-- Ambiguos: executar uma avaliação de 1000 amostras em cada formato candidato.
+- CPU/margem de serviço:GGUF Q4_K_M, directamente selecioná-lo.
+- GPU 服务、常规聊天、无 LoRA:AWQ。
+- GPTQ 搭配 Marlin.
+- 推理过程负载:FP8──
+- Centro de dados e qualidade de Blackwell já verificado: NVFP4 + FP8 KV
+-  não está definido: cada tipo de candidatura é executado em 1.000 样本评估──
 
 ```figure
 gpu-memory-breakdown
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-`code/main.py`Computa a pegada de memória (pesos + KV + ativações) e o throughput relativo nos seis formatos para uma gama de tamanhos de modelos. Mostra onde o cache KV domina, onde a compressão de peso paga e onde FP8 é a escolha segura.
+`code/main.py`Para diferentes tamanhos do modelo, calcular seis tipos de formações de ocupação de armazenamento (peso + KV + activar) e de tomada relativa, demonstrar quando KV  armazenamento dominante  quando a armazenamento de peso comprimido é planejado, bem como quando FP8 é uma escolha segura 
 
-## Envia-o
+[Inside an LLM Serving GPU](https://aiengineeringfromscratch.com/inside-an-llm-serving-gpu?dtype=fp8&users=64)交互示例展示了NVIDIA L4 上的 FP8表现──权重从15.28 GB 降至8.81 GB,KV 池从24.094 增长至142.369 词元,64 并发用户下实测输出吞吐量从250.85 提升至735.91 词元/秒──
 
-Esta lição produz`outputs/skill-quantization-picker.md`. Tendo em conta o hardware, o tamanho do modelo, o tipo de carga de trabalho e a tolerância à qualidade, escolhe um formato e elabora um plano de calibração/validação.
+## 交付成果(Enviá-lo)
 
-## Exercícios
+本课产 出 `outputs/skill-quantization-picker.md` De acordo com o hardware, a dimensão do modelo, o tipo de carga e a tolerância à qualidade, escolher um formato e elaborar um programa de classificação/verificação.
 
-1. Corra .`code/main.py`Para um modelo 70B em 128 simultâneos com contexto 2k, calcular o total de HBM para cada formato.
-2. Se você estava errado sobre a tolerância de qualidade, qual é o caminho de recuperação?
-3. Calcule o tamanho do conjunto de dados de calibração necessário para calibrar o AWQ para um modelo de domínio médico.
-4. Leia o documento do kernel Marlin-AWQ ou as notas de lançamento. Explique em três frases por que AWQ atinge 741 tok/s em 7B enquanto GPTQ bruto atinge ~712.
-5. Quando faz sentido combinar pesos AWQ com FP8 KV cache vs manter KV em BF16?
+## 练习(Exercícios)
 
-## Termos-chave
+1. 运行 `code/main.py`△70B 模型在 128 并发、2k 上下文下, de todos os formatos HBM total é quanto?
+2. Você tem um modelo de código 7B, escolhe o formato e a teoria. Se você errar em tolerância à qualidade, qual é o caminho para a recuperação?
+3. 计算医疗领域模型 AWQ 校准所需数据集大小―― Por que os dados não são cada vez melhores?
+4. 阅读 Marlin-AWQ 内核论文或发行说明,用三句话解释为何 7B 上 AWQ 达到 741 tok/s,而原始 GPTQ 约 712──
+5. Qual é o tempo necessário para manter o peso do AWQ em relação ao FP8 KV?
 
-| Term | What people say | What it actually means |
+## 关键术语(Condimentos-chave)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| GGUF | "llama.cpp format" | File format bundling K-quant variants; CPU/edge default |
-| Q4_K_M | "Q4 K M" | 4-bit K-quant medium; the production GGUF default |
-| GPTQ | "gee pee tee q" | Post-train INT4 with calibration; supports LoRA in vLLM |
-| AWQ | "a w q" | Activation-aware INT4; Marlin kernels; best Pass@1 at INT4 |
-| Marlin kernels | "fast INT4 kernels" | Custom CUDA kernels for INT4 on Hopper; 10x speedup |
-| FP8 | "eight-bit float" | Safe precision default on Hopper/Ada/Blackwell |
-| MXFP4 / NVFP4 | "microscaling four" | Blackwell 4-bit FP with per-block scale factors |
-| Calibration dataset | "cal data" | Input text used to pick quantization parameters; must match domain |
-| KV cache quantization | "KV INT8" | Separate choice from weights; affects attention accuracy |
+| GGUF | “llama.cpp 格式” | 封装 K-quant 变体的文件格式，CPU/边缘默认 |
+| Q4_K_M | “Q4 K M” | 4 位 K-quant 中等方案，生产 GGUF 默认 |
+| GPTQ | “按字母读 GPTQ” | 带校准的训练后 INT4，vLLM 中支持 LoRA |
+| AWQ | “按字母读 AWQ” | 激活感知 INT4，Marlin 内核，INT4 下最佳 Pass@1 |
+| Marlin 内核（Marlin kernels） | “快速 INT4 内核” | Hopper 上的定制 INT4 CUDA 内核，加速 10 倍 |
+| FP8 | “八位浮点” | Hopper/Ada/Blackwell 上的安全精度默认值 |
+| MXFP4 / NVFP4 | “四位微缩放” | Blackwell 的 4 位浮点，逐块缩放因子 |
+| 校准数据集（Calibration dataset） | “校准数据” | 用于选择量化参数的输入文本，必须匹配领域 |
+| KV 缓存量化（KV cache quantization） | “KV INT8” | 与权重量化独立，影响注意力准确性 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [VRLA Tech — LLM Quantization 2026](https://vrlatech.com/llm-quantization-explained-int4-int8-fp8-awq-and-gptq-in-2026/) índices de referência comparativos.
-- [Jarvis Labs — vLLM Quantization Complete Guide](https://jarvislabs.ai/blog/vllm-quantization-complete-guide-benchmarks) Números de transmissão por formato.
-- [PremAI — GGUF vs AWQ vs GPTQ vs bitsandbytes 2026](https://blog.premai.io/llm-quantization-guide-gguf-vs-awq-vs-gptq-vs-bitsandbytes-compared-2026/) Selecção por formato.
-- [vLLM docs — Quantization](https://docs.vllm.ai/en/latest/features/quantization/index.html) formatos e bandeiras suportados.
-- [AWQ paper (arXiv:2306.00978)](https://arxiv.org/abs/2306.00978) formulação original da AWQ.
-- [GPTQ paper (arXiv:2210.17323)](https://arxiv.org/abs/2210.17323) formulação original do GPTQ.
+- [VRLA Tech：2026 年 LLM 量化](https://vrlatech.com/llm-quantization-explained-int4-int8-fp8-awq-and-gptq-in-2026/)Comparar com o nível de concentração.
+- [Jarvis Labs：vLLM 量化完整指南](https://jarvislabs.ai/blog/vllm-quantization-complete-guide-benchmarks):: por forma de divisão de volume de produção
+- [PremAI：2026 年 GGUF、AWQ、GPTQ 与 bitsandbytes 对比](https://blog.premai.io/llm-quantization-guide-gguf-vs-awq-vs-gptq-vs-bitsandbytes-compared-2026/):逐格式选型──
+- [vLLM 文档：量化](https://docs.vllm.ai/en/latest/features/quantization/index.html):支持格式和参数──
+- [AWQ 论文（arXiv:2306.00978）](https://arxiv.org/abs/2306.00978):原始 AWQ 形式化描述──
+- [GPTQ 论文（arXiv:2210.17323）](https://arxiv.org/abs/2210.17323):原始 GPTQ 形式化描述──
