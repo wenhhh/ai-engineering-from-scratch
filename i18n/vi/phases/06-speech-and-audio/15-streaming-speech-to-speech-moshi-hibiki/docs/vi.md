@@ -1,86 +1,86 @@
-# Streaming Speech-to-Speech  Moshi, Hibiki, và Full-Duplex Dialogue
+# 流式语音到语音:Moshi、Hibiki 与全双工对话(Streaming Speech-to-Speech  Moshi, Hibiki, và Full-Duplex Dialogue)
 
-> 2024-2026 định nghĩa lại AI giọng nói. Moshi đưa ra một mô hình duy nhất nghe và nói đồng thời với độ trễ 200 ms. Hibiki thực hiện dịch thuật từ nói đến nói từng phần. Cả hai đều từ bỏ đường ống ASR → LLM → TTS để tạo ra kiến trúc tổng hợp đầy đủ duplex trên mã codec Mimi. Đây là thiết kế tham chiếu mới.
+> 20242026 năm tái định nghĩa ngữ音 AI。Moshi dùng mô hình đơn với 200 ms 延迟同时听和说,Hibiki 逐块进行语音到语音翻译。两者都放弃ASR → LLM → TTS 流水线,改用基于Mimi 编解码词元的统一全双工架构──这是新的参考设计。
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 6 · 13 (Neural Audio Codecs), Phase 6 · 11 (Real-Time Audio), Phase 7 · 05 (Full Transformer)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 13（神经音频编解码器），阶段 6 · 11（实时音频），阶段 7 · 05（完整 Transformer）
+**Time:** ~75 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Mỗi đại lý giọng nói được xây dựng từ Bài học 11 + 12 có một tầng độ trễ cơ bản khoảng 300-500 ms: VAD cháy, quy trình STT, LLM lý do, TTS tạo ra. Mỗi giai đoạn có độ trễ tối thiểu của riêng nó. Bạn có thể điều chỉnh và song song, nhưng hình dạng đường ống phủ bạn.
+Theo thứ 11、12   lớp xây dựng mỗi bộ điện thoại thông minh, có khoảng 300500 ms của cố định chậm trễ: VAD 触发,STT  xử lý,LLM 推理,TTS 生成── từng giai đoạn có độ chậm tối thiểu, có thể điều chỉnh và đồng hành, nhưng dòng chảy đường cấu trúc hạn chế bạn──
 
-Moshi (Kyutai, 2024-2026) đặt ra một câu hỏi khác: nếu không có đường ống thì sao?
+Moshi ((Kyutai,20242026) đưa ra một vấn đề khác: Nếu không có dòng nước? Nếu một mô hình tiếp tục tiếp nhận trực tiếp và xuất phát âm thanh, văn bản chỉ là trung tâm 内心独白, chứ không phải là giai đoạn cần thiết?
 
-Câu trả lời là:**full-duplex speech-to-speech**. độ trễ lý thuyết 160 ms (80 ms Mimi khung hình + 80 ms chậm âm thanh). độ trễ thực tế 200 ms trên một GPU L4 duy nhất. Đó là một nửa những gì một đại lý tiếng nói ống dẫn tốt nhất trong lớp đạt được.
+Câu trả lời là**全双工语音到语音（Full-Duplex Speech-to-Speech）**△ Theoretical delay 160 ms(80 ms Mimi 加 80 ms 声学延迟),单张 L4 GPU 实际延迟 200 ms, chỉ为最优流水线语音智能体的一半──
 
-## Khái niệm
+## 概念(The Concept)
 
-![Moshi architecture: two parallel Mimi streams + inner-monologue text](../assets/moshi-hibiki.svg)
+![Moshi 架构：两条并行 Mimi 流与内心独白文本](../assets/moshi-hibiki.svg)
 
-### Kiến trúc Moshi
+### Moshi 架构(Khảo trúc Moshi)
 
-**Inputs.**Hai dòng codec Mimi, cả hai ở 12,5 Hz × 8 codebook:
+**输入（Inputs）。**两条 Mimi 编解码流, trung bình là 12,5 Hz、8 个码本:
 
-- Stream 1: âm thanh người dùng (Mimi-encoded, liên tục đến)
-- Stream 2: âm thanh của riêng Moshi (được tạo bởi Moshi)
+- 流 1: User音频,经 Mimi 编码,持续到达──
+- 流 2:Moshi 自身音频,由Moshi 生成。
 
-**The transformer.**Một biến đổi thời gian tham số 7B xử lý cả dòng và dòng văn bản "monolog nội bộ".
+**Transformer。**Một 70 tỷ tham số thời gian Transformer(Temporal Transformer) xử lý hai dòng chảy及一条文本内心独白流── mỗi 80 ms 步骤中, nó:
 
-1. Tiêu thụ các token Mimi mới nhất (8 codebook).
-2. Tiêu thụ các mã thông báo Moshi Mimi mới nhất (8 codebook, như đã sản xuất).
-3. Tạo ra mã thông báo văn bản Moshi tiếp theo (mônolog bên trong).
-4. Tạo ra các mã thông báo Moshi Mimi tiếp theo (8 sổ mã thông qua một bộ biến đổi độ sâu nhỏ).
+1. 接收最新用户 Mimi 词元,8 个码本。
+2. 接收最近生成的Moshi Mimi 词元,8 个码本。
+3. 生成下一个Moshi 文本词元,即内心独白──
+4. 经小型深度变压器 生成下一个Moshi Mimi 词元组,8 个码本。
 
-Cả ba dòng  âm thanh người dùng, âm thanh Moshi, văn bản Moshi  chạy song song. Moshi có thể nghe người dùng trong khi nói; có thể tự gián đoạn khi người dùng gián đoạn; có thể quay lại kênh ("mhm") mà không phá vỡ phát biểu chính của nó.
+Người dùng nghe thanh thanh, người dùng nhầm nhầm, người dùng cũng có thể nhầm nhầm, không nhầm nhầm chính.
 
-**The depth transformer.**Trong một khung, 8 codebook không được dự đoán song song  chúng có phụ thuộc giữa codebook. Một "hình biến chiều sâu" 2 lớp nhỏ dự đoán chúng theo trình tự trong vòng 80 ms. Đây là yếu tố tiêu chuẩn cho LMs codec AR (còn được sử dụng bởi VALL-E, VibeVoice).
+**深度 Transformer（Depth Transformer）。**Trong 8 个码本 trong đơn  không phải là dự đoán đồng hành, vì trong码本 tồn tại phụ thuộc.
 
-### Tại sao văn bản trong một bài viết có ích
+### 内心独白文本为何有帮助 (Tại sao văn bản nội dung có ích)
 
-Nếu không có văn bản rõ ràng, mô hình phải mô hình hóa ngôn ngữ trong dòng âm thanh của nó. Nhìn của Moshi: buộc nó phát ra các mã thông báo văn bản cùng với âm thanh. dòng văn bản về cơ bản là bản sao chép của những gì Moshi nói. Điều này cải thiện sự liên tục ngữ nghĩa, giúp dễ dàng để thay đổi đầu mô hình ngôn ngữ, và cung cấp cho bạn bản sao miễn phí.
+Không có văn bản rõ ràng, mô hình phải được ẩn trong dòng âm học trong khuôn mẫu ngôn ngữ. Nhìn của Moshi là một bản sao âm thanh bắt buộc bên cạnh các tần số âm thanh.
 
-### Hibiki: dịch vụ phát trực tuyến từ từ từ
+### Hibiki:流式语音到语音翻译 (tạm dịch: dịch vụ phát thanh trực tiếp)
 
-Thiết kế tương tự, được đào tạo trên các cặp dịch thuật. Source audio in, target language audio out, liên tục. Hibiki-Zero (Feb 2026) loại bỏ sự cần thiết cho dữ liệu đào tạo phù hợp ở mức từ ngữ  sử dụng dữ liệu ở mức câu + GRPO tăng cường học tập cho tối ưu hóa độ trễ.
+Đồng thời, các nhà nghiên cứu đã phát triển các phương pháp học tập về các phương pháp học tập và các phương pháp học tập về các phương pháp học tập.
 
-Bốn cặp ngôn ngữ được hỗ trợ ban đầu; có thể được điều chỉnh cho một ngôn ngữ mới với ≈1000 giờ.
+Ban đầu hỗ trợ bốn ngôn ngữ, khoảng 1000 giờ dữ liệu có thể phù hợp với các ngôn ngữ mới.
 
-### Thống Kyutai rộng hơn (2026)
+### 更完整的 Kyutai 技术,2026 年(Lưu trữ Kyutai rộng hơn (2026))
 
-- **Moshi** Đối thoại đầy đủ (tiếng Pháp trước, tiếng Anh được hỗ trợ tốt)
-- **Hibiki / Hibiki-Zero** dịch thuật ngôn ngữ đồng thời
-- **Kyutai STT** streaming ASR (500 ms hoặc 2,5 s nhìn về phía trước)
-- **Kyutai Pocket TTS** 100M-param TTS chạy trên CPU (Từ 2026)
-- **Unmute** toàn bộ đường ống kết hợp các máy chủ công cộng
+- **Moshi**:全双工对话, Pháp语优先,英语支持良好。
+- **Hibiki / Hibiki-Zero**:同声语音翻译。
+- **Kyutai STT**:流式自动语音识别,前 500 ms hoặc 2,5 秒──
+- **Kyutai Pocket TTS**:CPU 可运行的 1 tỷ参数文本转语音模型,2026 年 1 月发布──
+- **Unmute**: Bộ phận này được kết hợp trên máy chủ công cộng.
 
-Tăng suất trên GPU L40S: 64 phiên đồng thời tại 3x thời gian thực.
+L40S GPU 吞吐量:64 个并发会话, tốc độ thực tế 3 倍.
 
-### Sesame CSM  người anh em họ
+### Sesame CSM: gần亲方案(Sesame CSM  người anh em họ)
 
-Sesame CSM (2025) sử dụng một ý tưởng tương tự  một xương sống Llama-3 với đầu codec Mimi. Nhưng CSM là một hướng (giấy ngữ cảnh + văn bản, sản xuất giọng nói) thay vì đầy đủ.
+Sesame CSM(2025) sử dụng một cách tương tự:Llama-3 骨干加 Mimi 编解码头── nhưng CSM là đơn hướng, nhận được văn bản và văn bản, tạo ra tiếng nói, chứ không phải toàn bộ công trình── nó là TTS tốt nhất trên thị trường, nhưng không bằng với toàn bộ công trình của Moshi──
 
-### Số hiệu suất 2026
+### 2026 năm hiệu suất dữ liệu(2026 số hiệu suất)
 
-| Model | Latency | Use case | License |
+| 模型 | 延迟 | 用例 | 许可 |
 |-------|---------|----------|---------|
-| Moshi | 200 ms (L4) | full-duplex English / French dialogue | CC-BY 4.0 |
-| Hibiki | 12.5 Hz framerate | French ↔ English streaming translation | CC-BY 4.0 |
-| Hibiki-Zero | same | 5 language-pairs, no aligned data | CC-BY 4.0 |
-| Sesame CSM-1B | 200 ms TTFA | context-conditioned TTS | Apache-2.0 |
-| GPT-4o Realtime | ~300 ms | closed, OpenAI API | commercial |
-| Gemini 2.5 Live | ~350 ms | closed, Google API | commercial |
+| Moshi | 200 ms（L4） | 英语 / 法语全双工对话 | CC-BY 4.0 |
+| Hibiki | 帧率 12.5 Hz | 法语 ↔ 英语流式翻译 | CC-BY 4.0 |
+| Hibiki-Zero | 相同 | 5 个语言对，无需对齐数据 | CC-BY 4.0 |
+| Sesame CSM-1B | 首音频时间 200 ms | 上下文条件 TTS | Apache-2.0 |
+| GPT-4o Realtime | ~300 ms | 闭源，OpenAI API | 商业 |
+| Gemini 2.5 Live | ~350 ms | 闭源，Google API | 商业 |
 
 ```figure
 sp-fullduplex
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: giao diện
+### 第 1 步:接口(Bước 1: giao diện)
 
-Moshi đã phát hiện ra một máy chủ WebSocket lấy 80 ms âm thanh được mã hóa bởi Mimi và trả lại 80 ms âm thanh được mã hóa bởi Mimi.
+Moshi 曝 WebSocket 服务器, tiếp tục nhận và trả lại 80 ms của Mimi 编码音频块, hai chiều cùng một lúc.
 
 ```python
 import asyncio
@@ -94,7 +94,7 @@ async def moshi_chat():
         await asyncio.gather(mic_task, spk_task)
 ```
 
-### Bước 2: vòng lặp duplex đầy đủ
+### 第 2 步:全双工循环(Bước 2: vòng lặp đầy đủ duplex)
 
 ```python
 async def stream_mic_to(ws):
@@ -109,76 +109,76 @@ async def stream_from_to_speaker(ws):
         await play(audio)
 ```
 
-Cả hai hướng chạy cùng một lúc. Python asyncio hoặc Rust tương lai là phương tiện giao thông tiêu chuẩn.
+两个方向同时运行, Python asyncio 或 Rust futures là phương thức truyền tải tiêu chuẩn để thực hiện.
 
-### Bước 3: mục tiêu đào tạo (tầm nhìn)
+### 第 3 步: training目标,概念说明(Bước 3: mục tiêu đào tạo (tầm nhìn))
 
-Đối với mỗi khung 80 ms `t`- Có thể là:
+ Đối với mỗi 80 ms `t`- Có thể là:
 
-- Nhập: `user_mimi[0..t]`- `moshi_mimi[0..t-1]`- `moshi_text[0..t-1]`
-- Dự đoán: `moshi_text[t]`, sau đó `moshi_mimi[t, codebook_0..7]`
+- 输入:`user_mimi[0..t]``moshi_mimi[0..t-1]``moshi_text[0..t-1]`
+- 预测:`moshi_text[t]`, sau đó`moshi_mimi[t, codebook_0..7]`
 
-Văn bản được dự đoán trước âm thanh (mônolog bên trong); âm thanh được dự đoán theo trình tự trong bộ biến đổi độ sâu.
+文本先于音频预测,即内心独白;音频在深度 Transformer 内按码本顺序预测。
 
-### Bước 4: nơi Moshi thắng và nơi không thắng
+### 第 4 步:Moshi's优势与不足(Bước 4: nơi mà Moshi thắng và nơi mà nó không thắng)
 
-Moshi thắng:
+Ưu điểm của Moshi:
 
-- Sub-250 ms từ đầu đến cuối trên phần cứng rẻ tiền.
-- Các kênh quay lại tự nhiên và sự gián đoạn.
-- Không có mã dán ống dẫn.
+- 便宜硬件上端到端低于250 ms。
+- tự nhiên của phản ứng và中断.
+- 无需流水线 水代码──
 
-Moshi không thắng:
+Moshi không giỏi:
 
-- Công cụ gọi (không được đào tạo cho nó; bạn cần một con đường LLM riêng biệt).
-- Lý luận dài (Moshi là mô hình đối thoại 8B, không phải Claude/GPT-4).
-- Sự chính xác thực tế về các chủ đề niche.
-- Hầu hết các trường hợp sử dụng của doanh nghiệp sản xuất (vẫn sử dụng đường ống vào năm 2026).
+- 工具调用,未针对其训练,需要独立 LLM 路径──
+- 长推理,Moshi là khoảng 80 tỷ tham số mô hình đối thoại, không phải là Claude/GPT-4。
+- Ước tính thực tế
+- Nhiều doanh nghiệp sản xuất sử dụng, năm 2026 vẫn sử dụng dòng nước.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-| Situation | Pick |
+| 情况 | 选择 |
 |-----------|------|
-| Lowest-latency voice companion | Moshi |
-| Live translation call | Hibiki |
-| Voice demo / research | Moshi, CSM |
-| Enterprise agent with tools | Pipeline (Lesson 12), not Moshi |
-| Custom-voice TTS in context | Sesame CSM |
-| Speech-to-speech, any languages | GPT-4o Realtime or Gemini 2.5 Live (commercial) |
+| 最低延迟语音陪伴 | Moshi |
+| 实时翻译通话 | Hibiki |
+| 语音演示 / 研究 | Moshi、CSM |
+| 带工具的企业智能体 | 第 12 课流水线，而非 Moshi |
+| 上下文中的自定义声音 TTS | Sesame CSM |
+| 任意语言语音到语音 | GPT-4o Realtime 或 Gemini 2.5 Live，商业 |
 
-## Những bẫy
+## 常见陷(Thân thủng)
 
-- **Limited tool calling.**Moshi là một mô hình đối thoại, không phải là một cơ sở hợp tác.
-- **Specific-voice conditioning.**Moshi sử dụng một cá nhân được đào tạo duy nhất; Khẩu nhân là một cuộc tập luyện riêng biệt.
-- **Language coverage.**Tiếng Pháp + tiếng Anh là tuyệt vời; những người khác hạn chế. Hibiki-Zero giúp, nhưng bạn vẫn cần dữ liệu đào tạo.
-- **Resource cost.**Một phiên Moshi đầy đủ chứa một khe GPU; không phải một mô hình triển khai thuê nhà chia sẻ rẻ tiền.
+- **工具调用受限。**Moshi là mô hình đối thoại, không phải là khuôn khổ của một cơ thể thông minh, cần phải được hợp tác với các công cụ xử lý dòng nước.
+- **特定声音条件。**Moshi sử dụng một vai trò đào tạo đơn lẻ, Klon cần đào tạo độc lập.
+- **语言覆盖。**Pháp语和英语出色,其他有限──Hibiki-Zero có giúp đỡ, nhưng vẫn cần đào tạo dữ liệu──
+- **资源成本。**完整Moshi 会话占用GPU槽位, không phải là một mô hình phân bố thuê nhà chi phí thấp.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Cứ như `outputs/skill-duplex-pipeline.md`Chọn đường ống so với kiến trúc duplex đầy đủ cho một khối lượng công việc đại lý giọng nói, hợp lý.
+保存为 `outputs/skill-duplex-pipeline.md`❖ cho tiếng 语智能体工作负载选择流水线或全双工架构,并说明理由──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Đi chạy`code/main.py`Nó mô phỏng kiến trúc hai dòng + monologue bên trong một cách tượng trưng.
-2. **Medium.**Nhổ Moshi từ HuggingFace, chạy máy chủ, thử một cuộc trò chuyện, đo độ trễ của đồng hồ tường từ cuối cuộc nói chuyện của người dùng đến bắt đầu phản ứng của Moshi.
-3. **Hard.**Hãy lấy đại lý đường ống học 12 của bạn và so sánh độ trễ P50 vs Moshi trên 20 bài kiểm tra phù hợp.
+1. **简单。**运行 `code/main.py`, dùng符号模拟双流加内心独白架构──
+2. **中等。**Từ Hugging Face 拉取 Moshi,运行服务器,测试一次对话──测量用户说完到 Moshi 开始响应的实际墙钟延迟──
+3. **困难。**Để phân tích các trường hợp trong đó dòng nước vẫn chiếm ưu thế trong cấu trúc, hãy so sánh P50 延迟 trong bài viết của bài học 12 流水线智能体与Moshi 在 20条匹配测试语句中.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Full-duplex | Hear-and-speak at once | Two audio streams active simultaneously on the same model. |
-| Inner monologue | Model's text stream | Moshi emits text tokens alongside its audio output. |
-| Depth transformer | Inter-codebook predictor | Small transformer that predicts 8 codebooks within one 80 ms frame. |
-| Mimi | Kyutai's codec | 12.5 Hz × 8 codebooks; semantic+acoustic; powers Moshi. |
-| Streaming S2S | Audio → audio live | Chunk-by-chunk translation/dialogue, no pipeline stages. |
-| Back-channeling | "Mhm" reactions | Moshi can emit small acknowledgments without breaking its turn. |
+| 全双工（Full-Duplex） | 同时听和说 | 同一模型上两条音频流同时活跃。 |
+| 内心独白（Inner Monologue） | 模型文本流 | Moshi 输出音频的同时输出文本词元。 |
+| 深度 Transformer（Depth Transformer） | 码本间预测器 | 在一个 80 ms 帧内预测 8 个码本的小型 Transformer。 |
+| Mimi | Kyutai 编解码器 | 12.5 Hz、8 个码本，语义加声学，支撑 Moshi。 |
+| 流式语音到语音（Streaming Speech-to-Speech，S2S） | 实时音频 → 音频 | 逐块翻译或对话，没有流水线阶段。 |
+| 反馈应答（Back-Channeling） | “嗯”式回应 | Moshi 可发出简短确认，不打断自身轮次。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Défossez et al. (2024). Moshi — speech-text foundation model](https://arxiv.org/html/2410.00037v2)- Báo.
-- [Kyutai Labs (2026). Hibiki-Zero](https://arxiv.org/abs/2602.12345) dịch vụ phát trực tuyến mà không có dữ liệu được sắp xếp.
-- [Sesame (2025). Crossing the uncanny valley of voice](https://www.sesame.com/research/crossing_the_uncanny_valley_of_voice) Định hướng CSM
-- [Kyutai — Moshi repo](https://github.com/kyutai-labs/moshi) cài đặt + máy chủ.
-- [OpenAI — Realtime API](https://platform.openai.com/docs/guides/realtime) đóng cửa thương mại đồng cấp.
-- [Kyutai — Delayed Streams Modeling](https://github.com/kyutai-labs/delayed-streams-modeling) khung STT/TTS dưới nắp.
+- [Défossez 等（2024）：Moshi，语音–文本基础模型](https://arxiv.org/html/2410.00037v2):原始论文──
+- [Kyutai Labs（2026）：Hibiki-Zero 论文](https://arxiv.org/abs/2602.12345):无需对齐数据的流式翻译──
+- [Sesame（2025）：跨越声音的恐怖谷](https://www.sesame.com/research/crossing_the_uncanny_valley_of_voice):CSM 规格。
+- [Kyutai：Moshi 仓库](https://github.com/kyutai-labs/moshi):安装与服务器。
+- [OpenAI：Realtime API 文档](https://platform.openai.com/docs/guides/realtime): đóng cửa thương mại và các chương trình
+- [Kyutai：延迟流建模](https://github.com/kyutai-labs/delayed-streams-modeling): tầng STT/TTS 框架。

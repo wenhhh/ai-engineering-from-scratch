@@ -1,82 +1,82 @@
-# Nhầm  Kiến trúc & Định vị
+# Phầm:架构与微调(Phầm  Kiến trúc & Đơn giản)
 
-> Whisper là một bộ mã hóa-tử toán biến đổi cửa sổ 30 giây, được đào tạo trên 680k giờ của các cặp âm thanh văn bản đa ngôn ngữ bị giám sát kém.
+> Whisper là cửa sổ kéo dài 30 giây Transformer 编码器 解码器, trong 680.000 giờ nhiều ngôn ngữ kém giám sát 音频 文本对上训练── một cấu trúc hỗ trợ nhiều nhiệm vụ, trong 99 ngôn ngữ biểu hiện ổn định, là 2026 năm tham khảo mô hình nhận dạng tự động ngôn ngữ──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 04 (ASR), Phase 5 · 10 (Attention), Phase 7 · 05 (Full Transformer)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 04（自动语音识别），阶段 5 · 10（注意力），阶段 7 · 05（完整 Transformer）
+**Time:** ~75 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Whisper, được phát hành bởi OpenAI vào tháng 9 năm 2022, là mô hình ASR đầu tiên được xuất khẩu như một hàng hóa: dán âm thanh, nhận văn bản, 99 ngôn ngữ, mạnh mẽ với tiếng ồn, chạy trên máy tính xách tay. Đến năm 2024 OpenAI đã xuất khẩu các biến thể Large-v3 và Turbo; đến năm 2026, Whisper là cơ sở mặc định cho mọi thứ từ bản sao podcast đến trợ lý giọng nói đến phụ đề YouTube.
+OpenAI đã phát hành Whisper vào tháng 9 năm 2022, đây là mô hình nhận dạng giọng nói tự động đầu tiên được giao dịch với các công cụ hiện tại chung: DATASIGNING, ASR:输入音频、获得文本,支持99种语言、耐噪声,还能运行在笔记本电脑── đến năm 2024, OpenAI đã ra mắt Large-v3 和 Turbo; đến năm 2026, từ người dùng tải về播客、语音助手 đến YouTube 字幕, Whisper 都是默认基线──
 
-Nhưng Whisper không phải là một đường ống dẫn mà bạn có thể đối xử như một hộp đen mãi mãi.
+Nhưng bạn không thể mãi mãi đưa Whisper như là một dòng nước đen. Phong trào trong lĩnh vực sẽ làm cho nó thất bại: thuật ngữ, nói chuyện, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng nói, tiếng, tiếng nói, tiếng, tiếng, tiếng nói, tiếng, tiếng, tiếng, tiếng, tiếng, tiếng, tiếng, tiếng, tiếng, tiếng, tiếng, tiếng, tiếng, tiếng, tiếng, tiếng, tiếng, tiếng, tiếng, tiếng, nói, tiếng, tiếng, nói, tiếng, nói, nói, nói, nói, tiếng, tiếng, nói, nói, nói, nói, nói, nói, nói, nói, nói, nói, nói, nói, nói, nói, nói, nói, nói, nói, nói, nói, nói, nói, nói, nói, nói, nói, nói, nói
 
-1. Cái gì đó thực sự là bên trong.
-2. Làm thế nào để cung cấp nó chunked, streaming, hoặc hình thức dài âm thanh chính xác.
-3. Khi nào và làm thế nào để điều chỉnh.
+1. Bên trong nó là cái gì đó.
+2. 如何正确输入分块、流式或长音频──
+3. 何時需要微调,以及如何微调.
 
-## Khái niệm
+## 概念(The Concept)
 
-![Whisper encoder-decoder, tasks, chunked inference, fine-tune](../assets/whisper.svg)
+![Whisper 编码器–解码器、任务、分块推理与微调](../assets/whisper.svg)
 
-**Architecture.**Bộ mã hóa-tử toán biến đổi tiêu chuẩn.
+**架构（Architecture）。**标准 Transformer 编码器 解码器。
 
-- Nhập: 30 giây log-mel spectrogram, 80 mels, 10 ms hop → 3000 khung hình. clip ngắn hơn là không đệm, clip dài hơn là mảnh.
-- Mã hóa: con-downsample (phases 2) + `N`Các khối biến đổi. cho V3 lớn: 32 lớp, 1280 độ sâu, 20 đầu.
-- - Thử giải mã:`N`khối biến đổi với tự-attn nguyên nhân + giao tiếp với đầu ra mã hóa. cùng kích thước với mã hóa.
-- Kết quả: BPE token trên một từ ngữ 51,865 token.
+- 输入:30 秒对数Mel频谱图,80 维Mel特征,10 ms 移 → 3000 ──较短片段补零,较长片段分块──
+- 编码器:卷积降采样(步幅 2)加 `N`个 Transformer 块──Large-v3 为 32层、1280维、20个头──
+- 解码器:`N`个 Transformer 块, chứa sự chú ý tự động và sự chú ý giao thông phát ra cho bộ lập trình, kích thước giống với bộ lập trình.
+- 输出: trong chứa 51,865 个词元的词表上生成字节对编码(Byte-Pair Encoding,BPE)词元。
 
-Large-v3 có param 1.55B. Turbo sử dụng một decoder 4 lớp (từ 32), cắt độ trễ 8x với một hit WER < 1%.
+Lớn v3 có 15,5 tỷ tham số. Turbo sẽ giải mã từ 32 tầng giảm xuống 4 tầng, chậm trễ giảm 8 lần, tỷ lệ lỗi từ trở lại không lên đến 1%.
 
-**The prompt format.**Whisper là một mô hình đa nhiệm được điều khiển bởi các token đặc biệt trong lệnh giải mã:
+**提示词格式（Prompt Format）。**Whisper là mô hình đa nhiệm vụ, thông qua giải mã máy提示词中的特殊词元控制任务:
 
 ```
 <|startoftranscript|><|en|><|transcribe|><|notimestamps|> Hello world.<|endoftext|>
 ```
 
-- `<|en|>` thẻ ngôn ngữ; buộc hành vi dịch-về-tác giả.
-- `<|transcribe|>`hoặc `<|translate|>` dịch xuất phát tiếng Anh từ bất kỳ ngôn ngữ nhập, hoặc từ ngữ.
-- `<|notimestamps|>` bỏ qua các dấu thời gian ở mức từ (quá hơn).
+- `<|en|>`:语言标签,标明音频中说的语言──省略它,Whisper 会先检测语言──
+- `<|transcribe|>`Hoặc`<|translate|>`: nhiệm vụ标签, dùng ngôn ngữ nguồn chuyển âm, hoặc将其翻译为英语文本──
+- `<|notimestamps|>`Đúng là: nhảy qua từ cấp thời gian, tốc độ nhanh hơn.
 
-Các prompt là những gì cho phép một mô hình thực hiện nhiều nhiệm vụ. Thay đổi `<|en|>`đến`<|fr|>`và nó viết lại tiếng Pháp.
+提示词让一个模型执行多种任务――把 `<|en|>`改为 `<|fr|>`, nó đã chuyển sang tiếng Pháp.
 
-**30-second window.**Mọi thứ được gắn vào 30 giây. Các clip dài hơn cần phải được chia nhỏ; các clip ngắn hơn được đệm. Windows không được phát trực tuyến bản địa  đó là lý do tại sao WhisperX, Whisper-Streaming và faster-whisper tồn tại.
+**30 秒窗口（30-Second Window）。**Tất cả các xử lý đều được cố định trên cửa sổ 30 giây, dài âm thanh, ngắn âm thanh, đầy.
 
-**Log-mel normalization.** `(log_mel - mean) / std`nơi số liệu thống kê đến từ tập thể huấn luyện của Whisper.`whisper.audio.log_mel_spectrogram`), không `librosa.feature.melspectrogram`- Tôi không biết.
+**对数梅尔归一化（Log-Mel Normalization）。** `(log_mel - mean) / std`,统计量来自Whisper 自身训练语料──你*必须*使用Whisper 的预处理(`whisper.audio.log_mel_spectrogram`),而非 `librosa.feature.melspectrogram`
 
-### Các biến thể vào năm 2026
+### 2026 年的变体(Các biến thể vào năm 2026)
 
-| Variant | Params | Latency (A100) | WER (LibriSpeech-clean) |
+| 变体 | 参数量 | 延迟（A100） | 词错误率（LibriSpeech-clean） |
 |---------|--------|----------------|------------------------|
-| Tiny | 39M | 1× realtime | 5.4% |
-| Base | 74M | 1× | 4.1% |
-| Small | 244M | 1× | 3.0% |
-| Medium | 769M | 1× | 2.7% |
-| Large-v3 | 1.55B | 2× | 1.8% |
-| Large-v3-turbo | 809M | 8× | 1.58% |
-| Whisper-Streaming (2024) | 1.55B | streaming | 2.0% |
+| Tiny | 3900 万 | 1× 实时 | 5.4% |
+| Base | 7400 万 | 1× | 4.1% |
+| Small | 2.44 亿 | 1× | 3.0% |
+| Medium | 7.69 亿 | 1× | 2.7% |
+| Large-v3 | 15.5 亿 | 2× | 1.8% |
+| Large-v3-turbo | 8.09 亿 | 8× | 1.58% |
+| Whisper-Streaming（2024） | 15.5 亿 | 流式 | 2.0% |
 
-### Định nghĩa tinh tế
+### 微调(Tình chỉnh tinh tế)
 
-Phòng làm việc theo quy định trong năm 2026:
+Quy trình tiêu chuẩn năm 2026:
 
-1. Thu thập 10100 giờ âm thanh miền mục tiêu với bản ghi được sắp xếp.
-2. Đi chạy`transformers.Seq2SeqTrainer`với `generate_with_loss`gọi lại.
-3. Tỷ lệ hiệu quả tham số: LoRA `q_proj`- `k_proj`- `v_proj`của các lớp chú ý làm giảm bộ nhớ GPU 4x với < 0,3 WER chi phí.
-4. Đóng băng bộ mã hóa nếu bạn có < 10 giờ. Chỉ điều chỉnh bộ giải mã.
-5. Sử dụng tokeniser của Whisper và định dạng prompt; không bao giờ trao đổi tokeniser.
+1. 收集 10100 小时带对齐转录文本的目标领域音频──
+2. 使用带 `generate_with_loss`回调的 `transformers.Seq2SeqTrainer`
+3. Phương pháp hiệu quả cao: trong tập trung`q_proj``k_proj``v_proj`上使用低秩适配(Low-Rank Adaptation,LoRA),GPU 内存需求降至1/4,WER 代价小于0.3──
+4. Số liệu thiếu 10 小时时结编码器, chỉ có một bộ điều chỉnh nhỏ.
+5. Sử dụng Whisper 自带分词器和提示词格式,绝不替换分词器──
 
-Kết quả của cộng đồng: điều chỉnh tinh tế Mức độ trung bình trên 20 giờ của lệnh y tế giảm WER từ 12% đến 4,5% trên từ vựng y tế.
+Kết quả cộng đồng: dùng 20 giờ nói về y tế 微调 trung bình, WER trên từ ngữ y tế từ 12% xuống còn 4.5%; dùng 4 giờ nói về Iceland 微调 Turbo, WER từ 18% xuống còn 6%。
 
 ```figure
 sp-asr-attention
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: chạy Whisper ra khỏi hộp
+### 第 1 步:直接运行 Whisper(Step 1: chạy Whisper ra khỏi hộp)
 
 ```python
 import whisper
@@ -93,9 +93,9 @@ for seg in result["segments"]:
     print(f"[{seg['start']:.2f}–{seg['end']:.2f}] {seg['text']}")
 ```
 
-Các lỗi mặc định chính bạn nên luôn bỏ qua: `temperature=0.0`(chọn mẫu các mặc định đến 0.0 → 0.2 → 0.4 ... chuỗi quay trở lại), `condition_on_previous_text=False`(đang ngăn ngừa vấn đề ảo giác ngập ngập), và`no_speech_threshold=0.6`(khám phá âm thầm).
+应始终覆盖的关键默认值:`temperature=0.0`(采样默认采用 0.0 → 0.2 → 0.4 ... 的回退链)`condition_on_previous_text=False`(防止级联幻觉) và `no_speech_threshold=0.6`(静音检测)
 
-### Bước 2: hình dạng dài bị cắt
+### 第 2 步:长音频分块(Bước 2: hình dạng dài)
 
 ```python
 # whisperx is the 2026 reference for long-form with word-level timestamps
@@ -104,9 +104,9 @@ model = whisperx.load_model("large-v3-turbo", device="cuda", compute_type="float
 segments = model.transcribe("1hour.mp3", batch_size=16, chunk_size=30)
 ```
 
-WhisperX thêm (1) Silero VAD gating, (2) Word level alignment thông qua wav2vec 2.0, (3) nhật ký thông qua `pyannote.audio`- Chiếc ngựa lao động năm 2026 cho việc chuyển bản sản xuất.
+WhisperX  tăng thêm 3 chức năng: 1) Silero 语音活动检测(Voice Activity Detection,VAD)门控,(2) 通过 wav2vec 2.0 做词级对齐,(3) 通过`pyannote.audio`Làm nói chuyện người phân chia (diary) ⋅ nó là công cụ chủ lực sản xuất chuyển tiếp năm 2026 ⋅
 
-### Bước 3: Hoạt động với LoRA
+### 第 3 步: dùng LoRA 微调(Bước 3: sắp xếp tốt với LoRA)
 
 ```python
 from transformers import WhisperForConditionalGeneration, WhisperProcessor
@@ -121,9 +121,9 @@ model = get_peft_model(model, lora)
 # model.print_trainable_parameters()  -> ~3M trainable / 809M total
 ```
 
-Sau đó là vòng tròn huấn luyện viên tiêu chuẩn, kiểm tra mỗi 1000 bước, đánh giá WER khi bị kéo dài.
+Sau đó sử dụng tiêu chuẩn Trình huấn luyện viên vòng, mỗi 1000 bước lưu trữ điểm kiểm tra, trong留出集上使用词错率(Word Error Rate,WER) đánh giá。
 
-### Bước 4: kiểm tra những gì mỗi lớp học được
+### 第 4 步:查看每层学到了什么(Bước 4: kiểm tra những gì mỗi lớp học được)
 
 ```python
 # Grab cross-attention weights during decode to see what the decoder attends to.
@@ -136,56 +136,56 @@ with torch.inference_mode():
 # out.cross_attentions: layer × head × step × src_len
 ```
 
-Hình ảnh với một heatmap  bạn sẽ thấy sự sắp xếp đường chọc khi các bước decoder quét qua khung encoder.
+Sử dụng nhiệt lực hình ảnh, bạn sẽ thấy giải mã bước quét máy lập trình khi hình thành đối với góc line đối với nhau.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Số 2026:
+2026 năm của công nghệ:
 
-| Situation | Pick |
+| 情况 | 选择 |
 |-----------|------|
-| General English, offline | Large-v3-turbo via `whisperx` |
-| Mobile / edge | Whisper-Tiny quantized (int8) or Moonshine |
-| Multilingual long-form | Large-v3 via `whisperx` + diarization |
-| Low-resource language | Fine-tune Medium or Turbo with LoRA |
-| Streaming (2 s latency) | Whisper-Streaming or Parakeet-TDT |
-| Word-level timestamps | WhisperX (forced alignment via wav2vec 2.0) |
+| 通用英语、离线 | 通过 `whisperx` 使用 Large-v3-turbo |
+| 移动端 / 边缘端 | int8 量化 Whisper-Tiny 或 Moonshine |
+| 多语言长音频 | 通过 `whisperx` 使用 Large-v3，加说话人分离 |
+| 低资源语言 | 用 LoRA 微调 Medium 或 Turbo |
+| 流式（延迟 2 秒） | Whisper-Streaming 或 Parakeet-TDT |
+| 词级时间戳 | WhisperX（通过 wav2vec 2.0 强制对齐） |
 
-`faster-whisper`(CTranslate2 backend) là thời gian chạy suy luận CPU + GPU nhanh nhất vào năm 2026  4x nhanh hơn vanilla với đầu ra giống nhau.
+`faster-whisper`(CTranslate2 后端) là CPU + GPU nhanh nhất năm 2026 推理运行时,比原版快4倍,输出相同──
 
-## Những bẫy vẫn còn tồn tại vào năm 2026
+## 2026 年仍会进入生产问题(Thân thủng vẫn xuất khẩu vào năm 2026)
 
-- **Hallucinated text on silence.**Whisper được đào tạo trên tiêu đề bao gồm "Cảm ơn đã xem!", "Đăng ký!", lời bài hát.
-- **`condition_on_previous_text` cascade.**Một ảo giác làm ô nhiễm các cửa sổ sau đó.`False`trừ khi bạn cần sự thịnh vượng giữa các mảnh.
-- **Short-clip padding.**Một clip 2 giây được đệm đến 30 giây có thể ảo giác trong sự im lặng sau đó.`pad=False`hay VAD-gate.
-- **Wrong mel stats.**Sử dụng mels của librosa thay vì Whisper tạo ra kết quả gần như ngẫu nhiên.`whisper.audio.log_mel_spectrogram`- Tôi không biết.
+- **静音上产生幻觉文本。**Whisper's phụ đề tập luyện dữ liệu bao gồm: 感谢观看!、请订阅!和歌词──调用前始终使用 VAD门控──
+- **`condition_on_previous_text` 级联。**Một lần thấy được một cái cửa sổ sau khi bị ô nhiễm.`False`
+- **短片段填充。**2 giây 音频填充至30 giây后,尾部静音可能触发幻觉──使用 `pad=False`Hoặc là VAD 门控.
+- **错误的梅尔统计量。**Sử dụng các tính năng của thư viện thay vì tiếng thì thầm, sẽ tạo ra gần như tự nhiên của các đầu ra.`whisper.audio.log_mel_spectrogram`
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Cứ như `outputs/skill-whisper-tuner.md`Thiết kế một đường ống dẫn suy luận hoặc điều chỉnh tinh tế của Whisper cho một miền nhất định.
+保存为 `outputs/skill-whisper-tuner.md`❖ Đối với một lĩnh vực nhất định thiết kế 微调或推理流水线──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Đi chạy`code/main.py`Nó tạo ra một biểu tượng kiểu Whisper, tính toán các ngân sách hình dạng được giải mã và in lịch trình phần cho một clip 10 phút.
-2. **Medium.**Thiết lập `faster-whisper`, sao chép một podcast 10 phút, so sánh WER với một bản sao con người.`language="auto"`vs buộc `language="en"`- Tôi không biết.
-3. **Hard.**Sử dụng HF `datasets`, chọn một ngôn ngữ mà Whisper đấu tranh với (ví dụ, Urdu), điều chỉnh Medium với LoRA trong 2 thời kỳ trong 2 giờ, và báo cáo WER delta.
+1. **简单。**运行 `code/main.py`▽ nó đối với Whisper 风格提示词分词,计算解码的形状预算,并印 10 分钟音频的分块计划──
+2. **中等。**                                          `faster-whisper`, chuyển âm 10 phút播客, với chuyển âm nhân tạo so với WER.`language="auto"`Với sự bắt buộc`language="en"`
+3. **困难。**Sử dụng Nhìn Ngực `datasets`, chọn Whisper 不擅长的语言 (如乌尔都语), trong 2 小时数据上使用 LoRA 微调 Medium 两轮,报告 WER 变化──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| 30-sec window | Whisper's limit | Hard input cap; chunk longer audio. |
-| SOT | Start-of-transcript | `<\|startoftranscript\|>` kicks off the decoder prompt. |
-| Timestamps token | Temporal alignment | Every 0.02 s offset is a special token in the 51k vocab. |
-| Turbo | The fast variant | 4-decoder layers, 8× faster, <1% WER regression. |
-| WhisperX | The long-form wrapper | VAD + Whisper + wav2vec alignment + diarization. |
-| LoRA fine-tune | Efficient tuning | Add low-rank adapters to attention; train ~0.3% of params. |
-| Hallucination | The silent failure | Whisper produces fluent English from noise/silence. |
+| 30 秒窗口（30-Sec Window） | Whisper 的限制 | 硬性输入上限，长音频需分块。 |
+| 转录起始（Start-of-Transcript，SOT） | 转录的开头 | `<\|startoftranscript\|>` 启动解码器提示词。 |
+| 时间戳词元（Timestamps Token） | 时间对齐 | 每 0.02 秒偏移对应 51k 词表中的一个特殊词元。 |
+| Turbo | 快速变体 | 4 层解码器、快 8 倍、WER 退化 <1%。 |
+| WhisperX | 长音频封装 | VAD + Whisper + wav2vec 对齐 + 说话人分离。 |
+| LoRA 微调（LoRA Fine-Tune） | 高效调优 | 在注意力中加入低秩适配器，训练约 0.3% 参数。 |
+| 幻觉（Hallucination） | 静默故障 | Whisper 从噪声或静音生成流畅英语。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Radford et al. (2022). Whisper paper](https://arxiv.org/abs/2212.04356) kiến trúc và công thức đào tạo ban đầu.
-- [OpenAI (2024). Whisper Large-v3-turbo release](https://github.com/openai/whisper/discussions/2363) 4 lớp decoder, tăng tốc 8x.
-- [Bain et al. (2023). WhisperX](https://arxiv.org/abs/2303.00747) hình dạng dài, chữ phù hợp, nhật ký.
-- [Systran — faster-whisper repo](https://github.com/SYSTRAN/faster-whisper) CTranslate2 hỗ trợ, nhanh hơn 4x.
-- [HuggingFace — Whisper fine-tune tutorial](https://huggingface.co/blog/fine-tune-whisper) LoRA truyền thống / đi bộ toàn bộ FT.
+- [Radford 等（2022）：Whisper 论文](https://arxiv.org/abs/2212.04356): cấu trúc và chương trình đào tạo ban đầu
+- [OpenAI（2024）：Whisper Large-v3-turbo 发布说明](https://github.com/openai/whisper/discussions/2363)4 Lớp giải mã, 8 lần tăng tốc.
+- [Bain 等（2023）：WhisperX 论文](https://arxiv.org/abs/2303.00747):长音频、词级对齐和说话的人分离──
+- [Systran：faster-whisper 仓库](https://github.com/SYSTRAN/faster-whisper): dựa trên CTranslate2,快4 倍。
+- [Hugging Face：Whisper 微调教程](https://huggingface.co/blog/fine-tune-whisper):标准 LoRA / 全量微调教程。

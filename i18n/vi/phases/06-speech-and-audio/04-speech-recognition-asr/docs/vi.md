@@ -1,60 +1,60 @@
-# Tái nhận ngôn ngữ (ASR)  CTC, RNN-T, chú ý
+# 自动语音识别:CTC、RNN-T 与注意力(Tình nhận ngôn ngữ (ASR)  CTC, RNN-T, chú ý)
 
-> Sự nhận dạng giọng nói là phân loại âm thanh tại mỗi bước thời gian, được gắn với nhau bởi một mô hình chuỗi biết tiếng Anh và im lặng. CTC, RNN-T và chú ý là ba cách để làm điều đó. Chọn một và hiểu tại sao.
+> 语音识别 là mỗi bước tiến trình phân loại âm thanh, sử dụng lại để hiểu kết quả của hệ thống kết nối của tiếng Anh và静音. CTC, RNN-T và chú ý là ba tuyến đường.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 02 (Spectrograms & Mel), Phase 5 · 08 (CNNs & RNNs for Text), Phase 5 · 10 (Attention)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 02（频谱图与梅尔特征），阶段 5 · 08（用于文本的卷积神经网络与循环神经网络），阶段 5 · 10（注意力）
+**Time:** ~45 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn có một clip 10 giây 16 kHz. Bạn muốn một chuỗi: "đóng đèn nhà bếp". Thách thức là cấu trúc: khung âm thanh không phù hợp với các ký tự. Từ "okay" có thể mất 200 ms hoặc 1200 ms. Sự im lặng chấm dứt phát biểu. Một số âm thanh dài hơn những người khác. Số lượng các mã thông báo đầu ra không được biết trước.
+Bạn có một đoạn 10 giây ∼ 16 kHz của âm thanh, mong muốn có được  mở cửa phòng bếp  kiểu như string.
 
-Ba công thức giải quyết vấn đề này:
+三种建模方式 giải quyết vấn đề này:
 
-1. **CTC (Connectionist Temporal Classification).**Phát ra xác suất token mỗi khung bao gồm một * trống đặc biệt*. Phản ứng sụp đổ lặp lại và trống trong thời gian giải mã. Không tự rút, nhanh. Được sử dụng bởi wav2vec 2.0, MMS.
-2. **RNN-T (Recurrent Neural Network Transducer).**Mạng lưới chung dự đoán mã thông báo tiếp theo được cung cấp khung mã hóa và mã thông báo trước đó. Streamable. được sử dụng bởi ASR trên thiết bị của Google, NVIDIA Parakeet.
-3. **Attention encoder-decoder.**Encoder nén âm thanh vào trạng thái ẩn, decoder phục vụ chéo để tạo token tự động.
+1. **连接时序分类（Connectionist Temporal Classification，CTC）。**输出每的词元概率, trong đó có đặc biệt của *空白词元(Blank) *。解码时合并重复并移除空白──非自归、速度快,wav2vec 2.0 和 MMS 使用它──
+2. **循环神经网络转导器（Recurrent Neural Network Transducer，RNN-T）。**联合网络根据编码器和先前词元预测 下一个词元,支持流式处理──Google 端侧 ASR 和 NVIDIA Parakeet 使用它──
+3. **注意力编码器–解码器（Attention Encoder-Decoder）。**编码器将音频压缩为隐藏状态,解码器通过交叉注意力自归归生成词元──Whisper 和 SeamlessM4T 使用它──
 
-Năm 2026, SOTA WER trên LibriSpeech test-clean là 1,4% (Parakeet-TDT-1.1B, NVIDIA) và 1,58% (Whisper-Large-v3-turbo).
+Năm 2026, Test-clean của LibreSpeech lên mức độ sai lầm từ tiên tiến là 1,4% (NVIDIA Parakeet-TDT-1.1B) và 1,58% (Whisper-Large-v3-turbo)
 
-## Khái niệm
+## 概念(The Concept)
 
-![Three ASR formulations: CTC, RNN-T, attention-encoder-decoder](../assets/asr-formulations.svg)
+![三种 ASR 建模方式：CTC、RNN-T 和注意力编码器–解码器](../assets/asr-formulations.svg)
 
-**CTC intuition.**Để mã hóa phát `T`phân phối cấp khung trên `V+1`token (V chars + blank). Đối với một chuỗi mục tiêu `y`dài `U < T`, bất kỳ đường thẳng khung nào bị sập xuống`y`số lượng. CTC mất tổng trên tất cả các sự sắp xếp như vậy. Inference: per frame argmax, sụp đổ lặp lại, loại bỏ trống.
+**CTC 直觉。**编码器输出 `T`个级分布, mỗi phân bố bao phủ `V+1`个词元(V 个字符加空白) ―― mục tiêu字符串 `y`     `U < T`时, tất cả có thể gấp thành `y`CTC  mất mát đối với các đối tượng này   đề xuất khi mỗi lần  lấy tỷ lệ có thể xảy ra, 合并重复, tái di chuyển trống  trắng 
 
-Lợi ích: không tự rút, có thể phát trực tuyến, không có đầu nhìn. Khối thấu: * giả định độc lập điều kiện *  mỗi dự đoán khung tự do khỏi các khung khác, do đó không có mô hình ngôn ngữ nội bộ.
+优点:非自归、可流式处理、不需前──缺点是*条件独立假设) *:各预测彼此独立,因此没有内部语言模型──可通过束搜索或浅层融合引入外部语言模型──Language Model,LM)弥补──
 
-**RNN-T intuition.**Thêm một mạng * predictor * nhúng lịch sử token và một * joiner * kết hợp trạng thái dự đoán với khung mã hóa thành một phân phối chung trên `V+1`(the `+1`là null / no-emitt). Mô hình rõ ràng phụ thuộc điều kiện CTC bỏ qua. Streamable vì mỗi bước chỉ điều kiện trên khung trước và token trước.
+**RNN-T 直觉。**增加一个嵌入词元历史的*预测器(Predictor) *网络,以及把预测器状态与编码器合并成 `V+1`联合分布的*连接器(Joiner) *(`+1`biểu hiện giá trị không hoặc không输出) ・ Nó rõ ràng xây dựng CTC 忽略的条件依赖――每一步只依赖过去的与词元,因此支持流式处理――
 
-Lợi ích: Streamable + LM nội bộ. Khác điểm: đào tạo phức tạp hơn và đói trí nhớ (3D grid); RNN-T hạt nhân mất mát là một toàn bộ danh mục thư viện riêng.
+优点:支持流式处理并包含内部语言模型──缺点:训练更复杂、更耗内存;;
 
-**Attention encoder-decoder.**Bộ mã hóa (6-32 lớp biến đổi) trên khung log-mail. Bộ mã hóa (6-32 lớp biến đổi) phục vụ qua nhau để tạo ra mã hóa tự động. Không có hạn chế sắp xếp  sự chú ý có thể nhìn bất cứ nơi nào trong âm thanh. Không thể phát trực tuyến trừ khi bạn hạn chế sự chú ý (Whisper-Streaming, 2024).
+**注意力编码器–解码器。**编码器用 632层变压器 处理对数梅尔──解码器也有 632层,通过对编码器输出做交叉注意,自归生成词元──没有对齐约束,注意力可查看音频任意位置──除非限制注意力,否则不能流式处理(例如 2024 年分块的语流)──
 
-Lợi ích: chất lượng cao nhất trên ASR ngoài khơi, dễ đào tạo với công cụ seq2seq tiêu chuẩn. Khối thối: độ trễ tự động tương xứng với chiều dài đầu ra; không thể phát trực tuyến mà không cần kỹ thuật.
+优点:离线 ASR 质量最高,可用标准序列到序列(Sequence-to-Sequence,seq2seq) dụng cụ dễ dàng đào tạo。缺点: tự quay trở lại chậm chạp với dung lượng输出 thành正比, cần thêm kỹ thuật才能流式处理。
 
-### WER: số một
+### 词错误率:核心指标(WER: số một)
 
-**Word Error Rate**= `(S + D + I) / N`, nơi S = thay thế, D = xóa, I = nhập, N = số từ tham chiếu. Hình dung tương ứng khoảng cách chỉnh sửa Levenshtein ở mức từ. thấp hơn là tốt hơn. WER trên 20% thường không thể sử dụng; dưới 5% là bình đẳng con người cho bài đọc.
+**词错误率（Word Error Rate，WER）**= $(S + D + I) / N$, trong số đó $S$Thay vào số,$D$Để xóa số,$I$Để vào số,$N$Để tham khảo văn bản từ số. Nó đối với từ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ  độ       độ  độ            độ  độ                                                                                               
 
-| Model | LibriSpeech test-clean | LibriSpeech test-other | Size |
+| 模型 | LibriSpeech test-clean | LibriSpeech test-other | 大小 |
 |-------|------------------------|------------------------|------|
-| Parakeet-TDT-1.1B | 1.40% | 2.78% | 1.1B params |
-| Whisper-Large-v3-turbo | 1.58% | 3.03% | 809M |
-| Canary-1B Flash | 1.48% | 2.87% | 1B |
-| Seamless M4T v2 | 1.7% | 3.5% | 2.3B |
+| Parakeet-TDT-1.1B | 1.40% | 2.78% | 11 亿参数 |
+| Whisper-Large-v3-turbo | 1.58% | 3.03% | 8.09 亿 |
+| Canary-1B Flash | 1.48% | 2.87% | 10 亿 |
+| Seamless M4T v2 | 1.7% | 3.5% | 23 亿 |
 
-Tất cả các hệ thống này đều dựa trên mã hóa-tử lý hoặc RNN-T. Hệ thống CTC tinh khiết (wav2vec 2.0) nằm ở khoảng 1,82,1% trên test-clean.
+它们均基于编码器解码器或RNN-T──纯CTC 系统(wav2vec 2.0) trong test-clean 上约为1.82.1%──
 
 ```figure
 ctc-collapse
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: CTC tham lam
+### 第 1 步:CTC 贪心解码(Bước 1: CTC tham lam)
 
 ```python
 def ctc_greedy(frame_logits, blank=0, vocab=None):
@@ -69,9 +69,9 @@ def ctc_greedy(frame_logits, blank=0, vocab=None):
     return "".join(vocab[i] for i in out) if vocab else out
 ```
 
-Hai quy tắc: sụp đổ liên tiếp lặp lại, bỏ trống. ví dụ: `a a _ _ a b b _ c`→ `a a b c`- Tôi không biết.
+两条规则:合并连续重复,删除空白──例如 `a a _ _ a b b _ c`→ `a a b c`
 
-### Bước 2: CTC tìm kiếm chùm
+### 第 2 步:CTC 束搜索(Bước 2: tìm kiếm chùm chùm CTC)
 
 ```python
 def ctc_beam(frame_logits, beam=8, blank=0):
@@ -89,9 +89,9 @@ def ctc_beam(frame_logits, beam=8, blank=0):
     return beams[0][0]
 ```
 
-Sản xuất sử dụng tìm kiếm chùm cây tiền tố với hợp nhất LM; đây là bộ xương khái niệm.
+生产环境使用带语言模型融合的前树束搜索; đây chỉ hiển thị khái niệm cấu trúc
 
-### Bước 3: WER
+### 第 3 步:词错率(Step 3: WER)
 
 ```python
 def wer(ref, hyp):
@@ -112,7 +112,7 @@ def wer(ref, hyp):
     return dp[len(r)][len(h)] / max(1, len(r))
 ```
 
-### Bước 4: suy luận chống lại Whisper
+### 第 4 步: sử dụng  推理(Bước 4: suy luận chống lại )
 
 ```python
 import whisper
@@ -121,9 +121,9 @@ result = model.transcribe("clip.wav")
 print(result["text"])
 ```
 
-Một dòng cho ASR chung mạnh nhất vào năm 2026. chạy trên một GPU 24 GB với thời gian thực ~ 20x.
+几行代码即可调用 2026 年强大的通用ASR── trên GPU 24 GB vận hành tốc độ khoảng 20 lần trong thời gian thực──
 
-### Bước 5: phát trực tuyến với Parakeet hoặc wav2vec 2.0
+### 第 5 步: sử dụng Parakeet hoặc wav2vec 2.0 流式处理(Stage 5: streaming với Parakeet hoặc wav2vec 2.0)
 
 ```python
 from transformers import pipeline
@@ -132,54 +132,54 @@ for chunk in streaming_audio():
     print(asr(chunk, return_timestamps=True))
 ```
 
-Streaming ASR cần tập trung phần mềm mã hóa và trạng thái chuyển tải; sử dụng thư viện hỗ trợ nó (NeMo cho Parakeet, `transformers`đường ống với `chunk_length_s`().
+流式 ASR 需要分块编码器注意与跨块状态传递; sử dụng hỗ trợ các khả năng này库(Parakeet sử dụng NeMo, hoặc sử dụng带 `chunk_length_s`của `transformers`流水线)
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Số 2026:
+2026 năm của công nghệ:
 
-| Situation | Pick |
+| 情况 | 选择 |
 |-----------|------|
-| English, offline, max quality | Whisper-large-v3-turbo |
-| Multilingual, robust | SeamlessM4T v2 |
-| Streaming, low latency | Parakeet-TDT-1.1B or Riva |
-| Edge, mobile, <500 ms latency | Whisper-Tiny quantized or Moonshine (2024) |
-| Long-form | Whisper with VAD-based chunking (WhisperX) |
-| Domain-specific (medical, legal) | Fine-tune wav2vec 2.0 + domain LM fusion |
+| 英语、离线、追求最高质量 | Whisper-large-v3-turbo |
+| 多语言、要求稳健 | SeamlessM4T v2 |
+| 流式、低延迟 | Parakeet-TDT-1.1B 或 Riva |
+| 边缘端、移动端、延迟 <500 ms | 量化 Whisper-Tiny 或 Moonshine（2024） |
+| 长音频 | 基于语音活动检测分块的 Whisper（WhisperX） |
+| 专业领域（医疗、法律） | 微调 wav2vec 2.0，加领域语言模型融合 |
 
-## Những bẫy vẫn còn tồn tại vào năm 2026
+## 2026 年仍会进入生产问题(Thân thủng vẫn xuất khẩu vào năm 2026)
 
-- **No VAD.**Điệu Vô lên im lặng tạo ra ảo giác ("Cảm ơn đã xem!").
-- **Character vs word vs subword WER.**Báo cáo WER cấp từ * sau * bình thường hóa (như chữ viết lách, dấu chấm bị loại bỏ).
-- **Language ID drift.**LID tự động của Whisper sai đường cho các clip tiếng ồn đến tiếng Nhật hoặc tiếng Wales; lực `language="en"`Khi anh biết.
-- **Long clips without chunking.**Whisper có một cửa sổ 30 giây.`chunk_length_s=30, stride=5`cho bất cứ điều gì lâu hơn.
+- **没有语音活动检测（Voice Activity Detection，VAD）。**Nhầm thì thầm trong静音 lên sẽ có một cảm giác, ví dụ:
+- **字符、词与子词级 WER 混淆。**应在文本归一化 (小写、去标点) *之后* 报告词级 WER。
+- **语言识别漂移。**Whisper tự động ngôn ngữ nhận dạng sẽ được phân chia thành tiếng Nhật hoặc tiếng Wales;已知语言时强制设置 `language="en"`
+- **长音频不分块。**Whisper  cửa sổ dài 30 giây,更长内容使用 `chunk_length_s=30, stride=5`
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Cứ như `outputs/skill-asr-picker.md`Chọn mô hình, giải mã chiến lược, chunking, và LM hợp nhất cho một mục tiêu triển khai nhất định.
+保存为 `outputs/skill-asr-picker.md`❖ Đối với việc triển khai mục tiêu chọn mô hình, giải mã chiến lược, phân đoạn và ngôn ngữ mô hình hợp nhất
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Đi chạy`code/main.py`Nó tham lam giải mã một đầu ra CTC được làm bằng tay và tính WER với một tham chiếu.
-2. **Medium.**Thực hiện tìm kiếm chùm cây tiền tố trong bước 2 một cách đúng đắn (tự tính quy tắc hợp nhất trống). So sánh với tham lam trên một tập dữ liệu tổng hợp 10 ví dụ.
-3. **Hard.**Sử dụng `whisper-large-v3-turbo`[LibriSpeech test-clean](https://www.openslr.org/12)- Xét WER trên 100 phát biểu đầu tiên. So sánh với số lượng được công bố.
+1. **简单。**运行 `code/main.py`◊ Nó đối với các công trình xây dựng CTC 输出做贪心解码,并与参考文本比较计算 WER
+2. **中等。**Thực hiện đúng bước 2 của tìm kiếm trước  treetank, cân nhắc các quy tắc hợp đồng trống                                                                                                                                                                                                                                                    
+3. **困难。**Trong [LibriSpeech test-clean 数据集](https://www.openslr.org/12)上使用 `whisper-large-v3-turbo`◊计算前 100 条语句的 WER,与公布的数据比较──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| CTC | The blank-token loss | Marginal over all frame-to-token alignments; non-AR. |
-| RNN-T | The streaming loss | CTC + next-token predictor; handles word-order. |
-| Attention enc-dec | Whisper-style | Encoder + cross-attending decoder; best offline quality. |
-| WER | The number you report | `(S+D+I)/N` at word level. |
-| Blank | The emptiness | Special token in CTC signalling "no emission this frame". |
-| LM fusion | External language model | Add weighted LM log-probs during beam search. |
-| VAD | The silence gate | Voice activity detector; trims non-speech. |
+| 连接时序分类（CTC） | 空白词元损失 | 对所有帧到词元对齐进行边缘化；非自回归。 |
+| 循环神经网络转导器（RNN-T） | 流式损失 | CTC 加下一词元预测器；能处理词序。 |
+| 注意力编码器–解码器（Attention Enc-Dec） | Whisper 风格 | 编码器加交叉注意力解码器；离线质量最佳。 |
+| 词错误率（WER） | 要报告的那个数字 | 词级 `(S+D+I)/N`。 |
+| 空白（Blank） | 空内容 | CTC 中表示“本帧不输出”的特殊词元。 |
+| 语言模型融合（LM Fusion） | 外部语言模型 | 束搜索时加入加权的语言模型对数概率。 |
+| 语音活动检测（VAD） | 静音门控 | 检测语音活动，裁去非语音内容。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Graves et al. (2006). Connectionist Temporal Classification](https://www.cs.toronto.edu/~graves/icml_2006.pdf) giấy tờ CTC.
-- [Graves (2012). Sequence Transduction with RNNs](https://arxiv.org/abs/1211.3711) tờ RNN-T.
-- [Radford et al. / OpenAI (2022). Whisper: Robust Speech Recognition via Large-Scale Weak Supervision](https://arxiv.org/abs/2212.04356) giấy phép năm 2022; v3-turbo mở rộng vào năm 2024.
-- [NVIDIA NeMo — Parakeet-TDT card](https://huggingface.co/nvidia/parakeet-tdt-1.1b) 2026 Open ASR Leaderboard dẫn đầu.
-- [Hugging Face — Open ASR Leaderboard](https://huggingface.co/spaces/hf-audio/open_asr_leaderboard) chỉ số chuẩn trực tiếp trên 25+ mô hình.
+- [Graves 等（2006）：连接时序分类](https://www.cs.toronto.edu/~graves/icml_2006.pdf):CTC 论文。
+- [Graves（2012）：使用循环神经网络进行序列转导](https://arxiv.org/abs/1211.3711):RNN-T 论文。
+- [Radford 等 / OpenAI（2022）：Whisper，通过大规模弱监督实现稳健语音识别](https://arxiv.org/abs/2212.04356):2022 năm của bài viết cổ điển,2024 năm mở rộng thành v3-turbo。
+- [NVIDIA NeMo：Parakeet-TDT 模型卡](https://huggingface.co/nvidia/parakeet-tdt-1.1b):2026 năm Open ASR 排行榜领先者──
+- [Hugging Face：Open ASR 排行榜](https://huggingface.co/spaces/hf-audio/open_asr_leaderboard): bao gồm 25 mô hình trên

@@ -1,45 +1,45 @@
-# Phân quang, Scale Mel & Audio Features
+# 频谱图、梅尔刻度与音频特征(Spectogram, Mel Scale & Audio Features)
 
-> Các mạng thần kinh không tiêu thụ các dạng sóng nguyên liệu tốt. Chúng tiêu thụ quang phổ. Chúng tiêu thụ quang phổ mel thậm chí tốt hơn. Mỗi bộ phân loại âm thanh ASR, TTS và vào năm 2026 sống hoặc chết do lựa chọn xử lý trước này.
+> Các mạng thần kinh không giỏi xử lý trực tiếp hình dạng sóng nguyên thủy, các tần số phù hợp hơn với chúng, các tần số tần số phù hợp hơn hơn nữa.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 01 (Audio Fundamentals)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 01（音频基础）
+**Time:** ~45 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Hãy lấy một clip 10 giây 16 kHz. đó là 160.000 float, tất cả trong`[-1, 1]`, gần như hoàn toàn không liên quan đến nhãn "cô ốc" hoặc "những từ mèo". dạng sóng thô có thông tin nhưng trong một hình thức mô hình không thể dễ dàng trích xuất. Hai âm thanh giống nhau nói cách nhau 100 ms có mẫu nguyên liệu hoàn toàn khác nhau.
+Một đoạn 10 giây 16 kHz có 160.000 个浮点, tất cả đều trong `[-1, 1]`Trong, với  chó gọi  hoặc  từ  thẻ cat  gần như không liên quan gì.
 
-Một quang phổ sửa chữa điều này. Nó phá vỡ chi tiết thời gian nơi nhận thức của con người bỏ qua nó (microsecond jitter) và bảo tồn cấu trúc nơi nhận thức tham dự (đôi tần số là năng lượng, qua cửa sổ thời gian ~ 1025 ms).
+频谱图 (Spectrogram) giải quyết vấn đề này: nó nén các chi tiết thời gian mà con người cảm nhận bỏ qua (microsekundary) 动), giữ lại cấu trúc của cảm nhận quan tâm (construction of sensory attention)  Trong khoảng 1025 ms, trong cửa sổ thời gian, những tần số nào có năng lượng cao hơn) 
 
-Các quang phổ mel đẩy xa hơn. Con người nhận thức âm thanh theo cách logaritm: 100 Hz vs 200 Hz âm thanh "các khoảng cách nhau" như 1000 Hz vs 2000 Hz. Skala mel biến dạng trục tần số để phù hợp.
+梅尔频谱图 (Mel Spectrogram) 更多──人类对音高的感知呈数关系:100 Hz 与 200 Hz 听取的距,与1000 Hz 和2000 Hz 相同──梅尔刻度根据此变频率轴──从2010年到2026年,梅尔刻度频谱图一直是语音机学习最重要的单项特征──
 
-## Khái niệm
+## 概念(The Concept)
 
-![Waveform to STFT to mel spectrogram to MFCC ladder](../assets/mel-features.svg)
+![从波形到 STFT、梅尔频谱图再到 MFCC 的处理层次](../assets/mel-features.svg)
 
-**STFT (Short-Time Fourier Transform).**Cắt hình dạng sóng thành khung chồng chéo (tình thường: cửa sổ 25 ms, hop 10 ms = 400 mẫu / 160 mẫu ở 16 kHz).`(n_frames, n_freq_bins)`Đó là quang phổ của anh.
+**短时傅里叶变换（Short-Time Fourier Transform，STFT）。**将波形切成重叠 (典型设置:25 ms 窗、10 ms 移,在16 kHz 下即400 / 160 个采样点)  (每乘以窗函数) 默认 Hann;Hamming 的取舍略有不同),再做快速里叶变换(Fast Fourier Transform,FFT) ) 将幅谱堆叠成形为`(n_frames, n_freq_bins)`                                                                                                                                                                                                                                                              
 
-**Log-magnitude.**Tầm độ lớn có thể dao động từ 5-6 bậc.`log(|X| + 1e-6)`hoặc `20 * log10(|X|)`Mỗi đường ống sản xuất sử dụng log magnitude, không phải là nguyên liệu.
+**对数幅度（Log-Magnitude）。**Đường độ ban đầu vượt qua 56 个数级.`log(|X| + 1e-6)`Hoặc`20 * log10(|X|)`压缩动态范围── tất cả các dòng dòng nước sản xuất đều sử dụng cho chiều cao số, chứ không phải chiều cao nguyên thủy──
 
-**Mel scale.**Tần suất `f`trong bản đồ Hz đến mel `m`bởi `m = 2595 * log10(1 + f / 700)`. Bản đồ là đường thẳng dưới 1 kHz và logarithmic trên. 80 mel bins bao gồm 08 kHz là đầu vào ASR tiêu chuẩn.
+**梅尔刻度（Mel Scale）。**以 Hz theo tần số`f` Thông qua $m = 2595 \cdot \log_{10}(1 + f / 700)$映射为梅尔值 `m`∼1 kHz 以下近似线性,以上近似对数──覆盖 08 kHz 80 个梅尔频率桶是自动语音识别(自动语音识别,ASR) 的标准输入。
 
-**Mel filterbank.**Một bộ bộ bộ lọc tam giác nằm trong khoảng cách bằng nhau trên thang mel. Mỗi bộ lọc là tổng cân của các thùng FFT lân cận.
+**梅尔滤波器组（Mel Filterbank）。**Trong một bộ các bộ tròn tròn khác nhau trên độ ưa, mỗi bộ tròn là một bộ trục tần số của các bộ trục tần số FFT.
 
-**Log-mel spectrogram.** `log(mel_spec + 1e-10)`- Hướng dẫn của Whisper, hướng dẫn của Parakeet, hướng dẫn của SeamlessM4T, hướng dẫn âm thanh toàn cầu năm 2026.
+**对数梅尔频谱图（Log-Mel Spectrogram）。** `log(mel_spec + 1e-10)`▽它是 Whisper、Parakeet 和 SeamlessM4T 的输入, cũng là 2026 年通用音频前端──
 
-**MFCCs.**Hãy lấy quang phổ log-mel, áp dụng một DCT (tiêu II), giữ 13 nhân tố đầu tiên. Khóa các tính năng và nén hơn nữa. tính năng thống trị cho đến khoảng năm 2015 khi các CNN / Transformers trên log-mel thô bắt kịp.
+**梅尔频率倒谱系数（Mel-Frequency Cepstral Coefficients，MFCC）。**Đối với các mô hình tần số làm II 型离散余弦变换 (Discret Cosine Transform, DCT), giữ trước 13 系数, để liên quan và tiếp tục nén hơn. Nó tiếp tục chiếm ưu thế cho đến khoảng năm 2015, trực tiếp xử lý các mô hình tần số có tính năng của khối lượng mạng thần kinh (Convolutional Neural Network, CNN) và Transformer 赶上来.
 
-**Resolution trade.**FFT lớn hơn = độ phân giải tần số tốt hơn nhưng độ phân giải thời gian tồi tệ hơn. 25 ms / 10 ms là mặc định của âm thanh-ML; 50 ms / 12,5 ms cho âm nhạc; 5 ms / 2 ms cho phát hiện tạm thời (những đập trống, âm thanh).
+**分辨率取舍（Resolution Trade）。**FFT 越长,频率分辨率越高,但时间分辨率越低──音频机器学习默认采用25 ms / 10 ms;音乐用50 ms / 12.5 ms;瞬态检测(鼓点、爆破音)用5 ms / 2 ms──
 
 ```figure
 spectrogram-window
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: khung hình sóng
+### 第 1 步:对波形分(Bước 1: khung hình sóng)
 
 ```python
 def frame(signal, frame_len, hop):
@@ -47,9 +47,9 @@ def frame(signal, frame_len, hop):
     return [signal[i * hop : i * hop + frame_len] for i in range(n)]
 ```
 
-Một clip 10 giây 16 kHz với `frame_len=400, hop=160`Tạo ra 998 khung hình.
+Một đoạn 10 giây 16 kHz 频率`frame_len=400, hop=160`时会产生 998 ──
 
-### Bước 2: cửa sổ Hann
+### 第 2 步:Hann 窗(Step 2: cửa sổ Hann)
 
 ```python
 import math
@@ -58,9 +58,9 @@ def hann(N):
     return [0.5 * (1 - math.cos(2 * math.pi * n / (N - 1))) for n in range(N)]
 ```
 
-Tăng số nhân tố trước FFT. loại bỏ rò rỉ quang phổ do cắt giảm ở các điểm cuối không bằng 0.
+Trong FFT trước từng yếu tố, loại bỏ các phát tán phổ gây ra trong các không-零端 điểm cắt
 
-### Bước 3: Độ lớn STFT
+### 第 3 步:STFT 幅度(Stage 3: STFT magnitudo)
 
 ```python
 def stft_magnitude(signal, frame_len=400, hop=160):
@@ -69,9 +69,9 @@ def stft_magnitude(signal, frame_len=400, hop=160):
     return [magnitudes(dft([w * s for w, s in zip(win, f)])) for f in frames]
 ```
 
-Sử dụng sản xuất `torch.stft`hoặc `librosa.stft`(FFT hỗ trợ, vectorized). vòng lặp ở đây là giáo dục; nó chạy trên clip ngắn trong `code/main.py`- Tôi không biết.
+生产环境使用 `torch.stft`Hoặc`librosa.stft`(Phần dưới sử dụng FFT và định lượng hóa)  Các vòng lặp trong đây được sử dụng trong giáo dục, trong`code/main.py`Trung xử lý ngắn âm thanh.
 
-### Bước 4: Mel filterbank
+### 第 4 步: 梅尔波器组(Step 4: mel filterbank)
 
 ```python
 def hz_to_mel(f):
@@ -95,18 +95,18 @@ def mel_filterbank(n_mels, n_fft, sr, fmin=0, fmax=None):
     return fb
 ```
 
-80 mels bao gồm 08 kHz với `n_fft=400`cho một `(80, 201)`Matrix.`(n_frames, 201)`STFT lớn bằng chuyển để có được `(n_frames, 80)`MEL spectrogram.
+Khi đó`n_fft=400`时, phủ sóng 08 kHz của 80  Mel tần số thùng hình thành `(80, 201)`矩阵――将 `(n_frames, 201)`của STFT  chiều rộng矩阵 nhân bằng chuyển đổi của nó, nhận được `(n_frames, 80)`- Đúng vậy.
 
-### Bước 5: log-mail
+### 第 5 步:对数梅尔特征(Step 5: log-mel)
 
 ```python
 def log_mel(mel_spec, eps=1e-10):
     return [[math.log(max(v, eps)) for v in frame] for frame in mel_spec]
 ```
 
-Các lựa chọn thay thế chung: `librosa.power_to_db`(Db chuẩn hóa tham chiếu),`10 * log10(power + eps)`Whisper sử dụng một clip liên quan hơn + bình thường hóa thói quen (xem Whisper's `log_mel_spectrogram`().
+常见替代方式包括 `librosa.power_to_db`(Tương đối với giá trị tham chiếu của phân phân định) và`10 * log10(power + eps)`❖ Nhầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm ầm`log_mel_spectrogram`
 
-### Bước 6: MFCC
+### 第 6 步:MFCC(Bước 6: MFCCs)
 
 ```python
 def dct_ii(x, n_coeffs):
@@ -117,58 +117,58 @@ def dct_ii(x, n_coeffs):
     ]
 ```
 
-Đưa DCT vào mỗi khung log-mel, giữ 13 hợp đồng đầu tiên. đó là matrix MFCC của bạn. hợp đồng đầu tiên thường bị giảm (nó mã hóa năng lượng tổng thể).
+Đối với mỗi số tính năng thực hiện DCT, giữ trước 13系, được MFCC 矩阵.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Số 2026:
+2026 năm của công nghệ:
 
-| Task | Features |
+| 任务 | 特征 |
 |------|----------|
-| ASR (Whisper, Parakeet, SeamlessM4T) | 80 log-mels, 10 ms hop, 25 ms window |
-| TTS acoustic model (VITS, F5-TTS, Kokoro) | 80 mels, 5–12 ms hop for fine temporal control |
-| Audio classification (AST, PANNs, BEATs) | 128 log-mels, 10 ms hop |
-| Speaker embedding (ECAPA-TDNN, WavLM) | 80 log-mels or raw-waveform SSL |
-| Music (MusicGen, Stable Audio 2) | EnCodec discrete tokens (not mels) |
-| Keyword spotting | 40 MFCCs for tiny devices |
+| ASR（Whisper、Parakeet、SeamlessM4T） | 80 维对数梅尔特征，帧移 10 ms，窗长 25 ms |
+| 文本转语音（Text-to-Speech，TTS）声学模型（VITS、F5-TTS、Kokoro） | 80 维梅尔特征，帧移 5–12 ms，以精细控制时序 |
+| 音频分类（AST、PANNs、BEATs） | 128 维对数梅尔特征，帧移 10 ms |
+| 说话人嵌入（ECAPA-TDNN、WavLM） | 80 维对数梅尔特征，或原始波形自监督学习（Self-Supervised Learning，SSL） |
+| 音乐（MusicGen、Stable Audio 2） | EnCodec 离散词元（不是梅尔特征） |
+| 关键词检测 | 面向微型设备的 40 维 MFCC |
 
-Quy tắc: **if you are not working on music, start with 80 log-mels.**Cánh nặng bằng chứng là bất kỳ sự lệch lạc nào.
+经验法则:**只要不是处理音乐，就先用 80 维对数梅尔特征。**Ứng dụng các cấu hình khác cần phải cung cấp bằng chứng.
 
-## Những bẫy vẫn còn tồn tại vào năm 2026
+## 2026 年仍会进入生产问题(Thân thủng vẫn xuất khẩu vào năm 2026)
 
-- **Mel count mismatch.**Đào tạo với 80 m, suy luận với 128 m, thất bại im lặng, ghi hình dạng tính năng ở cả hai đầu.
-- **Sample-rate mismatch upstream.**Mels tính toán ở 22,05 kHz trông khác với 16 kHz.
-- **dB vs log.**Whisper mong đợi log-mel, không phải dB-mel. Một số đường ống HF tự phát hiện; mã tùy chỉnh của bạn sẽ không.
-- **Normalization drift.**Tự bình thường hóa trong quá trình đào tạo, bình thường hóa toàn cầu trong quá trình suy luận.
-- **Leakage from padding.**Việc đệm không cuối của clip tạo ra một quang phổ phẳng trong khung sau.
+- **梅尔维数不匹配。** tập với 80 维, suy nghĩ với 128 维, sẽ lặng lẽ thất bại.
+- **上游采样率不匹配。**22.05 kHz 下计算的梅尔特征与16 kHz 下不同──应在特征提取*之前*修改采样率──
+- **分贝与对数混淆。**Whisper  yêu cầu các đặc điểm, chứ không phải分贝梅尔特征──某些拥抱脸 流水线会自动检测,自定义代码不会──
+- **归一化漂移。**训练时逐语句归结,推理时却使用全局归结.
+- **填充导致泄漏。**Trong âm thanh cuối cùng, sẽ làm cho phần cuối tạo ra một tần số bình thường.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Cứ như `outputs/skill-feature-extractor.md`. Khả năng chọn loại tính năng, số lượng mel, khung / hop và bình thường hóa cho một mục tiêu mô hình nhất định.
+保存为 `outputs/skill-feature-extractor.md`các kỹ năng này được sử dụng cho các mô hình mục tiêu cho phép lựa chọn các đặc điểm loại, số lượng, độ dài và chuyển động, cũng như cách kết hợp.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Đi chạy`code/main.py`Nó tổng hợp một chirp (tần số quét 200 → 4000 Hz) và in các argmax mel bin mỗi khung.
-2. **Medium.**Lại chạy với `n_mels`trong `{40, 80, 128}`và `frame_len`trong `{200, 400, 800}`- Đo băng thông cao độ qua trục thời gian.
-3. **Hard.**Thực hiện`power_to_db`và so sánh độ chính xác ASR của một phân loại CNN nhỏ trên AudioMNIST bằng cách sử dụng (a) log-mel nguyên liệu, (b) dB-mel với `ref=max`, (c) MFCC-13 + delta + delta-delta.
+1. **简单。**运行 `code/main.py`△ nó tạo ra tín hiệu sạc频频频频频频频频频频频频 từ 200 → 4000 Hz), và in ấn mỗi giá trị lớn nhất của nó trên các dòng sạc频频.
+2. **中等。**sẽ`n_mels`设为 `{40, 80, 128}`,将 `frame_len`设为 `{200, 400, 800}`, tái vận hành.  Long axis time measurement pinpeak带宽.  Which combination can best distinguish the frequencies of the signal?
+3. **困难。**实现 `power_to_db`, trên AudioMNIST trên sử dụng nhỏ CNN phân loại máy so sánh 3 loại nhập khẩu của ASR 准确率:`ref=max`Các đặc điểm của MFCC-13 加一阶差分和二阶差分―― báo cáo top-1 准确率――
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Frame | A slice | 25 ms chunk of waveform fed to one FFT. |
-| Hop | Stride | Samples between consecutive frames; 10 ms is ASR default. |
-| Window | Hann/Hamming thing | Point-wise multiplier that tapers the frame edges to zero. |
-| STFT | Spectrogram generator | Framed + windowed FFT; yields time × frequency matrix. |
-| Mel | Warped frequency | Log-perception scale; `m = 2595·log10(1 + f/700)`. |
-| Filterbank | The matrix | Triangular filters that project STFT onto mel bins. |
-| Log-mel | Whisper's input | `log(mel_spec + eps)`; standardized in 2026. |
-| MFCC | Old-school feature | DCT of log-mel; 13 coeffs, decorrelated. |
+| 帧（Frame） | 一个切片 | 输入一次 FFT 的 25 ms 波形片段。 |
+| 帧移（Hop） | 步幅 | 相邻帧之间的采样点数；ASR 默认 10 ms。 |
+| 窗（Window） | Hann/Hamming 那类东西 | 逐点相乘，让帧边缘逐渐降至零的函数。 |
+| 短时傅里叶变换（STFT） | 频谱图生成器 | 分帧加窗后做 FFT，生成时间 × 频率矩阵。 |
+| 梅尔（Mel） | 变换后的频率 | 对数感知刻度；`m = 2595·log10(1 + f/700)`。 |
+| 滤波器组（Filterbank） | 那个矩阵 | 将 STFT 投影到梅尔频率桶的三角滤波器。 |
+| 对数梅尔特征（Log-Mel） | Whisper 的输入 | `log(mel_spec + eps)`；2026 年已标准化。 |
+| 梅尔频率倒谱系数（MFCC） | 传统特征 | 对对数梅尔特征做 DCT；13 个去相关系数。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Davis, Mermelstein (1980). Comparison of parametric representations for monosyllabic word recognition](https://ieeexplore.ieee.org/document/1163420) báo cáo của MFCC.
-- [Stevens, Volkmann, Newman (1937). A Scale for the Measurement of the Psychological Magnitude Pitch](https://pubs.aip.org/asa/jasa/article-abstract/8/3/185/735757/) thang điểm mel ban đầu.
-- [OpenAI — Whisper source, log_mel_spectrogram](https://github.com/openai/whisper/blob/main/whisper/audio.py) đọc thực hiện tham chiếu.
-- [librosa feature extraction docs](https://librosa.org/doc/main/feature.html) tham chiếu cho `mfcc`- `melspectrogram`, và nhảy / cửa sổ.
-- [NVIDIA NeMo — audio preprocessing](https://docs.nvidia.com/deeplearning/nemo/user-guide/docs/en/main/asr/asr_all.html#featurizers) đường ống quy mô sản xuất cho các mô hình Parakeet + Canary.
+- [Davis、Mermelstein（1980）：单音节词识别的参数表示比较](https://ieeexplore.ieee.org/document/1163420):MFCC 论文。
+- [Stevens、Volkmann、Newman（1937）：测量音高心理量值的刻度](https://pubs.aip.org/asa/jasa/article-abstract/8/3/185/735757/):Mel刻度的原始论文
+- [OpenAI：Whisper 源码中的 log_mel_spectrogram](https://github.com/openai/whisper/blob/main/whisper/audio.py):阅读参考实现。
+- [librosa 特征提取文档](https://librosa.org/doc/latest/api/feature.html)- Có thể là:`mfcc``melspectrogram`Và 移和窗函数的参考.
+- [NVIDIA NeMo：音频预处理](https://docs.nvidia.com/deeplearning/nemo/user-guide/docs/en/main/asr/asr_all.html#featurizers):面向 鱼和加拿大 模型的生产级流水线──

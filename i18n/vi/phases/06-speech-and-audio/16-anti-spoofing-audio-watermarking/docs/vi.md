@@ -1,82 +1,82 @@
-# Voice Anti-Spoofing & Audio Watermarking  ASVspoof 5, AudioSeal, WaveVerify
+# 语音防伪与音频水印:ASVspoof 5、AudioSeal、WaveVerify(Voice Anti-Spoofing & Audio Watermarking  ASVspoof 5, AudioSeal, WaveVerify)
 
-> Phân phối giọng nói được vận chuyển nhanh hơn phòng thủ. Hệ thống giọng nói sản xuất năm 2026 cần hai thứ: một bộ phát hiện (AASIST, RawNet2) phân loại giọng nói thực và giả, và một dấu nước (AudioSeal) tồn tại sau khi nén và chỉnh sửa.
+> 音符克隆的交付速度超过防护──2026年生产语音系统需要两样东西:区分真实与伪语音检测器 (AASIST、RawNet2),以及经压缩和编辑仍保留的水印 (AudioSeal)──两者都交付,否则不要交付音符克隆──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 06 (Speaker Recognition), Phase 6 · 08 (Voice Cloning)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 06（说话人识别），阶段 6 · 08（声音克隆）
+**Time:** ~75 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Ba biện pháp phòng thủ liên quan:
+三种相关防护:
 
-1. **Anti-spoofing / deepfake detection.**Với một đoạn băng âm thanh, nó là tổng hợp hay thực sự?
-2. **Audio watermarking.**Đưa một tín hiệu không thể nhận thấy vào âm thanh được tạo ra mà một máy dò có thể lấy ra sau đó.
-3. **Authenticated provenance.**Chữ ký mã hóa của các tệp âm thanh + siêu dữ liệu.
+1. **防伪 / 深度伪造检测（Anti-Spoofing / Deepfake Detection）。**给定音频,判断是合成还是真实──ASVspoof 基准(2019 → 2021 → 5) 是黄金标准──
+2. **音频水印（Audio Watermarking）。**Trong các phát thanh phát thanh, các tín hiệu vô hình được đặt trong các phát thanh.
+3. **可信来源证明（Authenticated Provenance）。**Đối với các tài liệu âm thanh và dữ liệu, như C2PA / 内容真实性倡议 (Động thái xác thực nội dung) 👇
 
-Khám phá xử lý đối thủ không hợp tác. Watermarking xử lý tuân thủ  âm thanh được tạo ra bởi AI nên được xác định như vậy. Cả hai đều cần thiết vào năm 2026.
+检测应对不配合的攻击者,水印处理合规:AI 生成音频应被识别为AI 生成──2026 年两者都需要──
 
-## Khái niệm
+## 概念(The Concept)
 
-![Anti-spoofing vs watermarking vs provenance — three defense layers](../assets/spoofing-watermark.svg)
+![防伪、水印与来源证明：三层防护](../assets/spoofing-watermark.svg)
 
-### ASVspoof 5  điểm tham chiếu 2024-2025
+### ASVspoof 5:20242025年基准(ASVspoof 5  điểm tham khảo 2024-2025)
 
-Thay đổi lớn nhất so với các phiên bản trước đây:
+Sự thay đổi lớn nhất so với phiên bản trước:
 
-- **Crowdsourced data**(không phải studio sạch)  điều kiện thực tế.
-- **~2000 speakers**(Vì ~ 100 trước đó).
-- **32 attack algorithms.**TTS + chuyển đổi giọng nói + nhiễu loạn đối kháng.
-- **Two tracks.**Phản ứng (CM) phát hiện độc lập; ASV mạnh mẽ chống lừa đảo (SASV) cho hệ thống sinh trắc học.
+- **众包数据**, không còn là phòng thu làm sạch âm thanh, gần hơn với điều kiện thực tế.
+- **约 2000 名说话人**, trước đó khoảng 100 người.
+- **32 种攻击算法。**文本转语音、声音转换和对抗扰动──
+- **两条赛道。**Đối với các biện pháp chống (Congratum measures, CM) độc lập kiểm tra, cũng như đối với hệ thống nhận dạng sinh học chống giả mạo
 
-State of the art trên ASVspoof 5: ~ 7,23% EER. Trên ASVspoof cũ hơn 2019 LA: 0,42% EER.
+ASVspoof 5 最先进等误差率约7.23%; cũ của ASVspoof 2019 LA là 0.42%──trực sự, đối với môi trường tự nhiên音频应预期 510%等误差率──
 
-### AASIST và RawNet2  gia đình mô hình phát hiện
+### AASIST 与 RawNet2:检测模型家族(AASIST và RawNet2  các gia đình mô hình phát hiện)
 
-**AASIST**(2021, cập nhật đến 2026). Chú ý đồ họa về các tính năng quang phổ. SOTA hiện tại về nhiệm vụ phản biện ASVspoof 5.
+**AASIST**(2021, tiếp tục cập nhật đến 2026):
 
-**RawNet2.**Convolutional front-end trên dạng sóng nguyên liệu + TDNN xương sống.
+**RawNet2。**Đường cong hình dạng đầu tiên tăng thời gian kéo dài (TDNN) 骨干──更简单的基线,微调后仍有竞争力──
 
-**NeXt-TDNN + SSL features.**2025: ECAPA-style + WavLM tính năng + mất tiêu cực. đạt được 0,42% EER trên ASVspoof 2019 LA.
+**NeXt-TDNN 加自监督学习（SSL）特征。**2025 变体:ECAPA 风格、WavLM Đặc điểm và điểm mất, đạt được 0.42% 等误率在 ASVspoof 2019 LA.
 
-### AudioSeal  watermark 2024 mặc định
+### AudioSeal:2024 年默认水印(AudioSeal  watermark 2024 mặc định)
 
-Meta's **AudioSeal**(Từ tháng 1 năm 2024, v0.2 tháng 12 năm 2024).
+Meta của **AudioSeal**(v0.2 于 2024 年 12 月发布) ]]
 
-- **Localized.**Khám nhận thấy dấu nước mỗi khung ở độ phân giải mẫu 16 kHz (1/16000 s).
-- **Generator + detector jointly trained.**Máy phát điện học cách nhúng tín hiệu không nghe; máy phát hiện học cách tìm thấy nó thông qua tăng cường.
-- **Robust.**Thử nghiệm nén MP3 / AAC, EQ, thay đổi tốc độ ± 10%, hỗn hợp tiếng ồn + 10 dB SNR.
-- **Fast.**Máy phát hiện chạy 485x thời gian thực; 1000x nhanh hơn WavMark.
-- **Capacity.**Load hữu ích 16 bit (có thể mã hóa ID mô hình, dấu thời gian tạo, ID người dùng) được nhúng vào mỗi phát biểu.
+- **局部定位。**Trong 16 kHz 采样分辨率 ((1/16000 秒) 下逐检测水印──
+- **生成器与检测器联合训练。**生成机学习嵌入无听信号,检测机学习在增强变换后找出它.
+- **稳健。**经 MP3 / AAC 压缩, cân bằng, ±10% 变速,混入 +10 dB tín hiệu 噪比 噪音 vẫn có thể giữ lại 
+- **快速。**检测器 vận hành tốc độ thực tế là 485 lần, so với WavMark 快 1000 lần.
+- **容量。**Mỗi câu lệnh có thể được nhúng 16 位 tải, mã hóa mô hình ID、 tạo thời gian、 user ID。
 
-### WavMark
+### WavMark ((WavMark)
 
-Hướng dẫn mở trước AudioSeal, mạng thần kinh đảo ngược, 32 bit/thì.
+AudioSeal 之前的开放基线,可逆神经网络,32 位/秒── các vấn đề bao gồm:
 
-- Đồng bộ hóa lực lượng thô là chậm.
-- Có thể được loại bỏ bằng tiếng ồn Gaussian hoặc nén MP3.
-- Không thân thiện trong thời gian thực.
+- Đồng thời tìm kiếm bạo lực là chậm rãi.
+- Có thể được thu âm cao hoặc MP3                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     
+- Không phù hợp với thời gian xử lý.
 
-### WaveVerify (tháng 7 năm 2025)
+### WaveVerify,2025 年 7 月(WaveVerify (tháng 7 năm 2025))
 
-Giải quyết các điểm yếu của AudioSeal  đặc biệt là thao tác thời gian (phản hồi, tốc độ). Sử dụng máy phát điện dựa trên FiLM + máy dò Mixture-of-Experts. Thang với AudioSeal trong các cuộc tấn công tiêu chuẩn; xử lý chỉnh sửa thời gian.
+针对 AudioSeal's weaknesses, đặc biệt là thời gian thay đổi (反转、变速)  sử dụng dựa trên các tính năng cấp线性调制 (Figure-Wise Linear Modulation,FiLM) của các nhà sản xuất và hỗn hợp chuyên gia (Mixure-of-Experts,MoE) kiểm tra器──在标准攻击上与 AudioSeal 相当,还能处理时间编辑──
 
-### Những kẻ thù khai thác khoảng cách
+### 攻击者利用的缺口(Các đối thủ lỗ hổng khai thác)
 
-Từ AudioMarkBench: "trong độ chuyển động, tất cả các dấu nước cho thấy độ chính xác phục hồi Bit dưới 0,6, cho thấy loại bỏ gần như hoàn chỉnh". **Pitch-shift is the universal attack.**Watermark No 2026 hoàn toàn mạnh mẽ để thay đổi độ cao tích cực.
+AudioMarkBench 指出:音高偏移下, tất cả các dấu hiệu nước có tỷ lệ phục hồi chính xác thấp hơn 0,6, cho thấy dấu hiệu nước gần như hoàn toàn bị di chuyển.**音高偏移是通用攻击。**Năm 2026 không có nước印能完全抵御强烈音高修改, vì vậy ngoài nước印 còn cần AASIST 检测。
 
-### C2PA / Động thái xác thực nội dung
+### C2PA và sáng kiến thực tế nội dung (C2PA / Content Authenticity Initiative)
 
-Không phải kỹ thuật ML  định dạng biểu hiện. Các tệp âm thanh mang lại metadata được ký mã hóa về công cụ tạo, tác giả, ngày. Audobox / Seamless sử dụng nó.
+Nó không phải là công nghệ học máy, mà là một dạng đơn giản. Các tập tin âm thanh mang theo về các công cụ tạo, tác giả, ngày tháng.
 
 ```figure
 v4-audio-watermark
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: một máy dò tính quang phổ đơn giản ( đồ chơi)
+### 第 1 步:简单频谱特征检测器,教学示例(Bước 1: một máy dò tính quang phổ đơn giản ( đồ chơi))
 
 ```python
 def spectral_rolloff(spec, percentile=0.85):
@@ -97,9 +97,9 @@ def is_suspicious(audio):
     return rolloff / len(spec) > 0.92
 ```
 
-Nói cách tổng hợp thường có năng lượng tần số cao không thường xuyên.
+合成语音常具有异常平坦的高频能量──生产检测使用AASIST,而不是此段代码,但直觉成立──
 
-### Bước 2: AudioSeal embed + detect
+### 第 2 步:AudioSeal 嵌入与检测(Bước 2: AudioSeal embed + detect)
 
 ```python
 from audioseal import AudioSeal
@@ -118,7 +118,7 @@ result, decoded_payload = detector.detect_watermark(watermarked, sample_rate=160
 # decoded_payload: 16 bits; match against embedded payload
 ```
 
-### Bước 3: đánh giá  EER
+### 第 3 步:等错误率评估(Bước 3: đánh giá  EER)
 
 ```python
 def eer(real_scores, fake_scores):
@@ -132,7 +132,7 @@ def eer(real_scores, fake_scores):
     return best[1]
 ```
 
-### Bước 4: sự tích hợp sản xuất
+### 第 4 步:生产集成(Bước 4: sự tích hợp sản xuất)
 
 ```python
 def safe_tts(text, voice, clone_reference=None):
@@ -144,53 +144,53 @@ def safe_tts(text, voice, clone_reference=None):
     return audio_with_wm, manifest
 ```
 
-Mỗi dòng tàu: (1) dấu nước, (2) bản ghi ký, (3) sổ kiểm toán tuân thủ chính sách lưu giữ.
+Mỗi lần tạo thành: 1) 水印, 2) 签名清单, 3) 符合保留策略的审计日志。
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-| Use case | Defense |
+| 用例 | 防护 |
 |----------|---------|
-| Shipping TTS / voice cloning | AudioSeal embed on every output (non-negotiable) |
-| Biometric voice unlock | AASIST + ECAPA ensemble; liveness challenge |
-| Call-center fraud detection | AASIST on 20% sample of incoming calls |
-| Podcast authenticity | C2PA signing on upload, AudioSeal if AI-generated |
-| Research / training detectors | ASVspoof 5 train/dev/eval sets |
+| 交付 TTS / 声音克隆 | 每份输出嵌入 AudioSeal，不可省略 |
+| 声纹解锁 | AASIST 与 ECAPA 集成，加活体挑战 |
+| 呼叫中心欺诈检测 | 对 20% 来电样本运行 AASIST |
+| 播客真实性 | 上传时 C2PA 签名；AI 生成时加 AudioSeal |
+| 研究 / 训练检测器 | ASVspoof 5 训练、开发、评估集 |
 
-## Những bẫy
+## 常见陷(Thân thủng)
 
-- **Watermark without detector ever running.**Không có ý nghĩa, đưa máy dò vào máy tính thông tin của anh.
-- **Detection without calibration.**AASIST được đào tạo về các vụ phóng to của Mỹ, giảm độ chính xác trong thế giới thực.
-- **Pitch-shift gap.**Chuyển độ hung hăng sẽ loại bỏ hầu hết các dấu hiệu nước.
-- **Metadata strip-and-rehost.**C2PA là không có gì khác với mã hóa lại. Luôn thêm hệ thống bảo vệ mật mã + nhận thức (chước biển) cùng nhau.
-- **Liveness as detection.**Hãy yêu cầu người dùng nói một cụm từ ngẫu nhiên.
+- **加水印却从不运行检测器。**Không có ý nghĩa.
+- **检测未经校准。**Trong các trường học của Mỹ, các trường học có thể được đào tạo bằng AASIST.
+- **音高偏移缺口。**强烈变调移除多数水印, cần kiểm tra trở lại.
+- **剥离元数据后重新托管。**Codes có thể dễ dàng vượt qua C2PA, luôn luôn đồng thời gia nhập密码学和感知层(水印) phòng hộ.
+- **把活体挑战当检测。**要求用户说随机短语可防重放,不能防实时克隆──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Cứ như `outputs/skill-spoof-defender.md`. Chọn mô hình phát hiện, dấu nước, biểu đồ xuất xứ và sổ tay hoạt động cho việc triển khai voice-gen.
+保存为 `outputs/skill-spoof-defender.md`◊ Đối với ngôn ngữ sản xuất triển khai lựa chọn kiểm tra mô hình, nước印, nguồn gốc và hoạt động
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Đi chạy`code/main.py`. Máy phát hiện đồ chơi + dấu nước đồ chơi nhúng/ phát hiện trên âm thanh tổng hợp.
-2. **Medium.**Thiết lập `audioseal`, nhúng tải 16 bit vào đầu ra TTS, mã hóa lại, làm hỏng âm thanh bằng tiếng ồn và đo độ chính xác phục hồi bit.
-3. **Hard.**Định chỉnh một RawNet2 hoặc AASIST trên ASVspoof 2019 LA. đo EER. Thử nghiệm trên một bộ clip được tạo ra bằng F5-TTS  xem việc phát hiện OOD suy giảm như thế nào.
+1. **简单。**运行 `code/main.py`, sử dụng máy kiểm tra học và lớp học bằng chữ khắc 嵌入,检测
+2. **中等。**                                          `audioseal`, trong TTS 输出嵌入 16 位载荷并重新解码──用噪音破坏音频,测量比特恢复准确率──
+3. **困难。**Trong ASVspoof 2019 LA 上微调 RawNet2 hoặc AASIST, đo lường và tỷ lệ sai lầm.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| ASVspoof | The benchmark | Biennial challenge; 2024 = ASVspoof 5. |
-| CM (countermeasure) | Detector | Classifier: real speech vs synthetic / converted. |
-| SASV | Speaker verif + CM | Integrated biometric + spoof detection. |
-| AudioSeal | Meta watermark | Localized, 16-bit payload, 485× faster than WavMark. |
-| Bit Recovery Accuracy | Watermark survival | Fraction of payload bits recovered after attack. |
-| C2PA | Provenance manifest | Cryptographic metadata about creation / authorship. |
-| AASIST | Detector family | Graph-attention-based anti-spoofing SOTA. |
+| ASVspoof | 那个基准 | 两年一届挑战赛，2024 年为 ASVspoof 5。 |
+| 对抗措施（Countermeasure，CM） | 检测器 | 区分真实语音与合成 / 转换语音的分类器。 |
+| 抗伪造自动说话人验证（SASV） | 说话人验证加 CM | 集成生物识别与伪造检测。 |
+| AudioSeal | Meta 水印 | 可局部定位、16 位载荷，比 WavMark 快 485 倍。 |
+| 比特恢复准确率（Bit Recovery Accuracy） | 水印存活率 | 攻击后恢复的载荷比特比例。 |
+| 内容来源与真实性联盟标准（C2PA） | 来源清单 | 关于创建与作者身份的密码学元数据。 |
+| AASIST | 检测器家族 | 基于图注意力的最先进防伪方案。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Todisco et al. (2024). ASVspoof 5](https://dl.acm.org/doi/10.1016/j.csl.2025.101825) chỉ số chuẩn hiện tại.
-- [Defossez et al. (2024). AudioSeal](https://arxiv.org/abs/2401.17264) watermark mặc định.
-- [Chen et al. (2025). WaveVerify](https://arxiv.org/abs/2507.21150) Bộ dò MoE cho các cuộc tấn công thời gian.
-- [Jung et al. (2022). AASIST](https://arxiv.org/abs/2110.01200) xương sống phát hiện SOTA.
-- [AudioMarkBench (2024)](https://proceedings.neurips.cc/paper_files/paper/2024/file/5d9b7775296a641a1913ab6b4425d5e8-Paper-Datasets_and_Benchmarks_Track.pdf) Đánh giá độ bền.
-- [C2PA specification](https://c2pa.org/specifications/specifications/) định dạng biểu hiện xuất xứ.
+- [Todisco 等（2024）：ASVspoof 5 论文](https://dl.acm.org/doi/10.1016/j.csl.2025.101825):当前基准──
+- [Defossez 等（2024）：AudioSeal 论文](https://arxiv.org/abs/2401.17264):默认水印方案:
+- [Chen 等（2025）：WaveVerify 论文](https://arxiv.org/abs/2507.21150):应对时间攻击的混合专家检测器──
+- [Jung 等（2022）：AASIST 论文](https://arxiv.org/abs/2110.01200): 最先进检测骨干──
+- [AudioMarkBench 基准（2024）](https://proceedings.neurips.cc/paper_files/paper/2024/file/5d9b7775296a641a1913ab6b4425d5e8-Paper-Datasets_and_Benchmarks_Track.pdf):稳健性评估──
+- [C2PA 规范](https://spec.c2pa.org/specifications/specifications/2.4/index.html): nguồn gốc:

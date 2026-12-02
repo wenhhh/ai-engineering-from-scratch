@@ -1,92 +1,92 @@
-# Các mô hình tiếng  Qwen2.5-Omni, Audio Flamingo, GPT-4o Audio
+# 音频语言模型:Qwen2.5-Omni、Audio Flamingo 与 GPT-4o Audio(Tình hình ngôn ngữ âm thanh  Qwen2.5-Omni, Audio Flamingo, GPT-4o Audio)
 
-> Các mô hình ngôn ngữ âm thanh 2026 suy luận về ngôn ngữ + âm thanh môi trường + âm nhạc. Qwen2.5-Omni-7B phù hợp với GPT-4o Audio trên MMAU-Pro. Audio Flamingo Next đánh bại Gemini 2.5 Pro trên LongAudioBench. Khoảng cách giữa mở và đóng về cơ bản là đóng  ngoại trừ các nhiệm vụ đa âm thanh, nơi mọi người gần như ngẫu nhiên.
+> Mô hình ngôn ngữ âm thanh năm 2026 có thể được xem xét đối với语音, môi trường âm thanh và âm nhạc. Qwen2.5-Omni-7B trên MMAU-Pro trên kế hoạch GPT-4o Audio,Audio Flamingo tiếp theo trên LongAudioBench trên trên Gemini 2.5 Pro.
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 6 · 04 (ASR), Phase 12 · 03 (Vision-Language Models), Phase 7 · 10 (Audio Transformers)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 04（自动语音识别），阶段 12 · 03（视觉语言模型），阶段 7 · 10（音频 Transformer）
+**Time:** ~45 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn có 5 giây âm thanh: chó quát, ai đó hét "hãy dừng!", sau đó im lặng.
+Trong 5 giây, trước tiên có một con chó gọi, ai đó kêu  dừng!, sau đó tĩnh .
 
-- **Transcription.**"Cái gì đã được nói?"  Lãnh thổ ASR.
-- **Semantic reasoning.**"Người đó có nguy hiểm không?"  đòi hỏi sự hiểu biết chung về tiếng la hét + hét lên + im lặng.
-- **Music reasoning.**"Những nhạc cụ nào chơi giai điệu?"
-- **Long-audio retrieval.**"Trong bài giảng 90 phút này, vị giảng viên giải thích sự giảm độ ở đâu?"
+- **转录。**说了什么? thuộc tự động语音识别(Automatic Speech Recognition,ASR) 
+- **语义推理。** Người này đang trong nguy hiểm  cần phải cùng hiểu chó kêu, kêu và tĩnh lặng
+- **音乐推理。** Những nhạc cụ nào đang chơi旋律?
+- **长音频检索。**Trong lớp 90 phút, giáo viên ở đâu giải thích mức độ giảm?
 
-Một mô hình đơn lẻ trả lời tất cả những câu hỏi này với một lời nhắc nhở là một **audio-language model**(LALM / ALM). tách biệt với ASR tinh khiết: LALM tạo ra các câu trả lời tự do bằng ngôn ngữ tự nhiên, không chỉ là bản ghi.
+Một mô hình thông qua một lời khuyên từ trả lời những câu hỏi này, là**音频语言模型（Audio-Language Model，ALM；大型版本也称 LALM）** khác với đơn thuần ASR,LALM 生成自由形式的自然语言回答,而不仅仅是转录
 
-## Khái niệm
+## 概念(The Concept)
 
-![Audio-language model: audio encoder + projector + LLM decoder](../assets/alm-architecture.svg)
+![音频语言模型：音频编码器、投影器与大语言模型解码器](../assets/alm-architecture.svg)
 
-### Mô hình ba thành phần
+### 三组件模板(Temple ba thành phần)
 
-Mỗi LALM năm 2026 đều có cùng một bộ xương:
+Mỗi LAM năm 2026 đều có cùng một cấu trúc:
 
-1. **Audio encoder.**Whisper encoder · BEATs · CLAP · WavLM · hoặc một bộ encoder tùy chỉnh cho mỗi mô hình.
-2. **Projector.**Các tính năng mã âm thanh nối tuyến tính hoặc MLP vào không gian nhúng token của LLM.
-3. **LLM.**Llama / Qwen / Gemma dựa trên decoder. lấy văn bản liên kết + mã thông báo âm thanh; tạo văn bản.
+1. **音频编码器（Audio Encoder）。**Whisper 编码器、BEATs、CLAP、WavLM, hoặc mô hình tự định nghĩa编码器──
+2. **投影器（Projector）。**Với các thiết bị cảm nhận đa tầng (Multilayer Perceptron, MLP), sẽ kết nối các đặc điểm của bộ lập trình âm thanh với các mô hình ngôn ngữ lớn.
+3. **大语言模型（Large Language Model，LLM）。**基于 Llama、Qwen 或 Gemma 的解码器,接收交错的文本与音频词元,生成文本──
 
-Việc đào tạo:
+训练:
 
-- **Stage 1.**Freeze encoder + LLM; tàu chiếu chỉ trên dữ liệu ASR / captioning.
-- **Stage 2.**Định nghĩa âm thanh đầy đủ / LoRA về các nhiệm vụ âm thanh theo hướng dẫn (QA, lý luận, hiểu âm nhạc).
-- **Stage 3 (optional).**Voice-in / voice-out thêm một bộ giải mã giọng nói. Qwen2.5-Omni và AF3-Chat làm điều này.
+- **阶段 1。**结编码器和LLM, chỉ được đào tạo trên dữ liệu mô tả ASR / 音频
+- **阶段 2。**Trong việc theo lệnh của bạn, bạn có thể làm việc theo lệnh của bạn.
+- **阶段 3（可选）。**语音输入和输出需要增加语音解码器,Qwen2.5-Omni 和 AF3-Chat 采用这种方式──
 
-### Bản đồ mô hình 2026
+### 2026 年模型版图 (Chế hoạch mô hình năm 2026)
 
-| Model | Backbone | Audio encoder | Output modality | Access |
+| 模型 | 骨干 | 音频编码器 | 输出模态 | 获取方式 |
 |-------|----------|---------------|-----------------|--------|
-| Qwen2.5-Omni-7B | Qwen2.5-7B | Custom + Whisper | text + speech | Apache-2.0 |
-| Qwen3-Omni | Qwen3 | Custom | text + speech | Apache-2.0 |
-| Audio Flamingo 3 | Qwen2 | AF-CLAP | text | NVIDIA non-commercial |
-| Audio Flamingo Next | Qwen2 | AF-CLAP v2 | text | NVIDIA non-commercial |
-| SALMONN | Vicuna | Whisper + BEATs | text | Apache-2.0 |
-| LTU / LTU-AS | Llama | CAV-MAE | text | Apache-2.0 |
-| GAMA | Llama | AST + Q-Former | text | Apache-2.0 |
-| Gemini 2.5 Flash/Pro (closed) | Gemini | proprietary | text + speech | API |
-| GPT-4o Audio (closed) | GPT-4o | proprietary | text + speech | API |
+| Qwen2.5-Omni-7B | Qwen2.5-7B | 自定义 + Whisper | 文本 + 语音 | Apache-2.0 |
+| Qwen3-Omni | Qwen3 | 自定义 | 文本 + 语音 | Apache-2.0 |
+| Audio Flamingo 3 | Qwen2 | AF-CLAP | 文本 | NVIDIA 非商业 |
+| Audio Flamingo Next | Qwen2 | AF-CLAP v2 | 文本 | NVIDIA 非商业 |
+| SALMONN | Vicuna | Whisper + BEATs | 文本 | Apache-2.0 |
+| LTU / LTU-AS | Llama | CAV-MAE | 文本 | Apache-2.0 |
+| GAMA | Llama | AST + Q-Former | 文本 | Apache-2.0 |
+| Gemini 2.5 Flash/Pro（闭源） | Gemini | 专有 | 文本 + 语音 | API |
+| GPT-4o Audio（闭源） | GPT-4o | 专有 | 文本 + 语音 | API |
 
-### Kiểm tra thực tế chuẩn (2026)
+### 基准现实检验,2026 年(Bênchmark reality check (2026))
 
-**MMAU-Pro.**1800 cặp QA bao gồm giọng nói / âm thanh / âm nhạc / hỗn hợp.
+**MMAU-Pro。**1800 đối với câu hỏi, bao gồm các nhiệm vụ hỗn hợp, cũng bao gồm nhiều tập hợp.
 
-| Model | Overall | Speech | Sound | Music | Multi-audio |
+| 模型 | 总体 | 语音 | 声音 | 音乐 | 多音频 |
 |-------|---------|--------|-------|-------|-------------|
 | Gemini 2.5 Pro | ~60% | 73.4% | 51.9% | 64.9% | ~22% |
 | Gemini 2.5 Flash | ~57% | 73.4% | 50.5% | 64.9% | 21.2% |
 | GPT-4o Audio | 52.5% | — | — | — | 26.5% |
 | Qwen2.5-Omni-7B | 52.2% | 57.4% | 47.6% | 61.5% | ~20% |
 | Audio Flamingo 3 | ~54% | — | — | — | — |
-| Audio Flamingo Next | SOTA on LongAudioBench | — | — | — | — |
+| Audio Flamingo Next | LongAudioBench 最先进水平 | — | — | — | — |
 
-- **multi-audio column is damning for everyone.**Cơ hội ngẫu nhiên trên 4 lựa chọn nhiều lựa chọn = 25%; hầu hết các mô hình ghi điểm xung quanh đó. LALM vẫn gặp khó khăn để so sánh hai clip.
+**多音频一列暴露了所有模型的短板。**Tỷ lệ xác thực của các đoán tự động là 25%, hầu hết các mô hình nằm ở mức này gần đây.
 
-### Lâu đài LALM có ích vào năm 2026
+### 2026 年 LALM 有用的场景(Trong đó LALM là hữu ích trong năm 2026)
 
-- **Compliance audit of call-center recordings.**"Đội ngũ đã đề cập đến việc tiết lộ yêu cầu không?"
-- **Accessibility.**Mô tả các sự kiện âm thanh cho người dùng điếc (không chỉ là bản sao).
-- **Content moderation.**Khám phá ngôn ngữ bạo lực + giọng nói đe dọa + bối cảnh nền.
-- **Podcast / meeting chaptering.**Kết luận ngữ nghĩa, không chỉ là quay người nói.
-- **Music catalog analysis.**"Xem tất cả các đường ray với một thay đổi khóa phần B".
+- **呼叫中心录音合规审计。**客服是否说出规定的披露内容?
+- **无障碍。**Đối với người mù người dùng mô tả sự kiện âm thanh, không chỉ chuyển tiếp.
+- **内容审核。**检测暴力语言、威胁语气及背景上下文──
+- **播客 / 会议分章。**生成语义摘要, không chỉ phân chia bài nói
+- **音乐曲库分析。**Tìm ra tất cả các B 段发生转调的曲目──
 
-### Khi chúng không (vẫn) hữu ích
+### 尚不适用的场景(Trong đó chúng không (vẫn) hữu ích)
 
-- Lý thuyết âm nhạc tinh tế (dưới mức hợp âm).
-- Lý luận do người nói về các cuộc trò chuyện dài (tăng độ qua 10 phút).
-- So sánh đa âm thanh (22-26% chỉ là trên ngẫu nhiên).
-- Nguyên lý phát trực tuyến thời gian thực (hầu hết là suy luận hàng loạt ngoại tuyến).
+- 细粒度乐理,细于和弦层面的分析.
+- 长对话中带话人归属的推理, hơn 10 phút就会退化.
+- 多音频比较,2226% 几乎不比随机猜测好──
+- Thực tế, hầu hết các mô hình sử dụng quy trình phân phối hàng không.
 
 ```figure
 v4-alm-tokens
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: truy vấn Qwen2.5-Omni
+### 第 1 步:查询 Qwen2.5-Omni(Step 1: truy vấn Qwen2.5-Omni)
 
 ```python
 from transformers import AutoModelForCausalLM, AutoProcessor
@@ -107,7 +107,7 @@ output = model.generate(**inputs, max_new_tokens=200)
 print(processor.decode(output[0], skip_special_tokens=True))
 ```
 
-### Bước 2: mô hình máy chiếu
+### 第 2 步:投影器模式(Bước 2: mô hình máy chiếu)
 
 ```python
 import torch.nn as nn
@@ -123,68 +123,69 @@ class AudioProjector(nn.Module):
         return self.up(self.act(self.down(audio_features)))
 ```
 
-Đó là tất cả. máy chiếu thường là 1-3 lớp tuyến tính. đào tạo nó trên cặp ASR (audio → transcript) là nhiệm vụ tiền đề giai đoạn 1.
+Trong khi đó, các máy chiếu thường được tạo thành từ 13 个线性层.
 
-### Bước 3: đánh giá chuẩn MMAU / LongAudioBench
+### 第 3 步:测试 MMAU / LongAudioBench(Step 3: đánh giá chuẩn MMAU / LongAudioBench)
 
 ```python
 from datasets import load_dataset
-mmau = load_dataset("MMAU/MMAU-Pro")
+mmau = load_dataset("gamma-lab-umd/MMAU-Pro", split="test")
+mcq = mmau.filter(lambda item: len(item["choices"] or []) > 1)
 
 correct = 0
-for item in mmau["test"]:
-    answer = call_model(item["audio"], item["question"], item["choices"])
-    if answer == item["correct_choice"]:
+for item in mcq:
+    answer = call_model(item["audio_path"], item["question"], item["choices"])
+    if answer == item["answer"]:
         correct += 1
-print(f"Accuracy: {correct / len(mmau['test']):.3f}")
+print(f"Accuracy: {correct / len(mcq):.3f}")
 ```
 
-Báo cáo cho từng loại (nhân ngữ / âm thanh / âm nhạc / đa âm thanh) riêng biệt.
+`audio_path`指向 dữ liệu trong kho `data.zip`(khoảng 47 GB), vì vậy đánh giá trước cần phải tải xuống và giải压. Chuyển chuyển hoàn toàn này chỉ được sử dụng cho kiểm tra hợp lý cơ bản, kết quả của nó không thể so sánh trực tiếp với kết quả MMAU-Pro 基准 đã được phát hành.`model_output`列, rồi运行 [MMAU-Pro 仓库](https://github.com/sonalkum/MMAUPro)Trung `evaluate_mmau_pro_comprehensive.py`应分别 báo cáo từng `category`Kết quả của (nhân ngữ, âm thanh, âm nhạc, đa số, vv) là điểm yếu của mô hình.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-| Task | 2026 pick |
+| 任务 | 2026 年选择 |
 |------|-----------|
-| Free-form audio QA (open) | Qwen2.5-Omni-7B |
-| Best open on long audio | Audio Flamingo Next |
-| Best closed | Gemini 2.5 Pro |
-| Voice-in / voice-out agent | Qwen2.5-Omni or GPT-4o Audio |
-| Music reasoning | Audio Flamingo 3 or 2 (music-specialized AF-CLAP) |
-| Call-center audit | Gemini 2.5 Pro via API, with RAG over your policy docs |
+| 自由形式音频问答，开放 | Qwen2.5-Omni-7B |
+| 长音频最佳开放模型 | Audio Flamingo Next |
+| 最佳封闭模型 | Gemini 2.5 Pro |
+| 语音输入与输出智能体 | Qwen2.5-Omni 或 GPT-4o Audio |
+| 音乐推理 | Audio Flamingo 3 或 2，使用专门面向音乐的 AF-CLAP |
+| 呼叫中心审计 | 通过 API 使用 Gemini 2.5 Pro，结合政策文档的检索增强生成（RAG） |
 
-## Những bẫy
+## 常见陷(Thân thủng)
 
-- **Over-trust on multi-audio.**Nếu nhiệm vụ của bạn cần "clip nào có X", hiệu suất theo cấp tình cờ là thực.
-- **Long-audio degradation.**10 phút sau, hầu hết các mô hình có thể không được phân tích.
-- **Hallucinations on silence.**Vấn đề kiểu Whisper giống như LALM, sử dụng mã hóa Whisper.
-- **Benchmark cherry-picking.**Các bài đăng trên blog của nhà cung cấp nhấn mạnh các loại trường hợp tốt nhất.
+- **过度相信多音频能力。**Nếu nhiệm vụ hỏi phần nào có X, thì biểu hiện theo cấp độ là thực sự tồn tại.
+- **长音频退化。**超过10分钟, hầu hết các mô hình nói chuyện thuộc về người bị mắc sai lầm.
+- **静音幻觉。**Sử dụng Whisper 编码器的 LALM 继承了同类问题──加入语音活动检测(VAD)门控──
+- **挑选有利基准。**厂商博客突出表现最好的类别──应亲自运行 MMAU-Pro 多音频子集──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Cứ như `outputs/skill-alm-picker.md`. Chọn LALM + phân nhóm tham chiếu + mô hình đầu ra (text vs speech) cho một nhiệm vụ hiểu âm thanh nhất định.
+保存为 `outputs/skill-alm-picker.md`△ Để cho định âm thanh hiểu nhiệm vụ chọn LALM、基准子集和输出模态(文本或语音)
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Đi chạy`code/main.py`để xem mô hình máy chiếu đồ chơi + đường dẫn LALM giả của (audio-embedding, text-tokens) → output tokens.
-2. **Medium.**Đánh điểm Qwen2.5 Omni-7B trên 100 bài phát biểu MMAU-Pro. So sánh với số báo cáo của báo.
-3. **Hard.**Xây dựng một dòng gốc ghi âm tối thiểu: BEATs encoder + máy chiếu 2 lớp + Llama-3.2-1B đóng băng. Chỉ chỉnh sửa kỹ các máy chiếu trên AudioCaps. So sánh với SALMONN trên Clotho-AQA.
+1. **简单。**运行 `code/main.py`, xem mô hình máy chiếu giáo dục, cũng như từ âm thanh 嵌入文词元到输出词元的模拟 LALM 路由──
+2. **中等。**Trong 100 MMAU-Pro 语音样本 đánh giá Qwen2.5-Omni-7B, so sánh với báo cáo bài luận:
+3. **困难。**构建最小音频描述基线:BEATs 编码器、两层投影机、结的Llama-3.2-1B── chỉ ở AudioCaps 上微调投影机, ở Clotho-AQA 上与 SALMONN 比较──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| LALM | Audio ChatGPT | Audio encoder + projector + LLM decoder. |
-| Projector | Adapter | Small MLP mapping audio features into LLM embedding space. |
-| MMAU | The benchmark | 10k audio-QA pairs across speech, sound, music. |
-| MMAU-Pro | Harder MMAU | 1800 multi-audio / reasoning-heavy questions. |
-| LongAudioBench | Long-form eval | Multi-minute clips with semantic queries. |
-| Voice-in / voice-out | Speech-native | Model ingests speech and emits speech without text detour. |
+| 大型音频语言模型（Large Audio-Language Model，LALM） | 音频 ChatGPT | 音频编码器加投影器加 LLM 解码器。 |
+| 投影器（Projector） | 适配器 | 将音频特征映射到 LLM 嵌入空间的小型 MLP。 |
+| MMAU | 那个基准 | 跨语音、声音和音乐的 1 万对音频问答。 |
+| MMAU-Pro | 更难的 MMAU | 1800 道多音频或偏重推理的问题。 |
+| LongAudioBench | 长音频评估 | 多分钟片段搭配语义查询。 |
+| 语音输入与输出（Voice-In / Voice-Out） | 语音原生 | 模型直接接收并输出语音，不绕道文本。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Chu et al. (2024). Qwen2-Audio](https://arxiv.org/abs/2407.10759) kiến trúc tham chiếu.
-- [Alibaba (2025). Qwen2.5-Omni](https://huggingface.co/Qwen/Qwen2.5-Omni-7B) nói chuyện trong nói chuyện.
-- [NVIDIA (2025). Audio Flamingo 3](https://arxiv.org/abs/2507.08128) người dẫn đầu âm thanh mở dài.
-- [NVIDIA (2026). Audio Flamingo Next](https://arxiv.org/abs/2604.10905) LongAudioBench SOTA.
-- [Tang et al. (2023). SALMONN](https://arxiv.org/abs/2310.13289) tiên phong trong việc mã hóa kép.
-- [MMAU-Pro leaderboard](https://mmaubenchmark.github.io/) Live 2026 xếp hạng.
+- [Chu 等（2024）：Qwen2-Audio 论文](https://arxiv.org/abs/2407.10759): Reference架构──
+- [Alibaba（2025）：Qwen2.5-Omni 模型](https://huggingface.co/Qwen/Qwen2.5-Omni-7B):语音输入与输出──
+- [NVIDIA（2025）：Audio Flamingo 3 论文](https://arxiv.org/abs/2507.08128): 开放长音频领先模型──
+- [NVIDIA（2026）：Audio Flamingo Next 论文](https://arxiv.org/abs/2604.10905)LongAudioBench 最先进水平──
+- [Tang 等（2023）：SALMONN 论文](https://arxiv.org/abs/2310.13289): 双编码器先驱──
+- [MMAU-Pro 排行榜](https://sonalkum.github.io/mmau-pro/) 2026 年实时排名──

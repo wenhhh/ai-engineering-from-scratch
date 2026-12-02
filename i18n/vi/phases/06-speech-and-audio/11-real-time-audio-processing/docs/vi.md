@@ -1,60 +1,60 @@
-# Phân tích âm thanh thời gian thực
+# 实时音频处理(Tình xử lý âm thanh thời gian thực)
 
-> Các đường ống hàng xử lý một tập tin. Các đường ống hàng thời gian thực xử lý 20 millisecond tiếp theo trước khi 20 giây tiếp theo đến. Mỗi AI trò chuyện, studio phát sóng và bot điện thoại sống và chết bằng ngân sách trễ này.
+> 批处理流水线处理文件,实时流水线必须在下一个20毫秒到达前处理完成前处理前 20毫秒――对话式 AI、广播工作室和电话机器人每个人都承受这个延迟预算约束――
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 6 · 02 (Spectrograms), Phase 6 · 04 (ASR), Phase 6 · 07 (TTS)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 6 · 02（频谱图），阶段 6 · 04（自动语音识别），阶段 6 · 07（文本转语音）
+**Time:** ~75 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn muốn một trợ lý giọng nói cảm thấy sống. thời gian trễ chuyển đổi cuộc trò chuyện của con người là ~ 230 ms (trầm lặng để trả lời). Bất cứ điều gì trên 500 ms cảm thấy robot; trên 1500 ms cảm thấy vỡ. Ngân sách cho một đầy đủ **hear → understand → respond → speak**vòng vào năm 2026 là:
+Bạn muốn trợ lý thoại như người thật及时回应──人类对话轮次转换延迟约230 ms(from静音到响应)──超过500 ms 显得机械,超过1500 ms 则像系统出故障──2026年完整**听见 → 理解 → 回应 → 说出**循环预算 như sau:
 
-| Stage | Budget |
+| 阶段 | 预算 |
 |-------|--------|
-| Mic → buffer | 20 ms |
-| VAD | 10 ms |
-| ASR (streaming) | 150 ms |
-| LLM (first token) | 100 ms |
-| TTS (first chunk) | 100 ms |
-| Render → speaker | 20 ms |
-| **Total** | **~400 ms** |
+| 麦克风 → 缓冲区 | 20 ms |
+| 语音活动检测（VAD） | 10 ms |
+| 自动语音识别（ASR，流式） | 150 ms |
+| 大语言模型（LLM，首词元） | 100 ms |
+| 文本转语音（TTS，首块） | 100 ms |
+| 渲染 → 扬声器 | 20 ms |
+| **总计** | **~400 ms** |
 
-Moshi (Kyutai, 2024) đã đồng hồ 200 ms đầy đủ duplex. GPT-4o-time (2024) đồng hồ ~ 320 ms. Các đường ống nước ngập vào năm 2022 được vận chuyển với 2500 ms. Sự cải tiến 10x đến từ ba kỹ thuật: (1) truyền khắp nơi, (2) đường ống không đồng bộ với kết quả một phần, (3) sản xuất bị gián đoạn.
+Moshi(Kyutai,2024) đạt được 200 ms 全双工,GPT-4o-realtime(2024) khoảng 320 ms──2022 năm của cấp联流水线交付延迟为 2500 ms──10倍提升来自三项技术:
 
-## Khái niệm
+## 概念(The Concept)
 
-![Streaming audio pipeline with ring buffer, VAD gate, interruption](../assets/real-time.svg)
+![包含环形缓冲区、语音活动门控和中断的流式音频流水线](../assets/real-time.svg)
 
-**Frame / chunk / window.**Đường độ âm thanh trong thời gian thực được chuyển đổi thành khối kích thước cố định.
+**帧 / 块 / 窗口（Frame / Chunk / Window）。**实时音频以固定大小块流动,常用20 ms(16 kHz 下 320 采样点) ⋅ Tất cả các quy trình xử lý dưới đều phải theo kịp đó。
 
-**Ring buffer.**Bộ đệm vòng tròn kích thước cố định. Dòng sản xuất viết khung mới, dây tiêu dùng đọc. ngăn chặn phân bổ trong đường nóng. kích thước ≈ độ trễ tối đa × tốc độ mẫu; vòng 16 kHz 2 giây = 32.000 mẫu.
+**环形缓冲区（Ring Buffer）。**固定大小的循环缓冲区,生产者线程写新,消费者线程读取,避免热点路径分配内存──大小约等于最大延迟乘采采采率;2秒、16 kHz的环形缓冲区包含32,000 采采采点──
 
-**VAD (Voice Activity Detection).**Gates hoạt động dòng chảy xuống khi không ai nói. Silero VAD 4.0 (2024) chạy < 1 ms mỗi khung hình 30 ms trên CPU. `webrtcvad`là sự thay thế cũ hơn.
+**语音活动检测（Voice Activity Detection，VAD）。**无人说话时停止下游工作──Silero VAD 4.0(2024) trên CPU xử lý mỗi 30 ms 耗时 <1 ms──`webrtcvad`là một giải pháp thay thế sớm hơn.
 
-**Streaming ASR.**Các mô hình phát ra bản ghi âm một phần khi âm thanh đến. Parakeet-CTC-0.6B trong chế độ phát trực tuyến (NeMo, 2024) thực hiện 25% WER với độ trễ 320 ms. Whisper-Streaming (Macháček et al., 2023) phân đoạn Whisper cho gần phát trực tuyến với độ trễ ~ 2 s.
+**流式自动语音识别（Streaming ASR）。**音频到达时就输出部分转录──Parakeet-CTC-0.6B 的流式模式(NeMo,2024) 在 320 ms 延迟下实现 25% 词错率──语流程──Macháček 等,2023) 通过分块让 Whisper 近似流式工作,延迟约 2 秒──
 
-**Interruption.**Khi người dùng nói trong khi trợ lý đang nói, bạn phải (a) phát hiện sự đột nhập, (b) dừng TTS, (c) loại bỏ các kết quả LLM còn lại. Tất cả trong vòng 100 ms, hoặc người dùng nhận thấy trợ lý điếc.
+**中断（Interruption）。**Người dùng trong trợ lý nói chuyện khi mở cửa, hệ thống phải: a) kiểm tra, b) dừng TTS, c) bỏ sót LLM 输出.
 
-**WebRTC Opus transport.**20 ms khung hình, 48 kHz, tốc độ bit thích ứng 8128 kbps. tiêu chuẩn cho trình duyệt và di động. LiveKit, Daily.co, Pion là các gói 2026 để xây dựng ứng dụng thoại.
+**WebRTC Opus 传输（WebRTC Opus Transport）。**20 ms 、48 kHz 自适应码率 8128 kbps, là trình duyệt và thiết bị di động tiêu chuẩn。LiveKit、Daily.co、Pion là công nghệ xây dựng ứng dụng tiếng 语 vào năm 2026 。
 
-**Jitter buffer.**Các gói mạng đến không đúng giờ / muộn. bộ đệm jitter sắp xếp lại và làm mượt mà; khoảng trống nhỏ quá → nghe thấy, quá lớn → độ trễ. 6080 ms điển hình.
+**抖动缓冲区（Jitter Buffer）。**网络包会乱序或迟到, 动缓冲区负责重排和平滑──过小会出现可听间隙, 过大则增加延迟,典型为6080 ms──
 
-### Thị trường chung
+### 常见问题(Tình dụng thông thường)
 
-- **Thread contention.**Các mô hình nặng GIL + của Python có thể làm mất đi dây chuyền âm thanh. Sử dụng thư viện âm thanh C-callback (hỗ máy âm thanh, PortAudio) và giữ Python khỏi con đường nóng.
-- **Sample-rate conversion latency.**Phân tích lại bên trong đường ống thêm 520 ms. Hoặc lấy lại mẫu trước hoặc sử dụng một mẫu lại không trễ (PolyPhase, `soxr_hq`().
-- **TTS priming.**Ngay cả TTS nhanh như Kokoro cũng có tốc độ nóng lên 100200 ms khi yêu cầu đầu tiên.
-- **Echo cancellation.**Không có AEC, đầu ra TTS quay lại vào micrô và kích hoạt ASR trên giọng nói của bot. WebRTC AEC3 là mặc định nguồn mở.
+- **线程争用。**Python 全局解释器锁(Global Interpreter Lock,GIL) 加重型模型可能饿死音频线程──使用 C 回调音频库(sounddevice、PortAudio),让 Python 离开热点路径──
+- **采样率转换延迟。**流水线内部重采样增加520 ms──提前重采样,或使用零延迟重采样器(PolyPhase、`soxr_hq`(■)
+- **TTS 预热。**Ngay cả Kokoro 等快速 TTS, lần đầu tiên yêu cầu cũng cần 100200 ms 预热──缓存模型, và lần đầu tiên thực sự lần đầu tiên thực hiện một lần ảo运行──
+- **回声消除。**没有声学回声消除(Acoustic Echo Cancellation,AEC),TTS 输见重进麦克风,让ASR 识别机器人自身声音──WebRTC AEC3 是默认开源方案──
 
 ```figure
 nyquist-aliasing
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: bơm vòng
+### 第 1 步:环形缓冲区(Bước 1: vòng đệm)
 
 ```python
 import collections
@@ -70,16 +70,16 @@ class RingBuffer:
         return len(self.buf)
 ```
 
-Công suất xác định độ trễ tối đa. 32.000 mẫu ở 16 kHz = 2 s.
+容量 quyết định缓冲延迟最大──16 kHz 下的32,000 个采样点等于2秒──
 
-### Bước 2: Cổng VAD
+### 第 2 步: VAD 门控(Bước 2: VAD gate)
 
 ```python
 def simple_energy_vad(frame, threshold=0.01):
     return sum(x * x for x in frame) / len(frame) > threshold ** 2
 ```
 
-Thay thế bằng Silero VAD trong sản xuất:
+生产环境换 thành Silero VAD:
 
 ```python
 import torch
@@ -87,7 +87,7 @@ vad, _ = torch.hub.load("snakers4/silero-vad", "silero_vad")
 is_speech = vad(torch.tensor(frame), 16000).item() > 0.5
 ```
 
-### Bước 3: phát ASR
+### 第 3 步:流式 ASR(Step 3: streaming ASR)
 
 ```python
 # Parakeet-CTC-0.6B streaming via NeMo
@@ -99,7 +99,7 @@ for chunk in audio_stream():
     print(partial_text, end="\r")
 ```
 
-### Bước 4: xử lý gián đoạn
+### 第 4 步:中断处理器(Step 4: xử lý gián đoạn)
 
 ```python
 class Dialog:
@@ -119,56 +119,56 @@ class Dialog:
             speaker.write(tts_chunk)
 ```
 
-Hinges trên I / O async và phát TTS hủy bỏ. WebRTC peerconnection.stop() trên các bài hát âm thanh là cách truyền thống.
+关键是异步输入输出和可取消的 TTS流――对音轨调用 WebRTC peerconnection.stop() là phương pháp tiêu chuẩn――
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Số 2026:
+2026 năm của công nghệ:
 
-| Layer | Pick |
+| 层 | 选择 |
 |-------|------|
-| Transport | LiveKit (WebRTC) or Pion (Go) |
+| 传输 | LiveKit（WebRTC）或 Pion（Go） |
 | VAD | Silero VAD 4.0 |
-| Streaming ASR | Parakeet-CTC-0.6B or Whisper-Streaming |
-| LLM first-token | Groq, Cerebras, vLLM-streaming |
-| Streaming TTS | Kokoro or ElevenLabs Turbo v2.5 |
-| Echo cancel | WebRTC AEC3 |
-| End-to-end native | OpenAI Realtime API or Moshi |
+| 流式 ASR | Parakeet-CTC-0.6B 或 Whisper-Streaming |
+| LLM 首词元 | Groq、Cerebras、vLLM-streaming |
+| 流式 TTS | Kokoro 或 ElevenLabs Turbo v2.5 |
+| 回声消除 | WebRTC AEC3 |
+| 端到端原生 | OpenAI Realtime API 或 Moshi |
 
-## Những bẫy
+## 常见陷(Thân thủng)
 
-- **Buffering 500 ms to be safe.**Buffer là tầng độ trễ của bạn.
-- **Not pinning threads.**Phục hồi âm thanh trên một chuỗi ưu tiên thấp hơn UI = lỗi dưới tải.
-- **TTS chunks too small.**Các mảnh dưới 200 ms làm cho các vật thể vocoder được nghe thấy. 320 ms là điểm ngọt ngào.
-- **No jitter buffer.**Các mạng lưới thực sự là căng thẳng; mà không làm trơn, bạn có thể bị bùng nổ.
-- **Single-shot error handling.**Các ống dẫn âm thanh phải không bị tai nạn.
+- **为保险而缓冲 500 ms。**缓冲区*就是*延迟下限,应缩小──
+- **不固定线程调度。**音频调运行在线程优先级低于界面线程位置, tải xuống sẽ xảy ra音频故障──
+- **TTS 块过小。**Các khối nhỏ hơn 200 ms sẽ làm cho bộ mã âm thanh giả hình nghe được, 320 ms là một phần tốt hơn.
+- **没有抖动缓冲区。**Thực tế là mạng lưới có động lực, không bình thường sẽ phát sinh tiếng ồn.
+- **一次性错误处理。**音频流水线必须能抵御崩,一次异常就可能结束会话──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Cứ như `outputs/skill-realtime-designer.md`Thiết kế một đường ống âm thanh thời gian thực với ngân sách độ trễ cụ thể cho mỗi giai đoạn.
+保存为 `outputs/skill-realtime-designer.md`❖ thiết kế từng giai đoạn có một sự chậm trễ rõ ràng trong ngân sách.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Đi chạy`code/main.py`. Mô phỏng một bộ đệm vòng + năng lượng VAD; in độ trễ giai đoạn cho một dòng 10 giây giả.
-2. **Medium.**Sử dụng `sounddevice`, xây dựng một vòng lặp qua mà xử lý micro của bạn trong 20 ms khung hình và in trạng thái VAD tại mỗi khung hình.
-3. **Hard.**Xây dựng một thử nghiệm echo duplex đầy đủ với `aiortc`: browser → WebRTC → Python → WebRTC → browser. đo độ trễ kính-vàng với xung 1 kHz.
+1. **简单。**运行 `code/main.py`,模拟环形缓冲区和能量 VAD,印模拟 10 秒流的各阶段延迟──
+2. **中等。**用 `sounddevice`Xây dựng vòng quay đường thẳng, xử lý 20 ms, mỗi lần in VAD trạng thái.
+3. **困难。**用 `aiortc`构建全双工回声测试:浏览器 → WebRTC → Python → WebRTC → 浏览器──用 1 kHz 脉冲测量端到端延迟──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Ring buffer | The circular queue | Fixed-size, lock-free (or SPSC-locked) FIFO for audio frames. |
-| VAD | Silence gate | Model or heuristic marking speech vs non-speech. |
-| Streaming ASR | Real-time STT | Emits partial text as audio arrives; bounded lookahead. |
-| Jitter buffer | Network smoother | Queue reordering out-of-order packets; 60–80 ms typical. |
-| AEC | Echo cancellation | Subtracts speaker-to-mic feedback path. |
-| Barge-in | User interrupt | System detects user speech mid-TTS; must cancel playback. |
-| Full duplex | Simultaneous both ways | User and bot can talk at the same time; Moshi is full duplex. |
+| 环形缓冲区（Ring Buffer） | 循环队列 | 固定大小、无锁或单生产者单消费者锁保护的音频帧先进先出队列。 |
+| 语音活动检测（VAD） | 静音门控 | 标记语音与非语音的模型或启发式算法。 |
+| 流式 ASR（Streaming ASR） | 实时语音转文本 | 音频到达即输出部分文本，前瞻有界。 |
+| 抖动缓冲区（Jitter Buffer） | 网络平滑器 | 对乱序包重排的队列，典型 60–80 ms。 |
+| 声学回声消除（AEC） | 消除回声 | 消除扬声器到麦克风的反馈路径。 |
+| 插话（Barge-In） | 用户打断 | 系统在 TTS 期间检测到用户语音，必须取消播放。 |
+| 全双工（Full Duplex） | 双向同时进行 | 用户与机器人可同时说话，Moshi 是全双工。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Macháček et al. (2023). Whisper-Streaming](https://arxiv.org/abs/2307.14743) Chúc rắc gần như đang phát sóng.
-- [Kyutai (2024). Moshi](https://kyutai.org/Moshi.pdf) Full duplex 200 ms latency.
-- [LiveKit Agents framework (2024)](https://docs.livekit.io/agents/) sản xuất âm thanh đại lý dàn nhạc.
-- [Silero VAD repo](https://github.com/snakers4/silero-vad) Sub-1 ms VAD, Apache 2.0.
-- [WebRTC AEC3 paper](https://webrtc.googlesource.com/src/+/main/modules/audio_processing/aec3/) Pháo âm thanh trong mã nguồn mở.
+- [Macháček 等（2023）：Whisper-Streaming 论文](https://arxiv.org/abs/2307.14743):分块近似流式 ầmầm
+- [Kyutai（2024）：Moshi 论文](https://kyutai.org/Moshi.pdf):全双工,200 ms 延迟──
+- [LiveKit Agents 框架（2024）](https://docs.livekit.io/agents/):生产级音频智能体编排──
+- [Silero VAD 仓库](https://github.com/snakers4/silero-vad)Không đến 1 ms của VAD, Apache 2.0
+- [WebRTC AEC3 论文与实现](https://webrtc.googlesource.com/src/+/main/modules/audio_processing/aec3/): Open Source                                                                                                                                                                                                                                                              

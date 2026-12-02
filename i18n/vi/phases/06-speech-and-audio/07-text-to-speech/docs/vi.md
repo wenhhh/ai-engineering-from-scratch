@@ -1,78 +1,78 @@
-# Text-to-Speech (TTS)  Từ Tacotron đến F5 và Kokoro
+# 文本转语音: Từ Tacotron đến F5 với Kokoro(T văn bản nói (TTS)  Từ Tacotron đến F5 và Kokoro)
 
-> ASR đảo ngược giọng nói thành văn bản; TTS đảo ngược văn bản thành giọng nói. Dòng 2026 gồm ba phần: văn bản → token, token → mel, mel → dạng sóng. Mỗi phần có mô hình mặc định phù hợp với máy tính xách tay.
+> Bản thân nhận dạng ngữ âm sẽ chuyển ngữ thành văn bản, văn bản chuyển ngữ sẽ ngược lại chuyển văn bản thành văn bản.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 02 (Spectrograms & Mel), Phase 5 · 09 (Seq2Seq), Phase 7 · 05 (Full Transformer)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 02（频谱图与梅尔特征），阶段 5 · 09（序列到序列），阶段 7 · 05（完整 Transformer）
+**Time:** ~75 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn có một chuỗi: "Xin hãy nhắc tôi để tưới cây vào 6 giờ chiều". Bạn cần một đoạn âm thanh 3 giây có âm thanh tự nhiên, có âm âm âm chính xác (phát ngơi, căng thẳng), phát âm "cây" với giọng nói đúng, và chạy trong dưới 300 ms trên một CPU cho một trợ lý giọng nói trực tiếp. Bạn cũng cần phải trao đổi giọng nói, xử lý nhập mã chuyển đổi ("hoàn ý tôi vào 6 giờ chiều, daijoubu?"), và không xấu hổ về tên.
+Bạn có một dây: xin nhắc tôi vào lúc 6 giờ chiều 点给植物水。 bạn cần một đoạn 3 giây音频, nghe lên tự nhiên,律(停顿、重音) đúng, thực vật的元音发音准确,并且为了实时语音助手,能在CPU上超过300 ms内生成。 bạn cũng cần chuyển đổi âm thanh、处理语码混合输入( nhớ tôi vào lúc 6 giờ chiều, daijoubu?,即英语提醒中杂日语确认),并避免把人名念错──
 
-Các đường ống TTS hiện đại trông như thế này:
+现代文本转语音(T văn bản nói chuyện,TTS)流水线如下:
 
-1. **Text frontend.**Tiêu chuẩn hóa văn bản (thang ngày, số, email), chuyển đổi thành âm hoặc mã thông báo từ phụ, dự đoán các tính năng prosody.
-2. **Acoustic model.**Text → mel spectrogram. Tacotron 2 (2017), FastSpeech 2 (2020), VITS (2021), F5-TTS (2024), Kokoro (2024).
-3. **Vocoder.**Mel → dạng sóng. WaveNet (2016), WaveRNN, HiFi-GAN (2020), BigVGAN (2022), các bộ phận codec thần kinh trong năm 2024+.
+1. **文本前端（Text Frontend）。**归一化文本(日期、数字、邮箱),转为音素或子词词元,预测律特征──
+2. **声学模型（Acoustic Model）。**文本 → 梅尔频谱图──包括 Tacotron 2(2017)、FastSpeech 2(2020)、VITS(2021)、F5-TTS(2024)、Kokoro(2024)。
+3. **声码器（Vocoder）。**梅特征 → 波形──包括 WaveNet(2016)、WaveRNN、HiFi-GAN(2020)、BigVGAN(2022), cũng như sau năm 2024
 
-Năm 2026, âm thanh + vocoder phân chia mờ với các mô hình phân tán đầu đến cuối và phù hợp với dòng chảy.
+Năm 2026, mô hình mở rộng và phù hợp giữa đầu và đầu làm cho giới hạn giữa mô hình âm thanh và bộ mã âm thanh trở nên mờ nhạt, nhưng mô hình tư tưởng của 3 phần vẫn phù hợp với điều tra.
 
-## Khái niệm
+## 概念(The Concept)
 
-![Tacotron, FastSpeech, VITS, F5/Kokoro side-by-side](../assets/tts.svg)
+![Tacotron、FastSpeech、VITS 与 F5/Kokoro 的并列比较](../assets/tts.svg)
 
-**Tacotron 2 (2017).**Seq2seq: chár-embedding → BiLSTM encoder → vị trí nhạy cảm chú ý → autogressive LSTM decoder phát ra khung mel. chậm (AR), dao động trên văn bản dài.
+**Tacotron 2（2017）。**序列到序列(Sequence-to-Sequence,Seq2seq):字符嵌入 → 双向长短期记忆网络(BiLSTM)编码器 → 位置敏感注意力 → 自归 LSTM 解码器输出梅尔── 自归导致速度慢,长文本上不稳定,仍常被引用为基线──
 
-**FastSpeech 2 (2020).**Không tự rút. Tự đoán thời gian đưa ra số khung mel mỗi âm thanh nhận được. 1 vượt qua, nhanh hơn Tacotron 10x. mất một số tự nhiên (sự sắp xếp đơn giản) nhưng tàu khắp nơi.
+**FastSpeech 2（2020）。**Không tự quay trở lại. Thời gian dự đoán máy phát ra mỗi âm tính đối ứng với bao nhiêu âm, một lần trước tiến hoàn thành, so với Tacotron nhanh hơn 10 lần.
 
-**VITS (2021).**Cùng đào tạo bộ mã hóa + thời gian dựa trên dòng chảy + bộ giọng HiFi-GAN kết thúc đến kết thúc với suy luận biến đổi. chất lượng cao, mô hình đơn. TTS nguồn mở thống trị 20222024. Các biến thể: YourTTS (những loa không bắn), XTTS v2 (2024, Coqui).
+**VITS（2021）。**通过变分推断,端到端联合训练编码器、基于流的时长建模和 HiFi-GAN 声码器──单模型、高质量,是 20222024年主导的开源 TTS──变体包括YourTTS(多说话人零样本) 和XTTS v2(2024,Coqui)──
 
-**F5-TTS (2024).**Bộ biến đổi truyền thông trên dòng chảy phù hợp. Prosody tự nhiên, sao chép âm thanh bằng không chụp với 5 giây âm thanh tham chiếu.
+**F5-TTS（2024）。**基于流匹配(Flow Matching) 的扩散变压器──律自然, chỉ mất 5 giây để tham khảo音频即可零样本声音克隆,位居 2026 年开源 TTS 排行榜前列,参数3.35亿──
 
-**Kokoro (2024).**Tiểu (82M), có thể chạy CPU, tốt nhất trong lớp TTS tiếng Anh cho sử dụng thời gian thực.
+**Kokoro（2024）。**Mô hình nhỏ (80 triệu参数), có thể chạy trên CPU, là chương trình hàng đầu trong TTS tiếng Anh thực tế.
 
-**OpenAI TTS-1-HD, ElevenLabs v2.5, Google Chirp-3.**ElevenLabs v2.5 thẻ cảm xúc ("[môn thì thầm]", "[cười]") và giọng nói nhân vật thống trị sản xuất sách âm thanh vào năm 2026.
+**OpenAI TTS-1-HD、ElevenLabs v2.5、Google Chirp-3。**商业最先进方案──ElevenLabs v2.5 的情绪标签([phầm],低声说;[ cười],笑着说) 和角色声音在 2026 年有声书制作占主导──
 
-### Sự phát triển của Vocoder
+### 声码器演进(Vocoder tiến hóa)
 
-| Era | Vocoder | Latency | Quality |
+| 年代 | 声码器 | 延迟 | 质量 |
 |-----|---------|---------|---------|
-| 2016 | WaveNet | offline only | SOTA at release |
-| 2018 | WaveRNN | ~realtime | good |
-| 2020 | HiFi-GAN | 100× realtime | near-human |
-| 2022 | BigVGAN | 50× realtime | generalizes across speakers/langs |
-| 2024 | SNAC, DAC (neural codecs) | integrated with AR models | discrete tokens, bit-efficient |
+| 2016 | WaveNet | 仅离线 | 发布时最先进 |
+| 2018 | WaveRNN | 约实时 | 良好 |
+| 2020 | HiFi-GAN | 100× 实时 | 接近人声 |
+| 2022 | BigVGAN | 50× 实时 | 可泛化到不同说话人与语言 |
+| 2024 | SNAC、DAC（神经编解码器） | 与自回归模型集成 | 离散词元、比特效率高 |
 
-Đến năm 2026, hầu hết các mô hình "TTS" đều là kết thúc từ văn bản đến dạng sóng; quang phổ mel là một đại diện nội bộ.
+Đến năm 2026, hầu hết các mô hình TTS đã được kết thúc từ văn bản tạo hình dạng, Mél频谱图 trở thành biểu hiện nội bộ.
 
-### Đánh giá
+### 评估(Học xét)
 
-- **MOS (Mean Opinion Score).**1/5 scale, nguồn từ đám đông.
-- **CMOS (Comparative MOS).**Tương tự A-vs-B, khoảng thời gian tin cậy chặt chẽ hơn cho mỗi chú thích.
-- **UTMOS, DNSMOS.**Các dự báo MOS thần kinh không tham chiếu được sử dụng cho bảng xếp hạng.
-- **CER (Character Error Rate) via ASR.**Lấy TTS ra qua Whisper, tính CER so với văn bản nhập.
-- **SECS (Speaker Embedding Cosine Similarity).**Chất lượng nhân tạo giọng nói.
+- **平均意见分（Mean Opinion Score，MOS）。**Số lượng lượng 15 phân bình được đánh giá là vàng, nhưng tốc độ chậm.
+- **比较平均意见分（Comparative MOS，CMOS）。**So với sự so sánh của A và B, chỉ số đơn có thể được đặt trong một khu vực nhỏ hơn.
+- **UTMOS、DNSMOS。**无参考 神经网络 MOS 预测器, được sử dụng để xếp hạng.
+- **通过 ASR 计算字符错误率（Character Error Rate，CER）。**Để tạo ra các mô hình khác nhau, các mô hình này được tạo ra bởi các mô hình khác nhau.
+- **说话人嵌入余弦相似度（Speaker Embedding Cosine Similarity，SECS）。**衡量音质量 
 
-Số 2026 trên kiểm tra-tẩy sạch LibriTTS:
+2026 năm LibriTTS test-clean 数据:
 
-| Model | UTMOS | CER (via Whisper) | Size |
+| 模型 | UTMOS | CER（通过 Whisper） | 大小 |
 |-------|-------|-------------------|------|
-| Ground truth | 4.08 | 1.2% | — |
-| F5-TTS | 3.95 | 2.1% | 335M |
-| XTTS v2 | 3.81 | 3.5% | 470M |
-| VITS | 3.62 | 3.1% | 25M |
-| Kokoro v0.19 | 3.87 | 1.8% | 82M |
-| Parler-TTS Large | 3.76 | 2.8% | 2.3B |
+| 真实录音 | 4.08 | 1.2% | — |
+| F5-TTS | 3.95 | 2.1% | 3.35 亿 |
+| XTTS v2 | 3.81 | 3.5% | 4.7 亿 |
+| VITS | 3.62 | 3.1% | 2500 万 |
+| Kokoro v0.19 | 3.87 | 1.8% | 8200 万 |
+| Parler-TTS Large | 3.76 | 2.8% | 23 亿 |
 
 ```figure
 sp-tts-stack
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Phóng âm nhập
+### 第 1 步:将输入转换为音素(Bước 1: Phóng âm đầu vào)
 
 ```python
 from phonemizer import phonemize
@@ -80,9 +80,9 @@ ph = phonemize("Hello world", language="en-us", backend="espeak")
 # 'həloʊ wɜːld'
 ```
 
-Phoneme là cầu phổ quát. Tránh cung cấp văn bản thô cho bất cứ thứ gì dưới chất lượng cấp độ VITS.
+音素是通用桥梁──质量低于VITS 水平的模型,应避免直接输入原始文本──
 
-### Bước 2: chạy Kokoro (2026 CPU mặc định)
+### 第 2 步:运行 Kokoro,2026 年的 CPU 默认选择(Bước 2: chạy Kokoro (2026 CPU mặc định))
 
 ```python
 from kokoro import KPipeline
@@ -91,9 +91,9 @@ audio, sr = tts("Please remind me to water the plants at 6 pm.", voice="af_bella
 # audio: float32 tensor, sr=24000
 ```
 
-- Không hoạt động, một tập tin, 82M param.
+Có thể truy cập trực tuyến, đơn tài liệu, 82 triệu tham số.
 
-### Bước 3: chạy F5-TTS với sao chép giọng nói
+### 第 3 步:运行带声音克隆的 F5-TTS(Bước 3: chạy F5-TTS với sao chép giọng nói)
 
 ```python
 from f5_tts.api import F5TTS
@@ -105,11 +105,11 @@ wav = tts.infer(
 )
 ```
 
-Gửi một đoạn video tham chiếu 5 giây + bản sao của nó; F5 nhân bản prosody và timbre.
+传入 5 秒参考片段及其转录文本,F5 会克隆律与音色
 
-### Bước 4: HiFi-GAN vocoder từ đầu
+### 第 4 步: từ零构建 HiFi-GAN 声码器(Step 4: HiFi-GAN vocoder từ đầu)
 
-Quá lớn để phù hợp với một kịch bản hướng dẫn, nhưng hình dạng là:
+完整实现太大, không thể đưa vào kịch bản, nhưng cấu trúc như sau:
 
 ```python
 class HiFiGAN(nn.Module):
@@ -121,9 +121,9 @@ class HiFiGAN(nn.Module):
         return self.blocks(mel)  # -> waveform
 ```
 
-Việc đào tạo: đối kháng (chống phân biệt đối xử trên cửa sổ ngắn) + mất tích tái tạo quang phổ mel + mất tích phù hợp với tính năng.`hifi-gan`repo hoặc nvidia-neMo.
+ tập luyện bao gồm chống mất ((( sử dụng máy phân định trên cửa sổ ngắn)                                                                                                                                                                                                                                                     `hifi-gan`仓库或nvidia-NeMo 的预训练检查点即可
 
-### Bước 5: toàn bộ đường ống (phép code)
+### 第 5 步:完整流水线,伪代码(Bước 5: toàn bộ đường ống (phép mã))
 
 ```python
 text = "Please remind me at 6 pm."
@@ -133,55 +133,55 @@ wav = vocoder(mel)                                # [T * 256]
 soundfile.write("out.wav", wav, 24000)
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Số 2026:
+2026 năm của công nghệ:
 
-| Situation | Pick |
+| 情况 | 选择 |
 |-----------|------|
-| Real-time English voice assistant | Kokoro (CPU) or XTTS v2 (GPU) |
-| Voice cloning from 5 s reference | F5-TTS |
-| Commercial character voices | ElevenLabs v2.5 |
-| Audiobook narration | ElevenLabs v2.5 or XTTS v2 + fine-tune |
-| Low-resource language | Train VITS on 5–20 h target-lang data |
-| Expressive / emotion tags | ElevenLabs v2.5 or StyleTTS 2 fine-tune |
+| 实时英语语音助手 | Kokoro（CPU）或 XTTS v2（GPU） |
+| 根据 5 秒参考音频克隆声音 | F5-TTS |
+| 商业角色声音 | ElevenLabs v2.5 |
+| 有声书旁白 | ElevenLabs v2.5 或微调 XTTS v2 |
+| 低资源语言 | 在 5–20 小时目标语言数据上训练 VITS |
+| 表现力 / 情绪标签 | ElevenLabs v2.5 或微调 StyleTTS 2 |
 
-Nhà lãnh đạo nguồn mở từ năm 2026: **F5-TTS for quality, Kokoro for efficiency**Đừng tìm Tacotron trừ khi bạn là nhà sử học.
+截至 2026 年,开源领先选择 là:**质量选 F5-TTS，效率选 Kokoro** trừ khi nghiên cứu lịch sử, nếu không thì không cần phải chọn lại Tacotron
 
-## Những bẫy
+## 常见陷(Thân thủng)
 
-- **No text normalizer.**"Dr. Smith" đọc như "Doctor" hoặc "Drive"? "2026" như "twenty twenty six" hoặc "two zero two six"?
-- **OOV proper nouns.**"Ghumare" → "ghyu-mair"? gửi một mô hình từ biểu đồ đến biểu ngữ cho các token không rõ.
-- **Clipping.**Nguồn phát ra của Vocoder hiếm khi clip, nhưng sự không phù hợp quy mô mel khi suy luận có thể vượt quá ± 1.0.`np.clip(wav, -1, 1)`- Tôi không biết.
-- **Sample-rate mismatch.**Kokoro phát ra 24 kHz; đường ống dẫn dòng chảy của bạn mong đợi 16 kHz → lấy mẫu lại hoặc nhận được danh hiệu.
+- **没有文本归一化器。**Dr. Smith中的 Dr. 读作 Doctor(博士)还是 Drive(道路)?2026读作二十二十六 还是两零两六?在音素转换之前归归一化。
+- **词表外专有名词（Out-of-Vocabulary，OOV）。**Ghumare会被读成高yu-mair?为未知词元提供字素到音素模型作为回归──
+- **削波（Clipping）。**音码器输出 rất ít cục sóng, nhưng khi được đề xuất thì việc làm giảm không phù hợp có thể khiến sản lượng vượt quá ± 1.0──始终执行 `np.clip(wav, -1, 1)`
+- **采样率不匹配。**Kokoro 输出 24 kHz, down游要求 16 kHz, phải lấy lại, nếu không sẽ xảy ra sự lộn xộn.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Cứ như `outputs/skill-tts-designer.md`Thiết kế một đường ống TTS cho một giọng nói, độ trễ và ngôn ngữ mục tiêu nhất định.
+保存为 `outputs/skill-tts-designer.md`❖ Đối với các âm thanh nhất định 延迟与语言目标设计 TTS 流水线──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Đi chạy`code/main.py`- Xây dựng một từ điển âm từ từ ngữ đồ chơi, ước tính thời gian mỗi âm và in một lịch trình "mel" giả.
-2. **Medium.**Lắp đặt Kokoro, tổng hợp cùng một câu với giọng nói `af_bella`và `am_adam`So sánh thời gian âm thanh và chất lượng chủ quan.
-3. **Hard.**Hãy ghi lại một đoạn video tham chiếu 5 giây của chính mình, sử dụng F5-TTS để nhân bản nó, báo cáo SECS giữa tham chiếu và đầu ra nhân bản.
+1. **简单。**运行 `code/main.py` nó từ các từ học biểu cấu trúc âm tính từ điển, ước tính mỗi âm tính thời gian,并印模拟的梅尔时间安排
+2. **中等。**n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n`af_bella`Với`am_adam`合成同句,比较音频时长与主观质量──
+3. **困难。**Lập bản bản thu âm của riêng bạn 5 giây, sử dụng F5-TTS 克隆, báo cáo 参考音频与克隆输出之间的SECS──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Phoneme | Sound unit | Abstract sound class; 39 in English (ARPABet). |
-| Duration predictor | How long each phoneme lasts | Non-AR model output; integer frames per phoneme. |
-| Vocoder | Mel → waveform | Neural net mapping mel-spec to raw samples. |
-| HiFi-GAN | Standard vocoder | GAN-based; dominant 2020–2024. |
-| MOS | Subjective quality | 1–5 mean opinion score from human raters. |
-| SECS | Voice-clone metric | Cosine similarity between target and output speaker embedding. |
-| F5-TTS | 2024 open-source SOTA | Flow-matching diffusion; zero-shot cloning. |
-| Kokoro | CPU English leader | 82M-param model, Apache 2.0. |
+| 音素（Phoneme） | 声音单位 | 抽象语音类别；英语 ARPABet 有 39 个。 |
+| 时长预测器（Duration Predictor） | 每个音素持续多久 | 非自回归模型的输出，即每个音素对应的整数帧数。 |
+| 声码器（Vocoder） | 梅尔特征 → 波形 | 将梅尔频谱图映射为原始采样点的神经网络。 |
+| HiFi-GAN | 标准声码器 | 基于生成对抗网络，2020–2024 年占主导。 |
+| 平均意见分（MOS） | 主观质量 | 人工评分者给出的 1–5 分平均意见分。 |
+| 说话人嵌入余弦相似度（SECS） | 声音克隆指标 | 目标与输出说话人嵌入的余弦相似度。 |
+| F5-TTS | 2024 年开源最先进方案 | 流匹配扩散，支持零样本克隆。 |
+| Kokoro | CPU 英语领先方案 | 8200 万参数模型，Apache 2.0。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Shen et al. (2017). Tacotron 2](https://arxiv.org/abs/1712.05884) đường cơ sở của seq2seq.
-- [Kim, Kong, Son (2021). VITS](https://arxiv.org/abs/2106.06103) dựa trên dòng chảy từ đầu đến cuối.
-- [Chen et al. (2024). F5-TTS](https://arxiv.org/abs/2410.06885) SOTA mã nguồn mở hiện tại.
-- [Kong, Kim, Bae (2020). HiFi-GAN](https://arxiv.org/abs/2010.05646) Vocoder vẫn được đưa vào năm 2026.
-- [Kokoro-82M on HuggingFace](https://huggingface.co/hexgrad/Kokoro-82M) 2024 TTS tiếng Anh thân thiện với CPU.
+- [Shen 等（2017）：Tacotron 2 论文](https://arxiv.org/abs/1712.05884):序列到序列基线──
+- [Kim、Kong、Son（2021）：VITS 论文](https://arxiv.org/abs/2106.06103): dựa trên dòng chảy của cuối đến cuối mô hình:
+- [Chen 等（2024）：F5-TTS 论文](https://arxiv.org/abs/2410.06885): hiện tại mở nguồn tiên tiến nhất chương trình
+- [Kong、Kim、Bae（2020）：HiFi-GAN 论文](https://arxiv.org/abs/2010.05646):2026 năm vẫn đang được triển khai
+- [Hugging Face 上的 Kokoro-82M 模型](https://huggingface.co/hexgrad/Kokoro-82M):2024 年适合 CPU 的英语 TTS──
