@@ -1,46 +1,46 @@
-# PyTorch'a Giriş
+# PyTorch 入门(PyTorch'a Giriş)
 
-> Motorları pistonlardan ve şarjlardan yaptın.
+> Sen motorumuzu birleştirmişsin. Şimdi de herkesin gerçekten kullanmayı öğrenmesi için.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Lesson 03.10 (Build Your Own Mini Framework)
-**Time:** ~75 minutes
+**Prerequisites:** 第 03.10 课（构建自己的迷你框架，Build Your Own Mini Framework）
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- PyTorch'ın nn.Module, nn.Sequential ve autograd kullanarak sinir ağlarını oluşturun ve eğitiniz
-- PyTorch tensörleri, GPU hızlandırması ve standart eğitim döngüsünü kullanın (zero_grad, ileri, kayb, geri, adım)
-- Yeriye mini çerçeve bileşenlerini PyTorch eşdeğerlerine dönüştürün
-- Profil ve aynı görev için saf Python çerçevesiniz ve PyTorch arasındaki eğitim hızı karşılaştırın
+- PyTorch'ın nn.Module、nn.Sequential 和自动求导(Autograd) yapılandırma ve eğitim
+- PyTorch 张量(Tensor) √GPU 加速以及标准训练循环(zero_grad、forward、loss、backward、step)
+- Çerez yapılandırma biçimindeki küçük çerçeve bileşenlerini PyTorch uygulaması olarak dönüştüreceğiz
+- Aynı görevde performans analizi yaparak, saf Python çerçevesini PyTorch'in eğitim hızına karşılaştırın
 
-## Sorun
+## 问题(Problem)
 
-İşleyen mini çerçeve var. Düz katman, ReLU, çıkış, seri norm, Adam, bir DataLoader, bir eğitim döngüsü. Temiz Python'da bir döngü sınıflandırma sorunu üzerinde 4 katmanlı bir ağı eğitir.
+Yürütülebilir küçük çerçeve var: 线性层、ReLU、随机失活、批归归化、Adam、DataLoader 和训练循环── bu, saf Python'la çevrede içe dışı sınıflandırma sorunlarında 4 katlı bir ağla eğitim verir.
 
-Aynı sorunda PyTorch'tan 500 kat daha yavaş.
+Ama aynı sorunda PyTorch'tan 500 kat daha yavaş.
 
-Mini çerçevenin bir anda bir örnekle bir örneği, örümlü Python döngüleri ile işliyor. PyTorch aynı işlemleri GPU'da çalışan optimize edilmiş C++/CUDA çekirdeklerine gönderir. Tek bir NVIDIA A100'de PyTorch, ResNet-50'i (parametri 25,6M) ImageNet'de (1.28M görüntü) yaklaşık 6 saatte eğitir.
+迷你框架 with嵌套 Python 循环 once processing a sample──PyTorch aynı işlemleri GPU'ya verecek  优化的C++/CUDA 内核──单张 NVIDIA A100 上,PyTorch 训练 ResNet-50(25.6M 参数) ImageNet 处理(1.28M 图像) 约需 6 小时──你的框架完成同一任务大约需要 3,000 小时,前提是内存先没有耗尽──
 
-Hız tek boşluk değildir. Çerçevenin GPU desteği yok. Otomatik farklılık yok - her modül için el yazmışsınız.
+速度不是唯一差距──你的框架不支持 GPU,没有自动微分,没有自动微分,没有自动分,没有自动微分,没有自动微分,没有自动微分,没有自动微分,没有自动微分,没有自动微分,没有自动微分,没有自动微分,没有自动微分,没有自动微分,没有自动微分,没有自动微分,没有自动微分,没有自动微分,没有自动微分,没有自动微分,没有自动微分,没有自动微分,没有自动微分,没有自动微分,没有自动微分,没有自动微分,没有自动微分,没有自动微分,没有自动微分,没有自动微分,没有自动微分,没有自动微分,没有自动微分,没有自动微分,没有自动微分,没有自序列化,没有分布式训练,没有混合精度,也没有混合精度,也没有除打印语句外的梯度流调调调调方法.
 
-PyTorch bu boşlukların her birini dolduruyor. ve bunu zaten inşa ettiğiniz aynı zihinsel modelde tutarak yapar: Modül, ileri(), parametreler(), geriye(), optimizer.step(). Anlaşmalar birbiri aktarılır. Sintaks neredeyse aynıdır. Fark şu ki PyTorch, sıfırdan tasarladığınız aynı arayüzün arkasında bir on yıllık sistem mühendisliği kapsıyor.
+PyTorch  tamamını doldurmuştur, aynı zamanda oluşturduğunuz aynı fikir modeliyi koruyor: Modül, ileri, ön, ön, ön, ön, ön, geride, optimizer, adım, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön, ön
 
-## Anlaşım
+## 概念(Konsep)
 
-### PyTorch Neden Kazandı
+### PyTorch neden kazanıyor?
 
-TensorFlow'un 2015 yılında bir şey çalıştırmadan önce statik bir hesaplama grafiği tanımlamanızı istedi. Grafi oluşturdu, birleştirdi, sonra da veriyi içeri soktu. Debugging, grafik görselleştirmelerine bakmak anlamına geliyordu. Arsitekturayı değiştirmek, grafi sıfırdan yeniden inşa etmek anlamına geliyordu.
+2015 yılında, TensorFlow  requirements first define静态计算图(Static Computation Graph),才能运行任何操作──构建图、编译,再输入数据──调试意味着着图的可视化,改变架构意味着从零重建计算图──
 
-PyTorch 2017'de farklı bir felsefe ile başlatıldı: hevesli bir şekilde yürütülür. Python yazıyorsunuz. Hemen çalışır.`y = model(x)`Aslında şimdi y'yi hesaplıyor, "y'yi daha sonra hesaplayacak bir grafikte bir düğüm ekleme" değil. Bu, standart Python debugging araçları çalıştı demek. print() çalıştı. pdb çalıştı. if/else in your forward pass worked.
+PyTorch 2017 yılında başlatıldı, farklı düşüncelerle:即时执行 (即时执行)  You write Python, it立刻运行 (即时运行) `y = model(x)`Gerçekten şu anda hesaplama yapıyoruz, bunun yerine  eklemek için biraz daha sonra hesaplama yapıyoruz.
 
-Piytorch'un ML araştırma makalelerinde payı %7 (2017)'den %75'e (2022) yükseldi. Meta, Google DeepMind, OpenAI, Anthropic ve Hugging Face hepsi PyTorch'i ana çerçevesini kullanıyor. TensorFlow 2.x, PyTorch'un tasarımının doğru olduğunu sessiz kabul ederek, buna karşılık hevesli bir yürütme uyguladı.
+PiyTorch'un 2017'de %7 oranında artması ve 2022'de %75'ten fazla artması 2020 yılına kadar piyasaların bir sonucu ortaya çıkmıştır. Meta, Google DeepMind, OpenAI, Anthropic, Hugging Face, PyTorch'i ana çerçeve olarak kullanmaya devam edecek.
 
-Ders: Geliştiricilerin deneyimleri bileşikler. Her seferinde debug etmek için %10 daha yavaş ama %50 daha hızlı bir çerçeve kazanır.
+啟示是:開發者體驗會累积優勢──運行慢 10% 但调试快 50% 的框架,總會胜出──
 
-### Tansörler
+### 张量(Tensörler)
 
-Tensor, üç kritik özelliği olan çok boyutlu bir dizi: şekil, dtype ve cihaz.
+张量是多维数组,有三个关键属性:形形 (形) 、数据类型 (形) △D类型 (type) △设备 (device) △
 
 ```python
 import torch
@@ -50,18 +50,18 @@ x = torch.randn(2, 3, 224, 224) # batch of 2 RGB images, 224x224
 x = torch.tensor([1, 2, 3])     # from a Python list
 ```
 
-**Shape**Bir skalar şekil (), bir vektör (n), bir matris (m, n), bir görüntü parti (batch, kanallar, yüksekliği, genişliği).
+**形状（Shape）**Gösterme: △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △    △ △ △ 
 
-**Dtype**Düzgünliği ve hafıza kontrolü.
+**数据类型（Dtype）**Kontrol etmem ve kaydetmem.
 
-| dtype | Bits | Range | Use case |
+| dtype | 位数 | 范围 | 用途 |
 |-------|------|-------|----------|
-| float32 | 32 | ~7 decimal digits | Default training |
-| float16 | 16 | ~3.3 decimal digits | Mixed precision |
-| bfloat16 | 16 | Same range as float32, less precision | LLM training |
-| int8 | 8 | -128 to 127 | Quantized inference |
+| float32 | 32 | 约 7 位十进制数字 | 默认训练 |
+| float16 | 16 | 约 3.3 位十进制数字 | 混合精度 |
+| bfloat16 | 16 | 与 float32 范围相同，精度更低 | LLM 训练 |
+| int8 | 8 | -128 到 127 | 量化推理（Quantized Inference） |
 
-**Device**hesaplamaların nerede olduğunu belirler.
+**设备（Device）**Ne olduğunu belirlemek için.
 
 ```python
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -70,9 +70,9 @@ x = x.to("cuda")
 x = x.cpu()
 ```
 
-Her işlem aynı cihaza tüm tenzorları gerektirir.`RuntimeError: Expected all tensors to be on the same device`Hesaplama öncesi her şeyi aynı cihaze taşıyarak düzelt.
+Her işlem aynı cihazda olması gerekmektedir. Bu ilk öğrencilerin en sık karşılaştığı PyTorch hatasıdır:`RuntimeError: Expected all tensors to be on the same device`△ hesaplama öncesinde tüm içeriği aynı cihaza taşınabilir.
 
-**Reshaping**sürekli zaman -- metadataları değiştirir, verileri değil.
+**重塑形状（Reshaping）**Normal zaman işlemidir, sadece veri değil, veri değiştirir.
 
 ```python
 x = torch.randn(2, 3, 4)
@@ -83,24 +83,24 @@ x.unsqueeze(0)     # add dimension: (1, 2, 3, 4)
 x.squeeze()        # remove size-1 dimensions
 ```
 
-### Autograd
+### Öz动求导(Autograd)
 
-PyTorch, tüm tensörler üzerinde yapılan her işlemini yönlendirilmiş bir asiklik grafiğe (sayım grafiği) kaydeder ve sonra bu grafiği tersine geçerek otomatik olarak gradiyenti hesaplar.
+迷你框架 requires you for each module to implement backwards (PyTorch, gerek yok, 迷你框架 requires you for each module to implement backward) ),PyTorch, 不需要── it will record every operation on the张量 to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have to have had to have had to have had to have had to have had to have had to have had to have had to have had to have had to have had with with the ability to have had to have had to have had to have had to had to had to had to had to had to had to had to had to had to had to had to had to had to had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had had
 
 ```mermaid
 graph LR
-    x["x (leaf)"] --> mul["*"]
-    w["w (leaf, requires_grad)"] --> mul
+    x["x（叶子节点）"] --> mul["*"]
+    w["w（叶子节点，requires_grad）"] --> mul
     mul --> add["+"]
-    b["b (leaf, requires_grad)"] --> add
-    add --> loss["loss"]
+    b["b（叶子节点，requires_grad）"] --> add
+    add --> loss["损失（loss）"]
     loss --> |".backward()"| add
     add --> |"grad"| b
     add --> |"grad"| mul
     mul --> |"grad"| w
 ```
 
-PyTorch, kaset tabanlı otomatik kaydetmeyi kullanır. Her işlem ileri geçiş sırasında bir "kasete" eklenir.`.backward()`Kaseti tersine çevirir.
+Kendiliğinden inşa çerçevesinin önemli farkı: PyTorch kullanımı tabanlı otomatik parçacıklar (Tape-Based Autodiff) ◊ Ön yönlü yayımlama sırasında, her işlem bir 带 上,调用 `.backward()`时逆向回放──
 
 ```python
 x = torch.randn(3, requires_grad=True)
@@ -110,15 +110,15 @@ z.backward()
 print(x.grad)  # dz/dx = 2x + 3
 ```
 
-Autograd'ın üç kuralı:
+Otomatik istek kuralları:
 
-1. Sadece  ile yaprak tenzorları`requires_grad=True`toplanan gradientler
-2. Gradyentler varsayılan olarak biriktirir -- çağrı `optimizer.zero_grad()`Her geriye geçmeden önce
-3. `torch.no_grad()`gradient izlemesini engelleyebilir (değerlendirme sırasında kullanılır)
+1. Sadece ayarlanmış.`requires_grad=True`Yapraklar 张量才会累积梯度
+2. 默认累积梯度,每次反向传播前调用 `optimizer.zero_grad()`
+3. `torch.no_grad()`关闭梯度 追踪,评估时使用
 
-### nn.Modular
+### 神经网络模块 (n.Module)
 
-`nn.Module`PyTorch'in versiyonu, otomatik parametre kayıt, rekürsiv modül keşfi, cihaz yönetimi ve durum dikt serileştirimi ekler.
+`nn.Module`PyTorch'un 10 . sınıfında oluşturulmuş olan tüm sinir ağ bileşenlerinin temel sınıflarıdır. PyTorch'ın versiyonu otomatik olarak birer parametreler kayıtlarını artırır, geri dönüşü modül keşiflerini, cihaz yönetimlerini ve durum sözlüklerini sıralamayı artırır.
 
 ```python
 import torch.nn as nn
@@ -137,58 +137,58 @@ class MLP(nn.Module):
         return x
 ```
 
-Bir görev verdiğinde`nn.Module`veya `nn.Parameter``__init__`PyTorch otomatik olarak kaydediyor.`model.parameters()`Bu yüzden mini çerçeve gibi ağırlıkları asla elden toplamak zorunda değilsiniz.
+- Evet .`__init__`- Ben .`nn.Module`Ya da`nn.Parameter`- Evet. - Evet.`model.parameters()`递归收集每个已注册参数,所以不必像迷你框架中的手动汇总权重──
 
-Ana yapı taşları:
+关键构建模块:
 
-| Module | What it does | Parameters |
+| 模块 | 功能 | 参数量 |
 |--------|-------------|------------|
-| nn.Linear(in, out) | Wx + b | in*out + out |
-| nn.Conv2d(in_ch, out_ch, k) | 2D convolution | in_ch*out_ch*k*k + out_ch |
-| nn.BatchNorm1d(features) | Normalize activations | 2 * features |
-| nn.Dropout(p) | Random zeroing | 0 |
-| nn.ReLU() | max(0, x) | 0 |
-| nn.GELU() | Gaussian error linear | 0 |
-| nn.Embedding(vocab, dim) | Lookup table | vocab * dim |
-| nn.LayerNorm(dim) | Per-sample normalization | 2 * dim |
+| nn.Linear(in, out) | $Wx + b$ | in*out + out |
+| nn.Conv2d(in_ch, out_ch, k) | 二维卷积（2D Convolution） | in_ch*out_ch*k*k + out_ch |
+| nn.BatchNorm1d(features) | 归一化激活值 | 2 * features |
+| nn.Dropout(p) | 随机置零 | 0 |
+| nn.ReLU() | $\max(0, x)$ | 0 |
+| nn.GELU() | 高斯误差线性激活 | 0 |
+| nn.Embedding(vocab, dim) | 查找表（Lookup Table） | vocab * dim |
+| nn.LayerNorm(dim) | 逐样本归一化 | 2 * dim |
 
-### Kayıp İşlevler ve Optimizerler
+### 损失函数与优化器(Kayıp İşlevler ve Optimizerler)
 
-PyTorch, sizin inşa ettiğiniz her şeyin üretime hazır versiyonlarını gönderir.
+İnşa ettiğin her işlev için PyTorch üretilebilir bir sürüm sağladı.
 
-**Loss functions**(dan `torch.nn`):
+**损失函数**(Bundan geliyor)`torch.nn`):
 
-| Loss | Task | Input |
+| 损失 | 任务 | 输入 |
 |------|------|-------|
-| nn.MSELoss() | Regression | Any shape |
-| nn.CrossEntropyLoss() | Multi-class classification | Logits (not softmax) |
-| nn.BCEWithLogitsLoss() | Binary classification | Logits (not sigmoid) |
-| nn.L1Loss() | Regression (robust) | Any shape |
-| nn.CTCLoss() | Sequence alignment | Log probabilities |
+| nn.MSELoss() | 回归 | 任意形状 |
+| nn.CrossEntropyLoss() | 多分类 | 原始分数（Logits），非 Softmax 输出 |
+| nn.BCEWithLogitsLoss() | 二元分类 | Logits，非 Sigmoid 输出 |
+| nn.L1Loss() | 回归（稳健） | 任意形状 |
+| nn.CTCLoss() | 序列对齐（Sequence Alignment） | 对数概率 |
 
-Not: `CrossEntropyLoss`birleşik `LogSoftmax`+ `NLLLoss`Bu, sessizce yanlış gradient üreten yaygın bir hata.
+Dikkat:`CrossEntropyLoss`İçeride bir araya geldi.`LogSoftmax`+ `NLLLoss`                                                                                                                                                                                                                                                              
 
-**Optimizers**(dan `torch.optim`):
+**优化器**(Bundan geliyor)`torch.optim`):
 
-| Optimizer | When to use | Typical LR |
+| 优化器 | 使用场景 | 典型学习率 |
 |-----------|-------------|-----------|
-| SGD(params, lr, momentum) | CNNs, well-tuned pipelines | 0.01--0.1 |
-| Adam(params, lr) | Default starting point | 1e-3 |
-| AdamW(params, lr, weight_decay) | Transformers, fine-tuning | 1e-4--1e-3 |
-| LBFGS(params) | Small-scale, second-order | 1.0 |
+| SGD(params, lr, momentum) | CNN、充分调优的流程 | 0.01--0.1 |
+| Adam(params, lr) | 默认起点 | 1e-3 |
+| AdamW(params, lr, weight_decay) | Transformer、微调 | 1e-4--1e-3 |
+| LBFGS(params) | 小规模、二阶优化 | 1.0 |
 
-### Eğitim Çelişkisi
+### 训练循环 (Eğitim Çubuğu)
 
-Her PyTorch eğitim döngüsü aynı 5 adımlı bir kalıp izler.
+Her PyTorch eğitim döngüsü aynı beş adımlı bir modüye uyar.
 
 ```mermaid
 sequenceDiagram
-    participant D as DataLoader
-    participant M as Model
-    participant L as Loss fn
-    participant O as Optimizer
+    participant D as 数据加载器（DataLoader）
+    participant M as 模型（Model）
+    participant L as 损失函数（Loss fn）
+    participant O as 优化器（Optimizer）
 
-    loop Each Epoch
+    loop 每个训练轮次
         D->>M: batch = next(dataloader)
         M->>L: predictions = model(batch)
         L->>L: loss = criterion(predictions, targets)
@@ -198,7 +198,7 @@ sequenceDiagram
     end
 ```
 
-Kanonik örneği:
+标准模式:
 
 ```python
 for epoch in range(num_epochs):
@@ -212,11 +212,11 @@ for epoch in range(num_epochs):
         optimizer.step()
 ```
 
-Bu, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir dizi metin, bir bir bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin, bir metin,
+Bu beşlik GPT-4'yi eğitmiş, Stabil Diffusion, LLaMA'yı eğitmiş, yapı değişmiş, veriler değişmiş, bu beşlik değişmemiş.
 
-### Veri kümesi ve DataLoader
+### Data集与数据加载器 (Bilgi kümesi ve DataLoader)
 
-PyTorch'in `Dataset`iki yöntemle bir soyut sınıf: `__len__`ve `__getitem__`- Evet .`DataLoader`serileme, karıştırma ve çok işlemli veri yükleme ile sarılır.
+PyTorch'in `Dataset`∈ R.`__len__`和 `__getitem__`İki yöntem.`DataLoader`Bu yüzden, çok sayıda süreç var.
 
 ```python
 from torch.utils.data import Dataset, DataLoader
@@ -235,24 +235,24 @@ class MNISTDataset(Dataset):
 loader = DataLoader(dataset, batch_size=64, shuffle=True, num_workers=4)
 ```
 
-`num_workers=4`GPU, mevcut partide çalışarak verileri paralel olarak yüklemek için 4 işlem oluşturur. Disk bağlı iş yüklerinde (büyük görüntüler, ses), bu tek başına eğitim hızı ikiye katlayabilir.
+`num_workers=4`启动 4 进程并行加载数据,同时 GPU 训练当前批次――对受磁盘限制的工作负载(大图像、音频),只此项就能将训练速度翻倍――
 
-### GPU Eğitim
+### GPU 训练(GPU Eğitim)
 
-Bir modelin GPU'ya geçmesi:
+Model GPU'ya geçecek:
 
 ```python
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 model = model.to(device)
 ```
 
-Bu, her parametreyi ve tamponu GPU'ya geri dönüşlü olarak taşıyor.
+Bu, her parametre ve buhur bölgesi GPU'ya aktarılır ve sonra antrenman sırasında her partiyi hareket ettirir:
 
 ```python
 inputs, targets = inputs.to(device), targets.to(device)
 ```
 
-**Mixed precision**modern GPU'larda (A100, H100, RTX 4090) hafıza kullanımını ikiye katlayarak ve ana ağırlıkları float32'de tutarken float16'da ileri/geri yürüterek geçiş hızını ikiye katlayarak:
+**混合精度（Mixed Precision）**Moderne GPU ((A100、H100、RTX 4090) üzerinde kullanılabilecek内存 kullanımı kısıtlamak、吞吐量 doubling: 前向/反向传播用 float16, 主权重仍保留 float32:
 
 ```python
 from torch.amp import autocast, GradScaler
@@ -268,31 +268,31 @@ for inputs, targets in loader:
     optimizer.zero_grad()
 ```
 
-### Karşılaştırma: Mini Framework vs PyTorch vs JAX
+### Göreş:迷你框架、PyTorch ve JAX(Tarif: Mini Framework vs PyTorch vs JAX)
 
-| Feature | Mini Framework (L10) | PyTorch | JAX |
+| 特性 | 迷你框架（第 10 课） | PyTorch | JAX |
 |---------|---------------------|---------|-----|
-| Autodiff | Manual backward() | Tape-based autograd | Functional transforms |
-| Execution | Eager (Python loops) | Eager (C++ kernels) | Traced + JIT compiled |
-| GPU support | No | Yes (CUDA, ROCm, MPS) | Yes (CUDA, TPU) |
-| Speed (MNIST MLP) | ~300s/epoch | ~0.5s/epoch | ~0.3s/epoch |
-| Module system | Custom Module class | nn.Module | Stateless functions (Flax/Equinox) |
-| Debugging | print() | print(), pdb, breakpoint() | Harder (JIT tracing breaks print) |
-| Ecosystem | None | Hugging Face, Lightning, timm | Flax, Optax, Orbax |
-| Learning curve | You built it | Moderate | Steep (functional paradigm) |
-| Production use | Toy problems | Meta, OpenAI, Anthropic, HF | Google DeepMind, Midjourney |
+| 自动微分 | 手动 backward() | 基于带的自动求导 | 函数变换 |
+| 执行方式 | 即时（Python 循环） | 即时（C++ 内核） | 追踪 + 即时编译（JIT） |
+| GPU 支持 | 无 | 有（CUDA、ROCm、MPS） | 有（CUDA、TPU） |
+| 速度（MNIST MLP） | 约 300 秒/轮 | 约 0.5 秒/轮 | 约 0.3 秒/轮 |
+| 模块系统 | 自定义 Module 类 | nn.Module | 无状态函数（Flax/Equinox） |
+| 调试 | print() | print()、pdb、breakpoint() | 更困难（JIT 追踪会使 print 失效） |
+| 生态 | 无 | Hugging Face、Lightning、timm | Flax、Optax、Orbax |
+| 学习曲线 | 你自己构建的 | 中等 | 陡峭（函数式范式） |
+| 生产使用 | 玩具问题 | Meta、OpenAI、Anthropic、HF | Google DeepMind、Midjourney |
 
 ```figure
 dropout-mask
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-MNIST'te eğitimli 3 katlı bir MLP, sadece PyTorch primitiflerini kullanıyor.`torchvision.datasets`Hâlâ kendiliğimizden veriyi indiririz ve analiz ediyoruz.
+Sadece PyTorch 基础组件在MNIST上训练 3层 MLP──无需高级封装,无需`torchvision.datasets`, otomatik olarak indirmiş ve orijinal verileri çözdü.
 
-### Adım 1: Çöm Dosyalardan MNIST yükle
+### 步骤 1: from原始文件加载 MNIST(Adım 1: Çıkarın MNIST Raw Files)
 
-MNIST 4 gzip dosya olarak gönderir: eğitim görüntüleri (60.000 x 28 x 28), eğitim etiketleri, test görüntüleri (10.000 x 28 x 28), test etiketleri.
+MNIST 提供 4 个 gzip 文件:训练图像(60,000 x 28 x 28) ✓训练标签、测试图像(10,000 x 28 x 28) 和测试标签──我们下载它们并解析二进制格式──
 
 ```python
 import torch
@@ -332,9 +332,9 @@ def load_labels(filepath):
     return labels
 ```
 
-### İkinci Adım: Örnekleri tanımlayın
+### 步骤 2: define模型(Adım 2: Model tanımlayın)
 
-Üç katlı MLP: 784 -> 256 -> 128 -> 10. ReLU etkinleştirmeleri. Düzenlenmesi için bırak.
+3 层 MLP:784 -> 256 -> 128 -> 10, ReLU kullan 激活、随机失活正则化──为保持简单,不使用批归一化──
 
 ```python
 class MNISTModel(nn.Module):
@@ -354,13 +354,13 @@ class MNISTModel(nn.Module):
         return self.net(x)
 ```
 
-Çıktı katman 10 çiğ logit (her rakamda bir) üretir.`CrossEntropyLoss`Bunu içsel olarak ele alıyor.
+输出层产生 10 个原始 Logit,每个数字一个――不用软max,`CrossEntropyLoss`İçeride işlenir.
 
-Parametre sayısı: 784*256 + 256 + 256*128 + 128 + 128*10 + 10 = 235.146.
+参数:$784 \cdot 256 + 256 + 256 \cdot 128 + 128 + 128 \cdot 10 + 10 = 235{,}146$△Modern Standards çok küçük, GPT-2 küçük 124M 参数── bu model birkaç saniye üzerinde eğitim görebilir──
 
-### Üçüncü Adım: Eğitim Çubuğu
+### 步骤 3: training loop (Treyin döngüsü)
 
-Kanonik ileri-kayıp-geri adım örneği.
+標準の前向、損失、反向、更新模式──
 
 ```python
 def train_one_epoch(model, loader, criterion, optimizer, device):
@@ -399,9 +399,9 @@ def evaluate(model, loader, criterion, device):
     return total_loss / total, correct / total
 ```
 
-Not:`torch.no_grad()`Bu, otomatik derecelendirmeyi devre dışı bırakır, hafıza kullanımını azaltır ve sonuçları hızlandırır.
+Dikkatli değerlendirme zamanı `torch.no_grad()`                                                                                                                                                                                                                                                              
 
-### Dördüncü Adım: Her şeyi bir arada bağlayın
+### 步骤 4:连接所有部分(Adım 4: Her şeyi Birlikte Kablo)
 
 ```python
 def main():
@@ -451,25 +451,25 @@ def main():
     print(f"Final test accuracy: {test_acc:.4f}")
 ```
 
-10 dönemden sonra beklenen çıkış: ~97.8% test doğruluğu. CPU'da eğitim süresi: ~30 saniye. GPU'da: ~5 saniye. Aynı mimari olan mini çerçeve üzerinde: ~45 dakika.
+訓練 10 轮後の予想結果:测试准确率約97.8%──CPU 訓練約30 saniye,GPU 訓練約5 saniye,同架迷你框架約45 dakika──
 
-## Kullan
+## 实际应用(Use It)
 
-### Hızlı karşılaştırma: Mini Framework vs PyTorch
+### 快速对比:迷你框架与 PyTorch(Hızlı karşılaştırma: Mini Framework vs PyTorch)
 
-| Mini Framework (Lesson 10) | PyTorch |
+| 迷你框架（第 10 课） | PyTorch |
 |---------------------------|---------|
 | `model = Sequential(Linear(784, 256), ReLU(), ...)` | `model = nn.Sequential(nn.Linear(784, 256), nn.ReLU(), ...)` |
 | `pred = model.forward(x)` | `pred = model(x)` |
 | `optimizer.zero_grad()` | `optimizer.zero_grad()` |
-| `grad = criterion.backward()` then `model.backward(grad)` | `loss.backward()` |
+| `grad = criterion.backward()`，然后 `model.backward(grad)` | `loss.backward()` |
 | `optimizer.step()` | `optimizer.step()` |
-| No GPU | `model.to("cuda")` |
-| Manual backward for every module | Autograd handles everything |
+| 不支持 GPU | `model.to("cuda")` |
+| 每个模块手写反向传播 | 自动求导处理全部工作 |
 
-Ara yüzü neredeyse aynı, farkı kapının altındaki her şey.
+接口 neredeyse aynı, farkı iç içi gerçekleşmektedir.
 
-### Kaydetme ve yükleme modelleri
+### 保存与加载模型(Saving and Loading Models)
 
 ```python
 torch.save(model.state_dict(), "model.pt")
@@ -479,9 +479,9 @@ model.load_state_dict(torch.load("model.pt", weights_only=True))
 model.eval()
 ```
 
-Her zaman sakla .`state_dict()`Bu, bir sistemin bir parçası olarak, bir sistemin bir parçası olarak, bir sistemin bir parçası olarak, bir sistemin bir parçası olarak, bir sistemin bir parçası olarak, bir sistemin bir parçası olarak, bir sistemin bir parçası olarak, bir sistemin bir parçası olarak, bir sistemin bir parçası olarak, bir sistemin bir parçası olarak, bir sistemin bir parçası olarak, bir sistemin bir parçası olarak, bir sistemin bir parçası olarak, bir sistemin bir parçası olarak, bir sistemin bir parçası olarak, bir sistemin bir parçası olarak, bir sistemin bir parçası olarak, bir sistemin bir parçası olarak, bir sistemin bir parçası olarak, bir sistemin bir parçası olarak, bir sistemin bir diğerine, bir sistemin bir parçası olarak, bir sistemin bir diğerine, bir sistemin bir diğerine, bir diğerine, bir diğerinin, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine, diğerine de, diğerine, diğerine de, diğerine, diğerine de, diğerine, diğerine, diğerine, diğerine de, diğerine, diğerine de, diğerine de, diğerine, diğerine de, diğerine, diğerine, diğerine de
+始终保存 `state_dict()`(参数字典), model objektı değil, 保存模型 objektı, kod yeniden yapılandırılmasının ardından yüklenemez.
 
-### Öğrenme Tarifi Planlama
+### 学习率调度 (Öğrenme oranı)
 
 ```python
 scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
@@ -492,45 +492,45 @@ for epoch in range(10):
     scheduler.step()
 ```
 
-PyTorch 15+ programcı gönderir: StepLR, ExponentialLR, CosineAnnealingLR, OneCycleLR, ReduceLROnPlateau. Hepsi aynı optimizer arayüzüne bağlanır.
+PyTorch 提供 15 种以上调度器:StepLR、ExponentialLR、CosineAnnealingLR、OneCycleLR、ReduceLROnPlateau,全部连接相同优化器接口──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders iki eser üretir:
+Bu iki şeyle ilgili bir makale:
 
-- `outputs/prompt-pytorch-debugger.md`-- PyTorch eğitiminde yaygın hataların teşhis edilmesi için bir uyarı
-- `outputs/skill-pytorch-patterns.md`-- PyTorch eğitim modelleri için bir beceri referansı
+- `outputs/prompt-pytorch-debugger.md`Diagnosis常见 PyTorch 训练失败的提示词:
+- `outputs/skill-pytorch-patterns.md`:PyTorch 训练模式的技能参考
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Add batch normalization.**Ekle `nn.BatchNorm1d`Her doğrusal katmanın ardından (aktivasyondan önce). Test doğruluğu ve eğitim hızı ile sadece bırakma sürümünün karşılaştırın.
+1. **添加批归一化。**Her bir aşama sonra, aktive önce ekle.`nn.BatchNorm1d`❖ Test doğruluğu oranı ve eğitim hızı ile karşılaştırıldığında, sadece rastlantı sonucu kaybedilen sürümlerle kontrol edilmelidir.
 
-2. **Implement a learning rate finder.**Bir dönem boyunca, öğrenme oranının (1e-7'den 1.0) eksponansal olarak artması ile eğitim verin.
+2. **实现学习率查找器。**訓練一轮, aynı zamanda öğrenme oranı 1e-7 puan seviyesinden 1.0'a yükseltilmiş olacaktır.
 
-3. **Port to GPU with mixed precision.**Ekle`torch.amp.autocast`ve `GradScaler`A100'de, ~2x hızlanma bekleyin.
+3. **迁移到 GPU 并使用混合精度。**Eğitim döngüsü eklenir`torch.amp.autocast`和 `GradScaler`, ölçüm GPU üzerinde karışıklıklı kesinlik için bir miktarı var.
 
-4. **Build a custom Dataset.**Moda-MNIST'i (MNIST ile aynı biçimde ancak giyim eşyalarıyla) indir.`FashionMNISTDataset(Dataset)`sınıfı `__getitem__`ve `__len__`Aynı MLP'yi çalıştırıp doğruluğu karşılaştır. Fashion-MNIST daha zor -- %88 vs. %98 bekleyin.
+4. **构建自定义 Dataset。**Mod-MNIST, biçimi MNIST ile aynı, ama içeriği 服饰──实现包含 `__getitem__`和 `__len__``FashionMNISTDataset(Dataset)`类──训练同一个MLP并比较准确率──时尚-MNIST 更难,预期约88%,而MNIST 约98%──
 
-5. **Replace Adam with SGD + momentum.**Tren ile `SGD(params, lr=0.01, momentum=0.9)`-Könbürgenlik eğrilerini karşılaştırın.`CosineAnnealingLR`Bir programlama yapıp SGD'nin 10'a kadar Adam'ı yakaladığını gör.
+5. **将 Adam 替换为带动量 SGD。**Kullanım`SGD(params, lr=0.01, momentum=0.9)`訓練,比较收曲线,再添加 `CosineAnnealingLR`调度器,观察第 10 轮时 SGD 能否追上 Adam
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Tensor | "A multi-dimensional array" | A typed, device-aware array with automatic differentiation support baked into every operation |
-| Autograd | "Automatic backprop" | A tape-based system that records operations during forward pass, then replays them in reverse to compute exact gradients |
-| nn.Module | "A layer" | The base class for any differentiable computation block -- registers parameters, supports nesting, handles train/eval modes |
-| state_dict | "The model weights" | An OrderedDict mapping parameter names to tensors -- the portable, serializable representation of a trained model |
-| .backward() | "Compute gradients" | Traverse the computational graph in reverse, computing and accumulating gradients for every leaf tensor with requires_grad=True |
-| .to(device) | "Move to GPU" | Recursively transfer all parameters and buffers to the specified device (CPU, CUDA, MPS) |
-| DataLoader | "The data pipeline" | An iterator that batches, shuffles, and optionally parallelizes data loading from a Dataset |
-| Mixed precision | "Use float16" | Train with float16 forward/backward for speed while keeping float32 master weights for numerical stability |
-| Eager execution | "Run it now" | Operations execute immediately when called, not deferred to a later compilation step -- the core design choice that differentiates PyTorch from TF 1.x |
-| zero_grad | "Reset gradients" | Set all parameter gradients to zero before the next backward pass, since PyTorch accumulates gradients by default |
+| 张量（Tensor） | “多维数组” | 带类型、设备感知的数组，每项操作都内置自动微分支持 |
+| 自动求导（Autograd） | “自动反向传播” | 前向传播时记录操作，再逆向回放计算精确梯度的带式系统 |
+| 神经网络模块（nn.Module） | “一个层” | 任意可微计算块的基类，注册参数、支持嵌套、处理训练/评估模式 |
+| 状态字典（state_dict） | “模型权重” | 将参数名映射到张量的 OrderedDict，是训练后模型可移植、可序列化的表示 |
+| 反向传播（.backward()） | “计算梯度” | 逆向遍历计算图，为每个 requires_grad=True 的叶子张量计算并累积梯度 |
+| 设备迁移（.to(device)） | “移至 GPU” | 将全部参数和缓冲区递归传至指定设备（CPU、CUDA、MPS） |
+| 数据加载器（DataLoader） | “数据流水线” | 从 Dataset 分批、打乱并可选地并行加载数据的迭代器 |
+| 混合精度（Mixed Precision） | “使用 float16” | 前向/反向用 float16 提速，同时保留 float32 主权重以维持数值稳定 |
+| 即时执行（Eager Execution） | “现在就运行” | 操作调用时立即执行，不延迟到后续编译步骤，这是 PyTorch 区别于 TF 1.x 的核心设计 |
+| 梯度清零（zero_grad） | “重置梯度” | 下次反向传播前将全部参数梯度设为零，因为 PyTorch 默认累积梯度 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- Paszke et al., "PyTorch: Bir İmperatif Stylo, Yüksek Performanslı Derin Öğrenme Kütüphanesi" (2019) -- PyTorch'in tasarım anlaşmaları açıklayan orijinal makale
-- PyTorch Tutorial: "PyTorch'i Örneklerle Öğrenmek" (https://pytorch.org/tutorials/beginner/pytorch_with_examples.html) -- tenzorlardan nn.Module'ye resmi yol
-- PyTorch Performance Tuning Guide (https://pytorch.org/tutorials/recipes/recipes/tuning_guide.html) -- karışık hassasiyet, DataLoader çalışanları, sabit hafıza ve diğer üretim optimizasyonları
-- Horace He, "Deep Learning Go Brrrr" (Dünyöğrenmeyi Dönüştürmek)https://horace.io/brrr_intro.html) -- neden GPU eğitimi hızlı, PyTorch spesifik optimizasyon stratejileri ile
+- Paszke 等,PyTorch:命令式风格的高性能深度学习库(PyTorch: An Imperative Style, High-Performance Deep Learning Library)(2019):解释 PyTorch 设计权衡的原始论文
+- PyTorch öğretimi:通过示例学习 PyTorch(Örneğinle PyTorch Öğrenmek)(https://pytorch.org/tutorials/beginner/pytorch_with_examples.html): Zhang 量'dan nn.Module'ye kadar
+- PyTorch 性能调优指南(PyTorch Performance Tuning Guide)https://pytorch.org/tutorials/recipes/recipes/tuning_guide.html): Mixed accity、DataLoader  çalışma süreci、 sabit bellek ve diğer üretim optimize
+- Horace He,让深度学习飞快运行(Dep Learning'i yaparak çok güzel bir şey yaptım)(https://horace.io/brrr_intro.html): Açıklayın GPU  訓練为何快速,并提供 PyTorch 特定优化策略

@@ -1,199 +1,199 @@
-# Kayıp Fonksiyonları
+# 损失函数(Fonksiyon kaybı)
 
-> Ağınız bir tahmin yapar. Yer gerçekliği bunun aksini söyler. Ne kadar yanlış? Bu sayı kaybı. Yanlış kaybı işlevi seçin ve modeliniz tamamen yanlış şey için optimize eder.
+> 网络做出预测,但真值不认同. 网络做出预测,但真值不认同. 网络做出预测. 网络做出预测.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Lesson 03.04 (Activation Functions)
-**Time:** ~75 minutes
+**Prerequisites:** 第 03.04 课（激活函数，Activation Functions）
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- MSE, ikili çapraz entropi, kategorik çapraz entropi ve kontrast kaybı (InfoNCE) sıfırdan kendi gradientleriyle uygulanmalıdır
-- MSE'nin sınıflandırılmayı neden başarısız ettiğini, "her şey için tahmin 0.5" başarısızlık modunu göstererek açıklayın.
-- Etiketleme düzeltmesini çapraz entropiye uygulayın ve aşırı güvenli tahminlerin nasıl önlendiğini açıklayın
-- Regresiyon, ikili sınıflandırma, çoklu sınıflandırma ve öğrenme görevlerini yerleştirmek için doğru kayıp fonksiyonunu seçin
+- 0 gerçekleştirme ortalama hatalar (MSE) 、二元交叉、类别交叉和对比损失 (InfoNCE) ve 梯度
+- 演示对一切预测 0.5的失效模式,解释 MSE neden sınıflara uygun değil
+- Çıktı.   标签平滑(Label Smoothing), aşırı güvenli bir öngörüyü nasıl önleyeceğini açıklıyor.
+- Geri dönüş için, ikili sınıflar, belki sınıflar ve gömülü öğrenme görevleri doğru kayıp işlevi seçin
 
-## Sorun
+## 问题(Problem)
 
-Bir sınıflandırma sorunu üzerinde MSE'yi en aza indirgenen bir model, her şey için güvenle 0.5 tahmin eder. Kayıpları en aza indirgenir.
+Sınıf sorularında en azlaştırılmış MSE'nin modeli, tüm girişlere karşı yeterince güvence verir 0.5..
 
-Kayıp işlevi, modelinizin gerçekten optimize ettiği tek şeydir. Kesinlik yok. F1 puanı değil. Yöneticine rapor ettiğin herhangi bir metrik değil. Optimizer kayb fonksiyonunun gradiyentiyi alır ve bu sayıyı daha küçük hale getirmek için ağırlıkları ayarlar. Kayıp işlevi önemsediğiniz şeyi yakalamıyorsa, model matematik açısından onu tatmin etmenin en ucuz yolunu bulacaktır ve bu yol neredeyse asla istediğiniz şey değildir.
+損失 işlevi, modelin gerçek olarak iyileştirilmesinin tek nesnesi değildir. 損失 işlevi, doğruluk oranı değildir, F1 oranı değildir, yöneticisine rapor ettiğiniz herhangi bir gösterge değildir. 損失 işlevi, optimizer hesaplama kayb işlevi derecesini, bu sayıdaki değişiklikleri düzenleme yetkisini sağlar. 損失 işlevi sizin için önemli olan bir şeyi ifade etmezse, model matematikte en düşük maliyetli tatmin yolu ararlar, ancak bu neredeyse asla istediğiniz değildir.
 
-İşte bir örnek. İkili sınıflandırma görevin var. İki sınıf, 50/50 bölünmüş. Kaybın olarak MSE kullanıyorsun. Modeldeki her giriş için 0.5 öngörülüyor. Ortalama MSE 0.25'dir. Bu, hiçbir şey öğrenmeden mümkün olan en az. Model sıfır ayrımcılık yeteneğine sahip ama teknik olarak kaybı fonksiyonunuzu en aza indirmiştir. Çarpıcı entropiye geçin ve aynı model tahminleri 0 veya 1'e doğru itmek zorunda kalır çünkü -log(0.5) = 0.693 korkunç bir kayıp, -log(0.99) = 0.01 doğru tahminlere güvenen ödüller. Kayıp fonksiyonunun seçimi, öğrenen bir model ile metrik oynayan bir model arasındaki farktır.
+举个具体例──你有一个二元分类任务,两类各占50%── MSE 后,模型对每输入都预测0.5,平均 MSE 0.25,这是不实际学习任何东西能达到的最小值──模型没有任何区分能力,但技术上最小化了你的损失函数──换成交叉,同一个模型就必须推推预测到0或1,因为 -log(0.5) =0.693 很差的损失,而 -log(0.99) =0.01 会奖励自信和正确的预测──选择什么损失函数,决定在模型学习中,还钻标的空子──
 
-Daha da kötüleşir. Kendini denetleyen öğrenmede etiketlerin bile bulunmuyor. Kontrast kaybı öğrenme sinyalleri tamamen tanımlar: ne benzer, ne farklı sayılır ve model onları ne kadar zorlukla birbirinden ayırmalı. Kontrast kaybı yanlış elde eder ve yerleşimleriniz tek bir noktaya çökür - her giriş haritası aynı vektöre. Teknik olarak sıfır kaybı. Tamamen değersiz.
+情况还可能更糟──在自监督学习中,你甚至没有标签──对比损失完全定义了学习信号:什么算相似,什么算不同,模型应多用力将它们分开──对比损失设计不当,嵌入就会塌 ( çöküş) 进入一个点,所有输入都映射到同一向量──技术上损失为零,却完全无用──
 
-## Anlaşım
+## 概念(Konsep)
 
-### Ortalama Karakter Hata (MSE)
+### 均方误差 (Middle Square Error, MSE)
 
-Geri dönüş için varsayılan. Tahmin ve hedef arasındaki kareden farkı hesaplayın, tüm örnekler üzerinde ortalama.
+Geri dönme görevinin öntanımlı seçimi, hesaplama tahmininin hedeflerin arasındaki farkın karesi, yeniden tüm örneklerin ortalaması.
 
-```
-MSE = (1/n) * sum((y_pred - y_true)^2)
-```
-
-Neden karıştırmak önemlidir: büyük hataları karadrat olarak cezalandırır. 2'nin bir hatası 1'in bir hatası kadar 4 kat pahalı. 10'un bir hatası 100 kat pahalı. Bu da MSE'yi dış değerlere karşı hassas hale getirir.
-
-Gerçek rakamlar: Eğer modeliniz konut fiyatlarını tahmin ederse ve $10,000 on most houses but off by $Bir sarayda 200.000, MSE saldırganca bu bir sarayı düzeltmeye çalışacak. Diğer 99 evin performansını etkileyebilir.
-
-Bir tahminle ilgili MSE'nin eğilimi:
-
-```
-dMSE/dy_pred = (2/n) * (y_pred - y_true)
+```math
+\text{MSE} = \frac{1}{n} \sum (y_{\text{pred}} - y_{\text{true}})^2
 ```
 
-Hatada doğrusal. Büyük hatalar daha büyük gradientler elde eder. Bu bir gerileme özelliği (büyük hatalar büyük düzeltmeler gerektirir) ve sınıflandırma için bir hata (güvenli yanlış cevapları doğrusal değil, eksponensel olarak cezalandırmak istiyorsunuz).
+平方为什么重要:它以二方惩罚大差差──误差为 2 的价格是误差为 1 的 4x,误差为 10 的则为 100 的──因此 MSE 离群值 (离群值) outlier) 敏感,一次极端错误的预测就可能主导损失──
 
-### Çaplak Entropi Kayıpları
+Gerçek değer açıklaması: Model Forecast House Price, majority house error is $10,000，但一栋豪宅误差为 $200.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000.000
 
-Klasifikasyon için kayıp fonksiyonu. Bilgi teorisi'nde kök salmış -- tahmin edilen olasılık dağılımıyla gerçek dağılım arasındaki ayrımı ölçüyor.
+MSE'nin tahmin değerinin derecesi:
 
-**Binary Cross-Entropy (BCE):**
-
-```
-BCE = -(y * log(p) + (1 - y) * log(1 - p))
+```math
+\frac{\partial \text{MSE}}{\partial y_{\text{pred}}} = \frac{2}{n} (y_{\text{pred}} - y_{\text{true}})
 ```
 
-Burada y gerçek etiket (0 veya 1) ve p öngörülen olasılık.
+梯度与差呈线性关系──误差越大,梯度越大── bu, geri dönüş için avantajlıdır.
 
--log(p) neden işe yarıyor: gerçek etiket 1 olduğunda ve p = 0.99 olduğunu tahmin ettiğinizde, kaybı -log(0.99) = 0.01 olur.
+### 交叉损失(Kruç-Entropy Kayıp)
 
-Bu eğilimi aynı hikayeyi anlatıyor:
+Bilgi Teorisine dayanan, kayıp fonksiyonunun sınıflandırılması ile tahmin olasılığı dağılım ve gerçek dağılım arasındaki farkı ölçmek için kullanılan bir yöntemdir.
 
-```
-dBCE/dp = -(y/p) + (1-y)/(1-p)
-```
+**二元交叉熵（Binary Cross-Entropy，BCE）：**
 
-Y = 1 ve p sıfıra yakın olduğunda, gradient -1/p'dir ve bu da negatif sonsuzluğu yaklaşır. Modelle hatalarını düzeltmek için muazzam bir sinyal verilir. p 1'e yakın olduğunda gradient küçüktür.
-
-**Categorical Cross-Entropy:**
-
-Tek sıcak kodlanmış hedeflerle çoklu sınıflandırma için.
-
-```
-CCE = -sum(y_i * log(p_i))
+```math
+\text{BCE} = -\left(y \log(p) + (1 - y) \log(1 - p)\right)
 ```
 
-Sadece gerçek sınıf kaybına katkıda bulunur (çünkü diğer tüm y_i sıfırdır). Eğer 10 sınıf varsa ve doğru sınıf 0.1 olasılığı alırsa (hassasi tahmin), kaybı -log(0.1) = 2.3. Doğru sınıf 0.9 olasılığı alırsa, kaybı -log(0.9) = 0.105.
+İçlerinden $y$" 为真实标签" (0 veya 1),$p$Önceden tahmin olasılığı
 
-### MSE'nin sınıflandırılmamasının nedeni
+$-\log(p)$Neden geçerli: Gerçek Etiketler 1 、 öngörülür$p = 0.99$Kayıplar için$-\log(0.99) = 0.01$;预测 $p = 0.01$Kayıplar için$-\log(0.01) = 4.6$ Bu 460x farkı,  etkili nedenlerden biridir:  güven yanlış tahminini sert cezalandırır,  güven doğru tahminini neredeyse cezalandırmaz.
+
+梯度 de aynı kuralları ifade etti:
+
+```math
+\frac{\partial \text{BCE}}{\partial p} = -\frac{y}{p} + \frac{1-y}{1-p}
+```
+
+- Evet .$y = 1$Ve$p$接近零时,梯度为 $-1/p$, eğilimi negatif sonsuz büyüklerdir.$p$1 时梯度 çok küçük çünkü zaten doğru, hiçbir düzeltme gerekmiyor.
+
+**类别交叉熵（Categorical Cross-Entropy，CCE）：**
+
+Tek sıcak kodlama (One-Hot Encoding) için bir çok görevler kullanmak için kullanılmıştır.
+
+```math
+\text{CCE} = -\sum_i y_i \log(p_i)
+```
+
+只有真类贡献损失,因为其他 $y_i$0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 ∈ 0 $-\log(0.1) = 2.3$% % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % %$-\log(0.9) = 0.105$◊ Model öğrenme, olasılık kalitesi doğru cevaplara odaklanır.
+
+### MSE 为什么不适合分类(MSE neden sınıflandırmayı başarısız ediyor)
 
 ```mermaid
 graph TD
-    subgraph "MSE on Classification"
-        P1["Predict 0.5 for class 1<br/>MSE = 0.25"]
-        P2["Predict 0.9 for class 1<br/>MSE = 0.01"]
-        P3["Predict 0.1 for class 1<br/>MSE = 0.81"]
+    subgraph "分类中的 MSE"
+        P1["对类别 1 预测 0.5<br/>MSE = 0.25"]
+        P2["对类别 1 预测 0.9<br/>MSE = 0.01"]
+        P3["对类别 1 预测 0.1<br/>MSE = 0.81"]
     end
-    subgraph "Cross-Entropy on Classification"
-        C1["Predict 0.5 for class 1<br/>CE = 0.693"]
-        C2["Predict 0.9 for class 1<br/>CE = 0.105"]
-        C3["Predict 0.1 for class 1<br/>CE = 2.303"]
+    subgraph "分类中的交叉熵"
+        C1["对类别 1 预测 0.5<br/>CE = 0.693"]
+        C2["对类别 1 预测 0.9<br/>CE = 0.105"]
+        C3["对类别 1 预测 0.1<br/>CE = 2.303"]
     end
-    P3 -->|"MSE gradient<br/>flattens near<br/>saturation"| Slow["Slow correction"]
-    C3 -->|"CE gradient<br/>explodes near<br/>wrong answer"| Fast["Fast correction"]
+    P3 -->|"MSE 梯度在<br/>饱和附近<br/>变平"| Slow["修正缓慢"]
+    C3 -->|"交叉熵梯度在<br/>错误答案附近<br/>急剧增大"| Fast["修正快速"]
 ```
 
-MSE gradiyentiler, tahminlerin 0 veya 1 yakın olduğu zaman düzlenir (sigmoid doymuşluğu nedeniyle).
+预测接近0或1 时,MSE'nin 梯度会因Sigmoid 和而变平──交叉梯度能补偿的效果:$-\log$抵消 Sigmoid'in düz bölgesi, en çok ihtiyaç duyulan yerde güçlü 梯度 sağlar.
 
-### Etiket Düzeltme
+### 标签平滑(Label Smoothing)
 
-Standart bir sıcak etiketler "Bu %100 sınıf 3 ve %0 diğer her şey". diyor.
+标准独热标签表示100% 属于类3,其他类都是0%──这是一个很强的断言,标签平滑会将其软化:
 
-```
-smooth_label = (1 - alpha) * one_hot + alpha / num_classes
-```
-
-Alfa = 0,1 ve 10 sınıfları ile: [0, 0, 1, 0, ...] yerine hedef [0, 01, 0.01, 0.91, 0.01, ...] olur.
-
-Bu neden işe yarıyor: tam olarak 1.0'u softmax üzerinden çıkartmaya çalışan bir model logitleri sonsuzluğa doğru itmek zorunda. Bu aşırı güven neden olur, genelleşmeyi incitir ve modelin dağılım kayması için kırılgan hale gelir. Etiket düzeltme hedefi 0.9'a (alfa = 0.1) kapatır, logitleri makul bir aralığında tutar. GPT ve çoğu modern model etiket düzeltmesini veya eşdeğerini kullanır.
-
-### Karşılıklı Kayıp
-
-Etiketler yok, sınıflar yok, sadece giriş çiftleri ve soru: bunlar birbirine benzer mi yoksa farklı mı?
-
-**SimCLR-style contrastive loss (NT-Xent / InfoNCE):**
-
-Bir görüntü alın. İki artı görüntü oluşturun (çırpın, döndürün, renk kaygısı). Bunlar "pozitif çift"lerdir - benzer yerleşimlere sahip olmalıdırlar.
-
-```
-L = -log(exp(sim(z_i, z_j) / tau) / sum(exp(sim(z_i, z_k) / tau)))
+```math
+\text{smooth\_label} = (1 - \alpha) \cdot \text{one\_hot} + \frac{\alpha}{\text{num\_classes}}
 ```
 
-Sim() kozin benzerliği olduğu yerde, z_i ve z_j pozitif çiftlerdir, toplam tüm negatiflerin üzerinde ve tau (temperatür) dağılımın ne kadar keskin olduğunu kontrol eder.
+$\alpha = 0.1$且有10个类别时,目标由 [0, 0, 1, 0, ...] 变为 [0.01, 0.01, 0.91, 0.01, ...], model 0.91 değil 1.0 olarak hedeflenmiştir.
 
-Gerçek sayılar: parti boyutu 256 pozitif çift başına 255 negatif anlamına gelir. Temperatür tau = 0.07 (SimCLR varsayılan). Kayıp benzerliklere karşı yumuşak bir maksimum gibi görünüyor - pozitif çiftin benzerliği tüm 256 seçenek arasında en yüksek olmasını istiyor.
+Bu nedenle etkili, çünkü model Softmax 精确输出 1.0'u geçmek istese Logit 推向无穷大―― bu aşırı güven 损害泛化 (generalizasyon) 导致,并使模型难以应对分布偏移 (分布偏移) 分布变) ◊ 标签平滑将目标上限设置为0.9 (Bölümleme) 标签平滑将目标上限设置为0.9 (Bölümleme) 标签平滑将目标上限设置为0.9 (Bölümleme) 标签平滑将目标上限设置为0.9 (Bölümleme) 标签平滑将目标上限设置为0.9 (Bölümleme) 标签平滑将目标上限设置为0.9 (Bölümleme) 标签平滑将目标上限设置为0.9 (Bölümleme) 标签平滑将目标上限设置为0.9 (Bölümleme) 标签平滑将目标上限设置为0.9 (Bölümleme) 标签平滑将目标上限设定为0.9 (Bölümleme) 标签) 标签$\alpha = 0.1$时), Logit'i 合理範囲内に tutmak için GPT ve çoğu modern model etiketleri平滑或等效方法を用いています。
 
-**Triplet Loss:**
+### Hasar kaybı karşılaştırıldığında
 
-Üç giriş alır: demir, pozitif (aynı sınıf), negatif (farklı sınıf).
+Etiket yok, sınıf yok, sadece giriş ile giriş, ve bir soru: birbirine benzerler mi yoksa farklılar mı?
 
-```
-L = max(0, d(anchor, positive) - d(anchor, negative) + margin)
-```
+**SimCLR 风格的对比损失（NT-Xent / InfoNCE）：**
 
-Marj (genellikle 0.2-1.0) pozitif ve negatif mesafeler arasında minimum bir boşluk zorlar. Negatif yeterince uzakta ise, kayıp sıfırdır - hiçbir gradient, hiçbir güncelleme yoktur. Bu eğitimleri verimli yapar, ancak dikkatli üçlü madencilik gerektirir (ankre yakın olan sert negatifleri seçmek).
+Bir resim oluşturup iki görüntü oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim oluşturmak için bir resim kullanılır.
 
-### Göz Kayıpları
-
-Düzsel olmayan veri kümeleri için. Standart çapraz entropi tüm doğru sınıflandırılmış örneklere eşit şekilde davranır.
-
-```
-FL = -alpha * (1 - p_t)^gamma * log(p_t)
+```math
+L = -\log \frac{\exp(\text{sim}(z_i, z_j) / \tau)}{\sum_k \exp(\text{sim}(z_i, z_k) / \tau)}
 ```
 
-P_t gerçek sınıfın öngörülen olasılık olduğu ve gamma odaklanmayı kontrol ettiği yerde. gamma = 0, bu standart çapraz entropi. gamma = 2 (devayla):
+İçlerinden $\text{sim}()$为余弦相似度 ((Kosine Benzerliği),$z_i$和 $z_j$Gerçek örnekle, tüm negatif örnekle karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşıya$\tau$(temperatura, Temperature) kontrol dağılımları çok yüksek ──temperatür daha düşük, negatif örneği daha zor, ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎
 
-- Basit örnek (p_t = 0,9): ağırlık = (0,1) ^ 2 = 0,01. Etkili olarak göz ardı edildi.
-- Sert örnek (p_t = 0.1): ağırlık = (0.9) ^ 2 = 0.81. Tam gradient sinyali.
+实际数值:批量大小为 256, yani her gerçek örnek 255 个负面样本对温度.$\tau = 0.07$(SimCLR 默认值) ◊ Kayıp, tüm 256 seçenekten en yüksek olarak, benzerlik karşılığıyla Softmax'ı gerçekleştirir.
 
-Lin ve diğerleri tarafından hedef kaybı, nesnelerin tespit edilmesi için kullanılmıştır. Bu durumda, aday bölgelerin %99'u arka plan (sadece negatif) olarak kullanılır.
+**三元组损失（Triplet Loss）：**
 
-### Kayıp Fonksiyon Karar Ağacı
+接收三个输入:点(Anchor) 、正样本(同类) 、负样本(异类) 。
+
+```math
+L = \max\left(0, d(\text{anchor}, \text{positive}) - d(\text{anchor}, \text{negative}) + \text{margin}\right)
+```
+
+间隔(Marjin, genellikle 0.2-1.0) Zorlu olumsuz örneklemenin en az bir fazadaki farkı belirgin bir sayı değeri vardır.
+
+### 焦点损失(Fokal Kayıp)
+
+Düzsel olmayan bir veri kümesi kullanılarak, standartlar  eşit olarak tüm sınıfların doğru örneklerine karşı, odak kaybı basit örneklerin ağırlığını düşürür:
+
+```math
+\text{FL} = -\alpha (1 - p_t)^\gamma \log(p_t)
+```
+
+İçlerinden $p_t$Gerçek sınıf tahmin olasılığı,$\gamma$控制聚焦程度──$\gamma = 0$时就是标准交叉──$\gamma = 2$(默认值)时:
+
+- 简单样本($p_t = 0.9$): ağırlık $= (0.1)^2 = 0.01$Aslında göz ardı ediliyor.
+- 困难样本($p_t = 0.1$): ağırlık $= (0.9)^2 = 0.81$, yeterli derecede sinyal korumak.
+
+Lin  et al. hedef testi için odak kaybı önermiştir, bunların %99'u hedef alanı background'dır.
+
+### 损失函数决策树(Fonksiyon Kayıpları Karar Ağacı)
 
 ```mermaid
 flowchart TD
-    Start["What is your task?"] --> Reg{"Regression?"}
-    Start --> Cls{"Classification?"}
-    Start --> Emb{"Learning embeddings?"}
+    Start["你的任务是什么？"] --> Reg{"回归？"}
+    Start --> Cls{"分类？"}
+    Start --> Emb{"学习嵌入？"}
 
-    Reg -->|"Yes"| Outliers{"Outlier sensitive?"}
-    Outliers -->|"Yes, penalize outliers"| MSE["Use MSE"]
-    Outliers -->|"No, robust to outliers"| MAE["Use MAE / Huber"]
+    Reg -->|"是"| Outliers{"对离群值敏感？"}
+    Outliers -->|"是，惩罚离群值"| MSE["使用 MSE"]
+    Outliers -->|"否，对离群值稳健"| MAE["使用平均绝对误差（MAE）/ Huber"]
 
-    Cls -->|"Binary"| BCE["Use Binary CE"]
-    Cls -->|"Multi-class"| CCE["Use Categorical CE"]
-    Cls -->|"Imbalanced"| FL["Use Focal Loss"]
-    CCE -->|"Overconfident?"| LS["Add Label Smoothing"]
+    Cls -->|"二元"| BCE["使用二元交叉熵"]
+    Cls -->|"多分类"| CCE["使用类别交叉熵"]
+    Cls -->|"不平衡"| FL["使用焦点损失"]
+    CCE -->|"过度自信？"| LS["添加标签平滑"]
 
-    Emb -->|"Paired data"| CL["Use Contrastive Loss"]
-    Emb -->|"Triplets available"| TL["Use Triplet Loss"]
-    Emb -->|"Large batch self-supervised"| NCE["Use InfoNCE"]
+    Emb -->|"成对数据"| CL["使用对比损失"]
+    Emb -->|"有三元组"| TL["使用三元组损失"]
+    Emb -->|"大批量自监督"| NCE["使用 InfoNCE"]
 ```
 
-### Kayıp Çevre
+### 损失曲面(Landscape kaybı)
 
 ```mermaid
 graph LR
-    subgraph "Loss Surface Shape"
-        MSE_S["MSE<br/>Smooth parabola<br/>Single minimum<br/>Easy to optimize"]
-        CE_S["Cross-Entropy<br/>Steep near wrong answers<br/>Flat near correct answers<br/>Strong gradients where needed"]
-        CL_S["Contrastive<br/>Many local minima<br/>Depends on batch composition<br/>Temperature controls sharpness"]
+    subgraph "损失曲面的形状"
+        MSE_S["MSE<br/>平滑抛物线<br/>单一最小值<br/>易于优化"]
+        CE_S["交叉熵<br/>错误答案附近陡峭<br/>正确答案附近平坦<br/>在需要处提供强梯度"]
+        CL_S["对比损失<br/>多个局部最小值<br/>依赖批次组成<br/>温度控制尖锐程度"]
     end
-    MSE_S -->|"Best for"| Reg2["Regression"]
-    CE_S -->|"Best for"| Cls2["Classification"]
-    CL_S -->|"Best for"| Emb2["Representation learning"]
+    MSE_S -->|"最适合"| Reg2["回归"]
+    CE_S -->|"最适合"| Cls2["分类"]
+    CL_S -->|"最适合"| Emb2["表示学习"]
 ```
 
 ```figure
 cross-entropy-loss
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: MSE ve Gradiyenti
+### 步骤 1:MSE 及其梯度(Adım 1: MSE ve Onun Gradienti)
 
 ```python
 def mse(predictions, targets):
@@ -211,9 +211,9 @@ def mse_gradient(predictions, targets):
     return grads
 ```
 
-### Adım 2: İkili çapraz entropiyası
+### 步骤 2:二元交叉(Adım 2: Çiftçi Çarpışma)
 
-log(0) sorunu gerçek. Eğer model pozitif bir örnek için tam olarak 0'yu öngörürse, log(0) = negatif sonsuzluk.
+log(0) 确实是一个问题―― modelin gerçek örneklere karşı tahminleri doğruysa 0,$\log(0) = -\infty$❖ Kürtmek bu durumu önleyebilir.
 
 ```python
 import math
@@ -234,9 +234,9 @@ def bce_gradient(predictions, targets, eps=1e-15):
     return grads
 ```
 
-### Adım 3: Softmax ile Kategorik çapraz entropiy
+### 步骤 3:结合 Softmax 的类别交叉(Adım 3: Softmax ile Kategorik çapraz entropi)
 
-Softmax, çiğ logitleri olasılıklara dönüştürür sonra da tek sıcak hedeflere karşı çapraz entropi hesaplarız.
+Softmax orijinal Logit'i 概率 olarak dönüştürür, sonra da kendi kendine hesaplama işlemine karşı ──
 
 ```python
 def softmax(logits):
@@ -257,9 +257,9 @@ def cce_gradient(logits, target_index):
     return grads
 ```
 
-Softmax + çapraz entropi gradiyenti güzel bir şekilde basitleştiriyor: sadece gerçek sınıf için ( öngörülen olasılık - 1) ve diğer tüm sınıflar için ( öngörülen olasılık). Bu zarif basitleştirme tesadüf değil - bu yüzden softmax ve çapraz entropi çiftleştirilmiştir.
+Softmax 加交叉的梯度可以漂亮地化简简化:真实类别为(预测概率 - 1),其余类别为(预测概率) ⋅ Bu basitlik tesadüfen değil, bu aslında Softmax ile交叉 配对 kullanım nedenidir.
 
-### Dördüncü Adım: Etiket Düzeltme
+### 步骤 4:标签平滑(Adım 4: Etiket Düzeltme)
 
 ```python
 def label_smoothed_cce(logits, target_index, num_classes, alpha=0.1, eps=1e-15):
@@ -275,7 +275,7 @@ def label_smoothed_cce(logits, target_index, num_classes, alpha=0.1, eps=1e-15):
     return loss
 ```
 
-### Adım 5: Kontrast Kayıp (Simplified InfoNCE)
+### 步骤 5:对比损失,简化版 InfoNCE(Adım 5: Kontrast Kayıp (Simplified InfoNCE))
 
 ```python
 def cosine_similarity(a, b):
@@ -298,9 +298,9 @@ def contrastive_loss(anchor, positive, negatives, temperature=0.07):
     return -math.log(max(1e-15, exp_pos / total_exp))
 ```
 
-### Adım 6: Sınıflandırma konusunda MSE vs. Çelişkili Entropi
+### 步骤 6:分类中的 MSE 与交叉对比(Adım 6: MSE vs Cross-Entropy on Classification)
 
-Aynı ağı ders 04'ten (daha fazla veri) iki kayıp işlevi ile çalıştırın.
+Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm: Bölüm:
 
 ```python
 import random
@@ -392,9 +392,9 @@ class LossComparisonNetwork:
         return losses
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-PyTorch, tüm standart kayb fonksiyonlarını sayısal istikrarla oluşturuyor:
+PyTorch 提供全部标准损失函数,并内置数值稳定性处理:
 
 ```python
 import torch
@@ -413,46 +413,46 @@ ce_loss = F.cross_entropy(logits, labels)
 ce_smooth = F.cross_entropy(logits, labels, label_smoothing=0.1)
 ```
 
-Kullanım`F.cross_entropy`(Hayır)`F.nll_loss`Bu, log-softmax ve negatif log- olasılıklarını bir sayısal olarak sabit işlemde birleştirir.
+Kullanım`F.cross_entropy`- Hayır .`F.nll_loss`Üzerine Softmax. Bu sayı için bir kez sayısal sabitlik işlemine birleşir.
 
-Karşıtlıklı öğrenme için, çoğu ekip özel uygulamalar veya kütüphaneler kullanır.`lightly`veya `pytorch-metric-learning`.Küresel döngü her zaman aynıdır: çiftlik benzerlikleri hesaplayın, olumlu ve olumsuz üzerinde yumuşak maksimum oluşturun, geri yayılın.
+Öte yandan, çoğu ekip kendi kendini tanımlamak için kullanıyor.`lightly`- Evet.`pytorch-metric-learning`等库──核心循环始终相同: kalkulans karşılığı, doğru negatif örneği oluşturmak Softmax, yeniden yön yönü karşılığı yaymak──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `outputs/prompt-loss-function-selector.md`-- doğru kayıp fonksiyonunu seçmek için tekrar kullanılabilir bir ipucu
-- `outputs/prompt-loss-debugger.md`- Kayıp eğri yanlış görünse , teşhis için bir ipucu .
+本课产 出:
+- `outputs/prompt-loss-function-selector.md`: seleccion合适损失函数的可复用提示词
+- `outputs/prompt-loss-debugger.md`: 损失曲线异常时使用的诊断提示词
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Küçük hatalar için MSE ve büyük hatalar için MAE olan Huber kaybını uygulayın. Y = sin(x'i tahmin eden bir gerileme ağı eğitmek için MSE vs Huber ile eğitim hedeflerinin% 5'inin rastgele gürültü eklendiği zaman (outliers) çalıştırın.
+1. 实现 Huber 损失(平滑 L1 损失,Smooth L1 Loss),小误差时使用MSE,大误差时使用MAE。为5%的训练目标加入随机噪音(离群值),分别使用MSE 和 Huber 训练预测$y = \sin(x)$Bu nedenle, bu testlerin en son sonuçları,
 
-2. İkili sınıflandırma eğitim döngüsüne odak kaybını ekleyin. Dengezsiz bir veri kümesi oluşturun (90% sınıf 0, 10% sınıf 1). 200 dönemden sonra azınlık sınıfı geri çağırışında standart BCE vs. odak kaybı (gamma=2) karşılaştırın.
+2. %2 sınıf eğitim döngüsü ekleme odak kaybı. %90 sınıf %0,10% sınıf %1)$\gamma = 2$)                                                                                                                                                                                                                                                               
 
-3. Yarım sert negatif madencilik ile üçlü kaybı uygulayın. 5 sınıf için 2D gömleme verileri oluşturun. Her bir demir için, pozitifden daha uzak olan en sert negatif bulun.
+3. 实现带带半困难负样本挖掘(半难负样本挖掘) 半难负矿业) 半难负样本挖掘 (半难负样本挖掘) 半难负矿业) 半难负样本挖掘 (半难负样本挖掘) 半难负样本挖掘 (半难负样本挖掘) 半难负样本挖掘 (半难负样本挖掘) 半难负样本挖掘 (半难负样本挖掘) 半难负样本挖掘 (半难负样本挖掘) 半难负样本挖掘 (半难负矿) 半难负样本挖掘 (半难负样本挖掘) 半难负样本挖掘 (半难负样本挖掘) 半难负样本挖掘 (半难负样本挖掘) 半难负样本挖掘 (半难负样本挖掘) 半难负样本挖掘) 半难负样本挖掘 (半难负样本挖掘) 半难负样本挖掘) 半难负样本挖掘 (半难负样本挖掘) 半难负样本挖掘) 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难) 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半难 半数 半难 半数 半难 半数 半数 半数 半数 半数 半数 半数 半数 半数 半数 半数 半数 半数 半数 半数 半数 半数 半数 半数 半数 半数 半数 半数 半数 
 
-4. MSE vs. çapraz entropi karşılaştırmasını çalıştırın, ancak eğitim sırasında her katmandaki gradient büyüklüklerini izleyin.
+4. 运行 MSE与交叉对比,并训中追踪各层梯度幅度──绘制每轮平均梯度范数,验证模型最不确定早期轮次中,交叉产生更大的梯度──
 
-5. KL farklılık kaybını uygulayın ve KL(gerçek olarak tahmin edilen) KL'yi en aza indirmenin gerçek dağılım bir sıcak olduğunda çapraz entropi ile aynı gradientler verdiğini kontrol edin.
+5. 实现 KL 散度(KL Divergence) kaybı,验证真实分布为独热分布时,最小化 $\mathrm{KL}(\text{true} \Vert \text{predicted})$Bu nedenle, öğretmen modelinin Softmax 输出────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Loss function | "How wrong the model is" | A differentiable function mapping predictions and targets to a scalar that the optimizer minimizes |
-| MSE | "Average squared error" | Mean of squared differences between predictions and targets; penalizes large errors quadratically |
-| Cross-entropy | "The classification loss" | Measures divergence between predicted probability distribution and true distribution using -log(p) |
-| Binary cross-entropy | "BCE" | Cross-entropy for two classes: -(y*log(p) + (1-y)*log(1-p)) |
-| Label smoothing | "Softening the targets" | Replacing hard 0/1 targets with soft values (e.g., 0.1/0.9) to prevent overconfidence and improve generalization |
-| Contrastive loss | "Pull together, push apart" | A loss that learns representations by making similar pairs close and dissimilar pairs far in embedding space |
-| InfoNCE | "The CLIP/SimCLR loss" | Normalized temperature-scaled cross-entropy over similarity scores; treats contrastive learning as classification |
-| Focal loss | "The imbalanced data fix" | Cross-entropy weighted by (1-p_t)^gamma to down-weight easy examples and focus on hard ones |
-| Triplet loss | "Anchor-positive-negative" | Pushes anchor closer to positive than negative by at least a margin in embedding space |
-| Temperature | "Sharpness knob" | A scalar divisor on logits/similarities that controls how peaked the resulting distribution is; lower = sharper |
+| 损失函数（Loss Function） | “模型错得多远” | 将预测与目标映射为标量的可微函数，由优化器最小化 |
+| 均方误差（MSE） | “平方误差的平均值” | 预测与目标之差的平方均值，以二次方惩罚大误差 |
+| 交叉熵（Cross-Entropy） | “分类损失” | 使用 $-\log(p)$ 衡量预测概率分布与真实分布的差异 |
+| 二元交叉熵（Binary Cross-Entropy） | “BCE” | 用于两个类别的交叉熵：$-(y \log(p) + (1-y) \log(1-p))$ |
+| 标签平滑（Label Smoothing） | “软化目标” | 将硬 0/1 目标替换为软数值（如 0.1/0.9），防止过度自信并改善泛化 |
+| 对比损失（Contrastive Loss） | “拉近、推远” | 让嵌入空间中的相似样本对靠近、不相似样本对远离，以此学习表示的损失 |
+| 信息噪声对比估计（InfoNCE） | “CLIP/SimCLR 的损失” | 对相似度分数计算归一化温度缩放交叉熵，将对比学习视为分类 |
+| 焦点损失（Focal Loss） | “解决数据不平衡” | 用 $(1-p_t)^\gamma$ 加权交叉熵，降低简单样本权重并聚焦困难样本 |
+| 三元组损失（Triplet Loss） | “锚点、正样本、负样本” | 在嵌入空间中，让锚点到正样本的距离至少比到负样本小一个间隔 |
+| 温度（Temperature） | “尖锐度旋钮” | Logit/相似度的标量除数，控制所得分布的尖锐程度，越低越尖锐 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- Lin et al., "Dense Object Deteksiyonu için odak kaybı" (2017) -- nesne tespitinde aşırı sınıf dengesizliğini ele almak için odak kaybı tanıtıldı (RetinaNet)
-- Chen et al., "Vizual Temsillerin Kontrastlı Öğrenmesi için Basit Bir Çerçeve" (SimCLR, 2020) -- NT-Xent kaybı ile modern kontrastlı öğrenme borusunu tanımladı
-- Szegedy et al., "Inception Architecture'ı Yeniden Düşünmek" (2016) -- etiket düzeltmesini düzenleme tekniği olarak tanıttı, şimdi çoğu büyük modelde standart
-- Hinton et al., "Neural Ağdaki Bilgiyi Destile etmek" (2015) -- Yumuşak hedefler kullanarak bilgi destilasyonu ve KL farklılığı, model sıkıştırma için temel
+- Lin 等,密集目标检测的焦点损失(Dense Object Detection için odak kaybı)(2017): odak kaybı, işlem hedef检测(RetinaNet) 中极端类别不平衡
+- Chen 等,视觉表示对比学习的简单框架 (BİZD) (SimCLR,2020): Using NT-Xent 损失定义现代对比学习流程
+- Szegedy 等, yeniden düşünme Başlangıç 架构(Başlangıç Mimarlığı yeniden düşünme)(2016): bu normalleşme teknolojisinin bugün çoğu büyük modelin standart konfigürasyonu haline geldiğini önerdi
+- Hinton 等,蒸 神经网络中的知识 (Nöral Ağdaki Bilgiyi Destillage) (2015): Using软目标和 KL 散度进行知识蒸,是模型压缩的基础

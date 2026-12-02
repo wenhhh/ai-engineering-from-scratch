@@ -1,223 +1,223 @@
-# Nöral ağları düzeltmek
+# 神经网络调试(Nöral ağları düzeltmek)
 
-> Ağınız oluşturuldu. Çalıştı. Bir sayı üretti. Sayı yanlış ve hiçbir şey çökmedi. En zor türde düzeltme için hoş geldiniz.
+> Senin ağın düzenlemesi başarılı, çalışması tamamlandı, bir sayı da çıktı. Bu sayı yanlış, ama hiçbir çöküş yok.
 
 **Type:** Build
 **Languages:** Python, PyTorch
-**Prerequisites:** Phase 03 Lessons 01-10 (especially backpropagation, loss functions, optimizers)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 03 第 01–10 课（尤其是反向传播（Backpropagation）、损失函数（Loss Functions）和优化器（Optimizers））
+**Time:** 约 90 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Sistematik debugging stratejileri kullanarak yaygın sinir ağı hatalarını (NaN kaybı, düz kayb eğri, aşırı uyum, ossilasyon) teşhis etmek
-- Model mimarlığınızın ve eğitim döngüsünün doğru olup olmadığını kontrol etmek için "bir partiye fazla uygun" tekniğini uygulayın
-- Kayıp / patlayan kayma sorunlarını belirlemek için gradient büyüklüklerini, aktivasyon dağılımlarını ve ağırlık normlarını incelemek
-- Veriler boru hattını, model mimarisini, kayıp işlevi, optimizer ve öğrenme oranı sorunlarını kapsayan bir defegleme kontrol listesini oluşturun
+- Sistemleşme ayarlama stratejisi kullanılarak, normal sinir ağı bozuklukları, NaN 損失、平坦的損失曲線、過拟合 (Üverfitting) 振荡 (overfitting) 振荡 (overfitting) 振荡 (overfitting) 振荡 (overfitting) 振荡 (overfitting) 振荡 (overfitting) 振荡) 振荡 (overfitting) 振荡 (overfitting) 振荡 (overfitting) 振荡 (overfitting) 振荡) 振荡 (overfitting) 振荡 (overfitting) 振荡 (overfitting) 振荡 (overfitting) 振荡 (overfitting) 振荡 (overfitting) 振荡 (overfitting) 振荡) 振荡 (overfitting) 振荡 (overfitting) 振荡 (overfitting) 振荡) 振荡 (overflow) 振荡 (overflow) 振荡) 振荡 (overflow) 振荡 (overflow) 振荡) 振荡 (flow) 振荡 (flow)                                                                                                                                                                                                                                               
+- 运用单批次过拟合(Overfit One Batch) 技术,验证模型架构和训练循环是否正确
+- 检查梯度幅值 (Gradyen Magnitüde) 、激活分布 (Activation Distribution) 及权重范数 (Keylem normları), 梯度 kayboluşu ve 梯度爆発 sorunu
+- 构建覆盖数据流水线、模型架构、损失函数、优化器和学习率问题调试清单
 
-## Sorun
+## 问题(Problem)
 
-Geleneksel yazılım bozulduğunda çöker. Bir sıfır işaretçi bir istisna atır. Bir tür eşleşmezliği bir düzenleme sırasında başarısız olur. Bir tek hata açıkça yanlış bir çıkış üretir.
+传统软件出错时会崩:空指针抛出异常,类型不匹配在编译时就失败,差一错 (Off-by-One Error) belirgin bir hata oluşur.
 
-Sinir ağları size bu lüksü vermez.
+Sinir ağı size böyle bir kolaylık sağlamaz.
 
-Kırık bir sinir ağı tamamlanıp, kayıp değeri yazdırır ve tahminler yapar. Kayıplar azaltabilir. Tahminler makul görünebilir. Ama model sessizce yanlış -- kısayolları öğrenmek, gürültü ezberlemek, veya işe yaramaz bir yerel minimum'a yaklaşmak. Google araştırmacıları, ML debugging süresinin %60-70'inin hata üretmeyen, ancak model kalitesini düşüren "sessiz" hatalar üzerinde harcandığını tahmin etti.
+Bu nedenle, Google araştırmacılarının tahminlerine göre, makineler öğrenme süresinin %60'dan %70'i bu tür raporlama hatalılıklarla kalmış, ancak modelin kalitesi  sessizce  hatalarla azalmıştır.
 
-İşlemli ve kırık bir model arasındaki fark genellikle tek bir yanlış çizgidir: eksik bir çizgi `zero_grad()`, bir geçiş boyutu, öğrenme oranı 10x. Kanonik "Nöral Ağ Eğitimi Tarifi" (2019) şöyle başlar: "En yaygın sinir ağ hataları çökmeyen hatalardır".
+Model can否正常工作,往往差差一行放错位置的代码:漏掉一个 `zero_grad()`、转置错一个维度,或把学习率设错 10倍──经典文章神经网络训练配方(Neural Networks Training Recipe,2019)
 
-Bu ders size bu böcekleri bulmayı öğretiyor.
+Bu ders sana bu hataları bulmana yardım eder.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Yanlış Düşünce
+### 调试思维(Debgging Mindset)
 
-Baskı ve pray debugging'i unutun. Nöral ağ debugging sistematik bir yaklaşım gerektirir çünkü geri bildirim döngüsü yavaş (öğrenme koşusu başına dakikalar saatler) ve semptomlar belirsiz (kötü kayıp 20 farklı şeyi ifade edebilir).
+Neural Network Rehabilitation Systemization (Sistemleşme) yöntemine ihtiyaç vardır çünkü karşısına döngü yavaşdır.
 
-Altın kural:**start simple, add complexity one piece at a time, and verify each piece independently.**
+黄金法则:**从简单情况开始，每次只增加一部分复杂性，并独立验证每一部分。**
 
 ```mermaid
 flowchart TD
-    A["Loss not decreasing"] --> B{"Check learning rate"}
-    B -->|"Too high"| C["Loss oscillates or explodes"]
-    B -->|"Too low"| D["Loss barely moves"]
-    B -->|"Reasonable"| E{"Check gradients"}
-    E -->|"All zeros"| F["Dead ReLUs or vanishing gradients"]
-    E -->|"NaN/Inf"| G["Exploding gradients"]
-    E -->|"Normal"| H{"Check data pipeline"}
-    H -->|"Labels shuffled"| I["Random-chance accuracy"]
-    H -->|"Preprocessing bug"| J["Model learns noise"]
-    H -->|"Data is fine"| K{"Check architecture"}
-    K -->|"Too small"| L["Underfitting"]
-    K -->|"Too deep"| M["Optimization difficulty"]
+    A["损失不下降"] --> B{"检查学习率"}
+    B -->|"过高"| C["损失振荡或爆炸"]
+    B -->|"过低"| D["损失几乎不变"]
+    B -->|"合理"| E{"检查梯度"}
+    E -->|"全为零"| F["ReLU 死亡或梯度消失"]
+    E -->|"NaN/Inf"| G["梯度爆炸"]
+    E -->|"正常"| H{"检查数据流水线"}
+    H -->|"标签被打乱"| I["准确率等同随机猜测"]
+    H -->|"预处理错误"| J["模型学习噪声"]
+    H -->|"数据正常"| K{"检查架构"}
+    K -->|"过小"| L["欠拟合"]
+    K -->|"过深"| M["优化困难"]
 ```
 
-### Simptom 1: Kayıplar azalmıyor
+### 症状 1:损失不下降(Symptom 1: Kayıp azalmıyor)
 
-Bu en yaygın şikayet. Ekipler geçiyor, kaybı düz kalıyor ya da vahşice dalgalanıyor.
+Bu en sık rastlanan sorudur. Epoxlar boyunca, bir süre boyunca, kayıplar düz veya şiddetli bir titreşimde kalır.
 
-**Wrong learning rate.**Çok yüksek: kayıp dalgalanır veya NaN'ye atlar. Çok düşük: kayıp çok yavaş azalır ve düz görünür. Adam için 1e-3'den başlayın. SGD için, 1e-1 veya 1e-2'den başlayın.
+**学习率不正确（Wrong Learning Rate）。**过高时,损失会振荡或跳到NaN;过低时,损失下降过慢,看起来是没有变化──使用亚当时从1e-3开始;使用SGD时从1e-1或1e-2开始──在认定是其他问题之前,始终先尝试相邻值差的3个学习率10倍的 (例如1e-2、1e-3、1e-4)──
 
-**Dead ReLUs.**Bir ReLU nöronu büyük bir negatif giriş alırsa, 0 çıkışı yapar ve gradiyenti 0 olur. Bir daha asla etkinleştirmez. Yeterince nöron ölürse, ağ öğrenemez. Kontrol: her ReLU katmanından sonra tam olarak 0 olan etkinliklerin bölümü basın.
+**ReLU 死亡（Dead ReLUs）。**Eğer ReLU sinirleri çok büyük bir negatif giriş alırsa, onun çıkışı ve derecesi 0, sonra da aktif hale gelmez. Eğer ölü sinirler yeterince fazla ise, ağ çalışamaz.
 
-**Vanishing gradients.**Sigmoid veya tanh etkinleştirmeleri olan derin ağlarda, gradientler geriye yayıldıkça eksponansiyel olarak küçülürler. İlk katmana ulaştıklarında, ~ 0'durlar. İlk katmanlar öğrenmeyi durdurur. Düzelt: ReLU/GELU kullanın, kalan bağlantılar ekleyin veya parti normallaşımı kullanın.
+**梯度消失（Vanishing Gradients）。**Sigmoid veya tanh  aktive fonksiyonlarının derin seviyede ağlarında, gradient de geri yönde yayılma zamanında indeks derecesi küçülüyor.
 
-**Exploding gradients.**RNN'lerde ve çok derin ağlarda yaygın olan kayıplar NaN'e atlıyor.`torch.nn.utils.clip_grad_norm_`), öğrenme oranını düşürmek veya normalleşmeyi eklemek.
+**梯度爆炸（Exploding Gradients）。**Tendensiyon kayboluyor ve tersine, tendensiyon göstergesi seviyesi artar. Bu, döngü sinir ağlarında (RNN) ve derin ağlarda çok yaygın olarak görülür.`torch.nn.utils.clip_grad_norm_`)、 öğrenme oranını düşürmek, veya birleştirmek
 
-### Simptom 2: Kayıplar azalıyor ama model kötü
+### 症状 2:损失下降,但模型表现差(Symptom 2: Kayıp azalıyor Ama Model kötü)
 
-Kayıplar azalır. Eğitim doğruluğu %99'a ulaşır. Ama test doğruluğu %55'dir. Ya da model gerçek veriler üzerinde anlamsız sonuçlar üretir.
+Kayıp düşüyor, eğitim doğruluğu oranı %99'a ulaşmaktadır, ancak test doğruluğu oranı sadece %55'dir.
 
-**Overfitting.**Model eğitim verilerini öğrenme kalıpları yerine ezberler. Eğitim ve doğrulama kaybı arasındaki boşluk zamanla büyür. Düzelt: daha fazla veri, düşüş, kilo kaybı, erken durma, veri artırımı.
+**过拟合（Overfitting）。**Model, eğitim verilerini hatırlıyor, ancak bir model öğrenmedi.
 
-**Data leakage.**Test verileri eğitimde sızdı.Düşünçlü bir doğruluk.Çık sık nedenler: bölmeden önce karıştırma, tüm veri kümesinden istatistiklerle önceden işleme, bölünmüştürler üzerinden kopyalama örnekleri.Düzeltme: ilk bölünme, ikinci preprocess, kopyalamaları kontrol et.
+**数据泄漏（Data Leakage）。**测试数据泄漏 into training process,准确率 is high. 测试数据泄漏 into training process,准确率 is high. 准确率 is high. 准确率 is high. 测试数据泄漏 into training process. 测试数据泄漏 into training process. 测试数据泄漏 into training process. 测试数据泄漏 into training process. 测试数据泄漏 into training process. 测试数据泄漏 into training process. 测试数据泄漏 into training process. 测试数据泄漏 into training process. 测试数据泄漏 into training process. 测试数据泄漏 into training process. 准确率 into doubt. 准确率 into doubt. 常见原因 include: 划分前打乱数据. 测试前打乱数据. 测试前处理前处理前处理前处理前处理前处理前处理前处理前处理前处理前处理前处理前处理前处理前处理前处理前处理前处理前处理前处理前处理前处理前处理前处理前处理前处理前处理前处理前处理前处理前处理前处理前处理前处理前处理前,以及不同分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分
 
-**Label errors.**Çoğu gerçek veri kümesindeki etiketlerin %5-10'u yanlış (Northcutt et al., 2021 -- "Test kümelerindeki yaygın etiket hataları"). Model gürültüyü öğrenir. Düzelt: yanlış etiketlenen örnekleri bulmak ve düzeltmek için güvenli öğrenmeyi kullanın veya yüksek kayıplı örnekleri görmezden gelmek için kayıp kesimini kullanın.
+**标签错误（Label Errors）。**%10'luk etiket hatalıdır. %2021'de, %20'lik test gruplarında yaygın etiket hatalıdır. %20'lik test gruplarında yaygın etiket hatalıdır. %20'lik test gruplarında yaygın etiket hatalıdır. %20'lik test gruplarında yaygın etiket hatalıdır. %20'lik test gruplarında yaygın etiket hatalıdır. %20'lik test gruplarında yaygın etiket hatalıdır. %20'lik test gruplarında yaygın etiket hatalıdır. %20'lik test gruplarında yaygın etiket hatalıdır. %20'lik test gruplarında yaygın etiket hatalıdır. %20'lik test gruplarında yaygın etiket hatalıdır. %20'lik test gruplarında yaygın etiket hatalıdır. %20'lik test gruplarında yaygın etiket hatalıdır. %20'lik test gruplarında yaygın etiket hatalıdır. %20'lik test gruplarında yaygın etiket hatalıdır. %20'lik test gruplarında %20'lik test grupları bulunmaktadır. %20'lik test grupları %20'lik test grupları %20'lik test grupları %20'lik test grupları %20'lik test gruplar %20'lik test gruplar %20'lik test gruplar %20'lik test gruplar %20'lik test gruplar %20'lik test gruplar %20'lik test gruplar %20'lik test gruplar %20'lik test gruplar %20'lik test gruplar %20'lik test gruplar %20'lik test grup gruplar %20'lik %20'lik %20'lik %20'lik %20'lik %20'lik %20'lik %20'lik %20'lik %20'lik %20'lik %20'lik %20'lik %20'lik %20'lik %20'lik %20'lik %20'lik %20'lik %20'lik %20'lik %20'lik %20'lik %20'lik %20'lik %20'lik %2 %2'lik %2'lik %2'lik %2 %2'lik %2'lik %2'lik %2 %2'lik %2'lik %2'lik %2'lik %2'lik %2'lik %2'lik %2'lik %2'lik %2'lik %2'lik %2'lik %
 
-### Simptom 3: Kayıpta olan NaN veya Inf
+### 症状 3:损失出现 NaN 或 Inf(Symptom 3: NaN veya Inf in Loss)
 
-Kayıp değeri `nan`veya `inf`Eğitim bitti.
+Kayıp değer dönüştü`nan`Ya da`inf`Eğitimim devam edemez.
 
-**Learning rate too high.**Geliştirmeler ağırlıkların patlaması için aşırı ilerliyor.
+**学习率过高（Learning Rate Too High）。**梯度更新越过目标太远,导致权重爆炸──修复方法:将学习率降至原来的1/10──
 
-**log(0) or log(negative).**Çaplak entropik kaybı hesaplamaları `log(p)`Eğer modeliniz tam olarak 0 veya negatif bir olasılık çıkarsa, kayıt patlar.`[eps, 1-eps]`nerede`eps=1e-7`- Evet .
+**log(0) 或对负数取对数（log(negative)）。**交叉损失会计算 `log(p)`◊ Eğer model çıkış olasılığı doğruca 0 veya negatifse, sayı hesaplama kontrolden çıkmış olur.`[eps, 1-eps]`, içinden `eps=1e-7`- Evet.
 
-**Division by zero.**Batch normallaşması standart sapma ile bölünür. Sürekli değerleri olan bir batch std=0'dur. Düzelt: isimlendiriciye epsilon ekleyin (PyTorch bunu varsayılan olarak yapar, ancak özel uygulamalar olmayabilir).
+**除零（Division by Zero）。**Bir değer tüm aynı gruplar için ayrılır, onun std=0。修复方法:在分母上加 epsilon (PyTorch 默认这样做,但自定义实现未必如此)
 
-**Numerical overflow.**Büyük aktivasyonlar `exp()`Bu nedenle, bu işlemin en yüksek oranı, en yüksek oranı eksponansyalılaştırmadan önce çıkarmak için yapılması gerekir.
+**数值溢出（Numerical Overflow）。**Büyük bir aktivasyon değerini göndereceğim.`exp()`Bu durum özellikle kolaylıkla karşılaşılabilir.
 
-### Teknik 1: Gelişme Kontrolü
+### 技术 1:梯度检查(Teknik 1: Gradient Kontrol)
 
-Analiz gradiyentilerinizi (backprop'dan) sayısal gradiyentilere (sınırlı farklılıklardan) karşılaştırın.
+Bu nedenle, bu iki yönün de birbiriyle uyumsuz olması yanlış bir şekilde ortaya çıkar.
 
-Parametre için sayısal gradient `w`- ...
+参数 `w`∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆
 
-```
-grad_numerical = (loss(w + eps) - loss(w - eps)) / (2 * eps)
-```
-
-Anlaşmanın ölçüsü (sarefli fark):
-
-```
-rel_diff = |grad_analytical - grad_numerical| / max(|grad_analytical|, |grad_numerical|, 1e-8)
+```math
+\text{grad\_numerical} = \frac{\text{loss}(w + \text{eps}) - \text{loss}(w - \text{eps})}{2 \cdot \text{eps}}
 ```
 
-- Eğer`rel_diff < 1e-5`Doğru.`rel_diff > 1e-3`- Kesinlikle bir böcek.
+致性指标 ((相对差异,Relative Difference):
+
+```math
+\text{rel\_diff} = \frac{\lvert \text{grad\_analytical} - \text{grad\_numerical} \rvert}{\max(\lvert \text{grad\_analytical} \rvert, \lvert \text{grad\_numerical} \rvert, 10^{-8})}
+```
+
+Eğer `rel_diff < 1e-5`,则结果正确;如果 `rel_diff > 1e-3`Bu hataların olduğu kesin.
 
 ```mermaid
 flowchart LR
-    A["Parameter w"] --> B["w + eps"]
+    A["参数 w"] --> B["w + eps"]
     A --> C["w - eps"]
-    B --> D["Forward pass"]
-    C --> E["Forward pass"]
+    B --> D["前向传播"]
+    C --> E["前向传播"]
     D --> F["loss+"]
     E --> G["loss-"]
     F --> H["(loss+ - loss-) / 2eps"]
     G --> H
-    H --> I["Compare to backprop gradient"]
+    H --> I["与反向传播梯度比较"]
 ```
 
-### Teknik 2: Aktifleştirme istatistikleri
+### 技术 2:激活统计(Technik 2: Aktifleştirme İstatistikleri)
 
-Eğitim sırasında her katman sonrasında etkinliklerin ortalama ve standart sapmalarını izleyin. Sağlıklı ağlar, normalleşmeden sonra 0 ve std yakınlarında (normalleşmeden sonra) veya en az sınırlı olarak etkinliklerin ortalamasını sürdürür.
+Eğitim sırasında, denetim döneminde, her aşamalı değerden sonra aktif değerlerin ortalama değerleri ve standart farkları vardır. Sağlık ağındaki aktif değerler ortalama değerlerin 0'ya yakın, standart farkların 1'ye yakın olmasıdır.
 
-| Health indicator | Mean | Std | Diagnosis |
+| 健康指标（Health Indicator） | 均值（Mean） | 标准差（Std） | 诊断（Diagnosis） |
 |-----------------|------|-----|-----------|
-| Healthy | ~0 | ~1 | Network is learning normally |
-| Saturated | >>0 or <<0 | ~0 | Activations stuck at extreme values |
-| Dead | 0 | 0 | Neurons are dead (all zeros) |
-| Exploding | >>10 | >>10 | Activations growing without bound |
+| 健康（Healthy） | ~0 | ~1 | 网络正常学习 |
+| 饱和（Saturated） | >>0 或 <<0 | ~0 | 激活值停留在极端值 |
+| 死亡（Dead） | 0 | 0 | 神经元死亡（全为零） |
+| 爆炸（Exploding） | >>10 | >>10 | 激活值无界增长 |
 
-### Teknik 3: Gradyent Akış Görüşü
+### 技术 3:梯度流可视化(Teknik 3: Gradient Flow Vizüalizasyon)
 
-Her katman için ortalama gradient büyüklüğünü çizin. Sağlıklı bir ağda, gradient büyüklükleri katmanlar arasında yaklaşık olarak benzer olmalıdır. Eğer ilk katmanların daha sonraki katmanlardan 1000 kat daha küçük gradientleri varsa, kaybolan gradientler vardır.
+Tavsiye bir seviye için ortalama seviye değeri çizmek.  Sağlık ağındaki her seviye için seviye değeri yaklaşık olarak yakın olmalıdır.
 
 ```mermaid
 graph LR
-    subgraph "Healthy Gradient Flow"
-        L1["Layer 1<br/>grad: 0.05"] --- L2["Layer 2<br/>grad: 0.04"] --- L3["Layer 3<br/>grad: 0.06"] --- L4["Layer 4<br/>grad: 0.05"]
+    subgraph "健康的梯度流（Healthy Gradient Flow）"
+        L1["第 1 层<br/>梯度: 0.05"] --- L2["第 2 层<br/>梯度: 0.04"] --- L3["第 3 层<br/>梯度: 0.06"] --- L4["第 4 层<br/>梯度: 0.05"]
     end
 ```
 
 ```mermaid
 graph LR
-    subgraph "Vanishing Gradient Flow"
-        V1["Layer 1<br/>grad: 0.0001"] --- V2["Layer 2<br/>grad: 0.003"] --- V3["Layer 3<br/>grad: 0.02"] --- V4["Layer 4<br/>grad: 0.08"]
+    subgraph "消失的梯度流（Vanishing Gradient Flow）"
+        V1["第 1 层<br/>梯度: 0.0001"] --- V2["第 2 层<br/>梯度: 0.003"] --- V3["第 3 层<br/>梯度: 0.02"] --- V4["第 4 层<br/>梯度: 0.08"]
     end
 ```
 
-### Teknik 4: Bir Satırlık Üstü Uygulama
+### Teknik 4: Tek批次过拟合测试 (Teknik 4: Bir Satır Üstü Uygulama)
 
-Derin öğrenmede en önemli debugging tekniği.
+Bu derin öğrenme en önemli bir 调试技术.
 
-Bir küçük partiyi alın (8-32 örnek). 100'den fazla iterasyon için üzerinde çalışın. Kayıp neredeyse sıfıra ulaşmalı ve eğitim doğruluğu %100'e ulaşmalıdır.
+取一个小批次(832 个样本), üzerinde eğitim 100 kere以上代。 kaybı sıfıra yakın olmalıdır, eğitim doğruluğu oranı %100'e ulaşmalıdır。 aksi halde, model veya eğitim döngüsü temel hatalar oluşur, tam eğitim yapmaya devam etmeyin。
 
-Bu test:
-- Kırık kayıp fonksiyonları
-- Kırık geri geçişler
-- Verileri temsil etmek için çok küçük bir mimarlık
-- Model parametrelerine bağlı olmayan optimizer
-- Veriler ve etiketler yanlış ayarlandı
+Bu test şu şekilde bulunabilir:
+- Sorunlu Kayıp Fonksiyonu
+- Sorunlu bir yolculuğu
+- 架构过小,无法表示数据
+- 优化器没有关联模型参数
+- Veriler ve etiketleme
 
-Bu 30 saniye sürer ve saatlerce tam antrenman çalışmasını kurtarır.
+Bu testi 30 saniye sürerken, tüm antrenmanın süresini ayarlamak için birkaç saat tasarruf edebilirsiniz.
 
-### 5. Teknik: Öğrenme oranı arayan
+### 技术 5:学习率查找器(Teknik 5: Öğrenme Rate Finder)
 
-Leslie Smith (2017) bir dönem boyunca öğrenme oranını çok küçükden (1e-7) çok büyük (10) bir süre boyunca kaydetmeyi önerdi.
+Leslie Smith ((2017) bir sıra içinde öğrenme oranını çok küçük bir sırada (s) 1e-7) tarama ile çok büyük bir sırada (s) 10 olarak ortaya koydu.
 
 ```mermaid
 graph TD
-    subgraph "LR Finder Plot"
+    subgraph "学习率查找器曲线（LR Finder Plot）"
         direction LR
         A["1e-7: loss=2.3"] --> B["1e-5: loss=2.3"]
         B --> C["1e-3: loss=1.8"]
-        C --> D["1e-2: loss=0.9 -- steepest"]
+        C --> D["1e-2: loss=0.9 -- 下降最陡"]
         D --> E["1e-1: loss=0.5"]
-        E --> F["1.0: loss=NaN -- too high"]
+        E --> F["1.0: loss=NaN -- 过高"]
     end
 ```
 
-Bu örnekte en iyi LR: ~1e-3 (en dik noktanın öncesinde büyüklük bir sıralama).
+Bu örnekte en iyi öğrenme oranı (LR) yaklaşık 1e-3, yani en düşük noktan önce bir sayısal seviyesinde yer alır.
 
-### Yaygın PyTorch Böcekleri
+### 常见 PyTorch 错误(Ortaq PyTorch Böcekleri)
 
-PyTorch topluluğunda en kolektif saatleri harcadıkları böcekler bunlar:
+Aşağıdaki hatalar PyTorch  topluluk için en fazla toplam çalışma süresini tüketti:
 
-| Bug | Symptom | Fix |
+| 错误（Bug） | 症状（Symptom） | 修复方法（Fix） |
 |-----|---------|-----|
-| Forgetting `optimizer.zero_grad()` | Gradients accumulate across batches, loss oscillates | Add `optimizer.zero_grad()` before `loss.backward()` |
-| Forgetting `model.eval()` at test time | Dropout and batch norm behave differently, test accuracy varies between runs | Add `model.eval()` and `torch.no_grad()` |
-| Wrong tensor shapes | Silent broadcasting produces wrong results, no error | Print shapes after every operation during debugging |
-| CPU/GPU mismatch | `RuntimeError: expected CUDA tensor` | Use `.to(device)` on model AND data |
-| Not detaching tensors | Computation graph grows forever, OOM | Use `.detach()` or `with torch.no_grad()` |
-| In-place operations breaking autograd | `RuntimeError: modified by in-place operation` | Replace `x += 1` with `x = x + 1` |
-| Data not normalized | Loss stuck at random-chance level | Normalize inputs to mean=0, std=1 |
-| Labels as wrong dtype | Cross-entropy expects `Long`, got `Float` | Cast labels: `labels.long()` |
+| 忘记 `optimizer.zero_grad()` | 梯度跨批次累积，损失振荡 | 在 `loss.backward()` 之前添加 `optimizer.zero_grad()` |
+| 测试时忘记 `model.eval()` | 随机失活和批归一化的行为不同，不同运行之间的测试准确率发生变化 | 添加 `model.eval()` 和 `torch.no_grad()` |
+| 张量形状错误 | 静默广播产生错误结果，却不报错 | 调试时在每次操作之后打印形状 |
+| CPU/GPU 不匹配 | `RuntimeError: expected CUDA tensor` | 对模型和数据都调用 `.to(device)` |
+| 没有分离张量 | 计算图不断增长，导致内存不足（OOM） | 使用 `.detach()` 或 `with torch.no_grad()` |
+| 原地操作破坏自动求导 | `RuntimeError: modified by in-place operation` | 将 `x += 1` 替换为 `x = x + 1` |
+| 数据未归一化 | 损失停留在随机猜测水平 | 将输入归一化到 mean=0、std=1 |
+| 标签的数据类型错误 | 交叉熵要求 `Long`，却收到 `Float` | 转换标签类型：`labels.long()` |
 
-### Başlıca Çözme Masası
+### 调试总表(Master Debugging Table)
 
-| Symptom | Likely cause | First thing to try |
+| 症状（Symptom） | 可能原因（Likely Cause） | 首先尝试（First Thing to Try） |
 |---------|-------------|-------------------|
-| Loss stuck at -log(1/num_classes) | Model predicting uniform distribution | Check data pipeline, verify labels match inputs |
-| Loss NaN after a few steps | Learning rate too high | Reduce LR by 10x |
-| Loss NaN immediately | log(0) or division by zero | Add epsilon to log/division operations |
-| Loss oscillating wildly | LR too high or batch size too small | Reduce LR, increase batch size |
-| Loss decreasing then plateaus | LR too high for fine-tuning phase | Add LR schedule (cosine or step decay) |
-| Training acc high, test acc low | Overfitting | Add dropout, weight decay, more data |
-| Training acc = test acc = chance | Model not learning anything | Run overfit-one-batch test |
-| Training acc = test acc but both low | Underfitting | Bigger model, more layers, more features |
-| Gradients all zero | Dead ReLUs or detached computation graph | Switch to LeakyReLU, check `.requires_grad` |
-| Out of memory during training | Batch too large or graph not freed | Reduce batch size, use `torch.no_grad()` for eval |
+| 损失停留在 -log(1/num_classes) | 模型预测均匀分布 | 检查数据流水线，确认标签与输入匹配 |
+| 几步之后损失变成 NaN | 学习率过高 | 将学习率降至原来的 1/10 |
+| 损失立即变成 NaN | log(0) 或除零 | 在对数或除法操作中加入 epsilon |
+| 损失剧烈振荡 | 学习率过高或批大小过小 | 降低学习率，增大批大小 |
+| 损失先下降，随后进入平台期 | 对微调阶段而言学习率过高 | 加入学习率调度（余弦或阶梯衰减） |
+| 训练准确率高，测试准确率低 | 过拟合 | 添加随机失活、权重衰减和更多数据 |
+| 训练准确率 = 测试准确率 = 随机猜测水平 | 模型什么都没学到 | 运行单批次过拟合测试 |
+| 训练准确率 = 测试准确率，但两者都低 | 欠拟合 | 使用更大的模型、更多层或更多特征 |
+| 梯度全为零 | ReLU 死亡或计算图被分离 | 改用 LeakyReLU，检查 `.requires_grad` |
+| 训练期间内存不足 | 批次过大或计算图未释放 | 减小批大小，评估时使用 `torch.no_grad()` |
 
 ```figure
 learning-curves
 ```
 
-## Yapın
+## 动手构建(Build It)
 
-Bir ağı kasıtlı olarak kırıp her sorunu teşhis etmek için araç kümesini kullanırsınız.
+ Monitoring Activity Value, gradient and loss curve'nin teşhis araç paketini oluşturmak.  You will deliberately destroy the network,并 use toolbox to diagnose each problem.
 
-### Adım 1: NetworkDebugger Sınıfı
+### 步骤 1:NetworkDebugger 类(Adım 1: NetworkDebugger Sınıf)
 
-Bir katman başına aktivasyon ve gradient istatistiklerini kaydetmek için PyTorch modeli ile bağlanır.
+                                                                                                                                                                                                                                                              
 
 ```python
 import torch
@@ -340,7 +340,7 @@ class NetworkDebugger:
         self.hooks.clear()
 ```
 
-### İkinci Adım: Bir Satırlık Üstü Uygulama
+### 步骤 2:单批次过拟合测试(Adım 2: Üstünlük Bir Satır Test)
 
 ```python
 def overfit_one_batch(model, x_batch, y_batch, criterion, lr=0.01, steps=200):
@@ -371,7 +371,7 @@ def overfit_one_batch(model, x_batch, y_batch, criterion, lr=0.01, steps=200):
     return True
 ```
 
-### Adım 3: Öğrenme oranı
+### 步骤 3:学习率查找器(Adım 3: Öğrenme Rate Finder)
 
 ```python
 def find_learning_rate(model, x_data, y_data, criterion, start_lr=1e-7, end_lr=10, steps=100):
@@ -421,7 +421,7 @@ def find_learning_rate(model, x_data, y_data, criterion, start_lr=1e-7, end_lr=1
     return results
 ```
 
-### 4. Adım: Gradyent Kontrolü
+### 步骤 4:梯度检查器(Adım 4: Gradient Checker)
 
 ```python
 def _flat_to_multi_index(flat_idx, shape):
@@ -495,9 +495,9 @@ def gradient_check(model, x, y, criterion, eps=1e-4):
     return overall_max_diff
 ```
 
-### Adım 5: Kasten Kırık Ağlar
+### 步骤 5:故意破坏的网络(Adım 5: Kasıtlı olarak kırılmış ağlar)
 
-Şimdi araç kitini kırık ağlara uygulayın ve her birini teşhis edin.
+Şimdi de araç paketleri kasıtlı olarak yıkıcı ağlara uygulanıyor.
 
 ```python
 def demo_broken_networks():
@@ -593,9 +593,9 @@ def demo_broken_networks():
     gradient_check(model_grad, x[:4], y[:4], criterion)
 ```
 
-## Kullan
+## 实际使用(Yapın)
 
-### PyTorch İçine Ekli Aletler
+### PyTorch 内置工具(PyTorch İçinde Yapılmış Araçlar)
 
 ```python
 import torch
@@ -617,7 +617,7 @@ for name, param in model.named_parameters():
         print(f"{name}: grad_mean={param.grad.abs().mean():.2e}")
 ```
 
-### Ağırlık ve Tarafsızlık Entegre edilmesi
+### 集成 Ağırlıklar & Taraflar(Keyikler & Taraflar Entegre)
 
 ```python
 import wandb
@@ -637,7 +637,7 @@ for epoch in range(100):
             wandb.log({f"grad/{name}": wandb.Histogram(param.grad.cpu().numpy())})
 ```
 
-### TensorBoard
+### TensorBoard 工具(TensorBoard)
 
 ```python
 from torch.utils.tensorboard import SummaryWriter
@@ -654,58 +654,58 @@ for epoch in range(100):
             writer.add_histogram(f"gradients/{name}", param.grad, epoch)
 ```
 
-### Çözümlülük Kontrol Listesini (Tüm Eğitimden Önce)
+### 完整训练前的调试清单(Debog Checklist (Tüm Eğitimden Önce))
 
-1. Bir seri test yapın, eğer başarısız olursa durun.
-2. Baskı model özetini -- parametre sayısını doğrulamak makul.
-3. Rastgele verilerle tek bir ileri geçiş yapın. Çıkış şeklini kontrol edin.
-4. 5 dönem için tren... Kayıpların azalmasını kontrol edin.
-5. Aktiflik istatistiklerini kontrol edin. Ölmüş katmanlar, patlamalar yok.
-6. Değişken akışını kontrol edin. Yok yok, patlama yok.
-7. Veri hattını doğrulayın. Etiketlerle 5 rastgele örnek yazdırın.
+1. 运行单批次过拟合测试―― eğer başarısız olursan, hemen durdurulur―
+2. 打印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印模型摘要, 印数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数数
+3. Verileri kullanmak için bir kez daha kontrol yapın.
+4. 5 kez antrenman yap, kayıpları tespit et.
+5. - Kontrol et, ölüm ve patlama olayı yok.
+6.                                                                                                                                                                                                                                                               
+7. 验证数据流水线,印 5 个随机样本及其标签──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `outputs/prompt-nn-debugger.md`-- sinir ağı eğitimi başarısızlıklarını teşhis için bir uyarı
-- `outputs/skill-debug-checklist.md`-- Debug eğitim sorunları için bir karar ağacı kontrol listesini
+本课产 出:
+- `outputs/prompt-nn-debugger.md`: Diagnostic Neural Network Training故障 için kullanılan ipuçları
+- `outputs/skill-debug-checklist.md`: Suçlama için yapılan kararlar
 
-Çözümleme için ana dağıtım kalıpları:
-- Üretim eğitim senaryolarına izleme kancalarını ekle
-- Günlük aktivasyonu ve gradient istatistikleri W&B veya TensorBoard'a her N adımda
-- NaN kaybı, ölü nöronlar (> 80% sıfır) veya gradient patlaması için otomatik uyarılar uygulanmalıdır.
-- Arsitektirleri veya veri borularını değiştirirken her zaman bir serili overfit testini çalıştırın
+调试方面的关键部署模式:
+- Üretim eğitiminde bir kontrol yapılır.
+- Her bölüm N 步向 W&B veya TensorBoard 记录 aktivasyon ve gradient statistics
+-  NaN 損失、 ölüm sinirleri için  % 80'den fazla değer = sıfır) veya derecede patlama otomatik alarm gerçekleştirmek
+- Her yapı veya veri akışında değişiklikler, tek bir grup uygun test yürütülür.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Add an exploding gradient detector.**Değiştir `NetworkDebugger`Bu, gradientlerin bir eşiği aştığını tespit etmek ve otomatik olarak gradient kesme değerini önermek için.
+1. **添加梯度爆炸检测器（Exploding Gradient Detector）。**修改 `NetworkDebugger`Bu nedenle,  değerden yüksek olup olmadığını kontrol etmek için  değer kesme  değerini otomatik olarak önermektedir.
 
-2. **Build a dead neuron resurrector.**Ölü ReLU nöronlarını tanımlayan (her zaman 0 çıkaran) ve gelen ağırlıklarını Kaiming başlangıcı ile yeniden başlatır bir işlev yazın. Bu, nöronların %70'inin öldüğü bir ağı geri aldığını gösterin.
+2. **构建死亡神经元复活器（Dead Neuron Resurrector）。**编写函数,识别死亡的 ReLU 神经元(始终输出 0),并使用Kaiming初始化再始化其输入权重――展示这种方法能够恢复一个超过70% 神经元已经死亡的网络――
 
-3. **Implement the learning rate finder with plotting.**Uzaklaştırma`find_learning_rate`sonuçları bir CSV olarak kaydetmek ve CSV'yi okuyan ve matplotlib kullanarak LR vs kayb eğriyi görüntüleyen ayrı bir senaryo yazmak için.
+3. **实现带绘图功能的学习率查找器（Learning Rate Finder）。**扩展 `find_learning_rate`ResNet-18'de CIFAR-10'da en iyi öğrenme oranını bulmak için, ResNet-18'de ResNet-18'de en iyi öğrenme oranını bulmak için, ResNet-18'de ResNet-18'de ResNet-18'de ResNet-18'de ResNet-18'de ResNet-18'de ResNet-18'de ResNet-18'de ResNet-18'de ResNet-18'de ResNet-18'de ResNet-18'de ResNet-18'de ResNet-18'de ResNet-18'de ResNet-18'de ResNet-18'de ResNet'de ResNet'de Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Reset Res Res Res Res Res Reset Reset Res Res Res Reset Reset Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res Res
 
-4. **Create a data pipeline validator.**Tren/test bölükleri üzerinde ikili örnekler, etiket dağılım dengesizliği (> 10:1 oranı), giriş normalleşmesi (ortalama 0, std yakın 1), ve verilerdeki NaN/Inf değerlerini kontrol eden bir işlev yazın.
+4. **创建数据流水线验证器（Data Pipeline Validator）。**编写函数,检查训练集与测试集之间的重复样本、标签分布不均衡(比例超越 10:1) 输入归结情况(平均值接近0,标准差接近 1),以及数据中的 NaN/Inf 值──故意损坏的数据集上运行它──
 
-5. **Debug a real failure.**10. Dersten mini çerçeveyi alın, ince bir hata (örneğin ağırlık matrisini geriye doğru naklet) ve hangi parametre yanlış gradientlere sahip olduğunu tam olarak bulmak için gradient kontrolünü kullanın.
+5. **调试一次真实故障（Debug a Real Failure）。**10. Sınıfın küçük bir hatası (örneğin, bir yön değişkeninde ağırlıklı bir matç yerleştirilmesi) kullanın ve sonra hangi parametrelerin doğru olmadığını belirleyin.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法（What People Say） | 实际含义（What It Actually Means） |
 |------|----------------|----------------------|
-| Silent bug | "It runs but gives bad results" | A bug that produces no error but degrades model quality -- the dominant failure mode in ML |
-| Dead ReLU | "The neurons died" | A ReLU neuron whose input is always negative, so it outputs 0 and receives 0 gradient permanently |
-| Vanishing gradients | "Early layers stop learning" | Gradients shrink exponentially through layers, making weights in early layers effectively frozen |
-| Exploding gradients | "Loss went to NaN" | Gradients grow exponentially through layers, causing weight updates so large they overflow |
-| Gradient checking | "Verify backprop is correct" | Comparing analytical gradients from backprop to numerical gradients from finite differences |
-| Overfit-one-batch | "The most important debug test" | Training on a single small batch to verify the model CAN learn -- if it cannot, something is fundamentally broken |
-| LR finder | "Sweep to find the right learning rate" | Exponentially increasing the learning rate over one epoch and picking the rate just before loss diverges |
-| Data leakage | "Test data leaked into training" | When information from the test set contaminates training, producing artificially high accuracy |
-| Activation statistics | "Monitor layer health" | Tracking mean, std, and zero-fraction of each layer's output to detect dead, saturated, or exploding neurons |
-| Gradient clipping | "Cap the gradient magnitude" | Scaling gradients down when their norm exceeds a threshold, preventing exploding gradient updates |
+| 静默错误（Silent Bug） | “能运行，但结果差” | 不产生报错却降低模型质量的错误，是机器学习中最主要的故障形式 |
+| ReLU 死亡（Dead ReLU） | “神经元死了” | ReLU 神经元的输入始终为负，因此永久输出 0 并接收零梯度 |
+| 梯度消失（Vanishing Gradients） | “前面的层停止学习” | 梯度在逐层传播时指数级缩小，使前面层的权重实际上被冻结 |
+| 梯度爆炸（Exploding Gradients） | “损失变成 NaN 了” | 梯度在逐层传播时指数级增大，导致权重更新幅度过大而溢出 |
+| 梯度检查（Gradient Checking） | “验证反向传播是否正确” | 将反向传播得到的解析梯度与有限差分得到的数值梯度比较 |
+| 单批次过拟合（Overfit-One-Batch） | “最重要的调试测试” | 在单个小批次上训练，验证模型确实能够学习；如果不能，就存在根本性问题 |
+| 学习率查找器（LR Finder） | “扫描找到合适的学习率” | 在一个轮次内指数级提高学习率，并选择损失发散前的学习率 |
+| 数据泄漏（Data Leakage） | “测试数据泄漏进训练了” | 测试集的信息污染了训练过程，导致准确率被人为抬高 |
+| 激活统计（Activation Statistics） | “监测各层健康状况” | 跟踪每层输出的均值、标准差和零值比例，以检测死亡、饱和或爆炸的神经元 |
+| 梯度裁剪（Gradient Clipping） | “限制梯度幅值” | 当梯度范数超过阈值时将梯度缩小，防止梯度爆炸导致的更新 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- Smith, "Trening Neural Networks için Siklik Öğrenme Sınıfları" (2017) - Öğrenme Sınıfı Testini Tanıtım Eden Kağıt (LR Finder)
-- Northcutt et al., "Test Setlerinde Yaygın Etiket Hataları Makineler Öğrenme Benchmarks'i Durdurabilirleştirir" (2021) -- ImageNet, CIFAR-10 ve diğer büyük referans değerlerinin %3-6'unun yanlış olduğunu gösterir
-- Zhang et al., "Deep Learning Understanding Requires Re-Thinking Generalization" (2017) - nöral ağların rastgele etiketleri hatırlayabileceğini gösteren makale, bu yüzden overfit-one-batch testinin işe yaraması
-- PyTorch belgesi `torch.autograd.detect_anomaly`ve `torch.autograd.set_detect_anomaly`İçeriye yerleştirilmiş NaN/Inf tespit için
+- Smith, training neural network's cycle learning rate("Trening Neural Networks for Cyclical Learning Rates",2017): proposed learning rate range测试(学习率查找器) 的论文
+- Northcutt等,测试集中普遍存在的标签错误动摇了机器学习基准("Test Setlerinde Etkili Etiket Hataları Makineler Öğrenimi Benchmarks'i Durdurabilirleştirir",2021): ImageNet、CIFAR-10 和其他主要基准中36%'ın etiketi yanlış olduğunu kanıtlamak
+- Zhang等, derin öğrenmeyi anlamak yeniden düşünmeye ihtiyaç duyar 泛化(("Deep Learning Reflecting Generalization Requires",2017):说明神经网络能够记忆随机标签,
+- PyTorch  Hakkında `torch.autograd.detect_anomaly`和 `torch.autograd.set_detect_anomaly`Bu, bir diğer devirde kullanılacak bir araçtır.

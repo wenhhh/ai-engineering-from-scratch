@@ -1,195 +1,199 @@
-# Aktifleştirme Fonksiyonları
+# 激活函数(Activation Fungsi)
 
-> Düzsel olmayan bir şey olmadan, 100 katlı ağınız, bir matris çarpımı gibi.
+> 无非线性,100层网络也只是复杂包装的矩阵乘法──激活函数是使神经网络能够使用曲线思考的门──
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Lesson 03.03 (Backpropagation)
-**Time:** ~75 minutes
+**Prerequisites:** 第 03.03 课（反向传播，Backpropagation）
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Sigmoid, tanh, ReLU, Leaky ReLU, GELU, Swish ve softmax'ı sıfırdan türevleri ile uygulayın
-- Farklı aktivasyonlarla 10+ katman boyunca etkinlik büyüklüklerini ölçerek kaybolan gradient sorunu teşhis edin
-- Bir ReLU ağındaki ölü nöronları tespit edin ve GELU ' nun bu başarısızlık modundan neden kaçınılmasını açıklayın .
-- Verilmiş bir mimarlık için doğru etkinleştirme fonksiyonunu seçin (transformer, CNN, RNN, çıkış katmanı)
+- Sigmoid, Tanh, ReLU, Leaky ReLU, GELU, Suish, Softmax ve onun yönlendirme sayısı
+- 测采用不同激活函数的10层以上网络中的激活值幅度,诊断梯度消失 (Dünyüşen Gradient) sorusu
+- 检测 ReLU 网络中的死亡神经元(Dead Neuron), açıklayın GELU neden bu başarısızlığı önleyebilir
+- Bu nedenle, bu işlemin en son işleminin yapılması için,
 
-## Sorun
+## 问题(Problem)
 
-İki doğrusal dönüşüm y = W2 ((W1x + b1) + b2. Genişle: y = W2W1x + W2b1 + b2. Bu sadece y = Ax + c - tek bir doğrusal dönüşümdür. Ne kadar doğrusal katmanı yığarsanız, sonuç bir matris çarpması olarak çökür. 100 katlı ağınızın tek bir katla aynı temsil gücü vardır.
+İki tane değişim:$y = W_2(W_1 x + b_1) + b_2$- Açıklama.$y = W_2 W_1 x + W_2 b_1 + b_2$Yani ...$y = Ax + c$, hala bir hattar değişimidir. Ne kadar hattar kat kat oluşsa oluşsun, sonuçlar bir kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat
 
-Bu teorik bir merak değil. Bu anlamı derin bir çizgisi ağı kelimenin tam anlamıyla XOR öğrenemez, bir spiral veri kümesini sınıflandıramaz, bir yüzü tanımamaktadır.
+Bu sadece teorik bir ilgi değil. Bu, derin düzey bir liner ağının gerçekten XOR'u öğrenemediğini, bir spiral veri kümesini ayırt edemediğini, insan yüzünü tanımadığını, aktif bir fonksiyon olmadığını, derinliği sadece bir hayalet olduğunu gösterir.
 
-Aktiflik fonksiyonları çizgisini kırıyor. Her katmanın çıkışını çizgi olmayan bir fonksiyonla çarpıtırlar, ağın karar sınırlarını eğme, keyfi fonksiyonları yaklaşımlandırma ve aslında öğrenme yeteneğini verirler. Ama yanlış bir etkinleştirme seçerseniz gradiyensiniz sıfıra (deep networklerde sigmoid) kaybolur, sonsuzlukta patlar (yaklaşık bir başlangıç olmadan sınırsız etkinleştirmeler) veya nöronlarınız kalıcı olarak ölür (RELU büyük negatif önyargılarla). Aktifleştirme fonksiyonunun seçimi ağınızın öğrenmeyeceğini doğrudan belirler.
+                                                                                                                                                                                                                                                              
 
-## Anlaşım
+## 概念(Konsep)
 
-### Neden Düzgün Olmamalı
+### Neden İhtiyacın Yok (Nölinearity)
 
-Matrix çarpımı bileşilebilir. Bir vektörü A ile çarpmak, sonra B ile çarpmak AB ile çarpmaya eşittir. Bu, 10 doğrusal katmanı yığmanın bir büyük matrisle bir doğrusal katmanın matematiksel olarak eşdeğer olduğunu gösterir. Tüm bu parametreler, tüm bu derinlik - boşa harcanmış. Zinciri kırmak için bir şeye ihtiyacınız var.
+矩阵乘法具有可组合性──向量先乘矩阵 $A$Yeniden tekrar tekrar$B$, eşit fiyatı çarpı $AB$Bu, matematikte büyük bir matrajı taşıyan bir hattarası katınla eşit olan 10 hattarası katın birleştirilmesini ifade eder. Tüm bu parametreler ve derinlikler boşaltılmıştır.
 
-Bu kanıt. Bir doğrusal katman f ((x) = Wx + b hesaplar.
+证明如下──线性层计算 $f(x) = Wx + b$❖ İki kat üstü:
 
-```
-Layer 1: h = W1 * x + b1
-Layer 2: y = W2 * h + b2
-```
-
-Yer değiştiren:
-
-```
-y = W2 * (W1 * x + b1) + b2
-y = (W2 * W1) * x + (W2 * b1 + b2)
-y = A * x + c
+```math
+\begin{aligned}
+\text{Layer 1:} \quad h &= W_1 x + b_1 \\
+\text{Layer 2:} \quad y &= W_2 h + b_2
+\end{aligned}
 ```
 
-Bir katman. Katmanlar arasında bir çizgi olmayan aktivasyon g() ekleyin:
+代入:
 
-```
-h = g(W1 * x + b1)
-y = W2 * h + b2
-```
-
-Şimdi yerine getirme kesildi. W2 * g(W1 * x + b1) + b2 tek bir doğrusal dönüşümle azaltılamaz. Ağ doğrusal olmayan fonksiyonları temsil edebilir. Bir etkinleştirme ile her ek katman temsil kapasiteyi ekler.
-
-### Sigmoid
-
-Nöral ağlar için orijinal etkinleştirme fonksiyonu.
-
-```
-sigmoid(x) = 1 / (1 + e^(-x))
+```math
+\begin{aligned}
+y &= W_2 (W_1 x + b_1) + b_2 \\
+y &= (W_2 W_1) x + (W_2 b_1 + b_2) \\
+y &= A x + c
+\end{aligned}
 ```
 
-Çıktı aralığı: (0, 1). Düzgün, farklılaştırılabilir, herhangi bir gerçek sayıyı olasılık benzeri bir değere haritası yapar.
+Hâlâ sadece bir katlıktır.$g()$- ...
 
-Derivat:
-
-```
-sigmoid'(x) = sigmoid(x) * (1 - sigmoid(x))
-```
-
-Bu türevin maksimum değeri 0,25'dir, x = 0'da meydana gelir. Geri yayılmada, gradientler katmanlar boyunca çoğalabilir.
-
-```
-0.25^10 = 0.000000953674
+```math
+\begin{aligned}
+h &= g(W_1 x + b_1) \\
+y &= W_2 h + b_2
+\end{aligned}
 ```
 
-İlk sinyalin milyonda birinden azı. Bu kaybolan gradient sorunu. İlk katmanlarda gradientler o kadar küçük olur ki ağırlıklar neredeyse güncellenmez. Ağ öğrenir gibi görünüyor - daha sonraki katmanlarda kayıp azalır - ama ilk katmanlar donmuştur. Derin sigmoid ağlar sadece eğitim görmez.
+Şimdilik bu kadar da zor değil.$W_2 g(W_1 x + b_1) + b_2$Net bir işlev olarak ifade edilebilir. Bu nedenle, bir işlevle etkinleştirilen işlev katmanının her bir katmanının arttığı zaman ifade yeteneği artır.
 
-Ek bir sorun: sigmoid çıkışlar her zaman pozitifdir (0 ila 1), bu da ağırlıklarda gradientlerin her zaman aynı işaret olduğunu gösterir.
+### S 形函数(Sigmoid)
 
-### Tanh
+Nervous Network'in en eski kullanılan aktivasyon fonksiyonu:
 
-Sigmoid'in merkezi versiyonu.
-
-```
-tanh(x) = (e^x - e^(-x)) / (e^x + e^(-x))
+```math
+\text{sigmoid}(x) = \frac{1}{1 + e^{-x}}
 ```
 
-Çıktı aralığı: (-1, 1). Zıfır merkezli, bu da zig-zag sorunu ortadan kaldırır.
+输出范围:(0, 1)──平滑、可微,任意实数映射为类似概率的值──
 
-Derivat:
+导数:
 
-```
-tanh'(x) = 1 - tanh(x)^2
-```
-
-Maksimum türev, x = 0'da 1.0'dur. Sigmoid'den dört kat daha iyidir. Ama kaybolan gradient sorunu hala var. Büyük olumlu veya negatif girişler için, türev sıfıra yaklaşır. On kat hala gradienti ezir, sadece daha az agresifce.
-
-### ReLU: Önemli Bir Devam
-
-Düzeltilmiş Hattı Birim. 2010'da Nair ve Hinton tarafından derin öğrenme için popülerleştirilmiştir (fonksiyonun kendisi Fukushima'nın 1969 çalışmalarına dayanıyor), her şeyi değiştirmiştir.
-
-```
-relu(x) = max(0, x)
+```math
+\text{sigmoid}'(x) = \text{sigmoid}(x) \cdot (1 - \text{sigmoid}(x))
 ```
 
-Çıktı aralığı: [0, sonsuzluk).
+Bu sayı$x = 0$时达到最大值 0.25──反向传播中梯度会逐层相乘──十层 Sigmoid anlamı 梯度连续十次最大的0.25 梯度的数:
 
-```
-relu'(x) = 1  if x > 0
-            0  if x <= 0
-```
-
-Pozitif girişler için kaybolan bir gradient yok. gradient tam olarak 1, doğruca geçiyor. Bu yüzden derin ağlar çalışılabilir hale geldi. ReLU katmanlar boyunca gradient büyüklüğünü korur.
-
-Ancak bir başarısızlık modudur: ölü nöron sorunu. Eğer bir nöronun ağırlıklı giriş her zaman negatifse (büyük bir negatif önyargı veya şanssız ağırlık başlangıcı nedeniyle), çıkışı her zaman sıfırdır, gradiyenti her zaman sıfırdır ve hiç güncellenmez. Kalıcı olarak ölüdür.
-
-### Sızan ReLU
-
-Ölü nöronlar için en basit çözüm.
-
-```
-leaky_relu(x) = x        if x > 0
-                alpha * x if x <= 0
+```math
+0.25^{10} = 0.000000953674
 ```
 
-Alfa küçük bir sabit olduğu yerde, tipik olarak 0.01. Negatif tarafı sıfır yerine küçük bir eğilime sahiptir, bu yüzden ölü nöronlar hala bir gradient sinyali alır ve iyileşebilir.
+结果不到原始信号的百万分之一――这是梯度消失问题――早期层梯度变得太小,权重几乎不再更新――网络看似在学习中,后层的损失在下降,但最初几层已经结了――深层Sigmoid 网络根本训练不动――
 
-### GELU: Modern Default
+Diğer bir sorun ise Sigmoid 输出始终为正 (0~1) 'dir, bu da her ağırlığın 梯度始终同号'yi ifade eder ve 梯度下降时出出形轨迹
 
-Gaussian Error Linear Unit. 2016 yılında Hendrycks ve Gimpel tarafından tanıtıldı. BERT, GPT ve çoğu modern transformörde öntanımlı etkinleştirme.
+### 双曲正切(Tanh)
 
-```
-gelu(x) = x * Phi(x)
-```
+以零为中心的Sigmoid 版本──
 
-Phi ((x) standart normal dağılımın kumülatyonel dağılım fonksiyonu olduğu yerde.
-
-```
-gelu(x) ~= 0.5 * x * (1 + tanh(sqrt(2/pi) * (x + 0.044715 * x^3)))
+```math
+\tanh(x) = \frac{e^x - e^{-x}}{e^x + e^{-x}}
 ```
 
-GELU her yerde düzdür, küçük negatif değerlere izin verir (ReLU'dan farklı olarak sıfıra sabitleme yapar) ve olasılıklı bir yorumuna sahiptir: Gaussian dağılım altında ne kadar olumlu olması olasılığı ile her giriş ağırlaştırır. Bu düz kaplama, daha iyi bir gradient akışı sağladığı ve ölü nöron sorununu tamamen önlediği için transformatör mimarlıklarında ReLU'yu üst kat eder.
+输出范围:(-1, 1)──以零为中心, bu nedenle 形轨迹问题──
 
-### Swish / SiLU
+导数:
 
-Ramachandran et al. tarafından 2017 yılında otomatik arama yoluyla keşfedilen kendi kendine kapalı etkinleştirme.
-
-```
-swish(x) = x * sigmoid(x)
+```math
+\tanh'(x) = 1 - \tanh(x)^2
 ```
 
-Swish resmi olarak x * sigmoid ((x) olarak tanımlanır. Google bunu aktifleştirme fonksiyon alanındaki otomatik arama yoluyla keşfetti.
+En büyük sayı$x = 0$时为1.0,是Sigmoid's四倍――但梯度消失问题仍然存在:正负输入绝对值较大时,导数趋近零――十层仍将压缩梯度,只是程度较轻――
 
-GELU gibi, düz, monoton olmayan ve küçük negatif değerlere izin verir. Fark hafif: Swish, kaplama için sigmoid kullanırken GELU Gaussian CDF kullanır.
+### - Ne? - Ne? - Ne?
 
-### Softmax: Çıktı Aktivasyonu
+修正线性单元 (Relified Linear Unit, ReLU) ・・・Nair 和 Hinton 〜 2010 yılında bunu derin öğrenme seviyesine yayımlayacak.
 
-Gizli katmanlarda kullanılmıyor. Softmax, ham puan vektörünü (logits) olasılık dağılımına dönüştürür.
-
-```
-softmax(x_i) = e^(x_i) / sum(e^(x_j) for all j)
+```math
+\text{relu}(x) = \max(0, x)
 ```
 
-Her çıkış 0 ile 1 arasında olur. Tüm çıkışlar toplamı 1'e çıkar. Bu da onu çok sınıf sınıflandırma için standart son etkinleştirme yapar. En büyük logit en yüksek olasılığı alır, ancak argmax'den farklı olarak softmax farklılaştırılabilir ve göreceli güvenle ilgili bilgileri korur.
+输出范围:$[0, \infty)$△ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ 
 
-### Şekillerin karşılaştırılması
+```math
+\text{relu}'(x) = \begin{cases} 1 & \text{if } x > 0 \\ 0 & \text{if } x \le 0 \end{cases}
+```
+
+                                                                                                                                                                                                                                                              
+
+Ancak bir başarısızlık modeli vardır: ölüm sinirleri. Eğer bir sinirlerin yük yüklü girişleri daima negatif olursa (bu durum büyük bir negatif yönlendirme veya uygunsuz ağırlık başlangıcından kaynaklanırsa), çıkışlar daima sıfırdır, derecesi daima sıfırdır, ayrıca asla yenilmez.
+
+### 漏漏修正线性单元(Leaky ReLU)
+
+Ölüm sinirlerini çözmenin en basit yolu.
+
+```math
+\text{leaky\_relu}(x) = \begin{cases} x & \text{if } x > 0 \\ \alpha x & \text{if } x \le 0 \end{cases}
+```
+
+İçlerinden $\alpha$Bu, genellikle 0.01 olarak 0.01 olarak görülür.
+
+### GELU:现代默认选择 (GELU: Modern Default)
+
+高斯误差线性单元,GELU, 2016 yılında Hendrycks 和 Gimpel tarafından önerilen, BERT、GPT 和大多数现代 Transformer'ın默认激活函数──
+
+```math
+\text{gelu}(x) = x \cdot \Phi(x)
+```
+
+İçlerinden $\Phi(x)$Yapılan çalışmalarda kullanılan bir kısım ise:
+
+```math
+\text{gelu}(x) \approx 0.5 \cdot x \cdot \left(1 + \tanh\left(\sqrt{2/\pi} \cdot (x + 0.044715 \cdot x^3)\right)\right)
+```
+
+GELU'da sıfırlama, küçük negatif değerlere izin verir. ReLU'da sıfırlama, sıfırlama ve sıfırlama olacaktır.
+
+### İsviçre / Sigmoid 线性单元(Swiss / SiLU)
+
+Ramachandran  et al 2017 yılında otomatik arama tarafından keşfedilen kendi kontrolüyle etkinleştirilen işlevi:.
+
+```math
+\text{swish}(x) = x \cdot \text{sigmoid}(x)
+```
+
+Swish'in resmi ifadesi:$x \cdot \text{sigmoid}(x)$Google, otomatik arama yoluyla aktive function space'ı bulur.
+
+GELU gibi, düzlemli, tek düzenli değil, küçük negatif değerlere izin verir.
+
+### Softmax:输出激活(Softmax: Çıktı Aktivasyonu)
+
+Softmax gizli katman için kullanılmaz.
+
+```math
+\text{softmax}(x_i) = \frac{e^{x_i}}{\sum_j e^{x_j}}
+```
+
+Her çıkış 0 ve 1 arasında, tüm çıkışlar 1 ile oluşur, bu nedenle en büyük logit en yüksek olasılığı elde eder, ancak argmax, Softmax'dan farklı olarak, güvenilirlik hakkında bilgiyi korur.
+
+### 形形对比 (Şekiller karşılaştırması)
 
 ```mermaid
 graph LR
-    subgraph "Activation Functions"
-        S["Sigmoid<br/>Range: (0,1)<br/>Saturates both ends"]
-        T["Tanh<br/>Range: (-1,1)<br/>Zero-centered"]
-        R["ReLU<br/>Range: [0,inf)<br/>Dead neurons"]
-        G["GELU<br/>Range: ~(-0.17,inf)<br/>Smooth gating"]
+    subgraph "激活函数（Activation Functions）"
+        S["Sigmoid<br/>范围：(0,1)<br/>两端饱和"]
+        T["Tanh<br/>范围：(-1,1)<br/>以零为中心"]
+        R["ReLU<br/>范围：[0,inf)<br/>神经元死亡"]
+        G["GELU<br/>范围：~(-0.17,inf)<br/>平滑门控"]
     end
-    S -->|"Vanishing gradient"| Problem["Deep networks<br/>don't train"]
-    T -->|"Less severe but<br/>still vanishes"| Problem
-    R -->|"Gradient = 1<br/>for x > 0"| Solution["Deep networks<br/>train fast"]
-    G -->|"Smooth gradient<br/>everywhere"| Solution
+    S -->|"梯度消失"| Problem["深层网络<br/>无法训练"]
+    T -->|"程度较轻但<br/>仍会消失"| Problem
+    R -->|"x > 0 时<br/>梯度 = 1"| Solution["深层网络<br/>训练快速"]
+    G -->|"处处平滑的<br/>梯度"| Solution
 ```
 
-### Aralıklı Akış Özetleme
+### 梯度流对比 (Gradyen akış karşılaştırması)
 
 ```mermaid
 graph TD
-    Input["Input Signal"] --> L1["Layer 1"]
-    L1 --> L5["Layer 5"]
-    L5 --> L10["Layer 10"]
-    L10 --> Output["Output"]
+    Input["输入信号"] --> L1["第 1 层"]
+    L1 --> L5["第 5 层"]
+    L5 --> L10["第 10 层"]
+    L10 --> Output["输出"]
 
-    subgraph "Gradient at Layer 1"
+    subgraph "第 1 层的梯度"
         SigGrad["Sigmoid: ~0.000001"]
         TanhGrad["Tanh: ~0.001"]
         ReluGrad["ReLU: ~1.0"]
@@ -197,34 +201,34 @@ graph TD
     end
 ```
 
-### Hangi Aktifleşme
+### 何時选择哪种激活 (Ne zaman etkinleştirildi)
 
 ```mermaid
 flowchart TD
-    Start["What are you building?"] --> Hidden{"Hidden layers<br/>or output?"}
+    Start["你在构建什么？"] --> Hidden{"隐藏层<br/>还是输出层？"}
 
-    Hidden -->|"Hidden layers"| Arch{"Architecture?"}
-    Hidden -->|"Output layer"| Task{"Task type?"}
+    Hidden -->|"隐藏层"| Arch{"架构？"}
+    Hidden -->|"输出层"| Task{"任务类型？"}
 
-    Arch -->|"Transformer / NLP"| GELU["Use GELU"]
-    Arch -->|"CNN / Vision"| ReLU["Use ReLU or Swish"]
-    Arch -->|"RNN / LSTM"| Tanh["Use Tanh"]
-    Arch -->|"Simple MLP"| ReLU2["Use ReLU"]
+    Arch -->|"Transformer / 自然语言处理（NLP）"| GELU["使用 GELU"]
+    Arch -->|"卷积神经网络（CNN）/ 视觉"| ReLU["使用 ReLU 或 Swish"]
+    Arch -->|"循环神经网络（RNN）/ 长短期记忆（LSTM）"| Tanh["使用 Tanh"]
+    Arch -->|"简单多层感知机（MLP）"| ReLU2["使用 ReLU"]
 
-    Task -->|"Binary classification"| Sigmoid["Use Sigmoid"]
-    Task -->|"Multi-class classification"| Softmax["Use Softmax"]
-    Task -->|"Regression"| Linear["Use Linear (no activation)"]
+    Task -->|"二元分类"| Sigmoid["使用 Sigmoid"]
+    Task -->|"多分类"| Softmax["使用 Softmax"]
+    Task -->|"回归"| Linear["使用线性输出（无激活）"]
 ```
 
 ```figure
 softmax-temperature
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Tüm aktive etme fonksiyonlarını türevlerle uygulayın
+### 步骤 1: tüm aktivasyon işlevi ve onun导数lerini gerçekleştirmek
 
-Her fonksiyon tek bir yüzen alır ve bir yüzen gönderir. Her türevli fonksiyon aynı giriş alır ve gradiyenti gönderir.
+Her işlevi bir浮点数 alır ve bir浮点数'e geri döner.
 
 ```python
 import math
@@ -278,9 +282,9 @@ def softmax(xs):
     return [e / total for e in exps]
 ```
 
-### İkinci Adım: Gradiyentlerin Nerede Öldüğünü Hayal Et
+### 步骤 2:可视化梯度消失的位置(Adım 2: Gradientlerin Nerede Öldüğünü Gör)
 
--5'ten 5'e kadar 100 eşit aralıklı noktada gradiyenti hesaplayın. Her aktivasyonun gradiyenti sıfıra yakın olduğunu gösteren bir metin histogramı yazdırın.
+-5 ile 5 arasında ortalama 100 puan hesaplama derecesi alın.
 
 ```python
 def gradient_scan(name, derivative_fn, start=-5, end=5, n=100):
@@ -305,9 +309,9 @@ gradient_scan("GELU", gelu_derivative)
 gradient_scan("Swish", swish_derivative)
 ```
 
-### Üçüncü Adım: Yıkılan Gelişen Deneme
+### 步骤 3:梯度消失实验(Adım 3: Kaybolma Gradient deneyi)
 
-Sigmoid vs ReLU kullanarak sinyalleri N katmanlardan ileriye aktarın. Aktiflik büyüklüğünün nasıl değiştiğini ölçün.
+分别使用Sigmoid 和 ReLU,让信号前向通过N 层,测量激活值幅度的变化──
 
 ```python
 import random
@@ -331,9 +335,9 @@ vanishing_gradient_experiment(relu, "ReLU")
 vanishing_gradient_experiment(gelu, "GELU")
 ```
 
-### 4. Adım: Ölü Nöron Detektörü
+### 步骤 4: Ölüm Neuronu Detektörü
 
-Bir ReLU ağı oluşturun, rastgele girişleri geçirin, kaç nöron ateş etmiyor sayın.
+创建 ReLU 网络,传进随机输入,统计有多少神经元从未激活过──
 
 ```python
 def dead_neuron_detector(n_inputs=5, hidden_size=20, n_samples=1000):
@@ -368,9 +372,9 @@ def dead_neuron_detector(n_inputs=5, hidden_size=20, n_samples=1000):
 dead_neuron_detector()
 ```
 
-### Adım 5: Eğitim karşılaştırması - Sigmoid vs ReLU vs GELU
+### 步骤 5:训练对比,Sigmoid、ReLU vs GELU(Adım 5: Eğitim karşılaştırması -- Sigmoid vs ReLU vs GELU)
 
-Çember veri kümesinde aynı iki katlı ağı (çemberin içindeki noktalar = sınıf 1, dışındaki noktalar = sınıf 0) üç farklı etkinleştirme ile çalıştırın.
+Üç farklı etkinleştirici işlevi kullanarak, yuvarlak bir veri kümesi üzerinde aynı iki katlı ağı eğitmek için yuvarlak bir nokta sınıf 1, yuvarlak bir nokta sınıf 0 olarak, karşılaştırın  hız。
 
 ```python
 def make_circle_data(n=200, seed=42):
@@ -461,9 +465,9 @@ for name, losses in results.items():
     print(f"  {name:10s}: start={losses[0]:.4f} -> end={losses[-1]:.4f} (improvement: {(1 - losses[-1]/losses[0])*100:.1f}%)")
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-PyTorch bunların hepsini hem fonksiyonel hem de modül formları olarak sunar:
+PyTorch için tüm aktivasyonlar iki tür işlev biçimi ve modül biçimi ile sunulmaktadır:
 
 ```python
 import torch
@@ -489,48 +493,48 @@ model = nn.Sequential(
 )
 ```
 
-Bir transformatörde gizli katmanlar: GELU. CNN'de gizli katmanlar: ReLU. Sınıflandırma için çıkış katmanı: softmax. Geri dönüş için çıkış katmanı: hiç (lineer). Muhtemelenlik için çıkış katmanı: sigmoid. İşte bu. Bu öntanımlılardan başlayın. Sadece kanıtınız olduğunda değiştirin.
+Transformer 隐藏层用 GELU,CNN 隐藏层用 ReLU,分类输出层用 Softmax,归归输出层不用激活函数(线性),概率输出层用 Sigmoid──就这些──从这些默认选择开始,有证证时才修改──
 
-RNN ve LSTM'ler gizli durum için tanh ve kapı için sigmoid kullanırlar, ama bugün sıfırdan inşa ediyorsanız, muhtemelen RNN'leri kullanmıyorsunuz. ReLU ağınızda nöronlar ölüyorsa, GELU'ya geçin.
+RNN ve LSTM'nin gizli durumu tanh ile,门控用Sigmoid ile; ama bugün sıfır yapısal modelden, RNN ve LSTM'nin gizli durumu, GELU'ya geçişi için kullanmayacaksınız.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `outputs/prompt-activation-selector.md`-- her bir mimarlık için doğru etkinleştirme fonksiyonunu seçmenize yardımcı olan tekrar kullanılabilir bir istek.
+本课产 出:
+- `outputs/prompt-activation-selector.md`:可复用提示词,任意架构选择合适的激活函数 için yardımcı olmak
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Negatif eğim alfa öğrenilebilir bir parametreden ibaret olan parametrik ReLU (PReLU) uygulayın.
+1. 实现参数化 ReLU(Parametrik ReLU,PReLU),让负半轴斜率 $\alpha$成为可学习参数──圆形数据集上训练,并与固定斜率的Leaky ReLU比较──
 
-2. Kayıp gradient deneyini 10 yerine 50 kat ile çalıştırın. Sigmoid, tanh, ReLU ve GELU için her kattaki büyüklüğü çizin.
+2. Devam kayboluş deneyimi 10 kattan 50 katına dönüştürmek için. Sigmoid, tanh, RELU, GELU'yu her katın boyutunda çizmek için.
 
-3. ELU (Eksponansiyel Düzsel Birim) uygulamak: elu(x) = x > 0, alfa * (e^x - 1) x <= 0. Eğer ölü nöron oranını aynı ağdaki ReLU ile karşılaştırın.
+3. 实现指数线性单元(Eksponansiyel Sınır Birimi, ELU):$x \gt 0$时  $\text{elu}(x) = x$- Evet .$x \le 0$时为 $\alpha (e^x - 1)$❖ Aynı ağda RELU'nun ölüm nöro oranıyla karşılaştırmak.
 
-4. Eğitim sırasında çalışacak bir "gradyen sağlığı monitörü" oluşturun: her dönem boyunca, her katmanın ortalama gradient büyüklüğünü hesaplayın.
+4. Tradition Health Monitoring Operated During Construction Training: Her turda hesaplanan her katın ortalama dereceli boyutları。 herhangi bir katın 0.001'den aşağı veya 100'den fazla dereceli boyutları vardır.
 
-5. Eğitim karşılaştırmasını değiştirerek, çember yerine Ders 01'den XOR veri kümesini kullanın. Hangi etkinlik XOR'da en hızlı bir şekilde birleşti? Bu neden çember sonuçlarından farklıdır?
+5. 修改训练对实验,第01 课的XOR 数据集替代圆形数据集── XOR'da en hızlı hangi tür aktivasyonlar oluştu?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Activation function | "The nonlinear part" | A function applied to each neuron's output that breaks linearity, enabling the network to learn nonlinear mappings |
-| Vanishing gradient | "Gradients disappear in deep networks" | Gradients shrink exponentially through layers when the activation's derivative is less than 1, making early layers untrainable |
-| Exploding gradient | "Gradients blow up" | Gradients grow exponentially through layers when the effective multiplier exceeds 1, causing unstable training |
-| Dead neuron | "A neuron that stopped learning" | A ReLU neuron whose input is permanently negative, producing zero output and zero gradient |
-| Sigmoid | "Squishes values to 0-1" | The logistic function 1/(1+e^-x), historically important but causes vanishing gradients in deep networks |
-| ReLU | "Clips negatives to zero" | max(0, x) -- the activation that made deep learning practical by preserving gradient magnitude |
-| GELU | "The transformer activation" | Gaussian Error Linear Unit, a smooth activation that weights inputs by their probability of being positive |
-| Swish/SiLU | "Self-gated ReLU" | x * sigmoid(x), discovered through automated search, used in EfficientNet |
-| Softmax | "Turns scores into probabilities" | Normalizes a vector of logits into a probability distribution where all values are in (0,1) and sum to 1 |
-| Leaky ReLU | "ReLU that doesn't die" | max(alpha*x, x) where alpha is small (0.01), preventing dead neurons by allowing small negative gradients |
-| Saturation | "The flat part of sigmoid" | Regions where an activation's derivative approaches zero, blocking gradient flow |
-| Logit | "The raw score before softmax" | The unnormalized output of the final layer before applying softmax or sigmoid |
+| 激活函数（Activation Function） | “非线性部分” | 应用于每个神经元输出的函数，打破线性关系，使网络能够学习非线性映射 |
+| 梯度消失（Vanishing Gradient） | “深层网络里的梯度消失了” | 激活函数导数小于 1 时，梯度逐层指数级缩小，导致早期层无法训练 |
+| 梯度爆炸（Exploding Gradient） | “梯度炸了” | 有效乘数超过 1 时，梯度逐层指数级增长，导致训练不稳定 |
+| 死亡神经元（Dead Neuron） | “停止学习的神经元” | 输入永久为负的 ReLU 神经元，输出与梯度均为零 |
+| S 形函数（Sigmoid） | “把值压到 0-1” | 逻辑函数 $1/(1+e^{-x})$，具有历史意义，但会导致深层网络梯度消失 |
+| 修正线性单元（ReLU） | “把负数截为零” | $\max(0, x)$，通过保留梯度幅度让深度学习变得实用的激活函数 |
+| 高斯误差线性单元（GELU） | “Transformer 的激活函数” | 按输入为正的概率对其加权的平滑激活函数 |
+| 自门控激活 / Sigmoid 线性单元（Swish/SiLU） | “自门控 ReLU” | $x \cdot \text{sigmoid}(x)$，通过自动搜索发现，用于 EfficientNet |
+| 归一化指数函数（Softmax） | “把分数变成概率” | 将 Logit 向量归一化为概率分布，每个值在 (0,1) 内且总和为 1 |
+| 泄漏修正线性单元（Leaky ReLU） | “不会死亡的 ReLU” | $\max(\alpha x, x)$，$\alpha$ 是小值（0.01），通过允许小的负向梯度防止神经元死亡 |
+| 饱和（Saturation） | “Sigmoid 平坦的部分” | 激活函数导数接近零的区域，会阻断梯度流 |
+| 未归一化分数（Logit） | “Softmax 前的原始分数” | 应用 Softmax 或 Sigmoid 之前，最后一层的未归一化输出 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- Nair & Hinton, "Düzeltilmiş Hattı Birimler Sınırlı Boltzmann Makineleri İyileştirir" (2010) - ReLU'yu tanıtan ve derin ağların eğitimini sağlayan makale
-- Hendrycks & Gimpel, "Gaussian Error Linear Units (GELUs) " (2016) -- transformörler için varsayılan olan etkinleştirme fonksiyonunu tanıttı
-- Ramachandran et al., "Aktifasyon Fonksiyonları Arama" (2017) -- Swish'i keşfetmek için otomatik arama kullanıldı, etkinleştirme tasarımı otomatik hale gelebileceğini gösterdi
-- Glorot & Bengio, "Deep Feedforward sinir ağlarının eğitilmesi zorluğunu anlamak" (2010) - kaybolan / patlayan gradientleri teşhis eden ve Xavier başlangıç önerisi
-- Goodfellow, Bengio, Courville, "Deep Learning" 6.3 (https://www.deeplearningbook.org/) -- Gizli birimlerin ve etkinleştirme işlevlerinin titiz bir şekilde işlenmesi
+- Nair 与 Hinton,修正线性单元改进受限玻尔兹曼机(Tahrir edilmiş doğrusal birimler Yumuşaklaştırılmış Boltzmann Makineleri)(2010): ReLU'yu başlatmak、让深层网络能够训练的论文
+- Hendrycks ve Gimpel,高斯误差线性单元(Gaussian Error Linear Units (GELU))(2016): (
+- Ramachandran 等,搜索激活函数(Activation Functions için arama)(2017): Automatic search find Swish, demonstrate激活函数设计可以自动化
+- Glorot ve Bengio,理解深度前神经网络的训练困难(Dik Feedforward sinir ağları eğitimi zorluklarını anlamak)(2010):诊断梯度消失/爆炸并提出 Xavier 初始化的论文
+- İyi arkadaşım, Benjio, Courville, 深度学习 (Deep Learning) 第 6.3 章 (https://www.deeplearningbook.org/): Gizli birim ve aktif fonksiyonlar hakkında ciddi bir açıklama

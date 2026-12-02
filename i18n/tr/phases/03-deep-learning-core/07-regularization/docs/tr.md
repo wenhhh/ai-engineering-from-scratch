@@ -1,199 +1,207 @@
-# Düzenlenme
+# 正则化(Regularisation)
 
-> Modeliniz %99'u eğitim verileri ve %60'ını test verileri ile elde eder. Öğrenmek yerine ezberler.
+> Model eğitim verilerinde %99'a ulaşır, test verileri ise sadece %60'a ulaşır.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Lesson 03.06 (Optimizers)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 03.06 课（优化器，Optimizers）
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Ters ölçeklendirme, L2 ağırlık kaybı, parti normallendirme, katman normallendirme ve sıfırdan RMSNorm ile uygulama bırakma
-- Tren testi doğruluk boşluğunu ölçmek ve düzenleme deneylerini kullanarak aşırı uygunluğu teşhis etmek
-- Transformatörlerin BatchNorm yerine LayerNorm neden kullandığını ve modern LLM'lerin neden RMSNorm'ı tercih ettiğini açıklayın.
-- Üstü uyumluğun şiddetine göre düzenleme tekniklerinin doğru kombinasyonunu uygulayın.
+- 0'dan gerçekleşen geriye doğru küçülme ile birlikte hareketsizliğe uğramıştır.
+- 测量训练与测试准确率差,正则化实验诊断过拟合(Overfitting)
+- 解释 Transformer neden BatchNorm yerine LayerNorm kullanıyor, ve Moderne LLM neden RMSNorm'a daha fazla eğilimlidir
+- Düzgün uygulanmış teknik biriminin, aşırı derecede uygun olması
 
-## Sorun
+## 问题(Problem)
 
-Yeterli parametreleri olan bir sinir ağı herhangi bir veri kümesini ezberleyebilir. Bu bir hipotezi değil - Zhang et al. (2017) bunu ImageNet'te rastgele etiketlerle standart ağları eğiterek kanıtladı. Ağlar tamamen rastgele etiket görevlerinde neredeyse sıfır eğitim kaybına ulaştı. Öğrenmek için bir patern olmadan bir milyon rastgele giriş-çıkanış çiftini ezberlediler. Eğitim kaybı mükemmeldi. Test doğruluğu sıfırdı.
+参数足够的神经网络可以记住任何数据集──这不是假设:Zhang 等人(2017)随机标签带的ImageNet 训练标准网络,证明这一点──面对完全随机分配标签,网络仍达到了接近零的训练损失──它们记得百万对无可学规律的随机输入输出──训练损失完美,测试准确率为零──
 
-Bu, aşırı uyumlu bir sorun ve modeller büyüdükçe daha da kötüleşir. GPT-3 175 milyar parametre sahiptir. Eğitim kümesi yaklaşık 500 milyar jetonu vardır. Bu sayısız parametre ile, model eğitim verilerinin önemli parçalarını kelimenin bir anlamında ezberleyebilecek kadar kapasiteye sahiptir. Düzenlendirme olmadan, genel hale getirülebilir kalıpları öğrenmek yerine sadece eğitim örneklerini tekrar tekrar üretecektir.
+İşte bu kadar çok parametre, model daha büyük, problem daha ciddi. GPT-3'de 1750 milyar parametre var, eğitim koleksiyonu yaklaşık 5000 milyar sözcüktür.
 
-Eğitim performansıyla test performansı arasındaki fark, aşırı uygunluk aralığıdır. Bu dersdeki her teknik farklı bir açıdan bu boşluğu vurur. İptal, ağın tek bir nörona güvenmemesini zorlar. Ağırlık kaybı, herhangi bir ağırlığın çok büyükleşmesini engeller. Satır normallendirme kayıp manzarasını düzeltir böylece optimizör daha düz, daha genel hale getirebilen minimumlar bulur. Katman normallaştırması aynı şeyi yapar ancak parti normallaştırması başarısız olduğunda çalışır (küçük partiler, değişken uzunluklı diziler). RMSNorm ortalama hesaplamayı düşürerek %10 daha hızlı yapar. Her teknik basit. Birlikte, ezberleyen ve genelleştiren bir model arasındaki farkı oluştururlar.
+Treining performance and test performance difference is over-adaptation gap──Büyük bir ders için her teknik farklı açılardan bu farkı azaltır──Asbest失活迫使网络不依赖任何单个神经元,权重减免单个权重过大──批归化平滑损失曲面,让优化器找到更平坦的,更能泛化的最小值──层归化做类似的事情,但可用于批归化失效场景的小批量,变长序列 (rms)  RMSNorm 省掉均计算,速度再快10%──每个技术都简单,组合起来决定模型记忆也在泛化──
 
-## Anlaşım
+## 概念(Konsep)
 
-### Aşırı Ekleyici Spektrum
+### 过拟合谱系(Ünlü Spektrum)
 
-Her model bir spektrimde bir yerde oturur. (önümünü yakalamak için çok basit) aşırı uyumlu (gürültüyü yakalamak için çok karmaşık).
+Her model, uygunsuzluktan (önce basit ve algılayamayan) aşırı uygunluktan (önce karmaşık) yüksek bir dizide yer alır.
 
 ```mermaid
 graph LR
-    Under["Underfitting<br/>Train: 60%<br/>Test: 58%<br/>Model too simple"] --> Good["Good Fit<br/>Train: 95%<br/>Test: 92%<br/>Generalizes well"]
-    Good --> Over["Overfitting<br/>Train: 99.9%<br/>Test: 65%<br/>Memorized noise"]
+    Under["欠拟合<br/>训练：60%<br/>测试：58%<br/>模型过于简单"] --> Good["拟合良好<br/>训练：95%<br/>测试：92%<br/>泛化良好"]
+    Good --> Over["过拟合<br/>训练：99.9%<br/>测试：65%<br/>记住了噪声"]
 
-    Dropout["Dropout"] -->|"Pushes left"| Over
-    WD["Weight Decay"] -->|"Pushes left"| Over
-    BN["BatchNorm"] -->|"Pushes left"| Over
-    Aug["Data Augmentation"] -->|"Pushes left"| Over
+    Dropout["随机失活（Dropout）"] -->|"向左推动"| Over
+    WD["权重衰减（Weight Decay）"] -->|"向左推动"| Over
+    BN["批归一化（BatchNorm）"] -->|"向左推动"| Over
+    Aug["数据增强（Data Augmentation）"] -->|"向左推动"| Over
 ```
 
-### İptal
+### 随机失活(Dropout)
 
-Eğitim sırasında, her nöronun çıkışını rastgele olarak p olasılığı ile sıfıra ayarlayın.
+En basit normalleştirme tekniği, eğitim sırasında, olasılıkla iyi bir açıklama vardır.$p$Her sinirün çıkışı zamanla sıfır olarak belirlenir.
 
-```
-output = activation(z) * mask    where mask[i] ~ Bernoulli(1 - p)
-```
-
-P = 0.5'te, nöronların yarısı her ileri geçişte sıfırlanır. Ağ, neyronların hangi nöronların bulunacağını tahmin edemediği için fazladan temsilleri öğrenmelidir. Bu, uyumlu olmayı engeller - nöronlar belirli diğer nöronlara güvenmeyi öğrenir.
-
-Ensemsel yorum: N nöronu ve çıkışa sahip bir ağ 2^N olası alt ağlar (nöronların açılıp kapalı olduğu her kombinasyon) oluşturur. Eğitim, yaklaşık olarak her iki N alt ağını aynı anda, her biri farklı mini-batch'larda trenleştiriyor. Test sırasında tüm nöronları kullanır (bırakma) ve hazırlık sırasında beklenen değerle eşleşmek için çıkışları (1 - p) oranında ölçebilirsiniz. Bu, 2^N alt ağlarının tahminlerinin ortalamasına eşittir -- tek bir modelden oluşan büyük bir ansambl.
-
-Pratikte, test yerine eğitim sırasında ölçeklendirme uygulanır (i ters düşüş):
-
-```
-During training:  output = activation(z) * mask / (1 - p)
-During testing:   output = activation(z)   (no change needed)
+```math
+\text{output} = \text{activation}(z) \cdot \text{mask} \quad \text{where }\text{mask}[i] \sim \text{Bernoulli}(1 - p)
 ```
 
-Bu daha temiz çünkü test kodu hiç de terk edilme hakkında bilgi sahibi olmamalı.
+$p = 0.5$时, her gelişme sırasında tüm sinirlerin yarısı sıfırdan ayrılır. Ağ hangi sinirlerin kullanılabileceğini tahmin edemiyor, bu nedenle reduklu ifadeyi öğrenmek gerekir. Bu da ortak uyumlu bir uyum sağlamayı engeller.
 
-Öntanımlı oranlar: transformörler için p = 0,1 , MLP için p = 0,5 , CNN'ler için p = 0,2 - 0,3 .
+集成(Bütün) açıklama:$N$个神经元并使用随机失活的网络有 $2^N$个可能的子网络, 应神经元开关或关闭的每种组合──随机失活的训练几乎与同时训练全部$2^N$个子网络,每个使用不同小批量──测试时使用全部神经元(不随机失活),将输出乘以 $(1 - p)$, uyumlandırma eğitiminde beklenen değer¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬$2^N$个子网络的预测, bir modelle devasa birleştirilmiştir.
 
-### Ağırlık Kaybedilmesi (L2 Düzenlenmesi)
+实践中, training time and non test time (trenning time rather than testing) olarak adlandırılan, ters yönde as as asbest losing (asbest loss):
 
-Tüm ağırlıkların karede büyüklüğünü kaybına ekleyin:
-
-```
-total_loss = task_loss + (lambda / 2) * sum(w_i^2)
-```
-
-Normalleştirme terimin gradiyenti lambda * w. Bu, her adımda her ağırlığın büyüklüğüne orantılı bir bölümle sıfıra doğru küçültüldüğü anlamına gelir. Büyük ağırlıklar daha fazla cezalandırılır.
-
-Bu neden genelleşmeye yardımcı olur: Overfit modellerin eğitim verilerinde gürültüyi artırmak için büyük ağırlıklara sahip olma eğilimindedir.
-
-Lambda hiperparametri sertliği kontrol eder.
-
-- AdamW için transformatörler için 0.01
-- 1e-4 için SGD CNN'de
-- 0.1 ağırlıklı olarak fazla uyumlu modeller için
-
-Ders 06'da tartışıldığı gibi, kilo kaybı ve L2 düzenlenmesi SGD'de eşittir ama Adam'da değil.
-
-### Satır Normalleşimi
-
-Mini-batch'ın her katmanının çıkışını bir sonraki katmana geçmeden önce normalleştirin.
-
-Bir katman üzerinde mini seri aktivasyonlar için:
-
-```
-mu = (1/B) * sum(x_i)           (batch mean)
-sigma^2 = (1/B) * sum((x_i - mu)^2)   (batch variance)
-x_hat = (x_i - mu) / sqrt(sigma^2 + eps)   (normalize)
-y = gamma * x_hat + beta        (scale and shift)
+```math
+\begin{aligned}
+\text{During training:} \quad & \text{output} = \text{activation}(z) \cdot \text{mask} / (1 - p) \\
+\text{During testing:} \quad & \text{output} = \text{activation}(z) \quad \text{(no change needed)}
+\end{aligned}
 ```
 
-Gamma ve beta, ağın normalleşmeyi iptal etmesine izin veren öğrenilebilir parametrelerdir.
+Bu daha basit, çünkü test kodu tamamen eksik olduğunu bilmemek zorunda değildir.
 
-**Training vs inference split:**Eğitim sırasında, mu ve sigma mevcut mini-batch'ten gelir. Tahmin sırasında, eğitim sırasında birikmiş koşuş ortalamalarını kullanırsınız (eğlence = 0,1 ile esponansel hareketli ortalama, yani 90% eski + 10% yeni).
+默认比例:Transformer 为 p = 0.1,MLP 为 p = 0.5,CNN 为 p = 0.2-0.3──失活比例越高,正则化越强,欠拟合风险也越高──
 
-BatchNorm'un neden işe yaradığını tartışıyoruz. Orijinal makalede "içi kovariyet değişimi"ni (daha önceki katmanların güncelleşmesiyle değişen katman girişlerinin dağılımını) azaltıyor. Santurkar et al. (2018) bu açıklamanın yanlış olduğunu gösterdi. Gerçek neden: BatchNorm kayıpları daha da kolaylaştırıyor. Gradyentler daha öngörücüdür, Lipschitz sabitleri daha küçüktür ve optimizer daha büyük adımları güvenli bir şekilde atabilir. Bu yüzden BatchNorm daha yüksek öğrenme oranlarını kullanmanıza ve daha hızlı bir şekilde bir araya gelmenize izin verir.
+### 权重衰减,L2 正则化(Kilo İptal (L2 Düzenlenmesi))
 
-BatchNorm'un temel bir sınırlaması vardır: seri istatistiklerine bağlıdır. 1 seri boyutu ile ortalama ve varyansa anlamsızdır. Küçük seri (< 32), istatistikler gürültülü ve zararlı performans gösterir. Bu, nesne tespit (hüye belleği seri boyutunu sınırlayan) ve dil modelleme (sequence uzunlukları değişen) gibi görevlerde önemlidir.
+Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader: Kader
 
-### Katman Normalleşimi
-
-Bir numune için, parti yerine özellikler arasında normalleştirin:
-
-```
-mu = (1/D) * sum(x_j)           (feature mean)
-sigma^2 = (1/D) * sum((x_j - mu)^2)   (feature variance)
-x_hat = (x_j - mu) / sqrt(sigma^2 + eps)
-y = gamma * x_hat + beta
+```math
+\text{total\_loss} = \text{task\_loss} + \frac{\lambda}{2} \sum_i w_i^2
 ```
 
-D özellik boyutudur. Her örnek bağımsız olarak normallaştırılır - parti boyutundan bağımsız değildir. Bu nedenle transformatörler BatchNorm yerine LayerNorm kullanır. Sequence değişken uzunluklara sahiptir, parti boyutları genellikle küçüktür (veya 1 jenerasyon sırasında), ve hesaplama eğitim ve sonuçlama arasında aynıdır.
+Düzgünleşme                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         $\lambda w$ Bu nedenle her adım, her bir ağırlığın sıfır kısaltılmasına, kısaltılmaya kendi boyutuna orantılı olarak katılır.
 
-Transformatorlarda LayerNorm, her kendi dikkat blokunun ve her ileriye aktarma blokunun (Post-LN) ardından veya öncesinde (Evrim eğitimi için daha istikrarlı olan Pre-LN) uygulanır.
+Bu, genelleşmeye yardımcı olur, çünkü çok uygun modeller genellikle büyük ağırlıklı eğitim verilerindeki gürültüyle güç kaybı, ağırlığın daha küçük kalmasına izin verir, modelin etkin kapasitesini sınırlandırır ve hatırlanan özel ayrıntılardan ziyade sağlamlık ve genelleşebilirlik özelliklerine bağımlı hale getirir.
 
-### RMSNorm
+超参数 $\lambda$控制强度, tipik değer为:
 
-LayerNorm ortalama çıkarmadan. Zhang & Sennrich tarafından önerilen (2019).
+- Transformer kullanımı AdamW 时为 0.01
+- CNN SGD 时为 1e-4
+- 严重过拟合模型为0.1
 
+6. Sınıfın gösterdiği gibi, ağırlık kaybı ile L2 normalleşmek SGD ortalama fiyat, Adam ortalama fiyat eşitlenmek değil.
+
+### 批归一化(Batch Normalleşmesi)
+
+Her katmanın çıkışını küçük miktar boyutları boyunca birleştirerek, aşağı katmana yeniden aktarmak.
+
+某层的一个小批量激活值:
+
+```math
+\begin{aligned}
+\mu &= \frac{1}{B} \sum_i x_i && \text{(batch mean)} \\
+\sigma^2 &= \frac{1}{B} \sum_i (x_i - \mu)^2 && \text{(batch variance)} \\
+\hat{x} &= \frac{x_i - \mu}{\sqrt{\sigma^2 + \epsilon}} && \text{(normalize)} \\
+y &= \gamma \hat{x} + \beta && \text{(scale and shift)}
+\end{aligned}
 ```
-rms = sqrt((1/D) * sum(x_j^2))
-y = gamma * x / rms
+
+Gamma ve beta, en iyi çözümlerin ihtiyaç duyduğu zaman ağın geri çekilmesini sağlayan öğrenilebilir parametrelerdir.
+
+**训练与推理的区别：**訓練時,$\mu$和 $\sigma$Şimdiki küçük miktarlardan; tahmin ederken, antrenman sırasında toplam hareket ortalaması kullanılır.
+
+BatchNorm neden geçerli olduğu tartışılmaktadır. İlk makale, bunun azalmasını iddia ediyor. İçki Koz Değişiklik Değişimi (Internal Covariate Shift) , yani erken aşamaların yenilemesi sırasında sonraki aşamaların girdiği dağılımdaki değişimleri.
+
+BatchNorm'un temel bir sınırı vardır: Satış büyüklüğüne bağlılık, ortalama değer ve kesim farkı anlamsızdır; küçük satışlar, sayısal gürültü performansı boşa çıkarır.
+
+### 层归一化 (Dereği Normalleştirme)
+
+√ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √
+
+```math
+\begin{aligned}
+\mu &= \frac{1}{D} \sum_j x_j && \text{(feature mean)} \\
+\sigma^2 &= \frac{1}{D} \sum_j (x_j - \mu)^2 && \text{(feature variance)} \\
+\hat{x} &= \frac{x_j - \mu}{\sqrt{\sigma^2 + \epsilon}} \\
+y &= \gamma \hat{x} + \beta
+\end{aligned}
 ```
 
-Bu da. Ortalama hesaplama yok, beta parametri yok. gözlem: LayerNorm'daki yeniden merkeze (ortalama çıkarma) modelin performansına çok az katkıda bulunur, ancak hesaplama maliyetleri vardır.
+$D$Bu nedenle, Transformer LayerNorm ile BatchNorm değil, değişimlerin nedenidir.
 
-LLaMA, LLaMA 2, LLaMA 3, Mistral ve çoğu modern LLM LayerNorm yerine RMSNorm kullanır.
+Transformer Orta LayerNorm her kendi dikkatini yerleştirebilir(Self-Attention) blok ve ön(Feed-Forward) blok sonra(Post-LN), ayrıca öncesine yerleştirebilir(Pre-LN, trening更稳定)。
 
-### Normalleşme karşılaştırması
+### 均方根归一化 (RMSNorm)
+
+Çang ve Sennrich'in 2019 yılında önerdiği LayerNorm'un ortalama değerinin azaldığı yok.
+
+```math
+\begin{aligned}
+\text{rms} &= \sqrt{\frac{1}{D} \sum_j x_j^2} \\
+y &= \gamma \cdot \frac{x}{\text{rms}}
+\end{aligned}
+```
+
+仅此而已──不计算平均值,也没有beta 参数──观察表明,LayerNorm'ın yeniden yaşaması (LayerNorm'ın yeniden yaşaması) 减平均值) model performansına katkısı çok küçük, fakat tüketim hesaplaması──移除它,可以保持准确率,同时减少约10% 开销──
+
+LLaMA、LLaMA 2、LLaMA 3、Mistral 和多数现代 LLM RMSNorm ile LayerNorm yerine geçer.
+
+### 归一化对比 (Normalizasyon karşılaştırması)
 
 ```mermaid
 graph TD
-    subgraph "Batch Normalization"
-        BN_D["Normalize across BATCH<br/>for each feature"]
-        BN_S["Batch: [x1, x2, x3, x4]<br/>Feature 1: normalize [x1f1, x2f1, x3f1, x4f1]"]
-        BN_P["Needs batch > 32<br/>Different train vs eval<br/>Used in CNNs"]
+    subgraph "批归一化（Batch Normalization）"
+        BN_D["对每个特征<br/>沿批量维度归一化"]
+        BN_S["批次：[x1, x2, x3, x4]<br/>特征 1：归一化 [x1f1, x2f1, x3f1, x4f1]"]
+        BN_P["需要批量 > 32<br/>训练与评估不同<br/>用于 CNN"]
     end
-    subgraph "Layer Normalization"
-        LN_D["Normalize across FEATURES<br/>for each sample"]
-        LN_S["Sample x1: normalize [f1, f2, f3, f4]"]
-        LN_P["Batch-independent<br/>Same train vs eval<br/>Used in Transformers"]
+    subgraph "层归一化（Layer Normalization）"
+        LN_D["对每个样本<br/>沿特征维度归一化"]
+        LN_S["样本 x1：归一化 [f1, f2, f3, f4]"]
+        LN_P["不依赖批量<br/>训练与评估相同<br/>用于 Transformer"]
     end
-    subgraph "RMS Normalization"
-        RN_D["Like LayerNorm<br/>but skip mean subtraction"]
-        RN_S["Just divide by RMS<br/>No centering"]
-        RN_P["10% faster than LayerNorm<br/>Same accuracy<br/>Used in LLaMA, Mistral"]
+    subgraph "均方根归一化（RMS Normalization）"
+        RN_D["类似 LayerNorm<br/>但不减去均值"]
+        RN_S["只除以均方根（RMS）<br/>不居中"]
+        RN_P["比 LayerNorm 快 10%<br/>准确率相同<br/>用于 LLaMA、Mistral"]
     end
 ```
 
-### Veri artırımı düzenlenme olarak
+### Veri artırma düzenlenmesi için kullanın
 
-Model değiştirilmesi değil, veri değiştirilmesi. Etiketleri korurken eğitim girişlerini dönüştürün:
+Modelleyi değiştirmek yerine verileri değiştirmek için etiketleri korumak şartıyla değişim eğitimi:
 
-- Resimler: rastgele biçim, dönüş, dönüm, renk gerginliği, kesim
-- Metin: eşya sözcükleri değiştirme, geri çevirme, rastgele silme
-- Ses: zaman uzantısı, yüksek ses değişimi, gürültü eklenmesi
+- 图像:随机剪、翻转、旋转、颜色动、随机遮(Cutout)
+- 文本:同义词替换、回译(Back-Translation)、随机删除
+- 音频: 時間拉伸、音高偏移、添加噪音
 
-Bu, düzenlenme ile aynıdır: eğitim kümesinin etkin boyutunu arttırır ve modelin belirli örnekleri ezberlemesini zorlaştırır. Her resmini sadece orijinal biçiminde bir kez gören bir model onu ezberleyebilir. Her resmin 50 artırılmış versiyonunu gören bir model değişmez yapıyı öğrenmek zorunda kalır.
+効果: 公式化 ile aynı: eğitim kümesinin etkin boyutunu artırmak, modelin belirli bir örneği hatırlamasını zorlaştırır.
 
-### Erken Durma
+### 早停(Erken Durmak)
 
-En basit düzenleyici: doğrulama kaybı artmaya başladığında eğitimden vazgeç. Model henüz o noktada fazla uyumlu değil.
+En basit düzenleme yöntemi: test kaybı yükselirken durdurma eğitim, bu zaman model henüz uygun değil.
 
-### Ne Zaman Kullanmalı
+### 何時使用什么方法(Ne zaman ne uygulayacak)
 
 ```mermaid
 flowchart TD
-    Gap{"Train-test<br/>accuracy gap?"} -->|"> 10%"| Heavy["Heavy regularization"]
-    Gap -->|"5-10%"| Medium["Moderate regularization"]
-    Gap -->|"< 5%"| Light["Light regularization"]
+    Gap{"训练与测试<br/>准确率差距？"} -->|"> 10%"| Heavy["强正则化"]
+    Gap -->|"5-10%"| Medium["中等正则化"]
+    Gap -->|"< 5%"| Light["轻度正则化"]
 
-    Heavy --> D5["Dropout p=0.3-0.5"]
-    Heavy --> WD2["Weight decay 0.01-0.1"]
-    Heavy --> Aug["Aggressive data augmentation"]
-    Heavy --> ES["Early stopping"]
+    Heavy --> D5["随机失活 p=0.3-0.5"]
+    Heavy --> WD2["权重衰减 0.01-0.1"]
+    Heavy --> Aug["强数据增强"]
+    Heavy --> ES["早停"]
 
-    Medium --> D3["Dropout p=0.1-0.2"]
-    Medium --> WD1["Weight decay 0.001-0.01"]
-    Medium --> Norm["BatchNorm or LayerNorm"]
+    Medium --> D3["随机失活 p=0.1-0.2"]
+    Medium --> WD1["权重衰减 0.001-0.01"]
+    Medium --> Norm["批归一化或层归一化"]
 
-    Light --> D1["Dropout p=0.05-0.1"]
-    Light --> WD0["Weight decay 1e-4"]
+    Light --> D1["随机失活 p=0.05-0.1"]
+    Light --> WD0["权重衰减 1e-4"]
 ```
 
 ```figure
 l2-regularization
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Durumdan çıkma (Tren ve Eval Mode)
+### 步骤 1:随机失活,训练与评估模式(Adım 1: Çıkış (Tren ve Eval Mod))
 
 ```python
 import random
@@ -230,7 +238,7 @@ class Dropout:
         return grads
 ```
 
-### Adım 2: L2 Ağırlık azalması
+### 步骤 2: L2 权重衰减(Adım 2: L2 Ağırlık Kaybedilmesi)
 
 ```python
 def l2_regularization(weights, lambda_reg):
@@ -243,7 +251,7 @@ def l2_gradient(weights, lambda_reg):
     return [lambda_reg * w for w in weights]
 ```
 
-### Adım 3: Satır Normalleşimi
+### 步骤 3:批归一化(Step 3: Satır Normalleşmesi)
 
 ```python
 class BatchNorm:
@@ -293,7 +301,7 @@ class BatchNorm:
         return output
 ```
 
-### Dördüncü adım: Katman Normalleşmesi
+### 步骤 4: Layer归一化(Düşen 4: Katman Normalleşmesi)
 
 ```python
 class LayerNorm:
@@ -316,7 +324,7 @@ class LayerNorm:
         return output
 ```
 
-### Adım 5: RMSNorm
+### 步骤 5:RMSNorm(Adım 5: RMSNorm)
 
 ```python
 class RMSNorm:
@@ -333,7 +341,7 @@ class RMSNorm:
         return output
 ```
 
-### Adım 6: Düzenli Eğitim ve Eğitim
+### 步骤 6: 有无规则化训练对比(步骤 6: Düzenlenme ile ve düzenlenmeden eğitim)
 
 ```python
 def sigmoid(x):
@@ -437,9 +445,9 @@ class RegularizedNetwork:
         return history
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-PyTorch tüm normallaşmayı ve düzenlendirmeyi modüller olarak sağlar:
+PyTorch, tüm mülkiyetleri birleştirme ve düzenleme yöntemlerini bir modül olarak sunacak:
 
 ```python
 import torch
@@ -464,9 +472,9 @@ model.eval()
 out_test = model(torch.randn(1, 784))
 ```
 
-- Evet .`model.train()`- Ne ?`model.eval()`Çıkış kritik. Açılış/kesinliği açar ve BatchNorm'a seri istatistiklerini çalıştırma istatistikleriyle karşılaştırmak için söyler.`model.eval()`Bu nedenle, bu testlerin doğruluğu rastgele değişecek çünkü çıkış durumları hala aktif ve BatchNorm mini-batch istatistiklerini kullanıyor.
+`model.train()`- Ne ?`model.eval()`切换至关重要── It opens or closes as as it loses alive,并告诉BatchNorm`model.eval()`Bu, derin öğrenme ile ilgili en yaygın hatalardan biridir: Assez-pervivent est encore en vigueur, BatchNorm  encore en petits lots statistique, test exact rate will be assez-poctuel.
 
-Transformatörler için, örneği farklıdır:
+Transformer'ın farklı biçimi:
 
 ```python
 class TransformerBlock(nn.Module):
@@ -490,43 +498,43 @@ class TransformerBlock(nn.Module):
         return x
 ```
 
-LayerNorm, BatchNorm değil. Kaldırma p=0.1, p=0.5. Bunlar dönüştürücü öntanımlıları.
+LayerNorm kullanmak yerine BatchNorm, p=0.1 yerine p=0.5 olarak kullanılır. Bunlar Transformer'ın öntanımlı yapılandırmasıdır.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `outputs/prompt-regularization-advisor.md`-- aşırı uygunluk teşhis eden ve doğru düzenleme stratejisini öneren bir istek.
+本课产 出:
+- `outputs/prompt-regularization-advisor.md`: Diagnosis over planned并推合适正则化策略的提示词
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. 2 boyutlu veriler için uzaylı düşüş uygulayın: bireysel nöronları düşürmek yerine, tüm özellik kanallarını düşürün. Bunu ardılı özellik gruplarını kanal olarak değerlendirerek ve tüm grupları düşürerek simüle edin.
+1. 2.Devre: Uzaylı düşüş: tek bir sinirden vazgeçmek yerine tüm özellikleri bırakmak.
 
-2. 5. Dersin 5. bölümünden etiket düzeltmesini uygulayın ve bu dersden çıkma ile birlikte. Dört yapılandırma ile çalışın: hiçbirisi, sadece çıkma, sadece etiket düzeltmesi, her ikisi de. Her biri için son tren testi doğruluk boşluğu ölçün. Hangi kombinasyon en küçük boşluğu verir?
+2. 5. Sınıfın etiketlerini düzeltmek ve bu ders ile birlikte çalışmak. Dört yapılandırma: ikisi de gerekmez, sadece bir araya gelerek çalıştırmak.
 
-3. Gizli katman ve çevrim- veri kümesi ağınızdaki etkinleştirme arasında BatchNorm katmanı ekleyin. BatchNorm ile ve olmadan 0.01, 0.05 ve 0.1 öğrenme oranlarında çalışın. BatchNorm, vanilya ağının farklı olduğu yüksek öğrenme oranlarında istikrarlı eğitim sağlaması gerekir.
+3. Bu nedenle, BatchNorm'un, normal ağlarda yayılan yüksek öğrenme oranında, BatchNorm'un, daha da sabit bir eğitim süreci devam edebilmesi gerekir.
 
-4. Erken durdurma uygulayın: her dönem deneme kaybını takip edin, en iyi ağırlıkları koruyun ve test kaybı 20 dönem boyunca iyileşmediyse durdurun. 1000 dönem için düzenli ağ çalıştırın. Hangi dönem en iyi test doğruluğu olduğunu ve kaç hesaplama dönemini kurtardığınızı bildirin.
+4. 实现早停: Per tur takip test kaybı, en iyi ağırlığı korumak, sürekli 20 tur test kaybı gelişmedi stop。 让正则化网络最多运行1000轮,报告哪一轮测试准确率最好,以及节省了多少轮计算──
 
-5. LayerNorm vs RMSNorm'ı 4 katlı ağda karşılaştırın (sadece 2 değil). Her ikisini de aynı ağırlıklarla başlatın. 200 dönem boyunca çalıştırın ve ilk katlıktaki son doğruluk, eğitim hızı (zaman başına) ve gradient büyüklüklerini karşılaştırın. RMSNorm'un aynı doğrulukla daha hızlı olduğunu kontrol edin.
+5. 4 katlı ve sadece 2 katlı ağlarda LayerNorm ile RMSNorm arasında aynı ağırlıklı başlangıç kullanılarak, 200 katlı eğitim, final doğruluk oranını karşılaştırırken, tren hızını kullanırken ve birinci katlı seviye seviyesinin genişliğini de karşılaştırırken, RMSNorm'un doğruluk oranı aynı durumda daha hızlı olarak doğrulanır.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Overfitting | "Model memorized the data" | When a model's training performance significantly exceeds its test performance, indicating it learned noise rather than signal |
-| Regularization | "Preventing overfitting" | Any technique that constrains model complexity to improve generalization: dropout, weight decay, normalization, augmentation |
-| Dropout | "Random neuron deletion" | Zeroing random neurons during training with probability p, forcing redundant representations; equivalent to training an ensemble |
-| Weight decay | "L2 penalty" | Shrinking all weights toward zero by subtracting lambda * w at each step; penalizes complexity through weight magnitude |
-| Batch normalization | "Normalize per batch" | Normalizing layer outputs across the batch dimension using batch statistics during training and running averages during inference |
-| Layer normalization | "Normalize per sample" | Normalizing across features within each sample; batch-independent, used in transformers where batch size varies |
-| RMSNorm | "LayerNorm without the mean" | Root mean square normalization; drops the mean subtraction from LayerNorm for 10% speedup with equal accuracy |
-| Early stopping | "Stop before overfit" | Halting training when validation loss stops improving; the simplest regularizer, often used alongside others |
-| Data augmentation | "More data from less" | Transforming training inputs (flip, crop, noise) to increase effective dataset size and force invariance learning |
-| Generalization gap | "Train-test split" | The difference between training and test performance; regularization aims to minimize this gap |
+| 过拟合（Overfitting） | “模型记住了数据” | 训练表现明显高于测试表现，表明学到了噪声而非信号 |
+| 正则化（Regularization） | “防止过拟合” | 通过限制模型复杂度改善泛化的技术，包括随机失活、权重衰减、归一化和增强 |
+| 随机失活（Dropout） | “随机删除神经元” | 训练时以概率 $p$ 随机将神经元置零，迫使网络学习冗余表示，等价于训练集成模型 |
+| 权重衰减（Weight Decay） | “L2 惩罚” | 每步减去 $\lambda w$，使所有权重向零收缩，通过权重幅度惩罚复杂度 |
+| 批归一化（Batch Normalization） | “按批次归一化” | 沿批量维度归一化层输出，训练用批次统计，推理用移动平均 |
+| 层归一化（Layer Normalization） | “按样本归一化” | 在每个样本内沿特征归一化，不依赖批量，用于批量大小可变的 Transformer |
+| 均方根归一化（RMSNorm） | “不算均值的 LayerNorm” | 移除 LayerNorm 的减均值步骤，准确率相同且速度提升 10% |
+| 早停（Early Stopping） | “过拟合前停止” | 验证损失停止改善时终止训练，是最简单的正则化方法，常与其他方法并用 |
+| 数据增强（Data Augmentation） | “少量数据变更多” | 变换训练输入（翻转、裁剪、噪声），增加有效数据集大小并迫使模型学习不变性 |
+| 泛化差距（Generalization Gap） | “训练测试分割” | 训练与测试表现之间的差异，正则化旨在最小化这一差距 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- Srivastava et al., "Dropout: Neural Networks'in Aşırı Uygunluktan Korunması İçin Basit Bir Yolu" (2014) -- Ensemble interpretasyonu ve kapsamlı deneyler ile orijinal bırakma kağıdı
-- Ioffe & Szegedy, "Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift" (2015) -- BatchNorm ve eğitim prosedürünü, en çok alıntılanan derin öğrenme makaleleri arasında bir tanesi olarak tanıttı
-- Zhang & Sennrich, "Root Mean Square Layer Normalization" (2019) -- RMSNorm'un LayerNorm doğruluğuna az hesaplama ile eşleştiğini gösterdi; LLaMA ve Mistral tarafından kabul edildi
-- Zhang et al., "Deep Learning Understanding Requires Rethinking Generalization" (2017) - nöral ağların rastgele etiketleri ezberleyebileceğini gösteren önemli bir makale, genelleşme hakkında geleneksel görüşlere meydan okuyarak
+- Srivastava 等,随机失活:防止神经网络过拟合的简单方法(Dropout: Neural Networks'in Aşırı Uygunluktan Korunmasının Basit Bir Yolu)(2014):Dropout 原始论文,包含集成解释和大量实验
+- Ioffe ve Szegedy, 批归一化:通过减少内部协变量偏移加速深层网络训练(Batch Normalization: Reducing Deep Network Training by Internal Covariate Shift) (2015): BatchNorm 及其训练过程,是引用最多的深度学习论文之一
+- Zhang ve Sennrich, 均方根层归一化(Root Mean Square Layer Normalization)(2019): RMSNorm 以更少计算匹配 LayerNorm 准确率,已被LLaMA 和 Mistral 采用
+- Zhang等, derin öğrenmeyi yeniden düşünmek gerektirir PDF Learning Reflecting Generalization)(2017): demonstration of neörolojik ağlar can remember as an tagik'in landmarkı, challengeed traditional generalization ideyi

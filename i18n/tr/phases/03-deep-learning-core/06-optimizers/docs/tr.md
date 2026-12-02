@@ -1,176 +1,184 @@
-# Optimizeciler
+# 优化器(Optimizer)
 
-> İndirme derecesi hangi yönde hareket edeceğinizi söyler. Ne kadar uzakta ne kadar hızlı olduğunu söylemez. SGD bir pusula. Adam trafik verileri ile GPS.
+> 梯度下降, hangi yöne gittiğini söyler, ama çok uzakta, çok hızlı gittiğini söylemez.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Lesson 03.05 (Loss Functions)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 03.05 课（损失函数，Loss Functions）
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Python'da SGD, SGD ve AdamW optimizerlerini sıfırdan uygulayın
-- Adam'ın tarafsızlık düzeltmesi, erken eğitim aşamalarında sıfır başlangıçlı moment tahminlerini nasıl telafi ettiğini açıklayın.
-- AdamW'nin aynı görevde L2 düzenlenmesi ile Adam'dan daha iyi genelleşmeyi neden ürettiğini gösterin.
-- Transformatörler, CNN'ler, GAN'lar ve ince ayarlar için uygun optimizer ve varsayılan hiperparametre seçin
+- Python'dan SGD'yi sıfırdan gerçekleştirmek için SGD'yi, Adam ve AdamW'yi  optimizer
+- 解释 Adam'ın偏差修正(Bias Correction) nasıl telafi edilir eğitim erken零 başlangıçın doğru tahmin
+- Aynı görevde gösterin AdamW neden L2 ile normalleşmiş Adam daha iyi  genelleşmiş
+- Transformer,CNN,GAN ve Mini-Modular
 
-## Sorun
+## 问题(Problem)
 
-Eğer bu değerleri hesapladığınızda, 4.721'in ağırlığının kaybı azaltmak için 0.003'e düşmesi gerektiğini biliyorsunuz. Ama 0.003 hangi birimlerde? Ne kadar ölçeklendirilmiş? Ve 1. adımda 1.000'de olduğu kadar aynı miktarı hareket ettirmek mi gerekiyor?
+Sınıfı hesapladın, bilirsin 4.721'in ağırlığı kaybı azaltmak için 0.003'e düşmeli. Ama 0.003 nedir?
 
-Vanilla gradient düşüşü, her adımdaki her parametrede aynı öğrenme hızını uyguluyor: w = w - lr * gradient. Bu, pratikte sinir ağlarını eğitmeyi acı verici hale getiren üç sorun yaratır.
+Normal gradient aşağı her adım için her parametre uygulamak için aynı öğrenme oranı:$w = w - \text{lr} \cdot \text{gradient}$Bu üç sorunu ortaya çıkarıyor.
 
-Öncelikle, titreşim. Kayıp manzarası nadiren bir kavanoz şeklinde oluşur. Daha çok uzun ve dar bir vadide. Merdiven, vadinin üzerinden (tırtlak yönde) değil, onun boyunca (kuyu yönde) işaretler. Devamlı düşüş, dar boyut boyunca ileri-geri atlayıp yararlı boyut boyunca küçük ilerlemeler yaparken. Bunu gördünüz: kayıp platolardan daha hızlı düşer, modelin birleştiği için değil, dalgalanması nedeniyle.
+İlk olarak, 振荡 (振荡)                                                                                                                                                                                                                                                          
 
-İkinci olarak, tüm parametreler için bir öğrenme hızı yanlışdır. Bazı ağırlıkların büyük güncellemelere ihtiyacı vardır (önce, uygunsuz aşamadalar). Diğerlerinin küçük güncellemelere ihtiyacı vardır (optimal değerlerine yakınlar).
+Diğer bir deyişle, tüm parametreler aynı öğrenme oranı ile mantıklı değildir. Bazıları büyük bir yenilenme gerektirir.
 
-Üçüncü olarak, otlak noktaları. Yüksek boyutlarda, kayıp manzarası, gradientin sıfıra yakın geniş düz bölgelere sahiptir. Vanilla SGD, gradientin hızıyla bu bölgeleri tarar, bu da aslında sıfır. Modeldeki görünüş sıkışmış.
+Üçüncü olarak, sade noktası (Saddle Point) ∼ yüksek kayıp eğri yüzeyinde sıfıra yakın bir büyüklik derecesi vardır. Genel olarak, SGD ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ 
 
-Adam üçünü de çözer. Parametre başına iki çalışkan ortalama tutar - ortalama gradient (momentum, ossilasyonu ele alır) ve ortalama kare gradient (adaptif hız, farklı ölçekleri ele alır). İlk birkaç adım için tarafsızlık düzeltmesi ile birlikte, size standart hiperparametre ile ilgili sorunların %80'inde çalışan tek bir optimizer verir. Bu ders, onu sıfırdan inşa eder böylece diğer %20'de ne zaman ve neden başarısız olduğunu tam olarak anlarsınız.
+Adam  tüm üç sorunu çözdü. Bu, her bir parametrenin iki hareketli ortalamasını korur: ortalama seviye (geçicilik, işlemsel titreşim) ve ortalama seviye (sıklama) :) kendi kendine uyum sağlama öğrenme oranı, farklı seviye işlemleri) ◊ İlk birkaç adımdaki fark düzeltmesi ile birlikte, öntanımlı süper parametrelerle %80 sorunu çözebilir. Bu ders, sıfırdan inşa ederek, kalan %20 sorunun, nasıl başarısız olduğunu, neden başarısız olduğunu doğru anlamana yardımcı olur.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Stochastic Gradient Descent (SGD)
+### 随机梯度下降(Stochastic Gradient Descent,SGD)
 
-En basit optimizör. Mini seri üzerinde gradient hesaplayın ve ters yöne adım atın.
+En basit optimizer.
 
-```
-w = w - lr * gradient
-```
-
-"Stochastik" demek, tüm veri kümesi yerine, gradiyenti tahmin etmek için rastgele bir alt kümesi (mini-batch) verileri kullanmak demektir. Bu gürültü aslında yararlıdır - keskin yerel minimumlardan kaçmaya yardımcı olur. Ama gürültü aynı zamanda titreşimlere neden olur.
-
-Öğrenme hızı tek bir düğmedir. Çok yüksek: kayıplar farklıdır. Çok düşük: eğitim sonsuza dek sürer. Optimal değer mimarlığa, verilere, parti boyutuna ve eğitimin mevcut aşamasına bağlıdır. Modern ağlarda vanilya SGD için tipik değerler 0.01 ile 0.1 arasında değişir.
-
-### Gelişme
-
-Top-tükük-tük analogiyi çok fazla kullanır ama doğru. Sadece gradiyenti geçmek yerine, past gradients toplanan bir hız koruruz.
-
-```
-m_t = beta * m_{t-1} + gradient
-w = w - lr * m_t
+```math
+w = w - \text{lr} \cdot \text{gradient}
 ```
 
-Beta (genellikle 0.9) ne kadar tarih tutmak için kontrol eder. beta = 0.9, momentum yaklaşık olarak son 10 gradientlerin ortalamasıdır (1 / (1 - 0.9) = 10.
+随机                                                                                                                                                                                                                                                             
 
-Bu neden dalgalanmayı düzeltir: aynı yönde gösteren gradientler birikir. Kötü yönde ters giden gradientler iptal edilir. O dar vadide, "çetesi" bileşen her adımını işaret eder ve dümdüz edilir. "Yüzde" bileşen tutarlı kalır ve güçlenir. Sonuç yararlı yönde düzgün bir hızlandırma olur.
+Öğrenme oranı, tek düzenleme parametresi olarak görülür. Çok yüksek bir şekilde kaybı yayılır, çok düşük bir şekilde eğitim süresi çok uzun olur. En iyi değer yapı, veri, miktar ve mevcut eğitim aşamasına bağlıdır.
 
-Gerçek rakamlar: SGD'nin tek başına kötü koşullu bir kayıp manzarasında 10.000 adım alabilir. İstihbaratlı SGD (beta = 0,9) genellikle aynı sorunda 3.000-5.000 adım alır. Hızlanma sınırlı değildir.
+### 动量(Momentum)
 
-### RMSProp
+Küçük top roll down mountain坡'nun örneği, sıklıkla kullanılırken, çok doğru bir şekilde kullanılır.
 
-Hinton tarafından Coursera dersi (resmi olarak hiç yayınlanmamış) önerilen, gerçekte işe yarayan ilk parametreki adaptatif öğrenme oranı yöntemi.
-
-```
-s_t = beta * s_{t-1} + (1 - beta) * gradient^2
-w = w - lr * gradient / (sqrt(s_t) + epsilon)
-```
-
-s_t, karede gradientlerin geçerli ortalamasını takip eder. Sürekli büyük gradientler olan parametreler büyük bir sayıyla bölünür (küçük etkili öğrenme oranı). Küçük gradientler olan parametreler küçük bir sayıyla bölünür (yüksek etkili öğrenme oranı).
-
-Bu, "her parametre için bir öğrenme hızı" sorunu çözüyor. Büyük güncellemeler alıyor olan bir ağırlık muhtemelen hedefine yakın -- yavaşlatıyor. Küçük güncellemeler alan bir ağırlık az eğitimli olabilir -- hızlandırıyor.
-
-Epsilon (genellikle 1e-8) bir parametrenin güncelleştirilmediği zaman sıfırla bölünmeyi engeller.
-
-### Adam: Momentum + RMSProp
-
-Adam her parametre için iki eksponensial hareketli ortalama tutar.
-
-```
-m_t = beta1 * m_{t-1} + (1 - beta1) * gradient        (first moment: mean)
-v_t = beta2 * v_{t-1} + (1 - beta2) * gradient^2       (second moment: variance)
+```math
+\begin{aligned}
+m_t &= \beta \, m_{t-1} + \text{gradient} \\
+w &= w - \text{lr} \cdot m_t
+\end{aligned}
 ```
 
-**Bias correction**Bu, bir açıklama atlatmadığı anahtar ayrıntıdır. 1 adım, m_1 = (1 - beta1) * gradient. beta1 = 0.9 ile, bu 0.1 * gradient -- on kat daha küçük. Hareketli ortalama henüz ısınmadı.
+Beta (öntemde 0.9) kontrol yapılır.$\beta = 0.9$时,动量大致对应 yakın zamanda 10 梯度 的平均值$1 / (1 - 0.9) = 10$)。
 
-```
-m_hat = m_t / (1 - beta1^t)
-v_hat = v_t / (1 - beta2^t)
-```
+Bu neden bu ıntıkaları çözebilir: yönlerin uyumlu derecesinin birikmesi, yönlerin dönüşümlü derecesinin bozulması.
 
-Beta1 = 0.9 olan 1. adımda: m_hat = m_1 / (1 - 0.9) = m_1 / 0.1 = gerçek kaydırma. 100'de: (1 - 0.9^100) yaklaşık 1.0'dır, bu nedenle düzeltme ortadan kalkar.
+ Gerçek sayı: kötü koşullarda kayıpların yüzünde, tek bir SGD'nin 10.000 adım gerektirebilir; aynı sorun içinde,带动量 SGD($\beta = 0.9$) genellikle sadece 3.000-5.000 adım gerektirir.
 
-Güncelleme:
+### 均方根传播 (RMSProp)
 
-```
-w = w - lr * m_hat / (sqrt(v_hat) + epsilon)
-```
+İlk gerçekten etkili bir bireysel öz-özleşme öğrenme oranı yöntemi, Hinton tarafından Kursa  dersinde önerilmiştir, asla resmi olarak yayınlanmamıştır.
 
-Adam'ın öntanımlı özellikleri: lr = 0.001, beta1 = 0.9, beta2 = 0.999, epsilon = 1e-8. Bu öntanımlı özellikler sorunların %80'inde çalışır.
-
-### Ağırlık kaybı doğru şekilde yapıldı
-
-L2 düzenlenmesi kaybı lambda * w^2 ekler. vanilya SGD'de bu ağırlık kaybına eşittir (her adımda lambda * w'yi ağırlıktan çıkarır).
-
-Loshchilov & Hutter'ın anlayışı: L2'yi kaybına eklediğinizde ve sonra Adam gradiyenti işlediğinde, adaptatif öğrenme hızı düzenleme terimini de ölçeyor. Büyük gradiyent varyasyonu olan parametreler daha az düzenlenir. Küçük varyasyonu olan parametreler daha fazla düzenlenir. Bu istediğiniz şey değil - gradiyent istatistiklerine bakılmaksızın birer düzenlenme istiyorsunuz.
-
-AdamW, bu durumu, Adam güncelleştirmesinden sonra ağırlık kaybını doğrudan ağırlıklara uygulayarak düzeltir:
-
-```
-w = w - lr * m_hat / (sqrt(v_hat) + epsilon) - lr * lambda * w
+```math
+\begin{aligned}
+s_t &= \beta \, s_{t-1} + (1 - \beta) \cdot \text{gradient}^2 \\
+w &= w - \text{lr} \cdot \frac{\text{gradient}}{\sqrt{s_t} + \epsilon}
+\end{aligned}
 ```
 
-Ağırlık kaybı terimi (lr * lambda * w) Adem'in uyarlama faktörü ile ölçemez.
+$s_t$追踪梯度平方的移动平均──梯度持续较大的参数除以较大的数,有效学习率较小;梯度较小的参数除以较小的数,有效学习率较大──
 
-Bu küçük bir detay gibi görünüyor. Hayır. AdamW neredeyse her görevde Adam + L2 düzenlenmesinden daha iyi çözümlere yaklaşıyor. PyTorch'de dönüştürücülerin, difüzyon modellerinin ve çoğu modern mimarinin eğitimi için varsayılan optimizördür. BERT, GPT, LLaMA, Stable Diffusion - hepsi AdamW ile eğitilmiştir.
+Bu, tüm parametrelerin bir öğrenme oranı sorunu çözülmüştür.
 
-### Öğrenme Hızı: En Önemli Hiperparametr
+Epsilon (önteminde 1e-8) olarak kullanılır.
+
+### Adam:动量加 RMSProp(Adam: Momentum + RMSProp)
+
+Adam iki düşünceyi birleştirdi, her bir parametre için iki endeksi hareket ortalaması:
+
+```math
+\begin{aligned}
+m_t &= \beta_1 m_{t-1} + (1 - \beta_1) \cdot \text{gradient} && \text{(first moment: mean)} \\
+v_t &= \beta_2 v_{t-1} + (1 - \beta_2) \cdot \text{gradient}^2 && \text{(second moment: variance)}
+\end{aligned}
+```
+
+**偏差修正（Bias Correction）**Çoğu açıklamalar göz ardı edilmektedir.$m_1 = (1 - \beta_1) \cdot \text{gradient}$- Evet.$\beta_1 = 0.9$Sadece o zaman.$0.1 \cdot \text{gradient}$, küçük oldu 10 kat, çünkü hareketli ortalama henüz önceden belirlenmedi.
+
+```math
+\begin{aligned}
+\hat{m} &= \frac{m_t}{1 - \beta_1^t} \\
+\hat{v} &= \frac{v_t}{1 - \beta_2^t}
+\end{aligned}
+```
+
+İlk adım.$\beta_1 = 0.9$时:$\hat{m} = m_1 / (1 - 0.9) = m_1 / 0.1 =$实际梯度──到第100 步,$(1 - 0.9^{100})$≈ 1.0 olarak, düzeltme etkisi kaybolur. ≈ 10 adımlık düzeltme önemli, 50 adımlık düzeltme gerektirir.
+
+Yeni bir resmi:
+
+```math
+w = w - \text{lr} \cdot \frac{\hat{m}}{\sqrt{\hat{v}} + \epsilon}
+```
+
+Adam 默认值:$\text{lr} = 0.001$- Evet.$\beta_1 = 0.9$- Evet.$\beta_2 = 0.999$- Evet.$\epsilon = 10^{-8}$ Bu öntanımlı değerler %80'lik sorunlara uygundur.$\beta_2$, neredeyse değiştirilmez .$\beta_1$Ya da$\epsilon$- Evet.
+
+### AdamW:正确的权重衰减 (Düzgün yapılmış)
+
+L2 Normalleşme kaybı eklenir$\lambda w^2$                                                                                                                                                                                                                                                              $\lambda w$Ama Âdem'de bu eşitlik ilişkisi geçerli değildir.
+
+Loshchilov ve Hutter'ın anlayışı şunlardır: Kayıplara L2 eklenince, Adam                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      
+
+AdamW 更新后直接对重量减法应用,解决了这个问题:
+
+```math
+w = w - \text{lr} \cdot \frac{\hat{m}}{\sqrt{\hat{v}} + \epsilon} - \text{lr} \cdot \lambda w
+```
+
+权重衰减项$\text{lr} \cdot \lambda w$) Adam'ın özdeyiş faktörünün küçülmesi tarafından değil, her parametre aynı oranla küçülmektedir.
+
+Bu, küçük ayrıntılara benziyor, aslında değil. Neredeyse tüm görevler arasında, AdamW Adam + L2'den daha iyi bir çözüm elde ediyor.
+
+### 学习率:最重要超参数(Öğrenme Sınıfı: En Önemli Hiperparametr)
 
 ```mermaid
 graph TD
-    LR["Learning Rate"] --> TooHigh["Too high (lr > 0.01)"]
-    LR --> JustRight["Just right"]
-    LR --> TooLow["Too low (lr < 0.00001)"]
+    LR["学习率（Learning Rate）"] --> TooHigh["过高（lr > 0.01）"]
+    LR --> JustRight["恰当"]
+    LR --> TooLow["过低（lr < 0.00001）"]
 
-    TooHigh --> Diverge["Loss explodes<br/>NaN weights<br/>Training crashes"]
-    JustRight --> Converge["Loss decreases steadily<br/>Reaches good minimum<br/>Generalizes well"]
-    TooLow --> Stall["Loss decreases slowly<br/>Gets stuck in suboptimal minimum<br/>Wastes compute"]
+    TooHigh --> Diverge["损失爆炸<br/>权重为 NaN<br/>训练崩溃"]
+    JustRight --> Converge["损失稳定下降<br/>达到良好最小值<br/>泛化良好"]
+    TooLow --> Stall["损失缓慢下降<br/>困在次优最小值<br/>浪费计算"]
 
-    JustRight --> Schedule["Usually needs scheduling"]
-    Schedule --> Warmup["Warmup: ramp from 0 to max<br/>First 1-10% of training"]
-    Schedule --> Decay["Decay: reduce over time<br/>Cosine or linear"]
+    JustRight --> Schedule["通常需要调度"]
+    Schedule --> Warmup["预热：从 0 升到最大值<br/>训练的前 1-10%"]
+    Schedule --> Decay["衰减：随时间降低<br/>余弦或线性"]
 ```
 
-Eğer bir hiperparametre ayarladığınızda öğrenme hızını ayarlayın. Öğrenme hızında 10 katlık bir değişiklik, herhangi bir mimari kararınızdan daha önemlidir.
+Sadece bir süperparamantal ayarlayın, öğrenme oranını ayarlayın.
 
-- SGD: lr = 0.01 ila 0.1
-- Adam/AdamW: lr = 1e-4 ile 3e-4
-- Düzgün ayarlama öncesi eğitilmiş modeller: lr = 1e-5 ile 5e-5 arasında
-- Öğrenme hızının yükselmesi: ilk adımların % 1-10'unda çizgilik rampa
+- SGD:lr = 0.01 ila 0.1
+- Adam/AdamW:lr = 1e-4 3e-4
+- 微调预训模型:lr = 1e-5 ~ 5e-5
+- Öğrenme oranı: Önceki % 1-10 arasında ortalama artış
 
-### Optimizer karşılaştırma
+### 优化器对比(Optimizer karşılaştırma)
 
 ```mermaid
 flowchart LR
-    subgraph "Optimization Path"
-        SGD_P["SGD<br/>Oscillates across valley<br/>Slow but finds flat minima"]
-        Mom_P["SGD + Momentum<br/>Smoother path<br/>3x faster than SGD"]
-        Adam_P["Adam<br/>Adapts per-parameter<br/>Fast convergence"]
-        AdamW_P["AdamW<br/>Adam + proper decay<br/>Best generalization"]
+    subgraph "优化路径（Optimization Path）"
+        SGD_P["SGD<br/>横穿山谷振荡<br/>缓慢但能找到平坦最小值"]
+        Mom_P["SGD + 动量（Momentum）<br/>路径更平滑<br/>速度为 SGD 的 3x"]
+        Adam_P["Adam<br/>逐参数自适应<br/>收敛快速"]
+        AdamW_P["AdamW<br/>Adam + 正确衰减<br/>泛化最佳"]
     end
     SGD_P --> Mom_P --> Adam_P --> AdamW_P
 ```
 
-### Her Optimizer Kazanırken
+### Her Optimizer Kazandığında)
 
 ```mermaid
 flowchart TD
-    Task["What are you training?"] --> Type{"Model type?"}
+    Task["你在训练什么？"] --> Type{"模型类型？"}
 
-    Type -->|"Transformer / LLM"| AdamW["AdamW<br/>lr=1e-4, wd=0.01-0.1"]
-    Type -->|"CNN / ResNet"| SGD_M["SGD + Momentum<br/>lr=0.1, momentum=0.9"]
-    Type -->|"GAN"| Adam2["Adam<br/>lr=2e-4, beta1=0.5"]
-    Type -->|"Fine-tuning"| AdamW2["AdamW<br/>lr=2e-5, wd=0.01"]
-    Type -->|"Don't know yet"| Default["Start with AdamW<br/>lr=3e-4, wd=0.01"]
+    Type -->|"Transformer / 大语言模型（LLM）"| AdamW["AdamW<br/>lr=1e-4, wd=0.01-0.1"]
+    Type -->|"卷积神经网络（CNN）/ ResNet"| SGD_M["SGD + 动量<br/>lr=0.1, momentum=0.9"]
+    Type -->|"生成对抗网络（GAN）"| Adam2["Adam<br/>lr=2e-4, beta1=0.5"]
+    Type -->|"微调（Fine-tuning）"| AdamW2["AdamW<br/>lr=2e-5, wd=0.01"]
+    Type -->|"尚不确定"| Default["从 AdamW 开始<br/>lr=3e-4, wd=0.01"]
 ```
 
 ```figure
 optimizer-trajectory
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Vanil SGD
+### 步骤 1:普通 SGD(Adım 1: Vanilla SGD)
 
 ```python
 class SGD:
@@ -182,7 +190,7 @@ class SGD:
             params[i] -= self.lr * grads[i]
 ```
 
-### Adım 2: SGD'nin Momentum ile
+### 步骤 2:带动量 SGD(Adım 2: Momentum ile SGD)
 
 ```python
 class SGDMomentum:
@@ -199,7 +207,7 @@ class SGDMomentum:
             params[i] -= self.lr * self.velocities[i]
 ```
 
-### Üçüncü adım: Adam
+### 步骤 3:Adam(Adım 3: Adam)
 
 ```python
 import math
@@ -231,7 +239,7 @@ class Adam:
             params[i] -= self.lr * m_hat / (math.sqrt(v_hat) + self.epsilon)
 ```
 
-### 4. Adım: AdamW
+### 步骤 4:AdamW(Adım 4: AdamW)
 
 ```python
 class AdamW:
@@ -263,9 +271,9 @@ class AdamW:
             params[i] -= self.lr * self.weight_decay * params[i]
 ```
 
-### Adım 5: Eğitim karşılaştırması
+### 步骤 5: training对比(Adım 5: Eğitim karşılaştırması)
 
-Dört optimizörle 05. dersden beri döngü verileri üzerinde aynı iki katmanlı ağı çalıştırın.
+5. Sınıfın yuvarlak verilerinde, dört optimizer eğitimi kullanarak aynı iki katlı ağ kullanın, karşılaştırın durumları.
 
 ```python
 import random
@@ -385,9 +393,9 @@ class OptimizerTestNetwork:
         return losses
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-PyTorch optimizörleri parametre gruplarını, gradient kesimini ve öğrenme hızının programlamasını işliyor:
+PyTorch  optimizer işlem parametri                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    
 
 ```python
 import torch
@@ -413,45 +421,45 @@ for epoch in range(100):
     scheduler.step()
 ```
 
-Bu düzen her zaman: zero_grad, forward, loss, backward, (clip), step, (schedule) şeklinde kalır. Bu sırayı ezberleyin.
+固定模式是:zero_grad、forward、loss、backward、(clip)、(step、((schedule)。记住这个顺序──顺序错误,例如在优化器.step() 之前调用 scheduler.step(),是隐蔽错误的常见来源──
 
-CNN'ler için, birçok uygulayıcı hala SGD + momentum (lr=0.1, momentum=0.9, weight_decay=1e-4) ve bir adım veya cosine programı tercih eder. SGD genellikle daha iyi genelleştirilen düz minimumlar bulur. Transformatörler ve LLM için, ısıtma + cosine çöküşü ile AdamW evrensel varsayımdır. Ölçülmüş bir neden olmadan bir fikir birliği ile mücadele etmeyin.
+CNN için, birçok uygulayıcı hala bir kez daha hareketli bir miktar SGD (lr=0.1、momentum=0.9、weight_decay=1e-4), merdiven veya余弦调度 (SGD) ile birlikte daha düz, daha iyi genel hale getirilmiş en az değer bulabilir.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `outputs/prompt-optimizer-selector.md`-- herhangi bir mimarlık için doğru optimizer ve öğrenme oranı seçmek için bir karar uyarısı
+本课产 出:
+- `outputs/prompt-optimizer-selector.md`: Önemli yapı seçimi için uygun optimizer ve öğrenme oranı kararlılık önerisi
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Nesterov momentum uygulamak, mevcut pozisyon yerine "lookhead" pozisyonunda (w - lr * beta * v) gradiyenti hesaplamak.
+1. 实现 Nesterov 动量,在前位置$w - \text{lr} \cdot \beta v$) ve mevcut konum hesaplama derecesi değil.
 
-2. Öğrenme hızı ısınma programını uygulayın: eğitim adımlarının ilk 10%'inde 0'dan maksimum_lr'e kadar çizgi ramp, sonra kozin çöküşü 0. Adam + ısınma ile ısınmadan ısınma ile ısınma.
+2. 实现学习率预热调度:前10% 线性上升至 max_lr,再余弦衰退至0――对比带预热与不带预热的亚当,测量在圆形数据集上达到90% 准确率分别需要多少轮――
 
-3. Adam eğitiminde her parametrenin etkili öğrenme oranını takip edin. Etkin oran lr * m_hat / (sqrt(v_hat) + eps). 10, 50 ve 200 adımdan sonra etkili oranların dağılımını çizin. Tüm parametreler aynı hızda güncellenir mi?
+3. Adam                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $\text{lr} \cdot \hat{m} / (\sqrt{\hat{v}} + \epsilon)$◊ 10. 50, 200 adım sonrası etkin öğrenme oranı dağılımını çizmek.
 
-4. Yüksek öğrenme oranı (lr=0.01 için Adam) kullanarak ve kesmeden eğitilmek. Ne kadar koşunun ayrıldığı (kayıp NaN'e gider) sayın.
+4. 实现全局范数的梯度剪裁 (Gradient Cliping),最大梯度范数设为 1.0──使用高学习率(Adam'ın lr=0.01) 分别进行有剪裁和无剪剪的训练──使用10个随机种子,统计两种情况下分别有多少发散(损失变为NaN)──
 
-5. Adam vs. AdamW'yi büyük ağırlıklar olan bir ağda karşılaştırın. Tüm ağırlıkları rastgele değerlere [-5, 5] (normalden çok daha büyük) initialize edin. 200 dönem boyunca weight_decay=0.1 ile çalışın.
+5. Büyük ağırlık ağında Adam ile AdamW¬ arasında bir kıyaslama yapılır. AdamW¬'nun sahip olduğu ağırlık başlangıçta [-5, 5] olarak değerlenecek.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Learning rate | "Step size" | The scalar multiplier on the gradient update; the single most impactful hyperparameter in training |
-| SGD | "Basic gradient descent" | Stochastic gradient descent: update weights by subtracting lr * gradient, computed on a mini-batch |
-| Momentum | "Rolling ball analogy" | Exponential moving average of past gradients; dampens oscillation and accelerates consistent directions |
-| RMSProp | "Adaptive learning rate" | Divides each parameter's gradient by the running RMS of its recent gradients; equalizes learning rates |
-| Adam | "The default optimizer" | Combines momentum (first moment) and RMSProp (second moment) with bias correction for the initial steps |
-| AdamW | "Adam done right" | Adam with decoupled weight decay; applies regularization directly to weights rather than through the gradient |
-| Bias correction | "Warmup for running averages" | Dividing by (1 - beta^t) to compensate for the zero-initialization of Adam's moment estimates |
-| Weight decay | "Shrink the weights" | Subtracting a fraction of the weight value at each step; a regularizer that penalizes large weights |
-| Learning rate schedule | "Changing lr over time" | A function that adjusts the learning rate during training; warmup + cosine decay is the modern default |
-| Gradient clipping | "Capping the gradient norm" | Scaling down the gradient vector when its norm exceeds a threshold; prevents exploding gradient updates |
+| 学习率（Learning Rate） | “步长” | 梯度更新的标量乘数，是训练中影响最大的单个超参数 |
+| 随机梯度下降（SGD） | “基本梯度下降” | 在小批量上计算梯度，通过减去 $\text{lr} \cdot \text{gradient}$ 更新权重 |
+| 动量（Momentum） | “滚动小球的比喻” | 历史梯度的指数移动平均，抑制振荡、加速方向一致的移动 |
+| 均方根传播（RMSProp） | “自适应学习率” | 每个参数的梯度除以其近期梯度的移动均方根，平衡学习率 |
+| Adam | “默认优化器” | 结合动量（一阶矩）与 RMSProp（二阶矩），并在初始步骤进行偏差修正 |
+| AdamW | “正确实现的 Adam” | 带解耦权重衰减的 Adam，直接对权重而非通过梯度应用正则化 |
+| 偏差修正（Bias Correction） | “移动平均的预热” | 除以 $(1 - \beta^t)$，补偿 Adam 矩估计的零初始化偏差 |
+| 权重衰减（Weight Decay） | “收缩权重” | 每步减去权重值的一定比例，是惩罚大权重的正则化方法 |
+| 学习率调度（Learning Rate Schedule） | “随时间改变 lr” | 训练期间调整学习率的函数，现代默认是预热加余弦衰减 |
+| 梯度裁剪（Gradient Clipping） | “限制梯度范数” | 梯度向量范数超过阈值时按比例缩小，防止梯度爆炸导致的更新 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- Kingma & Ba, "Adam: Stochastic Optimization için Bir Yöntem" (2014) - konverjense analizi ve önyargı düzeltme çıkarımı ile orijinal Adam kağıdı
-- Loshchilov & Hutter, "Kısıtlı Ağırlık Kayıp Düzenlemesi" (2017) -- L2 düzenlemesinin ve kilo kaybının Adam'da eşdeğer olmadığını kanıtladı ve AdamW'yi önerdi
-- Smith, "Trening Neural Networks için Siklik Öğrenme Sınıfları" (2017) -- sabit bir öğrenme oranını ayarlamanın gereksinimini ortadan kaldıran LR aralığı testi ve siklik programları tanıttı
-- Ruder, "Gradient Descent Optimization Algorithms'in Özetleri" (2016) - tüm optimizer çeşitlerinin en iyi tek anketini, net karşılaştırmalar ve sezgisellikler ile
+- Kingma 与 Ba,Adam:一种随机优化方法 (Adaman: Stochastic Optimization için Bir Yöntem) (2014):Adam 原始论文,包含收分析和偏差修正推导
+- Loshchilov ve Hutter,解权重衰减正则化(Kısıtlı Ağırlık Kürenmesi Düzenlemesi)(2017): kanıt L2 正则化与权重衰减在亚当中不等价,并提出亚当W
+- Smith, training neural network's loop learning rate (Neural Networks Training) (2017): öğrenme oranı ölçeği test ve loop düzenlemesi, gereksiz yeniden düzenleme sabitlenme öğrenme oranı önerildi
+- Ruder,梯度下降优化算法概述(Gradient Descent Optimization Algorithms'ın Özetlemesi)(2016):

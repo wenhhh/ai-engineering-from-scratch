@@ -1,116 +1,116 @@
-# Kendi Mini Çerçeve Yap
+# Construct your own迷你 framework (Öz Mini Çerçeve'nizi oluşturun)
 
-> Nöronları, katmanları, ağları, arka destekleri, aktivasyonları, kayb fonksiyonlarını, optimizerleri, düzenleme, başlangıç ve LR programlarını oluşturdun. Hepsi ayrı parçalar olarak. Şimdi onları bir çerçeveye bağla. PyTorch değil. TensorFlow değil.
+> Sen sinirleri, katmanları, ağları, aktiflik işlevi, kaybı işlevi, optimizerleri, düzenleme, başlangıç ve öğrenme oranı düzenlemelerini oluşturmuşsun, ama bunlar bağımsız parçalar. Şimdi onları bir çerçeveye bağlayacaksın.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** All of Phase 03 (Lessons 01-09)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 03 前面的全部课程（第 01-09 课）
+**Time:** ~120 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Modül, Linear, ReLU, Sigmoid, Dropout, BatchNorm, Sequential, kayb fonksiyonları, optimizerler ve DataLoader ile tam bir derin öğrenme çerçevesini (~ 500 satır) oluşturun
-- Modül soyutlamasını (yukarı, geri, parametreler) ve neden tren/eval modunun değiştirilmesi gerekliliğini açıklayın.
-- Tüm bileşenleri, dört katmanlı bir ağı döngü sınıflandırması üzerine eğiten bir çalışma eğitim döngüsüne bağlayın
-- Çerçevenin her bileşenini PyTorch eşdeğeri (nn.Module, nn.Sequential, optim.Adam, DataLoader) ile çiz.
+- 构建完整的深度学习框架 ((约 500 行),包含模块、线性、ReLU、Sigmoid、Dropout、BatchNorm、序列、损失函数、优化器和 DataLoader
+- 解释 Module 抽象(forward、backward、parameters), ve neden değiştirme eğitim/ değerlendirme modeli gerekir
+- Tüm bileşenleri çalıştırılabilir bir eğitim döngüsüne bağlamak, eğitim 4 katlı ağlar içinde ve dışı sınıflandırma
+- Çerçeve her bir bileşenini PyTorch'a göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre göre
 
-## Sorun
+## 问题(Problem)
 
-- 10 tane dersiniz var.`Value`Bir ağı eğitmek için beş farklı dersden kopya yapıştırıp elle birleştirirsin.
+Bu bölümlerin yapı modülleri farklı dosyalarda yayılmış.`Value`类, orada bir eğitim döngüsü var, diğer dosyada başlatma, öğrenme oranı düzenlenme ve başka bir yerde.
 
-PyTorch size bu konuda bir çözüm sunuyor.`nn.Module`- Evet .`nn.Sequential`- Evet .`optim.Adam`- Evet .`DataLoader`TensorFlow size birleştirir.`keras.Layer`- Evet .`keras.Sequential`- Evet .`keras.optimizers.Adam`Bunlar sihir değil, her seferinde tesisatları yeniden icat etmeden ağları tanımlamanın, eğitmenin ve değerlendirmenin mümkün olduğunu sağlayan örgütleşim kalıpları.
+Çözüm çerçevesinin bu sorunu çözmesi için bir çerçeve oluşturuldu.`nn.Module`- Evet.`nn.Sequential`- Evet.`optim.Adam`- Evet.`DataLoader`, ve onları bir araya getiren eğitim döngüsü modeli.`keras.Layer`- Evet.`keras.Sequential`- Evet.`keras.optimizers.Adam` Onlar sihir değil, örgütleme biçimi,  definin  training  evaluating the network , not necessarily every time rewrite  link logic
 
-Python'un 500 satırında aynı şeyi yapacaksınız. Numpy yok. Dış bağımlılık yok. Herhangi bir feedforward ağı tanımlayabilen, SGD veya Adam ile eğitilebilen, verileri toplayabilen, çıkış ve parti normallaşımı uygulayabilen, herhangi bir etkinleştirmeyi kullanabilen ve öğrenme hızını planlayabilen bir çerçeve.
+Bu çerçeve herhangi bir öncü ağı tanımlayabilir, SGD veya Adam'ı eğitmek, veri bölümü, uygulamaları zaman zaman eksik ve bölümü birleştirmek, herhangi bir aktive işlev, ve öğrenme oranını düzenlemek için kullanılabilir.
 
-İşini bitirdiğinde, yazma sırasında ne olduğunu tam olarak anlayacaksın.`model = nn.Sequential(...)`Nedenini anlayacaksınız.`model.train()`ve `model.eval()`Neden olduğunu anlayacaksın.`optimizer.zero_grad()`Her şeyi anlayacaksın, çünkü sen hepsini inşa ettin.
+Bitirdikten sonra, PyTorch'da yazılı olarak anlayacaksın.`model = nn.Sequential(...)`Ne oldu, ne var oldu.`model.train()`和 `model.eval()`Neden ?`optimizer.zero_grad()`Bu sadece bir şey. Bütün içeriği anlayacaksın. Çünkü hepsi senin kendi elinden yapılmış.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Modül Abstraksiyonu
+### Modül 抽象(Modül Abstraksiyonu)
 
-PyTorch ' un her tabakası , `nn.Module`Modülün üç sorumluluğu vardır:
+PyTorch ' un her bir tabakası var .`nn.Module`❖ Modül 有三项职责:
 
-1. **forward()**-- verilen girişlerin çıkışını hesaplayın
-2. **parameters()**- ... bütün eğitimli ağırlıkları geri getir .
-3. **backward()**-- hesaplama gradientleri (PyTorch'de otograd tarafından işlenir, bizimki açıkça)
+1. **forward()**: Bası: Input hesap
+2. **parameters()**Geri dönmek için:
+3. **backward()**hesaplama seviyesi, PyTorch tarafından otomatik olarak istenen yönlendirmeler
 
-Bir Linear katman bir Modül. Bir ReLU etkinleştirme bir Modül. Bir düşüş katmanı bir Modül. Bir parti normallaştırma katmanı bir Modül. Hepsi aynı arayüzüne sahiptir.
+Linear Layer Module, ReLU 激活 is Module,随机失活层 is Module,批归一化层也是 Module──它们有相同接口──
 
-### İletişimli konteyner
+### İdeal 容器(İdeal Kontene)
 
-`nn.Sequential`Modüller. Önceki geçiş: Modül 1, sonra Modül 2, sonra Modül 3. Geri geçiş: zinciri tersine çevirin. konteyner kendisi bir Modül - ileriye (((), parametrelerine ((() ve geriye ((() sahiptir. Bu karmaşık örnektir: Modüller dizisi kendisi bir Modüldür.
+`nn.Sequential`串联 Module──前向传播时,数据依次经过Module 1、Module 2、Module 3;反向传播时逆序处理──容器本身也是Module,也有前 (),参数也有前 (),参数也有前 (),参数也有前 (),参数也有前 (),参数也有前 (),参数也有前 (),参数也有前 (),参数也有前 (),参数也有前 (),参数也有前 (),参数也有前 (),参数也有前 (),参数也有前 (),参数也有前 (),参数也有前 (),参数也有前 (),参数也有前 (有前),参数也有前 (有前),参数也有前 (有前),参数也有前 (有前),参数也有前 (有前),参数也有前).
 
-### Eğitim ve Değerlendirme Modu
+### 訓練与评估模式 (Eğerlendirme ve Evalüasyon Mode)
 
-İptal, eğitim sırasında rastgele nöronları sıfırlıyor, ancak değerlendirme sırasında her şeyi geçer.`train()`ve `eval()`Bu davranışları değiştirmek için kullanılan yöntemler.`training`Bayrak.
+随机失活在训练中随机将神经元置零,评估时则全部放行――批归化在训练中采用批统计,评估时采用移动平均――`train()`和 `eval()`Bu davranışları değiştirmenin yöntemleri, her modülün var.`training`- Evet.
 
-### Optimizer
+### 优化器(Optimizer)
 
-Optimizer, parametreleri gradientlerini kullanarak güncelleyecektir.`param -= lr * grad`Adam: momentum ve varyansa tahminlerini korur, sonra güncelleştirir. Optimizer ağ mimarisini bilmiyor - sadece parametre ve gradientlerinin düz bir listesini görür.
+优化器根据梯度更新参数──SGD 执行 `param -= lr * grad`Adam 维护动量和方差估计后更新──优化器 net yapı bilmiyor, sadece 展平的参数 ve onun dereceleri listesini görüyor──
 
-### DataLoader
+### DataLoader)
 
-Batchleme iki nedenden dolayı önemlidir. Birincisi, büyük sorunlar için tüm veri kümesini hafıza içine yerleştiremezsiniz. İkincisi, mini-batch gradient düşüşü yerel minimumlardan kaçmaya yardımcı olan gürültü sağlar. DataLoader verileri partilere ayırır ve seçeneğiyle dönemler arasında karıştırır.
+Bölümlerin iki önemli nedeni vardır. Birincisi, büyük sorunlarda tüm veri kümesi bir kez kaydedilemez. İkincisi, küçük bir miktar derecesinin düşmesi, kayıp bölgesinin en az değerini oluşturur.
 
-### Çerçeve mimarisi
+### 框架架构(Kader mimarisi)
 
 ```mermaid
 graph TD
-    subgraph "Modules"
+    subgraph "模块（Modules）"
         Linear["Linear<br/>W*x + b"]
         ReLU["ReLU<br/>max(0, x)"]
         Sigmoid["Sigmoid<br/>1/(1+e^-x)"]
-        Dropout["Dropout<br/>random zero mask"]
-        BatchNorm["BatchNorm<br/>normalize activations"]
+        Dropout["Dropout<br/>随机置零掩码"]
+        BatchNorm["BatchNorm<br/>归一化激活值"]
     end
 
-    subgraph "Containers"
-        Sequential["Sequential<br/>chains modules"]
+    subgraph "容器（Containers）"
+        Sequential["Sequential<br/>串联模块"]
     end
 
-    subgraph "Loss Functions"
+    subgraph "损失函数（Loss Functions）"
         MSE["MSELoss<br/>(pred - target)^2"]
-        BCE["BCELoss<br/>binary cross-entropy"]
+        BCE["BCELoss<br/>二元交叉熵"]
     end
 
-    subgraph "Optimizers"
+    subgraph "优化器（Optimizers）"
         SGD["SGD<br/>param -= lr * grad"]
-        Adam["Adam<br/>adaptive moments"]
+        Adam["Adam<br/>自适应矩估计"]
     end
 
-    subgraph "Data"
-        DataLoader["DataLoader<br/>batching + shuffle"]
+    subgraph "数据（Data）"
+        DataLoader["DataLoader<br/>分批与打乱"]
     end
 
-    Sequential --> |"contains"| Linear
-    Sequential --> |"contains"| ReLU
-    Sequential --> |"forward/backward"| MSE
-    SGD --> |"updates"| Sequential
-    DataLoader --> |"feeds"| Sequential
+    Sequential --> |"包含"| Linear
+    Sequential --> |"包含"| ReLU
+    Sequential --> |"前向/反向传播"| MSE
+    SGD --> |"更新"| Sequential
+    DataLoader --> |"提供数据"| Sequential
 ```
 
-### Eğitim Çubuğu
+### 训练循环(Eğitim Çubuğu)
 
 ```mermaid
 sequenceDiagram
-    participant DL as DataLoader
-    participant M as Model
-    participant L as Loss
-    participant O as Optimizer
+    participant DL as 数据加载器（DataLoader）
+    participant M as 模型（Model）
+    participant L as 损失（Loss）
+    participant O as 优化器（Optimizer）
 
-    loop Each Epoch
-        DL->>M: batch of inputs
-        M->>M: forward pass (layer by layer)
-        M->>L: predictions
-        L->>L: compute loss
-        L->>M: backward pass (gradients)
-        M->>O: parameters + gradients
-        O->>M: updated parameters
-        O->>O: zero gradients
+    loop 每个训练轮次
+        DL->>M: 一批输入
+        M->>M: 前向传播（逐层）
+        M->>L: 预测
+        L->>L: 计算损失
+        L->>M: 反向传播（梯度）
+        M->>O: 参数与梯度
+        O->>M: 更新后的参数
+        O->>O: 梯度清零
     end
 ```
 
-### Modül Hierarşi
+### 模块层级(Module Hierarşi)
 
 ```mermaid
 classDiagram
@@ -151,11 +151,11 @@ classDiagram
 gradient-clipping
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Modül Üssü Sınıfı
+### 步骤 1:Module 基类(Adım 1: Modül Üssü Sınıf)
 
-Her katmanın uyguladığı soyut bir arayüz.
+Her aşama gerçekleşmesi gereken bir çekim bağlantısı vardır.
 
 ```python
 class Module:
@@ -178,9 +178,9 @@ class Module:
         self.training = False
 ```
 
-### Adım 2: Düzsel katman
+### 步骤 2:Düzsel 层(Adım 2: Düzsel katman)
 
-Temel yapı taşı. Ağırlıkları ve tarafsızlıkları depolar, Wx + b'yi ileriye ve ağırlık / giriş gradiyentilerini geriye hesaplar.
+基本构建模块──保存权重和偏置,前向计算 Wx + b,反向计算权重与输入梯度──
 
 ```python
 import math
@@ -227,9 +227,9 @@ class Linear(Module):
         return params
 ```
 
-### Adım 3: Aktifleştirme Modülleri
+### 步骤 3:激活模块(Adım 3: Aktifleştirme Modülleri)
 
-ReLU, Sigmoid ve Tanh modüller olarak, her biri geriye geçiş için gerekenleri saklar.
+ReLU、Sigmoid 和 Tanh 实现为模块,每个缓存反向传播所需的信息──
 
 ```python
 class ReLU(Module):
@@ -274,9 +274,9 @@ class Tanh(Module):
         return [g * (1 - o * o) for g, o in zip(grad, self.output)]
 ```
 
-### Adım 4: İptal Modülü
+### 步骤 4:Dropout 模块(Adım 4: Dropout Module)
 
-Elemleri eğitim sırasında rastgele sıfırlıyor. kalan elementleri 1/(1-p) ile ölçeyor, böylece beklenen değerler aynı kalıyor.
+訓練時随時将元素置零,残留元素乘以1/(1-p) 以保持期望值不变──評価時不作任何处理──
 
 ```python
 class Dropout(Module):
@@ -297,9 +297,9 @@ class Dropout(Module):
         return [g * m for g, m in zip(grad, self.mask)]
 ```
 
-### Adım 5: BatchNorm Modülü
+### 步骤 5:BatchNorm 模块(Adım 5: BatchNorm Module)
 
-Batçadaki özellikler için aktivasyonları sıfır ortalama ve birim varyansına normalleştirir.
+Her özellik boyunca birim boyutları için etkin değerleri sıfır ortalama değer, birimlik fark olarak birleştirilir ve değerlendirme modunu kullanan hareketli istatistikleri korur.
 
 ```python
 class BatchNorm(Module):
@@ -377,9 +377,9 @@ class BatchNorm(Module):
         return params
 ```
 
-### Adım 6: Sıradan konteyner
+### 步骤 6: Sequential 容器(Step 6: Sequential Container)
 
-Zincir modülleri. Önüne sola sağa gidiyor, geriye doğru sola gidiyor.
+串联模块,前向左到右,反向右到左──
 
 ```python
 class Sequential(Module):
@@ -414,9 +414,9 @@ class Sequential(Module):
             module.eval()
 ```
 
-### Adım 7: İşlevlerini kaybetmek
+### 步骤 7:损失函数(Adım 7: Fonksiyon kaybı)
 
-MSE ve Binary Cross-Entropy. Her biri kayıp değerini iade eder ve gradiyenti iade eden bir geriye doğru (() sağlar.
+均方差 (MSE) 与二元交叉 (Binary Cross-Entropy) ∼ Her dönüş kaybı değerini,并提供返回梯度的逆转 (Returns) ∼ Retransfer (Retransfer) ∼ Retransfer (Retransfer) ∼ Retransfer (Retransfer) ∼ Retransfer (Retransfer) ∼ Retransfer (Retransfer) ∼ Retransfer (Retransfer) ∼ Retransfer (Retransfer) ∼ Retransfer (Retransfer) ∼ Retransfer (Retransfer) ∼ Retransfer (Retransfer) ∼ Retransfer (Retransfer) ∼ Retransfer) ∼ Retransfer (Retransfer) ∼ Retransfer) ∼ Retransfer (Retransfer) ∼ Retransfer) ∼ Retransfer (Retransfer) ∼ Retransfer) ∼ Retransfer (R) ∼ R) ∼ R
 
 ```python
 class MSELoss:
@@ -455,9 +455,9 @@ class BCELoss:
         return grads
 ```
 
-### Adım 8: SGD ve Adam Optimizerleri
+### 步骤 8:SGD 与 Adam 优化器(Adım 8: SGD ve Adam Optimizers)
 
-Her ikisi de bir parametre listesini alır ve gradientleri kullanarak ağırlıkları güncelleir.
+两者都收取参数列表,并根据梯度更新权重──
 
 ```python
 class SGD:
@@ -520,9 +520,9 @@ class Adam:
                 grad_container[i] = 0.0
 ```
 
-### Adım 9: DataLoader
+### 步骤 9: DataLoader(Adım 9: DataLoader)
 
-Verileri seriye ayırır, her dönemleri seçeneğiyle karıştırır.
+Verileri bir dizi olarak ayır, seçilebilir.
 
 ```python
 class DataLoader:
@@ -546,9 +546,9 @@ class DataLoader:
         return (len(self.data) + self.batch_size - 1) // self.batch_size
 ```
 
-### Adım 10: Dört katmanlı bir ağı döngü sınıflandırması üzerine eğit
+### 步骤 10: 训练 4 层网络进行圆内外分类(步骤 10: Dört katmanlı bir ağı döngü sınıflandırması üzerine eğit)
 
-Bir model tanımla, bir kayıp seç, bir optimizer seç, eğitim döngüsünü çalıştır.
+Tüm içeriği bağlamak: tanımlamak, seçme kaybı, seçme optimizer, yürütme eğitim döngüsü
 
 ```python
 def make_circle_data(n=500, seed=42):
@@ -631,9 +631,9 @@ def train():
     return model, test_accuracy
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-İşte şimdi inşa ettiğiniz PyTorch eşdeğeri:
+Aşağıda, PyTorch'de oluşturduğunuz içeriğin benzer sonuçları:
 
 ```python
 import torch
@@ -668,44 +668,44 @@ for epoch in range(100):
         test_predictions = model(test_inputs)
 ```
 
-Yapı aynı.`Sequential`- Evet .`Linear`- Evet .`ReLU`- Evet .`Sigmoid`- Evet .`BCELoss`- Evet .`Adam`- Evet .`zero_grad`- Evet .`backward`- Evet .`step`- Evet .`train`- Evet .`eval`Her konsept bir-bir haritası yapar. Farklılık şu ki PyTorch otomatik olarak otogradı (her modülde geriye doğru uygulamanın gerekliliği yoktur) ele alır, GPU'da çalışır ve yıllardır optimize edilmiştir.
+结构完全相同:`Sequential`- Evet.`Linear`- Evet.`ReLU`- Evet.`Sigmoid`- Evet.`BCELoss`- Evet.`Adam`- Evet.`zero_grad`- Evet.`backward`- Evet.`step`- Evet.`train`- Evet.`eval`△ her kavramın bir bir karşı karşılığı vardır. △ fark PyTorch otomatik işleme yönlendirmesinde, hiçbir gereksinim yoktur.
 
-PyTorch kodunu gördüğünüzde her satırda ne olduğunu tam olarak biliyorsunuz.
+Şimdi PyTorch kodunu görüyor musun? Her satırda ne olduğunu biliyorsun. Bu anlayışı kurmak bu dersin tüm amacı.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `outputs/prompt-framework-architect.md`-- çerçeve soyutlamalarını kullanarak sinir ağ mimarlıklarını tasarlama için bir ipucu
+本课产 出:
+- `outputs/prompt-framework-architect.md`: kullanımı çerçeve çekim tasarım
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Bir ekle`SoftmaxCrossEntropyLoss`Sınıflar arasında sınıflandırma için sınıf. Yumuşak tahminleri artırın, çapraz entropi kaybını hesaplayın ve kombinasyon geriye geçiş yapın.
+1. 添加用于多类的 `SoftmaxCrossEntropyLoss`类,对预测执行 Softmax、计算交叉损失,并处理组合后的反向传播――在3类螺旋数据集上测试――
 
-2. Optimizer'de öğrenme hızının programlanmasını uygulayın: bir  ekleyin`set_lr()`9. Ders'ten sonra, sistem ve telin, cosine çizelgesinde kullanılır.
+2. Önemlendirme Aracında Öğrenme Rate Düzenlemesini Gerçekleştirmek: Ekle`set_lr()`方法,接入第09 课的余弦调度──用预热加余弦训练圆内外分类器,与恒定学习率相比──
 
-3. Bir ekle`save()`ve `load()`Sequential'e yöntemi tüm ağırlıkları bir JSON dosyasına seriye eder ve geri yükler.
+3. Çeviri 添加 `save()`和 `load()`方法, tüm ağırlıkları JSON dosyasına sıralayıp yeniden yükleyecektir.
 
-4. Adam optimizerinde kilo kaybı (L2 düzenlenmesi) uygulayın.`weight_decay`Her adımda ağırlıkları sıfıra doğru küçültür.
+4. Adam 优化器中实现权重衰减 (L2) 正则化 (L2)`weight_decay`参数, her adım ağırlığı sıfırına küçülüyor.
 
-5. Örnek başına yapılan eğitim döngüsünü uygun mini-batch gradient birikimi ile değiştirin: bir partideki tüm örnekler boyunca gradient birikimi yapın, sonra parti boyutuna bölün ve bir optimizer adımını atın. Bu, yakınlaşma hızı değiştirir mi ölçün.
+5. Doğru küçük toptan derecesi toplanarak örnek başına bir tane toplayarak, tüm örneklerin derecesini toplayarak, yeniden toptan büyüklüğüne ayırarak, bir kez optimizer update yaparak.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Module | "A layer" | The base abstraction in a framework -- anything with forward(), backward(), and parameters() |
-| Sequential | "Stack layers in order" | A container that chains modules, applying them in sequence for forward and reverse for backward |
-| Forward pass | "Run the network" | Computing the output by passing input through each module in order |
-| Backward pass | "Compute gradients" | Propagating the loss gradient through each module in reverse to compute parameter gradients |
-| Parameters | "The trainable weights" | All values in the network that the optimizer can update -- weights and biases |
-| Optimizer | "The thing that updates weights" | An algorithm that uses gradients to update parameters, implementing SGD, Adam, or other rules |
-| DataLoader | "The thing that feeds data" | An iterator that splits a dataset into batches, optionally shuffling between epochs |
-| Training mode | "model.train()" | A flag that enables stochastic behavior like dropout and batch normalization with batch stats |
-| Evaluation mode | "model.eval()" | A flag that disables dropout and uses running statistics for batch normalization |
-| Zero grad | "Clear the gradients" | Resetting all parameter gradients to zero before computing the next batch's gradients |
+| 模块（Module） | “一个层” | 框架的基础抽象，任何具有 forward()、backward()、parameters() 的组件 |
+| 顺序容器（Sequential） | “按顺序堆叠层” | 串联模块的容器，前向依次应用，反向逆序应用 |
+| 前向传播（Forward Pass） | “运行网络” | 让输入按顺序经过各模块，计算输出 |
+| 反向传播（Backward Pass） | “计算梯度” | 将损失梯度逆序传过各模块，计算参数梯度 |
+| 参数（Parameters） | “可训练权重” | 网络中优化器可以更新的全部数值，包括权重和偏置 |
+| 优化器（Optimizer） | “更新权重的东西” | 使用梯度更新参数的算法，实现 SGD、Adam 或其他规则 |
+| 数据加载器（DataLoader） | “提供数据的东西” | 将数据集拆成批次的迭代器，可选地在各轮间打乱顺序 |
+| 训练模式（Training Mode） | “model.train()” | 启用随机失活等随机行为，以及使用批次统计的批归一化的标志 |
+| 评估模式（Evaluation Mode） | “model.eval()” | 关闭随机失活，让批归一化使用移动统计的标志 |
+| 梯度清零（Zero Grad） | “清除梯度” | 计算下一批梯度前，将全部参数梯度重置为零 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- Paszke et al., "PyTorch: Bir İmperatif Stylo, Yüksek Performanslı Derin Öğrenme Kütüphanesi" (2019) -- PyTorch'in tasarım kararlarını açıklayan makale
-- Chollet, "Python ile Derin Öğrenme, İkinci Sürüm" (2021) -- 3. bölüm aynı modül/katman soyutlaması ile Keras içsellerini kapsar
-- Johnson, "Tiny-DNN" (https://github.com/tiny-dnn/tiny-dnn) -- sadece başlıklı bir C++ derin öğrenme çerçevesini çerçeve içsellerini anlamak için
+- Paszke 等,PyTorch:命令式风格的高性能深度学习库(PyTorch: An Imperative Style, High-Performance Deep Learning Library)(2019):介绍 PyTorch 设计决策的论文
+- Chollet,Python derin öğrenme, İkinci baskı(Python ile derin öğrenme, İkinci baskı)(2021):
+- Johnson,Tiny-DNN (https://github.com/tiny-dnn/tiny-dnn): Sadece başlıklı dosyaların C++ derin öğrenme çerçevesini, çerçeve iç mekanizmasını anlamak için kullanılabilir

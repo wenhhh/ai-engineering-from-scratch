@@ -1,82 +1,82 @@
-# Öğrenme Zamanı Programları ve ısınma
+# 学习率调度与预热(Öğrenme Sınıfı Programları ve ısınma)
 
-> Öğrenme hızı en önemli hiperparametre. Arsitür değil. Veriler kümesi boyutu değil. Aktiflik fonksiyonu değil. Öğrenme hızı.
+> En önemli tek süperparametr öğrenme oranı değildir. Yapı, veri kümesi değil, aktivasyon işlevi değil.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Lesson 03.06 (Optimizers), Lesson 03.08 (Weight Initialization)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 03.06 课（优化器，Optimizers），第 03.08 课（权重初始化，Weight Initialization）
+**Time:** ~90 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Sürekli, adım adım çöküş, cosine annealing, warmup + cosine ve 1 döngü öğrenme hızı programlarını sıfırdan uygulamak
-- Öğrenme oranının seçimi için üç başarısızlık modunu gösterin: ayrım (çok yüksek), durgunluk (çok düşük) ve dalgalanma (kayıp yok)
-- Adam'a dayalı optimizasyoncular için neden ısıtma gerekli olduğunu ve erken eğitimin nasıl istikrarlı olduğunu açıklayın
-- Aynı görevdeki beş programın da birbiriyle yakınlaşma hızını karşılaştırın ve belirli bir eğitim bütçesi için uygun olanı seçin
+- 0'dan gerçekleşen恒定、阶段衰减、余弦退火、预热加余弦以及单周期(1周期) öğrenme oranı düzenlemesi
+- 演示学习率选择的三种失效模式:发散(过高)、停滞(过低) 以及振荡(不衰减)
+- 解释基于亚当的优化器为什么需要预热(Warmup),以及预热如何稳定早期训练
+- Aynı görevde beş düzenle karşılaştırıldığında, belirli bir eğitim bütçesi için uygun bir program seçin.
 
-## Sorun
+## 问题(Problem)
 
-Eğitim oranını 0.1'e ayarlayın. Eğitim ayrılır - kayıp 3 adımla sonsuzluğa atlar. 0.0001'e ayarlayın. Eğitim sürüklenir - 100 dönemden sonra model neredeyse rastgeleden geçmedi. 0.01'e ayarlayın. Eğitim 50 dönem boyunca çalışır, sonra kayıp asla ulaşamayacağı bir minimum etrafında dalga geçirir çünkü adımlar çok büyüktür.
+Öğrenme oranı 0.1 olarak belirlenir, eğitim dağıtımı 3, adım kaybı sonsuzluğa yükseltilmiştir. 0.0001 olarak belirlenir, yavaş tırmanma, 100 sıra sonrası model neredeyse rastgele durur. 0.01 olarak belirlenir, ilk 50 sıra normal eğitimdir, ardından adımlar çok büyük olduğu için en az değeri asla ulaşamayacak en az değere sahip olan kayıplar etrafında dalga geçer.
 
-Optimal öğrenme hızı sabit değildir. Eğitim sırasında değişir. Başta, büyük adımların toprağı hızlı bir şekilde kaplamasını istersin. Eğitimin sonuna kadar, küçük adımların keskin bir minimumda yerleşmesini istersin. 90% doğru bir model ile 95% doğru bir model arasındaki fark genellikle sadece programdır.
+En iyi öğrenme oranı, düzenli değil, eğitim değişimiyle birlikte değişir. İlk dönemlerde hızla araştırılması, son dönemlerde en az değerlere ulaşılması gerekir.
 
-Son üç yılda yayınlanan her büyük model öğrenme oranı çizelgesini kullanır. Llama 3 2000 ısınma adımları ile zirve lr = 3e-4 ve 3e-5'e kadar cosine çöküşünü kullanır. GPT-3 375 milyon tokenden fazla ısınma ile lr = 6e-4 kullanır. Bunlar keyfi olmayan seçimler değildir.
+过去三年发表的每个主要模型都使用学习率调度──Llama 3 使用峰值 lr=3e-4、2000 步预热,再余弦衰减至3e-5──GPT-3 使用 lr=6e-4,在前3.75 亿词元上预热──这些选择不是随意,而是花费数百万美元的大规模超参数搜索结果──
 
-Bu nedenle, programları anlamalısınız çünkü öntanımlı programlar sorununuz için işe yaramayacaktır. Önceden eğitilmiş bir modeli inceleme yaptığınızda, doğru program sıfırdan eğitimden farklıdır.
+Düzenlemeyi anlamalısınız, çünkü öntanımlı değer sizin sorunuza uymamaktadır.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Sürekli Öğrenme Hızı
+### 恒定学习率(Sasta öğrenme oranı)
 
-En basit yaklaşım, bir sayı seçip her adımda kullan.
+En basit yöntem: Bir sayı seç, her adımda kullan.
 
-```
-lr(t) = lr_0
-```
-
-Bu, eğitim sonuna kadar çok yüksek (minimum civarında kayganlık) veya başlangıç için çok düşük (küçük adımlarda boşa harcanmış hesaplama).
-
-### Adım Çürümesi
-
-ResNet döneminden gelen eski okul yaklaşımı.
-
-```
-lr(t) = lr_0 * gamma^(floor(epoch / step_size))
+```math
+\text{lr}(t) = \text{lr}_0
 ```
 
-Gamma = 0.1 ve step_size = 30'un anlamı: lr her 30 dönemde 10 kat düşüyor. ResNet-50 bunu kullanıyor -- lr = 0.1, 30, 60 ve 90 dönemlerde 10 kat düşüyor.
+Bu çok az en iyi: ya da antrenman sonrasında çok yüksek olur, ya da erken dönemlerde çok düşük olur.
 
-Sorun: optimal çöküş noktaları veri kümesine ve mimarlığa bağlıdır. Farklı bir soruna geçin ve düşme zamanı yeniden ayarlamanız gerekir. Değişiklikler ani bir şekilde gerçekleşir.
+### 阶梯衰减 (Step Decay)
 
-### Cosine Annealing
+ResNet 时代'in geleneksel yöntemi, sabit sıralardaki öğrenme oranını genellikle 10 kat daha az düşürür.
 
-En yüksek öğrenme hızından en azına doğru, cosine eğri boyunca düzgün bir çöküş:
-
-```
-lr(t) = lr_min + 0.5 * (lr_max - lr_min) * (1 + cos(pi * t / T))
+```math
+\text{lr}(t) = \text{lr}_0 \cdot \gamma^{\lfloor \text{epoch} / \text{step\_size} \rfloor}
 ```
 
-Burada t mevcut adım ve T toplam adım sayısıdır.
+$\gamma = 0.1$、step_size = 30 yani her 30 tur için lr 降至原始1/10──ResNet-50 kullanıldığında:lr=0.1,第30、60、90 轮各降至10倍──
 
-t=0, kozin terimi 1'dir, bu nedenle lr = lr_max. t=T'de, kozin terimi -1, bu nedenle lr = lr_min.
+问题是最优衰减时点 问题是最优衰减时点 问题是最优衰减时点 问题是最优衰减时点 问题是最优衰减时点 问题是最优衰减时点 问题是最优衰减时点 问题是最优衰减时点 问题是最优衰减时点 问题是最优衰减时点 问题是最优衰减时点 问题是最优衰减时点 问题是最优衰减时点 问题是最优衰减时点 问题是最优衰减时点 问题是最优衰减时点 问题是最优衰减时点 问题是最优衰减时点 问题是最优衰减时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时时
 
-Bu, çoğu modern eğitim için varsayılan standart. lr_max ve lr_min'in ötesinde ayarlanacak hiperparametre yoktur. Kosinus şekli, çoğu öğrenmenin eğitimin ortasında gerçekleşeceği empiriyel gözlemle uyuyor. Bu kritik dönemde makul adım boyutlarını istiyorsunuz.
+### 余弦退火(Kosine Annealing)
 
-### İhmal: Neden Küçük Başlayın
+沿余弦曲线最大学习率平滑衰减至最小值:
 
-Adam ve diğer uyarlayıcı optimizörler gradient ortalama ve varyansın çalışkan tahminlerini sürdürürler. 0 adımda bu tahminler sıfıra initialize edilir. İlk birkaç gradient güncelleştirmesi çöp istatistiklerine dayanır. Eğer bu dönemde öğrenme hızınız büyükse, model büyük, kötü yönlendirilmiş adımlar atar.
-
-Warmup bunu düzeltir. Küçük bir öğrenme hızıyla başlayın (sık sık lr_max / warmup_steps veya hatta sıfır) ve ilk N adımlar boyunca lineer olarak lr_max'e yükseltsin. Tam öğrenme hızına ulaştığınızda, Adam'ın istatistikleri istikrarlanmıştır.
-
-```
-lr(t) = lr_max * (t / warmup_steps)     for t < warmup_steps
+```math
+\text{lr}(t) = \text{lr}_{\min} + 0.5 \cdot (\text{lr}_{\max} - \text{lr}_{\min}) \cdot \left(1 + \cos\left(\frac{\pi t}{T}\right)\right)
 ```
 
-Tipik ısınma: toplam eğitim adımlarının %1-5. Llama 3 yaklaşık 1.8 trilyon token için eğitim aldı ve 2000 adım için ısındı. GPT-3 375 milyon tokenden fazla ısındı.
+İçlerinden $t$Şu anda,$T$- Evet.
 
-### Düzsel ısınma + Kosin bozulması
+$t=0$时,余弦项为 1,因此 $\text{lr} = \text{lr} _{\max}$- ...$t=T$时,余弦项为 -1, bu yüzden $\text{lr} = \text{lr} _{\min}$                                                                                                                                                                                                                                                              
 
-Modern standart, çizgi olarak yüksel, sonra da kosinus ile çürü.
+Bu çoğu modern eğitim görevlerinin kabul edilen bir programı.$\text{lr} _{\max}$和 $\text{lr} _{\min}$Dış, hiçbir süper parametre düzenlenmesi gerekmez.
+
+### 预热: neden küçük başlıyorsun?
+
+Adam ve diğer öz uyum optimizerleri, ortalama ve ortalama değişikliğin hareketli tahminlerini yapar. 0'cu adımlarda, bu tahminler sıfır olarak başlarken, ilk birkaç aşama güncelleme güvenilir olmayan bir istatistiktir.
+
+预热解决了这一点――先用很小的学习率,通常为lr_max/warmup_steps,甚至为零,再在前 $N$步线性升至 $\text{lr}_{\max}$                                                                                                                                                                                                                                                              
+
+```math
+\text{lr}(t) = \text{lr}_{\max} \cdot \frac{t}{\text{warmup\_steps}} \quad \text{for } t < \text{warmup\_steps}
+```
+
+典型预热时长为总训练步数的 1-5%──Llama 3 yaklaşık 1.8 milyar sözcüğü kullanarak,预热 2000 步──GPT-3 在前 3.75 milyar sözcüğü上预热──
+
+### 线性预热加余弦衰减(Hattı ısınma + kozine çöküş)
+
+现代默认方案:先线性升高,再余弦衰减:
 
 ```
 if t < warmup_steps:
@@ -86,69 +86,69 @@ else:
     lr(t) = lr_min + 0.5 * (lr_max - lr_min) * (1 + cos(pi * progress))
 ```
 
-Bu, Llama, GPT, PaLM ve çoğu modern transformatörün kullandığı bir yöntemdir.
+Llama、GPT、PaLM 和多数现代 Transformer 都使用它──预热防止早期不稳定,余弦衰减使模型落在良好的最小值上──
 
-### 1 döngü politikası
+### 单周期策略(1 döngü politikası)
 
-Leslie Smith'in keşfi (2018): eğitimin ilk yarısında öğrenme oranını düşük değerden yüksek değerlere yükseltmek, sonra ikinci yarıda geriye düşürmek.
+Leslie Smith 2018 yılında buldu: Eğitim ilk yarısında öğrenme oranı düşük değerden yüksek değerlere yükselmiş, ikinci yarıda tekrar düşmüş olacaktır. Bu çok yanlış bir düşünce, neden eğitim sırasında öğrenme oranını* arttırmak için?
 
-Teorisi: yüksek öğrenme oranı, optimize trajektörüne gürültü ekleyerek düzenlendirme olarak hareket eder. Model, ramp-up aşamasında kayıp manzarasının daha fazlasını keşfeder ve daha iyi havuzlar bulur.
+理論是:高學習率向優化轨迹加入噪音,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到正则化,起到上升,起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起
 
 ```
-Phase 1 (0 to T/2):    lr ramps from lr_max/25 to lr_max
-Phase 2 (T/2 to T):    lr ramps from lr_max to lr_max/10000
+阶段 1（0 到 T/2）：学习率从 lr_max/25 升至 lr_max
+阶段 2（T/2 到 T）：学习率从 lr_max 降至 lr_max/10000
 ```
 
-1cycle genellikle sabit bir hesaplama bütçesi için cosine annealing'den daha hızlı trenler.
+固定计算预算下,1 döngü 往往比余弦退火训练更快──代价是必须提前知道总步数──
 
-### Program şekilleri
+### 调度形状(Sistem şekilleri)
 
 ```mermaid
 graph LR
-    subgraph "Constant"
+    subgraph "恒定（Constant）"
         C1["lr"] --- C2["lr"] --- C3["lr"]
     end
 
-    subgraph "Step Decay"
+    subgraph "阶梯衰减（Step Decay）"
         S1["0.1"] --- S2["0.1"] --- S3["0.01"] --- S4["0.001"]
     end
 
-    subgraph "Cosine Annealing"
-        CS1["lr_max"] --> CS2["gradual"] --> CS3["steep"] --> CS4["lr_min"]
+    subgraph "余弦退火（Cosine Annealing）"
+        CS1["lr_max"] --> CS2["缓慢"] --> CS3["陡峭"] --> CS4["lr_min"]
     end
 
-    subgraph "Warmup + Cosine"
-        WC1["0"] --> WC2["lr_max"] --> WC3["cosine"] --> WC4["lr_min"]
+    subgraph "预热加余弦（Warmup + Cosine）"
+        WC1["0"] --> WC2["lr_max"] --> WC3["余弦"] --> WC4["lr_min"]
     end
 ```
 
-### Karar Akış Çizelgesi
+### 决策流程图(Kesinlik Akış Çizelgesi)
 
 ```mermaid
 flowchart TD
-    Start["Choosing a LR schedule"] --> Know{"Know total<br/>training steps?"}
+    Start["选择学习率调度"] --> Know{"知道训练<br/>总步数吗？"}
 
-    Know -->|"Yes"| Budget{"Compute budget?"}
-    Know -->|"No"| Constant["Use constant LR<br/>with manual decay"]
+    Know -->|"是"| Budget{"计算预算？"}
+    Know -->|"否"| Constant["使用恒定学习率<br/>配合手动衰减"]
 
-    Budget -->|"Large (days/weeks)"| WarmCos["Warmup + Cosine Decay<br/>(Llama/GPT default)"]
-    Budget -->|"Small (hours)"| OneCycle["1cycle Policy<br/>(fastest convergence)"]
-    Budget -->|"Moderate"| Cosine["Cosine Annealing<br/>(safe default)"]
+    Budget -->|"大（数天/数周）"| WarmCos["预热加余弦衰减<br/>（Llama/GPT 默认）"]
+    Budget -->|"小（数小时）"| OneCycle["单周期策略（1cycle）<br/>（收敛最快）"]
+    Budget -->|"中等"| Cosine["余弦退火<br/>（稳妥默认）"]
 
-    WarmCos --> Warmup["Warmup = 1-5% of steps"]
-    OneCycle --> FindLR["Find lr_max with LR range test"]
-    Cosine --> MinLR["Set lr_min = lr_max / 10"]
+    WarmCos --> Warmup["预热 = 步数的 1-5%"]
+    OneCycle --> FindLR["通过学习率范围测试找 lr_max"]
+    Cosine --> MinLR["设置 lr_min = lr_max / 10"]
 ```
 
-### Yayınlanmış Modellerden Gerçek Sayılar
+### 已发表模型的实际数值 (Bununca yayınlanmış modellerden gerçek sayılar)
 
 ```mermaid
 graph TD
-    subgraph "Published LR Configs"
-        L3["Llama 3 (405B)<br/>Peak: 3e-4<br/>Warmup: 2000 steps<br/>Schedule: Cosine to 3e-5"]
-        G3["GPT-3 (175B)<br/>Peak: 6e-4<br/>Warmup: 375M tokens<br/>Schedule: Cosine to 0"]
-        R50["ResNet-50<br/>Peak: 0.1<br/>Warmup: none<br/>Schedule: Step decay x0.1 at 30,60,90"]
-        B["BERT (340M)<br/>Peak: 1e-4<br/>Warmup: 10K steps<br/>Schedule: Linear decay"]
+    subgraph "已发表的学习率配置"
+        L3["Llama 3 (405B)<br/>峰值：3e-4<br/>预热：2000 步<br/>调度：余弦衰减至 3e-5"]
+        G3["GPT-3 (175B)<br/>峰值：6e-4<br/>预热：375M 词元<br/>调度：余弦衰减至 0"]
+        R50["ResNet-50<br/>峰值：0.1<br/>无预热<br/>调度：第 30、60、90 轮阶梯衰减 x0.1"]
+        B["BERT (340M)<br/>峰值：1e-4<br/>预热：10K 步<br/>调度：线性衰减"]
     end
 ```
 
@@ -156,11 +156,11 @@ graph TD
 lr-schedule
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: İşleri programla
+### 步骤 1:调度函数(Adım 1: Program Fonksiyonları)
 
-Her fonksiyon mevcut adımları alır ve bu adımlarda öğrenme hızını iade eder.
+Her fonksiyon, önceki adım sayısını alır, bu adımın öğrenme oranına geri döner.
 
 ```python
 import math
@@ -198,9 +198,9 @@ def one_cycle_schedule(step, lr=0.01, total_steps=1000, **kwargs):
         return lr * (1 - progress) + (lr / 10000) * progress
 ```
 
-### İkinci Adım: Tüm programları gözünüzde görün
+### 步骤 2:可视化全部调度(Adım 2: Tüm Programları Görüntüle)
 
-Her programın eğitim boyunca nasıl geliştiğini gösteren bir metin tabanlı tablo yazdırın.
+印文圖, göstermek için her düzen nasıl değişir.
 
 ```python
 def visualize_schedule(name, schedule_fn, total_steps=500, **kwargs):
@@ -218,9 +218,9 @@ def visualize_schedule(name, schedule_fn, total_steps=500, **kwargs):
         print(f"  Step {s:4d}: lr={lr_val:.6f} {bar}")
 ```
 
-### Üçüncü Adım: Eğitim ağı
+### 步骤 3: training网络(Adım 3: Eğitim ağı)
 
-Bir çevrede iki katlı ağ, önceki derslerdeki gibi, ama şimdi programı değiştiriyoruz.
+Önceki birkaç ders ile aynı basit iki katlı ağ ve yuvarlak veri kümesi kullanmak, ama şimdi düzen değiştirmek.
 
 ```python
 import random
@@ -304,9 +304,9 @@ def train_with_schedule(schedule_fn, schedule_name, data, epochs=300, base_lr=0.
     return epoch_losses
 ```
 
-### Dördüncü Adım: Tüm programları karşılaştırın
+### 步骤 4: tüm programları karşılaştırın
 
-Her programla aynı ağı çalıştırın ve son kaybı ve dönüş davranışlarını karşılaştırın.
+Her düzenleme eğitimi aynı ağ ile karşılaştırıldığında, son kaybı ve alım davranışları vardır.
 
 ```python
 def compare_schedules(data):
@@ -328,9 +328,9 @@ def compare_schedules(data):
         print(f"{name:<20} {losses[0]:>12.6f} {losses[mid_idx]:>12.6f} {losses[-1]:>12.6f} {best:>12.6f}")
 ```
 
-### Adım 5: LR Çok Yüksek vs Çok Düşük
+### 步骤 5: öğrenme oranı çok yüksek ve çok düşük
 
-Üç başarısızlık modunu gösterin: çok yüksek (ayrılık), çok düşük (crawling) ve doğru.
+演示三种情况:过高(发散)、过低(缓慢爬行) 以及恰当──
 
 ```python
 def lr_sensitivity(data):
@@ -358,9 +358,9 @@ def lr_sensitivity(data):
         print(f"  {lr:>10.4f} {start:>12.6f} {end_str:>12} {status:>15}")
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-PyTorch , `torch.optim.lr_scheduler`- ...
+PyTorch `torch.optim.lr_scheduler`İçinde düzenleyici:
 
 ```python
 import torch
@@ -377,7 +377,7 @@ for step in range(1000):
     scheduler.step()
 ```
 
-                                        `get_cosine_schedule_with_warmup`HuggingFace'dan:
+预热加余弦 Lambda 调度器, ya da HuggingFace'ı kullanabilirsiniz `get_cosine_schedule_with_warmup`- ...
 
 ```python
 from transformers import get_cosine_schedule_with_warmup
@@ -389,43 +389,43 @@ scheduler = get_cosine_schedule_with_warmup(
 )
 ```
 
-HuggingFace fonksiyonu, çoğu Llama ve GPT ince ayarlama senaryolarında kullanılan bir fonksiyondur.
+Çoğu Llama ve GPT 微调脚本都使用这个 HuggingFace 函数──不确定时,预热加余弦,预热占总步数的 3-5%,几乎适用于所有情况──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `outputs/prompt-lr-schedule-advisor.md`- eğitim ayarınız için doğru öğrenme oranı programını ve hiperparametri öneren bir istek.
+本课产 出:
+- `outputs/prompt-lr-schedule-advisor.md`Eğitim ayarlarına göre önerilen uygun öğrenme oranı düzenleme ve süper parametre
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Eksponansiyel bozulma uygulayın: lr(t) = lr_0 * gamma^t burada gamma = 0,999.
+1. 实现指数衰减 (Exponential Decay):$\text{lr}(t) = \text{lr}_0 \cdot \gamma^t$, içinden $\gamma = 0.999$                                                                                                                                                                                                                                                              
 
-2. Öğrenme hız aralığı testi uygulayın (Leslie Smith): LR'yi 1e-7'den 1'e artırken birkaç yüz adım için eğit.
+2. 实现学习率范围测试(LR Range Test, Leslie Smith): 100 adımlar boyunca eğitim, aynı zamanda öğrenme oranını 1e-7 puanından 1e-7 derecesine yükseltecek.
 
-3.                                                                                                                                                                                                                                                               
+3. Pre-temor ek ekli string eğitimi kullanın, ayrıca, %0′, %1′, %5′, %10′, %20′'yi toplam adım sayısının %1′, %5′, %10′, %20′'ini kullanarak, en stabil antrenman için uygun zaman aralığını bulun.
 
-4. Sıcak yeniden başlatma ile kozin annealing uygulamak: öğrenme hızını her T adımında lr_max'e yeniden ayarlayın ve tekrar bozulun.
+4. 实现带热重启的余弦退火(SGDR): her $T$步将学习率 yeniden kuruluyor$\text{lr}_{\max}$, tekrar zayıflamak. Daha uzun bir eğitim görevinde standart eksen karşılaştırması.
 
-5. Eğitim kaybını izleyen ve kaybı istikrarlı olduğunda otomatik olarak ısıtmadan cosine geçen ve kaybı çok uzun sürerse lr azaltan bir "şerur programı" oluşturun.
+5.                                                                                                                                                                                                                                                               
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Learning rate | "How fast the model learns" | The scalar that multiplies the gradient to determine the parameter update size |
-| Schedule | "Change the LR over time" | A function that maps training step to learning rate, designed to optimize convergence |
-| Warmup | "Start with a small LR" | Linearly ramping the LR from near-zero to the target value over the first N steps to stabilize optimizer statistics |
-| Cosine annealing | "Smooth LR decay" | Decreasing the LR following a cosine curve from lr_max to lr_min over training |
-| Step decay | "Drop LR at milestones" | Multiplying the LR by a factor (usually 0.1) at fixed epoch intervals |
-| 1cycle policy | "Up then down" | Leslie Smith's method of ramping LR up then down in a single cycle for faster convergence |
-| LR range test | "Find the best learning rate" | Training briefly while increasing LR to find the value where loss starts diverging |
-| Cosine with warm restarts | "Reset and repeat" | Periodically resetting the LR to lr_max and decaying again (SGDR) |
-| Eta min | "The floor for the LR" | The minimum learning rate that the schedule decays to |
-| Peak learning rate | "The maximum LR" | The highest LR reached during training, typically after warmup |
+| 学习率（Learning Rate） | “模型学得多快” | 乘以梯度以确定参数更新大小的标量 |
+| 调度（Schedule） | “随时间改变学习率” | 将训练步数映射到学习率、旨在优化收敛的函数 |
+| 预热（Warmup） | “从小学习率开始” | 前 $N$ 步将学习率从接近零线性升至目标值，以稳定优化器统计 |
+| 余弦退火（Cosine Annealing） | “平滑衰减学习率” | 训练期间沿余弦曲线将学习率从 $\text{lr} _{\max}$ 降至 $\text{lr} _{\min}$ |
+| 阶梯衰减（Step Decay） | “在里程碑降低学习率” | 每隔固定轮次将学习率乘以一个因子，通常为 0.1 |
+| 单周期策略（1cycle Policy） | “先升后降” | Leslie Smith 提出的学习率单周期升降方法，用于更快收敛 |
+| 学习率范围测试（LR Range Test） | “找出最佳学习率” | 短暂训练并不断提高学习率，找出损失开始发散的值 |
+| 带热重启的余弦调度（Cosine with Warm Restarts） | “重置再重复” | 定期将学习率重置为 $\text{lr} _{\max}$，然后再次衰减（SGDR） |
+| 最小学习率（Eta Min） | “学习率下限” | 调度衰减到的最小学习率 |
+| 峰值学习率（Peak Learning Rate） | “最大学习率” | 训练期间达到的最高学习率，通常在预热结束时达到 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- Loshchilov & Hutter, "SGDR: Stochastic Gradient Descent with Warm Restarts" (2017) -- cosine annealing ve sıcak restarts tanıtıldı
-- Smith, "Süper-Könüşüm: Büyük Öğrenme Sınıflarını Kullanarak Nöral Ağların Çok Hızlı Eğitimi" (2018) -- 1 döngü politika kağıdı
-- Touvron et al., "Llama 2: Open Foundation and Fine-Tuned Chat Models" (2023) -- ölçekte kullanılan ısınma + cosine programını belgelendirir
-- Goyal et al., "Düzgün, Büyük Minibatch SGD: 1 Saatte Eğitim ImageNet" (2017) -- lineer ölçekleme kuralları ve büyük batch eğitim için ısınma
+- Loshchilov ve Hutter,SGDR:带热重启的随机梯度下降(SGDR: Stochastic Gradient Descent with Warm Restarts)(2017):提出余弦退火和热重启
+- Smith,超级收:使用大学习率快速训练神经网络(Super-Convergence: Çok hızlı eğitim yüksek öğrenme oranları kullanarak sinir ağları)(2018):1töküm 策略论文
+- Touvron 等,Llama 2: open basis模型与微调聊天模型(Llama 2: Open Foundation and Fine-Tuned Chat Models)(2023):记录大规模训练使用的预热加余弦调度
+- Goyal 等,精确 大批量 SGD:一小时训练 ImageNet(Düzgün, Büyük Minibatch SGD: 1 Saatte Eğitim ImageNet)(2017): 大批量训练中的线性缩放规则与预热

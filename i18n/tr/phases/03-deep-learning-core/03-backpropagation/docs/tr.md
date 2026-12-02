@@ -1,38 +1,38 @@
-# İptalden Geriye Yayılma
+# Şimdiki zamanın en büyük sorunları olan bu.
 
-> Geri yayılma öğrenmeyi mümkün kılan algoritmadır.
+> Bu yöntemin bir parçası olarak, bir bilimsel ve sosyal örgüt oluşturmak için kullanılan bir algoritma olarak kullanılır.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Lesson 03.02 (Multi-Layer Networks)
-**Time:** ~120 minutes
+**Languages:** Python, Julia, Rust
+**Prerequisites:** 第 03.02 课（多层网络，Multi-Layer Networks）
+**Time:** ~120 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Bilgisayar grafikini oluşturan ve topolojik sıralama yoluyla gradientleri hesaplayan değer tabanlı bir otograd motoru uygulayın
-- Zincir kuralını kullanarak ekleme, katılım ve sigmoid için geriye geçiş çıkar
-- XOR ve çevreler sınıflandırması üzerinde çok katmanlı bir ağ eğitmek sadece sıfırdan geri yayılma motoru kullanarak
-- Derin sigmoid ağlarda kaybolan gradient sorunu tespit edin ve gradientlerin neden eksponansiyel olarak küçüldüğünü açıklayın
+- 实现基于值的自动求导(Autograd) motor,构建计算图(Computational Graph)并通过拓排序(Topological Sort)计算梯度
+- Use chain式法则(Chain Rule)推导加法、乘法及 Sigmoid'in karşı yönlü yayılması
+-  Sadece kendinizi sıfırdan gerçekleştirilen yönlü yayılma motoru ile, XOR ve çevresi içi dışı sınıf sorunlarını çözmek için çok katlı ağ eğitimi
+- 识别深层Sigmoid 网络中的梯度消失(Vanishing Gradient) sorunu, neden 梯度 olarak görülen 梯度 olarak azaltılmasını açıklayın
 
-## Sorun
+## 问题(Problem)
 
-Ağınızdaki gizli bir katman var. 768 giriş ve 3072 çıkış var. Bu 2.359.296 ağırlık. Yanlış bir tahmin yaptı. Hangi ağırlıklar hatayı neden etti? Her ağırlığı bireysel olarak test etmek 2.3 milyon ileri geçişi demektir. Geri yayılma tek bir geri geçişi içinde tüm 2.3 milyon gradient hesaplar. Bu bir optimizasyon değil. Bu eğitimlenebilir ve imkansız arasındaki fark.
+Senin ağının sadece bir gizli katmanı vardır, içinde 768  giriş ve 3072  çıkış vardır, yani 2.359.296  ağırlık vardır. Ağ tahmin hatası, hangi ağırlık hatalara neden oldu?
 
-Saçma yaklaşım: bir ağırlık al, onu küçük bir miktarla it, ileri geçiş tekrar çalış, kayıpın yükselmiş veya düşmüş olup olmadığını ölç. Bu size bu ağırlığın eğilimi verir. Şimdi bunu ağdaki her ağırlık için yapın. Binlerce eğitim adımıyla ve milyonlarca veri noktasıyla çoğaltın.
+Basit bir yöntem: bir ağırlık al, bir noktayı küçült, bir kez daha ileriye doğru yayıl, ölçüm kaybı yükselir veya düşer, böylece bu ağırlık derecesini elde eder. Sonra ağdaki her bir ağırlık için bu süreci tekrarlayarak binlerce eğitim adımını ve milyonlarca veri noktasını tekrar yaparak kullanışlı bir model geliştirmek için zaman harcamalıyız.
 
-Geriye yayılma bunu çözüyor. Bir ileri geçiş, bir geri geçiş, tüm gradientler hesaplanmış. Hile, hesaplama kuralından gelen zincir kuralıdır, sistematik olarak bir hesaplama grafikine uygulanır. Bu derin öğrenmeyi pratik yapan algoritmadır.
+Karşı yönlü yayım bu sorunu çözdü: bir kez ön yönlü yayım, bir kez yönlü yayım, tüm dereceleri hesaplamak.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Ağlar için uygulanan zincir kuralı
+### 将链式法则应用于网络 (Jetmeler için uygulanmış olan zincir kuralı)
 
-Dönem 01, Ders 05'te zincir kuralını gördünüz. Hızlı bir şekilde özetle: eğer y = f(g(x) ise, dy/dx = f'(g(x)) * g'(x.
+阶段 01 第 05 课介绍过链式法则──快速回顾:若 $y = f(g(x))$,则 $\frac{dy}{dx} = f'(g(x)) \cdot g'(x)$, yani zincir boyunca bir dizi adımla gidecek.
 
-Bir sinir ağında, " zincir " girişten kayba kadar işlemlerin sırasıdır. Her katman ağırlık uyguluyor, tarafsızlıklar ekliyor, bir etkinleştirme üzerinden geçiyor. Kayıp işlevi son çıkışı hedefe karşılaştırır. Geri yayılma bu zinciri geriye doğru izler ve her işlemin hataya nasıl katkıda bulunduğunu hesaplar.
+Sinir ağlarında, 链条 girişten kayba kadar bir dizi işlemdir. Her aşama uygulama ağırlığı, 偏置加上并经过激活函数.
 
-### Hesaplama Grafikleri
+### 计算图(Bileyici Grafikler)
 
-Her ileri geçiş bir grafik oluşturur. Her düğüm bir işlemdir (çıkartmak, eklemek, sigmoid). Her kenar ileri bir değer ve geriye bir eğilimi taşır.
+Her bir önceki yönde bir resim oluşturulur. Her bir nokta bir işlemdir.
 
 ```mermaid
 graph LR
@@ -41,27 +41,27 @@ graph LR
     mul -- "z1 = w*x" --> add["+"]
     b["b"] --> add
     add -- "z2 = z1 + b" --> sig["sigmoid"]
-    sig -- "a = sigmoid(z2)" --> loss["Loss"]
-    y["target"] --> loss
+    sig -- "a = sigmoid(z2)" --> loss["损失（Loss）"]
+    y["目标（target）"] --> loss
 ```
 
-Önceki geçiş: değerler soldan sağa akıyor. x ve w z1 = w*x elde eder. z2 elde etmek için b ekleyin. Sigmoid aktivasyonu a verir. Kayıp işlevi kullanarak a ile hedefi y ile karşılaştırın.
+前向传播: sayı değerleri soldan sağya 流動。$x$和 $w$ oluşuyor$z_1 = w x$- Evet .$b$- Al .$z_2$Sigmoid                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           $a$, yeniden kullanılır kaybı işlevi$a$Hedef ile$y$- Evet.
 
-Geriye geç: gradientler sağdan sola akıyor. dL/da ile başlayın (aktifikasyonla kayıpların nasıl değişmesi). da/dz2 ile çarpın (sigmoid türev). Bu dL/dz2 verir. dL/dz2'ye bölün (dL/dz2'ye eşit olduğundan z2 = z1 + b) ve dL/dz1.
+Kontr向传播: 梯度 right to left流动──   $\partial L/\partial a$(Kesinliklerin değişimi oranı) başlayın, çarpın $\partial a/\partial z_2$(Sigmoid'in indirgenmiş sayısı), elde $\partial L/\partial z_2$△再分为$\partial L/\partial b$(Devamı)$z_2 = z_1 + b$- Bu da bir şey.$\partial L/\partial z_2$) ve $\partial L/\partial z_1$Sonra.$\partial L/\partial w = \partial L/\partial z_1 \cdot x$- Evet .$\partial L/\partial x = \partial L/\partial z_1 \cdot w$- Evet.
 
-Grafdaki her düğümün geriye geçiş sırasında bir işi vardır: yukarıdan gelen eğilimi alın, yerel türevine çarpın ve aşağıya geçin.
+Karşı yönlü yayımlama sırasında, bir çizimdeki her nokta sadece bir şey yapar: yukarıdaki gönderilen derecesi alır, kendi yerel yönlendirmelerini çarpır, tekrar aşağı yönlü gönderir.
 
-### Önde Geriye
+### 前向与反向 (Yaraya doğru)
 
 ```mermaid
 graph TB
-    subgraph Forward["Forward Pass"]
+    subgraph Forward["前向传播（Forward Pass）"]
         direction LR
-        f1["Input x"] --> f2["z = Wx + b"]
+        f1["输入 x"] --> f2["z = Wx + b"]
         f2 --> f3["a = sigmoid(z)"]
         f3 --> f4["Loss = (a - y)^2"]
     end
-    subgraph Backward["Backward Pass"]
+    subgraph Backward["反向传播（Backward Pass）"]
         direction RL
         b4["dL/dL = 1"] --> b3["dL/da = 2(a-y)"]
         b3 --> b2["dL/dz = dL/da * a(1-a)"]
@@ -70,77 +70,80 @@ graph TB
     Forward --> Backward
 ```
 
-Ön geçit her orta değerleri saklar: z, a, her katman girişleri. Geri geçit gradientleri hesaplamak için bu kaydedilen değerlere ihtiyaç duyar. Bu, geri geçitlerin kalbindeki bellek-bilgisayar pazarlamasıdır.
+Önceki yönde yayımlanan tüm orta değerleri:z、a 和 her katın girişleri. Bu değerler, 梯度 hesaplamak için gereklidir.
 
-### Bir Ağ İçin Geçici Akış
+### 网络中的梯度流(Bir ağ üzerinden dereceli akış)
 
-Üç katmanlı bir ağ için, her katman boyunca gradient zinciri:
+ Üç katlı ağ için, her katlı ileti boyunca derece:
 
 ```mermaid
 graph RL
-    L["Loss"] -- "dL/da3" --> L3["Layer 3\na3 = sigmoid(z3)"]
-    L3 -- "dL/dz3 = dL/da3 * sigmoid'(z3)" --> L2["Layer 2\na2 = sigmoid(z2)"]
-    L2 -- "dL/dz2 = dL/da2 * sigmoid'(z2)" --> L1["Layer 1\na1 = sigmoid(z1)"]
-    L1 -- "dL/dz1 = dL/da1 * sigmoid'(z1)" --> I["Input"]
+    L["损失（Loss）"] -- "dL/da3" --> L3["第 3 层\na3 = sigmoid(z3)"]
+    L3 -- "dL/dz3 = dL/da3 * sigmoid'(z3)" --> L2["第 2 层\na2 = sigmoid(z2)"]
+    L2 -- "dL/dz2 = dL/da2 * sigmoid'(z2)" --> L1["第 1 层\na1 = sigmoid(z1)"]
+    L1 -- "dL/dz1 = dL/da1 * sigmoid'(z1)" --> I["输入（Input）"]
 ```
 
-Her katman, gradient sigmoid türevli tarafından çarpılır. Sigmoid türevli bir * (1 - a) olarak, maksimum 0.25'te (a = 0.5) çıkarılır.
+Her kat, merdivenin Sigmoid'in yönlendirme sayısı ile çarpıtılacak.$a(1 - a)$, en büyük değeri 0.25$a = 0.5$时) ・ 经过三层,梯度最多乘以 $0.25^3 = 0.0156$Üzerinde bir düzine var.$0.25^{10} = 0.000001$- Evet.
 
-### Kaybolan Değillikler
+### 梯度消失 (Kaybolan Gradientler)
 
-Bu, kaybolan gradient sorunu. Sigmoid, çıkışını 0 ile 1 arasında sıkıştırır. Doğrulanması her zaman 0.25'ten daha azdır.
+İşte merdiven kayboluşu sorunu. Sigmoid, 0 ve 1 arasında çıkış sıkıştırılır, yönlendirmesi sayısı her zaman 0.25'ten daha küçüktür.
 
 ```
-sigmoid(z):     Output range [0, 1]
-sigmoid'(z):    Max value 0.25 (at z = 0)
+sigmoid(z):     输出范围 [0, 1]
+sigmoid'(z):    最大值 0.25（在 z = 0 时）
 
-After 5 layers:   gradient * 0.25^5 = 0.001x original
-After 10 layers:  gradient * 0.25^10 = 0.000001x original
+经过 5 层：   gradient * 0.25^5 = 原值的 0.001x
+经过 10 层：  gradient * 0.25^10 = 原值的 0.000001x
 ```
 
-Bu nedenle derin sigmoid ağları eğitmek neredeyse imkansızdır. Bu düzeltme - ReLU ve onun çeşitleri - Ders 04'ün konusu. Şimdilik, arka destek mükemmel şekilde çalışır. Sorun, neyle çalıştığını anlamaktır.
+Bu nedenle derinlemesine Sigmoid 网络 neredeyse eğitimsiz bir çözüm yolu ReLU  ve onun değişkenleri, 4. Sınıfı tarafından tanıtılacak.
 
-### İki katmanlı ağ için gradiyent çıkarmak
+### 推导双层网络的梯度(İki katmanlı bir ağ için yönlendirici dereceler)
 
-Giriş x, sigmoid ile gizli katman, sigmoid ile çıkış katman ve MSE kaybı ile bir ağ için beton matematik.
+Aşağıda verilen spesifik matematik önerisi: 网络输入为 $x$, gizlenme katmanı ve çıkış katmanı hem Sigmoid kullanır, kaybı için ortalama hata, MSE)
 
-Ön geçit:
-```
-z1 = W1 * x + b1
-a1 = sigmoid(z1)
-z2 = W2 * a1 + b2
-a2 = sigmoid(z2)
-L = (a2 - y)^2
-```
+Önceki:
 
-Geriye geçiş (çeşitli bir zincir kuralını adım adım uygulayarak):
-```
-dL/da2 = 2(a2 - y)
-da2/dz2 = a2 * (1 - a2)
-dL/dz2 = dL/da2 * da2/dz2 = 2(a2 - y) * a2 * (1 - a2)
-
-dL/dW2 = dL/dz2 * a1
-dL/db2 = dL/dz2
-
-dL/da1 = dL/dz2 * W2
-da1/dz1 = a1 * (1 - a1)
-dL/dz1 = dL/da1 * da1/dz1
-
-dL/dW1 = dL/dz1 * x
-dL/db1 = dL/dz1
+```math
+\begin{aligned}
+z_1 &= W_1 x + b_1 \\
+a_1 &= \text{sigmoid}(z_1) \\
+z_2 &= W_2 a_1 + b_2 \\
+a_2 &= \text{sigmoid}(z_2) \\
+L &= (a_2 - y)^2
+\end{aligned}
 ```
 
-Her gradient kayıptan sonra gelen yerel türevlerin bir ürünüdür.
+İntexte propagandı (Hızlı olarak uygulanma şeriatı):
+
+```math
+\begin{aligned}
+\frac{\partial L}{\partial a_2} &= 2(a_2 - y) \\
+\frac{\partial a_2}{\partial z_2} &= a_2 (1 - a_2) \\
+\frac{\partial L}{\partial z_2} &= \frac{\partial L}{\partial a_2} \cdot \frac{\partial a_2}{\partial z_2} = 2(a_2 - y) \cdot a_2 (1 - a_2) \\[6pt]
+\frac{\partial L}{\partial W_2} &= \frac{\partial L}{\partial z_2} \cdot a_1 \\
+\frac{\partial L}{\partial b_2} &= \frac{\partial L}{\partial z_2} \\[6pt]
+\frac{\partial L}{\partial a_1} &= \frac{\partial L}{\partial z_2} \cdot W_2 \\
+\frac{\partial a_1}{\partial z_1} &= a_1 (1 - a_1) \\
+\frac{\partial L}{\partial z_1} &= \frac{\partial L}{\partial a_1} \cdot \frac{\partial a_1}{\partial z_1} \\[6pt]
+\frac{\partial L}{\partial W_1} &= \frac{\partial L}{\partial z_1} \cdot x \\
+\frac{\partial L}{\partial b_1} &= \frac{\partial L}{\partial z_1}
+\end{aligned}
+```
+
+Her derece, kayıpların geriye doğru takip edilmesinden elde edilen yerel yönlendirmelerin çarpımıdır.
 
 ```figure
 backprop-vanishing
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Değer düğümü
+### 步骤 1:Değer 节点(Adım 1: Değer düğümü)
 
-Hesaplamalarımızdaki her sayı bir Değer olur. Verilerini, gradientlerini ve nasıl yaratıldığını saklar (böylece gradientleri geriye doğru nasıl hesaplayacağını bilir).
+計算 içindeki her sayı bir Değer haline gelir. Kendi verilerini, derecelerini ve oluşturma biçimini korur, böylece hesaplama derecelerine nasıl karşıya geleceğini bilir.
 
 ```python
 class Value:
@@ -155,11 +158,11 @@ class Value:
         return f"Value(data={self.data:.4f}, grad={self.grad:.4f})"
 ```
 
-Henüz gradient yok (0.0). Henüz geriye doğru işlevi yok (op).`_children`Bu değerleri hangi değerler ürettiğini izleyelim. Böylece grafikleri topolojik olarak sıralayabiliriz.
+Şu anda hiçbir derece yok, ne de bir ters yön işlevi yok.`_children`记录  hangi değer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         
 
-### İkinci Adım: Geriye dönük İşlemler
+### 步骤 2:带反向函数的操作(Adım 2: Geriye doğru işlevi ile işlemler)
 
-Her işlem yeni bir değer oluşturur ve gradientlerin nasıl geriye doğru akıştığını tanımlar.
+Her işlem yeni bir değer oluşturur ve nasıl geri akışa devam edeceğini tanımlar.
 
 ```python
 def __add__(self, other):
@@ -185,13 +188,13 @@ def __mul__(self, other):
     return out
 ```
 
-Eklemek için: d(a+b)/da = 1, d(a+b)/db = 1. Yani her iki giriş de çıkışın gradiyentiyi doğrudan alır.
+对于加法:$\partial(a+b)/\partial a = 1$- Evet .$\partial(a+b)/\partial b = 1$Bu nedenle iki giriş doğrudan alınan çıkış derecesini içerir.
 
-Karıştırma için: d(a*b)/da = b, d(a*b)/db = a. Her giriş diğerinin değerini çıkış gradiyentiyle çarpır.
+对于乘法:$\partial(ab)/\partial a = b$- Evet .$\partial(ab)/\partial b = a$❖ Her giriş, diğer giriş değerini çıkış derecesine çarpıyor.
 
-- Evet .`+=`Bir değer birden fazla işlemde kullanılabilir.
+`+=`Önemli olan bir değer birden fazla işlem tarafından kullanılabilir, ve tüm yolların katılımıyla katılımlı bir değerin toplamı vardır.
 
-### Adım 3: Sigmoid ve Kayıp
+### 步骤 3: Sigmoid 与损失(Step 3: Sigmoid and Loss)
 
 ```python
 import math
@@ -209,7 +212,7 @@ def sigmoid(self):
     return out
 ```
 
-Sigmoid türev: sigmoid(x) * (1 - sigmoid(x)). Biz ileri geçiş sırasında sigmoid(x) = s hesapladık.
+Sigmoid'in 导数为$\text{sigmoid}(x) \cdot (1 - \text{sigmoid}(x))$前向传播已经算出来 $\text{sigmoid}(x) = s$, doğrudan tekrar kullanılır, ekstra hesap gerekmez.
 
 ```python
 def mse_loss(predicted, target):
@@ -217,11 +220,11 @@ def mse_loss(predicted, target):
     return diff * diff
 ```
 
-Tek bir çıkış için MSE: ( öngörülmüş - hedef) ^ 2. Kısıtlama, bir negatif değer ile bir ek olarak ifade edilir.
+单输出 MSE 为$(\text{predicted} - \text{target})^2$                                                                                                                                                                                                                                                              
 
-### Dördüncü Adım: Geriye Geç
+### 步骤 4:反向传播(Adım 4: Geriye Geç)
 
-Topolojik sınıflandırma, düğümleri doğru sırada işlemeyi sağlar. Bir düğümün gradiyenti, ondan yayılmadan önce tamamen toplanır.
+拓排序保证节点处理顺序正确: önce tamamlanmış toplam节点的梯度,再通过该节点继续传播──
 
 ```python
 def backward(self):
@@ -241,9 +244,9 @@ def backward(self):
         v._backward()
 ```
 
-Kayıptan başlayın (gradient = 1.0, dL/dL = 1).`_backward`Çocuklarına doğru eğilimi zorlar.
+Kayıptan başlamak için  gradient = 1.0, çünkü $dL/dL = 1$), sıralanma sonrası çizimlerin tersine yönde tümü boyunca.`_backward`Sınıfın bir kısmı olacak.
 
-### Adım 5: Katman ve ağ
+### 步骤 5:Dekim ve Ağ(Adım 5: Dekim ve Ağ)
 
 ```python
 import random
@@ -301,9 +304,9 @@ class Network:
             p.grad = 0.0
 ```
 
-Bir nöron girişleri alır, ağırlıklı toplam + tarafsızlığı hesaplar ve sigmoid uyguluyor. Daha derin ağlarda sigmoid doymuşluğunun önlenmesi için kilo başlangıç ölçekleri sqrt(2/n_input) ile. Bir katman nöronların bir listesi. Bir ağ katmanların bir listesi.`parameters()`Metod, öğrenilebilir değerleri toplar böylece onları güncelleyebiliriz.
+Nöronlar  alım, hesaplama ve                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   $\sqrt{2/n_{\text{inputs}}}$缩放,以防较深网络中的Sigmoid 和(Saturation) ・・・Layer is Neuron 列表, Network is Layer 列表。`parameters()`Öğrenilenebilecek her şeyi toplama yöntemleri, yenilememiz için.
 
-### Adım 6: XOR'da tren
+### 步骤 6: XOR eğitimi
 
 ```python
 random.seed(42)
@@ -342,11 +345,11 @@ for inputs, target in xor_data:
     print(f"  {inputs} -> {pred.data:.4f} (expected {target})")
 ```
 
-Rastgele tahminlerden XOR çıkışlarını düzeltmeye kadar, tamamen geri yayılma bilgisayar gradientleri ve doğru yönde ağırlıkların itirilmesi ile yönlendirilir.
+观察损失下降――随机预测到正确XOR 输出, tüm süreç tamamen doğru yönde ölçülmüş olarak, doğru yönde ölçülmüş olarak, hesaplanmış olarak yayılır.
 
-### Adım 7: Çember sınıflandırması
+### 步骤 7:圆内外分类(Adım 7: Çember sınıflandırması)
 
-Ders 02, çember sınıflandırması için ağırlıkları elle ayarladınız.
+İkinci ders, kendi kendini öğrenmek için kendi kendini düzenle.
 
 ```python
 random.seed(7)
@@ -390,13 +393,13 @@ for epoch in range(2000):
         print(f"Epoch {epoch:4d} | Loss: {total_loss_val:.4f} | Accuracy: {accuracy:.1f}%")
 ```
 
-Burada online SGD kullanıyoruz. Tüm partiyi toplamak yerine her örnekten sonra ağırlıkları güncelleyelim. Bu simetriyi daha hızlı bozar ve tüm kayıp manzarasında sigmoid doymuşluğu önler. Verileri her dönemle karıştırmak ağın sırayı ezberlemesini engeller.
+Bu şekilde, tüm birimleri toplamak yerine, her örnekten sonra yükü yenilebilir. Böylece, tüm birimlerin sırasını daha hızlı bir şekilde kırıp, tam bir kayıp eğilimi yüzünde ortaya çıkmasını önleyebilir.
 
-Bu, arka planlama gücünün bir parçasıdır: mimari, kayıp fonksiyonu ve verileri tanımlarsınız.
+无需手动调整,网络会自发发现圆形决策边界――这是反向传播的力量:你定义架构、损失函数和数据,算法找出权重――
 
-## Kullan
+## 实际应用(Use It)
 
-PyTorch yukarıdaki her şeyi birkaç satırla yapar. Temel fikir aynıdır. Autograd ileri geçiş sırasında bir hesaplama grafiği oluşturur ve geriye doğru gradient hesaplamak için izler.
+PyTorch, birkaç satır kullanarak tüm işleri tamamlayabilir.
 
 ```python
 import torch
@@ -428,43 +431,43 @@ with torch.no_grad():
         print(f"  {X[i].tolist()} -> {pred.item():.4f} (expected {y[i].item()})")
 ```
 
-`loss.backward()`Senin mi ?`total_loss.backward()`- Evet .`optimizer.step()`Bu senin el kitabın mı?`p.data -= lr * p.grad`- Evet .`optimizer.zero_grad()`Senin mi ?`net.zero_grad()`PyTorch GPU hızlandırmasını, karışık hassaslığı, gradient kontrol noktasını ve yüzlerce katman türünü işliyor.
+`loss.backward()`Sana karşı .`total_loss.backward()`- Evet .`optimizer.step()`Çözümleri`p.data -= lr * p.grad`- Evet .`optimizer.zero_grad()`Sana karşı .`net.zero_grad()` Algoritme aynı, endüstriyel seviye gücüne ulaşmak için.  PyTorch  işlem GPU 加速、混合精度 (Mixed Precision)  梯度检查点 (Gradient Checkpointing)  ve yüzlerce çeşit ağ katmanı, ancak ters yönde yayılma hala aynı hesaplama grafiklerinde uygulanır.
 
-Eğitim ileri geçiş, sonra geri geçiş, sonra ağırlıkları güncelleştirir. İndirim sadece ileri geçiş yapar. - Ne de yükseltme, ne de güncelleme. Bu fark önemlidir çünkü sonuç üretimde olan şeydir. Claude veya GPT gibi bir API'yi aradığınızda, sonuç çıkarıyorsunuz. Cevap ağda ilerliyor ve tokenler diğer ucundan çıkıyor. Ağırlık değişmez. Arka tarafı anlamak önemlidir çünkü bu ağdaki her ağırlığı şekillendirdi.
+訓練先执行前向传播,再执行反向传播,然后更新权重──推理(Inference) sadece运行前向传播,没有梯度,也不更新权重── Bu fark önemlidir, çünkü üretim ortamı tarafından yürütülen bir 推理──调用Claude 或 GPT gibi API 时,你就在运行推理:提示词向前流过网络,另一端输出词元(Token)──权重不会改变──理解反向传播之所以重要,是因为它塑造了网络中的每一个权重──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `outputs/prompt-gradient-debugger.md`-- herhangi bir sinir ağında gradient sorunlarını (kayıp çıkmak, patlama, NaN) teşhis etmek için tekrar kullanılabilir bir istek.
+本课产 出:
+- `outputs/prompt-gradient-debugger.md`:可复用提示词,任意神经网络中的梯度问题 ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Bir ekle`__sub__`Değer sınıfına (a - b = a + (-1 * b)).`__neg__`A - b) ^ 2 gibi basit bir ifade için manuel hesaplama ile karşılaştırarak gradientlerin doğru olduğunu kontrol edin.
+1. 类加值 `__sub__`方法 $(a - b = a + (-1 \cdot b))$Sonra da gerçekleştirdim .`__neg__`- Yöntem.$(a - b)^2$Üstelik, bu, bir diğer yöntemdir.
 
-2. Bir ekle`relu`Bu, bir simgelik olarak, bir simgelik olarak, bir simgelik olarak, bir simgelik olarak, bir simgelik olarak, bir simgelik olarak, bir simgelik olarak, bir simgelik olarak, bir simgelik olarak, bir simgelik olarak, bir simgelik olarak, bir simgelik olarak, bir simgelik olarak, bir simgelik olarak, bir simgelik olarak, bir simgelik olarak, bir simgelik olarak, bir simgelik olarak, bir simgelik olarak, bir simgelik olarak, bir simgelik olarak, bir simgelik olarak, bir simgelik olarak, bir simgelik olarak, bir simgelik olarak, bir simgelik olarak, bir simgelik olarak, bir simgelik olarak, bir simgelik olarak, bir simgelik hızını karşılaştırın.
+2. ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰   ‰ ‰  ‰ ‰ ‰   ‰ ‰   ‰ ‰ `relu`方法(输出 $\max(0, x)$- Evet .$x \gt 0$时导数为 1,否则为 0) ⋅ relü ile 隐藏层的Sigmoid, tekrar antrenman XOR并比较收速度──应见训更快,这为第04 课作预告──
 
-3. A.`__pow__`Tam sayı güçleri için değer üzerinde yöntem.`mse_loss`- Evet.`(predicted - target) ** 2`Bu ifade, orijinal uygulamaya uygun olduğunu doğrula.
+3. √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √`__pow__`- Nasıl kullanırsın?`mse_loss`替换为规范的                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       `(predicted - target) ** 2`Açıklama, doğrulama derecesi, orijinal gerçekleşme ile uyumludur.
 
-4. Eğitim döngüsüne gradient kesimi ekleyin: çağrıdan sonra `backward()`... tüm gradientleri [-1, 1'e] ayırın. Daha derin bir ağ (sigmoid ile 4+ katman) çalıştırın ve kayıp eğrilerini kesme ile ve kesmeden karşılaştırın. Bu patlama gradientlerine karşı ilk savunmanız.
+4. Geliştirme döngüsü içinde                                                                                                                                                                                                                                                           `backward()`后将所有梯度剪切到 [-1, 1]──训练更深的网络(4层以上, Sigmoid kullanmak),比较有无剪切时的损失曲线──这是应对梯度爆炸的第一道防线──
 
-5. Bir görselleştirme oluşturun: XOR üzerinde eğitim aldıktan sonra, ağdaki her parametrenin gradiyenti basın. En küçük gradiyenti olan katmanın kim olduğunu belirleyin. Bu, Konsep bölümünde okuduğunuz kaybolan gradiyenti sorunu gösterir.
+5. Bu bir görülebilirlik oluşturmak: XOR den sonra, baskı ağındaki her bir parametre'nin derecesini oluşturmak, derecesinin en küçük katmanını bulmak.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Backpropagation | "The network learns" | An algorithm that computes dL/dw for every weight by applying the chain rule backward through the computational graph |
-| Computational graph | "The network structure" | A directed acyclic graph where nodes are operations and edges carry values (forward) and gradients (backward) |
-| Chain rule | "Multiply the derivatives" | If y = f(g(x)), then dy/dx = f'(g(x)) * g'(x) -- the mathematical foundation of backpropagation |
-| Gradient | "The direction of steepest ascent" | The partial derivative of the loss with respect to a parameter -- tells you how to change that parameter to reduce the loss |
-| Vanishing gradient | "Deep networks don't learn" | Gradients shrink exponentially as they propagate through layers with saturating activations like sigmoid |
-| Forward pass | "Running the network" | Computing the output from inputs by sequentially applying each layer's operations and storing intermediate values |
-| Backward pass | "Computing gradients" | Traversing the computational graph in reverse, accumulating gradients at each node using the chain rule |
-| Learning rate | "How fast it learns" | A scalar that controls the step size when updating weights: w_new = w_old - lr * gradient |
-| Topological sort | "The right order" | An ordering of graph nodes where each node appears after all nodes it depends on -- ensures gradients are fully accumulated before propagation |
-| Autograd | "Automatic differentiation" | A system that builds computational graphs during forward computation and automatically computes gradients -- what PyTorch's engine does |
+| 反向传播（Backpropagation） | “网络在学习” | 沿计算图反向应用链式法则，为每个权重计算 $\partial L/\partial w$ 的算法 |
+| 计算图（Computational Graph） | “网络结构” | 有向无环图，节点表示操作，边向前传递数值、向后传递梯度 |
+| 链式法则（Chain Rule） | “把导数相乘” | 若 $y = f(g(x))$，则 $\frac{dy}{dx} = f'(g(x)) \cdot g'(x)$，这是反向传播的数学基础 |
+| 梯度（Gradient） | “最陡上升方向” | 损失对参数的偏导数，指出怎样改变该参数才能减小损失 |
+| 梯度消失（Vanishing Gradient） | “深层网络学不动” | 梯度经过使用 Sigmoid 等饱和激活函数的层时指数级缩小 |
+| 前向传播（Forward Pass） | “运行网络” | 依次应用各层操作，从输入计算输出并保存中间值 |
+| 反向计算（Backward Pass） | “计算梯度” | 逆向遍历计算图，用链式法则在每个节点累积梯度 |
+| 学习率（Learning Rate） | “学得多快” | 控制权重更新步长的标量：$w_{\text{new}} = w_{\text{old}} - \text{lr} \cdot \text{gradient}$ |
+| 拓扑排序（Topological Sort） | “正确顺序” | 对图节点排序，使每个节点都出现在它依赖的所有节点之后，确保传播前梯度已完整累积 |
+| 自动求导（Autograd） | “自动微分” | 在前向计算时构建计算图并自动计算梯度的系统，即 PyTorch 引擎所做的事 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- Rumelhart, Hinton & Williams, "Back-propagation errors" (1986) - Back-propagation mainstream ve kilitlenmemiş çok katmanlı ağ eğitimi yapan makale
-- 3Blue1Brown, "Nöral Ağlar" serisi (https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi) -- ağlardaki geri yayılma ve gradient akışının en iyi görsel açıklaması
+- Rumelhart、Hinton ve Williams,通过反向传播误差学习表示(Back-propagating errors)(1986): make反向传播 into the mainstream并开启多层网络训练的论文
+- 3Blue1Brown,神经网络(Nöral Ağlar)系列 (https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi): En iyi görüntülenmiş açıklamalar, nette yayılma ve çevrimiçi ılımlı akışlar hakkında

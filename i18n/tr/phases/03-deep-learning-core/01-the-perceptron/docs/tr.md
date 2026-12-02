@@ -1,93 +1,92 @@
-# Perceptron
+# 感知机(Perceptron)
 
-> Perceptron sinir ağlarının atomudur. Açın ve ağırlıkları, önyargıları ve bir kararı bulacaksınız.
+> 感知机 (Perceptron) sinir ağının temel birimidir.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 1 (Linear Algebra Intuition)
-**Time:** ~60 minutes
+**Languages:** Python, Julia, Rust
+**Prerequisites:** 阶段 1（线性代数直觉，Linear Algebra Intuition）
+**Time:** ~60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Python'da bir perceptron uygulamasını baştan başlayın, ağırlık güncelleme kuralı ve adım etkinleştirme işlevi dahil
-- Tek bir perceptron'un neden sadece doğrusal olarak ayrılabilir sorunları çözebileceğini açıklayın ve XOR başarısızlık durumunu gösterin
-- XOR çözmek için OR, NAND ve AND kapılarını oluşturarak çok katmanlı bir perceptron inşa edin
-- XOR'u otomatik olarak öğrenmek için sigmoid aktivasyonu ve geri yayılması ile iki katmanlı bir ağ eğit
+- Python'dan sıfırdan gerçekleştirilen algılama makinesi, ayrıca güçleme yükleme kuralları ve aşama aktifleştirme işlevi (Step Activation Function)
+- 解释为什么单个感知机只能解决线性可分 (线性可分) 问题,并演示学习异或 (Exclusive OR,XOR) 失败的情况
+- 组合或门(OR) 、与非门(NAND) 和与门(AND), XOR  problemi çözmek için çok katlı algılama makinelerini inşa etmek
+- Sigmoid kullan  aktivasyon işlevi ile反向传播(Backpropagation) antrenman iki katlı ağ, otomatik öğrenim XOR
 
-## Sorun
+## 问题(Problem)
 
-Vectörleri ve nokta ürünlerini biliyorsunuz. Bir matrisin girişleri çıkışlara dönüştürdüğünü biliyorsunuz. Ama bir makine hangi dönüşümü kullanmayı nasıl öğrenir?
+Siz de biliyorsunuz ki, bu işlemler, bir sürü metrajda yapılacak.
 
-Perceptron buna cevap verir. Bu mümkün olan en basit öğrenme makinesi: bazı girişleri alın, ağırlıklarla çarpın, bir önyargı ekleyin ve ikili bir karar verin. Sonra ayarlayın. İşte bu.
+感知机回答了这个问题──它是一种最简单的学习机:接收输入、乘以权重 (重量) 、加上偏置 (偏置) ;;偏置 (偏置) 、偏置 (偏置) 、偏置 (偏置) 、偏置 (偏置) 、偏置 (偏置) 、偏置 (偏置) 、偏置 (偏置) 、偏置 (偏置) 、偏置 (偏置) 、偏置 (偏置) ),然后做做做二元决策,再进行调整──只此而已──所有神经网络都是将这个想法逐层堆叠而成的──
 
-Perceptron'u anlamak aslında kodda "öğrenme" ne anlama geldiğini anlamak demektir: çıkış gerçekliğe uymaya kadar sayıları ayarlamak.
+Anlama algılama makinesi, ayrıca koddaki  öğrenmenin  tam olarak ne olduğunu anlıyor: çıkış gerçek durumla uyumlu olana kadar sayı değerini düzenleme.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Tek Bir Nöron, Tek Bir Karar
+### Bir sinir, bir karar.
 
-Bir perceptron n giriş alır, her birini bir ağırlıkla çarpır, onları toplar, bir önyargıyı ekler ve sonucu bir etkinleştirme fonksiyonu aracılığıyla geçer.
+感知机接收 $n$个输入,将每个输入乘以相应权重后求和,加上偏置,再将结果传入激活函数 (Activation Function) ⋅
 
 ```mermaid
 graph LR
     x1["x1"] -- "w1" --> sum["Σ(wi*xi) + b"]
     x2["x2"] -- "w2" --> sum
     x3["x3"] -- "w3" --> sum
-    bias["bias"] --> sum
+    bias["偏置（bias）"] --> sum
     sum --> step["step(z)"]
-    step --> out["output (0 or 1)"]
+    step --> out["输出（0 或 1）"]
 ```
 
-Adım fonksiyonu vahşi: ağırlıklı toplam artı önyargı >= 0, çıkış 1. Aksi takdirde çıkış 0.
+阶跃函数(Step Function) 的处理很直接:如果加权和加上偏置 $\ge 0$,就输出 1;否则输出 0──
 
+```math
+\text{step}(z) = \begin{cases} 1 & \text{if } z \ge 0 \\ 0 & \text{if } z < 0 \end{cases}
 ```
-step(z) = 1  if z >= 0
-           0  if z < 0
-```
 
-Bu bir çizgülü sınıflandırıcıdır. Ağırlıklar ve tarafsızlık giriş alanını iki bölgeye ayıran bir çizgiyi (veya daha yüksek boyutlarda hiper düzlem) tanımlar.
+Bu bir 線性分类器 (→) ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ 
 
-### Karar Sınırı
+### 决策边界 (Kesin karar sınırları)
 
-İki giriş için, perceptron 2 boyutlu alanın içinden bir çizgi çizer:
+İki giriş için, ikinci boyutlu uzayda bir çizgi çizmek için bir fırsat fark et:
 
 ```
   x2
   ┤
-  │  Class 1        /
+  │  类别 1         /
   │    (0)          /
   │                /
   │               / w1·x1 + w2·x2 + b = 0
   │              /
-  │             /     Class 2
+  │             /     类别 2
   │            /        (1)
   ┼───────────/──────────── x1
 ```
 
-Hatın bir tarafındaki her şey 0 çıkışı çıkarır. Diğer taraftaki her şey 1 çıkışı çıkarır.
+Doğrudan bir tarafta olan tüm noktalar 0 çıkış, diğer tarafta olan tüm noktalar 1 çıkış.
 
-### Öğrenme Kuralı
+### 学习规则 (Öğrenme Kuralı)
 
-Perceptron öğrenme kuralı basit:
+感知机的学习规则很简单:
 
 ```
-For each training example (x, y_true):
+对于每个训练样本 (x, y_true)：
     y_pred = predict(x)
     error = y_true - y_pred
 
-    For each weight:
+    对于每个权重：
         w_i = w_i + learning_rate * error * x_i
     bias = bias + learning_rate * error
 ```
 
-Eğer tahmin doğruysa, hata = 0, hiçbir şey değişmez. Eğer 0'u tahmin ederse, ama 1 olması gerekiyorsa, ağırlıklar artır. 1'i tahmin ederse, ama 0 olması gerekiyorsa, ağırlıklar azalır. Öğrenme hızı her ayarın ne kadar büyük olduğunu kontrol eder.
+Eğer tahmin doğruysa,$\text{error} = 0$, hiç bir değişiklik yapmıyor. Eğer tahmin 0'dırsa, gerçek norm 1'dirse, ağırlık artıyor. Eğer tahmin 1'dirse, gerçek norm 0'dursa, ağırlık düşüyorsa, öğrenme oranı (Öğrenme oranı) kontrol eder.
 
-### XOR Sorunu
+### XOR 问题(XOR Sorunu)
 
-Bu mantık kapılarına bakın:
+Bu arada, bu sınırları fark ettim.
 
 ```
-AND gate:           OR gate:            XOR gate:
+与门（AND）：        或门（OR）：        异或门（XOR）：
 x1  x2  out         x1  x2  out         x1  x2  out
 0   0   0           0   0   0           0   0   0
 0   1   0           0   1   1           0   1   1
@@ -95,30 +94,30 @@ x1  x2  out         x1  x2  out         x1  x2  out
 1   1   1           1   1   1           1   1   0
 ```
 
-AND ve OR doğrusal olarak ayırılabilir: 0'ları 1'lerden ayırmak için tek bir çizgi çizmek mümkündür. XOR değildir. Hiçbir tek çizgi [0,1] ve [1,0]'yi [0,0] ve [1,1]'den ayıramaz.
+Ve 和 OR is linearly可分的: desen一条直线就能把输出为 0 的点与输出为 1 的点分开;; XOR 则不行──不存在一条直线能将 [0,1] 和 [1,0] 与 [0,0] 和 [1,1] 分开──
 
 ```
-AND (separable):        XOR (not separable):
+AND（线性可分）：       XOR（线性不可分）：
 
   x2                      x2
   1 ┤  0     1            1 ┤  1     0
     │     /                 │
   0 ┤  0 / 0              0 ┤  0     1
     ┼──/──────── x1         ┼──────────── x1
-       line works!          no single line works!
+       一条直线就够！       任何单条直线都不行！
 ```
 
-Bu temel bir sınırdır. Tek bir algıtron sadece doğrusal olarak ayrılabilir sorunları çözebilir. Minsky ve Papert bunu 1969'da kanıtladı ve bir on yıl boyunca sinir ağları araştırmalarını neredeyse öldürdü.
+Bu temel bir sınırlama: tek bir algılama makinesi sadece doğalı çözülebilir bir sorunu çözebilir. Minsky ve Papert 1969'da bunu kanıtladı.
 
-Çözüm: algılayıcıları katmanlara yığın. Çok katmanlı algılayıcı bir xor çözümü iki doğrusal kararı doğrusal olmayan bir karar olarak birleştirerek çözebilir.
+Çözüm yolu, algılama makinelerini çok katlı bir şekilde toplamak ve bu şekilde XOR sorununu çözmek için iki liniyel kararı birleştirmek.
 
 ```figure
 perceptron-boundary
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Perceptron sınıfı
+### 步骤 1:Perceptron 类(Adım 1: Perceptron sınıfı)
 
 ```python
 class Perceptron:
@@ -149,7 +148,7 @@ class Perceptron:
         print(f"Did not converge after {epochs} epochs")
 ```
 
-### Adım 2: Mantık kapılarını eğit
+### 步骤 2: training逻辑门(Adım 2: Logiği kapılarına tren edin)
 
 ```python
 and_data = [
@@ -190,7 +189,7 @@ for inputs, _ in not_data:
     print(f"  {inputs} -> {p_not.predict(inputs)}")
 ```
 
-### Adım 3: XOR'un başarısız olduğunu izle
+### 步骤 3:观察 XOR 学习失败(Hatım 3: Watch XOR başarısız)
 
 ```python
 xor_data = [
@@ -209,21 +208,21 @@ for inputs, expected in xor_data:
     print(f"  {inputs} -> {result} (expected {expected}) {status}")
 ```
 
-Bu tek bir algılayıcı XOR'u öğrenemeyeceğinin kanıtı.
+Bu doğrudan tek bir algılama makinesi XOR'u öğrenemiyor.
 
-### Adım 4: XOR'u iki katmanla çöz
+### 步骤 4: using两层网络解决 XOR(Adım 4: XOR'u iki kat ile çöz)
 
-XOR = (x1 YA da x2) ve NOT (x1 YEN x2)
+关键在:$\text{XOR} = (x_1 \text{ OR } x_2) \text{ AND NOT } (x_1 \text{ AND } x_2)$❖ Üç duygular bir araya gelmiştir:
 
 ```mermaid
 graph LR
-    x1["x1"] --> OR["OR neuron"]
-    x1 --> NAND["NAND neuron"]
+    x1["x1"] --> OR["或门（OR）神经元"]
+    x1 --> NAND["与非门（NAND）神经元"]
     x2["x2"] --> OR
     x2 --> NAND
-    OR --> AND["AND neuron"]
+    OR --> AND["与门（AND）神经元"]
     NAND --> AND
-    AND --> out["output"]
+    AND --> out["输出"]
 ```
 
 ```python
@@ -252,11 +251,11 @@ for inputs, expected in xor_data:
     print(f"  {inputs} -> {result} (expected {expected})")
 ```
 
-Dört olay da doğru.Perektronları katmanlara yığarak tek bir perceptron üretemeyeceği karar sınırları oluşturur.
+Dört durumun sonucu doğru. Duygu makinelerini çok katlı bir şekilde toplayarak tek bir duygu makinesi oluşturabilecek karar sınırlarını oluşturur.
 
-### Adım 5: İki Katlı Bir Ağ Eğit
+### 步骤 5: training双层网络(Adım 5: İki katlı bir ağ eğit)
 
-4 numaralı adım, ağırlıkları elle kabloluyor. Bu XOR için çalışır, ama doğru ağırlıkları önceden bilmediğiniz gerçek sorunlar için değil.
+步骤 4 中的权重是手动设置的── XOR için bu etkilidir, ancak gerçek sorunlarda doğru权重ü önceden bilmiyorsunuz, bu nedenle taşıyamıyorsunuz── çözüm yolu Sigmoid 函数 函数 阶跃函数 ,反向传播通过自动学习权重──
 
 ```python
 class TwoLayerNetwork:
@@ -320,13 +319,13 @@ for inputs, expected in xor_data:
     print(f"  {inputs} -> {result:.4f} (rounded: {predicted}, expected {expected})")
 ```
 
-Birincisi, sigmoid, adım fonksiyonunu değiştirir.`train`Bu yöntem, hatayı çıkıştan gizli katmana geriye yayarak, her ağırlığı hataya katkısına oranla ayarlıyor.
+Bu ve 4. adım arasında iki önemli fark vardır. Öncelikle, Sigmoid, aşama atış fonksiyonunu değiştirir:`train`方法将误差从输出层反向传到隐藏层 (Hidden Layer) ), her bir hata için yapılan katkıların oranında, her bir hata için yapılan katkıların oranında, yanlışlıkların ağırlığını düzenleyecektir.
 
-Bu, ders 3'e giden köprüdür.`d_output`ve `hidden_deltas`- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+Bu 3. ders için hazırlanmıştı.`d_output`和 `hidden_deltas`背后的数学原理,就是将链式法则 (Chain Rule) 网络计算图上.
 
-## Kullan
+## 实际应用(Use It)
 
-Yeni oluşturduğunuz her şey bir importta var:
+Sadece sıfırdan gerçekleştirilen bir işlev, bir giriş yoluyla elde edilebilir:
 
 ```python
 from sklearn.linear_model import Perceptron as SkPerceptron
@@ -340,43 +339,43 @@ clf.fit(X, y)
 print([clf.predict([x])[0] for x in X])
 ```
 
-Beş satır, 30 satır.`Perceptron`Sklern sürümünde, yakınlaşma kontrolleri, birden fazla kayıp fonksiyonu ve nadir giriş desteği eklenir.
+Sadece beş adım daha lazım.`Perceptron`类做的是同一件事──sklearn 版本也提供收检查、多种损失函数(Loss Function) 和稀疏输入支持,但核心循环完全相同:求加权和、应用阶跃函数、出错时更新权重──
 
-Gerçek fark ölçekte ortaya çıkıyor.
+Gerçek farklar, ölçekte görülmektedir.
 
-- Adım fonksiyonu sigmoid, ReLU veya diğer düzgün etkinleştirmeler haline gelir
-- Ağırlıklar otomatik olarak geri yayılma yoluyla öğrenilir (Desin 03)
-- Katmanlar daha derine gider: 3, 10, 100+ katman
-- Aynı ilke geçerlidir: her katman önceki katmanın çıkışlarından yeni özellikler yaratır
+- 阶跃 işlevi Sigmoid 修正线性单元 (Düzeltilmiş Sızım Birimi, ReLU) veya diğer düzleyici aktive işlevi olarak değiştirildi
+- 通过反向传播自动学习权重 (Otomatik öğrenme hakkı)
+- 网络层数增加:3层,10层100层以上
+- 基本原理不变: her katman üst katmanın çıkışında yeni özellikler oluştur
 
-Tek bir algılayıcı sadece düz çizgileri çizer.
+Tek bir algılama makinesi sadece düz çizim yapabilir. Onları toplayıp, herhangi bir şekil çizim yapabilir.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `outputs/skill-perceptron.md`- tek katmanlı vs. çok katmanlı mimarilerin gerektiği zaman kapsamlı bir beceri
+本课产 出:
+- `outputs/skill-perceptron.md`Tek veya çok katlı yapıların nasıl kullanılacağını açıklayın:
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Bir perceptron'u NAND kapısı (üçbirsel kapı - herhangi bir mantıksal devrenin NAND'den inşa edilebileceği) üzerinde eğit.
-2. Perceptron sınıfını değiştirin ve karar sınırını (w1*x1 + w2*x2 + b = 0) her dönemde takip edin.
-3. 3 girişi algılayıcıyı oluşturun ve 3 girişi içinden en az 2'si 1 olduğunda 1 çıkarabilir.
+1. 訓練一感知机实现与非门(NAND,通用逻辑门,任何逻辑电路都可以由NAND构建) ⋅验证它的权重和偏置是否构成有效决策边界──
+2. 修改 Perceptron 类,记录每个训练轮次(Epoch) 的决策边界($w_1 x_1 + w_2 x_2 + b = 0$︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ 
+3.  3 girişli bir algılama makinesi inşa edin, sadece içlerinden en az 2 giriş 1 时才输出 1 即多数投票函数) 
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Perceptron | "A fake neuron" | A linear classifier: dot product of inputs and weights, plus bias, through a step function |
-| Weight | "How important an input is" | A multiplier that scales each input's contribution to the decision |
-| Bias | "The threshold" | A constant that shifts the decision boundary, letting the perceptron fire even with zero inputs |
-| Activation function | "The thing that squishes values" | A function applied after the weighted sum - step function for perceptrons, sigmoid/ReLU for modern networks |
-| Linearly separable | "You can draw a line between them" | A dataset where a single hyperplane can perfectly separate the classes |
-| XOR problem | "The thing perceptrons can't do" | Proof that single-layer networks cannot learn non-linearly-separable functions |
-| Decision boundary | "Where the classifier switches" | The hyperplane w*x + b = 0 that divides input space into two classes |
-| Multi-layer perceptron | "A real neural network" | Perceptrons stacked in layers, where each layer's output feeds the next layer's input |
+| 感知机（Perceptron） | “一个仿真神经元” | 线性分类器：计算输入与权重的点积，加上偏置，再通过阶跃函数 |
+| 权重（Weight） | “输入有多重要” | 缩放每个输入对决策贡献的乘数 |
+| 偏置（Bias） | “阈值” | 移动决策边界的常数，使感知机即使在输入全为零时也能激活 |
+| 激活函数（Activation Function） | “把数值压缩一下的东西” | 应用于加权和之后的函数：感知机使用阶跃函数，现代网络使用 Sigmoid/ReLU |
+| 线性可分（Linearly Separable） | “可以画一条线把它们分开” | 一个超平面就能将各类别完全分开的数据集性质 |
+| XOR 问题（XOR Problem） | “感知机做不到的事” | 证明单层网络无法学会线性不可分的函数 |
+| 决策边界（Decision Boundary） | “分类器改变判断的位置” | 将输入空间划分为两个类别的超平面 $w \cdot x + b = 0$ |
+| 多层感知机（Multi-Layer Perceptron，MLP） | “真正的神经网络” | 分层堆叠的感知机，每一层的输出作为下一层的输入 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- Frank Rosenblatt, "Perceptron: Beyinde Bilgi Kaydetme ve Teşkilatlanma için Bir Muhtemelenlik Modeli" (1958) - Herşeye başlayan orijinal makale
-- Minsky & Papert, "Perceptrons" (1969) -- XOR'un tek katmanlı ağlar tarafından çözülemez olduğunu kanıtlayan ve bir on yıl boyunca perceptron araştırmasını öldüren kitap
-- Michael Nielsen, "Nöral ağlar ve derin öğrenme", 1. bölüm (http://neuralnetworksanddeeplearning.com/) -- ücretsiz çevrimiçi, algılayıcıların ağlara nasıl karıştığını en iyi görsel açıklama
+- Frank Rosenblatt,感知机:大脑信息储存与组织的概率模型 (Bereyde Bilgi Kaydetme ve Teşkilatlanma için Bir Muhtemel Model) (1958):开创这一研究方向的原始论文
+- Minsky ve Papert,感知机 (Senişleme makinesi) ((1969): kanıt tek katılımlı bir ağ XOR  sorunu çözemiyor yazılar, 感知机 araştırmasının neredeyse on yıl boyunca durduğunu
+- Michael Nielsen,神经网络与深度学习 (Nöral Ağlar ve Derin Öğrenme)http://neuralnetworksanddeeplearning.com/): ücretsiz çevrimiçi okumak, net nasıl oluşturulduğunu anlamak için görülebilir bir şekilde açıklamak

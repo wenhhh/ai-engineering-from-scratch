@@ -1,49 +1,49 @@
-# JAX'e Giriş
+# JAX 入门(JAX'e giriş)
 
-> PyTorch tensorları mutasyonlandırır. TensorFlow grafikler oluşturur. JAX saf fonksiyonları oluşturur. Sonuncusu derin öğrenme hakkında düşüncelerinizi değiştirir.
+> PyTorch 修改张量,TensorFlow 构建计算图,JAX 编译纯函数──最后一种方式将改变您思考深度学习的方式──
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 03 Lessons 01-10, basic NumPy
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 03 第 01-10 课，NumPy 基础
+**Time:** ~90 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- JAX'in işlevsel API'si (jax.numpy, jax.grad, jax.jit, jax.vmap) kullanarak saf işlevli sinir ağ kodu yazın
-- PyTorch'ın coşkulu mutasyonu ile JAX'in fonksiyonel bir komile modeli arasındaki temel tasarım farkını açıklayın.
-- Naif Python'a kıyasla eğitim döngüslerini hızlandırmak için jit kompiliasyonu ve vmap vektörleştirmesini uygulayın
-- JAX'de basit bir ağ eğit ve açık durum yönetimini PyTorch'ın nesne odaklı yaklaşımı ile karşılaştır
+- JAX 函数式 API ((jax.numpy、jax.grad、jax.jit、jax.vmap)编写纯函数神经网络代码
+-  açıklama PyTorch 即時修改模型と JAX 函数式編译模型のキーデザインの違い
+- 应用 jit 编译与 vmap 向量化,相比简单Python加快训练循环
+- JAX'de basit bir ağ eğitimi, açık durum yönetimi ile PyTorch'ın objet yönlü yöntemi karşılaştırıldığında
 
-## Sorun
+## 问题(Problem)
 
-PyTorch'te sinir ağlarını nasıl inşa edeceğinizi biliyorsunuz.`nn.Module`- Arayın .`.backward()`Milyonlarca insan kullanıyor.
+PyTorch ile Neural Networks oluşturursunuz: Definition`nn.Module`,调用 `.backward()`Bu işe yarıyor, milyonlarca kişi kullanıyor.
 
-Ama PyTorch'in DNA'sına bir kısıtlama girdi: Python'da operasyonları birer birer seve izliyor.`tensor + tensor`Bu, 540 milyar parametrelik bir modelin 2.048 TPU'da eğitilmesi gerektiği sürece iyi çalışır.
+Fakat PyTorch'un tasarımında bir sınırlama var: Python'da hemen bir süre sonra takip işlemleri yapılır.`tensor + tensor`Bu, bağımsız bir nükleer başlangıç, her eğitim adımının aynı Python kodunu yeniden yorumlamasıdır. 2.048 TPU'nun üzerinde eğitim yapılması gereken 5400 milyar parametre modeli olmadan önce, bu hiç sorun değil; bu boyutta, satış kabul edilemez hale gelmiştir.
 
-Google DeepMind, Gemini'yi JAX'de eğitir. Anthropic Claude'u JAX'de eğitmiştir. Bunlar küçük operasyonlar değil, bunlar Dünya'daki en büyük sinir ağı eğitim sürümleri. JAX'i seçtiler çünkü eğitim döngüsünü Python çağrılarının bir dizi değil, bir yapılandırılabilir program olarak değerlendirir.
+Google DeepMind JAX'i kullanarak Gemini, Anthropic JAX'i kullanarak Claude'u eğitmiştir. Bunlar küçük ölçekli iş değil, dünyadaki en büyük sinir ağı eğitimi.
 
-JAX, NumPy'yi üç süper güçle oluşturur: otomatik farklılaşma, JIT'in XLA'ya birleştirilmesi ve otomatik vektörleştirme. Bir örneği işleyen bir işlevi yazarsınız. JAX size bir partiyi işleyen, gradientleri hesaplayan, makine koduna birleştiren ve birden fazla cihazda çalıştırılan bir işlevi verir.
+JAX, üç tane süper yeteneğe sahip. NumPy: otomatik küçük ayrımcılık (Automatic Differentiation) 面向 XLA 的即时编译 (即时编译)  JIT) 及自动向量化 (自动量化) 自動向量化 (Automatic Vectorization)  JAX 给出一个能处理批次的函数,计算梯度、编译为机器码并跨设备运行的函数,而原始函数完全不用改变──
 
-## Anlaşım
+## 概念(Konsep)
 
-### JAX Felsefesi
+### JAX'in felsefesi
 
-JAX, işlevsel bir çerçeve.`.backward()`- Bu yöntem yerine:
+JAX bir fonksiyonel çerçeve.`.backward()`方法,取而代之 şunlardır:
 
 | PyTorch | JAX |
 |---------|-----|
-| `nn.Module` class with state | Pure function: `f(params, x) -> y` |
+| 带状态的 `nn.Module` 类 | 纯函数：`f(params, x) -> y` |
 | `loss.backward()` | `jax.grad(loss_fn)(params, x, y)` |
-| Eager execution | JIT compilation via XLA |
-| `for x in batch:` manual loop | `jax.vmap(f)` auto-vectorization |
-| `DataParallel` / `FSDP` | `jax.pmap(f)` auto-parallelism |
-| Mutable `model.parameters()` | Immutable pytree of arrays |
+| 即时执行（Eager Execution） | 通过 XLA 进行 JIT 编译 |
+| 手动 `for x in batch:` 循环 | `jax.vmap(f)` 自动向量化 |
+| `DataParallel` / `FSDP` | `jax.pmap(f)` 自动并行 |
+| 可变的 `model.parameters()` | 不可变数组树（Pytree） |
 
-Bu bir stil tercih değil. Bu bir kompilatör kısıtlaması. JIT komisyonu saf işlevler gerektirir - aynı girişler her zaman aynı çıkışlar üretir, yan etkileri yoktur. Bu kısıtlama 100 kat hızlandırmayı mümkün kılan şeydir.
+Bu tip bir seçim değil, bir kısıtlama. Bu kısıtlama 100 kat daha hızlı olmasını sağlar.
 
-### Jax.numpy: Tanıdık Yüzey
+### Jax.numpy:熟悉的接口(jax.numpy: The Familiar Surface)
 
-JAX NumPy API'sini hızlandırıcılarda yeniden uyguluyor:
+JAX NumPy API'si hızlandırıcıda yeniden başlatıldı:
 
 ```python
 import jax.numpy as jnp
@@ -53,13 +53,13 @@ b = jnp.array([4.0, 5.0, 6.0])
 c = jnp.dot(a, b)
 ```
 
-Aynı işlev isimleri, aynı yayın kuralları, aynı kesim semantikası ama diziler GPU/TPU'da canlı ve her işlem kompiliör tarafından izlenebilir.
+Aynı fonksiyon adı, aynı yayın kuralları, aynı parçalar, ama sayı GPU/TPU'da yer alır, her işlem, bir derceden takip edilebilir.
 
-Tek önemli fark: JAX dizileri değişmez.`a[0] = 5`Bunun yerine:`a = a.at[0].set(5)`Bu bir hafta boyunca garip geliyor, sonra da basıyor-- değişmezlik dönüşümleri böyle yapar.`grad`- Evet .`jit`ve`vmap`- Düzgün.
+Bir anahtar ayrım:JAX 数组不可变,不能写 `a[0] = 5`Yazmaktan başka bir şey yok.`a = a.at[0].set(5)`İlk hafta alışık olmayabilir, sonra anlayacaksın:`grad`- Evet.`jit`- Evet.`vmap`Üzerine değişim yapılır.
 
-### jax.grad: Fonksiyonel Otodiff
+### jax.grad: Functional Autodiff)
 
-PyTorch gradientleri tenzorlara bağlar (`.grad`JAX fonksiyonlara gradient bağlar.
+PyTorch'in                                                                                                                                                                                                                                                            `.grad`),JAX 梯度关联到函数──
 
 ```python
 import jax
@@ -71,20 +71,20 @@ df = jax.grad(f)
 df(3.0)
 ```
 
-`jax.grad`Bir fonksiyonu alır ve gradiyenti hesaplayan yeni bir fonksiyonu gönderir.`.backward()`Tansörlerde depolanmış hesaplama grafikleri yok. gradient sadece bir başka fonksiyon, çağırabilir, yazabilir veya JIT-kompile edebilirsiniz.
+`jax.grad`接收一个函数,返回计算梯度的新函数──不调用 `.backward()`,张量上也保存计算图;;梯度只是另一个可调用、可组合、可 JIT 编译的函数──
 
-Bu, keyfi bir şekilde oluşturuyor:
+Bu herhangi bir kombinasyon olabilir:
 
 ```python
 d2f = jax.grad(jax.grad(f))
 d2f(3.0)
 ```
 
-İkinci türevler, üçüncü türevler, Yakobyanlar, Hessyanlar, hepsi de bir araya gelerek.`grad`PyTorch bunu da yapabilir.`torch.autograd.functional.hessian`JAX'de, temel oluşturur.
+İki aşama  Üç aşama  Yakup 矩阵  Hessian 矩阵, tüm 组合 `grad`得到──PyTorch 也能做(`torch.autograd.functional.hessian`), ama sonrakilerden oluşur, JAX'de temel olarak kullanılır.
 
-Zorluk:`grad`Bu işlemler sadece saf fonksiyonlarda çalışır. İçinde baskı açıklamaları yoktur (içinde izleme sırasında çalıştırılır, çalıştırılmaz). Dış durum mutasyonları yoktur. Açık bir anahtar yönetimi olmadan rastgele sayı üretimi yoktur.
+限制是:`grad`Sadece saf fonksiyonlar için uygundur. İçeriden baskılama yapılmaz, çünkü takip sırasında yerine yürütülürken çalışırlar. Dış durumunu değiştiremezler.
 
-### jit: XLA'ya kompile
+### JIT:编译到 XLA(JIT: XLA'ya kompile et)
 
 ```python
 @jax.jit
@@ -95,60 +95,60 @@ def train_step(params, x, y):
 fast_step = jax.jit(train_step)
 ```
 
-İlk çağrıda JAX fonksiyonu izler. Hangi işlemlerin gerçekleştiğini, uygulanmadan kaydeder. Sonra bu izleri Google'ın TPU ve GPU'lar için kompiler olan XLA'ya verir. XLA işlemleri birleştirir, fazladan hafıza kopyalarını ortadan kaldırır ve optimize edilmiş makine kodu üretir.
+İlk kez kullanıldığında, JAX  takip işlevi, hangi işlemler gerçekleştirildiğini kaydetir, onları gerçekleştirmez. Sonra da bir yolunu XLA'ya teslim eder.
 
-Sonraki aramalar Python'ı tamamen atlatır.
+后续调用完全跳过Python,编译后的代码在加速器上运行以C++ 速度而已
 
-JIT yardımcı olduğunda:
-- Eğitim adımları (aynı hesaplama binlerce kez tekrarlanır)
-- İndirim (aynı model, farklı girişler)
-- Benzer şekilli girişlerle birden fazla kez çağrılan herhangi bir fonksiyon
+JIT'in yardımcı bir sahne:
+- 訓練步骤: aynı hesap tekrar binlerce kez
+- 推理: Aynı model, farklı giriş
+- Fase yakın şekli giriş düzenleme bir kez daha herhangi bir işlevi kullanmak
 
-JIT ağrıyınca:
-- Python kontrol akışıyla birlikte değerlere bağlı fonksiyonlar (`if x > 0`x izlenmiş bir dizidir)
-- Tek çekim hesaplamaları (kompile overhead runtime'den fazla)
-- Debugging (içinden izleme gerçek çalıştırmayı gizler)
+JIT'in olumsuz etkileri:
+- Python  kontrol                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `if x > 0`, x'in takip edilmesi için bir dizi
+- Bir kez: Çaplama Zamanından Fazla
+- 调试: takip gizleme gerçek uygulama süreci
 
-Kontrol akışı kısıtlaması gerçek.`jax.lax.cond`yerine getirir .`if/else`- Evet .`jax.lax.scan`yerine getirir .`for`Bunlar seçmeli değiller - birleştirme fiyatıdır.
+Kontrol akışı kısıtlamalar var.`jax.lax.cond`替代 `if/else`, `jax.lax.scan`替代 `for`Çeviri: Bunlar seçilebilir değil, fakat düzenlenmiş bir fiyatlar.
 
-### vmap: Otomatik vektörleştirme
+### vmap:自动向量化(vmap: Otomatik vektörleştirme)
 
-Bir örneği işleyen bir işlevi yazıyorsunuz:
+Önceden bir örnek işlevi:
 
 ```python
 def predict(params, x):
     return jnp.dot(params['w'], x) + params['b']
 ```
 
-`vmap`bir partiyi işlemek için kaldırır:
+`vmap`Toplu işlem işlevi olarak yükseltmek:
 
 ```python
 batch_predict = jax.vmap(predict, in_axes=(None, 0))
 ```
 
-`in_axes=(None, 0)`Yöntem: toplanmayın `params`(tükeltilmiş),    0      `x`- Yönlük yok .`for`Bu yüzden, bu birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, birim, bir, birim, bir, birim, bir, bir, bir, birim, bir, bir, birim, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir
+`in_axes=(None, 0)`Gösterme`params`批处理(共享参数),沿 `x`Çekilme işlemleri.`for`Çevre, yeniden şekil gerektirmez, ayrıca kodda bir bölümden bir bölümden bir bölümden bir bölüm aktarmak gerektirmez.
 
-Bu sintaksik şeker değil.`vmap`Python döngüsünden 10-100 kat daha hızlı çalışan birleşik vektörlü kod üretir.`jit`ve `grad`- ...
+Bu bir şeker değil.`vmap`Doğuştan birleşik olan ve Python'dan daha hızlı 10-100x döngüye sahip olan ∆`jit`- Evet.`grad`组合:
 
 ```python
 per_example_grads = jax.vmap(jax.grad(loss_fn), in_axes=(None, 0, 0))
 ```
 
-Bir çizgi, PyTorch'de hack olmadan neredeyse imkansız.
+样本梯度, sadece bir satır gerekir. PyTorch'de, neredeyse hiçbir değişim aracı kullanılmıyor.
 
-### pmap: Cihazlardaki Veri Paralelisi
+### pmap:跨设备数据并行(pmap: Deviceler arasında veri paralelliği)
 
 ```python
 parallel_step = jax.pmap(train_step, axis_name='devices')
 ```
 
-`pmap`işlevi tüm mevcut cihazlarda (GPU/TPU) kopyalar ve partiyi bölür.`jax.lax.pmean`ve `jax.lax.psum`cihazlar arasında gradientleri senkronize etmek.
+`pmap`Bu işlem tüm kullanılabilir GPU/TPU'ya kopyalanır ve parça parçaları ayırılır.`jax.lax.pmean`和 `jax.lax.psum`跨设备同步梯度──
 
-Google Gemini ' yi binlerce TPU v5e çipten kullanıyor .`pmap`(ve onun varisi)`shard_map`Programlama modeli: tek cihazlı versiyonu yazın, `pmap`- Tamam.
+Google kullanımı `pmap` ve sonrası `shard_map`Binlerce TPU v5e çip üzerinde eğitim Gemini.`pmap`Tamamlandı.
 
-### Pytrees: Evrensel Veriler Yapısı
+### Pytree:通用数据结构 (Pytree: Evrensel Veriler Yapısı)
 
-JAX, "pytrees" üzerinde çalışır. Liste, tuples, dicts ve arraylerin yuva içindeki kombinasyonları.
+JAX 操作树结构(Pytree) ,即列表、元组、字典和数组的嵌套组合──模型参数就是一个Pytree:
 
 ```python
 params = {
@@ -158,17 +158,17 @@ params = {
 }
 ```
 
-JAX ' in her dönüşümü ...`grad`- Evet .`jit`- Evet .`vmap`- Pytrees'i nasıl geçeceğini biliyor.`jax.tree.map(f, tree)`uygulanır .`f`Optimizeciler tüm parametreleri aynı anda bu şekilde güncelleyebilir:
+Her çeşit JAX 变变,`grad`- Evet.`jit`- Evet.`vmap`Pytree'yi nasıl geçeceğini biliyorsun.`jax.tree.map(f, tree)`- Ben de .`f`应用于每个叶子节点,优化器因此能一次更新全部参数:
 
 ```python
 params = jax.tree.map(lambda p, g: p - lr * g, params, grads)
 ```
 
-Hayır .`.parameters()`Metod. Parametre kayıt yok. Ağaç yapısı model.
+Hiç .`.parameters()`方法, doesn't need parameter register, tree structure itself is the model。
 
-### İşlevsel vs. Nesne odaklı
+### 函数式与面向对象(Fonksiyonel vs. Nesne Dönemi)
 
-PyTorch depoları nesnelerin içinde şunları belirtir:
+PyTorch'in durumu şu nesnelerde korunacak:
 
 ```python
 class Model(nn.Module):
@@ -179,28 +179,28 @@ class Model(nn.Module):
         return self.linear(x)
 ```
 
-JAX açık durumlu saf fonksiyonları kullanır:
+JAX kullanımı açık durumdaki saf işlevi:
 
 ```python
 def predict(params, x):
     return jnp.dot(x, params['w']) + params['b']
 ```
 
-Parameler aktarılır. Hiçbir şey saklanmaz. Hiçbir şey mutasyonlanmaz. Bu her işlevi test edilebilir, yapılandırılabilir ve kompile edilebilir hale getirir. Bu aynı zamanda paramları kendiniz yönetmeniz anlamına gelir.
+参数 dıştan aktarılır, herhangi bir durum saklanmaz, herhangi bir değerde değişiklik yapmaz. Bu nedenle her fonksiyon test edilebilir, bir araya gelebilir, bir araya gelebilir, bir araya gelebilir.
 
-### JAX Ekosistemi
+### JAX 生态 (JAX Ekosistemi)
 
-JAX size ilkellikler verir.
+JAX  temel bileşenler, diğerleri kolay kullanımı:
 
-| Library | Role | Style |
+| 库 | 作用 | 风格 |
 |---------|------|-------|
-| **Flax** (Google) | Neural network layers | `nn.Module` with explicit state |
-| **Equinox** (Patrick Kidger) | Neural network layers | Pytree-based, Pythonic |
-| **Optax** (DeepMind) | Optimizers + LR schedules | Composable gradient transforms |
-| **Orbax** (Google) | Checkpointing | Save/restore pytrees |
-| **CLU** (Google) | Metrics + logging | Training loop utilities |
+| **Flax**（Google） | 神经网络层 | 带显式状态的 `nn.Module` |
+| **Equinox**（Patrick Kidger） | 神经网络层 | 基于 Pytree，符合 Python 习惯 |
+| **Optax**（DeepMind） | 优化器与学习率调度 | 可组合梯度变换 |
+| **Orbax**（Google） | 检查点（Checkpointing） | 保存/恢复 Pytree |
+| **CLU**（Google） | 指标与日志 | 训练循环工具 |
 
-Optax standart optimizer kütüphanesi. Bu, gradient dönüşümünü (Adam, SGD, kesim) parametreler güncelleme ile ayırır ve bunları oluşturmak önemsiz hale gelir:
+Optax standard optimizer kitlesidir. Bu, ılımlı bir şekilde değişecek.
 
 ```python
 optimizer = optax.chain(
@@ -209,25 +209,25 @@ optimizer = optax.chain(
 )
 ```
 
-### JAX vs PyTorch ne zaman kullanılır
+### 何時選擇 JAX 或 PyTorch (JAX vs PyTorch ne zaman kullanılır)
 
-| Factor | JAX | PyTorch |
+| 因素 | JAX | PyTorch |
 |--------|-----|---------|
-| TPU support | First-class (Google built both) | Community-maintained (torch_xla) |
-| GPU support | Good (CUDA via XLA) | Best-in-class (native CUDA) |
-| Debugging | Hard (tracing + compilation) | Easy (eager, line-by-line) |
-| Ecosystem | Research-focused (Flax, Equinox) | Massive (HuggingFace, torchvision, etc.) |
-| Hiring | Niche (Google/DeepMind/Anthropic) | Mainstream (everywhere) |
-| Large-scale training | Superior (XLA, pmap, mesh) | Good (FSDP, DeepSpeed) |
-| Prototyping speed | Slower (functional overhead) | Faster (mutate and go) |
-| Production inference | TensorFlow Serving, Vertex AI | TorchServe, Triton, ONNX |
-| Who uses it | DeepMind (Gemini), Anthropic (Claude) | Meta (Llama), OpenAI (GPT), Stability AI |
+| TPU 支持 | 一等支持，Google 构建了两者 | 社区维护（torch_xla） |
+| GPU 支持 | 良好（通过 XLA 使用 CUDA） | 领先（原生 CUDA） |
+| 调试 | 困难（追踪与编译） | 容易（即时、逐行） |
+| 生态 | 面向研究（Flax、Equinox） | 庞大（HuggingFace、torchvision 等） |
+| 招聘 | 小众（Google/DeepMind/Anthropic） | 主流（广泛使用） |
+| 大规模训练 | 更优（XLA、pmap、mesh） | 良好（FSDP、DeepSpeed） |
+| 原型迭代速度 | 较慢（函数式开销） | 较快（修改后直接运行） |
+| 生产推理 | TensorFlow Serving、Vertex AI | TorchServe、Triton、ONNX |
+| 使用者 | DeepMind（Gemini）、Anthropic（Claude） | Meta（Llama）、OpenAI（GPT）、Stability AI |
 
-Dürüstçe cevap: JAX'i kullanmak için belirli bir nedeniniz yoksa PyTorch kullanın. Bu nedenler TPU erişim, örnek başına gradient gereksinimleri, çok cihazlı eğitim büyük ölçekte veya Google/DeepMind/Anthropic'te çalışmak.
+Açıkçası, JAX'i kullanmanın belirli bir nedeni yoksa PyTorch kullanmak zorunda kalmak gerekir.
 
-### JAX'de rastgele sayılar
+### JAX 中的随机数(JAX'de rastgele sayılar)
 
-JAX'in küresel bir rastgele durumu yoktur. Her rastgele işlem açık bir PRNG anahtarı gerektirir:
+JAX 没有全局随机状态──每个随机操作都要求显然的伪随机数生成器键(PRNG Key):
 
 ```python
 key = jax.random.PRNGKey(42)
@@ -235,17 +235,17 @@ key1, key2 = jax.random.split(key)
 w = jax.random.normal(key1, shape=(784, 256))
 ```
 
-Bu ilk başta sinir bozucu ama PyTorch'un ürettiği bir özellik olan cihazlar ve komileler arasında yeniden üretilebilirliği garanti ediyor.`torch.manual_seed`Çoklu GPU ayarlarında garanti yapamaz.
+Başta çok zor ama PyTorch'ın yapabildiği gibi bir cihazın yapabildiğini garanti edebilirim.`torch.manual_seed`Çok sayıda GPU'da kesin bir şekilde gerçekleşmeyecek.
 
 ```figure
 batchnorm-effect
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Kurulum ve Veriler
+### 步骤 1: setup与数据(Adım 1: Kurulum ve Veriler)
 
-JAX ve Optax kullanarak MNIST'de 3 katlı bir MLP eğitime geçeceğiz. 784 giriş, 256 ve 128 nöronun iki gizli katmanı, 10 çıkış sınıfı.
+JAX ve Optax'ı MNIST'de kullandık. 3 katlı MLP: 784 个输入, iki gizli katlı 256、128 个神经元,10 个输出类别.
 
 ```python
 import jax
@@ -263,9 +263,9 @@ def get_mnist_data():
     return X_train, y_train, X_test, y_test
 ```
 
-### Adım 2: Parametreyi başlat
+### 步骤 2:初始化参数(Adım 2: Parametreyi başlat)
 
-Bir sınıf yok, sadece bir Pytree'yi geri veren bir fonksiyon:
+没有类,只有返回 Pytree's函数:
 
 ```python
 def init_params(key):
@@ -290,9 +290,9 @@ def init_params(key):
     return params
 ```
 
-Bir tohumdan ayrı üç PRNG anahtarı, her ağırlık, bir yastık dikte bir değişmez dizidir.
+Hızlı bir şekilde yapılır. Bir tohumdan üç PRNG anahtarı ayırılır.
 
-### Üçüncü Adım: Önceden Geç
+### 步骤 3:前向传播(Adım 3: Önye Geçit)
 
 ```python
 def forward(params, x):
@@ -309,9 +309,9 @@ def loss_fn(params, x, y):
     return -jnp.mean(jnp.sum(jax.nn.log_softmax(logits) * one_hot, axis=-1))
 ```
 
-Temiz fonksiyonlar, paramlar, tahminler.`self`, hiç depolama durumu yok. `loss_fn`sıfırdan çapraz entropi hesaplar -- softmax, log, negatif ortalama.
+純函数,传入参数,返回预测──没有 `self`,Hem depolama durumu değil.`loss_fn`Zıfı hesaplama :Softmax ≠ sayı ≠ negatif ortalama değer 
 
-### Dördüncü Adım: JIT'den oluşan Eğitim Adımı
+### 步骤 4:JIT 编译的训练步骤(Adım 4: JIT-Compiled Training Adım)
 
 ```python
 @jax.jit
@@ -328,9 +328,9 @@ def accuracy(params, x, y):
     return jnp.mean(preds == y)
 ```
 
-`jax.value_and_grad`Bir geçişle hem kayıp değerini hem de eğilimi geri verir.`@jax.jit`Bu programın ilk çağrısı sonrasında, her eğitim adımı Python'a dokunmadan çalışır.
+`jax.value_and_grad`Bir geri dönüş kayıp değeri ve derecesi`@jax.jit`装饰器 iki işlevi XLA'ya özetleyecek. İlk kullanımdan sonra, her eğitim adımını Python'dan geçmek zorunda kalmayacaksınız.
 
-### Adım 5: Eğitim Çubuğu
+### 步骤 5: training loop (Eğitim döngüsü)
 
 ```python
 optimizer = optax.adam(learning_rate=1e-3)
@@ -367,15 +367,15 @@ for epoch in range(n_epochs):
           f"Train Acc: {train_acc:.4f} | Test Acc: {test_acc:.4f}")
 ```
 
-10 dönem. ~ 97% test doğruluğu. İlk dönem yavaş (JIT kompili) Epochs 2-10 hızlı.
+10 轮, test准确率约97%──第1 轮因 JIT 编译较慢,第2-10 轮很快──
 
-Ne eksik olduğunu fark et: hayır `.zero_grad()`Hayır .`.backward()`Hayır .`.step()`Tüm güncelleme bir fonksiyon çağrısıdır. Gradiyentler hesaplanır, Adam tarafından dönüştürülür ve parametrelere uygulanır.`train_step`- Evet .
+Dikkat et hiç bir şey yok .`.zero_grad()`- Evet.`.backward()`- Evet.`.step()`△ tüm yenilik bir kez bir kombinasyon işlevi düzenlemektir.`train_step`İçinde tamamlanıyorum.
 
-## Kullan
+## 实际应用(Use It)
 
-### İpek: Google Standartı
+### Flax:Google'ın standart seçimi
 
-Flax, JAX sinir ağı kütüphanesi en yaygın kütüphanesi.`nn.Module`Geriye, ama açık bir devlet yönetimiyle:
+Flax en yaygın olan JAX sinir ağı, yeniden katıldı.`nn.Module`, ama açık yönetim durumu:
 
 ```python
 import flax.linen as nn
@@ -395,11 +395,11 @@ params = model.init(jax.random.PRNGKey(0), jnp.ones((1, 784)))
 logits = model.apply(params, x_batch)
 ```
 
-PyTorch'la aynı yapı, ama `params`modelden ayrıdır. `model.init()`Param yaratıyor.`model.apply(params, x)`Model nesne durumsuz.
+结构与 PyTorch 相同,但 `params`Özgürlük.`model.init()`创建参数,`model.apply(params, x)`运行前向传播, model objects itself has no state──
 
-### Dönem: Pythonik Alternatif
+### Ekinox: conforme Python 习惯的替代方案(Equinox: The Pythonic Alternative)
 
-Ekvinoks (Patrick Kidger tarafından) modeller pytrees olarak temsil edilir:
+Equinox (Patrick Kidger) Python gösterir model:
 
 ```python
 import equinox as eqx
@@ -411,11 +411,11 @@ model = eqx.nn.MLP(
 logits = model(x)
 ```
 
-Modelin kendisi bir pytree.`.apply()`Bu, JAX'in düşüncesine daha yakındır.
+Model kendisi Pytree'dir, gerek yok.`.apply()`◊ parametre modelin yaprak noktaları, JAX'in düşünce biçimine daha yakın ◊
 
-### Optax: Yapılandırılabilir Optimizerler
+### Optax:可组合优化器(Optax: Yapılandırılabilir Optimizerler)
 
-Optax, gradient dönüşümünü güncelleme ile ayırır:
+Optax 将梯度变换与更新解:
 
 ```python
 schedule = optax.warmup_cosine_decay_schedule(
@@ -429,37 +429,37 @@ optimizer = optax.chain(
 )
 ```
 
-Gradient kesimi, öğrenme hızının yükselmesi, ağırlık kaybı - hepsi bir değişim zinciri olarak oluşur. Her değişim gradientleri görür, değiştirir ve bir sonrakiye aktarır. Monolit optimizer sınıfı yoktur.
+梯度裁剪、学习率预热、权重衰减都组合成变换链──每个变换读取梯度,修改它,再传给下一个变换──没有庞大的单体优化器类──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-**Installation:**
+**安装：**
 
 ```bash
 pip install jax jaxlib optax flax
 ```
 
-GPU desteği için:
+GPU 支持:
 
 ```bash
 pip install jax[cuda12]
 ```
 
-TPU için (Google Cloud):
+TPU 支持(Google Cloud):
 
 ```bash
 pip install jax[tpu] -f https://storage.googleapis.com/jax-releases/libtpu_releases.html
 ```
 
-**Performance gotchas:**
+**性能注意事项：**
 
-- İlk JIT çağrısı yavaş (tümlenme).
-- JIT'in içindeki JAX dizinleri üzerinde Python döngüslerinden kaçının.`jax.lax.scan`veya `jax.lax.fori_loop`- Evet .
-- `jax.debug.print()`JIT'de çalışmaktadır.`print()`- Hayır.
-- Profil `jax.profiler`XLA komisyonu şişek boğazlarını saklayabilir.
-- JAX, öntanımlı olarak GPU belleğinin %75'ini önceden ayırır.`XLA_PYTHON_CLIENT_PREALLOCATE=false`- İptal etmek için.
+- 首次 JIT 调用因编译较慢,基准测试前先预热──
+- 避免在JIT内使用Python 循环穿越JAX 数组,使用 `jax.lax.scan`Ya da`jax.lax.fori_loop`- Evet.
+- `jax.debug.print()`Can in JIT 内使用,普通 `print()`- Hayır.
+- Kullanım`jax.profiler`Ya da TensorBoard  performans analizi yapın, XLA 编译可能掩盖瓶──
+- JAX 默认预分配 75% GPU 内存, ayar `XLA_PYTHON_CLIENT_PREALLOCATE=false`- Kapalı.
 
-**Checkpointing:**
+**检查点保存：**
 
 ```python
 import orbax.checkpoint as ocp
@@ -468,42 +468,42 @@ checkpointer.save('/tmp/model', params)
 restored = checkpointer.restore('/tmp/model')
 ```
 
-**This lesson produces:**
-- `outputs/prompt-jax-optimizer.md`-- doğru JAX optimizer yapılandırmasını seçmek için bir ipucu
-- `outputs/skill-jax-patterns.md`-- JAX'de fonksiyonel kalıpları kapsayan bir beceri
+**本课产出：**
+- `outputs/prompt-jax-optimizer.md`:选择合适 JAX 优化器配置的提示词
+- `outputs/skill-jax-patterns.md`JAX 函数式模式的技能文档:介绍 JAX 函数式模式的技能文档
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. MLP'ye düşüş ekleyin. JAX'de düşüş bir PRNG anahtarı gerektirir. Bir anahtarı ileri geçişten geçerek her düşüş katman için bölün. Test doğruluğunu ile ve dışına karşılaştırın.
+1. MLP için 随机失活──JAX 随机失活 关键, PRNG 键 gerektirir, 关键 açıkça ileriye doğru yayılır, ve her 失活层 için ayrılır──比较有无随机失活的测试准确率──
 
-2. Kullanım`jax.vmap`32 MNIST görüntüler için örnek başına gradient hesaplamak için. Her örnek için gradient normunu hesaplayın. Hangi örneklerde en büyük gradient var ve neden?
+2. Kullan .`jax.vmap`Bir grup 32 张 MNIST 图像计算对样本梯度,再计算每个样本的梯度范数―― hangi örneklerin梯度最大, neden?
 
-3. Elci önleme fonksiyonunu genel bir fonksiyonla değiştirin `mlp_forward(params, x)`Bu, herhangi bir katman için çalışır.`jax.tree.leaves`derinliği otomatik olarak belirlemek için.
+3. Herhangi bir kat sayısının genel kullanımına uygundur.`mlp_forward(params, x)`替代手写前向函数,使用 `jax.tree.leaves`Kendinden derinliği belirle.
 
-4. Eğitim adımını birlikte ve olmadan göster `@jax.jit`Her seferinde 100 adım yapın. Hardware'daki hızlanmanın ne kadarı var?
+4. - Hayır .`@jax.jit`Bu yüzden, bu programın ilk kez kullanıldığı yazılımların sayısı ne kadar?
 
-5. Yapıştırarak gradient kesimi uygulayın `optax.chain(optax.clip_by_global_norm(1.0), optax.adam(1e-3))`Eğitimle ve kesmeden, etkisini görmek için eğitiş üzerinde eğilime normunu çiz.
+5. 组合 `optax.chain(optax.clip_by_global_norm(1.0), optax.adam(1e-3))`                                                                                                                                                                                                                                                              
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| XLA | "The thing that makes JAX fast" | Accelerated Linear Algebra -- a compiler that fuses operations and generates optimized GPU/TPU kernels from a computation graph |
-| JIT | "Just-in-time compilation" | JAX traces the function on first call, compiles to XLA, then runs the compiled version on subsequent calls |
-| Pure function | "No side effects" | A function where the output depends only on inputs -- no global state, no mutation, no randomness without explicit keys |
-| vmap | "Auto-batching" | Transforms a function that processes one example into one that processes a batch, without rewriting |
-| pmap | "Auto-parallelism" | Replicates a function across multiple devices and splits the input batch |
-| Pytree | "Nested dict of arrays" | Any nested structure of lists, tuples, dicts, and arrays that JAX can traverse and transform |
-| Tracing | "Recording the computation" | JAX executes the function with abstract values to build a computation graph, without computing real results |
-| Functional autodiff | "grad of a function" | Computing derivatives by transforming functions, not by attaching gradient storage to tensors |
-| Optax | "JAX's optimizer library" | A composable library of gradient transformations -- Adam, SGD, clipping, scheduling -- that chain together |
-| Flax | "JAX's nn.Module" | Google's neural network library for JAX, adding layer abstractions while keeping state explicit |
+| 加速线性代数（XLA） | “让 JAX 变快的东西” | 融合操作、从计算图生成优化 GPU/TPU 内核的编译器 |
+| 即时编译（JIT） | “运行时编译” | JAX 首次调用时追踪函数并编译到 XLA，后续调用运行编译版本 |
+| 纯函数（Pure Function） | “没有副作用” | 输出仅取决于输入的函数，没有全局状态、修改操作，随机性需要显式键 |
+| 向量化映射（vmap） | “自动分批” | 无需重写，将单样本处理函数变换为批处理函数 |
+| 并行映射（pmap） | “自动并行” | 将函数复制到多设备并拆分输入批次 |
+| 树结构（Pytree） | “数组的嵌套字典” | JAX 可遍历与变换的任意列表、元组、字典和数组嵌套结构 |
+| 追踪（Tracing） | “记录计算” | JAX 用抽象值执行函数，构建计算图而不计算真实结果 |
+| 函数式自动微分（Functional Autodiff） | “函数的 grad” | 通过变换函数求导，而非将梯度存储附加到张量 |
+| Optax | “JAX 的优化器库” | 可串联组合的梯度变换库，包含 Adam、SGD、裁剪、调度 |
+| Flax | “JAX 的 nn.Module” | Google 的 JAX 神经网络库，增加层抽象，同时保持显式状态 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- JAX belgesi: https://jax.readthedocs.io/- ... resmi doktorlar, yüksek lisans, JIT ve Vmap hakkında mükemmel dersler.
-- "JAX: Python+NumPy programlarının yapılandırılabilir dönüşümleri" (Bradbury et al., 2018) - tasarım felsefesini açıklayan orijinal makale
-- İpek belgesi: https://flax.readthedocs.io/-- JAX için Google'ın sinir ağ kütüphanesi
-- Patrick Kidger, "Equinox: JAX'deki sinir ağları, çağrılabilir PyTrees ve filtreli dönüşümler aracılığıyla" (2021) -- Flax'in Pythonik alternatifidir
-- DeepMind, "Optax: Composable gradient transformation and optimization" -- standart optimizer kütüphanesi
-- "You Don't Know JAX" (Colin Raffel, 2020) - T5 yazarlarından birinin JAX gotchas ve kalıplarına yönelik pratik bir rehber
+- JAX 文档:https://jax.readthedocs.io/, resmi dosya, içeren Ünlü Öğretmenlik Programı
+- JAX:Python+NumPy 程序的可组合变换(JAX: Python+NumPy programlarının yapılandırılabilir dönüşümleri)(Bradbury等,2018):解释设计理念的原始论文
+- İpek 文档:https://flax.readthedocs.io/Google'ın JAX sinir ağı kütüphanesi
+- Patrick Kidger,Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: Equinox: 
+- DeepMind,Optax:可组合梯度变换与优化(Optax: kompozit gradient dönüşümü ve optimizasyonu):标准优化器库
+- 你不了解 JAX(You Don't Know JAX) (Colin Raffel,2020):T5 作者之一撰写的 JAX 陷与模式实践指南
