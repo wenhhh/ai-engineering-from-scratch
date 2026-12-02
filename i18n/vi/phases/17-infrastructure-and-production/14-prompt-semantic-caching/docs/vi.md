@@ -1,138 +1,138 @@
-# Tiền lưu trữ nhanh và kinh tế lưu trữ ngữ nghĩa
+# 提示词缓存与语义缓存经济性(Tầm Caching và Kinh tế Caching ngữ nghĩa)
 
-> **Pricing snapshot dated 2026-04.**Các yêu cầu số dưới đây phản ánh thẻ giá bán hàng được thu thập tại ấn phẩm bài học này; kiểm tra với các tài liệu liên kết trước khi trích dẫn chúng theo dòng chảy.
+> **定价快照日期：2026-04。**Các giá trị số sau đây được lấy từ bảng giá trị dịch vụ của các nhà tuyển dụng khi phát hành bài học này; đối với các nguồn dẫn trước, nên dựa trên các tài liệu kiểm tra liên kết.
 
-> L2 ( cấp độ nhà cung cấp) prompt/prefix caching sử dụng lại sự chú ý KV cho các prefix lặp đi lặp lại  Các tài liệu cache prompt của Anthropic quảng cáo giảm chi phí lên đến 90% và giảm độ trễ 85% trên các yêu cầu dài; cho Claude 3.5 Sonnet đọc cache là $0.30/M vs $3,00/M tươi với TTL 5 phút và tiền thưởng viết 2 lần cho tùy chọn TTL 1 giờ (docs.anthropic.com, 2026-04). OpenAI prompt caching áp dụng tự động cho các prompt ≥1024 token và giá nhập cache với giá giảm giá khoảng 90% so với mới (platform.openai.com, 2026-04); tỷ lệ cache chính xác cho mỗi mô hình phụ thuộc vào thẻ tỷ lệ sống. L1 (tầng ứng dụng) lưu trữ ngữ nghĩa bỏ qua LLM hoàn toàn trên nhúng hit tương tự. Nhà cung cấp "95% chính xác" đề cập đến sự phù hợp, không đạt tỷ lệ  tỷ lệ đạt được sản xuất được báo cáo dao động từ 10% (tác thảo mở) đến 70% (FAQ có cấu trúc); không có nhà cung cấp nào xuất bản một đường cơ sở chính thức, vì vậy hãy coi chúng như viễn thông cộng đồng chứ không phải là đảm bảo. Các bẫy sản xuất: song song giết cache (N yêu cầu song song được phát hành trước khi ghi cache đầu tiên có thể làm tăng chi tiêu nhiều lần), và nội dung động bên trong tiền tố ngăn chặn cache tấn công hoàn toàn. ProjectDiscovery báo cáo chuyển từ 7% lên tỷ lệ hit 74% (2025-11) bằng cách di chuyển văn bản động ra khỏi tiền tố có thể lưu trữ.
+> 缓存有两层──L2 是服务商级提示词/前缓存,复用重复前的注意力 KV──Anthropic 文档宣称长提示词成本最多降低90%、延迟降低85%;Claude 3.5 Sonnet 缓存读取$0.30/M，新输入 $3.00/M,TTL cho 5 phút, 1 giờ TTL  chọn viết tiền thưởng dựa trên giá 2 lần so với giá trị cơ bản(docs.anthropic.com,2026-04)。OpenAI đối với ≥1024 词元提示词自动缓存,缓存输入 so với đầu vào mới giảm giá khoảng 90%(platform.openai.com,2026-04), các mô hình chính xác tỷ lệ phí thực hiện tỷ lệ phí thực hiện ◦L1 là ứng dụng cấp ngữ nghĩa缓存(Semantic caching), cài đặt hoàn toàn vượt quá LLM.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy two-layer cache simulator)
-**Prerequisites:** Phase 17 · 04 (Serving Engine Internals), Phase 17 · 06 (SGLang RadixAttention)
-**Time:** ~60 minutes
+**Languages:** Python (标准库，简化双层缓存模拟器)
+**Prerequisites:** 阶段 17 · 04（服务引擎内部机制，Serving Engine Internals）、阶段 17 · 06（SGLang RadixAttention）
+**Time:** ~60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Sự phân biệt giữa L2 prompt/prefix caching (kV tái sử dụng tại nhà cung cấp) và L1 semantic caching (LLM bypass trên các prompt tương tự).
-- Giải thích Anthropic `cache_control`đánh dấu rõ ràng và hai tùy chọn TTL (5 phút so với 1 giờ) với nhân giá của chúng.
-- Xét dự kiến tiết kiệm hàng tháng với tỷ lệ hit, hỗn hợp phản hồi/quick, và giá token.
-- Hãy cho tên mẫu chống đối tương đồng làm tăng tỷ lệ tiền bằng 5-10x và mẫu chống đối nội dung động làm giảm tỷ lệ hit.
+- 区分 L2 提示词/前缓存,即服务商 KV 复用,与 L1 语义缓存,即相似提示词绕过 LLM。
+- 解释  Antropic 的`cache_control`显式标记,以及 5 分钟、1 小时两种 TTL 和价格倍数──
+- 根据命中率、提示词/响应比例和词元价格,计算预期月度节省。
+-  chỉ ra việc tăng trưởng tài khoản 5-10 lần so với mô hình đồng hóa, cũng như tỷ lệ sụp đổ trong nhiệm vụ
 
-## Vấn đề
+## 问题背景 (vấn đề)
 
-Bạn thêm bộ nhớ cache nhanh vào dịch vụ RAG của bạn. Tài khoản vẫn ổn định. Bạn đo tỷ lệ hit; nó là 7%. Các yêu cầu của bạn trông tĩnh nhưng họ không phải là  yêu cầu hệ thống bao gồm ngày hiện tại định dạng đến phút, một ID yêu cầu, và một ví dụ ngẫu nhiên sắp xếp lại cho sự đa dạng. Mỗi yêu cầu viết một mục bộ nhớ cache mới, đọc bằng không.
+RAG 服务加提示词缓存,账单不变――测得命中率只有7%――提示词看似静态,实际系统提示词含精确到分钟的日期、请求 ID,以及为了多样性随机重排的例子――每个请求都写新条目,读取为零――
 
-Một cách riêng biệt, đại lý của bạn chạy mười cuộc gọi song song với công cụ mỗi câu hỏi của người dùng. Tất cả mười đều đến với nhà cung cấp trước khi ghi nhớ cache đầu tiên hoàn thành. mười viết, không đọc. hóa đơn của bạn là 5-10 lần so với "với ghi nhớ cache" được cho là chi phí.
+Một tình huống khác là máy tính thông minh cho mỗi người dùng và thực hiện 10 lần điều chỉnh công cụ, 10 lần trong lần đầu tiên ghi nhớ trước khi hoàn thành và đến với nhà cung cấp dịch vụ.
 
-Caching là một giao thức, không phải là một cờ.
+缓存 là một bộ thỏa thuận, chứ không phải là một open; hai tầng đối phó với hai kiểu cố định.
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### L2  Caching prompt/prefix của nhà cung cấp
+### L2: dịch vụ商提示词/前缓存(L2  dịch vụ prompt/prefix caching)
 
-Nhà cung cấp lưu trữ sự chú ý KV cho một prefix có thể lưu trữ và sử dụng lại nó trên yêu cầu tiếp theo phù hợp với prefix. Bạn trả chi phí viết một lần, đọc gần như miễn phí.
+服务商保存可缓存前的注意力 KV,下个匹配请求复用──你支付一次写入费,后续读取接近免费──
 
-**Anthropic (Claude 3.5 / 3.7 / 4 series)**: rõ ràng `cache_control`TTL: 5 phút (tài liệu chi phí 1.25x cơ sở) hoặc 1 giờ (tài liệu chi phí 2x cơ sở).$0.30/M on Claude 3.5 Sonnet vs $3,00/M tươi  10 lần rẻ hơn (docs.anthropic.com, từ năm 2026-04). Giá khác nhau cho mỗi mẫu (Opus/Haiku được xuất bản riêng); luôn luôn kiểm tra chéo trang giá trực tiếp.
+**Anthropic（Claude 3.5 / 3.7 / 4 系列）**: request中显式设置 `cache_control`,标记可缓存块──TTL 为 5 分钟时写入费 1.25 倍,1 小时时 2 倍──Claude 3.5 Sonnet 缓存读取 $0.30/M，对比新输入 $3.00/M,便宜 10倍(docs.anthropic.com,截至2026-04)。Opus/Haiku 等模型费率单独发布,必须核对实时定价页。
 
-**OpenAI**: tự động lưu trữ trước khi gửi các thông báo ≥1024 token (platform.openai.com, 2026-04). Không có cờ rõ ràng. Cài nhập trước khi gửi là khoảng 10 lần rẻ hơn so với mới trên thẻ tốc độ gpt-4o / gpt-5 hiện tại. Cả các tài liệu và các bản ghi bản phát hành đều không công bố một đường cơ sở chính thức về tỷ lệ hit; báo cáo cộng đồng tập hợp khoảng 3060% với thiết kế nhanh chóng cẩn thận.`usage.cached_tokens`để đo lường của riêng bạn.
+**OpenAI**Đối với ≥1024 词元提示词自动缓存(platform.openai.com,2026-04), không cần mở rộng rõ ràng.`usage.cached_tokens`- Đánh giá kết quả của mình.
 
-**Google (Gemini)**: cache ngữ cảnh thông qua API rõ ràng; 1M-token context có nghĩa là cache trả tiền nhiều hơn nữa.
+**Google（Gemini）**: thông qua API hiển nhiên  tiến hành trên thư mục lưu trữ, 1M 词元上下文让 thư mục lưu trữ hơn lập kế hoạch.
 
-**Self-hosted (vLLM, SGLang)**: Giai đoạn 17 · 06 bao gồm RadixAttention  mô hình tương tự trong tính toán của bạn.
+**自托管（vLLM、SGLang）**:阶段 17 · 06 的 RadixAttention là mô hình giống nhau, chỉ sử dụng tính năng của riêng mình.
 
-### L1  Caching ngữ nghĩa cấp ứng dụng
+### L1: ứng dụng级语义缓存(L1  ứng dụng cấp độ lưu trữ ngữ nghĩa)
 
-Trước khi gọi LLM, hãy chọn hash prompt, nhúng nó và tìm kiếm yêu cầu được lưu trữ trong cache tương tự (sự tương đồng đồng đồng tính trên ngưỡng, thường là 0,95+).
+调用 LLM 前,先对提示词计算哈希和嵌入,查找相似缓存请求,余弦相似度通常要求 0.95 以上──命中就返回缓存响应,未命中才调用 LLM 并缓存结果──
 
-Mã nguồn mở: Redis Vector Similarity, GPTCache, Qdrant. Tiếp thị: Portkey Cache, Helicone Cache.
+Open Source scheme có Redis Vector Similarity GPTCache Qdrant, thương mại scheme có Portkey Cache Helicone Cache 
 
-Các yêu cầu chính xác của nhà cung cấp đề cập đến việc trả lời được lưu trữ trong cache trở lại thường xuyên như thế nào là phù hợp theo nghĩa ngữ  chứ không phải là bạn đánh số thường xuyên.
+服务商准确率指返回缓存响应在语义上是否合适,而非命中频率──生产命中率:
 
-- - Tự động trò chuyện: 10-15%.
-- Các câu hỏi thường gặp / hỗ trợ có cấu trúc: 40-70%.
-- Các câu hỏi mã: 20-30% (những biến thể nhỏ giết chết các lượt truy cập).
-- Các đại lý giọng nói lặp lại các lời nhắc: 50-80% (định dạng bình thường giọng nói cố định).
+-                                                                                                                                                                                                                                                               
+- 结构化 FAQ / 客服: 40-70%
+- 代码问题:20-30%,小变化也会破坏命中──
+- 语音智能体重复提示词:50-80%,语音归一化为固定集合──
 
-### Phương pháp chống đồng đều hóa
+### 并行化反模式 (Đối diện chống mô hình song song)
 
-Trưởng lý của bạn thực hiện 10 cuộc gọi công cụ song song. Tất cả 10 đều có cùng một lệnh báo 4K-token hệ thống. Anthropic cache viết là theo yêu cầu; đầu tiên cache-tập hoàn thành khoảng 300 ms sau khi nhà cung cấp thấy lệnh báo. Các yêu cầu 2-10 đến trong cùng một cửa sổ millisecond và mỗi thấy cache bị bỏ lỡ. Bạn trả 10 tiền thưởng viết, 0 giảm giá đọc.
+智能体并行发发 10次工具调用, có cùng 4K 词元系统提示词――Anthropic 缓存按请求写入,服务商看到提示词约300 ms 后第一次写入完成――请求 2-10 在同一毫秒窗口到达,均未命中,付出 10次写入溢价,没有读取折扣――
 
-Xác định: hàng với thứ tự đầu tiên  thực hiện yêu cầu 1 một mình, sau đó phát 2-10 sau khi bộ nhớ nhớ bộ nhớ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ
+修复采用先串行一个,再并行展开:单独发请求 1,等它填好缓存,再发 2-10──首个工具调用增加300 ms,但避免账单膨胀 5-10 倍──
 
-### Các nội dung động chống mô hình
+### 动态内容反模式(The động nội dung chống mô hình)
 
-Đơn vị hệ thống của bạn trông như:
+系统提示词如下:
 
 ```
-You are a helpful assistant. The current time is 14:32:17.
-User ID: abc123. Today is Tuesday...
+你是一个乐于助人的助手。当前时间为 14:32:17。
+用户 ID：abc123。今天是星期二……
 ```
 
-Mỗi yêu cầu đều độc đáo, mỗi yêu cầu đều có điểm số không truy cập.
+Mỗi yêu cầu đều độc đáo, mỗi yêu cầu đều được viết vào,零命中──
 
-Xác định: di chuyển mọi thứ thực sự tĩnh vào tiền tố có thể lưu trữ; thêm nội dung động sau ranh giới lưu trữ:
+修复 là chuyển nội dung thực sự tĩnh vào cache trước, thêm nội dung động sau biên giới cache:
 
 ```
 [cacheable]
-You are a helpful assistant. [rules, examples, instructions]
+你是一个乐于助人的助手。[规则、示例、指令]
 [/cacheable]
 [dynamic, not cached]
-Current time: 14:32:17. User: abc123.
+当前时间：14:32:17。用户：abc123。
 ```
 
-ProjectDiscovery chuyển từ 7% lên 74% tỷ lệ hit cache theo cách này và xuất bản giải phẫu.
+ProjectDiscovery sẽ tăng tỷ lệ dự án từ 7% lên 74%, và công bố phân tích quy trình.
 
-### Lưu trữ hàng loạt + cache cho tải trọng làm việc qua đêm
+### Đêm tải tải tải tải tải và lưu trữ
 
-Các API hàng loạt (Phase 17 · 15) cung cấp giảm 50% khi quay 24 giờ. Tiền nhập được lưu trữ trên cùng cung cấp cho bạn ~ 10 lần trên cùng. Nhiệm vụ phân loại, dán nhãn và sản xuất báo cáo qua đêm có thể giảm xuống ~ 10% chi phí không được xếp chồng đồng bộ bằng cách xếp chồng.
+批处理 API(阶段 17 · 15) với 24 小时周转 cung cấp 50% giảm giá, lưu trữ nhập nhập lại mang lại khoảng 10 lần lợi nhuận.
 
-### Những con số mà bạn nên nhớ
+### 应记住的数值(Các con số bạn nên nhớ)
 
-Điểm giá được ghi lại 2026-04 từ các tài liệu nhà cung cấp liên kết và trôi qua mỗi vài tháng  kiểm tra lại trước khi dựa vào chúng.
+定价于 2026-04 从链接服务商文档采集,每隔几个月可能变化,使用前重新核对──
 
-- Anthropic được lưu trữ đọc: $0.30/M trên Claude 3.5 Sonnet, khoảng 10 lần rẻ hơn so với đầu vào mới (docs.anthropic.com).
-- Antropic cache write premium: 1.25x (5-min TTL) hoặc 2x (1-hour TTL).
-- OpenAI tự động lưu trữ: áp dụng cho các mã thông báo ≥1024 mã thông báo; nhập khẩu được lưu trữ trong cache với giá khoảng 10% của nhập khẩu mới trên thẻ giá hiện tại (platform.openai.com).
-- Tỷ lệ hit cache ngữ nghĩa (được báo cáo bởi cộng đồng): ~ 10% mở trò chuyện; lên đến ~ 70% FAQ có cấu trúc. Không có đường cơ sở được cung cấp bằng văn bản.
-- ProjectDiscovery: 7% → 74% tỷ lệ hit bằng cách di chuyển động từ tiền tố (blog dự án, 2025-11).
-- Phương pháp chống đồng bộ hóa: báo cáo điển hình về lạm phát hóa đơn 510x khi các yêu cầu song song N bỏ lỡ ghi nhớ cache đầu tiên.
+- Anthropic Claude 3.5 Sonnet 缓存读取 $0.30/M,约比新输入便宜 10倍(docs.anthropic.com)
+- Nhân văn 写入溢价:5 分钟 TTL 为 1.25 倍,1 小时 TTL 为 2 倍──
+- OpenAI tự động lưu trữ có thể sử dụng ≥1024 词元, hiện tại tỷ lệ phí biểu hiện lưu trữ输入约为新输入价格的10% (platform.openai.com) ⋅
+- 社区报告语义缓存命中中率: mở聊约10%,结构化 FAQ最高约70%, cố định提示词汇集上的语音智能体为50-80%,不是服务商文档基线――
+- Dự án Phát hiện:移出动态前后, tỷ lệ命中 7% → 74%
+- Và thực hiện phản mô hình:N 个并行请求错过第一次缓存写入, điển hình báo cáo kế toán tăng 510 倍.
 
 ```figure
 semantic-cache-hit
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`mô phỏng L1 + L2 lưu trữ trên tải trọng công việc hỗn hợp. báo cáo đánh giá, hóa đơn, và cho thấy hình phạt song song.
+`code/main.py`Trong tải hỗn hợp mô phỏng L1 + L2 缓存, báo cáo tỷ lệ dự định, kế toán,并 hiển thị giá cả đồng hành hóa.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-cache-auditor.md`Với mô hình và lưu lượng truy cập nhanh chóng, kiểm toán khả năng lưu trữ và khuyến cáo tái cấu trúc.
+本课产 出 `outputs/skill-cache-auditor.md`❖ Theo lời khuyên từ mô hình và lưu lượng, kiểm toán có thể lưu trữ và đề nghị tái tổ chức.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`- Đổi cờ tương đồng.
-2. Đặt ngày cho hệ thống của bạn, hãy di chuyển nó ra.
-3. Xét điểm hòa cho 1 giờ TTL (2x viết) so với 5 phút TTL (1.25x viết) với tốc độ đến yêu cầu của bạn.
-4. Cache ngữ nghĩa ở ngưỡng 0,95 đạt 20%. ở mức 0,85 đạt 50% nhưng bạn thấy các phản ứng được lưu trữ trong cache không chính xác.
-5. Bạn xếp hàng 10 câu hỏi phụ song song cho mỗi câu hỏi của người dùng.
+1. 运行 `code/main.py`, chuyển đổi và chuyển đổi, tính toán thay đổi bao nhiêu?
+2. 系统提示词含日期,将其移出,展示修改前后的命中率计算──
+3. Theo yêu cầu của mình, tính toán 1 小时 TTL(写入 2倍) so với 5 分钟 TTL(1.25倍) của 亏平衡点。
+4. 语义缓存值 0.95 时命中 20%, giảm xuống 0.85 时命中 50%, nhưng xuất hiện sai lầm缓存响应──选择正确值并论证──
+5. Mỗi người dùng có vấn đề và xử lý 10 câu hỏi, viết lại cho dự trữ thân thiện, đồng thời không tăng từ cuối đến cuối trì hoãn.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| L2 prompt cache | "prefix cache" | Provider stores KV for repeated prefix |
-| `cache_control` | "Anthropic cache marker" | Explicit attribute marking cacheable blocks |
-| Cache write premium | "write tax" | Extra cost for first miss-to-cache (1.25x or 2x) |
-| L1 semantic cache | "embedding cache" | App-level hash-and-embed before calling LLM |
-| GPTCache | "LLM caching lib" | Popular OSS L1 cache library |
-| Cache hit rate | "hits / total" | Fraction of requests served from cache |
-| Parallelization anti-pattern | "the N-write trap" | N parallel requests miss cache N times |
-| Dynamic content trap | "the time-in-prompt trap" | Dynamic bytes in prefix kill hit rate |
-| RadixAttention | "intra-replica cache" | SGLang's prefix-cache implementation |
+| L2 提示词缓存（L2 prompt cache） | “前缀缓存” | 服务商为重复前缀保存 KV |
+| `cache_control` | “Anthropic 缓存标记” | 显式标记可缓存块的属性 |
+| 缓存写入溢价（Cache write premium） | “写入税” | 首次未命中写缓存的额外费用，1.25 倍或 2 倍 |
+| L1 语义缓存（L1 semantic cache） | “嵌入缓存” | 调用 LLM 前在应用层计算哈希与嵌入 |
+| GPTCache | “LLM 缓存库” | 常用开源 L1 缓存库 |
+| 缓存命中率（Cache hit rate） | “命中/总数” | 从缓存提供服务的请求比例 |
+| 并行化反模式（Parallelization anti-pattern） | “N 次写入陷阱” | N 个并行请求发生 N 次未命中 |
+| 动态内容陷阱（Dynamic content trap） | “提示词内时间陷阱” | 前缀中的动态字节破坏命中率 |
+| RadixAttention | “副本内缓存” | SGLang 前缀缓存实现 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Anthropic Prompt Caching](https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching) chính thức `cache_control`ngữ nghĩa và TTL.
-- [OpenAI Prompt Caching](https://platform.openai.com/docs/guides/prompt-caching) Hành vi lưu trữ tự động và đủ điều kiện.
-- [TianPan — Semantic Caching for LLMs Production](https://tianpan.co/blog/2026-04-10-semantic-caching-llm-production)
-- [ProjectDiscovery — Cut LLM Costs 59% With Prompt Caching](https://projectdiscovery.io/blog/how-we-cut-llm-cost-with-prompt-caching)
-- [DigitalOcean / Anthropic — Prompt Caching](https://www.digitalocean.com/blog/prompt-caching-with-digital-ocean)
+- [Anthropic 提示词缓存](https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching):官方 `cache_control`语义与 TTL。
+- [OpenAI 提示词缓存](https://platform.openai.com/docs/guides/prompt-caching): tự động lưu trữ hành vi và điều kiện ứng dụng
+- [TianPan：生产 LLM 语义缓存](https://tianpan.co/blog/2026-04-10-semantic-caching-llm-production)
+- [ProjectDiscovery：通过提示词缓存降低 59% LLM 成本](https://projectdiscovery.io/blog/how-we-cut-llm-cost-with-prompt-caching)
+- [DigitalOcean / Anthropic：提示词缓存](https://www.digitalocean.com/blog/prompt-caching-with-digital-ocean)

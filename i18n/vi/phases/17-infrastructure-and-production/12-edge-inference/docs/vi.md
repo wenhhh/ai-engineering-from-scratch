@@ -1,132 +1,132 @@
-# Edge Inference  Apple Neural Engine, Qualcomm Hexagon, WebGPU/WebLLM, Jetson
+# 边缘推理(Edge Inference):Apple Neural Engine、Qualcomm Hexagon、WebGPU/WebLLM、Jetson
 
-> Hạn chế cạnh cốt lõi là băng thông bộ nhớ, không phải tính toán. Mobile DRAM ở mức 50-90 GB/s; trung tâm dữ liệu HBM3 xóa 2-3 TB/s  khoảng cách 30-50x. Việc giải mã được gắn với bộ nhớ nên khoảng cách là quyết định. Năm 2026, cảnh quan được chia thành bốn phần. Apple M4/A18 Neural Engine đạt 38 TOPS với bộ nhớ thống nhất (không có bản sao CPUNPU). Qualcomm Snapdragon X Elite / 8 Gen 4 Hexagon đạt 45 TOPS. WebGPU + WebLLM chạy Llama 3.1 8B (Q4) với ~ 41 tok / s trên M3 Max (khoảng 70-80% bản địa); 17,6k sao GitHub, API tương thích với OpenAI, ~ 70-75% bảo hiểm di động. NVIDIA Jetson Orin Nano Super (8GB) phù hợp với Llama 3.2 3B / Phi-3; AGX Orin chạy gpt-oss-20b thông qua vLLM với ~ 40 tok / s; Jetson T4000 (JetPack 7.1) là 2x AGX Orin. TensorRT Edge-LLM hỗ trợ EAGLE-3, NVFP4, prefill  được trình bày tại CES 2026 bởi Bosch, ThunderSoft, MediaTek.
+> 边缘的核心约束是内存带宽,而非计算. 移动DRAM为 50-90 GB/s,数据中心HBM3 超过2-3 TB/s,相差 30-50倍. 解码受内存带宽限制,因此差距具有决定性. 2026年格局分为四类:Apple M4/A18 Neural Engine 峰值 38 TOPS,统一内存免于CPUNPU 拷贝;Qualcomm Snapdragon Xunder Elite / 8 Gen 4 Hexagon 达到 45 TOLL;WebGPU + Web块M chạy trên M3 Max Llama 3.1 8B Q4 约 41 tok/s,为原生有70-80%,为 17.6k GitHub 标签 约 70-75% 移动覆盖 AG;OVIDOVNX 超级JetX  3G  3G  3G                                                                                                                                                         
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy bandwidth-bound decode simulator)
-**Prerequisites:** Phase 17 · 04 (Serving Engine Internals), Phase 17 · 09 (Production Quantization)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (标准库，简化带宽受限解码模拟器)
+**Prerequisites:** 阶段 17 · 04（服务引擎内部机制，Serving Engine Internals）、阶段 17 · 09（生产量化，Production Quantization）
+**Time:** ~60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Giải thích tại sao suy luận LLM di động bị ràng buộc với bộ nhớ và tính toán là thứ hai.
-- Đăng danh bốn mục tiêu cạnh (Apple ANE, Qualcomm Hexagon, WebGPU/WebLLM, NVIDIA Jetson) và phù hợp với từng trường hợp sử dụng.
-- Hãy cho biết khoảng cách bảo hiểm WebGPU 2026 (Firefox Android bắt kịp) và Safari iOS 26 hạ cánh.
-- Chọn định dạng định lượng cho mỗi mục tiêu (Core ML INT4 + FP16 cho ANE, QNN INT8/INT4 cho Hexagon, WebGPU Q4 cho trình duyệt, NVFP4 cho Jetson Thor).
+- 解释移动 LLM 推理为何受内存带宽限制,计算能力为何其次──
+- 列出四类边缘目标:Apple ANE、Qualcomm Hexagon、WebGPU/WebLLM、NVIDIA Jetson, phù hợp với từng trường hợp sử dụng riêng rẽ。
+- 指出 2026 năm WebGPU 覆盖缺口:Firefox Android 仍在追赶, cũng như Safari iOS 26 已落地──
+- Đối với các mục tiêu chọn định dạng:Nue ML INT4 + FP16 của AANE,QNN INT8/INT4 của Hexagon, trình duyệt WebGPU Q4 của Jetson Thor, NVFP4 của AANE.
 
-## Vấn đề
+## 问题背景 (vấn đề)
 
-Một khách hàng muốn một chatbot trên thiết bị: giọng nói đầu tiên, riêng tư theo mặc định, hoạt động ngoài khơi. Trên MacBook Pro M3 Max, Llama 3.1 8B Q4 chạy với ~ 55 tok / s  tốt. Trên iPhone 16 Pro, cùng một mô hình chạy với 3 tok / s  không tốt. Trên một Android tầm trung với Snapdragon 8 Gen 3, 7 tok / s. Trong trình duyệt thông qua WebGPU trên Chrome Android v121+, 4-8 tok / s tùy thuộc vào thiết bị.
+客户需要一个端侧聊天机器人:语音优先、默认保护隐私、支持离线。 trên MacBook Pro M3 Max 上,Llama 3.1 8B Q4 约 55 tok/s,可接受;iPhone 16 Pro 上同模型仅3 tok/s,无法接受;Snapdragon 8 Gen 3 中端 Android 上为7 tok/s;Chrome Android v121+ trên WebGPU 浏览器, tùy thuộc vào thiết bị,为4-8 tok/s──
 
-Sự khác biệt thông qua không phải là vấn đề chuyển tải. Đó là khoảng cách băng thông gấp đôi định dạng định lượng gấp đôi liệu NPU có thể truy cập từ không gian người dùng hay không.
+Sự khác biệt dung lượng không phải là vấn đề chuyển giao, mà là vấn đề về khoảng cách rộng, định lượng hình dạng và không gian người dùng không thể truy cập NPU 共同作用.
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Độ băng thông là trần nhà thực sự
+### 带宽才是真正上限 (Bandwidth là trần)
 
-Decode đọc toàn bộ bộ bộ trọng lượng cho mỗi token. Một mô hình 7B trong Q4 là 3.5 GB. Đọc 3.5 GB ở 50 GB / s mất 70 ms  một giới hạn lý thuyết của ~ 14 tok / s. Tại 90 GB / s (high-end mobile DRAM) giới hạn di chuyển đến ~ 25 tok / s. Không có số lượng tính toán giúp dưới số này.
+解码每生成一个词元,都读取完整权重──7B Q4 模型为3.5 GB,以50 GB/s 读取需要70 ms,理论上限约14 tok/s;高端移动DRAM 90 GB/s 时,上限约25 tok/s──在这个限制下,增加计算能力也无济于事──
 
-Datacenter HBM3 với 3 TB/s làm sạch cùng một 3.5 GB trong 1.2 ms  trần là 830 tok/s. cùng một mô hình, cùng một trọng lượng.
+Data center HBM3 以 3 TB/s 读取同样 3.5 GB chỉ cần 1,2 ms, tối đa 830 tok/s──模型与权重相同,内存子系统不同──
 
 ### Apple Neural Engine (M4 / A18)
 
-- Tối đa 38 TOPS. bộ nhớ thống nhất (CPU và ANE chia sẻ cùng một hồ bơi)  không có chi phí bản sao.
-- Truy cập thông qua Core ML + `.mlmodel`Các mô hình được biên soạn, hoặc thông qua Metal Performance Shaders (MPS) thông qua PyTorch.
-- Llama.cpp Metal backend sử dụng MPS, không phải ANE trực tiếp; ANE bản địa yêu cầu chuyển đổi Core ML.
-- Cách thực tế tốt nhất cho các ứng dụng iOS vào năm 2026: Core ML với trọng lượng INT4 + kích hoạt FP16.
+- 最高 38 TOPS,统一内存(Unified memory) để CPU và ANE cùng sử dụng, không có bản sao
+- 通过Core ML 与编译后的 `.mlmodel`模型访问, hoặc thông qua PyTorch sử dụng Metal Performance Shaders(MPS)。
+- llama.cpp Metal 后端 sử dụng MPS,而非直接使用 ANE;原生 ANE 需要 Core ML 转换。
+- 2026 年 iOS 应用最佳实践路径:Core ML,INT4 权重 + FP16 激活──
 
-### Qualcomm Hexagon (Snapdragon X Elite / 8 Gen 4)
+### Qualcomm Hexagon(Snapdragon X Elite / 8 Gen 4)
 
-- Tối đa 45 TOPS, tích hợp với CPU và GPU trong SoC nhưng riêng biệt bộ nhớ miền.
-- QNN (Qualcomm Neural Network) SDK và AI Hub cung cấp chuyển đổi từ PyTorch / ONNX.
-- Các mẫu trò chuyện, Llama 3.2, Phi-3 đều được chuyển đến như những đồ tạo vật hạng nhất trên AI Hub.
+- Tối đa 45 TOPS, được tích hợp trong SoC với CPU, GPU, nhưng trong bộ nhớ độc lập.
+- QNN(Qualcomm Neural Network)SDK và AI Hub 提供 PyTorch/ONNX 转换。
+- AI Hub sẽ chat 模板 Llama 3.2 Phi 3 như một thứ hàng đầu cung cấp.
 
-### Intel / AMD NPU (Lunar Lake, Ryzen AI 300)
+### Intel / AMD NPU(Lunar Lake、Ryzen AI 300)
 
-- 40-50 TOPS. Phần mềm tụt lại phía sau Apple/Qualcomm; OpenVINO đang cải thiện nhưng niche.
-- Tốt nhất cho các ứng dụng đồng phi công Windows ARM; bản địa trên máy tính để bàn AMD / Intel cho địa phương đầu tiên.
+- 40-50 TOPS── phần mềm bị Apple/Qualcomm, OpenVINO đang cải tiến, nhưng vẫn còn rất nhiều người──
+- Ứng dụng trợ lý hỗ trợ Windows ARM  tối ưu nhất, cũng có thể được sử dụng trên máy tính để làm việc của AMD/Intel
 
 ### WebGPU + WebLLM
 
-- Tiếp tục chạy mô hình trong trình duyệt thông qua máy tính tính WebGPU; không cài đặt.
-- Llama 3.1 8B Q4 với ~ 41 tok/s trên M3 Max  khoảng 70-80% bản địa thông qua cùng một backend.
-- 17.6k GitHub sao trên WebLLM; OpenAI tương thích JS API; Apache 2.0.
-- 2026: Chrome Android v121+, Safari iOS 26 GA, Firefox Android vẫn tiếp tục. Tổng cộng ~ 70-75% bảo hiểm di động.
+- Thông qua WebGPU  tính toán 色器在浏览器运行模型,无需安装──
+- M3 Max 上 Llama 3.1 8B Q4 约 41 tok/s,约为相同后端原生性能的 70-80%──
+- WebLLM có 17.6k GitHub 星标, cung cấp OpenAI 兼容 JS API, áp dụng Apache 2.0
+- 2026 năm phủ sóng:Chrome Android v121+、 Safari có sẵn chính thức iOS 26, Firefox Android  vẫn đang theo đuổi; tổng phủ di động khoảng 70-75%。
 
-### Gia đình Jetson
+### NVIDIA Jetson gia đình
 
-- Orin Nano Super (8GB): phù hợp với Llama 3.2 3B, Phi-3 với tốc độ giao thông tốt.
-- AGX Orin: chạy gpt-oss-20b qua vLLM với ~ 40 tok/s.
-- Thor / T4000 (JetPack 7.1): hiệu suất 2x AGX Orin, EAGLE-3 và NVFP4 được hỗ trợ.
-- TensorRT Edge-LLM (2026) hỗ trợ giải mã suy đoán EAGLE-3, trọng lượng NVFP4, prefill  các tối ưu hóa trung tâm dữ liệu được chuyển đến cạnh.
+- Orin Nano Super 8GB 可容纳 Llama 3.2 3B、Phi-3,词元速度良好──
+- AGX Orin 通过 vLLM 运行 gpt-oss-20b, khoảng 40 tok/s
+- Thor / T4000(JetPack 7.1) hiệu suất là hai lần của AGX Orin, hỗ trợ EAGLE-3 và NVFP4。
+- TensorRT Edge-LLM(2026) hỗ trợ EAGLE-3 推测解码、NVFP4 权重、分块预填充,将数据中心优化移至边缘──
 
-### Sự lựa chọn định lượng cho mỗi mục tiêu
+### 各目标的量化选择 (Phác chọn số lượng cho mỗi mục tiêu)
 
-| Target | Format | Notes |
+| 目标 | 格式 | 说明 |
 |--------|--------|-------|
-| Apple ANE | INT4 weights + FP16 activations | Core ML conversion path |
-| Qualcomm Hexagon | QNN INT8 / INT4 | AI Hub converters |
-| WebGPU / WebLLM | Q4 MLC (q4f16_1) | Use `mlc_llm convert_weight` + compiled `.wasm`; GGUF is not supported |
-| Jetson Orin Nano | Q4 GGUF or TRT-LLM INT4 | Memory-bound |
-| Jetson AGX / Thor | NVFP4 + FP8 KV | Edge-LLM path |
+| Apple ANE | INT4 权重 + FP16 激活 | Core ML 转换路径 |
+| Qualcomm Hexagon | QNN INT8 / INT4 | AI Hub 转换器 |
+| WebGPU / WebLLM | Q4 MLC (q4f16_1) | 使用 `mlc_llm convert_weight` 加编译后的 `.wasm`，不支持 GGUF |
+| Jetson Orin Nano | Q4 GGUF 或 TRT-LLM INT4 | 受内存带宽限制 |
+| Jetson AGX / Thor | NVFP4 + FP8 KV | Edge-LLM 路径 |
 
-### Mẫy trong bối cảnh dài đang ở cạnh
+### 边缘长上下文陷(Thạm bẫy ngữ cảnh dài ở cạnh)
 
-Llama 3.1 có khung cảnh 128K là tính năng trung tâm dữ liệu. Trên điện thoại có 8 GB RAM, mô hình 4 GB + 2 GB KV bộ nhớ cache cho các token 32K + OS overhead = OOM. Việc triển khai cạnh giữ ngữ cảnh ở 4K-8K trừ khi định lượng KV hung hăng (Q4 KV) được chấp nhận.
+Llama 3.1 trên 128K trên đây là chức năng trung tâm dữ liệu. 8 GB RAM trên máy tính, 4 GB mô hình, 32K từ của 2 GB KV 缓存, hệ điều hành mở bán thêm vào trong một số lượng trong đó là thiếu nhớ.
 
-### Voice là ứng dụng giết người
+### 语音是最具吸引力的应用 (Lời nói là ứng dụng sát thủ)
 
-Các đại lý giọng nói nhạy cảm với độ trễ (tốc hiệu đầu tiên < 500 ms). Kết luận địa phương loại bỏ độ trễ mạng hoàn toàn. Kết hợp với giọng nói đến văn bản (những biến thể Whisper Turbo chạy trên cạnh) và kết luận cạnh trở thành vòng lặp giọng nói chất lượng sản xuất.
+语音智能体对延迟敏感,首词元要求 <500 ms。本地推理完全消除网络延迟,结合语音转文字,例如能在边缘运行的语 Turbo 变体,就形成生产质量的语音循环。
 
-### Những con số mà bạn nên nhớ
+### 应记住的数值(Các con số bạn nên nhớ)
 
-- Apple M4 / A18 ANE: 38 TOPS.
-- Qualcomm Hexagon SD X Elite: 45 TOPS.
-- WebLLM M3 Max: ~ 41 tok/s trên Llama 3.1 8B Q4.
-- AGX Orin: ~ 40 tok/s trên gpt-oss-20b qua vLLM.
-- Khoảng cách băng thông giữa trung tâm dữ liệu: 30-50x.
-- Bảo hiểm di động WebGPU: ~ 70-75% (Firefox Android chậm).
+- Apple M4 / A18 ANE:38 TOPS
+- Qualcomm Hexagon SD X Elite:45 TOPS
+- WebLLM M3 Max:Llama 3.1 8B Q4 约 41 tok/s
+- AGX Orin: Thông qua vLLM 运行 gpt-oss-20b 约 40 tok/s
+- Data center và marginal带宽 khoảng cách 30-50 lần.
+- WebGPU 移动覆盖约 70-75%,Firefox Android 落后──
 
 ```figure
 edge-bandwidth-pipe
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`tính toán các giới hạn hiệu suất giải mã lý thuyết từ toán học giới hạn băng thông qua các mục tiêu cạnh. So sánh với các điểm tham chiếu và điểm nhấn được quan sát nơi băng thông, chứ không phải tính toán, là nút thắt.
+`code/main.py`Theo phương thức giới hạn lãi suất tính toán các mục tiêu về các bên, các phương pháp giải mã về giới hạn dung lượng trên, so sánh với thực nghiệm cơ sở, chỉ ra rằng đó là lãi suất chứ không phải là một khối lượng cấu tạo tính toán.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-edge-target-picker.md`. Với nền tảng (iOS/Android/browser/Jetson), mô hình và thời gian trễ/khu nhớ ngân sách, chọn định dạng định lượng và đường ống chuyển đổi.
+本课产 出 `outputs/skill-edge-target-picker.md` Theo nền tảng ((iOS/Android/browser/Jetson) 模型及延迟和内存预算, chọn định lượng định dạng và chuyển đổi流水线。
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`Đối với một mô hình 7B trong Q4 trên Snapdragon 8 Gen 3 (~ 77 GB / s băng thông), tính toán giới hạn giải mã. So sánh với 6-8 tok / s quan sát thấy  thời gian chạy hiệu quả?
-2. WebGPU trên Android yêu cầu Chrome v121+. Thiết kế một fallback cho trình duyệt cũ hơn  phía máy chủ thông qua cùng một API tương thích OpenAI.
-3. Ứng dụng iOS của bạn cần phát trực tuyến 4K. Phụ hợp mô hình/ định dạng nào cho phép bạn giữ dưới 4 GB bộ nhớ tích cực trên iPhone 16?
-4. Jetson AGX Orin chạy gpt-oss-20b với 40 tok/s. Jetson Nano chỉ phù hợp với 3B. Nếu sản phẩm của bạn nhắm mục tiêu cả hai, làm thế nào để thống nhất các phát minh?
-5. Thảo luận liệu "WebLLM có sẵn sàng sản xuất vào năm 2026 hay không". Hãy đề cập đến sự bao phủ, hiệu suất và khoảng cách của Firefox Android.
+1. 运行 `code/main.py` Snapdragon 8 Gen 3 带宽约77 GB/s,计算 7B Q4 解码上限,与实测 6-8 tok/s比较,运行时效率如何?
+2. Android WebGPU  yêu cầu Chrome v121+。 cho thiết kế trình duyệt cũ trở lại, sử dụng cùng một OpenAI 兼容 API của các thiết bị dịch vụ。
+3.  iOS ứng dụng cần 4K 上下文流式响应── loại mô hình/quản bộ nào có thể làm cho iPhone 16 có bộ nhớ hoạt động dưới 4 GB?
+4. Jetson AGX Orin 运行 gpt-oss-20b 为40 tok/s,Jetson Nano chỉ có thể bỏ 3B──产品同时支持两者,如何统一推理?
+5. 论证WebLLM trong năm 2026 có sản xuất sẵn sàng, trích dẫn tỷ lệ phủ sóng, hiệu suất và Firefox Android 缺口
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| ANE | "Apple neural engine" | On-device NPU in M-series and A-series; unified memory |
-| Hexagon | "Qualcomm NPU" | Snapdragon NPU; QNN SDK for access |
-| WebGPU | "browser GPU" | W3C-standardized browser GPU API; Chrome/Safari 2026 |
-| WebLLM | "browser LLM runtime" | MLC-LLM project; Apache 2.0; OpenAI-compatible JS |
-| Jetson | "NVIDIA edge" | Orin Nano / AGX / Thor / T4000 family |
-| TRT Edge-LLM | "edge TensorRT" | 2026 edge port of TensorRT-LLM; EAGLE-3 + NVFP4 |
-| Unified memory | "shared pool" | CPU and NPU see same RAM; no copy overhead |
-| Bandwidth-bound | "memory limited" | Decode gated by bytes/sec reading weights |
-| Core ML | "Apple conversion" | Apple framework for ANE-native models |
-| QNN | "Qualcomm stack" | Qualcomm Neural Network SDK |
+| ANE | “Apple 神经网络引擎” | M 系列、A 系列端侧 NPU，统一内存 |
+| Hexagon | “Qualcomm NPU” | Snapdragon NPU，通过 QNN SDK 访问 |
+| WebGPU | “浏览器 GPU” | W3C 标准化浏览器 GPU API，2026 年 Chrome/Safari 支持 |
+| WebLLM | “浏览器 LLM 运行时” | MLC-LLM 项目，Apache 2.0，OpenAI 兼容 JS |
+| Jetson | “NVIDIA 边缘平台” | Orin Nano / AGX / Thor / T4000 家族 |
+| TRT Edge-LLM | “边缘 TensorRT” | 2026 年 TensorRT-LLM 边缘移植，EAGLE-3 + NVFP4 |
+| 统一内存（Unified memory） | “共享池” | CPU 与 NPU 看到同一 RAM，没有拷贝开销 |
+| 带宽受限（Bandwidth-bound） | “内存限制” | 解码受权重读取字节/秒限制 |
+| Core ML | “Apple 转换框架” | Apple 的 ANE 原生模型框架 |
+| QNN | “Qualcomm 技术栈” | Qualcomm Neural Network SDK |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [On-Device LLMs State of the Union 2026](https://v-chandra.github.io/on-device-llms/) cảnh quan và các tiêu chuẩn.
-- [NVIDIA Jetson Edge AI](https://developer.nvidia.com/blog/getting-started-with-edge-ai-on-nvidia-jetson-llms-vlms-and-foundation-models-for-robotics/) Orin / AGX / Thor.
-- [NVIDIA TensorRT Edge-LLM](https://developer.nvidia.com/blog/accelerating-llm-and-vlm-inference-for-automotive-and-robotics-with-nvidia-tensorrt-edge-llm/) Thông báo cổng cạnh 2026
-- [WebLLM (arXiv:2412.15803)](https://arxiv.org/html/2412.15803v2) thiết kế và tiêu chuẩn.
-- [Apple Core ML](https://developer.apple.com/documentation/coreml) Chuyển đổi người bản địa.
-- [Qualcomm AI Hub](https://aihub.qualcomm.com/) Các mô hình đã chuyển đổi trước cho Hexagon.
+- [2026 年端侧 LLM 现状](https://v-chandra.github.io/on-device-llms/):格局与基准──
+- [NVIDIA Jetson 边缘 AI](https://developer.nvidia.com/blog/getting-started-with-edge-ai-on-nvidia-jetson-llms-vlms-and-foundation-models-for-robotics/):Orin / AGX / Thor。
+- [NVIDIA TensorRT Edge-LLM 介绍](https://developer.nvidia.com/blog/accelerating-llm-and-vlm-inference-for-automotive-and-robotics-with-nvidia-tensorrt-edge-llm/):2026 年边缘移植公告──
+- [WebLLM 论文（arXiv:2412.15803）](https://arxiv.org/html/2412.15803v2): thiết kế và cơ sở:
+- [Apple Core ML 文档](https://developer.apple.com/documentation/coreml):ANE 原生转换──
+- [Qualcomm AI Hub 模型平台](https://aihub.qualcomm.com/):为 Hexagon 预转换的模型──

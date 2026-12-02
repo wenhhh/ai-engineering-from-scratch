@@ -1,122 +1,122 @@
-# Các nền tảng LLM được quản lý  Bedrock, Vertex AI, Azure OpenAI
+# 托管 LLM 平台(Chủ sở hữu các nền tảng LLM):Bedrock、Vertex AI、Azure OpenAI
 
-> Ba siêu quy mô, ba chiến lược khác nhau. AWS Bedrock là một thị trường mô hình  Claude, Llama, Titan, ổn định, Cohere đằng sau một API. Azure OpenAI là một quan hệ đối tác OpenAI độc quyền cộng với các đơn vị thông qua được cung cấp (PTU) cho công suất chuyên dụng. Vertex AI là Gemini đầu tiên với câu chuyện dài và đa phương tiện tốt nhất. Năm 2026, Phân tích nhân tạo đo Azure OpenAI ở ~ 50 ms trung bình và Bedrock ở ~ 75 ms trên tương đương Llama 3.1 405B  PTU giải thích khoảng cách bởi vì năng lượng chuyên dụng đánh bại chia sẻ theo yêu cầu. Quy tắc quyết định không phải là "các mô hình nào nhanh nhất" mà là "mô hình nào và bề mặt FinOps phù hợp với sản phẩm của tôi". Bài học này dạy bạn chọn với các sự thỏa hiệp được ghi lại, không phải là xung.
+> 三家超大型云服务商 (Hyperscaler) áp dụng ba chiến lược. AWS Bedrock là thị trường mô hình, thông qua cùng một API 提供Claude、Llama、Titan、Stability 和 Cohere.Azure OpenAI 通过OpenAI 独家合作,以及提供专用容量预配吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞吞
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy cost-and-latency comparator)
-**Prerequisites:** Phase 11 (LLM Engineering), Phase 13 (Tools & Protocols)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (标准库，成本与延迟的简化比较器)
+**Prerequisites:** 阶段 11（LLM 工程，LLM Engineering）、阶段 13（工具与协议，Tools & Protocols）
+**Time:** ~60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Hãy nêu tên ba chiến lược nền tảng (trọng trường vs độc quyền vs Gemini-lần đầu tiên) và phù hợp với từng trường hợp sử dụng sản phẩm.
-- Giải thích các đơn vị thông qua được cung cấp (PTU) mua cho bạn trong Azure OpenAI và tại sao Bedrock theo yêu cầu thường đọc chậm hơn ~ 25 ms ở thang 405B.
-- Chụp đồ thị bề mặt thuộc về FinOps cho mỗi nền tảng (Bedrock Application Inference Profiles vs Vertex project-per-team vs Azure scopes + PTU reservations).
-- Viết ra một chính sách "mức tối thiểu hai nhà cung cấp" và giải thích tại sao khóa vào một nhà cung cấp là sai lầm đắt tiền vào năm 2026.
+- Nói ra 3 loại chiến lược nền tảng (模型市场,独家合作, Gemini 优先), và cho mỗi loại chiến lược phù hợp với các sản phẩm sử dụng.
+- 解释 Azure OpenAI's dự đoán dung lượng đơn vị (PTU) mang lại điều gì, và tại sao ở quy mô 405B, theo yêu cầu, sự chậm trễ thực hiện của Bedrock thường chậm khoảng 25 ms.
+- 绘制各平台的FinOps 归因能力图:Bedrock Application Inference Profiles、Vertex 每团队一个项目、Azure 作用域加PTU 预留──
+-  viết ra chiến lược của ít nhất hai nhà cung cấp dịch vụ, giải thích tại sao vào năm 2026, khóa một nhà cung cấp sẽ trả giá cao.
 
-## Vấn đề
+## 问题背景 (vấn đề)
 
-Bạn đã chọn Claude 3.7 Sonnet cho sản phẩm của mình. Bây giờ bạn cần phải phục vụ nó. Bạn có thể gọi API Anthropic trực tiếp, hoặc bạn có thể gọi nó thông qua AWS Bedrock, hoặc bạn có thể đi qua một cổng thông tin. API trực tiếp là đơn giản nhất; Bedrock thêm BAAs, điểm cuối VPC, IAM và CloudWatch thuộc tính. Cổng thông tin thêm failover, hóa đơn thống nhất và giới hạn tỷ lệ trên các nhà cung cấp.
+Bạn đã chọn sản phẩm Claude 3.7 Sonnet, bây giờ cần cung cấp dịch vụ ntrông. Bạn có thể trực tiếp điều chỉnh API Anthropic, cũng có thể thông qua AWS Bedrock hoặc điều chỉnh mạng.
 
-Câu hỏi sâu hơn là danh mục. Nếu bạn cần Claude và Llama và Gemini trong cùng một sản phẩm, bạn không thể mua tất cả chúng từ một nơi trừ khi nơi đó là Bedrock cộng với Vertex cộng với Azure OpenAI cùng một lúc.
+Một vấn đề sâu sắc hơn là danh sách mô hình. Nếu cùng một sản phẩm cần Claude、Llama 和 Gemini, bạn sẽ không thể mua tất cả các mô hình từ cùng một nơi, trừ khi đầu vào này đồng thời tích hợp Bedrock、Vertex và Azure OpenAI. Các nhà dịch vụ đám mây siêu lớn không thể thay thế lẫn nhau: họ đặt cược khác nhau đối với những người sẽ nắm giữ các mô hình.
 
-Bài học này mô tả ba cược, khoảng cách trễ, khoảng cách FinOps và rủi ro khóa.
+Chương trình này có 3 loại cược, cũng như sự khác biệt về sự chậm trễ, sự khác biệt về các nhà cung cấp và các nhà cung cấp.
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Ba chiến lược
+### 三种策略 (Ba chiến lược)
 
-**AWS Bedrock** thị trường. Claude (Anthropic), Llama (Meta), Titan (AWS first-party), Stability (image), Cohere (embeddings), Mistral, cộng với hình ảnh và nhúng các danh mục phụ. Một API, một bề mặt IAM, một xuất CloudWatch. Bedrock đặt cược là khách hàng muốn tùy chọn hơn họ muốn một mô hình duy nhất.
+**AWS Bedrock**Đây là một hệ thống phân phối và phân phối các mô hình, cung cấp Claude, Llama, Meta, Titan, Stability, và các mô hình khác nhau.
 
-**Azure OpenAI** hợp tác độc quyền. Bạn có được GPT-4 / 4o / 5 / o-series, DALL·E, Whisper, và điều chỉnh tinh tế các mô hình OpenAI trong các trung tâm dữ liệu Azure. Không có mô hình không phải OpenAI trong danh mục "Azure OpenAI Service"  những người đi đến Azure AI Foundry (sản phẩm riêng biệt).
+**Azure OpenAI**采用独家合作策略──你可以在Azure 数据中心使用GPT-4 / 4o / 5 / o-series、DALL·E、Whisper,以及OpenAI 模型微调(Fine-tuning)──Azure OpenAI Service目录不包含非OpenAI 模型;这些模型属于独立产品Azure AI Foundry──Azure's judgment is:OpenAI sẽ duy trì vị trí hàng đầu, trong khi khách hàng muốn có được quản lý cấp doanh nghiệp trong mối quan hệ hợp tác cụ thể này──
 
-**Vertex AI** Gemini đầu tiên, tất cả mọi thứ khác thứ hai. Gemini 1.5 / 2.0 / 2.5 Flash và Pro, cộng với Model Garden (các bên thứ ba). Vertex đặt cược là đa phương thức ngữ cảnh dài  1M-token Gemini ngữ cảnh là sự khác biệt.
+**Vertex AI**Để đặt Gemini  ở vị trí đầu tiên, các mô hình khác tiếp theo. Nó cung cấp Gemini 1.5 / 2.0 / 2.5 Flash 和 Pro, cũng như mô hình thứ ba của mô hình danh sách Model Garden.
 
-### Khoảng cách độ trễ ở quy mô
+### 规模化部署的延迟差距 (khác biệt độ trễ ở quy mô)
 
-Phân tích nhân tạo chạy các điểm chuẩn liên tục. Trên các triển khai tương đương Llama 3.1 405B (cùng theo yêu cầu), độ trễ trung bình của token đầu tiên của Azure OpenAI là khoảng 50 ms; Bedrock là khoảng 75 ms. Sự khác biệt không phải là sự thất bại của AWS  nó là sự khác biệt về mô hình năng lực. Azure bán PTU (Provisioned Throughput Units), dự trữ dung lượng GPU cho người thuê nhà của bạn. Đồng bằng của Bedrock (Provisioned Throughput) tồn tại nhưng bắt đầu khoảng $ 21 / giờ mỗi đơn vị, và hầu hết khách hàng vẫn ở trên chia sẻ theo yêu cầu.
+Phân tích nhân tạo tiếp tục tiến hành thử nghiệm chuẩn mực. Trong hiệu quả tương đương Llama 3.1 405B  triển khai,Azure sử dụng PTU đầu từ 延迟(Time to First Token,TTFT) số lượng trung bình khoảng 50 ms,Bedrock trong mô hình chia sẻ theo yêu cầu khoảng 75 ms.
 
-Khả năng chia sẻ theo yêu cầu cạnh tranh với lưu lượng truy cập của mọi khách hàng khác. Khả năng chuyên dụng không. Nếu SLA sản phẩm của bạn là TTFT < 100 ms tại P99, bạn hoặc mua PTU trên Azure, mua Bedrock Provisioned Throughput, hoặc chấp nhận sự khác biệt mặc định.
+共享按需容量会与其他所有客户的流量竞争,专用容量不会. Nếu thỏa thuận cấp độ dịch vụ sản phẩm (SLA) yêu cầu TTFT của P99 < 100 ms, bạn phải mua Azure PTU hoặc Bedrock Provided Throughput, hoặc chấp nhận biến động dưới dung lượng cố định.
 
-### Kinh tế thông qua cung cấp
+### 预配吞吐量的经济性 (Tương ứng kinh tế thông qua thông qua)
 
-Azure PTU: một khối dự trữ của tính toán suy luận. Tương đương đến ~ 70% tiết kiệm so với nhu cầu cho tải trọng công việc dự đoán được. Chi phí cố định mỗi giờ bất kể lưu lượng truy cập  bạn trả tiền cho việc đặt chỗ ngay cả khi không hoạt động. Break-even thường là khoảng 40-60% sử dụng bền vững.
+Azure PTU là một bộ tính toán dự phòng. Đối với tải trọng công việc dự đoán, có thể tiết kiệm được khoảng 70% so với mô hình nhu cầu áp suất.
 
-Tấm thông qua được cung cấp bằng giường: $21-$50/giờ tùy thuộc vào mô hình và khu vực. Phân tích tương tự  Break-even là khoảng một nửa mức sử dụng đỉnh.
+Giá của Bedrock Provided Throughput là mỗi giờ $21-$50, phụ thuộc vào mô hình và khu vực.
 
-Công suất cung cấp Vertex được bán cho mỗi SKU Gemini; giá thay đổi theo mô hình và khu vực và ít được quảng cáo công khai hơn.
+Vertex  theo Gemini SKU  bán tải dự định, giá theo mô hình và thay đổi khu vực, công khai tiết lộ ít hơn.
 
-### bề mặt FinOps  phân biệt thực tế
+### FinOps 能力: thực sự khác biệt ở đâu
 
-**Bedrock Application Inference Profiles**là tính năng sạch nhất trên thị trường.`team`- `product`- `feature`; chuyển tất cả các cuộc gọi mô hình thông qua nó; CloudWatch phá vỡ chi phí cho mỗi hồ sơ mà không cần xử lý sau.
+**Bedrock Application Inference Profiles**提供模型市场中最直接归因方式――为一个配置档案添加 `team``product``feature`标签, để tất cả các mô hình được điều chỉnh đều đi qua hồ sơ; CloudWatch có thể phân chia chi phí theo hồ sơ, không cần xử lý sau đó.
 
-**Vertex**bạn mô hình hóa mỗi nhóm như một dự án GCP, đặt nhãn trên mọi tài nguyên, và sử dụng BigQuery Billing Export + DataStudio cho các rollup.
+**Vertex**Cách phân bổ là mỗi nhóm một dự án, và cho tất cả các tài nguyên thêm thẻ. Bạn sẽ xây dựng nhóm để GCP  dự án, cho mỗi tài nguyên đánh dấu, sử dụng lại BigQuery Billing Export + DataStudio 汇总.
 
-**Azure**dựa trên phạm vi đăng ký / nhóm tài nguyên cộng với thẻ, với đặt phòng PTU như một đối tượng chi phí hạng nhất. Tags được thừa kế từ các nhóm tài nguyên, chứ không phải yêu cầu, vì vậy thuộc tính theo yêu cầu đòi hỏi các métrics tùy chỉnh của Application Insights hoặc một cổng để dán tiêu đề.
+**Azure**Tùy thuộc vào đăng ký hoặc nhóm tài nguyên đóng vai trò được đặt nhãn, và sẽ đặt PTU  dự trữ như một đối tượng chi phí thứ nhất.
 
-Mô hình: Bedrock là bản địa sạch nhất, Vertex linh hoạt nhất thông qua BigQuery, Azure là không minh bạch nhất trừ khi bạn chơi nhạc cụ.
+总体模式是:Bedrock 原生能力最直接,Vertex 借助BigQuery 最灵活;Azure Nếu không có điểm chôn,成本最不透明──
 
-### Khóa lại là rủi ro năm 2026
+### 供应商锁定是 2026 年的风险(Lock-in là rủi ro năm 2026)
 
-Lập kế hoạch đơn siêu quy mô là tốt khi một mô hình thống trị. Năm 2026 biên giới di chuyển hàng tháng  Claude 3.7 một quý, Gemini 2.5 tiếp theo, GPT-5 quý sau đó.
+Khi một mô hình chiếm ưu thế, cam kết chỉ sử dụng một nhà dịch vụ đám mây không có gì khó khăn. Năm 2026, mô hình tiền tuyến hàng tháng đang thay đổi: quý này là Claude 3.7, quý tiếp theo là Gemini 2.5, quý tiếp theo là GPT-5.
 
-Các nhóm làm việc theo mô hình áp dụng: tối thiểu hai nhà cung cấp cho bất kỳ cuộc gọi LLM quan trọng sản phẩm nào. Bedrock cộng với Azure OpenAI là cặp chung  Claude từ một, GPT từ một, sự cố giữa hai, cùng cổng thông tin. Việc tăng chi phí là không đáng kể vì các tuyến đường cổng tối ưu; tăng khả năng sẵn có trong thời gian bị gián đoạn (như sự cố Azure OpenAI tháng 1 năm 2025, sự cố AWS us-east-1) là quyết định.
+Mô hình sử dụng của nhóm thực tế là: sản phẩm quan trọng LLM 调用 ít nhất hai nhà cung cấp dịch vụ.
 
-### Data residency, BAA và các ngành công nghiệp được quy định
+### Số liệu cư trú, BAA và ngành quản lý dữ liệu (data residency, BAA, và ngành công nghiệp được quy định)
 
-Bedrock: BAA ở hầu hết các khu vực; điểm cuối VPC; vỉa hè.
-Azure OpenAI: HIPAA, SOC 2, ISO 27001; cư trú dữ liệu EU; mặc định do doanh nghiệp quy định.
-Vertex: HIPAA, GDPR, cư trú dữ liệu theo khu vực; Google Cloud's compliance stack.
+Bedrock: hầu hết các khu vực cung cấp BAA、VPC 端点和防护机制 (các cơ chế bảo vệ), là lựa chọn được chọn thường xuyên trong ngành công nghệ tài chính.
+Azure OpenAI: cung cấp HIPAA, SOC 2, ISO 27001 và EU dữ liệu lưu trú, là lựa chọn mặc định của các doanh nghiệp được quản lý.
+Vertex: cung cấp HIPAA, GDPR, lưu trữ dữ liệu theo khu vực, cũng như hệ thống quy định của Google Cloud.
 
-Tất cả ba đều đáp ứng các hộp kiểm cơ bản. Sự khác biệt là các chính sách lưu trữ dữ liệu, cách xử lý nhật ký, và liệu giám sát lạm dụng có đọc lưu lượng truy cập của bạn (đưa chọn mặc định trên hầu hết; chọn bỏ sẵn cho doanh nghiệp).
+三者都满足基本合规清单. 区别在于数据保留策略,日志处理方式,以及滥用监控 (监控滥用监控)
 
-### Những con số mà bạn nên nhớ
+### 应记住的数值(Các con số bạn nên nhớ)
 
-- TTFT trung bình của Azure OpenAI trên tương đương Llama 3.1 405B: ~ 50 ms (với PTU).
-- TTFT trung bình trên nhu cầu: ~ 75 ms.
-- Tấm thông qua được cung cấp bằng giường: $21-$50/h/ đơn vị.
-- Azure PTU Break-Even: ~ 40-60% sử dụng bền vững.
-- Tiết kiệm PTU so với nhu cầu khi sử dụng cao: lên đến 70%.
+- Azure OpenAI trong tương đương với Llama 3.1 405B, TTFT trung bình là khoảng 50 ms (tận dụng PTU)
+- TTFT trung bình của Bedrock 按需模式 là khoảng 75 ms.
+- Tấm thông qua được cung cấp trên giường: mỗi đơn vị $21-$50/小时.
+- Azure PTU  điểm cân bằng: tỷ lệ sử dụng liên tục khoảng 40-60%。
+- Tỷ lệ sử dụng cao trong PTU so với mô hình nhu cầu theo trọng lượng tiết kiệm 70%:
 
 ```figure
 i4-platform-lanes
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`So sánh ba nền tảng trên một khối lượng công việc tổng hợp  nó mô hình về kinh tế theo yêu cầu so với PTU, sự khác biệt TTFT và độ trung thành quy định chi phí.
+`code/main.py`Trong tổng hợp tải trọng làm việc so sánh ba nền tảng, xây dựng theo nhu cầu và kinh tế của PTU, TTFT 波动 và tỷ lệ chi phí chính xác.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-managed-platform-picker.md`. Với một hồ sơ tải trọng công việc (mô hình cần thiết, TTFT SLA, khối lượng hàng ngày, yêu cầu tuân thủ), nó khuyên nên một nền tảng chính, một sự suy giảm và một kế hoạch dụng cụ FinOps.
+本课产 出 `outputs/skill-managed-platform-picker.md` nhập vào các mô hình tải trọng, bao gồm các mô hình cần thiết  TTFT SLA  Quá trình sử dụng hàng ngày và yêu cầu quy định, nó sẽ đề xuất nền tảng chính  nền tảng dự trữ, cũng như các chương trình 埋点  FinOps 
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`- Azure PTU vượt qua theo yêu cầu cho một mô hình lớp 70B ở mức sử dụng bền vững nào?
-2. Sản phẩm của bạn cần Claude 3.7 Sonnet và GPT-4o. Thiết kế một triển khai hai nhà cung cấp  đi đến hypercaler nào, cửa cổng nào ở phía trước, chính sách lỗi là gì?
-3. Một khách hàng chăm sóc sức khỏe được quy định yêu cầu BAA, cư trú dữ liệu Đông Mỹ và sub-100ms P99 TTFT. Chọn một nền tảng và biện minh với ba tính năng cụ thể.
-4. Nếu không có hồ sơ thông tin, làm thế nào bạn sẽ tìm ra kẻ phạm tội?
-5. Đọc các trang giá của Azure OpenAI và Bedrock. Đối với khối lượng công việc Claude 100M-token / tháng, rẻ hơn  trực tiếp API Anthropic, Bedrock theo yêu cầu, hoặc Bedrock Provisioned Throughput?
+1. 运行 `code/main.py`Đối với mô hình cấp 70B, tỷ lệ sử dụng liên tục đạt được bao nhiêu khi Azure PTU rẻ hơn so với mô hình theo nhu cầu?
+2. 产品需要Claude 3.7 Sonnet 和 GPT-4o。设计双服务商部署:各模型部署到哪个云服务商,前端使用什么网关,故障转移策略是什么?
+3. Một khách hàng y tế được quản lý yêu cầu BAA, Mỹ-Thương số liệu ở lại, cũng như dưới 100ms P99 TTFT.
+4. Bạn thấy trong tháng này Bedrock 账单 tăng lên 4 lần, trong khi lưu lượng không thay đổi. Không sử dụng Profile Inference Application 时, làm thế nào để tìm ra lý do? sử dụng hồ sơ cấu hình cần nhiều thời gian?
+5. 阅读Anthropic API 和 Bedrock 定价页面──对于每月100M 词元的Claude 工作负载,直接Anthropic API、Bedrock 按需模式和Bedrock Provided Throughput 哪个更便宜?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Bedrock | "AWS LLM service" | Model marketplace across Claude, Llama, Titan, Mistral, Cohere |
-| Azure OpenAI | "Azure's ChatGPT" | Exclusive OpenAI models in Azure datacenters with enterprise controls |
-| Vertex AI | "Google's LLM" | Gemini-first platform with Model Garden for third-party models |
-| PTU | "dedicated capacity" | Provisioned Throughput Unit — reserved inference GPUs, priced per hour |
-| Application Inference Profile | "Bedrock tagging" | Per-product cost/usage profile with tags, CloudWatch-native |
-| Model Garden | "Vertex catalog" | Vertex AI's third-party model section, separate from Gemini |
-| Two-provider minimum | "LLM redundancy" | Policy of running every critical LLM path across ≥2 hyperscalers |
-| BAA | "HIPAA paperwork" | Business Associate Agreement; required for PHI; provided by all three |
-| Abuse monitoring | "the log watcher" | Provider-side safety scan on prompts/outputs; opt-out in enterprise |
+| Bedrock | “AWS 的 LLM 服务” | 覆盖 Claude、Llama、Titan、Mistral、Cohere 的模型市场 |
+| Azure OpenAI | “Azure 的 ChatGPT” | 在 Azure 数据中心提供专属 OpenAI 模型，附带企业级管控 |
+| Vertex AI | “Google 的 LLM” | 以 Gemini 为先，并通过 Model Garden 提供第三方模型的平台 |
+| 预配吞吐量单位（PTU） | “专用容量” | Provisioned Throughput Unit，预留推理 GPU，按小时计费 |
+| Application Inference Profile | “Bedrock 打标签” | 按产品记录成本和用量的带标签配置档案，由 CloudWatch 原生支持 |
+| Model Garden | “Vertex 模型目录” | Vertex AI 的第三方模型区域，与 Gemini 分开 |
+| 至少两家服务商（Two-provider minimum） | “LLM 冗余” | 每条关键 LLM 路径跨 ≥2 家超大规模云服务商运行的策略 |
+| 业务伙伴协议（BAA） | “HIPAA 文书” | Business Associate Agreement，处理受保护健康信息（PHI）所必需，三家均提供 |
+| 滥用监控（Abuse monitoring） | “日志监视器” | 服务商对提示词和输出执行安全扫描，企业客户可以退出 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [AWS Bedrock Pricing](https://aws.amazon.com/bedrock/pricing/) thẻ giá trị chính đáng và giá cả thông qua được cung cấp.
-- [Azure OpenAI Service Pricing](https://azure.microsoft.com/en-us/pricing/details/azure-openai/) Kinh tế và thẻ lãi suất của PTU.
-- [Vertex AI Generative AI Pricing](https://cloud.google.com/vertex-ai/generative-ai/pricing) Đứa đôi và Model Garden phụ phí.
-- [Artificial Analysis LLM Leaderboard](https://artificialanalysis.ai/) Các điểm chuẩn thời gian trễ và thông qua liên tục trên các nhà cung cấp.
-- [The AI Journal — AWS Bedrock vs Azure OpenAI CTO Guide 2026](https://theaijournal.co/2026/03/aws-bedrock-vs-azure-openai/) Quản lý quyết định của doanh nghiệp.
-- [Finout — Bedrock vs Vertex vs Azure FinOps](https://www.finout.io/blog/bedrock-vs.-vertex-vs.-azure-cognitive-a-finops-comparison-for-ai-spend) cơ học phân bổ bên cạnh nhau.
+- [AWS Bedrock 定价](https://aws.amazon.com/bedrock/pricing/): quyền lực tỷ lệ表及 Tiêu chuẩn thông qua 定价──
+- [Azure OpenAI Service 定价](https://azure.microsoft.com/en-us/pricing/details/azure-openai/):PTU 经济性及费率表
+- [Vertex AI 生成式 AI 定价](https://cloud.google.com/vertex-ai/generative-ai/pricing):Gemini 档位及 Model Garden 附加费用──
+- [Artificial Analysis LLM 排行榜](https://artificialanalysis.ai/):跨服务商持续开展延迟与吞吐量基准测试──
+- [The AI Journal：AWS Bedrock 与 Azure OpenAI 的 2026 年 CTO 指南](https://theaijournal.co/2026/03/aws-bedrock-vs-azure-openai/): Quản lý quyết định doanh nghiệp
+- [Finout：Bedrock、Vertex 与 Azure 的 FinOps 对比](https://www.finout.io/blog/bedrock-vs.-vertex-vs.-azure-cognitive-a-finops-comparison-for-ai-spend):并排比较成本归因机制──

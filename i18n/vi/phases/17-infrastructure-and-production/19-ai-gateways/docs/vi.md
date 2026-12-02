@@ -1,140 +1,140 @@
-# AI Gateways  LiteLLM, Portkey, Kong AI Gateway, Bifrost
+# AI 网关(AI Gateways):LiteLLM、Portkey、Kong AI Gateway、Bifrost
 
-> Một cửa ngõ nằm giữa các ứng dụng của bạn và các nhà cung cấp mô hình. Các tính năng cốt lõi là định tuyến nhà cung cấp, trở lại, thử lại, giới hạn tốc độ, tham chiếu bí mật, khả năng quan sát, đường dây bảo vệ. Thị trường chia rẽ vào năm 2026: **LiteLLM**là MIT OSS với hơn 100 nhà cung cấp, tương thích với OpenAI, nhưng phá vỡ khoảng ~ 2000 RPS (8 GB bộ nhớ, thất bại hàng loạt trong các tiêu chuẩn được xuất bản); tốt nhất cho Python, <500 RPS, phát triển / tạo mẫu. **Portkey**được đặt trên máy điều khiển (các màn hình bảo vệ, biên soạn PII, phát hiện jailbreak, đường viếng kiểm tra), đã Apache 2.0 mã nguồn mở vào tháng 3 năm 2026, 20-40 ms latency overhead,$49/mo production tier. **Kong AI Gateway** built on Kong Gateway — Kong's own benchmark on same 12 CPUs: 228% faster than Portkey, 859% faster than LiteLLM; $Giá 100/mô hình/tháng (tối đa 5 trên cấp Plus); phù hợp với doanh nghiệp nếu bạn đã sử dụng Kong. **Bifrost**(Maxim AI)  tự động thử lại với cấu hình backoff, trở lại Anthropic trên OpenAI 429. **Cloudflare / Vercel AI Gateways** quản lý, không hoạt động, thử lại cơ bản. Data Residency thúc đẩy quyết định tự chủ; Portkey và Kong ngồi giữa với OSS + tùy chọn quản lý.
+> 网关 nằm giữa ứng dụng và nhà cung cấp mô hình, chức năng cốt lõi bao gồm nhà cung cấp đường bộ, trở lại, thử lại, hạn chế dòng, trích dẫn khóa, khả quan và bảo vệ.**LiteLLM**Được sử dụng phần mềm nguồn mở được cấp phép MIT, hỗ trợ hơn 100 nhà cung cấp, khả năng mởAI, nhưng trong khoảng 2000 RPS  xảy ra sự cố, công khai cơ sở trong bộ nhớ chiếm 8 GB, và xảy ra sự cố cấp liên kết; phù hợp nhất với Python ≠ dưới 500 RPS ∞ phát triển và trường hợp nguyên mẫu ∞**Portkey**定位为控制平面,提供防护、PII 脱敏、越狱检查和审计轨迹;2026 年 3 月根据 Apache 2.0 开源,延迟开销为 2040ms,生产档位为每月 $49。**Kong AI Gateway** 基于 Kong Gateway，Kong 自身在相同 12 个 CPU 上的基准表明，它比 Portkey 快 228%，比 LiteLLM 快 859%；价格为每模型每月 $100,Plus 档位最多支持 5 mô hình; đã sử dụng doanh nghiệp của Kong thích hợp cho việc sử dụng.**Bifrost**(Maxim AI) hỗ trợ tự động tái thử, OpenAI  quay lại 429 时可以回归人类――**Cloudflare / Vercel AI Gateway**Các sản phẩm quản lý, không cần vận chuyển, cung cấp các thử nghiệm cơ bản.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy gateway-routing simulator)
-**Prerequisites:** Phase 17 · 01 (Managed LLM Platforms), Phase 17 · 16 (Model Routing)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，简化的网关路由模拟器）
+**Prerequisites:** 阶段 17 · 01（托管 LLM 平台），阶段 17 · 16（模型路由）
+**Time:** ~60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Đăng danh sáu tính năng cổng cổng cổng cổng cốt lõi (các định tuyến, quay lại, thử lại, giới hạn tốc độ, bí mật, khả năng quan sát, hàng rào).
-- Bản đồ bốn cửa ngõ 2026 (LiteLLM, Portkey, Kong AI, Bifrost) để mở rộng các trần và trường hợp sử dụng.
-- Hãy trích dẫn chỉ số chuẩn Kong (228% so với Portkey, 859% so với LiteLLM) và giải thích tại sao nó quan trọng đối với > 500 RPS.
-- Chọn tự lưu trữ vs quản lý với số liệu cư trú và ngân sách hoạt động.
+- 列出七个网关核心功能:路由、回退、重试、限流、密钥、可观测性和防护──
+- Tới năm 2026 sẽ có 4 loại mạng lưới: LiteLLM, Portkey, Kong AI, Bifrost, và các trường hợp sử dụng và quy mô của nó.
+- 引用 Kong 基准:相比 Portkey 快 228%,相比 LiteLLM 快 859%,并解释 tại sao điều này quan trọng đối với các trường hợp trên 500 RPS.
+- 根据数据驻留要求和运维预算, lựa chọn giữa tự quản lý và quản lý được thực hiện.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Sản phẩm của bạn gọi là OpenAI, Anthropic và một Llama tự lưu trữ. Mỗi nhà cung cấp có SDK, mô hình lỗi, giới hạn tỷ lệ và chương trình auth khác nhau. Bạn muốn lỗi (nếu OpenAI 429, thử Anthropic), một cửa hàng tín chỉ duy nhất, khả năng quan sát thống nhất và giới hạn tỷ lệ cho mỗi thuê nhà.
+Các sản phẩm của bạn sử dụng OpenAI、Anthropic 和自托管 Llama── các nhà cung cấp SDK、错误模型、限流及认证机制 khác nhau── Bạn muốn thực hiện chuyển đổi cố định, ví dụ OpenAI 返回 429 时尝试 Anthropic, đồng thời sử dụng thống nhất lưu trữ dữ liệu、 thống nhất có thể quan sát được và theo dòng thuê.
 
-Việc tái tạo điều này tại lớp ứng dụng kết hợp mọi dịch vụ với mỗi nhà cung cấp. Một lớp cổng kết hợp nó thành một quy trình với một API (thường tương thích với OpenAI) mà truyền tải đến các nhà cung cấp.
+Trong ứng dụng cấp lặp lại thực hiện những khả năng này, sẽ cho phép mỗi dịch vụ được kết hợp với mỗi nhà cung cấp.
 
-## Khái niệm
+## 概念(The Concept)
 
-### 6 tính năng cốt lõi
+### 七项核心功能 (Trong phần 7 tính năng cơ bản)
 
-1. **Provider routing** OpenAI, Anthropic, Gemini, tự lưu trữ, vv. đằng sau một API.
-2. **Fallback** trên 429, 5xx, hoặc thất bại chất lượng, thử lại ở nơi khác.
-3. **Retries** Vị trục trặc, cố gắng hạn chế.
-4. **Rate limits** mỗi người thuê, mỗi người dùng, mỗi người mẫu.
-5. **Secret references** rút thông tin tín dụng từ kho trong thời gian chạy (không bao giờ trong ứng dụng).
-6. **Observability** Các thuộc tính OTel + GenAI (Phase 17 · 13) + tính phí.
-7. **Guardrails** Phóng thông tin thông tin thông tin, phát hiện jailbreak, bộ lọc các chủ đề được phép.
+1. **提供商路由（provider routing）**: sẽ OpenAI、Anthropic、Gemini、自托管模型等等等将 OpenAI、Anthropic、Gemini、自托管模型等等等等将将将一个API 后面──
+2. **回退（fallback）**Khi gặp 429 ̊5xx hoặc质量失败, đổi một mục tiêu
+3. **重试（retries）**: chỉ số từ chối,并限制尝试次数──
+4. **限流（rate limits）**: theo thuê nhà, chìa khóa và mô hình giới hạn lưu lượng.
+5. **密钥引用（secret references）**: vận hành khi lấy bằng chứng từ thư ký bảo hiểm, không được đặt trong ứng dụng.
+6. **可观测性（observability）**:OTel + GenAI 属性(阶段 17 · 13) + 成本归因──
+7. **防护（guardrails）**:PII 脱敏、越狱检测、允许主题过──
 
-### LiteLLM  MIT OSS, Python
+### LiteLLM:MIT 开源, sử dụng Python(LiteLLM  MIT OSS, Python)
 
-- 100+ nhà cung cấp, tương thích với OpenAI, cấu hình router, sự suy giảm, khả năng quan sát cơ bản.
-- Hạn nứt khoảng 2000 RPS trong chuẩn mực của Kong; 8 GB bộ nhớ, thất bại hàng loạt dưới tải liên tục.
-- Ứng dụng Python, < 500 RPS, dev/staging gateway, định tuyến thử nghiệm.
-- Chi phí: $ 0 cho OSS; lớp miễn phí đám mây tồn tại.
+- 支持100多供应商,兼容 OpenAI,提供路由器配置、回归和基本可观测性──
+- Trong Kong 基准中, khoảng 2000 RPS 时出现故障;内存占用8 GB, liên tục tải lên xảy ra cấp联故障──
+- Ứng dụng Python                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         
+- 费用: 开源版 $0;云端有免费档位──
 
-### Portkey  định vị máy bay điều khiển
+### Portkey:控制平面定位(Portkey  định vị máy bay điều khiển)
 
-- Apache 2.0 OSS tính từ tháng 3 năm 2026. Guardrails, PII redaction, jailbreak detection, audit trails.
-- 20-40 ms mỗi yêu cầu thời gian trễ.
-- $49/mo cho cấp sản xuất với lưu giữ + SLA.
-- Khả năng phù hợp nhất: các ngành công nghiệp được quy định cần bao phủ + khả năng quan sát được kết hợp.
+- Từ tháng 3 năm 2026 bắt đầu theo Apache 2.0 开源, cung cấp bảo vệ, PII 脱敏、越狱检测和审计轨迹。
+- Mỗi yêu cầu chậm bán là 2040ms.
+- Với lưu trữ dữ liệu và SLA, mức sản xuất là 49 đô la mỗi tháng.
+- Ưu tiên hợp nhất với ngành công nghiệp giám sát và bảo vệ.
 
-### Kong AI Gateway  chơi quy mô
+### Kong AI Gateway:面向规模化(Kong AI Gateway  chơi quy mô)
 
-- Được xây dựng trên Kong Gateway (thế phẩm Gateway API trưởng thành, lua+OpenResty).
-- Chỉ số chuẩn của Kong trên tương đương 12 CPU: 228% nhanh hơn Portkey, 859% nhanh hơn LiteLLM.
-- Giá: 100 đô la/mô hình/tháng, tối đa 5 trên Plus tier.
-- Tích hợp tốt nhất: đã có Kong; > 1000 RPS; sẵn sàng cấp phép.
+- Dựa trên Kong Gateway, sau đây là API 网关产品 trưởng thành, sử dụng lua + OpenResty。
+- Kong tự trong tương đương hiệu quả 12 CPU trên cơ sở cho thấy, nó so với Portkey 快 228%, so với LiteLLM 快 859%
+- Giá: 100 đô la mỗi tháng, cộng với 5 mô hình.
+- Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu tiên: Ưu: Ưu tiên: Ưu: Ưu tiên: Ưu độ: Ưu tiên:
 
-### Bifrost (Maximum AI)
+### Bifrost ((Max AI)
 
-- Lần thử lại tự động với backoff có thể cấu hình.
-- Fallback to Anthropic on OpenAI 429 là một công thức truyền thống.
-- Người mới đến, thương mại.
+- 支持自动重试和可配置退避──
+- OpenAI  quay lại 429 时回归到人类, là một quy trình cấu hình điển hình.
+- 较新商业产品──
 
-### Cloudflare AI Gateway / Vercel AI Gateway
+### 托管边缘网关(Cloudflare AI Gateway / Vercel AI Gateway)
 
-- Được quản lý, không hoạt động, thử lại và có thể quan sát được.
-- Tích hợp tốt nhất: Các ứng dụng JavaScript phục vụ Edge trên Cloudflare / Vercel.
-- Giới hạn so với Kong/Portkey trên đường dây và giới hạn tốc độ.
+- 托管, không cần vận chuyển, cung cấp cơ bản thử nghiệm và có thể quan sát được.
+- Ứng dụng JavaScript  ứng dụng Ứng dụng JavaScript Ứng dụng JavaScript Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng
+- 防护与流量有限能力 Kong/Portkey có giới hạn
 
-### Tự lưu trữ vs quản lý
+### 自托管与托管(Tự lưu trữ vs quản lý)
 
-Data residency là chức năng buộc. Chăm sóc sức khỏe và tài chính tự chủ mặc định (LiteLLM hoặc Portkey OSS hoặc Kong).
+Các sản phẩm tiêu dùng thường được chọn tùy chọn tùy chọn tùy chọn, như LiteLLM, Portkey, Open Source Edition hoặc Kong.
 
-### Ngân sách thời gian trễ
+### 延迟预算
 
-- LiteLLM: 5-15 ms tiêu thụ chung điển hình.
-- Portkey: 20-40 ms trên cao.
-- - 3-8 ms trên cao.
-- Cloudflare/Vercel: 1-3 ms overhead (lợi thế cạnh).
+- LiteLLM: điển hình mở bán 515ms.
+- Khóa cổng: 2040ms
+- Kong: Kế hoạch bán hàng 38ms.
+- Cloudflare/Vercel:  3ms, được lợi ích cho biên giới triển khai.
 
-Thời gian trễ Gateway trực tiếp thêm vào TTFT. Đối với TTFT P99 < 100 ms SLA, Kong hoặc Cloudflare. Đối với P99 < 500 ms, bất kỳ.
+网关延迟直接叠加到首词元延迟(TTFT)。若 SLA 要求 TTFT P99 <100ms,选择 Kong 或 Cloudflare;若 P99 <500ms,则任一种都可以──
 
-### Thuật ngữ giới hạn tỷ lệ
+### 限流语义很重要(Tỷ lệ giới hạn ngữ nghĩa vấn đề)
 
-Simple token-bucket hoạt động ở quy mô vừa phải. Multi-tenant đòi hỏi cửa sổ trượt + allowance bùng nổ + tiering cho mỗi người thuê. LiteLLM vận chuyển token-bucket; Kong vận chuyển cửa sổ trượt; Portkey vận chuyển cấp.
+简单令牌桶(token-bucket) phù hợp với kích thước trung bình. 多租户需要滑动窗口.
 
-### Gateway + khả năng quan sát + định tuyến kết hợp
+### 网关、可观测性与路由可以组合(Gateway + observability + routing compose)
 
-Giai đoạn 17 · 13 (sự quan sát) + 16 (sự định tuyến mô hình) + 19 (cổng) là cùng một lớp trong sản xuất. Chọn một công cụ bao gồm cả ba hoặc dây chúng cẩn thận: hầu hết các triển khai 2026 kết hợp Helicone (sự quan sát) hoặc Portkey (các cửa sổ) với Kong (scale) cho vai trò chia rẽ.
+阶段 17 · 13(可观测性) 、16(模型路由) 和 19(网关) trong môi trường sản xuất thuộc về cùng một tầng.
 
-### Những con số mà bạn nên nhớ
+### 应记住的数字(Các con số bạn nên nhớ)
 
-- LiteLLM: phá vỡ ở khoảng 2000 RPS, bộ nhớ 8 GB.
-- Portkey: 20-40 ms overhead; Apache 2.0 từ tháng 3 năm 2026.
-- Kong: 228% nhanh hơn Portkey, 859% nhanh hơn LiteLLM.
-- Giá Kong: 100 đô la/mô hình/tháng, tối đa 5 đô la trên Plus tier.
-- Cloudflare/Vercel: 1-3 ms trên đầu ở cạnh.
+- LiteLLM: Khoảng 2000 RPS 时出现故障,内存占占用8 GB.
+- Portkey:开销 2040ms; từ năm 2026 年 3 月起使用Apache 2.0。
+- Kong:比 Portkey 快 228%,比 LiteLLM 快 859%
+- Kong 定价: mỗi mô hình mỗi tháng $100,Plus 档位最多 5 个.
+- Cloudflare/Vercel: 边缘开销 13ms
 
 ```figure
 mx-gateway-fallback
 ```
 
-## Sử dụng nó
+## 动手使用(Tận dụng nó)
 
-`code/main.py`mô phỏng định tuyến đường cổng với sự lùi ngược trên 3 nhà cung cấp dưới sự tiêm 429/5xx. báo cáo độ trễ, tỷ lệ thử lại và tỷ lệ hit sự lùi ngược.
+`code/main.py`Trong khi nhập 429/5xx  lỗi, mô phỏng qua 3 nhà cung cấp các đường kết nối và quay lại, báo cáo chậm trễ, tỷ lệ thử lại và tỷ lệ quay lại.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-gateway-picker.md`Với quy mô, tư thế hoạt động, tuân thủ, ngân sách thời gian trễ, chọn một cửa ngõ.
+本课产 出 `outputs/skill-gateway-picker.md` Nó dựa trên quy mô, vận hành, yêu cầu và dự kiến ngân sách
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`. Định cấu hình fallback từ OpenAI→Anthropic→ tự lưu trữ.
-2. SLA của bạn là TTFT P99 < 200 ms trên đường cơ sở 300 ms.
-3. Một khách hàng chăm sóc sức khỏe cần tự lưu trữ + biên soạn PII + kiểm toán.
-4. So sánh LiteLLM vs Kong: ở mức tối đa RPS nào một đội nên di chuyển?
-5. Thiết kế một chính sách giới hạn lãi suất cho một SaaS đa thuê: cấp độ miễn phí, cấp độ thử nghiệm, cấp độ trả tiền.
+1. 运行 `code/main.py`, configure OpenAI→Anthropic→自托管的回退链──提供商错误率为5%
+2. SLA của bạn  yêu cầu TTFT P99 <320ms, trong khi mô hình tự nó ở P99 dưới thực tế chậm trễ đã đạt đến 300ms.
+3. 医疗客户要求自托管、PII 脱敏和审计──选择 Portkey 开源版或 Kong──
+4. So sánh LiteLLM với Kong: Đội ngũ nên đạt được RPS lên hạn thời gian di chuyển?
+5. Đối với nhiều thuê nhà SaaS  thiết kế chiến lược giới hạn, bao gồm freefile, thử nghiệmfile và thanh toánfile.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Gateway | "API broker" | Process sitting between apps and providers |
-| LiteLLM | "the MIT one" | Python OSS, 100+ providers, breaks at 2K RPS |
-| Portkey | "guardrails gateway" | Control plane + observability, Apache 2.0 |
-| Kong AI Gateway | "the scale one" | Built on Kong Gateway, benchmark leader |
-| Bifrost | "Maxim's gateway" | Retries + Anthropic fallback recipe |
-| Cloudflare AI Gateway | "edge managed" | Edge-deployed managed gateway, zero-ops |
-| PII redaction | "data scrub" | Regex + NER mask before sending to model |
-| Jailbreak detection | "prompt injection guard" | Classifier on user input |
-| Audit trail | "regulated log" | Immutable record of every LLM call |
-| Token-bucket | "simple rate limit" | Refill-based rate limiter |
-| Sliding-window | "precise rate limit" | Time-windowed rate limiter; better fairness |
+| 网关（Gateway） | “API 代理” | 位于应用和提供商之间的进程 |
+| LiteLLM | “MIT 许可的那个” | Python 开源产品，支持 100 多家提供商，2K RPS 时出现故障 |
+| Portkey | “防护网关” | 控制平面与可观测性，Apache 2.0 |
+| Kong AI Gateway | “适合大规模的那个” | 基于 Kong Gateway，在基准中领先 |
+| Bifrost | “Maxim 的网关” | 重试及 Anthropic 回退方案 |
+| Cloudflare AI Gateway | “边缘托管” | 部署在边缘的托管网关，无需运维 |
+| PII 脱敏（PII redaction） | “数据清洗” | 发给模型前，用正则表达式与命名实体识别（NER）遮蔽信息 |
+| 越狱检测（Jailbreak detection） | “提示词注入防护” | 对用户输入运行分类器 |
+| 审计轨迹（Audit trail） | “合规日志” | 每次 LLM 调用的不可变记录 |
+| 令牌桶（Token-bucket） | “简单限流” | 通过补充令牌控制速率 |
+| 滑动窗口（Sliding-window） | “精确限流” | 基于时间窗口的限流器，公平性更好 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Kong AI Gateway Benchmark](https://konghq.com/blog/engineering/ai-gateway-benchmark-kong-ai-gateway-portkey-litellm)
-- [TrueFoundry — AI Gateways 2026 Comparison](https://www.truefoundry.com/blog/a-definitive-guide-to-ai-gateways-in-2026-competitive-landscape-comparison)
-- [Techsy — Top LLM Gateway Tools 2026](https://techsy.io/en/blog/best-llm-gateway-tools)
-- [LiteLLM GitHub](https://github.com/BerriAI/litellm)
-- [Portkey GitHub](https://github.com/Portkey-AI/gateway)
-- [Kong AI Gateway docs](https://docs.konghq.com/gateway/latest/ai-gateway/)
+- [Kong AI Gateway 基准测试](https://konghq.com/blog/engineering/ai-gateway-benchmark-kong-ai-gateway-portkey-litellm)
+- [TrueFoundry：2026 年 AI 网关对比](https://www.truefoundry.com/blog/a-definitive-guide-to-ai-gateways-in-2026-competitive-landscape-comparison)
+- [Techsy：2026 年主流 LLM 网关工具](https://techsy.io/en/blog/best-llm-gateway-tools)
+- [LiteLLM 的 GitHub 仓库](https://github.com/BerriAI/litellm)
+- [Portkey 的 GitHub 仓库](https://github.com/Portkey-AI/gateway)
+- [Kong AI Gateway 文档](https://docs.konghq.com/gateway/latest/ai-gateway/)

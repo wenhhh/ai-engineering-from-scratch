@@ -1,121 +1,121 @@
-# Các API hàng loạt  giảm giá 50% như tiêu chuẩn ngành
+# 批处理 API(Batch API): 5折已成为行业标准
 
-> Mỗi nhà cung cấp lớn đều gửi một API lô async với giảm 50% và quay vòng 24 giờ. OpenAI, Anthropic, Google và hầu hết các nền tảng suy luận (Tầng hàng loạt Fireworks, cùng nhau) thực hiện cùng một mô hình. Các lô hàng với lưu trữ dự trữ nhanh chóng và đường ống qua đêm giảm xuống còn ~ 10% chi phí đồng bộ không lưu trữ. Quy tắc rất đơn giản: nếu nó không tương tác, nó thuộc về hàng loạt. Các đường ống tạo nội dung, phân loại tài liệu, khai thác dữ liệu, tạo báo cáo, gắn nhãn hàng loạt, gắn thẻ danh mục  bất cứ thứ gì dung nạp thời gian trễ 24 giờ là tiền còn lại trên bàn cho đến khi nó chuyển sang hàng loạt. Mô hình sản xuất năm 2026 là phân loại mỗi khối lượng công việc LLM mới thành ba đường dây: tương tác (tự đồng bộ với lưu trữ cache), bán tương tác (trung hàng không đồng bộ với fallback), hàng (trong đêm, đầu vào lưu trữ cache xếp chồng). Những khối lượng công việc giả vờ là tương tác nhưng dung nạp phút trễ lãng phí nhiều nhất.
+> Mỗi nhà cung cấp dịch vụ chính đều cung cấp API xử lý hàng loạt khác nhau, giảm 50%,周转约 24 小时. OpenAI, Anthropic, Google và đa số các nền tảng đề xuất, bao gồm pháo hoa 批处理档,Trong cùng 批处理, tất cả đều sử dụng cùng một mô hình. Sau khi lưu trữ, chi phí dòng chảy ban đêm giảm xuống còn khoảng 10% của không lưu trữ đồng bộ. Quy tắc rất trực tiếp: nếu có thể chịu đựng sự chậm trễ vài giờ, nên sử dụng xử lý hàng loạt.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy batch-vs-sync cost simulator)
-**Prerequisites:** Phase 17 · 14 (Prompt & Semantic Caching)
-**Time:** ~45 minutes
+**Languages:** Python (标准库，简化批处理与同步成本模拟器)
+**Prerequisites:** 阶段 17 · 14（提示词与语义缓存，Prompt & Semantic Caching）
+**Time:** ~45 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Tên gọi ba API hàng cung cấp (OpenAI, Anthropic, Google) và giảm giá 50% + bảo đảm hoàn trả 24h chung.
-- Xét chi phí xếp chồng lên hàng + đầu vào cache trên khối lượng công việc phân loại qua đêm và so sánh với đường cơ sở không được lưu trữ đồng bộ.
-- Triage một khối lượng làm việc thành loạt tương tác / bán tương tác / và biện minh đường.
-- Tên hai cái bẫy: tương tác một phần (người dùng mong đợi nhanh hơn 24h) và trôi động sơ đồ đầu ra (tình thức tập tin lô khác nhau cho mỗi nhà cung cấp).
+- Nói về OpenAI, Google, Google, 3 loại API xử lý hàng, cùng với 50% giảm giá và 24h 周转保证.
+- 计算夜间分类负载叠加批处理与缓存输入的成本,与同步无缓存基线相比――
+- Để phân tích tải về giao tiếp, bán giao tiếp, xử lý hàng và giải thích lý do.
+- Nhận ra hai rào cản: người dùng mong đợi giao tiếp nhanh hơn 24h, và các giao dịch khác nhau trong các định dạng tệp của các nhà cung cấp dịch vụ dẫn đến sự khác biệt trong mô hình xuất.
 
-## Vấn đề
+## 问题背景 (vấn đề)
 
-Nhóm của bạn gửi một hệ thống sản xuất báo cáo hàng đêm. 50.000 tài liệu, tóm tắt mỗi tài liệu, tập hợp các bản tóm tắt, biên soạn một bản báo cáo điều hành. Tiếp tục đồng bộ mất 4 giờ với giá 2.000 đô la/ngày. Bạn nghe về các API hàng loạt.
+团队交付夜间报告生成流水线:50,000 文档,逐一总结、聚类摘要、起草管理层简报──同步运行耗时4小时,每晚2000美元──你听说批处理API──
 
-Các gói này cung cấp 50% giảm giá. Bạn cũng có thể bật cache nhanh trên hệ thống nhắc (cùng với tất cả 50k cuộc gọi).
+批处理提供五折,再为全部50k 调用共享的系统提示词启用缓存,账单降至每晚180$,约为基线9%──同流水线,只改三处配置──
 
-Batch là đòn bẩy rẻ nhất trong bộ công cụ chi phí LLM mà không ai kéo ra. Lý do chủ yếu là tổ chức: các nhóm nghĩ "quá thời gian thực" khi SLA thực sự là "tối sáng". Bài học này là về việc không để lại 90% hóa đơn trên bàn.
+批处理 là phương tiện rẻ nhất trong LLM                                                                                                                                                                                                                                                          
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### 3 bộ API
+### 三种批处理 API (Tri loại API)
 
-**OpenAI Batch API**: JSONL file upload với một danh sách các yêu cầu. hứa hẹn 24 giờ quay (thường là ~ 2-8 giờ trong thực tế). 50% giảm giá trên các token nhập và ra. `/v1/batches`Endpoint. Các đầu vào có thể lưu trữ được cũng được đặt giá vào bộ nhớ nhớ trước.
+**OpenAI Batch API**Trên truyền tải bao gồm các yêu cầu danh sách JSONL 文件, cam kết 24 giờ trong hoàn thành, thực hành thường khoảng 2-8 giờ.`/v1/batches`❖ đáp ứng các điều kiện lưu trữ nhập khẩu có thể được lắp đặt lưu trữ nhập khẩu định giá.
 
-**Anthropic Message Batches**: JSONL tải lên, 24 giờ quay lại, giảm 50%.`cache_control` cache viết là rõ ràng, đọc xảy ra tự động trong lô.
+**Anthropic Message Batches**: 上传 JSONL,24 小时周转,五折――支持 `cache_control`, hiển nhiên viết thư ký, phần trong tự động đọc
 
-**Google Vertex AI Batch Prediction**: BigQuery hoặc đầu vào GCS. Giảm giá 50% tương tự cho Gemini.
+**Google Vertex AI Batch Prediction**:输入为 BigQuery hoặc GCS,Gemini 同样约五折,与 Vertex 流水线集成──
 
-### Hình ngữ: không đồng bộ, không chậm
+### 语义是异步,而非慢(Tầm nghĩa: không đồng bộ, không chậm)
 
-Bộ hàng là "Tôi hứa sẽ quay lại trong 24 giờ"  không phải "thầy sẽ mất 24 giờ". P50 điển hình là 2-6 giờ. Nhà cung cấp lập lịch hàng của bạn trong các cửa sổ ngoài đỉnh khi tồn kho GPU là thiếu sử dụng.
+批处理 nghĩa là  đảm bảo 24 giờ trong 24 giờ, không phải  nhất định chi phí 24 giờ. 🏼 điển hình P50 là 2-6 giờ, các nhà cung cấp dịch vụ tại GPU 库存利用率 thiếu hụt cửa sổ thấp nhất điều chỉnh批次.
 
-### Đứng đống với cache
+### 叠加缓存(Số với cache)
 
-Một bản tóm tắt tài liệu 50k với cùng một hệ thống mã thông báo 4K:
+50k 文档摘要使用相同的4K 词元系统提示词:
 
-- Không lưu trữ đồng bộ: 50000 × ($input × 4000 + $sản lượng x 200) với tốc độ đầy đủ.
-- Simchronous cached: system prompt cached sau khi viết đầu tiên; còn lại 49999 nhận được đầu vào 10x rẻ hơn.
-- Nhóm lưu trữ: tất cả các điều trên cộng với giảm 50% cho cả đọc và viết.
+- Đồng步无缓存: 50000 × ($input × 4000 + $sản lượng × 200), theo tỷ lệ hoàn chỉnh.
+- Đồng thời có lưu trữ: lần đầu tiên viết sau lưu trữ hệ thống lời khuyên từ, còn lại 49999 lần nhập giá rẻ 10 lần.
+- 批处理有缓存: trên cơ sở trên, đọc取和写入再打五折──
 
-Các hàng: batch + cache = ~ 10% của đồng bộ hóa hóa đơn không lưu trữ. Bất kỳ tải trọng công việc nào chạy qua đêm và có một hệ thống chia sẻ yêu cầu nên sử dụng điều này.
+批处理 + 缓存约占同步无缓存账单的10%──夜间运行和共享系统提示词的负载都应采用──
 
-### Phân loại tải trọng công việc
+### 工作负载分流(Tổ phân tải lao động)
 
-**Interactive** người dùng chờ phản hồi. TTFT quan trọng. cuộc gọi đồng bộ với cache nhanh chóng. Không thể hàng.
+**交互式（Interactive）**: user waiting for response,TTFT 重要,使用同步调用加提示词缓存,不能批处理──
 
-**Semi-interactive** người dùng gửi một nhiệm vụ, kiểm tra lại trong vài phút. Thống kê đồng bộ với fallback để đồng bộ hóa nếu batch không có sẵn. Hãy nghĩ về chỉ mục RAG khối lượng vừa phải.
+**半交互式（Semi-interactive）**: user submit task, vài phút sau quay lại xem.
 
-**Batch** người dùng mong đợi kết quả "tối sáng" hoặc "giờ tới". Các đường ống nội dung, phân loại trên quy mô, phân tích ngoại tuyến.
+**批处理（Batch）**: người dùng muốn 明早或当天结束前拿结果,包括内容流水线、大规模分类、离线分析──始终批处理,并叠加缓存──
 
-Sai lầm phổ biến: phân loại mọi thứ như tương tác vì đường ống là sản xuất. sản xuất không phải là một đặc điểm độ trễ  SLA là.
+常见错误是因为流水线 được sử dụng để sản xuất,就把所有任务归归交互式――生产不是延迟规范,SLA 才是――
 
-### Trầm lẫy tương tác một phần
+### 部分交互性陷(Thạm bẫy tương tác một phần)
 
-Một số tính năng trông tương tác nhưng dung nạp 5-10 phút. Ví dụ: báo cáo sức khỏe của khách hàng hàng hàng đêm với nút "phải mới". Người dùng nhấp vào refresh; chờ 10 phút là ổn. Nhóm gửi nó như đồng bộ. 50 refresh đồng thời chi phí 10 lần so với hàng và giao hàng qua email sẽ chi phí.
+Một số chức năng trông giống như giao tiếp, nhưng có thể chờ 5-10 phút. Ví dụ: mang theo báo cáo sức khỏe khách hàng ban đêm, sau khi người dùng nhấp chuột, 10 phút, nhóm cũng có thể làm theo cùng một bước.
 
-Câu hỏi đặt ra: "24 giờ có nghĩa gì với người dùng này?" Nếu câu trả lời là "họ sẽ không nhận ra", hãy đính kèm.
+应问: 24小时对用户意味着什么?  Nếu câu trả lời là 不会注意到,就批处理
 
-### Trạm đường dẫn
+### 输出模式陷(The output-schema trap)
 
-Các định dạng tập tin hàng loạt khác nhau cho mỗi nhà cung cấp:
+服务商批文件格式不同:
 
-- OpenAI: JSONL, một yêu cầu cho mỗi dòng.
-- Anthropic: JSONL, một tin nhắn mỗi dòng; định dạng phản hồi được nhúng.
-- Vertex: bảng BigQuery hoặc tiền đề GCS với TFRecord.
+- OpenAI: JSONL, mỗi lần một yêu cầu
+- Nhân văn:JSONL, mỗi行一条消息,内嵌响应格式──
+- Vertex:BigQuery 表,或含 TFRecord 的 GCS 前──
 
-Viết "một khách hàng hàng hàng loạt" trên các nhà cung cấp có nghĩa là mã bộ chuyển đổi cho mỗi nhà cung cấp. Các cửa khẩu quảng cáo hàng loạt nhiều nhà cung cấp (Portkey, LiteLLM một số cấp) vẫn gói mỏng định dạng nguyên thô.
+跨服务商编写一个批处理客户端,需要各服务商适应代码;;宣传多服务商批处理的网关,如Portkey、LiteLLM 某些档位,也只是对原始形式做薄封装;;
 
-### Những con số mà bạn nên nhớ
+### 应记住的数值(Các con số bạn nên nhớ)
 
-- Giảm giá hàng loạt giữa các nhà cung cấp: 50% cố định trên đầu vào + đầu ra.
-- SLA quay trở lại: 24 giờ đảm bảo, 2-6 giờ điển hình P50.
-- Các lô hàng được xếp chồng + đầu vào được lưu trữ trong cache: ~ 10% chi phí đồng bộ hóa không lưu trữ.
-- Quy tắc phân loại tải trọng làm việc: nếu thời gian trễ 24h được chấp nhận, luôn luôn đợt.
+- 服务商批处理折扣:输入、输出统一五折。
+- 周转 SLA:保证 24 小时,典型P50 为 2-6 小时──
+- 批处理加缓存输入:同步无缓存成本约10%
+- 分流规则:可接受 24h 延迟时,始终批处理──
 
 ```figure
 batch-lane-triage
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`tính toán chi phí trên đồng bộ, đồng bộ sáp + cache, lô, và lô + cache cho khối lượng công việc tài liệu 50k. báo cáo tiết kiệm bằng $ và phần trăm.
+`code/main.py`计算 50k 文件载荷同步、同步加缓存、批处理、批处理加缓存成本, báo cáo USD và %比省
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-batch-triager.md`Với các đặc điểm khối lượng công việc, phân loại thành tương tác/ bán/chọi và ước tính tiết kiệm.
+本课产 出 `outputs/skill-batch-triager.md` Theo đặc điểm tải, phân chia giao tiếp式、半交互式、批处理并估算节省──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`. Đối với một đường ống 100k-doc với hệ thống 3K-token prompt và 500-token đầu ra, tính toán tiết kiệm của đầy đủ hàng (batch + cache) so với đồng bộ hóa cơ sở.
-2. Chọn ba tính năng trong một sản phẩm thực sự bạn biết. Tria mỗi trong tương tác / bán / lô.
-3. Một người dùng phàn nàn báo cáo của họ mất 3 giờ. Đó là một sai lệch phân tích hàng hoặc một tương tác hợp pháp?
-4. SLA trả lại API của lô của bạn là 24h nhưng P99 là 20h. Làm thế nào để truyền đạt điều này cho người dùng  hành vi hệ thống dòng chảy xuống trên trường hợp cạnh là gì?
-5. Lập toán: ở độ dài nào của tiền đề chia sẻ batch + cache trở nên rẻ hơn so với chạy qua đêm trên GPU riêng của bạn?
+1. 运行 `code/main.py`◦100k 文档流水线、3K 词元系统提示词、500 词元输出,计算批处理加缓存相对同步基线的节省──
+2. Từ những sản phẩm thực tế quen thuộc, chọn ba chức năng, phân biệt tiến hành ba loại phân khúc:
+3. Người dùng phàn nàn báo cáo đã mất 3 giờ, đó là phân phối sai lầm hàng loạt, hay thực sự là nhu cầu giao dịch?
+4. 批处理回归 SLA 24h, P99 20h, làm thế nào để người dùng giải thích?
+5. 计算共享前多长时,批处理加缓存比夜间运行自备备备 GPU 更多便宜.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Batch API | "async discount" | 50% off with 24h turnaround |
-| JSONL | "batch format" | One JSON request per line; OpenAI/Anthropic standard |
-| Message Batches | "Anthropic batch" | Anthropic's batch API product name |
-| Batch prediction | "Vertex batch" | Vertex AI's batch API product |
-| Turnaround SLA | "24h promise" | Guarantee, not typical; typical is 2-6h |
-| Workload triage | "interactivity decision" | Interactive / semi / batch routing decision |
-| Output schema | "response format" | Per-provider JSONL layout; not portable |
-| Stacked discount | "batch + cache" | ~10% of uncached sync bill when both apply |
+| 批处理 API（Batch API） | “异步折扣” | 五折，24h 周转 |
+| JSONL | “批处理格式” | 每行一个 JSON 请求，OpenAI/Anthropic 标准 |
+| Message Batches | “Anthropic 批处理” | Anthropic 批处理 API 产品名 |
+| Batch prediction | “Vertex 批处理” | Vertex AI 批处理 API 产品 |
+| 周转 SLA（Turnaround SLA） | “24h 承诺” | 是保证而非典型值，典型为 2-6h |
+| 工作负载分流（Workload triage） | “交互性决策” | 交互式、半交互式、批处理路由决策 |
+| 输出模式（Output schema） | “响应格式” | 各服务商 JSONL 布局不同，不可直接移植 |
+| 叠加折扣（Stacked discount） | “批处理加缓存” | 两者同时适用时，约为无缓存同步账单 10% |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [OpenAI Batch API](https://platform.openai.com/docs/guides/batch) định dạng JSONL và `/v1/batches`ngữ nghĩa.
-- [Anthropic Message Batches](https://docs.anthropic.com/en/docs/build-with-claude/batch-processing) định dạng lô và `cache_control`tương tác.
-- [Vertex AI Batch Prediction](https://cloud.google.com/vertex-ai/generative-ai/docs/multimodal/batch-prediction-gemini) Biểu ngữ của nhóm Gemini.
-- [Finout — OpenAI vs Anthropic API Pricing 2026](https://www.finout.io/blog/openai-vs-anthropic-api-pricing-comparison)
-- [Zen Van Riel — LLM API Cost Comparison 2026](https://zenvanriel.com/ai-engineer-blog/llm-api-cost-comparison-2026/)
+- [OpenAI Batch API 文档](https://platform.openai.com/docs/guides/batch):JSONL 格式与 `/v1/batches`语义──
+- [Anthropic Message Batches 文档](https://docs.anthropic.com/en/docs/build-with-claude/batch-processing):批格式与 `cache_control`交互──
+- [Vertex AI Batch Prediction 文档](https://cloud.google.com/vertex-ai/generative-ai/docs/multimodal/batch-prediction-gemini):Gemini 批处理语义。
+- [Finout：2026 年 OpenAI 与 Anthropic API 定价对比](https://www.finout.io/blog/openai-vs-anthropic-api-pricing-comparison)
+- [Zen Van Riel：2026 年 LLM API 成本比较](https://zenvanriel.com/ai-engineer-blog/llm-api-cost-comparison-2026/)

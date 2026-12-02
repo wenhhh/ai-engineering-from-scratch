@@ -1,145 +1,145 @@
-# Việc chọn các nhóm quan sát LLM
+# LLM 可观测性技术选型(LLM Việc chọn xếp hạng quan sát)
 
-> Thị trường khả năng quan sát năm 2026 chia thành hai loại. Các nền tảng phát triển (LangSmith, Langfuse, Comet Opik) kết hợp giám sát với các đánh giá, quản lý nhanh chóng, lặp lại phiên. Các công cụ Gateway/instrumentation (Helicone, SigNoz, OpenLLMetry, Phoenix) tập trung vào viễn thông. Langfuse là lõi được cấp phép MIT với cân bằng OSS mạnh (50K sự kiện / tháng đám mây miễn phí). Phoenix là OpenTelemetry-native dưới Elastic License 2.0  tuyệt vời cho việc hình dung drift / RAG, không phải là một backend sản xuất bền vững. Arize AX sử dụng tích hợp Iceberg / Parquet không sao chép bằng cách tuyên bố giá rẻ hơn 100 lần so với khả năng quan sát monolithic. LangSmith dẫn đầu cho LangChain / LangGraph, $ 39 / người dùng / tháng, tự lưu trữ trong Enterprise chỉ. Helicone dựa trên proxy với 15-30 phút thiết lập, 100K req / mo miễn phí, nhưng ít sâu hơn trên dấu vết của đại lý. Mô hình sản xuất chung: Gateway (Helicone/Portkey) + nền tảng eval (Phoenix/TruLens) dán bằng OpenTelemetry.
+> 2026 năm可观测性(Observability) thị trường chia thành hai loại. Làn nền LangSmith、Langfuse、Comet Opik sẽ giám sát và đánh giá、提示词管理、会话回放打包;网关/埋点工具 Helicone、SigNoz、OpenLLMetry、Phoenix 专注遥测。 Làn nền 核心采用 MIT 许可,开源平衡好,云端每月免费 50K 事件。Phoenix 原生支持OpenTelemetry,He uses Elastic License 2.0,可适用漂移/RAG视,不是持久化后端生产──Arize AX 通过零拷贝 Iceberg/Parks 集成,分称比宜一体化测量生产追踪 100 倍──L.Smith/Czech Czech Czech 网关费,基于软件的用户格式,可供应的用户格式,可供应的用户格式,可供应的用户格式,可供应的用户格式,可供应的用户格式,可供应的用户格式,可供应的用户格式,可供应的用户格式,可供应量,可供应量,可供应量,可供应量,可供应性等级,可供应性等级等级等级等级等级等级等级等级等级等级等级等级等级等级等级等级等级等级等级等级等级等级.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy trace-sampling simulator)
-**Prerequisites:** Phase 17 · 08 (Inference Metrics), Phase 14 (Agent Engineering)
-**Time:** ~60 minutes
+**Languages:** Python (标准库，简化追踪采样模拟器)
+**Prerequisites:** 阶段 17 · 08（推理指标，Inference Metrics）、阶段 14（智能体工程，Agent Engineering）
+**Time:** ~60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Sự khác biệt giữa các nền tảng phát triển (được tập hợp: đánh giá + yêu cầu + phiên) và các công cụ gateway/telemetry (chỉ theo dõi + métrics).
-- Bản đồ sáu công cụ chính (Langfuse, LangSmith, Phoenix, Arize AX, Helicone, Opik) cho các trường hợp cấp phép, giá cả và sử dụng điểm ngọt của họ.
-- Giải thích mô hình dán OpenTelemetry cho phép bạn kết hợp công cụ cửa ngõ với nền tảng đánh giá riêng biệt.
-- Hãy nêu tên phân biệt chi phí năm 2026 (chương pháp sao chép bằng không của Arize AX so với tiêu thụ đơn phương) và nêu số nhân khoảng 100x.
+- 区分捆绑评估、提示词、会话的开发平台, với chỉ cung cấp các công cụ theo dõi và chỉ số.
+- Để phân tích các công cụ chính của mình, bạn có thể xem xét các công cụ chính của mình.
+- 解释 làm thế nào để sử dụng OpenTelemetry  kết nối các công cụ kết nối với nền tảng đánh giá độc lập.
+- 指出 2026 năm chi phí khác biệt:Arize AX 零拷贝与一体化数据摄取, khoảng cách khoảng 100 倍──
 
-## Vấn đề
+## 问题背景 (vấn đề)
 
-Bạn đã gửi một tính năng LLM. Nó hoạt động. Bạn không có khả năng nhìn thấy các lỗi nhanh, vòng lặp công cụ, hồi quy độ trễ, tăng chi phí hoặc tỷ lệ hit của cache nhanh. Bạn Google "Làm chứng của LLM" và nhận được tám công cụ tất cả tuyên bố họ giải quyết cùng một vấn đề với ba điểm giá khác nhau.
+Bạn đã giao dịch các chức năng của LLM, nhưng không nhìn đến lời khuyên từ thất bại, vòng lặp công cụ, chậm trễ giảm, tăng giá hoặc lời khuyên từ giảm tỷ lệ tồn tại.
 
-Họ không giải quyết cùng một vấn đề. LangSmith trả lời "tại sao chạy LangGraph này thất bại?" Phoenix trả lời "hợp ống RAG của tôi đang dẫn dắt?" Helicone trả lời "tên nào đang đốt token?" Langfuse trả lời "Tôi có thể tự lưu trữ toàn bộ nó không?"
+它们解决并不是相同的问题──LangSmith 回答 这次 LangGraph 运行为什么失败,Phoenix 回答RAG 流水线是否漂移,Helicone 回答哪个应用在大量消耗词元,Langfuse 回答否全部自托管──工具和受众各不相同──
 
-Việc chọn bao gồm bốn trục: hàng đống (LangChain? SDK nguyên liệu? đa nhà cung cấp?), dung nạp giấy phép (chỉ MIT? Elastic OK? phạt thương mại?), ngân sách (tầng miễn phí? $100/mo? $1000/mo?), và tự chủ (đáng lẽ phải? tốt để có? bao giờ?).
+选型看四个维度:技术(LangChain、原始 SDK、多服务商) 许可接受范围(仅 MIT、接受弹性、商业也可以) 预算(免费、$100/月、$1000/月), cũng như yêu cầu tự quản lý
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Hai loại
+### 两类工具(Hai loại)
 
-**Development platforms**bạn chạy thí nghiệm, xem prompt nào hoạt động, set dữ liệu trở lại một prompt mới chống lại những người chiến thắng cũ. LangSmith, Langfuse, Comet Opik.
+**开发平台（Development platforms）**Để phân tích các bài viết trên, bạn có thể thử nghiệm, xem những bài viết có hiệu quả, sử dụng dữ liệu để so sánh các bài viết mới với những người chiến thắng trong quá khứ, bao gồm LangSmith, Langfuse, Comet Opik.
 
-**Gateway/telemetry tools**Các công cụ kết luận gọi  prompt, phản ứng, token, độ trễ, mô hình, chi phí. Helicone, SigNoz, OpenLLMetry, Phoenix. Minimalist. Có thể được kết hợp với một công cụ đánh giá riêng biệt thông qua OpenTelemetry.
+**网关/遥测工具（Gateway/telemetry tools）**Để đưa ra các tính năng của các trang web, các trang web, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các website, các trang web, các trang web, các trang web, các trang web, các trang web, các trang web, các trang web, các trang web, các trang web, các trang web, các trang web, và các trang web, các trang web, các trang web, và các trang web, các trang web, và các trang web, các trang web, các trang web, và các trang web, các trang web, và các trang web, các trang web, và các trang web, các trang web, và các trang khác khác khác khác khác nhau,
 
-### Longfuse  cân bằng OSS
+### Langfuse:开源平衡(Langfuse  OSS cân bằng)
 
-- Core Apache / MIT cấp phép; tự lưu trữ thông qua Docker.
-- Tầng mây miễn phí: 50 nghìn sự kiện/tháng.
-- Evals, quản lý nhanh chóng, dấu vết, tập hợp dữ liệu, bảo hiểm hợp lý của tất cả bốn tính năng của nền tảng phát triển.
-- Điểm ngọt ngào: bạn muốn các tính năng lớp LangSmith nhưng phải tự lưu trữ hoặc ở lại giấy phép OSS.
+- 核心采用Apache / MIT 许可,可通过Docker自托管──
+- 云端免费档 每月50K事件,团队付费档 29/月.
+- 提供评估、提示词管理、追踪、数据集, đối với bốn nền tảng phát triển khả năng bao phủ hợp lý.
+- 优势场景: cần chức năng cấp LangSmith, nhưng phải tự quản lý hoặc giữ giấy phép mở nguồn.
 
-### Phoenix (Arize)  Telemetry-first, OpenTelemetry-native
+### Phoenix(Arize):遥测优先、OpenTelemetry 原生(Phoenix (Arize)  telemetry-first, OpenTelemetry-native)
 
-- Giấy phép 2.0; tự chủ, tầm thường.
-- Tốt nhất trong RAG và hình ảnh drift.
-- Không được thiết kế như là hậu trường sản xuất bền vững  chủ yếu là khả năng quan sát trong thời gian phát triển.
-- Điểm thích hợp: Phát triển đường ống RAG, điều chỉnh drift, cặp với một cửa cổng riêng cho sản xuất.
+- Elastic License 2.0,自托管简单――
+- 擅长 RAG 和漂移可视化,嵌入空间散点图 là một chức năng tương đương.
+- Không được thiết kế cho thời gian dài sản xuất, chủ yếu được sử dụng để phát triển thời gian quan sát.
+- 优势场景:RAG 流水线开发、漂移调试,生产时搭配独立网关──
 
-### Arize AX  chơi quy mô
+### Arize AX:规模化方案 ((Arize AX  chơi quy mô)
 
-- Tiếp thị, tích hợp dữ liệu hồ nước bằng Iceberg/Parquet.
-- Thuyết toán: bạn lưu trữ dấu vết trong Parquet của riêng bạn trên S3; Arize đọc trực tiếp.
-- Điểm mấu chốt: > 10M dấu vết/ngày, hồ dữ liệu hiện có, muốn bảng điều khiển cụ thể LLM mà không có giá Datadog.
+- 商业产品, qua Iceberg/Parquet 零拷贝集成数据湖──
+- 声称大规模下降比 Datadog 级一体化可观测性便宜约100倍──原理是追踪存入自己S3 上的Parquet,Arize 直接读取──
+- 优势场景: mỗi ngày > 10M 追踪, đã có dữ liệu, cần LLM 专业仪表盘但不想支付 Datadog 价格──
 
-### LangSmith  LangChain/LangGraph đầu tiên
+### LangSmith:LangChain/LangGraph 优先(LangSmith  LangChain/LangGraph trước)
 
-- Tiếp thị, 39 đô la/tháng, tự lưu trữ chỉ trên Enterprise.
-- Tốt nhất trong lớp cho các đống LangChain và LangGraph. Nếu bạn không tham gia vào cả hai, nó ít hấp dẫn hơn.
-- Địa điểm ngọt ngào: đội ngũ cam kết với LangChain, sẵn sàng trả tiền.
+- 商业产品, $39/用户/月, chỉ có doanh nghiệp 能自托管──
+- Trong LangChain và LangGraph  thuộc loại tương tự tốt nhất; không cần hai loại khi hấp dẫn thấp hơn.
+- 优势场景: Đội đã xác định sử dụng LangChain,且愿意付费──
 
-### Helicone  dựa trên proxy tối thiểu khả thi
+### Helicone: dựa trên các ứng viên của tối thiểu có thể thực hiện方案
 
-- 15-30 phút thiết lập bằng cách đổi `OPENAI_API_BASE`cho nhân viên của Helicone.
-- MIT cấp phép; 100K req / tháng miễn phí, trả $20 / tháng +.
-- Bao gồm failover, cache, giới hạn lãi suất  cũng hoạt động như một cổng thông tin.
-- Độ sâu thấp hơn trên các dấu vết đại lý / nhiều bước.
-- Sweet spot: khởi động nhanh, ứng dụng đơn, cần gateway + khả năng quan sát trong một.
+- sẽ`OPENAI_API_BASE`改为 Helicone 代理,15-30 分钟完成配置──
+- MIT  giấy phép, miễn phí mỗi tháng 100K Xin vui lòng, trả phí $20/ tháng lên
+- 包含故障转移、缓存、速率限制, cũng充当网关──
+- 智能体和多步骤 theo dõi độ sâu hơn.
+- 优势场景:快速起步、单一技术应用, cần kết nối với sự kết hợp có thể quan sát được.
 
-### Opik (Comet)  nền tảng phát triển OSS
+### Opik(Comet): Open Source Development Platform (Opik (Comet)  OSS phát triển nền tảng)
 
-- Apache 2.0, hoàn toàn OSS.
-- Một tính năng tương tự như Langfuse với di sản sao chổi.
-- Địa điểm ngọt ngào: các nhóm ML đã ở trên Comet, muốn LLM có thể quan sát được trong cùng một bảng.
+- Apache 2.0, nguồn mở hoàn toàn.
+- 功能类似 Langfuse,延续 Comet 体系。
+- 优势场景: đã sử dụng ML 团队 của Comet, mong muốn đạt được LLM 可观测性在同一界面中.
 
-### SigNoz  OpenTelemetry- đầu tiên APM đầy đủ
+### SigNoz:OpenTelemetry 优先的完整 APM(SigNoz  OpenTelemetry-first full APM)
 
-- Apache 2.0. xử lý APM chung cộng với LLM thông qua OpenTelemetry.
-- Điểm ngọt ngào: khả năng quan sát thống nhất giữa các dịch vụ và các cuộc gọi LLM.
+- Apache 2.0, thông qua OpenTelemetry đồng thời xử lý các ứng dụng quản lý hiệu suất chung (APM) và LLM.
+- 优势场景:统一服务与 LLM 调用可观测性──
 
-### Lớp dán: OpenTelemetry + GenAI các quy ước ngữ nghĩa
+### 连接层:OpenTelemetry 与 GenAI 语义约定(Lím: OpenTelemetry + GenAI các quy ước ngữ nghĩa)
 
-OpenTelemetry đã công bố các công ước ngữ nghĩa GenAI vào cuối năm 2025 (`gen_ai.system`- `gen_ai.request.model`- `gen_ai.usage.input_tokens`Các công cụ tiêu thụ OTel có thể tương tác.
+OpenTelemetry được công bố vào cuối năm 2025 GenAI 语义约定, bao gồm:`gen_ai.system``gen_ai.request.model``gen_ai.usage.input_tokens` tiêu thụ các công cụ của OTel có thể tương tác, mô hình sản xuất đang hình thành là:
 
-1. Cho phép OTel với các hội nghị GenAI từ mỗi cuộc gọi LLM.
-2. Hành trình đến cổng (Helicone / Portkey) cho ngày càng ngày.
-3. Dual-ship to eval platform (Phoenix / Langfuse) cho các regressions.
-4. Tái lưu trữ trong hồ dữ liệu (Iceberg) để phân tích lâu dài thông qua Arize AX hoặc DuckDB.
+1. Mỗi lần LLM 调用发发发符合 GenAI 约定 OTel.
+2. 路由到 Helicone / Portkey 网关, hỗ trợ công việc hàng ngày.
+3. Đồng thời gửi đến Phoenix / Langfuse  đánh giá nền tảng, kiểm tra trở lại.
+4. 归档到冰山 数据湖, dùng Arize AX hoặc DuckDB 长期分析。
 
-### Trạm: dùng dụng cụ ở lớp sai
+### 陷:在错误层埋点(Tạm: dùng dụng cụ ở lớp sai)
 
-Các công cụ bên trong khung đại lý của bạn (ví dụ, thêm dấu vết LangSmith) kết nối bạn với khung đó.
+Trong khuôn khổ của một hệ thống thông minh, ví dụ: thêm LangSmith  theo dõi, sẽ được kết hợp với khuôn khổ này.
 
-### Chọn mẫu, không thể giữ được tất cả.
+### 采样:不能保留全部内容(Mặt mẫu  bạn không thể giữ tất cả)
 
-Với > 1M yêu cầu/ngày, việc giữ lại toàn bộ chi phí cao hơn các cuộc gọi LLM. Dấu mẫu theo quy tắc: 100% lỗi, 100% chi phí cao, 5% thành công.
+Mỗi ngày > 1M Khi yêu cầu, toàn bộ lượng theo dõi lưu giữ chi phí vượt quá LLM 调用 bản thân.
 
-### Những con số mà bạn nên nhớ
+### 应记住的数值(Các con số bạn nên nhớ)
 
-- Lớp đám mây miễn phí Langfuse: 50K sự kiện/tháng.
-- LangSmith: 39 đô la/tháng.
-- Không sử dụng trực thăng: 100K req/tháng.
-- Arize AX tuyên bố: ~ 100 lần rẻ hơn so với monolithic trên quy mô.
-- Công ước OpenTelemetry GenAI: 2025 vận chuyển, 2026 được chấp nhận rộng rãi.
+- Langfuse 免费云档:50K 事件/月。
+- LangSmith: 39 đô la / người dùng / tháng.
+- Helicone 免费档:100K 请求/月。
+- Arize AX tuyên bố: quy mô hơn quy mô hơn 100 lần.
+- OpenTelemetry GenAI 约定于 2025 年发布,2026 年广泛采用──
 
 ```figure
 i4-otel-glue
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`mô phỏng một ngày theo dõi 1M trên các chiến lược giữ lại (100% tiêu thụ, lấy mẫu, lấy mẫu + lỗi). báo cáo chi phí lưu trữ và những gì bị mất dưới mỗi.
+`code/main.py`模拟每天1M 追踪 trong toàn bộ lượng hấp thụ, lấy mẫu, lấy mẫu và sai sót trong chiến lược lưu giữ, báo cáo chi phí lưu trữ và thông tin bị mất riêng lẻ.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-observability-stack.md`. Với hàng, quy mô, ngân sách, tư thế giấy phép, chọn công cụ (s).
+本课产 出 `outputs/skill-observability-stack.md` Tùy thuộc vào kỹ thuật 、 quy mô 、 ngân sách và phép lựa chọn chiến lược
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Nhóm của anh ở LangChain muốn OSS tự lưu trữ khả năng quan sát.
-2. Với 5M tracks/day với Datadog trích dẫn 150K USD/tháng, tính toán break-even cho Arize AX.
-3. Thiết kế một thuộc tính OpenTelemetry GenAI đặt hướng dẫn của tổ chức của bạn nên yêu cầu trong mỗi cuộc gọi LLM.
-4. Thảo luận liệu Phoenix một mình có đủ cho sản xuất.
-5. Helicone là 20ms đại diện trênheadhead. tại P99 TTFT 300ms, đó là chấp nhận được?
+1. Sử dụng LangChain nhóm cần phải mở nguồn quản lý có thể quan sát được, trong Langfuse và Opik chọn并论证.
+2. Mỗi ngày 5M  theo dõi,Datadog 报价 $ 150K/月,计算Arizé AX 亏平衡点──
+3. 设计组织规范中每次 LLM 调用必须包含的OpenTelemetry GenAI 属性集──
+4. Phê-ni-x chỉ dùng để sản xuất có đủ hay không?
+5. Helicone  Trợ lý bán hàng 20ms, P99 TTFT 300ms  Thời gian chấp nhận được?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| OpenLLMetry | "OTel for LLMs" | Open-source OpenTelemetry instrumentation for LLMs |
-| GenAI conventions | "OTel attributes" | Standard OTel attribute names for LLM calls |
-| LangSmith | "LangChain observability" | Commercial platform bundled with LangChain ecosystem |
-| Langfuse | "OSS LangSmith" | MIT OSS with similar feature set |
-| Phoenix | "Arize dev tool" | OpenTelemetry-native dev/eval platform |
-| Arize AX | "scale observability" | Commercial zero-copy Iceberg/Parquet observability |
-| Helicone | "proxy observability" | HTTP proxy collecting LLM telemetry + gateway features |
-| Opik | "Comet LLM" | Apache 2.0 OSS dev platform from Comet |
-| Session replay | "trace rerun" | Replay a full agent session with tool calls |
-| Eval | "offline test" | Running candidate model/prompt over labeled dataset |
+| OpenLLMetry | “LLM 的 OTel” | LLM 的开源 OpenTelemetry 埋点 |
+| GenAI 语义约定（GenAI conventions） | “OTel 属性” | LLM 调用的标准 OTel 属性名 |
+| LangSmith | “LangChain 可观测性” | 与 LangChain 生态整合的商业平台 |
+| Langfuse | “开源 LangSmith” | MIT 开源，功能相似 |
+| Phoenix | “Arize 开发工具” | OpenTelemetry 原生开发/评估平台 |
+| Arize AX | “规模化可观测性” | 商业零拷贝 Iceberg/Parquet 可观测性 |
+| Helicone | “代理可观测性” | 收集 LLM 遥测的 HTTP 代理，附带网关能力 |
+| Opik | “Comet 的 LLM 工具” | Comet 的 Apache 2.0 开源开发平台 |
+| 会话回放（Session replay） | “重新运行追踪” | 回放包含工具调用的完整智能体会话 |
+| 评估（Eval） | “离线测试” | 在标注数据集运行候选模型或提示词 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [SigNoz — Top LLM Observability Tools 2026](https://signoz.io/comparisons/llm-observability-tools/)
-- [Langfuse — Arize AX Alternative analysis](https://langfuse.com/faq/all/best-phoenix-arize-alternatives)
-- [PremAI — Setting Up Langfuse, LangSmith, Helicone, Phoenix](https://blog.premai.io/llm-observability-setting-up-langfuse-langsmith-helicone-phoenix/)
-- [OpenTelemetry GenAI Semantic Conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/)
-- [Arize Phoenix docs](https://docs.arize.com/phoenix)
-- [Helicone docs](https://docs.helicone.ai/)
+- [SigNoz：2026 年主要 LLM 可观测性工具](https://signoz.io/comparisons/llm-observability-tools/)
+- [Langfuse：Arize AX 替代方案分析](https://langfuse.com/faq/all/best-phoenix-arize-alternatives)
+- [PremAI：配置 Langfuse、LangSmith、Helicone、Phoenix](https://blog.premai.io/llm-observability-setting-up-langfuse-langsmith-helicone-phoenix/)
+- [OpenTelemetry GenAI 语义约定](https://opentelemetry.io/docs/specs/semconv/gen-ai/)
+- [Arize Phoenix 文档](https://docs.arize.com/phoenix)
+- [Helicone 文档](https://docs.helicone.ai/)

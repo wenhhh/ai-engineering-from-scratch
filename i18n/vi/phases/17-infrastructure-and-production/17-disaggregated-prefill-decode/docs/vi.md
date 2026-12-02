@@ -1,148 +1,148 @@
-# Phân tích Prefill/Decode  NVIDIA Dynamo và llm-d
+# 预填充与解码分离(Dành phân tích Prefill/Decode):NVIDIA Dynamo 与 llm-d
 
-> Prefill là tính toán; decode là bộ nhớ. Đi cả hai trên cùng một GPU lãng phí một nguồn lực. Việc phân chia phân chia chúng thành các nhóm riêng biệt và chuyển cache KV giữa chúng qua NIXL (RDMA/InfiniBand hoặc TCP fallback). NVIDIA Dynamo (GTC 2025 thông báo, 1.0 GA) nằm trên vLLM / SGLang / TRT-LLM  của nó Tự động trình độ dự định + SLA Planner tỷ lệ tự động-chấp đầy: tỷ lệ giải mã để đáp ứng SLO. NVIDIA công bố tăng trưởng thông qua trong sân chơi này  developer.nvidia.com (2025-06) cho thấy cải thiện ~ 6x cho DeepSeek-R1 MoE trên GB200 NVL72 + Dynamo trong chế độ chậm trung bình, và trang sản phẩm của Dynamo (developer.nvidia.com, chưa được xác định) quảng cáo lên đến 50x thông qua MoE trên GB300 NVL72 + Dynamo vs Hopper. Hình số "30x" là tổng cộng cộng cộng đồng trên các báo cáo đầy đủ của Blackwell + Dynamo + DeepSeek-R1; chúng tôi không tìm thấy một nguồn chính xác cho biết chính xác 30x, vì vậy hãy coi nó như một tuyên bố hướng. llm-d (Red Hat + AWS) là Kubernetes-native: prefill / decode / router như các dịch vụ độc lập với mỗi vai trò HPA. llm-d 0.5 thêm KV phân cấp, cache-thông thức LoRA định tuyến, UCCL mạng, quy mô-to-không. Kinh tế: việc mở rộng nội bộ của nhiều thông báo khách hàng cho thấy tiết kiệm 3040% trên $2M-class inference spend (i.e., $600-800K/năm) khi chuyển từ phân phối ở chỗ sang phân chia với Dynamo với SLA liên tục;$2M→$Hình số 600-800K là một hợp chất nội bộ, không có một nghiên cứu trường hợp được công bố  sử dụng nó như một neo thứ tự của quy mô, không phải là một trích dẫn tham chiếu.
+> 预填(prefill) 受到计算能力限制,解码(decode) 受到内存限制. 基于同一块 GPU 上运行两块,将浪费其中一个资源. 分离架构将它们放入独立资源池,并通过NIXL, RDMA/InfiniBand,或回归TCP) 传输 KV 缓存. 预填) NVIDIA Dynamo 发布到 GTC 2025 已正式可用; 位于 vLLM/SGLang/TRT-LLM 之上,其规划师 Dynamo Red Dynamo + SLA 计划师会浪费其中一个资源. 分离架构将它们放入独立资源池,并通过NIXL, RDMA/InfiniBand,或回归TCP) 传输 KV 缓存. 预填. 预填. NVIDIA Dynamo 已正式可用; 位于 vLLM/SGLang/TRT-LLM 之上,其规划师 Dynamo Red Dynamo + SLA 计划师会自动加载密码的比例,以满足 SLONVIDIA 发布的吞吐效益,如 AWS:development.nvidia.nvidia 预览. 文章由 DeepSeek-R2EV 发布的Modecom 报告在2025 期内采用了 MoL72 模拟化产品, NVIDIA 模拟化, NVIDIA 模拟化, NVIDIA 模拟, NVIDIA 模拟, NVIDIA 模拟, NVIDIA 模拟, NVIDIA 模拟, NVIDIA 模拟, NVIDIA 模拟, NVIDIA 模拟, NVIDIA 模拟, NVIDIA 模拟, NVIDIA 模拟, NVIDIA 模拟, NVIDIA 模拟, NVIDIA 模拟, NVIDIA 模拟, NVIDIA 化, NVIDIA 模拟, NVIDIA 化, NVIDIA 模拟, NVIDIA 模拟, NVIDIA 模拟, NVIDIA 化, NVIDIA 模拟, NVIDIA 模拟,模拟,模拟$2M 量级的推理支出节省 30–40%，即每年 $600800K.$2M→$600800K số字是内部综合结果,不是单个已发表案例,只应用作数量级参考,而不是引用依据――短提示词 (<512 词元,输出也短)
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy disaggregated-vs-colocated simulator)
-**Prerequisites:** Phase 17 · 04 (Serving Engine Internals), Phase 17 · 08 (Inference Metrics)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript（标准库，简化的分离与混部对比模拟器）
+**Prerequisites:** 阶段 17 · 04（服务引擎内部机制），阶段 17 · 08（推理指标）
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Giải thích tại sao prefill và decode có phân bổ GPU tối ưu khác nhau và định lượng chất thải trong colocation.
-- Chụp đồ họa kiến trúc phân chia: hồ bơi prefill, hồ bơi decode, chuyển KV qua NIXL, router.
-- Hãy nêu tên tình trạng khi phân tích không mang lại kết quả (các lời nhắc ngắn, các kết quả ngắn).
-- Hóa ra sự khác biệt giữa NVIDIA Dynamo (nhiệm trên) và llm-d (native Kubernetes) và phù hợp với từng ngữ cảnh hoạt động.
+- 解释 tại sao dự trữ và giải mã mỗi cần phân phối GPU tốt nhất khác nhau, và định lượng các tổn thất gây ra trong quá trình phân phối.
+- 绘制分离架构:预填充池、解码池、通过NIXL 传输 KV的链路,以及路由器──
+- 指出分离架构不划算的条件,即短提示词和短输出──
+- 区分 NVIDIA Dynamo (位于服务之上) với llm-d (Kubernetes 原生),并将两者匹配到适当运维环境──
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn chạy Llama 3.3 70B trên 8 H100. Trong khi có tải công việc hỗn hợp (phản ứng dài + đầu ra ngắn), GPU không hoạt động trong quá trình giải mã vì phần lớn tính toán đã được chi tiêu cho việc prefill. Trong khi có tải công việc khác nhau (phản ứng ngắn + đầu ra dài), ngược lại xảy ra.
+Bạn đang chạy trên 8 khối H100 Llama 3.3 70B. Đối với các hàm lượng kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp kết hợp với
 
-Ảnh hưởng ngân sách: 20-40% thời gian GPU bị lãng phí trên nguồn tài nguyên sai. Bạn đang mua máy tính H100 để chạy mã hóa liên kết bộ nhớ, hoặc mua băng thông H100 HBM để chạy prefill liên kết máy tính. Cả hai đều là lãng phí đắt tiền.
+Ảnh hưởng đến ngân sách là: 2040% CPU lãng phí thời gian trên các nguồn không phù hợp. Bạn mua khả năng tính toán H100 nhưng đang chạy với hạn chế bộ nhớ; hoặc mua HBM băng thông H100 nhưng đang chạy với hạn chế tính toán nhưng đang được lấp đầy trước.
 
-Việc phân chia phân chia prefill và decode thành các pool riêng biệt có kích thước cho nút chai của mỗi nhóm. KV cache chuyển từ prefill pool sang decode pool thông qua kết nối băng thông cao.
+Các cấu trúc phân chia sẽ được đặt sẵn và mã hóa trong hồ tài nguyên độc lập, tùy thuộc vào kích thước của mỗi chai.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Tại sao những rào cản khác nhau
+### Tại sao các nút thắt khác nhau)
 
-**Prefill** chạy bộ biến đổi trên toàn bộ đầu vào prompt trong một tiến. Matrix nhân chiếm ưu thế; liên kết tính toán. H100 FP8 cung cấp ~ 2000 TFLOPS của thông qua hữu ích. hiệu quả hàng loạt là tốt  một tiến xử lý nhiều token.
+**预填充（prefill）**Trong một lần chuyển tiếp, đối với toàn bộ dòng chuyển tiếp, các mô hình chuyển tiếp được sử dụng rộng rãi hơn, do đó có giới hạn khả năng tính toán. H100 FP8 có thể cung cấp khoảng 2000 TFLOPS.
 
-**Decode** tạo ra một token một lần, đọc toàn bộ trọng lượng mỗi lần lặp lại. Khoảnh khắc-bandwidth-bound. HBM3 cung cấp ~ 3 TB / s. hiệu quả batch tốt chỉ ở đồng thời cao  trọng lượng đọc giảm trên toàn batch.
+**解码（decode）**Mỗi lần tạo ra một từ, mỗi lần 代 đều đọc toàn bộ trọng lượng. Vì vậy, được hạn chế trong bộ nhớ. HBM3 có thể cung cấp khoảng 3 TB/s. Chỉ khi phát triển cao, hiệu quả xử lý hàng là tốt, vì chi phí đọc trọng lượng có thể được phân chia cho toàn bộ hàng.
 
-Đặt chúng: bạn mua GPU tối ưu hóa cho cả hai. H100 tốt cho cả hai nhưng giá cả tương tự trong cả hai trường hợp. Ở quy mô, bạn muốn bể chứa tiền trên H100 / tính toán nặng; bể giải mã trên H200 / bộ nhớ nặng, hoặc với định lượng tích cực.
+Để kết hợp hai phần, có nghĩa là mua đồng thời phù hợp với cả hai GPU. H100  cả hai khía cạnh đều không sai, nhưng bất kể được sử dụng ở đâu, giá cả đều giống nhau. Sau khi kích thước mở rộng, bạn sẽ muốn mua đệm sử dụng H100 等 tính năng mạnh配置, giải mã đệm sử dụng H200 等存储资源 mạnh配置, hoặc áp dụng tích lũy mạnh hơn.
 
-### Kiến trúc
+### 架构(Khảo trúc)
 
 ```
             ┌──────────────┐
-  Request → │    Router    │ ───────────────────────┐
+  请求 →    │    路由器    │ ───────────────────────┐
             └──────┬───────┘                        │
                    │                                │
-                   ▼ (prompt only)                  │
-            ┌──────────────┐    KV cache    ┌───────▼──────┐
-            │ Prefill pool │ ─── NIXL ────► │ Decode pool  │
-            │  (compute)   │                │  (memory)    │
+                   ▼（仅提示词）                    │
+            ┌──────────────┐    KV 缓存     ┌───────▼──────┐
+            │   预填充池   │ ─── NIXL ────► │    解码池    │
+            │ （计算密集） │                │ （内存密集） │
             └──────────────┘                └──────┬───────┘
-                                                   │ tokens
+                                                   │ 词元
                                                    ▼
-                                                 Client
+                                                 客户端
 ```
 
-NIXL là giao thông giữa các nút của NVIDIA. Sử dụng RDMA / InfiniBand khi có sẵn, TCP fallback nếu không. Trễ chuyển là thực  thường là 20-80 ms cho bộ nhớ cache KV của một lệnh báo 4K-token trên 70B FP8.
+NIXL là một cơ chế truyền tải giữa các thiết bị của NVIDIA. Có RDMA/InfiniBand 时 sử dụng chúng, nếu không quay lại TCP. Lễ chuyển tải không thể bỏ qua: đối với 70B FP8 模型,4K 词元提示词的 KV 缓存, thường cần 2080ms.
 
-### Dynamo vs llm-d
+### Dynamo vs llm-d(Dynamo vs llm-d)
 
-**NVIDIA Dynamo**(GTC 2025 thông báo, 1.0 GA):
-- Nằm trên vLLM, SGLang, TRT-LLM như một nhạc sĩ.
-- Planner Profiler đo tải trọng công việc, SLA Planner tự động cấu hình prefill:decode ratios.
-- Core dung nhựa, Python có thể mở rộng.
-- Tăng suất: NVIDIA báo cáo 6x cho DeepSeek-R1 MoE trên GB200 NVL72 + Dynamo trong chế độ chậm trung bình (developer.nvidia.com, 2025-06); báo cáo cộng đồng "hơn 30x" trên toàn bộ Blackwell + Dynamo + DeepSeek-R1 stacks thiếu một nguồn chính duy nhất và nên được coi là hướng dẫn.
-- GB300 NVL72 + Dynamo: đến 50 lần thông qua MoE so với Hopper cho mỗi trang sản phẩm của Dynamo (developer.nvidia.com, chưa được xác định).
+**NVIDIA Dynamo**(GTC 2025 发布,1.0 正式可用):
+- 作为编排器运行在 vLLM、SGLang 和 TRT-LLM 之上──
+- Planner Profiiler 测量工作负载,SLA Planner tự động cấu hình dự kiến lấp đầy và giải mã tỷ lệ
+- 核心使用 Rust,并支持 Python 扩展──
+- 吞吐量增益:NVIDIA 报告 DeepSeek-R1 MoE 在 GB200 NVL72 + Dynamo 上、中等延迟区间内提升 6 倍(developer.nvidia.com,2025-06);社区关于完整 Blackwell + Dynamo + DeepSeek-R1 服务最高30 倍报告缺少单一手来源,应视为趋势性描述;;
+- GB300 NVL72 + Dynamo: theo Dynamo 产品页面(developer.nvidia.com,未注明期),MoE 吞吐量相比 Hopper 最高提升 50 倍。
 
-**llm-d**(Red Hat + AWS, Kubernetes bản địa):
-- Prefill / decode / router như dịch vụ Kubernetes độc lập.
-- HPA cho mỗi vai trò với tín hiệu độ sâu hàng (prefill) / KV sử dụng (decode).
-- `topologyConstraint packDomain: rack`gói prefill+decode click trên cùng một rack cho việc chuyển tải KV băng thông cao.
-- llm-d 0.5 (2026): KV phân cấp, định tuyến LoRA có ý thức về cache, mạng UCCL, quy mô đến không.
+**llm-d**(Red Hat + AWS,Kubernetes 原生):
+- 预填充、解码和路由器分别作为独立 Kubernetes Service──
+- 按角色配置 HPA,预填充使用队列深度信号,解码使用 KV利用率信号──
+- `topologyConstraint packDomain: rack`Chuyển tập hợp các ví dụ dự kiến và giải mã được đặt trên cùng một trạm, để đạt được truyền tải KV băng thông cao.
+- llm-d 0.5(2026):分层 KV 卸载、缓存感知 LoRA 路由、UCCL 网络、缩容到零──
 
-Sử dụng Dynamo nếu bạn muốn một trình diễn viên được quản lý trên đống, sử dụng llm-d nếu bạn muốn những người nguyên thủy gốc Kubernetes và cam kết với hệ sinh thái CNCF.
+Nếu bạn muốn sử dụng các máy sắp xếp quản lý trên dịch vụ, hãy chọn Dynamo. Nếu bạn muốn sử dụng năng lực cơ sở sinh hoạt nguyên thủy của Kubernetes,并已 quyết định đầu tư vào hệ thống sinh hoạt CNCF, hãy chọn llm-d。
 
-### Kinh tế
+### 经济性 (Thiết học)
 
-Sơ cấu nội bộ (không có một nghiên cứu trường hợp được công bố  neo thứ tự của quy mô):
+Kết quả tổng thể nội bộ, không phải là một trường hợp đã được xuất bản, chỉ là một số lượng tham khảo:
 
-- 2 triệu đô la/năm chi tiêu suy luận cho việc phục vụ.
-- Chuyển sang phân chia với Dynamo.
-- Tương tự khối lượng yêu cầu, tương tự P99 độ trễ SLA.
-- Tiền tiết kiệm được báo cáo: $600K–$800K/năm (3040% giảm).
-- Không có phần cứng mới.
+- 混部服务每年推算支出为2M$.
+- 切换为使用 Dynamo 的分离式服务──
+- Xin số lượng không thay đổi, P99 延迟 SLA 不变──
+- 报告节省为每年 $600K–$800K, giảm 30%40%
+- Không có bộ máy mới.
 
-Chúng tôi tổng hợp con số này từ nhiều thông báo của khách hàng thay vì một nghiên cứu trường hợp có thể trích dẫn duy nhất; điểm dữ liệu được công bố gần nhất là TTFT nhanh hơn 2 lần của Baseten / 61% cao hơn thông qua với định tuyến Dynamo KV (baseten.co, 2025-10), và dự báo của VAST + CoreWeave là 60130% thêm token / $ với tỷ lệ hit KV 4060% (vastdata.com, 2025-12). Tiết kiệm đến từ kích thước phù hợp của mỗi hồ bơi; tải trọng công việc nặng trước khi lấp (RAG với tiền đề 8K +) có lợi hơn so với những người cân bằng.
+Số liệu này được đưa ra bởi nhiều khách hàng thông tin tổng thể, không phải là một trường hợp duy nhất có thể trích dẫn. Điểm dữ liệu công khai gần nhất là: Baseten sử dụng Dynamo KV 路由后,TTFT tăng gấp 2 lần; lượng thông qua tăng 61% (baseten.co,2025-10); VAST + CoreWeave dự đoán, trong KV tỷ lệ dự định là 4060% , số lượng từ có thể thu được mỗi USD tăng 60130% (vastdata.com,2025-12)  Phần từ các tỉnh khác nhau để phân phối nguồn lực tích hợp hợp.
 
-### Khi không phân chia
+### 何时不应分离 (Khi không phân chia)
 
-- Các khoản đầu tư < 512 token và các khoản đầu tư < 200 token: thuế chuyển nhượng chiếm ưu thế lợi nhuận.
-- Cluster nhỏ (< 4 GPU): không đủ đa dạng hồ bơi.
-- Nhóm không thể vận hành hai bộ xử lý GPU với quy mô mỗi vai trò: Dynamo giúp nhưng không tầm thường.
-- Không có mô hình RDMA: Thuế chuyển giao TCP nặng hơn.
+- 提示词少于512词元,且输出少于200词元:传输开销超过收益.
+- 小型集群 ((<4块 GPU): không thể tạo ra đủ số lượng nguồn lực.
+- Đội không thể vận hành hai bộ phận tự do mở rộng GPU có trợ giúp, nhưng không dễ dàng để đưa.
+- Không có RDMA 网络:TCP 的传输开销更高──
 
-### Router tích hợp với giai đoạn 17 · 11
+### 路由器与阶段 17 · 11 的集成(Đường bộ di chuyển tích hợp với giai đoạn 17 · 11)
 
-Các router phân chia là KV-cache-aware (Phase 17 · 11). Một yêu cầu hạ cánh trên hồ sơ giải mã giữ tiền đề của nó  nếu không phù hợp, nó chảy prefill → decode.
+Các bộ phận phân chia có khả năng cảm nhận KV 缓存 (Phase 17 · 11)  yêu cầu sẽ rơi vào hồ giải mã trước của mình; nếu không phù hợp, thì đi theo các tuyến đường dự phòng → 解码运行──缓存命中率和分离架构的收益可叠加: bộ phận cảm nhận dự trữ quyết định liệu cần phải tái dự trữ 
 
-### MoE trên Blackwell là nơi mà các con số thực là
+### Blackwell 上的 MoE 才能体现显著收益(MoE trên Blackwell là nơi mà các con số thực là)
 
-GB300 NVL72 + Dynamo cho thấy thông suất MoE 50x trên đường cơ sở Hopper. Đường bộ chuyên gia MoE nặng tính toán khi sấp đầy trước nhưng bộ nhớ nặng khi giải mã (bảo lưu chuyên gia), vì vậy phân chia là một chiến thắng gấp đôi. Mô hình biên giới 2026 phục vụ là MoE thống trị (DeepSeek-V3, biến thể GPT-5 tương lai).
+GB300 NVL72 + Dynamo tương đương với Hopper基准, cho thấy dung lượng MoE 50 lần hơn.
 
-### Những con số mà bạn nên nhớ
+### 应记住的数字(Các con số bạn nên nhớ)
 
-Số điểm chuẩn bị  NVIDIA và các kết luận xếp hàng đăng cập nhật kết quả mỗi quý. Kiểm tra lại trước khi trích dẫn.
+基准数字会变化,NVIDIA 和推理服务 mỗi quý đều sẽ phát hành kết quả cập nhật.
 
-- DeepSeek-R1 trên GB200 NVL72 + Dynamo: ~ 6x thông qua so với đường cơ sở trong chế độ chậm trung bình (developer.nvidia.com, 2025-06); các yêu cầu cộng đồng "chừng 30x" trên các đống Blackwell + Dynamo đầy đủ là tổng hợp hướng mà không có một nguồn chính duy nhất.
-- GB300 NVL72 + Dynamo: đến 50x dung lượng MoE so với Hopper (developer.nvidia.com, chưa được xác định).
-- Cây cốt tiết kiệm (nhóm tổng hợp nội bộ, không phải là một nghiên cứu trường hợp duy nhất): $600-800K/year off a $2M chi tiêu hàng năm với SLA liên tục.
-- Khoảng mục: yêu cầu > 512 token + đầu ra > 200 token.
-- Chuyển KV qua NIXL: 20-80 ms cho KV 4K-quang trên 70B FP8.
+- GB200 NVL72 + Dynamo 上的 DeepSeek-R1:中等延迟区间内,相比基准吞吐量约提升6倍(developer.nvidia.com,2025-06);社区对完整Blackwell + Dynamo 服务最高30倍的说法是趋势性汇总,缺少单一手来源──
+- GB300 NVL72 + Dynamo:相比Hopper,MoE 吞吐量最高提升 50 倍(developer.nvidia.com,未注明期)
+- 省值, nội bộ tổng kết kết quả chứ không phải đơn trường hợp: trong trường hợp SLA không thay đổi, từ mỗi năm $2M 支出中节省 $600 800K.
+- 分离值:提示词 >512 词元,且输出 >200 词元。
+- Thông qua NIXL 传输 KV:70B FP8 模型上,4K 提示词的 KV 传输需要 2080ms──
 
 ```figure
 prefill-decode-split
 ```
 
-## Sử dụng nó
+## 动手使用(Tận dụng nó)
 
-`code/main.py`mô phỏng dịch vụ được đặt tại chỗ so với phân chia. báo cáo thông qua, chi phí theo yêu cầu và giao thông qua chiều dài nhanh.
+`code/main.py`模拟混部与分离式服务, báo cáo吞吐量、每请求成本,以及提示词长度达到什么值分离时更有利――
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-disaggregation-decider.md`Với khối lượng công việc và nhóm, quyết định liệu có phân chia.
+本课产 出 `outputs/skill-disaggregation-decider.md` Nó dựa trên tải trọng và tập đoàn làm việc, quyết định liệu có áp dụng cấu trúc tách biệt không
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`- Dòng phân tích nhanh như thế nào vượt qua colocation?
-2. Thiết kế hồ bơi prefill và giải mã hồ bơi cho một dịch vụ RAG với chiều dài tiền đề P99 8K, đầu ra 300.
-3. Dynamo vs llm-d: chọn một cửa hàng Kubernetes tinh khiết mà không có thời gian chạy Python.
-4. Lưu ý chi phí chuyển đổi KV: 4K prefill trên 70B FP8 = ~500 MB KV. Ở RDMA 100 GB / s, chuyển đổi = 5 ms. Ở TCP 10 GB / s = 50 ms. Điều gì quan trọng cho SLA của bạn?
-5. Các chuyên gia định tuyến của MoE thay đổi các mô hình truy cập KV. Làm thế nào phân chia hành vi với MoE kích hoạt các chuyên gia khác nhau cho mỗi token?
+1. 运行 `code/main.py`                                                                                                                                                                                                                                                              
+2. Đối với P99    dài 8K 输出 300 词元 RAG 服务设计预填池和码池──
+3. Đối với việc sử dụng hoàn toàn Kubernetes ∼ đối với Python  không có đội bóng thích hợp khi chạy, trong Dynamo và llm-d chọn một ⋅
+4. 计算 KV 传输成本:70B FP8 上的4K 预充充 = 约500 MB KV──RDMA 100 GB/s 下,传输 = 5ms;TCP 10 GB/s 下 = 50ms──哪个会影响你的SLA?
+5. Nếu MoE cho mỗi từ kích hoạt các chuyên gia khác nhau, phân biệt cấu trúc sẽ biểu hiện như thế nào?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Disaggregated serving | "split prefill/decode" | Separate GPU pools for each phase |
-| NIXL | "NVIDIA transport" | Dynamo's inter-node KV transfer (RDMA/TCP) |
-| NVIDIA Dynamo | "the orchestrator" | Stack-above coordinator for vLLM/SGLang/TRT-LLM |
-| llm-d | "Kubernetes native" | Red Hat + AWS K8s disaggregated stack |
-| Planner Profiler | "Dynamo auto-config" | Measures workload, configures pool ratios |
-| SLA Planner | "Dynamo policy" | Auto-rate-matches prefill:decode to meet SLOs |
-| `packDomain: rack` | "llm-d topology" | Pack prefill+decode on same rack for fast KV |
-| UCCL | "unified collective" | llm-d 0.5 networking layer for scale-to-zero |
-| MoE expert routing | "expert per token" | DeepSeek-V3 pattern; disaggregation helps |
+| 分离式服务（Disaggregated serving） | “拆开预填充与解码” | 为两个阶段使用独立 GPU 池 |
+| NIXL | “NVIDIA 传输” | Dynamo 的节点间 KV 传输机制（RDMA/TCP） |
+| NVIDIA Dynamo | “编排器” | 位于 vLLM/SGLang/TRT-LLM 之上的协调器 |
+| llm-d | “Kubernetes 原生” | Red Hat + AWS 的 K8s 分离式服务栈 |
+| Planner Profiler | “Dynamo 自动配置” | 测量工作负载，配置资源池比例 |
+| SLA Planner | “Dynamo 策略” | 自动匹配预填充与解码速率，以满足 SLO |
+| `packDomain: rack` | “llm-d 拓扑” | 将预填充与解码放在同一机架，以加快 KV 传输 |
+| UCCL | “统一集合通信” | llm-d 0.5 中支持缩容到零的网络层 |
+| MoE 专家路由（MoE expert routing） | “逐词元选择专家” | DeepSeek-V3 的模式，分离架构有助于优化 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [NVIDIA — Introducing Dynamo](https://developer.nvidia.com/blog/introducing-nvidia-dynamo-a-low-latency-distributed-inference-framework-for-scaling-reasoning-ai-models/)
-- [NVIDIA — Disaggregated LLM Inference on Kubernetes](https://developer.nvidia.com/blog/deploying-disaggregated-llm-inference-workloads-on-kubernetes/)
-- [TensorRT-LLM Disaggregated Serving blog](https://nvidia.github.io/TensorRT-LLM/blogs/tech_blog/blog5_Disaggregated_Serving_in_TensorRT-LLM.html)
-- [llm-d GitHub](https://github.com/llm-d/llm-d)
-- [llm-d 0.5 release notes](https://github.com/llm-d/llm-d/releases)
+- [NVIDIA：Dynamo 简介](https://developer.nvidia.com/blog/introducing-nvidia-dynamo-a-low-latency-distributed-inference-framework-for-scaling-reasoning-ai-models/)
+- [NVIDIA：在 Kubernetes 上部署分离式 LLM 推理](https://developer.nvidia.com/blog/deploying-disaggregated-llm-inference-workloads-on-kubernetes/)
+- [TensorRT-LLM 分离式服务博客](https://nvidia.github.io/TensorRT-LLM/blogs/tech_blog/blog5_Disaggregated_Serving_in_TensorRT-LLM.html)
+- [llm-d 的 GitHub 仓库](https://github.com/llm-d/llm-d)
+- [llm-d 0.5 发布说明](https://github.com/llm-d/llm-d/releases)

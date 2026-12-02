@@ -1,134 +1,134 @@
-# Truyển chuyển bóng, triển khai Canary và triển khai tiến bộ cho LLM
+# Các chương trình này được phát hành bởi các nhà nghiên cứu chuyên ngành về ngành công nghiệp và các ngành công nghiệp.
 
-> Các triển khai LLM kết hợp các phần khó khăn nhất của việc triển khai phần mềm: không thử nghiệm đơn vị, chế độ thất bại pha trộn, tín hiệu chậm. Dòng là (1) chế độ bóng  yêu cầu lặp lại cho mô hình ứng viên, đăng ký, so sánh với không tác động người dùng; bắt được các vấn đề phân phối rõ ràng nhưng không phải là một đảm bảo chất lượng; (2) triển khai canary  chuyển lưu lượng tiến bộ 10% → 25% → 50% → 75% → 100% với cổng tại mỗi bước; theo dõi phần trăm độ trễ, chi phí / yêu cầu, tỷ lệ sai lầm / từ chối, phân phối chiều dài đầu ra, tỷ lệ phản hồi người dùng; (3) thử nghiệm A / B cho các lựa chọn khác nhau sau khi ổn định được xác nhận. Không xác định là không thể giảm  lên đến 15% sự khác biệt chính xác trên các chạy với đầu vào giống nhau do GPU FP không liên quan cộng với sự khác biệt kích thước lô. Chi phí là một biến, không phải là liên tục  mô hình tốt hơn 20% có thể đắt hơn 3 lần mỗi cuộc gọi. Tốc độ quay trở lại là quyết định: nếu quay trở lại đòi hỏi phải tái triển khai, bạn quá chậm. Chính sách sống trong cấu hình/ cờ; mô hình sống trong registry với các bản ghi đấm; rollback = chính sách đảo ngược + ngưỡng đảo ngược + pin mô hình cũ trong vài giây.
+> LLM đã tập hợp các phần khó khăn nhất trong triển khai phần mềm: không có đơn vị thử nghiệm, không hiệu quả phân tán, tín hiệu bị trì hoãn. Phương trình là: 1) chế độ bóng, sao chép yêu cầu sản xuất cho mô hình ứng cử, ghi chép và so sánh kết quả, không ảnh hưởng đến người dùng; nó có thể phát hiện ra các vấn đề phân phối rõ ràng, nhưng không đảm bảo chất lượng.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy canary-progression simulator)
-**Prerequisites:** Phase 17 · 13 (Observability), Phase 17 · 21 (A/B Testing)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，简化的金丝雀推进模拟器）
+**Prerequisites:** 阶段 17 · 13（可观测性），阶段 17 · 21（A/B 测试）
+**Time:** ~60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Hóa độ bóng (sự so sánh không tác động), canary (sự so sánh giao thông trực tiếp tiến bộ) và A/B (sự so sánh được xác nhận ổn định).
-- Đặt ra danh sách năm chỉ số canary cụ thể của LLM (trễ, chi phí/ yêu cầu, lỗi/thiếu nại, phân phối chiều dài đầu ra, phản hồi của người dùng).
-- Giải thích lý do tại sao việc không quyết định LLM (tối đa 15%) thay đổi ý nghĩa "thường ổn định" trong một triển khai.
-- Thiết kế một con đường quay trở lại mất vài giây (phác thảo chính sách) chứ không phải vài giờ (phân bố lại).
+- 区分影子模式 (không ảnh hưởng đến người dùng)                                                                                                                                                                                                                                                        
+- 列出五项 LLM đặc biệt:延迟、每请求成本、错误与拒答、输出长度分布、用户反──
+- 解释 tại sao sự không chắc chắn của LLM ((tối đa 15%) đã thay đổi ý nghĩa của việc phát hành  ổn định
+- Thiết kế hoàn thành đường vòng quay trong vài giây, tức là chiến lược chuyển đổi, thay vì mất vài giờ để tái triển khai.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn gửi một mô hình mới. đánh giá ngoại tuyến cho thấy tăng độ chính xác 3% bạn biến nó vào trong sản xuất trong vòng 24 giờ, chi phí tăng 40%, người dùng ngón tay xuống tăng 8%, ba vé khách hàng báo cáo "câu trả lời kỳ lạ". Bạn quay lại. tái triển khai mất 3 giờ. cuối tuần của bạn bị phá hủy.
+Bạn đã đăng một mô hình mới. Các đánh giá trực tuyến cho thấy tỷ lệ xác thực tăng 3%, được thực hiện trực tiếp trong sản xuất. Trong 24 giờ, chi phí tăng 40%, người dùng tăng 8%, 3 张客户工单报告.
 
-Mỗi phần của điều đó có thể tránh được. chế độ bóng sẽ bắt được 40% tăng giá trước khi bất kỳ người dùng nào thấy nó. Canary sẽ dừng ở 10% khi ngón tay xuống di chuyển. Phục hồi cờ chính sách sẽ mất 30 giây. Phân khúc là điều gì điền vào khoảng cách giữa "đánh giá ngoại tuyến trông tốt" và "người dùng thực sự hạnh phúc".
+Những tình huống này có thể tránh được. Mô hình bóng có thể tăng 40% chi phí trước khi bất kỳ người dùng nào nhìn thấy mô hình mới; Kim C雀 phát hành có thể dừng lại 10% khi thay đổi tỷ lệ bước chân tại điểm; thông qua chiến lược mở khóa quay lại chỉ mất 30 giây.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Chế độ bóng
+### 影子模式(Phương thức bóng)
 
-Người ứng cử nhận được cùng các yêu cầu như sản xuất; đầu ra được ghi lại, không được trả lại cho người dùng. Không tác động của người dùng.
+候选模型收到与生产模型相同的请求;输出只记录,不返回用户,因此不影响用户──记录以下内容:
 
-- Nội dung sản lượng (các biệt so với sản xuất).
-- Số lượng token (cost delta).
-- - Trễ.
-- Sự từ chối và sai lầm.
+- 输出内容, so với sản xuất xuất so sánh khác biệt.
+- 词元数量, được sử dụng để tính toán sự khác biệt chi phí.
+- 延迟.
+- 拒答与错误――
 
-Các lần bắt: tăng chi phí, giảm chiều dài, thay đổi từ chối rõ ràng, sai lầm khó khăn. Không bắt: người dùng delta chất lượng sẽ nhận ra. bóng là một bài kiểm tra khói, không phải là một bài kiểm tra chất lượng.
+Nó có thể phát hiện chi phí tăng, độ giảm, sự thay đổi phản ứng rõ ràng và sai lầm hoạt động rõ ràng, nhưng không thể phát hiện ra sự khác biệt chất lượng mà người dùng có thể nhận thức được.
 
-### Việc triển khai Canary
+### 金丝雀发布(Canary rollout)
 
-Sự chuyển đổi giao thông tiến bộ với các cửa. Tiêu chuẩn tiến bộ: 1% → 10% → 25% → 50% → 75% → 100%.
+Trong khi đó, các công ty đã có nhiều công nghệ khác nhau, trong đó có các công nghệ khác nhau, như:
 
-1. **Latency percentiles** P50, P95, P99. Vi phạm: con cá voi có P99 > 1,5x điểm cơ sở.
-2. **Cost per request** hỗn hợp. Vi phạm: > 20% trên đường cơ sở.
-3. **Error / refusal rate**5xx cộng với việc từ chối rõ ràng.
-4. **Output length distribution** trung bình + P99. Vi phạm: chuyển đổi phân phối.
-5. **User-feedback rate** Thumbs down / ticket fileings. Vi phạm: 1,5x đường cơ bản.
+1. **延迟分位数（latency percentiles）**P50、P95、P99。 Vi phạm điều kiện:
+2. **每请求成本（cost per request）**: hỗn hợp USD cost;; điều kiện vi phạm:高于基准 20%以上;;
+3. **错误与拒答率（error / refusal rate）**5xx 加显然拒答──违规条件: đạt được基准 2 倍──
+4. **输出长度分布（output length distribution）**Giá trị trung bình và P99;; điều kiện vi phạm: phân phối xảy ra chuyển động;;
+5. **用户反馈率（user-feedback rate）**Đơn vị: Đăng bằng với đơn công trình nộp đơn.
 
-### Không quyết định là sự khác biệt mới
+### Không xác định tính mang lại một波动 mới (Non-determinism là sự khác biệt mới)
 
-Các đầu vào giống nhau tạo ra các đầu ra không giống nhau.
+Các nguyên nhân tương tự nhập sẽ xảy ra các xuất nhập khác nhau bao gồm:
 
-- Không liên quan đến GPU FP (sự sắp xếp giảm điểm nổi khác nhau theo lô).
-- Sự khác biệt kích thước lô (những lần cùng nhau trong lô 128 so với lô 16).
-- Tiêu chuẩn:
+- GPU 浮点运算不满足结合律, các lô của浮点归约顺序 khác nhau.
+- 批大小变化, cùng một lời khuyên có thể nằm trong 128 请求 hoặc 16 请求的批次中.
+- 采样, nhiệt độ >0:
 
-Đường: biến số chính xác lên đến 15% chạy-to-run trên các bộ đánh giá giống nhau. "Thường" trong một bản triển khai có nghĩa là các métrics nằm trong sự khác biệt dự kiến, không giống với đường cơ sở. Đặt cửa trên sàn tiếng ồn.
+Kết quả đo lường cho thấy, trong cùng một tập hợp đánh giá, tỷ lệ xác thực thay đổi giữa các hoạt động khác nhau lên đến 15%.
 
-### Chi phí là một biến
+### 成本是变量(Cost là một biến)
 
-Một mô hình tốt hơn 20% có thể đắt hơn 3 lần mỗi cuộc gọi. Chi phí / yêu cầu là một trong năm cổng. Việc vận chuyển một mô hình "bất kỳ" phá vỡ nền kinh tế đơn vị là một trường hợp trở lại.
+模型效果好 20%, mỗi lần调用却可能贵 3倍. 模型效果好 20%, mỗi lần调用却可能贵 3倍. 模型效果好 20%, mỗi lần调用却可能贵 3倍. 模型效果好 20%,每次调用却可能贵 3倍.
 
-### Rollback là vũ khí.
+### 回滚是关键手段 (Rollback là vũ khí)
 
-- Lập khẩu chính sách (chương trình cờ tính năng): tỷ lệ đảo ngược trong cấu hình; mất vài giây.
-- Model pinning (registry digest): mô hình pin không tự động nâng cấp.
-- Rollback = đảo ngược cờ + đặt bản ghi đính vào trước.
+- 策略开关(功能开关系统): % trong số các thay đổi cấu hình, vài giây即可完成。
+- 模型固定(注册表摘要): mô hình cố định sẽ không tự động nâng cấp.
+- 回滚 = 恢复开关 + 将固定摘要设回上一版本──应花几秒,而不是几小时──
 
-Nếu đống của bạn cần phải tái triển khai để quay trở lại, sửa chữa trước khi quay.
+Nếu dịch vụ của bạn phải được triển khai lại để quay lại, bạn nên sửa chữa nó trước, bắt đầu phát hành lại.
 
-### Thiết bị công cụ
+### 工具(Tũ dụng cụ)
 
-**Argo Rollouts**- **Flagger** Kubernetes bộ điều khiển giao hàng tiến bộ.
+**Argo Rollouts**- **Flagger**Kubernetes 渐进式交付控制器, có thể được tập hợp với Istio/Linkerd
 
-**Istio weighted routing** phân chia giao thông cấp độ dịch vụ- lưới.
+**Istio 加权路由（Istio weighted routing）**: trong dịch vụ mạng lưới phân chia lưu lượng.
 
-**KServe / Seldon Core** mô hình phục vụ với canary tích hợp.
+**KServe / Seldon Core**:内置金丝雀能力的模型服务──
 
-**Feature flags** LaunchDarkly, Flagsmith, Unleash.
+**功能开关（feature flags）**Thả: Đen Đen, Đánh cờ, Thả ra, không cần phải tái triển khai.
 
-### Tỷ lệ thời gian
+### 指标检查频率(Tỷ lệ đo lường)
 
-Canary gate kiểm tra mỗi 5-15 phút tùy thuộc vào khối lượng lưu lượng. 1% lưu lượng với 10 req / min cung cấp 50-150 điểm dữ liệu mỗi cửa sổ  đủ cho độ trễ nhưng ồn ào cho phản hồi của người dùng. 10% cung cấp ~ 10x nhiều hơn.
+Theo quy mô lưu lượng, mỗi 515 phút kiểm tra một lần                                                                                                                                                                                                                                                        
 
-### Bước A/B là tùy chọn
+### A/B 步骤可选(Bước A/B là tùy chọn)
 
-Nếu mô hình mới khác biệt rõ ràng (hành vi khác nhau, đường cong chi phí khác nhau, âm thanh khác nhau), A / B kiểm tra nó ở 50% sau khi canary vượt qua.
+Nếu mô hình mới khác rõ ràng, ví dụ như hành vi, cong cong chi phí hoặc thay đổi tiếng nói, nên tiến hành A/B test với 50% lưu lượng sau khi được thông qua. Nếu chỉ là phiên bản cải tiến hành vi tương tự, thì việc cải tiến có thể được tiến hành trực tiếp lên 100%.
 
-### Những con số mà bạn nên nhớ
+### 应记住的数字(Các con số bạn nên nhớ)
 
-- Tăng tiến của loài cá: 1% → 10% → 25% → 50% → 75% → 100%.
-- Tối thượng không xác định: lên đến 15% sự khác biệt chạy đến chạy trên các đầu vào giống nhau.
-- Năm métrics canary: độ trễ, chi phí, lỗi/thiếu nại, thời gian đầu ra, phản hồi của người dùng.
-- Cổng chi phí: > 20% trên đường cơ sở là vi phạm.
-- Lần quay lại: giây, không phải giờ.
+- 金丝雀推进: 1% → 10% → 25% → 50% → 75% → 100%
+- Không xác định giới hạn trên: cùng đầu vào trong các hoạt động khác nhau có nhiều nhất 15% thay đổi.
+- 五项金丝雀指标:延迟、成本、错误与拒答、输出长度、用户反──
+- 成本门禁:比基准高20%以上即违规.
+- Tròn vài giây, không phải vài giờ.
 
 ```figure
 i4-canary-ramp
 ```
 
-## Sử dụng nó
+## 动手使用(Tận dụng nó)
 
-`code/main.py`mô phỏng một canary rollout với sự lùi hốc. báo cáo các giai đoạn rollout dừng lại tại và cổng nào kích hoạt.
+`code/main.py`模拟注入退退后金丝雀发布, báo cáo phát hành tại giai đoạn nào ngừng, cũng như kích hoạt bất hợp pháp nào.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-rollout-runbook.md`. Với mô hình ứng cử viên, đường cơ sở và dung nạp rủi ro, thiết kế kế shadow→canary→100% kế hoạch.
+本课产 出 `outputs/skill-rollout-runbook.md`❖ Nó dựa trên mô hình ứng cử, chuẩn mực và dung nạp rủi ro, thiết kế bóng → 金丝雀 → 100% của chương trình.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`- Đưa lại 25% chi phí.
-2. Mô hình mới của bạn có mức độ chính xác tăng 3% ngoài khơi nhưng chi phí / yêu cầu là +18%.
-3. Thiết kế một lần quay lại trong vòng 60 giây.
-4. Không xác định nghĩa cho thấy ±7% trong đánh giá của bạn.
-5. Chế độ bóng sẽ tăng giá 40% trước canary.
+1. 运行 `code/main.py`, Thu nhập 25% chi phí hoàn lại.
+2. Tỷ lệ xác thực mới của mô hình đã tăng 3%, nhưng chi phí cho mỗi yêu cầu tăng 18%.
+3. 设计端到端 60秒的回滚, liệt kê các cơ sở hạ tầng cần thiết.
+4. Các đánh giá của bạn cho thấy không chắc chắn là ±7%... làm thế nào để đặt Golden Fleece để tránh báo cáo sai lầm? Sử dụng tỷ lệ nhân số nào?
+5. 影子模式在进入金丝雀前发现40% 成本激增──编写影子阶段触发的告警规则──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Shadow mode | "duplicate to new" | Zero-impact send-to-candidate for logging |
-| Canary | "progressive traffic" | Gradual user-exposed rollout with gates |
-| Gates | "rollout checks" | Metric thresholds that block progression |
-| Non-determinism | "LLM variance" | Irreducible run-to-run differences |
-| Policy flag | "flag flip rollback" | Config-level rollback, seconds not hours |
-| Model pin | "registry digest" | Immutable reference to a model version |
-| Argo Rollouts | "K8s progressive" | Kubernetes-native canary/rollback controller |
-| KServe | "inference K8s" | Model serving with canary primitives |
-| Istio weighted | "mesh split" | Service-mesh traffic splitter |
+| 影子模式（Shadow mode） | “复制给新版本” | 将请求发给候选版本用于记录，不影响用户 |
+| 金丝雀（Canary） | “渐进流量” | 在门禁约束下逐步向用户发布 |
+| 门禁（Gates） | “发布检查” | 阻止继续推进的指标阈值 |
+| 非确定性（Non-determinism） | “LLM 波动” | 无法彻底消除的跨运行差异 |
+| 策略开关（Policy flag） | “切开关回滚” | 配置层回滚，耗时几秒而非几小时 |
+| 模型固定（Model pin） | “注册表摘要” | 对模型版本的不可变引用 |
+| Argo Rollouts | “K8s 渐进发布” | Kubernetes 原生金丝雀与回滚控制器 |
+| KServe | “推理 K8s” | 提供金丝雀基础能力的模型服务 |
+| Istio 加权路由（Istio weighted） | “网格分流” | 服务网格流量拆分器 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [TianPan — Releasing AI Features Without Breaking Production](https://tianpan.co/blog/2026-04-09-llm-gradual-rollout-shadow-canary-ab-testing)
-- [MarkTechPost — Safely Deploying ML Models](https://www.marktechpost.com/2026/03/21/safely-deploying-ml-models-to-production-four-controlled-strategies-a-b-canary-interleaved-shadow-testing/)
-- [APXML — Advanced LLM Deployment Patterns](https://apxml.com/courses/mlops-for-large-models-llmops/chapter-4-llm-deployment-serving-optimization/advanced-llm-deployment-patterns)
-- [Argo Rollouts docs](https://argo-rollouts.readthedocs.io/)
-- [Flagger docs](https://docs.flagger.app/)
+- [TianPan：在不破坏生产环境的前提下发布 AI 功能](https://tianpan.co/blog/2026-04-09-llm-gradual-rollout-shadow-canary-ab-testing)
+- [MarkTechPost：安全部署机器学习模型](https://www.marktechpost.com/2026/03/21/safely-deploying-ml-models-to-production-four-controlled-strategies-a-b-canary-interleaved-shadow-testing/)
+- [APXML：高级 LLM 部署模式](https://apxml.com/courses/mlops-for-large-models-llmops/chapter-4-llm-deployment-serving-optimization/advanced-llm-deployment-patterns)
+- [Argo Rollouts 文档](https://argo-rollouts.readthedocs.io/)
+- [Flagger 文档](https://docs.flagger.app/)

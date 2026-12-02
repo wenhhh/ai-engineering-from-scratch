@@ -1,124 +1,124 @@
-# Sản xuất phục vụ Stack  KV Offloading và Cache-Aware Routing
+# 生产服务:KV 卸载与缓存感知路由(Sản xuất phục vụ hàng đống  KV Thả và lưu trữ thông tin định tuyến)
 
-> Một sản xuất phục vụ bộ định tuyến, động cơ và khả năng quan sát trong một triển khai Kubernetes và xử lý bộ nhớ cache KV như một nguồn tài nguyên có thể rời khỏi GPU. KV khi tải xuống lấy bộ nhớ cache KV ra khỏi bộ nhớ GPU và sử dụng lại trên các truy vấn và động cơ (CPU DRAM, sau đó đĩa / Ceph). Vàn sản xuất vLLM là sự triển khai tham chiếu; LMCache là lớp thả. VLLM 0.11.0 KV Offloading Connector (từ tháng 1 năm 2026) làm cho nó không đồng bộ và có thể cắm thông qua Connector API (v0.9.0+). Đường tải xuống thường được ẩn khỏi đường yêu cầu, mặc dù cache bị bỏ lỡ và các khuyến mãi có thể thêm độ trễ cuối đến cuối. LMCache có giá trị ngay cả khi không có tiền đề được chia sẻ khi GPU hết các khe KV, các yêu cầu trước có thể được khôi phục từ CPU thay vì tính lại prefill. Các điểm chuẩn được công bố trên 16x H100 (80GB HBM) trên 4 a3-highgpu-4g: khi cache KV vượt quá HBM, cả CPU gốc và LMCache cải thiện đáng kể thông qua; ở dấu chân KV thấp, tất cả các cấu hình phù hợp với đường cơ sở với chi phí trên nhỏ.
+> sản xuất dịch vụ sẽ kết nối các bộ bộ điều khiển, động cơ và khả quan quan sát cùng một bộ Kubernetes  triển khai, và xem KV 缓存 như có thể di chuyển các tài nguyên của GPU.KV 卸载(KV 卸载) sẽ KV 缓存 được lấy ra khỏi bộ nhớ trong GPU, dự trữ trước vào CPU DRAM, tái lưu trữ vào đĩa / Ceph, để khác nhau truy vấn và tái sử dụng động cơ.VLLM sản xuất-thống là tham khảo triển khai,LMCache là tải xuống cấp độ.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy KV-spill simulator)
-**Prerequisites:** Phase 17 · 04 (Serving Engine Internals), Phase 17 · 06 (SGLang/RadixAttention)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript（标准库，简化的 KV 溢出模拟器）
+**Prerequisites:** 阶段 17 · 04（服务引擎内部机制），阶段 17 · 06（SGLang/RadixAttention）
+**Time:** ~60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Hình đồ các lớp vLLM sản xuất: bộ định tuyến, động cơ, KV offload, khả năng quan sát.
-- Giải thích API KV Offloading Connector (v0.9.0+) và cách đường đi không đồng bộ 0.11.0 che giấu độ trễ của việc tải xuống.
-- Quantify khi LMCache CPU-DRAM giúp (KV > HBM) vs thêm overhead (KV đủ nhỏ để phù hợp với HBM).
-- Chọn giữa vLLM CPU gốc và kết nối LMCache cho hạn chế triển khai.
+- 绘制 vLLM sản xuất-phát các tầng: đường bộ máy, động cơ, KV 卸载和可观测性
+- 解释 KV Kloading Connector API ((v0.9.0+), cũng như 0.11.0 của cách khác biệt của cách ẩn tải về延迟。
+- 量化 LMCache CPU-DRAM 何時有幫助 ((KV > HBM),何時只增加开销 ((KV 足够小,能放入HBM) ⋅
+- 根据部署约束, trong vLLM nguyên sinh 卸载 CPU và LMCache 连接器之间做出选择.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Dịch vụ vLLM của bạn cho thấy GPU ở 100% HBM với các sự kiện ưu tiên bất cứ khi nào đồng thời tăng lên. Các yêu cầu được trục xuất, xếp hàng, và bạn tái dự kiến yêu cầu 2K-token cùng một lần bốn lần trong một phút. tính toán GPU được chi tiêu cho việc dự trữ dư thừa; Goodput thấp hơn rất nhiều so với thông qua nguyên liệu.
+Bạn của vLLM  dịch vụ hiển thị HBM của GPU  đã chiếm đầy,并发一升就出现抢占事件──请求被驱逐、重新排队,导致同一个2K词元提示词在一分钟内被重新预充四次──GPU 计算耗在重复预充上,有效吞吐量(goodput)远低于原始吞吐量──
 
-Thêm nhiều GPU chi phí theo đường thẳng. Thêm nhiều HBM không thể. Nhưng CPU DRAM rẻ  một ổ cắm có 512 GB + ở các thứ tự độ trễ của quy mô tồi tệ hơn HBM nhưng tốt cho bộ nhớ cache KV "nói tạm thời".
+Tăng GPU sẽ làm tăng chi phí tuyến tính, tăng dung lượng HBM của GPU hiện có không được thực hiện. Nhưng CPU DRAM rất rẻ: một ổ đĩa có thể cung cấp bộ nhớ 512 GB trên, chậm mặc dù so với HBM cao hơn một số cấp số lượng, nhưng đủ để lưu trữ tạm thời để giữ nhiệt độ KV 缓存.
 
-LMCache trích xuất bộ nhớ cache KV vào CPU DRAM để các yêu cầu được dự đoán phục hồi nhanh chóng, và các bộ nhớ trước lặp đi lặp lại trên các động cơ chia sẻ bộ nhớ cache mà không cần mỗi động cơ tái lấp đầy.
+LMCache sẽ lấy KV 缓存 lên CPU DRAM, để yêu cầu bị cướp nhanh chóng phục hồi, và để các động cơ khác nhau tái tạo trước  chia sẻ bộ nhớ, không cần phải mỗi động cơ đều được tái sạc.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Vòng sản xuất vLLM
+### VLLM 生产服务(vLLM sản xuất-chống)
 
-`github.com/vllm-project/production-stack`là việc triển khai Kubernetes tham chiếu:
+`github.com/vllm-project/production-stack` Reference Kubernetes 部署:
 
-- **Router** cache-aware (Phase 17 · 11).
-- **Engines** nhân viên vLLM. Một người cho mỗi GPU hoặc cho mỗi nhóm TP/PP.
-- **KV cache offload** LMCache triển khai hoặc kết nối bản địa.
-- **Observability** Prometheus scrape, bảng điều khiển Grafana, dấu vết OTel.
-- **Control plane** phát hiện dịch vụ, cấu hình, cập nhật.
+- **路由器（router）**Có khả năng nhận thức về tình trạng này
+- **引擎（engines）**:vLLM 工作进程, mỗi khối GPU hoặc mỗi TP/PP 组 đối ứng một
+- **KV 缓存卸载（KV cache offload）**:LMCache 部署 hoặc nguyên sinh kết nối器。
+- **可观测性（observability）**: Prometheus 抓取、Grafana 仪表盘、OTel 链路追踪。
+- **控制平面（control plane）**: dịch vụ phát hiện, cấu hình và rộn cập nhật.
 
-Được chuyển như là người vận hành Helm chart +.
+以 Helm chart + hình thức giao dịch của nhà điều hành:
 
-### KV Kloading Connector API (v0.9.0+)
+### KV 卸载连接器 API(The KV Offloading Connector API, v0.9.0+)
 
-vLLM 0.9.0 đã giới thiệu một Connector API cho các backend cache KV có thể cắm. Máy động của bạn tháo các khối vào kết nối; kết nối lưu trữ chúng (RAM, đĩa, lưu trữ đối tượng, LMCache).
+vLLM 0.9.0  giới thiệu Connector API, được sử dụng để cắm KV 缓存后端.
 
-vLLM 0.11.0 (từ tháng 1 năm 2026) thêm một đường thoát không đồng bộ  thoát tải có thể xảy ra trong nền để động cơ không bị chặn trên nó trong trường hợp thông thường. Sự trễ và thông qua cuối đến cuối vẫn phụ thuộc vào hình dạng tải trọng công việc, tỷ lệ hit cache KV và áp lực hệ thống; ghi chú của vLLM cho biết rằng việc tải xuống lõi tùy chỉnh có thể làm giảm thông qua ở tỷ lệ hit thấp và lập trình đồng bộ đã biết các vấn đề tương tác với giải mã phỏng đoán.
+vLLM 0.11.0(2026 年 1 月) đã tăng các đường giải phóng khác nhau: giải phóng có thể được thực hiện ở sân sau, do đó thường không cản trở động cơ.
 
-### Native CPU offload vs LMCache
+### 原生 CPU 卸载与 LMCache(Native CPU offload vs LMCache)
 
-**Native vLLM CPU offload**: động cơ-địa phương. lưu trữ các khối KV trong RAM chủ. nhanh để thực hiện, không tăng mạng. Không vượt qua động cơ.
+**原生 vLLM CPU 卸载（native vLLM CPU offload）**:作用于引擎本地,将KV块存入宿主机 RAM──实现快,不经网络跳转,但不能跨引擎共享──
 
-**LMCache connector**Các khối được truy cập bởi bất kỳ động cơ nào. 16x H100 tham chiếu được công bố.
+**LMCache 连接器（LMCache connector）**:作用于集群,将块存入共享 LMCache 服务器(CPU DRAM + Ceph/S3 分层) ⋅ bất kỳ động cơ nào có thể truy cập vào các khối này。 đã có 16 khối H100 của công khai基准。
 
-Chọn bản địa khi một động cơ duy nhất có áp suất HBM. Chọn LMCache khi nhiều động cơ chia sẻ tiền đề (RAG với các yêu cầu hệ thống chung, multi-tenant với các mẫu được chia sẻ).
+单机有HBM 压力时选择原生卸载――多机共享前时,例如使用共同系统提示词的RAG或共享模板的多租户服务,选择LMCache――
 
-### Hành vi đánh giá
+### 基准表现(Hành vi tiêu chuẩn)
 
-H100 16x (80 GB HBM) trải rộng trên 4 thử nghiệm a3-highgpu-4g:
+测试使用分布在 4 个 a3-highgpu-4g 实例上的 16块 H100(80 GB HBM):
 
-- KV thấp (các lời nhắc ngắn, đồng thời thấp): tất cả các cấu hình phù hợp với đường cơ sở, LMCache thêm ~ 3-5% chi phí chung.
-- Hình ảnh vừa phải: LMCache bắt đầu giúp việc tái sử dụng tiền tố trên các động cơ.
-- KV vượt quá HBM: CPU gốc và LMCache đều cải thiện thông suất đáng kể; LMCache tăng trưởng lớn hơn do chia sẻ đa động cơ.
+- KV chiếm dụng thấp,提示词短、并发低: mọi配置与基准相当,LMCache  tăng khoảng 35% 开销。
+- 占用中等:LMCache  bắt đầu thông qua trên động cơ trước 复用带来收益。
+- KV vượt quá HBM: CPU nguyên sinh 卸载 và LMCache đã tăng đáng kể lượng dung lượng; LMCache vì chia sẻ trên động cơ và thu nhập lớn hơn.
 
-### Khi LMCache là quyết định
+### LMCache 何時起决定性作用 ((Khi LMCache quyết định)
 
-- Dịch vụ nhiều người thuê nơi các thông báo hệ thống được chia sẻ giữa người thuê.
-- RAG nơi các đoạn tài liệu lặp lại qua các truy vấn.
-- Các biến thể được điều chỉnh tốt (LoRA) trên cùng một cơ sở khi sử dụng lại KV mô hình cơ bản cắt giảm công việc dư thừa.
-- Nhiệm lượng công việc nặng trước: khôi phục từ CPU rẻ hơn so với tái đổ.
+- 多租户服务中,不同租户共享系统提示词──
+- Trong RAG,不同查询重复使用文档块──
+- Như một mô hình cơ bản có các biến thể nhỏ (LoRA), thông qua mô hình cơ bản KV 复用减少重复工作。
+- 频繁抢占工作负载: Từ CPU 恢复 hơn tái预充 便宜 hơn.
 
-### Khi NOT để kích hoạt
+### 何时不应启用 (Khi không cho phép)
 
-- Giảm áp suất HBM nhỏ  bạn trả phí không có lợi ích.
-- Các bối cảnh ngắn (< 1K token)  thời gian chuyển giao > tái lấp đầy.
-- Lượng công việc đơn thuần của người thuê nhà  không sử dụng lại để chụp.
+- HBM 压力小: chỉ có bán, không có lợi nhuận.
+- 上下文短(<1K 词元): 传输时间超过重新预填时间──
+- 单租户、单提示词工作负载: không có cơ hội tái sử dụng có thể sử dụng được.
 
-### Kết hợp với dịch vụ phân chia
+### 与分离式服务集成 (Tích hợp với phân chia dịch vụ)
 
-Giai đoạn 17 · 17 phân chia dịch vụ + hợp chất LMCache: KV chuyển từ hồ chứa trước để giải mã đất hồ chứa trong LMCache nếu không được sử dụng; các truy vấn sau đó rút khỏi LMCache. Giai đoạn 17 · 11 bộ định tuyến nhận thức cache có thể định tuyến đến động cơ có tương ứng cache chia sẻ LMCache địa phương hoặc LMCache.
+阶段 17 · 17 của phân chia dịch vụ với LMCache có thể được lắp đặt lợi ích: từ prefill池传输 đến giải mã池 KV, nếu tạm thời không sử dụng, hãy lưu trữ vào LMCache; sau đó truy vấn lại từ LMCache 获取;;
 
-### Những con số mà bạn nên nhớ
+### 应记住的数字(Các con số bạn nên nhớ)
 
-- vLLM 0.9.0: Connector API được vận chuyển.
-- vLLM 0.11.0 (Từ tháng 1 năm 2026): đường tải không đồng bộ; tác động độ trễ đầu đến cuối phụ thuộc vào tải công việc, tốc độ KV và áp suất hệ thống (không phải là một đảm bảo tuyệt đối).
-- Định hướng 16x H100: LMCache giúp khi dấu chân KV vượt quá HBM.
-- Áp suất HBM nhỏ: 3-5% chi phí trên không có lợi ích.
+- vLLM 0.9.0: phát hành Connector API.
+- vLLM 0.11.0(2026 年 1 月): Biến trình giải tháo; ảnh hưởng đến sự chậm trễ cuối đến cuối phụ thuộc vào tải trọng công việc, KV tỷ lệ sống và áp suất hệ thống,并非绝对保证──
+- 16 khối H100 基准:KV chiếm hơn HBM 时,LMCache có ích.
+- HBM 压力小时: tăng 35% 开销, nhưng không có lợi nhuận.
 
 ```figure
 zero-sharding
 ```
 
-## Sử dụng nó
+## 动手使用(Tận dụng nó)
 
-`code/main.py`mô phỏng tải trọng công việc nặng trước khi có và không có LMCache. báo cáo việc lấp đầy lại được tránh, tăng thông suất và việc sử dụng HBM bằng nhau.
+`code/main.py`模拟频繁抢占工作负载, so với sử dụng và không sử dụng LMCache.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-vllm-stack-decider.md`. Với hình dạng tải trọng công việc và triển khai vLLM, quyết định bản địa vs LMCache vs không.
+本课产 出 `outputs/skill-vllm-stack-decider.md` Nó dựa trên hình thức tải trọng và vLLM 部署, quyết định sử dụng LM Cache, hoặc cả hai đều không cần thiết.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`LMCache bắt đầu trả tiền khi sử dụng HBM nào?
-2. Một người thuê nhà chia sẻ hệ thống mã thông báo 6K trên 200 truy vấn / giờ.
-3. LMCache máy chủ là một điểm thất bại duy nhất. Thiết kế chiến lược HA (những bản sao, trở lại bản gốc).
-4. LMCache lưu trữ cho Ceph trên đĩa quay. cho một KV 4K-token ở 70B FP8 (500 MB), thời gian đọc là bao nhiêu so với tái lấp đầy?
-5. Thảo luận liệu con đường vLLM 0.11.0 không đồng bộ là "tự do"  nơi mà đầu hàng ẩn?
+1. 运行 `code/main.py`◊ HBM sử dụng tỷ lệ đạt bao nhiêu thời gian, LMCache  bắt đầu lập kế hoạch?
+2. 某租户每小时 200次查询共享一个 6K 词元系统提示词――计算 LMCache 预计能为每租户节省多少──
+3. LMCache 服务器是单点故障;;设计高可用(HA) chiến lược, bao gồm副本和回归原生卸载;;
+4. LMCache sẽ lưu trữ dữ liệu bằng cách sử dụng đĩa máy tính Ceph. Đối với 70B FP8 trên KV(500 MB của 4K  từ元), đọc thời gian và tái sạc tương đương như thế nào?
+5. 论证 vLLM 0.11.0 的异步路径是否免费:开销藏在哪里?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Production-stack | "the reference deployment" | vLLM's Kubernetes Helm chart + operator |
-| Connector API | "KV backend interface" | vLLM 0.9.0+ pluggable KV store interface |
-| Native CPU offload | "engine-local spill" | Store KV in host RAM of same engine |
-| LMCache | "cluster KV cache" | Cross-engine KV cache server on CPU DRAM + disk |
-| 0.11.0 async | "non-blocking offload" | Offload hidden behind engine stream |
-| Preemption | "evict to make room" | KV cache shuffle when HBM full |
-| Prefix reuse | "same system prompt" | Multiple queries share beginning; cache hit |
-| Ceph tier | "disk tier" | Durable storage below DRAM in the cache hierarchy |
+| Production-stack | “参考部署” | vLLM 的 Kubernetes Helm chart + operator |
+| Connector API | “KV 后端接口” | vLLM 0.9.0+ 的可插拔 KV 存储接口 |
+| 原生 CPU 卸载（Native CPU offload） | “引擎本地溢出” | 将 KV 存入同一引擎的宿主机 RAM |
+| LMCache | “集群 KV 缓存” | 基于 CPU DRAM 与磁盘的跨引擎 KV 缓存服务器 |
+| 0.11.0 异步路径（0.11.0 async） | “非阻塞卸载” | 将卸载隐藏在引擎执行流之后 |
+| 抢占（Preemption） | “驱逐以腾出空间” | HBM 满时调整 KV 缓存存放位置 |
+| 前缀复用（Prefix reuse） | “相同系统提示词” | 多个查询共享开头，从而命中缓存 |
+| Ceph 层（Ceph tier） | “磁盘层” | 缓存层级中位于 DRAM 之下的持久化存储 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [vLLM Blog — KV Offloading Connector (Jan 2026)](https://blog.vllm.ai/2026/01/08/kv-offloading-connector.html)
-- [vLLM Production Stack GitHub](https://github.com/vllm-project/production-stack) Hình ảnh Helm + người vận hành.
-- [LMCache for Enterprise-Scale LLM Inference (arXiv:2510.09665)](https://arxiv.org/html/2510.09665v2)
-- [LMCache GitHub](https://github.com/LMCache/LMCache) Thực hiện các kết nối.
-- [vLLM 0.11.0 release notes](https://github.com/vllm-project/vllm/releases) chi tiết đường đi không đồng bộ.
+- [vLLM 博客：KV 卸载连接器（2026 年 1 月）](https://blog.vllm.ai/2026/01/08/kv-offloading-connector.html)
+- [vLLM Production Stack 的 GitHub 仓库](https://github.com/vllm-project/production-stack):Helm chart + operator。
+- [用于企业级 LLM 推理的 LMCache（arXiv:2510.09665）](https://arxiv.org/html/2510.09665v2)
+- [LMCache 的 GitHub 仓库](https://github.com/LMCache/LMCache): kết nối thiết bị thực hiện.
+- [vLLM 0.11.0 发布说明](https://github.com/vllm-project/vllm/releases):异步路径细节──

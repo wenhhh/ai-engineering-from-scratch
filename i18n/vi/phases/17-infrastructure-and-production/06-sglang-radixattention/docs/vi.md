@@ -1,128 +1,130 @@
-# Prefix-Cache Serving  RadixAttention và KV Reuse
+# 前缓存服务(Prefix-Cache Serving):RadixAttention 与 KV 复用
 
-> Chế độ dự trữ KV như một tài nguyên có thể sử dụng lại được lưu trữ trong một cây gốc, và thay đổi lịch trình với nó: thay vì FCFS (lần đầu tiên đến, lần đầu tiên phục vụ) như các lịch trình vLLM, một lập trình viên có ý thức về cache ưu tiên các yêu cầu với các phụ đề chia sẻ dài hơn  hiệu quả là một chiều sâu đầu tiên xuyên qua gốc để các nhánh nóng vẫn ở trong HBM. SGLang là động cơ đã xây dựng phục vụ cho ý tưởng này. Trên Llama 3.1 8B với các lời nhắc 1K giống như ShareGPT, SGLang đạt ~ 16.200 tok/s đến ~ 12.500 vLLM, một cạnh ~ 29%. Với khối lượng công việc RAG nặng tiền tố, lợi thế đạt 6,4x. Trên các khối lượng công việc hình dạng nhượng bộ giọng nói, tỷ lệ truy cập cache đã được xóa 86%. Được triển khai trên 400.000+ GPU vào năm 2026 trên xAI, LinkedIn, Cursor, Oracle, GCP, Azure, AWS. Vấn đề là số 6.4x bị biến mất khi lệnh tiền tố không phù hợp.
+> Để sử dụng KV 缓存 như là một trong những nguồn tài nguyên có thể sử dụng được trong cây số gốc, cách điều chỉnh cũng thay đổi:缓存 cảm giác điều chỉnh không sử dụng vLLM trước tiên phục vụ, trước tiên phục vụ,FCFS), thay vì ưu tiên xử lý yêu cầu chia sẻ trước tiên dài hơn, thực tế tương đương với chiều sâu ưu tiên trải dài cây số, khiến các phân khúc nhiệt thành HBM. SGLang  quanh công cụ dịch vụ xây dựng này. Sử dụng ShareGPT 式 1K 提示词时,LOra 3.1 8B ở SGLang đạt khoảng 16.200 tok/s,vLLM khoảng 12.500, dẫn đầu khoảng 29%. Trên tải trọng công cụ cao hơn, đạt được lợi thế 6.4 lần.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy radix-tree cache + cache-aware scheduler)
-**Prerequisites:** Phase 17 · 04 (Serving Engine Internals), Phase 14 (Agentic RAG)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript (标准库，简化基数树缓存与缓存感知调度器)
+**Prerequisites:** 阶段 17 · 04（服务引擎内部机制，Serving Engine Internals）、阶段 14（智能体式 RAG，Agentic RAG）
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Chụp đồ họa RadixAttention: cách các tiền tố được lưu trữ trong một cây radix và cách các khối KV được chia sẻ qua các chuỗi có gốc cùng một nhánh.
-- Giải thích lập trình biết cache và tại sao FCFS là sai đối với giao thông cao tiền tố.
-- Xét tốc độ dự kiến cho khối lượng công việc với tốc độ hit prefix-cache và phân phối chiều dài nhanh chóng.
-- Hãy cho tên kỷ luật đặt hàng nhanh cho số 6.4x thực với một lợi thế bị mất.
+- 绘制 RadixAttention:前如何存入基数树,同一分支下序列如何共享 KV块──
+- 解释缓存感知调度(Cache-aware scheduling), cũng như tại sao FCFS không phù hợp với trước密集流量。
+- 根据前缓存命中率和提示词长度分布,计算工作负载的预期加速比──
+- Nói ra để 6,4 lần thu nhập không rơi không còn lời khuyên từ thứ tự quy định:.
 
-## Vấn đề
+## 问题背景 (vấn đề)
 
-Các ứng dụng truyền thống xử lý mỗi yêu cầu như là không minh bạch. Ngay cả khi 5.000 yêu cầu RAG tất cả bắt đầu với cùng một yêu cầu hệ thống 2.000 token cộng với nguyên tắc lấy lại tương tự, vLLM điền trước 2000 token tiền tố 5.000 lần. GPU làm việc tương tự nhiều lần.
+经典服务将每个请求的提示词当作不透明内容──即使5000 RAG 请求都以同样的2000 词元系统提示词和检查前导内容开头,vLLM 仍将这2,000 词元前预填5000次──GPU 反复做同样的工作──
 
-Quan sát: các yêu cầu trong tải công việc của agentc và RAG hầu như luôn chia sẻ các tiền đề dài. Các yêu cầu hệ thống, các sơ đồ công cụ, vài lần chụp ví dụ, tiêu đề truy xuất, lịch sử cuộc trò chuyện  tất cả lặp lại qua các yêu cầu. Nếu bạn lưu trữ bộ nhớ cache KV cho tiền đề đó một lần và sử dụng lại, bạn sẽ không phải điền lại nó một lần nữa.
+关键 quan sát là: Smart Body và RAG 工作负载的提示词几乎总是有长共享前──系统提示词、工具模式、少样本示例、检索头、对话历史都会跨请求重复──若将该前的 KV 缓存存存一次后复用,就无需再预填──
 
-RadixAttention thực hiện chính xác điều này. Các mã thông báo được lập chỉ mục trong một cây gốc; mỗi nút sở hữu các khối KV cho chuỗi mã thông báo trên con đường của nó từ gốc. Một yêu cầu mới đi qua cây: bất kỳ nút nào có mã thông báo phù hợp lại sử dụng các khối KV của nút đó. Chi phí điền trước trở nên tương xứng với hậu tố "mới", chứ không phải yêu cầu đầy đủ.
+RadixAttention 正如如此──词元以基数树索引, mỗi节点拥有从根到节点路径中词元序列的 KV块──新请求遍历树,词元匹配的节点就就复用其 KV块──预填成本变为与新增后成正比,而不是与完整提示词成正比──
 
-Thách thức là lập lịch. Nếu hai yêu cầu chia sẻ 2000 mã thông báo trước và một thứ ba chia sẻ chỉ 200 mã thông báo của cùng một mã thông báo trước, bạn muốn phục vụ hai yêu cầu chia sẻ dài cùng nhau để các mã thông báo trước dài vẫn ở trong HBM. FCFS làm ngược lại  nó phục vụ ai đến đầu tiên, có khả năng trục xuất chi nhánh nóng trước khi yêu cầu dài tiếp theo đạt được.
+难点在调度── Nếu hai yêu cầu chia sẻ 2.000 词元前, thứ ba chỉ chia sẻ 200 词元 trong số đó, bạn muốn cùng xử lý hai trước, để长前 ở lại HBM──FCFS 只是看谁先来,可能在下一个长前请求到来之前就淘汰热门分支──
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Cây gốc như một chỉ số KV
+### 基数树作为 KV 索引(Cây gốc như một chỉ số KV)
 
-Một cây gốc (trie nhỏ gọn) lưu trữ chuỗi token. Mỗi nút sở hữu một phạm vi token và các khối KV được tính toán cho phạm vi đó. Trẻ em mở rộng chuỗi một hoặc nhiều token.
+基数树也称压缩字典树(Compact trie), lưu trữ từ元序列── mỗi节点拥有一段词元范围及为其计算的 KV块,子节点将序列延长一个或多个词元──
 
 ```
-root
- |- "You are a helpful assistant..."  (2,000 tokens, 124 KV blocks)
-      |- "Context: <doc A>..."        (500 tokens, 31 blocks)
-           |- "Question: Alice..."    (80 tokens, 5 blocks)
-           |- "Question: Bob..."      (95 tokens, 6 blocks)
-      |- "Context: <doc B>..."        (520 tokens, 33 blocks)
+根节点
+ |- "你是一位乐于助人的助手……"      （2,000 词元，124 个 KV 块）
+      |- "上下文：<doc A>……"        （500 词元，31 块）
+           |- "问题：Alice……"       （80 词元，5 块）
+           |- "问题：Bob……"         （95 词元，6 块）
+      |- "上下文：<doc B>……"        （520 词元，33 块）
 ```
 
-Một yêu cầu mới được gửi với hệ thống prompt + "Context: <doc A>" + "Question: Carol". Scheduler chạy: hệ thống prefix phù hợp (124 khối được sử dụng lại), doc-A nhánh phù hợp (31 khối được sử dụng lại), sau đó chỉ phân bổ các khối mới cho "Question: Carol" (4 khối). Chi phí prefill: 4 khối mã thông báo mới. Không cây: 160 khối. ~40x tiết kiệm trên prefill.
+新请求包含系统提示词、上下文:<doc A>和问题:Carol──调度器遍历树:系统前匹配,复用 124块;doc-A 分支匹配,复用 31块;只为问题:Carol新分配 4块──预填需要处理 4块新词元,而没有树时需要160块,预填开销约节省40倍──
 
-### Lịch trình lưu trữ
+### 缓存感知调度(Cache-aware lập trình)
 
-Việc tái sử dụng được hỗ trợ bởi Radix Tree là vô ích nếu bộ nhớ cache bị hỏng.
+Nếu cache lặp lại đổi vào và đổi ra, sử dụng lại các cây số không có ý nghĩa.
 
-1. **Depth-first dispatch**Khi chọn yêu cầu tiếp theo từ hàng, hãy chọn yêu cầu được gốc ở cùng một nhánh với bộ chạy hiện tại. Điều này giữ cho nhánh nóng bị gắn.
-2. **LRU at branch level, not block level**. Tránh ra toàn bộ nhánh (bắt đầu từ lá ngắn nhất sử dụng) thay vì các khối riêng lẻ, do đó hình dạng cache phù hợp với hình dạng gốc.
+1. **深度优先派发（Depth-first dispatch）**Từ hàng: Khi chọn một yêu cầu, chọn ưu tiên với tập hợp vận hành hiện tại nằm trong cùng một phần yêu cầu, để các phần nhiệt thành duy trì sự tồn tại.
+2. **分支级 LRU，而非块级 LRU（LRU at branch level, not block level）**: loại bỏ toàn bộ phân nhánh, bắt đầu từ lá ngắn nhất trong thời gian sử dụng, thay vì một khối, làm cho hình dạng lưu trữ phù hợp với cây số cơ bản.
 
-FCFS vi phạm cả hai, một yêu cầu chia sẻ 2.000 token nằm phía sau một yêu cầu chia sẻ 50, sau đó chi nhánh 2.000 token bị đuổi để chấp nhận một token 50.
+FCFS 违反两者──共享2000词元的请求排在仅共享50词元的请求后,为接纳后者,2,000词元分支被淘汰──
 
-### Số điểm chuẩn bạn nên ghi nhớ
+### 应记住的基准数值(Các số điểm chuẩn bạn nên ghi nhớ)
 
-- Llama 3.1 8B, H100, ShareGPT 1K yêu cầu: SGLang ~ 16,200 tok/s so với vLLM ~ 12,500 (~ 29% cạnh).
-- RAG nặng tiền tố (hình thức tương tự + tài liệu tương tự, câu hỏi khác nhau): lên đến 6,4x trên SGLang.
-- Nồng độ công việc nhân bản giọng nói: 86,4% tỷ lệ hit prefix-cache.
-- Tỷ lệ sản xuất đạt được trên khách hàng SGLang: 50-99% tùy thuộc vào kỷ luật nhanh chóng.
-- Được triển khai trên 400.000+ GPU vào năm 2026.
+- Llama 3.1 8B、H100、ShareGPT 1K 提示词:SGLang 约 16,200 tok/s,vLLM 约 12,500,领先约 29%──
+- Trước đây, các nhà nghiên cứu đã nghiên cứu về các vấn đề khác nhau trong ngành công nghiệp.
+- 语音克隆工作负载:前缓存命中中率 86.4%。
+- SGLang 客户生产命中率 là 50-99%, phụ thuộc vào lời khuyên từ quy định.
+- Năm 2026 được triển khai lên 400.000+ khối GPU.
 
-### Việc đặt hàng đã làm cho anh
+### 顺序陷(The order gotcha)
 
-Số 6.4x dựa trên đơn đặt hàng mẫu đơn giản nhất quán. Nếu khách hàng của bạn xây dựng các đơn giản như `[system, tools, context, history, question]`trong một số yêu cầu và `[system, context, tools, history, question]`Trong những người khác, cây không thể tìm thấy tiền tố được chia sẻ.
+6.4 倍依赖一致的提示词模板顺序――如果客户端部分请求使用 `[system, tools, context, history, question]`, khác yêu cầu sử dụng `[system, context, tools, history, question]`, cây就找不到共享前──人眼看似共享前, đối với cây số cơ bản là hai thứ tự khác nhau──
 
-Chế độ đầu tư của kỹ sư: mẫu yêu cầu của bạn là một khóa cache. Dũng chỉnh thứ tự. Đặt mọi thứ không thay đổi (hệ thống, công cụ, sơ đồ) trước. Đặt ngữ cảnh tìm kiếm tiếp theo. Đặt câu hỏi người dùng cuối cùng. Đừng để nội dung động vào tiền tố.
+Các kỹ sư có thể kiểm soát được:提示词模板就是缓存键── cố định序列,把系统提示词、工具、模式等不变内容放最前,随后放检索上下文,用户问题最后──不要把动态内容穿插到前中──
 
-Trường hợp thực tế từ nghiên cứu: di chuyển nội dung động ra khỏi tiền tố có thể lưu trữ trong cache đã mất một triển khai từ 7% đến 74% tỷ lệ hit cache trong một thay đổi.
+Ví dụ thực tế trong nghiên cứu: một khi chuyển nội dung động từ sự thay đổi trước khi lưu trữ, hãy để tỷ lệ lưu trữ dự phòng của một bộ phận tăng từ 7% lên 74%:
 
-### Ở đâu RadixAttention thắng và thua
+### 优势与局限的RadixAttention (Trong đó RadixAttention thắng và thua)
 
-Chiến thắng:
-- RAG (chương tự thu thập cùng một câu hỏi khác nhau).
-- Các đại lý (chương trình công cụ tương tự, truy vấn khác nhau).
-- Nói chuyện với hệ thống nhanh chóng.
-- Lượng công việc bằng giọng nói / thị giác với các đoạn văn lặp đi lặp lại.
+Có một tình huống thuận lợi:
+- RAG: cùng kiểm tra trước导内容,不同问题──
+- 智能体: cùng một phương tiện, khác nhau.
+- 带长系统提示词的聊天──
+- 首页 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航 文章导航
 
-Thiệt (tái trở lại mức độ thông qua vLLM):
-- Sản xuất một lần với các yêu cầu độc đáo (sự hoàn thành mã, trò chuyện mở không cần yêu cầu hệ thống).
-- Các lệnh động động nơi mỗi yêu cầu liên kết nội dung độc đáo vào tiền tố.
+无优势、吞吐量 quay lại vLLM 水平的场景:
+- 提示词的独特单次生成,如代码补全、无系统提示词的开放聊天──
+- Mỗi yêu cầu đều được tạo ra trong các từ động tác.
 
-### Tại sao đây là một vấn đề lập trình, không chỉ là một vấn đề hạt nhân
+### Tại sao đây là vấn đề điều chỉnh, không chỉ là vấn đề trong hạt nhân (Why this is a scheduler problem, not just a kernel problem)
 
-Bạn có thể thực hiện KV tái sử dụng như một thủ thuật hạt nhân. Nhìn sâu của SGLang là việc tái sử dụng chỉ trả tiền nếu lập trình viên giữ cho chi nhánh nóng cư trú. Chính sách " tái sử dụng nếu có sẵn" ngây thơ sẽ làm tăng bộ nhớ cache dưới tải hỗn hợp.
+KV 复用可实现为内核技巧──SGLang's洞见是: chỉ có điều chỉnh器 duy trì nhiệt门分支留,复用才有收益──简单的可用就复用策略会在混合负载下造成缓存动──基数树索引的调调度器,才将内核技巧变成29%的生产优势──
 
-### Sự tương tác với vLLM
+### Với vLLM (Vì tương tác với vLLM)
 
-Hai hệ thống này không phải là đối thủ cạnh tranh nghiêm ngặt.`--enable-prefix-caching`Vỗng trống đã đóng nhưng không biến mất hoàn toàn  toàn bộ hàng SGLang là radix-first; vLLM ghép nó vào. Đối với tải trọng công việc bị chi phối bởi việc tái sử dụng tiền tố, SGLang vẫn là mặc định. Đối với các mục đích chung không có mô hình tiền tố mạnh mẽ, vLLM vẫn bằng hoặc tốt hơn.
+两者并非严格对立──2026年,vLLM 增加前缓存(`--enable-prefix-caching`(vLLC) và bộ chuyển hướng cảm nhận缓存, tức là Router vLLM thực hiện Rust  Sự khác biệt giảm nhưng chưa biến mất hoàn toàn: SGLang toàn bộ công nghệ  dựa trên cây số trước, vLLM 则 là hậu加. Trong tải trọng làm việc chủ yếu của trước, SGLang  vẫn là tùy chọn mặc định; trong các dịch vụ chung của mô hình trước, vLLM  vẫn tương đương hoặc tốt hơn.
 
 ```figure
 roofline
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`thực hiện một bộ nhớ cache KV toy radix-tree cộng với một trình lập lịch với hai chính sách: FCFS và cache-aware. chạy tải trọng công việc tương tự qua cả hai, báo cáo tỷ lệ hit prefix-cache và thông suất delta. Sau đó chạy một tải trọng công việc "scrambled ordering" để hiển thị sự sụp đổ 6.4x.
+`code/main.py`实现简化基数树 KV 缓存与两种调度策略:FCFS 和缓存感知―― nó sử dụng cùng một tải trọng làm việc để chạy cả hai, báo cáo trước 缓存命中率及吞吐量差异, tái运行 顺序打乱的负载, hiển thị 6.4 倍优势如何崩──
 
-## Chuyển nó
+[Inside an LLM Serving GPU](https://aiengineeringfromscratch.com/inside-an-llm-serving-gpu?workload=shared&shared=4096)Ví dụ giao tiếp cho thấy thực tế L4 运行中的基数缓存──四分组各自拥有 4,096 词的系统提示词──每组的第一请求会计算其提示词;当该提示词仍然留在缓存中时,同组后续请求只需要计算128 词的问题──关闭基数缓存后,中位首词的延迟会从479 ms 跃升到 14,706 ms──
 
-Bài học này sẽ mang lại kết quả `outputs/skill-radix-scheduler-advisor.md`. Với mô tả khối lượng công việc (phương dạng mẫu đơn giản, mô hình thu hồi, số lượng người thuê cùng lúc), nó tạo ra một đơn đặt hàng đơn giản và một đi/không đi cho việc chấp nhận SGLang.
+## 交付成果(Ship It)
 
-## Các bài tập
+本课产 出 `outputs/skill-radix-scheduler-advisor.md` Theo mô tả tải trọng công việc, bao gồm: mô hình từ mẫu hình dạng, tìm kiếm mô hình, số lượng thuê nhà, đưa ra mô hình từ sắp xếp, cũng như kết luận liệu có được sử dụng SGLang hay không.
 
-1. Đi chạy`code/main.py`. So sánh FCFS và cache-aware trên cùng tải trọng công việc.
-2. Thay đổi tải trọng để các yêu cầu chuyển đổi ngẫu nhiên `[system, tools, context]`- Chuyện gì xảy ra với tốc độ?
-3. Xét chi phí HBM của việc giữ một hệ thống lập tức 2.000 token cư trú như một nhánh radix trên Llama 3.1 8B. So sánh với chi phí của một lô 16 chuỗi mà không sử dụng lại tiền đề.
-4. Đọc bài báo SGLang RadixAttention. Giải thích bằng ba câu tại sao việc xả lôi lôi lôi lôi lôi hình cây hơn việc xả lôi lôi lôi lôi lôi lôi lôi lôi lôi lôi lôi lôi lôi dưới khối lượng nặng.
-5. Một khách hàng báo cáo chỉ 8% tỷ lệ cache hit.
+## 练习(Các bài tập)
 
-## Các điều khoản chính
+1. 运行 `code/main.py`◊ Trong cùng tải trọng so sánh với FCFS và cảm giác lưu trữ, sự khác biệt từ dự trữ tiết kiệm, giải mã tiết kiệm hoặc xếp hàng chậm?
+2. 修改负载,随机打乱提示词中 `[system, tools, context]`, tái chạy. Tỷ lệ số phận thay đổi như thế nào, vì sao?
+3. 计算 Llama 3.1 8B 将 2,000 词元系统提示词作为基数树一个分支持持续存在的HBM 成本,与不复用前的16 序列批次比较──
+4. 阅读 SGLang RadixAttention 论文,用三句话解释前密集负载下,树状 LRU 淘汰为何优于块状 LRU。
+5. 客户报告缓存命中率 chỉ 8% 列出 ba nguyên nhân có thể, cũng như chẩn đoán thực hiện cho mỗi nguyên nhân
 
-| Term | What people say | What it actually means |
+## 关键术语(Key Terms)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| RadixAttention | "the SGLang thing" | KV cache indexed as a radix tree so shared prefixes reuse blocks |
-| Radix tree | "compact trie" | Tree where each node owns a token range and its KV blocks |
-| Cache-aware scheduler | "hot-branch-first" | Scheduler that prefers requests sharing the resident branch |
-| Prefix-cache hit rate | "how much of your prompt was free" | Fraction of prompt tokens served from reused KV blocks |
-| FCFS | "first-come first-served" | Default scheduling that breaks prefix locality |
-| Branch-level LRU | "evict the leaf" | Eviction policy matched to radix shape |
-| Prompt template ordering | "the cache key" | The prompt's component order determines what the tree can share |
-| System prompt pinning | "resident prefix" | Keep the immutable system portion pinned to avoid eviction thrash |
+| RadixAttention | “SGLang 那个机制” | 用基数树索引 KV 缓存，共享前缀复用块 |
+| 基数树（Radix tree） | “压缩字典树” | 每节点拥有词元范围及其 KV 块的树 |
+| 缓存感知调度器（Cache-aware scheduler） | “热门分支优先” | 优先处理共享驻留分支的请求 |
+| 前缀缓存命中率（Prefix-cache hit rate） | “提示词有多少免费” | 由复用 KV 块提供的提示词词元比例 |
+| 先来先服务（FCFS） | “先到先服务” | 会破坏前缀局部性的默认调度 |
+| 分支级 LRU（Branch-level LRU） | “淘汰叶子” | 与基数树形状匹配的淘汰策略 |
+| 提示词模板顺序（Prompt template ordering） | “缓存键” | 提示词组成部分的顺序决定树能共享什么 |
+| 系统提示词固定驻留（System prompt pinning） | “驻留前缀” | 固定不变系统部分，避免反复淘汰抖动 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [SGLang GitHub](https://github.com/sgl-project/sglang) nguồn và tài liệu.
-- [SGLang documentation](https://sgl-project.github.io/) RadixCông tâm và chi tiết lịch trình.
-- [SGLang paper — Efficiently Programming Large Language Models (arXiv:2312.07104)](https://arxiv.org/abs/2312.07104) tham chiếu thiết kế.
-- [LMSYS blog — SGLang with RadixAttention](https://www.lmsys.org/blog/2024-01-17-sglang/) Số điểm tham chiếu và lý do lập trình viên.
-- [vLLM — Prefix Caching](https://docs.vllm.ai/en/latest/features/prefix_caching.html) Thực hiện giống như rễ của vLLM, để so sánh.
+- [SGLang GitHub 仓库](https://github.com/sgl-project/sglang): nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn: nguồn:: nguồn: nguồn: nguồn:: nguồn:: nguồn:: nguồn::: nguồn:: nguồn:::: nguồn:: nguồn:::: nguồn:::: nguồn::::: nguồn:: nguồn:::: nguồn:::::::::::: nguồn:::::: nguồn::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+- [SGLang 文档](https://sgl-project.github.io/):RadixAttention 与调度细节──
+- [SGLang 论文：高效编程大语言模型（arXiv:2312.07104）](https://arxiv.org/abs/2312.07104): thiết kế tham khảo:
+- [LMSYS 博客：带 RadixAttention 的 SGLang](https://www.lmsys.org/blog/2024-01-17-sglang/):基准数值与调度依据
+- [vLLM：前缀缓存](https://docs.vllm.ai/en/latest/features/automatic_prefix_caching/):vLLM  tự giống như thực hiện cây số, để so sánh

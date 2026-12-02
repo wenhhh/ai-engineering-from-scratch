@@ -1,144 +1,146 @@
-# Các số liệu đầu tư  TTFT, TPOT, ITL, Goodput, P99
+# 推理指标(Inference Metrics):TTFT、TPOT、ITL、有效吞吐量与P99
 
-> Bốn số liệu quyết định liệu việc triển khai suy luận có hiệu quả hay không. TTFT là prefill cộng với queue cộng với mạng. TPOT (tương đương ITL) là chi phí giải mã liên quan đến bộ nhớ mỗi token. Thời gian trễ cuối đến cuối là TTFT cộng với TPOT lần chiều dài đầu ra. Tạo thông là các token mỗi giây được tổng hợp trên toàn bộ hạm đội. Nhưng điều quan trọng đối với sản phẩm là goodput  phần nhỏ của các yêu cầu đáp ứng tất cả SLO cùng một lúc. Tăng suất cao với goodput thấp có nghĩa là bạn đang xử lý token mà không bao giờ đạt đến người dùng đúng giờ. Số tham chiếu cho Llama-3.1-8B-Instruct trên TRT-LLM vào năm 2026: trung bình TTFT 162 ms, trung bình TPOT 7,33 ms, trung bình E2E 1,093 ms. Luôn báo cáo P50, P90, P99  không bao giờ chỉ là xấu. Và xem cái bẫy đo: GenAI-Perf loại trừ TTFT khỏi tính toán ITL, LLMPerf bao gồm nó; hai công cụ không đồng ý về TPOT cho cùng một chạy.
+> 五项指标决定推理部署是否有效.TTFT là dự填,排队与网络耗时之和.TPOT( thường được báo cáo cho ITL, mặc dù các công cụ khác nhau cho ITL là không tính vào từ đầu có sự phân歧) là trong bộ nhớ带宽 hạn chế từ từ một phần để giải mã chi phí.Từ cuối đến cuối trì hoãn cho TTFT cộng với TPOT 乘输出长度.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy percentile calculator and goodput reporter)
-**Prerequisites:** Phase 17 · 04 (Serving Engine Internals)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (标准库，简化百分位计算器与有效吞吐量报告器)
+**Prerequisites:** 阶段 17 · 04（服务引擎内部机制，Serving Engine Internals）
+**Time:** ~60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Định nghĩa chính xác TTFT, TPOT, ITL, E2E, thông suất và goodput và đặt tên thành phần mỗi phép đo.
-- Giải thích tại sao trung bình là số liệu thống kê sai lầm cho việc phục vụ LLM và cách đọc P50/P90/P99.
-- Xây dựng một SLO đa hạn chế (ví dụ: TTFT <500 ms Và TPOT <15 ms Và E2E <2 s) và tính toán hiệu suất tốt với nó.
-- Hãy nêu tên hai công cụ chuẩn mà không đồng ý về TPOT cho cùng một mục đích và giải thích lý do tại sao.
+- 精确定义 TTFT、TPOT、ITL、E2E、吞吐量和有效吞吐量, chỉ định thành phần của các phép đo riêng lẻ.
+- 解释为何平均值不适合 LLM 服务,以及如何解读 P50/P90/P99──
+- 构建多约束 SLO, ví dụ TTFT<500 ms 且TPOT<15 ms 且E2E<2 s,并计算有效吞吐量──
+- Nói ra hai loại thiết bị cơ sở không phù hợp trong một lần vận hành TPOT,并 giải thích lý do:
 
-## Vấn đề
+## 问题背景 (vấn đề)
 
-"Tổng thông qua của chúng tôi là 15.000 token mỗi giây". Vậy thì sao? Nếu 40% yêu cầu vượt quá 2 giây từ đầu đến cuối, người dùng đã bỏ cuộc. Chỉ riêng thông qua không cho bạn biết sản phẩm có hoạt động hay không.
+ Số lượng dung lượng của chúng tôi là 15.000 từ mỗi giây. 那又怎么样? Nếu 40% yêu cầu chậm hơn 2 giây, người dùng đã từ bỏ cuộc họp.
 
-Inference có nhiều trục độ trễ và mỗi trục thất bại khác nhau. Prefill là tính toán và cân bằng với độ dài nhanh chóng. Việc giải mã là kết nối với bộ nhớ và quy mô với kích thước lô. Lễ xếp hàng là một vấn đề hoạt động. Mạng lưới là vấn đề về khoảng cách vật lý. Bạn cần các số liệu riêng biệt cho mỗi người, và bạn cần percentiles, và bạn cần một đơn vị đơn hợp nhất nói "có người dùng nhận được những gì họ mong đợi" đó là tốt.
+推理有多个延迟维度,各自故障模式不同──预填受计算限制,随提示词长度变化;解码受内存带宽限制,随批次大小变化;排队延迟是运维问题;网络是物理距离问题──你需要分别测量这些指标、计算百分位,还需要一个回答用户是否得到预期结果的综合指标,即有效吞吐量──
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### TTFT  thời gian để token đầu tiên
+### 首词元延迟(TTFT  thời gian để token đầu tiên)
 
 `TTFT = queue_time + network_request + prefill_time`
 
-Prefill chiếm ưu thế khi các yêu cầu dài. Trên Llama-3.3-70B FP8 trên H100, một yêu cầu 32k mất ~ 800 ms prefill tinh khiết. Thời gian xếp hàng là hành vi lập trình khi tải. yêu cầu mạng là thời gian dây bao gồm TLS. TTFT là thời gian trễ người dùng thấy trước khi bất cứ thứ gì phát lại.
+长提示词时预填占主导──H100 上 Llama-3.3-70B FP8 的 32k提示词, chỉ预填需要约800 ms──排队时间反映负载下的调度行为,网络请求时间是包含 TLS 的传输时间──TTFT 是用户看到任何流式内容前的等待时间──
 
-### TPOT / ITL  độ trễ giữa các token
+### 逐输出词元耗时与词元间延迟 (TPOT / ITL  latency giữa các token)
 
-Nhiều tên cho một số lượng.`TPOT`(giờ mỗi token đầu ra), `ITL`(tạm thời giữa các mã thông báo),`decode latency per token` tất cả đều. Đó là thời gian giữa các token được phát liên tiếp sau đầu tiên.
+Một lượng có nhiều tên:`TPOT`(các输出词元耗时)`ITL`(词元间延迟)`decode latency per token`Đồng chỉ số tương tự, tức là khoảng thời gian của các từ từ bên cạnh sau các từ từ.
 
 `TPOT = (decode_forward_time + scheduler_overhead) / tokens_produced`
 
-Trên cùng một đống Llama-3.3-70B H100 với prefill chia nhỏ, TPOT trung bình là ~ 7 ms. Không prefill chia nhỏ, trong một prefill dài trên một chuỗi lân cận, TPOT có thể tăng lên 50 ms. Watch P99, không trung bình.
+Đồng Llama-3.3-70B H100  bật chia khối trước khi lấp đầy, trung bình TPOT khoảng 7 ms。不分块时, nếu các chuỗi lề đang dài trước khi lấp đầy, TPOT có thể冲冲 lên 50 ms。应观察 P99, thay vì giá trị trung bình。
 
-### E2E latency
+### 端到端延迟(E2E latency)
 
 `E2E = TTFT + TPOT * output_tokens + network_response`
 
-Đối với các đầu ra dài (> 500 token), E2E là TPOT thống trị. Đối với các đầu ra ngắn với các lời nhắc dài, E2E là TTFT thống trị.
+长输出(>500 词元) của E2E bởi TPOT 主导;长提示词配短输出则由 TTFT 主导──应按输出长度分组报告 E2E──
 
-### Tải thông
+### 吞吐量(Throughput)
 
 `throughput = total_output_tokens / elapsed_time`
 
-Chỉ số tổng hợp cho bạn hiệu quả của hạm đội, không cho bạn biết sức khỏe yêu cầu cá nhân.
+Đây là chỉ số tổng thể, chỉ ra hiệu quả tập đoàn, không chỉ ra tình trạng sức khỏe đơn.
 
-### Goodput  số liệu bạn thực sự quan tâm đến
+### 有效吞吐量: thực sự quan tâm của chỉ số ((Goodput  métric bạn thực sự quan tâm đến)
 
 `goodput = fraction of requests meeting (TTFT <= a) AND (TPOT <= b) AND (E2E <= c)`
 
-SLO là một hạn chế đa. Một yêu cầu chỉ "tốt" nếu mỗi hạn chế được đáp ứng. Goodput là phần. Tốc suất cao với 60% goodput là thất bại. Tốc suất thấp hơn với 99% goodput là mục tiêu.
+SLO 包含多项约束──只有全部满足,请求才算合格;有效吞吐量是合格比例──也有论文和仪表盘将其报告为速度:每秒满足全部SLO 请求数;用合格比例乘以请求速度即可换计算──高吞吐量配额60% 有效吞吐量是失败,低吞吐量配额99% 有效吞吐量才是目标──
 
-Năm 2026, goodput là số liệu được sử dụng trong các bài đăng MLPerf Inference v6.0 và theo dõi SLA nội bộ tại các nhà cung cấp nền tảng AI.
+Năm 2026, MLPerf Inference v6.0  đệ trình kết quả và AI 平台服务商内部 SLA 跟踪都采用有效吞吐量──
 
-### Tại sao số liệu thống kê sai là xấu
+### 为什么平均值不合适 ((Tại sao trung bình là số liệu thống kê sai)
 
-Các phân phối độ trễ LLM là phải. Một loạt mã hóa với một hàng xóm dài có thể gửi 500 token với TPOT ~ 7 ms và 20 token với TPOT ~ 60 ms. TPOT trung bình là 9 ms. P99 TPOT là 65 ms. Người dùng thường xuyên nhấn P99 đó là lý do tại sao họ rời đi.
+LLM 延迟分布右偏──一个解码批次中若有长预充的相邻序列,可能500个词元 TPOT 约7 ms,20个词元 TPOT 60 ms──平均 TPOT là 9 ms,P99 TPOT là 65 ms──用户经常遇到P99,这就是他们离开的原因──
 
-Luôn báo cáo ba (P50, P90, P99). Đối với trải nghiệm người dùng, P99 là một bạn tối ưu hóa.
+始终报告 P50、P90、P99 三元组──优化用户体验时,应关注 P99──
 
-### Số tham chiếu  Llama-3.1-8B-Instruct on TRT-LLM, 2026
+### 参考数值:2026 年 TRT-LLM 上的 Llama-3.1-8B-Instruct(Tài chỉ số  Llama-3.1-8B-Instruct on TRT-LLM, 2026)
 
-- TTFT trung bình: 162 ms
-- TPOT trung bình: 7,33 ms
-- trung bình E2E: 1,093 ms
-- P99 TPOT: dao động từ 10-25 ms tùy thuộc vào cấu hình mua phần.
+- 平均 TTFT:162 ms。
+- TPOT trung bình: 7,33 ms。
+- 平均 E2E:1,093 ms⋅
+- P99 TPOT:随分块预填配置变化,为10-25 ms。
 
-Đây là các điểm tham chiếu NVIDIA được công bố. Chúng thay đổi theo kích thước mô hình (70B sẽ cho thấy 3-5x), phần cứng (H100 vs B200 ~ 3x), và tải.
+Đây là điểm tham khảo của NVIDIA công khai, sẽ theo quy mô mô mô hình(70B sẽ hiển thị 3-5 lần) 、hardware(H100 và B200 khoảng 3 lần) và tải trọng thay đổi。
 
-### Trầm đo
+### 测量陷(Thạm độ đo lường)
 
-Hai trong số các công cụ chuẩn 2026 được sử dụng nhiều nhất không đồng ý về TPOT cho cùng một chạy:
+Hai loại công cụ chuẩn bị phổ biến nhất năm 2026 khác với TPOT hoạt động cùng một lần:
 
-- **NVIDIA GenAI-Perf**: loại trừ TTFT từ tính toán ITL. ITL bắt đầu từ token 2.
-- **LLMPerf**: bao gồm TTFT. ITL bắt đầu từ token 1.
+- **NVIDIA GenAI-Perf**:ITL 计算排除 TTFT, từ thứ 2 个词元开始──
+- **LLMPerf**: chứa TTFT, từ第 1 个词元开始──
 
-Đối với yêu cầu với TTFT 500 ms và 100 mã thông báo đầu ra trong 700 ms mã hóa tổng thể, GenAI-Perf báo cáo `ITL = 700/99 = 7.07 ms`, LLMPerf báo cáo `ITL = 1200/100 = 12.00 ms`Sự lựa chọn công cụ thay đổi số.
+ giả định một yêu cầu TTFT là 500 ms, 100 个输出词元的解码总耗时为 700 ms,GenAI-Perf 报告 `ITL = 700/99 = 7.07 ms`,LLMPerf  báo cáo `ITL = 1200/100 = 12.00 ms`❖ Công cụ chọn sẽ thay đổi số giá trị.
 
-Luôn cho biết công cụ nào. Luôn công bố định nghĩa.
+必须说明工具,必须公开定义──
 
-### Xây dựng một SLO
+### 构建 SLO(Xây dựng một SLO)
 
-Một SLO hợp lý đối với người tiêu dùng cho mô hình trò chuyện 70B vào năm 2026:
+Mô hình 70B 聊天模型 của người tiêu dùng năm 2026 có thể sử dụng SLO hợp lý sau:
 
-- TTFT P99 <= 800 ms.
-- TPOT P99 <= 25 ms.
-- E2E P99 <= 3 s cho <300 token output.
-- Mục tiêu sản lượng tốt >= 99%.
+- TTFT P99 <= 800 ms。
+- TPOT P99 <= 25 ms。
+- Đối với <300 词元的输出,E2E P99 <= 3 s⋅
+- Có hiệu quả tiêu thụ mục tiêu >= 99%
 
-Enterprise SLOs thắt chặt TTFT (200-400 ms) và thả E2E. Điểm là ghi lại chúng, đo cả ba và theo dõi hiệu suất tốt như một hợp chất duy nhất.
+企业 SLO thường đóng chặt TTFT đến 200-400 ms, mở rộng E2E。重点是写清要求,测量三项指标,再使用有效吞吐量作为综合值跟踪。
 
-### Cách đo
+### 如何测量(Làm thế nào để đo)
 
-- Tiếp tục giao thông thực tế hoặc thực tế tổng hợp (LLMPerf với `--mean-input-tokens 800 --stddev-input-tokens 300 --mean-output-tokens 150`().
-- Mục tiêu 2x đồng thời điểm cao nhất cho chạy benchmark.
-- Lên 30-50 lần lặp lại, lấy phần trăm của mẫu kết hợp.
-- Giới thiệu với tên công cụ, phiên bản công cụ, mô hình, phần cứng, đồng thời, phân phối nhanh chóng.
+- Sử dụng lưu lượng thực tế hoặc lưu lượng tổng hợp thực tế, ví dụ LLMPerf  cấu hình `--mean-input-tokens 800 --stddev-input-tokens 300 --mean-output-tokens 150`
+- 基准运行以峰值并发的2倍为目标.
+- 运行 30-50 轮, đối với hợp并样本计算百分位──
+- 发布时附工具名、版本、模型、硬件、并发和提示词分布──
 
 ```figure
 throughput-latency
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`là một máy tính tính hiệu suất đồ chơi. tạo ra phân phối độ trễ tổng hợp, áp dụng SLO, và tính hiệu suất tốt.
+`code/main.py`là đơn giản hóa hiệu quả dung lượng máy tính toán: tạo tổng hợp延迟分布, ứng dụng SLO, tính toán hiệu quả dung lượng; cũng cho thấy trên cùng một quỹ đạo GenAI-Perf với LLMPerf của TPOT 差异.
 
-## Chuyển nó
+[Inside an LLM Serving GPU](https://aiengineeringfromscratch.com/inside-an-llm-serving-gpu?users=1)Ví dụ giao tiếp cho thấy NVIDIA L4 trên từng đầu ra và mất thời gian. Một lần giải mã bước sẽ đọc 16,41 GB trọng lượng, trong 300 GB / s 带宽 dưới ít nhất cần 54,7 ms, trong khi thực hiện một bước mất thời gian là 60,16 ms.
 
-Bài học này sẽ mang lại kết quả `outputs/skill-slo-goodput-gate.md`Với khối lượng công việc và SLO, nó tạo ra một công thức chuẩn chuẩn CI/CD sẵn sàng mà các cổng triển khai trên goodput thay vì thông qua.
+## 交付成果(Ship It)
 
-## Các bài tập
+本课产 出 `outputs/skill-slo-goodput-gate.md` Theo khối lượng công việc và SLO, thiết lập các quy trình cơ bản của CI/CD, để sử dụng dung lượng hiệu quả thay vì dung lượng như một việc triển khai.
 
-1. Đi chạy`code/main.py`Làm thế nào để goodput thay đổi khi bạn củng cố P99 TPOT từ 30 ms đến 15 ms?
-2. Một nhà cung cấp trích dẫn "15,000 tok/s trên Llama 3.3 70B H100". Hãy nêu tên ba câu hỏi để hỏi trước khi tin tưởng nó.
-3. Tại sao việc lấp trước bằng mảnh bảo vệ P99 TPOT nhưng không có nghĩa là TPOT?
-4. Xây dựng một SLO tiêu dùng cho trợ lý giọng nói (tốc hiệu đầu tiên được nghe, không được đọc).
-5. Đọc các tài liệu LLMPerf README và GenAI-Perf.
+## 练习(Các bài tập)
 
-## Các điều khoản chính
+1. 运行 `code/main.py`, tạo ra với 1% 尾延迟尖峰的分布──将 P99 TPOT từ 30 ms 紧到 15 ms, hiệu quả dung lượng thay đổi như thế nào?
+2. 服务商声称Llama 3.3 70B H100 上 15,000 tok/s──相信之前应问哪三个问题?
+3. Tại sao phân tích dự phòng bảo vệ P99 TPOT, chứ không phải trung bình TPOT?
+4. Vì vậy, người dùng có thể nhận ra các từ ngữ của họ.
+5. 阅读 LLMPerf README 和 GenAI-Perf 文档, tìm ra hai công cụ khác nhau
 
-| Term | What people say | What it actually means |
+## 关键术语(Key Terms)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| TTFT | "time to first token" | Queue + network + prefill; dominated by prefill at long prompts |
-| TPOT | "time per output token" | Memory-bound decode cost per token after first |
-| ITL | "inter-token latency" | Same as TPOT in most tools (not all — see GenAI-Perf) |
-| E2E | "end to end" | TTFT + TPOT * output_len; response-side network on top |
-| Throughput | "tok/s" | Fleet efficiency; useless without latency percentiles |
-| Goodput | "SLO-met rate" | Fraction of requests meeting every SLO constraint simultaneously |
-| P99 | "tail" | 1-in-100 worst-case latency; the user experience metric |
-| SLO multi-constraint | "the joint" | AND of all three latency bounds; a request fails if any one is violated |
-| GenAI-Perf vs LLMPerf | "the tool trap" | Tools disagree on whether ITL includes TTFT |
+| 首词元延迟（TTFT） | “第一个词元多久到” | 排队 + 网络 + 预填充，长提示词下由预填充主导 |
+| 逐输出词元耗时（TPOT） | “每个输出词元耗时” | 首词元后，受内存带宽限制的逐词元解码成本 |
+| 词元间延迟（ITL） | “词元间隔” | 多数工具中等同 TPOT，但并非全部，见 GenAI-Perf |
+| 端到端延迟（E2E） | “从开始到结束” | TTFT + TPOT * output_len，再加响应侧网络耗时 |
+| 吞吐量（Throughput） | “tok/s” | 集群效率，没有延迟百分位就没有意义 |
+| 有效吞吐量（Goodput） | “SLO 达标率” | 同时满足每项 SLO 约束的请求比例 |
+| 第 99 百分位（P99） | “尾部” | 每 100 次中 1 次的最差延迟水平，反映用户体验 |
+| 多约束 SLO（SLO multi-constraint） | “联合约束” | 三个延迟界限取 AND，任一违反即失败 |
+| GenAI-Perf 与 LLMPerf | “工具陷阱” | 两工具对 ITL 是否包含 TTFT 意见不同 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [NVIDIA NIM — LLM Benchmarking Metrics](https://docs.nvidia.com/nim/benchmarking/llm/latest/metrics.html) định nghĩa của TTFT, ITL, TPOT.
-- [Anyscale — LLM Serving Benchmarking Metrics](https://docs.anyscale.com/llm/serving/benchmarking/metrics) Các định nghĩa và công thức đo lường thay thế.
-- [BentoML — LLM Inference Metrics](https://bentoml.com/llm/inference-optimization/llm-inference-metrics) đo lường được áp dụng trên các triển khai thực tế.
-- [LLMPerf](https://github.com/ray-project/llmperf) Định nghĩa chuẩn nguồn mở dựa trên Ray.
-- [GenAI-Perf](https://github.com/triton-inference-server/perf_analyzer/blob/main/genai-perf/README.md) Công cụ chuẩn của NVIDIA.
-- [MLPerf Inference](https://mlcommons.org/benchmarks/inference-datacenter/) chỉ số chuẩn dựa trên giá trị tốt được công nghiệp chấp nhận.
+- [NVIDIA NIM：LLM 基准指标](https://docs.nvidia.com/nim/benchmarking/llm/latest/metrics.html):TTFT、ITL、TPOT 的标准定义──
+- [Anyscale：LLM 服务基准指标](https://docs.anyscale.com/llm/serving/benchmarking/metrics): thay thế định nghĩa và phương pháp đo lường
+- [BentoML：LLM 推理指标](https://bentoml.com/llm/inference-optimization/llm-inference-metrics): thực tế triển khai trong ứng dụng đo lường
+- [LLMPerf 基准工具](https://github.com/ray-project/llmperf): dựa trên nguồn gốc mở của Ray
+- [GenAI-Perf 基准工具](https://github.com/triton-inference-server/perf_analyzer/blob/main/genai-perf/README.md):NVIDIA's Kỹ thuật
+- [MLPerf 推理基准](https://mlcommons.org/benchmarks/inference-datacenter/)Các công ty đã nhận ra rằng:

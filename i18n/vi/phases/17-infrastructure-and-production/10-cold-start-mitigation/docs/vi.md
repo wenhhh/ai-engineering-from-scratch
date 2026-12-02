@@ -1,130 +1,130 @@
-# Khử hiệu ứng bắt đầu lạnh cho LLM không có máy chủ
+# 无服务器 LLM 的冷启动缓解(Cold Start Mitigation for Serverless LLM)
 
-> Một hình ảnh mô hình 20 GB mất 5-10 phút (7B) đến 20+ phút (70B) để chuyển từ lạnh đến phục vụ. Trong một thế giới không có máy chủ thực sự, đó không phải là một sự nóng lên  đó là một sự gián đoạn. Các giảm hoạt động ở năm lớp: hình ảnh nút được gieo trước (Bottlerocket trên AWS, vòm hai khối), dòng dòng dòng (NVIDIA Run:ai Model Streamer, bản địa trong vLLM), chụp ảnh chụp trong bộ nhớ GPU (Mô-định kiểm tra, khởi động lại nhanh hơn 10 lần), hồ bơi ấm (`min_workers=1`), tải cấp (ServerlessLLM NVMe→DRAM→HBM đường ống dẫn, giảm độ trễ 10-200x), và di chuyển trực tiếp di chuyển các token đầu vào (KB) thay vì bộ nhớ cache KV (GB). Modal xuất bản 2-4s lạnh bắt đầu như một tầng; Baseten 5-10s mặc định, dưới giây với trước khi nóng lên. Bài học này dạy bạn để đo, ngân sách và xếp chồng năm tầng.
+> Trong trường hợp không có máy chủ, đây không phải là một sự cố nóng trước, mà là sự gián đoạn dịch vụ. Các biện pháp giảm thiểu tác động đến 5 tầng: dự phòng.`min_workers=1`(Bản phẩm:                   )                                                                                                                                                                                                                                         
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy cold-start path simulator)
-**Prerequisites:** Phase 17 · 02 (Inference Platform Economics), Phase 17 · 03 (GPU Autoscaling)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (标准库，简化冷启动路径模拟器)
+**Prerequisites:** 阶段 17 · 02（推理平台经济性，Inference Platform Economics）、阶段 17 · 03（GPU 自动扩缩容，GPU Autoscaling）
+**Time:** ~60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Đặt ra danh sách năm lớp giảm thiểu khởi động lạnh và đặt tên một công cụ hoặc mô hình tại mỗi lớp.
-- Xét tổng thời gian khởi động lạnh như là tổng của (định lượng nút) + (nặng tải xuống) + (nặng tải vào HBM) + (nặng khởi động động) cho mô hình 70B.
-- Giải thích tại sao việc di chuyển trực tiếp chuyển giao token đầu vào (KB) chứ không phải bộ nhớ cache (GB) và hình phạt là gì (tái tính).
-- Tên thương mại hồ ấm (trả tiền cho GPU không hoạt động hoặc chấp nhận đuôi khởi động lạnh) và ngưỡng SLA tại đó `min_workers > 0`trở nên bắt buộc.
+- 列出五层缓解,并 cho mỗi tầng nói ra một công cụ hoặc mô hình.
+- Đối với mô hình 70B, theo các điểm tạo, tải trọng tải xuống, tải trọng vào HBM, khởi động động động cơ và tính toán thời gian khởi động toàn bộ.
+- 解释在线迁移为何传输输入词元(KB) thay vì KV 缓存(GB),以及代价是重新计算──
+- Nói rõ dự tính:为空 GPU 付费, hoặc chấp nhận lạnh khởi động尾延迟; chỉ ra phải thiết lập `min_workers > 0`của SLA  giá trị.
 
-## Vấn đề
+## 问题背景 (vấn đề)
 
-Các điểm cuối của LLM không máy chủ của bạn tăng lên không qua đêm.
+无服务器 LLM 端点夜间缩容到零, sáng 8 点流量突增.
 
-1. Karpenter cung cấp một nút GPU: 45-60s.
-2. Container kéo một hình ảnh 30 GB với trọng lượng: 120-300s.
-3. Động cơ tải trọng vào HBM: 45-120s tùy thuộc vào kích thước mô hình và tốc độ lưu trữ.
-4. vLLM hoặc TRT-LLM khởi tạo biểu đồ CUDA, kho lưu trữ KV, tokeniser: 10-30s.
+1. Karpenter  tạo ra GPU 节点:45-60s。
+2. 容器拉取带权重的 30 GB 镜像:120-300s。
+3.  động cơ sẽ được tải trọng vào HBM:45-120s, phụ thuộc vào mô hình và tốc độ lưu trữ.
+4. vLLM hoặc TRT-LLM 初始化 CUDA 图、KV 缓存池、分词器:10-30s。
 
-Tổng cộng: 220-510s (khoảng 3-8 phút) trước khi một token trở lại. SLA của bạn là 2s. Bạn vận chuyển một hồ ấm (`min_workers=1`Nếu dịch vụ của bạn có 5 sản phẩm mỗi với một bản sao ấm áp, đó là 5 × 24 × 30 = 3.600 giờ GPU / tháng dù một người dùng gọi hay không.
+Tổng số 220-510s, khoảng 3-8 phút,才 quay lại một từ, còn SLA là 2s──部署预热池(`min_workers=1`Sau đó, vấn đề dường như biến mất, nhưng bạn bây giờ phải trả toàn thời gian cho một khối trống GPU 付费.
 
-Khử hiệu ứng khởi động lạnh là cách giữ cho nền kinh tế không máy chủ trong khi gần gũi với thời gian trễ của luôn bật.
+Mục tiêu của việc giảm tốc độ khởi động lạnh là giữ cho tính kinh tế của máy chủ, đồng thời gần với sự chậm trễ của dịch vụ mở thường xuyên.
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Lớp 1  hình ảnh nút được gieo trước (Bottlerocket)
+### 第 1 层:预置节点镜像(Layer 1  hình ảnh nút được gieo trước, Bottlerocket)
 
-Trên AWS, kiến trúc hai khối lượng của Bottlerocket tách hệ điều hành khỏi dữ liệu. chụp ảnh khối lượng dữ liệu với hình ảnh container của bạn được kéo trước; tham khảo ID chụp ảnh trong `EC2NodeClass`. Các nút mới khởi động với trọng lượng đã trên NVMe địa phương  bước 2 và một phần của 3 biến mất.
+AWS Bottlerocket 双卷架构将操作系统与数据分开.`EC2NodeClass`Trung引用快照 ID──新节点启动时权重已在本地 NVMe,第2步和第3步的一部分消失──它原生兼容Karpenter,大模型每次冷启动通常节省 2-4 分钟──
 
-Tương đương trên GCP: hình ảnh VM tùy chỉnh với các lớp container được nướng trước. trên Azure: chụp ảnh nhanh được quản lý trên đĩa với cùng một mô hình.
+GCP đối phó với các giải pháp là tự định nghĩa VM 镜像 của lớp chứa sẵn, Azure 则 sử dụng cùng một mô hình quản lý đĩa.
 
-### Lớp 2  dòng dòng dòng (Run:ai Model Streamer)
+### 第 2 层:模型流式加载(Layer 2  mô hình streaming,Run:ai Model Streamer)
 
-Thay vì tải toàn bộ tập tin trước khi trả lời yêu cầu đầu tiên, lưu lượng tải vào bộ nhớ GPU layer-by-layer và bắt đầu xử lý ngay khi khối biến thể đầu tiên là cư dân. NVIDIA Run:ai Model Streamer được chuyển giao bản địa vào vLLM 2026.
+Không cần phải tải toàn bộ file sau khi đáp ứng yêu cầu đầu tiên, mà thay vào đó từng tầng sẽ chuyển tải vào GPU 显存, đầu tiên Transformer 块 ở lại sau khi có thể xử lý. NVIDIA Run:ai Model Streamer trong vLLM năm 2026 中原生提供, hỗ trợ S3、GCS、本地 NVMe── thông qua quá tải I/O và tính toán chuẩn bị, thời gian tải trọng mô hình lớn giảm khoảng một nửa.
 
-### Lớp 3  GPU memory snapshots (Modal)
+### 第 3 层:GPU 显存快照(Layer 3  GPU memory snapshots,Modal)
 
-Modal lấy một điểm kiểm tra của trạng thái GPU (năm trọng lượng, đồ thị CUDA, khu vực cache KV) sau khi tải đầu tiên. khởi động lại tiếp theo sẽ chuyển sang HBM 10x nhanh hơn so với khởi động lại. Đây là điều gần nhất để "bắt đầu một GPU ấm trong 2 giây".
+Modal trong lần đầu tiên tải lên sau khi GPU  trạng thái sản xuất điểm kiểm tra, bao gồm trọng lượng, CUDA 图、KV 缓存区域──后续重启直接反序列化到HBM,比重启动快 10 倍,最接近2秒启动预热 GPU──代价是快照绑定 GPU 拓, nếu Karpenter 迁移到另一个 SKU, cần phải tái sản xuất điểm kiểm tra──
 
-### Lớp 4  hồ bơi ấm (min_workers=1)
+### 第 4 层:预热池(Lớp 4  hồ bơi ấm,min_workers=1)
 
-Điều kiện đơn giản nhất: luôn luôn luôn chuẩn bị một bản sao. Chi phí là tốc độ giờ của một GPU 24x7.$0.85-$1.50/h để tránh bắt đầu lạnh 30s) và tử tế với những người lớn (trả tiền 4 $ / giờ để tránh bắt đầu lạnh 5 phút).
+Giải pháp đơn giản nhất là luôn giữ một bản sẵn sàng, chi phí cho một khối GPU toàn thời tiết.$0.85-$1.50/小时避免30s Cold start;大模型更划算:花4 $4/小时避免5分冷启动──通常70B+ 模型要求 TTFT P99 <60s,就必须有预热池──
 
-### Lớp 5  Lưu trữ cấp độ (ServerlessLLM)
+### 第 5 层:分层加载(Lớp 5  tải cấp,ServerlessLLM)
 
-ServerlessLLM xử lý lưu trữ như một hệ thống phân cấp: NVMe (nhanh nhưng lớn), DRAM (gần cấp nhưng trung bình), HBM (tín nhưng tức thời). trọng lượng được tải trước vào DRAM; tải theo yêu cầu vào HBM. Bảng báo cáo giảm độ trễ 10-200x trên tải lạnh so với đĩa ngây thơ-to-HBM. Việc áp dụng sản xuất là sớm nhưng tích hợp với vLLM tồn tại.
+ServerlessLLM sẽ lưu trữ phân tầng:NVMe 快且容量大,DRAM 中等并承担中间层,HBM 小但访问即时――权重预载到DRAM,再按需载入HBM──论文报告,相比简单磁盘到HBM加载,冷载延迟降低10-200倍──生产采用仍在早期,但已有vLLM 集成──
 
-### Lớp 6  di chuyển trực tiếp (chương thức tiền thưởng)
+### 第 6 层: 在线迁移,额外模式(Lớp 6  di cư trực tiếp, mô hình tiền thưởng)
 
-Khi một nút không có sẵn (đánh trừ điểm, thoát node), mô hình truyền thống là khởi động lạnh một bản sao khác và thoát hàng yêu cầu. Di chuyển trực tiếp di chuyển các token đầu vào (kilobytes) đến một điểm đến mà có mô hình được tải và tính lại bộ nhớ cache KV trên điểm đến. Việc tính lại rẻ hơn so với việc chuyển GB bộ nhớ cache KV qua mạng.
+节点 vì thí dụ giá cả trả lại hoặc排空而不可用时,传统模式是冷启动另副本,并排空请求队列──在线迁移(Live migration) sẽ输入词元, chỉ số KB, chuyển đến mục tiêu节点 của mô hình đã tải,再在那里重算 KV 缓存──重算通过网络传输数 GB 的 KV 缓存便宜,适用于分离部署──
 
-### Các toán học hồ bơi ấm
+### 预热池计算(Khán giả hồ nước ấm)
 
-Đối với một dịch vụ với P99 TTFT SLA của 2s, câu hỏi không phải là "hồ ấm có/không" mà là "các bản sao ấm, và những con đường nào có được chúng".
+Đối với dịch vụ P99 TTFT SLA 为 2s, vấn đề không phải là liệu cần dự phòng nhiệt đới hay không, mà là số lượng dự phòng nhiệt đới được phân bổ cho các tuyến đường nào.
 
-- Các đường tương tác có giá trị cao (chát trực tiếp, đại lý giọng nói): `min_workers=1-2`- Tôi không biết.
-- Các đường đợt sau (tỷ lệ phân loại hàng đêm): quy mô đến không được chấp nhận, khởi động lạnh 5-10 phút được chấp nhận.
-- Tầng cao cấp: `min_workers`cho mỗi người thuê nhà có khả năng chuyên dụng.
+- High value交互路径, ví dụ như:`min_workers=1-2`
+- 后台批处理路径,如夜间分类:允许缩至零,可接受 5-10 分钟冷启动──
+- 高级付费档位: mỗi thuê户设置 `min_workers`, sử dụng dung lượng chuyên dụng
 
-### Đánh giá trước khi tối ưu hóa
+### 先测量再优化 (Phân tích trước khi tối ưu hóa)
 
-Phân tích khởi động lạnh cho mô hình 70B trên một nút tươi (được minh họa):
+Nó được sử dụng để giải phóng các hệ thống điện tử.
 
-| Phase | Time | Mitigation |
+| 阶段 | 时间 | 缓解措施 |
 |-------|------|-----------|
-| Node provision | 50s | Bottlerocket + pre-seeded image, warm pool |
-| Image pull | 180s | Pre-seeded data volume (eliminate) |
-| Weights to HBM | 75s | Model streamer (halve); GPU snapshot (eliminate) |
-| Engine init | 20s | Persistent CUDA graph cache |
-| First forward | 3s | Min inherent latency |
-| **Total cold** | **328s** | |
-| **Total with mitigations** | **~15s** | 22x reduction |
+| 节点创建 | 50s | Bottlerocket + 预置镜像、预热池 |
+| 镜像拉取 | 180s | 预置数据卷，可消除 |
+| 权重载入 HBM | 75s | 模型流式加载减半；GPU 快照消除 |
+| 引擎初始化 | 20s | 持久化 CUDA 图缓存 |
+| 首次前向 | 3s | 固有延迟下限 |
+| **原始冷启动总计** | **328s** | |
+| **缓解后总计** | **~15s** | 降低 22 倍 |
 
-### Những con số mà bạn nên nhớ
+### 应记住的数值(Các con số bạn nên nhớ)
 
-- Biến lạnh mô-dal: 2-4s (với ảnh chụp GPU).
-- Baseten khởi động lạnh mặc định: 5-10s; dưới giây với quá trình nóng trước.
-- Bắt đầu lạnh 70B thô: 3-8 phút.
-- Run:ai Model Streamer: ~ 2x trọng lượng tải tăng tốc.
-- Lưu trữ cấp độ của ServerlessLLM: Giảm độ trễ 10-200x (năm giấy).
+- Modal Coldboot: 2-4s, sử dụng GPU 快照──
+- Baseten 默认冷启动:5-10s,预热后低于一秒.
+- Bắt đầu lạnh: 3-8 phút.
+- Run:ai Model Streamer:权重加载约加速 2倍──
+- ServerlessLLM 分层加载:延迟降低 10-200 倍,为论文数值──
 
 ```figure
 cold-start-pipeline
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`mô hình một con đường khởi động lạnh với và không có mỗi giảm thiểu. báo cáo tổng thời gian khởi động lạnh, chi phí hồ bơi ấm và tỷ lệ yêu cầu chia cắt trên đó hồ bơi ấm tự trả cho mình.
+`code/main.py`Để giảm các biện pháp giảm thiểu, xây dựng các tuyến đường khởi động lạnh khi mở và đóng, báo cáo tổng thời gian sử dụng, chi phí bể nhiệt dự kiến, cũng như tỷ lệ yêu cầu cân bằng lỗ về chi phí thu hồi của bể nhiệt dự kiến sau đó.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-cold-start-planner.md`Với SLA, kích thước mô hình và hình dạng giao thông, chọn các giảm thiểu để xếp chồng lên.
+本课产 出 `outputs/skill-cold-start-planner.md` Tùy thuộc vào SLA, quy mô mô và hình thức lưu lượng, chọn những biện pháp giảm nhẹ nào được áp dụng.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`- Xét số lượng yêu cầu giảm cân trên đó một bản sao ấm rẻ hơn so với việc trả thuế khởi động lạnh thông qua giảm yêu cầu bổ sung tại SLO.
-2. Bạn triển khai một mô hình 13B với P99 TTFT SLA của 3s. chọn ngăn xếp giảm thiểu (đất ít lớp) đạt được nó.
-3. Bottlerocket pre-seeding loại bỏ thu hút hình ảnh nhưng trọng lượng vẫn tải từ snapshot đến HBM.
-4. Nhà cung cấp không có máy chủ của bạn cung cấp ảnh chụp nhanh GPU (Modal) và nhóm của bạn từ chối vì "phác chụp nhanh rò rỉ PII. " Phàn nàn cả hai bên  rủi ro thực tế là gì, và giảm thiểu là gì (phác chụp nhanh tạm thời, mã hóa, cách ly không gian tên)?
-5. Thiết kế một chính sách hồ bơi ấm cấp bậc: bao nhiêu bản sao ấm cho người dùng trả tiền, người dùng thử nghiệm và khối lượng công việc hàng loạt?
+1. 运行 `code/main.py` Khi tỷ lệ yêu cầu tính toán đạt được bao nhiêu, dự phòng nóng hơn là khởi động lạnh dẫn đến việc mất yêu cầu SLO bổ sung 
+2. 部署 13B 模型,P99 TTFT SLA 为 3s──选择能达到目标──层数最小的缓解组合──
+3. Bottlerocket 预置消除镜像拉取, nhưng trọng lượng vẫn cần từ nhanh照载入HBM──快照后端 NVMe 读取为7GB/s 时,计算70B 模型实际耗时──
+4. 无服务器服务商 Modal 提供 GPU 快照,团队以快照泄露个人身份信息(PII) 为由拒绝;;论证
+5. 设计分档预热池策略:付费用户、试用用户、批处理负载各需要多少预热副本?展示计算──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Cold start | "the big pause" | Time from request to first token on a fresh replica |
-| Warm pool | "always-on minimum" | `min_workers >= 1` to keep at least one replica ready |
-| Pre-seeded image | "baked AMI" | Node image with container weights pre-resident |
-| Bottlerocket | "AWS node OS" | AWS container-optimized OS with dual-volume snapshot support |
-| Model streamer | "streaming load" | Overlap weights I/O with compute setup |
-| GPU snapshot | "checkpoint to HBM" | Serialize post-load GPU state; deserialize on restart |
-| Tiered loading | "NVMe + DRAM + HBM" | Hierarchy of storage tiers; load on demand |
-| Live migration | "move tokens" | Transfer input (KB), recompute KV on destination |
-| `min_workers` | "warm replicas" | Serverless minimum keep-alive count |
-| Scale-to-zero | "full serverless" | No cost when idle; accept full cold-start tax |
+| 冷启动（Cold start） | “长时间停顿” | 新副本从请求到首词元的时间 |
+| 预热池（Warm pool） | “最少常开实例” | `min_workers >= 1`，至少一个副本就绪 |
+| 预置镜像（Pre-seeded image） | “预制 AMI” | 容器权重预先驻留的节点镜像 |
+| Bottlerocket | “AWS 节点系统” | AWS 面向容器优化的操作系统，支持双卷快照 |
+| 模型流式加载器（Model streamer） | “流式加载” | 重叠权重 I/O 与计算准备 |
+| GPU 快照（GPU snapshot） | “恢复检查点到 HBM” | 序列化加载后 GPU 状态，重启时反序列化 |
+| 分层加载（Tiered loading） | “NVMe + DRAM + HBM” | 存储层级结构，按需加载 |
+| 在线迁移（Live migration） | “移动词元” | 传输 KB 级输入，在目标重算 KV |
+| `min_workers` | “预热副本数” | 无服务器最少保活数量 |
+| 缩容到零（Scale-to-zero） | “完全无服务器” | 空闲不收费，但承担完整冷启动代价 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Modal — Cold start performance](https://modal.com/docs/guide/cold-start) Các tiêu chuẩn và kiến trúc điểm kiểm soát được công bố của Modal.
-- [AWS Bottlerocket](https://github.com/bottlerocket-os/bottlerocket) mô hình chụp ảnh nhanh về khối lượng dữ liệu được gieo trước.
-- [NVIDIA Run:ai Model Streamer](https://github.com/run-ai/runai-model-streamer) tải trọng chồng chéo với thiết lập tính toán.
-- [Baseten — Cold-start mitigation](https://www.baseten.co/blog/cold-start-mitigation/) Quyển sách trước khi nóng lên.
-- [ServerlessLLM paper (USENIX OSDI'24)](https://www.usenix.org/conference/osdi24/presentation/fu) Thiết kế tải hàng cấp.
-- [NVIDIA — Disaggregated LLM Inference on Kubernetes](https://developer.nvidia.com/blog/deploying-disaggregated-llm-inference-workloads-on-kubernetes/) di cư trực tiếp cho các triển khai phân chia.
+- [Modal：冷启动性能](https://modal.com/docs/guide/cold-start): công khai cơ sở và kiểm tra điểm cấu trúc
+- [AWS Bottlerocket 仓库](https://github.com/bottlerocket-os/bottlerocket):预置数据卷快照模式──
+- [NVIDIA Run:ai Model Streamer 仓库](https://github.com/run-ai/runai-model-streamer): 重叠权重载与计算准备。
+- [Baseten — 冷启动（Cold starts）](https://docs.baseten.co/deployment/autoscaling/cold-starts) 预热操作指南。
+- [ServerlessLLM 论文（USENIX OSDI'24）](https://www.usenix.org/conference/osdi24/presentation/fu):分层加载设计──
+- [NVIDIA：Kubernetes 上的分离式 LLM 推理](https://developer.nvidia.com/blog/deploying-disaggregated-llm-inference-workloads-on-kubernetes/): phân chia式部署的在线迁移──

@@ -1,142 +1,142 @@
-# Theo quy định của SOC 2, HIPAA, GDPR, PCI-DSS, EU AI Act, ISO 42001
+# 合规:SOC 2、HIPAA、GDPR、PCI-DSS、EU AI Act、ISO 42001(Compliance  SOC 2, HIPAA, GDPR, PCI-DSS, EU AI Act, ISO 42001)
 
-> Bảo hiểm đa khung là những cổ phần bàn cho các giao dịch doanh nghiệp năm 2026. **EU AI Act**: có hiệu lực từ ngày 1 tháng 8 năm 2024. Hầu hết các yêu cầu rủi ro cao được thực thi ngày 2 tháng 8 năm 2026. Hình phạt lên đến 15 triệu euro hoặc 3% doanh thu hàng năm toàn cầu cho các nghĩa vụ hệ thống rủi ro cao (Công nghệ 99(4)); lên đến 35 triệu euro hoặc 7% cho các thực hành AI bị cấm (Công nghệ 99(3)).**Colorado AI Act**: có hiệu lực từ ngày 30 tháng 6 năm 2026 (đã trì hoãn từ tháng 2 năm 2026 bởi SB25B-004)  đánh giá tác động cho các hệ thống có rủi ro cao, quyền kháng cáo quyết định AI. Virginia tương tự cho tín dụng / việc làm / nhà ở / giáo dục. **SOC 2 Type II**: yêu cầu thực tế về AI B2B (Typ II, không phải Type I, cho fintech). **GDPR**: tiền phạt lớn nhất được ghi nhận về AI là 30,5 triệu euro đối với Clearview AI (DPA Hà Lan, tháng 9 năm 2024); Garante của Ý đã phát hành 15 triệu euro đối với OpenAI vào tháng 12 năm 2024 (sau đó bị đảo ngược khi kháng cáo vào tháng 3 năm 2026). Việc chỉnh sửa PII theo thời gian thực là tiêu chuẩn có thể bảo vệ; thanh lọc sau khi xử lý không đủ. **HIPAA**: chăm sóc sức khỏe bị ràng buộc không thể gửi PHI đến các dịch vụ AI bên ngoài mà không có BAA. **PCI-DSS**: Cụ thể của AI-interaction layer đòi hỏi cấu hình + thỏa thuận hợp đồng, không phải tự động. **ISO 42001**: tiêu chuẩn quản lý AI mới nổi, nhu cầu mua sắm ngày càng tăng cùng với ISO 27001. hồ sơ tham chiếu: OpenAI duy trì SOC 2 Type 2, ISO/IEC 27001:2022, ISO/IEC 27701:2019, GDPR/CCPA/HIPAA (BAA) / FERPA, PCI-DSS cho các thành phần thanh toán ChatGPT. Khép đồ xuyên khung giảm mệt mỏi kiểm toán: kiểm soát truy cập bản đồ trên ISO 27001 A.5.15-5.18, GDPR Art. 32, HIPAA §164.312(a).
+> Nhiều khung bao phủ là cửa chính của giao dịch doanh nghiệp năm 2026:**欧盟人工智能法案（EU AI Act）**Từ ngày 1 tháng 8 năm 2024 có hiệu lực, đa số các yêu cầu cao风险 được thực hiện từ ngày 2 tháng 8 năm 2026. Phần phạt cho vi phạm các nghĩa vụ hệ thống cao风险 lên tới 15 triệu euro hoặc 3% doanh thu hàng năm toàn cầu (§ 99(4) 条); Phần phạt cho vi phạm cấm AI  thực hành lên đến 35 triệu euro hoặc 7% (§ 99(3) 条) 条)  miễn là dịch vụ cho người dùng EU, thì có thể áp dụng trên toàn cầu.**科罗拉多州人工智能法案（Colorado AI Act）**Vào ngày 30 tháng 6 năm 2026, SB25B-004 sẽ được đặt ra ngày trì hoãn vào tháng 2 năm 2026; yêu cầu hệ thống rủi ro cao được đánh giá tác động, và trao quyền nộp đơn xin cho quyết định AI.**SOC 2 Type II**Đó là yêu cầu thực tế của AI B2B; tài chính và công nghệ cần loại II, chứ không phải loại I.**GDPR**Số tiền phạt lớn nhất về AI được ghi nhận là cơ quan bảo vệ dữ liệu Hà Lan vào tháng 9 năm 2024 đối với Clearview AI với mức 30,5 triệu euro; Italy Garante vào tháng 12 năm 2024 đối với OpenAI với mức 15 triệu euro, sau đó bị hủy bỏ trong vụ kiện vào tháng 3 năm 2026 推理时实时 PII 脱敏是可辩护的标准,事后清理不够.**HIPAA**适用于医疗: không có BAA, không thể gửi PHI 发送给外部 AI 服务。**PCI-DSS**Các quy định và hợp đồng cần được áp dụng cho các tầng giao tiếp AI không được tự động.**ISO 42001**Đây là một trong những tiêu chuẩn quản lý AI mới nổi, với ISO 27001 một ngày trở nên yêu cầu mua sắm.
 
 **Type:** Learn
-**Languages:** (Python optional — compliance is policy + process, not code)
-**Prerequisites:** Phase 17 · 25 (Security), Phase 17 · 13 (Observability)
-**Time:** ~60 minutes
+**Languages:** （Python 可选；合规依靠策略与流程，而非代码）, TypeScript
+**Prerequisites:** 阶段 17 · 25（安全），阶段 17 · 13（可观测性）
+**Time:** ~60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Đặt danh sách bảy khung năm 2026 liên quan đến các sản phẩm LLM và phù hợp với từng phân khúc khách hàng.
-- Citing thời gian thực thi của EU AI Act (nhu cầu có hiệu lực tháng 8 năm 2024; thực thi rủi ro cao tháng 8 năm 2026) và giới hạn phạt hai cấp (€ 15M / 3% đối với các nghĩa vụ rủi ro cao, € 35M / 7% đối với các hoạt động bị cấm).
-- Giải thích tại sao việc làm sạch PII sau khi xử lý không đủ cho GDPR và đặt tên biên dịch lớp suy luận thời gian thực như tiêu chuẩn đáng bảo vệ.
-- Mô tả bản đồ kiểm soát xuyên khung (ví dụ: bản đồ kiểm soát truy cập ISO 27001 A.5.15-5.18 + GDPR Art. 32 + HIPAA §164.312(a)).
+- 列出 7 khung liên quan đến sản phẩm LLM năm 2026 và sẽ đưa ra các khung đối phó với các nhóm khách hàng.
+- 引用 EU AI Act 执行时间线:2024 年 8 月生效,2026 年 8 月执行高风险要求;说明两档罚款上限:高风险义务 15M / 3%,禁止性实践 35M / 7%。
+- 解释 tại sao việc xử lý PII sau đó không đủ để đáp ứng các quy định GDPR có thể biện hộ, và chỉ ra rằng các cấp độ thực tế không nhạy cảm với tiêu chuẩn này:
+- 描述跨框架控制映射, ví dụ: truy cập kiểm soát đối với ISO 27001 A.5.15-5.18 + GDPR Art. 32 + HIPAA §164.312 (a) ").
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Nhóm mua sắm của khách hàng doanh nghiệp yêu cầu SOC 2 Type II, GDPR, HIPAA BAA, ISO 27001, và "Báo cáo tuân thủ Luật AI EU". Nhóm của bạn có SOC 2 Type I. Bạn đã sáu tháng từ Type II và chưa bắt đầu ghi lại Điều 30 GDPR.
+企业客户采购要求 SOC 2 Type II、GDPR、HIPAA BAA、ISO 27001 和EU AI Act 合规声明──你的团队只有SOC 2 Type I,距离Type II还有六个月,连GDPR 第30条记录都没开始准备──
 
-Bảo hiểm đa khung không phải là vấn đề LLM  đó là vấn đề Enterprise-SaaS, với các lớp phủ cụ thể của LLM. Các nhóm mua sắm vào năm 2026 muốn một matrix với một hàng trên mỗi khung và một cột trên mỗi điều khiển, không phải là một PDF.
+Nhiều khung bao gồm không phải là vấn đề riêng của LLM, mà là vấn đề của doanh nghiệp SaaS, đặt ra các yêu cầu đặc biệt của LLM.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Bảy khung
+### 七个框架 (Những khung bảy)
 
-| Framework | Scope | LLM-specific requirement |
+| 框架 | 范围 | LLM 特有要求 |
 |-----------|-------|--------------------------|
-| SOC 2 Type II | B2B SaaS baseline | Process controls audited over 6-12 months |
-| HIPAA | US healthcare | BAA required; PHI cannot leave infrastructure without signed agreement |
-| GDPR | EU users | Real-time PII redaction; data subject rights; Article 30 records |
-| PCI-DSS | Payment data | Configuration + contracts for AI touching payment |
-| EU AI Act | Serving EU users | Risk tier classification; high-risk systems: conformity assessment, documentation, logging |
-| Colorado AI Act | Serving CO residents | Impact assessments; right to appeal |
-| ISO 42001 | AI governance | Emerging; pairs with ISO 27001 |
+| SOC 2 Type II | B2B SaaS 基准 | 对持续运行 6–12 个月的流程控制进行审计 |
+| HIPAA | 美国医疗 | 必须有 BAA；未签署协议时，PHI 不能离开基础设施 |
+| GDPR | 欧盟用户 | 实时 PII 脱敏、数据主体权利、第 30 条记录 |
+| PCI-DSS | 支付数据 | 涉及支付的 AI 需要配置与合同 |
+| EU AI Act | 服务欧盟用户 | 风险分级；高风险系统需合格评定、文档、日志 |
+| Colorado AI Act | 服务科罗拉多州居民 | 影响评估、申诉权 |
+| ISO 42001 | AI 治理 | 新兴标准，与 ISO 27001 配套 |
 
-### Thời gian của EU AI Act
+### EU AI Act 时间线(EU AI Act thời gian)
 
-- Ngày 1 tháng 8 năm 2024: có hiệu lực.
-- Ngày 2 tháng 2 năm 2025: thực thi các hoạt động AI bị cấm.
-- Ngày 2 tháng 8 năm 2026: các hệ thống rủi ro cao được thực thi (phác định phù hợp, tài liệu, ghi chép).
-- Tháng 8 năm 2027: hệ thống rủi ro cao trong sản phẩm theo luật pháp hài hòa.
+- 2024 年 8 月 1 日:生效──
+- 2025 年 2 月 2 日: thực hiện cấm AI  thực hành quy định.
+- 2026 年 8 月 2 日:执行高风险系统要求, bao gồm phê chuẩn合格, văn bản,日志.
+- 2027 年 8 月: áp dụng cho phối hợp pháp luật
 
-Các cấp rủi ro: Không thể chấp nhận được (được cấm), rủi ro cao (sự tuân thủ + ghi chép), rủi ro hạn chế (tự minh bạch), rủi ro tối thiểu (không có ràng buộc). Hầu hết các dịch vụ SaaS LLM B2B có rủi ro hạn chế; rủi ro cao được đưa vào việc làm, tín dụng, giáo dục, thực thi pháp luật, di cư, dịch vụ thiết yếu.
+风险等级为不可接受 (禁止) ✓高风险 (合格评定与日志) ✓有限风险 (透明度) ✓最低风险 (无约束) ✓ Hầu hết các công ty B2B LLM SaaS thuộc về các lĩnh vực hạn chế (限风险);
 
-Cồi thường (Công Điều 99): lên đến 15 triệu euro hoặc 3% doanh thu hàng năm toàn cầu cho vi phạm các nghĩa vụ hệ thống có rủi ro cao (Công Điều 99(4); lên đến 35 triệu euro hoặc 7% cho các hoạt động AI bị cấm (Công Điều 99(3)); tùy thuộc vào mức cao hơn.
+罚款 (第 99 条): vi phạm nghĩa vụ hệ thống rủi ro cao, lên đến 15 triệu euro hoặc 3% tổng doanh thu toàn cầu (第 99 条); vi phạm thực hành AI cấm, lên đến 35 triệu euro hoặc 7% (第 99 条);适用较高者──
 
-### GDPR  biên tập thời gian thực là tiêu chuẩn
+### GDPR:实时脱敏是标准(GDPR  biên tập thời gian thực là tiêu chuẩn)
 
-Việc làm sạch sau khi xử lý (tạo lại PII sau khi LLM thấy nó) không phải là một tư thế có thể bảo vệ  mô hình đã thấy dữ liệu.
+Việc giải quyết sau, tức là LLM đã nhìn thấy dữ liệu sau khi bị mất nhạy PII, không thể tạo ra một sắp xếp có thể biện hộ, vì mô hình đã tiếp xúc với dữ liệu.
 
-- Việc công nhận thực thể trước khi gọi LLM.
-- Đánh dấu liên tục (chương trình Mesh) bảo tồn ngữ nghĩa.
-- Cung cấp chỉ các yêu cầu đã sửa đổi + đồng ý chọn vào nguyên liệu.
+- LLM 调用前进行实体识别──
+- Một致性令牌化(Mesh 方法) giữ ngữ义──
+- 仅存脱敏提示词,以及用户同意主动选择保留的原文──
 
-Việc thực thi gần đây: 30,5 triệu euro chống lại Clearview AI (DPA Hà Lan, tháng 9 năm 2024) là khoản phạt GDPR cụ thể nhất về AI được ghi chép cho đến nay; 15 triệu euro chống lại OpenAI (Garante của Ý, tháng 12 năm 2024) là khoản phạt cụ thể nhất về LLM, mặc dù nó đã bị đảo ngược khi kháng cáo vào tháng 3 năm 2026 và phán quyết vẫn đang được xem xét thêm.
+Gần đây thực hiện: Cơ quan bảo vệ dữ liệu Hà Lan vào tháng 9 năm 2024 phạt € 30,5M đối với Clearview AI, là phạt GDPR lớn nhất trong lĩnh vực AI được ghi nhận đến nay; Italy Garante vào tháng 12 năm 2024 phạt € 15M đối với OpenAI, là phạt lớn nhất trong lĩnh vực LLM, nhưng đã bị hủy bỏ trong đơn kiện vào tháng 3 năm 2026, quyết định vẫn đang được xem xét hơn nữa.
 
-### HIPAA  BAA không phải là tùy chọn
+### HIPAA:BAA 不是可选项(HIPAA  BAA không phải là tùy chọn)
 
-Bạn không thể gửi PHI đến các dịch vụ AI bên ngoài mà không có thỏa thuận liên kết kinh doanh được ký kết. Cả ba nền tảng LLM hyperscaler (Bedrock, Azure OpenAI, Vertex) đều cung cấp BAA. OpenAI trực tiếp API cung cấp BAA. Anthropic trực tiếp API cung cấp BAA.
+Không ký hợp đồng đối tác kinh doanh (BUSINESS ASSOCIATE Agreement),就不能将 PHI 发送给外部 AI 服务──三家超大规模云的 LLM 平台 Bedrock、Azure OpenAI、Vertex 都提供 BAA──OpenAI 直连 API 和人类直连 API 也提供 BAA──发送 PHI 前必须确认──
 
-### SOC 2 loại II
+### SOC 2 Type II 的要求(SOC 2 Type II)
 
-Loại I: các thiết kế và tài liệu điều khiển.
-Loại II: các kiểm soát hoạt động hiệu quả trong 6-12 tháng.
+Loại I: kiểm soát đã thiết kế và hình thành tài liệu.
+Loại II: kiểm soát trong 612 个月有效运行.
 
-Việc mua sắm B2B vào năm 2026 không được tính theo loại II. loại I là khởi động; loại II là cổng.
+2026 năm B2B 采购默认要求 Type II。Type I là khởi điểm,Type II 才是门──
 
-Các yếu tố điều tra phổ biến: nhật ký truy cập (người đã thấy cái gì), quản lý thay đổi (làm thế nào nó được triển khai), đánh giá rủi ro (tứ ba), phản ứng với sự cố (được thử nghiệm).
+常见审计关注点包括访问日志(谁看到了什么) 变更管理(如何部署) 季度风险评估,以及事件响应是否经过测试――阶段 17 · 25 审计日志可以直接复用――
 
-### Phân tích khung chéo
+### 跨框架映射(Tình bản đồ xuyên khung)
 
-Một chính sách kiểm soát truy cập đáp ứng nhiều kiểm soát khung:
+Một chiến lược kiểm soát truy cập có thể đáp ứng nhiều khung kiểm soát:
 
-| Control | Frameworks |
+| 控制 | 框架 |
 |---------|-----------|
-| Access logging | ISO 27001 A.5.15-5.18, GDPR Art. 32, HIPAA §164.312(a) |
-| Change management | ISO 27001 A.8.32, PCI DSS Req. 6, HIPAA breach-notification scope |
-| Encryption in transit | ISO 27001 A.8.24, GDPR Art. 32, HIPAA §164.312(e) |
-| Secrets management | ISO 27001 A.8.19, PCI DSS Req. 8, SOC 2 CC6.1 |
+| 访问日志 | ISO 27001 A.5.15-5.18、GDPR Art. 32、HIPAA §164.312(a) |
+| 变更管理 | ISO 27001 A.8.32、PCI DSS Req. 6、HIPAA 泄露通知范围 |
+| 传输中加密 | ISO 27001 A.8.24、GDPR Art. 32、HIPAA §164.312(e) |
+| 密钥管理 | ISO 27001 A.8.19、PCI DSS Req. 8、SOC 2 CC6.1 |
 
-Các công cụ tuân thủ (Drata, Vanta, Secureframe) tự động hóa bản đồ này.
+Dòng dây, Vanta, Secureframe và các công cụ có thể tự động hoàn thành việc hiển thị.
 
-### ISO 42001  phát triển
+### ISO 42001: 新兴标准(ISO 42001  xuất hiện)
 
-Được công bố cuối năm 2023. Khóa quản lý AI bao gồm quản lý rủi ro, chất lượng dữ liệu, minh bạch, giám sát con người.
+Được phát hành vào cuối năm 2023, nó đã trở thành yêu cầu mua hàng ngày càng phổ biến với ISO 27001. Nó là khuôn khổ quản lý AI, bao gồm quản lý rủi ro, chất lượng dữ liệu, minh bạch và giám sát nhân tạo.
 
-### Tương tự tham chiếu của OpenAI
+### OpenAI (OpenAI)
 
-OpenAI duy trì SOC 2 Type 2, ISO/IEC 27001:2022, ISO/IEC 27701:2019, GDPR/CCPA/HIPAA (BAA) / FERPA, PCI-DSS cho các thành phần thanh toán ChatGPT. Đó là khoảng phần cược của bảng doanh nghiệp vào năm 2026.
+OpenAI  duy trì SOC 2 Type 2 ISO/IEC 27001:2022 ISO/IEC 27701:2019 GDPR/CCPA/HIPAA(BAA) /FERPA, cũng như bao gồm PCI-DSS của các thành phần thanh toán ChatGPT .
 
-### Những con số mà bạn nên nhớ
+### 应记住的数字(Các con số bạn nên nhớ)
 
-- Các khoản phạt của EU AI Act: lên đến 15 triệu euro / 3% (các nghĩa vụ rủi ro cao, Điều 99(4)); lên đến 35 triệu euro / 7% (các hoạt động bị cấm, Điều 99(3)).
-- Việc thực thi luật AI của EU có nguy cơ cao: ngày 2 tháng 8 năm 2026.
-- Hình phạt GDPR lớn nhất được ghi nhận về AI: € 30,5M, Clearview AI (DPA Hà Lan, tháng 9 năm 2024).
-- Hình phạt GDPR lớn nhất cụ thể cho LLM: 15 triệu euro, OpenAI (Giáo cáo Garante của Ý, tháng 12 năm 2024; bị hủy bỏ khi kháng cáo vào tháng 3 năm 2026).
-- SOC 2 cửa sổ loại II: 6-12 tháng điều khiển hoạt động.
-- Ngày hiệu lực của Đạo luật AI Colorado: 30 tháng 6 năm 2026 (đã bị hoãn từ tháng 2 năm 2026 bởi SB25B-004).
+- Luật AI của EU 罚款:高风险义务最高15M € / 3% ((Art. 99(4)); cấm thực hành có thể lên đến 35M € / 7% ((Art. 99(3))
+- EU AI Act 高风险要求执行:2026 年 8 月 2 日──
+- Có ghi nhận lớn nhất AI 专项 GDPR  phạt:Clearview AI,€30.5M, Cơ quan bảo vệ dữ liệu Hà Lan, 2024 年 9 月。
+- Maximum LLM 专项 GDPR 罚款:OpenAI,€15M,Itali Garante,2024 年 12 月;2026 年 3 月上诉撤销──
+- SOC 2 Type II 时间窗口:控制运行 612 个月。
+- Luật AI Colorado 生效日期:2026 年 6 月 30 日, bởi SB25B-004 từ 2026 年 2 月推迟.
 
 ```figure
 i4-control-matrix
 ```
 
-## Sử dụng nó
+## 动手使用(Tận dụng nó)
 
-`code/main.py`là một bảng tính lập bản đồ tuân thủ trong Python  được kiểm soát, liệt kê các khung mà nó đáp ứng.
+`code/main.py`là sử dụng Python 实现合规映射表:给定一项控制,列出它满足的框架.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-compliance-matrix.md`- Với phân khúc khách hàng và địa lý, xác định các khung và kiểm soát cần thiết.
+本课产 出 `outputs/skill-compliance-matrix.md` Nó dựa trên khách hàng và khu vực, xác định các khung và kiểm soát cần thiết.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Khách hàng doanh nghiệp đầu tiên của bạn cần SOC 2 Type II, HIPAA BAA, EU AI Act tuyên bố.
-2. Lớp xếp ba sản phẩm LLM giả định theo các cấp rủi ro của Đạo luật AI của EU.
-3. Anh vô tình gửi PHI đến một nhà cung cấp mà không có BAA.
-4. Thảo luận liệu ISO 42001 là "cần thiết vào năm 2026" cho một nhà cung cấp AI trung bình thị trường.
-5. Chế hoạch các lĩnh vực nhật ký kiểm toán LLM của bạn (Phase 17 · 25) cho ít nhất ba kiểm soát khung.
+1. 首个企业客户要求 SOC 2 Type II, HIPAA BAA và EU AI Act tuyên bố.
+2. Theo EU AI Act 风险级 đối với ba giả định LLM 产品类.
+3. Bạn không ngờ sẽ gửi PHI 给没有BAA的提供者── từng bước说明事件响应流程──
+4. 论证 ISO 42001 đối với các nhà cung cấp AI thị trường trung bình, liệu  vào năm 2026 là điều cần thiết không?
+5. 将 LLM 审计日志字段(阶段 17 · 25) được mô tả cho ít nhất ba khung kiểm soát.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| SOC 2 Type II | "audited controls" | Controls operating over 6-12 months, independently attested |
-| HIPAA BAA | "healthcare contract" | Business Associate Agreement; required for PHI |
-| GDPR | "EU privacy" | Real-time PII redaction is the defensible 2026 standard |
-| EU AI Act | "EU AI rules" | High-risk enforcement August 2026; €15M / 3% (high-risk obligations) — €35M / 7% (prohibited practices) |
-| Colorado AI Act | "US AI state law" | June 30, 2026 effective (delayed by SB25B-004); impact assessments |
-| ISO 42001 | "AI governance" | Emerging framework for AI risk + transparency |
-| ISO 27001 | "security ISMS" | Information Security Management System baseline |
-| Conformity assessment | "EU AI doc package" | High-risk requirement: docs, testing, logging |
-| Cross-framework mapping | "one control, many frames" | Single policy satisfies multiple framework controls |
+| SOC 2 Type II | “经审计的控制” | 控制运行 6–12 个月，并经独立鉴证 |
+| HIPAA BAA | “医疗合同” | 业务伙伴协议，处理 PHI 所必需 |
+| GDPR | “欧盟隐私” | 实时 PII 脱敏是 2026 年可辩护的标准 |
+| EU AI Act | “欧盟 AI 规则” | 2026 年 8 月执行高风险要求；高风险义务 €15M / 3%，禁止性实践 €35M / 7% |
+| Colorado AI Act | “美国州级 AI 法” | 2026 年 6 月 30 日生效，由 SB25B-004 推迟，要求影响评估 |
+| ISO 42001 | “AI 治理” | AI 风险与透明度的新兴框架 |
+| ISO 27001 | “安全 ISMS” | 信息安全管理体系基准 |
+| 合格评定（Conformity assessment） | “欧盟 AI 文档包” | 高风险要求：文档、测试、日志 |
+| 跨框架映射（Cross-framework mapping） | “一项控制，多个框架” | 一项策略满足多个框架控制 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [OpenAI Security and Privacy](https://openai.com/security-and-privacy/) hồ sơ tuân thủ tham chiếu.
-- [GuardionAI — LLM Compliance 2026: ISO 42001, EU AI Act, SOC 2, GDPR](https://guardion.ai/blog/llm-compliance-guide-iso-42001-eu-ai-act-soc2-gdpr-2026)
-- [Dsalta — SOC 2 Type 2 Audit Guide 2026: 10 AI Controls](https://www.dsalta.com/resources/ai-compliance/soc-2-type-2-audit-guide-2026-10-ai-powered-controls-every-saas-team-needs)
-- [EU AI Act official text](https://eur-lex.europa.eu/eli/reg/2024/1689/oj) Nguồn chính.
-- [Colorado AI Act](https://leg.colorado.gov/bills/sb24-205) Nguồn chính.
-- [ISO/IEC 42001:2023](https://www.iso.org/standard/81230.html) Tiêu chuẩn hệ thống quản lý AI.
+- [OpenAI 安全与隐私](https://openai.com/security-and-privacy/): Reference合规概况。
+- [GuardionAI：2026 年 LLM 合规，ISO 42001、EU AI Act、SOC 2、GDPR](https://guardion.ai/blog/llm-compliance-guide-iso-42001-eu-ai-act-soc2-gdpr-2026)
+- [Dsalta：2026 年 SOC 2 Type 2 审计指南，10 项 AI 控制](https://www.dsalta.com/resources/ai-compliance/soc-2-type-2-audit-guide-2026-10-ai-powered-controls-every-saas-team-needs)
+- [EU AI Act 官方文本](https://eur-lex.europa.eu/eli/reg/2024/1689/oj)Một tay xuất phát.
+- [Colorado AI Act 法案文本](https://leg.colorado.gov/bills/sb24-205)Một tay xuất phát.
+- [ISO/IEC 42001:2023](https://www.iso.org/standard/81230.html):AI 管理体系标准。

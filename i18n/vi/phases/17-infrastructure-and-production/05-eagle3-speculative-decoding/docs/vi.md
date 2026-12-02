@@ -1,114 +1,114 @@
-# EAGLE-3 Việc giải mã dự đoán trong sản xuất
+# 生产环境中的 EAGLE-3 推测解码(EAGLE-3 Khóa giải định tính trong sản xuất)
 
-> Việc giải mã giả định kết hợp mô hình dự thảo nhanh với mô hình mục tiêu. Dự thảo đề xuất các token K; mục tiêu xác minh bằng một forward duy nhất; các token được chấp nhận là miễn phí. Năm 2026, EAGLE-3 là biến thể cấp sản xuất  nó đào tạo một đầu dự thảo trên các trạng thái ẩn của mô hình mục tiêu thay vì trên mã thông báo thô, đẩy tỷ lệ chấp nhận alpha vào băng thông 0.6-0.8 trên trò chuyện chung. Câu hỏi đúng không phải là "mặt hước nhanh như thế nào" mà là " alpha là gì trên lưu lượng truy cập của tôi?" Nếu alpha giảm xuống dưới ~ 0.55, việc giải mã giả định là âm tính tại đồng thời cao bởi vì mỗi dự thảo bị từ chối chi phí một mục tiêu tiếp theo thứ hai. Bài học này dạy bạn phải đo alpha trước và xoay cờ sau.
+> 推测解码(Sự giải mã giả định) sẽ tăng tốc độ mô hình sơ đồ với mô hình mục tiêu: sơ đồ đề xuất K 个词元, mô hình mục tiêu một lần tiến lên tính toán, các từ được chấp nhận không còn tạo ra chi phí phụ hơn. Năm 2026, EAGLE-3 là biến thể cấp sản xuất, nó dựa trên mô hình mục tiêu ẩn trạng thái thay vì mô hình đào tạo sơ đồ nguyên thủy, sẽ nâng cao tỷ lệ chấp nhận Alpha của cuộc trò chuyện chung lên 0.6-0.8。 Vấn đề chính xác không phải là  sơ đồ có nhiều 快, mà là  dòng chảy của tôi là 🏻 Nếu alpha 低于 0.55, cao并并发 解码就不失, vì mỗi lần cần sơ đồ được từ chối tất cả mô hình mục tiêu được thực hiện một lần nữa trước tiên tính toán.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy acceptance-rate simulator)
-**Prerequisites:** Phase 17 · 04 (Serving Engine Internals), Phase 10 · 18 (Multi-Token Prediction)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (标准库，简化接受率模拟器)
+**Prerequisites:** 阶段 17 · 04（服务引擎内部机制，Serving Engine Internals）、阶段 10 · 18（多词元预测，Multi-Token Prediction）
+**Time:** ~60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Hãy nêu tên ba thế hệ giải mã giả định và giải thích những gì EAGLE-3 thay đổi từ EAGLE-2 và từ mô hình dự thảo cổ điển.
-- Định nghĩa tỷ lệ chấp nhận alpha, tính toán tốc độ dự kiến từ alpha và K (giờ dài), và xác định alpha chia bằng cho đồng thời mục tiêu của bạn.
-- Giải thích tại sao việc giải mã giả định là chọn lựa (không phải mặc định) trong vLLM 2026 và tại sao bật nó mà không đo alpha là một mẫu chống sản xuất.
-- Viết một kế hoạch đo lường: điểm chuẩn nào, phân phối nào, điểm đồng thời nào, số liệu nào để nhập vào.
+- Nói ra 3 thế hệ, giải thích EAGLE-3 相比 EAGLE-2 和经典草稿模型改变了什么──
+- 定义接受率 (tỷ lệ chấp nhận) alpha,根据 alpha 和草稿长度 K 计算预期加速比,识别目标并发下亏平衡 alpha。
+- 解释 tại sao 2026 năm vLLM của các dự đoán giải mã cần phải chủ động khởi động, chứ không phải là mặc định khởi động, và tại sao không đo alpha 就 khởi động là sản xuất phản mô hình.
+- 编写测量计划,明确基准、提示词分布、并发测试点和门禁指标──
 
-## Vấn đề
+## 问题背景 (vấn đề)
 
-Decode là kết nối bộ nhớ. trên một H100 chạy Llama 3.3 70B FP8, mỗi token được giải mã đọc ~ 140 GB / s trọng lượng và phát ra một token.
+解码受内存带宽限制──H100 上运行 Llama 3.3 70B FP8 时, mỗi bước giải mã phải được đọc từ HBM 读取全部约70 GB 权重,并输出一个词元──解码期间 GPU 计算单元几乎置,瓶是 HBM 带宽,而不是矩阵乘法吞吐量──
 
-Việc giải mã giả định khai thác khoảng cách. Tạo các mã thông báo ứng cử viên K với mô hình dự thảo rẻ tiền, sau đó yêu cầu mô hình mục tiêu xác minh tất cả K trong một lần đi trước. Mỗi mã thông báo được xác minh thực sự miễn phí (được rút tiền thành một loạt các mã thông báo K mà mục tiêu đã phải làm bất cứ lúc nào).
+推测解码利用这个空隙――先使用低成本草稿模型生成 K 个候选词元,再让目标模型一次前向计算验证全部 K 个――每个通过验证的词元实际上没有额外花费成本,因为成本摊摊进目标模型原本应该进行的 K 元批量前向计算――
 
-Phương pháp mô hình dự thảo cổ điển sử dụng mô hình nhỏ hơn của cùng một gia đình (Llama 3.2 1B dự thảo cho Llama 3.3 70B). Nó hoạt động nhưng tỷ lệ chấp nhận là trung bình  phân phối mô hình nhỏ hơn khác với mục tiêu. Eagle, sau đó là Eagle-2, sau đó là Eagle-3 tập trung một đầu dự án nhẹ trực tiếp vào trạng thái bên trong của mô hình mục tiêu, do đó phân phối dự án theo dõi mục tiêu nhiều hơn. Đó là lý do tại sao alpha đi từ 0,4 với mô hình dự thảo đến 0,6-0,8 với EAGLE-3.
+经典草稿模型方法使用同系列小模型,例如 Llama 3.2 1B 为 Llama 3.3 70B 起草──它有效, nhưng chấp nhận率一般,因为小模型分布偏离目标──EAGLE、EAGLE-2、EAGLE-3 直接在目标模型内部状态上训练轻量草稿头,使草稿分布更接近目标,因此 alpha 从草稿模型的 0.4 提升到EAGLE-3 的 0.6-0.8──
 
-Vận động: EAGLE-3 sẽ chọn tham gia vào vLLM 2026. `speculative_config`Đội ngũ chuyển đổi nó mà không đo alpha trên lưu lượng truy cập thực của họ thường thấy độ trễ đuôi trở nên tồi tệ hơn, không tốt hơn.
+限制是:2026 năm vLLM của EAGLE-3  phải được kích hoạt, thiết lập rõ ràng `speculative_config`Không thiết lập không tăng tốc. Không trước khi đo lường alpha trên lưu lượng thực tế.
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Điều gì tính toán giải mã thực sự mua
+### 推测解码 thực tế带来的收益(What speculative decoding actually buys)
 
-Nếu không có mã hóa đặc điểm, chi phí mỗi token là một mục tiêu tiến. Với mã hóa đặc điểm ở chiều dài dự thảo K và chấp nhận alpha, dự kiến các token cho mỗi mục tiêu tiến là `1 + K * alpha`- Tốc độ tăng tốc là`(1 + K * alpha) / (1 + epsilon)`nơi epsilon là draft-plus-verify overhead. cho K=5, alpha=0.7: `(1 + 5*0.7) / (1 + 0.1) = 4.5 / 1.1 = 4.1x`Số lượng trong thế giới thực tập hợp khoảng 2-3 lần vì alpha hiếm khi cao như vậy trên lưu lượng sản xuất và epsilon phát triển ở kích thước lô cao.
+Không có tính toán, mỗi từ giá trị cho một mô hình mục tiêu trước hướng tính toán.`1 + K * alpha`◊ tăng tốc hơn`(1 + K * alpha) / (1 + epsilon)`, trong đó epsilon là bản thảo加验证开销.`(1 + 5*0.7) / (1 + 0.1) = 4.5 / 1.1 = 4.1x`Kết quả thực tế thường là 2-3 lần, vì lượng sản xuất alpha  rất ít cao, và lượng lớn sau epsilon sẽ tăng lớn.
 
-### Tại sao alpha là chỉ số duy nhất quan trọng
+### Tại sao alpha là chỉ số quan trọng duy nhất (Why alpha is the only metric that matters)
 
-Các token bị từ chối không biến mất  họ buộc một mục tiêu thứ hai đi về phía trước cho token bị từ chối đầu tiên. Với khối lượng làm việc mà alpha giảm xuống 0,4, bạn phải trả chi phí tổng hợp cộng với xác minh cộng với việc tái đóng. Ở đồng thời cao (chẳng hạn 256 đồng thời), lô decode đã đủ lớn để khoảng cách băng thông bộ nhớ giữa "chỉ mục tiêu" và "chỉ mục tiêu với xác minh" giảm đi. Dưới alpha 0.55 trên hầu hết phần cứng 2026, mã giải mã đặc điểm là âm tính.
+拒绝的词元不会随空消失: thứ nhất被拒绝的词元需要目标模型再做一次前向计算――alpha 降至 0.4 时, bạn phải chịu trách nhiệm về bản thảo、验证和重新生成的开销――高并发, ví dụ 256 并发时,解码批量已经足够大,仅目标模型与目标模型加验的内存带宽差距缩小――在大多数 2026 年硬件上,alpha 低于 0.55 时推测解码收益为负.
 
-Alpha thay đổi theo khối lượng công việc. Trong cuộc trò chuyện chung kiểu ShareGPT, EAGLE-3 được đào tạo trên ShareGPT đạt 0,6-0,8. Trên lưu lượng truy cập cụ thể về miền (điều mã, y tế, pháp lý) đầu dự thảo được đào tạo về dữ liệu chung giảm xuống 0,4-0,6.
+Alpha 随工作负载变化──在 ShareGPT 式通用聊天,使用 ShareGPT 训练的 EAGLE-3 达到0.6-0.8──在代码,医疗,法律等领域流动上,通用数据训练的草稿头将降至0.4-0.6──在训练领域专业草稿头可以恢复 alpha;相对于目标模型微调,这是轻量和快速的训练任务──阶段 7 · 16 和阶段 10 · 15 引用数更高) ─那是与草稿模型训练数据相匹配的对话基准的每个词元率──计划时请接受本页的区间准,并实验您的流动的 Alpha──
 
-### Những thế hệ của đại bàng một lần
+### Vàng khác nhau 概览
 
-- **Classic draft model**: mô hình nhỏ cùng gia đình. Alpha 0.3-0.5. cơ sở hạ tầng đơn giản  hai mô hình tải, dự thảo chạy K về phía trước cho mỗi mục tiêu về phía trước.
-- **EAGLE-1 (2024)**: đầu đầu một đầu được huấn luyện trên các trạng thái ẩn mục tiêu (phần cuối). Alpha ~ 0,5-0,6.
-- **EAGLE-2 (2025)**: chiều dài bản thảo thích ứng và bản thảo dựa trên cây (thêm vào nhiều nhánh trong một mục tiêu vượt qua). Alpha ~ 0,6-0,7.
-- **EAGLE-3 (2025-2026)**: đầu dự án được đào tạo trên nhiều lớp mục tiêu (không chỉ là cuối cùng), sắp xếp tốt hơn. Alpha ~ 0,6-0,8 trên trò chuyện chung.
+- **经典草稿模型（Classic draft model）**:同系列小模型,alpha 为 0.3-0.5──基础设施简单,加载两个模型,每次目标前向对应 K 次草稿前向──
+- **EAGLE-1（2024）**: trong lớp cuối cùng của các tập thể hiện các mô hình ẩn mục tiêu, Alpha khoảng 0.5-0.6, tăng số lượng nhỏ các tham số trên mô hình mục tiêu.
+- **EAGLE-2（2025）**Bản thảo tự thích ứng: bản thảo dài và hình cây, một lần mục tiêu trước tiến hành kiểm tra nhiều dòng phân nhánh, alpha khoảng 0.6-0.7, bản thảo调度器更复杂──
+- **EAGLE-3（2025-2026）**: trong mục tiêu đa tầng chứ không chỉ là lớp cuối cùng, đối với Zhi Zhi Better, chung chat alpha khoảng 0.6-0.8。
 
-### Công thức sản xuất năm 2026
+### 2026 年生产实施步骤 (Phác thức sản xuất năm 2026)
 
-1. Mô hình mục tiêu tàu đơn giản. đo TTFT cơ sở, ITL, thông qua tại đồng thời mục tiêu.
-2. Khả năng dự thảo EAGLE-3 thông qua vLLM `speculative_config`- Đổi lại điểm chuẩn.
-3. Tỷ lệ chấp nhận nhật ký alpha. vLLM V1 báo cáo điều này như `spec_decode_metrics.accepted_tokens_per_request`Chia theo chiều dài dự thảo yêu cầu để có được alpha.
-4. Nếu alpha < 0,55 về phân phối lưu lượng sản xuất, vô hiệu hóa mã thông số kỹ thuật hoặc đào tạo một bản thảo EAGLE-3 cụ thể cho lĩnh vực.
-5. Khi đồng thời sản xuất, chạy lại.
+1. Trước triển khai mô hình mục tiêu hoàn toàn, trên mục tiêu并发下测量基线 TTFT、ITL 和吞吐量──
+2.  Thông qua VLLM `speculative_config`启动 EAGLE-3 草稿,重跑基准──
+3. 记录接受率 alpha──vLLM V1 通过 `spec_decode_metrics.accepted_tokens_per_request`报告此值, ngoại trừ yêu cầu dài bản thảo được alpha.
+4. Nếu phân bố lưu lượng sản xuất trên alpha < 0.55,关闭推测解码, hoặc đào tạo lĩnh vực chuyên ngành EAGLE-3 草稿
+5. Trong sản xuất并发下重跑, xác nhận P99 ITL không thay đổi.
 
-### Hỗn hẹp sản xuất: đuôi P99
+### 生产陷:P99 尾延迟(Thạm bẫy sản xuất:P99 đuôi)
 
-Phân tích thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin
+推测解码会降低平均 ITL, nhưng không调优可能使 P99 变差──被拒绝的草稿触发双遍执行序列:草稿、验证失败、重新生成──满批次时,两次执行会串行化──应观察 P99 ITL,而不是 P50──
 
-### Khi EAGLE-3 đã được triển khai
+### EAGLE-3 已部署在哪里 (nơi EAGLE-3 đã được triển khai)
 
-Google triển khai mã hóa giả định trong AI Overviews vào năm 2025 (các chất lượng tương tự, phản ứng nhanh hơn). vLLM V1 tàu `speculative_config`như giao diện được ghi chép; N-gram GPU decoding speculative trong V1 là biến thể tương thích với prefill chunked. SGLang hỗ trợ EAGLE-3 như là con đường dự thảo được khuyến cáo cho tải trọng công việc nặng tiền tố.
+Google đã triển khai mã hóa AI vào năm 2025 để cung cấp phản ứng nhanh hơn với chất lượng tương tự.`speculative_config`作为档档化接口,其功能矩阵将推测解码与分块预填标记为兼容. Đối với khối lượng lớn chia sẻ trước công việc tải,SGLang 支持并推 sử dụng EAGLE-3 作为草稿方案.
 
-### Phá toán bằng nhau trong một dòng
+### Một行亏平衡计算(Break-even toán trong một dòng)
 
-Tốc độ tăng tốc dự kiến: `S(alpha, K) = (1 + K*alpha) / (1 + verify_overhead)`- Đặt`S = 1`giải quyết cho alpha: `alpha_breakeven = verify_overhead / K`. Đối với tiêu chuẩn xác minh_overhead ~0.15 và K=5: `alpha_breakeven = 0.03`Nhưng đó là toán học giải mã nguyên thô. Khi đồng thời cao chi phí kiểm tra tăng lên và lô giải mã đã giảm giá đọc bộ nhớ qua các chuỗi, do đó hiệu quả alpha_breakeven leo lên ~ 0,45-0,55 trong thực tế.
+预期加速比:`S(alpha, K) = (1 + K*alpha) / (1 + verify_overhead)`❖令`S = 1`, nhận được`alpha_breakeven = verify_overhead / K`❖ điển hình xác minh_overhead 约 0.15、K=5 时:`alpha_breakeven = 0.03`Nhưng đây chỉ là tính toán gốc. Cao并发下验证开销上升, giải mã批次也已在序列间摊薄内存读取成本, do đó thực tế hiệu quả alpha_breakeven sẽ tăng lên khoảng 0.45-0.55。
 
-### Khi nào không nên sử dụng mã hóa giả định
+### 何时不使用推测解码 (Khi không sử dụng mã hóa giả định)
 
-- Lập 1 offline generation mà thời gian trễ không quan trọng.
-- Các sản phẩm đầu ra rất ngắn (dưới 50 token).
-- Các tên miền chuyên nghiệp không có người huấn luyện tên miền.
-- vLLM v0.18.0 cộng với mã hóa mô hình dự thảo đặc điểm cộng với `--enable-chunked-prefill`Sự kết hợp này không biên soạn. ngoại lệ được ghi chép là mã hóa kỹ thuật định dạng GPU N-gram trong V1.
+- 延迟不重要、批次为 1 的离线生成, sử dụng mô hình mục tiêu tinh khiết.
+- 输出 rất ngắn, ít hơn 50 词元时, sơ稿 và chi phí kiểm tra chiếm chủ yếu.
+- 专业领域没有领域训练的草稿头时,alpha 太低――
+- 想当然地认为任意两项功能都能组合──应核查所使用的版本的vLLM 兼容性矩阵:v0.18.0 sẽ 推测解码与分块预填标记为兼容──
 
 ```figure
 mx-speculative-tree
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`mô phỏng một vòng giải mã với và không có giải mã đầu cơ trên một loạt các giá trị alpha và chiều dài dự thảo K. Nó in alpha break-even, đo tốc độ lên, và hành vi đuôi.
+`code/main.py`针对不同 alfa与草稿长度 K,模拟启用和不启用推测解码的解码循环,印亏平衡 alpha、实测加速比和尾延迟行为──运行多组 (alpha, K),精确观察推测解码何时不再划算──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-eagle3-rollout.md`. Với mô hình mục tiêu, mô tả phân phối lưu lượng và mục tiêu đồng thời, nó tạo ra một kế hoạch triển khai EAGLE-3 từng giai đoạn  đường cơ sở tham chiếu, cho phép cấu hình, đo alpha, cổng trên alpha >= 0.55, xem P99 ITL.
+本课产 出 `outputs/skill-eagle3-rollout.md` Theo mô hình mục tiêu  Phân bố lưu lượng mô tả và phát triển mục tiêu, lập ra giai đoạn phân đoạn EAGLE-3 上线计划: đo cơ sở đường  kích hoạt cấu hình  đo alpha  alpha >= 0.55 为门禁  giám sát P99 ITL 
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`Ở K=5, bạn cần alpha nào để tăng tốc 2x? 3x?
-2. Hãy tưởng tượng lưu lượng sản xuất chia sẻ 70% chat chung, 30% mã. chat chung đạt alpha 0.7 với EAGLE-3 được đào tạo trên ShareGPT; mã đạt alpha 0.4.
-3. Đọc vLLM `speculative_config`Các mô hình (mô hình bản, EAGLE, N-gram) và mô hình nào tương thích với việc điền trước từng mảnh.
-4. Bạn thấy mức ITL giảm 25% sau khi kích hoạt EAGLE-3 nhưng P99 ITL tăng 15%. Chẩn đoán và đề xuất giảm thiểu.
-5. Xét chi phí bộ nhớ của đầu dự thảo EAGLE-3 cho Llama 3.3 70B. Nó so sánh như thế nào với chạy Llama 3.2 1B như một dự thảo cổ điển?
+1. 运行 `code/main.py`◊K=5 时,2 倍和3 倍加速分别需要多少alpha?
+2. 假设 sản xuất lưu lượng là 70% 通用聊天、30% 代码──ShareGPT 训练的EAGLE-3 在聊天天天上 alpha 为 0.7,代码上 0.4──混合 alpha 是多少? 推测解码是否带来正确收益?
+3. 阅读 vLLM của `speculative_config`文档──列出三种模式(草稿模型、EAGLE、N-gram),并核查您使用的vLLM 版本中,它们分别可以与哪些功能组合──
+4.  Khởi động EAGLE-3  sau đó, trung bình ITL giảm 25%, nhưng P99 ITL tăng 15%── chẩn đoán và đưa ra biện pháp giảm thiểu──
+5. 计算 Llama 3.3 70B của EAGLE-3 草稿头显存成本, so với vận hành Llama 3.2 1B  như một bản thảo cổ điển tương đương như thế nào?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Speculative decoding | "draft plus verify" | Propose K tokens with a cheap model, verify all K in one target forward |
-| Acceptance rate alpha | "spec accept rate" | Fraction of draft tokens accepted by the target; the only metric that matters |
-| Draft length K | "spec k" | How many tokens the draft proposes per target forward; typical 4-8 |
-| Verify overhead epsilon | "spec overhead" | Extra cost to verify-and-reroll vs a plain target forward; grows with batch |
-| EAGLE-3 | "latest EAGLE" | 2025-2026 variant; trains draft head on multiple target layers; alpha 0.6-0.8 on general chat |
-| `speculative_config` | "vLLM spec config" | The explicit opt-in in vLLM V1; no default means no acceleration |
-| N-gram spec decode | "N-gram draft" | GPU-side draft using N-gram lookups in the prompt; chunked-prefill-compatible |
-| Break-even alpha | "no-op alpha" | Alpha at which spec decode gives zero speedup; watch this at production concurrency |
-| Rejected-draft two-pass | "reroll cost" | Two target forwards when drafts reject; drives P99 tail |
+| 推测解码（Speculative decoding） | “草稿加验证” | 低成本模型提出 K 词元，目标模型一次前向验证全部 K 个 |
+| 接受率 alpha（Acceptance rate alpha） | “推测接受率” | 目标接受的草稿词元比例，是唯一重要的指标 |
+| 草稿长度 K（Draft length K） | “spec k” | 每次目标前向前草稿提出的词元数，典型为 4-8 |
+| 验证开销 epsilon（Verify overhead epsilon） | “推测开销” | 验证加重新生成相对纯目标前向的额外成本，随批次增大 |
+| EAGLE-3 | “最新 EAGLE” | 2025-2026 年变体，多目标层训练草稿头，聊天 alpha 为 0.6-0.8 |
+| `speculative_config` | “vLLM 推测配置” | vLLM V1 的显式启用入口，不默认启用就没有加速 |
+| N-gram 推测解码（N-gram spec decode） | “N-gram 草稿” | 在 GPU 上查找提示词 N-gram 起草，兼容分块预填充 |
+| 盈亏平衡 alpha（Break-even alpha） | “无收益 alpha” | 推测解码加速收益为零时的 alpha，应在生产并发下观察 |
+| 被拒草稿双遍执行（Rejected-draft two-pass） | “重新生成成本” | 草稿被拒后执行两次目标前向，是 P99 尾延迟来源 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [vLLM — Speculative Decoding docs](https://docs.vllm.ai/en/latest/features/spec_decode/) nguồn tin có thẩm quyền trên `speculative_config`và tương thích với các bộ phận trước lấp trong V1.
-- [vLLM Speculative Config API](https://docs.vllm.ai/en/latest/api/vllm/config/speculative/) bộ trường chính xác.
-- [EAGLE paper (arXiv:2401.15077)](https://arxiv.org/abs/2401.15077) Nữ bản của đầu dự thảo của Eagle.
-- [EAGLE-2 paper (arXiv:2406.16858)](https://arxiv.org/abs/2406.16858) Dự thảo và cây thích ứng.
-- [UC Berkeley EECS-2025-224](https://www2.eecs.berkeley.edu/Pubs/TechRpts/2025/EECS-2025-224.html) Hệ thống LLM hiệu quả với việc giải mã đầu cơ.
-- [BentoML — Speculative Decoding](https://bentoml.com/llm/inference-optimization/speculative-decoding) Danh sách kiểm tra triển khai sản xuất.
+- [vLLM：推测解码文档](https://docs.vllm.ai/en/latest/features/spec_decode/)- Có thể là:`speculative_config`Và V1 分块预填兼容性权威资料──
+- [vLLM 推测配置 API](https://docs.vllm.ai/en/latest/api/vllm/config/speculative/):精确字段集合──
+- [EAGLE 论文（arXiv:2401.15077）](https://arxiv.org/abs/2401.15077): sơ khai của Eagle 草稿头形式化描述──
+- [EAGLE-2 论文（arXiv:2406.16858）](https://arxiv.org/abs/2406.16858): tự thích ứng bản thảo và cấu trúc cây
+- [UC Berkeley EECS-2025-224 技术报告](https://www2.eecs.berkeley.edu/Pubs/TechRpts/2025/EECS-2025-224.html): 使用推测解码的高效 LLM 系统──
+- [BentoML：推测解码](https://bentoml.com/llm/inference-optimization/speculative-decoding): sản xuất trên đường dây thanh sạch:.

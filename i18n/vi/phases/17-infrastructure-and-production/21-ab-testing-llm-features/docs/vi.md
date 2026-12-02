@@ -1,135 +1,135 @@
-# A / B kiểm tra LLM Features  GrowthBook, Statsig, và Vibes vấn đề
+# A/B Testing LLM 功能的 A/B 测试:GrowthBook、Statsig 与凭感觉决策问题(A/B Testing LLM Features  GrowthBook, Statsig, and the Vibes Problem)
 
-> Việc kiểm tra A/B truyền thống không được xây dựng cho LLM không xác định. Sự phân biệt quan trọng: các đánh giá trả lời "có thể mô hình làm công việc này không?" Các thử nghiệm A / B trả lời "có người dùng quan tâm không?" Cả hai đều cần thiết; vận chuyển trên kiểm tra vibe đã kết thúc. Những gì phải thử nghiệm vào năm 2026: kỹ thuật nhanh chóng (lập luận), lựa chọn mô hình (GPT-4 vs GPT-3.5 vs OSS; độ chính xác vs chi phí vs thời gian trễ), các tham số sản xuất (giới nhiệt, top-p). Các trường hợp thực tế: một biến thể mô hình thưởng chatbot cung cấp +70% chiều dài cuộc trò chuyện và +30% lưu giữ; Các thí nghiệm dòng chủ đề AI Nextdoor cung cấp +1% CTR sau khi tinh chỉnh chức năng thưởng; Khan Academy Khanmigo lặp lại trên trục độ trễ so với độ chính xác toán học. Phân chia nền tảng: **Statsig**(được mua lại bởi OpenAI với giá 1,1 tỷ đô la vào tháng 9 năm 2025)  kiểm tra theo trình tự, CUPED, tất cả trong một. **GrowthBook** mã nguồn mở, nhà kho, Bayesian + Frequentist + động cơ theo trình tự, CUPED, kiểm tra SRM, Benjamini-Hochberg + Bonferroni sửa chữa. Bạn chọn dựa trên sở thích nhà kho-SQL và liệu "được mua bởi OpenAI" có quan trọng với tổ chức của bạn hay không.
+> 传统A/B测试并不是为不确定性 LLM 设计的. 关键区别在于:评测(evals) trả lời模型能完成任务吗?,A/B测试回答用户意意吗?──两者都需要,不能再凭感觉检查就发布. 2026年应试内容包括提示词工程 (提示词工程) 措辞) 模型选择.  GPT-4、GPT-3.5 与开源模型;准确率、成本与延迟) 以及生成参数. 温度、顶峰p)  实际案例: 聊天机器人的奖励模型变体使长度增加70%;留存提高30%; 下一篇 邮件主题实验在改进奖励函数后提高击点率.  CTR Academy; 1%  Khanmigo 围绕平台进行数学与延迟率:**Statsig**Vào tháng 9 năm 2025, OpenAI đã mua lại với giá 1,1 tỷ USD, cung cấp các chức năng kiểm tra và kết hợp.**GrowthBook**Open Source、 Data Warehouse nguyên sinh, cung cấp các nguồn, tần suất học tập và hệ thống engine, cũng như CUPED、SRM  kiểm tra, Benjamin-Hochberg và Bonferroni 校正── loại lựa chọn phụ thuộc vào sự ưa thích của nhóm đối với SQL kho dữ liệu, cũng như  đã được OpenAI mua lại  có ảnh hưởng đến quyết định tổ chức 
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy sequential test simulator)
-**Prerequisites:** Phase 17 · 13 (Observability), Phase 17 · 20 (Progressive Deployment)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript（标准库，简化的序贯检验模拟器）
+**Prerequisites:** 阶段 17 · 13（可观测性），阶段 17 · 20（渐进式部署）
+**Time:** ~60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Sự khác biệt giữa các đánh giá ("có thể mô hình làm công việc") và các thử nghiệm A/B ("do users care").
-- Đếm ba trục có thể kiểm tra (giải pháp, mô hình, tham số) và chọn số liệu cho mỗi trục.
-- Giải thích CUPED, kiểm tra theo trình tự và sửa đổi so sánh nhiều lần của Benjamini-Hochberg.
-- Chọn Statsig hoặc GrowthBook dựa trên tư thế kho-SQL và lập trường mua lại của công ty.
+- 区分评测(模型能完成任务吗) 与 A/B 测试(用户在意吗)
+- 列出三个可测试维度:提示词、模型、参数,并为各维度选择指标──
+- 解释 CUPED、序贯检验和 Benjamini-Hochberg 多重比较校正──
+- Dựa trên cách sử dụng kho dữ liệu SQL và thái độ mua lại doanh nghiệp, chọn trong Statsig và GrowthBook.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn đã điều chỉnh một lời nhắc hệ thống. Nó cảm thấy tốt hơn. Bạn gửi nó. Thay đổi chuyển đổi bằng tiếng ồn. Bạn đổ lỗi cho các thước đo. hoặc bạn gửi một mô hình mới và chuyển đổi không di chuyển  mô hình đã xuống cấp hoặc thay đổi quá nhỏ để phát hiện? Bạn không biết, bởi vì bạn đã gửi mà không có A / B.
+Bạn đã tự điều chỉnh các lời khuyên của hệ thống, cảm thấy tốt hơn, được phát hành. Thay đổi tỷ lệ chuyển đổi chỉ là tiếng ồn, bạn đổ lỗi cho các chỉ số. Hoặc, bạn phát hành mô hình mới sau khi tỷ lệ chuyển đổi không thay đổi: mô hình đã trở lại, hoặc thay đổi quá nhỏ và không thể kiểm tra được? Bạn không biết, vì không có A / B thử nghiệm khi phát hành.
 
-Các điểm Evals trả lời liệu mô hình có thể thực hiện một nhiệm vụ trên một bộ có nhãn hay không. Họ không trả lời liệu người dùng có thích đầu ra hay không. Chỉ một thí nghiệm trực tuyến được kiểm soát trả lời điều đó, và chỉ khi thí nghiệm có đủ sức mạnh, kiểm soát cho không xác định và sửa chữa cho nhiều so sánh.
+评测 trả lời mô hình có thể hoàn thành nhiệm vụ trên tập hợp đánh dấu, nhưng không thể trả lời liệu người dùng có thích hơn khi xuất. Chỉ có một thí nghiệm trực tuyến được kiểm soát để trả lời người sau, và thí nghiệm phải có đủ hiệu quả thống kê, kiểm soát không chắc chắn, và xác định nhiều lần so sánh.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Các thử nghiệm Evals vs A/B
+### 评测与 A/B 测试(Evals vs A/B tests)
 
-**Evals** offline, set được dán nhãn, thẩm phán (rubic hoặc LLM-as-judge hoặc con người).
+**评测（evals）**:离线、标注集、评判者(评分标准、LLM 评判或人工) ⋅ trả lời: Trong phân bố cố định này,输出 có đúng 、有帮助 、安全?
 
-**A/B test** trực tuyến, người dùng trực tiếp, ngẫu nhiên. Phản ứng: "Phác thức mới có di chuyển các métric cấp người dùng quan trọng không?"
+**A/B 测试（A/B test）**:在线、真实用户、随机分配──答:新变体 đã thay đổi chỉ số cấp độ người dùng quan trọng không?
 
-Cả hai đều cần thiết. Evals bắt hồi phục trước khi tiếp xúc; A / B xác nhận tác động của sản phẩm sau đó.
+两者缺一不可──评测 在暴露给用户前发现退化,A/B 在确认后产品影响──
 
-### Điều gì để kiểm tra
+### 测试什么(Để kiểm tra gì)
 
-1. **Prompt engineering** định dạng, cấu trúc hệ thống-giải pháp, ví dụ.
-2. **Model selection** GPT-4 vs GPT-3.5-Turbo vs Llama-OSS. Métric: độ chính xác (các nhiệm vụ) + chi phí / yêu cầu + độ trễ P99.
-3. **Generation parameters** nhiệt độ, top-p, max_tokens.
+1. **提示词工程（prompt engineering）**:措辞、系统提示词结构、示例──标标为任务成功率、用户留存、每请求成本──
+2. **模型选择（model selection）**GPT-4、GPT-3.5-Turbo và Llama-OSS── chỉ số cho tỷ lệ xác định nhiệm vụ、 mỗi yêu cầu chi phí và chậm P99, là nhiều mục tiêu vấn đề──
+3. **生成参数（generation parameters）**: nhiệt độ, top-p, max_tokens. Chỉ số phụ thuộc vào nhiệm vụ, ví dụ như đầu ra đa dạng và xác định.
 
-### CUPED  Giảm biến số
+### CUPED:降低方差 ((CUPED  giảm biến số)
 
-Các thí nghiệm được kiểm soát sử dụng dữ liệu trước thí nghiệm. Khác lại sự khác biệt trước giai đoạn trước khi so sánh sau giai đoạn. Giảm sự khác biệt điển hình: 30-70%.
+CUPED được gọi là CUPED toàn gọi là CUPED được kiểm soát bằng cách sử dụng dữ liệu trước thí nghiệm (CUPED)
 
-Thực hiện: cả Statsig và GrowthBook thực hiện.
+实现方面,Statsig 和 GrowthBook 都支持──
 
-### Kiểm tra theo trình tự
+### 序贯检验(Phác nghiệm theo trình)
 
-A / B cổ điển giả định kích thước mẫu cố định. Các thử nghiệm theo dõi ("peek-and-decide") kiểm soát tỷ lệ dương tính sai dưới sự nhìn lặp lại. Các thủ tục theo dõi luôn hợp lệ (mSPRT, chuỗi sự tin tưởng của Howard) cho phép bạn dừng sớm về người chiến thắng rõ ràng.
+经典 A/B 假设样本量固定──序序检允许查看后决定, trong trường hợp反复查看结果控制假阳性率──始终有效的序序序序序序序序, ví dụ như mSPRT 和 Howard's置信序列, có thể dừng lại trong thời gian trước 
 
-### Các sửa đổi so sánh nhiều lần
+### 多重比较校正(Phác chỉnh so sánh nhiều lần)
 
-Tiến hành 20 thử nghiệm A / B với sự tự tin 95% tạo ra một dương tính sai tình cờ.
+Với 95%  độ tin cậy hoạt động 20 A / B 测试, sẽ do ngẫu nhiên tạo ra một giả tích cực. Bonferroni 校正收紧每项检测的 α;Benjamini-Hochberg 控制错误发现率(false-discovery rate)  GrowthBook 两者都支持──
 
-### SRM  tỷ lệ mẫu không phù hợp
+### SRM:样本比例失配(SRM  tỷ lệ mẫu không phù hợp)
 
-Hash phân bổ ngẫu nhiên người dùng thành biến thể. Nếu phân chia 50/50 cung cấp 47/53, một cái gì đó bị hỏng  SRM kiểm tra đánh dấu nó. Cả hai nền tảng thực hiện.
+分组哈希将用户随机 phân phối đến các biến thể. Nếu kế hoạch là 50/50, thực tế là 47/53, thì bạn sẽ thấy một vấn đề xuất hiện ở đâu đó.
 
-### Statsig vs GrowthBook
+### Statsig và GrowthBook
 
 **Statsig**- Có thể là:
-- Được mua bởi OpenAI với giá 1,1 tỷ USD (Tháng 9 năm 2025).
-- Kiểm tra theo trình tự, CUPED, người sống sót.
-- Tất cả trong một: cờ đặc trưng + thí nghiệm + khả năng quan sát.
-- Đơn vị thích hợp nhất: nhóm đã muốn một sản phẩm được gói, không quan tâm đến quyền sở hữu của OpenAI.
+- Vào tháng 9 năm 2025, OpenAI đã mua lại, quản lý và quản lý SaaS với giá trị 1,1 tỷ USD.
+- 提供序贯检测、CUPED 和保留用户群──
+- Sự kết hợp cung cấp chức năng mở, thử nghiệm và quan sát.
+- Ưu tiên sử dụng các sản phẩm tích hợp, và không quan tâm đến OpenAI sở hữu quyền của nhóm.
 
 **GrowthBook**- Có thể là:
-- Open-source (MIT); warehouse-native (đọc trực tiếp từ Snowflake/BigQuery/Redshift).
-- Nhiều động cơ: Bayesian, Frequentist, Sequential.
-- CUPED, SRM, Bonferroni, BH sửa chữa.
-- Self-host hoặc quản lý đám mây.
-- Tích hợp tốt nhất: cửa hàng kho SQL, nhóm dữ liệu kiểm soát lớp mét, muốn OSS.
+- 开源(MIT), dữ liệu kho原生,可直接读取 Snowflake/BigQuery/Redshift。
+- Nhiều loại động cơ: 贝叶斯, tần suất học,
+- 支持 CUPED、SRM、Bonferroni 和 BH 校正──
+- 可自托管或使用托管云.
+- Ưu tiên thích hợp với SQL như một kho dữ liệu trung tâm, được kiểm soát bởi nhóm dữ liệu chỉ số cấp độ và muốn sử dụng phần mềm nguồn mở.
 
-### Không quyết định nghĩa làm phức tạp quyền lực
+### Không xác định làm cho tính năng thống kê phức tạp hơn (Non-determinism complicates power)
 
-Một số tính toán năng lượng truyền thống giả định các quan sát IID. Với LLM không xác định, kích thước mẫu hiệu quả thấp hơn danh nghĩa.
+相同提示词会产生不同输出──传统功效计算假设观测独立与分布(IID)──LLM 存在不确定性,有效样本量低于名义样本量──应将所需样本量乘以约1.31.5倍,作为安全余量──
 
-### Kết quả thực tế của trường hợp
+### Kết quả thực tế (trả lời thực tế)
 
-- Phân biến mô hình thưởng chatbot: + 70% chiều dài cuộc trò chuyện, + 30% lưu giữ.
-- Các dòng chủ đề tiếp theo: +1% CTR sau khi tinh chỉnh chức năng thưởng.
-- Khan Academy Khanmigo: giao dịch trễ lặp lại so với độ chính xác toán học.
+- 聊天机器人奖励模型变体: thời gian nói chuyện tăng 70%, lưu trữ tăng 30%──
+- Nextdoor 邮件主题行: cải tiến phần thưởng hàm sau, CTR tăng 1%──
+- Khan Academy Khanmigo:代权衡延迟与数学准确率
 
-### Phản ứng: vận chuyển trên vibes
+### 反模式:凭感觉发布(The anti-pattern: vận chuyển trên vibes)
 
-Mỗi kỹ sư cấp cao có thể đặt tên một tính năng được vận chuyển bởi vì "nó cảm thấy tốt hơn" mà không có A / B. Hầu hết các số liệu sản phẩm đã trở lại mà nhóm không nhận thấy trong nhiều tháng. A / B là chức năng buộc.
+Mỗi kỹ sư có tài chính đều có thể đưa ra bởi vì cảm thấy tốt hơn và không thông qua A/B về các chức năng phát hành. Hầu hết các chức năng này làm cho các chỉ số sản phẩm quay lại, nhưng nhóm đã không tìm thấy trong vài tháng.
 
-### Những con số mà bạn nên nhớ
+### 应记住的数字(Các con số bạn nên nhớ)
 
-- Statsig được OpenAI mua lại: $1.1B, tháng 9 năm 2025.
-- GrowthBook: mã nguồn mở MIT; Bayesian + Frequentist + Sequential.
-- Giảm biến biến số CUPED: 30-70%.
-- LLM không xác định → +30-50% buffer kích thước mẫu.
+- Statsig 被 OpenAI 收购: $1.1B,2025 年 9 月。
+- GrowthBook:MIT 开源,贝叶斯,频率学派和序贯引擎
+- CUPED 方差降幅: 30 70%
+- LLM không xác định → 样本量增加3050% 余量──
 
 ```figure
 mx-sequential-test
 ```
 
-## Sử dụng nó
+## 动手使用(Tận dụng nó)
 
-`code/main.py`mô phỏng một thử nghiệm A / B theo trình tự với ranh giới cố định và theo trình tự. cho thấy các thứ tự cho phép bạn dừng sớm.
+`code/main.py`Sử dụng biên giới cố định và biên giới trôi qua mô phỏng A/B 测试, trình bày cách thức trôi qua để cho phép 提前停止──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-ab-plan.md`. Với sự thay đổi tính năng, tải trọng công việc, đường cơ sở, chọn nền tảng, cổng, kích thước mẫu.
+本课产 出 `outputs/skill-ab-plan.md` Nó dựa trên chức năng thay đổi  tải trọng và chuẩn bị, chọn nền tảng  cấm và lượng mẫu 
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`Đối với một nâng 5% dự kiến với chuyển đổi 3% cơ sở, kích thước mẫu nào đến 80% sức mạnh?
-2. Chọn Statsig hoặc GrowthBook cho khách hàng được điều chỉnh bởi chăm sóc sức khỏe tại địa điểm.
-3. Thiết kế một A/B để thử nghiệm GPT-4 so với GPT-3.5 trên chi phí cho mỗi vé được giải quyết.
-4. Canary của bạn qua nhưng A/B cho thấy chuyển đổi -1,2%.
-5. Sử dụng CUPED cho một giai đoạn trước với 60% sự khác biệt của bài viết.
+1. 运行 `code/main.py`❖ Tỷ lệ chuyển đổi cơ bản là 3% Ước tính tăng lên 5% khi đạt 80% Ước tính hiệu quả, cần bao nhiêu mẫu?
+2. Để được giám sát y tế của NDLR khách hàng chọn Statsig hoặc GrowthBook
+3. 设计 A/B 测试, theo mỗi张已解决工单的成本比较 GPT-4 与 GPT-3.5──主要指标、护指标和次要指标分别是什么?
+4. Nhưng A/B  chỉ ra tỷ lệ chuyển đổi giảm 1,2%.
+5. 应用 CUPED, sử dụng một能解释 60% 实验后方差的实验前协变量(平方相关系数为0.6);;计算有效样本量提升──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Eval | "offline test" | Labeled-set evaluation of model capability |
-| A/B test | "experiment" | Live randomized comparison on users |
-| CUPED | "variance reduction" | Pre-period regression to reduce variance |
-| Sequential test | "peek-ok test" | Always-valid procedure allowing early stop |
-| Multiple comparison | "the family error" | Running many tests inflates false positives |
-| Bonferroni | "tight correction" | Divide α by number of tests |
-| Benjamini-Hochberg | "BH FDR" | False-discovery-rate control, less conservative |
-| SRM | "bad split" | Sample ratio mismatch; assignment bug |
-| Statsig | "OpenAI owned" | Commercial all-in-one, acquired 2025 |
-| GrowthBook | "the OSS one" | MIT warehouse-native platform |
-| mSPRT | "sequential probability ratio test" | Classical sequential procedure |
+| 评测（Eval） | “离线测试” | 在标注集上评估模型能力 |
+| A/B 测试（A/B test） | “实验” | 面向真实用户的在线随机比较 |
+| CUPED | “降低方差” | 通过实验前数据回归降低方差 |
+| 序贯检验（Sequential test） | “可以中途查看的检验” | 允许提前停止且始终有效的程序 |
+| 多重比较（Multiple comparison） | “检验族错误” | 同时运行多个检验会增加假阳性 |
+| Bonferroni | “严格校正” | 将 α 除以检验数量 |
+| Benjamini-Hochberg | “BH FDR” | 控制错误发现率，较不保守 |
+| SRM | “分流不对” | 样本比例失配，可能是分组错误 |
+| Statsig | “OpenAI 旗下” | 商业一体化平台，2025 年被收购 |
+| GrowthBook | “开源的那个” | MIT 许可的数据仓库原生平台 |
+| mSPRT | “序贯概率比检验” | 经典序贯程序 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [GrowthBook — How to A/B Test AI](https://blog.growthbook.io/how-to-a-b-test-ai-a-practical-guide/)
-- [Statsig — Beyond Prompts: Data-Driven LLM Optimization](https://www.statsig.com/blog/llm-optimization-online-experimentation)
-- [Statsig vs GrowthBook comparison](https://www.statsig.com/perspectives/ab-testing-feature-flags-comparison-tools)
-- [Deng et al. — CUPED](https://www.exp-platform.com/Documents/2013-02-CUPED-ImprovingSensitivityOfControlledExperiments.pdf)
-- [Howard — Confidence Sequences](https://arxiv.org/abs/1810.08240)
+- [GrowthBook：如何对 AI 进行 A/B 测试](https://blog.growthbook.io/how-to-a-b-test-ai-a-practical-guide/)
+- [Statsig：超越提示词，以数据驱动 LLM 优化](https://www.statsig.com/blog/llm-optimization-online-experimentation)
+- [Statsig 与 GrowthBook 对比](https://www.statsig.com/perspectives/ab-testing-feature-flags-comparison-tools)
+- [Deng 等：CUPED](https://www.exp-platform.com/Documents/2013-02-CUPED-ImprovingSensitivityOfControlledExperiments.pdf)
+- [Howard：置信序列](https://arxiv.org/abs/1810.08240)

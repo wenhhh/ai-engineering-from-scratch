@@ -1,74 +1,74 @@
-# Dịch vụ động cơ nội bộ  PagedAttention, liên tục batching, Chunked Prefill
+# 服务引擎内部机制(Serving Engine Internals):PageAttention、连续批处理与分块预填充
 
-> Công cụ phục vụ hiện đại dựa trên ba sự cố định hợp nhất, không phải một thủ thuật duy nhất. PagedAttention luôn bật. Các lần phát tập liên tục cho phép các yêu cầu mới vào các lần phát tập hoạt động giữa các lần lặp mã hóa. Các mảnh prefill slic dài để giải mã token không bao giờ chết đói. Động tất cả ba và một Llama 3.3 70B FP8 trên một H100 SXM5 đẩy 2.200-2.400 tok / s ở 128 đồng thời  khoảng 25% trên vLLM tự mặc định và 3-4x một vòng PyTorch ngây thơ. Bài học này đọc lập trình và hạt nhân chú ý của vLLM  động cơ tham chiếu cho cả ba kỹ thuật  ở một mức độ bạn có thể vẽ, và kết thúc với một bộ đúc đồ chơi liên tục trong `code/main.py`những lịch trình prefill và decode như vLLM làm.
+> Tiêu thụ của công cụ dịch vụ hiện đại dựa trên ba cơ chế mặc định tăng cường lẫn nhau, chứ không phải là một kỹ thuật đơn lẻ. Phương tiện: PageAtention 始终开启. 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连续批处理: 连`code/main.py`Trung thực hiện đơn giản hóa tiếp tục xử lý hàng, theo cách vLLM điều chỉnh trước khi lấp đầy và mã hóa.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy continuous batching scheduler)
-**Prerequisites:** Phase 17 · 01 (Model Serving), Phase 11 (LLM Engineering)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript (标准库，简化连续批处理调度器)
+**Prerequisites:** 阶段 17 · 01（模型服务，Model Serving）、阶段 11（LLM 工程，LLM Engineering）
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Giải thích PagedAttention như một bộ phân bổ cache KV: khối, bảng khối, và tại sao phân mảnh vẫn dưới 4% khi tải sản xuất.
-- Chụp đồ họa liên tục đợt đợt đợt lặp ở cấp độ lặp: các chuỗi hoàn thành rời khỏi đợt và các chuỗi mới kết hợp mà không bị khử.
-- Mô tả prefill cục cục trong một câu và tên là métric độ trễ mà nó bảo vệ (khí dụ: đó là đuôi TTFT, không phải là thông qua trung bình).
-- Tên gọi 2026 vLLM v0.18.0 có được một cái gì đó mà cắn đội cho phép mọi tối ưu hóa cùng một lúc.
+- 将 PagedAttention  giải thích cho KV 缓存 phân phối, giải thích khối, bảng khối, và tại sao tỷ lệ sản xuất tải xuống mảnh nhỏ thấp hơn 4%
+- 按代绘制连续批处理过程:完成的序列如何离开,新序列如何加入,而无需清空批次──
+- Use a sentence describe分块预填充,并指出它保护的延迟标标标
+- Trong khi kích hoạt tất cả các tối ưu hóa trước, đối chiếu các phiên bản sử dụng của các tính năng của vLLM.
 
-## Vấn đề
+## 问题背景 (vấn đề)
 
-Một vòng phục vụ PyTorch ngây thơ chạy một yêu cầu một lần: token, prefill, decode cho đến EOS, trả lại. Với một người dùng, điều này hoạt động. Ở một trăm, đó là một hàng người kiên nhẫn. Việc sửa chữa rõ ràng  đóng gói tĩnh  pads mỗi yêu cầu đến prompt dài nhất trong cửa sổ, pads mỗi decode đến đầu ra dài nhất mong đợi, và trì hoãn toàn bộ lô trên chuỗi chậm nhất. Bạn trả tiền cho chất đệm mà bạn không bao giờ sử dụng, và yêu cầu nhanh chờ đợi những yêu cầu chậm.
+朴素 PyTorch 服务循环每次运行一个请求:分词、预填、解码直到EOS,然后返回。 Một người dùng có thể, một trăm người dùng khi đã trở thành một hàng chờ đợi kiên nhẫn。直观修复是静态批处理(static batching), nhưng nó sẽ sẽ mỗi yêu cầu được填充到窗口内最长提示词, sẽ mỗi lần giải mã được填充到最长期预期输出, toàn bộ hàng sẽ bị kéo dài nhất序列拖住。 bạn sẽ mãi mãi sử dụng không hoàn thành phí, Quick request 等待缓请求。
 
-vLLM giải quyết ba vấn đề cùng một lúc. PagedAttention ngăn chặn phân mảnh cache KV ăn 60-80% bộ nhớ GPU theo cách phân bổ liên tục cổ điển. Lập liên tục cho phép các yêu cầu kết nối và rời khỏi lô giữa mỗi lần lặp lại mã hóa, vì vậy lô luôn đầy đủ công việc thực sự. Chunked prefill phá vỡ một token 32k-token thành ~512 token slices mà liên kết với decode, vì vậy một prompt dài không đóng băng mọi token decode trên GPU.
+vLLM cùng lúc giải quyết ba vấn đề. Classic连续内存分配会让KV 缓存碎片占据60-80% GPU 显存,PagedAttention 避免这种浪费.连续批处理让请求在每次解码代之间加入和离开批次,使批次始终承担实际工作. 分块预填将32k 词元提示词切成约512 词元的片段,与解码交错执行,避免长提示词结 GPU 上所有解码词元.
 
-Các sản phẩm 2026 mặc định là tất cả ba vào. Bạn cần phải hiểu mỗi người làm gì bởi vì các chế độ thất bại tất cả trên lịch trình, không phải mô hình.
+Cách thức sản xuất tiêu chuẩn năm 2026 là toàn bộ. Bạn cần hiểu vai trò của chúng, vì các mô hình cố định đều xuất hiện trong điều chỉnh, chứ không phải mô hình.
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### PagedAttention như một hệ thống bộ nhớ ảo
+### 将 PagedAttention hiểu为虚拟内存系统(PagedAttention như một hệ thống bộ nhớ ảo)
 
-Một bộ nhớ cache KV là `num_layers × 2 × num_heads × head_dim × seq_len × bytes_per_element`Đối với Llama 3.3 70B với 8192 token, đó là khoảng 1,25 GB mỗi chuỗi trong BF16. Nếu bạn dự trữ trước 8192 khe cho mỗi yêu cầu nhưng yêu cầu trung bình chỉ sử dụng 1500 token, bạn lãng phí khoảng 82% HBM bạn đã dự trữ.
+Mỗi chuỗi KV 缓存大小为 `num_layers × 2 × num_heads × head_dim × seq_len × bytes_per_element`Đối với 8192 词元 của Llama 3.3 70B,BF16 下 mỗi chuỗi là khoảng 1.25 GB. Nếu mỗi yêu cầu dự trữ 8192 位置, nhưng trung bình chỉ sử dụng 1500 词元,就浪费了约 82% dự留高带宽显存(HBM) ;;
 
-PagedAttention vay ra ý tưởng từ bộ nhớ ảo của hệ điều hành. KV cache không liên kết cho từng chuỗi. Nó được phân bổ trong các khối kích thước cố định (tầm 16 token). Mỗi chuỗi có một bảng khối mà lập bản đồ vị trí mã thông báo logic của nó cho ID khối vật lý. Khi một chuỗi phát triển vượt qua các khối được phân bổ, một khối nữa được thêm vào. Khi nó hoàn thành, các khối của nó trở lại hồ bơi.
+PagedAttention 借鉴操作系统虚拟内存: KV của mỗi chuỗi 缓存不必连续,而是按固定大小的块分配,默认每块16 词元。 mỗi序列有块表(Block table),将逻辑词元位置映射到物理块 ID。序列超过已分配块时再加一块,完成时将块归回池中。
 
-Phân tích giảm từ 60-80% (classic) xuống dưới 4% (PagedAttention). Bạn không kích hoạt PagedAttention với cờ  nó là tàu phân bổ vLLM duy nhất. nút là `--gpu-memory-utilization`(trọng lượng mặc định 0.9), cho biết vLLM phải lưu lượng HBM cho các khối KV sau khi tải trọng và kích hoạt.
+Tỷ lệ phân mảnh từ 60-80% của chương trình cổ điển giảm xuống 4% của PagedAttention dưới đây. Không cần phải mở cửa để bật PagedAttention, nó là phân phối viên duy nhất vLLM cung cấp.`--gpu-memory-utilization`,默认 0.9, nói với vLLM trong tải trọng và kích hoạt sau, cho KV khối dự trữ bao nhiêu HBM.
 
-### Lượng hàng liên tục ở cấp độ lặp lại
+### 代级连续批处理(Phát liên tục ở cấp độ lặp lại)
 
-"Dynamic batching" cũ chờ đợi một cửa sổ (chẳng hạn là 10 ms) để lấp đầy một lô, sau đó chạy prefill + decode + decode + decode cho đến khi mỗi chuỗi kết thúc.
+旧式动态批处理 chờ một cửa sổ (ví dụ: 10 ms) 齐批次, sau đó thực hiện prefill và多轮解码, cho đến khi tất cả các序列 hoàn thành。快序列提前完成后, vị trí của nó置, chờ GPU 处理完慢序列。
 
-Lần phát tập liên tục hoạt động giữa mỗi bước giải mã.`RUNNING`danh sách. Tại mỗi lần lặp lại:
+连续批处理在每个解码步骤之间运行.`RUNNING`列表──每轮代:
 
-1. Bất kỳ chuỗi nào trong `RUNNING`chỉ cần nhấn EOS hoặc max_tokens được xóa.
-2. Người lập trình nhìn vào hàng chờ. Nếu có các khối KV miễn phí, nó sẽ chấp nhận các chuỗi mới (số trước hoặc tiếp tục).
-3. Lệnh đi trước sẽ chạy trên bất cứ thứ gì đang ở trong.`RUNNING`, phát ra một token mới cho mỗi chuỗi.
+1. Từ `RUNNING`移除刚达到 EOS 或 max_tokens 的序列──
+2. 调度器检查等队列; nếu có một khối KV trống, hãy nhận một chuỗi mới, bao gồm cả chuỗi dự kiến lấp đầy hoặc khôi phục thực hiện.
+3. Đối với hiện tại`RUNNING`Trung chuỗi thực hiện trước tính toán, mỗi chuỗi xuất một từ mới.
 
-Kích thước lô không bao giờ được đệm đến một số cố định.`V1 scheduler`. Key invariant: Scheduler chạy một lần mỗi lần lặp lại mã hóa, không phải một lần mỗi yêu cầu.
+批次大小从不填充到固定数量――输出进度 序列共享一次融合前向计算――2026 年 vLLM sẽ gọi là `V1 scheduler`❖ Điều kiện không thay đổi chính là: điều chỉnh mỗi lần giải mã 代 chạy một lần, thay vì mỗi yêu cầu chạy một lần.
 
-### Lưu trữ trước được làm mảnh bảo vệ đuôi TTFT
+### 分块预填充保护 ITL 尾延迟(Tập trước mảnh bảo vệ đuôi ITL)
 
-Prefill được tính toán. Một lệnh 32k-token trên Llama 3.3 70B mất ~ 800 ms prefill tinh khiết trên một H100. Trong khi prefill chạy, giải mã token cho mọi chuỗi khác trong vòng chờ. Trong vòng bán hàng, latency token đầu tiên (TTFT) của một lệnh dài trở thành điểm trôi giữa token (ITL) cho hàng chục người dùng khác.
+预填受计算限制──一块 H100 上,Llama 3.3 70B 处理 32k 词元提示词,仅预填就耗时约800 ms──预填运行时,批次中其他序列的解码词元都在等. 在服务循环中,一个长提示词的首词元延迟(TTFT),将变成其他数十位用户的词元间延迟(Inter-token latency,ITL) 尖峰──
 
-Chunked prefill chia prefill thành các khối kích thước cố định (tầm 512 token) và lập lịch từng phần như một đơn vị. Giữa các khối người lập lịch có thể tiến bộ các chuỗi giải mã bằng một token. Bạn trao đổi một lần trúng trúng thời gian trúng trúng tuyệt đối nhỏ (một vài ms mỗi phần) cho thời gian giải mã thấp hơn nhiều. P99 ITL dưới tải hỗn hợp giảm từ ~ 50 ms đến ~ 15 ms trong các tiêu chuẩn được xuất bản.
+Các khối dự trữ sẽ được dự trữ phân bổ thành khối cố định, mặc định 512 词元, từng khối điều chỉnh.
 
-### Ba mặc định tương tác
+### 三种默认机制的交互(Ba mặc định tương tác)
 
-Tất cả ba tính năng đều giả định nhau. PagedAttention cung cấp cho lập trình viên một nguồn KV hạt mỏng để giao dịch với.`RUNNING`danh sách  đó là một chính sách lập lịch hơn, không phải một hệ thống riêng biệt.
+Bộ xử lý hàng loạt cần được quy mô này để tránh toàn bộ bộ bộ phận được xếp lại khi nhận chuỗi mới.`RUNNING`Các quyết định được thực hiện trên danh sách, là một chiến lược điều chỉnh khác, chứ không phải là hệ thống độc lập.
 
-Bạn không cần phải biết mọi cờ, bạn cần phải biết những gì lập trình viên tối ưu hóa: tốt trong ngân sách khối KV, tùy thuộc vào cắt prefill mảnh.
+Bạn không cần phải nhớ từng tham số, nhưng cần phải hiểu mục tiêu tối ưu hóa điều chỉnh: trong KV khối ngân sách,并受分块预充切约束,优化有效吞吐量(Goodput)。
 
-### 2026 v0.18.0 đã có bạn
+### 核查兼容性矩阵
 
-Trong vLLM v0.18.0 bạn không thể kết hợp `--enable-chunked-prefill`Với mô hình dự thảo giải mã dự đoán (`--speculative-model`(). Ngoại lệ được ghi chép là giải mã GPU đầu cơ N-gram trong trình lập lịch V1. Các đội bật mọi cờ mà không đọc thông báo phát hành sẽ có lỗi thời gian chạy khi khởi động, không phải sự lùi lại mềm. Nếu lợi nhuận đầu cơ của bạn đáng để cho phép prefill cho, xem lại sự lựa chọn  câu trả lời đúng vào năm 2026 thường là EAGLE-3 mà không có prefill cho, không phải một mô hình dự thảo cộng với prefill cho không biên soạn.
+Trước khi kích hoạt nhiều chức năng, mỗi người kiểm tra bộ sưu tập hợp hợp tính tương thích của phiên bản vLLM cụ thể, vì các phiên bản khác nhau hỗ trợ các cấu trúc sẽ thay đổi. Bộ sưu tập chức năng v0.18.0 sẽ đưa ra tính tương thích với các khối dự trữ trước; các trang tính toán cũng liệt kê hai tình huống không tương thích: cho đến v0.15.0 dòng chảy, và cho đến v0.10.0 mô hình bản thảo đưa ra tính tương thích.`"method": "eagle3"`),详见阶段 17 · 05。
 
-### Những con số mà bạn nên nhớ
+### 应记住的数值(Các con số bạn nên nhớ)
 
-- Llama 3.3 70B FP8, H100 SXM5, 128 đồng thời, cả ba trên: 2.200-2.400 tok / s.
-- Mô hình tương tự, vLLM mặc định (không có prefill cục bộ): ~ 1,800 tok/s.
-- Tương tự mô hình, PyTorch forward loop ngây thơ: ~600 tok/s.
-- Lưu thải phân mảnh KV dưới PagedAttention khi tải sản xuất: < 4%.
-- P99 ITL dưới tải hỗn hợp: ~ 15 ms với prefill mảnh, ~ 50 ms mà không có.
+- Llama 3.3 70B FP8、H100 SXM5、128 并发, 三项全开:2,200-2,400 tok/s。
+- 同一模型,默认 vLLM(无分块预填充): khoảng 1.800 tok/s。
+- Đồng mô hình, đơn giản PyTorch 前向循环: khoảng 600 tok/s
+- 生产负载下 PagedAttention 的 KV 碎片浪费:<4%──
+- 混合 tải P99 ITL: kích hoạt分块预填约15 ms,未启动约50 ms
 
-### Định trình lịch trình trông như thế nào
+### 调度器的样子(What the scheduler looks like)
 
 ```
 while True:
@@ -91,53 +91,53 @@ while True:
     run_forward(batch)                            # one fused GPU call
 ```
 
-`code/main.py`là chính xác vòng lặp này trong stdlib Python với số lượng token giả và độ trễ về phía trước giả.
+`code/main.py`Chính là một vòng lặp thực hiện với Python  chuẩn thư viện, sử dụng các từ hình thức và tiền hướng tính toán trì hoãn. Sau khi chạy, bạn có thể xem phân khối dự trữ làm thế nào để giải mã chuỗi tiếp tục tiến bộ trong thời gian dự trữ dài.
 
 ```figure
 tensor-parallel
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`mô phỏng một trình lập lịch kiểu vLLM với các tính năng có thể chuyển đổi.
+`code/main.py`模拟支持功能开关的 vLLM 式调度器──运行它,观察:
 
-- `NAIVE`chế độ: một yêu cầu một lần, không có hàng.
-- `STATIC`chế độ: pad và chờ, batching cổ điển.
-- `CONTINUOUS`chế độ: nhập và phát hành ở cấp lặp.
-- `CONTINUOUS + CHUNKED`chế độ: Prefill slices được trộn với decode.
+- `NAIVE`模式: một lần một yêu cầu, không xử lý.
+- `STATIC`模式:填充并等待,即经典批处理──
+- `CONTINUOUS`模式: mỗi lần 代 thực hiện nhận và giải phóng
+- `CONTINUOUS + CHUNKED`模式:预填充片段与解码交错执行──
 
-Kết quả xuất hiện cho thấy tổng thông qua (tốc hiệu mỗi giây ảo), trung bình TTFT và P99 ITL.`CONTINUOUS + CHUNKED`hàng nên thống trị giao thông hỗn hợp.
+输出展示总吞吐量(每虚拟秒词元数) 、平均 TTFT 和 P99 ITL──混合流量下,`CONTINUOUS + CHUNKED`Đây là một đường nên chiếm ưu thế.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-vllm-scheduler-reader.md`Với cấu hình phân phối (kích thước lô, sử dụng bộ nhớ KV, kích thước prefill chia nhỏ, cấu hình đầu cơ), nó tạo ra một chẩn đoán lập trình cho tên là ba mặc định là nút thắt chai và điều gì để điều chỉnh.
+本课产 出 `outputs/skill-vllm-scheduler-reader.md` Cài đặt dịch vụ nhập khẩu, bao gồm số lượng lớn, KV  hiển thị sử dụng tỷ lệ, dự kiến đầy đủ khối lượng lớn và dự đoán phân giải mã, đó là có được chẩn đoán điều chỉnh, chỉ ra những trong ba cơ chế giả định cấu thành các chai, cũng như nên điều chỉnh những gì.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`- So sánh`STATIC`đến`CONTINUOUS`khi tải trọng công việc với các yêu cầu ngắn và dài hỗn hợp.
-2. Thay đổi lập trình đồ chơi để thêm `--max-num-batched-tokens`. Giá trị chính xác của H100 chạy Llama 3.3 70B FP8 là gì? (Đề nghị: nó là một hàm của kích thước khối KV và số lượng khối tự do, không phải là HBM thô.)
-3. Đọc lại các ghi chú phát hành vLLM v0.18.0.
-4. Xét lượng lãng phí phân mảnh cache KV cho một số 1000 yêu cầu với trung bình 1.500 token đầu ra, std 600 token, dưới (a) phân bổ liên tiếp mỗi yêu cầu ở mức 8192 tối đa, (b) PagedAttention với 16 block token.
-5. Giải thích trong một đoạn tại sao việc sơn trước bằng mảnh giúp P99 ITL nhưng không giúp tính năng thông qua một cách riêng biệt.
+1. 运行 `code/main.py`◊ trong dài hạn yêu cầu hỗn hợp tải trọng làm việc`STATIC`Với`CONTINUOUS`❖ Sự khác biệt dung lượng từ hiệu quả prefill, hiệu quả giải mã, hay hậu quả chậm?
+2. 修改简化调度器, tăng `--max-num-batched-tokens`H100 上运行 Llama 3.3 70B FP8 时,正确值是多少?提示: nó phụ thuộc vào KV khối 块大小和空块数, chứ không phải là nguyên thủy HBM 容量。
+3. 重读 vLLM v0.18.0 发行说明,列出互斥参数组合──
+4. Đối với 1.000 个请求的轨迹计算 KV 缓存碎片浪费:平均输出 1,500 词元,标准差 600 词元――比较(a) Mỗi yêu cầu theo tối đa 8192 连续分配,(b) PagedAttention Mỗi khối 16 词元――
+5. 用一段话解释为何分块预填充改善P99 ITL, nhưng sử dụng đơn lẻ không làm tăng dung lượng.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| PagedAttention | "the KV trick" | Fixed-size block allocator for KV cache; fragmentation <4% |
-| Block table | "the page table" | Per-sequence map from logical token position to physical KV block |
-| Continuous batching | "dynamic batching, but right" | Admit/release decisions made every decode iteration |
-| Chunked prefill | "prefill splitting" | Break long prefill into 512-token slices interleaved with decode |
-| TTFT | "first token time" | Prefill + queue + network; dominated by prefill at long prompts |
-| ITL | "inter-token latency" | Time between consecutive decode tokens; dominated by batch size |
-| Goodput | "throughput that meets SLO" | Tokens/sec where every request still hit TTFT and ITL targets |
-| V1 scheduler | "the new scheduler" | vLLM's 2026 scheduler; N-gram spec decode is the chunked-prefill-compatible path |
-| `--gpu-memory-utilization` | "the memory knob" | Fraction of HBM reserved for KV blocks after weights and activations |
+| PagedAttention | “KV 技巧” | KV 缓存固定大小块分配器，碎片率 <4% |
+| 块表（Block table） | “页表” | 每序列从逻辑词元位置到物理 KV 块的映射 |
+| 连续批处理（Continuous batching） | “正确的动态批处理” | 每次解码迭代都做出接纳与释放决策 |
+| 分块预填充（Chunked prefill） | “拆分预填充” | 将长预填充分成 512 词元片段，与解码交错执行 |
+| 首词元延迟（TTFT） | “首个词元时间” | 预填充、排队与网络耗时之和，长提示词下由预填充主导 |
+| 词元间延迟（ITL） | “词元之间的延迟” | 相邻解码词元的时间间隔，主要受批次大小影响 |
+| 有效吞吐量（Goodput） | “满足 SLO 的吞吐量” | 仍能达到 TTFT 和 ITL 目标的请求/秒（阶段 17 · 08 将其报告为满足要求的请求占比） |
+| V1 调度器 | “新调度器” | vLLM 在 2026 年使用的调度器；通过分块预填充执行连续批处理 |
+| `--gpu-memory-utilization` | “显存旋钮” | 加载权重和激活后，为 KV 块预留的 HBM 比例 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [vLLM documentation — Speculative Decoding](https://docs.vllm.ai/en/latest/features/spec_decode/) nguồn chính thức về tính tương thích của prefill và decoding đầu cơ.
-- [vLLM Release Notes (NVIDIA)](https://docs.nvidia.com/deeplearning/frameworks/vllm-release-notes/index.html) 2026 phát hành chuỗi và hành vi cụ thể cho phiên bản.
-- [vLLM Blog — PagedAttention](https://blog.vllm.ai/2023/06/20/vllm.html) bản viết ban đầu vẫn xác định cách suy nghĩ về người phân bổ.
-- [PagedAttention paper (arXiv:2309.06180)](https://arxiv.org/abs/2309.06180) Phân tích phân mảnh và thiết kế lập lịch trình.
-- [Aleksa Gordic — Inside vLLM](https://www.aleksagordic.com/blog/vllm) trình lập lịch V1 chi tiết đi qua với biểu đồ lửa.
+- [vLLM 文档：推测解码](https://docs.vllm.ai/en/latest/features/spec_decode/):分块预填充与推测解码兼容性的官方资料──
+- [vLLM 发行说明（NVIDIA）](https://docs.nvidia.com/deeplearning/frameworks/vllm-release-notes/index.html):2026 năm phát hành节奏和版本特定行为──
+- [vLLM 博客：PagedAttention](https://blog.vllm.ai/2023/06/20/vllm.html): ban đầu介绍文章, cho đến nay vẫn xác định cách hiểu về phân phối này.
+- [PagedAttention 论文（arXiv:2309.06180）](https://arxiv.org/abs/2309.06180): phân tích mảnh vỡ và thiết kế điều chỉnh
+- [Aleksa Gordic：深入 vLLM](https://www.aleksagordic.com/blog/vllm):附火焰图的 V1 调度器详解──
