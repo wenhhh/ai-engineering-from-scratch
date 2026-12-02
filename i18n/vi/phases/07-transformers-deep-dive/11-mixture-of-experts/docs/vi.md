@@ -1,97 +1,104 @@
-# Sự kết hợp của các chuyên gia (MoE)
+# 混合专家(Mích hợp các chuyên gia, Bộ Ngoại giao)
 
-> Một biến thể 70B dày đặc kích hoạt mọi tham số cho mỗi token. một 671B MoE kích hoạt chỉ 37B cho mỗi token và đánh bại nó trên mọi điểm chuẩn. Sparsity là ý tưởng quy mô quan trọng nhất của thập kỷ.
+> 密 70B Transformer cho mỗi từ kích hoạt tất cả các tham số;671B MoE Mỗi từ chỉ kích hoạt 37B, nhưng đã vượt qua các thử nghiệm cơ sở khác nhau.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 7 · 05 (Full Transformer), Phase 7 · 07 (GPT)
-**Time:** ~45 minutes
+**Languages:** Python, Rust
+**Prerequisites:** 阶段 7 · 05（完整 Transformer），阶段 7 · 07（GPT）
+**Time:** ~45 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-FLOPs của một biến thể dày đặc khi suy luận bằng số parameter của nó (nói 2 cho chuyển tiếp phía trước). Scale lên một mô hình dày đặc và mỗi token trả phí đầy đủ. Đến năm 2024 biên giới đã đâm vào một bức tường tính toán: để có ý nghĩa thông minh hơn, bạn cần tăng trưởng theo tỉ lệ tăng FLOPs cho mỗi token.
+密 biến thể 推理浮点运算量等于参数乘以 2 ((前向传播) ⋅扩大密模型,每个词元必须支付全部成本──到2024年,前沿模型撞上计算墙:要显然变聪明,每个词元 FLOPs就必须指数增长──
 
-Sự kết hợp của các chuyên gia phá vỡ mối liên kết này.`E`các chuyên gia độc lập + một bộ định tuyến chọn `k`Các chuyên gia cho mỗi token.`E × FFN_size`. Các tham số hoạt động cho mỗi token = `k × FFN_size`. Tự cấu hình điển hình năm 2026: `E=256`- `k=8`. Scales lưu trữ với `E`, tính toán các quy mô với `k`- Tôi không biết.
+混合专家打破这个关联──将每个FFN 替换为 $E$个独立专家,加一个为每词元选择 $k$个专家的路由器──总参数 = $E \times \text{FFN size}$, mỗi từ元激活参数 = $k \times \text{FFN size}$◊2026 năm điển hình$E=256$$k=8$❖ Kho lưu trữ$E$扩展,计算随$k$扩展──
 
-Biên giới 2026 gần như hoàn toàn là MoE: DeepSeek-V3 (671B tổng / 37B hoạt động), Mixtral 8×22B, Qwen2.5-MoE, Llama 4, Kimi K2, gpt-oss.
+2026 年前沿模型几乎全是 MoE:DeepSeek-V3(总计 671B / 激活 37B) ✓ Mích 8×22B、Qwen2.5-MoE、Llama 4、Kimi K2、gpt-oss。
 
-## Khái niệm
+## 概念(The Concept)
 
-![MoE layer: router selects k of E experts per token](../assets/moe.svg)
+![MoE 层：路由器为每词元从 E 个专家中选择 k 个](../assets/moe.svg)
 
-### Việc trao đổi FFN
+### 替换 FFN(The FFN swap)
 
-Phong chuyển đổi dày đặc:
+密 Transformer 模块:
 
 ```
 h = x + attn(norm(x))
 h = h + FFN(norm(h))
 ```
 
-Phòng MoE:
+MoE 模块:
 
 ```
 h = x + attn(norm(x))
 scores = router(norm(h))              # (N_tokens, E)
-top_k = argmax_k(scores)              # pick k of E per token
+top_k = argmax_k(scores)              # 每词元从 E 个专家中选择 k 个
 h = h + sum_{e in top_k}(
         gate(scores[e]) * Expert_e(norm(h))
     )
 ```
 
-Mỗi chuyên gia là một FFN độc lập (thường là SwiGLU).`k`chuyên gia và có được một hỗn hợp được khóa ra của sản phẩm của họ.
+Mỗi chuyên gia là FFN độc lập, thường được gọi là SwiGLU.`k`个专家, nhận được sự kết hợp của nó
 
-### Vấn đề cân bằng tải
+### 负载均衡问题 (vấn đề cân bằng tải trọng)
 
-Nếu router đưa 90% mã thông qua Expert 3, các chuyên gia khác chết đói.
+Nếu các nhà điều khiển đưa 90% từ của các chuyên gia vào 3, các chuyên gia khác sẽ bị đói.
 
-1. **Auxiliary load-balancing loss**(Switch Transformer, Mixtral). Thêm một hình phạt tương xứng với sự khác biệt trong việc sử dụng chuyên gia.
-2. **Expert capacity + token dropping**(Switch sớm). Mỗi chuyên gia quá trình tối đa`C × N/E`token; token quá tải bỏ qua lớp.
-3. **Auxiliary-loss-free balancing**(DeepSeek-V3). Thêm một sự thiên vị được học theo chuyên gia thay đổi lựa chọn top-k của router. Bias được cập nhật bên ngoài sự mất tập. Không có hình phạt về mục tiêu chính.
+1. **辅助负载均衡损失（Auxiliary load-balancing loss）**(Switch Transformer、Mixtral)  thêm với tỷ lệ sử dụng chuyên gia khác nhau về phần phạt  hiệu quả, nhưng tăng một siêu số và một tín hiệu thang thứ hai 
+2. **专家容量与词元丢弃（Expert capacity + token dropping）**(早期 Switch) ✿ Mỗi chuyên gia nhất xử lý $C \times N/E$个词元,溢出词元跳过这个层――损害质量――
+3. **无辅助损失均衡（Auxiliary-loss-free balancing）**(DeepSeek-V3)。 tăng thêm mỗi chuyên gia được học tập, thay đổi các bộ phận trên đường dẫn  chọn──偏置在训练损失之外更新,不惩罚主目标, là những bước đột phá lớn trong năm 2024──
 
-Phương pháp của DeepSeek-V3: sau mỗi bước đào tạo, cho mỗi chuyên gia, kiểm tra xem việc sử dụng nó có trên hoặc dưới mục tiêu.`±γ`. Sử dụng lựa chọn `scores + bias`Các xác suất chuyên gia được sử dụng để gài là nguyên liệu`scores`Không thay đổi.
+Thực hành của DeepSeek-V3 là: sau mỗi bước đào tạo, kiểm tra các chuyên gia sử dụng cao hơn hoặc thấp hơn mục tiêu, sẽ được điều chỉnh`±γ`△ chọn sử dụng `scores + bias`, cho các chuyên gia kiểm soát cửa tỷ lệ vẫn sử dụng không thay đổi nguyên thủy`scores`                                                                                                                                                                                                                                                              
 
-### Các chuyên gia chung
+### 共享专家(Các chuyên gia chia sẻ)
 
-DeepSeek-V2/V3 cũng chia các chuyên gia thành *shared* và *routed*. Mỗi token đi qua tất cả các chuyên gia được chia sẻ. Các chuyên gia được chia sẻ được chọn qua top-k. Các chuyên gia được chia sẻ nắm bắt kiến thức chung; các chuyên gia được chia sẻ chuyên môn. V3 chạy 1 chuyên gia được chia sẻ cộng với top-8 trong 256 người được định tuyến.
+DeepSeek-V2/V3 cũng sẽ phân chia chuyên gia thành 2 loại: * chia sẻ* và * đường *. Mỗi từ qua tất cả các chuyên gia chia sẻ, đường bởi chuyên gia thông qua top-k  chọn.
 
-### Các chuyên gia hạt mỏng
+### 细粒度专家(Các chuyên gia hạt mỏng)
 
-Classic MoE (GShard, Switch): mỗi chuyên gia rộng như một FFN đầy đủ. `E`là nhỏ (864), `k`là nhỏ (12).
+Trong khi đó, mỗi chuyên gia đều có FFN hoàn chỉnh.`E`较小(864),`k`较小(12)。
 
-MoE hạt mỏng hiện đại (DeepSeek-V3, Qwen-MoE): mỗi chuyên gia nhỏ hơn (1/8 kích thước FFN). `E`là lớn (256+), `k`là lớn hơn (8+). cùng số tham số tổng thể, nhưng kết hợp quy mô nhanh hơn nhiều. `C(256, 8) = 400 trillion`có thể có "người chuyên gia" cho mỗi token chất lượng tăng lên, độ trễ vẫn ổn định.
+现代细粒度 MoE(DeepSeek-V3、Qwen-MoE) 中, mỗi chuyên gia hơn,为FFN 大小的1/8──$E$较大(256+),$k$Cũng lớn hơn(8+)。 tổng số nguyên tố giống nhau, tổng số tăng nhanh hơn, mỗi từ có $\binom{256}{8} \approx 400$Hàng tỷ người có thể làm việc tốt hơn, chậm hơn.
 
-### Tương tự chi phí
+### 成本概况(Phương trình chi phí)
 
-Mỗi token, mỗi lớp:
+Mỗi từ, mỗi tầng:
 
-| Config | Active params / token | Total params |
+| 配置 | 每词元激活参数 | 总参数 |
 |--------|-----------------------|--------------|
 | Mixtral 8×22B | ~39B | 141B |
-| Llama 3 70B (dense) | 70B | 70B |
+| Llama 3 70B（稠密） | 70B | 70B |
 | DeepSeek-V3 | 37B | 671B |
-| Kimi K2 (MoE) | ~32B | 1T |
+| Kimi K2（MoE） | ~32B | 1T |
 
-DeepSeek-V3 đánh bại Llama 3 70B (thấp) trên hầu hết mọi điểm chuẩn trong khi làm **fewer active FLOPs per token**. nhiều tham số hơn = nhiều kiến thức hơn. FLOP hoạt động hơn = nhiều tính toán hơn cho mỗi token. MoE tách chúng ra.
+DeepSeek-V3 đã đánh bại gần như tất cả các thử nghiệm về Llama 3 70B, đồng thời**每词元实际激活 FLOPs 更少**◊参数更多 nghĩa là hiểu biết nhiều hơn, kích hoạt FLOPs 更多 nghĩa là mỗi từ tính nhiều hơn.
 
-### Lòng nhớ
+### 代价:内存(Tài lượm: trí nhớ)
 
-Tất cả các chuyên gia sống trên GPU bất kể người nào bắn. Một mô hình 671B cần ~ 1.3 TB VRAM cho trọng lượng fp16. Việc triển khai MoE biên giới đòi hỏi sự song song chuyên gia  các chuyên gia phân mảnh trên GPU, đường dẫn token trên mạng.
+Bất kể các chuyên gia kích hoạt, tất cả các chuyên gia đều ở lại GPU。671B 模型的 fp16 权重需要约1.3 TB 显存。部署前沿 MoE 需要专家并行(专家并行(专家共行:将专家分片到多个 GPU,经网络路由词元。延迟由全互连(All-to-All)通信而非矩阵乘法主导──
 
 ```figure
 expert-routing
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-Nhìn xem`code/main.py`Một lớp MoE nhỏ gọn trong chất xơ tinh khiết với:
+参见 `code/main.py` Sử dụng các tiêu chuẩn xây dựng chặt chẽ MoE tầng, bao gồm:
 
-- `n_experts=8`Các chuyên gia SwiGLU (mỗi người đều có một hình tuyến tính, ví dụ)
-- top-k=2 định tuyến
-- trọng lượng cửa được chuẩn hóa với độ mềm tối đa
-- cân bằng không mất mát phụ trợ thông qua sự thiên vị của mỗi chuyên gia
+- `n_experts=8`个类 SwiGLU 专家( để diễn tả, mỗi chỉ một tầng线性层)
+- top-k=2 路由
+- Softmax 归一化门控权重
+- Thông qua mỗi chuyên gia định vị đạt được sự cân bằng không hỗ trợ mất mát
 
-### Bước 1: bộ định tuyến
+`code/main.rs`Rust 移植 phiên bản của biểu diễn có cùng hàm với, chỉ sử dụng standard library.
+
+```bash
+python3 code/main.py
+rustc --edition 2021 -O code/main.rs -o /tmp/lesson && /tmp/lesson
+```
+
+### 第 1 步:路由器(Bước 1: bộ định tuyến)
 
 ```python
 def route(hidden, W_router, top_k, bias):
@@ -107,66 +114,66 @@ def route(hidden, W_router, top_k, bias):
     return top_idx, gates
 ```
 
-Bias ảnh hưởng đến sự lựa chọn, không phải trọng lượng cổng. Đó là thủ thuật DeepSeek-V3  Bias sửa chữa mất cân bằng tải mà không điều khiển dự đoán của mô hình.
+偏置影响选择,不影响门控制权重──这是DeepSeek-V3 的技巧:偏置纠正负载不均,却不改变模型预测方向──
 
-### Bước 2: chạy 100 token qua bộ định tuyến
+### 第 2 步:让100 个词元通过路由器(Bước 2: chạy 100 token qua bộ định tuyến)
 
-Theo dõi các chuyên gia bắn bao nhiêu lần.`-γ`cho các chuyên gia sử dụng quá mức, `+γ`cho sử dụng chưa được sử dụng), sử dụng hội tụ đến phân phối đồng nhất trong một vài lần lặp lại.
+Theo các chuyên gia hoạt động thường xuyên. Không có sự thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi thay đổi.`-γ`, sử dụng thiếu chuyên gia vì`+γ`), số lần sử dụng trong thế hệ 收到平均分布──
 
-### Bước 3: So sánh số param
+### 第 3 步:比较参数量(Bước 3: so sánh số lượng param)
 
-Bác "đồng độ mật độ" của cấu hình MoE. DeepSeek-V3-shaped: 256 routed + 1 shared, 8 active, d_model=7168.
+印 MoE 配置的密等效应参数──仿 DeepSeek-V3:256 个路由专家、1个共享专家、8个激活专家,d_model=7168──总参数惊人,激活数量是密 Llama 3 70B 的七分之一──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-HuggingFace Loading:
+HuggingFace 加载方式:
 
 ```python
 from transformers import AutoModelForCausalLM, AutoTokenizer
 model = AutoModelForCausalLM.from_pretrained("mistralai/Mixtral-8x22B-v0.1")
 ```
 
-2026 kết luận sản xuất: vLLM hỗ trợ định tuyến MoE theo bản địa. SGLang có con đường đồng bộ chuyên gia nhanh nhất. Cả hai đều tự động xử lý lựa chọn top-k và đồng bộ chuyên gia.
+Trong năm 2026 sản xuất, vLLM 原生支持 MoE 路由,SGLang 提供最快的专家并行路径──两者均自动处理顶级选择与专家并行──
 
-**When to pick MoE:**
-- Bạn muốn chất lượng hàng rào với chi phí suy luận thấp hơn cho mỗi token.
-- Bạn có cơ sở hạ tầng VRAM / chuyên gia song song.
-- Nhiệm vụ công việc của bạn là token-heavy (chat, code) không có ngữ cảnh-heavy (doc dài).
+**何时选择 MoE：**
+- Hy vọng đạt được chất lượng hàng đầu với chi phí suy luận ít hơn mỗi từ.
+- Có đủ sự tồn tại và cơ sở hạ tầng chuyên nghiệp.
+- 工作负载侧重词元生成(聊天、代码),而非长上下文(长文档) 』
 
-**When NOT to pick MoE:**
-- Việc triển khai cạnh  bạn trả tiền cho lưu trữ đầy đủ cho bất kỳ FLOP hoạt động nào.
-- Lạt-chẩn đoán một người dùng phục vụ  chuyên gia định tuyến thêm chi phí chung.
-- Các mô hình nhỏ (<7B)  Lợi thế chất lượng của MoE chỉ xuất hiện trên ngưỡng tính toán (~ 6B các tham số hoạt động).
+**何时不选 MoE：**
+- 边缘部署:不管激活多少FLOP, phải trả toàn bộ chi phí lưu trữ.
+- 延迟关键的单用户服务:专家路由增加开销.
+- 小模型(<7B):MôE có lợi thế chất lượng chỉ xuất hiện sau khi tính toán giá trị của kích hoạt số hơn 6B.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Nhìn xem`outputs/skill-moe-configurator.md`. Kỹ năng chọn E, k, và chia sẻ chuyên gia bố cục cho một bộ phận mới của Bộ cho tham số ngân sách, mã thông báo đào tạo và mục tiêu triển khai.
+参见 `outputs/skill-moe-configurator.md` Kỹ năng này dựa trên các yếu tố ngân sách  đào tạo từ ngữ và mục tiêu triển khai, cho Bộ Ngoại giao mới  chọn E ̊k 和 chia sẻ chuyên gia布局──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Đi chạy`code/main.py`Xem cách cập nhật thiên vị không mất tích phụ giúp như thế nào để đồng hóa việc sử dụng chuyên gia trên 50 lần lặp lại.
-2. **Medium.**Thay thế bộ định tuyến được học bằng một bộ định tuyến dựa trên hash (định nghĩa, không học). So sánh chất lượng và cân bằng. Tại sao bộ định tuyến được học tốt hơn?
-3. **Hard.**Thực hiện "chế độ phân phối phù hợp" theo kiểu GRPO (truc DeepSeek-V3.2): ghi lại các chuyên gia bắn trong quá trình suy luận, buộc cùng một định tuyến trong quá trình tính toán gradient. Đo hiệu ứng trên thiết lập chính sách đồ chơi-gradient.
+1. **简单。**运行 `code/main.py`, quan sát tỷ lệ sử dụng chuyên gia cân bằng trong 50 lần
+2. **中等。**Sử dụng các bộ viền dựa trên Hash để thay thế các bộ viền học tập (định nghĩa, không cần học tập) ◊ So sánh chất lượng và cân bằng ◊ làm thế nào để máy viền học tập tốt hơn?
+3. **困难。**实现组相对策略优化 (Group Relative Policy Optimization,GRPO)式轨迹匹配路由(DeepSeek-V3.2 技巧): ghi chép các chuyên gia trong quá trình tích cực, 梯度计算时强制使用相同路由──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Expert | "One FFN among many" | An independent feed-forward network; parameters dedicated to a sparse slice of the FFN computation. |
-| Router | "The gate" | A tiny linear layer that scores each token against each expert; top-k selection. |
-| Top-k routing | "k active experts per token" | Each token's FFN computation goes through exactly k experts, weighted by gate. |
-| Auxiliary loss | "Load-balance penalty" | Extra loss term that penalizes skewed expert usage. |
-| Auxiliary-loss-free | "DeepSeek-V3's trick" | Balance via per-expert bias on the router's selection only; no extra gradient. |
-| Shared expert | "Always on" | Extra expert through which every token passes; captures common knowledge. |
-| Expert parallelism | "Shard by expert" | Distribute different experts to different GPUs; route tokens across the network. |
-| Sparsity | "Active params < total params" | The ratio `k × expert_size / (E × expert_size)`; 37/671 ≈ 5.5% for DeepSeek-V3. |
+| 专家（Expert） | “许多 FFN 之一” | 独立前馈网络，其参数专用于 FFN 计算的稀疏部分。 |
+| 路由器（Router） | “门控” | 为每词元对各专家打分的小型线性层，再做 top-k 选择。 |
+| Top-k 路由（Top-k routing） | “每词元 k 个激活专家” | 每词元的 FFN 计算恰好经过 k 个专家，按门控加权。 |
+| 辅助损失（Auxiliary loss） | “负载均衡惩罚” | 惩罚专家使用率倾斜的额外损失项。 |
+| 无辅助损失（Auxiliary-loss-free） | “DeepSeek-V3 的技巧” | 只在路由器选择上使用每专家偏置实现均衡，不增加梯度。 |
+| 共享专家（Shared expert） | “始终启用” | 所有词元都经过的额外专家，用于捕捉共同知识。 |
+| 专家并行（Expert parallelism） | “按专家分片” | 将不同专家分布到不同 GPU，经网络路由词元。 |
+| 稀疏性（Sparsity） | “激活参数小于总参数” | 比值 $k \times \text{expert size} / (E \times \text{expert size})$；DeepSeek-V3 为 37/671 ≈ 5.5%。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Shazeer et al. (2017). Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer](https://arxiv.org/abs/1701.06538) ý tưởng.
-- [Fedus, Zoph, Shazeer (2022). Switch Transformer: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity](https://arxiv.org/abs/2101.03961) Switch, MoE cổ điển.
-- [Jiang et al. (2024). Mixtral of Experts](https://arxiv.org/abs/2401.04088) Mixtral 8×7B.
-- [DeepSeek-AI (2024). DeepSeek-V3 Technical Report](https://arxiv.org/abs/2412.19437) MLA + MoE không mất mát hỗ trợ + MTP.
-- [Wang et al. (2024). Auxiliary-Loss-Free Load Balancing Strategy for Mixture-of-Experts](https://arxiv.org/abs/2408.15664) giấy cân bằng dựa trên sự thiên vị.
-- [Dai et al. (2024). DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models](https://arxiv.org/abs/2401.06066) các chi tiết tinh tế + chia sẻ chuyên gia chia sẻ các sử dụng của router bài học này.
-- [Kim et al. (2022). DeepSpeed-MoE: Advancing Mixture-of-Experts Inference and Training](https://arxiv.org/abs/2201.05596) bài báo chuyên gia chung gốc.
+- [Shazeer 等（2017）：超大规模神经网络：稀疏门控混合专家层（Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer）](https://arxiv.org/abs/1701.06538): ý tưởng bắt nguồn:
+- [Fedus、Zoph、Shazeer（2022）：Switch Transformer：用简单高效的稀疏性扩展至万亿参数模型（Switch Transformer: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity）](https://arxiv.org/abs/2101.03961): Classic MoE, Switch
+- [Jiang 等（2024）：Mixtral 专家混合（Mixtral of Experts）](https://arxiv.org/abs/2401.04088): Mixtra 8×7B。
+- [DeepSeek-AI（2024）：DeepSeek-V3 技术报告（DeepSeek-V3 Technical Report）](https://arxiv.org/abs/2412.19437)MLA、无辅助损失 MoE 与多词元预测(Multi-Token Prediction, MTP)
+- [Wang 等（2024）：混合专家的无辅助损失负载均衡策略（Auxiliary-Loss-Free Load Balancing Strategy for Mixture-of-Experts）](https://arxiv.org/abs/2408.15664): dựa trên phân định của cân bằng văn bản
+- [Dai 等（2024）：DeepSeekMoE：迈向混合专家语言模型的极致专家专门化（DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models）](https://arxiv.org/abs/2401.06066): 本课路由器使用细粒度与共享专家分分.
+- [Kim 等（2022）：DeepSpeed-MoE：推进混合专家推理与训练（DeepSpeed-MoE: Advancing Mixture-of-Experts Inference and Training）](https://arxiv.org/abs/2201.05596):原始共享专家论文──

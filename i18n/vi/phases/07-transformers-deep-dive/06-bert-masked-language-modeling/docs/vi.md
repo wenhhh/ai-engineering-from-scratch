@@ -1,87 +1,87 @@
-# BERT  Mô hình hóa ngôn ngữ che đậy
+# BERT:掩码语言建模(BERT  Mô hình hóa ngôn ngữ mặt nạ)
 
-> GPT dự đoán từ tiếp theo. BERT dự đoán một từ bị mất. Một câu khác biệt  và nửa thập kỷ của mọi thứ hình dạng nhúng.
+> GPT 预测 下一个词,BERT 预测缺失的词──一句话的差异,支了后五年各种嵌入相关应用──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 7 · 05 (Full Transformer), Phase 5 · 02 (Text Representation)
-**Time:** ~45 minutes
+**Languages:** Python, Rust
+**Prerequisites:** 阶段 7 · 05（完整 Transformer），阶段 5 · 02（文本表示）
+**Time:** ~45 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Năm 2018, mỗi nhiệm vụ NLP  cảm xúc, NER, QA, liên quan  đã đào tạo mô hình riêng của nó từ đầu trên dữ liệu được dán nhãn của riêng nó. Không có điểm kiểm soát "nghiểu tiếng Anh" được đào tạo trước mà bạn có thể điều chỉnh. ELMo (2018) cho thấy bạn có thể đào tạo trước các nhúng ngữ cảnh bằng LSTM hai chiều; nó giúp nhưng không phổ biến.
+Năm 2018, mỗi tự nhiên ngôn ngữ xử lý (NLP) nhiệm vụ, bao gồm cảm xúc phân tích, đặt tên thực thể nhận dạng (Name Entity Recognition, NER) 问答和含,都用自己的标签数据从零训练模型――没有可供微调的预训英语理解检查点――ELMo(2018) cho thấy có thể sử dụng hai hướng LSTM 预训上下文嵌入,有帮助但缺乏泛化――
 
-BERT (Devlin et al. 2018) hỏi: nếu chúng ta lấy một bộ mã hóa biến đổi, đào tạo nó trên mỗi câu trên internet, và buộc nó dự đoán từ thiếu trong ngữ cảnh ở cả hai bên?
+BERT(Devlin 等,2018) đề xuất: Nếu dùng Transformer 编码器, trên tất cả các câu trên Internet, bắt buộc nó sử dụng hai bên trên 下文预测缺失词, sẽ làm thế nào?
 
-Kết quả: trong vòng 18 tháng BERT và các biến thể của nó (RoBERTa, ALBERT, ELECTRA) thống trị mọi bảng xếp hạng NLP hiện có. Đến năm 2020 mọi công cụ tìm kiếm, đường ống dẫn kiểm soát nội dung và hệ thống tìm kiếm ngữ nghĩa trên trái đất đều có BERT bên trong.
+Kết quả là, trong 18 tháng BERT và các biến thể của nó (Robert Ta, Albert, Electra) đã thống trị tất cả các bảng xếp hạng NLP cho đến năm 2020, các công cụ tìm kiếm toàn cầu, nội dung kiểm tra và hệ thống tìm kiếm có BERT.
 
-Trong năm 2026, các mô hình chỉ có mã hóa vẫn là công cụ phù hợp để phân loại, lấy lại và lấy lại cấu trúc. Chúng chạy nhanh hơn 510x mỗi token so với các mã hóa và nhúng của chúng là xương sống của mọi ngăn xếp tìm kiếm hiện đại. ModernBERT (Dec 2024) đã đẩy kiến trúc đến bối cảnh 8K với Flash Attention + RoPE + GeGLU.
+Năm 2026, mô hình máy lập trình chỉ còn phù hợp với phân loại, tìm kiếm và thu hoạch cấu trúc: chúng mỗi từ chạy tốc độ so với máy tính giải mã nhanh 510 lần, sự nhúng của nó dựa trên công nghệ tìm kiếm hiện đại.
 
-## Khái niệm
+## 概念(The Concept)
 
-![Masked language modeling: pick tokens, mask them, predict originals](../assets/bert-mlm.svg)
+![掩码语言建模：选择词元、遮蔽并预测原词元](../assets/bert-mlm.svg)
 
-### Đèn huấn luyện
+### 训练信号(Signal huấn luyện)
 
-Hãy lấy một câu:`the quick brown fox jumps over the lazy dog`- Tôi không biết.
+取一个句子:`the quick brown fox jumps over the lazy dog`
 
-Mái 15% mã thông báo theo cách ngẫu nhiên:
+随机遮蔽 15% 的词元:
 
 ```
-input:  the [MASK] brown fox jumps [MASK] the lazy dog
-target: the  quick brown fox jumps  over  the lazy dog
+输入：  the [MASK] brown fox jumps [MASK] the lazy dog
+目标：  the  quick brown fox jumps  over  the lazy dog
 ```
 
-Tập mô hình để dự đoán các token gốc ở các vị trí che giấu.`[MASK]`ở vị trí 1 có thể sử dụng `brown fox jumps`ở vị trí 2+. Đó là điều mà GPT không thể làm.
+训练模型预测 được che dấu vị trí 编码器 là hai chiều, do đó dự đoán vị trí 1 `[MASK]`时能使用位置 2 及后后的 `brown fox jumps` Đó là GPT làm gì không đến.
 
-### Quy tắc mặt nạ BERT
+### Quy tắc che giấu của BERT (The BERT mask rules)
 
-Trong số 15% các token được chọn để dự đoán:
+Trong 15% từ được chọn được sử dụng trong dự đoán:
 
-- 80% được thay thế bằng `[MASK]`- Tôi không biết.
-- 10% được thay thế bằng một token ngẫu nhiên.
-- 10% vẫn không thay đổi.
+- 80% thay đổi`[MASK]`
+- 10% thay đổi cho tùy biến từ:
+- 10% 保持不变──
 
-Tại sao không phải lúc nào cũng vậy?`[MASK]`Vì...`[MASK]`Không bao giờ xuất hiện tại thời điểm suy luận.`[MASK]`ở 100% các vị trí che giấu sẽ tạo ra sự thay đổi phân phối giữa việc tập luyện trước và điều chỉnh tinh tế. 10% ngẫu nhiên + 10% không thay đổi giữ cho mô hình trung thực.
+Tại sao không luôn luôn dùng `[MASK]`? vì lý do không bao giờ xuất hiện`[MASK]`Nếu tập luyện làm mô hình dự đoán tất cả được che dấu vị trí là`[MASK]`, dự kiến tập luyện và điều chỉnh nhỏ sẽ tạo ra phân phối chuyển động. 10% thay thế tự động với 10% giữ nguyên mẫu để mô hình không phụ thuộc vào phương pháp này.
 
-### Next Sentence Prediction (NSP)  và tại sao nó đã bị bỏ rơi
+### 下一句预测及其被移除的原因(Next Sentence Prediction (NSP)  và lý do tại sao nó đã bị bỏ rơi)
 
-BERT gốc cũng được đào tạo về NSP: được đưa ra hai câu A và B, dự đoán nếu B theo A. RoBERTa (2019) đã xóa nó và cho thấy NSP bị tổn thương, không giúp đỡ.
+原始 BERT 还训练下一句预测(Next Sentence Prediction,NSP):给定句 A、B,预测 B 是否跟随在A 后面──RoBERTa(2019) thông qua消融表明 NSP không chỉ vô lợi, ngược lại có hại──现代编码器不再使用它──
 
-### Điều gì đã thay đổi vào năm 2026: ModernBERT
+### 2026 年的变化:ModernBERT(Điều gì đã thay đổi vào năm 2026: ModernBERT)
 
-Bảng ModernBERT năm 2024 đã xây dựng lại khối với những nguyên thủy năm 2026:
+2024 năm ModernBERT 论文用 2026 năm cơ sở cấu trúc tái xây dựng:
 
-| Component | Original BERT (2018) | ModernBERT (2024) |
+| 组件 | 原始 BERT（2018） | ModernBERT（2024） |
 |-----------|----------------------|-------------------|
-| Positional | Learned absolute | RoPE |
-| Activation | GELU | GeGLU |
-| Normalization | LayerNorm | Pre-norm RMSNorm |
-| Attention | Full dense | Alternating local (128) + global |
-| Context length | 512 | 8192 |
-| Tokenizer | WordPiece | BPE |
+| 位置编码 | 可学习绝对位置 | RoPE |
+| 激活函数 | GELU | GeGLU |
+| 归一化 | LayerNorm | 前置 RMSNorm |
+| 注意力 | 全稠密 | 局部（128）与全局交替 |
+| 上下文长度 | 512 | 8192 |
+| 分词器 | WordPiece | BPE |
 
-Và không giống như đống 2018 , nó là Flash-Attention-native. Inference là 23x nhanh hơn với độ dài chuỗi 8K so với DeBERTa-v3 với điểm số GLUE tốt hơn.
+Không giống như năm 2018 技术, nó đã hỗ trợ Flash Attention.
 
-### Use cases vẫn chọn một encoder vào năm 2026
+### 2026 年仍适合编码器的用途(Tài dụng vẫn chọn một bộ mã hóa vào năm 2026)
 
-| Task | Why encoder beats decoder |
+| 任务 | 编码器优于解码器的原因 |
 |------|---------------------------|
-| Retrieval / semantic search embeddings | Bidirectional context = better embedding quality per token |
-| Classification (sentiment, intent, toxicity) | One forward pass; no generation overhead |
-| NER / token labeling | Per-position output, natively bidirectional |
-| Zero-shot entailment (NLI) | Classifier head on top of encoder |
-| Reranker for RAG | Cross-encoder scoring, 10x faster than LLM rerankers |
+| 检索/语义搜索嵌入 | 双向上下文带来更高的每词元嵌入质量 |
+| 分类（情感、意图、有害内容） | 一次前向传播，没有生成开销 |
+| NER / 词元标注 | 逐位置输出，原生双向 |
+| 零样本蕴含（自然语言推断，Natural Language Inference，NLI） | 编码器顶部的分类头 |
+| 检索增强生成（Retrieval-Augmented Generation，RAG）的重排序器 | 交叉编码器打分，比大语言模型重排序器快 10 倍 |
 
 ```figure
 transformer-residual
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Hình lý che giấu
+### 第 1 步:掩码逻辑(Bước 1: che giấu logic)
 
-Nhìn xem`code/main.py`- chức năng`create_mlm_batch`lấy danh sách các thẻ ID, kích thước từ ngữ và xác suất mặt nạ. trả về các thẻ ID đầu vào (với mặt nạ được áp dụng) và nhãn (chỉ ở các vị trí che giấu, -100 ở nơi khác  Phản ứng chỉ số của PyTorch).
+参见 `code/main.py`◊ hàm`create_mlm_batch`接收词元 ID 列表、词表大小和掩码概率,返回应用掩码后的输入 ID与标签( chỉ bị 遮盖位置有标签,剩余为 -100,这是PyTorch's忽略索引约定) ]]
 
 ```python
 def create_mlm_batch(tokens, vocab_size, mask_prob=0.15, rng=None):
@@ -99,19 +99,19 @@ def create_mlm_batch(tokens, vocab_size, mask_prob=0.15, rng=None):
     return input_ids, labels
 ```
 
-### Bước 2: chạy dự đoán MLM trên một cơ thể nhỏ
+### 第 2 步: trong mô hình ngôn ngữ trên运行 MLM 预测(Bước 2: chạy dự đoán MLM trên một cơ thể nhỏ)
 
-Căn luyện một bộ mã hóa 2 lớp + đầu MLM trên một từ vựng 20 từ, 200 câu. Không gradient  chúng tôi làm kiểm tra tâm trí tiến hành.
+Trong đó có 20 từ、200 câu, có thể được đào tạo trên các ngôn ngữ có hai tầng:
 
-### Bước 3: so sánh các loại mặt nạ
+### 第 3 步:Bước 3: So sánh các loại mặt nạ)
 
-Hãy cho thấy cách thức của quy tắc ba chiều giữ cho mô hình có thể sử dụng mà không cần `[MASK]`- Dự đoán về một câu không che giấu và một câu che giấu. Cả hai đều nên tạo ra phân phối biểu tượng hợp lý bởi vì mô hình đã thấy cả hai mô hình trong đào tạo.
+展示三路规则 làm thế nào để mô hình trong không có `[MASK]`时仍可用──分别对未遮蔽句和被遮蔽句预测──两者都应产生合理的词元分布,因为模型训练时见过这两类模式──
 
-### Bước 4: đầu tinh chỉnh
+### 第 4 步:微调输出头(Bước 4: đầu tinh chỉnh)
 
-Thay thế đầu MLM bằng đầu phân loại trên bộ dữ liệu cảm xúc đồ chơi. Chỉ có đầu tàu; bộ mã hóa bị đóng băng. Đây là mô hình mà mọi ứng dụng BERT theo.
+Trong tập dữ liệu về cảm xúc đồ chơi, sẽ thay đổi MLM 头 thành phân loại 头.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
 ```python
 from transformers import AutoModel, AutoTokenizer
@@ -124,39 +124,39 @@ inputs = tok(text, return_tensors="pt")
 out = model(**inputs).last_hidden_state   # (1, N, 768)
 ```
 
-**Embedding models are fine-tuned BERT.** `sentence-transformers`mô hình như `all-MiniLM-L6-v2`BRT được đào tạo với mất mát tương phản.
+**嵌入模型是微调后的 BERT。** `sentence-transformers`Trung `all-MiniLM-L6-v2`Nó giống như một mô hình, nó giống như một bộ lập trình khác, nhưng nó chỉ thay đổi.
 
-**Cross-encoder rerankers are also fine-tuned BERT.**Định dạng cặp trên `[CLS] query [SEP] doc [SEP]`Sự chú ý hai chiều giữa truy vấn và doc chính là điều cung cấp cho cross-encoder cạnh chất lượng của họ so với biencoders.
+**交叉编码器重排序器也是微调后的 BERT。**Chúng đối với chúng.`[CLS] query [SEP] doc [SEP]` thực hiện phân loại phối. Sự chú ý hai chiều giữa truy vấn và tài liệu, chính là lý do tại sao chất lượng máy biên tập giao dịch tốt hơn máy biên tập đôi.
 
-**When not to pick BERT in 2026.**Bất cứ thứ gì tạo ra. Các mã hóa không có cách hợp lý để tự tạo ra các token. Ngoài ra: bất cứ thứ gì dưới các tham số 1B nơi một decoder nhỏ có thể phù hợp với chất lượng với tính linh hoạt hơn (Phi-3-Mini, Qwen2-1.5B).
+**2026 年何时不选 BERT。**任何生成任务──编码器没有合理的自归词元生成方式──另外,在不足 1B 参数──而小型解码器能以更高灵活性达到同等质量的场景,也不应选择它(Phi-3-Mini、Qwen2-1.5B)──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Nhìn xem`outputs/skill-bert-finetuner.md`. Khả năng mở rộng một sự điều chỉnh BERT (chọn lựa xương sống, đặc điểm đầu, dữ liệu, đánh giá, dừng) cho một nhiệm vụ phân loại hoặc khai thác mới.
+参见 `outputs/skill-bert-finetuner.md` Kỹ năng này được sử dụng để xác định các loại hoặc nhiệm vụ rút ra của BERT 微调方案, bao gồm lựa chọn cơ sở, quy định đầu, dữ liệu, đánh giá và dừng điều kiện.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Đi chạy`code/main.py`Và in phân phối mặt nạ trên 10.000 token. xác nhận ~ 15% được chọn, và ~ 80% trở thành `[MASK]`- Tôi không biết.
-2. **Medium.**Thực hiện che giấu toàn từ: nếu một từ được mã hóa thành các từ phụ, che giấu tất cả các từ phụ cùng nhau hoặc không. đo lường xem điều này có cải thiện độ chính xác MLM trên một tập hợp 500 câu không.
-3. **Hard.**Trình luyện một BERT nhỏ (2 lớp, d=64) trên 10.000 câu từ một tập dữ liệu công cộng.`[CLS]`So sánh với một đường cơ sở chỉ có trình giải mã ở các param phù hợp  nào thắng?
+1. **简单。**运行 `code/main.py`, in 10.000 个词元的掩码分布―― xác nhận khoảng 15% được chọn, trong đó khoảng 80% 变成`[MASK]`
+2. **中等。**实现全词遮蔽(Word-Whole Masking): một từ được phân成子词时,全部子词一起遮蔽或全部不遮蔽──测量它是否改善 500 句语料上的LM 准确率──
+3. **困难。**Sử dụng 10.000 câu trong tập hợp dữ liệu công cộng đào tạo kiểu BERT ((两层,d=64), cho nhiệm vụ cảm xúc SST-2`[CLS]`词元── so với các số lượng giống nhau chỉ giải mã cơ sở, ai tốt hơn?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| MLM | "Masked language modeling" | Training signal: randomly replace 15% of tokens with `[MASK]`, predict the originals. |
-| Bidirectional | "Looks both ways" | Encoder attention has no causal mask — every position sees every other position. |
-| `[CLS]` | "The pooler token" | A special token prepended to every sequence; its final embedding is used as the sentence-level representation. |
-| `[SEP]` | "Segment separator" | Separates paired sequences (e.g. query/doc, sentence A/B). |
-| NSP | "Next sentence prediction" | BERT's second pretraining task; shown to be useless in RoBERTa, dropped after 2019. |
-| Fine-tuning | "Adapt to a task" | Keep the encoder mostly frozen; train a small head on top for the downstream task. |
-| Cross-encoder | "A reranker" | A BERT that takes both query and doc as input, outputs a relevance score. |
-| ModernBERT | "2024 refresh" | Encoder rebuilt with RoPE, RMSNorm, GeGLU, alternating local/global attention, 8K context. |
+| 掩码语言建模（MLM） | “遮蔽后预测语言” | 训练信号：随机把 15% 的词元替换为 `[MASK]`，预测原词元。 |
+| 双向（Bidirectional） | “两边都看” | 编码器注意力没有因果掩码，每个位置都能看到其他所有位置。 |
+| `[CLS]` | “池化词元” | 加在每个序列前的特殊词元，其最终嵌入用作句子级表示。 |
+| `[SEP]` | “片段分隔符” | 分隔成对序列，例如查询/文档、句子 A/B。 |
+| 下一句预测（NSP） | “预测下一句” | BERT 的第二项预训练任务；RoBERTa 表明它无用，2019 年后被移除。 |
+| 微调（Fine-tuning） | “适配任务” | 编码器大部分保持冻结，在顶部训练小型输出头完成下游任务。 |
+| 交叉编码器（Cross-encoder） | “重排序器” | 同时接收查询与文档，输出相关性分数的 BERT。 |
+| ModernBERT | “2024 年更新版” | 用 RoPE、RMSNorm、GeGLU、交替局部/全局注意力和 8K 上下文重建的编码器。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Devlin et al. (2018). BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding](https://arxiv.org/abs/1810.04805) giấy gốc.
-- [Liu et al. (2019). RoBERTa: A Robustly Optimized BERT Pretraining Approach](https://arxiv.org/abs/1907.11692) cách đào tạo BERT đúng cách; giết chết NSP.
-- [Clark et al. (2020). ELECTRA: Pre-training Text Encoders as Discriminators Rather Than Generators](https://arxiv.org/abs/2003.10555) phát hiện mã hóa thay thế vượt qua MLM ở tính toán phù hợp.
-- [Warner et al. (2024). Smarter, Better, Faster, Longer: A Modern Bidirectional Encoder](https://arxiv.org/abs/2412.13663) Báo ModernBERT.
-- [HuggingFace `modeling_bert.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/models/bert/modeling_bert.py) tham chiếu mã hóa theo quy định.
+- [Devlin 等（2018）：BERT：面向语言理解的深度双向 Transformer 预训练（BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding）](https://arxiv.org/abs/1810.04805):原始论文──
+- [Liu 等（2019）：RoBERTa：稳健优化的 BERT 预训练方法（RoBERTa: A Robustly Optimized BERT Pretraining Approach）](https://arxiv.org/abs/1907.11692)Làm thế nào để thực sự tập luyện BERT,并 bỏ đi NSP.
+- [Clark 等（2020）：ELECTRA：将文本编码器预训练为判别器而非生成器（ELECTRA: Pre-training Text Encoders as Discriminators Rather Than Generators）](https://arxiv.org/abs/2003.10555):相同计算量下,替换词元检测优于MLM。
+- [Warner 等（2024）：更智能、更好、更快、更长：现代双向编码器（Smarter, Better, Faster, Longer: A Modern Bidirectional Encoder）](https://arxiv.org/abs/2412.13663):ModernBERT 论文──
+- [HuggingFace 的 `modeling_bert.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/models/bert/modeling_bert.py): điển hình编码器参考实现──

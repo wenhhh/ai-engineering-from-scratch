@@ -1,87 +1,87 @@
-# Mã hóa vị trí  Sinusoidal, RoPE, ALiBi
+# 位置编码:正弦、RoPE、ALiBi(Positional Encoding  Sinusoidal, RoPE, ALiBi)
 
-> Sự chú ý là không thay đổi. "Căn nuôi ngồi trên thảm" và "mát trên mèo trên tàu" tạo ra cùng một đầu ra mà không có tín hiệu vị trí. Ba thuật toán sửa chữa nó  mỗi một cược khác nhau về điều gì " vị trí " có nghĩa là.
+> 注意力具有置换不变性──没有位置信号时, "Căn ngồi trên thảm" 与 "Căn ngồi trên thảm" 产生相同输出──三种算法解决这个问题,各自对位置的含义作出不同的选择──
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 7 · 02 (Self-Attention), Phase 7 · 03 (Multi-Head Attention)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 7 · 02（自注意力），阶段 7 · 03（多头注意力）
+**Time:** ~45 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Sự chú ý của sản phẩm điểm quy mô là mù thứ tự.`softmax(Q K^T / √d) V`được tính từ sự tương đồng cặp.`X`Không có gì trong sự chú ý quan tâm về vị trí.
+缩放点积注意力无法感知顺序──注意力矩阵 `softmax(Q K^T / √d) V`Từ hai sự tương đồng tính toán.`X`Trong khi đó, sự quan tâm của bạn không có cơ chế nào.
 
-Đó không phải là một lỗi trong một mô hình túi từ. Đối với ngôn ngữ, mã, âm thanh, video  bất cứ điều gì mà thứ tự mang ý nghĩa  nó là chết người.
+Đối với mô hình từ, đây không phải là một thiếu sót, nhưng đối với các nội dung ngôn ngữ, mã, âm thanh, video, ví dụ, thứ tự mang ý nghĩa, đây là một vấn đề nguy hiểm.
 
-Trình sửa là để đưa vị trí vào các nội dung bằng cách nào đó.
+Giải pháp là theo một cách nào đó để nhúng vào vị trí.
 
-1. **Absolute sinusoidal**(Vaswani 2017). Thêm `sin/cos`Đơn giản, không thể học được, không thể phân tích tốt hơn các chiều dài được đào tạo.
-2. **RoPE — Rotary Position Embeddings**(Su 2021). Chuyển các vector Q và K theo một góc tương xứng với vị trí. Mã hóa vị trí * tương đối * trực tiếp trong sản phẩm chấm.
-3. **ALiBi — Attention with Linear Biases**(Bấm vào năm 2022). Trượt các nhúng hoàn toàn; thêm một hình phạt tuyến tính mỗi đầu cho điểm chú ý dựa trên khoảng cách.
+1. **绝对正弦编码（Absolute sinusoidal）**(Vaswani,2017):`sin/cos`+ vào trong. đơn giản, không cần học, nhưng vượt quá thời gian tập luyện.
+2. **旋转位置嵌入（Rotary Position Embeddings，RoPE）**(Su,2021) ・ theo góc quay tỷ lệ với vị trí Q、K 向量, trực tiếp trong điểm积中编码* đối với* vị trí―2026 主流方案。
+3. **线性偏置注意力（Attention with Linear Biases，ALiBi）**(Press, 2022)  hoàn toàn bỏ qua các hoạt động nhúng, theo khoảng cách từ các đầu tập trung vào số lượng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứ
 
-Tính đến năm 2026, hầu hết các mô hình mở biên giới đều sử dụng RoPE: Llama 2/3/4, Qwen 2/3, Mistral, Mixtral, DeepSeek-V3, Kimi. Một số mô hình ngữ cảnh dài sử dụng ALiBi hoặc các biến thể hiện đại của nó.
+截至 2026年, hầu hết các mô hình mở trên đường tiên phong đều sử dụng RoPE:Llama 2/3/4、Qwen 2/3、Mistral、Mixtral、DeepSeek-V3、Kimi。
 
-## Khái niệm
+## 概念(The Concept)
 
-![Sinusoidal absolute vs RoPE rotations vs ALiBi distance bias](../assets/positional-encoding.svg)
+![正弦绝对位置、RoPE 旋转与 ALiBi 距离偏置对比](../assets/positional-encoding.svg)
 
-### Tự nhiên
+### 绝对正弦编码(Tất cả hình âm)
 
-Lập trước một matrix cố định `PE`hình dạng`(max_len, d_model)`- Có thể là:
+预计算形状为 `(max_len, d_model)`của một hệ thống cố định`PE`- Có thể là:
 
-```
-PE[pos, 2i]   = sin(pos / 10000^(2i / d_model))
-PE[pos, 2i+1] = cos(pos / 10000^(2i / d_model))
-```
-
-Vậy thì`X' = X + PE[:N]`Mỗi chiều là một hình âm ở tần số khác nhau. mô hình học cách đọc vị trí từ mô hình pha.`max_len`: không có gì cho mô hình biết điều gì xảy ra ở vị trí 2048 khi nó chỉ thấy vị trí 02047.
-
-### RoPE
-
-Chuyển các vector Q và K (không phải nhúng).`(2i, 2i+1)`- Có thể là:
-
-```
-[q'_2i    ]   [ cos(pos·θ_i)  -sin(pos·θ_i) ] [q_2i   ]
-[q'_2i+1  ] = [ sin(pos·θ_i)   cos(pos·θ_i) ] [q_2i+1 ]
-
-θ_i = base^(-2i / d_head),  base = 10000 by default
+```math
+\begin{aligned}
+PE_{(pos, 2i)} &= \sin\left(pos / 10000^{2i / d_{\text{model}}}\right) \\
+PE_{(pos, 2i+1)} &= \cos\left(pos / 10000^{2i / d_{\text{model}}}\right)
+\end{aligned}
 ```
 
-Lấy cùng một xoay vào các phím với vị trí `pos_k`. sản phẩm điểm `q'_m · k'_n`trở thành một chức năng của `(m - n)`Chỉ riêng mình.**the attention score depends only on the relative distance**Mặc dù quay được khóa khỏi vị trí tuyệt đối.
+Sau đó, bạn cần tập trung vào`X' = X + PE[:N]`◊ Mỗi chiều là sóng âm của tần số khác nhau, mô hình từ pha vị hình học tập đọc vị trí ◊ hơn `max_len`Về hiệu quả: mô hình chỉ nhìn thấy vị trí của 02047, không có thông tin cho biết vị trí của 2048 sẽ làm thế nào.
 
-Lợi ích của RoPE: `base`Llama 3 mở rộng từ 8K đến 128K theo cách này.
+### 旋转位置嵌入 (RoPE)
 
-### ALiBi
+Chuyển Q、K 向量, thay vì嵌入.$(2i, 2i+1)$- Có thể là:
 
-Trượt qua thủ thuật nhúng vào.
-
+```math
+\begin{bmatrix} q'_{2i} \\ q'_{2i+1} \end{bmatrix} = \begin{bmatrix} \cos(pos \cdot \theta_i) & -\sin(pos \cdot \theta_i) \\ \sin(pos \cdot \theta_i) & \cos(pos \cdot \theta_i) \end{bmatrix} \begin{bmatrix} q_{2i} \\ q_{2i+1} \end{bmatrix}
+\qquad \theta_i = \text{base}^{-2i / d_{\text{head}}}, \quad \text{base} = 10000 \text{ by default}
 ```
-attn_score[i, j] = (q_i · k_j) / √d  -  m_h · |i - j|
+
+Đối với vị trí`pos_k`                                                                                                                                                                                                                                                              $q'_m \cdot k'_n$ biến thành chỉ về $(m - n)$của hàm. Ngay cả khi quay bởi hoàn toàn định vị,**注意力分数也只取决于相对距离**Đó là một điều kỳ diệu.
+
+扩展 RoPE: có thể缩放 `base`(NTK 感知方法、YaRN、LongRoPE), không cần phải tái tập luyện即可外推至更长上下文──Llama 3 dùng cách này từ 8K 扩展到 128K 上下文──
+
+### 线性偏置注意力 (ALiBi)
+
+跳过嵌入技巧, trực tiếp vào chú ý
+
+```math
+\text{attn\_score}[i, j] = \frac{q_i \cdot k_j}{\sqrt{d}} - m_h \cdot |i - j|
 ```
 
-Ở đâu `m_h`là một đường ngốc cụ thể cho đầu (ví dụ `1 / 2^(8·h/H)`Các token gần hơn được tăng cường; các token xa bị phạt. Không có chi phí thời gian đào tạo.
+Trong số đó $m_h$là các tỷ lệ nghiêng độc đáo, ví dụ:$1 / 2^{8h/H}$◊ gần từ được nâng cao,远 từ bị trừng phạt. Không có thời gian đào tạo.
 
-### Những gì để chọn vào năm 2026
+### 2026 年如何选择(Để chọn gì vào năm 2026)
 
-| Variant | Extrapolation | Training cost | Used by |
+| 变体 | 外推 | 训练成本 | 使用模型 |
 |---------|---------------|---------------|---------|
-| Absolute sinusoidal | poor | free | original transformer, early BERT |
-| Learned absolute | none | tiny | GPT-2, GPT-3 |
-| RoPE | good with scaling | free | Llama 2/3/4, Qwen 2/3, Mistral, DeepSeek-V3, Kimi |
-| RoPE + YaRN | excellent | fine-tune stage | Qwen2-1M, Llama 3.1 128K |
-| ALiBi | excellent | free | BLOOM, MPT, Baichuan |
+| 绝对正弦编码 | 差 | 无额外成本 | 原始 Transformer、早期 BERT |
+| 可学习绝对位置 | 无 | 极小 | GPT-2, GPT-3 |
+| RoPE | 配合缩放时良好 | 无额外成本 | Llama 2/3/4, Qwen 2/3, Mistral, DeepSeek-V3, Kimi |
+| RoPE + YaRN | 出色 | 微调阶段 | Qwen2-1M, Llama 3.1 128K |
+| ALiBi | 出色 | 无额外成本 | BLOOM, MPT, Baichuan |
 
-RoPE thắng vì nó thu hút sự chú ý mà không thay đổi kiến trúc, mã hóa vị trí tương đối, và nó `base`siêu tham số cung cấp một nút sạch cho điều chỉnh tinh tế trong bối cảnh dài.
+RoPE 胜出 là vì nó không cần phải thay đổi cấu trúc, nó có thể nhúng sự chú ý, có thể mã hóa so với vị trí, và`base`超参数长上下文微调 cung cấp các phương tiện điều chỉnh rõ ràng.
 
 ```figure
 rope-explorer
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: mã hóa hình âm
+### 第 1 步:正弦编码(Bước 1: mã hóa hình âm)
 
-Nhìn xem`code/main.py`Một tính toán 4 dòng:
+参见 `code/main.py`△Cốt lõi là 4 行计算:
 
 ```python
 def sinusoidal(N, d):
@@ -94,11 +94,11 @@ def sinusoidal(N, d):
     return pe
 ```
 
-Thêm vào các matrix nhúng trước lớp chú ý đầu tiên.
+Trước khi tập trung vào lớp đầu tiên, nó sẽ được thêm vào trong mô hình.
 
-### Bước 2: RoPE được áp dụng cho Q, K
+### 第 2 步:将 RoPE 应用于 Q、K(Bước 2: RoPE được áp dụng cho Q, K)
 
-RoPE hoạt động tại chỗ trên Q và K. Đối với mỗi cặp bóng tối:
+RoPE trong Q、K 上就地操作── đối với mỗi đối với kích thước:
 
 ```python
 def apply_rope(x, pos, base=10000):
@@ -113,9 +113,9 @@ def apply_rope(x, pos, base=10000):
     return out
 ```
 
-Quan trọng: áp dụng cùng một hàm cho Q tại vị trí `m`và K ở vị trí `n`Sản phẩm của họ có thể nhận được một`cos((m-n)·θ_i)`chú ý học được vị trí tương đối miễn phí.
+关键是对位置 $m$của Q và vị trí $n$K  ứng dụng cùng một hàm. Điểm của chúng được tích lũy trên mỗi đối tượng.$\cos((m-n) \cdot \theta_i)$Vì vậy, chú ý không cần phải chi phí phụ phí để học về vị trí.
 
-### Bước 3: Cột độ và thiên vị của ALiBi
+### 第 3 步:ALiBi 斜率与偏置(Bước 3: AliBi nghiêng và thiên vị)
 
 ```python
 def alibi_bias(n_heads, seq_len):
@@ -128,15 +128,15 @@ def alibi_bias(n_heads, seq_len):
     return bias  # add to attention scores before softmax
 ```
 
-Thêm `bias[h]`đến `(seq_len, seq_len)`điểm chú ý của đầu `h`, sau đó là Softmax.
+sẽ`bias[h]`Chuyện này`h`của `(seq_len, seq_len)`chú ý phần tử số trên矩阵, tái áp dụng mềmmax.
 
-### Bước 4: xác minh tính chất tương đối khoảng cách của RoPE
+### 第 4 步:验证 RoPE 的相对距质性(Bước 4: xác minh tính chất tương đối khoảng cách của RoPE)
 
-Chọn hai vector ngẫu nhiên `a, b`- Chuyển đi`(pos_a, pos_b)`Rồi rồi.`(pos_a + k, pos_b + k)`. Cả hai sản phẩm điểm phải phù hợp trong sai lầm điểm nổi. Cất lượng đó là toàn bộ điểm của RoPE  nó không thay đổi đối với sự bù đắp tuyệt đối, chỉ có khoảng cách tương đối quan trọng.
+取两个随机向量 `a, b`, trước theo`(pos_a, pos_b)`Chuyển lại, tái đạp`(pos_a + k, pos_b + k)`旋转──两次点积在浮点差内必须一致──这是RoPE nghĩa: nó đối với sự chuyển động tuyệt đối không thay đổi, chỉ quan trọng đối với khoảng cách.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-PyTorch 2.5+ tàu RoPE tiện ích trong `torch.nn.functional`Hầu hết mã sản xuất sử dụng`flash_attn`hoặc `xformers`nơi RoPE được áp dụng bên trong hạt nhân chú ý.
+PyTorch 2.5+`torch.nn.functional`中提供 RoPE 工具──多数生产代码使用 `flash_attn`Hoặc`xformers`, trong tập trung trong hạt nhân ứng dụng RoPE.
 
 ```python
 from transformers import AutoModel
@@ -144,42 +144,42 @@ model = AutoModel.from_pretrained("meta-llama/Llama-3.2-3B")
 # model.config.rope_scaling → {"type": "yarn", "factor": 32.0, "original_max_position_embeddings": 8192}
 ```
 
-**Long-context tricks in 2026:**
+**2026 年的长上下文技巧：**
 
-- **NTK-aware interpolation.**Tái quy mô `base`đến`base * (scale_factor)^(d/(d-2))`khi mở rộng từ 4K đến 16K+.
-- **YaRN.**Sự phân tích thông minh hơn để bảo vệ sự chú ý vào các bối cảnh dài. Llama 3.1 128K sử dụng nó.
-- **LongRoPE.**Phương pháp 2024 của Microsoft sử dụng tìm kiếm tiến hóa để chọn các yếu tố trên quy mô kích thước. Phi-3-Long sử dụng nó.
-- **Position interpolation + fine-tuning.**Chỉ cần thu hẹp vị trí bằng nhân rộng và điều chỉnh tốt cho token 15B.
+- **神经正切核感知插值（NTK-aware interpolation）。**Từ 4K  mở rộng đến 16K + 时,将 `base`重新缩放为 `base * (scale_factor)^(d/(d-2))`
+- **YaRN。**Hơn nữa, tăng thêm giá trị của thông minh, giữ lại sự chú ý trong văn bản dưới đây.
+- **LongRoPE。**Microsoft đã đề xuất vào năm 2024, sử dụng tìm kiếm tiến hóa chọn các kích thước nhân tố thu nhỏ.
+- **位置插值与微调（Position interpolation + fine-tuning）。**按扩展因子缩小位置,再使用15B个词元微调,效果意料地好──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Nhìn xem`outputs/skill-positional-encoding-picker.md`. Kỹ năng chọn một chiến lược mã hóa cho một mô hình mới do chiều dài bối cảnh mục tiêu, nhu cầu phân tích và ngân sách đào tạo.
+参见 `outputs/skill-positional-encoding-picker.md` Kỹ năng này dựa trên mục tiêu trên dài hạn, nhu cầu và ngân sách đào tạo, để chọn các chiến lược lập trình cho mô hình mới.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Đặt đường chân lưng `PE`Matrix như là một bản đồ nhiệt cho `max_len=512, d=128`- Đảm nhận mô hình "những dải mở rộng hơn khi chỉ số kích thước tăng lên".
-2. **Medium.**Thực hiện quy mô RoPE có ý thức NTK. Tập một LM nhỏ trên các chuỗi dài 256, sau đó thử nghiệm trên dài 1024 với và không quy mô. đo độ phức tạp.
-3. **Hard.**Thực hiện ALiBi và RoPE trong cùng một mô-đun chú ý. Trình chuyển đổi 4 lớp trên một nhiệm vụ sao chép với chuỗi dài 512. Phân tích đến 2048 tại thời điểm thử nghiệm. So sánh sự suy giảm.
+1. **简单。**Trong `max_len=512, d=128`下将正弦 `PE`矩阵绘制为热力图──确认维度索引越大,条纹越宽的模式──
+2. **中等。**实现 NTK 感知 RoPE 缩放──使用长度 256 的序列训练微型语言模型,在长度 1024 下分别启用与禁用缩放进行测试,测量困惑度──
+3. **困难。**Trong mô-đun tập trung cùng một trọng tâm thực hiện ALiBi và RoPE.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Positional encoding | "Tells attention about order" | Any signal added to embeddings or attention that encodes position. |
-| Sinusoidal | "The original one" | `sin/cos` at geometric frequencies added to embeddings; doesn't extrapolate. |
-| RoPE | "Rotary embeddings" | Rotate Q, K by position-dependent angle; dot product encodes relative distance. |
-| ALiBi | "Linear bias trick" | Add `-m·\|i-j\|` to attention scores; no embedding needed, great extrapolation. |
-| base | "RoPE's knob" | The frequency scaler in RoPE; increase to extend context at inference. |
-| NTK-aware | "A RoPE scaling trick" | Rescale `base` so high-frequency dims aren't squeezed when context expands. |
-| YaRN | "The fancy one" | Per-dimension interpolation+extrapolation that preserves attention entropy. |
-| Extrapolation | "Works beyond trained length" | Can the position scheme serve correct output past `max_len` seen in training? |
+| 位置编码（Positional encoding） | “告诉注意力顺序” | 添加到嵌入或注意力中、用于编码位置的任何信号。 |
+| 正弦编码（Sinusoidal） | “最初的方案” | 将几何频率上的 `sin/cos` 加入嵌入；不能外推。 |
+| 旋转位置嵌入（RoPE） | “旋转嵌入” | 按位置相关角度旋转 Q、K；点积编码相对距离。 |
+| 线性偏置注意力（ALiBi） | “线性偏置技巧” | 向注意力分数添加 $-m \cdot \lvert i-j \rvert$；无需嵌入，外推出色。 |
+| base | “RoPE 的调节参数” | RoPE 中的频率缩放量；增大它可在推理时扩展上下文。 |
+| NTK 感知（NTK-aware） | “RoPE 缩放技巧” | 重缩放 `base`，避免上下文扩展时高频维度被挤压。 |
+| YaRN | “更精巧的方案” | 逐维度插值与外推，保留注意力熵。 |
+| 外推（Extrapolation） | “超出训练长度仍有效” | 位置方案能否在超出训练所见 `max_len` 后继续提供正确输出？ |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Vaswani et al. (2017). Attention Is All You Need §3.5](https://arxiv.org/abs/1706.03762) hình âm đạo gốc.
-- [Su et al. (2021). RoFormer: Enhanced Transformer with Rotary Position Embedding](https://arxiv.org/abs/2104.09864) Bảng giấy RoPE.
-- [Press, Smith, Lewis (2021). Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation](https://arxiv.org/abs/2108.12409) ALiBi.
-- [Peng et al. (2023). YaRN: Efficient Context Window Extension of Large Language Models](https://arxiv.org/abs/2309.00071) hiện đại nhất RoPE quy mô.
-- [Chen et al. (2023). Extending Context Window of Large Language Models via Positional Interpolation](https://arxiv.org/abs/2306.15595) Llama 2 của Meta.
-- [Ding et al. (2024). LongRoPE: Extending LLM Context Window Beyond 2 Million Tokens](https://arxiv.org/abs/2402.13753) phương pháp Microsoft được Phi-3-Long sử dụng và được trích dẫn trong phần Use It.
-- [HuggingFace Transformers — `modeling_rope_utils.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/modeling_rope_utils.py) Thực hiện cấp sản xuất của mỗi chương trình quy mô RoPE (đặc định, tuyến tính, động, YaRN, LongRoPE, Llama-3).
+- [Vaswani 等（2017）：注意力就是你所需要的一切（Attention Is All You Need）§3.5](https://arxiv.org/abs/1706.03762):原始正弦编码──
+- [Su 等（2021）：RoFormer：利用旋转位置嵌入增强 Transformer（RoFormer: Enhanced Transformer with Rotary Position Embedding）](https://arxiv.org/abs/2104.09864): RoPE 论文。
+- [Press、Smith、Lewis（2021）：短训练、长测试：线性偏置注意力支持输入长度外推（Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation）](https://arxiv.org/abs/2108.12409)Đúng rồi.
+- [Peng 等（2023）：YaRN：高效扩展大语言模型上下文窗口（YaRN: Efficient Context Window Extension of Large Language Models）](https://arxiv.org/abs/2309.00071):前沿 RoPE 缩放方法──
+- [Chen 等（2023）：通过位置插值扩展大语言模型上下文窗口（Extending Context Window of Large Language Models via Positional Interpolation）](https://arxiv.org/abs/2306.15595):Meta của Llama 2 长上下文论文。
+- [Ding 等（2024）：LongRoPE：将大语言模型上下文窗口扩展至超过 200 万词元（LongRoPE: Extending LLM Context Window Beyond 2 Million Tokens）](https://arxiv.org/abs/2402.13753)Phi-3-Long sử dụng Microsoft 方法, cũng trong phần ứng dụng thực tế.
+- [HuggingFace Transformers：`modeling_rope_utils.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/modeling_rope_utils.py)Các loại RoPE 缩缩方案:

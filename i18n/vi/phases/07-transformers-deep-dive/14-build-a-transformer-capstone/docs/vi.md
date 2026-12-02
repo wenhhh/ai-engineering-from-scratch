@@ -1,95 +1,95 @@
-# Xây dựng một Transformer từ đầu  Capstone
+# Từ零构建 Transformer:综合实践(Xây dựng một Transformer từ đầu  The Capstone)
 
-> 13 bài học, 1 mô hình, không có lối tắt.
+> 十三课,一个模型,不走捷径──
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 7 · 01 through 13. Don't skip.
-**Time:** ~120 minutes
+**Prerequisites:** 阶段 7 · 01 至 13，不要跳过。
+**Time:** ~120 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn đã đọc mọi bài báo, bạn đã thực hiện sự chú ý, chia chia nhiều đầu, mã hóa vị trí, mã hóa và mã hóa khối, BERT và GPT mất mát, MoE, KV cache. Bây giờ làm cho chúng làm việc cùng nhau trên một nhiệm vụ thực sự.
+Bạn đã đọc tất cả các bài báo, thực hiện chú ý, nhiều phân chia, lập vị trí, lập trình và giải mã các mô-đun,BERT và GPT  mất mát, MOE, KV 缓存. Bây giờ hãy để chúng cùng nhau làm việc trên nhiệm vụ thực sự.
 
-Chất cốt: đào tạo một bộ biến đổi nhỏ chỉ có trình giải mã từ đầu đến cuối trong một nhiệm vụ mô hình hóa ngôn ngữ cấp độ nhân vật. Nó đọc Shakespeare. Nó tạo ra Shakespeare mới. Nó đủ nhỏ để đào tạo trên máy tính xách tay trong vòng chưa đầy 10 phút. Nó đủ chính xác rằng việc trao đổi trong một tập dữ liệu lớn hơn và đào tạo lâu hơn sẽ giúp bạn có một LM thực sự.
+综合实践(Capstone): trên nhiệm vụ xây dựng ngôn ngữ chữ cái,端到端训练一个小型仅解码器 Transformer──它阅读莎士比亚,生成新的莎士比亚式文字──模型足够小,笔记本上不足10分即可训练;实现足够正确,换用更大数据集并延长训练就能得到真正的语言模型──
 
-Đây là "nanoGPT" của khóa học. Nó không phải là gốc  Karpathy's 2023 nanoGPT hướng dẫn là thực hiện tham chiếu mỗi học sinh viết ít nhất một lần. Chúng tôi nâng hình dạng và tái cấu trúc nó xung quanh những gì chúng tôi đã bao gồm.
+Đây là chương trình của bài học này nanoGPT── nó không phải là nguyên bản: Karpathy năm 2023 nanoGPT giáo dục là mỗi học sinh viết ít nhất một lần để thực hiện tham khảo──
 
-## Khái niệm
+## 概念(The Concept)
 
-![Transformer-from-scratch block diagram](../assets/capstone.svg)
+![从零构建 Transformer 的模块图](../assets/capstone.svg)
 
-Kiến trúc, ghi chú:
+带注释的架构如下:
 
 ```
-input tokens (B, N)
+输入词元 (B, N)
    │
    ▼
-token embedding + positional embedding  ◀── Lesson 04 (RoPE option)
+词元嵌入 + 位置嵌入                     ◀── 第 04 课（RoPE 可选）
    │
    ▼
-┌──── block × L ────────────────────┐
-│  RMSNorm                          │  ◀── Lesson 05
-│  MultiHeadAttention (causal)      │  ◀── Lesson 03 + 07 (causal mask)
-│  residual                         │
+┌──── 模块 × L ────────────────────┐
+│  RMSNorm                          │  ◀── 第 05 课
+│  MultiHeadAttention（因果）        │  ◀── 第 03 + 07 课（因果掩码）
+│  残差连接                         │
 │  RMSNorm                          │
-│  SwiGLU FFN                       │  ◀── Lesson 05
-│  residual                         │
+│  SwiGLU FFN                       │  ◀── 第 05 课
+│  残差连接                         │
 └────────────────────────────────── ┘
    │
    ▼
-final RMSNorm
+最终 RMSNorm
    │
    ▼
-lm_head (tied to token embedding)
+lm_head（与词元嵌入绑定）
    │
    ▼
-logits (B, N, V)
+逻辑值 (B, N, V)
    │
    ▼
-shift-by-one cross-entropy            ◀── Lesson 07
+错位一个词元的交叉熵                  ◀── 第 07 课
 ```
 
-### Những gì chúng ta vận chuyển
+### 交付内容(Chúng tôi vận chuyển)
 
-- `GPTConfig` một nơi để cấu hình tất cả các siêu tham số.
-- `MultiHeadAttention` nguyên nhân, đợt, với hướng theo kiểu Flash tùy chọn (PyTorch's `scaled_dot_product_attention`().
-- `SwiGLUFFN` FFN hiện đại.
-- `Block` trước chuẩn, lưu tâm bao bì dư thừa + FFN.
-- `GPT` nhúng, khối xếp chồng, đầu LM, tạo().
-- Chuyện tập với AdamW, cosine LR, cắt gradient.
-- Đồ ký cấp Char về văn bản Shakespeare.
+- `GPTConfig`: tập trung quy định toàn bộ siêu参数――
+- `MultiHeadAttention`:因果、批量处理,可选闪式路径,即 PyTorch 的 `scaled_dot_product_attention`
+- `SwiGLUFFN`:现代前网络。
+- `Block`: tiền đặt归归化、残差包裹的注意与FFN。
+- `GPT`:嵌入、堆叠模块、语言模型头、生成()
+- 带 AdamW、余弦学习率和梯度剪裁的训练循环──
+- Sử dụng các chữ trong văn bản Shakespeare.
 
-### Những gì chúng ta không vận chuyển
+### Không giao dịch nội dung
 
-- RoPE  được thực hiện theo khái niệm trong Bài học 04. Ở đây chúng tôi sử dụng các tích hợp vị trí được học để đơn giản hóa.
-- KV cache trong quá trình tạo  mỗi bước tạo tính lại sự chú ý trên tiền tố đầy đủ. chậm hơn nhưng đơn giản hơn. Các bài tập yêu cầu bạn thêm một cache KV.
-- Flash Attention  PyTorch 2.0+ tự động gửi nếu đầu vào phù hợp; chúng tôi sử dụng `F.scaled_dot_product_attention`- Tôi không biết.
-- MoE  một FFN mỗi khối. Bạn đã xem MoE trong Bài học 11.
+- RoPE:第 04 课已概念性实现──这里为简单起见使用可学习位置嵌入,练习要求转换 into RoPE──
+- 生成时的 KV 缓存: Mỗi bước tạo đều tập trung vào tính toán trọng lượng trước hoàn chỉnh, chậm hơn nhưng đơn giản hơn.
+- Flash Attention:PyTorch 2.0+ 在输入匹配时自动分派;我们使用 `F.scaled_dot_product_attention`
+- MoE: mỗi module một FFN。第 11 课已介绍 MoE。
 
-### Các số liệu mục tiêu
+### 目标指标(Métrics mục tiêu)
 
-Trên máy tính xách tay Mac M2, một máy tính xách tay 4 tầng, 4 đầu, d_model=128 GPT được đào tạo cho 2.000 bước trên `tinyshakespeare.txt`- Có thể là:
+Mac M2 笔记本上,4 层、4 头、d_model=128 của GPT trong `tinyshakespeare.txt`上训练 2000 步:
 
-- Khối mất tập luyện hội tụ từ ~ 4,2 (thuộc tình cờ) đến ~ 1,5 trong khoảng 6 phút.
-- Kết quả lấy mẫu trông hình Shakespeare: từ cổ điển, đoạn đường, tên thích hợp như "ROMEO:" xuất hiện.
-- Sự mất mát của Val (từ 10% cuối cùng của văn bản) theo dõi chặt chẽ sự mất mát của đào tạo; không quá phù hợp với quy mô/ ngân sách này.
+-  tập mất khoảng 6 phút từ ~4.2 收至 ~1.5 ⋅
+- 采样输出具有莎士比亚风格:出现古语、换行及 "ROMEO:" 这样专名──
+- 验证损失 (留出文本末尾 10%) Nên theo dõi các training loss, quy mô này không phù hợp với ngân sách.
 
 ```figure
 n5-block-stack
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-Bài học này sử dụng PyTorch.`torch`(Phát triển CPU là tốt).`code/main.py`- Lịch bản xử lý:
+本课使用 PyTorch,安装 `torch`即可, CPU 版也行──参见 `code/main.py`❖ 脚本负责:
 
-- Tải xuống `tinyshakespeare.txt`nếu thiếu (hoặc đọc bản sao địa phương).
-- Tầm biểu tượng cấp độ byte.
-- Đường lửa/vùng chia ở 90/10.
-- Chuyển tập vòng với bf16 tự độngcast trên phần cứng hỗ trợ.
-- Việc lấy mẫu sau khi huấn luyện hoàn thành.
+- 缺少 `tinyshakespeare.txt`时下载,或读取本地副本──
+- 字节级字符分词器──
+- 按 90/10 划分训练/验证集──
+- Trong hỗ trợ phần cứng sử dụng bf16 tự động loại chuyển đổi vòng tròn đào tạo.
+-  tập kết thúc sau khi lấy lấy.
 
-### Bước 1: dữ liệu
+### 第 1 步:数据(Stage 1: dữ liệu)
 
 ```python
 text = open("tinyshakespeare.txt").read()
@@ -100,15 +100,15 @@ encode = lambda s: [stoi[c] for c in s]
 decode = lambda xs: "".join(itos[x] for x in xs)
 ```
 
-65 ký tự độc đáo, từ vựng nhỏ, có kích thước từ vựng 4byte, không có BPE, không có kịch bản token.
+65 个不同字符,词表很小,vocacab_size 可用 4 字节表示──不用 BPE,也没有分词器复杂问题──
 
-### Bước 2: mô hình
+### 第 2 步:模型(Step 2: mô hình)
 
-Nhìn xem`code/main.py`. Bảng là sách giáo khoa từ Bài học 05  chuẩn trước, RMSNorm, SwiGLU, MHA nguyên nhân.
+参见 `code/main.py`△模块直接采用第05 课标准结构:前置归归一化、RMSNorm、SwiGLU、因果 MHA──4/4/128 配置参数约800K──
 
-### Bước 3: vòng đào tạo
+### 第 3 步: training loop (Phase 3: vòng tròn đào tạo)
 
-Nhận một loạt các cửa sổ biểu tượng dài 256 trước, chuyển đổi qua một, ngược, bước AdamW, ghi lại, lặp lại.
+随机取一批长度 256 的词元窗口,前向传播、错位一个词元的交叉、反向传播、AdamW 更新、记录日志,再重复──
 
 ```python
 for step in range(max_steps):
@@ -121,13 +121,13 @@ for step in range(max_steps):
     opt.zero_grad()
 ```
 
-### Bước 4: mẫu
+### 第 4 步:采样(Bước 4: mẫu)
 
-Khi được yêu cầu, liên tục chuyển tiếp, lấy mẫu từ các log top-p, thêm vào, và tiếp tục.
+给定提示词,反复前向传播, từ top-p 逻辑值分布采样,追加并继续──500 个词元后停止──
 
-### Bước 5: đọc đầu ra
+### 第 5 步:阅读输出(Bước 5: đọc đầu ra)
 
-Sau 2.000 bước:
+2000 bước sau:
 
 ```
 ROMEO:
@@ -136,43 +136,43 @@ The chief that well shame and hath been his friends,
 ...
 ```
 
-Không phải Shakespeare, nhưng hình Shakespeare, một chiến thắng rõ ràng với khoảng 800K tham số và 6 phút trên máy tính xách tay.
+Không phải là người của Shakespeare, nhưng có hình dạng của Shakespeare.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Ngọc đá này là một kiến trúc tham chiếu.
+Thực hành tổng thể này là cấu trúc tham khảo.
 
-1. **Swap the tokenizer.**Sử dụng BPE (ví dụ:`tiktoken.get_encoding("cl100k_base")`(Vocal size jumps from 65 to ~ 50,000.
-2. **Train on a bigger corpus.**Sử dụng `OpenWebText`hoặc `fineweb-edu`(HuggingFace). 10B token trên một A100 chỉ mất khoảng 24 giờ để có được một GPT 125M-param.
-3. **Add RoPE + KV cache + Flash Attention.**Các bài tập dưới đây sẽ hướng dẫn bạn thông qua từng bài tập.
+1. **替换分词器。**Sử dụng BPE, ví dụ `tiktoken.get_encoding("cl100k_base")`◊ Từ表 từ 65 跃升至约50,000, mô hình dung lượng cũng cần相应 mở rộng
+2. **用更大语料训练。**Sử dụng `OpenWebText`Hoặc ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng`fineweb-edu`△125M 参数 GPT 在单张 A100 上训练 10B 词元约需 24 小时──
+3. **添加 RoPE、KV 缓存与 Flash Attention。**下方练习逐项引导──
 
-Điều này kết thúc như một GPT 125M tham số mà tạo ra tiếng Anh lưu động. Không phải là mô hình biên giới. Nhưng cùng một đường mã  chỉ lớn hơn  là những gì Karpathy, EleutherAI, và Viện Allen sử dụng để đào tạo các điểm kiểm soát nghiên cứu vào năm 2026.
+Cuối cùng có thể tạo ra dòng chảy  tiếng Anh 125M 参数 GPT── nó không phải là mô hình tiền tuyến, nhưng là cùng một đường bộ mã, chỉ là quy mô lớn hơn, chính là cách thức Karpathy、EleutherAI 和 Allen Institute trong năm 2026 đào tạo nghiên cứu kiểm tra điểm──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Nhìn xem`outputs/skill-transformer-review.md`. Kỹ năng xem xét việc thực hiện biến đổi từ đầu để xác định tính chính xác trong tất cả 13 bài học trước đó.
+参见 `outputs/skill-transformer-review.md` Kỹ năng này dựa trên bài học 13  kiểm tra tính chính xác của Transformer từ zero thực hiện
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Đi chạy`code/main.py`Hãy xác minh rằng mất tích xác thực bước cuối cùng của mô hình được đào tạo của bạn là dưới 2.0. Thay đổi `max_steps`từ 2.000 đến 5.000  liệu sự mất val tiếp tục cải thiện?
-2. **Medium.**Thay thế các embedment vị trí học được bằng RoPE.`MultiHeadAttention`- Đường và xác minh mất val ít nhất là thấp.
-3. **Medium.**Thực hiện một bộ nhớ cache KV trong vòng lấy mẫu. Tạo 500 token với và không có bộ nhớ cache. Clock tường nên được cải thiện 520x trên máy tính xách tay.
-4. **Hard.**Thêm một đầu thứ hai vào mô hình dự đoán mã thông báo cộng thêm một tiếp theo (MTP  Multi-Token Prediction từ DeepSeek-V3).
-5. **Hard.**Thay thế FFN đơn lẻ trên mỗi khối bằng một MoE 4 chuyên gia. Router + top-2 định tuyến. Xem cách mất val thay đổi ở các tham số hoạt động phù hợp.
+1. **简单。**运行 `code/main.py`, Thiết kế kiểm tra bước cuối kiểm tra mất mát thấp hơn 2.0:`max_steps`Từ 2,000 đổi thành 5,000, chứng nhận mất tích có tiếp tục cải thiện không?
+2. **中等。**Sử dụng RoPE  thay thế có thể học vị trí嵌入.`MultiHeadAttention`Trong khi đó, các hoạt động của các nhà sản xuất có thể được thực hiện bằng cách sử dụng các phương pháp khác nhau.
+3. **中等。**Trong vòng lặp thực hiện KV 缓存── phân biệt có缓存 và không缓存 tạo ra 500 词元, chi tiêu thực tế của sổ sách nên được cải thiện 520 lần──
+4. **困难。**Để làm thế nào để tăng thêm một đầu thứ hai, dự đoán dưới đây:
+5. **困难。**Thay thế mỗi mô-đun FFN thành 4 chuyên gia MoE, sử dụng bộ chuyển động và top-2 路由── trong cùng một số hoạt động để quan sát biến đổi chứng mất.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| nanoGPT | "Karpathy's tutorial repo" | Minimal decoder-only transformer training code, ~300 LOC; the canonical reference. |
-| tinyshakespeare | "The standard toy corpus" | ~1.1 MB of text; every character-LM tutorial since 2015 uses it. |
-| Tied embeddings | "Share input/output matrix" | LM head weight = transpose of token embedding matrix; saves parameters, improves quality. |
-| bf16 autocast | "Training precision trick" | Run forward/back in bf16, keep optimizer state in fp32; standard since 2021. |
-| Gradient clipping | "Stops spikes" | Cap global grad norm at 1.0; prevents training blowups. |
-| Cosine LR schedule | "The 2020+ default" | LR ramps up linearly (warmup) then decays cosine-shaped to 10% of peak. |
-| MFU | "Model FLOP Utilization" | Achieved FLOPs / theoretical peak; 40% dense, 30% MoE is strong in 2026. |
-| Val loss | "Held-out loss" | Cross-entropy on data the model never saw; overfit detector. |
+| nanoGPT | “Karpathy 的教程仓库” | 约 300 行的极简仅解码器 Transformer 训练代码，是典型参考实现。 |
+| tinyshakespeare | “标准玩具语料” | 约 1.1 MB 文本，2015 年以来字符语言模型教程都使用它。 |
+| 绑定嵌入（Tied embeddings） | “共享输入/输出矩阵” | 语言模型头权重等于词元嵌入矩阵的转置，节省参数、改善质量。 |
+| bf16 自动类型转换（bf16 autocast） | “训练精度技巧” | 前向/反向用 bf16，优化器状态保留 fp32；2021 年以来的标准。 |
+| 梯度裁剪（Gradient clipping） | “阻止尖峰” | 将全局梯度范数上限设为 1.0，防止训练爆炸。 |
+| 余弦学习率调度（Cosine LR schedule） | “2020 年后的默认方案” | 学习率先线性预热，再按余弦衰减到峰值的 10%。 |
+| 模型 FLOPs 利用率（Model FLOP Utilization，MFU） | “模型计算利用率” | 实际 FLOPs / 理论峰值；2026 年稠密 40%、MoE 30% 已很出色。 |
+| 验证损失（Val loss） | “留出集损失” | 模型未见数据上的交叉熵，用来检测过拟合。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [The Annotated Transformer (Harvard NLP)](https://nlp.seas.harvard.edu/annotated-transformer/) thực hiện thông tin chú thích cổ điển.
+- [带注释的 Transformer（The Annotated Transformer，Harvard NLP）](https://nlp.seas.harvard.edu/annotated-transformer/): Kỷ điển带注释实现

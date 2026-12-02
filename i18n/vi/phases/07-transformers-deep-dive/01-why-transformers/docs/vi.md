@@ -1,51 +1,51 @@
-# Tại sao Transformers  Các vấn đề với RNN
+# Tại sao chọn Transformer:RNN 的问题( Tại sao Transformers  Các vấn đề với RNN)
 
-> RNN xử lý các token một lần. Transformers xử lý tất cả các token cùng một lúc. Đặt cược kiến trúc duy nhất đó đã thay đổi mọi đường cong quy mô trong học sâu sau năm 2017.
+> RNN 逐个处理词元(Token),Transformer 同时处理所有词元──This one architecture选择改变了 2017年后深度学习(Deep Learning,DL)的所有扩展曲线──
 
 **Type:** Learn
 **Languages:** Python
-**Prerequisites:** Phase 3 (Deep Learning Core), Phase 5 · 09 (Sequence-to-Sequence), Phase 5 · 10 (Attention Mechanism)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 3（深度学习核心），阶段 5 · 09（序列到序列），阶段 5 · 10（注意力机制）
+**Time:** ~45 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Trước năm 2017, mọi mô hình trình tự hiện đại trên hành tinh  ngôn ngữ, dịch, ngôn ngữ  là một mạng lưới thần kinh tái phát. LSTM và GRU đã giành được các tiêu chuẩn dịch thuật tương đương với ImageNet trong nửa thập kỷ.
+Trước năm 2017, các mô hình ngôn ngữ, dịch thuật và chuỗi tiếng nói tiên tiến nhất trên thế giới là mạng thần kinh chu kỳ (RNN) Long-Short-Term Memory (LSTM) và các đơn vị chu kỳ (Gated Recurrent Unit, GRU)连续五年称地位相当于ImageNet's翻译基准测试――它们是当时唯一可用的工具――
 
-Họ có ba điểm yếu chết người. tính toán theo trình tự có nghĩa là bạn không thể song song dọc theo trục thời gian: token`t+1`cần trạng thái ẩn từ token `t`Một chuỗi 1.024 token có nghĩa là 1.024 bước liên tục trên GPU có thể thực hiện 1.000.000 hoạt động điểm nổi mỗi chu kỳ. Thời gian đào tạo tường-thành tròn theo chiều dài chuỗi trên phần cứng được thiết kế cho sự song song.
+Chúng có ba điểm yếu gây chết người.`t+1`需要词元 `t`Các chuỗi từ có độ dài 1.024 có nghĩa là phải hoàn thành GPU có thể vận hành 1.000.000 lần mỗi chu kỳ trên 1.024 bước liên tục. Bộ cứng được thiết kế để cùng dòng, thực tế mất thời gian để tập luyện nhưng tăng trưởng theo chiều dài tuyến tính của chuỗi.
 
-Các gradient biến mất có nghĩa là thông tin 50 token trở lại đã bị nén thông qua 50 không tuyến tính. Các đơn vị lặp lại được gài (LSTM, GRU) làm mềm sự đập vỡ nhưng không bao giờ loại bỏ nó.
+梯度消失 (→ Từ biến mất) có nghĩa là 50 từ trước đó đã trải qua 50 lần thay đổi không tuyến tính.
 
-Các trạng thái ẩn chiều rộng cố định có nghĩa là bộ mã hóa đã ép toàn bộ chuỗi nguồn thành một vector trước khi bộ mã hóa thấy bất cứ điều gì. Không quan trọng liệu nguồn là 5 token hay 500; nút thắt chai là hình dạng tương tự.
+Tình trạng ẩn của độ rộng cố định có nghĩa là, trước khi máy giải mã nhìn thấy bất kỳ nội dung nào, máy lập trình phải nén toàn bộ chuỗi nguồn thành một khối lượng. Không có vấn đề chuỗi nguồn là 5 hoặc 500 từ, hình dạng của chai cũng giống nhau.
 
-Bài báo năm 2017 "Trông tâm là tất cả những gì bạn cần" đề xuất một điều cực đoan: bỏ lại sự tái phát hoàn toàn. Hãy để mỗi vị trí chăm sóc mọi vị trí khác song song. Tập trong một số nhân tử lớn thay vì 1.024 thứ tự.
+Bài luận năm 2017  chú ý là tất cả những gì bạn cần (Cơ quan là tất cả những gì bạn cần) đề xuất một chương trình thúc đẩy: hoàn toàn loại bỏ vòng lặp 🏼 để mỗi vị trí và đi tập trung vào tất cả các vị trí khác 🏻 sử dụng một tập trận lớn乘法, thay vì 1,024 lần chuỗi vận hành 🏻
 
-Kết quả thống trị mọi phương thức vào năm 2026. Ngôn ngữ (GPT-5, Claude 4, Llama 4), thị giác (ViT, DINOv2, SAM 3), âm thanh (Whisper), sinh học (AlphaFold 3), robot (RT-2).
+Đến năm 2026, chương trình này đã chủ đạo các loại mô hình: ngôn ngữ: GPT-5、Claude 4、Llama 4)、视觉(ViT、DINOv2、SAM 3)、音频(Whisper)、生物学(AlphaFold 3)、机器人(RT-2)。
 
-## Khái niệm
+## 概念(The Concept)
 
-![RNN sequential compute vs Transformer parallel attention](../assets/rnn-vs-transformer.svg)
+![RNN 串行计算与 Transformer 并行注意力对比](../assets/rnn-vs-transformer.svg)
 
-**Recurrence as a bottleneck.**Một RNN tính toán `h_t = f(h_{t-1}, x_t)`Mỗi bước phụ thuộc vào bước trước.`h_5`trước đây`h_4`Trên các GPU hiện đại với hơn 10.000 lõi song song, điều này lãng phí 99% silicon trên một chuỗi dài.
+**循环构成瓶颈。**RNN 计算$h_t = f(h_{t-1}, x_t)$Mỗi bước phụ thuộc vào bước trước, không thể ở trong$h_4$前计算 $h_5$                                                                                                                                                                                                                                                              
 
-**Attention as a broadcast.**- Lưu ý về sự chú ý của chính mình`output_i = sum_j(a_ij * v_j)`cho mỗi cặp `(i, j)`cả nxn sự chú ý của các bộ viền chứa trong một loạt các matmul. không bước phụ thuộc vào một bước khác. GPUs thích nó.
+**注意力相当于广播。**自注意力(Sự chú ý) đồng thời为每一对 $(i, j)$计算 `output_i = sum_j(a_ij * v_j)`◊ toàn bộ N×N cúi lực矩阵 thông qua một khối lượng cúi lực được lấp đầy.
 
-**The speedup is not a constant.**Đó là sự khác biệt giữa `O(N)`độ sâu hàng loạt và`O(1)`Trong thực tế, các bộ biến chuyển tập luyện nhanh hơn 510x mỗi thời đại trên phần cứng phù hợp ở N=512, và khoảng cách mở rộng theo chiều dài chuỗi cho đến khi bạn chạm vào `O(N²)`tường bộ nhớ của sự chú ý (mà Flash Attention sau đó sửa chữa  xem Bài học 12).
+**加速并非固定倍数。**区别在于$O(N)$Với$O(1)$Trong thực tế, cùng một phần cứng N=512 时,Transformer Mỗi vòng tập luyện nhanh 510 lần; khoảng cách theo chiều dài của chuỗi tăng lên, cho đến khi chạm vào lực tập trung $O(N^2)$Nội dung tường (Bài sau Flash Attention) giải quyết vấn đề này, xem phần 12 (đọc)
 
-**What transformers cost.**Tăng cường bộ nhớ chú ý như `O(N²)`Đối với bối cảnh 2K, tốt. Đối với bối cảnh 128K, bạn cần cửa sổ trượt, ngoại phân RoPE, flash chú ý, hoặc biến thể chú ý tuyến tính.`O(N)`trong cả thời gian và trí nhớ; những người biến đổi đổi thời gian với trí nhớ và sau đó giành lại thời gian thông qua sự song song.
+**Transformer 的代价。**注意力内存按 $O(N^2)$扩展──2K 上下文没有问题;128K 上下文则需要滑窗旋转位置嵌入(Rotary Position Embedding,RoPE) 外推、Flash Attention 分块或线性注意力变体──循环结构的时间和内存均为$O(N)$;Transformer 权衡时间与内存,再通过并行收回时间成本──
 
-**The inductive bias shift.**RNN giả định địa phương và tính gần đây. Các biến thể không giả định gì  mỗi cặp là ứng cử viên để chú ý. Đó là lý do tại sao các biến thể cần nhiều dữ liệu hơn để đào tạo tốt nhưng mở rộng hơn khi họ có nó. Chinchilla (2022) đã chính thức hóa điều này: nếu có đủ token, một biến thể luôn đánh bại một RNN với số lượng tham số bằng nhau.
+**归纳偏置的变化。**RNN giả định định vị trí và gần đây thông tin quan trọng hơn. Transformer không làm giả định này, mỗi đối tượng vị trí đều có thể tham gia vào sự chú ý. Vì vậy Transformer  cần nhiều dữ liệu hơn để đào tạo tốt, nhưng dữ liệu đầy đủ sau đó có thể mở rộng hơn.
 
 ```figure
 rnn-vs-parallel
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-Không có mạng thần kinh ở đây  chúng tôi mô phỏng nút thắt chai lõi theo số để bạn cảm thấy khoảng trống trên máy tính xách tay của bạn.
+Đây không phải là một mạng lưới thần kinh, mà là một khối lượng có giá trị giống như một khối lượng lõi, để bạn cảm nhận được sự khác biệt trên máy tính xách tay.
 
-### Bước 1: đo độ sâu hàng loạt
+### 第 1 步:测量串行深度(Bước 1: đo độ sâu hàng loạt)
 
-Nhìn xem`code/main.py`Chúng ta xây dựng hai hàm. Một mã hóa một chuỗi như một chuỗi các sự gia tăng (serial, như một RNN). Một mã hóa nó như một giảm song song (broadcast, như sự chú ý).
+参见 `code/main.py`Chúng ta xây dựng hai hàm: một sẽ được mã hóa cho chuỗi gia tăng, giống như RNN; một khác sẽ được mã hóa cho dòng kết nối, giống như chú ý, phổ biến.
 
 ```python
 def rnn_style(xs):
@@ -58,54 +58,54 @@ def attention_style(xs):
     return sum(xs) / len(xs)  # every x is independent
 ```
 
-Chúng ta có thời gian cả hai trên chuỗi lên đến 100.000 yếu tố. phiên bản RNN là O(N) và một ống dẫn CPU duy nhất. Ngay cả trong Python tinh khiết, sự giảm kiểu chú ý vượt qua nó ở độ dài ≥ 1.000 vì Python `sum()`được thực hiện bằng C và lặp lại mà không có chi phí thông dịch viên trên mỗi bước.
+Chúng tôi đo lường chuỗi của tối đa 100.000 nguyên tố cả hai mất thời gian.$O(N)$, sử dụng đơn条 CPU 流水线── ngay cả trong Python hoàn toàn, độ dài ≥ 1,000 时注意式归约也更快, vì Python `sum()`Sử dụng C 实现, 代时没有每步的解释器开销.
 
-### Bước 2: tính toán các hoạt động lý thuyết
+### 第 2 步:计算理论操作数(Bước 2: đếm các hoạt động lý thuyết)
 
-Cả hai thuật toán đều thêm N. Sự khác biệt là * độ sâu phụ thuộc *: bao nhiêu hoạt động phải xảy ra theo trình tự trước khi tiếp theo có thể bắt đầu. RNN độ sâu = N. Độ sâu chú ý = log(N) với một giảm cây, hoặc 1 với một quét song song. Độ sâu, không phải số op, quyết định thời gian GPU.
+2 thuật toán đều thực hiện N 次加法。区别是*依赖深度*: Next step bắt đầu前必须串行执行多少次操作。RNN深度 = N。 chú ý sử dụng treeform归约时深度 = log(N), sử dụng并行扫描时为1。 quyết định GPU 时间是深度,而不是操作数。
 
-### Bước 3: quy mô thực nghiệm trên các chuỗi dài
+### 第 3 步:实测长序列扩展情况(Step 3: quy mô thực nghiệm trên chuỗi dài)
 
-Chúng tôi in một bảng thời gian làm cho khoảng cách O(N) hiển thị. Trên máy tính xách tay Mac 2026, các chuỗi dưới 1.000 yếu tố quá nhanh để đo. Các chuỗi 100.000 cho thấy quét tuyến tính sạch. Đánh giá đó đến một biến đổi 16,384 token với tương đương LSTM 12 lớp và bạn thấy tại sao tập tường đồng hồ là một chất chặn trong năm 2016.
+Chúng tôi in lịch trình, trực quan trình bày $O(N)$差距── trên sổ tay Mac năm 2026, chưa đầy 1.000 yếu tố trong chuỗi nhanh đến khó đo lường; 100.000 yếu tố trong bộ trình bày một quét tuyến tính rõ ràng── sẽ mở rộng đến 16.384 từ của Transformer, và so với 12 lớp LSTM tương đương, để hiểu được tại sao thời gian thực tập mất vào năm 2016 trở thành trở ngại──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Khi nào để chọn một RNN vào năm 2026:
+2026 年仍适合选择 RNN 的情形:
 
-| Situation | Pick |
+| 情形 | 选择 |
 |-----------|------|
-| Streaming inference, one token at a time, constant memory | RNN or state-space model (Mamba, RWKV) |
-| Very long sequences (>1M tokens) where attention memory explodes | Linear attention, Mamba 2, Hyena |
-| Edge device with no matmul accelerator | Depthwise-separable RNN still wins on FLOPs/watt |
-| Anything else (training, batched inference, context up to 128K) | Transformer |
+| 流式推理，每次一个词元，恒定内存 | RNN 或状态空间模型（State-Space Model，SSM），如 Mamba、RWKV |
+| 极长序列（>1M 个词元），注意力内存爆炸 | 线性注意力、Mamba 2、Hyena |
+| 没有矩阵乘法加速器的边缘设备 | 深度可分离 RNN 的每瓦浮点运算性能仍占优 |
+| 其他情形（训练、批量推理、最大 128K 上下文） | Transformer |
 
-Các mô hình không gian nhà nước (SSM) như Mamba về cơ bản là RNN với các tham số cấu trúc cho họ tốt nhất của cả hai: `O(N)`Tự do học tập của các nhà khoa học đã được thực hiện trong các năm nay, và các nhà khoa học đã được nghiên cứu về các phương pháp học học.
+Mamba 等 trạng thái mô hình không gian (SSM) bản chất là RNN cấu trúc hóa, có hai ưu điểm:$O(N)$扫描内存, cũng như thông qua các lựa chọn 扫描 thực hiện các cùng hành trình đào tạo. Chúng đạt đến chất lượng của Transformer 90%, đồng thời có một sự mở rộng tốt hơn.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Nhìn xem`outputs/skill-architecture-picker.md`. Kỹ năng chọn một kiến trúc cho một vấn đề chuỗi mới do độ dài, thông suất và hạn chế ngân sách đào tạo.
+参见 `outputs/skill-architecture-picker.md` Kỹ năng này dựa trên độ dài, dung lượng và ngân sách tập luyện, cho các cấu trúc lựa chọn vấn đề mới.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Nhận đi`rnn_style`từ `code/main.py`và thay thế trạng thái ẩn scalar bằng một chiều dài-64 vector của trạng thái ẩn.
-2. **Medium.**Thực hiện một tổng tiền tố song song (Hillis-Steele scan) trong Python tinh khiết. Kiểm tra nó tạo ra cùng một đầu ra số như một quét hàng loạt trên chiều dài 1024.
-3. **Hard.**Đưa giảm kiểu chú ý vào PyTorch trên GPU. Thời gian cả hai khi bạn lau dọc chuỗi từ 64 đến 65.536.
+1. **简单。**取 `code/main.py`Trung `rnn_style`, thay thế kích thước ẩn trạng thái với chiều dài 64 của ẩn trạng thái chiều dài, tái đo, chuỗi phát hành với ẩn trạng thái chiều kích tăng lên bao nhiêu?
+2. **中等。**Sử dụng Python 实现并行前和(Hillis-Steele 扫描) ⋅验证长度为1024 时它与串行扫描得到相同数值结果,并计算深度──
+3. **困难。**将注意力式归约移植到 GPU 上的 PyTorch──把序列长度从64扫描到65,536,测量两者耗时,绘图并解释曲线形状──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Recurrence | "RNNs are sequential" | Computation where step `t` depends on step `t-1`, forcing serial execution along the time axis. |
-| Serial depth | "How deep the graph is" | Longest chain of dependent ops; bounds wall-clock even on infinite hardware. |
-| Attention | "Let tokens look at each other" | Weighted sum `sum_j a_ij v_j` where `a_ij` comes from a similarity score between positions i and j. |
-| Context window | "How much the model sees" | Number of positions an attention layer can take as input; quadratic memory cost scales here. |
-| Inductive bias | "Assumptions baked into the architecture" | Prior about what the data looks like; CNNs assume translation invariance, RNNs assume recency. |
-| State-space model | "RNN with algebra behind it" | Recurrence parameterized for parallel training via structured state-space matrices. |
-| Quadratic bottleneck | "Why context costs so much" | Attention memory = `O(N²)` in sequence length; Flash Attention hides the constants, not the scaling. |
+| 循环（Recurrence） | “RNN 是串行的” | 步骤 `t` 依赖步骤 `t-1` 的计算，迫使时间轴上的执行串行化。 |
+| 串行深度（Serial depth） | “计算图有多深” | 相互依赖操作的最长链；即使硬件无限，它也约束实际耗时。 |
+| 注意力（Attention） | “让词元相互观察” | 加权和 $\sum_j a_{ij} v_j$，其中 $a_{ij}$ 来自位置 $i$ 与 $j$ 的相似度分数。 |
+| 上下文窗口（Context window） | “模型能看到多少” | 注意力层可接收的输入位置数；二次内存成本随此值扩展。 |
+| 归纳偏置（Inductive bias） | “架构内置的假设” | 对数据形态的先验；卷积神经网络（Convolutional Neural Network，CNN）假设平移不变性，RNN 假设近期信息更重要。 |
+| 状态空间模型（State-space model） | “有代数支撑的 RNN” | 通过结构化状态空间矩阵参数化循环，以支持并行训练。 |
+| 二次瓶颈（Quadratic bottleneck） | “上下文为何昂贵” | 注意力内存相对于序列长度为 $O(N^2)$；Flash Attention 隐藏的是常数，而非扩展规律。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Vaswani et al. (2017). Attention Is All You Need](https://arxiv.org/abs/1706.03762) bài báo đã giết chết sự tái phát trong NLP chính thống.
-- [Bahdanau, Cho, Bengio (2014). Neural MT by Jointly Learning to Align and Translate](https://arxiv.org/abs/1409.0473) nơi sự chú ý được sinh ra, được gắn vào một RNN.
-- [Hochreiter, Schmidhuber (1997). Long Short-Term Memory](https://www.bioinf.jku.at/publications/older/2604.pdf) giấy LSTM gốc, để ghi lại.
-- [Gu, Dao (2023). Mamba: Linear-Time Sequence Modeling with Selective State Spaces](https://arxiv.org/abs/2312.00752) câu trả lời tái phát hiện đại cho các bộ biến đổi.
+- [Vaswani 等（2017）：注意力就是你所需要的一切（Attention Is All You Need）](https://arxiv.org/abs/1706.03762):让循环退出主流自然语言处理 (Natural Language Processing,NLP) của bài luận.
+- [Bahdanau、Cho、Bengio（2014）：联合学习对齐与翻译的神经机器翻译（Neural MT by Jointly Learning to Align and Translate）](https://arxiv.org/abs/1409.0473)Đánh giá: chú ý lên, lúc đó thêm vào RNN trên.
+- [Hochreiter、Schmidhuber（1997）：长短期记忆（Long Short-Term Memory）](https://www.bioinf.jku.at/publications/older/2604.pdf):原始 LSTM 论文,留作参考。
+- [Gu、Dao（2023）：Mamba：选择性状态空间的线性时间序列建模（Mamba: Linear-Time Sequence Modeling with Selective State Spaces）](https://arxiv.org/abs/2312.00752): vòng mô hình đối với Transformer's现代回应──
