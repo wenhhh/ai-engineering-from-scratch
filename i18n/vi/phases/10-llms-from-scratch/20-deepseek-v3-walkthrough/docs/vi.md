@@ -1,36 +1,36 @@
-# Thiết kế DeepSeek-V3
+# DeepSeek-V3 架构详解(DeepSeek-V3 Architecture Walkthrough)
 
-> Giai đoạn 10 · Bài học 14 đặt tên cho sáu nút kiến trúc mỗi khi mô hình mở quay. DeepSeek-V3 (Từ tháng 12 năm 2024, tổng số tham số 671B, hoạt động 37B) biến tất cả sáu và thêm bốn: Multi-Head Latent Attention, cân bằng tải trọng hỗ trợ không mất, Dự đoán Multi-Token và đào tạo DualPipe. Bài học này đọc kiến trúc của DeepSeek-V3 từ trên xuống dưới và lấy mọi số parameter từ cấu hình được xuất bản. Đến cuối, bạn có thể giải thích tại sao tỷ lệ 671B/37B là cược đúng và tại sao MLA + MoE cùng nhau đánh bại một mình ở biên giới.
+> 阶段 10 第 14 课介绍每个开放模型都会调整的六项架构设计――DeepSeek-V3(12月, 2024 年,总参数 671B、激活参数 37B)调整了全部六项,又增加了四项:多头潜在注意力(多头潜力注意力,MLA)、无助损负载平衡(辅助-loss-free load balancing)、多词元预测(Multi-Token Prediction,MTP) 以及 DualPipe 训练――本课上阅读下阅读DeepSeek-V3 架构,从公开推广导向各种参数量――学完毕后,你能解释为何选择671B/37B 比如,以及在沿线前沿 MLA组合的专家Motion,MLA组合的专家Motion,MLA组合的独家使用,MLA组合的独家优点,MLA组合的独家使用.
 
 **Type:** Learn
-**Languages:** Python (stdlib, parameter calculator)
-**Prerequisites:** Phase 10 · 14 (open-model walkthroughs), Phase 10 · 17 (NSA), Phase 10 · 18 (MTP), Phase 10 · 19 (DualPipe)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib, parameter calculator), Rust
+**Prerequisites:** 阶段 10 · 14（开放模型详解）、阶段 10 · 17（NSA）、阶段 10 · 18（MTP）、阶段 10 · 19（DualPipe）
+**Time:** 约 75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Đọc cấu hình DeepSeek-V3 từ trên xuống dưới và giải thích từng trường theo các nút GPT-2 sáu cộng với bốn bổ sung cụ thể cho DeepSeek.
-- Thuộc dẫn tổng số parameter (671B), số parameter hoạt động (37B) và các thành phần đóng góp cho mỗi.
-- Xét dấu chân cache KV của MLA ở ngữ cảnh 128k và so sánh với mức giá của mô hình dày đặc các param cùng hoạt động với GQA.
-- Cần nêu tên bốn sáng tạo cụ thể của DeepSeek (MLA, MTP, định tuyến không mất mát phụ trợ, DualPipe) và tên phần nào của cấu trúc/các bộ đào tạo được nhắm mục tiêu.
+- Từ trên và dưới đọc DeepSeek-V3 配置, sử dụng 6 cấu trúc điều chỉnh của GPT-2 và 4 thiết kế mới đặc biệt của DeepSeek giải thích từng phần.
+- 推导总参数(671B) 、激活参数(37B)及各组成部分的贡献──
+- 计算 MLA 在 128k 上下文 下的键值缓存(Key-Value Cache,KV Cache) chiếm, với cùng kích hoạt số lượng kích thước、采用分组查询注意力(Grouped-Query Attention,GQA) của 密模型比较──
+- 陈述四项 DeepSeek đặc biệt có sáng tạo (MLA, MTP, không có trợ giúp mất mát đường dẫn, DualPipe), chỉ ra phần nào của cấu trúc hoặc đào tạo riêng cho họ.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-DeepSeek-V3 là mô hình mở biên giới đầu tiên mà kiến trúc của nó khác biệt đáng kể với gia đình Llama. Llama 3 405B là "GPT-2 với sáu nút xoay". DeepSeek-V3 là GPT-2 với tất cả sáu nút cộng thêm bốn nút nữa. Đọc cấu hình Llama 3 là một sự nóng lên để đọc cấu hình DeepSeek, nhưng cấu trúc sâu  hình dạng của khối chú ý, logic định tuyến, mục tiêu thời gian đào tạo  là đủ khác nhau để bạn cần một bước đi riêng biệt.
+DeepSeek-V3 là cấu trúc đầu tiên có sự khác biệt thực chất với Llama Family. Llama 3 405B là một trong 6 cấu trúc được điều chỉnh trong GPT-2, DeepSeek-V3 cũng điều chỉnh được 6 cấu trúc này, thêm 4 cấu trúc.
 
-Sự thưởng thức của việc học nó: Phiên bản mở của DeepSeek-V3 đã thay đổi ý nghĩa của "capacity biên giới" trong các mô hình mở. Kiến trúc là bản phác thảo mà nhiều khóa đào tạo 2026 đang sao chép.
+Học được những lợi ích của nó là: DeepSeek-V3  mở quyền trọng lượng sau, thay đổi ý nghĩa của mở mô hình  tiền tuyến khả năng.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Lòng lõi không thay đổi, một lần nữa
+### 再看不变的核心(Tầm lõi không thay đổi, một lần nữa)
 
-DeepSeek-V3 vẫn tự lập. Nó vẫn xếp chồng các khối decoder. Mỗi khối vẫn có sự chú ý cộng với MLP cộng với hai RMSNorms. Nó vẫn sử dụng SwiGLU trong MLP. Nó vẫn sử dụng RoPE. Pre-norm. Cài đặt gắn trọng lượng. cùng một đường cơ sở như mọi Llama hoặc Mistral.
+DeepSeek-V3 vẫn tự quay trở lại (đặc biệt là tự động) mô hình, vẫn còn được xếp chồng lên các khối mã hóa (đặc biệt là các khối máy tính giải mã) ⋅ mỗi khối vẫn chứa tính chú ý, nhiều tầng cảm nhận (đặc biệt là Multilayer Perceptron,MLP) và hai lần trung bình được xếp vào một trong hai) ⋅ Root Mean Square Normalization,RMSNorm,MLP vẫn sử dụng SwiGLU, vẫn sử dụng quay vị trí ⋅ Rotary Position Embedding,RoPE) ⋅ 前置归归一化 (đặc biệt là Pre-Norm) ⋅权重绑定嵌入 (đặc biệt là các bản cắm có trọng lượng) ⋅ These are the basis with Llama、Mistral 相同之──
 
-### Sự xoay quanh: MLA thay vì GQA
+### 变化:以 MLA 替代 GQA(The twist: MLA thay vì GQA)
 
-Từ giai đoạn 10 · 14 bạn biết GQA thu hẹp bộ nhớ cache KV bằng cách chia sẻ K và V trên các nhóm đầu Q. Sự chú ý tiềm ẩn đa đầu (MLA) đi xa hơn: K và V được nén thành một đại diện tiềm ẩn cấp thấp được chia sẻ (the `kv_lora_rank`KV cache chỉ lưu trữ ẩn  thường là 512 floats per token per layer, không phải 8 x 128 = 1024 floats.
+阶段 10 · 14 已说明,GQA 让多组 Q 头共享 K 和 V,从而缩小 KV 缓存――MLA 更进一步:将 K 和 V 压缩为共享低排潜在表示(Low-Rank Latent Representation),维度由`kv_lora_rank`指定,再按头即时解压;; KV 缓存 chỉ lưu trữ tiềm năng biểu hiện, mỗi tầng mỗi từ đơn thường là 512 浮点 số, chứ không phải là 8 x 128 = 1024 个。
 
-Trong bối cảnh 128k, DeepSeek-V3 với MLA (một shared latent `c^{KV}`mỗi token mỗi lớp; K và V đều được dẫn từ tiềm ẩn này thông qua các dự đoán lên mà có thể được hấp thụ vào matmul tiếp theo):
+Trong 128k 上下文下,DeepSeek-V3 sử dụng MLA: mỗi tầng mỗi từ元 một chia sẻ tiềm năng biểu hiện `c^{KV}`,K và V đều qua các dự án từ trung tâm xuất phát; những dự án trên có thể hấp thụ đến các mô hình mô hình sau:
 
 ```
 kv_cache = num_layers * kv_lora_rank * max_seq_len * bytes_per_element
@@ -38,158 +38,158 @@ kv_cache = num_layers * kv_lora_rank * max_seq_len * bytes_per_element
          = 7.6 GB
 ```
 
-Một đường cơ sở GQA giả định (Llama 3 hình 70B, 8 đầu KV, đầu mờ 128) sẽ trả:
+假设采用 GQA 基线(Llama 3 70B 的形状,8 个 KV 头、头维度 128),其成本为:
 
 ```
 kv_cache = 2 * 61 * 8 * 128 * 131072 * 2
          = 30.5 GB
 ```
 
-MLA nhỏ hơn 4 lần so với bộ nhớ cache GQA kiểu Llama-3-70B ở ngữ cảnh 128k.
+Trong 128k 上下文下, MLA 缓存大小是 Llama-3-70B 式 GQA 的四分之一.
 
-Sự thỏa hiệp: MLA thêm một bước giảm nén mỗi tính toán chú ý (trên đầu).
+代价是 MLA 每次注意力计算、每头都多步解压──额外计算相对节省的带宽较小,对长上下文推理而言净收益为正──
 
-### Đường dẫn: cân bằng tải phụ trợ không mất mát
+### 路由:无辅助损失负载均衡 (The routing: hỗ trợ-loss-free load balancing)
 
-Các bộ định tuyến MoE quyết định các chuyên gia top-k xử lý mỗi token. Một router ngây thơ tập trung quá nhiều công việc vào một vài chuyên gia, để lại những chuyên gia khác vô hiệu.
+MoE 路由器 (Mỹ) quyết định mỗi từ từ bởi điểm cao nhất k 个专家处理──朴素路由器将过多工作集中在少数专家,让其他专家空──标准修复是增加惩罚负载不均衡的辅助损失项──辅助损失项──
 
-DeepSeek-V3 giới thiệu một chương trình hỗ trợ không mất mát. Các thuật ngữ thiên vị cho mỗi chuyên gia được thêm vào các logit router, được điều chỉnh trong quá trình đào tạo bằng một quy tắc đơn giản: nếu chuyên gia `e`quá tải, giảm `bias_e`Nếu bị tải quá mức, tăng nó. Không mất thêm thời gian.
+DeepSeek-V3 引入无辅助损失方案:在路由器的未归化分数 (nói) ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]] ]]`e`过载则降低 `bias_e`, tải trọng thiếu hụt là tăng, không cần thêm lỗ, tập trung mục tiêu giữ đơn giản, chuyên gia tải trọng giữ cân bằng.
 
-Ảnh hưởng đến lỗ hổng chính: không có thể đo lường. Ảnh hưởng đến kiến trúc MoE: sạch hơn, không có siêu tham số lỗ phụ giúp để điều chỉnh.
+Ảnh hưởng của tác động đến thiệt hại chính: chưa được kiểm tra.
 
-### MTP: đào tạo dày đặc hơn + draft miễn phí
+### MTP:更密集的训练与免费草稿(MTP: đào tạo dày đặc hơn + bản thảo miễn phí)
 
-Từ giai đoạn 10 · 18 bạn biết DeepSeek-V3 thêm mô-đun D=1 MTP dự đoán mã thông báo hai vị trí phía trước.
+阶段 10 · 18 已说明,DeepSeek-V3 增加 D=1 MTP 模块,预测后方两个位置的词元──推理时,训练好的模块改作推测解码(Speculative Decoding) 草稿网络, chấp nhận率超过80%;训练时,每个隐藏状态获得D+1 = 2 监督目标,信号更密集──
 
-Các tham số: 14B trên đầu của 671B chính.
+参数:671B n mô hình chủ yếu tăng 14B, 开销为2.1%
 
-### Việc đào tạo: DualPipe
+### 训练:DualPipe(The training: DualPipe)
 
-Từ giai đoạn 10 · 19 bạn biết DualPipe là một đường ống dẫn hai chiều chồng chéo về phía trước và phía sau với các đoạn truyền thông toàn bộ qua nút.
+阶段 10 · 19 已说明, DualPipe là hai dòng chảy, sẽ chuyển hướng trước và ngược về các khối lượng công việc với các kết nối toàn cầu.
 
-### Các cấu hình, trường theo trường
+### 逐字段阅读配置(The config, trường theo trường)
 
-Đây là cấu hình DeepSeek-V3 (đơn giản):
+Dưới đây là cấu hình DeepSeek-V3 đơn giản hóa:
 
 ```
 hidden_size: 7168
-intermediate_size: 18432   (dense MLP hidden size, used on first few layers)
-moe_intermediate_size: 2048 (expert MLP hidden size)
+intermediate_size: 18432   （稠密 MLP 隐藏维度，用于前几层）
+moe_intermediate_size: 2048 （专家 MLP 隐藏维度）
 num_hidden_layers: 61
-first_k_dense_layers: 3    (first 3 layers use dense MLP)
+first_k_dense_layers: 3    （前 3 层使用稠密 MLP）
 num_attention_heads: 128
-num_key_value_heads: 128   (formally equal to num_heads under MLA, but
-                           the real compression is in kv_lora_rank)
-kv_lora_rank: 512          (MLA latent dimension)
-num_experts: 256            (MoE expert count per block)
-num_experts_per_tok: 8      (top-8 routing)
-shared_experts: 1           (always-on shared expert per block)
+num_key_value_heads: 128   （MLA 下形式上等于 num_heads，但
+                           真正的压缩由 kv_lora_rank 决定）
+kv_lora_rank: 512          （MLA 潜在维度）
+num_experts: 256            （每块 MoE 专家数）
+num_experts_per_tok: 8      （前 8 路由）
+shared_experts: 1           （每块始终启用的共享专家）
 max_position_embeddings: 163840
 rope_theta: 10000.0
 vocab_size: 129280
-mtp_module: 1               (1 MTP module at depth 1)
+mtp_module: 1               （深度 1 的一个 MTP 模块）
 ```
 
-Hãy phân tích nó:
+逐项解析:
 
-- `hidden_size=7168`: kích thước nhúng.
-- `num_hidden_layers=61`: độ sâu khối tổng thể.
-- `first_k_dense_layers=3`Các khối đầu tiên 3 sử dụng một MLP dày đặc kích thước 18432.
-- `num_attention_heads=128`: 128 đầu truy vấn.
-- `kv_lora_rank=512`: K và V được nén đến chiều kích ẩn này và bị nén mỗi đầu.
-- `num_experts=256, num_experts_per_tok=8`Mỗi khối của Bộ Ngoại giao có 256 chuyên gia, các tuyến đường đứng đầu 8.
-- `shared_experts=1`: trên đỉnh 256 chuyên gia đã được hướng dẫn, 1 chuyên gia luôn đóng góp cho mỗi token. Hãy nghĩ về nó như một "màn bằng dày đặc" đảm bảo mỗi token nhận được một cái gì đó đáng tin cậy.
-- `moe_intermediate_size=2048`: kích thước ẩn của MLP của mỗi chuyên gia.
+- `hidden_size=7168`: 嵌入维度──
+- `num_hidden_layers=61`:总块深度──
+- `first_k_dense_layers=3`: 3 khối sử dụng ẩn số 18432, còn lại 58 khối sử dụng MoE。
+- `num_attention_heads=128`:128 个查询头 个查询头 个查询头
+- `kv_lora_rank=512`K và V  áp suất đến mức độ tiềm năng này, tái áp suất đầu giải áp suất
+- `num_experts=256, num_experts_per_tok=8`Mỗi khối có 256 chuyên gia, đường dẫn chọn trước 8 个.
+- `shared_experts=1`Ngoài các chuyên gia, còn có một chuyên gia xử lý từng từ luôn có sẵn.
+- `moe_intermediate_size=2048`Mỗi chuyên gia có MLP  ẩn kích thước. Vì chuyên gia có 256 kích thước, vì vậy đơn chuyên gia có kích thước nhỏ hơn MLP 密.
 
-### Tài khoản tham số
+### 参数核算 (tương tự là kế toán các tham số)
 
-Việc tính toán đầy đủ là trong `code/main.py`- Tiêu đề:
+完整计算位于 `code/main.py`, kết quả chính là:
 
-- Đêm: `vocab * hidden = 129280 * 7168 = ~0.93B`- Tôi không biết.
-- 3 khối mật đầu tiên: chú ý với MLA (~144M mỗi khối) + MLP mật (~260M mỗi khối) + chuẩn mực.
-- 58 khối MoE: sự chú ý với MLA (~144M) + 256 chuyên gia mỗi (30M mỗi) + 1 chuyên gia chia sẻ (30M) + chuẩn. Tổng cộng ~ 7.95B mỗi khối, bao gồm tất cả các chuyên gia.
-- Module MTP: 14B.
+- 嵌入:`vocab * hidden = 129280 * 7168 = ~0.93B`
+- 前 3 个密块:MLA 注意力(在计算器的简化统计中每块约84M) + 密 SwiGLU MLP(每块 `3 * 7168 * 18432 = ~396M`) + 归一化, tổng计约1.4B。
+- 58 个 MoE 块:MLA 注意力(约 84M) + 256 个路由专家(每个 `3 * 7168 * 2048 = ~44M`) + 1 个共享专家(约44M) + 路由器 + 归一化──包含全部专家时每块约11.4B,58块共约661B──
+- MTP 模块: công khai 模块为 14B, máy tính sử dụng khoảng 0.8B 密替代模块──
 
-Tổng cộng: ~476B cho kiến trúc cốt lõi + 14B MTP + rõ ràng số 671B được công bố chiếm các tham số cấu trúc bổ sung (những tensor thiên vị, các thành phần chuyên gia cụ thể, quy mô chuyên gia chia sẻ, vv). Số lượng chúng tôi tái tạo trong máy tính tính là trong vòng 3-5% của công bố  delta đến từ tài liệu báo cáo kế toán tinh tế của DeepSeek trong phần 2 phụ lục của nó.
+Tổng cộng: máy tính lấy ra mô hình chủ yếu khoảng 664B, mô hình công khai là 671B。Hugging Face  điểm kiểm tra là 685B, vì nó được tính vào 14B MTP 模块 trên 671B。 còn lại khoảng 1% khác biệt từ xử lý đơn giản hóa: máy tính lấy ra giải pháp trong MLA RoPE 维度、未绑定输出头以及少量小张量。
 
-Các tham số hoạt động cho mỗi forward:
+Mỗi lần chuyển động:
 
-- Lưu ý: 144M mỗi lớp * 61 = 8,8B (tất cả các lớp cháy).
-- MLP hoạt động: 3 lớp đầu tiên dày đặc (3 * 260M = 780M), 58 lớp MoE mỗi lớp hoạt động với 8 đường + 1 chia sẻ + đường trên.
-- Đáp nhập + chuẩn: 1.2B.
-- Tổng hoạt động: khoảng 26B lõi + 14B MTP (được đào tạo nhưng không phải lúc nào cũng chạy theo suy luận) ≈ 37B.
+- 注意力: mỗi tầng 84M * 61 = ~5.1B, tất cả các tầng đều thực hiện.
+- 激活 MLP:前 3层为密(`3 * 396M = ~1.2B`);58 个 MoE 层每层激活 8 个路由专家 + 1 个共享专家(每层 `9 * 44M = ~396M`,共约 23B) ⋅合计约 24B⋅
+- 嵌入 + 归一化: khoảng 0.9B。
+-  kích hoạt tổng khối lượng: kết quả máy tính là khoảng 30B, công khai là 37B。 phần lớn sự khác biệt trong ý thức: toàn bộ MLA  chứa RoPE  chiều kích và các truy vấn và khóa hơn, so với thống kê đơn giản hơn。 MTP 模块 không tính vào 37B。
 
-### Tỷ lệ 671B / 37B
+### 671B / 37B 比例(Tỷ lệ 671B / 37B)
 
-Hình ảnh này được xem là một trong những hình ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh ảnh hưởng đến sự phát triển của các máy tính.
+稀疏比为18倍, kích hoạt参数占总参数5.5%──DeepSeek-V3 là phần mềm có trọng lượng mở đầu tiên MoE 模型中最稀疏──Mixtral 8x7B tỷ lệ là 13/47(28%),密得多;Llama 4 Maverick's 17B/400B(4.25%) gần với nó──DeepSeek's judgment is:
 
-### Đâu DeepSeek-V3 ngồi
+### DeepSeek-V3 的定位(Trong nơi DeepSeek-V3 ngồi)
 
-| Model | Total | Active | Ratio | Attention | Novel ideas |
+| 模型 | 总参数 | 激活参数 | 比例 | 注意力 | 创新设计 |
 |-------|------|-------|-------|-----------|-------------|
-| Llama 3 70B | 70B | 70B | 100% | GQA 64/8 | — |
-| Llama 4 Maverick | 400B | 17B | 4.25% | GQA | — |
-| Mixtral 8x22B | 141B | 39B | 27% | GQA | — |
-| DeepSeek V3 | 671B | 37B | 5.5% | MLA 512 | MLA + MTP + aux-free + DualPipe |
-| Qwen 2.5 72B | 72B | 72B | 100% | GQA 64/8 | YaRN extension |
+| Llama 3 70B | 70B | 70B | 100% | GQA 64/8 | 无 |
+| Llama 4 Maverick | 400B | 17B | 4.25% | GQA | 无 |
+| Mixtral 8x22B | 141B | 39B | 27% | GQA | 无 |
+| DeepSeek V3 | 671B | 37B | 5.5% | MLA 512 | MLA + MTP + 无辅助损失 + DualPipe |
+| Qwen 2.5 72B | 72B | 72B | 100% | GQA 64/8 | YaRN 扩展 |
 
-### Tiếp theo: R1, V4
+### 后续:R1、V4(R1 V4
 
-DeepSeek-R1 (2025) là một cuộc chạy đào tạo lý luận trên xương sống V3. R1 sử dụng cùng một kiến trúc. Điều thay đổi là công thức sau đào tạo (RL quy mô lớn trên các nhiệm vụ có thể xác minh), chứ không phải kiến trúc trước đào tạo.
+DeepSeek-R1(2025) là một sản phẩm được thực hiện trên v3 骨干 để đào tạo khả năng suy nghĩ. R1 sử dụng cùng cấu trúc, thay đổi là phương pháp đào tạo sau đó.
 
-DeepSeek-V4 (nếu nó được xuất khẩu) dự kiến sẽ giữ MLA + MoE + MTP và thêm DSA (DeepSeek Sparse Attention), người kế nhiệm NSA từ giai đoạn 10 · 17.
+DeepSeek-V4(Nếu phát hành) dự kiến giữ lại MLA + MoE + MTP,并增加 DeepSeek 稀疏注意力(DeepSeek Sparse Attention,DSA),即阶段 10 · 17 原生稀疏注意力(Native Sparse Attention,NSA)
 
 ```figure
 moe-routing
 ```
 
-## Sử dụng nó
+## 使用方法( Sử dụng nó)
 
-`code/main.py`là máy tính tính tham số chuyên về hình dạng của DeepSeek-V3. chạy nó, so sánh đầu ra của nó với số của giấy, và sử dụng nó trên các biến thể giả thuyết (256 chuyên gia so với 512, top-8 so với top-16, MLA xếp hạng 512 so với 1024).
+`code/main.py`Đối với DeepSeek-V3 形参数计算器.
 
-Những gì cần xem:
+重点观察:
 
-- Tổng số lượng tham số so với 671B được công bố.
-- Số lượng tham số hoạt động so với công bố 37B.
-- KV cache ở ngữ cảnh 128k  so sánh MLA vs GQA.
-- Phân tích từng lớp để xem ngân sách tham số thực sự đi đâu.
+- 总参数与公开671B 的对比──
+-  active particle số lượng với công khai 37B đối số
+- 128k 上下文 下 MLA với GQA của KV 缓存比较──
+-  từng tầng, hiểu các yếu tố ngân sách thực tế đang phát triển ở đâu.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-deepseek-v3-reader.md`. Với một mô hình gia đình DeepSeek (V3, R1 hoặc bất kỳ biến thể nào trong tương lai), nó tạo ra một kiến trúc đọc thành phần theo thành phần cho tên mỗi lĩnh vực của cấu hình, lấy số lượng tham số theo thành phần, và xác định được mô hình sử dụng những sáng tạo cụ thể của DeepSeek.
+本课产 出 `outputs/skill-deepseek-v3-reader.md`△ được định nghĩa DeepSeek Family Model (V3、R1 或未来变体), nó sẽ phân tích cấu trúc từng bộ phận, giải thích từng phần cấu trúc, theo số lượng các bộ phận,并识别模型采用四个 DeepSeek đặc biệt có sáng tạo nào.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`- So sánh ước tính số tham số tổng của máy tính tính với 671B và xác định nơi delta đến.
+1. 运行 `code/main.py`                                                                                                                                                                                                                                                              
 
-2. Thay đổi cấu hình để sử dụng MLA xếp hạng 256 thay vì 512. Xét kích thước cache KV kết quả tại ngữ cảnh 128k.
+2. Việc phân bổ MLA  xếp hạng từ 512  đổi thành 256, tính 128k 上下文 下文 KV 缓存大小.
 
-3. So sánh DeepSeek-V3 (256 chuyên gia, top-8) định tuyến với một biến thể giả thuyết (512 chuyên gia, top-8). Tổng tham số tăng lên; tham số hoạt động vẫn giống nhau.
+3. So sánh DeepSeek-V3 của(256 chuyên gia  8 路由) với giả tưởng của(512 chuyên gia  8 路由)                                                                                                                                                                                                                                             
 
-4. Đọc Phần 2.1 của báo cáo kỹ thuật DeepSeek-V3 (arXiv:2412.19437) về MLA. Giải thích bằng ba câu tại sao các matrices decompression K và V có thể được "thấm" vào matmul sau đó để hiệu quả thời gian suy luận.
+4. 阅读 DeepSeek-V3 技术报告(arXiv:2412.19437) 第 2.1 节的 MLA 内容──用三句话解释为何 K、V 解压矩阵可吸收到后续矩阵乘法中,提高推理效率──
 
-5. DeepSeek-V3 sử dụng đào tạo FP8 cho hầu hết các hoạt động. Xét tiết kiệm bộ nhớ của FP8 so với BF16 để lưu trữ trọng lượng 671B. Điều này giao nhau như thế nào với ngân sách đào tạo token 14.8T?
+5. Phần lớn các hoạt động của DeepSeek-V3 sử dụng 8 位浮点 ((8-Bit Floating Point,FP8) đào tạo.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| MLA | "Multi-Head Latent Attention" | Compress K and V into a shared low-rank latent (kv_lora_rank, typically 512), decompress per head on-the-fly; KV cache stores only the latent |
-| kv_lora_rank | "MLA compression dim" | The size of the shared latent for K and V; DeepSeek-V3 uses 512 |
-| First k dense layers | "Early layers stay dense" | The first few MoE-model layers skip the MoE router and run a dense MLP for stability |
-| num_experts_per_tok | "Top-k routing" | How many routed experts fire per token; DeepSeek-V3 uses 8 |
-| Shared experts | "Always-on experts" | Experts that process every token regardless of routing; DeepSeek-V3 uses 1 |
-| Auxiliary-loss-free routing | "Bias-adjusted load balance" | Per-expert bias terms adjusted during training to keep expert load balanced without adding a loss term |
-| MTP module | "Extra prediction head" | Transformer block predicting t+2 from h^(1) and E(t+1); denser training, free speculative-decoding draft |
-| DualPipe | "Bidirectional pipeline" | Training schedule that overlaps forward/backward compute with cross-node all-to-all |
-| Active parameter ratio | "Sparsity" | active_params / total_params; DeepSeek-V3 hits 5.5% |
-| FP8 training | "8-bit training" | Training storage and many compute ops in FP8; roughly halves memory vs BF16 at a small quality cost |
+| 多头潜在注意力（Multi-Head Latent Attention，MLA） | “多头潜在注意力” | 将 K、V 压缩为共享低秩潜在表示（kv_lora_rank，通常 512），按头即时解压；KV 缓存只存潜在表示 |
+| kv_lora_rank | “MLA 压缩维度” | K、V 共享潜在表示的大小，DeepSeek-V3 使用 512 |
+| 前 k 个稠密层（First k Dense Layers） | “早期层保持稠密” | MoE 模型前几层跳过路由器，使用稠密 MLP 以保持稳定 |
+| num_experts_per_tok | “前 k 路由” | 每词元激活的路由专家数，DeepSeek-V3 使用 8 |
+| 共享专家（Shared Experts） | “始终启用的专家” | 不论路由结果都处理每个词元的专家，DeepSeek-V3 使用 1 个 |
+| 无辅助损失路由（Auxiliary-Loss-Free Routing） | “偏置调整负载均衡” | 训练时调整各专家偏置，平衡负载，无需增加损失项 |
+| MTP 模块（MTP Module） | “额外预测头” | 根据 $h^{(1)}$ 和 $E(t+1)$ 预测 $t+2$ 的 Transformer 块，提供更密集训练信号及免费草稿网络 |
+| DualPipe | “双向流水线” | 将前向/反向计算与跨节点全互连重叠的训练调度 |
+| 激活参数比例（Active Parameter Ratio） | “稀疏度” | active_params / total_params；DeepSeek-V3 为 5.5% |
+| FP8 训练（FP8 Training） | “8 位训练” | 存储及许多计算使用 FP8，相比 BF16 内存约减半，付出少量质量代价 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [DeepSeek-AI — DeepSeek-V3 Technical Report (arXiv:2412.19437)](https://arxiv.org/abs/2412.19437) tài liệu kiến trúc, đào tạo và kết quả đầy đủ
-- [DeepSeek-V3 model card on Hugging Face](https://huggingface.co/deepseek-ai/DeepSeek-V3) config file và các ghi chú triển khai
-- [DeepSeek-V2 paper (arXiv:2405.04434)](https://arxiv.org/abs/2405.04434) người tiền nhiệm đã giới thiệu MLA
-- [DeepSeek-R1 paper (arXiv:2501.12948)](https://arxiv.org/abs/2501.12948) kế thừa đào tạo lý luận về kiến trúc của V3
-- [Native Sparse Attention (arXiv:2502.11089)](https://arxiv.org/abs/2502.11089) hướng tương lai cho sự chú ý của gia đình DeepSeek
-- [DualPipe repository](https://github.com/deepseek-ai/DualPipe) tham chiếu lịch trình đào tạo
+- [DeepSeek-AI：DeepSeek-V3 技术报告（arXiv:2412.19437）](https://arxiv.org/abs/2412.19437):完整架构、训练及结果文档──
+- [Hugging Face 上的 DeepSeek-V3 模型卡（Model Card）](https://huggingface.co/deepseek-ai/DeepSeek-V3): cấu hình tài liệu及部署说明
+- [DeepSeek-V2 论文（arXiv:2405.04434）](https://arxiv.org/abs/2405.04434):引入 MLA 的前代模型──
+- [DeepSeek-R1 论文（arXiv:2501.12948）](https://arxiv.org/abs/2501.12948): trong V3 架构 训练推理能力后继
+- [原生稀疏注意力（arXiv:2502.11089）](https://arxiv.org/abs/2502.11089):Depseek 家族注意力未来方向──
+- [DualPipe 仓库](https://github.com/deepseek-ai/DualPipe): training调度 để thực hiện:

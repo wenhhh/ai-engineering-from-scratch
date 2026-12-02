@@ -1,167 +1,167 @@
-# Phòng song song hai ống
+# DualPipe 并行(DualPipe Parallelism)
 
-> DeepSeek-V3 được đào tạo trên 2.048 GPU H800 với các chuyên gia MoE phân tán trên các nút. Chuyên gia giao tiếp toàn cầu qua nút chi phí 1 giờ giao tiếp GPU cho mỗi giờ tính toán GPU. GPU đã không hoạt động một nửa thời gian. DualPipe (DeepSeek, Dec 2024) là một đường ống hai chiều mà chồng chéo về phía trước và ngược với các giao tiếp tất cả mọi thứ mà họ kích hoạt. Sự giảm bong bóng, tăng thông suất, và giữ hai bản sao mô hình-pharameter (những "những đôi" cho tên gọi) là rẻ khi Expert Parallelism đã phân tán các chuyên gia trên các hàng không bất cứ cách nào. Bài học này là một bài học về những gì DualPipe thực sự làm và tại sao tinh chỉnh DualPipeV của Sea AI Lab làm giảm chi phí tham số 2x với chi phí của bong bóng chặt chẽ hơn.
+> DeepSeek-V3 được đào tạo trên 2,048 khối H800  đồ họa xử lý (GPU) , hỗn hợp chuyên gia, Mix of Experts, MoE) phân tán ở các node khác nhau.
 
 **Type:** Learn
-**Languages:** Python (stdlib, schedule simulator)
-**Prerequisites:** Phase 10 · 05 (distributed training, FSDP, DeepSpeed), Phase 10 · 14 (open-model architectures and MoE)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib, schedule simulator), Rust
+**Prerequisites:** 阶段 10 · 05（分布式训练、FSDP、DeepSpeed）、阶段 10 · 14（开放模型架构与 MoE）
+**Time:** 约 60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Hãy cho tên bốn thành phần của một bộ phận DualPipe về phía trước và về phía sau và tại sao mỗi bộ phận có cửa sổ chồng chéo riêng.
-- Giải thích vấn đề bong bóng đường ống ở quy mô, và "không bong bóng" có nghĩa là gì trong thực tế so với tiếp thị.
-- Theo dõi lịch trình DualPipe bằng tay cho 8 hàng PP và 16 micro-batch và xác nhận dòng chảy về phía trước và ngược lấp đầy các khe trống của nhau.
-- Cụ thể hóa sự thỏa hiệp DualPipeV (Sea AI Lab, 2025) thực hiện: giảm bản sao hóa tham số 2x với chi phí của một bong bóng lớn hơn một chút khi Expert Parallelism không hoạt động.
+- Nói ra DualPipe 前向/反向工作块 (chunk) có bốn thành phần, cũng như vì sao sắp xếp xếp xếp chồng lên cửa sổ.
+- Giải thích vấn đề về nước chảy lớn, phân biệt công nghiệp thực tế và tuyên truyền trong ngôn ngữ
+- 手工追踪 8 个流水线并行(Pipeline Parallelism,PP) quá trình、16 个微批次(Micro-Batch) của DualPipe 调度, xác nhận正反向流填补彼此的空时隙──
+- 陈述 DualPipeV(Sea AI Lab,2025): bỏ đi dupple parameter duplication, trong thời gian chưa được kích hoạt chuyên gia và đi vào một cái bóng nhỏ hơn để chi phí:
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Việc đào tạo một mô hình MoE 671B trên 2k H800 GPU chạy vào ba nút thắt:
+Trong khoảng 2k khối H800 GPU trên đào tạo 671B MoE  mô hình, sẽ gặp ba chai chồng lên nhau:
 
-1. **Memory pressure.**Mỗi GPU chứa một mảnh của mô hình. Khoảnh khắc kích hoạt ở chuỗi 8k trên 61 lớp trên 128 đầu là rất lớn.
-2. **Pipeline bubbles.**Sự tương đồng đường ống truyền thống (GPipe, 1F1B) khiến các GPU không hoạt động trong khi họ chờ đợi đầu vào hoặc độ nghiêng của giai đoạn của họ.
-3. **Cross-node all-to-all.**MoE với sự song song chuyên gia phân tán các chuyên gia qua các nút. Mỗi thông qua phía trước kích hoạt tất cả mọi người để gửi token cho các chuyên gia của họ, và một khác để kết hợp.
+1. **内存压力（Memory Pressure）。**Mỗi khối GPU 保存模型的一部分──在 8k序列、61层、128个头下,激活内存(Activation Memory) rất lớn──
+2. **流水线气泡（Pipeline Bubbles）。**传统流水线并行(GPipe、1F1B) để GPU chờ vào giai đoạn này hoặc thời gian không gian trên thang. Trong 8 giai đoạn, ngay cả khi sử dụng 1F1B điều chỉnh, cũng có thể có khoảng 12% thời gian GPU tiêu thụ trên phun khí.
+3. **跨节点全互连（Cross-Node All-to-All）。**带专家并行的MOE sẽ phân tán các chuyên gia ở các node. Mỗi lần tiến tới thành phố sẽ kích hoạt một lần kết nối toàn bộ, sẽ phát từ phân phát cho các chuyên gia, tái kích hoạt một lần giao tiếp để kết hợp kết quả.
 
-Mỗi một trong những giải pháp này có các giải pháp riêng biệt: kiểm tra độ cho bộ nhớ, Vung điện Zero (Sea AI Lab, 2023) cho các bong bóng đường ống, hạt nhân truyền thông chuyên gia song song song cho tất cả mọi người. DualPipe làm gì là làm cho họ chơi cùng nhau. Lập trình chồng chéo tính toán và truyền thông trong một phần phía trước-lưng lại duy nhất, tiêm các lô vi nhỏ từ cả hai đầu của đường ống đồng thời, và sử dụng lịch trình kết quả để ẩn tất cả mọi thứ bên trong cửa sổ tính toán.
+Các vấn đề có một giải pháp riêng biệt: kiểm tra độ điểm (Gradient Checkpointing) giải quyết内存, Xơ Bubble (Zero Bubble) (Sea AI Lab, 2023) giải quyết dòng chảy, hạt nhân (Kernel) giải quyết toàn bộ kết nối.
 
-Kết quả được báo cáo: gần như loại bỏ các bong bóng đường ống, sử dụng GPU trên 95% trong quá trình đào tạo mã thông báo 14.8T của DeepSeek-V3.
+报告结果:流水线气泡几乎消除,DeepSeek-V3 14.8T 词元训练中 GPU利用率超过95%──
 
-## Khái niệm
+## 概念(The Concept)
 
-### Tái mới sự song song đường đường đường ống
+### 流水线并行回顾(Pipeline parallelism refresh)
 
-Chia mô hình lớp N trên các thiết bị P. Thiết bị `i`giữ các lớp`i * N/P .. (i+1) * N/P - 1`. Một micro-batch chảy về phía trước qua các thiết bị 0 đến P-1, sau đó trở lại từ P-1 đến 0. Mỗi thiết bị chỉ có thể bắt đầu giai đoạn tiến của nó khi thiết bị trước đó gửi ra đầu ra của nó và chỉ có thể bắt đầu trở lại khi thiết bị dòng chảy xuống gửi gradient dòng chảy lên.
+将 N 层模型 phân bố đến P 个设备――设备 `i`保存层 `i * N/P .. (i+1) * N/P - 1` Các lô nhỏ từ thiết bị 0 về phía trước chảy đến P-1, tiếp tục từ P-1 về phía ngược chảy đến 0. Mỗi thiết bị chỉ nhận được đầu ra của thiết bị trước để bắt đầu hướng về phía trước, chỉ có thiết bị dưới chuyển đến thang lên để bắt đầu ngược chiều.
 
-GPipe (Huang et al., 2019) lập kế hoạch một micro-batch một lúc, mà lãng phí hầu hết thời gian GPU. 1F1B (Narayanan et al., 2021) chuyển giao chuyển tiếp về phía trước và ngược cho nhiều lô vi. Zero Bubble (Qi et al., 2023) chia quá trình ngược lại thành hai phần  ngược-đối với đầu vào (B) và ngược-đối với trọng lượng (W)  và lập lịch trình để lấp đầy bong bóng. Sau "Thùng Xanh", đường ống đã gần như bị chặt chẽ.
+GPipe(Huang 等人,2019) một lần điều chỉnh một khối lượng nhỏ, lãng phí phần lớn thời gian của GPU ⋅1F1B(Narayanan 等人,2021) giao错执行 nhiều khối lượng nhỏ của trước và ngược chiều⋅Zero Bubble(Qi 等人,2023) sẽ ngược chiều chia thành nhập tầng tính toán(B) và权重梯度 tính toán(W),并调度 chúng điền vào气泡──经过零泡,水线已经接近紧密排排满.
 
-DualPipe là bước tiếp theo. Nó thêm hai ý tưởng lên:
+DualPipe tiếp tục, trên cơ sở này tăng thêm hai ý tưởng:
 
-### Ý tưởng 1: phân hủy phần
+### 思路 1:工作块分解(Idea 1: phân hủy từng mảnh)
 
-Mỗi phần phía trước được chia thành bốn thành phần:
+Mỗi khối công việc trước được chia thành bốn phần:
 
-- **Attention.**Dự án Q/K/V, chú ý, dự án đầu ra.
-- **All-to-all dispatch.**Truyền thông qua các nút, gửi token cho các chuyên gia của họ.
-- **MLP.**Các chuyên gia tính toán của Bộ.
-- **All-to-all combine.**Truyền thông qua các nút mang lại kết quả chuyên môn.
+- **注意力（Attention）。**Q/K/V 投影、注意力和输出投影──
+- **全互连分发（All-to-All Dispatch）。**跨节点通信,将词元送往对应专家──
+- **多层感知机（Multilayer Perceptron，MLP）。**MoE 专家计算。
+- **全互连合并（All-to-All Combine）。**跨节点通信,将专家输出送回
 
-Một phần ngược thêm các phiên bản gradient của mỗi phần này. DualPipe lập lịch chúng để tất cả các chuyển phát xảy ra song song với tính toán chú ý của phần tiếp theo, và tất cả kết hợp xảy ra song song với tính toán MLP của phần tiếp theo.
+Phản ngược các khối làm việc tăng các hoạt động này phiên bản thang độ riêng của mình. DualPipe sẽ phát triển toàn bộ kết nối phân chia với các khối làm việc tiếp theo, sẽ kết nối toàn bộ với các MLP của các khối làm việc tiếp theo.
 
-### Ý tưởng 2: lập trình hai chiều
+### 思路 2:双向调度(Idea 2: lập trình hai chiều)
 
-Hầu hết các kế hoạch đường ống tiêm các lô vi nhỏ từ giai đoạn 0 và chảy về hướng giai đoạn P-1. DualPipe tiêm các lô vi nhỏ từ cả hai đầu.
+多数流水线调调从阶段 0 注入微批次,流向阶段 P-1──DualPipe 从两端同时注入──阶段 0 接收自发的前向微批次,阶段 P-1 也接收自发的前向微批次──两股流在中间相遇──
 
-Để điều này hoạt động, thiết bị `i`phải giữ cả hai lớp ống đầu tiên `i`Và lớp ống cuối cùng.`P - 1 - i`Đây là phần "hai" của DualPipe: mỗi thiết bị giữ hai bản sao của các lớp mô hình cần thiết để phục vụ (một cho mỗi hướng). Ở quy mô của DeepSeek-V3, đây là chi phí sao chép tham số 2x. Nó có giá cả phải chăng vì Expert Parallelism đã phân tán các chuyên gia MoE mỏng đến nỗi sao chép các lớp không chuyên gia hai lần là khoai tây nhỏ.
+Vì vậy, thiết bị `i`必须同时 bảo quản dòng chảy dòng nước`i`Và tầng sau`P - 1 - i`Đây là ý nghĩa của DualPipe: mỗi thiết bị giữ lại hai bản sao của các lớp mô hình cần thiết, mỗi hướng một. Trong quy mô DeepSeek-V3, chi phí sao chép số lượng gấp đôi. Bởi vì các chuyên gia đã phân tán đầy đủ, các chuyên gia sẽ phân tán các phần phụ của hai lớp sao chép phi chuyên gia rất nhỏ, vì vậy có thể chịu được.
 
-Điều quan trọng là dòng chảy về phía trước và dòng chảy ngược về phía sau cùng nhau ở đúng nơi mà các bong bóng sẽ ở trong một lịch trình hướng duy nhất.
+Điều quan trọng là, dòng chảy phía trước và ngược chiều của một hướng khác, đúng là ở một hướng điều chỉnh, vị trí của nấm bốc nguyên thủy được lấp lánh, do đó loại bỏ nấm bốc.
 
-### Một lịch trình được theo dõi bằng tay
+### 手工追踪调度(Một lịch trình theo dõi bằng tay)
 
-Hãy xem xét P = 4 hàng, 8 micro-batch, chia 4 về phía trước / 4 ngược. Thời gian di chuyển từ trái sang phải; hàng là hàng thiết bị.
+考虑 P = 4 个进程 (rango) 、8 个微批次, chia thành 4 个正向和 4 个逆向──时间从左向右推进,各行为设备进程──
 
 ```
-           Time →
-rank 0:  F1 F2 F3 F4  F5R F6R F7R F8R  B1 B2 B3 B4  ...
-rank 1:     F1 F2 F3  F4/F5R F6R F7R   B1 B2 ...
-rank 2:        F1 F2  F3/F5R F4/F6R    B1 ...
-rank 3:           F1  F2/F5R F3/F6R    ...
+           时间（Time）→
+进程 0:  F1 F2 F3 F4  F5R F6R F7R F8R  B1 B2 B3 B4  ...
+进程 1:     F1 F2 F3  F4/F5R F6R F7R   B1 B2 ...
+进程 2:        F1 F2  F3/F5R F4/F6R    B1 ...
+进程 3:           F1  F2/F5R F3/F6R    ...
 ```
 
-Đọc ghi chú "F4/F5R": xếp hạng 1 là đi trước micro-batch 4 (đi từ trái sang phải trong đường ống dẫn) Và đi trước micro-batch 5 (đi từ phải sang trái) trong khoảng thời gian tương tự. Đó là điều mà "tương hướng hai" có nghĩa là hoạt động.
+F4/F5R biểu thị: quá trình 1 trong khoảng thời gian tương tự, đồng thời thực hiện các khối nhỏ của 4  hướng trước (từ trái sang phải) và các khối nhỏ của 5  hướng trước (từ phải sang trái) .
 
-Ở cấp 2 các dòng băng chồng chéo sớm hơn, ở cấp 0 và P-1 chúng chồng chéo sau cùng. Trong giai đoạn trung bình ổn định của lịch trình, mỗi cấp chạy về phía trước của X-nghĩa hướng chồng chéo với phía sau của Y-nghĩa hướng.
+交叉流在进程 2 较早重叠,在进程 0 和 P-1 最晚重叠.调度中稳定的阶段,每个进程都将 X 方向的前向与 Y 方向的反向重叠.计算持续繁忙,前向所需的全部互连分发隐藏在反向计算内,全互连合并隐藏在前向计算内,气泡被挤出.
 
-### Tài khoản bong bóng
+### 气泡核算 (trình toán "những bong bóng")
 
-Hình thức thông thường 1F1B bong bóng đường ống (thời gian lãng phí theo cấp):
+标准 1F1B 流水线气泡, tức thời gian lãng phí mỗi quá trình:
 
 ```
 bubble_1F1B = (P - 1) * forward_chunk_time
 ```
 
-Phong trào tinh tế của bong bóng không mang lại nó xuống nhưng không đến không. DualPipe, trong giai đoạn ổn định, có bong bóng không nếu số lượng các lô vi nhỏ được chia bằng 2 lần độ sâu đường ống. Bên ngoài giai đoạn ổn định (sưởi ấm và làm mát), có một số bong bóng nhưng nó không phát triển với số lượng các lô vi nhỏ.
+Sự cải tiến của Vung điện không giảm các bong bóng, nhưng并未归零. Trong giai đoạn ổn định, khi số lượng nhỏ được phân phối gấp đôi độ sâu của dòng chảy, bong bóng là 0.
 
-Về mặt tiếp thị: "không bong bóng". Về mặt kỹ thuật: bong bóng không phát triển với số lượng các lô vi. Phân tích tiếp theo của Sea AI Lab (DualPipeV / Cut-in-half) chỉ cho thấy bong bóng không đầy đủ khi Expert Parallelism không phải là nút thắt; với EP-driven all-to-all, một số thỏa hiệp lập lịch luôn có mặt.
+宣传说是无气泡;技术含义是气泡不随微批次数增长;;Sea AI Lab 的后续分析(DualPipeV / Cut-in-half) chỉ ra rằng chỉ có các chuyên gia và hành trình không có chai时才 hoàn toàn không khí; có toàn bộ giao tiếp kết nối được EP 驱动,总会有调节折折中;;
 
-### DualPipeV  tinh chế
+### DualPipeV 改进(DualPipeV  tinh chế)
 
-Sea AI Lab (2025) nhận thấy rằng việc sao chép các tham số 2x là lãng phí khi sự chồng chéo truyền thông EP không phải là điểm. Chương trình DualPipeV của họ gấp lại tiêm hai chiều thành một lịch trình "v-shaped" chạy trên một bản sao tham số duy nhất. Vung bóng lớn hơn DualPipe một chút, nhưng tiết kiệm bộ nhớ là đáng kể. DeepSeek đã áp dụng DualPipeV trong việc triển khai DualPipe mã nguồn mở của họ như một chế độ EP-off.
+Sea AI Lab(2025) phát hiện, không được nạp EP 通信 目的时,两倍参数复制是一种浪费.
 
-Sự đổi mới:
+权衡如下:
 
-| Feature | DualPipe | DualPipeV | 1F1B | Zero Bubble |
+| 特性 | DualPipe | DualPipeV | 1F1B | Zero Bubble |
 |---------|---------|-----------|------|------------|
-| Param copies per device | 2 | 1 | 1 | 1 |
-| Bubble vs micro-batches | constant | small growth | grows | grows |
-| Compute-comm overlap | full | partial | minimal | partial |
-| Use when | EP-heavy MoE | dense or EP-light | baseline | any pipeline |
+| 每设备参数副本数 | 2 | 1 | 1 | 1 |
+| 气泡随微批次数的变化 | 恒定 | 小幅增长 | 增长 | 增长 |
+| 计算与通信重叠 | 完全 | 部分 | 极少 | 部分 |
+| 适用情形 | EP 密集的 MoE | 稠密模型或轻量 EP | 基线 | 任意流水线 |
 
-### Điều đó có nghĩa là một token 14.8T chạy
+### đối với 14.8T 词元训练的意义(Điều đó có nghĩa là cho một chạy 14.8T-token)
 
-Việc đào tạo trước của DeepSeek-V3 đã tiêu thụ 14,8T token trên 2.048 GPU H800 trong khoảng 2,8M giờ GPU. Với 1F1B ngây thơ, họ sẽ mất 12-15% của số đó để bong bóng đường ống  340-420K giờ GPU, đủ để đào tạo một mô hình 70B đầy đủ. DualPipe đã lấy lại phần lớn. Việc định lượng trực tiếp đóng góp là khó khăn mà không có nhật ký nội bộ, nhưng tuyên bố trong bài báo là sử dụng GPU trung bình trên 95% trong suốt đào tạo.
+DeepSeek-V3 trên 2,048 khối H800 GPU 上预训练 14.8T 词元, tiêu thụ khoảng 2.8M GPU 小时. ⋅ sử dụng đơn giản 1F1B 时,1215% 会损失于流水线气泡, tức là 340420K GPU 小时,足够训练一个完整的70B 模型──DualPipe 收回其中大部分──没有内部日志很难直接量化贡献,但论文声称整个训练的平均 GPU利用率超过95%──
 
-Đối với các chạy nhỏ hơn (dưới 1k GPU), DualPipe là quá mức  bong bóng đường ống nhỏ hơn so với tổng chi phí, và đào tạo mô hình dày đặc hiếm khi chạm vào nút thắt toàn bộ.
+Đối với các tập luyện quy mô nhỏ hơn (< 1k) GPU, DualPipe quá phức tạp: các khối khí tương đối với tổng chi phí nhỏ hơn, tập luyện mô hình mật cũng hiếm khi gặp phải toàn bộ các kết nối. Đối với hàng ngàn khối GPU trên phía trước của tập luyện MoE, nó thực sự không thể thiếu.
 
-### Ở chỗ nó ngồi trong đống
+### Trong khi đó, nó nằm trong đống)
 
-- Dùng với **FSDP**(Phase 10 · 05). FSDP chia nhỏ các tham số mô hình qua các hàng; DualPipe lập kế hoạch tính toán qua các hàng.
-- Thích hợp với **ZeRO-3**Các kế toán cho bản sao hai bản cần hợp tác với các gradient của ZeRO.
-- - Đang yêu cầu**custom all-to-all kernels**Các lõi nguồn mở của DeepSeek là thực hiện tham chiếu.
+- Với**完全分片数据并行（Fully Sharded Data Parallel，FSDP）**互补(阶段 10 · 05) ――FSDP 将模型参数分片到各进程,DualPipe 调度跨进程计算,两者可以组合──
+- 兼容 **ZeRO-3**梯度分片──双副本复制的状态记录必须与 ZeRO的分片梯度协同──
+- 需要针对集群拓调优的**自定义全互连内核（Custom All-to-All Kernels）**DeepSeek's open source内核是参考实现
 
 ```figure
 expert-capacity
 ```
 
-## Sử dụng nó
+## 使用方法( Sử dụng nó)
 
-`code/main.py`là một mô phỏng lịch trình đường ống.`(P, n_micro_batches, schedule)`và in sử dụng giai đoạn ổn định cho mỗi 1F1B, Vung điện không, DualPipe và DualPipeV. Đây là một công cụ giảng dạy  các con số phù hợp với các tuyên bố chất lượng trong các bài báo, chúng không phải là một tuyên bố về sản xuất đo tốc độ.
+`code/main.py`                                                                                                                                                                                                                                                              `(P, n_micro_batches, schedule)`, in 1F1B、Zero Bubble、DualPipe 和 DualPipeV từng giai đoạn ổn định sử dụng tỷ lệ.
 
-Giá trị của máy mô phỏng: chạy nó với số lượng P và micro-batch khác nhau và xem cách phân số bong bóng phát triển cho 1F1B nhưng không DualPipe.
+Giá trị của máy tính có thể thay đổi số lượng P và các lô nhỏ, xem tỷ lệ xăng của 1F1B tăng trưởng như thế nào, trong khi DualPipe không.
 
-Các cân nhắc tích hợp cho một khóa đào tạo thực tế:
+Thực sự tập luyện tập tập trung:
 
-- Chọn một độ sâu song song đường ống phân chia rõ ràng vào số lượng micro-batch của bạn.
-- Hãy đảm bảo lưới đồng đều của chuyên gia của bạn hỗ trợ tất cả mọi thứ hai chiều.
-- Hãy mong đợi một tuần thời gian làm lỗi trên lịch trình lần đầu tiên.
-- Theo dõi GPU sử dụng theo cấp bậc, không chỉ tổng hợp lợi ích của DualPipe đến từ việc chặt chẽ các chất lỏng.
+- 选择能整除微批次的流水线并行深度──
+- 确保专家并行网格(Mesh) hỗ trợ hai hướng toàn kết nối。DeepSeek 内核可作为参考。
+- 首次使用预计要花一周调试调调本身, trạng thái记录细节繁──
+- 按进程监控 GPU利用率, không chỉ nhìn vào汇总――DualPipe có lợi từ giảm thất bại trong quá trình.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-dualpipe-planner.md`. Với một đặc điểm cụm đào tạo (đếm GPU, topology, kết nối, hình dạng mô hình), nó khuyến cáo một chiến lược song song đường đường ống, thuật toán lập lịch sử để sử dụng, và phần bong bóng dự kiến ở quy mô mục tiêu.
+本课产 出 `outputs/skill-dualpipe-planner.md` Đưa ra các quy tắc tập hợp tập hợp tập hợp (GPU số lượng, diện tích, kết nối và hình dạng mô hình), nó sẽ đề xuất các chiến lược và hành động của dòng chảy, điều chỉnh thuật toán và tỷ lệ phun dự kiến dưới quy mô mục tiêu.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py``(P=8, micro_batches=16, schedule=dualpipe)`và `(P=8, micro_batches=16, schedule=1f1b)`- Xét sự khác biệt sử dụng GPU và thể hiện nó như GPU-hours phục hồi trên mỗi triệu token đào tạo.
+1. Sử dụng `(P=8, micro_batches=16, schedule=dualpipe)`和 `(P=8, micro_batches=16, schedule=1f1b)`运行 `code/main.py` tính GPU sử dụng tỷ lệ khác nhau, được biểu hiện cho mỗi đào tạo triệu từ nhận lại của GPU 小时数──
 
-2. Dấu họa bảng lịch cho `(P=4, micro_batches=8, schedule=dualpipe)`bằng tay. đánh dấu mỗi khe thời gian với thẻ ID và hướng của micro batch. xác định khe thời gian đầu tiên mà các bong bóng không có.
+2. 手工绘画 `(P=4, micro_batches=8, schedule=dualpipe)`Trong mỗi khoảng thời gian, đánh dấu các số lượng nhỏ và hướng, tìm ra lần đầu tiên không có khoảng thời gian của bong bóng.
 
-3. Đọc Hình 5 của báo cáo kỹ thuật DeepSeek-V3 (arXiv:2412.19437). Xác định cửa sổ chồng chéo cho việc gửi tất cả mọi thứ bên trong một phần phía trước DualPipe. Giải thích cách lịch trình tính toán che giấu nó.
+3. 阅读 DeepSeek-V3 技术报告(arXiv:2412.19437) 的图 5── tìm ra cửa sổ chồng lên trong khối làm việc, giải thích toán điều chỉnh làm thế nào để ẩn nó──
 
-4. Xét số 2x tham số chi phí trên của DualPipe cho một mô hình dày 70B với các giai đoạn đường ống P=8 và mô hình 671B MoE với các giai đoạn đường ống P=16.
+4. phân biệt tính DualPipe trong 70B 密模型、P=8 流水线阶段, cũng như 671B MoE 模型、P=16 阶段 trong hai lần phân số khấu trúc.
 
-5. So sánh DualPipe với Chimera (một lập trình viên hai chiều cạnh tranh từ năm 2021).
+5. Để phân tích, các công cụ này được sử dụng để phân tích các loại hình hình thức khác của các máy tính.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Pipeline bubble | "Idle time per rank" | GPU cycles wasted because a pipeline stage is waiting for its input or gradient |
-| 1F1B | "Default pipeline schedule" | One forward / one backward interleaved scheduling; the baseline DualPipe beats |
-| Zero Bubble | "Sea AI Lab 2023" | Splits backward into B (input gradient) and W (weight gradient); almost fully tightens the pipeline |
-| DualPipe | "DeepSeek-V3 schedule" | Bidirectional pipeline + compute-comm overlap; bubbles do not grow with micro-batch count |
-| DualPipeV | "Cut-in-half" | V-shape refinement that drops the 2x parameter replication at the cost of slightly larger bubbles |
-| Chunk | "Unit of pipeline work" | A forward or backward pass of one micro-batch through one pipeline stage |
-| All-to-all dispatch | "Send tokens to experts" | Cross-node comm that routes tokens to their assigned MoE experts |
-| All-to-all combine | "Bring expert outputs back" | Cross-node comm that gathers expert outputs after the MLP |
-| Expert Parallelism (EP) | "Experts across GPUs" | Shards MoE experts across ranks so different GPUs hold different experts |
-| Pipeline Parallelism (PP) | "Layers across GPUs" | Shards model layers across ranks; the dimension DualPipe schedules |
-| Bubble fraction | "Wasted GPU time" | (bubble_time / total_time); the fraction DualPipe drives toward zero |
+| 流水线气泡（Pipeline Bubble） | “各进程空闲时间” | 流水线阶段等待输入或梯度而浪费的 GPU 周期 |
+| 一前向一反向（One Forward One Backward，1F1B） | “默认流水线调度” | 交错执行一次前向和一次反向，是 DualPipe 对比的基线 |
+| Zero Bubble | “Sea AI Lab 2023” | 将反向拆为 B（输入梯度）和 W（权重梯度），几乎填满流水线 |
+| DualPipe | “DeepSeek-V3 调度” | 双向流水线加计算通信重叠，气泡不随微批次数增长 |
+| DualPipeV | “减半” | V 形改进，去掉两倍参数复制，代价是气泡稍大 |
+| 工作块（Chunk） | “流水线工作单元” | 一个微批次经过一个流水线阶段的一次前向或反向 |
+| 全互连分发（All-to-All Dispatch） | “把词元送给专家” | 将词元路由到指定 MoE 专家的跨节点通信 |
+| 全互连合并（All-to-All Combine） | “取回专家输出” | MLP 后收集专家输出的跨节点通信 |
+| 专家并行（Expert Parallelism，EP） | “专家分布在各 GPU” | 将 MoE 专家分片到各进程，让不同 GPU 保存不同专家 |
+| 流水线并行（Pipeline Parallelism，PP） | “层分布在各 GPU” | 将模型层分片到各进程，是 DualPipe 调度的维度 |
+| 气泡比例（Bubble Fraction） | “浪费的 GPU 时间” | (bubble_time / total_time)，DualPipe 将其推向零 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [DeepSeek-AI — DeepSeek-V3 Technical Report (arXiv:2412.19437), Section 3.3.2 and Figure 5](https://arxiv.org/abs/2412.19437) tham chiếu chính DualPipe
-- [DeepSeek — DualPipe GitHub repository](https://github.com/deepseek-ai/DualPipe) thực hiện tham chiếu nguồn mở, bao gồm chế độ DualPipeV (Cut-in-half)
-- [Qi et al. — Zero Bubble Pipeline Parallelism (arXiv:2401.10241, Sea AI Lab 2023)](https://arxiv.org/abs/2401.10241) người tiền nhiệm của Zero Bubble
-- [Sea AI Lab — DualPipe could be better without the Dual](https://sail.sea.com/blog/articles/63) phân tích DualPipeV thông báo chế độ tắt EP của DeepSeek
-- [Narayanan et al. — PipeDream / 1F1B (arXiv:1806.03377, 2018-2021)](https://arxiv.org/abs/1806.03377) lịch trình 1F1B DualPipe so sánh với
-- [Huang et al. — GPipe (arXiv:1811.06965, 2018)](https://arxiv.org/abs/1811.06965) vấn đề song song đường ống gốc giấy và bong bóng
+- [DeepSeek-AI：DeepSeek-V3 技术报告（arXiv:2412.19437），第 3.3.2 节和图 5](https://arxiv.org/abs/2412.19437):DualPipe  tài liệu tham khảo chính:
+- [DeepSeek：DualPipe GitHub 仓库](https://github.com/deepseek-ai/DualPipe): Open Source Reference To Implement, Containing DualPipeV(Cut-in-half) Mode。
+- [Qi 等人：零气泡流水线并行（arXiv:2401.10241，Sea AI Lab 2023）](https://arxiv.org/abs/2401.10241):前身 Zero Bubble。
+- [Sea AI Lab：去掉 Dual 后，DualPipe 可以更好](https://sail.sea.com/blog/articles/63): thúc đẩy DeepSeek 关闭 EP 模式设计的 DualPipeV 分析──
+- [Narayanan 等人：PipeDream / 1F1B（arXiv:1806.03377，2018–2021）](https://arxiv.org/abs/1806.03377): DualPipe đối với 1F1B 调度
+- [Huang 等人：GPipe（arXiv:1811.06965，2018）](https://arxiv.org/abs/1811.06965): ban đầu dòng nước và các bài báo về vấn đề khí

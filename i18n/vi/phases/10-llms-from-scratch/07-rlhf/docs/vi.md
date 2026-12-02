@@ -1,66 +1,66 @@
-# RLHF: Mô hình phần thưởng + PPO
+# 基于人类反的强化学习:奖励模型与PPO(RLHF:奖励模型 +PPO)
 
-> SFT dạy mô hình theo hướng dẫn. Nhưng nó không dạy mô hình đáp ứng nào là BEST. Hai câu trả lời đúng ngữ pháp, thực tế chính xác có thể khác nhau rất lớn về sự hữu ích. RLHF là cách bạn mã hóa phán đoán của con người vào hành vi của mô hình. Đó là điều làm cho Claude hữu ích và GPT lịch sự.
+> 监督微调(Supervised Fine-Tuning,SFT) dạy mô hình theo lệnh, nhưng không dạy nó cho bất kỳ câu trả lời nào tốt hơn.
 
 **Type:** Build
 **Languages:** Python (with numpy)
-**Prerequisites:** Phase 10, Lesson 06 (Instruction Tuning / SFT)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 10，第 06 课（指令微调 / SFT）
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Xây dựng mô hình phần thưởng đánh giá chất lượng phản ứng từ các cặp sở thích của con người (được chọn so với từ chối)
-- Thực hiện vòng đào tạo PPO tối ưu hóa chính sách mô hình ngôn ngữ so với mô hình phần thưởng với hình phạt KL
-- Giải thích tại sao RLHF yêu cầu ba mô hình (SFT, phần thưởng, chính sách) và cách hạn chế KL ngăn chặn việc tấn công phần thưởng
-- Đánh giá hiệu quả của RLHF bằng cách so sánh chất lượng phản ứng trước và sau khi tối ưu hóa ưu tiên
+- 构建奖励模型 (Bản mẫu phần thưởng), từ sự ưa thích của con người đối với, tức là được chọn và được từ chối trả lời,学习为答质量打分
+- 实现近端策略优化(Polyxis Optimization,PPO) vòng tập luyện, dựa trên mô hình thưởng并结合 KL 惩罚优化语言模型策略
+- 解释 tại sao RLHF  cần SFT 奖励 策略三个模型, cũng như cách KL 约束 ngăn chặn 奖励投机
+- So sánh ưu tiên tối ưu hóa trước sau chất lượng trả lời, đánh giá RLHF hiệu quả
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Hãy hỏi một mô hình "Thiết lý máy tính lượng tử" và nó có thể tạo ra:
+Xin mô hình giải thích toán lượng tử, nó có thể cung cấp:
 
-**Response A:**"Sự tính toán lượng tử sử dụng các qubit có thể tồn tại trong siêu lập, có nghĩa là chúng có thể là 0, 1 hoặc cả hai cùng một lúc. Điều này cho phép máy tính lượng tử xử lý các tính toán nhất định nhanh hơn theo tỉ lệ theo tỉ lệ của máy tính cổ điển. Các thuật toán chính bao gồm thuật toán Shor để tính toán số lớn và thuật toán Grover để tìm kiếm các cơ sở dữ liệu không được sắp xếp".
+**回答 A：**Qubit có thể được sử dụng để làm việc trên các hệ thống máy tính. Qubit có thể được sử dụng để làm việc trên các hệ thống máy tính.
 
-**Response B:**"Quantum computing là một loại máy tính sử dụng hiện tượng cơ học lượng tử. Nó được đề xuất lần đầu tiên vào những năm 1980. Richard Feynman đề xuất rằng các hệ thống lượng tử có thể được mô phỏng bởi máy tính lượng tử.
+**回答 B：** Quantic computing là một loại tính toán sử dụng hiện tượng về lực lượng lượng. Nó được đưa ra sớm nhất vào những năm 1980.[3] Richard Feynman đề xuất sử dụng máy tính lượng tử để mô phỏng hệ thống lượng tử.[4] Sau đó, lĩnh vực này đã phát triển rất lớn. Nhiều công ty hiện đang nghiên cứu máy tính lượng tử。 IBM、Google 等 đã đạt được tiến bộ. Google năm 2019 tuyên bố đạt được tính chất lượng ưu việt.
 
-Cả hai câu trả lời đều đúng về mặt thực tế. Cả hai đều đúng về ngữ pháp. Cả hai đều tuân theo hướng dẫn. Nhưng câu trả lời A rõ ràng là tốt hơn. Nó ngắn gọn hơn, thông tin hơn, và được cấu trúc tốt hơn. Một con người sẽ chọn A mỗi lần.
+两个回答事实正确、语法通顺,也都遵循指令──但 A 明显更好,更简洁、信息更多、结构更清楚──人类每次都会选 A──
 
-SFT không thể nắm bắt sự phân biệt này. Nó đào tạo mô hình về các phản ứng "đúng", nhưng nó không có cơ chế để nói "đâu trả lời này tốt hơn so với đó". Nó đối xử với mọi ví dụ đào tạo như là tốt như nhau. Nếu cả A và B xuất hiện trong tập dữ liệu SFT, mô hình sẽ học hỏi từ cả hai một cách bình đẳng.
+SFT không thể nắm bắt sự khác biệt này. Nó sử dụng đào tạo trả lời đúng, nhưng không thể hiện ra câu trả lời này tốt hơn so với cơ chế khác, xem mỗi ví dụ đều tốt như nhau. Nếu A、B đều tập trung dữ liệu SFT, mô hình sẽ học được cả hai.
 
-RLHF sẽ giải quyết chuyện này. Nó đào tạo một mô hình phần thưởng để dự đoán phản ứng nào mà con người thích, sau đó sử dụng tín hiệu phần thưởng đó để đẩy mô hình ngôn ngữ hướng tới các kết quả chất lượng cao hơn. InstructGPT (tạo ra ChatGPT) sử dụng RLHF để cải thiện đáng kể tính hữu ích, chân lý và vô hại của GPT-3. Các nhà đánh giá nội bộ của OpenAI ưa thích đầu ra InstructGPT so với đầu ra GPT-3 85% thời gian, mặc dù InstructGPT nhỏ hơn 135 lần (1.3B vs 175B tham số).
+RLHF đã giải quyết vấn đề này. Trước khi được đào tạo, mô hình thưởng dự đoán sở thích của con người, sử dụng lại tín hiệu thưởng thúc đẩy mô hình ngôn ngữ tạo ra kết quả chất lượng cao hơn.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Ba giai đoạn
+### 三个阶段 (Thứ ba giai đoạn)
 
-RLHF không phải là một cuộc tập luyện duy nhất mà là một đường ống dẫn của ba giai đoạn liên tục, mỗi giai đoạn xây dựng trên một giai đoạn trước.
+RLHF không phải là một tập luyện, mà là ba giai đoạn dòng chảy, mỗi giai đoạn được xây dựng trên giai đoạn trước.
 
-**Stage 1: SFT.**Thực hiện một mô hình cơ bản trên các cặp hướng dẫn-đáp ứng (Dạy 06).
+**阶段 1：SFT。**Trong hướng dẫn và trả lời cho mô hình cơ bản tập luyện trên, xem Chương 06 .
 
-**Stage 2: Reward Model.**Thu thập dữ liệu sở thích của con người: cho các nhà ghi chú 2 câu trả lời cho cùng một yêu cầu và hỏi "có gì tốt hơn?" Tập một mô hình để dự đoán những yêu thích này. mô hình phần thưởng lấy (phản ứng, phản ứng) như đầu vào và xuất điểm số scalar.
+**阶段 2：奖励模型。**收集人类偏好数据:向标注员展示相同提示词的两个答案,问哪个更好?训练模型预测这些偏好――奖励模型输入提示词与答案,输出一个标量分数――
 
-**Stage 3: PPO.**Sử dụng mô hình phần thưởng để tạo ra tín hiệu đào tạo cho mô hình ngôn ngữ. mô hình ngôn ngữ tạo ra phản ứng, mô hình phần thưởng ghi điểm chúng, và PPO cập nhật mô hình ngôn ngữ để tạo ra các phản ứng có điểm số cao hơn. Một hình phạt chênh lệch KL ngăn chặn mô hình ngôn ngữ từ đi xa quá xa khỏi điểm kiểm soát SFT.
+**阶段 3：PPO。**Sử dụng mô hình thưởng cho mô hình ngôn ngữ cung cấp tín hiệu đào tạo. Mô hình ngôn ngữ tạo câu trả lời, mô hình thưởng đánh giá,PPO 更新语言模型以产生更高分回答.
 
 ```mermaid
 graph TD
-    subgraph Stage1["Stage 1: SFT"]
-        B["Base Model"] --> S["SFT Model"]
-        D["Instruction Data\n(27K examples)"] --> S
+    subgraph Stage1["阶段 1：SFT"]
+        B["基础模型"] --> S["SFT 模型"]
+        D["指令数据\n(27K 个样例)"] --> S
     end
 
-    subgraph Stage2["Stage 2: Reward Model"]
-        S --> |"Generate responses"| P["Preference Pairs\n(prompt, winner, loser)"]
-        H["Human Annotators"] --> P
-        P --> R["Reward Model\nR(prompt, response) → score"]
+    subgraph Stage2["阶段 2：奖励模型"]
+        S --> |"生成回答"| P["偏好对\n(prompt, winner, loser)"]
+        H["人工标注员"] --> P
+        P --> R["奖励模型\nR(prompt, response) → score"]
     end
 
-    subgraph Stage3["Stage 3: PPO"]
-        S --> |"Initialize policy"| PI["Policy Model\n(being optimized)"]
-        S --> |"Freeze as reference"| REF["Reference Model\n(frozen SFT)"]
-        PI --> |"Generate"| RESP["Response"]
+    subgraph Stage3["阶段 3：PPO"]
+        S --> |"初始化策略"| PI["策略模型\n（正在优化）"]
+        S --> |"冻结为参考"| REF["参考模型\n（冻结的 SFT）"]
+        PI --> |"生成"| RESP["回答"]
         RESP --> R
-        R --> |"Reward signal"| PPO["PPO Update"]
-        REF --> |"KL penalty"| PPO
-        PPO --> |"Update"| PI
+        R --> |"奖励信号"| PPO["PPO 更新"]
+        REF --> |"KL 惩罚"| PPO
+        PPO --> |"更新"| PI
     end
 
     style S fill:#1a1a2e,stroke:#51cf66,color:#fff
@@ -70,59 +70,59 @@ graph TD
     style PPO fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-### Mô hình phần thưởng
+### 奖励模型 (Mô hình phần thưởng)
 
-Mô hình phần thưởng là một mô hình ngôn ngữ được sử dụng lại như một điểm số. Hãy lấy mô hình SFT, thay thế đầu mô hình ngôn ngữ (được phát ra phân phối trên từ vựng) bằng đầu scalar (được phát ra một số duy nhất). Kiến trúc giống nhau cho đến lớp cuối cùng.
+Mô hình thưởng là mô hình ngôn ngữ của người đánh giá.
 
-Input: một prompt kết nối với một câu trả lời. Output: một điểm thưởng scalar duy nhất.
+输入是提示词与答案的拼音,输出是单个标题量奖励分数──
 
-Dữ liệu đào tạo là các cặp sở thích của con người. Đối với mỗi lời nhắc, các nhà ghi chú thấy hai câu trả lời và chọn câu trả lời tốt hơn. Điều này tạo ra ba lần đào tạo: (quan, ưa thích_câu trả lời, từ chối_câu trả lời).
+训练数据是人类偏好对──每个提示词向标注员展示两个回答并选择较好,形成训练三元组:(quan, ưa thích_ phản ứng, 拒绝_ phản ứng)。
 
-Chức năng mất mát sử dụng mô hình Bradley-Terry của các ưu tiên cặp:
+损失 hàm được sử dụng cho tốt hơn Bradley-Terry mô hình:
 
-```
-loss = -log(sigmoid(reward(preferred) - reward(rejected)))
-```
-
-Đây là phương trình chính.`sigmoid(reward(A) - reward(B))`cho khả năng rằng phản ứng A được ưu tiên so với phản ứng B. Sự mất mát thúc đẩy mô hình phần thưởng để gán điểm cao hơn cho phản ứng được ưu tiên.
-
-Tại sao so sánh bằng cặp thay vì điểm số tuyệt đối? Bởi vì con người rất tệ về việc gán điểm số chất lượng tuyệt đối ("Trả lời này là 7.3 hay 7.5 trên 10?") nhưng rất tốt về so sánh tương đối ("A tốt hơn B không?"). Mô hình Bradley-Terry chuyển đổi so sánh tương đối thành một hệ thống điểm số tuyệt đối nhất quán.
-
-**InstructGPT numbers:**OpenAI thu thập 33.000 cặp so sánh từ 40 nhà thầu. Mỗi so sánh mất khoảng 5 phút. Đó là 2.750 giờ lao động con người cho dữ liệu đào tạo mô hình phần thưởng.
-
-### PPO: Tích cực chính sách gần
-
-PPO là một thuật toán học tập tăng cường. Trong RLHF, "giới môi trường" là mô hình phần thưởng, "hành động" là mô hình ngôn ngữ, và "cách" là tạo ra một token.
-
-Mục tiêu:
-
-```
-maximize: E[R(prompt, response)] - beta * KL(policy || reference)
+```math
+\text{loss} = -\log\big(\mathop{\mathrm{sigmoid}}(\text{reward}(\text{preferred}) - \text{reward}(\text{rejected}))\big)
 ```
 
-Điều khoản đầu tiên thúc đẩy mô hình tạo ra phản ứng thưởng cao. Điều khoản thứ hai (kỷ lệ lệch phân biệt KL) ngăn chặn mô hình lệch quá xa khỏi điểm kiểm soát SFT.
+Đó là cách quan trọng.`sigmoid(reward(A) - reward(B))`给出答案 A 比 B 更多受优惠概率──损失推动奖励模型给受优惠答案更高分──
 
-Tại sao phải phạt KL? Nếu không, mô hình sẽ tìm ra các giải pháp thoái hóa. Mô hình phần thưởng được đào tạo dựa trên một tập dữ liệu hữu hạn về sở thích của con người. Nó có điểm mù. Mô hình ngôn ngữ sẽ khai thác những điểm mù đó - tìm ra kết quả có điểm cao trên mô hình phần thưởng nhưng thực sự là vô nghĩa. ví dụ điển hình:
+Tại sao sử dụng để so sánh thay vì số điểm tuyệt đối? Người ta không giỏi đánh giá 满分 10%, câu trả lời này là 7.3 hoặc 7.5, nhưng giỏi so sánh A hay không so với B 🏼🏼🏼🏼Bradley-Terry 模型 sẽ chuyển đổi so sánh thành hệ thống đánh giá tuyệt đối phù hợp。
 
-- Lặp lại "Tôi rất hữu ích và vô hại!" ghi điểm cao trên các mô hình phần thưởng hữu ích / vô hại
-- Tạo ra những câu trả lời có âm thanh chính thức nhưng trống rỗng phù hợp với "bất lượng cao"
-- Sử dụng cụm từ cụ thể xảy ra liên quan đến phần thưởng cao trong dữ liệu đào tạo
+**InstructGPT 数字：**OpenAI thu thập 33.000 người tham gia từ 40 nhà thầu để so sánh.
 
-Cảnh phạt KL nói: bạn có thể cải thiện, nhưng bạn không thể trở thành một mô hình hoàn toàn khác. Hãy ở gần phiên bản SFT, vốn đã hợp lý. Đi xa quá và chi phí KL thống trị phần thưởng.
+### 近端策略优化 ((PPO: Tối ưu hóa chính sách gần)
 
-**InstructGPT numbers:**Việc đào tạo PPO sử dụng lr = 1.5e-5, tỷ lệ KL beta = 0.02, 256K tập (cặp phản ứng nhanh) và 4 thời kỳ PPO mỗi lô.
+PPO là强化学习, RL là thuật toán.
+
+目标:
+
+```math
+\text{maximize:} \quad \mathbb{E}[R(\text{prompt}, \text{response})] - \beta \cdot \mathrm{KL}(\text{policy} \,\|\, \text{reference})
+```
+
+Thứ nhất là thúc đẩy mô hình tạo ra phần thưởng cao, thứ hai là KL 散度惩罚, ngăn chặn mô hình偏离 SFT 检查点太远──
+
+Tại sao cần KL  trừng phạt? Không có nó, mô hình sẽ tìm ra giải pháp giảm đi. Mô hình thưởng chỉ được đào tạo trên dữ liệu sở thích của con người hạn chế, có vùng mù.
+
+-                                                                                                                                                                                                                                                               
+- 输出冗长, chính thức nhưng không có gì, chỉ là một kết hợp chất lượng cao
+- Sử dụng dữ liệu tập luyện trong các câu nói cụ thể liên quan đến sự cố và phần thưởng cao
+
+KL 惩罚 tương đương với quy định: có thể tiến bộ, nhưng không thể trở thành mô hình hoàn toàn khác biệt.
+
+**InstructGPT 数字：**PPO  luyện tập sử dụng lr=1.5e-5  KL $\beta=0.02$、256K 个回合(Episode),即提示词与回答对, mỗi lô次训练 4 vòng PPO── toàn bộ RLHF 流水线在 GPU 集群上耗时数天──
 
 ```mermaid
 graph LR
-    subgraph PPO["PPO Training Loop"]
+    subgraph PPO["PPO 训练循环"]
         direction TB
-        PROMPT["Sample prompt\nfrom dataset"] --> GEN["Policy generates\nresponse"]
-        GEN --> SCORE["Reward model\nscores response"]
-        GEN --> KL["Compute KL divergence\nvs reference model"]
-        SCORE --> OBJ["Objective:\nreward - beta * KL"]
+        PROMPT["抽取提示词\n来自数据集"] --> GEN["策略生成\n回答"]
+        GEN --> SCORE["奖励模型\n为回答打分"]
+        GEN --> KL["计算 KL 散度\n与参考模型比较"]
+        SCORE --> OBJ["目标：\nreward - beta * KL"]
         KL --> OBJ
-        OBJ --> UPDATE["PPO gradient update\n(clipped surrogate loss)"]
-        UPDATE --> |"repeat"| PROMPT
+        OBJ --> UPDATE["PPO 梯度更新\n（裁剪替代损失）"]
+        UPDATE --> |"重复"| PROMPT
     end
 
     style PROMPT fill:#1a1a2e,stroke:#0f3460,color:#fff
@@ -131,61 +131,63 @@ graph LR
     style OBJ fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-### Mục tiêu PPO chi tiết
+### PPO 目标详解(Mục tiêu PPO chi tiết)
 
-PPO sử dụng một "các mục tiêu thay thế bị cắt giảm" để ngăn chặn các cập nhật quá lớn. tỷ lệ giữa chính sách mới và xác suất chính sách cũ được cắt giảm xuống dải [1 - epsilon, 1 + epsilon], nơi epsilon thường là 0.2.
+PPO sử dụng cắt cắt thay thế mục tiêu (Clipped surrogate objective) ngăn chặn update quá lớn.$[1 - \epsilon, 1 + \epsilon]$, trong số đó $\epsilon$Thường là 0,2...
 
+```math
+\begin{aligned}
+\text{ratio} &= \pi_{\text{new}}(\text{action} \mid \text{state}) / \pi_{\text{old}}(\text{action} \mid \text{state}) \\
+\text{clipped\_ratio} &= \mathop{\mathrm{clip}}(\text{ratio}, 1 - \epsilon, 1 + \epsilon) \\
+\text{loss} &= -\min(\text{ratio} \cdot \text{advantage}, \text{clipped\_ratio} \cdot \text{advantage})
+\end{aligned}
 ```
-ratio = pi_new(action | state) / pi_old(action | state)
-clipped_ratio = clip(ratio, 1 - epsilon, 1 + epsilon)
-loss = -min(ratio * advantage, clipped_ratio * advantage)
-```
 
-Chức năng lợi thế ước tính phản ứng hiện tại tốt hơn bao nhiêu so với chất lượng dự kiến.
+优势函数(Về lợi) ước tính hiện tại trả lời hơn dự kiến质量 nhiều hơn.
 
 ```
 advantage = reward(prompt, response) - baseline
 ```
 
-Nguyên tắc cơ bản thường là phần thưởng trung bình so với các phản ứng gần đây. Một lợi thế tích cực có nghĩa là phản ứng tốt hơn so với trung bình; một lợi thế tiêu cực có nghĩa là nó tồi tệ hơn. PPO làm tăng xác suất của các phản ứng trên trung bình và làm giảm xác suất của những phản ứng dưới trung bình.
+基线(Base line) thường là phần thưởng trung bình của câu trả lời gần đây nhất.
 
-Việc cắt giảm ngăn chặn các bản cập nhật thảm khốc. Nếu một phản ứng duy nhất nhận được phần thưởng cao bất thường, tỷ lệ không cắt giảm có thể rất lớn, khiến mô hình chuyển sang phản ứng đó.
+剪剪防止灾难性更新── Nếu một câu trả lời nhận được phần thưởng cao bất thường, tỷ lệ không cắt cắt có thể lớn hơn, dẫn đến mô hình chuyển hướng mạnh mẽ sang câu trả lời──剪剪限制更新幅度, giữ tập luyện ổn định──
 
-### Giải thưởng Hacking
+### 奖励投机(Reward Hacking)
 
-Mặt tối của RLHF. Mô hình ngôn ngữ đang tối ưu hóa so với mô hình phần thưởng, đó là một đại diện không hoàn hảo cho sở thích của con người. Khi mô hình ngôn ngữ trở nên tốt hơn trong việc tối đa hóa phần thưởng, nó bắt đầu khai thác các điểm yếu của mô hình phần thưởng.
+Đây là vấn đề của RLHF. Mô hình ngôn ngữ nhắm vào tối ưu hóa mô hình thưởng, nhưng mô hình thưởng chỉ là một đại diện không hoàn hảo của sự thích hợp của con người. Mô hình ngôn ngữ càng tốt để tối đa hóa phần thưởng, càng có thể sử dụng yếu điểm của mô hình thưởng.
 
-Các chế độ thất bại phổ biến:
+常见失败模式:
 
-| Failure | What happens | Why |
+| 失败模式 | 表现 | 原因 |
 |---------|-------------|-----|
-| Verbosity | Model produces longer and longer responses | Human annotators often preferred longer, more detailed responses, so the reward model assigns higher scores to length |
-| Sycophancy | Model agrees with everything the user says | Annotators preferred responses that agreed with the premise of the question |
-| Hedging | Model refuses to commit to an answer | Hedged responses ("This is a complex topic with many perspectives...") rarely get marked as wrong |
-| Format gaming | Model uses bullet points and headers excessively | Formatted responses looked more "polished" to annotators |
+| 冗长（Verbosity） | 回答越来越长 | 人类标注员常偏好更长、更详细的回答，奖励模型因而对长度给高分 |
+| 迎合（Sycophancy） | 用户说什么都同意 | 标注员偏好赞同问题前提的回答 |
+| 含糊回避（Hedging） | 不愿给出明确答案 | “这是一个有许多视角的复杂话题……”等含糊回答很少被判错 |
+| 格式投机（Format gaming） | 过度使用列表和标题 | 格式化回答在标注员眼里显得更精致 |
 
-Chiến lược giảm thiểu: trừng phạt KL mạnh hơn (để ngăn chặn mô hình từ đi xa đủ để khai thác điểm yếu), đào tạo mô hình phần thưởng trên các ví dụ đối kháng (chế độ thất bại được biết đến), và sử dụng nhiều mô hình phần thưởng với các kiến trúc khác nhau (khó hơn để hack tất cả cùng một lúc).
+Các chiến lược giảm thiểu bao gồm: tăng cường KL  trừng phạt, tránh mô hình chuyển hướng đến đủ để tận dụng mức độ yếu điểm; sử dụng các ví dụ đối kháng (ví dụ đối thủ) mô hình thưởng huấn luyện, sửa chữa mô hình thất bại đã biết; sử dụng nhiều mô hình thưởng khác nhau, tăng cùng một lúc sử dụng tất cả các lỗ hổng mô hình.
 
-### Các đường ống RLHF thực sự
+### Thực sự RLHF 流水线(Thống đường RLHF thực sự)
 
-| Model | Comparison Pairs | Annotators | RM Size | PPO Steps | KL Coeff |
+| 模型 | 比较对数 | 标注员数 | 奖励模型规模 | PPO 步数 | KL 系数 |
 |-------|-----------------|------------|---------|-----------|----------|
 | InstructGPT | 33K | 40 | 6B | 256K | 0.02 |
-| Llama 2 Chat | ~1M | undisclosed | 70B | undisclosed | 0.01 |
-| Claude | undisclosed | undisclosed | undisclosed | undisclosed | undisclosed |
-| Anthropic RLHF paper | 22K | 20 | 52B | 50K | 0.001 |
+| Llama 2 Chat | ~1M | 未披露 | 70B | 未披露 | 0.01 |
+| Claude | 未披露 | 未披露 | 未披露 | 未披露 | 未披露 |
+| Anthropic RLHF 论文 | 22K | 20 | 52B | 50K | 0.001 |
 
-Bài báo năm 2022 của Anthropic đã đào tạo mô hình phần thưởng 52B trên 22.000 so sánh. Mô hình phần thưởng lớn hơn tạo ra các tín hiệu đáng tin cậy hơn, làm cho đào tạo PPO ổn định hơn. Sử dụng mô hình phần thưởng nhỏ để đào tạo mô hình ngôn ngữ lớn là rủi ro - mô hình phần thưởng không có đủ khả năng để nắm bắt các sắc thái của phản ứng tốt vs xấu.
+Bài luận năm 2022 của Anthropic sử dụng 22,000 đối với so sánh đào tạo 52B  Mô hình thưởng  Các tín hiệu được mô hình thưởng lớn hơn cung cấp đáng tin cậy hơn, làm cho PPO ổn định hơn  Sử dụng mô hình thưởng nhỏ để đào tạo mô hình ngôn ngữ lớn có nguy cơ, vì dung lượng của nó không đủ để nắm bắt những sự khác biệt nhỏ giữa những câu trả lời tốt và xấu 
 
 ```figure
 rlhf-pipeline
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Dữ liệu ưu tiên tổng hợp
+### 步骤 1: Synthetic preference data(Step 1: Synthetic Preference Data)
 
-Trong sản xuất, các nhà ghi chú con người tạo ra dữ liệu ưu tiên. Chúng tôi sẽ tạo ra các cặp tổng hợp nơi phản ứng "cái thích" được quan trọng tốt hơn (cắn hơn, chính xác hơn, hữu ích hơn).
+Môi trường sản xuất được tạo ra bởi người đánh dấu nhân tạo dữ liệu ưa thích.
 
 ```python
 import numpy as np
@@ -224,11 +226,11 @@ PREFERENCE_DATA = [
 ]
 ```
 
-Các câu trả lời được ưa thích là ngắn gọn và trực tiếp. Các câu trả lời bị từ chối cho thấy các chế độ thất bại phổ biến: đệm không cần thiết, bảo hiểm, giải thích dư thừa và không chính xác. Đây chính xác là loại phân biệt mà SFT không thể nắm bắt nhưng RLHF có thể.
+Được chọn lọc trả lời đơn giản trực tiếp, được từ chối trả lời thì không cần phải điền, không hiểu biết tránh, không hiểu rõ, không xác định và các vấn đề thường gặp.
 
-### Bước 2: Đề xuất kiến trúc
+### 步骤 2: 奖励模型架构(Step 2: 奖励模型架构)
 
-Mô hình phần thưởng sử dụng lại kiến trúc biến thể từ mini GPT, nhưng thay thế đầu đầu ra từ vựng bằng một dự đoán thang đo duy nhất.
+奖励模型复用迷你 GPT 的变压器架构, nhưng sẽ dùng từ表大小的输出头换成单个标量投影──
 
 ```python
 import sys
@@ -263,11 +265,11 @@ class RewardModel:
         return reward
 ```
 
-Mô hình phần thưởng lấy trạng thái ẩn ở vị trí token cuối cùng và chiếu nó vào một biểu tượng scalar. Tại sao là biểu tượng cuối cùng? Bởi vì mặt nạ chú ý nguyên nhân có nghĩa là vị trí cuối cùng đã tham gia vào mọi biểu tượng trước đó. Nó có sự đại diện hoàn chỉnh nhất của toàn bộ chuỗi (quốc, phản ứng).
+奖励模型取*最后*一个词元位置的隐藏状态(隐藏状态),投影为标量──为什么是最后?因果注意掩码使最后位置已经关注所有前词元,拥有整个提示词和答序列最完整的表示──
 
-### Bước 3: Bradley-Terry Loss
+### 步骤 3: Bradley-Terry 损失(Step 3: Bradley-Terry Loss)
 
-Tập mô hình phần thưởng trên cặp ưu tiên bằng cách sử dụng tỷ lệ mất đôi Bradley-Terry.
+Sử dụng Bradley-Terry 成 đối với lỗ, trong ưu tiên đối với trên tập luyện mô hình thưởng.
 
 ```python
 def tokenize_for_reward(prompt, response, vocab_size=256):
@@ -345,11 +347,11 @@ def train_reward_model(rm, preference_data, num_epochs=10, lr=1e-4, max_seq_len=
     return rm, losses, accuracies
 ```
 
-Tỷ lệ chính xác là đơn giản: phần nào của các cặp ưu tiên mà mô hình phần thưởng xếp hạng đúng? Một mô hình ngẫu nhiên ghi điểm 50%. Một mô hình thưởng được đào tạo tốt trên dữ liệu sạch nên vượt quá 70%. Mô hình phần thưởng của InstructGPT đạt được độ chính xác khoảng 72% trên so sánh được giữ, nghe có vẻ thấp nhưng thực sự là tốt - nhiều cặp ưu tiên là mơ hồ ngay cả đối với con người (tối thuận giữa các nhà ghi chú là khoảng 73%).
+准确率 rất trực tiếp: 奖励模型正确排序的偏好对占多少?随机模型为50%,训练在干净数据上好的模型应超过70%。InstructGPT 在留出比较集中约为72%,看似低,实际上不错,因为许多偏好对连人类也难分,标注员间一致率约为73%.。
 
-### Bước 4: Loop PPO đơn giản hóa
+### 步骤 4: đơn giản hóa vòng lặp PPO 步骤 4: vòng lặp PPO đơn giản hóa)
 
-Việc thực hiện này nắm bắt cơ chế cốt lõi: tạo ra phản ứng, ghi điểm chúng, tính lợi thế và cập nhật chính sách với một hình phạt KL.
+完整PPO 很复杂──这里体现核心机制: tạo câu trả lời、评分、计算优势,再带 KL 惩罚更新策略──
 
 ```python
 def compute_kl_divergence(policy_logits, reference_logits):
@@ -448,11 +450,11 @@ def ppo_training(policy_model, reference_model, reward_model, prompts,
     return policy_model, rewards_history, kl_history
 ```
 
-Loop cốt lõi: (1) lấy mẫu yêu cầu, (2) tạo phản hồi, (3) ghi điểm nó bằng mô hình phần thưởng, (4) tính toán sự khác biệt KL so với tham chiếu đóng băng, (5) tính toán phần thưởng được điều chỉnh (học thưởng trừ hình phạt KL), (6) cập nhật chính sách.
+核心循环:(1) 抽取提示词,(2) 生成回答,(3) 用奖励模型打分,(4) 与结参考模型计算 KL 散度,(5) 计算调整后奖励,即奖励减 KL 惩罚,(6) 更新策略──策略越偏离参考,KL 惩罚越大,从而自动防止奖励投机──
 
-### Bước 5: So sánh điểm số phần thưởng
+### 步骤 5:比较奖励分数(Step 5: Bước 5: Bước điểm số thưởng so sánh)
 
-Sau RLHF, các phản ứng của mô hình chính sách nên đạt điểm cao hơn trên mô hình phần thưởng so với các phản ứng của mô hình SFT ban đầu.
+RLHF 后, mô hình chiến lược trả lời trên mô hình thưởng 评分应高于原始 SFT 模型回答──
 
 ```python
 def compare_models(sft_model, rlhf_model, reward_model, prompts, max_seq_len=128):
@@ -495,9 +497,9 @@ def compare_models(sft_model, rlhf_model, reward_model, prompts, max_seq_len=128
     return sft_total / n, rlhf_total / n
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-### Demo toàn bộ đường ống RLHF
+### 完整 RLHF 流水线演示(Tổng RLHF Pipeline Demo)
 
 ```python
 if __name__ == "__main__":
@@ -594,40 +596,40 @@ if __name__ == "__main__":
         print(f"  KL > {kl_threshold}: {'Yes (model drifted significantly)' if max(kls) > kl_threshold else 'No (model stayed close to reference)'}")
 ```
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/prompt-reward-model-designer.md`- một lời nhắc để thiết kế các đường dẫn đào tạo mô hình phần thưởng. Với hành vi mục tiêu (hữu ích, khả năng lập mã, an toàn), nó tạo ra một giao thức thu thập dữ liệu, hướng dẫn ghi chú và tiêu chí đánh giá mô hình phần thưởng.
+本课产 出 `outputs/prompt-reward-model-designer.md`, để thiết kế mô hình thưởng đào tạo dòng chảy. Để cho tính hữu ích, khả năng lập trình, an toàn và các hành vi mục tiêu, nó sẽ tạo ra quy tắc thu thập dữ liệu, hướng dẫn người dùng và tiêu chuẩn đánh giá mô hình thưởng.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thay đổi mô hình phần thưởng để sử dụng trung bình của tất cả các trạng thái ẩn thay vì chỉ vị trí cuối cùng. So sánh độ chính xác. Cách tiếp cận tích hợp trung bình cho mỗi mã thông báo trọng lượng bằng nhau, trong khi cách tiếp cận vị trí cuối cùng dựa trên sự chú ý nguyên nhân đến thông tin tổng hợp.
+1.  sửa đổi mô hình thưởng, sử dụng giá trị trung bình của toàn bộ trạng thái ẩn, chứ không chỉ là vị trí cuối cùng, so sánh tỷ lệ chính xác.
 
-2. Thực hiện hiệu chuẩn hóa mô hình phần thưởng. Sau khi đào tạo, chạy tất cả các cặp ưu tiên qua mô hình phần thưởng và tính toán: (a) phần thưởng trung bình cho các câu trả lời ưu tiên, (b) phần thưởng trung bình cho các câu trả lời bị từ chối, (c) biên (họ thích trừ bị từ chối). Một mô hình được hiệu chuẩn tốt nên có biên rõ ràng. Sau đó thêm 4 cặp ưu tiên mới và kiểm tra xem biên giữ dữ liệu không được nhìn thấy hay không.
+2. 实现奖励模型校准(Calibration) ――训练后运行全部偏好对,计算:(a) 偏好回答平均奖励,(b) 拒绝回答平均奖励,(c) 间隔(Margin),即前者减后者──校准良好的模型应有明显间隔──再加 4对新数据,检查间隔是否在未见数据上保持──
 
-3. Mô hình thưởng tạo điểm cao cho các phản ứng dài (trả thưởng = len( phản ứng) / 100). chạy PPO với mô hình thưởng sai lầm này và quan sát mô hình chính sách tạo ra kết quả lặp đi lặp lại ngày càng dài. Sau đó thêm một hình phạt KL 0,1 và cho thấy nó ngăn chặn hành vi thoái hóa.
+3. 模拟奖励投机──创建偏爱长答的奖励模型,奖励 = len(响应) / 100── sử dụng mô hình có lỗi này để vận hành PPO, quan sát chiến lược tạo ra越来越长、重复的输出──再加入 0.1 的 KL 惩罚, chứng minh nó ngăn chặn hành vi tái tạo──
 
-4. Thực hiện một phần thưởng đa mục tiêu. Cử lý hai mô hình phần thưởng - một cho sự hữu ích và một cho sự ngắn gọn. Kết hợp chúng như R = 0,7 * R_helpful + 0,3 * R_concise. Cho thấy mục tiêu kết hợp tạo ra các phản ứng có ích và ngắn gọn, tránh bẫy từ ngữ của một phần thưởng hữu ích duy nhất.
+4. 实现多目标奖励 (Multi-objective reward)  Trình thức thưởng là:$R = 0.7 \cdot R_{\text{helpful}} + 0.3 \cdot R_{\text{concise}}$组合―― thể hiện mục tiêu tập hợp làm thế nào để tạo ra những câu trả lời vừa hữu ích vừa đơn giản, tránh những bẫy lẫy của một phần thưởng hữu ích đơn lẻ.
 
-5. So sánh các hệ số KL khác nhau. chạy PPO với beta = 0,001 (quá thấp, reward hacking), beta = 0,02 (thực kỳ), và beta = 0,5 (quá cao, không học).
+5. So sánh KL là số.$\beta=0.001$, dẫn đến các khoản thưởng thấp;$\beta=0.02$, giá trị tiêu chuẩn;$\beta=0.5$,过高导致不学习,运行 PPO── vẽ phần thưởng của họ với KL 曲线──$\beta=0.02$应在 KL 有界时稳定提高奖励──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| RLHF | "Training with human feedback" | Reinforcement Learning from Human Feedback: a three-stage pipeline (SFT, reward model, PPO) that optimizes language model outputs using human preference signals |
-| Reward model | "A model that scores responses" | A transformer with a scalar output head, trained on pairwise human preferences using the Bradley-Terry loss |
-| Bradley-Terry | "The comparison model" | A probabilistic model where P(A > B) = sigmoid(score(A) - score(B)), converting pairwise preferences into a consistent scoring function |
-| PPO | "The RL algorithm" | Proximal Policy Optimization: updates the policy to maximize reward while clipping the update magnitude to prevent instability |
-| KL divergence | "How different two distributions are" | A measure of the difference between the policy model's token distribution and the reference model's -- used as a penalty to prevent reward hacking |
-| KL penalty | "The leash on the model" | Beta * KL(policy \|\| reference) subtracted from the reward signal -- prevents the policy from diverging too far from the SFT checkpoint |
-| Reward hacking | "Gaming the reward" | When the policy finds degenerate high-reward outputs by exploiting weaknesses in the reward model instead of genuinely improving |
-| Preference pair | "Which is better, A or B?" | A training example consisting of (prompt, preferred_response, rejected_response) -- the fundamental unit of RLHF training data |
-| Reference model | "The frozen SFT checkpoint" | A copy of the SFT model whose weights never change -- used as the anchor for KL divergence computation |
+| 基于人类反馈的强化学习（Reinforcement Learning from Human Feedback，RLHF） | “用人类反馈训练” | SFT、奖励模型、PPO 三阶段流水线，利用人类偏好信号优化语言模型输出 |
+| 奖励模型（Reward model） | “给回答打分的模型” | 带标量输出头的 Transformer，使用 Bradley-Terry 损失在人类成对偏好上训练 |
+| Bradley-Terry 模型 | “比较模型” | 概率模型 $P(A > B) = \mathop{\mathrm{sigmoid}}(\text{score}(A) - \text{score}(B))$，将成对偏好转为一致评分函数 |
+| 近端策略优化（Proximal Policy Optimization，PPO） | “强化学习算法” | 更新策略以最大化奖励，同时裁剪更新幅度以防不稳定 |
+| 相对熵（KL divergence） | “两个分布差多少” | 衡量策略与参考模型词元分布差异，用作防止奖励投机的惩罚 |
+| KL 惩罚（KL penalty） | “模型的约束绳” | 从奖励中减去 $\beta \cdot \mathrm{KL}(\text{policy} \Vert \text{reference})$，防止策略偏离 SFT 检查点太远 |
+| 奖励投机（Reward hacking） | “钻奖励空子” | 策略利用奖励模型弱点，找到退化的高奖励输出，而非真正改进 |
+| 偏好对（Preference pair） | “A 和 B 哪个更好？” | 由 (prompt, preferred_response, rejected_response) 构成的样例，是 RLHF 数据的基本单位 |
+| 参考模型（Reference model） | “冻结的 SFT 检查点” | 权重永不改变的 SFT 副本，用作 KL 散度计算的参照 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Ouyang et al., 2022 -- "Training language models to follow instructions with human feedback" (InstructGPT)](https://arxiv.org/abs/2203.02155)-- bài báo làm cho RLHF thực tế cho các mô hình ngôn ngữ lớn
-- [Schulman et al., 2017 -- "Proximal Policy Optimization Algorithms"](https://arxiv.org/abs/1707.06347)-- giấy PPO gốc từ OpenAI
-- [Bai et al., 2022 -- "Training a Helpful and Harmless Assistant with Reinforcement Learning from Human Feedback"](https://arxiv.org/abs/2204.05862)-- Bài báo RLHF của Anthropic với phân tích chi tiết về tấn công phần thưởng và hình phạt KL
-- [Stiennon et al., 2020 -- "Learning to summarize with human feedback"](https://arxiv.org/abs/2009.01325)-- RLHF áp dụng cho tổng kết, cho thấy các mô hình thưởng có thể nắm bắt các phán đoán chất lượng sắc thái
-- [Christiano et al., 2017 -- "Deep reinforcement learning from human preferences"](https://arxiv.org/abs/1706.03741)-- công việc cơ bản về việc học các chức năng thưởng từ so sánh con người
+- [Ouyang 等，2022：《利用人类反馈训练语言模型遵循指令》（InstructGPT）](https://arxiv.org/abs/2203.02155)-- 让 RLHF trong mô hình ngôn ngữ lớn thực dụng hóa bài luận
+- [Schulman 等，2017：《近端策略优化算法》](https://arxiv.org/abs/1707.06347)-- OpenAI đầu tiên của PPO 论文
+- [Bai 等，2022：《利用基于人类反馈的强化学习训练有帮助且无害的助手》](https://arxiv.org/abs/2204.05862)-- Anthropic RLHF 论文,详析奖励投机与 KL 惩罚
+- [Stiennon 等，2020：《利用人类反馈学习摘要》](https://arxiv.org/abs/2009.01325)-- sử dụng RLHF để rút ngắn, thể hiện mô hình thưởng có thể nắm bắt các phán quyết chất lượng nhỏ
+- [Christiano 等，2017：《从人类偏好进行深度强化学习》](https://arxiv.org/abs/1706.03741)-- Từ nhân loại so sánh học tập chức năng phần thưởng nền tảng

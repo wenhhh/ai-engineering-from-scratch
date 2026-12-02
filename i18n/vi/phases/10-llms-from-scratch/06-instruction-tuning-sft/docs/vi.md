@@ -1,36 +1,36 @@
-# Định hướng điều chỉnh (SFT)
+# Chỉ thị nhỏ调 (SFT)
 
-> Một mô hình cơ bản dự đoán token tiếp theo. Đó là nó. Nó không tuân theo hướng dẫn, trả lời câu hỏi, hoặc từ chối yêu cầu có hại. SFT là cầu nối giữa một dự đoán token và một trợ lý hữu ích. Mỗi mô hình mà bạn đã từng nói chuyện với - Claude, GPT, Llama Chat - đã trải qua bước này.
+> 基础模型只会预测下一个词元,仅此而已―― nó sẽ không theo lệnh, trả lời câu hỏi hoặc từ chối yêu cầu có hại――监督微调 (Supervised Fine-Tuning, SFT) biến từ ngữ tiên đoán thành một trợ lý hữu ích―― bạn đã nói chuyện với Claude、GPT、Llama Chat 等 mô hình đã trải qua bước này――
 
 **Type:** Build
 **Languages:** Python (with numpy)
-**Prerequisites:** Phase 10, Lesson 04 (Pre-Training a Mini GPT)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 10，第 04 课（预训练迷你 GPT）
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện điều chỉnh tinh tế được giám sát (SFT) chuyển đổi mô hình ngôn ngữ cơ bản thành trợ lý theo hướng dẫn
-- Tạo định dạng dữ liệu đào tạo bằng cách sử dụng các mẫu trò chuyện với vai trò hệ thống, người dùng và trợ lý, và mất mặt nạ trên các token không trợ lý
-- Giải thích lý do tại sao SFT là cần thiết: các mô hình cơ bản tiếp tục văn bản thay vì trả lời các câu hỏi
-- Đánh giá chất lượng SFT bằng cách so sánh các phản ứng mô hình cơ bản với mô hình được điều chỉnh tốt trên bộ hướng dẫn được giữ
+- 实现监督微调(SFT), biến mô hình ngôn ngữ cơ bản thành trợ lý của chỉ thị
+- Sử dụng hệ thống, người dùng, nhân vật trợ lý
+- 解释 tại sao cần SFT: cơ bản mô hình chỉ viết văn bản, không trả lời câu hỏi
+- Trong tập lệnh để lại, so sánh mô hình cơ bản với các câu trả lời của mô hình nhỏ, đánh giá chất lượng SFT
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn đã đào tạo một mô hình trong Bài học 04. Nó có thể dự đoán token tiếp theo được đưa ra theo trình tự. cung cấp cho nó "Viết cấu biến đổi" và nó có thể tiếp tục với "đã cách mạng hóa xử lý ngôn ngữ tự nhiên".
+第 04 课训练的模型能根据序列预测 下一个词元──输入 "The transformor architecture",它可能续写"đã cách mạng hóa xử lý ngôn ngữ tự nhiên".
 
-Bây giờ hãy thử điều này: cho nó ăn "Thủ đô của Pháp là gì?" Một mô hình cơ bản không trả lời "Paris". Nó tiếp tục mô hình. Nó có thể tạo ra "Thủ đô của Đức là gì? Thủ đô của Tây Ban Nha là gì?" vì nó đã học được từ các tài liệu có danh sách các câu hỏi. Hoặc nó có thể tạo ra "đó là câu hỏi mà nhiều người hỏi" bởi vì đó là một sự tiếp tục có thể chấp nhận được của biểu tượng tiếp theo. Mô hình không có khái niệm về * trả lời*. Nó chỉ biết "được tiếp tục".
+现在输入 "Quả là thủ đô của Pháp?"──基础模型不会回答"Paris.",而是继续这个模式──它可能输出 "Quả là thủ đô của Đức?
 
-Đây là khoảng cách giữa GPT-3 (chương tự cơ bản, được phát hành vào tháng 6 năm 2020) và ChatGPT (được điều chỉnh theo hướng dẫn, được phát hành vào tháng 11 năm 2022).
+Đây là sự khác biệt giữa mô hình cơ bản GPT-3 được phát hành vào tháng 6 năm 2020 và ChatGPT được phát hành vào tháng 11 năm 2022 qua lệnh điều chỉnh nhỏ.
 
-Stanford Alpaca chứng minh bạn không cần hàng triệu ví dụ. Vào tháng 3 năm 2023, họ đã điều chỉnh Llama 7B chỉ trên 52,000 cặp lệnh-đáp ứng được tạo ra bởi GPT-3.5. Tổng chi phí: $600. The result was a chatbot that could follow instructions, answer questions, and hold conversations. Not as good as ChatGPT, but shockingly close for $600 và vài giờ huấn luyện.
+Stanford Alpaca  chứng minh không cần hàng triệu ví dụ.$600。得到的聊天机器人能遵循指令、回答问题、进行对话。虽不如 ChatGPT，但只花 $600 và vài giờ tập luyện đã quá gần, đáng ngạc nhiên.
 
-Llama 2 Chat của Meta chỉ sử dụng khoảng 27.000 ví dụ chất lượng cao cho giai đoạn đầu của SFT. Nhận thức chính: chất lượng quan trọng hơn số lượng. 27.000 ví dụ được viết bởi các nhà ghi chú có tay nghề cao đánh bại 1 triệu ví dụ tiếng ồn được thu thập từ internet.
+Meta của Llama 2 Chat 阶段 SFT đầu tiên chỉ sử dụng khoảng 27.000 mẫu chất lượng cao.
 
-## Khái niệm
+## 概念(The Concept)
 
-### SFT thực sự làm gì
+### SFT 实际做了什么 (SFT thực sự làm gì)
 
-Supervised Fine-Tuning tiếp tục vòng đào tạo tương tự từ trước khi đào tạo -- vượt qua tiến bộ, mất tính toán, vượt qua ngược, cập nhật trọng lượng -- nhưng trên một loại dữ liệu khác. Thay vì văn bản thô, bạn đào tạo trên các cuộc trò chuyện có cấu trúc:
+监督微调延续预训的相同训练循环:前向传播、计算损失、反向传播、更新权重, nhưng thay đổi các loại dữ liệu khác nhau── không còn luyện tập văn bản gốc, mà là luyện tập cấu trúc đối thoại:
 
 ```json
 {
@@ -40,15 +40,15 @@ Supervised Fine-Tuning tiếp tục vòng đào tạo tương tự từ trước
 }
 ```
 
-Mô hình đã biết rằng Paris là thủ đô của Pháp. Nó đã học điều này trong quá trình đào tạo trước trên Wikipedia, sách giáo khoa và trang web. SFT không dạy cho mô hình những sự kiện mới. Nó dạy cho mô hình một hành vi mới: khi bạn thấy một câu hỏi, tạo ra một câu trả lời. Khi bạn thấy một hướng dẫn, tạo ra một hoàn thành. Khi bạn thấy một yêu cầu có hại, tạo ra một từ chối.
+模型已经知道巴黎是法国首都,这是Wikipedia,教科书和网页预训中学到的. SFT không dạy sự thật mới, mà dạy hành vi mới: nhìn vấn đề thì trả lời, nhìn lệnh thì hoàn thành, nhìn yêu cầu xấu thì từ chối.
 
-Hãy nghĩ về nó theo cách này. Tiến hành trước cung cấp kiến thức cho mô hình. SFT cung cấp cho mô hình phong cách.
+Có thể hiểu như thế này:预训给模型知识,SFT 教模型如何得体反应──
 
-### Các định dạng dữ liệu
+### 数据格式(Dữ liệu định dạng)
 
-Ba định dạng thống trị ngành công nghiệp. Mỗi định dạng mã hóa cùng một thông tin - ai nói gì - với các định nghĩa khác nhau.
+行业主要使用三种格式──它们使用不同的分隔符编码相同信息:谁说什么──
 
-**Alpaca Format**(Stanford, tháng 3 năm 2023):
+**Alpaca 格式（Alpaca Format）**,Stanford,2023 年 3 月:
 
 ```json
 {
@@ -58,9 +58,9 @@ Ba định dạng thống trị ngành công nghiệp. Mỗi định dạng mã 
 }
 ```
 
-`input`trường là tùy chọn -- nhiều hướng dẫn không cần thêm ngữ cảnh. Stanford đã phát hành 52.000 ví dụ trong định dạng này, được tạo bởi GPT-3.5 với giá 600 đô la. Điều này đã khởi động phong trào chỉnh hướng dẫn nguồn mở.
+Phương pháp này đơn giản và phổ biến.`input`字段可选,许多指令无需额外上下文──Stanford 发布 52,000 样本 của kiểu này, được sản xuất bởi GPT-3.5, chi phí $600, mở ra một làn sóng của Open Source指令微调──
 
-**ShareGPT Format**(Thị hội, 2023):
+**ShareGPT 格式（ShareGPT Format）**,社区,2023 年:
 
 ```json
 {
@@ -74,9 +74,9 @@ Ba định dạng thống trị ngành công nghiệp. Mỗi định dạng mã 
 }
 ```
 
-Vịcuna được đào tạo trên 70.000 cuộc trò chuyện ShareGPT được rút ra từ bản sao ChatGPT được chia sẻ với người dùng.
+支持多轮对话(Multi-turn conversation) ・ theo thói quen, "from" 字段使用 "human" 和 "gpt",与实际模型无关──Vicuna 在 70,000 段 ShareGPT 对话上训练,这些对话来自用户分享的 ChatGPT 记录──
 
-**ChatML Format**(OpenAI, được sử dụng bởi nhiều mô hình nguồn mở):
+**ChatML 格式（ChatML Format）**,OpenAI, đa dạng mô hình nguồn mở sử dụng:
 
 ```
 <|im_start|>system
@@ -87,98 +87,98 @@ What is the capital of France?<|im_end|>
 The capital of France is Paris.<|im_end|>
 ```
 
-Sử dụng các token đặc biệt (`<|im_start|>`- `<|im_end|>`Các mã thông báo này được thêm vào từ vựng của tokeniser trong quá trình điều chỉnh tinh tế.
+使用特殊词元(Special token)`<|im_start|>``<|im_end|>`分隔角色──微调时将这些词元加入分词器词表──Qwen、Yi等许多模型使用ChatML──
 
-Cả ba định dạng đều đạt được điều tương tự: chúng nói với mô hình "đây là hướng dẫn, đây là phản ứng, học mô hình này".
+三种格式都在做同样的事情: nói với mô hình Đó là lệnh, đây là câu trả lời, học theo mô hình──
 
-### Tại sao nó hiệu quả
+### Tại sao nó hiệu quả (Why it works)
 
-Mô hình đã biết ngôn ngữ từ trước khi được đào tạo. Nó đã thấy hàng tỷ ví dụ về câu hỏi sau đó là câu trả lời, hướng dẫn sau đó là hoàn thành, và các cuộc trò chuyện giữa mọi người.
+Mô hình đã qua quá trình huấn luyện trước để nắm bắt ngôn ngữ, đã xem hàng tỷ câu hỏi, tiếp theo trả lời, chỉ dẫn sau khi hoàn thành nội dung, ví dụ về cuộc trò chuyện giữa con người.
 
-SFT tập trung vào khả năng ẩn giấu này. Thay vì mô hình cần phải tìm ra từ ngữ cảnh liệu nó nên trả lời một câu hỏi hay tiếp tục một tài liệu, SFT rõ ràng đào tạo về mô hình trò chuyện. Sau vài ngàn ví dụ, mô hình học được: khi bạn thấy dấu hiệu vai trò trợ lý, tạo ra một phản ứng hữu ích.
+SFT sẽ tập trung tiềm năng. Mô hình không cần phải từ trên xuống đoán câu hỏi này hoặc viết tiếp tài liệu, mà là rõ ràng đào tạo mô hình đối thoại.
 
-Đó là lý do tại sao 27.000 ví dụ là đủ. Bạn không dạy cho người mẫu tiếng Anh. Bạn không dạy cho nó những sự thật về thế giới. Bạn đang dạy cho nó một hành vi đơn giản: đáp ứng với hướng dẫn. Tri thức đã có.
+Vì vậy, 27.000 ví dụ đã đủ. Bạn không phải là người dạy tiếng Anh, cũng không phải là người dạy kiến thức thế giới, chỉ là người dạy một hành vi đơn giản:
 
-### Sự mất mát ẩn mác
+### 掩码损失 (The Masked Loss)
 
-Đây là chi tiết kỹ thuật quan trọng nhất trong SFT, và hầu hết các hướng dẫn bỏ qua nó.
+Đây là chi tiết kỹ thuật quan trọng nhất của SFT, nhưng hầu hết các bài học sẽ được bỏ qua.
 
-Trong quá trình đào tạo trước, bạn tính toán lỗ hổng trên mỗi token. Mô hình học được dự đoán từng token tiếp theo trong chuỗi. Trong SFT, bạn chỉ tính toán lỗ hổng trên các token * phản ứng *. Các token hướng dẫn có sẵn cho ngữ cảnh, nhưng mô hình không bị phạt vì " dự đoán" chúng không chính xác.
+预训练在每个词元上计算损失,让模型预测序列中的每个下一词元──SFT chỉ ở trong* trả lời*词元上计算损失── chỉ thị từ元提供上下文,但模型预测它们不准时不会受到罚──
 
-Tại sao? bởi vì bạn không muốn mô hình học cách tạo ra hướng dẫn. bạn muốn nó học cách trả lời hướng dẫn. nếu bạn tính toán lỗ trên các mã chỉ dẫn, bạn đang huấn luyện mô hình dự đoán "Quốc đô của Pháp là gì?" như thể nó là người đặt câu hỏi. điều đó lãng phí tín hiệu gradient và có thể làm model nhầm lẫn về vai trò của nó.
+Tại sao? vì bạn không muốn mô hình học * tạo * chỉ thị, mà là học * đáp * chỉ thị. Nếu trong chỉ thị từ từ tính mất mát, thì tương đương với việc luyện mô hình dự đoán "Quý thành phố của Pháp là gì?", như thể nó chỉ là người hỏi.
 
-Trong thực tế, bạn tạo một mặt nạ mất mát: 1 cho các mã phản ứng, 0 cho mã chỉ dẫn. Bội số mất mát mỗi mã bằng mặt nạ này trước khi trung bình.
+实际实现中创建损失掩码(Loss mask): trả lời từ từ là 1, chỉ định từ từ là 0──先将逐 từ từ từ mất mát乘以掩码,再取平均──
 
 ```
-Tokens:    [SYS] You are helpful [USER] What is the capital? [ASST] Paris is the capital [EOS]
-Loss mask:   0    0    0     0      0     0   0  0     0       1     1    1   1     1      1
+词元：    [SYS] You are helpful [USER] What is the capital? [ASST] Paris is the capital [EOS]
+损失掩码：   0    0    0     0      0     0   0  0     0       1     1    1   1     1      1
 ```
 
-Chỉ có các token sau đó `[ASST]`mô hình nhìn thấy toàn bộ cuộc trò chuyện trong quá trình đi trước (nó cần hướng dẫn để tạo ra phản ứng đúng) nhưng chỉ cập nhật trọng lượng của nó dựa trên mức độ dự đoán tốt của nó phản ứng.
+Chỉ có`[ASST]`后的词元贡献损失──前向传播时模型看到完整对话,因为它需要指令才能产生正确答案;但权重更新只依据答案预测有多好──
 
-### Các siêu tham số đào tạo
+### 训练超参数(Trình độ tăng cường đào tạo)
 
-SFT sử dụng các siêu tham số khác nhau đáng kể so với trước khi tập luyện. Bạn không tập luyện từ đầu. Bạn đang điều chỉnh một mô hình đã hoạt động.
+Các siêu tham số của SFT (Hyperparameters) và dự án đào tạo khác biệt rất lớn.
 
-| Parameter | Pre-Training (Llama 2 7B) | SFT (Llama 2 Chat) |
+| 参数 | 预训练（Llama 2 7B） | SFT（Llama 2 Chat） |
 |-----------|---------------------------|---------------------|
-| Learning rate | 3e-4 (peak) | 2e-5 |
-| Epochs | 1 (single pass over data) | 2 |
-| Batch size | 4M tokens | 64 examples |
-| Warmup steps | 2,000 | 0-100 |
-| Weight decay | 0.1 | 0.0-0.1 |
-| Data size | 2T tokens | 27,000 examples |
+| 学习率 | 3e-4，峰值 | 2e-5 |
+| 训练轮数（Epochs） | 1，数据遍历一次 | 2 |
+| 批大小 | 4M 词元 | 64 个样例 |
+| 预热步数 | 2,000 | 0-100 |
+| 权重衰减 | 0.1 | 0.0-0.1 |
+| 数据规模 | 2T 词元 | 27,000 个样例 |
 
-Tốc độ học tập thấp hơn 15 lần cho SFT. Điều này rất quan trọng. Tốc độ học tập cao trong quá trình điều chỉnh tinh tế phá hủy kiến thức được đào tạo trước. Mô hình "ngho" những gì nó đã học và vượt quá bộ dữ liệu điều chỉnh tinh tế nhỏ. Đây là lãng quên thảm họa.
+SFT học tập tỷ lệ thấp 15 lần, điều này rất quan trọng.
 
-Hai thời đại có nghĩa là mô hình nhìn thấy mỗi ví dụ đào tạo hai lần. Hơn 3 thời đại trên một tập dữ liệu nhỏ dẫn đến ghi nhớ - mô hình bắt đầu tái tạo các ví dụ đào tạo theo nghĩa đen thay vì tổng quát.
+两轮意味着 mỗi tập luyện样例看两次──小数据集上超过3轮会导致记忆,模型开始逐字复现训练样例,而不是泛化──
 
-### Sự quên lãng thảm khốc
+### 灾难性遗忘 (Khám phá)
 
-Việc điều chỉnh tinh tế có thể phá hủy khả năng chung. Trình luyện quá lâu trên dữ liệu theo hướng dẫn và mô hình mất khả năng viết mã, toán học hoặc tạo ra văn bản sáng tạo. Nó trở nên rất tốt trong định dạng cụ thể của dữ liệu đào tạo của nó và khủng khiếp trong mọi thứ khác.
+微调可能破坏通用能力──在命令遵循数据上训练太久,模型会失去编码,做数学,创作文本的能力──它会非常擅长训练数据的特定格式,但不擅长其他事──
 
-Ba biện pháp giảm thiểu:
+三种缓解措施:
 
-1. **Low learning rate.**1e-5 đến 5e-5. Các bản cập nhật nhỏ hơn có nghĩa là ít phá hủy các tính năng được đào tạo trước.
+1. **低学习率。**1e-5 đến 5e-5──更新越小, đối với đặc điểm huấn luyện trước phá hủy越少──
 
-2. **Short training.**1-3 thời đại. dừng trước khi mô hình quá tải.
+2. **短训练。**1-3 vòng. Trong quá trình chuẩn bị trước dừng lại.
 
-3. **Mix in pre-training data.**Llama 2 Chat trộn một tỷ lệ nhỏ (2-5%) dữ liệu trước đào tạo thô vào bộ dữ liệu SFT. Điều này "nghoán" mô hình về khả năng chung của nó trong khi học hành vi theo hướng dẫn mới.
+3. **混入预训练数据。**Llama 2 Chat sẽ sử dụng ít dữ liệu dự kiến cơ bản, khoảng 2-5%, để kết hợp với tập dữ liệu SFT, để các mô hình học tập theo dõi hành vi mới, cũng nhớ khả năng chung.
 
-### Số thực
+### 实际数字(Tài thực)
 
-Việc chỉnh sửa mô hình 7B trên 10.000 cặp hướng dẫn chất lượng cao mất khoảng 1 giờ trên một GPU NVIDIA A100 80GB. Đây là toán học:
+Trong đơn张 NVIDIA A100 80GB trên, sử dụng 10.000 cho các chỉ thị chất lượng cao mô hình 7B, khoảng cần 1 giờ.
 
-- 10.000 ví dụ x 512 token trung bình = 5,12M token
-- 2 thời kỳ = tổng số token 10,24M
-- A100 thông qua cho việc điều chỉnh tinh tế mô hình 7B: ~ 3.000 token/giây
-- 10,24M / 3,000 = ~ 3,400 giây = ~ 57 phút
+- 10.000 个样例 x 平均 512 词元 = 5.12M 词元
+- 2 轮 = 总计 10.24M 词元
+- A100 微调 7B 模型的吞吐量: mỗi giây khoảng 3.000 词元
+- 10.24M / 3.000 = ~3.400 giây = ~57 phút, tức khoảng 57 phút
 
-Đối với mini GPT của chúng tôi (4 lớp, 128 dims), đào tạo gần như tức thời.
+Đối với 4 tầng của chúng ta 128 维迷你 GPT, đào tạo gần như hoàn thành ngay lập tức.
 
 ```mermaid
 graph TD
-    subgraph SFT["Supervised Fine-Tuning Pipeline"]
+    subgraph SFT["监督微调流水线"]
         direction TB
-        D["Instruction Dataset\n(10K-100K examples)"] --> F["Format into\n(instruction, response) pairs"]
-        F --> T["Tokenize with\nchat template"]
-        T --> M["Create loss mask\n(1 for response, 0 for instruction)"]
-        M --> FW["Forward pass\n(full sequence)"]
-        FW --> L["Compute masked loss\n(response tokens only)"]
-        L --> BW["Backward pass"]
-        BW --> U["Update weights\n(lr=2e-5, 1-3 epochs)"]
+        D["指令数据集\n(10K-100K 个样例)"] --> F["格式化为\n（指令，回答）对"]
+        F --> T["分词时使用\n聊天模板"]
+        T --> M["创建损失掩码\n（回答为 1，指令为 0）"]
+        M --> FW["前向传播\n（完整序列）"]
+        FW --> L["计算掩码损失\n（仅回答词元）"]
+        L --> BW["反向传播"]
+        BW --> U["更新权重\n(lr=2e-5, 1-3 轮)"]
     end
 
-    subgraph Base["Base Model\n(pre-trained)"]
-        B1["Knows language"]
-        B2["Knows facts"]
-        B3["No conversation pattern"]
+    subgraph Base["基础模型\n（已预训练）"]
+        B1["掌握语言"]
+        B2["掌握事实"]
+        B3["不具备对话模式"]
     end
 
-    subgraph Chat["Chat Model\n(after SFT)"]
-        C1["Knows language"]
-        C2["Knows facts"]
-        C3["Follows instructions"]
+    subgraph Chat["聊天模型\n（SFT 之后）"]
+        C1["掌握语言"]
+        C2["掌握事实"]
+        C3["遵循指令"]
     end
 
     Base --> SFT --> Chat
@@ -193,11 +193,11 @@ graph TD
 loss-masking
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Bộ dữ liệu hướng dẫn
+### 步骤 1: chỉ dẫn dữ liệu
 
-Tạo một bộ dữ liệu hướng dẫn tổng hợp. Trong sản xuất, các công ty như Scale AI và Anthropic sử dụng các nhà ghi chú con người để viết những điều này. Chúng tôi sẽ tạo chúng theo cách lập trình để thể hiện định dạng.
+创建合成指令数据集──生产中,Scale AI、Anthropic等公司雇佣人工标记员编写这些内容──这里以程序方式构建,演示形式──
 
 ```python
 import numpy as np
@@ -238,11 +238,11 @@ INSTRUCTION_DATA = [
 ]
 ```
 
-8 ví dụ nhỏ. Stanford Alpaca sử dụng 52.000 nhưng cơ học là giống nhau cho dù bạn có 8 hoặc 52.000: token, mặt nạ, mất tính toán chỉ trên các phản ứng.
+8 个例 rất ít, Stanford Alpaca sử dụng 52,000 个. Nhưng dù 8 个还是 52,000 个, cơ chế giống như:分词、掩码、仅计算答损失──
 
-### Bước 2: Đánh dấu bằng mẫu trò chuyện
+### 步骤 2: sử dụng聊天模板分词(Bước 2: Đánh dấu với mẫu trò chuyện)
 
-Chuyển đổi các cặp hướng dẫn-đáp ứng thành chuỗi biểu tượng với các dấu vai trò đặc biệt. Các dấu chỉ cho mô hình biết hướng dẫn kết thúc và bắt đầu từ đâu.
+Để chỉ định và trả lời cho chuyển đổi thành một đặc tính đặc biệt, hãy đánh dấu cho bạn biết chỉ định mô hình kết thúc ở đâu, hãy trả lời ở đâu bắt đầu.
 
 ```python
 SPECIAL_TOKENS = {
@@ -284,11 +284,11 @@ def create_loss_mask(tokens):
     return mask
 ```
 
-Mặt nạ mất là tất cả các số 0 cho các mã chỉ dẫn và tất cả những mã cho các mã phản ứng.`RESP_START`token tự nó có được một mặt nạ của 0 bởi vì nó là một giới hạn, không phải là một phần của nội dung phản ứng.
+Chỉ thị mất mát của từ ngữ ẩn码全为 0, trả lời từ ngữ全为 1──`RESP_START`Bản thân là 0, vì nó là phân vùng, không thuộc về nội dung trả lời.
 
-### Bước 3: Sự mất đi sự phân cực
+### 步骤 3:掩码交叉损失(Step 3: Khí hẹp Cross-Entropy Loss)
 
-Chỉ có các mã phản ứng góp phần vào độ nghiêng.
+标准交叉乘以损失掩码, chỉ trả lời từ元贡献梯度──
 
 ```python
 def masked_cross_entropy_loss(logits, targets, loss_mask):
@@ -313,11 +313,11 @@ def masked_cross_entropy_loss(logits, targets, loss_mask):
     return loss
 ```
 
-Tên gọi là `num_response_tokens`Không .`seq_len`Nếu bạn chia bằng tổng chiều dài chuỗi, các hướng dẫn dài hơn làm suy giảm tín hiệu gradient. chia bằng số lượng mã thông báo phản ứng đảm bảo trọng lượng bằng cho mỗi mã thông báo phản ứng bất kể chiều dài của hướng dẫn.
+分母是`num_response_tokens`, không `seq_len` Nếu trừ với tổng chuỗi dài,长指令会稀释梯度信号── trừ với câu trả lời từ số,能保证 mỗi câu trả lời từ trọng lượng của từ giống nhau, không bị ảnh hưởng bởi chiều dài của lệnh──
 
-### Bước 4: Loop đào tạo SFT
+### 步骤 4:SFT 训练循环(Step 4: SFT Training Loop)
 
-Sử dụng lại MiniGPT từ Bài học 04.
+复用第04 课的MiniGPT──训练循环与预训几乎相同, chỉ tăng định dạng hướng dẫn và mất mát ẩn dụ──
 
 ```python
 import sys
@@ -388,11 +388,11 @@ def sft_train(model, dataset, num_epochs=2, lr=2e-5, seq_len=64):
     return model, losses
 ```
 
-Tốc độ học là 2e-5, tương ứng với Llama 2 Chat. So sánh với 3e-4 được sử dụng trong trước đào tạo - nhỏ hơn 15 lần. Tốc độ bị che giấu: các mã chỉ dẫn tạo ra độ lệch không. Chỉ có mã phản ứng đẩy trọng lượng.
+Học suất là 2e-5, tương tự như Llama 2 Chat,比预训练的 3e-4 小 15倍──梯度有掩码: chỉ lệnh từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ đến đến đến đến đến đến đến đến đến đến đến đến đến đến từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ.
 
-### Bước 5: So sánh Base vs SFT Model
+### 步骤 5: So sánh cơ sở mô hình với SFT 模型(Step 5: So sánh cơ sở vs SFT mô hình)
 
-Toàn bộ điểm của SFT là sự thay đổi hành vi. Hãy đo nó bằng cách kiểm tra cách mô hình phản ứng với các đầu vào định dạng hướng dẫn so với tiếp tục văn bản thô.
+Trọng tâm của SFT là sự thay đổi hành vi. So sánh mô hình trả lời về các định dạng nhập lệnh với việc viết lại văn bản gốc để đo lường sự thay đổi này.
 
 ```python
 def generate_response(model, prompt_tokens, max_new_tokens=50, temperature=0.8):
@@ -439,11 +439,11 @@ def evaluate_instruction_following(model, instructions):
         print()
 ```
 
-Trong một mô hình nhỏ với 8 ví dụ, các câu trả lời sẽ không có ý nghĩa. Điều đó là mong đợi. Điều quan trọng là * cấu trúc *: mô hình học cách tạo ra đầu ra sau dấu hiệu phản ứng thay vì tiếp tục tạo ra thêm hướng dẫn.
+Chỉ có 8 ví dụ về mô hình nhỏ, câu trả lời sẽ không có ý nghĩa, điều này trong dự kiến. Điều quan trọng là: mô hình học học sẽ xuất phát sau khi trả lời dấu hiệu, thay vì tiếp tục tạo ra nhiều chỉ thị hơn.
 
-### Bước 6: Hãy cân nhắc sự quên lãng thảm khốc
+### 步骤 6: Đánh giá sự lãng quên thảm họa (Measure Catastrophic Forgetting)
 
-So sánh khả năng dự đoán token tiếp theo của mô hình trước và sau SFT. Nếu SFT làm hỏng khả năng chung, mất mát trên văn bản thô sẽ tăng lên.
+So sánh SFT trước sau mô hình của các từ sau:
 
 ```python
 def measure_forgetting(model, test_text, seq_len=64):
@@ -474,11 +474,11 @@ def measure_forgetting(model, test_text, seq_len=64):
     return total_loss / max(num_windows, 1)
 ```
 
-Trong sự điều chỉnh tinh tế thực sự, bạn sẽ theo dõi số liệu này trong suốt quá trình đào tạo. Nếu mất văn bản thô tăng hơn 10-15%, SFT của bạn quá hung hăng. Giảm tốc độ học tập hoặc giảm số lượng thời kỳ.
+Trong thực tế, nên theo dõi các chỉ số này trong suốt quá trình đào tạo.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-### Demo toàn bộ đường ống SFT
+### 完整 SFT 流水线演示(Full SFT Pipeline Demo)
 
 ```python
 if __name__ == "__main__":
@@ -566,39 +566,39 @@ The model learns to predict the next token given all previous tokens."""
             print(f"  Steps {i:3d}-{i + len(chunk) - 1:3d}: avg loss = {avg:.4f}")
 ```
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/prompt-sft-data-curator.md`-- một prompt giúp bạn thiết kế và quản lý bộ dữ liệu hướng dẫn cho SFT. Với khả năng mục tiêu (tạo mã, toán học, cuộc trò chuyện), nó tạo ra một kế hoạch thu thập dữ liệu với các quy định định định dạng, tiêu chí chất lượng và yêu cầu đa dạng.
+本课产 出 `outputs/prompt-sft-data-curator.md`, giúp thiết kế và sắp xếp SFT hướng dẫn tập hợp dữ liệu. Được cung cấp khả năng tạo ra mã, toán học, đối thoại và các mục tiêu khác, nó sẽ tạo ra một kế hoạch thu thập dữ liệu có chứa quy định định hình thức, tiêu chuẩn chất lượng và yêu cầu đa dạng.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm hỗ trợ hệ thống nhanh chóng.`tokenize_instruction_pair`để chấp nhận một thông điệp hệ thống và chuẩn bị trước khi hướng dẫn. tạo 5 ví dụ với các lời nhắc hệ thống khác nhau ("Bạn là một nhà thơ", "Bạn là một giảng viên toán") và xác minh mô hình thấy các lời nhắc hệ thống khác nhau trong quá trình đào tạo.
+1. 加入系统提示词支持──修改 `tokenize_instruction_pair`,接收系统消息并放在指示之前──创建 5 个不同系统提示词的样例,例如" Bạn là một nhà thơ"、" Bạn là một giáo viên toán học",验证模型训练时看不同系统提示词──
 
-2. Thực hiện trộn dữ liệu. Tạo một chức năng lấy một tập dữ liệu SFT và một tập tin văn bản thô, sau đó tạo ra các lô đào tạo trong đó 5% ví dụ là văn bản thô (không che giấu) và 95% là cặp hướng dẫn (che giấu).
+2. 实现数据混合(Data mixing) ・ biên tập hàm, nhận SFT 数据集与原始文本语料, tạo các tập thể, trong đó 5% là không thêm ẩn chứa của nguyên bản, 95% là ẩn chứa của chỉ thị đối với.
 
-3. Xây dựng một điểm số chất lượng dữ liệu. Đối với mỗi cặp lệnh-đáp ứng, tính toán: (a) độ dài phản ứng trong các token, (b) tỷ lệ lệnh-đáp ứng, (c) đa dạng từ vựng (đáp ứng độc đáo / tổng token). Trình trừ các ví dụ với độ dài phản ứng < 10 token hoặc đa dạng < 0,3.
+3. 构建数据质量评分器──每个指令与回答对计算:(a) 回答词元长度,(b) 指令与回答长度比,(c) 词汇多样性,即不同词元数 / 词元总数──过回答少于10词元或多样性低于0.3例,展示过如何影响最终损失──
 
-4. Thực hiện đào tạo cuộc trò chuyện nhiều lượt. Lũ rộng token hóa để xử lý các cuộc trò chuyện 3 lượt (nhân viên người dùng-nhân viên người dùng-nhân viên người dùng-nhân viên người dùng). Mặt nạ mất mát nên bao gồm cả ba lượt trợ lý. Kiểm tra mặt nạ là chính xác bằng cách in sự sắp xếp của token- mặt nạ cho một ví dụ.
+4. 实现多轮对话训练――扩展分词,处理 3轮对话,即用户助手-用户助手-用户助手――损失掩码应覆盖全部三个助手轮次――打印一个样例的词元与掩码对齐结果,验证正确性――
 
-5. So sánh tốc độ học tập. Tập cùng một mô hình ba lần với lr = 1e-4, lr = 2e-5, và lr = 1e-6. vẽ đường cong mất mát. Lần chạy 1e-4 nên có sự giảm nhanh ban đầu nhưng mất mát cuối cùng cao hơn (tăng độ). Lần chạy 1e-6 hầu như không di chuyển. Lần chạy 2e-5 nên là điểm ngọt ngào.
+5. 比较学习率──分别以 lr=1e-4、lr=2e-5、lr=1e-6 训练相同模型,绘制损失曲线──1e-4 应在初始下降快,但最终损失更高,出现过拟合;1e-6 应几乎不动;2e-5 应是合适的折中点──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| SFT | "Fine-tuning on conversations" | Supervised Fine-Tuning: continuing training on (instruction, response) pairs with loss computed only on response tokens |
-| Instruction tuning | "Teaching the model to follow instructions" | Training on explicit instruction-response pairs so the base model learns the conversation pattern, not new knowledge |
-| Loss masking | "Ignoring the prompt" | Setting loss to zero for instruction tokens so gradients only flow from response token predictions |
-| ChatML | "Chat Markup Language" | A token format using `<\|im_start\|>` and `<\|im_end\|>` delimiters to mark speaker roles in conversation data |
-| Alpaca format | "Stanford's format" | A JSON format with instruction/input/output fields, used for 52K GPT-3.5-generated examples that cost $600 |
-| Catastrophic forgetting | "The model gets dumber" | Fine-tuning destroys pre-trained capabilities because gradient updates overwrite general knowledge with task-specific patterns |
-| Weight tying | "Shared embeddings" | Using the same matrix for input token embeddings and output prediction head, saving parameters and improving coherence |
-| Chat template | "How you format the prompt" | The specific token sequence (role markers, delimiters) that structures a conversation for the model |
+| 监督微调（Supervised Fine-Tuning，SFT） | “在对话上微调” | 在指令与回答对上继续训练，只计算回答词元的损失 |
+| 指令微调（Instruction tuning） | “教模型遵循指令” | 用明确的指令与回答对训练，使基础模型学习对话模式，而非新知识 |
+| 损失掩码（Loss masking） | “忽略提示词” | 将指令词元损失设为零，梯度只来自回答词元预测 |
+| 聊天标记语言（Chat Markup Language，ChatML） | “聊天标记语言” | 使用 `<\|im_start\|>` 和 `<\|im_end\|>` 分隔符标记对话角色的词元格式 |
+| Alpaca 格式（Alpaca format） | “Stanford 的格式” | 包含 instruction/input/output 字段的 JSON 格式，用于成本 $600、由 GPT-3.5 生成的 52K 样例 |
+| 灾难性遗忘（Catastrophic forgetting） | “模型变笨了” | 梯度更新用任务专用模式覆盖通用知识，使微调破坏预训练能力 |
+| 权重绑定（Weight tying） | “共享嵌入” | 输入词元嵌入和输出预测头使用同一矩阵，节省参数并改善一致性 |
+| 聊天模板（Chat template） | “如何格式化提示词” | 通过角色标记、分隔符等特定词元序列，为模型组织对话结构 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Ouyang et al., 2022 -- "Training language models to follow instructions with human feedback" (InstructGPT)](https://arxiv.org/abs/2203.02155)-- bài báo giới thiệu điều chỉnh hướng dẫn + RLHF tại OpenAI
-- [Taori et al., 2023 -- "Stanford Alpaca: An Instruction-following LLaMA Model"](https://github.com/tatsu-lab/stanford_alpaca)-- 52K ví dụ hướng dẫn với giá 600 đô la, chứng minh SFT hoạt động trên các bộ dữ liệu nhỏ
-- [Touvron et al., 2023 -- "Llama 2: Open Foundation and Fine-Tuned Chat Models"](https://arxiv.org/abs/2307.09288)-- Hành trình SFT + RLHF của Meta với 27K ví dụ chất lượng cao
-- [Chiang et al., 2023 -- "Vicuna: An Open-Source Chatbot Impressing GPT-4"](https://lmsys.org/blog/2023-03-30-vicuna/)-- đào tạo về 70K ShareGPT cuộc trò chuyện
-- [Zhou et al., 2023 -- "LIMA: Less Is More for Alignment"](https://arxiv.org/abs/2305.11206)-- chứng minh rằng 1.000 ví dụ được lựa chọn cẩn thận có thể phù hợp với SFT trên các tập dữ liệu lớn hơn nhiều
+- [Ouyang 等，2022：《利用人类反馈训练语言模型遵循指令》（InstructGPT）](https://arxiv.org/abs/2203.02155)-- OpenAI  giới thiệu hướng dẫn điều chỉnh nhỏ và tập luyện mạnh mẽ dựa trên con người phản ứng
+- [Taori 等，2023：《Stanford Alpaca：遵循指令的 LLaMA 模型》](https://github.com/tatsu-lab/stanford_alpaca)-- $600 sinh ra 52K chỉ thị ví dụ, chứng minh SFT trong tập dữ liệu nhỏ hiệu quả
+- [Touvron 等，2023：《Llama 2：开放基础模型与微调聊天模型》](https://arxiv.org/abs/2307.09288)-- Meta sử dụng 27K High Quality ví dụ của SFT + RLHF 流水线
+- [Chiang 等，2023：《Vicuna：令 GPT-4 印象深刻的开源聊天机器人》](https://lmsys.org/blog/2023-03-30-vicuna/)-- Trong 70K 段 ShareGPT đối thoại trên đào tạo
+- [Zhou 等，2023：《LIMA：对齐中的少即是多》](https://arxiv.org/abs/2305.11206)--  chứng minh 1.000 个精心整理的样例能美在更大的数据库上的SFT

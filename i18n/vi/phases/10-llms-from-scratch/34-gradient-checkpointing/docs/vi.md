@@ -1,61 +1,61 @@
-# Định hướng kiểm soát và tính toán lại kích hoạt
+# 梯度检查点与激活重计算 (Tăng cường kiểm tra điểm và tính toán lại kích hoạt)
 
-> Backprop giữ mọi kích hoạt trung gian. ở các tham số 70B và ngữ cảnh 128K đó là 3 TB kích hoạt mỗi cấp bậc. Checkpoint giao dịch FLOPs cho bộ nhớ: tính lại thay vì lưu. Câu hỏi là những phân đoạn nào để thả, và câu trả lời không phải là "tất cả chúng".
+> 反向传播(Backpropagation) giữ giữ mỗi hoạt động trung gian. 在 70B 参数、128K 上下文下, mỗi quá trình.
 
 **Type:** Build
 **Languages:** Python (with numpy, optional torch)
-**Prerequisites:** Phase 10 Lesson 04 (Pre-Training Mini-GPT), Phase 10 Lesson 05 (Scaling & Distributed)
-**Time:** ~70 minutes
+**Prerequisites:** 阶段 10 第 04 课（预训练 Mini-GPT）、阶段 10 第 05 课（扩展与分布式）
+**Time:** 约 70 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Việc đào tạo một bộ biến đổi lưu trữ, cho mỗi lớp, các đầu vào cho mỗi hoạt động được phân biệt ngược: đầu vào chú ý, dự đoán Q / K / V, đầu ra softmax, đầu vào FFN, đầu ra chuẩn và dòng dư thừa. Đối với một lớp có kích thước ẩn `d`, chiều dài chuỗi `L`, lô`B`, đây là theo lệnh của `12 * B * L * d`Lượng nước lơ lửng trên mỗi lớp.
+训练 Transformer 时, mỗi tầng đều lưu trữ ngược hướng dẫn cần thiết các hoạt động nhập: chú ý nhập √Q/K/V 投影、softmax 输出、前网络(Feed-Forward Network,FFN)输入、归结输出和残差流(Refundal Stream) 隐藏维度`d`、序列长度 `L`、 lượng `B`n, mỗi tầng `12 * B * L * d`个浮点数.
 
-Vì `d=8192, L=8192, B=1`, đó là 800 MB / lớp trong BF16. Một mô hình 64 lớp là 51 GB của kích hoạt  và đó là trước khi bạn nhân bằng kích thước microbatch, trước khi bạn thêm trung gian chú ý-softmax (`L^2`mỗi đầu), và trước khi bạn tính toán các bản sao phụ song thoáng.
+Trong `d=8192, L=8192, B=1`Trong khi đó, có khoảng 8.05 tỷ đô la, BF16 dưới mỗi tầng khoảng 1.6 GB, 64 tầng mô hình kích hoạt khoảng 103 GB.`L^2`), cũng không có kế hoạch vào 张量并行的部分副本.
 
-Các hóa đơn hai mặt: BF16 trọng lượng cộng với trạng thái tối ưu hóa có thể phù hợp với 80GB, nhưng kích hoạt đẩy bạn qua. kiểm tra điểm (tương tự là tính toán lại kích hoạt) là sự cố tiêu chuẩn. Thả hầu hết các kích hoạt; làm lại phía trước trong thời gian ngược để lấy lại chúng. Chi phí: FLOPs bổ sung. Lợi ích: trí nhớ giảm theo tỷ lệ các phân đoạn điểm kiểm tra với tổng lớp.
+成本来自两面:BF16 权重加优化器状态可能装入80GB,但激活会使总量超限──梯度检查点(Gradient Checkpointing), còn được gọi là激活重计算(Activation Recomputation), là giải pháp tiêu chuẩn: bỏ đi phần lớn hoạt động, ngược thời gian làm lại và chuyển tiếp để phục hồi nó──代价 là FLOP bổ sung, lợi nhuận là giảm tỷ lệ trong lưu trữ theo kiểm tra điểm phân đoạn so với tổng số lớp.
 
-Khi kiểm tra điểm là một bước đi, chi phí kiểm tra điểm là khoảng 33% hơn FLOP vượt qua phía trước mỗi bước. Được thực hiện tốt. kiểm tra điểm chọn lọc cho "sự lựa chọn thông minh" của Korthikanti et al. Bạn tiết kiệm bộ nhớ 5x cho dưới 5% FLOP Overhead. Và với các bộ phận FP8, FSDP offload, và chuyên gia đồng bộ MoE điều này thực sự quan trọng: bạn không thể đủ khả năng cho bộ nhớ hoặc tính toán lãng phí.
+朴素检查点每步增加约33% 前向FLOPs──若采用Korthikanti等人的智能选择进行选择性检查点(Selective Checkpointing), có thể thấp hơn 5% FLOP 开销节省 5 倍内存──配合FP8 矩阵乘法、FSDP 卸载和专家并行 MoE,这一点尤其重要:内存和费的计算都不负担浪起──
 
-## Khái niệm
+## 概念(The Concept)
 
-### Những gì người trở lại thực sự cần
+### 反向实际需要什么(What Backward Actually Needs)
 
-`output = layer(input)`- Thằng kia muốn`grad_input`và `grad_params`Để tính toán chúng, cần:
+`output = layer(input)`❖ ngược lại nhu cầu `grad_input`和 `grad_params`, tính toán chúng cần:
 
-- `input`(để tính toán `grad_params = input.T @ grad_output`cho các lớp tuyến tính)
-- một số chất trung gian dẫn xuất kích hoạt (trái xuất của ReLU/GELU/softmax phụ thuộc vào giá trị kích hoạt)
+- `input`, Lớp tính sử dụng nó tính toán`grad_params = input.T @ grad_output`
+- 部分激活导数中量,ReLU/GELU/softmax 的导数取决于激活值──
 
-Các thông qua phía trước lưu trữ chúng tự động trong biểu đồ autograd.`tensor.retain_grad()`và mỗi hoạt động cần thông tin của nó giữ một tham chiếu.
+前向自动在自动求导图(Autograd Graph) 中保存这些内容──每次`tensor.retain_grad()`, cũng như mỗi hoạt động cần nhập, tất cả sẽ giữ lại các trích dẫn.
 
-### Thêm vào toàn bộ điểm kiểm soát
+### 朴素全量检查点(Naive Full Checkpointing)
 
-Chia mạng thành 2 phần`N`Trong thời gian chuyển tiếp, chỉ lưu trữ * input * cho mỗi phân đoạn. Khi ngược cần trung gian, chạy lại đoạn chuyển tiếp của phân đoạn để thực hiện chúng, sau đó phân biệt.
+Để mạng bị phá hủy`N`段──前向只保存各段的*输入*──反向需要中间量时,重新运行该段前向,将中间量重新物化(Rematerialization),再求导──
 
-Ví dụ: Máy biến 32 lớp chia thành 32 phân đoạn mỗi lớp là 1 lớp.
+Ví dụ: 32 tầng Transformer 拆为 32 tầng, mỗi tầng 1 tầng.
 
-- Khoá: 32 đầu vào lớp (các) so với 32 * (thời lượng kích hoạt mỗi lớp) (chưa lớn).
-- Lượng tính toán thêm: 1 phần nào thêm tiến lên, tức là tổng số FLOP tiến lên ~33% (vì ngược lại là 2x tiến lên, bước hoàn chỉnh trở thành 1 + 1 + 2 = 4 đơn vị thay vì 1 + 2 = 3).
+- 内存:32 个层输入(小), đối với 32 *((
+- 额外计算: mỗi giai đoạn nhiều lần tiến về phía trước, tổng tiến về phía trước FLOP tăng khoảng 33%; vì ngược tiến về phía trước là hai lần, bước tập luyện hoàn chỉnh từ 1 + 2 = 3 đơn vị biến thành 1 + 1 + 2 = 4 đơn vị.
 
-Đây là công thức của Chen et al. 2016: mỗi điểm kiểm soát`sqrt(L)`L=64, đó là 8 điểm kiểm tra.
+Đây là Chen 等人 2016 năm nguyên thủy: mỗi `sqrt(L)`Lớp một điểm kiểm tra, cân bằng trong trí nhớ với tính toán.$L=64$时为 8 个检查点.
 
-### Địa chỉ chọn lọc (Korthikanti 2022)
+### 选择性检查点(Sự kiểm soát chọn lọc,Korthikanti 2022)
 
-Không phải tất cả các kích hoạt đều có giá tương tự.`B*L*L*heads`và tăng lên *quadratically* với chiều dài chuỗi.`B*L*4d`và phát triển theo đường thẳng. Đối với các chuỗi dài Softmax thống trị.
+Các hoạt động khác nhau.`B*L*L*heads`,随序列长度*二次*增长;FFN 隐藏激活为 `B*L*4d`,线性增长──长序列下软max 占主导──
 
-Việc kiểm tra chọn lọc giữ lại các kích hoạt giá rẻ để lưu trữ (những dự đoán tuyến tính, dư lượng) và tính lại chỉ những thứ đắt tiền (trông trọng).
+选择性检查点保留存储便宜的激活,如线性投影、残差, chỉ重算存储昂贵的注意力激活;; chỉ trả một số lượng nhỏ重算 FLOPs,就能省下$O(L^2)$Nội dung:
 
-Megatron-Core thực hiện điều này như là tính toán lại kích hoạt "đặc biệt". được sử dụng trong hầu hết các cuộc đào tạo biên giới 2024+.
+Megatron-Core sẽ thực hiện nó để chọn tính năng tích cực tính toán.
 
-### Thả tải
+### 卸载(Offload)
 
-Thay vì tính toán lại: vận chuyển kích hoạt CPU RAM giữa phía trước và phía sau. yêu cầu băng thông PCIe; có lợi khi băng thông vô hiệu vượt quá chi phí tái vật liệu hóa. Các chiến lược hỗn hợp phổ biến: kiểm tra một số lớp, thả các lớp khác.
+Một giải pháp thay thế cho tính toán trọng là: chuyển hoạt động đến bộ xử lý trung ương giữa phía trước và phía ngược. Nó cần PCIe 带宽,空带宽 so với chi phí tái vật lý hóa đủ thuận lợi khi có lợi.
 
-FSDP2 đưa ra tải xuống như một lựa chọn hạng nhất. tải xuống chiếu sáng khi GPU bị tắc nghẽn trong bộ nhớ nhưng chuyển giao CPU-GPU có không gian đầu.
+完全分片数据并行第二版(Full Sharded Data Parallel 2,FSDP2) sẽ được gỡ bỏ như một phần mềm gốc.
 
-### Mô hình chi phí tính lại
+### 重计算成本模型 (đơn giản là mô hình chi phí tính toán lại)
 
-Các bước phác động với các điểm kiểm soát ngây thơ mỗi `k`các lớp ngoài `L`- Có thể là:
+Trong `L`层中每 `k`层设置朴素检查点, mỗi bước FLOPs 为:
 
 ```
 flops_fwd_normal = L * f_layer
@@ -69,52 +69,52 @@ flops_total_ckpt = 4 * L * f_layer
 overhead = 4 / 3 - 1 = 0.33 = 33%
 ```
 
-Với việc kiểm tra chọn lọc bạn chỉ tính lại hạt nhân chú ý, không phải toàn bộ lớp:
+选择性检查点只重算注意力内核(Kernel), không重算 toàn层:
 
 ```
 flops_recompute_selective = L * f_attention ~= L * f_layer * 0.15
 overhead_selective = (3 + 0.15) / 3 - 1 = 0.05 = 5%
 ```
 
-### Mô hình tiết kiệm trí nhớ
+### 内存节省模型(Mô hình tiết kiệm trí nhớ)
 
-Tăng lượng kích hoạt mỗi lớp: `A`- Vì `L`Lớp, bộ nhớ kích hoạt tổng thể: `L * A`- Tôi không biết.
+Mỗi tầng hoạt động`A``L`层总激活内存为 `L * A`
 
-Điểm kiểm soát đầy đủ (kích thước phân đoạn 1): chỉ lưu trữ `L * input_volume`(~`L * 1/10 A`cho một biến đổi tiêu chuẩn).`9 * L * A * 1/10`- Tôi không biết.
+全量检查点(分段大小 1) chỉ lưu giữ `L * input_volume`, Standard Transformer 约为 `L * 1/10 A`, tiết kiệm `9 * L * A * 1/10`
 
-Địa điểm kiểm soát mỗi lần`k`Lớp: lưu trữ `L/k * A`+`k-1`giá trị của các lớp trong phân khúc hoạt động.
+Mỗi`k`层一个检查点:保存 `L/k * A`,加上当前活动段内 `k-1`层的激活──
 
-Tại `k = sqrt(L)`, bộ nhớ và tính toán lại chi phí cả hai quy mô với `sqrt(L)` sự thỏa hiệp tối ưu cho các lớp chi phí đồng nhất.
+Khi đó`k = sqrt(L)`,内存 và tính toán nặng đều theo`sqrt(L)`缩放, là cân bằng tốt nhất của các tầng chi phí cùng một lúc.
 
-### Khi không đến điểm kiểm soát
+### 何时不做检查点 (Khi không đến điểm kiểm soát)
 
-- Các tầng sâu nhất của một giai đoạn đường ống đã được thực hiện.
-- Các lớp đầu tiên và cuối cùng nếu họ thống trị tính toán của giai đoạn ( hiếm khi ở các bộ chuyển đổi).
-- Các hạt nhân chú ý đã sử dụng FlashAttention  Flash đã tính lại softmax nhanh chóng, vì vậy việc kiểm tra cấp độ lớp bổ sung thêm ít hơn.
+- 已在执行流水线阶段最内层,它们无论如何都必须完成──
+- Nếu giai đoạn đầu tiên của các hệ thống tính toán, thì không có điểm kiểm tra nào.
+- 已使用 FlashAttention 的注意力内核── Flash 已快速重算软max,额外层级检查点新增收益很少──
 
-### Các mẫu thực hiện
+### 实现模式(Tình mẫu thực hiện)
 
-1. **Function wrapper:**lấn một phần trong `torch.utils.checkpoint.checkpoint(fn, input)`Chỉ có cửa hàng PyTorch thôi`input`, tính toán lại mọi thứ khác ngược lại.
+1. **函数包装（Function Wrapper）：**用 `torch.utils.checkpoint.checkpoint(fn, input)`包装分段──PyTorch 只保存 `input`, nội dung khác đang ngược lại trọng lượng:.
 
-2. **Decorator-based:**nhãn các lớp như là kiểm tra điểm; huấn luyện viên quyết định tại thời điểm cấu hình những phân đoạn nào được gói.
+2. **装饰器方式（Decorator-Based）：**Đánh dấu lớp để kiểm tra điểm, do huấn luyện viên quyết định bao bì bao bì trong quá trình sắp xếp.
 
-3. **Manual explicit recompute:**tự viết bài đi ngược lại, gọi là một thói quen `recompute_forward`Tái lặp đi lặp lại forward với input được lưu trữ.
+3. **手动显式重算（Manual Explicit Recompute）：**tự编写反向传播,调用自定义 `recompute_forward`, dùng để lưu trữ của nhập nhập重复前向。
 
-Cả ba đều có kết quả chức năng tương tự.
+3⁄4 kết quả của chức năng giống nhau, bao bì là tiêu chuẩn sử dụng thông thường.
 
-### Sự tương tác với TP / PP / FP8
+### Với TP / PP / FP8 的交互(Tương tác với TP / PP / FP8)
 
-- **Tensor parallel:**Các đầu vào tại điểm kiểm soát phải được thu thập hoặc phân phối lại trên máy tính lại; xử lý chi phí truyền thông.
-- **Pipeline parallel:**mô hình điển hình là kiểm tra các bước đường ống dẫn dẫn để các microbacch có thể sử dụng lại bộ nhớ kích hoạt.
-- **FP8 recompute:**các lịch sử amax được cập nhật trong thời gian tính toán lại phải phù hợp với các chuyển động quy mô trước ban đầu, hoặc FP8.
+- **张量并行（Tensor Parallelism，TP）：**Đánh giá thời gian kiểm tra điểm nhập phải thu thập hoặc phân tán lại, cần phải xử lý chi phí giao thông.
+- **流水线并行（Pipeline Parallelism，PP）：**Thông thường đối với các giai đoạn dòng nước, hãy đặt các điểm kiểm tra phía trước, để các thứ tự nhỏ được sử dụng nhiều lần để kích hoạt bộ nhớ.
+- **FP8 重计算（FP8 Recompute）：**Trong thời gian tính toán mới, các nền tảng lịch sử phải phù hợp với các nền tảng ban đầu, nếu không, FP8 sẽ được thu nhỏ hơn.
 
 ```figure
 activation-recompute
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Một mô hình đồ chơi với các đoạn
+### 步骤 1:分段玩具模型(Step 1: Một mô hình đồ chơi với các phân đoạn)
 
 ```python
 import numpy as np
@@ -142,7 +142,7 @@ def model_forward(x, params):
     return h, activations
 ```
 
-### Bước 2: Thử trở lại một cách ngây thơ cần tất cả các hoạt động
+### 步骤 2: cần tất cả kích hoạt của đơn giản ngược向(Bước 2: Thâm phẳng trở lại cần tất cả các hoạt động)
 
 ```python
 def model_backward(grad_output, activations, params):
@@ -165,7 +165,7 @@ def model_backward(grad_output, activations, params):
     return g, grads
 ```
 
-### Bước 3: Điểm kiểm tra - Mỗi bộ nhớ
+### 步骤 3: Mỗi k 层检查点的内存(Step 3: Checkpoint-Every-k Memory)
 
 ```python
 def model_forward_checkpointed(x, params, k=4):
@@ -194,7 +194,7 @@ def model_backward_checkpointed(grad_output, saved_inputs, params, k=4):
     return g, grads
 ```
 
-### Bước 4: Mô hình chi phí
+### 步骤 4: Cost Model (Phát 4: Mô hình chi phí)
 
 ```python
 def checkpoint_cost(n_layers, segment_size, flops_per_layer=1.0):
@@ -224,7 +224,7 @@ def selective_checkpoint_cost(n_layers, attention_fraction=0.15,
     }
 ```
 
-### Bước 5: Máy đánh giá bộ nhớ
+### 步骤 5:内存估算器(Step 5: Memory Estimator)
 
 ```python
 def activation_memory_mb(n_layers, hidden=8192, seq=8192,
@@ -240,14 +240,14 @@ def memory_after_checkpoint(n_layers, segment_size, hidden=8192,
     return saved / 1e6
 ```
 
-### Bước 6: kích thước phân đoạn tối ưu
+### 步骤 6: 最佳分段大小(Step 6: Size Segment tối ưu)
 
 ```python
 def optimal_segment(n_layers):
     return int(round(np.sqrt(n_layers)))
 ```
 
-### Bước 7: Quyết định kiểm soát chọn lọc
+### 步骤 7: chọn性检查点决策(Bước 7: Quyết định điểm kiểm soát chọn lọc)
 
 ```python
 def should_recompute(layer_type, activation_bytes, recompute_flops_ratio):
@@ -258,49 +258,49 @@ def should_recompute(layer_type, activation_bytes, recompute_flops_ratio):
     return False
 ```
 
-## Sử dụng nó
+## 使用方法( Sử dụng nó)
 
-- **torch.utils.checkpoint**`from torch.utils.checkpoint import checkpoint` bọc canonical trong PyTorch. Bọc một chức năng; chỉ lưu trữ đầu vào, tính lại về phía sau.
-- **Megatron-Core activation recomputation**: hỗ trợ `selective`- `full`, và`block`Các phương pháp chuẩn trong đào tạo biên giới 2024+.
-- **FSDP2 offload**`module.to_empty(device="cpu")`với `offload_policy`trong FSDP2 chia các kích hoạt vào CPU thay vì tính lại.
-- **DeepSpeed ZeRO-Offload**: CPU offload cho trạng thái tối ưu hóa và kích hoạt, bổ sung vào kiểm tra điểm.
+- **torch.utils.checkpoint**- Có thể là:`from torch.utils.checkpoint import checkpoint`,PyTorch's standard packaging apparatus── gói hàm, chỉ lưu vào, ngược ngược thời gian tính toán──
+- **Megatron-Core 激活重计算（Activation Recomputation）**:支持 `selective``full``block`模式, là tiêu chuẩn lựa chọn của đào tạo tiên phong từ năm 2024
+- **FSDP2 卸载（Offload）**- Có thể là:`module.to_empty(device="cpu")`配合 FSDP2 của `offload_policy`, sẽ kích hoạt phân đoạn vào CPU, chứ không phải tính lại.
+- **DeepSpeed ZeRO-Offload**:将优化器状态和激活卸载到CPU,补充检查点策略──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/prompt-activation-recompute-policy.md` một lời nhắc lấy cấu hình mô hình của bạn (vị lớp, ẩn, seq, batch) và bộ nhớ GPU có sẵn và phát hành chính sách tính lại mỗi lớp (không / chọn lọc / đầy đủ / tải xuống).
+本课产 出 `outputs/prompt-activation-recompute-policy.md`,提示词接收模型配置(层数、隐藏维度、序列长度、批量) và sẵn dùng GPU 内存,输出 từng tầng重计算策略(không có / chọn lọc / đầy đủ / tải) 👇
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Kiểm tra tính chính xác.`model_forward`+ `model_backward`(bản kích hoạt đầy đủ) vs `model_forward_checkpointed`+ `model_backward_checkpointed`Các gradient tham số phải giống nhau với độ chính xác máy.
+1. 验证正确性──比较 `model_forward`+ `model_backward`(完整激活) với `model_forward_checkpointed`+ `model_backward_checkpointed`(分段) ◊ Các thành phần của thang độ phải giống nhau trong phạm vi độ chính xác của máy.
 
-2. kích thước phân đoạn dọn `k`từ 1 đến `L`- Tìm đầu gối của đường cong.
+2. Sẽ phân đoạn lớn `k`Từ 1 扫描 đến `L`, vẽ FLOP 开销和内存曲线, tìm ra điểm quay
 
-3. Thực hiện kiểm tra chọn lọc: lưu trữ đầu vào của mô-đun chú ý nhưng không phải trung gian của nó. đo đạc FLOP trên cùng với kiểm tra toàn lớp cho mô hình 32 lớp ở seq=8192.
+3. 实现选择性检查点:保存注意力模块输入,但不保存中间量── đối với 32 tầng mô hình của seq=8192, đo lường đối với toàn tầng kiểm tra điểm của FLOP 开销──
 
-4. Thêm tải xuống. Tự lưu các đầu vào phân đoạn vào một "cuộc đệm CPU" mô phỏng (một danh sách riêng biệt). đo "giới băng thông PCIe" như byte / thời gian và tìm điểm chia cắt giữa tải xuống và tính lại.
+4. 增加卸载──将分段输入保存到模拟的CPU 缓冲区(独立列表)──按字节/时间测量PCIe 带宽, tìm thấy 卸载与重算的亏平衡点──
 
-5. Đánh giá một biến đổi PyTorch thực sự với và không có `torch.utils.checkpoint`- đo bộ nhớ (via `torch.cuda.max_memory_allocated`) và thời gian bước.
+5. Đối với thực sự PyTorch Transformer  mở và đóng`torch.utils.checkpoint`Làm chuẩn bị thử nghiệm.`torch.cuda.max_memory_allocated`测内存,同时测每步时间──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Gradient checkpointing | "Save memory by redoing forward" | Store segment inputs only; recompute intermediates during backward to get gradient-support tensors |
-| Activation recomputation | "Same as checkpointing" | The HPC-flavored name for the same technique |
-| Segment size (k) | "How many layers per checkpoint" | Number of layers whose intermediates are dropped and rematerialized together |
-| Selective checkpointing | "Korthikanti's trick" | Recompute only expensive-to-store activations (attention softmax); keep cheap ones |
-| Full checkpointing | "The naive version" | Recompute every layer's intermediates in every segment |
-| Block checkpointing | "Coarse-grained" | Checkpoint whole transformer blocks; largest granularity |
-| FLOP overhead | "The compute tax" | Extra FLOPs per step = (recompute FLOPs) / (fwd + bwd FLOPs); 33% naive, 5% selective |
-| Activation offload | "Ship to CPU" | Move activations to CPU RAM across forward->backward; alternative to recompute |
-| sqrt-L rule | "The classical optimum" | For uniform-cost layers, optimal checkpoint spacing is sqrt(L) layers |
-| Attention-softmax volume | "The O(L^2) problem" | L^2 * heads * batch floats; dominates activation memory at long contexts |
+| 梯度检查点（Gradient Checkpointing） | “重做前向以省内存” | 只保存分段输入，反向重算中间量，得到梯度所需张量 |
+| 激活重计算（Activation Recomputation） | “就是检查点” | 同一技术在高性能计算（High-Performance Computing，HPC）中的称呼 |
+| 分段大小 k（Segment Size） | “每检查点多少层” | 一同丢弃并重新物化中间量的层数 |
+| 选择性检查点（Selective Checkpointing） | “Korthikanti 的技巧” | 只重算存储昂贵的激活，如注意力 softmax，保留便宜的 |
+| 全量检查点（Full Checkpointing） | “朴素版本” | 重算每段每层的中间量 |
+| 块检查点（Block Checkpointing） | “粗粒度” | 对整个 Transformer 块设置检查点，粒度最大 |
+| FLOP 开销（FLOP Overhead） | “计算税” | 每步额外 FLOPs = (recompute FLOPs) / (fwd + bwd FLOPs)；朴素为 33%，选择性为 5% |
+| 激活卸载（Activation Offload） | “送到 CPU” | 前向到反向期间将激活转移到 CPU 内存，替代重计算 |
+| sqrt-L 规则（sqrt-L Rule） | “经典最优值” | 各层成本相同时，最佳检查点间隔为 $\sqrt{L}$ 层 |
+| 注意力 softmax 体积（Attention-Softmax Volume） | “O(L^2) 问题” | $L^2 \cdot \text{heads} \cdot \text{batch}$ 个浮点数，长上下文下主导激活内存 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Chen et al., 2016 -- "Training Deep Nets with Sublinear Memory Cost"](https://arxiv.org/abs/1604.06174)- giấy gốc đã chính thức hóa kiểm tra độ
-- [Korthikanti et al., 2022 -- "Reducing Activation Recomputation in Large Transformer Models"](https://arxiv.org/abs/2205.05198)-- tính toán lại hoạt động chọn lọc và phân tích chi phí chính thức
-- [Pudipeddi et al., 2020 -- "Training Large Neural Networks with Constant Memory using a New Execution Algorithm"](https://arxiv.org/abs/2002.05645)-- Phương pháp tiếp cận thay thế về bộ nhớ liên tục thông qua tái vật lý hóa chế độ ngược
-- [Ren et al., 2021 -- "ZeRO-Offload: Democratizing Billion-Scale Model Training"](https://arxiv.org/abs/2101.06840)-- kích hoạt tải xuống trên quy mô
-- [PyTorch torch.utils.checkpoint docs](https://pytorch.org/docs/stable/checkpoint.html)-- API tiêu chuẩn
-- [Megatron-Core activation recomputation documentation](https://docs.nvidia.com/nemo-framework/user-guide/latest/nemotoolkit/features/memory_optimizations.html)-- các chế độ chọn lọc, đầy đủ và chặn
+- [Chen 等人，2016：以次线性内存成本训练深度网络](https://arxiv.org/abs/1604.06174): chính thức đề xuất gradiente checkpoint của bài luận ban đầu
+- [Korthikanti 等人，2022：减少大型 Transformer 模型的激活重计算](https://arxiv.org/abs/2205.05198): chọn tính trọng tính và phân tích chi phí hình thức hóa.
+- [Pudipeddi 等人，2020：使用新执行算法以恒定内存训练大型神经网络](https://arxiv.org/abs/2002.05645): Thông qua phương thức ngược lại tái vật lý hóa để thực hiện các thay thế của bộ nhớ cố định.
+- [Ren 等人，2021：ZeRO-Offload，让十亿级模型训练普及](https://arxiv.org/abs/2101.06840): kích hoạt và tháo dỡ quy mô lớn
+- [PyTorch torch.utils.checkpoint 文档](https://pytorch.org/docs/stable/checkpoint.html):标准应用程序接口(Application Programming Interface,API)
+- [Megatron Bridge 激活重计算文档](https://docs.nvidia.com/nemo/megatron-bridge/latest/training/activation-recomputation.html)-- 选择性、全量和分块模式──

@@ -1,104 +1,104 @@
-# Đánh giá: Định giá, Evals, LM Harness
+# 评估:基准测试、专项评估与 LM Harness(Học định: Điểm chuẩn, Evals, LM Harness)
 
-> Luật Goodhart: khi một biện pháp trở thành mục tiêu, nó không còn là một biện pháp tốt nữa. Mỗi trò chơi phòng thí nghiệm biên giới đều có điểm chuẩn. Điểm MMLU tăng lên trong khi các mô hình vẫn không thể đếm đáng tin cậy số R trong "trâu tây". Đánh giá duy nhất quan trọng là đánh giá của bạn - về nhiệm vụ của bạn, với dữ liệu của bạn.
+> 古德哈特定律 (古德哈特定律) (Đạo luật của Goodhart): Khi một thước đo trở thành mục tiêu, nó không còn là thước đo tốt nữa. Mỗi phòng thí nghiệm tiền tuyến đều nhắm vào基准测试优化 (基准测试优化).
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 10, Lessons 01-05 (LLMs from Scratch)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 10，第 01-05 课（从零构建大语言模型，LLMs from Scratch）
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Xây dựng một vòng đánh giá tùy chỉnh chạy nhiều lựa chọn và mở giới hạn tham chiếu với một mô hình ngôn ngữ
-- Giải thích lý do tại sao các tiêu chuẩn chuẩn (MMLU, HumanEval) bão hòa và không phân biệt các mô hình biên giới
-- Thực hiện các đánh giá cụ thể về nhiệm vụ với các số liệu thích hợp: kết hợp chính xác, F1, BLEU và điểm số LLM-as-judge
-- Thiết kế một bộ đánh giá tùy chỉnh nhắm mục tiêu vào trường hợp sử dụng cụ thể của bạn thay vì chỉ dựa vào bảng xếp hạng công cộng
+- 构建自定义评估框架(Evaluation Harness), đối với ngôn ngữ模型运行选择题和开放式基准测试
+- 解释标准基准测试(MMLU、HumanEval) Tại sao xu hướng 和, không thể phân biệt trước mặt mô hình
+- Sử dụng恰当的指标实现任务专用评估:精确匹配 (精确匹配) 、F1、双语评估替补 (Bilingual Evaluation Understudy,BLEU)及大语言模型裁判 (LLM-as-Judge) 评分
+-  Định nghĩa bản đánh giá thiết kế cho các trường hợp sử dụng cụ thể của bạn, không chỉ dựa vào danh sách công khai
 
-## Vấn đề
+## 问题(Vấn đề)
 
-MMLU được xuất bản vào năm 2020 với 15.908 câu hỏi trên 57 đối tượng. Trong vòng ba năm, các mô hình biên giới đã bão hòa nó. GPT-4 đạt điểm 86,4%. Claude 3 Opus đạt điểm 86,8%. Llama 3 405B đạt điểm 88.6%. bảng xếp hạng bị nén thành một phạm vi 3 điểm nơi sự khác biệt là tiếng ồn thống kê, không phải khoảng trống khả năng thực tế.
+MMLU được phát hành vào năm 2020, bao gồm bao gồm 15,908 bài học trong 57 ngành. Trong 3 năm, mô hình tiền tuyến đã làm cho nó xu hướng 和──GPT-4 đạt 86,4% điểm số, Claude 3 Opus đạt 86,8% điểm số, Llama 3 405B đạt 88,6% điểm số.
 
-Trong khi đó, những mô hình tương tự cũng thất bại trong những nhiệm vụ mà một đứa trẻ 10 tuổi xử lý mà không suy nghĩ. Claude 3.5 Sonnet, đạt điểm 88.7% trên MMLU, ban đầu không thể đếm chữ cái trong "dầu mọc" -- một nhiệm vụ đòi hỏi không có kiến thức thế giới và không có lý luận, chỉ là lặp lại ở cấp độ nhân vật. HumanEval thử nghiệm việc tạo mã với 164 vấn đề. Các mô hình đạt điểm 90% trên nó trong khi vẫn sản xuất mã bị hỏng trên các trường hợp cạnh bất kỳ nhà phát triển trẻ nào sẽ bắt được.
+Đồng thời, các mô hình này không thể hoàn thành nhiệm vụ mà 10 tuổi trẻ không nghĩ rằng có thể giải quyết được. MMLU đạt điểm 88.7% của Claude 3.5 Sonnet ban đầu không thể đếm các chữ cái trong "dâu tây": nhiệm vụ này không cần kiến thức thế giới, cũng không cần suy luận, chỉ cần đi qua từng chữ cái.
 
-Khoảng cách giữa hiệu suất chuẩn và độ tin cậy trong thế giới thực là vấn đề trung tâm của đánh giá LLM. Các điểm chuẩn cho bạn biết mô hình hoạt động như thế nào trên điểm chuẩn. Chúng hầu như không nói gì về cách mô hình đó sẽ hoạt động trong nhiệm vụ cụ thể của bạn, với dữ liệu cụ thể của bạn, trong chế độ thất bại cụ thể của bạn. Nếu bạn đang xây dựng một bot hỗ trợ khách hàng, MMLU là không liên quan. Nếu bạn đang xây dựng một trợ lý mã, HumanEval chỉ bao gồm việc tạo cấp chức năng - nó không nói gì về việc gỡ lỗi, tái tạo hoặc giải thích mã trên các tệp.
+Sự khác biệt giữa hiệu suất thử nghiệm基准 và độ tin cậy thực tế, là vấn đề cốt lõi của việc đánh giá mô hình ngôn ngữ lớn. Kiểm tra基准 cho bạn biết mô hình trong thử nghiệm này sẽ hoạt động như thế nào trong các nhiệm vụ cụ thể của bạn, dữ liệu và các lỗi. Nếu bạn đang xây dựng máy khách, MMLU không liên quan. Nếu bạn đang xây dựng trợ lý lập trình,HumanEval chỉ bao gồm hàm hàm hàm, bạn không thể giải thích khả năng điều chỉnh, tái cấu trúc hoặc giải thích mã qua các tài liệu.
 
-Bạn cần đánh giá tùy chỉnh. Không phải vì các điểm chuẩn là vô dụng - chúng hữu ích cho việc lựa chọn mô hình thô sơ - nhưng bởi vì đánh giá cuối cùng phải phù hợp chính xác với điều kiện triển khai của bạn.
+Bạn cần tự định nghĩa đánh giá không phải vì các bài kiểm tra cơ bản không có ích, chúng phù hợp với mô hình lựa chọn đầu tiên; mà vì đánh giá cuối cùng phải phù hợp chính xác với điều kiện triển khai của bạn.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Vị cảnh của Eval
+### 评估全景(Tình cảnh Eval)
 
-Có ba loại đánh giá, mỗi loại có chi phí và chất lượng tín hiệu khác nhau.
+评估 được chia thành ba loại, chi phí và chất lượng tín hiệu khác nhau.
 
-**Benchmarks**MMLU, HumanEval, SWE-bench, MATH, ARC, HellaSwag. Bạn chạy một mô hình so với điểm chuẩn và nhận được điểm số. Lợi thế: mọi người sử dụng cùng một bài kiểm tra, vì vậy bạn có thể so sánh các mô hình. Khối thối: mô hình và dữ liệu đào tạo ngày càng ô nhiễm các điểm chuẩn này. Phòng thí nghiệm đào tạo trên dữ liệu bao gồm các câu hỏi điểm chuẩn. Điểm tăng. Khả năng có thể không.
+**基准测试（Benchmark）**Các mô hình được sử dụng để kiểm tra cơ sở, có thể được phân tích số lượng. Ưu điểm là mọi người đều sử dụng cùng một bộ thử nghiệm, có thể so sánh mô hình. Ưu điểm là mô hình và dữ liệu đào tạo đối với các thử nghiệm cơ sở này ngày càng nghiêm trọng.
 
-**Custom evals**là các bộ thử nghiệm bạn xây dựng cho trường hợp sử dụng cụ thể của bạn. Bạn xác định các đầu vào, các sản phẩm dự kiến và chức năng ghi điểm. Một trình tóm tắt tài liệu pháp lý được đánh giá trên các tài liệu pháp lý. Một máy phát điện SQL được đánh giá trên sơ đồ cơ sở dữ liệu của bạn.
+**自定义评估（Custom Eval）**Các thiết bị thử nghiệm được xây dựng cho các trường hợp cụ thể của bạn. Các thiết bị này được định nghĩa là: nhập, dự kiến xuất và đánh giá. Các thiết bị trích dẫn tài liệu pháp lý nên sử dụng để đánh giá tài liệu pháp lý.
 
-**Human evals**sử dụng các nhà ghi chú trả tiền để đánh giá các kết quả mô hình dựa trên các tiêu chí như hữu ích, chính xác, thông thạo và an toàn.$0.10-$2.00 mỗi phán quyết) và tốc độ (giờ đến ngày).
+**人工评估（Human Eval）**Sử dụng thanh toán để đánh dấu, dựa trên tính hữu ích, chính xác, lưu lượng và an toàn như các tiêu chuẩn để đưa ra mô hình đánh giá. Đối với các nhiệm vụ mở tự động đánh giá thất bại, nó là tiêu chuẩn vàng. Chatbot Arena đã thu thập hơn 200 triệu lượt chọn lựa sở thích của con người trên 100 mô hình.$0.10-$2,00) và tốc độ (((vài giờ đến vài ngày)
 
 ```mermaid
 graph TD
-    subgraph Eval["Evaluation Landscape"]
+    subgraph Eval["评估全景（Evaluation Landscape）"]
         direction LR
-        B["Benchmarks\n(MMLU, HumanEval)\nCheap, standardized\nGameable, stale"]
-        C["Custom Evals\nYour task, your data\nHighest signal\nExpensive to build"]
-        H["Human Evals\n(Chatbot Arena)\nGold standard\nSlow, costly"]
+        B["基准测试（Benchmarks）\n(MMLU, HumanEval)\n成本低、标准化\n可被针对性优化、会过时"]
+        C["自定义评估（Custom Evals）\n你的任务、你的数据\n信号最强\n构建成本高"]
+        H["人工评估（Human Evals）\n(Chatbot Arena)\n金标准\n慢且昂贵"]
     end
 
-    B -->|"rough model selection"| C
-    C -->|"ambiguous cases"| H
+    B -->|"初步模型筛选"| C
+    C -->|"有歧义的情况"| H
 
     style B fill:#1a1a2e,stroke:#ffa500,color:#fff
     style C fill:#1a1a2e,stroke:#51cf66,color:#fff
     style H fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-### Tại sao các điểm chuẩn bị bị phá vỡ
+### 基准测试为何失效 (Tại sao các điểm chuẩn bị bị bị phá vỡ)
 
-Ba cơ chế khiến điểm số chuẩn ngừng phản ánh khả năng thực tế.
+三种机制将使基准测试分数不再反映实际能力──
 
-**Data contamination.**Các cơ quan đào tạo cạo internet. Các câu hỏi chuẩn trực tiếp trên internet. Các mô hình nhìn thấy câu trả lời trong quá trình đào tạo. Đây không phải là gian lận theo nghĩa truyền thống - phòng thí nghiệm không cố ý bao gồm dữ liệu chuẩn. Nhưng cạo web trên quy mô web làm cho việc loại trừ gần như không thể.
+**数据污染（Data Contamination）。** Thuật ngữ đào tạo từ Internet bắt nguồn, các chủ đề cơ bản cũng tồn tại trên Internet, vì vậy mô hình đã được tìm thấy trong đào tạo.
 
-**Teaching to the test.**Các phòng thí nghiệm tối ưu hóa các hỗn hợp đào tạo để hiệu suất chuẩn. Nếu 5% hỗn hợp đào tạo là lựa chọn đa dạng theo kiểu MMLU, mô hình học được định dạng và phân phối câu trả lời. MMLU là lựa chọn đa dạng bốn chiều. Các mô hình học được rằng phân phối câu trả lời tương đương trên A / B / C / D, điều này giúp ngay cả khi mô hình không biết câu trả lời.
+**应试训练（Teaching to the Test）。**实验室 để cải thiện cơ sở hoạt động và tối ưu hóa tỷ lệ hỗn hợp dữ liệu đào tạo. Nếu 5% trong số dữ liệu đào tạo là các bài tập chọn MMLU, mô hình sẽ được phân phối các bài tập và các câu trả lời.
 
-**Saturation.**Khi mỗi mô hình biên giới đạt điểm 85-90% trên một điểm chuẩn, điểm chuẩn sẽ ngừng phân biệt đối xử. 10-15% câu hỏi còn lại có thể không rõ ràng, có nhãn sai hoặc đòi hỏi kiến thức miền mờ mờ.
+**饱和（Saturation）。**Khi tất cả các mô hình tiền tuyến trên một nền tảng đạt 85-90% thì nền tảng này đã mất khả năng phân biệt. Phần còn lại 10-15% các bài toán có thể có sự khác biệt, ghi nhận sai lầm, hoặc cần kiến thức về lĩnh vực lạnh.
 
-### Sự bối rối: Kiểm tra sức khỏe nhanh chóng
+### 困惑度:快速健康检查(Khác bối rối: Một kiểm tra sức khỏe nhanh chóng)
 
-Sự bối rối đo lường mức độ ngạc nhiên của một mô hình bởi một chuỗi các token.
+困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑, 困惑, 困惑, 困惑, 困惑, 困惑, 困惑, 困惑, 困惑, 困惑, 困惑, 困惑, 困惑, 困惑, 困惑, 困惑, 困惑, 困惑, 困惑, 困惑, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困
 
+```math
+\text{PPL} = \exp\left(-\frac{1}{N} \sum_i \log P(\text{token}_i \mid \text{context})\right)
 ```
-PPL = exp(-1/N * sum(log P(token_i | context)))
-```
 
-Một độ phức tạp của 10 có nghĩa là mô hình trung bình không chắc chắn như chọn đồng đều giữa 10 tùy chọn tại mỗi vị trí mã thông báo. thấp hơn là tốt hơn. GPT-2 có độ phức tạp của ~30 trên WikiText-103. GPT-3 có được ~20. Llama 3 8B có được ~7.
+困惑度为 10, nghĩa là mô hình không chắc chắn trung bình ở vị trí của mỗi từ, tương đương với  chọn trong 10 个选项中均选择──越低越好──GPT-2 在 WikiText-103 上的困惑度约为 30,GPT-3约为 20,Llama 3 8B约为 7──
 
-Sự bối rối có thể hữu ích khi so sánh các mô hình trên cùng một bộ thử nghiệm, nhưng nó có điểm mù. Một mô hình có thể có sự bối rối thấp bằng cách dự đoán các mô hình phổ biến tốt trong khi là khủng khiếp ở các mô hình hiếm nhưng quan trọng. Nó cũng không nói gì về hướng dẫn theo dõi, lý luận hoặc tính chính xác thực tế. Sử dụng nó như một kiểm tra trí tuệ, chứ không phải là phán quyết cuối cùng.
+困惑度适合在同一测试集上比较模型,但也有盲点. 困惑度也不能说明命令遵循"",推理过程或事实准确性"", nên coi nó như một kiểm tra hợp lý, chứ không phải là phán quyết cuối cùng.
 
-### LLM-as-Judge
+### Đại语言模型裁判 (Đại án)
 
-Sử dụng một mô hình mạnh để đánh giá hiệu suất của mô hình yếu hơn. Ý tưởng là đơn giản: yêu cầu GPT-4o hoặc Claude Sonnet đánh giá một phản ứng trên thang điểm 1-5 cho tính chính xác, hữu ích và an toàn. Điều này chi phí khoảng 0,01 đô la mỗi phán xét với GPT-4o-mini và tương quan đáng ngạc nhiên với phán đoán của con người - khoảng 80% đồng ý trên hầu hết các nhiệm vụ.
+Với mô hình mạnh để đánh giá sản lượng mô hình yếu. Tư tưởng rất đơn giản: để GPT-4o hoặc Claude Sonnet trong sự chính xác, hữu ích và an toàn để trả lời được 1-5 分.
 
-Một lời nhắc mơ hồ ("Tỷ lệ phản ứng này") tạo ra điểm số ồn ào. Một lời nhắc có cấu trúc với một rubric ("Score 5 nếu câu trả lời thực tế chính xác và trích dẫn một nguồn, 4 nếu chính xác nhưng không có nguồn gốc, 3 nếu một phần chính xác...") tạo ra điểm số phù hợp, có thể tái tạo.
+评分提示词比模型本身更重要──含糊的提示词(为这个回答评分) sẽ tạo ra 噪音较大的分数──带评分量表(Rubric) 的结构化提示词(答案事实正确且引用来源于5分;正确但没有来源于4分;部分正确得到3分......) có thể tạo ra 一致、可复现的分数──
 
-Các chế độ thất bại: các mô hình thẩm phán hiển thị sự thiên vị về vị trí (tích ưu tiên phản ứng đầu tiên trong so sánh đôi), sự thiên vị về động từ (tích ưu tiên phản ứng dài hơn) và sự tự ưu tiên (GPT-4 tỷ lệ đầu ra GPT-4 cao hơn các đầu ra Claude tương đương).
+◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎
 
-### Đánh giá ELO từ so sánh đôi
+### Từ成对比较得到 ELO 评分(ELO Ratings from Pairwise Comparisons)
 
-Cách tiếp cận của Chatbot Arena. Cho thấy hai phản ứng với cùng một yêu cầu từ các mô hình khác nhau. Một người (hoặc thẩm phán LLM) chọn tốt hơn. Từ hàng ngàn so sánh này, tính toán xếp hạng ELO cho mỗi mô hình - cùng một hệ thống được sử dụng trong cờ vua.
+Đây là phương pháp của Chatbot Arena. Nó cho thấy hai câu trả lời của mô hình khác nhau cho cùng một lời khuyên, được chọn bởi một trọng tài mô hình nhân loại hoặc ngôn ngữ lớn.
 
-Lợi thế của ELO: xếp hạng tương đối đáng tin cậy hơn điểm số tuyệt đối, xử lý liên kết đẹp đẽ, và hội tụ với ít so sánh hơn so với ghi điểm mỗi đầu ra độc lập.
+Lợi thế của ELO: So với xếp hạng đáng tin cậy hơn so với xếp hạng tuyệt đối, có thể xử lý tự nhiên hơn, so với mỗi loại xếp hạng độc lập, chỉ cần ít hơn so với nhận được.
 
 ```mermaid
 graph LR
-    subgraph ELO["ELO Rating Pipeline"]
+    subgraph ELO["ELO 评分流水线（ELO Rating Pipeline）"]
         direction TB
-        P["Prompt"] --> MA["Model A Output"]
-        P --> MB["Model B Output"]
-        MA --> J["Judge\n(Human or LLM)"]
+        P["提示词（Prompt）"] --> MA["模型 A 输出"]
+        P --> MB["模型 B 输出"]
+        MA --> J["裁判（Judge）\n（人类或大语言模型）"]
         MB --> J
-        J --> W["A Wins / B Wins / Tie"]
-        W --> E["ELO Update\nK=32"]
+        J --> W["A 胜 / B 胜 / 平局"]
+        W --> E["ELO 更新\nK=32"]
     end
 
     style P fill:#1a1a2e,stroke:#0f3460,color:#fff
@@ -106,44 +106,44 @@ graph LR
     style E fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-### Các khung Eval
+### 评估框架(Tình hình bình đẳng)
 
-**lm-evaluation-harness**(EleutherAI): khung đánh giá mã nguồn mở tiêu chuẩn. hỗ trợ 200+ điểm chuẩn. chạy bất kỳ mô hình Hugging Face nào chống lại MMLU, HellaSwag, ARC, vv với một lệnh. Được sử dụng bởi bảng xếp hạng LLM mở.
+**lm-evaluation-harness**(EleutherAI): chuẩn mở nguồn đánh giá khung, hỗ trợ 200 多个基准测试――一条命令即可让任意 Hugging Face 模型运行MMLU、HellaSwag、ARC等测试――Open LLM Leaderboard Sử dụng nó để đánh giá――
 
-**RAGAS**: khung đánh giá đặc biệt cho các đường ống RAG. đo độ trung thành (có câu trả lời phù hợp với bối cảnh được lấy?), liên quan (có bối cảnh được lấy có liên quan đến câu hỏi không?), và độ chính xác câu trả lời.
+**RAGAS**: đặc biệt hướng tới tìm kiếm tăng cường sản xuất(Retrieval-Augmented Generation,RAG) flowwaterline's assessment framework。 đo độ trung thành, trả lời có phù hợp với tìm kiếm trên 下文)、相关性(Relevance, tìm kiếm trên 下文 có liên quan đến vấn đề) và câu trả lời chính xác。
 
-**promptfoo**: định nghĩa các trường hợp thử nghiệm trong YAML, chạy với nhiều mô hình, nhận được một báo cáo vượt qua / thất bại. hữu ích cho các yêu cầu thử nghiệm hồi quy - đảm bảo một thay đổi nhanh không phá vỡ các trường hợp thử nghiệm hiện có.
+**promptfoo**:配置驱动的提示词工程评估── trong YAML định nghĩa các trường hợp thử nghiệm, cho nhiều mô hình chạy, được thông qua hoặc thất bại báo cáo── nó phù hợp với việc làm提示词归归测试, đảm bảo rằng các thay đổi提示词 sẽ không phá hủy các trường hợp thử nghiệm đã có──
 
-### Xây dựng các hình dạng Eval tùy chỉnh
+### 构建自定义评估(Xây dựng custom Evals)
 
-Chỉ có một đánh giá quan trọng cho sản xuất.
+Đây là đánh giá thực sự có ý nghĩa cho sản xuất.
 
-1. **Define the task.**"Đâu hỏi" là quá mơ hồ. "Vì email khiếu nại của khách hàng, lấy tên sản phẩm, loại vấn đề và cảm xúc" là một nhiệm vụ bạn có thể đánh giá.
+1. **定义任务。** Đáp lại câu hỏi  quá mờ mờ  Đưa ra một thư khách hàng, đề xuất tên sản phẩm, loại vấn đề và xu hướng cảm xúc  chỉ là nhiệm vụ có thể đánh giá 
 
-2. **Create test cases.**Minimum 50 cho một mẫu thử nghiệm, 200+ cho sản xuất. Mỗi trường hợp thử nghiệm là một cặp (input, expected_output). Bao gồm các trường hợp cạnh: inputs trống, inputs đối lập, inputs mơ hồ, inputs trong các ngôn ngữ khác.
+2. **创建测试用例。**Các trường hợp sử dụng là một (input, expected_output) đối với các trường hợp bên trong:空输入, đối kháng输入,含糊输入, và các ngôn ngữ khác.
 
-3. **Define scoring.**Sự phù hợp chính xác cho các kết quả cấu trúc. BLEU/ROUGE cho sự tương đồng văn bản. LLM-as-judge cho chất lượng mở. F1 cho các nhiệm vụ khai thác. Kết hợp nhiều métrics với trọng lượng.
+3. **定义评分。**结构化输出采用精确匹配──文本相似度采用 BLEU/ROUGE──开放式质量采用大语言模型裁判──抽取任务采用F1──为多个标标加权组合──
 
-4. **Automate.**Mỗi đánh giá chạy với một lệnh, không có bước thủ công, lưu trữ kết quả trong định dạng cho phép so sánh theo thời gian.
+4. **自动化。**Mỗi lần đánh giá đều thông qua một lệnh chạy, không bao gồm các bước động.
 
-5. **Track over time.**Một điểm đánh giá là vô nghĩa trong cách ly. Bạn cần dòng xu hướng. Điểm đánh giá đã cải thiện sau khi thay đổi prompt cuối cùng? nó đã lùi lại sau khi chuyển đổi mô hình? phiên bản đánh giá của bạn cùng với các yêu cầu của bạn.
+5. **持续跟踪。**孤立的评估分数没有意义,你需要趋势线―― 后分数是否提高? 换模型后是否退化? 评估应与提示词一起进行版本管理――
 
-| Eval Type | Cost per judgment | Agreement with humans | Best for |
+| 评估类型 | 每次判断成本 | 与人类的一致率 | 最适用场景 |
 |-----------|------------------|----------------------|----------|
-| Exact match | ~$0 | 100% (when applicable) | Structured output, classification |
-| BLEU/ROUGE | ~$0 | ~60% | Translation, summarization |
-| LLM-as-judge | ~$0.01 | ~80% | Open-ended generation |
-| Human eval | $0.10-$2.00 | N/A (is the ground truth) | Ambiguous, high-stakes tasks |
+| 精确匹配（Exact Match） | ~$0 | 100%（适用时） | 结构化输出、分类 |
+| BLEU/ROUGE | ~$0 | ~60% | 翻译、摘要 |
+| 大语言模型裁判（LLM-as-judge） | ~$0.01 | ~80% | 开放式生成 |
+| 人工评估（Human Eval） | $0.10-$2.00 | 不适用（本身就是真值） | 有歧义、高风险任务 |
 
 ```figure
 perplexity-loss
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Một khung bình đẳng tối thiểu
+### 第 1 步: khung đánh giá tối thiểu (Minimum Eval Framework)
 
-Định nghĩa các trừu tượng cốt lõi. Một trường hợp eval có đầu vào, đầu ra dự kiến và một định nghĩa metadata tùy chọn. Một người ghi điểm lấy một dự đoán và tham chiếu và trả lại một điểm số giữa 0 và 1.
+定义核心抽象―― một ví dụ sử dụng đánh giá chứa input、预期输出和可选的元数据字典――评分器接收预测和参考答案,返回 0 到 1 之间的分数――
 
 ```python
 import json
@@ -177,9 +177,9 @@ class EvalSuite:
         return results
 ```
 
-### Bước 2: Đánh điểm các chức năng
+### 第 2 步:评分函数(Step 2: Đánh điểm chức năng)
 
-Xây dựng sự phù hợp chính xác, mã thông báo F1, và một điểm số giả lập LLM như thẩm phán.
+实现精确匹配、词元 F1(Token F1) và模拟大语言模型裁判评分器──
 
 ```python
 def exact_match(prediction, expected):
@@ -207,9 +207,9 @@ def llm_judge_simulated(prediction, expected):
     return round(overlap * 0.7 + length_penalty * 0.3, 3)
 ```
 
-### Bước 3: Hệ thống xếp hạng ELO
+### 第 3 步:ELO 评分系统(Bước 3: Hệ thống xếp hạng ELO)
 
-Thực hiện so sánh đôi với các bản cập nhật ELO. Đây chính xác là hệ thống Chatbot Arena sử dụng để xếp hạng các mô hình.
+实现带 ELO 更新成对比较── đây chính là hệ thống Chatbot Arena được sử dụng để phân loại mô hình──
 
 ```python
 class ELOTracker:
@@ -254,9 +254,9 @@ class ELOTracker:
         return sorted(self.ratings.items(), key=lambda x: -x[1])
 ```
 
-### Bước 4: tính toán phức tạp
+### 第 4 步:计算困惑度(Bước 4: tính toán phức tạp)
 
-Xét phức tạp bằng cách sử dụng xác suất token. thực tế bạn sẽ nhận được những điều này từ các logit của mô hình.
+Sử dụng từ ngữ tỷ lệ tính toán困惑度── thực tế sử dụng, những tỷ lệ này được lấy từ các giá trị logic của mô hình.
 
 ```python
 import numpy as np
@@ -282,9 +282,9 @@ def token_log_probs_simulated(text, model_quality=0.8):
     return log_probs
 ```
 
-### Bước 5: Kết quả tổng hợp
+### 第 5 步:汇总结果(Bước 5: Kết quả tổng hợp)
 
-Xét số liệu tổng kết trên một evalu run: trung bình, trung bình, tỷ lệ vượt qua ở ngưỡng và phân chia theo métric.
+计算一次评估运行的汇总计:平均值,中位数,通过率,以及指标细分的结果
 
 ```python
 def summarize_results(results, threshold=0.8):
@@ -321,9 +321,9 @@ def print_summary(summary, suite_name="Eval"):
         print(f"    N:         {stats['n']}")
 ```
 
-### Bước 6: Điền toàn bộ đường ống
+### 第 6 步:运行完整流水线(Bước 6: Đi đường ống dẫn đầy đủ)
 
-Định nghĩa một nhiệm vụ, tạo các trường hợp thử nghiệm, mô phỏng hai mô hình, chạy các đánh giá, tính toán ELO từ so sánh cặp, và in bảng xếp hạng.
+连接所有组件:定义任务"",创建测试用例"",模拟两个模型"",运行评估"",从成对比计算 ELO,并印排行榜"",
 
 ```python
 def demo_model_good(prompt):
@@ -371,11 +371,11 @@ print_summary(summarize_results(results_good), "Model A (concise)")
 print_summary(summarize_results(results_bad), "Model B (verbose)")
 ```
 
-Mô hình "tốt" cho ra những câu trả lời chính xác. Mô hình "xấu" cho ra những câu nói phác thảo. Sự phù hợp chính xác trừng phạt mô hình nói phác thảo nghiêm trọng. Token F1 và LLM như thẩm phán là tha thứ hơn. Điều này minh họa lý do tại sao sự lựa chọn đo lường quan trọng: mô hình tương tự trông tuyệt vời hoặc khủng khiếp tùy thuộc vào cách bạn ghi điểm nó.
+好模型给出精确答案,差模型给出冗长改写――精确匹配会严重惩罚冗长模型,词元 F1 和大语言模型裁判则更宽容―― Điều này giải thích tầm quan trọng của việc chọn chỉ số: mô hình giống nhau trông xuất sắc hay xấu, tùy thuộc vào cách bạn đánh giá――
 
-### Bước 7: Giải đấu ELO
+### 第 7 步: ELO 锦标赛(Bước 7: ELO Tournament)
 
-Thực hiện so sánh đôi giữa các mô hình trên nhiều vòng.
+Trong nhiều vòng, mô hình được so sánh.
 
 ```python
 elo = ELOTracker(k=32)
@@ -401,9 +401,9 @@ for name, rating in elo.leaderboard():
     print(f"  {name}: {rating:.0f}")
 ```
 
-### Bước 8: Sự so sánh khó hiểu
+### 第8 步:困惑度比较 (Phase 8: Sự bối rối so sánh)
 
-So sánh sự phức tạp giữa các "mô hình" của các cấp độ chất lượng khác nhau.
+Sự bối rối của mô hình so với mức độ chất lượng khác nhau.
 
 ```python
 test_text = "The quick brown fox jumps over the lazy dog in the garden"
@@ -414,11 +414,11 @@ for quality, label in [(0.9, "Strong model"), (0.7, "Medium model"), (0.4, "Weak
     print(f"  {label} (quality={quality}): perplexity = {ppl:.2f}")
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
 ### Lâm đánh giá (EleutherAI)
 
-Công cụ tiêu chuẩn để chạy các điểm chuẩn trên bất kỳ mô hình nào.
+Trong mô hình tùy chọn vận hành chuẩn bị kiểm tra.
 
 ```python
 # pip install lm-eval
@@ -438,7 +438,7 @@ Công cụ tiêu chuẩn để chạy các điểm chuẩn trên bất kỳ mô 
 
 ### promptfoo
 
-Định nghĩa các thử nghiệm trong YAML và chạy chống lại nhiều nhà cung cấp.
+Sử dụng để đánh giá cấu hình của từ kỹ thuật.
 
 ```yaml
 # promptfoo.yaml
@@ -462,7 +462,7 @@ tests:
         value: "4"
 ```
 
-### RAGAS cho việc đánh giá RAG
+### 使用 RAGAS  đánh giá RAG(RAGAS để đánh giá RAG)
 
 ```python
 # pip install ragas
@@ -476,44 +476,44 @@ tests:
 # print(result)
 ```
 
-RAGAS đo những gì các đánh giá chung bỏ lỡ: liệu câu trả lời của mô hình có được dựa trên bối cảnh được lấy lại không, không chỉ là câu trả lời "đúng" trong bản tóm tắt.
+RAGAS đo lường các khía cạnh của việc đánh giá chung: liệu câu trả lời mô hình có dựa trên những gì được kiểm tra, không chỉ là đúng trong một nghĩa trừu tượng 
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/prompt-eval-designer.md`-- một lời nhắc có thể sử dụng lại thiết kế các bộ đánh giá tùy chỉnh cho bất kỳ nhiệm vụ nào. Cho nó một mô tả nhiệm vụ và nó tạo ra các trường hợp thử nghiệm, các chức năng ghi điểm và khuyến nghị ngưỡng vượt qua / thất bại.
+本课产 出 `outputs/prompt-eval-designer.md`, đây là một từ gợi ý có thể được sử dụng lặp lại, có thể được thiết kế để tự định nghĩa các bộ đánh giá cho bất kỳ nhiệm vụ nào. Sau khi cung cấp mô tả nhiệm vụ, nó sẽ tạo ra các trường hợp thử nghiệm, hàm đánh giá và các gợi ý giá trị thông qua hoặc thất bại.
 
-Nó cũng sản xuất `outputs/skill-llm-evaluation.md`-- một khung quyết định để chọn đúng chiến lược đánh giá dựa trên loại nhiệm vụ, ngân sách và yêu cầu về độ trễ.
+本课还产出 `outputs/skill-llm-evaluation.md`, Đây là một khuôn khổ quyết định, có thể chọn các chiến lược đánh giá phù hợp dựa trên loại nhiệm vụ, ngân sách và yêu cầu trì hoãn.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một điểm số "sự nhất quán" chạy cùng một đầu vào thông qua mô hình 5 lần và đo mức độ thường xuyên các đầu ra phù hợp.
+1. 添加一致性(Congh nhất) 评分器,让模型对同一输入运行 5次,衡量输出一致的频率──确定性输入却得到不一致答案,可能暴露提示词脆弱或温度──温度──设置过高问题──
 
-2. Dễ dàng mở rộng trình theo dõi ELO để hỗ trợ nhiều chức năng thẩm phán (cái đính xác, F1, LLM-as-judge) và cân nặng chúng. So sánh bảng xếp hạng thay đổi như thế nào khi bạn cân nặng phù hợp chính xác so với F1 nặng.
+2. 扩展 ELO 跟踪器,支持多个裁判函数(精确匹配、F1、大语言模型裁判) và trọng lượng của nó.
 
-3. Xây dựng một bộ đánh giá cho một nhiệm vụ cụ thể: phân loại email thành 5 loại. Xây dựng 100 trường hợp thử nghiệm với các ví dụ khác nhau bao gồm các trường hợp cạnh (những email có thể thuộc về nhiều loại, email trống, email bằng ngôn ngữ khác). đo lường hiệu suất của các "chương tự" khác nhau (thương lệ dựa trên quy tắc, phù hợp từ khóa, mô phỏng LLM).
+3. Để xây dựng các bộ đánh giá cụ thể: chia các thư thành 5 loại. Tạo 100 ví dụ sử dụng đa dạng, bao gồm các tình huống biên giới.
 
-4. Thực hiện phát hiện ô nhiễm: với một bộ câu hỏi đánh giá và một tập hợp đào tạo, kiểm tra tỷ lệ phần trăm câu hỏi đánh giá (hoặc các đoạn phrases gần) xuất hiện trong dữ liệu đào tạo.
+4. Thực hiện kiểm tra ô nhiễm: cho các bài kiểm tra được đánh giá tập hợp và ngôn ngữ đào tạo, kiểm tra có tỷ lệ bao nhiêu bài kiểm tra được đánh giá hoặc gần như được viết lại trong dữ liệu đào tạo.
 
-5. Xây dựng một công cụ "model diff". Với kết quả đánh giá từ hai phiên bản mô hình, nhấn mạnh các trường hợp thử nghiệm cụ thể nào đã cải thiện, nào đã lùi lại và nào vẫn giống nhau. Đây là tương đương đánh giá của một code diff - rất cần thiết để hiểu liệu một thay đổi có giúp hay làm tổn thương.
+5. 构建模型差异(Model Diff) 工具── được đưa ra kết quả đánh giá của hai phiên bản mô hình, xác định những trường hợp sử dụng cụ thể nào đã được cải thiện, những trường hợp sử dụng đã bị giảm, những trường hợp sử dụng không được thay đổi.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| MMLU | "The benchmark" | Massive Multitask Language Understanding -- 15,908 multiple choice questions across 57 subjects, saturated above 88% by 2025 |
-| HumanEval | "Code eval" | 164 Python function-completion problems from OpenAI, tests only isolated function generation |
-| SWE-bench | "Real coding eval" | 2,294 GitHub issues from 12 Python repos, measures end-to-end bug fixing including test generation |
-| Perplexity | "How confused the model is" | exp(-avg(log P(token_i given context))) -- lower means the model assigns higher probability to the actual tokens |
-| ELO rating | "Chess ranking for models" | A relative skill rating computed from pairwise win/loss records, used by Chatbot Arena to rank 100+ models |
-| LLM-as-judge | "Using AI to grade AI" | A strong model scores a weaker model's outputs against a rubric, ~80% agreement with human judges at ~$0.01/judgment |
-| Data contamination | "The model saw the test" | Training data includes benchmark questions, inflating scores without improving real capability |
-| Eval suite | "A bunch of tests" | A versioned collection of (input, expected_output, scorer) triples that measure a specific capability |
-| Pass rate | "What percentage it gets right" | Fraction of eval cases scoring above a threshold -- more actionable than mean score because it measures reliability |
-| Chatbot Arena | "Model ranking website" | LMSYS platform with 2M+ human preference votes, producing the most trusted LLM leaderboard via ELO ratings |
+| 大规模多任务语言理解（Massive Multitask Language Understanding，MMLU） | “那个基准测试” | 覆盖 57 个学科的 15,908 道选择题，到 2025 年得分超过 88%，已趋于饱和 |
+| HumanEval | “代码评估” | OpenAI 提供的 164 道 Python 函数补全题，仅测试孤立的函数生成 |
+| SWE-bench | “真实编程评估” | 来自 12 个 Python 仓库的 2,294 个 GitHub 问题，衡量包含测试生成的端到端缺陷修复 |
+| 困惑度（Perplexity） | “模型有多困惑” | $\exp(-\mathop{\mathrm{avg}}(\log P(\text{token}_i \text{ given context})))$，越低说明模型分配给实际词元的概率越高 |
+| ELO 评分（ELO Rating） | “模型的国际象棋排名” | 根据成对胜负记录计算的相对能力评分，Chatbot Arena 用它为 100 多个模型排名 |
+| 大语言模型裁判（LLM-as-judge） | “用 AI 给 AI 打分” | 强模型依据评分量表为弱模型的输出评分，与人类裁判的一致率约为 80%，成本约 $0.01/次 |
+| 数据污染（Data Contamination） | “模型见过试题” | 训练数据包含基准题目，使分数虚高，却没有提高真实能力 |
+| 评估套件（Eval Suite） | “一组测试” | 版本化的 (input, expected_output, scorer) 三元组集合，用来衡量具体能力 |
+| 通过率（Pass Rate） | “做对了百分之多少” | 分数高于阈值的评估用例比例；由于衡量可靠性，比平均分更便于采取行动 |
+| Chatbot Arena | “模型排名网站” | LMSYS 平台，拥有 200 多万人类偏好投票，通过 ELO 评分生成最受信任的大语言模型排行榜 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Hendrycks et al., 2021 -- "Measuring Massive Multitask Language Understanding"](https://arxiv.org/abs/2009.03300)-- bài báo của MMLU, vẫn là điểm chuẩn LLM được trích dẫn nhiều nhất mặc dù nó bão hòa
-- [Chen et al., 2021 -- "Evaluating Large Language Models Trained on Code"](https://arxiv.org/abs/2107.03374)-- bài báo HumanEval từ OpenAI, đã thiết lập phương pháp đánh giá tạo ra mã
-- [Zheng et al., 2023 -- "Judging LLM-as-a-Judge"](https://arxiv.org/abs/2306.05685)-- phân tích hệ thống sử dụng LLM để đánh giá LLM, bao gồm các kết quả về vị trí và sự thiên vị về lời nói
-- [LMSYS Chatbot Arena](https://chat.lmsys.org/)-- nền tảng so sánh mô hình được crowdsourced với 2M + phiếu bầu, xếp hạng LLM thực tế đáng tin cậy nhất
+- [Hendrycks 等，2021：《衡量大规模多任务语言理解》](https://arxiv.org/abs/2009.03300)MMLU 论文, mặc dù test đã được 和, nó vẫn được trích dẫn nhiều nhất mô hình ngôn ngữ cơ sở test
+- [Chen 等，2021：《评估在代码上训练的大语言模型》](https://arxiv.org/abs/2107.03374)OpenAI của HumanEval 论文, đã thiết lập các phương pháp đánh giá tạo mã
+- [Zheng 等，2023：《评判大语言模型裁判》](https://arxiv.org/abs/2306.05685)Hệ thống phân tích sử dụng mô hình ngôn ngữ lớn để đánh giá phương pháp mô hình ngôn ngữ lớn, bao gồm phát hiện về sự phân biệt vị trí và sự phân biệt dài
+- [Arena（原 LMSYS Chatbot Arena）](https://arena.ai/leaderboard)- 拥有超过200.000次投票的众包模型比较平台, cũng là danh sách 实况大语言模型排行榜 đáng tin cậy nhất.

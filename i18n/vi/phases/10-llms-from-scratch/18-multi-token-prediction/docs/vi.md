@@ -1,123 +1,125 @@
-# Dự đoán đa token (MTP)
+# 多词元预测(Multi-Token dự đoán,MTP)
 
-> Mỗi LLM tự do từ GPT-2 đến Llama 3 đều có một lỗ mỗi vị trí: dự đoán token tiếp theo. DeepSeek-V3 đã thêm một lỗ thứ hai cho mỗi vị trí: dự đoán token sau đó. Các tham số 14B bổ sung (tại một mô hình 671B) được chưng cất trở lại mô hình chính thông qua dòng chảy gradient, và các đầu MTP được đào tạo được sử dụng lại khi suy luận như các trình soạn thảo giải mã phỏng đoán với chấp nhận 80% +. Tiền suất 1,8x thế hệ được miễn phí. Bài học này xây dựng mô-đun MTP theo trình tự từ báo cáo kỹ thuật DeepSeek, tính toán tổn thất và bố cục tham số đầu chia sẻ, và giải thích tại sao MTP giữ chuỗi nguyên nhân trong khi MTP song song ban đầu của Gloeckle et al. đã phá vỡ nó.
+> Từ GPT-2 đến Llama 3, tự hồi phục mô hình ngôn ngữ lớn (Autoregressive Large Language Model,LLM) đều ở mỗi vị trí chỉ đào tạo một lỗ hổng: dự đoán một từ sau một từ (Token) ――DeepSeek-V3 ở mỗi vị trí tăng một lỗ hổng thứ hai, dự đoán một từ sau một từ tiếp theo―― 14B tham số tăng lên trên mô hình 671B, thông qua dòng chảy bậc thang (Gradient Flow) sẽ làm suy giảm kiến thức trở lại mô hình chủ yếu; đầu đầu MTP được đào tạo tốt được sử dụng như trình tạo mã (Speculative Decoding) của trình tạo bản thảo, tỷ lệ chấp nhận vượt quá 80%, từ đó đạt được 1,8 lần tổng lượng sản xuất.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 10 · 04 (pre-training a mini GPT), Phase 10 · 15 (speculative decoding)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), Rust
+**Prerequisites:** 阶段 10 · 04（预训练迷你 GPT）、阶段 10 · 15（推测解码）
+**Time:** 约 60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Cụ thể mục tiêu đào tạo MTP và rút ra sự mất mát chung qua độ sâu dự đoán.
-- Giải thích sự khác biệt giữa các đầu MTP song song (2024) của Gloeckle et al. và các mô-đun MTP theo trình tự của DeepSeek-V3 và lý do tại sao thiết kế theo trình tự bảo tồn chuỗi nguyên nhân.
-- Xét các tham số và bộ nhớ trên của việc thêm các mô-đun MTP vào một cuộc chạy trước khi tập luyện.
-- Thực hiện một mô-đun MTP từ đầu: nhúng chung, khối biến đổi độ sâu, chiếu và đầu đầu ra chung.
+- 陈述 MTP 训练目标,推导各预测深度的联合损失(Joint Loss)
+- 解释 Gloeckle và những người khác cùng hành trình MTP 头(2024) với DeepSeek-V3 顺序 MTP 模块的区别,以及顺序设计为何保持因果链。
+- 计算预训中增加MTP 模块的参数和内存开销──
+- Từ零实现一个 MTP 模块:共享嵌入(Shared Embedding)、各深度的变压器块、投影(Projection)及共享输出头(Shared Output Head)
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Dự đoán token tiếp theo là mục tiêu đào tạo LLM tiêu chuẩn. Mỗi trạng thái ẩn được giám sát để dự đoán chính xác một điều: token ngay sau đó. Đó là một tín hiệu đáng ngạc nhiên yếu. Hầu hết thông tin trong một chuỗi mở rộng vượt ra ngoài một biểu tượng cấu trúc, liên tục, thực tế, dòng chảy toán học. Mô hình phải học được những thứ đó bằng cách tích lũy nhiều tín hiệu một mã trên hàng nghìn tỷ mã.
+下一词元预测(Next-Token Prediction) là mục tiêu chuẩn đào tạo của LLM. Mỗi trạng thái ẩn (Hidden State) chỉ chấp nhận một cách giám sát: dự đoán紧随其后的词元.
 
-MTP hỏi: nếu mỗi trạng thái ẩn được giám sát để dự đoán nhiều token tương lai cùng một lúc thì sao? Gloeckle et al. (Meta, 2024) cho thấy điều này giúp đỡ. Việc thực hiện của họ đặt một số đầu đầu ra độc lập trên đỉnh xương sống, mỗi dự đoán một sự bù đắp khác nhau. Đồng thời, đơn giản, nhưng các đầu nhìn thấy cùng một trạng thái ẩn mà không cần bất kỳ tinh tế hàng bậc nào và các dự đoán không liên kết nguyên nhân, vì vậy chúng không thể được sử dụng cho việc giải mã giả định.
+MTP đặt ra một vấn đề là: Nếu giám sát mỗi trạng thái ẩn đồng thời dự đoán nhiều từ trong tương lai, sẽ làm thế nào?Gloeckle 等人(Meta,2024) chứng minh làm như vậy là hiệu quả.
 
-DeepSeek-V3 (Thi 12 2024) đã thiết kế lại MTP như là các mô-đun theo trình tự giữ chuỗi nguyên nhân ở mỗi độ sâu dự đoán.`t+1`từ `h_i^(0)`, sau đó dự đoán`t+2`từ một trạng thái ẩn mới `h_i^(1)`kết hợp`h_i^(0)`với `E(t+1)`mỗi chiều sâu là khối biến đổi nhỏ của riêng mình. đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu
+DeepSeek-V3 (năm 12 tháng 12 năm 2024) sẽ MTP 重新设计为顺序模块,在每个预测深度保持因果链――模型根据 `h_i^(0)`预测 `t+1`,再将 `h_i^(0)`Với`E(t+1)`嵌入结合成 trạng thái ẩn mới `h_i^(1)`Theo dự đoán của tôi.`t+2`, theo loại đề xuất này. Mỗi chiều sâu có các khối Transformer nhỏ của riêng mình. chia sẻ cài đặt và đầu ra kiểm soát các tham số được bán.
 
-Bài học này xây dựng một mô-đun MTP duy nhất và mất độ sâu D từ đầu.
+Bài học này từ zero xây dựng một MTP 模块和 D độ sâu mất.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Công thức MTP theo trình tự
+### 顺序 MTP 的构造方法(Phác thức MTP theo trình tự)
 
-DeepSeek-V3 thêm `D`Các mô-đun MTP trên đầu mô-đun chính.`k`(để `k = 1..D`) dự đoán các token sâu `k` nghĩa là, `t_{i+k}`được cho một dấu tiền từ vị trí `i`- Tôi không biết.
+DeepSeek-V3 trên mô hình chính tăng lên `D`个 MTP 模块──主模型预测 `t_{i+1}` Mỗi mô-đun `k`(từ đó `k = 1..D`) trong một vị trí nhất định`i`                                                                                                                                                                                                                                                              `k`步,即词元 `t_{i+k+1}`
 
-Module `k`bao gồm:
+模块 `k`包含:
 
-- Một khối biến đổi `T_k`với sự chú ý của riêng nó và MLP.
-- Một matrix chiếu `M_k`kết hợp tình trạng ẩn sâu trước đó với sự nhúng vào của biểu tượng chân lý căn bản sâu tiếp theo.
-- Sự kết hợp chung `E`(Tương tự như mô hình chính).
-- Đầu đầu ra chung `Out`(Tương tự như mô hình chính).
+- 带有独立注意力 (trông tâm) 和多层感知机 (Multilayer Perceptron,MLP) của Bộ chuyển đổi 块`T_k`
+- 投影矩阵(Tình ảnh Matrix)`M_k`, sẽ kết hợp với trạng thái ẩn sâu trên với sự nhúng của các từ thực sâu dưới đây.
+- Tích hợp chia sẻ giống với mô hình chủ `E`
+- cùng mô hình chủ sở hữu cùng chia sẻ đầu ra`Out`
 
-Trong buổi tập, cho một dấu tiền từ vị trí qua vị trí `i`, trạng thái ẩn sâu là:
+ tập luyện, đối với vị trí `i`Trong các tình trạng ẩn sâu:
 
-```
-h_i^(0) = main model backbone at position i
-h_i^(k) = T_k( M_k * concat(RMSNorm(h_i^(k-1)), RMSNorm(E(t_{i+k}))) )   for k >= 1
-```
-
-Dự đoán sâu sắc là:
-
-```
-logits_{i+k} = Out(h_i^(k-1))   for k = 1..D
+```math
+\begin{aligned}
+h_i^{(0)} &= \text{main model backbone at position } i \\
+h_i^{(k)} &= T_k\Big( M_k \cdot \mathop{\mathrm{concat}}\big(\mathop{\mathrm{RMSNorm}}(h_i^{(k-1)}), \mathop{\mathrm{RMSNorm}}(E(t_{i+k}))\big) \Big) \quad \text{for } k \ge 1
+\end{aligned}
 ```
 
-Sự mất mát sâu sắc là sự thấu hiểu giữa sự thật và sự thật cơ bản .`t_{i+k}`- Có thể là:
+Các độ sâu của dự đoán:
 
-```
-L_k = CE(logits_{i+k}, t_{i+k})
-```
-
-Sự mất khớp qua độ sâu:
-
-```
-L_MTP = (lambda / D) * sum_{k=1..D} L_k
+```math
+\text{logits}_{i+k+1} = \mathop{\mathrm{Out}}(h_i^{(k)}) \quad \text{for } k = 1, \ldots, D
 ```
 
-`lambda`là một yếu tố trọng lượng nhỏ  DeepSeek-V3 sử dụng 0,3 cho 10% đầu tiên của đào tạo và 0,1 sau đó.`L_main + L_MTP`- Tôi không biết.
+Sự mất mát sâu sắc là so với giá trị thực (Truth Ground)`t_{i+k+1}`Trong một câu hỏi khác, tôi đã nói với bạn rằng:
 
-### Tại sao liên tục, không song song
+```math
+L_k = \mathop{\mathrm{CE}}(\text{logits}_{i+k+1}, t_{i+k+1})
+```
 
-MTP song song ban đầu của Gloeckle có đầu đầu phát D, mỗi đầu được áp dụng trực tiếp cho `h_i^(0)`Mỗi đầu tiên tiên đoán`t_{i+k}`Điều đó tập hợp tốt, nhưng các dự đoán không được điều kiện với nhau.`head_1`- Tạo ra để giúp đỡ`head_2` đầu bắn song song.
+跨深度的联合损失为:
 
-Thiết kế liên tục của DeepSeek-V3 xây dựng `h_i^(k)`từ `h_i^(k-1)`cộng với thực tế next-token nhúng `E(t_{i+k})`Điều đó giữ nguyên chuỗi nguyên nhân: dự đoán`t_{i+k+1}`, mô-đun ở độ sâu `k+1`thấy cái gì đang xảy ra `t_{i+k}`. Điều này có cấu trúc giống hệt với cách một máy giải mã tự động tiêu thụ đầu ra của riêng nó  làm cho các mô-đun MTP trực tiếp có thể sử dụng như các trình soạn thảo giải mã đầu cơ.
+```math
+L_{\text{MTP}} = \frac{\lambda}{D} \sum_{k=1}^{D} L_k
+```
 
-Khi kết luận: thức ăn `h_i^(k-1)`và các bản thảo `t_{i+k}`vào mô-đun `k+1`, có được một dự đoán cho `t_{i+k+1}`. Lặp lại. Đó chính xác là một bản thảo kiểu EAGLE, sử dụng mô-đun MTP được đào tạo như là bản thảo mạng. DeepSeek-V3 báo cáo chấp nhận 80% + trên mô-đun MTP đầu tiên và tăng tốc ~ 1.8x.
+`lambda`là một hệ số trọng lượng nhỏ hơn. DeepSeek-V3 trong tập luyện trước 10% sử dụng 0.3, sau đó sử dụng 0.1... tổng tập luyện mất mát là`L_main + L_MTP`
 
-### Tài khoản tham số
+### Tại sao sử dụng thứ tự thay vì并行 (( Tại sao theo trình tự, không song song)
 
-Để làm mẫu với ẩn `h`và từ vựng `V`- Có thể là:
+Gloeckle đầu tiên của MTP có D 个输出头, mỗi đầu đều tác động trực tiếp đến `h_i^(0)`, từ cùng một xương `t_{i+k}` như vậy có thể tập luyện bình thường, nhưng dự đoán giữa không có điều kiện.`head_1`    `head_2`Vì chúng đang chạy chạy.
 
-- Mô hình chính: hàng tỷ tham số, cộng với một đầu đầu ra kích thước `V * h`- Tôi không biết.
-- Đầu đầu ra chung: sử dụng lại đầu của mô hình chính. Không có param thêm.
-- Chia sẻ nhúng: tái sử dụng nhúng của mô hình chính. Không thêm param.
-- Phương tiện:
-  - Dự án `M_k``(2h) * h = 2h^2`- Tôi không biết.
-  - Phòng biến đổi `T_k`: chú ý (`4h^2`cho MHA) cộng với MLP (thường là `8h^2`cho SwiGLU với tỷ lệ 8/3).`12h^2`mỗi khối.
+DeepSeek-V3   `h_i^(k-1)`和真实下一词元嵌入 `E(t_{i+k})` cấu trúc `h_i^(k)`                                                                                                                                                                                                                                                              `k`      `t_{i+k+1}`时,能看到 `t_{i+k}`Nội dung: Trong cấu trúc, nó đọc cùng với tự giải mã tự do, do đó MTP có thể trực tiếp được sử dụng như một trình tạo bản thảo của giải mã.
 
-Tổng số phụ phí cho mỗi mô-đun: `~14h^2`. cho DeepSeek-V3 `h = 7168`, D = 1 mô-đun: `~14 * 7168^2 = ~720M`DeepSeek-V3 báo cáo 14B  sự khác biệt là hầu hết các lớp chuyên gia là MoE trong mô-đun MTP.
+推理时,将 `h_i^(k-1)`和草稿词元 `t_{i+k}`输入模块 `k`, nhận được`t_{i+k+1}`Đây chính là một trong những mô hình được đào tạo tốt MTP như một mạng lưới bản thảo.
 
-### Sự trả tiền của việc giải mã đầu cơ
+### 参数核算 (tương tự là kế toán các tham số)
 
-Trong quá trình đào tạo trước, các mô-đun MTP làm chậm đào tạo khoảng 10% (điều toán tiến hơn, mất mát thêm).
+对于藏维度为 `h`、词表大小为 `V`Mô hình:
 
-1. Denser tín hiệu đào tạo. Mỗi trạng thái ẩn thấy các mục tiêu giám sát D + 1. ảnh hưởng được đo trên MMLU, GSM8K, MATH, HumanEval: cải thiện liên tục vài điểm phần trăm trong các sự trừu tượng của DeepSeek-V3.
+- Chủ đề: hàng tỷ tham số, cộng với kích thước nhỏ`V * h`của đầu ra.
+- 共享输出头:复用主模型的头,不增加参数──
+- 共享嵌入:复用主模型的嵌入,不增加参数──
+- Mỗi MTP 模块:
+  - 投影 `M_k`- Có thể là:`(2h) * h = 2h^2`
+  - Chuyển biến 块 `T_k`:注意力(多头注意力(Multi-Head Attention,MHA) 为 `4h^2`)加 MLP( tỷ lệ 8/3 của SwiGLU thường là`8h^2`), mỗi khối `12h^2`
 
-2. MTP đã được đào tạo để dự đoán vài token tiếp theo. Được tái sử dụng như một mạng dự thảo, nó cung cấp tỷ lệ chấp nhận 80% +. Ở mức đó, N = 3 hoặc N = 5 mã hóa spec cung cấp 1,8x thông qua. Chi phí thời gian đào tạo 10% trả lại khi bạn chạy đầu tiên.
+Mỗi module phụ gia`~14h^2`❖ Đối với DeepSeek-V3 `h = 7168`,D = 1 模块的理论参数为 `~14 * 7168^2 = ~720M` DeepSeek-V3  báo cáo là 14B, sự khác biệt chủ yếu từ MTP 模块中的专家层也采用混合专家 (Phối hợp các chuyên gia, MoE) 
 
-### Mối quan hệ với Eagle
+### 推测解码的收益(The speculative decoding payoff)
 
-Eagle đào tạo mô hình dự thảo nhỏ KẾT KẾT KẾT sau khi đào tạo trước. MTP nướng dự thảo vào dự thảo trước đào tạo.
+Trong thời gian đào tạo trước, MTP làm cho việc đào tạo chậm lại khoảng 10%, vì cần nhiều tính toán trước và mất mát phụ.
 
-| Dimension | EAGLE-3 | MTP (DeepSeek-V3) |
+1. Hơn密集 đào tạo tín hiệu. Mỗi trạng thái ẩn được D+1 个监督目标.
+
+2. 推理时免费获得推测解码草稿网络── MTP 模块 đã được đào tạo để dự đoán sau vài từ, tỷ lệ chấp nhận sau khi sửa bản thảo mạng hơn 80%──
+
+### Với Eagle (trái quan hệ với Eagle)
+
+EAGLE trong quá trình đào tạo trước khi kết thúc mô hình bản thảo nhỏ, MTP sẽ tích hợp bản thảo đào tạo vào quá trình đào tạo trước.
+
+| 维度 | EAGLE-3 | MTP (DeepSeek-V3) |
 |-----------|---------|------------------|
-| When trained | Post-pre-training | During pre-training |
-| Backward-compatible with existing weights | Yes | No (need to re-train) |
-| Draft params | 1-2 transformer layers | 1 transformer block + projection |
-| Acceptance rate | 0.88-0.92 | 0.80+ at depth 1 |
-| Benefit beyond speedup | Speculative decoding only | Denser training signal + speedup |
+| 训练时机 | 预训练之后 | 预训练期间 |
+| 是否兼容现有权重 | 是 | 否（需要重新训练） |
+| 草稿参数 | 1–2 层 Transformer | 1 个 Transformer 块 + 投影 |
+| 接受率 | 0.88–0.92 | 深度 1 时超过 0.80 |
+| 加速之外的收益 | 仅推测解码 | 更密集的训练信号 + 加速 |
 
 ```figure
 multi-token-predict
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`xây dựng một mô-đun MTP kết thúc kết thúc: nhúng chung, chiếu, khối biến thể, đầu đầu ra chung. Sau đó nó tính toán mất tích chéo-entropy theo độ sâu trên một chuỗi tổng hợp ngắn và in số lượng tham số theo thành phần.
+`code/main.py`端到端构建单个MTP模块,包括共享嵌入,投影,Tranform块和共享输出头. Sau đó, trong chuỗi tổng hợp ngắn tính toán các độ sâu của giao thông, và in số参数 trên bộ phận. Toy Example sử dụng 32 từ từ, dễ dàng để đọc số lượng.
 
-### Bước 1: bàn nhúng chung
+### 步骤 1:共享嵌入表(Step 1: bàn nhúng chung)
 
-Một người đơn `vocab_size x hidden`bảng được sử dụng bởi mô hình chính và bởi mỗi mô-đun MTP ở mọi độ sâu. Không có bản sao thứ hai  theo nghĩa đen cùng một tensor.
+Mô hình chính và mỗi độ sâu của MTP 模块 đều sử dụng cùng một `vocab_size x hidden`表──不是第二副本,而是同一个张量
 
-### Bước 2: sự kết hợp theo độ sâu
+### 步骤 2:各深度的组合(Bước 2: sự kết hợp theo độ sâu)
 
 ```python
 def combine(prev_hidden, next_token_embed, M_k):
@@ -127,78 +129,78 @@ def combine(prev_hidden, next_token_embed, M_k):
     return projected
 ```
 
-DeepSeek-V3 thực sự kết nối hai vector RMSNormed với `[2h]`và các dự án với một`h x 2h`Trò chơi sử dụng sự cộng vector cho độ ngắn của stdlib.
+Thực sự DeepSeek-V3 sẽ được hai quá trình trung bình kết hợp`[2h]`, tái sử dụng`h x 2h`矩阵投影──为了简化仅使用标准库实现,玩具版本采用向量相加──
 
-### Bước 3: khối biến đổi ở độ sâu k
+### 步骤 3:深度 k 的 biến thể 块(Bước 3: khối biến thể ở độ sâu k)
 
-Trong đồ chơi, một khối chú ý tuyến tính một lớp và một SwiGLU MLP giữ cho cấu trúc có thể nhìn thấy mà không bị numpy.
+自注意力(Self-Attention)加 MLP。玩具版本使用单层线性注意力块和SwiGLU MLP,无需 numpy,也能看清结构。
 
-### Bước 4: đầu đầu ra chung
+### 步骤 4:共享输出头(Bước 4: đầu đầu ra chung)
 
-Sử dụng lại dự đoán đầu ra của mô hình chính.
+复用主模型的输出投影,得到覆盖整个词表的未归化分数 (Logits) ⋅
 
-### Bước 5: Thiệt độ mất
+### 步骤 5:各深度损失(步骤 5: mất per depth)
 
-Cross-entropy của softmax (đơn vị) đối với token thực tại mặt đất khi bù đắp `k`- Tối đa độ sâu với `lambda / D`yếu tố quy mô.
+计算 softmax(logits) 相对偏移 `k+1`处真词元的交叉,再用 `lambda / D`缩放系数汇总各深度损失──
 
-### Bước 6: Tài khoản tham số
+### 步骤 6:参数核算(Step 6: kế toán tham số)
 
-Bác ấn tổng số tham số, số chia sẻ (đã nhúng, đầu) và số phụ thêm mỗi mô-đun.
+印总参数、共享部分(嵌入、输出头) của các参数, cũng như số lượng phụ của các mô-đun.
 
-## Sử dụng nó
+## 使用方法( Sử dụng nó)
 
-MTP được tích hợp vào DeepSeek-V3 (Táng 12 năm 2024) và loạt DeepSeek-R1.
+DeepSeek-V3 (từ tháng 12 năm 2024) và DeepSeek-R1 系列 đã được tập hợp MTP──推理方面:
 
-- Dòng dịch vụ của DeepSeek sử dụng các mô-đun MTP như các bộ giải mã giả định ra khỏi hộp.
-- vLLM và SGLang có các con đường tích hợp cho DeepSeek-V3 MTP từ tháng 4 năm 2026.
-- Bài hướng dẫn ROCm SGLang của AMD cho thấy cấu hình giải mã đầu cơ MTP cụ thể với tốc độ đo 1,8x trên điểm kiểm soát V3.
+- DeepSeek tự có dịch vụ可直接将 MTP 模块用作推测解码器──
+- 截至 2026 年 4 月,vLLM 和 SGLang 提供 DeepSeek-V3 MTP 的集成路径──
+- AMD ROCm SGLang giáo dục cho ra một MTP cụ thể 推测解码配置, trong V3 检查点(Checkpoint) trên thực测加速 1.8 倍──
 
-Khi nào sử dụng MTP trong một cuộc chạy trước khi đào tạo mới:
+Trong nhiệm vụ huấn luyện mới, sử dụng MTP:
 
-- Bạn kiểm soát toàn bộ đường ống dẫn trước đào tạo và muốn phát tín hiệu đào tạo dày đặc hơn.
-- Bạn biết rằng bạn sẽ phục vụ mô hình trên quy mô và muốn giải mã giả định miễn phí.
-- Kích thước ẩn của bạn là ít nhất 4096.
+- Bạn kiểm soát toàn bộ đào tạo trước dòng chảy nước (pipeline), mong muốn có được tín hiệu đào tạo sâu hơn.
+- Bạn chắc chắn sẽ cung cấp dịch vụ mô hình lớn, mong muốn miễn phí nhận được khả năng phát triển mã.
+- 藏维度至少为4096―― trên quy mô 1B, tác động tiêu cực của việc bán hàng lớn hơn lợi nhuận――
 
-Khi nào không nên:
+何時不使用:
 
-- Định chỉnh một mô hình dày đặc được đào tạo trước.
-- Các mô hình nghiên cứu mà bạn muốn một đường cơ sở sạch để so sánh. MTP thay đổi kiến trúc.
+- 微调 đã có预训密模型(Dense Model):MTP 模块 chưa được đào tạo。
+- Ước gì có được một sự thật về cơ sở nghiên cứu: MTP sẽ thay đổi cấu trúc.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-mtp-planner.md`. Với một đặc điểm trước khi chạy đào tạo (kích thước mô hình, dữ liệu, tính toán), nó trả lại một kế hoạch để tích hợp MTP: số độ sâu D, `lambda`lịch trình, bộ nhớ trên, và thời gian suy luận-sử lý đầu cơ dây.
+本课产 出 `outputs/skill-mtp-planner.md` Đưa ra quy mô mô mô hình, dữ liệu, tính năng, nó sẽ quay lại MTP`lambda`调度、内存开销, cũng như cách kết nối của 推理时推测解码
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`. Cho thấy mất độ sâu giảm một cách đơn giản khi tín hiệu tổng hợp tăng cường.
+1. 运行 `code/main.py` hiển thị các mất mát độ sâu cùng với tăng cường tín hiệu tổng hợp và giảm đơn调.
 
-2. Xét số lượng trên của một mô hình 70B dày đặc (bỏ 8192, 80 lớp) với mô-đun D=1 MTP. So sánh với số lượng trên 14B được báo cáo của DeepSeek-V3. Giải thích lý do tại sao số lượng của DeepSeek cao hơn: khối biến đổi MTP thừa hưởng cấu trúc MoE tương tự, làm tăng số lượng các tham số mỗi mô-đun.
+2. 計算密 70B 模型(隐藏维度 8192、80 层) tăng D=1 个 MTP 模块参数开销, so với báo cáo của DeepSeek-V3  14B so sánh.
 
-3. Thực hiện D=2 trong đồ chơi: thêm một mô-đun MTP thứ hai lấy h^(1) và dự đoán `t_{i+2}`- Kiểm tra sự mất mát chung và tính toán các tham số phù hợp với phương trình 19-21 của bài DeepSeek.
+3. Trong phiên bản đồ chơi thực hiện D=2: Thêm một mô-đun MTP thứ hai, nhận $h^{(1)}$并预测 `t_{i+3}`                                                                                                                                                                                                                                                                
 
-4. Chuyển đồ chơi sang MTP song song (Gloeckle-style): thêm đầu đầu ra D trên đỉnh trạng thái ẩn chính, mỗi dự đoán một sự bù đắp khác nhau. đo cách các tổn thất theo độ sâu so sánh với phiên bản theo trình trên cùng một tín hiệu tổng hợp. phiên bản theo trình nên tạo ra tổn thất độ sâu k thấp hơn cho k > 1 vì nó điều kiện trên các dự đoán trung gian.
+4. 将玩具版本改为并行 MTP(Gloeckle 式): trên trạng thái ẩn chính thêm D 个输出头, dự đoán của mỗi người khác nhau về vị trí chuyển hướng.
 
-5. Sử dụng mô-đun MTP được đào tạo như một bản thảo kiểu EAGLE: gọi mô-đun k để đề xuất `t_{i+k}`đo tỷ lệ chấp nhận của các mã thông báo dự thảo này so với dự đoán của mô hình chính trên một chuỗi được giữ. Nếu bạn đạt 50% + trên đồ chơi, bạn đã tái tạo thuộc tính MTP-as-draft thực nghiệm.
+5. Để được đào tạo tốt MTP 模块 sử dụng như EAGLE 式草稿网络:推理时调用模块 k 提议 `t_{i+k+1}` Trong phần còn lại của chuỗi (Hold-Out Sequence), đối tượng có thể nhận được các bản thảo trên mạng MTP nếu phiên bản của đồ chơi đạt 50% hoặc hơn.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| MTP module | "Extra loss block" | A small transformer block plus projection that predicts a token `k` positions ahead of the main model |
-| Prediction depth | "Which offset" | The integer `k` such that module `k` predicts `t_{i+k}` from prefix through position `i` |
-| Parallel MTP | "Gloeckle-style" | D independent heads on the same backbone hidden state, no conditional chain |
-| Sequential MTP | "DeepSeek-V3 style" | Each module conditions on the previous depth's hidden state plus the next token's embedding; preserves causal chain |
-| Shared output head | "Reuse the main head" | The MTP modules call the main model's LM head, not a separate output projection |
-| Shared embedding | "Reuse the main table" | Same vocabulary embedding table is used everywhere; no duplicate parameters |
-| Projection matrix M_k | "Combine hidden + next-token" | An `h x 2h` linear layer that folds the previous hidden state and the target-token embedding into the next depth's input |
-| Joint loss L_MTP | "Averaged extra losses" | Arithmetic mean of per-depth cross-entropy losses, scaled by `lambda` |
-| Acceptance rate at depth 1 | "How often MTP draft is right" | The rate at which the D=1 MTP module's top-1 prediction equals the main model's top-1 prediction; 80%+ on DeepSeek-V3 |
-| Lambda weighting | "Extra-loss importance" | Per-depth scaling factor; 0.3 at start of training, 0.1 later on DeepSeek-V3 |
+| MTP 模块（MTP Module） | “额外损失块” | 小型 Transformer 块加投影，预测主模型前方 `k` 个位置的词元 |
+| 预测深度（Prediction Depth） | “哪个偏移” | 整数 `k`；模块 `k` 从截至位置 `i` 的前缀预测 `t_{i+k+1}`（主模型为深度 0，预测 `t_{i+1}`） |
+| 并行 MTP（Parallel MTP） | “Gloeckle 式” | D 个独立头读取同一骨干隐藏状态，没有条件依赖链 |
+| 顺序 MTP（Sequential MTP） | “DeepSeek-V3 式” | 每个模块以上一深度隐藏状态及下一词元嵌入为条件，保持因果链 |
+| 共享输出头（Shared Output Head） | “复用主输出头” | MTP 模块调用主模型的语言模型（Language Model，LM）头，不另建输出投影 |
+| 共享嵌入（Shared Embedding） | “复用主嵌入表” | 各处使用同一词表嵌入表，不重复参数 |
+| 投影矩阵 $M_k$（Projection Matrix） | “合并隐藏状态与下一词元” | `h x 2h` 线性层，将上一隐藏状态与目标词元嵌入合并为下一深度的输入 |
+| 联合损失 $L_{\text{MTP}}$（Joint Loss） | “额外损失取平均” | 各深度交叉熵损失的算术平均，再乘 `lambda` |
+| 深度 1 接受率（Acceptance Rate at Depth 1） | “MTP 草稿多常正确” | D=1 模块的最高分预测与主模型最高分预测一致的比例；DeepSeek-V3 超过 80% |
+| Lambda 加权（Lambda Weighting） | “额外损失的重要性” | 各深度缩放系数；DeepSeek-V3 在训练开始时为 0.3，之后为 0.1 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [DeepSeek-AI — DeepSeek-V3 Technical Report (arXiv:2412.19437)](https://arxiv.org/abs/2412.19437) mô tả MTP theo trình tự đầy đủ (Bộ 2.2), bao gồm các phương trình mất liên kết và tăng tốc 1,8x khi suy luận
-- [Gloeckle et al. — Better & Faster Large Language Models via Multi-token Prediction (arXiv:2404.19737)](https://arxiv.org/abs/2404.19737) đường cơ sở MTP song song thiết kế của DeepSeek cải thiện trên
-- [DeepSeek-V3 model card on Hugging Face](https://huggingface.co/deepseek-ai/DeepSeek-V3) Tổng số 685B (671B chính + 14B MTP), ghi chú triển khai
-- [Leviathan et al. — Fast Inference from Transformers via Speculative Decoding (arXiv:2211.17192)](https://arxiv.org/abs/2211.17192) khung giải mã đầu cơ MTP phù hợp với
-- [Li et al. — EAGLE-3 (arXiv:2503.01840)](https://arxiv.org/abs/2503.01840) Dự thảo kiến trúc 2025 của EAGLE, đối tác MTP cạnh tranh với
+- [DeepSeek-AI：DeepSeek-V3 技术报告（arXiv:2412.19437）](https://arxiv.org/abs/2412.19437):完整的顺序 MTP 说明(第 2.2 节),包含联合损失公式及推理 1.8 倍加速──
+- [Gloeckle 等人：通过多词元预测构建更好、更快的大语言模型（arXiv:2404.19737）](https://arxiv.org/abs/2404.19737):DepSeek 设计所改进的并行 MTP 基线。
+- [Hugging Face 上的 DeepSeek-V3 模型卡（Model Card）](https://huggingface.co/deepseek-ai/DeepSeek-V3)Tổng số: 685B(671B 主模型 + 14B MTP)及部署说明。
+- [Leviathan 等人：通过推测解码实现 Transformer 快速推理（arXiv:2211.17192）](https://arxiv.org/abs/2211.17192):MTP 所接入的推测解码框架──
+- [Li 等人：EAGLE-3（arXiv:2503.01840）](https://arxiv.org/abs/2503.01840):Dự kiến bản thảo năm 2025 của EAGLE, với MTP đối phó với cuộc cạnh tranh.

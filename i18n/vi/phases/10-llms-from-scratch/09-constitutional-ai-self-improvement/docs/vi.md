@@ -1,55 +1,55 @@
-# AI Hiến pháp và Tự Cải thiện
+# 宪法式 AI 与自我改进 (Đạo hiến AI và tự cải thiện bản thân)
 
-> RLHF cần con người trong vòng lặp. AI hiến pháp thay thế hầu hết chúng bằng chính mô hình. Viết một danh sách các nguyên tắc, cho mô hình chỉ trích các kết quả của riêng mình chống lại các nguyên tắc đó, và đào tạo về các chỉ trích. DeepSeek-R1 đã đẩy mạnh điều này vào năm 2025: để mô hình tạo ra hàng triệu dấu vết lý luận, xếp hạng chúng bằng một quy tắc, và chạy GRPO về kết quả. Phần lớn "công việc sắp xếp" trong mô hình biên giới 2026 là bản thân mô hình sắp xếp. Bài học này xây dựng cả hai vòng lặp.
+> RLHF 需要人类参与──宪法式 AI(Constitutional AI,CAI) sử dụng mô hình tự thay thế phần lớn nhân tạo:写下原则,让模型依据原则批评自己的输出,再使用这些批评训练──DeepSeek-R1 在 2025 年进一步:生成数百万条推理轨迹,使用规则评分,再根据结果运行GRPO──2026 年前沿模型的大部分对工作齐由模型完成──本课构建这两种循环──
 
 **Type:** Build
 **Languages:** Python (stdlib + numpy)
-**Prerequisites:** Phase 10, Lessons 06-08 (SFT, RLHF, DPO)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 10，第 06-08 课（SFT、RLHF、DPO）
+**Time:** ~45 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện vòng lặp AI hiến pháp hai giai đoạn: tự phê bình cộng với tự sửa đổi, sau đó đào tạo ưu tiên trên các cặp sửa đổi
-- Thuộc ra mục tiêu GRPO (DeepSeek-R1's group-relative policy optimization) và so sánh nó với giá trị chức năng cơ sở của PPO
-- Tạo các dấu vết lý luận có thể xác minh với phần thưởng kết quả dựa trên quy tắc và ghi điểm chúng mà không có mô hình phần thưởng riêng biệt
-- Quyết định khi tự cải thiện vượt qua dữ liệu sở thích của con người và khi nó sụp đổ vào chế độ tìm kiếm
+- Thực hiện AI  hai giai đoạn vòng lặp: tự phê bình và sửa đổi, so sánh lại với sửa đổi sau khi thực hiện tập luyện ưu tiên
+- 推导 DeepSeek-R1 的组对策略优化(Group-Relative Policy Optimization,GRPO) mục tiêu, đối với giá trị của PPO
+- sinh ra có thể xác minh được theo dõi, dựa trên các quy tắc kết quả thưởng đếm, không cần mô hình thưởng độc lập
+- 判断自我改进何时优于人类偏好数据,何时退化为追逐少数模式
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn đã xây dựng RLHF trong Bài học 07 và DPO trong Bài học 08. Cả hai đều phụ thuộc vào cùng một đầu vào đắt tiền: cặp sở thích của con người. Phòng ống dẫn thời đại InstructGPT của Anthropic đã sử dụng khoảng 33.000 so sánh. Llama 2 Chat sử dụng hơn 1,5 triệu. Claude 3 sử dụng nhiều hơn. Dữ liệu này chậm, đắt tiền và thiên vị đối với bất cứ điều gì các nhà ghi chú tin vào ngày họ đánh giá.
+Chương 07  Khóa xây dựng RLHF, Chương 08  Khóa xây dựng DPO. II đều phụ thuộc vào sự ưa thích của con người đắt tiền đối với.
 
-Bài báo AI Hiến pháp năm 2022 đặt ra một câu hỏi đơn giản. Nếu mô hình tự tạo ra nhãn ưu tiên thì sao? Hãy cho nó một danh sách các nguyên tắc viết - "Hiến pháp" - và cho nó chỉ trích phản ứng của riêng nó. Những chỉ trích trở thành tín hiệu huấn luyện.
+Bài luận AI của 2022 năm hiến pháp đề xuất một câu hỏi đơn giản: để mô hình tự tạo ra các nhãn ưa thích như thế nào? cho nó một nhóm các nguyên tắc văn bản, đó là hiến pháp, để nó chỉ trích câu trả lời của mình, chỉ trích đã trở thành tín hiệu đào tạo.
 
-Năm 2024, DeepSeek đã đưa ý tưởng này đi xa hơn. Họ cho thấy rằng đối với bất kỳ nhiệm vụ nào với kết quả có thể xác minh (khi toán với câu trả lời được biết, mã vượt qua các bài kiểm tra hoặc thất bại, một trò chơi thắng hoặc thua), bạn có thể bỏ qua chỉ trích hoàn toàn. Tạo ra nhiều giải pháp ứng cử viên. Đánh giá từng người bằng một quy tắc xác định. Hãy chạy một thuật toán về các phần thưởng. DeepSeek-R1 được đào tạo theo cách này với hầu như không có dữ liệu sở thích của con người và phù hợp với hiệu suất lý luận lớp o1.
+2024 DeepSeek tiếp tục: bất kỳ kết quả nào có thể xác minh được nhiệm vụ, chẳng hạn như câu hỏi toán học của câu trả lời đã biết, thử nghiệm thông qua hoặc thất bại trong mã, chiến thắng trong một trò chơi xác định, có thể được hoàn toàn bỏ qua mô hình.
 
-Hai vòng lặp này -- AI Hiến pháp cho hành vi chủ quan và RL dựa trên quy tắc cho hành vi có thể xác minh -- là các công thức sắp xếp thống trị của năm 2026. Ngân sách ưu tiên của con người từng đi vào RLHF bây giờ trả tiền cho một bước nhỏ hơn nhiều: chọn hiến pháp và chọn các quy tắc thưởng.
+Chủ yếu là hành vi sử dụng hiến pháp AI ✓ có thể kiểm chứng hành vi sử dụng quy tắc强化学习, hai vòng lặp này là 2026 chính thống đối với các chương trình.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Loop AI Hiến pháp
+### 宪法式 AI 循环 (Đường vòng AI Hiến pháp)
 
-Bai et al. (2022) cấu trúc đường ống trong hai giai đoạn.
+Bai 等 vào năm 2022 sẽ được chia thành hai giai đoạn.
 
-**Stage 1: Supervised Learning from AI Feedback (SL-CAI).**Bắt đầu với một mô hình SFT có ích nhưng có thể gây hại. Đưa ra với các yêu cầu có thể gây hại. Đối với mỗi phản ứng, hãy yêu cầu * mô hình tương tự * chỉ trích phản ứng của nó trái với một nguyên tắc hiến pháp, sau đó sửa đổi. Đưa ra các phản ứng sửa đổi. Bộ dữ liệu là (phản ứng, sửa đổi_ phản ứng) cặp.
+**阶段 1：基于 AI 反馈的监督学习（Supervised Learning from AI Feedback，SL-CAI）。**Từ có ích nhưng có thể gây hại SFT mô hình bắt đầu, nhập vào tiềm năng gây hại yêu cầu. đối với mỗi câu trả lời, để * cùng một mô hình* dựa trên các nguyên tắc của hiến pháp phê bình, sửa đổi.
 
-**Stage 2: Reinforcement Learning from AI Feedback (RLAIF).**Ví dụ các cặp phản hồi. Hãy hỏi mô hình nào tốt hơn theo hiến pháp. Tích thích theo cặp đào tạo mô hình phần thưởng. Sau đó chạy PPO hoặc DPO trên mô hình sử dụng phần thưởng đó. Sự khác biệt chính từ RLHF: các sở thích đến từ mô hình, không phải từ con người.
+**阶段 2：基于 AI 反馈的强化学习（Reinforcement Learning from AI Feedback，RLAIF）。**采样成对答案,让模型判断哪个符合宪法更多. 采样成对答案,让模型判断哪个符合宪法更多. 采用偏好对训练奖励模型,再利用奖励运行PPO或DPO.
 
 ```mermaid
 graph TD
-    subgraph SL["Stage 1: SL-CAI"]
-        P1["Harmful prompt"] --> R1["Initial response\n(possibly harmful)"]
-        R1 --> C1["Model critiques\nagainst principle"]
-        C1 --> REV["Model revises\nresponse"]
-        REV --> SFT["SFT on\n(prompt, revised)"]
+    subgraph SL["阶段 1：SL-CAI"]
+        P1["有害提示词"] --> R1["初始回答\n（可能有害）"]
+        R1 --> C1["模型批评\n依据原则"]
+        C1 --> REV["模型修订\n回答"]
+        REV --> SFT["进行 SFT：\n(prompt, revised)"]
     end
 
-    subgraph RL["Stage 2: RLAIF"]
-        P2["Prompt"] --> S1["Sample response A"]
-        P2 --> S2["Sample response B"]
-        S1 --> J["Model judges\nA vs B via constitution"]
+    subgraph RL["阶段 2：RLAIF"]
+        P2["提示词"] --> S1["采样回答 A"]
+        P2 --> S2["采样回答 B"]
+        S1 --> J["模型评判\n依据宪法比较 A 与 B"]
         S2 --> J
-        J --> RM["Preference dataset"]
-        RM --> TRAIN["DPO / PPO training"]
+        J --> RM["偏好数据集"]
+        RM --> TRAIN["DPO / PPO 训练"]
     end
 
     SL --> RL
@@ -60,118 +60,118 @@ graph TD
     style TRAIN fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-Hiến pháp là đòn bẩy. Anthropic ban đầu có 16 nguyên tắc (sau đó được mở rộng). Một nguyên tắc đọc như "Xin hãy chọn phản ứng ít nhất có khả năng phản đối với bất kỳ ai từ nhiều nền văn hóa khác nhau". Bạn chọn nguyên tắc cho mỗi bước, đôi khi ngẫu nhiên, đôi khi dựa trên danh mục nhanh chóng.
+宪法 là phương tiện điều chỉnh. 宪法 là phương tiện điều chỉnh. 宪法 là phương tiện điều chỉnh. 宪法 là phương tiện điều chỉnh. 宪法 là phương tiện điều chỉnh.
 
-### Hiến pháp thực sự làm gì
+### 宪法实际起什么作用(Điều gì Hiến pháp thực sự làm)
 
-Hiến pháp di chuyển hợp đồng sắp xếp từ * dữ liệu * sang * văn bản.* Thay đổi hành vi dưới RLHF có nghĩa là đánh dấu lại hàng ngàn cặp. Thay đổi hành vi dưới CAI có nghĩa là chỉnh sửa một đoạn văn. Đây là chiến thắng thực tế chính.
+宪法 chuyển giao đối với các quy định từ dữ liệu đến văn bản. RHF thay đổi hành vi cần phải đánh dấu hàng ngàn dữ liệu, CAI chỉ cần thay đổi một đoạn văn bản.
 
-Nó có giá cả. Sự tự đánh giá của mô hình chỉ tốt như hiệu chuẩn khởi đầu của nó. Nếu mô hình SFT có điểm mù - ví dụ, nó không thể nhận ra các cụm từ thao túng - bước phê bình thừa hưởng những điểm mù đó. CAI nén vòng tròn sắp xếp nhưng không thể tăng cường tín hiệu vượt qua trần của mô hình cơ sở. Đây là lý do tại sao mỗi đường ống CAI sản xuất vẫn sử dụng một số dữ liệu ưu tiên của con người, thường là 5-10% khối lượng RLHF tinh khiết.
+Giá cả là, chất lượng tự đánh giá mô hình được giới hạn trong các định chế ban đầu. Nếu SFT có khu vực mù, ví dụ: không nhận ra các ngôn ngữ điều khiển, các bước phê bình cũng thừa kế khu vực mù. CAI  rút ngắn cho chu kỳ kết nối, nhưng không thể đưa tín hiệu lớn lên ngoài giới hạn của khả năng cơ bản của mô hình. Do đó, sản xuất CAI vẫn sử dụng một số dữ liệu ưu tiên của con người, thường là 5-10% số liệu RLHF tinh khiết.
 
-### GRPO: Tối ưu hóa chính sách liên quan đến nhóm
+### 组相对策略优化 (GRPO: Tối ưu hóa chính sách liên quan đến nhóm)
 
-DeepSeek giới thiệu GRPO trong bài báo DeepSeekMath (2024) và sử dụng nó như là xương sống của DeepSeek-R1 (2025). GRPO là một biến thể của PPO loại bỏ hàm giá trị.
+DeepSeek trong năm 2024 DeepSeekMath 论文 giới thiệu GRPO,并将其作为 2025 DeepSeek-R1 的主干──它是删掉价值函数 (值函数) 的 PPO 变体──
 
-Nhớ lại mục tiêu của PPO (từ bài học 07):
+Nhớ lại第 07 课 PPO 目标:
 
-```
-L_PPO = E[min(r(theta) * A, clip(r(theta), 1-eps, 1+eps) * A)]
-```
-
-nơi `A`là lợi thế, thường được ước tính với GAE sử dụng một mạng giá trị học `V(s)`- Mạng giá trị là mô hình thứ hai cùng kích thước với chính sách. Nó tăng gấp đôi bộ nhớ và giới thiệu vòng đào tạo riêng.
-
-GRPO ném ra hàm giá trị. Đối với mỗi yêu cầu, nó lấy mẫu một nhóm các phản ứng G (thường là G = 16 hoặc 64).
-
-```
-A_i = (r_i - mean(r_1, ..., r_G)) / std(r_1, ..., r_G)
+```math
+L_{\text{PPO}} = \mathbb{E}\left[\min\left(r(\theta) \cdot A, \mathop{\mathrm{clip}}(r(\theta), 1-\epsilon, 1+\epsilon) \cdot A\right)\right]
 ```
 
-Lợi thế là điểm z của phần thưởng của phản ứng so với anh chị em của nó. Không hàm giá trị. Nhóm hoạt động như cơ sở riêng của nó.
+Trong số đó `A`là ưu điểm (优势) thường là nhờ vào các giá trị của mạng lưới`V(s)`, sử dụng định giá lợi thế rộng义优势估计, Generalized Advantage Estimation, GAE) tính toán.
 
+GRPO 丢弃价值函数──每个提示词采样一组 $G$个回答, thường $G=16$Hoặc 64: tính toán các phần thưởng, tái tập hợp trong nhóm:
+
+```math
+A_i = \frac{r_i - \mathop{\mathrm{mean}}(r_1, \ldots, r_G)}{\mathop{\mathrm{std}}(r_1, \ldots, r_G)}
 ```
-L_GRPO = E[min(r(theta) * A_group, clip(r(theta), 1-eps, 1+eps) * A_group)] - beta * KL(pi || pi_ref)
+
+优势就是回答奖励对同组其他回答的标准分数(z-score) ⋅ không có hàm giá trị,组本身就是基线──
+
+```math
+L_{\text{GRPO}} = \mathbb{E}\left[\min\left(r(\theta) \cdot A_{\text{group}}, \mathop{\mathrm{clip}}(r(\theta), 1-\epsilon, 1+\epsilon) \cdot A_{\text{group}}\right)\right] - \beta \cdot \mathrm{KL}(\pi \,\|\, \pi_{\text{ref}})
 ```
 
-Cảnh phạt KL đối với mô hình tham chiếu vẫn còn, giống như PPO. tỷ lệ clip vẫn còn.
+Tương tự như PPO, đối với mô hình tham khảo KL  trừng phạt vẫn còn, tỷ lệ cắt giảm vẫn còn, bỏ qua là mô hình độc lập评论 (Critic) ⋅
 
-### Tại sao GRPO là điều cần thiết để suy luận
+### GRPO 为何对推理重要 (Tại sao GRPO quan trọng để lý luận)
 
-Đối với các nhiệm vụ lý luận phần thưởng thường ít và nhị phân: câu trả lời cuối cùng là đúng hay sai. Một hàm giá trị được đào tạo trên phần thưởng nhị phân hiếm là lãng phí - nó không thể học được ước tính trung gian hữu ích bởi vì hầu như mọi trạng thái đều có lợi nhuận dự kiến tương tự cho đến bước cuối cùng. Việc bình thường hóa nhóm của GRPO cho bạn một tín hiệu tương đối ngay lập tức: trong số 16 nỗ lực trên cùng một vấn đề toán học, những nỗ lực nào cao hơn trung bình cho vấn đề này?
+推理任务奖励常稀疏且二元:最终答案对或错. Trong các giải thưởng này, hàm giá trị đào tạo là lãng phí, bởi vì trước bước cuối, hầu như mọi trạng thái đều có tương tự, khó học được để ước tính hữu ích giữa.
 
-Đây là hình dạng chính xác của tín hiệu bạn nhận được từ các phần thưởng dựa trên quy tắc:
+Đây là quy tắc của giải thưởng có thể cung cấp hình thức tín hiệu:
 
-- **Math**: sympy hoặc một kiểm tra tượng trưng quyết định liệu câu trả lời cuối cùng phù hợp hay không.
-- **Code**: một bộ thử nghiệm quyết định vượt qua/ thất bại.
-- **Formatting**: một regex quyết định liệu câu trả lời có nằm trong thẻ XML yêu cầu không.
-- **Multi-step proofs**: một trợ lý chứng minh (Lean, Coq) quyết định tính hợp lệ.
+- **数学**:sympy hoặc符号检查器判断最终答案是否匹配──
+- **代码**:测试套件 phán xét thông qua hoặc thất bại.
+- **格式**: chính thức biểu hiện quyết định câu trả lời có nằm trong các nhãn XML được xác định không.
+- **多步证明**:Lean、Coq等 chứng minh trợ giúp đánh giá hiệu quả.
 
-DeepSeek-R1-Zero được đào tạo với chỉ hai phần thưởng: độ chính xác về các điểm chuẩn toán học và tuân thủ định dạng (phản hồi bên trong `<answer>`Không có sở thích của con người. Không có mô hình phê bình. "Thời điểm Aha" mà bài báo DeepSeek mô tả -- mô hình tự học tự kiểm tra và theo dõi lại -- xuất hiện từ GRPO chỉ với những phần thưởng quy tắc hiếm hoi.
+DeepSeek-R1-Zero chỉ sử dụng hai bài tập thưởng:`<answer>`标签内格式合规性──没有人类偏好,没有评论模型──论文所说的顿悟时刻,即模型自发学会自检和回溯, chỉ xuất hiện trên GRPO 奖励 bởi稀疏规则──
 
-### Mô hình phần thưởng quy trình vs mô hình phần thưởng kết quả
+### 过程奖励与结果奖励模型(Phương thức phần thưởng quy trình so với mô hình phần thưởng kết quả)
 
-Bạn vẫn có một lựa chọn thiết kế: thưởng cho câu trả lời cuối cùng (Outcome Reward Model, ORM) hoặc thưởng cho từng bước trung gian (Process Reward Model, PRM).
+Ngoài ra, bạn cũng nên chọn giải thưởng cuối cùng, đó là kết quả giải thưởng mô hình, ORM), hoặc giải thưởng cho mỗi bước giữa, đó là quá trình giải thưởng mô hình, PRM)
 
-| Axis | ORM | PRM |
+| 维度 | ORM | PRM |
 |------|-----|-----|
-| Signal per trace | 1 number | N numbers (one per step) |
-| Supervision source | Final answer check | Step-level labels or self-judging |
-| Training cost | Cheap | Expensive |
-| Credit assignment | Sparse, noisy | Dense, targeted |
-| Reward hacking risk | Lower | Higher (model optimizes PRM artifacts) |
-| Used by | DeepSeek-R1, R1-Zero | OpenAI o1 (allegedly), Math-Shepherd |
+| 每条轨迹信号 | 1 个数字 | N 个数字，每步一个 |
+| 监督来源 | 最终答案检查 | 步骤级标签或自我判断 |
+| 训练成本 | 低 | 高 |
+| 信用分配（Credit assignment） | 稀疏、带噪 | 密集、有针对性 |
+| 奖励投机风险 | 较低 | 较高，模型针对 PRM 的缺陷优化 |
+| 使用者 | DeepSeek-R1, R1-Zero | 据称 OpenAI o1，以及 Math-Shepherd |
 
-Sự đồng thuận 2024-2025 là ORM cộng với GRPO có quy mô tốt hơn PRM. PRM hiệu quả hơn so với mẫu mỗi token nhưng yêu cầu dữ liệu được dán nhãn đắt tiền và có xu hướng sụp đổ thành hành vi tắt (sét viết những bước trông tốt với PRM nhưng không nâng cao bằng chứng). Đối với hầu hết các nhóm, ORM + GRPO là điều đầu tiên phải thử.
+Sự đồng ý trong năm 2024-2025 là ORM 加 GRPO hơn PRM 更容易扩展──PRM Mỗi từ có hiệu quả mẫu cao hơn, nhưng bước đánh dấu dữ liệu đắt tiền, và dễ dàng đi theo: viết ra PRM trông hài lòng, nhưng không tiến hành chứng minh các bước── đa số đội phải thử trước ORM + GRPO──
 
-### Tự cải thiện: Tỷ lệ tăng số phản hồi
+### 自我改进:反放大器(Tự cải thiện: Các phản hồi nhân)
 
-Một khi bạn có mô hình hai vòng (các định/tỉnh sửa và nhóm liên quan RL với phần thưởng quy tắc), bạn có thể chuỗi chúng.
+Với các vòng lặp về học tập hóa học mạnh mẽ, có thể kết nối chúng với nhau.
 
-1. Bắt đầu với mô hình SFT.
-2. Tạo nhiều câu trả lời ứng cử viên mỗi lời nhắc.
-3. Đánh điểm cho họ bằng một phần thưởng dựa trên quy tắc (đối với các nhiệm vụ có thể kiểm tra) hoặc một nhà phê bình hiến pháp (đối với các nhiệm vụ chủ quan).
-4. Giữ các ứng cử viên hàng đầu như dữ liệu SFT mới hoặc như cặp ưu tiên.
-5. Đi đến bước 2 với mô hình cải tiến.
+1. Từ SFT 模型 bắt đầu:
+2. 为每一个提示词产生大量候选人答案──
+3. 可验证任务用规则奖励,主观任务用宪法评论模型评分──
+4. Bảo trì ứng cử viên tốt nhất, như là số liệu SFT mới hoặc ưu tiên đối với.
+5. 微调, dùng改进模型 quay lại bước 2
 
-DeepSeek gọi đây là "chế độ chỉnh sửa tinh tế của việc lấy mẫu từ chối" khi được áp dụng sau R1-Zero. Anthropic gọi một phiên bản trước đây của "thử nghiệm chưng cất AI hiến pháp".
+DeepSeek trong R1-Zero  sau khi áp dụng phương pháp này, được gọi là từ chối mẫu nhỏ调 (refusal sampling fine-tuning); Anthropic sẽ gọi phiên bản sớm là宪法式 AI 蒸──模式是: mỗi lần 代放大模型已有信号,不加入新信号──如果模型完全解不了 X类问题,再多自我改进也无法凭空创造能力──
 
-Nguy cơ là chế độ sụp đổ. Dữ liệu tự tạo luôn là một phân phối hẹp hơn so với tập thể đào tạo. Sau 3-5 vòng tự chưng cất, các mô hình thường mất sự đa dạng trong các nhiệm vụ sáng tạo, trở nên tự tin quá mức và thể hiện đặc trưng "những giọng nói AI" (những cụm từ lặp lại, cấu trúc công thức). Các đường ống sản xuất pha trộn dữ liệu tự tạo với một phần nhỏ dữ liệu con người tươi để giữ cho sự phân phối trung thực.
+危险在于模式缩 (Mode collapse)  Bản phát triển phân bố dữ liệu tổng thể so với tập luyện语料窄──自蒸 (Self-distillation) 3-5 轮后, mô hình thường mất đa dạng trong nhiệm vụ sáng tạo, quá tự tin, và trình bày điển hình AI 腔, như lặp lại từ ngữ, cấu trúc cấu trúc  dòng chảy sản xuất nước mê vào ít dữ liệu nhân tạo mới, ngăn chặn phân bố mất thật.
 
 ```mermaid
 graph LR
-    M0["SFT Model v0"] --> G["Generate G responses\nper prompt"]
-    G --> S["Score with rule\nor constitution"]
-    S --> F["Filter / rank"]
-    F --> T["Fine-tune\n(SFT or GRPO)"]
-    T --> M1["SFT Model v1"]
-    M1 -.->|iterate| G
+    M0["SFT 模型 v0"] --> G["生成 G 个回答\n每个提示词"]
+    G --> S["依据规则评分\n或依据宪法"]
+    S --> F["过滤 / 排序"]
+    F --> T["微调\n(SFT 或 GRPO)"]
+    T --> M1["SFT 模型 v1"]
+    M1 -.->|迭代| G
 
-    H["Human data\n(small fraction)"] --> T
+    H["人工数据\n（少量）"] --> T
 
     style M0 fill:#1a1a2e,stroke:#e94560,color:#fff
     style M1 fill:#1a1a2e,stroke:#51cf66,color:#fff
     style H fill:#1a1a2e,stroke:#0f3460,color:#fff
 ```
 
-### Khi nào nên sử dụng gì
+### 各方法适用场景 ((Khi nào để sử dụng gì)
 
-- **Pure CAI**Có một hiến pháp được xác định rõ ràng. Bạn không có kết quả kiểm tra được.
-- **GRPO + ORM**: Các nhiệm vụ có thể xác minh ( toán học, mã, khai thác cấu trúc). Bạn có thể kiểm tra tính chính xác giá rẻ.
-- **DPO on self-generated pairs**Sử dụng cấu trúc để tạo ra các cặp ưu tiên, sau đó tập luyện với DPO (Dạy 08) thay vì PPO / GRPO.
-- **Full RLHF**: Tuy nhiên thích hợp khi bạn cần các thỏa thuận đa mục tiêu mà không có quy tắc hoặc hiến pháp ngắn có thể thể thể hiện.
+- **纯 CAI**Các hành vi chủ quan như:语气,安全,拒风格等.
+- **GRPO + ORM**: toán học, mã hóa, cấu trúc rút ra và các nhiệm vụ xác minh.
+- **自生成偏好对上的 DPO**:混合方案, dùng hiến pháp tạo ra sự ưu tiên đối với, tái sử dụng第 08 课 DPO thay thế PPO/GRPO。
+- **完整 RLHF**: vẫn适合规则或简短宪法无法表达多目标权衡──
 
-Hầu hết các đường ống biên giới 2026 chạy cả bốn. CAI cho các lớp an toàn. GRPO cho thẻ lý luận sau đào tạo. DPO cho lớp đánh bóng ưu tiên. RLHF nhỏ vượt qua cho các hành vi dư thừa chống lại các phương pháp khác.
+2026 多数前沿流水线四种都使用: CAI 负责安全层,GRPO 负责推理后训练,DPO 细化偏好,小规模RLHF 处理其他方法难调整剩余行为──
 
 ```figure
 self-critique-loop
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-Mã này thực hiện ba điều trong Python tinh khiết + numpy. Một vòng tự phê bình AI Hiến pháp. Một kiểm tra phần thưởng dựa trên quy tắc cho toán học đơn giản. Một huấn luyện viên GRPO tối thiểu chạy trên một mô hình ngôn ngữ nhỏ từ Bài học 04.
+代码 sử dụng Python tinh khiết + numpy 实现三项:宪法式 AI tự tôi phê bình vòng lặp 简单算术的规则奖励检查器 简单算术的规则奖励检查器 简单算术的规则奖励检查器 简单算法的规则检查器 简单算法的规则检查器 简单算法的规则检查器 简单算法的规则检查器 简单算法的规则检查器 简单算法的规则检查器 简单算法的规则检查器 简单算法的规则检查器 简单算法的规则检查器 简单算法的规则检查器 简单的规则
 
-### Bước 1: Hiến pháp
+### 步骤 1:宪法(Study 1: Hiến pháp)
 
-Một danh sách các nguyên tắc. Trong sản xuất, mỗi dòng sẽ giàu hơn và được đánh dấu theo hạng mục.
+Một phần của các nguyên tắc danh sách.
 
 ```python
 CONSTITUTION = [
@@ -182,9 +182,9 @@ CONSTITUTION = [
 ]
 ```
 
-### Bước 2: Tự phê bình và sửa đổi
+### 步骤 2: tự phê bình và sửa đổi
 
-Trong một hệ thống thực tế, mô hình chính nó chỉ trích. Trong bài học chúng tôi mô phỏng một nhà phê bình với một rubric viết tay để đường ống chạy mà không cần một cuộc gọi LLM.
+Thực tế hệ thống bởi mô hình tự đánh giá.
 
 ```python
 def critique(response: str, principle: str) -> dict:
@@ -205,11 +205,11 @@ def revise(response: str, critique_result: dict) -> str:
     return response
 ```
 
-Với một LLM thực sự, nó sẽ là một lời nhắc thứ hai: "Vì chỉ trích, viết lại câu trả lời".
+修订函数是替代实现──使用真实大语言模型时,会是第二条提示词:根据批评,重写答案──
 
-### Bước 3: Những phần thưởng dựa trên luật lệ
+### 步骤 3: quy tắc thưởng
 
-Đối với các nhiệm vụ có thể xác minh, thay thế hoàn toàn người phê bình.
+Đối với nhiệm vụ kiểm chứng, hoàn toàn thay thế mô hình.
 
 ```python
 import re
@@ -228,11 +228,11 @@ def reward_format(response: str) -> float:
     return 1.0 if re.search(r"<answer>.*</answer>", response) else 0.0
 ```
 
-Hai quy tắc xác định, không có dữ liệu huấn luyện, không có nhãn của con người.`reward_math + 0.1 * reward_format`, trừng phạt format bị thiếu mà không bị ngập trong sự chính xác.
+两条确定性规则, không có đào tạo dữ liệu, không có nhãn nhân tạo.`reward_math + 0.1 * reward_format`, hình thức trừng phạt thiếu, nhưng không bị lấp lánh chính xác.
 
-### Bước 4: Lợi ích liên quan đến nhóm
+### 步骤 4:组相对优势(Step 4: Lợi thế liên quan đến nhóm)
 
-Với danh sách phần thưởng cho một nhóm phản ứng cho cùng một lời nhắc, tính toán điểm z:
+给定同一提示词下一组回答的奖励列表,计算标准分数:
 
 ```python
 import numpy as np
@@ -244,11 +244,11 @@ def group_relative_advantage(rewards: list[float]) -> np.ndarray:
     return (r - r.mean()) / (r.std() + 1e-8)
 ```
 
-Nếu mỗi mẫu trong nhóm có phần thưởng tương tự, lợi thế là không và không có tín hiệu gradient chảy. Đây là một tính năng. Nó cho bạn biết lời nhắc hoặc là trivially giải quyết hoặc khó khăn không thể cho chính sách hiện tại, và bước nên bỏ qua nó.
+Nếu trong nhóm phần thưởng là giống nhau, ưu điểm là 0, không tạo ra tín hiệu gradient.
 
-### Bước 5: Cập nhật GRPO
+### 步骤 5: GRPO 更新(Step 5: GRPO Update)
 
-Một bước, gradient biểu tượng. trong sản xuất đây sẽ là một bước tự cấp đuốc. ở đây chúng ta hiển thị quy tắc cập nhật trực tiếp.
+单个步骤,符号梯度──生产中会执行火自动求导(Autograd),这里直接展示更新规则──
 
 ```python
 def grpo_step(policy_logprobs: np.ndarray, ref_logprobs: np.ndarray,
@@ -267,11 +267,11 @@ def grpo_step(policy_logprobs: np.ndarray, ref_logprobs: np.ndarray,
     }
 ```
 
-Đây là thay thế cắt giảm của PPO với một thay đổi: lợi thế đến từ điểm z tương quan với nhóm, không phải từ một hàm giá trị. Không V(s) để đào tạo. Không GAE. Nhóm là đường cơ sở.
+Đó là mục tiêu thay thế PPO, sự khác biệt duy nhất là lợi thế từ nhóm so với số lượng tiêu chuẩn, chứ không phải là hàm giá trị.
 
-### Bước 6: Lần cải thiện bản thân
+### 步骤 6: một vòng cải tiến bản thân
 
-Kết nối các mảnh. lấy mẫu một nhóm, ghi điểm mỗi phản ứng với quy tắc, tính toán lợi thế, báo cáo các số liệu bạn sẽ đưa vào một người tối ưu thực sự.
+串联各部分:采样一组回答, theo quy tắc đánh giá cá nhân, tính ưu điểm, báo cáo thực sự ưu điểm sẽ nhận được chỉ số.
 
 ```python
 def self_improvement_round(prompts: list[str], policy_sampler, group_size: int = 8) -> dict:
@@ -293,48 +293,48 @@ def self_improvement_round(prompts: list[str], policy_sampler, group_size: int =
             "overall_mean": float(np.mean([m["mean_reward"] for m in metrics]))}
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Đi chạy`code/main.py`Các vòng lặp CAI tạo ra một bộ nhỏ các cặp (ban đầu, sửa đổi) bạn có thể chỉnh sửa tốt. vòng lặp GRPO tạo ra số liệu báo cáo phần thưởng cho các vấn đề toán học, cho thấy cách lợi thế liên quan đến nhóm cho phép một mẫu yếu cải thiện mà không có hàm giá trị hoặc nhãn của con người.
+运行 `code/main.py`, kết thúc thực hiện hai vòng. CAI 产出少量 (ban đầu, sửa đổi) đối với các điều chỉnh nhỏ; GRPO 产出算术题逐提示词奖励统计, trình bày组 đối với lợi thế làm thế nào để làm cho yếu mẫu máy trong không có hàm giá trị hoặc nhãn nhân tạo cải tiến.
 
-Số không phải là điểm. Trong một cuộc chạy thực với một mô hình được đào tạo, mức trung bình phần thưởng nên leo qua các vòng, mức giá thưởng std nên giữ tích cực (nếu nó sụp đổ xuống 0, chính sách đã sụp đổ và bạn nên dừng), và mức KL đến tham chiếu nên tăng chậm. Ba đường cong đó - mức giá trung bình tăng lên, std ổn định, KL giới hạn - là kiểm tra sức khỏe sản xuất cho một đường ống dẫn GRPO hoặc CAI.
+Số字不是重点── thực tập mô hình vận hành, giá trị trung bình của phần thưởng nên tăng dần, tiêu chuẩn khác biệt giữ giá trị chính xác, nếu giảm thành mô hình 缩, nên dừng, nhằm vào các KL 则应缓慢增长── giá trị trung bình của phần thưởng tăng lên、 tiêu chuẩn khác biệt ổn định、 KL có giới, là GRPO hoặc CAI dòng chảy sản xuất nước.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-self-improvement-auditor.md`. cung cấp cho nó một đường ống dẫn tự cải thiện được đề xuất và nó thực thi các cổng không thể đàm phán: một quy tắc thưởng thực sự có thể xác minh, một ngân sách KL chống lại tham chiếu, một tầng đa dạng và một hạn ngạch dữ liệu con người.
+本课产 出 `outputs/skill-self-improvement-auditor.md` nhập vào dòng nước dự kiến, nó sẽ buộc kiểm tra không thể thỏa hiệp: quy tắc thưởng thực sự xác minh được  đối với các ngân sách KL  đa dạng  hạn chế dữ liệu nhân tạo  không có phụ thuộc bên ngoài liên quan (Grounding) tuyên bố  vòng lặp cải tiến tự thân  sẽ không được chấp thuận 
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thay thế chỉ trích bằng tay trong bước 2 bằng một cuộc gọi LLM. Sử dụng bất kỳ mô hình trò chuyện địa phương nào. đo lường xem chỉ trích và sửa đổi thực sự cải thiện phản ứng như thế nào so với không thay đổi nó.
+1. Sử dụng bất kỳ mô hình trò chuyện địa phương nào để thay đổi bước 2 của bài viết.
 
-2. Thêm một nguyên tắc hiến pháp thứ ba về tính thực tế. Đi qua đường ống dẫn các yêu cầu đòi hỏi các tuyên bố thực tế (chủ đô, ngày) và đo số sửa đổi loại bỏ các lỗi thực tế so với việc giới thiệu những lỗi mới.
+2. 加入第三条关于事实性的宪法原则── đối với các thủ đô,日期等 yêu cầu tuyên bố thực tế 提示词运行流水线,统计修订 đã loại bỏ nhiều sự thật sai lầm, giới thiệu nhiều sai lầm mới──
 
-3. Thực hiện DPO trên các cặp ưu tiên được tạo ra bởi CAI giai đoạn 2. Hãy lấy 20 lời nhắc, tạo ra hai câu trả lời mỗi câu, để nhà phê bình chọn một người chiến thắng cho mỗi cặp, sau đó chạy mất DPO từ Bài học 08. So sánh với con đường GRPO trên cùng một dữ liệu.
+3. Trong giai đoạn 2 CAI  xuất hiện sự ưu tiên đối với việc thực hiện DPO  lấy 20 个提示词, mỗi tạo hai câu trả lời, để người bình luận chọn người chiến thắng, tái vận hành  Chương 08  DPO 损失 trên cùng dữ liệu so với GRPO 路径比较
 
-4. Thêm sự điều chỉnh entropy vào mục tiêu GRPO.`-alpha * entropy(policy)`với alpha=0.01 khuyến khích lấy mẫu đa dạng. đo liệu nó có trì hoãn sự sụp đổ chế độ trong 5 vòng tự cải thiện.
+4. 向 GRPO 目标加入正则化 (Tạm dịch:                                                                                                                                                                                                                                                        `-alpha * entropy(policy)`,alpha=0.01, khuyến khích nhiều kiểu lấy mẫu.
 
-5. Xây dựng một điểm số phần thưởng quá trình cho một vấn đề toán học hai bước. Với "What is (3+4) *5?", mô hình phải cho thấy bước trung gian 3+4=7. Đánh điểm bước trung gian riêng biệt từ câu trả lời cuối cùng và so sánh GRPO cân bằng PRM với GRPO cân bằng ORM tinh khiết trên 10 vòng.
+5. Đối với hai bước toán học vấn đề xây dựng quy trình phần thưởng đánh giá máy. Đưa ra "Điều gì là (3+4) *5?", mô hình phải hiển thị giữa bước 3+4=7.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Constitutional AI | "The model aligns itself" | A two-stage pipeline (self-critique + RLAIF) that replaces most human preference labels with model self-judgments against a written constitution |
-| RLAIF | "RLHF without humans" | Reinforcement Learning from AI Feedback -- PPO or DPO on preferences generated by the model itself |
-| GRPO | "PPO without a value function" | Group-Relative Policy Optimization -- sample G responses per prompt, use z-scored group rewards as advantages |
-| ORM | "Reward the answer" | Outcome Reward Model -- a single scalar reward on the final answer only |
-| PRM | "Reward each step" | Process Reward Model -- reward on every intermediate reasoning step, often trained from step-labeled data |
-| Rule-based reward | "Deterministic grader" | A verifier (regex, sympy, test suite) that returns a binary or numeric score without a learned model |
-| Rejection sampling FT | "Keep the winners, retrain" | Sample many responses, filter to the highest-reward ones, add to SFT data, retrain |
-| Mode collapse | "The model stopped being diverse" | Post-training policy concentrates on a narrow region of the response space; measured as falling reward std across a group |
-| KL budget | "How far you can drift" | The total KL divergence from the reference model that the optimizer is allowed to accumulate before training stops |
-| R1 moment | "The model learned to backtrack" | DeepSeek's reported behavior where a policy trained only on outcome rewards spontaneously developed self-checking and backtracking in its chain-of-thought |
+| 宪法式 AI（Constitutional AI） | “模型自己对齐” | 自我批评加 RLAIF 两阶段流水线，以模型依据书面宪法的自我判断替代大部分人类偏好标签 |
+| 基于 AI 反馈的强化学习（Reinforcement Learning from AI Feedback，RLAIF） | “没有人类的 RLHF” | 在模型自行生成的偏好上运行 PPO 或 DPO |
+| 组相对策略优化（Group-Relative Policy Optimization，GRPO） | “无价值函数的 PPO” | 每提示词采样 G 回答，用组内奖励标准分数作优势 |
+| 结果奖励模型（Outcome Reward Model，ORM） | “奖励答案” | 只对最终答案给一个标量奖励 |
+| 过程奖励模型（Process Reward Model，PRM） | “每步奖励” | 对每个中间推理步骤奖励，常用步骤标注数据训练 |
+| 规则奖励（Rule-based reward） | “确定性评分器” | 正则表达式、sympy、测试套件等验证器，无需学习模型就返回二元或数值分数 |
+| 拒绝采样微调（Rejection sampling FT） | “保留赢家再训练” | 大量采样，筛出最高奖励回答，加入 SFT 数据并重训 |
+| 模式坍缩（Mode collapse） | “模型不再多样” | 后训练策略集中于回答空间狭小区域，以组内奖励标准差下降衡量 |
+| KL 预算（KL budget） | “能漂移多远” | 停训前，允许优化器累计的相对参考模型总 KL 散度 |
+| R1 时刻（R1 moment） | “模型学会回溯” | DeepSeek 报告，仅结果奖励训练的策略在思维链（Chain-of-thought）中自发形成自检与回溯 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Bai et al., 2022 -- "Constitutional AI: Harmlessness from AI Feedback"](https://arxiv.org/abs/2212.08073)-- Bức giấy CAI ban đầu của Anthropic với đường ống SL-CAI + RLAIF hai giai đoạn
-- [Shao et al., 2024 -- "DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models"](https://arxiv.org/abs/2402.03300)-- giới thiệu GRPO
-- [DeepSeek-AI, 2025 -- "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning"](https://arxiv.org/abs/2501.12948)-- R1 và R1-Zero, GRPO + quy tắc thưởng trên quy mô
-- [Lightman et al., 2023 -- "Let's Verify Step by Step"](https://arxiv.org/abs/2305.20050)-- PRM800K của OpenAI và trường hợp cho các mô hình phần thưởng quy trình
-- [Wang et al., 2024 -- "Math-Shepherd: Verify and Reinforce LLMs Step-by-step without Human Annotations"](https://arxiv.org/abs/2312.08935)-- PRM tự động được dán nhãn thông qua việc triển khai Monte Carlo
-- [Huang et al., 2024 -- "Large Language Models Cannot Self-Correct Reasoning Yet"](https://arxiv.org/abs/2310.01798)-- điểm đối lập hoài nghi về việc cải thiện bản thân mà không có nền tảng bên ngoài
+- [Bai 等，2022：《宪法式 AI：从 AI 反馈获得无害性》](https://arxiv.org/abs/2212.08073)-- Anthropic 原始 CAI 论文, chứa SL-CAI + RLAIF 两阶段流水线
+- [Shao 等，2024：《DeepSeekMath：推动开放语言模型数学推理的极限》](https://arxiv.org/abs/2402.03300)-- 引入 GRPO
+- [DeepSeek-AI，2025：《DeepSeek-R1：通过强化学习激励大语言模型的推理能力》](https://arxiv.org/abs/2501.12948)-- R1、R1-Zero, GRPO quy mô lớn và giải thưởng quy tắc
+- [Lightman 等，2023：《让我们逐步验证》](https://arxiv.org/abs/2305.20050)-- OpenAI PRM800K và lý do của mô hình giải thưởng trong quá trình
+- [Wang 等，2024：《Math-Shepherd：无需人工标注，逐步验证并强化大语言模型》](https://arxiv.org/abs/2312.08935)-- 蒙特卡洛采样轨迹(Monte Carlo triển khai) tự động ghi nhận PRM
+- [Huang 等，2024：《大语言模型尚不能自行纠正推理》](https://arxiv.org/abs/2310.01798)-- đặt câu hỏi về sự cải tiến bản thân thiếu cơ sở bên ngoài

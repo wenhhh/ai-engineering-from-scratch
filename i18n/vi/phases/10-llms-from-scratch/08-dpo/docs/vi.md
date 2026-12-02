@@ -1,109 +1,111 @@
-# DPO: Tích ứng ưu tiên trực tiếp
+# 直接偏好优化(DPO: Direct Preference Optimization)
 
-> RLHF hoạt động. Nó cũng đòi hỏi phải đào tạo ba mô hình (SFT, mô hình phần thưởng, chính sách), quản lý sự bất ổn của PPO, và điều chỉnh một hình phạt KL. DPO hỏi: nếu bạn có thể bỏ qua tất cả điều đó? DPO trực tiếp tối ưu hóa mô hình ngôn ngữ trên cặp ưu tiên. Không mô hình phần thưởng. Không PPO. Một vòng đào tạo. Kết quả tương tự.
+> 基于人类反的强化学习 (Refurcement Learning from Human Feedback,RLHF) hiệu quả, nhưng cần đào tạo SFT、奖励和策略三个模型, xử lý PPO không ổn định, cũng cần điều chỉnh KL 惩罚──直接偏好优化(Direct Preference Optimization,DPO)
 
 **Type:** Build
 **Languages:** Python (with numpy)
-**Prerequisites:** Phase 10, Lesson 07 (RLHF)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 10，第 07 课（RLHF）
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện đào tạo DPO trực tiếp tối ưu hóa mô hình ngôn ngữ trên các cặp ưu tiên mà không có mô hình phần thưởng riêng biệt
-- Thuộc dẫn hàm mất DPO và giải thích cách nó ngầm đại diện cho mô hình phần thưởng thông qua xác suất hồ sơ của chính sách
-- So sánh DPO vs RLHF về độ ổn định đào tạo, chi phí tính toán và số lượng mô hình cần thiết
-- Điều chỉnh tham số beta để kiểm soát mức độ chính sách được đào tạo khác biệt với mô hình tham chiếu
+- Thực hiện trực tiếp trong sự ưu tiên đối với mô hình ngôn ngữ tối ưu hóa DPO  đào tạo, không cần mô hình thưởng độc lập
+- 推导 DPO 损失函数, giải thích cách thông qua chiến lược đối với tỷ lệ xác suất số ẩn hình mô hình báo giá
+- So sánh DPO với RLHF, tính toán chi phí và số lượng mô hình cần thiết
+- 调整 beta 参数, kiểm soát chiến lược tập luyện chuyển hướng từ mô hình tham khảo
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn đã xây dựng một đường ống RLHF trong Bài học 07. Ba giai đoạn. Ba mô hình. Mô hình SFT, mô hình phần thưởng và mô hình chính sách tối ưu hóa với PPO. Mô hình phần thưởng đơn độc đòi hỏi hàng ngàn cặp sở thích của con người và một vòng tròn đào tạo riêng biệt. PPO đòi hỏi phải điều chỉnh cẩn thận hệ số KL, tốc độ học tập, tỷ lệ clip và số thời kỳ.
+第 07 课构建 RLHF 流水线:三个阶段、三个模型,分别是监督微调,SFT) 模型、奖励模型和使用近端策略优化,PPO) 优化策略模型――仅仅奖励模型需要数千个个人类偏好对和独立训练循环――PPO还需要仔细调整 KL、系数、学习率 剪率、轮数――
 
-Trong thực tế, đào tạo PPO là không ổn định. Những thay đổi siêu tham số nhỏ làm cho đào tạo khác nhau. Mô hình phần thưởng là một đại diện không hoàn hảo cho sở thích của con người, và chính sách tìm cách khai thác những điểm yếu của nó. Hình phạt KL giúp nhưng đòi hỏi sự điều chỉnh của riêng nó - quá thấp và bạn nhận được phần thưởng hack, quá cao và mô hình hầu như không học được.
+Thực tế, việc đào tạo của nhân viên chính phủ có thể dẫn đến sự thay đổi rất nhỏ. Mô hình thưởng chỉ là một đại diện không hoàn hảo của sự thích hợp của con người, chiến lược sẽ sử dụng điểm yếu của nó.
 
-Sự phức tạp này là lý do tại sao hầu hết các mô hình nguồn mở đã phải vật lộn với RLHF trong nhiều năm sau khi InstructGPT được công bố.
+Sự phức tạp này làm cho hầu hết các mô hình nguồn mở trong InstructGPT vẫn khó sử dụng tốt RLHF trong nhiều năm sau khi được phát hành.
 
-Vào tháng 5 năm 2023, Rafael Rafailov, Archit Sharma và các đồng nghiệp tại Stanford đã xuất bản "Direct Preference Optimization: Your Language Model Is Secretly a Reward Model". Chức năng phần thưởng tối ưu được xác định toán học bởi xác suất token của mô hình ngôn ngữ. Bạn có thể bỏ qua mô hình phần thưởng hoàn toàn và tối ưu hóa mô hình ngôn ngữ trực tiếp trên các cặp ưu tiên.
+Năm 2023 tháng 5 năm, Rafael Rafailov, Archit Sharma, Stanford và các tác giả khác xuất bản  trực tiếp ưu tiên tối ưu hóa: mô hình ngôn ngữ của bạn thực sự là mô hình thưởng──关键洞见是,不需要独立奖励模型:
 
-DPO giảm RLHF thành một bước học tập được giám sát duy nhất. Một mô hình. Một chức năng mất mát. Một vòng lặp đào tạo. Không có học tập tăng cường. Zephyr-7B, một trong những mô hình đầu tiên sử dụng DPO ở quy mô, phù hợp hoặc đánh bại các mô hình được đào tạo với RLHF đầy đủ trên một số tiêu chuẩn. Meta sử dụng DPO như một phần của đường ống khớp Llama 3. Anthropic đã trích dẫn các phương pháp theo phong cách DPO trong nghiên cứu khớp của họ.
+DPO đặt RLHF đơn giản hóa thành một đơn vị giám sát học tập bước: một mô hình, một mất mát, một vòng lặp, không cần phải có quá trình thực hiện mạnh mẽ. Zephyr-7B là một trong những mô hình DPO sử dụng lớn nhất, theo trình độ hoặc vượt quá mô hình RLHF hoàn chỉnh trên nhiều cột độ.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Sự hiểu biết quan trọng
+### 关键洞见(The Key Insight)
 
-RLHF tối ưu hóa mục tiêu này:
+RLHF 优化 mục tiêu sau:
 
-```
-maximize: E[R(x, y)] - beta * KL(pi || pi_ref)
-```
-
-R là mô hình phần thưởng, pi là chính sách, pi_ref là mô hình tham chiếu và beta là hệ số KL.
-
-Báo cáo của DPO cho thấy mục tiêu này có một giải pháp tối ưu trong dạng đóng.
-
-```
-pi*(y | x) = pi_ref(y | x) * exp(R(x, y) / beta) / Z(x)
+```math
+\text{maximize:} \quad \mathbb{E}[R(x, y)] - \beta \cdot \mathrm{KL}(\pi \,\|\, \pi_{\text{ref}})
 ```
 
-nơi Z(x) là một liên tục bình thường hóa.
+Trong số đó $R$là mô hình thưởng,$\pi$Đó là một chiến lược.$\pi_{\text{ref}}$là mô hình để tham khảo,$\beta$Đó là số KL.
 
-```
-R(x, y) = beta * log(pi*(y | x) / pi_ref(y | x)) + beta * log Z(x)
-```
+DPO 论文 chứng minh rằng mục tiêu này có kết quả tốt nhất$R$, Chiến lược tốt nhất là:
 
-Đây là bước đột phá. Phần thưởng được thể hiện hoàn toàn theo các xác suất của mô hình chính sách và xác suất của mô hình tham chiếu. Bạn không cần phải đào tạo mô hình phần thưởng riêng biệt. Phần thưởng là * ngầm * trong tỷ lệ xác suất.
-
-Thay thế cho mô hình ưu tiên Bradley-Terry:
-
-```
-P(y_w > y_l | x) = sigmoid(R(x, y_w) - R(x, y_l))
-                  = sigmoid(beta * (log pi(y_w|x)/pi_ref(y_w|x) - log pi(y_l|x)/pi_ref(y_l|x)))
+```math
+\pi^*(y \mid x) = \pi_{\text{ref}}(y \mid x) \cdot \exp(R(x, y) / \beta) / Z(x)
 ```
 
-Các thuật ngữ Z(x) bị hủy bỏ bởi vì cả hai câu trả lời đều dựa trên cùng một prompt x. Những gì còn lại là một hàm của chỉ log-choáng lẽ của mô hình chính sách và log-choáng lẽ của mô hình tham chiếu trên các câu trả lời được ưa thích và bị từ chối.
+Trong số đó $Z(x)$là một số thường xuyên.
 
-### Sự mất mát của DPO
-
-```
-L_DPO = -log(sigmoid(beta * (log pi(y_w|x)/pi_ref(y_w|x) - log pi(y_l|x)/pi_ref(y_l|x))))
+```math
+R(x, y) = \beta \log \frac{\pi^*(y \mid x)}{\pi_{\text{ref}}(y \mid x)} + \beta \log Z(x)
 ```
 
-Hãy mở gói từng mảnh:
+突破就在这里: phần thưởng hoàn toàn sử dụng chiến lược và mô hình tham khảo để thể hiện tỷ lệ có thể, không cần mô hình khác đào tạo phần thưởng, phần thưởng* liên quan* trong tỷ lệ có thể.
 
-- **y_w**= phản ứng ưu tiên (trận thắng)
-- **y_l**= phản ứng bị từ chối (kết bại)
-- **x**= nhanh chóng
-- **pi**= mô hình hiện tại (được đào tạo)
-- **pi_ref**= mô hình tham chiếu (trung kiểm tra SFT đóng băng)
-- **beta**= tham số nhiệt độ kiểm soát sự lệch từ tham chiếu (thường là 0,1 đến 0,5)
+代入 Bradley-Terry 偏好模型:
 
-Tỷ lệ`log pi(y|x) / pi_ref(y|x)`là tỷ lệ xác suất log. Khi tỷ lệ này tích cực, mô hình hiện tại gán xác suất cao hơn cho phản ứng y so với tham chiếu. Khi âm, mô hình hiện tại gán xác suất thấp hơn.
+```math
+\begin{aligned}
+P(y_w > y_l \mid x) &= \mathop{\mathrm{sigmoid}}(R(x, y_w) - R(x, y_l)) \\
+&= \mathop{\mathrm{sigmoid}}\left(\beta \left(\log \frac{\pi(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \log \frac{\pi(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}\right)\right)
+\end{aligned}
+```
 
-Sự mất mát DPO thúc đẩy mô hình tăng tỷ lệ xác suất log cho các phản ứng ưa thích và giảm nó cho các phản ứng bị từ chối. Biểu tượng beta kiểm soát mô hình có thể lệch cách dữ dội từ tham chiếu - beta nhỏ có nghĩa là các lệch lớn được phép, beta lớn giữ cho mô hình gần tham chiếu.
+Bởi vì hai câu trả lời đều có cùng một ý nghĩa.$x$Để điều kiện,$Z(x)$项抵消── hàm còn lại chỉ phụ thuộc vào các chiến lược và mô hình tham chiếu đối với tỷ lệ đối số của sự thích và từ chối trả lời──
+
+### DPO 损失(The DPO Loss)
+
+```math
+L_{\text{DPO}} = -\log \mathop{\mathrm{sigmoid}}\left(\beta \left(\log \frac{\pi(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \log \frac{\pi(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}\right)\right)
+```
+
+逐项解释:
+
+- **$y_w$**= 被偏好的获胜回答
+- **$y_l$**= 被拒绝的落败回答
+- **$x$**= 提示词
+- **$\pi$**= đang trong quá trình tập luyện
+- **$\pi_{\text{ref}}$**= 参考模型,结的 SFT 检查点
+- **$\beta$**=  kiểm soát nhiệt độ tham số độ từ tham chiếu, thường là 0,1 đến 0,5
+
+`log pi(y|x) / pi_ref(y|x)`là đối với số tỷ lệ tỷ lệ tỷ lệ xác suất (Log-probability ratio)$y$Tỷ lệ phân phối có tỷ lệ cao hơn mô hình tham khảo; vì thời gian tiêu cực thì thấp hơn.
+
+DPO  mất mát thúc đẩy mô hình tăng tỷ lệ tỷ lệ tỷ lệ trả lời ưu tiên, giảm tỷ lệ từ chối trả lời.
 
 ```mermaid
 graph TD
-    subgraph DPO["DPO Training"]
+    subgraph DPO["DPO 训练"]
         direction TB
-        D["Preference Dataset\n(prompt, winner, loser)"] --> P1["Compute log P(winner)\nunder current model"]
-        D --> P2["Compute log P(loser)\nunder current model"]
-        D --> R1["Compute log P(winner)\nunder reference model"]
-        D --> R2["Compute log P(loser)\nunder reference model"]
+        D["偏好数据集\n(prompt, winner, loser)"] --> P1["计算 log P(winner)\n在当前模型下"]
+        D --> P2["计算 log P(loser)\n在当前模型下"]
+        D --> R1["计算 log P(winner)\n在参考模型下"]
+        D --> R2["计算 log P(loser)\n在参考模型下"]
 
-        P1 --> RATIO_W["Log ratio (winner)\nlog pi/pi_ref"]
+        P1 --> RATIO_W["对数比（获胜回答）\nlog pi/pi_ref"]
         R1 --> RATIO_W
-        P2 --> RATIO_L["Log ratio (loser)\nlog pi/pi_ref"]
+        P2 --> RATIO_L["对数比（落败回答）\nlog pi/pi_ref"]
         R2 --> RATIO_L
 
         RATIO_W --> DIFF["beta * (ratio_w - ratio_l)"]
         RATIO_L --> DIFF
 
         DIFF --> LOSS["-log sigmoid(diff)"]
-        LOSS --> UPDATE["Gradient update\non current model"]
+        LOSS --> UPDATE["梯度更新\n作用于当前模型"]
     end
 
-    subgraph Models["Models"]
-        PI["Current Model (pi)\nupdated each step"]
-        REF["Reference Model (pi_ref)\nfrozen SFT checkpoint"]
+    subgraph Models["模型"]
+        PI["当前模型（pi）\n每步更新"]
+        REF["参考模型（pi_ref）\n冻结的 SFT 检查点"]
     end
 
     Models --> DPO
@@ -114,73 +116,73 @@ graph TD
     style DIFF fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-### Tại sao DPO đơn giản hơn
+### Tại sao DPO hơn đơn giản hơn (( Tại sao DPO đơn giản hơn)
 
-| Aspect | RLHF (PPO) | DPO |
+| 方面 | RLHF（PPO） | DPO |
 |--------|-----------|-----|
-| Models to train | 3 (SFT + reward + policy) | 1 (policy only) |
-| Training loops | 3 (SFT, RM training, PPO) | 2 (SFT, DPO) |
-| Hyperparameters | lr, KL coeff, clip ratio, RM lr, epochs x3 | lr, beta, epochs |
-| Reward model | Required (separate training) | Implicit in model probabilities |
-| RL algorithm | PPO (complex, unstable) | Supervised learning (stable) |
-| GPU memory | 3-4 models in memory during PPO | 2 models (current + reference) |
-| Training stability | Sensitive to hyperparameters | Robust, similar to SFT |
+| 需训练模型数 | 3，SFT + 奖励 + 策略 | 1，仅策略 |
+| 训练循环 | 3，SFT、奖励模型训练、PPO | 2，SFT、DPO |
+| 超参数 | lr、KL 系数、裁剪比率、奖励模型 lr、三套轮数 | lr、beta、轮数 |
+| 奖励模型 | 必需，独立训练 | 隐含在模型概率中 |
+| 强化学习算法 | PPO，复杂且不稳定 | 监督学习，稳定 |
+| GPU 内存 | PPO 期间驻留 3-4 个模型 | 2 个，当前与参考 |
+| 训练稳定性 | 对超参数敏感 | 稳健，类似 SFT |
 
-DPO cần hai mô hình trong bộ nhớ trong quá trình đào tạo - mô hình hiện tại và tham chiếu đóng băng. RLHF cần ba hoặc bốn: chính sách, tham chiếu, mô hình phần thưởng, và tùy chọn là một hàm giá trị cơ sở. Đối với mô hình 70B, mỗi bản sao mất 140GB trong FP16.
+DPO 训练 cần phải trong bộ nhớ để đặt hai mô hình: hiện tại mô hình và kết luận 参考――RLHF 需三或四个:策略、参考、奖励模型,以及可选的价值函数基线 (Base line) ―70B 模型的每份FP16副本占140GB, loại bỏ mô hình thưởng có thể tiết kiệm được một lượng lớn bộ nhớ――
 
-### Khi DPO đánh bại RLHF
+### DPO 何時优于 RLHF ((Khi DPO đánh bại RLHF)
 
-**Small datasets.**Với 5.000-20.000 cặp ưu tiên, DPO thường phù hợp hoặc vượt quá RLHF. Mô hình phần thưởng trong RLHF cần đủ dữ liệu để tổng quát - với dữ liệu hạn chế, nó vượt quá và tạo ra tín hiệu phần thưởng không đáng tin cậy. DPO bỏ qua vấn đề này bằng cách không cần mô hình phần thưởng.
+**小数据集。**5,000-20,000 Ưu tiên đối với thời gian, DPO  luôn theo dõi hoặc vượt quá RLHF. RLHF  Mô hình thưởng cần đủ dữ liệu để phổ biến; dữ liệu bị hạn chế sẽ quá phù hợp, tạo ra tín hiệu không đáng tin cậy.
 
-**Limited compute.**DPO đòi hỏi khoảng một phần ba tính toán của RLHF đầy đủ (một vòng đào tạo thay vì ba). Đối với các nhóm không có cluster GPU lớn, đây là lựa chọn thực tế.
+**算力有限。**DPO 计算量约为完整RLHF的三分之一, vì một vòng lặp thay thế ba. Không có nhóm của tập hợp GPU lớn có thể chọn nó.
 
-**Rapid iteration.**Bạn muốn thử 10 bộ dữ liệu sở thích khác nhau để xem mô hình nào tạo ra mô hình tốt nhất? DPO cho phép bạn chạy mỗi thí nghiệm trong vài giờ. RLHF yêu cầu đào tạo lại mô hình phần thưởng cho mỗi bộ dữ liệu.
+**快速迭代。**Hãy thử 10 tập dữ liệu ưu tiên, xem hiệu quả nào tốt nhất?
 
-### Khi RLHF đánh bại DPO
+### RLHF 何時优于 DPO ((Khi RLHF đánh bại DPO)
 
-**Large-scale training.**Trên quy mô của GPT-4 hoặc Claude, mô hình phần thưởng riêng biệt của RLHF có thể thu thập các tín hiệu ưu tiên sắc thái hơn. mô hình phần thưởng hoạt động như một hàm mất học được thích nghi với các tiêu chí chất lượng phức tạp.
+**大规模训练。**Trong GPT-4 hoặc Claude 规模, mô hình thưởng độc lập có thể nắm bắt các tín hiệu ưu tiên chi tiết hơn, như hàm mất tích học tập, thích ứng với các tiêu chuẩn chất lượng phức tạp.
 
-**Complex reward signals.**Khi "tốt hơn" liên quan đến nhiều chiều (hữu ích, vô hại, trung thực), một mô hình phần thưởng có thể học được sự thỏa hiệp đa mục tiêu này. DPO đối xử với mỗi cặp ưu tiên như một tín hiệu nhị phân - một tốt hơn, một tồi tệ hơn - mà không mô hình lý do tại sao.
+**复杂奖励信号。**Khi tốt hơn  liên quan đến hữu ích, vô hại, trung thực nhiều chiều, mô hình thưởng có thể học nhiều mục tiêu cân nhắc.
 
-**Iterative alignment.**Các đường ống RLHF có thể tạo ra các phản ứng mới với chính sách hiện tại, người ta có thể đánh giá chúng và đào tạo lại mô hình phần thưởng trong vòng lặp trực tuyến. DPO hoạt động trên một tập dữ liệu cố định của các cặp ưu tiên. AI hiến pháp (nghĩa cách của Anthropic) sử dụng tính năng lặp lại này của RLHF rộng rãi.
+**迭代对齐。**RLHF có thể sử dụng các chiến lược hiện tại để tạo ra câu trả lời mới, trao cho người đánh giá, tái trực tuyến vòng lặp trọng học phần thưởng mô hình.
 
-### Ngoài DPO: KTO, ORPO, SimPO
+### DPO  ngoài: KTO、ORPO、Simpo(Bên ngoài DPO: KTO, ORPO, SimPO)
 
-DPO đã truyền cảm hứng cho một gia đình các phương pháp sắp xếp đơn giản.
+DPO đã tạo ra một loạt các phương pháp đơn giản hóa.
 
-**KTO (Kahneman-Tversky Optimization, 2024):**Anh thậm chí không cần đôi. KTO làm việc với phản hồi không cặp - chỉ cần dán nhãn mỗi phản ứng là "tốt" hoặc "xấu" mà không so sánh nó với một lựa chọn thay thế. Điều này làm đơn giản hóa đáng kể việc thu thập dữ liệu. Thay vì cho các nhà ghi chú 2 câu trả lời và hỏi "cái nào tốt hơn?", bạn cho thấy một câu trả lời và hỏi "Điều này tốt không?"
+**卡尼曼—特沃斯基优化（Kahneman-Tversky Optimization，KTO，2024）：**Ngay cả không cần phải làm cho dữ liệu. Mỗi câu trả lời chỉ có điểm  tốt  hoặc  xấu , không cần so sánh với một câu hỏi khác.
 
-**ORPO (Odds Ratio Preference Optimization, 2024):**Kết hợp SFT và sắp xếp trong một bước đào tạo duy nhất. Thay vì làm SFT trước tiên sau đó là DPO, ORPO sửa đổi lỗ SFT để bao gồm một tín hiệu ưu tiên.
+**优势比偏好优化（Odds Ratio Preference Optimization，ORPO，2024）：**Trong một bước tập tập kết hợp SFT và đối với nhau. Không phải trước đó SFT và DPO, thay vào đó sửa đổi SFT  lỗ, gia nhập tín hiệu  lỗ  lỗ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    
 
-**SimPO (Simple Preference Optimization, 2024):**Tránh hoàn toàn mô hình tham chiếu. Thay vì tính toán tỷ lệ xác suất log-chỉ lệ chống lại tham chiếu đóng băng, SimPO sử dụng tỷ lệ xác suất log trung bình của phản ứng (được bình thường hóa bằng chiều dài) như là phần thưởng ngầm. Điều này tiết kiệm bộ nhớ (không cần mô hình tham chiếu) và đơn giản hóa đào tạo.
+**简单偏好优化（Simple Preference Optimization，SimPO，2024）：**完全除了参考模型──不计算相对结参考对数概率比,而使用根据长度归化答案平均对数概率作隐式奖励──这样节省参考模型内存并简化训练,长度归化防止偏爱短答──
 
-| Method | Year | Models in Memory | Needs Pairs? | Needs Reference? | Training Loops |
+| 方法 | 年份 | 驻留模型数 | 需要成对数据？ | 需要参考模型？ | 训练循环 |
 |--------|------|-----------------|-------------|-----------------|----------------|
-| RLHF | 2022 | 3-4 | Yes (for RM) | Yes | 3 |
-| DPO | 2023 | 2 | Yes | Yes | 2 |
-| KTO | 2024 | 2 | No (unpaired) | Yes | 2 |
-| ORPO | 2024 | 1 | Yes | No | 1 |
-| SimPO | 2024 | 1 | Yes | No | 1 |
+| RLHF | 2022 | 3-4 | 是，用于奖励模型 | 是 | 3 |
+| DPO | 2023 | 2 | 是 | 是 | 2 |
+| KTO | 2024 | 2 | 否，非成对数据 | 是 | 2 |
+| ORPO | 2024 | 1 | 是 | 否 | 1 |
+| SimPO | 2024 | 1 | 是 | 否 | 1 |
 
-Xu hướng rõ ràng: mỗi phương pháp loại bỏ thêm một phần phức tạp. RLHF cần một mô hình phần thưởng và PPO. DPO loại bỏ cả hai. KTO loại bỏ dữ liệu cặp. ORPO loại bỏ giai đoạn SFT riêng biệt. SimPO loại bỏ mô hình tham chiếu. Thuế sắp xếp - chi phí tính toán và phức tạp khi chuyển từ mô hình cơ bản sang mô hình sắp xếp - tiếp tục giảm.
+趋势明确: Mỗi phương pháp tái loại bỏ một lớp phức tạp. RLHF 需要奖励模型和PPO,DPO 掉掉两者; KTO 掉成数据,ORPO 掉成独立SFT 阶段,SimPO 掉参考模型. Từ mô hình cơ bản hướng tới các chi phí tính toán và phức tạp cần thiết cho mô hình齐齐, tức đối với thuế齐齐 (Alignment tax), liên tục giảm.
 
-### Việc triển khai DPO thực sự
+### Thực sự DPO 部署(Real DPO Deployments)
 
-**Zephyr-7B (HuggingFace, October 2023):**Mistral 7B cơ sở, SFT trên UltraChat (200K ví dụ), sau đó DPO trên UltraFeedback (60K cặp ưu tiên). Điểm 6.47 trên MT-Bench - mô hình 7B cao nhất vào thời điểm đó. Để so sánh, Llama 2 Chat 70B đạt 6.86, nghĩa là Zephyr có trong 6% của mô hình 10x kích thước của nó chỉ sử dụng sự sắp xếp DPO.
+**Zephyr-7B，HuggingFace，2023 年 10 月：**Dựa trên Mistral 7B, trên 200K mẫu SFT của UltraChat, lại ở 60K của UltraFeedback  ưu tiên đối với DPO。MT-Bench đạt 6.47, cho thời điểm 7B  mô hình cao nhất。Llama 2 Chat 70B 为 6.86, có nghĩa là chỉ sử dụng DPO, Zephyr 就与大10倍模型的成绩相差不到6%。
 
-**Llama 3 (Meta, April 2024):**DPO được sử dụng sau giai đoạn RLHF ban đầu. Sự kết hợp cho thấy DPO và RLHF có thể là bổ sung - RLHF cho sự sắp xếp rộng, DPO cho tinh chỉnh nhắm mục tiêu.
+**Llama 3，Meta，2024 年 4 月：**Đầu tiên RLHF 后使用 DPO──这说明二者可互补:RLHF làm rộng rãi, DPO làm định hướng chi tiết──
 
-**Neural Magic / nm-chat (2024):**DPO được áp dụng cho nhiều mô hình nguồn mở, liên tục cho thấy cải thiện 5-15% về các tiêu chuẩn sắp xếp so với các đường cơ sở chỉ dành cho SFT.
+**Neural Magic / nm-chat，2024：**Trong nhiều mô hình nguồn mở, DPO được sử dụng, so với chuẩn chuẩn, chỉ có cải thiện 5-15% so với SFT.
 
 ```figure
 dpo-loss
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Bộ dữ liệu sở thích
+### 步骤 1:偏好数据集(Step 1: Preference Dataset)
 
-cùng định dạng như RLHF -- (quan, ưa thích, từ chối) gấp ba. DPO tiêu thụ dữ liệu này trực tiếp mà không có mô hình phần thưởng trung gian.
+格式与 RLHF 相同,为 (quan, ưa thích, từ chối) 三元组──DPO 直接使用,无中间奖励模型──
 
 ```python
 import numpy as np
@@ -223,9 +225,9 @@ PREFERENCE_DATA = [
 ]
 ```
 
-### Bước 2: Khoảng khả năng ghi nhật ký chuỗi
+### 步骤 2:序列对数概率(Step 2: Log-Probability của chuỗi)
 
-Thiếu phí DPO đòi hỏi tính toán tổng xác suất log của một phản ứng được đưa ra một prompt. Điều này có nghĩa là chạy mô hình trên chuỗi đầy đủ (prompt + response) và tổng hợp các xác suất log của mỗi token phản ứng.
+DPO 损失 cần phải đưa ra xác định tỷ lệ tỷ lệ tỷ lệ số trả lời dưới lời nói. Vì vậy, nếu bạn muốn chạy mô hình trên chuỗi trả lời đầy đủ, bạn cần phải tìm kiếm tỷ lệ tỷ lệ số trả lời trên từng từ.
 
 ```python
 def tokenize_sequence(text, vocab_size=256):
@@ -268,11 +270,11 @@ def compute_sequence_log_prob(model, prompt_tokens, response_tokens, max_seq_len
     return total_log_prob
 ```
 
-Chức năng này là con ngựa làm việc của DPO. Đối với mỗi cặp ưu tiên, nó chạy bốn lần: mô hình phản ứng ưu tiên, mô hình phản ứng từ chối, tham chiếu phản ứng ưu tiên, tham chiếu phản ứng từ chối. Đó là 4 vượt qua trước mỗi ví dụ đào tạo so với thế hệ RLHF + điểm số phần thưởng + ước tính giá trị + cập nhật PPO. đơn giản hơn, nhanh hơn, ổn định hơn.
+Hàm này chịu trách nhiệm tính toán chính của DPO. Mỗi sự ưu tiên đối với hoạt động bốn lần: hiện tại mô hình xử lý sự ưu tiên, từ chối trả lời, tham khảo mô hình xử lý sự ưu tiên, từ chối trả lời.
 
-### Bước 3: Sự mất mát của DPO
+### 步骤 3: DPO 损失(Step 3: Loss DPO)
 
-Một chức năng, một lỗ, không có mô hình phần thưởng.
+Use code express文核心: một hàm, một lỗ, không có mô hình thưởng.
 
 ```python
 def sigmoid(x):
@@ -305,13 +307,13 @@ def dpo_loss(policy_logprob_preferred, policy_logprob_rejected,
     }
 ```
 
-- `preferred_ratio`và `rejected_ratio`là tỷ lệ xác suất log từ dẫn xuất DPO. Khi mô hình hiện tại gán xác suất cao hơn cho phản ứng ưa thích (các đối với tham chiếu) và xác suất thấp hơn cho phản ứng bị từ chối, logit là tích cực và mất mát thấp. tín hiệu đào tạo đẩy mô hình theo hướng này chính xác.
+`preferred_ratio``rejected_ratio`là tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ
 
-- `implicit_preferred_reward`và `implicit_rejected_reward`là phần thưởng mà mất DPO vô nghĩa chỉ định. Bạn có thể lấy chúng để xác minh rằng đào tạo đang hoạt động - khoảng cách giữa phần thưởng được ưu tiên và bị từ chối nên tăng lên so với đào tạo.
+`implicit_preferred_reward``implicit_rejected_reward`Đó là phần thưởng được phân phối theo cách ẩn dật của DPO.
 
-### Bước 4: Loop đào tạo DPO
+### 步骤 4: DPO 训练循环(Step 4: DPO Training Loop)
 
-Một vòng tập huấn theo dõi tiêu chuẩn, không có PPO, không có mô hình thưởng, chỉ cần chuyển tiếp và cập nhật gradient.
+标准监督训练循环, không có PPO, không có mô hình thưởng, chỉ có chuyển tiếp truyền tải và gradient更新.
 
 ```python
 def copy_model_weights(source, target):
@@ -395,11 +397,11 @@ def dpo_train(policy_model, reference_model, preference_data,
     return policy_model, losses, margins
 ```
 
-Loop đào tạo là dễ dàng khi so sánh với RLHF. Đối với mỗi cặp ưu tiên: tính toán bốn xác suất log ( hai mô hình, hai phản ứng), kết nối chúng vào mất DPO, tính toán gradient, cập nhật chính sách. Không bước tạo ra. Không suy luận mô hình phần thưởng. Không ước tính lợi thế. Không cắt.
+So với RLHF, vòng lặp đơn giản hơn nhiều. Mỗi sự ưu tiên đối với tính toán bốn tỷ lệ tỷ lệ số, hai mô hình xử lý hai câu trả lời, thay vào DPO  mất mát, tính toán thang độ, cập nhật chiến lược.
 
-### Bước 5: So sánh DPO vs RLHF
+### 步骤 5: So sánh DPO với RLHF
 
-Đánh giá biên thưởng ngầm và thay đổi xác suất ghi chép để so sánh DPO với mô hình RLHF từ Bài 07.
+测量隐式奖励间隔和对数概率变化, so với thứ 07 课 RLHF 模型比较──
 
 ```python
 def evaluate_preference_accuracy(model, reference_model, preference_data, beta=0.1, max_seq_len=128):
@@ -452,9 +454,9 @@ def analyze_implicit_rewards(model, reference_model, preference_data, beta=0.1, 
     print()
 ```
 
-### Bước 6: Phân tích nhạy cảm beta
+### 步骤 6:Beta 敏感性分析(Bước 6:Beta Sensitivity Analysis)
 
-Các tham số beta là DPO tương đương với hệ số KL trong RLHF. Nó kiểm soát mức độ mô hình có thể lệch khỏi tham chiếu. thí nghiệm này cho thấy hiệu ứng của nó.
+DPO beta  tương đương với RLHF của KL số, kiểm soát độ lệch từ tham khảo.
 
 ```python
 def beta_sensitivity_analysis(sft_model, preference_data, betas, max_seq_len=128):
@@ -502,11 +504,11 @@ def beta_sensitivity_analysis(sft_model, preference_data, betas, max_seq_len=128
     return results
 ```
 
-Beta nhỏ (0.01) cho phép mô hình thoát khỏi tham chiếu - học nhanh nhưng có nguy cơ biến mất các giải pháp. Beta lớn (1.0) giữ cho mô hình gần tham chiếu - ổn định nhưng học chậm. Điểm ngọt cho hầu hết các ứng dụng là 0,1 đến 0,3.
+Kiểu beta, như 0.01, cho phép tự do chuyển hướng, học nhanh nhưng có nguy cơ giảm đi.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-### DPO toàn bộ đường ống Demo
+### 完整 DPO 流水线演示(Tổng DPO Pipeline Demo)
 
 ```python
 if __name__ == "__main__":
@@ -618,41 +620,41 @@ if __name__ == "__main__":
     print("    - Many production systems use both: RLHF first, DPO to refine.")
 ```
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/prompt-alignment-method-selector.md`- một lời nhắc giúp bạn chọn đúng phương pháp sắp xếp (SFT, RLHF, DPO, KTO, ORPO, SimPO) cho trường hợp sử dụng của bạn.
+本课产 出 `outputs/prompt-alignment-method-selector.md`, giúp chọn SFT、RLHF、DPO、KTO、ORPO、SimPO và các phương pháp khác để chuẩn bị cho các mục tiêu, theo dữ liệu có sẵn, ngân sách và chuẩn bị, đề xuất phương pháp và kế hoạch đào tạo.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thực hiện KTO (Kahneman-Tversky Optimization). KTO không cần cặp - chỉ cần dán nhãn mỗi phản ứng là "tốt" hoặc "xấu".`-log(sigmoid(beta * log_ratio))`và cho một phản ứng xấu là `-log(1 - sigmoid(beta * log_ratio))`với một nhân số chống lỗ (thường là 1,5x) về tổn thất phản ứng xấu. Tập luyện trên cùng một dữ liệu (chăm sóc được "tốt" và bị từ chối như "xấu" độc lập) và so sánh độ chính xác so với DPO.
+1. Thực hiện KTO. Nó không cần phải được kết hợp với dữ liệu, chỉ sẽ trả lời cho  tốt hoặc  xấu.`-log(sigmoid(beta * log_ratio))`,坏回答为 `-log(1 - sigmoid(beta * log_ratio))`, và đối với những câu trả lời xấu mất đi gấp đôi thường là 1,5 lần số lượng tổn thất không thích.
 
-2. Thực hiện DPO bình thường chiều dài. Thay vì xác suất log nguyên liệu, chia bằng số lượng mã thông báo phản ứng: `normalized_logprob = total_logprob / num_tokens`Điều này ngăn chặn mô hình từ việc ủng hộ các phản ứng ngắn hơn (có tổng log-prob cao hơn). So sánh biên thưởng ngầm với và không có bình thường hóa.
+2. 实现长度归结 DPO──将原始总对数概率除以回答词元数:`normalized_logprob = total_logprob / num_tokens`, ngăn chặn sự thiên vị tổng đối số tỷ lệ cao hơn câu trả lời ngắn hơn.
 
-3. Xây dựng một lỗ kết hợp kiểu ORPO. Thêm một lỗ dự đoán chuẩn next-token trên phản ứng ưa thích đối với lỗ DPO: `L = L_sft(preferred) + alpha * L_dpo`.Tại định giá alpha 0,1, 0,5 và 1.0. Lỗ tích kết hợp nên tạo ra mô hình cả hai đều tuân theo hướng dẫn (từ thuật ngữ SFT) và thích phản ứng tốt hơn (từ thuật ngữ DPO), loại bỏ sự cần thiết cho một giai đoạn SFT riêng biệt.
+3. 构建ORPO 风格组合损失──加入偏好回答的标准:`L = L_sft(preferred) + alpha * L_dpo` thử alpha 为 0.1、0.5、1.0── mô hình nên được thông qua SFT 项 theo hướng dẫn, thông qua DPO 项 偏好更好回答,无需独立 SFT 阶段──
 
-4. Thực hiện DPO lặp đi lặp lại. chạy DPO trong 3 thời kỳ, sau đó tạo ra các phản ứng mới từ mô hình được đào tạo, kết hợp chúng với các phản ứng ưa thích ban đầu như là cặp ưu tiên mới, và chạy DPO một lần nữa. Hai vòng của quá trình "self-play" này. So sánh độ chính xác ưu tiên sau vòng 1 và vòng 2 để xem việc tinh chỉnh lặp đi lặp lại có giúp hay không.
+4. 实现代 DPO──先训练3轮,再使用训练后模型生成新答案,与原始偏好回答组成新偏好对,再运行 DPO──执行两轮这种自博(Self-play),比较第一轮,第二轮偏好准确率,判断代细化是否有帮助──
 
-5. So sánh DPO với các mô hình tham chiếu khác nhau. Thay vì sử dụng điểm kiểm soát SFT như là tham chiếu, hãy thử: (a) mô hình cơ sở (trước SFT), (b) điểm kiểm soát từ thời kỳ 1 của DPO, (c) một trung bình di động thoáng kể của mô hình chính sách.
+5. 比较不同参考模型──不使用 SFT 检查点,改试:(a) SFT 前基础模型,(b) DPO 第 1 轮检查点,(c) 策略模型的指数移动平均(
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| DPO | "RLHF without RL" | Direct Preference Optimization: a supervised learning algorithm that optimizes the language model directly on preference pairs, bypassing the reward model and PPO |
-| Implicit reward | "The reward is in the model" | The reward function is determined by the log-probability ratio between the policy and reference models -- no separate reward model needed |
-| Beta (DPO) | "The temperature" | Controls how far the policy can deviate from the reference model -- small beta allows large deviations, large beta keeps the model close |
-| Log-probability ratio | "How much the model changed" | log pi(y\|x) - log pi_ref(y\|x) -- positive means the current model assigns higher probability than the reference |
-| Reference model | "The frozen checkpoint" | A copy of the SFT model whose weights never change -- serves as the anchor for computing probability ratios |
-| KTO | "DPO without pairs" | Kahneman-Tversky Optimization: works with unpaired "good" or "bad" labels instead of requiring preference pairs |
-| ORPO | "One-step alignment" | Odds Ratio Preference Optimization: combines SFT and alignment into a single training loop by adding a preference term to the SFT loss |
-| SimPO | "No reference needed" | Simple Preference Optimization: eliminates the reference model by using length-normalized average log-probability as the implicit reward |
-| Alignment tax | "The cost of making models safe" | The additional compute, data, and complexity required to go from a base model to an aligned model -- DPO reduces this significantly |
+| 直接偏好优化（Direct Preference Optimization，DPO） | “不带强化学习的 RLHF” | 直接在偏好对上优化语言模型的监督学习算法，绕过奖励模型和 PPO |
+| 隐式奖励（Implicit reward） | “奖励就在模型中” | 奖励函数由策略与参考模型的对数概率比确定，无需独立奖励模型 |
+| Beta（DPO） | “温度” | 控制策略偏离参考的程度，小 beta 允许大偏离，大 beta 保持接近 |
+| 对数概率比（Log-probability ratio） | “模型变了多少” | $\log \pi(y \mid x) - \log \pi_{\text{ref}}(y \mid x)$，为正表示当前模型分配概率更高 |
+| 参考模型（Reference model） | “冻结的检查点” | 权重不变的 SFT 副本，用作概率比计算的参照 |
+| 卡尼曼—特沃斯基优化（Kahneman-Tversky Optimization，KTO） | “无需成对数据的 DPO” | 使用非成对“好”“坏”标签，而不要求偏好对 |
+| 优势比偏好优化（Odds Ratio Preference Optimization，ORPO） | “一步对齐” | 向 SFT 损失加入偏好项，将 SFT 和对齐合为一个训练循环 |
+| 简单偏好优化（Simple Preference Optimization，SimPO） | “无需参考” | 使用长度归一化平均对数概率作为隐式奖励，去掉参考模型 |
+| 对齐税（Alignment tax） | “让模型安全的成本” | 从基础模型到对齐模型额外需要的计算、数据、复杂性，DPO 显著降低它 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Rafailov et al., 2023 -- "Direct Preference Optimization: Your Language Model is Secretly a Reward Model"](https://arxiv.org/abs/2305.18290)-- bài báo của DPO đơn giản hóa việc sắp xếp từ RLHF sang việc học theo giám sát
-- [Tunstall et al., 2023 -- "Zephyr: Direct Distillation of LM Alignment"](https://arxiv.org/abs/2310.16944)-- Zephyr-7B, cho thấy DPO trên UltraFeedback phù hợp với RLHF trên các điểm tham khảo
-- [Ethayarajh et al., 2024 -- "KTO: Model Alignment as Prospect Theoretic Optimization"](https://arxiv.org/abs/2402.01306)-- loại bỏ sự cần thiết cho các ưu tiên cặp
-- [Hong et al., 2024 -- "ORPO: Monolithic Preference Optimization without Reference Model"](https://arxiv.org/abs/2403.07691)-- kết hợp SFT và sự sắp xếp trong một bước
-- [Meng et al., 2024 -- "SimPO: Simple Preference Optimization with a Reference-Free Reward"](https://arxiv.org/abs/2405.14734)-- loại bỏ mô hình tham chiếu hoàn toàn
-- [Llama 3 Technical Report](https://arxiv.org/abs/2407.21783)-- Hành trình đường ống kết hợp của Meta kết hợp RLHF và DPO
+- [Rafailov 等，2023：《直接偏好优化：你的语言模型其实就是奖励模型》](https://arxiv.org/abs/2305.18290)-- sẽ được chuẩn bị từ RLHF  đơn giản hóa thành giám sát học tập của DPO 论文
+- [Tunstall 等，2023：《Zephyr：语言模型对齐的直接蒸馏》](https://arxiv.org/abs/2310.16944)- Zephyr-7B trên UltraFeedback trên DPO, trên基准
+- [Ethayarajh 等，2024：《KTO：将模型对齐视为前景理论优化》](https://arxiv.org/abs/2402.01306)-- 消除成对偏好需求
+- [Hong 等，2024：《ORPO：无需参考模型的一体化偏好优化》](https://arxiv.org/abs/2403.07691)-- ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇    ̇ ̇ ̇ ̇ ̇   ̇ ̇    ̇ ̇ ̇   ̇ ̇               
+- [Meng 等，2024：《SimPO：使用无参考奖励的简单偏好优化》](https://arxiv.org/abs/2405.14734)-- 完全除参考模型
+- [Llama 3 技术报告](https://arxiv.org/abs/2407.21783)-- Meta 结合 RLHF với DPO của đối với dòng nước

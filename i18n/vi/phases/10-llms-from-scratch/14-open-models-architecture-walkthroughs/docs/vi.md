@@ -1,70 +1,70 @@
-# Mô hình mở: Thiết kế bước đi
+# 开放模型:架构详解(Open Models: Architecture Walkthroughs)
 
-> Anh đã xây dựng một GPT-2 nhỏ từ đầu trong bài học 04. Các mô hình mở biên giới vào năm 2026 là cùng một gia đình với năm hoặc sáu thay đổi cụ thể. RMSNorm thay vì LayerNorm. SwiGLU thay vì GELU. RoPE thay vì các vị trí học tập. GQA hoặc MLA thay vì MHA đầy đủ. Một sự pha trộn của các chuyên gia trên quy mô. Các toán học mà bạn đã biết bao gồm 95% trong số chúng. Bài học này đọc Llama 3, DeepSeek-V3, Mixtral, Qwen và Gemma cạnh nhau và đặt tên đúng đường mà mỗi kiến trúc khác nhau.
+> Trong lớp 4, bạn đã xây dựng GPT-2 Small. Năm 2026 trước bờ vực mở rộng mô hình vẫn thuộc về cùng một gia đình, chỉ làm năm sáu điều thay đổi cụ thể: sử dụng RMSNorm thay thế LayerNorm,SwiGLU thay thế GELU,RoPE thay thế learningstyle vị trí mã hóa,GQA hoặc MLA thay thế toàn bộ MHA, và sử dụng quy mô lớn với chuyên gia hỗn hợp (Mixure-of-Experts,MoE) ⋅ Bạn đã nắm bắt phủ sóng toán học trong đó 95%. 本课并列阅读 L 3 ,DeepSeek-V3 ,Mixtral、Qwen 和 Gemma, chỉ ra các cấu trúc cụ thể ở đâu tạo ra sự khác biệt.
 
 **Type:** Learn
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 10, Lessons 04, 05, 12 (Pre-training, Scaling, Inference)
-**Time:** ~45 minutes
+**Languages:** Python (stdlib), Rust
+**Prerequisites:** 阶段 10，第 04、05、12 课（预训练、扩展、推理）
+**Time:** ~45 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Đọc config.json của Llama 3, Mistral, Mixtral, Gemma 2, Qwen 2.5, và DeepSeek-V3 và giải thích từng trường
-- Tên gọi thay đổi kiến trúc cụ thể mỗi mô hình đã thực hiện so với GPT-2 Small và biện minh cho nó từ các nguyên tắc đầu tiên
-- Số lượng tham số tính toán, kích thước cache KV và bộ nhớ kích hoạt cho bất kỳ mô hình mở nào từ cấu hình của nó một mình
-- Chọn mô hình mở phù hợp cho mục tiêu triển khai do hạn chế độ trễ, bộ nhớ và khả năng
+- 阅读 Llama 3、Mistral、Mixtral、Gemma 2、Qwen 2.5 和 DeepSeek-V3 của config.json,并解释每个字段
+- 指出 các mô hình đối với GPT-2 Small của thay đổi cấu trúc cụ thể, và từ nguyên tắc đầu tiên
+- Chỉ dựa trên cấu hình, tính toán số lượng tham số của mô hình mở tùy chọn  Kiểm tra giá trị 缓存 kích thước và kích hoạt 内存
+- Theo sự chậm trễ, bộ nhớ và khả năng, để triển khai mục tiêu chọn mô hình mở thích hợp
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Trong bài học 04 bạn đã viết 350 dòng numpy và có một mô hình hình GPT-2. Llama 3 405B có báo cáo kỹ thuật 200 trang. Bản năng của anh là những con thú này khác nhau. Không phải vậy. 200 trang mô tả cùng một đối tượng với năm hoặc sáu sửa đổi có động cơ tốt, cộng với một ngàn chi tiết thực hiện về quy mô. Hàm xương -- nhúng, khối biến đổi, chú ý, MLP, chuẩn, đầu -- không thay đổi.
+Trong bài học thứ 4, bạn sử dụng 350 dòng numpy để viết mô hình hình dạng GPT-2 Llama 3 405B nhưng có 200 trang báo cáo kỹ thuật, bạn trực tiếp nhận thấy hai thứ hoàn toàn khác nhau, thực sự không.
 
-Bài học này là một sự khác biệt. Đối với mỗi gia đình mô hình mở lớn, chúng tôi liệt kê chính xác những gì đã thay đổi từ GPT-2, tại sao, và nó tốn bao nhiêu. Khi bạn hoàn thành bạn có thể đọc một thẻ mô hình mới và tinh thần dịch nó trở lại đường cơ sở GPT-2.
+Bài học này là một sự khác biệt so sánh. Đối với mỗi gia đình mô hình mở chính, chúng tôi đã thực sự liệt kê so với GPT-2  đã thay đổi gì, tại sao thay đổi gì, giá trị của nó là gì.
 
-Sự lợi ích thực tế là khi Meta phát hành Llama 5 hoặc DeepSeek phát hành V4, bạn sẽ không cần một mô hình tâm lý mới. Bạn sẽ xem cấu hình, xem những nút được biết đến được di chuyển, và biết những tác động tiếp theo là gì. Các kiến trúc 2026 là một hộp công cụ hữu hạn. Mỗi mô hình mới chọn một bộ phụ khác.
+Ưu điểm thực tế là: khi Meta  phát hành Llama 5 hoặc DeepSeek  phát hành V4, bạn không cần thiết phải xây dựng lại mô hình nhận thức.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Nguyên tắc không thay đổi
+### 不变的核心(The Invariant Core)
 
-Tất cả các mô hình mở tự rút chia sẻ:
+所有自归开放模型都共享以下结构:
 
-- Matrix nhúng mã thông báo (vocab_size x hidden_dim).
-- Nên của N decoder khối: chuẩn, tự chú ý, dư thừa, chuẩn, MLP, dư thừa.
-- Tương tự chuẩn cuối cùng và đầu tuyến tính chiếu đến kích thước vocab_size (thường được gắn trọng lượng với nhúng).
-- Mặt nạ nguyên nhân, mất đi entropy chéo tiếp theo.
+- 词元嵌入矩阵(Token Embedding Matrix,vocab_size x hidden_dim)
+- N 个解码器块堆叠:归一化、自注意力、残差、归一化、MLP、残差。
+- Cuối cùng kết hợp với đầu ra tuyến tính của dự án đến vocab_size, thường với quyền chia sẻ nhúng.
+- 因果掩码 (因果掩码)                                                                                                                                                                                                                                                          
 
-Đó là hình dạng, còn lại là nút.
+结构 là những thứ này, phần còn lại là những lựa chọn thiết kế có thể điều chỉnh.
 
-### 6 nút di chuyển
+### Thực sự thay đổi 六个设计选项 (The Six Knobs That Actually Move)
 
-Trong mỗi mô hình mở biên giới 2024-2026, cùng sáu lựa chọn thiết kế được chọn lại và lại:
+Mỗi mô hình mở đầu năm 2024-2026 đều chọn lại 6 thiết kế giống nhau:
 
-1. **Normalization.**LayerNorm -> RMSNorm.
-2. **Positional encoding.**Học được tuyệt đối -> RoPE (luồng các biến thể: YaRN, NTK).
-3. **Activation.**GELU -> SwiGLU (hoặc GeGLU).
-4. **Attention head sharing.**MHA -> GQA -> MQA -> MLA.
-5. **Dense vs sparse MLP.**Thiết bị dày đặc -> hỗn hợp các chuyên gia.
-6. **Pre-norm placement.**Pre-norm vẫn còn, post-norm đã biến mất.
+1. **归一化（Normalization）。**LayerNorm -> RMSNorm。
+2. **位置编码（Positional Encoding）。**Học tập tập tuyệt đối vị trí -> RoPE, cũng như YaRN、NTK 等变体──
+3. **激活函数（Activation）。**GELU -> SwiGLU(或 GeGLU)。
+4. **注意力头共享（Attention Head Sharing）。**MHA -> GQA -> MQA -> MLA。
+5. **稠密与稀疏 MLP（Dense vs Sparse MLP）。**密 -> 混合专家。
+6. **预归一化位置（Pre-norm Placement）。**保留预归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归
 
-Mọi thứ khác (kế hoạch học tập, hỗn hợp dữ liệu, kích thước lô, chiều dài ngữ cảnh) sống trong cấu hình đào tạo, không phải trong kiến trúc.
+Các nội dung khác, chẳng hạn như tỷ lệ học tập, tỷ lệ hỗn hợp dữ liệu, khối lượng lớn và độ dài trên văn bản, đều trong cấu trúc, chứ không phải trong cấu trúc.
 
-### nút 1: RMSNorm
+### 选项 1:均方根归归一化(Knob 1: RMSNorm)
 
-LayerNorm trừ trung bình, chia bằng std, thang đo và thay đổi. RMSNorm chỉ giữ chỉ thang đo:
+Layer归一化 (LayerNorm) theo sau giảm trung bình giá trị, trừ bằng tiêu chuẩn差,缩放并平移,均方根归一化 (Root Mean Square Normalization, RMSNorm) chỉ giữ缩放:
 
+```math
+\mathop{\mathrm{RMSNorm}}(x) = \frac{x}{\sqrt{\mathop{\mathrm{mean}}(x^2) + \epsilon}} \cdot \gamma
 ```
-RMSNorm(x) = x / sqrt(mean(x^2) + eps) * gamma
-```
 
-Không trừ trung bình. Không thiên vị. Một matmul ít hơn mỗi token. Zhang và Sennrich (2019) lập luận rằng nó phù hợp với LayerNorm trong dịch máy trong khi nhanh hơn 10%.
+Không giảm giá trị trung bình, không bị đặt, mỗi từ ít hơn một lần矩阵乘法──Zhang 和 Sennrich(2019) cho rằng nó có hiệu quả trong phiên bản dịch trong máy tính với LayerNorm 相当, nhưng nhanh hơn 10%──现代开放模型都使用它──
 
-Chi phí: không. Lợi ích: lợi nhuận thông qua nhỏ, mã đơn giản hơn.
+代价:无──收益:少量吞吐量提升,代码更简单──
 
-### Vòng 2: RoPE
+### 选项 2:旋转位置嵌入(Knob 2: RoPE)
 
-Các bài tập được học là một bảng tìm kiếm 1024 khe trong GPT-2.
+GPT-2 được đặt trong một vị trí tìm kiếm có 1024 vị trí.
 
-Đài đặt vị trí xoay (RoPE, Su et al. 2021) tiêm vị trí bằng cách xoay từng vector Q và K cặp trước sản phẩm điểm chú ý. góc quay là một chức năng xác định vị trí, vì vậy không có gì được học và không có gì để chạy ra. Với các thủ thuật quy mô (NTK-aware interpolation, YaRN), một mô hình được đào tạo trên bối cảnh 8k có thể kéo dài đến 128k khi suy luận với sự mất độ chính xác khiêm tốn.
+旋转位置嵌入(Rotary Position Embedding,RoPE,Su等,2021) Trước khi tập trung điểm积, sẽ mỗi Q 和 K 向量按二维对旋转来注入位置信息──旋转角是位置的确定性函数,因此无需学习,也没有表用完整问题──借缩技巧(NTK 感知插值、YaRN), trong mô hình đào tạo trên 8k 上下文, có thể mở rộng đến 128k, chỉ mất ít xác thực lượng──
 
 ```
 q_rotated = rotate(q, angle(pos))
@@ -72,40 +72,40 @@ k_rotated = rotate(k, angle(pos))
 score = q_rotated . k_rotated
 ```
 
-Mỗi Llama, Mistral, Qwen, DeepSeek và Gemma sử dụng RoPE. Gemma 2 sử dụng một loại lai (RoPE trên hầu hết các lớp, chú ý cửa sổ trượt địa phương trên những lớp khác).
+Llama、Mistral、Qwen、DeepSeek 和 Gemma 都使用 RoPE。Gemma 2 采用混合方式:多数层使用 RoPE,其他层使用局部滑动窗口注意力。
 
-### nút 3: SwiGLU
+### 选项 3:Swish 门控线性单元(Knob 3: SwiGLU)
 
-MLP của GPT-2 là `x -> gelu(xW1 + b1) -> (...)W2 + b2`SwiGLU (Shazeer 2020) thay thế kích hoạt bằng một sản phẩm bị khóa:
+MLP của GPT-2`x -> gelu(xW1 + b1) -> (...)W2 + b2`✿Swish 门控线性单元(Swish Gated Linear Unit,SwiGLU,Shazeer,2020) sẽ được kích hoạt thay vì lấy lấy lấy
 
+```math
+\mathop{\mathrm{SwiGLU}}(x) = (xW_1) \cdot \mathop{\mathrm{sigmoid}}(xW_1) \cdot xV
 ```
-SwiGLU(x) = (xW1) * sigmoid(xW1) * xV
-```
 
-Hai dự đoán song song thay vì một, được gát bởi kích hoạt Swish. Khác cảm nghiệm mạnh hơn về độ phức tạp mỗi tham số. Llama 2 đã chấp nhận nó, mọi người đều theo.`ff_dim = 4 * hidden`, SwiGLU sử dụng `ff_dim = (2/3) * 4 * hidden = 8/3 * hidden`- Tôi không biết.
+Với hai đường chiếu thay thế một chiếu, bởi Swish  kích hoạt để tiến hành kiểm soát. thực测 trong các đơn vị tham số của sự bối rối biểu hiện trên hơn mạnh mẽ.`ff_dim = 4 * hidden`,SwiGLU 就使用 `ff_dim = (2/3) * 4 * hidden = 8/3 * hidden`
 
-### nút 4: chia sẻ đầu chú ý
+### 选项 4: chú ý đầu chia sẻ (Knob 4: chú ý đầu chia sẻ)
 
-GPT-2 được sử dụng **Multi-Head Attention (MHA)**Mỗi đầu có dự án Q, K, V riêng của mình.
+GPT-2 使用**多头注意力（Multi-Head Attention，MHA）**Mỗi đầu đều có những hình ảnh riêng của mình.
 
-**Multi-Query Attention (MQA, Shazeer 2019)**chia sẻ một K và một V trên tất cả các đầu. cắt bộ nhớ cache KV bằng số_heads, đó là giảm 12x đến 32x trên một mô hình điển hình. Độ chính xác giảm nhẹ trên các điểm chuẩn cứng.
+**多查询注意力（Multi-Query Attention，MQA，Shazeer，2019）**让所有头共享一个K 和一个V;;键值缓存缩小数_head 倍,典型模型可缩小12至32倍;;困难基准上的准确性略有下降;;
 
-**Grouped-Query Attention (GQA, Ainslie et al. 2023)**là trung gian: các nhóm G của đầu Q chia sẻ một K và một V. Llama 3 8B sử dụng GQA với 32 đầu Q và 8 đầu KV (G = 8), do đó bộ nhớ cache KV thu hẹp 4x so với MHA đầy đủ.
+**分组查询注意力（Grouped-Query Attention，GQA，Ainslie 等，2023）**                                                                                                                                                                                                                                                              $G$组,组内共享一个K 和一个V──Llama 3 8B 使用 32 个Q 头和 8 个KV 头($G=8$), do đó, giá trị key cache giảm 4 lần so với MHA hoàn chỉnh.
 
-**Multi-Head Latent Attention (MLA, DeepSeek 2024)**Tóm lại, bộ nhớ cache KV sẽ được sử dụng để thu thập thông tin về các tính năng của các máy tính.
+**多头潜在注意力（Multi-Head Latent Attention，MLA，DeepSeek，2024）**Để chia sẻ các hàm tiềm năng thấp, K và V được nén lại, tái tạo lại. Nó vẫn giữ lại khả năng biểu hiện của các hàm trong khi còn nén lại các hàm hàm lượng lưu trữ.
 
-| Scheme | KV Heads | KV Cache | Accuracy |
+| 方案 | KV 头 | 键值缓存 | 准确性 |
 |--------|----------|----------|----------|
-| MHA    | num_heads | full | best |
-| GQA    | num_groups (G < num_heads) | num_heads / G reduction | near-MHA |
-| MQA    | 1 | num_heads reduction | small hit |
-| MLA    | latent, per-head decompression | smaller than MQA | near-MHA |
+| MHA | num_heads | 完整 | 最好 |
+| GQA | num_groups (G < num_heads) | 缩小 num_heads / G 倍 | 接近 MHA |
+| MQA | 1 | 缩小 num_heads 倍 | 略有损失 |
+| MLA | 潜在表示，逐头解压 | 小于 MQA | 接近 MHA |
 
-Đối với bất kỳ mô hình nào trên các tham số ~ 13B, GQA hoặc MLA là bắt buộc hiệu quả.
+Đối với mô hình có hơn 13B, GQA hoặc MLA thực sự đã trở thành một lựa chọn cần thiết.
 
-### Vòng 5: Sự kết hợp của các chuyên gia
+### 选项 5:混合专家(Knob 5: Sự pha trộn của các chuyên gia)
 
-Một MLP dày đặc kích hoạt tất cả các tham số của nó cho mỗi token. Một MLP MoE có các chuyên gia K cho mỗi khối và một bộ định tuyến chọn các chuyên gia top-k cho mỗi token (thường là top-2). Chỉ có trọng lượng của các chuyên gia đó thấy một thông qua về phía trước cho token đó.
+MLP mật đối với mỗi từ kích hoạt tất cả các tham số. MLP MoE Mỗi khối chứa K 个专家, cũng như cho mỗi từ chọn top-k 专家 (thường là top-2) của các bộ dẫn đường.
 
 ```
 router_logits = xW_r
@@ -113,18 +113,18 @@ indices, weights = top_k(router_logits, k=2)
 output = sum_i weights[i] * expert[indices[i]](x)
 ```
 
-Sự hấp dẫn: bạn có thể có 64 chuyên gia kích thước 7B mỗi người (vì vậy tổng số param là rất lớn) trong khi chỉ chạy 2 trong số họ mỗi token (vì vậy tính toán mỗi token phù hợp với mô hình 7B dày đặc). Mixtral 8x7B có tổng tham số 47B nhưng kích hoạt chỉ 13B mỗi token. DeepSeek-V3 có 671B tổng tham số nhưng kích hoạt chỉ 37B mỗi token.
+吸引力在于: có thể có 64 chuyên gia khác nhau cho 7B, tổng số参数 rất lớn, nhưng mỗi từ chỉ chạy 2 trong số đó, do đó mỗi từ chỉ tính toán với 密 7B 模型相当。
 
 ```mermaid
 graph LR
-    I["Token hidden state"] --> R["Router\n(linear -> softmax)"]
-    R --> T["Top-k selection"]
-    T --> E1["Expert 1\n(MLP)"]
-    T --> E2["Expert 2\n(MLP)"]
-    T --> EN["Expert 64\n(MLP, unused)"]
-    E1 --> S["Weighted sum"]
+    I["词元隐藏状态（Hidden State）"] --> R["路由器（Router）\n(linear -> softmax)"]
+    R --> T["Top-k 选择"]
+    T --> E1["专家 1\n(MLP)"]
+    T --> E2["专家 2\n(MLP)"]
+    T --> EN["专家 64\n(MLP，未使用)"]
+    E1 --> S["加权求和（Weighted Sum）"]
     E2 --> S
-    S --> O["Output"]
+    S --> O["输出（Output）"]
 
     style EN fill:#eeeeee,stroke:#999,color:#999
     style E1 fill:#1a1a2e,stroke:#51cf66,color:#fff
@@ -132,34 +132,35 @@ graph LR
     style R fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-Lợi thế: cùng tính toán, nhiều tham số hơn, dung lượng tốt hơn. Khối thọ: bộ nhớ chuyên gia vẫn phải sống ở đâu đó (vì vậy việc phục vụ cần nhiều VRAM hơn so với một tương đương dày đặc), cân bằng tải trọng của router là khó khăn, và điều chỉnh tinh tế của router trong lúc sắp xếp là lĩnh vực nghiên cứu của riêng nó.
+优点: cùng lượng tính toán, nhiều hơn các tham số, dung lượng lớn hơn.
 
-### nút 6: Pre-normal ở lại
+### 选项 6:保留预归一化(Knob 6: Pre-norm ở lại)
 
-Các biến thể ban đầu áp dụng các chuẩn lớp sau mỗi lớp phụ. Mỗi mô hình mở kể từ GPT-2 đặt nó * trước * mỗi lớp phụ. Pre-norm là nghiêm ngặt dễ dàng hơn để đào tạo ở độ sâu. Không có gì để tranh cãi về.
+Trong mỗi tầng sau đó ứng dụng lớp归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归
 
-### Mô hình theo mô hình khác nhau
+### 逐模型差异比较(Mô hình theo mô hình khác nhau)
 
-Đây là bảng làm ra tất cả những bê tông này.
+Các khác biệt này hãy được cụ thể hóa.
 
-| Model | Year | Total Params | Active Params | Norm | Activation | Position | Attention | MoE | Context |
+| 模型 | 年份 | 总参数 | 活跃参数 | 归一化 | 激活 | 位置 | 注意力 | MoE | 上下文 |
 |-------|------|-------------|---------------|------|-----------|----------|-----------|-----|---------|
-| GPT-2 Small | 2019 | 124M | 124M | LayerNorm | GELU | Learned | MHA (12 heads) | no | 1k |
-| Llama 3 8B | 2024 | 8B | 8B | RMSNorm | SwiGLU | RoPE | GQA (32/8) | no | 128k |
-| Llama 3 70B | 2024 | 70B | 70B | RMSNorm | SwiGLU | RoPE | GQA (64/8) | no | 128k |
-| Llama 3 405B | 2024 | 405B | 405B | RMSNorm | SwiGLU | RoPE | GQA (128/16) | no | 128k |
-| Mistral 7B | 2023 | 7.2B | 7.2B | RMSNorm | SwiGLU | RoPE | GQA | no | 32k |
-| Mixtral 8x7B | 2023 | 47B | 13B | RMSNorm | SwiGLU | RoPE | GQA | yes (8 experts, top-2) | 32k |
-| Gemma 2 9B | 2024 | 9B | 9B | RMSNorm (pre+post) | GeGLU | RoPE + sliding | GQA | no | 8k |
-| Qwen 2.5 72B | 2024 | 72B | 72B | RMSNorm | SwiGLU | RoPE (YaRN) | GQA (64/8) | no | 128k |
-| DeepSeek V2 236B | 2024 | 236B | 21B | RMSNorm | SwiGLU | RoPE | MLA | yes (160 experts, top-6) | 128k |
-| DeepSeek V3 | 2024 | 671B | 37B | RMSNorm | SwiGLU | RoPE | MLA | yes (256 experts, top-8) | 128k |
+| GPT-2 Small | 2019 | 124M | 124M | LayerNorm | GELU | 学习式 | MHA (12 头) | 否 | 1k |
+| Llama 3 8B | 2024 | 8B | 8B | RMSNorm | SwiGLU | RoPE | GQA (32/8) | 否 | 128k |
+| Llama 3 70B | 2024 | 70B | 70B | RMSNorm | SwiGLU | RoPE | GQA (64/8) | 否 | 128k |
+| Llama 3 405B | 2024 | 405B | 405B | RMSNorm | SwiGLU | RoPE | GQA (128/16) | 否 | 128k |
+| Mistral 7B | 2023 | 7.2B | 7.2B | RMSNorm | SwiGLU | RoPE | GQA | 否 | 32k |
+| Mixtral 8x7B | 2023 | 47B | 13B | RMSNorm | SwiGLU | RoPE | GQA | 是（8 个专家，top-2） | 32k |
+| Gemma 2 9B | 2024 | 9B | 9B | RMSNorm (前置+后置) | GeGLU | RoPE + 滑动窗口 | GQA | 否 | 8k |
+| Qwen 2.5 72B | 2024 | 72B | 72B | RMSNorm | SwiGLU | RoPE (YaRN) | GQA (64/8) | 否 | 128k |
+| DeepSeek V2 236B | 2024 | 236B | 21B | RMSNorm | SwiGLU | RoPE | MLA | 是（160 个专家，top-6） | 128k |
+| DeepSeek V3 | 2024 | 671B | 37B | RMSNorm | SwiGLU | RoPE | MLA | 是（256 个专家，top-8） | 128k |
+| Spark-X2.5 4B | 2026 | 4.1B | 4.1B | RMSNorm | GeGLU | RoPE + 滑动窗口（3:1） | GQA（16/4），门控输出 | 否 | 1M |
 
-Hình ảnh của các cột. RMSNorm là phổ quát. SwiGLU hoặc người anh em họ GeGLU của nó là phổ quát. RoPE là phổ quát. GQA là phổ quát trên 7B trừ khi được thay thế bởi MLA. MoE là phân biệt ở đầu đầu.
+逐列查看:RMSNorm 已普遍使用;SwiGLU 或近亲GeGLU 已普遍使用;RoPE 已普遍使用;7B 以上普遍使用 GQA, trừ khi được MLA thay thế.
 
-### Đọc config.json
+### 阅读 config.json(Đọc một config.json)
 
-Llama 3 8B cấu hình:
+Llama 3 8B  cấu hình:
 
 ```
 {
@@ -175,58 +176,73 @@ Llama 3 8B cấu hình:
 }
 ```
 
-Mỗi lĩnh vực tương ứng với một cái gì đó bạn đã thực hiện.
+Mỗi đoạn đều có thể đáp ứng được những gì bạn đã thực hiện.
+Các cấu hình mới đã thêm một số phần trong các phần trong các phần trong các phần trong các phần trong các phần trong các phần trong các phần trong các phần trong các phần trong các phần trong các phần trong các phần trong các phần trong các phần trong các phần trong các phần trong các phần trong các phần trong các phần trong các phần trong các phần trong phần trong phần trong phần trong phần trong phần trong phần trong phần trong phần trong phần trong phần trong phần trong phần trong phần trong phần trong phần trong phần trong phần trong phần trong phần trong phần trong phần trong phần trong phần trong phần trong phần trong phần trong phần sau:
 
-- `hidden_size`: kích thước nhúng.
-- `intermediate_size`: MLP kích thước ẩn (3.5x ẩn -- SwiGLU toán học).
-- `num_hidden_layers`: độ sâu đống.
-- `num_attention_heads`: Đầu Q.
-- `num_key_value_heads`: đầu KV (GQA).
-- `max_position_embeddings`: độ dài của ngữ cảnh đào tạo.
-- `rope_theta`: Tần số cơ sở RoPE. Meta quy mô nó từ mặc định 10k đến 500k cho việc phân tích ngữ cảnh dài.
-- `rms_norm_eps`: ổn định số.
-- `vocab_size`: token.
+- `head_dim`: khi nó không bằng `hidden_size / num_attention_heads`时显式设置──Gemma 2 9B 隐藏维度为3584、头号为16`head_dim`Vì vậy, hình ảnh của nó là 3584 x 4096, chứ không phải là hình ảnh.
+- `tie_word_embeddings`Llama 3 8B không chia sẻ quyền trọng lượng, nếu chỉ tính toán một lần nhúng, sẽ bị mất 525M 个参数.
+- `layer_types`Với`sliding_window`: những tầng quan tâm hoàn toàn lên văn bản dưới đây, những tầng quan tâm chỉ gần đây W 个词元。
 
-Chỉ riêng từ những điều này bạn tính toán tổng tham số, cache KV, và bộ nhớ kích hoạt đỉnh. Xem `code/main.py`cho các công thức chính xác.
+- `hidden_size`: 嵌入维度──
+- `intermediate_size`MLP 隐藏维度,为隐藏的3.5倍,来自SwiGLU 的计算──
+- `num_hidden_layers`Đường độ sâu:
+- `num_attention_heads`:Q 头数。
+- `num_key_value_heads`:KV 头数(GQA)。
+- `max_position_embeddings`: training上下文长度──
+- `rope_theta`:RoPE 基频──Meta 为长上下文外推,将它从默认 10k 扩大到500k──
+- `rms_norm_eps`: số giá trị ổn định tính số
+- `vocab_size`:词元数量──
 
-### Ngân sách bộ nhớ kích hoạt
+Chỉ bằng những đoạn này, bạn có thể tính toán tổng số参数, giá trị khóa dự trữ và giá trị đỉnh kích hoạt trong lưu trữ.`code/main.py`
 
-Các hoạt động thống trị bộ nhớ đào tạo trên vài tỷ tham số.
+### 激活内存预算(Budget bộ nhớ kích hoạt)
+
+参数 vượt quá vài tỷ sau đó, giá trị hoạt động chủ đạo tập luyện内存。 sử dụng gradiente kiểm tra điểm (Gradient Checkpointing)
 
 ```
 activation_mem ~ batch_size * seq_len * hidden_size * num_layers * bytes_per_element
 ```
 
-Đối với Llama 3 8B ở lô 1, seq 8192, BF16, 32 lớp, ẩn 4096: khoảng 8 GB chỉ cho kích hoạt với kiểm tra, 40 GB mà không có. Đó là lý do tại sao sự chú ý nhấp nháy và sự chú ý vòng - họ viết lại tính toán chú ý để kích hoạt phù hợp.
+Llama 3 8B,批大小 1,序列长度 8192,BF16,32层,隐藏维度 4096: sử dụng điểm kiểm tra chỉ có giá trị kích hoạt khoảng 8 GB, không sử dụng là 40 GB. Đây là lý do FlashAttention và vòng hình chú ý (Ring Attention) quan trọng: chúng chuyển đổi tính toán chú ý, làm cho giá trị kích hoạt được trang bị xuống.
 
-### Ngân sách KV Cache
+### 键值缓存预算(KV Cache ngân sách)
 
-Để suy luận tại ngữ cảnh tối đa:
+Ưu điểm tối đa:
 
 ```
 kv_cache = 2 * num_layers * num_kv_heads * head_dim * max_seq_len * bytes_per_element
 ```
 
-Llama 3 8B ở ngữ cảnh 128k, BF16, head_dim = hidden / num_heads = 128:
-`2 * 32 * 8 * 128 * 131072 * 2 = 17.2 GB`mỗi chuỗi.
+Llama 3 8B,128k 上下文,BF16,head_dim = ẩn / num_heads = 128:
+Mỗi chuỗi là`2 * 32 * 8 * 128 * 131072 * 2 = 17.2 GB`
 
-Các trọng lượng 8B là 16 GB trong BF16. Kho lưu trữ KV cho một chuỗi 128k duy nhất lớn hơn trọng lượng. Đây là áp suất bộ nhớ thúc đẩy nghiên cứu định lượng GQA, MLA và KV cache.
+8B 权重采用BF16为16GB──单 128k 序列的键值缓存就大于权重──这种内存压力推动了GQA、MLA 和键值缓存量化研究──
 
-### Khi mỗi người mẫu thắng
+Các công thức giả định mỗi tầng sẽ lưu trữ toàn bộ chuỗi.
 
-- **Single 80GB GPU, no MoE**Llama 3 8B, Mistral 7B, Gemma 2 9B. Mời phục vụ, công cụ rộng.
-- **Single node (8x80GB), big capacity**Llama 3 70B, Qwen 2.5 72B. Khả năng mở mật độ cao nhất.
-- **Biggest open capability, accept MoE complexity**: DeepSeek V3, Mixtral 8x22B. Khả năng tốt nhất cho mỗi FLOP hoạt động.
-- **Long-context needs**: Llama 3 (128k với quy mô RoPE), DeepSeek (MLA lợi thế).
-- **Low-latency serving**: Gemma 2 9B (trường trượt cắt tính toán ngữ cảnh dài).
+```
+kv_cache = 2 * num_kv_heads * head_dim * bytes_per_element
+           * (full_layers * max_seq_len + sliding_layers * min(W, max_seq_len))
+```
+
+Spark-X2.5 4B Mỗi một toàn bộ tập trung tầng trên kết hợp với ba sơn cửa sổ tầng$W = 512$Trong số 36 tầng có 9 tầng toàn chú ý và 27 tầng trượt, mỗi chuỗi trong BF16 có khoảng 38,7 GB, nếu tất cả 36 tầng được lưu trữ hoàn toàn trên các tầng trượt, thì cần 154,6 GB, gần như tất cả các tiêu chí đều được phát hành từ tầng toàn chú ý, vì vậy trong mô hình dưới đây, tỷ lệ toàn chú ý và trượt là số lượng đầu tiên cần đọc.
+
+### 各模型的优势场景 ((Khi mỗi mô hình thắng)
+
+- **单张 80GB GPU，不用 MoE**: Llama 3 8B、Mistral 7B、Gemma 2 9B──部署容易,工具广泛──
+- **单节点（8 张 80GB），大容量**Llama 3 70B、Qwen 2.5 72B──密开放模型中最高能力──
+- **最强开放能力，接受 MoE 复杂度**:DeepSeek V3、Mixtral 8x22B。 đơn vị hoạt động浮点运算的能力最佳──
+- **长上下文需求**:Llama 3(RoPE 缩放后 128k)
+- **低延迟服务**:Gemma 2 9B ((滑动窗口减少长上下文计算)
+- **小内存预算下的长上下文**:混合滑动窗口模型 (như Spark-X2.5 4B), chỉ có 1/4 tầng cần phải được hoàn thành trên các phần dưới.
 
 ```figure
 rmsnorm-vs-layernorm
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-Mã bài học là một máy tính. Với bất kỳ config.json nào, nó in số parameter theo thành phần, cache KV ở bối cảnh tối đa, tỷ lệ MLP SwiGLU và phán quyết ngắn về kiến trúc (thiên / GQA / MLA / MoE).
+本课代码是一个计算器. 给定任意 config.json,印各组件参数量,最大上下文的键值缓存,SwiGLU MLP,以及架构的简短判断.
 
 ```python
 config = {
@@ -237,54 +253,58 @@ config = {
 }
 ```
 
-Script đi bộ các trường kiến trúc theo trường, tính toán số param cho nhúng, chú ý (với giảm GQA), MLP (với mở rộng SwiGLU), các chuẩn lớp và đầu. Sau đó nó tính toán bộ nhớ cache KV ở chiều dài ngữ cảnh được nêu và in một bản tóm tắt.
+脚本逐字段遍历架构,计算嵌入、注意力(考虑 GQA 缩减, và配置指定时使用显式 `head_dim`(M) 、MLP(考虑 SwiGLU hoặc GeGLU 扩展) 、层归化以及未与嵌入共享权重时的语言建模头参数──随后按层计算声明上下文长度下面的键值缓存(使滑动窗口层以其窗口大小为上限),并打印汇总──
 
-Nhìn xem`code/main.py`cho việc thực hiện.
+Đối với mô hình 密, tổng số参数 và số lượng参数 của công bố hoàn toàn phù hợp: Llama 3 8B = 8,030,261,248, Gemma 2 9B = 9,241,705,984, Spark-X2.5 4B = 4,112,079,360。Qwen 2.5 72B 相差 819,200, đây chính là bài tập 1。
 
-## Sử dụng nó
+实现见 `code/main.py`
 
-Hãy chạy máy tính trên Llama 3 8B, Mistral 7B, Mixtral 8x7B và DeepSeek V3 cấu hình được gói trong kịch bản. So sánh các sự cố tham số. Hãy chú ý rằng các mô hình MoE có tổng số tham số nhỏ hơn các mô hình dày đặc nhưng số tham số hoạt động thường nhỏ hơn. Hãy chú ý rằng bộ nhớ cache KV của DeepSeek V3 nhỏ hơn Llama 3 405B mặc dù có nhiều tham số tổng cộng hơn - đó là MLA đang hoạt động.
+## 实际应用( Sử dụng nó)
 
-Sau đó, cắm vào một cấu hình cho bất kỳ mô hình nào bạn có ở địa phương, đọc bản tóm tắt, và quyết định liệu nó phù hợp với GPU của bạn hay không.
+Sử dụng tự mang Llama 3 8B、Mistral 7B、Mixtral 8x7B 和 DeepSeek V3 配置运行计算器,比较参数分布──注意 MoE 模型总参数远超密模型,活跃参数却往往更小──
 
-## Chuyển nó
+Sau đó so sánh Gemma 2 9B với Spark-X2.5 4B。 Đối với hai người, kịch bản sẽ in các giá trị khóa thực sự cần thiết缓存, cũng như giả định mỗi tầng đều là để toàn bộ sự chú ý cần thiết khi giá trị khóa缓存。Gemma 2 trong 8k trên 下文下以 1:1 交换, do đó tiết kiệm hạn;Spark-X2.5 trong 1M trên 下文下采用 3:1 配比和 512 词元窗口, do đó có thể tiết kiệm 4 lần内存。
 
-Bài học này sẽ mang lại kết quả `outputs/skill-open-model-picker.md`. Với mục tiêu triển khai (tiếng GPU, VRAM, chiều dài ngữ cảnh, ngân sách thời gian trễ) và hồ sơ nhiệm vụ (chats, code, lý luận, ngữ cảnh dài), nó khuyên nên một mô hình mở, một kế hoạch định lượng từ Bài học 11, và một khối suy luận từ Bài học 12, với lý luận rõ ràng về sáu nút kiến trúc.
+Sau đó nhập bất kỳ cấu hình của mô hình địa phương, đọc tổng thể, quyết định GPU của bạn có thể dung lượng nó hay không.
 
-## Các bài tập
+## 交付成果(Ship It)
 
-1. Đọc cấu hình Qwen 2.5 72B từ HuggingFace. Xét tổng tham số từ đầu. So sánh với giá trị được báo cáo HF và xác định nơi bất kỳ delta nào xuất phát (đ rounding đầu, yếu tố chia sẻ KV, vv).
+本课产 出 `outputs/skill-open-model-picker.md` Đưa ra mục tiêu triển khai (GPU 类型,显存,上下文长度,延迟预算) với nhiệm vụ (图片,聊天,代码,推理过程,长上下文), nó sẽ đề xuất mô hình mở, quy mô quy mô của lớp 11, cũng như các đề xuất của lớp 12, và rõ ràng giải thích các cơ sở lựa chọn sáu cấu trúc.
 
-2. DeepSeek V3 sử dụng 256 chuyên gia với đường dẫn 8 đầu. Xét tỷ lệ các chuyên gia hoạt động với tổng số chuyên gia và so sánh với Mixtral 8x7B top-2 của 8.
+## 练习(Các bài tập)
 
-3. Xét bộ nhớ cache KV cho Llama 3 405B tại ngữ cảnh 128k trong FP8 và BF16. Ở FP8 nó là một nửa số BF16. Bạn có thể phục vụ bao nhiêu chuỗi song song trên một nút 8xH100 (80GB mỗi = tổng cộng 640GB, trừ bộ nhớ trọng lượng)?
+1. Từ HuggingFace  đọc Qwen 2.5 72B 配置, từ zero tính tổng số参数── với HF  báo cáo giá trị so sánh, tìm ra nguồn khác biệt giá trị, ví dụ như đầu chiều kích取整、KV chia sẻ系数等──
 
-4. Gemma 2 thay thế các lớp chú ý đầy đủ và lớp chú ý cửa sổ trượt. Viết toán cho bộ nhớ cache KV khi một nửa các lớp sử dụng cửa sổ trượt 4096 mã thông báo thay vì toàn ngữ.
+2. DeepSeek V3 sử dụng 256 chuyên gia top-8 路由──计算激活专家占总专家比例,并与 Mixtral 8x7B 的 8选2比较──从稀疏25%转向更密集的稀疏3%), đối với dung lượng vận hành mỗi lần浮点 có nghĩa là gì?
 
-5. Tìm một mô hình mở biên giới gần đây được phát hành sau khi bài học này được viết. Hãy xác định cái nào trong sáu nút mà nó chọn và liệu nó có giới thiệu một nút thứ bảy không. Chương trình học sẽ cảm thấy lỗi thời ngay khi một kiến trúc mới được đưa ra - mục tiêu là cập nhật bảng của bạn mà không cần xây dựng lại mô hình tâm lý của bạn.
+3. 计算 Llama 3 405B 在 128k 上下文下 FP8 和 BF16 键值缓存──FP8 为 BF16 的一半──单个 8张H100节点(每张80GB,共 640GB,减权重内存) có thể并行服务多少序列?
 
-## Các điều khoản chính
+4. Gemma 2 交换使用完整注意力与滑动窗口注意力层―― Nếu một nửa层 sử dụng 4096 词元滑动窗口而不是完整上下文, viết ra các giá trị key缓存公式――总上下文为 8k 时能节省多少内存?
 
-| Term | What people say | What it actually means |
+5. Tìm một mô hình mở trước tiên gần đây được phát hành sau khi viết bài này, xác định nó đã chọn nào trong sáu thiết kế, liệu nó có đưa ra thứ bảy hay không. Khi xây dựng mới được phát hành, bài học sẽ trở nên lỗi thời; mục tiêu là cập nhật biểu mẫu, không cần phải xây dựng lại mô hình nhận thức của bạn.
+
+## 关键术语(Key Terms)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| RMSNorm | "LayerNorm without the mean" | Normalize by root mean square only, with a learned scale — cheaper and comparable to LayerNorm |
-| RoPE | "Rotary positions" | Rotate each Q and K vector in 2D pairs by an angle that depends on position — extrapolates beyond training length with scaling tricks |
-| SwiGLU | "The new MLP activation" | Gated linear unit with Swish: `(xW1) * sigmoid(xW1) * xV` — standard in every 2024+ open model |
-| GQA | "Middle ground attention" | Grouped-Query Attention: G groups of Q heads share one K and one V head — shrinks KV cache without MQA's accuracy hit |
-| MLA | "DeepSeek's attention" | Multi-Head Latent Attention: compress K/V into a shared low-rank latent, decompress per head — smallest KV cache for large models |
-| MoE | "Sparse experts" | Mixture of Experts: N MLPs per block, router picks top-k per token — huge total params, small active params |
-| Top-k routing | "Pick k experts per token" | The router computes a score per expert and activates the k highest — typical k is 2 (Mixtral) to 8 (DeepSeek) |
-| YaRN | "Stretch RoPE" | Yet another RoPE extension — interpolates rotary angles to extend context from 8k to 128k+ at inference time |
-| Sliding-window attention | "Don't attend to everything" | Each token attends only to the last W tokens — caps attention cost at O(W) per token, used in Gemma 2 and early Mistral |
-| Active params | "What runs per token" | For MoE models, the parameter count that sees a forward pass per token (much smaller than total params) — governs per-token FLOPs |
+| 均方根归一化（RMSNorm） | “不减均值的 LayerNorm” | 仅按均方根归一化，带可学习缩放，成本更低、效果与 LayerNorm 相当 |
+| 旋转位置嵌入（RoPE） | “旋转位置” | 按依赖位置的角度，成对旋转 Q 与 K 向量的二维分量；借助缩放技巧可外推到训练长度之外 |
+| Swish 门控线性单元（SwiGLU） | “新的 MLP 激活” | 带 Swish 的门控线性单元：`(xW1) * sigmoid(xW1) * xV`，2024 年后开放模型的标准 |
+| 分组查询注意力（GQA） | “折中注意力” | Q 头分为 G 组，每组共享一个 K 和一个 V 头；缩小键值缓存，避免 MQA 的准确性损失 |
+| 多头潜在注意力（MLA） | “DeepSeek 的注意力” | 将 K/V 压缩为共享低秩潜在表示，逐头解压，为大型模型提供最小键值缓存 |
+| 混合专家（MoE） | “稀疏专家” | 每块 N 个 MLP，路由器逐词元选择 top-k，总参数巨大，活跃参数少 |
+| Top-k 路由（Top-k Routing） | “每词元选 k 个专家” | 路由器为每个专家评分，激活最高的 k 个；典型 k 从 2（Mixtral）到 8（DeepSeek） |
+| 又一种 RoPE 扩展（Yet another RoPE extension，YaRN） | “拉伸 RoPE” | 插值旋转角，在推理时将上下文从 8k 扩展到 128k 以上 |
+| 滑动窗口注意力（Sliding-window Attention） | “不关注全部内容” | 每个词元仅关注最近 $W$ 个词元，将每词元注意力成本限制为 $O(W)$，Gemma 2 与早期 Mistral 使用 |
+| 活跃参数（Active Params） | “每词元运行的部分” | MoE 模型中参与每个词元前向传播的参数量，远小于总参数量，决定每词元 FLOPs |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Dubey et al., 2024 -- "The Llama 3 Herd of Models"](https://arxiv.org/abs/2407.21783)-- tham khảo kiến trúc và đào tạo cho gia đình Llama 3 dày đặc
-- [DeepSeek-AI, 2024 -- "DeepSeek-V3 Technical Report"](https://arxiv.org/abs/2412.19437)-- MLA cộng với cân bằng tải phụ trợ không mất mát cộng với 671B MoE
-- [Jiang et al., 2024 -- "Mixtral of Experts"](https://arxiv.org/abs/2401.04088)-- giấy mô hình mở của Bộ Ngoại giao
-- [Su et al., 2021 -- "RoFormer: Enhanced Transformer with Rotary Position Embedding"](https://arxiv.org/abs/2104.09864)- giấy RoPE
-- [Shazeer, 2020 -- "GLU Variants Improve Transformer"](https://arxiv.org/abs/2002.05202)- SwiGLU, GeGLU, và bạn bè
-- [Ainslie et al., 2023 -- "GQA: Training Generalized Multi-Query Transformer Models"](https://arxiv.org/abs/2305.13245)- báo cáo GQA
-- [Gemma 2 Team, 2024 -- "Gemma 2: Improving Open Language Models at a Practical Size"](https://arxiv.org/abs/2408.00118)-- Hybrid full+sliding attention, pre+post-norm
-- [Qwen Team, 2024 -- "Qwen 2.5 Technical Report"](https://arxiv.org/abs/2412.15115)-- YRN mở rộng ngữ cảnh và các công thức đào tạo trong ngữ cảnh dài
+- [Dubey 等，2024：《Llama 3 模型家族》](https://arxiv.org/abs/2407.21783)密 Llama 3 密 Llama 3 密 Llama 3 密 Llama 3 密 Llama 3 密 Llama 3 密 Llama 3 密 Llama 3 密 Llama 3 密 Llama 3 密 Llama 3 密 Llama 3 密 Llama 3 密 Llama 3 密 Llama 3 密 Llama 3 密 Llama 3 密 Llama 3 密 Llama 3 密 Llama 3 密 Llama 3 密 Llama 3 密 Llama 3 密 Llama 3 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 密 
+- [DeepSeek-AI，2024：《DeepSeek-V3 技术报告》](https://arxiv.org/abs/2412.19437)MLA, không hỗ trợ mất cân bằng tải và 671B MoE
+- [Jiang 等，2024：《Mixtral 专家模型》](https://arxiv.org/abs/2401.04088): Classic MoE 开放模型论文
+- [Su 等，2021：《RoFormer：以旋转位置嵌入增强 Transformer》](https://arxiv.org/abs/2104.09864): RoPE 论文
+- [Shazeer，2020：《GLU 变体改进 Transformer》](https://arxiv.org/abs/2002.05202):SwiGLU、GeGLU 等变体
+- [Ainslie 等，2023：《GQA：训练广义多查询 Transformer 模型》](https://arxiv.org/abs/2305.13245):GQA 论文
+- [Gemma 2 Team，2024：《Gemma 2：以实用规模改进开放语言模型》](https://arxiv.org/abs/2408.00118): hoàn chỉnh và chuyển động tập trung hỗn hợp, pre-trình nhất và post-trình nhất
+- [Qwen Team，2024：《Qwen 2.5 技术报告》](https://arxiv.org/abs/2412.15115)YaRN 上下文扩展及长上下文训练配方

@@ -1,73 +1,73 @@
-# Các đường ống dữ liệu cho việc đào tạo trước
+# 预训数据流水线(Dòng ống dẫn dữ liệu cho việc đào tạo trước)
 
-> Mô hình là một tấm gương phản ánh bất cứ dữ liệu nào bạn đưa vào nó.
+> Mô hình là một tấm gương, bạn cho nó những dữ liệu, nó sẽ chiếu vào những gì, nó sẽ chảy vào những thứ rác rác.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 10, Lessons 01-02 (Tokenizers, Building a Tokenizer)
-**Time:** ~90 minutes
+**Languages:** Python, Rust
+**Prerequisites:** 阶段 10，第 01-02 课（分词器、构建分词器）
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Xây dựng một đường ống dữ liệu trực tuyến mà token hóa, phân đoạn, trộn và đợt số lượng văn bản mà không cần tải tất cả vào bộ nhớ
-- Thực hiện các bộ lọc chất lượng dữ liệu (sử dụng tính năng khử trùng, phát hiện ngôn ngữ, lọc nội dung) được sử dụng trong các đường ống đào tạo trước thực tế
-- Tạo các chuỗi đào tạo dài cố định với mặt nạ chú ý thích hợp và xử lý biên giới tài liệu
-- Tải thông qua đường ống hồ sơ để đảm bảo bộ tải dữ liệu theo kịp tốc độ đào tạo GPU
+- 构建流式数据流水线(Streaming data pipeline), đối với TB 级文本分词、切块、打乱和组批,而无需全部加载到内存
+- 实现真实预训(Pre-training)流水线使用的数据质量过器, bao gồm:
+- 创建定长训序列,正确设置注意力掩码(Attention mask)并处理文档边界
+- 剖析流水线吞吐量, đảm bảo dữ liệu tải máy (DataLoader) theo dõi trên bộ xử lý hình ảnh (Graphics Processing Unit, GPU)
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Anh có một token, giờ anh cần dữ liệu.
+Bạn đã có một phần tử từ, bây giờ cần dữ liệu.
 
-Không phải một tập dữ liệu, không phải một tệp CSV. Térabytes văn bản - được làm sạch, sao chép, lọc chất lượng, được mã hóa thành chuỗi dài cố định, và được phục vụ theo các lô ngẫu nhiên đủ nhanh để cluster 8 GPU của bạn không bao giờ chờ đợi cho lô tiếp theo.
+Không phải là một tập dữ liệu, cũng không phải là một tập CSV, mà là văn bản TB: hoàn thành làm sạch, đi nặng, chất lượng qua,分词为定长序列,再以随机批次提供,速度快到让你的8GPU集群从不等待下一批数据――
 
-Hầu hết mọi người nghĩ rằng đào tạo LLM là về kiến trúc mô hình. Nó không phải là. Llama 3 sử dụng 15,6 nghìn tỷ token. GPT-3 sử dụng 300 tỷ. DeepSeek-V2 sử dụng 8,1 nghìn tỷ. Kiến trúc trên cả ba đều tương tự: khối biến thể xếp chồng với sự chú ý và các lớp cấp dữ liệu. Sự khác biệt về chất lượng đầu ra xuất phát xuất từ dữ liệu.
+Nhiều người nghĩ rằng bài tập về mô hình ngôn ngữ lớn (Large Language Model, LLM) là một phần quan trọng của mô hình, thực tế không phải vậy. Llama 3 sử dụng 15.6 tỷ từ (token), GPT-3 sử dụng 3.000 tỷ, DeepSeek-V2 sử dụng 8.1 tỷ.
 
-Bài báo của Chinchilla từ DeepMind đã làm rõ điều này. Đối với một ngân sách tính toán nhất định, có một tỷ lệ tối ưu của các tham số mô hình với các token đào tạo. Chinchilla cho thấy hầu hết các mô hình vào năm 2022 đều bị thiếu đào tạo đáng kể -- họ có quá nhiều tham số cho lượng dữ liệu họ nhìn thấy. Một mô hình thông số 70B được đào tạo trên 1,4 nghìn tỷ token (Chinchilla-optimal) vượt trội hơn mô hình 280B được đào tạo trên 300 tỷ token (Gopher).
+Bài luận của Chinchilla của DeepMind cho thấy có tỷ lệ tốt nhất giữa ngân sách tính toán, số lượng mô hình và số lượng từ khóa. Chinchilla cho thấy, năm 2022 hầu hết các mô hình được đào tạo thiếu sót nghiêm trọng: so với số lượng dữ liệu mà chúng thấy, số liệu quá nhiều.
 
-Đường dẫn dữ liệu của bạn xác định liệu mô hình của bạn có học ngôn ngữ hay học tiếng ồn.
+Các mô hình học tập được học là ngôn ngữ hay tiếng ồn.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Dữ liệu đến từ đâu
+### 数据来自哪里(Trong đâu có dữ liệu đến từ)
 
-Mỗi mô hình ngôn ngữ lớn được đào tạo dựa trên một sự pha trộn của các nguồn.
+Tất cả các mô hình ngôn ngữ lớn đều sử dụng các nguồn dữ liệu hỗn hợp để đào tạo. Hầu hết các phòng thí nghiệm đều tuân thủ chặt chẽ các quy định cụ thể, nhưng thông tin đã được biết đủ để chúng ta hiểu được các loại này.
 
-| Source | Size | Quality | Used By |
+| 来源 | 规模 | 质量 | 使用模型 |
 |--------|------|---------|---------|
-| Common Crawl | ~250 TB raw | Low (needs heavy filtering) | GPT-3, Llama, most open models |
-| Wikipedia | ~20 GB | High | Every major LLM |
-| GitHub code | ~1 TB+ | Medium (lots of duplicates, dead code) | StarCoder, CodeLlama, DeepSeek-Coder |
-| Books (BookCorpus, Pile) | ~100 GB | High | GPT-2, GPT-3, early models |
-| Academic papers (arXiv, S2ORC) | ~100 GB | High for STEM | Llama, Galactica |
-| StackOverflow, Reddit | ~100 GB | Medium | Llama, Falcon |
-| Curated web (C4, RefinedWeb) | ~5 TB | Medium-High (pre-filtered) | T5, Falcon |
+| Common Crawl | 原始数据 ~250 TB | 低，需要大量过滤 | GPT-3、Llama、多数开放模型 |
+| Wikipedia | ~20 GB | 高 | 所有主流大语言模型 |
+| GitHub 代码 | ~1 TB+ | 中，重复和无用代码很多 | StarCoder, CodeLlama, DeepSeek-Coder |
+| 图书（BookCorpus、Pile） | ~100 GB | 高 | GPT-2、GPT-3、早期模型 |
+| 学术论文（arXiv、S2ORC） | ~100 GB | 科学、技术、工程、数学（Science, Technology, Engineering, Mathematics，STEM）领域质量高 | Llama, Galactica |
+| StackOverflow、Reddit | ~100 GB | 中 | Llama, Falcon |
+| 精选网页（C4、RefinedWeb） | ~5 TB | 中高，已预过滤 | T5, Falcon |
 
-Llama 3 tiết lộ bộ sưu tập dữ liệu của mình: khoảng 50% dữ liệu web, 25% mã, 13% sách và bài báo học, 8% dữ liệu toán học và 4% dữ liệu web đa ngôn ngữ.
+Llama 3  Thông báo tỷ lệ chia sẻ dữ liệu khoảng: 50%  dữ liệu trang web 25% mã số  13%  sách và bài luận học  8% dữ liệu toán học  4% nhiều ngôn ngữ dữ liệu trang web ⋅ tổng cộng 15.6 tỷ từ, nguồn gốc văn bản gốc hơn 5 TB ⋅
 
-Tỷ lệ quan trọng cũng như kích thước tổng thể. Quá nhiều dữ liệu web và mô hình trở thành một con bọo Reddit. Quá ít mã và nó không thể lập trình. Quá ít toán học và nó không thể suy luận. Việc kết hợp đúng là một trong những phần khó khăn nhất trong việc đào tạo LLM, và không có công thức - nó đòi hỏi phải thử nghiệm và đánh giá.
+Ví dụ và tổng số cũng quan trọng. Ưu điểm của mô hình chỉ có quá nhiều dữ liệu, mô hình chỉ có quá ít, không có quá nhiều lập trình.
 
-### Việc làm sạch dữ liệu
+### 数据清洗(Thiết Tính Dữ liệu)
 
-Dữ liệu web nguyên liệu là bẩn. Một bãi rác thông thường chứa:
+Một thông số thông thường của Common Crawl 转储 chứa:
 
-- Tags HTML và JavaScript
-- Các tiêu đề, chân chân, menu điều hướng
-- Các trang trùng lặp (tương tự và gần như trùng lặp)
-- Spam được tạo bởi máy
-- Thông tin nhận dạng cá nhân (PII)
-- Văn bản chất lượng thấp (luhlu từ khóa, spam SEO)
-- Nội dung không văn bản được mã hóa như văn bản
+- HTML 标签 và JavaScript
+- 模板化页面眉、页脚、导航菜单
+- 重复页面, bao gồm hoàn toàn重复和近似重复
+- 机器生成的垃圾内容
+- 个人可识别信息(Dữ liệu nhận dạng cá nhân, PII)
+- 低质量文本,如关键词列表、搜索引擎优化(Search Engine Optimization,SEO) nội dung rác
+- Được mã hóa thành văn bản nội dung phi văn bản
 
-Việc làm sạch không phải là tùy chọn. Đó là sự khác biệt giữa một mô hình tạo ra các đoạn kết hợp và một mô hình xuất ra các thẻ HTML trộn với danh sách sản phẩm.
+清洗不是选项. Nó quyết định mô hình tạo ra là连贯段落, hoặc 杂货列表的HTML标签.
 
 ```mermaid
 graph TD
-    A[Raw Text] --> B[HTML Strip]
-    B --> C[Language Detection]
-    C --> D[Quality Filter]
-    D --> E[Deduplication]
-    E --> F[PII Removal]
-    F --> G[Clean Text]
+    A[原始文本] --> B[去除 HTML]
+    B --> C[语言检测]
+    C --> D[质量过滤]
+    D --> E[去重]
+    E --> F[移除 PII]
+    F --> G[干净文本]
 
     style A fill:#1a1a2e,stroke:#e94560,color:#fff
     style B fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -80,30 +80,30 @@ graph TD
 
 Mỗi bước loại bỏ một loại tiếng ồn:
 
-**HTML stripping:**Xóa tất cả các dấu hiệu. Giữ chỉ nội dung văn bản hiển thị. Thư viện như `trafilatura`hoặc `readability`trích xuất nội dung bài viết trong khi loại bỏ các hướng dẫn, quảng cáo và bảng ghi.
+**去除 HTML：**删除所有标记, chỉ giữ cho thấy văn bản.`trafilatura`Hoặc`readability`等库会提取文章正文,丢弃导航、广告和模板内容──
 
-**Language detection:**Sử dụng mô hình xác định ngôn ngữ của fastText (lid.176.bin) để phân loại từng tài liệu. Trình vào ngôn ngữ mục tiêu của bạn. Một tài liệu được phân loại là tiếng Anh với độ tin cậy dưới 0,8 có thể không phải là tiếng Anh sạch.
+**语言检测（Language detection）：**Sử dụng mô hình nhận dạng ngôn ngữ FastText.176.bin đối với mỗi phân loại tài liệu, chỉ giữ mục tiêu ngôn ngữ.
 
-**Quality filtering:**Đây là nơi nó trở nên thú vị. RefinedWeb (hội dữ liệu đằng sau Falcon) sử dụng một bộ lọc dựa trên sự phức tạp: đào tạo một mô hình ngôn ngữ nhỏ trên Wikipedia, sau đó đánh giá từng tài liệu. Sự phức tạp cao có nghĩa là tài liệu không giống như Wikipedia - có thể là spam, danh sách từ khóa hoặc nội dung được tạo bởi máy. Tài liệu có sự phức tạp trên ngưỡng được loại bỏ.
+**质量过滤（Quality filtering）：**Một phần có ý nghĩa là: Falcon sử dụng các bộ dữ liệu của RefinedWeb dựa trên sự bối rối (perplexity): trên Wikipedia trên đào tạo mô hình ngôn ngữ nhỏ, lại cho mỗi tài liệu chia sẻ.
 
-**Deduplication:**Bước làm sạch có tác động nhất. Common Crawl chứa một số lượng lớn các trang trùng lặp - từ chối pháp lý, thông báo cookie, điều khoản dịch vụ. Căn luyện về bản trùng lặp lãng phí tính toán và có thể khiến mô hình ghi nhớ và tái tạo các đoạn cụ thể theo nghĩa đen.
+**去重（Deduplication）：**Đây là một bước làm sạch lớn nhất. Common Crawl có rất nhiều trang lặp lại, ví dụ như luật miễn phí tuyên bố, Cookie 提示和服务条款.
 
-**PII removal:**Tên, địa chỉ email, số điện thoại, số an sinh xã hội, phát hiện dựa trên Regex cho PII có cấu trúc, mô hình NER cho tên trong bối cảnh.
+**移除个人可识别信息（PII）：**Bao gồm tên, điện tử, điện thoại, bảo vệ xã hội.
 
-### Thiết lập lần nhỏ với MinHash
+### 使用 MinHash 去重(Deplication với MinHash)
 
-Việc sao chép chính xác là dễ dàng: phân phối từng tài liệu, loại bỏ bản sao. Nhưng bản sao gần giống là vấn đề thực sự. Hai bản sao của cùng một bài báo tin tức với quảng cáo khác nhau xung quanh nó là bản sao gần giống nhau. Nội dung 95% giống nhau, nhưng chúng khác nhau về một byte.
+精确去重很简单: đối với mỗi tài liệu计算哈希,删除重复项──但真正棘手的是近似重复──两副相同新闻文章,周围广告有点不同,就属于近似重复──内容 95%相同,但字节不一致──
 
-MinHash + Hashing nhạy cảm với địa điểm (LSH) giải quyết vấn đề này hiệu quả.
+最小哈希(MinHash)加局部敏感哈希(Local-Sensitive Hashing,LSH) có thể cao hiệu quả giải quyết vấn đề này。
 
 ```mermaid
 graph LR
-    A[Document] --> B[Shingling]
-    B --> C[MinHash Signature]
-    C --> D[LSH Buckets]
-    D --> E[Candidate Pairs]
-    E --> F[Jaccard Similarity]
-    F --> G[Deduplicated Set]
+    A[文档] --> B[切片]
+    B --> C[MinHash 签名]
+    C --> D[LSH 分桶]
+    D --> E[候选对]
+    E --> F[雅卡尔相似度]
+    F --> G[去重后的集合]
 
     style A fill:#1a1a2e,stroke:#e94560,color:#fff
     style B fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -114,36 +114,36 @@ graph LR
     style G fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-Ý tưởng:
+Ý tưởng như:
 
-1. **Shingling:**Chuyển đổi mỗi tài liệu thành một tập hợp n-gram (ví dụ, 5 gram từ hoặc ký tự). "rồi nâu nhanh" với 3 từ vải nâu trở thành {"rồi nâu nhanh", "rồi nâu nhanh"}.
+1. **切片（Shingling）：**把每份文档转换成 n 元组(n-gram)集合,例如单词或字符的 5 元组──"cái cáo nâu nhanh" 采用 3 词切片时变成 {"cái cáo nâu nhanh", "cái cáo nâu nhanh"}──
 
-2. **MinHash:**Đối với bộ vỏ bọc của mỗi tài liệu, tính toán các giá trị hash k. Mỗi giá trị hash là hash tối thiểu trên tất cả vỏ bọc dưới một chức năng hash khác nhau. Điều này tạo ra một "thỏa thuận" kích thước cố định gần như tương tự Jaccard giữa hai tài liệu.
+2. **最小哈希（MinHash）：**Đối với mỗi tập hợp các đoạn văn, tính toán k 个哈希值. Mỗi giá trị là tối thiểu của tất cả các đoạn văn dưới một hàm哈希 khác nhau.
 
-3. **LSH:**Tập hợp các tài liệu thành vỏ dựa trên các băng của chữ ký MinHash của họ. Các tài liệu trong cùng một vỏ là ứng viên gần như trùng lặp. Điều này tránh so sánh từng cặp - bạn chỉ so sánh ứng viên.
+3. **局部敏感哈希（LSH）：**根据 MinHash 签名的分带(Band) 将文档分桶──同桶文档是候选近似重复项──这样无需比较所有文档对,只比较候选项──
 
-4. **Verify:**Đối với mỗi cặp ứng cử viên, tính toán sự tương đồng chính xác của Jaccard.
+4. **验证：**Đối với mỗi ứng cử viên, tính toán chính xác của sự tương tự của Yakkal.
 
-Nhóm Llama báo cáo đã xóa khoảng 38% dữ liệu web của họ thông qua khử trùng lặp. Đó không phải là một con số nhỏ. Hơn một phần ba của Common Crawl là nội dung trùng lặp hoặc gần như trùng lặp.
+Theo báo cáo của nhóm Llama, thông qua việc xóa lại khoảng 38% dữ liệu trên trang web.
 
-### Sắp xếp theo trình tự
+### 序列打包(Squence Packing)
 
-Mô hình của bạn mong đợi chuỗi đầu vào dài cố định. Tài liệu của bạn có chiều dài biến đổi. Một số là 50 token. Một số là 50.000 token.
+Mô hình yêu cầu định dài dòng nhập, nhưng độ dài văn bản khác nhau.
 
-Phương pháp ngây thơ: đệm mỗi tài liệu với chiều dài chuỗi tối đa. Điều này lãng phí tính toán khổng lồ trên các token đệm không đóng góp gì cho việc học.
+Cách đơn giản là lấp đầy từng tài liệu đến chiều dài chuỗi tối đa, nhưng điều này sẽ làm mất rất nhiều tính toán trên các từ lấp đầy không giúp học.
 
-Cách tiếp cận tốt hơn: gói nhiều tài liệu vào một chuỗi duy nhất, tách ra bởi các token cuối chuỗi. Một chuỗi 2048-token có thể chứa ba tài liệu ngắn liên kết với các token [EOS] giữa chúng.
+Cách tốt hơn là đưa nhiều tài liệu vào một chuỗi, sử dụng chuỗi kết thúc từ từ phân chia. Ví dụ: một 2048 词元序列 có thể chứa ba đoạn văn, trung gian sử dụng [EOS] 词元连接──
 
 ```mermaid
 graph TD
-    subgraph Naive Packing
-        A1["Doc A (200 tokens)"] --> P1["[PAD] x 1848"]
-        A2["Doc B (500 tokens)"] --> P2["[PAD] x 1548"]
-        A3["Doc C (100 tokens)"] --> P3["[PAD] x 1948"]
+    subgraph Naive["简单打包"]
+        A1["文档 A (200 个词元)"] --> P1["[PAD] x 1848"]
+        A2["文档 B (500 个词元)"] --> P2["[PAD] x 1548"]
+        A3["文档 C (100 个词元)"] --> P3["[PAD] x 1948"]
     end
 
-    subgraph Efficient Packing
-        B1["Doc A (200) | Doc B (500) | Doc C (100) | Doc D (400) | Doc E (848)"]
+    subgraph Efficient["高效打包"]
+        B1["文档 A (200) | 文档 B (500) | 文档 C (100) | 文档 D (400) | 文档 E (848)"]
     end
 
     style A1 fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -155,39 +155,41 @@ graph TD
     style B1 fill:#1a1a2e,stroke:#16c784,color:#fff
 ```
 
-Mặt nạ chú ý phải được đặt đúng. Các token từ Tài liệu A không nên tham gia vào các token từ Tài liệu B trong cùng một chuỗi đóng gói. Điều này đòi hỏi một mặt nạ chú ý đường chọc.
+注意力掩码 phải được thiết lập đúng. Trong cùng một chuỗi打包序列,文档 A 的词元不应关订档 B 的词元,这需要分块对角注意力掩码(Block-diagonal attention mask)
 
-Các tài liệu dài bị cắt ngắn hoặc chia thành các mảnh ở ranh giới chuỗi. Điểm chia quan trọng: chia giữa câu buộc mô hình để thấy những suy nghĩ không đầy đủ. Một số đường ống dẫn sắp xếp các chia cắt đến ranh giới đoạn hoặc câu khi có thể.
+长文档 sẽ bị cắt, hoặc trong chuỗi biên giới cắt. Căn vị trí rất quan trọng: trong đoạn trung gian cắt, sẽ buộc mô hình nhìn thấy ý nghĩa không hoàn chỉnh.
 
-### Luật quy mô của Chinchilla
+### Chinchilla 缩放定律 (Chân luật quy mô Chinchilla)
 
-Đối với ngân sách tính toán cố định C (được đo bằng FLOP), kích thước mô hình tối ưu N và kích thước tập dữ liệu D là:
+ Đối với ngân sách tính toán cố định $C$,以浮点运算次数(FLOPs) đo, mô hình tốt nhất quy mô $N$Và quy mô tập hợp dữ liệu$D$满足:
 
+```math
+\begin{aligned}
+N_{\text{opt}} &\sim C^{0.5} \\
+D_{\text{opt}} &\sim C^{0.5}
+\end{aligned}
 ```
-N_opt ~ C^0.5
-D_opt ~ C^0.5
-```
 
-Trong thực tế, điều này có nghĩa là bạn nên quy mô mô mô hình và kích thước tập dữ liệu tương đương. Một mô hình có nhiều tham số hơn 10 lần cần khoảng 10 lần nhiều token đào tạo để đạt được cùng một lỗ.
+实际意义是, quy mô mô mô hình và quy mô tập hợp dữ liệu nên tăng tương đương.
 
-| Model | Parameters | Training Tokens | Chinchilla-Optimal? |
+| 模型 | 参数量 | 训练词元数 | 是否符合 Chinchilla 最优配置？ |
 |-------|-----------|----------------|-------------------|
-| GPT-3 | 175B | 300B | No (undertrained 3-4x) |
-| Chinchilla | 70B | 1.4T | Yes (by design) |
-| Llama 2 | 70B | 2T | Overtrained (intentionally) |
-| Llama 3 | 70B | 15T | Heavily overtrained |
+| GPT-3 | 175B | 300B | 否，训练量不足 3-4 倍 |
+| Chinchilla | 70B | 1.4T | 是，按此设计 |
+| Llama 2 | 70B | 2T | 有意超额训练 |
+| Llama 3 | 70B | 15T | 大幅超额训练 |
 
-Llama 3 cố ý vi phạm luật Chinchilla. Meta phát hiện ra rằng quá trình đào tạo trên nhiều dữ liệu - vượt xa tỷ lệ tối ưu tính toán - tạo ra các mô hình tốt hơn cho suy luận. Chi phí đào tạo bổ sung được trả một lần, nhưng mô hình nhỏ hơn rẻ hơn để phục vụ mãi mãi. Điều này đôi khi được gọi là cách tiếp cận quy mô "sự suy luận tối ưu", và nó đã trở thành tiêu chuẩn ngành kể từ năm 2024.
+Llama 3 có ý định không tuân theo quy luật Chinchilla. Meta phát hiện ra, trong nhiều dữ liệu, quá trình đào tạo quá mức, có thể đạt được tỷ lệ tối ưu nhất, có thể được phù hợp hơn với các mô hình của suy luận.
 
 ```figure
 l5-data-pipeline
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Làm sạch văn bản
+### 步骤 1:文本清洗(Bước 1: Làm sạch văn bản)
 
-Xét HTML, bình thường hóa không gian trắng, loại bỏ nội dung không văn bản. Chúng tôi sẽ sử dụng một văn bản thuộc phạm vi công cộng (Project Gutenberg) như là bộ phận nhỏ của chúng tôi.
+☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐
 
 ```python
 import re
@@ -213,11 +215,11 @@ def quality_filter(text, min_words=50, max_ratio_caps=0.3, max_ratio_special=0.1
     return True
 ```
 
-Bộ lọc chất lượng bắt được spam SEO (ALL CAPS), tiếng ồn do máy tạo (nhiều lượng đặc biệt đặc biệt cao) và các trang stub (quá ngắn).
+质量过器会捕获SEO 垃圾内容(全大写) 机器生成噪音(特殊字符比例高) 和过短的存储根页面── chỉ có ba lần kiểm tra, chúng ta có thể loại bỏ rất nhiều rác trong kết quả thu thập từ trang web──
 
-### Bước 2: Khác nhân MinHash
+### 步骤 2: MinHash 去重(Step 2: MinHash Deduplication)
 
-Thực hiện MinHash từ đầu. Không cần thư viện bên ngoài - chỉ cần`hashlib`- Tôi không biết.
+Từ零实现 MinHash, không cần thư viện bên ngoài, chỉ sử dụng `hashlib`
 
 ```python
 import hashlib
@@ -284,11 +286,11 @@ def deduplicate(documents, threshold=0.8, num_hashes=128, bands=16):
     return [doc for idx, doc in enumerate(documents) if idx not in removed], len(removed)
 ```
 
-- `num_hashes=128`và `bands=16`Các tham số kiểm soát sự giao dịch nhớ chính xác. nhiều hash hơn cung cấp ước tính tương tự chính xác hơn. nhiều băng tần tăng nhớ (tự bắt nhiều bản trùng lặp hơn) với chi phí nhiều tích cực sai. Những giá trị này hoạt động tốt cho văn bản web điển hình.
+`num_hashes=128`和 `bands=16`控制精确率和召回率 (确召回率) 权衡──哈希越多,相似度估计越准;分带越多,召回率越高,能找到更多重复项,但误报也更多──
 
-### Bước 3: Đánh dấu và gói các chuỗi
+### 步骤 3:分词与序列打包(Step 3: Đánh dấu và gói các chuỗi)
 
-Lấy văn bản sạch, được sao chép, mã hóa nó, và đóng gói vào các chuỗi dài cố định để đào tạo.
+Đối với việc làm sạch, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện, tập luyện tập luyện, tập luyện, tập luyện tập luyện, tập luyện tập luyện, tập luyện tập luyện, tập luyện tập luyện, tập luyện tập luyện, tập luyện tập luyện, tập luyện tập luyện, tập luyện tập luyện, tập luyện tập luyện, tập luyện tập luyện tập luyện, tập luyện tập luyện tập luyện, tập luyện tập luyện, tập luyện tập luyện, tập luyện tập luyện, tập luyện tập luyện tập luyện, tập luyện tập luyện tập luyện, tập luyện tập luyện, tập luyện tập luyện, tập luyện tập luyện, tập luyện tập luyện, tập luyện tập luyện, tập luyện tập luyện, tập luyện tập luyện, tập luyện tập tập tập tập tập luyện, tập luyện, tập luyện, tập luyện tập luyện, tập tập tập tập tập luyện,
 
 ```python
 def tokenize_corpus(documents, tokenizer):
@@ -314,9 +316,9 @@ def pack_sequences(token_ids, seq_length, pad_id=0):
     return sequences, attention_masks
 ```
 
-### Bước 4: DataLoader cho đào tạo
+### 步骤 4: training数据加载器(Step 4: DataLoader cho đào tạo)
 
-Tạo ra các loạt chuỗi ngẫu nhiên.
+产出随机化打包序列批次,供训循环消费――
 
 ```python
 import random
@@ -342,9 +344,9 @@ class PreTrainingDataLoader:
             yield batch_seqs, batch_masks
 ```
 
-### Bước 5: Thống kê dữ liệu
+### 步骤 5: dữ liệu tập hợp thống kê
 
-Xét số quan trọng: tổng token, token độc đáo, tỷ lệ nén, phân phối chiều dài tài liệu.
+计算关键数字:词元总数、不同词元数、压缩比、文档长度分布──
 
 ```python
 from collections import Counter
@@ -384,15 +386,15 @@ def compute_statistics(documents, token_ids, sequences, tokenizer_vocab_size):
     return stats
 ```
 
-Tỷ lệ nén cho bạn biết token hiệu quả như thế nào trên corpus này. văn bản tiếng Anh thường nén đến khoảng 3-4 ký tự mỗi token. Nếu bạn thấy 1,5 ký tự mỗi token, token của bạn đang phân chia quá tích cực. Nếu bạn thấy 8+, nó đã học được sự hợp nhất rất cụ thể về miền.
+压缩比(Compression ratio)说明分词器在该语料上的效率──英文通常压缩为每词元约3-4字符──如果只有1.5字符,说明分词器拆过细;如果达到8以上,说明学到了高度领域化的合并──
 
-Sử dụng chuỗi cho bạn biết bao nhiêu chuỗi đóng gói của bạn là dữ liệu thực so với đóng gói. dưới 90% có nghĩa là đóng gói của bạn là không hiệu quả - bạn đang lãng phí tính toán trên mã đóng gói.
+序列利用率 (→ 序列利用率) cho thấy tỷ lệ dữ liệu thực trong chuỗi gói và phần chứa đầy.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-### So sánh với huggingface dataset
+### 与 HuggingFace Datasets 比较(So sánh Với HuggingFace Datasets)
 
-Lắp cùng một bộ trong thư viện tập dữ liệu của HuggingFace và so sánh tốc độ đường ống.
+通过 HuggingFace 库加载同语料,比较流水线速度──
 
 ```python
 from datasets import load_dataset
@@ -414,38 +416,38 @@ total_tokens = sum(len(t) for t in tokenized["input_ids"])
 print(f"HuggingFace: {total_tokens:,} tokens in {hf_time:.2f}s ({total_tokens/hf_time:,.0f} tokens/sec)")
 ```
 
-Tuyến ống HuggingFace sử dụng các token Rust dưới nắp và xử lý song song trên 4 lõi. Tuyến ống Python tinh khiết của bạn sẽ chậm hơn 10-50 lần. Đó là lý do tại sao các nhóm sản xuất sử dụng các token được biên soạn. thuật toán giống nhau. Ngôn ngữ thực hiện là sự khác biệt.
+HuggingFace 流水线底层 sử dụng Rust 分词器, và được xử lý trên 4 个核心.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này tạo ra một lời nhắc để xác nhận và debugging chất lượng dữ liệu trong LLM đào tạo ống dẫn.`outputs/prompt-data-quality-checker.md`- Tôi không biết.
+本课产出一个用于验证和调试大语言模型训练流水线 数据质量提示词(Prompt),见 `outputs/prompt-data-quality-checker.md`
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy:**Thêm phát hiện ngôn ngữ vào đường ống làm sạch bằng cách sử dụng một cách đơn giản (chân tích bộ ký tự).
-2. **Medium:**Thực hiện tính sao chép chính xác bằng cách sử dụng sục hash SHA-256 cùng với sục sao chép gần MinHash. So sánh số lượng duplicate được bắt bởi mỗi phương pháp trên một bộ sục được thu thập trên web.
-3. **Hard:**Xây dựng một bộ lọc chất lượng dựa trên sự bối rối. Cử lý một mô hình ngôn ngữ lớn nhỏ trên văn bản Wikipedia, đánh giá từng tài liệu theo sự bối rối, và loại bỏ phần dưới 20%. So sánh chất lượng đầu ra mô hình khi đào tạo trên dữ liệu lọc so với không lọc.
+1. **简单：**Sử dụng các chữ cái tập hợp phân tích phương pháp đơn giản này, để làm sạch dòng nước vào kiểm tra ngôn ngữ.
+2. **中等：**Ngoài MinHash gần giống như để重外, sử dụng lại SHA-256 哈希 để thực hiện xác định để重.
+3. **困难：**构建基于困惑度的质量过器──在Wikipedia 文本上训练小型二元语言模型 (Bìgram ngôn ngữ mô hình), theo困惑度 chia cho từng tài liệu, xóa 20% chất lượng kém nhất──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Common Crawl | "The internet" | A non-profit that crawls the web monthly -- ~250TB raw, the starting point for most LLM training data |
-| MinHash | "Some hashing trick" | A technique to estimate Jaccard similarity between sets using fixed-size signatures -- enables near-duplicate detection at scale |
-| LSH | "Locality-Sensitive Hashing" | A method to group similar items into the same bucket -- reduces pairwise comparisons from O(n^2) to near-linear |
-| Sequence packing | "Concatenating documents" | Fitting multiple documents into fixed-length sequences with proper attention masks -- eliminates padding waste |
-| Chinchilla scaling | "Train on more data" | For a fixed compute budget, optimal performance requires scaling model size and training tokens roughly equally |
-| Fertility | "Tokens per word" | Average number of tokens per word -- 1.3 for English in GPT-4, higher for non-Latin scripts |
-| Data mixing | "Choosing training data" | The ratio of code vs text vs math vs multilingual data -- no formula, requires experimentation |
-| Perplexity filter | "Quality scoring" | Use a small language model to score documents -- high perplexity means the text is unlike clean reference data |
-| Deduplication | "Removing copies" | Eliminating exact and near-duplicate documents -- typically removes 30-40% of raw web data |
-| Attention mask | "Which tokens to look at" | A binary mask that prevents attention across document boundaries in packed sequences |
+| Common Crawl | “互联网” | 每月抓取网页的非营利组织，原始数据约 250TB，是多数大语言模型训练数据的起点 |
+| 最小哈希（MinHash） | “某种哈希技巧” | 用定长签名估计集合间雅卡尔相似度的技术，支持大规模近似重复检测 |
+| 局部敏感哈希（Locality-Sensitive Hashing，LSH） | “局部敏感哈希” | 将相似项放进同一桶的方法，把两两比较从 $O(n^2)$ 降到近线性 |
+| 序列打包（Sequence packing） | “拼接文档” | 将多份文档装入定长序列并正确设置注意力掩码，消除填充浪费 |
+| Chinchilla 缩放（Chinchilla scaling） | “用更多数据训练” | 固定计算预算下，最优性能要求模型规模和训练词元数大致同比例扩展 |
+| 词元繁殖率（Fertility） | “每词词元数” | 每个词的平均词元数，GPT-4 的英文为 1.3，非拉丁文字更高 |
+| 数据混合（Data mixing） | “选择训练数据” | 代码、文本、数学、多语言数据之间的比例，没有公式，需实验确定 |
+| 困惑度过滤器（Perplexity filter） | “质量打分” | 用小型语言模型给文档打分，高困惑度表示文本不像干净的参考数据 |
+| 去重（Deduplication） | “删除副本” | 消除完全重复和近似重复文档，通常删除原始网页数据的 30-40% |
+| 注意力掩码（Attention mask） | “关注哪些词元” | 防止打包序列跨文档边界计算注意力的二值掩码 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Hoffmann et al., 2022 -- Training Compute-Optimal Large Language Models (Chinchilla)](https://arxiv.org/abs/2203.15556)- bài báo đã thay đổi cách chúng ta nghĩ về quy mô dữ liệu
-- [Penedo et al., 2023 -- The RefinedWeb Dataset for Falcon LLM](https://arxiv.org/abs/2306.01116)-- làm thế nào để lọc Common Crawl để chất lượng cao
-- [Touvron et al., 2023 -- Llama 2: Open Foundation and Fine-Tuned Chat Models](https://arxiv.org/abs/2307.09288)-- chi tiết về đường ống dữ liệu cho Llama 2
-- [Lee et al., 2022 -- Deduplicating Training Data Makes Language Models Better](https://arxiv.org/abs/2107.06499)- tại sao việc sao chép lại lại lại lại quan trọng hơn bạn nghĩ
-- [Broder, 1997 -- On the Resemblance and Containment of Documents](https://ieeexplore.ieee.org/document/666900)- giấy MinHash gốc
-- [Meta, 2024 -- Llama 3 Technical Report](https://arxiv.org/abs/2407.21783)-- 15,6T token, tỷ lệ trộn dữ liệu, lọc đường ống dẫn
+- [Hoffmann 等，2022：《训练计算最优的大语言模型》（Chinchilla）](https://arxiv.org/abs/2203.15556)--  thay đổi chúng ta nhận thức về quy mô dữ liệu
+- [Penedo 等，2023：《面向 Falcon 大语言模型的 RefinedWeb 数据集》](https://arxiv.org/abs/2306.01116)-- 如何将 Common Crawl 过成高质量数据
+- [Touvron 等，2023：《Llama 2：开放基础模型与微调聊天模型》](https://arxiv.org/abs/2307.09288)-- Llama 2 数据流水线细节
+- [Lee 等，2022：《训练数据去重让语言模型更好》](https://arxiv.org/abs/2107.06499)- Tại sao trọng lượng quan trọng hơn bạn nghĩ
+- [Broder，1997：《论文档的相似性与包含关系》](https://ieeexplore.ieee.org/document/666900)-- ban đầu của MinHash 论文
+- [Meta，2024：《Llama 3 技术报告》](https://arxiv.org/abs/2407.21783)-- 15.6T 词元、数据混合比例、过流水线

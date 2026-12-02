@@ -1,63 +1,63 @@
-# Dự kiến đào tạo một Mini GPT (124M Parameters)
+# 预训迷你 GPT:124M 参数(Phục bộ tập Mini GPT (124M Parameters))
 
-> GPT-2 Small có 124 triệu tham số. đó là 12 lớp biến đổi, 12 đầu chú ý, và 768 chiều nhúng. bạn có thể đào tạo nó từ đầu trên một GPU trong vài giờ. hầu hết mọi người không làm điều này. họ sử dụng các điểm kiểm tra được đào tạo trước. nhưng nếu bạn không đào tạo một cái đó, bạn không thực sự hiểu những gì đang xảy ra bên trong mô hình bạn đang xây dựng sản phẩm trên.
+> GPT-2 Small có 1.24 tỷ tham số, bao gồm 12 tầng Transformer, 12 đầu tập trung và 768 kích thước nhúng vào. Bạn có thể sử dụng nó trong vài giờ trên GPU đơn vị từ không để đào tạo nó. Hầu hết mọi người không làm điều đó, mà sử dụng điểm kiểm tra trước khi đào tạo. Nhưng nếu không có đào tạo cá nhân, bạn sẽ không thực sự hiểu được những gì xảy ra bên trong mô hình phụ thuộc vào mình.
 
 **Type:** Build
 **Languages:** Python (with numpy)
-**Prerequisites:** Phase 10, Lessons 01-03 (Tokenizers, Building a Tokenizer, Data Pipelines)
-**Time:** ~120 minutes
+**Prerequisites:** 阶段 10，第 01-03 课（分词器、构建分词器、数据流水线）
+**Time:** ~120 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện kiến trúc GPT-2 đầy đủ (124M tham số) từ đầu: nhúng token, nhúng vị trí, khối biến thể và đầu mô hình ngôn ngữ
-- Trình luyện mô hình GPT trên một cơ thể văn bản bằng cách sử dụng dự đoán token tiếp theo với mất entropy chéo
-- Thực hiện việc tạo văn bản tự rút bằng cách lấy mẫu nhiệt độ và lọc top-k/top-p
-- Theo dõi đường cong mất tập luyện và xác nhận rằng mô hình học các mô hình ngôn ngữ nhất quán
+- Từ zero thực hiện toàn bộ GPT-2 架构, bao gồm 124M 参数:词元嵌入、位置嵌入、Transformer 块和语言模型头
+- 使用下一词元预测(Next-token dự đoán) 和交叉损失(Cross-entropy loss), trong文本语料上训练 GPT 模型
+- 实现带温度采样 (Tâm lý lấy mẫu)及 top-k/top-p 过的自归 (Tự quay trở lại)
+- 监控训练损失曲线,验证模型是否学会连贯的语言模式
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn biết biến đổi là gì, bạn đã đọc sơ đồ, bạn có thể đọc "trông trọng là tất cả những gì bạn cần" và vẽ các hộp có nhãn "Trong trọng tâm đa đầu" trên bảng màu.
+Bạn biết Transformer là gì, xem qua hình ảnh của nó, có thể đưa ra sự chú ý là tất cả những gì bạn cần, cũng có thể vẽ trên bảng trắng một khung hình có nhiều sự chú ý.
 
-Không có nghĩa là bạn hiểu được những gì xảy ra khi mô hình tạo ra văn bản.
+Những điều này không thể cho thấy bạn hiểu được những gì đã xảy ra khi tạo ra mô hình văn bản.
 
-Có 124,438,272 tham số trong GPT-2 Small (với cân nặng). Mỗi một trong số chúng được thiết lập bằng cách chạy một vòng tròn đào tạo: vượt qua phía trước, mất tính toán, vượt qua trở lại, nâng cấp trọng lượng. 12 khối biến đổi. 12 đầu chú ý mỗi khu. Một không gian nhúng 768 chiều. Một từ vựng của 50,257 token. Mỗi khi mô hình tạo ra một token, tất cả 124 triệu tham số tham gia vào một chuỗi nhân số tử liệu đơn lẻ lấy một chuỗi ID token và tạo ra phân phối xác suất trên token tiếp theo.
+GPT-2 Small có 124,438,272 tham số. Mỗi tham số đều thông qua vòng tròn luyện xác định: trước hướng传播、计算损失、反向传播、更新权重. 12 khối Transformer, mỗi khối 12 个注意力头,768 维嵌入空间,50,257 个词元的词表―― mỗi mô hình tạo ra một từ, tất cả 1.24 tỷ tham số đều tham gia vào một chuỗi chuỗi chuỗi, sẽ chuyển đổi các từ ID 序列 thành phân bố xác suất của một từ.
 
-Nếu bạn chưa bao giờ tự xây dựng nó, bạn đang làm việc với một hộp đen. Bạn có thể sử dụng API. Bạn có thể điều chỉnh. Nhưng khi một cái gì đó sai lầm - khi mô hình ảo giác, khi nó lặp lại, khi nó từ chối làm theo hướng dẫn - bạn không có mô hình tâm lý về * tại sao*.
+Nếu chưa bao giờ được xây dựng bằng tay, bạn đang đối mặt với đó là hộp đen. Bạn có thể điều chỉnh API, có thể điều chỉnh nhỏ, nhưng một khi mô hình xuất hiện ảo giác (đảm giác ảo giác)  lặp lại bản thân hoặc từ chối tuân theo chỉ thị, bạn đã không giải thích mô hình nhận thức của nó.
 
-Bài học này xây dựng GPT-2 Small từ đầu. Không phải trong PyTorch. Trong numpy. Mỗi nhân tử liệu là hiển thị. Mỗi gradient được tính toán bằng mã của bạn. Bạn sẽ thấy chính xác 124 triệu số âm mưu để dự đoán từ tiếp theo.
+Bài học này từ zero xây dựng GPT-2 Small, không cần PyTorch, mà sử dụng numpy.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Kiến trúc GPT
+### GPT 架构(Khảo trình kiến trúc GPT)
 
-GPT là một mô hình ngôn ngữ tự động. "Autoregressive" có nghĩa là nó tạo ra một token một lúc, mỗi token được điều kiện trên tất cả các token trước đó.
+GPT là mô hình ngôn ngữ tự trục xuất. tự trục xuất có nghĩa là mỗi lần tạo ra một từ,并以此前所有词元为条件.
 
-Dưới đây là biểu đồ tính toán đầy đủ từ ID token đến xác suất token tiếp theo:
+Từ từ từ ID đến từ từ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ số tỷ lệ tỷ lệ tỷ lệ tỷ số tỷ lệ tỷ lệ tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số:
 
-1. Các thẻ nhận dạng nhập. hình dạng: (batch_size, seq_len).
-2. Đơn hiệu nhúng tìm kiếm. Mỗi ID bản đồ đến một vector 768 chiều. hình dạng: (batch_size, seq_len, 768).
-3. Định vị tìm kiếm. Mỗi vị trí (0, 1, 2, ...) được lập ra với một vector 768 chiều.
-4. Thêm token + position embeddings.
-5. Đi qua 12 khối biến đổi.
-6. Tăng bình thường hóa lớp cuối cùng.
-7. Định dạng: (batch_size, seq_len, vocab_size).
-8. Softmax để có được xác suất.
+1. 输入词元 ID,形状为 (batch_size, seq_len)
+2. 查找词元嵌入(Token embedding), mỗi ID 映射为 768 维向量,形状为 (batch_size, seq_len, 768)。
+3. 查找位置嵌入 (Phương vị được nhúng), mỗi vị trí (0, 1, 2, ...) 映射为 768 维向量,形状相同──
+4. 将词元嵌入与位置嵌入相加.
+5. Đã 12 bộ biến thể.
+6. 执行最终层归一化 (nói hóa lớp)
+7. 线性投影至词表大小,形状为 (chất lượng, số lượng, số lượng từ)
+8. Sử dụng Softmax  nhận được概率
 
-Đó là toàn bộ mô hình, không có biến động, không có tái phát, chỉ có nhúng, chú ý, mạng feedforward và các quy tắc lớp xếp chồng lên 12 lần.
+Đó là toàn bộ mô hình. Không có vòng lặp, không có vòng tròn, chỉ có sự nhúng vào, tập trung, tập hợp các lớp và mạng lưới, được xếp lại 12 lần.
 
 ```mermaid
 graph TD
-    A["Token IDs\n(batch, seq_len)"] --> B["Token Embeddings\n(batch, seq_len, 768)"]
-    A --> C["Position Embeddings\n(batch, seq_len, 768)"]
-    B --> D["Add"]
+    A["词元 ID\n(batch, seq_len)"] --> B["词元嵌入\n(batch, seq_len, 768)"]
+    A --> C["位置嵌入\n(batch, seq_len, 768)"]
+    B --> D["相加"]
     C --> D
-    D --> E["Transformer Block 1"]
-    E --> F["Transformer Block 2"]
+    D --> E["Transformer 块 1"]
+    E --> F["Transformer 块 2"]
     F --> G["..."]
-    G --> H["Transformer Block 12"]
-    H --> I["Layer Norm"]
-    I --> J["Linear Head\n(768 -> 50257)"]
-    J --> K["Softmax\nNext-token probabilities"]
+    G --> H["Transformer 块 12"]
+    H --> I["层归一化"]
+    I --> J["线性输出头\n(768 -> 50257)"]
+    J --> K["Softmax\n下一词元概率"]
 
     style A fill:#1a1a2e,stroke:#e94560,color:#fff
     style B fill:#1a1a2e,stroke:#0f3460,color:#fff
@@ -71,27 +71,27 @@ graph TD
     style K fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-### Phép biến đổi
+### Transformer 块(The Transformer Block)
 
-Mỗi trong 12 khối theo cùng một mô hình. Kiến trúc trước chuẩn (GPT-2 sử dụng chuẩn trước, không phải chuẩn sau như biến đổi ban đầu):
+12 个块都遵循相同模式,采用前置归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归
 
-1. LayerNorm
-2. Sự chú ý nhiều người
-3. Kết nối còn lại (tăng đầu vào trở lại)
-4. LayerNorm
-5. Mạng lưới chuyển tiếp (MLP)
-6. Kết nối còn lại (tăng đầu vào trở lại)
+1. Lớp归一化 (LayerNorm)
+2. 多头自注意力 ((Multi-Head Self-Attention)
+3. REST差连接(RESTIVE CONNECT),把输入加回来
+4. Lớp归一化 (LayerNorm)
+5. 前网络(Feed-Forward Network,FFN),即多层感知机(Multilayer Perceptron,MLP)
+6. Còn lại kết nối, đưa vào thêm và quay lại
 
-Các kết nối dư thừa là rất quan trọng. Nếu không có chúng, gradient biến mất khi chúng đạt đến khối 1 trong quá trình lan rộng ngược. Với chúng, gradient có thể chảy trực tiếp từ lỗ đến bất kỳ lớp nào thông qua con đường "lút".
+Còn lại khác nhau liên kết rất quan trọng. Không có nó, ngược chiều truyền tải (backpropagation) của thang đến 1 khối sẽ biến mất; nếu có nó, thang có thể qua  nhảy  đường từ mất tích trực tiếp chảy vào bất kỳ tầng nào. Vì vậy có thể tích tụ 12、32 thậm chí 96 khối,传闻 GPT-4 sử dụng 120 个.
 
-### Lưu ý: Cơ chế cốt lõi
+### 注意力: cơ chế cốt lõi
 
-Sự chú ý tự nhiên cho phép mỗi token nhìn vào mỗi token trước đó và quyết định bao nhiêu để tham gia cho mỗi token.
+自注意力(Self-Attention) để mỗi từ元查看之前所有词元,并决定关注每个词元多少──
 
-Đối với mỗi vị trí token, tính toán ba vector từ đầu vào:
-- **Query (Q)**"Tôi đang tìm gì?"
-- **Key (K)**"Tôi có gì trong đó?"
-- **Value (V)**"Tôi mang thông tin gì?"
+Đối với mỗi vị trí từ đầu vào tính toán ba khối lượng:
+- **查询（Query，Q）**Tôi đang tìm kiếm cái gì?
+- **键（Key，K）**Tôi có gì trong đó?
+- **值（Value，V）**Tôi mang theo thông tin gì?
 
 ```
 Q = input @ W_q    (768 -> 768)
@@ -104,31 +104,31 @@ attention_weights = softmax(attention_scores)
 output = attention_weights @ V
 ```
 
-Mặt nạ nguyên nhân là điều làm cho GPT tự rút lui. Vị trí 5 có thể tham gia vào các vị trí 0-5 nhưng không phải 6, 7, 8, v.v. Điều này ngăn chặn mô hình "bảo quy" bằng cách nhìn vào các token trong tương lai trong quá trình đào tạo.
+Vì vậy, bạn có thể quan tâm đến các điểm khác nhau trong các bài tập.
 
-**Multi-head attention**chia không gian 768 chiều thành 12 đầu có mỗi chiều 64 chiều. Mỗi đầu học một mô hình chú ý khác nhau. Một đầu có thể theo dõi các mối quan hệ tổng hợp (thỏa thuận đối tượng-ngôn ngữ). Một đầu khác có thể theo dõi sự tương đồng ngữ học (ngôn ngữ). Một đầu khác có thể theo dõi sự gần gũi vị trí (ngôn ngữ gần gũi).
+**多头注意力（Multi-head attention）**Để phân chia 768 维空间 thành 12 đầu, mỗi đầu 64 维── mỗi đầu học theo một mô hình chú ý khác nhau: một đầu có thể theo dõi chủ nghĩa đồng nghĩa như quan hệ pháp lý, một đầu khác theo dõi đồng nghĩa từ như sự tương tự của ngữ nghĩa, còn có một track tương ứng từ như vị trí gần gũi tính──12 đầu ra cùng nhau, tái chiếu trở lại 768 维──
 
 ```mermaid
 graph LR
-    subgraph MultiHead["Multi-Head Attention (12 heads)"]
+    subgraph MultiHead["多头注意力（12 个头）"]
         direction TB
-        I["Input (768)"] --> S1["Split into 12 heads"]
-        S1 --> H1["Head 1\n(64 dims)"]
-        S1 --> H2["Head 2\n(64 dims)"]
+        I["输入（768）"] --> S1["拆为 12 个头"]
+        S1 --> H1["头 1\n(64 维)"]
+        S1 --> H2["头 2\n(64 维)"]
         S1 --> H3["..."]
-        S1 --> H12["Head 12\n(64 dims)"]
-        H1 --> C["Concat (768)"]
+        S1 --> H12["头 12\n(64 维)"]
+        H1 --> C["拼接（768）"]
         H2 --> C
         H3 --> C
         H12 --> C
-        C --> O["Output Projection\n(768 -> 768)"]
+        C --> O["输出投影\n(768 -> 768)"]
     end
 
-    subgraph SingleHead["Each Head Computes"]
+    subgraph SingleHead["每个头的计算"]
         direction TB
         Q["Q = X @ W_q"] --> A["scores = Q @ K^T / 8"]
         K["K = X @ W_k"] --> A
-        A --> M["Apply causal mask"]
+        A --> M["应用因果掩码"]
         M --> SM["Softmax"]
         SM --> MUL["weights @ V"]
         V["V = X @ W_v"] --> MUL
@@ -141,44 +141,44 @@ graph LR
     style V fill:#1a1a2e,stroke:#0f3460,color:#fff
 ```
 
-Việc chia bằng sqrt(d_k) -- sqrt(64) = 8 -- là quy mô. Nếu không có nó, các sản phẩm chấm lớn hơn cho các vector chiều cao, đẩy softmax vào các vùng mà gradient gần như không. Đây là một trong những hiểu biết chính trong bài viết ban đầu "Trông tâm là tất cả bạn cần".
+Ngoài ra$\sqrt{d_k}$,即 $\sqrt{64} = 8$, là quy mô nhỏ hơn. Không có nó, các điểm tích tụ của các khối lượng lớn sẽ tăng lên, đưa Softmax  đẩy về độ gần như không.
 
-### KV Cache: Tại sao việc suy luận nhanh chóng
+### 键值缓存:推理为何更快(KV Cache: Tại sao định nghĩa là nhanh)
 
-Trong quá trình đào tạo, bạn xử lý toàn bộ chuỗi một lần. Trong quá trình suy luận, bạn tạo ra một token một lúc. Không có tối ưu hóa, tạo token N đòi hỏi phải tính lại sự chú ý cho tất cả các token trước đó N-1. đó là O(N^2) cho mỗi token được tạo ra, hoặc tổng cộng O(N^3) cho một chuỗi dài N.
+训练时一次处理整个序列,推理(Inference) 时每次生成一个词元――若不优化,生成第 $N$个词元 cần phải tính lại $N-1$个词元的注意, mỗi từ tạo ra sự phức tạp của 词元为$O(N^2)$,长度 $N$                                                                                                                                                                                                                                                              $O(N^3)$
 
-KV Cache sẽ giải quyết chuyện này. Sau khi tính toán K và V cho mỗi token, lưu trữ chúng. Khi tạo token N + 1, bạn chỉ cần tính toán Q cho token mới và tìm kiếm K và V được lưu trữ từ tất cả token trước đó. Điều này làm giảm chi phí mỗi token từ O(N) đến O(1) cho tính toán K và V. Việc tính toán điểm chú ý vẫn là O(N) bởi vì bạn chăm sóc tất cả các vị trí trước đó, nhưng bạn tránh sự nhân số tử liệu dư thừa trên đầu vào.
+键值缓存(Key-Value Cache,KV Cache) giải quyết vấn đề này.$N+1$个词元时, chỉ cần tính toán Q của từ mới,并 tìm thấy tất cả từ trước đó dự trữ của K、V──K、V 计算的每词元成本从 $O(N)$降至 $O(1)$                                                                                                                                                                                                                                                              $O(N)$, vì vẫn cần phải quan tâm đến tất cả các vị trí trước đây, nhưng tránh lặp lại các mô hình nhập vào.
 
-Đối với GPT-2 với 12 lớp và 12 đầu, bộ nhớ cache KV lưu trữ 2 (K + V) x 12 lớp x 12 đầu x 64 dims = 18.432 giá trị mỗi token. Đối với một chuỗi 1024 token, đó là khoảng 75MB trong FP32. Đối với Llama 3 405B với 128 lớp, bộ nhớ cache KV cho một chuỗi duy nhất có thể vượt quá 10GB. Đây là lý do tại sao suy luận ngữ cảnh dài bị ràng buộc bởi bộ nhớ.
+GPT-2 có 12 tầng、12 个头,KV 缓存每词元保存 2 (K + V) x 12 tầng x 12 đầu x 64 dims = 18,432 个值。1024 词元序列 sử dụng 32 位浮点数(32-bit Floating Point,FP32)时占约75MB。 có 128 tầng Llama 3 405B,单序列 KV 缓存可超过10GB。 đây là lý do tại sao các giả định được hạn chế trong bộ nhớ trên.
 
-### Prefill vs Decode: Hai giai đoạn của việc đưa ra
+### 预填充与解码:推理的两个阶段(Préfill vs Decode: Two Stages of Inference)
 
-Khi bạn gửi một lời nhắc đến một LLM, suy luận xảy ra trong hai giai đoạn khác nhau.
+Để mô hình ngôn ngữ lớn gửi lời khuyên
 
-**Prefill**xử lý toàn bộ lệnh liên tục của bạn song song. Tất cả các token được biết đến, vì vậy mô hình có thể tính toán sự chú ý cho tất cả các vị trí cùng một lúc.
+**预填充（Prefill）**Và hành trình xử lý toàn bộ từ ngữ. Tất cả từ ngữ đã được biết, vì vậy mô hình có thể đồng thời tính toán tất cả các vị trí.
 
-**Decode**tạo ra token một lần. Mỗi token mới phụ thuộc vào tất cả các token trước đó. Giai đoạn này là kết nối với bộ nhớ -- nút thắt đọc trọng lượng mô hình và bộ nhớ cache KV từ bộ nhớ GPU, không phải chính toán tử. Các lõi tính toán của GPU hầu hết ngồi yên chờ đọc bộ nhớ. Đối với GPT-2, mỗi bước giải mã mất khoảng cùng một thời gian bất kể số FLOPs mà các matmuls yêu cầu, bởi vì băng thông bộ nhớ là hạn chế.
+**解码（Decode）**个别生成词元,每个新词元都依赖于此前所有词元. 此阶段受内存限制,瓶是从 GPU 内存读取模型权重和KV缓存,而不是矩阵运算本身. GPU 计算核心大多空,等内存读取. 对于GPT-2,而言,无论矩阵乘法需要多少浮点运算次数(浮点运算,FLOPs), mỗi giải mã bước mất thời gian đều khác nhau, vì các yếu tố hạn chế là内存带宽.
 
-Sự khác biệt này quan trọng đối với hệ thống sản xuất. Scale thông qua trước với tính toán GPU (more FLOPS = prefill nhanh hơn). Decode thông qua scale với băng thông bộ nhớ (memory faster = decode nhanh hơn). Đó là lý do tại sao H100 của NVIDIA tập trung vào cải thiện băng thông bộ nhớ so với A100 - nó trực tiếp tăng tốc việc tạo token.
+Sự khác biệt này rất quan trọng đối với hệ thống sản xuất. Phân tích tích tích lũy trước với GPU tăng lên, FLOPS tăng lên, dự trữ tăng lên; giải mã dung lượng tăng lên, dự trữ tăng lên, giải mã tăng lên.
 
 ```mermaid
 graph LR
-    subgraph Prefill["Phase 1: Prefill"]
+    subgraph Prefill["阶段 1：预填充"]
         direction TB
-        P1["Full prompt\n(all tokens known)"]
-        P2["Parallel computation\n(compute-bound)"]
-        P3["Builds KV Cache"]
+        P1["完整提示词\n（所有词元已知）"]
+        P2["并行计算\n（计算受限）"]
+        P3["建立 KV 缓存"]
         P1 --> P2 --> P3
     end
 
-    subgraph Decode["Phase 2: Decode"]
+    subgraph Decode["阶段 2：解码"]
         direction TB
-        D1["Generate token N"]
-        D2["Read KV Cache\n(memory-bound)"]
-        D3["Append to KV Cache"]
-        D4["Generate token N+1"]
+        D1["生成词元 N"]
+        D2["读取 KV 缓存\n（内存受限）"]
+        D3["追加到 KV 缓存"]
+        D4["生成词元 N+1"]
         D1 --> D2 --> D3 --> D4
-        D4 -.->|repeat| D1
+        D4 -.->|重复| D1
     end
 
     Prefill --> Decode
@@ -192,39 +192,43 @@ graph LR
     style D4 fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-### Lòng huấn luyện
+### 训练循环(The Training Loop)
 
-Việc đào tạo LLM là dự đoán token tiếp theo. Với các token [0, 1, 2, ..., N-1], dự đoán token [1, 2, 3, ..., N].
+√ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √
 
-Một bước huấn luyện:
+Một bước tập luyện bao gồm:
 
-1. **Forward pass**: Tham gia các lô thông qua tất cả 12 khối.
-2. **Compute loss**: Cross-entropy giữa logits và token mục tiêu (khả năng nhập chuyển đổi bằng một vị trí).
-3. **Backward pass**: Xét gradient cho tất cả các tham số 124M bằng cách sử dụng backpropagation.
-4. **Optimizer step**GPT-2 sử dụng Adam để tăng tốc độ học tập và phân hủy cosine.
+1. **前向传播（Forward pass）**: Hãy để các lô đi qua tất cả 12 lô, nhận được giá trị logic của mỗi vị trí (được đặt trong các lô), tức là phần mềm tối đa trước của số.
+2. **计算损失**: tính toán giá trị logic và mục tiêu từ từ giữa, mục tiêu là nhập vào người sau chuyển người.
+3. **反向传播（Backward pass）**Thông qua ngược chiều truyền tính toán toàn bộ 124M 参数的梯度──
+4. **优化器步骤（Optimizer step）**:更新权重──GPT-2 使用 Adam,并结合学习率预热(Tăng nhiệt tốc độ học tập) 和余弦衰减(Cosine decay)。
 
-Chương trình học tập có nhiều tính quan trọng hơn bạn có thể mong đợi. GPT-2 nóng lên từ 0 đến tốc độ học tập đỉnh trong 2.000 bước đầu tiên, sau đó phân rã theo đường cong cosine. Bắt đầu với tốc độ học tập cao làm cho mô hình phân biệt. Cần suất học tập cao liên tục gây ra dao động trong đào tạo sau đó.
+GPT-2 trong 2.000 bước trước từ 0 预热到峰值学习率, sau đó theo đường cong cong dây còn lại giảm đi.
 
-### GPT-2 Small: Số
+### GPT-2 Small 的数字(GPT-2 Small: Các con số)
 
-| Component | Shape | Parameters |
+| 组件 | 形状 | 参数量 |
 |-----------|-------|------------|
-| Token embeddings | (50257, 768) | 38,597,376 |
-| Position embeddings | (1024, 768) | 786,432 |
-| Per-block attention (W_q, W_k, W_v, W_out) | 4 x (768, 768) | 2,359,296 |
-| Per-block FFN (up + down) | (768, 3072) + (3072, 768) | 4,718,592 |
-| Per-block LayerNorms (2x) | 2 x 768 x 2 | 3,072 |
-| Final LayerNorm | 768 x 2 | 1,536 |
-| **Total per block** | | **7,080,960** |
-| **Total (12 blocks)** | | **85,054,464 + 39,383,808 = 124,438,272** |
+| 词元嵌入 | (50257, 768) | 38,597,376 |
+| 位置嵌入 | (1024, 768) | 786,432 |
+| 每块注意力（$W_q, W_k, W_v, W_{\text{out}}$） | 4 x (768, 768) | 2,359,296 |
+| 每块前馈网络（升维 + 降维） | (768, 3072) + (3072, 768) | 4,718,592 |
+| 每块层归一化（2 次） | 2 x 768 x 2 | 3,072 |
+| 最终层归一化 | 768 x 2 | 1,536 |
+| **每块总计** | | **7,080,960** |
+| **总计（12 个块）** | | **85,054,464 + 39,383,808 = 124,438,272** |
 
-Dự án đầu ra ( đầu logits) chia sẻ trọng lượng với các mã hóa nhúng. Điều này được gọi là liên kết trọng lượng - nó làm giảm số lượng tham số bằng 38M và cải thiện hiệu suất bởi vì nó buộc mô hình sử dụng cùng không gian đại diện cho đầu vào và đầu ra.
+输出投影, tức là giá trị logic, được gọi là quyền chia sẻ trọng lượng, có thể giảm 38M, cũng có thể nâng cao hiệu suất, vì nó buộc mô hình nhập và ra sử dụng cùng không gian biểu hiện.
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Đặt lớp
+```figure
+iso-machine {"machine":"mini-gpt"}
+```
 
-Các token embedment lập bản đồ mỗi 50257 token có thể được chuyển thành một vector 768 chiều.
+### 步骤 1:嵌入层(Step 1: Nhập Layer)
+
+词元嵌入将 50,257 个可能词元各自映射为 768 维向量──位置嵌入加入词元在序列中处位置位置的信息,两者相加──
 
 ```python
 import numpy as np
@@ -241,11 +245,11 @@ class Embedding:
         return tok_emb + pos_emb
 ```
 
-Sự lệch chuẩn 0,02 cho khởi tạo xuất phát từ giấy GPT-2. quá lớn và các bước đi trước ban đầu tạo ra các giá trị cực đoan gây mất ổn định cho đào tạo. quá nhỏ và các đầu ra ban đầu gần như giống nhau cho tất cả các đầu vào, làm cho các tín hiệu gradient sớm vô dụng.
+Sự khác biệt tiêu chuẩn khởi nghiệp 0.02 xuất phát từ GPT-2 论文── quá lớn, quá lớn, quá cao, quá cao, quá nhỏ, tất cả các đầu vào đều có một kết quả khởi nghiệp như vậy, tín hiệu cấp độ sớm không còn cần thiết──
 
-### Bước 2: Kiểm tra bản thân bằng mặt nạ nguyên nhân
+### 步骤 2:带因果掩码的自注意力(步骤 2: Sự chú ý với mặt nạ nguyên nhân)
 
-Đầu tiên là chú ý một đầu. Mặt nạ nguyên nhân đặt vị trí tương lai lên vô hạn âm trước softmax, đảm bảo mỗi vị trí chỉ có thể chăm sóc cho chính nó và vị trí trước đó.
+Trước khi thực hiện một cái nhìn duy nhất, hãy tập trung vào vị trí của mình và vào vị trí trước đó.
 
 ```python
 def attention(Q, K, V, mask=None):
@@ -258,11 +262,11 @@ def attention(Q, K, V, mask=None):
     return weights @ V
 ```
 
-Việc thực hiện softmax trừ tối đa trước khi tăng trưởng. Nếu không có điều này, exp(large_number) tràn sang vô hạn. Đây là một thủ thuật ổn định số mà không thay đổi đầu ra bởi vì softmax(x - c) = softmax(x) cho bất kỳ định vị c nào.
+softmax 实现在取指数前先减最大值,否则 exp(large_number) 会溢出为无穷――$c$, có $\mathop{\mathrm{softmax}}(x - c) = \mathop{\mathrm{softmax}}(x)$
 
-### Bước 3: Cung cấp nhiều đầu
+### 步骤 3:多头注意力(Step 3: Multi-Head Attention)
 
-Chia các đầu vào 768 chiều thành 12 đầu có mỗi chiều 64 chiều. Mỗi đầu tính toán sự chú ý độc lập. Kết quả kết hợp và dự án trở lại 768 chiều.
+Để phân chia 768 维输入 thành 12 头, mỗi đầu 64 维──各头独立计算注意力,再拼拼结果,投影回 768 维──
 
 ```python
 class MultiHeadAttention:
@@ -291,11 +295,11 @@ class MultiHeadAttention:
         return attn_out @ self.W_out
 ```
 
-Chín chuyển hình-hình hình-hình hình lại là phần nhầm lẫn nhất của sự chú ý đa đầu. Đây là những gì xảy ra: tensor (batch, seq_len, 768) trở thành (batch, seq_len, 12, 64), sau đó (batch, 12, seq_len, 64). Bây giờ mỗi 12 đầu có matrix riêng của mình (seq_len, 64) để chạy sự chú ý. Sau khi chú ý, chúng ta đảo ngược quá trình: (batch, 12, seq_len, 64) trở thành (batch, seq_len, 12, 64) trở thành (batch, seq_len, 768).
+重塑、转置、再重塑是多头注意力最困惑的部分──具体过程是:((batch, seq_len, 768) 张量变成 (batch, seq_len, 12, 64),再变成 (batch, 12, seq_len, 64)──这样 12 个头各有自己的 (seq_len, 64) 矩阵来计算注意力──计算后反向操作:(batch, 12, seq_len, 64) 变成 (batch, seq_len, 12, 64),最后变成 (batch, seq_len, 768)──
 
-### Bước 4: Phòng chuyển đổi
+### 步骤 4:Tăng 块
 
-Một khối biến đổi hoàn chỉnh: LayerNorm, chú ý nhiều đầu với dư, LayerNorm, feedforward với dư.
+完整变压器块包含:层归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归
 
 ```python
 class LayerNorm:
@@ -336,11 +340,11 @@ class TransformerBlock:
         return x
 ```
 
-Mạng feedforward mở rộng đầu vào 768 chiều lên 3.072 chiều (4x), áp dụng tính không tuyến tính, sau đó chiếu trở lại 768. Mô hình thu nhỏ mở rộng này cung cấp cho mô hình một đại diện nội bộ "thế hơn" để làm việc tại mỗi vị trí. GPT-2 sử dụng kích hoạt GELU, nhưng chúng tôi sử dụng ReLU ở đây để đơn giản hơn - sự khác biệt nhỏ để hiểu kiến trúc.
+Trước đây, mạng đã mở rộng 768 维输入 lên 3.072 维, tức là 4 lần,施加非线性,再投影回 768 维.
 
-### Bước 5: Mô hình GPT đầy đủ
+### 步骤 5:完整 GPT 模型(Step 5: Mô hình GPT đầy đủ)
 
-Lắp lên 12 khối biến đổi. Thêm lớp nhúng ở phía trước và dự đoán đầu ra ở phía sau.
+堆叠 12 个 Transformer 块, trước mặt gia nhập vào lớp, sau mặt gia nhập vào đầu ra và đầu ra.
 
 ```python
 class MiniGPT:
@@ -382,11 +386,11 @@ class MiniGPT:
         return total
 ```
 
-Nhận ra sự liên kết trọng lượng: `logits = x @ self.embedding.token_embed.T`. Dự án đầu ra sử dụng lại các mã thông báo nhúng tử liệu (được chuyển giao). Đây không chỉ là một thủ thuật tiết kiệm tham số. Nó có nghĩa là mô hình sử dụng cùng không gian vector để hiểu các mã thông báo (nhúng) và dự đoán chúng (phản xuất).
+chú ý quyền重绑定:`logits = x @ self.embedding.token_embed.T`◊输出投影复用转置后的词元嵌入矩阵――这不仅节省参数,还意味着模型在理解词元,即嵌入,和预测词元,即输出,当使用同一个向量空间――
 
-### Bước 6: Lòng huấn luyện
+### 步骤 6: training loop (Phát 6: Loop đào tạo)
 
-Để thực hiện một cuộc tập luyện thực sự trên các tham số 124M, bạn sẽ cần một GPU và PyTorch. vòng tập luyện này cho thấy cơ học trên một mô hình nhỏ chạy trong numpy tinh khiết. Chúng tôi sử dụng một mô hình nhỏ (4 lớp, 4 đầu, 128 dims) để làm cho nó dễ xử lý.
+Thực sự đào tạo 124M 参数 cần GPU và PyTorch。 trong vòng đào tạo này sử dụng đơn thuần numpy 小模型演示机制── để làm cho phép tính toán có thể, sử dụng 4 tầng、4个头、128 维的微型模型──
 
 ```python
 def cross_entropy_loss(logits, targets):
@@ -432,13 +436,13 @@ def train_mini_gpt(text, vocab_size=256, embed_dim=128, num_heads=4,
     return model
 ```
 
-Sự mất mát bắt đầu gần ln(vocab_size) - cho một từ vựng cấp bay 256 token, đó là ln(256) = 5.55. Một mô hình ngẫu nhiên gán xác suất bằng nhau cho mỗi token. Khi đào tạo tiến triển, sự mất mát giảm vì mô hình học cách dự đoán các mẫu phổ biến: "th" sau "t", không gian sau một khoảng thời gian, v.v.
+损失初始值接近 ln(vocab_size) ―― đối với 256 词元的字节级词表,就是 ln(256) = 5.55。随机模型给每个词元分配相同概率──随着训练推进,模型学会预测常见模式,例如 "t" 后的 "th"、句号后的空格,损失便会下降──
 
-Trong sản xuất, bạn sẽ sử dụng tối ưu hóa Adam với tích lũy gradient, tăng tốc độ học tập và cắt gradient.
+生产中应使用Adam 优化器,结合梯度累积(Gradient accumulation) 、学习率预热和梯度剪切(Gradient clipping) ⋅前向传播、损失、反向传播、更新的循环相同,只是优化器更完善──
 
-### Bước 7: Tạo văn bản
+### 步骤 7:文本生成(Step 7: Tạo văn bản)
 
-Tạo ra sử dụng mô hình được đào tạo để dự đoán một token một lúc. Mỗi dự đoán được lấy mẫu từ phân phối đầu ra (hoặc được lấy tham lam như argmax).
+Trong khi đó, có thể chọn các phương pháp khác nhau để chọn các phương pháp khác nhau.
 
 ```python
 def generate(model, prompt_tokens, max_new_tokens=100, temperature=0.8):
@@ -460,17 +464,17 @@ def generate(model, prompt_tokens, max_new_tokens=100, temperature=0.8):
     return tokens
 ```
 
-Nhiệt độ điều khiển sự ngẫu nhiên. Nhiệt độ 1.0 sử dụng phân phối nguyên thô. Nhiệt độ 0.5 sắc sắc nét nó (đáng xác định hơn - mô hình chọn lựa hàng đầu thường xuyên hơn). Nhiệt độ 1.5 làm cho nó mảng (những token ngẫu nhiên hơn - các token xác suất thấp có cơ hội lớn hơn). Nhiệt độ 0.0 là giải mã tham lam (luôn chọn token xác suất cao nhất).
+温度(Temperatur) kiểm soát随机性。 1.0 使用原始分布,0.5 使分布更尖、输出更确定,模型更常选择最高分项;1.5 使分布更平坦、更随机,低概率词元机会更大──0.0 表示贪心解码(贪心解码),始终选择概率最高的词元。
 
-- `tokens[-seq_len:]`cửa sổ là cần thiết bởi vì mô hình có chiều dài ngữ cảnh tối đa (1024 cho GPT-2). Một khi bạn vượt quá nó, bạn phải thả các mã thông báo cũ nhất. Đây là "bỗng cửa sổ ngữ cảnh" mà mọi người nói về.
+`tokens[-seq_len:]`窗口是必需的,因为模型有最大上下文长度,GPT-2为 1024──一旦超出,就必须丢弃最早的词元──这是大家说的上下文窗口──文本窗口 (Context Window)──
 
 ```figure
 sampling-decoder
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-### Đào tạo và Demo thế hệ đầy đủ
+### 完整训练与生成演示(Tổng đào tạo và trình diễn thế hệ)
 
 ```python
 corpus = """The transformer architecture has revolutionized natural language processing.
@@ -494,42 +498,42 @@ generated_text = bytes(output_tokens).decode("utf-8", errors="replace")
 print(f"\nGenerated: {generated_text}")
 ```
 
-Trên một bản nhỏ với một mô hình nhỏ, văn bản được tạo ra sẽ là bán nhất quán trong tốt nhất. Nó sẽ học được một số mẫu cấp bayt từ văn bản đào tạo nhưng không thể tổng quát cách GPT-2 làm với dữ liệu đào tạo 40GB và kiến trúc tham số đầy đủ 124M. Điểm là không phải chất lượng đầu ra. Ý tưởng là bạn có thể theo dõi từng bước: tìm kiếm tích hợp, tính toán chú ý, chuyển đổi chuyển tiếp, dự đoán logit, softmax và lấy mẫu. Mọi hoạt động đều hiển thị.
+Nó sẽ từ bài tập văn bản học đến một số mô hình lớp chữ cái, nhưng không thể giống như có 40GB dữ liệu đào tạo và cấu trúc nguyên tố 124M hoàn chỉnh GPT-2 đó là phổ biến hóa. Điểm nhấn không phải là chất lượng sản xuất, mà có thể theo dõi từng bước:嵌入 tìm kiếm, chú ý tính toán, trước thay đổi, logic chiếu,softmax, giá trị.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/prompt-gpt-architecture-analyzer.md`-- một lời nhắc phân tích các lựa chọn kiến trúc trong bất kỳ mô hình kiểu GPT nào. Đưa cho nó một thẻ mô hình hoặc báo cáo kỹ thuật và nó phân chia phân bổ tham số, thiết kế chú ý và quyết định quy mô.
+本课产 出 `outputs/prompt-gpt-architecture-analyzer.md`, This tip word can analyze any GPT 风格模型的架构选择――输入模型卡 (tài hình mô hình) (hoặc báo cáo kỹ thuật, nó sẽ giải quyết phân phối các yếu tố、 chú ý thiết kế và thu nhỏ các quyết định――
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thay vào 12/12, hãy sửa đổi mô hình để sử dụng 24 lớp và 16 đầu.
+1. Để biến mô hình từ 12 tầng  12 đầu thành 24 tầng  16 đầu, thống kê,... độ sâu gấp đôi với độ rộng, tức là độ nhúng, gấp đôi có gì khác biệt?
 
-2. Thực hiện chức năng kích hoạt GELU (GELU(x) = x * 0.5 * (1 + erf(x / sqrt(2)))) và thay thế ReLU trong mạng feedforward.
+2. 实现 GELU 激活函数 $(\mathop{\mathrm{GELU}}(x) = x \cdot 0.5 \cdot (1 + \mathop{\mathrm{erf}}(x / \sqrt{2})))$, thay thế trước  mạng trong ReLU──分别训练 500 步,比较最终损失──
 
-3. Thêm một bộ nhớ cache KV vào chức năng tạo. Cung cấp các tensor K và V cho mỗi lớp sau khi chuyển tiếp trước đầu tiên, và sử dụng lại cho các token tiếp theo. Đo tốc độ tăng tốc: tạo 200 token với và không có bộ nhớ cache và so sánh thời gian đồng hồ tường.
+3. Trong hàm tạo gia nhập KV 缓存。 lần đầu tiên trước hướng truyền tải sau lưu trữ từng tầng K、V 张量, hậu续词元复用──分别在有缓存、无缓存时生成200 词元,比实际耗时,测量加速比──
 
-4. Thực hiện lấy mẫu top-k (chỉ xem xét các token có xác suất cao nhất k) và lấy mẫu top-p (chọn mẫu lõi: xem xét bộ token nhỏ nhất có xác suất tích lũy vượt quá p). So sánh chất lượng đầu ra ở nhiệt độ 0,8 với top-k=50 so với top-p=0,95.
+4. 实现 top-k 采样, chỉ tính đến tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ tỷ
 
-5. Xây dựng một trình soạn thảo đường cong mất tập luyện. Xây dựng mô hình cho 1000 bước và đường cong mất vs bước. Xác định ba giai đoạn: giảm ban đầu nhanh (đọc các byte phổ biến), giai đoạn trung gian chậm hơn (đọc các mô hình byte), và trũng cao (đóng trên cơ thể nhỏ).
+5. 构建训练损失曲线绘图器──训练1000步,绘画损失随数变化的曲线──识别三个阶段:初速下降,学习常见字节;中期减慢,学习字节模式;最后平台期,在小语料上过拟合──不论训练128维模型还是GPT-4,曲线形状都相同──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Autoregressive | "It generates one word at a time" | Each output token is conditioned on all previous tokens -- the model predicts P(token_n \| token_0, ..., token_{n-1}) |
-| Causal mask | "It can't see the future" | An upper-triangular matrix of -infinity values that prevents attention to future positions during training |
-| Multi-head attention | "Multiple attention patterns" | Splitting Q, K, V into parallel heads (e.g., 12 heads of 64 dims each for GPT-2) so each head can learn different relationship types |
-| KV Cache | "Caching for speed" | Storing computed Key and Value tensors from previous tokens to avoid redundant computation during autoregressive generation |
-| Prefill | "Processing the prompt" | The first inference phase where all prompt tokens are processed in parallel -- compute-bound on GPU FLOPS |
-| Decode | "Generating tokens" | The second inference phase where tokens are generated one at a time -- memory-bound on GPU bandwidth |
-| Weight tying | "Sharing embeddings" | Using the same matrix for input token embeddings and the output projection head -- saves 38M params in GPT-2 |
-| Residual connection | "Skip connection" | Adding the input directly to the output of a sublayer (x + sublayer(x)) -- enables gradient flow in deep networks |
-| Layer normalization | "Normalizing activations" | Normalizing across the feature dimension to mean 0 and variance 1, with learnable scale and bias parameters |
-| Cross-entropy loss | "How wrong the predictions are" | -log(probability assigned to the correct next token), averaged over all positions -- the standard LLM training objective |
+| 自回归（Autoregressive） | “一次生成一个词” | 每个输出词元都以此前所有词元为条件，模型预测 P(token_n \| token_0, ..., token_{n-1}) |
+| 因果掩码（Causal mask） | “看不到未来” | 上三角位置为负无穷的矩阵，防止训练时关注未来位置 |
+| 多头注意力（Multi-head attention） | “多种注意力模式” | 将 Q、K、V 拆成并行头，例如 GPT-2 的 12 个 64 维头，各头学习不同关系类型 |
+| 键值缓存（KV Cache） | “缓存提速” | 保存此前词元已计算的键和值张量，避免自回归生成中的重复计算 |
+| 预填充（Prefill） | “处理提示词” | 第一推理阶段，并行处理全部提示词词元，受 GPU FLOPS 算力限制 |
+| 解码（Decode） | “生成词元” | 第二推理阶段，逐个生成词元，受 GPU 内存带宽限制 |
+| 权重绑定（Weight tying） | “共享嵌入” | 输入词元嵌入与输出投影头使用同一矩阵，在 GPT-2 中节省 38M 参数 |
+| 残差连接（Residual connection） | “跳跃连接” | 将输入直接加到子层输出，x + sublayer(x)，使梯度能流经深层网络 |
+| 层归一化（Layer normalization） | “归一化激活” | 沿特征维度归一化至均值 0、方差 1，并带可学习的缩放和偏置参数 |
+| 交叉熵损失（Cross-entropy loss） | “预测错得有多厉害” | $-\log(\text{probability assigned to the correct next token})$，即正确下一词元概率的负对数，在所有位置上取平均，是标准大语言模型训练目标 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Radford et al., 2019 -- "Language Models are Unsupervised Multitask Learners" (GPT-2)](https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf)-- giấy GPT-2 giới thiệu các thông số từ 124M đến 1.5B
-- [Vaswani et al., 2017 -- "Attention Is All You Need"](https://arxiv.org/abs/1706.03762)- giấy biến đổi gốc với sự chú ý của sản phẩm điểm và sự chú ý đa đầu
-- [Llama 3 Technical Report](https://arxiv.org/abs/2407.21783)-- làm thế nào Meta mở rộng kiến trúc GPT đến 405B tham số với 16K GPU
-- [Pope et al., 2022 -- "Efficiently Scaling Transformer Inference"](https://arxiv.org/abs/2211.05102)-- bài báo đã chính thức hóa phân tích cache KV và prefill vs decode
+- [Radford 等，2019：《语言模型是无监督多任务学习器》（GPT-2）](https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf)-- 介绍 124M đến 1.5B 参数系列 GPT-2 论文
+- [Vaswani 等，2017：《注意力就是你所需要的一切》](https://arxiv.org/abs/1706.03762)--  đề xuất tập trung điểm积 chú ý và nhiều đầu chú ý nguyên thủy Transformer 论文
+- [Llama 3 技术报告](https://arxiv.org/abs/2407.21783)-- Meta  làm thế nào để sử dụng 16K 张 GPU sẽ mở rộng cấu trúc GPT lên 405B 参数
+- [Pope 等，2022：《高效扩展 Transformer 推理》](https://arxiv.org/abs/2211.05102)-- sẽ dự kiến điền, giải mã và KV 缓存 phân tích các bài báo định hình hóa

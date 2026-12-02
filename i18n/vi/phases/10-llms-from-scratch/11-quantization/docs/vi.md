@@ -1,76 +1,76 @@
-# Phân tích: Làm cho các mô hình phù hợp
+# 量化:让模型装得下(Quantization: Making Models Fit)
 
-> Một mẫu 70B trong FP16 cần 140GB hai A100 chỉ cho trọng lượng số lượng đến FP8: một GPU 80GB INT4: một MacBook
+> Một 70B  mô hình sử dụng FP16  cần 140GB, chỉ权重就占用两张A100──量化(Quantization) cho FP8:一张80GB GPU;量化 cho INT4:一台 MacBook──
 
 **Type:** Build
 **Languages:** Python (with numpy)
-**Prerequisites:** Phase 10, Lessons 01-10 (LLMs from Scratch)
-**Time:** ~120 minutes
+**Prerequisites:** 阶段 10，第 01-10 课（从零构建大语言模型，LLMs from Scratch）
+**Time:** ~120 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện định lượng đối xứng và không đối xứng từ FP16 đến INT8 và INT4, bao gồm cả quy mô per-tensor và per-channel
-- Xét tiết kiệm bộ nhớ từ việc định lượng và xác định độ chính xác phù hợp với VRAM của GPU nhất định
-- Giải thích sự khác biệt giữa đào tạo lượng tử sau đào tạo (PTQ) và đào tạo nhận thức về lượng tử (QAT)
-- Sử dụng GPTQ hoặc AWQ để định lượng một mô hình thực tế và đo lường sự thỏa hiệp chính xác-tưởng nhớ trên một chỉ số chuẩn
+- 实现 từ FP16 đến INT8 và INT4 của đối số hóa quy mô (Quantization Symmetric) với không đối số hóa quy mô (Quantization Asymmetric), bao gồm từng 张量 và từng đường tròn
+- 计算量化节省内存, và phán quyết cho GPU 显存能容纳精度
+- 解释训练后量化(Post-training Quantization,PTQ) với định lượng cảm nhận训练(Quantization-aware Training,QAT)
+- Sử dụng GPTQ hoặc AWQ  định lượng mô hình thực tế, và đo lường cân bằng giữa độ chính xác và bộ nhớ trong thử nghiệm基准
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Llama 3 70B có 70 tỷ tham số. Mỗi tham số là một số điểm nổi 16 bit. đó là 140 tỷ byte. 140GB. Một A100 duy nhất có 80GB VRAM. Bạn thậm chí không thể tải trọng, chưa kể là đưa ra suy luận, trên một GPU duy nhất. Bạn cần hai A100 ở $ 2 / giờ mỗi chỉ để phục vụ một mô hình.
+Llama 3 70B có 700 tỷ tham số, mỗi tham số là 16 位浮点, tổng số 1400 tỷ 字节, tức 140GB。一张A100 có 80GB 显存(Video RAM,VRAM)。单张GPU 连权重都装不下,更别说运行推理。 chỉ cần hai张A100 mỗi giờ mỗi giờ.
 
-Nhưng 16 bit mỗi tham số là lãng phí. Hầu hết trọng lượng trong một cluster mạng thần kinh gần bằng không. Phạm vi động lực đầy đủ của FP16 (từ 0,000000059 đến 65,504) gần như hoàn toàn không được sử dụng. Nếu bạn đo phân phối trọng lượng thực tế trong Llama 3 70B, 95% trong số đó rơi giữa -0,1 và +0,1. Bạn đang đốt 16 bit để đại diện cho các giá trị có thể phù hợp trong 4.
+Nhưng mỗi số liệu sử dụng 16 bit là một sự lãng phí. Phần lớn quyền lực trong mạng thần kinh tập trung ở gần zero.
 
-Quantization thay thế các số chính xác cao bằng số chính xác thấp hơn. FP16 đến FP8 cắt giảm bộ nhớ một nửa. FP16 đến INT4 cắt giảm nó thành một phần tư. Mô hình 140GB đó trở thành 35GB. Nó phù hợp với một GPU tiêu dùng duy nhất. Nhấn vào định lượng 2-bit (cực kỳ, tổn thất, nhưng có thể sử dụng cho một số nhiệm vụ) và mô hình tương tự chạy trên một máy tính xách tay 16GB.
+Phân tích bằng giá trị số độ chính xác thấp thay thế giá trị số độ chính xác cao. Phân tích FP8 sẽ giảm một nửa, Phân tích FP16 chuyển INT4 sẽ giảm xuống còn một phần tư.
 
-Chi phí là độ chính xác. Mỗi bit bạn loại bỏ sẽ phá hủy thông tin. Câu hỏi là bạn mất độ chính xác bao nhiêu và ở đâu. Một mô hình INT4 được định lượng tốt giữ lại 95-99% chất lượng của bản gốc trên hầu hết các tiêu chuẩn. Một định lượng ngây thơ cho INT4 có thể phá hủy mô hình hoàn toàn. Sự khác biệt là kỹ thuật.
+代价是准确性――每减少一个,都会丢失信息――问题在于损失多少准确性,以及哪些方面损失――量化良好的INT4模型在大多数基准上能保留原型的质量95%-99%,简单的INT4量化却可能彻底毁坏模型――差异在技术方法中――
 
-Các định lượng cộng đồng của Llama 3 đến INT4 với GPTQ cho thấy khoảng 1-2 điểm phức tạp bị mất trên WikiText. Mistral đã phát hành các điểm kiểm soát FP8 của Mixtral 8x22B với không mất chất lượng có thể đo lường trên MMLU.
+社区 sử dụng GPTQ sẽ định lượng Llama 3 thành INT4 后, trên WikiText 上约损失 1-2 个困惑度点。Mistral 发布 Mixtral 8x22B FP8 检查点, trên MMLU không có tổn thất chất lượng có thể đo lường。 GGUF định dạng dựa trên llama.cpp, cho phép 70B mô hình có thể hoạt động trên MacBook của M 系列 chip。 định lượng không phải là tính quyền, mà là phương tiện tiêu chuẩn cho mỗi bộ phận của mô hình 7B。
 
-## Khái niệm
+## 概念(The Concept)
 
-### Các định dạng số: Mỗi bit làm gì
+### 数值格式: 每一位做什么(Tình thức số: Mỗi bit làm gì)
 
-Mỗi số điểm nổi có ba phần: biểu tượng, biểu tượng và mantissa (còn được gọi là significand).
+Mỗi浮点数 có ba phần:符号(Sign) 、指数(Exponent) 和尾数(Mantissa, còn gọi là số hiệu quả Significand) ⋅符号占一位, chỉ số quyết định phạm vi, tức là số giá trị có thể có nhiều hơn hoặc nhiều hơn nhỏ;尾数 quyết định độ chính xác, tức là có thể giữ được nhiều hơn 10 trong chế độ vị trí。
 
 ```
-FP32:  [1 sign] [8 exponent] [23 mantissa]  = 32 bits
-FP16:  [1 sign] [5 exponent] [10 mantissa]  = 16 bits
-BF16:  [1 sign] [8 exponent] [7  mantissa]  = 16 bits
-FP8:   [1 sign] [4 exponent] [3  mantissa]  = 8  bits (E4M3)
-FP8:   [1 sign] [5 exponent] [2  mantissa]  = 8  bits (E5M2)
-INT8:  [1 sign] [7 value]                   = 8  bits (uniform steps)
-INT4:  [1 sign] [3 value]                   = 4  bits (16 levels total)
+FP32:  [1 符号] [8 指数] [23 尾数]  = 32 位
+FP16:  [1 符号] [5 指数] [10 尾数]  = 16 位
+BF16:  [1 符号] [8 指数] [7  尾数]  = 16 位
+FP8:   [1 符号] [4 指数] [3  尾数]  = 8  位 (E4M3)
+FP8:   [1 符号] [5 指数] [2  尾数]  = 8  位 (E5M2)
+INT8:  [1 符号] [7 数值]            = 8  位（等间距）
+INT4:  [1 符号] [3 数值]            = 4  位（共 16 个等级）
 ```
 
-**FP32**là độ chính xác đầy đủ. 23 bit mantissa cho bạn khoảng 7 chữ số thập phân độ chính xác. phạm vi: khoảng 1,2 x 10^-38 đến 3,4 x 10^38.
+**FP32**là toàn độ. 23 位尾数 cung cấp khoảng 7 位十进制有效数字, phạm vi khoảng $1.2 \times 10^{-38}$Đến$3.4 \times 10^{38}$△ quá khứ tập luyện tất cả sử dụng FP32──累加(矩阵乘法中的持续求和) hiện vẫn sử dụng nó──
 
-**FP16**10 bit mantissa tạo ra khoảng 3,3 chữ số thập phân. Tỷ số giảm xuống còn 5 bit, làm giảm phạm vi đáng kể (tỷ lệ tối đa là ~65,504). Điều này rất tốt cho trọng lượng (cluster gần không) nhưng nguy hiểm cho các hoạt động và độ nghiêng có thể tăng trong quá trình đào tạo.
+**FP16**Số lượng giảm một nửa. 10 số điểm cuối cung cấp khoảng 3.3 位十进制有效数字, chỉ số giảm xuống 5 位, phạm vi giảm đáng kể, giá trị tối đa khoảng 65,504 ⋅.
 
-**BF16**(Brain Float 16) giữ cho số lượng 8 bit từ FP32 nhưng thu hẹp mantissa xuống còn 7 bit. Phạm vi tương tự như FP32, ít chính xác hơn FP16. Google thiết kế nó đặc biệt cho việc học sâu. Hình giác quan: phạm vi quan trọng hơn là độ chính xác cho mạng thần kinh. Một gradient 10^-20 chảy xuống không trong FP16 tồn tại trong BF16. Một trọng lượng 0,07342 tròn đến 0,0734 trong BF16 là đủ gần. Mỗi cuộc tập luyện hiện đại sử dụng BF16 hoặc hỗn hợp BF16/FP32.
+**BF16**(Brain Float 16) giữ chỉ số 8 điểm của FP32, nhưng sẽ giảm số cuối xuống còn 7 điểm.$10^{-20}$Ưu điểm của BF16 trong FP16 là 0.0734, đã đủ gần.
 
-**FP8**E4M3 (4 hàm, 3 mantissa) được sử dụng cho trọng lượng và kích hoạt trong quá trình suy luận. E5M2 (5 hàm, 2 mantissa) được sử dụng cho độ lệch trong quá trình đào tạo nơi phạm vi quan trọng hơn độ chính xác.
+**FP8**Có hai hình thức: E4M3 (4,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,
 
-**INT8**là một định dạng số nguyên. Không biểu diễn viên, không mantissa. Chỉ 256 giá trị khoảng cách bằng nhau từ -128 đến 127. Bạn cần một yếu tố thang để lập bản đồ trọng lượng điểm nổi vào phạm vi này.
+**INT8**là hình thức số nguyên, không có chỉ số và số cuối, chỉ có từ -128 đến 127 của 256 个等间距数值. Nó cần phải thu nhỏ các yếu tố (Scale Factor) sẽ được chuyển đổi từ điểm đến điểm này.
 
-**INT4**Chỉ có 16 giá trị có thể. yếu tố quy mô làm việc nặng. chất lượng hoàn toàn phụ thuộc vào cách bạn chọn quy mô và trọng lượng bạn định lượng. phương pháp INT4 tiên tiến (GPTQ, AWQ) giữ lại 95% + chất lượng mô hình ban đầu.
+**INT4**Hơn nữa, chỉ có 16 giá trị số có thể, yếu tố缩缩 chịu vai trò quan trọng. Chất lượng hoàn toàn phụ thuộc vào cách chọn yếu tố缩缩, cũng như định lượng trọng lượng nào.
 
 ```mermaid
 graph LR
-    subgraph Formats["Number Format Landscape"]
+    subgraph Formats["数值格式全景（Number Format Landscape）"]
         direction TB
-        FP32["FP32\n32 bits\n4 bytes/param\nTraining gold standard"]
-        BF16["BF16\n16 bits\n2 bytes/param\nTraining default"]
-        FP16["FP16\n16 bits\n2 bytes/param\nInference baseline"]
-        FP8["FP8\n8 bits\n1 byte/param\n30-50% faster"]
-        INT8["INT8\n8 bits\n1 byte/param\n2x throughput"]
-        INT4["INT4\n4 bits\n0.5 bytes/param\n4x compression"]
+        FP32["FP32\n32 位\n4 字节/参数\n训练金标准"]
+        BF16["BF16\n16 位\n2 字节/参数\n训练默认格式"]
+        FP16["FP16\n16 位\n2 字节/参数\n推理基线"]
+        FP8["FP8\n8 位\n1 字节/参数\n提速 30-50%"]
+        INT8["INT8\n8 位\n1 字节/参数\n2 倍吞吐量"]
+        INT4["INT4\n4 位\n0.5 字节/参数\n4 倍压缩"]
     end
 
-    FP32 -->|"training"| BF16
-    BF16 -->|"inference"| FP16
-    FP16 -->|"H100 native"| FP8
-    FP16 -->|"server deploy"| INT8
-    FP16 -->|"edge/laptop"| INT4
+    FP32 -->|"训练"| BF16
+    BF16 -->|"推理"| FP16
+    FP16 -->|"H100 原生支持"| FP8
+    FP16 -->|"服务器部署"| INT8
+    FP16 -->|"边缘设备/笔记本"| INT4
 
     style FP32 fill:#1a1a2e,stroke:#0f3460,color:#fff
     style BF16 fill:#1a1a2e,stroke:#0f3460,color:#fff
@@ -80,58 +80,58 @@ graph LR
     style INT4 fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-### Làm thế nào việc định lượng hoạt động
+### 量化如何工作(Làm thế nào Quantization hoạt động)
 
-Hoạt động lõi đơn giản. lấy một tensor của các giá trị điểm nổi, tìm một nhân số quy mô, nhân, tròn đến số nguyên gần nhất, và lưu trữ các số nguyên cộng với nhân số quy mô.
+核心操作很简单: lấy một浮点张量 (tensor), tìm các yếu tố缩缩,缩放后舍 vào số nguyên gần nhất, sau đó lưu trữ số nguyên với các yếu tố缩缩.
 
-**Quantize:**
+**量化（Quantize）：**
 ```
 scale = max(abs(tensor)) / max_int_value
 quantized = round(tensor / scale)
 ```
 
-**Dequantize:**
+**反量化（Dequantize）：**
 ```
 reconstructed = quantized * scale
 ```
 
-Đối với INT8 với phạm vi đối xứng (-127 đến 127):
+Đối với đối称范围 ((-127 đến 127) của INT8:
 ```
 scale = max(abs(tensor)) / 127
 quantized = clamp(round(tensor / scale), -128, 127)
 ```
 
-Thầm là lỗi tròn. Mỗi giá trị có thể bị bỏ đi tối đa `scale / 2`Tổng lỗi trên một lớp phụ thuộc vào số lượng trọng lượng bạn có và mức độ nhạy cảm của mô hình đối với sự nhiễu trong trọng lượng đó.
+误差来自舍入──每个值最偏离 `scale / 2`❖ Sự khác biệt tổng thể phụ thuộc vào số lượng trọng lượng, cũng như độ nhạy cảm của mô hình đối với các tác động trọng lượng này.
 
-**Per-tensor vs per-channel quantization.**Per-tensor sử dụng một nhân số thang đo cho toàn bộ khối lượng. Khả năng đơn giản nhưng mất mát: nếu một cột có giá trị lớn và một cột khác có giá trị nhỏ, các giá trị nhỏ mất đi hầu hết độ chính xác của chúng. Mỗi kênh sử dụng một nhân số thang đo cho mỗi kênh đầu ra (trong mỗi hàng hoặc cột của các khối lượng). Chi phí chung nhiều hơn (bạn lưu trữ các yếu tố quy mô N thay vì 1) nhưng chất lượng tốt hơn đáng kể. Mỗi phương pháp định lượng sản xuất sử dụng độ hạt nhân theo kênh hoặc tinh vi hơn.
+**逐张量与逐通道量化（Per-tensor vs Per-channel Quantization）。** định lượng từng đường cho toàn bộ khối trọng lượng sử dụng một yếu tố缩缩, đơn giản nhưng có tổn thất: nếu một hàng số lớn và một hàng số khác nhỏ, giá trị nhỏ sẽ mất phần lớn độ chính xác. định từng đường cho mỗi đường dẫn xuất, tức mỗi đường hoặc mỗi hàng của khối trọng lượng, sử dụng các yếu tố缩缩 riêng lẻ. tiêu thụ lớn hơn, cần lưu trữ N  nhân缩 thay vì 1 , nhưng chất lượng rõ ràng tốt hơn. Tất cả các phương pháp định lượng sản xuất đều sử dụng từng đường hoặc phân tử nhỏ hơn.
 
-**Asymmetric quantization**thêm một điểm 0 củafset: `quantized = round(tensor / scale) + zero_point`. Điều này xử lý phân phối không trung tâm ở 0 . Sự kích hoạt ReLU, ví dụ, luôn không âm. Quantization đối xứng lãng phí một nửa phạm vi số nguyên trên các giá trị âm không bao giờ xuất hiện. Quantization không đối xứng bản đồ phạm vi thực tế [min, max] đến phạm vi số nguyên đầy đủ.
+**非对称量化（Asymmetric Quantization）**增加零点(Zero-point)偏移:`quantized = round(tensor / scale) + zero_point`◊ nó có thể xử lý phân bố không trung tâm bằng 0, chẳng hạn, ReLU  kích hoạt giá trị luôn luôn không tiêu cực. đối với định lượng hóa sẽ lãng phí một nửa phạm vi số nguyên nhân trên một giá trị tiêu cực sẽ không bao giờ xuất hiện.
 
-### Tầm quan trọng
+### 敏感性层次(Sensitivity Hierarchy)
 
-Không phải mọi thứ trong mô hình đều dung nạp lượng bằng nhau.
+Các mô hình không giống nhau về mức độ dung nạp của định lượng, mà có một cấp độ rõ ràng.
 
-**Weights (most robust).**Các trọng lượng mô hình thay đổi chậm trong quá trình đào tạo và theo phân bố Gaussian trung tâm gần bằng không. Chúng định lượng tốt. trọng lượng INT8 với các thang đo trên mỗi kênh tạo ra kết quả gần như không mất. INT4 đòi hỏi các phương pháp phức tạp hơn nhưng hoạt động.
+**权重（Weights，最稳健）。**模型权重在训练中缓慢变化,近似服从以零附近中心高斯分布 (Gaussian Distribution), rất phù hợp với định lượng hóa.
 
-**Activations (moderate sensitivity).**Các hoạt động là các giá trị trung gian chảy qua mạng trong quá trình suy luận. Chúng có phạm vi động lực rộng hơn trọng lượng và chứa các điểm ngoại lệ. Một đầu chú ý duy nhất có thể tạo ra các giá trị kích hoạt lớn hơn trung bình 100 lần. Những điểm ngoại lệ này rất quan trọng đối với chất lượng mô hình. Việc định lượng chúng một cách ngây thơ sẽ phá hủy thông tin. Giải pháp: giữ các kênh ngoại lệ trong độ chính xác cao hơn (LLM.int8() sử dụng các thang tích hoạt động mỗi token hoặc mỗi kênh.
+**激活值（Activations，中等敏感）。**Giá trị kích hoạt là giá trị trung gian của các hoạt động trong mạng khi được đưa ra, có phạm vi lớn hơn so với trọng lượng động thái, và chứa giá trị phân nhóm. Một đầu tập trung có thể tạo ra giá trị kích hoạt lớn hơn 100 lần so với giá trị trung bình.
 
-**KV cache (high sensitivity).**Bộ nhớ cache giá trị khóa lưu trữ trạng thái chú ý cho tất cả các token trước đây. Ở độ dài ngữ cảnh dài, bộ nhớ cache KV chiếm ưu thế. Đối với mô hình 70B ở ngữ cảnh 32K, bộ nhớ cache KV một mình là 40GB trong FP16.
+**键值缓存（Key-value Cache，KV Cache，高敏感）。**键值缓存存储所有前文词元的注意力状态──长上下文时,键值缓存主导内存占用──70B 模型在 32K 上下文下,只有FP16 键值缓存就占40GB──量化到FP8或INT8 可节省大量内存,但差异会在未来所有注意计算中累积──对质量的影响随序列长度增加──
 
-**Attention logits (most sensitive).**Softmax trong sự chú ý rất nhạy cảm với những thay đổi nhỏ trong đầu vào của nó. Một lỗi định lượng 0.01 trong logit trước Softmax có thể thay đổi sự phân phối sự chú ý một cách có ý nghĩa. Hầu hết các quy hoạch định lượng giữ tính toán sự chú ý ở độ chính xác cao hơn (FP16 hoặc BF16) ngay cả khi mọi thứ khác được định lượng.
+**注意力逻辑值（Attention Logits，最敏感）。**Softmax trong chú ý đối với các thay đổi nhỏ của đầu vào rất nhạy cảm.
 
 ```mermaid
 graph TD
-    subgraph Sensitivity["Quantization Sensitivity (Low to High)"]
+    subgraph Sensitivity["量化敏感性（Quantization Sensitivity，从低到高）"]
         direction LR
-        W["Weights\nGaussian, near zero\nINT4 works well"]
-        A["Activations\nWider range, outliers\nINT8 with care"]
-        KV["KV Cache\nErrors compound\nFP8 or INT8"]
-        ATT["Attention Logits\nSoftmax amplifies error\nKeep in FP16"]
+        W["权重（Weights）\n高斯分布、接近零\nINT4 效果良好"]
+        A["激活值（Activations）\n范围更宽、有离群值\n谨慎采用 INT8"]
+        KV["键值缓存（KV Cache）\n误差累积\nFP8 或 INT8"]
+        ATT["注意力逻辑值（Attention Logits）\nSoftmax 放大误差\n保持 FP16"]
     end
 
-    W -->|"safe"| A
-    A -->|"careful"| KV
-    KV -->|"dangerous"| ATT
+    W -->|"安全"| A
+    A -->|"谨慎"| KV
+    KV -->|"危险"| ATT
 
     style W fill:#1a1a2e,stroke:#51cf66,color:#fff
     style A fill:#1a1a2e,stroke:#ffa500,color:#fff
@@ -139,41 +139,41 @@ graph TD
     style ATT fill:#1a1a2e,stroke:#ff0000,color:#fff
 ```
 
-### PTQ vs QAT
+###                                                                                                                                                                                                                                                               
 
-**Post-Training Quantization (PTQ)**Phân tích của các máy tính có thể được sử dụng để làm việc với các máy tính thông minh, như là các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông minh, các máy tính thông tin, các máy tính thông tin, các máy tính thông tin, các máy tính thông tin, các máy tính thông tin, các máy tính thông tin, các máy tính thông tin, các máy tính thông tin, các máy tính, các máy tính, các máy tính, các máy tính, các máy tính, các máy tính, các máy tính, và các máy tính khác.
+**训练后量化（Post-Training Quantization，PTQ）**量化已训练好的模型,无需重新训练――获得FP16 权重,计算缩放因子、舍进,然后部署――速度快(数分钟到数小时) 成本低,适用于INT8 和FP8──但对INT4而言,朴素PTQ 往往因舍入差累积而严重失效──高级PTQ 方法(GPTQ、AWQ) 使用校准数据(校准数据) 量化数据) 最小化量化差──
 
-**Quantization-Aware Training (QAT)**Đưa các hoạt động định lượng giả vào bài đi trước trong quá trình đào tạo. Mô hình học cách đặt trọng lượng của nó ở nơi có lỗi tròn nhỏ. Các gradient chảy qua định lượng giả sử bằng cách sử dụng ước tính thẳng qua (STE): giả vờ hoạt động tròn có gradient 1. QAT sản xuất mô hình INT4 và INT2 tốt hơn so với PTQ nhưng đòi hỏi phải đào tạo đầy đủ. Google đã sử dụng QAT để cung cấp hiệu quả của Gemini. Meta đã sử dụng QAT cho một số mục tiêu triển khai Llama.
+**量化感知训练（Quantization-Aware Training，QAT）**Trong quá trình truyền tải trước của đào tạo, hãy đặt trọng lượng vào các vị trí nhỏ hơn. Hãy để các mô hình học tập đặt trọng lượng vào các vị trí nhỏ hơn.
 
-| Aspect | PTQ | QAT |
+| 方面 | PTQ | QAT |
 |--------|-----|-----|
-| Cost | Minutes to hours | Full training run |
-| Quality at INT8 | Excellent (< 0.1% loss) | Excellent |
-| Quality at INT4 | Good with GPTQ/AWQ (1-3% loss) | Better (< 1% loss) |
-| Quality at INT2 | Poor | Usable for some tasks |
-| Calibration data | 128-1024 examples | Full training dataset |
-| When to use | Deployment, iteration | Maximum quality at low bit-width |
+| 成本 | 数分钟到数小时 | 一次完整训练 |
+| INT8 质量 | 优秀（损失 < 0.1%） | 优秀 |
+| INT4 质量 | GPTQ/AWQ 效果良好（损失 1-3%） | 更好（损失 < 1%） |
+| INT2 质量 | 差 | 对部分任务可用 |
+| 校准数据 | 128-1024 个样本 | 完整训练数据集 |
+| 使用时机 | 部署、迭代 | 在低位宽下追求最高质量 |
 
 ### GPTQ, AWQ, GGUF
 
-**GPTQ (GPT Quantization)**là phương pháp PTQ một lần. Nó định lượng trọng lượng một lớp một lần, sử dụng một bộ dữ liệu hiệu chuẩn nhỏ (128 ví dụ điển hình) để đo Hessian ( thông tin thứ hai về mức độ nhạy cảm của đầu ra đối với mỗi trọng lượng). Những trọng lượng mà Hessian nói là quan trọng được định lượng kỹ lưỡng hơn. GPTQ là phương pháp đầu tiên để thực hiện định lượng INT4 cho LLM. TheBloke on Hugging Face đã phổ biến GPTQ bằng cách phát hành các phiên bản lượng tử của hàng trăm mô hình.
+**GPT 量化（GPT Quantization，GPTQ）**là phương pháp PTQ một lần. Nó từng cấp đo trọng lượng, sử dụng tập dữ liệu chuẩn nhỏ (thường là 128 mẫu) ước tính Hải森矩阵 (Hessian), tức là đầu ra thông tin thứ hai về độ nhạy cảm trọng lượng của mỗi loại quyền.
 
-**AWQ (Activation-Aware Weight Quantization)**quan sát rằng một phần nhỏ của trọng lượng (khoảng 1%) là quan trọng không tương xứng vì chúng nhân với các giá trị kích hoạt lớn. AWQ xác định các trọng lượng nổi bật này bằng cách sử dụng dữ liệu hiệu chuẩn và quy mô chúng trước khi định lượng (sau đó quy mô kích hoạt tương ứng xuống). Điều này giữ các trọng lượng quan trọng trong phạm vi mà định lượng INT4 chính xác. AWQ thường phù hợp hoặc nhẹ vượt qua chất lượng GPTQ trong khi nhanh hơn 1,5-2 lần để áp dụng.
+**激活感知权重量化（Activation-Aware Weight Quantization，AWQ）**发现, phần nhỏ trọng lượng (~1%) do so với kích hoạt lớn hơn gấp đôi và đặc biệt quan trọng. AWQ sử dụng các định dạng dữ liệu để nhận dạng những trọng lượng đáng kể này.
 
-**GGUF (GPT-Generated Unified Format)**là định dạng tập tin được sử dụng bởi llama.cpp và hệ sinh thái của nó. Nó hỗ trợ định lượng hỗn hợp: các lớp khác nhau có chiều rộng bit khác nhau. Các lớp đầu tiên và cuối cùng (năm và đầu đầu ra) thường được giữ ở độ chính xác cao hơn. Các lớp trung tâm có được INT4 hoặc INT3. Các tệp GGUF tự chứa: trọng lượng, tokenizer, metadata tất cả trong một tệp. Các định dạng được thiết kế cho suy luận CPU và Apple Silicon, nơi tải toàn bộ mô hình vào bộ nhớ và chạy các nhân số ma trận trên CPU hoặc Metal GPU là con đường tiêu chuẩn. Q4_K_M là biến thể định lượng GGUF phổ biến nhất, cân bằng chất lượng và kích thước.
+**GPT 生成统一格式（GPT-Generated Unified Format，GGUF）**Đây là một trong những định dạng của các file được sử dụng trong hệ thống. Nó hỗ trợ hỗn hợp định lượng, sử dụng các tầng khác nhau với các vị trí khác nhau. Lớp đầu tiên và cuối cùng, đó là đầu đầu vào (Embedding) và đầu ra (Output) đầu, thường giữ độ chính xác cao hơn. Lớp trung sử dụng INT4 hoặc INT3。 GGUF 文件自含,权重,分词器 (Tokenizer) với các dữ liệu ở trong một file.
 
 ```mermaid
 graph TD
-    subgraph Methods["Quantization Methods"]
+    subgraph Methods["量化方法（Quantization Methods）"]
         direction TB
-        GPTQ_["GPTQ\nHessian-guided\nPer-layer optimization\nPopular on HuggingFace"]
-        AWQ_["AWQ\nActivation-aware\nSalient weight scaling\n1.5-2x faster than GPTQ"]
-        GGUF_["GGUF\nMixed precision\nCPU + Metal optimized\nllama.cpp ecosystem"]
+        GPTQ_["GPTQ\n海森矩阵引导\n逐层优化\n流行于 HuggingFace"]
+        AWQ_["AWQ\n激活感知\n显著权重缩放\n比 GPTQ 快 1.5-2 倍"]
+        GGUF_["GGUF\n混合精度\n为 CPU + Metal 优化\nllama.cpp 生态"]
     end
 
-    subgraph Use["Best For"]
-        GPU["GPU inference\n(CUDA, ROCm)"]
-        EDGE["Edge / Laptop\n(CPU, Metal)"]
+    subgraph Use["最适用场景（Best For）"]
+        GPU["GPU 推理\n(CUDA, ROCm)"]
+        EDGE["边缘设备 / 笔记本\n(CPU, Metal)"]
     end
 
     GPTQ_ --> GPU
@@ -185,19 +185,19 @@ graph TD
     style GGUF_ fill:#1a1a2e,stroke:#0f3460,color:#fff
 ```
 
-### Đánh giá chất lượng
+### 质量测量(Phân tích chất lượng)
 
-Làm sao bạn biết mô hình lượng tử của bạn vẫn tốt?
+Làm thế nào để biết mô hình sau khi đo lường vẫn hoạt động tốt không?
 
-**Perplexity.**Các quy định khác nhau: delta < 0,5 là tuyệt vời, 0.5-1.0 là tốt, 1.0-2.0 là chấp nhận được cho hầu hết các nhiệm vụ, > 2.0 có nghĩa là có gì đó đã sai.
+**困惑度（Perplexity）。**Chỉ số thường sử dụng,越低越好──在留出数据集 (thường sử dụng WikiText-2) trên phân biệt tính toán mô hình nguyên bản và mô hình định lượng sự bối rối, chênh lệch cho thấy định lượng đã mất đi một số thông tin.
 
-**Task-specific benchmarks.**Tiếp tục chạy mô hình lượng tử trên MMLU, HumanEval, GSM8K hoặc bộ đánh giá tùy chỉnh của bạn. So sánh với bản gốc. Quantization ảnh hưởng bất đồng khả năng khác nhau. Nhiệm vụ toán học và mã nhạy cảm hơn với mất độ chính xác hơn kiến thức chung.
+**任务专用基准测试（Task-specific Benchmarks）。**Trong MMLU、HumanEval、GSM8K hoặc bộ tự định giá của bạn, mô hình định lượng hoạt động, so sánh với mô hình gốc.
 
-**Output comparison.**Tạo các phản ứng từ cả hai mô hình trên cùng một yêu cầu và so sánh. LLM như một thẩm phán (Dạy 10) hoạt động tốt ở đây. Xét tỷ lệ thắng: số lượng yêu cầu mô hình lượng tử phù hợp hoặc đánh bại nguyên bản trên bao nhiêu phần trăm?
+**输出比较（Output Comparison）。**让两个模型对相同提示词生成回答并比较. 第十课 大语言模型裁判 (LLM-as-judge) rất phù hợp.
 
-**Latency and throughput.**Quantization tồn tại để làm cho các mô hình nhanh hơn và rẻ hơn. đo token mỗi giây, thời gian để token đầu tiên, và sử dụng bộ nhớ. Một mô hình lượng tử chậm hơn so với bản gốc là tồi tệ hơn là vô dụng.
+**延迟与吞吐量（Latency and Throughput）。**Mục đích của định lượng là để làm cho mô hình nhanh hơn, rẻ hơn, đo từng giây số từ từ, thời gian từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ đến đến đến đến đến đến đến đến đến từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến đến nay.
 
-| Model | Format | Size | Perplexity (WikiText-2) | MMLU | Tokens/sec (A100) |
+| 模型 | 格式 | 大小 | 困惑度（WikiText-2） | MMLU | 词元/秒（A100） |
 |-------|--------|------|------------------------|------|-------------------|
 | Llama 3 70B | FP16 | 140GB | 3.12 | 79.5% | 38 |
 | Llama 3 70B | FP8 | 70GB | 3.14 | 79.3% | 55 |
@@ -205,29 +205,29 @@ Làm sao bạn biết mô hình lượng tử của bạn vẫn tốt?
 | Llama 3 70B | AWQ INT4 | 35GB | 4.18 | 78.1% | 75 |
 | Llama 3 70B | GGUF Q4_K_M | 40GB | 4.25 | 77.9% | 28 (CPU) |
 
-Mô hình: FP8 gần như miễn phí. INT4 tốn 1-2 điểm MMLU nhưng tăng gấp đôi dung lượng và bộ nhớ.
+Quy tắc là:FP8  hầu như không có giá cả chất lượng.INT4  mất 1-2 MMLU, nhưng làm cho dung lượng tăng gấp đôi.
 
-### Số thực
+### 实际数值(Tài thực)
 
-FP16 đến FP8 trên H100: 30-50% tăng tốc độ suy luận, < 0,1% mất chất lượng. Đây là định lượng không có suy nghĩ.
+H100 上 FP16 转 FP8: 推理提速 30-50%,质量损失 < 0.1%──这是无需犹的量化选择,每个H100 部署都应采用──
 
-FP16 đến INT8 (LLM.int8(): giảm bộ nhớ 2x, mất chất lượng < 0,5%. Cách tiếp cận chính xác hỗn hợp giữ các tính năng khác biệt trong FP16 trong khi định lượng mọi thứ khác đến INT8.
+FP16 转 INT8(LLM.int8()):内存降至1/2,质量损失 < 0.5%──这种混合精度(Mixed Precision) phương pháp để làm cho đặc điểm của nhóm giữ FP16,其余全部量化为INT8──
 
-FP16 đến INT4 (GPTQ / AWQ): Giảm bộ nhớ 4x, mất chất lượng 1-3% tùy thuộc vào mô hình và phương pháp.
+FP16 转 INT4(GPTQ/AWQ):内存 giảm xuống còn 1/4, chất lượng mất tích vì mô hình và phương pháp khác, là 1-3%──使 70B mô hình có thể hoạt động trên một GPU đơn 张 48GB──
 
-FP16 đến INT4 (GGUF Q4_K_M): Giảm bộ nhớ 3,5x, mất chất lượng 1-2%. tối ưu cho suy luận CPU. Một mô hình 70B ở Q4_K_M là khoảng 40GB và chạy với 10-15 token / giây trên một M3 Max với 64GB.
+FP16 转 INT4(GGUF Q4_K_M):内存缩小3.5倍, chất lượng mất 1-2%, cho CPU 推理优化。70B 模型采用Q4_K_M 约占40GB, trong 64GB của M3 Max 上达到每秒 10-15 词元。
 
-FP16 đến INT2: Giảm bộ nhớ 8x, mất chất lượng 5-15%. Chỉ khả thi cho các nhiệm vụ hẹp cụ thể mà bạn có thể dung nạp sự suy giảm. Biến giới nghiên cứu, không sẵn sàng sản xuất cho việc sử dụng chung.
+FP16 转 INT2:内存 giảm xuống còn 1/8, chất lượng mất 5-15%── chỉ áp dụng cho các nhiệm vụ cụ thể khép kín có thể chịu đựng sự trục trặc── nó thuộc về nghiên cứu tiên tiến, chưa đạt được yêu cầu của bộ phận sản xuất chung──
 
 ```figure
 quantization
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Các biểu diễn định dạng số
+### 第 1 步:数值格式表示(Step 1: Số dạng đại diện)
 
-Xây dựng đại diện cấp bit của mỗi định dạng để xem chính xác ký hiệu, biểu tượng và mantissa làm gì.
+Xây dựng các biểu tượng cấp bậc của các hình thức, xác định tác dụng của các biểu tượng, chỉ số và số cuối.
 
 ```python
 import numpy as np
@@ -311,9 +311,9 @@ def display_format_comparison(value):
     print(f"  {'FP8e4m3':<8} {fp8['value']:>14.6f} {abs(fp8['value'] - value):>12.8f} {fp8['sign']:>5} {fp8['exponent_bits']:>10} {fp8['mantissa_bits']:>25}")
 ```
 
-### Bước 2: Quantization đối xứng (Per-Tensor và Per-Channel)
+### 第 2 步:对称量化,逐张量与逐通道(Bước 2: Phân tích đối xứng (Per-Tensor và Per-Channel))
 
-Các hoạt động định lượng cơ bản. Per-tensor sử dụng một thang đo cho toàn bộ matrix. Per-channel sử dụng một thang đo cho mỗi hàng hoặc cột.
+Thực hiện các hoạt động định lượng cơ bản.
 
 ```python
 def quantize_symmetric(tensor, num_bits=8):
@@ -371,9 +371,9 @@ def dequantize_asymmetric(quantized, scale, zero_point):
     return (quantized.astype(np.float64) - zero_point) * scale
 ```
 
-### Bước 3: Đánh giá chất lượng
+### 第 3 步:质量测量(Bước 3: đo chất lượng)
 
-Đánh giá số lượng thông tin tiêu diệt bao nhiêu. Phản độ bình phương, tỷ lệ tín hiệu-xâo và sự tương đồng cosine giữa các tensor ban đầu và tái cấu trúc.
+衡量量化丢失多少信息:计算原张量与重建张量之间的平均差差(Mức độ Phỏng Phản,MSE) 信噪比(Signal-to-Noise Ratio,SNR) 和余弦相似度(Cosine Similarity)。
 
 ```python
 def quantization_error(original, reconstructed):
@@ -420,9 +420,9 @@ def compare_quantization_methods(tensor, num_bits=8):
     return {"per_tensor": err_pt, "per_channel": err_pc, "asymmetric": err_asym}
 ```
 
-### Bước 4: Bỏ rộng một chút
+### 第 4 步:扫描位宽(Bước 4: Bỏ rộng một chút)
 
-Quantize cùng một tensor ở chiều rộng bit khác nhau (2, 3, 4, 8, 16) và đo chất lượng ở mỗi cấp độ.
+以不同位宽 ((2、3、4、8、16) đo cùng một lượng,并 đo chất lượng của mỗi cấp độ, để xác định vị trí của chất lượng bước giảm.
 
 ```python
 def bit_width_sweep(tensor):
@@ -444,9 +444,9 @@ def bit_width_sweep(tensor):
     return results
 ```
 
-### Bước 5: Thử nghiệm nhạy cảm
+### 第 5 步: cảm xúc性实验 (Phase 5: Tiến nghiệm cảm xúc)
 
-Mô phỏng định lượng các bộ phận khác nhau của một biến thể và đo các thành phần nhạy cảm nhất. Điều này cho thấy hệ thống phân cấp nhạy cảm: trọng lượng < kích hoạt < KV cache < chú ý.
+模拟量化变压器的不同部分,衡量哪些组件最敏感──由此显示敏感性层次:权重 < 激活值 < 键值缓存 < 注意力──
 
 ```python
 def simulate_transformer_layer(input_data, weights, kv_scale=1.0):
@@ -524,9 +524,9 @@ def sensitivity_experiment(batch_size=2, seq_len=16, d_model=64, num_bits=8):
     return experiments
 ```
 
-### Bước 6: GPTQ mô phỏng
+### 第 6 步:模拟 GPTQ(Bước 6: Nghị hình GPTQ)
 
-GPTQ định lượng từng cột một lần, sử dụng Hessian để quyết định cách phân phối lỗi tròn. Đây là một phiên bản đơn giản hóa nắm bắt ý tưởng cốt lõi: sử dụng dữ liệu hiệu chuẩn để đo trọng lượng trọng lượng, sau đó định lượng trọng lượng ít quan trọng hơn một cách tích cực hơn.
+GPTQ Mỗi lần đo lường một hàng,并 sử dụng mô hình đại dương để quyết định cách phân bổ vào sai lầm.
 
 ```python
 def simulated_gptq(weight_matrix, calibration_inputs, num_bits=4):
@@ -584,9 +584,9 @@ def dequantize_gptq(quantized, scales):
     return result
 ```
 
-### Bước 7: Đơn giản hóa AWQ
+### 第7 步:模拟 AWQ(Bước 7: Kéo hình AWQ)
 
-AWQ xác định trọng lượng nổi bật (những trọng lượng nhân với kích hoạt lớn) và bảo vệ chúng bằng cách quy mô trước khi định lượng.
+AWQ nhận ra trọng lượng đáng kể, tức là trọng lượng gấp đôi với giá trị hoạt động lớn hơn, và qua quy mô và gia hạn để bảo vệ chúng.
 
 ```python
 def simulated_awq(weight_matrix, calibration_inputs, num_bits=4, salient_fraction=0.01):
@@ -626,9 +626,9 @@ def simulated_awq(weight_matrix, calibration_inputs, num_bits=4, salient_fractio
                     "n_salient": n_salient}
 ```
 
-### Bước 8: Đường ống đầy đủ
+### 第8 步:完整流水线(Bước 8: Đường ống đầy đủ)
 
-Hãy so sánh tính lượng tử ngây thơ, trên mỗi kênh, GPTQ, và AWQ trên cùng một khối lượng.
+ kết nối tất cả các thành phần, trên cùng một khối lượng mô hình so sánh đơn giản  từng đường qua  GPTQ và AWQ
 
 ```python
 def full_quantization_comparison(d_in=256, d_out=512, num_bits=4, n_calibration=32):
@@ -771,101 +771,115 @@ if __name__ == "__main__":
     print("=" * 70)
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-### Quantizing với AutoGPTQ
+### GPTQModel 量化
 
 ```python
-# pip install auto-gptq transformers
-# from auto_gptq import AutoGPTQForCausalLM, BaseQuantizeConfig
-# from transformers import AutoTokenizer
+# pip install gptqmodel
+# from gptqmodel import GPTQConfig, GPTQModel
 #
 # model_id = "meta-llama/Llama-3.1-8B"
-# quantize_config = BaseQuantizeConfig(
-#     bits=4,
-#     group_size=128,
-#     desc_act=False,
+# quant_config = GPTQConfig(bits=4, group_size=128)
+#
+# model = GPTQModel.load(model_id, quant_config)
+# model.quantize(calibration_texts[:128], batch_size=1)
+# model.save("llama-8b-gptq-int4")
+```
+
+### Sử dụng máy nén LLM 量化为 AWQ 格式
+
+```python
+# pip install llmcompressor
+# from transformers import AutoModelForCausalLM, AutoTokenizer
+# from llmcompressor import oneshot
+# from llmcompressor.modifiers.quantization import QuantizationModifier
+# from llmcompressor.modifiers.transform.awq import AWQModifier
+#
+# model_id = "meta-llama/Llama-3.1-8B"
+# model = AutoModelForCausalLM.from_pretrained(model_id)
+# tokenizer = AutoTokenizer.from_pretrained(model_id)
+#
+# recipe = [
+#     AWQModifier(duo_scaling="both"),
+#     QuantizationModifier(ignore=["lm_head"], scheme="W4A16_ASYM", targets=["Linear"]),
+# ]
+# oneshot(
+#     model=model,
+#     dataset="perfectblend",
+#     splits="train[:512]",
+#     recipe=recipe,
+#     max_seq_length=512,
+#     num_calibration_samples=256,
 # )
-#
-# tokenizer = AutoTokenizer.from_pretrained(model_id)
-# model = AutoGPTQForCausalLM.from_pretrained(model_id, quantize_config)
-#
-# calibration = [tokenizer(t, return_tensors="pt") for t in calibration_texts[:128]]
-# model.quantize(calibration)
-# model.save_quantized("llama-8b-gptq-int4")
+# model.save_pretrained("llama-8b-awq-int4", save_compressed=True)
+# tokenizer.save_pretrained("llama-8b-awq-int4")
 ```
 
-### Quantizing với AutoAWQ
+Hai phương pháp này được sử dụng ban đầu là AutoGPTQ và AutoAWQ đã được lưu trữ; GPTQModel và LLM Compressor vẫn là các công cụ tiếp theo được bảo trì.
 
-```python
-# pip install autoawq
-# from awq import AutoAWQForCausalLM
-# from transformers import AutoTokenizer
-#
-# model_id = "meta-llama/Llama-3.1-8B"
-# model = AutoAWQForCausalLM.from_pretrained(model_id)
-# tokenizer = AutoTokenizer.from_pretrained(model_id)
-#
-# model.quantize(tokenizer, quant_config={"zero_point": True, "q_group_size": 128, "w_bit": 4})
-# model.save_quantized("llama-8b-awq-int4")
-```
-
-### Chuyển đổi thành GGUF
+### 转换为 GGUF(Tui đổi thành GGUF)
 
 ```bash
-# pip install llama-cpp-python
-# python convert_hf_to_gguf.py meta-llama/Llama-3.1-8B --outtype q4_k_m --outfile llama-8b-q4km.gguf
-# llama-server -m llama-8b-q4km.gguf -c 4096 -ngl 99
+# git clone https://github.com/ggml-org/llama.cpp
+# cmake -S llama.cpp -B llama.cpp/build && cmake --build llama.cpp/build --config Release
+# pip install -r llama.cpp/requirements.txt
+# hf download meta-llama/Llama-3.1-8B --local-dir Llama-3.1-8B
+# python llama.cpp/convert_hf_to_gguf.py Llama-3.1-8B --outtype f16 --outfile llama-8b-f16.gguf
+# llama.cpp/build/bin/llama-quantize llama-8b-f16.gguf llama-8b-q4km.gguf Q4_K_M
+# llama.cpp/build/bin/llama-server -m llama-8b-q4km.gguf -c 4096 -ngl 99
 ```
 
-### Dịch vụ các mô hình định lượng
+转换器不提供 K-quant 输出(`--outtype` chấp nhận `f32``f16``bf16``q8_0``tq1_0``tq2_0`Hoặc`auto`), do đó cần sử dụng `llama-quantize`生成 Q4_K_M 文件。
+
+### 部署量化模型服务 (Dòng dịch mô hình lượng tử)
 
 ```python
 # pip install vllm
-# vllm serve model-awq --quantization awq --dtype half --max-model-len 8192
+# vllm serve llama-8b-awq-int4 --max-model-len 8192
 ```
 
-vLLM hỗ trợ bản địa các mô hình AWQ và GPTQ. Nó xử lý việc phân số hóa trong quá trình nhân tử và sử dụng chú ý trang cho bộ nhớ cache KV. Đối với FP8 trên H100, thêm `--dtype float8_e4m3fn`- Tôi không biết.
+vLLM 原生支持 AWQ 和 GPTQ 模型,并从检查点配置中读取量化方法, do đó không cần phải truyền `--quantization`参数── nó thực hiện phản định lượng trong quá trình矩阵乘法,并为 KV 缓存使用分页注意力──在 H100 上使用 FP8 时,添加 `--quantization fp8_per_tensor`, có thể đo trọng lượng của điểm kiểm tra 16 điểm khi tải.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-quantization.md`, một khung quyết định để lựa chọn chiến lược định lượng đúng. Với kích thước mô hình, phần cứng mục tiêu và yêu cầu chất lượng của bạn, nó cho bạn biết định dạng, phương pháp và bước xác thực nào để sử dụng. Nó bao gồm tính toán ngân sách bộ nhớ, khuyến nghị độ chính xác cho mỗi thành phần và công thức triển khai cho vLLM, llama.cpp và TensorRT-LLM.
+本课产 出 `outputs/skill-quantization.md`, đây là khung quyết định của chiến lược định lượng thích hợp. Với quy mô mô lớn, mục tiêu phần cứng và yêu cầu chất lượng, nó sẽ cho bạn biết bạn nên sử dụng các hình thức, phương pháp và các bước xác minh. Nội dung bao gồm tính toán ngân sách lưu trữ, các đề xuất chính xác của từng bộ phận, cũng như vLLM, llama.cpp và các quy trình triển khai của TensorRT-LLM.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thực hiện định lượng nhóm. Thay vì một thang đo trên mỗi kênh, sử dụng một thang đo trên mỗi nhóm 128 trọng lượng trong một kênh. Đây là những gì GPTQ và AWQ thực sự sử dụng. So sánh kích thước nhóm 32, 64, 128 và 256 trên cùng một khối lượng. Các nhóm nhỏ hơn cung cấp chất lượng tốt hơn nhưng chi phí lưu trữ trên các yếu tố thang đo nhiều hơn.
+1. 实现分组量化(Group Quantization) ◦ Không phải mỗi đường dẫn sử dụng một yếu tố缩小, mà trong đường dẫn sử dụng mỗi 128 trọng lượng thành lập một nhóm, mỗi với một yếu tố缩小.
 
-2. Xây dựng một máy đo chính xác hỗn hợp. Quantize các lớp đầu tiên và cuối cùng của một mạng đa tầng tại INT8 trong khi định lượng các lớp trung gian tại INT4. So sánh chất lượng đầu ra đầu vào cùng với INT4 đồng nhất và INT8 đồng nhất. đo tiết kiệm bộ nhớ so với tất cả-INT8.
+2. Xây dựng bộ đo độ chính xác hỗn hợp. Lớp đầu tiên và cuối cùng của mạng đa tầng được định lượng thành INT8, tầng trung định lượng thành INT4.
 
-3. Thực hiện ước tính thông qua thẳng (STE) cho đào tạo nhận thức về lượng. Lấy các hoạt động định lượng/tự lượng giả trong quá trình chuyển tiếp của một mạng hai tầng đơn giản được đào tạo về nhiệm vụ hồi quy. So sánh tổn thất cuối cùng giữa một mô hình được đào tạo bình thường (sau đó PTQ đến INT4) so với một mô hình được đào tạo với QAT từ đầu.
+3. Để thực hiện việc đào tạo cảm nhận định đo lường trực tiếp (STE) ⋅ vào một mạng lưới đơn giản hai tầng được sử dụng để tái phát triển, việc truyền bá các hoạt động giả định định đo lường và chống định đo lường.
 
-4. Xây dựng một bộ định lượng nhận thức về sự khác biệt lấy cảm hứng từ LLM.int8 . Khám phá các kênh mà cường độ kích hoạt vượt quá mức trung bình 6x. Giữ các kênh đó trong FP16 và định lượng mọi thứ khác cho INT8. đo chất lượng đầu đến cuối trên lớp biến đổi từ bước 5 với ngưỡng khác nhau khác biệt (3x, 6x, 10x).
+4. 参考 LLM.int8() 构建离群值感知量化器──检测激活幅度超过平均值 6倍的通道,使这些通道保持FP16,其余量化为INT8── 在第五步的变压器层上,使用不同离群值(3 倍、6 倍、10 倍) 测量端到端质量──
 
-5. Thực hiện bảng điều khiển chất lượng định lượng. Với một số liệu tử liệu trọng lượng, tính toán và hiển thị: histogram phân phối trọng lượng, phân phối lỗi định lượng, các yếu tố quy mô trên mỗi kênh, các kênh được định lượng tệ nhất (sự sai lầm tái tạo cao nhất), và sự tương đồng cosine giữa các đầu ra ban đầu và lượng tử trên 100 đầu vào ngẫu nhiên. Xác định các kênh cần được giữ ở độ chính xác cao hơn.
+5. 实现量化质量仪表板――给定权重矩阵,计算并显示权重分布直方图、量化差分布、逐通缩因子、量化最差通道(重建差最大),以及在100 个随机输入上原始与量化输出间的余弦相似性──识别哪些通道应保留更高精度──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| FP16 | "Half precision" | 16-bit float with 5 exponent bits and 10 mantissa bits, max value 65,504, standard inference format |
-| BF16 | "Brain float" | 16-bit float with 8 exponent bits (same range as FP32) and 7 mantissa bits, designed by Google for training |
-| FP8 | "Eight-bit float" | Two variants: E4M3 (inference, more precision) and E5M2 (training, more range), native on H100 |
-| INT8 | "Eight-bit integer" | 256 uniformly spaced values from -128 to 127, needs a scale factor to map from floats |
-| INT4 | "Four-bit integer" | 16 levels total, requires sophisticated methods (GPTQ, AWQ) to maintain quality |
-| Per-channel quantization | "One scale per row" | Uses a separate scale factor for each output channel instead of one for the whole tensor, dramatically reduces error |
-| GPTQ | "The Hessian method" | Post-training quantization using second-order information to minimize output error, one layer at a time |
-| AWQ | "Activation-aware" | Scales salient weights (those multiplied by large activations) before quantization to protect them |
-| GGUF | "The llama.cpp format" | Self-contained model file with mixed-precision layers, optimized for CPU and Apple Silicon inference |
-| PTQ | "Quantize after training" | Convert a trained model's weights to lower precision without retraining, fast but limited at extreme compression |
-| QAT | "Quantize during training" | Insert fake quantization into the forward pass so the model learns to tolerate rounding, better at INT4/INT2 |
-| Calibration data | "The 128 examples" | A small dataset run through the model to compute activation statistics for setting scale factors |
-| Scale factor | "The multiplier" | Converts between floating-point range and integer range: `float_val = int_val * scale` |
-| Perplexity delta | "How much worse" | Difference in perplexity between original and quantized model, < 0.5 is excellent, > 2.0 is a problem |
+| FP16 | “半精度（Half Precision）” | 16 位浮点数，5 位指数、10 位尾数，最大值 65,504，标准推理格式 |
+| BF16 | “Brain 浮点数” | 16 位浮点数，8 位指数（范围与 FP32 相同）、7 位尾数，由 Google 为训练设计 |
+| FP8 | “8 位浮点数” | 两个变体：E4M3（推理，精度更高）与 E5M2（训练，范围更大），H100 原生支持 |
+| INT8 | “8 位整数” | 从 -128 到 127 的 256 个等间距值，需要缩放因子从浮点数映射 |
+| INT4 | “4 位整数” | 共 16 个等级，需要复杂方法（GPTQ、AWQ）维持质量 |
+| 逐通道量化（Per-channel Quantization） | “每行一个缩放因子” | 每个输出通道单独使用缩放因子，而非整个张量共用一个，大幅降低误差 |
+| GPTQ | “海森矩阵方法” | 利用二阶信息最小化输出误差的训练后量化，一次处理一层 |
+| AWQ | “激活感知” | 量化前缩放显著权重（与较大激活值相乘的权重），以保护它们 |
+| GGUF | “llama.cpp 格式” | 含混合精度层的自包含模型文件，为 CPU 和 Apple Silicon 推理优化 |
+| 训练后量化（PTQ） | “训练完再量化” | 无需重训，将已训练模型的权重转为低精度；速度快，但极限压缩时受限 |
+| 量化感知训练（QAT） | “边训练边量化” | 在前向传播中插入伪量化，使模型学会容忍舍入，在 INT4/INT2 下更好 |
+| 校准数据（Calibration Data） | “那 128 个样本” | 用于运行模型并计算激活统计的小型数据集，以设定缩放因子 |
+| 缩放因子（Scale Factor） | “乘数” | 在浮点范围与整数范围间转换：`float_val = int_val * scale` |
+| 困惑度差值（Perplexity Delta） | “差了多少” | 原模型与量化模型的困惑度差，< 0.5 为优秀，> 2.0 表示有问题 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Frantar et al., 2022 -- "GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers"](https://arxiv.org/abs/2210.17323)-- bài báo làm cho việc định lượng INT4 thực tế cho LLM sử dụng vòng tròn trọng lượng hướng dẫn Hessian
-- [Lin et al., 2023 -- "AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration"](https://arxiv.org/abs/2306.00978)-- bảo vệ trọng lượng nổi bật bằng cách quy mô trước khi định lượng, phù hợp hoặc đánh bại GPTQ
-- [Dettmers et al., 2022 -- "LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale"](https://arxiv.org/abs/2208.07339)-- INT8 chính xác hỗn hợp giữ các tính năng khác biệt trong FP16, cho phép suy luận INT8 mà không mất chất lượng
-- [Xiao et al., 2023 -- "SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models"](https://arxiv.org/abs/2211.10438)-- chuyển đổi khó khăn định lượng từ kích hoạt sang trọng lượng cho việc triển khai W8A8
-- [Micikevicius et al., 2022 -- "FP8 Formats for Deep Learning"](https://arxiv.org/abs/2209.05433)-- bài báo của NVIDIA/ARM/Intel xác định định các định dạng E4M3 và E5M2 hiện là bản địa trên H100
+- [Frantar 等，2022：《GPTQ：生成式预训练 Transformer 的精确训练后量化》](https://arxiv.org/abs/2210.17323):借助海森矩阵引导权重舍入,使大语言模型的INT4 量化实用化
+- [Lin 等，2023：《AWQ：用于大语言模型压缩与加速的激活感知权重量化》](https://arxiv.org/abs/2306.00978): Phân tích trước khi thu hẹp bảo vệ trọng lượng đáng kể, hiệu quả có cân bằng hoặc tốt hơn GPTQ
+- [Dettmers 等，2022：《LLM.int8()：大规模 Transformer 的 8 位矩阵乘法》](https://arxiv.org/abs/2208.07339): để giữ đặc điểm FP16 của sự chính xác hỗn hợp INT8, đạt được INT8 không mất chất lượng  
+- [Xiao 等，2023：《SmoothQuant：大语言模型精确且高效的训练后量化》](https://arxiv.org/abs/2211.10438): chuyển biến khó tính từ giá trị kích hoạt sang trọng lượng, để thực hiện việc triển khai W8A8
+- [Micikevicius 等，2022：《深度学习的 FP8 格式》](https://arxiv.org/abs/2209.05433)NVIDIA、ARM và Intel  định nghĩa E4M3 và E5M2 格式论文, các định dạng này đã được hỗ trợ H100

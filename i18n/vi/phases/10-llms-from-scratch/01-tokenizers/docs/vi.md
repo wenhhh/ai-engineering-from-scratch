@@ -1,216 +1,216 @@
-# Các token: BPE, WordPiece, SentencePiece
+# 分词器(Tokenizers):BPE、WordPiece、SentencePiece
 
-> LLM của bạn không đọc tiếng Anh. Nó đọc số nguyên. Tokenizer quyết định liệu số nguyên có ý nghĩa hay lãng phí nó.
+> Đại ngôn ngữ模型 (Large Language Model, LLM)读的不是英语,而是整数──分词器 (Tokenizer) quyết định những整数 này là chịu đựng nghĩa, cũng là lãng phí biểu hiện không gian──
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 05 (NLP Foundations)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 05（自然语言处理基础，NLP Foundations）
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện các thuật toán token hóa BPE, WordPiece và Unigram từ đầu và so sánh các chiến lược hợp nhất của họ
-- Giải thích kích thước từ vựng ảnh hưởng đến hiệu quả mô hình như thế nào: quá nhỏ tạo ra chuỗi dài, quá lớn chất thải nhúng các tham số
-- Phân tích các đồ tạo token trên các ngôn ngữ và mã, xác định nơi các token cụ thể bị phá vỡ
-- Sử dụng thư viện tiktoken và phrasepiece để token hóa văn bản và kiểm tra ID token kết quả
+- Từ实现零字节对编码 (BPE)  WordPiece 和一元语言模型 (BPE)  Unigram (Unigram) 分词算法, so sánh các chiến lược hợp nhất của riêng mình
+- 解释词表大小如何影响模型效率:过小会产生长序列,过大会浪费嵌入(Embedding)参数
+- 分析分词异常 trong các ngôn ngữ khác nhau và mã, tìm ra tình huống cụ thể của các phân từ không hiệu quả
+- Sử dụng tiktoken 和 sentencepiece 库对文本分词,并检查生成的词元(Token) ID
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Thạc sĩ của bạn không đọc tiếng Anh, không đọc bất kỳ ngôn ngữ nào, nó đọc số.
+Đại ngôn ngữ mô hình không đọc tiếng Anh, cũng không đọc bất kỳ ngôn ngữ nào. Nó đọc là số.
 
-Khoảng cách giữa "Hello, world!" và [15496, 11, 995, 0] là tokenizer. Mỗi từ, mỗi không gian, mỗi dấu chấm phải được chuyển đổi thành một số nguyên trước khi mô hình có thể xử lý nó.
+Để "Hello, world!"  biến thành [15496, 11, 995, 0] là một phần từ. Mỗi từ, mỗi trống, mỗi điểm phải được chuyển đổi thành số nguyên, mô hình có thể xử lý.
 
-Nếu bạn hiểu sai, mô hình của bạn sẽ lãng phí khả năng mã hóa các từ thông thường với nhiều mã thông báo. "do cùng không may" trở thành bốn token thay vì một. Màn hình của bạn 128K chỉ thu hẹp 75% vì văn bản nặng trong nhiều từ. Làm đúng và cùng một cửa sổ ngữ cảnh có ý nghĩa gấp đôi. Sự khác biệt giữa "mô hình này xử lý mã tốt" và "mô hình này nghiêng vào Python" thường được giảm xuống vào cách thức tokenizer được đào tạo.
+设计不当,模型就会浪费容量,使用多个词元编码常见词――"khán giả" sẽ biến thành bốn từ, chứ không phải là một―― đối với văn bản dày đặc nhiều âm tiết từ, cửa sổ ngữ cảnh của bạn 128K 上下文窗口 (Context Window) tương đương với thu hẹp 75%―― được thiết kế, cùng một cửa sổ có thể chứa hai lần ý nghĩa―― mô hình này giỏi xử lý mã hóa và mô hình này xử lý Python về sự khác biệt giữa các từ, thường phụ thuộc vào cách đào tạo của phân từ器──
 
-Mỗi cuộc gọi API bạn thực hiện với GPT-4 hoặc Claude được định giá theo mã thông báo. Mỗi mã thông báo mô hình của bạn tạo ra chi phí tính toán. càng ít mã thông báo cần thiết để đại diện cho một đầu ra, kết luận kết thúc đến kết thúc càng nhanh. Tokenization không phải là xử lý trước. Đó là kiến trúc.
+Bạn dùng mỗi lần ứng dụng lập trình giao diện GPT-4 hoặc Claude 调用都按词元计费――模型每生成一个词元都要消耗计算资源――表示输出所需的词元越少,端到端推理(Inference)就越快――分词不仅仅是预处理,它也是架构设计――
 
-## Khái niệm
+## 概念(The Concept)
 
-### Ba phương pháp thất bại (và một cách đã thắng)
+### 三种失败的方法与一种胜出的方法 三种失败的方法 (và một cách chiến thắng)
 
-Có ba cách hiển nhiên để chuyển đổi văn bản thành số. Hai trong số đó không hoạt động trên quy mô.
+Để chuyển văn bản thành số, có ba phương pháp trực tiếp. Hai trong số đó không thể mở rộng hiệu quả đến ứng dụng quy mô lớn.
 
-**Word-level tokenization**"The cat sat" trở thành ["The", "cat", "sat"]". đơn giản. Nhưng còn "tokenization" hay "GPT-4o" hay một từ hợp chất của Đức như "Geschwindigkeitsbegrenzung"?`[UNK]`token -- cách mô hình nói "Tôi không biết điều này là gì". Chỉ riêng tiếng Anh có hơn một triệu hình thức từ. Thêm mã, URL, dấu hiệu khoa học và 100 ngôn ngữ khác và bạn cần một từ vựng vô hạn.
+**词级分词（Word-level tokenization）**按空格和标点拆分──"Căn ngồi" 变成 ["The", "cat", "sat"]── rất đơn giản, nhưng "tokenization" này?"GPT-4o" này? hoặc "Geschwindigkeitsbegrenzung" 这样德语复合词呢?词级方法需要庞大的词表,才能覆盖所有语言中的每个词──漏掉一个词,就会出现令人疼痛的词`[UNK]`词元, tương đương với mô hình nói我完全不知道这是什么── chỉ có tiếng Anh có hơn một triệu loại hình từ──再加代码、URL、科学记数法和其他100种语言,就需要无限大的词表──
 
-**Character-level tokenization**"Hello" trở thành ["h", "e", "l", "l", "o"". Từ vựng nhỏ bé (một vài trăm ký tự). Không có mã thông báo không biết bao giờ. Nhưng các chuỗi trở nên cực kỳ dài. Một câu có thể là 10 mã thông báo từ sẽ trở thành 50 mã thông báo cấp ký tự. mô hình phải học rằng "t", "h", "e" cùng nhau có nghĩa là "the" - đốt cháy khả năng chú ý đến một cái gì đó con người học vào tuổi ba.
+**字符级分词（Character-level tokenization）**走向另一个极端──"hello" 变成 ["h", "e", "l", "l", "o"]──词表很小,只有几百字符,也不会出现未知词元──但序列会变得很长:原本只需要10个字符级词元的句子,会变成50个字符级词元──模型必须学习"t",、"h"、"e" 合起来就是"the",把注意力注意力(注意力) 容量耗尽在人类三岁就学会的事情上──
 
-**Subword tokenization**tìm thấy điểm ngọt ngào. Các từ phổ biến vẫn toàn bộ: "the" là một biểu tượng. Các từ hiếm bị phân hủy thành các mảnh có ý nghĩa: "không hạnh phúc" trở thành ["un", "happy", "ness"").
+**子词分词（Subword tokenization）**找到了折中点──常见词保持完整:"the" 是一个词元──罕见词分解成有意义的片段:"不快乐" 变成 ["un", "happy", "ness"]──词表大小可控,为30K至128K个词元;序列也保持较短──未知词元基本消失,因为任何词都可以由子词片段拼成──
 
-Mỗi LLM hiện đại sử dụng mã hóa từ phụ. GPT-2, GPT-4, BERT, Llama 3, Claude - tất cả chúng. Câu hỏi là thuật toán nào.
+现代大语言模型都使用子词分词,GPT-2、GPT-4、BERT、Llama 3、Claude 无一例外──区别在采用哪种算法──
 
 ```mermaid
 graph TD
-    A["Text: 'unhappiness'"] --> B{"Tokenization Strategy"}
-    B -->|Word-level| C["['unhappiness']\n1 token if in vocab\n[UNK] if not"]
-    B -->|Character-level| D["['u','n','h','a','p','p','i','n','e','s','s']\n11 tokens"]
-    B -->|Subword BPE| E["['un','happi','ness']\n3 tokens"]
+    A["文本：'unhappiness'"] --> B{"分词策略"}
+    B -->|词级| C["['unhappiness']\n在词表中则为 1 个词元\n否则为 [UNK]"]
+    B -->|字符级| D["['u','n','h','a','p','p','i','n','e','s','s']\n11 个词元"]
+    B -->|子词 BPE| E["['un','happi','ness']\n3 个词元"]
 
     style C fill:#ff6b6b,color:#fff
     style D fill:#ffa500,color:#fff
     style E fill:#51cf66,color:#fff
 ```
 
-### BPE: Mã hóa cặp byte
+### 字节对编码(BPE: Mã hóa cặp octet)
 
-BPE là một thuật toán nén tham lam được tái sử dụng để token hóa. Ý tưởng là đủ đơn giản để phù hợp với một thẻ chỉ mục.
+BPE ban đầu là một thuật toán nén tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham tham
 
-Bắt đầu với các ký tự riêng lẻ. Đếm từng cặp lân cận trong tập thể dục. Thủy cặp thường xuyên nhất thành một mã thông báo mới. Lặp lại cho đến khi bạn đạt đến kích thước từ vựng mục tiêu của bạn.
+Từ đơn ký tự bắt đầu, thống kê đào tạo ngôn ngữ (语料) trong mỗi đối tượng tương ứng, đưa ra xuất hiện thường xuyên nhất một đối tượng hợp并成新词元──重复 quá trình này, cho đến khi đạt được mục tiêu từ表大小──
 
 ```figure
 tokenizer-bpe
 ```
 
-Đây là BPE chạy trên một bộ phận nhỏ với các từ "hệ nhất", "hệ nhất", và "hữu mới nhất":
+Dưới đây là những lý do tại sao BPE có thể được coi là "hơn thấp""",hơn thấp" và "hơn mới nhất":
 
 ```
-Corpus (with word frequencies):
+语料（含词频）：
   "lower"  x5
   "lowest" x2
   "newest" x6
 
-Step 0 -- Start with characters:
+步骤 0 -- 从字符开始：
   l o w e r       (x5)
   l o w e s t     (x2)
   n e w e s t     (x6)
 
-Step 1 -- Count adjacent pairs:
+步骤 1 -- 统计相邻对：
   (e,s): 8    (s,t): 8    (l,o): 7    (o,w): 7
   (w,e): 13   (e,r): 5    (n,e): 6    ...
 
-Step 2 -- Merge most frequent pair (w,e) -> "we":
+步骤 2 -- 合并最频繁的相邻对 (w,e) -> "we"：
   l o we r        (x5)
   l o we s t      (x2)
   n e we s t      (x6)
 
-Step 3 -- Recount and merge (e,s) -> "es":
+步骤 3 -- 重新计数并合并 (e,s) -> "es"：
   l o we r        (x5)
-  l o we s t      (x2)    <- 'es' only forms from 'e'+'s', not 'we'+'s'
-  n e we s t      (x6)    <- wait, the 'e' before 'we' and 's' after 'we'
+  l o we s t      (x2)    <- 'es' 只能由 'e'+'s' 构成，不能由 'we'+'s' 构成
+  n e we s t      (x6)    <- 等等，'e' 在 'we' 前，'s' 在 'we' 后
 
-Actually tracking this precisely:
-  After "we" merge, remaining pairs:
+准确追踪实际过程：
+  合并 "we" 后，剩余相邻对为：
   (l,o): 7   (o,we): 7   (we,r): 5   (we,s): 8
   (s,t): 8   (n,e): 6    (e,we): 6
 
-Step 3 -- Merge (we,s) -> "wes" or (s,t) -> "st" (tied at 8, pick first):
-  Merge (we,s) -> "wes":
+步骤 3 -- 合并 (we,s) -> "wes" 或 (s,t) -> "st"（均为 8 次，选第一对）：
+  合并 (we,s) -> "wes"：
   l o we r        (x5)
   l o wes t       (x2)
   n e wes t       (x6)
 
-Step 4 -- Merge (wes,t) -> "west":
+步骤 4 -- 合并 (wes,t) -> "west"：
   l o we r        (x5)
   l o west        (x2)
   n e west        (x6)
 
-...continue until target vocab size reached.
+……继续，直到达到目标词表大小。
 ```
 
-Bảng kết hợp là tokenizer. Để mã hóa văn bản mới, áp dụng các kết hợp theo thứ tự mà họ đã học. Thuật liệu đào tạo xác định các kết hợp tồn tại, và sự lựa chọn đó định hình vĩnh viễn những gì mô hình thấy.
+合并表(Merge table) là một phần của các từ ngữ. 编码新文本时, phải theo trật tự thực hiện các từ ngữ được học tập.
 
 ```mermaid
 graph LR
-    subgraph Training["BPE Training Loop"]
+    subgraph Training["BPE 训练循环"]
         direction TB
-        T1["Start: character vocabulary"] --> T2["Count all adjacent pairs"]
-        T2 --> T3["Merge most frequent pair"]
-        T3 --> T4["Add merged token to vocab"]
-        T4 --> T5{"Reached target\nvocab size?"}
-        T5 -->|No| T2
-        T5 -->|Yes| T6["Done: save merge table"]
+        T1["开始：字符词表"] --> T2["统计所有相邻对"]
+        T2 --> T3["合并最频繁的一对"]
+        T3 --> T4["将合并后的词元加入词表"]
+        T4 --> T5{"达到目标\n词表大小了吗？"}
+        T5 -->|否| T2
+        T5 -->|是| T6["完成：保存合并表"]
     end
 ```
 
-### BPE cấp bằng byte (GPT-2, GPT-3, GPT-4)
+### 字节级 BPE(Byte-Level BPE):GPT-2、GPT-3、GPT-4
 
-BPE tiêu chuẩn hoạt động trên các ký tự Unicode. BPE cấp bayt hoạt động trên các byte thô (0-255). Điều này cung cấp cho bạn một từ vựng cơ bản chính xác là 256, xử lý bất kỳ ngôn ngữ hoặc mã hóa nào, và không bao giờ tạo ra một token không rõ.
+标准 BPE 处理 Unicode 字符;字节级 BPE 处理原始字节(0-255)。 do đó, các từ cơ bản có 256 项, có thể xử lý bất kỳ ngôn ngữ hoặc mã hóa nào, và sẽ không tạo ra các từ không rõ ràng。
 
-GPT-2 đã đưa ra cách tiếp cận này. Thuật từ cơ sở bao gồm mọi byte có thể. BPE hợp nhất xây dựng trên đó. Thư viện tiktoken của OpenAI thực hiện BPE cấp byte với các kích thước từ vựng sau:
+GPT-2 đã đưa ra phương pháp này. Từ ngữ cơ bản bao gồm tất cả các chữ cái có thể, BPE hợp và được thực hiện trên cơ sở này.
 
-- GPT-2: 50,257 token
-- GPT-3.5/GPT-4: ~100,256 token (cl100k_base encoding)
-- GPT-4o: 200,019 token (o200k_base encoding)
+- GPT-2:50,257 个词元
+- GPT-3.5/GPT-4: ~100,256 个词元(cl100k_base 编码)
+- GPT-4o:200,019 个词元(o200k_base 编码)
 
 ### WordPiece (BERT)
 
-WordPiece trông giống như BPE nhưng chọn kết hợp khác nhau. Thay vì tần số nguyên liệu, nó tối đa hóa khả năng dữ liệu đào tạo:
+WordPiece trông giống như BPE, nhưng chọn hợp并项 khác nhau. Nó không sử dụng thường xuyên, mà làm tối đa hóa dữ liệu đào tạo giống như vậy:
 
 ```
-BPE merge criterion:      count(A, B)
-WordPiece merge criterion: count(AB) / (count(A) * count(B))
+BPE 合并准则：      count(A, B)
+WordPiece 合并准则： count(AB) / (count(A) * count(B))
 ```
 
-BPE hỏi: "Điều gì xuất hiện thường xuyên nhất?" WordPiece hỏi: "Điều gì xuất hiện cùng nhau thường xuyên hơn bạn mong đợi ngẫu nhiên?" Sự khác biệt tinh tế này tạo ra các từ vựng khác nhau. WordPiece ưa thích hợp nhất nơi sự xuất hiện cùng là đáng ngạc nhiên, không chỉ thường xuyên.
+BPE hỏi:  1 đối tượng xuất hiện nhiều nhất?  WordPiece hỏi:  1 đối tượng xuất hiện thường xuyên hơn dự kiến trong tình huống ngẫu nhiên?  Sự khác biệt nhỏ này sẽ tạo ra biểu tượng từ khác nhau.
 
-WordPiece cũng sử dụng một "##" tiền tố cho các từ phụ tiếp tục:
+WordPiece còn sử dụng "##" 前标记接续子词:
 
 ```
 "unhappiness" -> ["un", "##happi", "##ness"]
 "embedding"   -> ["em", "##bed", "##ding"]
 ```
 
-"##" cho bạn biết phần này tiếp tục một token trước đó. BERT sử dụng WordPiece với một từ vựng của 30,522 token. Mỗi biến thể BERT - DistilBERT, tokenizer của RoBERTa thực sự là BPE, nhưng BERT chính là WordPiece.
+"##" trước  biểu thị đoạn này kết nối ở trước một từ sau một từ sau một từ.
 
 ### Câu (Llama, T5)
 
-SentencePiece xử lý đầu vào như một dòng chữ Unicode thô, bao gồm không gian trắng. Không có bước pre-tokenization. Không có quy tắc cụ thể về ngôn ngữ về ranh giới từ. Điều này làm cho nó thực sự không hiểu ngôn ngữ - nó hoạt động trên tiếng Trung, tiếng Nhật, tiếng Thái và các ngôn ngữ khác nơi không gian không tách từ.
+SentencePiece sẽ được nhập vào như bao gồm các chữ cái Unicode gốc của các chữ cái trắng trống. Nó không có pre分词 (đáng từ trước khi được mã hóa) bước, cũng không sử dụng các quy tắc giới hạn từ của một ngôn ngữ cụ thể, do đó thật sự độc lập với ngôn ngữ, phù hợp với tiếng Trung, tiếng Nhật, tiếng Thái, v.v. không có các ngôn ngữ trống phân từ.
 
-SentencePiece hỗ trợ hai thuật toán:
-- **BPE mode**: logic merge giống như BPE tiêu chuẩn, áp dụng cho các chuỗi ký tự nguyên liệu
-- **Unigram mode**: bắt đầu với một từ vựng lớn và lặp đi lặp lại loại bỏ các mã thông báo ít ảnh hưởng đến khả năng tổng thể.
+CâuPiece 支持两种算法:
+- **BPE 模式**: cùng với chuẩn BPE của hợp并逻辑, trực tiếp được ứng dụng cho các chuỗi chữ nguyên bản
+- **Unigram 模式**Từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ từ
 
-Llama 2 sử dụng SentencePiece BPE với một từ vựng 32.000 token. T5 sử dụng SentencePiece Unigram với 32.000 token. Lưu ý: Llama 3 chuyển sang một token BPE cấp bằng byte dựa trên tiktoken với 128.256 token.
+Llama 2 sử dụng SentencePiece BPE, từ表 có 32.000 个词元──T5 sử dụng SentencePiece Unigram, cũng có 32.000 个词元── lưu ý: Llama 3 đã được thay đổi dựa trên mã thông báo của BPE 分词器, từ表 có 128.256 个词元──
 
-### Số lượng từ vựng
+### 词表大小的权衡(Tình dung từ ngữ (Tương đương với số lượng từ ngữ)
 
-Đây là một quyết định kỹ thuật thực sự với hậu quả có thể đo lường được.
+Đây là một quyết định kỹ thuật thực sự, ảnh hưởng của nó có thể được định đo.
 
 ```mermaid
 graph LR
-    subgraph Small["Small Vocab (32K)\ne.g., BERT, T5"]
-        S1["More tokens per text"]
-        S2["Longer sequences"]
-        S3["Smaller embedding matrix"]
-        S4["Better rare-word handling"]
+    subgraph Small["小词表（32K）\n例如 BERT、T5"]
+        S1["相同文本需要更多词元"]
+        S2["序列更长"]
+        S3["嵌入矩阵更小"]
+        S4["更好地处理罕见词"]
     end
-    subgraph Large["Large Vocab (128K+)\ne.g., Llama 3, GPT-4o"]
-        L1["Fewer tokens per text"]
-        L2["Shorter sequences"]
-        L3["Larger embedding matrix"]
-        L4["Faster inference"]
+    subgraph Large["大词表（128K+）\n例如 Llama 3、GPT-4o"]
+        L1["相同文本需要更少词元"]
+        L2["序列更短"]
+        L3["嵌入矩阵更大"]
+        L4["推理更快"]
     end
 ```
 
-Số cụ thể. Đối với một từ vựng 128K với 4 096 chiều nhúng, các mã nhúng đơn giản là 128.000 x 4.096 = 524 triệu tham số. Đối với một từ vựng 32K, nó là 131 triệu tham số. Đó là một sự khác biệt tham số 400M từ lựa chọn tokeniser đơn giản.
+Xem số cụ thể: 128K 词表配合 4,096 维嵌入, chỉ嵌入矩阵就有128,000 x 4,096 = 5.24 tỷ参数──32K 词表则是1.31 tỷ参数── chỉ分词器的选择就带来了约400M参数差异──
 
-Nhưng từ vựng lớn hơn nén văn bản một cách hung hăng hơn. cùng một đoạn văn tiếng Anh lấy 100 token với một từ vựng 32K có thể lấy 70 token với một từ vựng 128K. Điều đó có nghĩa là 30% ít hơn đi trước trong quá trình tạo ra. Đối với một mô hình phục vụ hàng triệu yêu cầu, đó là giảm trực tiếp chi phí tính toán.
+Nhưng biểu tượng từ lớn hơn đối với sự nén của văn bản cũng đầy đủ hơn. Trong cùng một đoạn tiếng Anh, sử dụng 32K 词表 cần 100 词元, sử dụng 128K 词表 chỉ cần 70 词元. Điều này có nghĩa là số lần chuyển tiếp giảm 30%. Đối với mô hình hàng triệu lần yêu cầu dịch vụ, điều này sẽ trực tiếp giảm chi phí tính toán.
 
-Xu hướng rõ ràng: quy mô từ vựng đang tăng lên. GPT-2 sử dụng 50.257. GPT-4 sử dụng ~ 100K. Llama 3 sử dụng 128K. GPT-4o sử dụng 200K.
+趋势很明确:词表正在变大──GPT-2 使用 50,257 个词元,GPT-4 约 100K,Llama 3 为 128K,GPT-4o 为 200K──
 
-| Model | Vocab Size | Tokenizer Type | Avg Tokens per English Word |
+| 模型 | 词表大小 | 分词器类型 | 每个英文单词的平均词元数 |
 |-------|-----------|----------------|---------------------------|
 | BERT | 30,522 | WordPiece | ~1.4 |
-| GPT-2 | 50,257 | Byte-level BPE | ~1.3 |
+| GPT-2 | 50,257 | 字节级 BPE | ~1.3 |
 | Llama 2 | 32,000 | SentencePiece BPE | ~1.4 |
-| GPT-4 | ~100,256 | Byte-level BPE | ~1.2 |
-| Llama 3 | 128,256 | Byte-level BPE (tiktoken) | ~1.1 |
-| GPT-4o | 200,019 | Byte-level BPE | ~1.0 |
+| GPT-4 | ~100,256 | 字节级 BPE | ~1.2 |
+| Llama 3 | 128,256 | 字节级 BPE（tiktoken） | ~1.1 |
+| GPT-4o | 200,019 | 字节级 BPE | ~1.0 |
 
-### Thuế đa ngôn ngữ
+### 多语言税 (Bí lệ thuế đa ngôn ngữ)
 
-Các người mã hóa được đào tạo chủ yếu bằng tiếng Anh là tàn bạo đối với các ngôn ngữ khác. Văn bản Hàn Quốc trong mã hóa GPT-2 trung bình là 2-3 mã hóa mỗi từ. tiếng Trung có thể tệ hơn. Điều này có nghĩa là người dùng Hàn Quốc có một cửa sổ ngữ cảnh có kích thước nửa của người dùng tiếng Anh - trả cùng một giá cho mật độ thông tin ít hơn.
+GPT-2 của phân từ thiết bị xử lý Hàn Quốc, trung bình mỗi từ cần 2-3 từ; Trung Quốc có thể tồi tệ hơn. Điều này có nghĩa là người dùng Hàn Quốc có hiệu quả trên cửa sổ văn bản dưới chỉ có một nửa người dùng Anh: thanh toán cùng giá, nhưng nhận được mật độ thông tin thấp hơn.
 
-Đây là lý do tại sao Llama 3 đã tăng gấp bốn lần từ 32K lên 128K. Nhiều token dành riêng cho các kịch bản không phải tiếng Anh có nghĩa là nén công bằng hơn giữa các ngôn ngữ.
+Đó là lý do tại sao Llama 3 sẽ mở rộng biểu ngữ từ 32K lên 128K.
 
 ```figure
 tokenizer-tradeoff
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Tokenizer cấp tính
+### 步骤 1:字符级分词器(Step 1: Character-Level Tokenizer)
 
-Bắt đầu từ nền tảng. Một tokeniser cấp ký tự lập bản đồ cho mỗi ký tự đến điểm mã Unicode của nó. Không cần đào tạo. Không có mã thông báo không rõ. Chỉ là bản đồ trực tiếp.
+Từ cơ sở làm từ lên. Từ từ: 字符级分词器把每个字符映射到它的 Unicode 码点.
 
 ```python
 class CharTokenizer:
@@ -221,11 +221,11 @@ class CharTokenizer:
         return "".join(chr(t) for t in tokens)
 ```
 
-"hello" trở thành [104, 101, 108, 108, 111]. Mỗi ký tự là biểu tượng riêng của nó. Đây là đường cơ bản mà chúng ta cải thiện.
+"Hello" 变成 [104, 101, 108, 108, 111]── mỗi chữ đều là từ độc lập────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-### Bước 2: BPE Tokenizer từ đầu
+### 步骤 2: Từ零实现 BPE 分词器(Step 2: BPE Tokenizer từ Nửa)
 
-Thực hiện thực tế. Chúng tôi tập luyện trên các byte thô (như GPT-2), đếm cặp, hợp nhất thường xuyên nhất, và ghi lại mỗi hợp nhất theo thứ tự.
+开始真正实现──我们像GPT-2一样在原始字节上训练,统计相邻对,合并出现最多的对,并按顺序记录每次合并──合并表就是分词器──
 
 ```python
 from collections import Counter
@@ -280,13 +280,13 @@ class BPETokenizer:
         return byte_sequence.decode("utf-8", errors="replace")
 ```
 
-Loop đào tạo là cốt lõi của BPE: đếm cặp, hợp nhất người chiến thắng, lặp lại. Mỗi hợp nhất làm giảm tổng số lượng token.`num_merges`vòng, từ vựng tăng từ 256 (bytes cơ sở) đến 256 + num_merges.
+Chuyển tập là cốt lõi của BPE: thống kê đối tác, hợp đồng thường xuyên nhất, lặp lại.`num_merges`轮后,词表 từ 256 个基础字节 tăng lên 256 + số_sự hợp nhất 项。
 
-Việc mã hóa áp dụng các hợp nhất theo thứ tự chính xác mà họ đã học được. Điều này quan trọng. Nếu hợp nhất 1 tạo ra "th" và hợp nhất 5 tạo ra "the", việc mã hóa phải áp dụng hợp nhất 1 trước để "the" có thể hình thành từ "th" + "e" trong hợp nhất 5.
+编码 phải thực hiện nghiêm ngặt theo trình tự học tập để thực hiện hợp并. Điều này rất quan trọng: nếu lần thứ nhất hợp并 tạo ra "th", lần thứ 5 tạo ra "the", 编码时就必须先执行第1次合并,才能在第5次使用 "th" + "e" 得到 "the"。
 
-Việc giải mã là ngược lại: tìm kiếm mỗi ID token trong từ vựng, kết nối các byte, giải mã thành UTF-8.
+解码则相反: 在词表中查找每个词元 ID,拼接字节,再按 UTF-8 解码──
 
-### Bước 3: Mã hóa và giải mã Roundtrip
+### 步骤 3:编码与解码往返验证(Step 3: Encode và Decode Roundtrip)
 
 ```python
 corpus = (
@@ -317,9 +317,9 @@ for sentence in test_sentences:
     print(f"  Roundtrip: {'PASS' if decoded == sentence else 'FAIL'}")
 ```
 
-Tỷ lệ nén cho bạn biết hiệu quả của tokenizer là bao nhiêu. Tỷ lệ 0,50 có nghĩa là tokenizer nén văn bản thành một nửa số token như các byte nguyên liệu. Tối thấp hơn là tốt hơn. Trong tập thể dục, tỷ lệ sẽ tốt. Trong văn bản không phân phối như "không hạnh phúc" (không xuất hiện trong corpus), tỷ lệ sẽ tồi tệ hơn - tokeniser rơi lại mã hóa cấp ký tự cho các mẫu không thể nhìn thấy.
+压缩比 (compression ratio) phản ánh hiệu quả của các từ ngữ. 比值为0.50, cho thấy số từ được nén đến một nửa số các chữ ngữ ban đầu,越低越好.
 
-### Bước 4: So sánh với tiktoken
+### 步骤 4: Bước 4: So sánh với tiktoken
 
 ```python
 import tiktoken
@@ -343,9 +343,9 @@ for text in texts:
     print(f"  tiktoken:  {len(tiktoken_tokens)} tokens -> {tiktoken_pieces}")
 ```
 
-tiktoken sử dụng chính xác cùng một thuật toán nhưng được đào tạo trên hàng trăm gigabytes văn bản với 100.000 hợp nhất. thuật toán là giống nhau. Sự khác biệt là dữ liệu đào tạo và số lượng hợp nhất. Tokenizer của bạn được đào tạo trên một đoạn với 40 hợp nhất không thể cạnh tranh với 100K hợp nhất của tiktoken trên một cơ thể lớn. Nhưng cơ chế là giống nhau.
+tiktoken sử dụng hoàn toàn cùng thuật toán, nhưng văn bản đào tạo có 100 GB, và thực hiện 100.000 lần hợp并── thuật toán giống nhau, sự khác biệt là dữ liệu đào tạo và số lần hợp并── thiết bị phân từ của bạn chỉ được đào tạo trên một đoạn văn bản và hợp并 40 lần, không thể so sánh với 100K lần hợp trên nội dung biển TikTok tương đương, nhưng cơ chế giống nhau──
 
-### Bước 5: Phân tích từ vựng
+### 步骤 5:词表分析(Step 5: Phân tích từ vựng)
 
 ```python
 def analyze_vocabulary(tokenizer, test_texts):
@@ -375,11 +375,11 @@ def analyze_vocabulary(tokenizer, test_texts):
     print(f"\nUnused tokens: {len(unused)} out of {len(tokenizer.vocab)}")
 ```
 
-Điều này cho thấy phân phối Zipf trong từ vựng của bạn. Một vài token thống trị (không gian, "the", "e"). Hầu hết các token hiếm khi được sử dụng. Các token sản xuất tối ưu hóa cho phân phối này - các mẫu phổ biến có thẻ ID token ngắn, các mẫu hiếm có biểu diễn dài hơn.
+Đây sẽ tiết lộ phân bố 齐普夫 trong bảng biểu từ (Zipf phân phối) ⋅ một số ít từ chiếm đa số lượng sử dụng, ví dụ như空格、"the"、"e"; hầu hết từ rất ít sử dụng ⋅ một số phân bố được sử dụng để tạo ra các biểu thức.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-BPE của anh đã hoạt động, xem công cụ sản xuất trông như thế nào.
+Từ khi thực hiện được BPE đã có thể làm việc. Bây giờ hãy xem công cụ sản xuất là như thế nào.
 
 ### tiktoken (OpenAI)
 
@@ -395,7 +395,7 @@ print(f"Pieces: {[enc.decode([t]) for t in tokens]}")
 print(f"Roundtrip: {enc.decode(tokens)}")
 ```
 
-tiktoken được viết bằng Rust với liên kết Python. Nó mã hóa hàng triệu token mỗi giây.
+tiktoken dùng Rust 编写,并提供 Python 绑定, mỗi giây có thể编码 hàng triệu từ.
 
 ### Nhấp mặt tokeners
 
@@ -416,9 +416,9 @@ print(f"Tokens: {output.tokens}")
 print(f"IDs: {output.ids}")
 ```
 
-Thư viện mã hóa Hugging Face cũng là Rust dưới nắp. Nó đào tạo BPE trên quy mô gigabyte trong vài giây. Đây là những gì bạn sử dụng khi đào tạo mô hình của riêng bạn.
+Hugging Face Tokenizers 库底层 cũng sử dụng Rust, có thể hoàn thành trong vài giây BPE 训练 GB 级语料.
 
-### Lắp đặt Tokenizer của Llama
+### 加载 Llama 的分词器(Loading Llama's Tokenizer)
 
 ```python
 from transformers import AutoTokenizer
@@ -437,42 +437,42 @@ for text in multilingual:
     print(f"'{text}' -> {len(ids)} tokens")
 ```
 
-Từ vựng 128K của Llama 3 nén văn bản không tiếng Anh tốt hơn đáng kể so với từ vựng 50K của GPT-2. Bạn có thể tự xác minh điều này - mã hóa cùng một câu trong nhiều ngôn ngữ và đếm các token.
+Llama 3 có 128K từ ngữ đối với các văn bản không tiếng Anh được nén rõ ràng hơn 50K từ ngữ của GPT-2. Bạn có thể tự chứng minh: 将同一句话的多种语言版本分编码,再统计词元数――
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/prompt-tokenizer-analyzer.md`-- một lời nhắc tái sử dụng phân tích hiệu quả token hóa cho bất kỳ kết hợp văn bản và mô hình nào. Đưa nó một mẫu văn bản và nó cho bạn biết mô hình nào của tokenizer xử lý tốt nhất.
+本课产 出 `outputs/prompt-tokenizer-analyzer.md`Một mẫu văn bản sẽ cho bạn biết phân từ nào của mô hình phù hợp nhất để xử lý nó.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thay đổi các biểu tượng BPE để in từ vựng tại mỗi bước kết hợp. Xem "t" + "h" trở thành "th", sau đó "th" + "e" trở thành "the". Theo dõi cách các từ tiếng Anh phổ biến được lắp ráp từng mảnh.
+1. 修改 BPE 分词器,在每个合并步骤打印词表──观察 "t" + "h" 如何变成 "th",再由 "th" + "e" 变成 "the"──追踪常见英文单词如何逐片组装起来──
 
-2. Thêm các token đặc biệt (`<pad>`- `<eos>`- `<unk>`(bp) để tokenizer BPE. Đưa cho họ ID 0, 1, 2 và chuyển tất cả các token khác tương ứng. Thực hiện một bước trước tokenization chia trên không gian trắng trước khi chạy BPE.
+2. 给 BPE 分词器加入特殊词元(Special tokens)`<pad>``<eos>``<unk>`, phân chia ID 0、1、2,并相应移动其他词元的 ID──实现预分词步骤,在运行 BPE 前按空白字符拆分──
 
-3. Thực hiện tiêu chí kết hợp WordPiece (tỷ lệ xác suất thay vì tần suất). Cử lý cả BPE và WordPiece trên cùng một cơ sở với cùng một số kết hợp. So sánh các từ vựng kết quả - một trong những từ nào tạo ra các phụ từ có ý nghĩa ngôn ngữ hơn?
+3. 实现 WordPiece 合并准则,以似然比(Lợi lí tương đương)取代频次──在同一语料上,以相同合并次数训练 BPE 和 WordPiece──比较所得词表:
 
-4. Xây dựng một tiêu chuẩn hiệu quả của tokeniser đa ngôn ngữ. Lấy 10 câu bằng tiếng Anh, tiếng Tây Ban Nha, Trung Quốc, Hàn Quốc và Ả Rập. Đánh dấu mỗi câu bằng tiktoken (cl100k_base) và đo mức trung bình các token cho mỗi ký tự. Quantify "bảo thuế đa ngôn ngữ" cho mỗi ngôn ngữ.
+4. 构建多语言分词效率基准测试 (Bênchmark) ⋅为英语、西班牙语、中文、韩语和阿拉伯语各取 10 个句子, sử dụng tiktoken(cl100k_base) 分词, đo số từ trung bình của mỗi ký tự, đo số lượng các ngôn ngữ của多语言税──
 
-5. Trén BPE tokenizer của bạn trên một corpus lớn hơn (tải xuống một bài viết Wikipedia). Tốt số lượng hợp nhất để đạt được tỷ lệ nén trong khoảng 10% của tiktoken trên cùng một văn bản. Điều này buộc bạn hiểu mối quan hệ giữa kích thước corpus, số lượng hợp nhất và chất lượng nén.
+5. Sử dụng các cụm từ lớn hơn để đào tạo BPE phân từ, ví dụ: tải xuống một bài viết trên Wikipedia 文章──调整并次数, làm cho tỷ lệ nén so với tiktoken trên cùng một văn bản không khác hơn 10%── điều này sẽ giúp bạn hiểu được mối quan hệ giữa các cụm từ lớn,并次数 và chất lượng nén.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Token | "A word" | A unit in the model's vocabulary -- could be a character, subword, word, or multi-word chunk |
-| BPE | "Some compression thing" | Byte Pair Encoding -- iteratively merge the most frequent adjacent pair of tokens until the target vocabulary size is reached |
-| WordPiece | "BERT's tokenizer" | Like BPE but merges maximize the likelihood ratio count(AB)/(count(A)*count(B)) instead of raw frequency |
-| SentencePiece | "A tokenizer library" | A language-agnostic tokenizer that operates on raw Unicode without pre-tokenization, supporting BPE and Unigram algorithms |
-| Vocabulary size | "How many words it knows" | The total number of unique tokens: GPT-2 has 50,257, BERT has 30,522, Llama 3 has 128,256 |
-| Fertility | "Not a tokenizer term" | Average number of tokens per word -- measures tokenizer efficiency across languages (1.0 is perfect, 3.0 means the model works three times harder) |
-| Byte-level BPE | "GPT's tokenizer" | BPE operating on raw bytes (0-255) instead of Unicode characters, guaranteeing no unknown tokens for any input |
-| Merge table | "The tokenizer file" | Ordered list of pair merges learned during training -- this IS the tokenizer, and order matters |
-| Pre-tokenization | "Splitting on spaces" | Rules applied before subword tokenization: whitespace splitting, digit separation, punctuation handling |
-| Compression ratio | "How efficient the tokenizer is" | Tokens produced divided by input bytes -- lower means better compression and faster inference |
+| 词元（Token） | “一个单词” | 模型词表中的单位，可以是字符、子词、单词或多词片段 |
+| 字节对编码（Byte Pair Encoding，BPE） | “某种压缩技术” | 迭代合并出现最频繁的相邻词元对，直到达到目标词表大小 |
+| WordPiece | “BERT 的分词器” | 类似 BPE，但合并时最大化似然比 count(AB)/(count(A)*count(B))，而不是原始频次 |
+| SentencePiece | “一个分词器库” | 独立于语言的分词器，直接处理原始 Unicode，不做预分词，支持 BPE 和 Unigram 算法 |
+| 词表大小（Vocabulary size） | “它认识多少词” | 不同词元的总数：GPT-2 有 50,257 个，BERT 有 30,522 个，Llama 3 有 128,256 个 |
+| 词元繁殖率（Fertility） | “这不是分词术语吧” | 每个词的平均词元数，用于衡量跨语言分词效率；1.0 为理想值，3.0 表示模型需要付出三倍工作量 |
+| 字节级 BPE（Byte-level BPE） | “GPT 的分词器” | 在原始字节（0-255）而非 Unicode 字符上运行的 BPE，保证任何输入都不会出现未知词元 |
+| 合并表（Merge table） | “分词器文件” | 训练学到的词元对合并操作的有序列表，它本身就是分词器，且顺序很重要 |
+| 预分词（Pre-tokenization） | “按空格拆分” | 子词分词前应用的规则，包括空白拆分、数字分离、标点处理 |
+| 压缩比（Compression ratio） | “分词器有多高效” | 生成词元数除以输入字节数；越低表示压缩越好、推理越快 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Sennrich et al., 2016 -- "Neural Machine Translation of Rare Words with Subword Units"](https://arxiv.org/abs/1508.07909)-- bài báo giới thiệu BPE cho NLP, biến một thuật toán nén năm 1994 thành nền tảng của token hóa hiện đại
-- [Kudo & Richardson, 2018 -- "SentencePiece: A simple and language independent subword tokenizer"](https://arxiv.org/abs/1808.06226)-- token hóa ngôn ngữ-người hiểu biết làm cho các mô hình đa ngôn ngữ thực tế
-- [OpenAI tiktoken repository](https://github.com/openai/tiktoken)-- sản xuất BPE thực hiện trong Rust với Python liên kết, được sử dụng bởi GPT-3.5/4/4o
-- [Hugging Face Tokenizers documentation](https://huggingface.co/docs/tokenizers)-- đào tạo các tokenizer cấp sản xuất với hiệu suất Rust
+- [Sennrich 等，2016：《利用子词单元进行罕见词的神经机器翻译》](https://arxiv.org/abs/1508.07909)-- 将 BPE 引入自然语言处理 (NLP) 论文, biến thuật toán nén năm 1994 thành cơ sở của ngôn ngữ hiện đại
+- [Kudo 与 Richardson，2018：《SentencePiece：简单且独立于语言的子词分词器》](https://arxiv.org/abs/1808.06226)-- 让多语言模型走向实用语言无关分词方法
+- [OpenAI tiktoken 仓库](https://github.com/openai/tiktoken)-- Rust 编写、提供 Python 绑定的生产级 BPE 实现,供 GPT-3.5/4/4o 使用
+- [Hugging Face Tokenizers 文档](https://huggingface.co/docs/tokenizers)-- 具備 腐性能的生产级分词器训练工具

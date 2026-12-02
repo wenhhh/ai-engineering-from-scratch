@@ -1,73 +1,73 @@
-# Scaling: Đào tạo phân tán, FSDP, DeepSpeed
+# 扩展规模:分布式训练、FSDP、DeepSpeed(Scaling: Distribute Training, FSDP, DeepSpeed)
 
-> Mô hình 124M của bạn được đào tạo trên một GPU. Bây giờ thử 7 tỷ tham số. Mô hình không phù hợp với bộ nhớ. Dữ liệu mất hàng tuần trên một máy. đào tạo phân tán không phải là tùy chọn trên quy mô. Đó là con đường duy nhất tiến tới.
+> 124M mô hình có thể được đào tạo trên GPU đơn. Hiện nay thử nghiệm 70 tỷ tham số: mô hình không được cài đặt hiển thị, dữ liệu trên máy đơn cần chạy trong một số tuần.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 10, Lesson 04 (Pre-Training a Mini GPT)
-**Time:** ~120 minutes
+**Prerequisites:** 阶段 10，第 04 课（预训练迷你 GPT）
+**Time:** ~120 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Giải thích ba loại song song (dữ liệu, tensor, đường ống dẫn) và khi nào mỗi loại cần thiết dựa trên mô hình và kích thước cluster
-- Thực hiện đào tạo song song dữ liệu bằng cách sử dụng PyTorch DDP với sự đồng bộ hóa gradient trên nhiều GPU
-- Xét ngân sách bộ nhớ cho kích thước mô hình nhất định (nặng + trạng thái tối ưu hóa + gradient + kích hoạt) để xác định phần cứng tối thiểu
-- Cài đặt FSDP hoặc DeepSpeed ZeRO giai đoạn để phân mảnh các trạng thái mô hình trên GPU và các mô hình phù hợp vượt quá bộ nhớ GPU đơn
+- 解释 dữ liệu, lượng, dòng chảy, và quyết định khi nào cần chúng dựa trên mô hình và quy mô tập đoàn
+- Sử dụng PyTorch phân phối dữ liệu và chạy (Distributed Data Parallel, DDP) thực hiện dữ liệu và chạy tập luyện, trong nhiều GPU 间同步梯度
+- Để xác định quy mô mô mô hình tính toán trọng lượng, trạng thái tối ưu hóa, thang độ, ngân sách bộ nhớ kích hoạt, xác định yêu cầu phần cứng tối thiểu
+- 配置全分片数据并行(Full Sharded Data Parallel, FSDP) hoặc DeepSpeed 零冗余优化器(Zero Redundancy Optimizer, ZeRO) giai đoạn, sẽ phân chia trạng thái mô hình thành nhiều GPU, dung lượng vượt ra khỏi mô hình hiển thị đơn
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một mô hình tham số 7B trong FP16 chỉ cần 14GB chỉ cho trọng lượng. Adam Optimizer lưu trữ hai bản sao bổ sung của mỗi tham số (sáng tính thời gian đầu tiên và giây phút thứ hai). Đó là một số 28GB khác. Gradients trong quá trình phát triển ngược thêm 14GB. Bạn ở 56GB trước khi một kích hoạt duy nhất được lưu trữ.
+Một mô hình số 7B sử dụng 16 位浮点 số ((16 bit Floating Point,FP16), chỉ có trọng lượng cần 14GB. Adam 优化器 dành cho mỗi số số để lưu thêm hai trạng thái, tức là một giai đoạn, 2 giai đoạn ước tính, cũng cần 28GB.
 
-Một chiếc NVIDIA A100 có bộ nhớ 80GB.
+Một张 NVIDIA A100 có 80GB lưu trữ
 
-56GB trong số 80GB tiêu thụ. Điều đó để lại 24GB cho kích hoạt - các giá trị trung gian được tính toán trong quá trình chuyển tiếp về phía trước phải được giữ sống cho sự lan rộng ngược. Đối với một chuỗi 2048 token với một mô hình 4096 chiều, kích hoạt của một lớp sử dụng khoảng 64MB. Với 32 lớp, bạn cần 2GB cho mỗi mẫu. kích thước lô 8 cần 16GB. Bạn có 24GB. kích thước lô 12 phát nổ.
+80GB đã sử dụng 56GB, chỉ còn lại 24GB 存活(Activations), đó là trước向传播计算并必须保留至反向传播的中间值──4096 维模型处理 2048 词元序列时,单层激活约占64MB──32层则每个样本需要2GB──批大小为8需要16GB,而你有24GB;批大显小为12就会爆存──
 
-Bây giờ hãy thử các tham số 70B. Chỉ riêng trọng lượng: 140GB trong FP16. Không phù hợp với một GPU. Bạn cần ít nhất 2 A100 (2 x 80GB = 160GB) chỉ để giữ trọng lượng. Thêm các trạng thái tối ưu hóa và gradient và bạn cần nhiều hơn nhiều: tối thiểu 3+ GPU, và thực tế 8-16 tùy thuộc vào chiến lược phân mảnh.
+Cần có ít nhất 2 张 A100,2 x 80GB = 160GB.
 
-Llama 3 405B được đào tạo trên 16.384 GPU NVIDIA H100.$100 million in compute. DeepSeek V3 trained a comparable model for roughly $5,6 triệu bằng cách thông minh về kiến trúc (Mix of Experts có nghĩa là chỉ một phần nhỏ các tham số hoạt động cho mỗi token) và hiệu quả đào tạo.
+Llama 3 405B trong 16,384 张 NVIDIA H100 trên đào tạo, ước tính tính tính chi phí là 1 tỷ USD. DeepSeek V3 thông qua thiết kế trên cấu trúc và hiệu quả đào tạo, với khoảng 560 triệu USD đào tạo ra mô hình có thể được mô hình; hỗn hợp chuyên gia (Mixure of Experts, MoE) làm cho mỗi từ chỉ kích hoạt một phần tham số.
 
-Bài học này bao gồm bốn chiến lược giúp đào tạo quy mô lớn có thể: tương đồng dữ liệu, tương đồng tensor, tương đồng đường ống và tương đồng dữ liệu hoàn toàn phân mảnh. Bạn sẽ mô phỏng mỗi một trong những kỹ thuật này bằng Python tinh khi hiểu cơ học trước khi chạm vào một khuôn khổ đào tạo phân tán.
+Bài học này giới thiệu để làm cho việc đào tạo quy mô lớn trở nên có thể có bốn chiến lược: dữ liệu đồng hành, lượng đồng hành, dòng chảy và toàn bộ bộ bộ phận dữ liệu đồng hành. Trước khi tiếp xúc với khuôn khổ đào tạo phân tán, bạn sẽ bắt đầu sử dụng Python tinh khiết 模拟 từng quy trình, hiểu cơ chế của nó.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Tại sao cần phân phối
+### Tại sao cần phân phối (Why Distribution is Required)
 
-Đây là toán học bộ nhớ cho các mô hình thực.
+Dưới đây là tính toán trong bộ nhớ của mô hình thực tế, mỗi số được tính toán, chứ không phải ước tính.
 
-| Model | Params | Weights (FP16) | Adam States | Gradients (FP16) | Total (no activations) |
+| 模型 | 参数量 | 权重（FP16） | Adam 状态 | 梯度（FP16） | 总计，不含激活 |
 |-------|--------|----------------|-------------|------------------|----------------------|
 | GPT-2 Small | 124M | 248 MB | 992 MB | 248 MB | 1.5 GB |
 | Llama 3 8B | 8B | 16 GB | 64 GB | 16 GB | 96 GB |
 | Llama 3 70B | 70B | 140 GB | 560 GB | 140 GB | 840 GB |
 | Llama 3 405B | 405B | 810 GB | 3,240 GB | 810 GB | 4,860 GB |
 
-Cột "Adam States" là kẻ giết người. Adam lưu trữ một trung bình chạy (m) và một biến thể chạy (v) cho mỗi tham số, cả trong FP32. Đối với mô hình 70B, đó là 70B x 4 byte x 2 = 560GB.
+Adam  trạng thái 列才是大头──Adam cho mỗi参数 lưu chuyển trung bình m 和滑动方差 v,均采用32位浮点数(32bit Floating Point,FP32)──70B 模型对应 70B x 4 bytes x 2 = 560GB, chỉ cần tối ưu hóa máy là bảy张 A100──
 
-Một H100 có 80GB. Llama 3 405B cần ít nhất 61 H100 để giữ trọng lượng, tối ưu hóa và độ nghiêng. Thêm kích hoạt và số lượng tăng lên hơn nữa. Meta sử dụng 16.384 GPU không vì họ muốn - vì họ đã phải làm.
+单张H100 có 80GB──Llama 3 405B Ít nhất cần 61张H100 để tồn tại权重、优化器和梯度,加上激活还会更多──Meta 使用 16,384张GPU, không phải vì nghĩ sử dụng, mà vì phải sử dụng──
 
-### Sự song song dữ liệu
+### 数据并行(Dữ liệu song song)
 
-Chiến lược phân phối đơn giản nhất. Tác lại toàn bộ mô hình thành N GPU. Chia từng tập hợp đào tạo thành N phần bình đẳng. Mỗi GPU chạy một lần đi về phía trước và ngược trên mảnh dữ liệu của nó. Sau khi đi ngược, trung bình các gradient trên tất cả GPU. Mỗi GPU cập nhật bản sao của mình của trọng lượng với cùng gradient trung bình, giữ tất cả các bản sao đồng bộ.
+Đây là chiến lược phân phối đơn giản nhất. Mỗi GPU sẽ sao chép mô hình hoàn chỉnh đến N 张 GPU, mỗi tập ban đều được phân chia thành N 份. Mỗi GPU sẽ thực hiện chuyển tiếp và ngược lại trên các phân đoạn dữ liệu của riêng mình, sau đó đạt mức trung bình đối với tất cả GPU. Mỗi GPU đều sử dụng cùng mức trung bình để cập nhật quyền tải, để tất cả các bản sao vẫn phù hợp.
 
-**The good:**Scaling thông qua tuyến tính. N GPU xử lý N lần nhiều dữ liệu mỗi bước. Truyền thông được giới hạn ở mức trung bình gradient, vốn chồng chéo với tính toán.
+**优点：**吞吐量线性扩展──N 张 GPU Mỗi bước xử lý N 倍数据, giao tiếp chỉ giới hạn ở mức trung bình, có thể được tính toán chồng chất──
 
-**The bad:**Mỗi GPU có một bản sao hoàn chỉnh của mô hình, trạng thái tối ưu hóa và độ gradient. Đối với mô hình 70B, mỗi GPU cần 840GB. Sự song song dữ liệu không làm gì để giảm bộ nhớ mỗi GPU. Nó chỉ làm giảm thời gian đào tạo.
+**缺点：**Mỗi GPU đều lưu trữ toàn bộ mô hình, trạng thái và độ tối ưu hóa. 70B mô hình mỗi thẻ cần 840GB.
 
-**The math:**Kích thước lô hiệu quả = per_gpu_batch_size x N. Đối với N=64 GPU với mỗi lô GPU của 16, lô hiệu quả là 1,024. Llama 3 sử dụng một lô hiệu quả kích thước 16 triệu token mỗi bước.
+**计算：**Có hiệu quả lượng lớn = mỗi_gpu_batch_size x N。N=64 张 GPU、单卡批大小 16 时,有效批大小为 1,024。Llama 3 每步有效批大小为 1600 万词元。
 
 ```mermaid
 graph TD
-    subgraph DataParallel["Data Parallelism (N=4 GPUs)"]
-        B["Full Batch\n(1024 samples)"] --> S["Split"]
-        S --> G1["GPU 1\nFull Model Copy\n256 samples"]
-        S --> G2["GPU 2\nFull Model Copy\n256 samples"]
-        S --> G3["GPU 3\nFull Model Copy\n256 samples"]
-        S --> G4["GPU 4\nFull Model Copy\n256 samples"]
-        G1 --> AR["AllReduce\nAverage Gradients"]
+    subgraph DataParallel["数据并行（N=4 张 GPU）"]
+        B["完整批次\n(1024 个样本)"] --> S["拆分"]
+        S --> G1["GPU 1\n完整模型副本\n256 个样本"]
+        S --> G2["GPU 2\n完整模型副本\n256 个样本"]
+        S --> G3["GPU 3\n完整模型副本\n256 个样本"]
+        S --> G4["GPU 4\n完整模型副本\n256 个样本"]
+        G1 --> AR["全归约（AllReduce）\n平均梯度"]
         G2 --> AR
         G3 --> AR
         G4 --> AR
-        AR --> U["Update\n(identical on all GPUs)"]
+        AR --> U["更新\n（所有 GPU 相同）"]
     end
 
     style B fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -79,69 +79,69 @@ graph TD
     style U fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-### Tăng quan song song
+### 张量并行(Tensor Parallelism)
 
-Chia các lớp riêng lẻ trên các GPU. Một nhân tử liệu đơn được chia giữa các GPU, mỗi phần tính toán của kết quả.
+Đặt một tầng chia thành nhiều GPU. Một lần矩阵乘法 chia thành nhiều GPU, kết quả tính toán của từng phần.
 
-Hãy xem xét một khối lượng tử liệu (8192, 8192) trong một lớp dẫn trước. Với sự song song của tensor 4 chiều, mỗi GPU có một mảnh (8192, 2048). Mỗi GPU nhân đầu vào bằng mảnh của nó, tạo ra một kết quả một phần. Kết quả một phần được kết hợp (via all-reduce hoặc all-gather) để tạo ra đầu ra đầy đủ.
+Trước đây, các khối lượng của các khối lượng trong khối lượng (8192, 8192) được sử dụng trong 4 khối lượng và lưu trữ, mỗi GPU được lưu trữ (8192, 2048) phân đoạn, sẽ được nhập nhân phần của mình, được kết quả, tái thông qua toàn归约 (All-reduce) hoặc toàn收集 (All-gather) 合并, hình thành toàn bộ đầu ra.
 
-**The good:**Giảm bộ nhớ mỗi GPU cho trọng lượng của mô hình. Một mô hình 70B chia thành 8 GPU có nghĩa là mỗi GPU có trọng lượng trị giá ~ 8.75B tham số.
+**优点：**降低单卡模型权重内存──70B 模型拆分到8张 GPU, mỗi卡保存约8.75B 参数权重──
 
-**The bad:**Nó đòi hỏi phải có giao tiếp giữa GPU nhanh sau mỗi lớp. All-reduce sau mỗi matmul thêm độ trễ. Điều này hoạt động tốt với NVLink (900 GB / s giữa các GPU trên cùng một nút) nhưng kém trên các nút kết nối bằng InfiniBand (400 Gb / s, khoảng 50 GB / s).
+**缺点：**Mỗi tầng đều cần GPU 间通信, mỗi矩阵乘法后的全归约会增加延迟.
 
-**Real usage:**Megatron-LM là người tiên phong trong việc song song tensor. Llama 3 405B sử dụng song song tensor 8 chiều trong mỗi nút.
+**实际应用：**Megatron-LM  mở mở 张量并行──Llama 3 405B 在每个节点内部使用 8 路张量并行──
 
-### Phòng song đường ống
+### 流水线并行(Đối tương tự đường ống)
 
-Chia mô hình theo các lớp. GPU 1 chạy các lớp 1-8. GPU 2 chạy các lớp 9-16. GPU 3 chạy các lớp 17-24. GPU 4 chạy các lớp 25-32. Dữ liệu chảy qua đường ống dẫn: GPU 1 tính toán các lớp của nó và gửi kích hoạt đến GPU 2, tính toán các lớp của nó và gửi đến GPU 3, và như vậy.
+按层拆分模型──GPU 1 运行第1-8层,GPU 2 运行第9-16层,GPU 3 运行第17-24层,GPU 4 运行第25-32层──数据沿流水线流动:GPU 1 计算自己的层并把激活发送给 GPU 2,GPU 2 计算后发送给 GPU 3,依次类推──
 
-**The good:**Sự liên lạc tối thiểu giữa các GPU - chỉ là kích hoạt ở các ranh giới lớp, nhỏ so với độ nghiêng hoặc trọng lượng.
+**优点：**GPU 间通信 rất ít, chỉ truyền kích hoạt của các cấp giới hạn, so với thang độ hoặc quyền quan trọng hơn nhiều.
 
-**The bad:**Khi GPU 4 tính toán quá trình đi trước trên micro-batch 1, GPU 1, 2 và 3 là không hoạt động (họ đã chuyển phần của họ). Trong quá trình đi ngược, mô hình đảo ngược. Với đường ống vô lý, việc sử dụng GPU chỉ là 1/N cho các giai đoạn đường ống N.
+**缺点：**流水线气泡 (气泡) .GPU 4 计算微批次 () .GPU 1、2、3 已完成各自部分,处于空;反向传播时顺序反过来──.简单流水线有N 个阶段时,GPU利用率只有1/N──.
 
-**GPipe and PipeDream**giải quyết vấn đề bong bóng bằng cách chia các lô vào các lô nhỏ. GPU 1 bắt đầu trên lô nhỏ 2 ngay khi nó hoàn thành chuyển giao lô nhỏ 1. Điều này chồng chéo tính toán qua các giai đoạn đường ống. Với M lô nhỏ và N lô, phần nhỏ bong bóng giảm xuống (N-1) / M. Sử dụng M = 16 lô nhỏ với N = 4 lô và bong bóng là 3/16 = 18,75% thời gian trống.
+**GPipe 和 PipeDream**Bằng cách phân chia các lô nhỏ để giải quyết vấn đề nấm mốc. GPU 1 hoàn thành các lô nhỏ 1 ngay lập tức bắt đầu các lô nhỏ 2, để các dòng chảy dòng nước giai đoạn tính toán chồng lên.
 
-### FSDP: Dữ liệu hoàn toàn phân mảnh song song
+### 全分片数据并行(FSDP: Dữ liệu hoàn toàn chia cắt song song)
 
-FSDP kết hợp khả năng mở rộng của sự song song dữ liệu với hiệu quả bộ nhớ của việc phân mảnh. Thay vì mỗi GPU giữ một bản sao hoàn chỉnh của mô hình, mỗi GPU chỉ giữ 1/N các tham số, gradient và trạng thái tối ưu hóa.
+FSDP kết hợp tính mở rộng của các đường bộ dữ liệu với hiệu quả lưu trữ của các mảnh. Mỗi GPU không lưu lại mô hình hoàn chỉnh, mà chỉ lưu lại các tham số, độ và trạng thái tối ưu hóa 1/N.
 
-Trước khi một lớp đi về phía trước, FSDP chạy một **all-gather**để thu thập các tham số đầy đủ từ tất cả các GPU vào bộ nhớ của mỗi GPU. Sau khi đi về phía trước, mỗi GPU loại bỏ các tham số không địa phương. Trong thời gian ngược lại, tất cả tập hợp lại để tái cấu trúc các tham số cho tính toán gradient. Sau khi đi ngược, một **reduce-scatter**phân phối các mảnh gradient để mỗi GPU chỉ lưu trữ 1/N của gradient.
+Mỗi cấp trước đến truyền tải trước, FSDP  thực hiện**全收集（All-gather）**, từ toàn bộ GPU  thu thập các tham số hoàn chỉnh đến mỗi GPU trong lưu trữ.**归约散发（Reduce-scatter）**, chia phần độ, để mỗi thẻ chỉ tồn tại 1/N độ.
 
-**The math for a 70B model on 8 GPUs:**
+**70B 模型在 8 张 GPU 上的计算：**
 
-| Component | Without FSDP | With FSDP |
+| 组件 | 不使用 FSDP | 使用 FSDP |
 |-----------|-------------|-----------|
-| Weights (FP16) | 140 GB per GPU | 17.5 GB per GPU |
-| Adam States (FP32) | 560 GB per GPU | 70 GB per GPU |
-| Gradients (FP16) | 140 GB per GPU | 17.5 GB per GPU |
-| **Total** | **840 GB per GPU** | **105 GB per GPU** |
+| 权重（FP16） | 每卡 140 GB | 每卡 17.5 GB |
+| Adam 状态（FP32） | 每卡 560 GB | 每卡 70 GB |
+| 梯度（FP16） | 每卡 140 GB | 每卡 17.5 GB |
+| **总计** | **每卡 840 GB** | **每卡 105 GB** |
 
-Nếu không có FSDP, bạn không thể gắn một mô hình 70B trên một GPU 80GB. Với FSDP trên 8 GPU, mỗi GPU sử dụng 105GB - chờ, vẫn không phù hợp. Bạn cần ít nhất 16 GPU để đạt dưới 80GB mỗi GPU, hoặc bạn kết hợp FSDP với kiểm tra hoạt động (tái tính năng hoạt động trong thời gian ngược thay vì lưu trữ chúng).
+Không sử dụng FSDP,70B 模型 không thể đặt vào một GPU 80GB ⋅ 8 卡 sử dụng FSDP, mỗi卡 105GB, vv, vẫn không được đặt xuống ⋅ ít nhất 16 张卡才能低于每卡 80GB, hoặc kết hợp với kích hoạt kiểm tra điểm (Activation checkpointing), trong ngược thời gian tính toán重量 kích hoạt thay vì lưu chúng ⋅
 
-Chi phí giao tiếp cao hơn sự song song dữ liệu vanilla vì tất cả các bộ sưu tập trước mỗi lớp.
+Vì trước khi mỗi tầng được thu thập, chi phí giao thông cao hơn so với các bộ dữ liệu thông thường.
 
 ```mermaid
 graph TD
-    subgraph FSDP["FSDP: Fully Sharded Data Parallel (4 GPUs)"]
+    subgraph FSDP["全分片数据并行（FSDP，4 张 GPU）"]
         direction TB
-        S["Model: 4 layers, sharded"]
+        S["模型：4 层，已分片"]
 
         subgraph GPU1["GPU 1"]
-            G1S["Shard: 1/4 params\n1/4 optimizer\n1/4 gradients"]
+            G1S["分片：1/4 参数\n1/4 优化器状态\n1/4 梯度"]
         end
         subgraph GPU2["GPU 2"]
-            G2S["Shard: 1/4 params\n1/4 optimizer\n1/4 gradients"]
+            G2S["分片：1/4 参数\n1/4 优化器状态\n1/4 梯度"]
         end
         subgraph GPU3["GPU 3"]
-            G3S["Shard: 1/4 params\n1/4 optimizer\n1/4 gradients"]
+            G3S["分片：1/4 参数\n1/4 优化器状态\n1/4 梯度"]
         end
         subgraph GPU4["GPU 4"]
-            G4S["Shard: 1/4 params\n1/4 optimizer\n1/4 gradients"]
+            G4S["分片：1/4 参数\n1/4 优化器状态\n1/4 梯度"]
         end
 
-        AG["All-Gather\n(reconstruct full params\nbefore each layer)"]
-        FW["Forward Pass\n(full params temporarily)"]
-        RS["Reduce-Scatter\n(distribute gradient shards\nafter backward)"]
+        AG["全收集（All-Gather）\n（重建完整参数\n在每层之前）"]
+        FW["前向传播\n（临时保存完整参数）"]
+        RS["归约散发（Reduce-Scatter）\n（分发梯度分片\n在反向传播之后）"]
 
         S --> GPU1
         S --> GPU2
@@ -166,72 +166,72 @@ graph TD
 
 ### DeepSpeed ZeRO
 
-ZeRO (Zero Redundancy Optimizer) của DeepSpeed về khái niệm giống hệt FSDP nhưng được phát triển độc lập bởi Microsoft. Nó xác định ba giai đoạn, mỗi giai đoạn phân mảnh mạnh mẽ hơn:
+ZeRO của DeepSpeed, tức là Zero Redundancy Optimizer, khái niệm tương tự như FSDP, nhưng được phát triển độc lập bởi Microsoft. Nó xác định ba giai đoạn, phần cấp tăng dần:
 
-| Stage | Shards | Memory Savings | Communication |
+| 阶段 | 分片内容 | 内存节省 | 通信 |
 |-------|--------|---------------|---------------|
-| ZeRO-1 | Optimizer states only | ~4x reduction | Same as data parallel |
-| ZeRO-2 | + Gradients | ~8x reduction | Slightly more |
-| ZeRO-3 | + Parameters | ~Nx reduction (N GPUs) | All-gather per layer |
+| ZeRO-1 | 仅优化器状态 | 约缩小 4 倍 | 与数据并行相同 |
+| ZeRO-2 | 再加梯度 | 约缩小 8 倍 | 稍多 |
+| ZeRO-3 | 再加参数 | 约缩小 N 倍，N 张 GPU | 每层全收集 |
 
-ZeRO-3 tương đương với FSDP. Tên gọi khác, cơ chế là giống nhau. PyTorch đã thêm FSDP như một thực hiện bản địa sau khi DeepSpeed chứng minh khái niệm.
+ZeRO-3 等价于 FSDP,名称不同,机制相同.
 
-DeepSpeed cũng giới thiệu ZeRO-Offload (tạm dịch: "tạm dịch tối ưu hóa tải xuống CPU RAM", rẻ hơn và lớn hơn) và ZeRO-Infinity (tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "t: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "tạm dịch: "t: "tạm dịch: "t: "tạm dịch: "t: "tạm dịch: "t: "tạm dịch: "t: "tạm dịch: "t: "tạm dịch: "t: "tạm dịch
+DeepSpeed cũng giới thiệu ZeRO-Offload, sẽ tối ưu hóa trạng thái giải phóng (Offload) thành CPU 内存 dễ dàng hơn, nhưng có thể giải phóng GPU 内存.
 
-### Việc đào tạo chính xác hỗn hợp
+### 混合精度训练(Mối đào tạo chính xác hỗn hợp)
 
-Việc đào tạo hiện đại sử dụng nhiều định dạng điểm nổi cùng một lúc:
+现代训练同时 sử dụng nhiều kiểu floating point:
 
-- **Forward pass**FP16 hoặc BF16 (16-bit). Nửa bộ nhớ của FP32. Matmuls chạy nhanh hơn 2 lần trên lõi tensor.
-- **Master weights**: FP32 (32-bit). Được duy trì bởi máy tối ưu hóa cho độ chính xác số trong các bản cập nhật trọng lượng.
-- **Loss scaling**: Nồng độ mất bằng một liên tục lớn trước khi đi ngược để ngăn chặn các gradient FP16 chảy xuống không. Chia bằng cùng một liên tục trước bước tối ưu hóa.
+- **前向传播：**FP16 hoặc bộ não浮点格式(Brain Float 16,BF16),均为16位──内存为FP32的一半,张量核心(Tensor core) trên矩阵乘法快 2倍──
+- **主权重（Master weights）：**FP32,32 位──由优化器维护,保证权重更新的数值精度──
+- **损失缩放（Loss scaling）：**Phản hướng sẽ làm giảm lỗ nhân với số thường lớn, ngăn chặn FP16 梯度下溢为零;
 
-BF16 (Brain Float 16) có cùng phạm vi biểu tượng như FP32 (8 bit biểu tượng) nhưng độ chính xác giảm (7 bit mantissa so với FP32's 23). Nó hiếm khi cần quy mô mất mát vì nó có thể đại diện cho cùng phạm vi giá trị. FP16 có 5 bit biểu tượng và 10 bit mantissa - nó có thể đại diện cho các giá trị hạt mỏng nhưng chảy quá / chảy xuống ở độ lớn cực.
+BF16 có cùng phạm vi chỉ số, trung bình là chỉ số 8 điểm, nhưng độ chính xác giảm, số cuối chỉ là 7 điểm,FP32 là 23 điểm. Vì có thể biểu thị cùng phạm vi giá trị, nó rất ít cần mất tích giảm.FP16 có chỉ số 5 điểm, 10 điểm, có thể biểu thị giá trị nhỏ hơn, nhưng ở cấp độ số cực sẽ tràn hoặc tràn xuống.
 
-Các TPU của Google sử dụng BF16 bản địa. A100 và H100 của NVIDIA hỗ trợ cả FP16 và BF16. ngành công nghiệp phần lớn đã chuyển sang BF16 vì nó loại bỏ đau đầu giảm cân.
+Bộ xử lý lượng lớn của Google (Tensor Processing Unit, TPU) đã sử dụng BF16──NVIDIA A100、H100 đồng thời hỗ trợ FP16 và BF16── ngành công nghiệp đã chuyển sang BF16, vì nó đã mất nhiều sự cố giảm thiểu.
 
-**Memory comparison for a 7B model:**
+**7B 模型的内存比较：**
 
-| Precision | Weights | Optimizer | Gradients | Total |
+| 精度 | 权重 | 优化器 | 梯度 | 总计 |
 |-----------|---------|-----------|-----------|-------|
-| FP32 everywhere | 28 GB | 56 GB | 28 GB | 112 GB |
-| Mixed (BF16 + FP32 master) | 14 GB | 56 GB | 14 GB | 84 GB |
+| 全部 FP32 | 28 GB | 56 GB | 28 GB | 112 GB |
+| 混合精度，BF16 + FP32 主权重 | 14 GB | 56 GB | 14 GB | 84 GB |
 
-Độ chính xác hỗn hợp tiết kiệm 28GB trên mô hình này. Các trạng thái tối ưu hóa ở trong FP32 bất kể - đây là nơi mà hầu hết bộ nhớ đi.
+混合精度为这个模型节省28GB──不管怎么样, trạng thái của máy tối ưu hóa vẫn là FP32, nó chiếm phần lớn内存──
 
-### Megatron-LM và 3D Parallelism
+### Megatron-LM 与三维并行(Megatron-LM và 3D Parallelism)
 
-Việc đào tạo quy mô lớn thực sự kết hợp cả ba sự song song:
+Thực sự tập luyện lớn sẽ kết hợp với ba loại:
 
-- **Data parallelism**trên các nhóm các nút (kích thước lô quy mô)
-- **Tensor parallelism**trong một nút (các lớp chia trên 8 GPU)
-- **Pipeline parallelism**qua các nút (các nhóm lớp chia trên các máy)
+- Trong các nhóm**数据并行**, mở rộng批大小
+- Trong phần sử dụng**张量并行**, tháo lớp xuống 8 张 GPU
+- Trong thời điểm sử dụng**流水线并行**, chia các lớp thành các máy khác nhau
 
-Llama 3 405B trên 16.384 H100:
-- Sự song song 8 chiều trong mỗi nút (8 GPU mỗi nút)
-- Sự song song đường đường ống 16 đường qua các nút (16 giai đoạn đường ống)
-- Sự tương đồng dữ liệu 128 chiều trên chiều còn lại (16,384 / 8 / 16 = 128)
+Llama 3 405B 在 16,384 张 H100 上的配置:
+- 节点内 8 路张量并行, mỗi节点 8 张 GPU
+- 节点间 16 路流水线并行,16 个流水线阶段
+- 余余维度上 128 路数据并行,16,384 / 8 / 16 = 128
 
-Sự phân hủy 3D này (8 x 16 x 128 = 16,384) là cách bạn mở rộng đến hàng ngàn GPU. Mỗi GPU nhìn thấy một mảnh dữ liệu khác nhau (thường song dữ liệu), giữ một mảnh của mỗi lớp (thường song tensor), và tính toán một bộ các lớp khác nhau (thường song ống).
+Đây là một phân tích 3 chiều, 8 x 16 x 128 = 16,384, làm cho việc đào tạo có thể mở rộng đến hàng ngàn GPU. Mỗi GPU nhìn thấy các phân đoạn dữ liệu khác nhau, đó là một tập hợp dữ liệu.
 
-DeepSeek V3 đã có một cách tiếp cận khác. kiến trúc Mixture of Experts của họ chỉ kích hoạt 37B trong số 671B tham số mỗi token. Điều này có nghĩa là mỗi GPU chỉ cần tính toán (và lưu trữ kích hoạt cho) các tham số hoạt động. Họ được đào tạo trên 2.048 H800 GPU - ít hơn 1/8 số GPU của Meta - cho$5.6M vs Meta's estimated $100m.
+DeepSeek V3 采用不同方法──其混合专家架构每个词元只激活671B 参数中的37B──因此每张GPU只需计算活跃参数,并保存相应激活──它们使用2,048张H800 训练,不到Meta GPU 数的1/8,成本为$5.6M，Meta 则估计为 $100M:
 
 ```mermaid
 graph TD
-    subgraph ThreeD["3D Parallelism (Llama 3 405B)"]
+    subgraph ThreeD["三维并行（Llama 3 405B）"]
         direction TB
-        subgraph DP["Data Parallel (128-way)\nSplit batch across 128 groups"]
-            subgraph PP["Pipeline Parallel (16-way)\nSplit layers across 16 stages"]
-                subgraph TP["Tensor Parallel (8-way)\nSplit each layer across 8 GPUs"]
-                    G1["GPU 1\nSlice of layers 1-N"]
-                    G2["GPU 2\nSlice of layers 1-N"]
-                    G8["GPU 8\nSlice of layers 1-N"]
+        subgraph DP["数据并行（128 路）\n把批次拆到 128 组"]
+            subgraph PP["流水线并行（16 路）\n把层拆到 16 个阶段"]
+                subgraph TP["张量并行（8 路）\n把每层拆到 8 张 GPU"]
+                    G1["GPU 1\n第 1-N 层的切片"]
+                    G2["GPU 2\n第 1-N 层的切片"]
+                    G8["GPU 8\n第 1-N 层的切片"]
                 end
             end
         end
     end
 
-    N1["Total: 8 x 16 x 128 = 16,384 GPUs"]
+    N1["总计： 8 x 16 x 128 = 16,384 GPUs"]
 
     style G1 fill:#1a1a2e,stroke:#0f3460,color:#fff
     style G2 fill:#1a1a2e,stroke:#0f3460,color:#fff
@@ -243,11 +243,11 @@ graph TD
 paged-kv-cache
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Tái mô phỏng sự song song dữ liệu
+### 步骤 1:模拟数据并行(Bước 1: Chơi minh sự song song dữ liệu)
 
-Chia một lô ra các GPU mô phỏng. Mỗi GPU tính toán một lần đi về phía trước trên mảnh của nó.
+Đặt các lô phân chia thành GPU mô phỏng. Mỗi thẻ trên phân đoạn của mình thực hiện trước và truyền, tái trung bình 梯度, đây sử dụng giá trị mất mô phỏng.
 
 ```python
 import numpy as np
@@ -276,11 +276,11 @@ def simulate_data_parallelism(data, num_gpus, model_fn):
     return avg_loss, avg_gradient
 ```
 
-Hành động giảm tất cả (tỷ lệ gradient trung bình) là thông tin duy nhất trong sự song song dữ liệu. Trong thực tế, điều này sử dụng thư viện NCCL trên các GPU NVIDIA, điều này thực hiện ring all-reduce: mỗi GPU gửi 1/N của gradient của nó đến hàng xóm của nó, nhận 1/N từ hàng xóm khác, và sau các bước N-1 mỗi GPU có trung bình hoàn chỉnh. Tổng khối lượng truyền thông: 2 x gradient_size x (N-1)/N, gần 2x kích thước gradient cho N lớn.
+NVIDIA 集合通信库 (NVIDIA Collective Communications Library, NCCL) thực hiện vòng形 toàn归约 (Ring all-reduce): mỗi卡 gửi đến hàng xóm 1/N 梯度, từ hàng xóm khác nhận 1/N, qua N-1 步骤, mỗi卡 đạt được trung bình hoàn chỉnh x。 tổng số lượng giao tiếp là 2 giá trị gradient_size x (N-1) /N,N 很大时接近梯度大小的 2 倍.
 
-### Bước 2: Chơi minh sự song song của áp lực
+### 步骤 2:模拟张量并行(Bước 2: Chơi Ưu điểm song song vẹn Tensor)
 
-Chia một khối lượng tử liệu giữa các GPU. Mỗi GPU tính toán một số lần tử liệu phân phần. Kết quả kết hợp.
+Đưa trọng lượng của mô hình phân chia thành nhiều GPU, mỗi bộ xử lý phần của mô hình, tái hợp kết quả.
 
 ```python
 def simulate_tensor_parallelism(input_data, weight_matrix, num_gpus):
@@ -305,13 +305,13 @@ def simulate_tensor_parallelism(input_data, weight_matrix, num_gpus):
     return full_output, error
 ```
 
-Sai lầm phải là chính xác bằng không (hoặc máy epsilon). Sự song song của áp lực chính xác về mặt toán học - nó tạo ra kết quả tương tự như tính toán toàn bộ matmul trên một GPU. Sự chia rẽ nằm dọc theo chiều đầu ra, vì vậy mỗi GPU tạo ra một mảnh cột khác nhau, và kết nối tái tạo kết quả đầy đủ.
+误差应恰好为零,或在机器精度 (机器精度) 范围内. 张量并行在数学上是精确的,结果与单卡完整矩阵乘法相同.
 
-Đối với các lớp tuyến tính song song cột (căn chia chiều kích đầu ra), bạn kết nối. Đối với đường song cột (căn chia chiều đầu vào), bạn cộng. Trong một biến thể FFN, đường thẳng đầu tiên (tăng) sử dụng đường song cột và đường thẳng thứ hai (các hợp đồng) sử dụng đường song cột. Điều này tránh được sự giảm hoàn toàn giữa hai lớp.
+列并行(Column-parallel) 线性层分分输出维度,合并时拼接;行并行(Row-parallel) 拆分输入维度,合并时求和。Transformer 前网络的第一升维线性层用列并行,第二降维层用行并行,从而避免两层之间全归约──
 
-### Bước 3: Chơi minh sự song song đường đường ống
+### 步骤 3:模拟流水线并行(Bước 3: Chơi minh sự song song đường đường ống)
 
-Chia các lớp của mô hình trên các GPU ảo. Khải minh vấn đề bong bóng nơi các giai đoạn đầu ngồi trống trong khi các giai đoạn sau tính toán.
+Đặt mô hình lớp tách ra GPU ảo, hiển thị các vấn đề về các loại khí trong giai đoạn kế tiếp của việc tính toán.
 
 ```python
 def simulate_pipeline_parallelism(num_layers, num_stages, num_microbatches):
@@ -349,11 +349,11 @@ def simulate_pipeline_parallelism(num_layers, num_stages, num_microbatches):
     return timeline, total_time, bubble_fraction
 ```
 
-Với 4 giai đoạn và 1 micro batch, phần nhỏ bong bóng là 75% -- 3 trong 4 GPU bất cứ lúc nào không hoạt động. Với 16 micro batch, nó giảm xuống khoảng 19%. Chi phí loại bỏ bong bóng là bộ nhớ: bạn phải lưu trữ kích hoạt cho tất cả các micro batch trên chuyến bay cùng một lúc.
+4 giai đoạn ∙ 1 số lượng nhỏ, tỷ lệ nén là 75%, bất cứ lúc nào trong 4张卡 có 3张空──16 số lượng nhỏ giảm xuống khoảng 19%── loại bỏ nén là một bộ nhớ: phải giữ lại tất cả các hoạt động trong các số đó.
 
-### Bước 4: Máy tính bộ nhớ
+### 步骤 4:内存计算器(Step 4: Máy tính bộ nhớ)
 
-Xét ra các yêu cầu bộ nhớ chính xác cho đào tạo bất kỳ kích thước mô hình nào.
+精确计算训练 tùy chỉnh kích thước mô hình trong bộ nhớ cần.
 
 ```python
 def memory_calculator(
@@ -416,11 +416,11 @@ def memory_calculator(
     }
 ```
 
-Máy tính này trả lời câu hỏi mà mỗi kỹ sư ML hỏi: "Tôi cần bao nhiêu GPU?" Đưa nó vào kích thước mô hình và xem nó có phù hợp không.
+Đây là máy tính trả lời tất cả các máy học (Machine Learning, ML) các kỹ sư đều hỏi: I need how much张 GPU?输入模型规模,看是否放下──调整分片策略,直到单卡总内存低于80GB──
 
-### Bước 5: Chơi minh độ chính xác hỗn hợp
+### 步骤 5:混合精度模拟(Step 5: Sự giả lập chính xác hỗn hợp)
 
-So sánh sử dụng bộ nhớ giữa FP32, FP16 và đào tạo chính xác hỗn hợp.
+So sánh FP32、FP16 và tập luyện độ chính xác hỗn hợp chiếm lượng bộ nhớ.
 
 ```python
 def mixed_precision_comparison(params_billions):
@@ -450,11 +450,11 @@ def mixed_precision_comparison(params_billions):
     }
 ```
 
-Sự ngạc nhiên lớn nhất đối với hầu hết mọi người: độ chính xác hỗn hợp không làm giảm bộ nhớ một nửa. Các trạng thái tối ưu hóa (m và v của Adam) ở lại trong FP32 bất kể độ chính xác. Đối với mô hình 7B, đào tạo FP32 sử dụng 112GB. độ chính xác hỗn hợp sử dụng 84GB. Đó là giảm 25% chứ không phải 50%.
+Phần lớn người ngạc nhiên nhất là: độ chính xác hỗn hợp sẽ không làm cho bộ nhớ giảm một nửa. Không có vấn đề là độ chính xác tính toán như thế nào, trạng thái của máy tối ưu hóa của Adam luôn sử dụng FP32。7B
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-### Tiêu chuẩn tất cả các mô phỏng
+### 运行全部模拟(Run All Simulations)
 
 ```python
 def run_all_demos():
@@ -531,42 +531,42 @@ def run_all_demos():
               f"Savings={result['savings_vs_fp32']:.0%}")
 ```
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/prompt-distributed-training-planner.md`-- một lời nhắc lấy kích thước mô hình và phần cứng có sẵn, sau đó tạo ra một kế hoạch đào tạo phân tán hoàn chỉnh: chiến lược song song, ngân sách bộ nhớ, chi phí giao tiếp và dung lượng dự kiến.
+本课产 出 `outputs/prompt-distributed-training-planner.md` Mẫu nhập nhập quy mô và phần cứng có sẵn, phần này sẽ cung cấp một kế hoạch đào tạo phân tán đầy đủ:
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thay đổi máy tính tính nhớ để bao gồm kiểm tra kiểm tra kích hoạt. Với kiểm tra chỉ lưu trữ các kích hoạt ở mỗi lớp K-th (tình thường K = 1, có nghĩa là tính lại tất cả).
+1. 修改内存计算器,加入激活检查点──启用后, chỉ mỗi K 层保存激活,典型 K=1,表示全部重算──展示内存与计算的权衡:节省多少内存,训练慢多少?
 
-2. Lũ rộng mô phỏng song song đường ống để thực hiện lịch trình 1F1B (một đi về phía trước, một trở lại) được sử dụng bởi PipeDream. So sánh phần bong bóng với lịch trình ngây thơ cho 4 giai đoạn và 8 micro-batch.
+2. 扩展流水线并行模拟,实现 PipeDream 使用的一前向一反向(One Forward, One Backward,1F1B)调度──对 4 阶段、8 微批次,与简单调度比气泡比例──1F1B 更早开始反向传播,因此峰值内存应更小──
 
-3. Thực hiện mô phỏng tích lũy gradient. Thay vì giảm tất cả sau mỗi micro-batch, tích lũy gradient tại địa phương cho các bước K, sau đó giảm tất cả. Hãy cho thấy cách điều này làm giảm truyền thông bằng K lần nhưng tạo ra các gradient cuối cùng giống nhau (và do đó là đào tạo giống nhau).
+3. 实现梯度累积 (tạm dịch: 梯度累积) 模拟器── không phải là mỗi khối nhỏ sau toàn归归约, mà là tập trung K 步再归约──展示如何将通信减少 K 倍,同时得到相同的最终梯度,因此训练也相同──
 
-4. Xây dựng một ước tính chi phí. Với kích thước mô hình, số lượng token mục tiêu, loại GPU (A100 ở $2/hr, H100 at $3,50/h), và chiến lược song song, ước tính tổng chi phí đào tạo bằng đô la.$100M, DeepSeek V3 cost ~$5,6m.
+4. 构建成本估计器──给定模型规模、目标词元数、GPU 类型,A100 为$2/hr，H100 为 $3,50/h, cũng như các chiến lược và ước tính tập luyện tổng chi phí USD.$100M，DeepSeek V3 约 $5,6M.
 
-5. Thêm ZeRO-Offload vào máy tính nhớ. Giả sử CPU RAM là 512GB mỗi nút và NVMe là 2TB. Hãy cho thấy cách giải phóng các trạng thái tối ưu hóa cho CPU cho phép mô hình 70B đào tạo trên 4 GPU thay vì 16, với chi phí của 30-50% bước tối ưu hóa chậm hơn.
+5. Để tính năng bộ nhớ tham gia ZeRO-Offload. giả định mỗi node CPU bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ bộ bộ bộ nhớ bộ nhớ bộ bộ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ bộ bộ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ nhớ bộ
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Data parallelism | "Copy the model to every GPU" | Each GPU processes a different data shard; gradients are averaged via all-reduce after each step |
-| Tensor parallelism | "Split a layer across GPUs" | Partition weight matrices so each GPU computes part of the matmul; requires fast NVLink interconnect |
-| Pipeline parallelism | "Split layers across GPUs" | Each GPU runs a different group of layers; data flows through the pipeline with micro-batches to reduce bubbles |
-| FSDP | "Shard everything" | Fully Sharded Data Parallel -- each GPU holds 1/N of weights, gradients, and optimizer states; all-gather before compute |
-| ZeRO | "DeepSpeed's version of FSDP" | Zero Redundancy Optimizer with 3 stages: shard optimizer (Stage 1), + gradients (Stage 2), + parameters (Stage 3) |
-| All-reduce | "Average across GPUs" | Collective operation where every GPU ends with the sum (or average) of all GPUs' inputs -- typically implemented as ring all-reduce |
-| All-gather | "Collect from all GPUs" | Collective operation where every GPU ends with the concatenation of all GPUs' data -- used in FSDP to reconstruct full parameters |
-| Reduce-scatter | "Sum and distribute" | Collective operation that reduces (sums) data and scatters different chunks to different GPUs -- used in FSDP for gradient sharding |
-| Mixed precision | "Train in half precision" | Use FP16/BF16 for forward/backward and FP32 for optimizer states -- saves ~25% memory, not 50%, because the optimizer dominates |
-| Pipeline bubble | "Idle time in the pipeline" | Fraction of time GPUs sit idle waiting for data from the previous stage -- reduced by using more micro-batches |
+| 数据并行（Data parallelism） | “每卡复制模型” | 每卡处理不同数据分片，每步后通过全归约平均梯度 |
+| 张量并行（Tensor parallelism） | “把一层拆到多个 GPU” | 划分权重矩阵，每卡计算部分矩阵乘法，需要快速 NVLink 互连 |
+| 流水线并行（Pipeline parallelism） | “把层拆到多个 GPU” | 每卡运行不同层组，数据通过微批次流经流水线，减少气泡 |
+| 全分片数据并行（Fully Sharded Data Parallel，FSDP） | “全部分片” | 每卡保存权重、梯度、优化器状态的 1/N，计算前全收集 |
+| 零冗余优化器（Zero Redundancy Optimizer，ZeRO） | “DeepSpeed 版 FSDP” | 三个阶段依次分片优化器状态、再加梯度、再加参数 |
+| 全归约（All-reduce） | “跨 GPU 求平均” | 集合操作，每卡最终得到所有 GPU 输入之和或平均值，通常采用环形全归约 |
+| 全收集（All-gather） | “从所有 GPU 收集” | 集合操作，每卡最终得到全部 GPU 数据的拼接，FSDP 用它重建完整参数 |
+| 归约散发（Reduce-scatter） | “求和并分发” | 先归约求和，再把不同块散发到不同 GPU，FSDP 用它分片梯度 |
+| 混合精度（Mixed precision） | “半精度训练” | 前向、反向采用 FP16/BF16，优化器状态采用 FP32；节省约 25% 而非 50% 内存，因为优化器占主导 |
+| 流水线气泡（Pipeline bubble） | “流水线空闲时间” | GPU 等待前一阶段数据的空闲时间占比，可用更多微批次降低 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Rajbhandari et al., 2020 -- "ZeRO: Memory Optimizations Toward Training Trillion Parameter Models"](https://arxiv.org/abs/1910.02054)- giấy DeepSpeed ZeRO xác định ba giai đoạn phân mảnh
-- [Shoeybi et al., 2020 -- "Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism"](https://arxiv.org/abs/1909.08053)-- NVIDIA's tensor parallelism for transformers
-- [Narayanan et al., 2021 -- "Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM"](https://arxiv.org/abs/2104.04473)-- Sự song song 3D kết hợp dữ liệu, tensor và đường ống dẫn
-- [Zhao et al., 2023 -- "PyTorch FSDP: Experiences on Scaling Fully Sharded Data Parallel"](https://arxiv.org/abs/2304.11277)-- Phân tích FSDP bản địa của PyTorch
-- [Llama 3 Technical Report](https://arxiv.org/abs/2407.21783)-- 16.384 GPU đào tạo với chi tiết song song 3D
-- [DeepSeek-V3 Technical Report](https://arxiv.org/abs/2412.19437)-- cách kiến trúc MoE làm giảm chi phí đào tạo bằng một thứ tự lớn
+- [Rajbhandari 等，2020：《ZeRO：面向万亿参数模型训练的内存优化》](https://arxiv.org/abs/1910.02054)-- 定义三个分片阶段的 DeepSpeed ZeRO 论文
+- [Shoeybi 等，2020：《Megatron-LM：利用模型并行训练数十亿参数语言模型》](https://arxiv.org/abs/1909.08053)-- NVIDIA 面向变压器 的张量并行
+- [Narayanan 等，2021：《使用 Megatron-LM 在 GPU 集群上高效训练大规模语言模型》](https://arxiv.org/abs/2104.04473)-- 结合数据、张量、流水线的三维并行
+- [Zhao 等，2023：《PyTorch FSDP：扩展全分片数据并行的经验》](https://arxiv.org/abs/2304.11277)-- PyTorch 原生 FSDP 实现
+- [Llama 3 技术报告](https://arxiv.org/abs/2407.21783)-- 16,384 张 GPU 训练和三维并行细节
+- [DeepSeek-V3 技术报告](https://arxiv.org/abs/2412.19437)-- 混合专家架构如何将训练成本降低一个数量级

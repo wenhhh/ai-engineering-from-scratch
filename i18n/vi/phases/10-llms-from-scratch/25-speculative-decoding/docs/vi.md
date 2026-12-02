@@ -1,144 +1,144 @@
-# Việc giải mã giả định và Eagle
+# 推测解码与EAGLE(Sự giải mã dự đoán vàEAGLE)
 
-> Một LLM biên giới tạo ra một token đòi hỏi một quá trình tiến hành đầy đủ trên hàng tỷ tham số. Việc đi trước đó là quá cung cấp: hầu hết thời gian một mô hình nhỏ hơn có thể đoán đúng 3-5 token tiếp theo, và mô hình lớn chỉ cần xác minh đoán. Khi đoán đúng, bạn có 5 token với giá 1 token. Việc giải mã giả định (Leviathan et al. 2023) đã làm điều này chính xác, và EAGLE-3 (2025) đẩy tỷ lệ chấp nhận lên ~ 4,5 token mỗi xác minh  tăng tốc độ 4-5x tại phân phối đầu ra phù hợp.
+> Trước kia mô hình ngôn ngữ lớn (Large Language Model,LLM) tạo ra một từ, cần phải thực hiện hàng tỷ các tham số hoàn toàn trước hướng truyền tải (Forward Pass) ⋅ Khả năng tính toán này là quá quá lớn: hầu hết thời gian, mô hình nhỏ có thể đoán chính xác trung gian tiếp theo 35 个词, mô hình lớn chỉ cần xác minh đoán ⋅ đoán đối với thời gian, bạn có được năm ⋅ giá của một từ. ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅                                                          
 
 **Type:** Build
 **Languages:** Python (with numpy)
-**Prerequisites:** Phase 10 Lesson 12 (Inference Optimization), Phase 10 Lesson 04 (Pre-training Mini-GPT)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 10 第 12 课（推理优化）、阶段 10 第 04 课（预训练 Mini-GPT）
+**Time:** 约 75 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Tính năng giải mã cho mô hình lớp 70B trên H100 thường là 40-80 token/thấp. Mỗi token yêu cầu một thẻ chuyển tiếp đầy đủ đọc tất cả trọng lượng mô hình từ HBM. Bạn không thể làm cho mô hình nhỏ hơn mà không thay đổi đầu ra của nó. Bạn không thể tăng kích thước lô vượt quá bộ nhớ. Bạn bị mắc kẹt  trừ khi bạn có thể để cho mô hình phát ra nhiều hơn một token mỗi thẻ chuyển tiếp.
+Mô hình cấp 70B trên H100 có dung lượng giải mã điển hình là 4080 từ mỗi giây. Mỗi từ cần phải hoàn chỉnh, từ bộ nhớ băng thông cao, HBM) đọc toàn bộ trọng lượng. Mô hình nhỏ sẽ thay đổi đầu ra, khối lượng lớn và nhỏ không thể vượt quá giới hạn bộ nhớ.
 
-Thế hệ tự động suy giảm trông giống như một loạt:`x_{t+1} = sample(p(· | x_{1:t}))`Nhưng có một cơ hội đồng thời. Nếu bạn có một dự đoán rẻ tiền nói "các mã thông báo tiếp theo 4 có thể là [a, b, c, d]" bạn có thể xác minh tất cả 5 vị trí trong một **single forward pass of the big model**và chấp nhận dấu tiền trùng hợp dài nhất.
+tự quay lại tạo ra dường như tự nhiên:`x_{t+1} = sample(p(· | x_{1:t}))`Nhưng có cơ hội phát triển: Nếu giá rẻ dự đoán nghĩ 接下来 4 个词元大概是 [a, b, c, d],就可以在**大模型的一次前向中**验证全部 5 个位置,接受最长匹配前(Tầm)
 
-Leviathan, Kalai, Matias (2023, "Sự suy đoán nhanh từ Transformers thông qua giải mã suy đoán") đã thực hiện điều này thông qua một quy tắc chấp nhận / từ chối thông minh bảo tồn phân phối mẫu của mô hình mục tiêu.
+Leviathan, Kalai, Matias, 2023  thông qua việc đưa ra các giải mã để thực hiện Transformer 快速推理) thông qua những quy tắc chấp nhận/ từ chối để giữ mục tiêu của mô hình phân phối, để làm cho phương pháp chính xác thành lập.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Thiết lập hai mô hình
+### 双模型配置(The Two-Model Setup)
 
-- **Target model** `M_p`: mô hình lớn, chậm, chất lượng cao bạn thực sự muốn mẫu từ.`p(x)`- Tôi không biết.
-- **Draft model** `M_q`: một mô hình nhỏ, nhanh, chất lượng thấp hơn.`q(x)`5-30x nhỏ hơn.
+- **目标模型（Target Model）** `M_p`: bạn thực sự muốn mẫu kiểu lớn hơn, chậm hơn, chất lượng cao mô hình, phân phối cho`p(x)`
+- **草稿模型（Draft Model）** `M_q`:小型、快速、质量较低的模型, phân phối为`q(x)`, kích thước nhỏ 530 倍──
 
 Mỗi bước:
 
-1. Dự thảo mô hình đề xuất `K`token theo cách tự động: `x_1, x_2, ..., x_K ~ q`- Tôi không biết.
-2. Mô hình mục tiêu chạy 1 bước đi trước trên tất cả `K+1`các vị trí song song, tạo ra `p(x_k)`cho mỗi token được đề xuất.
-3. Tận dụng/Từ chối mỗi token từ trái sang phải thông qua quy tắc lấy mẫu từ chối được sửa đổi dưới đây.
-4. Nếu bất kỳ token nào bị từ chối, lấy mẫu thay thế từ phân phối đã sửa và dừng. Nếu không lấy mẫu một token thưởng từ `p(· | x_1...x_K)`- Tôi không biết.
+1. 草稿模型自归提议 `K`个词元:`x_1, x_2, ..., x_K ~ q`
+2. 目标模型一次前向并行处理全部 `K+1`个位置,为各提议词元产生 `p(x_k)`
+3. 按下述修正拒绝采样 (Refusal Sampling) quy tắc, từ trái sang phải chấp nhận hoặc từ chối các từ, chấp nhận最长匹配前──
+4. Nếu có từ được từ chối, từ sửa đổi phân bố theo kiểu thay thế từ từ không ngừng; nếu không từ `p(· | x_1...x_K)`额外采样一个奖励词元(Bbonus Token)
 
-Nếu dự thảo phù hợp hoàn hảo với mục tiêu, bạn sẽ nhận được K + 1 token cho mỗi mục tiêu đi trước. Nếu dự thảo sai ở vị trí 1, bạn chỉ nhận được 1 token.
+草稿 hoàn toàn phù hợp với mục tiêu, mỗi mục tiêu trước hướng đạt được K+1 词元; Nếu vị trí đầu tiên là sai, chỉ đạt được 1 个.
 
-### Quy tắc chính xác
+### 精确性规则 (Điều lệ chính xác)
 
-Việc giải mã giả định là **provably equivalent in distribution to sampling from p**Quy tắc từ chối:
+推测解码**在分布上可证明等价于从 p 采样**                                                                                                                                                                                                                                                              
 
 ```
-For each drafted token x_t:
+对每个草稿词元 x_t：
     r ~ Uniform(0, 1)
     if r < p(x_t) / q(x_t):
-        accept x_t
+        接受 x_t
     else:
-        sample replacement from residual: (p - q)+ / ||(p - q)+||_1
-        stop
+        从残差分布采样替代词元：(p - q)+ / ||(p - q)+||_1
+        停止
 ```
 
-nơi `(p - q)+`chỉ ra phần tích cực của sự khác biệt về điểm.`p ≈ q`) chấp nhận gần 1. Khi họ không đồng ý, phân phối dư được xây dựng để tổng mẫu vẫn chính xác `p`- Tôi không biết.
+Trong số đó `(p - q)+`biểu hiện điểm khác biệt giá trị của chính phần.`p ≈ q`(x) khi, chấp nhận tỷ lệ gần 1; không phù hợp, phân bố dư dư (Restable Distribution) cấu trúc đảm bảo toàn bộ mẫu vẫn xác định`p`
 
-**Greedy case.**Để lấy mẫu nhiệt độ=0 chỉ cần kiểm tra `argmax(p) == x_t`Nếu có, hãy chấp nhận; nếu không, hãy ra`argmax(p)`và dừng lại.
+**贪心情况（Greedy Case）。**nhiệt độ=0 时, chỉ cần kiểm tra `argmax(p) == x_t`◊相等则接受,否则输出 `argmax(p)`Không dừng lại.
 
-### Tăng tốc dự kiến
+### 预期加速(Tình trạng tăng tốc dự kiến)
 
-Nếu tỷ lệ chấp nhận cấp token của mô hình dự thảo là `α`, các token dự kiến được sản xuất cho mỗi mục tiêu chuyển tiếp là:
+Nếu mô hình thảo luận của từ ngữ cấp độ chấp nhận tỷ lệ chấp nhận`α`, số lượng từ dự kiến của mỗi mục tiêu:
+
+```math
+\mathbb{E}[\text{tokens}] = \frac{1 - \alpha^{K+1}}{1 - \alpha} \qquad K = \text{draft length}, \ \alpha \in [0, 1]
+```
+
+Trong `α = 0.8, K = 4`时, mỗi lần đi trước`(1 - 0.8^5)/(1 - 0.8) = 3.36`个词元──一轮目标前向总成本约为 `cost_q * K + cost_p`,即 K 步草稿加一次目标验证──若 `cost_p >> cost_q * K`, 吞吐量加速比为`3.36× / 1 = 3.36×`
+
+Chỉ có một số chỉ số`α`, hoàn toàn phụ thuộc vào mức độ hoàn thiện của bản thảo và mục tiêu.
+
+### 训练草稿:蒸(Trình bày Dự thảo: Chất cất)
+
+随机小模型不是好草稿──标准方法是从目标模型蒸(Distillation):
+
+1. 选择小架构:70B 目标配约 1B,7B 目标配约 500M。
+2. Trong văn bản lớn, các mô hình mục tiêu được sử dụng để phân phối các từ.
+3. Sử dụng với mục tiêu phân bố KullbackLeibler 散度(KullbackLeibler Divergence,KL) tập huấn sơ稿,而非对照真实词元训练──
+
+Kết quả:编程任务`α`Thông thường là 0,60.8, ngôn ngữ tự nhiên nói chung là 0,70.85, sản xuất trong tăng tốc 23 lần.
+
+### AGLE:树状草稿与特征复用(AGLE: Cây vẽ + Feature Reuse)
+
+Li、Wei、Zhang、Zhang(2024,EAGLE:
+
+1. 草稿 thực hiện K 个串行步骤, mỗi bước qua toàn bộ mạng. Nhưng nó có thể được sử dụng để tính toán các đặc điểm gần đây nhất của mục tiêu xác định, đó là trạng thái ẩn (Hidden States).
+2. 草稿输出线性链──若改为候选树 (每节有多猜测),目标就能用树注意力掩码 (Tree Attention Mask) 在一次前向中并行验证多条路径,选择最长接受分支 (Tree Attention Mask) 在一次前向中并行验证多条路径,选择最长接受分支 (Tree Attention Mask) 在一次前向中并行验证多条路径,选择最长接受分支 (Tree Attention Mask) 在一次前向中并行验证多条路径,选择最长接受分支 (Tree Attention Mask) 在一个前向中并行验证多条路径,选择最长接受分支 (Tree Attention Mask) 在一个前向中,选择最长的分支 (Tree Attention Mask) 在一个前向中,选择最长的分支 (Tree Attention Mask) 在一个前向中,选择最长的分支 (Tree)
+
+Eagle-1 的变化:
+- 草稿输入为目标在位置 t 的最终隐藏状态,而不是原始词元──
+- 草稿架构为 1层 Transformer 解码器,而非独立小模型──
+- 输出为树, mỗi độ sâu K = 48 个候选, độ sâu 46。
+
+EAGLE-2(2024) tăng động thái cây trồng (Dynamic Tree Topology):草稿不确定时树更宽,有信心时保持窄,提升 `α_effective`Và không tăng chi phí chứng minh.
+
+EAGLE-3(Li 等人,2025,EAGLE-3: thông qua bài tập khi thử nghiệm mở rộng mô hình ngôn ngữ luận tăng tốc) loại bỏ các tính chất phụ thuộc ở tầng trên cố định, sử dụng mới bài kiểm tra khi mô phỏng mất mát bài tập sơ稿  bài tập phát ra mục tiêu phù hợp trong việc phân phối thời gian thử nghiệm, chứ không phải là buộc giáo viên bài giảng (Teacher Forcing)  phân bố bài tập ️ tỷ lệ chấp nhận từ 0.75 lên đến 0.82, tỷ lệ chấp nhận trung bình mỗi lần thử nghiệm từ 3.0 lên đến 4.5 ️ số lượng từ một cấu trúc tham chiếu đơn lẻ️ tỷ lệ chấp nhận thực tế phụ thuộc vào mô hình đối với cây thảo và phân bố lưu lượng: giai đoạn 10 · 15 trong các bài thảo luận đã trích dẫn trên mỗi đường chấp nhận từ 0.88 đến 0.92, trong khi giai đoạn 17 · trong các cuộc thảo luận chung được lập kế hoạch từ 0.6 đến 0.8 ️ ước tính.
+
+### 树注意力验证(Trước Tree Attention Verification)
+
+草稿输出树时, mục tiêu dùng**树注意力掩码**Trong một lần trước, trong một lần nữa, sự chứng minh.
 
 ```
-E[tokens] = (1 - α^{K+1}) / (1 - α)        # K = draft length, α in [0, 1]
-```
-
-Tại `α = 0.8, K = 4``(1 - 0.8^5)/(1 - 0.8) = 3.36`Các token trên mỗi forward.`cost_q * K + cost_p`(K dự thảo bước cộng với một mục tiêu xác minh). Nếu `cost_p >> cost_q * K`tỷ lệ tăng tốc là `3.36× / 1 = 3.36×`về thông qua.
-
-Các tham số thực duy nhất là`α`Một bản thảo tốt là tất cả.
-
-### Việc đào tạo dự án: Chất cất
-
-Một mô hình nhỏ ngẫu nhiên tạo ra một bản thảo kém.
-
-1. Chọn một kiến trúc nhỏ (~ 1B cho mục tiêu 70B, ~ 500M cho mục tiêu 7B).
-2. Lên mô hình mục tiêu trên một tập tin văn bản lớn; lưu trữ phân phối mã thông báo tiếp theo của nó.
-3. Trình bày bản thảo với sự khác biệt KL đối với phân phối mục tiêu (không phải đối với các token thực tại cơ bản).
-
-Kết quả là:`α`Thông thường là 0,6-0,8 trong coding, 0,7-0,85 trong chat ngôn ngữ tự nhiên.
-
-### Eagle: Cây vẽ + tính năng tái sử dụng
-
-Li, Wei, Zhang, Zhang (2024, "EGLE: Speculative Sampling Requires Rethinking Feature Uncertainty") đã quan sát hai thiếu hiệu quả trong việc giải mã tính toán tiêu chuẩn:
-
-1. Dự thảo thực hiện các bước hàng loạt K, mỗi đống đầy đủ. Nhưng dự thảo có thể tái sử dụng các tính năng của mục tiêu (thị trạng ẩn) từ các xác minh gần đây nhất  mục tiêu đã tính toán đại diện giàu có rằng dự thảo được bắt nguồn từ đầu.
-2. Dự thảo sẽ đưa ra một chuỗi tuyến tính. Nếu dự thảo có thể đưa ra một * cây * của các ứng cử viên (mỗi nút nhiều đoán), một lần đi về phía trước của mục tiêu có thể xác minh nhiều con đường ứng cử viên song song qua một mặt nạ chú ý cây, và chọn nhánh được chấp nhận dài nhất.
-
-Thay đổi của EAGLE-1:
-- Draft input = trạng thái ẩn cuối cùng của mục tiêu ở vị trí t, không phải token nguyên liệu.
-- Thiết kế kiến trúc = 1 lớp decoder biến thể (không phải mô hình nhỏ riêng biệt).
-- Tạo ra = cây K = 4-8 ứng cử viên cho độ sâu, độ sâu 4-6.
-
-EAGLE-2 (2024) thêm topology cây động: cây phát triển rộng hơn nơi có dự án không chắc chắn và duy trì hẹp khi nó tự tin.`α_effective`không tăng chi phí xác minh.
-
-Eagle-3 (Li et al. 2025, "EAGLE-3: Scaling Up Inference Acceleration of Large Language Models via Training-Time Test") loại bỏ sự phụ thuộc tính năng lớp trên cố định và đào tạo bản thảo với một lỗ hổng "simulans thời gian thử nghiệm" mới. Tỷ lệ chấp nhận tăng từ 0,75 (EAGLE-2) lên 0,82 (EAGLE-3), và trung bình token / xác minh từ 3,0 lên 4,5.
-
-### Kiểm tra sự chú ý của cây
-
-Khi bản thảo xuất ra một cây, mô hình mục tiêu xác minh nó bằng một lần đi trước sử dụng một **tree attention mask** một mặt nạ nguyên nhân mã hóa topology cây thay vì một đường thẳng thuần túy. Mỗi token chỉ phục vụ tổ tiên của nó trong cây. Pass xác minh vẫn là một phía trước, một matmul; mặt nạ topological chỉ tốn một vài mục KV thêm.
-
-```
-        root
+        根（Root）
        /    \
       a      b
      / \    / \
     c  d   e   f
 ```
 
-Nếu`a, b`đang cạnh tranh với các ứng cử viên đầu tiên và `c, d, e, f`là ứng cử viên mã thông báo thứ hai, tất cả sáu vị trí được xác minh bằng một lần đi trước.
+Nếu`a, b`là ứng cử viên đầu tiên của cuộc thi,`c, d, e, f`là thứ hai từ: ứng cử viên, tất cả sáu vị trí một lần trước hướng = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
 
-### Khi nó thắng, khi nó không thắng
+### 何时获益,何时不获益 ((Khi nó thắng, Khi nó không thắng)
 
-**Wins:**
-- Chat / hoàn thành với văn bản có thể dự đoán được (định luật, tiếng Anh chung, đầu ra có cấu trúc). `α`cao.
-- Cài đặt với tính toán GPU không được sử dụng trong thời gian giải mã (phase bị ràng buộc trong bộ nhớ).
+**获益：**
+- 文本可预测的聊天或补充, ví dụ: mã hóa, thường thấy tiếng Anh, cấu trúc xuất,`α`n cao hơn.
+- 解码时 GPU 计算能力置,即内存受限(Memory-Bound)阶段,树状草稿可利用空浮点运算能力(Floating-Point Operations,FLOPs)
 
-**Loses / no win:**
-- Kết quả cao stochastic (tác phẩm sáng tạo ở nhiệt độ cao). `α`giảm xuống hướng tới `1/|vocab|`- Tôi không biết.
-- Các lô phục vụ với sự đồng thời rất cao  lô đã lấp đầy các FLOP, không có nhiều chỗ cho xác minh cây.
-- Những mô hình mục tiêu rất nhỏ mà dự án không nhỏ hơn nhiều.
+**亏损或无收益：**
+- Cao tự nhiên xuất, ví dụ: nhiệt độ cao sáng tạo viết,`α``1/|vocab|`Này, xuống đây.
+- Không có dịch vụ hàng loạt cao, xử lý hàng hóa đã được sử dụng đầy FLOPs, không gian kiểm tra rất ít.
+- 目标模型很小,草稿没有小很多──
 
-Các cửa hàng sản xuất thường báo cáo tăng tốc độ 2-3x trên trò chuyện, 3-5x trên việc tạo ra mã và gần bằng không trên viết sáng tạo.
+Các nhóm sản xuất thường báo cáo: chia sẻ thực tế sử dụng thời gian tăng tốc 23 lần, tạo mã 35 lần, sáng tạo viết gần như không có lợi ích.
 
 ```figure
 speculative-decoding
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
 `code/main.py`- Có thể là:
 
-- Một tài liệu tham chiếu`speculative_decode(target, draft, prompt, K, temperature)`thực hiện quy tắc từ chối chính xác và xác minh rằng nó bảo vệ phân phối mục tiêu (khiệt nghiệm KL < 0,01 so với lấy mẫu mục tiêu đơn giản).
-- Một cây kiểu Eagle mà xây dựng một cây sâu K với các nhánh trên cùng.
-- Một nhà xây dựng mặt nạ chú ý cây tạo ra mô hình nguyên nhân phù hợp cho một người xác minh.
-- Một vòng dây có tốc độ chấp nhận chạy cả hai trên một LM nhỏ (tắt một GPT-2- nhỏ từ một mục tiêu trung bình GPT-2-).
+- 参考实现 `speculative_decode(target, draft, prompt, K, temperature)`, thực hiện chính xác từ chối quy tắc,并验证 giữ mục tiêu phân phối: tương đối trực tiếp mục tiêu nhận dạng kinh nghiệm KL < 0.01──
+- Eagle 式树状草稿生成器,按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 按核采样, 核采样, 按核采样, 核采样, 按核采样, 核采样, 核采样, 核采样, 核采样, 核采样, 核采样, 核采样, 核采样, 核采样, 核采样,
+- 树注意力掩码构建器, để chứng minh tạo ra đúng因果模式.
+- 接受率测试工具,在微型语言模型 (Language Model,LM) 上运行两种方法: từ GPT-2-medium 目标蒸 GPT-2-small。
 
 ```python
 def speculative_step(p_target, q_draft, K, temperature=1.0):
     """One round of speculative decoding. Returns list of accepted tokens."""
     # 1. Draft K tokens
     draft_tokens = []
-    q_probs = []
+    q_dists = []
     state = draft_state_init()
     for _ in range(K):
         probs = softmax(q_draft(state) / temperature)
         t = np.random.choice(len(probs), p=probs)
         draft_tokens.append(t)
-        q_probs.append(probs[t])
+        q_dists.append(probs)
         state = draft_step(state, t)
 
     # 2. Target computes p at every drafted position + 1 extra
@@ -148,10 +148,10 @@ def speculative_step(p_target, q_draft, K, temperature=1.0):
     accepted = []
     for k, tok in enumerate(draft_tokens):
         r = np.random.uniform()
-        if r < p_probs_all[k][tok] / q_probs[k]:
+        if r < p_probs_all[k][tok] / q_dists[k][tok]:
             accepted.append(tok)
         else:
-            residual = np.maximum(p_probs_all[k] - q_probs[k], 0)
+            residual = np.maximum(p_probs_all[k] - q_dists[k], 0)
             residual /= residual.sum()
             accepted.append(np.random.choice(len(residual), p=residual))
             return accepted
@@ -160,51 +160,51 @@ def speculative_step(p_target, q_draft, K, temperature=1.0):
     return accepted
 ```
 
-## Sử dụng nó
+## 使用方法( Sử dụng nó)
 
-- **vLLM**và **SGLang**tàu lớp đầu tiên giải mã đầu cơ.`--speculative_model`- `--num_speculative_tokens`. Eagle-2/3 hỗ trợ thông qua `--spec_decoding_algorithm eagle`cờ.
-- **NVIDIA TensorRT-LLM**hỗ trợ cây Medusa và Eagle bản địa.
-- **Reference draft models**`Qwen/Qwen3-0.6B-spec`(Các dự thảo về Qwen3-32B),`meta-llama/Llama-3.2-1B-Instruct-spec`(Các dự thảo cho 70B).
-- **Medusa heads**(Cai et al. 2024, "Medusa: Simple LLM Inference Acceleration Framework with Multiple Decoding Heads"): thay vì mô hình dự thảo, thêm các đầu dự đoán song song K vào mục tiêu.
+- **vLLM**和 **SGLang**都将推测解码作为一等功能支持── 在 vLLM 中,向 `--speculative-config`传入包含 `method``model`和 `num_speculative_tokens`của đối tượng JSON; đối tượng Eagle-3 `"method": "eagle3"`
+- **NVIDIA TensorRT-LLM**Đáng sinh ủng hộ Medusa và Eagle 树──
+- **参考草稿模型：** `Qwen/Qwen3-0.6B`(为 Qwen3-32B 生成草稿)`meta-llama/Llama-3.2-1B-Instruct`(为 Llama 3.x 70B 生成草稿)
+- **Medusa 头（Medusa Heads）**(Cai 等人,2024,Medusa: Based on multiple solutions 推理加速框架): không sử dụng mô hình bản thảo, mà là mục tiêu tự tăng K 个并行预测头, triển khai đơn giản hơn, tỷ lệ chấp nhận thấp hơn EAGLE.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-speculative-tuning.md` một kỹ năng mô tả khối lượng công việc của mô hình mục tiêu và chọn: mô hình dự thảo, K (giãn dài dự thảo), chiều rộng cây, nhiệt độ và khi nào để rơi lại để giải mã đơn giản.
+本课产 出 `outputs/skill-speculative-tuning.md`,该技能分析目标模型负载,选择草稿模型、K(草稿长度) 、树宽度、温度,以及何时回归普通解码──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thực hiện quy tắc từ chối chính xác và xác minh bằng chứng.`speculative_decode`và thông qua lấy mẫu mục tiêu đơn giản; tính khoảng cách TV giữa hai phân phối đầu ra.
+1. 实现精确拒绝规则并实测验证──分别用 `speculative_decode`和直接目标采样生成 10K样本,计算两个输出分布的总变差距 (Total Variation Distance,TV),应小于0.01──
 
-2. Xét công thức tăng tốc.`α`và `K`, biểu đồ các token dự kiến cho mỗi mục tiêu tiến. Tìm K tối ưu cho α ∈ {0,5, 0,7, 0,9}.
+2. 计算加速公式──给定固定 `α`和 `K`, vẽ số từ dự đoán của mỗi mục tiêu trước, tìm $\alpha \in \lbrace 0.5, 0.7, 0.9 \rbrace$时的最佳 $K$
 
-3. Đưa một con đường nhỏ, lấy một mục tiêu GPT-2 124M và chưng cất một con đường GPT-2 30M trên 100M token với lỗ KL.`α`- Đường dự kiến: 0,6-0,7.
+3. 训练微型草稿──以 124M GPT-2 为目标,在 100M 词元上使用 KL 损失蒸 30M GPT-2 草稿──在留出文本上测量 `α`, dự kiến là 0,60,7
 
-4. Thực hiện việc vẽ cây theo kiểu EAGLE. Thay vì chuỗi, hãy tạo ra các nhánh đầu ra trên 3 cành ở mỗi độ sâu. Xây dựng mặt nạ chú ý cây. Kiểm tra mục tiêu chấp nhận cành chính xác dài nhất.
+4.  thực hiện EAGLE 式树状草稿──草稿不再输出链, mà là ở mỗi độ sâu输出前 3分支── xây dựng cây chú ý掩码,验证目标接受最长正确分支──
 
-5. Đo chế độ thất bại. chạy giải mã suy đoán ở nhiệt độ=1.5 (sự stochasticity cao). cho thấy α sụp đổ và thuật toán chậm hơn giải mã đơn giản do chi phí trên.
+5. 测量失败模式── 在温度=1.5 的高随机性下运行推测解码,显示 α 大幅下降,且因草稿开销导致算法比普通解码慢 hơn──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Target model | "The big model" | The slow, high-quality model you want samples from (p distribution) |
-| Draft model | "The speculator" | The small, fast predictor (q distribution); 5-30x smaller |
-| K / draft length | "Look-ahead" | Number of speculated tokens per verify pass |
-| α / acceptance rate | "Hit rate" | Per-token probability that the draft's proposal is accepted |
-| Exact rejection rule | "The accept test" | r < p/q compare that preserves target's distribution |
-| Residual distribution | "Corrected p-q" | (p - q)+ / ||(p - q)+||_1, the distribution to sample from on rejection |
-| Tree drafting | "Branching speculation" | Draft outputs a tree of candidates, verified in one pass with tree-structured attention mask |
-| Tree attention mask | "Topological mask" | Causal mask encoding the tree topology so each node attends only to its ancestors |
-| Medusa heads | "Parallel heads" | K extra prediction heads on the target itself; no separate draft model |
-| EAGLE feature reuse | "Hidden-state draft" | Draft input is target's last hidden state, not raw tokens, shrinking the draft |
-| Test-time simulation loss | "EAGLE-3 training" | Train draft on outputs matching target's test-time distribution, not teacher forcing |
+| 目标模型（Target Model） | “大模型” | 希望从中采样的慢速高质量模型，服从 p 分布 |
+| 草稿模型（Draft Model） | “推测者” | 小型快速预测器，服从 q 分布，规模小 5–30 倍 |
+| K / 草稿长度（Draft Length） | “向前看” | 每轮验证所推测的词元数 |
+| α / 接受率（Acceptance Rate） | “命中率” | 每词元草稿提议被接受的概率 |
+| 精确拒绝规则（Exact Rejection Rule） | “接受测试” | 保持目标分布的 r < p/q 比较 |
+| 残差分布（Residual Distribution） | “修正后的 p-q” | (p - q)+ / ||(p - q)+||_1，拒绝时用于采样的分布 |
+| 树状草稿（Tree Drafting） | “分支推测” | 草稿输出候选树，用树结构注意力掩码一次验证 |
+| 树注意力掩码（Tree Attention Mask） | “拓扑掩码” | 编码树拓扑的因果掩码，各节点只关注祖先 |
+| Medusa 头（Medusa Heads） | “并行头” | 在目标本身增加 K 个预测头，不需要独立草稿模型 |
+| EAGLE 特征复用（EAGLE Feature Reuse） | “隐藏状态草稿” | 输入为目标最后隐藏状态而非原始词元，从而缩小草稿 |
+| 测试时模拟损失（Test-Time Simulation Loss） | “EAGLE-3 训练” | 用匹配目标测试时分布的输出训练草稿，而非教师强制 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Leviathan, Kalai, Matias, 2023 — "Fast Inference from Transformers via Speculative Decoding"](https://arxiv.org/abs/2211.17192) quy tắc từ chối chính xác và phân tích tăng tốc lý thuyết
-- [Chen, Borgeaud, Irving et al., 2023 — "Accelerating Large Language Model Decoding with Speculative Sampling"](https://arxiv.org/abs/2302.01318) giấy lấy mẫu đầu cơ đồng thời tại DeepMind
-- [Cai, Li, Geng, Wang, Wang, Zhu, Dao, 2024 — "Medusa: Simple LLM Inference Acceleration Framework with Multiple Decoding Heads"](https://arxiv.org/abs/2401.10774) Các đầu song song thay thế cho mô hình dự thảo
-- [Li, Wei, Zhang, Zhang, 2024 — "EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty"](https://arxiv.org/abs/2401.15077) tái sử dụng tính năng và vẽ cây
-- [Li et al., 2024 — "EAGLE-2: Faster Inference of Language Models with Dynamic Draft Trees"](https://arxiv.org/abs/2406.16858) Topology cây động
-- [Li et al., 2025 — "EAGLE-3: Scaling up Inference Acceleration of Large Language Models via Training-Time Test"](https://arxiv.org/abs/2503.01840) Thời gian tàu-đào giờ thử nghiệm
-- [Fu, Haotian, Peng et al., 2024 — "Break the Sequential Dependency of LLM Inference Using Lookahead Decoding"](https://arxiv.org/abs/2402.02057) Đánh mã Jacobi/lookahead, một lựa chọn thay thế không có nhà đầu cơ
+- [Leviathan、Kalai、Matias，2023：通过推测解码实现 Transformer 快速推理](https://arxiv.org/abs/2211.17192):精确拒绝规则及理论加速分析──
+- [Chen、Borgeaud、Irving 等人，2023：用推测采样加速大语言模型解码](https://arxiv.org/abs/2302.01318): DeepMind 同期推测采样论文──
+- [Cai、Li、Geng、Wang、Wang、Zhu、Dao，2024：Medusa，基于多个解码头的简单 LLM 推理加速框架](https://arxiv.org/abs/2401.10774):以并行头替代草稿模型──
+- [Li、Wei、Zhang、Zhang，2024：EAGLE，推测采样需要重新思考特征不确定性](https://arxiv.org/abs/2401.15077): đặc điểm tái sử dụng và thảo thảo cây
+- [Li 等人，2024：EAGLE-2，通过动态草稿树加速语言模型推理](https://arxiv.org/abs/2406.16858):动态树拓──
+- [Li 等人，2025：EAGLE-3，通过训练时测试扩大大语言模型推理加速](https://arxiv.org/abs/2503.01840): training/test phân bố phù hợp
+- [Fu、Haotian、Peng 等人，2024：用前瞻解码打破 LLM 推理的顺序依赖](https://arxiv.org/abs/2402.02057):雅可比(Jacobi) /前解码(Lookhead Decoding), không cần phải推测模型的替代方案──

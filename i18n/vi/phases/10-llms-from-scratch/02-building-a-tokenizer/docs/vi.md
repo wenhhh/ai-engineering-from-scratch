@@ -1,44 +1,44 @@
-# Xây dựng một Tokenizer từ đầu
+# Từ零构建分词器(Xây dựng một Tokenizer từ đầu)
 
-> Bài học 01 cho bạn một đồ chơi. Bài học này cho bạn một vũ khí.
+> Chương 1: Bài học cho bạn là đồ chơi, bài học cho bạn là công cụ chiến đấu thực tế.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 10, Lesson 01 (Tokenizers: BPE, WordPiece, SentencePiece)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 10，第 01 课（分词器：BPE、WordPiece、SentencePiece）
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Xây dựng một token BPE cấp sản xuất xử lý Unicode, chuẩn hóa không gian trắng và các token đặc biệt
-- Thực hiện fallback cấp bayt để tokenizer có thể mã hóa bất kỳ đầu vào (bao gồm emoji, CJK và mã) mà không có token không rõ
-- Thêm các mẫu regex trước khi kết hợp mã hóa để chia văn bản ở giới hạn từ trước khi áp dụng các sự kết hợp BPE
-- Trình luyện một token custom trên một corpus và đánh giá tỷ lệ nén của nó so với tiktoken trên văn bản đa ngôn ngữ
+- 构建生产级字节对编码(Byte Pair Encoding,BPE) 分词器, xử lý Unicode、空白规范化和特殊词元
+- 实现字节级回退 (Byte-level fallback),让分词器能够编码 bất kỳ đầu vào nào, bao gồm biểu tình符号,中日韩文字和代码, mà không tạo ra từ chưa biết
+- 加入预分词(Pre-tokenization) 正则表达式模式, 在应用 BPE 合并前按词边界拆分文本
+- Trong ngữ cảnh, tập luyện tự định nghĩa phân từ, và so sánh nó với các giao thức ticktoken
 
-## Vấn đề
+## 问题(Vấn đề)
 
-BPE của bạn từ bài học 01 hoạt động trên văn bản tiếng Anh. Bây giờ ném tiếng Nhật vào nó hoặc emoji hoặc mã Python với các tab và không gian hỗn hợp.
+Chương 1: BPE phân từ có thể xử lý văn bản tiếng Anh.
 
-Nó bị vỡ.
+Nó sẽ gây ra vấn đề.
 
-Không phải vì BPE sai, bởi vì việc thực hiện là không hoàn chỉnh. Một tokenizer sản xuất xử lý các byte thô trong bất kỳ mã hóa nào, bình thường hóa Unicode trước khi chia, quản lý các token đặc biệt không bao giờ được hợp nhất, chuỗi pre-tokenization với phân chia từ phụ, và làm tất cả những điều này đủ nhanh để không làm tắc nghẽn một đường ống đào tạo xử lý 15 nghìn tỷ token.
+Không phải BPE 错了, mà là实现不完整了――生产级分词器要处理任意编码的原始字节,在分分前规范化 Unicode,管理永不参与合并的特殊词元 (Nói đặc biệt),串联预分词与子词分,并且速度必须足够快,不能成为处理15亿万元的训练流水线的瓶──
 
-GPT-2 có 50.257 token. Llama 3 có 128.256. GPT-4 có khoảng 100.000. Đây không phải là những con số đồ chơi. Các bảng hợp tác đằng sau các từ vựng đó được đào tạo trên hàng trăm gigabytes văn bản, và các thiết bị xung quanh -- bình thường hóa, pre-tokenization, tiêm mã thông báo đặc biệt, định dạng mẫu trò chuyện -- là những gì tách biệt một tokenizer xử lý "hello world" từ một cái xử lý toàn bộ Internet.
+Các phân từ của GPT-2 có 50,257 个词元, Llama 3 có 128,256 个, GPT-4 có khoảng 100,000 个. Đây không phải là một số lượng chơi game.
 
-Anh sẽ xây dựng máy móc đó.
+Bạn sẽ tự xây dựng những cơ chế này.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Lối ống dẫn đầy đủ
+### 完整流水线(Tổng đường ống)
 
-Một token sản xuất không phải là một thuật toán, nó là một đường ống của năm giai đoạn, mỗi giải quyết một vấn đề khác nhau.
+生产级分词器 không phải là một thuật toán đơn lẻ, mà là một dòng chảy gồm năm giai đoạn, mỗi giai đoạn giải quyết một vấn đề khác nhau.
 
 ```mermaid
 graph LR
-    A[Raw Text] --> B[Normalize]
-    B --> C[Pre-Tokenize]
-    C --> D[BPE Merge]
-    D --> E[Special Tokens]
-    E --> F[Token IDs]
+    A[原始文本] --> B[规范化]
+    B --> C[预分词]
+    C --> D[BPE 合并]
+    D --> E[特殊词元]
+    E --> F[词元 ID]
 
     style A fill:#1a1a2e,stroke:#e94560,color:#fff
     style B fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -48,64 +48,64 @@ graph LR
     style F fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-Mỗi giai đoạn có một công việc cụ thể:
+Mỗi giai đoạn đều có nhiệm vụ rõ ràng:
 
-| Stage | What It Does | Why It Matters |
+| 阶段 | 功能 | 重要性 |
 |-------|-------------|----------------|
-| Normalize | NFKC Unicode, lowercase optional, strip accents optional | "fi" ligature (U+FB01) becomes "fi" (two chars). Without this, same word gets different tokens. |
-| Pre-Tokenize | Split text into chunks before BPE | Prevents BPE from merging across word boundaries. "the cat" should never produce a token "e c". |
-| BPE Merge | Apply learned merge rules to byte sequences | The core compression. Turns raw bytes into subword tokens. |
-| Special Tokens | Inject [BOS], [EOS], [PAD], chat template markers | These tokens have fixed IDs. They never participate in BPE merges. The model needs them for structure. |
-| ID Mapping | Convert token strings to integer IDs | The model sees integers, not strings. |
+| 规范化（Normalize） | Unicode NFKC 规范化，可选转小写、去除重音 | "fi" 连字（U+FB01）变成 "fi" 两个字符。否则，同一个词会得到不同词元。 |
+| 预分词（Pre-Tokenize） | 在 BPE 前将文本拆成块 | 防止 BPE 跨词边界合并。"the cat" 绝不应产生 "e c" 词元。 |
+| BPE 合并（BPE Merge） | 将学到的合并规则应用于字节序列 | 核心压缩步骤，将原始字节变成子词词元。 |
+| 特殊词元（Special Tokens） | 注入 [BOS]、[EOS]、[PAD] 和聊天模板标记 | 这些词元有固定 ID，永不参与 BPE 合并。模型靠它们识别结构。 |
+| ID 映射（ID Mapping） | 将词元字符串转换为整数 ID | 模型看到的是整数，而不是字符串。 |
 
-### BPE cấp bằng byte
+### 字节级 BPE(Byte-Level BPE)
 
-Bài học 01 của tokenizer hoạt động trên UTF-8 byte. Đó là lời gọi đúng. Nhưng chúng tôi bỏ qua một điều quan trọng: điều gì xảy ra khi các byte đó không hợp lệ UTF-8?
+Chương 01 课分词器处理 UTF-8 字节, lựa chọn này là đối với. Nhưng chúng ta đã bỏ qua một vấn đề quan trọng: những字节 này không hiệu quả khi UTF-8 字节 sẽ như thế nào?
 
-BPE cấp bayt giải quyết điều này bằng cách xử lý mọi giá trị byte có thể (0-255) như một token hợp lệ. Từ vựng cơ sở của bạn chính xác là 256 mục. Bất kỳ tập tin nào - văn bản, nhị phân, bị hư hỏng - có thể được token mà không tạo ra một token không rõ.
+字节级 BPE sẽ xem mỗi loại 字节值 ((0-255) đều là giá trị có hiệu lực, để giải quyết vấn đề này.
 
-GPT-2 đã thêm một thủ thuật: lập bản đồ mỗi byte cho một ký tự Unicode in được để từ vựng vẫn có thể đọc được bởi con người. Byte 0x20 (không gian) trở thành ký tự "G" trong bản đồ của họ.
+GPT-2 thêm một kỹ thuật: để mỗi chữ cái được chiếu thành chữ cái Unicode có thể in, để từ ngữ được giữ cho người đọc. Trong bản đồ của nó, chữ cái 0x20(空格) trở thành chữ cái "G"── đây là đơn thuần là xử lý trình bày, thuật toán không có ý định.
 
-Nguồn thực sự: BPE cấp bayt xử lý mọi ngôn ngữ trên thế giới. Các ký tự Trung Quốc là 3 byte UTF-8 mỗi. tiếng Nhật có thể là 3-4 byte. Ả Rập, Devanagari, emoji - tất cả chỉ là chuỗi byte. thuật toán BPE tìm kiếm các mẫu trong các chuỗi byte chính xác giống như nó tìm thấy các mẫu trong các byte ASCII tiếng Anh.
+Ưu điểm thực sự là, BPE có thể xử lý từng ngôn ngữ trên thế giới. Trong mỗi chữ cái có 3 chữ cái UTF-8, tiếng Nhật có thể có 3-4 chữ cái.
 
-### Pre-Tokenization
+### 预分词(Tổng thông báo trước)
 
-Trước khi BPE chạm vào văn bản của bạn, bạn cần chia nó thành các mảnh. Điều này ngăn chặn thuật toán kết hợp tạo ra các token trải dài ranh giới từ.
+Trong BPE  xử lý văn bản trước, cần phải trước tiên phân mảnh văn bản, ngăn chặn hợp đồng tạo ra các thuật toán vượt qua giới hạn từ.
 
-GPT-2 sử dụng mô hình regex để chia văn bản:
+GPT-2 使用正则表达式 (nói chung)模式拆分文本:
 
 ```
 '(?:[sdmt]|ll|ve|re)| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+(?!\S)|\s+
 ```
 
-Mô hình này chia thành các ký tự (don't trở thành don + t), từ có không gian dẫn, số, dấu chấm và không gian trắng tùy chọn.
+Các mô hình chia tách rút ngắn hình thức("don't"  biến thành "don" + "'t")、可带前导空格的单词、数字、标点和空白。前导空格保留在单词上, do đó "the cat" 变成 ["the", "cat"],而不是 ["the", "", "cat"]。
 
-Llama sử dụng SentencePiece, mà bỏ qua regex hoàn toàn. Nó xử lý dòng byte thô như một chuỗi dài và cho phép thuật toán BPE tìm ra ranh giới. Điều này đơn giản hơn nhưng cho phép BPE tự do hơn để tạo các mã thông báo chữ chéo.
+Llama sử dụng SentencePiece, hoàn toàn nhảy qua biểu hiện chính thức. Nó sẽ được xem như một chuỗi dài, để BPE tự tìm thấy giới hạn.
 
-Sự lựa chọn quan trọng. Regex của GPT-2 ngăn chặn tokenizer học rằng "the" ở cuối một từ và "the" ở đầu của từ tiếp theo nên hợp nhất. SentencePiece cho phép điều này, đôi khi tạo ra nén hiệu quả hơn nhưng ít giải thích các token.
+Sự lựa chọn này rất quan trọng. GPT-2 có thể ngăn chặn các từ học được "the" trong cuối một từ và "the" trong đầu một từ.
 
-### Các token đặc biệt
+### 特殊词元(Special Tokens)
 
-Mỗi token sản xuất lưu trữ ID token cho các dấu hiệu cấu trúc:
+所有生产级分词器都会为结构标记预留词元 ID:
 
-| Token | Purpose | Used By |
+| 词元 | 用途 | 使用模型 |
 |-------|---------|---------|
-| `[BOS]` / `<s>` | Beginning of sequence | Llama 3, GPT |
-| `[EOS]` / `</s>` | End of sequence | All models |
-| `[PAD]` | Padding for batch alignment | BERT, T5 |
-| `[UNK]` | Unknown token (byte-level BPE eliminates this) | BERT, WordPiece |
-| `<\|im_start\|>` | Chat message boundary start | ChatGPT, Qwen |
-| `<\|im_end\|>` | Chat message boundary end | ChatGPT, Qwen |
-| `<\|user\|>` | User turn marker | Llama 3 |
-| `<\|assistant\|>` | Assistant turn marker | Llama 3 |
+| `[BOS]` / `<s>` | 序列起始 | Llama 3, GPT |
+| `[EOS]` / `</s>` | 序列结束 | 所有模型 |
+| `[PAD]` | 填充以对齐批次 | BERT, T5 |
+| `[UNK]` | 未知词元，字节级 BPE 可消除它 | BERT, WordPiece |
+| `<\|im_start\|>` | 聊天消息边界起始 | ChatGPT, Qwen |
+| `<\|im_end\|>` | 聊天消息边界结束 | ChatGPT, Qwen |
+| `<\|user\|>` | 用户轮次标记 | Llama 3 |
+| `<\|assistant\|>` | 助手轮次标记 | Llama 3 |
 
-Các mã thông báo đặc biệt không bao giờ được chia bởi BPE. Chúng được kết hợp chính xác trước khi thuật toán kết hợp chạy, thay thế bằng ID cố định của chúng, và văn bản xung quanh được mã thông báo bình thường.
+特殊词元永远不会被 BPE 拆分──合并算法运行前,先精确匹配它们并替换它们为固定ID,周围文本则正常分词──
 
-### Các mẫu trò chuyện
+### 聊天模板(Template trò chuyện)
 
-Đây là nơi mà hầu hết mọi người bị nhầm lẫn và hầu hết các triển khai bị phá vỡ.
+Đây là nơi mà đa số người cảm thấy bối rối, đa số thực hiện sai lầm.
 
-Khi bạn gửi tin nhắn đến mô hình trò chuyện, API chấp nhận một danh sách tin nhắn:
+Để chia sẻ mô hình gửi tin nhắn, API nhận được danh sách tin nhắn:
 
 ```
 [
@@ -115,7 +115,7 @@ Khi bạn gửi tin nhắn đến mô hình trò chuyện, API chấp nhận m�
 ]
 ```
 
-Mô hình không thấy JSON. Nó thấy một chuỗi token phẳng. Mô hình trò chuyện chuyển đổi tin nhắn thành chuỗi phẳng đó bằng cách sử dụng các token đặc biệt. Mỗi mô hình làm điều này khác nhau:
+模型看的不是 JSON,而是一个平词元序列──聊天模板 (Chat Template) sử dụng đặc biệt từ元,将消息转换为这个平序列── mỗi kiểu mô hình có cách khác nhau:
 
 ```
 Llama 3:
@@ -136,27 +136,27 @@ Hello<|im_end|>
 Hi there!<|im_end|>
 ```
 
-Nếu bạn sai mô hình, mô hình sẽ tạo ra rác. Nó được đào tạo theo một định dạng chính xác. Bất kỳ sự lệch nào - một dòng mới bị thiếu, một token được trao đổi, một không gian bổ sung - sẽ đưa đầu vào ra ngoài phân phối đào tạo.
+模板弄错,模型就会输出垃圾──它 chỉ được đào tạo theo một hình thức chính xác── bất kỳ sự phân biệt nào, ít hơn một lần thay đổi, thay đổi một từ, nhiều hơn một空格, đều sẽ làm cho việc nhập phân phối phân biệt đào tạo──
 
-### Tốc độ
+### 速度(Tốc độ)
 
-Python quá chậm để làm token sản xuất.
+Python nói quá chậm đối với các từ sản xuất môi trường.
 
-tiktoken (OpenAI) được viết bằng Rust với liên kết Python. HuggingFace tokenizers cũng là Rust. SentencePiece là C ++.
+OpenAI của các mã thông báo sử dụng Rust 编写并提供 Python 绑定,HuggingFace tokeners cũng sử dụng Rust,SentencePiece sử dụng C ++。相比纯 Python, chúng có thể提速 10-100 倍。
 
-Đối với viễn cảnh: token hóa 15 nghìn tỷ token cho Llama 3 trước đào tạo với 1 triệu token mỗi giây (fast Python) sẽ mất 174 ngày.
+Ví dụ, để làm việc cho Llama 3 预训练 xử lý 15 tỷ từ, nếu mỗi giây xử lý 100 triệu từ, tức là nhanh hơn Python 实现, cần 174 天; nếu mỗi giây xử lý 1 tỷ từ, tức là Rust 实现, chỉ cần 1.7 天.
 
-Bạn đang xây dựng trong Python để hiểu thuật toán. Trong sản xuất, bạn sẽ sử dụng một thực hiện được biên soạn và chỉ chạm vào gói Python.
+Sử dụng Python 实现 là để hiểu thuật toán. Trong môi trường sản xuất, nên sử dụng 编译型实现, chỉ hoạt động Python 包装层.
 
 ```figure
 weight-tying
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Mã hóa cấp độ byte
+### 步骤 1:字节级编码(Step 1: Byte-Level Encoding)
 
-Các nền tảng. Chuyển đổi bất kỳ chuỗi nào thành một chuỗi các byte, lập bản đồ mỗi byte để hiển thị một ký tự in, và đảo ngược quá trình.
+Trước打基础:把任意字符串转换为字节序列,将每个字节映射为可印字符用于显示,再反向回原。
 
 ```python
 def bytes_to_tokens(text):
@@ -166,7 +166,7 @@ def tokens_to_text(token_bytes):
     return bytes(token_bytes).decode("utf-8", errors="replace")
 ```
 
-Kiểm tra trên văn bản đa ngôn ngữ để xem số lượng byte:
+用多语言文本测试,查看字节数:
 
 ```python
 texts = [
@@ -181,11 +181,11 @@ for label, text in texts:
     print(f"{label}: {len(text)} chars -> {len(b)} bytes -> {b}")
 ```
 
-"hello" là 5 byte. "你好" là 6 byte (3 mỗi ký tự). Fire emoji là 4 byte.
+"Hello" là 5 chữ cái, "你好" là 6 chữ cái, mỗi chữ cái là 3 chữ cái.
 
-### Bước 2: Pre- Tokenizer với Regex
+### 步骤 2:正则表达式预分词器(Step 2: Pre-Tokenizer với Regex)
 
-Chia văn bản thành các mảnh bằng cách sử dụng mô hình GPT-2 regex. Mỗi mảnh được token hóa độc lập bởi BPE.
+Sử dụng GPT-2 của mô hình biểu hiện chính thức để phân chia văn bản thành các khối, mỗi khối tự do thực hiện BPE 分词。
 
 ```python
 import re
@@ -197,27 +197,27 @@ try:
     )
 except ImportError:
     GPT2_PATTERN = re.compile(
-        r"""'(?:[sdmt]|ll|ve|re)| ?[a-zA-Z]+| ?[0-9]+| ?[^\s\w]+|\s+(?!\S)|\s+"""
+        r"""'(?:[sdmt]|ll|ve|re)| ?[^\W\d_]+| ?\d+| ?(?:[^\s\w]|_)+|\s+(?!\S)|\s+"""
     )
 
 def pre_tokenize(text):
     return [match.group() for match in GPT2_PATTERN.finditer(text)]
 ```
 
-- `regex`module hỗ trợ Unicode tính năng thoát (`\p{L}`cho thư, `\p{N}`cho các số). Thư viện tiêu chuẩn `re`module không, vì vậy chúng ta rơi lại vào lớp ký tự ASCII. Đối với sản xuất các tokenizers đa ngôn ngữ, cài đặt `regex`- Tôi không biết.
+`regex`模块支持 Unicode 属性转义,`\p{L}`表示字母,`\p{N}`biểu tượng số.`re`Không ủng hộ, do đó quay lại sử dụng`\w`构造相同的字符类:`[^\W\d_]`匹配 bất kỳ Unicode 字母,`\d`匹配 bất kỳ Unicode số字──生产级多语言分词器应安装 `regex`
 
-Hãy thử đi.
+试一下:
 
 ```python
 print(pre_tokenize("Hello, world! Don't stop."))
-# [' Hello', ',', ' world', '!', " Don", "'t", ' stop', '.']
+# ['Hello', ',', ' world', '!', ' Don', "'t", ' stop', '.']
 ```
 
-Không gian dẫn tiếp tục gắn liền với từ. Khác nét chia ở chữ ký. Vị trí trở thành một phần của nó. BPE sẽ không bao giờ hợp nhất các token qua các ranh giới này.
+前导空格 vẫn còn gắn liền với từ sau nó.`Hello`△缩略形式在撇号处拆开,标点单独成块──BPE 永远不会跨越这些边界合并词元──
 
-### Bước 3: BPE trên các chuỗi byte
+### 步骤 3: 在字节序列上执行 BPE(Step 3: BPE trên Bytes Sequences)
 
-Các thuật toán cốt lõi từ bài học 01, nhưng bây giờ hoạt động trên các khối tiền-tokenized độc lập.
+Các thuật toán cốt lõi đến từ lớp 1, nhưng bây giờ chúng tôi đang xử lý từng khối từ trước.
 
 ```python
 from collections import Counter
@@ -243,9 +243,9 @@ def apply_merge(byte_seq, pair, new_id):
     return merged
 ```
 
-### Bước 4: xử lý mã thông báo đặc biệt
+### 步骤 4: xử lý đặc biệt từ元(Step 4: xử lý đặc biệt token)
 
-Các token đặc biệt cần phải phù hợp chính xác và xác định danh tính.
+特殊词元需要精确匹配和固定 ID, chúng hoàn toàn vượt qua BPE.
 
 ```python
 class SpecialTokenHandler:
@@ -273,9 +273,9 @@ class SpecialTokenHandler:
         return parts
 ```
 
-### Bước 5: Kiểu Tokenizer đầy đủ
+### 步骤 5:完整分词器类(Step 5: Đơn vị Tokenizer đầy đủ)
 
-Kết nối mọi thứ với nhau: bình thường hóa, chia thành các token đặc biệt, pre-tokenize, BPE hợp nhất, bản đồ đến ID.
+Hãy đưa tất cả các bước liên kết lên: quy định hóa, theo các từ đặc biệt phân chia, trước phân từ, BPE hợp并, chiếu để ID.
 
 ```python
 import unicodedata
@@ -342,9 +342,9 @@ class ProductionTokenizer:
         return len(self.vocab)
 ```
 
-### Bước 6: Kiểm tra đa ngôn ngữ
+### 步骤 6:多语言测试(Step 6: Thử nghiệm đa ngôn ngữ)
 
-Thử nghiệm thực sự là ném tiếng Anh, tiếng Trung, emoji và mã vào nó.
+Thử nghiệm thực sự đã đến: để nó xử lý tiếng Anh, tiếng Trung, biểu tượng và mã.
 
 ```python
 corpus = (
@@ -379,13 +379,13 @@ for text in test_texts:
     print()
 ```
 
-Chữ Trung Quốc tạo ra 3 byte mỗi. emoji tạo ra 4 byte. Không một trong số này bị hỏng tokenizer. Không một tạo ra token không rõ. Đó là sức mạnh của BPE cấp bằng byte.
+Trung文字符 mỗi tạo ra 3 字节, biểu tình符 tạo ra 4 字节. Chúng đều không làm cho分词器崩, cũng sẽ không tạo ra không biết từ.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-### So sánh các token thực sự
+### 比较真实分词器(So sánh Tokenizers thực)
 
-Lắp các mã thông báo thực tế từ Llama 3, GPT-4 và Mistral. Xem cách mỗi đoạn xử lý cùng một đoạn văn đa ngôn ngữ.
+加载 Llama 3、GPT-4 和 Mistral 的实际分词器, xem chúng xử lý như thế nào với các văn bản đa ngôn ngữ.
 
 ```python
 import tiktoken
@@ -411,37 +411,37 @@ for name, tok in [("Llama 3", llama_tok), ("Mistral", mistral_tok)]:
     print(f"{name} ({len(tokens)} tokens): {pieces[:20]}...")
 ```
 
-Bạn sẽ thấy số lượng token khác nhau cho cùng một văn bản. Llama 3 với từ vựng 128K là tích cực hơn trong việc hợp nhất các mẫu phổ biến. GPT-4 với 100K nằm ở giữa. Mistral với 32K sản xuất nhiều token hơn nhưng có một lớp nhúng nhỏ hơn.
+Đồng 1 văn bản sẽ có nhiều từ khác nhau. Có 128K 词表 của Llama 3 hơn đầy đủ hợp nhất và thường thấy mô hình; 100K 词表 của GPT-4 居中; 32K 词表 của Mistral 会 tạo ra nhiều từ hơn, nhưng nhúng hơn.
 
-Sự thỏa hiệp luôn luôn giống nhau: từ vựng lớn hơn có nghĩa là các chuỗi ngắn hơn nhưng nhiều tham số hơn.
+权衡始终相同: 词表 lớn hơn có nghĩa là chuỗi ngắn hơn, nhưng số lượng nhiều hơn.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này tạo ra một lời nhắc để xây dựng và debugging token sản xuất.`outputs/prompt-tokenizer-builder.md`- Tôi không biết.
+本课产出一个用于构建和调试生产级分词器的提示词 (Prompt),见`outputs/prompt-tokenizer-builder.md`
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy:**Thêm một `get_token_bytes(id)`phương pháp cho thấy các byte nguyên liệu cho bất kỳ ID token. Sử dụng nó để kiểm tra những gì các token hợp nhất của bạn thực sự đại diện.
-2. **Medium:**Thực hiện các pre-tokenizer kiểu Llama chia trên không gian trắng và chữ số nhưng giữ không gian dẫn đầu. So sánh từ vựng của nó với cách tiếp cận GPT-2 regex trên cùng một corpus.
-3. **Hard:**Thêm một phương pháp mẫu trò chuyện có danh sách `{"role": ..., "content": ...}`và tạo ra chuỗi mã thông báo chính xác cho định dạng trò chuyện Llama 3. kiểm tra nó với thực hiện HuggingFace.
+1. **简单：**添加 `get_token_bytes(id)`方法,显示任意词元 ID 的原始字节──用它检查最常见的合并词元实际表示什么──
+2. **中等：**实现 Llama 风格的预分词器,按空白和数字分分,但保留前导空格──在同一语料上,将其词表与GPT-2 正则表达方案比较──
+3. **困难：**添加聊天模板方法, tiếp nhận `{"role": ..., "content": ...}`消息列表,生成符合 Llama 3 聊天格式的正确词元序列──与 HuggingFace 实现进行对照测试──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Byte-level BPE | "Tokenizer that works on bytes" | BPE with a base vocabulary of 256 byte values -- handles any input without unknown tokens |
-| Pre-tokenization | "Splitting before BPE" | Regex or rule-based splitting that prevents BPE from merging across word boundaries |
-| NFKC normalization | "Unicode cleanup" | Canonical decomposition followed by compatibility composition -- "fi" ligature becomes "fi", fullwidth "A" becomes "A" |
-| Chat template | "How messages become tokens" | The exact format for converting a list of role/content messages into a flat token sequence -- model-specific and must match training format |
-| Special tokens | "Control tokens" | Reserved token IDs that bypass BPE -- [BOS], [EOS], [PAD], chat markers -- matched exactly before merge |
-| Fertility | "Tokens per word" | Ratio of output tokens to input words -- 1.3 for English in GPT-4, 2-3 for Korean, higher means wasted context |
-| tiktoken | "OpenAI tokenizer" | Rust BPE implementation with Python bindings -- 10-100x faster than pure Python |
-| Merge table | "The vocabulary" | Ordered list of byte-pair merges learned during training -- this IS the tokenizer's learned knowledge |
+| 字节级 BPE（Byte-level BPE） | “处理字节的分词器” | 基础词表包含 256 个字节值的 BPE，可处理任意输入而不产生未知词元 |
+| 预分词（Pre-tokenization） | “在 BPE 前拆分” | 基于正则表达式或规则的拆分，防止 BPE 跨词边界合并 |
+| NFKC 规范化（NFKC normalization） | “清理 Unicode” | 先规范分解再兼容合成，将 "fi" 连字变成 "fi"，将全角 "A" 变成 "A" |
+| 聊天模板（Chat template） | “消息如何变成词元” | 将角色与内容消息列表转换为扁平词元序列的精确格式，各模型不同，且必须匹配训练格式 |
+| 特殊词元（Special tokens） | “控制词元” | 绕过 BPE 的保留词元 ID，包括 [BOS]、[EOS]、[PAD] 和聊天标记，在合并前精确匹配 |
+| 词元繁殖率（Fertility） | “每词词元数” | 输出词元数与输入词数之比；GPT-4 的英文为 1.3，韩文为 2-3，越高越浪费上下文 |
+| tiktoken | “OpenAI 分词器” | 提供 Python 绑定的 Rust BPE 实现，比纯 Python 快 10-100 倍 |
+| 合并表（Merge table） | “词表” | 训练学到的字节对合并有序列表，这就是分词器学到的知识 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [OpenAI tiktoken source](https://github.com/openai/tiktoken)-- Thực hiện BPE dung nhựa được sử dụng bởi GPT-3.5/4
-- [HuggingFace tokenizers](https://github.com/huggingface/tokenizers)-- Thư viện token hóa Rust hỗ trợ BPE, WordPiece, Unigram
-- [Llama 3 paper (Meta, 2024)](https://arxiv.org/abs/2407.21783)-- chi tiết về 128K từ vựng và đào tạo tokeniser
-- [SentencePiece (Kudo & Richardson, 2018)](https://arxiv.org/abs/1808.06226)-- token hóa ngôn ngữ-người hiểu biết
-- [GPT-2 tokenizer source](https://github.com/openai/gpt-2/blob/master/src/encoder.py)-- bản đồ ban đầu từ byte đến Unicode
+- [OpenAI tiktoken 源码](https://github.com/openai/tiktoken)-- GPT-3.5/4 使用的 Rust BPE 实现
+- [HuggingFace tokenizers 分词器库](https://github.com/huggingface/tokenizers)-- 支持 BPE、WordPiece、Unigram 的 Rust 分词器库
+- [Llama 3 论文（Meta，2024）](https://arxiv.org/abs/2407.21783)-- 128K 词表及分词器训练细节
+- [SentencePiece 论文（Kudo 与 Richardson，2018）](https://arxiv.org/abs/1808.06226)-- 独立于语言的分词
+- [GPT-2 分词器源码](https://github.com/openai/gpt-2/blob/master/src/encoder.py)-- αρχικά字节 đến Unicode 映射

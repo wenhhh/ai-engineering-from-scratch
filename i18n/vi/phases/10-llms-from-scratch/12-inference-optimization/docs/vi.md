@@ -1,257 +1,257 @@
-# Tích cực kết luận
+# 推理优化(Tối ưu hóa suy luận)
 
-> Hai giai đoạn xác định kết luận LLM. Prefill xử lý yêu cầu của bạn song song - liên kết với tính toán. Decode tạo ra token một lần - liên kết với bộ nhớ. Mỗi tối ưu hóa nhắm mục tiêu vào một hoặc cả hai.
+> Đại ngôn ngữ模型推理由两个阶段组成──预填充(Prefill)并行处理提示词,受计算限制;解码(Decode) một lần tạo một từ元,受内存限制──每次优化都针对其中一个或两个阶段──
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 10, Lessons 01-08 (Transformer architecture, attention)
-**Time:** ~120 minutes
+**Prerequisites:** 阶段 10，第 01-08 课（Transformer 架构、注意力）
+**Time:** ~120 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện KV-cache để loại bỏ tính toán dư thừa trong quá trình tạo token tự động
-- Giải thích các giai đoạn prefill vs decode của suy luận LLM và lý do tại sao mỗi giai đoạn có những nút thắt khác nhau (các giai đoạn liên quan đến tính toán và bộ nhớ)
-- Thực hiện các khái niệm batching liên tục và PagedAttention để tối đa hóa việc sử dụng GPU dưới các yêu cầu đồng thời
-- So sánh các kỹ thuật tối ưu hóa suy luận (KV-cache, giải mã suy đoán, chú ý flash) và sự thỏa hiệp thông qua/sự trễ của chúng
+- 实现键值缓存(Key-value Cache,KV Cache), loại bỏ tự归词元生成过程中的重复计算
+- 解释大语言模型推理的预填充和解码阶段,以及两者为什么具有不同瓶(计算限制和内存限制)
+- 实现连续批处理 (Bát liên tục) với分页注意力 (PageAtention) khái niệm, trong并发请求下最大化 GPU sử dụng tỷ lệ
+- 比较推理优化技术(键值缓存、推测解码、FlashAttention) và lượng dung lượng và độ trì hoãn cân bằng
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn triển khai Llama 3 70B trên 4xA100 GPU. Một người dùng duy nhất nhận được ~ 50 token mỗi giây. cảm thấy nhanh. Sau đó 100 người dùng đạt đến điểm cuối cùng cùng một lúc. Tạo thông qua giảm xuống còn 3 token / giây / người dùng. Tài khoản GPU 25.000 đô la / tháng của bạn phục vụ phản ứng chậm hơn so với một loại con người.
+Bạn đang sử dụng 4 张 A100 GPU trên Llama 3 70B── một người dùng duy nhất nhận được khoảng 50 từ mỗi giây, trông rất nhanh── sau đó 100 người dùng cùng truy cập vào điểm kết thúc, lượng dung lượng giảm cho mỗi người dùng mỗi giây 3 từ── bạn trả phí GPU 25.000 USD mỗi tháng, trả lời tốc độ nhưng người dùng gõ cũng chậm──
 
-Bản thân mô hình không thay đổi giữa 1 người dùng và 100 người dùng. cùng trọng lượng, cùng kiến trúc, cùng toán học. Điều thay đổi là cách bạn lên lịch công việc. Sự suy luận ngây thơ lãng phí 90% + tính toán GPU có sẵn. Người dùng chờ token 47 giữ toàn bộ khe lô mở trong khi bộ nhớ GPU ngồi trống giữa các bộ phận. Trong khi đó, lời nhắc 2.000 token của người dùng mới có thể lấp đầy thời gian chết đó bằng tính toán hữu ích.
+Từ 1 người dùng đến 100 người dùng, mô hình tự nó không thay đổi: trọng lượng, cấu trúc và vận hành toán học đều giống nhau. Sự thay đổi là cách điều chỉnh công việc. Phong phí của các phép tính đơn giản hơn 90% của GPU có thể sử dụng.
 
-Đây không phải là vấn đề quy mô, mà là vấn đề lập lịch. Các kỹ thuật trong bài học này - KV cache, batching liên tục, PagedAttention, giải mã dự đoán, prefix cache - là những gì tách ra một$25k/month inference bill from a $5k/tháng một phục vụ cùng một lưu lượng truy cập.
+Đây không phải là vấn đề mở rộng, mà là vấn đề điều chỉnh.$25k 还是 $5k.
 
-vLLM phục vụ Llama 3 70B trên 4xA100-80GB đạt được ~ 50 token / giây / người dùng ở đồng thời thấp, và duy trì 15-25 TPS / người dùng ở 100 yêu cầu đồng thời thông qua batching liên tục và PagedAttention. Không có những tối ưu hóa này, cùng một phần cứng phục vụ 5 TPS / người dùng tại đồng thời đó. cùng GPU, cùng một mô hình, 4 lần thông suất.
+vLLM trên 4 张 A100-80GB trên triển khai Llama 3 70B, thấp并发时 mỗi người dùng đạt khoảng 50 từ mỗi giây; thông qua tiếp tục xử lý với PagedAttention, dưới 100 个并发请求 vẫn có thể duy trì mỗi người dùng 15-25 từ mỗi giây (Token Per Second, TPS) ⋅ không có những ưu đãi này, cùng một phần cứng trong đó chỉ có thể cung cấp cho mỗi người dùng 5 TPS⋅ cùng một GPU, cùng một mô hình, dung lượng nhưng khác nhau 4 lần⋅
 
-## Khái niệm
+## 概念(The Concept)
 
-### Prefill vs Decode
+### 预填充与解码(Prefill vs Decode)
 
-Mỗi yêu cầu suy luận LLM có hai giai đoạn riêng biệt.
+Mỗi yêu cầu về mô hình ngôn ngữ lớn có hai giai đoạn khác nhau.
 
-**Prefill**xử lý toàn bộ lệnh nhập. Tất cả các token được biết đến, vì vậy sự chú ý có thể được tính toán song song trên toàn bộ chuỗi. Đây là một nhân số tử liệu lớn - lõi GPU vẫn bận rộn. Khói chai là tính toán: bao nhiêu FLOPS phần cứng của bạn có thể cung cấp mỗi giây. A100 thực hiện 312 TFLOPS (BF16).
+**预填充（Prefill）**处理完整输入提示词――所有词元都已知,因此可以在整个序列上并行计算注意力――这是大型矩阵乘法,GPU 核心保持忙碌――瓶是计算:硬件每秒能提供多少浮点运算(浮点运算 per Second,FLOPS) ・A100 的BF16 算力为 312 TFLOPS――在单张A100 上,70B 模型处理 4,096 词元提示词的预充需要400ms――
 
-**Decode**tạo ra các token đầu ra một lần. Mỗi token mới sẽ phục vụ tất cả các token trước đó, nhưng chỉ có một token được sản xuất cho mỗi thẻ chuyển tiếp. Các matrices trọng lượng có cùng kích thước như trong quá trình prefill, nhưng bạn đang nhân chúng bằng một vector thay vì một matrices. Các lõi GPU hoàn thành trong microsecond, sau đó chờ cho các lô trọng lượng tiếp theo đến từ bộ nhớ. Rào cản là băng thông bộ nhớ: bạn có thể truyền tải trọng lượng mô hình từ HBM đến các đơn vị tính toán nhanh như thế nào. Một chiếc A100 có băng thông 2 TB/s. Một mô hình 70B trong FP16 là 140 GB. Đọc toàn bộ mô hình một lần mất 70ms -- đó là sàn của bạn cho một bước giải mã đơn lẻ.
+**解码（Decode）**Một lần tạo ra một từ đầu ra. Mỗi từ mới quan tâm đến tất cả các từ trước, nhưng mỗi lần chuyển tiếp chỉ tạo ra một từ. Đường trọng lượng của mô hình có kích thước tương tự như khi lấp đầy trước, chỉ là gấp đôi với mô hình đơn lẻ, thay vì gấp đôi với mô hình. GPU  lõi hoàn thành tính toán trong vòng microsecond, sau đó chờ đợi một khối lượng trọng lượng tiếp theo từ bộ nhớ đến gửi.
 
 ```mermaid
 graph LR
-    subgraph "Prefill (compute-bound)"
-        P1["All prompt tokens"] --> P2["Parallel attention"]
-        P2 --> P3["Full matmul utilization"]
+    subgraph "预填充（Prefill，计算受限）"
+        P1["全部提示词词元"] --> P2["并行注意力"]
+        P2 --> P3["充分利用矩阵乘法"]
     end
 
-    subgraph "Decode (memory-bound)"
-        D1["One token at a time"] --> D2["Sequential generation"]
-        D2 --> D3["Waiting on memory reads"]
+    subgraph "解码（Decode，内存受限）"
+        D1["一次一个词元"] --> D2["串行生成"]
+        D2 --> D3["等待内存读取"]
     end
 
     P3 --> D1
 ```
 
-- **ops:byte ratio**(còn được gọi là cường độ toán học) nắm bắt sự thỏa hiệp này. Nó đo số lượng các hoạt động bạn thực hiện trên mỗi byte tải từ bộ nhớ.
+**运算字节比（Ops:byte Ratio）**Cũng gọi là số liệu cường độ (Arithmetic Intensity), thể hiện loại cân nặng này. Nó đo từ trong lưu trữ tải vào mỗi phần sau khi thực hiện bao nhiêu lần vận hành.
 
 ```
 ops:byte ratio = FLOPs per token / bytes read from memory
 ```
 
-Trong khi prefill với một lô 4.096 token, bạn thực hiện ~ 4.096 hoạt động tích lũy nhân trên mỗi trọng lượng tải. tỷ lệ cao - bạn bị ràng buộc tính toán. Trong khi giải mã với kích thước lô 1, bạn thực hiện ~ 1 hoạt động trên mỗi trọng lượng tải. tỷ lệ thấp - bạn bị ràng buộc bộ nhớ.
+预填一批 4,096 个词元时, mỗi tải vào một权重,约执行 4,096 lần乘运算,比例高,因此受计算限制──批大小为 1 的解码中, mỗi tải vào một权重,约执行 1 lần运算,比例低,因此受内存限制──
 
-Thông tin cơ bản: *decode là kết nối bộ nhớ bởi vì bạn đọc toàn bộ mô hình để tạo ra một token duy nhất.* Mỗi tối ưu hóa dưới đây hoặc làm giảm những gì bạn đọc, tăng số lượng token được xử lý mỗi lần đọc, hoặc tránh đọc hoàn toàn.
+核心认识是:*解码受内存限制, vì tạo ra một từ ngữ cần phải đọc toàn bộ mô hình*──以下 mỗi điều tối ưu hóa, hoặc giảm lượng đọc, hoặc tăng lượng từ ngữ được xử lý mỗi lần đọc, hoặc hoàn toàn tránh đọc──
 
-### KV Cache
+### 键值缓存(KV Cache)
 
-Trong thời gian chú ý, truy vấn của mỗi token sẽ theo dõi các vector khóa và giá trị của mỗi token trước đó. Không lưu trữ, tạo token N đòi hỏi phải tính lại các dự báo khóa và giá trị cho tất cả các token trước N-1.
+Trong chú ý tính toán, mỗi từ từ của câu hỏi(Query)关注 tất cả các từ từ trước của khóa ((Key) và giá trị ((Value) 量── không lưu trữ, tạo thứ nhất từ cần phải tính lại trước N-1 từ từ từ từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên từ đầu tiên
 
-KV cache lưu trữ các dự báo khóa và giá trị từ tất cả các token trước đó. Khi tạo token N, bạn chỉ tính toán khóa và giá trị cho token N, sau đó kết nối chúng với K / V được lưu trữ trong cache từ token 1 đến N-1.
+键值缓存保存所有前词元的键值投投影──生成第 N 个词元时,只计算第 N 个词元的键和值,再与第 1 到N-1 个词元的缓存 K/V 拼接──
 
 ```mermaid
 graph TD
-    subgraph "Without KV Cache"
-        A1["Token 5: recompute K,V for tokens 1-4"]
-        A2["Token 6: recompute K,V for tokens 1-5"]
-        A3["Token 7: recompute K,V for tokens 1-6"]
+    subgraph "不使用键值缓存（KV Cache）"
+        A1["词元 5：重算词元 1-4 的 K,V"]
+        A2["词元 6：重算词元 1-5 的 K,V"]
+        A3["词元 7：重算词元 1-6 的 K,V"]
     end
 
-    subgraph "With KV Cache"
-        B1["Token 5: compute K5,V5, read K1-4,V1-4 from cache"]
-        B2["Token 6: compute K6,V6, read K1-5,V1-5 from cache"]
-        B3["Token 7: compute K7,V7, read K1-6,V1-6 from cache"]
+    subgraph "使用键值缓存（KV Cache）"
+        B1["词元 5：计算 K5,V5，从缓存读取 K1-4,V1-4"]
+        B2["词元 6：计算 K6,V6，从缓存读取 K1-5,V1-5"]
+        B3["词元 7：计算 K7,V7，从缓存读取 K1-6,V1-6"]
     end
 ```
 
-**Memory formula for KV cache:**
+**键值缓存的内存公式（Memory Formula for KV Cache）：**
 
 ```
 KV cache size = 2 * num_layers * num_kv_heads * head_dim * seq_len * bytes_per_param
 ```
 
-Đối với Llama 3 70B (80 lớp, 8 đầu KV với GQA, đầu_dim=128, BF16):
+Đối với Llama 3 70B(80 层,采用分组查询注意力 GQA 的 8 个键值头,head_dim=128,BF16):
 
 ```
-per token: 2 * 80 * 8 * 128 * 2 bytes = 327,680 bytes = 320 KB
-at 4,096 tokens: 320 KB * 4,096 = 1.28 GB
-at 128K tokens: 320 KB * 131,072 = 40 GB
+每词元（Per Token）: 2 * 80 * 8 * 128 * 2 bytes = 327,680 bytes = 320 KB
+4,096 词元时: 320 KB * 4,096 = 1.28 GB
+128K 词元时: 320 KB * 131,072 = 40 GB
 ```
 
-Một cuộc trò chuyện ngữ cảnh 128K duy nhất cho Llama 3 70B tiêu thụ 40 GB bộ nhớ cache KV - một nửa bộ nhớ của A100. Với 100 người dùng đồng thời với mỗi token 4K, bộ nhớ cache KV đơn độc đòi hỏi 128 GB. Đó là lý do tại sao quản lý bộ nhớ cache KV là thách thức trung tâm của tối ưu hóa suy luận.
+Llama 3 70B đơn lần 128K trên các bài viết trên cuộc hội thoại về tiêu thụ 40 GB key value cache, chiếm một nửa A100 trong bộ nhớ.
 
-### Lượng hàng liên tục
+### 连续批处理(Công vụ liên tục)
 
-Các yêu cầu liên tục được xử lý cho đến khi một loạt các yêu cầu N đến, xử lý chúng cùng nhau, và chờ đến khi * tất cả * hoàn thành trước khi chấp nhận các yêu cầu mới. Nếu một yêu cầu cần 500 token và một yêu cầu khác cần 10, yêu cầu ngắn sẽ không hoạt động trong 490 bước giải mã sau khi nó hoàn thành.
+静态批处理(Static Batching) chờ N 个请求到齐,再一起处理,并在*全部*完成后才接收新请求――如果一个请求需要500个词元,另一个只需要10个,那么短请求完成后,它的槽位还需要置490个解码步骤――
 
-Các gói liên tục (còn gọi là gói cấp lặp) đưa ra các yêu cầu mới vào gói ngay khi bất kỳ yêu cầu nào hoàn thành.
+连续批处理也称代级批处理(Iteration-level Batching), trong任一请求完成后立即将新请求插入批中──每个解码步骤都将重新评估批次──生成 10 个词元后完成的请求会立即被等待中的请求替换──
 
 ```mermaid
 sequenceDiagram
     participant GPU
-    participant R1 as Request 1 (50 tokens)
-    participant R2 as Request 2 (10 tokens)
-    participant R3 as Request 3 (30 tokens)
-    participant R4 as Request 4 (waiting)
+    participant R1 as 请求 1（50 词元）
+    participant R2 as 请求 2（10 词元）
+    participant R3 as 请求 3（30 词元）
+    participant R4 as 请求 4（等待中）
 
-    Note over GPU: Static batching
-    GPU->>R1: Process batch [R1, R2, R3]
-    Note over R2: R2 done at step 10
-    Note over R2: Wasting 40 steps...
-    Note over R3: R3 done at step 30
-    Note over R3: Wasting 20 steps...
-    GPU->>R4: Finally start R4 at step 50
+    Note over GPU: 静态批处理（Static Batching）
+    GPU->>R1: 处理批次 [R1, R2, R3]
+    Note over R2: R2 在第 10 步完成
+    Note over R2: 浪费 40 步……
+    Note over R3: R3 在第 30 步完成
+    Note over R3: 浪费 20 步……
+    GPU->>R4: 第 50 步终于开始 R4
 
-    Note over GPU: Continuous batching
-    GPU->>R1: Process batch [R1, R2, R3]
-    Note over R2: R2 done at step 10
-    GPU->>R4: Insert R4 at step 11
-    Note over R3: R3 done at step 30
+    Note over GPU: 连续批处理（Continuous Batching）
+    GPU->>R1: 处理批次 [R1, R2, R3]
+    Note over R2: R2 在第 10 步完成
+    GPU->>R4: 第 11 步插入 R4
+    Note over R3: R3 在第 30 步完成
 ```
 
-Sự cải thiện thông qua phụ thuộc vào độ dài đầu ra thay đổi bao nhiêu. Với chiều dài đồng nhất, batching liên tục phù hợp với batching tĩnh. Với chiều dài biến (ví dụ phổ biến), batching liên tục có thể cung cấp thông qua cao hơn 2-5 lần vì các khe GPU không bao giờ trống rỗng.
+Sự cải thiện dung lượng phụ thuộc vào sự khác biệt dung lượng ra ngoài. Khi dung lượng phù hợp, tiếp tục xử lý hàng loạt tương đương với dung lượng tĩnh.
 
-### PageedTrong ý
+### 分页注意力(PageAttention)
 
-KV cache cho mỗi yêu cầu là một khối bộ nhớ liền kề. Khi các yêu cầu đến và rời đi, các mảnh bộ nhớ - giống như phân mảnh RAM trong hệ điều hành. Một yêu cầu mã thông báo 4K cần 1,28 GB liền kề. Ngay cả khi bạn có tổng số 2 GB miễn phí, bạn có thể không có 1,28 GB * liên tục*. Bạn hoặc lãng phí bộ nhớ hoặc từ chối yêu cầu.
+Mỗi yêu cầu của key value cache là một khối bộ nhớ liên tục. Khi yêu cầu đến và kết thúc, bộ nhớ xảy ra phân mảnh, giống như RAM trong hệ điều hành.
 
-PagedAttention (từ vLLM) áp dụng bộ nhớ ảo kiểu OS cho bộ nhớ cache KV. Thay vì phân bổ một khối liền kề mỗi yêu cầu, nó phân bổ "trang" kích thước cố định (thường mỗi thẻ là 16). Các trang có thể ở bất cứ nơi nào trong bộ nhớ GPU vật lý. Một bảng trang lập bản đồ các vị trí chuỗi logic của mỗi yêu cầu đến các vị trí trang vật lý.
+Từ vLLM PagedAttention sẽ áp dụng hệ điều hành như ảo内存 (Virtual Memory) vào key value缓存―― nó không dành cho mỗi yêu cầu phân phối các khối liên tục, mà phân phối cố định kích thước của các trang (Page) , thường mỗi trang 16 个词元―― trang có thể nằm ở bất kỳ vị trí nào trong GPU 物理内存―― trang (Page Table) đưa vị trí của mỗi yêu cầu về logic của các dòng thứ tự được映射 vào vị trí vật lý của trang (Page Table).
 
 ```mermaid
 graph TD
-    subgraph "Contiguous allocation"
-        C1["Request A: 2GB block"]
-        C2["[free: 0.5GB]"]
-        C3["Request B: 1GB block"]
-        C4["[free: 1.5GB -- but fragmented]"]
+    subgraph "连续分配（Contiguous Allocation）"
+        C1["请求 A：2GB 块"]
+        C2["[空闲：0.5GB]"]
+        C3["请求 B：1GB 块"]
+        C4["[空闲：1.5GB，但已碎片化]"]
     end
 
     subgraph "PagedAttention"
-        P1["Page pool: 256 pages of 16 tokens each"]
-        P2["Request A: pages 3,7,12,45,88..."]
-        P3["Request B: pages 1,4,9,22,67..."]
-        P4["No fragmentation, no waste"]
+        P1["页池：256 页，每页 16 个词元"]
+        P2["请求 A：页 3,7,12,45,88..."]
+        P3["请求 B：页 1,4,9,22,67..."]
+        P4["无碎片、无浪费"]
     end
 ```
 
-PagedAttention cũng cho phép **copy-on-write**cho các trình tự trước được chia sẻ. Nếu 50 yêu cầu chia sẻ cùng một trình đơn hệ thống, các trang cache KV cho trình đơn hệ thống đó được lưu trữ một lần và được tham chiếu bởi tất cả 50 yêu cầu. Chỉ khi một yêu cầu khác nhau (tin nhắn người dùng khác nhau) nó nhận được các trang của riêng nó. Điều này làm giảm đáng kể sử dụng bộ nhớ cho các ứng dụng với các trình đơn hệ thống chia sẻ.
+PagedAttention còn hỗ trợ chia sẻ**写时复制（Copy-on-write）**Nếu 50 yêu cầu chia sẻ cùng một hệ thống提示词, các hàm chứa của các từ này chỉ tồn tại một lần, bởi tất cả 50 yêu cầu引用. Chỉ có khi yêu cầu xảy ra sự phân chia, tức là thông tin của người dùng khác nhau, bạn mới có được trang của mình.
 
-vLLM báo cáo lãng phí bộ nhớ gần bằng không (~ 4% so với ~ 60- 80% trong phân bổ ngây thơ) thông qua PagedAttention.
+vLLM  báo cáo,PagedAttention 使内存浪费接近零,约4%,而简单分配约60-80%.
 
-### Việc giải mã giả định
+### 推测解码(Tài mã dự đoán)
 
-Việc giải mã chậm vì nó là theo trình tự -- bạn tạo ra một token, đưa nó lại, tạo ra token tiếp theo. Nhưng nếu bạn có thể đoán 5 token tiếp theo một cách rẻ tiền, sau đó xác minh tất cả cùng một lúc thì sao?
+解码慢是因为它串行执行: tạo một từ,反进去, tái tạo thành một từ sau. Nhưng nếu có thể ít tốn kém đoán ra 5 từ sau đó, một lần nữa kiểm chứng chúng?
 
-Việc giải mã giả định sử dụng một cái nhỏ, nhanh chóng **draft model**để tạo ra các mã thông báo ứng cử viên K.**target model**sau đó xử lý tất cả các ứng cử viên K trong một lần đi trước (có vẻ như là một prefill - song song, liên kết tính toán, hiệu quả). Nếu mô hình mục tiêu phù hợp với dự đoán của mô hình dự thảo, bạn chấp nhận tất cả các token K trong thời gian của một lần đi trước mục tiêu. Nếu nó không đồng ý ở vị trí j, bạn chấp nhận token 1 đến j-1 và loại bỏ phần còn lại.
+推测解码用小而快的**草稿模型（Draft Model）**生成 K 个候选词元,再由大型**目标模型（Target Model）**Trong một lần tiến hành truyền thông, xử lý tất cả các ứng cử viên K, đây giống như:并行、计算受限且高效. Nếu mô hình mục tiêu đồng ý dự thảo dự đoán, hãy chấp nhận tất cả các từ K trong thời gian tiến hành truyền thông của mô hình mục tiêu. Nếu ở vị trí j không phù hợp, hãy chấp nhận từ 1 đến j-1, bỏ qua các từ còn lại.
 
 ```mermaid
 graph LR
-    D["Draft model (1B)"] -->|"Generate 5 tokens<br/>~5ms"| C["Candidates: the cat sat on the"]
-    C --> T["Target model (70B)"]
-    T -->|"Verify all 5 in one pass<br/>~70ms"| V{"Match?"}
-    V -->|"4 of 5 match"| A["Accept 4 tokens in 75ms<br/>vs 280ms sequential"]
-    V -->|"Mismatch at pos 5"| R["Reject token 5<br/>Resample from target"]
+    D["草稿模型（Draft Model，1B）"] -->|"生成 5 个词元<br/>~5ms"| C["候选词元： the cat sat on the"]
+    C --> T["目标模型（Target Model，70B）"]
+    T -->|"一次验证全部 5 个<br/>~70ms"| V{"匹配？"}
+    V -->|"5 个中 4 个匹配"| A["75ms 接受 4 个词元<br/>串行需 280ms"]
+    V -->|"第 5 个位置不匹配"| R["拒绝词元 5<br/>从目标模型重新采样"]
 ```
 
-Tốc độ tăng lên phụ thuộc vào **acceptance rate**- bao nhiêu lần dự đoán mô hình dự thảo phù hợp với mục tiêu. Đối với một Llama 3 8B dự thảo cho Llama 3 70B, tỷ lệ chấp nhận là 70-85% điển hình trên ngôn ngữ tự nhiên. Điều này dịch thành 2-3x tốc độ giải mã.
+加速取决于**接受率（Acceptance Rate）**,即草稿预测与目标模型一致的频率──Llama 3 8B 为 Llama 3 70B 生成草稿时, điển hình chấp nhận tỷ lệ nhiệm vụ ngôn ngữ tự nhiên là 70-85%, đối ứng 2-3 倍解码加速──
 
-Ba cách tiếp cận để giải mã giả định:
+推测解码的三种方法:
 
-| Method | Draft source | Acceptance rate | Overhead |
+| 方法 | 草稿来源 | 接受率 | 开销 |
 |--------|-------------|-----------------|----------|
-| Draft-target (Leviathan et al.) | Separate small model | 70-85% | Draft model memory |
-| EAGLE (Li et al.) | Lightweight head on target | 75-90% | ~1% extra parameters |
-| N-gram lookup | Token n-gram table | 40-60% | Negligible |
+| 草稿与目标（Draft-target，Leviathan 等） | 独立小模型 | 70-85% | 草稿模型内存 |
+| EAGLE（Li 等） | 目标模型上的轻量头 | 75-90% | 约 1% 额外参数 |
+| n 元语法查找（N-gram Lookup） | 词元 n 元语法表 | 40-60% | 可忽略 |
 
-**EAGLE**tập một cái đầu tự động nhỏ trên đỉnh của mô hình mục tiêu ẩn. Nó dự đoán việc nhúng token tiếp theo bằng cách sử dụng các tính năng lớp thứ hai đến cuối của mô hình mục tiêu. Bởi vì nó hoạt động trên các đại diện của mô hình mục tiêu (không phải mô hình riêng biệt), nó đạt được tỷ lệ chấp nhận cao hơn với bộ nhớ bổ sung tối thiểu. Eagle-2 thêm một cây dự thảo động điều chỉnh số lượng ứng cử viên dựa trên bối cảnh.
+**EAGLE**Trong mô hình mục tiêu ẩn trên trạng thái đào tạo một đầu tự quay trở nhỏ ((Autoregressive Head), sử dụng mô hình mục tiêu倒数 2层特征预测下一词元的嵌入. Vì nó sử dụng mô hình mục tiêu biểu diễn bản thân, chứ không phải biểu diễn mô hình độc lập, do đó chỉ cần rất ít dư thừa để có thể nhận được tỷ lệ chấp nhận cao hơn.
 
-**N-gram speculative decoding**giữ một bảng n-gram tiếp tục từ ngữ cảnh hiện tại hoặc một cơ quan được xây dựng trước. Nếu dự thảo phù hợp với những gì đã xuất hiện trước đó trong cùng một cuộc trò chuyện (mô hình lặp lại, mã, đầu ra cấu trúc), nó phát nổ với không chi phí mạng thần kinh. Tỷ lệ chấp nhận trung bình thấp hơn nhưng chi phí cho mỗi suy đoán về cơ bản là miễn phí.
+**n 元语法推测解码（N-gram Speculative Decoding）**维护一张来自当前上下文或预建语料的 n 元语法续接表―― Nếu bản thảo phù hợp với nội dung của cuộc đối thoại đã xuất hiện trước đó, ví dụ như mô hình lặp lại, mã hoặc kết cấu xuất,就能在零神经网络开销下生效――平均接受率较低, nhưng mỗi lần đề xuất cơ bản không có chi phí――
 
-Việc giải mã suy đoán là * toán học chính xác * - phân phối đầu ra giống hệt với phân phối mô hình mục tiêu. Nó không phải là một sự ước tính. Bước xác minh đảm bảo rằng mỗi token được chấp nhận có xác suất chính xác mà mô hình mục tiêu đã gán.
+推测解码在*数学精确*, phân bố đầu ra và phân bố mô hình mục tiêu hoàn toàn giống nhau, không gần gũi.
 
-### Prefix Caching
+### 前缓存(Tầm trước Caching)
 
-Nhiều yêu cầu chia sẻ cùng một tiền đề. Một hệ thống chatbot nhắc nhở. Một khối ngữ cảnh RAG. Một số hình ảnh ví dụ được đặt. Không có dự trữ tiền đề, mỗi yêu cầu tính lại bộ nhớ cache KV cho các token được chia sẻ này từ đầu.
+Nhiều yêu cầu chia sẻ cùng một dự trữ, ví dụ như các từ đề xuất hệ thống của chat máy tính, tìm kiếm tăng cường sản xuất các khối lượng trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra trên ra.
 
-Prefix caching lưu trữ bộ nhớ cache KV cho các bộ nhớ trước phổ biến và sử dụng lại nó trên các yêu cầu. Khi một yêu cầu mới đến với một bộ nhớ trước được biết đến, hệ thống sao chép (hoặc tham chiếu) các mục KV được lưu trữ trong bộ nhớ cache và chỉ tính toán KV cho hậu tố độc đáo.
+缓存保存常见前的键值缓存,并跨请求复用──带有已知前的新请求到来时,系统复制或引用已缓存的键值条目,只计算独有的后的键值──
 
-Đối với một lệnh hệ thống 2.000 token được chia sẻ trên tất cả các yêu cầu, bộ nhớ cache tiền đề loại bỏ ~ 400ms của prefill mỗi yêu cầu. Với 100 yêu cầu / giây, đó tiết kiệm 40 giây tính toán GPU mỗi giây - hơn một GPU giá trị công việc.
+Nếu tất cả các yêu cầu chia sẻ 2.000 词元的系统提示词, trước缓存 có thể dành cho mỗi yêu cầu khoảng 400ms 预充── mỗi giây 100 请求时, mỗi giây có thể tiết kiệm 40 giây GPU 计算, hơn một GPU 工作量──
 
-RadixAttention của SGLang thực hiện lưu trữ tiền đề với một cây radix (trie) chỉ mục tiền đề theo nội dung token của chúng. Bất kỳ yêu cầu nào phù hợp với một tiền đề được lưu trữ sẽ được lưu trữ miễn phí. Cây cho phép kết hợp tiền đề một phần - nếu bạn chia sẻ 1.500 trong 2.000 tiền đề token với một mục được lưu trữ, bạn sử dụng lại 1.500 và tính lại chỉ 500.
+SGLang's RadixAttention 使用基数树(Radix Tree, còn gọi là Trie) thực hiện trước缓存, theo từ元内容索引前──匹配已存在前的请求无需计算即可获得相应键值缓存──树还支持部分前匹配: Nếu một 2,000 词元前 có 1.500 词元与缓存条目相同,就复用这 1,500 个,只重算剩余500 个.
 
-### Máy động cơ trục xuất
+### 推理引擎(Tầm động cơ suy luận)
 
-Ba động cơ thống trị sản xuất LLM phục vụ:
+生产大语言模型服务 chủ yếu được điều hành bởi ba động cơ:
 
-| Engine | Key innovation | Best for |
+| 引擎 | 关键创新 | 最适合 |
 |--------|---------------|----------|
-| vLLM | PagedAttention, continuous batching | General-purpose serving, highest compatibility |
-| SGLang | RadixAttention (prefix caching), structured generation | Multi-turn chatbots, constrained decoding |
-| TensorRT-LLM | NVIDIA kernel fusion, FP8 quantization | Maximum single-GPU throughput on NVIDIA hardware |
+| vLLM | PagedAttention、连续批处理 | 通用服务、最高兼容性 |
+| SGLang | RadixAttention（前缀缓存）、结构化生成 | 多轮聊天机器人、约束解码 |
+| TensorRT-LLM | NVIDIA 内核融合、FP8 量化 | NVIDIA 硬件上的最大单 GPU 吞吐量 |
 
-**vLLM**là điểm khởi đầu mặc định. Nó hỗ trợ nhiều mô hình nhất, chạy trên bất kỳ nhà cung cấp GPU nào (NVIDIA, AMD, Intel), và đạt được dung lượng mạnh thông qua PagedAttention + batching liên tục. API tương thích OpenAI có nghĩa là bạn có thể bỏ nó vào thay thế cho bất kỳ cuộc gọi API OpenAI nào.
+**vLLM**Nó hỗ trợ mô hình rộng rãi nhất, hoạt động trên các nhà sản xuất GPU (NVIDIA, AMD, Intel), thông qua PagedAttention và tiếp tục xử lý để đạt được lượng lớn.
 
-**SGLang**xây dựng trên cùng một nền tảng như vLLM nhưng thêm RadixAttention cho cache tiền đề và một ngôn ngữ cụ thể dành cho các chương trình LLM có cấu trúc. Nếu khối lượng công việc của bạn liên quan đến các cuộc trò chuyện đa lượt, sử dụng công cụ hoặc giải mã hạn chế (tạo ra JSON, sản xuất regex hướng dẫn), SGLang thường vượt trội hơn vLLM 2-5x thông qua việc tái sử dụng tiền đề.
+**SGLang**Dựa trên cơ sở tương tự như vLLM, tăng cường sử dụng trước 缓存 của RadixAttention, cũng như sử dụng trong lĩnh vực chuyên dụng của các chương trình mô hình ngôn ngữ lớn cấu trúc (Domain-specific Language, DSL) . Nếu tải trọng công việc liên quan đến nhiều vòng trò chuyện, sử dụng công cụ hoặc giải mã ràng buộc (JSON) 输出, chính thức biểu hiện dẫn đầu), SGLang 往往可通过前 复用获得高于 vLLM 2-5 倍的性能.
 
-**TensorRT-LLM**Bộ này kết hợp các mô hình thành các lõi GPU tối ưu hóa của NVIDIA. Nó hợp nhất các hoạt động (trọng tâm + tuyến tính + kích hoạt trong một lõi), sử dụng FP8 trên các GPU H100, và tích hợp với NVIDIA Triton Inference Server để triển khai sản xuất. Nó đạt được thông lượng GPU đơn cao nhất trên phần cứng NVIDIA nhưng đòi hỏi nhiều thiết lập hơn và chỉ hoạt động trên các GPU NVIDIA.
+**TensorRT-LLM**Nó kết hợp vận hành, đặt sự chú ý, chuyển đổi và kích hoạt trong một lõi, sử dụng FP8 trên H100, và tích hợp NVIDIA Triton Inference Server để thực hiện triển khai sản xuất. Nó đạt được dung lượng GPU đơn cao nhất trên NVIDIA Hardware, nhưng việc configure nhiều hơn, và chỉ có thể sử dụng NVIDIA GPU.
 
-Số thực tế cho Llama 3 70B (4xA100-80GB, BF16):
+Llama 3 70B 的实际数值(4 张 A100-80GB,BF16):
 
-| Metric | vLLM | SGLang | TensorRT-LLM |
+| 指标 | vLLM | SGLang | TensorRT-LLM |
 |--------|------|--------|---------------|
-| Throughput (1 user) | ~50 TPS | ~55 TPS | ~65 TPS |
-| Throughput (100 users) | ~2,500 total TPS | ~3,200 total TPS | ~3,000 total TPS |
-| Time to first token | ~400ms | ~300ms (prefix hit) | ~350ms |
-| Max context | 128K | 128K | 128K |
+| 吞吐量（1 个用户） | ~50 TPS | ~55 TPS | ~65 TPS |
+| 吞吐量（100 个用户） | 总计 ~2,500 TPS | 总计 ~3,200 TPS | 总计 ~3,000 TPS |
+| 首词元时间 | ~400ms | ~300ms（前缀命中） | ~350ms |
+| 最大上下文 | 128K | 128K | 128K |
 
-### Các Ops:Byte Framework
+### 运算字节比框架 (The Ops:Byte Framework)
 
-Bạn không thể tối ưu hóa những gì bạn không đo. tỷ lệ ops:byte cho bạn biết bạn có bị ràng buộc bởi tính toán hay bộ nhớ, điều này xác định những tối ưu hóa nào quan trọng.
+Không có phép đo, không thể tối ưu hóa.
 
 ```
-Compute roof: peak FLOPS of the GPU
-Memory roof:  peak bandwidth * ops:byte ratio
+计算上限（Compute Roof）：GPU 峰值 FLOPS
+内存上限（Memory Roof）：peak bandwidth * ops:byte ratio
 ```
 
-Khi ops:byte thấp (đánh mã, lô nhỏ), bạn chạm vào mái băng thông bộ nhớ. Thêm nhiều tính toán (clock cao hơn, nhiều lõi hơn) không giúp ích. Bạn cần giảm đọc bộ nhớ (quantization, KV cache compression) hoặc tăng kích thước lô để giảm giá đọc trên công việc hữu ích hơn.
+运算字节比较低 (解码、小批次) 时,会触及内存带宽上限. 增加算力, chẳng hạn như tăng tần suất hoặc số lượng lõi, không giúp gì.
 
-Khi ops:byte cao (prefill, batch lớn), bạn chạm vào mái tính toán. Optimize memory bandwidth không giúp. Bạn cần GPU nhanh hơn, hợp nhất lõi hoặc độ chính xác giảm để nén nhiều FLOPS hơn.
+运算字节比较高 (预填充、大批次) 时,会触及计算上限――优化内存带宽没有帮助――你需要更快的GPU、内核融合 (内核融合) 或降低精度,以获得更多的FLOPS――
 
-| Scenario | ops:byte | Bound | Optimize with |
+| 场景 | ops:byte | 瓶颈 | 优化手段 |
 |----------|----------|-------|---------------|
-| Prefill, batch=1 | ~4,096 | Compute | Kernel fusion, FP8 |
-| Decode, batch=1 | ~1 | Memory | Quantization, KV compression |
-| Decode, batch=32 | ~32 | Memory | Larger batch, continuous batching |
-| Decode, batch=256 | ~256 | Transitioning | Both matter |
-| Decode, batch=1024 | ~1,024 | Compute | Kernel fusion, tensor parallelism |
+| 预填充，batch=1 | ~4,096 | 计算 | 内核融合、FP8 |
+| 解码，batch=1 | ~1 | 内存 | 量化、键值压缩 |
+| 解码，batch=32 | ~32 | 内存 | 更大批次、连续批处理 |
+| 解码，batch=256 | ~256 | 过渡中 | 两者都重要 |
+| 解码，batch=1024 | ~1,024 | 计算 | 内核融合、张量并行（Tensor Parallelism） |
 
-Điểm giao thông trên A100 là xung quanh ops:byte = 156 (312 TFLOPS / 2 TB/s). dưới 156, bạn bị ràng buộc bởi bộ nhớ. trên 156, bạn bị ràng buộc bởi máy tính.
+A100 của giao thông điểm khoảng: ops:byte = 156(312 TFLOPS / 2 TB/s) ⋅ thấp hơn 156 ⋅ bị hạn chế trong bộ nhớ, cao hơn 156 ⋅ bị hạn chế trong tính toán ⋅ tiếp tục xử lý hàng loạt thông qua mỗi lần ⋅代装 vào nhiều hơn từ, làm cho giải mã gần đến giao thông điểm ⋅
 
 ```figure
 context-window-slide
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: KV Cache từ đầu
+### 第 1 步: từ零实现键值缓存(Bước 1: KV Cache từ đầu)
 
-Chúng tôi xây dựng một bộ nhớ cache KV đa đầu lưu trữ các dự đoán khóa và giá trị cho mỗi lớp, cho mỗi đầu, và chứng minh mô hình tăng trưởng bộ nhớ.
+构建多头键值缓存,按层、按头储存键值投影,并展示内存增长规律──
 
 ```python
 import numpy as np
@@ -293,9 +293,9 @@ class KVCache:
         return per_token * self.seq_len
 ```
 
-### Bước 2: Cẩn thận với KV Cache
+### 第 2 步:带键值缓存的注意力(Bước 2: Cảnh sát với KV Cache)
 
-Một chú ý đơn giản đa đầu sử dụng bộ nhớ cache KV để giải mã các bước.
+Một đơn giản hóa nhiều đầu chú ý, trong giải mã bước sử dụng key value cache.
 
 ```python
 def scaled_dot_product_attention(query, keys, values):
@@ -340,9 +340,9 @@ class MultiHeadAttention:
         return np.matmul(attn_out, self.W_o)
 ```
 
-### Bước 3: Simulator Batching liên tục
+### 第 3 步:连续批处理模拟器(Bước 3: Simulator Batching liên tục)
 
-Điều này mô phỏng sự khác biệt về lịch trình giữa việc đợt đợt và đợt liên tục.
+模拟静态批处理与连续批处理调度差异
 
 ```python
 import heapq
@@ -441,9 +441,9 @@ def batching_stats(completed):
     }
 ```
 
-### Bước 4: Cache Prefix
+### 第 4 步:前缓存(Step 4: Prefix Cache)
 
-Một cache tiền tố dựa trên trie lưu trữ các mục KV cho các tiền tố được chia sẻ.
+基于字典树 (字典树)                                                                                                                                                                                                                                                          
 
 ```python
 class TrieNode:
@@ -507,9 +507,9 @@ class PrefixCache:
         return self.hits / total if total > 0 else 0.0
 ```
 
-### Bước 5: Kéo mô phỏng giải mã dự đoán
+### 第 5 步:推测解码模拟器(Bước 5: Kỹ thuật giải mã giả định)
 
-Chúng tôi mô phỏng dự thảo mục tiêu giải mã đầu cơ với tỷ lệ chấp nhận có thể cấu hình.
+Ưu điểm nhận được có thể cấu hình Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm Ưu điểm
 
 ```python
 class DraftModel:
@@ -623,9 +623,9 @@ def compare_speculation_strategies(vocab_size=1000, num_trials=20):
     return results
 ```
 
-### Bước 6: KV Cache Memory Profiiler
+### 第 6 步:键值缓存内存分析器(Step 6: KV Cache Memory Profiiler)
 
-Xét các yêu cầu bộ nhớ cache KV cho cấu hình mô hình thực.
+计算真实模型配置的关键值缓存内存需求──
 
 ```python
 MODEL_CONFIGS = {
@@ -687,15 +687,15 @@ def memory_budget(config, gpu_memory_gb, model_dtype_bytes=2, kv_dtype_bytes=2):
     }
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Với vLLM:
+Sử dụng vLLM:
 
 ```python
 from vllm import LLM, SamplingParams
 
 llm = LLM(
-    model="meta-llama/Llama-3-70B-Instruct",
+    model="meta-llama/Meta-Llama-3-70B-Instruct",
     tensor_parallel_size=4,
     enable_prefix_caching=True,
     max_model_len=8192,
@@ -706,7 +706,7 @@ params = SamplingParams(temperature=0.7, max_tokens=256)
 outputs = llm.generate(["Explain inference optimization in one paragraph."], params)
 ```
 
-Với SGLang cho cache tiền tố + đầu ra cấu trúc:
+Sử dụng SGLang 实现前缓存与结构化输出:
 
 ```python
 import sglang as sgl
@@ -717,7 +717,7 @@ def classify(s, text):
     s += sgl.user(f"Classify this text: {text}")
     s += sgl.assistant(sgl.gen("result", regex=r'\{"label": "(positive|negative|neutral)"\}'))
 
-runtime = sgl.Runtime(model_path="meta-llama/Llama-3-70B-Instruct", tp_size=4)
+runtime = sgl.Runtime(model_path="meta-llama/Meta-Llama-3-70B-Instruct", tp_size=4)
 sgl.set_default_backend(runtime)
 
 results = classify.run_batch([
@@ -727,7 +727,7 @@ results = classify.run_batch([
 ])
 ```
 
-Với TensorRT-LLM:
+Sử dụng TensorRT-LLM:
 
 ```python
 import tensorrt_llm
@@ -742,42 +742,42 @@ outputs = runner.generate(
 )
 ```
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
-- `outputs/skill-inference-optimization.md`-- một kỹ năng để chẩn đoán và tối ưu hóa kết luận LLM phục vụ
+本课产 出:
+- `outputs/skill-inference-optimization.md`: dùng để chẩn đoán và tối ưu hóa kỹ năng dịch vụ
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thay đổi trình viền cache KV để so sánh lượng lượng cache FP16 vs FP8 vs INT4 KV. Đối với Llama 3 70B trong bối cảnh 4K, tính toán số lượng người dùng đồng thời tối đa cho mỗi người trên 4xA100-80GB.
+1.  sửa đổi giá trị kho lưu trữ phân tích, so sánh FP16、FP8 và INT4  giá trị kho lưu trữ ⋅ đối với 4K trên trên dưới đây Llama 3 70B, tính toán triệc độ ở 4 张 A100-80GB trên số lượng người dùng lớn nhất ⋅INT4  giá trị kho lưu trữ ⋅ được tăng lên gần 4 lần ⋅
 
-2. Tăng bộ mô phỏng đợt phát triển liên tục để theo dõi việc sử dụng GPU (phần nhỏ các khe đợt được lấp đầy mỗi bước).
+2. 扩展连续批处理模拟器, theo dõi GPU sử dụng率, tức là tỷ lệ của từng bước đã được lấp đầy các dung lượng.  Sử dụng dung lượng đầu ra theo phân phối của Pareto.
 
-3. Thực hiện phiên bản chú ý truy vấn nhóm (GQA) của bộ nhớ cache KV khi `num_kv_heads < num_query_heads`Llama 3 70B sử dụng 64 đầu truy vấn nhưng chỉ có 8 đầu KV. Xét tiết kiệm bộ nhớ so với sự chú ý đa đầu đầy đủ (8 lần giảm kích thước cache KV).
+3. 实现分组查询注意力(Grouped-query Attention,GQA) phiên bản của key value缓存,使 `num_kv_heads < num_query_heads`❖ Llama 3 70B có 64 đầu truy vấn, nhưng chỉ có 8 đầu khóa.
 
-4. Xây dựng một bộ nhớ cache tiền đề sử dụng việc xả LRU. Đặt tối đa_entries lên 500 và tạo ra 1.000 yêu cầu nơi 60% chia sẻ một trong 5 tiền đề phổ biến. đo tỷ lệ hit và so sánh với bộ nhớ cache không giới hạn. Với việc xả tốt, tỷ lệ hit nên ở trên 55%.
+4. 构建使用最近最少使用(Last Recently Used,LRU) 淘汰的前缓存──将最大_entries 设为500,生成 1,000 个请求, trong đó 60% 共享 5 个常见前之一──测量命中率,并与无限缓存比较──良好的淘汰策略应任务中率保持在 55%以上──
 
-5. Tăng cường mô phỏng giải mã đầu cơ để thực hiện đầu cơ dựa trên cây (tương tự EAGLE-2). Thay vì một chuỗi đơn lẻ của các mã dự thảo K, tạo ra một cây ứng cử viên (ví dụ, 2 nhánh ở mỗi cấp độ 3 = 8 ứng cử viên lá). So sánh tổng số mã thông báo được chấp nhận cho mỗi vòng xác minh so với đầu cơ tuyến tính.
+5. 扩展推测解码模拟器,实现 EAGLE-2 风格的树式推测──不再生成 K 个草稿词元的单链,而是生成候选树,例如 3层、每个层 2个分支,共 8个叶候选──比较每轮验证接受的总词元数与线性推测的差异──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Prefill | "Processing the prompt" | Computing attention over all input tokens in parallel -- compute-bound because the full matrix multiplication keeps GPU cores busy |
-| Decode | "Generating tokens" | Producing one token per forward pass, reading the full model weights each time -- memory-bound because compute finishes before the next weights arrive |
-| KV cache | "Caching attention states" | Storing the key and value projections for all previous tokens so they are not recomputed at each decode step -- trades memory for compute |
-| Continuous batching | "Dynamic batching" | Inserting new requests into the running batch as soon as any request finishes, evaluated at every decode iteration rather than waiting for the whole batch |
-| PagedAttention | "Virtual memory for KV cache" | Allocating KV cache in fixed-size pages instead of contiguous blocks, eliminating memory fragmentation and enabling copy-on-write for shared prefixes |
-| Speculative decoding | "Draft and verify" | Using a fast draft model to propose multiple tokens, then verifying them all in one target model forward pass -- mathematically exact, 2-3x speedup |
-| EAGLE | "Self-speculative decoding" | A speculative decoding variant that trains a lightweight head on the target model's own hidden states, achieving higher acceptance rates than a separate draft model |
-| Prefix caching | "Reusing system prompt KV" | Storing computed KV cache entries for common prefixes (system prompts, few-shot examples) and reusing them across requests to skip redundant prefill |
-| Ops:byte ratio | "Arithmetic intensity" | The ratio of compute operations to memory bytes read -- determines whether a workload is compute-bound (high ratio) or memory-bound (low ratio) |
-| Time to first token | "TTFT" | Latency from receiving a request to producing the first output token -- dominated by prefill time for long prompts |
+| 预填充（Prefill） | “处理提示词” | 并行计算所有输入词元的注意力；完整矩阵乘法使 GPU 核心忙碌，因此受计算限制 |
+| 解码（Decode） | “生成词元” | 每次前向传播产生一个词元，每次读取完整模型权重；计算先于下一批权重到达而结束，因此受内存限制 |
+| 键值缓存（KV Cache） | “缓存注意力状态” | 存储所有先前词元的键值投影，避免每个解码步骤重算，以内存换计算 |
+| 连续批处理（Continuous Batching） | “动态批处理” | 任一请求完成后立即向运行批中插入新请求，每次解码迭代评估，而不等待整批完成 |
+| 分页注意力（PagedAttention） | “键值缓存的虚拟内存” | 以固定大小页而非连续块分配键值缓存，消除内存碎片，并支持共享前缀的写时复制 |
+| 推测解码（Speculative Decoding） | “起草并验证” | 快速草稿模型提出多个词元，再由目标模型一次前向传播验证；数学精确，可提速 2-3 倍 |
+| EAGLE | “自推测解码” | 在目标模型自身隐藏状态上训练轻量头的推测解码变体，接受率高于独立草稿模型 |
+| 前缀缓存（Prefix Caching） | “复用系统提示词键值” | 保存常见前缀（系统提示词、少样本示例）的已算键值条目，跨请求复用以跳过冗余预填充 |
+| 运算字节比（Ops:byte Ratio） | “算术强度” | 计算运算数与内存读取字节数之比，决定工作负载受计算限制（高比值）还是内存限制（低比值） |
+| 首词元时间（Time to First Token，TTFT） | “TTFT” | 从接收请求到产生首个输出词元的延迟，长提示词时主要由预填充时间决定 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- Kwon et al., "Sản lý bộ nhớ hiệu quả cho mô hình ngôn ngữ lớn phục vụ với PagedAttention" (2023) - bài báo vLLM giới thiệu quản lý cache KV trang, bây giờ là tiêu chuẩn ngành công nghiệp cho dịch vụ suy luận
-- Leviathan et al., "Quả định nhanh từ Transformers thông qua giải mã suy đoán" (2023) -- bài báo cơ bản chứng minh rằng suy đoán xác minh dự thảo sản xuất phân phối mô hình mục tiêu chính xác trong khi đạt được tốc độ 2-3x
-- Li et al., "EAGLE: Sampling Speculative Requires Rethinking Feature Uncertainty" (2024) -- đạt được tỷ lệ chấp nhận cao hơn bằng cách đào tạo một người về các tính năng của mô hình mục tiêu thay vì sử dụng mô hình dự thảo riêng
-- Zheng et al., "SGLang: Thực hiện hiệu quả của các chương trình mô hình ngôn ngữ có cấu trúc" (2024) -- giới thiệu RadixAttention cho việc lưu trữ trước và mô hình lập trình cho các chương trình LLM nhiều cuộc gọi
-- Williams et al., "Roofline: Một mô hình hiệu suất trực quan thông minh cho các kiến trúc đa lõi" (2009) - giấy mái nguyên bản đã chính thức hóa khung ops:byte để lý luận về các nút thắt máy tính so với bộ nhớ
+- Kwon 等, sử dụng PagedAttention 高效管理大语言模型服务的内存(2023):vLLM 论文,引入分页键值缓存管理,如今已成为推理服务的行业标准
+- Leviathan 等,通过推测解码实现变压器 快速推理(2023): đặt nền tảng luận văn, chứng minh bản thảo và chứng minh推测 có thể đạt được 2-3 lần tăng tốc đồng thời, duy trì phân bố mô hình mục tiêu chính xác
+- Li 等,EAGLE: 推测采样需要重新思考特征不确定性(2024): tập luyện trên các đặc điểm của mô hình mục tiêu, thay vì sử dụng mô hình bản thảo độc lập, để tăng tỷ lệ chấp nhận
+- Zheng 等,SGLang:高效执行结构化语言模型程序(2024): giới thiệu cho trước 缓存的RadixAttention, cũng như nhiều lần lớn ngôn ngữ模型调用程序的编程模型
+- Williams 等, Roofline: Favour towards multi-nuclear architecture's intuitive visualization performance model(2009): bài luận về mô hình nhà đầu tiên, được hình thành bằng các tính toán từ các phân tích tính toán và các khung của kho lưu trữ
