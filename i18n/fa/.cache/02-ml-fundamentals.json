@@ -1,0 +1,23 @@
+{
+  "phases/02-ml-fundamentals/01-what-is-machine-learning/docs/en.md": "53a53ff72376a75dd29a008f775aeb5a67ee4e40005d97b4bd6353ac03d281a4",
+  "phases/02-ml-fundamentals/02-linear-regression/docs/en.md": "b65f672e0612ecc524c0f1996022c8f7419e4979c0540925b768f1f32686e247",
+  "phases/02-ml-fundamentals/03-logistic-regression/docs/en.md": "61835f3502226ba6f1a7ffa01f340d4d73332fd8fb923425658513e9f7c84685",
+  "phases/02-ml-fundamentals/04-decision-trees/docs/en.md": "acaf9b464533ef9a0c84fed67a3fa6adb70b513e85d34557e44e33720a073a9c",
+  "phases/02-ml-fundamentals/05-support-vector-machines/docs/en.md": "10c91d68618ee82daf6ec888f0209caba64c32bc847d955e9dcac3c893114155",
+  "phases/02-ml-fundamentals/06-knn-and-distances/docs/en.md": "bcf09ebcf6744aa9387f3dbdd8102abb6d18ff386cdbc34888344a25433ea95e",
+  "phases/02-ml-fundamentals/07-unsupervised-learning/docs/en.md": "26b0c489dccf41526e97dbcdf98a2b6818834d483a06a4b01de13fc2aad56d4d",
+  "phases/02-ml-fundamentals/08-feature-engineering/docs/en.md": "fb67c2372cc6fe80b452732968d1f8d91d0094f8a9fade41198d2709ba7df804",
+  "phases/02-ml-fundamentals/09-model-evaluation/docs/en.md": "da3a2056644d19edb833d8131c187d910ef4a6868585e0dae9777ddc076dbaf6",
+  "phases/02-ml-fundamentals/10-bias-variance/docs/en.md": "829a090267dc17c150dfebf5ebf7a7c3bb275f27d97019cf2e0f476ec0d1f9e0",
+  "phases/02-ml-fundamentals/11-ensemble-methods/docs/en.md": "77d28f10a8cceb0f7cb88f12ca042838001447e08547c4e1ef1787b4725de884",
+  "phases/02-ml-fundamentals/12-hyperparameter-tuning/docs/en.md": "2bd949275d7d5e832aadc36fbcc17724ae5587f3e9a9fb0b756cd465c044d2b4",
+  "phases/02-ml-fundamentals/13-ml-pipelines/docs/en.md": "ba8fd050ced6f5f9167ab39e8a1c14543337e32d693e7752645c7bcc6277e904",
+  "phases/02-ml-fundamentals/14-naive-bayes/docs/en.md": "5ec4cc9ff749fbbd176cd7401fa57bb8535966d2a0e25377458ab219a83d064b",
+  "phases/02-ml-fundamentals/15-time-series/docs/en.md": "0c29d7d18d8a5b3d62a09d87f655011c3f715e95df96ef04a257bcc4d210043e",
+  "phases/02-ml-fundamentals/16-anomaly-detection/docs/en.md": "6b812e301053ab474c5fe61a283f415baf5bc7444c7d58cba0d1dc30c063569f",
+  "phases/02-ml-fundamentals/17-imbalanced-data/docs/en.md": "74b4ec49e596baeb4c8c98c7eba31e1376f2b93e6ae8b3655d4c577723b37ed7",
+  "phases/02-ml-fundamentals/18-feature-selection/docs/en.md": "d76ba7cfe76efbe524d98e8b6e73a6bd6c5db5015bcb1f1ffd8b8e5be6d0d8cf",
+  "phases/02-ml-fundamentals/19-ml-system-design/docs/en.md": "b30c7067cb60f4e30112f314853b28a550623d584559e3f22eab142476b2394e",
+  "phases/02-ml-fundamentals/20-model-monitoring-and-drift/docs/en.md": "a14bdcc52d96104ffcebe8346c135299deb242635d1c652fff10d08254c927a2",
+  "phases/02-ml-fundamentals/21-feature-stores-and-training-serving-skew/docs/en.md": "e24ae3945ca611c6ac4871381bf160e7b7a9dc5a1c330cb86cd732d137409e1e"
+}
