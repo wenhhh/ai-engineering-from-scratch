@@ -1,52 +1,54 @@
-# Dinamik Programlama  Politika İterasyonu & Değer İterasyonu
+# 动态规划:策略代与价值代(Dinamik Programlama  Politika İterasyonu & Değer İterasyonu)
 
-> Dinamik programlama, aldatmacılık ile RL'dir.`V`veya `π`Bu, her örnekleme tabanlı yöntemin yaklaşmaya çalıştığı referans değeridir.
+> 动态规划(Dynamic Programming,DP)就像提前知道答案线索的强化学习:转移函数和奖励函数已给定,只需反复代贝尔曼方程,直到 $V$Ya da$\pi$Bu, her türlü yöntemle ilgili bir temel oluşturur.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 9 · 01 (MDPs)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 9 · 01（马尔可夫决策过程）
+**Time:** 约 75 分钟
 
-## Sorun
+## 问题(Problem)
 
-Bilinen bir modelle bir MDP 'ye sahipsiniz: sorguya girebilirsiniz `P(s' | s, a)`ve `R(s, a, s')`Bu, bir envanter yöneticisi olarak talep dağılımını bilir. bir masa oyunu belirlenmiş geçişler vardır. bir gridworld Python'un dört satırı.
+Bilgili bir modeliniz var. İstediğiniz bir durum soruyorsunuz.$P(s' \mid s, a)$和 $R(s, a, s')$◊ stok yöneticisi ihtiyaç dağılımını bilir, ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊     ◊ ◊                                                                                                                                                                                                                                  
 
-Modelsiz RL (Q-learning, PPO, REINFORCE) bir modeliniz olmadığı durum için icat edildi.  Sadece çevreye örnek alabilirsiniz. Ama bir tane olduğunda, daha hızlı, daha iyi yöntemler vardır: dinamik programlama. Bellman onları 1957'de tasarladı.
+无模型强化学习(Model-free RL), t.b. Q 学习、PPO 和 REINFORCE, modelsiz, sadece çevresel olarak tasarlanmıştır.
 
-2026'da üç nedenden dolayı ihtiyaç duyarsınız. Birincisi, RL araştırmalarında her tablo ortamı (GridWorld, FrozenLake, CliffWalking) altın standart politikasını üretmek için DP ile çözülür.`V*(s_0)`Üçüncü olarak, modern çevrimdışı RL ve planlama yöntemleri (MCTS, AlphaZero'nun arama, 9. · 10 aşamada model tabanlı RL) hepsi Bellman yedeklemeyi öğrenilen veya verilen bir model üzerinde tekrarlar.
+2026 yılında hala ihtiyaçları var, üç nedeni vardır. Birincisi, Gürültü Dünyası, Dondurulmuş Göl, Klif Yürüme) her zaman DP'yi altın standart stratejisi olarak kullanmak için kullanmak.$V^{\ast}(s_0)$3. Modern offline güçlendirme ve planlama yöntemleri, Monte Carlo Tree Search, MCTS) ✓ AlphaZero'nun aramaları ve aşamaları 9. · 10.
 
-## Anlaşım
+## 概念(Konsep)
 
-![Policy iteration and value iteration, side by side](../assets/dp.svg)
+![策略迭代与价值迭代的并列比较](../assets/dp.svg)
 
-**Two algorithms, both fixed-point iteration on Bellman.**
+**两种算法，都是贝尔曼方程的不动点迭代。**
 
-**Policy iteration.**Politika değişmezken iki adım değiştiriyor.
+**策略迭代（Policy Iteration）。**Bu iki adım yerine getirmek için, strateji değişmez.
 
-1. *Değerlendirme:* belirli politika `π`, hesaplama`V^π`Tekrar tekrar uygulayarak `V(s) ← Σ_a π(a|s) Σ_{s',r} P(s',r|s,a) [r + γ V(s')]`Bir araya gelene kadar.
-2. *Yenileştirme:* verildi `V^π`, yapın`π`Açgözlü bir hırsızlık .`V^π`- Evet .`π(s) ← argmax_a Σ_{s',r} P(s',r|s,a) [r + γ V(s')]`- Evet .
+1. * değerlendirmek:* 给定策略 $\pi$,反复应用 $V(s) \leftarrow \sum_a \pi(a \mid s) \sum_{s',r} P(s',r \mid s,a) [r + \gamma V(s')]$- Tamam, tamam.$V^\pi$- Evet.
+2. *改进:* 给定 $V^\pi$,令 $\pi$ olmak $V^\pi$Açgözlülük stratejisi:$\pi(s) \leftarrow \arg\max_a \sum_{s',r} P(s',r \mid s,a) [r + \gamma V(s')]$- Evet.
 
-Dönüşüm garanti edilir çünkü (a) her iyileştirme aşamasında ya `π`Aynı veya sıkı bir şekilde artıyor `V^π`Bazı devletler için (b) belirleyici politikaların alanı sınırlıdır. Genellikle büyük devlet alanları için bile ~520 dış iterasyonlarda birleşti.
+-Görüntüler var. -Her gelişme için.$\pi$Değişmez, bir durum yaratmak için.$V^\pi$严格增加; (b) 确定性策略的空间是有限的──即便状态空间很大,通常也只需要大约520次外层代──
 
-**Value iteration.**Değerlendirme ve iyileştirme bir süpürgeye çöküyor. Bellman * optimizasyon * denklemini uygulayın:
+**价值迭代（Value Iteration）。**Bir döngü tarama için değerlendirme ve geliştirme, Berlin'in* en iyi* yöntemi uygulayacak:
 
-`V(s) ← max_a Σ_{s',r} P(s',r|s,a) [r + γ V(s')]`
+```math
+V(s) \leftarrow \max_a \sum_{s',r} P(s',r \mid s,a) [r + \gamma V(s')]
+```
 
-`max_s |V_{new}(s) - V(s)| < ε`. Açgözlü eylemleri yaparak son politika çıkar. Yeterlikçe daha hızlı  iç değerlendirme döngüsü  ama genellikle daha fazla iterasyon konverje gerekir.
+重复                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            $\max_s \lvert V_{\text{new}}(s) - V(s) \rvert < \epsilon$■ son olarak açgözlülükle mücadele stratejisi seçerek, her zaman daha hızlı bir şekilde değerlendirilir.
 
-**Generalized policy iteration (GPI).**Birleştiren çerçeveleme. Değer fonksiyonu ve politika iki yönlü bir geliştirme döngüsünde kilitlenir; her iki yönü de karşılıklı tutarlılığa (asynk değer iterasyonu, değiştirilmiş politika iterasyonu, Q-öğrenme, aktör eleştirmeni, PPO) yönlendiren herhangi bir yöntem GPI'nin bir örneğidir.
+**广义策略迭代（Generalized Policy Iteration，GPI）。**Bu, birleştirilmiş bir anlayış çerçevesidir. Değer fonksiyonu ve strateji birbirini teşvik eder; her iki yöntemi birbirine uyumlu hale getiren, örneğin değişik değerler generasyon modification strategigenerasyon Q öğrenim  aktör  eleştirmen yöntemleri ve PPO, GPI'nin örnekleri olarak görülür.
 
-**Why `γ < 1` matters.**Bellman operatörü bir `γ`-Sup-norm'daki kısıtlama: `||T V - T V'||_∞ ≤ γ ||V - V'||_∞`-Kısıtlama, benzersiz sabit nokta ve geometrik bir yakınlık anlamına gelir.`γ < 1`Ve garantiyi kaybedersen... ...bir sınırlı ufaklık veya absorber bir terminal durum gerekir.
+**为什么 $\gamma < 1$ 很重要。**Belman hesapları, üst sınırdaki sayıların altında.$\gamma$- 压缩映射:$\lVert T V - T V' \rVert_\infty \le \gamma \lVert V - V' \rVert_\infty$                                                                                                                                                                                                                                                              $\gamma < 1$Bu garantiyi kaybetmek için sınırlı bir zaman alanı veya emicilik sonlandırma durumu gerekir.
 
 ```figure
 value-iteration-gamma
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: GridWorld MDP modeli oluştur
+### 第 1 步:构建网格世界 MDP模型(Adım 1: GridWorld MDP modeli oluşturun)
 
-Ders 1'den aynı 4×4 GridWorld'u kullanın.`0.1`ajan rastgele dik yönde kayar.
+沿用第01 课的4×4 网格世界,并加入随机变体:智能体以概率 `0.1`滑向随机的垂直方向──
 
 ```python
 SLIP = 0.1
@@ -60,11 +62,11 @@ def transitions(state, action):
     return outcomes
 ```
 
-`transitions(s, a)` listesi gönderir`(s', r, p)`Bu tüm model.
+`transitions(s, a)`Geri dön .`(s', r, p)`Bu tam bir model.
 
-### Adım 2: Politika değerlendirme
+### 第2 步:策略评估(Adım 2: politika değerlendirme)
 
-Bir politika göre .`π(s) = {action: prob}`, Bellman denklemini tekrarlayalım .`V`hareket etmeyi durdurur:
+给定策略 `π(s) = {action: prob}`...Bernman'ın yolculuğuna kadar.$V$İçeğişmez:
 
 ```python
 def policy_evaluation(policy, gamma=0.99, tol=1e-6):
@@ -81,9 +83,9 @@ def policy_evaluation(policy, gamma=0.99, tol=1e-6):
             return V
 ```
 
-### Adım 3: Politikayı iyileştirmek
+### 第 3 步:策略改进 (İşlemenin üçüncü aşaması: politika geliştirme)
 
-Değiştir `π`Açgözlü politika ile.`V`- Eğer ...`π`Değişmemiş, geri dönmüş  en iyisindeyiz.
+- Ben de .$\pi$替换为对对 $V$Bu bir açgözlülük.$\pi$Değişiklik yok, sonuçlar geri dönüyor çünkü en iyisini elde ediyoruz.
 
 ```python
 def policy_improvement(V, gamma=0.99):
@@ -98,7 +100,7 @@ def policy_improvement(V, gamma=0.99):
     return new_policy
 ```
 
-### Dördüncü adım: Bir araya getirin
+### 第 4 步:组合两个步骤(Adım 4: onları birleştir)
 
 ```python
 def policy_iteration(gamma=0.99):
@@ -111,9 +113,9 @@ def policy_iteration(gamma=0.99):
         policy = new_policy
 ```
 
-4×4: 46 dış iterasyonlarında tipik bir yakınlık.`V*(0,0) ≈ -6`Ve adım sayısını kesinlikle azaltan bir politika.
+4×4 网格中通常46次外层代即可收──输出 $V^{\ast}(0,0) \approx -6$, ve kalıntılı adım sayısını ciddi şekilde azaltma stratejisi.
 
-### Adım 5: değer iterasyonu (bir döngü versiyonu)
+### 第 5 步:价值代,单循环版本(Adım 5: değer iteraasyonu)
 
 ```python
 def value_iteration(gamma=0.99, tol=1e-6):
@@ -132,77 +134,77 @@ def value_iteration(gamma=0.99, tol=1e-6):
     return V, policy
 ```
 
-Aynı sabit nokta, daha az kod satırı.
+Aynı hareket, daha az kod.
 
-## Tuzaklar
+## 常见陷(Şeytanlar)
 
-- **Forgetting to handle terminals.**Bellman'ı emekçi bir duruma uyguladığınızda, hiçbir şey değiştirmeyen "en iyi eylem" alır.`if s == terminal: V[s] = 0`- Evet .
-- **Sup-norm vs L2 convergence.**Kullanım`max |V_new - V|`Teorik garanti sup-norma üzerinde.
-- **In-place vs synchronous updates.**Güncelleme`V[s]`Yerde (Gauss-Seidel) ayrı bir `V_new`Üretim kodu yerinde kullanılıyor.
-- **Policy ties.**Eğer iki işlem aynı Q değeri varsa,`argmax`Her iterasyonda farklı şekilde bağları kırmak, "politik istikrarlı" kontrolünün oscilansına neden olabilir.
-- **State-space explosion.**DP `O(|S| · |A|)`Bu işlemler, 107. durumlara kadar çalışmaktadır.
+- **忘记处理终止状态。**Kabul durumunu uygulamak için, Berman'ın güncelleştirilmesinde, hala işe yaramaz en iyi hareket seçilir.`if s == terminal: V[s] = 0`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
+- **上确界范数与 L2 收敛。**Kullanım`max |V_new - V|`, ortalama değeri değil, teorik güvence, yukarıdaki sınırların değerini hedeflemektedir.
+- **原地更新与同步更新。**Yenilemeler`V[s]`(Gauss-Seidel) `V_new`字典(Jacobi)收更快──生产代码使用原地更新──
+- **策略中的并列值。**Eğer iki hareketin de aynı Q değerleri varsa,`argmax`Her tur farklı düzlemli işlem yöntemleri kullanılabilir, böylece strateji sabitlenir.
+- **状态空间爆炸。**DP her turdaki tarama karmaşıklığı $O(\lvert S \rvert \cdot \lvert A \rvert)$, en fazla 107 个状态 için uygundur.
 
-## Kullan
+## 实际应用(Use It)
 
-2026 yılında DP, planlamacıların doğruluk başlangıç çizgisi ve iç döngüsüdür:
+2026 yılında, DP doğru bir temel çizgi, aynı zamanda planlayıcıların iç kat döngüsüdür:
 
-| Use case | Method |
+| 使用场景 | 方法 |
 |----------|--------|
-| Solve a small tabular MDP exactly | Value iteration (simpler) or policy iteration (fewer outer steps) |
-| Verify a Q-learning / PPO implementation | Compare to DP-optimal V* on a toy environment |
-| Model-based RL (Phase 9 · 10) | Bellman backup on a learned transition model |
-| Planning in AlphaZero / MuZero | Monte Carlo Tree Search = async Bellman backup |
-| Offline RL (CQL, IQL) | Conservative Q-iteration — DP with a penalty on OOD actions |
+| 精确求解小型表格 MDP | 价值迭代（更简单）或策略迭代（外层步骤更少） |
+| 验证 Q 学习 / PPO 实现 | 在玩具环境中与 DP 的最优 $V^{\ast}$ 比较 |
+| 基于模型的强化学习（阶段 9 · 10） | 在学到的转移模型上进行贝尔曼备份 |
+| AlphaZero / MuZero 中的规划 | 蒙特卡洛树搜索 = 异步贝尔曼备份 |
+| 离线强化学习（CQL、IQL） | 保守 Q 迭代：对分布外（Out-of-distribution，OOD）动作施加惩罚的 DP |
 
-Birisi "optimal değer fonksiyonu" dediğinde, "DP sabit noktası" demek istiyorlar.`V*`veya `Q*`Bir kağıtda, bu döngüyü hayal edin.
+Her zaman birisi en iyi değer fonksiyonunu söylerken, bu DP'nin hareketsiz noktasıdır.$V^{\ast}$Ya da$Q^{\ast}$Bu döngüyü düşünün.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/skill-dp-solver.md`- ...
+保存为 `outputs/skill-dp-solver.md`- ...
 
 ```markdown
 ---
 name: dp-solver
-description: Solve a small tabular MDP exactly via policy iteration or value iteration. Report convergence behavior.
+description: 通过策略迭代或价值迭代精确求解小型表格 MDP，并报告收敛行为。
 version: 1.0.0
 phase: 9
 lesson: 2
 tags: [rl, dynamic-programming, bellman]
 ---
 
-Given an MDP with a known model, output:
+给定模型已知的 MDP，输出：
 
-1. Choice. Policy iteration vs value iteration. Reason tied to |S|, |A|, γ.
-2. Initialization. V_0, starting policy. Convergence sensitivity.
-3. Stopping. Sup-norm tolerance ε. Expected number of sweeps.
-4. Verification. V*(s_0) computed exactly. Greedy policy extracted.
-5. Use. How this baseline will be used to debug/evaluate sampling-based methods.
+1. 选择。采用策略迭代还是价值迭代，结合 |S|、|A|、γ 说明理由。
+2. 初始化。给出 V_0、初始策略，以及收敛对初始化的敏感性。
+3. 停止条件。给出上确界范数容差 ε 和预计扫描轮数。
+4. 验证。精确计算 V*(s_0)，并提取贪心策略。
+5. 用途。说明如何用这一基线调试或评估基于采样的方法。
 
-Refuse to run DP on state spaces > 10⁷. Refuse to claim convergence without a sup-norm check. Flag any γ ≥ 1 on an infinite-horizon task as a guarantee violation.
+拒绝在超过 10⁷ 个状态的空间上运行 DP。没有上确界范数检查时，拒绝声称已收敛。将无限时域任务中的任何 γ ≥ 1 标记为违反收敛保证。
 ```
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**4×4 GridWorld'de değer iterasyonunu  ile çalıştır`γ ∈ {0.9, 0.99}`- Ne kadar süpürür ?`max |ΔV| < 1e-6`- Baskı`V*`4×4 şebekesi olarak.
-2. **Medium.*** Stochastic* GridWorld'de politika iterasyonu vs değer iterasyonu karşılaştırın (slip olasılığı `0.1`Sayım: süpürmeler, duvar saati, son `V*(0,0)`- Hangi süreler daha hızlı bir şekilde dönüşüyor?
-3. **Hard.**Değiştirilmiş politika tekrarını oluştur: değerlendirme aşamasında sadece çalıştır `k`- Birleştirilmek yerine tarar.`V*(0,0)`hata vs `k`için`k ∈ {1, 2, 5, 10, 50}`Bu eğrilik değerlendirme/iyileştirme karşılığı hakkında size ne söylüyor?
+1. **简单。**4×4 网格世界中取 $\gamma \in \lbrace 0.9, 0.99 \rbrace$运行价值代──需要多少轮扫描才满足 $\max \lvert \Delta V \rvert < 10^{-6}$?$V^{\ast}$4×4 网格 için basıldı.
+2. **中等。**                                                                                                                                                                                                                                                              `0.1`)¬) İstatistik tarama sürelerinin sayısı, gerçek ve son$V^{\ast}(0,0)$Hangi neslin sayısı gelirleri daha hızlı ölçer?
+3. **困难。**构建修改策略 代:评估时只扫描 $k$轮, 代至收对.$k \in \lbrace 1, 2, 5, 10, 50 \rbrace$Çizim$V^{\ast}(0,0)$误差随 $k$Değişiklik eğilimi. Bu eğilimi değerlendirme ve gelişme arasında nasıl bir denge ortaya koyuyor?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Policy iteration | "DP algorithm" | Alternating evaluation (`V^π`) and improvement (greedy `π` w.r.t. `V^π`) until the policy stops changing. |
-| Value iteration | "Faster DP" | Bellman optimality backup applied in one sweep; converges to `V*` geometrically. |
-| Bellman operator | "The recursion" | `(T V)(s) = max_a Σ P (r + γ V(s'))`; a `γ`-contraction in sup-norm. |
-| Contraction | "Why DP converges" | Any operator `T` with `\|\|T x - T y\|\| ≤ γ \|\|x - y\|\|` has a unique fixed point. |
-| GPI | "Everything is DP" | Generalized Policy Iteration: any method driving `V` and `π` to mutual consistency. |
-| Synchronous update | "Jacobi-style" | Use old `V` throughout a sweep; cleanly analyzable but slower. |
-| In-place update | "Gauss-Seidel-style" | Use `V` as it's being updated; converges faster in practice. |
+| 策略迭代（Policy Iteration） | “DP 算法” | 交替评估（$V^\pi$）与改进（相对于 $V^\pi$ 的贪心 $\pi$），直到策略不再变化。 |
+| 价值迭代（Value Iteration） | “更快的 DP” | 一轮扫描应用贝尔曼最优性备份，以几何速度收敛到 $V^{\ast}$。 |
+| 贝尔曼算子（Bellman Operator） | “递推关系” | $(T V)(s) = \max_a \sum P (r + \gamma V(s'))$；上确界范数下的 $\gamma$-压缩映射。 |
+| 压缩映射（Contraction） | “DP 为什么收敛” | 满足 $\lVert T x - T y \rVert \le \gamma \lVert x - y \rVert$ 的算子 $T$ 具有唯一不动点。 |
+| 广义策略迭代（GPI） | “一切都是 DP” | 使 $V$ 与 $\pi$ 趋于相互一致的任意方法。 |
+| 同步更新（Synchronous Update） | “Jacobi 风格” | 一轮扫描始终使用旧 $V$，易于分析，但较慢。 |
+| 原地更新（In-place Update） | “Gauss-Seidel 风格” | 使用正在更新的 $V$，实践中收敛更快。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Sutton & Barto (2018). Ch. 4 — Dynamic Programming](http://incompleteideas.net/book/RLbook2020.pdf) politika iterasyonunun ve değer iterasyonunun kanonik sunumu.
-- [Bertsekas (2019). Reinforcement Learning and Optimal Control](http://www.athenasc.com/rlbook.html) Kısalaşma haritası argümanlarının sıkı şekilde ele alınması.
-- [Puterman (2005). Markov Decision Processes](https://onlinelibrary.wiley.com/doi/book/10.1002/9780470316887) modifi politikayı tekrarlama ve onun yakınlaştırma analizi.
-- [Howard (1960). Dynamic Programming and Markov Processes](https://mitpress.mit.edu/9780262582300/dynamic-programming-and-markov-processes/) orijinal politika tekrarlama kağıdı.
-- [Bertsekas & Tsitsiklis (1996). Neuro-Dynamic Programming](http://www.athenasc.com/ndpbook.html) DP'den yaklaşık DP/ derin RL'ye kadar her sonraki dersde kullanılan köprü.
+- [Sutton 与 Barto（2018）：第 4 章，动态规划](http://incompleteideas.net/book/RLbook2020.pdf)Bu nedenle, bu konuda bir daha fazla bilgi almak için lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen lütfen
+- [Bertsekas（2019）：《强化学习与最优控制》](http://www.athenasc.com/rlbook_athena.html):严格讨论压缩映射论证。
+- [Puterman（2005）：《马尔可夫决策过程》](https://onlinelibrary.wiley.com/doi/book/10.1002/9780470316887)Bu nedenle, bu konuyla ilgili bir çözüm yolu bulunmaktadır.
+- [Howard（1960）：《动态规划与马尔可夫过程》](https://mitpress.mit.edu/9780262582300/dynamic-programming-and-markov-processes/)İlk olarak strateji önerilen 代的论文──
+- [Bertsekas 与 Tsitsiklis（1996）：《神经动态规划》](http://www.athenasc.com/ndpbook.html)DP ile yakın DP / derinlik yoğun kimyasal öğrenim bağlantısı, sonraki her sınıfın temelidir.

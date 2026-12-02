@@ -1,60 +1,60 @@
-# Sim-Real Transfer
+# Gerçekte sim transfer (Sim-to-Real Transfer)
 
-> Hardware'da başarısız olan bir simülatörde eğitilen bir politika, simülatörü ezberleyen bir politikadır.
+> Simulatif eğitimde, simülatörün taktiğini hatırlamak, simülatörün taktiğini hatırlamak, öğrenme kontrolcüsünün gerçeklik farkını aşmasını sağlamak için üç araçtır.
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 9 · 08 (PPO), Phase 2 · 10 (Bias/Variance)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 9 · 08（PPO），阶段 2 · 10（偏差 / 方差）
+**Time:** 约 45 分钟
 
-## Sorun
+## 问题(Problem)
 
-Gerçek bir robot eğitimi yavaş, tehlikeli ve pahalıdır. Bir iki ayaklı yürümeyi öğrenmek için milyonlarca eğitim bölümünü alır; gerçek bir iki ayaklı donanımı parçaladığında bile düşen gerçek bir robot. Simülasyon size sınırsız yeniden ayarlamalar, belirleyici yeniden üretilebilirlik, paralel ortamlar ve fiziksel hasar olmaması sağlar.
+訓練真足机器人缓慢、危险且昂贵──双足机器人需要数百万的训练回合才能学会走路;真足机器人哪怕摔倒一次,也可能损坏硬件──仿真提供无限次重置、确定性复现、并行环境,并不会造成物理损坏──
 
-Simülatörler yanlış. Doldurmalar MuJoCo modellerinden daha fazla sürtünme sahiptir. Kameralar lens çarpıtmasına sahiptir. Simülatör içermez. Motorlar gecikmeler, tepki ve doymuşluklara sahiptir. Sim modellerinin% 99'u atlıyor. Rüzgar, toz ve değişken aydınlatma steril renderiye eğitilmiş bir politika sabote eder.**reality gap**Sim dağıtım ve gerçek dağıtım arasındaki sistematik fark robotlar için yerleştirilen RL'nin merkezi sorunu.
+Ancak simülasyon makinesi doğru değildir. MuJoCo modelinin tanımladığı değerden daha büyük bir ıntııntılıktır.**现实差距（Reality Gap）**, yani gerçek dağılım ile gerçek dağılım arasındaki sistematik fark, makinelerin güçlendirilmesi için bir temel sorundur.
 
-* Sim-real dağıtım değişikliğine dayanıklı bir politika ihtiyacınız var. Üç tarihsel yaklaşım: simülatörü rastgeleleştirmek (domain rastgeleleştirilmesi), politikayı biraz gerçek veriyle uyarlamak (domain uyarlanması / ince ayarlama), veya gerçek sistemin parametrelerini tanımlamak ve onlarla eşleştirmek (sistem tanımlaması). 2026'da baskın reçete, üçü de büyük paralel simülasyonla birleştirir (Isaac Sim, Isaac Lab, Mujoco MJX GPU'da).
+您需要*对仿真到现实分布偏移稳健*的策略──历史上 üç 条路线:随机化仿真器,随机化域), az miktarda gerçek veri uyarlama stratejisi ile (域适应/微调), veya 识别真实系统参数并匹配 (系统识别)──2026 yılının ana programı, Isaac Sim gibi üç kişi ve büyük çapta paralellik yaparak, Isaac Lab、GPU'nun Mujoco MJXi gibi.
 
-## Anlaşım
+## 概念(Konsep)
 
-![Three sim-to-real regimes: domain randomization, adaptation, system identification](../assets/sim-to-real.svg)
+![三种仿真到现实范式：域随机化、域适应、系统辨识](../assets/sim-to-real.svg)
 
-**Domain Randomization (DR).**Tobin et al. 2017, Peng et al. 2018'de. Eğitim sırasında gerçek robot üzerinde farklı olabilecek her sim parametresini rastgele yapın: kütleler, sürtünme katılıkları, motor PD kazançları, sensör gürültüsü, kamera pozisyonu, aydınlatma, dokular, temas modelleri. Politika "bugün hangi simde" bir koşullu dağılım öğrenir ve tüm alan boyunca genelleştirir. Eğer gerçek robot eğitim zarfına girerse, politika işe yarar.
+**域随机化（Domain Randomization，DR）。**Tobin 等(2017) Peng 等(2018) önerdi. Eğitim sırasında gerçek makinelerin tüm olası simülasyon parametreleri ile farklı simülasyonlar: kalitesi, 摩擦系数,电机比例微分:  Proportional-Derivative,PD) 益, 传感器 noise,相机位置,光照,纹理,接触模型.
 
-- **Upside:**Gerçek verilere gerek yok.
-- **Downside:**Çok rastgele eğitim "üneyet" ama çok dikkatli bir politika üretir.
+- **优点：**Gerçek verilere ihtiyaç yok. Bir dizi program çok sayıda makine için kullanılabilir.
+- **缺点：**过度随机化会产生通用而过于谨慎的策略── 过度噪音── 过度噪音── 过度噪音── 过度噪音──
 
-**System Identification (SI).**Simülatörün parametrelerini eğitimden önce gerçek dünya verilerine ayarlayın. Eğer gerçek robotta kol-kol sürtüşmesini ölçebilirseniz, onu simleme bağlayın. Sonra bu değerleri bekleyen bir politika eğitiniz. Gerçek sisteme erişime ihtiyaç duyar ama gerçeklik boşluğunu doğrudan azaltır.
+**系统辨识（System Identification，SI）。**訓練前用真データ拟合真相参数──若能测量真机器人机械臂关节摩擦,就将它填入真相机,再训练预期这些参数值的策略──需要接触真相系统,但能直接缩小现实差距──
 
-- **Upside:**- Tam, düşük gürültülü eğitim hedefi.
-- **Downside:**modelin kalan hatası politikaya görünmez; küçük belirlenmeyen etkileri (örneğin motor ölü bandı) hala dağıtımını bozar.
+- **优点：**訓練目標精确、噪声低──
+- **缺点：**策略看不到剩余模型错误; örneğin, elektro机死区 gibi küçük belirlenmeyen etkileri, yine de dağıtım başarısızlığına yol açar.
 
-**Domain Adaptation.**Sim yaparak, az miktarda gerçek veriyle ince ayarlama yaparak.
+**域适应（Domain Adaptation）。**Bu nedenle, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir sürece, bir sürececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececece
 
-- **Real2Sim2Real:**Geri kalan simülatörü öğrenin .`f(s, a, z) - f_sim(s, a)`Gerçek devreye girişimleri kullanarak, düzeltilmiş simletimde çalıştırmak.
-- **Observation adaptation:**Öğrenilmiş bir özellik çıkarıcı (örneğin, GAN pikselden piksel) aracılığıyla gerçek obs → sim benzeri obs haritasını yapan bir politika eğitmek.
+- **现实—仿真—现实（Real2Sim2Real）：**Gerçek yolculuk öğrenmek için bir benzerlik yapın.$f(s, a, z) - f_{\text{sim}}(s, a)$Bu nedenle, bu yeniliklerin gerçek verilere ihtiyaç duyulmadığı için, farkı azaltmak için daha fazla gerçek verilere ihtiyaç duyulmaktadır.
+- **观测适应（Observation Adaptation）：**Öğrenme tip özellik çekicisi ile, örneğin, karşı karşı ağı oluşturmak için bir görüntü ile bir görüntü haritalama, eğitim gerçek gözlem dönüştürmek için gerçek gözlem biçimi simülasyon stratejisi olacaktır. Kontrol makinesi hala gerçek yönünde vardır.
 
-**Privileged learning / teacher-student.**Miki et al. 2022 (Yeni dörtlü). * öğretmen *'yi simülasyonda eğit, böylece özel bilgilere erişebilir (yerin gerçeği sürtünmesi, arazi yüksekliği, IMU sürüklenmesi). * Öğrenci *'yi sadece gerçek sensör gözlemlerini gören bir *isteden ayırın. Öğrenci, fiziksel parametreler arasında sağlam olan özel özellikleri tarihten çıkarmayı öğrenir.
+**特权学习 / 教师—学生（Privileged Learning / Teacher-Student）。**Miki 等(2022,ANYmal 四足机器人) önermiştir.
 
-**Massively parallel simulation.**20242026. Isaac Lab, Mujoco MJX, Brax hepsi binlerce paralel robotları tek bir GPU'da çalıştırabilir. 4.096 paralel humanoid olan PPO, saatler içinde yıllarca deneyim toplar. Eğitim dağıtımının genişleştiği gibi "gerçeklik boşluğu" azalır; DR, bu 4.096 envs'lerin her birinin farklı rastgele parametreleri olduğunda neredeyse serbest hale gelir.
+**大规模并行仿真（Massively Parallel Simulation）。**20242026 yıl, Isaac Lab、Mujoco MJX、Brax şehirden binlerce paralel robotlar üzerinde tek bir GPU üzerinde çalışabilmektedir.
 
-**The real-world 2026 recipe (quadruped walking example):**
+**2026 年实际方案，以四足行走为例：**
 
-1. Domen rastgele çekim, sürtünme, motor kazançları, yararlı yük ile büyük bir paralel sim.
-2. Öğretmen politikaları ayrıcalıklı bilgilerle eğitilmiştir (yer haritası, vücut hızı, yer gerçeği).
-3. Öğrenci politikası sadece proprioception (ayak eklem kodlayıcıları) kullanarak öğretmenden destillenmiştir.
-4. Gerçek IMU'da otomatik kodlayıcı ile gözlem uyarlaması.
-5. 10+ ortamda sıfır çekim yapın. Başarısız olursa, güvenlik kısıtlılığı olan PPO ile gerçek dünyadaki dakikalar boyunca ince ayarlama yapın.
+1. Büyük ölçekli paralellik, ağırlık, ırmak, elektrik artışı, yük alanı otomatikleşme
+2. Özel bilgi eğitimi öğretmen stratejileri kullanın, yeryüzü çizimleri, 机体速度真值,
+3. Öğretmenlerin öğrenci stratejisinden öğrenciler sadece kendi vücutlarını kullanırlar.
+4. Seçilebilir: Gerçek IMU'nun kendi kodlayıcı tarafından izlenme uygulanması
+5. 部署,在10 以上环境零样本测试――失败时,安全束带的PPO kullanarak birkaç dakikalık gerçek ortamı değiştirmek―
 
 ```figure
 f3-reality-gap
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-Bu dersin kodu * gürültülü * geçişlerle bir GridWorld'de domen rastlantısının küçük bir göstergesidir. "sim"de rastgele kayma olasılıklarını deneyimleyen ve eğitim sırasında hiç görmediği kayma seviyesine sahip "gerçek" değerlendiren bir politika eğitiriyoruz. Şekil doğrudan MuJoCo'ya donanımlı aktarım için haritasını yapar.
+Bu ders kodu,                                                                                                                                                                                                                                                             
 
-### Adım 1: parametre sim
+### 第 1 步:参数化仿真(Adım 1: parametre sim)
 
 ```python
 def step(state, action, slip):
@@ -63,95 +63,95 @@ def step(state, action, slip):
     ...
 ```
 
-`slip`Gerçek robotlarda, sürtünme, kütle, motor kazancı sim ve gerçek arasında değişen herhangi bir şey olabilir.
+`slip`Gerçek makinelerde ise, ırmak, kalite, makinelerin artışına, ya da gerçek ile simülasyon arasındaki herhangi bir değişimin miktarına karşı koyabilir.
 
-### Adım 2: DR ile tren
+### 第 2 步: DR kullan 訓練(Adım 2: DR ile tren edin)
 
-Her bölümün başında, örnek`slip ~ Uniform[0.0, 0.4]`PPO / Q öğrenme / her şeyi eğit.
+Her seferinde bir tane var .`slip ~ Uniform[0.0, 0.4]`, PPO 、Q 学习或其他算法,重复许多回合──
 
-### Adım 3: "gerçek" kartlarda sıfır atış değerlendirin
+### 第3 步:在真滑移水平上零样本评估 (Büyük 3: sıfır çekim değerlendirmek)
 
-Değerlendirin `slip ∈ {0.0, 0.1, 0.2, 0.3, 0.5, 0.7}`İlk dört öğrenci eğitim desteği alanında bulunmaktadır.`0.5`ve `0.7`DR eğitimli bir politika, iç destekte neredeyse optimal kalmalı ve dışarıda zarif bir şekilde azalmalıdır.
+- Evet .`slip ∈ {0.0, 0.1, 0.2, 0.3, 0.5, 0.7}`Ünce değerlendirme.`0.5`和 `0.7`Dışarıda DR trenman stratejisi, dışda ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak ırmak 
 
-### 4. adım: dar eğitimle karşılaştırın
+### 第 4 步:与狭范围训练比较(4 . adım: dar eğitimle karşılaştırın)
 
-İkinci bir politika oluşturmak için `slip = 0.0`Aynı şekilde değerlendirilir.`slip`Gerçek sıfırdan sonra felaket düşüşü görmelisiniz.
+另训一个仅使用 `slip = 0.0`Bu da bir taktik.`slip`扫描范围评估──真实滑移 once > 0,就应看到性能大幅下降──
 
-## Tuzaklar
+## 常见陷(Şeytanlar)
 
-- **Too much randomization.**Trene devam ediyor .`slip ∈ [0, 0.9]`* Beklenen* gerçek dünya dağılımına uygun, "Her şey olabilir" değil.
-- **Too little randomization.**Uygulama, ince bir parça üzerinde çalıştırılır ve politika genelleşemez.
-- **Misidentified parameter space.**Yanlış şeyi rastgeleleştir (gerçek boşluk motor gecikmesi olduğunda kamera rengi) ve DR yardımcı olmaz.
-- **Privileged info leakage.**Sadece gözlemler değil, küresel durumu eylemler için kullanan bir öğretmen, takip edemeyecek bir öğrenci üretebilir. Öğretmenin politikasının gözlem tarihini verilen öğrenci tarafından gerçekleştirilebilir olmasını sağlayın.
-- **Sim-to-sim transfer failure.**Eğer politikası daha zor bir sim varianti için sağlam değilse, gerçek dünyaya de sağlam olmayacaktır.
-- **No real-world safety envelope.**Düşük düzeyde güvenlik kalkanı olmadan simde çalışan ve "gerçekte çalışan" bir politika hala donanımları kırabilir.
+- **随机化过多。**- Evet .`slip ∈ [0, 0.9]`Ünce eğitim, stratejiyi çok kötü hale getirecek, 连优优路径都不尝试──应匹配*预期* gerçek dağılım, değil 任何事情都可能发生──
+- **随机化过少。**訓練範囲太狭,策略完全不泛化──自動域随机化 (ADR) kullanmak, 策略改进扩散分布──
+- **参数空间识别错误。**随机化错误对象, örneğin gerçek farkı, gerçek makineler için geç saatler, fakat gerçek makineler için geçersiz.
+- **特权信息泄漏。**Öğretmen, sadece gözlemden bağımsız olarak, tüm düzeyde bir karar vererek, öğrencilerin takip etmesini engelleyebilir.
+- **仿真到仿真迁移失败。**策略对更难的仿真变体都不稳健,对真实世界也不会稳健──部署前始终在留下的仿真变体上测试──
+- **没有真实安全包络。**策略 in imitation and  real                                                                                                                                                                                                                                                          
 
-## Kullan
+## 实际应用(Use It)
 
-2026 sim-real yığın:
+2026 yıl simil gerçekle gerçek teknoloji:
 
-| Domain | Stack |
+| 领域 | 技术栈 |
 |--------|-------|
-| Legged locomotion (ANYmal, Spot, humanoid) | Isaac Lab + DR + privileged teacher / student |
-| Manipulation (dexterous hands, pick-and-place) | Isaac Lab + DR + DR-GAN for vision |
-| Autonomous driving | CARLA / NVIDIA DRIVE Sim + DR + real fine-tune |
-| Drone racing | RotorS / Flightmare + DR + online adaptation |
-| Finger/in-hand manipulation | OpenAI Dactyl (DR at unprecedented scale) |
-| Industrial arms | MuJoCo-Warp + SI + small real fine-tune |
+| 足式移动（ANYmal、Spot、人形机器人） | Isaac Lab + DR + 特权教师 / 学生 |
+| 操作（灵巧手、抓取放置） | Isaac Lab + DR + 视觉 DR-GAN |
+| 自动驾驶 | CARLA / NVIDIA DRIVE Sim + DR + 真实数据微调 |
+| 无人机竞速 | RotorS / Flightmare + DR + 在线适应 |
+| 手指 / 手内操作 | OpenAI Dactyl，前所未有规模的 DR |
+| 工业机械臂 | MuJoCo-Warp + SI + 少量真实数据微调 |
 
-Tüm ölçeklerde kontrol için iş akışı tutarlıdır: simgeyi mümkün olduğunca uyumlu hale getirin, uyumlu olamadığınız şeyleri rastgele yapın, devasa politikalar uygulayın, destil edin, bir güvenlik kalkanıyla dağıtın.
+Her türlü kontrol görevleri uyumlu çalışma akımlarına uyar: mümkün olduğunca uygulanabilir, uygunsuzluk uygun olmayan bölümler, büyük çaplı stratejileri eğitmek, boğulmak, güvenlik engellerini sağlamak,
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/skill-sim2real-planner.md`- ...
+保存为 `outputs/skill-sim2real-planner.md`- ...
 
 ```markdown
 ---
 name: sim2real-planner
-description: Plan a sim-to-real transfer pipeline for a given robot + task, covering DR, SI, and safety.
+description: 为给定机器人与任务规划仿真到现实迁移流水线，覆盖 DR、SI 与安全。
 version: 1.0.0
 phase: 9
 lesson: 11
 tags: [rl, sim2real, robotics, domain-randomization]
 ---
 
-Given a robot platform, a task, and access to real hardware time, output:
+给定机器人平台、任务及可用真实硬件时间，输出：
 
-1. Reality gap inventory. Suspected sources ranked by expected impact (contact, sensing, actuation delay, vision).
-2. DR parameters. Exact list, ranges, distribution. Justify each range against real measurements.
-3. SI steps. Which parameters to measure; measurement method.
-4. Teacher/student split. What privileged info the teacher uses; what obs the student uses.
-5. Safety envelope. Low-level limits, emergency stops, backup controller.
+1. 现实差距清单。按预期影响排序列出疑似来源，包括接触、感知、执行延迟、视觉。
+2. DR 参数。精确列表、范围、分布；根据真实测量论证各范围。
+3. SI 步骤。需要测量哪些参数，以及测量方法。
+4. 教师 / 学生划分。教师使用哪些特权信息，学生使用哪些观测。
+5. 安全包络。底层限制、急停、备用控制器。
 
-Refuse to deploy without (a) a zero-shot sim-variant test, (b) a safety shield, (c) a rollback plan. Flag any DR range wider than 3× measured real variability as likely over-randomized.
+缺少 (a) 零样本仿真变体测试、(b) 安全屏障、(c) 回滚计划中的任一项，都拒绝部署。若 DR 范围宽于实测真实变化幅度的 3 倍，标记为可能过度随机化。
 ```
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**Bir Q-öğrenme ajanını sabit kaydırma GridWorld'de eğit (slip=0.0).
-2. **Medium.**DR Q öğrenme ajanı örneklemesini eğit `slip ~ Uniform[0, 0.3]`DR'nin dağıtım dışı fiyatı 0,5'dir.
-3. **Hard.**Bir eğitim programı uygulayın: slip=0.0 ile başlayın, politikaların %90'a ulaştığında DR aralığını genişletin.
+1. **简单。**Bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden,$\text{slip} \in \lbrace 0.0, 0.1, 0.3, 0.5 \rbrace$Ün değerlendirmek, çizim yapmak ve değişimlerin eğilimi ile ilgili bir rapor oluşturmak.
+2. **中等。**采样 `slip ~ Uniform[0, 0.3]`訓練 DR Q 学习智能体, aynı tarama ölçeğini değerlendirmek için kullanmak.
+3. **困难。**实现课程: slip=0.0 开始,每当策略达到最优的90% 扩大 DR 范围――与固定 DR 基线相比,达到 slip=0.3 零样本能力共需多少环境步――
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Reality gap | "Sim-to-real difference" | Distribution shift between training and deployment physics/sensing. |
-| Domain randomization (DR) | "Train across random sims" | Randomize sim parameters during training so policy generalizes. |
-| System identification (SI) | "Measure real and fit sim" | Estimate real physical parameters; set sim to match. |
-| Domain adaptation | "Fine-tune on real data" | Small real-world fine-tune after sim training; may adapt obs or dynamics. |
-| Privileged info | "Ground truth for teacher" | Information only the sim has; student must infer it from obs history. |
-| Teacher/student | "Distill privileged -> observable" | Teacher trained with shortcuts; student learns to mimic without them. |
-| ADR | "Automatic Domain Randomization" | Curriculum that widens DR ranges as the policy improves. |
-| Real2Sim | "Close the gap with real data" | Learn a residual to make the sim mimic real rollouts. |
+| 现实差距（Reality Gap） | “仿真到现实的差异” | 训练与部署之间物理 / 感知的分布偏移。 |
+| 域随机化（DR） | “跨随机仿真训练” | 训练时随机化仿真参数，使策略泛化。 |
+| 系统辨识（SI） | “测量现实并拟合仿真” | 估计真实物理参数，设置仿真以匹配。 |
+| 域适应（Domain Adaptation） | “用真实数据微调” | 仿真训练后进行少量真实环境微调，可适应观测或动力学。 |
+| 特权信息（Privileged Info） | “教师的真值” | 只有仿真拥有的信息，学生必须从观测历史推断。 |
+| 教师 / 学生（Teacher/Student） | “将特权信息蒸馏到可观测信息” | 教师训练时走捷径，学生学习在没有捷径时模仿。 |
+| 自动域随机化（ADR） | “自动扩大随机化” | 随策略改进扩大 DR 范围的课程。 |
+| 现实到仿真（Real2Sim） | “用真实数据缩小差距” | 学习残差，使仿真模仿真实轨迹。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Tobin et al. (2017). Domain Randomization for Transferring Deep Neural Networks from Simulation to the Real World](https://arxiv.org/abs/1703.06907) orijinal DR kağıdı (robotlar için vizyon).
-- [Peng et al. (2018). Sim-to-Real Transfer of Robotic Control with Dynamics Randomization](https://arxiv.org/abs/1710.06537) D.R. dinamik, dörtlü hareket.
-- [OpenAI et al. (2019). Solving Rubik's Cube with a Robot Hand](https://arxiv.org/abs/1910.07113) Dactyl, ölçekte ADR.
-- [Miki et al. (2022). Learning robust perceptive locomotion for quadrupedal robots in the wild](https://www.science.org/doi/10.1126/scirobotics.abk2822) ANYmal için öğretmen-öğrenci.
-- [Makoviychuk et al. (2021). Isaac Gym: High Performance GPU Based Physics Simulation for Robot Learning](https://arxiv.org/abs/2108.10470) 2025  2026 dağıtımlarını yönlendiren büyük paralel sim.
-- [Akkaya et al. (2019). Automatic Domain Randomization](https://arxiv.org/abs/1910.07113) ADR eğitim programı yöntemi.
-- [Sutton & Barto (2018). Ch. 8 — Planning and Learning with Tabular Methods](http://incompleteideas.net/book/RLbook2020.pdf) modern sim-real boru hattlarının temelini oluşturan Dyna çerçevesini (planlama + dağıtım için bir model kullanın).
-- [Zhao, Queralta & Westerlund (2020). Sim-to-Real Transfer in Deep Reinforcement Learning for Robotics: a Survey](https://arxiv.org/abs/2009.13303) Benchmark sonuçları ile sim-to-real yöntemlerin taksonomisi.
+- [Tobin 等（2017）：用于深度神经网络从仿真迁移到现实的域随机化](https://arxiv.org/abs/1703.06907):原始 DR 论文,针对机器人视觉──
+- [Peng 等（2018）：通过动力学随机化实现机器人控制从仿真到现实的迁移](https://arxiv.org/abs/1710.06537):动力学 DR、四足移动。
+- [OpenAI 等（2019）：用机械手解魔方](https://arxiv.org/abs/1910.07113):Dactyl, büyük boyutta ADR
+- [Miki 等（2022）：学习野外四足机器人的稳健感知移动](https://www.science.org/doi/10.1126/scirobotics.abk2822)Öğretmen: ANYmal 学生方法。
+- [Makoviychuk 等（2021）：Isaac Gym，用于机器人学习的高性能 GPU 物理仿真](https://arxiv.org/abs/2108.10470)2025'te, 2026'da büyük çapta yapılan bir işleme başlatılmasını sağlayacak.
+- [Akkaya 等（2019）：自动域随机化](https://arxiv.org/abs/1910.07113):ADR 课程方法──
+- [Sutton 与 Barto（2018）：第 8 章，表格方法的规划与学习](http://incompleteideas.net/book/RLbook2020.pdf)Dyna  framework, model kullanılarak planlama ve rota şeklinde, modernin gerçek su akımının temelini oluşturur.
+- [Zhao、Queralta 与 Westerlund（2020）：机器人深度强化学习中的仿真到现实迁移综述](https://arxiv.org/abs/2009.13303): simül gerçekli yöntemler 分类及基准结果──

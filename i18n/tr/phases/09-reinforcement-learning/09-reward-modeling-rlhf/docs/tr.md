@@ -1,68 +1,67 @@
-# Ödül Modelleme & RLHF
+# 奖励建模与人类反强化学习(Reward Modeling & RLHF)
 
-> İnsanlar "iyi yardımcı yanıt" için bir ödül işlevi yazabilir, ancak iki yanıtı karşılaştırıp daha iyi birini seçebilirler. Bu karşılaştırmalara bir ödül modeli uygula, sonra dil modelini karşılaştırın. Christiano 2017. InstructGPT 2022. GPT-3'yi ChatGPT'ye çeviren tarif. 2026'da çoğunlukla DPO  ile değiştirildi ancak zihinsel model kalır.
+> İnsanların iyi bir yardımcı için cevap vermesi mümkün değil  ödül işlevi yazmak, ama iki cevap karşılaştırmak ve daha iyi birini seçmek. Bu karşılaştırma uyarı ödül modeli üzerine, yeniden dil modelini üzerinde yoğunlaştırmak için yapılan bir inceleme yaptırmak için.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 05 (Sentiment), Phase 9 · 08 (PPO)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 05（情感分析），阶段 9 · 08（PPO）
+**Time:** 约 45 分钟
 
-## Sorun
+## 问题(Problem)
 
-Bir dil modeli, bir sonraki belirti tahmin amacıyla eğitilmiştir. İngilizce dilini yazıyor. Aynı zamanda yalan söylüyor, gevezeliyor ve reddetmeyi reddediyor. Bunu daha fazla eğitimle düzeltemezsiniz.
+Siz bir dil modelini eğitmek için aşağıdaki kelimeleri kullanıyorsunuz. Doğru İngilizce'yi yazmak için, doğru İngilizce'yi yazıyor, ama yalan söylüyor, reddetmek için değil.
 
-*Skalare ödül * istediğinizde, "A'nın yanıtı, talimat X için B'nin yanıtından daha iyidir". diye yazmak mümkün değildir. "Yardımcılık" bir simge üzerinde kapalı bir ifadedir.
+Bir* işaretleme ödülleri* gerekir, ifade X için, A'ya cevap ver, B'ye cevap ver. İyi── el yazmak gibi bir ödül işlevi imkansızdır.
 
-RLHF (Christiano et al. 2017; Ouyang et al. 2022) tercihleri bir ödül modeli haline getirir, sonra ödül karşısında PPO üzerinden LM'yi optimize eder. Üç adımla: SFT → RM → PPO. ChatGPT, Claude, Gemini ve diğer tüm uyumlu-LLM'leri 2023  2025 yılında gönderen tarif budur.
+基于人类反的强化学习(Refursement Learning from Human Feedback,RLHF;Christiano等,2017;Ouyang等,2022) 偏好转化为奖励模型,再通过PPO 根据该奖励优化语言模型──三步是:监督微调(Supervised Fine-Tuning,SFT)→ 奖励模型(Reward Model,RM)→PPO──这是20232025年推出 ChatGPT齐齐、Claude、Gemini 及其他对大语言模型的方案──
 
-2026 yılında PPO aşaması çoğunlukla DPO (Fase 10 · 08) ile değiştirilmiştir çünkü daha ucuz ve uyum ayarlama için neredeyse aynı derecede iyidir. Ancak * ödül modeli* parçası hala her Best-of-N örneği, her RL-den-verifiable- ödül borusunun ve her bir akılcılık modeliyle bir süreç ödül modeli kullanan temelini oluşturur. RLHF'yi anlayın ve tüm uyum yığını anlarsınız.
+2026 yıl,PPO 步骤大多被直接偏好优化,DPO;阶段 10 · 08) alternatif, çünkü maliyet daha düşük, 齐调优效果几乎相同──但*奖励模型*仍然所有N 选优──Best-of-N)采样器、可验证奖励强化学习流水线,以及使用过程奖励模型的推理模型的基础──理解RLHF,就能理解整个对技术──
 
-## Anlaşım
+## 概念(Konsep)
 
-![Three-stage RLHF: SFT, RM training on pairwise prefs, PPO with KL penalty](../assets/rlhf.svg)
+![三阶段 RLHF：SFT、根据成对偏好训练 RM、带 KL 惩罚的 PPO](../assets/rlhf.svg)
 
-**Stage 1: Supervised Fine-Tuning (SFT).**Önceden eğitilmiş bir temel modelden başlayın. Hedef davranışının insan tarafından yazılmış gösterileri (özetleri takip eden cevaplar, yardımcı cevaplar vb.) ince ayarlayın. Sonuç: bir model `π_SFT`Bu, * iyi davranışlara karşı önyargılı* ama yine de sınırsız bir eylem alanı vardır.
+**阶段 1：监督微调（SFT）。**Ön eğitim tabanı modelinden başlayarak, insan yazılı hedef davranış gösterilerine, örneğin talimatların cevaplarını takip etmesi gibi küçük bir düzenleme yapılır.$\pi_{\text{SFT}}$Ama onun hareketleri hâlâ sınırsız.
 
-**Stage 2: Reward Model training.**
+**阶段 2：奖励模型训练。**
 
-- Cevap çiftlerini topla `(y_+, y_-)`İsteklere karşı .`x`, insanlar tarafından "y_+ y_-." olarak etiketlenmiştir.
-- Ödül modelini eğit `R_φ(x, y)`                        `y_+`- Evet .
-- Kayıp:**Bradley-Terry pairwise logistic**- ...
+- 收集提示词 $x$Çıktı cevap$(y_+, y_-)$,由人類标注 优于 y_──
+- 訓練獎励模型 $R_\phi(x, y)$- Ver .$y_+$Daha yüksek seviyede.
+- Kayıp:**Bradley-Terry 成对逻辑损失**- ...
 
-  `L(φ) = -E[ log σ(R_φ(x, y_+) - R_φ(x, y_-)) ]`
+  $L(\phi) = -\mathbb{E}[ \log \sigma(R_\phi(x, y_+) - R_\phi(x, y_-)) ]$
 
-  BT, 1952'den beri standarttır (Bradley-Terry) ve modern RLHF'de baskın seçimdir.
+  $\sigma$Bu, bir diğer deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir deyişle, bir de de de deyişle, bir de de de de, bir de de de deyişle.
 
-- `R_φ`SFT modelinden genellikle üstte bir skalar başlı olarak başlatılır. Aynı transformatör omurgası; tek bir doğrusal katman ödülünü çıkarır.
+- $R_\phi$Genellikle SFT model başlangıcı, üst kısmında ekleme miktarı çıkış başı, Transformer 主干相同,单个线性层输出奖励,
 
-**Stage 3: PPO against the RM with KL penalty.**
+**阶段 3：针对 RM 运行带 KL 惩罚的 PPO。**
 
-- Eğitilebilir politika başlatılsın `π_θ`-`π_SFT`- Dondurulmuş bir referans tut.`π_ref = π_SFT`- Evet .
-- Cevapın sonunda ödül`y`- ...
+- - Evet .$\pi_{\text{SFT}}$İlk olarak eğitim stratejisi$\pi_\theta$, 结的*参考模型* $\pi_{\text{ref}} = \pi_{\text{SFT}}$- Evet.
+-  cevap$y$Ödüller:
+  $r_{\text{total}}(x, y) = R_\phi(x, y) - \beta \cdot \mathrm{KL}(\pi_\theta(\cdot \mid x) \Vert \pi_{\text{ref}}(\cdot \mid x))$
 
-  `r_total(x, y) = R_φ(x, y) - β · KL(π_θ(·|x) || π_ref(·|x))`
+  KL 惩罚防止 $\pi_\theta$任意偏离 $\pi_{\text{SFT}}$Bu bir "normal" bir şey, "sert bir güven" değil.$\beta$Genellikle 0.01-0.05
+- Bu ödüllerin kullanımı için PPO (PPO)  (第08 课)  (优势在词元级轨迹上计算,但RM只给完整的回答评分──)
 
-  KL cezası önler .`π_θ``π_SFT` bu *regularizer* bir bölge, zor güven bölgesi değil. `β`Genellikle `0.01`- Ne oldu ?`0.05`- Evet .
-- PPO (Denevi 08) bu ödülle çalıştırın. Avantajlar token seviyesindeki yoldaki hesaplanır, ancak RM sadece tam yanıt puanlar.
+**为什么需要 KL？**没有它,PPO 很容易找到奖励投机策略,因为RM sadece dağılım içindeki tamamı üzerinde eğitimlidir.$\pi_\theta$留在 RM 訓練時的流形附近, RLHF en önemli tek düzenlemeleridir.
 
-**Why the KL?**Bu yöntem olmadan, PPO mutlulukla ödül hakerliği stratejileri bulacaktır. RM sadece dağıtım içi tamamlamalarda eğitilmiştir.`π_θ`RM'nin eğitildiği manifold yakınında.
+**2026 年现状：**
 
-**2026 status:**
-
-- **DPO**(Rafailov 2023): kapalı biçim cebir 2 + 3 aşamasında tercih verileri üzerinde tek denetlenmiş kayıp haline düşer.
-- **GRPO**(DeepSeek 20242025): Kritik yerine grup ilişkili bir başlangıç çizgisi olan PPO, insan eğitimi alan bir RM yerine *verifier* (kod çalışması / matematik cevapları eşleşir) tarafından ödüllendirilen. Dönüşüm modeli için baskın. 9 · 12 aşamada kapsamlıdır.
-- **Process reward models (PRMs):**RLHF ve GRPO çeşitlerinde gerekçe için kullanılan kısmi çözümler (her bir akıl yürütme adımı).
-- **Constitutional AI / RLAIF:**İnsan yerine tercihler oluşturmak için uyumlu bir LLM kullanın.
+- **DPO**(Rafailov,2023): Kapalı kalıp sayılar yoluyla, aşama 2+3 合并为偏好数据上的单个监督损失――无需RM和PPO, yalnızca bir小部分计算量而已对齐基准上达到相同质量――见阶段 10 · 08──
+- **组相对策略优化（Group Relative Policy Optimization，GRPO）**(DeepSeek,20242025): Ülüm karşılığı Kline alternatif yorumcuların PPO, ödülleri *验证器*(代码运行 / 数学答案匹配) ve insan eğitiminin RM──; bu, düşünce modelinde baskın bir yönetici, görme aşama 9 · 12──
+- **过程奖励模型（Process Reward Model，PRM）：**Bu, görevlerin RLHF ve GRPO 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体 变体            变体   变体       变体                                                                                                
+- **宪法式 AI（Constitutional AI）/ 基于 AI 反馈的强化学习（Reinforcement Learning from AI Feedback，RLAIF）：**İnsanların oluşturduğu tercihlerin yerine hazırlanmış büyük dil modelini kullanmak, tercihlerin genişletilmesi ve veri bütçesi kullanmak.
 
 ```figure
 reward-model
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-Bu ders, küçük sentetik "sözler" ve " yanıtlar" kullanarak ipler olarak temsil edilir. RM bir çanta simgelerinin temsilinden daha doğrusal bir skorlamacıdır. Gerçek LLM  boru hattının * şekli * önemli değil, ölçek.`code/main.py`- Evet .
+Bu ders, bir simge göstergesinde kullanılan mikrotip bir sentez 提示词和回答──RM, bir simge göstergesinde bulunan bir 线性评分器──不使用真实大语言模型,重点是流水线的*结构*,不是规模──参见`code/main.py`- Evet.
 
-### Adım 1: sentetik tercih verileri
+### 第 1 步:合成偏好数据(Adım 1: sentetik tercih verileri)
 
 ```python
 PROMPTS = ["help me", "answer me", "explain this"]
@@ -76,11 +75,11 @@ def make_pair(rng):
     return (x, y_good, y_bad)
 ```
 
-Gerçek RLHF'de bu insan etiketleri ile değiştirilmiştir.`(prompt, preferred_response, rejected_response)` aynıdır.
+Gerçek RLHF'de, bu adım insan tarafından yapılır.`(prompt, preferred_response, rejected_response)`- Evet.
 
-### Adım 2: Bradley-Terry ödül modeli
+### 第 2 步:Bradley-Terry  ödül modeli(Adım 2: Bradley-Terry ödül modeli)
 
-Düzsel puan: `R(x, y) = w · bag(y)`BT çiftlik kayıplarını en aza indirmek için:
+线性评分为 `R(x, y) = w · bag(y)`❖ Eğitim yoluyla BT 成对对数损失:
 
 ```python
 def rm_train_step(w, x, y_pos, y_neg, lr):
@@ -93,11 +92,11 @@ def rm_train_step(w, x, y_pos, y_neg, lr):
         w[tok] -= lr * (1 - p) * cnt
 ```
 
-Birkaç yüz güncelleme sonrasında,`w`İyi kelime simgeleri için olumlu ve kötü kelime simgeleri için negatif ağırlıklar verir.
+Birkaç yüz kez güncelleştirildikten sonra,`w`Bu yüzden, bu konuda bir şey yapmamalıyız.
 
-### Adım 3: RM'nin üstündeki PPO gibi politika
+### 第 3 步:在 RM 上训练类 PPO 策略(Adım 3: RM'nin üstündeki PPO benzeri politika)
 
-Oyuncak politikamız kelime birikimiyle tek bir simge üretiyor.`log π_θ(token | prompt)`, KL referans cezası ekle ve kesilmiş PPO yedekini uygula.
+玩具策略 từ表中生成一个词元──用 RM 评分,计算 $\log \pi_\theta(\text{token} \mid \text{prompt})$,加入相对参考模型的 KL 惩罚,再应用 PPO 剪替目标──
 
 ```python
 def rlhf_step(theta, ref, w, prompt, rng, eps=0.2, beta=0.1, lr=0.05):
@@ -111,13 +110,13 @@ def rlhf_step(theta, ref, w, prompt, rng, eps=0.2, beta=0.1, lr=0.05):
     ...
 ```
 
-### Dördüncü adım: KL'yi izle
+### 第 4 步: KL 监控(Hatır 4: KL izleyin)
 
-İz ortalaması`KL(π_θ || π_ref)`Her güncelleme.`~5-10`politika çok uzakta `π_SFT` daha düşük `β`Bu gerçek RLHF'deki en iyi teşhis.
+Her güncellemenin bir ortalaması var .$\mathrm{KL}(\pi_\theta \Vert \pi_{\text{ref}})$                                                                                                                                                                                                                                                              `~5-10`(KL,单位为 nat, yani TRL 记录的单位)$\pi_{\text{SFT}}$- Ne ?$\beta$过低(提高它以拉回策略), yoksa ödül teklifleri ortaya çıkmaya başlar.
 
-### Adım 5: TRL ile üretim tarifi
+### 第 5 步: TRL'yi kullanın üretim programı(Adım 5: TRL ile üretim tarifi)
 
-Oyuncak hattını anladıktan sonra, burada gerçek bir kütüphane kullanıcısının yazdığı aynı döngü var.[TRL](https://huggingface.co/docs/trl)referans uygulanması  `RewardTrainer`2 ve `PPOTrainer`(KL-referanslı bir yapılandırılmış) 3. aşamada.
+Oyuncak akışını anlamak için, aşağıda gerçek kutu kullanıcısının bir döngü nasıl yazdığını göstermek için bir çerçeveyi kullanın.[TRL 库](https://huggingface.co/docs/trl)Yapılması için:阶段 2 使用 `RewardTrainer`, aşama 3 Kullanım içi referans modeli KL 约束的 `PPOTrainer`- Evet.
 
 ```python
 # Stage 2: reward model from pairwise preferences
@@ -159,85 +158,85 @@ for batch in dataloader:
     # stats includes: mean_kl, clip_frac, value_loss — the three PPO diagnostics
 ```
 
-Kütüphane senin için üç şey yapar.`adap_kl_ctrl=True`Adaptif-β programını uyguluyor: Eğer gözlemlenen KL 'yi aşarsa`target_kl`Referans modeli, gelenekle dondurulmuştur  parametreyi yanlışlıkla paylaşmamak gerekir `policy`Ve değer başı, politika ile aynı omurgan üzerinde yaşar (`AutoModelForCausalLMWithValueHead`TRL raporları `policy/kl`ve `value/loss`Ayrı ayrı.
+Sana üç şeyi yapmanı sağlayacağım.`adap_kl_ctrl=True`实现自适应 β 调度:观测 KL 超过 `target_kl`时 β 翻倍,低于一半时 β 减半――参考模型按约定结,不能意外与 `policy`共享参数── değer çıkış başı strateji ile aynı başlıca üzerinde yer alır,`AutoModelForCausalLMWithValueHead`Bir tane daha ekleyeceğim. Bu da TRL'nin ayrıntılı raporudur.`policy/kl`和 `value/loss`Nedenler...
 
-## Tuzaklar
+## 常见陷(Şeytanlar)
 
-- **Over-optimization / reward hacking.**RM kusurlu .`π_θ`Bu nedenle, bu durumun bir sonraki döneminde, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin veya bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir diğerinin, bir diğerinin, bir diğerinin, bir diğerinin, bir diğerinin, bir diğerinin, bir diğerinin, bir diğerinin, bir diğerinin, bir diğerinin, bir diğerinin, bir diğerinin, bir diğerinin, bir diğerinin, bir diğerinin, bir diğerinin, bir diğerinin, bir diğerinin, bir diğerinin, bir diğerinin, bir diğerinin, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğer, bir diğer, bir diğer, bir diğer, bir diğer, bir diğer, bir diğer, bir diğer, bir diğer, bir diğer, bir diğer, bir diğer, bir diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer`β`, RM eğitim verilerini genişletmek.
-- **Length hacking.**Yardımcı cevaplar üzerinde eğitilmiş RM'ler genellikle dolaylı olarak uzunluğu ödüllendirir. Politikası cevapları doldurmayı öğrenir. Düzeltme: uzunluk normallaştırılmış ödül veya uzunluk bilinci RM ile RLAIF.
-- **Too-small RM.**Küçük bir RM, polis çıkışlarını doğru bir şekilde değerlendirebilir.
-- **KL tuning.**Çok düşük β → drift ve ödül hackeri. Çok yüksek β → politika neredeyse değişmez. Standart numara adım başına sabit bir KL'yi hedef alan * adaptif* β.
-- **Preference-data noise.**İnsan etiketlerinin %30'u gürültülü veya belirsizdir.
-- **Off-policy problems.**İlk dönemden sonra PPO verileri biraz politika dışı.
+- **过度优化 / 奖励投机。**RM'nin tamamı yok.$\pi_\theta$Bu nedenle, bu durumun bir sonucu olarak, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin veya bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin veya bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin veya bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin veya bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin veya bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir kişinin, bir diğerinin, bir diğerinin, bir diğerinin, bir diğerinin, bir diğerinin, bir diğerinin, bir diğerinin, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, bir diğerine, karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı$\beta$、 genişletmek │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │
+- **长度投机（Length Hacking）。**Yardımcı cevap eğitimi kullanmak için RM'nin sansı genellikle ödül uzunluğu, strateji, böylece öğrenciyi beslemek için sansı kullanılabilir sansı birleştirme ödül, veya sansı uzunluğu RM'nin RLAIF sansı sansı sansı sansı sansı sansı sansı sansı sansı sansı sansı sansı sansı sansı sansı sansı sansı sansı sansı sansı sansı sansı sansı sansı sansı sansı sansı sansı sansı sansı sansı sansı sı sı sısısısısısısısısısısısısısısısısısısısısısısısısısısısısısısısısısısısısı
+- **RM 太小。**RM en az strateji kadar büyüktür.
+- **KL 调参。**Bu, bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir süre sonra bir sürece bir süre sonra bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürecece bir sürece bir sürececece bir sürece bir sürececece bir sürecececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececece
+- **偏好数据噪声。**İnsan etiketlerinin yaklaşık %30'u gürültü veya farklılık göstermektedir.
+- **离策略问题。**İlk turdan sonra, PPO'nun verileri biraz daha ayrıldı.
 
-## Kullan
+## 实际应用(Use It)
 
-2026'da RLHF katmanlı:
+2026 yılındaki RLHF, çeşitli seviyelere ayrılmıştır:
 
-| Layer | Target | Method |
+| 层次 | 目标 | 方法 |
 |-------|--------|--------|
-| Instruction following, helpfulness, harmlessness | Alignment | DPO (Phase 10 · 08) preferred over RLHF-PPO. |
-| Reasoning correctness (math, code) | Capability | GRPO with verifier reward (Phase 9 · 12). |
-| Long-horizon multi-step tasks | Agentic | PPO / GRPO with process reward models over steps. |
-| Safety / refusal behavior | Safety | RLHF-PPO with separate safety RM, or Constitutional AI. |
-| Best-of-N at inference | Fast alignment | Use RM at decode time; no policy training needed. |
-| Reward distillation | Inference compute | Train a small "reward head" on top of a frozen LM. |
+| 指令遵循、有帮助性、无害性 | 对齐 | 优先使用 DPO（阶段 10 · 08），而非 RLHF-PPO。 |
+| 推理正确性（数学、代码） | 能力 | 使用验证器奖励的 GRPO（阶段 9 · 12）。 |
+| 长时域多步任务 | 智能体式能力 | PPO / GRPO，结合逐步过程奖励模型。 |
+| 安全 / 拒绝行为 | 安全 | 带独立安全 RM 的 RLHF-PPO，或宪法式 AI。 |
+| 推理时 N 选优 | 快速对齐 | 解码时使用 RM，无需训练策略。 |
+| 奖励蒸馏 | 推理计算 | 在冻结语言模型上训练小型“奖励输出头”。 |
 
-RLHF, 2022-2024 yıllarında * * yöntemdi. 2026 yılında, üretim ayarlama boru hattları RM yoğun veya güvenlik kritik adımlar için sadece DPO-birincil, PPO-dur.
+RLHF, 2022'in* temel* yöntemidir. 2026 yılında, üretim için su akımları öncelikli olarak DPO kullanılır.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/skill-rlhf-architect.md`- ...
+保存为 `outputs/skill-rlhf-architect.md`- ...
 
 ```markdown
 ---
 name: rlhf-architect
-description: Design an RLHF / DPO / GRPO alignment pipeline for a language model, including RM, KL, and data strategy.
+description: 为语言模型设计 RLHF / DPO / GRPO 对齐流水线，包含 RM、KL 与数据策略。
 version: 1.0.0
 phase: 9
 lesson: 9
 tags: [rl, rlhf, alignment, llm]
 ---
 
-Given a base LM, a target behavior (alignment / reasoning / refusal / agent), and a preference or verifier budget, output:
+给定基座语言模型、目标行为（对齐 / 推理 / 拒绝 / 智能体）及偏好或验证器预算，输出：
 
-1. Stage. SFT? RM? DPO? GRPO? With justification.
-2. Preference or verifier source. Humans, AI feedback, rule-based, unit-test-pass, or reward distillation.
-3. KL strategy. Fixed β, adaptive β, or DPO (implicit KL).
-4. Diagnostics. Mean KL, reward stability, over-optimization guard (holdout human eval).
-5. Safety gate. Red-team set, refusal rate, safety RM separate from helpfulness RM.
+1. 阶段。SFT？RM？DPO？GRPO？说明选择依据。
+2. 偏好或验证器来源。人类、AI 反馈、规则、单元测试通过，或奖励蒸馏。
+3. KL 策略。固定 β、自适应 β，或 DPO（隐式 KL）。
+4. 诊断。平均 KL、奖励稳定性、过度优化防护（留出人工评估）。
+5. 安全门槛。红队测试集、拒绝率，安全 RM 与有帮助性 RM 分离。
 
-Refuse to ship RLHF-PPO without a KL monitor. Refuse to use an RM smaller than the target policy. Refuse length-only rewards. Flag any pipeline that does not hold back a blind human-eval set as lacking over-optimization protection.
+没有 KL 监控时，拒绝交付 RLHF-PPO。拒绝使用小于目标策略的 RM。拒绝仅按长度给奖励。没有保留盲测人工评估集的流水线，标记为缺乏过度优化防护。
 ```
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**Bradley-Terry ödül modeli eğit .`code/main.py`500 sentetik tercih çiftinde. 100 çift üzerinde çiftlik doğruluğunu ölçün. %90'dan fazla olmalıdır.
-2. **Medium.**Oyuncak PPO-RLHF döngüsünü kullan `β ∈ {0.0, 0.1, 1.0}`Her biri için, yeniliklerde RM puanı ile KL referans karşılaştırın.
-3. **Hard.**Aynı tercih verilerine göre DPO (closed-form preference-likelities loss) uygulayın ve hesaplama kullanımı ve elde edilen son RM puanı ile RLHF-PPO borusuna karşılaştırın.
+1. **简单。**500 adet yapay tercih veri eğitimiyle.`code/main.py`Orta Bradley-Terry  ödül modeli: %90'dan fazla olması gereken 100'den fazla veriye verilen veriyi ölçmek.
+2. **中等。**Çekil$\beta \in \lbrace 0.0, 0.1, 1.0 \rbrace$运行玩具 PPO-RLHF 循环──分别绘画更新过程中 RM 得分与参考模型 KL 的关系── hangi operasyonlar ödüllendirilmiş投机?
+3. **困难。**Aynı tercih verileri üzerinde DPO (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (KY) (K) (KY) (K) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y) (Y
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| RLHF | "Alignment RL" | Three-stage SFT + RM + PPO pipeline (Christiano 2017, Ouyang 2022). |
-| Reward Model (RM) | "The scoring net" | Learned scalar function fit to pairwise preferences via Bradley-Terry. |
-| Bradley-Terry | "Pairwise logistic loss" | `P(y_+ ≻ y_-) = σ(R(y_+) - R(y_-))`; the standard RM objective. |
-| KL penalty | "Stay near the reference" | `β · KL(π_θ \|\| π_ref)` in the reward; the anti-reward-hacking regularizer. |
-| Reward hacking | "Goodhart's law" | Policy exploits RM flaws; symptoms: reward up, human eval flat. |
-| RLAIF | "AI-labeled preferences" | RLHF where labels come from another LM instead of humans. |
-| PRM | "Process Reward Model" | Scores partial reasoning steps; used in reasoning pipelines. |
-| Constitutional AI | "Anthropic's method" | AI-generated preferences guided by explicit rules. |
+| 人类反馈强化学习（RLHF） | “对齐强化学习” | SFT + RM + PPO 三阶段流水线（Christiano，2017；Ouyang，2022）。 |
+| 奖励模型（RM） | “评分网络” | 通过 Bradley-Terry 拟合成对偏好的标量函数。 |
+| Bradley-Terry | “成对逻辑损失” | $P(y_+ \succ y_-) = \sigma(R(y_+) - R(y_-))$；标准 RM 目标。 |
+| KL 惩罚（KL Penalty） | “留在参考模型附近” | 奖励中的 $\beta \cdot \mathrm{KL}(\pi_\theta \Vert \pi_{\text{ref}})$，抵御奖励投机的正则项。 |
+| 奖励投机（Reward Hacking） | “古德哈特定律” | 策略利用 RM 缺陷；症状是奖励上升、人工评估不变。 |
+| AI 反馈强化学习（RLAIF） | “AI 标注偏好” | 标签来自其他语言模型而非人类的 RLHF。 |
+| 过程奖励模型（PRM） | “过程评分模型” | 对部分推理步骤评分，用于推理流水线。 |
+| 宪法式 AI（Constitutional AI） | “Anthropic 的方法” | 根据明确规则引导 AI 生成偏好。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Christiano et al. (2017). Deep Reinforcement Learning from Human Preferences](https://arxiv.org/abs/1706.03741)RLHF'yi başlatan gazetede.
-- [Ouyang et al. (2022). InstructGPT — Training language models to follow instructions with human feedback](https://arxiv.org/abs/2203.02155)ChatGPT'nin arkasındaki tarif.
-- [Stiennon et al. (2020). Learning to summarize with human feedback](https://arxiv.org/abs/2009.01325) daha önceki RLHF'nin özetlenmesi için.
-- [Rafailov et al. (2023). Direct Preference Optimization](https://arxiv.org/abs/2305.18290) DPO; 2026'da RLHF sonrası default.
-- [Bai et al. (2022). Constitutional AI: Harmlessness from AI Feedback](https://arxiv.org/abs/2212.08073) RLAIF ve kendi kendini eleştirme döngüsü.
-- [Anthropic RLHF paper (Bai et al. 2022). Training a Helpful and Harmless Assistant](https://arxiv.org/abs/2204.05862)HH kağıdı.
-- [Hugging Face TRL library](https://huggingface.co/docs/trl) üretim `RewardTrainer`ve `PPOTrainer`Adaptif-KL ve değer başı detayları için eğitmen kaynağını okuyun.
-- [Hugging Face — Illustrating Reinforcement Learning from Human Feedback](https://huggingface.co/blog/rlhf)Lambert, Castricato, von Werra, Havrilla tarafından  üç aşamalı boru hattının şablonlarla kanonik yürüyüşü.
-- [von Werra et al. (2020). TRL: Transformer Reinforcement Learning](https://github.com/huggingface/trl)Kütüphane;`examples/`Llama, Mistral ve Qwen için sonundan sonuna RLHF senaryoları var.
-- [Sutton & Barto (2018). Ch. 17.4 — Designing Reward Signals](http://incompleteideas.net/book/RLbook2020.pdf) ödül hipotezi görüşü; ödül hackeri düşünmenin temel ön koşulları.
+- [Christiano 等（2017）：从人类偏好进行深度强化学习](https://arxiv.org/abs/1706.03741)RLHF'nin makalesine başlayın.
+- [Ouyang 等（2022）：InstructGPT，利用人类反馈训练语言模型遵循指令](https://arxiv.org/abs/2203.02155)ÇatGPT 背后的方案──
+- [Stiennon 等（2020）：利用人类反馈学习摘要](https://arxiv.org/abs/2009.01325):更早用于摘要的RLHF──
+- [Rafailov 等（2023）：直接偏好优化](https://arxiv.org/abs/2305.18290):DPO,2026 yıl sonra RLHF 时代的默认选择──
+- [Bai 等（2022）：宪法式 AI，从 AI 反馈学习无害性](https://arxiv.org/abs/2212.08073)RLAIF ve kendi kendini eleştirme döngüsü
+- [Anthropic 的 RLHF 论文，Bai 等（2022）：训练有帮助且无害的助手](https://arxiv.org/abs/2204.05862)Bu da bir konu.
+- [Hugging Face TRL 库](https://huggingface.co/docs/trl): üretim sınıfı `RewardTrainer`和 `PPOTrainer`❖ eğitim makinesi kaynak kodunu okuyun, KL ile değer çıkış detaylarını öğrenin.
+- [Hugging Face：图解基于人类反馈的强化学习](https://huggingface.co/blog/rlhf), Author Lambert、Castricato、von Werra、Havrilla:带图示讲解三阶段流水线的经典导读──
+- [von Werra 等（2020）：TRL，Transformer 强化学习](https://github.com/huggingface/trl):对应库;`examples/`提供 Llama、Mistral、Qwen'ın sonu sonu sonu RLHF 脚本。
+- [Sutton 与 Barto（2018）：第 17.4 节，设计奖励信号](http://incompleteideas.net/book/RLbook2020.pdf)Ödül Füzesi: Ödül Füzesi, Ödül Füzesi Düşünmenin Gerekli Önemi

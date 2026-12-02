@@ -1,52 +1,56 @@
-# MDP, Devletler, Eylemler ve Ödüller
+# 马尔可夫 karar verme süreci, durum, hareket ve ödülleri
 
-> Markov Karar Süreci beş şeyden oluşur: durumlar, eylemler, geçişler, ödüller, indirim. RL  Q-öğrenme, PPO, DPO, GRPO 'daki her şey bu şekil üzerinde optimize eder. Bir kez öğrenin, kalan güçlendirme öğrenimini ücretsiz olarak okuyun.
+> Markov Karar Verme Süreci (MDP) beş bölümden oluşur: durum, hareket, dönüşüm, ödüllendirme ve indirim faktörü, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学习, 强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学的强化学
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 1 · 06 (Probability & Distributions), Phase 2 · 01 (ML Taxonomy)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1 · 06（概率与分布），阶段 2 · 01（机器学习分类）
+**Time:** 约 45 分钟
 
-## Sorun
+## 问题(Problem)
 
-Bir satranç robotu ya da bir stok planlayıcısı ya da bir ticaret ajanı ya da bir mantık modeli eğitilen PPO döngüsü yazıyorsunuz.
+Siz bir oyunculu, bir akıllı kişi, bir aktör, bir aktör ya da bir strateji oluşturur musunuz?
 
-Gözetimli öğrenme size verir .`(x, y)`Bu, bir çiftin bir fonksiyona uygun olmasını ve bir fonksiyona uygun olmanızi ister. Güçlendirme öğrenimi size etiket vermez. Sadece bir devlet akımı, yaptığınız eylemler ve bir skalar ödül.
+监督学习(Bağımlı Öğrenme)提供 `(x, y)`样本对,要求你适合函数──强化学习不提供标签,只提供连续状态──你采取的动作和标量奖励──这步棋赢了吗?补充决策省钱了吗?交易利了吗?大语言模型(Large Language Model,LLM)刚生成的词元(Token) Yargıçın daha yüksek bir ödül vermesine izin verdi mi?
 
-Bu akıştan, bunu resmileştirmeden öğrenemezsiniz. "Ne gördüm", "ne yaptım", "ne oldu, "ne kadar iyiydi"  her biri mantık edebileceğiniz bir nesne haline gelmelidir. Bu resmileştirme Markov Karar Süreci'dir. Bu aşamada bulunan her RL algoritması, sonunda RLHF ve GRPO döngüleri de dahil olmak üzere, bu şekil üzerinde optimize eder.
+Bu süreçte, insan karşısında yapılan son güçlü kimyasal eğitimleri de dahil olmak üzere tüm güçlü kimyasal öğrenme algoritmalarının biçimlendirilmesi gerekir. İnsan karşısında yapılan güçlendirme öğrenmesi, RHF) ve grup karşılığı strateji optimizasyonu, Group Relative Policy Optimization, GRPO) döngüsü, tüm bu yapı üzerinde optimizasyon sağlar.
 
-## Anlaşım
+## 概念(Konsep)
 
-![Markov decision process: states, actions, transitions, rewards, discount](../assets/mdp.svg)
+![马尔可夫决策过程：状态、动作、转移、奖励、折扣因子](../assets/mdp.svg)
 
-**The five objects.**
+**五个组成对象。**
 
-- **States** `S`Agentin karar vermesi gereken her şey. GridWorld'da hücre, satrançta tahta, LLM'de bağlam penceresi ve herhangi bir hafıza.
-- **Actions** `A`Seçenekler, yukarı/ aşağı/ sola/ sağa hareket et.
-- **Transitions** `P(s' | s, a)`- Durum verildiğinde .`s`ve eylemler`a`Satrançta belirgin, stokastik envanterde, LLM'de neredeyse belirgin.
-- **Rewards** `R(s, a, s')`- Skalaar sinyal. Kazanç = +1, Kayıp = -1. Gelir eksi maliyet.
-- **Discount** `γ ∈ [0, 1)`Gelecekteki ödülün ne kadarı var ?`γ = 0.99`~ 100 adımlık ufuk alır; `γ = 0.9`- 10'u alır.
+- **状态（State）** $S$Bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar, bilgisayar,
+- **动作（Action）** $A$Seçilebilir işlemler, örneğin yukarı, aşağı, sol, sağ hareket, bir adım oynamak veya bir kelime çıkarmak.
+- **转移（Transition）** $P(s' \mid s, a)$: belirlenmiş durum$s$Hızlı hareketler$a$后,下一状态的分布──国际象棋中是确定性的,库存问题中是随机的,大语言模型解码中几乎确定──
+- **奖励（Reward）** $R(s, a, s')$Örneğin, kazanç = +1、 başarısızlık = -1, gelir azaltma maliyeti, veya GRPO'nun karşılaştırma oranı
+- **折扣因子（Discount）** $\gamma \in [0, 1)$Gelecek ödüller, mevcut ödüllerin ağırlığı ile karşılaştırıldığında:$\gamma = 0.99$100 adımlık bir zaman alanına,$\gamma = 0.9$10 adım daha fazla.
 
-**The Markov property** `P(s_{t+1} | s_t, a_t) = P(s_{t+1} | s_0, a_0, …, s_t, a_t)`Gelecek sadece mevcut durumdan bağlıdır. Eğer öyle değilse, devlet temsilcisi eksiktir.
+**马尔可夫性质（Markov Property）** $P(s_{t+1} \mid s_t, a_t) = P(s_{t+1} \mid s_0, a_0, \ldots, s_t, a_t)$Gelecek sadece mevcut durumlara bağlıdır. Eğer oluşmuyorsa, durumun tamamlanmamış olduğunu gösterir.
 
-**Policies and returns.**Bir politika`π(a | s)`Haritalar, hareket dağılımlarına ilişkin durumları gösterir.`G_t = r_t + γ r_{t+1} + γ² r_{t+2} + …`gelecek ödüllerin indirimli toplamıdır.`V^π(s) = E[G_t | s_t = s]``s`Politikası altında`π`- Q değerini .`Q^π(s, a) = E[G_t | s_t = s, a_t = a]`Bu iki işlemden birini tahmin eden her RL algoritması, daha sonra iyileştirir.`π`Bu yüzden.
+**策略与回报（Policies and Returns）。**策略 $\pi(a \mid s)$                                                                                                                                                                                                                                                              $G_t = r_t + \gamma r_{t+1} + \gamma^2 r_{t+2} + \ldots$Bu ödüllerin toplam indirimleri ve değeri.$V^\pi(s) = \mathbb{E}[G_t \mid s_t = s]$- Evet .$\pi$Aşağıdan$s$Çıkışın beklentileri$Q^\pi(s, a) = \mathbb{E}[G_t \mid s_t = s, a_t = a]$Bu iki yöntemin birinden, daha sonra bu gelişmelerden dolayı, her türlü güçlendirme öğrenme algoritması tarafından tahmin edilmektedir.$\pi$- Evet.
 
-**The Bellman equations.**Bu aşamada her şeyin kullandığı sabit nokta denklemleri:
+**贝尔曼方程（Bellman Equations）。**Bu aşamada tüm içerikler aşağıdaki hareket noktası yöntemi kullanıyor:
 
-`V^π(s) = Σ_a π(a|s) Σ_{s', r} P(s', r | s, a) [r + γ V^π(s')]`
-`Q^π(s, a) = Σ_{s', r} P(s', r | s, a) [r + γ Σ_{a'} π(a'|s') Q^π(s', a')]`
+```math
+\begin{aligned}
+V^\pi(s) &= \sum_a \pi(a \mid s) \sum_{s', r} P(s', r \mid s, a) [r + \gamma V^\pi(s')] \\
+Q^\pi(s, a) &= \sum_{s', r} P(s', r \mid s, a) [r + \gamma \sum_{a'} \pi(a' \mid s') Q^\pi(s', a')]
+\end{aligned}
+```
 
-Bu bölünme beklenen "bu adım ödül" artı "hiç yere düştüğünüz yerin indirim değeri" olarak geri döner. Tekrarlı. 9. aşamada her algoritma bu denklemi ya bir yaklaşım (dinamik programlama), ondan örnekler (Monte Carlo) veya bir adım (zaman farkı) ile yeniden başlatır.
+Bu aşamada yapılan ödüllerin                                                                                                                                                                                                                                                            
 
 ```figure
 discount-horizon
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Küçük bir deterministik MDP
+### 第 1 步:微型确定性 MDP(Adım 1: küçük bir belirleyici MDP)
 
-Agent yukarıdan sola, terminal aşağıdan sağ, ödül adım başına -1'dir, eylemler.`{up, down, left, right}`Bakın .`code/main.py`- Evet .
+构建一个4×4 网格世界:智能体从左上角出发,右下角为终点,每步奖励为 -1,动作集合为 `{up, down, left, right}`参见 `code/main.py`- Evet.
 
 ```python
 GRID = 4
@@ -63,11 +67,11 @@ def step(state, action):
     return (nr, nc), -1.0, (nr, nc) == TERMINAL
 ```
 
-Beş çizgi, tüm çevre bu. Deterministik geçişler, sürekli adım cezaları, terminal durumu absorbe etmek.
+五行就描述了整个环境:确定性转移、恒定的每步惩罚,以及吸收终止状态――
 
-### İkinci adım: Bir politika oluşturmak
+### 第2 步:执行策略轨迹(Adım 2: Bir politika oluşturmak)
 
-Bir politika, devletten eylemlere dağılım fonksiyonudur. En basit: eşsiz rastgele.
+策略, durumdan hareket dağılımına kadar bir işleftir. En basit olan ise, 均随机策略.
 
 ```python
 def uniform_policy(state):
@@ -85,11 +89,11 @@ def rollout(policy, max_steps=200):
     return total, steps
 ```
 
-Bu 4×4 tablo için ortalama geri dönüş -60 ila -80 civarındadır. Optimal geri dönüş -6 (sürekli çizgi yolu aşağı doğru) dir. Bu boşluğu kapatmak 9. aşamada her şey.
+Bu 4×4 çerezde ortalama geri dönüş -60 ila -80 arasıdır. En iyi geri dönüş -6'dur.
 
-### Adım 3: hesaplama`V^π`Tam olarak Bellman denkleminden
+### Üçüncü adım: Berlin'de yapılan hesaplama yöntemleri ile.`V^π`(Adım 3: Tam Bellman değerlendirme)
 
-Küçük MDP'ler için Bellman denkleminin bir çizgisi vardır. Sayım durumları, beklentiyi uygulayın, değerlerin değişmesini durdurana kadar tekrarlayın.
+Küçük MDP için, Berlin denklemidir.
 
 ```python
 def policy_evaluation(policy, gamma=0.99, tol=1e-6):
@@ -109,84 +113,84 @@ def policy_evaluation(policy, gamma=0.99, tol=1e-6):
             return V
 ```
 
-Bu, Sutton & Barto'daki ilk algoritmadır ve ardından gelen her RL yöntemi için teorik temeldir.
+Bu, Sutton ve Barto öğretim malzemelerindeki ilk algoritmadır ve tüm sonraki güçlü kimyasal öğrenme yöntemlerinin teorik temelidir.
 
-### Dördüncü adım:`γ`fiziksel anlamı olan bir hiperparametre
+### 第4 步:`γ`Yapılan işlemler, bir simgelik simgesel bir simgelik simgesel bir simgelik simgesel bir simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simgelik simge
 
-Etkili ufuk yaklaşık olarak `1 / (1 - γ)`- Evet .`γ = 0.9`→ 10 adım. `γ = 0.99`→ 100 adım. `γ = 0.999`→ 1000 adım.
+Etkili bir zaman alanı var.$1 / (1 - \gamma)$- Evet.$\gamma = 0.9$→ 10 步;$\gamma = 0.99$→ 100 步;$\gamma = 0.999$→ 1000 步。
 
-Çok düşük ve ajan kısa görüşlü davranır. Çok yüksek ve kredi tahsis gürültülü hale gelir, çünkü birçok erken adım uzun vadeli ödül için sorumluluk paylaşır. LLM RLHF tipik olarak kullanır `γ = 1`Çünkü bölümler kısa ve sınırlı.`0.95–0.99`Uzun üfüre strateji oyunları kullanıyor`0.999`- Evet .
+过低会让智能体只顾眼前; 过高则使信用分配 (Credit Assignment) 噪音增加, çünkü birçok erken adımların ortak etkisiyle uzak gelecekte ödüller elde edilir.$\gamma = 1$, çünkü 回合短且有界──控制任务使用 `0.95–0.99`,长时域策略游戏使用 `0.999`- Evet.
 
-## Tuzaklar
+## 常见陷(Şeytanlar)
 
-- **Non-Markovian state.**Eğer son üç gözlemden karar vermek istiyorsanız, "devlet" sadece mevcut gözlem değildir.
-- **Sparse rewards.**Sadece kazançlı ödüller, büyük devlet alanlarında öğrenmeyi neredeyse imkansız hale getirir.
-- **Reward hacking.**Bir vekil ödülünü optimize etmek genellikle patolojik bir davranış üretir. OpenAI'nin tekne yarışları ajanı yarışı bitirmek yerine sonsuza dek güç toplayarak çevrelerde döner.
-- **Discount mis-spec.** `γ = 1`Sonsuz ufuklı bir görevin her değerini sonsuz yapar.`γ < 1`- Evet .
-- **Reward scale.**{+100, -100} vs {+1, -1} ödülleri aynı optimum politikaları verir ama büyük ölçüde farklı gradient büyüklükleri.`[-1, 1]`-PPO/DQN'e bağlanmadan önce.
+- **非马尔可夫状态。**Eğer bir karar gerektiriyorsa,  status就不能只有当前观测── çözüm yöntemi: 堆叠(Atari 上的 DQN 堆叠 4 ), veya döngü durumu kullanmak için  status就不能只有当前观测──
+- **稀疏奖励（Sparse Rewards）。**Büyük bir durum alanında, sadece kazanç sırasında ödüllendirme neredeyse öğrenilmez bir strateji vardır. Ödüllendirme şeklinde yapılabilir.
+- **奖励投机（Reward Hacking）。**优化代理奖励往往会产生异常行为──OpenAI'nin yarış gemisi akıllı vücutları sürekli döngüye dönerek araç toplar, yarışları tamamlamaz──itmek zorunlu olarak ödülleri alternatif göstergelere göre değil, hedef sonuçlara göre tanımlamak gerekir──
+- **折扣因子设定错误。**无限时域任务中使用 $\gamma = 1$Tüm değerleri sonsuz hale getirir.$\gamma < 1$- Gelin.
+- **奖励尺度（Reward Scale）。**{+100, -100} {+1, -1} ile karşı karşıya aynı en iyi stratejiler, ancak farklı derecelerin genişliği getirir.`[-1, 1]`- Evet.
 
-## Kullan
+## 实际应用(Use It)
 
-2026 yığın, her RL borusunu kodla temas etmeden önce bir MDP'ye düşürür:
+2026 yılının teknik                                                                                                                                                                                                                                                             
 
-| Situation | State | Action | Reward | γ |
+| 场景 | 状态 | 动作 | 奖励 | γ |
 |-----------|-------|--------|--------|---|
-| Control (locomotion, manipulation) | Joint angles + velocities | Continuous torques | Task-specific shaped | 0.99 |
-| Games (chess, Go, poker) | Board + history | Legal move | Win=+1 / loss=-1 | 1.0 (finite) |
-| Inventory / pricing | Stock + demand | Order qty | Revenue - cost | 0.95 |
-| RLHF for LLMs | Context tokens | Next token | Reward-model score at end | 1.0 (episode ~200 tokens) |
-| GRPO for reasoning | Prompt + partial response | Next token | Verifier 0/1 at end | 1.0 |
+| 控制（移动、操作） | 关节角度 + 速度 | 连续力矩 | 按任务塑形 | 0.99 |
+| 游戏（国际象棋、围棋、扑克） | 棋盘 + 历史 | 合法走法 | 胜利=+1 / 失败=-1 | 1.0（有限时域） |
+| 库存 / 定价 | 库存 + 需求 | 订货量 | 收入 - 成本 | 0.95 |
+| 大语言模型的 RLHF | 上下文词元 | 下一个词元 | 结束时奖励模型评分 | 1.0（每回合约 200 个词元） |
+| 用于推理过程的 GRPO | 提示词 + 部分回答 | 下一个词元 | 结束时验证器给出 0/1 | 1.0 |
 
-Bir eğitim döngüsünü yazmadan önce beş tupleyi yazın. "RL çalışmıyor" hata raporlarının çoğu kağıt üzerinde kırılmış bir MDP formülasyonuna kadar uzanır.
+ herhangi bir eğitim döngüsünü yazmadan önce, önce bu beş bileşenini yazın.  Çoğu  强化学习不起作用 sorunu, kağıt üzerinde eksik MDP tanımına kadar uzanır.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/skill-mdp-modeler.md`- ...
+保存为 `outputs/skill-mdp-modeler.md`- ...
 
 ```markdown
 ---
 name: mdp-modeler
-description: Given a task description, produce a Markov Decision Process spec and flag formulation risks before training.
+description: 根据任务描述生成马尔可夫决策过程规范，并在训练前标出建模风险。
 version: 1.0.0
 phase: 9
 lesson: 1
 tags: [rl, mdp, modeling]
 ---
 
-Given a task (control / game / recommendation / LLM fine-tuning), output:
+给定一个任务（控制 / 游戏 / 推荐 / 大语言模型微调），输出：
 
-1. State. Exact feature vector or tensor spec. Justify Markov property.
-2. Action. Discrete set or continuous range. Dimensionality.
-3. Transition. Deterministic, stochastic-with-known-model, or sample-only.
-4. Reward. Function and source. Sparse vs shaped. Terminal vs per-step.
-5. Discount. Value and horizon justification.
+1. 状态。给出精确的特征向量或张量规范，论证马尔可夫性质。
+2. 动作。给出离散集合或连续范围，以及维度。
+3. 转移。说明是确定性的、具有已知模型的随机转移，还是仅可采样。
+4. 奖励。给出函数与来源，区分稀疏奖励与塑形奖励、终止奖励与逐步奖励。
+5. 折扣因子。给出数值，并解释所选时域的依据。
 
-Refuse to ship any MDP where the state is non-Markovian without explicit mention of frame-stacking or recurrent state. Refuse any reward that was not defined in terms of the target outcome. Flag any `γ ≥ 1.0` on an infinite-horizon task. Flag any reward range >100x the typical step reward as a likely gradient-explosion source.
+如果状态不满足马尔可夫性质，且未明确说明采用帧堆叠或循环状态，则拒绝交付该 MDP。拒绝任何未按目标结果定义的奖励。标出无限时域任务中的任何 `γ ≥ 1.0`。若奖励范围超过典型单步奖励的 100 倍，标记为潜在的梯度爆炸来源。
 ```
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**4×4 GridWorld ve rastgele politika uygulaması uygulamak `code/main.py`- 10.000 bölüm çalıştırın. Geri dönüş ortalaması ve STD rapor edin.
-2. **Medium.**Çık .`policy_evaluation`- Evet .`γ ∈ {0.5, 0.9, 0.99}`- Üniformal rastgelelik politikası için.`V`Her biri için 4×4 şebekesi olarak. Terminal yakınındaki durum değerlerinin neden daha büyük olan daha hızlı büyüdüğünü açıklayın.`γ`- Evet .
-3. **Hard.**GridWorld ' i stohastik çevir: her eylem olasılık ile bitişik bir yöne kayar `p = 0.1`- Üniforma politikasını yeniden değerlendirmek.`V[start]`- Daha iyi mi kötü mi?
+1. **简单。**- Evet .`code/main.py`Ortalama 4×4 网格世界和随机策略轨迹──运行 10,000 回合, rapor 回报的平均值与标准差,并与最佳回报(-6) 比較──
+2. **中等。**Ortalama strateji ayrımcılığı$\gamma \in \lbrace 0.5, 0.9, 0.99 \rbrace$,运行 `policy_evaluation`❖ Kendiliğinden `V`4×4 için yazın, neden açıklayın.$\gamma$Daha büyük zaman sonun yakınında durum değerinin büyümesi daha hızlıdır.
+3. **困难。**Dünyayı her zamanki gibi değiştirmek: Her hareket olasılıkla$p = 0.1$滑向相邻方向── yeniden değerlendirme stratejisi──`V[start]`- İyi mi yoksa kötü mi?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| MDP | "Reinforcement learning setup" | Tuple `(S, A, P, R, γ)` satisfying the Markov property. |
-| State | "What the agent sees" | Sufficient statistic for future dynamics under the chosen policy class. |
-| Policy | "Agent's behavior" | Conditional distribution `π(a \| s)` or deterministic map `s → a`. |
-| Return | "Total reward" | Discounted sum `Σ γ^t r_t` from the current step. |
-| Value | "How good a state is" | Expected return under `π` starting from `s`. |
-| Q-value | "How good an action is" | Expected return under `π` starting from `s` with first action `a`. |
-| Bellman equation | "Dynamic programming recursion" | Fixed-point decomposition of value / Q into one-step reward plus discounted successor value. |
-| Discount `γ` | "Future vs present" | Geometric weight on far-future reward; effective horizon `~1/(1-γ)`. |
+| 马尔可夫决策过程（MDP） | “强化学习问题设定” | 满足马尔可夫性质的元组 $(S, A, P, R, \gamma)$。 |
+| 状态（State） | “智能体看到什么” | 在所选策略类下描述未来动态的充分统计量。 |
+| 策略（Policy） | “智能体的行为” | 条件分布 $\pi(a \mid s)$ 或确定性映射 $s \to a$。 |
+| 回报（Return） | “总奖励” | 从当前步骤起的折扣总和 $\sum \gamma^t r_t$。 |
+| 价值（Value） | “状态有多好” | 在 $\pi$ 下从 $s$ 出发的期望回报。 |
+| 动作价值（Q-value） | “动作有多好” | 在 $\pi$ 下从 $s$ 出发、首个动作取 $a$ 时的期望回报。 |
+| 贝尔曼方程（Bellman Equation） | “动态规划递推” | 将价值 / Q 值分解为单步奖励与后继状态折扣价值之和的不动点关系。 |
+| 折扣因子（Discount）$\gamma$ | “未来与当前的权衡” | 远期奖励的几何权重；有效时域为 $\approx 1/(1-\gamma)$。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Sutton & Barto (2018). Reinforcement Learning: An Introduction, 2nd ed.](http://incompleteideas.net/book/RLbook2020.pdf)3. bölüm MDP'leri ve Bellman denklemlerini kapsar; 1. bölüm her sonraki derslerin altında bulunan ödül hipotezini motive eder.
-- [Bellman (1957). Dynamic Programming](https://press.princeton.edu/books/paperback/9780691146683/dynamic-programming) Bellman denkleminin kökeni.
-- [OpenAI Spinning Up — Part 1: Key Concepts](https://spinningup.openai.com/en/latest/spinningup/rl_intro.html) derin bir RL açısından kısa bir MDP primer.
-- [Puterman (2005). Markov Decision Processes](https://onlinelibrary.wiley.com/doi/book/10.1002/9780470316887) MDP'ler ve tam çözüm yöntemleri ile ilgili operasyon-kağıt araştırma referansı.
-- [Littman (1996). Algorithms for Sequential Decision Making (PhD thesis)](https://www.cs.rutgers.edu/~mlittman/papers/thesis-main.pdf) dinamik programlama uzmanlığı olarak MDP'lerin en temiz türü.
+- [Sutton 与 Barto（2018）：《强化学习导论》，第 2 版](http://incompleteideas.net/book/RLbook2020.pdf)Klasik öğretim malzemeleri: 3. bölüm MDP ve Berlin'in yöntemi ile tanıştırılır. 1. bölüm ödül ihtimalini açıklar.
+- [Bellman（1957）：《动态规划》](https://press.princeton.edu/books/paperback/9780691146683/dynamic-programming)- ...Bellman denkleminin kaynağı.
+- [OpenAI Spinning Up：第 1 部分，关键概念](https://spinningup.openai.com/en/latest/spinningup/rl_intro.html)MDP'nin kısa ve kapsamlı bir giriş bilgisi:
+- [Puterman（2005）：《马尔可夫决策过程》](https://onlinelibrary.wiley.com/doi/book/10.1002/9780470316887)Çözüm: Çözüm ve çözüm yöntemleri hakkında:
+- [Littman（1996）：《序贯决策算法》（博士论文）](https://cs.brown.edu/media/filer_public/d1/a6/d1a6f66a-289a-4b81-9596-417114843489/littman.pdf)MDP'nin nasıl hareketli bir planlama örneği olarak kullanılacağını açıkça belirtmek

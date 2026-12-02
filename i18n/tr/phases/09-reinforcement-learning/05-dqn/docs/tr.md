@@ -1,59 +1,63 @@
-# Derin Q-Ağlar (DQN)
+# Deep Q 网络(Deep Q-Networks,DQN)
 
-> 2013: Mnih, çiğ pikseli üzerinde bir Q-öğrenme ağı eğitmiş, yedi Atari oyununda her klasik RL ajanını yenmiştir. 2015: 49 oyunlara kadar uzattı, Nature'de yayınlanmıştır, derin-RL çağını tetikledi. DQN, işlev yaklaşımını istikrarlı hale getiren üç numara ile birlikte Q-öğrenme.
+> 2013 yılında,Mnih,Mnih'in orijinal bir görüntü kullanarak tek bir Q öğrenme ağı kullanarak, Atari  oyunlarında tüm klasik güçlü bir bilimsel akıllı bedenleri yendi. 2015 yılında 49'a yayımlanan oyunlar Nature'de yayınlandı.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 3 · 03 (Backpropagation), Phase 9 · 04 (Q-learning, SARSA)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 3 · 03（反向传播），阶段 9 · 04（Q 学习、SARSA）
+**Time:** 约 75 分钟
 
-## Sorun
+## 问题(Problem)
 
-Tablolar Q öğrenme, her çift için ayrı bir Q değere ihtiyaç duyar. Bir satranç tahtasında ~1043 devlet vardır. Atari çerçevesinin 210 × 160 × 3 = 100,800 özellik vardır. Tablolar RL binlerce devlette ölür, milyarlarca bile olmaz.
+Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi Çizgi
 
-Çözüm, geriye bakıldığında açık: Q-tabloyu nöral ağla değiştirin.`Q(s, a; θ)`Ancak açık-görünen geriye bakış on yıllar sürdü. Saçma fonksiyon yaklaşımı ve Q öğrenimi "ölümlü üçlü"  fonksiyon yaklaşımı + başlangıç + politika dışı öğrenme altında ayrılır. Mnih et al. (2013, 2015) öğrenmeyi istikrarlandıran üç mühendislik hilesi tanımladı:
+Sonuçta, çözüm açıkça görülüyor:$Q(s, a; \theta)$Bu, sadece birkaç yıl süren bir süreçtir. Bu süreçte, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir sürece, bir sürece, bir sürece, bir sürece, bir sürece, bir sürece, bir sürece, bir sürece, bir sürece, bir sürececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececece
 
-1. **Experience replay**Decorrelates geçişler.
-2. **Target network**Başlangıç hedefini dondururur.
-3. **Reward clipping**- Bu, gradient büyüklüklerini normalleştirir.
+1. **经验回放（Experience Replay）**移移间的相关性消除──
+2. **目标网络（Target Network）**结自举目标──
+3. **奖励裁剪（Reward Clipping）**统一梯度幅度──
 
-Atari'deki DQN, tek bir hiperparametre seti ile tek bir mimarinin ilk kez çiğ piksellerden düzinelerce kontrol sorunu çözmesiydi. DDQN, Rainbow, Dueling, Distributional, R2D2, Agent57 'den sonra inşa edilen her şey bu üç numara tabanının üzerine yığılmıştı.
+Atari'nin DQN'i ilk kez aynı yapı, aynı süperparamantal bir dizi orijinal görüntüden çıkıp birkaç kontrol sorunu çözmeye başladı.
 
-## Anlaşım
+## 概念(Konsep)
 
-![DQN training loop: env, replay buffer, online net, target net, Bellman TD loss](../assets/dqn.svg)
+![DQN 训练循环：环境、回放缓冲区、在线网络、目标网络、贝尔曼 TD 损失](../assets/dqn.svg)
 
-**The objective.**DQN, sinirsel bir Q fonksiyonunda tek adımlı TD kaybını en aza indirgerir:
+**目标。**DQN en küçük sinir Q  işlevi üzerinde tek adım TD  kaybı:
 
-`L(θ) = E_{(s,a,r,s')~D} [ (r + γ max_{a'} Q(s', a'; θ^-) - Q(s, a; θ))² ]`
+```math
+L(\theta) = \mathbb{E}_{(s,a,r,s') \sim D}[ (r + \gamma \max_{a'} Q(s', a'; \theta^-) - Q(s, a; \theta))^2 ]
+```
 
-`θ`= çevrimiçi ağ, her adım gradient düşüşe göre güncellenir. `θ^-`= hedef ağ, düzenli olarak kopyalanır `θ`(Her ~ 10.000 adım).`D`= geçmiş geçişlerin yeniden oynatma tamponu.
+$\theta$= 在线网络,每步通过梯度下降更新──$\theta^-$= 目标网络, periodicity from $\theta$复制(約每 10,000 步)$D$= 存储历史转移的回放缓冲区──
 
-**The three tricks, in order of importance:**
+**按重要性排序的三个技巧：**
 
-**Experience replay.**Bir yüzük tamponu .`~10⁶`Bu, zamansal ilişkiyi kırar (sükseces çerçeveler neredeyse aynıdır), ağın nadir ödüllendirici geçişlerden birçok kez öğrenmesine izin verir ve ardıcıl gradient güncellemelerini dekorele eder.
+**经验回放。**Kullanılan bir depolama`~10⁶`条转移, her eğitim adımları 随机采用小批量一样―― bu, sürekli  neredeyse aynı olduğu için zaman ilişkisini kırıyor; ağın nadir öğrenilmesini tekrarlayabilmesini sağlar; ayrıca sürekli 梯度更新 ilişkisini ortadan kaldırıyor― yoksa, sinir ağındaki aynı strateji TD on Atari 上会发散──
 
-**Target network.**Aynı ağı kullanıyor `Q(·; θ)`Bellman denkleminin her iki tarafında hedef her güncelleme hareket eder  "kendin kuyruk peşinde".`Q(·; θ^-)`Dondurulmuş ağırlıklarla.`C`Adımlar, kopya `θ → θ^-`Bu, gerileme hedefini bir seferde binlerce gradient adımları için istikrarlı hale getirir.`θ^- ← τ θ + (1-τ) θ^-`(DDPG, SAC'da kullanılır) daha düzgün bir variandır.
+**目标网络。**Berlin'de aynı ağı kullanmak için iki tarafı da var.$Q(\cdot; \theta)$Bu, hedeflerin her güncelleme sırasında hareket etmesini sağlar. Bu, kendi kendini takip eden bir                                                                                                                                                                                                                                                    $Q(\cdot; \theta^-)$❖ Her bölük$C$步复制 $\theta \to \theta^-$, geri dönüş hedefi binlerce kez yükseltme sırasında sabit kalsın.$\theta^- \leftarrow \tau \theta + (1-\tau) \theta^-$(DDPG、SAC kullanımı) daha düz bir değişim.
 
-**Reward clipping.**Atari ödül büyüklükleri 1 ila 1000 + arasında değişir.`{-1, 0, +1}`Ödül büyüklüğü önemli olduğunda yanlış, sadece imza önemli olduğunda Atari için iyi.
+**奖励裁剪。**Atari  Ödül oranı 1'den 1000'e kadar                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               $\lbrace-1, 0, +1 \rbrace$Bu, ödül oranının önemli görevleri arasında yapılması uygun değildir; sadece olumsuz sayı üzerinde odaklanmak için Atari'ye uygundur.
 
-**Double DQN.**Hasselt (2016) maksimum önyargıyı düzeltir: eylem * seçmek için çevrimiçi ağ kullanın, hedef ağ * değerlendirmek için.
+**双重 DQN（Double DQN）。**Hasselt(2016) Modify Maximum Değişiklik: Using在线网络*选择*动作, using目标网络*评估*动作──
 
-`target = r + γ Q(s', argmax_{a'} Q(s', a'; θ); θ^-)`
+```math
+\text{target} = r + \gamma Q(s', \arg\max_{a'} Q(s', a'; \theta); \theta^-)
+```
 
-Değiştirme, sürekli daha iyi.
+Doğrudan değiştirilebilir, etkisi daha iyi.
 
-**Other improvements (Rainbow, 2017):**öncelikli tekrarlama (öntem yüksek TD hata geçişleri daha fazla), düello mimarisi (ayrı `V(s)`ve avantaj başları), gürültülü ağlar (öğrenmiş keşif), n-adım geri dönüşü, dağılımlı Q (C51/QR-DQN), çok adımlı başlangıç. Her biri birkaç yüzde ekler; kazançlar yaklaşık olarak eklenir.
+**其他改进（Rainbow，2017）：**优先回放(更多采样高 TD 误差转移) 、对偶架构(独立的$V(s)$Yöntem: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
 
 ```figure
 f3-dqn-stability
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-Burada kod sadece stdlib-numpy-free. küçük bir sürekli GridWorld'de elle yuvarlanan tek katmanlı MLP kullanıyoruz, bu yüzden her eğitim adımı mikrosekonda çalışır. Algoritm Atari DQN'e eşit ölçekte.
+Burada kod sadece standart kutu kullanır, numpy gerekmez. Bizler, Mikrotip连续网格 dünyasında el yazılı tek gizli katmanlı çok katmanlı algılama makinesi kullanıyoruz.
 
-### Adım 1: Yeniden oynatma tamponu
+### 第 1 步:回放缓冲区(Adım 1: tekrar oynatma tamponu)
 
 ```python
 class ReplayBuffer:
@@ -68,9 +72,9 @@ class ReplayBuffer:
         return rng.sample(self.buf, batch)
 ```
 
-~ Atari için 50.000 kapasite; bizim oyuncak ortamımız için 5.000 yeter.
+Atari yaklaşık 106 adet kapasite kullanıyor, orijinal DQN ile aynıdır.
 
-### Adım 2: Küçük bir Q-ağı (elçi MLP)
+### 第2 步:微型 Q 网络,手写 MLP(Adım 2: Küçük bir Q-ağı)
 
 ```python
 class QNet:
@@ -85,9 +89,9 @@ class QNet:
         return q, h
 ```
 
-Ön geçit: doğrusal → ReLU → doğrusal.
+Önceki yazı: 线性层 → ReLU → 线性层――
 
-### Adım 3: DQN güncelleme
+### 第 3 步:DQN 更新(Adım 3: DQN güncelleştirme)
 
 ```python
 def train_step(online, target, batch, gamma, lr):
@@ -104,11 +108,11 @@ def train_step(online, target, batch, gamma, lr):
     apply_sgd(online, grads, lr / len(batch))
 ```
 
-Şekil, iki farklılık ile Ders 04'ten Q-öğrenme şeklidir: (a) farklılıklara sahip bir `Q(·; θ)`Bir tabloyu indeksilemek yerine, (b) hedef kullanımı `Q(·; θ^-)`- Evet .
+Yapıtı, 4. sınıfın Q öğrenmesi ile aynı, sadece iki noktada farklıdır:$Q(\cdot; \theta)$İnformasyon değil, propagandası;$Q(\cdot; \theta^-)$- Evet.
 
-### Dördüncü adım: Dış döngü
+### 第 4 步: dış kat döngü (Düşeniş 4: dış döngü)
 
-Her bölümde, `Q(·; θ)`, tampona geçişleri itmek, minibatch örneğini almak, bir gradient adımını atmak, zaman zaman senkronize etmek`θ^- ← θ`- Şablon:
+Her seferinde, buna göre.$Q(\cdot; \theta)$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $\theta^- \leftarrow \theta$❖ Şekil:
 
 ```python
 for episode in range(N):
@@ -124,85 +128,84 @@ for episode in range(N):
         s = s_next
 ```
 
-16 boyutlu bir sıcaktan ibaret küçük GridWorld'da, ajan yaklaşık 500 bölümde en iyi politika öğrenir. Atari'de bunu 200M çerçeveye kadar ölçeklendirin ve CNN özellikleri çıkarıcısı ekleyin.
+16 ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊                                                                                                                                                                                     
 
-## Tuzaklar
+## 常见陷(Şeytanlar)
 
-- **Deadly triad.**Fonksiyon yaklaşımı + politika dışı + başlangıç kaydetimi farklı olabilir. DQN hedefi ağ + tekrar ile hafifletiyor; ikisini de kaldırmayın.
-- **Exploration.**E-net, genellikle ilk %10 eğitim sırasında 1.0 ila 0.01 arasında bozulmalıdır.
-- **Overestimation.** `max`Sesli Q'dan yukarı tarafsızdır.
-- **Reward scale.**Ödülleri kes veya normalleştir; gradient büyüklüğü ödül büyüklüğüne orantılıdır.
-- **Replay buffer coldstart.**Buffer birkaç bin geçiş yapana kadar antrenman yapmayın.
-- **Target sync frequency.**Çok sık ≈ hedef ağı yok; çok nadir ≈ eskileri hedefler. Atari DQN 10.000 env adımları kullanır.
-- **Observation preprocessing.**Atari DQN, Markov durumu oluşturmak için 4 çerçeve yığar.
+- **致命三要素。**函数逼近 + 离策略 + 自举可能发散──DQN 用目标网络和回放缓解,二者都不要移除──
+- **探索。**ε ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞
+- **高估。**Sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesliğidir.`max`Üst tarafı: üretim ortamı her zaman iki ağırlıklı DQN kullanmaktadır.
+- **奖励尺度。**Ödül kesimi veya birleştirilmesi; derecelerin ödüllere oranla oran oranı doğru­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­
+- **回放缓冲区冷启动。**缓冲区积累数千条转移后再训练―― erken dönemlerde sadece 20 tane örnek üzerinde bir merdiven aşırı uygunluğa yol açar──
+- **目标同步频率。**过频约等于没有目标网络;过疏约等于使用陈旧目标──Atari DQN Her 10.000 环境步骤同步── deneyim kuralları her antrenman zaman alanının yaklaşık 1/100 步骤一次──
+- **观测预处理。**Atari DQN 堆叠 4                                                                                                                                                                                                                                                           
 
-## Kullan
+## 实际应用(Use It)
 
-2026 yılında DQN nadiren en son teknolojiye sahip ancak politika dışı referans algoritması olarak kalır:
+2026 yılında, DQN  çok az gelişmiş bir yöntemdir, ancak stratejik algoritmanın referans temelinde kalmaktadır:
 
-| Task | Method of choice | Why not DQN? |
+| 任务 | 首选方法 | 为什么不直接用 DQN？ |
 |------|------------------|--------------|
-| Discrete-action Atari-like | Rainbow DQN or Muesli | Same framework, more tricks. |
-| Continuous control | SAC / TD3 (Phase 9 · 07) | DQN has no policy network. |
-| On-policy / high-throughput | PPO (Phase 9 · 08) | No replay buffer; easier to scale. |
-| Offline RL | CQL / IQL / Decision Transformer | Conservative Q targets, no bootstrapping blowups. |
-| Large discrete action spaces (recommender) | DQN with action embedding, or IMPALA | Fine; decoration matters. |
-| LLM RL | PPO / GRPO | Sequence-level, not step-level; different loss. |
+| 类 Atari 的离散动作任务 | Rainbow DQN 或 Muesli | 框架相同，技巧更多。 |
+| 连续控制 | SAC / TD3（阶段 9 · 07） | DQN 没有策略网络。 |
+| 同策略 / 高吞吐量 | PPO（阶段 9 · 08） | 无需回放缓冲区，更易扩展。 |
+| 离线强化学习 | CQL / IQL / Decision Transformer | 保守的 Q 目标，避免自举失控。 |
+| 大型离散动作空间（推荐系统） | 带动作嵌入的 DQN，或 IMPALA | DQN 可用，配套改进很重要。 |
+| 大语言模型强化学习 | PPO / GRPO | 面向序列而非单步，损失不同。 |
 
-SAC, TD3, DDPG, SAC-X, AlphaZero'nun kendi kendine oynatma tamponu ve her çevrimdışı RL yöntemi boyunca tekrar oynatma ve hedef ağlar görünür. Ödüllü kesim PPO'da avantaj normallaşması olarak yaşar. Mimarlık bir tasarımdır.
+Bu deneyimler hala göç edilebilir. SAC, TD3, DDPG, SAC-X, AlphaZero'nun kendinden 缓冲区 ve tüm çevrimdışı güçlü kimyasal öğrenme yöntemlerinde ortaya çıkmıştır.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/skill-dqn-trainer.md`- ...
+保存为 `outputs/skill-dqn-trainer.md`- ...
 
 ```markdown
 ---
 name: dqn-trainer
-description: Produce a DQN training config (buffer, target sync, ε schedule, reward clipping) for a discrete-action RL task.
+description: 为离散动作强化学习任务生成 DQN 训练配置，包括缓冲区、目标同步、ε 调度与奖励裁剪。
 version: 1.0.0
 phase: 9
 lesson: 5
 tags: [rl, dqn, deep-rl]
 ---
 
-Given a discrete-action environment (observation shape, action count, horizon, reward scale), output:
+给定一个离散动作环境（观测形状、动作数、时域、奖励尺度），输出：
 
-1. Network. Architecture (MLP / CNN / Transformer), feature dim, depth.
-2. Replay buffer. Capacity, minibatch size, warmup size.
-3. Target network. Sync strategy (hard every C steps or soft τ).
-4. Exploration. ε start / end / schedule length.
-5. Loss. Huber vs MSE, gradient clip value, reward clipping rule.
-6. Double DQN. On by default unless explicit reason to disable.
+1. 网络。架构（MLP / CNN / Transformer）、特征维度、深度。
+2. 回放缓冲区。容量、小批量大小、预热样本数。
+3. 目标网络。同步策略，每 C 步硬更新，或使用 τ 软更新。
+4. 探索。ε 初值、终值、调度长度。
+5. 损失。Huber 或均方误差（Mean Squared Error，MSE），梯度裁剪值，奖励裁剪规则。
+6. 双重 DQN。默认开启，除非有明确理由禁用。
 
-Refuse to ship a DQN with no target network, no replay buffer, or ε held at 1. Refuse continuous-action tasks (route to SAC / TD3). Flag any reward range > 10× per-step mean as needing clipping or scale normalization.
+拒绝交付没有目标网络、没有回放缓冲区或 ε 恒为 1 的 DQN。拒绝连续动作任务，转用 SAC / TD3。若奖励范围超过单步均值的 10 倍，标记为需要裁剪或尺度归一化。
 ```
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**Çık .`code/main.py`-Episod başına geri dönüş eğriyi çiz.
-2. **Medium.**Hedef ağını devre dışı bırakın (Bellman hedefinin her iki tarafı için çevrimiçi ağ kullanın).
-3. **Hard.**Çift DQN ekle: seçmek için çevrimiçi ağ kullan `argmax a'`, hedef ağ değerlendirmek için.`Q(s_0, best_a)`Gerçek karşısında`V*(s_0)`1000 bölümden sonra gürültülü bir ödül GridWorld'da Double DQN'de karşı karşıya kalmadı.
+1. **简单。**运行  İşlem`code/main.py`, her döngüden döngüden döngü eğilimi çizmek.
+2. **中等。**禁用目标网络,Belman hedeflerinin her iki tarafında da çevrimiçi ağ kullanılıyor.
+3. **困难。**添加双重 DQN: 在线网络选择 `argmax a'`, hedef ağ değerlendirmesi. Dünyada 1000 adet ses ödülleriyle çalışan ağlar, etkinleştirilen ve etkinleştirilmeyen ikili DQN'lerle karşılaştırıldığında,`Q(s_0, best_a)`Gerçekle karşılaştırıldığında$V^{\ast}(s_0)$- Farklılık.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| DQN | "Deep Q-learning" | Q-learning with a neural Q-function, replay buffer, and target network. |
-| Experience replay | "Shuffled transitions" | Ring buffer sampled uniformly each gradient step; decorrelates data. |
-| Target network | "Frozen bootstrap" | Periodic copy of Q used in the Bellman target; stabilizes training. |
-| Deadly triad | "Why RL diverges" | Function approximation + bootstrapping + off-policy = no convergence guarantee. |
-| Double DQN | "Fix for maximization bias" | Online net selects action, target net evaluates it. |
-| Dueling DQN | "V and A heads" | Decompose Q = V + A - mean(A); same output, better gradient flow. |
-| Rainbow | "All the tricks" | DDQN + PER + dueling + n-step + noisy + distributional in one. |
-| PER | "Prioritized Replay" | Sample transitions proportional to TD-error magnitude. |
+| 深度 Q 网络（DQN） | “深度 Q 学习” | 使用神经 Q 函数、回放缓冲区和目标网络的 Q 学习。 |
+| 经验回放（Experience Replay） | “打乱的转移” | 每次梯度更新都从环形缓冲区均匀采样，以消除数据相关性。 |
+| 目标网络（Target Network） | “冻结自举” | 周期性复制 Q 并用于贝尔曼目标，稳定训练。 |
+| 致命三要素（Deadly Triad） | “强化学习为何发散” | 函数逼近 + 自举 + 离策略 = 没有收敛保证。 |
+| 双重 DQN（Double DQN） | “修复最大化偏差” | 在线网络选动作，目标网络评估动作。 |
+| 对偶 DQN（Dueling DQN） | “V 和 A 输出头” | 分解 Q = V + A - mean(A)；输出相同，梯度流更好。 |
+| Rainbow | “所有技巧” | 集 DDQN、PER、对偶架构、n 步、噪声网络及分布建模于一体。 |
+| 优先经验回放（Prioritized Experience Replay，PER） | “优先回放” | 按 TD 误差幅度成比例采样转移。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Mnih et al. (2013). Playing Atari with Deep Reinforcement Learning](https://arxiv.org/abs/1312.5602) Derin RL'ye başlayan 2013 NeurIPS atölyesi makalesi.
-- [Mnih et al. (2015). Human-level control through deep reinforcement learning](https://www.nature.com/articles/nature14236) Nature gazetesi, 49 oyun DQN.
-- [Hasselt, Guez, Silver (2016). Deep Reinforcement Learning with Double Q-learning](https://arxiv.org/abs/1509.06461) DDQN.
-- [Wang et al. (2016). Dueling Network Architectures](https://arxiv.org/abs/1511.06581)DQN'de dövüş.
-- [Hessel et al. (2018). Rainbow: Combining Improvements in Deep RL](https://arxiv.org/abs/1710.02298)- Yapacakları kağıt.
-- [OpenAI Spinning Up — DQN](https://spinningup.openai.com/en/latest/algorithms/dqn.html) Modern açıklama.
-- [Sutton & Barto (2018). Ch. 9 — On-policy Prediction with Approximation](http://incompleteideas.net/book/RLbook2020.pdf) DQN'nin hedef ağının ve tekrarlama tamponu tarafından kontrol altına alınması için tasarlanmış olan "ölümlü üçlü" (fonksiyon yaklaşımı + başlatma + politika dışı) ders kitabı tedavisi.
-- [CleanRL DQN implementation](https://docs.cleanrl.dev/rl-algorithms/dqn/) Ablation çalışmalarında kullanılan tek dosya DQN referansı; bu dersin sıfırdan versiyonu ile birlikte okumak iyi.
+- [Mnih 等（2013）：使用深度强化学习玩 Atari](https://arxiv.org/abs/1312.5602): Opening Deepdewe强化学习的2013 yıl NeurIPS 研讨会论文。
+- [Mnih 等（2015）：通过深度强化学习实现人类水平控制](https://www.nature.com/articles/nature14236): Nature'da yayınlandı
+- [Hasselt、Guez、Silver（2016）：采用双 Q 学习的深度强化学习](https://arxiv.org/abs/1509.06461)- Evet.
+- [Wang 等（2016）：对偶网络架构](https://arxiv.org/abs/1511.06581)- Evet.
+- [Hessel 等（2018）：Rainbow，组合深度强化学习改进](https://arxiv.org/abs/1710.02298)Üzerine çeşitli teknikler de eklenmiştir.
+- [Sutton 与 Barto（2018）：第 9 章，带函数逼近的同策略预测](http://incompleteideas.net/book/RLbook2020.pdf)DQN'nin hedef ağı ve geri dönüş缓冲区, kontrolü için tasarlanmıştır.
+- [CleanRL 的 DQN 实现](https://docs.cleanrl.dev/rl-algorithms/dqn/)Bu ders, bu ders için bir başvuru olarak kullanılmıştır.
