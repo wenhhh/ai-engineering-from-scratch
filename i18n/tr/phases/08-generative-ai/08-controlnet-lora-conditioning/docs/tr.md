@@ -1,84 +1,84 @@
-# Kontrol Net, LoRA & Kondisyonlama
+# Kontrol Net ̊LoRA ̊条件控制(ControlNet, LoRA & Kondisyonlama)
 
-> Tekrar metin çilekli bir kontrol sinyali. ControlNet, önceden eğitilmiş bir difüzyon modelini klonlamanıza ve onu derinlik haritası, iskelet, kazık veya kenar görüntüsü ile yönlendirmenize olanak tanır. LoRA, 10 milyon parametreyi eğiterek 2B parametresi modeli ince ayarlamanıza olanak tanır. Birlikte, Stabil Diffusion'u bir oyuncaktan 2026 görüntü borusuna dönüştürdüler.
+> Kontrol Net, sadece metin üzerine, kontrol sinyalleri zorluyor. Kontrol Net, size derinlik çizimleri, pozisyona yapılmış yapı, çizim veya kenar çizimleri kullanarak yayılma modelini geliştirmenizi sağlar. LoRA, size sadece 10 milyon parametreyi eğitmenizi sağlar.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 8 · 07 (Latent Diffusion), Phase 10 (LLMs from Scratch — for LoRA foundation)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 8 · 07（潜空间扩散），阶段 10（从零实现大语言模型，提供 LoRA 基础）
+**Time:** ~75 分钟
 
-## Sorun
+## 问题(Problem)
 
-"Kırmızı elbise giyen bir kadın, yoğun bir sokakta köpek yürütüyor" gibi bir ipucu, modelin köpeğin nerede olduğunu, kadın hangi pozda olduğunu veya sokak perspektifini bilmesine izin vermez.
+穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿红 穿 穿红 穿红 穿红 穿 穿红                                                                                              
 
-Her sinyal için yeni bir koşullu model eğitmek (tıp, derinlik, zekice, segmentasyon) yasaktır. 2.6B-param SDXL omurgasını dondurmak, koşullamayı okuyan küçük bir yan ağ bağlamak ve omurgasının orta özelliklerini itmek istiyorsunuz. Bu ControlNet.
+Bu nedenle, bu sistemin en iyi şekilde kullanılması için, bu sistemin kontrol netini oluşturmak için, 2.6.B  параметрli SDXL kemiklerini oluşturmak ve bu sistemin diğer özelliklerini de geliştirmek için, bu sistemin kontrol netini oluşturmak için kullanılır.
 
-Ayrıca, modelin tamamını yeniden eğitmeden yeni kavramlar (yüzünüz, ürününüz, stiliniz) öğretmek istiyorsunuz. 100 kat daha küçük bir delta istiyorsunuz. Bu, mevcut dikkat ağırlıklarına bağlanan düşük rütbeli LoRA  adaptörler.
+Yeni bir model öğretmek istiyorsun, tüm modelleri eğitmek istemiyorsun, bu yüzden bu düşük sıralama adaptasyonudur.
 
-ControlNet + LoRA + metin = 2026 uygulayıcısının araç kümesi. Çoğu üretim görüntü boru hattı 2-5 LoRA, 1-3 ControlNets ve SDXL / SD3 / Flux tabanının üstünde bir IP-Adapter katıyor.
+ControlNet + LoRA + 文本,就是 2026 yıl pratikçilerin araç kutusu. Çoğu üretim görüntü akım su hattı SDXL / SD3/Flux 基 modelleri üzerinde 2 ila 5 个 LoRA、1 ila 3 个 ControlNet 和一个 IP-Adapter △
 
-## Anlaşım
+## 概念(Konsep)
 
-![ControlNet clones the encoder; LoRA adds low-rank deltas](../assets/controlnet-lora.svg)
+![ControlNet 克隆编码器；LoRA 添加低秩增量](../assets/controlnet-lora.svg)
 
-### ControlNet (Zhang et al., 2023)
+### ControlNet(Zhang等,2023)(ControlNet (Zhang et al., 2023))
 
-*Klon * U-Net'in kodlayıcı yarısını. Orijinalı dondur. Ekstra şartlandırma girişini kabul etmek için klonu eğit. * sıfır konvulsiyon* sıfır bağlantıları ile klonu orijinalin dekodör yarısına tekrar bağlayın (1×1 konvis sıfır  olarak başlatılır  no-op olarak başlayın, delta öğrenin).
+取预训练 SD,*克隆* U-Net'in kodlayıcı yarı bölümü,结原网络──训练克隆网络接收额外条件输入(边缘、深度、姿态)──通过*零卷积(Zero Convolution) *跳跃连接,将克隆网络接回原网络的解码器半部(初始化为零的1×1卷积,开始无操作,再学习增量)。
 
-```
+```text
 SD U-Net decoder:   ... ← orig_enc_features + zero_conv(controlnet_enc(condition))
 ```
 
-Zero-conv init, ControlNet'in eğitimden önce bile kimlik olarak başlaması  zarar vermemesi anlamına gelir. 1M'de tren (sürekli, durum, görüntü) standart difüzyon kaybı ile üç katına çıkar.
+零卷积初始化, ControlNet'in, 恒等作用den başlaması, 訓練前も原モデルを破壊する──標準拡大損失, 図 1M 组 (提示词、条件、画像) 三元组上訓練──
 
-Per-modality ControlNets küçük yan modeller olarak (SDXL için ~ 360M, SD 1.5 için ~ 70M) gönderir.
+Çeşitli ControlNet biçimleri küçük bir yanlışıyla teslimatlı
 
-```
+```text
 features += weight_a * control_a(depth) + weight_b * control_b(pose)
 ```
 
-### LoRA (Hu et al., 2021)
+### LoRA(Hu 等,2021)(LoRA (Hu et al., 2021))
 
-Herhangi bir doğrusal katman için `W ∈ R^{d×d}`Modelde, dondurma `W`ve aşağı derecede bir delta ekle:
+Modeldeki herhangi bir ırk seviyesine$W \in \mathbb{R}^{d \times d}$, 结 $W$İşlemleri:
 
+```math
+W' = W + \Delta W, \quad \Delta W = B A, \quad A \in \mathbb{R}^{r \times d}, \quad B \in \mathbb{R}^{d \times r}
 ```
-W' = W + ΔW,  ΔW = B @ A,  A ∈ R^{r×d},  B ∈ R^{d×r}
-```
 
-- Evet .`r << d`4-16 sıra dikkat için standart, 64-128 sıra ağır ince tonlar için.`2 · d · r`yerine`d²`. SDXL dikkat için `d=640`- Evet .`r=16`Adaptör başına 20k param 410k yerine  20x azaltma. Tüm model boyunca: bir LoRA genellikle 20-200MB vs. temel 5GB.
+İçlerinden $r \ll d$ dikkat genellikle sırada 4 ila 16, ağırlık küçük sırada 64 ila 128  yenileme parametreler sayısı $2 \cdot d \cdot r$- Hayır .$d^2$✿SDXL dikkat ✿$d=640$- Evet.$r=16$, her adaptör 410k yerine 20k 参数, 20 defa daha az.
 
-Sonuç olarak , LoRA ' yı ölçebilirsiniz:`W' = W + α · B @ A`- Evet .`α = 0.5-1.5`Bir çok LoRA'nın ek olarak yığılması (doğru uyarı ile, doğrusal olmayan şekillerde etkileşime girmeleri) normaldir.
+推理时可以缩放LORA:$W' = W + \alpha \cdot B A$- Evet.$\alpha = 0.5\text{-}1.5$很常见──多种LORAs可相加叠, ancak yine de birbirleriyle bağlantılı olmayacaklarına dikkat etmelisiniz──
 
-### IP-Adapter (Ye et al., 2023)
+### IP-Adapter ((Ye等,2023) ((IP-Adapter (Ye et al., 2023))
 
-* resim * bir şartlama olarak kabul eden küçük bir adaptör (metin yanında). Görüntü jetonları üretmek için CLIP görüntü kodlayıcısını kullanır, onları metin jetonları yanında çapraz dikkat içine enjekte eder. ~ 20 MB baz model başına.
+Bir biçimli adapteci, bir biçimli adapteci kullanır. Bir biçimli adapteci kullanır.
 
-## Dönüşümsellik matrisi
+## 组合矩阵(Komposibilite matrisi)
 
-| Tool | What it controls | Size | When to use |
+| 工具 | 控制内容 | 大小 | 使用时机 |
 |------|------------------|------|-------------|
-| ControlNet | Spatial structure (pose, depth, edges) | 70-360MB | Exact layout, composition |
-| LoRA | Style, subject, concept | 20-200MB | Personalization, style |
-| IP-Adapter | Style or subject from reference image | 20MB | No text can describe the look |
-| Textual Inversion | Single concept as a new token | 10KB | Legacy, mostly replaced by LoRA |
-| DreamBooth | Full fine-tune on a subject | 2-5GB | Strong identity, high compute |
-| T2I-Adapter | Lighter ControlNet alternative | 70MB | Edge devices, inference budget |
+| ControlNet | 空间结构（姿态、深度、边缘） | 70-360MB | 精确布局、构图 |
+| LoRA | 风格、主体、概念 | 20-200MB | 个性化、风格 |
+| IP-Adapter | 参考图像中的风格或主体 | 20MB | 文本无法描述外观 |
+| 文本反演（Textual Inversion） | 将单个概念表示为新词元 | 10KB | 旧方案，大多已被 LoRA 替代 |
+| DreamBooth | 针对主体全量微调 | 2-5GB | 强身份保持、高计算预算 |
+| T2I-Adapter | 更轻的 ControlNet 替代方案 | 70MB | 边缘设备、推理预算受限 |
 
-Kontrol Ağı, uzaylı, LoRA, semantik.
+ControlNet 约等于空间控制,LoRA 约等于语义控制──两者一起使用──
 
 ```figure
 v4-controlnet-zero
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`1-D'de iki mekanizmayı simüle eder:
+`code/main.py`Bir boyutta iki mekanizma vardır:
 
-1. **LoRA.**Önceden eğitilmiş bir çizgi katman .`W`- Dondur. Düşük bir sınıfı eğit.`B @ A`Bu kadar .`W + BA`Hedef çizgisi katmanına eşleşir.`r = 1`Birinci seviye düzeltmesini mükemmel öğrenmek için yeterli.
+1. **LoRA。**结预训线性层 $W$❖ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯ ◯$BA$,使 $W + BA$匹配目标线性层――展示 $r = 1$足以完美学习秩为 1 的修正──
 
-2. **ControlNet-lite.**Bir "dondurulmuş taban" tahmincisi ve bir " yan ağ " ek bir sinyal okuyor. yan ağın çıkışı sıfır olarak başlatılmış bir öğrenilebilir skalar tarafından kapalıdır (sıfır-conv versiyonumuz).
+2. **轻量 ControlNet。**Bir 结基模型预测器, 额外信号的读取额外信号的侧支网络──侧支输出由初始化为零的可学习标量门控──本例的零卷积版本)──训练并观察门值逐渐增加──
 
-### Adım 1: LoRA matematik
+### 第 1 步:LoRA 数学(Adım 1: LoRA matematik)
 
 ```python
 def lora(W, A, B, x, alpha=1.0):
@@ -86,7 +86,7 @@ def lora(W, A, B, x, alpha=1.0):
     return [W[i][j] * x[j] for i, j in ...] + alpha * (B @ (A @ x))
 ```
 
-### Adım 2: sıfır-bit yan ağ
+### 第 2 步:零初始化侧支网络(Adım 2: sıfır-init yan ağ)
 
 ```python
 side_out = control_net(x, condition)
@@ -94,67 +94,67 @@ gated = gate * side_out  # gate initialized to 0
 h = base(x) + gated
 ```
 
-0'da çıkış, tabanla aynıdır.`gate`Yavaşça  felaketli bir sürükleme yok.
+İlk adım, çıkış ve temel model tamamen aynıdır.`gate`, felaketli hareketler olmayacak.
 
-## Tuzaklar
+## 常见陷(Şeytanlar)
 
-- **Over-scaling LoRAs.** `α = 2`veya `α = 3`Bu, "güçlü yap" hack'in yaygın bir yöntemidir.`α ≤ 1.5`- Evet .
-- **ControlNet weight conflict.**Pose ControlNet'in 1.0 ağırlıklı ve 1.0 ağırlıklı derinlik kontrol ağının kullanılması genellikle aşırı atışlar yapar.
-- **LoRA on the wrong base.**SDXL LoRA'sı sessizce SD 1.5'de çalışmıyor çünkü dikkat boyutları eşleşmiyor.
-- **Textual Inversion drift.**Bir kontrol noktasında eğitilen tokenler diğerinde kötü hareket eder.
-- **LoRA weight-merging and storage.**Daha hızlı sonuçlar için temel model ağırlıklarına bir LoRA pişirebilirsiniz (kurut zamanının eklenmesi yok), ancak ölçekleme yeteneğini kaybediyorsunuz `α`İkisi de kalsın.
+- **LoRA 缩放过大。** $\alpha = 2$Ya da$\alpha = 3$Bu, normalde daha fazla gelişmiş bir etki oluşturur, ancak aşırı bir biçimlendirme veya zararlı bir çıkış meydana gelir.$\alpha \le 1.5$- Evet.
+- **ControlNet 权重冲突。**姿态 ControlNet 和深度 ControlNet tüm ağırlık 1.0 ile kullanılır, genellikle aşırı kontrol edilir.
+- **LoRA 用错基模型。**SDXL LoRA, SD 1.5'e yükseltilmiştir.
+- **文本反演漂移。**Bir kontrol noktasının eğitimi kelimelerinin diğer kontrol noktasına değiştirilmesi ciddi bir şekilde taşınır.
+- **LoRA 权重合并与存储。**LoRA'yı 基 model ağırlığı hızlandırmak için                                                                                                                                                                                                                                                        $\alpha$Bu iki versiyonu koruyor.
 
-## Kullan
+## 实际应用(Use It)
 
-| Goal | 2026 pipeline |
+| 目标 | 2026 年流水线 |
 |------|---------------|
-| Reproduce a brand's art style | LoRA trained on ~30 curated images at rank 32 |
-| Put my face in a generated image | DreamBooth or LoRA + IP-Adapter-FaceID |
-| Specific pose + prompt | ControlNet-Openpose + SDXL + text |
-| Depth-aware composition | ControlNet-Depth + SD3 |
-| Reference + prompt | IP-Adapter + text |
-| Exact layout | ControlNet-Scribble or ControlNet-Canny |
-| Background replace | ControlNet-Seg + Inpainting (Lesson 09) |
-| Fast 1-step style | LCM-LoRA on SDXL-Turbo |
+| 复现品牌美术风格 | 约 30 张精选图像上训练秩 32 的 LoRA |
+| 将我的脸放入生成图像 | DreamBooth 或 LoRA + IP-Adapter-FaceID |
+| 指定姿态与提示词 | ControlNet-Openpose + SDXL + 文本 |
+| 感知深度的构图 | ControlNet-Depth + SD3 |
+| 参考图与提示词 | IP-Adapter + 文本 |
+| 精确布局 | ControlNet-Scribble 或 ControlNet-Canny |
+| 替换背景 | ControlNet-Seg + 局部重绘（Inpainting，第 09 课） |
+| 快速单步风格 | SDXL-Turbo 上的 LCM-LoRA |
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/skill-sd-toolkit-composer.md`. Yetenek bir görev alır (geleneksel varlıklar: hızlı, seçeneği referans görüntü, seçeneği poz, seçeneği derinlik, seçeneği kazıklama) ve araç yığın, ağırlıklar ve yeniden üretilebilir bir tohum protokolü çıkarır.
+保存 `outputs/skill-sd-toolkit-composer.md` beceriler alım görevleri:  input material:提示词、可选参考图、可选姿态、可选深度、可选涂), output tool组合、权重,以及可复现的种子方案──
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**İçeri`code/main.py`, LoRA sıralarını değiştirir .`r`1 ile 4 arasında, LoRA tam olarak 2. sırada bir hedef delta ile aynıdır.
-2. **Medium.**İki ayrı LoRA'yı iki hedef dönüşümüne çalıştırın. Onları bir araya getirin ve katılımcı etkileşimlerini gösterin.
-3. **Hard.**Düğme için difüzerler kullanın: SDXL-base + Canny-ControlNet (vezi 0,8) + bir stil LoRA (α 0,8) + IP-Adapter (vezi 0,6). Düğme ağırlıkları değiştikçe FID-vs-prompt-yapışma değişikliğini ölçün.
+1. **简单。**- Evet .`code/main.py`LRA 秩 中将`r`1 变 4 〜 hangi sıralama 2                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    
+2. **中等。** İki hedef değişikliği için ayrı ayrı eğitim LoRA, birlikte yüklenmek ve göstermek                                                                                                                                                                                                                                                                                                                                  
+3. **困难。**Uzd difüserler 叠加 SDXL-base + Canny-ControlNet(权重 0.8) + 风格 LoRA($\alpha$0.8) + IP-Adapter(权重 0.6);;改变组合权重,测量弗雷歇起始距离(FID)与提示词遵循的权衡──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| ControlNet | "Spatial control" | Cloned encoder + zero-conv skips; reads a conditioning image. |
-| Zero convolution | "Starts as identity" | 1×1 conv initialized to zero; ControlNet starts as no-op. |
-| LoRA | "Low-rank adapter" | `W + B @ A`, `r << d`; 100x fewer params than a full fine-tune. |
-| rank r | "The knob" | LoRA compression; 4-16 typical, 64+ for heavy personalization. |
-| α | "LoRA strength" | Runtime scaling of the LoRA delta. |
-| IP-Adapter | "Reference image" | Small image-conditioning adapter via CLIP-image tokens. |
-| DreamBooth | "Full subject fine-tune" | Train the full model on ~30 images of a subject. |
-| Textual Inversion | "New token" | Learn a new word embedding only; legacy, mostly replaced. |
+| ControlNet | “空间控制” | 克隆编码器与零卷积跳跃连接，读取条件图像。 |
+| 零卷积（Zero Convolution） | “从恒等开始” | 初始化为零的 1×1 卷积；ControlNet 起初无操作。 |
+| LoRA | “低秩适配器” | $W + BA$，$r \ll d$；比全量微调少 100 倍参数。 |
+| 秩 r（rank r） | “调节参数” | LoRA 压缩程度，通常 4 至 16，重度个性化为 64 以上。 |
+| $\alpha$ | “LoRA 强度” | 运行时缩放 LoRA 增量。 |
+| IP-Adapter | “参考图像” | 通过 CLIP 图像词元实现的小型图像条件适配器。 |
+| DreamBooth | “完整主体微调” | 用主体约 30 张图像训练整个模型。 |
+| 文本反演（Textual Inversion） | “新词元” | 只学习新词嵌入；旧方法，大多已被替代。 |
 
-## Üretim notu: LoRA değişimi, ControlNet yolları, çoklu kiracı hizmetleri
+## 生产说明:LoRA 切换、ControlNet 通路与多租户服务(İstimate notu: LoRA swaps, ControlNet laneleri, çoklu kiracı hizmetleri)
 
-Gerçek bir metin-yazar SaaS aynı temel kontrol noktasında yüzlerce LoRA ve bir düzine ControlNets'e hizmet verir. Servis sorunu LLM çok kiracılığına çok benziyor (prodüksiyon literatürü sürekli batching ve LoRAX / S-LoRA altında LLM durumunu kapsar):
+Gerçekçi bir yazılım olarak hizmet,SaaS) aynı kontrol noktasında yüzlerce LoRA ve on sonraki Kontrol Net'i sunacak.
 
-- **Hot-swap LoRAs, do not merge.**Birleştirme`W' = W + α·B·A`Üstelik bu aşamada ~ 3-5% daha hızlı bir sonuç çıkarır ama dondurulur.`α`LRA'ları VRAM'da r sıra delta olarak sıcak tutun; difüzerler açığa çıkarır.`pipe.load_lora_weights()`+ `pipe.set_adapters([...], adapter_weights=[...])`Arama başına etkinleştirme için.`2 · d · r · num_layers`ağırlıklar  MB ölçeği, alt ikinci.
-- **ControlNet as a second attention lane.**Klonlanmış kodlayıcı tabanla paralel olarak çalışır. Her biri 1.0 ağırlığında iki ControlNet = her adım için iki ekstra ileri geçiş, bir birleşik geçiş değil.
-- **Quantized LoRAs too.**Temelini kuantleştirirseniz (Desin 07, 8GB'de akış) LoRA delta da temiz bir şekilde 8 bit veya 4 bit olarak kuantleştirir. QLoRA tarzında yükleme, hafızayı patlatmadan 4 bitlik bir Flux tabanının üzerine 5-10 LoRA'yı yığmanıza olanak sağlar.
+- **热切换 LoRA，不合并。**- Ben de .$W' = W + \alpha \cdot B \cdot A$Bu, her adım için %3 ile %5 arasında bir değer oluşturur.$\alpha$和基模型──将 LoRA 作为 秩 r 增量热驻留显存;diffuser 提供 `pipe.load_lora_weights()`+ `pipe.set_adapters([...], adapter_weights=[...])`,逐请求激活──切换成本是 `2 · d · r · num_layers`Bir saniye kadar süren bir yük.
+- **ControlNet 是第二条注意力通路。**Klon kodlayıcı ve temel model paralel çalışmalar. İki ağırlık 1.0'ın Kontrol ağıdır. Bu, bir adım için iki kez daha fazla bir yolla yayılmasını, bir seferde birleştirilmesini değil, yayılmasını ifade eder.
+- **LoRA 也量化。**基模型量化后(见第 07 课,8GB 上的流),LoRA 增量也能良好量化为 8位或 4位──量化低秩适配(Quantized LoRA,QLoRA)式加载允许在 4位 流基模型上叠加 5至10 洛拉,未爆内存──
 
-Fluks-Specifik: Niels'in Flux-on-8GB bilgisayarı tabanı 4 bit olarak kvantize eder; LoRA (`pipe.load_lora_weights("user/style-lora")`) bu kuantitasyon tabanında `weight_name="pytorch_lora_weights.safetensors"`Bu, 2026'da çoğu SaaS ajansının gönderdiği reçete.
+Flux Özel örnek:Niels'in Flux-on-8GB  Notlar                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            `weight_name="pytorch_lora_weights.safetensors"`叠加风格 LoRA(`pipe.load_lora_weights("user/style-lora")`) hala kullanılabilir. 2026 yılında çoğu SaaS kurumu tarafından sağlanan bir programdır.
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Zhang, Rao, Agrawala (2023). Adding Conditional Control to Text-to-Image Diffusion Models](https://arxiv.org/abs/2302.05543)Kontrol ağı.
-- [Hu et al. (2021). LoRA: Low-Rank Adaptation of Large Language Models](https://arxiv.org/abs/2106.09685) LoRA (aslen LLM için; difüzyon için limanlar).
-- [Ye et al. (2023). IP-Adapter: Text Compatible Image Prompt Adapter](https://arxiv.org/abs/2308.06721) IP Adaptörü.
-- [Mou et al. (2023). T2I-Adapter: Learning Adapters to Dig Out More Controllable Ability](https://arxiv.org/abs/2302.08453) Kontrol Net'e daha hafif alternatif.
-- [Ruiz et al. (2023). DreamBooth: Fine Tuning Text-to-Image Diffusion Models for Subject-Driven Generation](https://arxiv.org/abs/2208.12242)- Hayal sandalyesi.
-- [HuggingFace Diffusers — ControlNet / LoRA / IP-Adapter docs](https://huggingface.co/docs/diffusers/training/controlnet) Referans boru hattı.
+- [Zhang、Rao、Agrawala（2023）：为文生图扩散模型添加条件控制（Adding Conditional Control to Text-to-Image Diffusion Models）](https://arxiv.org/abs/2302.05543)Kontrol Net.
+- [Hu 等（2021）：LoRA：大语言模型的低秩适配（LoRA: Low-Rank Adaptation of Large Language Models）](https://arxiv.org/abs/2106.09685)LoRA, ilk olarak LLM için kullanılır, sonra yayılmaya aktarılır.
+- [Ye 等（2023）：IP-Adapter：兼容文本的图像提示适配器（IP-Adapter: Text Compatible Image Prompt Adapter）](https://arxiv.org/abs/2308.06721):IP-Adapter
+- [Mou 等（2023）：T2I-Adapter：学习适配器以发掘更多可控能力（T2I-Adapter: Learning Adapters to Dig Out More Controllable Ability）](https://arxiv.org/abs/2302.08453)Kontrol Net'in alternatif sistemi:
+- [Ruiz 等（2023）：DreamBooth：微调文生图扩散模型实现主体驱动生成（DreamBooth: Fine Tuning Text-to-Image Diffusion Models for Subject-Driven Generation）](https://arxiv.org/abs/2208.12242)- Hayal sandalyesi.
+- [HuggingFace Diffusers：ControlNet／LoRA／IP-Adapter 文档](https://huggingface.co/docs/diffusers/training/controlnet)Reference: Su Hızları

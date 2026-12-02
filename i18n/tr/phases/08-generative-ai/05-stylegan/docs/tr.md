@@ -1,61 +1,61 @@
-# StyleGAN
+# StyleGAN(StyleGAN)
 
-> Çoğu jeneratör hareket eder .`z`StyleGAN onu bölüyor: ilk harita`z`Ortalama bir kişiye.`w`, sonra * enjekte * `w`AdaIN'den gelen bu tek değişim gizli alanı çözüp fotorealist yüzleri yedi yıl boyunca çözülmüş bir sorun haline getirdi.
+> Çoğu jeneratör olacak .$z$Aynı zamanda her katı içine karışır.$z$映射成中间变量                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       $w$AdaIN'den sonra her çözünürlük seviyesinde*$w$ Sadece bu değişim çözülmüştür.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 8 · 03 (GANs), Phase 4 · 08 (Normalization), Phase 3 · 07 (CNNs)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 8 · 03（GAN），阶段 4 · 08（归一化），阶段 3 · 07（卷积神经网络）
+**Time:** ~45 分钟
 
-## Sorun
+## 问题(Problem)
 
-DCGAN haritası .`z`Transpose konvulsiyonları bir yığın yoluyla bir görüntüye.`z` poz, aydınlatma, kimlik, arka plan  birbirine karışmış.`z`Modelle "eşit kişi, farklı duruş" soramazsınız çünkü temsil bu şekilde faktör değildir.
+DCGAN 通过一组转置卷积将 $z$映射为图像──问题是 $z$控制一切:姿态、光照、身份、背景纠一起──沿 $z$Bir aksiyondan hareket ederken, dört kişi değişir.
 
-Karras et al. (2019, NVIDIA) önerisi: beslenmeyi bırakın `z`- Bir sabit besleyin.`4×4×512`8 katmanlı bir MLP öğrenin ki haritalar yapsın.`z ∈ Z → w ∈ W`- Enjeksiyon`w`* Adaptive instance normalization* (AdaIN) aracılığıyla her çözünürlükte: her bir konv özellik haritasını normalleştirin, sonra `w`Stochastic detaylar için katmanlık gürültü ekleyin (deriden porlar, saç iplikleri).
+Karras 等(2019,NVIDIA) önerdi: direkt etme $z$输入卷积层──用恒定的 `4×4×512`张量作为网络输入,学习一个八层多层感知机(Multilayer Perceptron,MLP),将 $z \in Z \to w \in W$△ * öz adaptasyon örnekleri △ Adaptive Instance Normalization, AdaIN) * in her çözünürlük △$w$: önce birleştirmek, sonra tekrar kullanmak$w$Bu nedenle, bu videolar, bir dizi video ve videoları oluşturur.
 
-Sonuç:`W`"Yüksek seviye stili" (koşul, kimlik) vs. "yenis stili" (yalnızca ışıklandırma, renk) için yaklaşık ortogonal ekseller vardır.`w`Düşük çözünürlük seviyeleri ve B görüntüleri için `w`Bu kilitlenmemiş düzenleme, alanlar arası stilleştirme ve tüm "StyleGAN-inversion" araştırma hattı.
+Sonuç şu:$W$Orta  Yüksek seviye (gestory、身份)  ve 精细风格(光照、颜色) $w$, yüksek çözünürlüklü bir kat B'nin resmini kullanın .$w$Bu, editörlüğe ve genel olarak çalışma yönlerine yol açtı.
 
-## Anlaşım
+## 概念(Konsep)
 
-![StyleGAN: mapping network + AdaIN + per-layer noise](../assets/stylegan.svg)
+![StyleGAN：映射网络、AdaIN 与逐层噪声](../assets/stylegan.svg)
 
-**Mapping network.** `f: Z → W`, 8 katlı bir MLP.`Z = N(0, I)^512`- Evet .`W`Gaussian olmak zorunda değil  veriye göre şekil öğrenir.
+**映射网络（Mapping Network）。** $f: Z \to W$,8 kat MLP$Z = \mathcal{N}(0, I)^{512}$- Evet.$W$Yüksek dağılım için zorunlu değil, veri biçimlerine uygun öğrenmek için.
 
-**Synthesis network.**Öğrenilmiş bir sabitden başlar.`4×4×512`. Her çözünürlük blokları: `upsample → conv → AdaIN(w_i) → noise → conv → AdaIN(w_i) → noise`Kararlar iki kat: 4, 8, 16, 32, 64, 128, 256, 512, 1024.
+**合成网络（Synthesis Network）。**Öğrenmek için sürekli`4×4×512`開始── her çözünürlük blok:`upsample → conv → AdaIN(w_i) → noise → conv → AdaIN(w_i) → noise`△ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △                                       
 
-**AdaIN.**
+**AdaIN。**
 
+```math
+\mathop{\mathrm{AdaIN}}(x, y) = y_{\text{scale}} \cdot \frac{x - \mathop{\mathrm{mean}}(x)}{\mathop{\mathrm{std}}(x)} + y_{\text{bias}}
 ```
-AdaIN(x, y) = y_scale · (x - mean(x)) / std(x) + y_bias
-```
 
-nerede`y_scale`ve `y_bias``w`"Style" burada özellik haritasının birinci ve ikinci sıradaki istatistikleridir.
+İçlerinden $y_{\text{scale}}$ile$y_{\text{bias}}$- Evet .$w$Bu, bir aşama ve ikinci aşama statistikasıdır.
 
-**Per-layer noise.**Tek kanallı Gaussian gürültüsü, her özellik haritasına eklenir ve öğrenilen bir kanal açısından ölçeklenir.
+**逐层噪声（Per-layer Noise）。**Tüm özellikler, tek yollu yüksek seslere katılırken, öğrenilebilir bir yollu faktör tarafından küçültülür.
 
-**Truncation trick.**Sonuçta, örnek`z`, hesaplama`w = mapping(z)`O zaman ...`w' = ŵ + ψ·(w - ŵ)`nerede`ŵ`ortalama `w`Çok sayıda örnek üzerinde.`ψ < 1`Neredeyse her StyleGAN demo kullanıyor `ψ ≈ 0.7`- Evet .
+**截断技巧（Truncation Trick）。**推理时采样 $z$,计算 $w = \text{mapping}(z)$,再计算 $w' = \hat{w} + \psi \cdot (w - \hat{w})$, içinden $\hat{w}$Çok sayıda örnek.$w$平均 değer$\psi < 1$以多样性换质量──几乎每个 StyleGAN 演示都使用 $\psi \approx 0.7$- Evet.
 
-## StyleGAN 1 → 2 → 3
+## StyleGAN 1 ~ 2 ~ 3 ~ 1 ~ 2 ~ 3 ~ ~ 3 ~ ~ ~ ~
 
-| Version | Year | Innovation |
+| 版本 | 年份 | 创新 |
 |---------|------|------------|
-| StyleGAN | 2019 | Mapping network + AdaIN + noise + progressive growing. |
-| StyleGAN2 | 2020 | Weight demodulation replaces AdaIN (fixes droplet artifacts); skip/residual architecture; path-length regularization. |
-| StyleGAN3 | 2021 | Alias-free convolution + equivariant kernels; eliminates texture sticking to pixel grid. |
-| StyleGAN-XL | 2022 | Class-conditional, 1024², ImageNet. |
-| R3GAN | 2024 | Rebrands with stronger reg; closes gap to diffusion on FFHQ-1024 with 20x fewer params. |
+| StyleGAN | 2019 | 映射网络、AdaIN、噪声与渐进增长。 |
+| StyleGAN2 | 2020 | 用权重解调（Weight Demodulation）替代 AdaIN（修复水滴伪影）；跳跃／残差架构；路径长度正则化。 |
+| StyleGAN3 | 2021 | 无混叠卷积与等变卷积核，消除纹理粘在像素网格上的现象。 |
+| StyleGAN-XL | 2022 | 类别条件、1024²、ImageNet。 |
+| R3GAN | 2024 | 以更强正则化重塑方案；参数少 20 倍，在 FFHQ-1024 上缩小与扩散的差距。 |
 
-2026 yılında StyleGAN3 (a) yüksek FPS'de dar alan fotorealismi, (b) birkaç atışlı alan uyarlaması (100 görüntü ile yeni bir veri kümesine tren, dondurma haritalama), (c) tersleme tabanlı düzenleme (gör) için standart olarak kalır.`w`Gerçek bir fotoğrafı yeniden oluşturur, sonra onu düzenler.`w`). Açık alanlı metin-resim için,  yayılma aracı değildir.
+2026 yıl,StyleGAN3  hala aşağıdaki durumların öntanımlı programı: a) Yüksek  oranı dar alanlarda fotoğraf seviyesinin gerçekleşmesi; b) Küçük örnek alanında adaptasyon; c) 结映射网络; c) 反演的编辑; c) 找到重建真实照片的$w$, yeniden edit $w$Açık alanlarda yaşamın oluşması, yayılması ve seçilmesi gerekmez.
 
 ```figure
 gx-stylegan-mapping
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`1-D'de bir oyuncak "style-GAN lite" uygulamaktadır: bir haritalama MLP, öğrenilen sabit vektörü alan ve onu modüle eden bir sentez fonksiyonu `w`-Derived scale/bias, ve per layer gürültü.`w`Afine modülasyon eşleşmeleri veya çarpmalarla bağlanarak `z`- Generatör girişine.
+`code/main.py`Bir boyutta oyuncaklar  hafif boyut stilini gerçekleştirmek için: MLP : haritalama : alıcı : öğrenilme $w$导出的缩放/偏置进行调制的合成函数,以及逐层噪音──它展示仿射调制注入 $w$Etkisi eşdeğer veya daha iyi olabilir.$z$拼接到生成器输入──
 
-### Adım 1: haritalama ağı
+### 第 1 步:映射网络(Adım 1: haritalama ağı)
 
 ```python
 def mapping(z, M):
@@ -65,7 +65,7 @@ def mapping(z, M):
     return h
 ```
 
-### Adım 2: Adaptif durum normalleşmesi
+### 第 2 步:自适应实例归一化 (Advantage: Adaptive instance normalization)
 
 ```python
 def adain(x, w_scale, w_bias):
@@ -75,74 +75,74 @@ def adain(x, w_scale, w_bias):
     return [w_scale * xi + w_bias for xi in x_norm]
 ```
 
-Özellikler haritası ölçeği ve önyargısı `w`Düzsel projeksiyon yoluyla.
+                                                                                                                                                                                                                                                              $w$经线性投影得到──
 
-### Adım 3: Katmanlık gürültü
+### 第 3 步: aşamalı gürültü
 
 ```python
 def add_noise(x, sigma, rng):
     return [xi + sigma * rng.gauss(0, 1) for xi in x]
 ```
 
-Sigma kanal başına öğrenilmelidir.
+Her yolun sigmaları öğrenilmelidir.
 
-## Tuzaklar
+## 常见陷(Şeytanlar)
 
-- **Droplet artifacts.**StyleGAN 1 özellik haritalarında bir damla damlasını üretti çünkü AdaIN ortalamayı sıfırladı. StyleGAN 2'nin ağırlık demodülasyonu, bunun yerine kıvrım ağırlıklarını ölçeklendirip düzeltir.
-- **Texture sticking.**StyleGAN 1 ve 2 dokuları, nesne koordinatları değil, piksel koordinatları takip eder (interpolasyon sırasında görünür). StyleGAN 3'ün takma isimsiz kıvrımları bunu pencerelmiş sink filtreleri ile düzeltir.
-- **Mode coverage.**Çarpışma`ψ < 0.7`temiz görünüyor ama dar bir kutuptan örnekler; kullan `ψ = 1.0`Eğer çeşitliliğe ihtiyacınız varsa.
-- **Inversion is lossy.**Gerçek bir fotoğrafı `W`Genellikle optimizasyon veya bir kodlayıcı (e4e, ReStyle, HyperStyle) yoluyla yapılır.
+- **水滴伪影（Droplet Artifacts）。**StyleGAN 1'nin AdaIN'i ortalama değerleri sıfırlayacaktır, bu da karakter çizelgesinde bir takım şekillerini ortaya çıkaracaktır.
+- **纹理粘连（Texture Sticking）。**StyleGAN 1、2'nin yapısı, bir nesne yerine bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir resim olarak bir bir resim olarak gösterilmiştir.
+- **模式覆盖（Mode Coverage）。**Kesinlikle .`ψ < 0.7`Görünüşü net, ama sadece dar bir bölge şeklinde; çok çeşitli kullanımı gerekir.`ψ = 1.0`- Evet.
+- **反演有损。**Gerçek fotoğrafı izleyeceğim.$W$Genellikle optimizasyon veya kodlayıcı ile yapılır.
 
-## Kullan
+## 实际应用(Use It)
 
-| Use case | Approach |
+| 用途 | 方法 |
 |----------|----------|
-| Photoreal human faces (anime, product, narrow) | StyleGAN3 FFHQ / custom fine-tune |
-| Face editing from a photo | e4e inversion + StyleSpace / InterFaceGAN directions |
-| Face swap / reenactment | StyleGAN + encoder + blending |
-| Avatar pipelines | StyleGAN3 w/ ADA for low-data fine-tune |
-| Domain adaptation from a few images | Freeze mapping network, fine-tune synthesis |
-| Multi-modal or text-conditioned generation | Don't — use diffusion |
+| 照片级真实人脸（动漫、产品、窄领域） | StyleGAN3 FFHQ／自定义微调 |
+| 从照片编辑人脸 | e4e 反演 + StyleSpace／InterFaceGAN 方向 |
+| 换脸／表情动作重演 | StyleGAN + 编码器 + 混合 |
+| 虚拟形象流水线 | StyleGAN3 配合自适应判别器增强（Adaptive Discriminator Augmentation，ADA）做少数据微调 |
+| 少量图像的领域适应 | 冻结映射网络，微调合成网络 |
+| 多模态或文本条件生成 | 不用它，改用扩散 |
 
-Cevabı "bir kişinin yüzünün fotoğrafı" olduğu ürün sınıfı gösterimleri için StyleGAN, sonuçlama maliyetinde yayılım (tek ileri geçiş, <10ms bir 4090) ve aynı kalite çubuğu için keskinliği yener.
+对于输出就是一张人脸照片的产品级演示,在相同质量门下,StyleGAN在推理成本单次前向传播,4090 上 <10ms) 和清晰度上胜过扩散──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/skill-stylegan-inversion.md`. Skill gerçek bir fotoğraf çekir ve sonuçlar: tersleme yöntemi (e4e / ReStyle / HyperStyle), beklenen gizli kayb, düzenleme bütçesi (ne kadar uzun `W`eserlerden önce hareket edebilirsiniz) ve bilinen iyi düzenleme yönlerinin (yaş, ifade, poz) bir listesini.
+保存 `outputs/skill-stylegan-inversion.md`                                                                                                                                                                                                                                                                             $W$Gelişmiş görüntüleri (gelişmiş görüntüleri) ve kullanılabilir edited directions list (sözleşme)
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**Çık .`code/main.py`- Evet .`adain_on=True`ve `adain_on=False`- Sıkı bir latente ile rahatsız edilmiş bir latente için çıkışların yayılmasını karşılaştırın.
-2. **Medium.**Karıştırma düzenlenmesini uygula: bir eğitim parti için hesaplama`w_a`- Evet .`w_b`, ve uygulanır `w_a`Sintezin ilk yarısında ve `w_b`Dekodör çözülmüş stiller öğrenir mi?
-3. **Hard.**Önceden eğitilmiş bir StyleGAN3 FFHQ modeli (ffhq-1024.pkl) alın.`w`Etiketlenmiş örnekler üzerinde bir SVM'yi eğitirek "gümüş" kontrol eden yön; kimlik sürüklemeden önce ne kadar ileri gidebileceğinizi bildirin.
+1. **简单。**Ayrılıklı kullan`adain_on=True`和 `adain_on=False`运行  İşlem`code/main.py`❖ Sıkılıklı değişken ile karıştırıcı değişkenin çıkış dağılımı oranı
+2. **中等。**实现混合正则化(Mixing Regularization): 对于训练批次计算 $w_a$- Evet.$w_b$, sintetizasyon ön yarısı $w_a$Son yarı kısım kullanılıyor.$w_b$◊ Çözme makinesi ◊ Çözme biçimi öğrendi mi?
+3. **困难。**取预训练 StyleGAN3 FFHQ 模型(ffhq-1024.pkl),在有标签样本上训练支持向量机(Support Vector Machine,SVM),找到控制微笑的$w$方向; rapor 推动多远后身份开始漂移──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Mapping network | "The MLP" | `f: Z → W`, 8 layers, decouples latent geometry from data statistics. |
-| W space | "The style space" | Output of the mapping network; roughly disentangled. |
-| AdaIN | "Adaptive instance norm" | Normalize feature map, then scale + shift by `w`-projection. |
-| Truncation trick | "Psi" | `w = mean + ψ·(w - mean)`, ψ<1 trades diversity for quality. |
-| Path-length regularization | "PL reg" | Penalizes large changes in image per unit change in `w`; makes `W` smoother. |
-| Weight demodulation | "The StyleGAN2 fix" | Normalize conv weights instead of activations; kills droplet artifacts. |
-| Alias-free | "StyleGAN3's trick" | Windowed sinc filters; eliminates texture sticking to the pixel grid. |
-| Inversion | "Find w for a real image" | Optimize or encode `x → w` so `G(w) ≈ x`. |
+| 映射网络（Mapping Network） | “那个 MLP” | $f: Z \to W$，八层，将潜空间几何与数据统计解耦。 |
+| W 空间（W Space） | “风格空间” | 映射网络的输出，大致解耦。 |
+| AdaIN | “自适应实例归一化” | 归一化特征图，再由 $w$ 投影进行缩放和平移。 |
+| 截断技巧（Truncation Trick） | “Psi” | $w = \text{mean} + \psi \cdot (w - \text{mean})$，$\psi<1$ 以多样性换质量。 |
+| 路径长度正则化（Path-length Regularization） | “PL 正则化” | 惩罚单位 $w$ 变化引起的过大图像变化，使 $W$ 更平滑。 |
+| 权重解调（Weight Demodulation） | “StyleGAN2 的修复” | 归一化卷积权重而非激活，消除水滴伪影。 |
+| 无混叠（Alias-free） | “StyleGAN3 的技巧” | 加窗 sinc 滤波器，消除纹理粘附像素网格。 |
+| 反演（Inversion） | “为真实图像找到 w” | 优化或编码 $x \to w$，使 $G(w) \approx x$。 |
 
-## Üretim notu: StyleGAN'ın neden 2026'da hala gemiye gönderiliyor
+## 生产说明:为何 2026年仍交付 StyleGAN(İstehsal notu: neden StyleGAN hâlâ 2026 yılında gemiye gidiyor)
 
-StyleGAN3 4090'da 10242 FFHQ yüzü 10 ms'ten kısa bir süre içinde üretir `num_steps = 1`Bu, herhangi bir görüntü jeneratörü için zemin gecikmesi. 50 adımlı bir SDXL + VAE-decode borusu aynı çözünürlükte ~ 3 saniye.**300× gap**, ve dar alan ürünleri için (avatar hizmetleri, kimlik belgeleri boru hattı, stok yüzü üretimi) TCO'da kazanır.
+StyleGAN3 4090 上生成一张 10242 FFHQ 人脸不到10 ms:`num_steps = 1`, hiç VAE  çözümü, hiç交叉注意計算── üretim açısından bakıldığında, bu görüntü üreticisinin gecikme sınırıdır── aynı çözünürlük altında, 50 步 SDXL 加 VAE  çözümü yaklaşık 3 saniye gerektirir, fark **300 倍**◊ Sıkın alan ürünleri için ((Yapay imaj servisleri, ✓ kimlik belgeleri, ✓ Material insan yüzü üretimi), toplam sahiplik maliyeti, TCO) üzerinde kazanılır.
 
-İki operasyonsal sonuç:
+两个运维影响:
 
-- **No scheduler, no batcher.**Hedefli işlevdeki statik parti en iyisidir. Sürekli partileşme (LLM ve yayım için gereklidir) her talep aynı FLOP'leri aldığı için sıfır fayda sağlar.
-- **Truncation `ψ` is the safety knob.** `ψ < 0.7`Karteleme ağının aralığındaki dar bir kutuptan örnekler. Bu, servis katmanının örnek değişkenliği üzerinde sahip olduğu tek kaldıraç.`ψ`En yüksek yükte, premium kullanıcılar için yükseltin.
+- **无需调度器，也无需批处理器。**                                                                                                                                                                                                                                                              
+- **截断 `ψ` 是安全调节参数。** `ψ < 0.7`Mapleme ağ değer alanının dar  şekli bölgesel örneği. Bu servis seviyesinin sadece örneği farklılığı kontrol edebilen bir araçtır.`ψ`, üst düzey kullanıcılar ise geliştirirler.
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Karras et al. (2019). A Style-Based Generator Architecture for GANs](https://arxiv.org/abs/1812.04948) StyleGAN.
-- [Karras et al. (2020). Analyzing and Improving the Image Quality of StyleGAN](https://arxiv.org/abs/1912.04958) StyleGAN2.
-- [Karras et al. (2021). Alias-Free Generative Adversarial Networks](https://arxiv.org/abs/2106.12423) StyleGAN3.
-- [Tov et al. (2021). Designing an Encoder for StyleGAN Image Manipulation](https://arxiv.org/abs/2102.02766) e4e tersine.
-- [Sauer et al. (2022). StyleGAN-XL: Scaling StyleGAN to Large Diverse Datasets](https://arxiv.org/abs/2202.00273) StyleGAN-XL.
-- [Huang et al. (2024). R3GAN: The GAN is dead; long live the GAN!](https://arxiv.org/abs/2501.05441) Modern minimal GAN tarifi.
+- [Karras 等（2019）：基于风格的 GAN 生成器架构（A Style-Based Generator Architecture for GANs）](https://arxiv.org/abs/1812.04948)- Şayla.
+- [Karras 等（2020）：分析与改进 StyleGAN 图像质量（Analyzing and Improving the Image Quality of StyleGAN）](https://arxiv.org/abs/1912.04958)- Şayla.
+- [Karras 等（2021）：无混叠生成对抗网络（Alias-Free Generative Adversarial Networks）](https://arxiv.org/abs/2106.12423)- Şayla.
+- [Tov 等（2021）：为 StyleGAN 图像操作设计编码器（Designing an Encoder for StyleGAN Image Manipulation）](https://arxiv.org/abs/2102.02766)- Hayır.
+- [Sauer 等（2022）：StyleGAN-XL：将 StyleGAN 扩展到大型多样数据集（StyleGAN-XL: Scaling StyleGAN to Large Diverse Datasets）](https://arxiv.org/abs/2202.00273)- Şayla-XL
+- [Huang 等（2024）：R3GAN：GAN 已死，GAN 万岁！（R3GAN: The GAN is dead; long live the GAN!）](https://arxiv.org/abs/2501.05441)Modern Minimum GAN 方案。

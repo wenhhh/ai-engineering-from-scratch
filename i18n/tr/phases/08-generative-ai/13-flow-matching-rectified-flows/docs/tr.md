@@ -1,90 +1,90 @@
-# Akış Düzleşimi ve Düzeltme Akışları
+# 流匹配与整流流(Akış Düzeltme ve Düzeltme Akışları)
 
-> Diffusion modelleri 20-50 örnekleme adımlarını alırlar çünkü gürültüden veriye eğri bir yol izlerler. Akış eşleşimi (Lipman ve diğerleri, 2023) ve düzeltilmiş akış (Liu ve diğerleri, 2022) düz yollar eğitilmiştir. Daha düz yollar daha az adım anlamına gelir daha hızlı sonuçlama anlamına gelir.
+> 扩散模型从噪音沿曲路径走到数据,因此需要20至50 采样步骤――流匹配(Lipman等,2023) 与整流流(Liu等,2022) 训练直线路径──路径更直意味着步数更少、推理更快──Stable Diffusion 3、Flux.1、AudioCraft 2 都在 2024年转向流匹配──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 8 · 06 (DDPM), Phase 1 · Calculus
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 8 · 06（DDPM），阶段 1 · 微积分
+**Time:** ~45 分钟
 
-## Sorun
+## 问题(Problem)
 
-DDPM'nin ters süreci, 1000 adımlık bir stohastik yürüyüşten `N(0, I)`Bu nedenle, bu işlemin bir sonraki aşamasında, bir sonraki aşamaları belirlemek için, bir sonraki aşamaları belirlemek için, bir sonraki aşamaları belirlemek için, bir sonraki aşamaları belirlemek için, bir sonraki aşamaları belirlemek için, bir sonraki aşamaları belirlemek için, bir sonraki aşamaları belirlemek için, bir sonraki aşamaları belirlemek için, bir sonraki aşamaları belirlemek için, bir sonraki aşamaları belirlemek için, bir sonraki aşamaları belirlemek için, bir sonraki aşamaları belirlemek için, bir sonraki aşamaları belirlemek için, bir sonraki aşamaları belirlemek için, bir sonraki aşamaları belirlemek için, bir sonraki aşamaları belirlemek için, bir sonraki aşamaları belirlemek için, bir sonraki aşamaları belirlemek için, bir sonraki aşamaları belirlemek için, bir sonraki aşamaları belirlemek için, bir sonraki aşamaları belirlemek için, bir sonraki aşamaları belirlemek için, bir sonraki aşamaları belirlemek için, bir sonraki aşamaları belirlemek için, bir sonraki aşamaları belirlemek için, bir sonraki aşamaları belirlemek için, bir aşamaları belirleme yapmak için, bir aşamaları belirlemeyi belirlemeyi gerektir.
+DDPM'nin ters yönü ise$\mathcal{N}(0, I)$DİM, 20 ila 50 belirleyici adımlara kadar sıkıştırılır.
 
-Eğer modelin sesden veriye giden yolu * düz çizgi* olsaydı,`t=1`- ...`t=0`Akış eşleşimi bunu doğrudan oluşturur:`x_1 ∼ N(0, I)`- ...`x_0 ∼ data`, vektör alanı trenle`v_θ(x, t)`Zaman türevine eşleşmek için, sonuçta entegre.
+Eğer modelin gürültüsünü veri yoluna doğru doğru yönlendirirsek,$t=1$- Ne ?$t=0$Bu, bir tek Euler'ın adımlarını doğrulamak için kullanılır.$x_1 \sim \mathcal{N}(0, I)$- Ne ?$x_0 \sim \text{data}$Bu, bir trenin en önemli kısmı.$v_\theta(x, t)$匹配时间导数,推理时积分──
 
-Düzeltilmiş akış (Liu 2022) daha da ileriye gidiyor: adım adım bir reflow prosedürü ile yolları düzeltir ve bu da gittikçe daha yakın bir lineer ODE üretir.
+整流流(Tüzeltilmiş Akış; Liu,2022) daha da ileri: 重流 (重流) 代拉直路径,让 ODE 逐步接近线性──两次重流后,两步采样器即可匹配 50 步 DDPM 质量──
 
-## Anlaşım
+## 概念(Konsep)
 
-![Flow matching: straight-line interpolation between noise and data](../assets/flow-matching.svg)
+![流匹配：噪声与数据间的直线插值](../assets/flow-matching.svg)
 
-### Düz çizgi akışı
+### 直线流(Düz çizgi akışı)
 
-Define:
+定义:
 
-```
-x_t = t · x_1 + (1 - t) · x_0,   t ∈ [0, 1]
-```
-
-nerede`x_0 ~ data`ve `x_1 ~ N(0, I)`Bu düz çizgi boyunca zaman türevini sabit:
-
-```
-dx_t / dt = x_1 - x_0
+```math
+x_t = t \cdot x_1 + (1 - t) \cdot x_0, \quad t \in [0, 1]
 ```
 
-Nöral vektör alanını tanımlayın `v_θ(x_t, t)`ve bu türevle eşleşmesi için eğitilmiştir:
+İçlerinden $x_0 \sim \text{data}$- Evet .$x_1 \sim \mathcal{N}(0, I)$ Bu düz çizginin boyunca zaman yönü bir adetdir:
 
-```
-L = E_{x_0, x_1, t} || v_θ(x_t, t) - (x_1 - x_0) ||²
-```
-
-Bu da **conditional flow matching**Bu eğitim simülasyonsızdır: ODE'yi asla açmıyorsunuz.`(x_0, x_1, t)`ve geri çekilme.
-
-### Örnekleme
-
-Sonuçta, öğrenilen vektör alanını * geriye* zaman içinde entegre edin:
-
-```
-x_{t-Δt} = x_t - Δt · v_θ(x_t, t)
+```math
+\frac{dx_t}{dt} = x_1 - x_0
 ```
 
-Başlayın .`x_1 ~ N(0, I)`, Euler-adımı aşağıya`t=0`- Evet .
+定義神经向量场 $v_\theta(x_t, t)$, onu uyarlamak için:
 
-### Düzeltilmiş akış (Liu 2022)
+```math
+L = \mathbb{E}_{x_0, x_1, t} \left\lVert v_\theta(x_t, t) - (x_1 - x_0) \right\rVert^2
+```
 
-Düz çizgi akışı çalışır ama öğrenilen yollar * aslında düz değil *  onlar eğri çünkü birçok `x_0`Aynı yere haritası yapabilirsiniz `x_1`Düzeltilmiş akışın yeniden akış aşaması:
+İşte bu.**条件流匹配（Conditional Flow Matching，CFM）**损失(Lipman,2023)  training无需模拟,从不展开 ODE──只采样 $(x_0, x_1, t)$Ve geri döndü.
 
-1. Rastgele eşleştirmeler ile tren akışı modeli v_1.
-2. Örnek N çift `(x_1, x_0)`'den v_1'i entegre ederek`x_1`İnişine kadar`x_0`- Evet .
-3. Bu çiftler artık "ODE eşleşmiş" olduğundan, aralarındaki düz çizgi interpolant gerçekten daha düz.
-4. Tekrar ediyorum.
+### 采样(Özleme)
 
-Pratikte 2 reflow iterasyonları, 2-4 adım sonucu çıkarmayı mümkün kılar. SDXL-Turbo, SD3-Turbo, LCM hepsi akışla eşleşen destil modellerdir.
+推理时沿时间*反向*积分学习到的向量场:
 
-### Neden bu 2024'te görüntüler için kazandı
+```math
+x_{t-\Delta t} = x_t - \Delta t \cdot v_\theta(x_t, t)
+```
+
+- Evet .$x_1 \sim \mathcal{N}(0, I)$開始,用 Euler 步降到 $t=0$- Evet.
+
+### 整流流(Liu,2022)(Düzeltilmiş akış (Liu 2022))
+
+Doğrudan çalışıyorum, ama öğrenme yolu aslında doğru değil, çünkü çok fazla.$x_0$Aynı kişiye görüntülenir.$x_1$, route会曲──整流的重流步骤:
+
+1. UZ随机配对训练流模型 $v_1$- Evet.
+2. - Ben de .$v_1$- Evet .$x_1$积分至落点 $x_0$, Tıpkı N için$(x_1, x_0)$- Evet.
+3. Bu örneklerle birlikte eğitim yapın.$v_2$                                                                                                                                                                                                                                                              
+4. Tekrarlıyorum.
+
+實踐中,2重流可接近线性,实现2至4步推理──SDXL-Turbo、SD3-Turbo、LCM 都是從流匹配蒸而來的模型──
+
+### Neden 2024 yılında resim alanında kazanmak için bu neden 2024 yılında kazanmak için
 
 Üç neden:
 
-1. **Simulation-free training** eğitim sırasında hiçbir ODE çıkmaz, uygulamak önemsiz.
-2. **Better loss geometry** Düz yollar tutarlı bir sinyal-gürültü ile karşılaştırılırken DDPM ε-kayıp programın kenarlarında kötü SNR'ye sahiptir.
-3. **Faster inference** SDXL-Turbo kalitesiyle 4-8 adım; tutarlılıklı destillasyonla 1 adım.
+1. **训练无需模拟**Bu, bir eğitim programı.
+2. **损失几何更好**DDPM ε 损失在调度两端 SNR 差──
+3. **推理更快**4'den 8'e kadar SDXL-Turbo kalitesine ulaşmak;
 
-## Akış eşleşimi vs DDPM  tam bağlantı
+## 流匹配与 DDPM 的精确联系(Açış eşleşmesi vs DDPM  tam bağlantı)
 
-Gaussian koşullu bir yolla akış eşleşmesi, belirli bir gürültü programı ile * difüsiyondır.`x_t = α(t) x_0 + σ(t) x_1`Zamanlama ve akış eşleşimi , Stratonovich ' in reformülasyonu ile `v = α'·x_0 - σ'·x_1`Bu ikisi Gaussian yolları için cebirsel olarak eşittir.
+Yüksek şartlı yolların ırk uyumluluğu, belirli bir ses düzeninin altında yayılma şeklinde oluşur.$x_t = \alpha(t) x_0 + \sigma(t) x_1$调度,流匹配就归原为 Stratonovich 重写的扩散,$v = \alpha' \cdot x_0 - \sigma' \cdot x_1$高斯路径下两者代数等价
 
-Akış eşleşimi ne ekledi: hedefin * netliği * (sıradan bir hız), temiz bir kayıp ve Gaussian olmayan interpolantlarla deney yapma izni.
+流匹配 getirilen yeni artış değeri hedef* netliğin* normal hızın) 、 daha net bir kayıp ve deneyin yüksek değeri olmayan eklemenin özgürlüğüdür.
 
 ```figure
 normalizing-flow
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`1D akış eşleşmesini iki modlu Gaussian karışımı üzerinde uyguluyor.`v_θ(x, t)`Bu, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelik yaparak, bir incelemede, bir incelemede, bir incelemede, bir incelik yaparak, bir incelemede, bir incelemede, bir incelemede, bir incelemede, bir incelemede, bir incelemede, bir incelemede, bir incelemede, bir incelemede, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir, bir
+`code/main.py`İki modoldaki yüksek karıştırma üzerinde bir akış uyumluluğu gerçekleştirmek.$v_\theta(x, t)$Bu, bir dizi farklı yönlü algılama makinesi ile yapılan bir ince inceleme yapımıdır.
 
-### Adım 1: Eğitim kaybı
+### 第 1 步: training loss (Treining loss)
 
 ```python
 def train_step(x0, net, rng, lr):
@@ -97,7 +97,7 @@ def train_step(x0, net, rng, lr):
     # backprop + update
 ```
 
-### Adım 2: Çok Adımlı Tahmin
+### 第 2 步:多步推理(Adım 2: Çok adımlı sonuç)
 
 ```python
 def sample(net, num_steps):
@@ -109,72 +109,72 @@ def sample(net, num_steps):
     return x
 ```
 
-### Adım 3: Adım sayısını karşılaştır
+### 第 3 步:比较步数(Adım 3: Adım sayısını karşılaştır)
 
-4 adımlı örnekleme cihazının 20 adımlı kaliteye eşleşmesini bekleyin.
+预期四步采样器已匹配二十步质量, bu gecikme için önemli bir anlam taşıyor.
 
-## Tuzaklar
+## 常见陷(Şeytanlar)
 
-- **Time parameterization.**Akış eşleşimi kullanımı `t ∈ [0, 1]`- Evet .`t=0`Verilerde,`t=1`DDPM kullanıyor `t ∈ [0, T]`- Evet .`t=0`Verilerde,`t=T`Aynı yönde, farklı ölçekte.
-- **Schedule choice.**Düzeltilmiş akışın düz çizgisi "akış eşleşme" programıdır, ancak daha iyi ölçek kapsamı için cosine veya logit-normal t örneğini kullanabilirsiniz (SD3 bunu yapar).
-- **Reflow cost.**Yeniden akış için çiftleştirilmiş veri kümesini oluşturmak, örnek başına tam bir sonuç geçişidir. Sadece 1-2 adım sonuç almanız gerektiğinde tekrar akış yapın.
-- **Classifier-free guidance still applies.**Sadece düzeltilen kombinasyonda ε ile v arasında değiş: `v_cfg = (1+w) v_cond - w v_uncond`- Evet .
+- **时间参数化。**流匹用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          $t \in [0, 1]$- Evet .$t=0$Evet, veriler.$t=1$Evet, sesli.$t \in [0, T]$- Evet .$t=0$Evet, veriler.$t=T$Bu sesli bir konu.
+- **调度选择。**整流流直线是典型流匹配调度,但可用余弦或logit 正态(Logit-normal) t采样(SD3 如此),改善尺度覆盖──
+- **重流成本。**Doğuştan ağırlıklı bir veri kümesi ile birlikte, her örnek bir kez tam olarak düşünülmelidir.
+- **无分类器引导（Classifier-Free Guidance，CFG）仍适用。**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $\epsilon$换成 $v$- ...$v_{\text{cfg}} = (1+w) v_{\text{cond}} - w v_{\text{uncond}}$- Evet.
 
-## Kullan
+## 实际应用(Use It)
 
-| Use case | 2026 stack |
+| 用途 | 2026 年技术栈 |
 |----------|-----------|
-| Text-to-image, best quality | Flow matching: SD3, Flux.1-dev |
-| Text-to-image, 1-4 steps | Distilled flow matching: Flux.1-schnell, SD3-Turbo, SDXL-Turbo |
-| Real-time inference | Consistency distillation from a flow-matched base (LCM, PCM) |
-| Audio generation | Flow matching: Stable Audio 2.5, AudioCraft 2 |
-| Video generation | Flow matching mixed with diffusion (Sora, Veo, Stable Video) |
-| Science / physics (particle trajectories, molecules) | Flow matching + equivariant vector field |
+| 最佳质量文生图 | 流匹配：SD3、Flux.1-dev |
+| 1 至 4 步文生图 | 蒸馏流匹配：Flux.1-schnell、SD3-Turbo、SDXL-Turbo |
+| 实时推理 | 从流匹配基模型做一致性蒸馏（LCM、PCM） |
+| 音频生成 | 流匹配：Stable Audio 2.5、AudioCraft 2 |
+| 视频生成 | 流匹配与扩散混合（Sora、Veo、Stable Video） |
+| 科学／物理（粒子轨迹、分子） | 流匹配与等变向量场 |
 
-Bir makalede 2025-2026 yıllarında "difüzondan hızlı" dediğinde neredeyse her zaman akış eşleşmesi + destillasyon oluyor.
+2025-2026 yılları, yayılmaktan daha hızlı, neredeyse her zaman akışla uyumlu bir şekilde giderek artıyor.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/skill-fm-tuner.md`. Skill, bir difüzyon tarzında model özellikini alır ve onu akışla eşleşen bir eğitim yapılandırmasına dönüştürür: program seçimi, zaman örneklemesi dağılımı (eşit / logit-normal), optimizer, reflow planı, hedef adım sayımı, eval protokolü.
+保存 `outputs/skill-fm-tuner.md` beceriler almayı genişletme biçiminde model kuralları, dönüşüm akışları uyumlandırma eğitim düzenlemesi:调度选择、时间采样分布(均/logit 正态) 、优化器、重流计划、目标步数、评估方案──
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**Çık .`code/main.py`ve gerçek veri dağıtımına karşı 1 adım vs 20 adım MSE karşılaştırın.
-2. **Medium.**Üniforma ' dan geç .`t`Örneklemeyi normal logit'e (t ortasında örneklemeyi yoğunlaştırır) yapılır.
-3. **Hard.**Bir reflow iterasyonunu uygulayın: ilk modeli entegre ederek çiftleştirilmiş (x_0, x_1) oluşturun, çiftler üzerinde ikinci bir model eğitiniz ve 1 adım örnek kalitesini karşılaştırın.
+1. **简单。**运行  İşlem`code/main.py`, gerçek verilerin dağıtımına göre bir adım ile 20 adım karşılaştırıldığında ortalama hatalar (MSE)
+2. **中等。**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $t$采样改为logit 正态(采样集中于 t 中部) ――Model质量是否提高?
+3. **困难。**实现一次重流:积分第一个模型产生配对 $(x_0, x_1)$, in couplage on training second model, compare single step sample quality──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Flow matching | "Straight-line diffusion" | Train `v_θ(x, t)` to match `x_1 - x_0` along an interpolant. |
-| Rectified flow | "Reflow" | Iterative procedure that straightens learned flows. |
-| Velocity field | "v_θ" | Output of the model — the direction to move `x_t`. |
-| Straight-line interpolant | "The path" | `x_t = (1-t)·x_0 + t·x_1`; trivial target derivative. |
-| Euler sampler | "1st order ODE solver" | Simplest integrator; works well when paths are straight. |
-| Logit-normal t | "SD3 sampling" | Concentrate `t` sampling toward mid-values where gradients are strongest. |
-| Consistency distillation | "1-step sampler" | Train a student to map any `x_t` directly to `x_0`. |
-| CFG with velocity | "v-CFG" | `v_cfg = (1+w) v_cond - w v_uncond`; same trick, new variable. |
+| 流匹配（Flow Matching） | “直线扩散” | 训练 $v_\theta(x, t)$ 沿插值路径匹配 $x_1 - x_0$。 |
+| 整流流（Rectified Flow） | “重流” | 拉直已学习流的迭代过程。 |
+| 速度场（Velocity Field） | “v_θ” | 模型输出，即移动 $x_t$ 的方向。 |
+| 直线插值（Straight-line Interpolant） | “路径” | $x_t = (1-t) \cdot x_0 + t \cdot x_1$；目标导数很简单。 |
+| Euler 采样器（Euler Sampler） | “一阶 ODE 求解器” | 最简单积分器，路径直时效果好。 |
+| logit 正态 t（Logit-normal t） | “SD3 采样” | 将 $t$ 采样集中到梯度最强的中间值。 |
+| 一致性蒸馏（Consistency Distillation） | “单步采样器” | 训练学生将任意 $x_t$ 直接映射到 $x_0$。 |
+| 速度 CFG（CFG with Velocity） | “v-CFG” | $v_{\text{cfg}} = (1+w) v_{\text{cond}} - w v_{\text{uncond}}$；同一技巧，新变量。 |
 
-## Üretim notu: Flux.1-schnell en hızlı akış eşleşme
+## 生产说明:Flux.1-schnell 展示流匹配的最高速度(İstimate Not: Flux.1-schnell en hızlı akış eşleşme)
 
-Flow matching'in üretim kazancı Flux.1-schnell  bir akış eşleşen DiT Flux-dev dereceli kalitesi korurken 1-4 sonuçlandırma adımlarına doğru destillenir. Niels'in "Run Flux on an 8GB machine" not defteri referans dağıtım tarifi: T5 + CLIP kodlaması, kuantistik MMDiT tanımlaması (sharp vs. 50 için 4 adım), VAE kodlaması.
+流匹配的生产胜利是Flux.1-schnell:将流匹配 DiT 蒸为 1至4推理步骤,保留Flux-dev 级质量。Niels's在8GB 机器运行中流笔记本是参考部署方案:T5 + CLIP 编码、量化MMDiT 去噪(schnell 4 步,dev 50 步)、VAE 解码──成本如下:
 
-| Variant | Steps | Latency at 1024² on L4 | Total FLOPs (relative) |
+| 变体 | 步数 | L4 上 1024² 延迟 | 总浮点运算量（相对值） |
 |---------|-------|------------------------|------------------------|
-| Flux.1-dev (raw) | 50 | ~15 s | 1.0× |
-| Flux.1-schnell | 4 | ~1.2 s | 0.08× (12× faster) |
+| Flux.1-dev（原始） | 50 | ~15 s | 1.0× |
+| Flux.1-schnell | 4 | ~1.2 s | 0.08×（快 12 倍） |
 | SDXL-base | 30 | ~4 s | 0.25× |
-| SDXL-Lightning 2-step | 2 | ~0.3 s | 0.03× |
+| SDXL-Lightning 两步版 | 2 | ~0.3 s | 0.03× |
 
-Üretim kuralı: **flow-matched base + distillation = the 2026 default for fast text-to-image.**Her büyük satıcı bu kombinasyonu gönderir: SD3-Turbo (SD3 + akış + destillasyon), Flux-schnell (Flux-dev + düzeltilmiş akış düzeltmesi), CogView-4-Flash.
+Doğum kuralları:**流匹配基模型加蒸馏，是 2026 年快速文生图的默认方案。**Çeşitli büyük fabrikalar bu komployu teslim ediyor:SD3-Turbo(SD3 + 流 + 蒸)、Flux-schnell(Flux-dev + 整流流拉直)、CogView-4-Flash──纯扩散基模型只存于旧检查点──
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Liu, Gong, Liu (2022). Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow](https://arxiv.org/abs/2209.03003) Düzeltilmiş akış.
-- [Lipman et al. (2023). Flow Matching for Generative Modeling](https://arxiv.org/abs/2210.02747) akış eşleşimi.
-- [Esser et al. (2024). Scaling Rectified Flow Transformers for High-Resolution Image Synthesis](https://arxiv.org/abs/2403.03206) SD3, ölçekte düzeltilmiş akış.
-- [Albergo, Vanden-Eijnden (2023). Stochastic Interpolants](https://arxiv.org/abs/2303.08797) FM + yayılımı kapsadığı genel çerçeve.
-- [Song et al. (2023). Consistency Models](https://arxiv.org/abs/2303.01469) 1 aşamalı difüzyon/ akış destilasyonu.
-- [Sauer et al. (2023). Adversarial Diffusion Distillation (SDXL-Turbo)](https://arxiv.org/abs/2311.17042)Turbo varianti.
-- [Black Forest Labs (2024). Flux.1 models](https://blackforestlabs.ai/announcing-black-forest-labs/) üretimdeki akış eşleşimi.
+- [Liu、Gong、Liu（2022）：直且快的流：用整流流学习生成和传输数据（Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow）](https://arxiv.org/abs/2209.03003)- Evet.
+- [Lipman 等（2023）：用于生成建模的流匹配（Flow Matching for Generative Modeling）](https://arxiv.org/abs/2210.02747)- Evet.
+- [Esser 等（2024）：扩展整流流 Transformer 以合成高分辨率图像（Scaling Rectified Flow Transformers for High-Resolution Image Synthesis）](https://arxiv.org/abs/2403.03206):SD3, büyük boyutlu tüm akım:
+- [Albergo、Vanden-Eijnden（2023）：随机插值（Stochastic Interpolants）](https://arxiv.org/abs/2303.08797)• kapsamlılık ve genişleme için genel çerçeve
+- [Song 等（2023）：一致性模型（Consistency Models）](https://arxiv.org/abs/2303.01469):扩散/流的单步蒸──
+- [Sauer 等（2023）：对抗扩散蒸馏（Adversarial Diffusion Distillation，SDXL-Turbo）](https://arxiv.org/abs/2311.17042)Turbo 变体──
+- [Black Forest Labs（2024）：Flux.1 模型](https://blackforestlabs.ai/announcing-black-forest-labs/): üretim 流匹配。

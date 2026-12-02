@@ -1,67 +1,67 @@
-# Diffusion Models  DDPM sıfırdan
+# 扩散模型:从零实现 DDPM(Difusion Models  DDPM from Scratch)
 
-> Ho, Jain, Abbeel (2020) alanı durduramadığı bir tarif verdi. Bir bin küçük adım üzerinde gürültü ile verileri yok edin. Gürültüyü tahmin etmek için bir sinir ağı eğit. Süresini çıkarma esnasında tersine çevirin. Bugün her ana akım görüntü, video, 3D ve müzik modeli bu döngü üzerinde çalışır, muhtemelen akış eşleşmesi veya tutarlılık hilelerle üstü.
+> Ho、Jain、Abbeel ((2020) tüm alanı terk etmek zor bir çözüm verdi: 1000 küçük adımlarla gürültü bozukluğu verileri ile, bir sinir ağı tahmin gürültüsü eğitimi, yeniden bir düşünce sırasında geri dönüş süreci.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 3 · 02 (Backprop), Phase 8 · 02 (VAE)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 3 · 02（反向传播），阶段 8 · 02（VAE）
+**Time:** ~75 分钟
 
-## Sorun
+## 问题(Problem)
 
-Örnek almak ister misin ?`p_data(x)`GAN'lar genellikle farklı bir minimum oyun oynar. VAE'ler Gaussian dekodöründen bulanık örnekler üretir. Gerçekten istediğiniz şey (a) tek sabit bir kayıp (saddle point, no minimax) olan bir eğitim hedefi.`log p(x)`(böylelikle olasılığınız var) ve (c) SOTA kalitesine uyan örnekler.
+İhtiyacın var .$p_{\text{data}}(x)$Bu nedenle, bu programın temelinde, bir dizi yenilikçi ve yenilikçi eğitim programı oluşturmak için, bir dizi yenilikçi eğitim programı oluşturmak için, bir dizi yenilikçi eğitim programı oluşturmak için, bir dizi yenilikçi eğitim programı oluşturmak için, bir dizi yenilikçi eğitim programı oluşturmak için, bir dizi yenilikçi eğitim programı oluşturmak için, bir dizi yenilikçi eğitim programı oluşturmak için, bir dizi yenilikçi eğitim programı oluşturmak için, bir dizi yenilikçi eğitim programı oluşturmak için, bir dizi yenilikçi eğitim programı oluşturmak için, bir dizi yenilikçi eğitim programı oluşturmak için, bir dizi yenilikçi eğitim programı oluşturmak için, bir dizi yenilikçi eğitim programı oluşturmak için, bir dizi yenilikçi eğitim programı oluşturmak için, bir dizi yenilikçi eğitim programı oluşturmak için, bir dizi yenilikçi eğitim programı oluşturmak için, bir dizi yenilikçi eğitim programı oluşturmak için, bir dizilikçi bir program oluşturmak için, bir dizilikçi bir programı oluşturmak için, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizilim, bir dizi, bir dizilim, bir dizilim, bir dizilim, bir dizi, bir dizilim, bir dizi, bir dizilim, bir dizi, bir dizilim, bir dizi, bir dizi, bir dizi, bir dizi, bir dizi, bir dizi, bir dizi, bir dizi, bir dizi, bir dizi, bir dizi, bir dizi, bir dizi, bir dizi, bir dizi, bir dizi, bir dizi, bir dizi, bir dizi, bir dizi, bir dizi, bir dizi, bir dizi, bir dizi, bir dizi, bir, bir, bir$\log p(x)$Bu nedenle de benzer şekilde elde edilebilir.
 
-Sohl-Dickstein et al. (2015) teorik bir cevabı vardı: Markov zinciri tanımlamak `q(x_t | x_{t-1})`Bu da yavaş yavaş Gaussian gürültüsünü ekler ve ters bir zincir oluşturur.`p_θ(x_{t-1} | x_t)`Bu, bir kayıpın bir satır olarak basitleştirilebileceğini gösterdi. 2020 yılında bu bir meraklılıktu. 2021 yılında en son örnekler üretti. 2022 yılında Stable Diffusion oldu. 2026 yılında altyapı.
+Sohl-Dickstein et. (2015) teorik bir cevap verdi: Markov zinciri tanımlamak için adım adım yüksek sesli bir Markov zinciri eklemek)$q(x_t \mid x_{t-1})$, re-training反向链 $p_\theta(x_{t-1} \mid x_t)$去噪──Ho、Jain、Abbeel(2020)说明损失可简化为一行:预测噪声,并理了数学推导──2020年它还只是新奇方法;2021年产生最先进样本;2022年成为稳定的扩散;2026年则已成为底层基础──
 
-## Anlaşım
+## 概念(Konsep)
 
-![DDPM: forward noise, reverse denoise](../assets/ddpm.svg)
+![DDPM：正向加噪，反向去噪](../assets/ddpm.svg)
 
-**Forward process `q`.**Gaussian gürültüsünü ekleyin .`T`Kapalı form  matematikin ele alınması 'nin nedeni kumületif adımın da Gaussian olmasıdır:
+**正向过程（Forward Process）$q$。**分 $T$个小步添加高的噪音──其闭式表达,也就是数学上可处理的原因,累积步骤中仍然高的分布:
 
-```
-q(x_t | x_0) = N( sqrt(α̅_t) · x_0,  (1 - α̅_t) · I )
-```
-
-nerede`α̅_t = ∏_{s=1..t} (1 - β_s)``β_t`- Seç .`β_t`1e-4'den 0.02'e kadar lineer olarak T=1000 adım üzerinde ve `x_T`Yaklaşık olarak `N(0, I)`- Evet .
-
-**Reverse process `p_θ`.**Bir sinir ağını öğrenin .`ε_θ(x_t, t)`Bu da eklenen gürültüyü tahmin eder.`x_t`, aşağıdakilerle tanımlanır:
-
-```
-x_{t-1} = (1 / sqrt(α_t)) · ( x_t - (β_t / sqrt(1 - α̅_t)) · ε_θ(x_t, t) )  +  σ_t · z
+```math
+q(x_t \mid x_0) = \mathcal{N}\left( \sqrt{\bar{\alpha}_t} \cdot x_0, (1 - \bar{\alpha}_t) \cdot I \right)
 ```
 
-nerede`σ_t`Ya da`sqrt(β_t)`Bu ifade çirkin ama sadece cebir  çözmek için `x_{t-1}`Arka tarafı verildiği için`q(x_{t-1} | x_t, x_0)`ve yerine getirmek`x_0`gürültü tahminleri ile.
+Bu da bir şey.$\beta_t$调度有 $\bar\alpha_t = \prod_{s=1}^{t} (1 - \beta_s)$❖ 让 $\beta_t$- Evet .$T=1000$1e-4'ten 0.02'e yükseltildi.$x_T$Yaklaşık olarak.$\mathcal{N}(0, I)$- Evet.
 
-**Training loss.**
+**反向过程（Reverse Process）$p_\theta$。**Öğrenme                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           $\epsilon_\theta(x_t, t)$- Kesinlikle.$x_t$, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,
 
+```math
+x_{t-1} = \frac{1}{\sqrt{\alpha_t}} \cdot \left( x_t - \frac{\beta_t}{\sqrt{1 - \bar{\alpha}_t}} \cdot \epsilon_\theta(x_t, t) \right) + \sigma_t \cdot z
 ```
-L_simple = E_{x_0, t, ε} [ || ε - ε_θ( sqrt(α̅_t) · x_0 + sqrt(1 - α̅_t) · ε,  t ) ||² ]
+
+İçlerinden $\sigma_t$Çı$\sqrt{\beta_t}$Ya da öğrenmek için farklılıklar.$q(x_{t-1} \mid x_t, x_0)$Çıkış .$x_{t-1}$,再将 $x_0$                                                                                                                                                                                                                                                              
+
+**训练损失。**
+
+```math
+L_{\text{simple}} = \mathbb{E}_{x_0, t, \epsilon} \left[ \left\lVert \epsilon - \epsilon_\theta\left( \sqrt{\bar{\alpha}_t} \cdot x_0 + \sqrt{1 - \bar{\alpha}_t} \cdot \epsilon, t \right) \right\rVert^2 \right]
 ```
 
-Örnek`x_0`Verilerden, rastgele bir seçin.`t`, örnek`ε ~ N(0, I)`, gürültülü hesaplayın .`x_t`Bir atışta kapalı formda, gürültüye geri döner.
+Verilerden alıntı$x_0$, her zaman seçilir$t$- Evet .$\epsilon \sim \mathcal{N}(0, I)$Bir kez gürültüyle hesaplama yaparak açıklama yap .$x_t$Bir kayıp, bir sorun, bir sorun, bir sorun, bir sorun yok.
 
-**Sampling.**Başlayın .`x_T ~ N(0, I)`- Geri adımını tekrarla .`t = T`- ...`1`- Tamam.
+**采样（Sampling）。**- Evet .$x_T \sim \mathcal{N}(0, I)$Başlayın, basın$t = T$1 代反向步骤,即完成──
 
 ## Neden işe yarıyor?
 
-Üç içgüdü:
+Üçüncü görüş:
 
-1. **Denoising is easy; generating is hard.**- Evet .`t=T`, veriler saf gürültü  ağ küçük bir sorunu çözmek zorunda.`t=0`... ağ sadece birkaç piksel temizlemek zorunda.`t`Bu sorun zor ama ağın her gürültü seviyesinden aynı ağırlıklardan akıp giden birçok gradiyenti var.
+1. **去噪容易，生成困难。**- Evet .$t=T$DATA sadece gürültü, ağ basit bir sorun çözmek için; $t=0$时网络只需要清理少量像素──中间 $t$Sorunlar daha zor, ama tüm gürültü seviyelerinin büyük bir seviyesinde aynı ağırlık vardır.
 
-2. **Score matching in disguise.**Vincent (2011) gürültü tahmininin tahminle eşdeğer olduğunu kanıtladı `∇_x log q(x_t | x_0)`Bu puanı kullanan geri SDE, yoğunluk gradiyenti 'nin yukarısına doğru yüksek olasılık bölgelerine doğru yönlendirilmiş rastgele bir yürüyüş yapar.
+2. **变相的分数匹配（Score Matching）。**Vincent ((2011) kanıt, tahmin sesleri tahmin değerine $\nabla_x \log q(x_t \mid x_0)$,即*分数(Score) *。反向随机微分方程(Stochastic Differential Equation,SDE) tarafından yoğunluk derecesi üzerinde yürütülür, yüksek olasılıkla bölgeye doğru yönlendirilir.
 
-3. **The ELBO reduces to simple MSE.**DDPM'nin parametreleştirmesiyle bu KL terimleri, belirli koeficientlerle gürültü öngörüsü üzerinde MSE'ye basitleştirilmiştir; Ho koeficientleri düşürmüştür (sadece kayıp olarak adlandırılır) ve kalitesi * iyileştirilmiştir*.
+3. **证据下界（Evidence Lower Bound，ELBO）简化为均方误差（Mean Squared Error，MSE）。**完整变分下界 her zaman aşamasında KL 项 vardır. DDPM 参数化 uygulandıktan sonra, bu 项lerin basitleştirilmesi belirli bir 系ye sahip gürültü öngörü MSE; Ho 掉系ye, 简单损失,质量反而*提高* olarak adlandırılır.
 
 ```figure
 diffusion-denoise
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`1 boyutlu DDPM uygulamasını uyguluyor. Veriler iki modlu bir karışım. "net" ise küçük bir MLP'dir.`(x_t, t)`Bu, bir çizgi kaybı, örneği alınarak geri zincir tekrarlanır.
+`code/main.py`实现一维 DDPM──数据是双模态混合分布──网络是接收 $(x_t, t)$Ve çıkış öngörülmüş gürültü biçimindeki çok katlı algılama makinesi (MLP) ◊
 
-### Adım 1: Önceki program (kapalı form)
+### 第 1 步:正向调度的闭式形式(Adım 1: ileriye doğru program (kapalı form))
 
 ```python
 betas = [1e-4 + (0.02 - 1e-4) * t / (T - 1) for t in range(T)]
@@ -73,7 +73,7 @@ for a in alphas:
     alpha_bars.append(cum)
 ```
 
-### İkinci adım: örnek`x_t`Tek bir atışta
+### İkinci adım: Bir kez alın.`x_t`(Adım 2: bir çekimde x_t örneği)
 
 ```python
 def forward_sample(x0, t, alpha_bars, rng):
@@ -83,7 +83,7 @@ def forward_sample(x0, t, alpha_bars, rng):
     return x_t, eps
 ```
 
-### Adım 3: Tek eğitim adımı
+### 第 3 步:一次训练步骤(Adım 3: bir eğitim adımı)
 
 ```python
 def train_step(x0, model, alpha_bars, rng):
@@ -94,7 +94,7 @@ def train_step(x0, model, alpha_bars, rng):
     return loss, gradient_step(model, ...)
 ```
 
-### 4. adım: ters örnekleme
+### 第4 步:反向采样(Adım 4: ters örnekleme)
 
 ```python
 def sample(model, alpha_bars, T, rng):
@@ -108,78 +108,78 @@ def sample(model, alpha_bars, T, rng):
     return x
 ```
 
-40 zaman aşamasıyla ve 24 birim MLP ile 1 boyutlu bir sorun için, bu, iki mod karışımını ~ 200 dönemde öğrenir.
+40 zaman aşamasında 24 adet MLP'nin bir boyutlu sorunu, yaklaşık 200 adet eğitim döngüsü için iki biçimli karışık dağılım vardır.
 
-## Zaman şartlandırması
+## 时间条件(Saat koşullaması)
 
-Ağ hangi zaman aşamasını tanımladığını bilmesi gerekiyor.
+网络需要知道正在对什么时间步行走噪音的.
 
-- **Sinusoidal embedding.**Transformer pozisyon kodlaması gibi.`embed(t) = [sin(t/ω_0), cos(t/ω_0), sin(t/ω_1), ...]`Bir MLP'yi geçiyor ve ağda yayınlanıyor.
-- **Film / group-norm conditioning.**Proje, her blokta kanal ölçeğine/kıskançlığa (FiLM) yerleştirilmektedir.
+- **正弦嵌入（Sinusoidal Embedding）。**类似变压器 位置编码──$\text{embed}(t) = [\sin(t/\omega_0), \cos(t/\omega_0), \sin(t/\omega_1), \ldots]$◊ MLP 后广播进网络──
+- **FiLM／组归一化条件控制（Group-norm Conditioning）。**Her blok, bir projeye yerleştirilir.
 
-Oyuncak kodumuz sinusoidal → concat kullanıyor.
+玩具代码正弦嵌入再拼接──制作 U-Net 使用 FiLM──
 
-## Tuzaklar
+## 常见陷(Şeytanlar)
 
-- **Schedule matters a lot.**Düzsel `β`DDPM'nin varsayılan, ancak cosine şeması (Nichol & Dhariwal, 2021) aynı hesaplama için daha iyi FID verir.
-- **Timestep embedding is fragile.**Çürük geçiyor .`t`bir yüzerken oyuncak 1-D için çalışır ama görüntüler için başarısız olur; her zaman uygun bir yerleştirme kullanın.
-- **V-prediction vs ε-prediction.**Sık rejimler için (çok küçük veya çok büyük t), `ε`Sinyal-gürültü zayıflığı.`v = α·ε - σ·x`) daha istikrarlıdır; SDXL, SD3 ve Flux kullanırlar.
-- **Classifier-free guidance.**Sonuçta, hem koşullu hem de koşulsuz hesaplayın.`ε`O zaman ...`ε_cfg = (1 + w) · ε_cond - w · ε_uncond`- Evet .`w ≈ 3-7`8. derste ele alındı.
-- **1000 steps is a lot.**Üretim DDIM (20-50 adım), DPM-Solver (10-20 adım) veya destillasyon (1-4 adım) kullanır.
+- **调度影响很大。**线性 $\beta$DDPM 默认值,但余弦调度(Nichol 与 Dhariwal,2021)
+- **时间步嵌入容易出问题。**Başlangıç$t$作为浮点数输入在一维玩具中可行,图像中不行;始终使用恰当嵌入──
+- **v 预测与 ε 预测（V-prediction vs ε-prediction）。**Çevre bölgesi içinde (çok küçük veya çok büyük)$\epsilon$                                                                                                                                                                                                                                                              $v = \alpha \cdot \epsilon - \sigma \cdot x$) daha sabit;SDXL、SD3、Flux hepsi kullanıyor.
+- **无分类器引导（Classifier-Free Guidance，CFG）。**推理时计算条件与无条件 $\epsilon$Sonra da$\epsilon_{\text{cfg}} = (1 + w) \cdot \epsilon_{\text{cond}} - w \cdot \epsilon_{\text{uncond}}$混合,$w \approx 3\text{-}7$△见第08 课──
+- **1000 步太多。**生产使用去噪散隐式模型 (Difusion Implicit Model,DDIM;20 至 50 步) 、DPM-Solver (DPM-Solver) 、10 至 20 步) 、蒸 (蒸) 、1 至 4 步) 、见第 12 课──
 
-## Kullan
+## 实际应用(Use It)
 
-| Role | Typical stack in 2026 |
+| 用途 | 2026 年典型技术栈 |
 |------|-----------------------|
-| Image pixel-space diffusion (small, toy) | DDPM + U-Net |
-| Image latent diffusion | VAE encoder + U-Net or DiT (Lesson 07) |
-| Video latent diffusion | Spatiotemporal DiT (Sora, Veo, WAN) |
-| Audio latent diffusion | Encodec + diffusion transformer |
-| Science (molecules, proteins, physics) | Equivariant diffusion (EDM, RFdiffusion, AlphaFold3) |
+| 图像像素空间扩散（小型、玩具） | DDPM + U-Net |
+| 图像潜空间扩散 | VAE 编码器 + U-Net 或扩散 Transformer（Diffusion Transformer，DiT；第 07 课） |
+| 视频潜空间扩散 | 时空 DiT（Sora、Veo、WAN） |
+| 音频潜空间扩散 | Encodec + 扩散 Transformer |
+| 科学（分子、蛋白质、物理） | 等变扩散（Equivariant Diffusion；EDM、RFdiffusion、AlphaFold3） |
 
-Diffusion, evrensel üreticiden oluşan omurgasıdır. Akış eşleşimi (Desin 13) genellikle aynı kalite için çıkarım hızı üzerinde kazanan 2024-2026 rakipidir.
+扩散是通用生成骨干──流匹配(Flow Matching,第 13 课) is 2024-2026 yıllarındaki yarışçılar, aynı kalitede genellikle daha hızlı olarak düşünülür.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/skill-diffusion-trainer.md`. Yetenek bir veri kümesi + hesaplama bütçesi ve çıkışları alır: program (lineer/kosin/sigmoid), tahmin hedefi (ε/v/x), adım sayısı, rehberlik ölçeği, örnekleme ailesi ve değerlendirme protokolü.
+保存 `outputs/skill-diffusion-trainer.md` beceriler alım, bilgi ve bilgi alım, bilgi ve bilgi alım, bilgi ve bilgi alım, bilgi ve bilgi alım, bilgi ve bilgi alım, bilgi ve bilgi alım, bilgi ve bilgi alım, bilgi ve bilgi alım, bilgi ve bilgi alım, bilgi ve bilgi alım, bilgi alım, bilgi ve bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım ve bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi alım, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, bilgi, egitim, bilgi, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, egitim, eg
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**T' yi 40 ' dan 10 ' a değiştirin `code/main.py`- Örnek kalitesi (işlemlerin görsel histogramı) nasıl bozulur?
-2. **Medium.**E-büyüklüğünden V-büyüklüğüne geçin. Geri adımları tekrar alın. Son örnek kalitesini karşılaştırın.
-3. **Hard.**Sınıf etiketi üzerinde koşul `c ∈ {0, 1}`, eğitim sırasında ve örnekleme zamanında kullanımı %10 düşürmek `ε = (1+w)·ε_cond - w·ε_uncond`Şartlı modda vurma oranını ölçmek`w = 0, 1, 3, 7`- Evet .
+1. **简单。**- Ben de .`code/main.py`T 40'dan 10'a değişir.
+2. **中等。**预测改成 v 预测, yeniden yönlendirme, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测, 预测 预测, 预测, 预测, 预测 预测 预测 预测 预测 预测 预测 预测
+3. **困难。**加入 CFG──以类别标签 $c \in \lbrace 0, 1 \rbrace$Şartlı olarak, eğitim sırasında %10                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     $\epsilon = (1+w) \cdot \epsilon_{\text{cond}} - w \cdot \epsilon_{\text{uncond}}$                                                                                                                                                                                                                                                              $w = 0, 1, 3, 7$时条件模式命中率──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Forward process | "Adding noise" | Fixed Markov chain `q(x_t \| x_{t-1})` that destroys the data. |
-| Reverse process | "Denoising" | Learned chain `p_θ(x_{t-1} \| x_t)` that reconstructs the data. |
-| β schedule | "The noise ladder" | Per-step variance; linear, cosine, or sigmoid. |
-| α̅ | "Alpha bar" | Cumulative product `∏(1 - β)`; gives closed-form `x_t` from `x_0`. |
-| Simple loss | "MSE on noise" | `\|\|ε - ε_θ(x_t, t)\|\|²`; all variational derivations collapse to this. |
-| ε-prediction | "Predict noise" | Output is the noise added; standard DDPM. |
-| V-prediction | "Predict velocity" | Output is `α·ε - σ·x`; better conditioning across t. |
-| DDPM | "The paper" | Ho et al. 2020; linear β, 1000 steps, U-Net. |
-| DDIM | "Deterministic sampler" | Non-Markov sampler, 20-50 steps, same training objective. |
-| Classifier-free guidance | "CFG" | Mix conditional and unconditional noise predictions to amplify conditioning. |
+| 正向过程（Forward Process） | “加噪” | 破坏数据的固定马尔可夫链 $q(x_t \mid x_{t-1})$。 |
+| 反向过程（Reverse Process） | “去噪” | 重建数据的学习链 $p_\theta(x_{t-1} \mid x_t)$。 |
+| β 调度（β Schedule） | “噪声阶梯” | 每步方差，可以是线性、余弦或 sigmoid。 |
+| α̅ | “Alpha bar” | 累积乘积 $\prod (1 - \beta)$；给出从 $x_0$ 得到 $x_t$ 的闭式形式。 |
+| 简单损失（Simple Loss） | “噪声上的 MSE” | $\lVert \epsilon - \epsilon_\theta(x_t, t) \rVert^2$；所有变分推导最终归于此。 |
+| ε 预测（ε-prediction） | “预测噪声” | 输出所加噪声，标准 DDPM 做法。 |
+| v 预测（V-prediction） | “预测速度” | 输出 $\alpha \cdot \epsilon - \sigma \cdot x$，跨 t 的条件性质更好。 |
+| 去噪扩散概率模型（Denoising Diffusion Probabilistic Model，DDPM） | “那篇论文” | Ho 等，2020；线性 β、1000 步、U-Net。 |
+| DDIM | “确定性采样器” | 非马尔可夫采样器，20 至 50 步，训练目标相同。 |
+| 无分类器引导（Classifier-Free Guidance） | “CFG” | 混合条件和无条件噪声预测，强化条件控制。 |
 
-## Üretim Notu: Diffüzyona ilişkin sonuçlar bir adım sayım sorunu
+## 生产说明:扩散推理的核心是步数(İşlem notu: difüzyon çıkarımı bir adım sayım sorunu)
 
-DDPM kağıdı T=1000 ters adımları çalışır. Kimse üretimde bu gemi. Her gerçek sonuç yığın üç stratejiden birini seçer  ve her haritada temiz bir şekilde üretim çerçevesinde "kenden gecikme geliyor"
+DDPM 论文运行 T=1000 个反向步骤――生产没有人这样做――实际推理都从三类策略中选,每个类都可应对生产问题延迟来自哪里:
 
-1. **Faster sampler, same model.**DDIM (20-50 adım), DPM-Solver++ (10-20), UniPC (8-16).`ε_θ`Ağırlıklar dokunulmamış.
-2. **Distillation.**Öğrenciyi daha az adımla öğretmenine eşleştirmek için eğit: Gelişmiş Destillation (2 → 1), Düzgünlik Modeller (Özbürekli → 1-4), LCM, SDXL-Turbo, SD3-Turbo. Gecikme 5-10 x daha azaltır, yeniden eğitime ihtiyaç duyar.
-3. **Caching and compilation.** `torch.compile(unet, mode="reduce-overhead")`TensorRT-LLM'in yayılma arka planları.`xformers`/SDPA dikkat, bf16 ağırlıkları. Adımlık gecikme ~ 2 ×. (1) ve (2) ile yığılır.
+1. **更快采样器，同一模型。**DDIM(20 ~ 50 步) 、DPM-Solver++(10 ~ 20) 、UniPC(8 ~ 16)  Direct substitute反向循环,不动训练好 $\epsilon_\theta$权重──延迟降低 20 至 50 倍──
+2. **蒸馏（Distillation）。**訓練学生用更少步数匹配教师:渐进蒸(Progressive Distillation;2 → 1)、一致性模型(Konsistenlik Modelleri;任意步数 → 1 至 4)、LCM、SDXL-Turbo、SD3-Turbo──再降低 5 至 10 倍延迟,但需重新训练──
+3. **缓存与编译。** `torch.compile(unet, mode="reduce-overhead")`、TensorRT-LLM                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      `xformers`/SDPA dikkat力、bf16 权重──每步延迟约降低 2倍,可与 (1)、(2) 叠加──
 
-Bir üretim dağıtım sunucu için bütçe konuşması, LLM için üretim literatüründe tarif edilen gibi: gecikme `num_steps × step_cost + VAE_decode`, geçiş `batch_size × (num_steps × step_cost)^-1`TTFT küçüktür (bir adım); TPOT eşdeğeri tam yanıt süresi, çünkü görüntü oluşturma kullanıcı açısından "her zaman"dır.
+Ürün genişleme servisinin bütçe tartışması ile literatürde büyük dil modelleri (LLM) tartışması aynı:延迟为`num_steps × step_cost + VAE_decode`, 吞吐量为`batch_size × (num_steps × step_cost)^-1`△首词元时间 (TTFT) 很小(一步);相当于每输出词元时间 (Total Time Per Output Token, TPOT) △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Sohl-Dickstein et al. (2015). Deep Unsupervised Learning using Nonequilibrium Thermodynamics](https://arxiv.org/abs/1503.03585) yayılma kağıdı, zamanından önce.
-- [Ho, Jain, Abbeel (2020). Denoising Diffusion Probabilistic Models](https://arxiv.org/abs/2006.11239) DDPM.
-- [Song, Meng, Ermon (2021). Denoising Diffusion Implicit Models](https://arxiv.org/abs/2010.02502) DDIM, daha az adım.
-- [Nichol & Dhariwal (2021). Improved DDPM](https://arxiv.org/abs/2102.09672)- Kosinus programı, öğrenilmiş değişim.
-- [Dhariwal & Nichol (2021). Diffusion Models Beat GANs on Image Synthesis](https://arxiv.org/abs/2105.05233) sınıflandırıcı rehberliği.
-- [Ho & Salimans (2022). Classifier-Free Diffusion Guidance](https://arxiv.org/abs/2207.12598)CFG.
-- [Karras et al. (2022). Elucidating the Design Space of Diffusion-Based Generative Models (EDM)](https://arxiv.org/abs/2206.00364) Tek bir notasyon, en temiz tarif.
+- [Sohl-Dickstein 等（2015）：利用非平衡热力学进行深度无监督学习（Deep Unsupervised Learning using Nonequilibrium Thermodynamics）](https://arxiv.org/abs/1503.03585):超前的扩散文──
+- [Ho、Jain、Abbeel（2020）：去噪扩散概率模型（Denoising Diffusion Probabilistic Models）](https://arxiv.org/abs/2006.11239)DDPM.
+- [Song、Meng、Ermon（2021）：去噪扩散隐式模型（Denoising Diffusion Implicit Models）](https://arxiv.org/abs/2010.02502)Daha az bir adım var.
+- [Nichol 与 Dhariwal（2021）：改进 DDPM（Improved DDPM）](https://arxiv.org/abs/2102.09672)Üssün düzeni, farklılıkları öğrenmek.
+- [Dhariwal 与 Nichol（2021）：扩散模型在图像合成上击败 GAN（Diffusion Models Beat GANs on Image Synthesis）](https://arxiv.org/abs/2105.05233):分类器引导。
+- [Ho 与 Salimans（2022）：无分类器扩散引导（Classifier-Free Diffusion Guidance）](https://arxiv.org/abs/2207.12598)- Evet.
+- [Karras 等（2022）：阐明基于扩散的生成模型设计空间（Elucidating the Design Space of Diffusion-Based Generative Models，EDM）](https://arxiv.org/abs/2206.00364)En net bir çözüm.

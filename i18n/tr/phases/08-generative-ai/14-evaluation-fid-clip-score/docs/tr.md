@@ -1,97 +1,97 @@
-# Değerlendirme  FID, CLIP puanı, insan tercihleri
+# 评估:FID、CLIP 分数与人类偏好(Beyalanma  FID, CLIP Score, Human Preference)
 
-> Her jeneratif model lider tablosu, insan tercih alanından FID, CLIP puanı ve kazanım oranını belirtir. Her sayı, belirlenmiş bir araştırmacı oynayabilecek bir başarısızlık moduna sahiptir.
+> Her bir üretim modeli sıralaması FID, CLIP, insan tercihleri ve kazanç oranını belirtir.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 8 · 01 (Taxonomy), Phase 2 · 04 (Evaluation Metrics)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 8 · 01（分类），阶段 2 · 04（评估指标）
+**Time:** ~45 分钟
 
-## Sorun
+## 问题(Problem)
 
-Bir jeneratif model * örnek kalitesi * ve * koşullama yapısı * üzerine değerlendirilir. Her ikisi de kapalı bir ölçümüne sahip değildir. Modeliniz 10.000 görüntüyi göstermelidir; bir şey onlara sayı ataması gerekir; model aileleri, çözünürlükler, mimarlıklar boyunca sayılara güvenmeniz gerekir. 2014-2026 eldiveninden üç ölçüm sağ kaldı:
+生成模型按*样本质量(Sample Quality) *和*条件遵循(Conditioning Adherence) *评判──都没有闭式度量──模型需要染染10,000张图像,某种方式给它们数字,你还必须相信这些数字能跨模型类别、分辨率、架构比较──三种指标经受 2014至2026年考试:
 
-- **FID (Fréchet Inception Distance).**Bir başlangıç ağının özellik alanında iki dağıtım  gerçek ve üretilen  arasındaki mesafe.
-- **CLIP score.**Yaratılan bir görüntüde CLIP-resim yerleştirme ile bir istekle CLIP-metin yerleştirme arasında benzerlik. Daha yüksek daha iyidir.
-- **Human preference.**İki modelin aynı sorguya karşı karşıya kalmasını sağlayın, insanların (veya GPT-4 sınıfı bir model) daha iyi olanı seçmesini sağlayın, bir Elo puanına toplamlayın.
+- **弗雷歇起始距离（Fréchet Inception Distance，FID）。**Başlangıç 网络特征空间中真实与生成分布间的距离,越低越好──
+- **CLIP 分数（CLIP Score）。**Çizgi resimlerin CLIP şekil yerleşimi ve ipucu kelimelerinin CLIP 文本嵌入间余弦相似性,越高越好,衡提示词遵循──
+- **人类偏好（Human Preference）。**两个模型在同一提示词上对决,由人类 (或 GPT-4 级模型) 选更好,再汇总为 Elo 分数――
 
-Ayrıca şunları göreceksiniz: IS (başlangıç puanı, büyük ölçüde emekli), KID, CMMD, ImageReward, PickScore, HPSv2, MJHQ-30k. Her biri önceki başarısızlıklardan birinde düzeltir.
+☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐      ☐                                                                                                                                                                                                                 
 
-## Anlaşım
+## 概念(Konsep)
 
-![FID, CLIP, and preference: three axes, different failure modes](../assets/evaluation.svg)
+![FID、CLIP 与偏好：三个维度，不同失效模式](../assets/evaluation.svg)
 
-### FID  örnek kalitesi
+### FID:样本质量(FID  örnek kalitesi)
 
-Heusel et al. (2017). Adımlar:
+Heusel 等(2017)。步骤:
 
-1. N gerçek görüntüler ve N oluşturulan görüntüler için Inception-v3 özelliklerini (2048-D) çıkarın.
-2. Her havuz için bir Gaussian ayarlayın: hesap ortalaması`μ_r, μ_g`ve kovarians `Σ_r, Σ_g`- Evet .
-3. FID = `||μ_r - μ_g||² + Tr(Σ_r + Σ_g - 2 · (Σ_r · Σ_g)^0.5)`- Evet .
+1. 提取 N 张真实图像与 N 张生成图像的 Inception-v3 特征(2048 维) 』
+2. Hedefler:$\mu_r, \mu_g$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $\Sigma_r, \Sigma_g$- Evet.
+3. $\text{FID} = \lVert \mu_r - \mu_g \rVert^2 + \mathop{\mathrm{Tr}}\left(\Sigma_r + \Sigma_g - 2 \cdot (\Sigma_r \cdot \Sigma_g)^{0.5}\right)$- Evet.
 
-Anlatma: Özellik alanındaki iki çok değişken Gaussyan arasındaki Fréchet mesafe.
+Açıklama: Özellikler: Uzaydaki iki çoklu yükseklik dağılımları arasındaki                                                                                                                                                                                                                                                     
 
-Başarısızlık modları:
-- **Biased on small N.**FID, özellik dağılımının ortalaması  küçük N'nin hafifçe ölçülmesi, yanlış düşük FID verir.
-- **Inception-dependent.**ImageNet'ten uzak alanlar (yüzler, sanat, metin görüntüler) anlamsız FID üretir.
-- **Gaming.**Başlangıç öncesiye fazla uyum sağlayarak görsel kalitede iyileşme olmadan düşük FID sağlar.
+失效模式:
+- **小 N 时有偏。**FID, özellik dağılımında hesaplanan ortalama,小 N 低估协方差, give up虚低 FID──始终使用 $N \ge 10{,}000$- Evet.
+- **依赖 Inception。**ImageNet'in alanından uzaklaştırılmış olarak, FID­ı kullanmak için özel özellik çekim makinesi kullanılması gerekir.
+- **刷分。**过拟合 Inception 先验可降低 FID,却不提升视觉质量──用下文 CMMD 应对──
 
-### CLIP puanı  hızlı bir şekilde takip edilmek
+### CLIP 分数:提示词遵循(CLIP puanı  hızlı katılım)
 
-Radford et al. (2021). Yaratılan bir görüntü için + prompt:
+Radford 等(2021) ・・・对生成图像与提示词:
 
-```
+```text
 clip_score = cos_sim( CLIP_image(x_gen), CLIP_text(prompt) )
 ```
 
-30k'da üretilen görüntülerin ortalaması → modeller arasında karşılaştırılabilir bir ölçek.
+30k 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张 张                                                                                                                                                                                                                                                                                                                                                            
 
-Başarısızlık modları:
-- **CLIP's own blind spots.**CLIP'in zayıf bir kompozisyon mantığı vardır ("mavi bir kürede kırmızı bir küp" genellikle başarısız olur).
-- **Short prompt bias.**Kısa çağrılar, daha fazla CLIP görüntü eşleşmesini sağlarken, daha uzun çağrılar mekanik olarak daha düşük CLIP puanlara sahiptir.
-- **Prompt gaming.**"Yüksek kalite, 4k, şaheser" içeren istek, görüntü-metin bağlanmasını geliştirmeden CLIP puanını yükseltir.
+失效模式:
+- **CLIP 自身盲点。**CLIP'in komploları zayıf,  mavi küresel üzerinde kırmızı katman  sürekli başarısızdır.
+- **短提示词偏差。**现实数据中短提示词有更多 CLIP 图像匹配──长提示词 在机器上分数较低──
+- **提示词刷分。**提示词加入高质量、4k、杰作会升高 CLIP 分数,但不改善图文绑定──
 
-CMMD (Jayasumana et al., 2024) bunlardan bazılarını düzeltir: Başlangıç yerine CLIP özelliklerini kullanır, Fréchet yerine maksimum ortalama çelişki.
+CMMD(Jayasumana 等,2024)修复部分问题: CLIP Özellikleri ile Başlangıç, en büyük ortalama değer farkı ile değiştirmek için, Maksimum Ortalama Ayrılık, MMD) ile değiştirmek için, daha能检测细微质量差别──
 
-### İnsan tercihi  temel gerçek
+### İnsan tercihleri  temel gerçek)
 
-Bir dizi ipucu seçin. Model A ve model B ile oluşturun. İnsanlara çiftler gösterin (veya güçlü bir LLM yargıç).
+提示选择词集合,用模型 A、B 生成,将配对展示给人类或强大语言模型 (LLM) 裁判,把胜负汇总为 Elo 或 Bradley-Terry 分数――基准包括:
 
-- **PartiPrompts (Google)**: 1600 farklı sorgu, 12 kategori.
-- **HPSv2**: 107k insan notları, geniş çapta otomatik temsilci olarak kullanılır.
-- **ImageReward**: 137k çabuk görüntü tercih çiftleri, MIT lisanslı.
-- **PickScore**Bu nedenle, bu programın en iyi yönleri,
-- **Chatbot-Arena-style image arenas**- Evet .https://imagearena.ai/Ve diğerleri.
+- **PartiPrompts（Google）**:1,600 个多样提示词,12 类──
+- **HPSv2**:107k 人类标注, geniş çapta otomatik temsilci gösterge olarak kullanılır.
+- **ImageReward**# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
+- **PickScore**Bu yüzden, bu bir şey değil.
+- **Chatbot Arena 式图像竞技场**- ...https://imagearena.ai/- Evet.
 
-Başarısızlık modları:
-- **Judge variance.**Uzmanlar olmayanların tercihleri uzmanlardan farklıdır.
-- **Prompt distribution.**Bir aile için iyi bir tavsiye.
-- **LLM-judge reward hacking.**GPT-4 yargıçı güzel ama yanlış sonuçlarla kandırılır.
+失效模式:
+- **裁判差异。**Bilimsel ve uzman olmayanlar farklı tercihler yaparlar.
+- **提示词分布。**精选提示词可能偏某类模型, must record distribution──
+- **LLM 裁判奖励投机（Reward Hacking）。**GPT-4 Yargıçları, insanlık arasında bir nizam kurmak için çok güzel ama yanlış bir çıkış ve aldatmaca yapıldı.
 
-## Birlikte kullanın
+## 组合使用(Birlikte kullanın)
 
-Üretim değerlendirme raporu şunları içermelidir:
+生产评估 raporunun içeriği:
 
-1. 10-30k örnekle gerçek bir dağıtım ( örnek kalitesi) karşılaştırıldığında FID.
-2. Aynı örnekler karşısında CLIP puanı / CMMD (aitlik).
-3. Kör bir arenada önceki modelle karşı kazanç oranı (toplam tercih).
-4. Başarısızlık modunun analizi: Bilinen sorunlar için işaretlenen 50 rastgele örneklenmiş çıkış (el anatomisi, metin gösterimi, tutarlı nesne sayısı).
+1. 10k ila 30k örneklerde, gerçek dağılımlı FID'lerin örnek kalitesi oranında
+2. Aynı grup örnek karşı karşısındaki öneriler
+3. Öte yandan, bu durumun daha da kötüye gitmesi için bir öncü olarak seçilmiştir.
+4. 失效模式分析:随机抽取 50 输出,标记已知问题(手部解剖、文字染、物体数一致性)
 
-Her tek metrik yalan. Üç doğrulucu metrik + kaliteli inceleme bir iddiadır.
+单一标标都不可信――三个相互证证的标标加定性评审,才支结论――
 
 ```figure
 gx-fid-distributions
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`FID, CLIP skor benzeri ve Elo toplamını sentetik "karakter vektörleri" üzerinde uyguluyor.
+`code/main.py`Sinte                                                                                                                                                                                                                                                              
 
-- Küçük bir N'de ve büyük bir N'de FID hesaplama  önyargısı.
-- "CLIP puanı" özellik havuzları arasındaki kozine benzerlik olarak.
-- Sintez tercih akışından Elo güncelleme kuralı.
+- 小 N 与大 N 的 FID 计算及其偏差──
+- Özellikler Toplama间余弦相似度形式的CLIP 分数──
+- 合成偏好流驱动的 Elo 更新规则──
 
-### Adım 1: Dört satırda FID
+### 第 1 步:四行实现 FID(Adım 1: Dört satırda FID)
 
 ```python
 def fid(real_features, gen_features):
@@ -102,7 +102,7 @@ def fid(real_features, gen_features):
     return mean_diff + trace_term
 ```
 
-### Adım 2: CLIP tarzı cosine benzerliği
+### 第 2 步:CLIP 式余弦相似度(Adım 2: CLIP tarzı kozine benzerlik)
 
 ```python
 def clip_like(image_feat, text_feat):
@@ -111,7 +111,7 @@ def clip_like(image_feat, text_feat):
     return dot / max(norm, 1e-8)
 ```
 
-### Adım 3: Elo toplama
+### 第 3 步:Elo 汇总(Adım 3: Elo toplama)
 
 ```python
 def elo_update(r_a, r_b, winner, k=32):
@@ -122,66 +122,66 @@ def elo_update(r_a, r_b, winner, k=32):
     return r_a_new, r_b_new
 ```
 
-## Tuzaklar
+## 常见陷(Şeytanlar)
 
-- **FID at N=1000.**Heuristik, N=10k'de güvenilir değil.
-- **Comparing FID across resolutions.**Başlangıç'ın 299×299 boyutları özellik dağılımını değiştirir.
-- **Reporting one seed.**En az 3 tane tohum çalıştırın.
-- **CLIP score inflation via negative prompts.**Bazı boru hattları, işaretleme cihazını fazla ayarlayarak CLIP'i artırıyor.
-- **Elo bias from prompt overlap.**Eğer her iki model de eğitim sırasında bir referans işaretini gördüyse Elo anlamsızdır.
-- **Human eval paid-crowd skew.**Verimli, MTurk notatörleri genç / teknoloji dostu eğilimi.
+- **N=1000 的 FID。**N 低于 10k 时这种启发式不可靠――报告低 N FID'in makalesi şafak分――
+- **跨分辨率比较 FID。**Başlangıç'ın 299×299 缩放会改变特征分布,只在匹配分辨率下比较──
+- **仅报告一个种子。**En azından 3 tane tane tane çalıştır.
+- **负向提示词抬高 CLIP 分数。**Bazı su akımları, birleştirilmiş birleştirme yoluyla, birleştirilmiş birleştirme yoluyla, birleştirilmiş birleştirme yoluyla, birleştirilmiş birleştirilmiş birleştirme yoluyla, birleştirilmiş birleştirilmiş birleştirilmiş birleştirme yoluyla, birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiş birleştirilmiştir.
+- **提示词重叠造成 Elo 偏差。**两模型若训练时都见过基准提示词,Elo就无意义――使用留出提示词集──
+- **付费众包人评偏差。**Prolific、MTurk 标注者偏年轻、偏技术友好──混合招募美术/设计专家──
 
-## Kullan
+## 实际应用(Use It)
 
-2026 yılında üretim değerlendirme protokolü:
+2026 yıl üretim değerlendirme programı:
 
-| Pillar | Minimum | Recommended |
+| 支柱 | 最低要求 | 推荐 |
 |--------|---------|-------------|
-| Sample quality | FID on 10k vs held-out real | + CMMD on 5k + FID on subset per category |
-| Prompt adherence | CLIP score on 30k | + HPSv2 + ImageReward + VQA-style question answering |
-| Preference | 200 blinded pairs vs baseline | + 2000 paired human + LLM-judge + Chatbot Arena |
-| Failure analysis | 50 hand-flagged | 500 hand-flagged + automated safety classifier |
+| 样本质量 | 10k 样本对留出真实集的 FID | 加 5k CMMD 与逐类子集 FID |
+| 提示词遵循 | 30k CLIP 分数 | 加 HPSv2、ImageReward、视觉问答（Visual Question Answering，VQA）式问答 |
+| 偏好 | 相对基线的 200 对盲测 | 加 2000 对人评、LLM 裁判、Chatbot Arena |
+| 失效分析 | 人工标记 50 个 | 人工标记 500 个，加自动安全分类器 |
 
-Tek rapordaki dört sütun = iddia.
+Dört temel temel bir raporda bulunur ve sonuçları oluşturur.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/skill-eval-report.md`. Skill yeni bir model kontrol noktasını + temel çizgiyi alır ve tam bir değerlendirme planını çıkarır: örnek boyutları, ölçümler, başarısızlık modundaki araştırmalar, onay kriterleri.
+保存 `outputs/skill-eval-report.md` beceriler yeni model kontrol noktası ve temel çizgi, tam bir değerlendirme planı: örnek miktarı, gösterge, başarısızlık modeli araştırmaları, çekirdek standartları,
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**Çık .`code/main.py`Aynı sentetik dağılımlarda N=100 vs N=1000'de FID'yi karşılaştırın.
-2. **Medium.**CMMD'yi sentetik CLIP tarzı özelliklerden uygulayın (formül için Jayasumana et al., 2024'e bakın).
-3. **Hard.**HPSv2 ayarını tekrarlayın: Pick-a-Pic alt kümesinden 1000 görüntü-sürekli çift alın, küçük bir CLIP tabanlı puanlayıcıyı tercihlere göre ince ayarlayın ve uyumunu bir tutulan kümle ile ölçün.
+1. **简单。**运行  İşlem`code/main.py`❖ Aynı yapıda dağılımlarda N=100 ile N=1000'in FID'si karşılaştırıldığında, farkın büyüklüğünü rapor etmektedir.
+2. **中等。**CMMD'yi gerçekleştirmek için kullanılan CLIP 式 özellikleri kullanmak, FID ile karşılaştırıldığında kalite farkına duyarlılık olarak görülmektedir.
+3. **困难。**复现 HPSv2 设置:从 Pick-a-Pic 子集取 1000 个图像与提示词对,偏好微调小型 CLIP 评分器,测量与留出集的一致性之根据偏好微调小型 CLIP 评分器,测量与留出集的一致性──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| FID | "Fréchet Inception Distance" | Fréchet distance of Gaussian fits to real vs gen Inception features. |
-| CLIP score | "Text-image similarity" | Cosine similarity between CLIP image and text embeddings. |
-| CMMD | "FID's replacement" | CLIP-feature MMD; less biased, no Gaussian assumption. |
-| IS | "Inception score" | Exp KL(p(y|x) || p(y)); correlates poorly on modern models, retired. |
-| HPSv2 / ImageReward / PickScore | "Learned preference proxies" | Small models trained on human preferences; used as automatic judges. |
-| Elo | "Chess rating" | Bradley-Terry aggregation of pairwise wins. |
-| PartiPrompts | "The benchmark prompt set" | 1,600 Google-curated prompts across 12 categories. |
-| FD-DINO | "Self-sup replacement" | FD using DINOv2 features; better for out-of-ImageNet domains. |
+| FID | “弗雷歇起始距离” | 真实与生成 Inception 特征高斯拟合之间的弗雷歇距离。 |
+| CLIP 分数（CLIP Score） | “图文相似度” | CLIP 图像与文本嵌入间余弦相似度。 |
+| CMMD | “FID 替代品” | CLIP 特征 MMD，偏差更小，无高斯假设。 |
+| IS | “起始分数” | Exp KL(p(y|x) || p(y))；与现代模型质量相关性差，已退役。 |
+| HPSv2 / ImageReward / PickScore | “学习得到的偏好代理” | 在人类偏好上训练的小模型，用作自动裁判。 |
+| Elo | “国际象棋等级分” | 配对胜负的 Bradley-Terry 汇总。 |
+| PartiPrompts | “基准提示词集” | Google 精选的 1,600 个提示词，覆盖 12 类。 |
+| FD-DINO | “自监督替代品” | 使用 DINOv2 特征的弗雷歇距离（FD），更适合 ImageNet 之外领域。 |
 
-## Üretim notu: değerlendirme de bir sonuç iş yüküdür
+## 生产说明:评估也是推理负载(İşlem notu: değerlendirme de bir sonucu iş yüküdür)
 
-10k örnekler üzerinde FID çalıştırmak 10k görüntü üretmek anlamına gelir. Tek L4'te 10242'de 50 adımlı SDXL tabanı için, bu ~11 saat tek istek sonucu anlamına gelir. Değerlendirme bütçeleri gerçek, ve çerçeve tam olarak çevrimdışı sonucu senaryoya (maksimum çıkışlılık, TTFT'yi ihmal et):
+10k örnek hesaplama FID, 10k 张图像──单张 L4 上,10242、50 步 SDXL tabanının tek istek düşüncesi için yaklaşık 11 saat gerekir──评估预算真存在,完全属于离线推理情形:最大化吞吐量,忽略首词元时间(TTFT)──
 
-- **Batch hard, forget latency.**Offline eval = hafızaya uygun en büyük boyutta statik seri. `pipe(...).images`- Evet .`num_images_per_prompt=8`80GB H100'de, tek istekten 4-6 kat daha hızlı bir duvar saati kullanılır.
-- **Cache the real features.**Gerçek referans kümesi üzerinde başlatma (FID) veya CLIP (CLIP-score, CMMD) özelliği çıkarımı *once* olarak çalıştırılır.`.npz`- Değerlendirme başına yeniden hesaplama.
+- **增大批次，忽略延迟。**离线评估就是采用显存可容量的最大静态批次──80GB H100 上用 `pipe(...).images`和 `num_images_per_prompt=8`, gerçekte sadece bir istekten 4 ila 6 kat daha fazla zaman tüketmektedir.
+- **缓存真实特征。**Gerçek referans集的 Inception(FID) veya CLIP(CLIP 分数、CMMD)`.npz`Her değerlendirmeyi tekrar yapma.
 
-CI / regresyon kapıları için: PR başına 500 örnek alt kümesi üzerinde FID + CLIP puanı çalıştırın (~ 30 dakika); gecelik 10k FID + HPSv2 + Elo çalıştırın.
+持续集成 (CCI) /回归门禁: her PR 在 500 样本子集上运行 FID 与 CLIP 分数 (CCI) 持续集成 (CCI) /回归门禁: her PR 在 500 样本子集上运行 FID 与 CLIP 分数 (CCI) 持续集成 (CCI) /回归门禁:
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Heusel et al. (2017). GANs Trained by a Two Time-Scale Update Rule Converge to a Local Nash Equilibrium (FID)](https://arxiv.org/abs/1706.08500)- FID kağıdı.
-- [Jayasumana et al. (2024). Rethinking FID: Towards a Better Evaluation Metric for Image Generation (CMMD)](https://arxiv.org/abs/2401.09603) CMMD.
-- [Radford et al. (2021). Learning Transferable Visual Models from Natural Language Supervision (CLIP)](https://arxiv.org/abs/2103.00020)- Klip.
-- [Wu et al. (2023). HPSv2: A Comprehensive Human Preference Score](https://arxiv.org/abs/2306.09341) HPSv2.
-- [Xu et al. (2023). ImageReward: Learning and Evaluating Human Preferences for Text-to-Image Generation](https://arxiv.org/abs/2304.05977) ImageReward.
-- [Yu et al. (2023). Scaling Autoregressive Models for Content-Rich Text-to-Image Generation (Parti + PartiPrompts)](https://arxiv.org/abs/2206.10789)PartiPrompts.
-- [Stein et al. (2023). Exposing flaws of generative model evaluation metrics](https://arxiv.org/abs/2306.04675) Başarısız mod anket.
+- [Heusel 等（2017）：双时间尺度更新规则训练的 GAN 收敛到局部纳什均衡（GANs Trained by a Two Time-Scale Update Rule Converge to a Local Nash Equilibrium，FID）](https://arxiv.org/abs/1706.08500):FID 论文。
+- [Jayasumana 等（2024）：重新思考 FID：迈向更好的图像生成评估指标（Rethinking FID: Towards a Better Evaluation Metric for Image Generation，CMMD）](https://arxiv.org/abs/2401.09603)- Evet.
+- [Radford 等（2021）：从自然语言监督学习可迁移视觉模型（Learning Transferable Visual Models from Natural Language Supervision，CLIP）](https://arxiv.org/abs/2103.00020)- Evet.
+- [Wu 等（2023）：HPSv2：全面的人类偏好分数（HPSv2: A Comprehensive Human Preference Score）](https://arxiv.org/abs/2306.09341)- HPSv2
+- [Xu 等（2023）：ImageReward：学习和评估文生图的人类偏好（ImageReward: Learning and Evaluating Human Preferences for Text-to-Image Generation）](https://arxiv.org/abs/2304.05977)Fotoğraf Ödülü:
+- [Yu 等（2023）：扩展自回归模型以生成内容丰富的文生图（Scaling Autoregressive Models for Content-Rich Text-to-Image Generation，Parti + PartiPrompts）](https://arxiv.org/abs/2206.10789)PartiPrompts:
+- [Stein 等（2023）：揭示生成模型评估指标的缺陷（Exposing flaws of generative model evaluation metrics）](https://arxiv.org/abs/2306.04675)Bu, bir çok farklı yöntemi içerir.
