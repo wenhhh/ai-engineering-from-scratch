@@ -1,173 +1,173 @@
-# Các đại lý đa phương tiện và sử dụng máy tính (Capstone)
+# 多模态智能体与计算机操作:综合项目(Multimodal Agents and Computer-Use (Capstone))
 
-> Sản phẩm 2026 frontier là một đại lý đa phương thức đọc ảnh chụp màn hình, nhấp vào nút, điều hướng UI web, điền biểu mẫu và hoàn thành dòng công việc từ đầu đến cuối. SeeClick và CogAgent (2024) chứng minh nguyên thủy của GUI-grounding. Ferret-UI thêm điện thoại di động. ChartAgent đã giới thiệu công cụ sử dụng hình ảnh cho các biểu đồ. VisualWebArena và AgentVista (2026) là điểm chuẩn của các cuộc truy đuổi biên giới  và thậm chí Gemini 3 Pro và Claude Opus 4.7 điểm ~ 30% trên các nhiệm vụ khó khăn của AgentVista. Bạch đá này kéo tất cả các chuỗi của giai đoạn 12: nhận thức (VLM độ phân giải cao), lý luận (LLM với việc sử dụng công cụ), đặt đất (tạo ra phối hợp), bộ nhớ đường chân trời dài và đánh giá.
+> Các sản phẩm hàng đầu năm 2026 có thể đọc đoạn văn, nhấp chuột vào nút, duyệt web giao diện, lấp đầy biểu đồ đơn并端到端 hoàn thành dòng công việc của nhiều mô hình thông minh.SeeClick 和 CogAgent(2024) đã xác nhận khả năng định vị của giao diện người dùng hình ảnh(GUI) này.
 
 **Type:** Capstone
-**Languages:** Python (stdlib, action schema + agent loop skeleton)
-**Prerequisites:** Phase 12 · 05 (LLaVA), Phase 12 · 09 (Qwen-VL JSON), Phase 14 (Agent Engineering)
-**Time:** ~240 minutes
+**Languages:** Python（标准库，动作模式 + 智能体循环骨架）, TypeScript
+**Prerequisites:** 阶段 12 · 05（LLaVA），阶段 12 · 09（Qwen-VL JSON），阶段 14（智能体工程）
+**Time:** ~240 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thiết kế một vòng tròn tác nhân đa phương thức: nhận thức → lý do → hành động → quan sát → lặp lại.
-- Xây dựng một sơ đồ đầu ra đầu ra GUI (thấp xích, gõ văn bản, cuộn, kéo) VLM có thể phát ra như JSON.
-- So sánh các đại lý chỉ chụp màn hình vs đại lý cây truy cập vs đại lý lai.
-- Thiết lập đánh giá điểm chuẩn của đại lý đa phương thức trên một đoạn nhỏ của VisualWebArena.
+- 设计多模态智能体循环:感知 → 推理 → 行动 → 观察 → 重复。
+- 构建 VLM 可用 JSON 输出 GUI 定位模式(点击坐标、输入文本、滚动、拖动)
+- So sánh chỉ chụp các loại hình thông minh, cây thông minh không có rào cản và các loại hình thông minh hỗn hợp.
+- Lập thành nhiều mô hình cơ sở đánh giá thông minh trên các tập hợp nhỏ của VisualWebArena.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một quy trình làm việc tại chỗ đặt chỗ: "đặt cho tôi một chuyến bay đến Tokyo vào ngày 15 tháng 4, chỗ ngồi dưới 800 đô la, đặt nó".
+Một dự đặt trang web 工作流:帮我找 4 月 15 日前往东京的航班,靠过道座位,价格低于800美元,并预订──
 
-Một đại lý đa phương tiện cần:
+多模态智能体需要:
 
-1. Hãy chụp ảnh màn hình của trình duyệt.
-2. Phân tích ảnh chụp màn hình + URL + mục tiêu thành một kế hoạch.
-3. Tạo một hành động có cấu trúc: nhấp vào (ở x,y), gõ "Tokyo" (ở phần tử E), cuộn xuống, chọn (phím radio).
-4. Đưa hành động vào trình duyệt.
-5. Xem trạng thái mới (bức ảnh màn hình tiếp theo).
-6. Lặp lại cho đến khi hoàn thành nhiệm vụ.
+1. 获取浏览器截图──
+2. 将截图 + URL + 目标解析成计划──
+3. 输出结构化动作:点击(x,y 处) 、输入Tokyo(元素 E 处) 、向下滚动、选择(单选按) ✿
+4. Trong trình duyệt trình duyệt
+5. 观察新状态 (nơi mới)
+6. 重复 Cho đến khi nhiệm vụ hoàn thành.
 
-Mỗi bước là một cuộc gọi VLM đa phương thức. Khả năng xuất VLM phải là JSON có thể phân tích. Các lỗi liên tục trong các bước, vì vậy phục hồi quan trọng.
+Mỗi bước là một lần nhiều mô hình VLM 调用。VLM 输出 phải là có thể phân tích JSON。 lỗi gặp nhau xuyên bước tích lũy, do đó phục hồi rất quan trọng。
 
-## Khái niệm
+## 概念(The Concept)
 
-### GUI đất  nguyên thủy
+### GUI 定位:基本能力(GUI grounding  nguyên thủy)
 
-GUI đặt đất là: được chụp màn hình và hướng dẫn ngôn ngữ tự nhiên, xuất x, y phối hợp để nhấp vào (hoặc hành động khác).
+GUI 定位是:给定截图和自然语言指令,输出要点击的 (x, y) 坐标(或其他动作)
 
-SeeClick (arXiv:2401.10935) là kết quả mở đầu tiên ở quy mô: điều chỉnh tinh tế một VLM trên dữ liệu GUI tổng hợp + thực, phối hợp đầu ra như các token văn bản đơn giản.
+SeeClick(arXiv:2401.10935) là kết quả mở rộng lớn đầu tiên: trong tổng hợp với dữ liệu GUI thực trên VLM, với từ văn bản thuần túy.
 
-CogAgent (arXiv:2312.08914) đã thêm mã hóa độ phân giải cao 1120x1120 cho các UI dày đặc. Điểm số: ~84% trên định hướng web.
+CogAgent(arXiv:2312.08914) cho các giao diện mật cộng thêm 1120x1120 mã số cao độ phân giải.
 
-Ferret-UI (arXiv:2404.05719) tập trung vào UI di động, tích hợp với dữ liệu truy cập iOS.
+Ferret-UI(arXiv:2404.05719) chuyên về giao diện di động, với iOS 无障碍数据集成──
 
-Phương thức đầu ra thường là JSON:
+输出格式 thường là JSON:
 
 ```json
 {"action": "click", "x": 384, "y": 220, "element_desc": "Search button"}
 ```
 
-- `element_desc`giúp phục hồi: nếu các phối hợp di chuyển giữa các ảnh chụp màn hình, gợi ý ngữ nghĩa cho phép hệ thống tái đặt đất.
+`element_desc`Giúp phục hồi: Nếu hai đoạn trong các vị trí được di chuyển, các ngữ义提示可帮助系统重新定位.
 
-### Các chương trình hành động
+### 动作模式(Các kế hoạch hành động)
 
-Một kế hoạch hành động điển hình có 6-10 loại hành động:
+Mô hình động tác điển hình có 6-10 loại động tác:
 
-- `click`(x, y)
-- `type`: (text, x?, y?)
-- `scroll`: (nghĩa, số lượng)
-- `drag`(x0, y0, x1, y1)
-- `select`: (option_index)
-- `hover`(x, y)
-- `navigate`: (url)
-- `wait`(ms)
-- `done`: (sự thành công, giải thích)
+- `click`:(x, y)
+- `type`:(text, x?, y?)
+- `scroll`:(nghĩa, số lượng)
+- `drag`:(x0, y0, x1, y1)
+- `select`:(option_index)
+- `hover`:(x, y)
+- `navigate`:(url)
+- `wait`:(ms)
+- `done`:(sự thành công, giải thích)
 
-Các đại lý phát ra một hành động mỗi bước. Bỏ trình duyệt thực hiện và trả lại trạng thái mới.
+智能体每步输出一个动作──浏览器封装层执行并返回新状态──
 
-### Chỉ chụp màn hình đối với cây truy cập
+### 仅截图与无障碍树(Chỉ chụp màn hình và cây tiếp cận)
 
-Hai chế độ đầu vào:
+两种输入模式:
 
-- Chỉ chụp màn hình: hình ảnh đầy đủ, không có thông tin cấu trúc.
-- Cây truy cập: thông tin truy cập DOM / iOS có cấu trúc. đáng tin cậy hơn nhiều cho việc hạ cánh; hoạt động khi cây có sẵn.
-- Hybrid: cả hai, với cây như là một nền đáng tin cậy cho các hành động nguyên tử và ảnh chụp màn hình cho ngữ cảnh.
+- 仅截图: hình ảnh hoàn chỉnh, không có thông tin cấu trúc.
+- 无障碍树(Accessibility tree): DOM / iOS 无障碍信息──定位可靠多;适用于能获得树的环境──
+- 混合: 两者兼用,树为原子动作提供可靠定位,截图提供语义上下文──
 
-Các đại lý sản xuất sử dụng hybrid khi có thể. Tự động hóa trình duyệt (Selenium + khả năng truy cập) luôn có cây; các ứng dụng máy tính để bàn đôi khi làm.
+生产智能体尽可能采用混合模式──浏览器自动化(Selenium + 无障碍) luôn có cây; 桌面应用有时有──
 
-### Tưởng thức chân trời dài
+### 长时域记忆 (tức nhớ chân trời dài)
 
-Một dòng công việc 20 bước tạo ra 20 ảnh chụp màn hình.
+20 bước làm việc dòng chảy tạo ra 20 张截图──VLM 上下文快快填满──三种压缩策略:
 
-- Summary-chain: sau mỗi 5 bước, tóm tắt những gì đã xảy ra, thả các ảnh chụp màn hình cũ.
-- Skip-frame: giữ lần đầu tiên, cuối cùng, và mỗi lần chụp màn hình thứ 3.
-- Lập nhật ký ghi lại công cụ: thực hiện các hành động, giữ nhật ký văn bản về những gì đã được thực hiện; không nhìn lại ảnh chụp màn hình cũ.
+- 摘要链(Summary-chain): Mỗi 5 bước tổng kết những gì đã xảy ra, bỏ qua đoạn kết cũ.
+- 跳: giữ cho 首张、末张, cũng như mỗi 3 张的截图──
+- 工具记录日志:执行动作,保留已执行内容的文本日志;不再查看旧截图──
 
-API sử dụng máy tính của Claude sử dụng mô hình nhật ký đơn giản hơn, đáng tin cậy hơn.
+Claude's computer operating API sử dụng 日志模式―― đơn giản hơn, đáng tin cậy hơn.
 
-### Sử dụng công cụ trực quan
+### 视觉工具使用(Viết thức sử dụng công cụ)
 
-ChartAgent (arXiv:2510.04514) giới thiệu việc sử dụng công cụ trực quan để hiểu biểu đồ: crop, zoom, OCR, gọi phát hiện bên ngoài.
+ChartAgent(arXiv:2510.04514)引入向图表理解的视觉工具的使用:剪剪,缩放,OCR调用外部检测──智能体可以输出剪区 (100, 200, 300, 400),然后调用OCR作为工具调用──工具回文本,VLM 继续推理──
 
-Mô hình này tổng quát: set-of-mark prompting, vùng ghi chú, và công cụ phát hiện bên ngoài tất cả phù hợp với cùng một "output một tool call, nhận một phản ứng có cấu trúc" sơ đồ.
+Các mô hình có thể được quảng bá: 标记集合 (SET-of-mark) 提示、区域标记和外部检测工具都符合相同的输出工具调用,接收结构化响应模式
 
-### Các chỉ số chuẩn năm 2026
+### 2026 年基准 (Các điểm chuẩn năm 2026)
 
-- ScreenSpot Pro. GUI đặt đất trên ~ 1k ảnh màn hình web. mở SOTA Qwen2.5-VL-72B ~85%.
-- VisualWebArena. Các công việc web kết thúc đến kết thúc (thửa hàng, diễn đàn, quảng cáo). SOTA mở ~ 20%. Gemini 3 Pro ~ 27%.
-- AgentVista (arXiv:2602.23166). Định điểm chuẩn khó nhất năm 2026.
-- WebArena / WebShop. Định nghĩa tiêu chuẩn cũ hơn; bão hòa bởi biên giới.
+- ScreenSpot-Pro── trên khoảng 1k 张网页截图进行 GUI 定位──开放模型最佳水平 Qwen2.5-VL-72B 约85%,前沿约90%──
+- VisualWebArena──端到端网页任务(购物、论坛、分类信息)──开放模型最佳水平约 20%,Gemini 3 Pro约 27%──
+- AgentVista(arXiv:2602.23166)。Khiên chuẩn khó nhất năm 2026。
+- WebArena / WebShop──được chuẩn bị cũ hơn, mô hình tiền tuyến đã xu hướng 和──
 
-### Tại sao nó vẫn khó khăn
+### Tại sao vẫn khó khăn (Why it's still hard)
 
-Khân khói hiệu suất của chất:
+智能体性能瓶:
 
-1. "Click the small X" thường thất bại khi phân giải di động.
-2. Sau 10 hành động, nhân viên sẽ rời khỏi mục tiêu.
-3. Khôi phục lỗi: Khi một nhấp chuột không thành công (phím sai), phát hiện + phục hồi hiếm khi là dữ liệu được đào tạo.
-4. Mối quan điểm qua các trang. Nhảy giữa các tab hoặc các biểu mẫu dài mất trạng thái.
+1. 精细尺度视觉定位──在移动分辨率下, 点击小 X经常失败──
+2. 长时域规划──10 个动作后,智能体偏离目标──
+3. 错误恢复──点击失败(按错误) 时检测与恢复很少出现在训练数据中──
+4. 跨页上下文──在标签页或长表单之间跳转会失踪状态──
 
-Các hướng nghiên cứu: kiến trúc bộ nhớ, lập kế hoạch lại rõ ràng, xác minh đa phương thức (chụp màn hình phù hợp với thành công hành động).
+Nghiên cứu hướng: bộ nhớ cấu trúc, hình thức tái lập kế hoạch, nhiều mô hình kiểm tra
 
-### Ngọc đá xây dựng nó
+### 综合项目实践(Công trình xây dựng đáy cốt)
 
-Nhiệm vụ cuối: xây dựng một đại lý sử dụng máy tính mà:
+综合项目任务: xây dựng một máy tính hoạt động có khả năng:
 
-1. Đọc ảnh chụp màn hình HTML + của trang giả trang trang đặt chỗ.
-2. Kế hoạch một chuỗi nhiều bước: tìm kiếm → chọn → điền biểu mẫu → gửi.
-3. Phát hành các hành động JSON phù hợp với sơ đồ hành động.
-4. Đánh giá trên một mảnh cố định 10 nhiệm vụ.
+1. 阅读模拟预订网站页面的HTML与截图──
+2. 规划多步序列:搜索 → 选择 → 填表 → 提交。
+3. 输出 phù hợp với mô hình động tác JSON 动作。
+4. Trong 10 nhiệm vụ được xác định được đánh giá trên tập hợp.
 
-Bài học cung cấp mã treo mà dễ dàng mở rộng vào một trình duyệt thực sự.
+Bài học này cung cấp dễ dàng mở rộng đến các mã cấu trúc của trình duyệt thực tế.
 
 ```figure
 mm-agent-loop
 ```
 
-## Sử dụng nó
+## 动手使用(Tận dụng nó)
 
-`code/main.py`là sàn đá cột:
+`code/main.py`Đó là cấu trúc dự án tổng thể:
 
-- Action schema JSON definition (10 hành động).
-- Tờ trạng thái trình duyệt giả như lệnh.
-- Cơ thể vòng tròn của đại lý: nhận trạng thái, phát hành hành động, áp dụng, vòng tròn.
-- 10 nhiệm vụ mini-benchmark (đảng tổng hợp) để đo lường tỷ lệ thành công từ đầu đến cuối.
-- Cây cắm lỗi để khi hành động thất bại.
+- 动作模式 JSON 定义(10 种动作:上述九种外加 `screenshot_region`, một loại cắt cắt + 缩放工具)
+- 以字典表示的模拟浏览器状态──
+- 智能体循环骨架: nhận trạng thái,输出动作,执行,循环.
+- 10 任务微型基准(合成页面),测量端到端成功率──
+- 动作失败时的错误恢复 子──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-multimodal-agent-designer.md`. Với một sản phẩm sử dụng máy tính (khu vực, bộ hành động, mục tiêu đánh giá), thiết kế vòng tròn đầy đủ của đại lý, chiến lược bộ nhớ, chế độ đặt đất và điểm chuẩn dự kiến.
+本课产 出 `outputs/skill-multimodal-agent-designer.md` Định dạng các sản phẩm hoạt động máy tính (Phần: ), thiết kế vòng tròn toàn bộ của cơ thể thông minh, chiến lược nhớ, định vị và dự đoán
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Chuyển rộng kế hoạch hành động bằng một `screenshot_region`công cụ (crop + zoom). Những nhiệm vụ nào có lợi?
+1. Ứng dụng của mã hóa được thêm vào trong 9 hoạt động cốt lõi`screenshot_region`工具(裁剪 + 缩放) ◊ những nhiệm vụ nào được hưởng lợi?
 
-2. Đọc AgentVista (arXiv:2602.23166). Mô tả danh mục nhiệm vụ khó khăn nhất và lý do tại sao các mô hình biên giới vẫn thất bại.
+2. 阅读 AgentVista(arXiv:2602.23166)。 mô tả các loại nhiệm vụ khó khăn nhất, cũng như lý do tại sao mô hình phía trước vẫn thất bại。
 
-3. Nhiệm độ nén chân trời dài: thiết kế chuỗi tổng kết với ≤4 ảnh chụp màn hình được giữ trực tiếp, bất kỳ số nào được ghi lại.
+3. 长时域记忆压缩: 设计摘要链,保持活跃的截图 ≤4 张,日志数量不限──
 
-4. Xây dựng một cái nát lỗi-chăm phục hồi: khi hành động thất bại (phím không tìm thấy), đại lý làm gì tiếp theo?
+4. 构建错误恢复子:动作失败(找不到按) Sau đó,智能体下一步做什么?
 
-5. So sánh chỉ chụp màn hình Claude 4.7 với chụp màn hình hybrid + cây truy cập Qwen2.5 - VL trên 10 nhiệm vụ web.
+5. Trong 10 nhiệm vụ trên trang web, so sánh chỉ trích Claude 4.7 với kết hợp cắt giảm + 无障碍树 Qwen2.5-VL.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| GUI grounding | "Click coordinates" | Model outputs (x,y) for the target of an instruction on a screenshot |
-| Action schema | "Tool definitions" | JSON description of valid actions (click, type, scroll, drag) |
-| Accessibility tree | "Structured DOM" | Machine-readable UI hierarchy from browser/iOS APIs |
-| Hybrid agent | "Screenshot + tree" | Uses both image and structured info; more reliable than either alone |
-| Visual tool use | "Zoom/crop/detect" | Agent calls external vision tools (OCR, detection) mid-plan |
-| Summary-chain | "Memory compression" | Periodic text summaries replace long screenshot history |
-| VisualWebArena | "E2E web bench" | 2024 benchmark for end-to-end web tasks |
-| AgentVista | "2026 hard bench" | 12-domain realistic workflows; even Gemini 3 Pro scores ~30% |
+| GUI 定位（GUI grounding） | “点击坐标” | 模型为截图中指令的目标输出 (x,y) |
+| 动作模式（Action schema） | “工具定义” | 合法动作（点击、输入、滚动、拖动）的 JSON 描述 |
+| 无障碍树（Accessibility tree） | “结构化 DOM” | 由浏览器/iOS API 提供的机器可读界面层次结构 |
+| 混合智能体（Hybrid agent） | “截图 + 树” | 同时使用图像和结构信息；比单用任一种更可靠 |
+| 视觉工具使用（Visual tool use） | “缩放/裁剪/检测” | 智能体在计划执行中调用外部视觉工具（OCR、检测） |
+| 摘要链（Summary-chain） | “记忆压缩” | 定期用文本摘要替换较长截图历史 |
+| VisualWebArena | “端到端网页基准” | 2024 年端到端网页任务基准 |
+| AgentVista | “2026 年困难基准” | 12 领域真实工作流；即使 Gemini 3 Pro 也只有约 30% |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Cheng et al. — SeeClick (arXiv:2401.10935)](https://arxiv.org/abs/2401.10935)
-- [Hong et al. — CogAgent (arXiv:2312.08914)](https://arxiv.org/abs/2312.08914)
-- [You et al. — Ferret-UI (arXiv:2404.05719)](https://arxiv.org/abs/2404.05719)
-- [ChartAgent (arXiv:2510.04514)](https://arxiv.org/abs/2510.04514)
-- [Koh et al. — VisualWebArena (arXiv:2401.13649)](https://arxiv.org/abs/2401.13649)
-- [AgentVista (arXiv:2602.23166)](https://arxiv.org/abs/2602.23166)
+- [Cheng 等人：SeeClick（arXiv:2401.10935）](https://arxiv.org/abs/2401.10935)
+- [Hong 等人：CogAgent（arXiv:2312.08914）](https://arxiv.org/abs/2312.08914)
+- [You 等人：Ferret-UI（arXiv:2404.05719）](https://arxiv.org/abs/2404.05719)
+- [ChartAgent（arXiv:2510.04514）](https://arxiv.org/abs/2510.04514)
+- [Koh 等人：VisualWebArena（arXiv:2401.13649）](https://arxiv.org/abs/2401.13649)
+- [AgentVista（arXiv:2602.23166）](https://arxiv.org/abs/2602.23166)

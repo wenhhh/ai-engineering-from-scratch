@@ -1,178 +1,179 @@
-# LLaVA và điều chỉnh hướng dẫn thị giác
+# LLaVA 与视觉指令微调(LLaVA và điều chỉnh hướng dẫn thị giác)
 
-> LLaVA (ngày tháng 4 năm 2023) là kiến trúc đa phương thức được sao chép nhiều nhất trên hành tinh. Nó thay thế BLIP-2's Q-Former bằng một MLP 2 lớp, thay thế sự chú ý chéo của Flamingo bằng sự kết nối mã thông báo ngây thơ, và được đào tạo trên 158k lượt hướng dẫn thị giác được tạo bởi GPT-4 từ các tiêu đề chỉ văn bản. Bất kỳ học viên nào xây dựng một VLM giữa năm 2023 và 2026 đã xây dựng một số biến thể của LLaVA. LLaVA-1.5 đã thêm AnyRes. LVA-Next tăng độ phân giải. LLaVA-OneVision hình ảnh thống nhất, nhiều hình ảnh và video trong một công thức. Bài học này đọc công thức, thực hiện máy chiếu và giải thích tại sao "simple hơn thắng".
+> LLaVA(4 tháng 4 năm 2023) là cấu trúc đa mô hình được sao chép nhiều nhất trên toàn cầu. Nó sử dụng hai tầng MLP thay thế BLIP-2 của Q-Former, sử dụng các từ đơn giản拼接 thay thế Flamingo của bàn giao thông quan tâm, và sử dụng GPT-4 dựa trên mô tả văn bản thuần túy tạo ra 158k 轮视指令数据训练.
 
 **Type:** Build
-**Languages:** Python (stdlib, projector + instruction-template builder)
-**Prerequisites:** Phase 12 · 02 (CLIP), Phase 11 (LLM Engineering — instruction tuning)
-**Time:** ~180 minutes
+**Languages:** Python, TypeScript（标准库，投影器 + 指令模板构建器）
+**Prerequisites:** 阶段 12 · 02（CLIP）、阶段 11（LLM 工程，LLM Engineering：指令微调）
+**Time:** ~180 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Xây dựng một máy chiếu MLP 2 lớp mà lập bản đồ ViT patch embedments (dim 1024) đến LLM's embedment dim (dim 4096).
-- Đi theo công thức LLaVA hai giai đoạn: (1) sắp xếp máy chiếu trên 558k cặp caption, (2) điều chỉnh hướng dẫn trực quan trên 158k lượt tạo ra bởi GPT-4.
-- Xây dựng một lệnh nhắc theo định dạng LLaVA với thẻ đặt hình ảnh, lệnh nhắc hệ thống và lượt người dùng / trợ lý.
-- Giải thích tại sao cộng đồng chuyển từ Q-Former sang MLP mặc dù Q-Former đã giành chiến thắng trong ngân sách.
+- 构建两层多层感知机(MLP)投影器,将 ViT 图像块嵌入(1024 维)映射到 LLM 嵌入维度(4096 维)。
+- LLaVA 两阶段方案:(1) trong 558k 描述对上对齐投影机;(2) trong GPT-4 生成的 158k 轮数据进行视觉指令微调)
+- 构构包含图像词元占位符、系统提示词和用户/助手轮次的 LLaVA 形式提示词──
+- 解释为何尽管Q-Former 在词元预算上占优,社区仍从Q-Former 转向MLP。
 
-## Vấn đề
+## 问题(Vấn đề)
 
-BLIP-2's Q-Former (Dạy 12.03) nén một hình ảnh thành 32 token. sạch, hiệu quả, tốt cho các điểm chuẩn. Nhưng nó có hai vấn đề.
+BLIP-2 của Q-Former (第 12.03 课) sẽ hình ảnh nén thành 32 个词元――结构清晰、效率高、基准表现好, nhưng có hai vấn đề――
 
-Đầu tiên, Q-Former có thể được đào tạo nhưng mất nó không phải là nhiệm vụ cuối cùng. Giai đoạn 1 đào tạo ITC + ITM + ITG. Giai đoạn 2 đào tạo mất LM. Các truy vấn học được một số đại diện trung gian mà LLM sau đó phải giải mã. Thông tin bị mất trong nút thắt.
+首先,Q-Former có thể đào tạo, nhưng mất mát của nó không phải là nhiệm vụ cuối cùng.
 
-Thứ hai, Q-Former có 188 triệu param, và ở thang LLaVA năm 2023, bạn phải cùng thiết kế với LLM mục tiêu của mình. Thay đổi LLM, đào tạo lại Q-Former. Thay đổi bộ mã hóa tầm nhìn, đào tạo lại. Mỗi sự kết hợp là một dự án R&D riêng biệt.
+Thứ hai, Q-Former 需要188M参数;在LLaVA所处的2023年规模下,必须与目标LLM 协同设计;;更换LLM,必须重新训练Q-Former;更换视觉编码器,也重新训练;; mỗi bộ phận là một dự án nghiên cứu độc lập;;
 
-Câu trả lời của LLaVA là đáng xấu hổ vì đơn giản: lấy 576 mã đệm của ViT, mỗi lần thông qua một MLP 2 lớp (`1024 → 4096 → 4096`Không có nút thắt, không có giai đoạn 1 dự tập về các mục tiêu kỳ lạ, chỉ cần huấn luyện MLP về một mất LM trực tiếp.
+LLaVA's Answer is simple and surprising: lấy 576 hình ảnh của ViT, để mỗi người trải qua hai tầng MLP`1024 → 4096 → 4096`), sẽ được gửi vào LLM 输入序列──没有瓶,没有针对特殊目标的阶段 1 预训,只使用直接的LM 损失训练MLP──
 
-Dữ liệu này xuất phát từ đâu? Nhìn sâu thứ hai của LLaVA: sử dụng GPT-4 (chỉ văn bản) để tạo dữ liệu hướng dẫn. Đưa GPT-4 tiêu đề COCO và dữ liệu hộp biên giới cho một hình ảnh, yêu cầu nó tạo ra các cuộc trò chuyện, mô tả và câu hỏi lý luận phức tạp. 158k hướng dẫn-đáp ứng quay miễn phí. Không có ghi chú của con người.
+LLaVA có một phần lớn dữ liệu được tạo ra bằng cách sử dụng dữ liệu chỉ thị tạo ra GPT-4 trong văn bản thuần túy.
 
-Kết quả: một VLM chạy trên 8 chiếc A100 trong một ngày, đánh bại Flamingo trên MMMU, và gửi một điểm kiểm soát mở mà cộng đồng có thể mở rộng. Đến cuối năm 2023, nó đã sinh ra hơn 50 chiếc gao.
+Kết quả là một trong 8 A100 trên hoạt động một ngày, trên MMMU trên đánh bại VLM của Flamingo, và giao cho cộng đồng mở kiểm tra điểm mở rộng. Đến cuối năm 2023, nó đã tạo ra 50+ phần tử.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Kiến trúc
+### 架构(Khảo trúc)
 
-LLaVA-1.5 ở 13B:
-- Bộ mã hóa tầm nhìn: CLIP ViT-L/14 @ 336 (đóng trong giai đoạn 1, tùy chọn không đóng băng giai đoạn 2).
-- Động cơ chiếu: 2 lớp MLP với kích hoạt GELU, `1024 → 4096 → 4096`- Tôi không biết.
-- LLM: Vicuna-13B (sau này là Llama-3.1-8B).
+LLaVA-1.5 quy mô 7B:
+- 视觉编码器:CLIP ViT-L/14 @ 336(阶段 1 结,阶段 2 可选解)
+- 投影器(Projector): sử dụng GELU 激活的两层 MLP,`1024 → 4096 → 4096`
+- LLM:Vicuna-7B v1.5(13B 变体使用Vicuna-13B;后来的分支转向Llama-3.1-8B)
 
-Chuyển tiếp một hình ảnh + văn bản prompt:
+图像 + 文本提示词的前向传播:
 
 ```
-img -> ViT -> 576 patches of dim 1024
-patches -> MLP -> 576 tokens of dim 4096
-prompt: system + "<image>" placeholder + user question
-replace <image> token with the 576 projected tokens
-feed the full sequence to the LLM
-decode response
+img -> ViT -> 576 个 1024 维图像块
+patches -> MLP -> 576 个 4096 维词元
+prompt: system + "<image>" 占位符 + 用户问题
+用 576 个投影后的词元替换 <image> 词元
+将完整序列输入 LLM
+解码响应
 ```
 
-Hình ảnh chiếm 576 token của ngữ cảnh LLM. Ở ngữ cảnh 2048, nó để lại 1472 token cho văn bản. Ở ngữ cảnh 32k, đó là một lỗi tròn.
+图像占据 LLM 上下文的 576 个词元──上下文为 2048 时,留给文本 1472 个词元; 上下文为 32k 时,这一点占用几乎可以忽略──
 
-### Giai đoạn 1: Lớp nối máy chiếu
+### 阶段 1:投影器对齐(Phase 1: sắp xếp máy chiếu)
 
-Freeze ViT. Freeze LLM. Train chỉ 2 lớp MLP. Dataset: 558k image-caption pairs (LAION-CC-SBU). Loss: ngôn ngữ mô hình hóa trên tiêu đề, điều kiện trên các token hình ảnh dự đoán.
+结 ViT,结 LLM, chỉ đào tạo hai tầng MLP──数据集是558k 个图像描述对LAION-CC-SBU)──损失在投影后的图像词元条件下,对描述进行语言建模──
 
-Trong một thời đại duy nhất với lô 128 điều này được thực hiện trong vài giờ. máy chiếu học cách lập bản đồ không gian ViT đến không gian LLM. Không giám sát cụ thể về nhiệm vụ.
+批量为 128、单个训练轮次(Epoch),几小时就能完成──投影器学习将 ViT 空间映射到 LLM 空间,没有任务特定监督──
 
-### Giai đoạn 2: Khớp hướng dẫn trực quan
+### 阶段 2:视觉指令微调(Phase 2: điều chỉnh hướng dẫn thị giác)
 
-Tháo đông máy chiếu (vẫn có thể đào tạo). Tháo đông LLM (thường là hoàn toàn, đôi khi là LoRA).
+解投影器 (仍可训练) ――解 LLM (通常全量,有时使用 LoRA) ――使用158k 轮视觉指令数据训练──
 
-Dữ liệu hướng dẫn là thủ thuật. Liu et al. đã tạo ra nó bằng:
-1. Hãy chụp ảnh COCO.
-2. Tạo ra mô tả văn bản (5 chú thích của con người + danh sách hộp giới hạn).
-3. Gửi đến GPT-4 với ba mẫu đơn giản:
-   - Cuộc trò chuyện: "Tạo ra một cuộc đối thoại trở lại và trở lại giữa người dùng và trợ lý về hình ảnh này".
-   - Mô tả chi tiết: "Đưa một mô tả chi tiết phong phú về hình ảnh".
-   - Giải thích phức tạp: "Hãy hỏi một câu hỏi đòi hỏi phải giải thích về hình ảnh, rồi trả lời".
-4. Phân tích đầu ra của GPT-4 thành cặp (trình chỉ dẫn, phản ứng).
+在命令数据――Liu 等人通过以下方式生成:
+1. 取一张 COCO 图像──
+2. 提取文本描述(5 条人工描述 + 边界框列表)
+3. 用三个提示词模板发送给 GPT-4:
+   - Đối thoại: tạo ra một đoạn trò chuyện quay lại với người dùng và trợ lý xung quanh hình ảnh này.
+   - 详细描述:对图像做丰富、详细的描述──
+   - 复杂推理:  đưa ra một câu hỏi cần phải đưa ra một ý kiến về hình ảnh, sau đó trả lời nó.
+4. 将 GPT-4 输出解析为(指令、回答) 对。
 
-Không có gì trong những điều này chạm trực tiếp vào hình ảnh  chỉ mô tả văn bản. GPT-4 ảo giác nội dung hình ảnh hợp lý. Một số tiếng ồn, nhưng nó đã hoạt động: 158k quay là đủ để mở khóa đối thoại.
+Trong suốt quá trình này, không liên lạc trực tiếp với hình ảnh, chỉ sử dụng mô tả văn bản. GPT-4 sẽ tạo ra hình ảnh có vẻ hợp lý.
 
-### Tại sao cộng đồng đã sao chép điều này
+### Tại sao cộng đồng đã sao chép chương trình này?
 
-- Không có tổn thất cụ thể giai đoạn 1 để điều chỉnh.
-- Đường chiếu sẽ chạy trong vài giờ, không phải vài ngày.
-- LLM có thể được trao đổi (LLaVA-Llama2, LLaVA-Mistral, LLaVA-Llama3) bằng cách đào tạo lại chỉ với máy chiếu.
-- Đường ống dữ liệu hướng dẫn thị giác sử dụng GPT-4 và rẻ để tái tạo cho một miền mới.
+- 无需调节阶段 1 Khí hư đặc biệt, toàn bộ sử dụng LM 损失──
+- n luyện máy chiếu chỉ cần vài giờ, chứ không phải vài ngày.
+- Chỉ cần luyện tập lại, để thay thế LLM.
+- 视觉指令数据流水线 sử dụng GPT-4, chi phí tái tạo dữ liệu trong lĩnh vực mới thấp.
 
-### LLaVA-1.5 và LLaVA-NeXT
+### LLaVA-1.5 với LLaVA-NeXT
 
-LLaVA-1.5 (tháng 10 năm 2023) thêm:
-- Dữ liệu về nhiệm vụ học thuật (VQA, OKVQA, RefCOCO) trộn vào điều chỉnh hướng dẫn.
-- Hệ thống nhanh hơn.
-- 2048 → 32k ngữ cảnh.
+LLaVA-1.5(2023 年 10 月) 新增:
+- 将学术任务数据 ((VQA、OKVQA、RefCOCO)
+- Có một hệ thống tốt hơn.
+- Sử dụng hai tầng MLP 投影器 thay thế tầng đơn tuyến ban đầu,并 sử dụng 336px của CLIP ViT-L/14(576 个词元) thay thế 224px(256 个词元)。 training序列长度 vẫn duy trì cho 2048 个词元。
+- Một trong những bài viết trong bài viết này là:
 
-LLaVA-NeXT (từ tháng 1 năm 2024) thêm:
-- AnyRes: chia hình ảnh độ phân giải cao thành một lưới 2x2 hoặc 1x3 gồm 336x336 cây trồng, cộng với một hình ảnh nhỏ độ phân giải thấp toàn cầu. Mỗi cây trồng trở thành 576 token; tổng cộng khoảng 2880 token thị giác mỗi hình ảnh.
-- Sự kết hợp dữ liệu hướng dẫn tốt hơn với ShareGPT4V (chữ bản GPT-4V chất lượng cao).
-- Các LLM cơ sở mạnh hơn (Mistral-7B, Yi-34B).
+LLaVA-NeXT(2024 年 1 月) 新增:
+- AnyRes: sẽ cắt hình ảnh độ phân giải cao bằng 336x336  cắt các khối kết hợp 2x2 hoặc 1x3 网格, thêm một张 toàn bộ phân giải thấp缩略图. Mỗi khối trở thành 576 个词元──2x2 网格加缩略图. Mỗi bức hình khoảng tạo ra 2880 个视觉词元──1x3 网格 剪块减少, do đó tiêu thụ từ cũng giảm hơn── hiện tại OCR và biểu đồ nhiệm vụ tăng lên.
+- 混合 ShareGPT4V(高质量 GPT-4V 描述) 的更好指令数据──
+- 更强基础 LLM(Mistral-7B、Yi-34B)
 
 ### LLaVA-OneVision
 
-Bài học 12.08 bao gồm OneVision sâu sắc. Phiên bản ngắn: cùng một máy chiếu, nhưng được đào tạo với chương trình giảng dạy bao gồm hình ảnh đơn, nhiều hình ảnh và video trong một mô hình với ngân sách biểu tượng trực quan được chia sẻ.
+Chương 12.08 课程 sẽ thảo luận sâu hơn về OneVision. Nói ngắn gọn, nó sử dụng cùng một máy chiếu, nhưng thông qua chương trình đào tạo (Curriculum) để một mô hình đơn thuần bao gồm đơn sơ, nhiều hình ảnh và video, chia sẻ hình ảnh từ ngữ.
 
-### So sánh với Q-Former
+### 与 Q-Former 比较(So sánh với Q-Former)
 
-| | Q-Former (BLIP-2) | MLP (LLaVA) |
+| | Q-Former（BLIP-2） | MLP（LLaVA） |
 |---|---|---|
-| Visual tokens per image | 32 | 576 (base) or 2880 (AnyRes) |
-| Trainable params | 188M + LM | 40M + LM |
-| Stage 1 loss | ITC+ITM+ITG | LM only |
-| LLM drop-in | Requires retrain | Swap with minimal retrain |
-| Multi-image | Awkward | Natural (concat) |
-| Video | Awkward | Natural (per-frame concat) |
-| Token budget | Small | Large |
+| 每张图像的视觉词元 | 32 | 576（基础）或约 2880（AnyRes，2x2 网格） |
+| 可训练参数 | 188M + LM | ~22M（7B）+ LM |
+| 阶段 1 损失 | ITC+ITM+ITG | 仅 LM |
+| LLM 替换 | 需要重新训练 | 最少量重新训练即可替换 |
+| 多图像 | 不便 | 自然支持（拼接） |
+| 视频 | 不便 | 自然支持（逐帧拼接） |
+| 词元预算 | 小 | 大 |
 
-MLP thắng về sự đơn giản và tính linh hoạt của token. Q-Former thắng về ngân sách token. Đến cuối năm 2023, ngân sách token không còn là ràng buộc (các bối cảnh LLM tăng lên 32k-128k+) và sự đơn giản thống trị.
+MLP 胜在简单和词元灵活性,Q-Former 胜在词元预算── đến cuối năm 2023,词元预算 đã không còn là một ràng buộc chính.
 
-### Phương thức prompt
+### 提示词格式 (tình thức nhắc)
 
 ```
-A chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions. USER: <image> Describe this image in detail. ASSISTANT: The image shows ...
+一个好奇的人类与人工智能助手之间的对话。助手会对人类的问题给出有帮助、详细且礼貌的回答。USER: <image> 详细描述这张图像。ASSISTANT: 图像展示了……
 ```
 
-`<image>`là một token giữ chỗ. Trước khi token hóa, nó được thay thế bằng 576 token thị giác (hoặc 2880 với AnyRes). Tokenizer nhìn thấy một chuỗi dài hơn một chút so với nó được đào tạo, nhưng LLM xử lý đầu vào mới vì giai đoạn 1 đã dạy nó.
+`<image>`Trong khi đó, các từ được sử dụng để tạo ra một hệ thống hình ảnh, có thể được sử dụng để tạo ra một hệ thống hình ảnh.
 
-### Tỷ lệ số
+### 参数经济性 (nền kinh tế tham số)
 
-LLaVA-1.5-7B phân chia:
-- CLIP ViT-L/14 @ 336: 303M (phase đông lạnh 1, thường không đông lạnh giai đoạn 2).
-- Động cơ chiếu (2x tuyến tính): ~ 22M có thể được điều khiển.
-- Llama-7B: 7B.
-- Tổng: 7,3B Params. Có thể được huấn luyện trong giai đoạn 2: máy chiếu 7B + 22M đầy đủ.
+LLaVA-1.5-7B 参数明细:
+- CLIP ViT-L/14 @ 336:303M(阶段 1 结,阶段 2 常解)
+- 投影器(2 个线性层): khoảng 22M 可训练参数──
+- Llama-7B:7B:
+- 总计:7.3B 参数──阶段 2 可训练部分:完整 7B + 22M 投影器──
 
-Chi phí đào tạo cho giai đoạn 2: ~ 20 giờ trên 8xA100. Đây là số khóa  một ngày, một nút, có thể tái tạo. Đó là lý do tại sao LLaVA lan rộng.
+阶段 2 训练成本:8xA100 上约 20 小时──这是关键数字:一天、一个节点、可复现──这是LLaVA 广泛传播的原因──
 
 ```figure
 mm-llava-projector
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-1. Máy chiếu MLP 2 tầng (dim 16 → 32 → 32 cho quy mô đồ chơi) trong Python tinh khiết.
-2. Các đường ống xây dựng nhanh chóng: hệ thống nhanh chóng + `<image>`được thay thế bằng N token dự đoán + user turn + assistant generation placeholder.
-3. Một trình hiển thị cho khối hình ảnh 576 token trông như thế nào trong bối cảnh LLM (nhiều phần trăm 2k / 32k / 128k bối cảnh tiêu thụ).
+1. 纯 Python 两层 MLP 投影器(玩具规模维度为 16 → 32 → 32)。
+2. 提示词构建流水线: hệ thống提示词 + 将 `<image>`替换为 N 个投影词元 + 用户轮次 + 助手生成占位符。
+3. 可视化 576 词元视觉块在LLM 上下文中的占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占占
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-llava-vibes-eval.md`. Với một điểm kiểm soát gia đình LLaVA, nó chạy một bộ vibes-eval 10 lần (3 captioning, 3 VQA, 2 lý luận, 2 từ chối) và báo cáo một thẻ điểm số có thể đọc được bởi con người. Không phải một điểm chuẩn; một thử nghiệm khói để xác nhận máy chiếu và LLM kết nối tốt.
+本课交付 `outputs/skill-llava-vibes-eval.md` Đưa ra LLaVA Family Checkpoint, nó thực hiện bao gồm 10 条提示词的直观评估 (Vibes-eval): 3 条描述、3 条 VQA、2 条推理、2 条拒绝,并报告便于人类阅读的评分表── đây không phải là một bài kiểm tra基准, mà là xác nhận máy chiếu với LLM 良好连接的冒烟测试 (Smoke test) ⋅
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Xét số các tham số có thể được đào tạo cho máy chiếu MLP 2 lớp tại `1024 → 4096 → 4096`Với GELU và bias, nó đại diện cho phần nào của LLaVA-13B?
+1. 计算 `1024 → 4096 → 4096`双层 MLP 投影机的可训练参数──含 GELU 和偏置时,它占用LLaVA-13B比例是多少?
 
-2. Xây dựng một lời nhắc LLaVA cho một trường hợp "đưa" hình ảnh chứa một cá nhân. Viết phản ứng trợ lý dự kiến. Tại sao LLaVA nên từ chối cú bắn không và dữ liệu đào tạo nào sẽ cần thiết để củng cố sự từ chối?
+2. 构建一个拒绝场景的 LLaVA提示词:图像包含私人个体――写出预期助手答――为什么LLaVA 应在零样本情况下拒绝,又需要什么训练数据强化这种拒绝?
 
-3. Đọc phần AnyRes của blog LLaVA-NeXT. Xét số lượng mã thông báo trực quan cho một hình ảnh 1344x672 tại AnyRes. So sánh với 576 mã thông báo cơ sở tại 336x336.
+3. 阅读 LLaVA-NeXT 博客的 AnyRes 部分──计算 1344x672 图像在 AnyRes 下的视觉词元数,与 336x336 时的基础 576 词元比较──
 
-4. Máy chiếu LLaVA giai đoạn 1 được đào tạo với mất LM trên tiêu đề. Điều gì sẽ xảy ra nếu bạn bỏ qua giai đoạn 1 và đi thẳng đến giai đoạn 2 (chính giác hướng dẫn điều chỉnh)?
+4. LLaVA 阶段 1 投影器使用描述上的 LM 损失训练──如果跳过阶段 1,直接进入阶段 2(视觉指令微调),会怎样?引用
 
-5. LLaVA-Instruct-150k sử dụng GPT-4 với phụ đề COCO để tạo ra hướng dẫn. Đối với một lĩnh vực mới (những tia X y tế, hình ảnh vệ tinh), mô tả đường ống dữ liệu bốn bước để tạo ra hướng dẫn lĩnh vực.
+5. LLaVA-Instruct-150k sử dụng GPT-4 và COCO  mô tả hướng dẫn sản xuất.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|----------------|------------------------|
-| Projector | "MLP bridge" | 2-layer MLP with GELU mapping ViT dim to LLM dim |
-| Image token | "<image> placeholder" | Prompt marker replaced by N projected visual tokens before inference |
-| Visual instruction tuning | "LLaVA stage 2" | Training on GPT-4-generated (image, instruction, response) triplets |
-| Stage 1 alignment | "Projector pretraining" | Freeze ViT and LLM, train projector with LM loss on captions |
-| AnyRes | "Multi-crop tiling" | Split high-res image into a tile grid and concatenate each tile's visual tokens |
-| LLaVA-Instruct | "GPT-4-generated" | 158k instruction-response pairs synthesized from COCO captions + GPT-4 |
-| Vision encoder freeze | "Backbone locked" | CLIP weights do not update in stage 1, sometimes not in stage 2 either |
-| ShareGPT4V | "Better captions" | 1M dense captions generated by GPT-4V, used for higher-quality alignment |
-| VQA | "Visual question answering" | Task of answering a free-form question about an image |
-| Prismatic VLMs | "Design-space paper" | Karamcheti 2024 ablation systematically testing projector and data choices |
+| 投影器（Projector） | “MLP 桥接器” | 采用 GELU 的两层 MLP，将 ViT 维度映射为 LLM 维度 |
+| 图像词元（Image token） | “<image> 占位符” | 推理前被 N 个投影视觉词元替换的提示词标记 |
+| 视觉指令微调（Visual instruction tuning） | “LLaVA 阶段 2” | 使用 GPT-4 生成的（图像、指令、回答）三元组训练 |
+| 阶段 1 对齐（Stage 1 alignment） | “投影器预训练” | 冻结 ViT 和 LLM，使用描述上的 LM 损失训练投影器 |
+| AnyRes | “多裁剪分块” | 将高分辨率图像切成瓦片网格，并拼接每块的视觉词元 |
+| LLaVA-Instruct | “GPT-4 生成” | 使用 COCO 描述 + GPT-4 合成的 158k 个指令—回答对 |
+| 视觉编码器冻结（Vision encoder freeze） | “锁定骨干网络” | CLIP 权重在阶段 1 不更新，有时阶段 2 也不更新 |
+| ShareGPT4V | “更好的描述” | GPT-4V 生成的 1M 条密集描述，用于更高质量对齐 |
+| 视觉问答（VQA） | “Visual question answering” | 回答关于图像的自由形式问题的任务 |
+| Prismatic VLMs | “设计空间论文” | Karamcheti 2024 年的消融实验，系统测试投影器和数据选择 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Liu et al. — Visual Instruction Tuning (arXiv:2304.08485)](https://arxiv.org/abs/2304.08485) giấy LLaVA.
-- [Liu et al. — Improved Baselines with Visual Instruction Tuning (arXiv:2310.03744)](https://arxiv.org/abs/2310.03744) LLaVA-1.5.
-- [Chen et al. — ShareGPT4V (arXiv:2311.12793)](https://arxiv.org/abs/2311.12793) bộ dữ liệu chữ viết tắt dày đặc.
-- [Karamcheti et al. — Prismatic VLMs (arXiv:2402.07865)](https://arxiv.org/abs/2402.07865) thiết kế không gian ablations.
-- [Li et al. — LLaVA-OneVision (arXiv:2408.03326)](https://arxiv.org/abs/2408.03326) Unified single-image, multi-image, video.
+- [Liu 等人：《视觉指令微调（Visual Instruction Tuning）》（arXiv:2304.08485）](https://arxiv.org/abs/2304.08485):LLaVA 论文。
+- [Liu 等人：《通过视觉指令微调改进基线（Improved Baselines with Visual Instruction Tuning）》（arXiv:2310.03744）](https://arxiv.org/abs/2310.03744):LLaVA-1.5。
+- [Chen 等人：ShareGPT4V（arXiv:2311.12793）](https://arxiv.org/abs/2311.12793):密集描述数据集──
+- [Karamcheti 等人：Prismatic VLMs（arXiv:2402.07865）](https://arxiv.org/abs/2402.07865): design空间消融──
+- [Li 等人：LLaVA-OneVision（arXiv:2408.03326）](https://arxiv.org/abs/2408.03326):统一单图,多图,视频.

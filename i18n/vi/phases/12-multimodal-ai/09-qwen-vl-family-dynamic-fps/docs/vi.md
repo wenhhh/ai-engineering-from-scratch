@@ -1,102 +1,104 @@
-# Qwen-VL Gia đình và Dynamic-FPS Video
+# Qwen-VL 家族与动态率视频(Qwen-VL Gia đình và Dynamic-FPS Video)
 
-> Gia đình Qwen-VL  Qwen-VL (2023), Qwen2-VL (2024), Qwen2.5-VL (2025), Qwen3-VL (2025)  là dòng dõi mô hình ngôn ngữ thị giác mở có ảnh hưởng nhất vào năm 2026. Mỗi thế hệ đã đặt cược kiến trúc quyết định duy nhất mà phần còn lại của hệ sinh thái mở đã sao chép trong vòng mười hai tháng: độ phân giải động bản địa thông qua M-RoPE, lấy mẫu động-FPS với sự sắp xếp thời gian tuyệt đối, chú ý cửa sổ trong ViT và các định dạng xuất phát của đại lý có cấu trúc. Bằng Qwen3-VL, công thức đã ổn định: một bộ mã hóa 2D-RoPE-ViT với đầu vào tỷ lệ khía cạnh bản địa, một máy chiếu MLP vào cơ sở ngôn ngữ Qwen3 lớn, và các giai đoạn đào tạo nhấn mạnh OCR, hạ tầng và hành vi của đại lý như các mục tiêu hạng nhất. Bài học này đọc theo thời gian của gia đình để bạn hiểu tại sao mỗi nút ở nơi nó ở.
+> Qwen-VL gia đình bao gồm Qwen-VL(2023)、Qwen2-VL(2024)、Qwen2.5-VL(2025)、Qwen3-VL(2025), là hệ thống mô hình ngôn ngữ thị giác mở có ảnh hưởng nhất năm 2026 ⋅ mỗi thế hệ đã đưa ra một lựa chọn kiến trúc quyết định, các thành viên khác của open-violence trong vòng 12 tháng sau đó tiếp tục: thông qua M-RoPE ⋅ đạt được phân giải động thái gốc ⋅ thời gian tuyệt đối với tỷ lệ động thái ⋅ thời gian ⋅ thời gian quan tâm cửa sổ trong ViT, cũng như cấu trúc các mô hình đầu ra thông minh.
 
 **Type:** Learn
-**Languages:** Python (stdlib, M-RoPE encoder + dynamic-FPS sampler)
-**Prerequisites:** Phase 12 · 06 (patch-n'-pack)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript（标准库，M-RoPE 编码器 + 动态 FPS 采样器）
+**Prerequisites:** 阶段 12 · 06（分块打包，Patch-n'-pack）
+**Time:** ~120 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Xét các vòng quay ba trục của M-RoPE (thời gian, chiều cao, chiều rộng) và giải thích tại sao cả ba đều cần thiết.
-- Chọn một chiến lược lấy mẫu FPS động cho một video và lý luận về độ chính xác của token-per-second vs. phát hiện sự kiện.
-- Hãy nêu tên bốn phiên bản nâng cấp Qwen-VL theo thứ tự và điều gì mỗi phiên bản đã tạo ra.
-- Đưa một định dạng đầu ra đại lý JSON kiểu Qwen2.5-VL và phân tích các cuộc gọi công cụ có cấu trúc từ phản ứng VLM.
+- 计算 M-RoPE's three axis rotation ((时间、高度、宽度), giải thích tại sao
+- Vì video chọn động thái tỷ lệ (Dynamic FPS)
+- Theo thứ tự nói ra bốn thế hệ nâng cấp của Qwen-VL và khả năng của riêng mình.
+- 接入 Qwen2.5 VL 式 JSON 智能体输出格式, từ VLM 回答中解析结构化工具调用──
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Qwen-VL được xuất khẩu vào tháng 8 năm 2023 như là phản ứng trực tiếp với LLaVA-1.5 và BLIP-2.
+Qwen-VL 于 2023 年 8 月发布,直接回应 LLaVA-1.5 和 BLIP-2──Qwen 团队 nhắm vào ba lỗ hổng: phân giải, video, cấu trúc,
 
-Giải pháp: LLaVA-1.5 chạy ở 336x336. Đẹp cho ảnh, vô dụng cho một hóa đơn bằng tiếng Trung hoặc một ảnh chụp màn hình bảng tính dày đặc.
+Độ phân giải:LLaVA-1.5  chạy trên 336x336, phù hợp với ảnh, nhưng không thể vượt qua được tiếng Trung phát phiếu hoặc biểu đồ điện tử dày đặc.
 
-Video: Video-LLaMA xếp chồng các bộ mã hóa mỗi khung hình và cung cấp chúng cho LLM. Nó hoạt động cho các clip ngắn, không phải cho các video dài nhiều phút nơi trục thời gian là tín hiệu. Nhóm Qwen muốn một bộ mã hóa duy nhất hiểu thời gian.
+Video-LLaMA 堆叠逐编码器,再送进LLM── nó phù hợp với phim ngắn, nhưng không phù hợp với thời gian轴本身就是信号的多钟视频──Qwen 团队希望使用单个编码器理解时间──
 
-Khả năng xuất phát được cấu trúc: LLaVA phát ra văn bản dạng tự do. Một đại lý cần JSON. Qwen-VL được đào tạo về các định dạng xuất phát JSON rõ ràng bao gồm các phối hợp hộp biên như văn bản.
+结构化输出:LLaVA 输出自由文本,而智能体需要 JSON──Qwen-VL 使用显式 JSON 输出格式训练,包括作为文本的边界框坐标──
 
-Mỗi thế hệ Qwen-VL mở rộng một trong ba trục này.
+Qwen-VL Mỗi thế hệ đều mở rộng trong ba hướng này.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Qwen-VL (tháng 8 năm 2023)
+### Qwen-VL(2023 年 8 月)
 
-Thế hệ đầu tiên: OpenCLIP ViT-bigG/14 như một bộ mã hóa (2.5B param), LLama tương thích Q-Former (1 bước với 256 truy vấn), cơ sở Qwen-7B.
+Đầu tiên sử dụng OpenCLIP ViT-bigG/14 编码器(2.5B 参数) 兼容 LLama của Q-Former(1 步、256 查询) và Qwen-7B 基座── đóng góp bao gồm:
 
-- Độ phân giải 448x448 (sau đó SOTA cho một VLM mở).
-- Địa điểm: được đào tạo trên các cặp hình ảnh-tinh văn với đầu ra mã phối hợp rõ ràng. "Căn nuôi ở <box>112, 204), (280, 344)</box>".
-- Đào tạo đa ngôn ngữ Trung Quốc + tiếng Anh từ đầu.
+- 448x448 độ phân giải, mức độ tiên tiến nhất trong VLM lúc đó.
+- Theo关联: sử dụng带显式坐标词元输出图文对训练──猫位于 <box>(112, 204), (280, 344)</box>──
+- Từ đầu bắt đầu sử dụng Trung văn + Anh đa ngôn ngữ đào tạo.
 
-Các điểm chuẩn vào thời điểm đó: cạnh tranh với GPT-4V ở tiếng Anh, thống trị ở tiếng Trung Quốc.
+Khi đó, sự xuất hiện của cơ sở:英语可与 GPT-4V 竞争,中文领先──依据关联监督是真正亮点──
 
-### Qwen2-VL (Ngày 9 năm 2024)  M-RoPE và giải pháp bản địa
+### Qwen2-VL(2024 年 9 月):M-RoPE 与原生分辨率(Qwen2-VL (Ngày 9 năm 2024)  M-RoPE và độ phân giải bản địa)
 
-Qwen2-VL đã thay thế stack Q-Former với độ phân giải cố định bằng một bộ mã hóa ViT có độ phân giải động bản địa.
+Qwen2-VL 用原生动态分辨率 ViT 编码器取代固分辨率 + Q-Former 系统──主要变化:
 
-- ViT chấp nhận bất kỳ HxW nào có thể chia bằng 28 (phát 14 với 2x kết hợp không gian). Một hình ảnh ở 1120x672 (40x24 phát kết hợp) tạo ra 960 token thị giác. Không có kích thước, không có tay, không có hình ảnh thu nhỏ.
-- M-RoPE (Multimodal RoPE). Mỗi token mang một vị trí 3D (t, h, w) thay vì 1D. Đối với hình ảnh t = 0, cho video t = frame_index. RoPE xoay các vector truy vấn / khóa theo tần số mỗi trục. Không có bảng nhúng vị trí.
-- MLP Projector. Thả Q-Former; sử dụng 2 lớp MLP trên các mã thông báo nhấp hợp.
-- Video với FPS động. Video được lấy mẫu ở 1-2 FPS theo mặc định, nhưng mô hình chấp nhận tính toán khung hình tùy ý.
+- Định nghĩa hình ảnh: H, W, H, W, H, H, W, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H,
+- M-RoPE(多模态 RoPE) ・ mỗi từ元携带三维位置 (t, h, w),而非一维──图像 t=0,视频 t = frame_index──RoPE 按每轴频率旋转查询/键向量,无需位置嵌入表──
+- MLP 投影器── bỏ qua Q-Former, đối với hợp并后的图像块词元使用两层 MLP──
+- 动态 FPS 视频──默认按1-2 FPS 采样,但模型接受任意数──
 
-Kết quả: Qwen2-VL-7B phù hợp với GPT-4o trên một số điểm chuẩn đa phương thức và đánh bại nó trên DocVQA (94.5 vs 88.4).
+Kết quả:Qwen2-VL-7B trong một số mô hình khác nhau đạt GPT-4o 水平, và DocVQA trên vượt qua nó(94.5 đối với 88.4)
 
-### Qwen2,5-VL (Tháng 2 năm 2025)  FPS động + thời gian tuyệt đối
+### Qwen2.5-VL(2025 年 2 月):动态 FPS + 绝对时间(Qwen2.5-VL (Tháng 2 năm 2025)  động lực FPS + thời gian tuyệt đối)
 
-Vị trí lớn của Qwen2.5VL là video. FPS động không chỉ là "chọn mẫu nhiều khung hình hơn khi cần thiết".
+Qwen2.5VL  chính chuyển đổi trong video.
 
-- Mã biểu thời gian tuyệt đối. thay vì chỉ số vị trí (trình 0, 1, 2...), sử dụng dấu thời gian thực. "À 0:04, con mèo nhảy. " Mô hình thấy `<time>0.04</time>`token được giao với token khung.
-- FPS động. Sample ở 1 FPS cho đoạn băng chậm, 4+ FPS cho hành động. người dùng hoặc huấn luyện viên chọn; M-RoPE thích nghi.
-- Sự chú ý cửa sổ trong ViT. Sự chú ý không gian được mở cửa sổ (địa điểm trong các khối) cho thông qua; sự chú ý toàn cầu mỗi vài lớp.
-- Mô hình phát ra JSON rõ ràng. được đào tạo trên dữ liệu gọi công cụ: "{\" công cụ\": \"click\", \"coords\": [380, 220]}".
-- MRoPE-v2 quy mô. Tầm định vị với kích thước đầu vào tối đa để video 10 phút không bị mất tần số.
+- 位置 ID 中的绝对时间 (绝对时间)  无需索引 (无需索引)  0、1、2......),M-RoPE's time axis directly对应实际时间, do đó khoảng cách giữa hai  ID là đối với số giây cách nhau của chúng.
+- 动态 FPS──缓慢画面使用 1 FPS,动作使用 4+ FPS──由用户或训练者选择,M-RoPE 随之适配──
+- ViT  cửa sổ chú ý (View Window attention) 』空间注意力限制在窗内 (View Window attention) 』块内局部), để tăng lượng thụ phồng; mỗi隔几层执行全局注意力──
+- 显式 JSON 输出格式──使用工具调用数据训练:{\"công cụ\": \"click\", \"coords\": [380, 220]}──开箱即可用于智能体──
+- MRoPE-v2 缩放──位置随最大输入尺寸缩放,使 10 分钟视频不会超出频率范围──
 
-Điểm chuẩn: Qwen2.5-VL-72B vượt qua GPT-4o trên hầu hết các điểm chuẩn video, phù hợp với Gemini 2.0 trên tài liệu, và thiết lập SOTA mô hình mở cho việc kết nối GUI (ScreenSpot: 84% chính xác so với 38% cho GPT-4o).
+基准方面:Qwen2.5-VL-72B 在多数视频基准上超过GPT-4o, 在文档上达到Gemini 2.0 水平,并创下开放模型GUI根据关联最佳水平(ScreenSpot 准确率 84%,GPT-4o 为 38%)
 
-### Qwen3-VL (Tháng 11 năm 2025)
+### Qwen3-VL(2025 年 11 月)
 
-Qwen3-VL là một nâng cấp tăng lên tập hợp thay vì tái phát minh: xương sống LLM lớn hơn (Qwen3-72B), dữ liệu đào tạo mở rộng, OCR cải thiện, lý luận mạnh mẽ hơn thông qua "chế độ suy nghĩ" Qwen3. ViT và M-RoPE ở lại.
+Qwen3-VL là tăng cường nâng cấp dựa trên sự tích hợp chứ không phải tái cấu trúc: mạng lưới LLM lớn hơn 骨干网络 ((Qwen3-72B)  mở rộng dữ liệu đào tạo  OCR tốt hơn, cũng như các lý thuyết mạnh mẽ hơn về mô hình suy nghĩ của Qwen3.
 
-Điểm cuối cùng: vào năm 2025, kiến trúc Qwen-VL đã ổn định. Các thế hệ khác tính toán và dữ liệu quy mô, không phải nguyên thủy.
+Kết luận của hệ thống này là: đến năm 2025, cấu trúc Qwen-VL đã ổn định.
 
-### M-RoPE về mặt toán học
+### M-RoPE 的数学形式(M-RoPE toán học)
 
-RoPE cổ điển xoay một truy vấn `q`kích thước `d`theo vị trí `m`sử dụng các phối hợp:
+经典 RoPE 使用成对坐标,按位置 `m`Chuyển độ`d``q`- Có thể là:
 
+```math
+\begin{aligned}
+q_{\text{rot}}[2i] &= q[2i] \cos(m \theta_i) - q[2i+1] \sin(m \theta_i) \\
+q_{\text{rot}}[2i+1] &= q[2i] \sin(m \theta_i) + q[2i+1] \cos(m \theta_i) \\
+\theta_i &= 10000^{-2i/d}
+\end{aligned}
 ```
-q_rot[2i]   = q[2i]   * cos(m * theta_i) - q[2i+1] * sin(m * theta_i)
-q_rot[2i+1] = q[2i]   * sin(m * theta_i) + q[2i+1] * cos(m * theta_i)
-theta_i     = 10000^(-2i/d)
-```
 
-M-RoPE chia mờ ẩn thành ba băng.`d = 96`. Đưa 32 điểm tối đến thời gian, 32 điểm cao, 32 điểm rộng. Mỗi băng xoay theo vị trí trục riêng của nó. Một đệm ở (t=5, h=10, w=20) có được xoay `R_t(5)`- `R_h(10)`- `R_w(20)`được áp dụng cho ba băng của nó.
+M-RoPE sẽ ẩn kích thước chia thành ba phần.`d = 96`, thời gian, chiều cao, chiều rộng phân chia 32 chiều, mỗi phần quay theo vị trí của trục của mình, vị trí (t=5, h=10, w=20) của các khối hình ảnh, ba phần khác nhau ứng dụng`R_t(5)``R_h(10)``R_w(20)`Chuyển
 
-Sử dụng mã thông báo văn bản `t = text_index, h = 0, w = 0`(hoặc một lựa chọn bình thường), giữ sự tương thích.`t = frame_time, h = row, w = col`. Sử dụng hình ảnh đơn `t = 0`- Tôi không biết.
+文本词元使用 `t = text_index, h = 0, w = 0`(或某种归一化选择) giữ兼容; video使用 `t = frame_time, h = row, w = col`;单张图像使用 `t = 0`
 
-Lợi ích: một mã vị trí xử lý văn bản, hình ảnh và video mà không cần mã phân nhánh hoặc bảng vị trí khác nhau.
+优势是相同位置编码无需分支代码或不同位置表,就能处理文本、图像和视频──
 
-### Lý thuyết lấy mẫu FPS động
+### 动态 FPS 采样逻辑(Dynamic-FPS sampling logic)
 
-Với đoạn video thời gian `T`giây và ngân sách token mục tiêu `B`- Có thể là:
+给定时长为 `T`秒的视频,以及目标词元预算 `B`- Có thể là:
 
-1. Xét FPS tối đa mà bạn có thể đủ khả năng: `fps_max = B / (T * tokens_per_frame)`- Tôi không biết.
-2. Chọn một mục tiêu FPS từ `{1, 2, 4, 8}`Điều đó làm thỏa mãn `fps <= fps_max`- Tôi không biết.
-3. Nếu chuyển động cao (tức là quy trình quang học hoặc yêu cầu rõ ràng của người dùng), hãy chọn FPS cao hơn.
-4. Mô hình đồng nhất tại FPS được chọn; nhập `<time>t</time>`token giữa các khung.
+1. 计算可承担最大FPS:`fps_max = B / (T * tokens_per_frame)`
+2. Từ `{1, 2, 4, 8}`选择满足 `fps <= fps_max`Mục tiêu FPS:
+3. Nếu vận động nhiều hơn (光流启发式或用户显式要求), chọn FPS cao hơn;运动较少则选择更低值──
+4. Để xác định FPS 均采样, dựa trên thời gian mỗi 秒为单位设置 M-RoPE 时间 ID
 
-Qwen2.5-VL đào tạo logic này ngầm; khi suy luận người dùng kiểm soát qua `fps`Parameter: Một chuỗi hành động 60 giây ở 4 FPS với 81 token mỗi khung = 19440 token, có thể quản lý trong bối cảnh 32k.
+Qwen2.5-VL trong tập luyện ẩn式 học ý nghĩa này; 推理时用户通过 `fps`参数控制──60秒动作片段,4 FPS, mỗi 81 词元 = 19440 词元,32k 上下文可以容纳──
 
-### Tạo ra các chất cơ cấu
+### 结构化智能体输出(Output của đại lý cấu trúc)
 
-Việc đào tạo các đại lý của Qwen2.5VL rõ ràng nhắm vào các cuộc gọi công cụ có cấu trúc:
+Qwen2.5VL's Intelligent Body Training rõ ràng nhắm vào các công cụ cấu trúc:
 
 ```
 {
@@ -107,54 +109,54 @@ Việc đào tạo các đại lý của Qwen2.5VL rõ ràng nhắm vào các cu
 }
 ```
 
-Phân tích là xác định: JSON.parse trên đầu ra của mô hình. So sánh với dạng tự do "thấp vào (1024, 512) " đòi hỏi phải xử lý regex và mơ hồ. Sự thay đổi là lý do tại sao điểm ScreenSpot của Qwen2.5-VL đã nhảy từ 55% đến 84%.
+解析是确定性的: đối với mô hình输出执行 JSON.parse。相比之下,自由文本点击 (1024, 512)需要正则表达式和歧义处理。
 
 ```figure
 mm-mrope-axes
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-- M-RoPE tính vị trí cho một chuỗi đóng gói trộn văn bản, các bản vá hình ảnh và khung video.
-- Mô hình FPS động: được cho (thời gian, ngân sách, motion_level), chọn FPS và phát ra dấu thời gian khung.
-- Một máy phân tích sản xuất JSON toy Qwen2.5-VL xử lý các phản ứng gọi công cụ với các trường phối hợp.
+- Để hỗn hợp văn bản, hình ảnh và video, các bộ tựa khóa được tính toán tại vị trí M-RoPE.
+- 动态 FPS 采样器:给定 (thời gian, ngân sách, động cơ_ cấp độ), chọn FPS 并输出时间──
+- 玩具 Qwen2.5-VL JSON 输出解析器, xử lý带坐标字段的工具调用答案──
 
-Hãy chạy nó, và cảm nhận sự khác biệt khi bạn đổi FPS cố định cho FPS động trong một video 5 phút.
+运行它,再把 5 分钟视频的固定FPS 换成动态FPS,体会差异──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-qwen-vl-pipeline-designer.md`Với một nhiệm vụ video (phòng dõi, đại lý, nhận dạng hành động, khả năng truy cập), nó phát ra cấu hình Qwen2.5 - VL (kế hoạch khung, chiến lược FPS, cờ chú ý cửa sổ, chế độ xuất phát đại lý) và ước tính độ trễ. Sử dụng điều này bất cứ khi nào bạn triển khai mô hình gia đình Qwen-VL cho một sản phẩm video.
+本课交付 `outputs/skill-qwen-vl-pipeline-designer.md`△ được định nghĩa video nhiệm vụ (监控,智能体,动作识别,无障碍), nó phát hành Qwen2.5VL 配置 (预算, FPS chiến lược, cửa sổ chú ý 标志,智能体输出模式) và trì hoãn ước tính (延迟估算).
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Xét các vòng quay M-RoPE cho một đệm ở (t=3, h=5, w=7) với ẩn 48 (16 mỗi băng, cơ sở theta 10000).
+1. Đối với vị trí (t=3, h=5, w=7) khối hình ảnh, sử dụng ẩn kích thước 48( mỗi phần 16, cơ sở theta 为 10000) tính toán M-RoPE 旋转──给出每段前三对坐标的旋转角──
 
-2. Một máy ảnh bảo mật 10 phút ghi lại ở 1 FPS tạo ra bao nhiêu khung hình? ở độ phân giải 384 với 3x pool, bao nhiêu mã thông báo tổng cộng?
+2. 10 phút video phòng thủ trong 1 FPS 下 tạo ra bao nhiêu? 384 phân giải ≠ 3 倍 池化, tổng số bao nhiêu từ? Qwen2.5-VL 默认 32k 上下文能容纳吗?
 
-3. Chọn FPS cho một cuộc đua quần vợt 30 giây so với một bản demo công thức 30 giây so với một ghi lại của đại lý UI 30 giây.
+3. Để 30 giây 网球回合、30秒食谱演示、30秒 UI 智能体录像选择 FPS──根据动态 FPS 逻辑分别说明理由──
 
-4. Qwen2.5VL hoàn toàn loại bỏ Q-Former. Tại sao một MLP đơn giản hoạt động vào năm 2025 nhưng không hoạt động vào năm 2023?
+4. Qwen2.5VL  hoàn toàn loại bỏ Q-Former──为什么简单 MLP sẽ có hiệu lực vào năm 2025, còn không hoạt động vào năm 2023?
 
-5. Phân tích ba các sản phẩm gọi công cụ JSON Qwen2.5-VL vào các phím Python.
+5. 将三份 Qwen2.5-VL JSON 工具调用输出解析为Python 字典.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|-----------------|------------------------|
-| M-RoPE | "Multimodal RoPE" | 3D rotary position embedding with temporal, height, and width bands in the hidden dim |
-| Dynamic FPS | "Smart sampling" | Frame sampling rate chosen per video based on motion, duration, and token budget |
-| Absolute time token | "Timestamp token" | `<time>t</time>` interleaved in the sequence so the model sees actual seconds not frame index |
-| Window attention | "Local attention" | Spatial self-attention restricted to small windows for speed; global attention added periodically |
-| Structured agent output | "JSON mode" | Training data supervision teaching the VLM to emit parseable JSON with coords and tool names |
-| min_pixels / max_pixels | "Resolution bounds" | Per-request Qwen2.5-VL controls bounding total pixel count and therefore token count |
-| Grounding | "Point-at-it" | Outputting bounding-box coordinates as text tokens; used since Qwen-VL v1 |
+| M-RoPE | “多模态 RoPE” | 三维旋转位置嵌入，在隐藏维度中划分时间、高度、宽度区段 |
+| 动态 FPS（Dynamic FPS） | “智能采样” | 根据运动、时长和词元预算逐视频选择帧采样率 |
+| 绝对时间编码（Absolute time encoding） | “时间对齐的 M-RoPE” | 根据每帧的时间戳设置时间位置 ID，让模型看到实际秒数而非帧索引，且不增加额外词元 |
+| 窗口注意力（Window attention） | “局部注意力” | 将空间自注意力限制在小窗口以提速，定期加入全局注意力 |
+| 结构化智能体输出（Structured agent output） | “JSON 模式” | 通过训练数据监督，让 VLM 输出包含坐标和工具名的可解析 JSON |
+| min_pixels / max_pixels | “分辨率边界” | Qwen2.5-VL 逐请求控制参数，限制总像素数，从而限制词元数 |
+| 依据关联（Grounding） | “指出它” | 将边界框坐标作为文本词元输出，从 Qwen-VL v1 起使用 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Bai et al. — Qwen-VL (arXiv:2308.12966)](https://arxiv.org/abs/2308.12966)
-- [Wang et al. — Qwen2-VL (arXiv:2409.12191)](https://arxiv.org/abs/2409.12191)
-- [Qwen Team — Qwen2.5-VL Technical Report (arXiv:2502.13923)](https://arxiv.org/abs/2502.13923)
-- [Qwen Team — Qwen3-VL (arXiv:2511.21631)](https://arxiv.org/abs/2511.21631)
-- [Zhu et al. — InternVL3 (arXiv:2504.10479)](https://arxiv.org/abs/2504.10479)
+- [Bai 等人：Qwen-VL（arXiv:2308.12966）](https://arxiv.org/abs/2308.12966)
+- [Wang 等人：Qwen2-VL（arXiv:2409.12191）](https://arxiv.org/abs/2409.12191)
+- [Qwen 团队：《Qwen2.5-VL 技术报告（Technical Report）》（arXiv:2502.13923）](https://arxiv.org/abs/2502.13923)
+- [Qwen 团队：Qwen3-VL（arXiv:2511.21631）](https://arxiv.org/abs/2511.21631)
+- [Zhu 等人：InternVL3（arXiv:2504.10479）](https://arxiv.org/abs/2504.10479)

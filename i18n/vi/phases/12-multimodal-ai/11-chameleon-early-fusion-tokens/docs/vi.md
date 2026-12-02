@@ -1,150 +1,150 @@
-# Chameleon và Early-Fusion chỉ có mã thông báo-Mô hình đa mô hình
+# Chameleon 与早期融合的纯词元多模态模型(Chameleon và Early-Fusion Token-Only Multimodal Models)
 
-> Mỗi VLM mà chúng ta đã thấy cho đến nay giữ hình ảnh và văn bản riêng biệt. Các token hình ảnh đến từ một bộ mã hóa thị giác, chảy vào một máy chiếu, sau đó gặp văn bản bên trong LLM. Từ vựng của tầm nhìn và văn bản không bao giờ chồng chéo. Chameleon (Meta, tháng 5 năm 2024) hỏi: nếu họ làm thế thì sao? Trình luyện một VQ-VAE biến hình thành một chuỗi các token riêng biệt từ một từ vựng chung. Mỗi tài liệu đa phương thức hiện là một chuỗi mã thông báo văn bản và mã thông báo hình ảnh được giao nhau, một lỗ tự động. Hiệu ứng phụ: mô hình có thể tạo ra các đầu ra hỗn hợp  mã thông báo văn bản và hình ảnh thay thế trong một cuộc gọi suy luận duy nhất. Bài học này đọc luận án early-fusion và xây dựng một phiên bản đồ chơi cuối cùng.
+> Cho đến nay, mỗi VLM đã phân biệt hình ảnh với văn bản. Từ hình ảnh từ bộ lập trình viên, qua máy chiếu, lại gặp gỡ văn bản. Trong LLM, từ hình ảnh và văn bản không chồng lên nhau.
 
 **Type:** Build
-**Languages:** Python (stdlib, VQ-VAE tokenizer + interleaved decoder)
-**Prerequisites:** Phase 12 · 05, Phase 8 (Generative AI)
-**Time:** ~180 minutes
+**Languages:** Python, TypeScript（标准库，VQ-VAE 分词器 + 交错解码器）
+**Prerequisites:** 阶段 12 · 05、阶段 8（生成式 AI，Generative AI）
+**Time:** ~180 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Giải thích lý do tại sao một từ vựng chung + mất một lần thay đổi những gì mô hình có thể làm.
-- Mô tả cách một VQ-VAE biểu tượng hóa một hình ảnh thành một chuỗi riêng biệt tương thích với mục tiêu biểu tượng tiếp theo của một biến thể.
-- Tên các thủ thuật huấn luyện ổn định của Chameleon: QK-Norm, đặt hàng bỏ học, LayerNorm đặt hàng.
-- So sánh cách tiếp cận Q-Former của Chameleon vs BLIP-2 và mô tả khi nào là lựa chọn đúng.
+- 解释为何共享词表 + 单一损失会改变模型的能力──
+- 描述 VQ-VAE 如何将图像分词为兼容变换器 下一词元目标的离散序列──
+- Nói ra bài tập của Chameleon: QK-Norm、随机失活(Dropout) vị trí、LayerNorm 顺序。
+- So sánh phương pháp Q-Former của Chameleon với BLIP-2, mô tả tình huống ứng dụng riêng của họ.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-VLM dựa trên bộ điều chỉnh (LLaVA, BLIP-2, Qwen-VL) xử lý văn bản và hình ảnh như hai thứ khác nhau.`embed(text_token)`Một hình ảnh đi qua `visual_encoder(image) → projector → ... pseudo_tokens`Mô hình có hai đường lối nhập mà hợp nhất một phần trong.
+基于适配器的VLM(LLaVA、BLIP-2、Qwen-VL) sẽ xem văn bản và hình ảnh như những thứ khác nhau.`embed(text_token)`, hình ảnh qua `visual_encoder(image) → projector → ... pseudo_tokens` mô hình có hai lối vào, giữa đường cùng
 
-Ba hậu quả:
+Điều này mang lại ba kết quả:
 
-1. LLM chỉ có thể tiêu thụ hình ảnh, không phát ra chúng.
-2. Các tài liệu có tính cách hỗn hợp (làm thay đổi các đoạn văn và hình ảnh, như trong một bài viết) là khó khăn  bạn hoặc phân tích đầu vào đa phương thức bên ngoài mô hình hoặc các thế hệ chuỗi.
-3. Sự không phù hợp phân phối. Các token hình ảnh và các token văn bản sống ở các khu vực khác nhau của không gian ẩn, tạo ra các vấn đề sắp xếp tinh tế.
+1. LLM chỉ có thể nhận hình ảnh, không thể xuất hình ảnh.
+2. 混合模态文档 (ví dụ: 文章中交替出现的段落和图像) xử lý không dễ dàng, phải được phân tích nhiều mô hình nhập bên ngoài mô hình, hoặc liên kết nhiều lần tạo.
+3. phân chia không phù hợp. Từ hình ảnh và từ văn bản nằm trong các khu vực khác nhau của không gian ẩn, tạo ra các vấn đề nhỏ.
 
-Chameleon bác bỏ giả định: hình ảnh chỉ là chuỗi các token riêng biệt từ một từ vựng chung. Tập mô hình trên các tài liệu được giao lưu, một lỗ, một máy giải mã tự động, và bạn mở khóa việc tạo các chế độ hỗn hợp miễn phí.
+Chameleon  từ chối giả định này: hình ảnh là chuỗi từ phân tán trong biểu đồ chia sẻ.
 
-## Khái niệm
+## 概念(The Concept)
 
-### VQ-VAE như là tokenizer hình ảnh
+### 作为图像分词器的 VQ-VAE(VQ-VAE như là mã hóa hình ảnh)
 
-Tokenizer là một bộ mã hóa tự động biến thể theo phương thức vector.
+分词器是向量量化变分自编码器(Vector-quantized variational autoencoder)
 
-- Mã hóa: CNN + ViT mà lập bản đồ hình ảnh cho một bản đồ tính năng không gian, nói 32x32 tính năng của dim 256.
-- Codebook: một từ vựng được học của các vector K (Chameleon sử dụng 8192), cũng là dim 256.
-- Quantization: cho mỗi tính năng không gian, tìm kiếm mục codebook gần nhất bằng khoảng cách L2. Thay thế tính năng liên tục bằng chỉ số nguyên.
-- Bộ giải mã: CNN đưa các tính năng lượng tử trở lại các pixel.
+- 编码器:CNN + ViT, sẽ hình ảnh được chiếu cho các đặc điểm không gian, ví dụ: 32x32 个 256 维特征――
+- 码本(Codebook): chứa K 个向量的可学习词表(Chameleon 使用 8192), cũng như为 256维──
+- 量化(Quantization): đối với mỗi đặc điểm không gian, theo L2 距离查找最近码本条目, dùng chỉ số toàn bộ để thay thế các đặc điểm liên tục.
+- 解码器: 将量化特征转换回像素的CNN.
 
-Việc đào tạo: VAE tái tạo mất + mất cam kết + mất sổ sách code.
+训练采用 VAE 重建损失 + 承诺损失(Commitment loss) + 码本损失──码本索引构成图像的离散字母表──
 
-Đối với Chameleon: một hình ảnh trở thành 32 * 32 = 1024 token được rút ra từ một từ vựng của 8192.
+Trong Chameleon, một张图像变为 32*32 = 1024 个词元, lấy từ大小为 8192 个词表.
 
-### Thuật ngữ chung
+### 共享词表(Tổ dụng từ vựng chung)
 
-Từ vựng của Chameleon kết hợp mã thông báo văn bản, mã thông báo hình ảnh và phân chia phương thức. Mỗi mã thông báo có một ID duy nhất. Lớp nhúng đầu vào lập bản đồ mỗi ID cho một vector ẩn D-dim. Bản đồ chiếu đầu ra ẩn lại cho logit từ vựng. Softmax chọn mã thông báo tiếp theo, bất kể phương thức nào.
+Chameleon 词表结合文本词元、图像词元和模态分隔符── mỗi từ có ID duy nhất──输入嵌层将每个 ID 映射到 D 维隐藏向量;输出投影将隐藏向量映射回词表的未归化分数(Logits)──Softmax 选择下一词元,不论模态──
 
-Các bộ phân tách quan trọng: `<image>`và `</image>`Tags bracket chuỗi mã hóa hình ảnh.`<image>`, phần mềm dòng chảy biết 1024 token tiếp theo là chỉ số VQ để gửi đến decoder cho rendering pixel.
+分隔符 rất quan trọng:`<image>`Với`</image>`标签包围图像词元序列──生成时,如果模型输出 `<image>`, Download Software đã biết sau đó 1024 个词元 là VQ 索引, nên được gửi đến giải mã máy 染像素.
 
-### Sản xuất hỗn hợp
+### 混合模态生成(Sản xuất phương thức hỗn hợp)
 
-Inference là dự đoán mã thông báo tiếp theo trong từ vựng chung. Ví dụ: "Hãy vẽ một con mèo và mô tả nó". Chameleon phát ra:
+推理就是共享词表中的下一词元预测──提示词示例:画一只猫并描述它──Chameleon 输出:
 
 ```
-<image> 4821 1029 2891 ... (1024 image tokens) </image>
-The cat is orange, sitting on a windowsill...
+<image> 4821 1029 2891 ...（1024 个图像词元）</image>
+猫是橘色的，坐在窗台上……
 ```
 
-Mô hình chọn thứ tự tự động  nó có thể tạo ra hình ảnh sau văn bản, văn bản sau hình ảnh, hoặc chia sẻ.
+Mô hình tự chọn thứ tự: có thể trước hình ảnh hậu văn bản, trước văn bản hậu hình ảnh, hoặc交错输出.
 
-So sánh với các máy điều chỉnh VLM nơi việc tạo chỉ có văn bản. Chameleon mở lại câu hỏi về các phương thức sản xuất mô hình.
+So với đó, bộ điều chỉnh VLM chỉ có thể tạo văn bản.
 
-### Sự ổn định đào tạo  QK-Norm, bỏ cuộc, LayerNorm đặt hàng
+### 训练稳定性:QK-Norm、随机失活、LayerNorm 顺序(Trình độ ổn định QK-Norm, bỏ ra, LayerNorm đặt hàng)
 
-Việc đào tạo với sự hợp nhất sớm là không ổn định về quy mô.
+Các bài tập về sự kết hợp sớm không ổn định.
 
-- QK-Norm. Sử dụng LayerNorm cho truy vấn và dự đoán chính bên trong sự chú ý, trước khi sản phẩm chấm. ngăn chặn vụ nổ độ lớn logit ở độ sâu. Được sử dụng bởi nhiều mô hình lớn sau năm 2024.
-- Đặt bỏ. bỏ bỏ sau mỗi phần dư thêm, không chỉ sau sự chú ý và MLP. cần phải có sự điều chỉnh hơn khi gradient từ các token hình ảnh có thể thống trị.
-- LayerNorm sắp xếp. Pre-LN trên chi nhánh còn lại (thực lệ), cộng thêm một LN thêm trên kết nối skip của khối cuối cùng.
+- QK-Norm:  在注意力内部、点积之前,对查询和键投影应用层归化 ()                                                                                                                                                                                                                                                
+- 随时失活位置──每次残差相加后都应用随时失活,而不仅仅关注和MLP 之后──图像词元梯度可能占主导地位时,需要更强正则化──
+- LayerNorm 顺序──残差分支采用标准的 Pre-LN, và tăng thêm LN trên các kết nối nhảy cuối cùng của khối, ổn định dòng cấp độ cuối cùng──
 
-Không có những thủ thuật này, huấn luyện 34B-param Chameleon đã đi ngược tại nhiều điểm kiểm soát. Với họ, nó hội tụ.
+Không có những kỹ năng này,34B 参数 Chameleon 训练曾经在多检查点发散;加入后才收──训练方案与架构也是贡献的重要组成部分──
 
-### Trần nhà tái tạo của tokeniser
+### 分词器重建上限 (Đường thượng tái tạo của tokeniser)
 
-VQ-VAE là lỗ hổng. Với 8192 mục codebook và 1024 token mỗi hình ảnh 512x512, tái tạo PSNR là khoảng 26-28 dB.
+VQ-VAE là có tổn thất. 8192 条目、每张 512x512 图像 1024 词元时,重建峰值信噪比 (PSNR) 限约为26-28 dB.
 
-Tokenizer là nút thắt. Tokenizer tốt hơn (MAGVIT-v2, IBQ, SBER-MoVQGAN) nâng trần. Emu3 (Dạy 12.12) đạt được sản xuất chất lượng SDXL thông qua một tokenizer tốt hơn một mình.
+分词器是瓶──更好的分词器(MAGVIT-v2、IBQ、SBER-MoVQGAN) nâng lên giới hạn──Emu3(第 12.12 课) Chỉ qua better分词器,就达到 SDXL质量生成──
 
 ### Chameleon vs BLIP-2 / LLaVA
 
-Chameleon (sự hợp nhất sớm, từ ngữ chung):
-- Một lỗ, một decoder.
-- Tạo ra sản lượng hỗn hợp.
-- Tokenizer là trần chất lượng.
-- Chi phí: VQ-VAE decoder cho mỗi hình ảnh được tạo trên đường suy luận.
+Chameleon (早期融合,共享词表):
+- Một cái lỗ, một cái giải mã.
+- 生成混合模态输出:
+- 分词器 quyết định chất lượng lên giới hạn.
+- 成本高: Mỗi bức ảnh được tạo ra trên đường dẫn tính toán đều cần VQ-VAE 解码器.
 
-BLIP-2 / LLaVA (trộn hợp nhất, tháp riêng biệt):
-- Nhìn vào, chỉ gửi tin nhắn.
-- Sử dụng lại bằng LLM trước khi được đào tạo.
-- Không có nút thắt để hiểu.
-- Giá rẻ: một lần đi trước.
+BLIP-2 / LLaVA(晚期融合,独立双塔):
+- 输入视觉, chỉ输出文本.
+- 复用预训练 LLM。
+- Nghĩ nhiệm vụ không bị giới hạn.
+- 成本低:单次前向传播──
 
-Nếu bạn cần tạo hình ảnh, gia đình Chameleon, nếu bạn chỉ cần hiểu, adapter-VLM đơn giản hơn và sử dụng lại tính toán được đào tạo trước.
+按任务选择──需要图像生成时,选择Chameleon 家族;只需理解时,适配器 VLM 更简单,也复用更多预训计算──
 
-### Fuyu và AnyGPT
+### Fuyu 与 AnyGPT(Fuyu và AnyGPT)
 
-Fuyu (Adept, 2023) là một cách tiếp cận tương tự: bỏ qua bộ mã hóa thị giác riêng biệt hoàn toàn, cho các bản vá hình ảnh thô thông qua dự đoán đầu vào của LLM như thể chúng là token, không có tokeniser. đơn giản hơn Chameleon, mất sản xuất phát ra từ ngữ chia sẻ.
+Fuyu(Adept,2023) là phương pháp liên quan: hoàn toàn nhảy qua bộ phận lập trình lập trình, đưa các khối hình ảnh nguyên thủy thành từ, qua LLM 输入投影送入, không sử dụng分词器――比 Chameleon 简单, nhưng đã mất khả năng sinh ra của các biểu tượng chia sẻ.
 
-AnyGPT (Zhan et al., 2024) mở rộng Chameleon cho bốn phương pháp: văn bản, hình ảnh, nói, âm nhạc.
+AnyGPT(Zhan 等人,2024) sẽ mở rộng Chameleon thành bốn mô hình: văn bản、图像、语音、音乐── mỗi mô hình sử dụng cùng một kỹ năng VQ-VAE, chia sẻ biến đổi, thực hiện bất cứ gì đến bất kỳ sản xuất nào.
 
 ```figure
 vq-codebook
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`xây dựng mô hình sáp nhập sớm đồ chơi từ đầu đến cuối:
+`code/main.py`构建玩具端到端早期融合模型:
 
-- Một máy định lượng kiểu VQ-VAE nhỏ xíu, lập bản đồ 8x8 bản vá cho chỉ số codebook (K=16).
-- Một từ vựng chung của (tác giả văn bản 0..31) + (tác giả hình ảnh 32..47) + (những phân chia 48, 49).
-- Một máy giải trí tự động (bảng hình lớn) được đào tạo trên các tiêu đề tổng hợp + chuỗi mã hình ảnh.
-- Phòng lấy mẫu phát ra các mã thông báo văn bản + hình ảnh thay thế khi được yêu cầu.
+- 微型 VQ-VAE 式量化器,将 8x8 图像块映射为码本索引(K=16)。
+- 共享词表:文本 ID 0..31 + 图像 ID 32..47 + 分隔符 48、49。
+- 玩具自归归解码器 (玩具自归解码器) ), trong mô tả tổng hợp
+- 采样循环,根据提示词交替输出文本与图像词元──
 
-Mã cố tình giữ cho bộ biến đổi nhỏ (những chữ cái lớn) để bạn có thể theo dõi dòng tín hiệu từ đầu đến cuối.
+代码有意把变换器保持很小(使用二元组), để bạn có thể theo dõi tín hiệu từ đầu đến cuối.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-tokenizer-vs-adapter-picker.md`. Với một đặc điểm sản phẩm (được hiểu chỉ với hiểu + tạo, chất lượng hình ảnh cần thiết, ngân sách chi phí), nó chọn giữa gia đình Chameleon (sự hợp nhất sớm) và gia đình LLaVA (sự hợp nhất muộn) và biện minh bằng các quy tắc số lượng.
+本课交付 `outputs/skill-tokenizer-vs-adapter-picker.md` Giữ định sản phẩm quy mô (( chỉ hiểu, hoặc hiểu + 生成)  cần hình ảnh chất lượng và chi phí ngân sách, nó được lựa chọn giữa Chameleon gia đình ((早期融合) và LLaVA gia đình ((晚期融合) ,并使用量量经验规则说明理由。
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Chameleon sử dụng K=8192 codebook và 1024 token cho mỗi hình ảnh 512x512 . ước tính tỷ lệ nén so với hình ảnh RGB 24 bit.
+1. Chameleon sử dụng K=8192 个码本条目, mỗi张 512x512 图像 1024 词元── ước tính so với 24 bit RGB 图像的压缩率──有损吗?损失多少?
 
-2. Một hình ảnh 4K (3840x2160) với cùng mật độ VQ-VAE tạo ra bao nhiêu mã thông báo hình ảnh? Một mô hình kiểu Chameleon có thể tạo ra một hình ảnh 4K trong một cuộc gọi suy luận? Điều gì phá vỡ đầu tiên  ngữ cảnh, chất lượng tokeniser, hoặc cache KV?
+2. 4K 图像(3840x2160) trong cùng một độ mật độ VQ-VAE  tạo ra bao nhiêu hình ảnh từ? mô hình hình Cameleon có thể tạo ra hình ảnh 4K trong một lần suy luận?
 
-3. Thực hiện QK-Norm trong Python tinh khiết. Với truy vấn và khóa 64-dim, hiển thị sản phẩm điểm trước và sau LayerNorm. Tại sao điều khiển độ lớn quan trọng ở độ sâu?
+3. Sử dụng Python  thực hiện QK-Norm 给定 64 维查询和键, hiển thị LayerNorm 前后的点积 为什么深层幅度控制很重要?
 
-4. Đọc phần Chameleon 2.3 về sự ổn định tập luyện. mô tả chế độ thất bại chính xác được ghi nhận trên giấy ở 34B mà không có QK-Norm.
+4. 阅读 Chameleon 第 2.3 节 训练稳定性内容――描述论文 在 34B 没有QK-Norma 时观察到的具体失败模式――范数爆炸的特征是什么?
 
-5. Lớn bộ giải mã đồ chơi để phát ra phản ứng kiểu hỗn hợp khi chỉ có lời nhắc văn bản. đo số lần mô hình chọn hình ảnh trước vs văn bản trước khi được đào tạo phân phối dữ liệu 60% văn bản trước / 40% hình ảnh trước.
+5. 扩展玩具解码器, dựa trên đơn thuần văn bản提示词生成混合模态回答── 在训练数据 60% trước văn bản、40% trước hình ảnh phân bố, đo mô hình chọn trước hình ảnh và trước văn bản 频率──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|-----------------|------------------------|
-| Early fusion | "Unified tokens" | Images converted to discrete tokens sharing the transformer's vocabulary from step one |
-| VQ-VAE | "Image tokenizer" | CNN + ViT + codebook that maps images to integer indices the transformer can predict |
-| Shared vocabulary | "One dictionary" | A single token ID space covering text + image + modality separators |
-| QK-Norm | "Attention stabilizer" | LayerNorm applied to query and key before their dot product, prevents norm blowup |
-| Mixed-modality generation | "Text + image output" | Inference that autonomously produces interleaved text and image tokens in one pass |
-| Codebook size | "K entries" | Number of discrete vectors the VQ-VAE can quantize to; trades compression for fidelity |
-| Tokenizer ceiling | "Reconstruction limit" | Best PSNR achievable by decoding VQ tokens; bounds the model's image quality |
+| 早期融合（Early fusion） | “统一词元” | 从第一步起，图像转换为与变换器共享词表的离散词元 |
+| VQ-VAE | “图像分词器” | CNN + ViT + 码本，将图像映射为变换器可以预测的整数索引 |
+| 共享词表（Shared vocabulary） | “一本词典” | 覆盖文本 + 图像 + 模态分隔符的统一词元 ID 空间 |
+| QK-Norm | “注意力稳定器” | 在查询和键点积前应用 LayerNorm，防止范数爆炸 |
+| 混合模态生成（Mixed-modality generation） | “文本 + 图像输出” | 在一次过程中自主生成交错文本和图像词元的推理 |
+| 码本大小（Codebook size） | “K 个条目” | VQ-VAE 可量化到的离散向量数量，权衡压缩与保真度 |
+| 分词器上限（Tokenizer ceiling） | “重建极限” | 解码 VQ 词元能达到的最佳 PSNR，限制模型图像质量 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Chameleon Team — Chameleon: Mixed-Modal Early-Fusion Foundation Models (arXiv:2405.09818)](https://arxiv.org/abs/2405.09818)
-- [Aghajanyan et al. — CM3 (arXiv:2201.07520)](https://arxiv.org/abs/2201.07520)
-- [Yu et al. — CM3Leon (arXiv:2309.02591)](https://arxiv.org/abs/2309.02591)
-- [Zhan et al. — AnyGPT (arXiv:2402.12226)](https://arxiv.org/abs/2402.12226)
-- [Adept — Fuyu-8B blog (adept.ai)](https://www.adept.ai/blog/fuyu-8b)
+- [Chameleon 团队：《Chameleon：混合模态早期融合基础模型（Mixed-Modal Early-Fusion Foundation Models）》（arXiv:2405.09818）](https://arxiv.org/abs/2405.09818)
+- [Aghajanyan 等人：CM3（arXiv:2201.07520）](https://arxiv.org/abs/2201.07520)
+- [Yu 等人：CM3Leon（arXiv:2309.02591）](https://arxiv.org/abs/2309.02591)
+- [Zhan 等人：AnyGPT（arXiv:2402.12226）](https://arxiv.org/abs/2402.12226)
+- [Adept：Fuyu-8B 博客（adept.ai）](https://www.adept.ai/blog/fuyu-8b)

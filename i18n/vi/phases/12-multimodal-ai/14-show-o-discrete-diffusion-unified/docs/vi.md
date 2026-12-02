@@ -1,141 +1,141 @@
-# Mô hình Show-o và Diffusion Discrete
+# Show-o 与离散扩散统一模型 (Mô hình Show-o và Di tản phân phối đơn nhất)
 
-> Thuốc truyền trộn các biểu diễn liên tục và riêng biệt. Show-o (Xie et al., tháng 8 năm 2024) đi theo hướng khác: mã thông báo văn bản sử dụng dự đoán mã thông báo tiếp theo nguyên nhân, mã thông báo hình ảnh sử dụng sự lan truyền kín kín trong tinh thần của MaskGIT. Cả hai đều ngồi trong một bộ biến đổi với một mặt nạ tập trung lai. Kết quả thống nhất VQA, text-to-image, inpainting, và sản xuất modality hỗn hợp trên một xương sống, một tokeniser mỗi modality, một công thức mất mát (token tiếp theo mở rộng đến dự đoán che giấu). Bài học này đi theo thiết kế Show-o tại sao sự phân tán phân biệt được che giấu là một máy tạo hình ảnh song song, vài bước và tương phản với Transfusion và Emu3.
+> Sự pha trộn 混合连续与离散表示──Show-o(Xie 等人,2024 年 8 月)走另一条路:文本词元采用因果下一词元预测,图像词元采用 MaskGIT 式掩码离散散散散散散;;Mái đậy phân tán)──两者位于同一变换器内,使用混合注意力掩码──结果是在一个骨干网络、每模态一个分词器、一种损失形式(将下一词元扩展为掩码) 下统一 VQA、文图、图像补充混合模态生成──本课和理 Show-o 设计,解释为什么掩码离散散散散散可以并行、少步生成图像,并与融合、E3对照──
 
 **Type:** Learn
-**Languages:** Python (stdlib, masked-discrete-diffusion sampler)
-**Prerequisites:** Phase 12 · 13 (Transfusion)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript（标准库，掩码离散扩散采样器）
+**Prerequisites:** 阶段 12 · 13（Transfusion）
+**Time:** ~120 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Giải thích sự phân tán phân biệt được che giấu: lịch trình che giấu token một cách đồng nhất sau đó yêu cầu biến đổi để phục hồi chúng.
-- So sánh việc giải mã hình ảnh song song (Show-o, MaskGIT) với việc giải mã hình ảnh tự rút (Chameleon, Emu3) về tốc độ và chất lượng.
-- Tên gọi ba nhiệm vụ Show-o xử lý tại một điểm kiểm soát: T2I, VQA, vẽ hình ảnh.
-- Chọn một lịch trình che giấu (các, tuyến tính, cắt) và lý luận về tác động của nó đối với chất lượng mẫu.
+- 解释掩码离散扩散:均遮蔽词元,再要求变换器恢复它们的调度──
+- Từ tốc độ so sánh với chất lượng并行图像解码(Show-o、MaskGIT) và tự quay lại图像解码(Chameleon、Emu3)。
+- Nói ra Show-o sử dụng cùng một kiểm tra điểm xử lý bốn nhiệm vụ: văn bản tạo, VQA, văn bản hình ảnh, sửa đổi hình ảnh.
+- 选择掩码调度 (弦,线性,截断), suy luận tác động của nó đối với chất lượng mẫu.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Việc đào tạo hai lỗ của sự truyền máu hoạt động nhưng có động lực phức tạp hơn.
+Chuyển truyền 双损失训练有效,但动态更难处理: 连续扩散损失与离散 NTP 损失的数值尺度不同――平衡损失权重需要超参数搜索――架构有效,却复杂――
 
-Câu trả lời của Show-o: giữ cả hai phương pháp tách biệt (như Chameleon), nhưng tạo ra hình ảnh song song bằng cách phân tán phân biệt được che giấu thay vì theo trình tự. Mục tiêu đào tạo trở thành một dự đoán mã hóa được che giấu duy nhất, tổng quát dự đoán mã hóa tiếp theo tự nhiên.
+Câu trả lời của show-o là giữ hai mô hình phân tán giống như Chameleon, nhưng sử dụng ẩn ẩn phân tán và phát triển để tạo ra hình ảnh, chứ không phải tạo ra thứ tự. Mục tiêu tập luyện trở thành một ẩn từ dự đoán, tự nhiên quảng bá.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Phân phối phân biệt được che giấu (MaskGIT)
+### 掩码离散扩散(Mái hóa phân tán phân biệt,MaskGIT)
 
-Trận thuật của Chang et al. (2022) MaskGIT là thanh lịch. Bắt đầu từ một hình ảnh hoàn toàn che giấu (mỗi biểu tượng là đặc biệt `<MASK>`ID). Tại mỗi bước, dự đoán tất cả các token che giấu song song, sau đó giữ các dự đoán tự tin nhất ở trên-K và che giấu lại phần còn lại. Sau ~ 8-16 lần lặp lại, tất cả các token được điền vào.
+Chang 等人(2022) Original MaskGIT 技巧 rất đơn giản. Từ hình ảnh được che phủ hoàn toàn bắt đầu, mỗi từ là đặc biệt.`<MASK>`ID── từng bước đi dự đoán tất cả các từ phủ kín, giữ lại sự tin tưởng cao nhất của top-K 预测, số dư lại phủ kín── khoảng 8-16 lần代后, tất cả các từ phủ kín được lấp đầy── từng bước gỡ bỏ số lượng phủ kín cần điều chỉnh,余弦调度效果好──
 
-Việc đào tạo đơn giản: lấy mẫu tỷ lệ che giấu một cách đồng đều từ [0, 1], áp dụng nó vào các token VQ của hình ảnh, đào tạo bộ biến đổi để lấy lại những mã che phủ.
+训练简单: Từ [0, 1] 均采样遮蔽比例, áp dụng cho hình ảnh VQ 词元上, 训练变换器恢复被遮蔽部分──这是BERT đối với văn bản làm gì, mở rộng đến hình ảnh tạo──
 
-### Show-o: một biến thể, mặt nạ lai
+### Show-o: một biến đổi器,混合掩码(Show-o: một biến thể, mặt nạ lai)
 
-Show-o đặt MaskGIT bên trong một biến thể mô hình ngôn ngữ nguyên nhân.
+Show-o sẽ MaskGIT 放入因果语言模型变换器──注意力掩码为:
 
-- Các mã thông báo văn bản: nguyên nhân (Mỹ pháp luật tiêu chuẩn).
-- Các token hình ảnh: hoàn toàn hai chiều trong khối hình ảnh (vì vậy các token che giấu có thể nhìn thấy mọi token hình ảnh khác trong quá trình dự đoán).
-- Text-to-image: text sẽ phụ thuộc vào hình ảnh trước, hình ảnh sẽ phụ thuộc vào text trước.
+- 文本词元:因果,标准 LLM 方式──
+- 图像词元: cùng hình ảnh khu vực hoàn toàn hai chiều, để làm cho các từ ẩn trong dự đoán xem tất cả các từ hình ảnh khác.
+- 文本与图像之间:文本关注前置图像,图像关注前置文本──
 
-Các sự thay thế đào tạo giữa:
-1. NTP tiêu chuẩn trên các chuỗi văn bản.
-2. Các mẫu T2I: văn bản → hình ảnh với mã thông báo hình ảnh che giấu, mất tiền báo ký hiệu che giấu.
-3. Các mẫu VQA: hình ảnh → văn bản với các mã thông báo văn bản được che giấu (thực sự chỉ là NTP).
+训练交替 tiến hành:
+1. 文本序列上的标准 NTP──
+2. T2I 样本:文本 → 图像,遮蔽图像词元,采用掩码词元预测损失──
+3. VQA 样本:图像 → 文本,遮蔽文本词元, thực tế là NTP。
 
-Sự mất mát thống nhất là sự chuyển động giữa các loài.`<MASK>`token, bao gồm cả NTP văn bản (chỉ token cuối cùng là "đã che giấu") và hình ảnh được che giấu-sải (đã bộ phận ngẫu nhiên được che giấu).
+统一损失是 `<MASK>`词元上的交叉,同时覆盖文本 NTP(只遮蔽最后一个词元) 和图像掩码扩散(随机子集被遮蔽)
 
-### Tiêu chuẩn lấy mẫu song song
+### 并行采样(Phác nghiệm song song)
 
-Show-o tạo ra một hình ảnh trong ~ 16 bước thay vì ~ 1000 (để tự rút lại mỗi token) hoặc ~ 20 (đối truyền).
+Cho thấy khoảng 16 bước tạo ra một hình ảnh, thay vì khoảng 1000 bước (trong mỗi từ từ từ tự trở lại) hoặc khoảng 20 bước (trong mỗi từ từ từ tự phát triển)
 
 So sánh:
-- Chameleon / Emu3 (được tự rút trên token): N_tokens đi trước, thường là 1024-4096 cho mỗi hình ảnh.
-- Thuốc truyền (tải truyền liên tục): ~ 20 bước, mỗi bước là một chuyển đổi viên đầy đủ.
-- Show-o (các pha trộn phân biệt được che giấu): ~ 16 bước, mỗi bước là một bước chuyển đổi đầy đủ.
+- Chameleon / Emu3: đối với từ tự quay trở lại, cần N_tokens 次前向传播, mỗi图通常1024-4096 次。
+- Thuốc truyền:连续扩散, khoảng 20 bước, mỗi bước một lần hoàn chỉnh biến đổi器前向传播──
+- Show-o:掩码离散扩散, khoảng 16 bước, mỗi bước một lần hoàn toàn biến đổi器前向传播──
 
-Show-o nhanh hơn Chameleon ở các mô hình quy mô tương tự, tương đương với số bước Transfusion với chi phí từng bước thấp hơn (những logit từ ngữ riêng biệt so với mất MSE liên tục).
+Giống như trên, Show-o 快于Chameleon, bước số gần như gần với Transfusion, nhưng chi phí mỗi bước thấp hơn
 
-### Các nhiệm vụ tại một điểm kiểm soát
+### 同一检查点中的任务(Tác vụ ở một điểm kiểm soát)
 
-Show-o hỗ trợ bốn nhiệm vụ khi suy luận, được chọn theo định dạng nhanh:
+Show-o 推理支持四项任务,由提示词格式选择:
 
-- Tạo văn bản: đầu ra văn bản tự rút tiêu chuẩn.
-- VQA: hình ảnh vào, tin nhắn ra.
-- T2I: text in, image out qua masked discrete diffusion.
-- Đơn: hình ảnh với một số mã thông báo được che giấu, điền vào.
+- 文本生成:标准自归文本输出。
+- VQA:输入图像,输出文本.
+- T2I:输入文本,通过掩码离散扩散输出图像──
+- 图像修补(Inpainting):输入部分词元被遮蔽的图像,填补缺失部分──
 
-Khả năng vẽ màu được miễn phí từ đào tạo dự đoán ẩn mặt. n một khu vực của lưới mã VQ, cung cấp phần còn lại cộng với lời nhắc văn bản, dự đoán mã ẩn mặt.
+图像修复能力自然来自掩码预测训练──遮蔽 VQ 词元网格的一个区块,输入其余部分及文本提示词,预测被遮蔽词元──
 
-### Thời gian đeo mặt nạ
+### 掩码调度(Mặt hước mặt nạ)
 
-Chương trình về số lượng token để tháo mặt nạ mỗi bước hình thành chất lượng.
+Mỗi bước được dỡ bỏ bao nhiêu từ của sự che đậy sẽ ảnh hưởng đến chất lượng.
 
+```math
+\text{mask\_ratio}(t) = \cos\left(\frac{\pi t}{2T}\right) \qquad t = 0, \ldots, T
 ```
-mask_ratio(t) = cos(pi * t / (2 * T))   # t = 0..T
-```
 
-Ở bước 0, tất cả các token được che giấu ( tỷ lệ 1.0). Ở bước T, không có một cái nào che giấu. Cosine tập trung khối lượng vào tỷ lệ giữa phạm vi nơi dự đoán là thông tin thông tin nhất.
+第 0 步全部遮蔽, tỷ lệ là 1.0;第 $T$步无任何遮蔽──余弦将分布质量集中在预测最有信息量的中间比例──线性调度也有效,但更快进入平台期──
 
 ### Show-o2
 
-Show-o2 (2025 theo dõi, arXiv 2506.15564) quy mô Show-o: cơ sở LLM lớn hơn, tokenizer tốt hơn, lịch trình mặt nạ cải thiện.
+Show-o2(2025 年后续版本,arXiv 2506.15564)扩展 Show-o:更大 LLM 基座、更好分词器、改进掩码调度──架构模式相同──
 
-### Ở chỗ Show-o ngồi
+### Show-o's Position ((Trong chỗ Show-o ngồi)
 
-Trong phân loại năm 2026:
+Các phân loại năm 2026:
 
-- Các mã thông báo riêng biệt + NTP: Chameleon, Emu3.
-- Các token riêng biệt + phân tán ẩn: Show-o, MaskGIT, LlamaGen, Muse.
-- Tiếp tục + phân tán: Thuốc truyền, MMDiT, DiT. Chất lượng cao nhất, đào tạo phức tạp hơn.
-- Tiếp tục + dòng chảy phù hợp trong một VLM: JanusFlow, InternVL-U.
+- 离散词元 + NTP:Chameleon、Emu3──简单,但推理慢──
+- 离散词元 + 掩码扩散:Show-o、MaskGIT、LlamaGen、Muse。并行采样, vẫn受分词器有损性限制──
+- 连续 + 扩散:Tâm truyền,MMDiT,DiT,质量最高,训练更复杂,
+- VLM 中的连续表示 + 流匹配:JanusFlow、InternVL-U──最新路线──
 
-Chọn theo nhiệm vụ: Show-o khi bạn muốn T2I + inpainting + VQA trong một mô hình mở với tốc độ hợp lý; Chuyển máu khi chất lượng là tối ưu và bạn có thể đủ khả năng để trả tiền cho ống nước hai lỗ.
+按任务选择: cần một mô hình mở với tốc độ hợp lý hoàn thành T2I + sửa chữa + VQA, chọn Show-o;质量至上且能承担双损失连接复杂度, chọn Transfusion。
 
 ```figure
 masked-diffusion-unmask
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`mô phỏng lấy mẫu show-o:
+`code/main.py`模拟 Show-o 采样:
 
-- Một lưới đồ chơi gồm 16 token VQ.
-- Một "giới chuyển đổi" giả mạo dự đoán logits dựa trên một lời nhắc và các token hiện chưa được che giấu.
-- Phân tích mẫu ngụy trang song song trên 8 bước với lịch trình cosine.
-- Bác in các trạng thái trung gian (tự tiến hóa mô hình mặt nạ) và các token cuối cùng.
+- Một chứa 16 từ VQ 元 của đồ chơi.
+- Một模拟变换器,根据提示词和当前未遮蔽词元预测未归归化分数(Logits)。
+- 按余弦调度执行 8 步并行掩码采样.
+- 打印中间状态 (phát âm)
 
-Đi, xem mặt nạ tan chảy từng bước.
+运行它,观察遮蔽 làm thế nào dần dần biến mất.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-unified-gen-model-picker.md`. Với một sản phẩm cần cả sự hiểu biết (VQA, captioning) và thế hệ (T2I, inpainting) với giới hạn trọng lượng mở, chọn giữa gia đình Show-o, gia đình Transfusion/MMDiT, và gia đình Emu3 / Chameleon với sự thỏa hiệp cụ thể.
+本课交付 `outputs/skill-unified-gen-model-picker.md`△给定需要同时理解 (VQA、描述) với sản xuất (T2I、修补),且要求开权重的产品, nó trong Show-o 家族、Transfusion/MMDiT 家族、Emu3 / Chameleon 家族之间选择,并给出具体权衡──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Các mẫu phân tán phân tán được che giấu trong ~ 16 bước. Tại sao không 1?
+1. 掩码离散散散散约16步采样. Tại sao không 1步?
 
-2. Đơn màu miễn phí với sự pha trộn che giấu. đề xuất một trường hợp sử dụng sản phẩm (thực tế hoặc giả thuyết) nơi mà màu màu của Show-o vượt qua mô hình chuyên môn.
+2. 掩码扩散天然支持修补―― đề xuất một thực tế hoặc giả định sản phẩm sử dụng, làm cho Show-o 修补 có lợi thế hơn so với mô hình chuyên dụng――
 
-3. Chương trình Cosine vs lịch trình tuyến tính: theo dõi số lượng các token không che giấu mỗi bước cho T = 8.
+3. 余弦与线性调度: theo dõi T=8 时每步未遮蔽词元数──哪个更平衡?
 
-4. Một hình ảnh hiển thị 512x512 là 1024 mã thông báo. Ở từ K = 16384, mô hình phát ra 1024 * log2(16384) = 14,336 bit (~ 1,75 KiB) dữ liệu.
+4. Một张 512x512 Show-o 图像包含 1024 词元──词表 $K=16384$时,模型输出 $1024 \cdot \log_2(16384) = 14{,}336$位数据(约 1.75 KiB) ・Stable Diffusion 输出 512*512*24 = 6,291,456 位原始像素(约 768 KiB) ・ tỷ lệ nén là bao nhiêu, đổi lại chất lượng gì?
 
-5. LlamaGen (arXiv:2406.06525). mô hình hình ảnh tự rút theo điều kiện lớp học của LlamaGen khác với cách tiếp cận che giấu của Show-o như thế nào?
+5. 阅读 LlamaGen(arXiv:2406.06525) ―― Các điều kiện tự quay lại mô hình ảnh của LlamaGen có gì khác với phương pháp Show-o 掩码?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|-----------------|------------------------|
-| Masked discrete diffusion | "MaskGIT-style" | Training to predict masked tokens; at inference, iteratively unmask the most-confident predictions |
-| Cosine schedule | "Unmask schedule" | Decay of mask ratio over inference steps; concentrates confidence growth at mid-range |
-| Parallel decoding | "All tokens at once" | Every step predicts the full sequence of masked tokens in one forward pass, then commits top-K |
-| Hybrid attention | "Causal + bidirectional" | Mask that is causal over text tokens and bidirectional within image blocks |
-| Inpainting | "Fill-in generation" | Condition on an image with some tokens masked, predict the missing ones; free from the training objective |
-| Commitment rate | "Top-K per step" | How many tokens are declared "done" per iteration; controls inference vs quality trade-off |
+| 掩码离散扩散（Masked discrete diffusion） | “MaskGIT 风格” | 训练时预测被遮蔽词元，推理时迭代解除最有置信度预测的遮蔽 |
+| 余弦调度（Cosine schedule） | “解除遮蔽调度” | 遮蔽比例随推理步骤衰减，将置信度增长集中在中间范围 |
+| 并行解码（Parallel decoding） | “一次所有词元” | 每步用一次前向传播预测整个被遮蔽词元序列，再确定 top-K |
+| 混合注意力（Hybrid attention） | “因果 + 双向” | 文本词元之间因果、图像区域内部双向的掩码 |
+| 图像修补（Inpainting） | “填补生成” | 以部分词元被遮蔽的图像为条件，预测缺失词元，天然来自训练目标 |
+| 确定速率（Commitment rate） | “每步 top-K” | 每次迭代声明为“完成”的词元数量，控制推理成本与质量权衡 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Xie et al. — Show-o (arXiv:2408.12528)](https://arxiv.org/abs/2408.12528)
-- [Show-o2 (arXiv:2506.15564)](https://arxiv.org/abs/2506.15564)
-- [Chang et al. — MaskGIT (arXiv:2202.04200)](https://arxiv.org/abs/2202.04200)
-- [Sun et al. — LlamaGen (arXiv:2406.06525)](https://arxiv.org/abs/2406.06525)
-- [Chang et al. — Muse (arXiv:2301.00704)](https://arxiv.org/abs/2301.00704)
+- [Xie 等人：Show-o（arXiv:2408.12528）](https://arxiv.org/abs/2408.12528)
+- [Show-o2（arXiv:2506.15564）](https://arxiv.org/abs/2506.15564)
+- [Chang 等人：MaskGIT（arXiv:2202.04200）](https://arxiv.org/abs/2202.04200)
+- [Sun 等人：LlamaGen（arXiv:2406.06525）](https://arxiv.org/abs/2406.06525)
+- [Chang 等人：Muse（arXiv:2301.00704）](https://arxiv.org/abs/2301.00704)

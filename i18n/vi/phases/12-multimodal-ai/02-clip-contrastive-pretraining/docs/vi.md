@@ -1,51 +1,51 @@
-# CLIP và sự chuẩn bị ngôn ngữ thị giác tương phản
+# CLIP với đối chiếu视觉语言预训练(CLIP và đối kháng thị giác ngôn ngữ Pretraining)
 
-> CLIP (2021) của OpenAI chứng minh một ý tưởng duy nhất đủ lớn để cung cấp năng lượng trong năm năm tiếp theo: sắp xếp một bộ mã hóa hình ảnh và một bộ mã hóa văn bản trong cùng một không gian vector chỉ sử dụng các cặp hình ảnh-chủ đề web ồn ào và một lỗ hổng tương phản. Không có nhãn giám sát. 400 triệu cặp. Không gian nhúng kết quả làm phân loại chụp không, lấy lại hình ảnh văn bản, và cắm vào mỗi VLM năm 2026 như tháp tầm nhìn của nó. SigLIP 2 (2025) thay thế softmax bằng sigmoid và quy mô sau CLIP với chi phí thấp hơn. Bài học này đi bộ toán từ InfoNCE đến mất tích cặp sigmoid và xây dựng bước đào tạo trong stdlib Python.
+> OpenAI CLIP(2021) chứng minh một ý tưởng đủ để hỗ trợ tiếp theo 5 năm phát triển: chỉ sử dụng ảnh trang web có tiếng ồn để mô tả đối với và đối với tổn thất (Contrastive loss), có thể đối với bộ lập hình ảnh và bộ lập văn bản trong không gian cùng một khối lượng không gian không có nhãn giám sát, tổng cộng 400M đối với dữ liệu.
 
 **Type:** Build
-**Languages:** Python (stdlib, InfoNCE + sigmoid loss implementations)
-**Prerequisites:** Phase 12 · 01 (ViT patches), Phase 7 (Transformers)
-**Time:** ~180 minutes
+**Languages:** Python, TypeScript（标准库，InfoNCE + sigmoid 损失实现）
+**Prerequisites:** 阶段 12 · 01（ViT 图像块）、阶段 7（变换器，Transformers）
+**Time:** ~180 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thuộc dẫn mất InfoNCE từ thông tin lẫn nhau và thực hiện một phiên bản vector hóa ổn định về số.
-- Giải thích tại sao Sigmoid pairwise loss (SigLIP) đạt 32768+ mà không có yêu cầu về tổng tổng tổng chi phí trên mềm.
-- Thực hiện phân loại ImageNet bằng cách xây dựng các mẫu văn bản (`a photo of a {class}`) và dùng argmax thay vì sự tương đồng cosine.
-- Tên bốn đòn bẩy CLIP / SigLIP trước khi đào tạo cho bạn: kích thước lô, nhiệt độ, mẫu yêu cầu, chất lượng dữ liệu.
+- Từ互信息(Tương hỗ thông tin)推导 InfoNCE 损失,实现数值稳定的向量化版本──
+- 解释 tại sao sigmoid 成对损失 (SigLIP) có thể mở rộng đến 32768+ khối lượng lớn, không cần phải mềmmax
+- 通过构造文本模板`a photo of a {class}`)并对余弦相似度取 argmax,执行 ImageNet 零样本分类──
+- Nói ra CLIP / SigLIP 预训练 cung cấp bốn phương tiện điều chỉnh: lượng lớn, nhiệt độ, gợi ý từ mô hình, dữ liệu chất lượng.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Tầm nhìn trước CLIP được giám sát. Thu thập các tập dữ liệu có nhãn (ImageNet: 1.2M hình ảnh, 1000 lớp), đào tạo một CNN, vận chuyển nó.
+CLIP  trước đây video sử dụng giám sát học tập. thu thập dữ liệu của thẻ. ImageNet: 1.2M 张图像、1000 个类别), đào tạo CNN, sau đó giao tiếp.
 
-Các hình ảnh tựa đề web có hơn một tỷ cặp được dán nhãn miễn phí. Một bức ảnh của một chiếc xe thu hồi vàng với văn bản thay thế "con chó Max của tôi ở công viên" mang theo một tín hiệu giám sát văn bản mô tả hình ảnh. Câu hỏi: bạn có thể biến điều này thành một bài tập hữu ích không?
+网络图像描述数据免费提供超过10亿个对宽松标签的样本. 图片的图片,替代文字是我的狗 Max 在公园里,就带着监督信号:文本描述图像.
 
-Câu trả lời của CLIP: coi cặp hình ảnh-chủ đề như một nhiệm vụ phù hợp. Với một loạt các hình ảnh N và các tiêu đề N, hãy học cách phù hợp với mỗi hình ảnh với tiêu đề riêng của nó đối với các chất phân tâm N-1.
+Câu trả lời của CLIP là để mô tả hình ảnh về nhiệm vụ xem như phù hợp. Được cung cấp với các tập hợp mô tả N 张图像和 N 条, học để cho mỗi hình ảnh phù hợp trong các dự án gây nhiễu N-1.
 
-Không gian nhúng kết quả làm nhiều hơn CLIP được đào tạo cho. ImageNet chụp không hoạt động bởi vì "một bức ảnh của một con mèo" nhúng gần hình ảnh của mèo mà không bao giờ được gắn nhãn rõ ràng mèo. Đây là sự đặt cược đã sinh ra mỗi 2026 VLM.
+ được nhúng không gian có thể hoàn thành vượt quá CLIP  đào tạo mục tiêu. ImageNet 零样本分类之所以有效, là bởi vì  một bức ảnh của một con mèo của nhúng gần những hình ảnh của một con mèo chưa bao giờ được đánh dấu rõ ràng.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Bộ mã hóa kép
+### 双编码器 (Tài mã mã kép)
 
-CLIP có hai tháp:
+CLIP có hai tòa tháp:
 
-- Mã mã hình ảnh `f`: ViT hoặc ResNet, đưa ra một vector D-dim cho mỗi hình ảnh.
-- Mã mã văn bản `g`: biến đổi nhỏ, phát ra một D-dim vector mỗi caption.
+- 图像编码器 `f`:ViT hoặc ResNet, cho mỗi bức ảnh xuất một D 维向量。
+- 文本编码器 `g`:小型变换器,为每条描述输出一个 D 维向量──
 
-Cả hai tháp đều bình thường hóa đầu ra của họ cho chiều dài đơn vị.`cos(f(x), g(y)) = f(x)^T g(y)`vì cả hai đều là chuẩn đơn vị.
+两座塔都将输出归纳为单位长度.`cos(f(x), g(y)) = f(x)^T g(y)`
 
-Đối với một loạt các cặp N (hình ảnh, tiêu đề), xây dựng các matrix tương tự `S`hình dạng`(N, N)`- Có thể là:
+Đối với$N$个(图像、描述) đối với các lô, cấu trúc hình dạng`(N, N)`của sự tương đồng`S`- Có thể là:
 
+```math
+S[i, j] = \cos(f(x_i), g(y_j)) / \tau
 ```
-S[i, j] = cos(f(x_i), g(y_j)) / tau
-```
 
-nơi `tau`là nhiệt độ được học (CLIP bắt đầu với 0.07; được học trong log-space).
+Trong số đó `tau`Là có thể học nhiệt độ, CLIP khởi nghiệp là 0.07, trong đối số không gian học)
 
-### Lãng InfoNCE
+### InfoNCE 损失(InfoNCE mất mát)
 
-CLIP sử dụng một entropy chéo đối xứng trên các hàng và cột:
+CLIP đối với行和列使用对称交叉(Cross-entropy):
 
 ```
 loss_i2t = CE(S, labels=identity)     # each image's positive is its own caption
@@ -53,108 +53,108 @@ loss_t2i = CE(S^T, labels=identity)   # each caption's positive is its own image
 loss = (loss_i2t + loss_t2i) / 2
 ```
 
-Đây là InfoNCE. Softmax trong CE buộc mỗi hình ảnh phù hợp với tiêu đề của nó nhiều hơn bất kỳ tiêu đề nào khác trong lô. "Lối tiêu cực" là tất cả các mục lô khác.
+Đây là InfoNCE. trong giao thông. 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强制 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强 强
 
-### Nhiệt độ
+### 温度(nhiệt độ)
 
-`tau`kiểm soát độ sắc nét của Softmax. Low tau → phân bố sắc nét, tác dụng khai thác tiêu cực cứng. High tau → mềm, tất cả các mẫu đóng góp. CLIP học log(1/tau), cắt để ngăn chặn sự sụp đổ. SigLIP 2 sửa chữa tau ban đầu và sử dụng một thiên vị học thay thế.
+`tau`控制softmax 的尖程度──低 $\tau$→ 分布尖,产生难负样本挖掘(Hard negative mining) 效果──高$\tau$→ 分布平缓, tất cả các mẫu đều đóng góp tín hiệu.$\log(1/\tau)$,并进行截断以防塌──SigLIP 2 固始 $\tau$, chuyển và sử dụng có thể học cách đặt.
 
-### Tại sao cân bằng sigmoid tốt hơn (SigLIP)
+### Tại sao sigmoid 扩展得更好 (Sao sigmoid cân bằng tốt hơn, SigLIP)
 
-Softmax cần toàn bộ các matrix tương đồng đồng. trong đào tạo phân tán bạn phải tập hợp tất cả mọi nhúng vào mỗi bản sao, sau đó làm softmax.
+Softmax 需要同步完整的相似度矩阵――在分布式训练中,必须将每个嵌入全部收集到每个副本,然后计算软max――通信量对进程总数 (世界规模)呈二次增长――
 
-SigLIP thay thế softmax bằng sigmoid thông minh về yếu tố: cho mỗi cặp `(i, j)`, mất là phân loại nhị phân của "có cặp phù hợp không?" nhãn lớp tích cực là đường viền, tất cả mọi thứ khác là âm. mất là:
+SigLIP dùng từng yếu tố sigmoid  thay thế softmax: đối với mỗi đối tượng `(i, j)`, mất mát đối với  liệu chúng có phù hợp với  của 2 phân loại.
 
-```
-L = -1/N sum over (i, j) [ y_ij log sigmoid(S[i,j]) + (1-y_ij) log sigmoid(-S[i,j]) ]
-```
-
-`y_ij = 1`Nếu`i == j`, khác 0. mỗi cặp mất tích độc lập. Không cần tất cả. Mỗi GPU tính toán khối và số tiền địa phương của mình. SigLIP 2 cân bằng để lô 32k-512k rẻ nơi CLIP cần tương xứng nhiều hơn giao tiếp.
-
-### Định dạng không bắn
-
-Với tên lớp N, cho mỗi lớp tạo một mẫu văn bản:
-
-```
-"a photo of a {class}"
+```math
+L = -\frac{1}{N} \sum_{(i, j)} \Big[ y_{ij} \log \mathop{\mathrm{sigmoid}}(S[i,j]) + (1-y_{ij}) \log \mathop{\mathrm{sigmoid}}(-S[i,j]) \Big]
 ```
 
-Nhập mỗi mẫu với mã hóa văn bản. Nhập hình ảnh của bạn với mã hóa hình ảnh. Argmax cosine tương đồng = lớp dự đoán. Không có đào tạo về các lớp mục tiêu.
+Nếu`i == j`,则 `y_ij = 1`, nếu không thì là 0── mỗi đối tượng của mẫu mất tích độc lập với nhau── không cần toàn bộ thu thập, mỗi GPU tính toán khối lượng địa phương và tìm kiếm và tìm kiếm──SigLIP 2 có thể chi phí thấp mở rộng đến 32k-512k 批量, trong khi CLIP  cần tăng tỷ lệ giao thông──
 
-Các mẫu nhanh là quan trọng. Bức giấy ban đầu của CLIP sử dụng 80 mẫu cho mỗi lớp (sơn, nghệ thuật, ảnh, vẽ, vv) và trung bình các nhúng. +3 điểm ImageNet. Sử dụng hiện đại thường chọn một hoặc hai mẫu.
+### 零样本分类(Tân loại không bắn)
 
-### Các thăm dò tuyến tính và điều chỉnh tinh tế
+给定 N 个类别名称,为每类构建一个文本模板:
 
-Zero-shot là một đường cơ sở. Một thăm dò tuyến tính (đưa một lớp tuyến tính trên các tính năng CLIP đóng băng cho các lớp mục tiêu của bạn) vượt qua zero-shot trên các nhiệm vụ trong lĩnh vực.
+```
+"一张{class}的照片"
+```
 
-### SigLIP 2: NaFlex và các tính năng dày đặc
+Sử dụng mã hóa văn bản để đặt vào mỗi mô hình, sử dụng mã hóa hình ảnh để đặt vào hình ảnh.
 
-SigLIP 2 (2025) thêm:
-- NaFlex: mô hình đơn xử lý tỷ lệ và độ phân giải của các khía cạnh thay đổi.
-- Các tính năng mật thiết tốt hơn cho phân đoạn và ước tính độ sâu, nhắm mục tiêu sử dụng như một xương sống đóng băng trong VLMs.
-- Nhiều ngôn ngữ: được đào tạo trên 100+ ngôn ngữ nơi CLIP chỉ có tiếng Anh.
-- 1B param scale nơi CLIP đạt đỉnh ở 400M.
+提示词模板 rất quan trọng. CLIP Các bài viết ban đầu sử dụng 80 mô hình cho mỗi loại (普通、艺术、照片、绘画等), và sử dụng trung bình để tạo ra ImageNet biểu hiện tăng lên 3 个百分点.
 
-Trong 2026 VLM mở, SigLIP 2 SO400m/14 là tháp tầm nhìn mặc định. CLIP vẫn là mặc định cho việc lấy lại văn bản hình ảnh khi phân phối đào tạo LAION-2B cụ thể phù hợp với mô hình truy vấn của bạn.
+### 线性探测与微调(Sự thăm dò tuyến tính và điều chỉnh tinh tế)
 
-### ALIGN, BASIC, OpenCLIP, EVA-CLIP
+零样本是基线――线性探测(Linear probe, tức là trên CLIP đặc điểm kết thúc để mục tiêu lớp đào tạo một lớp线性) trong nhiệm vụ trong lĩnh vực tốt hơn 零样本―― toàn bộ số lượng nhỏ trong lĩnh vực tốt hơn 线性探测, nhưng có thể gây tổn hại cho zero样本迁移――三种方式应应对三种权衡――
 
-ALIGN (Google, 2021): cùng một ý tưởng như CLIP, thang đo đôi 1.8B, 90% tiếng ồn. Scales dữ liệu ồn ào được chứng minh. OpenCLIP (LAION): tái tạo CLIP mở trên LAION-400M / 2B, nhiều thang đo, điểm kiểm soát mở. EVA-CLIP: khởi tạo từ mô hình hình hóa mặt nạ; xương sống mạnh mẽ cho VLMs. BASIC: CLIP + ALIGN lai của Google. Tất cả cùng một gia đình, dữ liệu khác nhau và điều chỉnh.
+### SigLIP 2: NaFlex 与密集特征(SigLIP 2: NaFlex và đặc điểm dày đặc)
 
-### Màn trần không bắn
+SigLIP 2(2025) 新增:
+- NaFlex: đơn mô hình xử lý có thể biến rộng cao và độ phân giải.
+- Các đặc điểm phân chia và định giá sâu hơn, hướng tới sử dụng trong VLM như một mạng lưới xương kết nối.
+- 多语言: sử dụng 100+ 种语言训练, còn CLIP chỉ sử dụng英语──
+- Sản lượng tham số đạt 1B, và CLIP tối đa là 400M.
 
-Các mô hình CLIP-class có mức tối đa khoảng 76% ImageNet zero-shot (CLIP-G, OpenCLIP-G). Ngoài ra có thể cần dữ liệu lớn hơn nhiều (SigLIP 2 nhận 80% +) hoặc thay đổi kiến trúc (chủ đầu giám sát, nhiều tham số hơn).
+Trong năm 2026 mở cửa trong VLM, SigLIP 2 SO400m/14 là một hệ thống hình ảnh mặc định.
+
+### 模型家族: ALIGN、BASIC、OpenCLIP、EVA-CLIP(ALIGN, BASIC, OpenCLIP, EVA-CLIP)
+
+ALIGN(Google,2021): Một ý tưởng tương tự như CLIP, có kích thước 1,8B đối với dữ liệu, 90% 带噪音, chứng minh dữ liệu tiếng ồn có thể mở rộng.
+
+### 零样本上限 (The zero shot ceiling)
+
+ImageNet 零样本表现上限为76% (CCLIP-G、OpenCLIP-G)  Để nâng cao hơn nữa, cần nhiều dữ liệu hơn nữa (CCLIP 2  đạt 80%+) hoặc thay đổi cấu trúc (CCLIP) 监督输出头、更多参数) 该基准正在和; giá trị thực sự là cung cấp dung lượng nhúng của VLM sử dụng
 
 ```figure
 multimodal-fusion
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-1. Một mã hóa đồ chơi kép (chương tính hình ảnh dựa trên hash, tính năng biểu đồ văn bản) để bạn có thể xem hình dạng InfoNCE mà không cần numpy.
-2. InfoNCE mất mát trong Python tinh khiết (thường ổn định số bằng log-sum-exp).
-3. Lối mất cặp Sigmoid để so sánh.
-4. Một thói quen phân loại chụp không: tính toán sự tương đồng cosine với một tập hợp các lời nhắc văn bản, argmax cho dự đoán.
+1. 玩具双编码器(基于哈希的图像特征、文本字符特征),让你不用 numpy 就能观察InfoNCE的形态──
+2. 纯 Python InfoNCE 损失(通过 log-sum-exp 保证数值稳定)
+3. Sử dụng đối với đối số của sigmoid thành đối với mất mát.
+4. 零样本分类流程:计算与一组文本提示词的余弦相似度,通过 argmax 得到预测──
 
-Hãy chạy nó và xem đường cong thua lỗ. Số tuyệt đối là đồ chơi; hình dạng phù hợp với những gì một huấn luyện viên CLIP thực sự phát ra.
+运行它并观察损失曲线──绝对数值来自玩具示例, nhưng hình dạng曲线 phù hợp với đầu ra của thực CLIP 训练器──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-clip-zero-shot.md`. Với một bộ hình ảnh (via path) và một danh sách các lớp mục tiêu, nó xây dựng các lời nhắc văn bản với mẫu CLIP, nhúng cả hai bên với một điểm kiểm soát được chỉ định (ví dụ: `openai/clip-vit-large-patch14`), và trả lại dự đoán top-1 / top-5 với điểm tương đồng. Kỹ năng từ chối đưa ra tuyên bố về các lớp không trong danh sách yêu cầu.
+本课交付 `outputs/skill-clip-zero-shot.md` Đưa ra một nhóm hình ảnh (để thông qua đường dẫn) và danh sách mục tiêu, nó sử dụng CLIP 模板 xây dựng văn bản提示词, sử dụng các điểm kiểm tra của tuyên bố (ví dụ:`openai/clip-vit-large-patch14`(văn) được đặt vào hai bên,并 trở lại với số điểm tương đồng trên 1 / trên 5 预测――
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thực hiện InfoNCE cho một loạt 4 cặp bằng tay. Xây dựng các hình tử hình tương tự 4x4, chạy softmax, chọn đường chéo, tính toán chéo entropy. Kiểm tra Python thực hiện của bạn với tính toán tay này.
+1. Hình toán có chứa 4 phần tử của mẫu InfoNCE。 xây dựng 4x4 tương tự mô hình, tính toán softmax, lấy ra đối với góc, tính toán交叉── dùng tay tính kết quả xác minh Python 实现──
 
-2. SigLIP sử dụng một tham số thiên vị `b`Ngoài nhiệt độ: `S'[i,j] = S[i,j]/tau + b`- Vai trò của nó là gì?`b`chơi khi các lô có sự mất cân bằng lớp lớn (nhiều hơn nhiều âm tính so với tích cực cho mỗi hàng)?
+2. SigLIP Ngoài nhiệt độ ngoài cũng sử dụng các tham số định vị `b`- Có thể là:`S'[i,j] = S[i,j]/tau + b`◊ Khi các phân loại nghiêm trọng không cân bằng (trong mỗi phân loại có nhiều hơn một phân loại chính xác)`b`起什么作用?阅读 SigLIP 第 3 节(arXiv:2303.15343)
 
-3. Xây dựng một phân loại không bắn cho mèo so với chó.`a photo of a {class}`và `a picture of a {class}`- Đánh giá độ chính xác trên 100 hình ảnh thử nghiệm.
+3. 构建猫狗零样本分类器──尝试两个提示词模板:`a photo of a {class}`和 `a picture of a {class}`◊ tỷ lệ đo chính xác trên 100 张试图图片.
 
-4. Xét chi phí truyền thông của Softmax InfoNCE vs sigmoid cặp cho một 512-GPU chạy tại lô 32k.
+4. 计算 512 个 GPU 批量 32k 时软max InfoNCE và sigmoid 成对损失通信成本──$O(N)$扩展,哪种按 $O(N^2)$扩展?引用 SigLIP 第 4 节.
 
-5. Đọc bài báo OpenCLIP về quy mô quy mô (arXiv:2212.07143, Cherti et al.). Tạo lại kết luận của họ về quy mô dữ liệu từ các con số: ở kích thước mô hình cố định, mối quan hệ log-linear giữa độ chính xác chụp không của ImageNet và kích thước dữ liệu đào tạo là gì?
+5. 阅读 OpenCLIP 缩放定律论文(arXiv:2212.07143,Cherti 等人) ⋅ Theo hình ảnh phản hồi kết luận缩放 dữ liệu:
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|----------------|------------------------|
-| InfoNCE | "Contrastive loss" | Cross-entropy over a batch's similarity matrix; each item's positive is its paired item, negatives are everything else |
-| Sigmoid loss | "SigLIP loss" | Per-pair binary cross-entropy; no softmax, no all-gather, scales cheaply in distributed training |
-| Temperature | "tau" | Scalar that scales logits before softmax/sigmoid; controls sharpness of the distribution |
-| Zero-shot | "no-finetune classification" | Use text prompts to construct class embeddings and classify by cosine similarity; no training on target classes |
-| Prompt template | "a photo of a ..." | Text scaffold around a class name; affects zero-shot accuracy by 1-5 points |
-| Dual encoder | "Two-tower" | One image encoder + one text encoder, outputs in shared D-dim space |
-| Hard negative | "Tough distractor" | A negative similar enough to the positive that the model has to work to separate them |
-| Linear probe | "Frozen + one layer" | Train only a linear classifier on top of frozen features; measures feature quality |
-| NaFlex | "Native flexible resolution" | SigLIP 2 capability to ingest images at any aspect ratio and resolution without resizing |
-| Temperature scaling | "log-parametrized tau" | CLIP parametrizes `log(1/tau)` so gradients behave; clips to prevent collapse to near-zero tau |
+| InfoNCE | “对比损失” | 对批次相似度矩阵计算交叉熵；每项的正样本是其配对项，其余全部是负样本 |
+| Sigmoid 损失（Sigmoid loss） | “SigLIP 损失” | 逐对二元交叉熵；无需 softmax 或全收集，在分布式训练中可低成本扩展 |
+| 温度（Temperature） | “tau” | 在 softmax/sigmoid 前缩放未归一化分数（Logits）的标量；控制分布的尖锐程度 |
+| 零样本（Zero-shot） | “无需微调的分类” | 使用文本提示词构建类别嵌入，按余弦相似度分类；不对目标类别训练 |
+| 提示词模板（Prompt template） | “一张……的照片” | 包围类别名称的文本框架；影响零样本准确率 1-5 个百分点 |
+| 双编码器（Dual encoder） | “双塔” | 一个图像编码器 + 一个文本编码器，输出位于共享 D 维空间 |
+| 难负样本（Hard negative） | “难以区分的干扰项” | 与正样本足够相似、模型必须努力才能分开的负样本 |
+| 线性探测（Linear probe） | “冻结 + 一层” | 只在冻结特征之上训练线性分类器；衡量特征质量 |
+| NaFlex | “原生灵活分辨率” | SigLIP 2 不经缩放就接收任意宽高比和分辨率图像的能力 |
+| 温度缩放（Temperature scaling） | “对数参数化的 tau” | CLIP 将 `log(1/tau)` 参数化以改善梯度行为；通过截断防止坍塌到接近零的 tau |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Radford et al. — Learning Transferable Visual Models From Natural Language Supervision (arXiv:2103.00020)](https://arxiv.org/abs/2103.00020) giấy CLIP.
-- [Zhai et al. — Sigmoid Loss for Language Image Pre-Training (arXiv:2303.15343)](https://arxiv.org/abs/2303.15343) SigLIP.
-- [Tschannen et al. — SigLIP 2 (arXiv:2502.14786)](https://arxiv.org/abs/2502.14786) đa ngôn ngữ + NaFlex.
-- [Jia et al. — ALIGN (arXiv:2102.05918)](https://arxiv.org/abs/2102.05918) quy mô với dữ liệu web ồn ào.
-- [Cherti et al. — Reproducible scaling laws for contrastive language-image learning (arXiv:2212.07143)](https://arxiv.org/abs/2212.07143) OpenCLIP quy mô luật.
+- [Radford 等人：《从自然语言监督中学习可迁移的视觉模型（Learning Transferable Visual Models From Natural Language Supervision）》（arXiv:2103.00020）](https://arxiv.org/abs/2103.00020):CLIP 论文。
+- [Zhai 等人：《语言图像预训练的 Sigmoid 损失（Sigmoid Loss for Language Image Pre-Training）》（arXiv:2303.15343）](https://arxiv.org/abs/2303.15343)- Đúng rồi.
+- [Tschannen 等人：SigLIP 2（arXiv:2502.14786）](https://arxiv.org/abs/2502.14786):多语言 + NaFlex。
+- [Jia 等人：ALIGN（arXiv:2102.05918）](https://arxiv.org/abs/2102.05918): Sử dụng mở rộng dữ liệu mạng của tiếng ồn.
+- [Cherti 等人：《对比式语言图像学习的可复现缩放定律（Reproducible scaling laws for contrastive language-image learning）》（arXiv:2212.07143）](https://arxiv.org/abs/2212.07143): OpenCLIP 缩放定律──

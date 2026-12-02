@@ -1,175 +1,175 @@
-# Sự hiểu biết về tài liệu và biểu đồ
+# 文档与图示理解(Document and Diagram Understanding)
 
-> Tài liệu không phải là hình ảnh. Một bản PDF, giấy khoa học, hóa đơn hoặc hình thức viết tay có bố cục, bảng, sơ đồ, ghi chú chân, tiêu đề và cấu trúc ngữ nghĩa mà sự hiểu biết hình ảnh đơn giản không thể nắm bắt được. Dòng trước VLM là một đường ống: Tesseract OCR + LayoutLMv3 + Heuristics khai thác bảng. Đợt VLM thay thế nó bằng các mô hình không OCR  Donut (2022), Nougat (2023), DocLLM (2023)  phát ra dấu hiệu cấu trúc trực tiếp. Đến năm 2026, biên giới chỉ là "giới thiệu hình ảnh trang cho Claude Opus 4.7 ở 2576px bản địa", và đầu ra đánh dấu cấu trúc được cung cấp miễn phí. Bài học này đọc được vòng cung ba thời đại của AI tài liệu.
+> 文档不是照片──PDF、科学论文、发票或手写表单单具有布局、表格、图示、脚注、页眉和语义结构,普通图像理解无法捕获这些内容──视觉语言模型(VLM) trước đây là 流水线:Tesseract 光学字符识别(OCR) + LayoutLMv3 + 表格提取启发式规则──VLM 浪潮使用直接输出结构化标记的免它:Donut(2022) ‧Nougat(2023) ‧DocLLM(2023) ⋅2026年,前沿做法就是将页面图像以2576px 原生分辨率输入 Claude Opus 4.7,解标结构化随之而出──获得输出输出文件的三个时间的输出文件.
 
 **Type:** Build
-**Languages:** Python (stdlib, layout-aware document parser skeleton)
-**Prerequisites:** Phase 12 · 05 (LLaVA), Phase 5 (NLP)
-**Time:** ~180 minutes
+**Languages:** Python（标准库，布局感知文档解析器骨架）, TypeScript
+**Prerequisites:** 阶段 12 · 05（LLaVA），阶段 5（自然语言处理）
+**Time:** ~180 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Giải thích ba thời đại của AI tài liệu: đường ống OCR, không OCR, VLM-đồng.
-- Mô tả ba dòng đầu vào của LayoutLMv3: văn bản, bố cục (bbox), các bản vá hình ảnh, với sự che giấu thống nhất.
-- So sánh Donut (không OCR, hình ảnh → đánh dấu), Nougat (biên khoa học → LaTeX), DocLLM (sản xuất nhận thức về bố cục), PaliGemma 2 (tự do VLM).
-- Chọn mô hình tài liệu cho một nhiệm vụ mới (phần hóa đơn, báo cáo khoa học, biểu mẫu bằng tay, biên bản bằng tiếng Trung).
+- 解释文档 AI của ba thời đại:OCR 流水线、免 OCR、VLM 原生。
+- Mô tả LayoutLMv3 của ba loại nhập lưu:文本、布局(边界框)、图像块,以及统一掩码──
+- 比较 Donut(免 OCR,图像 → 标记)、Nougat(科学论文 → LaTeX)、DocLLM(布局感知生成式)、PaliGemma 2(VLM 原生)。
+- Để làm việc mới (?? 发票,科学论文,手写表单,中文收据)
 
-## Vấn đề
+## 问题(Vấn đề)
 
-"Hiểu PDF này" là khó hiểu. Thông tin nằm trong:
+ hiểu được PDF này  hơn trông khó hơn. Thông tin có trong:
 
-- Nội dung văn bản (90% tín hiệu).
-- Layout (chủ đề, ghi chú chân, thanh bên, định dạng hai cột).
-- Bảng (các hàng, cột, các tế bào hợp nhất).
-- Hình ảnh và sơ đồ.
-- Những ghi chú bằng tay.
-- Các font và kiểu chữ (tít hiệu so với thân hình).
+- 文本内容(90% 的信号)
+- 布局(页眉、脚注、侧、双格式)
+- 表格(行、列、合并单元格)
+- 图片与图片──
+- - Tôi đã viết rất nhiều.
+- 字体与排版 字体与排版 字体与排版 字体与排版 字体与排版 字体与排版 字体与排版 字体与排版 字体与排版 字体与排版 字体与排版 字体与排文 字体
 
-Một hệ thống quan tâm đến hóa đơn cần biết "Total: $1,245" đến từ bên dưới bên phải, không phải từ một ghi chú chân.
+OCR ban đầu chỉ xuất bản văn bản, mất phần còn lại của thông tin.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Thời đại 1  Đường ống OCR (trước năm 2021)
+### 时代 1:OCR 流水线,2021 年前(Era 1  đường ống OCR (trước năm 2021))
 
-Thống cổ điển:
+经典技术:
 
-1. PDF → hình ảnh trên mỗi trang.
-2. Tesseract (hoặc OCR thương mại) trích xuất văn bản với các hộp giới hạn mỗi từ.
-3. Bộ phân tích bố trí xác định các khối (tên, bảng, đoạn).
-4. Các cấu trúc bảng nhận dạng phân tích bảng.
-5. Quy tắc miền + trường trích xuất regex.
+1. PDF → Mỗi trang một张图像──
+2. Tesseract (hoặc OCR thương mại) 提取文本及逐词边界框
+3. 布局分析器识别块 (đơn  眉 表格 段落)
+4. 表格结构识别器解析表格──
+5. 领域规则 + 正则表达式提取字段──
 
-Làm việc cho văn bản in sạch. Phá vỡ chữ viết tay, quét sơn, bảng phức tạp, kịch bản không tiếng Anh. Mỗi chế độ thất bại đòi hỏi một con đường ngoại lệ tùy chỉnh.
+适用于 rõ ràng in ấn văn bản. 遇到手写,倾斜扫描,复杂表格和非英语文字就容易失效.
 
-### TrOCR (2021)
+### TrOCR(2021)
 
-TrOCR (Li et al., arXiv:2109.10282) đã thay thế CNN-CTC cổ điển của Tesseract bằng một bộ mã hóa-chế lập trình được đào tạo trên hình ảnh văn bản tổng hợp + thực.
+TrOCR(Li 等人,arXiv:2109.10282) sử dụng các bộ đổi bộ lập trình- giải mã được đào tạo trên hình ảnh văn bản thực tế để thay thế Tesseract 经典的卷积神经网络与连接时序分类(CNN-CTC) cấu trúc。 Trong viết tay và nhiều ngôn ngữ văn bản trên rõ ràng chiến thắng;; vẫn là dòng chảy dòng chảy(先检测器,再 TrOCR,再布局), nhưng OCR bước được cải thiện đáng kể。
 
-### Thời đại 2  Không OCR (2022-2023)
+### 时代 2: miễn OCR,2022-2023 年(Era 2  miễn OCR (2022-2023))
 
-Các mô hình không OCR đầu tiên nói: bỏ qua phát hiện hoàn toàn, bản đồ ảnh ảnh ảnh cho kết quả cấu trúc trực tiếp.
+Nhóm đầu tiên miễn phí OCR mô hình đề xuất: hoàn toàn nhảy qua kiểm tra, trực tiếp sẽ hình ảnh mô hình được chiếu đến cấu trúc đầu ra.
 
-Donut (Kim et al., arXiv:2111.15664):
-- Bộ chuyển đổi mã hóa-đánh mã, mã hóa là Swin-B.
-- Output là JSON để hiểu hình thức, đánh dấu cho tổng kết, hoặc bất kỳ sơ đồ cụ thể nào về nhiệm vụ.
-- Không OCR, không bố cục, không phát hiện.
+Kim 等人, arXiv:
+- 编码器-解码器变换器,编码器为Swin-B──
+- 表单理解输出 JSON,摘要输出 Markdown,也可输出任何任务专属模式──
+- Không có OCR, không có phân tích, không kiểm tra.
 
-Nougat (Blecher et al., arXiv:2308.13418):
-- Được đào tạo đặc biệt về các bài báo khoa học.
-- Khả năng phát ra là LaTeX / dấu xuống.
-- xử lý các phương trình, bố cục nhiều cột, các số.
-- Mô hình mà mọi người gọi.
+Nougat: Blecher 等人, arXiv:
+- 专门在科学论文上训练──
+- 输出 LaTeX / Markdown
+- 处理公式、多布局、图片──
+- Mỗi bộ phân tích archiv đều được sử dụng để tạo mô hình.
 
-Đây là những chuyên gia, không phải những người nói chung.
+Đây là mô hình chuyên dụng, không phải mô hình chung.
 
-### LayoutLMv3 (2022)
+### LayoutLMv3(2022)
 
-Một bài hát khác. LayoutLMv3 (Huang et al., arXiv:2204.08387) giữ OCR nhưng thêm hiểu biết về bố cục:
+Đây là một đường khác. LayoutLMv3(Huang 等人,arXiv:2204.08387) giữ OCR, nhưng加入布局理解:
 
-- Ba dòng đầu vào: token văn bản OCR, hộp giới hạn 2D mỗi token, các bản vá hình ảnh.
-- Mục tiêu đào tạo che giấu trên cả ba phương pháp (môn ngữ che giấu, các bản vá che giấu, bố cục che giấu).
-- Dòng chảy xuống: phân loại, khai thác đơn vị, bảng QA.
+- 三种输入流:OCR 文本词元、逐词元二维边界框、图像块──
+- Đối với 3 mô hình thống nhất sử dụng ẩn bài tập mục tiêu:
+- 下游任务:分类、实体提取、表格问答──
 
-LayoutLMv3 là đỉnh cao của sự hiểu biết tài liệu dựa trên OCR. Cung cấp mạnh mẽ trên các biểu mẫu và hóa đơn.
+LayoutLMv3 là dựa trên hiểu biết tài liệu OCR 峰;;擅长表单和发票;;需要上游 OCR;; đạt được tỷ lệ xác thực tốt nhất trước khi xuất hiện trên cơ sở tài liệu tiêu chuẩn hóa VLM;;
 
-### DocLLM (2023)
+### DocLLM(2023)
 
-DocLLM (Wang et al., arXiv:2401.00908) là người anh em sinh của LayoutLM. Nó tạo ra các câu trả lời dạng tự do tùy thuộc vào các mã thông báo bố trí.
+DocLLM(Wang 等人,arXiv:2401.00908, được đệ trình vào ngày 31 tháng 12 năm 2023, vì vậy số liệu được đưa ra vào tháng 1 năm 2024) là LayoutLM của tạo thành gần gũi.
 
-### Thời đại 3  VLM-native (2024+)
+### 时代 3:VLM 原生,2024 年起(Era 3  VLM-native (2024+))
 
-2024 VLM đã trở nên đủ tốt để thay thế đường ống hoàn toàn. Đưa hình ảnh toàn trang ở độ phân giải cao đến VLM, đặt câu hỏi, nhận câu trả lời.
+Năm 2024, VLM đã đủ tốt, có thể hoàn toàn thay thế dòng nước.
 
-- LLaVA-NeXT 336-tile AnyRes hoạt động cho các tài liệu nhỏ.
-- Qwen2.5VL phân giải động xử lý 2048+ pixel theo bản địa.
-- Claude Opus 4.7 hỗ trợ tài liệu 2576px.
-- PaliGemma 2 (ngày 4 năm 2025) đào tạo đặc biệt cho tài liệu + chữ tay.
+- LLaVA-NeXT's 336 分块任意分辨率 (任意分辨率)
+- Qwen2.5-VL 动态分辨率原生处理 2048+ 像素。
+- Claude Opus 4.7 支持 2576px 文档。
+- PaliGemma 2(2024 年 12 月) đặc biệt dành cho các bài tập văn bản và viết tay.
 
-Khoảng cách giữa ống VLM-native và ống OCR đã nhanh chóng đóng cửa.
+Sự khác biệt giữa VLM nguyên sinh và OCR dòng nước giảm nhanh chóng. Đến năm 2026, VLM nguyên sinh trong các khía cạnh sau đây:
 
-- Văn bản cảnh (được viết tay + in, kịch bản hỗn hợp).
-- Các bảng phức tạp với các tế bào hợp nhất.
-- Các phương trình toán học được nhúng vào văn bản.
-- Các hình ảnh với các chú thích văn bản.
+- 场景文字(手写 + 印刷,混合文字系统)
+- 带合并单元格的复杂表格──
+- 嵌入文中数学公式──
+- 带文本标注的图片──
 
-Các đường ống OCR vẫn thắng:
+OCR 流水线 vẫn còn trong các khía cạnh sau đây:
 
-- Lượng công việc quét sạch trên quy mô lớn nơi độ trễ mỗi trang quan trọng.
-- Đán chắc của đường ống (sự thất bại quyết định so với ảo giác VLM).
-- Môi trường được điều chỉnh đòi hỏi phải có kết quả OCR kiểm toán được.
+- Lượng lớn, tải trọng công việc quét sạch, mỗi trang chậm rất quan trọng.
+- 流水线可靠性 (), sự cố xác định (), và VLM (幻觉)
+- 要求可审计 OCR 输出受监管环境──
 
-### Biên giới Claude 4.7 / GPT-5
+### Claude 4.7 / GPT-5 前沿 ((The Claude 4.7 / GPT-5 biên giới)
 
-Với đầu vào bản địa 2576 pixel, VLM biên giới ghi nhận sự hiểu biết với độ chính xác gần như con người.
+Trong 2576 像素原生输入下, tiền tuyến VLM của văn bản hiểu biết chính xác tỷ lệ gần với con người.
 
-- DocVQA: Claude 4.7 ~ 95.1, PaliGemma 2 ~ 88.4, Nougat ~ 77.3, đường ống LayoutLMv3 ~ 83.
-- ChartQA: Claude 4.7 ~ 92,2, GPT-4V ~ 78.
-- VisualMRC: Claude 4.7 ~ 94.
+- DocVQA:Claude 4.7 约 95.1,PaliGemma 2 约 88.4,Nougat 约 77.3,流水线 LayoutLMv3 约 83。
+- ChartQA:Claude 4.7 约 92.2,GPT-4V 约 78──
+- VisualMRC:Claude 4.7 约 94。
 
-Hỗng cách trong mô hình đóng cửa chủ yếu là độ phân giải và quy mô LLM cơ sở.
+Sự khác biệt trong mô hình nguồn đóng chính là độ phân giải bản thân và cơ sở mô hình ngôn ngữ lớn (LLM) quy mô: 7B mô hình mở đã bị rơi sau vài phút, nhưng đang theo đuổi:
 
-### Phương trình toán học và đầu ra LaTeX
+### 数学公式与 LaTeX 输出(Các phương trình toán học và kết quả LaTeX)
 
-Các bài báo khoa học cần phải có kết quả LaTeX chính xác cho các phương trình. Nougat được đào tạo về điều này. VLM được đào tạo với mục tiêu LaTeX (Qwen2.5-VL-Math, phái sinh Nougat) tạo ra LaTeX có thể sử dụng.
+Các nghiên cứu khoa học cần một công thức chính xác LaTeX 输出──Nougat được đào tạo cho điều này.
 
-Đối với các đường ống giấy khoa học vào năm 2026: chuỗi Nougat trên PDF, sau đó là VLM trên các trang khó khăn.
+对于2026年的科学论文流水线:先用 Nougat 处理 PDF,再用 VLM 处理难页──
 
-### Tác giả
+### 手写(Tác bằng tay)
 
-Tuy nhiên, nhiệm vụ phụ khó khăn nhất. Phép in hỗn hợp + chữ viết tay (bảng ghi chú của bác sĩ, biểu mẫu được điền) là nơi các đường ống OCR vẫn đánh bại VLM về chi phí.
+Đây vẫn là nhiệm vụ nhỏ khó khăn nhất. Trong việc in ấn và viết tay kết hợp nội dung.
 
-### Công thức 2026
+### 2026 年配方(2026 công thức)
 
-Đối với một dự án AI tài liệu mới:
+Đối với các dự án AI mới:
 
-- Hóa đơn in nguyên chất ở quy mô: LayoutLMv3 + quy tắc, hiệu quả về chi phí.
-- Tài liệu hỗn hợp (khoa học + chữ tay + biểu mẫu): VLM bản địa (PaliGemma 2 hoặc Qwen2.5-VL).
-- Nóng cho toán học, VLM cho số liệu.
-- Quy định: đường ống OCR + xác thực VLM để kiểm tra chéo.
+- Lượng lớn đơn giản: LayoutLMv3 + quy tắc, hiệu quả chi phí cao
+- 混合文档(科学 + 手写 + 表单):VLM 原生(PaliGemma 2 hoặc Qwen2.5-VL)
+- 完整 arXiv 摄取:Nougat 处理数学,VLM 处理图片。
+- 监管场景:OCR 流水线 + VLM 验证器进行交叉核对──
 
 ```figure
 mm-doc-layout
 ```
 
-## Sử dụng nó
+## 动手使用(Tận dụng nó)
 
 `code/main.py`- Có thể là:
 
-- Một tokeniser thức về bố cục đồ chơi: cho các cặp (text, bbox), tạo ra đầu vào kiểu LayoutLMv3.
-- Một máy phát triển kế hoạch nhiệm vụ kiểu Donut: mẫu JSON cho các biểu mẫu.
-- Một so sánh ngân sách token trên mỗi trang trên OCR-pipeline, Donut, Nougat và VLM-native.
+- 简化的布局感知分词器:给定(文本、边界框) 对,生成 LayoutLMv3 风格输入。
+- Donut 风格任务模式生成器:表单的 JSON 模板。
+- So sánh OCR 流水线、Donut、Nougat 和 VLM nguyên bản mỗi trang từ元预算。
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-document-ai-stack-picker.md`. Với một dự án AI tài liệu (khu vực, quy mô, chất lượng, quy định), chọn giữa đường ống OCR, chuyên gia không OCR và VLM-native.
+本课产 出 `outputs/skill-document-ai-stack-picker.md`                                                                                                                                                                                                                                                              
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Dự án của ông là 10 triệu hóa đơn mỗi ngày.
+1. 项目每天处理10M 张发票――哪一技术能在不损准率的情况下最小化每页成本?
 
-2. Tại sao LayoutLMv3 vượt trội hơn CLIP-VLM trong hình thức QA nhưng kém trong scene-text?
+2. Tại sao LayoutLMv3 trên bảng đơn trả lời tốt hơn CLIP VLM, nhưng yếu hơn trên kịch bản?
 
-3. Nougat tạo ra LaTeX. đề xuất một trường hợp thử nghiệm trong đó VLM-đổi phát bản địa đánh bại Nougat trên độ trung thành LaTeX, và một trường hợp trong đó Nougat thắng.
+3. Nougat 生成 LaTeX── đề xuất một VLM 原生输出在 LaTeX 保真度上优于 Nougat 的测试案例, cũng như một Nougat 胜出的案例──
 
-4. Đọc bài báo PaliGemma 2 (Google, 2024). Sự bổ sung dữ liệu đào tạo chính đã nâng lên độ chính xác tài liệu so với PaliGemma 1 là gì?
+4. 阅读 PaliGemma 2 论文(Google,2024) ―― So với PaliGemma 1, có những dữ liệu đào tạo quan trọng nào được cải tiến để tăng tỷ lệ xác thực tài liệu?
 
-5. Thiết kế một hệ thống lai hợp pháp an toàn: đường ống OCR là chính, VLM là kiểm tra chéo thứ cấp. Làm thế nào để giải quyết bất đồng?
+5. 设计满足监管要求的混合方案:OCR 流水线为主,VLM 为辅进行交叉核对.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| OCR pipeline | "Tesseract-style" | Stage-wise stack: detect -> OCR -> layout -> rules; deterministic, fragile |
-| OCR-free | "Donut-style" | Image-to-output transformer that skips explicit OCR; single model |
-| Layout-aware | "LayoutLM" | Input includes per-token bbox coordinates; unified masking across modalities |
-| VLM-native | "Frontier VLM" | Feed page image directly to Claude/GPT/Qwen VLM at high resolution; no pipeline |
-| DocVQA | "Doc benchmark" | Document VQA standard; most-cited score |
-| Markup output | "LaTeX / MD" | Structured output format instead of free-form text; enables downstream automation |
+| OCR 流水线（OCR pipeline） | “Tesseract 风格” | 分阶段技术栈：检测 -> OCR -> 布局 -> 规则；确定性强，但脆弱 |
+| 免 OCR（OCR-free） | “Donut 风格” | 跳过显式 OCR、直接从图像到输出的单个变换器模型 |
+| 布局感知（Layout-aware） | “LayoutLM” | 输入包含逐词元边界框坐标；跨模态统一掩码 |
+| VLM 原生（VLM-native） | “前沿 VLM” | 直接将高分辨率页面图像输入 Claude/GPT/Qwen VLM；无流水线 |
+| DocVQA | “文档基准” | 文档视觉问答标准；被引用最多的分数 |
+| 标记输出（Markup output） | “LaTeX / MD” | 用结构化输出格式替代自由文本，使下游自动化成为可能 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Li et al. — TrOCR (arXiv:2109.10282)](https://arxiv.org/abs/2109.10282)
-- [Blecher et al. — Nougat (arXiv:2308.13418)](https://arxiv.org/abs/2308.13418)
-- [Huang et al. — LayoutLMv3 (arXiv:2204.08387)](https://arxiv.org/abs/2204.08387)
-- [Kim et al. — Donut (arXiv:2111.15664)](https://arxiv.org/abs/2111.15664)
-- [Wang et al. — DocLLM (arXiv:2401.00908)](https://arxiv.org/abs/2401.00908)
+- [Li 等人：TrOCR（arXiv:2109.10282）](https://arxiv.org/abs/2109.10282)
+- [Blecher 等人：Nougat（arXiv:2308.13418）](https://arxiv.org/abs/2308.13418)
+- [Huang 等人：LayoutLMv3（arXiv:2204.08387）](https://arxiv.org/abs/2204.08387)
+- [Kim 等人：Donut（arXiv:2111.15664）](https://arxiv.org/abs/2111.15664)
+- [Wang 等人：DocLLM（arXiv:2401.00908）](https://arxiv.org/abs/2401.00908)

@@ -1,141 +1,141 @@
-# InternVL3: Đào tạo đa phương pháp bản địa
+# InternVL3:原生多模态预训练(InternVL3: Native Multimodal Pretraining)
 
-> Mỗi VLM mở trước InternVL3 đều theo cùng một công thức ba bước: lấy một văn bản LLM được đào tạo trên hàng nghìn tỷ mã thông báo văn bản, bấm vào một bộ mã hóa thị giác, sau đó chỉnh sửa các đường nét. Điều này hoạt động nhưng có nợ sắp xếp  văn bản LLM đã chi tiêu toàn bộ ngân sách trước đào tạo của mình cho văn bản thuần túy và không hiểu bản địa các token hình ảnh. Khi bạn thêm tầm nhìn sau khi làm việc, LLM phải học lại cách liên kết đầu vào trực quan với lý luận văn bản mà không quên văn bản. InternVL3 (Zhu et al., tháng 4 năm 2025) bác bỏ cách tiếp cận sau hoc: một chạy trước khi tập luyện, văn bản và đa phương thức được giao tiếp từ bước một. Kết quả tương ứng với Gemini 2.5 Pro trên MMMU-Pro ở 78B. Bài học này sẽ giải thích về việc đào tạo trước bản địa và những gì thay đổi khi bạn làm điều đó.
+> Trước InternVL3, mỗi VLM mở đều theo cùng một chương trình ba bước: lấy một văn bản LLM được đào tạo trên hàng triệu tỷ từ văn bản từ ngữ, kết nối với bộ lập trình hình ảnh, tái định调 phần kết nối.
 
 **Type:** Learn
-**Languages:** Python (stdlib, training-corpus mixer)
-**Prerequisites:** Phase 12 · 05, Phase 12 · 07 (recipes)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript（标准库，训练语料混合器）
+**Prerequisites:** 阶段 12 · 05、阶段 12 · 07（方案）
+**Time:** ~120 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Giải thích lý do tại sao đào tạo VLM sau khi làm việc tích lũy nợ sắp xếp, trích dẫn ba triệu chứng có thể đo lường (ngho quên thảm khốc, biến động trả lời, không phù hợp văn bản hình ảnh).
-- Mô tả sự kết hợp cơ bản của InternVL3 và lý do tại sao tỷ lệ văn bản: liên kết: phụ đề quan trọng.
-- So sánh V2PE (tạo mã định vị thị giác biến) với M-RoPE của Qwen2-VL.
-- Tên của Visual Resolution Router (ViR) và DvD (Discoupled Vision-Language) tối ưu hóa triển khai.
+- 解释事后 VLM 训练为何积累对齐债务,引用三种可测症状: thảm họa遗忘、回答漂移、视觉文本不一致──
+- 描述 InternVL3 原生预训语料混合,以及文本: 交错: 描述比例的重要性──
+- So sánh vị trí hình ảnh có thể biến đổi (V2PE) với M-RoPE của Qwen2-VL.
+- Nói出视觉分辨率路由器(Visual Resolution Router,ViR) với视觉语言解(Discoupled Vision-Language,DvD)部署优化。
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Các khóa đào tạo VLM sau đại học là mặc định. LLaVA, BLIP-2, Qwen-VL, Idefics  tất cả đều có một LLM đã được đào tạo trước (Llama, Vicuna, Qwen, Mistral) và thêm thị lực.
+Thực tế VLM 训练 là một định dạng. LVA, BLIP-2, Quyen-VL, Idefics đều lấy một LLM đã được đào tạo trước đây như sau:
 
-1. Frozen LLM + bộ mã hóa tầm nhìn đóng băng + máy chiếu có thể đào tạo, được đào tạo trên các cặp caption để sắp xếp các nhúng.
-2. Tháo dỡ LLM, đào tạo về dữ liệu hướng dẫn (LLaVA-Instruct, ShareGPT4V).
-3. - Tùy chọn chỉnh sửa kỹ thuật cụ thể cho nhiệm vụ.
+1. 结 LLM + 结视觉编码器 + 可训练投影器, trong mô tả về việc đào tạo trên để phù hợp
+2. 解 LLM,在指令数据(LLaVA-Instruct、ShareGPT4V) 上训练──
+3. Ứng dụng:
 
-Ba triệu chứng của nợ sắp xếp xuất hiện:
+Sẽ có 3 triệu chứng nợ đối齐:
 
-- Sự quên lãng thảm khốc, VLM sau khi làm việc quên đi kỹ năng chỉ dùng văn bản, điểm GSM8K giảm 5-10 điểm, điểm Hellaswag giảm, điểm trung tâm văn bản thu hẹp giảm.
-- Phản ứng: Phản ứng nhỏ của cùng một câu hỏi trực quan có được câu trả lời khác nhau.
-- VLM có thể mô tả một hình ảnh một cách chính xác và sau đó trả lời một câu hỏi mâu thuẫn với mô tả của riêng nó.
+- 灾难性遗忘 (kết thảm) 事件后 VLM 遗忘纯文体技能──GSM8K 分数下降 5-10 个百分点,Hellaswag 分数下降,纯文本智能体退化──
+- 回答漂移(Answer drift) ―― cùng một vấn đề hình ảnh thay đổi từ ngữ một chút,就得到不同的答案──视觉编码器与LLM的连接弱于LLM 自身词元之间的绑定──
+- 视觉文本不一致 (Visual text inconsistency)  VLM 能正确描述图像,随后回答问题却与自己的描述矛盾──视觉词元不像文本那样参与 LLM 内部一致性检查──
 
-Các triệu chứng này được ghi nhận rõ ràng. MM1.5 Phần 4 định lượng chúng. LLaVA-OneVision có những dấu hiệu cho thấy chúng.
+Những triệu chứng này được ghi nhận đầy đủ. MM1.5 Phần 4 đã được định lượng, LLaVA-OneVision 消融 cũng có ý kiến.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Tiền đào tạo đa phương pháp bản địa
+### 原生多模态预训练(Tập trình chuẩn bị đa phương thức bản địa)
 
-InternVL3 đào tạo từ đầu trên một cơ thể là đa phương tiện bản địa từ bước một.
+InternVL3 Từ zero bắt đầu tập luyện, ngôn ngữ từ bước đầu là nguyên sinh多模态──混合比例为:
 
-- 40% dữ liệu chỉ có văn bản (FineWeb, Proof-Pile-2, vv)
-- 35% dữ liệu hình ảnh-môn văn bản được giao nhau (OBELICS, kiểu MMC4)
-- 20% dữ liệu ghi chú hình ảnh kết hợp
-- 5% dữ liệu văn bản video
+- 40% 纯文本数据(FineWeb、Proof-Pile-2等)
+- 35% 交错图文数据(OBELICS、MMC4 风格)
+- 20% 配对图像描述数据
+- 5% 视频文本数据
 
-Các token thị giác, token văn bản và tương tác chéo-mô-đal đều tham gia vào sự mất mát tương tự từ bước gradient đầu tiên. Không có sự sắp xếp trước khi tập luyện, không có giai đoạn đóng băng máy chiếu, không có sự quên lãng thảm khốc để phục hồi.
+视觉词元、文本词元和跨模态交互 从阶段第一步起就参与同样损失──没有对齐预训,没有投影机结阶段,也没有需要恢复的灾难性遗忘──
 
-Việc đào tạo là một giai đoạn duy nhất cho mô hình cơ bản.
+Mô hình cơ bản sử dụng một giai đoạn đào tạo, sau đó thực hiện chỉ dẫn điều chỉnh, nhưng mô hình cơ bản đã xem từ hình ảnh như một loại nhập không thể hiểu.
 
-### V2PE (tạo mã vị trí thị giác biến)
+### V2PE:可变视觉位置编码(V2PE (tự định vị hình ảnh biến đổi))
 
-Qwen2-VL sử dụng M-RoPE với phân bổ trục cố định. InternVL3 giới thiệu V2PE: mã hóa vị trí thay đổi theo loại phương thức (tinh văn, hình ảnh, video) với quy mô học tập.
+M-RoPE của Qwen2-VL sử dụng phân phối trục cố định。InternVL3  giới thiệu V2PE: vị trí编码按模态类型(文本、图像、视频) biến đổi,并具有可学习缩放──实践中:
 
-- Các mã thông báo văn bản có vị trí 1D (tín chỉ văn bản).
-- Các bản vá hình ảnh có vị trí 2D (trung, col).
-- Các khung video có vị trí 3D (giờ, hàng, col).
+- 文本词元使用一维位置(文本索引) 』
+- 图像块使用二维位置(行、列) 』
+- 视频使用三维位置(时间、行、列)
 
-Ba nhóm này chia sẻ cùng một cơ sở tần số RoPE, nhưng phân bổ độ mờ ẩn trên mỗi băng là một tham số được học chứ không phải là một phân chia cố định.
+Người ta chia sẻ cùng một số cơ sở tần số RoPE, nhưng phân phối kích thước ẩn của từng phân đoạn là các tham số có thể học được, chứ không phải phân chia cố định.
 
-V2PE tuyên bố của ablation: 1-2 điểm trên video benchmarks so với M-RoPE tại cùng một tính toán.
+V2PE của tiêu hủy tuyên bố là: cùng tính toán lượng, video基准比 M-RoPE 高 1-2 个百分点──不是革命,但更简洁──
 
-### Đường dẫn độ phân giải trực quan (ViR)
+### 视觉分辨率路由器(Visual Resolution Router,ViR)
 
-Tích ứng tối ưu hóa. Không phải tất cả hình ảnh đều cần mã hóa độ phân giải đầy đủ. Một bức ảnh với một đối tượng ở chi tiết thấp lãng phí token khi mã hóa ở 1280px bản địa. ViR là một phân loại nhỏ dự đoán độ phân giải tối thiểu cần thiết để trả lời câu hỏi, trước khi mã hóa.
+Đây là một ứng dụng tối ưu hóa. Không phải tất cả các hình ảnh đều cần mã hóa độ phân giải đầy đủ. Một张 chỉ cần một đối tượng.
 
-Các tuyến đường có ba cấp độ: độ phân giải thấp (256 token), trung bình (576), cao (2048+). Đối với 60% truy vấn trong lưu lượng sản xuất, thấp hoặc trung bình là đủ.
+路由分三档:低分辨率(256 词元) 中等(576) 、高分辨率(2048+) ・・・ 60% trong số lượng sản xuất sử dụng truy vấn thấp hoặc trung档 đã đủ。
 
-### Việc triển khai ngôn ngữ thị giác không kết nối (DvD)
+### 视觉语言解部署(Déploy Vision-Language (DvD)
 
-Khi bạn phục vụ một VLM lớn, bộ mã hóa thị giác chạy một lần cho mỗi hình ảnh nhưng LLM chạy theo cách tự động cho mỗi token đầu ra. Hai thành phần có những nút thắt khác nhau (viết = băng thông bộ nhớ GPU cho conv + chú ý; LLM = KV cache). DvD chia chúng thành GPU riêng biệt với lưu lượng giữa.
+Trong khi đó, các bộ xử lý hình ảnh được phân chia thành các GPU khác nhau, trong đó có các bộ nhớ GPU và bộ nhớ GPU.
 
-Đối với mô hình mã hóa 8B + 400M, DvD gần gấp đôi dung lượng mỗi nút so với vị trí cùng.
+Đối với mô hình của bộ lập trình 8B + 400M, dung lượng của một nút DVD là gấp đôi so với việc triển khai cùng.
 
-### Chất lượng một giai đoạn so với nhiều giai đoạn
+### 单阶段与多阶段质量(Tất lượng một giai đoạn so với nhiều giai đoạn)
 
-Đề xuất chuẩn chính của InternVL3: ở 78B Params, phù hợp với MMMU-Pro của Gemini 2.5 Pro. Ở 38B, phù hợp với GPT-4o. Ở 8B, dẫn đầu bảng xếp hạng mở-8B. Tất cả trên một công thức chuẩn bị trước tập luyện + hướng dẫn-đấu hiệu.
+InternVL3  chính chuẩn bị:78B 参数 khi đạt Gemini 2.5 Pro của MMMU-Pro 水平;38B 时 đạt GPT-4o;8B 时领跑开放 8B 榜单──全部使用单阶段预训 + 指令微调方案──
 
-Hipoteis nợ phù hợp có thể đo lường: InternVL3-8B mất ít điểm chuẩn văn bản (MMLU, GSM8K) hơn Qwen2.5-VL-7B mỗi đơn vị tăng điểm chuẩn thị giác. Mô hình này là một mô hình tổng quát hơn vì đào tạo là một mảnh, chứ không phải hai.
+Đối với giả định nợ có thể đo lường: mỗi đơn vị nhận được tăng điểm, InternVL3-8B 损失的文本基准分数(MMLU、GSM8K) ít hơn Qwen2.5-VL-7B。 mô hình phổ biến hơn, vì đào tạo là một bộ phận, chứ không phải chia thành hai phần。
 
 ### InternVL3.5 và InternVL-U
 
-InternVL3.5 (Tháng 8 năm 2025) mở rộng công thức. Cách tiếp cận trước đào tạo bản địa tương tự, nhiều dữ liệu hơn, nhiều param hơn.
+InternVL3.5(2025 年 8 月) mở rộng chương trình này.
 
-InternVL-U (2026) thêm sản xuất hình ảnh  thế hệ thống thông qua đầu MMDiT trên cùng một xương sống. "U" là "Giải quan + thế hệ", theo đuổi các mô hình thống nhất kiểu Transfusion (Dạy 12.13).
+InternVL-U(2026)加入统一生成:在同一骨干网络之上通过MMDiT 输出头生成图像──U代表理解 + 生成(理解 + 世代),追求转移式统一模型(第 12.13 课)──同一原生预训骨干网络支持理解头与生成头──
 
-### Các sự đổi giá của việc đào tạo trước bản địa
+### 原生预训练的权衡 (Tân dịch của việc đào tạo trước bản địa)
 
-Đào tạo trước bản địa không miễn phí:
+Đào tạo sinh học không phải là không có giá:
 
-- Lập trình tính toán. Việc đào tạo một VLM mới từ đầu có giá tương tự như việc đào tạo một LLM văn bản  triệu giờ GPU.
-- Dữ liệu. Các hình ảnh-môn ngữ được giao lưu ở quy mô hiếm. OBELICS là 141M tài liệu; MMC4 là 571M. Chỉ văn bản được gửi đến các token 15T. Sự khan hiếm dữ liệu trước khi đào tạo đa phương tiện là một hạn chế khó khăn.
-- Sử dụng lại LM cơ sở. Đào tạo trước bản địa từ bỏ tùy chọn để bỏ vào một LLM mới sau đó.
+- 計算── 从零训练新VLM的成本与训练文本 LLM tương tự, cần hàng triệu GPU 小时──事后适应复复用既有LLM 权重,节省大部分成本──
+- Số liệu: │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │
+- 基础 LLM 复用──原生预训放弃后直接替换新 LLM的选项──事后方式只需重新训练适配器,就能将 Llama-3.1 换成 Llama-4──
 
-InternVL3 đặt cược: nợ sắp xếp tệ hơn tổn thất tái sử dụng. Các điểm chuẩn ủng hộ tuyên bố. Chi phí sản xuất ngăn chặn các phòng thí nghiệm tương lai từ sao chép rẻ. VLM sau khi được thực hiện sẽ tiếp tục tồn tại vì chúng vẫn rẻ hơn cho hầu hết các dự án.
+InternVL3 phán quyết là: đối với nợ có giá cao hơn so với mất tái sử dụng.
 
 ```figure
 l5-native-pretrain
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`là một bộ trộn tập thể và bộ viR.
+`code/main.py`                                                                                                                                                                                                                                                              
 
-- Lấy một hỗn hợp corpus mục tiêu (% văn bản, % interleaved, %caption, %video) và tính toán các bước dự kiến theo phương pháp.
-- Tái mô ViR định tuyến trên một loạt các truy vấn (cải phân phối: 50% chi tiết thấp, 30% trung bình, 20% chi tiết cao) và báo cáo số lượng token trung bình.
-- Báo cáo ước tính thông qua DvD cho mã hóa so với LLM FLOPs.
-- Bác tạo ra một bảng xếp hạng của các bài học trước khi làm việc và các bài học trước khi làm việc trong các ngành công nghiệp, tính toán, dữ liệu và các triệu chứng nợ sắp xếp dự kiến.
+- 接收目标语料比例 ((文本%、交错%、描述%、视频%), tính toán số bước dự kiến của mỗi kiểu hình thức
+- Đối với một loạt các truy vấn, phân phối: 50% 低细节、30% 中等、20% 高细节), báo cáo trung bình từ số.
+- 根据编码器与LLM 浮点运算量报告 DvD 吞吐量估算──
+- Các yếu tố, tính toán, dữ liệu và dự đoán của các triệu chứng nợ nần sau khi so sánh với các yếu tố dự kiến trước cuộc sống ban đầu.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-native-vs-posthoc-auditor.md`. Với kế hoạch đào tạo VLM được đề xuất, nó kiểm toán xem có nên làm việc bản địa hay sau khi làm việc, đánh dấu rủi ro liên kết nợ và đề nghị một hỗn hợp cơ bản.
+本课交付 `outputs/skill-native-vs-posthoc-auditor.md` Đề xuất kế hoạch đào tạo VLM, nó kiểm tra nên chọn cách sống hoặc sau, đánh dấu rủi ro nợ,并 đề xuất tỷ lệ phần trăm;
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. ước tính số lượng điện toán delta giữa InternVL3-8B (đáng tập bản địa) và LLaVA-OneVision-7B (sau hoc).
+1. Ước tính số lượng khác nhau của InternVL3-8B (từ LLaVA-OneVision-7B) với GPU 小时比大约是多少?
 
-2. InternVL3 báo cáo 40% văn bản / 35% giao lưu / 20% tiêu đề / 5% video. Nếu nhiệm vụ mục tiêu của bạn là video nặng, đề xuất một tỷ lệ mới và tranh luận tại sao mô hình cơ bản vẫn cần dữ liệu văn bản và tiêu đề đáng kể.
+2. InternVL3  báo cáo 40%  văn bản / 35% 交错 / 20% 描述 / 5% 视频――若目标任务以视频为主,提出新比例,并论证为何基础模型仍需要大量文本和描述数据――
 
-3. Đọc MM1.5 Phần 4 về quên lãng. Hãy nêu tên chỉ số chuẩn xác định nơi đào tạo sau hoc đã cho thấy sự lùi lại lớn nhất.
+3. 阅读 MM1.5 第4节 Về nội dung quên lãng.
 
-4. ViR chuyển 60% lưu lượng truy cập sang mã hóa độ phân giải thấp. Quý vị này chuyển hướng sai hướng (đưa đến độ phân giải thấp khi cần độ phân giải cao) cho các chế độ thất bại router ba.
+4. ViR sẽ chuyển 60% lưu lượng từ đường dẫn đến mã hóa phân giải thấp.
 
-5. DvD chia thị giác và LLM thành GPU riêng biệt.
+5. DVD sẽ phân chia video với LLM thành GPU khác nhau.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|-----------------|------------------------|
-| Native multimodal pretraining | "From scratch together" | Text + image + video tokens participate in the loss from step 1, not bolted on later |
-| Alignment debt | "Post-hoc penalty" | Measurable regression in text skills and answer consistency that comes from bolting vision onto a frozen LLM |
-| V2PE | "Variable visual pos encoding" | Per-modality learnable position encoding allocation; InternVL3's M-RoPE successor |
-| ViR | "Resolution router" | Small classifier that picks minimum resolution needed per query before encoding, saving inference tokens |
-| DvD | "Decoupled deployment" | Vision encoder on one GPU, LLM on another, with stream handoff; doubles throughput for large VLMs |
-| InternVL-U | "Unified understanding + generation" | 2026 follow-up that adds image-generation heads to the native-pretrain backbone |
-| Interleaved corpus | "OBELICS / MMC4" | Documents with text and images in natural reading order; the raw material for native pretraining |
+| 原生多模态预训练（Native multimodal pretraining） | “一起从零训练” | 文本 + 图像 + 视频词元从第 1 步起参与损失，而非事后添加 |
+| 对齐债务（Alignment debt） | “事后代价” | 向冻结 LLM 添加视觉导致的、可测量的文本技能与回答一致性退化 |
+| V2PE | “可变视觉位置编码” | 按模态学习位置编码分配，是 InternVL3 对 M-RoPE 的后继方案 |
+| ViR | “分辨率路由器” | 编码前逐查询选择最低所需分辨率的小分类器，节省推理词元 |
+| DvD | “解耦部署” | 视觉编码器在一个 GPU，LLM 在另一个，通过流交接；大型 VLM 吞吐量翻倍 |
+| InternVL-U | “统一理解 + 生成” | 2026 年后续模型，为原生预训练骨干网络增加图像生成头 |
+| 交错语料（Interleaved corpus） | “OBELICS / MMC4” | 按自然阅读顺序包含文本和图像的文档，是原生预训练原料 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Chen et al. — InternVL 1 (arXiv:2312.14238)](https://arxiv.org/abs/2312.14238)
-- [Zhu et al. — InternVL3 (arXiv:2504.10479)](https://arxiv.org/abs/2504.10479)
-- [InternVL3.5 (arXiv:2508.18265)](https://arxiv.org/abs/2508.18265)
-- [InternVL-U (arXiv:2603.09877)](https://arxiv.org/abs/2603.09877)
-- [Zhang et al. — MM1.5 (arXiv:2409.20566)](https://arxiv.org/abs/2409.20566)
+- [Chen 等人：InternVL 1（arXiv:2312.14238）](https://arxiv.org/abs/2312.14238)
+- [Zhu 等人：InternVL3（arXiv:2504.10479）](https://arxiv.org/abs/2504.10479)
+- [InternVL3.5（arXiv:2508.18265）](https://arxiv.org/abs/2508.18265)
+- [InternVL-U（arXiv:2603.09877）](https://arxiv.org/abs/2603.09877)
+- [Zhang 等人：MM1.5（arXiv:2409.20566）](https://arxiv.org/abs/2409.20566)

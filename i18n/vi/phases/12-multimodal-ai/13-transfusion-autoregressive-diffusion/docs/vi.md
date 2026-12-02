@@ -1,151 +1,151 @@
-# Thuốc truyền: Văn bản tự động + Hình ảnh truyền trong một biến thể
+# Trâm truyền: một biến đổi trong một biến đổi trong một biến thể)
 
-> Chameleon và Emu3 đặt cược tất cả vào các token riêng biệt. Chúng hoạt động, nhưng nút thắt lượng tử được nhìn thấy  các nguyên bằng chất lượng hình ảnh dưới các mô hình phân tán không gian liên tục. Phong truyền (Meta, Zhou et al., tháng 8 năm 2024) đưa ra cược ngược lại: giữ hình ảnh liên tục, thả VQ-VAE hoàn toàn, và huấn luyện một bộ biến đổi với hai lỗ. Các mã thông báo văn bản có được dự đoán mã thông báo tiếp theo. Các bản vá hình ảnh có sự mất mát phù hợp dòng chảy / phân tán. Cả hai mục tiêu tối ưu hóa cùng một trọng lượng. Kiến trúc cơ bản của Stable Diffusion 3 (MMDiT) là một người anh em họ gần gũi. Bài học này đọc luận án Transfusion, xây dựng một đồ chơi huấn luyện hai lỗ, và theo dõi mặt nạ chú ý cho phép một biến đổi làm cả hai công việc.
+> Chameleon và Emu3 全面押注离散词元──它们有效,但量化瓶可见:图像质量在低于连续空间扩散模型的水平进入平台期──Transfusion(Meta,Zhou 等人,2024 年 8 月) đưa ra lựa chọn ngược: giữ图像连续, hoàn toàn loại bỏ VQ-VAE, sử dụng hai loại lỗ hổng đào tạo một biến đổi器──文本词元采用下一词元预测,图像采用流匹配(Flow matching) /扩散损失── hai mục tiêu tối ưu hóa cùng bộ trọng lượng──Stable Diffusion 3 tầng cấu trúc MMDiT là gần gũi của nó──本阅读 论点 转移, xây dựng đồ chơi mất mát huấn luyện viên,并追踪让同一器执行变量任务的两种隐藏码──
 
 **Type:** Build
-**Languages:** Python (stdlib, two-loss trainer on MNIST-scale toy)
-**Prerequisites:** Phase 12 · 11 (Chameleon), Phase 8 (Generative AI)
-**Time:** ~180 minutes
+**Languages:** Python, TypeScript（标准库，MNIST 规模玩具问题上的双损失训练器）
+**Prerequisites:** 阶段 12 · 11（Chameleon）、阶段 8（生成式 AI，Generative AI）
+**Time:** ~180 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Đưa một bộ biến đổi chạy hai lỗ (NTP trên mã thông báo văn bản, MSE phân tán trên các bản vá hình ảnh) trên một xương sống.
-- Giải thích tại sao sự chú ý hai chiều trên các bản vá hình ảnh cộng với sự chú ý nguyên nhân trên các mã thông báo văn bản là lựa chọn tốt nhất.
-- So sánh Transfusion-style (hình ảnh liên tục, mất pha trộn) với Chameleon-style (hình ảnh riêng biệt, NTP) về tính toán, chất lượng và phức tạp của mã.
-- Tên góp của MMDiT: trọng lượng cụ thể về phương thức tại mỗi khối, sự chú ý chung tại dòng dư thừa.
+-  Liên kết trên một mạng xương có hai loại biến đổi mất: NTP của văn bản từ và sự chênh lệch về tỷ lệ phân tán của khối hình ảnh (MSE)
+- 解释 tại sao hình ảnh giữa các khối hình ảnh giữa các khối hình ảnh giữa các khối hình ảnh giữa các khối hình ảnh giữa các khối hình ảnh giữa các khối hình ảnh giữa các khối hình ảnh giữa các khối hình ảnh giữa các khối hình ảnh giữa các khối hình ảnh giữa các khối hình ảnh giữa các khối hình ảnh giữa các khối hình ảnh giữa các khối hình ảnh giữa các khối hình ảnh giữa các khối hình ảnh giữa các khối hình ảnh giữa các khối hình ảnh giữa các khối hình ảnh giữa các khối hình ảnh giữa các khối hình ảnh giữa các khối hình ảnh giữa các khối hình ảnh và các khối hình ảnh giữa các các các các các các nhóm hình ảnh giữa các nhóm hình ảnh giữa các nhóm hình ảnh và các nhóm hình ảnh.
+- Từ tính toán, chất lượng, phức tạp mã so sánh Transfusion hình ảnh liên tục với mất tích phát triển, cũng như Chameleon hình ảnh phân tán với NTP.
+- Nói ra đóng góp của MMDiT: mỗi khối sử dụng mô hình đặc biệt trọng lượng, tập trung vào các dòng dư thừa.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Cuộc tranh luận về các token hình ảnh phân biệt so với liên tục là lâu hơn LLM. Các đại diện liên tục (tốc số nguyên liệu, vAE laten) giữ lại chi tiết. Các token phân biệt (tốc số VQ) phù hợp với từ vựng bản địa của biến thể nhưng mất chi tiết ở bước định lượng.
+离散与连续图像词元的争论比 LLM 更早──连续表示(原始像素、VAE 潜在表示)保留细节;离散词元(VQ索引) phù hợp với变换器原生词表, nhưng trong định lượng hóa bị mất细节。
 
-Chameleon / Emu3 đã đi riêng biệt: một lỗ, một kiến trúc, nhưng độ trung thành hình ảnh bị giới hạn bởi chất lượng tokenizer.
+Chameleon / Emu3 选择离散: một loại mất mát, một loại cấu trúc, nhưng hình ảnh bảo mật chịu分词器质量限制──
 
-Các mô hình phân tán tiếp tục: chất lượng hình ảnh đặc biệt, nhưng một mô hình riêng biệt với LLM, kỹ thuật lịch trình tiếng ồn phức tạp và không có sự tích hợp sạch với việc tạo văn bản.
+扩散模型选择连续:图像质量出色, nhưng với LLM là mô hình độc lập, cần phức tạp âm thanh điều chỉnh工程, cũng không thể thành công 整合文本生成──
 
-Phong truyền hỏi: chúng ta có thể có cả hai? Giữ hình ảnh liên tục, vẫn tập một mô hình, sử dụng hai lỗ đeo vào một bước gradient.
+Phân truyền 问:能否兼得? giữ hình ảnh连续, vẫn chỉ tập một mô hình, sẽ hai loại mất mát kết hợp đến cùng một bước.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Kiến trúc hai lỗ
+### 双损失架构 (Tổng kiến trúc hai lỗ)
 
-Một bộ biến đổi chỉ có bộ giải mã đơn xử lý một chuỗi chứa:
+单单单解码器变换器处理的序列包含:
 
-- Các mã thông báo văn bản (tạm dịch: discrete, từ từ ngữ BPE).
-- Các bản vá hình ảnh ( liên tục, các khối pixel 16x16 được chiếu vào mờ ẩn thông qua nhúng tuyến tính  giống như đầu vào của một bộ mã hóa ViT).
-- `<image>`và `</image>`Đánh dấu nơi các bản vá liên tục sống.
+- 文本词元:离散, từ BPE 词表。
+- 图像块:连续的16x16 像素块,通过线性嵌入投影到隐藏维度,与ViT 编码器输入相同──
+- `<image>`和 `</image>`标签,标记连续图像块所在位置──
 
-Thêm vào đó, số tiền của các đầu được chọn là 1 trong hai đầu cho mỗi token:
+前向传播执行一次,损失按词元选择两个输出头之一:
 
-- Đối với các mã thông báo văn bản: trúng trúng chuẩn trên đầu từ ngữ-logits.
-- Đối với các bản vá hình ảnh: mất độ phân tán trên các bản vá liên tục  dự đoán tiếng ồn được thêm vào mỗi bản vá.
+- 文本词元:在词表未归归一化分数(Logits)头上计算标准交叉──
+- 图像块: trong liên tục hình ảnh khối tính toán mất tích gia tăng, dự đoán mỗi khối được thêm vào tiếng ồn.
 
-Các gradient chảy qua cơ thể biến đổi chia sẻ.
+梯度流过共享变换器主体,两种损失同时改进共享权重──
 
-### Mặt nạ chú ý: văn bản nguyên nhân + hình ảnh hai chiều
+### 注意力掩码:因果文本与双向图像(Mặt ngắm: văn bản nguyên nhân + hình ảnh hai chiều)
 
-Các mã thông báo văn bản phải là nguyên nhân  bạn không thể để một mã thông báo văn bản tham gia vào văn bản trong tương lai, hoặc giáo viên buộc phải nghỉ ngơi.
+文本词元必须保持因果性,不能关注未来文本,否则老师强制 (老师强制) sẽ失效;;图像块则代表一个快照,应在同一图像区域内相互双向关注;;
 
-Mặt nạ:
+掩码如下:
 
 ```
 M[i, j] = 1 if:
   (i is text and j is text and j <= i)   # causal for text
   OR (i is image and j is image and same_image_block(i, j))   # bidirectional within image
-  OR (i is text and j is image and j < i_image_end)   # text attends to previous images
+  OR (i is text and j is image and j < i)   # text attends to images that closed before it
   OR (i is image and j is text and j < i_image_start)   # image attends to preceding text
 ```
 
-Được triển khai như một mặt nạ khối-lục hình ba trong đào tạo và suy luận.
+训练与推理时实现为块三角掩码 (trình nạ hình ba khối)
 
-### Thiếu luồng trong biến thể
+### 变换器内部的扩散损失(Khối mất phân tán bên trong biến thể)
 
-Thiếu độ phân tán là tiêu chuẩn: thêm tiếng ồn vào một bộ vá hình ảnh, yêu cầu mô hình dự đoán tiếng ồn (hoặc bộ vá sạch, tương đương). Phiên bản truyền sử dụng tương thích dòng chảy  dự đoán trường tốc độ từ tiếng ồn đến sạch.
+扩散损失是标准做法:给图像块加噪音,要求模型预测噪音(或等价地预测干净图像块) ――Tổ biến của sự pha trộn sử dụng流匹配,预测 từ带噪到干净的速度场 (tạm dịch: 带噪到干净的速度场) ―Tạm dịch:
 
-Trong quá trình đào tạo:
-1. Đối với mỗi bản vá hình ảnh x0, lấy mẫu bước thời gian ngẫu nhiên t.
-2. Phản ứng âm thanh mẫu ε, tính xt = (1-t) * x0 + t * ε (sự phân cực tuyến tính để phù hợp dòng chảy).
-3. Bộ biến đổi dự đoán v_theta(xt, t); mất mát = MSE(v_theta(xt, t), ε - x0).
-4. Backprop cùng với text NTP mất từ cùng một chuỗi.
+训练时:
+1. Đối với mỗi khối hình ảnh$x_0$, theo thời gian .$t$
+2. 采样噪音 $\epsilon$,计算 $x_t = (1-t) \cdot x_0 + t \cdot \epsilon$, tức là dòng phù hợp của giá trị nhập đường.
+3. 变换器预测 $v_\theta(x_t, t)$-$\text{loss} = \mathop{\mathrm{MSE}}(v_\theta(x_t, t), \epsilon - x_0)$
+4. Với văn bản của cùng chuỗi NTP  mất mát cùng ngược lại truyền tải.
 
-Theo kết luận, thế hệ là:
-- Các mã thông báo văn bản: lấy mẫu tự rút tiêu chuẩn.
-- Các bản vá hình ảnh: vòng lấy mẫu phân tán (10-30 bước điển hình) được điều chỉnh trên các token văn bản trước đó.
+推理时生成方式为:
+- 文本词元: tiêu chuẩn tự归采样──
+- 图像块: trước面的文本词元为条件,执行扩散采样循环,典型为10-30步──
 
-### MMDiT: biến thể của Stable Diffusion 3
+### MMDiT:Stable Diffusion 3 的变体(MMDiT: Stable Diffusion 3's variant)
 
-Stable Diffusion 3 (Esser et al., tháng 3 năm 2024) đã vận chuyển MMDiT (Multimodal Diffusion Transformer) vào khoảng thời gian tương tự như Transfusion.
+Stable Diffusion 3 (Esser 等人,2024 年 3 月) với Transfusion 前后相近地推出多模态扩散变换器 (Multimodal Diffusion Transformer, MMDiT) ⋅两种架构是近亲──
 
-Sự khác biệt chính của MMDiT:
+MMDiT 主要区别:
 
-- Các khối chuyển đổi có trọng lượng Q, K, V và MLP riêng biệt cho các mã thông báo văn bản so với các bản vá hình ảnh.
-- Một biến thể phù hợp với dòng chảy cụ thể với việc lấy mẫu được biết đến và toán học đơn giản hơn DDPM.
-- Scale. MMDiT là xương sống cho SD3 (2B và 8B biến số param).
+- Mỗi khối mô hình có trọng lượng cụ thể. Mỗi khối chuyển đổi được đặt riêng cho các từ văn bản và các khối hình ảnh.
+- 整流流(Tập dòng) 训练──一种具体流匹配变体,采样方法明确,数学比DDPM 简单──
+- Scale:MMDiT là mạng lưới xương của SD3, có 2B và 8B 参数 phiên bản; Transfusion 论文 mở rộng đến 7B:
 
-Cả hai đều hội tụ về cùng một ý tưởng cốt lõi: một biến thể chạy NTP trên văn bản và phân tán trên các đại diện hình ảnh liên tục.
+两者都倾向于同一核心思想: một biến đổi器在文本上运行NTP,在连续图像表示上运行扩散──
 
-### Tại sao điều này vượt qua phong cách của Chameleon
+### Tại sao nó lại tốt hơn Chameleon 风格
 
-Khoảng cách chất lượng giữa phát sóng liên tục và NTP phân biệt trong việc tạo hình ảnh có thể đo lường.
+连续扩散与离散 NTP 在图像生成上的质量差可测量──Transfusion 论文报告:
 
-- Ở 7B, nó vượt qua mô hình kiểu Chameleon cùng kích thước trên FID với 3-5 điểm.
-- Không cần đào tạo tokeniser  mã hóa hình ảnh đơn giản hơn (động chiếu tuyến tính đến ẩn, giống như lớp đầu vào của ViT).
-- Inference có thể song song với việc xác định các bản vá hình ảnh, không giống như các mã thông báo hình ảnh tự rút.
+- 7B 参数时,FID so với kích thước của Chameleon 式模型好 3-5 点──
+- 无需训练分词器,图像编码器更简单:线性投影到隐藏维度,与ViT 输入层相同──
+- 推理可并行去噪图片块,而自归图像词元不行──
 
-Nhược điểm: Phân truyền là mô hình mất kép, làm cho động lực đào tạo khó khăn hơn. Nặng giảm cần điều chỉnh. Sự không phù hợp lịch trình giữa NTP và sự pha trộn có thể khiến một đầu thống trị.
+缺点是输血为双损失模型,训练动态更难控制;; mất trọng lượng cần điều chỉnh; NTP không phù hợp với điều chỉnh của sự lan rộng, có thể dẫn đến một đầu đầu đầu đầu đầu đầu đầu.
 
-### Những gì nằm bên dưới dòng chảy
+### 后续发展(Điều nằm xuống dòng)
 
-Janus-Pro (Dạy 12.15) tinh chỉnh ý tưởng của Transfusion bằng cách tách lập mã hình ảnh để hiểu và tạo ra SigLIP cho một, VQ cho một  trong khi chia sẻ cơ thể biến đổi. Show-o (Dạy 12.14) thay đổi phân tán cho phân tán riêng biệt (bản đoán đeo mặt nạ).
+Janus-Pro (第 12.15 课) thông qua giải thích hiểu biết và tạo ra bộ viết để cải thiện ý tưởng của Transfusion: một sử dụng SigLIP, một khác sử dụng VQ, chia sẻ biến đổi chủ thể.
 
-2026 sản xuất VLM phát ra hình ảnh  Gemini 3 Pro, GPT-5, Claude Opus 4.7 của hình ảnh tạo đường  gần như chắc chắn sử dụng một số hậu duệ của gia đình này. chi tiết là độc quyền.
+Mô hình sản xuất nguồn đóng của hình ảnh có thể được sử dụng theo một số kế hoạch sau của gia đình này, nhưng cấu trúc của nó không được công bố, vì vậy bất kỳ lời nói nào như vậy chỉ là phỏng đoán.
 
 ```figure
 cfg-guidance-scale
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`xây dựng một đồ chơi Transfusion trên một vấn đề nhỏ như MNIST:
+`code/main.py`Trong các vấn đề của MNIST, xây dựng đồ chơi Phong trào:
 
-- Các tiêu đề văn bản là chuỗi số nguyên ngắn mô tả một con số (0-9).
-- Hình ảnh là 4x4 lưới của các byte.
-- Một cặp dự đoán tuyến tính chia sẻ trọng lượng hoạt động như là bộ thay thế biến đổi; mất NTP trên văn bản, mất MSE trên các bản vá âm thanh.
-- Chuyện tập trung thay đổi hai lỗ, mặt nạ chú ý là rõ ràng.
-- Thế hệ tạo ra một dòng chữ và hình ảnh 4x4 trong một đoạn đi trước.
+- 文本描述是描述数字 0-9 的短整数序列──
+- 图像是4x4 字节网格──
+- Một đối tác chia sẻ quyền tải trực tuyến chiếu tải như biến đổi máy thay thế; văn bản sử dụng NTP 损失,带噪图像块 sử dụng MSE 损失──
+-  tập trung vòng tròn tính toán hai loại lỗ, chú ý ẩn chứa rõ ràng cho ra đi.
+- Một trình bày ẩn chứa sẽ được tạo thành văn bản, hình ảnh, văn bản, dòng chữ, in khối trí góc.
 
-Bộ biến đổi là một đồ chơi. Phòng ống nước mất hai lỗ, xây dựng mặt nạ chú ý, và vòng suy luận là những đồ tạo vật thực sự.
+变换器 là đồ chơi, thực sự giao hàng là hai cách kết nối mất mát, chú ý ẩn chứa cấu trúc và vòng tròn suy luận.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-two-loss-trainer-designer.md`Với một nhiệm vụ đào tạo đa phương thức mới (text + image, text + audio, text + video), nó thiết kế lịch trình hai lỗ (sự giảm trọng lượng, hình dạng mặt nạ, chia sẻ so với các khối cụ thể về phương thức) và đánh dấu rủi ro thực hiện.
+本课交付 `outputs/skill-two-loss-trainer-designer.md`◊ Đặt một nhiệm vụ đào tạo nhiều hình thức mới (文本 + 图像、文本 + 音频、文本 + 视频), nó thiết kế hai mất mát: mất trọng lượng, ẩn hình, chia sẻ với mô hình một khối cụ thể, và đánh dấu để thực hiện风险。
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Một mô hình kiểu Transfusion đào tạo 70% mã thông báo văn bản và 30% các bản vá hình ảnh.
+1. Trong số dữ liệu đào tạo mô hình truyền 70% là từ văn bản, 30% là khối hình ảnh.
 
-2. Thực hiện mặt nạ khối-lòng ba góc cho một chuỗi: `[T, T, <image>, P, P, P, P, </image>, T]`Đánh dấu mỗi mục 0 hoặc 1.
+2. 为序列 `[T, T, <image>, P, P, P, P, </image>, T]`实现块三角掩码, sẽ mỗi mục tiêu là 0 hoặc 1
 
-3. MMDiT có trọng lượng QKV cụ thể về phương thức.
+3. MMDiT 具有模态特定QKV 权重──相对于输血 完全共享的变换器,这增加多少参数?
 
-4. Tạo: được đưa ra một lời nhắc văn bản, mô hình chạy NTP cho 50 token, sau đó nhấn `<image>`, sau đó chạy truyền trên 256 đệm trên 20 bước denoise.
+4. 生成时,给定文本提示词,模型先运行 NTP 生成 50 词元,遇到 `<image>`Sau đó, đối với 256 khối hình ảnh vận hành 20 bước đi tiếng ồn.
 
-5. Đọc bài báo SD3 Phần 3. Mô tả dòng chảy được chỉnh sửa và lý do tại sao nó hội tụ trong ít bước suy luận hơn DDPM.
+5. 阅读 SD3 论文第 3 节──描述整流流,以及为什么它比DDPM 用更少推理步骤收──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|-----------------|------------------------|
-| Two-loss training | "NTP + diffusion" | A single transformer optimizes both cross-entropy on text tokens and MSE on continuous image patches in the same gradient step |
-| Flow matching | "Rectified flow" | Diffusion variant that predicts a velocity field from noise to clean data; simpler math than DDPM |
-| MMDiT | "Multimodal DiT" | Stable Diffusion 3's architecture: joint attention, modality-specific MLPs and norms |
-| Block-triangular mask | "Causal text + bidirectional image" | Attention mask that is causal across text but bidirectional within image regions |
-| Continuous image representation | "No VQ" | Image patches as real-valued vectors, not integer codebook indices |
-| Velocity prediction | "v-parameterization" | Network output is the velocity field between noise and data, not the noise itself |
+| 双损失训练（Two-loss training） | “NTP + 扩散” | 同一变换器在同一梯度步骤中优化文本词元交叉熵和连续图像块 MSE |
+| 流匹配（Flow matching） | “整流流” | 预测从噪声到干净数据速度场的扩散变体，数学比 DDPM 简单 |
+| MMDiT | “多模态 DiT” | Stable Diffusion 3 架构：联合注意力、模态特定 MLP 与归一化 |
+| 块三角掩码（Block-triangular mask） | “因果文本 + 双向图像” | 文本之间保持因果性、图像区域内部双向的注意力掩码 |
+| 连续图像表示（Continuous image representation） | “无 VQ” | 图像块表示为实值向量，而非整数码本索引 |
+| 速度预测（Velocity prediction） | “v 参数化” | 网络输出噪声与数据之间的速度场，而非噪声本身 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Zhou et al. — Transfusion (arXiv:2408.11039)](https://arxiv.org/abs/2408.11039)
-- [Esser et al. — Stable Diffusion 3 / MMDiT (arXiv:2403.03206)](https://arxiv.org/abs/2403.03206)
-- [Peebles & Xie — DiT (arXiv:2212.09748)](https://arxiv.org/abs/2212.09748)
-- [Zhao et al. — MonoFormer (arXiv:2409.16280)](https://arxiv.org/abs/2409.16280)
-- [Xie et al. — Show-o (arXiv:2408.12528)](https://arxiv.org/abs/2408.12528)
+- [Zhou 等人：Transfusion（arXiv:2408.11039）](https://arxiv.org/abs/2408.11039)
+- [Esser 等人：Stable Diffusion 3 / MMDiT（arXiv:2403.03206）](https://arxiv.org/abs/2403.03206)
+- [Peebles 与 Xie：DiT（arXiv:2212.09748）](https://arxiv.org/abs/2212.09748)
+- [Zhao 等人：MonoFormer（arXiv:2409.16280）](https://arxiv.org/abs/2409.16280)
+- [Xie 等人：Show-o（arXiv:2408.12528）](https://arxiv.org/abs/2408.12528)

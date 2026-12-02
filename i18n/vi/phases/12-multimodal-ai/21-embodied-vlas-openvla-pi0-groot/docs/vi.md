@@ -1,156 +1,156 @@
-# VLA thể hiện: RT-2, OpenVLA, π0, GR00T
+# 具身视觉语言动作模型:RT-2、OpenVLA、π0、GR00T(VLA có thể hiện: RT-2, OpenVLA, π0, GR00T)
 
-> Lần đầu tiên một mô hình đọc một công thức từ một trang web và thực hiện nó trong một robot nhà bếp là RT-2 (Google DeepMind, tháng 7 năm 2023). RT-2 đã phân loại các hành động như các mã thông báo văn bản, đồng thời điều chỉnh một VLM trên dữ liệu web cộng với dữ liệu hành động robot, và chứng minh rằng kiến thức ngôn ngữ thị giác quy mô web chuyển sang kiểm soát robot. OpenVLA (tháng 6 năm 2024) đã gửi tham chiếu mở 7B. Phòng π0 của Cơ thể Trí tuệ (2024-2025) đã thêm các chuyên gia hành động phù hợp với dòng chảy. GR00T N1 (Tổng thống NVIDIA) (Từ tháng 3 năm 2025) cung cấp hệ thống kiểm soát kép (System 1 / System 2) cho robot nhân vật ở quy mô lớn. VLA nguyên thủy  thị giác-lời nói-phản ứng, một mô hình duy nhất nhìn thấy, đọc và hành động  là cầu nối giữa các mô hình hiểu biết của giai đoạn này và các hệ thống tự trị trong giai đoạn 15.
+> Lần đầu tiên để mô hình được thực hiện trên máy tính để làm ăn là RT-2 ((Google DeepMind, tháng 7 năm 2023) ⋅RT-2 sẽ phân tách động tác thành từ văn bản, sử dụng dữ liệu mạng và động cơ động dữ liệu联合微调视觉语言模型 (VLM), chứng minh kiến thức ngôn ngữ trực quan quy mô mạng có thể di chuyển sang kiểm soát máy tính.OpenVLA (mùa 6 năm 2024) đã đưa ra mô hình tham chiếu 7B mở.
 
 **Type:** Learn
-**Languages:** Python (stdlib, action tokenizer + VLA inference skeleton)
-**Prerequisites:** Phase 12 · 05 (LLaVA), Phase 15 (Autonomous Systems, referenced)
-**Time:** ~180 minutes
+**Languages:** Python（标准库，动作分词器 + VLA 推理骨架）, TypeScript
+**Prerequisites:** 阶段 12 · 05（LLaVA），阶段 15（自主系统，作为参考）
+**Time:** ~180 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Mô tả mã hóa hành động: mã hóa bin riêng biệt (RT-2), mã hóa hành động hiệu quả FAST, các hành động phù hợp dòng chảy liên tục (π0).
-- Giải thích tại sao việc đồng chỉnh trên dữ liệu web + robot bảo vệ việc chuyển giao kiến thức chung cho các nhiệm vụ mới.
-- So sánh OpenVLA (cởi mở 7B Llama + VLM), π0 (sự phù hợp dòng chảy) và GR00T N1 (hệ thống kép) trên cùng một nhiệm vụ robot.
-- Hãy nêu tên bộ dữ liệu Open X-Embodiment và vai trò của nó như là cơ quan đào tạo RT-X.
+- 描述动作词元化:离散分箱编码(RT-2) 、FAST 高效动作词元、连续流匹配动作(π0)。
+- Giải thích tại sao các mô hình kết hợp trên dữ liệu mạng và cơ quan có thể giữ lại khả năng chuyển đổi kiến thức chung sang nhiệm vụ mới.
+- Trong cùng một nhiệm vụ máy tính so sánh OpenVLA(Open 7B Llama+VLM) 、π0(流匹配) và GR00T N1(双系统) ⋅
+- 介绍 Open X-Embodiment 数据集, cũng như nó như RT-X 训练语料的作用──
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một robot làm việc từ hướng dẫn ngôn ngữ tự nhiên đã là mục tiêu nghiên cứu kể từ những năm 1970. Câu trả lời của những năm 2020: mô hình hoạt động ngôn ngữ thị giác (VLA).
+Từ những năm 1970, có thể dựa trên chỉ thị ngôn ngữ tự nhiên làm việc trong nhà là mục tiêu nghiên cứu.
 
-Những thách thức đặc biệt đối với VLA:
+Những thách thức đặc biệt của VLA:
 
-1. Không gian hành động là liên tục (thây góc, lực) và có chiều cao (7-DOF cánh tay + 3-DOF nắm giữ = 10 dims ở 30 Hz).
-2. Dữ liệu đào tạo cụ thể cho robot hiếm. Open X-Embodiment có ~ 1M quỹ đạo; hình ảnh văn bản web là 5B+.
-3. Điều khiển tần số quan trọng. vòng điều khiển 30 Hz có nghĩa là ngân sách 33ms mỗi hành động.
-4. An toàn: Một hành động sai lầm làm hỏng phần cứng, con người hoặc tài sản.
+1. 动作空间连续(关节角度、力) 且高维(7 自由度机械臂 + 3 自由度爪 = 以 30 Hz 输出 10 维空间) ⋅
+2. 机器人专属训练数据稀缺――Open X-Embodyment 约有1M 条轨迹;网络图文数据有5B+──
+3. Control frequency rất quan trọng. 30 Hz Control loop có nghĩa là mỗi động tác chỉ có 33ms.
+4. Bảo an. Phản ứng sai lầm sẽ làm hỏng phần cứng.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Đánh dấu hành động (RT-2)
+### 动作词元化(Tokenization hành động (RT-2))
 
-Trù của RT-2: đại diện cho mỗi mục tiêu chung như một token văn bản định lượng. Phân biệt phạm vi bình thường hóa [-1, 1] thành 256 bin, lập bản đồ mỗi bin cho một ID từ vựng. Một hành động 10-DOF trở thành 10 token tại mỗi bước kiểm soát.
+Kỹ thuật của RT-2: 将每个关节目标表示为一个量化文本词元――将归结的 [-1, 1] 范围离散为 256 分盒,每个分盒映射为一个词表 ID――每个控制步的10自由度动作变化为10 个词元――
 
-Đồng tinh chỉnh PaLM-X VLM trên một hỗn hợp:
+Trong dữ liệu hỗn hợp trên PaLM-X VLM:
 
-- Cặp hình ảnh-tinh văn web (chữ viết tắt, VQA).
-- Robot biểu tình, hành động như các token.
+- 网络图文对(描述生成、VQA)
+- 机器人示范,以词元表示动作──
 
-Mô hình thấy "tăng khối đỏ" ( ngôn ngữ) → hình ảnh (thìn) → chuỗi hành động 10 token (những mục tiêu liên kết được phân tiết). Web pretraining bảo tồn chuyển giao kiến thức chung: RT-2 có thể theo "lưu ý đối tượng chuyển động nhanh" mặc dù "lưu ý nhanh" không có trong dữ liệu đào tạo.
+模型看拿起红色方块(语言)→ 图像(视觉)→ 10 词元动作序列(离散关节目标)。网络预训练保留通用知识迁移: ngay cả khi trong dữ liệu đào tạo không có 快速移动,RT-2 cũng có thể theo dõi 朝快速移动的物体移动──
 
-Nhẫn ở 3-5 Hz trong giấy RT-2, bị giới hạn bởi mã tự rút VLM.
+RT-2 论文中的推理频率 là 3-5 Hz, giới hạn ở VLM 自归解码.
 
-### OpenVLA  tham chiếu mở 7B
+### OpenVLA:开放的 7B 参考模型(OpenVLA  mở 7B tham chiếu)
 
-OpenVLA (Kim et al., tháng 6 năm 2024) là tương đương RT-2 trọng lượng mở. 7B Llama backbone, DINOv2 + SigLIP mã hóa thị giác kép, mã hóa hành động trên 256 thùng.
+OpenVLA(Kim 等人,2024 年 6 月) là một chương trình RT-2 được mở rộng.
 
-Được đào tạo trên Open X-Embodiment (970k quỹ đạo trên 22 robot).
+Trong Open X-Embodiment 上训练(覆盖 22 种机器人 970k 条轨迹) ・・・提供低秩适配(LoRA)
 
-Tự động: 4-5 Hz trên A100 với định lượng, đủ nhanh để thao tác chậm, không phải để điều khiển tần số cao.
+Ưu điểm: lượng hóa sau khi lên A100 đạt 4-5 Hz.
 
-### FAST tokenizer  mã hóa hành động nhanh hơn
+### FAST 分词器:更快的动作解码(FAST tokenizer  nhanh hơn hành động giải mã)
 
-Pertsch et al. (2024) cho thấy rằng token hóa bin phân biệt là không hiệu quả  hầu hết các tập hợp hành động trong một khu vực nhỏ của bin-space. FAST (Frequency-domain Action Sequence Tokenizer) nén các chuỗi hành động thông qua DCT và định lượng các hệ số.
+Pertsch 等人(2024) cho thấy sự phân tán từ trong hộp biến đổi hiệu quả thấp: đa số động tác tập trung trong một khối nhỏ của không gian trong hộp phân phối.
 
-Một quỹ đạo hành động 30 bước trở thành ~ 10 token FAST thay vì 300 token bin riêng biệt.
+30 bước chuyển động đường cong thay đổi khoảng 10 个 FAST 词元, thay vì 300 个分散箱词元── 推理加速 3-5x,且不损质量──
 
-### π0 và các hành động phù hợp dòng chảy
+### π0 với dòng phù hợp với động tác
 
-Phương pháp π0 của Physical Intelligence (Black et al., tháng 10 năm 2024) thay thế các token hành động riêng biệt bằng chuyên gia hành động phù hợp dòng chảy:
+Phương pháp thông minh vật lý của π0(Black 等人,2024 年 10 月) dùng流匹配动作专家替代离散动作词元:
 
-- Một biến đổi hành động nhỏ đọc các trạng thái ẩn của VLM và phát ra một chuỗi hành động liên tục 50 bước thông qua dòng chảy được chỉnh sửa.
-- Các bộ phận đầu hành động có sự mất mát phù hợp dòng chảy; VLM trước khi tập luyện vẫn không thay đổi.
-- Tự phát: chuỗi hành động đầy đủ phát ra trong ~ 5 bước biểu thị, kiểm soát hiệu quả 50 Hz.
+- 小型动作变换器读取 VLM 隐藏状态,通过整流流(Tích chỉnh dòng chảy)输出连续 50 步动作序列。
+- 动作头使用流匹配损失训练;VLM 预训练保持不变──
+- 推理: khoảng 5 bước để tạo ra toàn bộ động cơ, thực tế thực hiện 50 Hz 控制.
 
-Đề xuất của π0: vượt qua OpenVLA và Octo trong một loạt các nhiệm vụ thao tác.
+π0 的主张: trong các nhiệm vụ hoạt động rộng lớn vượt quá OpenVLA và Octo.
 
-π0.5 và π0-FAST là nâng cấp theo từng bước. π0-FAST kết hợp mã hóa FAST với sự phù hợp dòng chảy.
+π0.5 và π0-FAST là tăng trưởng tăng trưởng.
 
-### GR00T N1  Hệ thống kép cho người
+### GR00T N1:面向人形机器人的双系统(GR00T N1  hệ thống kép cho người hình)
 
-NVIDIA's GR00T N1 (March 2025) được chế tạo cho robot nhân vật (> 30 DOF, toàn thân):
+NVIDIA's GR00T N1(2025 年 3 月)面向人形机器人构建(>30自由度,全身):
 
-- Hệ thống 2: một cảnh đọc VLM lớn + hướng dẫn, tạo ra các mục tiêu dưới cấp cao ở ~ 1 Hz.
-- Hệ thống 1: một biến đổi đầu hành động nhỏ tạo ra các lệnh liên kết 50-100 Hz cấp thấp được điều chỉnh trên các mục tiêu phụ.
+- Hệ thống 2: VLM lớn 读取场景和指示,以约1 Hz 产生高层子目标──
+- Hệ thống 1: động cơ nhỏ thay đổi đầu, với mục tiêu tạo ra các điều kiện thấp 50-100 Hz 关节 chỉ thị
 
-Các bản đồ chia để suy nghĩ nhanh và chậm của Kahneman: Hệ thống 2 kế hoạch, Hệ thống 1 hoạt động.
+Sự chia rẽ này đối với Kahneman's Quick Slow Thinking: System 2 规划, System 1 行动── lợi ích là: VLM 规模的慢速规划不会阻塞快速控制; System 1 保持小规模以后降低延迟──
 
-GR00T N1.7 (khuyến 2025) cải thiện quy mô dữ liệu. GR00T tinh chỉnh với dữ liệu sim-to-real từ Omniverse.
+GR00T N1.7 ((2025 年末) cải tiến quy mô dữ liệu mở rộng.
 
-### Khám X mở
+### Khám X mở (Open X-Body)
 
-Dữ liệu đào tạo. RT-X ( Tháng 10 năm 2023) đã tập hợp 22 bộ dữ liệu bao gồm 1M quỹ đạo trên 22 robot. Open X-Embodiment là bộ phận mà mọi người sử dụng:
+Đây là dữ liệu đào tạo. RT-X (tiếng Anh: RT-X) năm 2023 (tiếng Anh: RT-X) đã tập hợp 22 tập dữ liệu, bao gồm bao gồm 22 loại cơ quan.
 
-- ALOHA / Bridge V2 / Droid / RT-2 Kitchen / Language Table.
-- Mỗi mẫu: (tiếng robot, hình ảnh máy ảnh, hướng dẫn, chuỗi hành động).
-- Hoán vệ sinh đào tạo: thống nhất không gian hành động, bình thường hóa phạm vi khớp, thay đổi kích thước máy ảnh.
+- ALOHA / Bridge V2 / Droid / RT-2 Kitchen / Language Table。
+- Mỗi mẫu: ((机器人状态,摄像头视图,命令,动作序列)
+- 训练数据规范:统一动作空间、归一化关节范围、调整摄像头图像尺寸──
 
-OpenVLA và π0 đào tạo trên Open X-Embodiment. Khoảng cách miền đối với bất kỳ robot cụ thể nào được đóng bằng cách điều chỉnh tinh tế LoRA trên 100-1000 bài tập cụ thể.
+OpenVLA và π0 trên Open X-Embodiment trên đào tạo.
 
-### Đồng-định-thượng-được so sánh với robot-chỉ
+### 联合微调与仅机器人训练(Co-fine-tuning vs robot-only)
 
-Việc điều chỉnh đồng bộ trộn dữ liệu VQA web với quỹ đạo robot. Tỷ lệ quan trọng: quá nhiều VQA và mô hình quên hành động; quá nhiều dữ liệu robot và mô hình mất kiến thức chung.
+联合微调将网络 VQA 数据与机器人轨迹混合──比例很重要: VQA 太多,模型会忘动作;机器人数据太多,模型会失去通用知识──
 
-Tỷ lệ RT-2: ~1:1. OpenVLA: ~0.5:1 web-to-robot. π0: tương tự. Tỷ lệ chính xác là một siêu tham số để điều chỉnh theo kích thước tập dữ liệu.
+Tỷ lệ RT-2 là khoảng 1:1. Tỷ lệ dữ liệu mạng và máy tính của OpenVLA là khoảng 0.5:1.
 
-Việc đào tạo chỉ bằng robot tạo ra các mô hình cụ thể về nhiệm vụ không thể thực hiện theo hướng dẫn không phân phối. Co-fine-tuning là sự khác biệt giữa "tôi lấy khối đỏ (trong demo) " và "tôi lấy đối tượng lớn thứ ba từ trái (những cụm từ mới). "
+Chỉ có máy tính được đào tạo tạo để tạo ra mô hình đặc biệt nhiệm vụ, không thể đối phó với các lệnh phân tán ngoài.
 
-### Các giới hạn an toàn và hoạt động
+### 安全与动作限制 (An toàn và giới hạn hành động)
 
-Mỗi tàu VLA sản xuất có:
+Mỗi thành phố sản xuất VLA được trang bị:
 
-- Giới hạn khớp cứng (không thể mô-men xoắn vượt qua thông số kỹ thuật).
-- Giới hạn tốc độ (clip mềm).
-- Các giới hạn không gian làm việc (tài liệu cuối không thể rời khỏi bàn).
-- Kiểm duyệt người trong vòng cho các nhiệm vụ mới.
+- 硬性关节限制 (力矩不能超过规格)
+- 速度限制 (tự động)
+- 工作空间边界(末端执行器 không thể rời khỏi bàn)。
+- Để thực hiện nhiệm vụ mới của con người trong vòng phê duyệt.
 
-Những thứ này nằm bên ngoài VLA như kiểm tra lớp kiểm soát.
+Những kiểm tra như kiểm tra cấp kiểm soát tồn tại trong VLA bên ngoài.
 
 ```figure
 mm-action-tokens
 ```
 
-## Sử dụng nó
+## 动手使用(Tận dụng nó)
 
 `code/main.py`- Có thể là:
 
-- Thực hiện token hóa và de-tokenization hành động 256 bin.
-- Dấu họa một token hóa FAST dựa trên DCT + định lượng.
-- So sánh số lượng token cho mỗi bước hành động qua (discrete-bin, FAST, continuous-flow).
-- Bác bản tổng kết dòng dõi của RT-2 → OpenVLA → π0 → GR00T.
+- 实现 256 分箱动作词元化与反词元化──
+- 勾勒 dựa trên DCT + 量化的 FAST 分词器──
+- So sánh số lượng từ trong mỗi động tác.
+- 打印 RT-2 → OpenVLA → π0 → GR00T 的演进概览──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-vla-action-format-picker.md`. Với một nhiệm vụ robot (chống chế, điều hướng, toàn bộ cơ thể nhân vật), chọn giữa phân khúc-bin + RT-2, FAST + OpenVLA, phù hợp dòng chảy + π0, hoặc hệ thống kép + GR00T.
+本课产 出 `outputs/skill-vla-action-format-picker.md`△ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △                                                                                            
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Một cánh tay 10 DOF với tốc độ điều khiển 30 Hz. Đồ ký phân biệt-bin ở 256 thùng phát ra bao nhiêu token mỗi giây?
+1. 10 tự do cánh tay máy tính với 30 Hz  kiểm soát.
 
-2. Đơn vị giao dịch nhanh nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén nén n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n
+2. FAST 词元化 sẽ làm giảm 30 bước trên đường cong xuống còn khoảng 10 từ. Nếu đường cong có thể hoạt động cao, người dùng sẽ mất gì?
 
-3. Đầu phù hợp với dòng chảy của π0 bị dập tắt trong ~ 5 bước. So sánh thông qua với mã tự động của OpenVLA ở 4-5 Hz.
+3. Chuyển độ của π0 là khoảng 5 bước hoàn thành âm thanh.
 
-4. Hệ thống 1 / Hệ thống 2 của GR00T chia các bản đồ cho Kahneman. đề xuất một phân chia khác (System 3?) có thể giúp đi bộ hai chân.
+4. GR00T's system 1 / 系统 2 拆分对应 Kahneman── đề xuất một cách có thể giúp phân chia khác nhau trong hai bước đi.
 
-5. Đọc phần 4 của Open X-Embodiment về việc bảo quản tập hợp dữ liệu.
+5. 阅读 Open X-Embodiment 第4节 Về nội dung sắp xếp tập dữ liệu.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| VLA | "Vision-language-action" | Model that takes image + instruction and outputs action commands |
-| Action tokenization | "Discrete bins" | Quantize continuous joint targets into 256 bins per dim, each a vocab ID |
-| FAST tokenizer | "Frequency action tokens" | DCT + quantize to compress 30-step trajectories to ~10 tokens |
-| Co-fine-tune | "Mix web + robot" | Train on web VQA data alongside robot demos to preserve general knowledge |
-| Flow-matching action head | "π0 continuous output" | Small transformer that outputs a 50-step action sequence via rectified flow |
-| System 1 / System 2 | "Dual-system control" | Large VLM plans slowly, small action head acts quickly; GR00T pattern |
-| Open X-Embodiment | "RT-X dataset" | 1M-trajectory cross-robot dataset; the training corpus |
+| VLA | “视觉-语言-动作” | 接收图像与指令、输出动作命令的模型 |
+| 动作词元化（Action tokenization） | “离散分箱” | 将连续关节目标在每维量化为 256 个分箱，每个对应一个词表 ID |
+| FAST 分词器（FAST tokenizer） | “频域动作词元” | DCT + 量化，将 30 步轨迹压缩为约 10 个词元 |
+| 联合微调（Co-fine-tune） | “混合网络与机器人数据” | 同时在网络 VQA 数据和机器人示范上训练，以保留通用知识 |
+| 流匹配动作头（Flow-matching action head） | “π0 连续输出” | 通过整流流输出 50 步动作序列的小型变换器 |
+| 系统 1 / 系统 2（System 1 / System 2） | “双系统控制” | 大型 VLM 慢速规划，小型动作头快速行动；GR00T 模式 |
+| Open X-Embodiment | “RT-X 数据集” | 包含 1M 条轨迹的跨机器人数据集，作为训练语料 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Brohan et al. — RT-2 (arXiv:2307.15818)](https://arxiv.org/abs/2307.15818)
-- [Kim et al. — OpenVLA (arXiv:2406.09246)](https://arxiv.org/abs/2406.09246)
-- [Black et al. — π0 (arXiv:2410.24164)](https://arxiv.org/abs/2410.24164)
-- [NVIDIA — GR00T N1 (arXiv:2503.14734)](https://arxiv.org/abs/2503.14734)
-- [Open X-Embodiment Collab — RT-X (arXiv:2310.08864)](https://arxiv.org/abs/2310.08864)
+- [Brohan 等人：RT-2（arXiv:2307.15818）](https://arxiv.org/abs/2307.15818)
+- [Kim 等人：OpenVLA（arXiv:2406.09246）](https://arxiv.org/abs/2406.09246)
+- [Black 等人：π0（arXiv:2410.24164）](https://arxiv.org/abs/2410.24164)
+- [NVIDIA：GR00T N1（arXiv:2503.14734）](https://arxiv.org/abs/2503.14734)
+- [Open X-Embodiment 合作组：RT-X（arXiv:2310.08864）](https://arxiv.org/abs/2310.08864)

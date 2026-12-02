@@ -1,157 +1,157 @@
-# ColPali và Vision-Native Document RAG
+# ColPali 与视觉原生文档检索增强生成(ColPali và Vision-Native Document RAG)
 
-> RAG truyền thống phân tích các file PDF thành văn bản, chia thành các mảnh, nhúng các mảnh, lưu trữ các vector. Mỗi bước mất tín hiệu: OCR bỏ dữ liệu biểu đồ, chia nhỏ các hàng bảng, nhúng văn bản bỏ qua các số liệu. ColPali (Faysse et al., tháng 7 năm 2024) đặt ra câu hỏi đơn giản hơn: tại sao lại trích xuất văn bản? Nhúng hình ảnh trang trực tiếp thông qua PaliGemma, sử dụng tương tác muộn kiểu ColBERT để lấy lại, và giữ tất cả bố cục, hình ảnh, phông chữ và tín hiệu định dạng tài liệu mang. Các điểm tham khảo được xuất bản: 20-40% độ chính xác đầu đến cuối tốt hơn so với văn bản-RAG trên các tài liệu giàu hình ảnh. ColQwen2, ColSmol và VisRAG đã mở rộng mô hình. Bài học này đọc luận án RAG về thị giác và xây dựng một chỉ số nhỏ giống ColPali.
+> 传统检索增强生成(RAG) sẽ phân tích PDF thành văn bản、切断块、嵌入这些块并存储向量──每一步都会丢失信号:OCR 丢失图表数据,分块断表格行,文本嵌入忽略图片──ColPali(Faysse 等人,2024 年 7 月) đưa ra câu hỏi đơn giản hơn: tại sao lại cần rút văn bản? trực tiếp thông qua PaliGemma 嵌入页面图像, sử dụng ColBERT 风格后期交互Late tương tác) kiểm tra, lưu trữ tất cả các văn bản mang theo 图片、字体与格式课程──已发表准则信号: trên các văn bản về sự giàu có, kết thúc đến kết thúc tỷ lệ准则 của văn bản RAG 20-40% 高索G QQQQS Col2S Col2S S S S S S S S S S S S S S S S S S S S S S S S S S S S S S S S S S S S S S S S S S S S S S S S S S S S  S S  S S                                                                    
 
 **Type:** Build
-**Languages:** Python (stdlib, multi-vector indexer + MaxSim scorer)
-**Prerequisites:** Phase 11 (LLM Engineering — RAG basics), Phase 12 · 05 (LLaVA)
-**Time:** ~180 minutes
+**Languages:** Python（标准库，多向量索引器 + MaxSim 评分器）, TypeScript
+**Prerequisites:** 阶段 11（LLM 工程：RAG 基础），阶段 12 · 05（LLaVA）
+**Time:** ~180 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Giải thích sự khác biệt giữa việc lấy lại bộ mã hóa hai (một vector cho mỗi tài liệu) và việc lấy lại tương tác muộn (nhiều vector cho mỗi tài liệu).
-- Mô tả hoạt động MaxSim của ColBERT và cách ColPali tổng quát nó từ mã thông báo văn bản đến các bản vá hình ảnh.
-- Xây dựng một chỉ mục nhỏ giống ColPali: trang → bản vá nhúng → MaxSim trên các bản nhúng từ truy vấn → top-k trang.
-- So sánh ColPali + Qwen2.5VL máy phát điện vs văn bản-RAG + GPT-4 trên một trường hợp sử dụng hóa đơn / báo cáo tài chính.
+- 解释双编码器检索(每个文档一个向量) 与后期交互检索(每个文档多个向量) 的区别──
+- Mô tả tính toán tương tự lớn nhất của ColBERT, cũng như cách ColPali đưa nó từ văn bản word元 quảng bá đến hình ảnh khối.
+- 构建微型类型 ColPali 索引器:页面 → 图像块嵌入 → 对查询词嵌入执行 MaxSim → 前 k 个页面──
+- Trong trường hợp sử dụng báo cáo tài chính, so sánh ColPali + Qwen2.5-VL 生成器与文本 RAG + GPT-4──
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Text-RAG trên PDF ném đi hầu hết tài liệu. Tăng trưởng doanh thu quý 3 của báo cáo tài chính thường là trong biểu đồ; kết quả của báo cáo y tế là trong hình ảnh ghi chú; khối ký kết hợp đồng pháp lý là một thực tế bố trí, không phải là một thực tế văn bản.
+Đối với PDF sử dụng văn bản RAG sẽ bỏ rơi phần lớn nội dung tài liệu.
 
-Các đường ống văn bản-RAG:
+文本 RAG 流水线:
 
-1. PDF → văn bản thông qua OCR / pdftotext.
-2. Text → 300-500 token.
-3. Chunk → nhúng bộ mã hóa (một vector).
-4. User query → embedding → cosine similarity → top-k chunks.
-5. Chunks + query → LLM.
+1. PDF → 通过OCR / pdftotext 得到文本。
+2. 文本 → 300-500 词元分块。
+3. 分块 → 双编码器嵌入(一个向量) 』
+4. User query → 嵌入 → 余弦相似度 → 前 k 个分块。
+5. 分块 + 查询 → 大语言模型 (Làm bài học)
 
-5 bước mất tích, các biểu đồ không được ghi lại, bảng bị chia thành từng mảnh, bố cục nhiều cột bị phẳng, ghi chú hình ảnh biến mất.
+5 bước bị mất tích: hình ảnh không được bắt, hình ảnh bị chia cắt, nhiều trang bị được phẳng, hình ảnh bị đánh dấu biến mất.
 
-Giải pháp của ColPali: bỏ qua OCR, nhúng hình ảnh trang trực tiếp. Sử dụng tương tác muộn kiểu ColBERT để lấy lại để mô hình có thể tham gia vào các bản vá hạt mỏng vào thời điểm truy vấn.
+Giải pháp của ColPali: nhảy qua OCR, trực tiếp nhúng vào hình ảnh trang. Sử dụng ColBERT 风格的后期交互检查, để mô hình trong truy vấn có thể chú ý đến các khối hình ảnh nhỏ.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Colbert (2020)
+### ColBERT(2020)
 
-ColBERT (Khattab & Zaharia, arXiv:2004.12832) là một phương pháp lấy lại văn bản. Thay vì một vector mỗi tài liệu, nó tạo ra một vector mỗi token.
+ColBERT(Khattab 和 Zaharia,arXiv:2004.12832) là một phương pháp kiểm tra văn bản.
 
-- Các mã thông báo truy vấn có được các nhúng riêng của họ (N_q vector).
-- Các token tài liệu nhận được nhúng (N_d vector, thường được lưu trữ trong cache).
-- Score = tổng trên các mã thông báo truy vấn của max trên các mã thông báo có tính tương tự cosine: Σ_i max_j cos(q_i, d_j).
+- 查询词元获得各自嵌入($N_q$个向量) ⋅
+- 文档词元获得嵌入($N_d$个向量, thường缓存)
+- 分数 = Đối với mỗi từ truy vấn lấy sự tương tự lớn nhất của nó với từ văn bản, truy vấn lại:$\sum_i \max_j \cos(q_i, d_j)$
 
-Đây là hoạt động MaxSim. Mỗi mã thông báo truy vấn "tác" mã thông báo phù hợp nhất của mình. Điểm cuối cùng là tổng.
+Đây là MaxSim 运算. Mỗi từ truy vấn được chọn để phù hợp nhất với các từ văn bản.
 
-Lợi thế: nhớ lại mạnh, xử lý ngữ nghĩa cấp thuật ngữ. Khác: N_d vector mỗi tài liệu, lưu trữ tốn kém.
+优点:召回率高,处理词项级语义──缺点:每个文档有 $N_d$个向量, lưu trữ đắt tiền
 
-### ColPali
+### ColPali(ColPali)
 
-ColPali (Faysse et al., arXiv:2407.01449) áp dụng mô hình ColBERT cho hình ảnh.
+ColPali(Faysse 等人,arXiv:2407.01449) sẽ sử dụng ColBERT 模式 để sử dụng hình ảnh
 
-- Mỗi trang được mã hóa bởi PaliGemma (tiếng ViT +) thành các bản nhúng vá: N_p vector trên mỗi trang.
-- Mỗi truy vấn người dùng (tin nhắn) được mã hóa vào các nội dung mã hóa truy vấn: N_q vector.
-- Score = Σ_i max_j cos(q_i, p_j), tức là, MaxSim trên truy vấn-text-tokens và page-image-patches.
-- Nhận lại các trang top-k theo điểm số tổng.
+- Mỗi trang bởi PaliGemma(ViT + 语言)编码为图像块嵌入: mỗi trang $N_p$个向量.
+- Mỗi người dùng truy vấn (文本)编码为查询词元嵌入:$N_q$个向量.
+- 分数 = $\sum_i \max_j \cos(q_i, p_j)$, tức là để thực hiện các từ văn bản truy vấn và các trang hình ảnh khối MaxSim.
+- 根据总分检索前 k 个页面──
 
-Vào thời điểm nhập tài liệu: nhúng mỗi trang với PaliGemma, lưu trữ tất cả các bản nhúng vá. Vào thời điểm truy vấn: nhúng các mã thông báo truy vấn, tính toán MaxSim so với tất cả các bản nhúng trang được lưu trữ, trả về các trang top-k.
+文档摄取时: dùng PaliGemma 嵌入每页, lưu trữ tất cả các hình ảnh khối 嵌入──查询时:嵌入查询词元,对全部已存储页面嵌入计算MaxSim,返回前 k个页面──
 
-Lợi thế: kết thúc đến kết thúc vượt qua văn bản-RAG bằng 20-40% trên tài liệu giàu thị giác. Mỗi patch-vector nắm bắt bố cục và nội dung địa phương.
+优点: trên các tài liệu về hình ảnh phong phú, kết thúc biểu hiện cao hơn văn bản RAG 20-40%── mỗi khối khối hình ảnh lấy khối lượng lấy lại cấu trúc và nội dung của địa phương──
 
-Chưa thích: N_p patches × 4 byte floats × D-dim vectors per page = lưu trữ tăng nhanh. Giảm thiểu bởi PQ / OPQ quantization.
+缺点: mỗi trang$N_p$个图像块 × 4 字节浮点数 × $D$维向量, lưu trữ tăng trưởng nhanh chóng.
 
 ### ColQwen2 và ColSmol
 
-ColQwen2 (illuin-tech, 2024-2025) thay đổi PaliGemma với Qwen2-VL. Mã hóa cơ sở tốt hơn, lấy lại tốt hơn.
+ColQwen2(illuin-tech,2024-2025) sẽ PaliGemma 换 thành Qwen2-VL。基础编码器更好,检索也更好。
 
-ColSmol là biến thể quy mô nhỏ hơn cho sử dụng địa phương / cạnh.
+ColSmol là một biến thể quy mô nhỏ của cảnh bản địa / 边缘.
 
-### VisRAG
+### VisRAG(VisRAG)
 
-VisRAG (Yu et al., arXiv:2410.10594) là một biến thể khác: thay vì MaxSim trên các bản vá, tập hợp mỗi trang thành một vector duy nhất với một VLM sau đó lấy lại bộ mã hóa hai. Chỉ mục nhanh hơn + lưu trữ nhỏ hơn, nhớ lại yếu hơn.
+VisRAG(Yu 等人,arXiv:2410.10594) là một biến thể khác: không phải đối với khối hình ảnh thực hiện MaxSim, mà trước tiên sử dụng VLM sẽ phân tích mỗi trang thành một khối lượng đơn, tiếp tục thực hiện kiểm tra bộ lập trình đôi.
 
-Sự đổi giá về chất lượng: ColPali cho chất lượng, VisRAG cho quy mô.
+质量与成本的权衡:质量优先选 ColPali,规模优先选 VisRAG。
 
-### M3DocRAG
+### M3DocRAG(M3DocRAG)
 
-M3DocRAG (Cho et al., arXiv:2411.04952) mở rộng tìm kiếm đa phương thức đến lý luận đa tài liệu nhiều trang.
+M3DocRAG(Cho 等人,arXiv:2411.04952) sẽ đa hình thức kiểm tra mở rộng đến nhiều trang, đa tài liệu
 
-### ViDoRe  chỉ số chuẩn
+### ViDoRe:基准(ViDoRe  điểm tham chiếu)
 
-Định nghĩa chuẩn của ColPali. Đánh giá thu hồi tài liệu trực quan. Các nhiệm vụ bao gồm báo cáo tài chính, bài báo khoa học, tài liệu hành chính, hồ sơ y tế, hướng dẫn.
+Đây là bộ phận của ColPali, tức là đánh giá kiểm tra tài liệu thị giác (Visual Document Retrieval Evaluation) ⋅ nhiệm vụ bao gồm báo cáo tài chính, nghiên cứu khoa học, tài liệu hành chính, hồ sơ y tế và sách.
 
-ColPali-v1 ghi điểm ~ 80% nDCG@5 trên ViDoRe; text-RAG trên các tài liệu tương tự ghi điểm ~ 50-60%.
+ColPali-v1 trên ViDoRe trên nDCG@5 khoảng 80%; trên cùng tài liệu văn bản RAG khoảng 50-60%。
 
-### Đường ống dẫn RAG đầu đến cuối
+### 端到端 RAG 流水线(Đường ống dẫn RAG cuối đến cuối)
 
-Đối với một RAG thị giác:
+视觉原生 RAG 的流程:
 
-1. Thêm: PDF → hình ảnh trang → PaliGemma mã hóa → lưu trữ tất cả các bản nhúng vá.
-2. Query: User text → embedment query-token → MaxSim đối với tất cả các trang được chỉ mục → top-k pages.
-3. Tạo: top-k trang hình ảnh + truy vấn → VLM (Qwen2.5-VL hoặc Claude) → câu trả lời.
+1. 摄取:PDF → 页面图像 → PaliGemma 编码 → 存储全部图像块嵌入──
+2. 查询:用户文本 → 查询词元嵌入 → 对所有已索引页面执行 MaxSim → 前 k 个页面──
+3. 生成:前 k 个页面图像 + 查询 → VLM(Qwen2.5-VL 或 Claude)→ 答案。
 
-Không có OCR ở đâu cả. Hình ảnh, biểu đồ, phông chữ, bố cục đều chảy vào câu trả lời.
+Không có OCR nào. Hình ảnh, biểu đồ, chữ và thiết kế đều tham gia vào việc tạo ra câu trả lời.
 
-### Hóa toán lưu trữ
+### 存储计算(Thông toán lưu trữ)
 
-Một báo cáo tài chính 50 trang với 729 bản vá trên mỗi trang và 128 chiều:
+Một bản báo cáo tài chính 50 trang, mỗi trang 729 个图像块,嵌入为 128 维:
 
-- ColPali: 50 * 729 * 128 * 4 byte = ~ 18 MB nguyên liệu, ~ 4 MB sau PQ.
-- Text-RAG: 50 mảnh * 768-dim * 4 byte = ~ 150 kB.
+- ColPali:50 * 729 * 128 * 4 byte = 约 18 MB原始存储,8x PQ 后约 2.3 MB。
+- 文本 RAG:50 mảnh * 768-dim * 4 byte = 约150 kB。
 
-ColPali là khoảng 30 lần lưu trữ nhiều hơn cho mỗi tài liệu. Ở quy mô, OPQ / PQ làm giảm nó xuống còn ~ 5-10x, thường dung nạp.
+ColPali Kho lưu trữ ban đầu của mỗi tài liệu là khoảng 120x. Trong trường hợp quy mô lớn, 8x OPQ / PQ sẽ giảm xuống còn khoảng 15x, thường có thể chấp nhận.
 
-### Khi text-RAG vẫn thắng
+### 文本 RAG 何时仍然胜出 ((Khi văn bản-RAG vẫn thắng)
 
-- Tài liệu văn bản thuần túy không có tín hiệu bố trí (thương tự wiki, nhật ký trò chuyện). Text-RAG đơn giản hơn và lưu trữ rẻ hơn.
-- Các hồ sơ hàng triệu trang nơi lưu trữ chiếm ưu thế về chi phí.
-- Các yêu cầu quy định nghiêm ngặt đòi hỏi văn bản OCR có thể thu được bên cạnh việc lấy lại.
+- Không có thiết kế tín hiệu của văn bản văn bản.
+- Ưu điểm lưu trữ chiếm hàng triệu trang chủ yếu.
+- 严格监管要求检索时同时 cung cấp có thể lấy được OCR 文本
 
-Đối với tất cả mọi thứ khác vào năm 2026  báo cáo tài chính, bài báo khoa học, hợp đồng pháp lý, hồ sơ y tế, tài liệu UX  RAG vision-native thắng.
+Đối với tất cả các trường hợp khác của năm 2026, bao gồm báo cáo tài chính, luận văn khoa học, hợp đồng pháp lý, hồ sơ y tế, tài liệu kinh nghiệm người dùng, RAG 胜出.
 
 ```figure
 mm-maxsim
 ```
 
-## Sử dụng nó
+## 动手使用(Tận dụng nó)
 
 `code/main.py`- Có thể là:
 
-- Mã hóa đệm đồ chơi: lập bản đồ một "trần" (trung nhỏ các vector tính năng) cho một loạt các bản nhúng đệm.
-- Máy ghi điểm MaxSim: tính toán điểm số theo kiểu ColBERT giữa một bộ tích hợp mã thông báo truy vấn và một bộ vá trang.
-- Chỉ số 5 trang đồ chơi, chạy 3 truy vấn, trả lại top-k với điểm số.
+- 简化图像块编码器:将页面(特征向量组成的小网格)映射为图像块嵌入数组──
+- MaxSim 评分器:计算查询词元嵌入集合与页面图像块集合之间的 ColBERT 风格分数──
+- 索引 5 个简化页面,运行 3 个查询, trả lại với số lượng phần tử của trước k 个结果──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-vision-rag-designer.md`Với dự án tài liệu-RAG, chọn ColPali / ColQwen2 / VisRAG / text-RAG và kích thước lưu trữ.
+本课产 出 `outputs/skill-vision-rag-designer.md`△给定文档 RAG 项目,选择 ColPali / ColQwen2 / VisRAG / 文本 RAG,并估算储存──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Một báo cáo hàng năm 200 trang với 729 bản vá trên mỗi trang, 128-dimen emb, floats 4 byte.
+1. 200 trang báo chí, mỗi trang 729 个图像块,128 维嵌入,4 字节浮点数――计算原始存储和PQ 压缩(8x)后的存储――
 
-2. MaxSim là Σ_i max_j cos(q_i, p_j).
+2. MaxSim là $\sum_i \max_j \cos(q_i, p_j)$                                                                                                                                                                                                                                                              
 
-3. ColPali chỉ mục các trang như bộ vá. Những thay đổi gì nếu chúng ta chỉ mục ở mức từ (như ColBERT làm)?
+3. ColPali sẽ chỉ số trang cho tập thể hình ảnh. Nếu thay đổi thành chỉ số từ ngữ như ColBERT, sẽ xảy ra những thay đổi gì? Có những cân bằng nào?
 
-4. Thiết kế đường ống cuối đến cuối cho một cơ thể 1M trang với ngân sách thời gian trễ 500ms mỗi truy vấn. Chọn ColQwen2 / VisRAG và biện minh.
+4. Đối với 1M trang thiết kế từ đầu đến cuối dòng nước, mỗi truy vấn chậm ngân sách là 500ms.
 
-5. Đọc M3DocRAG (arXiv:2411.04952). Mô tả mô hình chú ý nhiều trang và cách nó khác với việc lấy lại ColPali một trang.
+5. 阅读 M3DocRAG(arXiv:2411.04952)  mô tả nhiều trang mô hình chú ý, cũng như nó với một trang ColPali 检索 có gì khác biệt 
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Late interaction | "ColBERT-style" | Retrieval using per-token or per-patch embeddings + MaxSim, not a single doc vector |
-| MaxSim | "Max-over-patches" | For each query token, pick the highest-similarity document token; sum across query |
-| Bi-encoder | "Single-vector" | One vector per document; faster but loses granularity |
-| Multi-vector | "Many-vectors-per-doc" | Store N_p vectors per document / page; storage cost grows but recall improves |
-| Patch embedding | "Page feature" | One vector per image patch from a VLM encoder, cached per page |
-| ViDoRe | "Vision doc bench" | ColPali's benchmark suite for visual document retrieval |
-| PQ quantization | "Product quantization" | Compression that maintains vector similarity while shrinking storage ~8x |
+| 后期交互（Late interaction） | “ColBERT 风格” | 使用逐词元或逐图像块嵌入 + MaxSim 检索，而非单个文档向量 |
+| 最大相似度（MaxSim） | “对图像块取最大值” | 为每个查询词元选择相似度最高的文档词元，再沿查询求和 |
+| 双编码器（Bi-encoder） | “单向量” | 每个文档一个向量；更快，但丢失细粒度信息 |
+| 多向量（Multi-vector） | “每文档多个向量” | 每个文档 / 页面存储 $N_p$ 个向量；存储成本增加，但召回率提高 |
+| 图像块嵌入（Patch embedding） | “页面特征” | VLM 编码器为每个图像块产生一个向量，按页面缓存 |
+| ViDoRe | “视觉文档基准” | ColPali 的视觉文档检索基准套件 |
+| PQ 量化（PQ quantization） | “乘积量化” | 保持向量相似度、同时将存储缩小约 8x 的压缩 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Faysse et al. — ColPali (arXiv:2407.01449)](https://arxiv.org/abs/2407.01449)
-- [Khattab & Zaharia — ColBERT (arXiv:2004.12832)](https://arxiv.org/abs/2004.12832)
-- [Yu et al. — VisRAG (arXiv:2410.10594)](https://arxiv.org/abs/2410.10594)
-- [Cho et al. — M3DocRAG (arXiv:2411.04952)](https://arxiv.org/abs/2411.04952)
-- [illuin-tech/colpali GitHub](https://github.com/illuin-tech/colpali)
+- [Faysse 等人：ColPali（arXiv:2407.01449）](https://arxiv.org/abs/2407.01449)
+- [Khattab 与 Zaharia：ColBERT（arXiv:2004.12832）](https://arxiv.org/abs/2004.12832)
+- [Yu 等人：VisRAG（arXiv:2410.10594）](https://arxiv.org/abs/2410.10594)
+- [Cho 等人：M3DocRAG（arXiv:2411.04952）](https://arxiv.org/abs/2411.04952)
+- [illuin-tech/colpali 的 GitHub 仓库](https://github.com/illuin-tech/colpali)

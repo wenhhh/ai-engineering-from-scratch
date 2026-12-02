@@ -1,144 +1,144 @@
-# Từ CLIP đến BLIP-2  Q-Former như cầu Modality
+# Từ CLIP đến BLIP-2:作为模态桥接器的 Q-Former( Từ CLIP đến BLIP-2  Q-Former như cầu Modality)
 
-> CLIP sắp xếp hình ảnh và văn bản nhưng không thể tạo tiêu đề, trả lời câu hỏi hoặc tổ chức cuộc trò chuyện. BLIP-2 (Salesforce, 2023) giải quyết điều đó với một cây cầu có thể đào tạo nhỏ: 32 vector truy vấn có thể học được tham gia qua các tính năng của ViT đóng băng thông qua sự chú ý chéo, sau đó slot trực tiếp vào dòng đầu vào của LLM đóng băng. 188 triệu tham số cầu nối một LLM 11B với một ViT-g/14. Mỗi VLM dựa trên bộ điều chỉnh thông qua năm 2026  MiniGPT-4, InstructBLIP, anh em họ của LLaVA  là một hậu duệ. Bài học này đọc kiến trúc của Q-Former, giải thích đào tạo hai giai đoạn của nó, và xây dựng một phiên bản đồ chơi cung cấp các token hình ảnh vào một bộ giải mã văn bản đóng băng.
+> CLIP có thể đối mặt với hình ảnh và văn bản, nhưng không thể tạo ra mô tả, trả lời câu hỏi hoặc cuộc hội thoại. BLIP-2(Salesforce,2023) sử dụng một bộ phận nối cầu có thể đào tạo nhỏ để giải quyết vấn đề này:32 个学习可查询向量通过交叉注意力(Cross-attention) chú ý đến các đặc điểm của ViT, tiếp tục tiếp cận trực tiếp với  kết nối vào dòng chảy nhập của LLM. 188M 参数的桥接器将 ViT-g/14 kết nối với Flan-T5-XXL 等等 11B  LLM 相连.
 
 **Type:** Build
-**Languages:** Python (stdlib, cross-attention + learnable-query demo)
-**Prerequisites:** Phase 12 · 02 (CLIP), Phase 7 (Transformers)
-**Time:** ~180 minutes
+**Languages:** Python, TypeScript（标准库，交叉注意力 + 可学习查询演示）
+**Prerequisites:** 阶段 12 · 02（CLIP）、阶段 7（变换器，Transformers）
+**Time:** ~180 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Giải thích tại sao một nút thắt có thể đào tạo giữa một bộ mã hóa thị giác đóng băng và LLM đóng băng vượt qua việc điều chỉnh chi phí và ổn định từ đầu đến cuối.
-- Thực hiện một khối chú ý qua nhau nơi một bộ truy vấn học tập cố định chăm sóc các tính năng hình ảnh bên ngoài.
-- Đi qua quá trình huấn luyện trước hai giai đoạn của BLIP-2: đại diện (ITC + ITM + ITG) sau đó tạo ra (sự mất mát LM với máy giải mã đóng băng).
-- So sánh Q-Former với máy chiếu MLP đơn giản hơn được sử dụng trong LLaVA và tranh luận khi mỗi lựa chọn thắng.
+-  giải thích tại sao 结视觉编码器与结 LLM 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结 结  结 结     结 结 结    
+- Thực hiện một khối tập trung, để số lượng cố định của các truy vấn có thể học tập tập tập trung vào các đặc điểm hình ảnh bên ngoài.
+- 理 BLIP-2 的两阶段预训:先学习表示(ITC + ITM + ITG),再学习生成(结解码器下的 LM 损失) ⋅
+- So sánh máy chiếu MLP đơn giản hơn sử dụng Q-Former với LLaVA, bài luận của họ trong những trường hợp nào có lợi hơn.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn có ViT đóng băng sản xuất 256 mã thông báo váy của dim 1408 mỗi hình ảnh. Bạn có một mã thông báo váy 7B đóng băng dự kiến nhúng mã thông báo của dim 4096. Cầu rõ ràng  một lớp tuyến tính từ 1408 đến 4096  hoạt động, nhưng cung cấp tất cả 256 mã thông báo váy vào bối cảnh của LLM chi phí 256 mã thông báo thêm mỗi hình ảnh.
+Bạn có một kết nối ViT, mỗi张图像生成 256  1408 维图像块词元; còn có một kết nối của 7B LLM, yêu cầu 4096 维词元嵌入──直观的桥接器是从1408到4096的线性层──有效,但将全部 256 图像块词元送进 LLM 上下文,每张图像会额外消耗 256 词元──一批32张图像中,仅视觉模态就占用8192 词元──
 
-Câu hỏi BLIP-2: bạn có thể nén đại diện hình ảnh 256 token thành ít hơn nhiều token (chẳng hạn là 32) trong khi vẫn giữ đủ thông tin cho LLM để ghi chú, trả lời các câu hỏi và lý luận về hình ảnh? Và bạn có thể đào tạo cây cầu này mà không chạm vào xương sống đóng băng, giữ chi phí đào tạo chỉ ở các tham số của cây cầu?
+Vấn đề của BLIP-2 là: liệu có thể nén 256 từ hình ảnh để biểu hiện ít hơn nhiều từ ((ví dụ 32), trong khi vẫn giữ đủ thông tin, để LLM tạo mô tả, trả lời câu hỏi và đưa ra các lý luận về hình ảnh?
 
-Câu trả lời: một Q-Former. 32 vector "query" có thể học được, liên kết với các mã hóa patch của ViT, tạo ra một bản tóm tắt trực quan 32 mã hóa mà LLM tiêu thụ.
+答案是 Q-Former──32 个可学习查询向量对 ViT 图像块词元进行交叉注意,生成为 LLM使用的32 词元视觉摘要──总数 188M 参数,在接触 LLM 之前就用对比、匹配和生成目标训练──
 
-## Khái niệm
+## 概念(The Concept)
 
-### Các câu hỏi có thể học được
+### 可学习查询(Các câu hỏi có thể học được)
 
-Trù cốt lõi của Q-Former: thay vì để các mã thông báo văn bản của LLM tham gia vào các bản vá hình ảnh, giới thiệu một bộ mới của 32 vector truy vấn có thể học `Q`Các truy vấn là các tham số của mô hình  chúng được học trong quá trình đào tạo và cùng 32 truy vấn được sử dụng cho mỗi hình ảnh.
+Kỹ năng cốt lõi của Q-Former là: không để văn bản của LLM tập trung trực tiếp vào các khối hình ảnh, mà là đưa ra một nhóm mới 32  thể học hỏi `Q`,让*它们*关注图像块――查询 là các tham số mô hình, trong quá trình tập luyện; mỗi张图像 đều sử dụng 32 câu hỏi tương tự――
 
-Sau khi chú ý qua nhau, mỗi truy vấn chứa một bản tóm tắt nén của hình ảnh  "xác định đối tượng chính", "xác định nền", "đếm các đối tượng", vv Các truy vấn không chuyên về nhãn ngữ nghĩa; họ học bất cứ điều gì mã hóa làm giảm tổn thất dòng chảy.
+Sau đó, mỗi truy vấn có một bản tóm tắt của hình ảnh, ví dụ: mô tả các đối tượng chính mô tả bối cảnh số lượng đối tượng thống kê, ví dụ.
 
-### Kiến trúc
+### 架构(Kiến trúc)
 
-Q-Former là một bộ biến đổi nhỏ (12 lớp, ~ 100M params) với hai con đường:
+Q-Former là một bộ chuyển đổi nhỏ có hai đường dẫn:
 
-1. Chặng đường truy vấn: 32 vector truy vấn chảy qua sự chú ý tự (tạm dịch: tự chú ý), sau đó là sự chú ý chéo qua các mã thông báo vá của ViT đóng băng, sau đó là FFN.
-2. Hướng dẫn văn bản: một bộ mã hóa văn bản giống BERT chia sẻ sự chú ý tự và trọng lượng FFN với đường truy vấn.
+1. 查询路径:32 个查询量先经过彼此的自注意,再对结 ViT 的图像块词元进行交叉注意,最后经过前网络(FFN)。
+2. 文本路径:类 BERT 文本编码器与查询路径共享自注意和FFN 权重──文本路径禁用交叉注意──
 
-Trong thời gian đào tạo, cả hai con đường đều chạy. Các truy vấn và văn bản tương tác thông qua sự tập trung chung, có nghĩa là các truy vấn có thể điều chỉnh văn bản cho các nhiệm vụ cần thiết (ITM, ITG).
+ training时两条路径都运行──查询和文本通过共享自注意交互,因此对于需要文本的任务(ITM、ITG),查询可以以文本为条件──推理时向VLM 交接,只运行查询路径,生成32 视觉词元──
 
-### Việc đào tạo hai giai đoạn
+### 两阶段训练 (Trong giai đoạn đào tạo)
 
-BLIP-2 tập luyện trước trong hai giai đoạn:
+BLIP-2 分两个阶段预训:
 
-Giai đoạn 1: học đại diện (không có LLM). Ba lỗ:
-- ITC (phản ứng tương phản hình ảnh-tinh văn): Tương ứng tương phản CLIP giữa các mã thông báo truy vấn tập hợp và mã thông báo CLS văn bản.
-- ITM (phản ứng hình ảnh- văn bản): phân loại nhị phân  cặp hình ảnh- văn bản này là một sự phù hợp? Hard-negative-mined.
-- ITG (tạo văn bản dựa trên hình ảnh): LM nguyên nhân đầu trên văn bản, tùy thuộc vào các truy vấn.
+阶段 1:表示学习(不使用 LLM)
+- 图文对比(Image-text contrastive,ITC): trong池化查询词元与文本 CLS 词元之间应用 CLIP 式对比──
+- 图文匹配(Image-text matching,ITM):
+- 基于图像的文本生成 (图像基基文生成,ITG): Để điều kiện truy vấn, sử dụng các mô hình ngôn ngữ kết quả trên văn bản, bắt buộc mã truy vấn có thể được sử dụng để tạo nội dung văn bản.
 
-Chỉ có tàu Q-Former, ViT bị đóng băng, không có LLM.
+Chỉ tập Q-Former。ViT 结,不涉涉 LLM。
 
-Giai đoạn 2: học sinh sinh. Thêm một LLM đóng băng (OPT-2.7B hoặc Flan-T5-XL, vv). Dự án 32 đầu ra truy vấn vào các LLM nhúng thấp hơn thông qua một lớp tuyến tính nhỏ. Chuẩn bị chúng cho văn bản prompt. Chỉ tập chiếu tuyến tính và Q-Former trên LM mất trên chuỗi liên kết prompt + hình ảnh + tiêu đề.
+阶段 2: tạo học. 接入结 LLM(OPT-2.7B hoặc Flan-T5-XL等)  Thông qua lớp nhỏ线性将 32 个查询输出投影到 LLM 的嵌入维度, đặt văn本提示词之前── 在拼接的提示词 + 图像 + 描述序列上使用语言模型(LM) 损失, chỉ đào tạo线性投影和 Q-Former──
 
-Sau giai đoạn 2, dự án Q-Former + là bộ điều chỉnh trực quan đầy đủ. Khi suy luận: hình ảnh → ViT → Q-Former → dự án tuyến tính → trước văn bản → LLM đóng băng phát ra.
+阶段 2 后,Q-Former + 投影构成完整视觉适配器──推理路径为:图像 → ViT → Q-Former → 线性投影 → 前置于文本 → 结 LLM 输出结果──
 
-### Kinh tế tham số
+### 参数经济性 (Phân tích kinh tế)
 
-BLIP-2 với ViT-g/14 (1.1B, đông lạnh) + OPT-6.7B (6.7B, đông lạnh) + Q-Former (188M, được đào tạo) = tổng cộng 8B, 188M được đào tạo.
+BLIP-2 配置为 ViT-g/14(1.1B,结) + OPT-6.7B(6.7B,结) + Q-Former(188M,训练) = 总计 8B, chỉ đào tạo 188M。Q-Former chỉ chiếm khoảng 2,4% của hệ thống hoàn chỉnh
 
-Chất lượng: BLIP-2 tương thích hoặc đánh bại Flamingo-80B trên VQA bắn không nhưng nhỏ hơn 50 lần.
+Về chất lượng, BLIP-2 ở 0 mẫu hình ảnh câu trả lời (((VQA) trên đạt hoặc vượt quá Flamingo-80B, đồng thời nhỏ 50 lần.
 
-### InstructBLIP và Q-Former có ý thức về hướng dẫn
+### InstructBLIP 与感知指令的 Q-Former(InstructBLIP và Q-Former biết hướng dẫn)
 
-InstructBLIP (2023) mở rộng Q-Former với một đầu vào bổ sung: bản văn hướng dẫn. Trong thời gian chú ý chéo, các truy vấn bây giờ có quyền truy cập cả vào các bản vá hình ảnh và hướng dẫn. Các truy vấn có thể chuyên về từng hướng dẫn ("đếm xe", "xác định tâm trạng") thay vì học một bản tóm tắt cố định duy nhất. Điểm chuẩn tăng lên trên các nhiệm vụ đã được tổ chức.
+InstructBLIP(2023) cho Q-Former  tăng thêm nhập khẩu: chỉ thị văn bản bản bản thân mình。交叉注意力时,查询现在能访问图像块和 chỉ thị。查询可以针对不同命令专门处理(数汽车描述情绪), thay vì học tập một tập tin cố định đơn lẻ。 nó đã đạt được cơ sở nâng cao trên nhiệm vụ để lại。
 
-### MiniGPT-4 và phương pháp tiếp cận chỉ dùng máy chiếu
+### MiniGPT-4 与仅训练投影器的方法(MiniGPT-4 và phương pháp chỉ chiếu)
 
-MiniGPT-4 giữ Q-Former nhưng chỉ đào tạo các dự đoán đường thẳng đầu ra trong khi đóng băng tất cả mọi thứ khác. rẻ, nhưng chi phí là chất lượng  các truy vấn là BLIP-2, không phải của bạn.
+MiniGPT-4 Bảo tồn Q-Former, nhưng kết thúc tất cả các phần khác, chỉ tập luyện đầu tư trực tuyến.
 
-### Tại sao LLaVA trở nên đơn giản hơn
+### Tại sao LLaVA  chọn hơn đơn giản của các giải pháp( Tại sao LLaVA đi đơn giản hơn)
 
-LLaVA (2023, Bài học 12.05) thay thế Q-Former bằng một MLP 2 tầng đơn giản chiếu mỗi token ViT patch vào không gian LLM  576 token mỗi hình ảnh cho một lưới 24x24, tất cả được cung cấp cho LLM. Khử trùng tồi tệ hơn nhưng cho phép LLM tham gia hơn các vết tháo nguyên liệu. Vào thời điểm đó điều này gây tranh cãi; vào cuối năm 2023 nó đã thống trị bởi vì dữ liệu hướng dẫn thị giác (LLaVA-Instruct-150k) chứng minh rằng MLP có thể được đào tạo để bảo tồn đủ tín hiệu. Sự thỏa hiệp: ngữ cảnh của LLaVA điền nhanh hơn, nhưng nó tự nhiên mở rộng sang nhiều hình ảnh và video.
+LLaVA(2023,第 12.05 课) sử dụng máy cảm nhận đa tầng thông thường (double layered sensing machine) (MLP) thay thế Q-Former, sẽ đưa mỗi ViT 图像块词元投投投投到LLM 空间──24x24 网格 mỗi张图像产生 576 个词元,全部送进LLM──压缩更差,却让LLM 能关注原始图像块──此时存在争议; đến cuối năm 2023, nó chiếm ưu thế, vì thị chỉ định dữ liệu ((LVA-Instruct-150k) chứng minh MLP 能 được đào tạo để giữ lại đủ tín hiệu──权衡 là:LLaVA 更快填满下文, nhưng có thể tự nhiên mở rộng đến nhiều hình ảnh và video──
 
-Đến năm 2026, phân chia lĩnh vực: Q-Former tồn tại ở nơi ngân sách token quan trọng (video dài, nhiều hình ảnh); máy chiếu MLP thống trị nơi chất lượng thô mỗi token là ưu tiên.
+Đến năm 2026, lĩnh vực này được chia thành hai tuyến: từ元预算 quan trọng (长视频,多图像)
 
-### Sự chú ý qua cửa: Flamingo, tổ tiên
+### 门控交叉注意力:先驱 Flamingo(Gated cross-attention: Flamingo, tổ tiên)
 
-Flamingo (Dạy 12.04) trước BLIP-2 và sử dụng cùng một ý tưởng chú ý chéo nhưng ở mỗi lớp LLM đóng băng, không phải là một cầu duy nhất. BLIP-2 cho thấy bạn có thể nén đến lớp đầu vào chỉ và vẫn hoạt động. Gemini và Idefics kết hợp cả hai: mã thông báo đầu vào được giao tiếp cộng với sự chú ý chéo được đóng cửa tùy chọn cho vài cú chụp trong bối cảnh.
+Flamingo (第 12.04 课) trước BLIP-2, đã sử dụng cùng một ý tưởng chuyển giao chú ý, nhưng đã được áp dụng cho mỗi tầng của LLM, chứ không phải là một chiếc cầu nối đơn lẻ. BLIP-2 cho thấy, chỉ có thể được nén đến tầng nhập và vẫn còn hiệu quả.
 
-### Những người kế thừa năm 2026
+### 2026 năm của hậu thừa kế (The 2026 descendants)
 
-- Q-Former: BLIP-2, InstructBLIP, MiniGPT-4, và hầu hết các mô hình ngôn ngữ video vì lý do ngân sách token.
-- Các thiết bị nhận dạng: biến thể Flamingo (Dạy 12.04); Gia đình Idefics, Eagle, OmniMAE.
-- Máy chiếu MLP: LLaVA, LLaVA-NeXT, LLaVA-OneVision, Cambrian-1.
-- Đội Vị VILA, PaliGemma.
+- Q-Trước:BLIP-2、InstructBLIP、MiniGPT-4,以及多数出于词元预算考虑的视频语言模型──
+- Chuyên gia nhận thức 重采样器(chuyên nhân nhận thức):Flamingo 的变体(第 12.04 课);Idefics 家族、鷹、OmniMAE。
+- MLP 投影器(MLP Projector):LLaVA、LLaVA-NeXT、LLaVA-OneVision、Cambrian-1。
+- 注意力池化(Công viên:VILA、PaliGemma。
 
-Tất cả bốn đều hợp lệ. Câu hỏi quyết định là liệu bạn có bị hạn chế về ngân sách token hay về chất lượng mỗi token.
+Các giải pháp đều có hiệu quả. Vấn đề quyết định là bạn bị ràng buộc từ ngân sách từ, hay chất lượng từ.
 
 ```figure
 modality-projection
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`xây dựng một sự chú ý qua nhau theo kiểu Stdlib Q-Former:
+`code/main.py`Sử dụng tiêu chuẩn xây dựng Q-Former 式交叉注意力:
 
-1. Mô phỏng 256 mã hóa vá hình ảnh (dim 128).
-2. Tự nhiên 32 truy vấn có thể học được (vùng 128).
-3. Tiếp tục quy mô điểm- sản phẩm sự chú ý chéo (Q từ truy vấn, K/V từ các bản vá).
-4. Dự án LLM-dim (512) thông qua một lớp tuyến tính.
-5. Tạo ra 32 mã thị giác sẵn sàng cho LLM.
+1. 模拟 256 个图像块词元(128 维)
+2. 实例化 32 个可学习查询(128 维)
+3. 执行缩放点积交叉注意力(Q đến từ truy vấn,K/V đến từ hình ảnh)
+4. 通过线性层投影到 LLM 维度 ((512) ⋅
+5. 输出 32 个可直接交给LLM 的视觉词元──
 
-Tất cả toán học trong Python tinh khiết (đường vòng tròn trên các vector). Toy nhưng hình dạng chính xác.
+Tất cả các phép toán học đều sử dụng Python tinh khiết (WEB trong khối lượng trên vòng tròn) ⋅ Mặc dù là ví dụ đồ chơi, nhưng hình dạng chính xác── quy trình sẽ in chú ý trọng lực lực矩阵, để bạn thấy mỗi truy vấn từ những hình ảnh khối lấy thông tin──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-modality-bridge-picker.md`. Với cấu hình VLM mục tiêu (số mã hóa hình ảnh, ngân sách bối cảnh LLM, hạn chế triển khai, mục tiêu chất lượng), nó khuyên Q-Former vs MLP vs Perceiver resampler với một lý do ngắn và ước tính số parameter cho mỗi cầu.
+本课交付 `outputs/skill-modality-bridge-picker.md` Đưa ra mục tiêu VLM 配置(Visual Codifier từ元数、LLM 上下文预算、部署约束、质量目标), nó sẽ đưa ra các khuyến nghị giữa Q-Former、MLP và Perceiver 重采采器, kèm với lý do ngắn gọn và ước tính số lượng của mỗi loại thiết bị nối.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thực hiện khối chú ý chéo trong PyTorch. Kiểm tra rằng với 32 truy vấn và 256 phím / giá trị, các khối lượng chú ý là 32 x 256 và mỗi hàng tổng cộng đến 1 sau softmax.
+1. Sử dụng PyTorch 实现交叉注意力块──验证 Khi có 32 查询、256 个键/值, trọng lượng trọng lượng của tập hợp là 32 x 256, và tối đa mềm 后每行和为 1──
 
-2. Trong BLIP-2 giai đoạn 1, Q-Former chạy ba lỗ đồng thời: ITC, ITM, ITG. Viết chữ ký về phía trước cho mỗi trong mã giả.
+2. BLIP-2 阶段 1 中,Q-Former 同时运行 ITC、ITM、ITG 三种损失──使用伪代码写出各自前向函数签名──哪种要求文本编码器路径启用?
 
-3. So sánh số lượng tham số: Q-Former (12 lớp, 768 ẩn) so với một máy chiếu MLP 2 lớp (1408 → 4096, hai lớp).
+3. So sánh số lượng: Q-Former: 12 tầng, ẩn kích thước 768) với hai tầng MLP 投影器: 1408 → 4096, hai tầng) ・LLM đạt được quy mô nào?
 
-4. Đọc Phần 3.2 của bài báo BLIP-2 (arXiv:2301.12597) về cách khởi tạo Q-Former. Giải thích tại sao khởi tạo từ cơ sở BERT (không ngẫu nhiên) tăng tốc sự hội tụ.
+4. 阅读 BLIP-2 论文(arXiv:2301.12597) 第 3.2 节, hiểu Q-Former 如何初始化──解释为什么从BERT-base初始化(而不是随机初始化)能加快收──
 
-5. Đối với một video 10 phút với 1 FPS lấy mẫu đến 60 khung hình, tính toán chi phí token mỗi khung hình ở (Q-Former → 32 token / khung hình) so với (MLP projector → 576 token / khung hình).
+5. Đối với một đoạn lấy 1 FPS trong 60  10 phút video, tính toán Q-Former( mỗi  32 词元) và MLP 投影器( mỗi  576 词元) của từng  từ元开销── 在提示词文文留出任何空间之前, mỗi loại桥接器最多能将多少放入 128k 词元的 LLM 上下文窗口?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|----------------|------------------------|
-| Q-Former | "Querying transformer" | Small transformer with 32 learnable query vectors that cross-attend to frozen ViT features |
-| Learnable queries | "Soft prompt for vision" | A fixed set of parameters that serve as the query side of cross-attention; learned per model, shared across all inputs |
-| Cross-attention | "Q from here, K/V from there" | Attention where query, key, and value come from different sources; how the queries pull from ViT patches |
-| ITC | "Image-text contrastive" | CLIP-style loss applied to Q-Former pooled queries vs text CLS |
-| ITM | "Image-text matching" | Binary classifier on hard-negative-mined pairs; forces the queries to discriminate fine-grained mismatches |
-| ITG | "Image-grounded text generation" | Causal LM loss where text is generated conditioned on queries; forces queries to encode text-decodable content |
-| Two-stage pretraining | "Representation then generative" | Stage 1 trains Q-Former alone (ITC/ITM/ITG); Stage 2 attaches frozen LLM and trains only the projection + Q-Former |
-| Frozen backbone | "Do not finetune" | The vision encoder and LLM weights are fixed; only the bridge trains |
-| Projection head | "Linear to LLM dim" | Final linear layer mapping Q-Former output to the LLM's embedding dimension |
-| Perceiver resampler | "Flamingo's version" | Similar learnable-query cross-attention, used by Flamingo at every layer rather than as a single bridge |
+| Q-Former | “查询变换器（Querying transformer）” | 带 32 个可学习查询向量的小型变换器，通过交叉注意力关注冻结 ViT 特征 |
+| 可学习查询（Learnable queries） | “视觉软提示词” | 固定的一组参数，作为交叉注意力的查询端；按模型学习，由所有输入共享 |
+| 交叉注意力（Cross-attention） | “Q 来自这里，K/V 来自那里” | 查询、键和值来自不同来源的注意力；查询借此从 ViT 图像块中提取信息 |
+| ITC | “图文对比（Image-text contrastive）” | 应用于 Q-Former 池化查询与文本 CLS 之间的 CLIP 式损失 |
+| ITM | “图文匹配（Image-text matching）” | 对经难负样本挖掘的样本对进行二分类，迫使查询辨别细粒度不匹配 |
+| ITG | “基于图像的文本生成（Image-grounded text generation）” | 以查询为条件生成文本的因果 LM 损失，迫使查询编码可解码为文本的内容 |
+| 两阶段预训练（Two-stage pretraining） | “先表示，后生成” | 阶段 1 单独训练 Q-Former（ITC/ITM/ITG）；阶段 2 接入冻结 LLM，只训练投影 + Q-Former |
+| 冻结骨干网络（Frozen backbone） | “不微调” | 视觉编码器和 LLM 权重固定，只训练桥接器 |
+| 投影头（Projection head） | “线性映射到 LLM 维度” | 将 Q-Former 输出映射到 LLM 嵌入维度的最终线性层 |
+| Perceiver 重采样器（Perceiver resampler） | “Flamingo 的版本” | 类似的可学习查询交叉注意力；Flamingo 对每张图像运行一次以生成固定潜在表示，然后在每个 LLM 层通过门控交叉注意力读取它们 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Li et al. — BLIP-2 (arXiv:2301.12597)](https://arxiv.org/abs/2301.12597) giấy cốt lõi.
-- [Li et al. — BLIP (arXiv:2201.12086)](https://arxiv.org/abs/2201.12086) người tiền nhiệm với bộ ba ITC/ITM/ITG.
-- [Li et al. — ALBEF (arXiv:2107.07651)](https://arxiv.org/abs/2107.07651) "định hướng trước khi hợp nhất"  tổ tiên khái niệm của giai đoạn 1 đào tạo.
-- [Dai et al. — InstructBLIP (arXiv:2305.06500)](https://arxiv.org/abs/2305.06500) Q-Former biết hướng dẫn.
-- [Zhu et al. — MiniGPT-4 (arXiv:2304.10592)](https://arxiv.org/abs/2304.10592) Phương pháp chỉ sử dụng máy chiếu.
-- [Jaegle et al. — Perceiver IO (arXiv:2107.14795)](https://arxiv.org/abs/2107.14795) kiến trúc chung cho sự chú ý chéo của những người có thể học hỏi.
+- [Li 等人：BLIP-2（arXiv:2301.12597）](https://arxiv.org/abs/2301.12597): bài luận cốt lõi
+- [Li 等人：BLIP（arXiv:2201.12086）](https://arxiv.org/abs/2201.12086): sử dụng ITC/ITM/ITG 三目标的前身──
+- [Li 等人：ALBEF（arXiv:2107.07651）](https://arxiv.org/abs/2107.07651):先对齐再融合,阶段 1 训练的概念先驱
+- [Dai 等人：InstructBLIP（arXiv:2305.06500）](https://arxiv.org/abs/2305.06500):感知指示的Q-Former──
+- [Zhu 等人：MiniGPT-4（arXiv:2304.10592）](https://arxiv.org/abs/2304.10592): chỉ tập luyện phương pháp của máy chiếu
+- [Jaegle 等人：Perceiver IO（arXiv:2107.14795）](https://arxiv.org/abs/2107.14795): dùng để tìm hiểu các kiến trúc chung của sự chú ý giao lưu

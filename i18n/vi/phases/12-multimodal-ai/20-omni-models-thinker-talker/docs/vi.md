@@ -1,142 +1,142 @@
-# Mô hình Omni: Qwen2.5 Omni và Thinker-Talker Split
+# 全模态模型:Qwen2.5-Omni 与思考器-发声器拆分(Omni Mô hình: Qwen2.5-Omni và Thinker-Talker Split)
 
-> GPT-4o đã trình bày sản phẩm vào tháng 5 năm 2024 không phải vì mô hình cơ bản mà vì hình dạng sản phẩm  một giao diện giọng nói nơi bạn nói, mô hình nhìn thấy những gì máy ảnh nhìn thấy, và nó nói lại trong dưới 250ms. Hệ sinh thái mở đã dành phần còn lại của năm 2024 và 2025 để chạy đua để đạt đến bề mặt sản phẩm đó. Qwen2.5-Omni (tháng 3 năm 2025) là thiết kế mở tham chiếu: một Thinker (hình biến tạo văn bản lớn) cộng với một Talker (hình biến tạo giọng nói song song), được kết nối bằng các token phát thanh trực tuyến. Mini-Omni đơn giản hóa nó, Moshi phù hợp với độ trễ của nó, GLM-4-Voice mở rộng nó cho Trung Quốc. Bài học này đọc kiến trúc Thinker-Talker và ngân sách thời gian trễ làm cho việc phát trực tuyến trong thời gian thực.
+> GPT-4o trong năm 2024 tháng 5 của sản phẩm trình bày vì vậy có sự đảo lộn, không phải vì mô hình tầng dưới, mà vì hình dạng sản phẩm: bạn qua ngữ cảnh giao diện nói chuyện, mô hình nhìn thấy hình ảnh thấy, và không đến 250ms trong mở cửa đáp ứng. Open生态 trong năm 2024 năm còn lại thời gian và 2025 năm竞争 để thực hiện trải nghiệm sản phẩm này.
 
 **Type:** Build
-**Languages:** Python (stdlib, streaming pipeline latency simulator + VAD loop)
-**Prerequisites:** Phase 12 · 19 (audio-LLMs), Phase 12 · 16 (any-to-any)
-**Time:** ~180 minutes
+**Languages:** Python（标准库，流式流水线延迟模拟器 + 语音活动检测循环）, TypeScript
+**Prerequisites:** 阶段 12 · 19（音频大语言模型），阶段 12 · 16（任意模态互转）
+**Time:** ~180 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Chia đường ống dẫn suy luận thành Thinker (sự lý luận văn bản) và Talker (sự tổng hợp ngôn ngữ) và giải thích tại sao streaming song song hoạt động.
-- Xét ngân sách thời gian đến đầu tiên-byte âm thanh (TTFAB) cho một tương tác trò chuyện, thành phần theo thành phần.
-- Mô tả vị trí phù hợp với thời gian của TMRoPE mã hóa qua thị giác, âm thanh và văn bản trong Thinker.
-- Hãy cho chúng ta biết tên ba kiểu trò chuyện thời gian thực: nửa kép, quay lại, và đầy đủ kép.
+- 将推理流水线拆成思考器 (?? 文本推理) 和发声器 (语音合成)
+- 逐组件计算对话交互的首音频字节时间(TTFAB) ngân sách。
+- Mô tả trong bộ tư vấn TMRoPE trong video, âm thanh và văn bản theo thời gian để định vị.
+- 列出两种实时对话模式半双工与全双工,并解释语音活动检测(VAD)轮流发言如何驱动半双工交接──
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một trợ lý giọng nói thời gian thực phải làm rất nhiều, nhanh chóng:
+实时语音助手 phải nhanh chóng hoàn thành nhiều thứ:
 
-1. Nghe người dùng. Đánh dấu giọng nói thời gian thực, phát hiện hoạt động giọng nói (VAD) để biết khi nào họ nói xong.
-2. Nhớ xem, camera nhập vào với tốc độ 2-4 FPS, được truyền vào Thinker cùng với âm thanh.
-3. Hãy nghĩ lại, viết câu trả lời dựa trên lịch sử cuộc trò chuyện.
-4. Nói, tổng hợp các mã thông báo âm thanh, giải mã thành dạng sóng, phát trực tuyến đến loa của người dùng.
+1. 听用户──实时语音词元化,通过语音活动检测(VAD) phán đoán người dùng何时说完──
+2.                                                                                                                                                                                                                                                               
+3. 思考──以对话历史为条件组织响应──
+4. Nói thoại──合成音频词元,解码成波形,流式送到用户扬声器──
 
-Mỗi bước thêm độ trễ. cảm giác trò chuyện đòi hỏi tổng chuyến đi vòng < 500ms  dưới đó, người dùng ngừng nhận thấy sự chậm trễ. GPT-4o tuyên bố ~250ms. Moshi ~160ms. Qwen2.5-Omni ~350-500ms.
+Mỗi bước đều tăng chậm lại.                                                                                                                                                                                                                                                            
 
-Không có gì có thể là "đặt hàng tất cả rồi giải mã".
+Mỗi bộ phận đều cần xử lý theo quy trình.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Người suy nghĩ và người nói
+### 思考器与发声器 (Thinker and Talker)
 
-Sự phân hủy của Qwen2.5 Omni:
+Qwen2.5 Omni của chia rẽ:
 
-- Thinker: một bộ biến đổi tạo văn bản 7B-80B. Nêu thụ các mã thông báo văn bản + hình ảnh + âm thanh liên kết. Xuất khẩu mã thông báo văn bản đại diện cho những gì phải nói.
-- Speaker: một bộ biến đổi tạo giọng nói nhỏ hơn (200M-1B). tiêu thụ các token đầu ra văn bản của Thinker cộng với các token ngữ cảnh giọng nói gần đây.
-- Bộ giải mã giọng nói: một bộ giải mã dạng sóng phát sóng (SNAC, gia đình MoVQGAN) đưa các token giọng nói đến các mẫu âm thanh trong thời gian thực.
+- 思考器:7B-80B 文本生成变换器──接收交错的文本 + 图像 + 音频词元,输出表示要说什么的文本词元──
+- 发声器:较小的语音生成变换器(200M-1B) ――接收思考器的文本输出词元及最近的语音上下文词元,输出离散语音词元(残差向量量化(Restable-VQ)索引)。
+- 语音解码器:流式波形解码器(SNAC、MoVQGAN 系列), thực时将语音词元转换为音频采样。
 
-Sự tách biệt quan trọng. Người suy nghĩ phải lớn để có lý luận tốt. Người nói có thể nhỏ bởi vì công việc của nó là địa phương  chuyển đổi văn bản thành mã thông báo nói chuyện. Người nói lớn hơn không thể diễn tả nhiều hơn; nó chậm hơn.
+Sự phân tách này rất quan trọng. Máy nghĩ phải đủ lớn để đưa ra một ý kiến tốt. Máy phát âm có thể nhỏ hơn, vì công việc của nó là ở địa phương: chuyển văn bản thành từ ngữ. Máy phát âm lớn hơn sẽ không thể biểu hiện tốt hơn, chỉ chậm hơn.
 
-Đi cả hai cùng nhau:
+两者并行运行:
 
-1. Thinker phát hành mã thông báo văn bản t_i.
-2. Người nói tiêu thụ t_i (thông qua streaming) và phát ra các token nói s_i, s_{i+1}, ..., s_{i+k}.
-3. Bộ giải mã giọng nói tiêu thụ các mã thông báo giọng nói khi chúng đến và phát ra các mẫu âm thanh.
-4. Đến khi Thinker ở điểm văn bản t_{i+3}, Talker đã phát âm cho t_0..t_{i+2}.
+1. 思考器输出文本词元 $t_i$
+2. 发声器接收 $t_i$(通過流式方式),输出语音词元 $s_i, s_{i+1}, \ldots, s_{i+k}$
+3. 语音解码器随到随处理语音词元,并输出音频采样。
+4. Khi máy suy nghĩ xử lý đến văn本词元 $t_{i+3}$Khi, bộ phát âm đã được phát hành$t_0, \ldots, t_{i+2}$Đối với các âm thanh.
 
-### TMRoPE  Vị trí đa phương tiện phù hợp với thời gian
+### TMRoPE:按时间对齐的多模态位置(TMRoPE  thời gian liên kết với các vị trí đa mô hình)
 
-Người suy nghĩ cần tích hợp khung hình ảnh (đến với, nói, 4 FPS), khung âm thanh (đến với 50 khung / giây), và văn bản từ lịch sử cuộc trò chuyện.
+思考器 cần tích hợp hình ảnh (ví dụ: với 4 FPS đến) 音频 ( mỗi 50 giây đến) và cuộc nói chuyện lịch sử văn bản。 đơn giản序列序列(先所有图像,再所有音频,再文本) 会丢失时间对齐──
 
-TMRoPE gán dấu thời gian tuyệt đối cho mỗi token. Địa chỉ thị giác ở t = 2.3s. Địa chỉ âm thanh ở t = 2.32s. Địa chỉ văn bản từ người dùng " dừng " ở t = 2.35s. RoPE xoay sự chú ý theo dấu thời gian; mô hình nhìn thấy chúng như đồng thời tạm thời.
+TMRoPE dành cho mỗi từ phân phối tuyệt đối thời gian──视觉词元在 t=2.3s,音频词元在 t=2.32s,用户说停的文本词元在 t=2.35s──旋转位置编码(RoPE) theo thời gian旋转注意力, mô hình sẽ xem chúng xảy ra trên thời gian──
 
-Đây là cơ sở hạ tầng cho "nhưng anh ta vẫy tay chào" để làm việc  mô hình nhìn thấy khung video và âm thanh cùng một khoảnh khắc khái niệm.
+Đó là để ông ấy một bên lôi kéo một bên nói rằng bạn tốt hơn để có được cơ sở hạ tầng thành lập: mô hình sẽ video với video với âm thanh xem như một khái niệm thời gian.
 
-### Kết hợp phát biểu trực tuyến
+### 流式语音合成(Sínhết học phát biểu phát sóng)
 
-Các token phát biểu phải được truyền tải. Mini-Omni (Xie & Wu, 2024) giới thiệu "những mô hình ngôn ngữ có thể nghe, nói chuyện trong khi suy nghĩ trong streaming": Các token đầu ra Thinker và các token đầu ra Talker liên tục trong cùng một chuỗi.
+语音词元必须流式输出──Mini-Omni(Xie 和 Wu,2024) đề xuất语言模型能够听说,说,并同时以流式方式思考:思考器输出词元与发音器输出词元交错在同一序列中──思考器一旦确定下一个文本词元,发音器就立即启动──没有批次边界──
 
-Moshi (Défossez et al., tháng 10 năm 2024) là triển khai mở nhanh nhất. 160ms TTFAB trên một A100 duy nhất. Kiến trúc: một biến thể 7B duy nhất phát ra các mã thông báo văn bản và giọng nói trên các vị trí thay thế, với một "mônolog bên trong" tách dòng suy nghĩ khỏi dòng nói.
+Moshi(Défossez 等人,2024 年 10 月) là sự thực hiện mở nhanh nhất. Một đơn A100 trên TTFAB là 160ms.
 
-### VAD và quay
+### VAD 与轮流发言(VAD và chuyển tiếp)
 
-Khám phá hoạt động giọng nói chạy trên bên đầu vào.
+语音活动检测在输入侧运行── có hai mô hình:
 
-- Half-duplex: người dùng nói, mô hình lắng nghe. mô hình nói, người dùng lắng nghe.
-- Full-duplex: cả hai có thể nói cùng một lúc. Model có thể backchannel ("uh-huh") hoặc gián đoạn. Khó hơn nhiều. Moshi hỗ trợ điều này.
+- 半双工(Half-duplex): người dùng nói,模型听;模型说, người dùng nghe。 thông qua VAD 静音检测(约200ms)
+- 全双工(Full-duplex): cả hai bên có thể nói cùng lúc.
 
-Qwen2.5 Omni hỗ trợ nửa duplex theo mặc định, với chuyển đổi qua ngưỡng im lặng. Full duplex đòi hỏi xử lý lớp ứng dụng.
+Qwen2.5 - Omni 默认支持半双工,通过静音值轮流发言──全双工需要应用层处理──
 
-### Qwen3-Omni (Tháng 11 năm 2025)
+### Qwen3-Omni(2025 年 11 月)
 
-Người kế nhiệm. Qwen3-80B Thinker, lớn hơn Talker, cải thiện TMRoPE-v2. độ trễ gần 250ms của GPT-4o. trọng lượng mở.
+Đây là phiên bản sau đây. Ứng dụng Qwen3-80B 思考器, phát thanh viên lớn hơn và cải tiến TMRoPE-v2 延迟接近 GPT-4o 250ms 权重开放 
 
-### Ngân sách thời gian trễ sản xuất
+### 生产延迟预算 (Budget về thời gian trễ sản xuất)
 
-Đối với một tương tác truyền hình điển hình:
+典型流式交互:
 
-- Mic -> mã thông báo âm thanh: 40-80ms.
-- Prefill (quan nhanh + lịch sử): 100-200ms ở 7B, nhiều hơn ở 70B.
-- Đơn vị văn bản đầu tiên của Thinker: 40ms.
-- Người nói xử lý mã thông báo văn bản đầu tiên: 20ms.
-- Đơn vị giao dịch đầu tiên: 40ms.
-- Tự giải mã residual-VQ: 30ms.
-- Tự giải mã dạng sóng nói: 50-80ms.
+- 麦克风 -> 音频词元:40-80ms。
+- 预填充(提示词 + 历史):7B 时 100-200ms,70B 时多得多──
+- 首个思考器文本词元:40ms。
+- 发声器处理首个文本词元:20ms。
+- 首批语音词元确定:40ms。
+- Còn lại VQ 解码:30ms.
+- 语音波形解码:50-80ms。
 
-Tổng TTFAB: 320-510ms tại 7B, 600-900ms tại 70B. Chất lượng biên giới thường có nghĩa là 70B +; do đó khoảng cách độ trễ biên giới.
+Tổng TTFAB:7B 时 320-490ms,70B 时 600-900ms。 chất lượng phía trước thường có nghĩa là 70B+, do đó có khoảng cách chậm trễ phía trước.
 
-### Phương pháp toán tỷ lệ token
+### 词元速率计算(Token rate toán học)
 
-Tại 16kHz nói chuyện với 50 Hz điểm thoại cơ bản, bạn cần 50 điểm thoại mỗi giây đầu ra. Người nói phải phát ra ≥50 điểm/s để theo kịp. Ở một hiệu suất LLM điển hình là 30-80 điểm/s trên H100, một người nói nhỏ (200-300M) đủ nhanh; một người nói 7B sẽ tụt lại phía sau.
+16kHz 语音、50 Hz 基础语音词元 nghĩa là mỗi giây đầu ra cần 50 语音词元。发声器 phải đầu ra ≥50 tok/s 才能跟上。 trên H100, điển hình LLM 吞吐量 là 30-80 tok/s,小型(200-300M)发声器足够快;7B 发声器则会落后。
 
-Đây là lý do tại sao các mô hình Talker chuyên dụng nhỏ tồn tại thay vì "chỉ sử dụng mô hình chính".
+Đó là lý do tại sao các bộ phát thanh nhỏ chuyên dụng tồn tại, chứ không phải sử dụng mô hình chính trực tiếp.
 
 ```figure
 l5-thinker-talker
 ```
 
-## Sử dụng nó
+## 动手使用(Tận dụng nó)
 
 `code/main.py`- Có thể là:
 
-- Mô phỏng một đường ống Thinker-Talker với tỷ lệ phát hành token giả.
-- Tính toán TTFAB cho kích thước mô hình có thể cấu hình và tỷ lệ mẫu mic.
-- Chứng minh việc quay nửa duplex với ngưỡng im lặng VAD.
+- 用模拟词元输出速率模拟思考器-发声器流水线──
+- Đối với quy mô mô mô hình và tỷ lệ mô hình được tính toán TTFAB.
+- 演示 dựa trên giá trị của VAD 静音值的半双工轮流发言──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-omni-streaming-budget.md`. Với mục tiêu TTFAB và bộ tính năng của sản phẩm giọng nói thời gian thực (vision-in, hai ngôn ngữ, duplex đầy đủ), chọn Qwen2.5-Omni, Qwen3-Omni, Moshi hoặc Mini-Omni và kích thước Thinker/Speaker.
+本课产 出 `outputs/skill-omni-streaming-budget.md`△ cho định thực thời gian các sản phẩm tiếng Anh mục tiêu TTFAB 和功能集合(视觉输入、双语、全双工), chọn Qwen2.5Omni、Qwen3-Omni、Moshi hoặc Mini-Omni,并 xác định kích thước của bộ máy suy nghĩ/ phát thanh viên。
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Mục tiêu của bạn là TTFAB là 300ms. trên một 7B Thinker và 300M Talker, viết ra thời gian trễ của mỗi thành phần.
+1. 目标 TTFAB 为300ms──采用7B 思考器和300M 发声器,写出每个组件的延迟──
 
-2. Qwen2.5-Omni sử dụng TMRoPE. Mô tả những gì mô hình nhìn thấy cho một lời nhắc khi người dùng bắt đầu nói ở t = 1s và máy ảnh bắt được một cử chỉ ở t = 1.2s.
+2. Qwen2.5-Omni Sử dụng TMRoPE。 đối với người dùng trong t=1s  bắt đầu nói chuyện、摄像头 trong t=1.2s  nắm bắt đến lời khuyên của động lực, mô tả mô hình nhìn thấy nội dung。
 
-3. Hỗ trợ đầy đủ duplex yêu cầu mô hình phát âm khi nghe. đề xuất định dạng dữ liệu đào tạo dạy điều này.
+3.                                                                                                                                                                                                                                                               
 
-4. Đọc bài báo của Moshi Phần 4. Mô tả sự tách biệt "mônolog nội bộ" và lý do tại sao nó tránh sự chia rẽ của Nhà suy nghĩ-Người nói.
+4. 阅读 Moshi 论文第 4 节. 描述内心独白的分离方式,以及为什么它避免了思考器发音器分离.
 
-5. Xét ngân sách thông qua: một người nói phải phát ra các token nhanh như thế nào để theo kịp với 16kHz nói chuyện ở 50 token lớp cơ sở / giây?
+5. 计算吞吐量预算: Để theo cấp độ cơ bản của 50 từ mỗi giây 16kHz 语音, bộ phát thanh phải nhiều tốc độ phát từ?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Thinker | "Reasoning brain" | Large text-generating transformer producing what to say |
-| Talker | "Speech-generating mouth" | Small transformer producing discrete speech tokens from Thinker's text |
-| TTFAB | "Latency budget" | Time-to-first-audio-byte: from user speech end to first audio sample out |
-| TMRoPE | "Time-aligned RoPE" | Position encoding using absolute timestamps across vision, audio, text |
-| Half-duplex | "Turn-taking" | User and model alternate; VAD silence detects user-done |
-| Full-duplex | "Simultaneous" | Model can speak and listen at the same time; backchannel capable |
-| Inner monologue | "Moshi separation" | Single-model design where thinking-stream and speaking-stream interleave |
+| 思考器（Thinker） | “推理大脑” | 生成要说的内容的大型文本生成变换器 |
+| 发声器（Talker） | “生成语音的嘴” | 根据思考器文本生成离散语音词元的小型变换器 |
+| TTFAB | “延迟预算” | 首音频字节时间：从用户说话结束到首个音频采样输出 |
+| TMRoPE | “时间对齐 RoPE” | 在视觉、音频、文本间使用绝对时间戳的位置编码 |
+| 半双工（Half-duplex） | “轮流发言” | 用户与模型交替；VAD 静音检测用户是否说完 |
+| 全双工（Full-duplex） | “同时” | 模型可同时说和听；能给出回应性附和 |
+| 内心独白（Inner monologue） | “Moshi 分离” | 思考流与发声流交错的单模型设计 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Xu et al. — Qwen2.5-Omni (arXiv:2503.20215)](https://arxiv.org/abs/2503.20215)
-- [Qwen Team — Qwen3-Omni (arXiv:2509.17765)](https://arxiv.org/html/2509.17765v1)
-- [Xie & Wu — Mini-Omni (arXiv:2408.16725)](https://arxiv.org/abs/2408.16725)
-- [Défossez et al. — Moshi (arXiv:2410.00037)](https://arxiv.org/abs/2410.00037)
-- [Zeng et al. — GLM-4-Voice (arXiv:2412.02612)](https://arxiv.org/abs/2412.02612)
+- [Xu 等人：Qwen2.5-Omni（arXiv:2503.20215）](https://arxiv.org/abs/2503.20215)
+- [Qwen 团队：Qwen3-Omni（arXiv:2509.17765）](https://arxiv.org/html/2509.17765v1)
+- [Xie 与 Wu：Mini-Omni（arXiv:2408.16725）](https://arxiv.org/abs/2408.16725)
+- [Défossez 等人：Moshi（arXiv:2410.00037）](https://arxiv.org/abs/2410.00037)
+- [Zeng 等人：GLM-4-Voice（arXiv:2412.02612）](https://arxiv.org/abs/2412.02612)

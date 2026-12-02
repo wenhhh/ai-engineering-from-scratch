@@ -1,157 +1,157 @@
-# Các mô hình tiếng Anh: tiếng thì thầm đến tiếng Anh Flamingo 3 Arc
+# 音频语言模型: từ Whisper đến Audio Flamingo 3 的演进(Tình hình tiếng Anh: từ Whisper đến Audio Flamingo 3 Arc)
 
-> Whisper (Radford et al., tháng 12 năm 2022) đã giải quyết nhận dạng giọng nói  680k giờ nói nhiều ngôn ngữ được giám sát yếu, một bộ biến đổi mã hóa-đánh mã đơn giản, một tiêu chuẩn khiến mọi bản phát hành ASR sau đó trích dẫn nó. Nhưng sự nhận ra không phải là lý luận. Để hỏi "vài nhạc cụ nào trong bản ghi âm này" hay "người nói đang bày tỏ cảm xúc gì" hay "cái gì đã xảy ra trong phút 3" cần phải hiểu âm thanh, chứ không phải bản sao. Qwen-Audio, SALMONN, LTU và NVIDIA's Audio Flamingo 3 (AF3, tháng 7 năm 2025) dần xây dựng đống đó: giữ các bộ mã lớp Whisper, đập vào các máy hình thành Q, đào tạo dữ liệu hướng dẫn văn bản âm thanh, thêm lý luận chuỗi suy nghĩ. Bài học này đi qua vòng cung.
+> Whisper(Radford 等人,2022 年 12 月) giải quyết nhận dạng语音:680k 小时弱监督多语种语音、 một bộ đổi bộ lập trình đơn giản, cũng như một để sau đó mỗi lần tự động nhận dạng语音(ASR) phát hành phải trích dẫn cơ sở của nó. Nhưng nhận dạng không phải là lý thuyết.
 
 **Type:** Build
-**Languages:** Python (stdlib, log-Mel spectrogram + audio Q-former skeleton)
-**Prerequisites:** Phase 6 (Speech and Audio), Phase 12 · 03 (Q-Former)
-**Time:** ~180 minutes
+**Languages:** Python（标准库，对数梅尔频谱图 + 音频 Q-former 骨架）, TypeScript
+**Prerequisites:** 阶段 6（语音与音频），阶段 12 · 03（Q-Former）
+**Time:** ~180 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Xét ra một quang phổ log-Mel từ hình dạng sóng: cửa sổ, FFT, ngân hàng lọc, chuyển đổi log.
-- So sánh các tùy chọn mã hóa: mã hóa Whisper, BEAT, AF-Whisper hybrid.
-- Xây dựng một âm thanh Q-former: N tìm kiếm có thể học được phục vụ chéo cho các bản vá quang phổ.
-- Giải thích đào tạo âm thanh-LLM theo từng giàn (Whisper-then-LLM) so với đào tạo âm thanh-LLM từ đầu đến cuối: tại sao kết thúc đến cuối cân bằng tốt hơn cho lý luận.
+- Từ hình dạng điện toán đối với số lượng tần số:加窗、快速里叶变换(FFT)、波器组、 đối với số lượng变换──
+- So sánh các lựa chọn:Whisper 编码器、BEATs、AF-Whisper 混合编码器──说明 từng thời điểm chiếm ưu thế
+- 构建音频 Q-former:N 个可学习查询对频谱图像块执行交叉注意力──
+- 解释级联式(先 Whisper 后 LLM) 与端到端音频大语言模型(LLM) 训练:为什么端到端在推理上更容易扩展──
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Việc nhận dạng giọng nói được giải quyết bởi Whisper. OCR của âm thanh là một hàng hóa. Nhưng " hàng hóa " dừng lại khi ghi âm. Nếu mô hình không thể lý luận về những gì nó nghe thấy  thời gian, loa, cảm xúc, cấu trúc âm nhạc, âm thanh môi trường  bản ghi âm một mình không thể thúc đẩy các tính năng sản phẩm.
+Whisper  giải quyết nhận dạng tiếng nói. 音频版光学字符识别(OCR) đã là một khả năng phổ biến. Nhưng khả năng phổ biến này 止步于转录. Nếu mô hình không thể lý giải được thời gian, nói chuyện, cảm xúc, âm nhạc và âm thanh môi trường, chỉ dựa trên chuyển âm là không thể hỗ trợ chức năng sản phẩm.
 
-Ba tuyến đường rõ ràng:
+Có 3 điều rõ ràng:
 
-1. Cascade: Whisper ghi lại, LLM lý luận về ghi chép. Làm việc cho kịch bản nói chuyện thuần túy. thất bại cho âm nhạc, âm thanh môi trường, chồng chéo đa loa, cảm xúc.
+1. 级联:Whisper 转录,LLM đối với chuyển âm văn bản suy luận。 áp dụng cho trường hợp âm thanh đơn thuần。 không áp dụng cho âm nhạc、环境音频、多说话人重叠和情绪。
 
-2. End-to-end audio-LLM: một bộ mã hóa âm thanh cung cấp các token âm thanh trực tiếp vào LLM, bỏ qua bản sao chép. Giữ lại thông tin âm thanh ( cảm xúc, loa, môi trường).
+2. 端到端音频 LLM:音频编码器将音频词元直接输入 LLM,跳过转录──保留声学信息(情绪、说话人、环境) ・ cần dữ liệu đào tạo mới──
 
-3. Hybrid: mã hóa âm thanh + mã hóa văn bản có thể cả sao chép và lý luận. Qwen-Audio và Audio Flamingo chọn con đường này.
+3. 混合:音频编码器 + 既能转录又能推理的文本解码器──Qwen-Audio 和 Audio Flamingo 选择这条路线──
 
-## Khái niệm
+## 概念(The Concept)
 
-### Nhãn quang phổ Log-Mel: tính năng đầu vào
+### Đối với số số梅尔频谱图:输入特征(Log-Mel quang phổ: tính năng đầu vào)
 
-Mỗi bộ mã hóa âm thanh bắt đầu với cùng một tính năng: một quang phổ log-Mel.
+Mỗi bộ lập trình âm thanh đều bắt đầu từ một đặc điểm: đối với số lượng quang phổ (Log-Mel spectrogram)
 
-1. Mẫu lại lên 16 kHz.
-2. Chuyển đổi Fourier ngắn thời gian với cửa sổ 25ms, nhảy 10ms.
-3. Hãy lấy kích thước của kết quả FFT.
-4. Sử dụng các băng lọc Mel (thường là 80 bộ lọc có khoảng thời gian log 0-8000 Hz) để biến dạng đến tần số nhận thức.
-5. Log compress (log(1 + x)) cho phạm vi động.
+1. Tặng lên đến 16 kHz.
+2. Sử dụng 25ms  cửa sổ  10ms 移执行短时里叶变换──
+3. 取 FFT 结果的幅值──
+4. 应用梅尔波器组 (thường được sử dụng trong 0-8000 Hz cho 80 波器 phân bố số khoảng cách), được chiếu đến tần số cảm nhận.
+5. 通过对数压缩 $(\log(1 + x))$处理动态范围──
 
-Kết quả: một mảng hình dạng 2D (T, 80) nơi T là số khung thời gian. Đối với clip 30 giây với tốc độ khung hình 100 Hz: (3000, 80).
+Kết quả: hình dạng为 (T, 80) 的二维数组,T 为时间数── đối với 率为 100 Hz 的 30 秒片段,形状为 (3000, 80)──
 
-### Bộ mã hóa của Whisper
+### Whisper 编码器(Whisper's encoder)
 
-Bộ mã hóa của Whisper là một bộ biến đổi kiểu ViT 12 tầng xử lý quang phổ log-Mel như một chuỗi khung thời gian.
+Whisper 编码器 là 12 tầng ViT 风格变换器, sẽ đối với số Mélél频谱图作为时间序列处理――输出为每时间一个隐藏状态向量――
 
-Đối với ASR, decoder của Whisper là một biến đổi sự chú ý qua nhau tạo ra các mã thông báo văn bản được điều chỉnh trên đầu ra encoder.
+Đối với ASR, Whisper 解码器 là một bộ chuyển đổi tập trung, để các bộ xuất bản của bộ lập trình tạo ra các từ văn bản.
 
-Đối với ALM (audio-LLM), bạn muốn nguồn đầu ra mã hóa như là đầu vào một LLM khác.
+Đối với 音频语言模型(ALM,即音频 LLM), cần phải将编码器输出作为另一个 LLM 的输入──模式为:结  sussur 编码器,训练 Q-former,LLM 结或微调──
 
-### Các bộ mã hóa BEAT và các bộ mã hóa âm thanh cụ thể
+### BEATs 与音频专用编码器(BEATs và bộ mã hóa âm thanh cụ thể)
 
-Whisper được đào tạo dựa trên dữ liệu nói chung. Nó yếu hơn cho âm nhạc và âm thanh môi trường.
+Phầm phầm được đào tạo trên dữ liệu chủ yếu về giọng nói, do đó, đối với âm nhạc và âm thanh môi trường kém hơn.
 
-BEATs (Chen et al., 2022) là một bộ biến đổi tự giám sát được đào tạo trên AudioSet.
+BEATs(Chen 等人,2022) được đào tạo trên AudioSet trên tự giám sát biến đổi máy.
 
-AF-Whisper (Audio Flamingo 3's hybrid): Concat Whisper + BEATs có tính năng như đầu vào âm thanh.
+AF-Whisper(Audio Flamingo 3 的编码器): Từ Whisper-large-v3 编码器 bắt đầu, tiếp tục tập luyện chung trên语音、声音和音乐, do đó, một bộ编码器 có thể cùng lúc mang lại các tín hiệu ngôn ngữ và tín hiệu âm thanh.
 
-### Audio Q-former
+### 音频 Q-ex(Audio Q-ex)
 
-Tương tự như hình mẫu hình ảnh Q-former của BLIP-2. Một số lượng cố định của các truy vấn có thể học (thường là 32 hoặc 64) tham gia qua các khung sản xuất của bộ mã hóa âm thanh. Các truy vấn trở thành các token âm thanh được tiêu thụ bởi LLM.
+Với BLIP-2 của quan điểm Q-ex 模式 tương tự.
 
-Giai đoạn sắp xếp đào tạo: Q-former đơn độc, giảm điểm + ghi chú trên cặp âm thanh văn bản (AudioCaps, Clotho).
+训练对齐阶段: chỉ训练 Q-former,在音频-文本对(AudioCaps、Clotho) trên sử dụng đối số tổn thất và mô tả tạo mất.
 
-### Vòng vòm  SALMONN, Qwen-Audio, AF3
+### 演进: SALMONN、Qwen-Audio、AF3(The arc  SALMONN, Qwen-Audio, AF3)
 
-SALMONN (Tang et al., 2023): Whisper + BEATs + Q-former + LLaMA.
+SALMONN(Tang 等人,2023):Whisper + BEATs + Q-former + LLaMA。首个具备较强推理能力的开放音频 LLM。MMAU 基准综合分数约为0.55。
 
-Qwen-Audio (Chu et al., 2023): kiến trúc tương tự, được đào tạo trên một bộ dữ liệu phong phú hơn, được điều chỉnh cho đối thoại nhiều lượt. MMAU ~ 0,60.
+Qwen-Audio(Chu 等人,2023): cấu trúc tương tự, trong tập hợp dữ liệu phong phú hơn, tập luyện, nhắm vào nhiều vòng đàm thoại调优──MMAU 约为0.60──
 
-LTU  Listen, Think, Understand (Gong et al., 2023): dữ liệu lý luận rõ ràng, tập trung vào chuỗi suy nghĩ hơn các clip âm thanh.
+LTU,即听、思考、理解(Lắng nghe, suy nghĩ, hiểu, Gong 等人,2023): sử dụng dữ liệu suy nghĩ rõ ràng,侧重音频片段上的思维链──规模更小,但更专注──
 
-Audio Flamingo 3 (Goel et al., tháng 7 năm 2025): SOTA mở hiện tại. 8B LLM backbone (Qwen2 7B), Whisper-large encoder concat BEATs, 64-query Q-former, đào tạo trên 1M + cặp hướng dẫn văn bản âm thanh. MMAU 0.72, phù hợp với biên giới độc quyền trên một số nhiệm vụ phụ.
+Audio Flamingo 3(Goel 等人,2025 年 7 月):当前开放模型最佳水平──7B LLM 骨干网络──Qwen2.5-7B)、基于Whisper-large-v3 构建的AF-Whisper 音频编码器、接入LLM的小型适配器层,在1M+ 音频-文本指令对上训练──MMAU为0.72,在部分子任务上匹敌专有前沿模型──
 
-AF3 cũng giới thiệu chuỗi suy nghĩ theo yêu cầu cho âm thanh: mô hình có thể tùy chọn phát ra các token suy nghĩ ("hãy cho tôi xác định các công cụ trước: ...") trước khi trả lời cuối cùng. Độ chính xác trong các nhiệm vụ suy luận phức tạp nâng cao 3-5 điểm khi suy nghĩ được bật.
+AF3 cũng giới thiệu âm thanh theo nhu cầu thinkchain: mô hình có thể chọn trong câu trả lời cuối cùng trước đầu ra từ nghĩ.
 
-### Cascaded vs end-to-end
+### 级联与端到端(Cascaded vs end-to-end)
 
-Đường ống nước:
+级联流水线:
 
-1. Whisper ghi âm → văn bản.
-2. Lý do LLM trên văn bản.
+1. Whisper 将音频转录为文本.
+2. LLM đối với tư vấn văn bản:
 
-Làm việc hoàn hảo cho "đánh lại podcast này". Không thành công cho:
-- "Cái tâm trạng của bài hát này là gì?"  tâm trạng là trong âm thanh, không phải từ ngữ.
-- "Ai đang nói, Alice hay Bob?"  đòi hỏi phải xác định người nói.
-- "Vào giây nào vụ nổ xảy ra?"  Địa điểm thời gian bị mất trong văn bản.
-- "Đây là âm thanh thực sự hay được tạo ra?"  Phát hiện deepfake cần các tính năng âm thanh.
+Đối với 总结这个播客完全适用──但不适用于:
+-                                                                                                                                                                                                                                                               
+- Who is talking, Alice or Bob?  Need to talk? 
+-  Bùng nổ xảy ra trong vài giây?  văn bản bị mất thời gian định vị thông tin.
+-  Đây là âm thanh thực sự hay là âm thanh phát ra?
 
-End-to-end bảo tồn tín hiệu âm thanh. Qwen-Audio và AF3 xử lý âm nhạc, môi trường và cảm xúc theo cách bản địa.
+端到端保留声学信号──Qwen-Audio 和 AF3 原生处理音乐、环境和情绪──
 
-### Công thức sản xuất 2026
+### 2026 年生产配方(2026 công thức sản xuất)
 
-Đối với một sản phẩm mới để hiểu âm thanh:
+对于新音频理解产品:
 
-- Nếu: bản sao là mục tiêu, không có âm nhạc, không có suy luận cảm xúc.
-- AF3 / Qwen-Audio-family nếu: âm nhạc, cảm xúc, multi-speaker, hoặc lý luận âm thanh phức tạp.
+- Nếu mục tiêu là chuyển âm, không liên quan đến âm nhạc và cảm xúc, sử dụng cấp liên.
+- Nếu liên quan đến âm nhạc, tình cảm, nhiều nói chuyện, hoặc các suy nghĩ về âm thanh phức tạp, sử dụng AF3 / Qwen-Audio 系列.
 
-Cascaded rẻ hơn và đơn giản hơn.
+级联更便宜,更简单,更简单,更强,更强.
 
-### MMAU  điểm chuẩn lý luận âm thanh
+### MMAU:音频推理基准(MMAU  chuẩn lý luận âm thanh)
 
-MMAU (Masssive Multimodal Audio Understanding) là tiêu chuẩn lý luận âm thanh 2024-2025:
+MMAU (大规模多模态音频理解,Massive Multimodal Audio Understanding) là dự án phát thanh năm 2024-2025:
 
-- 10.000 cặp âm thanh qua âm thanh, âm nhạc, âm thanh môi trường.
-- Bao gồm phân loại, lý luận thời gian, lý luận nguyên nhân, QA mở.
-- Kiểm tra những đường ống nước bị rơi xuống ngập nước mà hệ thống bị bỏ lỡ.
+- 10.000 音频-文本问答对,覆盖语音、音乐和环境声音──
+- 覆盖分类、时间推理、因果推理和开放式问答──
+- 测试级联流水线系统性遗漏的内容──
 
-Open SOTA (AF3) ở mức 0,72; biên giới độc quyền ~ 0,78 (Gemini 2.5 Pro, Claude Opus 4.7).
+开放模型最佳水平(AF3) là 0,72;专有前沿模型约为 0,78(Gemini 2.5 Pro、Claude Opus 4.7)。差距小于 VideoMME 的开放与关源差距,说明音频 LLM 正在成熟──
 
 ```figure
 audio-text-ctc
 ```
 
-## Sử dụng nó
+## 动手使用(Tận dụng nó)
 
 `code/main.py`- Có thể là:
 
-- Thực hiện tính toán quang phổ log-Mel trong stdlib: windowsing, DFT ngây thơ, filter-bank Mel.
-- Audio Q-ex xương: được cung cấp khung phát ra bộ mã hóa, tính toán Q, K, V, chú ý, và phát ra N token.
-- So sánh giữa các trò chơi với nhau.
+- Sử dụng tiêu chuẩn để thực hiện đối với số lượng điện thoại:
+- 音频 Q-former 骨架:给定编码器输出,计算 Q、K、V、注意力,并输出 N 个词元。
+- Trong nhiệm vụ đơn giản hóa so sánh cấp liên với kết thúc.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-audio-llm-pipeline-picker.md`. Với một nhiệm vụ âm thanh (tác giả, gắn thẻ âm nhạc, suy luận cảm xúc, nhật ký đa loa, phân loại môi trường), nó chọn AF3 kết thúc đến kết thúc hoặc lai.
+本课产 出 `outputs/skill-audio-llm-pipeline-picker.md`◊ cho các nhiệm vụ định频 (转录,音乐标注,情绪推断,多说话人分离,环境分类), nó sẽ chọn cấp liên kết, kết thúc AF3 hoặc hỗn hợp方案.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Xét kích thước quang phổ log-Mel cho một clip 30 giây ở 16kHz, cửa sổ 25ms, nhảy 10ms, 80 hộp Mel.
+1. 计算 30 秒片段在16kHz、25ms 窗口、10ms 移、80个梅尔频带下对数梅尔频谱图维度──改为48kHz 后如何变化?
 
-2. Tại sao Whisper lại kém trong âm nhạc?
+2. Tại sao Whisper trong âm nhạc biểu diễn kém hơn?
 
-3. Audio Q-former với 64 truy vấn so với 32: với nhiệm vụ phức tạp nào 64 trả giá? 32 lưu tính toán cho cái gì?
+3. 音频 Q-ex sử dụng 64 câu hỏi và 32 câu hỏi So sánh: nhiệm vụ phức tạp đến mức nào, 64 tài năng có giá trị?
 
-4. Đọc AF3 Phần 4 về suy nghĩ theo yêu cầu. đề xuất ba nhiệm vụ âm thanh mà chuỗi suy nghĩ giúp ích nhất.
+4. 阅读 AF3 第4节 về nội dung của suy nghĩ theo nhu cầu. 提出三个最能受益于思维链的频频任务.
 
-5. Thực hiện một đường ống nhật ký tối thiểu sử dụng đầu ra AF3.
+5. Sử dụng AF3 để thực hiện đầu ra tối thiểu người nói cách dòng nước.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Log-Mel spectrogram | "Mel features" | 2D (time, frequency) array of log-magnitude values after Mel filter banks |
-| Audio Q-former | "Audio Perceiver" | Cross-attention bottleneck from audio encoder output to fixed-length queries feeding the LLM |
-| Cascaded | "ASR-then-LLM" | Pipeline where Whisper transcribes and a text LLM reasons; loses acoustic information |
-| End-to-end | "Audio-LLM" | Audio features enter the LLM directly via Q-former; preserves acoustic signal |
-| BEATs | "Audio AudioSet encoder" | SSL transformer trained on AudioSet; strong on music + environmental sounds |
-| MMAU | "Audio reasoning bench" | 10k QA pairs across speech, music, environment; 2024 eval standard |
-| On-demand thinking | "Audio CoT" | Model can optionally emit reasoning tokens before final answer, lifts accuracy 3-5 pts |
+| 对数梅尔频谱图（Log-Mel spectrogram） | “梅尔特征” | 经过梅尔滤波器组后，包含对数幅值的二维（时间、频率）数组 |
+| 音频 Q-former（Audio Q-former） | “音频 Perceiver” | 将音频编码器输出转换为送入 LLM 的定长查询的交叉注意力瓶颈 |
+| 级联（Cascaded） | “先 ASR 后 LLM” | Whisper 转录、文本 LLM 推理的流水线；丢失声学信息 |
+| 端到端（End-to-end） | “音频 LLM” | 音频特征通过 Q-former 直接进入 LLM；保留声学信号 |
+| BEATs | “AudioSet 音频编码器” | 在 AudioSet 上训练的自监督学习（SSL）变换器；擅长音乐和环境声音 |
+| MMAU | “音频推理基准” | 覆盖语音、音乐、环境的 10k 问答对；2024 年评估标准 |
+| 按需思考（On-demand thinking） | “音频思维链（CoT）” | 模型可选择在最终答案前输出推理词元，将准确率提高 3-5 分 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Radford et al. — Whisper (arXiv:2212.04356)](https://arxiv.org/abs/2212.04356)
-- [Chu et al. — Qwen-Audio (arXiv:2311.07919)](https://arxiv.org/abs/2311.07919)
-- [Goel et al. — Audio Flamingo 3 (arXiv:2507.08128)](https://arxiv.org/abs/2507.08128)
-- [Tang et al. — SALMONN (arXiv:2310.13289)](https://arxiv.org/abs/2310.13289)
-- [Gong et al. — LTU (arXiv:2305.10790)](https://arxiv.org/abs/2305.10790)
+- [Radford 等人：Whisper（arXiv:2212.04356）](https://arxiv.org/abs/2212.04356)
+- [Chu 等人：Qwen-Audio（arXiv:2311.07919）](https://arxiv.org/abs/2311.07919)
+- [Goel 等人：Audio Flamingo 3（arXiv:2507.08128）](https://arxiv.org/abs/2507.08128)
+- [Tang 等人：SALMONN（arXiv:2310.13289）](https://arxiv.org/abs/2310.13289)
+- [Gong 等人：LTU（arXiv:2305.10790）](https://arxiv.org/abs/2305.10790)

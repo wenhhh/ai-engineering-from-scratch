@@ -1,134 +1,134 @@
-# LLaVA-OneVision: Một hình ảnh, nhiều hình ảnh, video trong một mô hình
+# LLaVA-OneVision: một mô hình xử lý đơn图、多图与视频(LLaVA-OneVision: Một hình ảnh, nhiều hình ảnh, video trong một mô hình)
 
-> Trước LLaVA-OneVision (Li et al., tháng 8 năm 2024) thế giới VLM mở có dòng dõi riêng biệt: LLaVA-1.5 cho hình ảnh đơn, các mô hình hình ảnh đa như Mantis và VILA, các mô hình video như Video-LLaVA và Video-LLaMA. Mỗi người đều giành được điểm chuẩn của mình và thất bại ở những người khác. LLaVA-OneVision lập luận rằng một chương trình giảng dạy duy nhất có thể đào tạo một mô hình để thống trị cả ba kịch bản, và rằng các hiệu ứng chuyển giao nhiệm vụ mới nổi (nghệ năng hình ảnh duy nhất được xuất khẩu sang video, lý luận nhiều hình ảnh được xuất khẩu sang hình ảnh duy nhất) vượt qua tổng số các chuyên gia. Công thức này rất đơn giản: một ngân sách biểu tượng hình ảnh duy trì liên tục trong mọi kịch bản, cộng với một chương trình giảng dạy rõ ràng chuyển từ hình ảnh đơn đến OneVision (phần hình đa) sang video. Bài học này đọc ngân sách, chương trình học, và hành vi mới nổi.
+> LLaVA-OneVision (Li 等人,2024 tháng 8), trước khi mở VLM thế giới có hệ thống phân loại độc lập với nhau: xử lý mô hình đơn LLaVA-1.5, Mantis、VILA, mô hình nhiều mô hình, cũng như Video-LLaVA、Video-LLaMA, mô hình video等. Mỗi mô hình vượt qua các điểm chuẩn của riêng mình, nhưng không thể vượt qua các cảnh khác. LLaVA-OneVision 主张, thông qua tập hợp các chương trình đào tạo (Curriculum), có thể khiến một mô hình dẫn đầu trong ba trường hợp; tác dụng chuyển giao nhiệm vụ hiện nay, bao gồm chuyển giao kỹ năng đơn đến video, thậm chí tốt hơn tổng hợp của mô hình chuyên dụng.
 
 **Type:** Build
-**Languages:** Python (stdlib, token budget solver + curriculum planner)
-**Prerequisites:** Phase 12 · 05 (LLaVA), Phase 12 · 06 (any-resolution)
-**Time:** ~180 minutes
+**Languages:** Python, TypeScript（标准库，词元预算求解器 + 课程规划器）
+**Prerequisites:** 阶段 12 · 05（LLaVA）、阶段 12 · 06（任意分辨率）
+**Time:** ~180 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thiết kế ngân sách biểu tượng trực quan giữ liên tục trên đầu vào hình ảnh đơn, nhiều hình ảnh và video.
-- Đặt một chương trình giảng dạy đào tạo chuyển giao kỹ năng từ hình ảnh đơn sang video mà không bị lãng quên thảm khốc.
-- Giải thích tại sao một mô hình duy nhất đánh bại các chuyên gia ở cùng một số parameter khi chương trình giảng dạy được thực hiện đúng.
-- Hãy nêu tên ba khả năng mới nổi được báo cáo bởi LLaVA-OneVision: lý luận nhiều máy ảnh, yêu cầu đặt dấu, đại lý chụp màn hình iPhone.
+- 设计 trong đơn hình, nhiều hình ảnh và video đầu vào giữ cân bằng giữa thị giác từ ngân sách.
+- 安排 từ đơn图向视频迁移技能的训练课程, tránh thảm họa 遗忘 (đáng quên thảm họa)
+- 解释 tại sao mô hình thống nhất của các số lượng tương tự tốt hơn mô hình chuyên dụng khi quy trình giảng dạy đúng.
+- Nói ra LLaVA-OneVision  báo cáo có 3 xu hướng:多摄像头推理、标记集提示(Set-of-mark prompting)、iPhone 截图智能体──
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Hình ảnh, đa hình ảnh và video đều nhấn mạnh một mô hình khác nhau.
+单图、多图和视频分别提出不同的要求对模型而言.
 
-Một hình ảnh cần các token độ phân giải cao (AnyRes, ~ 2880 token hình ảnh) để chụp OCR và chi tiết tinh tế.
+单图需要高分辨率词元 (AnyRes,约 2880个视觉词元), để nhận ra OCR 和细节──
 
-Multi-image muốn nhiều hình ảnh ở độ phân giải vừa phải (~ 576 token mỗi) vì vậy lý luận giữa các hình ảnh phù hợp với bối cảnh. Ngân sách cho mỗi mẫu: 4-8 hình ảnh, 576 mỗi, 2300-4600 token.
+Nhiều hình ảnh cần một số hình ảnh độ phân giải trung bình (khoảng 576 từ), để đưa ra các ý tưởng qua hình ảnh.
 
-Video cần nhiều khung hình ở độ phân giải thấp (~ 196 token mỗi khung hình sau khi hợp nhất) để nắm bắt động lực thời gian. Ngân sách cho mỗi mẫu: 8-32 khung hình, 196 mỗi, 1600-6200 token.
+视频需要许多低分辨率(池化后每约196 词元), để nắm bắt thời gian động thái──每样本预算:8-32 ,每 196 词元,总计 1600-6200 词元──
 
-Nếu bạn đào tạo các mô hình riêng biệt, bạn chọn một ngân sách. Nếu bạn đào tạo một mô hình, bạn cần ngân sách để quy mô hợp lý qua các kịch bản mà không làm hỏng bối cảnh.
+Khi tập mô hình độc lập, bạn có thể chọn một ngân sách.
 
-Trước OneVision, câu trả lời mặc định là "để đào tạo một kịch bản, bỏ qua những kịch bản khác". Video-LLaVA đã trang bị video vào một mô hình hình ảnh với các giai đoạn đào tạo bổ sung. LLaVA-NeXT đã thêm hỗ trợ nhiều hình ảnh với gạch. Không ai xử lý cả ba đều sạch.
+OneVision 之前,默认答案是训练一个场景,忽略其他场景──Video-LLaVA 通过额外训练阶段为图像模型补充视频能力──LLaVA-Next 通过分块加入多图支持──没有任何能妥善处理全部三种场景──
 
-## Khái niệm
+## 概念(The Concept)
 
-### Ngân sách mã thông báo OneVision
+### OneVision 词元预算(Budget mã thông báo OneVision)
 
-LLaVA-OneVision chọn một ngân sách thị thực thống nhất khoảng 3000-4000 token cho mỗi mẫu, phân bổ khác nhau cho mỗi kịch bản:
+LLaVA-OneVision không cố định một số từ cụ thể, mà cân bằng số từ hình ảnh lớn nhất của mỗi mẫu, khiến ba cảnh nằm trong cùng một khu vực khoảng 6.000 đến 9.000 từ và sử dụng phân phối khác nhau theo cảnh:
 
-- Hình đơn: AnyRes-9 (3x3 gạch + thumbnail), mỗi gạch ở 384 với 729 đệm, tích hợp hình dạng hai tuyến tính tích cực 2x2 → 182 mỗi gạch. Tổng cộng: 9 * 182 + 182 = 1820 mã thông báo.
-- Multi-image: mỗi hình ảnh ở độ phân giải vừa phải (384, không có mảng), 729 token mà không có hợp tác.
-- Video: 32 khung hình với độ phân giải 384 với tích hợp 3x3 bilinear hung hăng → 81 token mỗi khung hình.
+- 单图:AnyRes-Max-9( tối đa 9 个块加 1 个基础视图), mỗi 384x384 视图经 SigLIP SO400M 产生 729 个词元──上限:729 * (1 + 9) = 7290 个词元──
+- 多图: mỗi张图像分辨率为 384(不分块),不池化,729 词元──最多 12 张图像 → 8748 词元──
+- 视频: tối đa 32 , độ phân giải 384, sử dụng 2x2 双线性池化 → 每 196 词元──总计:32 * 196 = 6272 词元──
 
-Các mã hóa phân bổ duy trì tổng số token gần như không đổi. LLM không bao giờ thấy một lô mà thổi ngữ cảnh của nó.
+Phân bố này sẽ giữ lượng tổng lớn nhất ở cùng một cấp độ, tránh một tình huống nào đó chủ yếu trên các kịch bản hoặc thang độ.`code/main.py`规划器 sử dụng ngân sách giáo dục nhỏ hơn 4096 để thể hiện cùng một logic cân bằng.
 
-### Chương trình giảng dạy ba giai đoạn
+### 三阶段课程 (Mục trình giảng dạy 3 giai đoạn)
 
-Các chuyến tàu LLaVA-OneVision được chia thành ba giai đoạn:
+LLaVA-OneVision 分三阶段训练:
 
-1. SFT hình ảnh đơn (Stage SI). Tất cả dữ liệu là hình ảnh đơn-thêm văn bản. Đào tạo vào đầu vào AnyRes độ phân giải cao. Điều này dạy nhận thức, OCR và hiểu biết tinh vi. Sử dụng dữ liệu LLaVA-NeXT cộng với dữ liệu hình ảnh đơn cụ thể OneVision.
-2. OneVision SFT (phases OV). Trộn hình ảnh đơn + nhiều hình ảnh + video (phases được lấy mẫu một cách đồng nhất). Tập luyện vào ngân sách token thống nhất. Điều này dạy mô hình xử lý hình dạng lô khác nhau. Không có thiết lập lại trọng lượng  tiếp tục từ giai đoạn SI.
-3. Chuyển giao nhiệm vụ (phases TT). Cứ tiếp tục với một hỗn hợp nhiệm vụ mục tiêu, thường nặng hơn cho nhiều hình ảnh hoặc video tùy thuộc vào sản phẩm.
+1. 单图监督微调(SFT,SI 阶段)  Tất cả dữ liệu là đơn图加文本, trong độ phân giải cao AnyRes 输入上训练,教授感知、OCR 和细粒度理解──使用 LLaVA-NeXT 数据及 OneVision 专用单图数据──
+2. OneVision SFT(OV 阶段) ――混合单图 + 多图 + 视频(均采样), theo统一词元预算训练,教会模型处理异构批次形状──不重置权重,从SI 阶段继续──
+3. 任务迁移 (Task transfer,TT 阶段)  tiếp tục sử dụng mục tiêu nhiệm vụ tập hợp, thường tùy thuộc vào sản phẩm và trọng lượng phụ của bản vẽ hoặc video  thuộc vào các bộ phận nhỏ có thể lựa chọn 
 
-Điều quan trọng: trật tự chương trình học quan trọng. Việc đào tạo video đầu tiên hoặc nhiều hình ảnh đầu tiên tạo ra hiệu suất hình ảnh tồi tệ hơn so với hình ảnh một lần, ngay cả với cùng một dữ liệu. Bài báo này rõ ràng loại bỏ điều này.
+关键 là trình tự của khóa học. Ngay cả khi dữ liệu giống nhau, hình ảnh cũng không giống như hình ảnh.
 
-### Tại sao chương trình giảng dạy hoạt động
+### Tại sao chương trình giảng dạy tập luyện hiệu quả (Why curriculum works)
 
-Việc đào tạo hình ảnh đơn xây dựng cơ sở nhận thức. Các mã hóa patch mang các tính năng trực quan tinh tế; LLM học cách tích hợp chúng với văn bản. Nhiều hình ảnh và video giới thiệu những thách thức cấu trúc (phình nào là cái gì, điều gì xảy ra đầu tiên) khó học nếu không có cơ sở nhận thức mạnh mẽ.
+单图训练建立感觉基础;图像块词元携带细粒度视觉特征;LLM学习将其与文本整合;多图和视频引入结构挑战; chẳng hạn như 哪张图是哪张、什么先发生;没有扎实感觉基础,这些很难学会;
 
-Nếu bạn tập hợp tất cả các kịch bản từ đầu cùng nhau, mô hình này không phù hợp với nhận thức (dữ liệu hình ảnh đơn giới hạn mỗi lô) và cấu trúc quá mức (rất dữ liệu đa hình ảnh / video). Kết quả: mô hình theo các mô hình lý luận qua hình ảnh nhưng là nông cạn về thị giác.
+Nếu tất cả các trường hợp cùng nhau từ 0 đào tạo, mô hình sẽ không phù hợp trên cảm giác, trong cấu trúc quá phù hợp với nhiều hình ảnh / dữ liệu video. Kết quả là mô hình theo mô hình tính toán qua hình ảnh, nhưng sự hiểu biết về hình ảnh là yếu.
 
-Việc sắp xếp chương trình giảng dạy cho bạn sức mạnh nhận thức từ giai đoạn SI, sau đó là lý luận về cấu trúc/thời gian từ giai đoạn OV, mà không mất cả hai.
+ trình tự của chương trình để mô hình trước tiên có được khả năng cảm nhận từ giai đoạn SI, sau đó từ giai đoạn OV có được khả năng kết hợp với thời gian, đồng thời giữ lại hai thứ.
 
-### Kỹ năng liên quan đến các kịch bản mới nổi
+### 跨场景涌现技能(Khả năng giao diện kịch bản mới nổi)
 
-Báo cáo LLaVA-OneVision báo cáo ba khả năng mới nổi:
+LLaVA-OneVision 论文报告三项涌现能力:
 
-1. Nhận xét nhiều máy ảnh. Được đào tạo trên nhiều hình ảnh + video riêng biệt; khi suy luận, được yêu cầu suy luận về một cảnh lái xe nhiều máy ảnh. Mô hình tích hợp chính xác các quan điểm mặc dù chưa bao giờ thấy định dạng chính xác đó trong đào tạo.
-2. Set of mark prompting. Người dùng ghi chú các đối tượng trong một hình ảnh với các dấu hiệu có số; các lý do mô hình về "điều gì mà dấu 3 đang làm so với dấu 7." Được đào tạo trên cả dấu hiệu và ghi chú; học từ sự kết hợp của việc đặt đất không gian + tham chiếu nhiều hình ảnh.
-3. Người dùng cung cấp một ảnh chụp màn hình của màn hình iPhone và yêu cầu lập kế hoạch nhấp chuột tiếp theo. Được đào tạo về ảnh chụp màn hình UI, video của dòng công việc của người dùng và nhiều hình ảnh trước / sau cặp.
+1. Nhiều hình ảnh tư vấn. Trong khi tập luyện, sử dụng nhiều hình ảnh và video; trong khi tập luyện, cần hiểu nhiều hình ảnh lái xe.
+2. 标记集提示──用户使用编号标记图中对象,模型推理标记3 相对标记7 正在做什么──训练中既没有标记也没有标记,而是通过空间依据关联与多图引用的组合学会──
+3. iPhone 截图智能体──用户提供 iPhone 屏幕截图,要求规划下一次点击──模型训练过 UI 截图、用户工作流视频和多图前后对照,因此泛化为智能体用途──
 
-Đây không phải là những nhiệm vụ được đào tạo; chúng xuất hiện từ cấu trúc thành phần của chương trình giảng dạy.
+Những điều này không phải là một nhiệm vụ được đào tạo trực tiếp, mà xuất hiện từ cấu trúc kết hợp của chương trình.
 
-### Kết hợp mã thông báo trực quan
+### 视觉词元池化(Visual-token pooling)
 
-Ngân sách token đòi hỏi sự hợp nhất. OneVision sử dụng sự phân cực hàng tuyến trên lưới đệm 2D: 24x24 = 576 đệm trở thành 12x12 = 144 (2x factor) hoặc 8x8 = 64 (3x factor).
+词元预算要求池化.OneVision 在二维图像块网格上使用双线性插值.Bilinar interpolation.24x24 = 576 个图像块变成12x12 = 144 倍因子.
 
-Sự lựa chọn của các yếu tố hợp nhất cho mỗi kịch bản là một siêu tham số. ít hợp nhất = nhiều token = đại diện phong phú hơn.
+Mỗi trường hợp của trường hợp là siêu参数 (Hyperparameter) ⋅更少池化 = 更多词元 = 更丰富表示;更多池化 = 更少词元 = 能放入更多/图像。
 
 ### LLaVA-OneVision-1.5
 
-Việc tiếp tục năm 2025 (LLaVA-OneVision-1.5, arXiv 2509.23661) là "bình trọn mở" về dữ liệu đào tạo, trọng lượng mô hình và mã.
+LLaVA-OneVision-1.5 (ArXiv 2509.23661) được mở rộng hoàn toàn trong các tập huấn dữ liệu, trọng lượng và mã hóa mô hình. Nó đã bù đắp khoảng cách với mô hình độc quyền trên một số chuẩn mực, và cho phép nhiều người hơn sử dụng chương trình.
 
-### Khác biệt với Qwen2.5-VL
+### Đối với Qwen2.5-VL đối với Qwen2.5-VL
 
-Qwen2.5-VL (Dạy 12.09) đưa ra các lựa chọn khác nhau. Nó sử dụng M-RoPE và FPS động thay vì hợp nhất cố định.
+Qwen2.5-VL(第 12.09 课) chọn khác nhau. Nó sử dụng M-RoPE 和动态 FPS, thay thế được định lượng.
 
 ```figure
 l5-onevision-budget
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`là một kế hoạch giảng dạy và ngân sách cho một VLM kiểu OneVision. Với ngân sách token cho mỗi mẫu và một hỗn hợp kịch bản mục tiêu (chẳng hạn 40% hình ảnh đơn, 30% hình ảnh đa, 30% video), nó:
+`code/main.py`Đối với OneVision VLM 规划课程与预算―― cho mỗi mẫu từ từ ngân sách và mục tiêu khung cảnh tập hợp (ví dụ: 40% 单图,30% 多图,30% 视频), nó sẽ:
 
-- Đưa ra độ phân giải, yếu tố hợp nhất và khung cho từng kịch bản.
-- Kiểm tra rằng mọi kịch bản phù hợp với ngân sách chung.
-- Báo cáo số lượng token dự kiến, LLM FLOPs và các kịch bản nào bị thiếu token.
-- Bác in một lịch trình đào tạo từng giai đoạn.
+- Đối với mỗi trường hợp phân phối phân giải, các yếu tố và số lượng.
+-  kiểm tra mọi trường hợp đều có thể đưa vào ngân sách chung.
+- 报告预期词元数、LLM 浮点运算量(FLOPs), cũng như những tình huống词元不足.
+- 打印逐阶段训练调度──
 
-Sử dụng nó để lên kế hoạch một sự điều chỉnh tinh tế của OneVision hoặc để kiểm tra sức khoẻ của một chi phí của việc triển khai VLM theo yêu cầu.
+Sử dụng nó để lập kế hoạch OneVision 微调, hoặc kiểm tra chi phí yêu cầu cá nhân của VLM 部署 có hợp lý không.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-onevision-budget-planner.md`Với phân phối nhiệm vụ mục tiêu và ngân sách cho mỗi mẫu, nó phát ra nhân tố AnyRes, tích hợp mỗi khung hình, số lượng khung video và trọng lượng giai đoạn chương trình giảng dạy.
+本课交付 `outputs/skill-onevision-budget-planner.md` Đưa ra mục tiêu phân phối nhiệm vụ và mỗi mẫu ngân sách, nó phát ra bất kỳ yếu tố nào, từng phần, số lượng video và trọng lượng giai đoạn khóa học.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Sản phẩm của bạn hỗ trợ 80% hình ảnh đơn, 10% hình ảnh đa (2-4 hình ảnh), 10% video (8-16 khung hình). Thiết kế ngân sách token. Bạn sẽ đặt ngân sách bổ sung mà bạn tiết kiệm vì không làm nhiều hình ảnh nặng?
+1. 产品支持 80% 单图、10% 多图(2-4 张图像) 、10% 视频(8-16 ) 。 thiết kế từ元预算──不做重度多图处理节省出的额外预算, nên đặt ở đâu?
 
-2. Đọc LLaVA-OneVision Phần 4.3 (capacities emergent). đề xuất một kỹ năng mới nổi thứ tư mà chương trình giảng dạy có thể mở ra nhưng báo cáo không báo cáo.
+2. LLaVA-OneVision 第 4.3 节(涌现能力)                                                                                                                                                                                                                                                       
 
-3. Thay đổi trình tự chương trình học tập  đào tạo hình ảnh đa hình ảnh trước, sau đó hình ảnh đơn, sau đó video.
+3. 交换课程顺序:先多图,再单图,最后视频──预测哪些基准会下降,以及原因──
 
-4. Bài báo báo cáo các tiêu chuẩn video được đào tạo chỉ trên 8 khung hình mỗi mẫu. Liệu điều đó có tổng quát hóa thành video 30 giây khi suy luận?
+4. 论文报告的视频基准训练每样只用8. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
 
-5. Kết hợp hai tuyến của 24x24 các bản vá đến 12x12 là giảm 4x cho mỗi dim. Thực hiện việc kết hợp trong stdlib Python và xác minh rằng trung bình trên mỗi khối 2x2 phù hợp với đầu ra hai tuyến.
+5. Để phân tích hình ảnh 24x24 khối hai đường đến 12x12, mỗi chiều kích được giảm 2 lần, do đó số lượng từ giảm xuống còn một phần tư.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|-----------------|------------------------|
-| OneVision scenario | "Single-image, multi-image, or video" | One of three input shapes the unified VLM handles; the budget stays constant across |
-| Token budget | "How many tokens per sample" | Total visual tokens the LLM sees per training / inference sample, typically 3000-4000 |
-| Curriculum | "Training order" | Stage ordering (single-image → multi-image → video) chosen for emergent transfer |
-| Bilinear pooling | "Token shrink" | Applying bilinear interpolation to the patch grid (2D) to reduce token count while preserving locality |
-| Emergent skill | "Not trained, still works" | Capability that appears at inference without matching training data, due to curriculum composition |
-| AnyRes-k | "k-tile setup" | k sub-tiles of fixed resolution plus one thumbnail, typical k ∈ {4, 9} |
-| Task transfer | "Cross-scenario generalization" | Skills learned on single-image that apply to video (and vice versa) via shared backbone |
+| OneVision 场景（OneVision scenario） | “单图、多图或视频” | 统一 VLM 处理的三种输入形状之一；跨场景保持预算平衡 |
+| 词元预算（Token budget） | “每样本多少词元” | LLM 在每个训练/推理样本中看到的视觉词元总数，LLaVA-OneVision 中上限约为 6k 到 9k |
+| 课程（Curriculum） | “训练顺序” | 为涌现迁移而选择的阶段顺序：单图 → 多图 → 视频 |
+| 双线性池化（Bilinear pooling） | “缩减词元” | 对二维图像块网格应用双线性插值，在保留局部性的同时减少词元数 |
+| 涌现技能（Emergent skill） | “没训练过，仍能做到” | 由于课程组合而在推理时出现、没有匹配训练数据的能力 |
+| AnyRes-k | “k 图块设置” | k 个固定分辨率子图块加一张缩略图，典型 $k \in \lbrace 4, 9 \rbrace$ |
+| 任务迁移（Task transfer） | “跨场景泛化” | 通过共享骨干网络，将单图学到的技能应用于视频，反之亦然 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Li et al. — LLaVA-OneVision (arXiv:2408.03326)](https://arxiv.org/abs/2408.03326)
-- [LLaVA-OneVision-1.5: Fully Open Framework (arXiv:2509.23661)](https://arxiv.org/abs/2509.23661)
-- [Lin et al. — Video-LLaVA (arXiv:2311.10122)](https://arxiv.org/abs/2311.10122)
-- [Lin et al. — VILA (arXiv:2312.07533)](https://arxiv.org/abs/2312.07533)
-- [Wang et al. — Qwen2-VL (arXiv:2409.12191)](https://arxiv.org/abs/2409.12191)
+- [Li 等人：LLaVA-OneVision（arXiv:2408.03326）](https://arxiv.org/abs/2408.03326)
+- [LLaVA-OneVision-1.5：完全开放框架（Fully Open Framework）（arXiv:2509.23661）](https://arxiv.org/abs/2509.23661)
+- [Lin 等人：Video-LLaVA（arXiv:2311.10122）](https://arxiv.org/abs/2311.10122)
+- [Lin 等人：VILA（arXiv:2312.07533）](https://arxiv.org/abs/2312.07533)
+- [Wang 等人：Qwen2-VL（arXiv:2409.12191）](https://arxiv.org/abs/2409.12191)

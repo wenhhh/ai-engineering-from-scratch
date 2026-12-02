@@ -1,153 +1,153 @@
-# Các mô hình ngôn ngữ video: Các biểu tượng thời gian và đặt đất
+# 视频语言模型:时间词元与定位(Video-Language Models: Temporal Tokens and Grounding)
 
-> Video không phải là một đống ảnh. Một clip 5 giây có thứ tự nguyên nhân, động từ hành động và thời gian sự kiện mà mô hình hình ảnh không thể đại diện. Video-LLaMA (Zhang et al., tháng 6 năm 2023) đã xuất khẩu video-LLM mở đầu tiên với nền tảng âm thanh-quan hình. VideoChat và Video-LLaVA đã mở rộng mô hình. Đến năm 2025, TMRoPE của Qwen2.5-VL đã thu hẹp khoảng cách với các mô hình độc quyền biên giới. Mỗi hệ thống giải quyết các token thời gian khác nhau  Q-former mỗi clip, concat-pool mỗi khung, TMRoPE mỗi token. Bài học này đọc các mẫu, xây dựng một mẫu khung đồng nhất so với động lực, và đánh giá về các nhiệm vụ đặt đất thời gian.
+> Video không phải là một chồng hình ảnh. Trong 5 giây, các đoạn phim có chứa các kết quả theo thứ tự, động tác động từ và thời gian sự kiện, mô hình hình ảnh không thể thể thể hiện được những nội dung này. Video-LLaMA, Zhang, và những người khác, năm 2023 tháng 6 năm) đã giới thiệu mô hình video mở đầu tiên có khả năng nghe theo video có khả năng.
 
 **Type:** Build
-**Languages:** Python (stdlib, frame sampler + temporal-grounding evaluator)
-**Prerequisites:** Phase 12 · 08 (LLaVA-OneVision)
-**Time:** ~180 minutes
+**Languages:** Python（标准库，帧采样器 + 时间定位评估器）, TypeScript
+**Prerequisites:** 阶段 12 · 08（LLaVA-OneVision）
+**Time:** ~180 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Giải thích lý do tại sao mã hóa vị trí thời gian thay đổi hiệu suất video VLM độc lập với mã hóa tầm nhìn.
-- So sánh mẫu khung đồng nhất, động-FPS, và các sự kiện-động hành trên token-per-second so với độ chính xác đất.
-- Mô tả các thiết kế Q-ex-per-clip (Video-LLaMA) vs pooled-per-frame (Video-LLaVA) vs M-RoPE-per-token (Qwen2.5-VL).
-- Hãy nêu tên bốn tiêu chuẩn video: VideoMME, TempCompass, EgoSchema, Video-MMMU.
+- 解释 tại sao thời gian vị trí lập trình có thể độc lập với các bộ lập trình trực quan ảnh hưởng đến hiệu suất của mô hình ngôn ngữ trực quan (VLM).
+- Từ góc độ số lượng từ mỗi giây và tỷ lệ xác định vị trí, so sánh trung bình, tỷ lệ động thái và tỷ lệ biến động.
+- 描述每片段 Q-former(Video-LLaMA) 、逐池化(Video-LLaVA) 和逐词元时间对齐 M-RoPE(Qwen2.5-VL) 的设计──
+- 列出四个视频基准:VideoMME、TempCompass、EgoSchema、Video-MMMU。
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một video 1 phút ở 30 FPS là 1800 khung hình. Với 196 mã thông báo trực quan mỗi khung hình (ViT-B ở 224), đó là 352k mã thông báo lớn hơn bất kỳ bối cảnh LLM nào trong kỷ nguyên 2024 .
+30 FPS có 1 phút video có 1800 ──按每 196 视觉词元计算(224 分辨率 ViT-B), tổng cộng 352k 词元, vượt quá mức độ trên của bất kỳ LLM nào năm 2024──
 
-Có ba chiến lược giảm thiểu:
+Có ba phương pháp giảm thiểu:
 
-1. Các khung mẫu nhỏ (1-8 FPS tùy thuộc vào nội dung).
-2. Đặt các mã đệm của mỗi khung một cách hung hăng (3x3 hoặc 4x4 pool hàng tỷ).
-3. Nén qua một máy Q-former lấy clip 16 khung và phát ra 64 token.
+1. Đối với các mẫu:
+2. Đối với mỗi hình ảnh khối từ được thực hiện tăng cường quy mô (x3 hoặc 4x4 双线性池化)
+3. 通过 Q-former 压缩,将 16 片段作为输入,输出 64 个词元──
 
-Mỗi trade-off khác nhau. Subsampling mất chi tiết thời gian. Pooling mất chi tiết không gian. Q-former mất cả hai một chút nhưng tiết kiệm token.
+Mỗi loại cân nặng đều khác nhau.
 
-Mã hóa vị trí thời gian là trục khác: mô hình làm thế nào biết khung 5 đến trước khung 6? Các tùy chọn bao gồm RoPE thời gian 1D đơn giản (Video-LLaMA), nhúng thời gian học (Video-LLaVA), và TMRoPE (Qwen2.5-VL, 3D đầy đủ).
+时间位置编码是另一个维度:模型如何知道第5 在第6 之前?选项包括简单的一维时间旋转位置编码(RoPE,Video-LLaMA) 、学习式时间嵌入(Video-LLaVA) 和时间对齐 M-RoPE(Qwen2.5-VL,完整三维) 👇
 
-## Khái niệm
+## 概念(The Concept)
 
-### Video-LLaMA: Q-former mỗi clip + nhánh âm thanh
+### Video-LLaMA: 每片段 Q-former + 音频分支(Video-LLaMA: Q-former per clip + branch âm thanh)
 
-Video-LLaMA (2023) là video-LLM mở đầu tiên.
+Video-LLaMA(2023) là chương trình LLM video mở đầu tiên.
 
-- 16 khung hình clip với 2 FPS (vì vậy 8 giây).
-- Các tính năng ViT mỗi khung -> Video Q-former phục vụ qua tất cả 16 khung -> 32 truy vấn được học -> LLM.
-- Chi nhánh âm thanh song song: hình dạng sóng -> ImageBind âm thanh mã hóa -> Audio Q-former -> 32 truy vấn -> LLM.
+- 以 2 FPS 采样 16 片段(即 8 秒)
+- 逐 ViT đặc điểm -> 在全部 16 上执行交叉注意力的视频 Q-former -> 32 个可学习查询 -> LLM。
+- 并行音频分支:波形 -> ImageBind 音频编码器 -> 音频 Q-former -> 32 个查询 -> LLM。
 
-Nguyên: lý luận âm thanh-thông quan.
+优势:视听联合推理──弱点:片段长度固定,不支持任意时间定位──
 
-### VideoChat và Video-LLaVA
+### VideoChat 与 Video-LLaVA(VideoChat và Video-LLaVA)
 
-VideoChat giữ ý tưởng Video-LLaMA nhưng bỏ âm thanh và đơn giản hóa. Video-LLaVA (Lin et al., 2023) đào tạo một bộ mã hóa thị giác duy nhất trên cả hình ảnh và khung video ("sự sắp xếp trước khi chiếu"), cung cấp một đại diện thống nhất. Cả hai đều là mã hóa CLIP đóng băng + MLP + LLM.
+VideoChat giữ lại ý tưởng của Video-LLaMA, nhưng bỏ đi các âm thanh và đơn giản hóa cấu trúc.
 
-Cả hai đều là hệ thống khung hình 8-16.
+两者都无法处理长视频, đều là 8-16 系统──
 
-### Qwen2.5-VL và TMRoPE
+### Qwen2.5-VL với thời gian đối齐 M-RoPE(Qwen2.5-VL và thời gian phù hợp M-RoPE)
 
-Qwen2.5-VL đã giới thiệu TMRoPE  Temporal-Modality Rotary Position Embedding. Mỗi mã đệm mang một vị trí (t, h, w) nơi t là dấu thời gian thực tế (không phải chỉ số khung).
+Qwen2.5-VL giữ lại M-RoPE của Qwen2-VL(多模态旋转位置嵌入,Multimodal Rotary Position Embedding),并将其时间轴与绝对时间对齐.
 
-Sự khác biệt chính từ việc nhúng thời gian đơn giản:
+Khác biệt quan trọng với thời gian đơn giản:
 
-- Thời gian tuyệt đối, không chỉ số. mô hình thấy "tới 4,2 giây" chứ không phải "tới khung 15".
-- Mỗi token quay không phải mỗi clip, mỗi token hình ảnh quay tự do theo dấu thời gian của nó.
-- Nếu bạn lấy mẫu ở 2 FPS ở đây và 4 FPS ở đó, TMRoPE xử lý khoảng cách không đồng đều một cách tự nhiên.
+- Sử dụng thời gian tuyệt đối, chứ không phải chỉ dẫn. Mô hình nhìn thấy là trong 4.2 giây, không phải trong 15 giây.
+- 按词元旋转,而非按片段──每个视觉词元根据自己的时间独立旋转──
+- 兼容动态率──如果这里按 2 FPS、那里按 4 FPS 采样,时间对齐 M-RoPE 原生支持这种不均间隔──
 
-TMRoPE cho phép truy vấn "tại giây nào mèo nhảy?" mô hình có thể phát ra "tới 4,2 giây". Video-LLaMA chỉ có thể nói "trước khi trong clip".
+时间对齐 M-RoPE 支持猫在几秒跳起? 这类查询──模型可以输出在 4.2秒──视频-LLaMA只能说在片段开头──
 
-### Các chiến lược lấy mẫu khung
+### 采样策略(Quát lược lấy mẫu)
 
-Một dạng: mẫu N khung đồng đều trong thời gian. đơn giản, mất đỉnh chuyển động.
+均采样: trong suốt thời gian内均采样 N ── đơn giản, nhưng sẽ mất động lực đỉnh ──
 
-FPS động: mẫu thích ứng dựa trên cường độ chuyển động. Phân tích luồng quang học hoặc khung chọn các phân đoạn chuyển động cao để lấy mẫu dày đặc hơn. Qwen2.5VL chạy trên điều này.
+动态率(Dynamic FPS): Theo động lực tự thích ứng với các mẫu hình.
 
-Động cơ sự kiện: chạy một máy dò nhẹ, lấy mẫu hơn về nơi xảy ra hành động.
+事件驱动:运行轻量检测器, 在动作发生处增加采样──VideoAgent 使用该方式──
 
-Keyframe + context: mẫu ở ranh giới chụp + một vài khung lân cận. Được sử dụng cho nội dung phim.
+关键 + 上下文: 在镜头边界及其相邻若干采样――用于电影类内容――
 
-### Tỷ lệ hợp nhất mỗi khung
+### 逐池化(Bơi bơi mỗi khung)
 
-Với 1 FPS và 576 token mỗi khung hình, một clip 5 phút là 172.800 token.
+Với 1 FPS, mỗi 5 phút có 576 từ tính, 5 phút có 172.800 từ tính.
 
-3x3 pool hàng tỷ đường giảm xuống còn 64 token mỗi khung -> 19.200 token trong 5 phút. điểm dễ dàng cho hầu hết các nhiệm vụ.
+3x3 双线性池化 sẽ giảm xuống còn 64 个词元 -> 5 分共 19,200 个词元── đây là điểm trung điểm thích hợp của hầu hết các nhiệm vụ──
 
-Đặt một nhóm mạnh mẽ hơn (6x6 -> 16 token mỗi khung) cho các dòng công việc của đại lý nơi chi tiết không gian ít quan trọng hơn.
+Đối với không gian chi tiết không quan trọng hơn thông minh cơ thể làm việc dòng, có thể sử dụng hơn mạnh mẽ hơn bể hóa(6x6 -> 每 16 个词元) ⋅
 
-### Bốn tiêu chuẩn video
+### 四个视频基准(Các tiêu chuẩn video bốn)
 
-- VideoMME: hiểu biết video toàn diện, ngắn + trung bình + dài.
-- TempCompass: lý luận thời gian tinh tế, "trước" / "sau" câu hỏi.
-- EgoSchema: video người đầu tiên dài.
-- Video-MMMU: các câu hỏi video đa phương pháp đa ngành.
+- VideoMME: toàn diện video hiểu,覆盖短、中、长视频。
+- TempCompass:细粒度时间推理,之前 / 后问题──
+- EgoSchema:长时域第一人称视频──
+- Video-MMMU:多模态、多学科视频问题──
 
-Một đánh giá video-VLM đầy đủ chạm đến tất cả bốn. Họ nhấn mạnh các trục khác nhau  TempCompass là tất cả về đặt hàng, EgoSchema là về 3 + phút lý luận, VideoMME trải dài thời gian.
+完整的视频 VLM 评估应覆盖四者──它们强调不同维度:TempCompass 专注顺序,EgoSchema 专注 3+ 分钟推理,VideoMME 跨越多种时长──
 
-### Các định dạng đầu ra trục trặc
+### 定位输出格式(Tập trình đầu ra cơ bản)
 
-Các định dạng đầu ra cho việc đặt đất thời gian:
+时间定位的输出格式:
 
-- "Căn cưng nhảy quanh dấu hiệu 4 giây". Mời phân tích nhưng không chính xác.
-- JSON được cấu trúc: `{"event": "jump", "start": 4.1, "end": 4.3}`- Qwen2.5VL chạy theo.
-- Dựa trên token: đặc biệt `<time>4.1</time>`- Đơn vị nội bộ của Qwen2.5VL.
+- 猫大约4秒跳起来──易解,但不精确──
+-  cấu trúc JSON:`{"event": "jump", "start": 4.1, "end": 4.3}` Quwen2.5VL  đối với mô hình đào tạo này
+- 基于词元: đặc biệt `<time>4.1</time>`词元与答案交错──部分视频模型采用这种方式; còn Qwen2.5VL 则把时间编码在M-RoPE 位置 ID,并以文本或JSON 形式作答──
 
-Xây dựng dựa trên token chính xác nhất cho việc sử dụng dòng chảy. định dạng đầu ra JSON của Qwen2.5VL phân tích trực tiếp.
+基于词元的格式对下游使用最准确──Qwen2.5-VL của JSON 输出格式可以直接解析──
 
-### 2026 thực hành tốt nhất
+### 2026 年最佳实践(2026 thực hành tốt nhất)
 
-Đối với VLM video vào năm 2026:
+对于2026 年的视频 VLM:
 
-- Bộ mã hóa: SigLIP 2 với M-RoPE hoặc TMRoPE (Qwen2.5-VL).
-- Phân mẫu khung: FPS động (1-4 tùy thuộc vào chuyển động) với nắp khung tối đa.
-- Phân hợp mỗi khung: 3x3 hàng tỉ.
-- Kết quả: cấu trúc JSON với các trường thời gian + sự kiện.
-- Các điểm chuẩn: VideoMME + TempCompass cho chung; EgoSchema cho tầm xa.
+- 编码器:SigLIP 2 或原生分辨率 ViT, và LLM 中配合时间对齐 M-RoPE(Qwen2.5-VL)
+- 采样:动态率(根据运动选择 1-4), đặt tối đa số trên giới hạn
+- 逐池化:3x3 双线性──
+- 输出:包含时间和事件字段的结构化 JSON。
+- 基准: tiêu dùng nhiệm vụ sử dụng VideoMME + TempCompass;长时域 sử dụng EgoSchema。
 
 ```figure
 video-temporal-patches
 ```
 
-## Sử dụng nó
+## 动手使用(Tận dụng nó)
 
-`code/main.py`bao gồm:
+`code/main.py`包含:
 
-- Các mẫu khung FPS đồng nhất và động.
-- Một đánh giá thời gian đồ chơi: với sự kiện "thực tế cơ bản" tại thời gian T và một sản xuất mô hình, ghi điểm chính xác với dung nạp.
-- Một so sánh giữa Video-LLaMA (16 khung hình, Q-ex), Video-LLaVA (8 khung hình, MLP), Qwen2.5-VL (dynamic FPS + TMRoPE).
+- 均与动态 率采采器
+- 简化时间定位评估器: được định hình xảy ra trong thời gian T của  thực sự đánh dấu 事件和模型输出, trong phạm vi dung lượng khác nhau đánh giá tỷ lệ chính xác.
+- Đối với Video-LLaMA(16 ,Q-ex) 、Video-LLaVA(8 ,MLP) 、Qwen2.5-VL(动态率 + 时间对齐 M-RoPE) ⋅
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-video-vlm-frame-planner.md`. Với một nhiệm vụ video (phòng dõi, nhận dạng hành động, định vị thời gian, tổng kết), nó chọn mẫu khung, yếu tố hợp nhất, định dạng đầu ra và mức độ chính xác dự kiến.
+本课产 出 `outputs/skill-video-vlm-frame-planner.md` Giấy các nhiệm vụ video định hình (监控,动作识别,定位时间,摘要), nó sẽ chọn các thiết bị lấy mẫu, các yếu tố hóa, các định dạng xuất và tỷ lệ xác định dự kiến.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Để xem 3 phút, chọn đồng phục vs FPS động.
+1. Đối với 3 phút, chọn trung bình hoặc động thái 率采样.
 
-2. TMRoPE thêm vào những gì cụ thể mà một bảng nhúng thời gian đơn giản không thể làm?
+2. Thời gian đối với M-RoPE  cụ thể tăng thêm những gì đơn giản thời gian nhúng biểu không thể cung cấp khả năng?
 
-3. Viết một sơ đồ JSON cho việc đặt đất thời gian mà một VLM có thể học được phát ra. Bao gồm các trường hợp lỗi.
+3. 编写 VLM có thể học cách phát ra thời gian định vị JSON 模式──包含错误情况──
 
-4. Đọc phần 3 của Video-LLaVA về "Sự sắp xếp trước khi chiếu". Tại sao điều này tốt hơn so với việc đào tạo các bộ mã hóa hình ảnh và video riêng biệt?
+4. 阅读 Video-LLaVA 第3节 投影前对齐──为什么比分训练图像编码器和视频编码器优越?
 
-5. Với bảng xếp hạng VideoMME, khoảng cách giữa mô hình mở hàng đầu và mô hình độc quyền hàng đầu vào năm 2026 là gì?
+5. Theo xếp hạng VideoMME, đến năm 2026, sự khác biệt giữa mô hình mở mạnh nhất và mô hình độc quyền mạnh nhất là bao nhiêu?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Temporal grounding | "Time-localized answers" | VLM outputs a specific timestamp range for when an event happens |
-| TMRoPE | "Time-Multimodal RoPE" | 3D rotary position with absolute timestamps, used by Qwen2.5-VL |
-| Dynamic FPS | "Motion-aware sampling" | Sample more frames in high-motion segments, fewer in static ones |
-| Frame pooling | "Spatial compress per frame" | Reduce patches per frame with bilinear interpolation before the LLM |
-| Video Q-former | "Clip compressor" | Cross-attention bottleneck mapping N frames to K learned queries |
-| VideoMME | "Video bench" | Comprehensive short/medium/long video benchmark, 2500+ samples |
+| 时间定位（Temporal grounding） | “带时间定位的答案” | VLM 输出事件发生的具体时间戳范围 |
+| 时间对齐 M-RoPE（Time-aligned M-RoPE） | “TMRoPE” | 时间轴跟随绝对时间戳的三维旋转位置编码；Qwen2.5-VL 将其用于视频，Qwen2.5-Omni 将其音视频形式命名为 TMRoPE |
+| 动态帧率（Dynamic FPS） | “运动感知采样” | 高运动片段采更多帧，静态片段采更少帧 |
+| 帧池化（Frame pooling） | “逐帧空间压缩” | 在进入 LLM 前，通过双线性插值减少每帧图像块 |
+| 视频 Q-former（Video Q-former） | “片段压缩器” | 将 N 帧映射为 K 个可学习查询的交叉注意力瓶颈 |
+| VideoMME | “视频基准” | 全面的短、中、长视频基准，包含 2500+ 个样本 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Zhang et al. — Video-LLaMA (arXiv:2306.02858)](https://arxiv.org/abs/2306.02858)
-- [Li et al. — VideoChat (arXiv:2305.06355)](https://arxiv.org/abs/2305.06355)
-- [Lin et al. — Video-LLaVA (arXiv:2311.10122)](https://arxiv.org/abs/2311.10122)
-- [Qwen Team — Qwen2.5-VL (arXiv:2502.13923)](https://arxiv.org/abs/2502.13923)
-- [Lin et al. — VILA-1.5 (arXiv:2312.07533)](https://arxiv.org/abs/2312.07533)
+- [Zhang 等人：Video-LLaMA（arXiv:2306.02858）](https://arxiv.org/abs/2306.02858)
+- [Li 等人：VideoChat（arXiv:2305.06355）](https://arxiv.org/abs/2305.06355)
+- [Lin 等人：Video-LLaVA（arXiv:2311.10122）](https://arxiv.org/abs/2311.10122)
+- [Qwen 团队：Qwen2.5-VL（arXiv:2502.13923）](https://arxiv.org/abs/2502.13923)
+- [Lin 等人：VILA-1.5（arXiv:2312.07533）](https://arxiv.org/abs/2312.07533)

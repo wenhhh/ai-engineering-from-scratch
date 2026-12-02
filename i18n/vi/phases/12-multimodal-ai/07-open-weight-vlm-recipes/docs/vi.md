@@ -1,150 +1,150 @@
-# Công thức chế biến VLM với trọng lượng mở: Điều thực sự quan trọng
+# 开放权重 VLM 方案: thực sự quan trọng yếu tố
 
-> Văn học VLM trọng lượng mở 2024-2026 là một khu rừng của bảng phân hủy. MM1 của Apple đã thử nghiệm 13 kết hợp mã hóa hình ảnh, kết nối và hỗn hợp dữ liệu. Molmo của Allen AI đã chứng minh các bản tóm tắt chi tiết của con người vượt qua việc chưng cất GPT-4V. Cambrian-1 đã chạy 20 + so sánh mã hóa. Idefics2 đã chính thức hóa không gian thiết kế năm trục. Các VLM Prismatic so sánh 27 công thức đào tạo trên một chỉ số chuẩn bị kiểm soát. Trong tất cả những tiếng ồn đó, một tập hợp nhỏ kết quả có thể được ghi trên giấy tờ: mã hóa hình ảnh quan trọng hơn kiến trúc kết nối, hỗn hợp dữ liệu quan trọng hơn cả hai, và các tiêu đề chi tiết của con người vượt qua dữ liệu tổng hợp được chưng cất. Bài học này đọc các bảng đó để bạn không cần phải.
+> 20242026 năm mở quyền VLM  văn bản đầy đủ tiêu thụ kế hoạch. MM1 của Apple đã thử nghiệm 13 loại bộ phận hợp tác bộ máy lập trình hình ảnh, bộ kết nối và bộ kết dữ liệu; Molmo của Allen AI chứng minh chi tiết mô tả nhân tạo tốt hơn GPT-4V 蒸; Cambrian-1 đã thực hiện 20+ loại bộ kết hợp so sánh; Idefics2 明确了五维设计空间; Prismatic VLMs trên các cơ sở quản lý so sánh 27 loại chương trình đào tạo. Trong nhiều kết quả, một số ít kết luận được thành lập: bộ kết hợp hình ảnh quan trọng hơn cấu trúc bộ kết nối, bộ kết hợp dữ liệu quan trọng hơn, chi tiết mô tả nhân tạo tốt hơn bộ kết hợp dữ liệu.
 
 **Type:** Learn + lab
-**Languages:** Python (stdlib, ablation table parser + recipe picker)
-**Prerequisites:** Phase 12 · 05 (LLaVA baseline)
-**Time:** ~180 minutes
+**Languages:** Python, TypeScript（标准库，消融表解析器 + 方案选择器）
+**Prerequisites:** 阶段 12 · 05（LLaVA 基线）
+**Time:** ~180 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Tên miền không gian thiết kế VLM năm trục: mã hóa hình ảnh, kết nối, LLM, hỗn hợp dữ liệu, lịch trình độ phân giải.
-- Đọc bảng trục xuất MM1 / Idefics2 / Cambrian-1 và dự đoán nút nào di chuyển một điểm chuẩn nhất định.
-- Chọn một công thức (code, kết nối, dữ liệu, độ phân giải) cho một VLM mới với ngân sách tính toán và hỗn hợp nhiệm vụ.
-- Giải thích tại sao các tiêu đề chi tiết của con người vượt qua việc chưng cất GPT-4V với số lượng đồng token.
+- Nói về VLM 五维设计空间: hình ảnh编码器, kết nối器,LLM, dữ liệu hỗn hợp, độ phân giải điều chỉnh.
+- 阅读 MM1 / Idefics2 / Cambrian-1 消融表,预测哪个调节项影响给定基准──
+- 根据计算预算和任务组合,为新VLM 选择方案 (编码器,连接器,数据,分辨率)
+- 解释相同词元数下,为什么详细人工描述优于GPT-4V 蒸──
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Có hàng trăm VLM có trọng lượng mở. Hầu hết khoảng cách giữa "tốt" và "đại cấp" không phải là kiến trúc. Đó là dữ liệu, lịch trình độ phân giải và lựa chọn mã hóa. Biết phải xoay đầu tiên khi mô hình của bạn hoạt động kém sẽ giúp bạn tiết kiệm một lỗi 5 triệu GPU-tham.
 
-Làn sóng 2023 (LLaVA-1.5, InstructBLIP, MiniGPT-4) chạy trên cặp tiền huấn luyện + LLaVA-Instruct-150k.
 
-Làn sóng 2024 (MM1, Idefics2, Molmo, Cambrian-1, Prismatic VLMs) đã chạy các vụ trừu tượng đầy đủ.
+2023 năm này model(LLaVA-1.5、InstructBLIP、MiniGPT-4) sử dụng mô tả đối với dự kiến đào tạo + LLaVA-Instruct-150k── như là một đường cơ bản không sai, nhưng MMMU lên hạn khoảng 35%──
 
-## Khái niệm
+Năm 2024 mô hình này (MM1、Idefics2、Molmo、Cambrian-1、Prismatic VLMs) đã được thực hiện kết thúc như tiêu hủy. Kết quả là cả ý tưởng của con người, và có giá trị thực hành.
 
-### Không gian thiết kế năm trục
+## 概念(The Concept)
 
-Idefics2 (Laurençon et al., 2024) đã đặt tên các trục:
+### 五维设计空间 ((Thành công trình thiết kế 5 trục)
 
-1. Bộ mã hóa hình ảnh. CLIP ViT-L/14, SigLIP SO400m/14, DINOv2 ViT-g/14, InternViT-6B. Các bộ mã hóa khác nhau về kích thước vá, độ phân giải và mục tiêu trước khi tập luyện.
-2. Kết nối: MLP (2-4 lớp), Q-Former (32 truy vấn + giao diện chéo), Perceiver Resampler (64 truy vấn), C-Abstractor (công hợp hợp hợp đồng liên kết + hai tuyến).
-3. Mô hình ngôn ngữ: Llama-3 8B / 70B, Mistral 7B, Phi-3, Gemma-2, Qwen2.5.
-4. Dữ liệu đào tạo: cặp phụ đề (CC3M, LAION), giao tiếp (OBELICS, MMC4), hướng dẫn (LLaVA-Instruct, ShareGPT4V, PixMo, Cauldron).
-5. Định hướng độ phân giải: cố định 224/336/448, AnyRes, động lực bản địa.
+Idefics2(Laurençon  et al., 2024) liệt kê những kích thước này:
 
-Mỗi sản xuất VLM đưa ra một lựa chọn trên mỗi trục. Hầu hết sự khác biệt trong điểm số MMMU được giải thích bởi trục 1, 4, và 5  chứ không phải bởi các kết nối bạn chọn.
+1. 图像编码器(Image encoder) ――CLIP ViT-L/14、SigLIP SO400m/14、DINOv2 ViT-g/14、InternViT-6B──不同编码器的图像块大小、分辨率和预训目标不同──
+2. 连接器(Connector) ・MLP(2-4 层)、Q-Former(32 查询 + 交叉注意力)、Perceiver 重采样器(64 查询)、C-Abstractor(卷积 + 双线性池化)。
+3. 语言模型 (Language model) ⋅ Llama-3 8B / 70B、Mistral 7B、Phi-3、Gemma-2、Qwen2.5。
+4. 训练数据(Dữ liệu đào tạo)  mô tả đối với ((CC3M、LAION) 交错数据(OBELICS、MMC4)  chỉ định dữ liệu(LLaVA-Instruct、ShareGPT4V、PixMo、Cauldron) 
+5. 分辨率调度 (分辨率调度) ◎ cố định 224/336/448、AnyRes、原生动态分辨率──训练中逐步提高或始终不变──
 
-### Trục 1: mã hóa > kết nối
+Mỗi sản xuất VLM đều được lựa chọn trên các kích thước khác nhau. Phần lớn sự khác biệt của số lượng MMMU được giải thích bởi kích thước 1⁄4, chứ không phải là sự lựa chọn của các thiết bị kết nối.
 
-MM1 Phần 3.2 cho thấy: trao đổi từ CLIP ViT-L/14 sang SigLIP SO400m/14 thêm 3 điểm MMMU. Thay đổi các kết nối từ MLP sang nhận dạng Resampler thêm ít hơn 1 điểm. Idefics2 sao chép: SigLIP > CLIP, Q-Former ≈ MLP ≈ nhận dạng với cùng số lượng mã thông báo.
+### 维度 1:编码器优于连接器(Axis 1: encoder > connector)
 
-Cambrian-1 "Cambrian Vision Encoders Match-Up" (Tong et al., 2024) chạy 20 + bộ mã hóa trên một tiêu chuẩn trung tâm tầm nhìn (CV-Bench).
+MM1 第 3.2 节 表明: từ CLIP ViT-L/14 换 thành SigLIP SO400m/14,MMMU 提升 3+ 个百分点;连接器 từ MLP 换 thành Perceiver 重采样器,提升不到 1 个百分点──Idefics2 复现结果:SigLIP > CLIP;相同词元数下,Q-Former ≈ MLP ≈ Perceiver──
 
-Mã mã mặc định 2026 cho VLM mở là SigLIP 2 SO400m/14 cho các tính năng ngữ nghĩa + mật, đôi khi được kết nối với các tính năng DINOv2 ViT-g/14 (Cambrian's "Spacial Vision Aggregator" làm điều này).
+Cambrian-1 Cambrian 视觉编码器对决(Cambrian Vision Encoders Match-Up) (Tong 等人,2024) trên trung tâm视觉基准(CV-Bench) đã chạy 20+ 个编码器──榜首混合了DINOv2 和 SigLIP,CLIP 位居中游,ImageBind 和 ViT-MAE 较低──CLIP ViT-L 与 DINOv2 ViT-g/14 在CV-Bench 上相差约 5-7个百分点──
 
-### Trục 2: thiết kế kết nối là một rửa
+2026 năm mở rộng VLM's mặc định lập trình là SigLIP 2 SO400m/14, được sử dụng với các đặc điểm mật, đôi khi với DINOv2 ViT-g/14 đặc điểm拼接(Cambrian's空间视觉聚合器(Space Vision Aggregator)采用此法)。
 
-MM1, Idefics2, Prismatic và MM-Interleaved đều đạt được kết luận tương tự: với số lượng mã thị giác cố định, kiến trúc kết nối hầu như không quan trọng.
+### 维度 2: kết nối thiết bị thiết kế差别不大(Axis 2: thiết kế kết nối là một rửa)
 
-Điều quan trọng là số lượng token. Nhiều token hình ảnh hơn = tính toán LLM hơn = hiệu suất tốt hơn đến một điểm, sau đó giảm lợi nhuận. 64 token mỗi hình ảnh là quá ít cho OCR. 576-1024 token là điểm ngọt ngào cho hầu hết các VLM mở. 2048+ chỉ giúp cho tài liệu và biểu đồ.
+MM1、Idefics2、Prismatic 和 MM-Interleaved đều đạt được kết luận tương tự: số lượng các từ hình ảnh cố định, cấu trúc thiết bị kết nối hầu như không ảnh hưởng đến kết quả.
 
-Q-Former vs MLP là một câu hỏi về chi phí, không phải là một câu hỏi về chất lượng: Q-Former giới hạn các token ở 32-64 bất kể độ phân giải hình ảnh; MLP phát ra tất cả các token patch. Đối với các đầu vào độ phân giải cao, Q-Former lưu trữ bối cảnh LLM; cho độ phân giải thấp, sự khác biệt là tiếng ồn.
+Thực sự quan trọng là số từ. Nhiều từ trong chương trình LLM 计算 = trong một phạm vi nhất định, hiệu suất tốt hơn, sau đó thu nhập giảm.
 
-### Trục 3: kích thước LLM đặt trần
+Q-Former và MLP so sánh là vấn đề chi phí, chứ không phải vấn đề chất lượng: bất kể độ phân giải hình ảnh như thế nào, Q-Former sẽ giới hạn từ số 32-64; MLP 输出 toàn bộ các khối hình ảnh từ số:
 
-Tăng gấp đôi LLM từ 7B đến 13B một cách đáng tin cậy thêm 2-4 điểm trên MMMU trên mỗi bài báo VLM. Ở 70B bạn bão hòa hầu hết các điểm chuẩn. Mức giới hạn lý luận đa phương thức của VLM là giới hạn lý luận văn bản của LLM  bộ mã hóa thị giác chỉ có thể cung cấp nó, không phải lý do cho nó.
+### 维度 3:LLM 规模决定上限(Trục 3: kích thước LLM đặt giới hạn)
 
-Đây là lý do tại sao Qwen2.5VL-72B và Claude Opus 4.7 đập vỡ MMMU-Pro và ScreenSpot-Pro: bộ não ngôn ngữ là rất lớn. Một VLM 7B không thể thay thế cho một VLM 70B thông qua thiết kế kết nối thông minh.
+Trong mỗi bài luận VLM, sẽ LLM từ 7B gấp đôi đến 13B, đều ổn định mang lại MMMU 2-4% điểm nâng cấp. Đến 70B, hầu hết các chuẩn bị xu hướng đến 和.
 
-### Trục 4: dữ liệu  chi tiết người caption beat chưng cất
+Đó là lý do nổi bật của Qwen2.5-VL-72B và Claude Opus 4.7 trên MMMU-Pro và ScreenSpot-Pro: mô hình ngôn ngữ rất lớn.
 
-Molmo + PixMo (Deitke et al., 2024) là kết quả 2024 mà mọi người nên đọc. Allen AI đã có các nhà ghi chú con người mô tả hình ảnh trong 1-3 phút mật độ nói chuyện-đối với văn bản, tạo ra 712K hình ảnh có nét mật. Không có khử trùng GPT-4V ở bất cứ đâu trong dữ liệu đào tạo.
+### 维度 4: dữ liệu,详细人工描述优于蒸(Axis 4: dữ liệu  chi tiết người phụ đề vượt trội chưng cất)
 
-Molmo-72B đánh bại Llama-3.2-90B-Vision trên 11 trong 11 điểm chuẩn. Delta không phải là kiến trúc  nó là chất lượng caption. Các tựa đề chi tiết của con người chứa 5-10 lần nhiều thông tin mỗi hình ảnh so với các tựa đề web ngắn và ở lại thực tế được đặt nền trong khi phân tán GPT-4V ảo giác.
+Molmo + PixMo(Deitke 等人,2024) là những gì mọi người nên đọc trong năm 2024.
 
-ShareGPT4V (Chen et al., 2023) và Cauldron (Idefics2) đã theo dõi cùng một cuốn sách chơi với các tiêu đề người + GPT-4V hỗn hợp.
+Molmo-72B trong tất cả 11基准 đánh bại Llama-3.2-90B-Vision. Sự khác biệt đến từ mô tả chất lượng, chứ không phải cấu trúc.
 
-### Trục 5: giải pháp và lịch trình của nó
+ShareGPT4V(Chen 等人,2023)和 Cauldron(Idefics2) cũng theo ý tưởng này,混合人工与GPT-4V 描述──趋势明确:面向 2026年前沿,描述密度 > 描述数量 > 蒸便利性──
 
-Idefics2's ablations: 384 -> 448 thêm 1-2 điểm. 448 -> 980 với phân chia hình ảnh (AnyRes) thêm 3-5 điểm khác trên các tiêu chuẩn OCR.
+### 维度 5:分辨率及其调度 ((Axis 5: độ phân giải và lịch trình của nó)
 
-Cambrian-1 đã thực hiện một sự đổi giá độ phân giải so với token: với tính toán cố định, bạn có thể có nhiều token với độ phân giải thấp hơn hoặc ít token với độ phân giải cao hơn.
+Idefics2 消融结果:384 -> 448 提升 1-2 个百分点;通过图像分拆(AnyRes) từ 448 -> 980, trên OCR基准再提升 3-5 个百分点── cố định độ phân giải đào tạo ở trung bình và tỷ lệ độ xác thực ở trong giai đoạn bước vào nền tảng; dần dần nâng cao độ phân giải( từ 224 开始,以 448 hoặc kết thúc độ phân giải nguyên sinh) đào tạo nhanh hơn, cuối cùng hiệu suất cao hơn──
 
-Công thức sản xuất năm 2026: tàu giai đoạn 1 ở 384 cố định, giai đoạn 2 với độ phân giải động lên đến 1280 cho các nhiệm vụ nặng OCR.
+Cambrian-1 nghiên cứu cân bằng giữa độ phân giải và từ: dưới số lượng tính toán cố định, có thể chọn nhiều từ có độ phân giải thấp hơn, hoặc ít từ có độ phân giải cao hơn.
 
-### So sánh được kiểm soát bởi Prismatic
+Chương trình sản xuất năm 2026: giai đoạn 1 trong tập luyện phân giải cố định 384; giai đoạn 2  đối với nhiệm vụ đặc OCR sử dụng tối đa 1280 động thái phân giải.
 
-Prismatic VLMs (Karamcheti et al., 2024) là bài báo kiểm soát tất cả các trục.
+### Prismatic 受控比较 (Phân so sánh được kiểm soát theo Prismatic)
 
-- Số lượng mã thông báo trực quan mỗi hình ảnh giải thích ~ 60% sự khác biệt.
-- Sự lựa chọn của bộ mã hóa giải thích ~ 20%.
-- Kiến trúc kết nối giải thích ~5%.
-- Tất cả mọi thứ khác (mix dữ liệu, lập trình, LR) ~ 15% còn lại.
+Các VLM Prismatic ((Karamcheti 等人,2024) kiểm soát tất cả các chiều kích.
 
-Đây là một sự phân hủy thô lỗ, nhưng nó là câu trả lời sạch nhất cho "điều gì tôi nên bỏ đi trước" trong văn học.
+- Mỗi hình ảnh từ số giải thích khoảng 60% của sự khác biệt.
+- 编码器选择解释 khoảng 20%
+- 连接器架构解释 khoảng 5%
+- 其他所有因素 (数据混合、调度器、学习率) giải thích phần còn lại khoảng 15%
 
-### Một người chọn cho năm 2026
+Đây chỉ là một phân tích thô sơ, nhưng nó là câu trả lời rõ ràng nhất trong văn bản về những gì cần phải được tiêu thụ trước.
 
-Với bằng chứng, công thức mở VLM mặc định cho một dự án mới vào năm 2026:
+### 2026 年的选择方案 (một người chọn cho năm 2026)
 
-- Mã mã hóa: SigLIP 2 SO400m/14 ở độ phân giải bản địa với NaFlex, kết nối với DINOv2 ViT-g/14 để có tính năng dày đặc nếu bạn cần phân đoạn / đặt đất.
-- Cụ thể: 2 lớp MLP trên mã thông báo vá. Tránh Q-Former trừ khi bạn bị hạn chế mã thông báo.
-- LLM: Qwen2.5 / Llama-3.1 / Gemma 2, 7B cho chi phí, 70B cho chất lượng, được chọn theo độ trễ mục tiêu.
-- Dữ liệu: PixMo + ShareGPT4V + Cauldron, được bổ sung với dữ liệu hướng dẫn cụ thể cho nhiệm vụ.
-- Độ phân giải: động (min 256, tối đa 1280 pixel mỗi bên dài).
-- Chương trình: Lớp nối giai đoạn 1 (chỉ cho máy chiếu), giai đoạn 2 hoàn chỉnh, giai đoạn 3 hoàn chỉnh cụ thể cho nhiệm vụ.
+Theo các bằng chứng, các chương trình VLM mới được thông qua vào năm 2026 bao gồm:
 
-Mỗi một trong những mặc định này bắt nguồn từ một sự giảm cân đo lường trong các báo cáo được trích dẫn ở cuối bài học này.
+- 编码器:带 NaFlex 的原生分辨率 SigLIP 2 SO400m/14;若需要分割/依关联(Grounding), với DINOv2 ViT-g/14 拼接以获取密集特征──
+- 连接器:作用于图像块词元的两层 MLP──除非词元受限,否则跳过Q-Former──
+- LLM:Qwen2.5 / Llama-3.1 / Gemma 2,按目标延迟选择;重成本选 7B,重质量选 70B。
+- 数据:PixMo + ShareGPT4V + Cauldron, bổ sung lại nhiệm vụ chỉ định cụ thể dữ liệu.
+- 分辨率:动态(长边最小 256、最大 1280 像素)
+- 调度: giai đoạn 1 đối với 齐( chỉ投影器), giai đoạn 2 全量微调, giai đoạn 3 任务特定微调──
+
+Mỗi lựa chọn được chọn đều có thể được bắt nguồn từ cuối bài học này.
 
 ```figure
 l5-vlm-recipe-knobs
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`là một trình phân tích bảng phân hủy và chọn công thức. Nó mã hóa các bảng phân hủy MM1 và Idefics2 (đồng nhất) và cho phép bạn truy vấn:
+`code/main.py`là máy phân tích và chọn các chương trình. Nó đã lập trình phiên bản ngắn gọn của MM1 và Idefics2 của bảng phân tích, để bạn hỏi:
 
-- "Với ngân sách X và nhiệm vụ Y, công thức nào sẽ thắng?"
-- "Nếu tôi đổi SigLIP thành CLIP trên một Llama 7B, delta MMMU dự kiến là gì?"
-- "Tôi nên chọn trục nào trước tiên để có được câu trả lời tự tin 80%?"
+-  Đặt ra ngân sách X và nhiệm vụ Y, những gì chiến thắng?
+-  Trong 7B Llama 上将 SigLIP 换 thành CLIP, dự kiến MMMU 差异是多少?
+- Để có được sự tin tưởng 80% của câu trả lời, bạn nên đầu tiên tiêu thụ ở mức nào?
 
-Kết quả là một danh sách công thức xếp hạng với các điểm tham khảo dự kiến và một khuyến nghị "blah trước".
+输出 là một danh sách các chương trình sắp xếp về sự khác biệt cơ sở dự kiến, cũng như những đề xuất về những gì đã được tiêu thụ trước đó.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-vlm-recipe-picker.md`. Với một kết hợp nhiệm vụ mục tiêu, ngân sách tính toán và mục tiêu trễ, nó phát hành một công thức đầy đủ (code, kết nối, LLM, kết hợp dữ liệu, lịch trình giải quyết) với các trích dẫn đến việc trừ bỏ biện minh cho mỗi lựa chọn.
+本课交付 `outputs/skill-vlm-recipe-picker.md` Đặt mục tiêu: Bộ phận nhiệm vụ, ngân sách và dự án trì hoãn, nó phát hành các chương trình hoàn chỉnh (nói: 编码器, kết nối, LLM, dữ liệu hỗn hợp, phân giải), và sử dụng các ý tưởng của các kỹ sư mỗi khi khởi động một dự án VLM mới.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đọc MM1 Phần 3.2. Đối với một LLM 2B cố định với ngân sách 50M hình ảnh, mã hóa nào thắng?
+1. 阅读 MM1 第 3.2 节.  Phương án 2B LLM 预算 50M 图像时, 编码器 nào thắng?
 
-2. Cambrian-1 phát hiện ra rằng kết nối DINOv2 + SigLIP vượt trội hơn chỉ riêng trên các điểm tham khảo tập trung vào tầm nhìn nhưng không thêm tín hiệu nào trên MMMU.
+2. Cambrian-1 发现,拼音 DINOv2 + SigLIP 在视觉中心基准上优于单独使用任一,但在MMMU上没有增加信号――预测哪些基准升升,哪些保持不变――
 
-3. Mục tiêu của bạn là một đại lý UI di động trên một 2B LLM. Chọn bộ mã hóa, kết nối, độ phân giải và kết hợp dữ liệu. Định lý cho mỗi lựa chọn bằng một bảng ablation cụ thể.
+3. 目标是基于2B LLM's mobile UI 智能体――选择编码器、连接器、分辨率和数据混合――使用具体消融表论证的每个选择――
 
-4. Molmo bán mẫu 4B và 72B. 4B cạnh tranh với các VLM 7B đóng cửa; 72B đánh bại Llama-3.2-90B-Vision trên các điểm chuẩn 11/11. Điều đó cho bạn biết gì về giả thuyết cao nguyên kích thước LLM?
+4. Molmo  cung cấp 4B 和 72B 模型──4B 能与闭源 7B VLM 竞争,72B trong 11/11 个基准上击败Llama-3.2-90B-Vision── điều này có gì cho giả định của LLM quy mô nền tảng?
 
-5. Thiết kế một bảng phân hủy để tách chất lượng hỗn hợp dữ liệu từ chất lượng mã hóa trên một VLM 7B.
+5. 设计一个消融表,在7B VLM上将数据混合质量与编码器质量的影响分离――至少需要几次训练?提出四维设置――
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|-----------------|------------------------|
-| Ablation | "Turning one knob" | Training multiple runs that differ in exactly one design-space axis, holding everything else constant |
-| Connector | "Bridge" / "projector" | Trainable module that maps vision encoder output into the LLM's token space (MLP, Q-Former, Perceiver) |
-| Detailed human caption | "Dense caption" | A multi-sentence human-written description (typically 80-300 tokens) richer than a web alt text |
-| Distillation | "GPT-4V captions" | Training data generated by a stronger proprietary VLM; convenient but prone to inherited hallucination |
-| AnyRes / dynamic res | "High-res path" | Strategy to feed images larger than the encoder's native resolution via tiling or M-RoPE |
-| Resolution ramp | "Curriculum" | Training schedule that starts low-resolution and increases, speeding alignment learning |
-| Vision-centric bench | "CV-Bench / BLINK" | Evaluation that stresses fine-grained visual perception rather than language-heavy reasoning |
-| PixMo | "Molmo's data" | Allen AI's 712K densely-captioned image dataset; human speech transcribed into dense captions |
+| 消融（Ablation） | “调整一个旋钮” | 多次训练仅在设计空间的一个维度上不同，其他所有因素保持不变 |
+| 连接器（Connector） | “桥接器” / “投影器” | 将视觉编码器输出映射到 LLM 词元空间的可训练模块（MLP、Q-Former、Perceiver） |
+| 详细人工描述（Detailed human caption） | “密集描述” | 多句人工撰写的描述（通常 80-300 词元），比网页替代文字更丰富 |
+| 蒸馏（Distillation） | “GPT-4V 描述” | 由更强专有 VLM 生成的训练数据；方便，但容易继承幻觉 |
+| AnyRes / 动态分辨率（dynamic res） | “高分辨率路径” | 通过分块或 M-RoPE 输入大于编码器原生分辨率的图像 |
+| 分辨率渐增（Resolution ramp） | “课程式训练” | 从低分辨率开始并逐渐提高的训练调度，加快对齐学习 |
+| 视觉中心基准（Vision-centric bench） | “CV-Bench / BLINK” | 强调细粒度视觉感知，而非语言密集推理的评估 |
+| PixMo | “Molmo 的数据” | Allen AI 的 712K 张密集描述图像数据集；将人工语音转录为密集描述 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [McKinzie et al. — MM1 (arXiv:2403.09611)](https://arxiv.org/abs/2403.09611)
-- [Laurençon et al. — Idefics2 / What matters building VLMs (arXiv:2405.02246)](https://arxiv.org/abs/2405.02246)
-- [Deitke et al. — Molmo and PixMo (arXiv:2409.17146)](https://arxiv.org/abs/2409.17146)
-- [Tong et al. — Cambrian-1 (arXiv:2406.16860)](https://arxiv.org/abs/2406.16860)
-- [Karamcheti et al. — Prismatic VLMs (arXiv:2402.07865)](https://arxiv.org/abs/2402.07865)
+- [McKinzie 等人：MM1（arXiv:2403.09611）](https://arxiv.org/abs/2403.09611)
+- [Laurençon 等人：Idefics2 /《构建 VLM 时的重要因素（What matters building VLMs）》（arXiv:2405.02246）](https://arxiv.org/abs/2405.02246)
+- [Deitke 等人：Molmo 与 PixMo（arXiv:2409.17146）](https://arxiv.org/abs/2409.17146)
+- [Tong 等人：Cambrian-1（arXiv:2406.16860）](https://arxiv.org/abs/2406.16860)
+- [Karamcheti 等人：Prismatic VLMs（arXiv:2402.07865）](https://arxiv.org/abs/2402.07865)
