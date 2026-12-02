@@ -1,122 +1,123 @@
-# Các tiêu chuẩn: WebArena và OSWorld
+# 基准测试:WebArena 与 OSWorld(Thêm chuẩn: WebArena và OSWorld)
 
-> WebArena kiểm tra khả năng đại lý web trên bốn ứng dụng tự lưu trữ. OSWorld kiểm tra khả năng đại lý máy tính để bàn trên Ubuntu, Windows, macOS. Khi phát hành (20232024) cả hai đều cho thấy khoảng cách lớn giữa các đại lý tốt nhất trong lớp và con người.
+> WebArena 通过四个自托管应用测试网页智能体能力──OSWorld 跨 Ubuntu、Windows 和 macOS 测试桌面智能体能力──发布时间(20232024年), cả hai đều cho thấy sự khác biệt rõ ràng giữa các cơ thể thông minh và con người── khoảng cách đang giảm đi, mô hình mất hiệu quả không thay đổi──
 
 **Type:** Learn
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 19 (SWE-bench, GAIA)
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 19（SWE-bench、GAIA）
+**Time:** 约 60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Mô tả bốn ứng dụng tự lưu trữ của WebArena và lý do tại sao đánh giá dựa trên thực hiện quan trọng.
-- Giải thích tại sao OSWorld sử dụng ảnh chụp màn hình thực của hệ điều hành thay vì API truy cập.
-- Hãy nêu tên hai chế độ thất bại chính của OSWorld: GUI và kiến thức hoạt động.
-- Tóm lại những gì OSWorld-G và OSWorld-Human thêm vào điểm tham khảo cơ bản.
+- Mô tả bốn ứng dụng tự quản lý của WebArena, và lý do tại sao đánh giá dựa trên thực hiện là quan trọng.
+- 解释 OSWorld tại sao sử dụng hệ điều hành thực tế截图, chứ không phải không có rào cản API.
+- 列出 OSWorld's two main failure mode: hình dạng giao diện định vị (GUI grounding) và kiến thức hoạt động (operational knowledge)
+- 概述 OSWorld-G và OSWorld-Human trên cơ sở cơ sở đã tăng lên gì.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Các đại lý tổng quát có thể gọi công cụ. Họ có thể điều khiển trình duyệt qua 20 nhấp chuột để hoàn thành thanh toán mua sắm? Họ có thể cấu hình một hộp Linux chỉ sử dụng bàn phím và chuột? Đây là câu hỏi WebArena và OSWorld trả lời.
+Nhưng chúng có thể điều khiển trình duyệt không? Nhấp vào 20 lần, hoàn thành việc mua hàng?
 
-## Khái niệm
+## 概念(The Concept)
 
-### WebArena (Zhou et al., ICLR 2024)
+### WebArena(Zhou 等,ICLR 2024)
 
-- 812 nhiệm vụ dài đường dài trên bốn ứng dụng web tự lưu trữ: một trang web mua sắm, một diễn đàn, một công cụ phát triển giống như GitLab, một CMS kinh doanh.
-- Thêm các tiện ích: bản đồ, máy tính, scratchpad.
-- Đánh giá dựa trên việc thực hiện thông qua APIs phòng tập thể dục  đã đặt hàng, vấn đề đã bị đóng, trang CMS đã được cập nhật?
-- Khi phát hành: chất độc GPT-4 tốt nhất đạt thành công 14,41% so với con người 78,24%.
+- 812 nhiệm vụ dài chu kỳ, bao gồm bốn ứng dụng tự quản lý: mua sắm website, diễn đàn, như GitLab và các công cụ quản lý nội dung doanh nghiệp.
+- 其他有地图,计算器和草稿板等辅助工具──
+- Thông qua gym API  thực hiện đánh giá dựa trên thực hiện: Order có xuống 问题 có đóng  CMS 页面 có được cập nhật không?
+- 发布时: GPT-4 智能体 thành công tốt nhất là 14,41%, người là 78,24%。
 
-Các bản khung tự lưu trữ quan trọng  điểm chuẩn không nhét bởi vì các ứng dụng mục tiêu được gắn và có thể tái tạo.
+Định vị tự quản là rất quan trọng: phiên bản ứng dụng mục tiêu được cố định và có thể thực hiện, do đó, cơ sở sẽ không bị thay đổi bởi ứng dụng bên ngoài không ổn định.
 
-### Các mở rộng
+### 扩展(Tăng tiến)
 
-- **VisualWebArena** các nhiệm vụ dựa trên hình ảnh nơi thành công phụ thuộc vào việc giải thích hình ảnh (các bức ảnh màn hình như quan sát hạng nhất).
-- **TheAgentCompany**(Dec 2024)  thêm terminal + mã hóa; giống như một môi trường làm việc từ xa thực sự.
+- **VisualWebArena**: cần quan điểm định vị của nhiệm vụ, thành công phụ thuộc vào hình ảnh hiểu,截图被作为一等观测──
+- **TheAgentCompany**(2024 年 12 月): tăng kết thúc với mã hóa, gần hơn với thực tế môi trường làm việc từ xa hơn.
 
-### OSWorld (Xie et al., NeurIPS 2024)
+### OSWorld(Xie等,NeurIPS 2024)
 
-- 369 nhiệm vụ máy tính thực sự trên Ubuntu, Windows, macOS.
-- Kiểm soát bàn phím và chuột dạng tự do của các ứng dụng thực.
-- 1920×1080 ảnh chụp màn hình như quan sát.
-- Khi phát hành: mô hình tốt nhất 12,24% so với con người 72,36%.
+- 369 个真实计算机任务,跨 Ubuntu、Windows 和 macOS──
+- Tự do sử dụng bàn phím và chuột kiểm soát thực tế ứng dụng.
+- 以 1920×1080 截图作为观测──
+- 发布时: mô hình tốt nhất là 12,24%, người là 72,36%.
 
-### Các chế độ thất bại chính
+### 主要失效模式 (Phương thức thất bại chính)
 
-1. **GUI grounding.**Phép đồ thị phần tử Pixel →. Các mô hình vật lộn để định vị các phần tử UI một cách đáng tin cậy trong 1920 × 1080.
-2. **Operational knowledge.**Menu nào có cài đặt, cách tắt bàn phím nào, bảng ưu tiên nào.
+1. **图形界面定位（GUI grounding）。**像素到元素的映射──模型难以在 1920×1080 画面中可靠定位 UI 元素──
+2. **操作知识（Operational knowledge）。**设置在哪个菜单,应使用哪个快捷键,哪个偏好设置板――人类通过多年积累获得这种长尾知识――
 
-### Tiếp tục
+### 后续工作(Tuyên tiếp)
 
-- **OSWorld-G** 564 mẫu bộ ghép đất + bộ huấn luyện Jedi.
-- **OSWorld-Human** các quỹ đạo hành động vàng được chọn bằng tay.
+- **OSWorld-G**Có 564 mẫu thiết lập thiết bị và tập hợp huấn luyện Jedi.
+- **OSWorld-Human**: Artificial Organizing of Gold Movement轨迹(Gold Action Trajectories) ⋅ Nó cho thấy, các bước sử dụng các loại điện tử thông minh hàng đầu là 1.42.7 lần các bước cần thiết, tức là khoảng cách hiệu quả của quỹ đạo ⋅
 
-### Tại sao điều này quan trọng
+### Tại sao điều này quan trọng)
 
-Claude sử dụng máy tính, OpenAI CUA, Gemini 2.5 sử dụng máy tính (Dạy học 21) tất cả đào tạo trên khối lượng công việc được định hình bởi WebArena và OSWorld.
+Claude sử dụng máy tính, OpenAI CUA, Gemini 2.5 Sử dụng máy tính, tất cả đều sử dụng WebArena và OSWorld để tạo ra tập luyện tải trọng làm việc.
 
-### Khi đánh giá so sánh đi sai
+### 基准测试的误区(Trong khi đánh giá so sánh sai)
 
-- **Screenshot-only evals.**OSWorld được điều khiển bằng ảnh chụp màn hình; đánh giá một đại lý sử dụng DOM hoặc API truy cập trên OSWorld bỏ lỡ thách thức đặt đất.
-- **Ignoring trajectory length.**Chỉ đạt tỷ lệ thành công bỏ lỡ 1.4-2.7x không hiệu quả bước OSWorld-Human bề mặt.
-- **Stale self-hosted apps.**Các ứng dụng của WebArena pin các phiên bản cụ thể; cập nhật mà không cần tái điều chỉnh phá vỡ khả năng so sánh.
+- **仅截图评估（Screenshot-only evals）。**OSWorld được điều khiển bởi các thiết bị chụp; sử dụng nó để đánh giá sử dụng DOM hoặc không có rào cản API của các thiết bị thông minh, sẽ bỏ lỡ vị trí thách thức.
+- **忽略轨迹长度（Ignoring trajectory length）。**Chỉ tính tỷ lệ thành công, sẽ bỏ qua OSWorld-Human  tiết lộ 1.42.7 lần các bước kém hiệu quả vấn đề.
+- **陈旧的自托管应用（Stale self-hosted apps）。**Ứng dụng của WebArena được cố định trong phiên bản cụ thể; nâng cấp sau khi không sắp xếp lại nhiệm vụ, sẽ phá hủy tính khả thi.
 
 ```figure
 ae-agent-human-gap
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện một dây thắt máy web đồ chơi:
+`code/main.py`实现一个用于实验的网页智能体执行框架 (Hành động):
 
-- Một máy trạng thái "app mua sắm" tối thiểu: list_items, add_to_cart, checkout.
-- Các quỹ đạo vàng cho 3 nhiệm vụ.
-- Một nhân viên có kịch bản cố gắng mỗi nhiệm vụ.
-- Đánh giá dựa trên thực hiện (điểm tra trạng thái) và chỉ số hiệu quả quỹ đạo (giải pháp so với vàng).
+- Ứng dụng mua sắm  trạng thái: danh sách_lưu ý, thêm_to_cart, thanh toán 
+- 3 nhiệm vụ của Gold Trails:
+- 尝试每个任务的脚本化智能体――
+- 基于执行的评估器 () 状态检查 () 和轨迹效率指标 () 步数对黄金轨迹) 
 
-Đi đi.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Kết quả: tỷ lệ thành công và hiệu quả đường mòn mỗi nhiệm vụ, phản ánh phương pháp của OSWorld-Human.
+输出: tỷ lệ thành công và hiệu quả của mỗi nhiệm vụ, đối phó với phương pháp OSWorld-Human
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-- **WebArena Verified**tự lưu trữ trên một cluster nội bộ để đánh giá liên tục.
-- **OSWorld**trong một đội máy tính ảo cho các đại lý máy tính để bàn.
-- **Computer-use agents**(Dân học 21) Claude, OpenAI CUA, Gemini đều được đào tạo về những khối lượng công việc như thế này.
-- **Your own product flows** bắt được quỹ đạo vàng cho 20 nhiệm vụ hàng đầu của bạn; chạy các đại lý chống lại chúng hàng tuần.
+- **WebArena Verified**: trong nội bộ tập thể tự quản, tiếp tục đánh giá.
+- **OSWorld**: trong tập thể máy ảo đánh giá bàn mặt thông minh.
+- **计算机使用智能体（Computer-use agents）**(第 21 课):Claude、OpenAI CUA、Gemini đều trong quá trình tập luyện trên một khối lượng tương tự.
+- **自己的产品流程**: Để sử dụng thường xuyên nhất 20 nhiệm vụ ghi lại quỹ đạo vàng, hàng tuần để cho các cơ thể thông minh thực hiện và đối chiếu.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-web-desktop-harness.md`xây dựng một hệ thống web/desktop với các metric evalu và trajectory efficiency dựa trên thực hiện.
+`outputs/skill-web-desktop-harness.md`构建网页或桌面智能体执行框架 (Hành động), cung cấp dựa trên đánh giá và chỉ số hiệu quả đường mòn được thực hiện.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Cải đệm đồ chơi với một ứng dụng thứ hai (một diễn đàn).
-2. Thêm báo cáo hiệu quả quỹ đạo cho mỗi nhiệm vụ.
-3. Thực hiện một công cụ "đánh nhiễu"  một quỹ đạo vàng không bao giờ sử dụng.
-4. Đọc OSWorld-G. Làm thế nào bạn phân biệt thất bại về việc đặt đất với thất bại về kế hoạch trong các đánh giá của riêng bạn?
-5. Đọc các ứng dụng của WebArena README. Khi bạn nâng cấp một trong các phiên bản ứng dụng gắn kết, bạn sẽ bị hỏng gì?
+1. Để thực hiện các hoạt động của mình, hãy sử dụng các phương pháp này để tăng thêm ứng dụng:
+2. 添加逐任务轨迹效率报告―― Trong thí nghiệm của bạn, số bước của cơ thể thông minh là 1 lần, 2 lần hay 3 lần của quỹ đạo vàng?
+3. 实现一个干扰工具,即黄金轨迹从未使用的工具── 脚本化智能体会受到诱惑吗?
+4. 阅读 OSWorld-G. Bạn sẽ phân biệt điểm thất bại định vị và thất bại lập kế hoạch trong đánh giá của mình như thế nào?
+5. 阅读 WebArena's Application README. 升级某固定的版本的应用程序时,什么会被破坏?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| WebArena | "Web agent benchmark" | 812 tasks across 4 self-hosted apps; gym-style evaluation |
-| VisualWebArena | "Visual WebArena" | Visually grounded WebArena; screenshots are observations |
-| OSWorld | "Desktop agent benchmark" | 369 tasks on real Ubuntu/Windows/macOS |
-| GUI grounding | "Pixel-to-element mapping" | Model localizing UI elements in 1920x1080 |
-| Operational knowledge | "OS know-how" | Which menu, which shortcut, which preference pane |
-| OSWorld-G | "Grounding suite" | 564 grounding-only samples + training set |
-| OSWorld-Human | "Gold trajectories" | Manual expert action sequences to measure efficiency |
-| Trajectory efficiency | "Steps over gold" | Agent step count divided by human minimum |
+| WebArena | “网页智能体基准” | 跨 4 个自托管应用的 812 个任务，采用 gym 式评估 |
+| VisualWebArena | “视觉版 WebArena” | 需要视觉定位的 WebArena，以截图作为观测 |
+| OSWorld | “桌面智能体基准” | 在真实 Ubuntu/Windows/macOS 上执行 369 个任务 |
+| 图形界面定位（GUI grounding） | “像素到元素的映射” | 模型在 1920x1080 画面中定位 UI 元素 |
+| 操作知识（Operational knowledge） | “操作系统使用知识” | 使用哪个菜单、快捷键和偏好设置面板 |
+| OSWorld-G | “定位套件” | 564 个仅测定位的样本，加上训练集 |
+| OSWorld-Human | “黄金轨迹” | 人工专家动作序列，用于衡量效率 |
+| 轨迹效率（Trajectory efficiency） | “相对黄金轨迹的步骤数” | 智能体步骤数除以人类最少步骤数 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Zhou et al., WebArena (arXiv:2307.13854)](https://arxiv.org/abs/2307.13854) Định nghĩa web bốn ứng dụng
-- [Xie et al., OSWorld (arXiv:2404.07972)](https://arxiv.org/abs/2404.07972) Định nghĩa bảng điều khiển trên máy tính để bàn
-- [Anthropic, Introducing computer use](https://www.anthropic.com/news/3-5-models-and-computer-use) Khả năng hình dạng chuẩn của Claude
-- [OpenAI, Computer-Using Agent](https://openai.com/index/computer-using-agent/) Số OSWorld và WebArena
+- [Zhou 等，WebArena（arXiv:2307.13854）](https://arxiv.org/abs/2307.13854): 4 ứng dụng
+- [Xie 等，OSWorld（arXiv:2404.07972）](https://arxiv.org/abs/2404.07972):跨操作系统桌面基准
+- [Anthropic《引入计算机使用能力》（Introducing computer use）](https://www.anthropic.com/news/3-5-models-and-computer-use):受基准塑造的Claude 能力
+- [OpenAI，Computer-Using Agent](https://openai.com/index/computer-using-agent/):OSWorld và WebArena số字

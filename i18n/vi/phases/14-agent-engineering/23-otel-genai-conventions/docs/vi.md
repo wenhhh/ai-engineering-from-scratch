@@ -1,132 +1,133 @@
-# OpenTelemetry GenAI Công ước ngữ nghĩa
+# OpenTelemetry GenAI 语义约定(OpenTelemetry GenAI Công ước ngữ nghĩa)
 
-> OpenTelemetry's GenAI SIG (được ra mắt vào tháng 4 năm 2024) xác định các quy trình tiêu chuẩn cho điện toán đại lý. Tên của span, thuộc tính và các quy tắc nắm bắt nội dung hội tụ giữa các nhà cung cấp vì vậy dấu vết đại lý có nghĩa là cùng một điều trong Datadog, Grafana, Jaeger và Honeycomb.
+> GenAI 特别兴趣小组 của OpenTelemetry (SIG, được thành lập vào tháng 4 năm 2024) đã thiết lập các quy tắc về dữ liệu thông minh cho các thiết bị thông minh.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 13 (LangGraph), Phase 14 · 24 (Observability Platforms)
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 13（LangGraph），第 14 阶段 · 24（可观测性平台）
+**Time:** 约 60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Tên gọi các loại phạm vi GenAI: mô hình/thành khách, đại lý, công cụ.
-- Nhận ra sự khác biệt`invoke_agent`KLIENT vs INTERNAL và khi nào mỗi ứng dụng.
-- Đăng danh tính cấp cao nhất của GenAI: tên nhà cung cấp, mô hình yêu cầu, ID nguồn dữ liệu.
-- Giải thích hợp đồng thu thập nội dung: chọn tham gia, `OTEL_SEMCONV_STABILITY_OPT_IN`, khuyến nghị tham chiếu bên ngoài.
+- 列出 GenAI 跨度类别: mô hình/客户端、智能体、工具──
+- 区分 `invoke_agent`của khách hàng và nội bộ 跨度, cũng như các tình huống thích hợp của riêng mình.
+- 列出顶层 GenAI 属性:提供商名称、请求模型、数据源 ID──
+- 解释内容采集契约: rõ ràng được sử dụng,`OTEL_SEMCONV_STABILITY_OPT_IN`, cũng như các đề xuất bên ngoài.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Mỗi nhà cung cấp phát minh ra tên miền riêng của họ. nhóm Ops kết thúc xây dựng bảng điều khiển theo khung. OpenTelemetry's GenAI SIG sửa chữa điều này bằng cách xác định một tiêu chuẩn các mục tiêu toàn bộ hệ sinh thái.
+Mỗi nhà sản xuất đều phát triển tên tuổi của mình, vận tải và đội hình cuối cùng phải xây dựng các thiết bị riêng biệt cho mỗi khung.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Các loại span
+### 跨度类别(Các loại hình)
 
-1. **Model / client spans.**Bao gồm các cuộc gọi LLM nguyên liệu. Được phát hành bởi các SDK của nhà cung cấp (Anthropic, OpenAI, Bedrock) và các bộ chuyển đổi mô hình khung.
-2. **Agent spans.** `create_agent`(khi đại lý được xây dựng) và `invoke_agent`(Khi nó chạy).
-3. **Tool spans.**Một cho mỗi công cụ gọi; kết nối với khoảng thời gian đại lý bởi mối quan hệ cha mẹ-cháu.
+1. **模型 / 客户端跨度（Model / client spans）。**覆盖原始 LLM 调用,由提供商 SDK(Anthropic、OpenAI、Bedrock) và framework模型适配器发发发.
+2. **智能体跨度（Agent spans）。** `create_agent`Trong việc xây dựng một cơ thể thông minh,`invoke_agent`Trong vận hành 发出
+3. **工具跨度（Tool spans）。**Mỗi lần dùng một công cụ, qua mối quan hệ con cái kết nối với thông minh.
 
-### Tên gọi của đại lý span
+### 智能体跨度命名(Tên gọi thời gian đại lý)
 
-- Tên tiếng Tây Ban Nha: `invoke_agent {gen_ai.agent.name}`nếu có tên; fallback đến `invoke_agent`- Tôi không biết.
-- Loại Span:
-  - **CLIENT** cho các dịch vụ đại lý từ xa (OpenAI Assistants API, Bedrock Agents).
-  - **INTERNAL** cho các khung đại lý trong quá trình (LangChain, CrewAI, ReAct địa phương).
+- 跨度名称: Nếu智能体名称, sử dụng `invoke_agent {gen_ai.agent.name}`, nếu không trở lại `invoke_agent`
+- 跨度类型:
+  - **CLIENT**: được sử dụng cho các dịch vụ điện tử từ xa, chẳng hạn như OpenAI Assistants API、Bedrock Agents。
+  - **INTERNAL**: được sử dụng trong các quy trình trong các khung thông minh, ví dụ như LangChain、CrewAI、本地 ReAct。
 
-### Các thuộc tính chính
+### 关键属性(Key thuộc tính)
 
-- `gen_ai.provider.name` `anthropic`- `openai`- `aws.bedrock`- `google.vertex`- Tôi không biết.
-- `gen_ai.request.model` Đơn vị nhận dạng mẫu.
-- `gen_ai.response.model` mô hình được giải quyết (có thể khác với yêu cầu do định tuyến).
-- `gen_ai.agent.name` Định danh đại lý.
-- `gen_ai.operation.name` `chat`- `completion`- `invoke_agent`- `tool_call`- Tôi không biết.
-- `gen_ai.data_source.id` cho RAG: các cơ sở hoặc cửa hàng đã được tham khảo.
+- `gen_ai.provider.name`- Có thể là:`anthropic``openai``aws.bedrock``google.vertex`
+- `gen_ai.request.model`: Model ID:
+- `gen_ai.response.model`: mô hình được giải quyết cuối cùng, có thể khác với mô hình yêu cầu bởi đường dẫn.
+- `gen_ai.agent.name`: 智能体标识──
+- `gen_ai.operation.name`- Có thể là:`chat``completion``invoke_agent``tool_call`
+- `gen_ai.data_source.id`: đối với RAG, ID đã hỏi các kho lưu trữ hoặc kho lưu trữ ngôn ngữ nào.
 
-Các công nghệ cụ thể có các quy ước cho Anthropic, Azure AI Inference, AWS Bedrock, OpenAI.
+Anthropic、Azure AI Inference、AWS Bedrock、OpenAI đều có quy định chuyên môn về kỹ thuật riêng của mình.
 
-### Tải nội dung
+### 内容采集(Tình ảnh nội dung)
 
-Quy tắc mặc định: các thiết bị không nên ghi vào / ra ra mặc định.
+默认规则:插默认不应(SHOULD NOT) thu thập输入和输出──通过以下属性显式启用采集:
 
 - `gen_ai.system_instructions`
 - `gen_ai.input.messages`
 - `gen_ai.output.messages`
 
-Mô hình sản xuất được khuyến cáo: lưu trữ nội dung bên ngoài (S3, lưu trữ nhật ký của bạn), ghi lại tham chiếu trên khoảng thời gian (tín chỉ ID, không phải văn bản). Đây là phòng thủ độc chứa bài học 27 được kết nối với khả năng quan sát.
+                                                                                                                                                                                                                                                              
 
-### Thường độ ổn định
+### 稳定性(Tình trạng ổn định)
 
-Hầu hết các hội nghị là thử nghiệm từ tháng 3 năm 2026.
+截至 2026 年 3 月, hầu hết các dự định vẫn đang trong giai đoạn thử nghiệm.
 
 ```
 OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental
 ```
 
-Datadog v1.37+ bản đồ GenAI gán bản địa vào sơ đồ LLM Observability của mình.
+Datadog v1.37+ sẽ GenAI 属性原生映射到其 LLM Observability 数据模式(Schema) ・・・其他后端(Grafana、Honeycomb、Jaeger) hỗ trợ thuộc tính nguyên thủy。
 
-### Khi mô hình này đi sai
+### 模式的失效点 ((Khi mô hình này sai)
 
-- **Capturing full prompts in spans.**PII, bí mật, dữ liệu khách hàng trong các dấu vết mà các ops có thể đọc.
-- **No `gen_ai.provider.name`.**Các bảng điều khiển đa nhà cung cấp bị hỏng khi thuộc tính bị thiếu.
-- **Spans without parent links.**Những công cụ mồ côi luôn truyền bá bối cảnh.
-- **Not setting stability opt-in.**Các thuộc tính của bạn có thể được đổi tên trong nâng cấp backend.
+- **在跨度中采集完整提示词（Capturing full prompts in spans）。**PII 钥匙 và dữ liệu khách hàng vào trong việc theo dõi người dùng có thể đọc được.
+- **缺少 `gen_ai.provider.name`（No provider name）。**缺少归属信息会破坏多供应商仪表盘──
+- **跨度没有父链接（Spans without parent links）。**工具跨度成为孤立记录──始终传播上下文──
+- **未设置稳定性显式启用项（Not setting stability opt-in）。**后端升级可能重新命名你的属性──
 
 ```figure
 ae-genai-span-tree
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện một emiter bán kính stdlib phù hợp với các quy ước GenAI:
+`code/main.py`Sử dụng tiêu chuẩn để thực hiện các bộ phát sóng độ dài theo quy định của GenAI:
 
-- `Span`với schema thuộc tính GenAI.
-- `Tracer`với `start_span`, các bối cảnh tổ hợp.
-- Một nhân viên kịch bản chạy phát ra: `create_agent`- `invoke_agent`(INTERNAL), mỗi công cụ trải dài, `chat`thời gian cho các cuộc gọi LLM.
-- Một chế độ chụp nội dung lưu trữ các lời nhắc bên ngoài và ghi nhận ID trên khoảng thời gian.
+- 遵循 GenAI 属性结构定义(Schema) 的`Span`
+- 带 `start_span`Và nó được đặt trên các văn bản`Tracer`
+- 脚本化智能体运行,发出 `create_agent``invoke_agent`(INTERNAL) 、 từng công cụ跨度, cũng như LLM 调用 `chat`跨度──
+- 内容采集模式将提示词存储到外部,并在跨度中记录ID──
 
-Đi đi.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Kết quả: một cây span với tất cả các thuộc tính GenAI cần thiết, và một "bảo lưu bên ngoài" cho thấy các tham chiếu nội dung chọn vào.
+输出: bao gồm tất cả các cần thiết GenAI 属性的跨度树, cũng như hiển thị hiển nhiên bật nội dung引用的外部存储──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-- **Datadog LLM Observability**(v1.37+) thuộc tính bản địa của bản đồ.
-- **Langfuse / Phoenix / Opik**(Dân học 24)  tự động dụng cụ hệ sinh thái.
-- **Jaeger / Honeycomb / Grafana Tempo** dấu vết OTel nguyên liệu; xây dựng bảng điều khiển từ thuộc tính GenAI.
-- **Self-hosted** chạy bộ sưu tập OTel với bộ xử lý GenAI.
+- **Datadog LLM Observability**(v1.37+): nguyên sinh映射属性──
+- **Langfuse / Phoenix / Opik**(第 24 课): đối với sinh thái tự động插──
+- **Jaeger / Honeycomb / Grafana Tempo**: 原始 OTel 追踪; theo GenAI 属性构建仪表盘──
+- **自托管（Self-hosted）**:运行带 GenAI 处理器的OTel Collector──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-otel-genai.md`cáp OTel GenAI mở rộng sang một đại lý hiện có với các mặc định ghi nội dung và lưu trữ tham chiếu bên ngoài.
+`outputs/skill-otel-genai.md`Để tạo ra các hệ thống thông minh hiện có, cấu hình nội dung thu thập giá trị mặc định và lưu trữ tài liệu bên ngoài.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đồ chơi bài học 01 ReAct loop với `invoke_agent`(INTERNAL) + mỗi công cụ trải dài. gửi đến một bản Jaeger.
-2. Thêm ghi nội dung trong chế độ "chỉ tham chiếu": các yêu cầu đến SQLite, thuộc tính span chỉ mang ID hàng.
-3. Đọc thông số kỹ thuật cho `gen_ai.data_source.id`Đưa nó vào tìm kiếm của bạn về bài học 09 Mem0.
-4. Đặt `OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental`và xác minh các thuộc tính của bạn không được đổi tên bởi người thu thập.
-5. Xây dựng bảng điều khiển: "những lỗi công cụ nào tương quan với các mô hình nào" từ các thuộc tính của GenAI.
+1. 为第01 课 ReAct 循环加入 `invoke_agent`(INTERNAL) và từng công cụ跨度, sẽ được gửi đến Jaeger 实例.
+2. 添加仅引用模式的内容采集:提示词存到SQLite,跨度属性只携带行 ID──
+3. 阅读 `gen_ai.data_source.id`Quy tắc, sẽ kết nối nó với thứ 09 课的 Mem0 搜索.
+4. 设置 `OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental`, bộ sưu tập chứng minh sẽ không đổi tên thuộc tính.
+5. Chỉ dựa trên GenAI  thuộc tính xây dựng bảng thiết bị, trả lời  những lỗi công cụ nào với những mô hình nào liên quan ──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| GenAI SIG | "OpenTelemetry GenAI group" | OTel working group defining the schema |
-| invoke_agent | "Agent span" | Name of the span representing an agent run |
-| CLIENT span | "Remote call" | Span for a call to a remote agent service |
-| INTERNAL span | "In-process" | Span for an in-process agent run |
-| gen_ai.provider.name | "Provider" | anthropic / openai / aws.bedrock / google.vertex |
-| gen_ai.data_source.id | "RAG source" | Which corpus/store a retrieval hit |
-| Content capture | "Prompt logging" | Opt-in capture of messages; store externally in prod |
-| Stability opt-in | "Preview mode" | Env var to pin experimental conventions |
+| GenAI SIG | “OpenTelemetry GenAI 小组” | 制定数据模式（Schema）的 OTel 工作组 |
+| invoke_agent | “智能体跨度” | 表示智能体运行的跨度名称 |
+| CLIENT 跨度 | “远程调用” | 调用远程智能体服务的跨度 |
+| INTERNAL 跨度 | “进程内” | 进程内智能体运行的跨度 |
+| gen_ai.provider.name | “提供商” | anthropic / openai / aws.bedrock / google.vertex |
+| gen_ai.data_source.id | “RAG 来源” | 检索命中了哪个语料库或存储 |
+| 内容采集（Content capture） | “提示词日志” | 显式启用消息采集；生产环境存到外部 |
+| 稳定性显式启用（Stability opt-in） | “预览模式” | 用于固定实验约定的环境变量 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/) thông số kỹ thuật
-- [OpenAI Agents SDK](https://openai.github.io/openai-agents-python/) GenAI kéo dài theo mặc định
-- [AutoGen v0.4 (Microsoft Research)](https://www.microsoft.com/en-us/research/articles/autogen-v0-4-reimagining-the-foundation-of-agentic-ai-for-scale-extensibility-and-robustness/) Các hệ thống OTel được xây dựng trong
-- [Claude Agent SDK](https://platform.claude.com/docs/en/agent-sdk/overview) W3C trace context propagation
+- [OpenTelemetry GenAI 语义约定](https://opentelemetry.io/docs/specs/semconv/gen-ai/)Quy tắc:
+- [OpenAI Agents SDK](https://openai.github.io/openai-agents-python/):默认提供 GenAI 跨度
+- [AutoGen v0.4（Microsoft Research）](https://www.microsoft.com/en-us/research/articles/autogen-v0-4-reimagining-the-foundation-of-agentic-ai-for-scale-extensibility-and-robustness/):内置 OTel 跨度
+- [Claude Agent SDK](https://platform.claude.com/docs/en/agent-sdk/overview):W3C 追踪上下文传播

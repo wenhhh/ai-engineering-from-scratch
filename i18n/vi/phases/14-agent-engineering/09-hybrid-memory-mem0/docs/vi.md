@@ -1,48 +1,48 @@
-# Tưởng nhớ lai: Vector + Graph + KV
+# 混合记忆:向量 + 图 + KV(Hybrid Memory: Vector + Graph + KV)
 
-> Bộ nhớ lai chạy ba cửa hàng song song  vector cho sự tương đồng ngữ nghĩa, KV cho tìm kiếm thực tế nhanh, biểu đồ cho lý luận mối quan hệ thực thể  với một lớp điểm số kết hợp chúng khi lấy lại. Đây là một mô hình sản xuất được sử dụng rộng rãi cho bộ nhớ bên ngoài; Mem0 (Chhikara et al., 2025) là một thực hiện tham chiếu.
+> 混合记忆 (tạm dịch: 混合记忆) 并行运行三种存储:向量用于语义相似度,键值 (KV) 用于快速事实查询,图用于实体关系推理,再由评分层在检索时融合结果――这是广泛使用的生产外部记忆模式;Mem0(Chhikara 等人,2025) là một trong những thực hiện tham khảo之一――
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 07 (MemGPT), Phase 14 · 08 (Letta Blocks)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 07（MemGPT）、阶段 14 · 08（Letta 记忆块，Letta Blocks）
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Giải thích lý do tại sao một kho lưu trữ duy nhất (chỉ vector, chỉ biểu đồ, chỉ KV) là không đủ cho bộ nhớ đại lý.
-- Hãy cho tên 3 cửa hàng song song của Mem0 và mỗi cửa hàng tối ưu hóa cho những gì.
-- Mô tả điểm kết hợp của Mem0  liên quan, quan trọng, gần đây  và lý do tại sao nó là một tổng hợp cân nhắc, chứ không phải là một hệ thống phân cấp.
-- Thực hiện một bộ nhớ đồ chơi ba tầng trong stdlib với một `add()`- Nó viết cho cả ba và một.`search()`kết quả kết hợp.
+- 解释 tại sao một bộ nhớ đơn lẻ, dù chỉ là khối lượng, chỉ có hình ảnh hay chỉ có KV, không đủ để đáp ứng nhu cầu bộ nhớ thông minh.
+- Nói ra ba loại kho lưu trữ đồng hành của Mem0, cũng như mục tiêu tối ưu hóa mỗi loại.
+- Mô tả Mem0 của sự kết hợp đánh giá: liên quan, tầm quan trọng, gần hạn, và tại sao nó là tăng cường và không phải là cấu trúc cấp bậc.
+- Sử dụng tiêu chuẩn để thực hiện hệ thống trí nhớ lưu trữ,`add()`写入全部三种储存,`search()`Kết quả kết hợp
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một cửa hàng sai cho một trong ba lớp truy vấn:
+Mỗi loại lưu trữ chỉ phù hợp với một trong ba loại truy vấn:
 
-- **Semantic similarity**"Chúng ta đã thảo luận về sự trôi dạt của đại lý tuần trước?" Vector thắng; KV và biểu đồ thất bại.
-- **Fact lookup** "nọm điện thoại của người dùng là gì?" KV thắng; vector là lãng phí, biểu đồ là quá chết.
-- **Relationship reasoning** "customers share the same billing entity?" Graph thắng; vector và KV không thể trả lời.
+- **语义相似度（Semantic similarity）**Tuần trước chúng tôi đã thảo luận về những vấn đề chuyển động của các cơ thể thông minh?
+- **事实查询（Fact lookup）** User phone number is what?KV 占优,向量浪费资源,图则过于复杂──
+- **关系推理（Relationship reasoning）**: Những khách hàng chia sẻ cùng một thực thể tính toán?图占优,向量和KV 无法回答
 
-Các đại lý sản xuất phát hành cả ba trong một phiên.`add`- Không.`search`bề mặt với một chức năng ghi điểm mà hợp nhất chúng.
+生产智能体会发出这三类查询在同一会话中.`add`- Không.`search`接接后连接三者, tái hợp chúng với hàm đánh giá
 
-## Khái niệm
+## 概念(The Concept)
 
-### Ba cửa hàng song song
+### 三种存储并行(Ba cửa hàng song song)
 
-Mem0 (arXiv:2504.19413, tháng 4 năm 2025) ngày `add(text, user_id, metadata)`- Có thể là:
+Mem0(arXiv:2504.19413,2025 年 4 月) thực hiện `add(text, user_id, metadata)`时:
 
-1. Thu thập các sự kiện ứng cử viên từ văn bản (một bước được thúc đẩy bởi LLM).
-2. Viết từng sự thật vào kho vector (trình tích hợp) để tìm kiếm ngữ nghĩa.
-3. Viết từng dữ liệu vào kho KV được khóa vào (user_id, fact_type, entity) để tìm kiếm O(1).
-4. Viết từng sự kiện vào kho đồ họa (Mem0g) như các cạnh được gõ cho các truy vấn mối quan hệ.
+1. Từ văn bản rút ra thực tế ứng cử viên, đây là một bước được thúc đẩy bởi LLM.
+2. Để viết từng sự thật vào kho lưu trữ, sử dụng嵌入 (嵌入)
+3. Để viết mỗi sự thật vào KV  lưu trữ,以 (user_id, fact_type, entity)$O(1)$查询:
+4. Để đưa mọi sự thực tế vào lưu trữ hình ảnh kiểu chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ chữ
 
-- Đưa ra`search(query, user_id)`- Có thể là:
+执行 `search(query, user_id)`时:
 
-1. Vektor store trả lại top-k bằng cách nhúng cosine.
-2. KV store trả về các truy cập trực tiếp được khóa trên truy vấn (user_id, type, entity).
-3. Graph store trả lại subgraph có thể truy cập từ các thực thể truy vấn.
-4. Một lớp điểm kết hợp ba.
+1. Nền lưu trữ lượng theo độ tương tự của các ký tự được chuyển sang trên cùng.
+2. KV 存储按从查询推导出的 (user_id, type, entity) 键返回直接命中──
+3. 图库返回 từ thực thể truy vấn có thể đạt được
+4. 评分层融合三者──
 
-### Điểm số hợp nhất
+### 融合评分(Score kết hợp)
 
 ```
 score = w_relevance * relevance(q, record)
@@ -50,100 +50,101 @@ score = w_relevance * relevance(q, record)
       + w_recency * recency(record)
 ```
 
-- **Relevance** vector cosine, KV chính xác phù hợp, trọng lượng đường biểu đồ.
-- **Importance** được gắn vào thời điểm viết hoặc được học (một số sự kiện quan trọng hơn: tên, ID, chính sách).
-- **Recency** suy giảm theo thời gian kể từ lần viết hoặc đọc cuối cùng.
+- **相关性（Relevance）**:向量余弦相似度、KV 精确匹配、图路径权重──
+- **重要性（Importance）**: viết vào khi nhận biết hoặc thông qua học nhận. Có những điều quan trọng hơn, ví dụ: danh tính, nhận thức, chính sách.
+- **近期性（Recency）**: Theo thời gian ghi chép hoặc đọc trên, chỉ số giảm đi.
 
-Các trọng lượng được điều chỉnh theo sản phẩm.`w_recency`cho các đại lý trò chuyện; cao hơn `w_importance`cho các nhân viên tuân thủ; cao hơn `w_relevance`cho các nhân viên tìm kiếm.
+权重按产品调整──聊天智能体提高 `w_recency`, 合规智能体提高 `w_importance`,检索智能体提高 `w_relevance`
 
-### Mem0g và lý luận thời gian
+### Mem0g và thời gian suy nghĩ
 
-Mem0g thêm một máy dò xung đột. Khi một sự kiện mới mâu thuẫn với một cạnh hiện có, cạnh hiện có được đánh dấu là không hợp lệ nhưng không bị xóa. Các truy vấn thời gian ("thành phố của người dùng vào tháng 3 là gì?") xuyên qua tiểu biểu hợp lệ tại thời gian.
+Mem0g 增加冲突检测器──新事实与已有边缘矛盾时,已有边缘被标记为无效,但不删除──时态查询,例如用户三月份居住在哪个城市?,遍历指定时间有效的子图──
 
-Đây là hành vi cấp độ tuân thủ mô hình vô hiệu hóa của Letta nói chung.
+Đây là hành vi quy định của Letta 失效处理模式.
 
-### Số điểm chuẩn
+### 基准测试数字(Tài số chuẩn)
 
-Báo cáo của Mem0 (2025):
+Mem0 论文报告了以下结果(2025):
 
-- **LoCoMo**(khúc lưu dạng trò chuyện dài): 91.6
-- **LongMemEval**(Tưởng thức tập thể dài chân trời): 93.4
-- **BEAM 1M**(1M-token memory benchmark): 64.1
+- **LoCoMo**(长对话记忆): 91.6
+- **LongMemEval**(长时程情景记忆): 93.4
+- **BEAM 1M**(1M 词元记忆基准): 64.1
 
-Các đường cơ sở so sánh (LLC đầy đủ ngữ cảnh 128k, kho vector phẳng, KV phẳng) đều mất hơn 10 điểm. Chỉ số chỉ đơn thuần không biện minh cho sự lựa chọn  hình dạng hoạt động  nhưng các số cho thấy thiết kế hợp nhất không phải là một lỗi tròn.
+Đối với các cơ sở, bao gồm cả toàn bộ trên dưới đây 128k LLM, lưu trữ khối lượng quạt bằng phẳng KV, đều rơi sau 10 có lẽ. Chỉ dựa vào cơ sở chưa đủ để quyết định loại hình, hình thức vận hành chỉ là một cơ sở; nhưng những con số này cho thấy, lợi ích của việc kết hợp thiết kế không phải là những sai lầm nhỏ gọn.
 
-### Định dạng phân loại phạm vi
+### 作用域分类(Taxonomy phạm vi)
 
-Mem0 chia trí nhớ theo phạm vi:
+Mem0 按作用域划分记忆:
 
-- **User memory** kéo dài qua các phiên, được khóa vào `user_id`- Tôi không biết.
-- **Session memory** tồn tại trong một chuỗi.
-- **Agent memory** trạng thái trường hợp mỗi đại lý.
+- **用户记忆（User memory）**:跨会话持久化,以 `user_id`Vì thế.
+- **会话记忆（Session memory）**: trong một đường dài duy trì tồn tại.
+- **智能体记忆（Agent memory）**: trạng thái của mỗi thí dụ của một cơ thể thông minh
 
-Mỗi bài viết chọn một phạm vi. Phục hồi có thể truy vấn qua phạm vi với trọng lượng mỗi phạm vi. Trộn phạm vi mà không suy nghĩ là cách bạn nhận được "hỗ trợ nói với Alice về dự án Bob" sự cố.
+Mỗi lần viết vào chọn một lĩnh vực vai trò. Tìm kiếm có thể qua lĩnh vực vai trò. Tìm kiếm, đặt các lĩnh vực vai trò.
 
-### Khi mô hình này đi sai
+### Đây là một mô hình sẽ xuất hiện sai lầm ở đâu
 
-- **Embedding drift.**Kết quả vector trông đúng trên hàng trăm truy vấn đầu tiên giảm khi corpus phát triển. Thêm tái nhúng định kỳ các hồ sơ được sử dụng trên cùng.
-- **KV schema creep.** `(user_id, type, entity)`trông đơn giản cho đến khi mỗi đội thêm một đội của riêng mình `type`- kiểm tra các loại thiết lập hàng quý.
-- **Graph explosion.**Một máy thu hút tiếng ồn sẽ thêm 50 cạnh cho mỗi tin nhắn.`add`gọi; bỏ các cạnh thấp tự tin.
+- **嵌入偏移（Embedding drift）。**Trước 100 lần truy vấn dường như là kết quả khối lượng chính xác, sẽ tăng và giảm theo các yếu tố ngôn ngữ.
+- **KV 结构定义无序扩张（KV schema creep）。** `(user_id, type, entity)`Có vẻ đơn giản, nhưng mỗi đội đều thêm vào của riêng mình.`type`后就不再如此──每季审计类型集合──
+- **图膨胀（Graph explosion）。**Một máy thu âm có tiếng ồn mỗi tin gia tăng 50 条边缘 限制 mỗi lần `add`Ưu điểm của bài viết, bỏ rơi
 
 ```figure
 ae-memory-fusion
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện mô hình ba tầng trong stdlib:
+`code/main.py`Sử dụng tiêu chuẩn để thực hiện 3 chế độ lưu trữ:
 
-- `VectorStore` sự tương đồng ngây thơ của token-overlap như một embedding stand-in.
-- `KVStore` dict được khóa vào `(user_id, fact_type, entity)`- Tôi không biết.
-- `GraphStore` các cạnh được đánh vào (chủ đề, mối quan hệ, đối tượng, hợp lệ).
-- `Mem0` mặt tiền cấp cao với `add()`- `search()`, điểm kết hợp, và thu thập tầm nhìn.
-- Một dấu vết đã hoạt động trên một cuộc trò chuyện đa người dùng, đa phiên.
+- `VectorStore`:以简单词元重叠相似度 thay vì嵌入──
+- `KVStore`-`(user_id, fact_type, entity)`Vì vậy, chúng tôi đã làm việc rất tốt.
+- `GraphStore`:带类型的边 (chủ đề, mối quan hệ, đối tượng, hợp lệ)
+- `Mem0`:顶层门面(Facade),提供 `add()``search()`、 kết hợp đánh giá và kiểm tra lĩnh vực tác dụng nhận thức
+- Một ví dụ về một số người dùng, một số cuộc trò chuyện.
 
-Đi đi.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Kết quả phát xuất cho thấy ba đường gọi riêng biệt cộng với top-k hợp nhất. Chuyển các trọng lượng ghi điểm ở đầu của `main()`và xem xếp hạng thay đổi.
+输出展示三条独立召回路径和融合后的顶-k---调整 `main()`顶部的评分权重,观察排序变化──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-- **Mem0 (Apache 2.0)** sẵn sàng sản xuất. tự lưu trữ với Postgres + Qdrant + Neo4j, hoặc sử dụng đám mây quản lý.
-- **Letta** lõi/tái nhớ/bưu trữ ba cấp; mang lại các nền vector và biểu đồ của riêng bạn.
-- **Zep** thay thế thương mại với KG thời gian và khai thác thực tế.
-- **Custom builds** khi bạn cần kiểm soát chính xác về chất thu hút (sự tuân thủ) hoặc trọng lượng hợp nhất (những chất gây âm thanh nơi sự gần đây chiếm ưu thế).
+- **Mem0（Apache 2.0）**: có thể sử dụng để sản xuất: ■ dùng Postgres + Qdrant + Neo4j tự quản, hoặc sử dụng quản lý
+- **Letta**: lõi, kỷ niệm, tập tin ba tầng; có thể tự mang theo khối lượng và mô hình hậu kết.
+- **Zep**: thương mại thay thế, chứa thời gian tình hình kiến thức
+- **自定义构建（Custom builds）**: thích hợp với tình huống cần kiểm soát chính xác máy kéo, chẳng hạn như quy định, hoặc cần kiểm soát sự kết hợp trọng lượng, chẳng hạn như gần đây chủ yếu là tiếng thông minh.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-hybrid-memory.md`tạo ra một cái bàn trí trí nhớ ba tầng với một điểm số kết hợp, phân loại phạm vi, và vô hiệu hóa thời gian được cáp vào.
+`outputs/skill-hybrid-memory.md`生成三存储记忆骨架,接好融合评分器,作用域分类和时态失效处理
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thay thế sự tương đồng vector đồ chơi bằng một mô hình nhúng thực (những biến đổi câu, Ollama, nhúng OpenAI). đo recall@10 trên một cuộc trò chuyện dài tổng hợp.
-2. Thêm truy vấn thời gian: `search(query, as_of=timestamp)`- Chỉ trả lại những hồ sơ hợp lệ vào thời điểm đó hoặc trước đó.
-3. Thực hiện một máy dò xung đột: nếu một sự kiện đến trái ngược với một cạnh biểu đồ, vô hiệu hóa cạnh cũ và ghi cả hai.
-4. Port điểm kết hợp để bao gồm một `user_feedback`kích thước (đánh tay lên trên các hồ sơ được lấy lại). Làm thế nào để ngăn chặn trò chơi (nhà chỉ trả lại các hồ sơ mà họ đã thích)?
-5. Đọc các tài liệu Mem0 (`docs.mem0.ai` ). Đưa đồ chơi vào `mem0`So sánh chất lượng thu hồi trên cùng 20 truy vấn thử nghiệm.
+1. Sử dụng mô hình thực sự nhúng để thay thế các đồ chơi với chiều giống như, ví dụ như chuyển đổi câu  Ollama  OpenAI nhúng.
+2. 添加时态查询:`search(query, as_of=timestamp)` chỉ quay lại  thời gian hoặc hồ sơ đã có hiệu lực trước đây  loại lưu trữ cần được thay đổi nhiều nhất?
+3. 实现冲突检测器:传入事实与图边矛盾时,使旧边失效并记录两者──使用用户居住在柏林 -> 用户居住在里斯本测试──
+4. 扩展融合评分器,加入 `user_feedback`维度, tức là đối với kiểm tra ghi điểm赞. Làm thế nào để ngăn chặn các lỗ hổng, ví dụ như một cơ thể thông minh chỉ quay lại ghi đã thích?
+5. 阅读 Mem0 文档(`docs.mem0.ai`将玩具实现迁移到 `mem0`客户端调用, sử dụng cùng 20 条测试查询比较检索质量。
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Hybrid memory | "Vector plus graph plus KV" | Three stores written in parallel, fused on retrieval |
-| Fact extraction | "Memory ingestion" | LLM step that breaks text into (entity, relation, fact) tuples |
-| Fusion scoring | "Relevance ranking" | Weighted sum of relevance, importance, recency |
-| Scope | "Memory namespace" | user / session / agent — determines who sees what |
-| Mem0g | "Memory graph" | Typed edges with temporal validity for relationship queries |
-| Temporal invalidation | "Soft delete" | Mark contradicted edges invalid; never delete |
-| Embedding drift | "Retrieval rot" | Vector quality degrades as corpus grows; re-embed periodically |
+| 混合记忆（Hybrid memory） | “向量加图加 KV” | 并行写入三种存储，检索时融合 |
+| 事实抽取（Fact extraction） | “记忆摄入” | 用 LLM 将文本分解为 (entity, relation, fact) 元组 |
+| 融合评分（Fusion scoring） | “相关性排序” | 相关性、重要性、近期性的加权和 |
+| 作用域（Scope） | “记忆命名空间” | user / session / agent，决定谁能看到什么 |
+| Mem0g | “记忆图” | 带时态有效性的类型化边，用于关系查询 |
+| 时态失效（Temporal invalidation） | “软删除” | 将被反驳的边标记为无效，绝不删除 |
+| 嵌入偏移（Embedding drift） | “检索腐化” | 向量质量随语料增长而退化，应定期重新嵌入 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Chhikara et al., Mem0 (arXiv:2504.19413)](https://arxiv.org/abs/2504.19413) giấy gốc
-- [Mem0 docs](https://docs.mem0.ai/platform/overview) API sản xuất, SDK, đám mây quản lý
-- [Packer et al., MemGPT (arXiv:2310.08560)](https://arxiv.org/abs/2310.08560) người tiền nhiệm của ngữ cảnh ảo
-- [Letta, Memory Blocks blog](https://www.letta.com/blog/memory-blocks) thiết kế ba cấp
+- [Chhikara 等人，Mem0（arXiv:2504.19413）](https://arxiv.org/abs/2504.19413):原始论文──
+- [Mem0 文档（Docs）](https://docs.mem0.ai/platform/overview): sản xuất API、SDK、托管云。
+- [Packer 等人，MemGPT（arXiv:2310.08560）](https://arxiv.org/abs/2310.08560):虚拟上下文前身──
+- [Letta，记忆块博客（Memory Blocks）](https://www.letta.com/blog/memory-blocks):同源的三层设计──

@@ -1,147 +1,147 @@
-# Cổng xác minh
+# 验证关卡(Verification Gates)
 
-> Người đại lý không được đánh dấu công việc của mình như đã hoàn thành. Một cổng xác minh đọc hợp đồng phạm vi, nhật ký phản hồi, báo cáo quy tắc và sự khác biệt, và trả lời một câu hỏi duy nhất: liệu nhiệm vụ này thực sự hoàn thành không? Nếu cổng nói không, nhiệm vụ không hoàn thành, bất kể trò chuyện nói gì.
+> 智能体无权自行把工作标记为完成――验证关卡读取范围契约、反日志、规则报告与差异, chỉ trả lời một câu hỏi:
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 33 (Rules), Phase 14 · 36 (Scope), Phase 14 · 37 (Feedback)
-**Time:** ~55 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 · 33（规则），阶段 14 · 36（范围），阶段 14 · 37（反馈）
+**Time:** 约 55 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Định nghĩa một cổng xác minh như một chức năng xác định trên các đồ tạo tác bàn làm việc.
-- Kết hợp báo cáo quy tắc, báo cáo phạm vi, hồ sơ phản hồi và phân biệt thành một phán quyết duy nhất.
-- Gửi một `verification_report.json`Đại lý kiểm tra và thông tin cả hai đều có thể đọc.
-- Từ chối tiến hành một nhiệm vụ về bất kỳ thất bại nghiêm trọng khối, mà không có ngoại lệ.
+- 将验证关卡 được định nghĩa là hàm xác định đối với sản phẩm trên cơ sở làm việc.
+- Để đưa ra các quy tắc báo cáo, phạm vi báo cáo, phản ghi chép và sự khác biệt được kết hợp để một quyết định.
+- 输出审查智能体与CI城市能读取 `verification_report.json`
+- Khi bất kỳ sự cản trở nào thất bại, không có ngoại lệ nào.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Các đại lý tuyên bố thành công quá dễ dàng.
+智能体 quá dễ dàng tuyên bố thành công.
 
-- "Có vẻ tốt". Mô hình đọc ra sự khác biệt của nó và quyết định nó là đúng.
-- "Các xét nghiệm đã qua". Ông nói với sự tự tin. Không có hồ sơ nào về việc xét nghiệm thực sự chạy.
-- "Tình thức chấp nhận được đáp ứng". Các tiêu chí chấp nhận được giải thích đủ lỏng lẻo để có nghĩa là "bất cứ điều gì giống như đã được thực hiện".
+-  trông không sai. mô hình đọc sự khác biệt của mình, quyết định nó là đúng.
+- 测试通过了──说得肯定, nhưng không có ghi chép về việc test thực sự chạy.
+- 满足验收要求.把验收标准解释得足够宽松,变成任何像是完成的东西.
 
-Cổng kiểm soát phiên bản. Cổng được dây vào CI. Cổng không thể hối lộ nó. Cổng được kết nối với CI. Cổng kiểm soát phiên bản không thể hối lộ nó. Cổng kiểm soát phiên bản là một cổng kiểm soát. Cổng kiểm soát được kết nối với Cổng kiểm soát và không thể hối lộ.
+工作台的解决方案是一个统一验证关卡:读取智能体已产生的材料,做出判断.
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart TD
-  Diff[Diff] --> Gate[verify_agent.py]
+  Diff[差异] --> Gate[verify_agent.py]
   Scope[scope_report.json] --> Gate
   Rules[rule_report.json] --> Gate
   Feedback[feedback_record.jsonl] --> Gate
   Gate --> Verdict[verification_report.json]
-  Verdict --> Pass{passed?}
-  Pass -- yes --> Review[Reviewer Agent]
-  Pass -- no --> Refuse[refuse done + surface to human]
+  Verdict --> Pass{通过?}
+  Pass -- 是 --> Review[审查智能体]
+  Pass -- 否 --> Refuse[拒绝完成并告知人工]
 ```
 
-### Cái gì mà cổng kiểm tra
+### 关卡检查什么(Điều gì cổng kiểm tra)
 
-| Check | Source artifact | Severity |
+| 检查 | 来源产物 | 严重度 |
 |-------|-----------------|----------|
-| All acceptance commands ran | `feedback_record.jsonl` | block |
-| All acceptance commands exited zero | `feedback_record.jsonl` | block |
-| Scope check has no forbidden writes | `scope_report.json` | block |
-| Scope check has no off-scope writes | `scope_report.json` | block or warn |
-| All block-severity rules pass | `rule_report.json` | block |
-| No `null` exit codes in feedback | `feedback_record.jsonl` | block |
-| Touched files match `scope.allowed_files` | both | warn |
+| 所有验收命令均已运行 | `feedback_record.jsonl` | block |
+| 所有验收命令退出码均为零 | `feedback_record.jsonl` | block |
+| 范围检查没有禁止写入 | `scope_report.json` | block |
+| 范围检查没有范围外写入 | `scope_report.json` | block 或 warn |
+| 所有阻断级规则均通过 | `rule_report.json` | block |
+| 反馈中没有 `null` 退出码 | `feedback_record.jsonl` | block |
+| 变更文件匹配 `scope.allowed_files` | 两者 | warn |
 
-A `warn`tìm kiếm ghi chú phán quyết; a `block`tìm kiếm ngăn cản `passed: true`- Tôi không biết.
+`warn`发现为判定添注释;`block`发现阻止出现 `passed: true`
 
-### Định nghĩa, không xác suất
+### 确定性,而非概率性(Deterministic, không có khả năng)
 
-Cổng phải đưa ra cùng một phán quyết cho cùng một sản phẩm đặt mỗi lần. Không có thẩm phán LLM. thẩm phán LLM thuộc về phía nhà phê duyệt (Phase 14 · 39) nơi mục tiêu là đánh giá chất lượng, không phải là tình trạng.
+Đồng nhóm sản phẩm mỗi lần đều phải được nhận được sự đánh giá tương tự. Không thể sử dụng LLM 裁判――LLM 裁判 thuộc về bên kiểm tra.
 
-### Một báo cáo, một con đường
+### Một báo cáo, một đường dẫn)
 
-Cổng phát ra một .`verification_report.json`mỗi nhiệm vụ kết thúc, được viết dưới `outputs/verification/<task_id>.json`CI tiêu thụ cùng một con đường, nhiều cổng với các con đường khác nhau làm cho nguồn của sự thật trở nên rõ ràng.
+Mỗi nhiệm vụ kết thúc,关卡输出一份`verification_report.json`, viết vào`outputs/verification/<task_id>.json`❖ CI 消费 cùng một con đường.
 
-### Không có ngoại lệ
+### 拒绝,不设例外 (không có ngoại lệ)
 
-Các phát hiện về độ nghiêm trọng khối không thể bị bác bỏ bởi đại lý.`override_reason`và một `overridden_by`Đơn thay đổi là một sự thay đổi được ký kết, không phải là quyết định của đại lý.
+智能体不能覆盖阻断级发现. Chỉ có người công nhân có thể bỏ qua ngoại lệ, và phải ghi lại.`override_reason`和 `overridden_by`User ID. ngoại lệ là một sự thay đổi của chữ ký, không phải là quyết định của một người thông minh.
 
 ```figure
 wb-gate-sequence
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-- Một bộ tải cho mỗi vật tạo ra, tất cả đều được đập vào địa phương để bài học tự nhiên.
-- A `verify(task_id, artifacts) -> VerdictReport`chức năng thuần túy.
-- Một máy in hiển thị kết quả kiểm tra và điểm vượt qua/không thành công cuối cùng.
-- Một bản demo với ba kịch bản nhiệm vụ: thông qua sạch, phạm vi creep, mất chấp nhận.
+- Các bộ tải hàng nhập khẩu, tất cả sử dụng dữ liệu địa phương, để bài học tự chứa.
+- `verify(task_id, artifacts) -> VerdictReport`纯函数――
+- 显示 kết quả kiểm tra từng bài và cuối cùng thông qua/ thất bại của máy in ấn
+- 包含三个任务场景的演示:全部通过、范围蔓延、缺少验收──
 
-Đi đi.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Kết quả: ba bản báo cáo phán quyết, mỗi bản lưu bên cạnh kịch bản.
+输出: 三份判定报告, mỗi bộ đều tồn tại bên cạnh脚本
 
-## Các mô hình sản xuất trong tự nhiên
+## 实际生产中的模式(Phương pháp sản xuất trong tự nhiên)
 
-Bốn mô hình nâng cổng từ "một công việc lông khác" lên "về quyết định".
+5 mô hình nâng cấp các kết nối từ một nhiệm vụ kiểm tra tĩnh tiếp theo lên điểm quyết định cuối cùng
 
-**Defense-in-depth, not single gate.**Hook trước giao dịch → kiểm tra tình trạng CI → hook trước công cụ authz → cổng trước hợp nhất. Mỗi lớp là xác định, do đó một thất bại trong một lớp được bắt bởi lớp tiếp theo. sổ chơi tháng 3 năm 2026 của microservices.io là rõ ràng: hook trước giao dịch không thể vượt qua bởi vì, không giống như một kỹ năng bên mô hình, nó không phụ thuộc vào đại lý theo hướng dẫn. Cổng xác minh nằm ở lớp CI / pre-merge.
+**纵深防御（Defense-in-depth），而非单一关卡。**提交前子 → CI 状态检查 → 工具调用前授权子 → 合并前关卡── mỗi tầng đều xác định, một tầng漏掉的失败由下层捕获──microservices.io 的 2026 年 3 月手明确指出:提交前子不可绕过,因为不同于模型侧技能,它不依赖智能体遵守指令──验证关卡位于CI/合并前层──
 
-**Defense by deterministic check, model-judge only for nuance.**Các cặp chuẩn mực lai năm 2026 của Anthropic: phần thưởng có thể xác minh (thử nghiệm đơn vị, kiểm tra sơ đồ, mã thoát) trả lời "có mã giải quyết vấn đề không?"  Các quy tắc LLM trả lời "có mã có thể đọc được, an toàn, theo phong cách không?" Cổng chạy lớp đầu tiên; người xem xét (Phase 14 · 39) chạy thứ hai. Trộn chúng làm sụp đổ tín hiệu.
+**确定性检查负责防御，模型裁判只处理细微判断。**Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân tích: Phân: Phân tích: Phân công: Phân: Phân: Phân công: Phân công: Phân: Phân: Phân: Phân: Phân: Phân: Phân: Phân: Phân công: Phân: Phân: Phân: Phân: Phân: Phân: Phân: Phân: Phân: Phân: Phân: Phân: Phân: Phân: Phân: Phân: Phân: Phân: Phân: Phân: Phân: Phân: Phân: Phân: Phân: Phân: Phân: Phân: Phân: Phân: Phân:
 
-**Signed override log, not Slack threads.**Mỗi lần bỏ qua sẽ phát ra một hàng trong `outputs/verification/overrides.jsonl`với: timestamp, tìm kiếm mã, lý do, ký kết người dùng, hiện tại HEAD cam kết. thời gian chạy từ chối bất kỳ bỏ qua mà không có chữ ký; con đường kiểm toán là git-track. Đây là đường biên giữa một chính sách bỏ qua và một phim bỏ qua.
+**签署的例外放行日志（Signed Override Log），而非 Slack 讨论串。**Mỗi lần đi qua`outputs/verification/overrides.jsonl`写入一行,包含时间、发现代码、原因、签署用户、当前 HEAD 提交──运行时拒绝缺少签名的放行;审计轨迹由 git 跟踪──这些记录使例外放行政策能够接受审计,而不是只是形式规则──
 
-**Coverage floor as a first-class check.**A `coverage_report.json`cho ăn một `coverage_floor`(đánh giá mặc định 80%) Cổng thất bại nếu bảo hiểm đo lường giảm xuống dưới sàn hoặc dưới sàn hợp nhất trước đó hơn 1 điểm phần trăm. Không có kiểm tra này, các đại lý lặng lẽ xóa các thử nghiệm thất bại và báo cáo xác minh vẫn xanh lá cây.
+**把覆盖率下限（Coverage Floor）作为一等检查。** `coverage_report.json`Vì vậy`coverage_floor`检查提供输入,默认下限为80%──实测覆盖率低于下限,或比上次合并下限下降超过1百分点,关卡失败──没有此检查,智能体会删失测,而验证报告仍然全绿──
 
-**`--strict` mode promotes warns to blocks.**Đối với các chi nhánh giải phóng, PR chặn tàu, hoặc phân loại sau sự cố, `--strict`Lái cờ là chọn nhượng bộ theo chi nhánh, không phải là mặc định toàn cầu, bởi vì nghiêm ngặt đối với mọi thứ làm ăn mòn dòng chảy hàng ngày.
+**`--strict` 模式把警告升级为阻止。**Đối với việc phát hành phân支、阻塞交付 PR hoặc sau tai nạn,`--strict`Để biến mỗi cảnh báo thành thất bại, việc mở cửa theo các phân khúc chọn lựa được bật, không được coi là toàn bộ, vì mọi thứ nghiêm ngặt xử lý sẽ làm tổn hại đến quy trình hàng ngày.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Các mô hình sản xuất:
+生产模式:
 
-- **CI step.**A `verify_agent`Job chạy cổng chống lại các đồ tạo vật cuối cùng của đại lý.`passed: true`- Tôi không biết.
-- **Pre-handoff hook.**Đặc vụ chạy thời gian gọi cổng trước khi tạo ra tài liệu giao hàng.
-- **Manual triage.**Các nhà điều hành đọc báo cáo khi một nhân viên tuyên bố thành công và một con người nghi ngờ nó.
+- **CI 步骤。** `verify_agent`任务 đối với sản phẩm cuối cùng của cơ thể thông minh.`passed: true`, đồng thời bảo vệ trên từ chối để đi.
+- **交接前钩子（Pre-handoff Hook）。**智能体运行时在生成交接文档前调用关卡──没有通过判定,就没有交接──
+- **人工排查（Manual Triage）。**Khi người thông minh tuyên bố thành công và người nhân có nghi ngờ, người điều hành đọc báo cáo.
 
-Cổng là cạnh quyết định trong dòng chảy của bàn làm việc.
+关卡是工作台流程的最终决策点──其余工作台支能力──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-verification-gate.md`dây cổng vào một dự án cụ thể: những lệnh chấp nhận nào cung cấp cho nó, những quy tắc nào là nghiêm trọng khối, những gì ngoài phạm vi viết được dung nạp, cách ghi nhật ký kiểm toán qua lại được lưu trữ.
+`outputs/skill-verification-gate.md`Để kết nối các chương trình cụ thể: những lệnh nhận nào cung cấp nhập khẩu, những quy tắc nào cho mức chặn, những quy định nào được chấp nhận để ghi lại ngoài phạm vi, và cách lưu trữ ngoại lệ và đăng ký nhật ký kiểm toán.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một `coverage_floor`kiểm tra: chỉ huy thử nghiệm phải đưa ra báo cáo bảo hiểm ít nhất 80%.
-2. Cung cấp cho một `--strict`chế độ thúc đẩy mọi `warn`đến`block`. Tài liệu các trường hợp trong đó chế độ nghiêm ngặt là mặc định đúng.
-3. Làm cho cổng tạo ra một bản tóm tắt Markdown ngoài JSON. Bảo vệ các trường thuộc về bản tóm tắt.
-4. Thêm một `time_since_last_human_touch`kiểm tra: bất kỳ tập tin nào được chỉnh sửa trong vòng 60 giây sau khi nhấn phím của con người đều được miễn trừ các cờ ngoài phạm vi.
-5. Hãy chạy cổng trên một chất thực khác với sản phẩm của bạn. bao nhiêu phát hiện là thực và bao nhiêu là tiếng ồn? Cổng cần phát triển ở đâu?
+1. 添加 `coverage_floor`检查: Test order phải tạo ra ít nhất 80% của tỷ lệ phủ sóng báo cáo.
+2. 支持 `--strict`模式, sẽ mỗi `warn`升为 `block` ghi lại những trường hợp cần được chấp nhận sử dụng một cách nghiêm ngặt.
+3. 让关卡除 JSON 外还输出 Markdown 摘要──说明哪些字段应进入摘要及其依据──
+4. 添加 `time_since_last_human_touch`检查: n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n
+5. Đối với sản phẩm thực tế khác biệt trong sản phẩm.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Verification gate | "The check that stops things" | Deterministic function over workbench artifacts producing a pass/fail verdict |
-| Block severity | "Hard fail" | A finding that prevents `passed: true` and requires a signed override |
-| Override log | "Why we let it through" | Signed entries with reason and user id, audited by review |
-| Acceptance command | "The proof" | A shell command whose zero exit is what `done` means |
-| One report path | "Source of truth" | `outputs/verification/<task_id>.json`, consumed by CI and humans alike |
+| 验证关卡（Verification Gate） | “阻止事情继续的检查” | 针对工作台产物的确定性函数，输出通过／失败判定 |
+| 阻断级严重度（Block Severity） | “硬失败” | 阻止 `passed: true`，且需签署例外放行的发现 |
+| 例外放行日志（Override Log） | “为什么让它通过” | 含原因与用户 ID 的签署条目，由审查进行审计 |
+| 验收命令（Acceptance Command） | “证据” | 零退出状态定义 `done` 的 shell 命令 |
+| 单一报告路径（One Report Path） | “事实来源” | `outputs/verification/<task_id>.json`，CI 与人工共同消费 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Anthropic, Harness design for long-running application development](https://www.anthropic.com/engineering/harness-design-long-running-apps)
-- [OpenAI Agents SDK guardrails](https://openai.github.io/openai-agents-python/guardrails/)
-- [microservices.io, GenAI dev platform: guardrails](https://microservices.io/post/architecture/2026/03/09/genai-development-platform-part-1-development-guardrails.html) phòng thủ sâu giữa dự án trước và CI
-- [ICMD, The 2026 Playbook for Agentic AI Ops](https://icmd.app/article/the-2026-playbook-for-agentic-ai-ops-guardrails-costs-and-reliability-at-scale-1776661990431) Thang cổng chấp thuận (mở → chấp thuận → tự động dưới ngưỡng)
-- [Type-Checked Compliance: Deterministic Guardrails (arXiv 2604.01483)](https://arxiv.org/pdf/2604.01483) Lean 4 như giới hạn trên của định nghĩa gào
-- [logi-cmd/agent-guardrails — merge gate spec](https://github.com/logi-cmd/agent-guardrails) phạm vi + cổng thử nghiệm đột biến
-- [Guardrails AI x MLflow](https://guardrailsai.com/blog/guardrails-mlflow) Các xác thực viên xác định như là điểm số CI
-- [Akira, Real-Time Guardrails for Agentic Systems](https://www.akira.ai/blog/real-time-guardrails-agentic-systems) Cổng trước/ sau công cụ
-- Giai đoạn 14 · 27  phòng thủ tiêm nhanh (cặp đối thủ của cổng)
-- Giai đoạn 14 · 36  hợp đồng phạm vi này thực thi
-- Giai đoạn 14 · 37  hồ sơ phản hồi này cửa điểm
-- Giai đoạn 14 · 39  đại lý kiểm tra cánh cổng bàn tay ra
+- [Anthropic：长时间应用开发的执行框架设计（Harness Design for Long-running Application Development）](https://www.anthropic.com/engineering/harness-design-long-running-apps)
+- [OpenAI Agents SDK 护栏（Guardrails）](https://openai.github.io/openai-agents-python/guardrails/)
+- [microservices.io：GenAI 开发平台护栏（GenAI Dev Platform: Guardrails）](https://microservices.io/post/architecture/2026/03/09/genai-development-platform-part-1-development-guardrails.html)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            
+- [ICMD：2026 年智能体 AI 运维手册（The 2026 Playbook for Agentic AI Ops）](https://icmd.app/article/the-2026-playbook-for-agentic-ai-ops-guardrails-costs-and-reliability-at-scale-1776661990431) 审批关卡阶梯:草稿 → 审批 → 值内自动执行
+- [类型检查合规：确定性护栏（Type-Checked Compliance: Deterministic Guardrails，arXiv 2604.01483）](https://arxiv.org/pdf/2604.01483) Lean 4  như xác định quan hệ của
+- [logi-cmd/agent-guardrails：合并关卡规格（Merge Gate Spec）](https://github.com/logi-cmd/agent-guardrails)  phạm vi và biến đổi
+- [Guardrails AI x MLflow](https://guardrailsai.com/blog/guardrails-mlflow) 确定性验证器作为CI 评分器
+- 阶段 14 · 27  提示注入防御(关卡的对抗防御搭档)
+- 阶段 14 · 36  Các quy định về phạm vi thực hiện
+- 阶段 14 · 37  The关卡评分的反日志
+- 阶段 14 · 39  关卡交接给的审查智能体

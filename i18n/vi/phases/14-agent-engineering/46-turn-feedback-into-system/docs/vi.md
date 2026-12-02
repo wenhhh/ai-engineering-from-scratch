@@ -1,120 +1,121 @@
-# Làm cho mỗi sự sửa chữa của nhân viên trở thành một cải tiến hệ thống
+# 将每次智能体纠正转为系统改进 (Tui đổi mỗi sự sửa đổi của đại lý thành một cải tiến hệ thống)
 
-> Một sửa đổi chỉ tồn tại trong trò chuyện sửa chữa một lần chạy. Một sửa đổi được quảng bá thành một bài kiểm tra, ranh giới, ví dụ hoặc công cụ cải thiện mỗi lần chạy sau đó.
+> Chỉ để trong trò chuyện sửa chữa, chỉ sửa chữa một lần chạy;; nâng cao để kiểm tra, biên giới, ví dụ hoặc sửa chữa của công cụ, sẽ cải thiện sau mỗi lần chạy;;
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lessons 37 to 41
-**Time:** ~65 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 37 至 41 课
+**Time:** 约 65 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Chuyển đổi các điều chỉnh của chất độc thành điều khiển bền.
-- Đặt mỗi điều khiển ở lớp sớm nhất có thể ngăn ngừa tái phát.
-- Tăng lại các bài học lặp đi lặp lại với dấu vân tay ổn định.
-- Tắt kiểm soát không còn bảo vệ rủi ro thực sự.
+- Việc sửa chữa cơ thể thông minh sẽ được chuyển thành biện pháp kiểm soát lâu dài.
+- Để kiểm soát mọi thứ để có thể ngăn chặn tái phát ở giai đoạn đầu tiên.
+- Sử dụng dấu vân tay cố định để lặp lại kinh nghiệm để lặp lại.
+- 停止使用已停止防范实际风险的控制措施──
 
-## Sự sửa chữa là bằng chứng
+## 纠正就是证据 (Tình sửa là bằng chứng)
 
-Khi bạn nói với một đại lý không chỉnh sửa tập tin đó, bạn đã học được rằng giới hạn phạm vi không thể thực hiện. Khi bạn nói  hình thức đầu ra này là sai, bạn đã học được rằng một ví dụ hoặc thử nghiệm bị thiếu. Khi thiết lập thất bại một lần nữa, bạn đã học được rằng kiến thức môi trường thuộc về tự động hóa.
+Nói với các tài liệu thông minh đừng chỉnh sửa, bạn thấy phạm vi biên giới không thể thực hiện. Nói với các tài liệu thông minh khi bạn thấy thiếu ví dụ hoặc thử nghiệm.
 
-Hãy coi sự sửa chữa như một quan sát về hệ thống làm việc, chứ không phải là một sự thất bại trong việc viết.
+Hãy nhìn đúng như quan sát về hệ thống làm việc, chứ không phải là lời khuyên từ văn bản thất bại.
 
-## Tăng lên lớp hiệu quả sớm nhất
+## 提升到最早有效层 (Tăng lên lớp hiệu quả sớm nhất)
 
-Sử dụng thứ tự này:
+按以下顺序处理:
 
-| Recurring failure | Durable destination |
+| 反复失败 | 持久化归宿 |
 |---|---|
-| Wrong result or regression | Test or evaluation |
-| Off-scope or unsafe action | Scope or permission policy |
-| Repeated setup or command mistake | Automation or tool |
-| Repeated output-format mistake | Canonical example plus validator |
-| Ambiguous local convention | Instruction with a scenario check |
-| Product disagreement | Human decision record |
+| 错误结果或回归 | 测试或评估 |
+| 范围外或不安全操作 | 范围或权限政策 |
+| 反复发生的环境准备或命令错误 | 自动化或工具 |
+| 反复发生的输出格式错误 | 规范示例加验证器 |
+| 含糊的本地惯例 | 带场景检查的指令 |
+| 产品分歧 | 人工决策记录 |
 
-Các kiểm soát trước đó rẻ hơn. Một loại ngăn chặn trạng thái không hợp lệ mạnh hơn bình luận đánh giá mà nhận được nó sau đó. Một bài kiểm tra tập trung mạnh hơn một đoạn yêu cầu người đại lý nhớ.
+越早的控制成本越低――阻止无效状态类型,比事后发现它的审查评论更强――聚焦测试,比一段要求智能体记住的说明更强――
 
 ```mermaid
 flowchart LR
-  O[Observed correction] --> C[Find root cause]
-  C --> T{Earliest owner}
-  T --> E[Example or type]
-  T --> V[Test or evaluation]
-  T --> S[Scope or policy]
-  T --> A[Automation]
-  T --> H[Human decision]
-  E --> N[Next run starts stronger]
+  O[观察到的纠正] --> C[寻找根因]
+  C --> T{最早责任层}
+  T --> E[示例或类型]
+  T --> V[测试或评估]
+  T --> S[范围或政策]
+  T --> A[自动化]
+  T --> H[人工决定]
+  E --> N[下次运行从更强基础开始]
   V --> N
   S --> N
   A --> N
   H --> N
 ```
 
-## Bản ghi Ratchet
+## 棘轮记录 (The Ratchet Record)
 
-Tận bắt:
+记录:
 
-- triệu chứng;
-- Nguyên nhân gốc rễ;
-- hậu quả;
-- số lần tái phát;
-- kiểm soát được lựa chọn;
-- xác minh để kiểm soát;
-- chủ sở hữu;
-- ngày để xem xét hoặc nghỉ hưu.
+- 症状;
+- 根因;
+- 后果;
+- Số lần phát hành;
+-             
+- 控制的验证方式;
+-  trách nhiệm;
+- 复查或退役日期──
 
-Không khuyến khích mọi ưu tiên một lần, khuyến khích một sự điều chỉnh khi tái phát hoặc hậu quả biện minh cho sự phức tạp vĩnh viễn.
+Không cần phải cố định từng sự ưu tiên tạm thời. Chỉ có khi tần suất tái phát hoặc hậu quả của vấn đề có thể gây ra sự phức tạp thêm trong hệ thống trong thời gian dài, thì sẽ có thể sửa chữa sự cố định này như một biện pháp kiểm soát.
 
-## Nguyên nhân riêng biệt với triệu chứng
+## 区分原因与症状 (Bản lý nguyên nhân và triệu chứng)
 
-Đại lý được chỉnh sửa README là một triệu chứng.
+智能体编辑了 README是症状──可能原因包括:
 
-- nhiệm vụ cho phép nguồn kho;
-- Docs được xem là an toàn;
-- thực hiện và tài liệu kế hoạch được kết hợp;
-- Hai công nhân có quyền sở hữu chồng chéo.
+- 任务允许修改仓库根目录;
+- 文档被隐含视为安全;
+- 计划把实现和文档捆绑;
+- 两个工作者所有权重叠──
 
-Mỗi nguyên nhân thuộc về một điều khiển khác nhau. Một quy tắc chỉ lặp lại triệu chứng sẽ thất bại trong trường hợp tiếp theo khác nhau một chút.
+Mỗi nguyên nhân đối phó với các kiểm soát khác nhau. Chỉ là quy tắc lặp lại các triệu chứng, sẽ thất bại trong trường hợp khác nhau trong trường hợp tiếp theo.
 
-## Các kiểm soát cũng bị suy giảm
+## 控制也会退化(Controls cũng bị phân hủy)
 
-Các điều khiển cũ có thể xung đột, làm phồng xung quanh và mã hóa một hệ thống không còn tồn tại nữa.
+Các biện pháp kiểm soát cũ có thể xung đột với nhau, chiếm quá nhiều trên văn bản sau, hoặc tiếp tục sử dụng hệ thống trước đây không còn có tiền đề.
 
-- Kiến trúc cơ bản đã thay đổi;
-- Một điều khiển thực thi mạnh hơn đã thay thế nó;
-- lỗi không tái diễn trong một khoảng thời gian có ý nghĩa;
-- điều khiển tạo ra nhiều xung đột hơn là rủi ro mà nó ngăn chặn.
+- Thay đổi cấu trúc tầng dưới;
+- Hơn mạnh có thể thực hiện kiểm soát đã thay thế nó;
+- Trong một nghĩa quan sát cửa sổ trong không tái phát;
+-  lực cản gây ra kiểm soát vượt quá sức mạnh của phòng thủ.
 
-Mục tiêu không phải là tập tin hướng dẫn dài nhất mà là hệ thống nhỏ nhất để giữ lại sự phán xét khó khăn.
+目标 không phải là tài liệu chỉ thị dài nhất, mà là hệ thống ít nhất có khả năng phán đoán.
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-Phòng thí nghiệm phân loại các sửa chữa, quảng bá chúng thành các kiểm soát, ghi lại dấu vân tay, và viết `outputs/feedback-ratchet.json`- Tôi không biết.
+实验对纠正分类,将其升级为控制,使用指纹识别重复项,并写入 `outputs/feedback-ratchet.json`
 
-Đi chạy:
+运行:
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Thêm hai sửa chữa có định dạng khác nhau với cùng một nguyên nhân. Cải thiện bình thường hóa cho đến khi chúng sụp đổ thành một điều khiển mà không sụp đổ các thất bại không liên quan.
+添加两条措辞不同但原因相同的纠正──改进规范化,直到它们合并为一个控制,同时不合并无关失败──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Hãy lấy 5 sửa đổi từ một phiên mã hóa gần đây và phân loại chủ sở hữu thực sự của chúng.
-2. Thay thế một quy tắc bằng một bài kiểm tra có thể thực hiện.
-3. Thêm trọng lượng hậu quả để có thể thúc đẩy một sự xuất hiện đầu tiên nghiêm trọng ngay lập tức.
-4. Thêm một chủ sở hữu và ngày nghỉ hưu vào sản xuất phòng thí nghiệm.
-5. Xem lại một hướng dẫn của một đại lý hiện có và xóa nó chỉ sau khi chứng minh rằng có một kiểm soát mạnh hơn.
+1. Từ gần đây, chương trình đã được sửa chữa 5 lần, phân loại trách nhiệm thực sự của nó.
+2. 用可执行测试替换一条文字规则──
+3. Thêm sức nặng hậu quả, để vấn đề nghiêm trọng lần đầu tiên xuất hiện có thể ngay lập tức nâng cao để kiểm soát.
+4. Để thử nghiệm xuất khẩu thêm người chịu trách nhiệm và退役日期
+5. 审查 một lệnh có thể thông minh hiện có, chỉ chứng minh có kiểm soát mạnh hơn sau khi xóa nó.
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Basili, Caldiera, and Rombach, The Goal Question Metric Approach](https://www.cs.toronto.edu/~sme/CSC444F/handouts/GQM-paper.pdf), để biến mục tiêu thành câu hỏi và các phép đo hoạt động.
-- [Shinn et al., Reflexion](https://arxiv.org/abs/2303.11366), để sử dụng dấu vết phản hồi để cải thiện các quyết định sau đó mà không thay đổi trọng lượng mô hình.
-- [Madaan et al., Self-Refine](https://arxiv.org/abs/2303.17651), cho phản hồi lặp lại và sửa đổi bên trong vòng lặp nhiệm vụ.
+- [Basili、Caldiera 与 Rombach：目标—问题—度量方法（The Goal Question Metric Approach）](https://www.cs.toronto.edu/~sme/CSC444F/handouts/GQM-paper.pdf), thảo luận sẽ chuyển thành vấn đề và các phép đo có thể vận hành.
+- [Shinn 等：Reflexion](https://arxiv.org/abs/2303.11366), discuss不改变模型权重,利用反轨迹改善后续决策──
+- [Madaan 等：自我改进（Self-Refine）](https://arxiv.org/abs/2303.17651), thảo luận trong vòng lặp nhiệm vụ trong các thế hệ phản  với sửa đổi.
 
-## Những gì bạn giữ
+## 保留产物 (Những gì bạn giữ)
 
-Cứ giữ lại`outputs/feedback-ratchet.json`Nó là kết thúc lâu dài của con đường kỹ thuật hỗ trợ nhân viên và đầu vào các thay đổi trong tương lai.
+Bảo trì`outputs/feedback-ratchet.json` Đó là một phần của sự trợ giúp của một cơ thể thông minh.

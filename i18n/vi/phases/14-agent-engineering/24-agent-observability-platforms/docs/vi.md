@@ -1,123 +1,124 @@
-# Cảnh sát Langfuse, Phoenix, Opik
+# 智能体可观测性:Langfuse、Phoenix、Opik(Động viên quan sát: Langfuse, Phoenix, Opik)
 
-> Ba nền tảng quan sát đối tượng nguồn mở thống trị năm 2026. Langfuse (MIT)  6M+ cài đặt / tháng, theo dõi + quản lý nhanh chóng + đánh giá + lặp lại phiên. Arize Phoenix (Elastic 2.0)  đánh giá sâu cụ thể đối với các đối tượng, sự liên quan RAG, OpenInference tự động dụng cụ. Comet Opik (Apache 2.0)  tối ưu hóa nhanh chóng tự động, guardrails, phát hiện ảo giác của thẩm phán LLM.
+> 三个可自托管的智能体可观测性平台主导 2026 年──Langfuse(MIT): khối lượng cài đặt hàng tháng vượt quá 600.000, cung cấp theo dõi, gợi ý từ quản lý, đánh giá và cuộc họp.
 
 **Type:** Learn
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 23 (OTel GenAI)
-**Time:** ~45 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 23（OTel GenAI）
+**Time:** 约 45 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Hãy cho tên ba nền tảng quan sát các đại lý nguồn mở hàng đầu và giấy phép của họ.
-- Nhận ra những gì mỗi người là mạnh nhất: Langfuse (giữa họp mgmt + nhanh), Phoenix (RAG + tự động dụng cụ), Opik (tích cực + guardrails).
-- Giải thích tại sao 89% các tổ chức báo cáo có khả năng quan sát các chất tác nhân vào năm 2026.
-- Thực hiện một đường ống dẫn trace-to-dashboard với đánh giá của thẩm phán LLM.
+- 列出 3 nền tảng có thể tự quản lý có thể quan sát được và giấy phép, và nêu rõ loại giấy phép nào không thuộc về giấy phép nguồn mở của OSI.
+- 区分各自最强的领域:Langfuse (Langfuse) 提示词管理与会话) Phoenix (RAG) Rag (RAG) 自动插 (Opik) 优化与护 (Opik) 
+- 解释 tại sao đến năm 2026, 89% báo cáo tổ chức đã triển khai khả năng quan sát thông minh.
+- Sử dụng các tiêu chuẩn để thực hiện từ theo dõi đến bảng thiết bị, bao gồm LLM  thẩm phán đánh giá.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-OTel GenAI (Dạy 23) cung cấp cho bạn sơ đồ. Bạn vẫn cần nền tảng hấp thụ khoảng thời gian, chạy đánh giá, lưu trữ phiên bản nhanh và làm trượt các sự lùi. Ba đối thủ đều nhấn mạnh các phần khác nhau của chu kỳ cuộc sống.
+OTel GenAI (第 23 课) cung cấp mô hình dữ liệu (Schema)  Bạn vẫn cần một nền tảng để nhận được trải dài, hoạt động đánh giá, lưu trữ và phát hiện chất lượng trở lại.
 
-## Khái niệm
+## 概念(The Concept)
 
 ### Langfuse (MIT)
 
-- 6M+ SDK cài đặt / tháng, 19k+ GitHub sao.
-- Tính năng: theo dõi, quản lý nhanh chóng với phiên bản + sân chơi, đánh giá (LLM-as-judge, phản hồi của người dùng, tùy chỉnh), phiên bản thay thế.
-- Tháng 6 năm 2025: trước đây là các mô-đun thương mại (LLM-as-a-judge, hàng lưu ý, thí nghiệm nhanh chóng, sân chơi) nguồn mở dưới MIT.
-- Nguyệt nhất cho: khả năng quan sát kết thúc với vòng quản lý nhanh chặt chẽ.
+- SDK mỗi tháng tải lên hơn 600.000, GitHub 星标超过19.000.
+- 功能: theo dõi,带版本控制与试验场,                                                                                                                                                                                                                                                        
+- Năm 2025 6 月:此前商业化模块(LLM 作为裁判、标注队列、提示词实验、Playground)
+- n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n
 
-### Arize Phoenix (Lí thư 2.0)
+### Arize Phoenix (Giấy phép mềm 2.0)
 
-- Đánh giá chuyên sâu hơn về các tác nhân: phân nhóm dấu vết, phát hiện bất thường, liên quan đến việc lấy lại cho RAG.
-- Native OpenInference tự động dụng cụ.
-- Các cặp với quản lý Arize AX cho sản xuất.
-- Không có phiên bản nhanh  được định vị như một công cụ chuyển hướng/hành vi-hệch giảm cùng với các nền tảng rộng hơn.
-- Nguyệt nhất cho: sự liên quan RAG, biến động hành vi, phát hiện bất thường.
+- Thêm sâu hơn về đánh giá chuyên dụng về các bộ phận thông minh: theo dõi phân loại, kiểm tra bất thường, kiểm tra RAG, kiểm tra liên quan.
+- Tự động mở đầu tự động mở đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu
+- Trong môi trường sản xuất và quản lý Arize AX 配合──
+- Không cung cấp lời khuyên về bản kiểm soát, định vị để hợp tác với các nền tảng sử dụng rộng rãi hơn.
+-                                                                                                                                                                                                                                                               
 
-### Sao chổi Opik (Apache 2.0)
+### Vân sao Opik ((Apache 2.0) ((Vân sao Opik)
 
-- Tự động tối ưu hóa nhanh thông qua thử nghiệm A / B.
-- Các đường dây bảo vệ (đánh dấu PII, hạn chế hiện tại).
-- Đánh giá chứng ảo giác.
-- Điểm chuẩn từ đo lường của Comet: Các bản ghi Opik + đánh giá trong 23.44s so với Langfuse 327.15s (~ 14x khoảng cách)  lấy các điểm chuẩn của nhà cung cấp như là hướng dẫn.
-- Nguyệt nhất cho: vòng tối ưu hóa, thử nghiệm tự động, thực thi thám.
+- 通过 A/B 实验自动优化提示词──
+- 护:PII 脱敏、主题约束──
+- LLM 裁判幻觉检测──
+- Comet tự测基准:Opik 日志与评估耗时 23.44秒,Langfuse为 327.15秒,差距约14倍──厂商基准只能作为方向参考──
+- Ưu điểm mạnh nhất: Optimize loop, tự động thử nghiệm, thực hiện
 
-### Dữ liệu ngành công nghiệp
+### 行业数据(Dữ liệu ngành công nghiệp)
 
-Theo Maxim (2026 phân tích thực địa): 89% các tổ chức có khả năng quan sát các đại lý; vấn đề chất lượng là rào cản sản xuất hàng đầu (32% người được hỏi trích dẫn chúng).
+Theo phân tích thực địa năm 2026 của Maxim, 89% tổ chức đã triển khai khả năng quan sát thông minh; vấn đề chất lượng là trở ngại sản xuất hàng đầu, 32% người được hỏi đề cập đến điều này.
 
-### Chọn một
+### 如何选择(Sử chọn một)
 
-| Need | Pick |
+| 需求 | 选择 |
 |------|------|
-| All-in-one with prompt management | Langfuse |
-| Deep RAG evaluation + drift | Phoenix |
-| Automated optimization + guardrails | Opik |
-| Open licensing, no ELv2 | Langfuse (MIT) or Opik (Apache 2.0) |
-| Datadog / New Relic integration | Any — they all export OTel |
+| 包含提示词管理的一体化平台 | Langfuse |
+| 深入 RAG 评估与漂移检测 | Phoenix |
+| 自动优化与护栏 | Opik |
+| 开放许可，不使用 ELv2 | Langfuse（MIT）或 Opik（Apache 2.0） |
+| Datadog / New Relic 集成 | 任意一个，三者都导出 OTel |
 
-### Khi mô hình này đi sai
+### 模式的失效点 ((Khi mô hình này sai)
 
-- **No eval strategy.**Việc theo dõi mà không có đánh giá chỉ là việc khai thác gỗ đắt tiền.
-- **Self-rolled LLM-judge without grounding.**Mô hình CRITIC (Dạy học 05) áp dụng  các thẩm phán cần các công cụ bên ngoài để xác minh thực tế.
-- **Prompt versions not tied to traces.**Khi sự phản ứng giảm, bạn không thể phân chia cho sự thúc đẩy đã gây ra nó.
+- **没有评估策略（No eval strategy）。**Không có đánh giá, chỉ có một cuốn nhật ký đắt tiền.
+- **自制 LLM 裁判缺乏事实依据（Self-rolled LLM-judge without grounding）。**模式 (第 05 课) cũng được áp dụng: thẩm phán cần các công cụ bên ngoài
+- **提示词版本未关联追踪（Prompt versions not tied to traces）。**Khi sinh xuất phát, không thể phân chia định vị để dẫn đến sự trở lại.
 
 ```figure
 wb-trace-ingest
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện một bộ sưu tập dấu vết stdlib + thẩm phán đánh giá LLM:
+`code/main.py`Sử dụng tiêu chuẩn库 thực hiện bộ sưu tập theo dõi và LLM  thẩm phán đánh giá:
 
-- Giống các con giọt hình GenAI.
-- Nhóm theo phiên, thẻ không chạy (các chuyến đi bảo vệ, đánh giá low-trust).
-- Một thẩm phán LLM có kịch bản ghi điểm phản ứng của đại lý trên một rubric.
-- Một bản tóm tắt giống như bảng điều khiển: tỷ lệ thất bại, lý do thất bại hàng đầu, phân phối điểm đánh giá.
+- 接收 GenAI 形式的跨度──
+- Theo nhóm họp, đánh dấu thất bại trong hoạt động, ví dụ: bảo vệ chặn và đánh giá độ tin tưởng thấp.
+- 脚本化 LLM 裁判,按评分量规则(Rubric) vì智能体响应打分──
+- 仪表盘式摘要: tỷ lệ thất bại, nguyên nhân chính gây thất bại, phân bố phân số đánh giá
 
-Đi đi.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Kết quả: điểm đánh giá mỗi phiên và phân loại thất bại phù hợp với những gì Langfuse / Phoenix / Opik sẽ hiển thị.
+输出: từng buổi đánh giá số phần trăm và thất bại phân loại, đối ứng Langfuse/Phoenix/Opik 会展示的内容──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-- **Langfuse**tự lưu trữ hoặc đám mây; dây thông qua OTel hoặc SDK của họ.
-- **Arize Phoenix**tự lưu trữ; tự động công cụ OpenInference.
-- **Comet Opik**tự lưu trữ hoặc đám mây; vòng tối ưu hóa tự động.
-- **Datadog LLM Observability**cho các đội hỗn hợp + ML đã chạy Datadog.
+- **Langfuse**: tự quản lý hoặc云端, thông qua OTel hoặc SDK của nó 接入
+- **Arize Phoenix**:自托管, sử dụng OpenInference 自动插──
+- **Comet Opik**: tự quản lý hoặc kết nối, cung cấp vòng tự động tối ưu hóa
+- **Datadog LLM Observability**:适合已运行 Datadog 的运维与机器学习混合团队──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-obs-platform-wiring.md`chọn một nền tảng và dẫn các dấu vết + đánh giá + phiên bản nhanh vào một đại lý hiện có.
+`outputs/skill-obs-platform-wiring.md`选择平台,将追踪、评估和提示词版本 接入现有智能体──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Xuất khẩu một tuần các dấu vết OTel sang đám mây Langfuse.
-2. Viết một chương trình thẩm phán LLM cho lĩnh vực của bạn (sự chính xác thực tế, âm thanh, tuân thủ phạm vi).
-3. So sánh phiên bản Langfuse với tập hợp dấu vết của Phoenix.
-4. Đọc hồ sơ của Opik, đưa một tấm dây bảo vệ thông tin thông tin thông tin cho một trong những người làm việc của anh.
-5. Hãy đánh giá điểm số của 3 người trong cơ thể của bạn, bỏ qua số lượng được công bố bởi nhà cung cấp, đo lường số của bạn.
+1. Để theo dõi một tuần, các cuộc họp nào thất bại?
+2. Để viết về lĩnh vực của bạn LLM  thẩm phán đánh giá quy định, bao gồm thực tế chính xác, ngữ cảnh, phạm vi theo dõi, trên 50 bài kiểm tra.
+3. So với Langfuse 提示词版本控制与 Phoenix 追踪聚类...
+4. 阅读 Opik 护文档。为一次智能体运行接入 PII 脱敏护。
+5. Trong ngôn ngữ của mình, làm các bài kiểm tra cơ bản cho ba nền tảng.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Tracing | "Spans collector" | Ingest OTel / SDK spans; index by session |
-| Prompt management | "Prompt CMS" | Versioned prompts tied to traces |
-| LLM-as-judge | "Automated eval" | Separate LLM scores agent output against a rubric |
-| Session replay | "Trace playback" | Step through past runs for debugging |
-| RAG relevancy | "Retrieval quality" | Does the retrieved context match the query |
-| Trace clustering | "Behavioral grouping" | Cluster similar runs for drift detection |
-| Guardrail enforcement | "Policy at log time" | PII/toxicity/scope checks on logged content |
+| 追踪（Tracing） | “跨度收集器” | 接收 OTel / SDK 跨度，按会话索引 |
+| 提示词管理（Prompt management） | “提示词 CMS” | 与追踪关联的版本化提示词 |
+| LLM 作为裁判（LLM-as-judge） | “自动评估” | 独立 LLM 按评分量规对智能体输出评分 |
+| 会话回放（Session replay） | “追踪播放” | 逐步查看过去运行以调试 |
+| RAG 相关性（RAG relevancy） | “检索质量” | 检索到的上下文是否匹配查询 |
+| 追踪聚类（Trace clustering） | “行为分组” | 聚类相似运行，以检测漂移 |
+| 护栏执行（Guardrail enforcement） | “记录日志时应用策略” | 对记录内容检查 PII、有害性和范围 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Langfuse docs](https://langfuse.com/) theo dõi, đánh giá, nhanh chóng
-- [Arize Phoenix docs](https://docs.arize.com/phoenix) tự động dụng cụ, trôi
-- [Comet Opik](https://www.comet.com/site/products/opik/) tối ưu hóa + tháp bảo vệ
-- [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/) các kế hoạch cả ba tiêu thụ
+- [Langfuse 文档](https://langfuse.com/): theo dõi, đánh giá, gợi ý từ quản lý
+- [Arize Phoenix 文档](https://docs.arize.com/phoenix): tự động插、漂移
+- [Comet Opik](https://www.comet.com/site/products/opik/): 优化与护
+- [OpenTelemetry GenAI 语义约定](https://opentelemetry.io/docs/specs/semconv/gen-ai/): 三者共同使用的数据模式(Sự vẽ)

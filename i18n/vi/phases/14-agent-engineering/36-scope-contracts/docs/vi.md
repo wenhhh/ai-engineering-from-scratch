@@ -1,70 +1,70 @@
-# Các hợp đồng phạm vi và giới hạn nhiệm vụ
+# 范围契约与任务边界(Công ước phạm vi và giới hạn nhiệm vụ)
 
-> Mô hình không biết công việc kết thúc ở đâu. Hợp đồng phạm vi là một tệp mỗi nhiệm vụ cho biết công việc bắt đầu ở đâu, kết thúc ở đâu, và làm thế nào để quay lại nếu nó đổ. Hợp đồng biến "đứng trong phạm vi" từ một mong muốn thành một kiểm tra.
+> Mô hình không biết công việc ở đâu kết thúc. Mức độ của thỏa thuận là một tài liệu đối phó với mỗi nhiệm vụ, mô tả công việc bắt đầu từ đâu kết thúc ở đâu, và cách quay lại khi vượt biên. Nó giữ được trong phạm vi từ mong muốn trở thành kiểm tra được.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 32 (Minimal Workbench), Phase 14 · 33 (Rules as Constraints)
-**Time:** ~50 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 · 32（最小工作台），阶段 14 · 33（规则即约束）
+**Time:** 约 50 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Viết một hợp đồng phạm vi mà một đại lý đọc tại bắt đầu nhiệm vụ và một xác minh đọc tại kết thúc nhiệm vụ.
-- Định nghĩa các tệp được phép, tệp bị cấm, tiêu chí chấp nhận, kế hoạch quay lại và ranh giới phê duyệt.
-- Thực hiện một kiểm tra phạm vi so sánh sự khác biệt với hợp đồng và đánh dấu vi phạm.
-- Làm cho phạm vi lấp lánh nhìn thấy, tự động, và có thể xem xét.
+- 编写 cho người thông minh trong nhiệm vụ bắt đầu đọc 供证器 trong nhiệm vụ kết thúc đọc phạm vi 契约。
+- 指定允许文件、禁止文件、验收标准、回滚计划与审批边界──
+- 实现范围检查器,将差异与契约比较并标记违规──
+- 让范围扩散可见,可自动检查,可供审查.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Các đại lý trượt. Nhiệm vụ là "làm chính lỗi đăng nhập". Sự khác biệt liên quan đến đường đăng nhập, trợ lý email, trình điều khiển cơ sở dữ liệu, README và kịch bản phát hành. Mỗi lần chạm có lý do hợp lý trong thời điểm đó. Cùng với nhau chúng là một thay đổi khác so với một người đã được xem xét.
+智能体的工作范围会蔓延──任务是修复登录错误,差异涉及登录路由,邮件辅助程序,数据库驱动,README和发布脚本── mỗi thay đổi có vẻ có lý do hợp lý, nhưng kết hợp, đã không phải là những thay đổi ban đầu đã xem xét.
 
-Scope creep là chế độ thất bại bị theo dõi kém nhất trong công việc của đại lý vì đại lý kể lại từng bước một cách trung thành.
+范围蔓延 là mô hình thất bại kém nhất trong giám sát trong công việc của智能体, vì智能体会善意解释 từng bước.
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart LR
-  Task[Task] --> Contract[scope_contract.json]
-  Contract --> Agent[Agent Loop]
-  Agent --> Diff[final diff]
+  Task[任务] --> Contract[scope_contract.json]
+  Contract --> Agent[智能体循环]
+  Agent --> Diff[最终差异]
   Diff --> Checker[scope_checker.py]
   Contract --> Checker
-  Checker --> Verdict{in scope?}
-  Verdict -- yes --> Verify[Verification Gate]
-  Verdict -- no --> Block[block + open question]
+  Checker --> Verdict{范围内?}
+  Verdict -- 是 --> Verify[验证关卡]
+  Verdict -- 否 --> Block[阻止并提出待解问题]
 ```
 
-### Điều gì được ghi trong hợp đồng phạm vi
+### 范围契约包含什么 (cái gì được đặt trong hợp đồng phạm vi)
 
-| Field | Purpose |
+| 字段 | 用途 |
 |-------|---------|
-| `task_id` | Links to the task on the board |
-| `goal` | One sentence the reviewer can verify |
-| `allowed_files` | Globs the agent may write |
-| `forbidden_files` | Globs the agent must not touch even by accident |
-| `acceptance_criteria` | Test commands or assertion lines that prove done |
-| `rollback_plan` | One paragraph the operator can execute if a halt is required |
-| `approvals_required` | Actions outside scope that need explicit human sign-off |
+| `task_id` | 关联看板上的任务 |
+| `goal` | 审查者能够验证的一句话目标 |
+| `allowed_files` | 智能体可以写入的通配模式（Globs） |
+| `forbidden_files` | 智能体即使无意也不得触碰的通配模式 |
+| `acceptance_criteria` | 证明完成的测试命令或断言 |
+| `rollback_plan` | 需要中止时，操作者能够执行的一段回滚说明 |
+| `approvals_required` | 范围外且需要人工明确批准的操作 |
 
-Một hợp đồng mà không có`forbidden_files`không gian âm là một nửa hợp đồng.
+缺少 `forbidden_files`Hiệp ước là không hoàn chỉnh.
 
-### Các quả cầu, không phải đường nguyên liệu
+### Sử dụng phương thức chia sẻ,而非原始路径 (không phải đường nguyên liệu)
 
-Real repos chuyển các tập tin. Pin hợp đồng với các globs (`app/**/*.py`- `tests/test_signup*.py`) do đó một refactor giữa các phiên không vô hiệu hóa hợp đồng.
+实际仓库会移动文件――让契约绑定通配模式(`app/**/*.py``tests/test_signup*.py`), như vậy sự tái cấu trúc giữa các cuộc nói chuyện sẽ không làm cho hiệp ước thất bại.
 
-### Rollback là một phần của phạm vi
+### 回滚也是范围的一部分(Rollback là một phần của phạm vi)
 
-Việc liệt kê cách để quay lại buộc tác giả hợp đồng phải suy nghĩ về những gì có thể sai.
+写清楚如何回滚, sẽ buộc các tác giả của hiệp ước phải suy nghĩ về những vấn đề có thể xuất hiện.
 
-### Kiểm tra phạm vi là kiểm tra sự khác biệt
+### 范围检查就是差异检查(Scope check là một kiểm tra khác biệt)
 
-Người kiểm tra đọc sự khác biệt, các cầu được phép, các cầu bị cấm, và một danh sách các lệnh chấp nhận đã chạy.
+智能体产出差异──检查器读取差异、允许通配模式、禁止通配模式,以及已运行的验收命令列表── Mỗi vi phạm đều được ghi nhận, xác nhận thẻ có thể từ chối cho phép.
 
-### Hai độ cao phạm vi: danh sách tính năng và hợp đồng nhiệm vụ
+### 范围的两个层级:功能清单与任务契约(Hai độ cao phạm vi: danh sách tính năng và hợp đồng nhiệm vụ)
 
-Hợp đồng phạm vi giới hạn một nhiệm vụ. Nó không ràng buộc dự án. Một đại lý có thể ở hoàn hảo trong một hợp đồng để sửa chữa đăng nhập và vẫn, ở lượt tiếp theo, quyết định dự án cũng cần một trang cài đặt, một chuyển đổi chế độ tối, và một viết lại của bộ định tuyến. Hợp đồng không bao giờ được hỏi công việc nào trong phạm vi của dự án, chỉ có những tệp nào trong phạm vi của nhiệm vụ.
+范围契约约束一个任务,不约束整个项目──智能体可以完全遵守登录修复契约, nhưng trong vòng tiếp theo quyết định của项目还需要设页、深色模式开关和路由器重写──契约从未被要求回答项目范围内的工作,只回答项目范围内的文件──
 
-Độ cao thứ hai cần một nguyên thủy riêng:`feature_list.json`đại lý đọc khi bắt đầu phiên. Đó là dự án backlog như một máy đọc, file được đặt. đại lý chọn chính xác một tính năng mà `status`là `todo`, viết của nó `id`"Một tính năng một lần" ngừng là một dòng trong lời nhắc đại lý có thể hợp lý hóa quá khứ và trở thành một giá trị nó đọc ra đĩa và kiểm tra cổng thực thi.
+Tiếp theo, cấp độ thứ hai cần bản thân mình.`feature_list.json`◊ Nó là một dự án có thể đọc được bằng máy tính, có các file được biểu thị chờ để làm việc.`status`Vì vậy`todo``id`写入当前范围契约,并且必须在同一会话中开始第二功能. 一次只做一个功能. 不再是智能体可以找理由绕过的提示词,而是成为磁盘读取的值和关卡强制执行检查.
 
 ```json
 {
@@ -78,93 +78,94 @@ Hợp đồng phạm vi giới hạn một nhiệm vụ. Nó không ràng buộc
 }
 ```
 
-| Field | Purpose |
+| 字段 | 用途 |
 |-------|---------|
-| `active` | The single feature the current session may touch; empty means pick one and set it |
-| `features[].id` | Stable slug the scope contract's `task_id` points at |
-| `features[].status` | `todo`, `in_progress`, `done`, `blocked`; only one `in_progress` at a time |
-| `features[].goal` | One sentence the reviewer can verify |
-| `features[].done_when` | The acceptance line that flips `in_progress` to `done` |
+| `active` | 当前会话唯一可以处理的功能；为空时需选一个并设置 |
+| `features[].id` | 范围契约的 `task_id` 指向的稳定短标识 |
+| `features[].status` | `todo`、`in_progress`、`done`、`blocked`；同一时间只能有一个 `in_progress` |
+| `features[].goal` | 审查者能够验证的一句话目标 |
+| `features[].done_when` | 将 `in_progress` 转为 `done` 的验收条件 |
 
-Hai quy tắc làm cho danh sách chịu tải thay vì trang trí.`in_progress`" là một kiểm tra khởi động (Phase 14 · 33): nếu danh sách hiển thị hai, phiên bản từ chối bắt đầu cho đến khi một người giải quyết nó. Thứ hai, danh sách tính năng là một tệp, không phải là một tin nhắn trò chuyện, bởi vì trò chuyện cuộn ra khỏi ngữ cảnh và tệp tồn tại qua các phiên và qua các đại lý. Handoff (Phase 14 · 40) viết lại tình trạng của tính năng hoàn thành đến `done`Vì vậy, phiên tiếp theo mở ra cho một bảng chính xác thay vì rút lại những gì còn lại.
+两条规则使清单承担实际约束,而非装饰.`in_progress` Không thay đổi này tự nó là bắt đầu kiểm tra  giai đoạn 14 · 33): Nếu trong số hai, cuộc họp từ chối bắt đầu, cho đến khi giải quyết nhân tạo.`done`, hãy mở bảng chính xác lần tới, không cần phải giới thiệu lại những gì còn lại.
 
-Hợp đồng và danh sách tạo thành bởi quyền lợi ít nhất, cùng sự sáp nhập được mô tả dưới đây: hợp đồng nhiệm vụ `allowed_files`phải ngồi bên trong bất cứ điều gì mà tính năng hoạt động chạm vào, không bao giờ bên ngoài nó.
+契约与清单按最小权限原则组合,与下文的合并方式相同: nhiệm vụ契约的 `allowed_files`必须位于当前功能涉及范围,绝不能超出──
 
 ```figure
 wb-scope-bounce
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-- `scope_contract.json`schema (đối nhóm của JSON Schema, các mảng glob).
-- Một phân tích khác nhau biến một danh sách các tệp được chạm cộng với một danh sách các lệnh chạy thành một `RunSummary`- Tôi không biết.
-- A `scope_check`- Đó là trả lại.`(violations, in_scope, off_scope)`chống lại hợp đồng.
-- Hai phiên bản demo: một trong đó vẫn còn trong phạm vi, một trong đó có sự lật lật.
+- `scope_contract.json`∆ Structure Definition (Dự cấu định nghĩa) ∆ Schema, sử dụng JSON Schema ∆子集和通配模式数组.
+- 差异解析器,将变更文件列表和已运行命令列表转换为 `RunSummary`
+- `scope_check`, theo thỏa thuận trở lại `(violations, in_scope, off_scope)`
+- 两次演示运行:一次守住范围,一次发生传播;;检查器以确确文件和原因标记越界;;
 
-Đi đi.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Kết quả: hợp đồng, hai lần chạy, phán quyết mỗi lần chạy, và một lần cứu `scope_report.json`- Tôi không biết.
+输出:契约、两次运行、每次运行的判定,以及保存的 `scope_report.json`
 
-## Các mô hình sản xuất trong tự nhiên
+## 实际生产中的模式(Phương pháp sản xuất trong tự nhiên)
 
-Một học viên chạy "specsmaxxing" (các hợp đồng phạm vi trong YAML trước khi gọi đại lý) báo cáo tỷ lệ lỗ thỏ giảm từ 52% xuống còn 21% trong ba tuần mà không thay đổi đại lý.
+Một nhà thực hành sử dụng quy tắc tăng cường quy mô, trong đó đã sử dụng các mô hình thông minh, báo cáo rằng tỷ lệ khai thác sâu không hiệu quả trong 3 tuần từ 52% xuống còn 21%, không thay đổi các mô hình thông minh.
 
-**Violation budgets, not binary failures.** `agent-guardrails`(cổng kết hợp OSS được sử dụng bởi Claude Code, Cursor, Windsurf, Codex thông qua MCP)`violationBudget`mỗi nhiệm vụ: các mục tiêu nhỏ trong ngân sách được hiển thị như là cảnh báo; chỉ khi ngân sách vượt quá thì cổng hợp nhất sẽ từ chối.`violationSeverity: "error" | "warning"`Ngân sách là sự khác biệt giữa một cổng mà tàu và một cổng mà bị vô hiệu hóa bởi đội đã ghét nó.
+**违规预算（Violation Budgets），而非非黑即白的失败。** `agent-guardrails`Có thể là Claude Code,Cursor,Windsurf,Codex, thông qua MCP sử dụng các mã nguồn mở, cho mỗi nhiệm vụ cung cấp.`violationBudget`Các giới hạn trong ngân sách cho thấy cảnh báo, chỉ có những người vượt quá ngân sách mới từ chối hợp tác.`violationSeverity: "error" | "warning"`Sử dụng: Một ngân sách hợp lý quyết định liệu đội có thể tiếp tục sử dụng các chuyển giao chia sẻ hoặc cuối cùng là không thể chịu đựng được nó.
 
-**Severity asymmetry by path family.**Off-scope viết thư đến `docs/**`thường là `warn`; ngoài phạm vi viết thư đến `scripts/**`- `migrations/**`- `config/prod/**`luôn luôn`block`Sự bất đối xứng này phải tồn tại trong hợp đồng, không phải trong thời gian chạy, bởi vì nó là cụ thể cho dự án và thay đổi cho mỗi nhiệm vụ.
+**按路径类别设置不对称严重度（Severity Asymmetry）。**Đối với`docs/**`                                                                                                                                                                                                                                                              `warn`; đối với `scripts/**``migrations/**``config/prod/**`                                                                                                                                                                                                                                                              `block`◊ Cái tên này không phải được viết trong hiệp ước, chứ không phải trong thời gian vận hành, vì nó khác nhau với dự án, cũng thay đổi theo nhiệm vụ.
 
-**Time and network budgets next to file budgets.**A `time_budget_minutes`trường giới hạn đồng hồ tường; thời gian chạy từ chối tiếp tục vượt qua nó mà không được phê duyệt lại.`network_egress`Allowlist trên hostname ngăn chặn đại lý từ một cách lặng lẽ nhấn vào một API bên ngoài không phải là một phần của nhiệm vụ.
+**文件预算之外，还要有时间与网络预算。** `time_budget_minutes`字段约束 thực tế đã qua thời gian; quá thời gian sau, vận hành đã không được phê duyệt lại đã từ chối tiếp tục.`network_egress`允许列表, ngăn chặn các cơ thể thông minh调用 API bên ngoài phạm vi nhiệm vụ.
 
-**Multi-contract merge semantics (least privilege).**Khi có hai hợp đồng phạm vi áp dụng (ví dụ: một hợp đồng toàn dự án cộng với một hợp đồng cụ thể về nhiệm vụ), sự sáp nhập là: **intersect** `allowed_files`(cả hai hợp đồng đều phải cho phép con đường),**union** `forbidden_files`(hoặc có thể cấm),`time_budget_minutes`là hạn chế nhất (min), `approvals_required`Nâng lên.`network_egress`là `None`không có hành động,`[]`vì đã nói dối mọi người.`[...]`như một công ty có quyền; trong quá trình hợp nhất,`None`Đưa lại phía bên kia, hai danh sách giao nhau, và từ chối tất cả vẫn từ chối tất cả.
+**多契约合并语义（Multi-contract Merge Semantics）：最小权限。**两份范围契约同时适用时 (例如项目级契约与任务专属契约),合并规则是:对 `allowed_files`取**交集**(các hiệp ước đều phải cho phép đường này), đối với`forbidden_files`取**并集**(任意一份都可禁止),`time_budget_minutes`取最严格值(最小值),`approvals_required`累积――`network_egress`Vì vậy`None`biểu hiện không có giới hạn,`[]`Nói "không"`[...]`表示允许列表;合并时 `None`采用另一方的约束,两列表取交交交,全部拒绝仍保持全部拒绝──将这些语义写入契约的结构定义(Schema),让合并能够按照固定规则执行并接受审查──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Các mô hình sản xuất:
+生产模式:
 
-- **Claude Code slash commands.**A `/scope`chỉ huy viết hợp đồng và pin nó như bối cảnh phiên.
-- **GitHub PRs.**Nhập hợp đồng như một tệp JSON trong cơ quan PR hoặc như một vật liệu đã được kiểm tra. CI chạy kiểm tra phạm vi chống lại sự khác biệt kết hợp.
-- **LangGraph interrupts.**Một vi phạm vi gây ra một sự gián đoạn; người quản lý hỏi con người liệu hợp đồng cần phát triển hay đại lý cần rút lui.
+- **Claude Code 斜杠命令（Slash Commands）。** `/scope`命令写入契约,并将其固定为会话上下文──子智能体行动前读取契约──
+- **GitHub PR。**Để hợp đồng như JSON 文件 vào PR 正文, hoặc như là một phần mềm được kiểm soát phiên bản được đưa vào.
+- **LangGraph 中断（Interrupts）。**范围违规触发中断; xử lý máy hỏi nhân tạo, là mở rộng phạm vi hợp đồng, hay để cho các thông minh trở lại trong giới hạn.
 
-Hợp đồng đi cùng với nhiệm vụ. Khi nhiệm vụ kết thúc, hợp đồng được lưu trữ dưới `outputs/scope/closed/`- Tôi không biết.
+契约跟随任务流转.任务关闭时,契约归档至`outputs/scope/closed/`
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-scope-contract.md`tạo ra một hợp đồng phạm vi cho mô tả nhiệm vụ và một kiểm tra toàn cầu được chạy trong CI cho mỗi nhân khác nhau.
+`outputs/skill-scope-contract.md`Theo mô tả nhiệm vụ, tạo ra các quy mô hợp đồng, cũng như nhận dạng mô hình phân phối, trong CI cho mỗi bộ kiểm tra hoạt động khác biệt của các bộ thông minh.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một `network_egress`danh sách trường cho phép các máy chủ bên ngoài. từ chối chạy liên quan đến các máy chủ khác.
-2. Lên bộ kiểm tra để không thể mềm `docs/**`và cứng lên `scripts/**`- Định lý sự bất đối xứng.
-3. Làm cho hợp đồng bắt nguồn `allowed_files`từ một `goal`trường sử dụng một quy tắc tĩnh (không LLM). Điều gì sai trong trường hợp cạnh đầu tiên?
-4. Thêm một `time_budget_minutes`và từ chối tiếp tục khi đồng hồ tường vượt quá nó.
-5. Thực hiện hai hợp đồng với cùng một sự khác biệt.
+1. 添加 `network_egress`字段,列出允许访问的外部主机――拒绝访问其他主机的运行――
+2. 扩展检查器:对 `docs/**`采用软失败, đối với `scripts/**`采用硬失败──解释这种不对称的依据──
+3. 让契约通过静态规则集(không cần LLM) từ `goal`字段推导 `allowed_files`❖ Khi gặp mặt biên giới thứ nhất, sẽ có vấn đề gì?
+4. 添加 `time_budget_minutes`Thực tế là quá nhiều thời gian rồi, anh từ chối tiếp tục.
+5. Đối với cùng một sự khác biệt vận hành hai hợp đồng. Khi hai hợp đồng được áp dụng cùng một lúc, hợp đồng chính xác có nghĩa là gì?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Scope contract | "The task brief" | Per-task JSON listing allowed/forbidden files, acceptance, rollback |
-| Scope creep | "It also touched..." | Files outside the contract changed in the same task |
-| Rollback plan | "We can revert" | The one-paragraph operator runbook for halting |
-| Approval boundary | "Needs sign-off" | An action listed in the contract as requiring explicit human approval |
-| Diff check | "Path audit" | Comparing touched files against the contract globs |
+| 范围契约（Scope Contract） | “任务简报” | 每任务 JSON，列出允许／禁止文件、验收条件与回滚方案 |
+| 范围蔓延（Scope Creep） | “它还动了……” | 同一任务修改了契约范围外的文件 |
+| 回滚计划（Rollback Plan） | “可以撤销” | 操作者中止工作时使用的一段操作手册 |
+| 审批边界（Approval Boundary） | “需要签字同意” | 契约中明确列为需要人工批准的操作 |
+| 差异检查（Diff Check） | “路径审计” | 将变更文件与契约的通配模式比较 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [LangGraph human-in-the-loop interrupts](https://langchain-ai.github.io/langgraph/concepts/human_in_the_loop/)
-- [OpenAI Agents SDK tool approval policies](https://platform.openai.com/docs/guides/agents-sdk)
-- [logi-cmd/agent-guardrails — merge gates and scope validation](https://github.com/logi-cmd/agent-guardrails) ngân sách vi phạm, mức độ nghiêm trọng
-- [Dev|Journal, Preventing AI Agent Configuration Drift with Agent Contract Testing](https://earezki.com/ai-news/2026-05-05-i-built-a-tiny-ci-tool-to-keep-ai-agent-configs-from-drifting-in-my-repo/) `--strict`chế độ không có các thiết bị bên ngoài
-- [Agentic Coding Is Not a Trap (production logs)](https://dev.to/jtorchia/agentic-coding-is-not-a-trap-i-answered-the-viral-hn-post-with-my-own-production-logs-33d9) thu nhập phân tích: 52% → 21%
-- [OpenCode permission globs](https://opencode.ai/docs/agents/) phạm vi cho phép hạt mỏng
-- [Knostic, AI Coding Agent Security: Threat Models and Protection Strategies](https://www.knostic.ai/blog/ai-coding-agent-security) phạm vi như một phần của quyền tối thiểu
-- [Augment Code, AI Spec Template](https://www.augmentcode.com/guides/ai-spec-template) Hệ thống ranh giới ba cấp (cần/không bao giờ)
-- Giai đoạn 14 · 27  phòng thủ tiêm nhanh kết hợp với khóa phạm vi
-- Giai đoạn 14 · 33  quy tắc được thiết lập trong hợp đồng này chuyên về mỗi nhiệm vụ
-- Giai đoạn 14 · 38  cổng kiểm tra kiểm tra báo cáo vào
+- [LangGraph 人工介入中断（Human-in-the-loop Interrupts）](https://langchain-ai.github.io/langgraph/concepts/human_in_the_loop/)
+- [OpenAI Agents SDK 工具审批策略（Tool Approval Policies）](https://platform.openai.com/docs/guides/agents-sdk)
+- [logi-cmd/agent-guardrails：合并关卡与范围验证（Merge Gates and Scope Validation）](https://github.com/logi-cmd/agent-guardrails) 违规预算, mức độ nghiêm trọng
+- [Dev|Journal：通过智能体契约测试防止配置漂移（Preventing AI Agent Configuration Drift with Agent Contract Testing）](https://earezki.com/ai-news/2026-05-05-i-built-a-tiny-ci-tool-to-keep-ai-agent-configs-from-drifting-in-my-repo/) 无外部依赖的 `--strict`模式
+- [智能体编程不是陷阱：生产日志（Agentic Coding Is Not a Trap）](https://dev.to/jtorchia/agentic-coding-is-not-a-trap-i-answered-the-viral-hn-post-with-my-own-production-logs-33d9) 规格强化实证: 52% → 21%
+- [OpenCode 权限通配模式（Permission Globs）](https://opencode.ai/docs/agents/) 按权限细分范围
+- [Knostic：AI 编程智能体安全：威胁模型与保护策略（AI Coding Agent Security: Threat Models and Protection Strategies）](https://www.knostic.ai/blog/ai-coding-agent-security) sẽ bao gồm phạm vi trong quy tắc quyền hạn tối thiểu
+- [Augment Code：AI 规格模板（AI Spec Template）](https://www.augmentcode.com/guides/ai-spec-template) 三级边界系统: phải/ hỏi/ cấm(must/ ask/ never)
+- 阶段 14 · 27                                                                                                                                                                                                                                                            
+- 阶段 14 · 33  本契约按任务具体化规则集
+- 阶段 14 · 38  检查器上报结果的验证关卡

@@ -1,145 +1,146 @@
-# Tưởng thức Repo và trạng thái bền vững
+# 仓库记忆与持久状态 (khả năng nhớ và trạng thái bền vững)
 
-> Lịch sử trò chuyện không ổn định, repo là lâu dài, đại lý của cửa hàng trên bàn làm việc được ghi trong các tệp phiên bản để phiên bản tiếp theo, đại lý tiếp theo và người xem tiếp theo đều đọc từ cùng một nguồn sự thật.
+> 聊天历史易失,仓库持久──工作台将智能体状态存入版本化文件,使下次会话、下次智能体和下位审查员都从同一事实来源读取──
 
 **Type:** Build
-**Languages:** Python (stdlib + `jsonschema` optional)
-**Prerequisites:** Phase 14 · 32 (Minimal Workbench)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，可选 `jsonschema`）, TypeScript
+**Prerequisites:** 第 14 阶段 · 32（最小工作台）
+**Time:** 约 60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Định nghĩa những gì thuộc về bộ nhớ repo và những gì thuộc về lịch sử trò chuyện.
-- Author JSON Schemas for `agent_state.json`và `task_board.json`- Tôi không biết.
-- Xây dựng một nhà quản lý nhà nước tải, xác nhận, đột biến và duy trì nhà nước nguyên tử.
-- Sử dụng kế hoạch để từ chối viết xấu trước khi họ làm hỏng bàn làm việc.
+- 定义属于仓库记忆,属于聊天历史的什么?
+- Vì vậy`agent_state.json`和 `task_board.json`编写 JSON 结构定义(JSON Schema)。
+- 构建状态管理器,原子地加载、校验、修改和持久化状态──
+- Sử dụng cấu trúc định nghĩa (Schema) từ chối sai lầm viết, tránh bị hư hỏng
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Người đại lý hoàn thành một phiên, trò chuyện kết thúc, phiên tiếp theo mở ra và hỏi bắt đầu từ đâu. Mô hình nói "hãy cho tôi kiểm tra các tệp", đọc các ghi chú lỗi thời, và làm lại công việc đã hoàn thành. Hoặc tệ hơn, nó viết lại một tệp hoàn thành vì không ai nói với nó tệp đã hoàn thành.
+智能体结束会话,聊天关闭―― 下个会话开启,询问从哪里开始――模型说让我检查文件,读过时笔记,重复已完成工作――更糟的时候,它重写已完成文件,因为没有人告诉它文件已完成――
 
-Phong sửa workbench là bộ nhớ repo: trạng thái sống trong các tệp JSON trong repo, được viết dưới một schema, tồn tại nguyên tử, khác biệt trong đánh giá mã.
+工作台的解决办法是仓库记忆:状态放在仓库 JSON 文件中,按结构定义 (Schema) 写入,原子持久化,在代码审查中便于比较差异──聊天是临时信息流,仓库才是权威记录系统──
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart LR
-  Agent[Agent Loop] --> Manager[StateManager]
+  Agent[智能体循环] --> Manager[StateManager]
   Manager --> Schema[agent_state.schema.json]
-  Schema --> Validate{valid?}
-  Validate -- yes --> Write[agent_state.json]
-  Validate -- no --> Reject[refuse + raise]
+  Schema --> Validate{有效?}
+  Validate -- 是 --> Write[agent_state.json]
+  Validate -- 否 --> Reject[拒绝并抛出异常]
   Write --> Manager
 ```
 
-### Những gì thuộc về bộ nhớ repo
+### 什么属于仓库记忆 (Điều thuộc về bộ nhớ repo)
 
-| Belongs | Does not belong |
+| 应包含 | 不应包含 |
 |---------|-----------------|
-| Active task id | Raw chat transcripts |
-| Touched files this session | Token-level reasoning traces |
-| Assumptions the agent made | "The user seemed frustrated" |
-| Open blockers | Sampled completions |
-| Next action | Vendor-specific model ids |
+| 活跃任务 ID | 原始聊天记录 |
+| 本会话改动文件 | 词元级推理追踪 |
+| 智能体所作假设 | “用户似乎不耐烦” |
+| 未解决阻塞 | 采样生成内容 |
+| 下一步动作 | 厂商特定模型 ID |
 
-Thử nghiệm là độ bền: liệu điều này có hữu ích trong ba tháng nữa trong một lần lặp lại CI? Nếu có, repo. Nếu không, telemetry.
+判据是持久价值: 3 tháng sau CI 重跑时是否仍有用?
 
-### Chương trình đầu tiên
+### 结构定义优先的状态(Sự hình thức-đầu tiên)
 
-JSON Schema là hợp đồng. Nếu không có nó, mỗi đại lý phát minh ra các trường mới, mỗi nhà phê bình học được một hình dạng mới, và mỗi kịch bản CI phải đặc biệt các phiên bản trước đó.
+JSON  cấu trúc định nghĩa ((JSON Schema) là một hiệp ước. Không có nó, mỗi bộ máy thông minh sẽ tự mình thêm một đoạn mới, kiểm tra viên mỗi lần phải hiểu lại cấu trúc dữ liệu, và bản viết của nó cũng phải được viết cho phiên bản cũ.
 
-Các quy trình bao gồm:
+结构定义涵盖:
 
-- Chìa khóa cần thiết.
-- Được phép`status`giá trị.
-- Giá trị cấm (ví dụ: `null`cho các mảng).
-- Các hạn chế mô hình (tác dụng ID phù hợp `T-\d{3,}`().
-- Vùng phiên bản cho di chuyển.
+- Phải cần thiết.
+- 允许的 `status`Giá trị:
+- 禁止值, ví dụ:数组 cannot为 `null`
+- 模式约束, ví dụ: nhiệm vụ ID 匹配 `T-\d{3,}`
+- 用于迁移的版本字段──
 
-### Atomic viết
+### Atom viết vào
 
-State writes cần phải tồn tại trong một số thất bại: viết vào một file temp, fsync, đổi tên trên mục tiêu.
+状态写入必须能承受部分失败:先写临时文件,fsync,再命名覆盖目标――状态文件是事实来源,半写文件比没有文件更糟――
 
-### Di cư
+### 迁移(Vị di cư)
 
-Khi schema thay đổi, gửi một kịch bản di chuyển bên cạnh bump schema.`schema_version`trường; người quản lý từ chối tải một tập tin từ một phiên bản mà nó không thể di chuyển.
+结构 định nghĩa thay đổi, nên được giao dịch chuyển hướng văn bản.`schema_version`字段;管理器拒绝加载无法迁移的版本──
 
 ```figure
 wb-state-persist
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-- `agent_state.schema.json`và `task_board.schema.json`- Tôi không biết.
-- Một trình xác thực chỉ có stdlib (đối hợp của JSON Schema: yêu cầu, loại, enum, mẫu, mục).
-- `StateManager.load`- `StateManager.update`- `StateManager.commit`với tên gọi và thời gian nguyên tử viết.
-- Một bản demo biến đổi trạng thái, tồn tại, tải lại, và chứng minh chuyến đi về và về.
+- `agent_state.schema.json`和 `task_board.schema.json`
+- 纯标准库验证器, hỗ trợ cấu trúc JSON 定义(JSON Schema) của các tập hợp: yêu cầu, kiểu, mô hình, mẫu, mục.
+- `StateManager.load``StateManager.update``StateManager.commit`, sử dụng tài liệu tạm thời加重命名实现原子写入.
+- 修改、持久化、重载状态并证明往返一致性演示──
 
-Đi đi.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Bản kịch bản viết `workdir/agent_state.json`và `workdir/task_board.json`, biến đổi chúng qua hai vòng, và in trạng thái xác nhận tại mỗi bước.
+脚本写入 `workdir/agent_state.json`和 `workdir/task_board.json`, trong hai vòng sửa đổi chúng, mỗi bước in thông qua trạng thái của trường học.
 
-## Các mô hình sản xuất trong tự nhiên
+## 真实生产模式(Phần thức sản xuất trong tự nhiên)
 
-Bốn mô hình biến tối thiểu của bài học thành thứ mà một đơn vị đa tác nhân có thể tồn tại.
+Sau đây là bốn thực hành để các chương trình tối thiểu của bài học này có thể được sử dụng cho kho kho đơn của sự hợp tác đa năng.
 
-**Atomic temp-and-rename is not optional.**Một báo cáo lỗi dự án Hive tháng 3 năm 2026 ghi lại chế độ thất bại một cách sạch sẽ: `state.json`được viết qua `write_text()`Và những ngoại lệ đã bị bắt và bị đóng đinh.`tempfile.mkstemp`Trong cùng thư mục với mục tiêu, viết, `fsync`- `os.replace`(đổi tên nguyên tử trên POSIX và Windows).`atomic_write`làm đúng như vậy.
+**临时文件加重命名的原子写入不是可选项。**2026 年 3 月 Hive 项目缺陷报告清楚记录此失效模式:通过 `write_text()`写入 `state.json`, bất thường bị bắt và lặng lẽ ăn đi. Phần viết dẫn đến cuộc họp từ tình trạng bị hư hỏng phục hồi, nhưng không có tín hiệu.`tempfile.mkstemp`, viết vào,`fsync`- Tôi không biết.`os.replace`, sau này được đặt tên lại trên POSIX và Windows.`atomic_write`Đúng vậy.
 
-**Idempotency keys on every non-idempotent tool call.**Nếu một đại lý bị hỏng sau khi gọi một công cụ nhưng trước khi kiểm tra kết quả, phục hồi lại thử lại cuộc gọi công cụ. An toàn cho đọc; nguy hiểm cho email, chèn DB, tải lên tệp.`pending_calls.jsonl`Khi thử lại, kiểm tra ID; nếu có, bỏ qua cuộc gọi và sử dụng kết quả được lưu trữ trong cache. cả Anthropic và LangChain đều gọi điều này trong hướng dẫn 2026; Điểm kiểm tra của LangGraph vẫn còn chờ các bài viết vì cùng một lý do.
+**每次非幂等工具调用都要有幂等键。**智能体在调用工具后、为结果建立检查点前崩,恢复就会重试调用──读取安全,邮件、数据库插入、文件上传危险──模式是:执行前把每个工具调用 ID 记录到`pending_calls.jsonl` Trong thử nghiệm lần nữa, có những kết quả kiểm tra và sử dụng lưu trữ.
 
-**Separate large artifacts from state.**Đừng lưu trữ CSV, bản sao dài, hoặc các tệp được tạo trong `agent_state.json`. lưu đồ tạo vật như một tệp riêng biệt (hoặc tải lên lưu trữ đối tượng) và chỉ giữ đường đi trong trạng thái. Các điểm kiểm tra vẫn nhỏ và nhanh chóng; các đồ tạo vật phát triển độc lập.
+**大型产物与状态分离。**Đừng lưu trữ CSV, ghi lại cuộc trò chuyện hoặc tạo file vào`agent_state.json` sẽ sản phẩm được lưu trữ đơn lẻ như một tập tin, hoặc trên truyền đến kho lưu trữ đối tượng, trạng thái chỉ giữ đường đi.
 
-**Event sourcing for audit, snapshots for resume.**Thêm vào nhật ký sự kiện (`state.events.jsonl`) trên mỗi đột biến; định kỳ chụp ảnh nhanh cho `state.json`. Resume đọc snapshot, sau đó tái tạo bất kỳ sự kiện nào sau dấu thời gian của snapshot. Điều này chi phí nhiều đĩa hơn nhưng cho phép bạn tái phát quyết định của đại lý theo nghĩa đen  cần thiết khi gỡ lỗi các chạy đường chân trời dài. cùng một hình dạng Postgres sử dụng bên trong cho WAL.
+**事件溯源用于审计，快照用于恢复。**Mỗi lần sửa đổi thêm sự kiện日志(`state.events.jsonl`), thường xuyên快照到 `state.json` Khởi động hóa thời gian đọc 快照, tái tạo 快照 thời gian 后的事件──磁盘成本较高,但可原样重放智能体决策,对调试长期周期运行不可缺少──Postgres trong tầng lưu trữ sử dụng 预写式日志 (WAL) áp dụng cùng một 日志加检点思路, mặc dù so với các ứng dụng tầng các sự kiện là ở tầng thấp hơn──
 
-**Schema migrations or refuse to load.**- `schema_version`integer là hợp đồng. Khi người quản lý tải một tập tin ở một phiên bản không rõ, nó từ chối đọc. Sending a migration script next to the schema bump; `tools/migrate_state.py`chạy vô hiệu trên mọi startup.
+**迁移结构定义（Schema），否则拒绝加载。**整数 `schema_version`是契约──管理器遇到未知版本文件就拒读──升级结构定义版本时,同时交交迁脚本,`tools/migrate_state.py`Mỗi lần khởi động, vận hành.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Trong sản xuất:
+生产中:
 
-- **LangGraph checkpointers.**cùng ý tưởng, lưu trữ khác nhau. Điểm kiểm tra vẫn giữ trạng thái biểu đồ đến SQLite, Postgres, hoặc một nền tùy chỉnh.
-- **Letta memory blocks.**Các khối liên tục với các kế hoạch có cấu trúc (Phase 14 · 08).
-- **OpenAI Agents SDK session store.**Các backend có thể được cài đặt, có thể được biết đến với các schema.
+- **LangGraph 检查点存储器（Checkpointers）。**Tương tự như vậy, lưu trữ khác nhau. sẽ được định nghĩa là SQLite. Postgres hoặc tự định nghĩa.
+- **Letta 记忆块（Memory blocks）。**遵循结构定义 (??  schema) 的持久记忆块 (?? 第14 阶段 · 08) ⋅
+- **OpenAI Agents SDK 会话存储（Session store）。**Có thể được giải quyết và hỗ trợ cấu trúc được định nghĩa ((Schema) ở cuối.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-state-schema.md`tạo ra một cặp JSON Schema cụ thể cho dự án (state + board), một Python `StateManager`được cáp vào các chữ viết nguyên tử, và một sàn di chuyển để vụ nổ kế hoạch tiếp theo không phá vỡ bàn làm việc.
+`outputs/skill-state-schema.md`Để tạo một dự án cho cấu trúc JSON (JSON Schema), phân biệt được sử dụng cho trạng thái và bảng nhiệm vụ, đồng thời tạo vào các nguyên tử viết vào Python.`StateManager`和迁移脚本骨架,避免下次结构定义升级破坏工作台──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một `last_human_touch`Từ chối bất kỳ tác giả nào viết trong vòng 5 giây sau khi người chỉnh sửa.
-2. Tăng độ xác nhận để hỗ trợ `oneOf`Vì vậy, một nhiệm vụ có thể là một nhiệm vụ xây dựng hoặc một nhiệm vụ xem xét với các lĩnh vực yêu cầu khác nhau.
-3. Thêm một `schema_version`trường và viết chuyển đổi từ v1 đến v2 (tái tên `blockers`đến`risks`().
-4. Di chuyển backend lưu trữ từ một tệp địa phương sang SQLite. Giữ `StateManager`API giống nhau.
-5. Đưa hai đại lý vào cùng một tập tin với một cuộc đua viết 50 ms.
+1. 添加 `last_human_touch`时间──人工编辑后五秒内拒绝智能体写入──
+2. 扩展验证器支持 `oneOf`, để nhiệm vụ có thể là nhiệm vụ xây dựng hoặc kiểm tra các yếu tố cần thiết khác nhau.
+3. 添加 `schema_version`,编写 v1 đến v2 迁移,将 `blockers`重命名为 `risks`
+4. Để lưu trữ cuối từ các tập tin địa phương chuyển đến SQLite, giữ `StateManager`API không thay đổi.
+5. 让两个智能体对同一状态文件产生50毫秒写入竞态――会出现什么问题,原子重命名如何保护你?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Repo memory | "Notes file" | State stored in tracked files in the repo, under schema |
-| Schema-first | "Validate inputs" | Define the contract before the writer, refuse drift |
-| Atomic write | "Just rename" | Write to temp, fsync, rename, so partial failures cannot corrupt |
-| Migration | "Schema bump" | A script that turns vN state into v(N+1) state |
-| System of record | "Source of truth" | The artifact the workbench treats as authoritative |
+| 仓库记忆（Repo memory） | “笔记文件” | 按结构定义（Schema）存储在仓库跟踪文件中的状态 |
+| 结构定义优先（Schema-first） | “校验输入” | 先定义契约，再写入，拒绝漂移 |
+| 原子写入（Atomic write） | “重命名就行” | 写临时文件、fsync、重命名，防止部分失败造成损坏 |
+| 迁移（Migration） | “结构定义升级” | 将 vN 状态转换为 v(N+1) 状态的脚本 |
+| 权威记录系统（System of record） | “事实来源” | 工作台视为权威的产物 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [JSON Schema specification](https://json-schema.org/specification.html)
-- [LangGraph checkpointers](https://langchain-ai.github.io/langgraph/concepts/persistence/)
-- [Letta memory blocks](https://docs.letta.com/concepts/memory)
-- [Fast.io, AI Agent State Checkpointing: A Practical Guide](https://fast.io/resources/ai-agent-state-checkpointing/) Đường kiểm tra đầu tiên với khả năng không có
-- [Fast.io, AI Agent Workflow State Persistence: Best Practices 2026](https://fast.io/resources/ai-agent-workflow-state-persistence/) kiểm soát đồng thời, TTL, nguồn cung cấp sự kiện
-- [Hive Issue #6263 — non-atomic state.json writes silently ignored](https://github.com/aden-hive/hive/issues/6263) chế độ thất bại trong một dự án thực sự
-- [eunomia, Checkpoint/Restore Systems: Evolution, Techniques, Applications](https://eunomia.dev/blog/2025/05/11/checkpointrestore-systems-evolution-techniques-and-applications-in-ai-agents/) CR nguyên thủy từ lịch sử OS áp dụng cho các đại lý
-- [Indium, 7 State Persistence Strategies for Long-Running AI Agents in 2026](https://www.indium.tech/blog/7-state-persistence-strategies-ai-agents-2026/)
-- [Microsoft Agent Framework, Compaction](https://learn.microsoft.com/en-us/agent-framework/agents/conversations/compaction) Giám đốc điểm kiểm soát của nhà cung cấp
-- Giai đoạn 14 · 08  Các khối bộ nhớ và tính toán thời gian ngủ
-- Giai đoạn 14 · 32  tối thiểu ba tập tin bài học này sơ đồ
-- Giai đoạn 14 · 40  các gói chuyển giao được đọc từ cùng một kế hoạch
+- [JSON 结构定义（JSON Schema）规范](https://json-schema.org/specification.html)
+- [LangGraph 检查点存储器（Checkpointers）](https://langchain-ai.github.io/langgraph/concepts/persistence/)
+- [Letta 记忆块（Memory blocks）](https://docs.letta.com/v1-sdk/memory/memory-blocks)
+- [Fast.io《AI 智能体状态检查点实践指南》（AI Agent State Checkpointing: A Practical Guide）](https://fast.io/resources/ai-agent-state-checkpointing/): ưu tiên xác định cấu trúc, có tính chất kiểm tra
+- [Fast.io《AI 智能体工作流状态持久化：2026 最佳实践》（AI Agent Workflow State Persistence: Best Practices 2026）](https://fast.io/resources/ai-agent-workflow-state-persistence/):并发控制、TTL、事件追溯源
+- [Hive 问题 #6263：非原子 state.json 写入被静默忽略](https://github.com/aden-hive/hive/issues/6263): thực tế trong dự án
+- [eunomia《检查点/恢复系统：演进、技术、应用》（Checkpoint/Restore Systems: Evolution, Techniques, Applications）](https://eunomia.dev/blog/2025/05/11/checkpointrestore-systems-evolution-techniques-and-applications-in-ai-agents/): sẽ hệ điều hành lịch sử điểm kiểm tra / phục hồi các cấu trúc cơ bản được sử dụng cho các thiết bị thông minh
+- [Indium《2026 年长时间运行 AI 智能体的七种状态持久化策略》（7 State Persistence Strategies for Long-Running AI Agents in 2026）](https://www.indium.tech/blog/7-state-persistence-strategies-ai-agents-2026/)
+- [Microsoft Agent Framework，压缩（Compaction）](https://learn.microsoft.com/en-us/agent-framework/agents/conversations/compaction):厂商检查点管理器
+- 第14 阶段 · 08: Memory块与休眠计算
+- 第14阶段 · 32: 本课为编写结构定义的三文件最小方案
+- 第14 阶段 · 40: Dựa trên cùng cấu trúc được định nghĩa

@@ -1,128 +1,129 @@
-# OpenAI Agents SDK: Handoffs, Guardrails, Tracing
+# OpenAI Agents SDK:交接、护与追踪(Handffs, Guardrails, Tracing)
 
-> OpenAI Agents SDK là framework đa đại lý nhẹ được xây dựng dựa trên API Responses. Năm nguyên thủy: Agent, Handoff, Guardrail, Session, Tracing. Handoffs là các công cụ có tên `transfer_to_<agent>`- Đường dây bảo vệ bị hỏng khi nhập hoặc ra.
+> OpenAI Agents SDK dựa trên các phản ứng API của một hệ thống đa năng lượng thông minh. Nó chứa 5 cấu trúc cơ bản:智能体 (Agent) 交接 (Handoff) 护 (Guardrail) 会话 (Session) 追踪 (Tracking) 交接 (Special) 交接 (Special) 交接 (Special) 交接 (Special) 交接 (Special) 交接 (Special) 交接 (Special) 交接 (Special) 交接 (Special) 交接 (Special) 交接 (Special) 交接 (Special) 交接 (Special) 交接 (Special) 交接 (Special) 交接 (Special) 交接 (Special) 交接 (Special) 交接 (Special) 交接 (Special) 交接 (Special) 交接 (Special) 交接) 交接 (Special) 交接 (Special) 交接 (Special) 交接) 交接 (Special) 交接 (Special) 交接) 交接 (Special) 交接 (Special) 交接) 交接 (Special) 交接 (Special) 交接) 交接 (Special) 交接 (Special) 交接)`transfer_to_<agent>`                                                                                                                                                                                                                                                              
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 06 (Tool Use)
-**Time:** ~75 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 01（智能体循环），第 14 阶段 · 06（工具使用）
+**Time:** 约 75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Hãy nêu tên năm nguyên thủy của OpenAI Agents SDK.
-- Giải thích các giao hàng: tại sao chúng được mô hình hóa như là công cụ, hình dạng tên nào mà mô hình nhìn thấy và cách chuyển ngữ cảnh.
-- Hóa ra sự khác biệt giữa các cửa hàng đầu vào, cửa hàng đầu ra và cửa hàng công cụ; giải thích `run_in_parallel`với chế độ chặn.
-- Thực hiện thời gian chạy stdlib với giao hàng + ván bảo vệ + theo dõi theo kiểu span.
+- 列出 OpenAI Agents SDK's五种基本构件──
+- 解释交接:为何将它建模为工具、模型看的名称形式,以及上下文如何转移──
+- 区分输入护、输出护和工具护; giải thích `run_in_parallel`Với phương thức ngăn chặn.
+- Sử dụng các tiêu chuẩn để thực hiện bao gồm giao tiếp,护 và跨度
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Các đại lý không thể ủy thác sạch sẽ cuối cùng là lấp đầy mọi thứ trong một prompt. Các đại lý không có hàng rào gửi PII, sản xuất vi phạm chính sách, hoặc vòng lặp mãi mãi. SDK của OpenAI mã hóa ba nguyên thủy làm cho việc đa đại lý dễ xử lý.
+无法清晰委派工作的智能体,最终将所有内容塞进一个提示词――缺少护的智能体可能泄露个人身份信息――PII) ‧输出违反策略的内容,或陷入无限循环――OpenAI SDK sẽ làm cho nhiều công việc của智能体 trở nên có thể kiểm soát được ba cấu trúc cơ bản quy định――
 
-## Khái niệm
+## 概念(The Concept)
 
-### 5 nguyên thủy
+### 五种基本构件 (Trong năm nguyên thủy)
 
-1. **Agent.**LLM + hướng dẫn + công cụ + giao hàng.
-2. **Handoff.**Đưa đại diện cho một đại lý khác.`transfer_to_<agent_name>`- Tôi không biết.
-3. **Guardrail.**Thiết lập bằng chứng khi nhập (chỉ là đại lý đầu tiên), xuất (chỉ là đại lý cuối cùng) hoặc gọi công cụ (bằng công cụ chức năng).
-4. **Session.**Lịch sử trò chuyện tự động qua các vòng.
-5. **Tracing.**Các hệ thống tích hợp cho LLM, gọi công cụ, giao hàng, che chở.
+1. **智能体（Agent）。**Đại语言模型(LLM) + 指令 + 工具 + 交接。
+2. **交接（Handoff）。**Để giao nhiệm vụ cho một cơ thể thông minh khác.`transfer_to_<agent_name>`
+3. **护栏（Guardrail）。**校验输入 (仅次的智能体) 输出 (仅次的智能体) 输出 (仅次的智能体) 输出 (仅次的智能体) 或工具调用 (仅次的智能体) 工具调用 (仅次的智能体) 输出 (仅次的智能体) 输出 (仅次的智能体) 工具调用 (仅次的智能体) 工具调用 (仅次的智能体) 工具调用 (仅次于一个智能体) 工具调用 (仅次于一个智能体) 输出 (仅次于一个智能体) 工具调用 (仅次于一个智能体) 工具调用 (仅次于一个智能体) 工具) 工具
+4. **会话（Session）。**tự động维护跨轮次的对话历史.
+5. **追踪（Tracing）。**Để LLM sinh sản, công cụ sử dụng, giao tiếp và bảo vệ
 
-### Giúp như là công cụ
+### 作为工具的交接 (Giúp như là công cụ)
 
-Mô hình thấy `transfer_to_billing_agent`Địa chỉ cho nó báo hiệu thời gian chạy đến:
+模型会在工具列表中看 `transfer_to_billing_agent`❖调用 nó sẽ thông báo vận hành khi thực hiện các hoạt động sau:
 
-1. Tải lại ngữ cảnh cuộc trò chuyện (hoặc phá vỡ nó qua `nest_handoff_history`beta).
-2. Đưa ra lệnh cho tác nhân mục tiêu.
-3. Cứ tiếp tục chạy với nhân viên mục tiêu.
+1. 复制对话上下文                                                                                                                                                                                                                                                            `nest_handoff_history`Để làm tròn lại.
+2. Sử dụng mục tiêu thông minh để bắt đầu hướng dẫn cho cơ thể thông minh này.
+3. Bởi mục tiêu của mình tiếp tục hoạt động.
 
-Đây là mô hình giám sát (Dạy học 13 / Dạy học 28) được sản xuất.
+Đây là sự thực hiện sản phẩm của chế độ giám sát viên.
 
-### Đường dây bảo vệ
+### 护(Guardails)
 
-Ba hương vị:
+三种类型:
 
-- **Input guardrails.**Hãy chạy theo thông tin của đại lý đầu tiên, từ chối các yêu cầu không an toàn hoặc ngoài phạm vi trước khi gọi LLM.
-- **Output guardrails.**Đi vào nguồn gốc của nhân viên cuối cùng, bắt được thông tin cá nhân rò rỉ, vi phạm chính sách, phản ứng sai.
-- **Tool guardrails.**Đánh thành công cụ tính năng, xác nhận lập luận, kiểm tra quyền, thực hiện kiểm toán.
+- **输入护栏（Input guardrails）。**作用于第一智能体的输入── 在任何 LLM调用之前拒绝不安全或超越范围的请求──
+- **输出护栏（Output guardrails）。**作用 vào đầu ra cuối cùng của một cơ thể thông minh. 捕获 PII 泄漏.
+- **工具护栏（Tool guardrails）。**Đối với mỗi công cụ chức năng vận hành.
 
-Phương thức:
+运行模式:
 
-- **Parallel**(tầm định). Guardrail LLM chạy cùng với LLM chính.
-- **Blocking**(`run_in_parallel=False`Guardrail LLM chạy trước, nếu bị ngã, không có token bị lãng phí trong cuộc gọi chính.
+- **并行（Parallel）**(默认) 护 LLM 与主 LLM 同时运行,尾延迟更低. Nếu xảy ra sự chặn đứng, công việc của chủ LLM sẽ bị bỏ qua, gây ra sự lãng phí từ ngữ.
+- **阻塞（Blocking）**(`run_in_parallel=False`(■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
 
-Cáp ba nâng lên `InputGuardrailTripwireTriggered`- `OutputGuardrailTripwireTriggered`- Tôi không biết.
+触发拦截时会抛出 `InputGuardrailTripwireTriggered`- `OutputGuardrailTripwireTriggered`
 
-### Theo dõi
+### 追踪(Tác sát)
 
-Mỗi thế hệ LLM, công cụ gọi, giao, và guardrail phát ra một span. `OPENAI_AGENTS_DISABLE_TRACING=1`- Anh chọn ra.`add_trace_processor(processor)`Fan trải dài đến phần sau của bạn cùng với OpenAI.
+默认开启──每次 LLM 生成、工具调用、交接和护执行都发出一个跨度──设置`OPENAI_AGENTS_DISABLE_TRACING=1`Có thể bị chặn theo dõi.`add_trace_processor(processor)`Sẽ được trải qua cùng một lúc phát triển đến cuối của bạn và cuối của OpenAI.
 
-### Các buổi
+### 会话(Hành trạm)
 
-`Session`lưu trữ lịch sử cuộc trò chuyện trong một backend (SQLite, Redis, tùy chỉnh). `Runner.run(agent, input, session=session)`tự động tải và phụ kiện.
+`Session`将对话历史存储在后端中(SQLite、Redis 或自定义后端)`Runner.run(agent, input, session=session)`会自动加载历史并添加新内容──
 
-### Khi mô hình này đi sai
+### 模式的失效点 ((Khi mô hình này sai)
 
-- **Handoff drift.**Cảnh sát A đưa tay sang Cảnh sát B, người trả lại cho Cảnh sát A. Thêm một bộ đếm hop.
-- **Guardrail bypass.**Các cửa sổ bảo vệ công cụ chỉ bắn vào các công cụ chức năng; các công cụ tích hợp (đọc tập tin, lấy web) cần chính sách riêng biệt.
-- **Over-tracing.**Nội dung nhạy cảm trong khoảng thời gian. Kết hợp với các quy tắc chụp nội dung OTel GenAI (Dạy học 23)  lưu trữ bên ngoài, tham chiếu bằng ID.
+- **交接漂移（Handoff drift）。**智能体 A 交给 B,B 又交回 A──应添加跳数计器──
+- **护栏绕过（Guardrail bypass）。**工具护 chỉ cần đối với các công cụ hàm; 工具内置 (内置工具) 文件读取,网页获取) cần một chiến lược độc lập.
+- **过度追踪（Over-tracing）。**跨度可能包含敏感内容──应结合 OTel GenAI 内容采集规则 (第 23 课), sẽ có nội dung lưu trữ bên ngoài, thông qua ID 引用──
 
 ```figure
 ae-agent-handoff
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện hình dạng SDK trong stdlib:
+`code/main.py`Sử dụng tiêu chuẩn库 thực hiện các hình thức cơ bản của SDK:
 
-- `Agent`- `FunctionTool`- `Handoff`(như một công cụ chức năng với ngữ nghĩa chuyển giao).
-- `Runner`Với đường dây bảo vệ đầu vào/cởi ra/các công cụ, giao hàng và máy tính đếm hop.
-- Một máy phát xạ dài đơn giản để cho thấy hình dạng dấu vết.
-- Một đại lý phân loại cung cấp cho hóa đơn hoặc hỗ trợ dựa trên truy vấn của người dùng; Guardrail đi trên một đầu vào.
+- `Agent``FunctionTool``Handoff`(具有转移语义的函数工具)
+- 包含输入,输出及工具护,交接分派和跳数计器 `Runner`
+- Được sử dụng để hiển thị các cấu trúc theo dõi đơn giản của các phát phát sóng băng thông.
+- Theo yêu cầu của người dùng, giao dịch tài khoản hoặc hỗ trợ các hệ thống thông minh phân chia; một trong số đó là nhập vào sẽ kích hoạt sự chặn.
 
-Đi đi.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Hình ảnh cho thấy hai lần giao hàng thành công, một chuyến đi vào đường dây bảo vệ và một cây tròn phản ánh những gì SDK thực sự phát ra.
+Kết quả theo dõi cho thấy hai cuộc giao tiếp thành công, một lần nhập cảnh và chặn, cũng như với SDK thực tế.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-- **OpenAI Agents SDK**cho các sản phẩm OpenAI đầu tiên.
-- **Claude Agent SDK**(Dân học 17) cho các sản phẩm Claude-first.
-- **LangGraph**(Dân học 13) khi bạn muốn có một trạng thái rõ ràng và một hồ sơ lâu dài.
-- **Custom**khi bạn cần kiểm soát chính xác (những dịch vụ bằng giọng nói, nhiều nhà cung cấp, các dịch vụ liên bang).
+- **OpenAI Agents SDK**: được sử dụng cho các sản phẩm chủ yếu của OpenAI
+- **Claude Agent SDK**(第 17 课): được sử dụng cho sản phẩm chủ yếu của Claude
+- **LangGraph**(第 13 课): dùng cho các trường hợp cần thiết cho sự phục hồi tình trạng rõ ràng và lâu dài.
+- **自定义实现（Custom）**: dùng cho các tình huống cần kiểm soát chính xác, chẳng hạn như tiếng nói, đa nhà cung cấp và các bộ phận liên bang.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-agents-sdk-scaffold.md`Đặt một ứng dụng SDK của Agents với một đại lý phân loại, giao hàng, cửa sổ đầu vào/ ra ngoài/ công cụ, cửa hàng phiên và bộ xử lý theo dõi.
+`outputs/skill-agents-sdk-scaffold.md`Đối với các đại lý SDK  ứng dụng xây dựng cơ cấu, bao gồm phân诊智能体、交接、输入/输出/工具护、会话存储和追踪处理器──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một con số chuyển giao: từ chối sau khi chuyển giao N. Theo dõi hành vi.
-2. Thực hiện`nest_handoff_history`tùy chọn  kết hợp các thông điệp trước đó thành một bản tóm tắt trước khi chuyển.
-3. Hãy so sánh độ trễ của các lệnh sẽ làm nó bị cản trở so với những lệnh mà đi qua.
-4. Sợi dây`add_trace_processor`để ghi nhật ký JSON. hình dạng nào nó phát ra cho mỗi khoảng thời gian?
-5. Đọc các tài liệu SDK. Đưa đồ chơi SDLIB của bạn vào `openai-agents-python`- Cậu làm sai mô hình gì?
+1. 添加交接跳数计器:转移 N 次后拒绝继续── 追踪这一行为──
+2. sẽ`nest_handoff_history`实现为可选配置, 在转移之前把此前消息折叠为一条摘要──
+3. 编写 một lệnh cản xuất 护── so sánh 触发拦截 và thông qua kiểm tra 提示词各自的延迟──
+4. sẽ`add_trace_processor`接到 JSON 日志记录器── nó nhắm vào mỗi跨度输出 cấu trúc gì?
+5. 阅读 SDK 文档──将标准库实验程序移植到 `openai-agents-python`◊ Những phần nào đã được xây dựng sai?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Agent | "LLM + instructions" | Agent type in the SDK; owns tools and handoffs |
-| Handoff | "Transfer" | Tool the model calls to delegate to another agent |
-| Guardrail | "Policy check" | Validation on input / output / tool invocation |
-| Tripwire | "Guardrail trip" | Exception raised when guardrail rejects |
-| Session | "History store" | Conversation memory persisted between runs |
-| Tracing | "Spans" | Built-in observability over LLM + tool + handoff + guardrail |
-| Blocking guardrail | "Sequential check" | Guardrail runs first; no token waste on trip |
-| Parallel guardrail | "Concurrent check" | Guardrail runs alongside; lower latency, wastes tokens on trip |
+| 智能体（Agent） | “LLM + 指令” | SDK 中的智能体类型，拥有工具和交接 |
+| 交接（Handoff） | “转移” | 模型调用的工具，用于委派给另一个智能体 |
+| 护栏（Guardrail） | “策略检查” | 对输入、输出或工具调用进行校验 |
+| 触发线（Tripwire） | “护栏触发拦截” | 护栏拒绝时抛出的异常 |
+| 会话（Session） | “历史存储” | 在运行之间持久保存的对话记忆 |
+| 追踪（Tracing） | “跨度” | 对 LLM、工具、交接和护栏提供内置可观测性 |
+| 阻塞式护栏（Blocking guardrail） | “顺序检查” | 先运行护栏；拦截时不浪费词元 |
+| 并行式护栏（Parallel guardrail） | “并发检查” | 护栏同时运行；延迟更低，但拦截时会浪费词元 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [OpenAI Agents SDK docs](https://openai.github.io/openai-agents-python/) nguyên thủy, giao hàng, đường dây bảo vệ, theo dõi
-- [Claude Agent SDK overview](https://platform.claude.com/docs/en/agent-sdk/overview) Phương đối tác có hương vị Claude
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents) khi nào để tiếp cận cho các giao hàng
-- [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/) các SDK đại lý tiêu chuẩn trải dài từ bản đồ đến
+- [OpenAI Agents SDK 文档](https://openai.github.io/openai-agents-python/): cơ bản cấu thành, giao tiếp, chăm sóc và theo dõi
+- [Claude Agent SDK 概览](https://platform.claude.com/docs/en/agent-sdk/overview): Façavô Claude's đối phó với
+- [Anthropic《构建有效的智能体》（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents):何时值得使用交接
+- [OpenTelemetry GenAI 语义约定](https://opentelemetry.io/docs/specs/semconv/gen-ai/):Công viên SDK 跨度所映射的标准

@@ -1,140 +1,140 @@
-# Sử dụng công cụ và gọi chức năng
+# 工具使用与函数调用(Tương cụ Sử dụng và Chức năng gọi)
 
-> Toolformer (Schick et al., 2023) bắt đầu tự giám sát ghi chú công cụ. Berkeley Function Calling Leaderboard V4 (Patil et al., 2025) đặt thanh 2026: 40% agentic, 30% multi-turn, 10% live, 10% non-live, 10% ảo giác.
+> Toolformer(Schick 等人,2023) đã mở自监督工具标注(Tự giám sát công cụ ghi chú)。Berkeley Function Calling Leaderboard V4(Patil 等人,2025) đã thiết lập tiêu chuẩn năm 2026:40% 智能体式(Agentic)、30% 多轮(Multi-turn)、10% 真实请求(Live)、10% 合成请求(Non-live)、10% 幻觉(Hallucination)。 đơn轮调已经解决,但记忆、动决策和长程工具尚未链解决──
 
 **Type:** Build
 **Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 13 · 01 (Function Calling Deep Dive)
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 13 · 01（深入函数调用，Function Calling Deep Dive）
+**Time:** ~60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Giải thích tín hiệu đào tạo tự giám sát của Toolformer: chỉ giữ ghi chú công cụ khi thực thi giảm mất token tiếp theo.
-- Hãy nêu tên năm loại đánh giá của BFCL V4 và mỗi loại đánh giá là gì.
-- Thực hiện một danh sách công cụ stdlib với xác thực schema, buộc lập luận và sandboxing thực thi.
-- Chẩn đoán ba vấn đề mở năm 2026: chuỗi công cụ đường dài, ra quyết định năng động và bộ nhớ.
+- 解释 工具former 的自监督训练信号: Chỉ sau khi thực hiện các công cụ giảm mất các từ sau,才保留工具标注.
+- Nói ra 5 loại đánh giá của BFCL V4, cũng như các loại đo lường riêng của họ.
+- Sử dụng tiêu chuẩn thư mục thực hiện công cụ đăng ký, hỗ trợ cấu trúc xác định(Schema) xác nhận, tham số bắt buộc chuyển đổi và thanh hộp trong thực hiện.
+- 诊断 2026 năm 3 vấn đề chưa được giải quyết:长时程工具链、动态决策和记忆──
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Sử dụng công cụ sớm được hỏi: mô hình có thể dự đoán một cuộc gọi chức năng chính xác không? Sử dụng công cụ hiện đại hỏi: có thể các công cụ chuỗi mô hình trên 40 bước, với bộ nhớ, với khả năng quan sát một phần, với sự phục hồi từ thất bại công cụ, mà không ảo giác các công cụ không tồn tại?
+早期工具使用问题是:模型能预测正确函数调用吗?Modern工具使用问题是:模型能否在40步中串联工具、运用记忆、应对部分可观测环境、从工具故障恢复,并且不虚构不存在的工具?
 
-Toolformer đã thiết lập đường cơ sở: các mô hình có thể học được khi nào gọi công cụ với sự tự giám sát. BFCL V4 xác định mục tiêu đánh giá năm 2026 .
+Toolformer  đã xây dựng基线: mô hình có thể thông qua tự giám sát để học cách sử dụng các công cụ. BFCL V4 đã xác định mục tiêu đánh giá năm 2026:
 
-## Khái niệm
+## 概念(The Concept)
 
-### Toolformer (Schick et al., NeurIPS 2023)
+### Trình diễn viên công cụ ((Schick 等人, NeurIPS 2023)
 
-Ý tưởng: để cho mô hình ghi chú bản thân trước khi tập với các cuộc gọi API ứng cử viên. Đối với mỗi ứng cử viên, thực hiện nó. Giữ ghi chú chỉ khi bao gồm kết quả công cụ làm giảm tổn thất trên token tiếp theo.
+Cứu cách: để mô hình sử dụng API ứng cử viên trên các bài tập trước của mình, thực hiện mỗi bài tập, chỉ khi kết quả kết quả của công cụ kết nối giảm, mới giữ lại các bài đăng này.
 
-Các công cụ được bao gồm: máy tính, hệ thống kiểm tra chất lượng, công cụ tìm kiếm, dịch giả, lịch.
+Các công cụ bao gồm máy tính, hệ thống câu trả lời, công cụ tìm kiếm, dịch giả và lịch sử.
 
-Kết quả quy mô: việc sử dụng công cụ xuất hiện trên quy mô. Các mô hình nhỏ hơn bị tổn thương bởi các chú thích công cụ; các mô hình lớn hơn tăng. Đây là lý do tại sao các mô hình biên giới 2026 có sử dụng công cụ mạnh mẽ được nấu trong khi hầu hết các mô hình 7B cần thiết thiết lập cụ thể sử dụng công cụ để được đáng tin cậy.
+Kết quả về quy mô là: việc sử dụng công cụ ngày càng tăng quy mô. Các mô hình nhỏ hơn sẽ bị ảnh hưởng tiêu cực bởi các nhãn công cụ, trong khi các mô hình lớn hơn sẽ được hưởng lợi. Điều này giải thích tại sao mô hình phía trước năm 2026 đã được tích hợp khả năng sử dụng công cụ mạnh mẽ, trong khi hầu hết các mô hình 7B cần các công cụ rõ ràng sử dụng năng lực nhỏ và đáng tin cậy.
 
-### Berkeley Function Calling Leaderboard V4 (Patil et al., ICML 2025)
+### Berkeley Function Calling Leaderboard V4 ((Patil 等人, ICML 2025)
 
-BFCL là đánh giá thực tế năm 2026.
+BFCL là tiêu chuẩn đánh giá thực tế năm 2026:
 
-- **Agentic (40%)** Các quỹ đạo đầy đủ: trí nhớ, nhiều vòng quay, quyết định năng động.
-- **Multi-Turn (30%)** cuộc trò chuyện tương tác với chuỗi công cụ.
-- **Live (10%)** Các yêu cầu thực được người dùng gửi (cải phân phối khó khăn hơn).
-- **Non-Live (10%)** Các trường hợp thử nghiệm tổng hợp.
-- **Hallucination (10%)** phát hiện khi không cần gọi công cụ.
+- **智能体式（Agentic，40%）**: toàn bộ bộ bộ phận trí tuệ, bao gồm ký ức, giao tiếp và quyết định động.
+- **多轮（Multi-Turn，30%）**:包含工具链的交互式对话──
+- **真实请求（Live，10%）**: user提交的真实提示词, phân phối hơn khó.
+- **合成请求（Non-Live，10%）**: sintet测试用例。
+- **幻觉（Hallucination，10%）**:检测何时不应调用工具──
 
-V3 giới thiệu đánh giá dựa trên trạng thái: sau một chuỗi công cụ, kiểm tra trạng thái thực tế của API (ví dụ: "tệp đã được tạo ra không?") thay vì phù hợp với AST của các cuộc gọi công cụ. V4 thêm các loại tìm kiếm web, bộ nhớ và độ nhạy định dạng.
+V3 giới thiệu đánh giá dựa trên trạng thái: sau khi một loạt các công cụ được sử dụng, kiểm tra trạng thái thực tế của API, ví dụ:  file đã tạo?, thay vì các cụm từ trừu tượng được sử dụng để sử dụng các công cụ được sử dụng.
 
-Phát hiện quan trọng của năm 2026: gọi hàm một lượt gần như đã được giải quyết. Các lỗi tập trung trong bộ nhớ (tiếp tục mang bối cảnh qua các lượt), ra quyết định năng động (chọn các công cụ dựa trên kết quả trước đó), chuỗi đường chân trời dài (trở đi sau 20+ bước), và phát hiện ảo giác (đà từ chối gọi khi không có công cụ phù hợp).
+Sự phát hiện quan trọng của năm 2026 là: đơn vòng hàm调用已接近解决──失败集中在记忆(跨轮次携带上下文)、动态决策(根据先前结果选择工具)、长时程链条(20+ 步后发生偏移) 和幻觉检测(没有适用工具时拒绝调用)──
 
-### Chế hoạch công cụ
+### 工具结构定义(Schema công cụ)
 
-Mỗi nhà cung cấp đều có một kế hoạch.
+Mỗi nhà cung cấp có cấu trúc riêng của mình được định nghĩa (Schema) ∙ Details khác nhau, nhưng toàn bộ cấu trúc là giống nhau:
 
 ```
 name: string
-description: string (what it does, when to use it)
+description: string（它做什么，何时使用）
 input_schema: JSON Schema (properties, required, types, enums)
 ```
 
-Sử dụng nhân loại `input_schema`trực tiếp. OpenAI sử dụng `function.parameters`. Cả hai đều chấp nhận JSON Schema. mô tả chịu tải  mô hình đọc chúng để chọn công cụ đúng. mô tả công cụ xấu là nguyên nhân gốc số 1 của sự thất bại trong việc chọn công cụ sai.
+Nhân văn 直接使用 `input_schema`,OpenAI sử dụng `function.parameters`◊两者都接受 JSON 结构定义(JSON Schema) ◊描述至关重要: mô hình thông qua đọc mô tả chọn đúng công cụ。糟糕的工具描述是选错工具故障的首要根因──
 
-### Định giá lý lẽ
+### 参数验证(Tính xác bằng chứng của tài liệu)
 
-Không tin vào công cụ gọi.
+Đừng tin vào bất kỳ công cụ nào.
 
-1. **Type coercion.**Mô hình có thể trả lại chuỗi "5" nơi schema nói int. Cố gắng nếu không rõ ràng; từ chối nếu không.
-2. **Enum validation.**Nếu kế hoạch nói `status in {"open", "closed"}`và các loại phát thải mô hình `"in_progress"`, từ chối với một lỗi mô tả.
-3. **Required fields.**Thiếu trường yêu cầu -> quan sát lỗi ngay lập tức trở lại mô hình, không phải là một vụ tai nạn.
-4. **Format validation.**Ngày, email, URL  xác nhận bằng các parsers bê tông, không phải regex.
+1. **类型强制转换（Type coercion）。**结构定义要求整数时,模型可能返回字符串5──无歧义时转换,有歧义时拒绝──
+2. **枚举验证（Enum validation）。**Nếu cấu trúc xác định yêu cầu`status in {"open", "closed"}`, và mô hình xuất khẩu`"in_progress"`,应返回说明原因的错误并拒绝──
+3. **必填字段（Required fields）。**缺少必填字段 -> 立即向模型反错误观察结果, chứ không phải là sự sụp đổ.
+4. **格式验证（Format validation）。**日期、电子邮件、URL 应使用具体解析器验证, chứ không phải là biểu hiện chính thức.
 
-Mỗi thất bại xác nhận nên trả lại một quan sát có cấu trúc để mô hình có thể thử lại với hình dạng chính xác.
+Mỗi lần thử nghiệm thất bại đều phải trả lại kết quả quan sát cấu trúc, để mô hình có thể thử lại cấu trúc chính xác.
 
-### Các cuộc gọi công cụ song song
+### 并行工具调用(Câu lạc bộ công cụ song song)
 
-Các nhà cung cấp hiện đại hỗ trợ các cuộc gọi công cụ song song trong một lượt trợ lý.
+现代提供商支持在一个助手轮次内并行调用工具──循环如下:
 
-1. Mô hình phát ra 3 tool call với các điểm khác nhau `tool_use_id`S.
-2. Runtime thực hiện chúng (trong song nếu độc lập).
-3. Mỗi kết quả đều trở lại như một`tool_result`khối liên quan đến `tool_use_id`- Tôi không biết.
+1. 模型输出 3 个工具调用, mỗi loại có khác nhau `tool_use_id`
+2. 运行时执行它们,若彼此独立则并行执行──
+3. Mỗi kết quả như vậy`tool_result`块返回,并通过 `tool_use_id`关联:
 
-Quy tắc kỹ thuật: coi ID tương quan như là chịu tải, thay đổi chúng và bạn có được đường dẫn từ công cụ sai đến kết quả sai.
+Quy tắc kỹ thuật: phải xem các liên kết là các yếu tố quan trọng.
 
-### Sandboxing
+### 沙箱隔离(Sandboxing)
 
-Việc thực hiện công cụ là ranh giới hộp cát. Xem Bài học 09 để biết chi tiết. Phiên bản ngắn: mỗi công cụ nên chỉ định bề mặt đọc/tập, truy cập mạng, thời gian, memory cap.`run_shell(cmd)`là một lá cờ đỏ; cụ thể `git_status()`an toàn hơn.
+工具执行就是沙箱边界──详见第13阶段 · 26 课──简而言之, mỗi công cụ đều nên tuyên bố đọc写范围、网络访问、超时和内存上限──通用`run_shell(cmd)`là tín hiệu nguy hiểm; cụ thể `git_status()`Thêm an toàn hơn.
 
 ```figure
 tool-routing
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện một sổ đăng ký công cụ hình dạng sản xuất:
+`code/main.py`实现具有生产系统形态的工具注册表:
 
-- JSON Schema subset validator (stdlib chỉ).
-- Đăng ký công cụ với mô tả, sơ đồ nhập, thời gian nghỉ và trình thực hiện.
-- Sự buộc buộc và xác nhận bằng chứng.
-- Chuyển dụng đồng bộ với các thẻ xác định tương quan.
-- Các quan sát lỗi như chuỗi cấu trúc.
+- 仅使用标准库、支持 JSON 结构定义(JSON Schema) 子集的验证器。
+- 注册工具时包含描述、输入结构定义(Schema)、超时和执行器──
+- 参数强制转换与枚举验证──
+- 带关联标识的并行工具分派──
+- 将错误观察结果表示为结构化字符串──
 
-Đi đi.
+运行:
 
 ```
 python3 code/main.py
 ```
 
-Hình ảnh này cho thấy một đại lý nhỏ gọi ba công cụ cùng một lượt, với một cuộc gọi cố ý bị sai lệch mà bị từ chối với một lỗi mô hình mô tả có thể hành động.
+轨迹 cho thấy một bộ máy thông minh nhỏ trong cùng một vòng sử dụng ba công cụ, trong đó một trong số đó sử dụng một định dạng sai lầm cố ý, do đó bị từ chối,并 nhận mô hình có thể dựa trên hành động này có thể được mô tả sai lầm.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Mỗi nhà cung cấp có kế hoạch công cụ riêng của mình  Anthropic, OpenAI, Gemini, Bedrock. Sử dụng một lớp dịch (OpenAI Agents SDK, Vercel AI SDK, LangChain tool adapter) nếu bạn cần nhiều nhà cung cấp. BFCL là điểm tham khảo  chạy nó chống lại đại lý của bạn trước khi vận chuyển nếu việc sử dụng công cụ là trung tâm của sản phẩm.
+Anthropic、OpenAI、Gemini、Bedrock Mỗi công cụ có cấu trúc cấu trúc riêng của mình được định nghĩa (Schema)  cần hỗ trợ nhiều nhà cung cấp, sử dụng các lớp chuyển đổi, chẳng hạn như OpenAI Agents SDK、Vercel AI SDK、LangChain 工具适配器。BFCL là cơ sở chuẩn thử nghiệm; Nếu công cụ sử dụng là lõi sản phẩm, giao hàng trước nên thử nghiệm nó với các bộ phận thông minh。
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-tool-registry.md`tạo ra danh mục công cụ, sơ đồ và đăng ký cho một tên miền nhiệm vụ nhất định. Bao gồm kiểm tra chất lượng mô tả (có mô tả của mỗi công cụ cho mô hình biết khi nào sử dụng nó?).
+`outputs/skill-tool-registry.md`Để xác định nhiệm vụ trong lĩnh vực tạo danh mục công cụ, cấu trúc định nghĩa, và bảng đăng ký, chứa mô tả kiểm tra chất lượng: mô tả của mỗi công cụ có nói với mô hình khi nào sử dụng nó không?
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một công cụ "không có" cho phép mô hình rõ ràng từ chối sử dụng bất kỳ công cụ nào khác.
-2. Thực hiện buộc buộc tranh luận cho int-as-string và float-as-string.
-3. Thêm một thời gian nghỉ mỗi công cụ và một bộ cắt mạch (đánh bỏ công cụ trong 60s sau 3 thất bại liên tiếp). Điều này thay đổi gì về cách mô hình phục hồi?
-4. Đọc mô tả BFCL V4. Chọn một danh mục (ví dụ: "multi-turn") và chạy 10 ví dụ yêu cầu thông qua đại lý của bạn.
-5. Đưa xác nhận STDlib vào Pydantic hoặc Zod.
+1. 添加无操作(No-op) tool,让模型能够显然拒绝使用其他工具──在类似BFCL的幻觉测试中测量表现──
+2. Thực hiện chuyển đổi bắt buộc các tham số của các chữ số dạng chữ cái và các điểm trên. Từ đâu bắt đầu, chuyển đổi bắt buộc sẽ che giấu sai lầm thực sự?
+3. 添加每工具超时和断断器(Circuit breaker): tiếp tục 3 lần thất bại, 60 giây từ chối sử dụng công cụ này.
+4. 阅读 BFCL V4 说明── chọn một loại, ví dụ:多轮, sẽ 10 ví dụ提示词交给智能体运行, báo cáo thông qua率──
+5. Để chuyển trình kiểm tra tiêu chuẩn sang Pydantic hoặc Zod.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Function calling | "Tool use" | Structured-output tool invocation with validated schema |
-| Toolformer | "Self-supervised tool annotation" | Schick 2023 — keep tool calls whose results reduce next-token loss |
-| BFCL | "Berkeley Function Calling Leaderboard" | 2026 benchmark: 40% agentic, 30% multi-turn, 10% live, 10% non-live, 10% hallucination |
-| Tool schema | "Function signature for the model" | name, description, JSON Schema of arguments |
-| tool_use_id | "Correlation ID" | Ties a tool call to its result; essential for parallel dispatch |
-| Hallucination detection | "Know when not to call" | V4 category: refuse to call when no tool fits |
-| Argument coercion | "String-to-int repair" | Narrow fixes for predictable schema-mismatch; reject if ambiguous |
-| Sandboxing | "Tool execution boundary" | Per-tool read/write surface, network, timeout, memory cap |
+| 函数调用（Function calling） | “工具使用” | 以结构化输出发起工具调用，并验证其是否符合结构定义（Schema） |
+| Toolformer | “自监督工具标注” | Schick 于 2023 年提出，保留结果能够降低下一词元损失的工具调用 |
+| BFCL | “Berkeley Function Calling Leaderboard” | 2026 年基准：40% 智能体式、30% 多轮、10% 真实请求、10% 合成请求、10% 幻觉 |
+| 工具结构定义（Tool schema） | “面向模型的函数签名” | name、description 和参数的 JSON 结构定义（JSON Schema） |
+| tool_use_id | “关联标识（Correlation ID）” | 将工具调用与其结果绑定，对并行分派必不可少 |
+| 幻觉检测（Hallucination detection） | “知道何时不调用” | V4 类别：没有适用工具时拒绝调用 |
+| 参数强制转换（Argument coercion） | “字符串转整数修复” | 针对可预见的不符合结构定义（Schema）的输入进行有限修复，有歧义则拒绝 |
+| 沙箱隔离（Sandboxing） | “工具执行边界” | 每工具的读写范围、网络、超时和内存上限 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Schick et al., Toolformer (arXiv:2302.04761)](https://arxiv.org/abs/2302.04761) Nhận xét công cụ tự giám sát
-- [Berkeley Function Calling Leaderboard (V4)](https://gorilla.cs.berkeley.edu/leaderboard.html) Định nghĩa chuẩn đánh giá năm 2026
-- [Anthropic, Tool use documentation](https://platform.claude.com/docs/en/agent-sdk/overview) Sơ đồ công cụ sản xuất trong SDK Claude Agent
-- [OpenAI Agents SDK docs](https://openai.github.io/openai-agents-python/) loại công cụ chức năng và Guardrails
+- [Schick 等人，Toolformer（arXiv:2302.04761）](https://arxiv.org/abs/2302.04761):自监督工具标注。
+- [Berkeley 函数调用排行榜（Berkeley Function Calling Leaderboard，V4）](https://gorilla.cs.berkeley.edu/leaderboard.html):2026 年评估基准──
+- [Anthropic，工具使用文档（Tool use documentation）](https://platform.claude.com/docs/en/agent-sdk/overview):Claude Agent SDK 生产环境中的工具结构定义 (Sự hình)
+- [OpenAI Agents SDK 文档（Docs）](https://openai.github.io/openai-agents-python/): hàm công cụ và hệ thống bảo vệ

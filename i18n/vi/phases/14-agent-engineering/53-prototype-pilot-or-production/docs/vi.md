@@ -1,105 +1,106 @@
-# Chọn mẫu thử nghiệm, máy bay bay hoặc sản xuất một cách cố ý
+# 有意选择原型、试点或生产(Cái chọn nguyên mẫu, thí điểm, hoặc sản xuất cố ý)
 
-> Đây là môi trường học tập khác nhau, không phải mức độ đánh bóng.
+> Những giai đoạn này được sử dụng để nhận thức trong các điều kiện khác nhau, sự khác biệt không phải là sản phẩm được làm nét hơn rất chi tiết.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lessons 50 to 52
-**Time:** ~70 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 50 至 52 课
+**Time:** 约 70 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Chọn một giai đoạn xây dựng từ không biết, khán giả, dữ liệu, hậu quả, và sẵn sàng.
-- Định nghĩa các biện pháp kiểm soát và tiêu chí thoát khỏi giai đoạn cụ thể.
-- Giữ nguyên mẫu từ một cách lặng lẽ trở thành hệ thống sản xuất.
-- Hoãn lại quyền thực sự cho đến khi bằng chứng và hoạt động chứng minh nó.
+- 根据未知项目的,受众的数据,后果与现象的选择构建阶段──
+- 定义 các giai đoạn kiểm soát và thoát tiêu chuẩn.
+- 防止原型变成生产系统──
+- Trong khi chứng cứ và vận hành đủ để hỗ trợ,
 
-## Ba câu hỏi khác nhau
+## 三个不同问题 (Ba câu hỏi khác nhau)
 
-| Stage | Primary question |
+| 阶段 | 主要问题 |
 |---|---|
-| Prototype | Can this mechanism produce the evidence at all? |
-| Pilot | Does it work safely with a bounded real audience and real conditions? |
-| Production | Can we own it continuously at the promised reliability and risk level? |
+| 原型（Prototype） | 该机制是否有可能产生所需证据？ |
+| 试点（Pilot） | 在有边界的真实受众和真实条件下，能否安全工作？ |
+| 生产（Production） | 能否以承诺的可靠性与风险水平持续承担责任？ |
 
-Một nguyên mẫu có thể hoàn thành kỹ thuật và vẫn có thể dùng một lần. Một phi công có thể sử dụng dữ liệu sản xuất trong khi vẫn bị giới hạn trong khán giả và thẩm quyền.
+Mặc dù hoàn thiện kỹ thuật, vẫn có thể bị loại bỏ bất cứ lúc nào.
 
-## Mô hình đầu tiên
+## 原型(Mô hình)
 
-Sử dụng một nguyên mẫu khi điều không biết không đòi hỏi người dùng thực hoặc dữ liệu thực.
+Không biết không cần người dùng thực hoặc dữ liệu thực khi có thể trả lời, sử dụng nguyên mẫu.
 
-- có thể tháo;
-- cách ly;
-- hành vi hạn chế;
-- rõ ràng về câu hỏi học tập;
-- Không có bảo đảm hoạt động sai lầm.
+- Có thể bị bỏ rơi;
+- 隔离;
+- 行为范围狭;
+- Học vấn rõ ràng;
+- Không làm gì để bảo đảm vận hành giả mạo.
 
-Đừng tối ưu hóa kiến trúc trước khi cơ chế đạt được một giai đoạn khác.
+机制 chưa chứng minh giá trị bước vào giai đoạn sau, không cần tối ưu hóa cấu trúc.
 
-## Phi công
+## 试点(Pilot)
 
-Sử dụng một máy bay bay khi điều không biết đòi hỏi hành vi thực tế, dữ liệu thực tế hoặc một dòng công việc thực tế, nhưng hậu quả hoặc sẵn sàng chưa tương thích với việc phát hành rộng.
+Những điều chưa biết cần hành vi thực tế, gần với dữ liệu thực tế hoặc dòng công việc thực tế, nhưng hậu quả hoặc sẵn sàng cũng không phù hợp khi phát hành rộng rãi, sử dụng thử điểm.
 
-Một phi công cần:
+试点需要:
 
-- một khán giả được đặt tên;
-- một chủ nhân;
-- Thời gian và thẩm quyền hạn chế;
-- kiểm toán và quay trở lại;
-- Các ngưỡng kết quả và đường dây bảo vệ;
-- tiêu chí thoát khỏi để mở rộng, sửa đổi hoặc dừng.
+- 明确受众;
+- Nhân công chịu trách nhiệm;
+- Có giới hạn thời gian và quyền hạn;
+- 审计与回滚;
+- 成效和护值;
+- 扩大、修订或停止的退出标准──
 
-## Sản xuất
+## 生产(Sản xuất)
 
-Sản xuất cần nhiều hơn là triển khai:
+生产不止部署, còn cần:
 
-- Mục tiêu cấp dịch vụ;
-- quyền sở hữu khi gọi và khi xảy ra sự cố;
-- xem xét bảo mật và quyền riêng tư;
-- kiểm soát chi phí và năng lực;
-- Lái quay trở lại và phục hồi;
-- giám sát liên tục;
-- một con đường về hưu.
+- 服务等级目标 (Tầm quan trọng về dịch vụ);
+- 值班与事故责任 thuộc về;
+- Kiểm tra an ninh và quyền riêng tư;
+- Thành phần và kiểm soát dung lượng;
+- Chuyển lại;
+- 持续监控;
+- 退役路径。
 
 ```mermaid
 flowchart LR
-  U[Unknown] --> R{Needs real users or data?}
-  R -->|No| P[Prototype]
-  R -->|Yes| C{Consequence bounded and operations ready?}
-  C -->|No| L[Pilot]
-  C -->|Yes| D[Production]
+  U[未知项] --> R{需要真实用户或数据?}
+  R -->|否| P[原型]
+  R -->|是| C{后果有界且运营就绪?}
+  C -->|否| L[试点]
+  C -->|是| D[生产]
 ```
 
-## Drift giai đoạn
+## 阶段漂移(Stage Drift)
 
-Mã nguyên mẫu trở nên nguy hiểm khi nó thu được người dùng, dữ liệu hoặc quyền lực mà không có quyền sở hữu.
+Các mã nguyên mẫu có được người dùng, dữ liệu hoặc quyền, nhưng không đồng thời có được trách nhiệm thuộc về, sẽ trở nên nguy hiểm.
 
-Bước này nên được quan sát từ hệ thống.
+阶段应能从系统本身观察到──
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-Phòng thí nghiệm chọn một giai đoạn từ bối cảnh quyết định, trả lại các kiểm soát cần thiết, và viết `outputs/stage-decisions.json`- Tôi không biết.
+实验根据决策上下文选择阶段, quay lại kiểm soát cần thiết,并写入 `outputs/stage-decisions.json`
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Thay đổi ví dụ thí điểm để có hậu quả thấp với sự sẵn sàng hoạt động. Giải thích những bằng chứng bổ sung nào sẽ biện minh cho sản xuất.
+Để biến thí dụ thử nghiệm thành kết quả thấp hơn và hoạt động sẵn sàng.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Lập mục ba dự án hiện tại theo giai đoạn học tập, chứ không phải tình trạng triển khai.
-2. Viết các tiêu chí thoát phi công bao gồm quyết định dừng.
-3. Thêm một điều khiển kỹ thuật ngăn chặn một nguyên mẫu đạt đến dữ liệu sản xuất.
-4. Xác định trách nhiệm hoạt động đầu tiên làm cho sản xuất xây dựng.
-5. Thiết kế một biên bản quay lại cho phi công có giới hạn.
+1. 按学习阶段而非部署状态给三个当前项目分类──
+2. 写出包含停止决定的试点退出标准──
+3. 添加技术控制, ngăn chặn các loại tiếp xúc đầu tiên sản xuất dữ liệu.
+4. Tìm ra trách nhiệm vận hành đầu tiên để xây dựng thành sản xuất.
+5. Vì có một thử nghiệm thiết kế vòng quay bằng chứng.
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Barry Boehm, A Spiral Model of Software Development and Enhancement](https://dl.acm.org/doi/10.1145/12944.12948), để phù hợp với cam kết của mỗi lần lặp lại với rủi ro được giải quyết.
-- [Fagerholm et al., Building Blocks for Continuous Experimentation](https://doi.org/10.1145/2601248.2601276), cho các điều kiện tổ chức và kỹ thuật cần thiết để chạy các thí nghiệm liên tục.
+- [Barry Boehm：软件开发与改进的螺旋模型（A Spiral Model of Software Development and Enhancement）](https://dl.acm.org/doi/10.1145/12944.12948), thảo luận để phù hợp với mức độ đầu tư của mỗi thế hệ đã được giải quyết风险.
+- [Fagerholm 等：持续实验的构建模块（Building Blocks for Continuous Experimentation）](https://doi.org/10.1145/2601248.2601276), thảo luận về các điều kiện tổ chức và kỹ thuật cần thiết để tiếp tục thực hiện các thí nghiệm.
 
-## Những gì bạn giữ
+## 保留产物 (Những gì bạn giữ)
 
-Cứ giữ lại`outputs/stage-decisions.json`Nó ghi lại lý do tại sao mỗi giai đoạn đều được biện minh và những điều khiển nào phải tồn tại trước giai đoạn tiếp theo.
+Bảo trì`outputs/stage-decisions.json`Nó ghi lại những gì mỗi giai đoạn là hợp lý, cũng như những điều kiểm soát trước khi bước vào giai đoạn tiếp theo.

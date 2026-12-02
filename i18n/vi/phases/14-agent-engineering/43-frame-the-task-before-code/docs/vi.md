@@ -1,129 +1,130 @@
-# Đặt khung nhiệm vụ trước khi người đại lý viết mã
+# Trong智能体写代码前界定任务 (Phát nhiệm vụ trước khi đại lý viết mã)
 
-> Một nhân viên lập trình có thể thực hiện một nhiệm vụ rõ ràng nhanh chóng. Nó cũng có thể thực hiện một nhiệm vụ không rõ ràng nhanh chóng. Tốc độ giống nhau. Chi phí không phải.
+> 编程智能体能快速实现清晰任务,也能快速实现含糊任务──速度相同,成本不同──
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lessons 31 and 36
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 31、36 课
+**Time:** 约 60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Chuyển đổi yêu cầu thành khung nhiệm vụ giới hạn trước khi chỉnh sửa.
-- Lấy các dữ liệu lưu trữ riêng biệt từ giả định và các câu hỏi mở.
-- Định nghĩa các con đường được phép, các con đường bị cấm, và bằng chứng chấp nhận.
-- Hãy quyết định khi nào việc trinh sát đủ để bắt đầu công việc.
+- Trong biên tập trước sẽ yêu cầu chuyển thành có giới hạn của nhiệm vụ khung (Task Framework)
+- 区分仓库事实、假设与待遇问题──
+- 定义 cho phép đường đi 禁止 đường đi và chứng nhận chấp nhận
+- 判断 đã có đủ thông tin tình báo, chúng ta có thể bắt đầu làm việc.
 
-## Sự thất bại đắt tiền
+## 代价高昂的失败 (The Expensive Failure)
 
-Tổ thêm bảo vệ email trùng lặp nghe có vẻ cụ thể. Nó không. Sự độc đáo có thuộc về API, dịch vụ miền hoặc cơ sở dữ liệu không? So sánh có nhạy cảm với trường hợp?
+添加重复邮箱保护 nghe có vẻ cụ thể, thực sự không có  唯一属于API,领域服务还是数据库?
 
-Một nhân viên có khả năng sẽ lấp đầy những khoảng trống đó bằng những lựa chọn hợp lý. Đó là trường hợp nguy hiểm bởi vì việc thực hiện có thể sạch, được thử nghiệm, và vẫn không tương thích với hệ thống.
+Có khả năng thông minh thể hiện với những lựa chọn có vẻ hợp lý để lấp đầy khoảng trống. Đây là tình huống nguy hiểm: thực hiện có thể hoàn thiện, qua thử nghiệm, nhưng vẫn không phù hợp với hệ thống.
 
-Do đó, đơn vị đầu tiên của công việc lập trình-nhà làm không phải là một chỉnh sửa.
+Do đó, đơn vị đầu tiên của lập trình không phải là biên tập, mà là có cơ cấu nhiệm vụ của kho chứng minh.
 
-## Khung tác vụ
+## 任务框架 (Tạm dịch: Quát trình nhiệm vụ)
 
-Một khung hữu ích có sáu trường:
+Có một khung sử dụng bao gồm sáu đoạn:
 
-| Field | Question |
+| 字段 | 问题 |
 |---|---|
-| Goal | What observable behavior must change? |
-| Repository facts | What did you verify in code, tests, config, or history? |
-| Allowed paths | Where may the change land? |
-| Forbidden paths | What must remain untouched? |
-| Acceptance evidence | Which commands or observations prove the goal? |
-| Unknowns | Which decisions still need evidence or human judgment? |
+| 目标（Goal） | 哪种可观察行为必须改变？ |
+| 仓库事实（Repository Facts） | 你在代码、测试、配置或历史中验证了什么？ |
+| 允许路径（Allowed Paths） | 变更可以落在哪里？ |
+| 禁止路径（Forbidden Paths） | 哪些内容必须保持不动？ |
+| 验收证据（Acceptance Evidence） | 哪些命令或观察能够证明目标？ |
+| 未知项（Unknowns） | 哪些决定仍需证据或人工判断？ |
 
-Các dữ liệu cần biên nhận.  API sử dụng 409 cho bản sao không phải là một sự thật cho đến khi bạn có thể chỉ ra các thử nghiệm hoặc xử lý hiện có. Một con đường tệp và dòng là đủ. Kết quả lệnh tốt hơn khi hành vi quan trọng.
+Thực tế cần chứng minh. API sử dụng 409 chỉ có thể chỉ ra các thử nghiệm hoặc xử lý hiện có.
 
 ```mermaid
 flowchart LR
-  R[Request] --> I[Inspect repository]
-  I --> F[Facts with evidence]
-  F --> B[Bounded task frame]
-  B --> D{Unknown blocks design?}
-  D -->|Yes| Q[Ask or investigate]
-  D -->|No| P[Plan the change]
+  R[请求] --> I[检查仓库]
+  I --> F[有证据的事实]
+  F --> B[有边界的任务框架]
+  B --> D{未知项阻碍设计?}
+  D -->|是| Q[询问或调查]
+  D -->|否| P[规划变更]
 ```
 
-## Nhận thức là tìm kiếm những giới hạn
+## 侦察就是寻找约束 (Tình thức là tìm kiếm những hạn chế)
 
-Không đọc toàn bộ kho lưu trữ. Tìm kiếm các bề mặt hạn chế thay đổi:
+Không cần phải đọc toàn bộ kho, nhưng nên tìm thấy các phần liên quan đến sự thay đổi này:
 
-1. Hành vi hiện tại và người gọi nó.
-2. Thử nghiệm gần nhất hiện có.
-3. Hợp đồng công cộng hoặc hình dạng liên tục.
-4. Các hướng dẫn dự án điều khiển con đường.
-5. Các lệnh xây dựng và xác minh.
-6. Những thay đổi hoàn thành tương tự cho thấy các mô hình địa phương.
+1. Quan hệ và cách sử dụng
+2. Cần gần nhất hiện có thử nghiệm.
+3. Công khai hợp đồng hoặc quy trình hình thức
+4. 管理该路径的项目目标命令──
+5. 构建与验证命令──
+6. 揭示本地模式的相似已完成变更──
 
-Hãy dừng lại khi mọi quyết định được lên kế hoạch đều được chứng minh bằng bằng chứng, được ủy quyền rõ ràng hoặc được liệt kê như là không rõ.
+Khi mỗi quyết định được đưa ra có bằng chứng hỗ trợ, đã được xác định rõ ràng, hoặc đã được đặt ra để giải quyết các vấn đề chưa rõ ràng, bạn có thể ngừng điều tra.
 
-## Những điều không biết không phải là thất bại
+## 未知项不是失败 (Những điều không biết không phải là thất bại)
 
-Một cái không biết là một khoảng cách được kiểm soát. Một giả định là một câu trả lời không được kiểm soát cho khoảng cách đó.
+Các mục tiêu chưa biết là một lỗ hổng thông tin đã được xác định và đưa vào quản lý; giả định là trong trường hợp chưa được xác minh, trực tiếp thay thế lỗ hổng này để lấp đầy câu trả lời.
 
-Đánh phân loại mỗi người không biết:
+Đối với mỗi loại không biết:
 
-- **Discoverable:**bộ lưu trữ hoặc hệ thống chạy có thể trả lời.
-- **Decidable:**hợp đồng nhiệm vụ cho phép đại lý lựa chọn.
-- **Human:**sự lựa chọn thay đổi hành vi sản phẩm, chi phí, rủi ro hoặc tính tương thích của công chúng.
-- **Deferred:**sự lựa chọn nằm ngoài đoạn này và thuộc về các mục tiêu không có mục tiêu.
+- **可发现（Discoverable）：**库存或运行中的系统能够回答──
+- **可决定（Decidable）：**任务契约授权智能体选择──
+- **需人工（Human）：**选择会改变产品行为、成本、风险或公开兼容性──
+- **延期（Deferred）：**选择在当前切片外,应纳入非目标──
 
-Đặc vụ phải tiếp tục thông qua những điều không biết được phát hiện và ủy quyền.
+智能体应继续解决可发现和授权的未知项目―― đối với nhu cầu về việc tạo ra những việc chưa biết, nên được chọn để được chôn vào mã trước tạm dừng――
 
-## Tự chấp nhận trước khi thực hiện
+## 实现前定义验收(Tình dụng chấp nhận trước khi thực hiện)
 
-Hãy viết bằng chứng trước khi đệm.
+Trước viết chứng minh chương trình, viết lại bổ sung.
 
-- một đơn vị tập trung hoặc chỉ huy thử nghiệm tích hợp;
-- một chuyến đi trình duyệt với một cửa sổ xem có tên và trạng thái dự kiến;
-- yêu cầu bằng điện thoại và hợp đồng trả lời chính xác;
-- Một phép đo hiệu suất với ngưỡng;
-- kiểm tra phạm vi xác nhận không có thay đổi tập tin không liên quan.
+- 聚焦单元或集成测试命令;
+- 指定视口与预期状态的浏览器操作流程;
+- 网络请求与确切响应契约;
+- Phân tích hiệu suất của 带值;
+- 确认未改动无关文件的范围检查──
 
-Thử nghiệm vượt qua không phải là một kế hoạch chứng minh.
+测试通过不是证据计划──应指明权威测试及其支持的主张──
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-Phòng thí nghiệm tạo ra một`TaskFrame`, xác nhận ranh giới và bằng chứng của nó, và viết `outputs/task-frame.md`- Tôi không biết.
+实验创建 `TaskFrame`,验证其边界与证据,并写入 `outputs/task-frame.md`
 
-Đi từ thư mục bài học này:
+Trong sổ sách học tập:
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Hãy phá vỡ ví dụ theo bốn cách: loại bỏ mục tiêu, loại bỏ biên nhận thực tế, chồng chéo một con đường được phép và cấm, và loại bỏ lệnh chấp nhận.
+Sử dụng bốn cách phá vỡ ví dụ: xóa mục tiêu, xóa một chứng cứ thực tế, để cho phép và cấm các đường chồng lên, xóa lệnh chấp nhận, các thiết bị chấp nhận nên từ chối mỗi khung vì nhiều lý do khác nhau.
 
-## Sử dụng nó trong kho chứa thực sự
+## Trong thực tế kho trong sử dụng (Use It in a Real Repository)
 
-Trước khi yêu cầu một đại lý chỉnh sửa:
+要求智能体编辑前:
 
-1. Viết mục tiêu như một hành vi, không phải là thay đổi tập tin.
-2. Hãy ghi lại hai hoặc ba sự kiện với bằng chứng chính xác.
-3. Tên gọi đường dẫn nhỏ nhất được phép.
-4. Hãy đặt tên không gian âm rõ ràng.
-5. Viết lệnh hoặc quan sát kết thúc nhiệm vụ.
-6. Hãy liệt kê những quyết định mà bạn chưa đạt được.
+1. Hãy viết mục tiêu thành hành vi, chứ không phải là chuyển đổi tài liệu.
+2. 记录两三项带确实证据的事实――
+3. 指定最小允许路径集合──
+4. 明确写出禁止事项.
+5. 写出能关闭任务的命令或观察.
+6. 列出尚无充分依据作出的决定──
 
-Các khung nên phù hợp trên một màn hình. Nếu không thể, nhiệm vụ có thể chứa nhiều thay đổi có thể kiểm tra độc lập.
+框架应能放进一屏. Nếu không放下, nhiệm vụ có thể chứa nhiều thay đổi có thể được chứng minh độc lập.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Chụp một lỗi thực sự từ một trong các kho lưu trữ của bạn mà không đề xuất một giải pháp.
-2. Tìm một tuyên bố trong khung đó thực sự là một giả định. Thay thế nó bằng chứng.
-3. Thêm một người không biết câu trả lời của người sẽ thay đổi hợp đồng công cộng.
-4. Chia một con đường rộng cho phép vào bộ an toàn nhỏ nhất.
-5. Thêm một biên nhận phạm vi vào bằng chứng chấp nhận.
+1. Để thực sự xác định sai lầm trong kho của mình, nhưng không đưa ra giải pháp.
+2. 找出框架 thực tế là một chủ đề giả thuyết, thay thế bằng chứng.
+3. Thêm một câu trả lời cần phải được tạo ra và câu trả lời sẽ thay đổi những điều chưa được biết về công ước.
+4. Để một đường dẫn rộng cho phép phân chia thành tập hợp an toàn tối thiểu.
+5. Trong chứng nhận nhận, bạn có thể tham gia các chứng chỉ.
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Nuseibeh and Easterbrook, Requirements Engineering: A Roadmap](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), để gắn kết việc thực hiện với các mục tiêu trong thế giới thực và những hạn chế đang phát triển.
-- [Yang et al., SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering](https://arxiv.org/abs/2405.15793), để chứng minh rằng giao diện xung quanh một chất mã hóa thay đổi hiệu quả của nó.
+- [Nuseibeh 与 Easterbrook：需求工程路线图（Requirements Engineering: A Roadmap）](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), thảo luận về cách để đạt được các mục tiêu thực tế nhất định với các ràng buộc liên tục phát triển.
+- [Yang 等：SWE-agent，智能体与计算机接口实现自动化软件工程（SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering）](https://arxiv.org/abs/2405.15793), cung cấp bằng chứng cho các giao diện xung quanh các bộ phận thông minh lập trình sẽ thay đổi hiệu quả của nó.
 
-## Những gì bạn giữ
+## 保留产物 (Những gì bạn giữ)
 
-Cứ giữ lại`outputs/task-frame.md`Nó là đầu vào bài học tiếp theo, nơi khung trở thành một kế hoạch thực hiện được hỗ trợ bằng chứng.
+Bảo trì`outputs/task-frame.md`Đó là một phần của bài học tiếp theo, trong đó khung sẽ trở thành một kế hoạch thực hiện có bằng chứng.

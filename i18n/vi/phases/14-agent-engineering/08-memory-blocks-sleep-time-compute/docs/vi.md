@@ -1,134 +1,135 @@
-# Chế độ ghi nhớ và tính toán thời gian ngủ
+# 记忆块与休眠时计算(Tài khúc nhớ và tính toán thời gian ngủ)
 
-> Các bộ nhớ chức năng khác nhau ngăn chặn mô hình có thể chỉnh sửa trực tiếp, và một đại lý thời gian ngủ hợp nhất bộ nhớ không đồng bộ trong khi đại lý chính là vô hiệu.
+> Để phân chia trí nhớ thành các phương tiện hữu ích, có thể được chỉnh sửa trực tiếp bởi mô hình khối trí nhớ; trong khi chủ yếu có trí tuệ không có; trong khi ngủ, trí nhớ được tích hợp khác nhau.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 07 (MemGPT)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 07（MemGPT）
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Tên gọi ba cấp độ bộ nhớ Letta sử dụng (cốt lõi, nhớ lại, lưu trữ) và vai trò của mỗi.
-- Giải thích mô hình khối bộ nhớ: khối người, khối Persona và khối được người dùng xác định như các đối tượng được đánh máy hạng nhất.
-- Mô tả tính toán thời gian ngủ là gì, tại sao nó nằm ngoài con đường quan trọng, và tại sao nó có thể chạy một mô hình mạnh hơn so với tác nhân chính.
-- Thực hiện một vòng lặp hai đại lý được kịch bản trong đó một đại lý chính phục vụ các phản ứng và một đại lý thời gian ngủ hợp nhất các khối giữa các lượt.
+- Nói ra Letta's三个记忆层级:核心 (Core) 记忆 (Remember) 归档 (Archival) ),以及各自作用──
+- 解释记忆块模式: User块(Human block) 、角色设定块(Persona block) và user self definition block là cùng một loại đối tượng.
+- 描述什么是休眠时计算 (Huyền ngủ) ⋅ Tại sao nó nằm ngoài đường chính, và tại sao nó có thể sử dụng mô hình mạnh hơn cơ thể thông minh chính.
+- Thực hiện bản văn hóa hai vòng lặp trí tuệ, chính trí tuệ trong ứng dụng, ngủ trong giấc ngủ trí tuệ trong vòng tích hợp các khối trí nhớ.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-MemGPT (Dạy 07) đã giải quyết dòng chảy kiểm soát bộ nhớ ảo. Ba vấn đề sản xuất xuất xuất ra:
+MemGPT (第 07 课) đã giải quyết dòng kiểm soát trong bộ nhớ ảo, nhưng trong quá trình sản xuất có ba vấn đề:
 
-1. **Latency.**Mỗi hoạt động trong bộ nhớ nằm trên đường dẫn quan trọng. Nếu đại lý phải cắt, tóm tắt hoặc hòa giải trong khi người dùng chờ đợi, thời gian trễ đuôi sẽ nổ.
-2. **Memory rot.**Những tài liệu được tích lũy, những sự thật trái ngược vẫn còn, việc tìm lại bị ngập trong nội dung cũ.
-3. **Structure loss.**Một kho lưu trữ phẳng không thể thể hiện "hình khối người luôn luôn trong prompt; khối Persona luôn trong prompt; khối Task thay đổi mỗi phiên".
+1. **延迟（Latency）。**Mỗi bộ nhớ hoạt động trên các đường dẫn quan trọng. Nếu người dùng chờ đợi thì cơ thể thông minh cũng cần cắt, kết luận hoặc phối hợp xung đột, cuối độ trễ (Tay latency) sẽ tăng.
+2. **记忆腐化（Memory rot）。**写入不断积累, được phản đối thực tế vẫn còn giữ lại,检索被过时内容淹没──
+3. **结构丢失（Structure loss）。**平面归档存储无法表达用户块始终在提示词中;角色设定块始终在提示词中;任务块按会话变换──
 
-Letta (letta.com) là tên nền tảng dự án MemGPT ban đầu được thông qua vào năm 2024  mô hình của giấy giữ tên MemGPT  và viết lại Letta V1 năm 2026 là một bước sau, riêng biệt.
+Letta(letta.com) là dự án MemGPT  gốc được sử dụng vào năm 2024 tên gọi của nền tảng, mô hình trong bài viết vẫn được gọi là MemGPT; Letta V1 năm 2026 重写则是后独立的一步──记忆块使结构显式化,休眠时计算将整合移动出关键路径──
 
-## Khái niệm
+## 概念(The Concept)
 
-### Ba tầng
+### 三层级 (Tri tầng)
 
-| Tier | Scope | Where it lives | Written by |
+| 层级 | 范围 | 存放位置 | 写入者 |
 |------|-------|----------------|------------|
-| Core | Always visible | Inside the main prompt | Agent tool call + sleep-time rewrites |
-| Recall | Conversation history | Retrievable | Automatic turn logging |
-| Archival | Arbitrary facts | Vector + KV + graph | Agent tool call + sleep-time ingest |
+| 核心（Core） | 始终可见 | 主提示词内部 | 智能体工具调用 + 休眠时重写 |
+| 回忆（Recall） | 对话历史 | 可检索 | 自动记录轮次 |
+| 归档（Archival） | 任意事实 | 向量 + KV + 图 | 智能体工具调用 + 休眠时摄入 |
 
-Core là lõi MemGPT. nhớ là bộ đệm trò chuyện với đuôi bị tẩy ra. lưu trữ là cửa hàng bên ngoài. chia tách làm sạch quá tải hai cấp của MemGPT.
+Lớp cốt lõi đối phó với ký ức cốt lõi của MemGPT, Lớp cốt lõi là vùng缓冲 đối thoại và phần cuối của người bị trục xuất, Lớp归档 là lưu trữ bên ngoài.
 
-### Các khối bộ nhớ
+### 记忆块(Block bộ nhớ)
 
-Một khối là một phần được gõ, bền vững, có thể chỉnh sửa của tầng cốt lõi.
+块 là một phần trong tầng cốt lõi của khối, có thể được chỉnh sửa.
 
-- **Human block** những sự thật về người dùng (tên, vai trò, sở thích, mục tiêu).
-- **Persona block** khái niệm về bản thân của đại lý (tình danh, giọng nói, hạn chế).
+- **用户块（Human block）**: Về thực tế người dùng, chẳng hạn như tên, vai trò, sở thích, mục tiêu.
+- **角色设定块（Persona block）**: khái niệm bản thân của một thể thông minh, như danh tính, ngữ气,约束.
 
-Letta tổng quát hóa thành các khối được người dùng định nghĩa tùy ý: a `Task`khối cho mục tiêu hiện tại, một `Project`khối cho các dữ liệu cơ sở mã, một `Safety`khối cho các hạn chế cứng. Mỗi khối có một`id`- `label`- `value`- `limit`(chế độ giới hạn), `description`(vì vậy mô hình biết khi nào để chỉnh sửa nó).
+Letta sẽ quảng bá cho bất kỳ người dùng tự xác định khối:保存当前目标的 `Task`块、保存代码库事实 `Project`块、保存硬约束的 `Safety`Mỗi khối có`id``label``value``limit`(字符上限)`description`(让模型知道何时编辑它)
 
-Các khối có thể chỉnh sửa thông qua bề mặt công cụ:
+块可通过工具接口编辑:
 
 - `block_append(label, text)`
 - `block_replace(label, old, new)`
 - `block_read(label)`
-- `block_summarize(label)` ngưng tụ một khối gần giới hạn của nó.
+- `block_summarize(label)`: nén gần giới hạn trên của khối
 
-### Lượng ngủ
+### 休眠时计算 (Hạ toán thời gian ngủ)
 
-Letta 2025 bổ sung: chạy một đại lý thứ hai trong nền, ra khỏi con đường quan trọng.`learned_context`thành các khối chung, và hợp nhất hoặc vô hiệu hóa hồ sơ lưu trữ.
+Letta vào năm 2025 đã tăng cường khả năng này: chạy một bộ thông minh thứ hai ngoài đường chính ở nền tảng, trong thời gian nghỉ ngơi.`learned_context`写入共享块,并整合归档记录或使其失效──
 
-Các tính năng bị phá vỡ:
+Các tính chất gây ra bao gồm:
 
-- **No latency cost.**Các phản ứng chính không chờ đợi cho các hoạt động bộ nhớ.
-- **Stronger model allowed.**Máy tác dụng thời gian ngủ có thể là một mô hình đắt hơn, chậm hơn vì nó không bị hạn chế bởi độ trễ.
-- **Natural consolidation window.**Dedup, tóm tắt, vô hiệu hóa các sự kiện mâu thuẫn khi người dùng không chờ đợi.
+- **没有延迟代价（No latency cost）。**主响应无需等待记忆操作.
+- **允许使用更强模型（Stronger model allowed）。**Trong thời gian nghỉ ngơi, cơ thể thông minh có thể sử dụng mô hình đắt hơn, chậm hơn, vì nó không bị ràng buộc bởi sự chậm trễ.
+- **自然的整合时机（Natural consolidation window）。**Người dùng không chờ đợi, thực hiện để tái tạo, kết luận,并使 được phản đối thực tế thất bại.
 
-Hình dạng phù hợp với cách con người làm việc: bạn làm nhiệm vụ, bạn ngủ trên nó, trí nhớ dài hạn ổn định qua đêm.
+Phương pháp làm việc giống như người: làm nhiệm vụ trước, ngủ, nhớ dài trong đêm dần dần được củng cố.
 
-### Lý luận bản địa
+### 原生推理(Tầm nghĩ bản địa)
 
-Letta V1 (`letta_v1_agent`, 2026) đã bị phá vỡ `send_message`/những nhịp tim và đường thẳng `Thought:`Các mã thông báo ủng hộ lý luận bản địa. Các API phản ứng (OpenAI) và các API tin nhắn với tư duy mở rộng (Anthropic) phát ra lý luận trên một kênh riêng biệt, đi qua các lượt (được mã hóa trên các nhà cung cấp trong sản xuất).
+Letta V1`letta_v1_agent`,2026) bỏ qua `send_message`/ tâm nhảy và trong `Thought:`词元,转向原生推理――Responses API(OpenAI) 和带扩展思考的消息 API(Anthropic) trong một hệ thống độc lập, và không phải là một phần của cấu trúc, chứ không phải là một phần của văn bản trong dạng lời khuyên.
 
-### Khi mô hình này đi sai
+### Đây là một mô hình sẽ xuất hiện sai lầm ở đâu
 
-- **Block bloat.**Không có tận`block_append`Đưa một đoạn tổng kết trước khi viết mà đẩy qua nắp.
-- **Silent drift.**Thuốc ngủ viết lại một khối và đại lý chính không bao giờ nhận ra.
-- **Poisoned consolidation.**Thuốc ngủ xử lý nội dung có thể tiếp cận được kẻ tấn công vào lõi. Bài học 27 cũng áp dụng cho bề mặt ngủ.
+- **块膨胀（Block bloat）。**无限调用 `block_append`n sớm sẽ đạt được giới hạn trên n sẽ dẫn đến việc viết quá giới hạn n trước khi kết nối với block abstract 
+- **静默偏移（Silent drift）。**Trong khi ngủ, người thông minh viết khối, người thông minh chủ yếu không bao giờ chú ý.
+- **整合投毒（Poisoned consolidation）。**休眠時智能体将攻击者可触及内容处理后写入核心层――第 27 课也适用于休眠时处理范围――
 
 ```figure
 memory-blocks
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-- `Block` ID, nhãn, giá trị, giới hạn, mô tả.
-- `BlockStore` CRUD + `near_limit(label)`- Thợ giúp.
-- Hai nhân viên kịch bản  `PrimaryAgent`phục vụ một lượt, `SleepTimeAgent`kết hợp giữa các vòng.
-- Một dấu vết cho thấy cuộc trò chuyện ba vòng với Block viết, cộng với một thẻ ngủ thời gian tóm tắt một block và vô hiệu hóa một sự thật cũ.
+- `Block`:id、label、value、limit、description──
+- `BlockStore`:增删改查(CRUD) với `near_limit(label)`辅助方法――
+- Hai bộ máy thông minh:`PrimaryAgent`处理轮次,`SleepTimeAgent`Trong vòng giữa các sự kết hợp.
+- 轨迹展示三轮对话及块写入,再展示一次休眠时处理,对块进行总结并使一个过时事实失效──
 
-Đi đi.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Bản ghi cho thấy sự chia rẽ: các lượt đầu tiên nhanh và tạo ra các bài viết thô; con đường ngủ nhỏ gọn và làm sạch.
+记录 cho thấy phân chia trách nhiệm: chủ轮次快速响应并产生原始写入,休眠时处理负责压缩和清理──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-- **Letta**(letta.com) cho việc thực hiện tham chiếu. tự lưu trữ hoặc đám mây quản lý.
-- **Claude Agent SDK skills**như kiến thức hình khối  một kỹ năng là một tên, phiên bản, có thể lấy lại khối hướng dẫn mà đại lý tải theo yêu cầu.
-- **Custom builds**cho các nhóm muốn kiểm soát backend lưu trữ. sử dụng hợp đồng Letta API để bạn có thể di chuyển sau đó.
+- **Letta**(letta.com) cung cấp các thông tin để thực hiện, có thể tự quản lý hoặc sử dụng quản lý.
+- **Claude Agent SDK 技能（Skills）**可视为块状知识:技能是命名,有版本,可检索的指令块,智能体按需加载,
+- **自定义构建（Custom builds）**适合希望掌控后端存储的团队――采用Letta API 契约,方便后迁――
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-memory-blocks.md`tạo ra một hệ thống khối hình Letta với các cái nén thời gian ngủ cho bất kỳ thời gian chạy nào, bao gồm các quy tắc an toàn và dây dẫn dẫn.
+`outputs/skill-memory-blocks.md`Letta 式块系统, bao gồm các quy tắc an toàn và liên kết dẫn.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một `block_summarize`công cụ thay thế giá trị khối bằng một bản tóm tắt được tạo bởi mô hình khi `near_limit`Thâm số kích hoạt nào giảm thiểu cả cuộc gọi tổng kết và quá tải khối?
-2. Thực hiện thời gian ngủ giảm trên lưu trữ: hai ghi chép có văn bản có quá 90% token chồng chéo sụp đổ đến một.
-3. Các khối phiên bản. trên mỗi ghi chép viết giá trị cũ và một sự khác biệt.`block_history(label)`để các nhà điều hành có thể gỡ lỗi "tại sao đại lý quên X".
-4. Hãy đối xử với các nhân viên ngủ như những nhà văn không tin cậy. Khi họ chạm vào khối Persona hoặc an toàn, cần phải xem xét của nhân viên thứ hai trước khi thực hiện.
-5. Port ví dụ để sử dụng Letta API (`letta_v1_agent`(v. 5). Những thay đổi nào trong khuôn mẫu khối, và lý luận bản địa thay đổi hình dạng dấu vết như thế nào?
+1. 添加 `block_summarize`工具, trong `near_limit`Khi trở lại đúng, sử dụng mô hình tạo ra trích dẫn thay thế giá trị khối.
+2. Đối với các tập tin để thực hiện thời gian ngủ để tải về: văn bản từ từ từ chồng lên >90% của hai ghi chép kết hợp thành một bài.
+3. 为块添加版本. Mỗi lần ghi lại giá trị cũ và khác biệt.`block_history(label)`, để vận chuyển nhân viên có thể điều tra  thông minh vì sao quên X──
+4. Để được xem là người viết không thể tin tưởng, họ chạm vào vai trò đặt khối hoặc khối an toàn, nộp trước yêu cầu đánh giá thứ hai của một nhóm người viết.
+5. 将 ví dụ chuyển để sử dụng Letta API(`letta_v1_agent`(■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Memory block | "Editable prompt section" | Typed, persistent, LLM-editable segment of core memory |
-| Human block | "User memory" | Facts about the user, pinned in core |
-| Persona block | "Agent identity" | Self-concept, tone, constraints, pinned in core |
-| Sleep-time compute | "Async memory work" | Second agent doing consolidation off the critical path |
-| Core / Recall / Archival | "Tiers" | Three-layer memory split: always-visible / conversation / external |
-| Block limit | "Cap" | Character limit per block; forces summarization |
-| Native reasoning | "Thinking channel" | Provider-level reasoning output, not prompt-level `Thought:` |
-| Learned context | "Sleep output" | Facts the sleep-time agent writes into shared blocks |
+| 记忆块（Memory block） | “可编辑提示词章节” | 核心记忆中带类型、持久、可由 LLM 编辑的片段 |
+| 用户块（Human block） | “用户记忆” | 关于用户的事实，固定在核心层 |
+| 角色设定块（Persona block） | “智能体身份” | 自我概念、语气、约束，固定在核心层 |
+| 休眠时计算（Sleep-time compute） | “异步记忆工作” | 第二个智能体在关键路径之外进行整合 |
+| 核心 / 回忆 / 归档（Core / Recall / Archival） | “层级” | 三层记忆划分：始终可见 / 对话 / 外部 |
+| 块上限（Block limit） | “容量上限” | 每块的字符限制，会强制触发总结 |
+| 原生推理（Native reasoning） | “思考通道” | 提供商级推理输出，不是提示词级 `Thought:` |
+| 已学习上下文（Learned context） | “休眠输出” | 休眠时智能体写入共享块的事实 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Letta, Memory Blocks blog](https://www.letta.com/blog/memory-blocks) mô hình khối
-- [Letta, Sleep-time Compute blog](https://www.letta.com/blog/sleep-time-compute) Hợp nhất đồng thời
-- [Letta, Rearchitecting the Agent Loop](https://www.letta.com/blog/letta-v1-agent) viết lại lý luận bản địa
-- [Packer et al., MemGPT (arXiv:2310.08560)](https://arxiv.org/abs/2310.08560) nguồn gốc
+- [Letta，记忆块博客（Memory Blocks）](https://www.letta.com/blog/memory-blocks):块模式――
+- [Letta，休眠时计算博客（Sleep-time Compute）](https://www.letta.com/blog/sleep-time-compute):异步整合──
+- [Letta，重新设计智能体循环（Rearchitecting the Agent Loop）](https://www.letta.com/blog/letta-v1-agent):原生推理重写──
+- [Packer 等人，MemGPT（arXiv:2310.08560）](https://arxiv.org/abs/2310.08560): nguồn gốc:

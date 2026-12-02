@@ -1,147 +1,148 @@
-# Phát triển chất độc Eval-Driven
+# 评估驱动的智能体开发(Tăng tiến bằng cấp)
 
-> Lời chỉ dẫn của Anthropic: "bắt đầu với các lời khuyên đơn giản, tối ưu hóa chúng bằng đánh giá toàn diện, và chỉ thêm nhiều hệ thống hành động khi cần thiết".
+>  Từ đơn giản提示词 bắt đầu, thông qua đánh giá toàn diện tối ưu hóa, chỉ cần tăng nhiều bước khi cần thiết.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** All of Phase 14.
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段全部内容。
+**Time:** 约 60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Tên gọi ba lớp đánh giá  điểm chuẩn tĩnh, tùy chỉnh ngoại tuyến, sản xuất trực tuyến  và mỗi lớp là gì.
-- Giải thích vòng lặp chặt chẽ của đánh giá-optimizer.
-- Mô tả các thực tiễn tốt nhất năm 2026: đánh giá sống bên cạnh mã, chạy trong CI, PR cổng.
-- Kết nối mỗi bài học giai đoạn 14 với trường hợp đánh giá mà nó tạo ra.
+- 列出三个评估层:静态基准"", tự định nghĩa离线"",在线生产",以及各自用途.
+- 解释 chu kỳ chặt chẽ của máy đánh giá
+- Mô tả thực hành tốt nhất năm 2026: đánh giá và mã hóa được đặt cùng nhau, hoạt động trong CI, để PR đưa ra.
+- Các trường hợp đánh giá được tạo ra cho mỗi lớp học giai đoạn 14.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Các đại lý vượt qua các bản demo. Họ thất bại trong sản xuất theo cách mà các bản demo không thể dự đoán. Các điểm chuẩn trả lời "có mô hình này có khả năng rộng rãi không?" không phải "hợp tác viên này đang vận chuyển các bản vá phù hợp cho sản phẩm của tôi không?" Câu trả lời: đánh giá ở ba lớp, chạy liên tục, với mỗi khung và quy tắc được học được được lập bản đồ cho một trường hợp đánh giá.
+智能体能通过演示,却会以演示无法预测的方式失败在生产中. 基准回答是模型总体有能力吗,而不是智能体是否交付正确补丁为我的产品. 答案是三层持续评估,并将每个护和学到的规则映射到评估用例.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Ba lớp đánh giá
+### 三个评估层 (Thứ lớp đánh giá)
 
-1. **Static benchmarks** SWE-bench Được xác minh cho mã (Dạy học 19), WebArena/OSWorld cho duyệt web / máy tính để bàn (Dạy học 20), GAIA cho người nói chung (Dạy học 19), BFCL V4 cho việc sử dụng công cụ (Dạy học 06). Sử dụng cho so sánh và khép lại giữa các mô hình.
+1. **静态基准（Static benchmarks）**:代码使用 SWE-bench Verified(第 19 课),网页/桌面使用 WebArena/OSWorld(第 20 课),通用能力使用 GAIA(第 19 课),工具使用采用 BFCL V4(第 06 课) 用于跨模型比较和回归门禁──污染确实存在:SWE-bench+ 发现 32.67% 解答泄漏──始终报告SWE-bench Verified 或经泄漏审计的数据(集如SWE-bench+) 分数
 
-2. **Custom offline evals** hình dạng của sản phẩm của bạn:
-   - LLM như một thẩm phán (Langfuse, Phoenix, Opik  Bài học 24).
-   - Dựa trên thực hiện (cái vá chạy, kiểm tra kiểm tra).
-   - Dựa trên quỹ đạo (so sánh các chuỗi hành động với vàng; OSWorld-Human cho thấy các đại lý hàng đầu 1,4-2.7x so với vàng).
+2. **自定义离线评估（Custom offline evals）**: đối với hình thức sản phẩm:
+   - LLM 作为裁判 ((Langfuse、Phoenix、Opik,第 24 课)
+   - 基于执行:运行补丁,检查测试──
+   - 基于轨迹:将动作序列与黄金轨迹相比; OSWorld-Human 显示顶尖智能体步骤数为黄金轨迹的1.42.7倍
 
-3. **Online evals** sản xuất:
-   - Các phiên lặp lại (Langfuse).
-   - Các cảnh báo được kích hoạt bởi guardrail (Dân học 16, 21).
-   - Theo dõi chi phí / độ trễ từng bước (Dạy học 23 OTel trải dài).
+3. **在线评估（Online evals）**: mặt đối với sản xuất:
+   - 会话回放 (Langfuse)
+   - 护触发告警 (第 16、21 课)
+   - 逐步成本与延迟跟踪 (第 23 课 OTel 跨度)
 
-### Tỷ lệ của các loại hình:
+### 评估器优化器(Tình đánh giá-tích cực,Anthropic)
 
-- Lòng vòng chặt chẽ:
+Chuyện liên quan:
 
-1. Proposer tạo ra đầu ra.
-2. Các thẩm phán đánh giá.
-3. Tốt hơn cho đến khi kiểm tra viên vượt qua.
+1. 提议者生成输出──
+2. 评估器判断――
+3. 改进, cho đến khi đánh giá máy quyết định thông qua.
 
-Đây là tự tinh chỉnh (Dạy 05) tổng quát. Bất kỳ dòng chảy đại lý nào bạn quan tâm có thể được gói trong đánh giá tối ưu hóa cho độ tin cậy.
+Đây là sự thúc đẩy tự cải tiến (Self-Refine, 第 05 课) . Đối với bất kỳ quá trình nào cần đảm bảo độ tin cậy của cơ thể thông minh, chúng ta có thể tham gia vào vòng lặp của các thiết bị đánh giá và tối ưu hóa ở cấp ngoài.
 
-### 2026 thực hành tốt nhất
+### 2026 年最佳实践(2026 thực hành tốt nhất)
 
-- Evals sống bên cạnh code.
-- Đi báo cáo mọi chuyện.
-- Gate hợp nhất trên điểm đánh giá (ví dụ: "không có sự lùi > 5% so với chính").
-- Mỗi đường dây bảo vệ đều được xem xét.
-- Mỗi quy tắc được học (Tình phản, quy tắc học tập thuận lợi cho dòng công việc) lập bản đồ cho trường hợp thất bại.
+- 评估与代码 được đặt cùng nhau.
+- Mỗi PR đều hoạt động trong CI.
+- Theo đánh giá số phần tử đã kết hợp, ví dụ:
+- Mỗi bài tập được chiếu vào một trường hợp sử dụng đánh giá.
+- Mỗi quy tắc học tập, như suy nghĩ, quy tắc học tập về dòng công việc, đều được mô tả thành một ví dụ thất bại.
 
-### Kết nối giai đoạn 14
+### 串联第 14 阶段(Tích hợp giai đoạn 14)
 
-Mỗi bài học trong giai đoạn 14 tạo ra các trường hợp đánh giá:
+第14 阶段大多数课程都会产生评估用例, dưới đây là danh sách các nội dung điển hình nhất:
 
-| Lesson | Eval case it generates |
+| 课程 | 生成的评估用例 |
 |--------|------------------------|
-| 01 Agent Loop | Budget-exhausted, infinite-loop guard |
-| 02 ReWOO | Planner replans correctly when a tool fails |
-| 03 Reflexion | Learned reflections apply on retry |
-| 05 Self-Refine/CRITIC | Judge passes refined output |
-| 06 Tool Use | Argument coercion works; unknown tools rejected |
-| 07-10 Memory | Retrieval citations match sources; stale facts invalidate |
-| 12 Workflow Patterns | Each pattern produces correct output |
-| 13 LangGraph | Resume reproduces state exactly |
-| 14 AutoGen Actors | DLQ catches crashed handlers |
-| 16 OpenAI Agents SDK | Guardrail trips on the right inputs |
-| 17 Claude Agent SDK | Subagent results return to orchestrator |
-| 19-20 Benchmarks | SWE-bench Verified score, WebArena success rate, OSWorld efficiency |
-| 21 Computer Use | Per-step safety catches injected DOM |
-| 23 OTel | Spans emit required attributes |
-| 26 Failure Modes | Detectors tag known failures |
-| 27 Prompt Injection | PVE refuses poisoned retrievals |
-| 28 Orchestration | Supervisor routes to the right specialist |
-| 29 Runtime Shapes | DLQ handles N% failure |
+| 01 智能体循环（Agent Loop） | 预算耗尽、无限循环守卫 |
+| 02 ReWOO | 工具失败时规划器正确重规划 |
+| 03 Reflexion | 重试时应用学到的反思 |
+| 05 Self-Refine/CRITIC | 裁判判定改进后的输出通过 |
+| 06 工具使用（Tool Use） | 参数强制转换有效，未知工具被拒绝 |
+| 07-10 记忆（Memory） | 检索引用匹配来源，过期事实失效 |
+| 12 工作流模式（Workflow Patterns） | 每种模式产生正确输出 |
+| 13 LangGraph | 恢复准确重现状态 |
+| 14 AutoGen 参与者（Actors） | 死信队列捕获崩溃处理器 |
+| 16 OpenAI Agents SDK | 护栏针对正确输入触发拦截 |
+| 17 Claude Agent SDK | 子智能体结果返回编排器 |
+| 19-20 基准（Benchmarks） | SWE-bench Verified 分数、WebArena 成功率、OSWorld 效率 |
+| 21 计算机使用（Computer Use） | 逐步骤安全捕获注入 DOM |
+| 23 OTel | 跨度发出必需属性 |
+| 26 失效模式（Failure Modes） | 检测器标注已知失败 |
+| 27 提示词注入（Prompt Injection） | PVE 拒绝被投毒的检索内容 |
+| 28 编排（Orchestration） | 监督者路由到正确专家 |
+| 29 运行时形态（Runtime Shapes） | 死信队列处理 N% 的失败 |
 
-Nếu bộ đánh giá của bạn có các trường hợp cho mỗi người, bạn đã bao gồm giai đoạn 14.
+Nếu các bộ đánh giá có từng dòng có các trường hợp, bạn đã bao gồm phần cốt lõi của giai đoạn 14.
 
-### Khi phát triển dựa trên đánh giá thất bại
+### 评估驱动开发的失效点 (nơi phát triển dựa trên đánh giá thất bại)
 
-- **No baseline.**Evals không có một cái tốt cuối cùng được biết là không thể đọc được.
-- **LLM-judge without grounding.**Các thẩm phán cũng ảo giác. mô hình CRITIC (Dạy 05)  thẩm định các lý do trên các công cụ bên ngoài.
-- **Over-fitting to evals.**Tích cực cho đánh giá khác với hữu ích sản xuất.
-- **Flaky evals.**Các trường hợp không xác định gây ra báo động sai.
+- **没有基线（No baseline）。**Không có đánh giá về tình trạng bình thường cuối cùng được biết là khó hiểu, nên lưu trữ
+- **LLM 裁判缺乏事实依据（LLM-judge without grounding）。**裁判也会幻觉──采用Critic 模式 ((第 05 课), dùng các công cụ bên ngoài để phán xét cung cấp cơ sở──
+- **对评估过拟合（Over-fitting to evals）。** Đánh giá sự ưu tiên về sự thay đổi sử dụng thực tế của sản xuất
+- **不稳定评估（Flaky evals）。**Không xác định sử dụng trường hợp xảy ra báo cáo sai, nên cố định với hạt 保存状态快照。
 
 ```figure
 ae-eval-three-layers
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`là một vòng đánh giá stdlib:
+`code/main.py`: : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : :  : :  : : :   : : :   :  
 
-- Danh sách trường hợp với các loại (chỉ số chuẩn, tùy chỉnh, trực tuyến).
-- Một nhân viên kịch bản đang được kiểm tra.
-- Loop đánh giá- tối ưu hóa: đề xuất, đánh giá, tinh chỉnh cho đến khi vượt qua hoặc tối đa vòng.
-- Cổng CI: tỷ lệ vượt qua tổng cộng + sự lùi ngược so với đường cơ bản.
+- 带类别(chỉ số  tùy chỉnh  trực tuyến)
+- 待测脚本化智能体──
+- 评估器优化器循环: đề议, phán đoán, cải tiến cho đến khi thông qua hoặc đạt được số lượng lớn nhất.
+- CI 门禁:汇总通过率,以及相对基线的回归
 
-Đi đi.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Kết quả: mỗi trường hợp vượt qua/không thành công, cờ quay lại, phán quyết CI gate.
+输出: từng trường hợp thông qua hoặc thất bại 归归标志 CI 门禁裁决
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-- Viết các trường hợp đánh giá trong cùng một repo như mã đại lý của bạn.
-- Hãy kiểm tra mọi thông tin liên lạc thông qua thông tin thông tin.
-- Thất bại trong việc xây dựng về sự hồi quy.
-- Theo dõi tốc độ vượt qua theo thời gian.
-- Kết nối mọi thất bại sản xuất với một trường hợp mới.
+- sẽ đánh giá các ví dụ sử dụng được viết trong cùng kho chứa mã thông minh.
+- Mỗi PR đều qua CI 运行.
+- Trở lại, xây dựng thất bại.
+- 持续跟踪通过率──
+- Mỗi lần sản xuất thất bại sẽ được kết nối với một trường hợp sử dụng mới.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-eval-suite.md`xây dựng một bộ đánh giá ba lớp cho một sản phẩm đại lý với cổng CI và theo dõi trôi trở.
+`outputs/skill-eval-suite.md`Để xây dựng các sản phẩm thông minh, bao gồm các bộ đánh giá ba cấp, bao gồm CI 门禁和回归跟踪.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Hãy lấy một trong những thất bại sản xuất của bạn, viết một trường hợp đánh giá mà tái tạo nó.
-2. Xây dựng một chương trình thẩm phán LLM cho lĩnh vực của bạn với ba chiều (thực tế, âm thanh, phạm vi).
-3. Chuyên chuyển bộ đánh giá vào CI. Thiết lập không thành công trên >=5% hồi quy.
-4. Thêm một số liệu hiệu quả quỹ đạo: đại lý đã thực hiện bao nhiêu bước so với quỹ đạo vàng?
-5. Hãy lập bản đồ từng bài học giai đoạn 14 cho một vụ đánh giá trong phòng của bạn.
+1. 选择一次生产失败,编写可复现的评估用例――智能体现在能通过吗?
+2. Để xây dựng trong lĩnh vực của mình bao gồm thực tế, ngữ ngữ, phạm vi của ba chiều LLM  thẩm phán quy định, đối với 50 bài đánh giá.
+3. Để đánh giá các bộ phận liên kết CI, trở lại >=5% 时使 xây dựng thất bại.
+4. 添加轨迹效率指标: Điện tử đã sử dụng bao nhiêu bước so với đường mòn vàng?
+5. Các trường hợp đánh giá trong bộ bài học sẽ được phân tích vào giai đoạn 14. Có những thiếu sót hay không?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Static benchmark | "Off-the-shelf eval" | SWE-bench, GAIA, AgentBench, WebArena, OSWorld |
-| Custom offline eval | "Domain eval" | LLM-as-judge / exec / trajectory on your product shape |
-| Online eval | "Production eval" | Session replay, guardrail alerts, cost/latency tracking |
-| Evaluator-optimizer | "Propose-judge-refine" | Iterate until judge passes |
-| CI gate | "Merge blocker" | Fail the build on eval regression |
-| Baseline | "Last-known-good" | Reference score to detect regression |
-| Trajectory efficiency | "Steps over gold" | Agent step count divided by human expert minimum |
+| 静态基准（Static benchmark） | “现成评估” | SWE-bench、GAIA、AgentBench、WebArena、OSWorld |
+| 自定义离线评估（Custom offline eval） | “领域评估” | 针对产品形态使用 LLM 裁判、执行或轨迹评估 |
+| 在线评估（Online eval） | “生产评估” | 会话回放、护栏告警、成本和延迟跟踪 |
+| 评估器优化器（Evaluator-optimizer） | “提议—判断—改进” | 迭代直到裁判判定通过 |
+| CI 门禁（CI gate） | “合并阻断器” | 评估回归时使构建失败 |
+| 基线（Baseline） | “最后已知正常状态” | 用于检测回归的参考分数 |
+| 轨迹效率（Trajectory efficiency） | “相对黄金轨迹的步骤数” | 智能体步骤数除以人类专家最少步骤数 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents) "bắt đầu đơn giản, tối ưu hóa với các đánh giá"
-- [OpenAI, SWE-bench Verified](https://openai.com/index/introducing-swe-bench-verified/) chỉ số chuẩn được chọn lọc
-- [Berkeley Function Calling Leaderboard](https://gorilla.cs.berkeley.edu/leaderboard.html) Chỉ số chuẩn sử dụng công cụ
-- [Langfuse docs](https://langfuse.com/) đánh giá + lặp lại phiên trong thực tế
+- [Anthropic《构建有效的智能体》（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents)Từ đơn giản bắt đầu, để đánh giá tối ưu hóa
+- [OpenAI，SWE-bench Verified](https://openai.com/index/introducing-swe-bench-verified/): nhân tạo 选基准
+- [Berkeley 函数调用排行榜（Function Calling Leaderboard）](https://gorilla.cs.berkeley.edu/leaderboard.html):工具使用基准
+- [Langfuse 文档](https://langfuse.com/)Thử nghiệm: đánh giá và trao đổi

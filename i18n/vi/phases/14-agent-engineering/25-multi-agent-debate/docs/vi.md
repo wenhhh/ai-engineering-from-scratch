@@ -1,123 +1,124 @@
-# Cuộc tranh luận và hợp tác giữa nhiều đại lý
+# 多智能体辩论与协作(Vình vực tranh luận và hợp tác đa đại diện)
 
-> Du et al. (ICML 2024, "Society of Minds") chạy các trường hợp mô hình N độc lập đề xuất câu trả lời, sau đó lặp đi lặp lại chỉ trích lẫn nhau trên các vòng R để hội tụ.
+> Du 等(ICML 2024,心智社会,Society of Minds) chạy N 个模型实例, từng người tự lập đưa ra câu trả lời, lại trong R 轮互相批评并收──
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 12 (Workflow Patterns), Phase 14 · 05 (Self-Refine and CRITIC)
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 12（工作流模式），第 14 阶段 · 05（自我改进（Self-Refine）与 CRITIC）
+**Time:** 约 60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Giải thích giao thức thảo luận: N đề xuất, R vòng, hội tụ trên một câu trả lời chung.
-- Hãy mô tả tại sao tranh luận giúp cải thiện tính thực tế, tuân thủ quy tắc và lý luận.
-- Giải thích topology hiếm: không phải mọi người tranh luận cần phải nhìn thấy nhau.
-- Thực hiện một cuộc tranh luận về một LLM kịch bản với các biến thể đầy đủ và hiếm; đo chi phí token so với độ chính xác.
+- 解释辩论协议:N 个提议者、R 轮,收到共同答案──
+- 描述 luận lý vì sao cải thiện thực tế, quy tắc theo dõi và đưa ra lý luận.
+- 解释稀疏拓:并非每个辩论者都需要看到所有其他辩论者──
+- Dựa trên văn bản LLM, sử dụng các tiêu chuẩn để thực hiện toàn bộ kết nối với hai loại tranh luận, đo lường từ giá và tỷ lệ chính xác.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Tự tinh chỉnh (Dạy 05) là một mô hình tự phê bình bản thân  rủi ro tư duy nhóm. CRITIC (Dạy 05) căn cứ phê bình trong các công cụ bên ngoài  không luôn có sẵn.
+Bản thân tinh chỉnh (第 05 课) bởi một mô hình tự phê bình bản thân, có nhóm suy nghĩ风险;;CRITIC (第 05 课) thông qua các công cụ bên ngoài để cung cấp các cơ sở để phê bình, nhưng các công cụ không luôn luôn có thể sử dụng;;辩论引入第三种方式:多个实例、交叉批评,通过分歧达成收──
 
-## Khái niệm
+## 概念(The Concept)
 
-### Hiệp hội tâm trí (Du et al., ICML 2024)
+### 心智社会(Xã hội tâm trí, Du 等, ICML 2024)
 
-- N các trường hợp mô hình độc lập đề xuất câu trả lời cho cùng một câu hỏi.
-- Trong vòng R, mỗi mô hình đọc và chỉ trích các đề xuất của những người khác.
-- Các mô hình cập nhật câu trả lời của họ dựa trên các lời chỉ trích.
-- Sau vòng R, trả lại câu trả lời hội tụ.
+- N 个模型实例独立回答同一个问题――
+- Trong R 轮, mỗi mô hình đọc và phê bình các đề xuất của mô hình khác.
+- 模型根据批评更新答案──
+- R 轮后回收 答案──
 
-Các thí nghiệm ban đầu sử dụng N=3, R=2 do chi phí. Độ chính xác được cải thiện với nhiều đại lý và nhiều vòng hơn trên các vấn đề khó khăn (MMLU, GSM8K, Chess Move Validity, sinh nhật).
+Các thí nghiệm ban đầu được thực hiện dựa trên chi phí xem xét sử dụng N=3、R=2── trên các vấn đề khó khăn, nhiều người thông minh hơn và nhiều lần có thể nâng cao tỷ lệ xác thực, bao gồm MMLU、GSM8K、国际象棋走法合法性和传记生成──
 
-Các kết hợp giữa các mô hình vượt qua các cuộc tranh luận mô hình đơn: ChatGPT + Bard cùng > hoặc một mình.
+跨模型组合优于单模型辩论:ChatGPT + Bard 共同使用 > 单独使用任一模型。
 
-### Topology Sparse
+### 稀疏拓(Sparse topology)
 
-"Cải thiện cuộc tranh luận đa đại lý với Topology truyền thông Sparse" (arXiv:2406.11776, 2024-2025) cho thấy cuộc tranh luận toàn lưới không phải lúc nào cũng tối ưu. Các topology Sparse (những ngôi sao, vòng, trung tâm và đầu mối) có thể phù hợp với độ chính xác với chi phí token thấp hơn. Mỗi người tranh luận chỉ thấy một nhóm nhỏ các đồng nghiệp.
+ thông qua hiếm疏通信拓改进多智能体辩论(Cải thiện Vài đại lý tranh luận với Sparse Communication Topology,arXiv:2406.11776,20242025) cho thấy, toàn kết nối辩论并非总是最优──稀疏拓(星形、环形、中心辐射式) có thể có chi phí từ hơn để đạt được tỷ lệ chính xác tương đương── mỗi辩论者 chỉ có thể nhìn thấy một phần đồng hành──
 
-Những tác động:
+Điều này có nghĩa là:
 
-- Mạng lưới đầy đủ N=5, R=3 = 5 × 3 = 15 đề xuất, mỗi đọc 4 đồng nghiệp = 60 phê bình.
-- Star N=5, R=3 (một hub + 4 phát âm) = 15 đề xuất, phát âm chỉ đọc hub = 12 hoạt động phê bình.
+- N=5、R=3:5 × 3 = 15 lần đề nghị, mỗi lần đọc 4 个同伴的提议,共 60 lần phê bình.
+- 星形 N=5、R=3 ((1 个中心 + 4 个辐射节点)
 
-### Khi tranh luận giúp ích
+### 辩论何时有帮助 (Khi tranh luận giúp ích)
 
-- **Factuality.**Trong các đề xuất độc lập, kiểm tra chéo làm giảm ảo giác.
-- **Rule-following.**Chess move validity  một mô hình bỏ lỡ một quy tắc, những người khác bắt được nó.
-- **Open-ended reasoning.**Nhiều khung hình hạn chế về câu trả lời đúng.
+- **事实性（Factuality）。**N 个独立提议通过交叉核查减少幻觉.
+- **规则遵循（Rule-following）。**Trong nhiệm vụ hợp pháp hóa, một mô hình bỏ qua quy tắc, mô hình khác có thể được tìm thấy.
+- **开放式推理（Open-ended reasoning）。**Phân tích nhiều góc độ các vấn đề, từng bước tiến gần với câu trả lời chính xác.
 
-### Khi tranh luận đau đớn
+### 辩论何时有害 (Khi tranh luận đau)
 
-- **Latency-sensitive UX.**N × R vòng hàng loạt là độ trễ mà bạn có thể không có.
-- **Cost-sensitive scale.**N × R token cho mỗi câu hỏi.
-- **Simple factual lookups.**Một lần tìm kiếm rẻ hơn năm cuộc tranh luận.
+- **延迟敏感的用户体验（Latency-sensitive UX）。**N × R 串行轮次带来的延迟可能超出预算.
+- **成本敏感的规模化场景（Cost-sensitive scale）。**Mỗi vấn đề cần phải tiêu tốn từ của N × R.
+- **简单事实查询（Simple factual lookups）。**Một lần hỏi hơn năm lần tranh luận便宜.
 
-### 2026 các trường hợp thực tế
+### 2026 年实际应用(2026 thực tế)
 
-- **Anthropic orchestrator-workers**(Dân học 12)  một biến thể của cuộc tranh luận với một bước tổng hợp.
-- **LangGraph supervisor**(Dạy 13)  router trung tâm + các đại lý chuyên môn có thể thực hiện tranh luận như một nút.
-- **OpenAI Agents SDK**(Dạy 16)  các đại lý chuyển về phía trước và về phía sau để phê bình lặp lại.
-- **Multi-agent evals** cuộc tranh luận đôi + đánh giá-optimizer cho tín hiệu đánh giá.
+- **Anthropic 编排器与工作者（Orchestrator-workers）**(第 12 课):带综合步骤的辩论变体──
+- **LangGraph 监督者（Supervisor）**(第 13 课): Trung tâm đường bộ và chuyên gia智能体 có thể sẽ được thực hiện tranh luận để một điểm.
+- **OpenAI Agents SDK**(第 16 课): Nhất trí thông qua đến và tiếp xúc để tiến hành 代批评.
+- **多智能体评估（Multi-agent evals）**: sẽ kết hợp luận với các thiết bị đánh giá, nhận được tín hiệu đánh giá.
 
-### Khi mô hình này đi sai
+### 模式的失效点 ((Khi mô hình này sai)
 
-- **Convergence collapse.**Tất cả các nhân viên đều tụ tập với câu trả lời sai đầu tiên.
-- **Hub failure.**Trong một topology sao, một trung tâm xấu làm hỏng tất cả mọi người.
-- **Prompt homogenization.**Tất cả các đại lý đều sử dụng cùng một lời nhắc; họ tạo ra những câu trả lời tương tự.
+- **收敛塌缩（Convergence collapse）。**Tất cả các bộ phận thông minh đều nhận được câu trả lời sai lầm thứ nhất.
+- **中心故障（Hub failure）。**Trong các mô hình hình, các trung tâm sai lầm sẽ ảnh hưởng đến tất cả các điểm.
+- **提示词同质化（Prompt homogenization）。**所有智能体用相同提示词,产出相同答案──应使用多样化提示词和/或模型──
 
 ```figure
 debate-converge
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện cuộc tranh luận STDlib:
+`code/main.py`使用标准库实现辩论:
 
-- `Debater`lớp (được viết LLM với mỗi người tranh luận suy nghĩ).
-- `FullMeshDebate`và `SparseDebate`Những người chạy.
-- Ba câu hỏi: một câu hỏi thực tế, một câu hỏi dựa trên quy tắc, một câu hỏi lý luận.
-- Các số liệu: đáp ứng hội tụ, vòng để hội tụ, tổng quan điểm.
+- `Debater`类: 脚本化 LLM, mỗi nhà tranh luận có quan điểm riêng rẽ.
+- `FullMeshDebate`Với`SparseDebate`运行器.
+- 三个问题:事实, quy tắc, đưa ra ý kiến cho mỗi người.
+- Chỉ số: 收答案、收 需要轮次、批评操作总数──
 
-Đi đi.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Kết quả: độ chính xác và chi phí cho mỗi giao thức; các trận đấu ít kết hợp đầy đủ trên 2/3 câu hỏi với chi phí thấp hơn.
+输出: tỷ lệ chính xác và chi phí của các thỏa thuận; đạt mức độ kết nối toàn diện trên các vấn đề có chi phí thấp hơn trong 2/3
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-- **Anthropic orchestrator-workers**cho các cuộc tranh luận đơn giản của 2-3 công nhân.
-- **LangGraph**cho cuộc tranh luận đa vòng với kiểm soát.
-- **Custom**cho nghiên cứu hoặc đảm bảo chính xác chuyên môn.
+- **Anthropic 编排器与工作者（Orchestrator-workers）**:适合 23 个工作者的简单辩论──
+- **LangGraph**: thích hợp với điểm kiểm tra có trạng thái đa vòng tranh luận
+- **自定义实现（Custom）**: phù hợp với nghiên cứu hoặc đặc biệt bảo đảm tính chính xác
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-debate.md`Đặt một cuộc tranh luận đa đại lý với topology có thể cấu hình, N, R, và một quy tắc hội tụ.
+`outputs/skill-debate.md`Lắp ráp cơ cấu luận luận đa thông minh, có thể cấu hình拓、N、R 和收规则──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thực hiện quy tắc "sự bất đồng buộc": trong vòng 1, mỗi người tranh luận phải đưa ra một đề xuất riêng biệt.
-2. Thêm một tổng hợp cân bằng sự tin tưởng: những người tranh luận trả lại (câu trả lời, tin tưởng); tổng hợp cân bằng sự tin tưởng.
-3. Thay đổi một "hợp tác viên" cho một LLM khác với kịch bản khác với ý kiến khác nhau.
-4. Đánh giá giá mã thông báo cho toàn bộ lưới so với thưa thớt trên 3 câu hỏi của bạn.
-5. Đọc bài báo của Hội tâm trí. Đưa đồ chơi của bạn đến N=5, R=3.
+1. Thực hiện quy tắc phân biệt bắt buộc: 1 vòng mỗi nhà tranh luận phải đưa ra các đề xuất khác nhau.
+2. 添加置信度加权汇总:辩论者返回(答案、置信度),汇总器按置信度加权──有帮助吗?
+3. Chuyển một cơ thể thông minh thành một quan điểm khác nhau bằng văn bản LLM.
+4. Trong ba vấn đề đo lường tổng kết nối với chi phí từ trong các ngôn ngữ hiếm, chi phí vẽ và tỷ lệ chính xác.
+5. 阅读 Society of Mind 论文──将实验程序扩展到N=5、R=3──什么会出问题?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Debate | "Multi-agent critique" | N proposers, R rounds of cross-critique, converge |
-| Full mesh | "Everyone reads everyone" | Every debater reads every peer each round |
-| Sparse topology | "Limited peer view" | Debaters read only a subset of peers |
-| Hub-and-spoke | "Star topology" | One central debater, N-1 spokes read only the hub |
-| Convergence | "Agreement" | Debaters converge on a shared answer |
-| Society of Minds | "Du et al. debate paper" | ICML 2024 multi-agent debate method |
+| 辩论（Debate） | “多智能体批评” | N 个提议者，R 轮交叉批评，最终收敛 |
+| 全连接网状拓扑（Full mesh） | “人人阅读所有人” | 每轮每个辩论者阅读所有同伴 |
+| 稀疏拓扑（Sparse topology） | “有限同伴视野” | 辩论者只阅读部分同伴 |
+| 中心辐射式（Hub-and-spoke） | “星形拓扑” | 一个中心辩论者，N-1 个辐射节点只阅读中心 |
+| 收敛（Convergence） | “达成一致” | 辩论者收敛到共同答案 |
+| 心智社会（Society of Minds） | “Du 等的辩论论文” | ICML 2024 多智能体辩论方法 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Du et al., Society of Minds (arXiv:2305.14325)](https://arxiv.org/abs/2305.14325) tranh luận đa tác nhân
-- [Sparse Communication Topology (arXiv:2406.11776)](https://arxiv.org/abs/2406.11776) Kết quả topology hiếm
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents) người tổ chức nhạc công như một biến thể tranh luận
-- [Madaan et al., Self-Refine (arXiv:2303.17651)](https://arxiv.org/abs/2303.17651) Phụng đồng minh tự phê bình mô hình đơn
+- [Du 等，通过多智能体辩论改善语言模型的事实性与推理（Improving Factuality and Reasoning in Language Models through Multiagent Debate，arXiv:2305.14325）](https://arxiv.org/abs/2305.14325): 经典多智能体辩论
+- [稀疏通信拓扑（Sparse Communication Topology，arXiv:2406.11776）](https://arxiv.org/abs/2406.11776): Rar疏拓 结果
+- [Anthropic《构建有效的智能体》（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents): Là người tổ chức và người làm việc của các biến thể tranh luận
+- [Madaan 等，Self-Refine（arXiv:2303.17651）](https://arxiv.org/abs/2303.17651): đơn mô hình tự phê bình đối với ứng dụng

@@ -1,44 +1,44 @@
-# Các thư viện kỹ năng và học tập suốt đời (Voyager)
+# 技能库与终身学习(Skill Library and Lifelong Learning,Voyager)
 
-> Voyager (Wang et al., TMLR 2024) coi mã thực thi như một kỹ năng. Kỹ năng được đặt tên, có thể lấy lại, hợp tác và tinh chỉnh bằng phản hồi môi trường. Đây là kiến trúc tham chiếu cho kỹ năng SDK của Claude Agent, bộ kỹ năng và mô hình thư viện kỹ năng 2026.
+> Voyager(Wang 等人,TMLR 2024) sẽ có thể thực hiện代码视为技能(Skill) ――技能名稱、可检索、可组合,并由环境反推动改进──这是Claude Agent SDK 技能、技能kit 和 2026年技能库模式的参考架构──
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 07 (MemGPT), Phase 14 · 08 (Letta Blocks)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 07（MemGPT）、阶段 14 · 08（Letta 记忆块，Letta Blocks）
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Tên gọi ba thành phần của Voyager  chương trình giảng dạy tự động, thư viện kỹ năng, nhắc nhở lặp đi lặp lại  và vai trò của mỗi.
-- Hãy giải thích tại sao Voyager lại tạo ra mã không gian hành động chứ không phải lệnh nguyên thủy.
-- Thực hiện thư viện kỹ năng stdlib với đăng ký, tìm kiếm, thành phần và tinh chỉnh dựa trên thất bại.
-- Bản đồ mẫu của Voyager về kỹ năng SDK của Agent Claude năm 2026 và hệ sinh thái của skillkit.
+- Nói ra ba thành phần của Voyager: tự động khóa học (Automatic curriculum) 技能库 (Skill library) 代提示 (Iterative prompting) và các tác dụng riêng rẽ (Role of the Voyager).
+- 解释 tại sao Voyager sẽ chuyển động không gian hành động (Action Space) đặt cho mã, chứ không phải là lệnh ban đầu.
+- Sử dụng các tiêu chuẩn để thực hiện hỗ trợ đăng ký, kiểm tra, kết hợp và thất bại thúc đẩy cải tiến kỹ năng.
+- 将 Voyager 模式映射到2026年Claude Agent SDK 技能和技能kit 生态──
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Các đại lý xây dựng lại mọi khả năng từ đầu trong mỗi phiên làm ba điều sai:
+Mỗi lần gặp gỡ, từ đầu xây dựng lại khả năng của mình, sẽ phạm 3 sai lầm:
 
-1. **Waste tokens.**Mỗi nhiệm vụ lại tạo ra cùng một lý luận.
-2. **Lose progress.**Một sự sửa đổi được học trong phiên A không chuyển sang phiên B.
-3. **Fail on long-horizon composition.**Các nhiệm vụ phức tạp cần sự phân cấp khả năng; các lời nhắc đơn giản không thể thể diễn tả chúng.
+1. **浪费词元（Waste tokens）。**Mỗi nhiệm vụ đều được đưa ra lại cùng một lý thuyết.
+2. **丢失进展（Lose progress）。**会话 A 学到的纠正不能转移到会话 B.
+3. **无法完成长时程组合（Fail on long-horizon composition）。**复杂 nhiệm vụ cần trình độ năng lực, đơn giản chỉ đơn không thể thể hiện được.
 
-Câu trả lời của Voyager: coi mỗi khả năng tái sử dụng như một phần mã được đặt tên trong thư viện, có thể lấy lại bằng sự tương đồng, có thể kết hợp với các kỹ năng khác, và được tinh chỉnh bằng phản hồi thực hiện.
+Câu trả lời của Voyager là: sẽ xem mỗi năng lực có thể sử dụng được như một đoạn mã tên, lưu trữ trong bộ bưu trữ, theo tìm kiếm tương đồng, với các tập hợp kỹ năng khác, và dựa trên thực hiện cải tiến.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Ba thành phần
+### 三个组件 (Ba thành phần)
 
-Voyager (arXiv:2305.16291) cấu trúc một đại lý xung quanh:
+Voyager ((arXiv:2305.16291) xung quanh các bộ phận sau:
 
-1. **Automatic curriculum.**Một người đề nghị do tò mò chọn nhiệm vụ tiếp theo dựa trên kỹ năng hiện tại của đại lý và tình trạng môi trường.
-2. **Skill library.**Mỗi kỹ năng là mã có thể thực hiện. Các kỹ năng mới được thêm vào khi một nhiệm vụ thành công.
-3. **Iterative prompting mechanism.**Khi thất bại, đại lý nhận được lỗi thực thi, phản hồi môi trường, và đầu ra tự xác minh, sau đó tinh chỉnh kỹ năng.
+1. **自动课程（Automatic curriculum）。**Ưu tiên của một người có thể tìm hiểu về các vấn đề về sự phát triển của một người có thể tìm hiểu về các vấn đề về sự phát triển của một người có thể tìm hiểu về các vấn đề về sự phát triển của một người có thể tìm hiểu về các vấn đề về sự phát triển của một người có thể tìm hiểu về các vấn đề về sự phát triển của một người có thể tìm hiểu về các vấn đề về sự phát triển của một người có thể tìm hiểu về các vấn đề về sự phát triển của một người có thể tìm hiểu về các vấn đề về sự phát triển của một người có thể tìm hiểu về các vấn đề về sự phát triển của một người có thể tìm hiểu về các vấn đề về sự phát triển của một người có thể tìm hiểu về các vấn đề về sự phát triển của một người có thể tìm hiểu về các vấn đề về sự phát triển của một người có thể tìm hiểu về các vấn đề về sự phát triển của một người có thể tìm hiểu về các vấn đề về sự phát triển của một người có thể.
+2. **技能库（Skill library）。**Mỗi kỹ năng đều có thể thực hiện được. Khi thành công trong nhiệm vụ, bạn có thể thêm kỹ năng mới, theo yêu cầu và mô tả.
+3. **迭代提示机制（Iterative prompting mechanism）。**Khi thất bại, cơ thể thông minh nhận được thực hiện sai lầm, môi trường phản và tự kiểm chứng xuất, tái cải tiến kỹ năng.
 
-Phân tích Minecraft (Wang et al., 2024): 3.3x các mặt hàng độc đáo hơn, 8.5x nhanh hơn công cụ đá, 6.4x nhanh hơn công cụ sắt, 2,3x dài hơn đường băng bản đồ so với đường cơ sở.
+Minecraft 评估(Wang 等人,2024) cho thấy, so với các dòng, số lượng vật phẩm độc đáo là 3,3 lần, đạt tốc độ công cụ làm bằng đá là 8,5 lần, công cụ làm bằng sắt là 6,4 lần, địa lý khám phá khoảng cách là 2,3 lần.
 
-### Không gian hành động = mã
+### 行动空间 = 代码(Trong không gian hành động = mã)
 
-Hầu hết các đại lý phát ra lệnh nguyên thủy. Voyager phát ra các chức năng JavaScript.
+大多数智能体输出原始命令,Voyager 输出 JavaScript 函数──一项技能如下:
 
 ```
 async function craftIronPickaxe(bot) {
@@ -49,99 +49,100 @@ async function craftIronPickaxe(bot) {
 }
 ```
 
-Được tạo thành từ các kỹ năng phụ, được lưu trữ bằng khóa mô tả và nhúng, được lấy lại như một chương trình, không phải là một lời nhắc.
+Nó được tạo thành bởi các kỹ năng, theo mô tả và được đặt trong chỉ mục lưu trữ, tìm kiếm được là các quy trình, chứ không phải là lời khuyên.
 
-Đây là kỹ năng SDK của Claude Agent 2026: một phần mã có tên và có thể lấy lại cộng với các hướng dẫn mà đại lý tải theo yêu cầu.
+Đó là kỹ năng của Claude Agent SDK năm 2026: Naming, có thể truy cập được code.
 
-### Thu thập kỹ năng
+### 技能检索(Skill lấy lại)
 
-Nhiệm vụ mới là "làm một cái đũa kim cương".
+Đối mặt với nhiệm vụ mới  tạo ra một cái kim cương ,智能体:
 
-1. Nhúng mô tả nhiệm vụ.
-2. Tìm kiếm các kỹ năng tương tự từ thư viện kỹ năng.
-3. Lấy lại `craftIronPickaxe`- `mineDiamond`- `placeCraftingTable`v.v.
-4. Sắp xếp kỹ năng mới từ nguyên thủy thu hồi + logic mới.
+1. Để mô tả nhiệm vụ tạo ra các cài đặt.
+2. 查询技能库中最相似的顶级技能──
+3. 检索 `craftIronPickaxe``mineDiamond``placeCraftingTable`Đúng vậy.
+4. Sử dụng kỹ năng cơ bản để tìm kiếm thêm các kỹ năng mới.
 
-Đây là mô hình thực hiện các nguồn lực MCP (Phase 13) và kỹ năng SDK của Agent: lấy lại trên một bề mặt kiến thức / mã, được quy mô cho nhiệm vụ hiện tại.
+Đây là mô hình thực hiện các kỹ năng của MCP 资源 (Phase 13) với Agent SDK: trong phạm vi kiến thức và mã hóa,并限于当前任务.
 
-### Phong lọc lặp đi lặp lại
+### 代改进 (làm tinh tế lặp đi lặp lại)
 
-Chuyện phản hồi của Voyager:
+Chuyển đổi của Voyager:
 
-1. Trưởng văn viết một kỹ năng.
-2. Kỹ năng chạy chống lại môi trường.
-3. Một trong ba tín hiệu trở lại:`success`- `error`(với dấu vết đống),`self-verification failure`- Tôi không biết.
-4. Trưởng văn sẽ viết lại kỹ năng bằng cách sử dụng tín hiệu như là ngữ cảnh.
-5. Lòng cho đến khi thành công hoặc vòng tối đa.
+1. 智能体编写技能──
+2. 技能在环境中运行──
+3. Trở lại:`success``error`(带堆轨迹)`self-verification failure`
+4. 智能体以信号为上下文重写技能──
+5. Chuyển đến thành công hoặc đạt được số lượng vòng lớn nhất.
 
-Đây là tự tinh chỉnh (Dạy 05) được áp dụng cho việc tạo mã với xác minh dựa trên môi trường. CRITIC (Dạy 05) là mô hình tương tự với các công cụ bên ngoài như xác minh.
+Đây là sẽ tự tinh chỉnh (第 05 课) ứng dụng đến code generate,并以环境为依据进行验证.
 
-### Chương trình giảng dạy và khám phá
+### 课程与探索(Công trình và khám phá)
 
-Các module chương trình giảng dạy của Voyager đề xuất các nhiệm vụ như "tạo một nơi trú ẩn gần hồ" dựa trên những gì mà người đại diện có và những gì nó chưa làm. Người đề xuất sử dụng tình trạng môi trường + hàng tồn kho kỹ năng để chọn một nhiệm vụ ngay trên khả năng hiện tại
+Các mô hình khóa học của Voyager dựa trên khả năng hiện tại của trí thông minh và công việc chưa hoàn thành, đề xuất các nhiệm vụ như:  ở bờ hồ xây dựng nơi trú ẩn.
 
-Đối với các đại lý sản xuất điều này được dịch thành một nhà điều hành "điều gì thiếu": với thư viện kỹ năng hiện tại và một miền, chúng ta vẫn chưa bao gồm những kỹ năng nào?
+Đối với các cơ thể sản xuất thông minh, điều này đối với những hoạt động thiếu sót: cho phép kho thầu kỹ năng hiện tại và một lĩnh vực, những kỹ năng nào chưa được bao gồm? Nhóm thường thực hiện điều này thông qua đánh giá các khóa học nhân tạo.
 
-### Khi mô hình này đi sai
+### Đây là một mô hình sẽ xuất hiện sai lầm ở đâu
 
-- **Skill library rot.**Một kỹ năng tương tự được thêm 10 lần với các mô tả khác nhau một chút.
-- **Composed-skill drift.**Nghệ năng của cha mẹ phụ thuộc vào một đứa trẻ được tinh chỉnh. Nghệ năng phiên bản; một cha mẹ bị gắn vào v1 không phép thuật nhận ra v3.
-- **Retrieval quality.**Việc lấy các vector trên mô tả kỹ năng giảm khi thư viện tăng lên hơn vài trăm.`category=tooling`").
+- **技能库腐化（Skill library rot）。**Cùng kỹ năng này có mô tả khác nhau thêm 10 lần.
+- **组合技能偏移（Composed-skill drift）。**Các kỹ năng phụ thuộc vào kỹ năng của cha được cải tiến.
+- **检索质量（Retrieval quality）。**技能库超过几百项后, dựa trên mô tả kiểm tra khối lượng sẽ giảm đi.`category=tooling`︎
 
 ```figure
 voyager-skills
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện thư viện kỹ năng stdlib:
+`code/main.py`实现标准库技能库:
 
-- `Skill` tên, mô tả, mã (như chuỗi), phiên bản, thẻ, phụ thuộc.
-- `SkillLibrary` đăng ký, tìm kiếm (tốc hiệu chồng chéo), soạn (tốc độ topological) và tinh chỉnh (tiếng đập phiên bản khi cập nhật).
-- Một nhân viên kịch bản ghi nhận ba kỹ năng nguyên thủy, sáng tác một thứ tư, đánh bại và tinh chỉnh.
+- `Skill`:name、description、code(字符串形式)、version、tags、dependencies。
+- `SkillLibrary`:注册、搜索(词元重叠)、组合(依赖拓排序) 和改进(更新时递增版本)
+- 脚本化智能体注册三个基础技能、组合出第四个、遇到失败并改进──
 
-Đi đi.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Hình ảnh cho thấy thư viện viết, tìm kiếm, sáng tác, một sự thực hiện thất bại, và một v2 tinh chỉnh vòng lặp cuối cùng của Voyager.
+轨迹展示技能库写入、检索、组合、一次执行失败,以及 v2 改进,端到端呈现 Voyager 循环──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-- **Claude Agent SDK skills**(Anthropic)  tài liệu tham khảo năm 2026: mỗi kỹ năng có mô tả, mã và hướng dẫn; được tải theo yêu cầu trong một phiên đại lý.
-- **skillkit**(npm: skillkit)  Quản lý kỹ năng liên quan đến các nhân viên cho 32+ nhân viên mã hóa AI.
-- **Custom skill libraries** cụ thể về miền (nghệ năng SQL cho các đại lý dữ liệu, kỹ năng Terraform cho các đại lý ngoại tuyến).
-- **OpenAI Agents SDK `tools`** ở cuối thấp; mỗi công cụ là một kỹ năng nhẹ.
+- **Claude Agent SDK 技能（Skills）**(Anthropic): năm 2016 để xem xét thực hiện, mỗi kỹ năng có mô tả, mã và chỉ dẫn, được tải theo yêu cầu trong bài nói chuyện của Smart Body.
+- **skillkit**(npm: skillkit): Face towards 32+ 个 AI 编码智能体的跨智能体技能管理──
+- **自定义技能库（Custom skill libraries）**: dùng trong các lĩnh vực đặc biệt, chẳng hạn như SQL  kỹ năng của dữ liệu thông minh, cơ sở hạ tầng  kỹ năng của Terraform  kỹ năng của cơ sở thông minh.
+- **OpenAI Agents SDK `tools`**Trong hình thức đơn giản nhất, mỗi công cụ đều là một kỹ năng nhẹ.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-skill-library.md`tạo ra một thư viện kỹ năng hình Voyager với đăng ký, lấy lại, phiên bản và tinh chỉnh được kết nối với bất kỳ thời gian chạy mục tiêu nào.
+`outputs/skill-skill-library.md`Để mục tiêu vận hành bất kỳ tạo ra bộ phận kỹ năng của Voyager, nhận được đăng ký, kiểm tra, quản lý và cải tiến phiên bản.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một bộ dò chu kỳ phụ thuộc vào `compose()`Điều gì xảy ra khi kỹ năng A phụ thuộc vào B phụ thuộc vào A?
-2. Thực hiện bản bản ghi kỹ năng mỗi khi một kỹ năng của cha mẹ tạo ra con`crafting@1`, một sự tinh tế cho `crafting@2`không được nâng cấp một cách im lặng.
-3. Thay thế lấy token-overlap bằng các embedment-transformers (hoặc một BM25 stdlib impl). đo lấy@5 trên một thư viện đồ chơi 50 kỹ năng.
-4. Thêm một đại lý "các chương trình học": với thư viện hiện tại và mô tả miền, đề xuất 5 kỹ năng thiếu.
-5. Đọc tài liệu kỹ năng SDK của Claude Agent của Anthropic, chuyển thư viện đồ chơi sang kế hoạch kỹ năng SDK.
+1. Vì vậy`compose()`添加依赖环检测器. 技能 A依赖 B, còn B依赖 A 时会怎么样?
+2. 实现每技能版本固定──父技能组合子技能 `crafting@1`时,改进为 `crafting@2`Không cần nâng cấp kỹ năng của cha.
+3. Sử dụng các bộ biến đổi câu 嵌入或标准库 BM25 实现替换词元重叠检索──在含50技能的玩具库上测量 retrieval@5──
+4. 添加课程智能体:给定当前技能库和领域描述,提出 5 项缺失技能──每周调用一次──
+5. 阅读Anthropic's Claude Agent SDK 技能文档――调整示例技能库,使其符合SDK's技能结构定义(Schema) ――技能的可见性有什么变化?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Skill | "Reusable capability" | Named chunk of code + description, retrievable by similarity |
-| Skill library | "Agent memory of how-to" | Persistent store of skills, searchable and composable |
-| Curriculum | "Task proposer" | Bottom-up goal generator driven by current capability gap |
-| Composition | "Skill DAG" | Skills invoking skills; topologically sorted on execution |
-| Iterative refinement | "Self-correcting loop" | Env feedback + errors + self-verification fold back into the next version |
-| Action-space-as-code | "Programmatic actions" | Emit functions, not primitive commands, for temporally extended behavior |
-| Dedup on write | "Skill collapse" | Near-duplicate descriptions collapse to one canonical skill |
+| 技能（Skill） | “可复用能力” | 命名代码片段 + 描述，可按相似度检索 |
+| 技能库（Skill library） | “智能体的操作经验记忆” | 技能的持久存储，可搜索、可组合 |
+| 课程（Curriculum） | “任务提议器” | 由当前能力差距驱动、自底向上的目标生成器 |
+| 组合（Composition） | “技能 DAG” | 技能调用技能，执行时按拓扑排序 |
+| 迭代改进（Iterative refinement） | “自我纠错循环” | 环境反馈、错误、自我验证被纳入下一版本 |
+| 代码即行动空间（Action-space-as-code） | “程序化行动” | 输出函数而不是原始命令，以支持跨时间延展的行为 |
+| 写入去重（Dedup on write） | “技能合并” | 将近似重复描述合并为一个规范技能 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Wang et al., Voyager (arXiv:2305.16291)](https://arxiv.org/abs/2305.16291) giấy sách thư viện kỹ năng gốc
-- [Claude Agent SDK overview](https://platform.claude.com/docs/en/agent-sdk/overview) các kỹ năng như sản xuất năm 2026
-- [Anthropic, Building agents with the Claude Agent SDK](https://www.anthropic.com/engineering/building-agents-with-the-claude-agent-sdk) kỹ năng và các yếu tố phụ trong thực tế
-- [Madaan et al., Self-Refine (arXiv:2303.17651)](https://arxiv.org/abs/2303.17651) vòng lọc bên dưới Voyager
+- [Wang 等人，Voyager（arXiv:2305.16291）](https://arxiv.org/abs/2305.16291):原始技能库论文──
+- [Claude Agent SDK 概览（Overview）](https://platform.claude.com/docs/en/agent-sdk/overview): kỹ năng trong sản phẩm hóa năm 2026
+- [Anthropic，用 Claude Agent SDK 构建智能体（Building agents with the Claude Agent SDK）](https://www.anthropic.com/engineering/building-agents-with-the-claude-agent-sdk):技能和子智能体实践。
+- [Madaan 等人，Self-Refine（arXiv:2303.17651）](https://arxiv.org/abs/2303.17651): Chuyển đổi vòng lặp của Voyager

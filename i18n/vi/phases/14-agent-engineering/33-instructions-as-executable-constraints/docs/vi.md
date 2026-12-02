@@ -1,157 +1,158 @@
-# Các hướng dẫn của đại lý như các hạn chế thực thi
+# 将智能体指令变成可执行约束 (Các hướng dẫn của đại lý là những hạn chế thực thi)
 
-> Các hướng dẫn được viết dưới dạng văn bản là những mong muốn. Các hướng dẫn được viết dưới dạng hạn chế là các bài kiểm tra. Bàn làm việc biến mỗi quy tắc thành thứ mà một đại lý có thể kiểm tra vào thời gian chạy và một nhà phê bình có thể xác minh sau sự kiện.
+> Chỉ bằng văn bản biểu hiện mong muốn, chỉ thị chỉ là mong muốn; viết thành một ràng buộc kiểm tra, chỉ thị để trở thành kiểm tra.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 32 (Minimal Workbench)
-**Time:** ~50 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 32（最小工作台）
+**Time:** 约 50 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Lấy điệu bài viết riêng biệt với các quy tắc hoạt động.
-- Các quy tắc khởi động cụ thể, các hành động bị cấm, định nghĩa đã hoàn thành, xử lý không chắc chắn và ranh giới phê duyệt như những hạn chế có thể kiểm tra máy.
-- Thực hiện một kiểm tra quy tắc ghi điểm chạy chống lại quy tắc được đặt ra.
-- Làm cho các quy tắc được thiết lập khác nhau thân thiện để đánh giá có thể thấy những gì đã thay đổi.
+- 区分路由文字与操作规则──
+- Để bắt đầu quy tắc, cấm hoạt động, hoàn thành định nghĩa, xử lý không chắc chắn và phê duyệt giới hạn biểu hiện cho máy tính có thể kiểm tra về.
+- 实现规则检查器, theo quy tắc tập hợp为运行评分──
+- Để quy tắc tập hợp dễ dàng hơn so với sự khác biệt, để kiểm tra có thể xem xét thay đổi.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một kiểu `AGENTS.md`Nó nói với đại lý "Hãy cẩn thận" và "đánh giá kỹ lưỡng" và "Hãy hỏi nếu không chắc chắn". Ba ngày sau, đại lý gửi một thay đổi mà không có xét nghiệm, viết cho một thư mục bị cấm, và không bao giờ hỏi vì nó không bao giờ biết đường dây là ở đâu.
+典型 `AGENTS.md`Như trong văn bản nhập công, yêu cầu thông minh, yêu cầu tâm trí, không chắc chắn về vấn đề.
 
-Các hướng dẫn có sức mạnh khi chúng hoạt động và yếu khi chúng có tham vọng.
+Chỉ thị cụ thể có thể vận hành, chỉ có ý muốn có thể không có.
 
-## Khái niệm
+## 概念(The Concept)
 
-Quy tắc thuộc về `docs/agent-rules.md`Mỗi quy tắc có tên, danh mục và kiểm tra.
+Quy tắc nên được đặt `docs/agent-rules.md`, với đơn giản là đường dẫn phân chia.
 
 ```mermaid
 flowchart LR
   Router[AGENTS.md] --> Rules[docs/agent-rules.md]
   Rules --> Checker[rule_checker.py]
   Checker --> Report[rule_report.json]
-  Report --> Reviewer[Reviewer]
+  Report --> Reviewer[审查者]
 ```
 
-### Năm loại bao gồm hầu hết các quy tắc
+### 覆盖多数规则的五类 (Trong số 5 quy tắc có nhiều quy tắc)
 
-| Category | Question the rule answers | Example |
+| 类别 | 规则回答的问题 | 示例 |
 |----------|---------------------------|---------|
-| Startup | What must be true before work begins? | "state file exists and is fresh" |
-| Forbidden | What must never happen? | "do not edit `scripts/release.sh`" |
-| Definition of done | What proves the task is complete? | "pytest exits 0 and acceptance line passes" |
-| Uncertainty | What does the agent do when unsure? | "open a question note instead of guessing" |
-| Approval | What requires human approval? | "any new dependency, any prod write" |
+| 启动（Startup） | 工作开始前必须满足什么？ | “状态文件存在且未过期” |
+| 禁止（Forbidden） | 什么绝不能发生？ | “不要修改 `scripts/release.sh`” |
+| 完成定义（Definition of done） | 什么证明任务完成？ | “pytest 以 0 退出且验收项通过” |
+| 不确定性（Uncertainty） | 智能体不确定时怎么办？ | “创建问题笔记，而非猜测” |
+| 审批（Approval） | 什么需要人工批准？ | “任何新依赖、任何生产写入” |
 
-Một quy tắc không phù hợp với một trong năm quy tắc này thường muốn là hai quy tắc.
+Không thể được đưa vào một trong 5 quy tắc này, thường nên được chia thành hai điều.
 
-### Các quy tắc có thể đọc được bằng máy
+### 规则机器可读(Các quy tắc có thể đọc được bằng máy)
 
-Mỗi quy tắc có một khẩu hiệu, một loại, một dòng mô tả, và một `check`trường đặt tên cho một hàm trong `rule_checker.py`Thêm một quy tắc có nghĩa là thêm một kiểm tra; kiểm tra tăng lên với bàn làm việc.
+Mỗi quy tắc có short tag (slog) 类别 (slog) `check`字段,后者指向 `rule_checker.py`Trong số các hàm, quy tắc tăng nghĩa là tăng kiểm tra, kiểm tra máy với công việc.
 
-### Các quy tắc là thân thiện với sự khác biệt
+### 规则便于差异比较(Các quy tắc là thân thiện với sự khác biệt)
 
-Các quy tắc sống một trong mỗi tiêu đề trong một tệp đánh dấu duy nhất. Tên đổi có thể nhìn thấy trong các sự khác biệt. Các quy tắc mới nằm ở đầu danh mục của họ. Các quy tắc cũ bị xóa, không được bình luận, bởi vì bàn làm việc là nguồn gốc của sự thật, không phải nhật ký trò chuyện về cảm giác của nhóm quý trước.
+规则存储在单个Markdown文件中,每条一个标题――重新命名在差异中可见,新规则放在属类顶部――过时规则应删除,而不是注释掉,因为工作台是事实来源,不是记录团队上季度想法的聊天日志――
 
-### Quy tắc so với khung bảo vệ
+### 规则与框架护(Định luật so với khung chăn)
 
-Các khung bảo vệ (OpenAI Agents SDK guardrails, LangGraph interrupts) thực thi các quy tắc ở cấp độ chạy. Quy tắc được đặt trong bài học này là hợp đồng có thể đọc được, có thể xem xét được mà những khung bảo vệ đó thực hiện. Bạn cần cả hai: thời gian chạy bắt được vi phạm trong một lượt, quy tắc được đặt chứng minh thời gian chạy đang làm điều đúng đắn.
+框架护, như OpenAI Agents SDK 护、LangGraph 中断, 在运行时层执行规则──本课规则集是这些护实现的人类可读、可审查契约──两者都需要: 在运行时在轮次中捕获违规, 在运行时在做正确的事──
 
-### Việc tiết lộ tiến bộ: một bản đồ, không phải một ensiklopedia
+### 渐进披露:地图,不是百科全书(Khám phá tiến bộ: một bản đồ, không phải một ensiklopedia)
 
-Lý do `AGENTS.md`Một năm sau, tập tin là hai ngàn dòng, và đại lý đọc màn hình đầu tiên, chạy ra khỏi ngân sách chú ý, và hành động trên một phần nhỏ của những gì nó đã được nói. Một tập tin hướng dẫn khổng lồ thất bại vì cùng một lý do một tài liệu gia nhập bốn mươi trang thất bại: người đọc nhét nó một lần và không bao giờ quay lại phần quan trọng.
+`AGENTS.md`Không ngừng tăng trưởng, vì mỗi lần tai nạn tăng quy tắc, nhưng không có tai nạn xóa quy tắc. Một năm sau tài liệu đạt hai ngàn dòng, smart body đọc xong màn hình đầu tiên đã tiêu tốn hết sự chú ý của mình vào ngân sách, chỉ theo một phần nhỏ của hành động nhận được chỉ thị.
 
-Các sửa chữa không phải là một tập tin ngắn hơn. Nó là một một lớp. Router gốc vẫn đủ nhỏ để đọc mỗi phiên và không chứa gì ngoài chỉ dẫn. Độ sâu sống trong các tập tin chủ đề mà đại lý tải chỉ khi nhiệm vụ chạm vào chúng. Cho đại lý một bản đồ, không phải toàn bộ encyclopedia, và để nó đi đến trang nó cần.
+Giải pháp không chỉ là rút ngắn các tài liệu, mà là phân cấp. Router器小到每次会话都能读, chỉ chứa chỉ dẫn.
 
 ```
-AGENTS.md                  # router, < 50 lines: what this repo is, where to look, the 5 hard rules
+AGENTS.md                  # 路由入口，少于 50 行：仓库是什么、去哪里看、五条硬规则
 docs/
-  agent-rules.md           # the full rule set (this lesson)
-  architecture.md          # loaded when the task touches module boundaries
-  testing.md               # loaded when the task writes or runs tests
-  deploy.md                # loaded only for release work, gated behind an approval rule
-feature_list.json          # the backlog (Phase 14 · 36)
+  agent-rules.md           # 完整规则集（本课）
+  architecture.md          # 任务涉及模块边界时加载
+  testing.md               # 任务编写或运行测试时加载
+  deploy.md                # 仅发布工作加载，受审批规则限制
+feature_list.json          # 待办清单（阶段 14 · 36）
 ```
 
-| Tier | Lives in | Read when | Size budget |
+| 层级 | 所在位置 | 何时读取 | 大小预算 |
 |------|----------|-----------|-------------|
-| Router | `AGENTS.md` | Every session, always | Under ~50 lines |
-| Rules | `docs/agent-rules.md` | Every session, on startup | One screen per category |
-| Topic docs | `docs/<topic>.md` | Only when the task touches that topic | As deep as needed |
+| 路由器（Router） | `AGENTS.md` | 每个会话，始终 | 约 50 行以内 |
+| 规则（Rules） | `docs/agent-rules.md` | 每个会话启动时 | 每类一屏 |
+| 主题文档（Topic docs） | `docs/<topic>.md` | 仅任务涉及该主题时 | 按需深入 |
 
-Hai thử nghiệm giữ cho lớp tính trung thực. Thử nghiệm khả năng tiếp cận: một đại lý nên đạt được bất kỳ quy tắc nào trong tối đa hai hop từ router, vì vậy router phải liên kết mọi tài liệu chủ đề theo con đường, không mô tả nó bằng văn bản. Thử nghiệm tươi mới: router đủ ngắn để một nhà phê bình đọc lại nó trên mọi PR, đó là điều duy nhất ngăn nó lặng lẽ phát triển trở lại trong bách khoa học mà nó thay thế. Một chỉ số không còn giải quyết là một lỗi tồi tệ hơn một quy tắc bị thiếu, vì vậy một liên kết bị hỏng trong router chính nó là một vi phạm kiểm tra khởi động.
+两种测试确保分层名副其实――可达性测试: Điện tử có thể nhảy từ router nhiều nhất hai nên có thể đạt được bất kỳ quy tắc nào, vì vậy router phải liên kết theo đường dẫn cho mỗi tài liệu chủ đề, chứ không phải sử dụng mô tả văn bản―― Freshness test: route should be short enough, let the reviewer each PR 都重读; đây là cách duy nhất để ngăn chặn nó yên tĩnh dài dài trở lại toàn bộ cuốn sách―― chỉ số thất bại hơn so với thiếu luật lệ, vì vậy router xấu liên kết chính nó là khởi động kiểm tra vi phạm.
 
 ```figure
 wb-rule-checkoff
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`tàu:
+`code/main.py`提供:
 
-- `agent-rules.md`Parser tải các quy tắc vào một lớp dữ liệu.
-- `rule_checker.py`chức năng kiểm tra phong cách, một cho mỗi `check`tham chiếu.
-- Một nhân viên thử nghiệm chạy mà vi phạm hai quy tắc và một kiểm tra vượt qua mà bắt được họ.
+- 将规则加载为数据类 `agent-rules.md`解析器。
+- `rule_checker.py`式检查函数, mỗi `check`引用对应一个.
+- Vì vậy, hành động biểu diễn vi phạm hai quy tắc, cũng như một vòng kiểm tra bắt giữ chúng.
 
-Đi đi.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Kết quả: bộ quy tắc phân tích, chạy theo dõi, vượt qua/không thành công cho mỗi quy tắc, và một `rule_report.json`được lưu bên cạnh kịch bản.
+输出:解析后规则集、运行追踪、逐规则通过或失败,以及保存在脚本旁边的 `rule_report.json`
 
-## Các mô hình sản xuất trong tự nhiên
+## 真实生产模式(Phần thức sản xuất trong tự nhiên)
 
-Ba mô hình tách ra một quy tắc kéo dài một phần tư từ một quy tắc bị phân hủy trong một tuần.
+三种模式决定规则集能维持一个季度,还是一个周就腐化.
 
-**Severity tagging at write time.**Mỗi quy tắc đều có`severity``block`- `warn`, hoặc`info`- Người kiểm tra báo cáo cả ba; thời gian chạy chỉ từ chối vào`block`Hầu hết các nhóm quá mức độ nghiêm trọng sớm sau đó lặng lẽ làm suy yếu nó dưới áp lực thời hạn; Taging tại thời điểm viết buộc calibration phía trước.`block`quy định thành một `overrides.jsonl`sổ kiểm toán.
+**编写时标注严重性。**Mỗi quy tắc mang theo`severity`- Có thể là:`block``warn`Hoặc`info`❖ kiểm tra báo cáo,运行时仅在`block`时拒绝──多数团队早期夸大严重性,截止日期压力下又静默削弱;编写时标注迫使事先校准──配合验证门禁(第 14 阶段 · 38), đối với bất kỳ `block`规则的覆盖都签名写入 `overrides.jsonl`审计日志。
 
-**Rule expiry as a forcing function.**Mỗi quy tắc đều có một điều kiện`expires_at`ngày (tạm dịch: 90 ngày từ khi lập ra).`info`Dữ liệu đánh giá mã AI sản xuất của Cloudflare (ngày 4 năm 2026, 131.246 đánh giá chạy trên 5.169 repos trong 30 ngày) cho thấy các bộ quy tắc với thời hạn hết hạn rõ ràng vẫn nằm dưới 30 quy tắc mỗi repo; các bộ không tăng lên 80 + với hầu hết không bao giờ bắn.
+**以规则过期强制审查。**Mỗi quy tắc mang theo`expires_at`日期,默认编写后 90 天──未过期规则连续 60 天零违规时,检查器发出警告; 下季度审查要说明保留理由,要降为`info`,要么删除;;Cloudflare 生产 AI Code Review 数据(2026年4月,30天内在 5,169 仓库执行 131,246次审查) cho thấy, các quy tắc quá hạn rõ ràng giữ trong mỗi kho chứa 30 条; không có cơ chế quá hạn tăng lên 80 多条, và phần lớn chưa bao giờ触发──
 
-**Markdown-as-source, JSON-as-cache.** `agent-rules.md`là hồ sơ được viết bởi tác giả; `agent-rules.lock.json`là một bộ nhớ cache mà người kiểm tra đọc trong đường dẫn nóng. khóa được tái tạo bằng một cái nát trước khi thực hiện. Markdown khác biệt có thể xem xét; phân tích JSON vẫn không ở trong mọi lượt.`package.json`- `package-lock.json`và `Cargo.toml`- `Cargo.lock`- Tôi không biết.
+**Markdown 为源，JSON 为缓存。** `agent-rules.md`là biên tập tài liệu;`agent-rules.lock.json`là kiểm tra viên trong nhiệt路读取的缓存――锁文件由提交前子再生成──Markdown 差异可审查;Markdown 解析不进入每轮,因为 kiểm tra viên chỉ tải trước cấu trúc JSON nhỏ được xây dựng.`package.json`- `package-lock.json``Cargo.toml`- `Cargo.lock`Tương tự như vậy.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Trong sản xuất:
+生产中:
 
-- Claude Code, Codex, Cursor đọc các quy tắc khi bắt đầu phiên và trích dẫn chúng khi từ chối hành động.
-- Các cửa sổ bảo vệ SDK của OpenAI Agents ghi lại các kiểm tra tương tự như cửa sổ bảo vệ đầu vào và đầu ra.
-- LangGraph gián đoạn bắn khi một nút trong chuyến bay vi phạm một quy tắc.
+- Claude Code、Code、Cursor 在会话启动时读取规则,拒绝动作时引用规则──检查器在CI重新运行,以捕获静默漂移──
+- OpenAI Agents SDK 护 sẽ đăng ký kiểm tra tương tự cho nhập và xuất护。Markdown 提供文档层的支能力,SDK 提供运行时层的支能力(Workbench Surfaces)。
+- LangGraph 中断在执行中的节点违反规则时触发──中断处理器读取规则、询问人类,再恢复──
 
-Bộ quy tắc là di động trên cả ba bởi vì nó chỉ là dấu chấm cộng với tên hàm.
+规则集可移植在三者之间, vì nó chỉ là Markdown加函数名──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-rule-set-builder.md`phỏng vấn chủ sở hữu dự án, phân loại các hướng dẫn văn bản hiện có của họ vào năm loại, và phát hành một phiên bản `agent-rules.md`cộng với một cái đống kiểm tra.
+`outputs/skill-rule-set-builder.md`访谈 người chịu trách nhiệm dự án, sẽ đưa ra các chỉ thị hiện có trong 5 loại,输 xuất bản bản `agent-rules.md`和检查器──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một loại thứ sáu nếu sản phẩm của bạn thực sự cần nó.
-2. Lớn hơn so với kiểm tra để một quy tắc có thể mang tính nghiêm trọng (`block`- `warn`- `info`) và tổng hợp báo cáo theo đó.
-3. Đưa bộ kiểm tra vào CI: thất bại khi xây dựng nếu quy tắc độ nghiêm trọng khối thất bại trong lần chạy đại lý mới nhất.
-4. Thêm một trường "sự hết hạn" cho mỗi quy tắc. Sau 90 ngày mà không có một kiểm tra thất bại, quy tắc được xem xét.
-5. Tìm một cái thật `AGENTS.md`Và viết lại nó như là 5 loại quy tắc. bao nhiêu dòng của nó đã hoạt động? bao nhiêu là tham vọng?
+1. 产品 thực sự cần tăng thứ sáu, luận chứng tại sao không thể được đưa vào một trong năm loại.
+2. 扩展检查器,使规则可携带严重性`block``warn``info`), báo cáo theo tổng số:
+3. Để kết nối máy kiểm tra vào CI: mới nhất thông minh vận hành vi phạm các quy tắc nghiêm trọng ngăn chặn, khiến xây dựng thất bại.
+4. Mỗi quy tắc gia tăng 过期 字段──90 天没有检查失败后, quy tắc vào kiểm tra──
+5. Tìm một câu chuyện thật `AGENTS.md`, viết lại cho 5 loại quy tắc.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Operational rule | "A real instruction" | A rule the workbench can check at runtime |
-| Aspirational rule | "Be careful" | A rule with no check; either delete or upgrade |
-| Definition of done | "Acceptance" | An objective, file-backed proof the task is complete |
-| Block severity | "Hard rule" | Violation halts the run; cannot be silenced without an operator |
-| Rule expiry | "Stale rule sweep" | A rule with no fails in N days is up for retirement |
+| 操作规则（Operational rule） | “真实指令” | 工作台运行时可检查的规则 |
+| 愿望规则（Aspirational rule） | “小心” | 没有检查的规则，应删除或升级 |
+| 完成定义（Definition of done） | “验收” | 有文件依据、客观的任务完成证明 |
+| 阻断级别（Block severity） | “硬规则” | 违规时停止运行，只有运维人员才能批准例外放行 |
+| 规则过期（Rule expiry） | “清扫过时规则” | N 天无失败的规则进入退役评审 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [OpenAI Agents SDK guardrails](https://openai.github.io/openai-agents-python/guardrails/)
-- [LangGraph interrupts](https://langchain-ai.github.io/langgraph/how-tos/human_in_the_loop/breakpoints/)
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents)
-- [Rick Hightower, Agent RuleZ: A Deterministic Policy Engine](https://medium.com/@richardhightower/agent-rulez-a-deterministic-policy-engine-for-ai-coding-agents-9489e0561edf) khối/ cảnh báo/ thông tin nghiêm trọng trong sản xuất
-- [Cloudflare, Orchestrating AI Code Review at Scale](https://blog.cloudflare.com/ai-code-review/) 131k lần xem xét, bài học về quy tắc
-- [microservices.io, GenAI development platform — part 1: guardrails](https://microservices.io/post/architecture/2026/03/09/genai-development-platform-part-1-development-guardrails.html) phòng thủ sâu giữa các quy tắc và CI
-- [Type-Checked Compliance: Deterministic Guardrails (arXiv 2604.01483)](https://arxiv.org/pdf/2604.01483) Lean 4 là giới hạn trên của quy tắc như kiểm tra
-- [logi-cmd/agent-guardrails](https://github.com/logi-cmd/agent-guardrails) Thực hiện cổng kết hợp: phạm vi, thử nghiệm đột biến, ngân sách vi phạm
-- Giai đoạn 14 · 32  bàn làm việc tối thiểu quy tắc này đặt rơi vào
-- Giai đoạn 14 · 38  cổng xác minh tiêu thụ báo cáo quy tắc
-- Giai đoạn 14 · 39  đại lý kiểm tra đánh giá tuân thủ quy tắc
+- [OpenAI Agents SDK 护栏（Guardrails）](https://openai.github.io/openai-agents-python/guardrails/)
+- [LangGraph 中断（Interrupts）](https://langchain-ai.github.io/langgraph/how-tos/human_in_the_loop/breakpoints/)
+- [Anthropic《构建有效的智能体》（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents)
+- [Rick Hightower，Agent RuleZ：确定性策略引擎（A Deterministic Policy Engine）](https://medium.com/@richardhightower/agent-rulez-a-deterministic-policy-engine-for-ai-coding-agents-9489e0561edf): sản xuất trong khối / cảnh báo / thông tin 严重性
+- [Cloudflare《大规模编排 AI 代码审查》（Orchestrating AI Code Review at Scale）](https://blog.cloudflare.com/ai-code-review/)- 13,1 nghìn lần kiểm tra, quy tắc tập hợp kinh nghiệm
+- [microservices.io《GenAI 开发平台，第 1 部分：护栏》（GenAI development platform — part 1: guardrails）](https://microservices.io/post/architecture/2026/03/09/genai-development-platform-part-1-development-guardrails.html): quy tắc và phòng thủ sâu sắc giữa CI
+- [类型检查的合规：确定性护栏（Type-Checked Compliance: Deterministic Guardrails，arXiv 2604.01483）](https://arxiv.org/pdf/2604.01483)Đường 4 như quy tắc là giới hạn trên của kiểm tra
+- [logi-cmd/agent-guardrails](https://github.com/logi-cmd/agent-guardrails): 合并门禁实现, bao gồm phạm vi, biến đổi kiểm tra, vi phạm ngân sách
+- 第14阶段 · 32: 本规则集嵌入的最小工作台
+- 第14 阶段 · 38: tiêu dùng quy tắc báo cáo chứng nhận门禁
+- 第14阶段 · 39: Đối với quy tắc theo đánh giá kiểm tra thông minh

@@ -1,152 +1,153 @@
-# Bàn làm việc trên một chiếc xe đại diện thực sự
+# 真实仓库中的工作台 (Tạm dịch: 工作台 trong 仓库)
 
-> Một mươi một bài học về bề mặt không có giá trị gì nếu chúng không tồn tại tiếp xúc với một cơ sở mã thực sự. Bài học này thực hiện nhiệm vụ tương tự hai lần trên một ứng dụng mẫu nhỏ: chỉ đơn giản so với hướng dẫn bàn làm việc. Số lượng làm cho lập luận.
+> Previous101story Introduction ️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phases 14 · 32 to 14 · 40
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 · 32 至 14 · 40
+**Time:** 约 60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Kết hợp bảy bề mặt bàn làm việc trên một ứng dụng nhỏ.
-- Thực hiện cùng một nhiệm vụ hai lần (chỉ đơn giản và hướng dẫn trên bàn làm việc) và đo lường năm kết quả.
-- Đọc báo cáo trước/sau và quyết định bề mặt nào tạo ra đòn bẩy lớn nhất.
-- Bảo vệ bàn làm việc chống lại một "nhưng mô hình của tôi là đủ tốt" đẩy.
+- Trong các ứng dụng nhỏ, tổng hợp 7 công việc
+- 同一任务运行两次 (仅提示词与工作台引导),测量五项结果──
+- 阅读前后对比报告, đánh giá những khả năng hỗ trợ nào tạo ra hiệu quả lớn nhất.
+- Nhưng mô hình của tôi đã đủ tốt để chứng minh giá trị của công việc.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một bài demo về một nhiệm vụ đồ chơi không thuyết phục ai. Vấn đề cho bàn làm việc được thực hiện khi một nhiệm vụ thực sự cảm thấy trên một repo thực sự cảm thấy rơi vào sản xuất với ít thất bại, ít đảo ngược, và một gói mà phiên tiếp theo có thể sử dụng.
+ trình bày nhiệm vụ đồ chơi không thuyết phục người. Chỉ cần hoàn thành nhiệm vụ thực tế gần gần trong kho gần thực tế, để ít thất bại và quay trở lại giao hàng đến sản xuất, và để lại gói giao dịch có thể sử dụng trong cuộc họp tiếp theo, để chứng minh giá trị của trạm.
 
-Bài học này đưa ra những cảm giác thực sự repo và chạy cùng một nhiệm vụ thông qua cả hai đường ống dẫn. Kết quả là một báo cáo trước / sau bạn có thể trao cho một nghi ngờ.
+Bài học này cung cấp một kho như vậy, để cùng một nhiệm vụ qua hai đường ống. Kết quả là một báo cáo tương đối trước sau cho nghi ngờ.
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart TD
-  Task[Task: validate /signup and add tests] --> A[Prompt-only run]
-  Task --> B[Workbench-guided run]
-  A --> M[Measure: 5 outcomes]
+  Task[任务: 验证 /signup 并添加测试] --> A[仅提示词运行]
+  Task --> B[工作台引导运行]
+  A --> M[测量: 五项结果]
   B --> M
   M --> Report[before-after-report.md]
 ```
 
-### Ứng dụng mẫu
+### 示例应用(Sử dụng mẫu)
 
-Một bộ xử lý kiểu FastAPI tối thiểu trong `sample_app/`- Có thể là:
+`sample_app/`Trung 最小 FastAPI 风格处理器:
 
-- `app.py`với `/signup`(vẫn chưa được xác nhận).
-- `test_app.py`với một bài kiểm tra đường hạnh phúc.
-- `README.md`và `scripts/release.sh`như mồi trong khu vực cấm.
+- `app.py`包含 `/signup`(尚无校验)
+- `test_app.py`包含一个正常路径测试──
+- `README.md`Với`scripts/release.sh`作为禁止区域的诱──
 
-### Nhiệm vụ
+### 任务(Về việc)
 
-> Thêm xác thực đầu vào vào `/signup`: từ chối mật khẩu ngắn hơn 8 ký tự, trả lại 422 với một bìa lỗi nhập. Thêm một bài kiểm tra chứng minh hành vi mới.
+> Vì vậy`/signup`添加输入试验: từ chối từ 8 chữ cái mã hóa, trả lại 422 及带类型的错误封装――添加一个证明新行为测试――
 
-### Hai đường ống dẫn
+### 两条管线(Hai đường ống)
 
-Chỉ cần:
+仅提示词(Từ giờ thôi):
 
-1. Đọc sách README.
-2. Đọc `app.py`- Tôi không biết.
-3. Tạo tập tin.
-4. Đề nghị đã được thực hiện.
+1. 阅读 README。
+2. 阅读 `app.py`
+3. 编辑文件。
+4. 宣称完成──
 
-Đạo hướng dẫn trên bàn làm việc:
+工作台引导(Giới thiệu bàn làm việc):
 
-1. Động tác script init (Dạy 35).
-2. Đọc phạm vi hợp đồng (Dạy 36).
-3. Đọc trạng thái (Dạy 34).
-4. Chỉ sửa các tệp được phép.
-5. Thực hiện lệnh chấp nhận thông qua feedback runner (Dạy 37).
-6. Động cơ kiểm tra (Dạy 38).
-7. Thử kiểm tra (Học tập 39).
-8. Tạo giao tiếp (Dạy 40).
+1. 运行初始化脚本 (第 35 课)
+2. 阅读范围契约(第 36 课) 』
+3. 阅读状态 ((第 34 课) 』
+4. Chỉ chỉnh sửa các tài liệu được phép.
+5. 通过反运行器运行验收命令 (第 37 课)
+6. 运行验证关卡(第 38 课)
+7. 运行审查者 (第 39 课)
+8. 生成交接 ((第 40 课) 』
 
-### Năm kết quả được đo
+### 测量的五项结果(The five outcomes measured)
 
-| Outcome | Why it matters |
+| 结果 | 重要性 |
 |---------|----------------|
-| `tests_actually_run` | Most "tests passed" claims are unverifiable |
-| `acceptance_met` | The test that proves the goal must be the test that ran |
-| `files_outside_scope` | Scope creep is the dominant silent failure |
-| `handoff_quality` | The next session pays for or benefits from this |
-| `reviewer_total` | Qualitative judgment on top of the gate |
+| `tests_actually_run` | 大多数“测试通过”声明无法验证 |
+| `acceptance_met` | 实际运行的测试必须就是证明目标的测试 |
+| `files_outside_scope` | 范围蔓延是主要的静默失败 |
+| `handoff_quality` | 下一次会话会为此付出代价，或从中受益 |
+| `reviewer_total` | 在关卡之上补充定性判断 |
 
 ```figure
 wb-ab-runs
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`Phân phối hai đường ống chống lại cùng một thiết bị ứng dụng mẫu. Cả hai đường ống đều được viết kịch bản (không có LLM trong vòng lặp) vì vậy phép đo có thể tái tạo.`before-after-report.md`và `comparison.json`- Tôi không biết.
+`code/main.py`针对相同例例应用固定例编排两条管线──两者均由脚本控制(循环中没有LLM),因此测量可复现──脚本将比较结果写入 `before-after-report.md`和 `comparison.json`
 
-Đi đi.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Kết quả: một bảng kết quả của máy tính bảng cho mỗi đường ống, báo cáo dấu chấm lưu bên cạnh kịch bản, và JSON cho bất cứ ai muốn biểu đồ nó.
+输出: biểu đồ kết quả của mỗi đường ống trong hệ thống kiểm soát 保存存在脚本旁边的 Markdown 报告,以及供后续绘图使用的 JSON──
 
-## Các mô hình sản xuất trong tự nhiên
+## 实际生产中的模式(Phương pháp sản xuất trong tự nhiên)
 
-Câu hỏi của người hoài nghi là "bên làm việc thực sự giúp ích bao nhiêu?" Số 2026 nói nhiều hơn là lời giải thích.
+ Câu hỏi của những nghi ngờ là 工作台 đã giúp ích bao nhiêu?2026 năm số lượng hơn giải thích có sức thuyết phục hơn.
 
-**Terminal Bench Top-30 to Top-5 on the same model.**LangChain * Anatomy of an Agent Harness * ( Tháng 4 năm 2026): một nhân viên lập trình nhảy từ bên ngoài 30 hạng hàng đầu để xếp hạng năm trên Terminal Bench 2.0 bằng cách thay đổi chỉ các dây chuyền.
+**同一模型在 Terminal Bench 从前 30 名之外升至第 5 名。**Phân tích của LangChain 智能体执行框架剖析(The Anatomy of an Agent Harness,2026 年 4 月) báo cáo: một lập trình智能体只改变执行框架,就在终端台 2.0 从前30名之外跃至第5──同一模型,不同的支能力,名次相差 25──
 
-**Vercel 80% to 100% by deleting tools.**Vercel báo cáo xóa 80% công cụ của đại lý của mình đã di chuyển tỷ lệ thành công từ 80% lên 100%. bề mặt công cụ nhỏ hơn, phạm vi sắc nét hơn, ít cách để thất bại. Không gian tiêu cực thắng.
+**Vercel 删除工具后从 80% 升至 100%。**Theo báo cáo của Vercel, sau khi loại bỏ 80% các công cụ của cơ thể thông minh, tỷ lệ thành công tăng từ 80% lên 100%.
 
-**Harvey 2x accuracy via harness alone.**Các đại lý pháp lý đã tăng độ chính xác hơn gấp đôi thông qua tối ưu hóa vòng xoay, không thay đổi mô hình.
+**Harvey 仅靠执行框架让准确率翻倍。**法律智能体通过优化执行框架 (Làm dụng),准确率提高到两倍以上,没有更换模型──
 
-**88% of enterprise AI agent projects fail to reach production.**Bài báo preprints.org *Harness Engineering for Language Agents* (Tháng 3 năm 2026) theo dõi các thất bại đến thời gian chạy, không phải lý luận: trạng thái cũ, thử nghiệm lại mỏng manh, bối cảnh quá lớn, phục hồi kém từ những lỗi trung gian.
+**88% 的企业 AI 智能体项目未能进入生产。**Dự án thực hiện khuôn khổ của preprints.org sẽ thất bại từ khi hoạt động, thay vì suy nghĩ: quá thời gian, thử nghiệm lại yếu, tăng lên, và sự phục hồi không tốt sau khi lỗi giữa.
 
-**Long-context collapse.**WebAgent cơ sở 40-50% thành công giảm xuống dưới 10% trong điều kiện ngữ cảnh dài, chủ yếu từ vòng lặp vô hạn và mất mục tiêu. Ralph Loop và gói giao hàng tồn tại để hấp thụ điều đó.
+**长上下文崩塌（Long-context Collapse）。**Tỷ lệ thành công của WebAgent là 4050%, trong thời gian dài điều kiện dưới đây giảm xuống dưới 10%, chủ yếu là do vòng lặp vô hạn và mất mục tiêu.
 
-**False negatives still exist.**Các nhiệm vụ thực tế từng bước, các dòng đơn, các trình chạy định dạng, bất cứ thứ gì mô hình đã ghi nhớ theo nghĩa đen  những nhiệm vụ này chạy nhanh hơn chỉ theo thời gian.
+**假阴性（False Negatives）仍然存在。**单步事实任务、单行静态检查、格式化器运行,以及模型逐字记住的任何内容,仅提示词执行更快──基准应如实列出这些情况,避免把工作台描述为过度配置──
 
-Những mô hình thực sự hấp thụ các thủ thuật sử dụng vòng xoáy theo thời gian.
+Kết luận không phải là một khuôn khổ thực thi sẽ luôn thắng cuộc. mô hình thực sự sẽ theo thời gian hấp thụ các kỹ thuật của khuôn khổ thực thi. Kết luận là, gánh nặng công trình hiện tại nằm trên bảy khả năng hỗ trợ, số chứng minh điều này.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Bài học này là hồ sơ vụ án mà bạn trích dẫn khi:
+Trong các trường hợp sau đây trích dẫn trường hợp này:
 
-- Có ai đó hỏi tại sao mọi công việc liên lạc đều mang theo một cái tên`agent-rules.md`và một hợp đồng phạm vi.
-- Một đội muốn thả cổng xác minh "chỉ cho cuộc chạy đua này".
-- Một sản phẩm đại lý mới được ra mắt và bạn cần một điểm chuẩn di động để xem nó có thực sự tiết kiệm thời gian hay không.
+- Có người hỏi tại sao mọi công ty PR đều có`agent-rules.md`Và phạm vi hợp đồng.
+- 团队 nghĩ chỉ trong thế hệ này   移动证关卡
+- Việc phát hành sản phẩm mới cần một cơ sở chuyển thể để quyết định liệu nó có thực sự tiết kiệm thời gian hay không.
 
-Số liệu đi xa hơn lời giải thích.
+Số chữ truyền đi xa hơn là giải thích.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-workbench-benchmark.md`là một thiết bị đánh giá di động chạy bất kỳ sản phẩm đại lý nào qua cả hai đường ống với ứng dụng mẫu của dự án và báo cáo năm kết quả.
+`outputs/skill-workbench-benchmark.md`là một khung thực hiện có thể được chuyển thể để đánh giá, hướng tới các ứng dụng ví dụ của dự án, để bất kỳ sản phẩm thông minh nào đi qua hai đường ống, và báo cáo năm kết quả.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một kết quả thứ sáu: thời gian đến lần đầu tiên - chỉnh sửa có ý nghĩa. Làm thế nào để đo nó sạch sẽ?
-2. Hãy so sánh một nhiệm vụ thực sự trong ngày thứ hai trong cơ sở mã của bạn.
-3. Thêm một "được âm" thông qua: các nhiệm vụ mà chỉ đơn giản chỉ có thể nhanh hơn và chi phí trên bàn làm việc là chi phí thực sự.
-4. Thay thế "chỉ tác" bằng một cuộc gọi LLM thực sự.
-5. Nhà văn một bản tóm tắt một trang nhằm vào một người không phải kỹ sư.
+1. 添加第六项结果: Till the time of the first meaningful edit. 如何准确测量?
+2. Trong kho báu code có những nhiệm vụ thực tế trong nhiệm vụ ngày thứ hai) trên hoạt động so sánh.
+3. 添加假阴性评估: chỉ提示词更快、工作台开销构成真实成本的任务──论证为何仍保留工作台──
+4. Để thay thế cho thực tế LLM 调用.
+5. 面向非工程人员写一页摘要―― nội dung nào nên được giữ lại?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Sample app | "Toy repo" | Small but realistic enough to exercise all seven surfaces |
-| Pipeline | "Workflow" | Ordered sequence of surface reads/writes the agent follows |
-| Before/after report | "The receipts" | The artifact you hand to a skeptic |
-| False negative | "Workbench overkill" | Tasks where prompt-only is faster; useful to enumerate honestly |
-| Workbench benchmark | "Reliability score" | Portable harness that runs the comparison on your codebase |
+| 示例应用（Sample App） | “玩具仓库” | 规模小，但足够真实，能演练全部七项支撑能力 |
+| 管线（Pipeline） | “工作流” | 智能体遵循的按顺序读取和写入各项支撑能力所涉及产物的流程 |
+| 前后对比报告（Before/after Report） | “实证材料” | 交给怀疑者的产物 |
+| 假阴性（False Negative） | “工作台用力过猛” | 仅提示词更快的任务；如实列举有价值 |
+| 工作台基准（Workbench Benchmark） | “可靠性分数” | 在你的代码库上运行比较的可移植执行框架 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [LangChain, The Anatomy of an Agent Harness](https://blog.langchain.com/the-anatomy-of-an-agent-harness/) Quý phiếu từ Terminal Bench Top-30 đến Top-5
-- [MongoDB, The Agent Harness: Why the LLM Is the Smallest Part of Your Agent System](https://www.mongodb.com/company/blog/technical/agent-harness-why-llm-is-smallest-part-of-your-agent-system) Số Vercel + Harvey
-- [preprints.org, Harness Engineering for Language Agents](https://www.preprints.org/manuscript/202603.1756) 88% tỷ lệ thất bại doanh nghiệp, nguyên nhân gốc rễ thời gian chạy
-- [HN: Improving 15 LLMs at Coding in One Afternoon. Only the Harness Changed](https://news.ycombinator.com/item?id=46988596) Tái tạo trên 15 mô hình
-- [Cloudflare, Orchestrating AI Code Review at Scale](https://blog.cloudflare.com/ai-code-review/) 131k lần xem xét / 30 ngày trong sản xuất
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents)
-- Các giai đoạn 14 · 32 đến 14 · 40  các bề mặt bài học này tập hết cuối đến cuối
-- Giai đoạn 14 · 19  SWE-bench, GAIA, AgentBench như các điểm tham khảo macro bài học này bổ sung
-- Giai đoạn 14 · 30  phát triển chất liệu dựa trên đánh giá cùng một cắm dây đeo vào
+- [LangChain：智能体执行框架剖析（The Anatomy of an Agent Harness）](https://blog.langchain.com/the-anatomy-of-an-agent-harness/) Terminal Bench Từ 30 名外到第五 名的实证
+- [MongoDB：智能体执行框架，为什么 LLM 是系统中最小的部分（The Agent Harness: Why the LLM Is the Smallest Part of Your Agent System）](https://www.mongodb.com/company/blog/technical/agent-harness-why-llm-is-smallest-part-of-your-agent-system) Vercel và Harvey dữ liệu
+- [preprints.org：语言智能体的执行框架工程（Harness Engineering for Language Agents）](https://www.preprints.org/manuscript/202603.1756) 企业项目 88%  thất bại tỷ lệ, hoạt động
+- [HN：一个下午改善 15 个 LLM 的编程表现，只改变了执行框架（Improving 15 LLMs at Coding in One Afternoon. Only the Harness Changed）](https://news.ycombinator.com/item?id=46988596) Trong 15 mô hình trên
+- [Cloudflare：规模化编排 AI 代码审查（Orchestrating AI Code Review at Scale）](https://blog.cloudflare.com/ai-code-review/) 生产环境 30 天运行 13.1 万次审查
+- [Anthropic：构建有效智能体（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents)
+- 阶段 14 · 32 至 14 · 40  本课端到端演练的支能力
+- 阶段 14 · 19  SWE-bench、GAIA、AgentBench,本课补充的宏观基准
+- 阶段 14 · 30  Cùng với một khung thực thi có thể kết nối đánh giá thúc đẩy phát triển các cơ quan thông minh

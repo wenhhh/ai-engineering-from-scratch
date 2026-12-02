@@ -1,26 +1,27 @@
-# Capstone: Chuyển một gói công việc đại lý tái sử dụng
+# 综合项目:交付可复用智能体工作台包(Capstone: Ship a Reusable Agent Workbench Pack)
 
-> Bộ phim kết thúc với một gói bạn bỏ vào bất kỳ repo. 11 bài học của bề mặt nén vào một thư mục bạn có thể`cp -r`Và có một đại lý làm việc đáng tin cậy vào sáng hôm sau.
+>                                                                                                                                                                                                                                                               `cp -r`即可复制,让智能体第二天早晨就能可靠地工作──综合项目就是这个课程的产品──
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phases 14 · 31 to 14 · 41
-**Time:** ~75 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 · 31 至 14 · 41
+**Time:** 约 75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Bao gồm bảy bề mặt bàn làm việc vào một thư mục drop-in.
-- Đặt các sơ đồ, kịch bản và mẫu để một repo mới có được một đường cơ sở được biết đến.
-- Thêm một kịch bản cài đặt duy nhất để đặt gói idempotently.
-- Hãy quyết định những gì ở trong hàng và những gì ở ngoài, bảo vệ vết cắt cho mỗi người.
+- 将七项工作台支能力 (Tạm dịch:                                                                                                                                                                                                                                                         
+- 固定结构定义(Schema) 脚本与模板,让新仓库获得已知良好基线──
+- 添加一个以等方式安装工作台包的安装脚本──
+- Quyết định những nội dung bao gồm bao gồm không bao gồm, và từng phần chỉ định dựa trên đó.
+- 展示 một lần thay đổi kho thợ trợ giúp trí tuệ, và kèm theo chứng cứ có thể tái hiện của nhà kiểm tra.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một bàn làm việc sống trong một Google Doc, lịch sử trò chuyện, và ba kịch bản không nhớ được là một bàn làm việc được xây dựng lại mỗi quý.
+散落在Google Doc、聊天历史和三份只记得一半脚本里的工作台,每季都重建──解决方案是版本化工作台包:一个包含支能力、结构定义(Schema) 、脚本和单命令安装器的仓库或目录──
 
-Bạn sẽ kết thúc bài học này với `outputs/agent-workbench-pack/`được gửi trên đĩa và một `bin/install.sh`mà đưa nó vào bất kỳ repo mục tiêu nào.
+完成本课时, đĩa sẽ có `outputs/agent-workbench-pack/`, và đưa nó vào kho mục tiêu tùy ý .`bin/install.sh`
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart TD
@@ -28,11 +29,11 @@ flowchart TD
   Pack --> Schemas[schemas/]
   Pack --> Scripts[scripts/]
   Pack --> Bin[bin/install.sh]
-  Bin --> Repo[target repo]
-  Repo --> Surfaces[all seven workbench surfaces wired]
+  Bin --> Repo[目标仓库]
+  Repo --> Surfaces[七项工作台支撑能力（Workbench Surfaces）全部接通]
 ```
 
-### Layout gói
+### 包布局 (Phân bố bản gói)
 
 ```
 outputs/agent-workbench-pack/
@@ -56,103 +57,175 @@ outputs/agent-workbench-pack/
 └── README.md
 ```
 
-### Những gì ở trong, những gì ở ngoài
+### 纳入与排除(Những gì ở lại, những gì ở lại)
 
-Trong:
+纳入:
 
-- Các sơ đồ bề mặt, đó là hợp đồng.
-- Bốn kịch bản trên là thời gian chạy.
-- Bốn tài liệu đó là quy tắc và quy tắc.
+- 支能力的结构定义 (Sơ đồ) 它们就是契约──
+- Trên đây là bốn kịch bản.
+- Các văn bản:
 
-Ra ngoài:
+排除:
 
-- Các nhiệm vụ cụ thể cho dự án, nhiệm vụ thuộc về bảng repo mục tiêu, không phải trong gói.
-- Các nhà cung cấp SDK gọi.
-- Nhóm sống bên cạnh nhòm nhòm của đội, không phải bên trong nó.
+- 项目专属任务―― nhiệm vụ thuộc mục tiêu kho hàng, không thuộc về
+- 厂商 SDK 调用──工作台包不依赖框架──
+- Nhận thông tin: Đặt gói bên cạnh vật liệu nhập cảnh hiện có của nhóm, chứ không được đưa vào đó.
 
-### Bộ cài đặt
+### 安装器 (Đội cài đặt)
 
-Một đoạn ngắn `bin/install.sh`(hoặc `bin/install.py`):
+Một câu ngắn gọn `bin/install.sh`(hoặc `bin/install.py`):
 
-1. Nhận không cài đặt trên một gói hiện có mà không cần `--force`- Tôi không biết.
-2. Tác lại gói hàng vào repo mục tiêu.
-3. Cáp lên CI nếu `.github/workflows/`tồn tại.
-4. Bác in các bước tiếp theo: điền vào bảng, đặt lệnh chấp nhận, chạy kịch bản init.
+1. Không có gì`--force`时拒绝覆盖已有工作台包──
+2. Sẽ đóng gói sao chép đến mục tiêu kho.
+3. Nếu có`.github/workflows/`, tiếp nối CI.
+4. 打印后续步骤:填写看板、设置验收命令、运行初始化脚本──
 
-### Phiên bản
+### 版本管理(Versioning)
 
-Chuỗi này mang theo một `VERSION`file. schema bumps và thay đổi kịch bản đòi hỏi di chuyển bump chính. Doc-chỉ thay đổi bump váy. mục tiêu repo `agent_state.json`ghi lại phiên bản gói nào nó được khởi tạo chống lại.
+包携带 `VERSION`文件──需要迁移的结构定义升级与脚本变更升级主版本; 仅文档变更升级补丁版本──目标仓库的 文件──需要迁移的结构定义升级与脚本变更升级主版本; 仅文档变更升级补丁版本──目标仓库的 文件──需要迁移的结构定义升级与脚本变更升级主版本; 仅文档变更升级补丁版本──目标仓库的 文件──目标仓库的 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件── 文件`agent_state.json`记录初始化时使用的包版本──
 
 ```figure
 wb-pack-install
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`lắp ráp gói thành `outputs/agent-workbench-pack/`bên cạnh bài học, được gieo trồng với các sơ đồ và kịch bản từ các bài học trước trong mini-track này và các tài liệu mà bạn đã viết.
+`code/main.py`Trong lớp học bên cạnh `outputs/agent-workbench-pack/`, dựa trên cấu trúc định nghĩa của chương trình trên đường này, kịch bản và tài liệu đã được biên soạn như nội dung ban đầu.
 
-Đi đi.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Các kịch bản sao chép và pin các bề mặt, viết README, in cây gói, và thoát khỏi không.
+脚本复制各种支能力所需文件并固定其版本,写入 README,印包目录树,并以退出码 0 退出──重跑具有等性──
 
-## Các mô hình sản xuất trong tự nhiên
+## 实际生产中的模式(Phương pháp sản xuất trong tự nhiên)
 
-Một gói chỉ có giá trị nếu nó tồn tại trong những chiếc cành, những chiếc xe mới và một dòng nước không thân thiện.
+工作台包 chỉ có thể bắt đầu phân叉, cập nhật và không thân thiện trên游才 có giá trị.
 
-**`VERSION` is the contract, not the marketing.**Những đốm lớn cần phải di chuyển trạng thái, những đốm nhỏ cần phải chạy lại kiểm tra, những đốm vá chỉ có tài liệu.`.workbench-version`vào repo mục tiêu trên mỗi lần cài đặt; `lint_pack.py`từ chối vận chuyển nếu khóa của mục tiêu không đồng ý với gói `VERSION`Đây là cách mà`npm`- `Cargo`, và`pyproject.toml`sống sót 10 năm trong churn; không có gì về các đại lý thay đổi các quy tắc.
+**`VERSION` 是契约，不是营销。**Main version nâng cấp yêu cầu trạng thái di chuyển,次版本 nâng cấp yêu cầu chạy lại kiểm tra, sửa chữa phiên bản chỉ thay đổi tài liệu.`.workbench-version`; mục tiêu khóa bản và gói `VERSION`Không đồng bộ`lint_pack.py`拒绝交付──这是正确的`npm``Cargo`和 `pyproject.toml`Cách thức trải qua một thập kỷ thay đổi; Nhất trí không thay đổi những quy tắc này.
 
-**Single source for cross-tool distribution.**Nx tàu một `nx ai-setup`Điều đó đặt ra `AGENTS.md`- `CLAUDE.md`- `.cursor/rules/`- `.github/copilot-instructions.md`, và một máy chủ MCP từ một cấu hình duy nhất.`ln -s AGENTS.md CLAUDE.md`(vì vậy, một nguồn duy nhất của sự thật là một nguồn thông tin cho mỗi nhân viên lập trình.
+**跨工具分发采用单一来源（Single Source）。**Nx dùng một `nx ai-setup`Từ một cấu hình tạo`AGENTS.md``CLAUDE.md``.cursor/rules/``.github/copilot-instructions.md`和 MCP 服务器──包也应如此;安装器生成符链接(`ln -s AGENTS.md CLAUDE.md`), để một sự thật đơn lẻ được phát ra cho tất cả các lập trình viên thông minh.
 
-**`uninstall.sh` that refuses on non-trivial state.**Tháo gỡ gói không được xóa `agent_state.json`- `task_board.json`, hoặc`outputs/`. Uninstaller loại bỏ các sơ đồ, kịch bản, tài liệu, và `AGENTS.md`(với `--keep-agents-md`(opt-out) và từ chối tiến hành nếu các tệp nhà nước có bất kỳ thay đổi không cam kết nào. Nhà nước thuộc về người dùng; gói không sở hữu nó.
+**`uninstall.sh` 遇到不可忽略状态时拒绝执行。**卸载不得删除用户的 `agent_state.json``task_board.json`Hoặc`outputs/`                                                                                                                                                                                                                                                                                                        `AGENTS.md`(可用 `--keep-agents-md`Bảo trì); Nếu tài liệu trạng thái có bất kỳ thay đổi chưa được gửi, thì từ chối tiếp tục.
 
-**Skill-as-publishable. SkillKit-style distribution.**Các gói tàu như một kỹ năng SkillKit: `skillkit install agent-workbench-pack`Sản phẩm này được tạo ra bởi các nhà cung cấp AI, và nó được tạo ra bởi các nhà cung cấp AI.
+**技能作为可发布产物（Skill-as-publishable），采用 SkillKit 风格分发。**工作台包以 SkillKit 技能发布:`skillkit install agent-workbench-pack`Từ một nguồn cài đặt đến 32 loại AI 智能体──包仓库 là thực tế nguồn,SkillKit là phân phát道──厂商锁定被打破,七支能力保持相同──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Ba chỗ tàu đóng gói:
+包的三种交付形式:
 
-- **As a directory you drop into a repo.** `cp -r outputs/agent-workbench-pack /path/to/repo`- Tôi không biết.
-- **As a public template repo.**Cánh và tùy chỉnh, với `VERSION`điều khiển drift.
-- **As a SkillKit skill.**Được kết nối với sản phẩm của đại lý của bạn để chỉ một lệnh đặt nó xuống.
+- **放入仓库的目录。** `cp -r outputs/agent-workbench-pack /path/to/repo`
+- **公开模板仓库。**分叉后定制, qua `VERSION`控制漂移──
+- **SkillKit 技能。**接入智能体产品, dùng một lệnh cài đặt.
 
-Bác là công thức, mỗi lần cài đặt là một phần.
+包是配方, mỗi lần lắp đặt là một phần hoàn thành được thực hiện theo配方.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-workbench-pack.md`tạo ra một gói phù hợp với dự án: các quy tắc được sắc nét theo lịch sử của nhóm, phạm vi của các cầu phù hợp với repo, kích thước rubric được mở rộng bằng một mục cụ thể về lĩnh vực.
+`outputs/skill-workbench-pack.md`生成项目定制包:根据团队历史明确规则,让范围通配模式匹配仓库,并为评级标准增加一个领域专属维度──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Hãy quyết định loại tài liệu thứ năm nào xứng đáng được thăng chức vào nhóm giáo phái.
-2. Tái viết cài đặt thành Python với một `--dry-run`So sánh công nghệ với Bash.
-3. Thêm một `bin/uninstall.sh`Điều gì được coi là không tầm thường?
-4. Thêm một `lint_pack.py``VERSION`Đưa nó vào CI để lấy lại cho nhóm.
-5. Tác giả của sổ chạy di chuyển từ một bàn làm việc quét tay đến gói này.
+1. Quyết định phần thứ năm có thể được chọn là đáng để được đưa vào quy định, và nêu rõ dựa trên đó.
+2. Sử dụng Python 重写安装器并添加 `--dry-run`❖ So sánh nó với sử dụng của bash.
+3. 添加 `bin/uninstall.sh`, an toàn chuyển tải; nếu các tài liệu trạng thái có lịch sử không thể bỏ qua, thì từ chối thực hiện.
+4. 添加 `lint_pack.py`,包与 `VERSION`Không đồng thời thất bại.
+5. 编写 từ bàn tay chuyển đến sổ tay hoạt động của gói này.
 
-## Các điều khoản chính
+## 职业实践: chứng minh một lần kho变更(Quá trình thực hành: chứng minh một kho thay đổi)
 
-| Term | What people say | What it actually means |
+打包演示 chỉ chứng minh rằng biên bản tập có thể chạy và tạo ra các tài liệu, không chứng minh rằng cơ thể thông minh của bạn có thể hoàn thành nhiệm vụ mới, các kiểm tra được tạo ra có thể chứng minh nhiệm vụ đó, cũng không chứng minh rằng hệ thống đã được triển khai có thể hoạt động bình thường.
+
+Trong kho chứa mà bạn có quyền thay đổi, chọn một nhiệm vụ thực tế nhỏ, sử dụng một bộ máy thông minh lập trình mà bạn đã có quyền truy cập để hoàn thành. Một lỗi sửa chữa, một chức năng có biên giới hoặc một hoạt động được cải tiến có thể; đồng thời cài đặt nhiều bộ máy thông minh không thuộc về yêu cầu thực hành này.
+
+Trong quá trình thử nghiệm, bạn sẽ có thể tự mình sao chép các mẫu chứng cứ của mình.`learning-artifacts/`Trong khi đó, lưu giữ các mẫu và công cụ đã được ký vào kho như là tài liệu tham khảo.
+
+### 1. 界定任务并选择自主度 ((1. Quá trình nhiệm vụ và chọn tự trị)
+
+Sử dụng khung nhiệm vụ của Chương 43 và kế hoạch chứng minh của Chương 44. ghi lại phiên bản bắt đầu, có thể quan sát mục tiêu không mục tiêu, cho phép thay đổi và chứng minh nhận, và xác định nhu cầu cho người dùng thực sự hoặc người vận hành hành đó.
+
+ chọn một mô hình làm việc: hướng dẫn theo từng bước tiến, thực hiện các điểm kiểm tra, hoặc có biên giới tự hành.
+
+设置 钟时间预算; nếu智能体支持暴露用量数据,重新设置 Token或成本上限―― đối với không thể đạt được chỉ số đo nên như thực tế ghi lại― 设置重复失败、需要新增权限、预算耗尽或未决约决策设置停止条件,并指明谁有权裁决――
+
+### 2. 准备最小有效环境(2. Chuẩn bị môi trường hữu ích nhỏ nhất)
+
+检索相关实现代码、调用方、测试以及本地指令──记录为何每项来源应进入上下文,以及哪些现有证据能够推翻过时笔记──勿默认加载整个仓库──
+
+Đối với mỗi dự án mở rộng được thực hiện một sự lựa chọn rõ ràng: kỹ năng (skill) cung cấp có thể lặp lại quy trình, MCP (instrument) cung cấp khả năng truy cập, 子 (hook) thực hiện kiểm tra xác định,插件 (plugin) 打包 (package) reuse (reuse) ability── chỉ cần duy trì mở rộng,并授予能使其工作的最小权限──
+
+ ghi lại một bản văn hoặc chi phí bảo trì mà bạn quyết định từ chối do đề xuất mở rộng.  Kiểm tra lại một ký ức hoặc chỉ thị quá khứ; khi chứng minh được hỗ trợ, trong cấu hình bảo trì của bạn, hãy hủy bỏ hoặc thay thế nó, sau đó kiểm tra lại các hoạt động bị ảnh hưởng, xác nhận việc di chuyển nó sẽ không mất các ràng buộc cần thiết.
+
+### 3. 捕获基线并实施(3. nắm bắt đường cơ sở và thực hiện)
+
+Trong sửa đổi trước khi chạy gần nhất hiện có kiểm tra, và hiển thị trạng thái hiện tại của hành vi yêu cầu, giữ lệnh, phiên bản, kết quả và vị trí chứng cứ.
+
+让智能体在契约边界内实现──维护一个干预日志, ghi lại từng lần sửa chữa nhân tạo、 quyền thay đổi hoặc điều chỉnh kế hoạch──委派 (委派) 作为可选项; nếu thực sự hữu ích, trước khi giới thiệu người khác làm việc, áp dụng Điều 45 课业所有权与集成契约──
+
+### 4. 质疑并检验证据 ((4. Thử thách bằng chứng)
+
+选择能够直接观察变更表面的证明方式―― đối với UI, tái cấu trúc và kiểm tra toàn bộ đường user dưới chiều rộng của cửa sổ quan sát liên quan; đối với API, kiểm tra yêu cầu và phản ứng sau khi trình tự hóa; đối với CLI, các lệnh sau khi xây dựng được thực hiện并核对退出码和输出――按任务需要选择检查项并说明其局限性――
+
+独立于智能体实现,根据任务契约写出一个预期结果―― trong một lần复制中文中文为人引入一个具体错误结果,例如放弃非法值或错失必填响应字段,然后运行相同的验收检查:检查必须因此失败――
+
+Nếu kiểm tra vẫn được thông qua, trước tiên tăng cường tuyên bố hoặc phương tiện quan sát tái nhận thức nó; sau đó phục hồi đúng thực hiện và tái vận hành cho đến khi qua, giữ lại hai chứng cứ thực hiện này.
+
+Đối với mục tiêu ban đầu và cho phép sửa đổi đường kiểm tra cuối cùng khác nhau (bao gồm cả kiểm tra sau khi sửa đổi)  Hãy yêu cầu một đồng nghiệp hoặc một kiểm tra viên độc lập để có thể nghi ngờ bằng chứng yếu nhất trong khuôn khổ việc thực hiện không thay đổi  Các quyết định cuối cùng vẫn thuộc về bạn; sự xác nhận bằng miệng của một người thông minh khác không tạo thành bằng chứng thực hiện 
+
+### 5. 演练运行与恢复(5.
+
+Trong một lần thực hiện bản địa hoặc dự kiến xuất bản (staging) môi trường vận hành các sản phẩm thay đổi sau đó.`local``staging`Hoặc`live`,并附上精确版本号或产品标识;; 实践本地只能支持本地结论; 本实践不要求生产环境部署;;
+
+ chọn một tín hiệu lỗi liên quan đến nhiệm vụ, kích hoạt giá trị, cửa sổ quan sát với người chịu trách nhiệm, và giải thích quá trình phản ứng sau giá trị vượt quá.
+
+演练回滚到已知良好产品,并验证此前行为是否恢复──若涉及持久化数据,需一并纳入考量只取代二进制文件未必能逆转数据变──记录任何未能验证的恢复步骤──
+
+### 6. 改进下次运行并交接(6. Cải thiện chạy tiếp theo và giao nó)
+
+Kết quả cuối cùng sẽ tương đương với cơ sở, bao gồm cả thời gian sử dụng, dữ liệu sử dụng có sẵn và số lần can thiệp nhân tạo. Một nhiệm vụ duy nhất chỉ có thể mô tả tình hình thực tế của nhiệm vụ, không thể chứng minh rằng bộ não thông minh trên toàn bộ nhanh hơn hoặc đáng tin cậy hơn.
+
+借鉴第46 课程方法, sẽ một lần nhìn thấy những sửa chữa nặng để kiểm tra  giới hạn quyền hạn nhỏ hơn  tự động hóa quy trình hoặc ví dụ rõ ràng hơn, và tái vận hành kiểm tra bị ảnh hưởng                                                                                                                                                                                                                                     
+
+### 人工审查评分标准(Đề tài đánh giá thủ công)
+
+Xin kiểm tra viên kiểm tra chứng cứ tài liệu, và ít nhất là tái hiện yếu nhất của kiểm tra nhận.`demonstrated``needs revision`Hoặc`unverified`, kèm theo chỉ dẫn chứng minh và lý do giải thích. Chỉ bằng cách điền vào biểu mẫu hoặc chạy qua và gói gọn văn bản không thể thay thế những quan sát thực tế này.
+
+| 维度 | 审查者应质疑的证据 |
+|---|---|
+| 任务与自主度 | 起始行为、有边界的目标、有依据的权限、预算以及可用的停止规则 |
+| 上下文与环境 | 相关来源、有依据的工具访问权限以及经重新核查的退役决策 |
+| 验证 | 真实的变更前/后行为，以及同一检查能够拒绝的刻意错误结果 |
+| 审查与运行 | 经检查的 diff、独立质疑、带标签的运行时观察以及演练过的恢复过程 |
+| 迭代与交接 | 一项经验证的改进、诚实的局限说明、干净的最终状态以及可复现的下一步行动 |
+
+Trong khi đó, nhiệm vụ được hoàn thành trước khi giải quyết tất cả các vấn đề.`needs revision`Các vấn đề; sẽ không thể có được bằng chứng được giữ lại vì`unverified`,并相应缩短结论范围―― Bộ sách này cho thấy khả năng phán đoán về công việc trong nhiệm vụ có biên giới, chứ không phải là đảm bảo về việc tuyển dụng hoặc trên mạng.
+
+## 交付产物(Đồ tạo được vận chuyển)
+
+Bảo quản bao bì làm việc có thể sử dụng được và bạn sẽ hoàn thành việc làm của mình.[career-agent-evidence.md](https://github.com/rohitg00/ai-engineering-from-scratch/blob/main/phases/14-agent-engineering/42-agent-workbench-capstone/outputs/career-agent-evidence.md)副本──该模板将任务框架、执行计划、运行时证书、审查记录、恢复练习与交接串联成一个可审查的案例研究──
+
+## 关键术语(Key Terms)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Workbench pack | "The starter kit" | A versioned directory carrying all seven surfaces |
-| Installer | "Setup script" | `bin/install.sh` that lays the pack down idempotently |
-| Pack version | "VERSION" | Major bumps for schema/script changes, patch for doc-only |
-| Drop-in pack | "cp -r and go" | Pack works without per-repo customization on day one |
-| Forkable template | "GitHub template" | Public repo that GitHub's "Use this template" can clone from |
+| 工作台包（Workbench Pack） | “启动套件” | 携带全部七项支撑能力的版本化目录 |
+| 安装器（Installer） | “设置脚本” | 以幂等方式安装包的 `bin/install.sh` |
+| 包版本（Pack Version） | “VERSION” | 结构定义（Schema）／脚本变更提升主版本，仅文档变更提升补丁版本 |
+| 即插即用包（Drop-in Pack） | “cp -r 就能用” | 第一天无需逐仓库定制即可工作 |
+| 可分叉模板（Forkable Template） | “GitHub 模板” | 可通过 GitHub“使用此模板（Use this template）”克隆的公开仓库 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- Các giai đoạn 14 · 31 đến 14 · 41  mỗi bề mặt gói này
-- [SkillKit](https://github.com/rohitg00/skillkit) cài đặt kỹ năng này trên 32 đại lý AI
-- [Nx Blog, Teach Your AI Agent How to Work in a Monorepo](https://nx.dev/blog/nx-ai-agent-skills) Máy phát điện nguồn duy nhất trên sáu công cụ
-- [agents.md — the open spec](https://agents.md/) điều gì router của gói của bạn phải thực hiện
-- [HKUDS/OpenHarness](https://github.com/HKUDS/OpenHarness) Thực hiện tham chiếu của một gói tương đương
-- [andrewgarst/agentic_harness](https://github.com/andrewgarst/agentic_harness) Quý vị được hỗ trợ bởi Redis với bộ eval
-- [Augment Code, A good AGENTS.md is a model upgrade](https://www.augmentcode.com/blog/how-to-write-good-agents-dot-md-files) gói tài liệu thanh chất lượng
-- [Anthropic, Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
-- [Anthropic, Harness design for long-running application development](https://www.anthropic.com/engineering/harness-design-long-running-apps)
-- Giai đoạn 14 · 30  Phát triển chất liệu dựa trên đánh giá tiêu thụ cổng xác minh của gói
-- Giai đoạn 14 · 41  điểm tham chiếu trước/ sau khi gói này cải thiện
+- 阶段 14 · 31 đến 14 · 41  包中包含的每项支能力
+- [SkillKit](https://github.com/rohitg00/skillkit) Lắp đặt kỹ năng này trong 32 loại AI 智能体
+- [Nx Blog：教 AI 智能体如何在单仓库中工作（Teach Your AI Agent How to Work in a Monorepo）](https://nx.dev/blog/nx-ai-agent-skills) 面向六种工具的单一来源生成器
+- [agents.md：开放规格（The Open Spec）](https://agents.md/) 包的路由入口必须实现的要求
+- [HKUDS/OpenHarness](https://github.com/HKUDS/OpenHarness) 等效工作台包的参考实现
+- [Augment Code：好的 AGENTS.md 就是模型升级（A Good AGENTS.md Is a Model Upgrade）](https://www.augmentcode.com/blog/how-to-write-good-agents-dot-md-files) 包文档的质量标准
+- [Anthropic：长时间运行智能体的有效执行框架（Effective Harnesses for Long-running Agents）](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
+- [Anthropic：长时间应用开发的执行框架设计（Harness Design for Long-running Application Development）](https://www.anthropic.com/engineering/harness-design-long-running-apps)
+- 阶段 14 · 30  消费包中验证关卡的评估驱动智能体开发
+- 阶段 14 · 41   包所改进的前后对基准

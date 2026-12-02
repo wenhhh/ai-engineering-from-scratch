@@ -1,26 +1,26 @@
-# Việc giao tiếp nhiều phiên
+# 多会话交接(Multi-Sessions Handoff)
 
-> Việc làm không phải là việc làm, gói giao là một tác phẩm tạo ra "nhà nhân làm việc trong một giờ" thành "phát tiếp sẽ có hiệu quả ngay trong phút đầu tiên".
+> Cuộc họp sắp kết thúc, công việc sẽ không kết thúc. Cuộc họp sắp kết thúc.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 34 (Repo Memory), Phase 14 · 38 (Verification), Phase 14 · 39 (Reviewer)
-**Time:** ~50 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 · 34（仓库记忆），阶段 14 · 38（验证），阶段 14 · 39（审查者）
+**Time:** 约 50 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Định danh bảy trường mà mỗi gói giao hàng cần.
-- Tạo ra một giao tiếp từ các đồ tạo tác bàn làm việc mà không cần viết bằng tay.
-- Tr trim log phản hồi lớn vào một bản tóm tắt quy mô bàn tay.
-- Làm cho hành động đầu tiên của phiên tiếp theo là quyết định.
+- 识别每份交接包必需的七段――
+- Từ thợ sản phẩm tạo vật liệu giao tiếp, không viết bằng tay
+- Sẽ cắt một bản tóm tắt lớn để phù hợp với các kết nối.
+- Hãy để lần tiếp theo của cuộc họp động tác đầu tiên có tính xác định.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Trình diễn kết thúc. Trình diễn nói "Tốt lắm, chúng tôi đã tiến bộ". Trình diễn tiếp theo mở ra. Trình diễn tiếp theo hỏi "Chúng tôi đã dừng ở đâu?" Trình diễn đầu tiên không còn. Trình diễn tiếp theo phát hiện lại, chạy lại các lệnh tương tự, hỏi lại người con người những câu hỏi tương tự, và đốt cháy ba mươi phút để lấy lại ba mươi giây cuối cùng của phiên diễn ra trước đó.
+Cuộc nói chuyện kết thúc. Người thông minh nói: "Được rồi, chúng ta đã tiến bộ". Cuộc nói chuyện tiếp theo mở ra, người thông minh hỏi: "Điều gì đã được làm lần sau?"
 
-Chi phí của một giao dịch không tốt được trả cho mỗi phiên trong suốt cuộc đời của nhiệm vụ.
+糟糕交互成本, sẽ trả lại trong mỗi cuộc họp trong nhiệm vụ tồn tại. Giải pháp là tự động tạo gói giao tiếp khi cuộc họp kết thúc: thay đổi gì, làm gì thay đổi gì, cố gắng gì, thất bại gì, còn gì, làm gì lần sau đó.
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart LR
@@ -29,129 +29,130 @@ flowchart LR
   Review[review_report.json] --> Generator
   Feedback[feedback_record.jsonl] --> Generator
   Generator --> Handoff[handoff.md + handoff.json]
-  Handoff --> Next[Next Session]
+  Handoff --> Next[下一次会话]
 ```
 
-### 7 cánh đồng mỗi giao hàng mang theo
+### Mỗi giao tiếp chứa bảy đoạn (bảy trường mỗi giao dịch mang theo)
 
-| Field | Question it answers |
+| 字段 | 回答的问题 |
 |-------|---------------------|
-| `summary` | One paragraph of what was done |
-| `changed_files` | The diff at a glance |
-| `commands_run` | What was actually executed |
-| `failed_attempts` | What was tried and why it did not work |
-| `open_risks` | What could bite next session, with severity |
-| `next_action` | The first concrete step next session takes |
-| `verdict_pointer` | Path to the verification + review reports |
+| `summary` | 用一段话说明完成了什么 |
+| `changed_files` | 一眼看清差异 |
+| `commands_run` | 实际执行了什么 |
+| `failed_attempts` | 尝试过什么，为什么没成功 |
+| `open_risks` | 下次会话可能遇到什么问题，严重度如何 |
+| `next_action` | 下一次会话的第一个具体步骤 |
+| `verdict_pointer` | 验证与审查报告的路径 |
 
-- `next_action`Một giao hàng với mọi thứ ngoại trừ`next_action`là một báo cáo tình trạng, không phải là một giao hàng.
+`next_action`才是关键字段──其他内容都有但缺少`next_action`Trong tài liệu, là báo cáo trạng thái, không liên lạc.
 
-### Những lời chuyển giao được tạo ra, không phải được viết ra
+### 交接通过生成,而非手写(Tác phẩm được tạo ra, không phải viết)
 
-Một giao dịch viết tay là một giao dịch được bỏ qua vào một ngày khó khăn. Máy phát điện đọc các tác phẩm của bàn làm việc và phát hành gói. Công việc của đại lý là để bàn làm việc trong trạng thái mà máy phát điện có thể tóm tắt, chứ không phải viết tóm tắt.
+Văn bản giao tiếp dễ bị bỏ qua khi bận rộn. Người tạo đọc sản phẩm và xuất ra.
 
-### Hai hình thức: có thể đọc được bởi con người và có thể đọc được bởi máy
+### 两种形式:人类可读与机器可读 (Hai hình thức: người đọc và máy đọc)
 
-`handoff.md`là những gì con người đọc.`handoff.json`là thứ mà đại lý tiếp theo tải. cả hai đều đến từ cùng một nguồn tạo vật. Nếu chúng khác nhau, JSON thắng.
+Nhân công `handoff.md`, Next một bộ máy thông minh tải `handoff.json` Cả hai đều đến từ cùng một nguồn sản phẩm若不一致,以 JSON 为准
 
-### Trình cắt hồ sơ phản hồi
+### 反日志裁剪(Feedback log trimming)
 
-- Đúng rồi.`feedback_record.jsonl`Các bài đăng được chuyển chỉ với K cuối cùng cộng với mỗi bài đăng với một lối ra không bằng 0.
+完整的 `feedback_record.jsonl`Có thể có hàng trăm bài đăng. Chuyến đi chỉ giữ lại K 条 cuối cùng, cũng như tất cả các bài viết không phải là Zero退出.
 
-### Để lại một trạng thái sạch sẽ
+### 留下干净状态 (để không bị làm sạch)
 
-Một giao dịch mô tả công việc. Một trạng thái sạch sẽ làm cho công việc có thể tiếp tục.`handoff.md`là vô giá nếu phiên tiếp theo mở ra với một phân biệt được áp dụng nửa, một tệp tạm thời mà đại lý đã quên, một nhánh lạc, và kiểm tra sai lầm đó trước khi họ thậm chí chạy.
+交接描述工作,干净状态使工作恢复, hai thứ không giống nhau. Nếu cuộc gặp tiếp theo chỉ áp dụng một nửa sự khác biệt, tài liệu tạm thời bị quên xóa, nhiều phân đoạn còn lại, cũng như chưa được thực hiện về việc kiểm tra sai lầm, thì hoàn hảo.`handoff.md`Cũng không có giá trị. Những phút đầu tiên của một bộ máy thông minh tiếp theo sẽ được sử dụng thay vì một bộ máy thu thập dư thừa tiếp theo, chứ không phải xây dựng; chi phí này tích lũy trong mỗi cuộc họp trong thời gian nhiệm vụ tồn tại.
 
-Vì vậy, phiên không kết thúc khi tính năng hoạt động. Nó kết thúc khi bàn làm việc ở trạng thái mà máy phát điện có thể tóm tắt và phiên tiếp theo có thể tin tưởng. Việc dọn dẹp là giai đoạn của riêng nó, chạy trước khi giao hàng, và nó là một kiểm tra, không phải là một thói quen, bởi vì một thói quen là điều mà bạn bỏ qua vào một ngày khó khăn.
+Vì vậy, cuộc họp không kết thúc khi có chức năng, nhưng kết thúc khi máy phát triển có thể nói chung, cuộc họp tiếp theo có thể tin tưởng được kết thúc.
 
-| Check | Clean means | Dirty blocks because |
+| 检查 | 干净意味着 | 不干净会阻止交接的原因 |
 |-------|-------------|----------------------|
-| Working tree | Every change committed or explicitly stashed with a note | A half-applied diff looks like intentional work to the next agent |
-| Temp artifacts | No `*.tmp`, scratch dirs, debug prints, or commented-out blocks left behind | Stray files pollute the diff and the next agent's mental model |
-| Tests | Green, or red with the failure named in `open_risks` | A silent red test is a trap the next session steps in |
-| Feature board | `feature_list.json` status reflects reality (Phase 14 · 36) | A stale board sends the next session to work that is already done |
-| Branch | On the expected branch, no detached HEAD, no orphan branches | Wrong branch means the next session's first commit lands in the wrong place |
+| 工作树 | 每项变更都已提交，或明确储藏并附备注 | 半应用的差异在下一个智能体看来像有意保留的工作 |
+| 临时产物 | 没有遗留 `*.tmp`、草稿目录、调试打印或注释掉的代码块 | 多余文件污染差异和下一个智能体的理解 |
+| 测试 | 全绿，或已在 `open_risks` 中点明失败的红色测试 | 未说明的失败会成为下一次会话踩中的陷阱 |
+| 功能看板 | `feature_list.json` 状态反映现实（阶段 14 · 36） | 过时看板会引导下一次会话去做已完成工作 |
+| 分支 | 位于预期分支，没有分离 HEAD，没有孤立分支 | 错误分支会让下一次会话的首个提交落错位置 |
 
-Giai đoạn thanh lọc phát ra một `clean_state.json`Một danh sách trống là điều kiện tiên quyết mà máy phát hành giao dịch khẳng định trước khi nó viết một gói. Một giao dịch được xây dựng trên một cây bẩn không phải là giao dịch, nó là một lộn xộn. Hai vật liệu cặp: làm sạch chứng minh bàn làm việc an toàn để rời đi, giao dịch chứng minh phiên tiếp theo biết bắt đầu từ đâu.
+清理阶段输出列有阻塞项 的 `clean_state.json`;空列表是交接生成器写包前断言的前置条件――基于脏工作树的交接只是转交混乱――两类产品组合:
 
 ```figure
 wb-handoff-packet
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-- Một bộ tải tập hợp trạng thái, phán quyết, đánh giá và phản hồi thành một đơn `WorkbenchSnapshot`- Tôi không biết.
-- A `generate_handoff(snapshot) -> (markdown, payload)`chức năng.
-- Một bộ lọc chọn các mục phản hồi K cuối cùng cộng với tất cả các lối ra không bằng 0.
-- Một bản demo chạy viết`handoff.md`và `handoff.json`bên cạnh kịch bản.
+-                                                                                                                                                                                                                                                               `WorkbenchSnapshot`
+- `generate_handoff(snapshot) -> (markdown, payload)`函数。
+- 选器,选取最后 K 条反以及所有非零退出条例──
+- 演示运行, 在脚本旁写入 `handoff.md`和 `handoff.json`
 
-Đi đi.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Khả năng phát ra: một bộ phận in, cộng với cả hai tập tin trên đĩa.
+输出: 打印的交接正文, cũng như hai tài liệu trên đĩa.
 
-## Các mô hình sản xuất trong tự nhiên
+## 实际生产中的模式(Phương pháp sản xuất trong tự nhiên)
 
-Codex CLI, Claude Code và OpenCode mỗi tàu một câu chuyện nén khác nhau; gói giao dịch có cấu trúc nằm trên trên cả ba.
+Codex CLI、Claude Code 和 OpenCode sử dụng các phương pháp nén khác nhau; cấu trúc kết nối được xây dựng trên ba người.
 
-**Compaction strategies vary; the packet schema does not.**POST /v1/responses/compact của Codex CLI là một điểm AES không rõ ràng bên máy chủ (cách nhanh cho mô hình OpenAI); đoạn trượt là một "chương trình tổng kết" địa phương được thêm vào như một `_summary`Claude Code chạy 5 giai đoạn thu nhỏ dần ở 95% ngữ cảnh. OpenCode làm ẩn tin nhắn dựa trên dấu thời gian cộng với 5 tiêu đề LLM tóm tắt. Ba cơ chế khác nhau, cùng một nhu cầu: serialize những gì tồn tại trong compression thành một đồ tạo di động. gói là đồ tạo đó.
+**压缩策略各异，交接包的结构定义（Schema）不变。**POST /v1/câu trả lời/công cục  quay lại dịch vụ端不透明 AES 数据块(OpenAI 模型的快速路径); 返回方案是将本地交接摘要作为`_summary`Người dùng đóng vai trò thêm.Code Claude đạt 95% khi thực hiện 5 giai đoạn dần thu nhỏ.OpenCode 根据时间隐藏消息,并生成包含五个标题的 LLM 摘要.
 
-**Fresh-session handoff is not compaction.**Sự hòa nhã kéo dài một buổi; trao tay đóng một buổi một cách sạch sẽ và bắt đầu buổi tiếp theo. Các khung Hermes Issue #20372 (ngày tháng 4 năm 2026) là đúng: khi nén trong chỗ bắt đầu suy giảm, đại lý nên viết một giao dịch nhỏ gọn, kết thúc phiên, và tiếp tục trong bối cảnh mới. Đó là gói mà làm cho quá trình chuyển đổi đó rẻ. Sai lầm là tiếp tục nén cho đến khi chất lượng sụp đổ; sự cố là ngân sách cho một sớm, sạch sẽ giao hàng.
+**新会话交接不是压缩（Compaction）。**压缩延长会话;交接妥善关闭当前会话并开下一个── Hermes Issue #20372(2026 年 4 月) 陈述是正确的: khi sưng đất nguyên thủy bắt đầu giảm chất lượng,智能体应写精简交接、结束会话,再在全新上下文中恢复──交接包让转换成本降低──误做法是持续压缩直到质量崩;解决办法是预留预算,尽早妥交交――
 
-**One active handoff per branch and topic.**Sự phối hợp đa đại lý bị phá vỡ trên giao hàng cũ hơn trên sản xuất mô hình xấu.`branch`- `last_known_good_commit`, và một `status`của `active | superseded | archived`Các giao dịch không được lưu trữ; chỉ có một hoạt động điều khiển phiên tiếp theo. Đây là sự khác biệt giữa giao dịch như ghi chú và giao dịch như trạng thái.
+**每个分支和主题只保留一份当前交接。**Nhiều hệ thống thông minh phối hợp do tình trạng sụp đổ qua thời gian kết nối, hơn là do mô hình xấu xuất nhiều hơn.`branch``last_known_good_commit`和取值为 `active | superseded | archived`của `status`过时交接归档; chỉ có hiện tại交接驱动下一次会话.
 
-**Wrap up before 50-75% context, not at the wall.**Các bản ghi mẫu viết tay (CLAUDE.md + HANDOVER.md) báo cáo kết quả tốt nhất khi phiên kết thúc với ngân sách ngữ cảnh 50-75% thay vì 95%. Bộ sản xuất gói chạy sạch trước khi các vật liệu nén làm ô nhiễm trạng thái nguồn.
+**在上下文预算达到 50–75% 前收尾，而非耗尽时。**Cáo cáo, trong văn bản dưới đây ngân sách 5075%  khi kết thúc cuộc họp, hiệu quả tốt hơn so với 95% .
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Các mô hình sản xuất:
+生产模式:
 
-- **Session-end hook.**Thời gian chạy kích hoạt máy phát điện khi người dùng đóng cửa trò chuyện.`outputs/handoff/<session_id>/`- Tôi không biết.
-- **PR template.**Đánh giá của máy phát điện cũng là một cơ quan PR.
-- **Cross-agent handoff.**Xây dựng với một sản phẩm (Claude Code), tiếp tục với một sản phẩm khác (Codex).
+- **会话结束钩子（Session-end Hook）。**Người dùng đóng cửa, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động, hoạt động`outputs/handoff/<session_id>/`
+- **PR 模板。**Tỷ lệ của máy phát triển cũng có thể được sử dụng như một văn bản PR chính thức.
+- **跨智能体交接（Cross-agent Handoff）。**Sử dụng một sản phẩm (Claude Code) xây dựng, sử dụng lại một sản phẩm khác (Codex) tiếp tục.
 
-Các gói nhỏ, thường xuyên, và rẻ để sản xuất.
+交接包体积小、结构规整、生产成本低──节省成本随每次会议累积──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-handoff-generator.md`tạo ra một máy phát điện được điều chỉnh cho các con đường của một dự án, một cái móng cuối phiên điều hành nó, và một `handoff.json`Schema của đại lý tiếp theo đọc khi khởi động.
+`outputs/skill-handoff-generator.md`产出适应项目产品路径的生成器、运行它的会议结束子,以及下一个智能体在启动时读取的 `handoff.json`结构定义(Schema)。
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một `assumptions_to_validate`trường mà xuất hiện trên mọi giả định người xây dựng đã đăng nhập nhưng người xem xét không ghi điểm trên 1.
-2. Tr trim summary phản hồi khác nhau cho chạy thất bại so với những lần đi qua. Bảo vệ sự bất đối xứng.
-3. Bao gồm một danh sách "các câu hỏi cho con người".
-4. Làm cho máy phát điện không có năng lực: chạy nó hai lần tạo ra cùng một gói.
-5. Thêm một phần "Cấp dẫn phiên tiếp theo" liệt kê chính xác các đồ tạo nên phiên tiếp theo phải tải trước khi hành động.
+1. 添加 `assumptions_to_validate`字段,列出构建者记录过但审查者评分不高于 1 的每项假设──
+2. Đối với thất bại và thông qua vận hành sử dụng các cách cắt cắt khác nhau phản摘要剪裁方式──解释这种不对称──
+3. 加入给人工问题列表问题进入交接包而不是聊天消息的门是什么?
+4. 让生成器等:运行两次生成相同交接包──哪些内容必须稳定才能成立?
+5. 添加 下一次会话前置条件部分,逐一列出行动前必须加载的产品──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Handoff packet | "Session summary" | Generated artifact carrying the seven fields, both markdown and JSON |
-| Next action | "What to do first" | The one concrete step that starts the next session |
-| Feedback trim | "Log summary" | Last K records plus every non-zero exit |
-| Status report | "What we did" | A document missing `next_action`; useful, but not a handoff |
-| Verdict pointer | "Receipt" | Path to the verification + review reports for traceability |
+| 交接包（Handoff Packet） | “会话摘要” | 包含七个字段、同时具备 Markdown 与 JSON 形式的生成产物 |
+| 下一步动作（Next Action） | “先做什么” | 启动下一次会话的一个具体步骤 |
+| 反馈裁剪（Feedback Trim） | “日志摘要” | 最后 K 条记录，以及所有非零退出记录 |
+| 状态报告（Status Report） | “我们做了什么” | 缺少 `next_action` 的文档；有用，但不是交接 |
+| 判定指针（Verdict Pointer） | “凭据” | 指向验证与审查报告的路径，用于追溯 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Anthropic, Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
-- [OpenAI Agents SDK handoffs](https://openai.github.io/openai-agents-python/handoffs/)
-- [Codex Blog, Codex CLI Context Compaction: Architecture, Configuration, Managing Long Sessions](https://codex.danielvaughan.com/2026/03/31/codex-cli-context-compaction-architecture/) POST /v1/câu trả lời/công bằng và sự lùi địa phương
-- [Justin3go, Shedding Heavy Memories: Context Compaction in Codex, Claude Code, OpenCode](https://justin3go.com/en/posts/2026/04/09-context-compaction-in-codex-claude-code-and-opencode) So sánh độ nén ba nhà cung cấp
-- [JD Hodges, Claude Handoff Prompt: How to Keep Context Across Sessions (2026)](https://www.jdhodges.com/blog/ai-session-handoffs-keep-context-across-conversations/) CLAUDE.md + HANDOVER.md, ngân sách trong bối cảnh 50-75%
-- [Mervin Praison, Managing Handoffs in Multi-Agent Coding Sessions: Fresh Context Without Losing Continuity](https://mer.vin/2026/04/managing-handoffs-in-multi-agent-coding-sessions-fresh-context-without-losing-continuity/) Phong khung hệ thống phân tán
-- [Hermes Issue #20372 — automatic fresh-session handoff when compression becomes risky](https://github.com/NousResearch/hermes-agent/issues/20372)
-- [Hermes Issue #499 — Context Compaction Quality Overhaul](https://github.com/NousResearch/hermes-agent/issues/499) Các lệnh chuyển giao hướng trong Codex CLI
-- [Microsoft Agent Framework, Compaction](https://learn.microsoft.com/en-us/agent-framework/agents/conversations/compaction)
-- [OpenCode, Context Management and Compaction](https://deepwiki.com/sst/opencode/2.4-context-management-and-compaction)
-- [LangChain, Context Engineering for Agents](https://www.langchain.com/blog/context-engineering-for-agents)
-- Giai đoạn 14 · 34  tập tin trạng thái máy phát điện đọc
-- Giai đoạn 14 · 38  phán quyết xác minh các gói điểm tại
-- Giai đoạn 14 · 39  báo cáo của nhà phê bình được kết hợp vào gói
+- [Anthropic：长时间运行智能体的有效执行框架（Effective Harnesses for Long-running Agents）](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
+- [OpenAI Agents SDK 交接（Handoffs）](https://openai.github.io/openai-agents-python/handoffs/)
+- [Codex Blog：Codex CLI 上下文压缩：架构、配置与长会话管理（Codex CLI Context Compaction: Architecture, Configuration, Managing Long Sessions）](https://codex.danielvaughan.com/2026/03/31/codex-cli-context-compaction-architecture/) POST /v1/ phản hồi/compact 与本地回退
+- [Justin3go：卸下沉重记忆，Codex、Claude Code、OpenCode 中的上下文压缩（Shedding Heavy Memories: Context Compaction in Codex, Claude Code, OpenCode）](https://justin3go.com/en/posts/2026/04/09-context-compaction-in-codex-claude-code-and-opencode) 三家产品压缩方式
+- [JD Hodges：Claude 交接提示词，如何跨会话保留上下文（Claude Handoff Prompt: How to Keep Context Across Sessions，2026）](https://www.jdhodges.com/blog/ai-session-handoffs-keep-context-across-conversations/) CLAUDE.md + HANDOVER.md,5075% 上下文预算
+- [Mervin Praison：管理多智能体编程会话交接，在新上下文中保持连续性（Managing Handoffs in Multi-Agent Coding Sessions: Fresh Context Without Losing Continuity）](https://mer.vin/2026/04/managing-handoffs-in-multi-agent-coding-sessions-fresh-context-without-losing-continuity/) phân bố hệ thống quan điểm
+- [Hermes Issue #20372：压缩变得危险时自动交接到新会话（Automatic Fresh-session Handoff）](https://github.com/NousResearch/hermes-agent/issues/20372)
+- [Hermes Issue #499：上下文压缩质量改进（Context Compaction Quality Overhaul）](https://github.com/NousResearch/hermes-agent/issues/499) Codex CLI 中面向交接的提示词
+- [Microsoft Agent Framework：压缩（Compaction）](https://learn.microsoft.com/en-us/agent-framework/agents/conversations/compaction)
+- [OpenCode：上下文管理与压缩（Context Management and Compaction）](https://deepwiki.com/sst/opencode/2.4-context-management-and-compaction)
+- [LangChain：智能体上下文工程（Context Engineering for Agents）](https://www.langchain.com/blog/context-engineering-for-agents)
+- 阶段 14 · 34  生成器读取的状态文件
+- 阶段 14 · 38  交接包指向的验证判定
+- 阶段 14 · 39  纳入交接包的审查报告

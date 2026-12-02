@@ -1,30 +1,30 @@
-# Tự tinh chỉnh và phê bình: Tăng sản lượng lặp đi lặp lại
+# Tự tinh chỉnh và CRITIC:代改进输出
 
-> Self-Refine (Madaan et al., 2023) sử dụng một LLM trong ba vai trò  tạo, phản hồi, tinh chỉnh  trong vòng lặp. Lợi nhuận trung bình: +20 tuyệt đối trên 7 nhiệm vụ. CRITIC (Gou et al., 2023) làm cứng bước phản hồi bằng cách định tuyến xác minh thông qua các công cụ bên ngoài. Năm 2026, mô hình này được chuyển giao trong mọi khung như "đánh giá-tích cực" (Anthropic) hoặc vòng lặp guardrail (OpenAI Agents SDK).
+> Bản thân tinh chỉnh (Madaan 等人,2023) để một LLM trong vòng lặp đóng ba vai trò: tạo ra, phản 、 cải tiến. Trong 7 nhiệm vụ, trung bình tuyệt đối nâng cao lên 20 个百分点.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 03 (Reflexion)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 14 · 03（Reflexion）
+**Time:** ~60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Ba lời nhắc của State Self-Refine (tạo, phản hồi, tinh chỉnh) và giải thích tại sao lịch sử quan trọng đối với lời nhắc tinh chỉnh.
-- Giải thích quan điểm quan trọng của CRITIC: LLM không đáng tin cậy trong việc tự xác minh mà không có nền tảng bên ngoài.
-- Thực hiện một vòng tự lọc stdlib với lịch sử và một xác minh bên ngoài tùy chọn.
-- Bản đồ mô hình này cho dòng công việc "học toán-tích toán" của Anthropic và cửa sổ bảo vệ đầu ra của OpenAI Agents SDK.
+- Nói ra 3 lời khuyên của tự tinh chỉnh: tạo ra (tăng) 、反(Feedback) 、改进 (tăng),并解释历史记录为什么对改进提示词重要──
+- 解释 KEY KNOW: Không có sự dựa trên bên ngoài, tự chứng minh của LLM là không đáng tin cậy.
+- Sử dụng các tiêu chuẩn để thực hiện tự tinh chỉnh vòng lặp của các hồ sơ lịch sử và các chứng minh bên ngoài có thể chọn.
+- Phương pháp này được mô tả trong các cơ chế đánh giá và bảo vệ xuất khẩu của OpenAI Agents SDK.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một đại lý tạo ra một câu trả lời gần như đúng. Có thể một dòng mã có lỗi tổng hợp. Có thể một bản tóm tắt quá dài. Có thể một kế hoạch bỏ lỡ một trường hợp cạnh. Bạn muốn là: đại lý chỉ trích đầu ra của riêng mình, sau đó sửa chữa nó.
+智能体 tạo ra một câu trả lời gần đúng. Có thể một số mã có sai định nghĩa, có thể trích dẫn quá dài, cũng có thể dự định bỏ qua tình huống biên giới.
 
-Self-Refine cho thấy điều này hoạt động với một mô hình duy nhất, không có dữ liệu đào tạo, không có RL. Nhưng có một câu đố: LLM không tốt trong việc tự xác minh trên thực tế cứng. CRITIC đặt tên cho sự cố định  đường dẫn bước xác minh thông qua các công cụ bên ngoài (bảo sát, phiên dịch mã, máy tính toán, chạy thử nghiệm).
+Bản chất tự tinh tế cho thấy, một mô hình không cần phải đào tạo dữ liệu hoặc RL, để có thể làm điều này. Nhưng có một vấn đề: LLM không giỏi về thực tế thực tế tự kiểm tra.
 
-Cùng với hai bài báo này xác định mặc định 2026 cho cải tiến lặp đi lặp lại: tạo, xác minh (trên bên ngoài khi có thể), tinh chỉnh, dừng khi xác minh vượt qua.
+Hai bài báo này cùng nhau xác định các thực hành cố định của cải tiến 2026: tạo, kiểm chứng, sử dụng kiểm chứng bên ngoài càng tốt, cải tiến, dừng trong quá trình kiểm chứng.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Tự tinh chỉnh (Madaan et al., NeurIPS 2023)
+### Tự tinh chỉnh (Madaan 等人, NeurIPS 2023)
 
 Một LLM, ba vai trò:
 
@@ -35,110 +35,111 @@ refine(task, output_0, critique_0, history) -> output_1
 feedback(task, output_1)  -> critique_1
 refine(task, output_1, critique_1, history) -> output_2
 ...
-stop when feedback says "no issues" or budget exhausted.
+反馈为 "no issues"（没有问题）或预算耗尽时停止。
 ```
 
-Chi tiết chính:`refine`thấy lịch sử đầy đủ  tất cả các kết quả và chỉ trích trước đây  vì vậy nó không lặp lại sai lầm.
+关键细节:`refine`能看到全部历史,即所有前前输出和批评意见,因此不会重复错误;;论文做消融实验;;Ablation: bỏ lại lịch sử, chất lượng giảm rõ ràng;;
 
-Tiêu đề: +20 cải thiện tuyệt đối trung bình trong 7 nhiệm vụ ( toán học, mã, viết tắt, đối thoại) bao gồm GPT-4. Không có đào tạo, không có công cụ bên ngoài, mô hình đơn.
+Kết quả chính: Trong 7 nhiệm vụ toán học, mã hóa, đầu chữ viết tắt, cuộc đối thoại, trung bình tăng lên 20 điểm, mô hình thử nghiệm bao gồm GPT-4―― không cần đào tạo, không cần các công cụ bên ngoài, chỉ sử dụng một mô hình riêng lẻ――
 
-### CRITIC (Gou et al., arXiv:2305.11738, v4 Feb 2024)
+### CRITIC(Gou 等人,arXiv:2305.11738,v4,2024 年 2 月)
 
-Điểm yếu của Self-Refine: bước phản hồi là một LLM tự ghi điểm. Đối với các tuyên bố thực tế, điều này không đáng tin cậy (một ảo giác thường trông thuyết phục cho mô hình đã tạo ra nó). CRITIC thay thế `feedback(task, output)`với `verify(task, output, tools)`nơi `tools`bao gồm:
+Điểm yếu của tự tinh chỉnh là phản bước của LLM tự đánh giá. Đối với các thuyết thực tế, điều này không đáng tin cậy, vì hình ảnh tạo ra mô hình của nó trông thường có sức thuyết phục.`feedback(task, output)`替换为 `verify(task, output, tools)`, trong số đó `tools`Bao gồm:
 
-- Một công cụ tìm kiếm cho các tuyên bố thực tế.
-- Một phiên dịch mã cho chính xác mã.
-- Máy tính toán toán.
-- Các bộ xác minh cụ thể về miền (thử nghiệm đơn vị, kiểm tra loại, lăng).
+- Sử dụng các công cụ tìm kiếm thực tế.
+- Sử dụng mã thông minh chính xác.
+- Sử dụng máy tính toán học.
+- 领域专业验证器, chẳng hạn như đơn vị test, loại kiểm tra và kiểm tra mã
 
-Người xác minh tạo ra một bài phê bình có cấu trúc dựa trên kết quả công cụ.
+验证器 tạo ra các ý kiến phê bình cấu trúc dựa trên kết quả của công cụ, cải tiến器 tái viết lại các ý kiến này dựa trên điều kiện:
 
-Tiêu đề: CRITIC vượt trội hơn Auto-Refine trong các nhiệm vụ thực tế vì sự chỉ trích được đặt nền.
+Kết luận chính:CRITIC trên thực tế nhiệm vụ tốt hơn tự tinh chỉnh, vì phê bình có cơ sở bên ngoài. Trong nhiệm vụ không có chứng minh bên ngoài, chẳng hạn như sáng tạo, viết, hình thức điều chỉnh, CRITIC về trở lại tự tinh chỉnh.
 
-### Điều kiện dừng
+### 停止条件 (Đức chế dừng)
 
-Hai hình dạng phổ biến:
+两种常见形式:
 
-1. **Verifier passes.**Thử nghiệm bên ngoài trả lại thành công. Tích thích khi có (thử nghiệm đơn vị, kiểm tra kiểu, khẳng định tháp).
-2. **No feedback issued.**Mô hình nói "tạo ra tốt". Thô hơn nhưng không đáng tin cậy; cặp với một nắp lặp tối đa.
+1. **验证器通过（Verifier passes）。**Các thử nghiệm bên ngoài trở lại thành công. Có điều kiện khi ưu tiên được sử dụng, ví dụ như đơn vị thử nghiệm.
+2. **没有反馈（No feedback issued）。**模型说输出没问题──成本较低,但不可靠;应搭配最大代次上限──
 
-2026 mặc định: kết hợp chúng. "Hãy dừng nếu xác minh vượt qua OR mô hình nói OK AND lặp >= 2 hoặc lặp >= max_iterations".
+2026 năm của các thủ tục được chấp nhận là: 验证器通过 OR 模型认为没问题 AND iterations >= 2 OR iterations >= max_iterations 时停止──
 
-### Tỷ lệ của các loại hình:
+### 评估器-优化器(Evaluator-Optimizer,Anthropic,2024)
 
-Bài đăng của Anthropic tháng 12 năm 2024 đề cập đến điều này như là một trong năm mô hình quy trình làm việc.
+Anthropic trong bài viết tháng 12 năm 2024, sẽ xếp nó thành một trong năm kiểu làm việc.
 
-- Đánh giá: đánh giá kết quả và tạo ra một lời chỉ trích.
-- Optimizer: sửa đổi sản xuất do sự chỉ trích.
+- 评估器(Evaluator):为输出评分并生成批评意见。
+- 优化器(Optimizer): theo nhận xét
 
-Loop cho đến khi đánh giá vượt qua. Đây là tự tinh chỉnh / CRITIC trong khung Anthropic. Chi tiết kỹ thuật quan trọng Anthropic thêm: các yêu cầu đánh giá và tối ưu hóa nên khác nhau đáng kể để mô hình không chỉ được dán bằng cao su.
+循环直到评估器判定通过──这就是人类表述下自精/CRITIC──人类补充的关键工程细节是: 评估器与优化器的提示词应该明显不同,避免模型只是不加审查地认可自己──
 
-### Các cửa sổ bảo vệ đầu ra của OpenAI Agents SDK
+### OpenAI Agents SDK 输出防护机制(Output guardrails)
 
-OpenAI Agents SDK gửi mô hình này như là "các cửa sổ sản xuất".`OutputGuardrailTripwireTriggered`Các guardrails có thể gọi công cụ (như CRITIC) hoặc là các chức năng thuần túy (như tự tinh chế).
+OpenAI Agents SDK 以输出防护机制提供这种模式.`OutputGuardrailTripwireTriggered`,输出被拒绝,智能体可以重试;; cơ chế phòng ngừa có thể调用工具,采用Critic风格;也可以是纯函数,采用Self-Refine风格;;
 
-### 2026 bẫy
+### 2026 năm của cạm bẫy
 
-- **Rubber-stamp loops.**Một mô hình tương tự làm việc tạo ra và phê bình với cùng một kiểu cách nhanh nhẹn hội tụ với "có vẻ tốt với tôi". Sử dụng các mô hình khác nhau về cấu trúc, hoặc một mô hình rẻ hơn cho phê bình.
-- **Over-refinement.**Mỗi lần thông qua tinh chỉnh thêm độ trễ và token. Ngân sách 1-3 thông qua; sau đó, leo thang đến đánh giá của con người.
-- **CRITIC on trivial tasks.**Nếu không có xác minh bên ngoài, CRITIC biến mất thành tự tinh chỉnh; đừng trả thời gian trễ cho xác minh stub.
+- **盲目认可循环（Rubber-stamp loop）。**Một mô hình cùng kiểu gợi ý để tạo và phê bình, sẽ nhận được đến khi tôi thấy không sai. Sử dụng các gợi ý khác nhau cấu trúc, hoặc sử dụng mô hình nhỏ hơn, rẻ hơn để chịu trách nhiệm phê bình.
+- **过度改进（Over-refinement）。**Mỗi lần cải tiến sẽ tăng chậm và lượng sử dụng từ.
+- **在简单任务上使用 CRITIC。**Không có thiết bị kiểm tra bên ngoài, CRITIC sẽ được hoàn thành tự tinh chỉnh; đừng trả phí chậm lại cho thiết bị kiểm tra.
 
 ```figure
 self-refine
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện tự tinh chỉnh và CRITIC trên một nhiệm vụ đồ chơi: tạo ra một danh sách đạn ngắn cho một chủ đề.
+`code/main.py`Trong nhiệm vụ chơi game thực hiện tự tinh chỉnh và CRITIC: dựa trên chủ đề tạo ra danh sách mã dự án ngắn gọn.
 
-Các thành phần:
+组件如下:
 
-- `generate` Nhà sản xuất kịch bản.
-- `feedback` Tự phê bình theo kiểu LLM.
-- `verify_external` Kiểm tra cơ bản theo kiểu CRITIC.
-- `refine` viết lại đầu ra với lịch sử.
-- Điều kiện dừng  kiểm chứng vượt qua hoặc tối đa 4 lần lặp lại.
+- `generate`:脚本化生成器──
+- `feedback`:LLM 式自我批评──
+- `verify_external`:Critic 式有依据的验证器──
+- `refine`Theo lịch sử, bản xuất bản lại.
+- 停止条件: kiểm chứng qua, hoặc đạt tối đa 4 lần 代。
 
-Đi đi.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-So sánh các tự tinh chỉnh so với CRITIC chạy. CRITIC bắt được một lỗi thực tế tự tinh chỉnh bị bỏ lỡ bởi vì kiểm tra bên ngoài đã đặt nền tự phê bình không.
+So sánh tự tinh chỉnh và hoạt động của CRITIC. CRITIC có thể phát hiện ra sự cố tự tinh chỉnh bị bỏ lỡ, vì các chứng minh bên ngoài có cơ sở mà các nhà phê bình không có.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Phân tích đánh giá của Anthropic là mô hình này trong ngôn ngữ thân thiện với Claude. Các cửa sổ bảo vệ đầu ra của OpenAI Agents SDK có hình CRITIC (bên bảo vệ có thể gọi công cụ). LangGraph gửi một nút phản xạ đọc như tự tinh chỉnh. Sử dụng máy tính Gemini 2.5 của Google thêm một đánh giá an toàn từng bước là một biến thể CRITIC: mọi hành động được xác minh trước khi tham gia.
+Các thiết bị đánh giá của Anthropic được sử dụng để phù hợp với mô hình mô tả ngôn ngữ của Claude. Cơ chế bảo vệ xuất khẩu của OpenAI Agents SDK có hình dạng CRITIC, vì cơ chế bảo vệ có thể sử dụng các công cụ. LongGraph cung cấp các phản ánh tương tự như Self-Refine.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-refine-loop.md`cấu hình một vòng lặp đánh giá-optimizer cho hình dạng nhiệm vụ, tính sẵn có của xác minh và ngân sách lặp lại. Phát ra yêu cầu cho máy phát điện, đánh giá/ xác minh và tối ưu hóa, cộng với chính sách dừng.
+`outputs/skill-refine-loop.md`Theo hình dạng nhiệm vụ, tính khả dụng của bộ xác nhận và quy trình định định kỳ định kỳ định kỳ ngân sách, vòng tròn của bộ xác định, các lời khuyên của bộ xác định hoặc bộ xác định, cũng như chiến lược dừng lại.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Cứ chạy đồ chơi với max_iterations=1. CRITIC vẫn giúp không?
-2. Thay thế xác minh bên ngoài bằng một xác minh ồn ào (những kết quả sai 30% ngẫu nhiên).
-3. Thực hiện một biến thể "tít xét máy phát trên các mô hình khác nhau": mô hình lớn tạo ra, mô hình nhỏ chỉ trích.
-4. Đọc phần 3 CRITIC (arXiv:2305.11738 v4). Hãy nêu tên ba loại công cụ xác minh và đưa ra một ví dụ cho mỗi loại.
-5. Bản đồ OpenAI Agents SDK `output_guardrails`Điều gì SDK sai và điều gì đúng?
+1. 以 max_iterations=1 运行玩具示例──CRITIC còn có giúp đỡ không?
+2. Việc thay đổi các thiết bị kiểm tra bên ngoài thành phiên bản có tiếng ồn, có thể tạo ra 30% tính giả tích cực.
+3. 实现生成器和批评器使用不同模型的变体:大模型生成,小模型批评──¿¿có tốt hơn so với sử dụng cùng một mô hình?
+4. 阅读CRITIC 第 3 节(arXiv:2305.11738 v4) ❖说出三类验证工具,并分别举例──
+5. 将 OpenAI Agents SDK của `output_guardrails`映射到Critic's verifier角色──SDK 哪些地方做错了,哪些地方做对了?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Self-Refine | "LLM that fixes itself" | Generate -> feedback -> refine loop in one model, with history |
-| CRITIC | "Tool-grounded verification" | Replace feedback with an external verifier (search, code, calc, tests) |
-| Evaluator-Optimizer | "Anthropic workflow pattern" | Two roles — evaluator scores, optimizer revises — looped to convergence |
-| Output guardrail | "Post-hoc check" | OpenAI Agents SDK validator that runs after an agent produces output |
-| Verify step | "Critique phase" | The load-bearing decision: grounded or self-rated |
-| Refine history | "What the model already tried" | Prior outputs + critiques prepended to refine prompt; drop and quality collapses |
-| Rubber-stamp loop | "Self-agreement failure" | Same-prompt critique returns "looks good"; fix with structurally different prompts |
-| Stop condition | "Convergence test" | Verifier passes OR no feedback AND iteration cap; never single-condition |
+| Self-Refine | “会修正自己的 LLM” | 单模型中的生成 -> 反馈 -> 改进循环，带历史记录 |
+| CRITIC | “以工具为依据的验证” | 用外部验证器替代反馈，如搜索、代码、计算器、测试 |
+| 评估器-优化器（Evaluator-Optimizer） | “Anthropic 工作流模式” | 两个角色：评估器评分、优化器修改，循环到收敛 |
+| 输出防护机制（Output guardrail） | “事后检查” | 智能体产生输出后运行的 OpenAI Agents SDK 验证器 |
+| 验证步骤（Verify step） | “批评阶段” | 关键决策在于使用外部依据还是自我评分 |
+| 改进历史（Refine history） | “模型已经尝试过什么” | 将先前输出和批评意见前置到改进提示词；去掉后质量会崩塌 |
+| 盲目认可循环（Rubber-stamp loop） | “自我赞同故障” | 同提示词批评只返回“看起来不错”，用结构不同的提示词修复 |
+| 停止条件（Stop condition） | “收敛测试” | 验证器通过 OR 没有反馈 AND 迭代上限，绝不只用单一条件 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Madaan et al., Self-Refine (arXiv:2303.17651)](https://arxiv.org/abs/2303.17651) giấy phép
-- [Gou et al., CRITIC (arXiv:2305.11738)](https://arxiv.org/abs/2305.11738) Kiểm tra dựa trên công cụ
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents) mô hình lưu lượng công việc đánh giá- tối ưu hóa
-- [OpenAI Agents SDK docs](https://openai.github.io/openai-agents-python/) Vệ chắn đầu ra như các bộ xác minh hình CRITIC
+- [Madaan 等人，Self-Refine（arXiv:2303.17651）](https://arxiv.org/abs/2303.17651): bài viết cổ điển
+- [Gou 等人，CRITIC（arXiv:2305.11738）](https://arxiv.org/abs/2305.11738):以工具为依据的验证──
+- [Anthropic，构建有效智能体（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents): đánh giá máy-优化器工作流模式。
+- [OpenAI Agents SDK 文档（Docs）](https://openai.github.io/openai-agents-python/):将输出防护机制用作 CRITIC 式验证器──

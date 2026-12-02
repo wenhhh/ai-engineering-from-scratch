@@ -1,105 +1,106 @@
-# Bản đồ các giả định và giải quyết trước những giả định nguy hiểm nhất
+# 绘制假设地图,先解决风险最高的一项(Khả định bản đồ và giải quyết rủi ro nhất trước)
 
-> Một bản đồ đường dẫn che giấu sự không chắc chắn bên trong các tính năng.
+> 路线图把不确定性藏在功能里. giả định bản đồ tiết lộ: những điều kiện nào phải được thiết lập, những chức năng này chỉ đáng để tồn tại.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lesson 48
-**Time:** ~65 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 48 课
+**Time:** 约 65 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Chuyển đổi công việc được đề xuất thành giả định rõ ràng.
-- Nhận điểm tác động, không chắc chắn và không thể đảo ngược riêng biệt.
-- Chọn thử nghiệm tiếp theo theo rủi ro, không phải nhiệt tình.
-- Thay thế giả định được kiểm tra bằng bằng chứng và quyết định.
+- Sẽ được chuyển đổi thành một giả định rõ ràng.
+- 分别 đánh giá tác động, không chắc chắn và không thể đảo ngược.
+- 根据风险而非热情选择下一项实验──
+- Sử dụng chứng cứ với quyết định thay thế đã thử giả thuyết:.
 
-## Mỗi tòa nhà đều có cá cược
+## Mỗi xây dựng đều chứa cược
 
-Một công cụ xảy ra có thể phụ thuộc vào tất cả những điều này là đúng:
+事故工具可能依赖以下条件全部成立:
 
-- ngữ cảnh cảnh báo báo có đủ thông tin để xác định dịch vụ;
-- Các kỹ sư tin tưởng vào một khuyến nghị mà họ không tự mình lấy ra;
-- Thời gian phản ứng mong muốn quan trọng về mặt hoạt động;
-- dữ liệu cần thiết có thể được truy cập mà không có thẩm quyền không an toàn;
-- dòng công việc xảy ra thường xuyên đủ để biện minh cho việc bảo trì.
+- 告警上下文有足够信息识别服务;
+- 工程师信任并非自导的建议;
+- 期望响应时间在运维上有意义;
+- 无需不安全权限即可访问所需数据;
+- 工作流发生频率足以证明维护投入合理──
 
-Đây không phải là những nhiệm vụ thực hiện mà là điều kiện để xây dựng có giá trị, có thể sử dụng, khả thi và an toàn.
+Những điều này không phải là thực hiện nhiệm vụ, mà xây dựng các điều kiện có giá trị, khả dụng, khả thi và an toàn.
 
-## Các lớp giả định
+## 假设类别(Thông thức giả định)
 
-| Class | Question |
+| 类别 | 问题 |
 |---|---|
-| Value | Will the outcome matter enough? |
-| Usability | Can the user understand and act on it? |
-| Feasibility | Can the system produce it with available data and constraints? |
-| Viability | Can the organization sustain cost, ownership, and operation? |
-| Safety | Can it fail without unacceptable consequence? |
+| 价值（Value） | 成效是否足够重要？ |
+| 可用性（Usability） | 用户能否理解并据此行动？ |
+| 技术可行性（Feasibility） | 系统能否在现有数据与约束下产出它？ |
+| 运营可持续性（Viability） | 组织能否承担成本、责任与运营？ |
+| 安全性（Safety） | 失败时能否避免不可接受的后果？ |
 
-Viết giả định như các câu nói có thể giả mạo. Công tính hữu ích không thể kiểm tra. 8 trong 10 kỹ sư gọi xác định dịch vụ chính xác nhanh hơn với kết quả chỉ đọc có thể.
+Hãy viết giả thuyết thành có thể chứng minh giả thuyết 陈述──功能有用无法测试──十名值班工程师中有八名,只读结果能更快识别正确服务则可以──
 
-## Nguy cơ không phải là một con số
+## 风险不是单个数字 (Risk không phải là một con số)
 
-Phòng thí nghiệm sử dụng ba chiều từ 1 đến 5:
+实验使用三个 1 至 5 分维度:
 
-- **Impact:**thiệt hại nếu giả định là sai.
-- **Uncertainty:**Sự yếu kém của bằng chứng hiện tại.
-- **Irreversibility:**chi phí học tập sau khi cam kết.
+- **影响（Impact）：**假设为假时的损害──
+- **不确定性（Uncertainty）：**Cảm giác yếu kém của chứng cứ trước đây:
+- **不可逆性（Irreversibility）：**已投入实施, mới phát hiện ra chi phí cần phải trả cho tình huống mới.
 
-Điểm số ví dụ nhân tác động và không chắc chắn, sau đó thêm tính không thể đảo ngược. Công thức không phải là phổ quát. Mục đích của nó là buộc nhóm để nói tại sao một người không biết nên được giải quyết trước người khác.
+Các mô hình sẽ ảnh hưởng đến sự không chắc chắn, tăng lên tính không thể đảo ngược.
 
 ```mermaid
 flowchart LR
-  A[Assumptions] --> S[Score risk]
-  S --> H[Highest open risk]
-  H --> X[Cheapest decisive experiment]
-  X --> E{Evidence}
-  E -->|Supports| B[Bounded build]
-  E -->|Rejects| R[Reframe or stop]
+  A[假设] --> S[风险评分]
+  S --> H[最高未解风险]
+  H --> X[最便宜的决定性实验]
+  X --> E{证据}
+  E -->|支持| B[有边界的构建]
+  E -->|否定| R[重新界定或停止]
 ```
 
-## Thiết kế một thí nghiệm, chứ không phải nghi lễ xác nhận
+## 设计实验,而非确认仪式 (Phân tích một thí nghiệm, không phải một nghi lễ xác nhận)
 
-Một thử nghiệm hữu ích có:
+Có thiết bị thử nghiệm hữu ích:
 
-- một tuyên bố có thể là sai;
-- một con người hoặc một mẫu thực tế;
-- kết quả có thể quan sát được;
-- Một ngưỡng được quyết định trước khi kết quả;
-- một quyết định tiếp theo cho thông qua, thất bại, và bằng chứng mơ hồ.
+- Có thể vì chủ đề giả;
+- Nhân dân hoặc thực tế;
+- Kết quả quan sát;
+- 看到结果前决定的值;
+- Để quyết định bước tiếp theo được thiết lập để vượt qua thất bại và chứng minh mờ nhạt.
 
-Tránh các thử nghiệm chỉ chứng minh rằng nhóm có thể xây dựng ý tưởng.
+避免 chỉ thể hiện nhóm có thể đưa ra những ý tưởng làm ra các bài kiểm tra.
 
-## Sự đảo ngược thay đổi trật tự
+## 可逆性改变顺序(Tình trạng thay đổi đảo ngược)
 
-Các lựa chọn có tính chất cao và không thể đảo ngược cần bằng chứng trước đó. Một bản lặp lại chỉ đọc có thể đi trước sự tích hợp sản xuất. Một bộ điều chỉnh tạm thời có thể đi trước việc di chuyển dữ liệu. Một khuyến nghị được phê duyệt bởi con người có thể đi trước hành động tự động.
+Kết quả của việc lựa chọn quan trọng và không thể đảo ngược cần được chứng minh sớm hơn. Chỉ cần đọc và phát hành trước khi sản xuất tích hợp, điều chỉnh tạm thời trước khi chuyển dữ liệu, đề xuất phê duyệt nhân tạo trước khi tự động hành động.
 
-Hình dạng của xây dựng nên theo hình dạng của sự không chắc chắn.
+Làm thế nào để sắp xếp xây dựng công việc, nên phụ thuộc vào sự không chắc chắn của việc đang chờ giải quyết.
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-Phòng thí nghiệm xếp hạng các giả định, phân biệt được thử nghiệm từ các yêu cầu mở, chọn rủi ro mở cao nhất, và viết `outputs/assumption-map.json`- Tôi không biết.
+实验对假设排序,区分已测试与未解决主张,选择最高未解风险,并写入 `outputs/assumption-map.json`
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Thay đổi bằng chứng về giả định rủi ro cao nhất và quan sát cách thí nghiệm tiếp theo thay đổi.
+改变最高风险假设的证据,观察下一项实验如何变化──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Viết ra năm giả định cho một tính năng bạn muốn xây dựng.
-2. Thêm một giả định an toàn mà danh sách tính năng của bạn bỏ qua.
-3. Định nghĩa một ngưỡng khiến bạn dừng xây dựng.
-4. Thay thế một thí nghiệm lớn bằng một thử nghiệm quyết định rẻ hơn.
-5. So sánh xếp hạng rủi ro với ưu tiên trên lộ trình và giải thích sự không phù hợp.
+1. Để xây dựng chức năng viết năm giả thuyết:
+2. 添加功能清单遗漏 Một giả định an toàn:
+3. 定义 một sẽ dẫn đến ngừng xây dựng  giá trị.
+4. Sử dụng thử nghiệm quyết định rẻ hơn để thay thế cho một thí nghiệm lớn.
+5. So sánh xếp hạng rủi ro với các ưu tiên đường, giải thích không phù hợp.
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Barry Boehm, A Spiral Model of Software Development and Enhancement](https://dl.acm.org/doi/10.1145/12944.12948), cho một chu kỳ phát triển dựa trên rủi ro giải quyết sự không chắc chắn trước khi cam kết sâu sắc hơn.
-- [Dardenne, van Lamsweerde, and Fickas, Goal-Directed Requirements Acquisition](https://doi.org/10.1016/0167-6423(93)90021-G), để tinh chỉnh mục tiêu trong khi làm nổi lên những trở ngại và hạn chế.
+- [Barry Boehm：软件开发与改进的螺旋模型（A Spiral Model of Software Development and Enhancement）](https://dl.acm.org/doi/10.1145/12944.12948), thảo luận trước khi tham gia sâu hơn giải quyết vòng lặp phát triển không chắc chắn.
+- [Dardenne、van Lamsweerde 与 Fickas：目标导向需求获取（Goal-Directed Requirements Acquisition）](https://doi.org/10.1016/0167-6423(93)90021-G), thảo luận về mục tiêu, đồng thời tiết lộ những trở ngại và ràng buộc.
 
-## Những gì bạn giữ
+## 保留产物 (Những gì bạn giữ)
 
-Cứ giữ lại`outputs/assumption-map.json`Bài học tiếp theo sử dụng nó để chọn mảnh nhỏ nhất có thể tạo ra bằng chứng quyết định.
+Bảo trì`outputs/assumption-map.json` 下一课 Sử dụng nó chọn để tạo ra các mảnh nhỏ nhất của chứng cứ quyết định.

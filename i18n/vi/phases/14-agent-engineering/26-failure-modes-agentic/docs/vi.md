@@ -1,132 +1,133 @@
-# Các phương thức thất bại: Tại sao các đại lý bị phá vỡ
+# 失效模式:智能体为什么出错(Phục bại Mode: Tại sao các đại lý phá vỡ)
 
-> MASFT (Berkeley, 2025) liệt kê 14 chế độ thất bại đa đại lý trong 3 loại. Taxonomy của Microsoft ghi lại cách các lỗi AI hiện có tăng cường trong cài đặt đại lý. Dữ liệu lĩnh vực công nghiệp hội tụ về năm chế độ lặp lại: hành động ảo giác, trượt phạm vi, sai lầm hàng loạt, mất ngữ cảnh, lạm dụng công cụ.
+> MASFT(Berkeley,2025) sẽ phân loại 14 loại mô hình thất bại đa năng trong 3 loại. Hệ thống phân loại của Microsoft ghi lại cách AI thất bại hiện có được mở rộng trong tình huống cơ thể thông minh.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 05 (Self-Refine and CRITIC), Phase 14 · 24 (Observability)
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 05（自我改进（Self-Refine）与 CRITIC），第 14 阶段 · 24（可观测性）
+**Time:** 约 60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Đặt tên ba loại thất bại của MASFT và ít nhất bốn chế độ cụ thể trong mỗi.
-- Giải thích tại sao sự thất bại của nhân viên làm tăng cường các chế độ thất bại AI hiện có (chính hướng, ảo giác).
-- Mô tả năm chế độ lặp lại trong ngành và giảm thiểu chúng.
-- Thực hiện một máy dò stdlib mà thẻ chất liệu theo dõi với các nhãn chế độ thất bại.
+- 列出 MASFT 3 loại thất bại, và trong mỗi loại ít nhất 4 mô hình cụ thể được liệt kê.
+- Giải thích tại sao sự thất bại của cơ thể thông minh sẽ làm tăng các mô hình thất bại của AI hiện có, chẳng hạn như thiên vị và ảo giác.
+- Mô tả 5 mô hình xuất hiện lặp lại trong ngành và các biện pháp giảm bớt.
+- Sử dụng tiêu chuẩn thực hiện kiểm tra, để theo dõi các thông minh.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Các nhóm vận chuyển các đại lý làm việc trên 90% các dấu vết. 10% lỗi không phải là tiếng ồn ngẫu nhiên  chúng rơi vào một số nhỏ các loại lặp lại. Một khi bạn có thể đặt tên cho chúng, bạn có thể theo dõi chúng và sửa chữa chúng.
+Theo theo dõi hoạt động, các bộ phận thông minh của nhóm có thể có 90% hoạt động bình thường. Phần còn lại của 10% thất bại không phải là tiếng ồn ngẫu nhiên, mà nằm trong một số ít các loại lặp lại.
 
-## Khái niệm
+## 概念(The Concept)
 
-### MASFT (Berkeley, arXiv:2503.13657)
+### - Tôi không biết.
 
-Các loại này có thể phân biệt đáng tin cậy.
+多智能体系统失败分类体系 (多智能体系统失败分类体系)  14 种失效模式聚聚为 3 类.
 
-Tầm quan trọng: các lỗi là những lỗi thiết kế cơ bản trong các hệ thống đa đại lý, chứ không phải là những hạn chế LLM để sửa chữa bằng các mô hình cơ bản tốt hơn.
+Chủ đề cốt lõi: thất bại là do những thiếu sót thiết kế cơ bản của hệ thống đa năng thông minh, chứ không phải là những hạn chế của mô hình cơ bản tốt hơn có thể giải quyết bằng cách giải quyết LLM.
 
-### Microsoft Taxonomy của chế độ thất bại trong các hệ thống AI đại lý
+### Microsoft 智能体 AI 系统失效模式分类(Microsoft Taxonomy of Failure Mode in Agentic AI Systems)
 
-- Những thất bại AI hiện có (chính hướng, ảo giác, rò rỉ dữ liệu) tăng cường trong các thiết lập cơ quan.
-- Những thất bại mới xuất hiện từ tự trị: hành động không dự định trên quy mô, lạm dụng công cụ, trôi dạt nhiệm vụ.
-- Báo trắng là sổ đăng ký rủi ro cho các sản phẩm đại lý.
+-  Sự thất bại của AI hiện có, như sự thiên vị, ảo giác và rò rỉ dữ liệu, được tăng cường trong tình hình của các cơ thể thông minh.
+- Tự chủ có thể mang lại những thất bại mới: động tác không mong đợi quy mô lớn, sử dụng sai dụng công cụ, chuyển giao nhiệm vụ.
+- The whitepaper là bảng ghi danh sản phẩm thông minh.
 
-### Characterizing Faults in Agentic AI (arXiv:2603.06847)
+### 智能体 AI 故障特征(Chác định các lỗi trong AI đại lý,arXiv:2603.06847)
 
-- Những thất bại phát sinh từ sự dàn xếp, sự tiến hóa của trạng thái nội bộ và sự tương tác của môi trường.
-- Không chỉ là "định dạng xấu" hay "mô hình xấu xuất phát".
+- 失败来自编排, nội bộ, tình trạng phát triển và môi trường giao tiếp.
+- Không chỉ là một mô hình xấu xuất hiện.
 
-### LLM Agent Hallucinations Survey (arXiv:2509.18970)
+### LLM 智能体幻觉综述(LLM Agent Hallucinations Survey,arXiv:2509.18970)
 
-Hai biểu hiện chính:
+两种主要表现:
 
-1. **Instruction-following Deviation** Đại lý không theo lệnh hệ thống.
-2. **Long-range Contextual Misuse** đại lý quên hoặc áp dụng sai ngữ cảnh từ lượt trước.
+1. **指令遵循偏离（Instruction-following Deviation）**:智能体不遵循系统提示词──
+2. **长距离上下文误用（Long-range Contextual Misuse）**: Nhất trí nhớ hoặc sử dụng sai lầm trong các phiên đầu tiên trên:
 
-Hầm lẫn dự định: Tránh (giải hành vi bị bỏ qua), Tháo phí (giải hành vi lặp lại), Tránh (giải hành hành vi không hợp lệ).
+子意图错误(Sự cố ý sai lầm):遗漏(Lá bỏ,漏掉步骤)、冗余(Lá thải,重复步骤)、乱序(Bất ổn,步骤顺序错误)。
 
-### Năm chế độ lặp lại trong ngành
+### 行业反复出现的五种模式 (Lên trí liên tục trong ngành)
 
-Các phân tích trường Arize, Galileo, NimbleBrain 2024-2026 hội tụ về:
+Arize, Galileo, NimbleBrain trong phân tích thực địa năm 2024-2026 cùng lưu ý:
 
-1. **Hallucinated actions.**Trưởng lý gọi một công cụ không tồn tại hoặc chế tạo ra những lập luận.
-2. **Scope creep.**Trưởng lý mở rộng nhiệm vụ vượt ra ngoài yêu cầu của người dùng (tạo thêm PR, gửi thêm email).
-3. **Cascading errors.**Một cuộc gọi sai tạo ra các hiệu ứng dòng chảy sau. Một ảo giác SKU ảo tạo ra bốn cuộc gọi API.
-4. **Context loss.**Các nhiệm vụ dài hạn quên đi những hạn chế quay sớm.
-5. **Tool misuse.**gọi công cụ đúng với các lập luận sai, hoặc công cụ sai hoàn toàn.
+1. **幻觉动作（Hallucinated actions）。**智能体调用 không có công cụ hoặc giả mạo các tham số.
+2. **范围蔓延（Scope creep）。**智能体将任务扩展到用户要求之外, ví dụ: tạo thêm PR 发送额外邮件
+3. **级联错误（Cascading errors）。**Một lỗi调用引发下游影响──虚构 SKU 的幻觉触发四次 API调用,演变为多系统事故──
+4. **上下文丢失（Context loss）。**长周期任务忘记早期轮次的约束──
+5. **工具误用（Tool misuse）。**Sử dụng các yếu tố sai lầm để điều chỉnh công cụ chính xác, hoặc hoàn toàn điều chỉnh công cụ sai lầm.
 
-Các đại lý không thể phân biệt "Tôi thất bại" và "các nhiệm vụ là không thể" và thường ảo giác một thông điệp thành công trên 400 lỗi để đóng vòng lặp.
+级联最破坏性──智能体无法区分我失败与任务不可能完成,常在收到400 错误时编制成功消息,以结束循环──
 
-### Giảm thiểu: cổng ở mỗi bước
+### 缓解措施:每步设置门禁(Mối giải pháp: cổng ở mỗi bước)
 
-Các cổng xác minh tự động tại mọi bước của chuỗi lý luận, kiểm tra cơ sở thực tế đối với tình trạng môi trường.
+Trong mỗi bước của chuỗi khuyến cáo, thiết lập tự động kiểm tra, kiểm tra tình trạng môi trường dựa trên thực tế, cụ thể bao gồm:
 
-- Định dạng an toàn từng bước (Học 21).
-- Truy hiệu hóa lập luận gọi công cụ (Dạy 06).
-- Kiểm tra nội dung được lấy lại với các sự kiện được biết (Dạy học 05, CRITIC).
-- Khám phá ảo giác thành công bằng cách kiểm tra lại trạng thái (tệp thực sự được tạo ra không?).
+- 逐步步安全分类器 (第 21 课)
+- 工具调用参数校验 ((第 06 课)
+- Để kiểm tra nội dung của việc kiểm tra với các thực tế đã biết được, hãy kiểm tra các thực tế đã biết được.
+- 重新探测状态,检测成功幻觉, ví dụ: tài liệu có thực sự được tạo ra không.
 
-### Khi việc giám sát thất bại đi sai
+### 失败监控的错区 (nơi việc giám sát thất bại không tốt)
 
-- **Tagging only crashes.**Hầu hết các lỗi của đại lý đều tạo ra hiệu quả.
-- **No baseline.**Việc phát hiện sự biến động cần một điều tốt nhất; nếu không có nó bạn không thể nói "điều này đang trở nên tồi tệ hơn".
-- **Over-alerting.**Mỗi thất bại tạo ra một trang, nhóm và giới hạn tốc độ.
+- **只标注崩溃（Tagging only crashes）。**Hầu hết các hệ thống thông minh thất bại sẽ tạo ra xuất hiện có vẻ hiệu quả, cần kiểm tra cấp độ nội dung.
+- **没有基线（No baseline）。**漂移检测 cần phiên bản bình thường cuối cùng; nếu không không có thể phán đoán tình hình đang thay đổi.
+- **过度告警（Over-alerting）。**Mỗi lần thất bại đều gọi nhân viên đáng giá.
 
 ```figure
 failure-cascade
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện một stdlib mode failure tagger:
+`code/main.py`Sử dụng tiêu chuẩn để thực hiện thất bại Mode Tagger:
 
-- Một bộ dữ liệu theo dõi tổng hợp bao gồm năm chế độ.
-- Các chức năng phát hiện theo chế độ (chương thức ký hiệu trên các cuộc gọi công cụ, đầu ra, các hành động lặp lại).
-- Một thẻ đánh dấu từng dấu vết và báo cáo phân phối chế độ.
+- 覆盖五种模式的合成追踪数据集──
+- Mỗi mô hình của các chức năng kiểm tra, trong công cụ调用,输出 và lặp lại hoạt động phù hợp đặc điểm.
+- Để mỗi bài theo dõi các dấu hiệu và báo cáo các kiểu phân phối các dấu hiệu.
 
-Đi đi.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Kết quả: nhãn theo dõi + phân phối tổng thể, tái tạo giá rẻ của những gì bề mặt tập hợp dấu vết của Phoenix.
+输出: theo dõi theo dõi 标签 và phân phối汇总, để trả lại chi phí thấp Phoenix  theo dõi tập hợp tiết lộ nội dung.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-- **Phoenix**cho việc phân nhóm sản xuất (Lớp 24).
-- **Langfuse**cho việc chơi lại phiên + ghi chú.
-- **Custom**cho các chữ ký cụ thể về miền mà nền tảng quan sát của bạn không thể phát hiện.
+- **Phoenix**: dùng để sản xuất漂移聚类 ((第 24 课)
+- **Langfuse**: dùng để nói chuyện với người dùng
+- **自定义实现（Custom）**:检测可观测性平台无法识别领域特定特征──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-failure-detector.md`tạo ra các máy dò chế độ thất bại phù hợp với miền của bạn, được kết nối với một cửa hàng theo dõi.
+`outputs/skill-failure-detector.md`Sinh ra cho các lĩnh vực của mình không hiệu quả mô hình kiểm tra, và kết nối theo dõi lưu trữ.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một bộ phát hiện cho "hạt giác thành công": đại lý trả lại thành công nhưng trạng thái mục tiêu không thay đổi.
-2. Đánh dấu 100 dấu vết thực sự từ một sản phẩm mà bạn đã xây dựng.
-3. Thực hiện một số liệu "đường kính thủy triều": do sự thất bại ở bước N, nó ảnh hưởng đến bao nhiêu bước hạ lưu?
-4. Hãy đọc 14 chế độ thất bại của MASFT, chọn 3 chế độ áp dụng cho sản phẩm của bạn, viết các máy dò.
-5. Đưa một bộ dò vào một công việc CI: thất bại khi xây dựng nếu >=5% các dấu vết gắn thẻ một chế độ.
+1. 添加成功幻觉检测器:智能体 trở lại thành công, nhưng mục tiêu không thay đổi.
+2. 标签 tự phát triển sản phẩm 100 条 thực sự theo dõi.
+3. 实现级联半径标志:第N 步失败 ảnh hưởng đến bao nhiêu bước xuống?
+4. 阅读 MASFT's 14 种失效模式, chọn 3 种适合产品的模式, biên soạn kiểm tra器──
+5. Đưa một máy kiểm tra vào CI: Nếu >=5% theo dõi đánh dấu một kiểu dáng, thì xây dựng thất bại.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| MASFT | "Multi-agent failure taxonomy" | Berkeley 14-mode categorization |
-| Cascading error | "Ripple failure" | One early mistake propagates through N steps |
-| Context loss | "Forgot the constraint" | Long-horizon turn drops early-turn facts |
-| Tool misuse | "Wrong tool / wrong args" | Valid call, wrong invocation |
-| Success hallucination | "Faked completion" | Agent claims success on a 400; state unchanged |
-| Scope creep | "Overreach" | Agent does more than asked |
-| Instruction-following deviation | "Disobedience" | Ignores system prompt or user constraint |
-| Sub-intention errors | "Plan bugs" | Omission, redundancy, disorder in plan execution |
+| MASFT | “多智能体失败分类体系” | Berkeley 的 14 模式分类 |
+| 级联错误（Cascading error） | “连锁失败” | 一个早期错误传播到 N 个步骤 |
+| 上下文丢失（Context loss） | “忘了约束” | 长周期轮次丢失早期事实 |
+| 工具误用（Tool misuse） | “工具错 / 参数错” | 调用形式有效，实际使用错误 |
+| 成功幻觉（Success hallucination） | “伪造完成” | 收到 400 时声称成功，但状态未变 |
+| 范围蔓延（Scope creep） | “越界” | 智能体做得比要求更多 |
+| 指令遵循偏离（Instruction-following deviation） | “不服从” | 忽略系统提示词或用户约束 |
+| 子意图错误（Sub-intention errors） | “计划缺陷” | 执行计划时遗漏、冗余或乱序 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Cemri et al., MASFT (arXiv:2503.13657)](https://arxiv.org/abs/2503.13657) 14 chế độ thất bại, 3 loại
-- [Microsoft, Taxonomy of Failure Mode in Agentic AI Systems](https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/microsoft/final/en-us/microsoft-brand/documents/Taxonomy-of-Failure-Mode-in-Agentic-AI-Systems-Whitepaper.pdf) Đăng ký rủi ro
-- [Arize Phoenix](https://docs.arize.com/phoenix) Nhóm phân phối lở trong thực tế
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents) khi các mô hình đơn giản hơn tránh các chế độ hoàn toàn
+- [Cemri 等，MASFT（arXiv:2503.13657）](https://arxiv.org/abs/2503.13657)14 种模式, 3 个类别
+- [Microsoft《智能体 AI 系统失效模式分类》（Taxonomy of Failure Mode in Agentic AI Systems）](https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/microsoft/final/en-us/microsoft-brand/documents/Taxonomy-of-Failure-Mode-in-Agentic-AI-Systems-Whitepaper.pdf): 风险登记表
+- [Arize Phoenix](https://docs.arize.com/phoenix):漂移聚类实践
+- [Anthropic《构建有效的智能体》（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents)Khi nào có thể sử dụng mô hình đơn giản hơn hoàn toàn tránh mô hình thất bại

@@ -1,231 +1,231 @@
-# Kỹ thuật máy chủ: Tại sao các mô hình có khả năng vẫn thất bại
+# 智能体工作台工程:有能力的模型为什么仍然失败(Agent Workbench Engineering: Why Capable Models Still Fail)
 
-> Một mô hình có khả năng không đủ. Các đại lý đáng tin cậy cần một bàn làm việc: hướng dẫn, trạng thái, phạm vi, phản hồi, xác minh, xem xét và giao.
+> Chỉ có một mô hình có năng lực mạnh còn không đủ. Một mô hình có năng lực mạnh cũng không đủ.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 26 (Failure Modes)
-**Time:** ~45 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 01（智能体循环），第 14 阶段 · 26（失效模式）
+**Time:** 约 45 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Khả năng mô hình tách biệt với độ tin cậy thực hiện.
-- Hãy cho tên bảy mặt bàn làm việc quyết định liệu một nhân viên có được chuyển đi hay không.
-- So sánh một chạy chỉ trong thời gian nhanh với một chạy được hướng dẫn trên bàn làm việc trên một nhiệm vụ repo nhỏ.
-- Tạo một báo cáo về chế độ thất bại mà lập bản đồ mỗi bề mặt bị bỏ qua đến triệu chứng nó gây ra.
+- 区分模型能力与执行可靠性.
+- 列出决定智能体能否交付的七项工作台支能力 (Tạm dịch: 列出决定智能体能否交付的七项工作台支能力)
+- Trong nhiệm vụ kho nhỏ, đối với chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ chỉ
+- 产出失效模式报告, sẽ mô tả khả năng hỗ trợ của mỗi thiếu hụt vào các triệu chứng gây ra nó.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn bỏ một mô hình biên giới vào một repo thực tế và yêu cầu nó thêm xác thực đầu vào. Nó mở bốn tệp, viết mã có thể tin cậy, tuyên bố thành công và dừng lại. Bạn chạy các thử nghiệm. Hai thất bại. Một tệp thứ ba được chạm vào không có liên quan đến xác thực. Không có ghi lại những gì đại lý giả định, những gì nó đã thử trước tiên, hoặc những gì còn lại để làm.
+Bạn sẽ đặt mô hình tiền tuyến vào kho thực tế, yêu cầu tăng lượng nhập học. Nó mở bốn tệp, viết ra mã có vẻ hợp lý, tuyên bố thành công và dừng lại. Bạn chạy thử nghiệm, hai thất bại. Nó cũng chuyển một tệp không liên quan đến thử nghiệm. Không có ghi chép cho thấy các cơ thể thông minh đã làm gì giả định, trước đó đã thử gì, còn gì không hoàn thành.
 
-Mô hình không sai về Python, nó sai về công việc, nó không biết được điều gì được tính là đã được thực hiện, nơi nó được phép viết, những bài kiểm tra nào có thẩm quyền, hoặc cách tiếp theo sẽ bắt đầu.
+模型 không hiểu Python, mà không hiểu công việc này. Nó không biết được kết thúc kế hoạch gì. Nó cho phép ghi vào trong đó.
 
-Đây không phải là lỗi mô hình mà là lỗi bàn làm việc, bề mặt xung quanh đại lý thiếu các bộ phận biến một thế hệ một cú bắn thành kỹ thuật đáng tin cậy, có thể sử dụng lại.
+Đây không phải là một lỗi mô hình, mà là một lỗi cơ sở công việc.
 
-## Khái niệm
+## 概念(The Concept)
 
-Một bàn làm việc là môi trường hoạt động bao quanh mô hình trong một nhiệm vụ.
+工作台是模型执行任务时处的操作环境,具有七支能力:
 
-| Surface | What it carries | Failure when missing |
+| 支撑能力 | 承载内容 | 缺失时的失败 |
 |---------|-----------------|----------------------|
-| Instructions | Startup rules, forbidden actions, definition of done | Agent guesses what shipping means |
-| State | Current task, touched files, blockers, next action | Each session restarts from zero |
-| Scope | Allowed files, forbidden files, acceptance criteria | Edits leak into unrelated code |
-| Feedback | Real command output captured into the loop | Agent declares success on a 400 |
-| Verification | Tests, lint, smoke run, scope check | "Looks good" reaches main |
-| Review | A second pass with a different role | Builder marks own homework |
-| Handoff | What changed, why, what is left | Next session re-discovers everything |
+| 指令（Instructions） | 启动规则、禁止动作、完成定义 | 智能体猜测交付意味着什么 |
+| 状态（State） | 当前任务、改动文件、阻塞、下一步动作 | 每个会话从零开始 |
+| 范围（Scope） | 允许文件、禁止文件、验收标准 | 修改蔓延到无关代码 |
+| 反馈（Feedback） | 将真实命令输出送回循环 | 智能体收到 400 仍宣告成功 |
+| 验证（Verification） | 测试、代码检查、冒烟运行、范围检查 | “看起来不错”就进入 main |
+| 审查（Review） | 不同角色的第二轮检查 | 构建者自己评判工作是否合格 |
+| 交接（Handoff） | 改了什么、为什么、还剩什么 | 下个会话重新发现一切 |
 
-Bàn làm việc độc lập với mô hình. Bạn có thể thay đổi mô hình và giữ bề mặt. Bạn không thể thay đổi bề mặt và giữ độ tin cậy.
+工作台独立于模型── bạn có thể thay đổi mô hình và giữ lại khả năng này, nhưng không thể tự động thay đổi khả năng này cũng giữ lại độ tin cậy──
 
 ```mermaid
 flowchart LR
-  Task[Task] --> Scope[Scope Contract]
-  Scope --> State[Repo Memory]
-  State --> Agent[Agent Loop]
-  Agent --> Feedback[Runtime Feedback]
-  Feedback --> Verify[Verification Gate]
-  Verify --> Review[Reviewer]
-  Review --> Handoff[Handoff]
+  Task[任务] --> Scope[范围契约]
+  Scope --> State[仓库记忆]
+  State --> Agent[智能体循环]
+  Agent --> Feedback[运行时反馈]
+  Feedback --> Verify[验证关卡]
+  Verify --> Review[审查者]
+  Review --> Handoff[交接]
   Handoff --> State
 ```
 
-Chuyện này sẽ đóng lại trong tập tin trạng thái, không phải trong lịch sử trò chuyện.
+整个循环通过状态文件接,而不依赖聊天历史──聊天记录可能丢失,仓库才是权威记录系统 (系统记录) ⋅
 
-### Bàn làm việc so với kỹ thuật nhanh
+### 工作台与提示词工程(Bên công việc so với kỹ thuật nhanh)
 
-Việc nhắc nhở cho mô hình biết bạn muốn gì trong lượt này. Một bàn làm việc cho mô hình biết làm thế nào để làm việc qua các lượt và qua các phiên. Hầu hết các câu chuyện thất bại của đại lý là thất bại bàn làm việc mặc quần áo kỹ thuật nhắc nhở.
+提示词告诉模型本轮要什么,工作台告诉模型如何跨轮次、跨会话做工作──大多数被称为提示词工程问题的智能体失败,实际是工作台失败──
 
-### Bàn làm việc so với khung
+### 工作台与框架 (chủ bàn làm việc so với khung)
 
-Một framework cung cấp cho bạn một runtime (LangGraph, AutoGen, Agents SDK). một workbench cung cấp cho đại lý một nơi để làm việc trong runtime đó. bạn cần cả hai. mini track này là về thứ hai.
+框架提供运行时,如 LangGraph、AutoGen、Agents SDK──工作台在运行时给智能体提供工作场所──两者都需要──本小专题讨论后者──
 
-### Lý luận từ nguyên thủy, không phải từ phân loại nhà cung cấp
+### Từ cơ bản cấu thành推理,而非厂商分类(Tầm luận từ nguyên thủy, không phải từ phân loại nhà cung cấp)
 
-Có rất nhiều bài viết về "kỹ thuật dây đeo" ngay bây giờ. Addy Osmani, OpenAI, Anthropic, LangChain, Martin Fowler, MongoDB, HumanLayer, Augment Code, Thoughtworks, danh sách tuyệt vời của walkinglabs, và một đập trống ổn định của các phần Medium và Hacker News đều mang nó. Họ không đồng ý về ranh giới của một vòng xoáy là gì, trong phạm vi, và vốn từ vựng để sử dụng. Chúng ta không cần phải chọn một bên. Bảy bề mặt là một lớp UX; bên dưới mỗi bàn làm việc là cùng một bộ nguyên thủy hệ thống phân tán giữ bất kỳ hậu kết đáng tin cậy nào.
+当前关于执行框架工程 (Harness engineering) 的文章很多──Addy Osmani、OpenAI、Anthropic、LangChain、Martin Fowler、MongoDB、HumanLayer、Augment Code、Thoughtworks、walkinglabs 精选列表,以及持续出现的Medium 和 Hacker News 文章,都在讨论它──它们对执行框架的边界、范围和词汇都有看法──我们不必选择边缘──七支能力是用户体验层;每个工作台底下,都是支可靠后端的同一组分布式系统基本构构──
 
-Tháo nhãn đại lý một lúc. Một hành trình đại lý là tính toán vượt qua thời gian, quy trình và máy. Để làm cho nó đáng tin cậy bạn cần những nguyên thủy giống như bất kỳ hệ thống sản xuất nào cần.
+暂时删除智能体标签──智能体运行是跨时间、进程和机器的计算── để làm cho nó đáng tin cậy, cần các thành phần cơ bản của bất kỳ hệ thống sản xuất nào──
 
-| Primitive | What it is | What it carries for an agent |
+| 基本构件 | 它是什么 | 为智能体承载什么 |
 |-----------|------------|------------------------------|
-| Function | Typed handler. Pure where possible. Owns its inputs and outputs. | A tool call, a rule check, a verification step, a model invocation |
-| Worker | Long-lived process that owns one or more functions and a lifecycle | The builder, the reviewer, the verifier, an MCP server |
-| Trigger | Event source that invokes a function | Agent loop tick, HTTP request, queue message, cron, file change, hook |
-| Runtime | The boundary that decides what runs where, with what timeouts and resources | Claude Code's process, LangGraph's runtime, a worker container |
-| HTTP / RPC | The wire between caller and worker | Tool-call protocol, MCP request, model API |
-| Queue | Durable buffer between trigger and worker; back-pressure, retry, idempotency | The task board, the feedback log, the review inbox |
-| Session persistence | State that survives crashes, restarts, model swaps | `agent_state.json`, checkpoints, KV stores, the repo itself |
-| Authorization policy | Who can call what function with which scope | Allowed/forbidden files, approval boundaries, MCP capability lists |
+| 函数（Function） | 带类型的处理程序，尽可能保持纯函数，拥有自身输入与输出 | 工具调用、规则检查、验证步骤、模型调用 |
+| 工作者（Worker） | 拥有一个或多个函数及生命周期的长期进程 | 构建者、审查者、验证者、MCP 服务器 |
+| 触发器（Trigger） | 调用函数的事件源 | 智能体循环节拍、HTTP 请求、队列消息、定时任务、文件变化、钩子 |
+| 运行时（Runtime） | 决定什么在哪里运行，以及超时和资源限制的边界 | Claude Code 进程、LangGraph 运行时、工作者容器 |
+| HTTP / RPC | 调用方与工作者之间的通信线路 | 工具调用协议、MCP 请求、模型 API |
+| 队列（Queue） | 触发器与工作者之间的持久缓冲，提供背压、重试、幂等性 | 任务板、反馈日志、审查收件箱 |
+| 会话持久化（Session persistence） | 在崩溃、重启、模型切换后保留的状态 | `agent_state.json`、检查点、键值存储、仓库本身 |
+| 授权策略（Authorization policy） | 谁能在何种范围内调用什么函数 | 允许/禁止文件、审批边界、MCP 能力列表 |
 
-Bây giờ hãy lập bản đồ bảy bề mặt bàn làm việc trên những thứ nguyên thủy đó.
+现在将七项工作台支能力(Bên làm việc)映射到这些基本构件──
 
-- **Instructions** chính sách + function metadata. quy tắc là kiểm tra (các chức năng).`AGENTS.md`) là chính sách gắn liền với khởi động thời gian chạy.
-- **State** session persistence. một keyed store đọc runtime tại mỗi bước. file, KV, hoặc DB; sự liên tục của semantics quan trọng, backend lưu trữ không.
-- **Scope** chính sách ủy quyền cho mỗi nhiệm vụ. Các quả cầu được phép/không được phép là một ACL.
-- **Feedback** Lập nhật ký cuộc gọi được ghi vào một hàng. Mỗi cuộc gọi shell là một bản ghi, bền, có thể chơi lại.
-- **Verification** một hàm. xác định tính trên đầu vào. được kích hoạt khi nhiệm vụ đóng. thất bại đóng.
-- **Review** một công nhân riêng với quyền đọc chỉ về các vật thể xây dựng và quyền viết chỉ về các báo cáo đánh giá.
-- **Handoff** một bản ghi lâu dài được phát ra bởi một kích hoạt cuối phiên.
+- **指令**:策略与函数元数据──规则是检查函数──路由器(`AGENTS.md`(c) là một chiến lược khởi động liên quan đến hoạt động.
+- **状态**Các tập tin, tài liệu, kho lưu trữ hoặc cơ sở dữ liệu đều có thể; quan trọng là các ngữ nghĩa, chứ không phải là cuối lưu trữ.
+- **范围**: mỗi nhiệm vụ授权策略──允许/禁止的通配模式是访问控制列表(ACL), cần phê duyệt cấu trúc权限格(Permission lattice)
+- **反馈**:写入队列调用日志──每次Shell调用都是持久、可重放的记录──
+- **验证**Một hàm: một hàm. đối với nhập có tính xác định. nhiệm vụ đóng cửa khi bị kích hoạt. thất bại khi từ chối bỏ.
+- **审查**: người làm việc độc lập, chỉ có quyền đọc sản phẩm của người xây dựng, chỉ có quyền viết bản báo cáo kiểm tra.
+- **交接**: cuộc họp kết thúc cảm biến phát hành ghi chép lâu dài, Next cuộc họp khởi động cảm biến đọc nó.
 
-Bản thân vòng tròn đại lý là một người lao động tiêu thụ các sự kiện (thông điệp người dùng, kết quả công cụ, dấu hiệu thời gian), gọi các chức năng (chương trình, sau đó các công cụ mà mô hình chọn), viết hồ sơ (thế trạng, phản hồi), và phát ra các kích hoạt (thêm lại, xem xét, chuyển giao). Không có bí ẩn; cùng một hình dạng như một bộ xử lý công việc.
+Chuyện thông minh tự nó là người làm việc: tiêu dùng thông tin, kết quả, thời gian, các sự kiện, các chức năng, các công cụ được chọn trong mô hình, tình trạng đăng nhập và phản ghi chép, phát hành chứng chỉ, kiểm tra, giao tiếp và phát tín hiệu.
 
-### Các mẫu trong lưu thông, được dịch sang nguyên thủy
+### 将流行模式译回基本构件(Các mẫu trong lưu thông, được dịch thành nguyên thủy)
 
-Mỗi mô hình dây đeo phổ biến đều giảm xuống còn 8 cái nguyên thủy.
+Mỗi mô hình khung thực hiện phổ biến, đều có thể kết luận vào 8 cấu trúc cơ bản này:
 
-| Vendor or community pattern | What it actually is |
+| 厂商或社区模式 | 实际是什么 |
 |------------------------------|--------------------|
-| Ralph Loop (Claude Code, Codex, agentic_harness book) — re-inject original intent into a fresh context window when the agent tries to stop early | A trigger that re-enqueues a task with a clean context; session persistence carries the goal forward |
-| Plan / Execute / Verify (PEV) | Three workers, one per role, communicating via state and a queue between phases |
-| Harness-compute separation (OpenAI Agents SDK, April 2026) — split control plane from execution plane | Restating control-plane / data-plane. Predates the agent label by decades |
-| Open Agent Passport (OAP, March 2026) — sign and audit every tool call against a declarative policy before execution | An authorization policy enforced by a pre-action worker, with a signed audit queue |
-| Guides and Sensors (Birgitta Böckeler / Thoughtworks) — feedforward rules + feedback observability | Authorization policy + verification functions + observability traces |
-| Progressive compaction, 5-stage (Claude Code reverse engineering, April 2026) | A state-management worker that runs cron-like over session persistence to keep it within a budget |
-| Hooks / middleware (LangChain, Claude Code) — intercept model and tool calls | Triggers + functions wrapped around the runtime's invocation path |
-| Skills as Markdown with progressive disclosure (Anthropic, Flue) | A function registry where the function metadata is loaded into context just-in-time |
-| Sandbox agents (Codex, Sandcastle, Vercel Sandbox) | The compute plane: a runtime with isolated filesystem, network, and lifecycle |
-| MCP servers | Workers exposing functions over a stable RPC, with capability lists as authorization |
+| Ralph Loop（Claude Code、Codex、agentic_harness 书籍）：智能体尝试提前停止时，将原始意图重新注入新上下文窗口 | 将任务以干净上下文重新入队的触发器；会话持久化将目标向前传递 |
+| 计划 / 执行 / 验证（PEV） | 三个工作者各担任一个角色，通过状态与阶段间队列通信 |
+| 执行框架与计算分离（OpenAI Agents SDK，2026 年 4 月）：分离控制平面与执行平面 | 重述控制平面 / 数据平面；该概念比智能体标签早几十年 |
+| Open Agent Passport（OAP，2026 年 3 月）：执行前按声明式策略签名并审计每次工具调用 | 动作前工作者执行授权策略，并附带签名审计队列 |
+| 指引与传感器（Guides and Sensors，Birgitta Böckeler / Thoughtworks）：前馈规则与反馈可观测性 | 授权策略、验证函数、可观测性追踪 |
+| 五阶段渐进压缩（Claude Code 逆向工程，2026 年 4 月） | 像定时任务一样作用于会话持久化的状态管理工作者，使其保持在预算内 |
+| 钩子 / 中间件（LangChain、Claude Code）：拦截模型和工具调用 | 包裹运行时调用路径的触发器与函数 |
+| 渐进披露的 Markdown 技能（Anthropic、Flue） | 函数注册表，函数元数据按需及时加载到上下文 |
+| 沙箱智能体（Codex、Sandcastle、Vercel Sandbox） | 计算平面：文件系统、网络、生命周期隔离的运行时 |
+| MCP 服务器 | 通过稳定 RPC 暴露函数的工作者，以能力列表作为授权 |
 
-Mỗi mục trong bảng đó là cộng đồng đại lý đến một nguyên thủy đã có một tên trong hệ thống phân tán và cho nó một tên mới.
+Trong đó, mỗi mục là một phần cơ bản của hệ thống phân tán đã được phát hiện nổi tiếng, được trao tên mới.
 
-### Những gì biên lai thực sự nói
+### 证据究竟说明什么 (Điều gì chính xác được ghi trên biên lai)
 
-Việc tuyên bố về đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo đeo
+ thực hiện khung trọng tâm trên mô hình chủ đề hiện nay có hỗ trợ số. Đáng hiểu, vì đây cũng là lý do trung thực duy nhất mà mô hình thông minh hơn  đối lập.
 
-- Terminal Bench 2.0  cùng một mô hình, thay đổi vòng xoắn đã di chuyển một chất điều khiển mã hóa từ bên ngoài 30 top lên thứ năm (LangChain, * Anatomy of an Agent Harness*).
-- Vercel  đã xóa 80% các công cụ của đại lý của mình; tỷ lệ thành công đã tăng từ 80% lên 100% (MongoDB).
-- Harvey  các đại lý pháp lý đã tăng độ chính xác hơn gấp đôi chỉ bằng cách tối ưu hóa sử dụng (MongoDB).
-- 88% các dự án đại lý AI doanh nghiệp không đạt đến sản xuất. Các thất bại tập hợp xung quanh thời gian chạy, không phải lý luận (preprints.org, *Harness Engineering for Language Agents*, tháng 3 năm 2026).
-- Một nghiên cứu chuẩn 2025 trên ba khung nguồn mở phổ biến báo cáo hoàn thành nhiệm vụ ~ 50%; WebAgent ngữ cảnh dài sụp đổ từ 40-50% xuống dưới 10% trong điều kiện ngữ cảnh dài, chủ yếu từ vòng lặp vô hạn và mất mục tiêu (được bao phủ rộng rãi vào đầu năm 2026 viết).
+- Terminal Bench 2.0: 同一个模型,仅改变执行框架,就使编码智能体从前30名之外升至第5名(LangChain,智能体执行框架剖析,Anatomy of an Agent Harness)
+- Vercel: xóa thông minh 80% của các công cụ, tỷ lệ thành công từ 80%  tăng lên 100%
+- Harvey: Chỉ có thể thực hiện được, luật trí tuệ xác định tỷ lệ tăng gấp đôi hơn.
+- 88% doanh nghiệp AI 智能体项目未能进入生产──失败集中于运行时,而非推理(preprints.org,语言智能体执行框架工程,Harness Engineering for Language Agents,2026 年 3 月) ⋅
+- Năm 2025 đối với ba khung nguồn mở nhiệt đới nghiên cứu cơ bản khoảng 50% tỷ lệ hoàn thành nhiệm vụ; Long trên các điều kiện sau: WebAgent từ 4050% giảm xuống còn 10% dưới đây, chủ yếu do vòng lặp không giới hạn và mục tiêu bị mất đi [1]
 
-Điểm quan trọng là ngày nay, kỹ thuật mang tải được đặt xung quanh mô hình, chứ không phải bên trong nó, và những thứ nguyên thủy mang tải đó là những gì mà mọi hệ thống sản xuất luôn cần.
+Kết luận không phải là một khuôn khổ thực thi mãi mãi. Mô hình thực sự sẽ theo thời gian hấp thụ các kỹ thuật khuôn khổ thực thi. Kết luận là, công trình hiện nay chịu trách nhiệm quan trọng của vai trò quan trọng là xung quanh mô hình, chứ không phải bên trong mô hình.
 
-### Khi các nhà cung cấp viết tắt dừng lại ngắn
+### 厂商文章止步于何处(Trong nơi các nhà cung cấp viết tắt dừng lại)
 
-Đây là phần mà anh không cần phải lịch sự.
+Phần này không cần phải là khách hàng.
 
-- LangChain * Anatomy of an Agent Harness* liệt kê mười một thành phần:  các lời nhắc, công cụ, móng, hộp cát, dàn xếp, bộ nhớ, kỹ năng, các bộ phận phụ, và một "cuối ngốc" chạy thời gian.
-- Công nghệ vận động của Addy Osmani đã đưa ra khung hình.`Agent = Model + Harness`và mô hình đinh, nhưng không nói được cái gì làm nên một dây đeo. Nó đọc như một lập trường, không phải là một thông số kỹ thuật.
-- Anthropic và OpenAI đi sâu nhất trên bề mặt nhưng ở trong thời gian chạy của riêng họ. Thông báo "các phần cúp-sự phân tách" trong tháng 4 năm 2026 Agents SDK là sản phẩm đầu tiên của nhà cung cấp rõ ràng ủng hộ sự phân chia máy tính điều khiển / máy tính dữ liệu. Đó là một ý tưởng nguyên thủy, không phải là một ý tưởng mới.
-- Cuốn sách agentic_harness xử lý harness như một đối tượng config (Jaymin West *Agentic Engineering*, chương 6) và dòng mạnh nhất trong nó là "hành cáp là ranh giới bảo mật chính trong một hệ thống agentic". Đó chỉ là chính sách ủy quyền, tái diễn.
-- Các chủ đề của Hacker News tiếp tục đến cùng một nơi. Các chủ đề tháng 4 năm 2026 *Hành động đại lý thuộc về bên ngoài hộp cát * lập luận rằng bộ phận này nên nằm "càng giống như một siêu thị nằm bên ngoài mọi thứ và cho phép truy cập dựa trên bối cảnh và người dùng".
+- LangChain智能体执行框架剖析(Anatomy of an Agent Harness)  giải quyết các bộ phận khung thực thi cốt lõi:提示词、工具、子、沙箱、编排、记忆、技能、子智能体,以及运行时循环── nhưng không chỉ ra hàng ngũ"", như nhân viên đơn vị triển khai"",触发语义"", như một chiến lược duy trì hoặc ủy quyền của các điểm quan tâm độc lập. Nó sẽ xem khung thực thi như một đối tượng cấu hình, chứ không phải là một hệ thống được triển khai.
+- Addy Osmani智能体执行框架工程(Agent Harness Engineering) 给出 `Agent = Model + Harness`Và mô hình tròn, nhưng không giải thích khung thực hiện được cấu thành bởi gì.
+- Anthropic 和 OpenAI đã thảo luận sâu sắc nhất về khả năng hỗ trợ này, nhưng vẫn còn ở trong thời gian hoạt động của nó.
+- Agent_harness 书籍将执行框架视为配置对象(Jaymin West智能体工程,Agentic Engineering,第 6 章), một câu mạnh nhất trong đó là执行框架是智能体系统的主要安全边界──这只是一种说法重述授权策略──
+- Hacker News 讨论不断回到同一点──2026 年 4 月智能体执行框架应该在沙箱外(The agent harness belongs outside the sandbox) 主张,执行框架应更像置于一切之外、根据上下文和用户授权访问的虚拟机监控器──这仍然将授权策略作为独立平面──
 
-Bạn không cần phải bất đồng với bất kỳ một phần nào của các mảnh này để nhận thấy khoảng cách. Họ đang viết mô tả UX của một hệ thống đã tồn tại. Chúng tôi đang viết hệ thống. Khi hệ thống được xây dựng đúng, bảy bề mặt rơi ra khỏi nguyên thủy. Khi nó được xây dựng sai, không có số lượng `AGENTS.md`Polish sửa chữa hàng thiếu.
+Không cần phải phản đối bất kỳ bài viết nào, cũng có thể thấy những thiếu sót: chúng viết một mô tả trải nghiệm người dùng của một hệ thống đã có, chúng tôi đang xây dựng hệ thống.`AGENTS.md`Cũng không có đội tuyển thiếu sót.
 
-Vì vậy, khi bạn nghe "kỹ thuật đinh" ở nơi khác, dịch sang nguyên thủy. Các lệnh và quy tắc là chính sách và chức năng. Lắp xếp là thời gian chạy. Các đường dây bảo vệ là ủy quyền + xác minh. Chừng nào thì có thể. Tưởng thức là sự kiên trì của phiên. Ralph Loop là một sự sắp xếp. Những người phụ nữ là công nhân. Những hộp cát là máy bay tính. Từ vựng thay đổi; kỹ thuật không thay đổi. Bàn làm việc là UX đối diện với đại lý; vòng, theo nghĩa là tồn tại trong khung lại nhà cung cấp tiếp theo, là các chức năng, công nhân, kích hoạt, thời gian chạy, hàng, kiên trì và chính sách được kết nối với nhau đúng cách.
+Vì vậy, ở những nơi khác nghe nói rằng, cần phải dịch nó trở thành các thành phần cơ bản. Lời khuyên và quy tắc là chiến lược và chức năng, chữ viết là khi chạy,护 là phép và xác nhận,子 là bộ xúc tác, ký ức là cuộc họp kéo dài, Ralph Loop là tái nhập đội,子智能体 là người làm việc,沙箱 là tính toán plane.
 
 ```figure
 wb-seven-surfaces
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`chạy một nhiệm vụ repo nhỏ hai lần. Đầu tiên chỉ như prompt, sau đó với bảy bề mặt được dây vào. mô hình tương tự, nhiệm vụ tương tự. kịch bản đếm những bề mặt nào bị thiếu trong chạy thất bại và in báo cáo chế độ thất bại.
+`code/main.py`Đối với một nhiệm vụ kho nhỏ hoạt động hai lần: trước chỉ sử dụng lời chỉ dẫn, tiếp tục kết nối bảy hỗ trợ năng lực.
 
-Nhiệm vụ repo là nhỏ theo mục đích: thêm xác thực đầu vào vào một trình xử lý kiểu FastAPI một tập tin và viết một bài kiểm tra vượt qua.
+仓库任务刻意保持小规模:为单文件快API 式处理器添加输入校验,并写一个通过测试──
 
-Đi đi.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Kết quả: một bản ghi bên cạnh hai lần chạy, một `failure_modes.json`tóm tắt cuộc chạy nhanh nhất, và một bản án đơn giản cho cuộc chạy bàn làm việc.
+输出: 两次运行的并排日志、汇总仅提示词运行的 `failure_modes.json`, cũng như kết quả xác định của một dòng văn bản mô tả
 
-Các tác nhân là một cái cột nhỏ dựa trên các quy tắc; điểm là bề mặt, không phải mô hình.
+智能体 là quy tắc nhỏ, tập trung vào khả năng hỗ trợ chứ không phải mô hình. Trong phần còn lại của bài học này, bạn sẽ xây dựng lại khả năng hỗ trợ cho sản phẩm thực sự có thể sử dụng lại.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Ba chỗ bàn làm việc bề mặt đã tồn tại trong tự nhiên, ngay cả khi không ai gọi chúng là:
+Hiện tại có 3 địa điểm có khả năng làm việc, ngay cả khi không có người gọi như thế:
 
-- **Claude Code, Codex, Cursor.** `AGENTS.md`và `CLAUDE.md`Chỉ thị Slash là phạm vi, và các cái nát là xác minh.
-- **LangGraph, OpenAI Agents SDK.**Các điểm kiểm soát và cửa hàng họp là bề mặt của tiểu bang.
-- **CI on a real repo.**Các thử nghiệm, trần, và kiểm tra loại là xác minh. Mô hình PR là giao.
+- **Claude Code、Codex、Cursor。** `AGENTS.md`和 `CLAUDE.md` chỉ định  khả năng;  chỉ định  là phạm vi; 子  là chứng nhận.
+- **LangGraph、OpenAI Agents SDK。**检查点和会话存储是状态支能力,交接就是交接支能力──
+- **真实仓库的 CI。**测试、代码检查和类检查是验证;PR 模板是交交接;CODEOWNERS是审查;;
 
-Kỹ thuật bàn làm việc là kỷ luật làm cho các bề mặt đó rõ ràng và có thể sử dụng lại, thay vì để mỗi nhóm khám phá lại chúng.
+工作台工程 là xác định rõ ràng những khả năng này, và làm cho nó có thể được sử dụng lại, thay vì để mỗi nhóm tái phát hiện chúng.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-workbench-audit.md`là một kỹ năng di động kiểm tra một repo hiện có cho bảy bề mặt bàn làm việc và báo cáo bị thiếu, không đầy đủ và khỏe mạnh.
+`outputs/skill-workbench-audit.md`Có thể chuyển giao kỹ năng, kiểm tra 7 công việc của kho có sẵn khả năng (Về mặt bàn làm việc), báo cáo thiếu hụt, phần có hoặc sức khỏe tình trạng.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Chọn một repo nơi bạn đã chạy một đại lý. Điểm bảy bề mặt từ 0 (không có) đến 2 (hiên lành). bề mặt yếu nhất của bạn là gì?
-2. Tăng `main.py`Vì vậy, việc chạy chỉ nhanh cũng tạo ra một tuyên bố "sự thành công" giả.
-3. Thêm một bề mặt thứ tám cho sản phẩm của bạn.
-4. Lấy lại kịch bản với một chất tác dụng khác để tạo ảo giác về việc viết thêm file.
-5. Bản đồ năm chế độ thất bại lặp lại trong ngành từ giai đoạn 14 · 26 lên bảy bề mặt.
+1. 选择已运行智能体的仓库,为七支能力从0(缺失) 到2(健康)评分──最弱的支能力是什么?
+2. 扩展 `main.py`,让仅提示词运行也产生虚假的成功宣传――验证门禁应能抓获它――
+3. Để tăng khả năng hỗ trợ thứ tám cho sản phẩm của mình, giải thích tại sao nó không thể được đưa vào số bảy hiện tại.
+4. Một bộ tài liệu có thể được sử dụng để làm việc.
+5. Các mô hình thường gặp thất bại trong 5 ngành trong giai đoạn 14 được phân tích thành 7 khả năng hỗ trợ.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Workbench | "The setup" | Engineered surfaces around the model that make work reliable |
-| Surface | "A doc" or "a script" | A named, machine-readable input the agent reads or writes every turn |
-| System of record | "The notes" | The file the agent treats as truth when chat history is gone |
-| Definition of done | "Acceptance" | An objective, file-backed checklist the agent cannot fake |
-| Workbench audit | "Repo readiness check" | A pass over the seven surfaces that flags missing pieces before work begins |
+| 工作台（Workbench） | “配置环境” | 模型周围经过工程设计、使工作可靠的支撑能力 |
+| 支撑能力（Surface） | “文档”或“脚本” | 智能体每轮读写的、具名且机器可读的输入 |
+| 权威记录系统（System of record） | “笔记” | 聊天历史消失后，智能体视为事实来源的文件 |
+| 完成定义（Definition of done） | “验收” | 有文件依据、客观且智能体无法伪造的清单 |
+| 工作台审计（Workbench audit） | “仓库就绪检查” | 工作开始前检查七项支撑能力，标记缺失部分 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-Đọc các điểm dữ liệu này, không phải là các cơ quan. Mỗi một phân loại phân bổ. Đưa ra mọi khái niệm trở lại một nguyên thủy (phụng chức năng, người làm việc, kích hoạt, thời gian chạy, HTTP / RPC, hàng, kiên trì, chính sách) trước khi quyết định có nên áp dụng nó hay không.
+Để xem các thông tin sau đây là điểm dữ liệu, chứ không phải quyền lực. Mỗi phần là một phần phân loại hệ thống. Trước khi áp dụng, sẽ chuyển dịch từng khái niệm trở thành các thành phần cơ bản: hàm, người làm việc, bộ cảm biến, thời gian chạy, HTTP / RPC, hàng loạt, định kỳ, chiến lược.
 
-Các khung của nhà cung cấp:
+厂商视角:
 
-- [Addy Osmani, Agent Harness Engineering](https://addyosmani.com/blog/agent-harness-engineering/) `Agent = Model + Harness`và mô hình cục; mỏng trên cơ sở hạ tầng
-- [LangChain, The Anatomy of an Agent Harness](https://blog.langchain.com/the-anatomy-of-an-agent-harness/) mười một thành phần: các lời nhắc, công cụ, móng, dàn nhạc, hộp cát, bộ nhớ, kỹ năng, các bộ phận phụ, thời gian chạy; bỏ qua hàng, triển khai, authz
-- [OpenAI, Harness engineering: leveraging Codex in an agent-first world](https://openai.com/index/harness-engineering/) Quan điểm của nhóm Codex về bề mặt xung quanh thời gian chạy của chúng
-- [OpenAI, Unrolling the Codex agent loop](https://openai.com/index/unrolling-the-codex-agent-loop/) vòng tròn đại lý giảm xuống là `while`qua các cuộc gọi hàm
-- [Anthropic, Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents) bề mặt đường chân trời dài trong một thời gian chạy cụ thể
-- [Anthropic, Harness design for long-running application development](https://www.anthropic.com/engineering/harness-design-long-running-apps) Các ghi chú thiết kế được áp dụng
-- [LangChain Deep Agents harness capabilities](https://docs.langchain.com/oss/python/deepagents/harness) bề mặt cấu hình thời gian chạy
+- [Addy Osmani《智能体执行框架工程》（Agent Harness Engineering）](https://addyosmani.com/blog/agent-harness-engineering/)- Có thể là:`Agent = Model + Harness`Với các mô hình cơ sở hạ tầng
+- [LangChain《智能体执行框架剖析》（The Anatomy of an Agent Harness）](https://blog.langchain.com/the-anatomy-of-an-agent-harness/): core executive framework components提示词、工具、子、编排、沙箱、记忆、技能、子智能体、运行时;遗漏队列、部署和授权
+- [OpenAI《执行框架工程：在智能体优先世界中利用 Codex》（Harness engineering: leveraging Codex in an agent-first world）](https://openai.com/index/harness-engineering/)Có-đè-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê-đê
+- [OpenAI《展开 Codex 智能体循环》（Unrolling the Codex agent loop）](https://openai.com/index/unrolling-the-codex-agent-loop/):将智能体循环归结为围绕函数调用 `while`
+- [Anthropic《长时间运行智能体的有效执行框架》（Effective harnesses for long-running agents）](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents): Khả năng hỗ trợ dài trong thời gian vận hành cụ thể
+- [Anthropic《长时间应用开发的执行框架设计》（Harness design for long-running application development）](https://www.anthropic.com/engineering/harness-design-long-running-apps)ứng dụng thiết kế ghi chú
+- [LangChain Deep Agents 执行框架能力](https://docs.langchain.com/oss/python/deepagents/harness):运行时配置接口
 
-Các bộ phận của học viên với chi tiết có thể sử dụng:
+含可用细节的实践文章:
 
-- [Martin Fowler / Birgitta Böckeler, Harness engineering for coding agent users](https://martinfowler.com/articles/harness-engineering.html) hướng dẫn (feedforward) + cảm biến (feedback); khung lý thuyết điều khiển sạch nhất
-- [HumanLayer, Skill Issue: Harness Engineering for Coding Agents](https://www.humanlayer.dev/blog/skill-issue-harness-engineering-for-coding-agents)"Đó không phải là vấn đề mô hình, đó là vấn đề cấu hình"
-- [MongoDB, The Agent Harness: Why the LLM Is the Smallest Part of Your Agent System](https://www.mongodb.com/company/blog/technical/agent-harness-why-llm-is-smallest-part-of-your-agent-system) biên nhận: Vercel 80% đến 100%, Harvey 2 lần chính xác, Terminal Bench Top 30 đến Top 5
-- [Augment Code, Harness Engineering for AI Coding Agents](https://www.augmentcode.com/guides/harness-engineering-ai-coding-agents) hạn chế đi bộ đầu tiên
-- [Sequoia podcast, Harrison Chase on Context Engineering Long-Horizon Agents](https://sequoiacap.com/podcast/context-engineering-our-way-to-long-horizon-agents-langchains-harrison-chase/) Lo ngại về thời gian chạy hơn là lo ngại về mô hình
+- [Martin Fowler / Birgitta Böckeler《编码智能体用户的执行框架工程》（Harness engineering for coding agent users）](https://martinfowler.com/articles/harness-engineering.html): chỉ dẫn (前) 与传感器 (反), 清晰的控制论表述
+- [HumanLayer《技能问题：编码智能体执行框架工程》（Skill Issue: Harness Engineering for Coding Agents）](https://www.humanlayer.dev/blog/skill-issue-harness-engineering-for-coding-agents)Không phải vấn đề mô hình, mà là vấn đề cấu hình
+- [MongoDB《智能体执行框架：为什么 LLM 是智能体系统中最小的部分》（The Agent Harness: Why the LLM Is the Smallest Part of Your Agent System）](https://www.mongodb.com/company/blog/technical/agent-harness-why-llm-is-smallest-part-of-your-agent-system): chứng cứ bao gồm Vercel từ 80% đến 100%  Harvey  xác thực tỷ lệ gấp đôi   Terminal Bench từ 30                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   
+- [Augment Code《AI 编码智能体的执行框架工程》（Harness Engineering for AI Coding Agents）](https://www.augmentcode.com/guides/harness-engineering-ai-coding-agents):约束优先讲解
+- [Sequoia 播客，Harrison Chase 谈长周期智能体上下文工程（Context Engineering Long-Horizon Agents）](https://sequoiacap.com/podcast/context-engineering-our-way-to-long-horizon-agents-langchains-harrison-chase/):运行时问题重重于模型问题
 
-Cuốn sách, giấy tờ và thực hiện tham khảo:
+书籍、论文和参考实现:
 
-- [Jaymin West, Agentic Engineering — Chapter 6: Harnesses](https://www.jayminwest.com/agentic-engineering-book/6-harnesses) xử lý chiều dài sách, xử lý vòng xoáy như là ranh giới an ninh chính
-- [preprints.org, Harness Engineering for Language Agents (March 2026)](https://www.preprints.org/manuscript/202603.1756) khung học thuật như kiểm soát / cơ quan / runtime
-- [walkinglabs/awesome-harness-engineering](https://github.com/walkinglabs/awesome-harness-engineering) danh sách đọc được chọn qua bối cảnh, đánh giá, khả năng quan sát, dàn xếp
-- [ai-boost/awesome-harness-engineering](https://github.com/ai-boost/awesome-harness-engineering) danh sách chọn lọc thay thế (các công cụ, đánh giá, bộ nhớ, MCP, quyền)
-- [andrewgarst/agentic_harness](https://github.com/andrewgarst/agentic_harness) Thực hiện tham chiếu sẵn sàng sản xuất với bộ nhớ và eval hỗ trợ Redis
-- [HKUDS/OpenHarness](https://github.com/HKUDS/OpenHarness) Vỏ máy bay mở với máy bay cá nhân tích hợp
+- [Jaymin West《智能体工程》第 6 章：执行框架（Agentic Engineering — Chapter 6: Harnesses）](https://www.jayminwest.com/agentic-engineering-book/6-harnesses): Kỷ sách lớp thảo luận, sẽ thực hiện khung nhìn như biên giới an ninh chính
+- [preprints.org《语言智能体执行框架工程》（Harness Engineering for Language Agents，2026 年 3 月）](https://www.preprints.org/manuscript/202603.1756): kiểm soát, tự chủ, vận hành
+- [walkinglabs/awesome-harness-engineering](https://github.com/walkinglabs/awesome-harness-engineering): bao gồm trên các văn bản dưới đây, đánh giá, quan sát, sắp xếp
+- [ai-boost/awesome-harness-engineering](https://github.com/ai-boost/awesome-harness-engineering): Một danh sách khác, bao gồm các công cụ, đánh giá, ghi nhớ, MCP, quyền hạn
+- [HKUDS/OpenHarness](https://github.com/HKUDS/OpenHarness):内置个人智能体的开放执行框架
 
-Các chủ đề của Hacker News đáng đọc vì sự bất đồng, không phải sự đồng thuận:
+Đáng đọc phân biệt và không đồng ý của Hacker News  thảo luận:
 
-- [HN: Effective harnesses for long-running agents](https://news.ycombinator.com/item?id=46081704)
-- [HN: Improving 15 LLMs at Coding in One Afternoon. Only the Harness Changed](https://news.ycombinator.com/item?id=46988596)
-- [HN: The agent harness belongs outside the sandbox](https://news.ycombinator.com/item?id=47990675) tranh luận về việc cấp phép như một máy bay riêng biệt
+- [HN：长时间运行智能体的有效执行框架（Effective harnesses for long-running agents）](https://news.ycombinator.com/item?id=46081704)
+- [HN：一下午改善 15 个 LLM 的编码表现，只改变执行框架（Improving 15 LLMs at Coding in One Afternoon. Only the Harness Changed）](https://news.ycombinator.com/item?id=46988596)
+- [HN：智能体执行框架应在沙箱之外（The agent harness belongs outside the sandbox）](https://news.ycombinator.com/item?id=47990675)Chủ đề sẽ được cấp quyền như một bình diện độc lập
 
-Các tham chiếu chéo trong chương trình giảng dạy này:
+本课程内部交叉引用:
 
-- Giai đoạn 14 · 23  OpenTelemetry GenAI: lớp quan sát các cảm biến văn học chỉ ra tại
-- Giai đoạn 14 · 26  Các chế độ thất bại danh mục bảy bề mặt được thiết kế để hấp thụ
-- Giai đoạn 14 · 27  Vệ binh tiêm nhanh nằm ở chính sách chính thức cho phép
-- Giai đoạn 14 · 29  Thời gian chạy sản xuất (trung, sự kiện, cron): nơi các nguyên thủy trong bài học này sống trong triển khai
+- 第 14 阶段 · 23:OpenTelemetry GenAI 约定,传感器文献指向的可观测性层
+- 第14阶段 · 26: 7支能力设计用于化解失效模式目录
+- 第14 阶段 · 27: nằm trong các cấu trúc cơ bản của chiến lược ủy quyền
+- 第14 阶段 · 29: sản xuất运行时(队列、事件、定时任务), tức là các thành phần cơ bản của bài học này trong triển khai

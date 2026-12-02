@@ -1,67 +1,67 @@
-# Các nhóm đại lý dựa trên vai trò  Vai trò, nhiệm vụ, quy trình
+# 基于角色的智能体团队:角色、任务、执行过程(Role-Based Agent Teams  Roles, Tasks, Processes)
 
-> Bốn nguyên thủy: Agent, Task, Crew, Process. Hai hình dạng cấp cao: Crews (tự trị, hợp tác dựa trên vai trò) và Flow (tự động, xác định). CrewAI là thực hiện tham chiếu năm 2026, và tài liệu của nó là thẳng thắn: "cho bất kỳ ứng dụng sẵn sàng sản xuất nào, bắt đầu với Flow".
+> Có bốn yếu tố cơ bản:智能体 (智能体) ‧Agent (任务) ‧团队 (任务) ‧团队 (Crew) ‧执行过程 (过程) ‧两种顶层形态:团队 (团队) ‧团队 (团队) ‧团队 (团队) ‧团队 (团队) ‧自主 (自主) ‧基于角色的协作) ‧流程 (流程) ‧流动 (流动) ‧事件驱动 (事件驱动) ‧确定性) ‧CrewAI là một sự thực hiện tham chiếu năm 2026, 文档直言: bất kỳ ứng dụng nào sẵn sàng vào sản xuất, đều nên bắt đầu từ Flow ∼
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 12 (Workflow Patterns), Phase 14 · 14 (Actor Model)
-**Time:** ~75 minutes
+**Languages:** Python (with numpy)
+**Prerequisites:** 阶段 14 · 12（工作流模式，Workflow Patterns）、阶段 14 · 14（参与者模型，Actor Model）
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Tên bốn nguyên thủy của CrewAI (Đội ngũ, nhiệm vụ, phi hành đoàn, quy trình) và những gì mỗi người sở hữu.
-- Sự phân biệt giữa trình tự, cấp bậc và quy trình đồng thuận được lên kế hoạch; chọn một trong mỗi khối lượng công việc.
-- Sự khác biệt giữa các nhóm (tự trị dựa trên vai trò) và các dòng chảy (chỉ định dựa trên sự kiện) và giải thích khuyến nghị sản xuất của các docs.
-- Các công cụ dây với `@tool`trang trí và `BaseTool`Subclass; lý luận về các kết quả có cấu trúc so với văn bản tự do.
-- Hãy cho tên bốn loại bộ nhớ CrewAI và khi nào mỗi loại sẽ được trả giá.
-- Thực hiện một đội ngũ 3 nhân viên (phác giả, nhà văn, biên tập viên) tạo ra một bản ngắn.
-- Nhận ra ba chế độ thất bại của CrewAI: Thổi bốc, thuế quản lý-LLM, giao hàng dễ vỡ.
+- Nói về bốn yếu tố cơ bản của CrewAI: Trưởng lý, nhiệm vụ, nhân viên, quy trình, và trách nhiệm của riêng mình.
+- 区分顺序式 () 分层式 () )  ()  ()  ()  ()  ()  ()  () )  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()
+- 区分自主, dựa trên vai trò, Crew và sự kiện, động cơ, xác định, dòng chảy, giải thích trong tài liệu đề xuất sản xuất.
+-  Thông qua `@tool`装饰器和 `BaseTool`                                                                                                                                                                                                                                                              
+- Nói về bốn loại trí nhớ của CrewAI, và khi nào chúng đáng sử dụng.
+- Sử dụng Python để thực hiện các nhà nghiên cứu, viết tác giả, biên tập thành lập nhóm 3 người thông minh, tạo báo chí.
+- 识别 CrewAI's四种故障模式:提示词膨胀、管理者 LLM 额外成本、脆弱交接、将 Crew 直接用于生产。
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Các nhóm áp dụng các khung đa đại lý chạm vào cùng một bức tường. "Công tác tự động" nghe có vẻ tuyệt vời trong một bản demo. Sau đó một khách hàng gửi lỗi và bạn cần lặp lại xác định. hoặc tài chính hỏi một đội ngũ LLM-routed chi phí mỗi chạy. hoặc trên cuộc gọi cần biết đại lý nào đã dừng lại vào 3 giờ sáng.
+ Nhóm nhóm sử dụng khung đa năng lực gặp phải những trở ngại tương tự. Hợp tác tự chủ nghe có vẻ không đúng trong buổi trình diễn, nhưng sau đó báo cáo khách hàng bị thiếu sót, bạn cần xác định trở lại; câu hỏi tài chính được hỏi bởi nhóm của LLM 路由的团队每次运行花多少钱; nhân viên cần biết 3 giờ sáng điểm nào của các bộ phận thông minh bị đình trệ.
 
-Các nhóm chuyên môn tự do không trả lời một câu hỏi nào một cách sạch sẽ, nhưng những DAG hoàn toàn không có câu trả lời nào, nhưng mất đi hình dạng khám phá mà một nhân viên đầu óc cần.
+Tội ngũ của LLM không thể trả lời rõ ràng những câu hỏi này.
 
-Sự chia rẽ của CrewAI là trung thực về thương mại. Đội ngũ cho công việc hợp tác, dựa trên vai trò, khám phá. Xu hướng cho sự kiện, sở hữu mã, kiểm toán sản xuất. cùng một khung, hai hình dạng, chọn cho mỗi bề mặt.
+Sự phân chia của CrewAI thể hiện rõ trọng lượng này: Crouw sử dụng để tìm kiếm công việc dựa trên sự hợp tác vai trò; Flow sử dụng cho các sự kiện thúc đẩy, quy trình sản xuất được kiểm soát và kiểm toán bởi mã.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Bốn nguyên thủy
+### 四个基本元素 (Tứ nguyên tố)
 
-Màn hình của CrewAI nhỏ, hãy ghi nhớ lại và phần còn lại sẽ được cấu hình.
+Chuyến bay của CrewAI không lớn.
 
-- **Agent.** `role + goal + backstory + tools + (optional) llm`- Hình ảnh hậu trường là chịu tải. Nó hình thành giọng nói, phán đoán, khi đại lý dừng lại.
-- **Task.** `description + expected_output + agent + (optional) context + (optional) output_pydantic`Một đơn vị công việc có thể được sử dụng nhiều lần.`expected_output`là hợp đồng.`context`danh sách các nhiệm vụ trước dòng mà các kết quả được chuyển vào. `output_pydantic`tạo ra một hình dạng có cấu trúc.
-- **Crew.**Container, sở hữu danh sách các`agents`, danh sách của `tasks`, `process`, và tùy chọn `memory`+ `verbose`+ `manager_llm`cài đặt.
-- **Process.**Chiến lược thực hiện: theo trình tự, Hiérarchical, Consensus (được lên kế hoạch).
+- **智能体（Agent）。** `role + goal + backstory + tools + (optional) llm`△背景故事 (Hãy sử) ⇒至关重要, sẽ ảnh hưởng đến语气、判断以及何时停止──工具是智能体调用的函数,下文详述──
+- **任务（Task）。** `description + expected_output + agent + (optional) context + (optional) output_pydantic`❖ có thể sử dụng đơn vị làm việc`expected_output`Đó là một thỏa thuận.`context`列出输出见见传入的上游任务──`output_pydantic`强制结构化形态──
+- **团队（Crew）。**容器, chịu trách nhiệm `agents`列表,`tasks`列表,`process`, và có thể chọn`memory`+ `verbose`+ `manager_llm`设置──
+- **执行过程（Process）。**执行策略,包含 Sequential、Hierarchical、Consensus(计划中), quyết định运行形态──
 
-Các nhân viên không nhìn thấy nhau trực tiếp, nhiệm vụ của các nhân viên tham khảo, các nhân viên theo dõi nhiệm vụ, quá trình quyết định ai chọn nhiệm vụ tiếp theo.
+智能体不能直接见到彼此──任务引用智能体, Crew 为任务排序, Quá trình quyết định bởi ai chọn nhiệm vụ tiếp theo──完整心智模型就是如此──
 
-> **Validated against**CrewAI 0.86 (2026-05). Các phiên bản mới hơn có thể đổi tên hoặc hợp nhất các loại quy trình; kiểm tra các [CrewAI Processes docs](https://docs.crewai.com/concepts/processes)trước khi dựa vào một hình dạng cụ thể.
+> **核验版本（Validated against）**:CrewAI 0.86(2026-05)。New version可能重命名或合并执行过程类型;依赖特定形态前,请检查 [CrewAI 执行过程文档（Processes docs）](https://docs.crewai.com/concepts/processes)
 
-### Theo trình tự vs Đường bậc vs Thỏa thuận
+### 顺序式、分层式与共识式(Sequential vs Hierarchical vs Consensus)
 
-- **Sequential.**Các nhiệm vụ chạy theo thứ tự tuyên bố.`context`N + 1 là một nhiệm vụ. chi phí thấp nhất.
-- **Hierarchical.**Một quản lý đại lý (câu lạc LLM riêng biệt) các tuyến đường giữa các chuyên gia.`manager_llm`config hoặc mặc định. người quản lý chọn nhiệm vụ tiếp theo mỗi vòng và có thể từ chối hoặc định tuyến lại. sử dụng khi bạn có bốn chuyên gia hoặc nhiều hơn và đặt hàng thực sự phụ thuộc vào đầu ra trước đó.
-- **Consensus.**Được lên kế hoạch, hiện chưa được triển khai trong API công cộng. Các tài liệu lưu tên cho một quy trình dựa trên bỏ phiếu trong tương lai. Đừng dựa vào nó hôm nay.
+- **顺序式（Sequential）。**任务按声明顺序运行──任务 N 的输出可作为 `context`供任务 N+1 使用──成本最低、最可预测,适用于顺序固定的情况──
+- **分层式（Hierarchical）。**管理者智能体通过额外 LLM 调用在专门智能体之间路由──CrewAI 根据你的 `manager_llm`配置或默认设置创建管理者──管理者每轮选择下一个任务,并可拒绝或重新路由──适用于四个或更多专门智能体──且顺序确实取决于前输的情况──
+- **共识式（Consensus）。**Trong quá trình lập kế hoạch, API công khai chưa được thực hiện.
 
-Các hệ thống phân cấp thêm một cuộc gọi LLM mỗi vòng (người quản lý) trên đầu mỗi cuộc gọi chuyên gia. Chi phí token có thể tăng gấp ba lần trong một lần chạy năm bước. Chỉ trả cho nó khi bạn cần đường dẫn.
+Trong một giai đoạn, mỗi giai đoạn có thể tăng lên đến 3 lần, chỉ cần phải trả tiền cho nó.
 
-### Đội ngũ vs dòng chảy
+### 团队与流程(Công đoàn vs dòng chảy)
 
-Đây là khung hình mà các bác sĩ dẫn đầu vào năm 2026.
+Đây là một khuôn khổ biểu diễn được áp dụng ưu tiên trong năm 2026 .
 
-- **Crew.**Phương pháp tự trị dựa trên LLM. Khung tâm chọn hình dạng khi chạy. Khả năng cho: nghiên cứu, suy nghĩ, bản thảo đầu tiên, bất cứ nơi nào con đường là một phần của câu trả lời. Khó để chơi lại. Khó để thử nghiệm. Murah để nguyên mẫu.
-- **Flow.**Hình đồ dựa trên sự kiện mà bạn sở hữu.`@start`đánh dấu lối vào. `@listen(topic)`là một bước phát nổ khi một bước khác phát ra chủ đề đó. mỗi bước là Python đơn giản (có thể gọi một Crew nội bộ).
+- **团队（Crew）。**LLM tự chủ, khung hình chọn lựa khi vận hành, phù hợp với nghiên cứu, đầu tư, cũng như đường lối là một phần của câu trả lời.
+- **流程（Flow）。**Được điều khiển bởi sự kiện mà bạn kiểm soát.`@start`标记入口――`@listen(topic)`标记另一步发发发这个主题时触发的步骤── mỗi bước đều là Python bình thường, có thể điều chỉnh bên trong Crew── phù hợp với sản xuất, có thể quan sát, có thể kiểm tra, xác định──
 
-Các bác sĩ đề nghị sản xuất năm 2026: bắt đầu với một dòng chảy.`Crew.kickoff()`Flow cho bạn những con đường kiểm tra, Crew cho bạn những cuộc khám phá.
+文档在 2026年的生产建议是: từ dòng chảy 开始――自主性值其成本时,在 dòng chảy 步骤内部以`Crew.kickoff()`调用接入 机组――流 提供审计轨迹,机组提供探索能力――应组合,而不是二选一――
 
-### Kết hợp công cụ
+### 工具集成(Tích hợp công cụ)
 
-Ba cách để cho một nhân viên một công cụ.
+给代理 提供工具有三种方式―― chọn cách đơn giản nhất để sử dụng――
 
-1. **`@tool` decorator.**Các chức năng tinh khiết trở thành công cụ. Biên bản là sơ đồ; docstring là mô tả mà LLM thấy.
+1. **`@tool` 装饰器。**将纯函数变为工具──函数签名充当结构定义(Schema),文档字符串则是 LLM 见的描述,最适合一次性辅助函数──
 
    ```python
    from crewai.tools import tool
@@ -72,7 +72,7 @@ Ba cách để cho một nhân viên một công cụ.
        return run_search(query)
    ```
 
-2. **`BaseTool` subclass.**Công cụ dựa trên lớp với schema args rõ ràng, hỗ trợ async, thử lại. Sử dụng khi công cụ có trạng thái (một client, một cache) hoặc cần các args cấu trúc.
+2. **`BaseTool` 子类。**基于类型工具,具有显式参数结构定义 (Schema),并支持异步执行和重试――当工具需要保存客户端、缓存等状态,或需要结构化参数时使用──
 
    ```python
    from crewai.tools import BaseTool
@@ -91,133 +91,133 @@ Ba cách để cho một nhân viên một công cụ.
            return self.client.search(query, limit=limit)
    ```
 
-3. **Built-in toolkits.**CrewAI cung cấp các bộ chuyển đổi bên đầu tiên: `SerperDevTool`- `FileReadTool`- `DirectoryReadTool`- `CodeInterpreterTool`- `RagTool`- `WebsiteSearchTool`- Được cáp bằng một khẩu.
+3. **内置工具包（Built-in toolkits）。**Đội ngũ nhân viên  cung cấp bộ dụng cụ đầu tiên:`SerperDevTool``FileReadTool``DirectoryReadTool``CodeInterpreterTool``RagTool``WebsiteSearchTool` Một lần nhập khẩu
 
-Các kết quả cấu trúc sử dụng Pydantic.`output_pydantic=MyModel`CrewAI xác nhận phản ứng LLM đối với mô hình và hoặc ép buộc hoặc thử lại.`expected_output`string. Các kết quả văn bản tự do là tốt cho bản thảo; kết quả cấu trúc là những gì dòng chảy hạ lưu có thể tiêu thụ.
+结构化输出使用 Pydantic──在 任务 上传入 `output_pydantic=MyModel`CrewAI 根据模型验证 LLM 响应,再执行强制转换或重试――配合明确的 `expected_output`字符串使用──自由文本输出适合草稿,结构化输出才能供下游 Flow 消费──
 
-### Cây móc nhớ
+### 记忆子(cái móc ký ức)
 
-CrewAI đưa ra bốn loại bộ nhớ ra khỏi hộp.
+CrewAI  mở hộp ngay lập tức sử dụng để cung cấp bốn loại ký ức. Chúng có thể được tập hợp, một Crew có thể kích hoạt tất cả bốn loại cùng một lúc.
 
-> **Validated against**CrewAI 0.86 (2026-05). Các bản phát hành gần đây sẽ hướng mọi thứ qua một hệ thống thống nhất `Memory`mô hình khái niệm dưới đây vẫn còn tồn tại, nhưng bề mặt lớp công cộng có thể sụp đổ thành một`Memory`điểm nhập vào trong các phiên bản mới hơn; kiểm tra [CrewAI memory docs](https://docs.crewai.com/concepts/memory)cho API hiện tại.
+> **核验版本（Validated against）**:CrewAI 0.86(2026-05)。 gần đây `Memory`Hệ thống đường dẫn tất cả nội dung, hệ thống bao gồm bốn loại lưu trữ. mô hình khái niệm sau vẫn còn tồn tại, nhưng phiên bản mới của các giao diện mở có thể được nhận được như một`Memory`入口;当前 API 请查阅 [CrewAI 记忆文档（Memory docs）](https://docs.crewai.com/concepts/memory)
 
-- **Short-term.**Buffer trò chuyện trong một lần chạy.
-- **Long-term.**Cung cấp trong các lần chạy. Cung cấp trong một vector DB (Chroma mặc định, có thể thay đổi).
-- **Entity.**"Điều kiện của khách hàng X là trong kế hoạch doanh nghiệp". Định nghĩa bởi tổ chức, không phải bởi sự tương đồng.
-- **Contextual.**Lấy lại thời gian tập hợp, lấy bộ nhớ liên quan vào thời điểm mà đại lý cần nó, không phải tải trước.
+- **短期记忆（Short-term）。**单次运行内对话缓冲区,结束时清除──
+- **长期记忆（Long-term）。**跨运行持久化,存入向量数据库,默认 Chroma,可替换──按当前任务的相似性检查──
+- **实体记忆（Entity）。**Mỗi thực thể thực tế, ví dụ: 客户 X 使用企业套餐 ──按实体而非相似度索引,跨运行保留──
+- **上下文记忆（Contextual）。**Trong quá trình cáp nhập, đại lý cần phải có những ký ức liên quan, chứ không phải là tải trước.
 
-Khả năng trên phi hành đoàn với `memory=True`Memory là một trong những nơi mà CrewAI kiếm được sự giữ gìn của mình đối với các khung mỏng hơn; LangGraph tinh khiết đòi hỏi bạn phải tự dây mỗi trong số này.
+Qua phi hành đoàn lên của `memory=True`Hoặc theo loại cấu hình được bật. tầng dưới sử dụng các nhà cung cấp cài đặt bạn đã configure, mặc định OpenAI, có thể thay thế cho địa phương.
 
-### Khi các nhóm dựa trên vai trò phù hợp
+### 基于角色的团队何时适用 (Khi các nhóm dựa trên vai trò phù hợp)
 
-- 3 đến 6 nhân viên với vai trò được đặt tên và một quy trình làm việc hợp tác.
-- Đường dẫn nơi phán quyết của LLM về bước tiếp theo là một phần của giá trị (Tầm bậc).
-- Bất cứ nơi nào mà đội ngũ đều vui hơn khi đọc sách.`role + goal + backstory`hơn là đọc một định nghĩa biểu đồ.
+- Có ba đến sáu thể thông minh, có vai trò và hệ thống làm việc hợp tác, chẳng hạn như lập trình, đánh giá, lập kế hoạch, đầu óc.
+- LLM cho các quyết định bước tiếp theo tự có giá trị, phù hợp với Đường bậc.
+- 团队更愿意阅读 `role + goal + backstory`, chứ không phải là một hình ảnh được xác định.
 
-### Khi họ không
+### 何时不适用 (Khi họ không có)
 
-- Các DAG xác định với thứ tự nghiêm ngặt. Sử dụng LangGraph (Dạy học 13).
-- Các ngân sách chậm thứ hai. Hiérarchical thêm đi lại và đi lại. Ngay cả Sequential cũng liên tục liên tục các yêu cầu bao gồm các câu chuyện sau và các kết quả trước đó.
-- Các vòng lặp đơn đại lý. Trượt khung; một vòng lặp đại lý (Dạy 1) cộng với một sổ đăng ký công cụ ngắn hơn.
+- 严格排序的确定性 DAG──使用 LangGraph(第 13 课)──图形态才是合适抽象,CrewAI's role expression will increase resistance──
+- 亚秒级延迟预算──Trang bậc 增加往返, ngay cả các trình tự cũng cần được sắp xếp bao gồm câu chuyện bối cảnh và các lời khuyên trước đây.
+- 单智能体循环──跳过框架,智能体循环(第 1 课)加工具注册表更短──
 
-Bài học 17 (Tradeoffs của cơ quan cơ quan) đưa ra điều này trong một matrix.
+第 28 课(编排模式,Orchestration Patterns)并列比较这些拓──简言之,CrewAI 位于协作式、基于角色这个类──
 
-### Hình dạng phụ thuộc
+###  tùy thuộc hình dạng
 
-Không phụ thuộc vào LangChain. Python 3.10 đến 3.13. sử dụng `uv`Nhìn xem.[crewAIInc/crewAI](https://github.com/crewAIInc/crewAI)(Snapshot từ năm 2026-05). Sự tích hợp AWS Bedrock được ghi nhận; các điểm chuẩn của nhà cung cấp báo cáo về tốc độ tăng đáng kể so với LangGraph trên khối lượng công việc QA, nhưng phương pháp (dữ liệu, phần cứng, métrics đánh giá) không được công bố, vì vậy hãy coi số nhà cung cấp khung như chỉ hướng.
+ độc lập với LangChain, hỗ trợ Python 3.10 đến 3.13, sử dụng `uv`△ số lượng 星标参见 [crewAIInc/crewAI](https://github.com/crewAIInc/crewAI),快照截至2026-05──AWS Bedrock 集成有文档;厂商基准报告, trong việc tải về câu hỏi trả lời, có sự gia tăng rõ ràng so với LangGraph, nhưng phương pháp, bao gồm tập dữ liệu, phần cứng, chỉ số đánh giá, không công khai, do đó số nhà sản xuất khung chỉ có thể làm ví dụ hướng dẫn.
 
-### Khi mô hình này đi sai
+### Đây là một mô hình sẽ xuất hiện sai lầm ở đâu
 
-- **Prompt-bloat from backstories.**Một câu chuyện hậu cảnh 2000 từ cho mỗi đại lý và một đội ngũ 5 đại lý đốt cháy ngân sách ngữ cảnh trước khi gọi công cụ đầu tiên. Giữ câu chuyện hậu thuẫn dưới 200 từ. Sử dụng lại các cụm từ trên các đại lý; không lặp lại phong cách nhà năm lần.
-- **Manager-LLM token tax.**Quá trình phân cấp thêm một cuộc gọi LLM quản lý trước mỗi cuộc gọi chuyên gia. Trong một đội ngũ năm nhiệm vụ là sáu cuộc gọi LLM thay vì năm, và cuộc gọi quản lý mang theo danh sách nhiệm vụ đầy đủ cộng với các đầu ra trước đó.
-- **Brittle handoffs.**Nhiệm vụ N.`expected_output`là "một phác thảo". Nhiệm vụ N+1 đọc nó như `context`Và cố gắng phân tích ba phần. LLM đã tạo ra bốn.`output_pydantic`trên Task N do đó Task N+1 đọc một đối tượng được gõ, không phải văn bản tự do.
-- **Crew-as-prod.**Đơn vị tự do Crew được vận chuyển đến sản xuất mà không có một vòng vòng vòng dòng.
+- **背景故事导致提示词膨胀（Prompt-bloat from backstories）。**Trong 5 nhóm, mỗi nhóm có 2000 từ ngữ, sẽ sử dụng trước khi sử dụng hết số tài liệu sau đó.
+- **管理者 LLM 的词元额外成本（Manager-LLM token tax）。**Các nhóm nhiệm vụ có 10 lần thay vì 5 lần, các nhiệm vụ quản lý cũng mang theo danh sách nhiệm vụ hoàn chỉnh và đầu ra.
+- **脆弱交接（Brittle handoffs）。**任务 N của `expected_output`                                                                                                                                                                                                                                                              `context`读取, cố gắng giải quyết ba chương, nhưng LLM sinh thành bốn, 下游 Agent chỉ tốt tức khắc ứng phó.`output_pydantic`,使任务 N+1 读取带类型对象, chứ không phải tự do文本。
+- **将 Crew 直接用于生产（Crew-as-prod）。**Freedom Form Thuỷ thủ không có dòng chảy  đóng gói trên giao hàng sản xuất,输出变动大、无法回放, nhân viên giá trị không thể đối phó với sự khác biệt giữa thất bại và thành công trong hoạt động.
 
 ```figure
 ae-crew-vs-flow
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện các phiên bản STDlib của cả hai hình dạng cộng với một phi hành đoàn 3 nhân viên.
+`code/main.py`实现两种形式的普通Python 版本,以及三智能体团队――唯一依赖于标准库以外的是用于模拟相似性的 numpy――
 
-Hình dạng:
+结构如下:
 
-- `Agent`- `Task`Các lớp dữ liệu phù hợp với bề mặt của CrewAI.
-- `SequentialCrew.kickoff(inputs)`chạy các nhiệm vụ theo thứ tự tuyên bố, threading các kết quả như `context`- Tôi không biết.
-- `HierarchicalCrew.kickoff(topic)`thêm một quản lý đại lý chọn chuyên gia tiếp theo mỗi vòng, dừng lại ở "đã làm".
-- `Flow`với `@start`và `@listen(topic)`những người trang trí, một vòng lặp nhỏ, và một dấu vết.
-- `tool(name)`Bộ trang trí phản chiếu CrewAI `@tool`hình dạng.
-- `Memory`với `short_term`- `long_term`- `entity`cửa hàng; sự tương đồng đùa sử dụng numpy.
-- Phản ứng LLM giả là chuỗi mã hóa cứng được khóa khỏi vai trò cộng với tiền tố nhập. Không mạng.
+- Chuyến đi của các nhân viên`Agent``Task`Số liệu:
+- `SequentialCrew.kickoff(inputs)`按声明顺序运行任务,将输出作为 `context`串联传递──
+- `HierarchicalCrew.kickoff(topic)`添加管理员 代理, mỗi vòng chọn một 智能体, đến done 时停止.
+- `Flow`包含 `@start``@listen(topic)`装饰器、小型事件循环和轨迹──
+- `tool(name)`装饰器对应 CrewAI của `@tool`hình dạng:
+- `Memory`包含 `short_term``long_term``entity`存储;模拟相似度使用 numpy。
+- 模拟 LLM 响应是按角色和输入前索引的硬编码字符串──无网络,确定性运行──
 
-Demo cụ thể: nhà nghiên cứu, nhà văn, nhóm biên tập viên sản xuất một bản tóm tắt về "kỹ thuật đại lý 2026". Nhà nghiên cứu kéo (cười) các nguồn. Nhà văn bản thảo. biên tập viên chặt chẽ. cùng một nhóm chạy qua một dòng chảy để hiển thị hình dạng xác định.
+具体演示:研究者、写作者、编辑组成团队,生成关于2026年智能体工程的简报──研究者拉取模拟来源,写作者起草,编辑精简──同一团队通过流动 运行,展示确定性形态──
 
-Đi đi.
+运行:
 
 ```bash
 python3 code/main.py
 ```
 
-Các dấu vết: các dòng băng thông của thủy thủ đoàn`context`, nhóm cấp bậc với các lựa chọn quản lý (phác giả, nhà văn, biên tập viên, sau đó "được thực hiện"), dòng chảy chạy cùng ba bước với các chủ đề rõ ràng (`researched`- `drafted`- `edited`), các cuộc gọi công cụ được chuyển qua `@tool`, và trí nhớ lâu dài sống sót sau hai cú đá.
+轨迹覆盖:顺序团队通过 `context`串联输出;分层团队由管理者选择研究员、写作者、编辑,最后完成;流程以明显主题 `researched``drafted``edited`运行相同三步;工具调用通过 `@tool`路由;长期记忆跨两次启动保留──
 
-Hình ảnh của phi hành đoàn là chất lỏng, người quản lý có thể đặt lại nguyên tắc.
+Thuyền đoàn 轨迹可变, quản lý về nguyên tắc có thể được sắp xếp lại; dòng chảy 轨迹 cố định.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-- **CrewAI Flow**cho sản xuất. ngay cả khi dòng chảy là một bước đòi hỏi`Crew.kickoff()`- Tầm chảy cho phép kiểm toán.
-- **CrewAI Crew (Sequential)**cho việc hợp tác sắp xếp rõ ràng, đặc biệt là các bản thảo đầu tiên và vòng xem xét.
-- **CrewAI Crew (Hierarchical)**khi định tuyến phụ thuộc vào đầu ra và bạn có bốn chuyên gia hoặc nhiều hơn.
-- **LangGraph**(Dân học 13) cho máy trạng thái rõ ràng, hồ sơ lâu dài, sắp xếp nghiêm ngặt.
-- **AutoGen v0.4**(Dân học 14) cho đồng thời diễn viên-chương model và sự cô lập lỗi.
-- **OpenAI Agents SDK**(Dân học 16) cho các sản phẩm đầu tiên của OpenAI với bàn tay và hàng rào.
-- **Claude Agent SDK**(Dân học 17) cho các sản phẩm Claude-first với các bộ phận phụ và cửa hàng phiên.
+- **CrewAI Flow**Được sử dụng để sản xuất. Ngay cả khi dòng chảy chỉ có một bước, điều chỉnh.`Crew.kickoff()`, nó vẫn cung cấp biên giới kiểm toán.
+- **CrewAI Crew（Sequential）**Sử dụng để làm việc hợp tác trong trật tự, đặc biệt là vòng vòng sơ bộ và đánh giá.
+- **CrewAI Crew（Hierarchical）**Sử dụng các đường dẫn phụ thuộc vào đầu ra và có bốn hoặc nhiều cơ thể thông minh đặc biệt.
+- **LangGraph**(第 13 课) được sử dụng để hiển nhiên trạng thái机"", kéo dài phục hồi"", nghiêm ngặt排序。
+- **AutoGen v0.4**(第 14 课) dùng cho mô hình người tham gia并发和故障隔离.
+- **OpenAI Agents SDK**(Bản học 16) Được sử dụng để chủ yếu là OpenAI, cần kết nối và các cơ chế phòng thủ.
+- **Claude Agent SDK**(第17 课) được sử dụng để lưu trữ các sản phẩm có thể được sử dụng như một sản phẩm của Claude.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-crew-or-flow.md`chọn Crew vs Flow cho một nhiệm vụ và chuẩn bị cho việc thực hiện tối thiểu. Hard từ chối về Crew-without-backstory, Flow-without-explicit-topics, Hierarchical với dưới ba chuyên gia.
+`outputs/skill-crew-or-flow.md`Để lựa chọn nhiệm vụ Crew hoặc Flow,并搭建最小实现── nghiêm ngặt từ chối không có bối cảnh câu chuyện Crew、 không có chủ đề rõ ràng Flow, cũng như ít hơn ba đặc biệt trí tuệ Đường bậc.
 
-## Những bẫy
+## 陷(Thân thủng)
 
-- **Backstory as flavor.**Nó tạo ra các kết quả, thử 3 biến thể cho mỗi đại lý, biến thể là thực.
-- **Skipping `expected_output`.**Không có hợp đồng cho mỗi nhiệm vụ, các nhiệm vụ tiếp theo sẽ thu được bất cứ điều gì mà LLM đã sản xuất.
-- **Memory always-on.**Long term viết mỗi run vector DB tăng lên lấy lại trở nên ồn ào phạm vi viết cho các nhiệm vụ nơi thực tế là duy trì
-- **Manager prompt drift.**Nếu đường dẫn trở nên kỳ lạ, hãy bỏ nó vào chế độ từ ngữ và đọc.
-- **Tool side effects in Crews.**Một phi hành đoàn có thể gọi công cụ nhiều lần hơn dự kiến.
+- **将背景故事视为装饰（Backstory as flavor）。**Nó ảnh hưởng đến đầu ra. Mỗi bộ thông minh test 3 biến thể, sự khác biệt thực sự tồn tại.
+- **跳过 `expected_output`。**Nếu mỗi nhiệm vụ không có thỏa thuận rõ ràng, các công ty chỉ có thể nhận được nội dung của LLM 随意生成.
+- **记忆始终开启（Memory always-on）。**长期记忆每次运行都写入,向量数据库增长,检索噪声增大―― chỉ trong thực tế có nhiệm vụ lâu dài――
+- **管理者提示词偏移（Manager prompt drift）。**Các quản lý của bậc bậc quản lý lời nói là ẩn trong.
+- **Crew 中的工具副作用（Tool side effects in Crews）。**Số lượng nhân viên điều khiển công cụ có thể vượt quá dự kiến.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Chuyển đổi bộ phận của bộ máy theo dõi thành dòng chảy, đếm các điểm liên lạc khi biến động giảm, ghi lại khi độ đọc giảm.
-2. Thêm bộ nhớ thực thể vào đội ngũ: các thông tin về khách hàng tồn tại qua các kickoff.
-3. Thực hiện một quy trình Hiérarchical trong đó người quản lý từ chối định tuyến đến biên tập viên cho đến khi xuất của nhà văn có ít nhất ba đoạn.
-4. Đưa dây a `BaseTool`Subclass cho một tìm kiếm web (phản chế). So sánh hình dạng dấu vết so với `@tool`phiên bản trang trí.
-5. Thêm `output_pydantic=Brief`cho nhiệm vụ biên tập viên, nơi `Brief`- Có `title`- `summary`- `sections`. Làm cho tác vụ nhà văn xuất phát JSON bị trục trặc một lần; xác minh hành vi thử lại của CrewAI trong theo dõi.
-6. Đọc phần giới thiệu về tài liệu của CrewAI.`crewai`API, phiên bản STDlib bỏ qua những đảm bảo nào?
-7. Đưa AgentOps hoặc Langfuse (Dạy 24) vào một cuộc chạy thực sự.
+1. Để chuyển 团队 theo trình tự thành dòng chảy, thống kê các phần nào trở nên dễ đoán hơn, và ghi lại khả năng đọc của các phần nào đã giảm.
+2. Để nhóm thêm ký ức thực thể, để khách hàng thực tế xuyên qua khởi động lưu giữ.
+3. 实现 Hierarchical 执行过程:写作者输出至少三个段落前,管理者拒绝路由到编辑――追踪重试――
+4. Để mô tả trang tìm kiếm kết nối`BaseTool`子类, với`@tool`装饰器版本比较轨迹形态──
+5. Để chỉnh sửa nhiệm vụ`output_pydantic=Brief`, trong số đó `Brief`包含 `title``summary``sections`❖ Hãy để tác giả nhiệm vụ xuất một lần định dạng sai lầm JSON, trong quỹ đạo kiểm tra hành vi thử nghiệm lại của CrewAI.
+6. 阅读 CrewAI 文档介绍,将玩具实现迁移到真实 `crewai`API: Bản Standard Library đã bỏ qua những gì đảm bảo?
+7. Vì thực sự vận hành kết nối với AgentOps hoặc Langfuse (đọc 24 lớp) ―― Standard Library phiên bản đã bỏ qua những quỹ đạo nào?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Agent | "Persona" | Role + goal + backstory + tools |
-| Task | "Unit of work" | Description + expected output + assignee + optional structured output |
-| Crew | "Agent team" | Container for Agents + Tasks + Process |
-| Process | "Execution strategy" | Sequential / Hierarchical / Consensus (planned) |
-| Flow | "Deterministic workflow" | Event-driven, code-owned, testable |
-| Backstory | "Persona prompt" | Tone and judgment shaper for the Agent |
-| `@tool` | "Function tool" | Decorator that turns a function into a tool the Agent can call |
-| `BaseTool` | "Class tool" | Class-based tool with args schema, retries, async support |
-| Entity memory | "Per-entity facts" | Memory scoped to a customer / account / issue |
-| Long-term memory | "Cross-run memory" | Vector-backed memory that survives between kickoffs |
-| Contextual memory | "Just-in-time retrieval" | Memory pulled at the moment the Agent needs it |
-| Manager LLM | "Router agent" | Extra LLM in Hierarchical process that picks the next task |
-| `expected_output` | "Task contract" | String that tells the Agent (and audit) what shape to return |
+| 智能体（Agent） | “角色设定” | 角色 + 目标 + 背景故事 + 工具 |
+| 任务（Task） | “工作单元” | 描述 + 预期输出 + 执行者 + 可选结构化输出 |
+| 团队（Crew） | “智能体团队” | Agent + Task + Process 的容器 |
+| 执行过程（Process） | “执行策略” | Sequential / Hierarchical / Consensus（计划中） |
+| 流程（Flow） | “确定性工作流” | 事件驱动、代码掌控、可测试 |
+| 背景故事（Backstory） | “角色设定提示词” | 塑造 Agent 的语气和判断 |
+| `@tool` | “函数工具” | 将函数变为 Agent 可调用工具的装饰器 |
+| `BaseTool` | “类工具” | 基于类的工具，具有参数结构定义（Schema），支持重试和异步执行 |
+| 实体记忆（Entity memory） | “每实体事实” | 限定于客户、账户或问题的记忆 |
+| 长期记忆（Long-term memory） | “跨运行记忆” | 向量支持的记忆，跨启动保留 |
+| 上下文记忆（Contextual memory） | “即时检索” | Agent 需要时才拉取的记忆 |
+| 管理者 LLM（Manager LLM） | “路由智能体” | Hierarchical 中额外的 LLM，负责选择下一任务 |
+| `expected_output` | “任务契约” | 告诉 Agent 和审计应返回何种结构的字符串 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [CrewAI docs introduction](https://docs.crewai.com/en/introduction): khái niệm và con đường sản xuất được khuyến cáo
-- [CrewAI Flows guide](https://docs.crewai.com/en/concepts/flows): hình dạng dựa trên sự kiện,`@start`- `@listen`
-- [CrewAI tools reference](https://docs.crewai.com/en/concepts/tools)`@tool`- `BaseTool`, bộ dụng cụ tích hợp
-- [CrewAI memory](https://docs.crewai.com/en/concepts/memory): ngắn hạn, dài hạn, đơn vị, ngữ cảnh
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents): khi multi-agent giúp đỡ và khi nó không
-- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview): sự thay thế của máy nhà nước
+- [CrewAI 文档介绍（Docs introduction）](https://docs.crewai.com/en/introduction): khái niệm và cách sản xuất
+- [CrewAI 流程指南（Flows guide）](https://docs.crewai.com/en/concepts/flows): sự kiện động thái`@start``@listen`
+- [CrewAI 工具参考（Tools reference）](https://docs.crewai.com/en/concepts/tools)- Có thể là:`@tool``BaseTool`、内置工具包──
+- [CrewAI 记忆（Memory）](https://docs.crewai.com/en/concepts/memory): ngắn hạn, dài hạn, thực thể, trên, dưới, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong, trong,
+- [Anthropic，构建有效智能体（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents): 多智能体何时有帮助,何时没有──
+- [LangGraph 概览（Overview）](https://docs.langchain.com/oss/python/langgraph/overview): trạng thái机替方案

@@ -1,125 +1,126 @@
-# Xây dựng kế hoạch hành quyết dựa trên bằng chứng
+# 构建有证据支的执行计划(Xây dựng một kế hoạch thực hiện dựa trên bằng chứng)
 
-> Một kế hoạch không phải là một danh sách phải làm đẹp hơn. Nó là một biểu đồ phụ thuộc trong đó mỗi thay đổi có một lý do và mỗi nút cuối có bằng chứng.
+> 计划 không phải là một kế hoạch chờ đợi đẹp hơn, mà là một biểu đồ phụ thuộc: mỗi thay đổi có lý do, mỗi kết thúc có bằng chứng hoàn thành.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lesson 43
-**Time:** ~65 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 43 课
+**Time:** 约 65 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Chuyển đổi một khung nhiệm vụ thành các mục làm việc với bằng chứng và bằng chứng.
-- Mô hình sắp xếp như phụ thuộc thay vì chuỗi văn.
-- Khám phá các sự kiện bị thiếu, phụ thuộc không rõ, và chu kỳ trước khi chỉnh sửa.
-- Các bước riêng biệt có thể chạy cùng nhau từ các bước phải chờ.
+- Việc chuyển đổi khung nhiệm vụ thành các công việc có bằng chứng hoàn thành và dựa trên.
+- Sử dụng phụ thuộc chứ không phải kể lại
+- 编辑前检测 thiếu sót thực tế, không biết sự phụ thuộc và vòng đường.
+- 区分可同时运行与必须等待的步骤──
 
-## Tại sao kế hoạch của các đại lý thất bại
+## 智能体计划为何失败 (Tại sao kế hoạch của đại lý thất bại)
 
-Các kế hoạch yếu sẽ lặp lại yêu cầu trong thời gian tương lai:
+薄弱计划只是用未来时重复请求:
 
-1. Tắc lại API.
-2. Thêm thêm các xét nghiệm.
-3. Cập nhật tài liệu.
+1. 更新API.
+2. 添加测试──
+3. 更新文档――
 
-Không có gì trong danh sách đó nói về những gì đã được tìm thấy, tại sao các tệp đó là chính xác, hợp đồng nào thay đổi đầu tiên, hoặc những gì có thể xảy ra cùng lúc.
+Danh sách này không giải thích điều gì, tại sao nên sửa đổi các tài liệu này, những hợp đồng nào phải thay đổi trước, cũng không giải thích những công việc nào có thể được phát triển.
 
-Một kế hoạch mạnh mẽ đưa ra năm cam kết cho mỗi mục công việc:
+Một kế hoạch đáng tin cậy cần phải xác định năm điều cho mỗi dự án:
 
-| Commitment | Purpose |
+| 承诺 | 用途 |
 |---|---|
-| Identifier | Stable reference for dependencies and handoff |
-| Change | The smallest behavior or contract change |
-| Evidence | Repository facts that justify the change |
-| Dependencies | Work that must be true first |
-| Proof | The exact check that closes the item |
+| 标识符（Identifier） | 依赖与交接中的稳定引用 |
+| 变更（Change） | 最小行为或契约变更 |
+| 依据（Evidence） | 支持变更的仓库事实 |
+| 依赖（Dependencies） | 必须先成立的工作 |
+| 证明（Proof） | 关闭工作项的确切检查 |
 
-## Hãy lên kế hoạch hợp đồng trước khi thực hiện
+## 先规划契约,再规划实现 (định ý trước khi thực hiện hợp đồng)
 
-Khi nhiều bề mặt phụ thuộc vào cùng một hành vi, hãy xác định hành vi trước tiên. Các thử nghiệm, thực hiện, tài liệu và tích hợp sau đó có thể chia sẻ một hợp đồng thay vì phát minh bốn phiên bản.
+Khi nhiều phần phụ thuộc vào cùng một hành vi, nên xác định hành vi này. Như vậy, thử nghiệm, thực hiện, tài liệu và tập hợp có thể chia sẻ một hiệp ước, tránh các phiên bản xung đột lẫn nhau.
 
 ```mermaid
 flowchart LR
-  C[Contract] --> I[Implementation]
-  C --> D[Documentation]
-  I --> G[Integration gate]
+  C[契约] --> I[实现]
+  C --> D[文档]
+  I --> G[集成关卡]
   D --> G
 ```
 
-Hình đồ họa cho thấy sự đồng thời an toàn. Việc thực hiện và tài liệu có thể tiến hành cùng nhau sau khi hợp đồng được xác định.
+图 trình bày an ninh并发: Hiệp ước được xác định sau, thực hiện cùng với tài liệu có thể tiến hành, tập hợp chờ đợi cả hai.
 
-## Bằng chứng thay đổi kế hoạch
+## 证据改变计划(Cách chứng thay đổi kế hoạch)
 
-Bằng chứng lưu trữ không phải là trang trí. Nó nên có khả năng thay đổi công việc:
+仓库证据不是装饰,应能改变工作:
 
-- Một người trợ giúp hiện có loại bỏ một trừu tượng mới được lên kế hoạch.
-- Một thử nghiệm tương thích buộc một bước di chuyển.
-- Một hạn chế triển khai di chuyển một thay đổi sơ đồ vào một nhiệm vụ khác.
-- Một loại phản ứng công cộng thay đổi thứ tự thực hiện và tài liệu.
+-  có các chức năng hỗ trợ hiện tại làm cho các mô hình mới trong kế hoạch không còn cần thiết nữa
+- 兼容性测试迫使计划增加迁移步骤──
+- 部署约束使数据模式 (Sự thay đổi) phải di chuyển sang nhiệm vụ khác.
+- Public Response Type Change thực hiện theo thứ tự của tài liệu.
 
-Nếu bằng chứng không thể thay đổi kế hoạch, nó có lẽ không phải bằng chứng cho quyết định đó.
+Nếu bằng chứng không thể thay đổi kế hoạch, nó có thể không phải là cơ sở của quyết định này.
 
-## Thiết kế cho sự gián đoạn
+## 为中断设计(Tạo ra để gián đoạn)
 
-Các phiên lập trình-đại diện kết thúc bất ngờ. Một kế hoạch có thể tiếp tục có các mục làm việc đủ nhỏ để một phiên khác có thể xác định:
+编程智能体会话会意外结束――可恢复计划的工作项足够小,让另一次会话能判断:
 
-- mục nào hoàn chỉnh;
-- bằng chứng nào đã chạy;
-- những vật liệu nào đã thay đổi;
-- các thuộc tính nào hiện đã được mở khóa;
-- thứ an toàn tiếp theo là gì.
+- 哪项已完成;
+- 哪项证明已运行;
+- 哪些产品改变了;
+- 哪些依赖现已解除阻塞;
+- Nên là gì?
 
-Đừng mã hóa trạng thái chỉ trong các hộp kiểm bên trong trò chuyện.
+Đừng chỉ trong hộp chọn trong trò chuyện. Hãy đặt kế hoạch bên cạnh.
 
-## Định hành kế hoạch
+## 计划验证(Tác dụng kế hoạch)
 
-Thử án trước khi thực hiện khi:
+Trong trường hợp sau đây, trong kế hoạch từ chối trước khi thực hiện:
 
-- Một nhận dạng được sao chép;
-- một mặt hàng làm việc không có bằng chứng;
-- một mặt hàng làm việc không có bằng chứng;
-- một sự phụ thuộc đặt tên cho một mục không rõ;
-- biểu đồ chứa một chu kỳ;
-- hành động không thể đảo ngược đầu tiên xảy ra trước khi sự không chắc chắn liên quan được giải quyết.
+- 标识符重复
+- 工作项没有依据;
+- 工作项没有完成证明;
+- Tùy vào các công việc không rõ ràng;
+- 图中存在环路;
+- Trước khi giải quyết bất ổn liên quan, đã thực hiện động tác không thể đảo ngược đầu tiên.
 
-Năm kiểm tra đầu tiên là cơ khí, cuối cùng đòi hỏi sự phán xét và nên được gọi rõ ràng.
+Trước 5 điều là kiểm tra cơ khí.
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`mô hình các mục làm việc, xác nhận biên nhận của chúng, tính toán sóng thực hiện với một loại topological, và viết `outputs/evidence-plan.json`- Tôi không biết.
+`code/main.py`Đối với các dự án xây dựng, chứng nhận bằng chứng, sử dụng拓排序计算执行波次(Execution Waves),并写入 `outputs/evidence-plan.json`
 
-Đi chạy:
+运行:
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Ví dụ tạo ra ba sóng. định nghĩa hợp đồng chạy trước. thực thi và tài liệu chạy cùng nhau. Cổng tích hợp chạy cuối cùng.
+Example produces three waves. Đầu tiên, chúng ta xác định một hiệp ước, sau đó thực hiện cùng với tài liệu, cuối cùng vận hành tập hợp các quan hệ.
 
-## Sử dụng nó với một tác nhân mã hóa
+## Với lập trình thông minh cùng sử dụng (Use It with a Coding Agent)
 
-Hãy yêu cầu đại lý đưa ra kế hoạch trước khi thay đổi các tệp.
+让智能体在修改文件前产出计划──审查 ba điều:
 
-1. Mỗi yêu cầu về đường đi và hành vi đều có biên lai.
-2. Mỗi mặt hàng đều có một bằng chứng hoàn thành rõ ràng.
-3. Chữ đồ họa trì hoãn công việc đắt tiền hoặc không thể đảo ngược cho đến khi sự không chắc chắn mà nó phụ thuộc vào được giải quyết.
+1. Mỗi hành vi và hành vi có chứng cứ khoán.
+2. Mỗi công việc đều có một chứng minh hoàn thành rõ ràng.
+3. Việc làm sẽ tốn kém hoặc không thể đảo ngược được kéo dài cho đến khi sự không chắc chắn phụ thuộc vào nó được giải quyết.
 
-Hãy chấp thuận kế hoạch, không phải là lời hứa mơ hồ để cẩn thận.
+批准 là kế hoạch, chứ không phải là lời hứa trong tâm trí.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một mục di cư đòi hỏi sự chấp thuận của con người rõ ràng.
-2. Tạo một chu kỳ và giải thích sự bất đồng sản phẩm ẩn đằng sau nó.
-3. Chia một mục có hai lệnh chứng minh.
-4. Thêm một mục làm việc có thể chạy trong sóng thứ hai mà không chạm vào bất kỳ nhánh hiện có.
-5. Đưa kế hoạch như Markdown trong khi giữ JSON như là nguồn của sự thật.
+1. 添加一个需要人工明确批准的迁移工作.
+2. 创建环路,并解释其背后隐藏的产品分歧──
+3. 拆分一个包含两条证明命令的工作项.
+4. Thêm một có thể được vận hành trong lần thứ hai, và không liên quan đến hai phần hiện tại của công việc.
+5. sẽ lập kế hoạch 染 cho Markdown, đồng thời giữ JSON cho thực tế nguồn gốc.
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Nuseibeh and Easterbrook, Requirements Engineering: A Roadmap](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), cho mối quan hệ lặp lại giữa mục tiêu, đặc điểm, sự đồng thuận và tiến hóa.
-- [Barry Boehm, A Spiral Model of Software Development and Enhancement](https://dl.acm.org/doi/10.1145/12944.12948), để sắp xếp phát triển xung quanh giải quyết rủi ro thay vì một chuỗi tuyến tính cố định.
+- [Nuseibeh 与 Easterbrook：需求工程路线图（Requirements Engineering: A Roadmap）](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), thảo luận về các mục tiêu, quy định, đồng thuận và sự phát triển.
+- [Barry Boehm：软件开发与改进的螺旋模型（A Spiral Model of Software Development and Enhancement）](https://dl.acm.org/doi/10.1145/12944.12948), thảo luận xung quanh việc giải quyết rủi ro chứ không phải phát triển các sắp xếp theo thứ tự không cố định.
 
-## Những gì bạn giữ
+## 保留产物 (Những gì bạn giữ)
 
-Cứ giữ lại`outputs/evidence-plan.json`Nó sẽ trở thành hợp đồng ủy nhiệm trong bài học tiếp theo.
+Bảo trì`outputs/evidence-plan.json`Nó sẽ trở thành một hiệp ước của các nhà quản lý trong next class.

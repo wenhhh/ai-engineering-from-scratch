@@ -1,133 +1,134 @@
-# Các đại lý giọng nói: Pipecat và LiveKit
+# 语音智能体:Pipecat 与 LiveKit(Đại diện giọng nói: Pipecat và LiveKit)
 
-> Các đại lý thoại là một loại sản xuất hạng nhất vào năm 2026. Pipecat cung cấp cho bạn một đường ống dựa trên khung Python (VAD → STT → LLM → TTS → vận chuyển). LiveKit Agents nối các mô hình AI với người dùng qua WebRTC. Mục tiêu độ trễ sản xuất hạ cánh ở 450600ms từ đầu đến cuối cho các đống cao cấp.
+> 语音智能体 trong năm 2026 đã trở thành một loại sản xuất quan trọng. Pipecat 提供 Python 式流水线(VAD → STT → LLM → TTS → 传输)  LiveKit Agents 通过 WebRTC sẽ kết nối AI 模型 với người dùng.
 
 **Type:** Learn
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 12 (Workflow Patterns)
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 01（智能体循环），第 14 阶段 · 12（工作流模式）
+**Time:** 约 60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Mô tả đường ống dựa trên khung của Pipecat: DOWNSTREAM (nguồn→sink) và UPSTREAM (các bộ điều khiển).
-- Tên gọi các giai đoạn đường ống âm thanh truyền thống và vận chuyển hỗ trợ của Pipecat.
-- Giải thích hai lớp đại lý giọng nói của LiveKit Agents (MultimodalAgent, VoicePipelineAgent) và khi nào mỗi lớp phù hợp.
-- Tóm lại kỳ vọng độ trễ sản xuất năm 2026 và cách chúng thúc đẩy các lựa chọn kiến trúc.
+- 描述 Pipecat 的式流水线:DOWNSTREAM(源到汇) 和 UPSTREAM(控制)
+- 列出典型语音流水线阶段及 Pipecat 支持的传输方式──
+- 解释 hai loại ngôn ngữ của LiveKit Agents (MultimodalAgent, VoicePipelineAgent), cũng như các ứng dụng riêng rẽ của họ.
+- 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概述 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概 概
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Các đại lý thoại không phải là một vòng lặp văn bản với TTS được gắn. Ngân sách độ trễ là tàn bạo (~ 600ms), âm thanh một phần là mặc định, phát hiện lượt là một mô hình, và vận chuyển từ điện thoại SIP đến WebRTC.
+语音智能体不是给文本循环附加一个TTS──延迟预算苛刻(约600毫秒),音频默认以不完整段流动,轮次检测本身也是模型,传输方式从电话SIP到WebRTC 不等──你可以构建式流水线(Pipecat),也可以依赖平台(LiveKit)。
 
-## Khái niệm
+## 概念(The Concept)
 
-### Chiếc pipecat (pipecat-ai/pipecat)
+### Pipecat (pipecat-ai)
 
-- Phụ trình đường ống dựa trên khung Python.
-- `Frame`→ `FrameProcessor`- Sợi dây.
-- Hai hướng chảy:
-  - **DOWNSTREAM** nguồn → bồn rửa (audio in, TTS out).
-  - **UPSTREAM** phản hồi và kiểm soát (bấm, số liệu, barge-in).
-- `PipelineTask`quản lý chu kỳ đời sống với các sự kiện (`on_pipeline_started`- `on_pipeline_finished`- `on_idle_timeout`) và các nhà quan sát cho các métrics/tracing/RTVI.
+- Python 式流水线框架──
+- `Frame`→ `FrameProcessor`链。
+- Hai hướng di chuyển:
+  - **DOWNSTREAM（下游）**:源 → 汇,即音频输入、TTS 输出。
+  - **UPSTREAM（上游）**:反与控制,包括取消、指标和插话打断(Barge-in)
+- `PipelineTask`通过事件(`on_pipeline_started``on_pipeline_finished``on_idle_timeout`(c) và sử dụng để chỉ định, theo dõi, quản lý vòng đời của người quan sát RTVI.
 
-Đường ống thông điển hình:
+典型流水线:
 
 ```
-VAD (Silero) → STT → LLM (context alternates user/assistant) → TTS → transport
+VAD (Silero) → STT → LLM（上下文交替使用 user/assistant）→ TTS → 传输（transport）
 ```
 
-Giao thông: Daily, LiveKit, SmallWebRTCTransport, FastAPI WebSocket, WhatsApp.
+传输方式:Daily、LiveKit、SmallWebRTCTransport、FastAPI WebSocket、WhatsApp。
 
-Pipecat Flows thêm các cuộc trò chuyện có cấu trúc (cỗ máy trạng thái). Pipecat Cloud là thời gian chạy được quản lý.
+Pipecat Flow 增加结构化对话(状态机) ――Pipecat Cloud 是托管运行时――
 
-### LiveKit Agents (livekit/agents)
+### LiveKit Agents (Đội ngũ nhân viên)
 
-- Đường nối các mô hình AI với người dùng qua WebRTC.
-- Các khái niệm chính: `Agent`- `AgentSession`- `entrypoint`- `AgentServer`- Tôi không biết.
-- Hai lớp học đại lý giọng nói:
-  - **MultimodalAgent** âm thanh trực tiếp thông qua OpenAI Realtime hoặc tương đương.
-  - **VoicePipelineAgent** STT → LLM → TTS; cung cấp kiểm soát ở cấp độ văn bản.
-- Khám phá biến đổi ngữ nghĩa thông qua mô hình biến đổi.
-- Sự tích hợp MCP bản địa.
-- Điện thoại qua SIP.
-- 50+ mô hình không có khóa API thông qua LiveKit Inference; 200+ hơn thông qua plugin.
+- Thông qua WebRTC sẽ kết nối AI với người dùng.
+- 关键概念:`Agent``AgentSession``entrypoint``AgentServer`
+- 两种语音智能体类:
+  - **MultimodalAgent**: Thông qua OpenAI Realtime hoặc cùng loại dịch vụ trực tiếp xử lý âm thanh.
+  - **VoicePipelineAgent**:STT → LLM → TTS 级联, cung cấp văn bản cấp độ của kiểm soát.
+- 通过 Transformer 模型进行语义轮次检测(Semantic turn detection)。
+- Đáng sinh tập hợp MCP
+- 通过SIP 接入电话。
+- Thông qua LiveKit Inference  không cần API 密钥即可使用 50多模型, thông qua插件 cũng có thể sử dụng 200多模型──
 
-### Các nền tảng thương mại
+### 商业平台(Các nền tảng thương mại)
 
-Vapi (~ 450600ms trên một gói Premium tối ưu hóa) và Retell (~ 600ms kết thúc đến kết thúc trên 180 cuộc gọi thử nghiệm) xây dựng trên đầu này. Chọn một nền tảng khi bạn muốn một gói giọng nói được quản lý mà không cần một nhóm WebRTC.
+Vapi(được tối ưu hóa sau khi high-end kỹ thuật (~ 450~600 毫秒) và Retell(180 lần thử nghiệm cuộc gọi cuối đến cuối chậm khoảng 600 毫秒) được xây dựng trên các bộ phận này.
 
-### Khi mô hình này đi sai
+### 模式的失效点 ((Khi mô hình này sai)
 
-- **No barge-in handling.**Người dùng ngắt lời; đại lý tiếp tục nói chuyện. yêu cầu UPSTREAM hủy khung hình trong Pipecat, tương đương trong LiveKit.
-- **STT confidence ignored.**Các bản ghi tự tin thấp được đưa đến LLM như là tin mừng.
-- **TTS mid-sentence cutoff.**Khi đường ống hủy bỏ giữa phát âm, TTS cần biết hoặc cắt âm thanh.
-- **Latency budget ignored.**Mỗi thành phần thêm 50200ms. Tổng chuỗi của bạn trước khi vận chuyển.
+- **没有处理插话打断（No barge-in handling）。**Người dùng đã bị gián đoạn, người thông minh tiếp tục nói.
+- **忽略 STT 置信度（STT confidence ignored）。**Để chuyển đổi độ tin cậy thấp như là những nội dung hoàn toàn chính xác truyền cho LLM.
+- **TTS 句中截断（TTS mid-sentence cutoff）。**Khi dòng nước trong cuộc nói chuyện bị hủy bỏ, phải thông báo cho TTS hoặc cắt đoạn âm thanh.
+- **忽略延迟预算（Latency budget ignored）。**Mỗi bộ phận tăng 50200 毫秒──交付前应计算整条链的总延迟──
 
-### Típ trễ 2026
+### 2026 年典型延迟(Tình thường là thời gian trễ năm 2026)
 
-- VAD: 2060ms
-- STT một phần: 100250ms
-- LLM đầu tiên: 150400ms
-- TTS âm thanh đầu tiên: 100200ms
-- RTT vận chuyển: 3080ms
+- 语音活动检测(VAD):2060 毫秒
+- 语音转文本(STT) phần kết quả:100250 毫秒
+- LLM 首词元:150400 毫秒
+- 文本转语音(TTS) 首段音频:100200毫秒
+- 传输往返时间(RTT) 3080毫秒
 
-End-to-end 450600ms là cao cấp. 8001200ms là phổ biến. Bất cứ điều gì > 1500ms cảm thấy bị phá vỡ.
+端到端450600毫秒 thuộc cấp độ cao; 8001200毫秒 là rất phổ biến; hơn 1500毫秒 sẽ khiến người ta cảm thấy hệ thống gặp vấn đề.
 
 ```figure
 voice-pipeline
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`là một đường ống đồ chơi dựa trên khung với:
+`code/main.py`là một đường truyền thử nghiệm, bao gồm:
 
-- `Frame`các loại (audio, bản sao, văn bản, tts_audio, điều khiển).
-- `Processor`giao diện với `process(frame)`- Tôi không biết.
-- Một đường ống năm giai đoạn (VAD → STT → LLM → TTS → vận chuyển) như bộ xử lý kịch bản.
-- Một khung hủy UPSTREAM để chứng minh sự đột nhập.
+- `Frame`类型(audio、transcript、text、tts_audio、control)
+- 带 `process(frame)`của `Processor`接口.
+- By脚本化处理器构成的五阶段流水线:VAD → STT → LLM → TTS → 传输。
+- Sử dụng để biểu diễn sự gián đoạn của UPSTREAM 取消──
 
-Đi đi.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Hình ảnh cho thấy dòng chảy bình thường và một sự hủy bỏ của tàu bay đã ngăn chặn TTS giữa phát âm.
+追踪 hiển thị lưu lượng dữ liệu bình thường, cũng như quá trình xóa bỏ các đoạn văn trong quá trình dừng lại của TTS
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-- **Pipecat**cho sự kiểm soát đầy đủ  bộ xử lý tùy chỉnh, Python-first, các nhà cung cấp pluggable.
-- **LiveKit Agents**cho việc triển khai WebRTC đầu tiên và điện thoại.
-- **Vapi / Retell**cho các đại lý giọng nói không có đội WebRTC.
-- **OpenAI Realtime / Gemini Live**cho âm thanh trực tiếp vào/ ra khỏi (MultimodalAgent).
+- **Pipecat**: cần kiểm soát hoàn chỉnh, xử lý tự xác định, sử dụng Python cho chủ và có thể phân phối các nhà cung cấp.
+- **LiveKit Agents**::  WebRTC vì chủ nhân triển khai và điện thoại tiếp nối
+- **Vapi / Retell**: không có WebRTC 团队时使用托管语音智能体──
+- **OpenAI Realtime / Gemini Live**: trực tiếp音频输入与输出 (Multi-modualAgent)
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-voice-pipeline.md`Đàn phẳng một đường ống giọng hình Pipecat với VAD + STT + LLM + TTS + vận chuyển cộng với xử lý tàu thuyền.
+`outputs/skill-voice-pipeline.md`搭建 Pipecat 式语音流水线骨架,包含 VAD + STT + LLM + TTS + 传输,以及插话打断处理──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một người quan sát số liệu vào đường ống đồ chơi của bạn: đếm khung mỗi giai đoạn mỗi giây.
-2. Thực hiện STT có cửa độ tin cậy: dưới ngưỡng, yêu cầu "bạn có thể lặp lại điều đó không?"
-3. Thêm nhận lượt ngữ nghĩa: quy tắc đơn giản  nếu bản sao kết thúc bằng "?", cuối lượt.
-4. Đọc các tài liệu vận chuyển của Pipecat. Thay đổi STDlib vận chuyển cho cấu hình SmallWebRTCTransport (stub).
-5. Đo một chuỗi OpenAI thời gian thực so với STT + LLM + TTS trên cùng một truy vấn. Chi phí trễ nào được kiểm soát ở cấp độ văn bản mang lại?
+1. Để thử nghiệm dòng chảy nước, người xem chỉ số, thống kê số lượng  mỗi giây mỗi giai đoạn.
+2. 实现按信度把关的STT:低于值时请求能再说吗?
+3. 添语义轮次检测: áp dụng đơn giản quy tắc, nếu chuyển viết vào 结尾,就结束轮次.
+4. 阅读 Pipecat's传输文档――将标准库传输替换为 SmallWebRTCTransport 配置──
+5. Đối với cùng một phép đo truy vấn OpenAI thời gian thực với STT + LLM + TTS 级联── kiểm soát cấp văn bản mang lại bao nhiêu chi phí chậm trễ?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Frame | "Event" | Typed unit of data in the pipeline (audio, transcript, text, control) |
-| Processor | "Pipeline stage" | Handler with process(frame) |
-| DOWNSTREAM | "Forward flow" | Source to sink: audio in, speech out |
-| UPSTREAM | "Feedback flow" | Control: cancel, metrics, barge-in |
-| VAD | "Voice activity detection" | Detects when user is speaking |
-| Semantic turn detection | "Smart end-of-turn" | Model-based decision that the user is done |
-| MultimodalAgent | "Direct audio agent" | Audio in, audio out; no text in the middle |
-| VoicePipelineAgent | "Cascade agent" | STT + LLM + TTS; text-level control |
+| 帧（Frame） | “事件” | 流水线中带类型的数据单元，包括音频、转写、文本和控制 |
+| 处理器（Processor） | “流水线阶段” | 具有 process(frame) 的处理程序 |
+| DOWNSTREAM | “正向流” | 从源到汇：音频输入，语音输出 |
+| UPSTREAM | “反馈流” | 控制：取消、指标、插话打断 |
+| VAD | “语音活动检测（Voice activity detection）” | 检测用户何时在说话 |
+| 语义轮次检测（Semantic turn detection） | “智能判断轮次结束” | 由模型决定用户是否已说完 |
+| MultimodalAgent | “直接音频智能体” | 音频输入、音频输出，中间没有文本 |
+| VoicePipelineAgent | “级联智能体” | STT + LLM + TTS，提供文本层面的控制 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Pipecat docs](https://docs.pipecat.ai/getting-started/introduction) đường ống dựa trên khung, bộ xử lý, vận chuyển
-- [LiveKit Agents docs](https://docs.livekit.io/agents/) WebRTC + âm thanh nguyên thủy
-- [Vapi](https://vapi.ai/) nền tảng thoại được quản lý
-- [Retell AI](https://www.retellai.com/) quản lý giọng nói, trễ-chỉ số
+- [Pipecat 文档](https://docs.pipecat.ai/getting-started/introduction):式流水线、处理器、传输
+- [LiveKit Agents 文档](https://docs.livekit.io/agents/): WebRTC và语音 cơ bản cấu thành
+- [Vapi](https://vapi.ai/):托管语音平台
+- [Retell AI](https://www.retellai.com/):经过延迟基准测试的托管语音平台

@@ -1,135 +1,136 @@
-# Xem xét: Học cách tăng cường bằng lời nói
+# Đánh niệm:语言强化学习(Sự học tăng cường bằng lời nói)
 
-> RL dựa trên gradient cần hàng ngàn thử nghiệm và một cluster GPU để sửa đổi chế độ thất bại. Reflection (Shinn et al., NeurIPS 2023) làm điều đó bằng ngôn ngữ tự nhiên: sau mỗi thử nghiệm thất bại, đại lý viết một phản xạ, lưu trữ nó trong bộ nhớ tập thể, và điều kiện thử nghiệm tiếp theo trên bộ nhớ đó. Đây là mô hình đằng sau tính toán thời gian ngủ của Letta, học tập của Claude Code về CLAUDE.md, và quy tắc học tập của Pro-workflow.
+> 基于梯度强化学习 (RL) cần hàng ngàn lần thử nghiệm và GPU 集群 để sửa chữa một mô hình cố định.                                                                                                                                                                                                                                                
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 02 (ReWOO)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 14 · 02（ReWOO）
+**Time:** ~60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Hãy nêu tên ba thành phần của Nhận thức (Nhân viên, Thử nghiệm, Tự Nhận thức) và vai trò của trí nhớ tập thể.
-- Thực hiện một vòng lặp phản xạ stdlib với đánh giá nhị phân, bộ đệm phản xạ và các nỗ lực tái tạo mới.
-- Chọn giữa các nguồn phản hồi quy mô, heuristic và tự đánh giá cho một nhiệm vụ nhất định.
-- Giải thích tại sao việc tăng cường bằng lời nói bắt được những lỗi mà RL dựa trên gradient cần hàng ngàn thử nghiệm để sửa chữa.
+- Nói ra ba thành phần của Nhận thức: hành động viên (Actor) ✓ đánh giá器 (Evaluator) ✓ phản ánh bản thân (Self-Reflector) ✓ ảnh hưởng của tình huống nhớ
+- Sử dụng các tiêu chuẩn để thực hiện với các đánh giá hai phương pháp 
+- Để cho một nhiệm vụ chọn 标量 (Scalar) 启发式 (Hewuristic)  hoặc tự đánh giá (Self-evaluated) 反来源 (反来源)
+- Giải thích tại sao ngôn ngữ mạnh mẽ có thể phát hiện những sai lầm dựa trên RL dựa trên thang cần hàng ngàn lần thử nghiệm để sửa chữa.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một đại lý thất bại trong một nhiệm vụ. Trong RL tiêu chuẩn bạn sẽ chạy hàng ngàn thử nghiệm hơn, tính toán gradient, cập nhật trọng lượng.
+智能体执行任务失败了―― theo phương pháp RL tiêu chuẩn, bạn sẽ chạy lại hàng ngàn lần thử nghiệm――计算梯度――更新权重―― nó cả đắt tiền và chậm, trong khi hầu hết các sản xuất của các thiết bị thông minh không có ngân sách để thực hiện đào tạo cho mỗi lần thất bại――
 
-Nhắc nhã (Shinn et al., arXiv:2303.11366) đặt ra một câu hỏi khác: nếu đại lý chỉ nghĩ về lý do tại sao nó thất bại và thử lại với ý tưởng đó trong lời nhắc nhở của nó? Không cập nhật trọng lượng. Không gradient. Chỉ là ngôn ngữ tự nhiên được lưu trữ giữa các thử nghiệm.
+Nhắc nhã: Nếu một cái trí thông minh chỉ nghĩ về mình vì sao thất bại, hãy đặt suy nghĩ đó vào trong lời khuyên để thử lại, sẽ làm sao? Không nâng cấp quyền lực, cũng không có thang độ, chỉ trong thử nghiệm để bảo tồn ngôn ngữ tự nhiên.
 
-Kết quả: trên ALFWorld nó đánh bại ReAct và các đường cơ sở không được điều chỉnh tốt khác. trên HotpotQA nó cải thiện so với ReAct. Trên việc tạo mã (HumanEval / MBPP) nó thiết lập trạng thái nghệ thuật tại thời điểm đó. Tất cả mà không có một bước nghiêng duy nhất.
+Kết quả là: trên ALFWorld, nó vượt qua ReAct và các cơ sở khác chưa được điều chỉnh; trên HotpotQA, nó vượt qua ReAct; trên code generation ((HumanEval/MBPP), nó đạt mức tốt nhất của thời điểm đó.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Ba thành phần
-
-```
-Actor         : generates a trajectory (ReAct-style loop)
-Evaluator     : scores the trajectory — binary, heuristic, or self-eval
-Self-Reflector: writes a natural-language reflection on the failure
-```
-
-Thêm một cấu trúc dữ liệu:
+### 三个组件 (Tất cả ba thành phần)
 
 ```
-Episodic memory: list of prior reflections, prepended to the next trial's prompt
+行动者（Actor）：生成轨迹（ReAct 风格循环）
+评估者（Evaluator）：为轨迹评分，可采用二元判定、启发式或自我评估
+自我反思者（Self-Reflector）：用自然语言撰写针对失败的反思
 ```
 
-Một thử nghiệm chạy cho diễn viên. Thử nghiệm đánh giá nó. Nếu điểm số thấp, Self-Reflector tạo ra một phản xạ ("Tôi chọn công cụ sai vì tôi đọc sai câu hỏi như hỏi về X khi nó hỏi về Y").
+Tóm lại một cấu trúc dữ liệu:
 
-### Ba loại đánh giá
+```
+情景记忆（Episodic Memory）：此前反思的列表，放在下一次试验的提示词开头
+```
 
-1. **Scalar** tín hiệu nhị phân bên ngoài. ALFWorld thành công hoặc thất bại. HumanEval thử nghiệm vượt qua hoặc thất bại. đơn giản nhất, tín hiệu cao nhất.
-2. **Heuristic** dấu hiệu thất bại được xác định trước. "Nếu tác nhân tạo ra hành động tương tự hai lần liên tiếp, đánh dấu là bị mắc kẹt". "Nếu quỹ đạo vượt quá 50 bước, đánh dấu là không hiệu quả".
-3. **Self-evaluated** LLM ghi điểm quỹ đạo của riêng mình. Cần khi không có sự thật cơ bản có sẵn. tín hiệu yếu hơn; kết hợp tốt với xác minh cơ bản bằng công cụ (Dạy 05  CRITIC).
+Một lần thử nghiệm vận hành hành động viên, bởi đánh giá máy đánh giá. Nếu số lượng phân tích thấp, tự phản ánh máy sẽ tạo ra phản ánh, ví dụ:
 
-Dự định 2026 là một hỗn hợp: scalar khi có sẵn, tự-eval khi không có, heuristics như đường ray an toàn.
+### 三类评估器(Ba loại đánh giá)
 
-### Tại sao điều này nói chung
+1. **标量（Scalar）**: bên ngoài 2元信号――ALFWorld thành công hoặc thất bại,HumanEval 测试通过或失败――最简单,信号也最明确――
+2. **启发式（Heuristic）**: Predefined故障特征──例如,智能体连续两次产生相同行动,则标记为卡住;轨迹超过50步,则标记为低效──
+3. **自我评估（Self-evaluated）**Làm việc làm theo cách này.
 
-Reflection không phải là một thuật toán mới mà là một mô hình có tên.
+Phương pháp mặc định năm 2026 là sử dụng hỗn hợp: có tín hiệu có tiêu chuẩn về tiêu chuẩn, không có tự đánh giá, tái sử dụng quy tắc khởi động như là đường bảo vệ an toàn.
 
-- Letta's sleep-time computation (Lớp 08): một đại lý riêng tư suy nghĩ về các cuộc trò chuyện trong quá khứ và viết cho các khối bộ nhớ.
-- Claude Code `CLAUDE.md`/ " lưu trí nhớ" mô hình: phản ánh được ghi lại như những bài học, prepended cho các buổi tiếp theo.
-- Pro-workflow `/learn-rule`lệnh: các sửa đổi được ghi lại như là các quy tắc rõ ràng.
-- Các nút phản xạ của LangGraph: một nút ghi điểm đầu ra và đường dẫn để tinh chỉnh nếu cần thiết.
+### Tại sao có thể quảng bá (Why this generalizes)
 
-Tất cả đều bắt nguồn từ cùng một cái nhìn sâu sắc: ngôn ngữ tự nhiên là một phương tiện đủ phong phú để mang "những gì tôi đã học từ thất bại" giữa các cuộc chạy.
+Thay vào đó, suy nghĩ là một loại thuật toán mới, không giống như nói rằng nó là một mô hình đặt tên.
 
-### Khi nó hoạt động và khi nó không hoạt động
+- Letta 的休眠时计算 (第 08 课): độc lập智能体反思过去的对话,并写入记忆块 (đài viết vào khối ký ức)
+- Claude Code của `CLAUDE.md`/ 保存记忆模式:将反思记录为经验,前置到未来会话。
+- Pro-workflow của`/learn-rule`命令:将纠正意见记录为显式规则──
+- Các điểm phản chiếu của LangGraph:
 
-Nhận thức hoạt động khi:
+Tất cả đều đến từ một nhận thức: khả năng biểu diễn ngôn ngữ tự nhiên đủ để chịu đựng những gì tôi đã học được từ thất bại, và sẽ truyền những kinh nghiệm này cho những hành động tiếp theo.
 
-- Có một tín hiệu thất bại rõ ràng (trình thử thất bại, lỗi công cụ, câu trả lời sai).
-- Nhóm nhiệm vụ có thể tái tạo (những câu hỏi tương tự có thể được đặt lại).
-- Sự suy nghĩ có chỗ để cải thiện quỹ đạo (khuế hoạch hành động đủ).
+### 何时有效,何时无效 (Khi nó hoạt động và khi nó không hoạt động)
 
-Nhắc nhã không giúp ích khi:
+Nhận xét trong các điều kiện sau đây có hiệu lực:
 
-- Đặc vụ đã thành công trong lần thử đầu tiên.
-- Sự cố là bên ngoài (mạng không hoạt động, công cụ bị hỏng)  phản ánh về "mạng đã bị hỏng" không giúp chạy trong tương lai.
-- Sự phản ánh biến thành mê tín  lưu trữ một câu chuyện về một lần chạy ván.
+- Có những dấu hiệu thất bại rõ ràng, chẳng hạn như thử nghiệm thất bại, lỗi công cụ hoặc lỗi câu trả lời.
+- 任务类可复现, tức là có thể đưa ra một lần nữa các vấn đề tương tự.
+- Nhận thức có cơ hội cải thiện quỹ đạo, đó là ngân sách hành động đủ.
 
-2026: mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ mớ m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m m
+Nhắc nhã trong những trường hợp sau đây không giúp ích:
+
+- 智能体第一次就成功――
+- 失败来自外部,如网络中断、工具损坏;反思网络断对未来运行没有帮助
+- 反思变成迷信, tức là để một lần xảy ra không ổn định vận hành tạo ra câu chuyện và lưu giữ.
+
+2026 năm  là kỷ niệm bị hư hỏng (Memory rot):反思不断积累, trong đó có một số quá时或错误; theo tình huống缓冲区 tăng lên, tái运行也越来越慢──缓解方式包括定期压缩 (Compaction,第 06 课) 、为反思设置生存期 (TTL), hoặc sử dụng độc lập trong thời gian ngủ để giải quyết trí tuệ (Letta) ⋅
 
 ```figure
 react-trace
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện Nhận thức trên một trò chơi: tạo ra một danh sách 3 yếu tố tổng cộng đến một mục tiêu.
+`code/main.py`Thực hiện trong bài chơi  Thử nghiệm: tạo ra một danh sách có 3 yếu tố  tổng hợp bằng giá trị mục tiêu  người hành động xuất danh sách ứng cử viên, đánh giá kiểm tra tổng hợp, tự phản ánh  người viết một dòng说明 nơi xuất hiện vấn đề  phản ánh vào ký ức tình huống, để thử nghiệm tiếp theo sử dụng
 
-Các thành phần:
+组件如下:
 
-- `Actor` một chính sách được viết kịch bản cải thiện khi nó thấy phản ánh.
-- `Evaluator.binary()` vượt qua/không đạt được số tiền mục tiêu.
-- `SelfReflector` tạo ra một chẩn đoán một dòng của sự thất bại.
-- `EpisodicMemory` một danh sách giới hạn với ngữ nghĩa TTL.
+- `Actor`Xem phản ánh sau sẽ cải thiện các chiến lược viết kịch bản.
+- `Evaluator.binary()`: đánh giá liệu đạt được mục tiêu tổng cộng, trở lại thông qua hoặc thất bại.
+- `SelfReflector`: tạo một行失败诊断
+- `EpisodicMemory`:带 TTL 语义的有界列表──
 
-Đi đi.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Các dấu vết cho thấy ba thử nghiệm. thử nghiệm 1 thất bại, một phản xạ được lưu trữ, thử nghiệm 2 thấy phản xạ và cải thiện nhưng vẫn thất bại, thử nghiệm 3 thành công. So sánh với một chạy cơ bản (không phản xạ)  nó vẫn bị mắc kẹt trong câu trả lời thử nghiệm 1.
+Trở lại 3 lần thử nghiệm. Trải nghiệm 1 thất bại và lưu lại phản ứng. Trải nghiệm 2 thấy phản ứng sau đó có những cải tiến, nhưng vẫn thất bại. Trải nghiệm 3 thành công.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-LangGraph đưa phản xạ như một mô hình nút.`/memory`lệnh và pro-workflow của `/learn-rule`Letta tính toán thời gian ngủ chạy Self-Reflector trong thời gian ngừng hoạt động để đại lý chính vẫn bị ràng buộc bởi độ trễ. OpenAI Agents SDK không gửi Reflexion trực tiếp; bạn xây dựng nó bằng Guardrail tùy chỉnh từ chối quỹ đạo theo điểm số và bộ nhớ`Session`là tồn tại qua các đường đua.
+LangGraph sẽ phản ánh như một mô hình phân đoạn cung cấp.`/memory`命令和 pro-workflow của`/learn-rule`Để làm cho cơ thể thông minh có thể đáp ứng được sự chậm lại của các hoạt động của mình, hãy sử dụng các bộ nhớ được bảo vệ theo quy định của mình.`Session`- Hãy xây dựng nó.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-reflexion-buffer.md`tạo và duy trì một bộ đệm tập thể với chụp phản xạ, TTL và giảm trùng lặp. Với một lớp công việc và thất bại, nó phát ra một phản xạ thực sự giúp thử nghiệm tiếp theo (không phải là một khái quát "sự cẩn thận hơn").
+`outputs/skill-reflexion-buffer.md`Tạo và duy trì tình huống缓冲区, hỗ trợ phản思记录、TTL 和去重 (Deduplication) ⋅ cho các loại nhiệm vụ và thất bại, nó sẽ sản xuất thực sự hỗ trợ phản思 trong thử nghiệm tiếp theo, thay vì nói chung nói 小心一点──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Chuyển từ đánh giá nhị phân sang đánh giá thang đo trả lại một số lượng đường cách (cách nào xa từ mục tiêu).
-2. Thêm một TTL 10 thử nghiệm vào những suy nghĩ.
-3. Thực hiện đánh giá học học: đánh dấu thử nghiệm như bị mắc kẹt nếu cùng một hành động lặp lại.
-4. Chạy Reflection với một diễn viên đối thủ mà bỏ qua phản xạ.
-5. Đọc phần 4 của bài báo Reflexon trên AlfWorld. Tái tạo lại sự cải thiện tỷ lệ thành công 130% theo khái niệm: điểm chính là delta vs vanilla ReAct?
+1. Chuyển đổi máy đánh giá 2 đô thành máy đánh giá quy mô về từ đường chỉ số, đo khoảng cách từ mục tiêu có bao nhiêu.
+2. TTL của phản ứng sẽ được thử 10 lần... sau đó, phản ứng cũ có thể giúp hay làm tổn hại?
+3. 实现启发式评估器: Nếu cùng một hành động lặp lại xuất hiện, hãy đặt dấu thử nghiệm là卡住.
+4. Sử dụng không nhìn phản hồi đối với hành động viên phản đối hoạt động phản ánh.
+5. 阅读 suy nghĩ 论文第4节关于AlfWorld的内容── 从概念上复现成功率提高130%结果: Compared to普通 ReAct, key difference is?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Reflexion | "Self-correction" | Shinn et al. 2023 — Actor, Evaluator, Self-Reflector plus episodic memory |
-| Verbal reinforcement | "Learning without gradients" | Natural-language reflection prepended to the next trial's prompt |
-| Episodic memory | "Per-task reflections" | Bounded buffer of prior reflections for one task class |
-| Scalar evaluator | "Binary success signal" | Pass/fail or numeric score from ground truth |
-| Heuristic evaluator | "Pattern-based detector" | Predefined failure signatures (e.g. stuck-loop, too-many-steps) |
-| Self-evaluator | "LLM-as-judge on own trace" | Lower-signal fallback when no ground truth — pair with tool-grounded verification |
-| Memory rot | "Stale reflections" | Episodic buffer fills with obsolete entries; fix with compaction/TTL |
-| Sleep-time reflection | "Async self-reflection" | Run Self-Reflector off the hot path so primary agent stays fast |
+| Reflexion | “自我纠错” | Shinn 等人于 2023 年提出，包含行动者、评估器、自我反思器与情景记忆 |
+| 语言强化（Verbal reinforcement） | “无梯度学习” | 将自然语言反思前置到下一次试验的提示词 |
+| 情景记忆（Episodic memory） | “按任务保存的反思” | 针对某一任务类别，保存先前反思的有界缓冲区 |
+| 标量评估器（Scalar evaluator） | “二元成功信号” | 来自真实参照的通过、失败信号或数值分数 |
+| 启发式评估器（Heuristic evaluator） | “基于模式的检测器” | 预定义故障特征，如循环卡住、步数过多 |
+| 自我评估器（Self-evaluator） | “LLM 为自己的轨迹当裁判” | 没有真实参照时的弱信号后备方案，应结合以工具为依据的验证 |
+| 记忆腐化（Memory rot） | “过时反思” | 情景缓冲区被过时条目填满，通过压缩或 TTL 修复 |
+| 休眠时反思（Sleep-time reflection） | “异步自我反思” | 在关键执行路径之外运行自我反思器，使主智能体保持快速响应 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Shinn et al., Reflexion: Language Agents with Verbal Reinforcement Learning (arXiv:2303.11366)](https://arxiv.org/abs/2303.11366) giấy phép
-- [Letta, Sleep-time Compute](https://www.letta.com/blog/sleep-time-compute) phản xạ không đồng bộ trong sản xuất
-- [Anthropic, Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) quản lý bộ đệm tập thể trong bối cảnh
-- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview) mô hình nút phản xạ
+- [Shinn 等人，Reflexion：采用语言强化学习的语言智能体（Language Agents with Verbal Reinforcement Learning，arXiv:2303.11366）](https://arxiv.org/abs/2303.11366): bài viết cổ điển
+- [Letta，休眠时计算（Sleep-time Compute）](https://www.letta.com/blog/sleep-time-compute): sự khác biệt trong môi trường sản xuất
+- [Anthropic，面向 AI 智能体的有效上下文工程（Effective context engineering for AI agents）](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents):将情景缓冲区作为上下文的一部分管理──
+- [LangGraph 概览（Overview）](https://docs.langchain.com/oss/python/langgraph/overview):反思节点模式──

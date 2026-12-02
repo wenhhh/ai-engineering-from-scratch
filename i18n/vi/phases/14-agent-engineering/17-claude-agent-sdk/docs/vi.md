@@ -1,139 +1,140 @@
-# The Harness như một thư viện  Subbagents và Sessions Store
+# 库形式的执行框架:子智能体与会话存储(The Harness như một thư viện  Subbagents và Session Store)
 
-> Một vòng xoáy bạn có thể nhập khẩu: công cụ tích hợp, các bộ phận phụ cho sự cô lập ngữ cảnh, móc, phổ biến dấu vết W3C, sự bền bỉ của phiên.
+> Có thể như thư viện được nhập vào khung thực thi (Executive Framework) (Harness), cung cấp các công cụ được đặt trong đó, được sử dụng để phân lập các bộ phận thông minh, con cái, con cái, W3C, theo dõi truyền thông và kéo dài các cuộc họp.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 10 (Skill Libraries)
-**Time:** ~75 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 01（智能体循环），第 14 阶段 · 10（技能库）
+**Time:** 约 75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Giải thích sự khác biệt giữa SDK Client Anthropic (raw API) và SDK Claude Agent (phụng cáp).
-- Mô tả các yếu tố phụ  song song và cách ly ngữ cảnh  và khi nào để đạt được chúng.
-- Tên miền của bộ SDK Python (`append`- `load`- `list_sessions`- `delete`- `list_subkeys`) và vai trò của `--session-mirror`- Tôi không biết.
-- Thực hiện một vòng xoáy stdlib với các công cụ tích hợp, sinh con con con con với bối cảnh cô lập, nát vòng đời và một cửa hàng phiên.
+- 解释 Antropic Client SDK (từ nguồn API) và Claude Agent SDK (từ dạng khung thực hiện)
+- mô tả 子智能体 (subagent) 的并行化与上下文隔离作用,以及何时使用它们──
+- 列出 Python SDK 的会话存储接口(`append``load``list_sessions``delete``list_subkeys`),说明 `--session-mirror`
+- Sử dụng các tiêu chuẩn để thực hiện một khung thực hiện, bao gồm các công cụ nội bộ, có phân lập trên các nội dung sau:
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một API LLM thô cung cấp cho bạn một chuyến đi trở lại. Một đại lý sản xuất cần thực thi công cụ, máy chủ MCP, móng vòng đời, sinh sản phụ, sự kiên trì phiên, phổ biến dấu vết. Claude Agent SDK gửi hình dạng này như một thư viện  cùng một vòng xoáy Claude Code sử dụng, phơi bày cho các đại lý tùy chỉnh.
+Bản gốc LLM API chỉ cung cấp một vòng yêu cầu và phản ứng. Sản xuất điện tử cũng cần các công cụ thực hiện. MCP  máy chủ.
 
-## Khái niệm
+## 概念(The Concept)
 
-### SDK khách hàng vs SDK đại lý
+### 客户端 SDK 与智能体 SDK(Client SDK vs Agent SDK)
 
-- **Client SDK (`anthropic`).**API tin nhắn nguyên liệu, bạn sở hữu vòng lặp, công cụ, nhà nước.
-- **Agent SDK (`claude-agent-sdk`).**Thiết lập trình thực hiện công cụ, kết nối MCP, cục, sản xuất con, cửa hàng phiên bản.
+- **客户端 SDK（Client SDK，`anthropic`）。**Đáng tạo Thông điệp API;; vòng, công cụ và trạng thái là trách nhiệm của bạn;;
+- **智能体 SDK（Agent SDK，`claude-agent-sdk`）。**Trong đó, các công cụ được sử dụng để thực hiện các chương trình của các nhà khoa học.
 
-### Công cụ tích hợp
+### 内置工具(Tũ dụng tích hợp)
 
-SDK đưa ra 10 công cụ hơn trong hộp: file read/write, shell, grep, glob, web fetch, nhiều hơn nữa.
+SDK 开箱即用地提供 10多种工具,包括文件读写,Shell,grep,glob,网页获取等.
 
-### Các bộ phận phụ
+### 子智能体(Subagents)
 
-Hai mục đích được ghi nhận bởi Anthropic:
+Anthropic 文档说明了两种用途:
 
-1. **Parallelization.**Thực hiện công việc độc lập đồng thời. "Xem hồ sơ thử nghiệm cho mỗi 20 mô-đun này" là 20 nhiệm vụ phụ song song.
-2. **Context isolation.**Các subagents sử dụng cửa sổ ngữ cảnh của riêng họ; chỉ có kết quả trở lại cho nhạc sĩ. Ngân sách của nhạc sĩ được bảo tồn.
+1. **并行化（Parallelization）。**Và phát hành các công việc độc lập.
+2. **上下文隔离（Context isolation）。**子智能体 sử dụng cửa sổ trên văn bản riêng của mình, chỉ có kết quả quay lại trình xếp hạng, giữ lại ngân sách trên văn bản dưới văn bản của trình xếp hạng.
 
-Python SDK bổ sung gần đây: `list_subagents()`- `get_subagent_messages()`để đọc bản ghi của subagent.
+Python SDK gần đây gia tăng `list_subagents()``get_subagent_messages()`, để đọc các tài liệu đối thoại của trẻ.
 
-### Tiệm bán phiên
+### 会话存储(Sessions store)
 
-Phân tích giao thức với TypeScript:
+协议 với TypeScript đối với:
 
-- `append(session_id, message)` thêm một vòng.
-- `load(session_id)` khôi phục cuộc trò chuyện.
-- `list_sessions()` đếm.
-- `delete(session_id)` với các buổi tiếp theo.
-- `list_subkeys(session_id)` liệt kê các chìa khóa phụ.
+- `append(session_id, message)`: 添加一轮消息──
+- `load(session_id)`: Khôi phục cuộc đối thoại.
+- `list_sessions()`: : : : : : : : :
+- `delete(session_id)`: xóa bài,并级联 xóa子智能体会话。
+- `list_subkeys(session_id)`:列出子智能体键──
 
-`--session-mirror`(CLI cờ) phản chiếu bản sao đến một tệp bên ngoài khi nó phát, để debugging.
+`--session-mirror`(CLI 标志) trong quá trình ghi chép cuộc trò chuyện được tạo ra khi đưa hình ảnh của nó vào các tài liệu bên ngoài, để điều tra.
 
-### Chân
+### 子(Cái móng)
 
-Các cái nát chu kỳ đời bạn có thể đăng ký:
+Có đăng ký vòng đời:
 
-- `PreToolUse`- `PostToolUse` gọi cổng hoặc công cụ kiểm toán.
-- `SessionStart`- `SessionEnd` đặt và phá hủy.
-- `UserPromptSubmit` hành động trên đầu vào của người dùng trước khi mô hình nhìn thấy nó.
-- `PreCompact` chạy trước khi kết hợp ngữ cảnh.
-- `Stop` làm sạch tại cửa ra của đại lý.
-- `Notification` cảnh báo kênh bên.
+- `PreToolUse``PostToolUse`: 关或审计工具调用.
+- `SessionStart``SessionEnd`: khởi nghiệp và thanh lý
+- `UserPromptSubmit`: trong mô hình xem user input trước xử lý该输入。
+- `PreCompact`: 在上下文缩前运行。
+- `Stop`:智能体退出时清理──
+- `Notification`: Tham qua đường gửi thông báo:
 
-Hooks là cách pro-workflow (phase 14 curriculum reference) và các hệ thống tương tự thêm hành vi cắt ngang.
+Pro-workflow (đối với các dự án tham khảo trong chương trình học giai đoạn 14) và các hệ thống tương tự thông qua các hành vi khác nhau.
 
-### W3C bối cảnh theo dõi
+### W3C 追踪上下文(W3C truy cập bối cảnh)
 
-OTel hoạt động trên người gọi lan truyền vào các quá trình phụ CLI thông qua tiêu đề ngữ cảnh theo dõi W3C. Toàn bộ các quá trình theo dõi xuất hiện như một dấu vết trong phần sau của bạn.
+调用方当前活跃的OTel 跨度通过W3C 追踪上下文头传播到CLI 子进程──整个多进程执行过程在后端呈现为同一条追踪──
 
-### Claude quản lý các nhân viên
+### Claude quản lý các đại lý
 
-Các lựa chọn khác được lưu trữ (beta header `managed-agents-2026-04-01`). Công việc đồng bộ lâu dài, lưu trữ nhanh tích hợp, nén tích hợp.
+托管替方案 测试版请求头 `managed-agents-2026-04-01`(■) hỗ trợ dài thời gian làm việc khác nhau, trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong
 
-### Khi mô hình này đi sai
+### 模式的失效点 ((Khi mô hình này sai)
 
-- **Subagent over-spawn.**Cung cấp 100 bộ phận phụ cho 100 nhiệm vụ nhỏ, Overhead thống trị.
-- **Hook creep.**Mỗi đội đều thêm các cái nát, các quả bóng thời gian khởi động, xem lại các cái nát hàng quý.
-- **Session bloat.**Các buổi tập tích lũy; kích thước tăng lên. Sử dụng `list_sessions`+ Chính sách hết hạn.
+- **子智能体过量创建（Subagent over-spawn）。**Để 100 nhiệm vụ nhỏ tạo ra 100 cơ thể thông minh, mở bán hàng chiếm chủ chốt.
+- **钩子膨胀（Hook creep）。**Mỗi đội đều tăng 子, thời gian khởi động tăng 子.
+- **会话膨胀（Session bloat）。**会话不断积累,体积增长──应结合 `list_sessions`Với chiến lược quá khứ.
 
 ```figure
 ae-subagent-isolation
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện hình dạng SDK trong stdlib:
+`code/main.py`Sử dụng tiêu chuẩn库 thực hiện các hình thức cơ bản của SDK:
 
-- `Tool`- `ToolRegistry`với tích hợp `read_file`- `write_file`- `list_dir`- Tôi không biết.
-- `Subagent` bối cảnh riêng tư, chạy riêng biệt, kết quả trả lại.
-- `SessionStore` thêm vào, tải, liệt kê, xóa, list_subkey.
-- `Hooks` `pre_tool_use`- `post_tool_use`- `session_start`- `session_end`- Tôi không biết.
-- Một demo: đại lý chính sinh ra 3 bộ phụ song song (mỗi một cách riêng biệt), tổng kết quả, tiếp tục phiên.
+- `Tool``ToolRegistry`,内置 `read_file``write_file``list_dir`
+- `Subagent`:私有上下文、隔离运行、返回结果──
+- `SessionStore`: thêm, tải, xếp, xóa, xếp
+- `Hooks`- Có thể là:`pre_tool_use``post_tool_use``session_start``session_end`
+- 演示: 主智能体并行创建 3 个分离的子智能体,汇总结果并持久化会话──
 
-Đi đi.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Hướng dẫn cho thấy sự cô lập ngữ cảnh phụ (kích thước ngữ cảnh của nhạc sĩ vẫn bị giới hạn), thực thi nồi và sự bền bỉ của phiên.
+追踪展示子智能体的上下文隔离(编排器上下文大小保持有界) 子执行和会话持久化──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-- **Claude Agent SDK**cho các sản phẩm Claude-first muốn hình dạng vòng tay Claude Code.
-- **Claude Managed Agents**cho công việc đồng bộ hoạt động lâu dài được lưu trữ.
-- **OpenAI Agents SDK**(Dân học 16) đối với đối tác đầu tiên của OpenAI.
-- **LangGraph + custom tools**Nếu bạn muốn máy trạng thái hình đồ thị thay vào đó.
+- **Claude Agent SDK**: thích hợp với Claude vì chủ đích, hy vọng áp dụng Claude Code 执行框架 (nước dùng) hình thức của sản phẩm.
+- **Claude Managed Agents**:适合托管的长时间异步工作.
+- **OpenAI Agents SDK**(第 16 课): hướng tới các sản phẩm giống như của OpenAI.
+- **LangGraph + 自定义工具**: thích hợp hơn để áp dụng tình hình tình trạng máy
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-claude-agent-scaffold.md`Thiết lập một ứng dụng Claude Agent SDK với các bộ phận phụ, nát, cửa hàng phiên, kết nối máy chủ MCP và phát triển dấu vết W3C.
+`outputs/skill-claude-agent-scaffold.md`Đối với Claude Agent SDK  ứng dụng xây dựng cơ cấu, chứa子智能体、子、会话存储、MCP 服务器挂载和W3C 追踪传播──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một bộ đẻ con phụ thuộc cho 20 nhiệm vụ thành các nhóm 5 bộ phụ song song. đo kích thước bối cảnh của dàn nhạc so sánh với một trong mỗi nhiệm vụ.
-2. Thực hiện một`PreToolUse`Hook đó giới hạn lãi suất `write_file`gọi (5 phút mỗi phiên).
-3. Sợi dây`list_subkeys`Làm thế nào để tạo ra một cây dưới lớp.
-4. Đưa đồ chơi vào thực tế `claude-agent-sdk`Phạm vi Python. Những thay đổi gì về đăng ký công cụ?
-5. Hãy đọc các tài liệu của Claude Managed Agents.
+1. 添加子智能体创建器,将 20 nhiệm vụ phân chia批处理, mỗi批并行运行 5个子智能体――与每个任务创建一个子智能体相比,测量编排器上下文大小――
+2. 实现 `PreToolUse`子,对 `write_file`调用限速: mỗi buổi nói mỗi phút 5 lần.
+3. 接入 `list_subkeys`染子智能体树──深层嵌套是什么样子?
+4. Sẽ thực hiện thực tế.`claude-agent-sdk`Python 包──工具注册 có những thay đổi nào?
+5. 阅读Claude quản lý đại lý 文档... trong trường hợp nào sẽ chuyển từ tự quản lý sang quản lý?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Agent SDK | "Claude Code as a library" | Harness shape: tools, MCP, hooks, subagents, session store |
-| Subagent | "Child agent" | Separate context, own budget; results bubble up |
-| Session store | "Conversation DB" | Persist, load, list, delete turns with subagent cascade |
-| Hook | "Lifecycle callback" | Pre/post tool, session, prompt submit, compact, stop |
-| W3C trace context | "Cross-process trace" | Parent span propagates into CLI subprocess |
-| Managed Agents | "Hosted harness" | Anthropic-hosted long-running async work |
-| `--session-mirror` | "Transcript mirror" | Writes session turns to an external file as they stream |
-| MCP server | "Tool surface" | External tool/resource source attached to the agent |
+| 智能体 SDK（Agent SDK） | “库形式的 Claude Code” | 执行框架（Harness）的组成：工具、MCP、钩子、子智能体和会话存储 |
+| 子智能体（Subagent） | “子代理” | 独立上下文、独立预算；结果逐层返回 |
+| 会话存储（Session store） | “对话数据库” | 持久化、加载、列出、删除对话轮次，并级联处理子智能体 |
+| 钩子（Hook） | “生命周期回调” | 覆盖工具前后、会话、提示词提交、压缩及停止 |
+| W3C 追踪上下文（W3C trace context） | “跨进程追踪” | 父跨度传播到 CLI 子进程 |
+| Managed Agents | “托管执行框架（Harness）” | 由 Anthropic 托管的长时间异步工作 |
+| `--session-mirror` | “对话记录镜像” | 将流式产生的会话轮次写入外部文件 |
+| MCP 服务器（MCP server） | “工具接口” | 挂载到智能体的外部工具或资源来源 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Claude Agent SDK overview](https://platform.claude.com/docs/en/agent-sdk/overview) hình thức thư viện của Claude Code
-- [Anthropic, Building agents with the Claude Agent SDK](https://www.anthropic.com/engineering/building-agents-with-the-claude-agent-sdk) Các mô hình sản xuất
-- [Claude Managed Agents overview](https://platform.claude.com/docs/en/managed-agents/overview) thay thế được lưu trữ
-- [OpenAI Agents SDK](https://openai.github.io/openai-agents-python/) đối tác
+- [Claude Agent SDK 概览](https://platform.claude.com/docs/en/agent-sdk/overview)Claude Code 库形式
+- [Anthropic《使用 Claude Agent SDK 构建智能体》（Building agents with the Claude Agent SDK）](https://www.anthropic.com/engineering/building-agents-with-the-claude-agent-sdk): sản xuất mô hình
+- [Claude Managed Agents 概览](https://platform.claude.com/docs/en/managed-agents/overview): quản lý thay thế
+- [OpenAI Agents SDK](https://openai.github.io/openai-agents-python/): đối phó với các vấn đề

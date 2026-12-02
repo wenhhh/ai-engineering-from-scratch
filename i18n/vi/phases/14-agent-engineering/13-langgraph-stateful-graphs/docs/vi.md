@@ -1,125 +1,125 @@
-# Stateful Graph Orchestration  Thực hiện lâu dài và các điểm kiểm soát
+# Có trạng thái图编排:持久执行与检查点(Stateful Graph Orchestration  Đường dài thực hiện và kiểm soát)
 
-> Agent là một máy trạng thái; nút là chức năng; cạnh là chuyển đổi; trạng thái được đặt điểm kiểm soát sau mỗi nút. Bắt đầu từ bất kỳ thất bại nào tại điểm kiểm soát thành công cuối cùng. LangGraph là tham chiếu 2026 cho mô hình này của dàn xếp trạng thái cấp thấp.
+> 智能体是状态机 (?? 机),节点是函数,边是转移, mỗi节点 sau đó đều lưu trạng thái kiểm tra điểm。 bất kỳ thất bại nào đều được phục hồi từ điểm kiểm tra thành công gần đây。 LongGraph là sự thực hiện tham khảo của mô hình sắp xếp trạng thái dưới cùng này năm 2026。
 
 **Type:** Learn + Build
 **Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 12 (Workflow Patterns)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 14 · 12（工作流模式，Workflow Patterns）
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Mô tả mô hình cốt lõi của LangGraph: máy trạng thái với trạng thái đánh dấu, nút chức năng, cạnh điều kiện và các điểm kiểm tra sau nút.
-- Hãy nêu tên bốn khả năng mà các tài liệu nhấn mạnh: thực hiện bền, phát trực tuyến, người trong vòng lặp, bộ nhớ toàn diện.
-- Giải thích ba topology dàn xếp LangGraph hỗ trợ: giám sát, peer-to-peer (swarm), bậc phân cấp (năm subgraph).
-- Thực hiện biểu đồ trạng thái stdlib với trạng thái nhập, cạnh có điều kiện và chu kỳ kiểm soát/thường hồi.
+- Mô hình cốt lõi của LangGraph:带类型状态、函数节点、条件边和节点后检查点的状态机――
+- Nói出文档强调的四项能力:持久执行(Sự thực hiện bền vững) 流式输出(Streaming) 、人回路(Hàm nhân trong vòng lặp) 、全面记忆(Comprehensive memory) ‖
+- 解释 LangGraph 支持的三种编排拓:监督者 (监督者) 点对点群体 (Peer-to-peer / Swarm) 分层 (分层) 层 (级) 层 (级) 层 (级) 层 (级) 层 (级) 层 (级) 层 (级) 层 (级) 层 (级) 层 (级) 层 (级) 层 (级) 层 (级) 层 (级) 层 (级) 层 (级) 层 (级) 层 (级) 层 (级) 层 (级) 层 (级) 层 (级) 层 (级) 层 (级) 层 (级) 层 (级) 层 (级) 层 (级) 层) 层 (级) 层 (级) 层 (级) 层)
+- Sử dụng các tiêu chuẩn để thực hiện với trạng thái kiểu, điều kiện và kiểm tra điểm lưu trữ, phục hồi vòng quay trạng thái.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Các đại lý và dòng công việc chia sẻ một vấn đề: khi một lần chạy 40 bước thất bại ở bước 38, bạn muốn tiếp tục từ bước 38, chứ không phải bắt đầu lại. Các mô hình trạng thái hạng hai để cho các nhà điều hành hack lại các thử nghiệm xung quanh thư viện giả định chạy mới.
+智能体和工作流 có một vấn đề chung: 40 bước运行 trong 38 bước thất bại, bạn muốn phục hồi từ 38 bước, thay vì tái khởi đầu. Không đặt trạng thái vào vị trí cốt lõi của mô hình, buộc các nhà vận hành xung quanh giả thuyết mỗi lần là thư viện toàn bộ các bước mới,拼重试逻辑.
 
-Câu trả lời thiết kế của LangGraph: trạng thái là một đối tượng đánh chữ hạng nhất, đột biến là rõ ràng, và các điểm kiểm soát tồn tại sau mỗi nút.`load_state(session_id)`gọi.
+Phản ứng thiết kế của LangGraph là: trạng thái là một đối tượng kiểu dáng giống nhau, sự thay đổi xảy ra rõ ràng, mỗi node sau đó đều có một điểm kiểm tra lâu dài.`load_state(session_id)`调用。
 
-## Khái niệm
+## 概念(The Concept)
 
-### Hình đồ
+### 图(Tình đồ)
 
-Một biểu đồ được định nghĩa bởi:
+图由以下内容定义:
 
-- **State type.**Một lệnh đánh dấu (hoặc mô hình Pydantic) mà mỗi nút đọc và đột biến.
-- **Nodes.**Các chức năng tinh khiết`(state) -> state_update`Các bản cập nhật được hợp nhất thành trạng thái sau khi trở về.
-- **Edges.**Chuyển đổi điều kiện hoặc trực tiếp giữa các nút.
-- **Entry and exit.** `START`và `END`Các nút Sentinel đánh dấu ranh giới.
+- **状态类型（State type）。**带类型字典或 Pydantic 模型, mỗi节点都读取并修改它──
+- **节点（Nodes）。**纯函数 `(state) -> state_update` quay lại sau, sẽ được cập nhật hợp并 đến trạng thái
+- **边（Edges）。**Điều kiện chuyển đổi giữa các điểm hoặc chuyển đổi trực tiếp.
+- **入口与出口（Entry and exit）。** `START`和 `END`哨兵节点标记边界──
 
-Ví dụ: một đại lý với `classify`- `refund`- `bug`- `sales`- `done`nút  một dòng công việc định tuyến như một biểu đồ.
+Ví dụ, một cái thông minh chứa`classify``refund``bug``sales``done`节点,即以图表示的路由工作流──
 
-### Thực hiện lâu dài
+### 持久执行(Việc thực hiện bền vững)
 
-Sau khi mỗi nút trở lại, runtime sẽ xoay quanh trạng thái và viết nó vào một điểm kiểm tra (SQLite, Postgres, Redis, tùy chỉnh).`resume(session_id)`và bắt đầu từ bước N + 1 với trạng thái chính xác.
+Mỗi node quay lại sau, vận hành trong trạng thái chuỗi hóa,并写入检查点储存器(Checkpointer), có thể sử dụng SQLite、Postgres、Redis hoặc tự xác định thực hiện.`resume(session_id)`, trong trạng thái chính xác từ第 N+1 步继续──
 
-Các tài liệu LangGraph rõ ràng nhấn mạnh người dùng sản xuất nơi đây quan trọng: Klarna, Uber, JP Morgan.
+LangGraph  tài liệu đặc biệt chỉ ra tầm quan trọng của khả năng này đối với Klarna, Uber, JP Morgan và các người dùng sản xuất.
 
-### Chuyển phát
+### 流式输出(Streaming)
 
-Mỗi nút có thể tạo ra một phần đầu ra. biểu đồ truyền các sự kiện delta mỗi nút đến người gọi để UI cập nhật khi biểu đồ chạy.
+Mỗi nút có thể được sản xuất phần xuất.
 
-### Người trong vòng lặp
+### 人在回路 (Con người trong vòng lặp)
 
-Kiểm tra và sửa đổi trạng thái giữa các nút. Thực hiện: tạm dừng trước một nút quan trọng, trạng thái bề mặt cho một con người, chấp nhận sửa đổi, tiếp tục. Điểm kiểm tra làm cho điều này dễ dàng bởi vì trạng thái đã được phân phối theo chuỗi.
+Trong các nút kiểm tra, sửa đổi trạng thái. Cách thực hiện là: trong các nút quan trọng trước tạm dừng, hướng đến trạng thái hiển thị nhân tạo, chấp nhận sửa đổi, phục hồi lại.
 
-### Tưởng thức
+### 记忆(khúc nhớ)
 
-Giao diện LangGraph tích hợp với các hệ thống bộ nhớ bên ngoài (Mem0, tùy chỉnh) thông qua các công cụ.
+短期记忆位于单次运行内,即状态中的对话历史;长期记忆跨运行,通过检查点存储器和独立长期存储持久化――长图 通过工具集成外部记忆系统,如Mem0或自定义系统――
 
-### Ba topology
+### 三种拓(Ba topology)
 
-1. **Supervisor.**Các bộ định tuyến trung tâm LLM gửi cho các chuyên gia phụ. `create_supervisor()`trong `langgraph-supervisor`(mặc dù nhóm LangChain vào năm 2026 khuyên nên làm điều này thông qua các công cụ gọi trực tiếp cho sự kiểm soát bối cảnh nhiều hơn).
-2. **Swarm / peer-to-peer.**Các nhân viên giao thông trực tiếp qua một công cụ chung không có bộ định tuyến trung tâm.
-3. **Hierarchical.**Giám sát viên quản lý các giám sát viên phụ, được thực hiện như các hình phụ tổ.
+1. **监督者（Supervisor）。**Trung tâm đường dẫn LLM phân phát cho chuyên viên trí tuệ.`langgraph-supervisor`của `create_supervisor()`, mặc dù LangChain  nhóm trong năm 2026 đề nghị trực tiếp thông qua công cụ调用实现, để kiểm soát tốt hơn trên.
+2. **群体 / 点对点（Swarm / peer-to-peer）。**智能体 thông qua chia sẻ công cụ giao tiếp trực tiếp giao tiếp, không có bộ chuyển tiếp trung ương.
+3. **分层（Hierarchical）。**监督者管理子监督者, thông qua嵌套子图实现──
 
-### Khi mô hình này đi sai
+### Đây là một mô hình sẽ xuất hiện sai lầm ở đâu
 
-- **Checkpoints too small.**Chỉ cần kiểm tra các vòng quay cuộc trò chuyện để lại trạng thái công cụ và bộ nhớ viết không thể phục hồi.
-- **Non-deterministic nodes.**Thử nghiệm lại giả định đầu vào nút tạo ra cùng một cập nhật trạng thái. hạt giống ngẫu nhiên, đồng hồ tường, API bên ngoài phải được chụp.
-- **Over-use of conditional edges.**Một biểu đồ với mọi cạnh điều kiện là một máy trạng thái mà không thể lý luận về.
+- **检查点太小（Checkpoints too small）。**Chỉ lưu lại các vòng trò chuyện, sẽ khiến trạng thái công cụ và ghi nhớ không thể phục hồi được.
+- **非确定性节点（Non-deterministic nodes）。**恢复假设节点输入产生相同状态更新──随机种子、墙上时钟和外部 API 必须记录──
+- **过度使用条件边（Over-use of conditional edges）。**Mỗi đường là một biểu đồ bên cạnh điều kiện, là khó để xác định trạng thái cơ chế.
 
 ```figure
 langgraph-state
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện biểu đồ trạng thái stdlib:
+`code/main.py`实现标准库有状态图:
 
-- `State` một lệnh đánh dấu với `messages`- `step`- `route`- `output`- `human_approval`- Tôi không biết.
-- `Node` được gọi là nhận trạng thái và trả lại một bản cập nhật lệnh.
-- `StateGraph` nút + cạnh + cạnh điều kiện + chạy + tiếp tục.
-- `SQLiteCheckpointer`(trong bộ nhớ giả)  tựa trạng thái sau mỗi nút; `load(session_id)`phục hồi.
-- Một biểu đồ demo: phân loại -> chi nhánh(chuyển / lỗi / bán hàng) -> cổng con người -> gửi.
+- `State`:带类型字典,包含 `messages``step``route``output``human_approval`
+- `Node`: accept status、返回更新字典的可调用对象──
+- `StateGraph`:节点 + 边 + 条件边 + 运行 + 恢复。
+- `SQLiteCheckpointer`(内存模拟实现): từng node sau trạng thái chuỗi hóa,`load(session_id)`Để phục hồi.
+- 演示图:分类 -> 分支(退款 / 缺陷 / 销售) -> 人工门禁 -> 发送──
 
-Đi đi.
+运行:
 
 ```
 python3 code/main.py
 ```
 
-Hình ảnh cho thấy lần chạy đầu tiên thất bại ở cổng của con người, kiên trì, sau đó tiếp tục sản xuất sản xuất cuối cùng.
+轨迹 hiển thị lần đầu tiên vận hành trong vòng cấm nhân tạo thất bại, kéo dài, sau đó khôi phục và tạo ra kết quả cuối cùng.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-- **LangGraph** tài liệu tham chiếu, sẵn sàng sản xuất.`create_react_agent`- `create_supervisor`, hoặc xây dựng biểu đồ của riêng bạn.
-- **AutoGen v0.4**(Dạy 14)  mô hình diễn viên thay thế cho các kịch bản cạnh tranh cao.
-- **Claude Agent SDK**(Dạy 17)  quản lý vòng xoáy với cửa hàng phiên tích hợp.
-- **Custom** khi bạn cần kiểm soát chính xác hình dạng trạng thái hoặc backend điểm kiểm tra.
+- **LangGraph**: có thể sử dụng để sản xuất`create_react_agent``create_supervisor`Hoặc xây dựng hình ảnh của riêng mình.
+- **AutoGen v0.4**(第 14 课):面向高并发场景的参与者模型 (Phương pháp người chơi) thay thế方案──
+- **Claude Agent SDK**(第 17 课):带内置会话存储的托管执行框架 (Tạm dịch:
+- **自定义（Custom）**: cần phải kiểm soát chính xác cấu trúc trạng thái hoặc kiểm tra điểm sau cuối thời gian.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-state-graph.md`tạo ra một biểu đồ trạng thái hình LangGraph trong bất kỳ thời gian chạy mục tiêu nào với kiểm tra và tiếp tục được kết nối.
+`outputs/skill-state-graph.md`Để mục tiêu vận hành bất kỳ khi tạo LangGraph 式 trạng thái biểu đồ, tiếp nhận kiểm tra điểm lưu và phục hồi.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một cạnh điều kiện từ `classify`đến`end`khi sự tin tưởng phân loại dưới ngưỡng.`route`tay.
-2. Thay đổi các SQLite giống giả với một SQLite thực sự kiểm tra điểm.
-3. Thực hiện cạnh song song: hai nút chạy đồng thời, hợp nhất bằng một bộ giảm tùy chỉnh.
-4. Đọc `langgraph-supervisor`Đưa đồ chơi vào `create_supervisor`So sánh hình dạng dấu vết.
-5. Thêm streaming: mỗi nút sẽ có trạng thái một phần trong khi nó chạy. Bác in các delta khi chúng đến.
+1. 添加从 `classify`Đến`end`Trong các điều kiện, trong phân loại tín ngưỡng thấp hơn giá trị khi chọn nó.`route`后恢复运行──
+2. 将类 SQLite 模拟实现转换为真实SQLite 检查点存储器,测量每步序列化开销
+3. 实现并行边: hai nút并发运行, bởi tự định nghĩa归约器(Reducer) 合并── ở đây, trạng thái không thể thay đổi có giá trị gì?
+4. 阅读 `langgraph-supervisor`参考文档――将玩具实现迁移到 `create_supervisor`, so sánh hình dạng đường mòn:
+5. 添加流式输出: mỗi节运行时产出部分状态,在增量到达时打印──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| State graph | "Agent as state machine" | Typed state + nodes + edges + reducers |
-| Checkpointer | "Persistence backend" | Serializes state after every node; enables resume |
-| Reducer | "State merger" | Function that combines current state with a node's update |
-| Conditional edge | "Branch" | Edge chosen by a function of state |
-| Subgraph | "Nested graph" | A graph used as a node inside another graph |
-| Durable execution | "Resume from failure" | Restart at the last successful node with exact state |
-| Supervisor | "Router LLM" | Central dispatcher for specialist subagents |
-| Swarm | "P2P agents" | Agents hand off via shared tools; no central router |
+| 状态图（State graph） | “智能体即状态机” | 带类型状态 + 节点 + 边 + 归约器 |
+| 检查点存储器（Checkpointer） | “持久化后端” | 每个节点后序列化状态，支持恢复 |
+| 归约器（Reducer） | “状态合并器” | 将当前状态与节点更新组合起来的函数 |
+| 条件边（Conditional edge） | “分支” | 由状态函数选择的边 |
+| 子图（Subgraph） | “嵌套图” | 在另一个图中充当节点的图 |
+| 持久执行（Durable execution） | “从失败中恢复” | 以精确状态从最近成功节点重新开始 |
+| 监督者（Supervisor） | “路由 LLM” | 专门子智能体的中央分派器 |
+| 群体（Swarm） | “点对点智能体” | 通过共享工具交接，没有中央路由器 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview) các tài liệu tham chiếu
-- [langgraph-supervisor reference](https://reference.langchain.com/python/langgraph/supervisor/) API mô hình giám sát
-- [AutoGen v0.4, Microsoft Research](https://www.microsoft.com/en-us/research/articles/autogen-v0-4-reimagining-the-foundation-of-agentic-ai-for-scale-extensibility-and-robustness/) Đổi thay cho người diễn viên-chương mẫu
-- [Claude Agent SDK overview](https://platform.claude.com/docs/en/agent-sdk/overview) cửa hàng phiên và các bộ phận phụ
+- [LangGraph 概览（Overview）](https://docs.langchain.com/oss/python/langgraph/overview): Reference archives。
+- [langgraph-supervisor 参考文档（Reference）](https://reference.langchain.com/python/langgraph/supervisor/):监督者模式 API。
+- [AutoGen v0.4，Microsoft Research](https://www.microsoft.com/en-us/research/articles/autogen-v0-4-reimagining-the-foundation-of-agentic-ai-for-scale-extensibility-and-robustness/): participants模型替代方案──
+- [Claude Agent SDK 概览（Overview）](https://platform.claude.com/docs/en/agent-sdk/overview): 会话存储与子智能体──

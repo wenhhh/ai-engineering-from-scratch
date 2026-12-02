@@ -1,102 +1,103 @@
-# Chọn một phần nhỏ nhất có thể thay đổi quyết định
+# 选择能够改变决定的最小切片(Cọn chọn mảnh nhỏ nhất có thể thay đổi quyết định)
 
-> Một cái nhỏ chỉ hữu ích khi nó chứng minh một điều gì đó quan trọng. Một cái nhỏ mà không thể thay đổi quyết định tiếp theo chỉ là không hoàn chỉnh.
+> Sự thu hẹp chỉ có giá trị khi có thể chứng minh những điều quan trọng. Một sự thực hiện rất nhỏ nếu không thể thay đổi quyết định bước tiếp theo, chỉ là một sự thực hiện không hoàn chỉnh.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lesson 49
-**Time:** ~65 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 49 课
+**Time:** 约 65 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Định nghĩa một mảnh bằng những giả định nó chứng minh.
-- Tăng giá trị kết quả, giảm sự không chắc chắn, nỗ lực và hậu quả.
-- Tích thích bằng chứng đảo ngược hơn là cam kết sản xuất sớm.
-- Tránh các mảnh bỏ qua phần nguy hiểm của dòng công việc.
+- 根据切片证明的假设定义它──
+- Bình衡 hiệu quả giá trị, không chắc chắn giảm, đầu tư và hậu quả.
+- Ưu tiên nhận bằng chứng có thể chống lại, tránh đầu tư quá sớm vào sản xuất.
+- 拒绝遗漏工作流风险部分的片段──
 
-## Bằng chứng từ đầu đến cuối
+## 垂直 nghĩa là端到端证据(Vertical Means Evidence End to End)
 
-Một đoạn hữu ích vượt qua dòng công việc thực tế tối thiểu cần thiết để quan sát kết quả. Nó có thể hẹp về người dùng, dữ liệu, thời gian và khả năng. Nó không nên hẹp bằng cách loại bỏ sự không chắc chắn chính xác bạn cần kiểm tra.
+Các đoạn có thể được sử dụng để quan sát kết quả của các quy trình thực tế tối thiểu cần thiết. Nó có thể hạn chế phạm vi người dùng, lượng dữ liệu, thời gian và khả năng, nhưng không thể để thu hẹp phạm vi, loại bỏ sự không chắc chắn của việc kiểm tra.
 
 Ví dụ:
 
-- Một bản đọc-chỉ-lần lặp lại trên mười sự cố thực kiểm tra nhận dạng dịch vụ và niềm tin của nhà điều hành.
-- Một bảng điều khiển được đánh bóng trên dữ liệu tổng hợp có thể kiểm tra sự hiểu biết nhưng không kiểm tra khả thi của dữ liệu.
-- Một máy tự trị sản xuất kiểm tra mọi thứ cùng một lúc với hậu quả không thể chấp nhận được.
+- Đối với 10 vụ tai nạn thực sự chỉ được xem lại, test service identi identification et opérateur confiance.
+- Sử dụng dữ liệu tổng hợp, các thiết bị có thể kiểm tra hiểu biết, nhưng không thể kiểm tra khả năng dữ liệu.
+- 生产自动修复器 Một lần kiểm tra toàn bộ nội dung, hậu quả là không thể chấp nhận được.
 
-## Định nghĩa bằng chứng cần thiết trước
+## 先定义必需证明 (định nghĩa chứng minh cần thiết trước tiên)
 
-Hãy lấy các giả định mở có nguy cơ cao nhất và biến chúng thành một bộ bằng chứng cần thiết. Một mảnh ứng cử viên chỉ đủ điều kiện nếu nó bao gồm bộ đó.
+Để chuyển đổi các giả định chưa được giải quyết cao nhất thành tập hợp chứng minh cần thiết.
 
-Sau đó so sánh các mảnh đủ điều kiện trên:
+Sau đó so sánh các mảnh được phê chuẩn:
 
-| Dimension | Direction |
+| 维度 | 方向 |
 |---|---|
-| Outcome value | More is better |
-| Uncertainty reduced | More is better |
-| Effort | Less is better |
-| Consequence | Less is better |
-| Reversibility | More is better |
+| 成效价值（Outcome Value） | 越多越好 |
+| 降低的不确定性（Uncertainty Reduced） | 越多越好 |
+| 投入（Effort） | 越少越好 |
+| 后果（Consequence） | 越小越好 |
+| 可逆性（Reversibility） | 越高越好 |
 
-Điểm số của phòng thí nghiệm là đơn giản.
+实验评分刻意保持简单――资格关卡比算术更重要――
 
 ```mermaid
 flowchart TD
-  R[Required proof] --> C1[Candidate slice 1]
-  R --> C2[Candidate slice 2]
-  R --> C3[Candidate slice 3]
-  C1 --> G{Covers all proof?}
+  R[必需证明] --> C1[候选切片 1]
+  R --> C2[候选切片 2]
+  R --> C3[候选切片 3]
+  C1 --> G{覆盖全部证明?}
   C2 --> G
   C3 --> G
-  G -->|No| X[Reject]
-  G -->|Yes| S[Compare evidence per effort and risk]
-  S --> B[Build one slice]
+  G -->|否| X[拒绝]
+  G -->|是| S[比较每个候选切片：单位投入与风险获得的证据]
+  S --> B[构建一个切片]
 ```
 
-## Những điều tối thiểu sai lầm phổ biến
+## 常见的伪最小方案(Công dụng Phản tối thiểu)
 
-- **The UI-only minimum:**loại bỏ dữ liệu và sự không chắc chắn về hoạt động.
-- **The infrastructure-only minimum:**chứng minh khả năng kỹ thuật mà không có giá trị người dùng.
-- **The happy-path minimum:**bỏ qua ngoại lệ tạo ra nguy cơ lớn nhất.
-- **The demo minimum:**tạo ra một vật cổ thuyết phục nhưng không có phép đo lặp lại.
-- **The platform minimum:**xây dựng máy móc tái sử dụng trước khi một dòng công việc kiếm được nó.
+- **仅 UI 的最小方案：**移除数据与运营不确定性──
+- **仅基础设施的最小方案：**证明技术可能性, nhưng không có giá trị người dùng.
+- **仅正常路径的最小方案：**遗漏 tạo ra phần lớn các rủi ro khác thường.
+- **演示型最小方案：**产出有说服力的产品, nhưng không có phép đo lặp lại.
+- **平台型最小方案：** Không có một hệ thống công việc chứng minh tính hợp lý, hãy xây dựng cơ chế có thể sử dụng lại.
 
-## Thêm quy tắc dừng
+## 添加停止规则(T thêm một quy tắc dừng lại)
 
-Trước khi thực hiện, viết những gì xảy ra nếu mảnh thất bại:
+实现前写明切片失败时怎么办:
 
-- bỏ kết quả;
-- thay đổi người dùng mục tiêu hoặc tình huống;
-- kiểm tra một cơ chế khác;
-- thu thập bằng chứng tốt hơn;
-- quyền hạn hạn hạn chế hơn nữa.
+-  bỏ hiệu ứng này;
+-  thay đổi mục tiêu người dùng hoặc tình huống;
+- 测试不同机制;
+- 收集更好证据;
+-  Khá hạn hạn chế hơn nữa
 
-Nếu mọi kết quả dẫn đến việc xây dựng, thì đoạn không phải là thí nghiệm.
+Nếu mọi kết quả đều hướng tới tiếp tục xây dựng, thì việc cắt không phải là thử nghiệm.
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-Phòng thí nghiệm lọc ứng cử viên bằng bằng chứng cần thiết, ghi điểm các mảnh hợp lệ, và viết `outputs/slice-decision.json`- Tôi không biết.
+实验根据必需证明 选选选选选,对合格切片评分,并写入 `outputs/slice-decision.json`
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Thêm một ứng cử viên rẻ hơn chứng minh chỉ một giả định yêu cầu. Nó nên vẫn không đủ điều kiện ngay cả khi điểm số của nó là cao.
+Thêm một cái rẻ hơn, nhưng chỉ chứng minh một cái giả định cần thiết của ứng cử viên.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thiết kế ba mảnh cho cùng một kết quả ở các mức độ hậu quả khác nhau.
-2. Đề xuất bằng chứng cần thiết trước khi ghi điểm.
-3. Tháo một khả năng trong khi vẫn giữ lại bằng chứng quyết định.
-4. Thêm một quy tắc dừng cho phi công thất bại.
-5. Xác định một thành phần nền tảng có thể được sử dụng lại nên chờ cho đến khi cắt.
+1. Đối với cùng hiệu quả thiết kế ba loại cắt khác nhau sau đó.
+2. 评分前说明 cần chứng minh tập hợp
+3. 移除一项能力, đồng thời giữ lại chứng cứ quyết định.
+4. Để thất bại, cố gắng thêm quy tắc dừng lại.
+5. Tìm ra một bộ phận nền tảng có thể sử dụng được để xây dựng lại sau khi hoàn thành.
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Barry Boehm, A Spiral Model of Software Development and Enhancement](https://dl.acm.org/doi/10.1145/12944.12948), để phù hợp với từng chu kỳ phát triển với các rủi ro mà nó phải giải quyết.
-- [Lenarduzzi and Taibi, MVP Explained: A Systematic Mapping Study on the Definitions of Minimal Viable Product](https://arxiv.org/abs/1609.07592), vì sự mơ hồ xung quanh minimum và viable trong thực tiễn sản phẩm phần mềm.
+- [Barry Boehm：软件开发与改进的螺旋模型（A Spiral Model of Software Development and Enhancement）](https://dl.acm.org/doi/10.1145/12944.12948), thảo luận để mỗi chu kỳ phát triển phù hợp nó phải giải quyết các rủi ro.
+- [Lenarduzzi 与 Taibi：MVP 释义，最小可行产品定义的系统映射研究（MVP Explained: A Systematic Mapping Study on the Definitions of Minimal Viable Product）](https://arxiv.org/abs/1609.07592), thảo luận về những khác biệt trong thực tế của các sản phẩm phần mềm.
 
-## Những gì bạn giữ
+## 保留产物 (Những gì bạn giữ)
 
-Cứ giữ lại`outputs/slice-decision.json`Nó ghi lại tại sao mảnh này là mảnh nhỏ nhất có thể thay đổi quyết định.
+Bảo trì`outputs/slice-decision.json`Nó ghi lại tại sao đoạn này là một phần nhỏ nhất có thể thay đổi quyết định.

@@ -1,141 +1,142 @@
-# Các mẫu dàn nhạc: giám sát viên, nhóm, cấp bậc
+# 编排模式:监督者、群体与层级式(Phần biểu diễn: Giám sát viên, nhóm, cấp bậc)
 
-> Bốn mô hình dàn xếp lặp lại trên các khung 2026: người giám sát, nhóm / đồng nghiệp, phân cấp, tranh luận. hướng dẫn của Anthropic: "Đó là về việc xây dựng hệ thống phù hợp với nhu cầu của bạn". Bắt đầu đơn giản; chỉ thêm topology khi một đại lý duy nhất cộng với năm mô hình luồng công việc là không đủ.
+> Trong khuôn khổ năm 2026 có bốn mô hình sắp xếp lặp lại: giám sát viên và người làm việc, nhóm / điểm đối điểm, cấp độ và tranh luận.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 12 (Workflow Patterns), Phase 14 · 25 (Multi-Agent Debate)
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 12（工作流模式），第 14 阶段 · 25（多智能体辩论）
+**Time:** 约 60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Hãy nêu tên bốn kiểu dàn nhạc lặp lại và mỗi kiểu phù hợp.
-- Mô tả khuyến nghị LangChain 2026: giám sát dựa trên các công cụ và thư viện giám sát.
-- Giải thích quy tắc "giải thiện hệ thống" của Anthropic và cách nó ngăn chặn sự lựa chọn topology.
-- Thực hiện tất cả bốn trong stdlib chống lại một LLM kịch bản chung.
+- 列出四种复发的编排模式及各自适用条件.
+- mô tả 2026 năm LangChain's recommendations: dựa trên công cụ调用监督, so sánh với监督者库
+- 解释  cấu trúc thích hợp hệ thống  nguyên tắc, cũng như cách nó ràng buộc  chọn.
+- Dựa trên cùng một văn bản LLM, sử dụng các tiêu chuẩn để thực hiện bốn mô hình.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Các nhóm tìm kiếm "multi-agent" trước khi họ cần nó. Bốn mô hình lặp lại trên các khung; một khi bạn có thể đặt tên cho chúng, bạn có thể chọn đúng  hoặc bỏ qua topology hoàn toàn.
+Nhóm thường không còn nhu cầu rõ ràng, trước tiên áp dụng nhiều cơ thể thông minh.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Nhân viên giám sát
+### 监督者与工作者 (nước: giám sát viên)
 
-- Một trung tâm định tuyến LLM gửi đến các đại lý chuyên nghiệp.
-- Quyết định: quay lại với bản thân, giao cho chuyên gia, chấm dứt.
-- Các chuyên gia không nói chuyện với nhau; tất cả các tuyến đường đi qua người giám sát.
+- Trung tâm đường LLM sẽ phân bổ nhiệm vụ cho các chuyên gia trí tuệ.
+- quyết định quay lại vòng lặp của mình, trao đổi với chuyên gia, hoặc kết thúc.
+- 专家之间不直接交流, tất cả các đường đều qua giám sát viên.
 
-Các khung: LangGraph `create_supervisor`, nhân vật nhạc sĩ-thợ, CrewAI Hierarchical Process.
+Đối với khung: LongGraph `create_supervisor`、Anthropic 编排器与工作者、CrewAI 层级流程(Proses cấp bậc)
 
-**2026 LangChain recommendation:**làm giám sát thông qua các cuộc gọi trực tiếp công cụ thay vì `create_supervisor`. Giúp kiểm soát kỹ thuật ngữ tinh tế hơn  bạn quyết định chính xác những gì mỗi chuyên gia thấy.
+**2026 年 LangChain 建议：**通过直接工具调用实现监督, thay vì sử dụng `create_supervisor` Điều này cung cấp kiểm soát kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật kỹ thuật
 
-### Swarm / peer-to-peer
+### 群体 / 点对点(Swarm / peer-to-peer)
 
-- Các đại lý giao thông trực tiếp qua một bề mặt công cụ chung.
-- Không có bộ định tuyến trung tâm.
-- Trễ hơn so với người giám sát (nhiều hop hơn).
-- Khó hơn để lý luận về (không có một điểm kiểm soát duy nhất).
+- 智能体通过共享工具接口直接交接──
+- Không có bộ phận trung ương.
+- Than giám sát viên chậm hơn, vì nhảy số ít hơn.
+- Hơn khó phân tích, vì không có một điểm kiểm soát đơn lẻ.
 
-Các khung: Topology swarm LangGraph, OpenAI Agents SDK handoffs (khi tất cả các đại lý có thể trao cho tất cả những người khác).
+Đối với hệ thống quản lý: LongGraph 群体拓,OpenAI Agents SDK 交接(当所有智能体都可交给所有其他智能体时)
 
-### Đường bậc
+### 层级式 (tầng bậc)
 
-- Giám sát viên quản lý phụ giám sát viên quản lý nhân viên.
-- Thực hiện như các subgraph tổ trong LangGraph; các phi hành đoàn tổ trong CrewAI.
-- Scale đến các nhóm đại lý lớn với chi phí phức tạp hoạt động.
+- 监督者管理子监督者,子监督者管理工作者。
+- Trong LangGraph thực hiện cho các bản đồ được đặt, trong CrewAI thực hiện cho các nhóm được đặt.
+- Có thể mở rộng đến một lượng lớn các cơ thể thông minh, giá cả là vận chuyển và phức tạp.
 
-Khi bạn cần nó: khi ngân sách ngữ cảnh của một giám sát viên duy nhất không thể chứa mô tả về tất cả các chuyên gia.
+需要它的条件:单个监督者的上下文预算无法容纳所有专家的描述──
 
-### Cuộc tranh luận
+### 辩论(Vì thảo luận)
 
-- Các đề xuất song song + phê bình chéo lặp lại (Học 25).
-- Không thực sự dàn xếp  nhiều xác minh  nhưng xuất hiện như một lựa chọn topology trong các khung.
+- Và đã đề nghị,加代交叉批评 ((第 25 课)
+- 严格说更接近验证而不是编排, nhưng framework中会将其列为拓选择.
 
-### Các đội tự trị so với dòng chảy xác định
+### Đội tự chủ và quy trình xác định (Autonomous crews vs deterministic flows)
 
-CrewAI chính thức hóa hai chế độ triển khai:
+CrewAI sẽ phân biệt chính thức hai kiểu triển khai:
 
-- **Flow**cho tự động hóa xác định dựa trên sự kiện (điểm khởi đầu được khuyến cáo cho sản xuất).
-- **Crew**cho sự hợp tác dựa trên vai trò tự trị.
+- **Flow**: sự kiện xác định thúc đẩy tự động hóa, được khuyến cáo như là sản xuất khởi điểm
+- **Crew**: dựa trên sự tự động cộng tác của vai trò
 
-Điều này là thẳng thắn với bốn mô hình ở trên nhưng bản đồ cho topology: Flow thường là giám sát hoặc phân cấp; Crew thường là giám sát với một bộ định tuyến LLM.
+Nó có thể được phân tích theo các mô hình khác nhau, nhưng có thể được phân tích theo các mô hình: Flow thường sử dụng giám sát viên hoặc cấp độ; Crew thường sử dụng giám sát viên của LLM 路由器.
 
-### Hướng dẫn của Anthropic
+### Antropic 的建议(Giới thiệu của Antropic)
 
-"Sự thành công trong lĩnh vực LLM không phải là xây dựng hệ thống tinh vi nhất mà là xây dựng hệ thống phù hợp với nhu cầu của bạn".
+Thành công trong lĩnh vực LLM không phải là xây dựng các hệ thống phức tạp nhất mà là xây dựng các hệ thống phù hợp với nhu cầu của chính mình.
 
-Định lệnh quyết định:
+决策顺序:
 
-1. Một đại lý + các mô hình lưu lượng công việc (Dạy học 12)  bắt đầu từ đây.
-2. Người giám sát làm việc  khi bạn có 2-4 chuyên gia.
-3. Thập tràn khi độ trễ quan trọng hơn sự rõ ràng của lý luận.
-4. Đường bậc  chỉ khi ngân sách trong bối cảnh giám sát thất bại.
-5. Vài cuộc tranh luận  khi tính chính xác quan trọng hơn chi phí.
+1. 单个智能体 + 工作流模式 (第12 课), từ đây bắt đầu
+2. 监督者与工作者: có 24 位专家时。
+3. 群体:延迟比推理过程清晰度更重要时.
+4. 层级式: chỉ có khi thiếu ngân sách trên giám sát viên
+5. 辩论: tỷ lệ xác thực quan trọng hơn chi phí
 
-### Khi mô hình này đi sai
+### 模式的失效点 ((Khi mô hình này sai)
 
-- **Topology-first thinking.**"Chúng tôi cần nhiều đại lý" trước khi xác định vấn đề mà nhiều đại lý giải quyết.
-- **Bouncing handoffs in swarm.**A -> B -> A -> B. Sử dụng máy tính đếm hop.
-- **Fake hierarchy.**Ba tầng vì "công ty"; hai đội thực sự.
+- **拓扑优先思维（Topology-first thinking）。**尚未明确多智能体要解决什么问题, hãy nói trước rằng chúng ta cần nhiều智能体.
+- **群体中的往返交接（Bouncing handoffs in swarm）。**A -> B -> A -> B。应使用跳数计计器。
+- **虚假层级（Fake hierarchy）。**Chỉ có hai đội ngũ thực sự, nhưng vì các doanh nghiệp cấp độ được thiết lập ba tầng.
 
 ```figure
 orchestration-pattern
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện tất cả bốn mô hình trong stdlib đối với một LLM kịch bản:
+`code/main.py`Dựa trên kịch bản LLM, sử dụng các tiêu chuẩn để thực hiện tất cả bốn mô hình:
 
-- `Supervisor` bộ định tuyến trung tâm.
-- `Swarm` Tương tự với người khác với sự giao tiếp trực tiếp.
-- `Hierarchical` Giám sát viên của giám sát viên.
-- `Debate` đề xuất song song + chỉ trích.
+- `Supervisor`:中央路由器。
+- `Swarm`Thông qua giao tiếp trực tiếp thực hiện điểm đối với điểm cộng tác.
+- `Hierarchical`:监督者监督者──
+- `Debate`:并行提议者加批评──
 
-Mỗi mô hình xử lý cùng một nhiệm vụ ba ý định (trái tiền / lỗi / bán hàng).
+Mỗi mô hình xử lý cùng một nhiệm vụ: hoàn trả, thiếu hụt, bán hàng, cấu trúc theo dõi khác nhau.
 
-Đi đi.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Kết quả: theo dõi theo mô hình + số lượng op. Giám sát viên sạch nhất; đàn đông ngắn nhất; cấp bậc là sâu nhất; tranh luận đắt tiền nhất.
+输出: từng mô hình theo dõi và vận hành số lượng.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-- **LangGraph**cho giám sát và cấp bậc (đồ sơ phụ có tổ).
-- **OpenAI Agents SDK**cho việc trao đổi như công cụ (tình hình giám sát viên).
-- **CrewAI Flow**cho sản xuất xác định.
-- **Custom**để tranh luận hoặc khi nào bạn muốn kiểm soát chính xác.
+- **LangGraph**: dùng cho giám sát viên và cấp bậc式
+- **OpenAI Agents SDK**: sẽ giao tiếp như một công cụ, sử dụng giám sát viên
+- **CrewAI Flow**: được sử dụng trong quá trình xác định trong sản xuất
+- **自定义实现（Custom）**: để tranh luận hoặc cần kiểm soát chính xác
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-orchestration-picker.md`chọn một topology và thực hiện nó.
+`outputs/skill-orchestration-picker.md`选择一种拓并实现它──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Làm cho một người làm việc giám sát trở thành một đám đông bằng cách loại bỏ bộ định tuyến.
-2. Thêm một con số nhảy vào đám đông: từ chối sau 3 lần giao hàng.
-3. Xây dựng một hệ thống phân cấp hai cấp cho một lĩnh vực chuyên môn 12.
-4. Xác định bốn mô hình trên khối lượng công việc hình dạng sản xuất.
-5. Đọc bài viết của Anthropic về "Building Effective Agents" và lập bản đồ từng dòng sản xuất của bạn cho một trong bốn dòng sản xuất.
+1. 移除路由器,将监督者与工作者转换为群体──
+2. 给群体添加跳数计器:交接 3次后拒绝. Nó có thể bắt được A->B->A 往返吗?
+3. Vì vậy, trong 12 lĩnh vực chuyên gia xây dựng hệ thống hai cấp độ không sử dụng các nắp đặt, ngân sách trên dưới đây là nơi nào thất bại?
+4. Trong quá trình sản xuất, phân tích bốn mô hình: mỗi mô hình có thể điều chỉnh được về độ chậm, chi phí, tỷ lệ xác thực, và thành công trong điều tra nào?
+5. 阅读Anthropic构建有效智能体(Building Effective Agents)  sẽ mỗi dòng sản xuất được phân tích thành bốn mô hình.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Supervisor-worker | "Router + specialists" | Central LLM dispatches to specialists; they don't talk to each other |
-| Swarm | "Peer-to-peer" | Direct handoffs via shared tools; no central router |
-| Hierarchical | "Supervisors of supervisors" | Nested subgraphs for large populations |
-| Debate | "Proposer + critique" | Parallel proposers, cross-critique (Lesson 25) |
-| Tool-call-based supervision | "Supervisor without a library" | Implement supervisor as direct tool calls for context control |
-| Crew | "Autonomous team" | CrewAI's role-based collaboration mode |
-| Flow | "Deterministic workflow" | CrewAI's event-driven production mode |
+| 监督者与工作者（Supervisor-worker） | “路由器 + 专家” | 中央 LLM 分派给专家；专家互不交流 |
+| 群体（Swarm） | “点对点” | 通过共享工具直接交接，没有中央路由器 |
+| 层级式（Hierarchical） | “监督者的监督者” | 为大量智能体构建嵌套子图 |
+| 辩论（Debate） | “提议者 + 批评” | 并行提议者、交叉批评（第 25 课） |
+| 基于工具调用的监督（Tool-call-based supervision） | “不用库的监督者” | 通过直接工具调用实现监督者，控制上下文 |
+| Crew | “自主团队” | CrewAI 基于角色的协作模式 |
+| Flow | “确定性工作流” | CrewAI 事件驱动的生产模式 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents)5 mô hình + đại lý đối với dòng công việc
-- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview) giám sát viên, đám đông, cấp bậc
-- [CrewAI docs](https://docs.crewai.com/en/introduction) Đội ngũ nhân viên đối với dòng chảy
-- [Du et al., Society of Minds (arXiv:2305.14325)](https://arxiv.org/abs/2305.14325) Mô hình tranh luận
+- [Anthropic《构建有效的智能体》（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents): 5 mô hình, trí tuệ và dòng làm việc
+- [LangGraph 概览](https://docs.langchain.com/oss/python/langgraph/overview): giám sát viên, nhóm, cấp độ
+- [CrewAI 文档](https://docs.crewai.com/en/introduction)Đội ngũ và dòng chảy
+- [Du 等，心智社会（Society of Minds，arXiv:2305.14325）](https://arxiv.org/abs/2305.14325):辩论模式

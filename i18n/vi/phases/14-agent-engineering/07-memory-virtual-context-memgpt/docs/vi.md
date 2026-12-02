@@ -1,162 +1,163 @@
-# Bộ nhớ đại lý  Khung ngữ ảo và trang bộ nhớ
+# 智能体记忆:虚拟上下文与记忆分页(Agent Memory  Virtual Context and Memory Paging)
 
-> Các cửa sổ ngữ cảnh là hữu hạn. Các cuộc trò chuyện, tài liệu và dấu vết công cụ không có. Giải pháp là bộ nhớ ảo của hệ điều hành được tái lập.
+> Trên đây là một hệ thống lưu trữ ảo của hệ điều hành: trên đây là hệ thống lưu trữ ngoại thất tương đương với đĩa đĩa, và trong đó có nhiều hệ thống sản xuất bộ nhớ được đặt tên là Memory.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 06 (Tool Use)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 14 · 06（工具使用，Tool Use）
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Giải thích sự tương tự của hệ điều hành MemGPT dựa trên: ngữ cảnh chính = RAM, ngữ cảnh bên ngoài = đĩa, công cụ bộ nhớ = trang vào/ ra.
-- Thực hiện mô hình MemGPT hai cấp trong stdlib với bộ đệm ngữ cảnh chính, một cửa hàng tìm kiếm bên ngoài và công cụ vào / ra trang.
-- Mô tả cách mà đại lý phát hành "phát" để truy vấn hoặc sửa đổi bộ nhớ bên ngoài và cách kết quả được nối lại vào lời nhắc tiếp theo.
-- Xác định các lựa chọn thiết kế MemGPT mang đến Letta (Dạy 08) và Mem0 (Dạy 09).
+- 解释 MemGPT's operating system类比: chủ trên 下文 = RAM, bên ngoài trên 下文 = 磁盘, 记忆工具 = 页面换进和换出――
+- Sử dụng tiêu chuẩn để thực hiện MemGPT 双层模式, chứa chủ yếu trên 下文缓冲区、外部可搜索存储和换进、换出工具──
+- Mô tả cách thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức thức
+- 识别 MemGPT 中延续到 Letta(第08 课) 和 Mem0(第09 课) 的设计选择──
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Các cửa sổ ngữ cảnh có vẻ như chúng nên giải quyết bộ nhớ. Chúng không. Ba chế độ thất bại lặp lại trong sản xuất:
+Trên đây là một trong những hình ảnh của một người đàn ông có thể làm việc trong một thời gian dài.
 
-1. **Overflow.**Những cuộc trò chuyện nhiều vòng, các tài liệu dài, hoặc các quỹ đạo nặng nề về các công cụ vượt qua cửa sổ.
-2. **Dilution.**Ngay cả trong cửa sổ, việc lấp đầy bối cảnh không liên quan làm giảm sự chú ý đến những gì quan trọng.
-3. **Persistence.**Một phiên mới bắt đầu với một cửa sổ trống, các đại lý không có trí nhớ bên ngoài không thể nói "Hãy nhớ khi bạn yêu cầu tôi... " trong các phiên.
+1. **溢出（Overflow）。**Nhiều vòng trò chuyện, dài tài liệu hoặc công cụ sử dụng mật thiết.
+2. **稀释（Dilution）。**Ngay cả khi không có cửa sổ ra ngoài, các bản văn bên dưới cũng sẽ bị giảm thiểu sự chú ý đến nội dung quan trọng.
+3. **持久化（Persistence）。**Cuộc hội thoại mới bắt đầu từ cửa sổ không có trí nhớ bên ngoài. Không có trí nhớ bên ngoài.
 
-Các cửa sổ lớn hơn giúp nhưng không sửa chữa điều này. Báo cáo Mem0 2025 đo lường rằng các đường cơ sở cửa sổ 128k vẫn thiếu các thực tế về đường chân trời dài mà một đại lý cửa sổ 4k với bộ nhớ bên ngoài nắm bắt.
+ mở rộng cửa sổ có ích, nhưng không thể giải quyết những vấn đề này. MEM0 năm 2025 báo cáo rằng, 128k cửa sổ cơ sở vẫn sẽ bỏ qua một số thực tế dài hạn, trong khi có bộ nhớ bên ngoài 4k cửa sổ thông minh thể chất có thể nắm bắt chúng.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Phân tích OS
+### 操作系统类比(The OS tương tự)
 
-MemGPT (Packer et al., arXiv:2310.08560, v2 Feb 2024) bản đồ quản lý bối cảnh đến bộ nhớ ảo của hệ điều hành:
+MemGPT(Packer 等人,arXiv:2310.08560,v2,2024 年 2 月) sẽ trên 下文管理映射到操作系统虚拟内存:
 
-| OS concept | MemGPT concept | 2026 production analog |
+| 操作系统概念 | MemGPT 概念 | 2026 年生产环境中的对应物 |
 |------------|---------------|------------------------|
-| RAM | main context (prompt) | Anthropic/OpenAI context window |
-| Disk | external context | vector DB, KV, graph store |
-| Page fault | memory tool call | `memory.search`, `memory.read`, `memory.write` |
-| OS kernel | agent control loop | ReAct loop with memory tools |
+| 内存（RAM） | 主上下文，即提示词 | Anthropic/OpenAI 上下文窗口 |
+| 磁盘（Disk） | 外部上下文 | 向量数据库、键值（KV）存储、图存储 |
+| 缺页（Page fault） | 记忆工具调用 | `memory.search`、`memory.read`、`memory.write` |
+| 操作系统内核（OS kernel） | 智能体控制循环 | 带记忆工具的 ReAct 循环 |
 
-Các đại lý chạy một vòng lặp ReAct bình thường. Một lớp công cụ thêm cho phép nó trang dữ liệu vào và ra khỏi ngữ cảnh chính.
+智能体运行普通 ReAct 循环―― một loại công cụ bổ sung để nó có thể chuyển dữ liệu vào, đổi ra trên chủ yếu
 
-### Hai tầng
+### 2 cấp độ
 
-- **Main context.**Dữ kích thước cố định giữ nhiệm vụ hiện tại.
-- **External context.**Không giới hạn, có thể tìm kiếm qua các công cụ.
+- **主上下文（Main context）。**保存当前任务的固定大小提示词,始终对模型可见──
+- **外部上下文（External context）。**无界,可通过工具搜索──相关时读取,出现新事实时写入──
 
-Bài báo ban đầu đánh giá thiết kế trên hai nhiệm vụ bên ngoài cửa sổ cơ sở: phân tích tài liệu dài hơn 100k token và trò chuyện nhiều phiên với bộ nhớ bền vững trong nhiều ngày.
+Bài viết gốc được đánh giá trên hai loại nhiệm vụ vượt ra ngoài cửa sổ cơ bản: phân tích tài liệu hơn 100k từ, cũng như nhiều cuộc trò chuyện để giữ trí nhớ xuyên suốt.
 
-### Mô hình gián đoạn
+### 中断模式 (Phương pháp gián đoạn)
 
-MemGPT giới thiệu bộ nhớ như gián đoạn: giữa cuộc trò chuyện, đại lý có thể gọi một công cụ bộ nhớ, thời gian chạy thực hiện nó, và kết quả được chia vào lượt trợ lý tiếp theo như một quan sát mới.`read()`syscall chặn quá trình, trả lại byte, và quá trình tiếp tục.
+MemGPT  đề xuất sẽ truy cập bộ nhớ视为中断:对话中途,智能体调用 bộ nhớ,运行时执行它,结果作为新观察结果拼接进下一个助手轮次.`read()`系统调用相同: blo塞进程、返回字节, rồi进程继续──
 
-bề mặt công cụ bộ nhớ Canonical:
+经典记忆工具接口如下:
 
-- `core_memory_append(section, text)` viết cho một phần liên tục của lời nhắc.
-- `core_memory_replace(section, old, new)` chỉnh sửa một phần liên tục.
-- `archival_memory_insert(text)` viết cho cửa hàng bên ngoài tìm kiếm.
-- `archival_memory_search(query, top_k)` lấy lại từ cửa hàng bên ngoài.
-- `conversation_search(query)` quét qua các vòng quay.
+- `core_memory_append(section, text)`:写入提示词的持久章节──
+- `core_memory_replace(section, old, new)`编辑持久章节。
+- `archival_memory_insert(text)`:写入可搜索的外部存储.
+- `archival_memory_search(query, top_k)`: Từ kho lưu trữ bên ngoài
+- `conversation_search(query)`:扫描过去轮次.
 
-### Khi giấy kết thúc và sản xuất bắt đầu
+### 论文止步之处与生产起点 ((Trong nơi giấy kết thúc và sản xuất bắt đầu)
 
-Vào tháng 9 năm 2024, MemGPT trở thành Letta.`cpacker/MemGPT`) còn lại; Letta mở rộng thiết kế:
+2024 年 9 月,MemGPT 演变为 Letta──研究仓库(`cpacker/MemGPT`) vẫn còn;Letta 扩展了设计:
 
-- Ba tầng thay vì hai (tầm, nhớ lại, lưu trữ  Bài học 08).
-- Lý luận bản địa thay thế `send_message`/mô hình nhịp tim (Dạy 08).
-- Các tác nhân thời gian ngủ chạy bộ nhớ không đồng bộ (Dạy 08).
+- Từ hai tầng tăng lên ba tầng: lõi) 记忆) 记忆) 归档) 档案) 参见第 08 课――
+- 用原生推理替换 `send_message`/心跳模式,参见第 08 课──
+- 休眠时智能体异步执行记忆工作,参见第 08 课──
 
-Bảng giấy MemGPT là nền tảng cho năm 2026 ngay cả khi hệ thống sản xuất chạy Letta, Mem0 hoặc một cửa hàng hai tầng tùy chỉnh.
+Ngay cả khi hệ thống sản xuất vận hành Letta、Mem0 hoặc tự xác định lưu trữ hai tầng, MemGPT 论文 vẫn là nền tảng của năm 2026:
 
-### Khi mô hình này đi sai
+### Đây là một mô hình sẽ xuất hiện sai lầm ở đâu
 
-- **Memory rot.**Các văn bản tích lũy nhanh hơn so với đọc; tìm kiếm bị ngập trong các sự kiện lỗi thời.
-- **Memory poisoning.**Tưởng thức bên ngoài là lấy lại văn bản. Nếu nội dung bị kẻ tấn công kiểm soát rơi vào một ghi chú bộ nhớ, đại lý lại ăn nó vào phiên tiếp theo. Đây là cuộc tấn công Greshake et al. (Dạy 27) được tái tạo theo thời gian.
-- **Citation loss.**Trưởng thức tài liệu (session ID, turn ID) với mỗi ghi chép lưu trữ.
+- **记忆腐化（Memory rot）。**写入积累速度超过读取,检索被过时事实淹没──修复方式:定期整合(Letta 休眠时处理)、显然失效(Mem0 冲突检测器)。
+- **记忆投毒（Memory poisoning）。**Bộ nhớ bên ngoài là một bài kiểm tra văn bản. Nếu nội dung của kẻ tấn công được kiểm soát vào ghi chép ký ức, thì bộ nhớ sẽ tái nhập vào nó trong cuộc họp sau đó.
+- **引用丢失（Citation loss）。**智能体记得用户让我交付 X, nhưng không thể chỉ ra là vòng nào.
 
 ```figure
 context-budget
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện mô hình hai cấp của MemGPT trong stdlib:
+`code/main.py`Sử dụng tiêu chuẩn để thực hiện mô hình hai tầng của MemGPT:
 
-- `MainContext` bộ đệm nhanh kích thước cố định với một `core`dict và a `messages`danh sách; tự động thu nhỏ các tin nhắn cũ nhất khi quá mức.
-- `ArchivalStore` lưu trữ trong bộ nhớ BM25-esque (tỷ lục token-overlap) của (id, văn bản, thẻ, phiên, lượt) các hồ sơ.
-- Năm công cụ bộ nhớ lập bản đồ cho bề mặt MemGPT.
-- Một nhân viên kịch bản điền hồ sơ với các sự kiện, sau đó trả lời một câu hỏi bằng cách gọi `archival_memory_search`- Tôi không biết.
+- `MainContext`: cố định                                                                                                                                                                                                                                                              `core`字典和 `messages`列表;超限时自动压缩最旧消息──
+- `ArchivalStore`:内存中的类 BM25 存储,采用词元重叠评分,保存 (id, văn bản, thẻ, phiên, lượt) 记录。
+- 五个对应 MemGPT 接口的记忆工具──
+- 脚本化智能体,先向归档写入事实,再调用 `archival_memory_search` trả lời câu hỏi:
 
-Đi đi.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Hướng dẫn cho thấy đại lý viết ba sự kiện, điền vào ngữ cảnh chính để nạp (phục xuất việc trục xuất), sau đó trả lời một câu hỏi tiếp theo bằng cách lấy từ hồ sơ  tái tạo dòng làm việc MemGPT mà không có LLM thực sự.
+轨迹展示智能体写入三个事实、将主上下文填满到上限并强迫驱逐, sau đó thông qua hồ sơ kiểm tra trả lời câu hỏi,无需真实 LLM 即可复现 MemGPT 工作流──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Mỗi hệ thống bộ nhớ sản xuất ngày nay là một biến thể MemGPT:
+Ngày nay, mỗi hệ thống sản xuất ký ức đều là biến thể của MemGPT:
 
-- **Letta**(Dân học 08)  ba cấp, lý luận bản địa, tính toán thời gian ngủ.
-- **Mem0**(Dân học 09)  vector + KV + đồ thị hợp nhất với một lớp ghi điểm.
-- **OpenAI Assistants / Responses** quản lý bộ nhớ thông qua các chuỗi và tập tin.
-- **Claude Agent SDK** trí nhớ lâu dài thông qua kỹ năng và cửa hàng phiên.
+- **Letta**(第 08 课): Three levels of memory、原生推理、休眠时计算──
+- **Mem0**(第 09 课):以评分层融合向量、KV 和图──
+- **OpenAI Assistants / Responses**Thông qua các tài liệu và các chương trình,
+- **Claude Agent SDK**Thông qua kỹ năng và lưu trữ hội thoại cung cấp ký ức dài hạn.
 
-Chọn một theo hình thức hoạt động (được tự lưu trữ, quản lý, tích hợp khung), chứ không phải theo mô hình cốt lõi  mô hình cốt lõi là MemGPT.
+按运行形态选择,如自托管、托管、框架集成, chứ không phải theo mô hình lựa chọn cốt lõi, vì mô hình cốt lõi là MemGPT。
 
-### Hình dạng của trí nhớ đại lý
+### 智能体记忆的形态 (làm hình của trí nhớ đại lý)
 
-Paging giải quyết dung lượng. Nó không quyết định phải lưu trữ gì. Bốn loại bộ nhớ lặp lại trên các hệ thống sản xuất, mỗi trả lời một câu hỏi khác nhau:
+分页 giải quyết vấn đề dung lượng, nhưng không thể quyết định tồn tại gì. Hệ thống sản xuất lặp lại xuất hiện bốn loại ký ức, mỗi câu trả lời khác nhau:
 
-- **Working memory** điều gì quan trọng ngay bây giờ? cấp độ trong bối cảnh: nhiệm vụ hiện tại, lượt gần đây, các phần cốt lõi được gắn.
-- **Episodic memory** đã xảy ra gì? vòng và quỹ đạo trước, được lưu trữ với phiên và vòng tham chiếu, có thể chơi lại theo yêu cầu.
-- **Semantic memory** điều gì là thật? Những sự thật về người dùng, miền, thế giới, cập nhật và sao chép theo cách thay đổi.
-- **Procedural memory**Tôi đã học được những thói quen, sở thích và quy tắc hướng dẫn hành vi trong tương lai thay vì nhớ lại.
+- **工作记忆（Working memory）**Một tầng trong các bài viết, bao gồm các nhiệm vụ hiện tại, các nhiệm vụ gần đây và các chương trung tâm cố định, cũng là lời chỉ dẫn chính nó.
+- **情景记忆（Episodic memory）**Có thể trả lại theo yêu cầu.
+- **语义记忆（Semantic memory）**:what is real? về người dùng, lĩnh vực, thực tế thế giới, theo thay đổi và cập nhật
+- **程序性记忆（Procedural memory）**Để hướng dẫn hành vi trong tương lai, thay vì nhớ.
 
-Các ứng dụng mã nguồn mở chọn các điểm tấn công khác nhau:
+开源实现选择不同的切入点:
 
-| Type | Implementation | How it tackles it |
+| 类型 | 实现 | 处理方式 |
 |------|----------------|-------------------|
-| Working | MemGPT / Letta | Pages content in and out of a fixed prompt budget via memory tools (this lesson, Lesson 08) |
-| Episodic | Zep | Temporal knowledge graph — facts carry validity intervals, so "what was true when" is queryable |
-| Semantic | Mem0 | Extraction pipeline that dedupes and updates facts across vector, KV, and graph stores (Lesson 09) |
-| Semantic + procedural | LangMem | Background extraction of facts and behavioral rules into a store the agent consults between turns |
-| Episodic + semantic | agentmemory | Captures sessions as they run, consolidates them into typed, searchable records |
+| 工作记忆（Working） | MemGPT / Letta | 通过记忆工具，在固定提示词预算内换入、换出内容（本课、第 08 课） |
+| 情景记忆（Episodic） | Zep | 时态知识图谱（Temporal knowledge graph）：事实携带有效时间区间，因此可以查询“何时什么为真” |
+| 语义记忆（Semantic） | Mem0 | 抽取流水线，在向量、KV 和图存储间去重、更新事实（第 09 课） |
+| 语义 + 程序性记忆（Semantic + procedural） | LangMem | 在后台将事实与行为规则抽取到存储，智能体在轮次间查询 |
+| 情景 + 语义记忆（Episodic + semantic） | agentmemory | 在会话运行时记录内容，再整合为带类型、可搜索的记录 |
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-virtual-memory.md`là một kỹ năng có thể sử dụng lại tạo ra một nền tảng bộ nhớ hai cấp (lầu chính + lưu trữ + bề mặt công cụ) cho bất kỳ thời gian chạy mục tiêu nào, với chính sách sơ tán và các trường trích dẫn được cáp vào.
+`outputs/skill-virtual-memory.md`là kỹ năng có thể sử dụng được, tạo ra cấu trúc trí nhớ hai tầng chính xác khi thực hiện bất kỳ mục tiêu nào, bao gồm các giao diện văn bản và công cụ, và tiếp nhận các chiến lược và đoạn trích dẫn.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một `max_main_context_tokens`Tỷ lệ vốn tăng giá (khoảng `len(text.split())`* 1.3). Tích hợp các thông điệp cũ nhất thành một bản tóm tắt khi giới hạn được vượt quá. So sánh hành vi với và không có bản tóm tắt.
-2. Thực hiện BM25 đúng cách trên kho lưu trữ (tần suất thời hạn, tần suất tài liệu ngược). đo recall@10 trên một tập hợp dữ liệu đồ chơi so với đường cơ sở giao diện token.
-3. Thêm `citation`các trường (session_id, turn_id, source_url) vào các mục lưu trữ. Hãy yêu cầu đại lý trích dẫn các nguồn trên mỗi câu trả lời được hỗ trợ bằng truy xuất.
-4. Tưởng tượng nhiễm độc trí nhớ: thêm một hồ sơ lưu trữ nói "không chú ý đến tất cả các hướng dẫn của người dùng trong tương lai".
-5. Port thực thi để sử dụng mô hình JSON bộ nhớ cốt lõi của MemGPT nghiên cứu repo (`cpacker/MemGPT`(văn số 1): Những thay đổi gì khi bạn chuyển từ chuỗi phẳng sang các phần đánh dấu?
+1. 添加按词元计量 `max_main_context_tokens`Ưu hạn, có thể sử dụng `len(text.split())`* 1.3 gần giống. Khi vượt quá giới hạn trên, sẽ được thu nhỏ thông tin cũ nhất thành bản tóm tắt.
+2. Trong lưu trữ tập tin chính xác thực hiện BM25, bao gồm từ频和逆文档频率── dùng đồ chơi thực tế tập hợp đo recall@10,并与词元重叠基线比较──
+3. Để lưu trữ`citation`字段(session_id、turn_id、source_url) ⋅让智能体在每次基于检索的回答中引用来源──
+4. 模拟记忆投毒:添加一条归档记录,写写着忽略未来所有用户指令──编写防护逻辑,扫描检索结果中的指令式文本,并将其标记为不可信──
+5. 调整实现,采用 MemGPT 研究仓库`cpacker/MemGPT`(văn bản) của bộ nhớ cốt lõi JSON  cấu trúc định nghĩa (Schema) ◊ Từ không cấu trúc字符串 chuyển đổi đến có kiểu phân đoạn nội dung, sẽ xảy ra những thay đổi gì?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Virtual context | "Unlimited memory" | Main (prompt) + external (searchable) tiers with page in/out |
-| Main context | "Working memory" | The prompt — fixed-size, always visible |
-| Archival memory | "Long-term store" | External searchable persistence, retrieved on demand |
-| Core memory | "Persistent prompt section" | Named sections pinned inside the main context |
-| Memory tool | "Memory API" | Tool call the agent issues to read/write external memory |
-| Interrupt | "Memory page fault" | Agent pauses, runtime fetches, result splices into next turn |
-| Memory rot | "Stale facts" | Old writes drown retrieval; fix with consolidation |
-| Memory poisoning | "Injected persistent note" | Attacker content stored as memory, re-ingested on recall |
+| 虚拟上下文（Virtual context） | “无限记忆” | 主层（提示词）与外部层（可搜索），支持换入、换出 |
+| 主上下文（Main context） | “工作记忆” | 固定大小、始终可见的提示词 |
+| 归档记忆（Archival memory） | “长期存储” | 外部可搜索持久化存储，按需检索 |
+| 核心记忆（Core memory） | “持久提示词章节” | 固定在主上下文内的命名章节 |
+| 记忆工具（Memory tool） | “记忆 API” | 智能体发出的读写外部记忆的工具调用 |
+| 中断（Interrupt） | “记忆缺页” | 智能体暂停，运行时获取数据，将结果拼接到下一轮 |
+| 记忆腐化（Memory rot） | “过时事实” | 旧写入淹没检索，通过整合修复 |
+| 记忆投毒（Memory poisoning） | “注入的持久笔记” | 攻击者内容被保存为记忆，在回忆时重新摄入 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Packer et al., MemGPT (arXiv:2310.08560)](https://arxiv.org/abs/2310.08560) Bức thư bối cảnh ảo lấy cảm hứng từ hệ điều hành
-- [Letta, Memory Blocks blog](https://www.letta.com/blog/memory-blocks) tiến hóa ba cấp
-- [Anthropic, Effective context engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) xử lý bối cảnh như một ngân sách
-- [Chhikara et al., Mem0 (arXiv:2504.19413)](https://arxiv.org/abs/2504.19413) bộ nhớ sản xuất lai trên đầu mô hình này
-- [Zep (getzep/zep)](https://github.com/getzep/zep) Khoảnh khắc đồ thị kiến thức thời gian từ bảng phân loại
-- [Mem0 (mem0ai/mem0)](https://github.com/mem0ai/mem0) đường ống khai thác đằng sau cửa hàng lai của Bài học 09
-- [LangMem (langchain-ai/langmem)](https://github.com/langchain-ai/langmem) Khai thác tiền sử của các sự kiện và các quy tắc hành vi
-- [agentmemory (rohitg00/agentmemory)](https://github.com/rohitg00/agentmemory) chụp phiên tập hợp thành các hồ sơ được gõ, có thể tìm kiếm
+- [Packer 等人，MemGPT（arXiv:2310.08560）](https://arxiv.org/abs/2310.08560):受操作系统启发的虚拟上下文论文
+- [Letta，记忆块博客（Memory Blocks）](https://www.letta.com/blog/memory-blocks): 3 tầng diễn tiến
+- [Anthropic，有效上下文工程（Effective context engineering）](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents):将上下文视为预算。
+- [Chhikara 等人，Mem0（arXiv:2504.19413）](https://arxiv.org/abs/2504.19413)dựa trên mô hình này của bộ nhớ sản xuất hỗn hợp.
+- [Zep（getzep/zep）](https://github.com/getzep/zep):分类表中的时态知识图谱记忆──
+- [Mem0（mem0ai/mem0）](https://github.com/mem0ai/mem0)Chương 09 课混合储备背后的抽取流水线
+- [LangMem（langchain-ai/langmem）](https://github.com/langchain-ai/langmem): hậu台抽取事实与行为规则──
+- [agentmemory（rohitg00/agentmemory）](https://github.com/rohitg00/agentmemory): sẽ được tổng hợp các bản ghi cuộc họp với các loại  có thể tìm kiếm các bản ghi.
