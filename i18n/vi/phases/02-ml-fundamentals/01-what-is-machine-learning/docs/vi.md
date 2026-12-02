@@ -1,304 +1,304 @@
-# Máy học là gì
+# 什么是机器学习 (What is Machine Learning)
 
-> Học máy đang dạy máy tính tìm kiếm các mẫu trong dữ liệu thay vì viết các quy tắc bằng tay.
+> 机器学习 (Machine Learning,ML) để máy tính tìm thấy mô hình trong dữ liệu, chứ không phải là quy tắc viết tay của con người.
 
 **Type:** Learn
 **Languages:** Python
-**Prerequisites:** Phase 1 (Math Foundations)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 1：数学基础（Math Foundations）
+**Time:** ~45 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Giải thích sự khác biệt giữa việc học theo giám sát, không theo giám sát và tăng cường và xác định loại nào áp dụng cho một vấn đề nhất định
-- Thực hiện một phân loại trung tâm gần nhất từ đầu và đánh giá nó với một đường cơ sở ngẫu nhiên
-- Hóa ra sự khác biệt giữa các nhiệm vụ phân loại và trục xuất và chọn hàm mất thích hợp cho mỗi nhiệm vụ
-- Đánh giá liệu một vấn đề kinh doanh nhất định có phù hợp với ML hay được giải quyết tốt hơn bằng các quy tắc xác định
+- 解释 giám sát học 无监督学习与强化学习的区别,并判断给定问题适合哪种学习方式
+- Từ零实现 gần đây质心分类器(Nau nhất Trung tâm phân loại),并与随机基线比较评估结果
+- 区分分类与归归任务, chọn hàm mất tích thích hợp cho mỗi nhiệm vụ
+- 判断 một vấn đề kinh doanh có phù hợp với máy học hay không, hay sử dụng quy tắc xác định để giải quyết phù hợp hơn
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn muốn xây dựng một bộ lọc spam. Cách tiếp cận truyền thống: ngồi xuống và viết hàng trăm quy tắc. "Nếu email có chứa 'FREE MONEY', đánh dấu nó là spam. Nếu nó có nhiều hơn 3 dấu hô, đánh dấu nó là spam". Bạn dành nhiều tuần để viết các quy tắc. Sau đó, những người gửi thư rác thay đổi các định nghĩa của họ. Quy tắc của bạn phá vỡ. Bạn viết thêm các quy tắc. Chuyện không bao giờ kết thúc.
+Bạn muốn xây dựng một bộ lọc thư rác. Phương pháp truyền thống là ngồi xuống và viết hàng trăm quy tắc: Nếu thư có chứa miễn phí gửi tiền, hãy đánh dấu nó là thư rác; nếu cảm叹号 vượt quá 3 con số, cũng đánh dấu nó là thư rác. Bạn đã dành vài tuần để viết các quy tắc, người gửi thư rác thay đổi từ ngữ. Quy tắc đã có hiệu lực, bạn chỉ cần viết lại nhiều quy tắc hơn, vòng lặp, không ngừng mãi.
 
-Máy học làm thay đổi điều này. Thay vì viết các quy tắc, bạn đưa cho máy tính hàng ngàn email có nhãn ("spam" hoặc "không spam") và để nó tự tìm ra các quy tắc. máy tính tìm thấy các mẫu mà bạn không bao giờ nghĩ đến. Khi những người spam thay đổi chiến thuật, bạn tập trung lại dữ liệu mới thay vì viết lại mã.
+机器学习将这个过程反过来―― bạn không còn viết quy tắc, mà đưa cho máy tính hàng ngàn thư với nhãn hiệu 垃圾邮件 hoặc非垃圾邮件), để nó tự tìm ra quy tắc―― cơ hội tính toán để phát hiện ra một mô hình bạn chưa bao giờ nghĩ đến―― khi người gửi thư rác thay đổi chiến lược, bạn chỉ cần luyện tập lại với dữ liệu mới, không cần viết lại mã 
 
-Sự chuyển đổi từ "quyền thống lập trình" sang "làm học từ dữ liệu" là cốt lõi của việc học máy.
+Từ quy tắc viết  chuyển hướng từ học tập trong dữ liệu , đó là cốt lõi của học tập máy.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Học hỏi từ dữ liệu, chứ không phải từ quy tắc
+### Từ dữ liệu而非规则中学习(Dạy từ dữ liệu, không phải quy tắc)
 
-Chương trình truyền thống và học máy giải quyết các vấn đề theo hướng ngược lại.
+Ứng dụng lập trình truyền thống và máy học đối nghịch với cách giải quyết vấn đề.
 
 ```mermaid
 flowchart LR
-    subgraph Traditional["Traditional Programming"]
+    subgraph Traditional["传统编程（Traditional Programming）"]
         direction LR
-        R[Rules] --> P1[Program]
-        D1[Data] --> P1
-        P1 --> O1[Output]
+        R[规则] --> P1[程序]
+        D1[数据] --> P1
+        P1 --> O1[输出]
     end
 
-    subgraph ML["Machine Learning"]
+    subgraph ML["机器学习（Machine Learning）"]
         direction LR
-        D2[Data] --> P2[Learning Algorithm]
-        O2[Expected Output] --> P2
-        P2 --> M[Model / Rules]
+        D2[数据] --> P2[学习算法]
+        O2[预期输出] --> P2
+        P2 --> M[模型 / 规则]
     end
 ```
 
-Chương trình truyền thống: bạn viết các quy tắc. Chương trình áp dụng chúng cho dữ liệu để tạo ra đầu ra.
+传统编程: Bạn编写规则,程序将规则应用于数据,产生输出.
 
-Học máy: bạn cung cấp dữ liệu và kết quả dự kiến.
+机器学习: bạn cung cấp dữ liệu và dự đoán xuất, thuật toán tìm thấy quy tắc.
 
-"Mô hình" xuất hiện từ đào tạo là các quy tắc, được mã hóa như số (nâng trọng, tham số). Nó tổng quát từ các ví dụ nó đã thấy để đưa ra dự đoán về dữ liệu nó chưa bao giờ thấy.
+Mô hình được đào tạo  tự nó là quy tắc, chỉ cần chúng được mã hóa như số (权,参数)  mô hình từ các mẫu đã thấy được vào quy tắc, lại đưa ra dự đoán đối với dữ liệu chưa từng thấy, đó là tổng hợp (泛化) 
 
-### Ba loại máy học
+### 机器学习的三种类型(Ba loại học máy)
 
 ```mermaid
 flowchart TD
-    ML[Machine Learning] --> SL[Supervised Learning]
-    ML --> UL[Unsupervised Learning]
-    ML --> RL[Reinforcement Learning]
+    ML[机器学习] --> SL[监督学习]
+    ML --> UL[无监督学习]
+    ML --> RL[强化学习]
 
-    SL --> C[Classification]
-    SL --> R[Regression]
+    SL --> C[分类]
+    SL --> R[回归]
 
-    UL --> CL[Clustering]
-    UL --> DR[Dimensionality Reduction]
+    UL --> CL[聚类]
+    UL --> DR[降维]
 
-    RL --> PO[Policy Optimization]
-    RL --> VL[Value Learning]
+    RL --> PO[策略优化]
+    RL --> VL[价值学习]
 ```
 
-**Supervised Learning**Có cặp đầu vào và đầu ra. mô hình học cách lập bản đồ đầu vào đến đầu ra.
-- "Đây là 10.000 bức ảnh có nhãn mèo hay chó. Hãy học cách phân biệt chúng".
-- "Đây là những tính năng và giá nhà.
+**监督学习（Supervised Learning）**Bạn có dữ liệu nhập và ra ngoài tương đối, mô hình học tập từ nhập đến ra ngoài chiếu.
+-  Ở đây có 10.000 张 được đánh dấu cho những bức ảnh của mèo hoặc chó, học cách phân biệt chúng.
+-  Ở đây có đặc điểm và giá nhà, học会预测价格──
 
-**Unsupervised Learning**Bạn chỉ có đầu vào, không có nhãn, mô hình tự tìm ra cấu trúc.
-- "Đây là 10.000 lịch sử mua hàng của khách hàng. Tìm các nhóm tự nhiên".
-- "Đây là 1.000 điểm dữ liệu chiều, giảm xuống 2 chiều trong khi giữ cấu trúc".
+**无监督学习（Unsupervised Learning）**Bạn chỉ có nhập, không có nhãn, mô hình tự tìm thấy cấu trúc.
+-  Ở đây có 10.000 lượt khách hàng mua hàng, tìm ra các phân nhóm hình thành tự nhiên.
+-  Ở đây có 1.000 điểm dữ liệu ở các chiều, trong khi giữ lại cấu trúc sẽ giảm chúng xuống 2 chiều.
 
-**Reinforcement Learning**Một đại lý thực hiện các hành động trong một môi trường và nhận được phần thưởng hoặc hình phạt.
-- "Chơi trò chơi này. +1 để thắng, -1 để thua. Hãy tìm ra một chiến lược".
-- "Hãy kiểm soát cánh tay robot này. +1 để lấy vật thể, -0,01 cho mỗi giây lãng phí".
+**强化学习（Reinforcement Learning，RL）**:智能体 (Agent) trong môi trường hành động,并获得奖励或惩罚.
+-  chơi trò chơi này, thắng +1, thua -1, tự nghĩ ra chiến lược.
+-  kiểm soát cánh tay máy, bắt lấy vật thể +1, mỗi lần lãng phí một giây -0.01―
 
-Hầu hết những gì bạn sẽ xây dựng trong thực tế sử dụng học tập giám sát. Học tập không giám sát là phổ biến cho quá trình xử lý trước và khám phá. Học tập tăng cường năng lực AI trò chơi, robot và RLHF cho các mô hình ngôn ngữ.
+Trong thực tế, phần lớn các hệ thống bạn xây dựng sử dụng giám sát học. Không giám sát học thường được sử dụng để xử lý và khám phá.
 
-### Ngoài ba người lớn
+### 三大类型之外 (Beyond the Big Three)
 
-Ba loại trên là sạch sẽ, nhưng ML trong thế giới thực thường làm mờ ranh giới.
+Ba loại giới hạn trên được phân biệt, nhưng trong thực tế, học máy thường liên kết với nhiều tư tưởng.
 
-**Semi-supervised learning**sử dụng một tập hợp nhỏ dữ liệu có nhãn và một tập hợp lớn dữ liệu không nhãn. Bạn có thể có 100 hình ảnh y tế có nhãn và 100.000 hình ảnh không nhãn. Các kỹ thuật bao gồm:
+**半监督学习（Semi-supervised Learning）**Sử dụng một số ít dữ liệu có nhãn và một lượng lớn dữ liệu không nhãn. Ví dụ, bạn có thể có 100张 hình ảnh y tế có nhãn, cũng như 100.000张 hình ảnh không nhãn.
 
-- **Label propagation:**Xây dựng một biểu đồ kết nối các điểm dữ liệu tương tự. Các nhãn lan từ các nút có nhãn đến các hàng xóm không có nhãn thông qua biểu đồ.
-- **Pseudo-labeling:**Trén một mô hình trên dữ liệu được dán nhãn, sử dụng nó để dự đoán nhãn cho dữ liệu không được dán nhãn, sau đó đào tạo lại mọi thứ. mô hình khởi động bộ huấn luyện của riêng nó.
-- **Consistency regularization:**Mô hình nên đưa ra dự đoán tương tự cho một đầu vào và một phiên bản bị nhiễu nhẹ của đầu vào đó.
+- **标签传播（Label Propagation）：**Xây dựng một kết nối tương tự như các điểm dữ liệu.
+- **伪标签（Pseudo-labeling）：**Trước tiên sử dụng mô hình đào tạo dữ liệu có nhãn, sử dụng lại nó dự đoán không nhãn dữ liệu nhãn, cuối cùng sử dụng toàn bộ dữ liệu tái đào tạo. mô hình tự động mở rộng tập hợp đào tạo của mình.
+- **一致性正则化（Consistency Regularization）：**Mô hình cho cùng một đầu vào và phiên bản dễ bị nhiễu nên đưa ra một dự đoán tương tự.
 
-**Self-supervised learning**mô hình tạo ra nhiệm vụ dự đoán của riêng mình từ cấu trúc dữ liệu.
+**自监督学习（Self-supervised Learning）**Từ dữ liệu tự cấu tạo giám sát tín hiệu, hoàn toàn không cần thẻ nhân tạo. mô hình sử dụng cấu trúc dữ liệu để tạo nhiệm vụ dự đoán của riêng mình.
 
-- **Masked language modeling (BERT):**Cất giấu 15% từ trong một câu, huấn luyện mô hình để dự đoán những từ thiếu. "Là nhãn" đến từ văn bản gốc.
-- **Contrastive learning (SimCLR):**Hãy chụp hình ảnh, tạo ra hai phiên bản tăng cường. Hãy huấn luyện mô hình để nhận ra chúng xuất phát từ cùng một hình ảnh trong khi phân biệt chúng với các phiên bản tăng cường của các hình ảnh khác.
-- **Next-token prediction (GPT):**Dự đoán từ tiếp theo với tất cả các từ trước đó. Mỗi tài liệu văn bản trở thành một ví dụ đào tạo.
+- **掩码语言建模（Masked Language Modeling，BERT）：**藏句中 15% 的词,训练模型预测缺失词──标签来自原始文本──
+- **对比学习（Contrastive Learning，SimCLR）：**Để tạo ra hai phiên bản tăng cường cho một hình ảnh, mô hình đào tạo nhận ra chúng từ cùng một hình ảnh, đồng thời phân biệt chúng với các phiên bản tăng cường của các hình ảnh khác.
+- **下一词元预测（Next-token Prediction，GPT）：**根据前面所有词预测 下一个词──每篇文本文档都能成为训练样本──
 
-Đây không phải là các loại riêng biệt từ ba loại lớn. Chúng là các chiến lược kết hợp các ý tưởng được giám sát và không được giám sát. Học tập tự giám sát được giám sát kỹ thuật (chương trình dự đoán một cái gì đó), nhưng các nhãn được tạo tự động, không phải bởi con người.
+Những thứ này không độc lập với ba loại mới, mà kết hợp với các chiến lược của tư tưởng giám sát và không giám sát. Từ góc độ kỹ thuật, tự giám sát học thuộc về việc giám sát học.
 
-### Định dạng so với sự lùi
+### 分类与归归 (Tân loại hóa đối với sự lùi lại)
 
-Đây là hai nhiệm vụ học tập được giám sát chính.
+Đây là hai loại nhiệm vụ chính của giám sát học.
 
-| Aspect | Classification | Regression |
+| 维度 | 分类（Classification） | 回归（Regression） |
 |--------|---------------|------------|
-| Output | Discrete categories | Continuous numbers |
-| Example | "Is this email spam?" | "What will the house price be?" |
-| Output space | {cat, dog, bird} | Any real number |
-| Loss function | Cross-entropy, accuracy | Mean squared error, MAE |
-| Decision | Boundaries between classes | A curve that fits the data |
+| 输出 | 离散类别 | 连续数值 |
+| 示例 | “这封邮件是垃圾邮件吗？” | “这套房子的价格会是多少？” |
+| 输出空间 | {猫, 狗, 鸟} | 任意实数 |
+| 损失函数 | 交叉熵（Cross-entropy）、准确率（Accuracy） | 均方误差（Mean Squared Error，MSE）、平均绝对误差（Mean Absolute Error，MAE） |
+| 决策 | 类别之间的边界 | 拟合数据的曲线 |
 
-Phân loại trả lời "đại loại nào?"
+分类回答 thuộc về loại nào?, trở lại trả lời有多少?。
 
-Một số vấn đề có thể được hình thành theo cách nào đó. Dự đoán nếu một cổ phiếu tăng hoặc giảm là phân loại. Dự đoán giá chính xác là sự lùi.
+Một số vấn đề có thể được hình thành từ một góc độ nào đó.
 
-### Phương trình làm việc ML
+### 机器学习工作流(The ML Workflow)
 
-Mỗi dự án học máy đều theo cùng một đường ống dẫn, bất kể thuật toán.
+Bất kể sử dụng bất kỳ thuật toán nào, mỗi dự án học máy đều theo cùng một dòng chảy (chuồng đường) 👇
 
 ```mermaid
 flowchart LR
-    A[Collect Data] --> B[Clean & Explore]
-    B --> C[Feature Engineering]
-    C --> D[Split Data]
-    D --> E[Train Model]
-    E --> F[Evaluate]
-    F -->|Not good enough| C
-    F -->|Good enough| G[Deploy]
-    G --> H[Monitor]
-    H -->|Performance drops| A
+    A[收集数据] --> B[清洗与探索]
+    B --> C[特征工程]
+    C --> D[划分数据]
+    D --> E[训练模型]
+    E --> F[评估]
+    F -->|尚未达标| C
+    F -->|达到要求| G[部署]
+    G --> H[监控]
+    H -->|性能下降| A
 ```
 
-**Collect Data**Thu thập dữ liệu thô. Nhiều dữ liệu gần như luôn tốt hơn, nhưng chất lượng quan trọng hơn số lượng.
+**收集数据（Collect Data）**Thu thập dữ liệu nguyên thủy. Thông thường dữ liệu nhiều hơn là tốt hơn, nhưng chất lượng quan trọng hơn số lượng.
 
-**Clean & Explore**: xử lý các giá trị thiếu, loại bỏ các bản sao, hình ảnh phân phối, phát hiện bất thường.
+**清洗与探索（Clean & Explore）**: xử lý thiếu giá trị, chuyển trọng, phân bố khả quan và phát hiện bất thường.
 
-**Feature Engineering**: Chuyển đổi dữ liệu thô thành các tính năng mà mô hình có thể sử dụng. Chuyển đổi ngày thành ngày trong tuần. Tiêu chuẩn các cột số. Mã hóa các biến phân loại. Các tính năng tốt quan trọng hơn các thuật toán may mắn.
+**特征工程（Feature Engineering）**: chuyển đổi dữ liệu nguyên thủy thành các tính năng có thể sử dụng mô hình. Ví dụ, chuyển đổi ngày thành tuần vài, chuyển đổi số lượng của chuỗi, mã hóa các loại biến số.
 
-**Split Data**: Chia thành tập huấn, xác nhận và thử nghiệm. mô hình đào tạo dựa trên dữ liệu đào tạo, bạn điều chỉnh các siêu tham số trên dữ liệu xác nhận, và bạn báo cáo hiệu suất cuối cùng trên dữ liệu thử nghiệm.
+**划分数据（Split Data）**: sẽ phân chia dữ liệu thành tập hợp đào tạo, tập hợp thử nghiệm và tập hợp thử nghiệm.
 
-**Train Model**: Đưa dữ liệu đào tạo vào một thuật toán.
+**训练模型（Train Model）**:将训练数据输入算法,算法调整内部参数,使损失函数 (Loss Function) tối thiểu hóa.
 
-**Evaluate**: đo hiệu suất trên dữ liệu xác thực / thử nghiệm. Nếu hiệu suất không thể chấp nhận được, hãy quay lại và thử các tính năng, thuật toán hoặc siêu tham số khác nhau.
+**评估（Evaluate）**Nếu hiệu suất không đạt được yêu cầu, hãy quay lại phía trước, thử các đặc điểm khác nhau, thuật toán hoặc siêu số.
 
-**Deploy**: Đưa mô hình vào sản xuất nơi nó đưa ra dự đoán về dữ liệu mới.
+**部署（Deploy）**: sẽ đưa mô hình vào môi trường sản xuất, để nó có thể dự đoán dữ liệu mới.
 
-**Monitor**: Theo dõi hiệu suất theo thời gian. Phân phối dữ liệu thay đổi (trái dữ liệu), và mô hình giảm. Khi hiệu suất giảm, tập luyện lại.
+**监控（Monitor）**: Continuous tracking performance. DATA Distributure will change,即数据漂移,模型性能也将衰退.
 
-### Việc đào tạo, xác nhận và kiểm tra
+### 训练集、验证集与测试集划分(Trình luyện, Kiểm tra và kiểm tra)
 
-Đây là khái niệm quan trọng nhất người mới bắt đầu sai lầm. Bạn phải đánh giá mô hình của bạn trên dữ liệu mà nó chưa bao giờ thấy trong quá trình đào tạo. Nếu không bạn đang đo lường ghi nhớ, không phải học tập.
+Đây là khái niệm dễ hiểu nhất cho người mới bắt đầu, cũng là quan trọng nhất. Bạn phải sử dụng mô hình để đánh giá nó bằng dữ liệu chưa từng thấy trong quá trình tập luyện, nếu không bạn sẽ đo lường khả năng ghi nhớ, chứ không phải khả năng học.
 
 ```mermaid
 flowchart LR
-    subgraph Dataset["Full Dataset (100%)"]
+    subgraph Dataset["完整数据集（100%）"]
         direction LR
-        TR["Training Set (70%)"]
-        VA["Validation Set (15%)"]
-        TE["Test Set (15%)"]
+        TR["训练集（70%）"]
+        VA["验证集（15%）"]
+        TE["测试集（15%）"]
     end
 
-    TR -->|Train model| M[Model]
-    M -->|Tune hyperparameters| VA
-    VA -->|Final evaluation| TE
+    TR -->|训练模型| M[模型]
+    M -->|调整超参数| VA
+    VA -->|最终评估| TE
 ```
 
-| Split | Purpose | When used | Typical size |
+| 数据划分 | 用途 | 使用时机 | 常见比例 |
 |-------|---------|-----------|-------------|
-| Training | Model learns from this data | During training | 60-80% |
-| Validation | Tune hyperparameters, compare models | After each training run | 10-20% |
-| Test | Final unbiased performance estimate | Once, at the very end | 10-20% |
+| 训练集（Training） | 模型从这些数据中学习 | 训练期间 | 60–80% |
+| 验证集（Validation） | 调整超参数、比较模型 | 每次训练结束后 | 10–20% |
+| 测试集（Test） | 最终的无偏性能估计 | 全部工作结束时，仅一次 | 10–20% |
 
-Bộ thử nghiệm là thánh. Bạn nhìn vào nó một lần. Nếu bạn tiếp tục điều chỉnh mô hình của bạn dựa trên hiệu suất thử nghiệm, bạn đang thực hiện hiệu quả trên bộ thử nghiệm và số liệu được báo cáo của bạn là vô nghĩa.
+测试集必须严格隔离, chỉ cần xem một lần cuối. Nếu bạn liên tục dựa trên mô hình điều chỉnh hiệu suất thử nghiệm, thực tế là trên tập thể thử nghiệm, số liệu được báo cáo cũng đã mất ý nghĩa.
 
-Đối với các tập dữ liệu nhỏ, sử dụng xác thực chéo k-fold: chia dữ liệu thành k phần, đào tạo trên k-1 phần, xác nhận trên phần còn lại, xoay và kết quả trung bình.
+Đối với tập dữ liệu nhỏ, có thể sử dụng k 折交叉验证(k-fold Cross-validation):将数据分成 $k$份,用 $k-1$份训练, còn một chứng chỉ, thay đổi từng vai trò, cuối cùng để kết quả lấy trung bình.
 
-### Overfitting vs Underfitting
+### 过拟合与欠拟合(Trong quá phù hợp với thiếu phù hợp)
 
 ```mermaid
 flowchart LR
-    subgraph UF["Underfitting"]
-        U1["Model too simple"]
-        U2["High bias"]
-        U3["Misses patterns"]
+    subgraph UF["欠拟合（Underfitting）"]
+        U1["模型过于简单"]
+        U2["高偏差"]
+        U3["遗漏模式"]
     end
 
-    subgraph GF["Good Fit"]
-        G1["Right complexity"]
-        G2["Balanced"]
-        G3["Generalizes well"]
+    subgraph GF["良好拟合（Good Fit）"]
+        G1["复杂度合适"]
+        G2["达到平衡"]
+        G3["泛化良好"]
     end
 
-    subgraph OF["Overfitting"]
-        O1["Model too complex"]
-        O2["High variance"]
-        O3["Memorizes noise"]
+    subgraph OF["过拟合（Overfitting）"]
+        O1["模型过于复杂"]
+        O2["高方差"]
+        O3["记住噪声"]
     end
 
-    UF -->|Increase complexity| GF
-    GF -->|Too much complexity| OF
+    UF -->|提高复杂度| GF
+    GF -->|复杂度过高| OF
 ```
 
-**Underfitting**: Mô hình quá đơn giản để chụp các mẫu trong dữ liệu. Một đường thẳng cố gắng phù hợp với một mối quan hệ cong. Sai lầm đào tạo cao. Sai lầm thử nghiệm cao.
+**欠拟合（Underfitting）**Mô hình quá đơn giản, không thể nắm bắt mô hình trong dữ liệu, ví dụ: sử dụng đường thẳng hợp lý đường cong.
 
-**Overfitting**: Mô hình quá phức tạp và ghi nhớ dữ liệu đào tạo, bao gồm cả tiếng ồn. Một đường cong chuyển động đi qua mọi điểm đào tạo nhưng không đạt được dữ liệu mới. Hầm hỏng đào tạo thấp. Hầm thử là cao.
+**过拟合（Overfitting）**Mô hình quá phức tạp, ghi nhớ dữ liệu đào tạo, bao gồm cả tiếng ồn. Ví dụ, một đường cong cong cong xuyên qua mỗi điểm đào tạo, nhưng không thể áp dụng cho dữ liệu mới.
 
-**Good fit**: Mô hình ghi lại các mẫu thực tế mà không ghi nhớ tiếng ồn.
+**良好拟合（Good Fit）**Mô hình nắm bắt mô hình thực tế, mà không ghi nhớ tiếng ồn.
 
-Các dấu hiệu quá phù hợp:
-- Độ chính xác đào tạo cao hơn nhiều so với độ chính xác xác xác nhận
-- Mô hình hoạt động tốt trên dữ liệu đào tạo nhưng kém trên dữ liệu mới
-- Thêm thêm dữ liệu đào tạo cải thiện hiệu suất (chương trình ghi nhớ, không phải học tập)
+过拟合的迹象:
+-  training准确率远高于验证准确率
+- Mô hình hoạt động tốt trên dữ liệu đào tạo, hoạt động kém trên dữ liệu mới
+- 增加训练数据能提升性能 (đối tượng này là ghi nhớ, chứ không phải học tập)
 
-Phong điểm để quá trang bị:
-- Nhận thêm dữ liệu đào tạo
-- Giảm độ phức tạp của mô hình ( ít tham số hơn, kiến trúc đơn giản hơn)
-- Việc quy định (làm thêm một hình phạt cho trọng lượng lớn)
-- Quay giảm (những tế bào thần kinh vô tình bị tiêu hủy trong quá trình tập luyện)
-- Ngưng sớm (ngưng đào tạo khi lỗi xác thực bắt đầu tăng)
+解决过拟合的方法:
+- 获取更多训练数据
+- 降低模型复杂度 (đảm hóa cấu trúc)
+- 正则化(Regularization): đối với quá lớn quyền重添加惩罚
+- 随机失活(Dropout): 训练时随机将神经元输出置零
+- 早停(Tình dừng sớm):验证误差 bắt đầu tăng lên
 
-Phong điểm cho việc không phù hợp:
+解决不拟合的方法:
 - Sử dụng mô hình phức tạp hơn
-- Thêm thêm tính năng
-- Giảm sự thường xuyên hóa
-- Đào tàu lâu hơn
+- 增加特征
+- 减弱正则化
+- 延长训练时间
 
-### Sự giao dịch giữa sự thiên vị và sự biến thể
+### 偏差与方差的权衡 (Tương đương với sự phân biệt đối xử giữa các biến thể)
 
-Đây là khung toán học đằng sau quá phù hợp và thiếu phù hợp.
+Đó là giải thích về khung toán học phù hợp và không phù hợp.
 
-**Bias**: lỗi từ giả định sai trong mô hình. Một mô hình tuyến tính có thiên vị cao khi mối quan hệ thực sự không tuyến tính. thiên vị cao dẫn đến sự thiếu phù hợp.
+**偏差（Bias）**Khi mối quan hệ thực sự không phải là tuyến tính, mô hình tuyến tính có sự phân biệt cao.
 
-**Variance**: lỗi từ độ nhạy đến biến động nhỏ trong dữ liệu đào tạo. Một mô hình có sự biến động cao đưa ra dự đoán rất khác nhau khi được đào tạo trên các bộ phận dữ liệu khác nhau. sự biến động cao dẫn đến quá phù hợp.
+**方差（Variance）**Các mô hình có sự khác biệt về độ nhạy của dữ liệu đào tạo nhỏ và động thái.
 
-| Model complexity | Bias | Variance | Result |
+| 模型复杂度 | 偏差 | 方差 | 结果 |
 |-----------------|------|----------|--------|
-| Too low (linear model for curved data) | High | Low | Underfitting |
-| Just right | Medium | Medium | Good generalization |
-| Too high (degree-20 polynomial for 10 points) | Low | High | Overfitting |
+| 过低（用线性模型拟合曲线数据） | 高 | 低 | 欠拟合 |
+| 恰当 | 中 | 中 | 泛化良好 |
+| 过高（用 20 次多项式拟合 10 个点） | 低 | 高 | 过拟合 |
 
-Tổng lỗi = Bias^2 + Varian + Lồn không thể giảm
+总误差分解为:$\text{Total error} = \text{Bias}^2 + \text{Variance} + \text{Irreducible noise}$
 
-Bạn không thể giảm tiếng ồn không thể giảm (đó là sự ngẫu nhiên trong dữ liệu tự nó).
+Không thể loại bỏ được. Bạn cần tìm ra.$\text{bias}^2 + \text{variance}$Địa điểm nhỏ nhất.
 
-### Không có lý thuyết bữa trưa miễn phí
+### Không có lý thuyết bữa trưa miễn phí)
 
-Không có thuật toán duy nhất hoạt động tốt nhất cho mọi vấn đề. Một thuật toán hoạt động tốt trên một lớp vấn đề sẽ hoạt động kém trên một loại khác. Đây là lý do tại sao các nhà khoa học dữ liệu thử nhiều thuật toán và so sánh kết quả.
+Không có một thuật toán duy nhất tốt nhất đối với tất cả các vấn đề. Trong một loại vấn đề, một thuật toán tốt có thể hoạt động kém hơn trong một loại vấn đề khác. Do đó, các nhà khoa học dữ liệu sẽ thử nhiều thuật toán và so sánh kết quả.
 
-Trong thực tế, sự lựa chọn phụ thuộc vào:
+实际选择取决于:
 - Bạn có bao nhiêu dữ liệu
-- Có bao nhiêu tính năng
-- Dù mối quan hệ là tuyến tính hay không tuyến tính
-- Nếu bạn cần sự giải thích
-- Bạn có thể mua bao nhiêu máy tính
+- Có nhiều đặc điểm
+- Quan hệ là tuyến tính hay không tuyến tính
+- Có cần có thể giải thích
+- Bạn có thể chịu được bao nhiêu tính toán
 
-### Khi nào không nên sử dụng máy học
+### 何时不应使用机器学习 (Khi KHÔNG sử dụng máy học)
 
-ML có sức mạnh nhưng không phải lúc nào cũng là công cụ phù hợp.
+机器学习 rất mạnh mẽ, nhưng không phải là luôn luôn là một công cụ thích hợp. Trước khi chọn mô hình, hãy tự hỏi mình liệu mình có thực sự cần nó hay không.
 
-**Do not use ML when:**
+**以下情况不要使用机器学习：**
 
-- **Rules are simple and well-defined.**Lượng thuế, thuật toán phân loại, chuyển đổi đơn vị. Nếu bạn có thể viết logic trong một vài if-statement, một mô hình sẽ thêm sự phức tạp mà không có lợi ích.
-- **You have no data or very little data.**ML cần những ví dụ để học hỏi. Với 10 điểm dữ liệu, bạn không thể đào tạo bất cứ điều gì có ý nghĩa.
-- **The cost of being wrong is catastrophic and you need guaranteed correctness.**Xét lượng thuốc y tế, kiểm soát lò phản ứng hạt nhân, xác minh mật mã. Các mô hình ML là xác suất. Đôi khi chúng sẽ sai. Nếu "một lúc sai" là không thể chấp nhận được, sử dụng phương pháp xác định.
-- **A lookup table or heuristic solves the problem.**Nếu một ngưỡng đơn giản hoặc bảng bao gồm 99% trường hợp, việc thêm ML làm tăng chi phí bảo trì mà không cải thiện đáng kể.
-- **You cannot explain the decision and explainability is required.**Các ngành công nghiệp được quy định (thu vay, bảo hiểm, tư pháp hình sự) đôi khi yêu cầu mọi quyết định đều có thể giải thích đầy đủ.
-- **The problem changes faster than you can retrain.**Nếu các quy tắc thay đổi hàng ngày và đào tạo lại mất một tuần, mô hình luôn là lỗi thời.
+- **规则简单而明确。**Ví dụ: thuế quan tính toán, xếp hạng thuật toán, đơn vị chuyển toán. Nếu vài điều nếu 语句 có thể viết logic, giới thiệu mô hình sẽ chỉ tăng độ phức tạp, không có lợi ích.
+- **没有数据或数据极少。**机器学习需要从样本中学习―― chỉ có 10 điểm dữ liệu, không thể đào tạo mô hình có ý nghĩa――先收集数据――
+- **出错代价灾难性，而且必须保证正确。**Ví dụ: tính liều thuốc, kiểm soát lò phản ứng hạt nhân, kiểm tra mật mã, mô hình học máy có khả năng, đôi khi sẽ sai. Nếu không thể chấp nhận, hãy sử dụng phương pháp xác định.
+- **查找表或启发式规则就能解决。**Nếu đơn giản  giá trị hoặc biểu đồ đã bao phủ 99% tình huống, thêm máy học chỉ tăng chi phí bảo trì, sẽ không mang lại cải tiến có ý nghĩa.
+- **必须解释决策，但模型无法解释。**Trong lĩnh vực được quản lý như tín dụng, bảo hiểm, tư pháp hình sự, và các lĩnh vực khác, đôi khi yêu cầu cho mỗi quyết định có thể được giải thích đầy đủ.
+- **问题变化速度超过重新训练速度。**Nếu quy tắc thay đổi mỗi ngày, và đào tạo lại cần một tuần, mô hình sẽ luôn luôn rơi sau.
 
-Sử dụng biểu đồ lưu lượng quyết định này:
+Sử dụng quy trình quyết định sau:
 
 ```mermaid
 flowchart TD
-    A["Do you have data?"] -->|No| B["Collect data first or use rules"]
-    A -->|Yes| C["Can you write the rules explicitly?"]
-    C -->|"Yes, and they are simple"| D["Use rules. Skip ML."]
-    C -->|"No, or they are too complex"| E["Is the cost of errors acceptable?"]
-    E -->|"No, need guaranteed correctness"| F["Use deterministic methods"]
-    E -->|Yes| G["Do you need explainability?"]
-    G -->|"Yes, strictly"| H["Use interpretable models only"]
-    G -->|"No, or partially"| I["Use ML"]
-    I --> J["Do you have enough labeled data?"]
-    J -->|Yes| K["Supervised learning"]
-    J -->|"Some labels"| L["Semi-supervised learning"]
-    J -->|"No labels"| M["Unsupervised or self-supervised"]
+    A["有数据吗？"] -->|没有| B["先收集数据或使用规则"]
+    A -->|有| C["能明确写出规则吗？"]
+    C -->|"能，而且规则简单"| D["使用规则，不用机器学习"]
+    C -->|"不能，或规则太复杂"| E["能接受出错的代价吗？"]
+    E -->|"不能，必须保证正确"| F["使用确定性方法"]
+    E -->|能| G["需要可解释性吗？"]
+    G -->|"有严格要求"| H["只使用可解释模型"]
+    G -->|"不需要，或只需部分解释"| I["使用机器学习"]
+    I --> J["有足够的带标签数据吗？"]
+    J -->|有| K["监督学习"]
+    J -->|"只有部分标签"| L["半监督学习"]
+    J -->|"没有标签"| M["无监督或自监督学习"]
 ```
 
 ```figure
 f3-learning-boundary
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-Mã trong `code/ml_intro.py`Nó thực hiện một phân loại trung tâm gần nhất từ đầu, thuật toán ML đơn giản nhất có thể. Nó chứng minh ý tưởng cốt lõi: học hỏi từ dữ liệu, sau đó dự đoán về dữ liệu mới.
+`code/ml_intro.py`Từ zero thực hiện phân loại chất tâm gần đây, đây là thuật toán học máy đơn giản nhất. Nó thể hiện ý tưởng cốt lõi: học từ dữ liệu, tái dự đoán dữ liệu mới.
 
-### Bước 1: Classifier Centroid gần nhất từ đầu
+### 第 1 步: từ零实现最近质心分类器(Bước 1: Classifier trung tâm gần nhất từ đầu)
 
-Bộ phân loại trung tâm gần nhất tính toán trung tâm (tỷ lệ trung bình) của mỗi lớp trong dữ liệu đào tạo. Để dự đoán, nó gán mỗi điểm mới cho lớp có trung tâm gần nhất.
+Trong dữ liệu đào tạo của mỗi loại tập trung (%)  giá trị trung bình (%)  dự đoán, sẽ phân bổ mỗi điểm mới cho trung tâm cách các loại gần nhất (%) 
 
 ```python
 class NearestCentroid:
@@ -316,11 +316,11 @@ class NearestCentroid:
         return self.classes[distances.argmin(axis=0)]
 ```
 
-Đó là toàn bộ thuật toán. Fit tính toán hai phương tiện. Predict tính toán khoảng cách. Không giảm gradient, không lặp lại, không có các siêu tham số.
+Đây là toàn bộ thuật toán. Ưu hợp khi tính toán hai giá trị trung bình, dự đoán khi tính toán khoảng cách.
 
-### Bước 2: Đào tạo dữ liệu tổng hợp
+### 第 2 步: trong合成数据上训练(Bước 2: đào tạo trên dữ liệu tổng hợp)
 
-Chúng ta tạo ra một bộ dữ liệu phân loại 2D với hai lớp được chồng chéo một chút.
+Chúng tôi tạo ra một tập dữ liệu phân loại hai chiều, bao gồm hai loại nhỏ chồng lên.
 
 ```python
 rng = np.random.RandomState(42)
@@ -330,40 +330,40 @@ X = np.vstack([X_class0, X_class1])
 y = np.array([0] * 100 + [1] * 100)
 ```
 
-### Bước 3: So sánh với một điểm gốc
+### 第 3 步:与基线比较(Bước 3: So sánh với một đường cơ sở)
 
-Mỗi mô hình ML nên được so sánh với một đường cơ sở tầm thường. Ở đây, đường cơ sở dự đoán một lớp ngẫu nhiên. Nếu mô hình ML của bạn không đánh bại đoán ngẫu nhiên, có điều gì đó sai.
+Mỗi mô hình học máy đều nên được so sánh với đơn giản cơ bản (base line)                                                                                                                                                                                                                                                      
 
 ```python
 baseline_preds = rng.choice([0, 1], size=len(y_test))
 baseline_acc = np.mean(baseline_preds == y_test)
 ```
 
-Bộ phân loại trung tâm nên có độ chính xác khoảng 90% trên bộ dữ liệu sạch này.
+Trong bộ dữ liệu này, tỷ lệ chính xác của phân loại chất lượng nên đạt khoảng 90% hoặc cao hơn, và theo cơ sở là khoảng 50%.
 
-### Tại sao điều này quan trọng
+### Tại sao điều này quan trọng (Why This Matters)
 
-Các phân loại trung tâm gần nhất là đơn giản. Nó không có siêu tham số, không lặp lại, không giảm độ nghiêng.
+Các phân loại rất đơn giản, không có siêu số, không có 代, cũng không có gradient giảm, nhưng nó thể hiện mô hình cơ bản của máy học:
 
-1. **Learn**một đại diện từ dữ liệu đào tạo (các trung tâm)
-2. **Predict**về dữ liệu mới sử dụng đại diện đó (cách xa nhất)
-3. **Evaluate**so với đường cơ sở (đường đoán ngẫu nhiên)
+1. Từ training dữ liệu**学习**一种表示(质心)
+2. Sử dụng biểu hiện này để tạo dữ liệu mới**预测**(cách gần đây)
+3. So sánh với đường**评估**(随机猜测)
 
-Mỗi thuật toán ML, từ sự hồi quy hậu cần đến các biến đổi, đều theo mô hình 3 bước này.
+Từ logic trở lại Transformer, mỗi loại thuật toán học máy đều theo ba bước này.
 
-### Bước 4: Những gì bộ phân loại trung tâm không thể làm
+### 第 4 步:质心分类器做不到什么(Bước 4: Những gì Bộ phân loại trung tâm không thể làm)
 
-Các phân loại trung tâm gần nhất giả định mỗi lớp tạo thành một điểm. Nó vẽ ranh giới quyết định tuyến tính. Nó thất bại khi:
+Các phân loại phân loại gần đây giả định mỗi phân loại tạo thành một nhóm dữ liệu riêng biệt, và lập ra ranh giới quyết định trực tuyến.
 
-- Các lớp có nhiều cụm (ví dụ, chữ số "1" có thể được viết theo nhiều cách khác nhau)
-- Biên giới quyết định không tuyến tính (ví dụ: một lớp vây quanh một lớp khác)
-- Các tính năng có quy mô rất khác nhau (tránh xa được thống trị bởi tính năng quy mô lớn nhất)
+- Một loại có chứa nhiều loại (ví dụ, số 1 có thể có một số cách viết khác nhau)
+- 决策边界非线性 (ví dụ, một loại bao quanh một loại khác)
+- Đặc điểm khác biệt kích thước rất lớn (tránh xa được kích thước chủ yếu là đặc điểm lớn nhất)
 
-Những hạn chế này thúc đẩy mọi thuật toán khác bạn sẽ học. K-cô lân cận xử lý nhiều cụm. Cây quyết định xử lý ranh giới không tuyến tính. Phân tích tính khắc phục vấn đề quy mô. Mỗi bài học xây dựng trên các hạn chế của bài trước.
+Những giới hạn này chính là bạn học các thuật toán khác động cơ. K gần邻 K gần nhất hàng xóm, KNN) xử lý nhiều, Tree quyết định) xử lý giới hạn không dây, đặc điểm thu nhỏ, Scaling tính năng) giải quyết các vấn đề quy mô.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-sklearn cung cấp `NearestCentroid`và máy phát dữ liệu tổng hợp:
+SHOULDARN  cung cấp `NearestCentroid`Và tạo dữ liệu tổng hợp:
 
 ```python
 from sklearn.neighbors import NearestCentroid
@@ -381,35 +381,35 @@ clf.fit(X_train, y_train)
 print(f"Accuracy: {clf.score(X_test, y_test):.3f}")
 ```
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/prompt-ml-problem-framer.md`-- một lời nhắc nhở biến các vấn đề kinh doanh mơ hồ thành các nhiệm vụ ML cụ thể. Đưa ra một mô tả vấn đề ("chúng tôi muốn giảm sự sôi động" hoặc "được dự đoán nhu cầu cho quý tiếp theo") và nó xác định loại học tập, xác định mục tiêu dự đoán, liệt kê các tính năng ứng cử viên, chọn một số liệu thành công, thiết lập một đường cơ sở, và đánh dấu các bẫy như rò rỉ dữ liệu hoặc mất cân bằng lớp học. Sử dụng nó vào đầu bất kỳ dự án ML để tránh xây dựng sai trái.
+本课产 出 `outputs/prompt-ml-problem-framer.md`, đây là một câu hỏi kinh doanh sẽ biến thành một bài viết đề nghị của nhiệm vụ học máy cụ thể.  Đưa ra một đoạn mô tả vấn đề, ví dụ: Chúng tôi muốn giảm lưu lượng khách hàng hoặc dự đoán nhu cầu trong quý tiếp theo, nó sẽ xác định loại học tập, xác định mục tiêu dự đoán, liệt kê các đặc điểm ứng cử, chọn chỉ số thành công, xây dựng cơ sở, và chỉ ra các nguy cơ rò rỉ dữ liệu hoặc phân loại không cân bằng.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Model | "The AI" | A mathematical function with learnable parameters that maps inputs to outputs |
-| Training | "Teaching the AI" | Running an optimization algorithm to adjust model parameters so predictions match known outputs |
-| Feature | "An input column" | A measurable property of the data that the model uses to make predictions |
-| Label | "The answer" | The known output for a training example, used to compute the error signal |
-| Hyperparameter | "A setting you tweak" | A parameter set before training that controls the learning process (learning rate, number of layers) |
-| Loss function | "How wrong the model is" | A function that measures the gap between predicted and actual outputs, which training tries to minimize |
-| Overfitting | "It memorized the test" | The model learned training-specific noise instead of general patterns, so it fails on new data |
-| Underfitting | "It didn't learn anything" | The model is too simple to capture the real patterns in the data |
-| Generalization | "It works on new data" | The model's ability to make accurate predictions on data it was not trained on |
-| Cross-validation | "Testing on different chunks" | Repeatedly splitting data into train/test folds and averaging results, giving a more robust performance estimate |
-| Regularization | "Keeping weights small" | Adding a penalty term to the loss function that discourages overly complex models |
-| Data drift | "The world changed" | The statistical distribution of incoming data shifts over time, degrading model performance |
+| 模型（Model） | “那个 AI” | 一个带可学习参数的数学函数，将输入映射为输出 |
+| 训练（Training） | “教 AI” | 运行优化算法调整模型参数，使预测匹配已知输出 |
+| 特征（Feature） | “一个输入列” | 数据中可度量的属性，模型利用它进行预测 |
+| 标签（Label） | “答案” | 训练样本的已知输出，用于计算误差信号 |
+| 超参数（Hyperparameter） | “你要调整的设置” | 训练前设置、用于控制学习过程的参数，例如学习率、层数 |
+| 损失函数（Loss Function） | “模型错得有多离谱” | 衡量预测输出与实际输出差距的函数，训练的目标是将其最小化 |
+| 过拟合（Overfitting） | “它把考题背下来了” | 模型学到了训练数据特有的噪声，而不是一般模式，因此在新数据上失效 |
+| 欠拟合（Underfitting） | “它什么也没学会” | 模型太简单，无法捕捉数据中的真实模式 |
+| 泛化（Generalization） | “它在新数据上也能用” | 模型对未参与训练的数据作出准确预测的能力 |
+| 交叉验证（Cross-validation） | “换几块数据测试” | 反复将数据划分为训练折与测试折并对结果取平均，获得更稳健的性能估计 |
+| 正则化（Regularization） | “让权重小一些” | 在损失函数中添加惩罚项，抑制过于复杂的模型 |
+| 数据漂移（Data Drift） | “世界变了” | 新输入数据的统计分布随时间变化，导致模型性能下降 |
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Hãy lấy bất kỳ bộ dữ liệu nào (ví dụ: Iris, Titanic). Chia nó 70/15/15 thành tàu / xác thực / thử nghiệm. Giải thích lý do tại sao bạn không nên điều chỉnh các siêu tham số trên bộ thử nghiệm.
-2. Hãy liệt kê ba vấn đề thực tế. Đối với mỗi vấn đề, hãy xác định xem nó là phân loại, hồi quy hay tập hợp, và liệu nó có được giám sát hay không.
-3. Một mô hình có độ chính xác 99% trên dữ liệu đào tạo nhưng 60% trên dữ liệu thử nghiệm. Chẩn đoán vấn đề và liệt kê ba điều bạn sẽ cố gắng khắc phục nó.
+1. 任选一个数据集,例如Iris或Titanic,按70/15/15 划分为训练集、验证集和测试集──解释为什么不应调整超参数在测试集──
+2. 列出三个现实问题──逐一判断它 thuộc phân类、归归还是聚类,以及应采用监督还是无监督学习──
+3. Một mô hình có tỷ lệ độ chính xác 99% trên dữ liệu đào tạo, nhưng chỉ 60% trên dữ liệu thử nghiệm.
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [An Introduction to Statistical Learning](https://www.statlearning.com/)- sách giáo khoa miễn phí bao gồm tất cả các phương pháp ML cổ điển với các ví dụ thực tế
-- [Google's Machine Learning Crash Course](https://developers.google.com/machine-learning/crash-course)- giới thiệu trực quan ngắn gọn về các khái niệm ML
-- [Scikit-learn User Guide](https://scikit-learn.org/stable/user_guide.html)- tham chiếu thực tế cho việc triển khai ML trong Python
+- [统计学习导论（An Introduction to Statistical Learning）](https://www.statlearning.com/): miễn phí giáo dục, kết hợp thực hành ví dụ giới thiệu các loại phương pháp học máy cổ điển
+- [Google 机器学习速成课程（Machine Learning Crash Course）](https://developers.google.com/machine-learning/crash-course): Biểu hiện khái niệm học máy bằng cách dễ dàng
+- [Scikit-learn 用户指南（User Guide）](https://scikit-learn.org/stable/user_guide.html): Khảo luận thực tế về việc thực hiện machine learning trong Python

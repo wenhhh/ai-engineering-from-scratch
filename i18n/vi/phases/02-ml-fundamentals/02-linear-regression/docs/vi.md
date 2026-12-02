@@ -1,159 +1,165 @@
-# Sự lùi lại tuyến tính
+# 线性回归 (Liniary Regression)
 
-> Sự lùi lại tuyến tính vẽ đường thẳng tốt nhất qua dữ liệu của bạn. Đó là "thế giới chào" của máy học.
+> 线性归归为数据拟合最合适的直线,是机器学习 (Machine Learning) hello world──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 1 (Linear Algebra, Calculus, Optimization), Phase 2 Lesson 1
-**Time:** ~90 minutes
+**Languages:** Python, Julia, Rust
+**Prerequisites:** 阶段 1（线性代数、微积分、优化），阶段 2 第 1 课
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thuộc dẫn các quy tắc cập nhật giảm gradient cho lỗi trung bình vuông và thực hiện hồi quy tuyến tính từ đầu
-- So sánh sự giảm gradient và phương trình bình thường về độ phức tạp tính toán và khi nào sử dụng mỗi
-- Xây dựng mô hình hồi quy tuyến tính nhiều với tiêu chuẩn hóa tính năng và giải thích các trọng lượng được học
-- Giải thích cách thức quay trở lại của Ridge (L2 quy định) ngăn chặn quá phù hợp bằng cách phạt trọng lượng lớn
+- 推导平均差的梯度下降更新规则,并从零实现线性回归
+- Khung tăm tính toán của các phương trình bình thường và các trường hợp ứng dụng của riêng mình so với mức độ giảm
+- Xây dựng mô hình trở lại đa tuyến tính tiêu chuẩn hóa,并 giải thích được trọng lượng của
+- 解释回归(Ridge Regression) của L2 正则化
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn có dữ liệu: kích thước nhà và giá bán của chúng. Bạn muốn dự đoán giá của một ngôi nhà mới với kích thước của nó. Bạn có thể nhìn vào nó trên một cục phân tán, nhưng bạn cần một công thức. Bạn cần một đường phù hợp nhất với dữ liệu để bạn có thể cắm vào bất kỳ kích thước và có được dự đoán giá.
+Bạn có một bộ dữ liệu về diện tích và giá bán nhà, mong muốn dựa trên giá dự đoán diện tích của ngôi nhà mới. Bạn có thể xem trên biểu đồ phân tán, nhưng thực tế cần một công thức: tìm đường thẳng phù hợp nhất với dữ liệu, để vào bất kỳ diện tích nào bạn có thể nhận được giá dự đoán.
 
-Lịch lý quay lại tuyến tính cho bạn đường thẳng đó. Quan trọng hơn, nó giới thiệu toàn bộ vòng đào tạo ML: xác định mô hình, xác định hàm chi phí, tối ưu hóa các tham số. Mỗi thuật toán ML theo cùng một mô hình này. Kiểm soát nó ở đây với trường hợp đơn giản nhất, và bạn sẽ nhận ra nó ở khắp mọi nơi.
+Lịch lý về đường dẫn có thể đưa ra đường thẳng này. Quan trọng hơn, nó đã đưa ra một vòng tròn đào tạo máy học hoàn chỉnh: định nghĩa mô hình, định nghĩa hàm giá, tối ưu hóa các tham số.
 
-Đây không chỉ là cho các vấn đề đơn giản. Sự lùi ngược tuyến tính được sử dụng trong các hệ thống sản xuất để dự đoán nhu cầu, phân tích thử nghiệm A / B, mô hình hóa tài chính và như là cơ sở cho mọi nhiệm vụ lùi ngược.
+Nó không chỉ áp dụng cho các vấn đề đơn giản. Hệ thống sản xuất sử dụng đường trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục trục tr tr trục trục tr tr tr tr tr tr tr tr tr tr tr tr tr tr tr tr tr trục tr tr tr tr tr tr tr trục tr tr tr tr tr trục tr tr tr tr trục tr tr tr tr tr tr tr tr tr tr tr tr tr tr tr tr tr tr tr tr
 
-## Khái niệm
+## 概念(The Concept)
 
-### Mô hình
+### 模型(Mô hình)
 
-Sự lùi lại tuyến tính giả định một mối quan hệ tuyến tính giữa đầu vào (x) và đầu ra (y):
+线性回归假设输入($x$) với xuất khẩu$y$(c) có mối quan hệ tình dục:
 
-```
+```math
 y = wx + b
 ```
 
-- `w`( trọng lượng/ độ nghiêng): y thay đổi bao nhiêu khi x tăng 1
-- `b`(vi-se/cắt lưng): giá trị của y khi x = 0
+- `w`(权重/斜率,Tánh nặng/Slope):$x$增加 1 时 $y$
+- `b`(偏置/截距, Bias/Intercept):$x = 0$时 $y$∆ giá trị
 
-Đối với nhiều đầu vào (các tính năng), điều này mở rộng đến:
+对于多个输入(特征,Feature), có thể mở rộng thành:
 
-```
-y = w1*x1 + w2*x2 + ... + wn*xn + b
-```
-
-Hoặc trong dạng vector: `y = w^T * x + b`
-
-Mục tiêu: tìm các giá trị của w và b làm cho y dự đoán gần như có thể với y thực tế trong tất cả các ví dụ đào tạo.
-
-### Chức năng chi phí (Lỗi bình phương trung bình)
-
-Bạn cần một số đơn để ghi lại những dự đoán sai lầm của bạn.
-
-```
-MSE = (1/n) * sum((y_predicted - y_actual)^2)
+```math
+y = w_1 x_1 + w_2 x_2 + \cdots + w_n x_n + b
 ```
 
-Tại sao vuông? Hai lý do. Thứ nhất, nó phạt lỗi lớn hơn các lỗi nhỏ (một lỗi 10 là 100x tồi tệ hơn một lỗi 1, không phải 10x). Thứ hai, hàm vuông là mượt mà và có thể phân biệt ở mọi nơi, điều này làm cho tối ưu hóa dễ dàng hơn.
+Hoặc viết thành hình thức:$y = w^T x + b$
 
-Chức năng chi phí tạo ra bề mặt. Đối với một trọng lượng đơn w và thiên hướng b, bề mặt MSE trông giống như một bát (một hình phẳng ngọc).
+目标是找到 $w$和 $b$, làm cho tất cả các bài tập mẫu dự đoán $y$尽可能接近实际 $y$
 
-### Sự giảm dần
+### 代价函数:均方误差(Công hàm chi phí: Phỏng lẻo bình phương trung bình)
 
-Giảm dần tìm ra đáy bát bằng cách thực hiện các bước xuống đồi.
+如何衡量尽可能接近? cần sử dụng một số tổng thể dự đoán lỗi đã có bao nhiêu── thường sử dụng là rata方误差 (Middle Square Error, MSE):
+
+```math
+\text{MSE} = \frac{1}{n} \sum (y_{\text{predicted}} - y_{\text{actual}})^2
+```
+
+Tại sao lấy hình vuông? có hai lý do. Thứ nhất, nó nặng hơn đối với hình phạt lỗi lớn: hình phạt lỗi 10 là 100 lần lỗi 1, chứ không phải 10 lần.
+
+代价函数 hình thành một曲面―― đối với một quyền trọng $w$和偏置 $b$,MSE 曲面像一碗,凸抛物面,形抛物面) ⋅mỏ dưới là MSE 最小的位置,训练就是寻找这个碗底.
+
+### 梯度下降 (Giảm độ giảm)
+
+梯度下降通过逐步下坡寻找碗底――
 
 ```mermaid
 flowchart TD
-    A[Initialize w and b randomly] --> B[Compute predictions: y_hat = wx + b]
-    B --> C[Compute cost: MSE]
-    C --> D[Compute gradients: dMSE/dw, dMSE/db]
-    D --> E[Update parameters]
-    E --> F{Cost low enough?}
-    F -->|No| B
-    F -->|Yes| G[Done: optimal w and b found]
+    A[随机初始化 w 和 b] --> B[计算预测值：y_hat = wx + b]
+    B --> C[计算代价：MSE]
+    C --> D[计算梯度：dMSE/dw, dMSE/db]
+    D --> E[更新参数]
+    E --> F{代价足够低了吗？}
+    F -->|否| B
+    F -->|是| G[完成：找到最优 w 和 b]
 ```
 
-Các gradient cho bạn biết hai điều: hướng nào để di chuyển từng tham số, và bao nhiêu để di chuyển.
+梯度 cho bạn biết hai điều: mỗi tham số phải di chuyển theo hướng nào, và di chuyển bao nhiêu.
 
-Đối với MSE với y_hat = wx + b:
+Khi đó$\hat{y} = wx + b$时,MSE 的梯度为:
 
-```
-dMSE/dw = (2/n) * sum((y_hat - y) * x)
-dMSE/db = (2/n) * sum(y_hat - y)
-```
-
-Quy tắc cập nhật:
-
-```
-w = w - learning_rate * dMSE/dw
-b = b - learning_rate * dMSE/db
+```math
+\begin{aligned}
+\frac{\partial \text{MSE}}{\partial w} &= \frac{2}{n} \sum (\hat{y} - y) \, x \\
+\frac{\partial \text{MSE}}{\partial b} &= \frac{2}{n} \sum (\hat{y} - y)
+\end{aligned}
 ```
 
-Tốc độ học tập kiểm soát kích thước bước quá lớn: bạn vượt quá mức tối thiểu và đi xa. quá nhỏ: đào tạo mất mãi mãi.
+更新规则如下:
 
-### Phương trình bình thường (Solution Closed Form)
-
-Đối với sự lùi lại tuyến tính cụ thể, có một công thức trực tiếp cho trọng lượng tối ưu mà không có bất kỳ lặp lại nào:
-
-```
-w = (X^T * X)^(-1) * X^T * y
-```
-
-Điều này đảo ngược một số liệu để giải quyết cho w trong một bước. Nó hoạt động hoàn hảo cho các tập dữ liệu nhỏ. Đối với các tập dữ liệu lớn (mọi triệu hàng hoặc hàng ngàn tính năng), giảm gradient được ưa thích vì sự đảo ngược của số liệu là O(n^3) trong số lượng các tính năng.
-
-### Sự lùi lại hàng tuyến
-
-Với nhiều tính năng, mô hình trở thành:
-
-```
-y = w1*x1 + w2*x2 + ... + wn*xn + b
+```math
+\begin{aligned}
+w &= w - \text{learning\_rate} \cdot \frac{\partial \text{MSE}}{\partial w} \\
+b &= b - \text{learning\_rate} \cdot \frac{\partial \text{MSE}}{\partial b}
+\end{aligned}
 ```
 
-Mọi thứ đều hoạt động giống nhau: MSE là hàm chi phí, độ giảm gradient cập nhật tất cả các trọng lượng cùng một lúc.
+Học tập tỷ lệ (~) kiểm soát bước dài.
 
-Nếu một tính năng dao động từ 0 đến 1 và một tính năng khác dao động từ 0 đến 1.000.000, giảm độ nghiêng sẽ khó khăn vì bề mặt chi phí trở nên dài.
+### 正规方程:闭式解(The Normal Equation: Closed-Form Solution)
 
-### Phục hồi đa nôn
+Đối với trục trặc về đường, có thể sử dụng một công thức trực tiếp, không cần phải 代即可求出优权重:
 
-Nếu mối quan hệ không phải là tuyến tính thì sao? Bạn vẫn có thể sử dụng sự lùi lại tuyến tính bằng cách tạo các tính năng đa nôn:
-
-```
-y = w1*x + w2*x^2 + w3*x^3 + b
+```math
+w = (X^T X)^{-1} X^T y
 ```
 
-Đây vẫn là sự hồi quy "lín" bởi vì mô hình là tuyến tính trong trọng lượng (w1, w2, w3). Bạn chỉ sử dụng các tính năng không tuyến tính của x.
+Phương pháp này qua các mô hình tìm kiếm ngược bước tìm kiếm ra.$w$, thích hợp với tập hợp dữ liệu nhỏ, tập hợp dữ liệu lớn, hàng triệu đường hoặc hàng ngàn đặc điểm, được ưu tiên sử dụng thang xuống, vì các mô hình ngược ngược so với số đặc điểm phức tạp.$O(n^3)$
 
-Các đa nguyên cấp cao hơn có thể phù hợp với các đường cong phức tạp hơn nhưng có nguy cơ quá phù hợp. Một đa nguyên cấp 10 sẽ đi qua mọi điểm trong một tập dữ liệu 10 điểm nhưng dự đoán kém về dữ liệu mới.
+### 多元线性回归 (Trong số sự lùi lại tuyến tính)
 
-### Điểm số R-Tứ
+Có nhiều đặc điểm, mô hình biến đổi:
 
-MSE cho bạn biết bạn sai, nhưng số lượng phụ thuộc vào quy mô của y. R-quadrat (R^2) cho một thước đo độc lập quy mô:
-
-```
-R^2 = 1 - (sum of squared residuals) / (sum of squared deviations from mean)
-    = 1 - SS_res / SS_tot
+```math
+y = w_1 x_1 + w_2 x_2 + \cdots + w_n x_n + b
 ```
 
-- R^2 = 1,0: dự đoán hoàn hảo
-- R^2 = 0.0: mô hình không tốt hơn so với dự đoán trung bình mỗi lần
-- R^2 < 0.0: mô hình tồi tệ hơn dự đoán trung bình
+工作原理不变: Với MSE như hàm giá, thông qua thang độ giảm đồng thời cập nhật quyền trọng lượng.
 
-### Hình trước quy định (Ridge Regression)
+Khi một tính năng có phạm vi từ 0 đến 1, một tính năng khác là 0 đến 1,000,000, giá sẽ tăng lên, khiến mức độ giảm khó nhận được.
 
-Khi bạn có nhiều tính năng, mô hình có thể overfit bằng cách gán trọng lượng lớn.
+### 多项式回归 (từ 1 đến 2),
 
+Nếu mối quan hệ không phải là tuyến tính thì bằng cách xây dựng nhiều tính năng, vẫn có thể sử dụng trở lại tuyến tính:
+
+```math
+y = w_1 x + w_2 x^2 + w_3 x^3 + b
 ```
-Cost = MSE + lambda * sum(w_i^2)
+
+Đây vẫn là một sự trở lại, bởi vì mô hình về trọng lượng$w_1, w_2, w_3$- Đúng là tình dục, chỉ dùng thôi.$x$Các đặc điểm không tuyến tính:
+
+Các mô hình đa nguyên có thể phù hợp với các đường cong phức tạp hơn, nhưng có thể có các mô hình đa nguyên có thể vượt qua mỗi điểm trong tập dữ liệu có 10 điểm, nhưng có thể không thể dự đoán chính xác dữ liệu mới.
+
+### quyết định系数 ((R-Tứ điểm)
+
+MSE  cho bạn biết có nhiều sai lầm, nhưng số lượng phụ thuộc vào $y$                                                                                                                                                                                                                                                              $R^2$) cung cấp các thước đo không liên quan đến quy mô:
+
+```math
+\begin{aligned}
+R^2 &= 1 - \frac{\text{sum of squared residuals}}{\text{sum of squared deviations from mean}} \\
+&= 1 - \frac{SS_{\text{res}}}{SS_{\text{tot}}}
+\end{aligned}
 ```
 
-Từ phạt ngăn cản trọng lượng lớn. Lambda siêu tham số kiểm soát sự đổi giá: lambda cao hơn có nghĩa là trọng lượng nhỏ hơn và quy định hơn.
+- $R^2 = 1.0$:预测 hoàn toàn准确
+- $R^2 = 0.0$Mô hình không tốt hơn so với giá trị trung bình dự đoán mỗi lần
+- $R^2 < 0.0$Mô hình: Bước từ dự đoán
+
+### 正则化预览:回归(Regularization Preview: Ridge Regression)
+
+Trẻ rất nhiều khi, mô hình có thể do được trao quyền lực quá lớn và quá sẵn sàng.
+
+```math
+\text{Cost} = \text{MSE} + \lambda \sum w_i^2
+```
+
+惩罚项抑制大权重──超参数(Hyperparameter)$\lambda$ kiểm soát quyền kiểm soát:$\lambda$越大,权重越小,正则化越强──后课程会深入讲解, bây giờ trước hiểu phương pháp này và tác dụng của nó là có thể──
 
 ```figure
 linear-regression-fit
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Tạo dữ liệu mẫu
+### 第 1 步: tạo mẫu dữ liệu
 
 ```python
 import random
@@ -173,7 +179,7 @@ print(f"True relationship: y = {TRUE_W}x + {TRUE_B} (+ noise)")
 print(f"First 5 points: {[(round(X[i], 2), round(y[i], 2)) for i in range(5)]}")
 ```
 
-### Bước 2: Khản hồi tuyến tính từ đầu với sự giảm gradient
+### 第 2 步:用梯度下降从零实现线性回归 (Làm ngược tuyến tính từ đầu với sự giảm gradient)
 
 ```python
 class LinearRegression:
@@ -226,7 +232,7 @@ print(f"True:    y = {TRUE_W}x + {TRUE_B}")
 print(f"R-squared: {model.r_squared(X, y):.4f}")
 ```
 
-### Bước 3: Phương trình bình thường (trình thức đóng)
+### 第 3 步:正规方程与闭式解(Tình thức công thức: giải pháp hình thức đóng)
 
 ```python
 class LinearRegressionNormal:
@@ -262,7 +268,7 @@ print(f"Learned: y = {model_normal.w:.4f}x + {model_normal.b:.4f}")
 print(f"R-squared: {model_normal.r_squared(X, y):.4f}")
 ```
 
-### Bước 4: Sự lùi lại tuyến tính nhiều
+### 第 4 步:多元线性归归 (một số lần lùi lại tuyến tính)
 
 ```python
 class MultipleLinearRegression:
@@ -351,7 +357,7 @@ print(f"Bias (standardized): {multi_model.bias:.4f}")
 print(f"R-squared: {multi_model.r_squared(X_scaled, y_scaled):.4f}")
 ```
 
-### Bước 5: Phục hồi đa nôn
+### 第 5 步:多项式回归 (tái ngược đa nôn)
 
 ```python
 class PolynomialRegression:
@@ -419,7 +425,7 @@ print("\nDegree 2 fits the true curve well. Degree 5 fits training data slightly
 print("but risks overfitting on new data.")
 ```
 
-### Bước 6: Khản hồi đồi (L2 quy định)
+### 第 6 步:归归与L2 正则化(Ridge regression: L2 regularization)
 
 ```python
 class RidgeRegression:
@@ -464,9 +470,9 @@ print(f"Plain weights: {[round(w, 4) for w in multi_model.weights]}")
 print("Ridge weights are smaller (shrunk toward zero) due to the L2 penalty.")
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Bây giờ điều tương tự với scikit-learn, đó là những gì bạn thực sự sẽ sử dụng trong sản xuất.
+Bây giờ, hãy học cách nhỏ để hoàn thành công việc tương tự, đây cũng là công cụ bạn thực sự sử dụng trong môi trường sản xuất.
 
 ```python
 from sklearn.linear_model import LinearRegression as SklearnLR
@@ -510,39 +516,39 @@ print(f"Ridge R-squared: {r2_score(y_test, ridge.predict(X_test_scaled)):.4f}")
 print(f"Ridge coefficient: {ridge.coef_[0]:.4f}")
 ```
 
-Việc thực hiện từ đầu và scikit-learn của bạn tạo ra kết quả tương tự. Sự khác biệt: scikit-learn xử lý các trường hợp cạnh, ổn định số và tối ưu hóa hiệu suất. Sử dụng thư viện để sản xuất. Sử dụng phiên bản từ đầu để hiểu những gì đang xảy ra.
+Từ Zero thực hiện phiên bản với học tập nhỏ tạo ra kết quả tương tự. Sự khác biệt nằm ở học tập nhỏ xử lý tình huống biên giới, ổn định số và tối ưu hóa hiệu suất.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
-- `outputs/skill-regression.md`- kỹ năng để chọn cách tiếp cận hồi quy đúng đắn dựa trên vấn đề
+本课产 出:
+- `outputs/skill-regression.md`Theo vấn đề chọn hợp lý trở lại phương pháp kỹ năng
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thực hiện giảm độ sốc hàng loạt, giảm độ sốc stochastic (SGD), và giảm độ sốc hàng loạt nhỏ. So sánh tốc độ hội tụ trên cùng một tập dữ liệu.
-2. Tạo dữ liệu từ hàm khối (y = ax^3 + bx^2 + cx + d + tiếng ồn). Phù hợp nhiều chữ số của độ 1, 3 và 10. So sánh đào tạo R^2 và thử nghiệm R^2.
-3. Thực hiện hồi quy Lasso (L1 regularization: penalty alpha *(((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((
+1. 实现批量梯度下降 (BATCH Gradient Descent) 随机梯度下降 (STOCHASTIC GRADIENT DESCENT, SGD) 及小批量梯度下降 (Mini-batch Gradient Descent) ⋅ 在同一数据集上比较收速度──哪种最快?哪种代价曲线最平滑?
+2. 用三次函数$y = ax^3 + bx^2 + cx + d + \text{noise}$(c) tạo dữ liệu.$R^2$与测试 $R^2$ Đã bao nhiêu lần sự phù hợp trở nên rõ ràng?
+3. 实现 Lasso 回归(Lasso Regression), sử dụng L1 正则化:$\text{penalty} = \alpha \sum \lvert w_i \rvert$◊ Trong nhiều đặc điểm về dữ liệu nhà, đối với nó và  trở lại trong số đó có những trọng lượng thay đổi thành 0.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Linear regression | "Draw a line through data" | Find weight w and bias b that minimize the sum of squared differences between wx+b and actual y values |
-| Cost function | "How bad the model is" | A function that maps model parameters to a single number measuring prediction error, which optimization minimizes |
-| Mean squared error | "Average of squared errors" | (1/n) * sum of (predicted - actual)^2, penalizing large errors disproportionately |
-| Gradient descent | "Walk downhill" | Iteratively adjust parameters in the direction that reduces the cost function, using partial derivatives |
-| Learning rate | "Step size" | A scalar that controls how much parameters change per gradient descent step |
-| Normal equation | "Solve it directly" | The closed-form solution w = (X^T X)^-1 X^T y that gives optimal weights without iteration |
-| R-squared | "How good the fit is" | The fraction of variance in y explained by the model, ranging from negative infinity to 1.0 |
-| Feature scaling | "Make features comparable" | Transforming features to similar ranges (e.g., zero mean, unit variance) so gradient descent converges faster |
-| Regularization | "Penalize complexity" | Adding a term to the cost function that shrinks weights, preventing overfitting |
-| Ridge regression | "L2 regularization" | Linear regression with a penalty of lambda * sum(w_i^2) added to MSE |
-| Polynomial regression | "Fitting curves with linear math" | Linear regression on polynomial features (x, x^2, x^3, ...), still linear in the weights |
-| Overfitting | "Memorizing training data" | Using a model so complex that it fits noise in training data and fails on new data |
+| 线性回归（Linear Regression） | “画一条穿过数据的直线” | 寻找权重 $w$ 和偏置 $b$，使 $wx+b$ 与实际 $y$ 值之差的平方和最小 |
+| 代价函数（Cost Function） | “模型有多差” | 将模型参数映射为衡量预测误差的单个数值，优化的目标是将其最小化 |
+| 均方误差（Mean Squared Error） | “误差平方的平均值” | $\frac{1}{n} \sum (\text{predicted} - \text{actual})^2$，对大误差施加不成比例的更重惩罚 |
+| 梯度下降（Gradient Descent） | “走下坡” | 利用偏导数，沿减小代价函数的方向迭代调整参数 |
+| 学习率（Learning Rate） | “步长” | 控制每一步梯度下降中参数变化幅度的标量 |
+| 正规方程（Normal Equation） | “直接求解” | 无须迭代即可求得最优权重的闭式解 $w = (X^T X)^{-1} X^T y$ |
+| 决定系数（R-squared） | “拟合得有多好” | 模型解释的 $y$ 方差所占比例，取值从负无穷到 1.0 |
+| 特征缩放（Feature Scaling） | “让特征可比” | 将特征变换到相近范围（例如零均值、单位方差），使梯度下降更快收敛 |
+| 正则化（Regularization） | “惩罚复杂度” | 在代价函数中加入收缩权重的项，以防过拟合 |
+| 岭回归（Ridge Regression） | “L2 正则化” | 在 MSE 上增加 $\lambda \sum w_i^2$ 惩罚项的线性回归 |
+| 多项式回归（Polynomial Regression） | “用线性数学拟合曲线” | 对多项式特征（$x, x^2, x^3, \ldots$）进行线性回归，模型关于权重仍是线性的 |
+| 过拟合（Overfitting） | “记住训练数据” | 模型过于复杂，拟合了训练数据的噪声，因而无法适用于新数据 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [An Introduction to Statistical Learning (ISLR)](https://www.statlearning.com/)-- PDF miễn phí, chương 3 và 6 bao gồm sự lùi lại tuyến tính và quy định với các ví dụ R thực tế
-- [The Elements of Statistical Learning (ESL)](https://hastie.su.domains/ElemStatLearn/)-- miễn phí PDF, là một người bạn toán học hơn với ISLR với điều trị sâu hơn của sườn núi và lasso
-- [Stanford CS229 Lecture Notes on Linear Regression](https://cs229.stanford.edu/main_notes.pdf)-- Các ghi chú của Andrew Ng lấy phương trình bình thường và sự giảm gradient từ các nguyên tắc đầu tiên
-- [scikit-learn LinearRegression documentation](https://scikit-learn.org/stable/modules/linear_model.html)-- tham khảo thực tế cho LinearRegression, Ridge, Lasso và ElasticNet với các ví dụ mã
+- [统计学习导论（An Introduction to Statistical Learning，ISLR）](https://www.statlearning.com/): miễn phí PDF,第 3、6 章结合 R 实践例介绍线性归归与正则化
+- [统计学习基础（The Elements of Statistical Learning，ESL）](https://hastie.su.domains/ElemStatLearn/): miễn phí PDF, hơn ISLR hơn toán học, về  trở lại và Lasso
+- [Stanford CS229 线性回归讲义（Lecture Notes on Linear Regression）](https://cs229.stanford.edu/main_notes.pdf)Bài giảng của Andrew Ng, từ nguyên tắc cơ bản dẫn đến quy trình và thang độ giảm
+- [scikit-learn LinearRegression 文档（documentation）](https://scikit-learn.org/stable/modules/linear_model.html):包含 LinearRegression、Ridge、Lasso、ElasticNet 代码示例的实用参考

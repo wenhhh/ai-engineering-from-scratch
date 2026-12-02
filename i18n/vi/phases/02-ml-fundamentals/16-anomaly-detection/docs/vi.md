@@ -1,241 +1,241 @@
-# Khám phá bất thường
+# 异常检测(Phát hiện bất động sản)
 
-> Thường thì dễ định nghĩa, bất thường là bất cứ điều gì không phù hợp.
+> Thông thường dễ dàng định nghĩa, bất thường là một thứ không phù hợp với mô hình bình thường.
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 2, Lessons 01-09
-**Time:** ~75 minutes
+**Prerequisites:** 第 2 阶段，第 01–09 课
+**Time:** 约 75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện phương pháp phát hiện bất thường rừng từ đầu
-- Hóa ra sự khác biệt giữa điểm, ngữ cảnh và bất thường tập thể và chọn phương pháp phát hiện phù hợp cho mỗi
-- Giải thích tại sao việc phát hiện bất thường được định hình như mô hình hóa dữ liệu bình thường thay vì phân loại bất thường
-- So sánh phát hiện bất thường không được giám sát với phân loại được giám sát và đánh giá sự cân bằng giữa bảo hiểm bất thường mới và độ chính xác
+- Từ零实现 Z 分数(Z-Score)、四分位距 (IQR) và rừng cách ly (Isolation Forest) Phương pháp kiểm tra bất thường
+- 区分点异常、上下文异常和集体异常, cho mỗi loại chọn phương pháp kiểm tra thích hợp
+- 解释 tại sao các phân loại kiểm tra bất thường được định nghĩa để xây dựng dữ liệu bình thường, chứ không phải đối với phân loại bất thường
+- So sánh kiểm tra bất thường không giám sát và phân loại giám sát, đánh giá phạm vi phủ sóng bất thường mới và tỷ lệ xác định
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một thẻ tín dụng được sử dụng ở New York lúc 2 giờ chiều, sau đó ở Tokyo lúc 2:05 giờ chiều. Một cảm biến nhà máy đọc 150 độ khi phạm vi bình thường là 80-120.
+Một张信用卡下午 2 点在纽约使用,2 点 05 分又在东京使用;工厂传感器正常范围为80120度,但读到150度;服务器每天平均发送每秒200请求,但突然达到每秒50,000个.
 
-Đây là những bất thường, tìm ra chúng là quan trọng, gian lận tốn hàng tỷ đô la, lỗi thiết bị tốn thời gian ngừng hoạt động, dữ liệu chi phí xâm nhập mạng.
+Những điều này là bất thường. Tìm chúng là rất quan trọng: gian lận gây ra hàng tỷ USD thiệt hại, lỗi thiết bị gây ra ngừng hoạt động, xâm nhập mạng dẫn đến mất dữ liệu.
 
-Thách thức: bạn hiếm khi dán nhãn các ví dụ về bất thường. Trận gian lận chiếm 0,1% các giao dịch. Thiết bị bị hỏng xảy ra vài lần mỗi năm. Bạn không thể đào tạo một phân loại tiêu chuẩn bởi vì có hầu như không có gì trong lớp "phác thường" để học hỏi. Ngay cả khi bạn có một số nhãn, những bất thường mà bạn đã thấy không phải là những loại duy nhất bạn sẽ gặp phải. Kế hoạch gian lận ngày mai trông khác với ngày hôm nay.
+ Thách thức là, bạn rất ít có những mẫu bất thường có nhãn hiệu.  Áp dụng chỉ chiếm 0.1% trong giao dịch, thiết bị chỉ bị cố định vài lần trong năm. Phác thường không có mẫu nào có thể học được, không thể đào tạo các loại phân loại tiêu chuẩn.
 
-Việc phát hiện bất thường làm thay đổi vấn đề. Thay vì tìm hiểu những gì bất thường, hãy tìm hiểu những gì bình thường. Bất cứ điều gì đi xa khỏi bình thường là đáng ngờ. Điều này hoạt động mà không có nhãn hiệu, thích nghi với các loại bất thường mới, và quy mô với tập dữ liệu khổng lồ.
+异常检测将问题反过来: không học được gì là bất thường, mà học được gì là bình thường.
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Các loại bất thường
+### 异常类型(Các loại bất thường)
 
-Không phải tất cả các bất thường đều giống nhau:
+异常 không giống nhau:
 
-- **Point anomalies.**Một điểm dữ liệu duy nhất bất thường bất kể bối cảnh.$50,000 from an account that normally spends $50 người.
-- **Contextual anomalies.**Một điểm dữ liệu không bình thường khi xem xét bối cảnh của nó. nhiệt độ 90 độ là bình thường vào mùa hè, bất thường vào mùa đông. cùng một giá trị, bối cảnh khác nhau.
-- **Collective anomalies.**Một chuỗi các điểm dữ liệu không bình thường như một nhóm, mặc dù mỗi điểm riêng lẻ có thể bình thường. Năm lỗi đăng nhập là bình thường. Năm mươi liên tiếp là một cuộc tấn công bằng lực thô.
+- **点异常（Point Anomalies）。**Bất kể ở trên dưới, các điểm dữ liệu đơn lẻ đều không thường xuyên. Ví dụ: nhiệt độ đọc 500 độ, hoặc chỉ tốn 50 đô la để giao dịch 50.000 đô la.
+- **上下文异常（Contextual Anomalies）。**Trong một số văn bản cụ thể, điểm dữ liệu không thường xuyên. Ví dụ: 90 độ trong mùa hè bình thường, mùa đông bất thường; giá trị giống nhau, trên văn bản khác nhau.
+- **集体异常（Collective Anomalies）。**作为整体不寻常的数据序列,即使每个点单看可能正常──5次登录失败正常,连续50次则是暴力破解攻击──
 
-Hầu hết các phương pháp phát hiện bất thường điểm. bất thường ngữ cảnh cần thời gian hoặc địa điểm đặc điểm. bất thường tập thể cần các phương pháp nhận thức chuỗi.
+Hầu hết các phương pháp kiểm tra điểm bất thường.
 
 ```mermaid
 flowchart TD
-    A[Anomaly Types] --> B[Point Anomaly]
-    A --> C[Contextual Anomaly]
-    A --> D[Collective Anomaly]
+    A[异常类型] --> B[点异常]
+    A --> C[上下文异常]
+    A --> D[集体异常]
 
-    B --> B1["Single unusual value<br/>Temperature: 500F"]
-    C --> C1["Unusual in context<br/>90F in January"]
-    D --> D1["Unusual sequence<br/>50 failed logins"]
+    B --> B1["单个异常值<br/>温度：500°F"]
+    C --> C1["在上下文中异常<br/>1 月出现 90°F"]
+    D --> D1["异常序列<br/>50 次登录失败"]
 
     style B fill:#fdd,stroke:#333
     style C fill:#ffd,stroke:#333
     style D fill:#fdf,stroke:#333
 ```
 
-### Việc làm khung không được giám sát
+### 无监督问题界定 (The Unsupervised Framing)
 
-Trong phân loại tiêu chuẩn, bạn có nhãn cho cả hai lớp. Trong phát hiện bất thường, bạn thường có một trong ba tình huống:
+Các tiêu chuẩn phân loại có hai loại nhãn, kiểm tra bất thường thường đối mặt với một trong ba tình huống:
 
-1. **Fully unsupervised.**Không có nhãn nào, bạn gắn máy dò vào tất cả dữ liệu và hy vọng bất thường là đủ hiếm để không làm hỏng mô hình "thường"
-2. **Semi-supervised.**Bạn có một bộ dữ liệu sạch chỉ có dữ liệu bình thường. Bạn phù hợp với bộ sạch này và ghi điểm tất cả mọi thứ khác. Đây là thiết lập mạnh nhất khi có thể.
-3. **Weakly supervised.**Bạn có một vài bất thường được dán nhãn. Sử dụng chúng để đánh giá, không phải để đào tạo. đào tạo mà không được giám sát, sau đó đo độ chính xác/tái nhớ trên bộ phụ được dán nhãn.
+1. **完全无监督（Fully Unsupervised）。**完全没有标签──在所有数据上适合检测器,寄希望于异常足够少,不至于污染正常模型──
+2. **半监督（Semi-Supervised）。**Có một tập dữ liệu chỉ chứa dữ liệu bình thường. Trong đó, nó phù hợp, để đánh giá dữ liệu còn lại.
+3. **弱监督（Weakly Supervised）。**Có ít người dùng có nhãn hiệu khác thường. Nó được sử dụng để đánh giá, chứ không phải để đào tạo.
 
-Nhìn sâu sắc chính: phát hiện bất thường là khác nhau về cơ bản với phân loại. Bạn đang mô hình hóa phân phối dữ liệu bình thường, không phải là ranh giới quyết định giữa hai lớp.
+                                                                                                                                                                                                                                                              
 
-### Người được giám sát và người không được giám sát: Sự đổi mới
+### 监督与无监督的权衡(Điều giám sát vs Không giám sát: Sự giao dịch)
 
-Nếu bạn có những bất thường được dán nhãn, bạn nên sử dụng chúng cho việc đào tạo (sự phân loại được giám sát) hoặc chỉ để đánh giá (phát hiện không được giám sát)?
+Nếu thực sự có những đặc điểm khác thường, có thể được sử dụng để đào tạo, tức là kiểm tra phân loại, hay chỉ được sử dụng để đánh giá, tức là kiểm tra không giám sát?
 
-**Supervised (treat as classification):**
-- Chụp các loại bất thường chính xác mà bạn đã thấy trước đây
-- Độ chính xác cao hơn đối với các loại bất thường được biết đến
-- Chưa có những loại bất thường mới hoàn toàn
-- Cần đào tạo lại khi các loại bất thường mới xuất hiện
-- Cần đủ các ví dụ bất thường (thường là quá ít)
+**监督方式，将其视为分类：**
+- 捕捉以前见过的确定的异常类型
+- Tỷ lệ chính xác cao hơn đối với các loại bất thường được biết đến
+-  hoàn toàn bỏ qua những loại khác thường
+- Khi các loại khác thường mới xuất hiện cần phải đào tạo lại
+- 需要足够异常样本, nhưng thường样本太少
 
-**Unsupervised (model normal, flag deviations):**
-- Chụp bất kỳ khấu lệch nào từ bình thường, bao gồm các loại mới
-- Không yêu cầu bất thường được dán nhãn
-- Tỷ lệ dương tính sai cao hơn (không phải mọi thứ bất thường đều xấu)
-- Tăng cường hơn cho chuyển đổi phân phối
+**无监督方式，建模正常并标记偏离：**
+- Khám phá bất kỳ tình huống nào khác biệt với bình thường, bao gồm cả các loại bất thường mới
+- Không yêu cầu có nhãn bất thường
+- 误报率更高, vì không thường không nhất thiết là gây hại
+- Đối với sự thay đổi phân bố
 
-Trong thực tế, các hệ thống tốt nhất kết hợp cả hai: phát hiện không giám sát cho sự bao phủ rộng, các mô hình giám sát cho các loại bất thường ưu tiên cao được biết đến và đánh giá của con người cho các trường hợp mơ hồ.
+Trong thực tế, hệ thống tốt nhất kết hợp hai: không giám sát kiểm tra rộng rãi, giám sát mô hình xử lý đã biết cao cấp ưu tiên loại bất thường, không chắc chắn tình huống giao cho nhân tạo kiểm tra lại.
 
-### Phương pháp điểm Z
+### Z 分数方法(Z-Score Method)
 
-Cách tiếp cận đơn giản nhất: tính toán trung bình và lệch tiêu chuẩn của mỗi tính năng. Đánh dấu bất kỳ điểm nào nhiều hơn k lệch tiêu chuẩn từ trung bình.
+Cách đơn giản nhất: tính toán giá trị trung bình và tiêu chuẩn khác nhau của mỗi đặc điểm, sẽ vượt quá giá trị trung bình phân biệt.$k$个标准差的点标记为异常.
 
 ```text
 z_score = (x - mean) / std
-anomaly if |z_score| > threshold
+若 |z_score| > threshold，则为异常
 ```
 
-Giá trị dự định là 3,0 (99,7% dữ liệu bình thường nằm trong 3 lệch tiêu chuẩn cho phân bố Gaussian).
+默认值为3.0――高斯分布中99.7% dữ liệu bình thường nằm trong 3 tiêu chuẩn khác nhau.
 
-**Strengths:**Đơn giản, nhanh chóng, có thể giải thích ("điều này là 4,5 lệch tiêu chuẩn từ bình thường").
+**优点：**简单、快速、可解释, ví dụ: 该值偏离正常水平4.5 标准差──
 
-**Weaknesses:**Giả sử dữ liệu được phân phối bình thường. Nhận thức về các mức ngoại lệ trong dữ liệu đào tạo (người ngoại lệ thay đổi trung bình và tăng cường độ STD, khiến chúng khó phát hiện hơn).
+**缺点：**假设 dữ liệu tuân theo phân bố đúng đắn.  Nhận thức các phân vùng trong dữ liệu tập luyện, vì phân nhóm sẽ chuyển động trung bình và tăng các tiêu chuẩn khác nhau, khiến cho nó khó hơn để được kiểm tra.
 
-**When it works well:**Kiểm tra tính năng duy nhất khi dữ liệu có hình phông. Thời gian phản ứng máy chủ, dung nạp sản xuất, đọc cảm biến với đường cơ sở ổn định.
+**适用情况：**Dữ liệu gần giống với hình đồng hồ, ví dụ: thời gian phản ứng máy chủ, số lượng cảm biến ổn định của đường dẫn.
 
-**When it fails:**Dữ liệu đa cụm ( hai vị trí văn phòng với nhiệt độ cơ sở khác nhau), dữ liệu bị khuyết tật (chiều lượng giao dịch trong đó $ 1000 hiếm nhưng không bất thường), dữ liệu với mức ngoại lệ trong bộ đào tạo.
+**失效情况：**Nhiều dữ liệu, chẳng hạn như nhiệt độ cơ sở hai địa điểm khác nhau; dữ liệu nghiêng, chẳng hạn như 1000 USD số lượng giao dịch hiếm nhưng không thường; tập hợp đào tạo chứa dữ liệu của các điểm离群.
 
-### Phương pháp IQR
+### 四分位距方法(IQR Method)
 
-Năng bằng hơn điểm Z, sử dụng phạm vi giữa các quãng đường thay vì trung bình và lệch tiêu chuẩn.
+比 Z 分数更鲁棒, sử dụng khoảng cách bốn vị trí (Interquartile Range) thay vì trung bình và tiêu chuẩn khác biệt.
 
 ```
-Q1 = 25th percentile
-Q3 = 75th percentile
+Q1 = 第 25 百分位数
+Q3 = 第 75 百分位数
 IQR = Q3 - Q1
 lower_bound = Q1 - factor * IQR
 upper_bound = Q3 + factor * IQR
-anomaly if x < lower_bound or x > upper_bound
+异常条件：x < lower_bound or x > upper_bound
 ```
 
-Tỷ lệ mặc định là 1.5.
+默认系数 là 1,5。
 
-**Strengths:**Đứng vững đến ngoại lệ (những phần trăm không bị ảnh hưởng bởi các giá trị cực đoan).
+**优点：**Đối với các phân tích phân tích, số phần trăm không bị ảnh hưởng bởi giá trị cực; thích hợp cho phân bố nghiêng, không giả định trạng thái chính xác.
 
-**Weaknesses:**Chỉ đơn biến (hợp với mỗi tính năng độc lập). Không thể phát hiện bất thường bất thường chỉ khi các tính năng được xem xét chung (một điểm có thể bình thường trong mỗi tính năng riêng lẻ nhưng bất thường trong không gian chung).
+**缺点：**Chỉ áp dụng cho các biến đơn, ứng dụng độc lập cho các đặc điểm. Không thể tìm thấy chỉ một điểm bất thường khi xem xét các đặc điểm chung: một điểm trên mỗi đặc điểm là bình thường, nhưng có thể là bất thường trong không gian chung.
 
-**Practical note:**Các điểm bên ngoài các điểm bên ngoài các điểm là các điểm tiềm ẩn. Sử dụng 3.0 thay vì 1.5 làm cho máy dò bảo thủ hơn ( ít cờ, ít dương tính sai trái).
+**实践说明：**IQR 1.5 hệ số đối với các biểu đồ của hộp, cần bên ngoài là các điểm tiềm ẩn.
 
-### Rừng cách ly
+### 孤立森林 (tự ly một mình)
 
-Điều quan trọng: những bất thường là ít và khác nhau. Trong một phân vùng ngẫu nhiên của dữ liệu, những bất thường dễ dàng hơn để cô lập - chúng cần ít phân chia ngẫu nhiên hơn để tách ra khỏi phần còn lại.
+                                                                                                                                                                                                                                                              
 
 ```mermaid
 flowchart TD
-    A[All Data Points] --> B{Random Feature + Random Split}
-    B --> C[Left Partition]
-    B --> D[Right Partition]
-    C --> E{Random Feature + Random Split}
-    E --> F[Normal Point - deep in tree]
-    E --> G[More splits needed...]
-    D --> H["Anomaly - isolated quickly (short path)"]
+    A[所有数据点] --> B{随机特征 + 随机分裂}
+    B --> C[左分区]
+    B --> D[右分区]
+    C --> E{随机特征 + 随机分裂}
+    E --> F[正常点：位于树深处]
+    E --> G[需要更多分裂……]
+    D --> H["异常点：很快被隔离（路径短）"]
 
     style H fill:#fdd,stroke:#333
     style F fill:#dfd,stroke:#333
 ```
 
-**How it works:**
-1. Xây dựng nhiều cây ngẫu nhiên (một khu rừng cách ly)
-2. Tại mỗi nút, chọn một tính năng ngẫu nhiên và một giá trị chia ngẫu nhiên giữa min và tối đa tính năng
-3. Cứ chia nhau cho đến khi mỗi điểm được tách ra (trong lá riêng của nó)
-4. Các bất thường có đường dài trung bình ngắn hơn trên tất cả các cây
+**工作方式：**
+1. 构建多棵随机树,组成孤立森林
+2. Mỗi nút tùy chọn đặc điểm, chọn phân chia giá trị tùy chọn giữa giá trị tối thiểu và giá trị tối đa của đặc điểm
+3.  liên tục chia rẽ, cho đến khi mỗi điểm được tách ra trong các nốt của riêng mình
+4. 异常在所有树上的平均路长度更短
 
-**Why it works:**Các điểm bình thường sống trong các vùng dày đặc. Nhiều phân chia ngẫu nhiên cần thiết để cô lập một người khỏi hàng xóm của nó.
+**为何有效：**Điểm thường nằm trong khu vực dày đặc, cần nhiều lần tự động phân chia để tách khỏi hàng xóm; điểm thường nằm trong khu vực hiếm, một hoặc hai lần tự động phân chia là đủ để tách biệt.
 
-Điểm điểm bất thường dựa trên chiều dài đường trung bình trên tất cả các cây, bình thường hóa bằng chiều dài đường dự kiến của một cây tìm kiếm nhị phân ngẫu nhiên:
+ điểm bất thường dựa trên chiều dài đường trung bình của tất cả các cây, tái lập theo từng bước tìm kiếm:
 
+```math
+\text{score}(x) = 2^{-\text{average\_path\_length}(x) / c(n)}
 ```
-score(x) = 2^(-average_path_length(x) / c(n))
-```
 
-Ở đâu `c(n)`là chiều dài đường dự kiến cho n mẫu. Điểm gần 1 có nghĩa là bất thường. Điểm gần 0.5 có nghĩa là bình thường. Điểm gần 0 có nghĩa là rất bình thường (thậm trong các cụm dày đặc).
+Trong số đó `c(n)` $n$个样本的期望路径长度──得分接近 1 表示异常,接近 0.5 表示正常,接近 0 表示非常正常,位于密集深处──
 
-**Strengths:**Không có giả định phân phối. Làm việc trong kích thước cao. Scales tốt (đối với kích thước mẫu vì mỗi cây sử dụng một mẫu phụ).
+**优点：**Không giả định phân bố, phù hợp với chiều cao, mở rộng tốt. Mỗi cây sử dụng mẫu, do đó đối với quy mô mẫu là thứ ba tuyến tính.
 
-**Weaknesses:**Đang giải với các bất thường ở các vùng dày đặc (sự đấm mốc).
+**缺点：**难以处理密集区域中的异常,即掩盖效应 (Masking Effect)                                                                                                                                                                                                                                                    
 
-**Key hyperparameters:**
-- `n_estimators`Số cây. 100 thường là đủ. Nhiều cây cung cấp điểm số ổn định hơn nhưng tính toán chậm hơn.
-- `max_samples`Số lượng mẫu trên mỗi cây. 256 là mặc định trong giấy ban đầu. Giá trị nhỏ hơn làm cho từng cây ít chính xác hơn nhưng tăng sự đa dạng. Phân mẫu là điều làm cho rừng cách ly nhanh hơn - mỗi cây nhìn thấy một phần nhỏ dữ liệu.
-- `contamination`: Phân tích dự kiến của các bất thường. Chỉ được sử dụng để thiết lập ngưỡng. Không ảnh hưởng đến điểm số.
+**关键超参数：**
+- `n_estimators`Số lượng cây:: : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : 
+- `max_samples`Số lượng mẫu của mỗi cây. Các bài viết gốc được thông báo là 256.
+- `contamination`: dự đoán tỷ lệ khác thường. Chỉ dùng để thiết lập giá trị, không ảnh hưởng đến điểm riêng.
 
-### Tỷ lệ giá trị ngoại lệ tại địa phương (LOF)
+### 局部离群因子 (Local Outlier Factor, LOF)
 
 LOF so sánh mật độ địa phương xung quanh một điểm với mật độ xung quanh hàng xóm của nó.
 
-**How it works:**
-1. Đối với mỗi điểm, tìm k hàng xóm gần nhất của nó
-2. Xét mật độ khả năng tiếp cận địa phương (bố phố dày đặc như thế nào)
-3. So sánh mật độ của mỗi điểm với mật độ của hàng xóm của nó
-4. Nếu một điểm có mật độ thấp hơn nhiều so với các hàng xóm của nó, nó là một ngoại lệ
+**工作方式：**
+1. Vì mỗi điểm tìm kiếm $k$个 gần đây
+2. 计算局部可达密度 (nhiều lượng khả năng tiếp cận địa phương), tức là khu vực lân cận có nhiều mật độ
+3. So sánh mật độ của mỗi điểm với mật độ của hàng xóm
+4. Nếu mật độ của một điểm thấp hơn so với hàng xóm, đó là điểm tách biệt.
 
-**LOF score:**
-- LOF gần 1.0 có nghĩa là mật độ tương tự như các hàng xóm (tình thường)
-- LOF lớn hơn 1,0 nghĩa là mật độ thấp hơn so với các hàng xóm (có khả năng bất thường)
-- LOF lớn hơn nhiều so với 1.0 (ví dụ, 2.0+) có nghĩa là mật độ thấp hơn đáng kể (có thể bất thường)
+**LOF 得分：**
+- 接近 1.0: mật độ gần với hàng xóm, bình thường
+- Tăng hơn 1.0: mật độ thấp hơn hàng xóm, có thể bất thường
+- 远大于1.0, ví dụ: hơn 2.0: mật độ đáng kể thấp hơn, rất có thể bất thường
 
-Phần "địa phương" là quan trọng. Hãy xem xét một tập dữ liệu có hai cluster: một cluster dày đặc 1000 điểm và một cluster hiếm 50 điểm. Một điểm ở cạnh cluster hiếm không phải là bất thường trên toàn cầu - nó có 50 hàng xóm. Nhưng nó là bất thường trên địa phương nếu hàng xóm trực tiếp của nó dày đặc hơn nó. LOF nắm bắt sắc thái này mà các phương pháp toàn cầu bỏ lỡ.
+ Localization rất quan trọng. 设数据集 có hai : chứa 1000 điểm mật độ và chứa 50 điểm 稀疏──稀疏 边缘 điểm không bình thường, nó có 50 điểm lân cận; nhưng nếu điểm lân cận mật hơn nó, nó có thể nắm bắt các chi tiết như vậy trên toàn bộ.
 
-**Strengths:**Khám phá các bất thường địa phương (điểm bất thường trong khu vực của họ, ngay cả khi chúng không phải là bất thường trên toàn cầu).
+**优点：**检测局部异常, tức là bất thường trong vùng lân cận, ngay cả khi toàn bộ địa điểm không bất thường.
 
-**Weaknesses:**Hạt chậm trên các tập dữ liệu lớn (O(n^2) để thực hiện ngây thơ. Nhận thức về sự lựa chọn của k. Không hoạt động tốt trong các chiều kích rất cao (đại phận về chiều kích ảnh hưởng đến tính toán khoảng cách).
+**缺点：**Trong tập dữ liệu lớn, chậm, đơn giản thực hiện$O(n^2)$; đối với $k$∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆
 
-### So sánh
+### 方法比较(So sánh)
 
-| Method | Assumptions | Speed | Handles High Dims | Detects Local Anomalies |
+| 方法 | 假设 | 速度 | 处理高维 | 检测局部异常 |
 |--------|------------|-------|-------------------|------------------------|
-| Z-score | Normal distribution | Very fast | Yes (per feature) | No |
-| IQR | None (per feature) | Very fast | Yes (per feature) | No |
-| Isolation Forest | None | Fast | Yes | Partially |
-| LOF | Distance is meaningful | Slow | Poorly | Yes |
+| Z 分数（Z-Score） | 正态分布 | 很快 | 是，逐特征 | 否 |
+| 四分位距（IQR） | 无，逐特征 | 很快 | 是，逐特征 | 否 |
+| 孤立森林（Isolation Forest） | 无 | 快 | 是 | 部分 |
+| 局部离群因子（LOF） | 距离有意义 | 慢 | 较差 | 是 |
 
-### Những thách thức đánh giá
+### 评估挑战 (Phác động đánh giá)
 
-Việc đánh giá các máy dò bất thường khó hơn đánh giá các bộ phân loại:
+异常检测器比分类器更难评估:
 
-- **Extreme class imbalance.**Với sự bất thường 0,1%, dự đoán "tự nhiên" cho mọi thứ sẽ mang lại độ chính xác 99,9%.
-- **AUROC is misleading.**Với sự mất cân bằng nặng, AUROC có thể trông tốt ngay cả khi mô hình bỏ lỡ hầu hết các bất thường ở ngưỡng thực tế.
-- **Better metrics:**Precision@k (từ các mục được đánh dấu ở trên cùng k, bao nhiêu là bất thường thực tế), AUPRC (vùng dưới đường cong thu hồi chính xác), và thu hồi với tỷ lệ dương tính sai cố định.
+- **极端类别不平衡。**
+- **AUROC 会误导。**Trong những tình huống bất cân nghiêm trọng, ngay cả khi mô hình bị bỏ lỡ hầu hết các bất bình thường dưới giá trị thực tế, AUROC cũng có thể rất tốt.
+- **更好的指标：**前 k 项精确率(Precision@k,前 $k$个标记项中多少是真异常) 、精确率召回率曲线下面积 (AUPRC), cũng như tỷ lệ召回 dưới tỷ lệ giả định dương tính.
 
 ```mermaid
 flowchart LR
-    A[Raw Data] --> B[Train on Normal Data Only]
-    B --> C[Score All Test Data]
-    C --> D[Rank by Anomaly Score]
-    D --> E[Evaluate Top-K Flagged Items]
-    E --> F[Precision at K / AUPRC]
+    A[原始数据] --> B[只用正常数据训练]
+    B --> C[对所有测试数据评分]
+    C --> D[按异常得分排序]
+    D --> E[评估排名前 K 的标记项]
+    E --> F[前 K 项精确率 / AUPRC]
 
     style A fill:#f9f,stroke:#333
     style F fill:#9f9,stroke:#333
 ```
 
-### Đường ống phát hiện bất thường
+### 异常检测流水线(Đường ống phát hiện bất động sản)
 
-Trong thực tế, việc phát hiện bất thường theo dòng công việc này:
+实践中采用以下流程:
 
-1. **Collect baseline data.**Lý tưởng nhất, một thời gian mà bạn biết không có bất thường (hoặc rất ít).
-2. **Feature engineering.**Các tính năng nguyên liệu cộng với các tính năng xuất phát (điểm thống kê xoay, tính năng thời gian, tỷ lệ).
-3. **Train the detector.**Nhận được dữ liệu cơ bản, mô hình sẽ tìm hiểu "thông thường" như thế nào.
-4. **Score new data.**Mỗi quan sát mới đều được đánh giá bất thường.
-5. **Threshold selection.**Chọn điểm cắt giảm. Đây là một quyết định kinh doanh: ngưỡng cao hơn có nghĩa là ít báo động sai nhưng nhiều bất thường bị bỏ qua hơn.
-6. **Alert and investigate.**Các điểm được đánh dấu sẽ được xem xét bởi con người hoặc phản ứng tự động.
-7. **Feedback collection.**Hãy ghi lại liệu các mục được đánh dấu là bất thường đúng hay báo động sai.
+1. **收集基线数据。**Trong trường hợp lý tưởng, chọn đã biết không có bất thường hoặc bất thường rất ít thời gian.
+2. **特征工程。**Các đặc điểm ban đầu được thêm vào các đặc điểm, chẳng hạn như số liệu phân tích, thời gian, tỷ lệ.
+3. **训练检测器。**Trong cơ sở dữ liệu phù hợp, để mô hình học tập  bình thường 
+4. **对新数据评分。**Mỗi bài kiểm tra mới đều có điểm khác nhau.
+5. **选择阈值。**确定分截断点──这是业务决策:值越高,误报越少,漏掉异常越多──
+6. **告警与调查。**sẽ đánh dấu điểm giao cho nhân tạo phản hồi hoặc tự động phản ứng.
+7. **收集反馈。**记录标记项是真异常还是错误报, sử dụng các bộ kiểm tra đánh giá dữ liệu này,并持续调整值──
 
-Các phân phối dữ liệu thay đổi, các loại bất thường mới xuất hiện, và ngưỡng cần phải được điều chỉnh.
+流水线永远不会一劳永逸── dữ liệu phân bố sẽ thay đổi, các loại khác thường mới sẽ xuất hiện, giá trị cần được điều chỉnh──把异常检测视为持续运行的系统,而不是一次性模型──
 
 ```figure
 f3-anomaly-fence
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-Mã trong `code/anomaly_detection.py`thực hiện điểm Z, IQR, và rừng cách ly từ đầu.
+`code/anomaly_detection.py`Mã Trung từ 0 thực hiện Z 分数、IQR 和孤立森林──
 
-### Đám tử điểm Z
+### Z 分数检测器(Z-Score Detector)
 
 ```python
 def zscore_detect(X, threshold=3.0):
@@ -246,9 +246,9 @@ def zscore_detect(X, threshold=3.0):
     return z.max(axis=1) > threshold
 ```
 
-Đánh dấu một điểm nếu bất kỳ tính năng nào vượt quá ngưỡng.
+Thực hiện đơn giản và định lượng, chỉ khi một đặc điểm vượt quá giá trị thì đánh dấu điểm này.
 
-### Bộ phát hiện IQR
+### 四分位距检测器 (IQR Detector)
 
 ```python
 def iqr_detect(X, factor=1.5):
@@ -262,11 +262,19 @@ def iqr_detect(X, factor=1.5):
     return outside.any(axis=1)
 ```
 
-### Hầm rừng cách ly từ đầu
+### Từ零实现孤立森林 (từ Zero)
 
-Việc thực hiện từ đầu tạo ra cây cách ly mà ngẫu nhiên phân vùng không gian tính năng:
+Từ không thực hiện qua xây dựng cây cách ly, tự chia các đặc điểm không gian:
 
 ```python
+def _c_factor(n):
+    if n <= 1:
+        return 0.0
+    if n == 2:
+        return 1.0
+    return 2.0 * (np.log(n - 1) + 0.5772156649) - 2.0 * (n - 1.0) / n
+
+
 class IsolationTree:
     def __init__(self, max_depth):
         self.max_depth = max_depth
@@ -290,19 +298,32 @@ class IsolationTree:
         self.left = IsolationTree(self.max_depth).fit(X[left_mask], depth + 1)
         self.right = IsolationTree(self.max_depth).fit(X[~left_mask], depth + 1)
         return self
+
+    def path_length(self, x, depth=0):
+        if self.is_leaf:
+            return depth + _c_factor(self.size)
+        if x[self.feature] < self.threshold:
+            return self.left.path_length(x, depth + 1)
+        return self.right.path_length(x, depth + 1)
 ```
 
-Dường độ đường để cô lập một điểm xác định điểm bất thường của nó.
+隔离一个点的路径长度决定异常分,路径越短越异常──
 
-- `IsolationForest`lớp bao nhiều cây:
+`IsolationForest`类封装多棵树:
 
 ```python
 class IsolationForest:
     def __init__(self, n_estimators=100, max_samples=256, seed=42):
         self.n_estimators = n_estimators
         self.max_samples = max_samples
+        self.seed = seed
+        self.trees = []
+        self.n_train = 0
 
     def fit(self, X):
+        self.n_train = X.shape[0]
+        rng = np.random.RandomState(self.seed)
+        self.trees = []
         sample_size = min(self.max_samples, X.shape[0])
         max_depth = int(np.ceil(np.log2(sample_size)))
         for _ in range(self.n_estimators):
@@ -310,28 +331,33 @@ class IsolationForest:
             tree = IsolationTree(max_depth=max_depth)
             tree.fit(X[idx])
             self.trees.append(tree)
+        return self
 
     def anomaly_score(self, X):
-        avg_path = average path length across all trees
-        scores = 2.0 ** (-avg_path / c(max_samples))
-        return scores
+        avg_path = np.zeros(X.shape[0])
+        for tree in self.trees:
+            for i in range(X.shape[0]):
+                avg_path[i] += tree.path_length(X[i])
+        avg_path /= self.n_estimators
+        c = _c_factor(min(self.max_samples, self.n_train))
+        return 2.0 ** (-avg_path / c) if c > 0 else np.zeros(X.shape[0])
 ```
 
-Tỷ lệ bình thường hóa`c(n)`là chiều dài đường dự kiến của một tìm kiếm không thành công trong một cây tìm kiếm nhị phân với n yếu tố.`2 * H(n-1) - 2*(n-1)/n`nơi `H`là số hài hòa. Sự bình thường hóa này đảm bảo điểm số là tương đương giữa các bộ dữ liệu có kích thước khác nhau.
+归一化因子 `c(n)`(代码中 `_c_factor`) là bao gồm$n$个元素的二叉搜索树中失败搜索的期望路径长度,等于 `2 * H(n-1) - 2*(n-1)/n`, trong số đó `H`是调和数(Harmony Number) ⋅ giống như các bài viết rừng cách ly nguyên thủy,代码 đã sử dụng tiêu chuẩn gần như `H(i) ≈ ln(i) + 0.5772`(欧拉常数)  归结确保分数可比较不同规模数据集
 
-### Các kịch bản demo
+### 演示场景(Demo kịch bản)
 
-Mã tạo ra nhiều kịch bản thử nghiệm:
+代码生成多个测试场景:
 
-1. **Single cluster with outliers.**Một cụm Gaussian 2D với các bất thường được tiêm từ xa trung tâm.
-2. **Multimodal data.**Ba cluster với kích thước và mật độ khác nhau. điểm giữa các cluster là bất thường. điểm Z-score đấu tranh vì các phạm vi tính năng là rộng.
-3. **High-dimensional data.**50 tính năng, nhưng bất thường khác nhau chỉ trong 5 trong số đó.
+1. **带离群点的单簇。**2 Vị trí cao, ở trung tâm xa, được tiêm vào bất thường.
+2. **多峰数据。**Có 3 kích thước và độ mật độ khác nhau, điểm khác nhau.
+3. **高维数据。**50 đặc điểm, nhưng đặc điểm khác nhau chỉ trong 5 đặc điểm.
 
-Mỗi bản demo so sánh tất cả các phương pháp sử dụng độ chính xác, nhớ lại, F1, và Precision@k.
+Mỗi bài thuyết trình sử dụng tỷ lệ chính xác, tỷ lệ triệu hồi, F1 và Precision@k
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Với sklearn (sử dụng các ứng dụng thư viện, không phải từ đầu):
+Sử dụng thư viện thực hiện, chứ không phải thực hiện từ không:
 
 ```python
 from sklearn.ensemble import IsolationForest
@@ -346,24 +372,24 @@ lof.fit(X_train)
 predictions = lof.predict(X_test)
 ```
 
-Lưu ý `contamination`đặt đúng là quan trọng -- quá thấp bỏ qua các bất thường, quá cao tạo ra báo động sai.
+chú ý,`contamination`设置预期异常比例──设置正确 rất quan trọng: quá thấp sẽ bỏ qua bất thường, quá cao sẽ tạo ra báo cáo sai lầm──
 
-Mã trong `anomaly_detection.py`so sánh các triển khai từ đầu với sklearn trên cùng một dữ liệu.
+`anomaly_detection.py`Mã trong đó được so sánh trên cùng dữ liệu từ zero thực hiện với sklearn.
 
-### Skillarn Parameter ô nhiễm
+### Skimen của 污染比例参数(sklearn 污染参数)
 
-- `contamination`tham số trong sklearn xác định ngưỡng để chuyển đổi điểm bất thường liên tục thành dự đoán nhị phân.
+sklearn 中的 `contamination`Quyết định sẽ chuyển đổi số điểm bất thường tiếp theo thành giá trị dự đoán 2元, không thay đổi số điểm dưới cùng.
 
 ```python
 iso_5 = IsolationForest(contamination=0.05)
 iso_10 = IsolationForest(contamination=0.10)
 ```
 
-Cả hai đều có điểm bất thường tương tự.`iso_5`chỉ huy 5% hàng đầu trong khi `iso_10`Nếu bạn không biết tỷ lệ bất thường thực sự (thường bạn không biết), hãy đặt ô nhiễm lên "tự động" và làm việc trực tiếp với điểm số thô.
+ hai người đều có điểm số khác nhau, nhưng `iso_5`标记前 5%`iso_10`Nếu bạn không biết tỷ lệ bất thường thực sự, thường là như vậy, sẽ ô nhiễm được đặt là "động cơ", trực tiếp sử dụng điểm số nguyên thủy.
 
-### SVM một lớp
+### 单类支持向量机 (một lớp SVM)
 
-Một bộ phát hiện bất thường không được giám sát khác đáng biết. Một lớp SVM phù hợp với một ranh giới xung quanh dữ liệu bình thường trong một không gian tính năng chiều cao (nghiên dùng thủ thuật hạt nhân).
+Đây là một thiết bị kiểm tra bất thường không giám sát đáng hiểu khác.
 
 ```python
 from sklearn.svm import OneClassSVM
@@ -373,91 +399,91 @@ oc_svm.fit(X_train)
 predictions = oc_svm.predict(X_test)
 ```
 
-- `nu`Các thông số này được phân tích với các thông số có thể được phân tích bằng các thông số có thể được phân tích bằng các thông số có thể được phân tích bằng các thông số có thể được phân tích bằng các thông số có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể có thể.
+`nu`Các yếu tố gần giống biểu hiện tỷ lệ bất thường.
 
-### Phương pháp tự động mã hóa (Preview)
+### 自编码器方法预览(Tương tự mã hóa Phương pháp, Xem trước)
 
-Autoencoder là mạng thần kinh học tập nén và tái cấu trúc dữ liệu. Đào tạo trên dữ liệu bình thường. Vào thời điểm thử nghiệm, các bất thường có lỗi tái cấu trúc cao bởi vì mạng đã học cách tái cấu trúc chỉ các mẫu bình thường.
+Bản lập trình tự mã hóa (Autoencoder) là một hệ thống học tập tập tập trung và tái tạo dữ liệu trong mạng thần kinh.
 
-Điều này được bao gồm trong giai đoạn 3 (Depth Learning), nhưng nguyên tắc là giống nhau: mô hình những gì là bình thường, đánh dấu những gì lệch.
+第3 阶段深度学习会介绍它, nhưng nguyên tắc là giống nhau:建模正常,标记偏离.
 
-### Tạo ra việc phát hiện bất thường
+### 集成异常检测(Tình sát phát hiện bất thường)
 
-Cũng giống như các phương pháp tập hợp cải thiện phân loại (Lớp 11) , kết hợp nhiều máy dò bất thường cải thiện phát hiện. Cách tiếp cận đơn giản nhất:
+Như cách tích hợp của bài học 11 cải thiện phân loại, tập hợp nhiều máy kiểm tra bất thường cũng có thể cải thiện kiểm tra.
 
-1. Động cơ phát hiện nhiều (Z-score, IQR, rừng cách ly, LOF)
-2. Tiêu chuẩn điểm của mỗi máy dò đến [0, 1]
-3. Tỷ lệ trung bình điểm bình thường
-4. Điểm cờ trên ngưỡng điểm trung bình
+1. 运行多个检测器, ví dụ như Z 分数、IQR、孤立森林、LOF
+2. 将各检测器分归归一化到 [0, 1]
+3. Đối với tỷ lệ kết hợp
+4. 标记平均分超过值的点
 
-Điều này làm giảm các điểm dương tính sai bởi vì các phương pháp khác nhau có các chế độ thất bại khác nhau. Một điểm được đánh dấu bởi cả bốn phương pháp đều gần như chắc chắn là bất thường.
+Các phương pháp khác nhau có các mô hình thất bại khác nhau, do đó có thể giảm các sai báo cáo.
 
-Các bộ tích hợp tinh vi hơn cân nặng mỗi bộ dò bằng độ tin cậy ước tính của nó (được đo trên một bộ xác thực với bất thường được biết đến, nếu có).
+Các tập hợp phức tạp hơn sẽ được tăng cường độ tin cậy theo ước tính của các nhà kiểm tra. Nếu có chứa tập hợp chứng minh bất thường được biết, có thể đo độ tin cậy trên.
 
-### Các cân nhắc về sản xuất
+### 生产环境注意事项 (Phác thảo về sản xuất)
 
-1. **Threshold drift.**Khi phân phối dữ liệu thay đổi, ngưỡng cố định trở nên lỗi thời.
-2. **Alert fatigue.**Quá nhiều báo động sai và các nhà khai thác ngừng chú ý. Bắt đầu với ngưỡng cao (càng ít, báo cáo đáng tin cậy hơn) và giảm nó khi sự tin tưởng xây dựng.
-3. **Ensemble approach.**Trong sản xuất, kết hợp nhiều máy dò. Chỉ đánh dấu một điểm nếu nhiều phương pháp đồng ý nó là bất thường. Điều này làm giảm đáng kể dương tính sai.
-4. **Feature engineering.**Các tính năng nguyên thô hiếm khi đủ. Thêm số liệu thống kê, tỷ lệ, thời gian kể từ sự kiện cuối cùng và các tính năng cụ thể về miền.
-5. **Feedback loop.**Khi các nhà khai thác điều tra các mục được đánh dấu và xác nhận hoặc từ chối chúng, đưa chúng trở lại hệ thống.
+1. **阈值漂移（Threshold Drift）。**Sau khi phân bố dữ liệu thay đổi, giá trị cố định sẽ qua thời gian.
+2. **告警疲劳（Alert Fatigue）。**误报太多,操作员就不再关注――先用较高值,减少报警并提高可靠性,建立信任后再降低――
+3. **集成方案。**Trong sản xuất, nhiều máy kiểm tra, chỉ có nhiều phương pháp đồng ý đánh dấu bất thường, có thể giảm đáng kể các thông báo sai lầm.
+4. **特征工程。**Các đặc điểm ban đầu là rất ít đủ, nên tham gia vào phân tích phân tích, tỷ lệ, thời gian và lĩnh vực của sự kiện tiếp theo.
+5. **反馈循环（Feedback Loop）。**操作人员 điều tra các dấu hiệu được xác nhận hoặc loại bỏ, sẽ kết quả chống lại hệ thống.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
-- `outputs/skill-anomaly-detector.md`-- một kỹ năng quyết định để chọn máy dò đúng
-- `code/anomaly_detection.py`-- Z-score, IQR, và rừng cách ly từ đầu, với so sánh sklearn
+本课产 出:
+- `outputs/skill-anomaly-detector.md`: chọn合适检测器's quyết định kỹ năng
+- `code/anomaly_detection.py`Từ không thực hiện Z 分数、IQR、孤立森林,并与 sklearn so sánh
 
-### Chọn một ngưỡng
+### 选择值(Sử một ngưỡng)
 
-Điểm bất thường là liên tục, bạn cần một ngưỡng để đưa ra quyết định nhị phân. Đây là một quyết định kinh doanh, không phải là một quyết định kỹ thuật.
+n thường xuyên, cần phải đưa ra quyết định hai chiều.
 
-Hãy xem hai trường hợp:
-- **Fraud detection.**Thiết lập ngưỡng thấp để bắt được nhiều gian lận hơn, chấp nhận nhiều báo động sai hơn.
-- **Equipment maintenance.**Một báo động sai nghĩa là một việc tắt không cần thiết chi phí .$50,000. A missed failure means a $Đặt ngưỡng để cân bằng chi phí này.
+考虑两种场景:
+- **欺诈检测。**漏掉欺诈成本高, bao gồm từ chối thanh toán và mất niềm tin khách hàng; báo cáo sai lầm chỉ cần nhà phân tích dành 5 phút để điều tra.
+- **设备维护。**误报引发不必停机,成本50.000 美元;漏掉故障 có nghĩa là 500.000 美元维修──应设置值平衡两种成本──
 
-Trong cả hai trường hợp, ngưỡng tối ưu phụ thuộc vào tỷ lệ chi phí giữa dương tính giả và âm tính giả.
+Trong hai trường hợp, giá trị tốt nhất phụ thuộc vào tỷ lệ chi phí giả tích cực và giả âm.
 
-### Tăng quy mô cho sản xuất
+### 扩展到生产(Tăng quy mô đến sản xuất)
 
-Đối với việc phát hiện bất thường trong thời gian thực trong sản xuất:
+Thực tế trong môi trường sinh sản:
 
-1. **Batch training, online scoring.**Trình luyện mô hình thường xuyên (ngày, tuần) dựa trên dữ liệu bình thường gần đây.
-2. **Feature computation must match.**Nếu bạn đã được đào tạo với thống kê tròn trong 30 ngày, bạn cần 30 ngày lịch sử để tính toán các tính năng cho một quan sát mới.
-3. **Score distribution monitoring.**Theo dõi phân phối điểm số bất thường theo thời gian. Nếu điểm trung bình trôi lên, dữ liệu đang thay đổi hoặc mô hình đã lỗi thời.
-4. **Explainability.**Khi bạn đánh dấu một bất thường, hãy nói tại sao. Điểm Z: "Cấu tích X là 4,2 lệch tiêu chuẩn trên bình thường".
+1. **批量训练、在线评分。**定期, ví dụ hàng ngày hoặc hàng tuần, sử dụng mô hình đào tạo dữ liệu bình thường gần đây; mỗi quan sát mới đạt đến thời điểm ngay lập tức.
+2. **特征计算必须一致。**Nếu tập luyện sử dụng 30 天滚动统计量, cho các tính năng tính toán mới cần 30 天历史,应缓存 cần lịch sử.
+3. **监控得分分布。**Theo sự thay đổi của điểm số bất thường. Nếu điểm trung bình tăng, có thể là sự thay đổi dữ liệu, cũng có thể là mô hình quá thời gian.
+4. **可解释性（Explainability）。**标记异常时说明原因──Z 分数:特征 X cao hơn mức bình thường 4.2 个标准差──孤立森林:此点平均经过3.1次分裂就被隔离,正常点需要8.5次──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Threshold tuning.**Đánh giá điểm Z với ngưỡng từ 1.0 đến 5.0 trong các bước 0,5.
+1. **阈值调优。**Từ 1.0 đến 5.0 chạy máy kiểm tra số phân Z, vẽ tỉ lệ chính xác và tỷ lệ quay lại của các giá trị.
 
-2. **Multivariate anomalies.**Tạo dữ liệu 2D nơi mỗi tính năng riêng lẻ trông bình thường, nhưng sự kết hợp là bất thường (ví dụ, các điểm xa từ đường viền cluster chính).
+2. **多变量异常。**Xây dựng dữ liệu hai chiều, làm cho mỗi đặc điểm độc lập nhìn thấy đều bình thường, nhưng các cấu trúc khác thường, chẳng hạn như cách xa chủ nhân  đối với các góc đường.
 
-3. **LOF from scratch.**Thực hiện Local Outlier Factor sử dụng k-cô lân cận. So sánh với LocalOutlierFactor của sklearn trên cùng một dữ liệu. Sử dụng k=10 và k=50 - cách lựa chọn k ảnh hưởng đến kết quả như thế nào?
+3. **从零实现 LOF。**Sử dụng K gần thực hiện các yếu tố phân nhóm địa phương, trên cùng dữ liệu với LocalOutlierFactor của sklearn so sánh.$k=10$和 $k=50$- Tôi không biết.$k$Sự lựa chọn ảnh hưởng đến kết quả như thế nào?
 
-4. **Streaming anomaly detection.**Thay đổi bộ phát hiện điểm Z để hoạt động trong một thiết lập phát trực tuyến: cập nhật trung bình chạy và biến số khi các điểm mới đến ( thuật toán trực tuyến của Welford). So sánh với điểm Z-chọn trên cùng một dữ liệu.
+4. **流式异常检测。** sửa đổi kiểm tra số Z, biến nó phù hợp với môi trường dòng chảy: New Point Arrival, sử dụng thuật toán trên mạng Welford cập nhật vận hành giá trị trung bình và tỷ lệ khác nhau.
 
-5. **Real-world evaluation.**Hãy lấy một bộ dữ liệu có bất thường được biết đến (ví dụ: gian lận thẻ tín dụng từ Kaggle). Thử đánh giá tất cả bốn phương pháp bằng cách sử dụng precision@100, precision@500 và AUPRC. phương pháp nào hiệu quả nhất? Tại sao?
+5. **真实评估。** chọn có tập dữ liệu khác thường được biết đến, ví dụ như Kaggle  thẻ tín dụng gian lận dữ liệu.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Anomaly | "Outlier, unusual point" | A data point that deviates significantly from the expected pattern of normal data |
-| Point anomaly | "A single weird value" | An individual observation that is unusual regardless of context |
-| Contextual anomaly | "Normal value, wrong context" | An observation that is unusual given its context (time, location, etc.) but might be normal in another context |
-| Isolation Forest | "Random splits to find outliers" | An ensemble of random trees that isolates anomalies with fewer splits than normal points |
-| Local Outlier Factor | "Compare density to neighbors" | A method that flags points whose local density is much lower than their neighbors' density |
-| Z-score | "Standard deviations from mean" | (x - mean) / std, measuring how far a point is from the center in units of standard deviation |
-| IQR | "Interquartile range" | Q3 - Q1, measuring the spread of the middle 50% of data, used for robust outlier detection |
-| Contamination | "Expected fraction of anomalies" | A hyperparameter telling the detector what proportion of the data it should flag as anomalous |
-| Precision@k | "Of the top k flags, how many are real" | Precision computed on only the k most suspicious points, useful for imbalanced anomaly detection |
-| AUPRC | "Area under precision-recall curve" | A metric that summarizes precision-recall performance across all thresholds, better than AUROC for imbalanced data |
+| 异常（Anomaly） | “离群点、不寻常点” | 显著偏离正常数据预期模式的数据点 |
+| 点异常（Point Anomaly） | “单个奇怪的值” | 无论上下文如何都不寻常的单个观测 |
+| 上下文异常（Contextual Anomaly） | “正常值，错误上下文” | 在时间、地点等给定上下文中不寻常，但在其他上下文可能正常的观测 |
+| 孤立森林（Isolation Forest） | “随机分裂找离群点” | 通过比正常点更少的分裂隔离异常的随机树集成 |
+| 局部离群因子（Local Outlier Factor） | “与邻居比较密度” | 标记局部密度远低于邻居密度的点的方法 |
+| Z 分数（Z-Score） | “离均值多少个标准差” | $(x - \text{mean}) / \text{std}$，以标准差为单位衡量点偏离中心的距离 |
+| 四分位距（IQR） | “四分位间距” | $Q3 - Q1$，衡量中间 50% 数据的离散程度，用于鲁棒离群检测 |
+| 污染比例（Contamination） | “预期异常比例” | 告诉检测器应将多少比例数据标为异常的超参数 |
+| 前 k 项精确率（Precision@k） | “前 k 个标记中多少是真的” | 仅对最可疑的 $k$ 个点计算精确率，适用于不平衡异常检测 |
+| 精确率–召回率曲线下面积（AUPRC） | “PR 曲线下的面积” | 汇总所有阈值下精确率与召回率表现的指标，对不平衡数据优于 AUROC |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Liu et al., Isolation Forest (2008)](https://cs.nju.edu.cn/zhouzh/zhouzh.files/publication/icdm08b.pdf)-- giấy rừng cách ly ban đầu
-- [Breunig et al., LOF: Identifying Density-Based Local Outliers (2000)](https://dl.acm.org/doi/10.1145/342009.335388)-- giấy LOF gốc
-- [scikit-learn Outlier Detection docs](https://scikit-learn.org/stable/modules/outlier_detection.html)-- tổng quan tất cả các máy dò bất thường sklearn
-- [Chandola et al., Anomaly Detection: A Survey (2009)](https://dl.acm.org/doi/10.1145/1541880.1541882)-- khảo sát toàn diện về các phương pháp phát hiện bất thường
-- [Goldstein and Uchida, A Comparative Evaluation of Unsupervised Anomaly Detection Algorithms (2016)](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0152173)-- so sánh bằng chứng của 10 phương pháp trên các tập dữ liệu thực
+- [Liu 等：孤立森林（Isolation Forest，2008）](https://cs.nju.edu.cn/zhouzh/zhouzh.files/publication/icdm08b.pdf): isolação森林原始论文
+- [Breunig 等：LOF：识别基于密度的局部离群点（Identifying Density-Based Local Outliers，2000）](https://dl.acm.org/doi/10.1145/342009.335388):LOF 原始论文
+- [scikit-learn 离群检测文档（Outlier Detection Docs）](https://scikit-learn.org/stable/modules/outlier_detection.html):sklearn tất cả các bài kiểm tra bất thường
+- [Chandola 等：异常检测综述（Anomaly Detection: A Survey，2009）](https://dl.acm.org/doi/10.1145/1541880.1541882): Thông tin tổng thể về các phương pháp kiểm tra bất thường
+- [Goldstein 与 Uchida：无监督异常检测算法的比较评估（A Comparative Evaluation of Unsupervised Anomaly Detection Algorithms，2016）](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0152173): Bước thực tế để so sánh 10 phương pháp trên tập dữ liệu thực tế

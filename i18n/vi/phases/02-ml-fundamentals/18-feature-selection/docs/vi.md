@@ -1,214 +1,212 @@
-# Chọn tính năng
+# 特征选择(Sử chọn tính năng)
 
-> Nhiều tính năng không tốt hơn, nhưng những tính năng đúng hơn.
+> Đặc điểm không phải là càng nhiều càng tốt, mà là chọn đối với tài năng tốt hơn.
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 2, Lessons 01-09, 08 (feature engineering)
-**Time:** ~75 minutes
+**Prerequisites:** 第 2 阶段，第 01–09 课、08 课：特征工程（Feature Engineering）
+**Time:** 约 75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện các phương pháp lọc (nới hạn biến thể, thông tin lẫn nhau, chi-quad) và phương pháp bao bì (RFE, lựa chọn phía trước) từ đầu
-- Giải thích tại sao thông tin lẫn nhau nắm bắt các mối quan hệ không tuyến tính tính- mục tiêu mà mối tương quan không có
-- So sánh L1 regularization (đánh chọn tích hợp) với RFE (đánh chọn bao bì) và đánh giá các tradeoff tính toán của chúng
-- Xây dựng một đường ống chọn tính năng kết hợp nhiều phương pháp và chứng minh tổng quát hóa tốt hơn trên dữ liệu được giữ
+- Từ零实现过法 (Phương pháp lọc,方差值,互信息) 包装法 (Phương pháp gói, RFE) và嵌入法 (Phương pháp nhúng,L1、树重要性), và trong bài tập bổ sung
+- 解释 lẫn nhau thông tin tại sao có thể nắm bắt các đặc điểm không liên quan của các lỗi  mối quan hệ mục tiêu
+- So sánh L1 正则化 (嵌入式选择) với RFE (包装式选择), đánh giá tính toán chi phí cân bằng
+- Construction composite multi-method of characteristics Select flowlines, hiển thị sự cải thiện toàn diện hóa trên dữ liệu để lại
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn có 500 tính năng. mô hình của bạn đào tạo chậm, quá tải liên tục, và không ai có thể giải thích những gì nó đã học được. Bạn thêm thêm nhiều tính năng hy vọng để cải thiện hiệu suất. Nó trở nên tồi tệ hơn.
+Bạn có 500 đặc điểm. Mô hình luyện tập chậm, liên tục, không ai có thể giải thích nó đã học được gì. Bạn muốn tăng các đặc điểm để cải thiện hiệu suất, kết quả tồi tệ hơn.
 
-Đây là lời nguyền của tính chiều trong hành động. Khi số lượng các tính năng tăng lên, khối lượng không gian tính năng nổ ra. Điểm dữ liệu trở nên hẹp. Khoảng cách giữa các điểm hội tụ. Mô hình cần nhiều dữ liệu hơn để tìm các mẫu thực tế. Các tính năng tiếng ồn nhấn chìm các tính năng tín hiệu.
+Đây là một sự cố về độ lớn của tính cách. Với sự tăng trưởng của số lượng, sự bùng nổ của số lượng không gian, sự biến đổi của số lượng dữ liệu, sự biến đổi của khoảng cách.
 
-Sự lựa chọn tính năng là thuốc chống thuốc. Giảm tiếng ồn. Giữ lại các tính năng mang lại thông tin thực tế về mục tiêu. Kết quả: đào tạo nhanh hơn, tổng quát tốt hơn, và các mô hình bạn có thể thực sự giải thích.
+Trẻ chọn là giải pháp: loại bỏ tiếng ồn, loại bỏ dư thừa, giữ lại các đặc điểm mang thông tin mục tiêu thực sự. Kết quả là đào tạo nhanh hơn, phổ biến tốt hơn, mô hình cũng có thể giải thích rõ ràng.
 
-Mục tiêu không phải là sử dụng tất cả thông tin có sẵn mà là sử dụng thông tin đúng.
+Ưu điểm không phải là sử dụng tất cả thông tin có sẵn, mà sử dụng thông tin chính xác.
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Ba loại lựa chọn tính năng
+### Đặc điểm chọn lựa của ba loại phương pháp (Thứ loại chọn tính năng)
 
-Mỗi phương pháp lựa chọn tính năng rơi vào một trong ba loại:
+Mỗi phương pháp lựa chọn đặc điểm thuộc một trong ba loại sau:
 
 ```mermaid
 flowchart TD
-    A[Feature Selection Methods] --> B[Filter Methods]
-    A --> C[Wrapper Methods]
-    A --> D[Embedded Methods]
+    A[特征选择方法] --> B[过滤法]
+    A --> C[包装法]
+    A --> D[嵌入法]
 
-    B --> B1["Variance Threshold"]
-    B --> B2["Mutual Information"]
-    B --> B3["Chi-squared Test"]
-    B --> B4["Correlation Filtering"]
+    B --> B1["方差阈值"]
+    B --> B2["互信息"]
+    B --> B3["卡方检验"]
+    B --> B4["相关性过滤"]
 
-    C --> C1["Recursive Feature Elimination"]
-    C --> C2["Forward Selection"]
-    C --> C3["Backward Elimination"]
+    C --> C1["递归特征消除"]
+    C --> C2["前向选择"]
+    C --> C3["后向消除"]
 
-    D --> D1["L1 / Lasso Regularization"]
-    D --> D2["Tree-based Importance"]
-    D --> D3["Elastic Net"]
+    D --> D1["L1 / Lasso 正则化"]
+    D --> D2["基于树的重要性"]
+    D --> D3["弹性网络"]
 ```
 
-**Filter methods**và chỉ số mỗi tính năng một cách độc lập bằng cách sử dụng một thước đo thống kê. Họ không sử dụng mô hình.
+**过滤法（Filter Methods）**Sử dụng thống kê đánh giá độc lập mỗi đặc điểm, không sử dụng mô hình.
 
-**Wrapper methods**- tập hợp các mô hình để đánh giá các bộ phụ tính năng. Họ sử dụng hiệu suất mô hình như điểm số. Kết quả tốt hơn, nhưng tốn kém bởi vì họ tập lại mô hình nhiều lần.
+**包装法（Wrapper Methods）**Thông qua mô hình đào tạo đánh giá các đặc điểm của tập hợp, để kết quả tốt hơn, nhưng cần nhiều lần đào tạo lại, chi phí cao.
 
-**Embedded methods**chọn các tính năng như một phần của đào tạo mô hình. L1 điều chỉnh đẩy trọng lượng lên không. Cây quyết định chia thành các tính năng hữu ích nhất. Việc lựa chọn xảy ra trong quá trình lắp ráp, không phải là một bước riêng biệt.
+**嵌入法（Embedded Methods）**Trong quá trình đào tạo mô hình, chọn các đặc điểm. L1 chính thức sẽ áp lực trọng lượng lên 0, phân chia các quyết định theo các đặc điểm hữu ích nhất.
 
-### Tỉ lệ biến động
+### 方差值 (đối đa số)
 
-Nếu một tính năng hầu như không khác nhau giữa các mẫu, nó sẽ không mang lại thông tin.
+Cách đơn giản nhất. Nếu một đặc điểm trong các mẫu khác nhau hầu như không thay đổi, nó sẽ có hầu như không có thông tin.
 
-Hãy xem xét một tính năng là 0,0 cho 999 trong 1000 mẫu. sự khác biệt của nó gần bằng không. Không mô hình nào có thể sử dụng nó để phân biệt giữa các lớp.
+考虑一个特征, trong 1000 mẫu, 999 trên là 0,0, khác biệt gần như không. Không có mô hình có thể sử dụng nó phân biệt loại, nên sẽ di chuyển nó.
 
-```
-variance(x) = mean((x - mean(x))^2)
-```
-
-Đặt ngưỡng (ví dụ: 0.01). Thả mọi tính năng với sự biến đổi dưới đó. Điều này loại bỏ các tính năng liên tục hoặc gần liên tục mà không cần nhìn vào biến mục tiêu.
-
-Khi nào sử dụng nó: như một bước xử lý trước các phương pháp khác. Nó bắt được các tính năng rõ ràng vô dụng với chi phí gần bằng không.
-
-Giới hạn: một tính năng có thể có sự khác biệt cao và vẫn là tiếng ồn thuần túy.
-
-### Thông tin lẫn nhau
-
-Thông tin lẫn nhau đo lường mức độ biết giá trị của tính năng X làm giảm sự không chắc chắn về mục tiêu Y.
-
-```
-I(X; Y) = sum_x sum_y p(x, y) * log(p(x, y) / (p(x) * p(y)))
+```math
+\text{variance}(x) = \text{mean}\bigl((x - \text{mean}(x))^2\bigr)
 ```
 
-Nếu X và Y là độc lập, p(x, y) = p(x) * p(y), do đó thuật ngữ log là 0 và I(X; Y) = 0.
+设定值, ví dụ 0.01, xóa方差于该值的所有特征──这将移除常量或近常量特征, hoàn toàn không cần xem mục tiêu biến量──
 
-Lợi thế chính so với tương quan: thông tin lẫn nhau nắm bắt các mối quan hệ phi tuyến tính. Một tính năng có thể có không tương quan với mục tiêu nhưng thông tin lẫn nhau cao vì mối quan hệ là vuông hoặc định kỳ.
+适用时机: Trước khi sử dụng các phương pháp khác, như xử lý trước, gần như không tốn kém để tìm thấy các đặc điểm vô dụng rõ ràng.
 
-Đối với các tính năng liên tục, phân định thành thùng trước tiên (sự ước tính dựa trên histogram). Số lượng thùng ảnh hưởng đến ước tính - quá ít thùng mất thông tin, quá nhiều thùng thêm tiếng ồn. Một lựa chọn phổ biến: thùng vuông hoặc quy tắc Sturges (1 + log2(n)).
+Ưu điểm: Ưu điểm cao vẫn có thể là âm thanh thanh. Ưu điểm cao vẫn cần thiết, nhưng không đầy đủ.
+
+### 互信息(Tác giả lẫn nhau)
+
+互信息衡知道特征 $X$       $Y$Sự không chắc chắn đã giảm nhiều.
+
+```math
+I(X; Y) = \sum_x \sum_y p(x, y) \cdot \log \frac{p(x, y)}{p(x) \cdot p(y)}
+```
+
+Nếu $X$Với$Y$独立,$p(x, y) = p(x) \cdot p(y)$, đối với số đối với 0,$I(X; Y) = 0$$X$ cung cấp $Y$信息越多,互信息越高──
+
+So với sự liên quan, lợi thế quan trọng là có thể nắm bắt mối quan hệ không tuyến tính.
+
+连续特征先分箱离散化, tức là dựa trên hình ảnh trực tiếp ước tính.$\sqrt{n}$个箱,或斯特吉斯规则(Sturges' Rule,$1 + \log_2 n$(■)
 
 ```mermaid
 flowchart LR
-    A[Feature X] --> B[Discretize into Bins]
-    B --> C["Compute Joint Distribution p(x,y)"]
-    C --> D["Compute MI = sum p(x,y) * log(p(x,y) / p(x)p(y))"]
-    D --> E["Rank Features by MI Score"]
-    E --> F[Select Top K]
+    A[特征 X] --> B[离散化分箱]
+    B --> C["计算联合分布 p(x,y)"]
+    C --> D["计算 MI = sum p(x,y) * log(p(x,y) / p(x)p(y))"]
+    D --> E["按互信息得分排序特征"]
+    E --> F[选择前 K 个]
 ```
 
-### Phục tiêu tính năng tái phát (RFE)
+### 递归特征消除(Từ bỏ tính năng tái phát,RFE)
 
-RFE là một phương pháp bao bì. Nó sử dụng tính năng quan trọng của mô hình để cắt lặp đi lặp lại:
+RFE là phương pháp đóng gói, sử dụng các đặc điểm của mô hình
 
-1. Trình hình với tất cả các tính năng
-2. Các tính năng cấp độ theo tầm quan trọng (tỷ lệ đối với các mô hình tuyến tính, giảm tạp chất đối với cây)
-3. Xóa các tính năng ít quan trọng nhất
-4. Lặp lại cho đến khi số lượng các tính năng mong muốn vẫn còn
+1. Sử dụng tất cả các đặc điểm của mô hình huấn luyện
+2. 按重要性排序,线性模型使用系数,树使用不纯度下降
+3.  Phục hồi một hoặc nhiều đặc điểm không quan trọng nhất
+4. 重复, cho đến khi còn lại các đặc điểm số mục tiêu
 
 ```mermaid
 flowchart TD
-    A["Start: All N Features"] --> B["Train Model"]
-    B --> C["Rank Feature Importances"]
-    C --> D["Remove Least Important"]
-    D --> E{"Features == Target Count?"}
-    E -->|No| B
-    E -->|Yes| F["Return Selected Features"]
+    A["开始：全部 N 个特征"] --> B["训练模型"]
+    B --> C["按特征重要性排序"]
+    C --> D["移除最不重要的特征"]
+    D --> E{"特征数 == 目标数量？"}
+    E -->|否| B
+    E -->|是| F["返回选中特征"]
 ```
 
-RFE xem xét các tương tác tính năng vì mô hình nhìn thấy tất cả các tính năng còn lại cùng nhau.
+Mô hình cũng thấy tất cả các đặc điểm còn lại, do đó RFE có thể xem xét các đặc điểm giao tiếp.
 
-Chi phí: bạn đào tạo mô hình N - thời gian mục tiêu. Với 500 tính năng và mục tiêu 10, đó là 490 lần đào tạo. Đối với các mô hình đắt tiền, điều này chậm. Bạn có thể tăng tốc bằng cách loại bỏ nhiều tính năng mỗi bước (ví dụ, loại bỏ 10% dưới mỗi vòng).
+代价是训练模型 $N - \text{target}$Nếu có 500 tính năng, mục tiêu giữ 10 tính năng, bạn phải tập 490 lần. Đối với mô hình đắt tiền, nó rất chậm.
 
-### L1 (Lasso) Chuẩn bị
+### L1 / Lasso 正则化(L1 / Lasso Regularization)
 
-L1 quy định thêm giá trị tuyệt đối của trọng lượng vào hàm mất:
+L1 chính thức hóa sẽ trọng lượng tuyệt đối của và gia nhập hàm mất:
 
-```
-loss = prediction_error + alpha * sum(|w_i|)
-```
-
-Các tham số alpha kiểm soát cách tích cực các tính năng được cắt.
-
-Tại sao chính xác là không? L1 hình phạt tạo ra một khu vực hạn chế hình kim cương trong không gian trọng lượng. Giải pháp tối ưu có xu hướng hạ cánh ở một góc của kim cương này, nơi một hoặc nhiều trọng lượng là không. L2 điều chỉnh (cột) tạo ra một hạn chế chu kỳ nơi trọng lượng thu nhỏ nhưng hiếm khi đạt đến không.
-
-Đây là sự lựa chọn tính năng nhúng: mô hình học được trong quá trình đào tạo những tính năng mà phải bỏ qua.
-
-Lợi ích: chạy đào tạo đơn, xử lý các tính năng tương quan (chọn một và không những người khác), được xây dựng trong hầu hết các triển khai mô hình tuyến tính.
-
-Khác giới hạn: chỉ hoạt động cho các mô hình tuyến tính. Không thể nắm bắt tầm quan trọng của tính năng phi tuyến tính.
-
-### Sự quan trọng của tính năng cây
-
-Cây quyết định và các tập hợp của chúng (hàng rừng ngẫu nhiên, tăng độ nghiêng) tự nhiên xếp hạng các tính năng. Mỗi phân chia làm giảm tạp chất (Gini hoặc entropy để phân loại, biến thể để lùi lại).
-
-Đối với một khu rừng ngẫu nhiên với cây T:
-
-```
-importance(feature_j) = (1/T) * sum over all trees of
-    sum over all nodes splitting on feature_j of
-        (n_samples * impurity_decrease)
+```math
+\text{loss} = \text{prediction\_error} + \alpha \cdot \sum \lvert w_i \rvert
 ```
 
-Điều này cung cấp một điểm số tầm quan trọng bình thường cho mỗi tính năng. Nó xử lý các mối quan hệ phi tuyến tính và tương tác tính năng tự động.
+alpha  kiểm soát đặc điểm cắt mạnh度──alpha 越高,越多权重会精确变为零──
 
-Cảnh sát: tầm quan trọng dựa trên cây bị thiên vị về các tính năng có nhiều giá trị độc đáo (đồng tính cao). Một cột ID ngẫu nhiên sẽ xuất hiện quan trọng vì nó chia sẻ hoàn hảo mọi mẫu. Sử dụng tầm quan trọng permutation như một kiểm tra trí tuệ.
+Tại đây, một hoặc nhiều trọng lượng là 0, L2 chính thức hóa, tức là quay trở lại, hình thành một khối hình tròn, trọng lượng sẽ giảm nhưng rất ít là đúng là 0, L2 chính thức hóa, tức là quay trở lại, hình thành một khối hình tròn, trọng lượng sẽ giảm.
 
-### Tầm quan trọng của sự chuyển đổi
+Đây là lựa chọn đặc điểm được nhúng: mô hình trong tập luyện học bỏ qua những đặc điểm nào, đặc điểm 0 trọng lượng thực sự được loại bỏ.
 
-Một phương pháp mô hình-những người:
+优点: chỉ tập một lần, có thể xử lý các đặc điểm liên quan, chọn một并将其他权重置零, hầu hết các mô hình线性实现已内置支持──
 
-1. Cử lý mô hình và ghi lại hiệu suất cơ sở trên dữ liệu xác thực
-2. Đối với mỗi tính năng: trộn các giá trị của nó ngẫu nhiên, đo đạc giảm hiệu suất
-3. Thêm vào đó, tính năng này càng lớn
+Ưu điểm: chỉ áp dụng cho mô hình xơ, không thể nắm bắt được tầm quan trọng của các đặc điểm không xơ.
 
-Nếu sự trộn lẫn của một tính năng không làm tổn hại hiệu suất, mô hình không phụ thuộc vào nó.
+### 基于树的特征重要性 (Tầm quan trọng của tính năng dựa trên cây)
 
-Tầm quan trọng của sự chuyển đổi tránh sự thiên vị về tính chất của sự quan trọng dựa trên cây. Nhưng nó chậm: một đánh giá đầy đủ cho mỗi tính năng, lặp lại nhiều lần để ổn định.
+决策树及其集成,如随机森林、梯度升升,天然能对特征排序──每次分化降低不纯度,分类使用基尼不纯度或,归用方差──带来更大不纯度降低的特征更重要──
 
-### Bảng so sánh
+Đối với bao gồm$T$樹的随机森林:
 
-| Method | Type | Speed | Nonlinear | Feature Interactions |
+```math
+\text{importance}(\text{feature}_j) = \frac{1}{T} \sum_{\text{all trees}} \; \sum_{\text{all nodes splitting on } \text{feature}_j} (\text{n\_samples} \cdot \text{impurity\_decrease})
+```
+
+Điều này cung cấp điểm số về tầm quan trọng của mỗi đặc điểm, tự động xử lý mối quan hệ không tuyến tính với giao tiếp đặc điểm.
+
+Lưu ý: Tree quan trọng thiên hướng có nhiều đặc điểm khác nhau, tức là số lượng cao基数 (High Cardinality) đặc điểm.
+
+### 置换重要性(Tầm quan trọng của biến đổi)
+
+Một cách không liên quan đến mô hình:
+
+1. 训练模型, ghi nhận tính năng trên dữ liệu kiểm tra
+2. Với mỗi đặc điểm, giá trị đo lường giảm
+3. Nhanh xuống càng lớn, đặc điểm càng quan trọng
+
+打乱特征不影响性能,说明模型不依赖它;性能崩,则说明它至关重要.
+
+ Đổi trọng lượng tránh sự phân biệt số lượng cơ bản của cây quan trọng, nhưng tốc độ chậm: mỗi đặc điểm cần được đánh giá đầy đủ một lần, cũng cần nhiều lần lặp lại để đạt được kết quả ổn định.
+
+### 方法对照表(Thông bảng so sánh)
+
+| 方法 | 类型 | 速度 | 非线性 | 特征交互 |
 |--------|------|-------|-----------|---------------------|
-| Variance threshold | Filter | Very fast | No | No |
-| Mutual information | Filter | Fast | Yes | No |
-| Correlation filter | Filter | Fast | No | No |
-| RFE | Wrapper | Slow | Depends on model | Yes |
-| L1 / Lasso | Embedded | Fast | No (linear) | No |
-| Tree importance | Embedded | Medium | Yes | Yes |
-| Permutation importance | Model-agnostic | Slow | Yes | Yes |
+| 方差阈值（Variance Threshold） | 过滤法 | 很快 | 否 | 否 |
+| 互信息（Mutual Information） | 过滤法 | 快 | 是 | 否 |
+| 相关性过滤（Correlation Filter） | 过滤法 | 快 | 否 | 否 |
+| 递归特征消除（RFE） | 包装法 | 慢 | 取决于模型 | 是 |
+| L1 / Lasso | 嵌入法 | 快 | 否，仅线性 | 否 |
+| 树重要性（Tree Importance） | 嵌入法 | 中等 | 是 | 是 |
+| 置换重要性（Permutation Importance） | 与模型无关 | 慢 | 是 | 是 |
 
-### Hình ảnh dòng chảy quyết định
+### 决策流程图(Tình trình xử lý quyết định)
 
 ```mermaid
 flowchart TD
-    A[Start: Feature Selection] --> B{How many features?}
-    B -->|"< 50"| C["Start with variance threshold + mutual information"]
-    B -->|"50-500"| D["Variance threshold, then L1 or tree importance"]
-    B -->|"> 500"| E["Variance threshold, then mutual info filter, then RFE on survivors"]
+    A[开始：特征选择] --> B{有多少特征？}
+    B -->|"< 50"| C["从方差阈值 + 互信息开始"]
+    B -->|"50-500"| D["先方差阈值，再 L1 或树重要性"]
+    B -->|"> 500"| E["先方差阈值，再互信息过滤，对剩余特征运行 RFE"]
 
-    C --> F{Using linear model?}
+    C --> F{使用线性模型？}
     D --> F
     E --> F
 
-    F -->|Yes| G["L1 regularization for final selection"]
-    F -->|No - trees| H["Tree importance + permutation importance"]
-    F -->|No - other| I["RFE with your model"]
+    F -->|是| G["用 L1 正则化完成最终选择"]
+    F -->|否：树模型| H["树重要性 + 置换重要性"]
+    F -->|否：其他模型| I["用你的模型执行 RFE"]
 
-    G --> J[Validate: compare selected vs all features]
+    G --> J[验证：比较选中特征与全部特征]
     H --> J
     I --> J
 
-    J --> K{Performance improved?}
-    K -->|Yes| L["Ship with selected features"]
-    K -->|No| M["Try different method or keep all features"]
+    J --> K{性能改善了吗？}
+    K -->|是| L["使用选中特征交付"]
+    K -->|否| M["尝试其他方法或保留全部特征"]
 ```
 
 ```figure
 f3-feature-prune
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Tạo dữ liệu tổng hợp với cấu trúc tính năng được biết đến
+### 第 1 步:生成特征结构已知的合成数据(Tạo ra dữ liệu tổng hợp với cấu trúc tính năng được biết)
 
 ```python
 import numpy as np
@@ -247,9 +245,9 @@ def make_feature_selection_data(n_samples=500, seed=42):
     return X, y, feature_names
 ```
 
-Chúng ta biết sự thật cơ bản: các tính năng 0-4 là thông tin (cả 3 và 4 là bản sao tương quan của 0 và 1), các tính năng 5-9 tương quan với các tính năng thông tin, các tính năng 10-19 là tiếng ồn thuần túy.
+Chúng ta biết cấu trúc thực sự: đặc điểm 04  chứa thông tin, trong đó 3 和 4 cũng là các bản sao liên quan của 0 和 1; đặc điểm 59 liên quan đến đặc điểm hiệu quả; đặc điểm 1019 là âm thanh thuần túy.
 
-### Bước 2: Khoảng hạn biến động
+### 第 2 步:方差值 (đối đa số)
 
 ```python
 def variance_threshold(X, threshold=0.01):
@@ -258,7 +256,7 @@ def variance_threshold(X, threshold=0.01):
     return mask, variances
 ```
 
-### Bước 3: Thông tin lẫn nhau (tự riêng tư)
+### 第 3 步:离散互信息(Tình thức thông tin lẫn nhau, Chân biệt)
 
 ```python
 def discretize(x, n_bins=10):
@@ -294,7 +292,7 @@ def mutual_information(X, y, n_bins=10):
     return mi_scores
 ```
 
-### Bước 4: Phục tiêu tính năng tái phát
+### 第 4 步:递归特征消除 (Từ bỏ tính năng tái phát)
 
 ```python
 def simple_logistic_importance(X, y, lr=0.1, epochs=100):
@@ -336,7 +334,7 @@ def rfe(X, y, n_features_to_select=5, lr=0.1, epochs=100):
     return selected_mask, rankings
 ```
 
-### Bước 5: Chọn tính năng L1
+### 第 5 步:L1 特征选择(L1 Chọn tính năng)
 
 ```python
 def soft_threshold(w, alpha):
@@ -364,7 +362,7 @@ def l1_feature_selection(X, y, alpha=0.1, lr=0.01, epochs=500):
     return selected_mask, w
 ```
 
-### Bước 6: Tầm quan trọng dựa trên cây (trái quyết định đơn giản)
+### 第6 步: dựa trên tầm quan trọng của đơn giản quyết định cây
 
 ```python
 def gini_impurity(y):
@@ -459,13 +457,13 @@ def _build_tree_importance(X, y, feature_subset, max_depth, depth=0):
     return importances
 ```
 
-### Bước 7: Thực hiện tất cả các phương pháp và so sánh
+### 第7 步:运行并比较所有方法(Run All Methods and Compare)
 
-Các tập tin mã chạy tất cả năm phương pháp trên cùng một tập dữ liệu tổng hợp và in một bảng so sánh cho thấy các tính năng mà mỗi phương pháp chọn.
+码文件运行全部五种方法在同一合成数据集上,打印对照表,展示各方法选择的特征──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Với scikit-learn, lựa chọn tính năng được xây dựng vào đường ống dẫn:
+Sử dụng các mô hình học tập, bạn có thể chọn các đặc điểm được đặt trong dòng chảy:
 
 ```python
 from sklearn.feature_selection import (
@@ -496,45 +494,45 @@ rf.fit(X, y)
 importances = rf.feature_importances_
 ```
 
-Các thực hiện từ đầu cho thấy chính xác những gì xảy ra bên trong mỗi phương pháp.`var(X, axis=0)`và áp dụng một mặt nạ. thông tin chung là đếm tần số khớp và biên trong một bảng tình huống. RFE là một vòng tròn tập luyện, xếp hạng và cỏ. L1 là giảm độ nghiêng với một bước ngập ngập mềm.
+Từ không thực hiện cho thấy quá trình thực sự trong mỗi phương pháp:`var(X, axis=0)`Và áp dụng ẩn; thông tin tương tác trong bảng xếp hạng liên kết (Quảng cáo tình huống) trong thống kê liên kết với tần suất biên; RFE là vòng tròn đào tạo, sắp xếp, cắt; L1 là bước giảm thang theo giá trị mềm (Soft-Thresholding); tầm quan trọng của cây tích lũy của từng phân chia giảm không chính xác. Không có phép thuật, chỉ có thống kê và vòng tròn.
 
-Các phiên bản sklearn thêm độ bền (ví dụ, mutual_info_classif sử dụng ước tính mật độ k-NN thay vì binning), tốc độ (c thực hiện C) và tích hợp đường ống.
+Kế hoạch  phiên bản đã tăng cường tính chất, ví dụ như mutual_info_classif sử dụng k gần gần mật độ ước tính thay vì phân hộp, cũng thông qua C 实现加速,并支持流水线集成──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
-- `outputs/skill-feature-selector.md`-- một cây quyết định tham chiếu nhanh để chọn phương pháp lựa chọn tính năng đúng
+本课产 出:
+- `outputs/skill-feature-selector.md`: chọn đúng đặc điểm chọn phương pháp
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Forward selection**: thực hiện ngược lại của RFE. Bắt đầu với không tính năng. Ở mỗi bước, thêm tính năng cải thiện hiệu suất mô hình nhiều nhất. dừng khi thêm tính năng không còn giúp ích. So sánh các tính năng được chọn với kết quả RFE. Which is faster? Which gives better results?
+1. **前向选择（Forward Selection）：**Thực hiện quá trình ngược chiều của RFE. Từ 0 đặc điểm bắt đầu, mỗi bước gia nhập các đặc điểm có thể cải thiện tính chất mô hình nhất, cho đến khi tăng đặc điểm không còn hữu ích nữa.
 
-2. **Stability selection**: chạy L1 tính năng lựa chọn 50 lần, mỗi lần trên một mẫu phụ ngẫu nhiên 80% của dữ liệu, với giá trị alpha khác nhau một chút. đếm bao nhiêu lần mỗi tính năng được chọn. Các tính năng được chọn trong > 80% các chạy là " ổn định. " So sánh tính năng ổn định với lựa chọn L1 một lần chạy.
+2. **稳定性选择（Stability Selection）：**运行 L1 đặc điểm chọn 50 lần, mỗi lần sử dụng theo thời gian 80% các mẫu dữ liệu và có một chút khác nhau alpha.
 
-3. **Multicollinearity detection**: tính toán các matrix tương quan cho tất cả các tính năng. Thực hiện một hàm, với một ngưỡng tương quan (ví dụ 0,9), loại bỏ một tính năng từ mỗi cặp có tương quan cao (giữ một với thông tin lẫn nhau cao hơn với mục tiêu).
+3. **多重共线性检测（Multicollinearity Detection）：**计算所有特征的相关矩阵――实现函数,给定相关值,例如 0.9, loại bỏ một trong mỗi đối với độ cao liên quan đến tính năng, giữ lại với mục tiêu tương tác thông tin cao hơn.
 
-4. **Feature selection pipeline**: ngưỡng biến số chuỗi, bộ lọc thông tin lẫn nhau và RFE vào một đường ống dẫn. Trước tiên loại bỏ các tính năng biến số gần bằng không, sau đó giữ 50% trên bằng thông tin lẫn nhau, sau đó chạy RFE trên những người sống sót. So sánh đường ống này với chạy RFE một mình trên tất cả các tính năng. đường ống dẫn nhanh hơn không? Nó cũng chính xác không?
+4. **特征选择流水线：**Để phân biệt giá trị, phân biệt thông tin và RFE kết hợp thành một dòng chảy. Trước tiên loại bỏ các đặc điểm phân biệt gần như không, tiếp tục giữ lại thông tin trước 50%, cuối cùng thực hiện RFE.
 
-5. **Permutation importance from scratch**: thực hiện tầm quan trọng của sự thay đổi. Đối với mỗi tính năng, trộn các giá trị của nó 10 lần, đo lường sự sụt giảm trung bình trong điểm số F1. So sánh xếp hạng với tầm quan trọng dựa trên cây. Tìm những trường hợp họ không đồng ý và giải thích lý do tại sao (khung: các tính năng tương quan).
+5. **从零实现置换重要性：**Đối với mỗi đặc điểm, đo F1 đạt trung bình giảm xuống.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Filter method | "Score features independently" | A feature selection approach that ranks features using a statistical measure without training a model, evaluating each feature in isolation |
-| Wrapper method | "Use the model to pick features" | A feature selection approach that evaluates feature subsets by training a model and using its performance as the selection criterion |
-| Embedded method | "The model selects features during training" | Feature selection that happens as part of model fitting, such as L1 regularization driving weights to zero |
-| Mutual information | "How much one variable tells you about another" | A measure of the reduction in uncertainty about Y given knowledge of X, capturing both linear and nonlinear dependencies |
-| Recursive Feature Elimination | "Train, rank, prune, repeat" | An iterative wrapper method that trains a model, removes the least important feature(s), and repeats until a target count is reached |
-| L1 / Lasso regularization | "Penalty that kills features" | Adding the sum of absolute weight values to the loss function, which drives unimportant feature weights to exactly zero |
-| Variance threshold | "Remove constant features" | Dropping features whose variance across samples falls below a specified threshold, filtering out features that carry no information |
-| Feature importance | "Which features matter most" | A score indicating how much each feature contributes to model predictions, computed from split gains (trees) or coefficient magnitudes (linear) |
-| Permutation importance | "Shuffle and measure the damage" | Evaluating feature importance by randomly shuffling each feature's values and measuring the resulting drop in model performance |
-| Curse of dimensionality | "Too many features, not enough data" | The phenomenon where adding features increases the volume of the feature space exponentially, making data sparse and distances meaningless |
+| 过滤法（Filter Method） | “独立评价特征” | 不训练模型，使用统计量分别评估和排序每个特征的选择方法 |
+| 包装法（Wrapper Method） | “让模型挑特征” | 训练模型评估特征子集，以性能为选择标准的方法 |
+| 嵌入法（Embedded Method） | “模型训练时选择特征” | 在拟合过程中进行特征选择，例如 L1 正则化将权重压到零 |
+| 互信息（Mutual Information） | “一个变量告诉你多少另一个变量的信息” | 衡量已知 $X$ 后 $Y$ 的不确定性降低多少，同时捕捉线性和非线性依赖 |
+| 递归特征消除（Recursive Feature Elimination） | “训练、排序、剪除、重复” | 训练模型、移除最不重要特征、重复直到目标数量的迭代包装法 |
+| L1 / Lasso 正则化（L1 / Lasso Regularization） | “杀掉特征的惩罚” | 将权重绝对值之和加入损失，把不重要特征的权重精确压到零 |
+| 方差阈值（Variance Threshold） | “移除常量特征” | 删除跨样本方差低于指定阈值的特征，过滤无信息特征 |
+| 特征重要性（Feature Importance） | “哪些特征最重要” | 表示各特征对预测贡献的得分，来自树分裂增益或线性模型系数大小 |
+| 置换重要性（Permutation Importance） | “打乱并测量损害” | 随机打乱各特征值，测量模型性能下降，以评估重要性 |
+| 维度灾难（Curse of Dimensionality） | “特征太多，数据不够” | 增加特征使特征空间体积指数增长，数据变稀疏、距离失去意义的现象 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [An Introduction to Variable and Feature Selection (Guyon & Elisseeff, 2003)](https://jmlr.org/papers/v3/guyon03a.html)-- cuộc khảo sát cơ bản về các phương pháp lựa chọn tính năng, vẫn được tham khảo rộng rãi
-- [scikit-learn Feature Selection Guide](https://scikit-learn.org/stable/modules/feature_selection.html)-- tham khảo thực tế cho các phương pháp lọc, bao bì và nhúng với các ví dụ mã
-- [Stability Selection (Meinshausen & Buhlmann, 2010)](https://arxiv.org/abs/0809.2932)-- kết hợp mẫu phụ với lựa chọn tính năng cho kết quả mạnh mẽ, có thể tái tạo
-- [Beware Default Random Forest Importances (Strobl et al., 2007)](https://bmcbioinformatics.biomedcentral.com/articles/10.1186/1471-2105-8-25)-- chứng minh sự thiên vị về tính trọng tâm dựa trên cây và đề xuất tầm quan trọng có điều kiện như là một lựa chọn thay thế
+- [变量与特征选择导论（An Introduction to Variable and Feature Selection，Guyon 与 Elisseeff，2003）](https://jmlr.org/papers/v3/guyon03a.html): Chất tính chọn phương pháp của nền tảng tổng quát, đến nay được trích dẫn rộng rãi
+- [scikit-learn 特征选择指南（Feature Selection Guide）](https://scikit-learn.org/stable/modules/feature_selection.html):带代码示例的过法、包装法与嵌入法实践参考
+- [稳定性选择（Stability Selection，Meinshausen 与 Buhlmann，2010）](https://arxiv.org/abs/0809.2932)Kết quả có thể lặp lại
+- [警惕默认随机森林重要性（Beware Default Random Forest Importances，Strobl 等，2007）](https://bmcbioinformatics.biomedcentral.com/articles/10.1186/1471-2105-8-25): cho thấy sự khác biệt về giá trị của cây, và đưa ra điều kiện quan trọng như một sự thay thế

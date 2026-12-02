@@ -1,154 +1,154 @@
-# Phân tích mô hình
+# 模型评估(Mô hình đánh giá)
 
-> Một mô hình chỉ tốt như cách bạn đo nó.
+> 模型是否优秀, phụ thuộc vào cách bạn đo lường nó.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 1 (Probability & Distributions, Statistics for ML), Phase 2 Lessons 1-8
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 1（概率与分布、机器学习统计学），阶段 2 第 1–8 课
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện xác thực chéo gấp K và gấp K cấp tính từ đầu và giải thích lý do tại sao phân cấp quan trọng đối với dữ liệu không cân bằng
-- Xét chính xác, thu hồi, F1, AUC-ROC và các chỉ số hồi quy (MSE, RMSE, MAE, R-quad) từ đầu
-- Giải thích đường cong học tập để chẩn đoán liệu mô hình có bị thiên vị cao hay sự khác biệt cao hay không
-- Xác định các lỗi đánh giá phổ biến bao gồm rò rỉ dữ liệu, lựa chọn số liệu sai lầm và ô nhiễm thiết bị thử nghiệm
+- Từ zero thực hiện K 折及分层 K 折交叉验证, giải thích tầm quan trọng của phân层 đối với dữ liệu không cân bằng
+- Từ zero tính toán xác định tỷ lệ, tỷ lệ triệu hồi, F1 AUC-ROC, cũng như chỉ số trở lại MSE, RMSE, MAE, R-quad
+- 解读学习曲线, mô hình chẩn đoán là cao偏差 hoặc cao方差
+- 识别常见评估错误, bao gồm data leakage, chỉ số chọn sai và kiểm tra tập hợp ô nhiễm
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn đã đào tạo một mô hình, nó có độ chính xác 95% trên dữ liệu của bạn.
+Bạn đã đào tạo một mô hình, có được 95% độ chính xác trên dữ liệu.
 
-Có thể. Có thể không. Nếu 95% dữ liệu của bạn thuộc về một lớp, một mô hình luôn dự đoán lớp đó có độ chính xác 95% trong khi hoàn toàn vô dụng. Nếu bạn đánh giá trên cùng một dữ liệu mà bạn đã đào tạo, số 95% là vô nghĩa bởi vì mô hình chỉ ghi nhớ câu trả lời. Nếu bộ dữ liệu của bạn có một thành phần thời gian và bạn ngẫu nhiên trộn trước khi chia, mô hình của bạn có thể sử dụng dữ liệu trong tương lai để dự đoán quá khứ.
+Có lẽ tốt, có lẽ không tốt. Nếu 95% dữ liệu thuộc cùng một loại, luôn dự đoán mô hình loại này có thể đạt được tỷ lệ chính xác 95%, nhưng hoàn toàn vô dụng. Nếu đánh giá trên cùng một tập dữ liệu được sử dụng trong đào tạo, 95% sẽ không có ý nghĩa, bởi vì mô hình có thể chỉ nhớ câu trả lời. Nếu dữ liệu có thông tin thời gian, bạn đang phân chia trước và bất ổn, mô hình có thể sử dụng dữ liệu dự đoán quá khứ trong tương lai.
 
-Phân tích mô hình là nơi mà hầu hết các dự án ML sai. Métric sai khiến mô hình xấu trông tốt. Phân tích sai khiến mô hình lừa dối. So sánh sai khiến bạn chọn mô hình tồi tệ hơn. Việc đánh giá đúng không phải là tùy chọn. Đó là sự khác biệt giữa mô hình hoạt động trong sản xuất và mô hình thất bại ngay khi nó nhìn thấy dữ liệu thực.
+Ưu điểm của mô hình là nơi mà hầu hết các dự án học máy đều sai. Ưu điểm sai khiến mô hình xấu trông rất tốt, phân biệt sai khiến mô hình lừa dối, so sánh sai so với mô hình tồi tệ hơn để bạn chọn. Ưu điểm chính xác không phải là lựa chọn: nó quyết định mô hình có thể làm việc trong sản xuất, cũng là một sự thất bại về dữ liệu thực tế.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Đào tạo, xác nhận, kiểm tra
+### 训练、验证、测试(Train, Validation, Test)
 
 ```mermaid
 flowchart LR
-    A[Full Dataset] --> B[Train Set 60-70%]
-    A --> C[Validation Set 15-20%]
-    A --> D[Test Set 15-20%]
-    B --> E[Fit Model]
+    A[完整数据集] --> B[训练集 60-70%]
+    A --> C[验证集 15-20%]
+    A --> D[测试集 15-20%]
+    B --> E[拟合模型]
     E --> C
-    C --> F[Tune Hyperparameters]
+    C --> F[调整超参数]
     F --> E
-    F --> G[Final Model]
+    F --> G[最终模型]
     G --> D
-    D --> H[Report Performance]
+    D --> H[报告性能]
 ```
 
-Ba phần, ba mục đích:
+三种划分,三种用途:
 
-- **Training set**: mô hình học hỏi từ dữ liệu này. Nó nhìn thấy những ví dụ này trong quá trình đào tạo.
-- **Validation set**Các mô hình không bao giờ tập trung vào dữ liệu này, nhưng các quyết định của bạn bị ảnh hưởng bởi nó.
-- **Test set**: được chạm vào chính xác một lần, ngay vào cuối, để báo cáo hiệu suất cuối cùng. Nếu bạn nhìn vào hiệu suất thử nghiệm và sau đó quay lại thay đổi mô hình của bạn, nó không còn là một bộ thử nghiệm. Nó đã trở thành một bộ xác thực thứ hai.
+- **训练集（Training Set）**Mô hình từ những dữ liệu này học, trong quá trình đào tạo sẽ thấy những mẫu này.
+- **验证集（Validation Set）**: dùng để điều chỉnh siêu số và chọn mô hình. mô hình không được đào tạo trên nó, nhưng quyết định của bạn sẽ bị ảnh hưởng bởi nó.
+- **测试集（Test Set）**Chỉ trong lần tiếp xúc cuối cùng, để báo cáo hiệu suất cuối cùng. Nếu nhìn vào hiệu suất thử nghiệm và quay lại sửa đổi mô hình, nó sẽ không còn là tập hợp thử nghiệm, mà trở thành tập hợp thử nghiệm thứ hai.
 
-Bộ thử nghiệm là đảm bảo của bạn rằng hiệu suất được báo cáo phản ánh cách mô hình sẽ hoạt động trên dữ liệu không được nhìn thấy thực sự.
+测试集是留出保证 (Hold-out Guarantee), đảm bảo hiệu suất của báo cáo phản ánh mô hình trên dữ liệu chưa được nhìn thấy thực sự.
 
-### K-Fold Cross-Validation
+### K 折交叉验证(K-Fold Cross-Validation)
 
-Với các bộ dữ liệu nhỏ, một chuyến tàu/tác dụng phân chia dữ liệu thải và cung cấp ước tính tiếng ồn.
+Trong tập dữ liệu nhỏ, đơn lần đào tạo/bảo nghiệm phân chia dữ liệu lãng phí, tạo ra ước tính lớn hơn.
 
 ```mermaid
 flowchart TB
-    subgraph Fold1["Fold 1"]
+    subgraph Fold1["第 1 折"]
         direction LR
-        V1["Val"] --- T1a["Train"] --- T1b["Train"] --- T1c["Train"] --- T1d["Train"]
+        V1["验证"] --- T1a["训练"] --- T1b["训练"] --- T1c["训练"] --- T1d["训练"]
     end
-    subgraph Fold2["Fold 2"]
+    subgraph Fold2["第 2 折"]
         direction LR
-        T2a["Train"] --- V2["Val"] --- T2b["Train"] --- T2c["Train"] --- T2d["Train"]
+        T2a["训练"] --- V2["验证"] --- T2b["训练"] --- T2c["训练"] --- T2d["训练"]
     end
-    subgraph Fold3["Fold 3"]
+    subgraph Fold3["第 3 折"]
         direction LR
-        T3a["Train"] --- T3b["Train"] --- V3["Val"] --- T3c["Train"] --- T3d["Train"]
+        T3a["训练"] --- T3b["训练"] --- V3["验证"] --- T3c["训练"] --- T3d["训练"]
     end
-    subgraph Fold4["Fold 4"]
+    subgraph Fold4["第 4 折"]
         direction LR
-        T4a["Train"] --- T4b["Train"] --- T4c["Train"] --- V4["Val"] --- T4d["Train"]
+        T4a["训练"] --- T4b["训练"] --- T4c["训练"] --- V4["验证"] --- T4d["训练"]
     end
-    subgraph Fold5["Fold 5"]
+    subgraph Fold5["第 5 折"]
         direction LR
-        T5a["Train"] --- T5b["Train"] --- T5c["Train"] --- T5d["Train"] --- V5["Val"]
+        T5a["训练"] --- T5b["训练"] --- T5c["训练"] --- T5d["训练"] --- V5["验证"]
     end
-    Fold1 --> R["Average scores"]
+    Fold1 --> R["分数取平均"]
     Fold2 --> R
     Fold3 --> R
     Fold4 --> R
     Fold5 --> R
 ```
 
-1. Chia dữ liệu thành các gấp K cùng kích thước
-2. Đối với mỗi gấp, tập trung trên gấp K-1 và xác nhận trên gấp còn lại
-3. Tỷ lệ trung bình điểm xác thực K
+1. Sẽ chia dữ liệu$K$个等 折 lớn
+2. Đối với mỗi lần, dùng khác.$K-1$折训练,在这一折上验证
+3. Đối với$K$个验证分数取 trung bình
 
-K=5 hoặc K=10 là các lựa chọn tiêu chuẩn. Mỗi điểm dữ liệu được sử dụng để xác nhận chính xác một lần. Điểm trung bình là một ước tính ổn định hơn so với bất kỳ phân chia đơn lẻ nào.
+$K=5$Hoặc$K=10$Đó là một lựa chọn tiêu chuẩn. Mỗi điểm dữ liệu được sử dụng để kiểm tra một lần.
 
-**Stratified K-fold**: giữ phân phối lớp trong mỗi gấp. Nếu tập dữ liệu của bạn là 70% lớp A và 30% lớp B, mỗi gấp sẽ có tỷ lệ tương tự. Điều này quan trọng đối với tập dữ liệu không cân bằng nơi phân chia ngẫu nhiên có thể đưa tất cả các mẫu thiểu số vào một gấp.
+**分层 K 折（Stratified K-fold）**Nếu tập trung dữ liệu A chiếm 70% B chiếm 30%, tỷ lệ lần lượt cũng gần giống nhau.
 
-### Các số liệu phân loại
+### 分类指标(Classification Metrics)
 
-**Confusion matrix**: nền tảng. Đối với phân loại nhị phân:
+**混淆矩阵（Confusion Matrix）**Là cơ sở của mọi thứ.
 
-|  | Predicted Positive | Predicted Negative |
+|  | 预测为正 | 预测为负 |
 |--|---|---|
-| Actually Positive | True Positive (TP) | False Negative (FN) |
-| Actually Negative | False Positive (FP) | True Negative (TN) |
+| 实际为正 | 真阳性（True Positive，TP） | 假阴性（False Negative，FN） |
+| 实际为负 | 假阳性（False Positive，FP） | 真阴性（True Negative，TN） |
 
-Từ matrix này, tất cả các số liệu khác theo sau:
+Các chỉ số khác có thể được giới thiệu bởi:
 
-- **Accuracy**= (TP + TN) / (TP + TN + FP + FN). Phân tích dự đoán chính xác.
-- **Precision**= TP / (TP + FP). Trong tất cả những điều dự đoán tích cực, có bao nhiêu thực sự là? Sử dụng khi tích cực sai đắt tiền (ví dụ, bộ lọc spam đánh dấu email thực là spam).
-- **Recall**(sự nhạy cảm) = TP / (TP + FN). Trong tất cả các tích cực thực tế, chúng tôi đã bắt được bao nhiêu? Sử dụng khi tiêu cực sai đắt tiền (ví dụ, sàng lọc ung thư thiếu khối u).
-- **F1 score**= 2 * độ chính xác * nhớ lại / ( độ chính xác + nhớ lại).
-- **AUC-ROC**: Ánh vực dưới đường cong đặc điểm hoạt động của máy nhận. Hình ảnh tỷ lệ tích cực thực so với tỷ lệ tích cực sai tại các ngưỡng phân loại khác nhau. AUC = 0.5 có nghĩa là đoán ngẫu nhiên, AUC = 1.0 có nghĩa là tách biệt hoàn hảo. Thâm giới độc lập: nó đo mức độ tốt mô hình xếp hạng tích cực trên tiêu cực, bất kể bạn chọn cắt giảm.
+- **准确率（Accuracy）**= $(TP + TN) / (TP + TN + FP + FN)$                                                                                                                                                                                                                                                              
+- **精确率（Precision）**= $TP / (TP + FP)$                                                                                                                                                                                                                                                              
+- **召回率（Recall，灵敏度 Sensitivity）**= $TP / (TP + FN)$ Trong thực tế, có bao nhiêu đã tìm thấy?
+- **F1 分数（F1 Score）**= $2 \cdot \text{precision} \cdot \text{recall} / (\text{precision} + \text{recall})$❖ Số lượng trung bình của tỷ lệ xác thực và tỷ lệ triệu hồi, hai không có ưu tiên rõ ràng khi sử dụng để cân bằng.
+- **受试者工作特征曲线下面积（Area Under the Receiver Operating Characteristic Curve，AUC-ROC）**: vẽ các phân loại  giá trị dưới tỷ lệ thực tính so với đường cong của tỷ lệ giả  giá trị. AUC = 0,5 biểu hiện theo thời gian đoán, AUC = 1.0 biểu hiện hoàn hảo phân chia. Nó không liên quan đến  giá trị, đo mô hình sẽ có khả năng bình thường排在负例之前, không bị ảnh hưởng bởi giá trị cắt chọn.
 
-### Tỷ lệ trôi trôi
+### 回归指标(Tỷ lệ trượt)
 
-- **MSE**(Mức độ lỗi bình phương) = trung bình y_true - y_pred) ^2). Chống phạt lỗi lớn theo hình vuông. Nhận thức các điểm ngoại lệ.
-- **RMSE**(Rot Mean Square Error) = sqrt(MSE). cùng đơn vị với biến mục tiêu. dễ giải thích hơn MSE.
-- **MAE**(Mức độ lỗi tuyệt đối) = trung bình của sự thật - y_pred = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
-- **R-squared**= 1 - SS_res / SS_tot, nơi SS_res = tổng hợp((y_true - y_pred) ^2) và SS_tot = tổng hợp(((y_true - y_mean) ^2).
+- **均方误差（Mean Squared Error，MSE）**= $\text{mean}((y_{\text{true}} - y_{\text{pred}})^2)$                                                                                                                                                                                                                                                              
+- **均方根误差（Root Mean Squared Error，RMSE）**= $\sqrt{\text{MSE}}$: cùng với các đơn vị biến đổi mục tiêu, dễ giải thích hơn so với MSE
+- **平均绝对误差（Mean Absolute Error，MAE）**= $\text{mean}(\lvert y_{\text{true}} - y_{\text{pred}} \rvert)$◊ Hình lý đối xử với tất cả các sai lầm, hơn MSE hơn có thể chống lại các giá trị bất thường.
+- **决定系数（R-squared）**= $1 - SS_{\text{res}} / SS_{\text{tot}}$, trong số đó $SS_{\text{res}} = \sum (y_{\text{true}} - y_{\text{pred}})^2$- Tôi không biết.$SS_{\text{tot}} = \sum (y_{\text{true}} - y_{\text{mean}})^2$◊表示模型解释的方差比例──$R^2 = 1.0$Để hoàn hảo,$R^2 = 0.0$表示不优于始终预测平均值;若比平均值还差,$R^2$Có thể là một điều xấu.
 
-### Lập trình học tập
+### 学习曲线(Thành vi học tập)
 
-Điểm đào tạo và xác nhận các đoạn như một tính năng của kích thước tập hợp đào tạo:
+绘制训练和验证分数随训练集大小变化的曲线:
 
-- **High bias (underfitting)**Các đường cong này sẽ hội tụ với điểm số thấp.
-- **High variance (overfitting)**Các điểm đào tạo cao nhưng điểm xác nhận thấp hơn nhiều.
+- **高偏差（High Bias，欠拟合）**: 两条曲线都收到低分―― tăng dữ liệu không ích gì, cần mô hình phức tạp hơn――
+- **高方差（High Variance，过拟合）**Số lượng đào tạo cao, số lượng chứng nhận thấp hơn nhiều, khoảng cách rất lớn.
 
-### Các đường cong xác nhận
+### 验证曲线(Tình cong xác thực)
 
-Điểm đào tạo và xác nhận các đoạn như một chức năng của một siêu tham số:
+ vẽ tập luyện và chứng minh số phân tử với một đường cong biến đổi siêu số:
 
-- Với độ phức tạp thấp: cả hai điểm là thấp (không phù hợp)
-- Với độ phức tạp đúng: cả hai điểm là cao và gần nhau
-- Ở độ phức tạp cao: điểm đào tạo vẫn cao nhưng điểm xác thực giảm (tăng độ)
+- 复杂度低时: 2分数都低, tức là không phù hợp
+- 复杂度合适时: 2分数 đều cao và gần
+- 复杂度高时: số lượng tập luyện vẫn cao, số lượng chứng minh giảm, tức là quá phù hợp
 
-Giá trị siêu tham số tối ưu là nơi điểm xác thực đạt đỉnh điểm.
+Khi số điểm xác minh đạt được mức cao nhất, giá trị siêu đối tượng là giá trị tối ưu nhất.
 
-### Những sai lầm đánh giá phổ biến
+### 常见评估错误(Thầm lẫn đánh giá phổ biến)
 
-**Data leakage**Ví dụ: lắp đặt một bộ quy mô trên toàn bộ bộ dữ liệu trước khi chia, bao gồm dữ liệu trong tương lai trong dự đoán chuỗi thời gian, sử dụng một tính năng được lấy từ mục tiêu.
+**数据泄漏（Data Leakage）**:测试集信息泄漏到训练中. Ví dụ: phân chia trước trên toàn bộ tập dữ liệu, trong chuỗi thời gian dự đoán bao gồm dữ liệu trong tương lai, sử dụng các đặc điểm của mục tiêu xuất phát.
 
-**Class imbalance**99% giao dịch là hợp pháp, 1% là gian lận. Một mô hình luôn dự đoán " hợp pháp" có độ chính xác 99%. Sử dụng độ chính xác, thu hồi, F1, hoặc AUC-ROC thay vào đó.
+**类别不平衡（Class Imbalance）**99% của giao dịch hợp pháp, 1% là gian lận.
 
-**Wrong metric**: tối ưu hóa độ chính xác khi bạn nên tối ưu hóa việc thu hồi (chẩn đoán y tế), hoặc tối ưu hóa RMSE khi dữ liệu của bạn có mức ngoại lệ nặng (chỉ sử dụng MAE thay vào đó).
+**指标错误**: 本该优化召回率 (医诊断) nhưng优化准确率; hoặc dữ liệu có bất thường nghiêm trọng khi tối ưu hóa RMSE, bây giờ nên sử dụng MAE。
 
-**Not using stratified splits**: với dữ liệu không cân bằng, một phân chia ngẫu nhiên có thể đưa rất ít mẫu thiểu số trong gấp xác thực, đưa ra ước tính không ổn định.
+**不使用分层划分**: không cân bằng dữ liệu theo thời gian phân chia, chứng nhận có thể chỉ có một số ít các mẫu, dẫn đến ước tính không ổn định.
 
-**Testing too often**: mỗi khi bạn xem xét hiệu suất thử nghiệm và điều chỉnh, bạn overfit với bộ thử nghiệm.
+**测试过于频繁**Mỗi lần xem hiệu suất thử nghiệm được điều chỉnh, tất cả đều được chuẩn bị cho tập hợp thử nghiệm.
 
 ```figure
 precision-recall-threshold
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Đường/Validation/Test split
+### 第 1 步: training/验证/测试划分(Train/validation/test split)
 
 ```python
 import random
@@ -178,7 +178,7 @@ def train_val_test_split(X, y, train_ratio=0.6, val_ratio=0.2, seed=42):
     return X_train, y_train, X_val, y_val, X_test, y_test
 ```
 
-### Bước 2: K-fold và layered K-fold cross-validation
+### 第 2 步:K 折与分层 K 折交叉验证(K-fold và K-fold stratified cross-validation)
 
 ```python
 def kfold_split(n, k=5, seed=42):
@@ -252,7 +252,7 @@ def cross_validate(X, y, model_fn, k=5, metric_fn=None, stratified=False):
     return scores
 ```
 
-### Bước 3: Các số liệu phân loại và các số liệu phân phối sự nhầm lẫn
+### 第3 步:混矩阵与分类指标(Mátrix lẫn lộn và các métrics phân loại)
 
 ```python
 def confusion_matrix(y_true, y_pred):
@@ -323,7 +323,7 @@ def auc_roc(y_true, y_scores):
     return area
 ```
 
-### Bước 4: Các số liệu lùi
+### 第 4 步: 归归指标 (đường đo sự lùi)
 
 ```python
 def mse(y_true, y_pred):
@@ -349,7 +349,7 @@ def r_squared(y_true, y_pred):
     return 1.0 - ss_res / ss_tot
 ```
 
-### Bước 5: Lập trình học tập
+### 第 5 步:学习曲线 (phong đường học tập)
 
 ```python
 def learning_curve(X, y, model_fn, metric_fn, train_sizes=None, val_ratio=0.2, seed=42):
@@ -388,7 +388,7 @@ def learning_curve(X, y, model_fn, metric_fn, train_sizes=None, val_ratio=0.2, s
     return train_sizes, train_scores, val_scores
 ```
 
-### Bước 6: Một trình phân loại đơn giản để thử nghiệm, cộng với bản demo đầy đủ
+### 第 6 步:用于测试的简单分类器及完整演示(Một trình phân loại đơn giản để thử nghiệm, cộng với bản demo đầy đủ)
 
 ```python
 class SimpleLogistic:
@@ -629,9 +629,9 @@ if __name__ == "__main__":
     print(f"  (|t| > 2.78 for significance at p<0.05 with df=4)")
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Với scikit-learn, đánh giá được tích hợp vào dòng công việc:
+Sử dụng các phương pháp học tập nhỏ, bạn có thể đánh giá sự tham gia vào dòng công việc:
 
 ```python
 from sklearn.model_selection import cross_val_score, StratifiedKFold, learning_curve
@@ -645,35 +645,35 @@ model = LogisticRegression()
 scores = cross_val_score(model, X, y, cv=StratifiedKFold(5), scoring="f1")
 ```
 
-Các phiên bản từ đầu cho thấy chính xác việc xác thực chéo làm gì (không có phép thuật, chỉ là for-loops và theo dõi chỉ số), cách tính toán mỗi métric (chỉ đếm TP /FP /TN / FN), và lý do tại sao phân cấp quan trọng (giữ lại tỷ lệ lớp trong mỗi gấp).
+Từ 0 thực hiện phiên bản chính xác hiển thị giao thông chứng nhận trong làm gì (không có phép thuật, chỉ cho vòng lặp và chỉ dẫn theo dõi)
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
-- `outputs/skill-evaluation.md`- một kỹ năng bao gồm chiến lược đánh giá cho các mô hình phân loại và hồi quy
+本课产 出:
+- `outputs/skill-evaluation.md`: bao gồm kỹ năng phân loại và đánh giá chiến lược mô hình trở lại
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thực hiện đường cong nhớ chính xác: độ chính xác của biểu đồ so với đường quay ở các ngưỡng khác nhau. Xét độ chính xác trung bình (vùng dưới đường cong PR). So sánh đường cong PR với đường cong ROC trên một tập dữ liệu không cân bằng và giải thích khi nào mỗi đường cong có tính thông tin hơn.
-2. Xây dựng một vòng lặp xác thực chéo: vòng lặp bên ngoài đánh giá hiệu suất mô hình, vòng lặp bên trong điều chỉnh các siêu tham số. Sử dụng nó để so sánh hai mô hình một cách công bằng mà không rò rỉ dữ liệu xác thực vào đánh giá.
-3. Thực hiện một thử nghiệm chuyển đổi để so sánh mô hình: trộn các nhãn, tái tập luyện và đo hiệu suất. Lặp lại 100 lần để xây dựng phân bố null. Xét giá trị p cho hiệu suất mô hình được quan sát với phân bố này.
+1. 实现精确率召回率曲线(Precision-Retall Curve,PR): vẽ các mối quan hệ giữa tỷ lệ chính xác và tỷ lệ召回, tính toán tỷ lệ chính xác trung bình, tức là PR 曲线下面积) ⋅ 在不平衡数据集上比较 PR 和 ROC 曲线,解释各自何时有更多信息量──
+2. 构建嵌套交叉验证(Nested Cross-validation) vòng: extern layer evaluate model performance, interna layer adjustment superparaments── dùng nó một cách công bằng so sánh hai mô hình, không để chứng minh dữ liệu bị rò rỉ đến trong đánh giá──
+3. 实现用于模型比较的置换检验(Permutation Test):打乱标签、重新训练并测量性能──重复 100次构建零假设分布(Null Distribution), theo tính toán này p 值 của thực tế模型性能的──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Overfitting | "Memorizing the training data" | The model captures noise in the training data, performing well on training but poorly on unseen data |
-| Cross-validation | "Testing on different subsets" | Systematically rotating which portion of data is used for validation, averaging results across all rotations |
-| Precision | "How many predicted positives are correct" | TP / (TP + FP): the fraction of positive predictions that are actually positive |
-| Recall | "How many actual positives we found" | TP / (TP + FN): the fraction of actual positives that were correctly identified |
-| AUC-ROC | "How well the model separates classes" | The area under the curve of true positive rate vs false positive rate across all thresholds, from 0.5 (random) to 1.0 (perfect) |
-| R-squared | "How much variance is explained" | 1 - (sum of squared residuals / total sum of squares): the fraction of target variance captured by the model |
-| Data leakage | "The model cheated" | Using information during training that would not be available at prediction time, leading to optimistic evaluation |
-| Learning curve | "How performance changes with more data" | A plot of training and validation scores vs training set size, revealing underfitting or overfitting |
-| Stratified split | "Keeping class ratios balanced" | Splitting data so each subset has the same proportion of each class as the full dataset |
+| 过拟合（Overfitting） | “记住训练数据” | 模型捕捉训练数据中的噪声，在训练数据上好，在未见数据上差 |
+| 交叉验证（Cross-validation） | “在不同子集上测试” | 系统轮换用于验证的数据部分，对所有轮换结果取平均 |
+| 精确率（Precision） | “预测正例中有多少正确” | $TP / (TP + FP)$：预测正例中实际为正的比例 |
+| 召回率（Recall） | “找到了多少实际正例” | $TP / (TP + FN)$：实际正例中被正确识别的比例 |
+| AUC-ROC | “模型区分类别的能力” | 所有阈值下真阳性率对假阳性率曲线的面积，从 0.5（随机）到 1.0（完美） |
+| 决定系数（R-squared） | “解释了多少方差” | $1 - (\text{sum of squared residuals} / \text{total sum of squares})$：模型捕捉的目标方差比例 |
+| 数据泄漏（Data Leakage） | “模型作弊了” | 训练时使用预测时不可获得的信息，导致评估乐观 |
+| 学习曲线（Learning Curve） | “数据增多时性能如何变化” | 训练、验证分数相对于训练集大小的图，揭示欠拟合或过拟合 |
+| 分层划分（Stratified Split） | “保持类别比例平衡” | 划分数据，使每个子集的各类别比例与完整数据集相同 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [scikit-learn Model Selection Guide](https://scikit-learn.org/stable/model_selection.html)- tham khảo toàn diện về xác thực chéo, số liệu và điều chỉnh siêu tham số
-- [Beyond Accuracy: Precision and Recall (Google ML Crash Course)](https://developers.google.com/machine-learning/crash-course/classification/precision-and-recall)- giải thích rõ ràng với các ví dụ tương tác
-- [A Survey of Cross-Validation Procedures (Arlot & Celisse, 2010)](https://projecteuclid.org/journals/statistics-surveys/volume-4/issue-none/A-survey-of-cross-validation-procedures-for-model-selection/10.1214/09-SS054.full)- xử lý nghiêm ngặt khi nào và tại sao các chiến lược CV khác nhau hoạt động
+- [scikit-learn 模型选择指南（Model Selection Guide）](https://scikit-learn.org/stable/model_selection.html):交叉验证、指标及超参数调优的完整参考
+- [准确率之外：精确率与召回率（Beyond Accuracy: Precision and Recall，Google ML Crash Course）](https://developers.google.com/machine-learning/crash-course/classification/precision-and-recall)Kết hợp với các ví dụ của giải thích rõ ràng
+- [交叉验证过程综述（A Survey of Cross-Validation Procedures，Arlot 与 Celisse，2010）](https://projecteuclid.org/journals/statistics-surveys/volume-4/issue-none/A-survey-of-cross-validation-procedures-for-model-selection/10.1214/09-SS054.full): Cần thận trọng thảo luận về các chiến lược kiểm tra giao thông khác nhau

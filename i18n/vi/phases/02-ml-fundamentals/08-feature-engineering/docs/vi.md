@@ -1,116 +1,118 @@
-# Tính năng Kỹ thuật & Chọn
+# Đặc điểm kỹ thuật và lựa chọn
 
-> Một tính năng tốt có giá trị một ngàn điểm dữ liệu.
+> Một đặc điểm tốt đến trên 1000 điểm dữ liệu.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 1 (Statistics for ML, Linear Algebra), Phase 2 Lessons 1-7
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1（机器学习统计学、线性代数），阶段 2 第 1–7 课
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện các biến đổi số (chứng chuẩn hóa, quy mô tối đa tối thiểu, biến đổi nhật ký, binning) và giải thích khi nào mỗi biến đổi phù hợp
-- Xây dựng mã hóa đơn, nhãn và mục tiêu cho các tính năng hạng mục và xác định nguy cơ rò rỉ dữ liệu trong mã hóa mục tiêu
-- Xây dựng một máy tính vectorizer TF-IDF từ đầu và giải thích tại sao nó vượt qua số lượng từ nguyên liệu để phân loại văn bản
-- Sử dụng lựa chọn tính năng dựa trên bộ lọc (nước ngưỡng biến thể, tương quan, thông tin lẫn nhau) để giảm chiều kích
+- 实现数值变换(标准化、最小最大缩放、对数变换、分箱), giải thích các trường hợp thích hợp của riêng mình
+- Để phân loại các đặc điểm xây dựng mã độc lập, mã nhãn và mã mục tiêu, xác định các mục tiêu mã nguy cơ rò rỉ dữ liệu
+- Từ từ零 cấu trúc TF-IDF sang định lượng, giải thích tại sao nó tốt hơn so với số lượng từ nguyên bản trong các phân loại văn bản
+- Sử dụng các đặc điểm chọn lọc (quý vị khác biệt giá trị, liên quan, thông tin lẫn nhau) giảm kích thước
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn có một bộ dữ liệu, bạn chọn một thuật toán, bạn luyện tập nó, kết quả là trung bình, bạn thử một thuật toán kỳ diệu hơn, vẫn trung bình, bạn dành một tuần để điều chỉnh các siêu tham số, cải tiến biên.
+Bạn có một tập dữ liệu, chọn thuật toán và đào tạo, kết quả là平平.
 
-Sau đó ai đó biến dữ liệu thô thành các tính năng tốt hơn và một sự lùi hậu cần đơn giản đánh bại bộ sưu tập tăng cường gradient được điều chỉnh của bạn.
+Sau đó, một số người sẽ chuyển đổi dữ liệu nguyên thủy thành các tính năng tốt hơn, đơn giản về logic đã đánh bại bạn tinh thần điều chỉnh tốt hơn về mức độ nâng cao mô hình tích hợp.
 
-Trong ML cổ điển, đại diện của dữ liệu quan trọng hơn sự lựa chọn của thuật toán. Một mô hình giá nhà với "phần hình vuông" và "nhiều phòng ngủ" sẽ đánh bại một mô hình với "địa chỉ như một chuỗi thô" bất kể người học có độ tinh vi như thế nào.
+Tình huống này thường xảy ra. Trong học máy cổ điển, dữ liệu chỉ ra quan trọng hơn là chọn thuật toán. Bất kể máy học phức tạp như thế nào, sử dụng mô hình giá nhà của số phòng ngủ, thì nó sẽ tốt hơn chỉ sử dụng mô hình của các chuỗi địa chỉ gốc.
 
-Kỹ thuật tính năng là quá trình chuyển đổi dữ liệu thô thành đại diện làm cho các mô hình dễ dàng tìm thấy hơn.
+Đặc điểm kỹ thuật (Feature Engineering) sẽ biến dữ liệu nguyên thủy thành biểu hiện của mô hình tìm thấy dễ dàng hơn.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Hãng đường ống đặc trưng
+### 特征流水线(The Feature Pipeline)
 
 ```mermaid
 flowchart LR
-    A[Raw Data] --> B[Handle Missing Values]
-    B --> C[Numerical Transforms]
-    B --> D[Categorical Encoding]
-    B --> E[Text Features]
-    C --> F[Feature Interactions]
+    A[原始数据] --> B[处理缺失值]
+    B --> C[数值变换]
+    B --> D[类别编码]
+    B --> E[文本特征]
+    C --> F[特征交互]
     D --> F
     E --> F
-    F --> G[Feature Selection]
-    G --> H[Model-Ready Data]
+    F --> G[特征选择]
+    G --> H[可供模型使用的数据]
 ```
 
-### Các tính năng số
+### 数值特征(Các tính năng số)
 
-Số nguyên liệu hiếm khi sẵn sàng cho mô hình.
+Giá trị số nguyên thủy rất ít có thể trực tiếp cung cấp cho mô hình sử dụng.
 
-**Scaling:**Đặt các tính năng trên cùng phạm vi để các thuật toán dựa trên khoảng cách (K-Means, KNN, SVM) đối xử với tất cả các tính năng bằng nhau.
+**缩放（Scaling）：**将特征放到相同范围,使基于距离的算法 ((K-Means、KNN、SVM) 等待所有特征──最小最大缩放(Min-max Scaling)映射到 [0, 1];标准化(Standardisation,z-score)映射到 mean=0, std=1──
 
-**Log transform:**Nén các phân phối xoay phải (thu nhập, dân số, số từ).
+**对数变换（Log Transform）：**压缩右偏分布, như thu nhập, dân số, từ số,并将乘法关系变为加法关系.
 
-**Binning:**Chuyển đổi các giá trị liên tục thành các loại. hữu ích khi mối quan hệ giữa tính năng và mục tiêu không tuyến tính nhưng theo từng bước (ví dụ, nhóm tuổi).
+**分箱（Binning）：**Để chuyển đổi giá trị liên tục thành loại.
 
-**Polynomial features:**Tạo ra các thuật ngữ x^2, x^3, x1*x2. cho phép các mô hình tuyến tính nắm bắt các mối quan hệ không tuyến tính với chi phí của nhiều tính năng hơn.
+**多项式特征（Polynomial Features）：**创建 $x^2$$x^3$$x_1 x_2$n, để mô hình trực tuyến nắm bắt các mối quan hệ không trực tuyến, giá là đặc điểm tăng lên.
 
-### Các tính năng danh mục
+### 类别特征(Các tính năng phân loại)
 
-Các mô hình cần số, các loại cần mã hóa.
+模型 cần số giá trị,类别 cần mã hóa.
 
-**One-hot encoding:**Tạo một cột nhị phân cho mỗi loại. "color = red/blue/green" trở thành ba cột: is_red, is_blue, is_green.
+**独热编码（One-hot Encoding）：**Đối với mỗi loại tạo ra các thứ hai. Màu = đỏ/ xanh/ xanh lá cây.
 
-**Label encoding:**Bản đồ mỗi loại thành một số nguyên: đỏ = 0, xanh = 1, xanh = 2. Tạo ra thứ tự sai (chương tự có thể nghĩ xanh > xanh > đỏ). Chỉ phù hợp với các mô hình dựa trên cây phân chia theo các giá trị riêng lẻ.
+**标签编码（Label Encoding）：**Để phân tích mỗi loại hình ảnh cho số nguyên: đỏ = 0, xanh = 1, xanh = 2. Nó sẽ đưa ra một thứ tự giả, mô hình có thể cho rằng xanh > xanh > đỏ. Nó chỉ phù hợp với mô hình cây phân chia giá trị riêng lẻ.
 
-**Target encoding:**Thay thế mỗi loại bằng trung bình của biến mục tiêu cho loại đó. mạnh nhưng nguy hiểm: nguy cơ rò rỉ dữ liệu cao. Chỉ cần được tính toán trên dữ liệu đào tạo và áp dụng cho dữ liệu thử nghiệm.
+**目标编码（Target Encoding）：**Sử dụng các loại mục tiêu biến số trung bình thay thế loại này. Nó có hiệu quả nhưng nguy hiểm, nguy cơ rò rỉ dữ liệu cao.
 
-### Các tính năng văn bản
+### 文本特征(Tác phẩm văn bản)
 
-**Count vectorizer:**Số lượng lần mỗi từ xuất hiện trong một tài liệu. "con mèo ngồi trên thảm" trở thành {the: 2, cat: 1, sat: 1, on: 1, mat: 1}.
+**计数向量化器（Count Vectorizer）：**统计每个词在文档中出现的次数──猫坐在床变为 {the: 2, cat: 1, sat: 1, on: 1, mat: 1}──
 
-**TF-IDF:**Từ "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ" - "đồng độ"
+**词频–逆文档频率（Term Frequency-Inverse Document Frequency，TF-IDF）：**根据词在文档集合中的独特程度赋权──the等常见词权重低,稀有而有分分力的词权重高──
 
+```math
+\begin{aligned}
+\text{TF}(\text{word}, \text{doc}) &= \frac{\text{count(word in doc)}}{\text{total words in doc}} \\
+\text{IDF}(\text{word}) &= \log \frac{\text{total docs}}{\text{docs containing word}} \\
+\text{TF-IDF} &= \text{TF} \cdot \text{IDF}
+\end{aligned}
 ```
-TF(word, doc) = count(word in doc) / total words in doc
-IDF(word) = log(total docs / docs containing word)
-TF-IDF = TF * IDF
-```
 
-### Những giá trị bị mất tích
+### 缺失值(Các giá trị bị mất tích)
 
-Dữ liệu thực có lỗ hổng.
+Thực tế dữ liệu sẽ có thiếu sót.
 
-- **Drop rows:**Chỉ khi dữ liệu bị thiếu hiếm và ngẫu nhiên
-- **Mean/median imputation:**Đơn giản, giữ lại hình dạng phân phối (đường trung bình mạnh hơn để ngoại lệ)
-- **Mode imputation:**Đối với các tính năng phân loại
-- **Indicator column:**Thêm một cột nhị phân "was_this_missing" trước khi tính toán.
-- **Forward/backward fill:**Đối với dữ liệu chuỗi thời gian
+- **删除行**Chỉ trong thiếu hụt và theo thời gian sử dụng
+- **均值/中位数插补（Mean/Median Imputation）**: đơn giản, có thể giữ vị trí trung tâm của đặc điểm, nhưng sẽ giảm khoảng cách và đặt tất cả các giá trị lấp đầy lên một đỉnh, do đó thay đổi hình dạng phân bố
+- **众数插补（Mode Imputation）**: dùng cho các đặc điểm
+- **指示列（Indicator Column）**:插补前添加二元列was_this_missing── sự thật này thiếu dữ liệu tự nó có thể mang lại thông tin
+- **前向/后向填充（Forward/Backward Fill）**: dùng cho các chuỗi dữ liệu thời gian
 
-### Các tính năng tương tác
+### Đặc điểm giao tiếp (Feature Interaction)
 
-Đôi khi mối quan hệ là trong sự kết hợp. "Tăng độ" và "năng lượng" đơn lẻ ít dự đoán hơn "BMI = trọng lượng / chiều cao ^ 2".
+Đôi khi có mối quan hệ trong các bộ phận.$\text{BMI} = \text{weight} / \text{height}^2$Có sức dự đoán. Các tính năng tương tác sẽ tăng cường không gian đặc điểm, do đó nên sử dụng các lĩnh vực kiến thức chọn hợp lý của các bộ phận.
 
-### Chọn tính năng
+### 特征选择(Sử chọn tính năng)
 
-Những tính năng không liên quan thêm tiếng ồn, kéo dài thời gian tập luyện và có thể gây ra sự quá phù hợp.
+Đặc điểm không có gì hơn tốt hơn. Không có đặc điểm tăng tiếng ồn và thời gian tập luyện, cũng có thể gây ra quá phù hợp.
 
-**Filter methods (pre-model):**
-- Sự tương quan: loại bỏ các tính năng tương quan cao với nhau (từ)
-- Thông tin lẫn nhau: đo lường mức độ biết một tính năng làm giảm sự không chắc chắn về mục tiêu
-- Khoảng hạn biến thể: loại bỏ các tính năng hầu như không thay đổi
+**过滤式方法（Filter Methods，建模前）：**
+- 相关性(sự tương quan): di chuyển các đặc điểm thừa có liên quan cao với nhau
+- 互信息(Mối thông tin lẫn nhau): đo lường nhận biết một số đặc điểm sau đó, mục tiêu không chắc chắn giảm bao nhiêu
+- 方差值(Variance Threshold): 移除几乎不变的特征
 
-**Wrapper methods (model-based):**
-- L1 Regularisation (Lasso): đưa trọng lượng tính năng không liên quan đến chính xác đến 0.
-- Phục hồi loại bỏ tính năng: đào tạo, loại bỏ tính năng ít quan trọng nhất, lặp lại
+**包裹式方法（Wrapper Methods，基于模型）：**
+- L1 正则化(Lasso): sẽ không liên quan đến đặc điểm của trọng lực áp lực đến đúng là 0.
+- 递归特征消除(Recursive Feature Elimination): training、移除最不重要特征,再重复
 
-**Why selection matters:**Một mô hình có 10 tính năng tốt thường sẽ vượt trội hơn một mô hình có 10 tính năng tốt và 90 tính năng ồn ào.
+**为什么选择很重要：**Chỉ có 10 mô hình có đặc điểm tốt, thường tốt hơn so với 10 mô hình có đặc điểm tốt và 90 mô hình có đặc điểm tiếng ồn.
 
 ```figure
 feature-scaling
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Các biến đổi số từ đầu
+### 第 1 步: Từ zero实现数值变换(Tái biến số từ đầu)
 
 ```python
 import math
@@ -162,7 +164,7 @@ def polynomial_features(row, degree=2):
     return result
 ```
 
-### Bước 2: Mã hóa danh mục từ đầu
+### 第 2 步: từ零实现类别编码(Công lập phân loại từ đầu)
 
 ```python
 def one_hot_encode(values):
@@ -204,7 +206,7 @@ def target_encode(feature_values, target_values, smoothing=10):
     return [encoding[v] for v in feature_values], encoding
 ```
 
-### Bước 3: Các tính năng văn bản từ đầu
+### 第 3 步: Từ零实现文本特征(Tài liệu từ đầu)
 
 ```python
 def count_vectorize(documents):
@@ -263,7 +265,7 @@ def tfidf(documents):
     return vectors, vocab
 ```
 
-### Bước 4: Đánh giá thiếu từ đầu
+### 第 4 步: Từ零实现缺失值插补(Lại bỏ giá trị tính từ đầu)
 
 ```python
 def impute_mean(values):
@@ -301,7 +303,7 @@ def add_missing_indicator(values):
     return [0 if v is not None else 1 for v in values]
 ```
 
-### Bước 5: Chọn tính năng từ đầu
+### 第 5 步: Từ零实现特征选择(Sử chọn tính năng từ đầu)
 
 ```python
 def correlation(x, y):
@@ -384,7 +386,7 @@ def remove_correlated(features, threshold=0.9):
     return [i for i in range(n_features) if i not in to_remove]
 ```
 
-### Bước 6: Đường ống đầy đủ và demo
+### 第 6 步:完整流水线与演示(Tổng đường ống và demo)
 
 ```python
 import random
@@ -523,9 +525,9 @@ if __name__ == "__main__":
         print(f"    {feature_names[j]}: r={corr:.4f}")
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Với scikit-learn, những biến đổi này là đường ống hợp nhất:
+Sử dụng scikit-learn, bạn có thể biến các thành phần này thành dòng chảy:
 
 ```python
 from sklearn.preprocessing import StandardScaler, OneHotEncoder, PolynomialFeatures
@@ -550,35 +552,35 @@ preprocessor = ColumnTransformer([
 ])
 ```
 
-Các phiên bản từ đầu cho thấy chính xác những gì xảy ra bên trong mỗi biến đổi. Các phiên bản thư viện thêm xử lý trường hợp cạnh, hỗ trợ matrix hiếm và thành phần đường ống, nhưng toán học là giống nhau.
+Từ phiên bản thực hiện bằng không chính xác cho thấy mỗi thay đổi xảy ra bên trong.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
-- `outputs/prompt-feature-engineer.md`- một lời nhắc cho các tính năng kỹ thuật theo hệ thống từ dữ liệu thô
+本课产 出:
+- `outputs/prompt-feature-engineer.md`Từ hệ thống dữ liệu ban đầu để thực hiện các kỹ thuật đặc trưng
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm quy mô mạnh mẽ (nghiên sử dụng phạm vi trung bình và giữa các quartile thay vì trung bình và lệch tiêu chuẩn) cho các biến đổi số. So sánh nó với quy mô tiêu chuẩn trên dữ liệu với các mức ngoại lệ cực đoan.
-2. Thực hiện mã hóa mục tiêu bỏ một bên: cho mỗi hàng, tính toán trung bình mục tiêu trừ giá trị mục tiêu của hàng đó.
-3. Xây dựng một đường ống chọn tính năng tự động kết hợp ngưỡng biến đổi, lọc tương quan và xếp hạng thông tin lẫn nhau. Đưa nó vào bộ dữ liệu nhà và so sánh hiệu suất mô hình ( Sử dụng sự lùi lại tuyến tính đơn giản) với tất cả các tính năng so với các tính năng được chọn.
+1. Trong sự thay đổi số lượng, bạn có thể sử dụng Scaling mạnh mẽ (Rust Scaling), thay thế trung bình và khoảng cách bốn vị trí với giá trị tiêu chuẩn khác biệt.
+2. 实现留一法目标编码(Leave-one-out Target Encoding): cho mỗi dòng tính toán mục tiêu trung bình, loại bỏ giá trị mục tiêu của riêng dòng đó.
+3. Xây dựng kết hợp các tính năng tự động của sự khác biệt giá trị, liên quan và phân loại thông tin lẫn nhau chọn dòng chảy.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Feature engineering | "Making new columns" | Transforming raw data into representations that expose patterns to the model |
-| Standardization | "Making it normal" | Subtracting the mean and dividing by standard deviation so the feature has mean=0 and std=1 |
-| One-hot encoding | "Making dummy variables" | Creating one binary column per category, where exactly one column is 1 for each row |
-| Target encoding | "Using the answer to encode" | Replacing each category with the average target value for that category, with smoothing to prevent overfitting |
-| TF-IDF | "Fancy word counts" | Term Frequency times Inverse Document Frequency: words weighted by how distinctive they are across the corpus |
-| Imputation | "Filling in blanks" | Replacing missing values with estimated values (mean, median, mode, or model-predicted) |
-| Feature selection | "Throwing out bad columns" | Removing features that add noise or redundancy, keeping only those with signal about the target |
-| Mutual information | "How much one thing tells you about another" | A measure of the reduction in uncertainty about variable Y gained by observing variable X |
-| Data leakage | "Accidentally cheating" | Using information during training that would not be available at prediction time, giving falsely optimistic results |
+| 特征工程（Feature Engineering） | “创建新列” | 将原始数据转换成向模型揭示模式的表示 |
+| 标准化（Standardization） | “让它正常” | 减去均值并除以标准差，使特征 mean=0 且 std=1 |
+| 独热编码（One-hot Encoding） | “创建哑变量” | 每个类别创建一个二元列，每行恰好有一列为 1 |
+| 目标编码（Target Encoding） | “用答案编码” | 将各类别替换为该类别的目标均值，并用平滑防止过拟合 |
+| TF-IDF | “高级词频计数” | 词频乘以逆文档频率，根据词在语料库中的区分力赋权 |
+| 插补（Imputation） | “填空” | 用估计值替换缺失值，如均值、中位数、众数或模型预测值 |
+| 特征选择（Feature Selection） | “丢掉坏列” | 移除增加噪声或冗余的特征，只保留携带目标信号的特征 |
+| 互信息（Mutual Information） | “一件事能告诉你多少关于另一件事的信息” | 衡量观察变量 X 后，变量 Y 的不确定性减少多少 |
+| 数据泄漏（Data Leakage） | “无意中作弊” | 训练时使用预测时不可获得的信息，产生虚假乐观的结果 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Feature Engineering and Selection (Max Kuhn & Kjell Johnson)](http://www.feat.engineering/)- sách trực tuyến miễn phí bao gồm toàn bộ cảnh quan kỹ thuật tính năng
-- [scikit-learn Preprocessing Guide](https://scikit-learn.org/stable/modules/preprocessing.html)- tham chiếu thực tế cho tất cả các biến đổi tiêu chuẩn
-- [Target Encoding Done Right (Micci-Barreca, 2001)](https://dl.acm.org/doi/10.1145/507533.507538)- giấy gốc về mã hóa mục tiêu bằng cách làm trơn
+- [特征工程与选择（Feature Engineering and Selection，Max Kuhn 与 Kjell Johnson）](http://www.feat.engineering/): toàn bộ介绍特征工程的免费在线书籍
+- [scikit-learn 预处理指南（Preprocessing Guide）](https://scikit-learn.org/stable/modules/preprocessing.html): Các tiêu chuẩn thay đổi
+- [正确进行目标编码（Target Encoding Done Right，Micci-Barreca，2001）](https://dl.acm.org/doi/10.1145/507533.507538):带平滑的目标编码 原文

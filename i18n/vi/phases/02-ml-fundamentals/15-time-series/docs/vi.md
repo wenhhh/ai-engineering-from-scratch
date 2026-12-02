@@ -1,50 +1,50 @@
-# Các nguyên tắc cơ bản của chuỗi thời gian
+# 时间序列基础(Thông tắc cơ bản của chuỗi thời gian)
 
-> Hiệu suất trong quá khứ dự đoán kết quả trong tương lai -- nếu bạn kiểm tra tính tĩnh ở trước.
+> nghệ thuật quá khứ thực sự có thể dự đoán kết quả tương lai, giả định là kiểm tra bình ổn.
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 2, Lessons 01-09
-**Time:** ~90 minutes
+**Prerequisites:** 第 2 阶段，第 01–09 课
+**Time:** 约 90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Phân hủy một chuỗi thời gian thành xu hướng, tính theo mùa và các thành phần còn lại và kiểm tra tính tĩnh
-- Thực hiện các tính năng chậm trễ và thống kê tròn để chuyển đổi một chuỗi thời gian thành một vấn đề học tập được giám sát
-- Xây dựng một khuôn khổ xác nhận tiến bộ để ngăn chặn dữ liệu trong tương lai bị rò rỉ vào đào tạo
-- Giải thích tại sao phân chia tàu/bản thử nghiệm ngẫu nhiên không hợp lệ cho chuỗi thời gian và chứng minh khoảng cách hiệu suất so với phân chia thời gian thích hợp
+- Để phân chia dòng thời gian (Times Series) thành xu hướng, thời tiết và chênh lệch,并 kiểm tra tính ổn định (Stationarity)
+- 实现滞后特征 (Làc tính năng) và滚动统计量 (Rolling Statistics),将时间序列转换为监督学习问题
+- 构建前向验证(Walk-Forward Validation) framework, ngăn chặn sự rò rỉ dữ liệu trong tương lai
+- 解释 tại sao việc phân chia tựa khóa không phù hợp với chuỗi thời gian, và cho thấy sự khác biệt về hiệu suất giữa nó và phân chia thời gian chính xác
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn có dữ liệu theo thời gian, bán hàng hàng ngày, nhiệt độ hàng giờ, CPU mỗi phút, giá cổ phiếu hàng tuần, bạn muốn dự đoán giá trị tiếp theo, tuần tới, quý tới.
+Bạn có dữ liệu theo thời gian: doanh số bán hàng hàng ngày, nhiệt độ hàng giờ, tốc độ sử dụng CPU mỗi phút, giá cổ phiếu hàng tuần. Bạn muốn dự đoán giá trị tiếp theo, tuần sau, quý sau.
 
-Bạn tìm ra bộ công cụ ML tiêu chuẩn của mình: phân chia rào tạo / thử nghiệm, xác nhận chéo, tính năng matrix vào, dự đoán ra. Mỗi bước đều sai.
+Bạn lấy ra các công cụ học máy tiêu chuẩn:随机划分训练和测试集,交叉验证,输入特征矩阵,输出预测, mỗi bước đều sai.
 
-Dòng thời gian phá vỡ các giả định mà ML tiêu chuẩn dựa trên. Các mẫu không độc lập - nhiệt độ ngày hôm nay phụ thuộc vào ngày hôm qua. Sự phân chia ngẫu nhiên rò rỉ thông tin tương lai vào quá khứ. Các tính năng trông tuyệt vời trong backtest thất bại trong sản xuất bởi vì chúng dựa trên các mô hình thay đổi theo thời gian.
+时间序列 phá vỡ giả thuyết phụ thuộc vào máy học tiêu chuẩn. 样本 không độc lập, nhiệt độ ngày hôm nay phụ thuộc vào ngày hôm qua. 随机划分让未来信息泄漏 into the past.
 
-Một mô hình có độ chính xác 95% với xác thực chéo ngẫu nhiên có thể có được 55% với đánh giá dựa trên thời gian thích hợp. Sự khác biệt không phải là một tính kỹ thuật. Đó là sự khác biệt giữa một mô hình hoạt động trên giấy và một mô hình hoạt động trong sản xuất.
+随机交叉验证准确率 95% của mô hình, trong thời gian thực có thể chỉ có 55% trong thời gian thực.
 
-Bài học này bao gồm các yếu tố cơ bản: điều gì làm cho dữ liệu thời gian khác biệt, cách đánh giá mô hình một cách trung thực, và cách biến một chuỗi thời gian thành các tính năng mà mô hình ML tiêu chuẩn có thể tiêu thụ.
+Bài này giới thiệu kiến thức cơ bản: dữ liệu thời gian có gì khác nhau, làm thế nào để thực sự đánh giá mô hình, và làm thế nào để chuyển chuỗi thời gian thành mô hình học máy tiêu chuẩn có thể sử dụng các đặc điểm.
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Điều gì làm cho chuỗi thời gian khác nhau
+### 时间序列有何不同(Điều gì làm cho chuỗi thời gian khác nhau)
 
-ML tiêu chuẩn giả định i.i.d. -- độc lập và phân phối giống nhau. Mỗi mẫu được lấy từ cùng một phân phối, độc lập với các mẫu khác. Dòng thời gian vi phạm cả hai:
+标准机器学习假设独立同分布: Mỗi mẫu đều độc lập với mẫu khác, từ cùng một phân bố rút ra.
 
-- **Not independent.**Giá cổ phiếu ngày hôm nay phụ thuộc vào giá cổ phiếu ngày hôm qua.
-- **Not identically distributed.**Việc phân phối thay đổi theo thời gian.
+- **不独立。**Giá cổ phiếu ngày hôm nay phụ thuộc vào ngày hôm qua, doanh số bán hàng tuần này liên quan đến tuần trước.
+- **不同分布。**Chia sẻ theo thời gian thay đổi, tình hình bán hàng trong tháng khác với 3 tháng.
 
-Những vi phạm này không nhỏ, chúng thay đổi cách bạn xây dựng các tính năng, cách bạn đánh giá các mô hình và các thuật toán hoạt động.
+Những sự khác biệt này không phải là những điều nhỏ, sẽ thay đổi các đặc điểm xây dựng, cách đánh giá mô hình, cũng như những thuật toán nào hiệu quả.
 
 ```mermaid
 flowchart LR
-    subgraph IID["Standard ML (i.i.d.)"]
+    subgraph IID["标准机器学习（独立同分布）"]
         direction TB
-        S1[Sample 1] ~~~ S2[Sample 2]
-        S2 ~~~ S3[Sample 3]
+        S1[样本 1] ~~~ S2[样本 2]
+        S2 ~~~ S3[样本 3]
     end
-    subgraph TS["Time Series (not i.i.d.)"]
+    subgraph TS["时间序列（非独立同分布）"]
         direction LR
         T1[t=1] --> T2[t=2]
         T2 --> T3[t=3]
@@ -60,69 +60,69 @@ flowchart LR
     style T4 fill:#ffd
 ```
 
-Trong ML tiêu chuẩn, các mẫu có thể thay đổi, việc trộn chúng không thay đổi gì, trong chuỗi thời gian, thứ tự là tất cả, trộn hủy tín hiệu.
+Trong học tập máy chuẩn, mô hình có thể được trao đổi,打乱序序不会改变任何东西―― trong học tập thời gian,序序决定一切,打乱会破坏信号――
 
-### Các thành phần của chuỗi thời gian
+### 时间序列的组成(Các thành phần của một chuỗi thời gian)
 
-Mỗi chuỗi thời gian là sự kết hợp của:
+Mỗi bộ tựa thời gian được tạo thành từ các bộ phận sau đây:
 
 ```mermaid
 flowchart TD
-    A[Observed Time Series] --> B[Trend]
-    A --> C[Seasonality]
-    A --> D[Residual/Noise]
+    A[观测时间序列] --> B[趋势]
+    A --> C[季节性]
+    A --> D[残差 / 噪声]
 
-    B --> E[Long-term direction: up, down, flat]
-    C --> F[Repeating patterns: daily, weekly, yearly]
-    D --> G[Random variation after removing trend and seasonality]
+    B --> E[长期方向：上升、下降、持平]
+    C --> F[重复模式：每天、每周、每年]
+    D --> G[去除趋势和季节性后的随机变化]
 ```
 
-- **Trend**Các doanh thu tăng 10% mỗi năm nhiệt độ toàn cầu tăng
-- **Seasonality**: Phác lại các mô hình trong khoảng thời gian cố định.
-- **Residual**Nếu dư lượng trông giống như tiếng ồn trắng, sự phân hủy đã thu thập tín hiệu.
+- **趋势（Trend）：**长期方向, ví dụ doanh thu tăng trưởng hàng năm 10%, nhiệt độ toàn cầu tăng.
+- **季节性（Seasonality）：**Theo mô hình cố định, bán lẻ tăng vào tháng 12, lượng空调 đạt đỉnh vào tháng 7.
+- **残差（Residual）：**Tránh ra xu hướng và phần còn lại sau mùa. Nếu phần còn lại trông giống như tiếng ồn trắng, hãy phân tích và nắm bắt tín hiệu.
 
-### Sự cố định
+### 平稳性 (năng thẳng)
 
-Một chuỗi thời gian là tĩnh nếu các tính chất thống kê của nó (tỷ lệ trung bình, biến thể, tương quan tự động) không thay đổi theo thời gian.
+Nếu tính thống kê của chuỗi thời gian, bao gồm giá trị trung bình, tỷ lệ khác biệt và tự liên quan, không thay đổi theo thời gian, thì gọi là nó ổn định.
 
-**Why it matters:**Một loạt không tĩnh có một con số trung bình có thể biến động. Một mô hình được đào tạo dựa trên dữ liệu từ tháng 1 đã học được một con số khác so với những gì tháng 2 sẽ cho thấy. Nó sẽ có hệ thống sai.
+**为何重要：**Trong mô hình được đào tạo trên dữ liệu tháng 1, giá trị trung bình được học khác với giá trị trung bình thực tế được trình bày trong tháng 2, do đó có những sai lầm hệ thống.
 
-**How to check:**Xét trung bình xoay và lệch chuẩn xoay trên cửa sổ. Nếu chúng trôi, chuỗi không tĩnh.
+**如何检查：**按窗口计算滚动平均值和滚动标准差. Nếu chúng di chuyển,序列就不平稳.
 
-**How to fix:**Thay vì mô hình hóa các giá trị thô, mô hình hóa sự thay đổi giữa các giá trị liên tiếp:
+**如何修复：**差分(Differencing) ――不建模原始值,而是建模相邻值的变化:
 
+```math
+\text{diff}[t] = \text{value}[t] - \text{value}[t-1]
 ```
-diff[t] = value[t] - value[t-1]
-```
 
-Nếu một vòng phân biệt không làm cho chuỗi không ổn định, hãy áp dụng nó một lần nữa ( phân biệt thứ hai).
+Nếu một lần phân biệt không thể làm cho chuỗi ổn định, hãy làm lại một lần, đó là 2 giai đoạn phân biệt.
 
-**Example:**
+**示例：**
 
-Bộ phim gốc: [100, 102, 106, 112, 120]
-Sự khác biệt đầu tiên: [2, 4, 6, 8] (vẫn đang xu hướng tăng)
-Sự khác biệt thứ hai: [2, 2, 2] (thường xuyên -- tĩnh)
+序列 原始:[100, 102, 106, 112, 120]
+一阶差分: [2, 4, 6, 8]( vẫn có xu hướng tăng)
+二阶差分:[2, 2, 2](恒定,即平稳)
 
-Các loạt ban đầu có xu hướng hình vuông. sự phân biệt đầu tiên biến nó thành xu hướng tuyến tính. sự phân biệt thứ hai làm cho nó bằng phẳng.
+Lịch trình ban đầu có xu hướng hai, một giai đoạn khác biệt sẽ biến nó thành xu hướng tuyến tính, hai giai đoạn khác biệt sẽ làm cho nó trở nên bình đẳng.
 
-**Formal test:**Thử nghiệm Dickey-Fuller (ADF) tăng cường là thử nghiệm thống kê tiêu chuẩn cho sự tĩnh lặng. Hipotezy null là "series là không tĩnh". Một p-đáng giá dưới 0,05 có nghĩa là bạn có thể từ chối null và kết luận về tĩnh lặng.
+**正式检验：**增广迪基富勒检验(Augmented Dickey-Fuller,ADF) là phương pháp thống kê tiêu chuẩn kiểm tra ổn định. Ước gốc cho chuỗi không ổn định. Ước giá thấp hơn 0.05 时, có thể từ chối giả định gốc và phán xét cho ổn định.
 
-### Tự tương quan
+### 自相关(Tự liên hệ)
 
-Autocorrelation đo lường mức độ một giá trị tại thời điểm t tương quan với giá trị tại thời điểm t-k (k bước trong quá khứ).
+自相关衡量时间 $t$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $t-k$,即过去 $k$步的值,相关程度有多大──自相关函数(Autocorrelation Function,ACF) vẽ mỗi滞后 $k$Đối với sự liên quan:
 
-**ACF tells you:**
-- Nếu ACF giảm xuống 0 sau khi trễ 5, giá trị hơn 5 bước trước là không liên quan.
-- Nếu ACF tăng ở độ trễ 12 (kết lượng dữ liệu hàng tháng), có tính theo mùa hàng năm.
-- Sử dụng các tính năng lag cho đến khi ACF trở nên vô dụng.
+**ACF 告诉你：**
+- 序列记忆有长时间. Nếu ACF trong 5 后滞降至零,5 步前的值就不再相关.
+- Có phải có mùa hay không. Nếu ACF của dữ liệu tháng xuất hiện ở mức đỉnh 12 ở vị trí trễ, nó cho thấy có mùa hàng năm.
+- 应创建多少滞后特征―― sử dụng cho đến khi ACF có thể bỏ qua cho đến khi trì hoãn――
 
-**PACF (Partial Autocorrelation Function)**Nếu ngày hôm nay tương quan với 3 ngày trước chỉ vì cả hai tương quan với ngày hôm qua, PACF ở lag 3 sẽ là không trong khi ACF ở lag 3 sẽ không.
+**偏自相关函数（Partial Autocorrelation Function，PACF）**Nếu ngày hôm nay liên quan đến 3 天前, chỉ vì cả hai đều liên quan đến ngày hôm qua, thì PACF của 3 bị trì hoãn là 0, trong khi ACF không là 0.
 
-### Các tính năng Lag: Chuyển đổi chuỗi thời gian thành học tập được giám sát
+### 滞后特征:将时间序列转为监督学习(Lag Features: Turning Time Series into Supervised Learning)
 
-Các mô hình ML tiêu chuẩn cần một số tính năng X và một mục tiêu y. Dòng thời gian cho bạn một cột giá trị duy nhất.
+标准机器学习 cần các đặc điểm của矩阵 X và mục tiêu y, trong khi chuỗi thời gian chỉ cung cấp một chuỗi số giá trị.
 
-Hãy lấy chuỗi [10, 12, 14, 13, 15] và tạo các tính năng lag-1 và lag-2:
+以序列 [10, 12, 14, 13, 15] 创建滞后 1 和滞后 2 đặc điểm:
 
 | lag_2 | lag_1 | target |
 |-------|-------|--------|
@@ -130,32 +130,32 @@ Hãy lấy chuỗi [10, 12, 14, 13, 15] và tạo các tính năng lag-1 và lag
 | 12    | 14    | 13     |
 | 14    | 13    | 15     |
 
-Bây giờ bạn có một vấn đề hồi quy tiêu chuẩn. bất kỳ mô hình ML (thái ngược tuyến tính, rừng ngẫu nhiên, tăng độ) có thể dự đoán mục tiêu từ sự chậm trễ.
+Bây giờ bạn có được một vấn đề về trở lại tiêu chuẩn. Bất kỳ mô hình học máy nào, chẳng hạn như trở lại tuyến tính, tăng trưởng nhiệt độ, đều có thể dự đoán mục tiêu từ giá trị trễ.
 
-Các tính năng bổ sung bạn có thể thiết kế:
-- **Rolling statistics:**trung bình, std, min, tối đa trên các giá trị k cuối cùng
-- **Calendar features:**Ngày của tuần, tháng, ngày lễ, cuối tuần
-- **Differenced values:**Thay đổi từ bước trước
-- **Expanding statistics:**trung bình tích lũy, tổng tích lũy
-- **Ratio features:**giá trị hiện tại / trung bình xoay (trừ mức trung bình gần đây)
-- **Interaction features:**lag_1 * ngày_of_week (chấn động của ngày trong tuần)
+Ngoài ra có thể xây dựng các đặc điểm sau:
+- **滚动统计量：**gần đây k 个值的平均值,标准差,最小值,最大值
+- **日历特征（Calendar Features）：**Ngày lễ, cuối tuần.
+- **差分值：**相对上一步的变化
+- **扩展统计量（Expanding Statistics）：**累累计平均值 累计和
+- **比率特征（Ratio Features）：**Giá trị hiện tại / giá trị trung bình xoay, đo lường mức độ so với mức trung bình trong thời gian gần đây
+- **交互特征（Interaction Features）：**lag_1 * ngày_of_week, biểu hiện tuần đối với ảnh hưởng của động lượng thay đổi
 
-**How many lags?**Sử dụng hàm tương quan tự động. Nếu ACF có ý nghĩa lên đến 10 độ trễ, hãy sử dụng ít nhất 10 độ trễ. Nếu có tính theo mùa hàng tuần, hãy bao gồm độ trễ 7 (và có thể 14).
+**用多少个滞后？**Xem các hàm liên quan. Nếu ACF đến 10 chậm lại là đáng kể, hãy sử dụng ít nhất 10 chậm lại. Nếu có thời tiết mùa, bạn có thể chứa 7 chậm lại, bạn cũng có thể chứa 14 hơn.
 
-**The target alignment trap.**Khi tạo các tính năng lag, mục tiêu phải là giá trị tại thời điểm t, và tất cả các tính năng phải sử dụng giá trị tại thời điểm t-1 hoặc trước đó. Nếu bạn vô tình bao gồm giá trị tại thời điểm t như một tính năng, bạn có một dự đoán hoàn hảo - và một mô hình hoàn toàn vô dụng. Đây là lỗi phổ biến nhất trong kỹ thuật tính năng chuỗi thời gian.
+**目标对齐陷阱。**创建滞后时, mục tiêu phải là $t$Giá trị thời gian, tất cả các tính năng chỉ có thể sử dụng.$t-1$Hoặc dữ liệu sớm hơn... Nếu không ngờ...$t$Giá trị thời gian như một đặc điểm, bạn đã có được một máy dự đoán hoàn hảo, cũng như một mô hình hoàn toàn vô dụng. Đây là sai lầm phổ biến nhất trong công trình chuỗi thời gian.
 
-### Đăng bằng tiến
+### 前向验证(Walk-Forward Validation)
 
-Đây là khái niệm quan trọng nhất trong bài học này. Kiểm tra chéo k-fold tiêu chuẩn ngẫu nhiên gán các mẫu để đào tạo và kiểm tra. Đối với chuỗi thời gian, điều này rò rỉ thông tin trong tương lai.
+Đây là khái niệm quan trọng nhất của bài học này.
 
 ```mermaid
 flowchart TD
-    subgraph WRONG["Random Split (WRONG)"]
+    subgraph WRONG["随机划分（错误）"]
         direction LR
-        W1[Jan] --> W2[Mar]
-        W2 --> W3[Feb]
-        W3 --> W4[May]
-        W4 --> W5[Apr]
+        W1[1 月] --> W2[3 月]
+        W2 --> W3[2 月]
+        W3 --> W4[5 月]
+        W4 --> W5[4 月]
         style W1 fill:#fdd
         style W3 fill:#fdd
         style W5 fill:#fdd
@@ -163,11 +163,11 @@ flowchart TD
         style W4 fill:#dfd
     end
 
-    subgraph RIGHT["Walk-Forward (CORRECT)"]
+    subgraph RIGHT["前向验证（正确）"]
         direction LR
-        R1["Train: Jan-Mar"] --> R2["Test: Apr"]
-        R3["Train: Jan-Apr"] --> R4["Test: May"]
-        R5["Train: Jan-May"] --> R6["Test: Jun"]
+        R1["训练：1–3 月"] --> R2["测试：4 月"]
+        R3["训练：1–4 月"] --> R4["测试：5 月"]
+        R5["训练：1–5 月"] --> R6["测试：6 月"]
         style R1 fill:#dfd
         style R2 fill:#fdd
         style R3 fill:#dfd
@@ -177,72 +177,72 @@ flowchart TD
     end
 ```
 
-Định đắc tiến:
-1. Đào tạo dữ liệu đến thời gian t
-2. Dự đoán tại thời gian t+1 (hoặc t+1 đến t+k cho nhiều bước)
-3. Nhượt cửa sổ về phía trước
-4. Lặp lại
+Chuyển tiến kiểm tra:
+1. Sử dụng đến thời gian$t$DATA training
+2. 预测时间 $t+1$,多步预测则预测 $t+1$Đến$t+k$
+3. 将 cửa sổ di chuyển về phía trước
+4. 重复
 
-Mỗi lớp thử nghiệm chỉ chứa dữ liệu sau tất cả dữ liệu đào tạo. Không có rò rỉ trong tương lai. Điều này cho bạn một ước tính trung thực về hiệu suất của mô hình khi được triển khai.
+Mỗi thời gian thử nghiệm chỉ chứa tất cả dữ liệu sau khi tập luyện, không có rò rỉ trong tương lai, do đó có thể thực sự ước tính mô hình triển khai sau khi biểu hiện.
 
-**Expanding window**sử dụng tất cả dữ liệu lịch sử cho đào tạo (trung kính tăng). **Sliding window**sử dụng cửa sổ đào tạo kích thước cố định (gạch cửa sổ). Sử dụng mở rộng khi bạn tin rằng dữ liệu cũ vẫn có liên quan. Sử dụng gạch khi thế giới thay đổi và dữ liệu cũ đau.
+**扩展窗口（Expanding Window）**Sử dụng tất cả các khóa học dữ liệu lịch sử, cửa sổ liên tục tăng trưởng;**滑动窗口（Sliding Window）**Sử dụng cửa sổ tập luyện dài cố định, cửa sổ di chuyển về phía trước.
 
-### ARIMA Intuition
+### ARIMA 的直觉(ARIMA trực giác)
 
-ARIMA là mô hình chuỗi thời gian cổ điển. Nó có ba thành phần:
+ARIMA là mô hình chuỗi thời gian cổ điển, bao gồm ba phần:
 
-- **AR (Autoregressive):**Dự đoán từ các giá trị trước đây. AR(p) sử dụng các giá trị p cuối cùng.
-- **I (Integrated):**Sự khác biệt để đạt được sự tĩnh lặng.
-- **MA (Moving Average):**Dự đoán từ lỗi dự báo trước. MA(q) sử dụng các lỗi q cuối cùng.
+- **自回归（Autoregressive，AR）：**根据过去值预测──AR(p) 使用最近 $p$个值.
+- **单整（Integrated，I）：**通过差分实现平稳――I(d)  tiến hành $d$- Tôi không biết.
+- **移动平均（Moving Average，MA）：**根据过去预测误差预测──MA(q) 使用最近 $q$个错差──
 
-ARIMA ((p, d, q) kết hợp cả ba. Bạn chọn p, d, q dựa trên phân tích ACF/PACF hoặc tìm kiếm tự động (auto-ARIMA).
+ARIMA(p, d, q) 组合三者──根据ACF/PACF 分析或自动搜索(auto-ARIMA) chọn $p$$d$$q$
 
-Chúng ta sẽ không thực hiện ARIMA từ đầu - nó đòi hỏi tối ưu hóa số ngoài phạm vi của bài học này. Thấu hiểu chính là hiểu những gì mỗi thành phần làm để bạn có thể giải thích kết quả ARIMA và biết khi nào sử dụng nó.
+Chúng ta không thực hiện ARIMA từ không, bởi vì nó cần tối ưu hóa số lượng vượt ra ngoài phạm vi của lớp học.
 
-### Khi nào nên sử dụng gì
+### 各方法的适用场景(Khi nào sử dụng gì)
 
-| Approach | Best For | Handles Seasonality | Handles External Features |
+| 方法 | 最适合 | 处理季节性 | 处理外部特征 |
 |----------|---------|-------------------|------------------------|
-| Lag features + ML | Tabular with many external features | With calendar features | Yes |
-| ARIMA | Single univariate series, short-term | SARIMA variant | No (ARIMAX for limited) |
-| Exponential smoothing | Simple trend + seasonality | Yes (Holt-Winters) | No |
-| Prophet | Business forecasting, holidays | Yes (Fourier terms) | Limited |
-| Neural networks (LSTM, Transformer) | Long sequences, many series | Learned | Yes |
+| 滞后特征 + 机器学习 | 外部特征很多的表格数据 | 配合日历特征 | 是 |
+| ARIMA | 单条单变量序列、短期预测 | SARIMA 变体 | 否，ARIMAX 有限支持 |
+| 指数平滑（Exponential Smoothing） | 简单趋势加季节性 | 是，Holt-Winters | 否 |
+| Prophet | 业务预测、节假日 | 是，傅里叶项（Fourier Terms） | 有限 |
+| 神经网络（LSTM、Transformer） | 长序列、多条序列 | 学习得到 | 是 |
 
-Đối với hầu hết các vấn đề thực tế, tính năng lag + tăng độ là điểm khởi đầu mạnh nhất. Nó xử lý các tính năng bên ngoài tự nhiên, không yêu cầu tĩnh, và dễ dàng để gỡ lỗi.
+Đối với hầu hết các vấn đề thực tế, sự chậm trễ là điểm khởi đầu mạnh nhất. Nó tự nhiên hỗ trợ các đặc điểm bên ngoài, không yêu cầu sự ổn định, cũng dễ dàng để điều chỉnh.
 
-### Dự đoán về các đường chân trời và chiến lược
+### 预测跨度与策略(Tầm nhìn về các đường chân trời và chiến lược)
 
-Dự báo một bước dự đoán một bước tiến một lần. Dự báo nhiều bước dự đoán nhiều bước. Có ba chiến lược:
+单步预测预测未来一步,多步预测未来多步. Có ba chiến lược:
 
-**Recursive (iterated):**Dự đoán một bước đi trước, sử dụng dự đoán như là đầu vào cho bước tiếp theo. đơn giản nhưng sai lầm tích lũy - mỗi dự đoán sử dụng dự đoán trước đó, vì vậy sai lầm phức tạp.
+**递归式（Recursive / Iterated）：**预测 next step,再将预测作为下一步输入――简单,但错误会积累,因为 mỗi lần dự đoán đều sử dụng một lần dự đoán trước, lỗi từng bước được lắp đặt――
 
-**Direct:**Tập một mô hình riêng cho mỗi chân trời. Mô hình-1 dự đoán t+1, Mô hình-5 dự đoán t+5. Không tích lũy lỗi, nhưng mỗi mô hình có ít mẫu đào tạo hơn và chúng không chia sẻ thông tin.
+**直接式（Direct）：**为每预测跨度单独训练模型――Model-1 预测 $t+1$,Model-5 预测 $t+5$Không có sự tích lũy sai lầm, nhưng mỗi mô hình có ít mô hình đào tạo hơn, mô hình không chia sẻ thông tin.
 
-**Multi-output:**Trình tạo một mô hình phát ra tất cả các đường chân trời cùng một lúc. Chia sẻ thông tin qua đường chân trời nhưng yêu cầu một mô hình hỗ trợ nhiều đường lối ra (hoặc một chức năng mất tùy chỉnh).
+**多输出（Multi-Output）：**训练一个同时输出 tất cả các mô hình跨度.  chia sẻ thông tin giữa các mô hình, nhưng mô hình phải hỗ trợ nhiều đầu ra, hoặc cần tự xác định hàm mất mát.
 
-Đối với hầu hết các vấn đề thực tế, bắt đầu với lặp lại cho các chân trời ngắn (1-5 bước) và trực tiếp cho các chân trời dài hơn.
+Đối với hầu hết các vấn đề thực tế, ngắn跨度 (short span) là 15 步) trước tiên sử dụng chuyển tiếp, hơn dài跨度 sử dụng trực tiếp.
 
-### Những sai lầm phổ biến trong chuỗi thời gian
+### 时间序列的常见错误(Những sai lầm phổ biến trong chuỗi thời gian)
 
-| Mistake | Why it happens | How to fix |
+| 错误 | 原因 | 修复方法 |
 |---------|---------------|-----------|
-| Random train/test split | Habit from standard ML | Use walk-forward or temporal split |
-| Using future features | Feature at time t included by mistake | Audit every feature for temporal alignment |
-| Overfitting to seasonality | Model memorizes calendar patterns | Hold out a full seasonal cycle in the test set |
-| Ignoring scale changes | Revenue doubles but patterns stay | Model percentage change instead of absolute |
-| Too many lag features | "More history is better" | Use ACF to determine relevant lags |
-| Not differencing | "The model will figure it out" | Tree models handle trends; linear models need stationarity |
+| 随机训练/测试划分 | 沿用标准机器学习习惯 | 使用前向验证或时间划分 |
+| 使用未来特征 | 误将 $t$ 时刻的特征纳入 | 审查每个特征的时间对齐 |
+| 对季节性过拟合 | 模型记住日历模式 | 在测试集中留出完整季节周期 |
+| 忽略尺度变化 | 营收翻倍但模式不变 | 建模百分比变化而非绝对值 |
+| 滞后特征过多 | “历史越多越好” | 使用 ACF 确定相关滞后 |
+| 不做差分 | “模型会自己学会” | 树模型处理趋势，线性模型需要平稳性 |
 
 ```figure
 f3-series-decompose
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-Mã trong `code/time_series.py`thực hiện các khối xây dựng cốt lõi từ đầu.
+`code/time_series.py`Mã trong từ zero thực hiện các cấu trúc cốt lõi.
 
-### Lag Feature Creator
+### 滞后特征生成器 (tạm dịch: 滞后特征生成器)
 
 ```python
 def make_lag_features(series, n_lags):
@@ -254,9 +254,9 @@ def make_lag_features(series, n_lags):
     return X[valid], series[valid]
 ```
 
-Điều này chuyển đổi một chuỗi 1D thành một matrix tính năng nơi mỗi hàng có cuối cùng `n_lags`giá trị như các tính năng, và giá trị hiện tại như mục tiêu.
+Nó sẽ chuyển đổi một chuỗi thành một mô hình mô hình, mỗi dòng đến gần đây.`n_lags`个值为特征, 当前值为目标──
 
-### Chứng minh chéo đi trước
+### 前向交叉验证(Walk-Forward Cross-Validation)
 
 ```python
 def walk_forward_split(n_samples, n_splits=5, min_train=50):
@@ -270,11 +270,11 @@ def walk_forward_split(n_samples, n_splits=5, min_train=50):
         yield slice(0, train_end), slice(train_end, test_end)
 ```
 
-Mỗi phân chia đảm bảo dữ liệu đào tạo được đưa ra trước dữ liệu thử nghiệm.
+Mỗi lần phân chia đảm bảo dữ liệu đào tạo nghiêm ngặt trước dữ liệu kiểm tra, cửa sổ đào tạo dần mở rộng.
 
-### Mô hình tự động đơn giản
+### 简单自归模型(Simple Autoregressive Model)
 
-Một mô hình AR thuần túy chỉ là sự lùi lại tuyến tính trên các tính năng lag:
+Mô hình AR đơn giản là để tiến hành quay trở lại tuyến tính đối với các đặc điểm chậm trễ:
 
 ```python
 class SimpleAR:
@@ -293,11 +293,11 @@ class SimpleAR:
         return self
 ```
 
-Điều này về khái niệm giống hệt với sự lùi ngược tuyến tính từ Bài học 02, nhưng được áp dụng cho các phiên bản thời gian chậm cùng một biến.
+Khả năng quay lại tuyến tính của khái niệm trên là hoàn toàn giống như của phần 2, chỉ được áp dụng cho phiên bản thời gian chậm lại của cùng một biến số.
 
-### Kiểm tra sự cố định
+### Bình稳性检查(Sự kiểm tra ổn định)
 
-Mã tính toán thống kê xoay để đánh giá trực quan và số lượng sự cố định:
+代码计算滚动统计, đánh giá tính ổn định từ cả hai khía cạnh về hình ảnh và số lượng:
 
 ```python
 def check_stationarity(series, window=50):
@@ -312,11 +312,11 @@ def check_stationarity(series, window=50):
     return rolling_mean, rolling_std
 ```
 
-Nếu biến động trung bình tròn hoặc biến động std tròn, chuỗi không tĩnh.
+Nếu giá trị trung bình xoay chuyển hoặc biến đổi tiêu chuẩn xoay, trình tự không ổn định.
 
-Mã cũng kiểm tra tĩnh tính bằng cách so sánh nửa đầu tiên và nửa thứ hai của loạt. Nếu các phương tiện khác nhau hơn một nửa lệch chuẩn hoặc tỷ lệ biến số vượt quá 2x, loạt được đánh dấu là không tĩnh.
+代码 cũng qua so sánh các chuỗi nửa đầu và nửa sau để kiểm tra tính ổn định. Nếu sự khác biệt trung bình vượt quá nửa tiêu chuẩn, hoặc sự khác biệt khoảng cách vượt quá 2 lần, thì các chuỗi sẽ được đánh dấu là không ổn định.
 
-### Tự tương quan
+### 自相关(Tự liên hệ)
 
 ```python
 def autocorrelation(series, max_lag=20):
@@ -330,9 +330,9 @@ def autocorrelation(series, max_lag=20):
     return acf
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Với sklearn, bạn sử dụng các tính năng lag trực tiếp với bất kỳ regressor nào:
+Sử dụng các loại máy quay lại, có thể được chuyển giao trực tiếp cho bất kỳ máy quay lại nào:
 
 ```python
 from sklearn.linear_model import Ridge
@@ -346,7 +346,7 @@ for train_idx, test_idx in walk_forward_split(len(X)):
     predictions = model.predict(X[test_idx])
 ```
 
-Đối với ARIMA, sử dụng các mô hình thống kê:
+ARIMA sử dụng các mô hình thống kê:
 
 ```python
 from statsmodels.tsa.arima.model import ARIMA
@@ -356,11 +356,11 @@ fitted = model.fit()
 forecast = fitted.forecast(steps=30)
 ```
 
-Mã trong `time_series.py`chứng minh cả hai phương pháp tiếp cận và so sánh chúng bằng cách sử dụng xác thực tiến bộ.
+`time_series.py`Trung ương mã hóa cho thấy hai cách, và qua các chứng minh trước.
 
-### sklearn TimeSeriesSplit
+### sklearn 时间序列划分(sklearn TimeSeriesSplit)
 
-sklearn cung cấp `TimeSeriesSplit`thực hiện xác thực tiến hành:
+Khoa học  cung cấp thực hiện trước hướng chứng minh `TimeSeriesSplit`- Có thể là:
 
 ```python
 from sklearn.model_selection import TimeSeriesSplit
@@ -373,7 +373,7 @@ for train_index, test_index in tscv.split(X):
     score = model.score(X_test, y_test)
 ```
 
-Đây là tương đương với việc bắt đầu từ đầu của chúng ta.`walk_forward_split`nhưng tích hợp vào khung xác thực chéo của sklearn.`cross_val_score`- Có thể là:
+Nó bằng giá trị của những gì chúng ta thực hiện từ không.`walk_forward_split`, nhưng tập hợp trong khuôn khổ chứng nhận giao dịch, có thể`cross_val_score`配合:
 
 ```python
 from sklearn.model_selection import cross_val_score
@@ -382,82 +382,82 @@ scores = cross_val_score(model, X, y, cv=TimeSeriesSplit(n_splits=5))
 print(f"Mean score: {scores.mean():.4f} +/- {scores.std():.4f}")
 ```
 
-### Các số liệu đánh giá
+### 评估指标(Thêm số đánh giá)
 
-Dự báo chuỗi thời gian sử dụng các số liệu hồi quy, nhưng với bối cảnh nhận thức về thời gian:
+时间序列预测 sử dụng chỉ số quay trở lại, nhưng phải kết hợp với bối cảnh thời gian:
 
-- **MAE (Mean Absolute Error):**"Trong trung bình, dự đoán bị giảm 3,2 độ".
-- **RMSE (Root Mean Squared Error):**Quảng gốc của lỗi trung bình vuông. Giói phạt lỗi lớn hơn MAE. Sử dụng khi lỗi lớn tồi tệ hơn nhiều lỗi nhỏ.
-- **MAPE (Mean Absolute Percentage Error):**Trung bình của lỗi / giá trị thực sự của các * 100. scale-independent, hữu ích để so sánh giữa các chuỗi khác nhau. nhưng không xác định khi giá trị thực là không.
-- **Naive baseline comparison:**Luôn so sánh với các đường cơ sở đơn giản. đường cơ sở ngây thơ theo mùa dự đoán giá trị từ một thời gian trước (ngày hôm qua, tuần trước). Nếu mô hình của bạn không thể đánh bại ngây thơ, có điều gì đó sai.
+- **平均绝对误差（Mean Absolute Error，MAE）：**$\lvert y_{\text{true}} - y_{\text{pred}} \rvert$                                                                                                                                                                                                                                                              
+- **均方根误差（Root Mean Squared Error，RMSE）：**平均差差的平方根,比 MAE 更重地惩罚大差.
+- **平均绝对百分比误差（Mean Absolute Percentage Error，MAPE）：**◎ lỗi / giá trị thực trong * 100 giá trị trung bình.
+- **朴素基线比较（Naive Baseline Comparison）：**始终与简单基线比较――季节性朴素基线预测一个周期前的值,例如昨天或上周――如果模型无法胜过它,就有问题――
 
-### Các tính năng trượt
+### 滚动特征(Tác phẩm quay)
 
-Mã cho thấy thêm thống kê tròn (tỷ lệ trung bình, std, min, tối đa trên cửa sổ 7 và 14 ngày) để tính năng lag.
+代码演示在滞后特征之外添加滚动统计: 7 天和 14 天窗口内的平均值,标准差,最小值,最大值――它们提供近期趋势和波动信息,单靠滞后特征无法捕捉这些信息――
 
-Ví dụ, nếu trung bình tròn đang tăng, nó cho thấy một xu hướng tăng lên. Nếu std tròn đang tăng, nó cho thấy sự biến động ngày càng tăng. Đây là các kiểu mẫu mà các mô hình dựa trên cây có thể học hỏi nhưng các mô hình tuyến tính không thể.
+Ví dụ, Rolling Average Rising Trends; Rolling Standard Difference Rising Trends; Rolling Standard Difference Rising Trends.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
-- `outputs/prompt-time-series-advisor.md`-- một lời nhắc để khung các vấn đề chuỗi thời gian
-- `code/time_series.py`-- tính năng lag, xác thực đi về phía trước, mô hình AR, kiểm tra tĩnh
+本课产 出:
+- `outputs/prompt-time-series-advisor.md`: dùng để định nghĩa thời gian chuỗi câu hỏi lời khuyên
+- `code/time_series.py`: hậu tố, tiến trình kiểm tra, mô hình và sự ổn định
 
-### Các điểm cơ bản mà bạn phải vượt qua
+### 必须超越的基线(Base lines You Must Beat)
 
-Trước khi xây dựng bất kỳ mô hình nào, thiết lập các đường cơ sở:
+构建任何模型之前,先建立基线:
 
-1. **Last value (persistence).**Hãy dự đoán rằng ngày mai sẽ giống như ngày hôm nay.
-2. **Seasonal naive.**Hãy dự đoán rằng ngày hôm nay sẽ giống như ngày hôm qua (hoặc năm ngoái). Nếu mô hình của bạn không thể đánh bại điều này, nó không học được bất kỳ mô hình hữu ích nào ngoài tính theo mùa.
-3. **Moving average.**Dự đoán trung bình của các giá trị k cuối cùng.
+1. **最后值，持续性预测（Last Value / Persistence）。**预测 Ngày mai giống như ngày hôm nay. Đối với nhiều chuỗi, nó bất ngờ khó vượt qua.
+2. **季节性朴素预测（Seasonal Naive）。**预测 hôm nay giống như tuần trước hay cùng ngày năm ngoái. Nếu mô hình không thể vượt qua nó, thì chúng ta sẽ không học được mô hình hữu ích bên ngoài mùa.
+3. **移动平均（Moving Average）。**预测 gần đây k 个值的平均值──能平滑噪音, nhưng không thể nắm bắt sự thay đổi──
 
-Nếu mô hình ML hay của bạn bị mất đến cơ sở ngây thơ theo mùa, bạn có một lỗi. Thông thường: rò rỉ trong tương lai trong các tính năng, phương pháp đánh giá sai, hoặc loạt là thực sự ngẫu nhiên và không thể dự đoán được.
+Nếu mô hình học máy phức tạp của bạn được truyền đến một dòng cơ sở đơn giản, có một sai lầm.
 
-### Những lời khuyên hữu ích
+### 实践建议 (Các lời khuyên thực tế)
 
-1. **Start with plotting.**Trước khi mô hình hóa, hãy vẽ các chuỗi nguyên liệu. Tìm kiếm xu hướng, tính theo mùa, mức độ ngoại lệ, sự gián đoạn cấu trúc (các thay đổi đột ngột trong hành vi).
+1. **从画图开始。**建模前先绘制序列原始, tìm kiếm xu hướng, mùa, điểm phân nhóm và thay đổi cấu trúc, hành vi đột ngột thay đổi.
 
-2. **Difference first, model second.**Nếu dòng có xu hướng rõ ràng, hãy phân biệt trước khi tạo ra các tính năng chậm trễ. Các mô hình dựa trên cây có thể xử lý xu hướng, nhưng các mô hình tuyến tính không thể, và phân biệt không bao giờ làm tổn thương.
+2. **先差分，再建模。**Nếu chuỗi có xu hướng rõ ràng, trong tạo trễ đặc điểm trước tiên差分―― cây mô hình có thể xử lý xu hướng, nhưng không có xu hướng rõ ràng của mô hình tuyến tính là không thể―― một khi chuỗi đạt được bình tĩnh thì dừng phân biệt: mỗi lần làm một vòng phân biệt sẽ tăng tiếng ồn và bỏ đi thông tin vị trí水平――
 
-3. **Hold out at least one full seasonal cycle.**Nếu bạn có tính theo mùa hàng tuần, bộ thử nghiệm của bạn cần ít nhất một tuần đầy đủ. Nếu hàng tháng, ít nhất một tháng đầy đủ. Nếu không bạn không thể đánh giá liệu mô hình có nắm bắt mô hình theo mùa hay không.
+3. **至少留出一个完整季节周期。**Nếu có tuần mùa, tập hợp thử nghiệm ít nhất bao gồm cả một tuần; nếu là tháng mùa, ít nhất là một tháng hoàn chỉnh. Nếu không thì không thể đánh giá mô hình có nắm bắt mô hình mùa không.
 
-4. **Monitor in production.**Các mô hình chuỗi thời gian giảm dần theo thời gian khi thế giới thay đổi. Theo dõi các lỗi dự đoán trên cơ sở tròn. Khi lỗi bắt đầu tăng lên, tập trung lại mô hình dựa trên dữ liệu gần đây.
+4. **在生产环境中监控。**Khi thế giới thay đổi, mô hình chuỗi thời gian sẽ dần dần trở nên bớt đi.
 
-5. **Beware of regime changes.**Một mô hình được đào tạo dựa trên dữ liệu trước đại dịch sẽ không dự đoán hành vi sau đại dịch. Bao gồm các chỉ số về những thay đổi chế độ được biết đến như là tính năng, hoặc sử dụng cửa sổ trượt để quên dữ liệu cũ.
+5. **警惕状态变化（Regime Changes）。**Các mô hình được đào tạo trên dữ liệu trước dịch bệnh không thể dự đoán hành vi sau dịch bệnh.
 
-6. **Log-transform skewed series.**Thu nhập, giá và số lượng thường bị chuyển sang bên phải. Lấy nhật ký ổn định sự khác biệt và làm cho các mẫu nhân hóa được thêm vào, mà các mô hình tuyến tính có thể xử lý. Dự báo trong không gian nhật ký, sau đó tăng lên để trở lại các đơn vị ban đầu.
+6. **对偏斜序列进行对数变换。**营收、价格和计数通常右偏取对数能稳定方差,将乘法模式转为线性模型可处理的加法模式──在对数空间预测,再取指数还原原始单位──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Stationarity experiment.**Tạo một chuỗi với một xu hướng tuyến tính. kiểm tra tĩnh tính với thống kê xoay. Sử dụng phân biệt đầu tiên. kiểm tra lại.
+1. **平稳性实验。**Các xu hướng có liên kết, sử dụng kiểm tra thống kê xoay quanh, kiểm tra lại một giai đoạn khác nhau sau một lần khác nhau.
 
-2. **Lag selection.**Xét ACF trên một chuỗi theo mùa (thời gian = 7). Những độ trễ nào có tương quan tự động cao nhất? Tạo các tính năng trễ chỉ sử dụng những độ trễ đó (không phải độ trễ liên tiếp).
+2. **滞后选择。**Đối với chuỗi mùa ((thời gian = 7) tính toán ACF. Những chậm trễ nào có liên quan cao nhất? chỉ sử dụng các đặc điểm tạo chậm trễ này, chứ không phải là chậm trễ liên tục.
 
-3. **Walk-forward vs random split.**Thực hiện một sự lùi lại của Ridge trên các tính năng lag. Đánh giá bằng cách phân chia ngẫu nhiên 80/20 và bằng cách xác nhận tiến bộ.
+3. **前向验证与随机划分。**Trong quá trình tập luyện, Ridge Regression, phân biệt với đánh giá 80/20 và tiến hành kiểm tra.
 
-4. **Feature engineering.**Thêm trung bình xoay (window=7), std xoay (window=7), và tính năng ngày trong tuần vào các tính năng lag. So sánh độ chính xác với và không có các tính năng bổ sung này bằng cách sử dụng xác thực đi về phía trước.
+4. **特征工程。**Trong những đặc điểm trễ, bạn có thể thêm vào giá trị trung bình xoay xoay trong các phiên bản khác nhau.
 
-5. **Multi-step forecasting.**Thay đổi mô hình AR để dự đoán 5 bước trước thay vì 1. So sánh hai chiến lược: (a) dự đoán một bước, sử dụng dự đoán như đầu vào cho bước tiếp theo (phản hồi), và (b) đào tạo các mô hình riêng biệt cho mỗi đường chân trời (thương trực tiếp).
+5. **多步预测。**修改 AR 模型,使其预测未来 5 步而不是 1 步──比较两种策略:
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Stationarity | "The stats don't change over time" | A series whose mean, variance, and autocorrelation structure are constant over time |
-| Differencing | "Subtract consecutive values" | Computing y[t] - y[t-1] to remove trends and achieve stationarity |
-| Autocorrelation (ACF) | "How a series correlates with itself" | The correlation between a time series and a lagged copy of itself, as a function of the lag |
-| Partial autocorrelation (PACF) | "Direct correlation only" | Autocorrelation at lag k after removing the effect of all shorter lags |
-| Lag features | "Past values as inputs" | Using y[t-1], y[t-2], ..., y[t-k] as features to predict y[t] |
-| Walk-forward validation | "Time-respecting cross-validation" | Evaluation where training data always precedes test data chronologically |
-| ARIMA | "The classic time series model" | AutoRegressive Integrated Moving Average: combines past values (AR), differencing (I), and past errors (MA) |
-| Seasonality | "Repeating calendar patterns" | Regular, predictable cycles in a time series tied to calendar periods (daily, weekly, yearly) |
-| Trend | "The long-term direction" | A persistent increase or decrease in the series level over time |
-| Expanding window | "Use all history" | Walk-forward validation where the training set grows with each fold |
-| Sliding window | "Fixed-size history" | Walk-forward validation where the training set is a fixed-length window that slides forward |
+| 平稳性（Stationarity） | “统计量不随时间变化” | 序列的均值、方差和自相关结构随时间保持恒定 |
+| 差分（Differencing） | “相邻值相减” | 计算 $y[t] - y[t-1]$，去除趋势并实现平稳 |
+| 自相关（Autocorrelation，ACF） | “序列与自身的相关性” | 时间序列与其滞后副本的相关性，是滞后的函数 |
+| 偏自相关（Partial Autocorrelation，PACF） | “只看直接相关” | 去掉所有更短滞后影响后，滞后 $k$ 处的自相关 |
+| 滞后特征（Lag Features） | “过去值作为输入” | 使用 $y[t-1], y[t-2], \ldots, y[t-k]$ 作为特征预测 $y[t]$ |
+| 前向验证（Walk-Forward Validation） | “尊重时间的交叉验证” | 训练数据在时间上始终先于测试数据的评估 |
+| ARIMA | “经典时间序列模型” | 自回归单整移动平均（AutoRegressive Integrated Moving Average）：结合过去值 AR、差分 I 和过去误差 MA |
+| 季节性（Seasonality） | “重复的日历模式” | 与每日、每周、每年等日历周期关联的规则、可预测循环 |
+| 趋势（Trend） | “长期方向” | 序列水平随时间持续增加或降低 |
+| 扩展窗口（Expanding Window） | “使用全部历史” | 训练集随每折增长的前向验证 |
+| 滑动窗口（Sliding Window） | “固定长度历史” | 训练集是向前滑动的固定长度窗口的前向验证 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Hyndman and Athanasopoulos, Forecasting: Principles and Practice (3rd ed.)](https://otexts.com/fpp3/)- sách giáo khoa miễn phí tốt nhất về dự báo chuỗi thời gian
-- [scikit-learn Time Series Split](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html)- Bộ phân chia đi bộ của sklearn
-- [statsmodels ARIMA docs](https://www.statsmodels.org/stable/generated/statsmodels.tsa.arima.model.ARIMA.html)-- Thực hiện ARIMA với chẩn đoán
-- [Makridakis et al., The M5 Competition (2022)](https://www.sciencedirect.com/science/article/pii/S0169207021001874)-- cạnh tranh dự báo quy mô lớn cho thấy các phương pháp ML so với các phương pháp thống kê
+- [Hyndman 与 Athanasopoulos：预测：原理与实践（Forecasting: Principles and Practice，第 3 版）](https://otexts.com/fpp3/): best免费时间序列预测教材
+- [scikit-learn 时间序列划分（Time Series Split）](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html):sklearn 的前向划分器
+- [statsmodels ARIMA 文档](https://www.statsmodels.org/stable/generated/statsmodels.tsa.arima.model.ARIMA.html):带诊断的ARIMA 实现
+- [Makridakis 等：M5 竞赛（The M5 Competition，2022）](https://www.sciencedirect.com/science/article/pii/S0169207021001874): So sánh máy học và thống kê phương pháp dự đoán quy mô lớn

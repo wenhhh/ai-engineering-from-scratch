@@ -1,247 +1,249 @@
-# Bayes ngây thơ
+# 朴素贝叶斯 (Naive Bayes)
 
-> Giả định "tâm nhiên" là sai, và nó vẫn hoạt động. Đó là vẻ đẹp của nó.
+>  đơn giản  giả định là sai, nhưng phương pháp vẫn hiệu quả.
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 2, Lessons 01-07 (classification, Bayes' theorem)
-**Time:** ~75 minutes
+**Prerequisites:** 第 2 阶段，第 01–07 课：分类、贝叶斯定理（Classification, Bayes' Theorem）
+**Time:** 约 75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện Multinomial Naive Bayes từ đầu với Laplace smoothing cho phân loại văn bản
-- Giải thích tại sao giả định độc lập ngây thơ là sai về mặt toán học nhưng tạo ra xếp hạng lớp học chính xác trong thực tế
-- So sánh đa số, Bernoulli, và Gaussian Naive Bayes biến thể và chọn đúng cho một loại tính năng nhất định
-- Đánh giá Bayes ngây thơ đối với sự lùi lại hậu cần trên dữ liệu hiếm có chiều cao và giải thích sự thỏa hiệp sự thiên vị-các biến tại nơi làm việc
+- Từ零实现带拉普拉斯平滑 (Laplace Smoothing) của nhiều项式朴素贝叶斯 (Multinomial Naive Bayes), được sử dụng trong văn bản分类
+- Giải thích giả định độc lập đơn giản tại sao không có sự thật về toán học, nhưng có thể tạo ra một thứ tự phân loại chính xác trong thực tế
+- 比较多项式 (多项式) ̇伯努利 (伯努利) ̇Bernoulli (Bernulli) ̇高斯 (Gaussian) ̇朴素贝叶斯变体,为给定特征类型选择适应变体
+- Trong các dữ liệu rất hiếm khi so sánh với các dữ liệu đơn giản về logic (Logistic Regression), giải thích sự khác biệt giữa các dữ liệu
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn cần phân loại văn bản. Email vào spam hoặc không spam. đánh giá khách hàng vào tích cực hoặc tiêu cực. Vé hỗ trợ vào các loại. Bạn có hàng ngàn tính năng (một từ) và dữ liệu đào tạo hạn chế.
+Bạn cần phân chia thư vào thư rác và thư bình thường, phân chia bình luận khách hàng thành những bình luận tích cực và tiêu cực, phân chia đơn vị công việc thành các loại khác nhau. Bạn có hàng ngàn đặc điểm, mỗi từ đối với một, nhưng dữ liệu đào tạo là hạn chế.
 
-Hầu hết các phân loại viên bị ngạt ở đây. Khản hồi hậu cần đủ mẫu để ước tính hàng ngàn trọng lượng một cách đáng tin cậy. Cây quyết định chia rẽ trên một từ một lần và quá phù hợp. KNN trong 10.000 chiều là vô nghĩa bởi vì mỗi điểm đều cách nhau với mọi điểm khác.
+Phần lớn các phân loại ở đây sẽ gặp khó khăn. Lập lại logic cần đủ mẫu để ước tính đáng tin cậy hàng ngàn trọng lượng.
 
-Bayes ngây thơ sẽ xử lý chuyện này. Nó đưa ra một giả định sai về mặt toán học (nếu mỗi tính năng độc lập với mọi tính năng khác do lớp học), và nó vẫn vượt qua các mô hình " thông minh hơn" về phân loại văn bản, đặc biệt là với các tập hợp đào tạo nhỏ. Nó đào tạo trong một lần qua dữ liệu. Nó có thể đạt tới hàng triệu tính năng. Nó tạo ra ước tính xác suất (mặc dù thường được định đo kém do giả định độc lập).
+Nó tạo ra một giả định sai lầm toán học: sau khi được phân loại, các đặc điểm khác nhau, nhưng vẫn có thể chiến thắng mô hình thông minh hơn trong các phân loại văn bản, đặc biệt là trong tập hợp tập nhỏ hơn. Nó chỉ cần trải qua dữ liệu một lần để hoàn thành tập luyện, có thể mở rộng đến hàng triệu đặc điểm, cũng có thể đưa ra ước tính xác suất, mặc dù giả định độc lập thường làm cho xác suất được xác định khác nhau.
 
-Hiểu tại sao một giả định sai dẫn đến dự đoán tốt dạy bạn một điều cơ bản về học máy: mô hình tốt nhất không phải là đúng nhất, nó là một với sự thỏa hiệp biến thiên tốt nhất cho dữ liệu của bạn.
+Hiểu giả định sai lầm làm sao có thể mang lại dự đoán tốt, sẽ giúp bạn học được một nguyên tắc cơ bản của học máy: mô hình tốt nhất không phải là mô hình chính xác nhất, mà là mô hình có sự phân biệt  trọng lượng tốt nhất đối với dữ liệu của bạn.
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Lý thuyết Bayes (Quick Review)
+### Bayes' Theorem, Quick Review)
 
-Định lý Bayes làm đảo ngược xác suất có điều kiện:
+贝叶斯定理将条件概率反转:
 
-```
-P(class | features) = P(features | class) * P(class) / P(features)
-```
-
-Chúng tôi muốn`P(class | features)`-- xác suất rằng một tài liệu thuộc về một lớp được đưa ra từ trong đó.
-- `P(features | class)`-- khả năng nhìn thấy những từ này trong các tài liệu của lớp này
-- `P(class)`-- xác suất trước của lớp (spam phổ biến như thế nào nói chung?)
-- `P(features)`-- bằng chứng, giống nhau cho tất cả các lớp, để chúng ta có thể bỏ qua nó khi so sánh
-
-Nhóm có lớp cao nhất`P(class | features)`thắng.
-
-### Sự giả định độc lập ngây thơ
-
-Máy tính `P(features | class)`với một từ vựng 10.000 từ, bạn sẽ cần ước tính một phân phối trên 2^10.000 kết hợp có thể.
-
-Hiểu tưởng ngây thơ: mỗi tính năng đều độc lập theo điều kiện khi xem xét lớp học.
-
-```
-P(w1, w2, ..., wn | class) = P(w1 | class) * P(w2 | class) * ... * P(wn | class)
+```math
+P(\text{class} \mid \text{features}) = \frac{P(\text{features} \mid \text{class}) \cdot P(\text{class})}{P(\text{features})}
 ```
 
-Thay vì một phân phối chung không thể, bạn ước tính n phân phối đơn giản trên tính năng.
+Chúng tôi cần`P(class | features)`, tức là từ trong tài liệu định nghĩa, tài liệu thuộc về một loại xác suất.
+- `P(features | class)`: trong các loại tài liệu thấy những từ này giống như vậy (Có thể)
+- `P(class)`:类别的先验概率(Preder), ví dụ: tổng thể trên thư rác có nhiều thường gặp
+- `P(features)`:证据(Evidence), đối với tất cả các loại đều giống nhau, do đó so sánh có thể bị bỏ qua
 
-Hiểu định này rõ ràng là sai. Từ "máy" và "làm học" không độc lập trong bất kỳ tài liệu nào. Nhưng trình phân loại không cần ước tính xác suất chính xác. Nó cần xếp hạng chính xác - lớp nào có xác suất cao nhất. Hiểu định độc lập giới thiệu những lỗi hệ thống, nhưng những sai lầm đó ảnh hưởng đến tất cả các lớp tương tự, vì vậy xếp hạng vẫn chính xác.
+`P(class | features)`Cổ số nhất là thắng.
 
-### Tại sao nó vẫn còn hiệu quả
+### 朴素独立性假设 (Phán giả độc lập ngây thơ)
 
-Ba lý do:
+精确计算 `P(features | class)`需要估计所有特征共同出现的联合概率――若词表含有10,000词,需要估计覆盖$2^{10{,}000}$Sự phân bố của các nhóm, đó là không thể.
 
-1. **Ranking over calibration.**Việc phân loại chỉ cần lớp xếp hạng hàng đầu để đúng. ngay cả khi P(spam) = 0,99999 khi xác suất thực là 0,7, phân loại vẫn chọn spam đúng. Chúng ta không cần xác suất chính xác. Chúng ta cần người chiến thắng chính xác.
+朴素假设是:给定类别后, mỗi đặc điểm đều điều kiện độc lập (Conditionally Independent)
 
-2. **High bias, low variance.**Hiểu thuyết độc lập là một giả định mạnh mẽ. Nó hạn chế mô hình rất nhiều, điều này ngăn chặn quá phù hợp. Với dữ liệu đào tạo hạn chế, một mô hình sai một chút nhưng ổn định đánh bại một mô hình lý thuyết đúng nhưng vô cùng không ổn định. Đây là sự đổi giá sự thiên vị trong hành động.
-
-3. **Feature redundancy cancels out.**Các tính năng tương quan cung cấp bằng chứng dư thừa. Các phân loại nhân đôi đếm bằng chứng này, nhưng nó đếm gấp đôi cho lớp đúng cũng như. Nếu "cỗ máy" và "làm học" luôn xuất hiện cùng nhau, cả hai đều cung cấp bằng chứng cho lớp "công nghệ". NB đếm hai lần, nhưng nó đếm hai lần cho lớp đúng.
-
-Lý do thứ tư, thực tế: Bayes ngây thơ là cực kỳ nhanh. Trình luyện là một lần đi qua tần số đếm dữ liệu. Dự đoán là một nhân số tử liệu. Bạn có thể đào tạo trên một triệu tài liệu trong vài giây. Tốc độ này có nghĩa là bạn có thể lặp lại nhanh hơn, thử nhiều bộ tính năng hơn, và chạy nhiều thí nghiệm hơn so với các mô hình chậm hơn.
-
-### Các môn toán từng bước
-
-Hãy bắt đầu bằng một ví dụ cụ thể. giả sử chúng ta có hai lớp: spam và không spam. Từ vựng của chúng ta có ba từ: "bởi không", "tiền", "các cuộc họp".
-
-Dữ liệu đào tạo:
-- Email spam đề cập đến "tự do" 80 lần, "tiền" 60 lần, "các cuộc họp" 10 lần (150 từ tổng thể)
-- Các email không spam đề cập đến "tự do" 5 lần, "tiền" 10 lần, "các cuộc họp" 100 lần (115 từ tổng thể)
-- 40% email là spam, 60% là không spam
-
-Với Laplace làm trơn (alpha=1):
-
-```
-P(free | spam)    = (80 + 1) / (150 + 3) = 81/153 = 0.529
-P(money | spam)   = (60 + 1) / (150 + 3) = 61/153 = 0.399
-P(meeting | spam) = (10 + 1) / (150 + 3) = 11/153 = 0.072
-
-P(free | not-spam)    = (5 + 1) / (115 + 3) = 6/118 = 0.051
-P(money | not-spam)   = (10 + 1) / (115 + 3) = 11/118 = 0.093
-P(meeting | not-spam) = (100 + 1) / (115 + 3) = 101/118 = 0.856
+```math
+P(w_1, w_2, \ldots, w_n \mid \text{class}) = P(w_1 \mid \text{class}) \cdot P(w_2 \mid \text{class}) \cdots P(w_n \mid \text{class})
 ```
 
-Email mới có chứa: "tự do" (2 lần), "tiền" (1 lần), "quá trình" (0 lần).
+Bạn không còn ước tính một phân bố không thể xử lý, mà ước tính.$n$个简单单特征分布, mỗi chỉ cần tính toán.
 
-```
-log P(spam | email) = log(0.4) + 2*log(0.529) + 1*log(0.399) + 0*log(0.072)
-                    = -0.916 + 2*(-0.637) + (-0.919) + 0
-                    = -3.109
+Giả sử này rõ ràng không phù hợp. Trong bất kỳ tài liệu nào, 机 (机器) và 学习 (学习) không phải là độc lập. Nhưng phân loại không cần ước tính xác suất chính xác, mà cần xếp hạng chính xác: loại nào có tỷ lệ xác suất cao nhất. Giả định độc lập đưa ra lỗi hệ thống, nhưng những sai lầm này ảnh hưởng đến tất cả các loại tương tự, do đó xếp hạng vẫn đúng.
 
-log P(not-spam | email) = log(0.6) + 2*log(0.051) + 1*log(0.093) + 0*log(0.856)
-                        = -0.511 + 2*(-2.976) + (-2.375) + 0
-                        = -8.838
-```
+### Tại sao nó vẫn hiệu quả (Why it still works)
 
-Spam thắng bằng một tỷ lệ lớn. Từ "tự do" xuất hiện hai lần là bằng chứng mạnh mẽ cho spam. Lưu ý rằng "quá trình" không xuất hiện đóng góp bằng không cho cả hai log sums (0 * log(P)) - trong Multinomial NB, từ vắng mặt không có tác động.
+Có ba lý do:
 
-### Ba biến thể
+1. **排序比校准更重要。**Cổ phần chỉ cần xếp hạng thứ nhất trong các loại chính xác.$P(\text{spam}) = 0.99999$, phân loại vẫn sẽ chọn đúng thư rác.
 
-Bayes ngây thơ có 3 loại.`P(feature | class)`khác nhau.
+2. **高偏差、低方差。**独立性假设 là một thử nghiệm mạnh mẽ, tăng cường sự ràng buộc đối với mô hình, ngăn chặn quá phù hợp.
 
-#### Bayes đa số ngây thơ
+3. **特征冗余会抵消。**相关特征提供冗余证据,分类器会重复计数, nhưng đối với đúng类别也会重复计数. Nếu 机器和学习总是出现, cả hai đều vì 科技 (科技)类提供证据.
 
-Mô hình mỗi tính năng như một con số. Tốt nhất cho dữ liệu văn bản nơi tính năng là tần số từ hoặc giá trị TF-IDF.
+Có một lý do thực hành thứ tư: đơn giản Bayes cực nhanh. Việc đào tạo chỉ cần trải qua một tần số thống kê dữ liệu, dự đoán chỉ là một khối lượng nhân, vài giây trên một triệu tài liệu có thể hoàn thành việc đào tạo.
 
-```
-P(word_i | class) = (count of word_i in class + alpha) / (total words in class + alpha * vocab_size)
-```
+### 逐步推导数学过程(The Math Step by Step)
 
-- `alpha`là Laplace smoothing (được giải thích dưới đây).
+Để xem một ví dụ cụ thể. giả sử có hai loại: thư rác và thư không rác.
 
-#### Gaussian Naive Bayes
+训练数据:
+- 垃垃邮提及免费80次、钱60次、会议10次,共 150个词
+- 正常邮件提及免费5次、钱10次、会议100次,共 115个词
+- 40% thư là thư rác, 60% là thư bình thường
 
-Mô hình mỗi tính năng như một phân phối bình thường.
+                                                                                                                                                                                                                                                              $\alpha=1$):
 
-```
-P(x_i | class) = (1 / sqrt(2 * pi * var)) * exp(-(x_i - mean)^2 / (2 * var))
-```
-
-Mỗi lớp có trung bình và sự khác biệt riêng cho mỗi tính năng. Điều này hoạt động tốt khi các tính năng thực sự theo đường cong chuông trong mỗi lớp.
-
-#### Bernoulli ngây thơ Bayes
-
-Mô hình mỗi tính năng như nhị phân (đây hoặc vắng mặt).
-
-```
-P(word_i | class) = (docs in class containing word_i + alpha) / (total docs in class + 2 * alpha)
+```math
+\begin{aligned}
+P(\text{free} \mid \text{spam}) &= (80 + 1) / (150 + 3) = 81/153 = 0.529 \\
+P(\text{money} \mid \text{spam}) &= (60 + 1) / (150 + 3) = 61/153 = 0.399 \\
+P(\text{meeting} \mid \text{spam}) &= (10 + 1) / (150 + 3) = 11/153 = 0.072 \\[6pt]
+P(\text{free} \mid \text{not-spam}) &= (5 + 1) / (115 + 3) = 6/118 = 0.051 \\
+P(\text{money} \mid \text{not-spam}) &= (10 + 1) / (115 + 3) = 11/118 = 0.093 \\
+P(\text{meeting} \mid \text{not-spam}) &= (100 + 1) / (115 + 3) = 101/118 = 0.856
+\end{aligned}
 ```
 
-Không giống như Multinomial, Bernoulli rõ ràng trừng phạt sự vắng mặt của một từ. Nếu "tự do" thường xuất hiện trong thư rác nhưng vắng mặt trong email này, Bernoulli tính rằng đó là bằng chứng chống lại thư rác.
+新邮件包含免费2次钱1次会议0次
 
-### Khi nào nên sử dụng mỗi biến thể
+```math
+\begin{aligned}
+\log P(\text{spam} \mid \text{email}) &= \log(0.4) + 2 \log(0.529) + 1 \log(0.399) + 0 \log(0.072) \\
+&= -0.916 + 2(-0.637) + (-0.919) + 0 \\
+&= -3.109 \\[6pt]
+\log P(\text{not-spam} \mid \text{email}) &= \log(0.6) + 2 \log(0.051) + 1 \log(0.093) + 0 \log(0.856) \\
+&= -0.511 + 2(-2.976) + (-2.375) + 0 \\
+&= -8.838
+\end{aligned}
+```
 
-| Variant | Feature Type | Best For | Example |
+垃圾邮件 có lợi thế lớn hơn. free xuất hiện hai lần là chứng cứ mạnh mẽ về hỗ trợ spam.$0 \cdot \log P$Trong nhiều ngôn ngữ đơn giản, những từ chưa xuất hiện không ảnh hưởng; ngôn ngữ thiếu rõ ràng là Bernuli đơn giản.
+
+### 三种变体(Ba biến thể)
+
+n đơn giản có ba hình thức, riêng cho `P(feature | class)`Cách xây dựng khác nhau.
+
+#### 多项式朴素贝叶斯 (Trong số đơn giản Bayes)
+
+Để tính toán từng đặc điểm, phù hợp nhất với các từ tần số hoặc TF-IDF giá trị của các đặc điểm văn bản dữ liệu.
+
+```math
+P(\text{word}_i \mid \text{class}) = \frac{\text{count of } \text{word}_i \text{ in class} + \alpha}{\text{total words in class} + \alpha \cdot \text{vocab\_size}}
+```
+
+`alpha`là các tham số bình thường, các biến thể này là lực chính của các phân loại văn bản.
+
+#### 高斯朴素贝叶斯 (Gaussian Naive Bayes)
+
+Để tạo mô hình cho mỗi đặc điểm phân bố đúng, phù hợp nhất với các đặc điểm liên tục.
+
+```math
+P(x_i \mid \text{class}) = \frac{1}{\sqrt{2 \pi \cdot \text{var}}} \cdot \exp\left(-\frac{(x_i - \text{mean})^2}{2 \cdot \text{var}}\right)
+```
+
+Mỗi loại có tính chất có giá trị trung bình và khác biệt riêng. Nếu tính chất thực sự được phân phối theo hình đồng hồ trong các loại, hiệu quả sẽ rất tốt.
+
+#### 伯努利朴素贝叶斯 (Bernoulli Naive Bayes)
+
+Đặt mỗi đặc điểm thành giá trị 2元, biểu thị sự xuất hiện hoặc thiếu, phù hợp nhất với mô hình văn bản ngắn hoặc mô hình đặc điểm 2元.
+
+```math
+P(\text{word}_i \mid \text{class}) = \frac{\text{docs in class containing } \text{word}_i + \alpha}{\text{total docs in class} + 2 \alpha}
+```
+
+Không giống như các biến thể đa dạng, biến thể Bernouli rõ ràng xem xét một từ không xuất hiện là một hình phạt. Nếu free thường xuất hiện trong thư rác, nhưng không xuất hiện trong thư này, mô hình Bernouli sẽ coi nó là bằng chứng chống lại thư rác.
+
+### Vài biến thể của thích hợp thời gian (Khi sử dụng mỗi biến thể)
+
+| 变体 | 特征类型 | 最适合 | 示例 |
 |---------|-------------|----------|---------|
-| Multinomial | Counts or frequencies | Text classification, bag-of-words | Email spam, topic classification |
-| Gaussian | Continuous values | Tabular data with normal-ish features | Iris classification, sensor data |
-| Bernoulli | Binary (0/1) | Short text, binary feature vectors | SMS spam, presence/absence features |
+| 多项式（Multinomial） | 计数或频率 | 文本分类、词袋（Bag-of-Words） | 垃圾邮件、主题分类 |
+| 高斯（Gaussian） | 连续值 | 特征近似正态的表格数据 | 鸢尾花分类、传感器数据 |
+| 伯努利（Bernoulli） | 二元值（0/1） | 短文本、二元特征向量 | 垃圾短信、出现与否特征 |
 
-### Laplace Smoothing
+### 拉普拉斯平滑(Laplace Smoothing)
 
-Điều gì xảy ra khi một từ xuất hiện trong dữ liệu thử nghiệm nhưng không xuất hiện trong dữ liệu đào tạo cho một lớp cụ thể?
+Nếu một từ xuất hiện trong dữ liệu thử nghiệm, nhưng chưa bao giờ xuất hiện trong dữ liệu đào tạo của một loại nào đó, sẽ xảy ra gì?
 
-Không làm trơn:`P(word | class) = 0/N = 0`Một số 0 nhân qua toàn bộ sản phẩm tạo ra`P(class | features) = 0`Một lời nói không được nhìn thấy sẽ phá hủy toàn bộ dự đoán, bất kể có nhiều bằng chứng nào khác hỗ trợ nó.
+Không bình thường`P(word | class) = 0/N = 0`                                                                                                                                                                                                                                                              `P(class | features) = 0`, bất kể bằng chứng khác có nhiều hơn. Một lời chưa thấy sẽ phá hủy toàn bộ dự đoán, ngay cả khi có rất nhiều bằng chứng hỗ trợ loại này.
 
-Lượt độ Laplace thêm một con số nhỏ `alpha`(thường là 1) cho mỗi tính năng:
+Láp trơn cho mỗi tính năng tính thêm một tính nhỏ`alpha`, thường là 1:
 
+```math
+P(\text{word}_i \mid \text{class}) = \frac{\text{count}(\text{word}_i, \text{class}) + \alpha}{\text{total\_words\_in\_class} + \alpha \cdot \text{vocab\_size}}
 ```
-P(word_i | class) = (count(word_i, class) + alpha) / (total_words_in_class + alpha * vocab_size)
-```
 
-Với alpha = 1, mỗi từ có ít nhất một xác suất nhỏ. Từ "discombobulate" xuất hiện trong email thử nghiệm không còn giết chết xác suất spam.
+$\alpha=1$时, mỗi từ ít nhất có một rất nhỏ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ lệ tỷ số tỷ lệ tỷ lệ tỷ lệ tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ số tỷ
 
-Alpha cao hơn có nghĩa là làm trơn hơn (các phân phối thống nhất hơn). alpha thấp hơn có nghĩa là mô hình tin tưởng dữ liệu nhiều hơn. Alpha là một siêu tham số bạn điều chỉnh.
+Alpha lớn hơn biểu hiện sự đơn giản hơn, phân bố hơn trung bình; alpha nhỏ hơn biểu hiện mô hình hơn tin tưởng dữ liệu.
 
-Ảnh hưởng của alpha:
+ảnh hưởng của alpha:
 
-| Alpha | Effect | When to use |
+| Alpha | 影响 | 适用情况 |
 |-------|--------|-------------|
-| 0.001 | Almost no smoothing, trust the data | Very large training set, no unseen features expected |
-| 0.1 | Light smoothing | Large training set |
-| 1.0 | Standard Laplace smoothing | Default starting point |
-| 10.0 | Heavy smoothing, flattens distributions | Very small training set, many unseen features expected |
+| 0.001 | 几乎不平滑，信任数据 | 训练集很大，预计没有未见特征 |
+| 0.1 | 轻度平滑 | 大训练集 |
+| 1.0 | 标准拉普拉斯平滑 | 默认起点 |
+| 10.0 | 强平滑，使分布平坦 | 训练集很小，预计有很多未见特征 |
 
-### Lượng tính toán log-space
+### Đối với số không gian tính toán (Log-Space Computation)
 
-Bội số hàng trăm xác suất (mỗi số ít hơn 1) gây ra dòng chảy thấp ở điểm nổi.
+Nếu tăng tỷ lệ có thể xảy ra trên 100 điểm nhỏ hơn 1, nó sẽ tạo ra sự tăng giá trị của các điểm trên.
 
-Giải pháp: làm việc trong không gian log. Thay vì nhân xác suất, hãy thêm các logarithm của chúng:
+Giải pháp là đối với số không gian, sẽ tỷ lệ tỷ lệ tăng lên đối với số:
 
+```math
+\log P(\text{class} \mid x_1, x_2, \ldots, x_n) = \log P(\text{class}) + \sum_i \log P(x_i \mid \text{class})
 ```
-log P(class | x1, x2, ..., xn) = log P(class) + sum_i log P(xi | class)
-```
 
-Điều này biến dự đoán thành một sản phẩm điểm:
+Như vậy dự đoán đã trở thành điểm:
 
 ```
 log_scores = X @ log_feature_probs.T + log_class_priors
 prediction = argmax(log_scores)
 ```
 
-Đó là lý do tại sao dự đoán của Bayes ngây thơ rất nhanh -- đó là hoạt động tương tự như mô hình tuyến tính một lớp.
+矩阵乘法 chính là lý do đơn giản của Bayes dự đoán quá nhanh: nó thực hiện cùng một hoạt động với mô hình đơn tầng tuyến tính.
 
-### Bayes ngây thơ vs Lịch lý
+### 朴素贝叶斯与逻辑归归(Naive Bayes vs Logistic Regression)
 
-Cả hai đều là phân loại đường thẳng cho văn bản. Sự khác biệt là trong những gì chúng mô hình.
+Cả hai đều được sử dụng trong các phân loại văn bản, sự khác biệt nằm ở việc xây dựng đối tượng.
 
-| Aspect | Naive Bayes | Logistic Regression |
+| 方面 | 朴素贝叶斯（Naive Bayes） | 逻辑回归（Logistic Regression） |
 |--------|------------|-------------------|
-| Type | Generative (models P(X\|Y)) | Discriminative (models P(Y\|X)) |
-| Training | Count frequencies | Optimize loss function |
-| Small data | Better (strong prior helps) | Worse (not enough to estimate weights) |
-| Large data | Worse (wrong assumption hurts) | Better (flexible boundary) |
-| Features | Assumes independence | Handles correlations |
-| Speed | Single pass, very fast | Iterative optimization |
-| Calibration | Poor probabilities | Better probabilities |
+| 类型 | 生成式，建模 $P(X \mid Y){}$ | 判别式，建模 $P(Y \mid X){}$ |
+| 训练 | 统计频率 | 优化损失函数 |
+| 小数据 | 更好，强先验有帮助 | 更差，数据不足以估计权重 |
+| 大数据 | 更差，错误假设造成损害 | 更好，边界灵活 |
+| 特征 | 假设独立 | 处理相关性 |
+| 速度 | 单次遍历，很快 | 迭代优化 |
+| 校准 | 概率较差 | 概率较好 |
 
-Quy tắc: bắt đầu với Bayes ngây thơ. Nếu bạn có đủ dữ liệu và cao nguyên NB, chuyển sang sự lùi hậu cần.
+经验法则: Từ đơn giản 贝叶斯开始―― Nếu dữ liệu đủ và NB 性能进入平台期,就改用逻辑归归――
 
-### Đường ống phân loại
+### 分类流水线(Tài ống phân loại)
 
 ```mermaid
 flowchart LR
-    A[Raw Text] --> B[Tokenize]
-    B --> C[Build Vocabulary]
-    C --> D[Count Word Frequencies]
-    D --> E[Apply Smoothing]
-    E --> F[Compute Log Probabilities]
-    F --> G[Predict: argmax P class given words]
+    A[原始文本] --> B[分词]
+    B --> C[构建词表]
+    C --> D[统计词频]
+    D --> E[应用平滑]
+    E --> F[计算对数概率]
+    F --> G[预测：给定词语后取类别概率最大值]
 
     style A fill:#f9f,stroke:#333
     style G fill:#9f9,stroke:#333
 ```
 
-Thực tế, chúng ta làm việc trong không gian log để tránh dòng chảy dưới điểm nổi. thay vì nhân nhiều xác suất nhỏ, chúng ta thêm các logarithm của chúng:
+Trong thực tế, chúng ta tính toán đối với số không gian để tránh nổi xuống. Không nhân nhiều khả năng nhỏ, mà tăng chúng lên:
 
-```
-log P(class | features) = log P(class) + sum_i log P(feature_i | class)
+```math
+\log P(\text{class} \mid \text{features}) = \log P(\text{class}) + \sum_i \log P(\text{feature}_i \mid \text{class})
 ```
 
 ```figure
 naive-bayes
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-Mã trong `code/naive_bayes.py`thực hiện cả MultinomialNB và GaussianNB từ đầu.
+`code/naive_bayes.py`中的代码从零实现 MultinomialNB 和 GaussianNB。
 
-### MultinomialNB
+### 多项式朴素贝叶斯 (từ nhiều từ NB)
 
-Việc thực hiện từ đầu:
+Từ 0 thực hiện các bước:
 
-1. **fit(X, y)**: Đối với mỗi lớp, đếm tần số của mỗi tính năng. Thêm thanh toán Laplace. Xét xác suất log. Cấp trước lớp (log tần số lớp).
+1. **fit(X, y)**: đối với từng loại thống kê, gia nhập các tính năng tần suất, tính toán đối với số xác suất, lưu trữ các giai đoạn trước, tức là số lượng đối với tần suất của loại.
 
-2. **predict_log_proba(X)**: Đối với mỗi mẫu, tính toán log P(class) + tổng của log P(feature_i ≠class) cho tất cả các lớp. Đây là một số nhân tử liệu: X @ log_probs.T + log_priors.
+2. **predict_log_proba(X)**: đối với mỗi mẫu, đối với tất cả các loại tính toán$\log P(\text{class})$+ các mục$\log P(\text{feature}_i \mid \text{class})$之和──这是矩阵乘法:X @ log_probs.T + log_priors──
 
-3. **predict(X)**: Trở lại lớp có xác suất log cao nhất.
+3. **predict(X)**: trở lại đối với số tỷ lệ có tỷ lệ cao nhất
 
 ```python
 class MultinomialNB:
@@ -266,11 +268,11 @@ class MultinomialNB:
         return self
 ```
 
-Điều quan trọng: sau khi được gắn, dự đoán chỉ là nhân tử liệu cộng với một thiên vị.
+关键认识是: 拟合完成后,预测只是矩阵乘法加偏置. Đó là lý do đơn giản khiến nó nhanh chóng.
 
-### GaussianNB
+### 高斯朴素贝叶斯 (GaussianNB)
 
-Đối với các tính năng liên tục, chúng tôi ước tính trung bình và sự biến động cho mỗi lớp cho mỗi tính năng:
+Đối với các đặc điểm liên tục, ước tính giá trị trung bình và chênh lệch của mỗi loại đặc điểm:
 
 ```python
 class GaussianNB:
@@ -293,34 +295,34 @@ class GaussianNB:
         return self
 ```
 
-Dự đoán sử dụng Gaussian PDF cho mỗi tính năng, nhân trên các tính năng (được thêm vào không gian log).
+预测 sử dụng các đặc điểm của hàm mật độ cao 概率 (Gaussian PDF), tái跨特征相乘, trong đối số không gian trong đó相加.
 
-### Demo: Định dạng văn bản
+### 演示:文本分类(Demo: Văn bản phân loại)
 
-Mã tạo ra dữ liệu túi từ tổng hợp mô phỏng hai lớp (những bài viết công nghệ so với các bài viết thể thao). Mỗi lớp có phân bố tần số từ khác nhau. MultinomialNB phân loại chúng bằng cách sử dụng số lượng từ.
+代码生成模拟两类文章的合成词袋数据: khoa học文章与体育文章── mỗi类 có phân bố từ频 khác nhau, đa nôn sử dụng từ tính số分类──
 
-Các dữ liệu tổng hợp hoạt động như sau: chúng tôi tạo ra 200 "lời" (cột tính năng). Từ 0-39 có tần suất cao trong các bài viết công nghệ và thấp trong thể thao. Từ 80-119 có tần suất cao trong thể thao và thấp trong công nghệ. Từ 40-79 là tần suất trung bình trong cả hai. Điều này tạo ra một kịch bản thực tế nơi một số từ là chỉ số hạng mạnh và những từ khác là tiếng ồn.
+合成数据的构造如下:创建 200个词,即特征列列. 第 039个词在科技文章中高频、体育文章中低频; 第 80119个词在体育文章中高频、科技文章中低频; 第 4079个词在两类中均为中等频率.
 
-### Demo: Các tính năng liên tục
+### 演示:连续特征(Demo: Continuous Features)
 
-Mã tạo ra dữ liệu giống như Iris (3 lớp, 4 tính năng, cụm Gaussian). GaussianNB phân loại bằng cách sử dụng trung bình và biến thể cho mỗi lớp. Mỗi lớp có trung tâm khác nhau (vêctơ trung bình) và sự lan rộng khác nhau (hác biến), bắt chước dữ liệu trong thế giới thực nơi các phép đo khác nhau theo hệ thống giữa các loại.
+Các mã tạo ra dữ liệu giống như Iris, bao gồm 3 loại, 4 đặc điểm và cao ︎ GaussianNB sử dụng mỗi loại trung bình và tỷ lệ khác biệt. Mỗi loại có các trung tâm khác nhau (~ trung bình) và độ phân tán (~ tỷ lệ phân tán).
 
-Bộ luật cũng chứng minh:
-- **Smoothing comparison:**Đào tạo MultinomialNB với các giá trị alpha khác nhau để thể hiện tác động của sức mạnh làm trơn trên độ chính xác.
-- **Training size experiment:**Làm thế nào độ chính xác NB cải thiện khi dữ liệu đào tạo tăng từ 20 đến 1600 mẫu. NB đạt được độ chính xác tốt ngay cả với rất ít mẫu - đây là lợi thế chính của nó.
-- **Confusion matrix:**Độ chính xác, nhớ lại và điểm số F1 cho thấy NB mắc sai lầm.
+代码还演示:
+- **平滑比较：**Sử dụng khác nhau Alpha tren MultinomialNB, thể hiện tác động của độ mạnh so với tỷ lệ xác thực.
+- **训练规模实验：**Khi dữ liệu đào tạo tăng từ 20 đến 1600 mẫu, tỷ lệ độ chính xác của NB sẽ được cải thiện như thế nào.
+- **混淆矩阵（Confusion Matrix）：**Qua các loại xác thực, tỷ lệ quay lại và F1 nhận được phân tích cho thấy NB ở đâu đã phạm sai lầm.
 
-### Tốc độ dự đoán
+### 预测速度(Tốc độ dự đoán)
 
-Dự đoán Bayes ngây thơ là một nhân số tử liệu. Đối với n mẫu có d tính năng và lớp k:
-- MultinomialNB: một số tử liệu nhân (n x d) @ (d x k) = O(n * d * k)
-- GaussianNB: n * k Đánh giá PDF Gaussian, mỗi tính năng d = O(n * d * k)
+朴素贝叶斯预测是矩阵乘法.$n$个样本,$d$个特征和 $k$个类别:
+- MultinomialNB:一次矩阵乘法 $(n \times d) \mathbin{@} (d \times k) = O(n \cdot d \cdot k)$
+- GaussianNB:$n \cdot k$Next高斯 PDF 计算, mỗi lần bao gồm $d$个特征 = $O(n \cdot d \cdot k)$
 
-Cả hai đều tuyến tính trong mọi chiều kích. So sánh với KNN (cần tính khoảng cách đến tất cả các điểm đào tạo) hoặc SVM với lõi RBF (cần đánh giá lõi đối với tất cả các vector hỗ trợ). NB nhanh hơn theo thứ tự quy mô tại thời gian dự đoán.
+两对每维度都是线性复杂性――相比之下,KNN 需要计算到所有训练点的距离,使用RBF 核的SVM 需要对所有支持向量计算核函数――NB 在预测时快几数级――
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Với sklearn, cả hai biến thể là một dòng:
+Sử dụng cửa hàng, hai biến thể có thể tạo một dòng:
 
 ```python
 from sklearn.naive_bayes import GaussianNB, MultinomialNB
@@ -334,7 +336,7 @@ mnb.fit(X_train_counts, y_train)
 print(f"MultinomialNB accuracy: {mnb.score(X_test_counts, y_test):.3f}")
 ```
 
-Đối với phân loại văn bản với sklearn:
+Sử dụng để học  thực hiện văn bản分类:
 
 ```python
 from sklearn.feature_extraction.text import CountVectorizer
@@ -350,11 +352,11 @@ text_clf.fit(train_texts, train_labels)
 accuracy = text_clf.score(test_texts, test_labels)
 ```
 
-Mã trong `naive_bayes.py`so sánh các triển khai từ đầu với sklearn trên cùng một dữ liệu để xác minh sự chính xác.
+`naive_bayes.py`Các mã trong đó được so sánh trên cùng dữ liệu từ zero thực hiện với sklearn, để xác minh tính chính xác.
 
-### TF-IDF với Naive Bayes
+### TF-IDF 与朴素贝叶斯 (Tf-IDF với Naive Bayes)
 
-Số từ thô cho mỗi từ trọng lượng bằng nhau cho mỗi sự kiện. Nhưng các từ phổ biến như "the" và "is" xuất hiện thường xuyên trong mỗi lớp - chúng không mang thông tin. TF-IDF (Term Frequency - Inverse Document Frequency) giảm trọng lượng từ phổ biến và tăng trọng lượng từ hiếm, phân biệt đối xử.
+Số lượng từ cho mỗi lần xuất hiện của mỗi từ trao quyền lực tương tự. Nhưng các từ thường xuyên trong mỗi loại đều xuất hiện, không mang thông tin.
 
 ```python
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -367,11 +369,11 @@ text_clf = Pipeline([
 ])
 ```
 
-Các giá trị TF-IDF không âm tính, vì vậy chúng hoạt động với MultinomialNB. Sự kết hợp của TF-IDF + MultinomialNB là một trong những đường cơ sở mạnh nhất cho phân loại văn bản. Nó thường đánh bại các mô hình phức tạp hơn trên tập dữ liệu với ít hơn 10.000 mẫu đào tạo.
+TF-IDF giá trị không tiêu cực, do đó áp dụng cho MultinomialNB──TF-IDF + MultinomialNB là một trong những dòng cơ bản mạnh nhất trong văn bản, thường đánh bại các mô hình phức tạp hơn trên tập dữ liệu trên mẫu đào tạo dưới 10.000 người──
 
-### BernoulliNB cho văn bản ngắn
+### Sử dụng trong văn bản ngắn (BernoulliNB for Short Text)
 
-Đối với văn bản ngắn (tweet, SMS, tin nhắn trò chuyện), BernoulliNB có thể vượt qua MultinomialNB. Các văn bản ngắn có số lượng từ thấp, vì vậy thông tin tần số mà MultinomialNB dựa vào là tiếng ồn. BernoulliNB chỉ quan tâm đến sự hiện diện hoặc vắng mặt, điều này đáng tin cậy hơn với văn bản ngắn.
+Đối với các bài viết ngắn, BernouliNB có thể tốt hơn MultinomialNB. Số lượng từ trong bài viết ngắn rất thấp, MultinomialNB phụ thuộc vào tần số thông tin do đó tiếng ồn lớn hơn.
 
 ```python
 from sklearn.naive_bayes import BernoulliNB
@@ -383,11 +385,11 @@ text_clf = Pipeline([
 ])
 ```
 
-- `binary=True`cờ trong CountVectorizer chuyển đổi tất cả các con số thành 0/1. Không có nó, BernoulliNB vẫn hoạt động nhưng đang nhìn thấy con số mà nó không được thiết kế cho.
+CountVectorizer của `binary=True`标志将所有计数转换为0/1──不设置它,BernoulliNB 仍然可运行, nhưng thấy là không phải là dữ liệu tính toán được thiết kế cho nó──
 
-### Định so sánh NB Khả năng
+### 校准朴素贝叶斯概率(Calibrating NB Khả năng)
 
-NB xác suất được chuẩn bị kém. Khi NB nói P(spam) = 0,95, xác suất thực có thể là 0,7. Nếu bạn cần ước tính xác suất đáng tin cậy (ví dụ, để đặt ngưỡng hoặc kết hợp với các mô hình khác), sử dụng sklearn's CalibratedClassifierCV:
+Nb ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở số lượng ở ở số lượng ở ở ở ở ở ở ở ơ$P(\text{spam}) = 0.95$Nếu cần ước tính xác suất đáng tin cậy, ví dụ như thiết lập giá trị hoặc kết hợp với các mô hình khác, bạn có thể sử dụng Skelarn's CalibratedClassifierCV:
 
 ```python
 from sklearn.calibration import CalibratedClassifierCV
@@ -397,65 +399,65 @@ calibrated_nb.fit(X_train, y_train)
 proba = calibrated_nb.predict_proba(X_test)
 ```
 
-Điều này phù hợp với một sự lùi hậu cần trên đỉnh điểm thô của NB bằng cách sử dụng xác thực chéo.
+Nó qua giao thông chứng minh về kết quả logic của NB, có thể trở lại gần với tần suất phân loại thực.
 
-### Gotcha thông thường
+### 常见陷(Common Gotchas)
 
-1. **Negative feature values.**MultinomialNB yêu cầu các tính năng không âm. Nếu bạn có các giá trị tiêu cực (như TF-IDF với một số cài đặt hoặc các tính năng tiêu chuẩn hóa), hãy sử dụng GaussianNB thay vào đó, hoặc chuyển các tính năng để tích cực.
+1. **负特征值。**Multi-nominalNB 要求特征非负. Nếu có giá trị负, ví dụ như TF-IDF hoặc tiêu chuẩn hóa thuộc một số thiết lập, nên thay đổi sử dụng GaussianNB, hoặc平移特征使其为正.
 
-2. **Zero variance features.**GaussianNB chia theo sự biến động. Nếu một tính năng có sự biến động không cho một lớp (tất cả các giá trị đều giống nhau), tính toán xác suất bị phá vỡ. Mã thêm một thuật ngữ thanh thản nhỏ (1e-9) vào tất cả các biến động để ngăn chặn điều này.
+2. **零方差特征。**GaussianNB cần phân biệt so với so với khác biệt. Nếu một đặc điểm trong một loại so với khác biệt là 0, tức là tất cả các giá trị giống nhau, tỷ lệ tính toán sẽ không hiệu quả.
 
-3. **Class imbalance.**Nếu 99% email không spam, P không spam trước = 0,99 là mạnh đến nỗi nó áp đảo bằng chứng xác suất. Bạn có thể đặt các ưu tiên lớp bằng tay hoặc sử dụng tham số class_prior trong sklearn.
+3. **类别不平衡。**Nếu 99% thư là thư bình thường, trước tiên$P(\text{not-spam}) = 0.99$会强到压倒似然证证── có thể tự đặt các lớp tiên phong, hoặc sử dụng các lớp_ tiên phong của sklearn 参数──
 
-4. **Feature scaling.**MultinomialNB không cần quy mô (nó hoạt động trên đếm). GaussianNB cũng không cần quy mô (nó ước tính thống kê tính năng).
+4. **特征缩放。**MultinomialNB dựa trên số liệu, không cần phải thu nhỏ; GaussianNB ước tính từng đặc điểm thống kê, cũng không cần phải thu nhỏ.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
-- `outputs/skill-naive-bayes-chooser.md`-- một kỹ năng quyết định để chọn đúng biến thể NB
-- `code/naive_bayes.py`-- MultinomialNB và GaussianNB từ đầu, với so sánh sklearn
+本课产 出:
+- `outputs/skill-naive-bayes-chooser.md`: chọn合适 NB 变体的决策技能
+- `code/naive_bayes.py`Từ zero thực hiện MultinomialNB với GaussianNB,并与 sklearn so sánh
 
-### Khi Bayes ngây thơ thất bại
+### 朴素贝叶斯何时失效 (Khi Bayes ngây thơ thất bại)
 
-NB thất bại khi giả định độc lập gây ra xếp hạng không chính xác (không chỉ có xác suất không chính xác).
+Khi giả định độc lập dẫn đến sự xếp hạng sai, không chỉ là tỷ lệ dự đoán sai, NB sẽ thất bại.
 
-1. **Strong feature interactions.**Nếu lớp phụ thuộc vào sự kết hợp của hai tính năng nhưng không phải là một mình (chương trình giống như XOR), NB sẽ bỏ qua nó hoàn toàn.
+1. **强特征交互。**Nếu các loại phụ thuộc vào sự kết hợp của hai đặc điểm, chứ không phải bất kỳ đặc điểm đơn lẻ nào, ví dụ như mô hình异或XOR, NB sẽ hoàn toàn bỏ qua.
 
-2. **Highly correlated features with opposing evidence.**Nếu tính năng A nói "spam" và tính năng B nói "không spam", nhưng A và B tương quan hoàn hảo (bạn luôn đồng ý trong thực tế), NB sẽ thấy bằng chứng mâu thuẫn nơi không có.
+2. **高度相关且证据相反的特征。**Nếu đặc điểm A biểu hiện thư rác, đặc điểm B biểu hiện thư bình thường, nhưng A và B hoàn toàn liên quan, thực tế trong tất cả đều đồng nhất, NB chỉ nhìn thấy bằng chứng xung đột ở nơi không có xung đột.
 
-3. **Very large training sets.**Với đủ dữ liệu, các mô hình phân biệt đối xử như sự lùi hậu cần học được ranh giới quyết định thực sự và vượt qua NB. Giả định độc lập đã giúp với dữ liệu nhỏ bây giờ giữ lại mô hình.
+3. **非常大的训练集。**Khi dữ liệu đủ, các mô hình phân biệt như logic regression có thể học được đến biên giới thực tế của quyết định, vượt qua NB.
 
-Trong thực tế, các chế độ thất bại này hiếm khi xảy ra cho phân loại văn bản. Các tính năng văn bản rất nhiều, yếu kém riêng lẻ, và các lỗi của giả định độc lập có xu hướng bị hủy bỏ. Đối với dữ liệu bảng với một số tính năng tương quan mạnh mẽ, hãy xem xét sự lùi lại hậu cần hoặc mô hình dựa trên cây trước.
+Trong thực tế, những mô hình thất bại này rất hiếm thấy trong các phân loại văn bản. Các mô hình văn bản có nhiều đặc điểm, các đặc điểm đơn lẻ yếu, sai lầm do giả định độc lập gây ra thường chống lại nhau. Đối với chỉ một số ít dữ liệu biểu đồ có liên quan mạnh, nên ưu tiên về các mô hình về logic hoặc cây.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Smoothing experiment.**Đào tạo MultinomialNB trên dữ liệu văn bản với giá trị alpha là 0.01, 0.1, 1.0, 10.0 và 100.0. Độ chính xác của bản vẽ so với alpha.
+1. **平滑实验。**Trong dữ liệu văn bản sử dụng alpha để 0.01、0.1、1.0、10.0 và 100.0  luyện tập MultinomialNB。 vẽ tỷ lệ chính xác theo đường cong thay đổi alpha, hiệu suất đạt đỉnh ở đâu?
 
-2. **Feature independence test.**Hãy lấy một tập dữ liệu văn bản thực. Chọn hai từ có liên quan rõ ràng ("máy" và "làm học"). Xét P n 1 n lớp) * P n 2 n lớp) và so sánh với P n 1 n lớp 2 n lớp. Giả định độc lập là sai đến mức nào? Nó ảnh hưởng đến độ chính xác phân loại?
+2. **特征独立性检验。**选择一个真实文本数据集, chọn hai từ có liên quan rõ ràng, ví dụ: 机和学习──计算 $P(\text{word}_1 \mid \text{class}) \cdot P(\text{word}_2 \mid \text{class})$, với $P(\text{word}_1 \text{ AND } \text{word}_2 \mid \text{class})$So sánh: giả định độc lập có nhiều sai lầm?
 
-3. **Bernoulli implementation.**Lớn thêm mã bằng lớp BernoulliNB. Chuyển đổi túi từ thành nhị phân (đây/không có) và so sánh độ chính xác so với MultinomialNB trên dữ liệu văn bản.
+3. **伯努利实现。**扩展代码,加入 BernoulliNB 类──将词袋转换为二元形式,表示出现或缺席,在文本数据上与多边NB比较准确率──伯努利何时获胜?
 
-4. **NB vs Logistic Regression.**Căn luyện cả hai trên dữ liệu văn bản. Bắt đầu với 100 mẫu đào tạo và tăng lên 10.000. Độ chính xác của cốt truyện so với kích thước tập hợp đào tạo cho cả hai.
+4. **NB 与逻辑回归。**Trong dữ liệu văn bản, tập luyện hai, từ 100 mẫu tập luyện dần tăng lên 10.000.
 
-5. **Spam filter.**Xây dựng một phân loại spam hoàn chỉnh: mã hóa văn bản email nguyên liệu, xây dựng từ vựng, tạo các tính năng túi từ, đào tạo MultinomialNB, đánh giá với độ chính xác và nhớ lại (không chỉ chính xác - tại sao?).
+5. **垃圾邮件过滤器。**构建完整分类器:对原始邮件文本分词、构建词表、创建词袋特征、训练 MultinomialNB, sử dụng tỷ lệ xác thực và tỷ lệ triệu hồi đánh giá, không chỉ là tỷ lệ xác thực―why?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Naive Bayes | "Simple probabilistic classifier" | A classifier that applies Bayes' theorem with the assumption that features are conditionally independent given the class |
-| Conditional independence | "Features don't affect each other" | P(A, B \| C) = P(A \| C) * P(B \| C) -- knowing B tells you nothing new about A once you know C |
-| Laplace smoothing | "Add-one smoothing" | Adding a small count to every feature to prevent zero probabilities from dominating the prediction |
-| Prior | "What you believed before seeing data" | P(class) -- the probability of each class before observing any features |
-| Likelihood | "How well the data fits" | P(features \| class) -- the probability of observing these features if the class is known |
-| Posterior | "What you believe after seeing data" | P(class \| features) -- the updated probability of the class after observing the features |
-| Generative model | "Models how data is generated" | A model that learns P(X \| Y) and P(Y), then uses Bayes' theorem to get P(Y \| X) |
-| Discriminative model | "Models the decision boundary" | A model that directly learns P(Y \| X) without modeling how X is generated |
-| Log probability | "Avoid underflow" | Working with log P instead of P to prevent the product of many small numbers from becoming zero in floating point |
+| 朴素贝叶斯（Naive Bayes） | “简单概率分类器” | 在给定类别后特征条件独立的假设下，应用贝叶斯定理的分类器 |
+| 条件独立（Conditional Independence） | “特征互不影响” | $P(A, B \mid C) = P(A \mid C) \cdot P(B \mid C)$：已知 $C$ 后，知道 $B$ 不会提供关于 $A$ 的新信息 |
+| 拉普拉斯平滑（Laplace Smoothing） | “加一平滑” | 给每个特征添加小计数，防止零概率主导预测 |
+| 先验（Prior） | “看到数据前的信念” | $P(\text{class})$：观测任何特征之前各类别的概率 |
+| 似然（Likelihood） | “数据有多吻合” | $P(\text{features} \mid \text{class})$：已知类别时观测到这些特征的概率 |
+| 后验（Posterior） | “看到数据后的信念” | $P(\text{class} \mid \text{features})$：观测特征后更新的类别概率 |
+| 生成模型（Generative Model） | “建模数据如何生成” | 学习 $P(X \mid Y)$ 和 $P(Y)$，再用贝叶斯定理得到 $P(Y \mid X)$ 的模型 |
+| 判别模型（Discriminative Model） | “建模决策边界” | 直接学习 $P(Y \mid X)$，不建模 $X$ 如何生成的模型 |
+| 对数概率（Log Probability） | “避免下溢” | 使用 $\log P$ 而非 $P$，防止许多小数乘积在浮点表示中变为零 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [scikit-learn Naive Bayes docs](https://scikit-learn.org/stable/modules/naive_bayes.html)-- tất cả ba biến thể với chi tiết toán học
-- [McCallum and Nigam, A Comparison of Event Models for Naive Bayes Text Classification (1998)](https://www.cs.cmu.edu/~knigam/papers/multinomial-aaaiws98.pdf)-- so sánh cổ điển của Multinomial vs Bernoulli cho văn bản
-- [Rennie et al., Tackling the Poor Assumptions of Naive Bayes Text Classifiers (2003)](https://people.csail.mit.edu/jrennie/papers/icml03-nb.pdf)-- cải tiến NB cho văn bản
-- [Ng and Jordan, On Discriminative vs. Generative Classifiers (2001)](https://ai.stanford.edu/~ang/papers/nips01-discriminativegenerative.pdf)-- chứng minh NB hội tụ nhanh hơn LR với ít dữ liệu
+- [scikit-learn 朴素贝叶斯文档（Naive Bayes Docs）](https://scikit-learn.org/stable/modules/naive_bayes.html): 三种变体及数学细节
+- [McCallum 与 Nigam：朴素贝叶斯文本分类事件模型比较（A Comparison of Event Models for Naive Bayes Text Classification，1998）](https://www.cs.cmu.edu/~knigam/papers/multinomial-aaaiws98.pdf): so sánh cổ điển của nhiều mô hình văn bản
+- [Rennie 等：应对朴素贝叶斯文本分类器的不良假设（Tackling the Poor Assumptions of Naive Bayes Text Classifiers，2003）](https://people.csail.mit.edu/jrennie/papers/icml03-nb.pdf): đối với văn bản NB 改进
+- [Ng 与 Jordan：论判别式与生成式分类器（On Discriminative vs. Generative Classifiers，2001）](https://ai.stanford.edu/~ang/papers/nips01-discriminativegenerative.pdf)chứng minh NB trong ít dữ liệu dưới hơn logic thu hồi nhanh hơn

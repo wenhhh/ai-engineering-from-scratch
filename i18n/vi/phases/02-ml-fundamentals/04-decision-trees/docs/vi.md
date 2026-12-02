@@ -1,77 +1,75 @@
-# Cây quyết định và rừng ngẫu nhiên
+# 决策树与随机森林 (Thây quyết định và rừng ngẫu nhiên)
 
-> Một cây quyết định chỉ là một biểu đồ lưu lượng, nhưng một khu rừng của chúng là một trong những công cụ mạnh nhất trong ML.
+> 决策树就是一张流程图――但由它们组成的森林,是机器学习 (Machine Learning,ML) 之一.
 
 **Type:** Build
-**Language:**Python
-**Prerequisites:** Phase 1 (Lessons 09 Information Theory, 06 Probability)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1（第 09 课信息论，第 06 课概率）
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện tính toán sự sa thải Gini, entropy và thu nhập thông tin để tìm ra sự chia rẽ cây quyết định tối ưu
-- Xây dựng một phân loại cây quyết định từ đầu với các điều khiển trước khi cắt (thực độ tối đa, mẫu ít nhất)
-- Xây dựng một khu rừng ngẫu nhiên bằng cách sử dụng lấy mẫu bootstrap và tính năng ngẫu nhiên, và giải thích tại sao nó làm giảm sự khác biệt
-- So sánh tầm quan trọng của tính năng MDI với tầm quan trọng của permutation và xác định khi nào MDI bị thiên vị
+- 实现基尼不纯度 ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  () )  ()  ()  ()
+- Từ零 xây dựng带有预剪枝 (từ trước cắt) kiểm soát (từ độ sâu nhất, số mẫu nhỏ nhất)
+- Sử dụng tự trợ采样 (Bootstrap Sampling) và đặc điểm随机化 (Feature Randomization) xây dựng随机森林,并解释为何能降低方差──
+- 比较平均不纯度下降 (Mức độ giảm trong sự không sạch, MDI)
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn có dữ liệu bảng. Dòng là mẫu, cột là tính năng, và có một cột mục tiêu bạn muốn dự đoán. Bạn có thể ném một mạng lưới thần kinh vào nó. Nhưng đối với dữ liệu bảng, các mô hình dựa trên cây (cây quyết định, rừng ngẫu nhiên, cây tăng gradient) thường vượt trội hơn việc học sâu. Các cuộc thi Kaggle về dữ liệu có cấu trúc được XGBoost và LightGBM thống trị, chứ không phải các biến đổi.
+Bạn có một phần biểu đồ dữ liệu:行是样本,列是特征, một trong số đó là mục tiêu bạn muốn dự đoán. Bạn có thể trực tiếp sử dụng mạng thần kinh. Nhưng đối với biểu đồ dữ liệu, mô hình cây (决策树,随机森林,梯度升升树)
 
-Tại sao? Cây xử lý các loại tính năng hỗn hợp (tương đương số và danh mục) mà không cần xử lý trước. Cây xử lý các mối quan hệ không tuyến tính mà không cần kỹ thuật tính năng. Chúng có thể giải thích: bạn có thể nhìn vào cây và thấy chính xác lý do tại sao dự đoán đã được thực hiện. Và rừng ngẫu nhiên, có trung bình nhiều cây, rất kháng với quá phù hợp với các tập dữ liệu có kích thước vừa phải.
+Tại sao? cây không cần dự đoán trước khi xử lý các loại đặc điểm hỗn hợp (nước số và loại), kỹ thuật không cần đặc điểm (nước tính kỹ thuật) về việc xử lý các mối quan hệ không tuyến tính. Chúng có thể giải thích được:
 
-Bài học này xây dựng cây quyết định từ đầu bằng cách sử dụng phân chia tái tạo, sau đó xây dựng một khu rừng ngẫu nhiên ở trên. Bạn sẽ thực hiện toán học đằng sau tiêu chí phân chia (thơ nhiễm Gini, entropy, thu nhập thông tin) và hiểu tại sao một tập hợp học sinh yếu trở thành một tập hợp mạnh mẽ.
+Trong bài học này, bạn sẽ thực hiện phân chia từ cái cây xây dựng quyết định, xây dựng lại với rừng. Bạn sẽ thực hiện phân chia sau các quy tắc toán học.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Cái mà cây quyết định làm
+### 决策树做什么 (Điều mà một cây quyết định làm)
 
-Một cây quyết định chia không gian tính năng thành vùng hình chữ nhật bằng cách hỏi một chuỗi các câu hỏi có/không.
+决策树通过提出一连串非问题,把特征空间 (trang tính năng) chia thành vùng hình矩形.
 
 ```mermaid
 graph TD
-    A["Age < 30?"] -->|Yes| B["Income > 50k?"]
-    A -->|No| C["Credit Score > 700?"]
-    B -->|Yes| D["Approve"]
-    B -->|No| E["Deny"]
-    C -->|Yes| F["Approve"]
-    C -->|No| G["Deny"]
+    A["年龄 < 30？"] -->|是| B["收入 > 50k？"]
+    A -->|否| C["信用评分 > 700？"]
+    B -->|是| D["批准"]
+    B -->|否| E["拒绝"]
+    C -->|是| F["批准"]
+    C -->|否| G["拒绝"]
 ```
 
-Mỗi nút nội bộ kiểm tra một tính năng đối với một ngưỡng. Mỗi nút lá tạo ra một dự đoán. Để phân loại một điểm dữ liệu mới, bạn bắt đầu từ gốc và theo các nhánh cho đến khi bạn đạt đến một lá.
+Mỗi nút bên trong sẽ có một đặc điểm so sánh với giá trị, mỗi nút bìa sẽ đưa ra một dự đoán.
 
-Cây được xây dựng từ trên xuống bằng cách chọn, tại mỗi nút, tính năng và ngưỡng phân chia dữ liệu tốt nhất. "Tốt nhất" được xác định bằng tiêu chí chia.
+树自顶向下构建,在每个节点选择最能区分数据的特征和值──最好由划分准则 (分标准) 定义──
 
-### Các tiêu chí chia: đo lường tạp chất
+### 划分准则:衡量不纯度 (đánh giá phân chia: đo lường tạp chất)
 
-Ở mỗi nút, chúng tôi có một tập hợp các mẫu. Chúng tôi muốn chia chúng để các nút trẻ được tạo ra là "tế sạch" nhất có thể, nghĩa là mỗi đứa trẻ chứa chủ yếu một lớp.
+Mỗi nút đều có một nhóm mẫu. Chúng tôi muốn phân chia chúng, có được các nút nhỏ càng tốt.
 
-**Gini impurity**đo khả năng một mẫu được chọn ngẫu nhiên sẽ bị phân loại sai nếu nó được dán nhãn theo phân phối lớp ở nút đó.
+**基尼不纯度（Gini Impurity）**Đánh giá: Nếu phân phối các loại theo các điểm này cho phép dán nhãn cho mẫu được chọn tùy ý, mẫu này sẽ bị phân loại sai có thể có khả năng.
 
-```
-Gini(S) = 1 - sum(p_k^2)
-
-where p_k is the proportion of class k in set S.
+```math
+\text{Gini}(S) = 1 - \sum_k p_k^2 \quad \text{where } p_k \text{ is the proportion of class } k \text{ in set } S.
 ```
 
-Đối với một nút tinh khiết (tất cả một lớp), Gini = 0. Đối với một phân chia nhị phân với lớp 50/50, Gini = 0.5.
+Đối với các phân đoạn đơn thuần, tất cả thuộc về một loại, Gini = 0. Đối với các phân đoạn chiếm 50/50 phân đoạn, Gini = 0,5.
 
 ```
-Example: 6 cats, 4 dogs
+示例：6 只猫，4 只狗
 
 Gini = 1 - (0.6^2 + 0.4^2) = 1 - (0.36 + 0.16) = 0.48
 ```
 
-**Entropy**đo nội dung thông tin (trầm lẫn) trong một nút.
+**熵（Entropy）**衡量节点中的信息量 (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message)  (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (message) (mess) (mess) ( ( ( ( ( ( ( ( ( ( ( ( ( ()) ( ( ()) ()))) ( ( ( ( ( ()))))) ( ( ( ( ())))
+
+```math
+\text{Entropy}(S) = -\sum_k p_k \log_2(p_k)
+```
+
+Đối với các điểm đơn thuần, entropy = 0。 đối với các loại chiếm 50/50 phân chia, entropy = 1.0。越低越好。
 
 ```
-Entropy(S) = -sum(p_k * log2(p_k))
-```
-
-Đối với một nút thuần, entropy = 0. Đối với một phân chia nhị phân 50/50, entropy = 1.0.
-
-```
-Example: 6 cats, 4 dogs
+示例：6 只猫，4 只狗
 
 Entropy = -(0.6 * log2(0.6) + 0.4 * log2(0.4))
         = -(0.6 * -0.737 + 0.4 * -1.322)
@@ -79,125 +77,125 @@ Entropy = -(0.6 * log2(0.6) + 0.4 * log2(0.4))
         = 0.971 bits
 ```
 
-**Information gain**là sự giảm bớt của sự ô nhiễm (entropy hoặc Gini) sau khi chia.
+**信息增益（Information Gain）**là phân chia sau không độ chính xác (或基尼不纯度)
 
-```
-IG(S, feature, threshold) = Impurity(S) - weighted_avg(Impurity(S_left), Impurity(S_right))
-
-where the weights are the proportions of samples in each child.
-```
-
-Các thuật toán tham lam tại mỗi nút: thử mọi tính năng và mọi ngưỡng có thể. chọn cặp (tương tự, ngưỡng) để tối đa hóa thu nhập thông tin.
-
-### Làm thế nào chia làm việc
-
-Đối với một tập dữ liệu với n tính năng và m mẫu tại nút hiện tại:
-
-1. Đối với mỗi tính năng j (j = 1 đến n):
-   - Đặt các mẫu theo tính năng j
-   - Hãy thử mỗi điểm trung giữa các giá trị khác nhau liên tiếp như một ngưỡng
-   - Xét số thu nhập thông tin cho mỗi ngưỡng
-2. Chọn tính năng và ngưỡng có mức thu nhập thông tin cao nhất
-3. Chia dữ liệu thành bên trái (chỉ số <= ngưỡng) và bên phải (chỉ số > ngưỡng)
-4. Lần lặp lại trên mỗi đứa trẻ
-
-Cách tiếp cận tham lam này không đảm bảo cây tối ưu trên toàn cầu. Tìm cây tối ưu là NP-khó. Nhưng chia tham lam hoạt động tốt trong thực tế.
-
-### Điều kiện dừng
-
-Không ngừng, cây phát triển cho đến khi mỗi lá sạch (một mẫu mỗi lá).
-
-**Pre-pruning**ngăn chặn cây trước khi nó phát triển đầy đủ:
-- Độ sâu tối đa: dừng chia khi cây đạt độ sâu nhất định
-- Mức mẫu tối thiểu cho mỗi lá: dừng nếu một nút có ít hơn k mẫu
-- Tối thiểu thu nhập thông tin: dừng nếu chia tốt nhất cải thiện độ ô nhiễm dưới ngưỡng
-- Nốt lá tối đa: giới hạn tổng số lá
-
-**Post-pruning**và làm cây đầy đủ, rồi cắt lại nó:
-- Việc cắt đứt chi phí phức tạp (được sử dụng bởi scikit-learn): thêm một hình phạt tương xứng với số lượng lá.
-- Giảm lỗi cắt: loại bỏ một con cây nếu lỗi xác thực không tăng
-
-Việc cắt trước dễ dàng hơn và nhanh hơn. Sau khi cắt, cây thường có thể tốt hơn vì nó không ngăn chặn sớm sự chia cắt có thể dẫn đến sự chia cắt hữu ích hơn nữa.
-
-### Cây quyết định cho sự lùi lại
-
-Đối với sự lùi lại, dự đoán lá là trung bình của các giá trị mục tiêu trong lá đó.
-
-**Variance reduction**thay thế thu nhập thông tin:
-
-```
-VR(S, feature, threshold) = Var(S) - weighted_avg(Var(S_left), Var(S_right))
+```math
+\begin{aligned}
+& IG(S, \text{feature}, \text{threshold}) = \text{Impurity}(S) - \text{weighted\_avg}(\text{Impurity}(S_{\text{left}}), \text{Impurity}(S_{\text{right}})) \\[4pt]
+& \text{where the weights are the proportions of samples in each child.}
+\end{aligned}
 ```
 
-Chọn phân chia làm giảm sự khác biệt nhiều nhất. Cây phân chia không gian đầu vào thành các khu vực, và dự đoán một liên tục (tỷ lệ trung bình) trong mỗi khu vực.
+Mỗi node sử dụng tham lam thuật toán tham lam: cố gắng mỗi đặc điểm và mỗi khả năng của  giá trị, chọn để làm cho thông tin tăng trưởng tối đa của  giá trị  đặc điểm.
 
-### Rừng ngẫu nhiên: sức mạnh của các tập đoàn
+### 划分如何进行(Làm thế nào phân chia hoạt động)
 
-Một cây quyết định duy nhất là sự khác biệt cao. Những thay đổi nhỏ trong dữ liệu có thể tạo ra cây hoàn toàn khác nhau. Rừng ngẫu nhiên khắc phục điều này bằng cách trung bình nhiều cây.
+Đối với hiện tại$n$个特征$m$个样本的数据集:
+
+1. Đối với mỗi đặc điểm$j$($j = 1$Đến$n$):
+   - 按特征 $j$Đối với mô hình
+   - sẽ tương ứng với mỗi điểm trung bình giữa các giá trị khác nhau như giá trị ứng cử viên
+   - 计算每值的信息增益
+2.  chọn thông tin tăng giá trị và đặc điểm cao nhất
+3. 将数据分为左侧(chương vị <= ngưỡng) và右侧(chương vị > ngưỡng)
+4. Đối với mỗi phần chuyển tiếp thực hiện
+
+Phương pháp tham lam không đảm bảo được toàn bộ cây tốt nhất. Tìm kiếm cây tốt nhất là NP 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 难 效 效 实 效 善 效
+
+### 停止条件(Cảnh sát dừng lại)
+
+Không ngừng điều kiện, cây sẽ tiếp tục phát triển, cho đến khi mỗi nhánh là tinh khiết, hoặc không phân chia có thể phân biệt giữa các mẫu, thường sẽ tinh vi thành mỗi nhánh một mẫu.
+
+**预剪枝（Pre-pruning）**Trong cây hoàn toàn trưởng thành trước khi ngừng phát triển:
+- Độ sâu tối đa: cây đạt đến độ sâu nhất định khi ngừng chia cắt
+- Số lượng mẫu tối thiểu của mỗi nút:$k$个时停止
+- Ưu điểm: Sự cải thiện không chính xác của phân chia tốt nhất đã đến
+- Số điểm tối đa: số điểm tối đa
+
+**后剪枝（Post-pruning）**Trước để cây trưởng thành hoàn toàn, tiếp tục sửa chữa:
+- 代价复杂度剪枝;;Cost-complexity Cắt,scikit-learn Sử dụng phương pháp): Tăng với số lượng các节点 thành hình phạt tương đương.
+- 误差率降低剪枝(Reduced Error Pruning): Nếu việc di chuyển một cây nhỏ không làm tăng sự cố chứng nhận,就将其移除
+
+预剪枝更简单,更快――cánh sau thường có thể được một cây tốt hơn, vì nó sẽ không sớm dừng lại những phân chia có thể gây ra phân chia hiệu quả tiếp theo.
+
+### 用于归归的决策树 (được dùng để quyết định về sự hồi quy)
+
+Đối với sự trở lại (REGRESSION), dự đoán của các điểm là trung bình giá trị của mục tiêu trong các điểm này.
+
+用**方差减少量（Variance Reduction）**替代信息增益:
+
+```math
+VR(S, \text{feature}, \text{threshold}) = \text{Var}(S) - \text{weighted\_avg}(\text{Var}(S_{\text{left}}), \text{Var}(S_{\text{right}}))
+```
+
+选择使方差降低最多的划分――树将输入空间划分成多个区域, và dự đoán từng区域一个常数 (平均值) 
+
+### 随机森林:集成的力量(Tầm rừng ngẫu nhiên: sức mạnh của các tập đoàn)
+
+Một cây quyết định có sự khác biệt cao. Những thay đổi nhỏ trong dữ liệu có thể tạo ra một cây hoàn toàn khác nhau.
 
 ```mermaid
 graph TD
-    D["Training Data"] --> B1["Bootstrap Sample 1"]
-    D --> B2["Bootstrap Sample 2"]
-    D --> B3["Bootstrap Sample 3"]
-    D --> BN["Bootstrap Sample N"]
-    B1 --> T1["Tree 1<br>(random feature subset)"]
-    B2 --> T2["Tree 2<br>(random feature subset)"]
-    B3 --> T3["Tree 3<br>(random feature subset)"]
-    BN --> TN["Tree N<br>(random feature subset)"]
-    T1 --> V["Aggregate Predictions<br>(majority vote or average)"]
+    D["训练数据"] --> B1["自助样本 1"]
+    D --> B2["自助样本 2"]
+    D --> B3["自助样本 3"]
+    D --> BN["自助样本 N"]
+    B1 --> T1["树 1<br>（随机特征子集）"]
+    B2 --> T2["树 2<br>（随机特征子集）"]
+    B3 --> T3["树 3<br>（随机特征子集）"]
+    BN --> TN["树 N<br>（随机特征子集）"]
+    T1 --> V["汇总预测<br>（多数投票或平均）"]
     T2 --> V
     T3 --> V
     TN --> V
 ```
 
-Hai nguồn ngẫu nhiên làm cho cây đa dạng:
+Hai nguồn tự nhiên làm cho cây có nhiều dạng:
 
-**Bagging (bootstrap aggregating):**Mỗi cây được đào tạo trên một mẫu bootstrap, một mẫu ngẫu nhiên với thay thế từ dữ liệu đào tạo. Khoảng 63% các mẫu ban đầu xuất hiện trong mỗi bootstrap (t còn lại là các mẫu ngoài túi có thể được sử dụng để xác thực).
+**自助聚合（Bootstrap Aggregating，Bagging）：**Mỗi cây được đào tạo trên một mẫu tự trợ, tức là các mẫu được lấy theo thời gian từ dữ liệu đào tạo.
 
-**Feature randomization:**Tại mỗi phân chia, chỉ một bộ phụ ngẫu nhiên của các tính năng được xem xét. Đối với phân loại, mặc định là sqrt(n_features). Đối với sự lùi lại, n_features/3. Điều này ngăn chặn tất cả các cây phân chia trên cùng một tính năng thống trị.
+**特征随机化（Feature Randomization）：**Mỗi phân loại chỉ tính đến các đặc điểm được chọn theo thời gian.$\sqrt{n_{\text{features}}}$, quay lại $n_{\text{features}}/3$ Điều này có thể ngăn chặn tất cả các cây sử dụng cùng một đặc điểm chủ đạo để phân chia
 
-Điều quan trọng: trung bình nhiều cây không liên quan làm giảm sự khác biệt mà không tăng thiên vị. Mỗi cây có thể là trung bình.
+关键 nhận thức là: đối với nhiều cây liên quan, có thể giảm chênh lệch không tăng chênh lệch.
 
-### Tầm quan trọng của tính năng
+### Đặc điểm quan trọng (特征重要性)
 
-Các khu rừng ngẫu nhiên tự nhiên cung cấp điểm số tầm quan trọng của tính năng.
+随机森林天然可以提供特征重要性分数.
 
-**Mean Decrease in Impurity (MDI):**Đối với mỗi tính năng, cộng tổng sự giảm tạp hóa trên tất cả các cây và tất cả các nút nơi tính năng đó được sử dụng.
+**平均不纯度下降（Mean Decrease in Impurity，MDI）：**Đối với mỗi đặc điểm, sẽ được sử dụng trong tất cả các cây trong tất cả các node của đặc điểm này cộng với lượng không chính xác giảm đi.
 
+```math
+\text{importance}(\text{feature}_j) = \sum_{\text{nodes where feature}_j \text{ is used}} \frac{n_{\text{samples at node}}}{n_{\text{total samples}}} \cdot \text{impurity\_decrease}
 ```
-importance(feature_j) = sum over all nodes where feature_j is used:
-    (n_samples_at_node / n_total_samples) * impurity_decrease
-```
 
-Điều này nhanh (được tính toán trong quá trình đào tạo) nhưng thiên hướng về các tính năng và tính năng có tính năng cardinality cao với nhiều điểm chia nhỏ có thể xảy ra.
+Phương pháp này rất nhanh (trong thời gian đào tạo), nhưng có tính chất cao và có nhiều tính năng phân chia điểm ứng cử.
 
-**Permutation importance**là sự thay thế: trộn các giá trị của một tính năng và đo mức độ chính xác của mô hình giảm. đáng tin cậy hơn nhưng chậm hơn.
+替代方法 là**排列重要性（Permutation Importance）**Đánh giá của một đặc điểm, đo lường tỷ lệ chính xác giảm xuống nhiều hơn. Nó đáng tin cậy hơn, nhưng tốc độ chậm hơn.
 
-### Khi cây cối đánh mạng thần kinh
+### 树何时胜过神经网络 (Khi cây đánh bại mạng thần kinh)
 
-Cây và rừng thống trị các mạng thần kinh trên dữ liệu bảng tính.
+Trong dữ liệu biểu đồ, cây và rừng tốt hơn mạng lưới thần kinh, có nhiều lý do sau:
 
-| Factor | Trees | Neural networks |
+| 因素 | 树 | 神经网络 |
 |--------|-------|----------------|
-| Mixed types (numeric + categorical) | Native support | Need encoding |
-| Small datasets (< 10k rows) | Work well | Overfit |
-| Feature interactions | Found by splitting | Need architecture design |
-| Interpretability | Full transparency | Black box |
-| Training time | Minutes | Hours |
-| Hyperparameter sensitivity | Low | High |
+| 混合类型（数值型 + 类别型） | 原生支持 | 需要编码 |
+| 小数据集（< 10k 行） | 效果好 | 过拟合 |
+| 特征交互 | 通过划分发现 | 需要架构设计 |
+| 可解释性 | 完全透明 | 黑箱 |
+| 训练时间 | 分钟级 | 小时级 |
+| 超参数（Hyperparameter）敏感性 | 低 | 高 |
 
-Các mạng thần kinh chiến thắng khi dữ liệu có cấu trúc không gian hoặc theo trình tự (hình ảnh, văn bản, âm thanh). Đối với các bảng tính năng phẳng, cây là mặc định.
+Khi dữ liệu có cấu trúc không gian hoặc chuỗi (图像,文本,音频) thì, mạng lưới thần kinh chiếm ưu thế. Đối với biểu đồ đặc điểm của 平, cây là lựa chọn mặc định.
 
 ```figure
 decision-tree-depth
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Sự vô nhiễm và entropy của Gini
+### 第 1 步:基尼不纯度与(Bước 1: Sự vô nhiễm và entropy của Gini)
 
-Xây dựng cả hai tiêu chí chia cắt từ đầu và xác minh họ đồng ý về những chia cắt nào là tốt.
+Từ thực hiện không hai nguyên tắc phân chia này, và kiểm tra chúng phù hợp với phân chia tốt hơn.
 
 ```python
 import math
@@ -223,9 +221,9 @@ def entropy(labels):
     )
 ```
 
-### Bước 2: Tìm ra chia tốt nhất
+### 第 2 步: tìm kiếm划分最佳(Bước 2: Tìm ra chia tốt nhất)
 
-Hãy thử mọi tính năng và ngưỡng, trả lại một người có thu nhập thông tin cao nhất.
+尝试每个特征和每个值, trả lại thông tin tăng trưởng cao nhất của các bộ phận.
 
 ```python
 def information_gain(parent_labels, left_labels, right_labels, criterion="gini"):
@@ -243,9 +241,9 @@ def information_gain(parent_labels, left_labels, right_labels, criterion="gini")
     return parent_impurity - child_impurity
 ```
 
-### Bước 3: Xây dựng lớp DecisionTree
+### 第 3 步: xây dựng DecisionTree 类(Stage 3: xây dựng decisionTree class)
 
-Sự phân chia lặp lại, dự đoán và theo dõi tính năng quan trọng. `_build`là trái tim của cây: nó dừng lại khi một nút là tinh khiết hoặc đạt được giới hạn trước khi cắt, nếu không nó sẽ có được sự chia tốt nhất và lặp lại vào cả hai trẻ em.
+实现递归划分、预测和特征重要性跟踪──`_build`Là lõi của cây: khi các node được thanh lọc hoặc đạt đến giới hạn cắt trước khi dừng; nếu không chọn phân chia tốt nhất,并 quay lại xử lý hai node.
 
 ```python
 import random
@@ -371,9 +369,9 @@ class DecisionTree:
         return self._predict_one(x, node["right"])
 ```
 
-### Bước 4: Xây dựng lớp RandomForest
+### 第 4 步:构建 RandomForest 类(Bước 4: Xây dựng lớp RandomForest)
 
-Bootstrap lấy mẫu, tính năng ngẫu nhiên, và bỏ phiếu đa số.
+实现自助采样、特征随机化和多数投票(Voici đa số)
 
 ```python
 class RandomForest:
@@ -414,11 +412,11 @@ class RandomForest:
         return predictions
 ```
 
-Nhìn xem`code/trees.py`cho việc thực hiện đầy đủ với tất cả các phương pháp hỗ trợ.
+包含全部辅助方法的完整实现见`code/trees.py``code/trees.ts`Có chứa cùng một hàm với mô tả của TypeScript 移植 phiên bản, có thể sử dụng `npx tsx code/trees.ts`运行――
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Với scikit-learn, đào tạo một khu rừng ngẫu nhiên là ba dòng:
+Sử dụng scikit-learn, tập luyện随机森林只需三行:
 
 ```python
 from sklearn.ensemble import RandomForestClassifier
@@ -434,44 +432,44 @@ print(f"Accuracy: {rf.score(X_test, y_test):.4f}")
 print(f"Feature importances: {rf.feature_importances_}")
 ```
 
-Trong thực tế, cây tăng gradient (XGBoost, LightGBM, CatBoost) thường mạnh hơn rừng ngẫu nhiên vì chúng xây dựng cây theo trình tự, với mỗi cây sửa lỗi của những cây trước đó.
+Trong thực tế, các cây tăng cường cấp độ (đặc biệt là XGBoost, LightGBM, CatBoost) thường mạnh hơn rừng tự nhiên, vì chúng được xây dựng theo thứ tự, mỗi cây được sửa chữa trước khi các lỗi của mỗi cây.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/prompt-tree-interpreter.md`- một lời nhắc giải thích phân chia cây quyết định cho các bên liên quan kinh doanh. Đưa cho nó cấu trúc của cây được đào tạo (thậm, tính năng, ngưỡng phân chia, độ chính xác) và nó dịch mô hình thành các quy tắc ngôn ngữ đơn giản, xếp hạng tính năng quan trọng, cờ quá đồi hoặc rò rỉ, và khuyến cáo các bước tiếp theo. Sử dụng nó bất cứ khi nào bạn cần giải thích mô hình dựa trên cây cho một người không đọc mã.
+本课产 出 `outputs/prompt-tree-interpreter.md`, bài viết này sẽ chuyển đổi mô hình thành quy tắc thông thường, tầm quan trọng của các đặc điểm xếp hạng, đánh dấu quá phù hợp hoặc rò rỉ, và đề nghị hành động tiếp theo. Bất cứ khi nào bạn cần người không đọc mã phải giải thích mô hình cây, bạn có thể sử dụng nó.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đào tạo một cây quyết định duy nhất trên một tập dữ liệu 2D với 3 lớp. Hướng dẫn các phân chia và vẽ ranh giới quyết định hình chữ nhật. So sánh ranh giới tại max_depth=2 vs max_depth=10.
+1. Trong tập hợp dữ liệu hai chiều bao gồm 3 loại, tập luyện một cái cây quyết định.
 
-2. Thực hiện phân chia giảm biến số cho cây hồi quy. Tạo y = sin(x) + tiếng ồn cho 200 điểm và phù hợp với cây hồi quy của bạn. Chụp các dự đoán liên tục từng mảnh của cây so với đường cong thực.
+2. Để trở lại thực hiện phân chia dựa trên việc giảm chênh lệch số lượng.$y = \sin(x) + \text{noise}$                                                                                                                                                                                                                                                              
 
-3. Xây dựng một khu rừng ngẫu nhiên với 1, 5, 10, 50 và 200 cây. Cài đặt độ chính xác đào tạo và kiểm tra độ chính xác so với số lượng cây.
+3. 分别构建包含1、5、10、50、200 树的随机森林──绘画训练准确率和测试准确率随树数变化的曲线──观察测试准确率趋向平稳而不降的现象──森林能抗过适应 (森林能抗过适应)──
 
-4. So sánh sự vô nhiễm của Gini với entropy như là các tiêu chí chia rẽ trên 5 bộ dữ liệu khác nhau. đo độ chính xác và chiều sâu cây. Trong hầu hết các trường hợp, chúng tạo ra kết quả gần giống nhau. Giải thích lý do tại sao.
+4. Trong 5 tập hợp dữ liệu khác nhau, so sánh sự không chính xác của căn bản với hiệu quả của các quy tắc phân chia.
 
-5. Thực hiện tầm quan trọng của permutation. So sánh nó với tầm quan trọng của MDI trên một tập dữ liệu nơi một tính năng là tiếng ồn ngẫu nhiên nhưng có tính năng cardinality cao. MDI sẽ xếp hạng tính năng tiếng ồn cao.
+5. 实现排列的重要性―― trên một tập dữ liệu về một đặc điểm có số lượng lớn của tiếng ồn, so sánh nó với tầm quan trọng của MDI―― MDI sẽ coi đặc điểm tiếng ồn đó là rất cao, nhưng tầm quan trọng của排列 sẽ không có――
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Decision tree | "A flowchart for predictions" | A model that partitions feature space into rectangular regions by learning a sequence of if/else splits |
-| Gini impurity | "How mixed the node is" | Probability of misclassifying a random sample at a node. 0 = pure, 0.5 = maximum impurity for binary |
-| Entropy | "The disorder in a node" | Information content at a node. 0 = pure, 1.0 = maximum uncertainty for binary. From information theory |
-| Information gain | "How good a split is" | Reduction in impurity after a split. The greedy criterion for choosing splits |
-| Pre-pruning | "Stop the tree early" | Stopping tree growth early by setting max depth, min samples, or min gain thresholds |
-| Post-pruning | "Trim the tree after" | Growing the full tree, then removing subtrees that do not improve validation performance |
-| Bagging | "Train on random subsets" | Bootstrap aggregating. Train each model on a different random sample with replacement |
-| Random forest | "A bunch of trees" | Ensemble of decision trees, each trained on a bootstrap sample with random feature subsets at each split |
-| Feature importance (MDI) | "Which features matter" | Total impurity decrease contributed by each feature, summed across all trees and nodes |
-| Permutation importance | "Shuffle and check" | Accuracy drop when a feature's values are randomly shuffled. More reliable than MDI for noisy features |
-| Variance reduction | "The regression version of info gain" | The regression tree analogue of information gain. Picks the split that reduces target variance the most |
-| Bootstrap sample | "Random sample with repeats" | A random sample drawn with replacement from the original dataset. Same size, but with duplicates |
+| 决策树（Decision Tree） | “用于预测的流程图” | 通过学习一系列 if/else 划分，将特征空间分成矩形区域的模型 |
+| 基尼不纯度（Gini Impurity） | “节点有多混杂” | 在节点处将随机样本误分类的概率。0 = 纯净，0.5 = 二分类的最大不纯度 |
+| 熵（Entropy） | “节点中的混乱程度” | 节点的信息量。0 = 纯净，1.0 = 二分类的最大不确定性。源自信息论 |
+| 信息增益（Information Gain） | “划分有多好” | 划分后不纯度的下降量，是选择划分的贪心准则 |
+| 预剪枝（Pre-pruning） | “提前停止树生长” | 设置最大深度、最小样本数或最小增益阈值，让树提前停止生长 |
+| 后剪枝（Post-pruning） | “长完再修剪” | 先让树完全长成，再移除不能改善验证表现的子树 |
+| 自助聚合（Bootstrap Aggregating，Bagging） | “在随机子集上训练” | 每个模型在不同的有放回随机样本上训练 |
+| 随机森林（Random Forest） | “一堆树” | 决策树的集成，每棵树在自助样本上训练，每次划分使用随机特征子集 |
+| 特征重要性（Mean Decrease in Impurity，MDI） | “哪些特征重要” | 每个特征贡献的不纯度下降总量，在所有树和节点上求和 |
+| 排列重要性（Permutation Importance） | “打乱后检查” | 随机打乱特征值后准确率的下降量。对于噪声特征，比 MDI 更可靠 |
+| 方差减少量（Variance Reduction） | “回归版信息增益” | 回归树中与信息增益对应的量。选择使目标方差下降最多的划分 |
+| 自助样本（Bootstrap Sample） | “有重复的随机样本” | 从原始数据集中有放回抽取的随机样本。大小相同，但包含重复项 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Breiman: Random Forests (2001)](https://link.springer.com/article/10.1023/A:1010933404324)- giấy rừng ngẫu nhiên gốc
-- [Grinsztajn et al.: Why do tree-based models still outperform deep learning on tabular data? (2022)](https://arxiv.org/abs/2207.08815)- so sánh chặt chẽ giữa cây và mạng thần kinh trong các nhiệm vụ bảng
-- [scikit-learn Decision Trees documentation](https://scikit-learn.org/stable/modules/tree.html)- hướng dẫn thực tế với các công cụ hình ảnh hóa
-- [XGBoost: A Scalable Tree Boosting System (Chen & Guestrin, 2016)](https://arxiv.org/abs/1603.02754)- giấy tăng độ nghiêng chiếm ưu thế Kaggle
+- [Breiman：随机森林（Random Forests，2001）](https://link.springer.com/article/10.1023/A:1010933404324)- 随机森林的原始论文
+- [Grinsztajn 等：为什么树模型在表格数据上仍然优于深度学习？（2022）](https://arxiv.org/abs/2207.08815)- So sánh nghiêm ngặt của cây với mạng thần kinh trong nhiệm vụ biểu diễn
+- [scikit-learn 决策树文档](https://scikit-learn.org/stable/modules/tree.html)- bao gồm hướng dẫn thực tế về các công cụ hình ảnh
+- [XGBoost：可扩展的树提升系统（Chen 与 Guestrin，2016）](https://arxiv.org/abs/1603.02754)- 主导 Kaggle's gradiente提升论文

@@ -1,181 +1,183 @@
-# Sự lùi hậu cần
+# 逻辑回归(Logistic Regression)
 
-> Sự lùi lại hậu cần cong một đường thẳng vào một đường cong S để trả lời câu hỏi có hay không với xác suất.
+> 逻辑归归将直线成 S形曲线, sử dụng概率 trả lời是非问题──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 2 Lesson 1-2 (What Is ML, Linear Regression)
-**Time:** ~90 minutes
+**Languages:** Python, Julia, Rust
+**Prerequisites:** 阶段 2 第 1–2 课（什么是机器学习、线性回归）
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện sự lùi lại hậu cần từ đầu bằng cách sử dụng hàm sigmoid và mất tích giao entropy nhị phân
-- Xét và giải thích chính xác, thu hồi, điểm F1 và các mã số nhầm lẫn cho phân loại nhị phân
-- Giải thích lý do tại sao MSE không được phân loại và tại sao sự phân phối chéo nhị phân tạo ra bề mặt chi phí ngọc
-- Xây dựng mô hình hồi quy softmax cho phân loại đa lớp và đánh giá các thỏa thuận điều chỉnh ngưỡng
+- Sử dụng Sigmoid  hàm và 2元交叉 mất mát, từ zero thực hiện logic trở lại
+- 计算并解释二分类精确率、召回率、F1 分数和混矩阵
+- 解释 tại sao MSE không phù hợp với phân loại, cũng như phân phối 2元
+-  xây dựng cho nhiều loại mô hình Softmax trở lại, và đánh giá  giá trị điều chỉnh cân bằng
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn muốn dự đoán liệu khối u có ác tính hay lành tính khi xem kích thước của nó. Bạn thử sự hồi quy tuyến tính. Nó đưa ra các số như 0,3 hoặc 1,7 hoặc -0,5.
+Bạn muốn dự đoán về khối u có thể là xấu hay xấu. Sau khi thử quay lại đường, nó sẽ xuất phát 0.3 ̊1.7 hoặc -0.5 ̊.
 
-Lập ngược hậu cần giải quyết điều này. Nó lấy cùng một kết hợp tuyến tính (wx + b) và vượt qua nó thông qua hàm sigmoid, mà đè nhỏ bất kỳ số nào vào phạm vi (0, 1).
+Logique retour a résolué le problème. Nó sẽ là cùng một cấu trúc tuyến tính.$wx + b$)输入 Sigmoid 函数,将任意数压缩到 (0, 1) 范围──输出是概率,设置值(值, thường là 0.5) 后即可决策──
 
-Đây là một trong những thuật toán được sử dụng rộng rãi nhất trong thực tế. Mặc dù tên của nó, sự lùi hậu cần là một thuật toán phân loại, không phải là thuật toán lùi hậu cần. Tên này xuất phát từ chức năng hậu cần (sigmoid) nó sử dụng.
+Đây là một trong những thuật toán được sử dụng rộng rãi nhất trong thực tế. Mặc dù trong các từ có tên gọi, logic regression là phân loại thuật toán, chứ không phải là regression algorithm.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Tại sao sự lùi lại tuyến tính không thể phân loại
+### Tại sao đường dẫn quay lại không phù hợp với phân loại (Why Linear Regression Fails for Classification)
 
-Hãy tưởng tượng dự đoán vượt qua / thất bại (1/0) dựa trên giờ học.
+假设根据学习小时数预测通过或未通过(1/0) ――线性归归为数据拟合一条直线:
 
 ```
 hours:  1   2   3   4   5   6   7   8   9   10
 actual: 0   0   0   0   1   1   1   1   1   1
 ```
 
-Một sự phù hợp tuyến tính có thể tạo ra các dự đoán như -0,2 tại giờ 1 và 1,3 tại giờ 10. Những giá trị này không phải là xác suất. Chúng đi dưới 0 và trên 1.
+线性拟合可能在 1 小时时预测 -0.2,在 10 小时时预测 1.3──这些值低于0或高于1,不是概率──更糟的是, một bất thường值 ((例如学习了50小时的人)就会拉动整条直线,改变所有者的预测──
 
-Việc phân loại cần một chức năng:
-- Các giá trị đầu ra từ 0 đến 1 (khả năng)
-- Tạo ra một sự chuyển đổi mạnh mẽ (một ranh giới quyết định)
-- Không bị biến dạng bởi các điểm ngoại lệ xa biên giới
+分类 cần hàm như thế này:
+- 输出 giá trị giữa 0 đến 1, tức tỷ lệ
+- hình thành rõ ràng của quá trình,即决策边界 (Chân giới quyết định)
+- Không bị ảnh hưởng bởi các giá trị bất thường ở xa biên giới
 
-### Vị năng Sigmoid
+### Sigmoid 函数(Công trình Sigmoid)
 
-Chức năng sigmoid thực hiện chính xác như thế này:
+Các hàm Sigmoid  hàm chính xác thực hiện điều này:
 
+```math
+\sigma(z) = \frac{1}{1 + e^{-z}}
 ```
-sigmoid(z) = 1 / (1 + e^(-z))
-```
 
-Các tính chất:
-- Khi z lớn và tích cực, sigmoid(z) tiếp cận 1
-- Khi z lớn và âm, sigmoid(z) tiếp cận với 0
-- Khi z = 0, sigmoid(z) = 0,5
-- Khả năng đầu ra luôn nằm giữa 0 và 1
-- Chức năng này đều mượt mà và có thể phân biệt ở mọi nơi
+性质如下:
+- $z$Vì một số lượng lớn,$\sigma(z)$趋近于 1
+- $z$Với giá trị tuyệt đối là rất lớn số lượng âm,$\sigma(z)$趋近于 0
+- $z = 0$时,$\sigma(z) = 0.5$
+- 输出始终位于0 和 1 之间
+- 函数光滑且处可微
 
-Các dẫn xuất có một hình thức thuận tiện: sigmoid'(z) = sigmoid(z) * (1 - sigmoid(z)). Điều này làm cho tính toán gradient hiệu quả.
+Các hình thức dẫn đường rất thuận tiện:$\sigma'(z) = \sigma(z) (1 - \sigma(z))$ Điều này làm cho tính toán thang độ rất hiệu quả
 
-### Lệ nở logistics = mô hình tuyến tính + Sigmoid
+### 逻辑回归 = 线性模型 + Sigmoid(Logistic Regression = Mô hình tuyến tính + Sigmoid)
 
-Mô hình tính toán z = wx + b (tương tự như sự lùi lại tuyến tính), sau đó áp dụng sigmoid:
+模型计算 $z = wx + b$(与线性归归相同), sau đó áp dụng Sigmoid:
 
 ```mermaid
 flowchart LR
-    X[Input features x] --> L["Linear: z = wx + b"]
+    X[输入特征 x] --> L["线性：z = wx + b"]
     L --> S["Sigmoid: p = 1/(1+e^-z)"]
     S --> D{"p >= 0.5?"}
-    D -->|Yes| P[Predict 1]
-    D -->|No| N[Predict 0]
+    D -->|是| P[预测 1]
+    D -->|否| N[预测 0]
 ```
 
-Khả năng đầu ra p được giải thích là P ((y=1 ∈ x), xác suất đầu vào thuộc lớp 1. Biên giới quyết định là nơi wx + b = 0, làm cho hiệu suất sigmoid chính xác là 0.5.
+输出 $p$解释为 $P(y=1 \mid x)$, tức là nhập thuộc loại 1 của xác suất.$wx + b = 0$Trong khi đó, hiệu suất của Sigmoid là 0,5
 
-### Loss Cross-Entropy Binary
+### 二元交叉损失(Trong số lỗ hổng giao thông)
 
-Bạn không thể sử dụng MSE để hồi quy hậu cần. MSE với sigmoid tạo ra một bề mặt chi phí không ngọc với nhiều mức tối thiểu địa phương. Thay vào đó, sử dụng sự chuyển đổi phân tử nhị phân (tr mất log):
+逻辑归归不能使用均方误差(Mean Square Error,MSE) ――MSE 与Sigmoid 结合会产生含有许多局部最小值的非凸代价曲面──应使用二元交叉(Binary Cross-entropy),也称对数损失(Log Loss):
 
-```
-Loss = -(1/n) * sum(y * log(p) + (1-y) * log(1-p))
-```
-
-Tại sao điều này hiệu quả:
-- Khi y=1 và p gần 1: log(1) = 0, do đó mất mát gần 0 (đúng, chi phí thấp)
-- Khi y=1 và p gần 0: log(0) tiếp cận vô hạn âm, do đó mất mát là rất lớn (sai, chi phí cao)
-- Khi y=0 và p gần 0: log(1) = 0, do đó mất mát gần 0 (đúng, chi phí thấp)
-- Khi y=0 và p gần 1: log(0) tiếp cận vô hạn âm, do đó mất mát là rất lớn (sai, chi phí cao)
-
-Chức năng mất mát này là ngọc cho sự lùi hậu cần, đảm bảo một mức tối thiểu toàn cầu duy nhất.
-
-### Sự giảm dần về hậu cần
-
-Các gradient cho sự chéo-tròp nhị phân với sigmoid có hình thức sạch:
-
-```
-dL/dw = (1/n) * sum((p - y) * x)
-dL/db = (1/n) * sum(p - y)
+```math
+\text{Loss} = -\frac{1}{n} \sum \left( y \log(p) + (1-y) \log(1-p) \right)
 ```
 
-Những hình ảnh này trông giống hệt với các gradient hồi quy tuyến tính. Sự khác biệt là p = sigmoid(wx + b) thay vì p = wx + b. Sigmoid giới thiệu tính không tuyến tính, nhưng quy tắc cập nhật gradient vẫn giống nhau.
+Tại sao hiệu quả:
+- $y=1$且 $p$接近 1 时:$\log(1) = 0$, vì vậy mất gần 0(预测正确,代价低)
+- $y=1$且 $p$接近 0 时:$\log(0)$趋向负无穷, do đó mất mát rất lớn(预测错误,代价高)
+- $y=0$且 $p$接近 0 时:$\log(1) = 0$, vì vậy mất gần 0(预测正确,代价低)
+- $y=0$且 $p$接近 1 时:$\log(0)$趋向负无穷, do đó mất mát rất lớn(预测错误,代价高)
+
+Đối với logic regression, hàm mất mát này là con, vì vậy mỗi hàm tối thiểu là hàm tối thiểu toàn bộ, độ giảm không rơi vào hàm tối thiểu của hàm tối thiểu. Trong dữ liệu có thể phân tích hoàn toàn tuyến tính, khi trọng lượng tăng lên, mất mát sẽ tiếp tục giảm, vì không có giá trị tối thiểu giới hạn; L2 chính thức có thể giải quyết vấn đề này, làm cho giá trị tối thiểu duy nhất.
+
+### 逻辑回归的梯度下降(Tăng trầm cấp cho Lập ngược Logistics)
+
+Hai元交叉 với Sigmoid 结合后的梯度形式简洁:
+
+```math
+\begin{aligned}
+\frac{\partial L}{\partial w} &= \frac{1}{n} \sum (p - y) \, x \\
+\frac{\partial L}{\partial b} &= \frac{1}{n} \sum (p - y)
+\end{aligned}
+```
+
+Chúng trông giống như một mức độ quay lại tuyến tính.$p = \sigma(wx + b)$, thay vì $p = wx + b$ Sigmoid  đã đưa ra không tuyến tính, nhưng độ cập nhật quy tắc vẫn không thay đổi.
 
 ```mermaid
 flowchart TD
-    A[Initialize w=0, b=0] --> B[Forward pass: z = wx+b, p = sigmoid z]
-    B --> C[Compute loss: binary cross-entropy]
-    C --> D["Compute gradients: dw = (1/n) * sum((p-y)*x)"]
-    D --> E[Update: w = w - lr*dw, b = b - lr*db]
-    E --> F{Converged?}
-    F -->|No| B
-    F -->|Yes| G[Model trained]
+    A[初始化 w=0, b=0] --> B[前向传播：z = wx+b, p = sigmoid z]
+    B --> C[计算损失：二元交叉熵]
+    C --> D["计算梯度：dw = (1/n) * sum((p-y)*x)"]
+    D --> E[更新：w = w - lr*dw, b = b - lr*db]
+    E --> F{已收敛？}
+    F -->|否| B
+    F -->|是| G[模型训练完成]
 ```
 
-### Biên giới quyết định
+### 决策边界 (Chân giới quyết định)
 
-Đối với một đầu vào 2D (hai tính năng), ranh giới quyết định là đường:
+Đối với hai chiều nhập (trong hai đặc điểm), biên giới quyết định là đáp ứng theo đường thẳng:
 
-```
-w1*x1 + w2*x2 + b = 0
-```
-
-Các điểm ở một bên được phân loại là 1, điểm ở phía bên kia là 0. Phục hồi hậu cần luôn tạo ra một ranh giới quyết định tuyến tính. Nếu bạn cần một ranh giới cong, bạn hoặc thêm các tính năng đa nôn hoặc sử dụng mô hình không tuyến tính.
-
-### Định dạng đa lớp với Softmax
-
-Sự lùi hậu cần nhị phân xử lý hai lớp. Đối với các lớp k, sử dụng hàm softmax:
-
-```
-softmax(z_i) = e^(z_i) / sum(e^(z_j) for all j)
+```math
+w_1 x_1 + w_2 x_2 + b = 0
 ```
 
-Mỗi lớp có vector trọng lượng riêng của nó. mô hình tính toán điểm z_i cho mỗi lớp, sau đó softmax chuyển đổi điểm thành xác suất tổng cộng với 1.
+Một mặt của các điểm được phân loại là 1, một mặt khác là 0. Lập ngược logic thường là tạo ra giới hạn quyết định tuyến tính. Nếu cần giới hạn đường cong, nên thêm nhiều tính năng hoặc sử dụng mô hình không tuyến tính.
 
-Chức năng mất mát trở thành cross-entropy phân loại:
+### 用 Softmax  tiến hành nhiều类(Tân loại đa lớp với Softmax)
 
+2 phân loại đối với$k$个类别, sử dụng hàm Softmax:
+
+```math
+\text{softmax}(z_i) = \frac{e^{z_i}}{\sum_j e^{z_j}}
 ```
-Loss = -(1/n) * sum(sum(y_k * log(p_k)))
+
+Mỗi loại có trọng lực riêng của mình.$z_i$, sau đó bởi Softmax sẽ chuyển đổi số phân tích thành tổng và tỷ lệ xác suất là 1.
+
+损失函数变为类别交叉(Categorical Cross-entropy):
+
+```math
+\text{Loss} = -\frac{1}{n} \sum \sum_k y_k \log(p_k)
 ```
 
-nơi y_k là 1 cho lớp thực và 0 cho tất cả các lớp khác (định dạng hóa một lần).
+Trong số đó, thực sự có thể đối phó với$y_k$为 1,其他类别为 0, đây là mã độc lập
 
-### Các số liệu đánh giá
+### 评估指标(Thêm số đánh giá)
 
-Chỉ riêng độ chính xác không đủ. Đối với một tập dữ liệu với 95% âm tính và 5% dương tính, một mô hình luôn dự đoán âm tính có độ chính xác 95% nhưng vô dụng.
+Chỉ nhìn tỉ lệ xác thực (đúng lượng) còn không đủ. Nếu tập dữ liệu có 95% ốp tích, 5% ốp tích, luôn luôn dự đoán một mô hình có thể đạt tỉ lệ xác thực 95%, nhưng không có giá trị thực tế.
 
-**Confusion Matrix**- Có thể là:
+**混淆矩阵（Confusion Matrix）**- Có thể là:
 
-| | Predicted Positive | Predicted Negative |
+| | 预测为正 | 预测为负 |
 |---|---|---|
-| Actually Positive | True Positive (TP) | False Negative (FN) |
-| Actually Negative | False Positive (FP) | True Negative (TN) |
+| 实际为正 | 真阳性（True Positive，TP） | 假阴性（False Negative，FN） |
+| 实际为负 | 假阳性（False Positive，FP） | 真阴性（True Negative，TN） |
 
-**Precision**Trong số tất cả những điều tích cực dự đoán, có bao nhiêu điều tích cực thực sự?
-```
-Precision = TP / (TP + FP)
-```
-
-**Recall**(Sensitivity): Trong tất cả những điều tích cực thực tế, chúng ta đã bắt được bao nhiêu?
-```
-Recall = TP / (TP + FN)
+**精确率（Precision）**Trong tất cả các dự đoán, có bao nhiêu thực tế đúng?
+```math
+\text{Precision} = \frac{TP}{TP + FP}
 ```
 
-**F1 Score**: trung bình hài hòa của độ chính xác và nhớ lại.
-```
-F1 = 2 * (Precision * Recall) / (Precision + Recall)
+**召回率（Recall）**, cũng gọi là độ nhạy cảm: trong tất cả các trường hợp thực tế, chúng ta đã tìm thấy bao nhiêu?
+```math
+\text{Recall} = \frac{TP}{TP + FN}
 ```
 
-Khi nào để đặt ưu tiên:
-- **Precision**: khi tin tích cực sai đắt tiền (trình lọc spam, bạn không muốn chặn email hợp pháp)
-- **Recall**: khi âm tính sai đắt tiền (bản sàng lọc ung thư, bạn không muốn bỏ lỡ một khối u)
-- **F1**: khi bạn cần một số liệu cân bằng duy nhất
+**F1 分数（F1 Score）**: tỷ lệ chính xác và tỷ lệ thu hồi trung bình, để cân bằng hai chỉ số.
+```math
+F_1 = 2 \cdot \frac{\text{Precision} \cdot \text{Recall}}{\text{Precision} + \text{Recall}}
+```
+
+如何确定优先级:
+- **精确率**:假阳性代价高时, ví dụ như thư rác quá, không muốn chặn thư bình thường
+- **召回率**: giả阴性代价高时,例如癌查,不希望漏掉瘤
+- **F1**: cần chỉ số cân bằng đơn lẻ
 
 ```figure
 logistic-sigmoid
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: chức năng Sigmoid và tạo dữ liệu
+### 第 1 步:Sigmoid 函数与数据生成 (Phương thức và dữ liệu của Sigmoid)
 
 ```python
 import random
@@ -212,7 +214,7 @@ for i in range(5):
     print(f"  Features: [{X[i][0]:.2f}, {X[i][1]:.2f}], Label: {y[i]}")
 ```
 
-### Bước 2: Khản hồi hậu cần từ đầu
+### 第 2 步: Từ零实现逻辑回归 (được chuyển đổi từ đầu)
 
 ```python
 class LogisticRegression:
@@ -278,7 +280,7 @@ print(f"Weights: [{model.weights[0]:.4f}, {model.weights[1]:.4f}]")
 print(f"Bias: {model.bias:.4f}")
 ```
 
-### Bước 3: Matrix và métrics nhầm lẫn từ đầu
+### 第 3 步: Từ零实现混矩阵与指标 (từ đầu)
 
 ```python
 class ClassificationMetrics:
@@ -326,7 +328,7 @@ metrics = ClassificationMetrics(y_test, y_pred_test)
 metrics.print_report()
 ```
 
-### Bước 4: Phân tích biên giới quyết định
+### 第4 步: quyết định biên giới phân tích
 
 ```python
 print("\n=== Decision Boundary ===")
@@ -350,7 +352,7 @@ for point in test_points:
     print(f"  [{point[0]}, {point[1]}] -> prob={prob:.4f}, class={pred}")
 ```
 
-### Bước 5: Multi-class với softmax
+### 第 5 步: dùng Softmax  thực hiện nhiều lớp
 
 ```python
 class SoftmaxRegression:
@@ -442,7 +444,7 @@ for i in range(5):
     print(f"  True: {y_test_3[i]}, Predicted: {pred}, Probs: [{', '.join(f'{p:.3f}' for p in probs)}]")
 ```
 
-### Bước 6: Định hướng ngưỡng
+### 第 6 步:值调优 (định hướng ngưỡng)
 
 ```python
 print("\n=== Threshold Tuning ===")
@@ -458,9 +460,9 @@ for t in thresholds:
     print(f"{t:>10.1f} {m.accuracy():>10.4f} {m.precision():>10.4f} {m.recall():>10.4f} {m.f1():>10.4f}")
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Bây giờ cũng như việc học bằng thép.
+Giờ thì chỉ cần học chút thôi.
 
 ```python
 from sklearn.linear_model import LogisticRegression as SklearnLR
@@ -495,32 +497,33 @@ print(f"\nConfusion Matrix:\n{confusion_matrix(y_te, y_pred)}")
 print(f"\nClassification Report:\n{classification_report(y_te, y_pred)}")
 ```
 
-Việc thực hiện từ đầu của bạn tạo ra cùng ranh giới quyết định và số liệu. Scikit-learn thêm các tùy chọn giải quyết (liblinear, lbfgs, saga), tự động điều chỉnh, chiến lược đa lớp (một đối với phần còn lại, đa số) và tối ưu hóa ổn định số.
+Từ phiên bản thực hiện từ zero tạo ra cùng một biên giới và chỉ số quyết định. Scikit-learn cũng cung cấp các lựa chọn giải pháp:
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
-- `code/logistic_regression.py`- Lập ngược hậu cần từ đầu với các metrics
+本课产 出:
+- `code/logistic_regression.py`Từ zero thực hiện về logic và đánh giá chỉ số
+- `code/main.rs`: chỉ sử dụng các chức năng tương tự của standard库 Rust 实现,可使用 `rustc --edition 2021 code/main.rs && ./main`运行
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Tạo một tập dữ liệu không phân tách theo đường tuyến (ví dụ, hai vòng tròn tập trung). Đào tạo sự lùi hậu cần và quan sát sự thất bại của nó. Sau đó thêm các tính năng đa số (x1^2, x2^2, x1*x2) và tập lại.
-2. Thực hiện một matrix nhầm lẫn đa lớp cho mô hình softmax 3 lớp tính toán độ chính xác cho mỗi lớp và thu hồi.
-3. Xây dựng một đường cong ROC từ đầu. Đối với 100 giá trị ngưỡng từ 0 đến 1, tính toán tỷ lệ tích cực thực và tỷ lệ tích cực sai. Xét AUC (vùng dưới đường cong) bằng cách sử dụng quy tắc trapezoidal.
+1. 生成一个非线性可分数据集 (如两个同心圆) ⋅训练逻辑回归并观察它的失败,然后添加多项式特征 (如两个同心圆)$x_1^2, x_2^2, x_1 x_2$(c) Cải tiến, chứng minh sự tăng trưởng của tỷ lệ độ chuẩn bị:
+2. Đối với 3 loại Softmax mô hình thực hiện nhiều loại hỗn hợp矩阵, tính toán tỷ lệ chính xác và tỷ lệ triệu hồi của mỗi loại.
+3. Từ零 cấu trúc người thụ hưởng 工作特征曲线(Receiver Operating Characteristic,ROC) ⋅ trong 0 đến 1 之间取 100 个值,计算真阳性率和假阳性率,并用梯形法则计算曲线下面积(Area Under the Curve,AUC) ⋅
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Logistic regression | "Regression for classification" | A linear model followed by a sigmoid function that outputs class probabilities |
-| Sigmoid function | "The S-curve" | The function 1/(1+e^(-z)) that maps any real number to the range (0, 1) |
-| Binary cross-entropy | "Log loss" | The loss function -[y*log(p) + (1-y)*log(1-p)] that penalizes confident wrong predictions severely |
-| Decision boundary | "The dividing line" | The surface where the model's output probability equals 0.5, separating predicted classes |
-| Softmax | "Multi-class sigmoid" | A function that converts a vector of scores into probabilities that sum to 1 |
-| Precision | "How many selected are relevant" | TP / (TP + FP), the fraction of positive predictions that are actually positive |
-| Recall | "How many relevant are selected" | TP / (TP + FN), the fraction of actual positives that the model correctly identifies |
-| F1 score | "Balanced accuracy" | The harmonic mean of precision and recall: 2*P*R / (P+R) |
-| Confusion matrix | "The error breakdown" | A table showing TP, TN, FP, FN counts for each class pair |
-| Threshold | "The cutoff" | The probability value above which the model predicts class 1 (default 0.5, tunable) |
-| One-hot encoding | "Binary columns for categories" | Representing class k as a vector of zeros with a 1 at position k |
-| Categorical cross-entropy | "Multi-class log loss" | The extension of binary cross-entropy to k classes using one-hot encoded labels |
+| 逻辑回归（Logistic Regression） | “用于分类的回归” | 在线性模型后接 Sigmoid 函数，输出类别概率 |
+| Sigmoid 函数（Sigmoid Function） | “S 形曲线” | 将任意实数映射到 (0, 1) 范围的函数 $1/(1+e^{-z})$ |
+| 二元交叉熵（Binary Cross-entropy） | “对数损失” | 损失函数 $-[y \log(p) + (1-y) \log(1-p)]$，对置信度高但错误的预测施加重罚 |
+| 决策边界（Decision Boundary） | “分界线” | 模型输出概率等于 0.5 的曲面，将预测类别分开 |
+| Softmax | “多分类的 Sigmoid” | 将分数向量转换为总和为 1 的概率的函数 |
+| 精确率（Precision） | “选中的有多少相关” | $TP / (TP + FP)$，预测正例中实际为正的比例 |
+| 召回率（Recall） | “相关的有多少被选中” | $TP / (TP + FN)$，实际正例中被模型正确识别的比例 |
+| F1 分数（F1 Score） | “平衡的准确率” | 精确率与召回率的调和平均数：$2PR / (P+R)$ |
+| 混淆矩阵（Confusion Matrix） | “错误明细” | 展示各类别对的 TP、TN、FP、FN 计数的表格 |
+| 阈值（Threshold） | “分界值” | 模型在概率超过该值时预测类别 1，默认 0.5，可调整 |
+| 独热编码（One-hot Encoding） | “用二进制列表示类别” | 用一个除第 $k$ 位为 1 外其余均为零的向量表示类别 $k$ |
+| 类别交叉熵（Categorical Cross-entropy） | “多分类对数损失” | 使用独热编码标签，将二元交叉熵扩展到 $k$ 个类别 |

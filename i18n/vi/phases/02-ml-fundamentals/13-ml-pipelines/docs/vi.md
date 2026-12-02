@@ -1,53 +1,53 @@
-# ML đường ống dẫn
+# 机器学习流水线(ML đường ống dẫn)
 
-> Một mô hình không phải là một sản phẩm. Một đường ống là. đường ống là mọi thứ từ dữ liệu thô để dự đoán triển khai, và mỗi bước phải được tái tạo.
+> Mô hình không phải là sản phẩm, dòng nước chỉ là. dòng nước bao gồm mọi thứ từ dữ liệu ban đầu đến dự đoán triển khai, mỗi bước đều phải được thực hiện.
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 2, Lesson 12 (Hyperparameter Tuning)
-**Time:** ~120 minutes
+**Prerequisites:** 第 2 阶段，第 12 课：超参数调优（Hyperparameter Tuning）
+**Time:** 约 120 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Xây dựng một đường ống ML từ đầu nối kết tính toán, quy mô, mã hóa và đào tạo mô hình thành một đối tượng có thể tái tạo
-- Xác định các kịch bản rò rỉ dữ liệu và giải thích cách các đường ống ngăn chặn chúng bằng cách lắp đặt các bộ biến đổi chỉ trên dữ liệu đào tạo
-- Xây dựng một ColumnTransformer áp dụng các tính năng số và phân loại khác nhau
-- Thực hiện hệ thống tiếp theo của đường ống và chứng minh rằng cùng một đường ống được gắn kết tạo ra kết quả giống nhau trong đào tạo và sản xuất
+- Từ零构建机器学习流水线 (ML Pipeline), sẽ được lấp đầy, thu nhỏ, mã hóa và mô hình đào tạo liên kết thành một đối tượng có thể thực hiện
+- 识别数据泄漏场景, giải thích dòng chảy nước qua chỉ trên đào tạo dữ liệu phù hợp chuyển đổi để ngăn chặn rò rỉ
+- Construct ColumnTransformer, đối với các tính năng và các tính năng phân loại ứng dụng khác nhau
+- Thực hiện dòng chảy trình tự hóa, chứng minh rằng cùng một dòng chảy đã được thiết kế sẽ tạo ra kết quả tương tự trong môi trường đào tạo và sản xuất
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn có một sổ ghi chép tải dữ liệu, lấp đầy các giá trị thiếu với trung bình, cân tính, đào tạo mô hình, và in chính xác. Nó hoạt động. Bạn vận chuyển nó.
+Bạn có một sổ ghi chép (Notebook), nó tải dữ liệu, sử dụng số trung bình để lấp đầy thiếu giá trị, giảm đặc điểm, tập trung mô hình và in tỷ lệ chính xác.
 
-Một tháng sau, ai đó đào tạo lại mô hình và có kết quả khác nhau. Média được tính trên toàn bộ bộ dữ liệu bao gồm dữ liệu thử nghiệm (bổn dữ liệu). Các tham số quy mô không được lưu lại, vì vậy suy luận sử dụng số liệu thống kê khác nhau. Mã kỹ thuật tính năng được sao chép dán giữa đào tạo và phục vụ, và các bản sao khác nhau. Một cột categorical đã đạt được một giá trị mới trong sản xuất mà bộ mã hóa chưa bao giờ thấy.
+Một tháng sau, một người đã đào tạo lại mô hình, nhưng có kết quả khác nhau. Trung bình được tính bằng tập hợp dữ liệu đầy đủ chứa dữ liệu thử nghiệm, gây ra rò rỉ dữ liệu; các tham số thu nhỏ không được lưu trữ, sử dụng số liệu thống kê khác nhau khi đưa ra lý luận; mã kỹ thuật đặc điểm được dán trong tập luyện và mã dịch vụ, sau đó hai bản xuất hiện sự phân chia; các phân loại môi trường sản xuất cũng xuất hiện giá trị mới mà bộ lập trình chưa bao giờ thấy.
 
-Những hệ thống này không phải là giả thuyết, chúng là những lý do phổ biến nhất khiến hệ thống ML thất bại trong sản xuất.
+Những điều này không phải giả thuyết, mà là nguyên nhân phổ biến nhất của hệ thống máy học thất bại trong sản xuất.
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Đường ống là gì
+### 什么是流水线 ((What a Pipeline Is)
 
-Một đường ống là một chuỗi các chuyển đổi dữ liệu được sắp xếp theo sau bởi một mô hình. Mỗi bước lấy đầu ra của bước trước đó như là đầu vào. Toàn bộ đường ống được gắn một lần trên dữ liệu đào tạo. Vào thời điểm suy luận, cùng một đường ống được gắn kết biến đổi dữ liệu mới và tạo ra dự đoán.
+流水线 là một loạt các chuyển đổi dữ liệu có thứ tự, cuối cùng là mô hình tiếp theo. Mỗi bước trên bước đầu ra để nhập, toàn bộ dòng chảy được phù hợp với dữ liệu trong bài tập.
 
 ```mermaid
 flowchart LR
-    A[Raw Data] --> B[Impute Missing Values]
-    B --> C[Scale Numeric Features]
-    C --> D[Encode Categoricals]
-    D --> E[Train Model]
-    E --> F[Prediction]
+    A[原始数据] --> B[填补缺失值]
+    B --> C[缩放数值特征]
+    C --> D[编码类别特征]
+    D --> E[训练模型]
+    E --> F[预测]
 ```
 
-Các đường ống đảm bảo:
-- Các biến đổi chỉ được lắp đặt trên dữ liệu đào tạo (không có rò rỉ)
-- Các biến đổi tương tự được áp dụng tại thời điểm suy luận
-- Toàn bộ đối tượng có thể được phân phối và triển khai như một đồ tạo vật
-- Việc xác thực chéo áp dụng đường ống cho mỗi lần, ngăn ngừa rò rỉ tinh tế
+流水线保证:
+- Chuyển đổi chỉ phù hợp với dữ liệu đào tạo, không xảy ra rò rỉ
+- 推理时应用相同转换
+-  toàn bộ đối tượng có thể được sắp xếp, như một đơn vị đơn hàng
+- 交叉验证 trong mỗi vòng sử dụng dòng nước, ngăn chặn rò rỉ ẩn
 
-### Tiết lộ dữ liệu: Người giết người im lặng
+### 数据泄漏:隐蔽的破坏者 (Điều rò rỉ dữ liệu: Killer im lặng)
 
-Sự rò rỉ dữ liệu xảy ra khi thông tin từ bộ thử nghiệm hoặc dữ liệu trong tương lai làm ô nhiễm đào tạo.
+Data Leakage) là một tập hợp dữ liệu trong quá trình thử nghiệm hoặc trong quá trình tiếp cận.
 
-**Leaky (wrong):**
+**存在泄漏的错误做法：**
 ```python
 X = df.drop("target", axis=1)
 y = df["target"]
@@ -59,9 +59,9 @@ X_train, X_test = X_scaled[:800], X_scaled[800:]
 y_train, y_test = y[:800], y[800:]
 ```
 
-Máy đo đã thấy dữ liệu thử nghiệm. trung bình và lệch tiêu chuẩn bao gồm các mẫu thử nghiệm. Điều này làm tăng ước tính độ chính xác.
+缩放器见过测试数据,平均值和标准差包含测试样本的信息, điều này sẽ làm tăng cường ước tính tỷ lệ chính xác.
 
-**Correct:**
+**正确做法：**
 ```python
 X_train, X_test = X[:800], X[800:]
 
@@ -70,11 +70,11 @@ X_train_scaled = scaler.fit_transform(X_train)
 X_test_scaled = scaler.transform(X_test)
 ```
 
-Với một đường ống, bạn không cần phải nghĩ về điều này.
+Sử dụng dòng nước, không cần phải làm việc lại, dòng nước sẽ tự động xử lý.
 
-### Schularn Pipeline
+### sklearn 流水线(sklearn đường ống dẫn)
 
-Sklern của `Pipeline`Các biến đổi chuỗi và một máy ước tính.`.fit()`- `.predict()`, và`.score()`Những bước này được áp dụng theo trật tự.
+sklearn của `Pipeline`串联转换器 (Tình biến) và ước tính (Stimator) 提供按顺序应用全部步骤`.fit()``.predict()`和 `.score()`
 
 ```python
 from sklearn.pipeline import Pipeline
@@ -90,19 +90,19 @@ pipe.fit(X_train, y_train)
 predictions = pipe.predict(X_test)
 ```
 
-Khi anh gọi`pipe.fit(X_train, y_train)`- Có thể là:
-1. Scaler gọi `fit_transform`trên tàu X_
-2. Các cuộc gọi mẫu`fit`trên tàu X_scale
+调用 `pipe.fit(X_train, y_train)`时:
+1. 缩放器对 X_train 调用 `fit_transform`
+2. 模型对缩放后的 X_train 调用 `fit`
 
-Khi anh gọi`pipe.predict(X_test)`- Có thể là:
-1. Scaler gọi `transform`(không fit_transform) trên X_test
-2. Các cuộc gọi mẫu`predict`trên thử nghiệm X_test quy mô
+调用 `pipe.predict(X_test)`时:
+1. 缩放器对 X_test 调用 `transform`, thay vì fit_transform
+2. 模型对缩放后的 X_test 调用 `predict`
 
-Máy đo không bao giờ nhìn thấy dữ liệu thử nghiệm trong quá trình lắp đặt.
+缩放器 chưa bao giờ thấy dữ liệu thử nghiệm trong quá trình chuẩn bị, đây chính là điều quan trọng.
 
-### ColumnTransformer: Các đường ống khác nhau cho các cột khác nhau
+### 列转换器:不同列使用不同流水线(ColumnTransformer: Các đường ống khác nhau cho các cột khác nhau)
 
-Các tập dữ liệu thực có cột số và danh mục cần xử lý trước khác nhau. `ColumnTransformer`làm việc này.
+Real dataset chứa các hàng số và hàng loại cần xử lý trước,`ColumnTransformer`Tôi có thể xử lý tình huống này.
 
 ```python
 from sklearn.compose import ColumnTransformer
@@ -130,13 +130,13 @@ full_pipeline = Pipeline([
 ])
 ```
 
-- `handle_unknown="ignore"`Khi một danh mục mới xuất hiện (một thành phố mà mô hình chưa bao giờ thấy), nó tạo ra một vector không thay vì sụp đổ.
+OneHotEncoder 中的 `handle_unknown="ignore"`Quan trọng đối với môi trường sản xuất. Khi các loại mới xuất hiện, ví dụ như các mô hình thành phố chưa từng thấy, nó sẽ phát ra không quang lượng, chứ không phải sụp đổ.
 
-### Theo dõi thí nghiệm
+### 实验跟踪 (Phác nghiệm theo dõi)
 
-Một đường ống làm cho việc đào tạo có thể tái tạo, nhưng bạn cũng cần theo dõi những gì đã xảy ra trong các thí nghiệm: các siêu tham số nào đã được sử dụng, phiên bản tập dữ liệu nào, những thước đo nào, mã nào đang chạy.
+流水线让训练可复现, nhưng bạn cũng cần phải theo dõi từng thí nghiệm xảy ra: sử dụng những siêu số nào, phiên bản tập dữ liệu nào, chỉ số nào, và phiên bản mã nào đang chạy.
 
-**MLflow**là giải pháp mã nguồn mở phổ biến nhất:
+**MLflow**là các giải pháp nguồn mở phổ biến nhất:
 
 ```python
 import mlflow
@@ -153,9 +153,9 @@ with mlflow.start_run():
     mlflow.sklearn.log_model(pipe, "model")
 ```
 
-Mỗi lần chạy được ghi lại với các tham số, số liệu, đồ tạo vật và mô hình đầy đủ. Bạn có thể so sánh chạy, tái tạo bất kỳ thí nghiệm nào và triển khai bất kỳ phiên bản mô hình nào.
+Mỗi lần chạy đều ghi lại các tham số, chỉ số, sản phẩm và mô hình hoàn chỉnh. Bạn có thể so sánh chạy, lặp lại bất kỳ thí nghiệm nào, và triển khai bất kỳ phiên bản mô hình nào.
 
-**Weights & Biases (wandb)**cung cấp chức năng tương tự với bảng điều khiển được lưu trữ:
+**Weights & Biases（wandb）**Thông qua bảng quản lý cung cấp các chức năng tương tự:
 
 ```python
 import wandb
@@ -169,19 +169,19 @@ accuracy = pipe.score(X_test, y_test)
 wandb.log({"accuracy": accuracy})
 ```
 
-### Phương pháp phiên bản mô hình
+### 模型版本管理(Model Versioning)
 
-Sau khi thử nghiệm, bạn cần quản lý phiên bản mô hình. mô hình nào đang sản xuất? mô hình nào đang được triển khai? mô hình nào là của tuần trước?
+Sau khi thử nghiệm theo dõi, bạn cần quản lý phiên bản mô hình.
 
-Các mẫu đăng ký của MLflow cung cấp:
-- **Version tracking:**Mỗi mô hình được lưu lại sẽ có số phiên bản
-- **Stage transitions:**"Stage", "Sản xuất", "Tài lưu"
-- **Approval workflow:**Các mô hình phải được thúc đẩy rõ ràng vào sản xuất
-- **Rollback:**Chuyển lại phiên bản trước ngay lập tức
+MLflow 的模型注册表(Model Registry) cung cấp:
+- **版本跟踪（Version Tracking）：**Mỗi mô hình được lưu giữ được một phiên bản số
+- **阶段迁移（Stage Transitions）：**预发布 "Stageing"、生产 "Production"、归档 "Archived"
+- **审批流程（Approval Workflow）：**Mô hình phải được xác định nâng lên giai đoạn sản xuất
+- **回滚（Rollback）：**立即切回之前的版本
 
-### DLC
+### 使用 DVC 管理数据版本(Data Versioning với DVC)
 
-Mã được phiên bản với git. Dữ liệu cũng nên được phiên bản, nhưng git không thể xử lý các tệp lớn. DVC (Data Version Control) giải quyết vấn đề này.
+代码 sử dụng git 管理版本, dữ liệu cũng nên như vậy, nhưng git 无法处理大文件――DVC(Data Version Control) đã giải quyết vấn đề này――
 
 ```
 dvc init
@@ -191,18 +191,18 @@ git commit -m "Track training data"
 dvc push
 ```
 
-DVC lưu trữ dữ liệu thực tế trong bộ nhớ từ xa (S3, GCS, Azure) và giữ một số nhỏ `.dvc`file trong git ghi lại hash. khi bạn kiểm tra một commit git,`dvc checkout`khôi phục dữ liệu chính xác đã được sử dụng.
+DVC sẽ lưu trữ dữ liệu thực tế trong lưu trữ ở phía xa (S3、GCS、Azure), trong git lưu giữ một ghi chép nhỏ của hash`.dvc`文件──检出某 git 提交时,`dvc checkout`会原当时使用的确切数据.
 
-Điều này có nghĩa là mỗi pin giao dịch git đều có mã và dữ liệu.
+Điều này có nghĩa là mỗi git 提交 cùng lúc cố định mã và dữ liệu, thực hiện hoàn toàn tái hiện.
 
-### Các thí nghiệm có thể tái tạo
+### 可复现实验(Các thí nghiệm có thể tái tạo)
 
-Một thí nghiệm có thể tái tạo đòi hỏi bốn điều:
+Có thể thực hiện thử nghiệm cần bốn điều kiện:
 
-1. **Fixed random seeds:**Đặt hạt cho numpy, ngẫu nhiên, và khung (cốc cháy, sklearn)
-2. **Pinned dependencies:**requirements.txt hoặc poetry.lock với các phiên bản chính xác
-3. **Versioned data:**DVC hoặc tương tự
-4. **Config files:**Tất cả các siêu tham số trong cấu hình, không có mã cứng
+1. **固定随机种子：**Vì vậy, không cần phải làm gì.
+2. **固定依赖：**Trong yêu cầu.txt hoặc poetry.lock 中指定确切版本
+3. **数据版本管理：**Sử dụng DVC hoặc các công cụ tương tự
+4. **配置文件：**Đặt tất cả các siêu số vào cấu hình, không cần mã hóa cứng
 
 ```python
 import numpy as np
@@ -220,53 +220,53 @@ def set_seed(seed=42):
         pass
 ```
 
-### Từ sổ ghi chép đến đường ống sản xuất
+### Từ笔记本 đến生产流水线 ((Từ sổ ghi chép đến đường ống sản xuất)
 
 ```mermaid
 flowchart TD
-    A[Jupyter Notebook] --> B[Extract functions]
-    B --> C[Build Pipeline object]
-    C --> D[Add config file for hyperparameters]
-    D --> E[Add experiment tracking]
-    E --> F[Add data validation]
-    F --> G[Add tests]
-    G --> H[Package for deployment]
+    A[Jupyter Notebook] --> B[提取函数]
+    B --> C[构建流水线对象]
+    C --> D[为超参数添加配置文件]
+    D --> E[添加实验跟踪]
+    E --> F[添加数据验证]
+    F --> G[添加测试]
+    G --> H[打包部署]
 
     style A fill:#fdd,stroke:#333
     style H fill:#dfd,stroke:#333
 ```
 
-Sự tiến triển điển hình:
+典型演进过程:
 
-1. **Notebook exploration:**Các thí nghiệm nhanh, hình ảnh hóa, ý tưởng tính năng
-2. **Extract functions:**Chuyển chuyển quá trình xử lý trước, kỹ thuật tính năng, đánh giá thành mô-đun
-3. **Build Pipeline:**Chuyển đổi chuỗi thành đường ống sơn hoặc lớp tùy chỉnh
-4. **Config management:**Di chuyển tất cả các siêu tham số vào cấu hình YAML / JSON
-5. **Experiment tracking:**Thêm MLflow hoặc logging wandb
-6. **Data validation:**Kiểm tra các sơ đồ, phân phối và các mô hình giá trị thiếu trước khi đào tạo
-7. **Tests:**Các thử nghiệm đơn vị cho các biến thể, thử nghiệm tích hợp cho toàn bộ đường ống
-8. **Deployment:**Tạo dòng ống dẫn, bao trong một API (FastAPI, Flask), chứa
+1. **笔记本探索：**快速实验"",可视化"", hình dung đặc điểm
+2. **提取函数：**Để dự kiến xử lý, đặc điểm, đánh giá chuyển vào các mô-đun
+3. **构建流水线：**将转换串联为 sklearn Pipeline 或自定义类
+4. **配置管理：**将 tất cả các siêu参数 chuyển vào cấu hình YAML / JSON
+5. **实验跟踪：**加入 MLflow 或 wandb 日志
+6. **数据验证：**训练前检查数据模式(Schema) 、 phân bố và mất giá trị
+7. **测试：**Để chuyển đổi máy viết đơn vị test, để hoàn chỉnh dòng chảy dòng viết tập hợp test
+8. **部署：**序列化流水线, sử dụng API(FastAPI、Flask) 封装,并容器化
 
-### Những sai lầm phổ biến về đường ống dẫn
+### 常见流水线错误(Thầm lẫn đường ống thông thông thường)
 
-| Mistake | Why it is bad | Fix |
+| 错误 | 危害 | 修复 |
 |---------|-------------|-----|
-| Fitting on full data before splitting | Data leakage | Use Pipeline with cross_val_score |
-| Feature engineering outside pipeline | Different transforms at train vs serve | Put all transforms in the Pipeline |
-| Not handling unknown categories | Production crash on new values | OneHotEncoder(handle_unknown="ignore") |
-| Hardcoded column names | Breaks when schema changes | Use column name lists from config |
-| No data validation | Silently wrong predictions on bad data | Add schema checks before prediction |
-| Training/serving skew | Model sees different features in prod | One Pipeline object for both |
+| 划分前在完整数据上拟合 | 数据泄漏 | 使用 Pipeline 配合 cross_val_score |
+| 在流水线外进行特征工程 | 训练与服务转换不同 | 将全部转换放入 Pipeline |
+| 不处理未知类别 | 生产环境出现新值时崩溃 | OneHotEncoder(handle_unknown="ignore") |
+| 硬编码列名 | 数据模式变化时失效 | 从配置读取列名列表 |
+| 没有数据验证 | 坏数据导致预测悄悄出错 | 预测前加入数据模式检查 |
+| 训练与服务偏差（Training/Serving Skew） | 生产环境中的模型看到不同特征 | 两者使用同一 Pipeline 对象 |
 
 ```figure
 f3-pipeline-flow
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-Mã trong `code/pipeline.py`xây dựng một đường ống ML hoàn chỉnh từ đầu:
+`code/pipeline.py`Trung 代码 từ零构建完整机器学习流水线:
 
-### Bước 1: Cải biến tùy chỉnh
+### 第 1 步: tự定义转换器(Custom Transformer)
 
 ```python
 class CustomTransformer:
@@ -287,7 +287,7 @@ class CustomTransformer:
         return self.fit(X).transform(X)
 ```
 
-### Bước 2: Đường ống từ đầu
+### 第 2 步: Từ零实现流水线 (trường ống từ đầu)
 
 ```python
 class PipelineFromScratch:
@@ -310,50 +310,50 @@ class PipelineFromScratch:
         return model.predict(X_current)
 ```
 
-### Bước 3: Việc xác nhận chéo với đường ống
+### 第 3 步:流水线与交叉验证 (Tạm dịch: Chuyển chứng thực bằng đường ống)
 
-Mã cho thấy cách xác thực chéo với một đường ống ngăn chặn rò rỉ dữ liệu: máy đo lường quy mô được lắp đặt riêng biệt trên dữ liệu đào tạo của mỗi gấp.
+代码展示流水线中的交叉验证如何防止数据泄漏:缩缩器分别适应在每折训练数据上――
 
-### Bước 4: Đường ống sản xuất đầy đủ với sklearn
+### 第 4 步: sử dụng sklearn 构建完整生产流水线(Tổng Lầu Sản xuất với sklearn)
 
-Một đường ống đầy đủ với `ColumnTransformer`, nhiều con đường xử lý trước, và một mô hình, được đào tạo với xác thực chéo thích hợp và ghi chép thí nghiệm.
+Một条包含`ColumnTransformer`、 nhiều bài báo về các phương pháp xử lý trước và dòng chảy hoàn chỉnh của mô hình, sử dụng chứng nhận giao thông và nhật ký thử nghiệm thích hợp để thực hiện đào tạo.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
-- `outputs/prompt-ml-pipeline.md`-- một kỹ năng xây dựng và debugging đường ống ML
-- `code/pipeline.py`-- một đường ống hoàn chỉnh từ đầu qua sklearn
+本课产 出:
+- `outputs/prompt-ml-pipeline.md`: Để xây dựng và điều chỉnh máy học dòng nước
+- `code/pipeline.py`Từ zero thực hiện đến sklearn 实现的完整流水线
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Xây dựng một đường ống xử lý một tập dữ liệu với 3 cột số và 2 cột danh mục. Sử dụng `ColumnTransformer`để áp dụng tính toán trung bình + quy mô cho số và tính toán thường xuyên nhất + mã hóa một lần cho các loại.
+1. Bao gồm 3 chuỗi số và 2 nhóm chuỗi dữ liệu xây dựng dòng chảy.`ColumnTransformer`Để ứng dụng các thứ hạng số, sử dụng 5 lần đào tạo kiểm tra giao thông.
 
-2. Chuẩn bị rò rỉ dữ liệu: kết hợp bộ quy mô trên toàn bộ bộ dữ liệu trước khi chia. So sánh điểm xác thực chéo (cổn) với điểm xác thực chéo đường ống (tẩy sạch).
+2. Vì vậy, ý định giới thiệu rò rỉ dữ liệu: trước khi phân chia, sử dụng bộ dữ liệu hoàn chỉnh để chuẩn bị cho bộ cục缩缩.
 
-3. Tạo ra dòng ống dẫn của bạn với `joblib.dump`Lắp vào một kịch bản riêng biệt và chạy dự đoán.
+3. Sử dụng `joblib.dump`序列化流水线──在单独脚本中加载并预测,验证预测完全一致──
 
-4. Thêm một bộ biến đổi tùy chỉnh vào đường ống tạo ra các tính năng đa số (đường 2) cho hai cột số quan trọng nhất. Nó nên đi đâu trong đường ống?
+4. 向流水线加入一个自定义转换器,为最重要的两个数值列创建 2 次多项式特征 (多项式特征) ⋅ nó nên đặt trên流水线 ở vị trí nào?
 
-5. Thiết lập theo dõi dòng chảy ML cho đường ống.`mlflow ui`) để so sánh chạy và chọn mô hình tốt nhất.
+5. Để cấu hình dòng nước, sử dụng các siêu số vận hành 5 lần thử nghiệm, thông qua dòng chảy ML 界面(`mlflow ui`(Tương tự: )
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Pipeline | "Chain of transforms + model" | An ordered sequence of fitted transformers and a model, applied as one unit to prevent leakage |
-| Data leakage | "Test info leaked into training" | Using information from outside the training set to build the model, inflating performance estimates |
-| ColumnTransformer | "Different preprocessing per column" | Applies different pipelines to different subsets of columns, combining results |
-| Experiment tracking | "Logging your runs" | Recording parameters, metrics, artifacts, and code versions for every training run |
-| MLflow | "Track and deploy models" | Open-source platform for experiment tracking, model registry, and deployment |
-| DVC | "Git for data" | Version control system for large data files, storing hashes in git and data in remote storage |
-| Model registry | "Model version catalog" | A system that tracks model versions with stage labels (staging, production, archived) |
-| Training/serving skew | "It worked in the notebook" | Differences between how data is processed during training versus inference, causing silent errors |
-| Reproducibility | "Same code, same result" | The ability to get identical results from the same code, data, and configuration |
+| 流水线（Pipeline） | “转换链加模型” | 已拟合转换器与模型组成的有序序列，作为一个整体应用以防止泄漏 |
+| 数据泄漏（Data Leakage） | “测试信息泄漏进训练” | 利用训练集之外的信息构建模型，夸大性能估计 |
+| 列转换器（ColumnTransformer） | “每列采用不同预处理” | 为不同列子集应用不同流水线，再合并结果 |
+| 实验跟踪（Experiment Tracking） | “记录每次运行” | 为每次训练记录参数、指标、制品和代码版本 |
+| MLflow | “跟踪和部署模型” | 用于实验跟踪、模型注册和部署的开源平台 |
+| DVC | “数据的 Git” | 大型数据文件的版本控制系统，在 git 中存哈希，在远端存数据 |
+| 模型注册表（Model Registry） | “模型版本目录” | 使用阶段标签（staging、production、archived）跟踪模型版本的系统 |
+| 训练与服务偏差（Training/Serving Skew） | “笔记本里明明能用” | 训练与推理期间数据处理方式不同，导致隐蔽错误 |
+| 可复现性（Reproducibility） | “相同代码，相同结果” | 使用相同代码、数据和配置得到完全相同结果的能力 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [scikit-learn Pipeline docs](https://scikit-learn.org/stable/modules/compose.html)-- thông tin tham chiếu chính thức về đường ống dẫn
-- [MLflow documentation](https://mlflow.org/docs/latest/index.html)-- theo dõi thí nghiệm và đăng ký mô hình
-- [DVC documentation](https://dvc.org/doc)-- phiên bản dữ liệu
-- [Sculley et al., Hidden Technical Debt in Machine Learning Systems (2015)](https://papers.nips.cc/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html)-- bài báo ban đầu về sự phức tạp của hệ thống ML
-- [Google ML Best Practices: Rules of ML](https://developers.google.com/machine-learning/guides/rules-of-ml)-- tư vấn về sản xuất thực tế
+- [scikit-learn 流水线文档（Pipeline Docs）](https://scikit-learn.org/stable/modules/compose.html): chính thức dòng chảy dẫn
+- [MLflow 文档](https://mlflow.org/docs/latest/index.html): thực nghiệm theo dõi và mô hình đăng ký
+- [DVC 文档](https://dvc.org/doc): dữ liệu phiên bản quản lý
+- [Sculley 等：机器学习系统中隐藏的技术债（Hidden Technical Debt in Machine Learning Systems，2015）](https://papers.nips.cc/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html): cơ sở của hệ thống học máy phức tạp
+- [Google 机器学习最佳实践：机器学习规则（Rules of ML）](https://developers.google.com/machine-learning/guides/rules-of-ml): sản xuất máy học

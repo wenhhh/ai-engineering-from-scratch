@@ -1,202 +1,202 @@
-# Định hướng siêu tham số
+# 超参数调优(Hyperparameter Tuning)
 
-> Các siêu tham số là những nút mà bạn xoay trước khi bắt đầu tập luyện.
+> 超参数 là vòng quay của việc tập luyện.
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 2, Lesson 11 (Ensemble Methods)
-**Time:** ~90 minutes
+**Prerequisites:** 第 2 阶段，第 11 课：集成方法（Ensemble Methods）
+**Time:** 约 90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện tìm kiếm lưới, tìm kiếm ngẫu nhiên và tối ưu hóa Bayesian từ đầu và so sánh hiệu quả mẫu của chúng
-- Giải thích tại sao tìm kiếm ngẫu nhiên vượt trội hơn tìm kiếm lưới khi hầu hết các siêu tham số có chiều kích hiệu quả thấp
-- Xây dựng một vòng tối ưu hóa Bayesian sử dụng mô hình thay thế và hàm thu thập để hướng dẫn tìm kiếm
-- Thiết kế một chiến lược điều chỉnh siêu tham số để tránh quá phù hợp với bộ xác thực thông qua xác thực chéo thích hợp
+- Từ零实现网格搜索(Grid Search) 随机搜索(Random Search) và贝叶斯优化(Bayesian Optimization), so sánh hiệu quả mẫu của chúng
+- 解释 khi kích thước hiệu quả của siêu số là thấp hơn, tìm kiếm tự động vì sao tốt hơn tìm kiếm trên mạng
+- 使用代理模型(Substitute Model) 和采集函数(Acquisition Function) xây dựng dẫn tìm kiếm của vòng lặp
+- 设计超参数调优策略, thông qua giao hợp chứng minh thích hợp tránh quá phù hợp với tập hợp chứng minh
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Mô hình tăng gradient của bạn có tốc độ học tập, số cây, độ sâu tối đa, mẫu ít nhất mỗi lá, tỷ lệ mẫu phụ, và tỷ lệ mẫu cột. Đó là sáu siêu tham số. Nếu mỗi số có 5 giá trị hợp lý, lưới có 5 ^ 6 = 15.625 kết hợp.
+Mô hình nâng cấp thang của bạn chứa tỷ lệ học, số lượng cây, độ sâu tối đa, số mẫu nhỏ nhất của mỗi nút lá, tỷ lệ mẫu và tỷ lệ mẫu hàng, có sáu siêu tham số. Nếu mỗi cái có 5 giá trị hợp lý, hình có chứa$5^6 = 15{,}625$种组合── mỗi lần tập luyện mất 10 giây, tất cả các thử nghiệm cần 43 giờ tính toán thời gian──
 
-Tìm kiếm lưới là cách tiếp cận rõ ràng và tồi tệ nhất trên quy mô. Tìm kiếm ngẫu nhiên làm tốt hơn với ít tính toán hơn. Phối ưu hóa Bayesian làm tốt hơn nữa bằng cách học hỏi từ các đánh giá trước đây. Biết chiến lược nào để sử dụng, và các siêu tham số thực sự quan trọng, tiết kiệm nhiều ngày thời gian GPU lãng phí.
+网格 tìm kiếm là phương pháp trực tiếp nhất, nhưng cũng là phương pháp tồi tệ nhất sau khi mở rộng quy mô. Khi tìm kiếm bằng ít tính toán hơn đạt được kết quả tốt hơn, Bayes tối ưu hóa sẽ cải thiện thêm kết quả đánh giá qua học quá khứ.
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Các tham số so với các tham số siêu
+### 参数与超参数(Parameters vs Hyperparameters)
 
-Các tham số được học trong quá trình đào tạo (não trọng lượng, thiên vị, ngưỡng chia).
+参数(Parameters) được học trong tập luyện, ví dụ như trọng lượng, định vị và phân chia  giá trị.
 
-| Hyperparameter | What it controls | Typical range |
+| 超参数 | 控制什么 | 典型范围 |
 |---------------|-----------------|---------------|
-| Learning rate | Step size per update | 0.001 to 1.0 |
-| Number of trees/epochs | How long to train | 10 to 10,000 |
-| Max depth | Model complexity | 1 to 30 |
-| Regularization (lambda) | Overfitting prevention | 0.0001 to 100 |
-| Batch size | Gradient estimation noise | 16 to 512 |
-| Dropout rate | Fraction of neurons dropped | 0.0 to 0.5 |
+| 学习率（Learning Rate） | 每次更新的步长 | 0.001 到 1.0 |
+| 树的数量 / 训练轮数（Epochs） | 训练多久 | 10 到 10,000 |
+| 最大深度（Max Depth） | 模型复杂度 | 1 到 30 |
+| 正则化（Regularization，$\lambda$） | 防止过拟合 | 0.0001 到 100 |
+| 批大小（Batch Size） | 梯度估计噪声 | 16 到 512 |
+| 丢弃率（Dropout Rate） | 丢弃的神经元比例 | 0.0 到 0.5 |
 
-### Tìm kiếm lưới
+### 网格搜索(Grid Search)
 
-Tìm kiếm lưới đánh giá mọi sự kết hợp của các giá trị được chỉ định. Nó là đầy đủ và dễ hiểu, nhưng cân bằng theo số lượng siêu tham số.
+网格搜索评估指定取值的每种组合──它尽尽一切情况, dễ hiểu, nhưng phát hành với số lượng siêu参数呈指数增长──
 
 ```
-Grid for 2 hyperparameters:
+两个超参数的网格：
 
   learning_rate: [0.01, 0.1, 1.0]
   max_depth:     [3, 5, 7]
 
-  Evaluations: 3 x 3 = 9 combinations
+  评估次数：3 x 3 = 9 种组合
 
   (0.01, 3)  (0.01, 5)  (0.01, 7)
   (0.1,  3)  (0.1,  5)  (0.1,  7)
   (1.0,  3)  (1.0,  5)  (1.0,  7)
 ```
 
-Tìm kiếm lưới có một lỗ hổng cơ bản: nếu một siêu tham số quan trọng và một khác không quan trọng, hầu hết các đánh giá đều lãng phí. Bạn chỉ nhận được 3 giá trị độc đáo của tham số quan trọng từ 9 đánh giá.
+网格 tìm kiếm có một lỗ hổng cơ bản: Nếu một siêu tham số quan trọng, một khác không quan trọng, hầu hết các đánh giá đều lãng phí.
 
-### Tìm kiếm ngẫu nhiên
+### 随机搜索(Random Search)
 
-Tìm kiếm ngẫu nhiên các mẫu siêu tham số từ phân phối thay vì lưới. Với cùng ngân sách của 9 đánh giá, bạn nhận được 9 giá trị độc đáo của mỗi siêu tham số.
+随时 tìm kiếm từ phân bố lấy các siêu参数, thay vì sử dụng các mạng. Trong cùng một ngân sách đánh giá 9 lần, mỗi siêu参数 đều có thể nhận được 9 giá trị khác nhau.
 
 ```mermaid
 flowchart LR
-    subgraph Grid Search
-        G1[3 unique learning rates]
-        G2[3 unique max depths]
-        G3[9 total evaluations]
+    subgraph "Grid Search" ["网格搜索"]
+        G1[3 个不同学习率]
+        G2[3 个不同最大深度]
+        G3[共 9 次评估]
     end
 
-    subgraph Random Search
-        R1[9 unique learning rates]
-        R2[9 unique max depths]
-        R3[9 total evaluations]
+    subgraph "Random Search" ["随机搜索"]
+        R1[9 个不同学习率]
+        R2[9 个不同最大深度]
+        R3[共 9 次评估]
     end
 ```
 
-Tại sao số lượng ngẫu nhiên đánh lưới (Bergstra & Bengio, 2012):
+随机搜索胜过网格搜索的原因(Bergstra 与 Bengio,2012):
 
-- Hầu hết các siêu tham số có kích thước hiệu quả thấp. Chỉ có 1-2 trong số 6 siêu tham số thường quan trọng cho một vấn đề nhất định.
-- Đánh giá chất thải tìm kiếm lưới trên các kích thước không quan trọng.
-- Tìm kiếm ngẫu nhiên bao gồm các chiều kích quan trọng dày đặc hơn cho cùng một ngân sách.
-- Trong 60 thử nghiệm ngẫu nhiên, bạn có 95% cơ hội tìm thấy một điểm trong 5% tối ưu (nếu có trong không gian tìm kiếm).
+- Các siêu tham số thường có kích thước hiệu quả thấp hơn. Đối với một vấn đề nhất định, chỉ có 1  2 trong số 6 siêu tham số thực sự quan trọng.
+- 网格搜索在不重要维度上浪费评估──
+- Trong cùng một ngân sách, tìm kiếm càng có thể tích cực hơn để bao phủ các khía cạnh quan trọng.
+-  tiến hành 60 lần thử nghiệm tự động, có 95% khả năng tìm thấy điểm khác biệt với giá trị tối ưu không quá 5%, giả định có điểm như vậy trong không gian tìm kiếm.
 
-### Bayesian Optimization
+### 贝叶斯优化(Bayesian Optimization)
 
-Tìm kiếm ngẫu nhiên bỏ qua kết quả. Nó không tìm hiểu rằng tỷ lệ học tập cao gây ra sự khác biệt hoặc rằng độ sâu 3 liên tục vượt qua độ sâu 10.
+随机搜索忽略结果──它不会学到高学习率导致发散,也不会学到深度 3 持续优于深度 10──贝叶斯优化利用过去的评估决定下一步在哪里搜索──
 
 ```mermaid
 flowchart TD
-    A[Define search space] --> B[Evaluate initial random points]
-    B --> C[Fit surrogate model to results]
-    C --> D[Use acquisition function to pick next point]
-    D --> E[Evaluate the model at that point]
-    E --> F{Budget exhausted?}
-    F -->|No| C
-    F -->|Yes| G[Return best hyperparameters found]
+    A[定义搜索空间] --> B[评估初始随机点]
+    B --> C[用结果拟合代理模型]
+    C --> D[使用采集函数选择下一个点]
+    D --> E[在该点评估模型]
+    E --> F{预算耗尽？}
+    F -->|否| C
+    F -->|是| G[返回已找到的最佳超参数]
 ```
 
-Hai thành phần chính:
+Hai phần quan trọng:
 
-**Surrogate model:**Một mô hình giá rẻ để đánh giá (thường là một quy trình Gaussian) gần với chức năng khách quan đắt tiền. Nó cung cấp cả một dự đoán và ước tính độ không chắc chắn ở bất kỳ điểm nào trong không gian tìm kiếm.
+**代理模型（Surrogate Model）：**评估低成本模型, thường là高斯过程 (Gaussian Process), được sử dụng gần như như hàm mục tiêu đắt tiền. Nó có thể cung cấp dự đoán và ước tính không chắc chắn ở bất kỳ điểm nào trong không gian tìm kiếm.
 
-**Acquisition function:**Quyết định xem xét tiếp theo là ở đâu bằng cách cân bằng giữa khai thác (số tìm kiếm gần những điểm tốt được biết đến) và khám phá (số tìm kiếm nơi có sự không chắc chắn cao).
+**采集函数（Acquisition Function）：**Bình衡利用(Exploitation,在已知好点附近搜索) 与探索(Exploration,在高不确定性区域搜索), quyết định vị trí đánh giá tiếp theo.
 
-- **Expected Improvement (EI):**Chúng ta mong đợi sự cải thiện như thế nào so với những gì tốt nhất hiện tại tại tại thời điểm này?
-- **Upper Confidence Bound (UCB):**Dự đoán cộng với số không chắc chắn.
-- **Probability of Improvement (PI):**Có khả năng điểm này vượt qua điểm hiện tại tốt nhất là gì?
+- **期望改进（Expected Improvement，EI）：** dự đoán điểm này có thể cải thiện được bao nhiêu so với kết quả tốt nhất hiện tại?
+- **置信上界（Upper Confidence Bound，UCB）：**预测加上某倍数不确定性―― UCB cao hơn cho biết điểm này có hy vọng, hoặc chưa được khám phá đầy đủ――
+- **改进概率（Probability of Improvement，PI）：**Điều này vượt qua kết quả tốt nhất hiện tại là bao nhiêu?
 
-Tối ưu hóa Bayesian thường tìm thấy các tham số siêu tốt hơn so với tìm kiếm ngẫu nhiên với 2-5 lần ít đánh giá hơn. Chi phí chung của việc lắp đặt mô hình thay thế là không đáng kể so với đào tạo mô hình thực tế.
+Ưu điểm Bayes thường chỉ cần tìm kiếm bất cứ lần đánh giá nào 1/2 đến 1/5 để tìm thấy siêu số tốt hơn.
 
-### Giữ sớm
+### 早停(Hãy dừng lại sớm)
 
-Không phải mỗi cuộc tập luyện đều cần phải kết thúc. Nếu một cấu hình rõ ràng xấu sau 10 thời kỳ, hãy dừng nó và tiếp tục. Đây là dừng sớm trong bối cảnh tìm kiếm siêu tham số.
+Không phải mỗi bài tập đều cần được hoàn thành. Nếu một cấu hình có hiệu suất rõ ràng trong 10 vòng sau đó, hãy dừng nó và tiếp tục thử các cấu hình khác.
 
-Chiến lược:
-- **Patience-based:**Ngưng nếu mất hiệu quả không cải thiện trong N thời kỳ liên tiếp
-- **Median pruning:**Giữ lại nếu kết quả trung bình của thử nghiệm là tồi tệ hơn trung bình của các thử nghiệm hoàn thành ở cùng một bước
-- **Hyperband:**Đưa ra ngân sách nhỏ cho nhiều cấu hình, sau đó tăng dần ngân sách cho những thứ tốt nhất
+策略 bao gồm:
+- **基于耐心值（Patience-Based）：**验证损失连续 N 轮未改善就停止
+- **中位数剪枝（Median Pruning）：**Kết quả trung bình của một thử nghiệm khác với kết quả đã hoàn thành thử nghiệm trong cùng một bước dừng lại khi trung bình
+- **Hyperband：**Đưa cho nhiều quy định ngân sách nhỏ, tăng dần ngân sách quy định tối ưu
 
-Hyperband đặc biệt hiệu quả. Nó bắt đầu 81 cấu hình với mỗi 1 thời kỳ, giữ phần ba đầu, cho họ 3 thời kỳ, giữ phần ba đầu, v.v. Điều này tìm thấy các cấu hình tốt 10-50 lần nhanh hơn so với đánh giá tất cả các cấu hình cho ngân sách đầy đủ.
+Hyperband  đặc biệt hiệu quả. Nó đầu tiên cho 81 loại cấu hình mỗi tập luyện 1 vòng, giữ được 1/3 tốt nhất, cho chúng 3 vòng ngân sách, giữ lại 1/3 tốt nhất, theo các đề xuất này.
 
-### Các lập trình học tập
+### Học tập tỷ lệ调度器 (định trình học tập tỷ lệ)
 
-Tốc độ học tập hầu như luôn luôn là siêu tham số quan trọng nhất.
+Tỷ lệ học tập gần như luôn là siêu yếu tố quan trọng nhất.
 
-| Scheduler | Formula | When to use |
+| 调度器 | 公式 | 适用场景 |
 |-----------|---------|-------------|
-| Step decay | Multiply by 0.1 every N epochs | Classic CNN training |
-| Cosine annealing | lr * 0.5 * (1 + cos(pi * t / T)) | Modern default |
-| Warmup + decay | Linear increase then cosine decay | Transformers |
-| One-cycle | Increase then decrease over one cycle | Fast convergence |
-| Reduce on plateau | Reduce by factor when metric stalls | Safe default |
+| 阶梯衰减（Step Decay） | 每 N 轮乘以 0.1 | 经典卷积神经网络（CNN）训练 |
+| 余弦退火（Cosine Annealing） | $\text{lr} \cdot 0.5 \cdot (1 + \cos(\pi t / T))$ | 现代默认方案 |
+| 预热加衰减（Warmup + Decay） | 线性增大后进行余弦衰减 | Transformer |
+| 单周期（One-Cycle） | 在一个周期内先增大后减小 | 快速收敛 |
+| 平台期降率（Reduce on Plateau） | 指标停滞时按系数降低 | 稳妥的默认方案 |
 
-### Tầm quan trọng của các siêu tham số
+### 超参数重要性 (Hyperparameter Importance)
 
-Không phải tất cả các siêu tham số đều quan trọng như nhau. Nghiên cứu về rừng ngẫu nhiên (Probst et al., 2019) và tăng độ cho thấy các mô hình nhất quán:
+Không phải tất cả các siêu số đều quan trọng như nhau. Các nghiên cứu về tăng độ cho thấy quy tắc phù hợp:
 
-**High importance:**
-- Tốc độ học tập (luôn luôn điệu đầu tiên)
-- Số lượng ước tính / thời kỳ ( Sử dụng dừng sớm thay vì điều chỉnh)
-- Độ mạnh của sự điều chỉnh
+**高重要性：**
+- Học tập tỷ lệ (始终首先调整)
+- 估计器 số lượng / 训练轮数(使用早停代替调参)
+- Nguyên tắc mạnh
 
-**Medium importance:**
-- Độ sâu tối đa / số lớp
-- Min mẫu mỗi lá / phân hủy trọng lượng
-- Tỷ lệ mẫu phụ
+**中等重要性：**
+- Nồng độ tối đa / 层 số
+- Mỗi lá nhỏ nhất số mẫu / 权重衰减 (Trong trọng lượng)
+-                                                                                                                                                                                                                                                               
 
-**Low importance:**
-- Tính năng tối đa (đối với rừng ngẫu nhiên)
-- Chọn chức năng kích hoạt cụ thể
-- Kích thước lô (trong phạm vi hợp lý)
+**低重要性：**
+- Đặc điểm lớn nhất (đối với rừng tự nhiên)
+- 具体激活函数的选择
+- 批大小(在合理范围内)
 
-Đưa ra những thứ quan trọng trước, để lại phần còn lại là mặc định.
+Trước điều chỉnh các yếu tố quan trọng, còn lại giữ nguyên giá trị cố định.
 
-### Chiến lược thực tế
-
-```mermaid
-flowchart TD
-    A[Start with defaults] --> B[Coarse random search: 20-50 trials]
-    B --> C[Identify important hyperparameters]
-    C --> D[Fine random or Bayesian search: 50-100 trials in narrowed space]
-    D --> E[Final model with best hyperparameters]
-    E --> F[Retrain on full training data]
-```
-
-Phương trình làm việc cụ thể:
-
-1. **Start with library defaults.**Họ được lựa chọn bởi những người có kinh nghiệm và thường là 80% đường đến đó.
-2. **Coarse random search.**Phạm vi rộng, thử nghiệm 20-50, sử dụng dừng sớm để tiêu diệt những người xấu chạy nhanh.
-3. **Analyze results.**Các siêu tham số nào tương quan với hiệu suất?
-4. **Fine search.**Tối ưu hóa Bayesian hoặc tìm kiếm ngẫu nhiên tập trung trong không gian hạn chế. 50-100 thử nghiệm.
-5. **Retrain on all training data**với các siêu tham số tốt nhất được tìm thấy.
-
-### Sự tích hợp hợp hợp lệ chéo
-
-Định nghĩa các siêu tham số trên một phân chia xác nhận duy nhất là rủi ro. Các siêu tham số tốt nhất có thể phù hợp với gấp xác nhận cụ thể.
-
-- **Outer loop**(học định): chia dữ liệu thành tàu + giá và thử nghiệm.
-- **Inner loop**(tuning): chia train+val thành train và val. Tìm ra các siêu tham số tốt nhất.
+### 实践策略 (Phương pháp thực tế)
 
 ```mermaid
 flowchart TD
-    D[Full Dataset] --> O1[Outer Fold 1: Test]
-    D --> O2[Outer Fold 2: Test]
-    D --> O3[Outer Fold 3: Test]
-    D --> O4[Outer Fold 4: Test]
-    D --> O5[Outer Fold 5: Test]
-
-    O1 --> I1[Inner 5-fold CV on remaining data]
-    I1 --> T1[Best hyperparams for fold 1]
-    T1 --> E1[Evaluate on outer test fold 1]
-
-    O2 --> I2[Inner 5-fold CV on remaining data]
-    I2 --> T2[Best hyperparams for fold 2]
-    T2 --> E2[Evaluate on outer test fold 2]
+    A[从默认值开始] --> B[粗粒度随机搜索：20–50 次试验]
+    B --> C[识别重要超参数]
+    C --> D[精细随机或贝叶斯搜索：在缩小的空间内试验 50–100 次]
+    D --> E[采用最佳超参数的最终模型]
+    E --> F[在完整训练数据上重新训练]
 ```
 
-Mỗi gấp bên ngoài tìm thấy các siêu tham số tốt nhất của riêng mình độc lập.
+具体流程:
 
-Với sklearn:
+1. **从库的默认值开始。**Chúng được lựa chọn bởi những người thực hành có kinh nghiệm, thường đã hoàn thành 80% mục tiêu.
+2. **粗粒度随机搜索。**Sử dụng phạm vi rộng, thử nghiệm 2050 lần.
+3. **分析结果。**什么超参数与性能相关?缩小搜索空间──
+4. **精细搜索。**Trong không gian thu hẹp sau để thực hiện việc tối ưu hóa Bayesian hoặc tìm kiếm tự chọn có mục tiêu, thử nghiệm 50100 lần.
+5. Sử dụng tìm thấy tốt nhất siêu参数,**在全部训练数据上重新训练**
+
+### 整合交叉验证(Tích hợp qua chứng thực)
+
+Trong đơn次验证划分上调超参数存在风险,最佳超参数可能对该验证折过拟合.
+
+- **外层循环**(Bảo sát): sẽ phân chia dữ liệu thành phần đào tạo và kiểm tra và phần kiểm tra, báo cáo không có hiệu suất.
+- **内层循环**(调参): sẽ được phân chia thêm phần đào tạo và kiểm tra, tìm kiếm các siêu số tốt nhất.
+
+```mermaid
+flowchart TD
+    D[完整数据集] --> O1[外层第 1 折：测试]
+    D --> O2[外层第 2 折：测试]
+    D --> O3[外层第 3 折：测试]
+    D --> O4[外层第 4 折：测试]
+    D --> O5[外层第 5 折：测试]
+
+    O1 --> I1[在其余数据上进行内层 5 折交叉验证]
+    I1 --> T1[第 1 折的最佳超参数]
+    T1 --> E1[在外层测试第 1 折上评估]
+
+    O2 --> I2[在其余数据上进行内层 5 折交叉验证]
+    I2 --> T2[第 2 折的最佳超参数]
+    T2 --> E2[在外层测试第 2 折上评估]
+```
+
+Mỗi tầng bên ngoài tự do tìm kiếm siêu số tốt nhất của mình.
+
+Sử dụng:
 
 ```python
 from sklearn.model_selection import cross_val_score, GridSearchCV
@@ -220,40 +220,40 @@ outer_scores = cross_val_score(
 print(f"Nested CV MSE: {-outer_scores.mean():.4f} +/- {outer_scores.std():.4f}")
 ```
 
-Điều này đắt tiền (5 gấp bên ngoài x 5 gấp bên trong x 27 điểm lưới = 675 điểm phù hợp với mô hình), nhưng nó cung cấp cho bạn một ước tính hiệu suất đáng tin cậy.
+Như vậy làm chi phí cao: 5 个外层折折 x 5 个内层折 x 27 个网格点 = 675 个模型适合, nhưng có thể nhận được ước tính hiệu suất đáng tin cậy.
 
-### Những lời khuyên hữu ích
+### 实践建议 (Các lời khuyên thực tế)
 
-**Start with the learning rate.**Nó luôn là siêu tham số quan trọng nhất cho các phương pháp dựa trên gradient. Tốc độ học tập kém làm cho mọi thứ khác không liên quan. Dũng chỉnh các siêu tham số khác theo mặc định và quét tốc độ học tập trước.
+**从学习率开始。**Đối với phương pháp dựa trên thang, nó luôn là siêu số quan trọng nhất. Tỷ lệ học tập xấu sẽ khiến các yếu tố khác mất ý nghĩa. Trước tiên, các siêu số khác được cố định là giá trị mặc định, thông qua tỷ lệ học.
 
-**Use log-uniform distributions for learning rate and regularization.**Sự khác biệt giữa 0.001 và 0.01 quan trọng như sự khác biệt giữa 0.1 và 1.0. Tìm kiếm theo đường thẳng ngân sách lãng phí ở phần lớn.
+**学习率和正则化使用对数均匀分布（Log-Uniform Distributions）。**Sự khác biệt giữa 0.001 và 0.01 và giữa 0.1 và 1.0 cũng quan trọng.
 
-**Use early stopping instead of tuning n_estimators.**Đối với tăng cường và mạng thần kinh, hãy đặt n_estimators hoặc epochs cao và để dừng sớm quyết định khi dừng lại.
+**使用早停代替调整 n_estimators。**Đối với các mạng lưới tăng cường và thần kinh, sẽ n_estimators hoặc số lượng vòng tập thể dục được đặt lớn hơn, bởi dừng sớm quyết định khi nào dừng lại.
 
-**Budget allocation.**Hãy dành 60% ngân sách điều chỉnh cho 2 siêu tham số quan trọng nhất, dành 40% còn lại cho mọi thứ khác.
+**预算分配。**Sử dụng 60% ngân sách điều chỉnh cho hai siêu tham số quan trọng nhất, phần còn lại 40% cho các tham số khác.
 
-**Scale matters.**Không bao giờ tìm kích thước lô trên thang log (16, 32, 64 là tốt). Luôn tìm tốc độ học tập trên thang log. So sánh phân bố tìm kiếm với cách các siêu tham số ảnh hưởng đến mô hình.
+**尺度很重要。**Đừng tìm kiếm số lượng lớn trên số lượng quy mô (16、32、64).
 
-| Model Type | Top Hyperparameters | Recommended Search | Budget |
+| 模型类型 | 最重要的超参数 | 推荐搜索方法 | 预算 |
 |-----------|--------------------|--------------------|--------|
-| Random Forest | n_estimators, max_depth, min_samples_leaf | Random search, 50 trials | Low (fast training) |
-| Gradient Boosting | learning_rate, n_estimators, max_depth | Bayesian, 100 trials + early stopping | Medium |
-| Neural Network | learning_rate, weight_decay, batch_size | Bayesian or random, 100+ trials | High (slow training) |
-| SVM | C, gamma (RBF kernel) | Grid on log scale, 25-50 trials | Low (2 params) |
-| Lasso/Ridge | alpha | 1D search on log scale, 20 trials | Very low |
-| XGBoost | learning_rate, max_depth, subsample, colsample | Bayesian, 100-200 trials + early stopping | Medium |
+| 随机森林（Random Forest） | n_estimators, max_depth, min_samples_leaf | 随机搜索，50 次试验 | 低（训练快） |
+| 梯度提升（Gradient Boosting） | learning_rate, n_estimators, max_depth | 贝叶斯优化，100 次试验加早停 | 中等 |
+| 神经网络（Neural Network） | learning_rate, weight_decay, batch_size | 贝叶斯或随机搜索，100 次以上 | 高（训练慢） |
+| 支持向量机（SVM） | C, gamma（径向基函数核，RBF Kernel） | 对数尺度网格搜索，25–50 次 | 低（2 个参数） |
+| Lasso / 岭回归（Ridge） | alpha | 对数尺度一维搜索，20 次 | 很低 |
+| XGBoost | learning_rate, max_depth, subsample, colsample | 贝叶斯优化，100–200 次试验加早停 | 中等 |
 
-**When in doubt:**tìm kiếm ngẫu nhiên với 2 lần số lượng các siêu tham số như thử nghiệm (ví dụ, 6 siêu tham số = 12 thử nghiệm tối thiểu). Bạn sẽ ngạc nhiên khi tìm kiếm ngẫu nhiên với 50 thử nghiệm vượt qua tìm kiếm lưới được thiết kế cẩn thận.
+**不确定时：**Sử dụng tìm kiếm tự động, số lần thử nghiệm ít nhất là gấp đôi số lượng siêu số, ví dụ như 6 siêu số ít nhất là thử nghiệm 12 lần──50 lần tìm kiếm tự động vượt qua tỉ lệ tìm kiếm của các thiết kế mạng, sẽ khiến bạn ngạc nhiên.
 
 ```figure
 k-fold-cv
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Tìm kiếm lưới từ đầu
+### 第 1 步: Từ零实现网格搜索(Grid Tìm kiếm từ không)
 
-Mã trong `code/tuning.py`thực hiện tìm kiếm lưới, tìm kiếm ngẫu nhiên, và một trình tối ưu hóa Bayesian đơn giản từ đầu.
+`code/tuning.py`Mã trong đó từ không thực hiện tìm kiếm mạng, tìm kiếm tự động và một trình tối ưu hóa Bayes đơn giản.
 
 ```python
 def grid_search(model_fn, param_grid, X_train, y_train, X_val, y_val):
@@ -277,7 +277,7 @@ def grid_search(model_fn, param_grid, X_train, y_train, X_val, y_val):
     return best_params, best_score, n_evals
 ```
 
-### Bước 2: Tìm kiếm ngẫu nhiên từ đầu
+### 第 2 步: Từ零实现随机搜索(Random Search từ đầu)
 
 ```python
 def random_search(model_fn, param_distributions, X_train, y_train,
@@ -299,9 +299,9 @@ def random_search(model_fn, param_distributions, X_train, y_train,
     return best_params, best_score, n_iter
 ```
 
-### Bước 3: Bayesian Optimization (Thiển giản)
+### 第 3 步:简化版贝叶斯优化(Bayesian Optimization, đơn giản hóa)
 
-Ý tưởng cốt lõi: phù hợp với một quy trình Gaussian để quan sát (hyperparameter, điểm) cặp, sau đó sử dụng một hàm thu thập để quyết định xem tiếp theo là ở đâu.
+核心思想是: đối với quan sát được 超参数、得分数据 đối với quá trình 拟高斯,再通过采集函数决定下一步搜索位置──
 
 ```python
 class SimpleBayesianOptimizer:
@@ -355,11 +355,11 @@ class SimpleBayesianOptimizer:
         self.y_observed.append(score)
 ```
 
-GP thay thế cho hai thứ tại mỗi điểm ứng cử viên: điểm dự đoán (mu) và điểm không chắc chắn (var).
+高斯过程(GP) mô hình đại diện cung cấp hai thông tin tại mỗi điểm ứng cử viên: dự đoán điểm số(mu) và không chắc chắn(var) ・ kỳ vọng cải thiện cân bằng giữa hai, ưu tiên dự đoán điểm số cao hoặc không chắc chắn cao điểm.
 
-### Bước 4: So sánh tất cả các phương pháp
+### 第 4 步:Bước 4 (Bước 4)
 
-Thực hiện cả ba phương pháp trên cùng một mục tiêu tổng hợp và so sánh. So sánh này sử dụng một gói đơn giản gọi mỗi tối ưu hóa với một chức năng mục tiêu trực tiếp (không có đào tạo mô hình), do đó API khác với các triển khai dựa trên mô hình ở trên:
+Trong cùng một mục tiêu tổng hợp, chạy trên ba phương pháp và so sánh. Ở đây sử dụng một gói đơn giản hóa, trực tiếp theo hàm mục tiêu điều chỉnh các trình tối ưu hóa, không đào tạo mô hình, do đó API và trên dựa trên mô hình thực hiện khác nhau:
 
 ```python
 def synthetic_objective(params):
@@ -416,13 +416,13 @@ print(f"{'Random Search':<20} {rand_score:>12.4f} {len(rand_history):>12}")
 print(f"{'Bayesian Opt':<20} {bayes_score:>12.4f} {len(bayes_history):>12}")
 ```
 
-Với cùng một ngân sách, tối ưu hóa Bayesian thường tìm thấy điểm số tốt nhất nhanh nhất vì nó không lãng phí các đánh giá ở các khu vực rõ ràng xấu. Tìm kiếm ngẫu nhiên bao gồm nhiều địa điểm hơn tìm kiếm lưới. Tìm kiếm lưới chỉ thắng khi bạn có rất ít các siêu tham số và có thể đủ khả năng để đầy đủ.
+Trong cùng một ngân sách, Bayes tối ưu hóa thường tìm thấy điểm tốt nhất nhanh nhất, vì nó sẽ không đánh giá lãng phí khu vực khác biệt rõ ràng.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-### Optuna thực hành
+### Optuna 实践(Optuna trong thực tế)
 
-Optuna là thư viện được khuyến cáo cho việc điều chỉnh siêu tham số nghiêm trọng. Nó hỗ trợ cắt, tìm kiếm phân tán và hình ảnh ra khỏi hộp.
+                                                                                                                                                                                                                                                              
 
 ```python
 import optuna
@@ -447,16 +447,16 @@ print(f"Best params: {study.best_params}")
 print(f"Best MSE: {study.best_value:.4f}")
 ```
 
-Các tính năng chính của Optuna:
-- `suggest_float(..., log=True)`cho các tham số được tìm kiếm tốt nhất trên thang log (tốc độ học tập, quy định)
-- `suggest_int`cho các tham số nguyên
-- `suggest_categorical`cho các lựa chọn riêng biệt
-- MedianPruner tích hợp để ngăn chặn sớm các thử nghiệm xấu
-- `study.trials_dataframe()`cho phân tích
+Optuna's Key Function:
+- `suggest_float(..., log=True)`Sử dụng để phù hợp với các tham số tìm kiếm trên các quy mô, chẳng hạn như tỷ lệ học tập và bình thường hóa
+- `suggest_int`Sử dụng cho các tham số nguyên
+- `suggest_categorical`dùng để phân tán chọn
+- 内置 MedianPruner,提前停止表现差的试验
+- `study.trials_dataframe()`dùng để phân tích
 
-### Optuna với cắt
+### 使用 Optuna 剪枝(Optuna với cắt)
 
-Việc cắt cắt ngăn chặn các thử nghiệm không hứa hẹn sớm, tiết kiệm được tính toán lớn.
+剪枝提前停止希望不大试验, tiết kiệm lượng lớn tính toán.
 
 ```python
 import optuna
@@ -486,11 +486,11 @@ study = optuna.create_study(direction="minimize", pruner=pruner)
 study.optimize(objective, n_trials=200)
 ```
 
-- `MedianPruner`dừng một thử nghiệm nếu giá trị trung gian của nó tồi tệ hơn trung bình của tất cả các thử nghiệm hoàn thành ở cùng một bước.`trial.report()`báo cáo các số liệu trung gian và`trial.should_prune()`để kiểm tra xem liệu xét nghiệm có nên dừng lại hay không.`n_startup_trials=10`đảm bảo ít nhất 10 thử nghiệm hoàn thành hoàn toàn trước khi cắt bắt đầu.
+Nếu giá trị trung bình của một thử nghiệm khác với tất cả các thử nghiệm đã hoàn thành ở cùng một bước,`MedianPruner`Tôi sẽ dừng lại.`trial.report()` báo cáo trung ương chỉ số, tái调用 `trial.should_prune()`检查是否应该停止试验──`n_startup_trials=10` đảm bảo ít nhất có 10 lần thử nghiệm hoàn toàn chỉ bắt đầu cắt ránh sau khi kết thúc.
 
-### Sklern's Built-in Tuners
+### sklearn 内置调优器(sklearn's Built-in Tuners)
 
-Đối với các thí nghiệm nhanh chóng, sklearn cung cấp `GridSearchCV`- `RandomizedSearchCV`, và`HalvingRandomSearchCV`- Có thể là:
+Để nhanh chóng thử nghiệm, học hỏi  cung cấp `GridSearchCV``RandomizedSearchCV`和 `HalvingRandomSearchCV`- Có thể là:
 
 ```python
 from sklearn.model_selection import RandomizedSearchCV
@@ -516,50 +516,50 @@ print(f"Best params: {search.best_params_}")
 print(f"Best CV MSE: {-search.best_score_:.4f}")
 ```
 
-Sử dụng `loguniform`từ học tập để tăng tốc độ học tập và quy định.`randint`cho các siêu tham số nguyên.`n_jobs=-1`cờ song song trên tất cả các lõi CPU.
+Tỷ lệ học tập và sử dụng chính thức học tập`loguniform`,整数超参数使用 `randint``n_jobs=-1`标志会 trên tất cả các CPU 核心并行运行.
 
-### Những sai lầm phổ biến trong việc điều chỉnh siêu tham số
+### 超参数调优的常见错误(Lỗi phổ biến trong điều chỉnh siêu tham số)
 
-**Data leakage through preprocessing.**Nếu bạn cài đặt một bộ quy mô trên toàn bộ bộ dữ liệu trước khi xác nhận chéo, thông tin từ khoang xác nhận rò rỉ vào đào tạo.`Pipeline`Vì vậy nó chỉ phù hợp với lớp huấn luyện.
+**预处理造成数据泄漏。**Nếu trong giao dịch kiểm tra trước sử dụng bộ dữ liệu hoàn chỉnh được chuẩn bị để làm nhỏ, thông tin của kiểm tra khi bị phân tán sẽ bị rò rỉ vào đào tạo.`Pipeline`, đảm bảo chỉ phù hợp trong tập luyện.
 
-**Overfitting to the validation set.**Thực hiện hàng ngàn thử nghiệm hiệu quả tập trung vào bộ xác thực. Sử dụng xác nhận chéo tổ hợp để ước tính hiệu suất cuối cùng, hoặc giữ ra một bộ thử nghiệm riêng biệt mà bạn không bao giờ chạm vào trong thời gian điều chỉnh.
+**对验证集过拟合。** thực hiện hàng ngàn thử nghiệm thực tế tương đương với việc tập luyện trên tập hợp chứng minh.
 
-**Searching too narrow a range.**Nếu giá trị tốt nhất của bạn nằm ở giới hạn của không gian tìm kiếm của bạn, bạn đã tìm kiếm không đủ rộng. giá trị tối ưu có thể nằm ngoài phạm vi của bạn. Luôn kiểm tra xem các tham số tốt nhất có ở các cạnh không.
+**搜索范围太窄。**Nếu giá trị tốt nhất rơi vào ranh giới không gian tìm kiếm, chỉ ra rằng tìm kiếm không đủ rộng, giá trị tốt nhất có thể nằm ngoài phạm vi.
 
-**Ignoring interaction effects.**Tốc độ học tập và số lượng ước tính tương tác mạnh mẽ trong việc tăng cường. Tốc độ học tập thấp cần nhiều ước tính hơn.
+**忽略交互效应。**Trong quá trình nâng cao, tỷ lệ học tập và số lượng máy đánh giá có sự tương tác mạnh mẽ.
 
-**Not using early stopping for iterative models.**Đối với tăng gradient và mạng thần kinh, đặt n_estimators hoặc epochs lên một giá trị cao và sử dụng dừng sớm.
+**迭代模型不使用早停。**Đối với thang nâng và mạng thần kinh, sẽ n_estimators hoặc số vòng huấn luyện được đặt cho giá trị lớn hơn, sử dụng lại sớm dừng lại.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thực hiện tìm kiếm lưới và tìm kiếm ngẫu nhiên với cùng một tổng ngân sách (ví dụ, 50 đánh giá). So sánh điểm số tốt nhất được tìm thấy. Thực hiện thí nghiệm 10 lần với hạt giống khác nhau.
+1. Với cùng một ngân sách tổng thể, ví dụ: đánh giá 50 lần, chạy tìm kiếm trên mạng và tìm kiếm tùy chọn, so sánh điểm số tốt nhất của mỗi người tìm thấy.
 
-2. Thực hiện Hyperband từ đầu. Bắt đầu với 81 cấu hình, mỗi người được đào tạo cho 1 thời đại. Giữ 1/3 trên cùng tại mỗi vòng và gấp ba ngân sách của họ. So sánh tổng tính toán (tổng số tất cả thời đại trên tất cả các cấu hình) với chạy 81 cấu hình cho ngân sách đầy đủ.
+2. Từ zero thực hiện Hyperband. Từ 81 loại phân phối bắt đầu, mỗi loại phân phối 1 vòng, mỗi vòng giữ được tốt nhất 1/3, và tăng ngân sách của nó lên ba lần.
 
-3. Thêm một lập trình học tập tốc độ (cousin annealing) vào gradient tăng cường thực hiện từ Bài học 11.
+3. Để nâng cấp độ học tập của lớp 11 có hữu ích gì so với tỷ lệ học tập cố định?
 
-4. Sử dụng Optuna để điều chỉnh một RandomForestClassifier trên một tập dữ liệu thực (ví dụ, tập dữ liệu ung thư vú của sklearn). Sử dụng `optuna.visualization.plot_param_importances(study)`để xem các siêu tham số nào quan trọng nhất. Nó phù hợp với xếp hạng quan trọng từ bài học này?
+4. Sử dụng Optuna trong thực tế tập dữ liệu trên điều chỉnh RandomForestClassifier, ví dụ như sklearn của ung thư vú tập dữ liệu.`optuna.visualization.plot_param_importances(study)`Xem xem những siêu yếu tố nào quan trọng nhất có phù hợp với sự quan trọng của bài học này không?
 
-5. Thực hiện một chức năng thu thập đơn giản (Thiến thiện dự kiến) và chứng minh việc khám phá đối với khai thác.
+5. 实现一个简单采集函数 ((期望改进), hiển thị khám phá và sử dụng;; vẽ trung bình và không chắc chắn của mô hình đại lý,并 hiển thị vị trí đánh giá tiếp theo của EI 选择;;
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Hyperparameter | "A setting you choose" | A value set before training that controls the learning process, not learned from data |
-| Grid search | "Try every combination" | Exhaustive search over a specified parameter grid. Exponential cost. |
-| Random search | "Just sample randomly" | Sample hyperparameters from distributions. Covers important dimensions better than grid search. |
-| Bayesian optimization | "Smart search" | Uses a surrogate model of the objective to decide where to evaluate next, balancing exploration and exploitation |
-| Surrogate model | "A cheap approximation" | A model (usually Gaussian process) that approximates the expensive objective function from observed evaluations |
-| Acquisition function | "Where to look next" | Scores candidate points by balancing expected improvement with uncertainty. EI and UCB are common choices. |
-| Early stopping | "Stop wasting time" | Terminate training early when validation performance stops improving |
-| Hyperband | "Tournament bracket for configs" | Adaptive resource allocation: start many configs with small budgets, keep the best and increase their budgets |
-| Learning rate scheduler | "Change lr during training" | A function that adjusts the learning rate over the course of training for better convergence |
+| 超参数（Hyperparameter） | “你选择的设置” | 训练前设定、控制学习过程的值，不从数据中学习 |
+| 网格搜索（Grid Search） | “尝试所有组合” | 穷尽指定参数网格，成本呈指数增长 |
+| 随机搜索（Random Search） | “随机采样就行” | 从分布采样超参数，比网格搜索更好地覆盖重要维度 |
+| 贝叶斯优化（Bayesian Optimization） | “智能搜索” | 用目标函数的代理模型决定下一次评估位置，平衡探索与利用 |
+| 代理模型（Surrogate Model） | “低成本近似” | 根据已有评估近似昂贵目标函数的模型，通常是高斯过程 |
+| 采集函数（Acquisition Function） | “下一步看哪里” | 平衡期望改进与不确定性，为候选点评分；常用 EI 和 UCB |
+| 早停（Early Stopping） | “别再浪费时间” | 验证性能停止改善时提前终止训练 |
+| Hyperband | “配置的淘汰赛” | 自适应资源分配：让许多配置以小预算开始，保留最佳配置并增加预算 |
+| 学习率调度器（Learning Rate Scheduler） | “训练中改变 lr” | 在训练期间调整学习率以改善收敛的函数 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Bergstra & Bengio: Random Search for Hyper-Parameter Optimization (2012)](https://jmlr.org/papers/v13/bergstra12a.html)- tờ báo cho thấy lưới đánh ngẫu nhiên
-- [Snoek et al., Practical Bayesian Optimization of Machine Learning Algorithms (2012)](https://arxiv.org/abs/1206.2944)-- Optimize Bayesian cho ML
-- [Li et al., Hyperband: A Novel Bandit-Based Approach (2018)](https://jmlr.org/papers/v18/16-558.html)- giấy Hyperband
-- [Optuna: A Next-generation Hyperparameter Optimization Framework](https://arxiv.org/abs/1907.10902)- tờ Optuna
-- [Probst et al., Tunability: Importance of Hyperparameters (2019)](https://jmlr.org/papers/v20/18-444.html)-- những siêu tham số nào quan trọng
+- [Bergstra 与 Bengio：超参数优化的随机搜索（Random Search for Hyper-Parameter Optimization，2012）](https://jmlr.org/papers/v13/bergstra12a.html): chứng minh随机搜索胜过网格搜索的论文
+- [Snoek 等：机器学习算法的实用贝叶斯优化（Practical Bayesian Optimization of Machine Learning Algorithms，2012）](https://arxiv.org/abs/1206.2944): Face towards machine learning của sự cải thiện
+- [Li 等：Hyperband：一种新型多臂老虎机方法（Hyperband: A Novel Bandit-Based Approach，2018）](https://jmlr.org/papers/v18/16-558.html):Hyperband 论文
+- [Optuna：下一代超参数优化框架（A Next-generation Hyperparameter Optimization Framework）](https://arxiv.org/abs/1907.10902):Optuna 论文
+- [Probst 等：可调性：超参数的重要性（Tunability: Importance of Hyperparameters，2019）](https://jmlr.org/papers/v20/18-444.html): những siêu参数 quan trọng

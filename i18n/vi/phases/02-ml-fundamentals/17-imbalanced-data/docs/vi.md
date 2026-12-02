@@ -1,223 +1,225 @@
-# Việc xử lý dữ liệu không cân bằng
+# 处理不平衡数据(Hành động xử lý dữ liệu không cân bằng)
 
-> Khi 99% dữ liệu của bạn là "tự nhiên", độ chính xác là một lời nói dối.
+> Khi 99% dữ liệu là "bình thường", tỷ lệ chính xác là dối trá.
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 2, Lessons 01-09 (especially evaluation metrics)
-**Time:** ~90 minutes
+**Prerequisites:** 第 2 阶段，第 01–09 课，尤其是评估指标（Evaluation Metrics）
+**Time:** 约 90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện SMOTE từ đầu và giải thích cách làm thế nào quá mô hình tổng hợp khác biệt với trùng lặp ngẫu nhiên
-- Đánh giá các phân loại không cân bằng bằng bằng cách sử dụng Hàm tương quan F1, AUPRC và Matthews thay vì độ chính xác
-- So sánh trọng lượng lớp, điều chỉnh ngưỡng và chiến lược lấy mẫu lại và chọn cách tiếp cận phù hợp cho tỷ lệ mất cân bằng nhất định
-- Xây dựng một đường ống dữ liệu không cân bằng hoàn toàn kết hợp SMOTE, trọng lượng lớp và tối ưu hóa ngưỡng
+- Từ zero thực hiện SMOTE, giải thích tạo qua采样 (Synthetic Over Sampling) với tự tạo
+- Sử dụng F1、AUPRC 和马修斯 liên quan系数(Matthews Correlation Coefficient) thay thế tỷ lệ xác định đánh giá không cân bằng分类器
+- 比较类别加权 (Bộ cân) 值调优 (Bộ cân) 值调优 (Bộ cân) 值调优 (Bộ cân) 值调优 (Bộ cân) 值调优 (Bộ cân) 值调优 (Bộ cân) 值调优 (Bộ cân) 值调优 (Bộ cân) 值调优 (Bộ cân) 值调优 (Bộ cân) 值调优 (Bộ cân) 值调优 (Bộ cân) 值调优 (Bộ cân) 值调优 (Bộ cân) 值调优 (Bộ cân) 值调优 (Bộ cân) 值调优 (Bộ cân) 值调优 (Bộ cân) 值调优 (Bộ cân) 值调优 (Bộ cân) 值调优 (Bộ cân) 值调优 (Bộ cân) 值调优 (Bộ cân) 值调量) 值调优 (Bộ cân) 值调适适适)
+-  cấu trúc kết hợp SMOTE、 loại trọng lượng và giá trị tối ưu hóa hoàn toàn không cân bằng dữ liệu dòng nước
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn xây dựng một mô hình phát hiện gian lận, nó có độ chính xác 99,9%, bạn ăn mừng, sau đó bạn nhận ra nó dự đoán "không gian lận" cho mỗi giao dịch.
+Bạn xây dựng một mô hình kiểm tra gian lận, tỷ lệ xác thực đạt 99,9%. Bạn đã ăn mừng một lần, sau đó phát hiện ra nó dự đoán không gian lận trên mỗi giao dịch.
 
-Đây không phải là lỗi. Đó là điều hợp lý để làm khi chỉ có 0,1% giao dịch là gian lận. mô hình học được rằng luôn luôn đoán lớp đa số giảm thiểu lỗi tổng thể. Nó là kỹ thuật chính xác và hoàn toàn vô dụng.
+Đây không phải là sai lầm về quy trình. Khi chỉ có 0,1% giao dịch là gian lận, thì làm như vậy là hợp lý.
 
-Điều này xảy ra ở mọi nơi quan trọng phân loại thực sự. Chẩn đoán bệnh: tỷ lệ dương tính 1% . Phạm hỏng mạng: 0,01% tấn công. Thiết bị thiếu sót: 0,5% bị lỗi. Trình lọc spam: 20% spam. Dự đoán churn: 5% churners.
+Thực sự quan trọng phân loại trường hợp hiện tại: tỷ lệ chẩn đoán bệnh dương tính 1%, tỷ lệ tấn công xâm nhập mạng 0.01%, tỷ lệ thiếu sót sản xuất 0.5%, tỷ lệ rác thải chiếm 20%, tỷ lệ khách hàng mất 5%── thiểu số càng quan trọng, thường càng ít.
 
-Sự chính xác thất bại bởi vì nó đối xử với tất cả các dự đoán chính xác bằng nhau. Định nghĩa đúng một giao dịch hợp pháp và bắt kịp gian lận chính xác đều được coi là một điểm chính xác. Nhưng bắt kịp gian lận là toàn bộ lý do mô hình tồn tại. Chúng ta cần các số liệu, kỹ thuật và chiến lược đào tạo buộc mô hình chú ý đến lớp hiếm nhưng quan trọng.
+ tỷ lệ chính xác thất bại, vì nó xem xét bình đẳng tất cả các dự đoán chính xác.                                                                                                                                                                                                                                                    
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Tại sao sự chính xác không thành công
+### 准确率为何失效 (Tại sao độ chính xác không hiệu quả)
 
-Hãy xem xét một tập dữ liệu với 1000 mẫu: 990 âm, 10 dương. Một mô hình luôn dự đoán âm:
+考虑 1000 个样本的数据集:990 个负类,10 个正类――一个始终预测负类模型:
 
-|  | Predicted Positive | Predicted Negative |
+|  | 预测为正 | 预测为负 |
 |--|---|---|
-| Actually Positive | 0 (TP) | 10 (FN) |
-| Actually Negative | 0 (FP) | 990 (TN) |
+| 实际为正 | 0 (TP) | 10 (FN) |
+| 实际为负 | 0 (FP) | 990 (TN) |
 
-Độ chính xác = (0 + 990) / 1000 = 99,0%
+```math
+\text{Accuracy} = (0 + 990) / 1000 = 99.0\%
+```
 
-Mô hình này không bắt được gian lận, không mắc bệnh, không có lỗi, nhưng độ chính xác là 99%.
+Mô hình không nắm bắt bất kỳ lừa đảo, bệnh tật hoặc thiếu sót nào, nhưng tỷ lệ chính xác nói là 99%. Đây là nguy cơ sử dụng tỷ lệ chính xác trong các vấn đề không cân bằng.
 
-### Các số liệu tốt hơn
+### 更好的指标(Better Metrics)
 
-**Precision**= TP / (TP + FP). Trong tất cả những gì được đánh dấu là dương, có bao nhiêu thực sự?
+**精确率（Precision）**= $\text{TP} / (\text{TP} + \text{FP})$Trong tất cả các mẫu được đánh dấu là đúng, có bao nhiêu thực sự đúng?
 
-**Recall**= TP / (TP + FN). Trong tất cả những gì thực sự tích cực, chúng ta đã bắt được bao nhiêu?
+**召回率（Recall）**= $\text{TP} / (\text{TP} + \text{FN})$ Trong tất cả các loại thực sự đúng, bắt được bao nhiêu?
 
-**F1 Score**= 2 * độ chính xác * nhớ lại / ( độ chính xác + nhớ lại).
+**F1 得分（F1 Score）**= $2 \cdot \text{precision} \cdot \text{recall} / (\text{precision} + \text{recall})$ Đó là số trung bình và điều chỉnh, đối với tỷ lệ chính xác và tỷ lệ triệu hồi cực kỳ không cân bằng, so với toán học, tỷ lệ trung bình nặng hơn.
 
-**F-beta Score**= (1 + beta^2) * độ chính xác * nhớ lại / (beta^2 * độ chính xác + nhớ lại). Khi beta > 1, nhớ lại quan trọng hơn. Khi beta < 1, độ chính xác quan trọng hơn. F2 là phổ biến trong phát hiện gian lận (không có gian lận là tồi tệ hơn một báo động sai).
+**F-beta 得分（F-beta Score）**= $(1 + \beta^2) \cdot \text{precision} \cdot \text{recall} / (\beta^2 \cdot \text{precision} + \text{recall})$$\beta > 1$时更重视召回率,$\beta < 1$时更重视精确率── lừa đảo kiểm tra thường xuyên F2, vì bỏ qua lừa đảo hơn báo cáo sai hơn──
 
-**AUPRC**(Thành vực dưới đường cong nhớ chính xác). Giống như AUC-ROC nhưng thông tin hơn cho dữ liệu không cân bằng. Một phân loại ngẫu nhiên có AUPRC bằng tỷ lệ lớp tích cực (không phải 0,5 như ROC). Điều này làm cho sự cải thiện dễ dàng hơn để thấy.
+**精确率–召回率曲线下面积（Area Under Precision-Recall Curve，AUPRC）** tương tự như AUC-ROC, nhưng đối với dữ liệu không cân bằng có nhiều thông tin hơn.
 
-**Matthews Correlation Coefficient**= (TP * TN - FP * FN) / sqrt((TP+FP)(TP+FN)(TN+FP)(TN+FN)). dao động từ -1 đến +1. Chỉ đưa ra điểm số cao khi mô hình làm tốt trên cả hai lớp.
+**马修斯相关系数（Matthews Correlation Coefficient）**= $(\text{TP} \cdot \text{TN} - \text{FP} \cdot \text{FN}) / \sqrt{(\text{TP}+\text{FP})(\text{TP}+\text{FN})(\text{TN}+\text{FP})(\text{TN}+\text{FN})}$ phạm vi từ -1 đến +1, chỉ có mô hình đối với hai loại đều hoạt động tốt khi đưa ra điểm cao.
 
-Đối với mô hình "luôn dự đoán âm tính" ở trên: độ chính xác = 0/0 (không xác định, thường được đặt lên 0), nhớ lại = 0/10 = 0, F1 = 0, MCC = 0. Những số liệu này xác định chính xác mô hình là vô giá trị.
+Đối với mô hình  Always                                                                                                                                                                                                                                                            $\text{precision} = 0/0$, không xác định, thường设为 0;$\text{recall} = 0/10 = 0$-$\text{F1} = 0$-$\text{MCC} = 0$ Những chỉ số này đã chỉ ra rằng mô hình không có giá trị
 
-### Đường ống dữ liệu không cân bằng
+### 不平衡数据流水线 (Dòng đường ống dữ liệu không cân bằng)
 
 ```mermaid
 flowchart TD
-    A[Imbalanced Dataset] --> B{Imbalance Ratio?}
-    B -->|Mild: 80/20| C[Class Weights]
-    B -->|Moderate: 95/5| D[SMOTE + Threshold Tuning]
-    B -->|Severe: 99/1| E[SMOTE + Class Weights + Threshold]
-    C --> F[Train Model]
+    A[不平衡数据集] --> B{不平衡比例？}
+    B -->|轻度：80/20| C[类别权重]
+    B -->|中度：95/5| D[SMOTE + 阈值调优]
+    B -->|重度：99/1| E[SMOTE + 类别权重 + 阈值]
+    C --> F[训练模型]
     D --> F
     E --> F
-    F --> G[Evaluate with F1 / AUPRC / MCC]
-    G --> H{Good Enough?}
-    H -->|No| I[Try Different Strategy]
-    H -->|Yes| J[Deploy with Monitoring]
+    F --> G[使用 F1 / AUPRC / MCC 评估]
+    G --> H{足够好吗？}
+    H -->|否| I[尝试其他策略]
+    H -->|是| J[部署并监控]
     I --> B
 ```
 
-### SMOTE: Kỹ thuật lấy mẫu quá mức của thiểu số tổng hợp
+### 合成少数类过采样技术(SMOTE: Kỹ thuật lấy mẫu quá mức của thiểu số tổng hợp)
 
-Việc lấy mẫu quá nhiều ngẫu nhiên làm trùng lặp các mẫu thiểu số hiện có. Điều này hoạt động nhưng có nguy cơ quá phù hợp vì mô hình nhìn thấy các điểm giống nhau nhiều lần.
+随机过采样复制现有少数类样本―― nó hiệu quả, nhưng mô hình lặp lại nhìn thấy hoàn toàn cùng điểm, có quá phù hợp风险――
 
-SMOTE tạo ra các mẫu thiểu số tổng hợp mới có thể tin được nhưng không phải là bản sao.
+SMOTE  tạo hợp lý nhưng không phải là một bản sao của một nhóm nhỏ các mẫu mới được tạo ra.
 
-1. Đối với mỗi mẫu thiểu số x, tìm thấy các hàng x gần nhất của nó trong các mẫu thiểu số khác
-2. Chọn một hàng xóm ngẫu nhiên
-3. Tạo một mẫu mới trên phân đoạn đường giữa x và hàng x đó
+1. Đối với mỗi nhóm nhỏ$x$, trong số các mẫu khác tìm kiếm$k$个 gần đây
+2. 随机选择一个邻居
+3. Trong $x$Tạo mẫu mới trên đường dây giữa người hàng xóm
 
-Công thức: `new_sample = x + random(0, 1) * (neighbor - x)`
+公式为:`new_sample = x + random(0, 1) * (neighbor - x)`
 
-Điều này liên kết giữa các điểm thiểu số thực sự, tạo ra các mẫu trong cùng một khu vực không gian tính năng mà không chỉ sao chép dữ liệu hiện có.
+Nó tạo ra mẫu trong một số ít thực tế, trong cùng một khu vực không gian đặc trưng, chứ không phải là dữ liệu đơn giản sao chép.
 
 ```mermaid
 flowchart LR
-    subgraph Original["Original Minority Points"]
+    subgraph Original["原始少数类点"]
         P1["x1 (1.0, 2.0)"]
         P2["x2 (1.5, 2.5)"]
         P3["x3 (2.0, 1.5)"]
     end
-    subgraph SMOTE["SMOTE Generation"]
+    subgraph SMOTE["SMOTE 生成"]
         direction TB
-        S1["Pick x1, neighbor x2"]
-        S2["random t = 0.4"]
+        S1["选择 x1，邻居 x2"]
+        S2["随机取 t = 0.4"]
         S3["new = x1 + 0.4*(x2-x1)"]
         S4["new = (1.2, 2.2)"]
         S1 --> S2 --> S3 --> S4
     end
     Original --> SMOTE
-    subgraph Result["Augmented Set"]
+    subgraph Result["增广后的集合"]
         R1["x1 (1.0, 2.0)"]
         R2["x2 (1.5, 2.5)"]
         R3["x3 (2.0, 1.5)"]
-        R4["synthetic (1.2, 2.2)"]
+        R4["合成点 (1.2, 2.2)"]
     end
     SMOTE --> Result
 ```
 
-### Các chiến lược lấy mẫu so sánh
+### 采样策略比较(Tương pháp lấy mẫu So sánh)
 
-**Random Oversampling**: lấy mẫu thiểu số trùng lặp để phù hợp với số lượng đa số.
-- Lợi thế: đơn giản, không mất thông tin
-- Khối tác: các bản sao chính xác gây ra quá phù hợp, tăng thời gian đào tạo
+**随机过采样（Random Oversampling）**: Tái lại một số lượng nhỏ, làm cho số lượng giống như đa số các loại.
+- 优点: đơn giản, không mất thông tin
+- 缺点: hoàn toàn重复的点 dẫn đến quá phù hợp, thời gian tập luyện tăng
 
-**Random Undersampling**: loại bỏ các mẫu đa số để phù hợp với số lượng thiểu số.
-- Lợi thế: đào tạo nhanh, đơn giản
-- Nhược điểm: loại bỏ dữ liệu đa số có thể hữu ích, sự khác biệt cao hơn
+**随机欠采样（Random Undersampling）**: xóa đa số các loại mẫu, làm cho số lượng giống với số ít các loại.
+- 优点: training快,简单
+- 缺点: bỏ đi hầu hết các loại dữ liệu có thể hữu ích, tỷ lệ khác nhau cao hơn
 
-**SMOTE**: tạo mẫu thiểu số tổng hợp thông qua việc phân cực.
-- Lợi thế: tạo ra các điểm dữ liệu mới, giảm quá phù hợp so với việc lấy mẫu quá nhiều ngẫu nhiên
-- Khối tác: có thể tạo ra các mẫu tiếng ồn gần ranh giới quyết định, không tính đến phân phối lớp đa số
+**SMOTE**: Thông qua nhập giá trị tạo ra tạo ra một số ít các mẫu.
+- 优点: tạo điểm dữ liệu mới, so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với so với
+- 缺点: có thể tạo ra tiếng ồn gần biên giới quyết định, không tính đến đa số phân bố
 
-| Strategy | Data Changed | Risk | When to Use |
+| 策略 | 数据变化 | 风险 | 适用情况 |
 |----------|-------------|------|-------------|
-| Oversample | Minority duplicated | Overfitting | Small datasets, moderate imbalance |
-| Undersample | Majority removed | Information loss | Large datasets, want fast training |
-| SMOTE | Synthetic minority added | Boundary noise | Moderate imbalance, enough minority samples for k-NN |
+| 过采样（Oversample） | 复制少数类 | 过拟合 | 小数据集、中度不平衡 |
+| 欠采样（Undersample） | 删除多数类 | 信息损失 | 大数据集、希望训练快 |
+| SMOTE | 添加合成少数类 | 边界噪声 | 中度不平衡，少数类样本足够用于 k 近邻 |
 
-### Tín trọng lớp
+### 类别权重(Tánh nặng lớp)
 
-Thay vì thay đổi dữ liệu, thay đổi cách mô hình xử lý lỗi. Đưa trọng lượng cao hơn cho phân loại sai nhóm thiểu số.
+Không thay đổi dữ liệu, mà thay đổi cách mô hình đối xử với sai lầm.
 
-Đối với một vấn đề nhị phân với 950 mẫu âm và 50 mẫu dương:
-- trọng lượng cho lớp âm = n_samples / (2 * n_negative) = 1000 / (2 * 950) = 0.526
-- trọng lượng cho lớp tích cực = n_samples / (2 * n_positive) = 1000 / (2 * 50) = 10,0
+Đối với các vấn đề có chứa 950 loại tiêu cực, 50 loại chính xác:
+- 负类权重 = $n_{\text{samples}} / (2 \cdot n_{\text{negative}}) = 1000 / (2 \cdot 950) = 0.526$
+- 正类权重 = $n_{\text{samples}} / (2 \cdot n_{\text{positive}}) = 1000 / (2 \cdot 50) = 10.0$
 
-Nhóm tích cực có trọng lượng 19x. Việc phân loại sai một mẫu tích cực có giá trị tương đương với việc phân loại sai 19 mẫu tiêu cực. Mô hình buộc phải chú ý đến lớp thiểu số.
+Cần trọng lượng chính là 19 lần của loại tiêu cực. Giá của một mẫu loại chính tương đương với số lượng của 19 mẫu loại tiêu cực.
 
-Trong sự lùi lại hậu cần, điều này thay đổi hàm mất mát:
+Trong logic regression, điều này sẽ sửa đổi hàm mất tích:
 
+```math
+\text{weighted\_loss} = -\sum \bigl( w_i \cdot [y_i \log(p_i) + (1-y_i) \log(1-p_i)] \bigr)
 ```
-weighted_loss = -sum(w_i * [y_i * log(p_i) + (1-y_i) * log(1-p_i)])
-```
 
-nơi w_i phụ thuộc vào lớp mẫu i.
+Trong số đó $w_i$取决于样本 $i$                                                                                                                                                                                                                                                              
 
-Các trọng lượng lớp học bằng toán học với việc lấy mẫu quá mức trong kỳ vọng, nhưng không tạo ra các điểm dữ liệu mới. Điều này làm cho chúng nhanh hơn và tránh nguy cơ quá phù hợp của các mẫu trùng lặp.
+Từ mức độ mong đợi, quyền phân loại và trọng lượng quá tải trên các giá trị toán học, nhưng không cần phải tạo ra các điểm dữ liệu mới, do đó nhanh hơn, cũng tránh rủi ro quá tải của các mẫu tái tạo.
 
-### Định hướng ngưỡng
+### 值调优(Tích chỉnh ngưỡng)
 
-Hầu hết các phân loại tạo ra một xác suất. ngưỡng mặc định là 0,5: nếu P (( dương) >= 0,5, dự đoán dương. Nhưng 0.5 là tùy ý. Khi các lớp không cân bằng, ngưỡng tối ưu thường thấp hơn nhiều.
+                                                                                                                                                                                                                                                              $P(\text{positive}) \ge 0.5$, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,
 
-Quá trình:
-1. Trình mẫu
-2. Nhận dự đoán xác suất trên bộ xác thực
-3. Các ngưỡng lọc từ 0,0 đến 1,0
-4. Xét F1 (hoặc số liệu bạn chọn) tại mỗi ngưỡng
-5. Chọn ngưỡng tối đa hóa số lượng của bạn
+过程如下:
+1. 训练模型
+2. 获取验证集预测概率
+3. 遍历 0.0 đến 1.0  giá trị
+4. Trong mỗi giá trị tính F1 hoặc chỉ số được chọn
+5. 选择使指标最大的值
 
 ```mermaid
 flowchart LR
-    A[Model] --> B[Predict Probabilities]
-    B --> C[Sweep Thresholds 0.0 to 1.0]
-    C --> D[Compute F1 at Each]
-    D --> E[Pick Best Threshold]
-    E --> F[Use in Production]
+    A[模型] --> B[预测概率]
+    B --> C[遍历 0.0 到 1.0 的阈值]
+    C --> D[计算各阈值的 F1]
+    D --> E[选择最佳阈值]
+    E --> F[用于生产]
 ```
 
-Một mô hình có thể phát ra P ((trận gian) = 0,15 cho một giao dịch gian lận. Ở ngưỡng 0,5, nó được phân loại là không gian lận. Ở ngưỡng 0,10, nó được bắt đúng. Độ cân bằng xác suất ít quan trọng hơn xếp hạng - miễn là gian lận có xác suất cao hơn không gian lận, có một ngưỡng phân biệt chúng.
+Mô hình có thể được chuyển sang một giao dịch lừa đảo$P(\text{fraud}) = 0.15$ giá trị 0,5  được đánh giá là không gian lận,  giá trị 0,10  thì có thể nắm bắt đúng .
 
-### Học hỏi có giá trị
+### 成本敏感学习(Sự học chi phí nhạy cảm)
 
-Việc tổng hợp trọng lượng lớp thay vì chi phí đồng nhất, chỉ định chi phí phân loại sai:
+Đây là sự quảng bá của loại quyền trọng. Không sử dụng chi phí thống nhất, mà chỉ định chi phí phân loại sai:
 
-| | Predict Positive | Predict Negative |
+| | 预测为正 | 预测为负 |
 |--|---|---|
-| Actually Positive | 0 (correct) | C_FN = 100 |
-| Actually Negative | C_FP = 1 | 0 (correct) |
+| 实际为正 | 0（正确） | $C_{\text{FN}} = 100$ |
+| 实际为负 | $C_{\text{FP}} = 1$ | 0（正确） |
 
-Thiếu giao dịch gian lận (FN) tốn kém hơn 100 lần so với báo động sai (FP). mô hình tối ưu hóa cho tổng chi phí, không phải tổng số lỗi.
+漏掉欺诈交易 (FN) 费用是错报 (FP) 费用是错报 (FP) 费用是错报 (FP) 费用是错报 (FP) 费用是错报 (FP) 费用是错报 (FP) 费用是错报 (FP) 费用是错报 (FP) 费用是错报 (FP) 费用是错报 (FP) 费用是错报 (FP) 费用是错报 (FP) 费用是错报 (FP) 费用是错报 (FP) 费用是错报 (FP) 费用是错报 (FP) 费用是错报 (FP) 费用是错误数而不是总错误数) 费用是错报 (FP) 费用是错报 (FP) 费用是错报 (FP) 费用是错报) 费用是错报 (FP) 费用是错报错报的费用是错报错报的费用是错报错报的费用是错报的费用
 
-Đây là cách tiếp cận có nguyên tắc nhất khi bạn có thể ước tính chi phí trong thế giới thực. Một chẩn đoán ung thư bị bỏ qua có chi phí rất khác với một báo động sai dẫn đến một sinh thiết bổ sung. Làm cho chi phí này rõ ràng buộc các sự thỏa hiệp đúng đắn.
+ Đánh giá chi phí thực tế, đây là phương pháp có nguyên tắc nhất.
 
-### Hình ảnh dòng chảy quyết định
+### 决策流程图(Tình trình xử lý quyết định)
 
 ```mermaid
 flowchart TD
-    A[Start: Imbalanced Dataset] --> B{How imbalanced?}
-    B -->|"< 70/30"| C["Mild: try class weights first"]
-    B -->|"70/30 to 95/5"| D["Moderate: SMOTE + class weights"]
-    B -->|"> 95/5"| E["Severe: combine multiple strategies"]
-    C --> F{Enough data?}
+    A[开始：不平衡数据集] --> B{不平衡程度？}
+    B -->|"< 70/30"| C["轻度：先尝试类别权重"]
+    B -->|"70/30 to 95/5"| D["中度：SMOTE + 类别权重"]
+    B -->|"> 95/5"| E["重度：组合多种策略"]
+    C --> F{数据足够吗？}
     D --> F
     E --> F
-    F -->|"< 1000 samples"| G["Oversample or SMOTE, avoid undersampling"]
-    F -->|"1000-10000"| H["SMOTE + threshold tuning"]
-    F -->|"> 10000"| I["Undersampling OK, or class weights"]
-    G --> J[Train + Evaluate with F1/AUPRC]
+    F -->|"< 1000 个样本"| G["过采样或 SMOTE，避免欠采样"]
+    F -->|"1000-10000"| H["SMOTE + 阈值调优"]
+    F -->|"> 10000"| I["可欠采样，或使用类别权重"]
+    G --> J[训练，并用 F1/AUPRC 评估]
     H --> J
     I --> J
-    J --> K{Recall high enough?}
-    K -->|No| L[Lower threshold]
-    K -->|Yes| M{Precision acceptable?}
-    M -->|No| N[Raise threshold or add features]
-    M -->|Yes| O[Ship it]
+    J --> K{召回率足够高吗？}
+    K -->|否| L[降低阈值]
+    K -->|是| M{精确率可接受吗？}
+    M -->|否| N[提高阈值或增加特征]
+    M -->|是| O[交付]
 ```
 
 ```figure
 class-imbalance
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Tạo một bộ dữ liệu không cân bằng
+### 第 1 步:生成不平衡数据集 (Tạo ra một bộ dữ liệu không cân bằng)
 
 ```python
 import numpy as np
@@ -236,7 +238,7 @@ def make_imbalanced_data(n_majority=950, n_minority=50, seed=42):
     return X[shuffle_idx], y[shuffle_idx]
 ```
 
-### Bước 2: SMOTE từ đầu
+### 第 2 步: Từ零实现 SMOTE(SMOTE từ đầu)
 
 ```python
 def euclidean_distance(a, b):
@@ -271,7 +273,7 @@ def smote(X_minority, k=5, n_synthetic=100, seed=42):
     return np.array(synthetic)
 ```
 
-### Bước 3: Tiêu chuẩn quá và thiếu mẫu ngẫu nhiên
+### 第 3 步:随机过采样与缺采样 (Tạm dịch:随机过采样与缺采样)
 
 ```python
 def random_oversample(X, y, seed=42):
@@ -316,7 +318,7 @@ def random_undersample(X, y, seed=42):
     return X_out[shuffle], y_out[shuffle]
 ```
 
-### Bước 4: Khản hồi hậu cần với trọng lượng lớp
+### 第 4 步:带类别权重的逻辑归归(Logistic Regression with Class Weights)
 
 ```python
 def sigmoid(z):
@@ -353,7 +355,7 @@ def compute_class_weights(y):
     return np.array([weight_map[yi] for yi in y])
 ```
 
-### Bước 5: Định hướng ngưỡng
+### 第 5 步:值调优 (Tình chỉnh ngưỡng)
 
 ```python
 def find_optimal_threshold(y_true, y_probs, metric="f1"):
@@ -382,7 +384,7 @@ def find_optimal_threshold(y_true, y_probs, metric="f1"):
     return best_threshold, best_score
 ```
 
-### Bước 6: Các chức năng đánh giá
+### 第 6 步: đánh giá hàm
 
 ```python
 def confusion_matrix_values(y_true, y_pred):
@@ -412,7 +414,7 @@ def compute_metrics(y_true, y_pred):
     }
 ```
 
-### Bước 7: So sánh tất cả các phương pháp tiếp cận
+### 第 7 步:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:Bước:B)
 
 ```python
 X, y = make_imbalanced_data(950, 50, seed=42)
@@ -453,17 +455,23 @@ w_cw, b_cw = logistic_regression_weighted(
 probs_cw = sigmoid(X_test @ w_cw + b_cw)
 preds_cw = (probs_cw >= 0.5).astype(int)
 
-# Threshold tuning (tune on held-out validation set, not test set)
-probs_val = sigmoid(X_val @ w_cw + b_cw)
+# Threshold tuning (tune on a validation slice of the training set, not the test set)
+val_split = int(0.75 * len(y_train))
+X_tr, X_val = X_train[:val_split], X_train[val_split:]
+y_tr, y_val = y_train[:val_split], y_train[val_split:]
+w_val, b_val = logistic_regression_weighted(
+    X_tr, y_tr, compute_class_weights(y_tr), lr=0.1, epochs=300
+)
+probs_val = sigmoid(X_val @ w_val + b_val)
 best_thresh, best_f1 = find_optimal_threshold(y_val, probs_val, metric="f1")
 preds_thresh = (probs_cw >= best_thresh).astype(int)
 ```
 
-Các tập tin mã chạy tất cả trong một kịch bản và in kết quả.
+代码文件在单脚本中运行以上全部内容并印结果──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Với việc học scikit và học không cân bằng, những kỹ thuật này là một dòng:
+Sử dụng học tập nhỏ và học tập không cân bằng, những kỹ thuật này đều có thể được sử dụng:
 
 ```python
 from sklearn.linear_model import LogisticRegression
@@ -493,42 +501,42 @@ pipeline.fit(X_train, y_train)
 print(classification_report(y_test, pipeline.predict(X_test)))
 ```
 
-Các thực hiện từ đầu cho thấy chính xác những gì mỗi kỹ thuật làm. SMOTE chỉ là k-NN phân cực trên lớp thiểu số. lớp trọng lượng nhân sự mất mát. điều chỉnh ngưỡng là một vòng quay trước cắt. Không có phép thuật.
+Từ thực hiện rõ ràng cho thấy tác dụng của mỗi loại kỹ thuật: SMOTE chỉ đối với một số ít các loại làm việc gần lề giá trị, các loại quyền tăng lên trong mất mát,  giá trị điều chỉnh là trải qua các điểm cắt đứt của vòng.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
-- `outputs/skill-imbalanced-data.md`-- một danh sách kiểm tra quyết định để xử lý các vấn đề phân loại không cân bằng
+本课产 出:
+- `outputs/skill-imbalanced-data.md`: xử lý các vấn đề không cân bằng
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Borderline-SMOTE**: sửa đổi thực hiện SMOTE để chỉ tạo mẫu tổng hợp cho các điểm thiểu số gần biên giới quyết định (những điểm k gần nhất của họ bao gồm các mẫu lớp đa số). So sánh kết quả với SMOTE tiêu chuẩn trên một tập dữ liệu nơi các lớp chồng chéo.
+1. **边界 SMOTE（Borderline-SMOTE）：** sửa đổi SMOTE, chỉ tạo ra các điểm tổng hợp gần biên giới quyết định, tức là các điểm có đa số các điểm trong các nhóm gần đó.
 
-2. **Cost matrix optimization**: thực hiện học tập nhạy cảm với chi phí khi các mô hình chi phí là một tham số. Tạo một hàm lấy một mô hình chi phí và trả lại các dự đoán tối ưu để giảm thiểu chi phí dự kiến.
+2. **成本矩阵优化：**Thực hiện các mô hình học chi phí nhạy cảm với các đối số. Tạo hàm, nhập mô hình chi phí, trả lại tối thiểu hóa dự đoán chi phí.
 
-3. **Threshold calibration**: thực hiện quy mô Platt (giải chỉnh một sự lùi hậu cần trên các sản phẩm thô của mô hình để tạo ra xác suất chuẩn bị). So sánh đường cong nhớ chính xác trước và sau khi chuẩn bị.
+3. **阈值校准：**实现 Platt 缩放(Platt Scaling), trong mô hình đầu tiên xuất phát trên phù hợp logic trở lại, tạo xác suất xác định 概率──
 
-4. **Ensemble with balanced bagging**: đào tạo nhiều mô hình, mỗi mô hình trên một mẫu bootstrap cân bằng (tất cả thiểu số + phụ tập hợp ngẫu nhiên của đa số).
+4. **平衡装袋集成（Balanced Bagging）：**训练多模型, mỗi sử dụng mô hình tự trợ cân bằng, tức là toàn bộ các nhóm nhỏ cộng với đa số các nhóm nhỏ.
 
-5. **Imbalance ratio experiment**: lấy một bộ dữ liệu cân bằng và tăng dần tỷ lệ mất cân bằng (50/50, 70/30, 90/10, 95/5, 99/1). Đối với mỗi tỷ lệ, tập với và không có SMOTE.
+5. **不平衡比例实验：**取一个平衡数据集,逐步增加不平衡比例:50/50、70/30、90/10、95/5、99/1── mỗi tỷ lệ đều phân biệt trong việc sử dụng và không sử dụng SMOTE 时训练, vẽ hai phương pháp F1 随比例变化的曲线──SMOTE Từ tỷ lệ nào bắt đầu có tác động rõ ràng?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Class imbalance | "One class has way more samples" | The distribution of classes in the dataset is significantly skewed, causing models to favor the majority class |
-| SMOTE | "Synthetic oversampling" | Creates new minority samples by interpolating between existing minority samples and their k-nearest minority neighbors |
-| Class weights | "Making errors on rare classes more expensive" | Multiplying the loss function by class-specific weights so the model penalizes minority misclassification more heavily |
-| Threshold tuning | "Moving the decision boundary" | Changing the probability cutoff for classification from the default 0.5 to a value that optimizes the desired metric |
-| Precision-recall tradeoff | "You cannot have both" | Lowering the threshold catches more positives (higher recall) but also flags more false positives (lower precision), and vice versa |
-| AUPRC | "Area under the PR curve" | Summarizes the precision-recall curve into a single number; more informative than AUC-ROC when classes are heavily imbalanced |
-| Matthews Correlation Coefficient | "The balanced metric" | A correlation between predicted and actual labels that produces a high score only when the model performs well on both classes |
-| Cost-sensitive learning | "Different mistakes cost different amounts" | Incorporating real-world misclassification costs into the training objective so the model optimizes for total cost, not error count |
-| Random oversampling | "Duplicate the minority" | Repeating minority class samples to balance class counts; simple but risks overfitting to duplicated points |
+| 类别不平衡（Class Imbalance） | “一个类别样本多得多” | 数据集类别分布显著偏斜，使模型偏向多数类 |
+| SMOTE | “合成过采样” | 在现有少数类样本与其 k 个最近少数类邻居间插值，创建新少数类样本 |
+| 类别权重（Class Weights） | “稀有类犯错代价更高” | 用类别特定权重乘损失函数，让模型更重地惩罚少数类误分类 |
+| 阈值调优（Threshold Tuning） | “移动决策边界” | 将分类概率截断点从默认 0.5 改为优化目标指标的值 |
+| 精确率–召回率权衡（Precision-Recall Tradeoff） | “不能两全” | 降低阈值捕捉更多正类、提高召回率，但也标记更多假阳性、降低精确率；反之亦然 |
+| 精确率–召回率曲线下面积（AUPRC） | “PR 曲线下的面积” | 将 PR 曲线汇总为一个数字，类别严重不平衡时比 AUC-ROC 更有信息量 |
+| 马修斯相关系数（Matthews Correlation Coefficient） | “平衡的指标” | 预测与实际标签之间的相关性，只有模型对两类均表现良好时才得到高分 |
+| 成本敏感学习（Cost-Sensitive Learning） | “不同错误代价不同” | 将真实误分类成本纳入训练目标，使模型优化总成本而非错误数量 |
+| 随机过采样（Random Oversampling） | “复制少数类” | 重复少数类样本以平衡数量，简单但可能对重复点过拟合 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [SMOTE: Synthetic Minority Over-sampling Technique (Chawla et al., 2002)](https://arxiv.org/abs/1106.1813)-- bài báo SMOTE ban đầu, vẫn là công trình được trích dẫn nhiều nhất về việc học không cân bằng
-- [Learning from Imbalanced Data (He & Garcia, 2009)](https://ieeexplore.ieee.org/document/5128907)-- khảo sát toàn diện bao gồm các phương pháp lấy mẫu, chi phí và thuật toán
-- [imbalanced-learn documentation](https://imbalanced-learn.org/stable/)-- Thư viện Python với các biến thể SMOTE, chiến lược lấy mẫu thấp và tích hợp đường ống
-- [The Precision-Recall Plot Is More Informative than the ROC Plot (Saito & Rehmsmeier, 2015)](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0118432)-- khi nào và tại sao nên thích đường cong PR hơn đường cong ROC cho các vấn đề không cân bằng
+- [SMOTE：合成少数类过采样技术（Synthetic Minority Over-sampling Technique，Chawla 等，2002）](https://arxiv.org/abs/1106.1813):SMOTE Original Essays, vẫn là những công việc được trích dẫn nhiều nhất trong lĩnh vực học tập không cân bằng
+- [从不平衡数据中学习（Learning from Imbalanced Data，He 与 Garcia，2009）](https://ieeexplore.ieee.org/document/5128907): bao gồm các quy trình, chi phí nhạy cảm và tổng quan về phương pháp thuật toán
+- [imbalanced-learn 文档](https://imbalanced-learn.org/stable/): cung cấp SMOTE 变体、欠采样策略和流水线集成的Python库
+- [精确率–召回率图比 ROC 图更有信息量（The Precision-Recall Plot Is More Informative than the ROC Plot，Saito 与 Rehmsmeier，2015）](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0118432): không cân bằng trong quan hệ PR 曲线

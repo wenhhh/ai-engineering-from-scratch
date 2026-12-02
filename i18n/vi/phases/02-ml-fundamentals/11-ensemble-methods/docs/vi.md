@@ -1,195 +1,195 @@
-# Kết hợp các phương pháp
+# 集成方法(Tích hợp các phương pháp)
 
-> Một nhóm học sinh yếu đuối, kết hợp đúng cách, trở thành học sinh mạnh mẽ. Đây không phải là một ẩn dụ. Đó là một định lý.
+> Một nhóm người học yếu (Weak Learners) qua một nhóm người học mạnh (Strong Learners)
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 2, Lesson 10 (Bias-Variance Tradeoff)
-**Time:** ~120 minutes
+**Prerequisites:** 第 2 阶段，第 10 课：偏差–方差权衡（Bias-Variance Tradeoff）
+**Time:** 约 120 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện AdaBoost và gradient boosting từ đầu và giải thích làm thế nào boosting theo trình tự làm giảm sự thiên vị
-- Xây dựng một tập hợp đóng gói và chứng minh cách trung bình các mô hình không liên quan làm giảm sự khác biệt mà không tăng thiên vị
-- So sánh việc đóng gói, tăng cường và xếp chồng về thành phần lỗi nào mà mỗi phương pháp nhắm mục tiêu
-- Đánh giá sự đa dạng của nhóm và giải thích lý do tại sao độ chính xác bỏ phiếu đa số được cải thiện với những người học yếu độc lập hơn
+- Từ zero thực hiện AdaBoost và gradient Boosting), giải thích cách nâng cấp để giảm sự phân biệt
+- 构建装袋集成(Bagging Ensemble), trình bày cho các mô hình liên quan tìm kiếm trung bình làm thế nào để giảm tỷ lệ chênh lệch trong trường hợp không tăng chênh lệch
+- 比较装袋(Bagging) 提升(Boosting) và堆叠(Stacking) từng đối với các lỗi khác biệt
+- 评估集成多样性(Trong nhau đa dạng), giải thích tăng độc lập yếu học máy vì sao có thể nâng cao tỷ lệ xác thực đa số bỏ phiếu
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một cây quyết định đơn giản là nhanh chóng để đào tạo và dễ dàng để giải thích, nhưng nó vượt quá. Một mô hình tuyến tính đơn lẻ phù hợp với các ranh giới phức tạp. Bạn có thể dành nhiều ngày để thiết kế kiến trúc mô hình hoàn hảo. hoặc bạn có thể kết hợp một loạt các mô hình không hoàn hảo và có được một cái gì đó tốt hơn bất kỳ của họ riêng lẻ.
+单棵决策树 (单棵决策树) 训练快、易解释,但过于适合――单个线性模型在复杂边界上又过于不适合―― bạn có thể mất vài ngày để thiết kế cấu trúc mô hình hoàn hảo, bạn cũng có thể kết hợp một nhóm mô hình không hoàn hảo, bạn có được kết quả tốt hơn so với bất kỳ mô hình nào trong số đó――
 
-Các phương pháp tập hợp thực hiện chính xác điều này. Chúng là kỹ thuật đáng tin cậy nhất để giành chiến thắng trong các cuộc thi Kaggle trên dữ liệu bảng, chúng cung cấp năng lượng cho hầu hết các hệ thống ML sản xuất, và chúng minh họa sự giao dịch sự biến đổi thiên vị trong hành động.
+Cách tích hợp thực hiện chính xác điều này. Chúng là những công nghệ đáng tin cậy nhất trong cuộc thi dữ liệu biểu mẫu, hỗ trợ cho hệ thống học máy trong hầu hết môi trường sản xuất, cũng cho thấy tác dụng thực tế của việc cân bằng sự phân biệt đối xử.
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Tại sao các nhóm nhóm làm việc
+### 集成为何有效 (Tại sao các nhóm lại làm việc)
 
-Giả sử bạn có N phân loại độc lập, mỗi loại có độ chính xác p > 0.5.
+假设有 $N$个独立分类器 (đặc biệt là các phân loại), mỗi phân loại có tỷ lệ xác định$p > 0.5$多数投票的准确率为:
 
+```math
+P(\text{majority correct}) = \sum_{k > N/2} \binom{N}{k} p^k (1-p)^{N-k}
 ```
-P(majority correct) = sum over k > N/2 of C(N,k) * p^k * (1-p)^(N-k)
-```
 
-Đối với 21 phân loại, mỗi loại có độ chính xác 60%, độ chính xác đa số là khoảng 74%. Với 101 phân loại, nó tăng lên 84%.
+Nếu có 21 tỷ lệ chính xác trung bình là 60% trong phân loại, tỷ lệ chính xác của đa số phiếu là khoảng 74%; tăng lên 101%, tỷ lệ chính xác tăng lên 84%.
 
-Điều kiện chính là **diversity**Nếu tất cả các mô hình đều mắc sai lầm tương tự, việc kết hợp chúng không giúp gì.
+关键 yêu cầu là**多样性（Diversity）**Nếu tất cả các mô hình đều mắc sai lầm tương tự, việc kết hợp chúng sẽ không giúp gì.
 
-- Các bộ phận đào tạo khác nhau (trong đậu)
-- Các bộ phận khác nhau (rừng ngẫu nhiên)
-- Việc sửa lỗi theo trình tự (thúc đẩy)
-- Các gia đình mô hình khác nhau (lắp xếp)
+- Sử dụng khác nhau tập luyện
+- Sử dụng khác nhau đặc trưng (từ:                                                                                                                                                                                                                                                          
+- Ước sửa lỗi
+- Sử dụng khác biệt模型家族 (tài lưỡi)
 
-### Tải túi (Tổ hợp cột cột)
+### 装袋:自助聚合(Bài đệm / Bootstrap Aggregating)
 
-Bagging tạo ra sự đa dạng bằng cách đào tạo từng mô hình trên một mẫu bootstrap khác nhau của dữ liệu đào tạo.
+装袋通过让每个模型在训练数据的不同自助采样 (Bootstrap Sample) 训练上创造多样性.
 
 ```mermaid
 flowchart TD
-    D[Training Data] --> B1[Bootstrap Sample 1]
-    D --> B2[Bootstrap Sample 2]
-    D --> B3[Bootstrap Sample 3]
-    D --> BN[Bootstrap Sample N]
+    D[训练数据] --> B1[自助样本 1]
+    D --> B2[自助样本 2]
+    D --> B3[自助样本 3]
+    D --> BN[自助样本 N]
 
-    B1 --> M1[Model 1]
-    B2 --> M2[Model 2]
-    B3 --> M3[Model 3]
-    BN --> MN[Model N]
+    B1 --> M1[模型 1]
+    B2 --> M2[模型 2]
+    B3 --> M3[模型 3]
+    BN --> MN[模型 N]
 
-    M1 --> V[Average or Majority Vote]
+    M1 --> V[平均或多数投票]
     M2 --> V
     M3 --> V
     MN --> V
 
-    V --> P[Final Prediction]
+    V --> P[最终预测]
 ```
 
-Một mẫu bootstrap được vẽ với thay thế từ dữ liệu ban đầu, cùng kích thước với ban đầu. Khoảng 63,2% các mẫu độc đáo xuất hiện trong mỗi bootstrap.
+Mô hình tự trợ thông qua dữ liệu nguyên thủy được lấy lại, kích thước giống như dữ liệu nguyên thủy. Mỗi mô hình tự trợ bao gồm khoảng 63,2% các mẫu nguyên thủy khác nhau, phần còn lại là 36,8% được gọi là mẫu ngoài túi.
 
-Bagging làm giảm sự khác biệt mà không làm tăng sự thiên vị nhiều. Mỗi cây cá nhân vượt quá mẫu bootstrap của nó, nhưng quá phù hợp khác nhau cho mỗi cây, vì vậy trung bình hủy bỏ tiếng ồn.
+装袋在不明显增加偏差的情况下降低方差. Mỗi cây sẽ phù hợp với mẫu tự trợ của riêng mình, nhưng mỗi cây phù hợp khác nhau, do đó tìm kiếm trung bình có thể抵消噪音.
 
-**Random Forests**Các cây có thể được phân chia với một sự xoay quanh khác nhau: mỗi lần phân chia, chỉ có một bộ phụ ngẫu nhiên của các tính năng được xem xét.`sqrt(n_features)`cho việc phân loại và`n_features / 3`cho sự hồi quy.
+**随机森林（Random Forests）**Trên cơ sở của bao bì, tăng thêm một bước: mỗi phân chia chỉ tính đến các tập hợp đặc điểm được chọn theo thời gian.`sqrt(n_features)`, trong hồi hương`n_features / 3`
 
-### Tăng cường (Sự sửa lỗi theo trình tự)
+### 提升:顺序纠错(Tăng cường / Lửa lỗi theo trình)
 
-Tăng cường các mô hình tàu theo trình tự. Mỗi mô hình mới tập trung vào các ví dụ mà các mô hình trước đã sai.
+提升按顺序训练模型, mỗi mô hình mới đều重点处理 trước mô hình dự đoán sai lầm mẫu。
 
 ```mermaid
 flowchart LR
-    D[Data with weights] --> M1[Model 1]
-    M1 --> E1[Find errors]
-    E1 --> W1[Increase weights on errors]
-    W1 --> M2[Model 2]
-    M2 --> E2[Find errors]
-    E2 --> W2[Increase weights on errors]
-    W2 --> M3[Model 3]
-    M3 --> F[Weighted sum of all models]
+    D[带权重的数据] --> M1[模型 1]
+    M1 --> E1[找出错误]
+    E1 --> W1[增加错误样本的权重]
+    W1 --> M2[模型 2]
+    M2 --> E2[找出错误]
+    E2 --> W2[增加错误样本的权重]
+    W2 --> M3[模型 3]
+    M3 --> F[所有模型的加权和]
 ```
 
-Tăng cường làm giảm sự thiên vị. Mỗi mô hình mới sửa chữa các lỗi hệ thống của tập hợp cho đến nay. Dự đoán cuối cùng là một tổng cân của tất cả các mô hình, nơi mô hình tốt hơn có được trọng lượng cao hơn.
+提升降偏差──每个新模型纠正正正正前集成的系统性错误──最终预测是所有模型的加权和,表现更好的模型获得更高权重──
 
-Sự thỏa hiệp: tăng cường có thể quá phù hợp nếu bạn chạy quá nhiều vòng, bởi vì nó tiếp tục phù hợp với các ví dụ khó khăn hơn, một số trong đó có thể là tiếng ồn.
+Giá: Khi số vòng quá nhiều, nâng có thể quá phù hợp, vì nó tiếp tục phù hợp với các mẫu khó khăn hơn, trong đó có một số có thể chỉ là tiếng ồn.
 
-### AdaBoost
+### 自适应提升 (AdaBoost)
 
-AdaBoost (Adaptive Boosting) là thuật toán tăng cường thực tế đầu tiên. Nó hoạt động với bất kỳ học viên cơ bản nào, thường là các con quyết định (thiên sâu -1).
+tự适应提升 (AdaBoost / Adaptive Boosting) là thuật toán nâng cao thực tế thứ nhất. Nó được áp dụng cho bất kỳ cơ sở học tập nào.
 
-Khóa toán:
+算法如下:
 
 ```
-1. Initialize sample weights: w_i = 1/N for all i
+1. 初始化样本权重：对所有 i，w_i = 1/N
 
-2. For t = 1 to T:
-   a. Train weak learner h_t on weighted data
-   b. Compute weighted error:
+2. 对 t = 1 到 T：
+   a. 在加权数据上训练弱学习器 h_t
+   b. 计算加权误差：
       err_t = sum(w_i * I(h_t(x_i) != y_i)) / sum(w_i)
-   c. Compute model weight:
+   c. 计算模型权重：
       alpha_t = 0.5 * ln((1 - err_t) / err_t)
-   d. Update sample weights:
+   d. 更新样本权重：
       w_i = w_i * exp(-alpha_t * y_i * h_t(x_i))
-   e. Normalize weights to sum to 1
+   e. 归一化权重，使其总和为 1
 
-3. Final prediction: H(x) = sign(sum(alpha_t * h_t(x)))
+3. 最终预测：H(x) = sign(sum(alpha_t * h_t(x)))
 ```
 
-Các mô hình có lỗi thấp hơn sẽ có alpha cao hơn. Các mẫu được phân loại sai nhận được trọng lượng cao hơn vì vậy mô hình tiếp theo tập trung vào chúng.
+误差较低的模型获得更大的 alpha──误分类样本获得更高权重,让下一个模型重点关注它们──
 
-### Tăng dần
+### 梯度提升 (Tăng cường cấp độ)
 
-Tăng cường gradient tổng hợp tăng lên các hàm mất tùy ý. Thay vì cân nhắc lại các mẫu, nó phù hợp với mỗi mô hình mới với các dư thừa (tăng gradient tiêu cực của mất mát) của bộ sưu tập hiện tại.
+梯度提升将升升方法推广到任意损失函数──它 không đối với mẫu tái thêm quyền, mà là để mỗi mô hình mới phù hợp với dư lượng của tích hợp hiện tại (Restables), tức là 负梯度 của mất.
 
 ```
-1. Initialize: F_0(x) = argmin_c sum(L(y_i, c))
+1. 初始化：F_0(x) = argmin_c sum(L(y_i, c))
 
-2. For t = 1 to T:
-   a. Compute pseudo-residuals:
+2. 对 t = 1 到 T：
+   a. 计算伪残差（Pseudo-Residuals）：
       r_i = -dL(y_i, F_{t-1}(x_i)) / dF_{t-1}(x_i)
-   b. Fit a tree h_t to the residuals r_i
-   c. Find optimal step size:
+   b. 用树 h_t 拟合残差 r_i
+   c. 寻找最优步长：
       gamma_t = argmin_gamma sum(L(y_i, F_{t-1}(x_i) + gamma * h_t(x_i)))
-   d. Update:
+   d. 更新：
       F_t(x) = F_{t-1}(x) + learning_rate * gamma_t * h_t(x)
 
-3. Final prediction: F_T(x)
+3. 最终预测：F_T(x)
 ```
 
-Đối với lỗ lỗi vuông, các dư giả chỉ là dư thực tế: `r_i = y_i - F_{t-1}(x_i)`Mỗi cây đều phù hợp với những sai lầm của nhóm trước đó.
+Đối với lỗ hổng sai lầm vuông, sai sót là thiệt hại thực tế:$r_i = y_i - F_{t-1}(x_i)$ Thực tế của mỗi cây phù hợp là sai lầm của sự tập hợp trước đây
 
-Tốc độ học tập (các) kiểm soát mức độ đóng góp của mỗi cây. Tốc độ học tập nhỏ hơn đòi hỏi nhiều cây hơn nhưng tổng quát tốt hơn.
+Học tập tỷ lệ (tạm dịch: Learning Rate, còn gọi là thu hẹp tỷ lệ), kiểm soát đóng góp của mỗi cây lớn hơn.
 
-### XGBoost: Tại sao nó thống trị dữ liệu bảng
+### XGBoost:为何主导表格数据任务(Tại sao nó thống trị dữ liệu bảng)
 
-XGBoost (eXtreme Gradient Boosting) là tăng độ gradient với các tối ưu hóa kỹ thuật làm cho nó nhanh, chính xác và chống quá phù hợp:
+XGBoost (XXtreme Gradient Boosting) thông qua công nghệ tối ưu hóa, làm cho gradiente nâng lên vận hành nhanh hơn, dự đoán hơn准,并能 chống lại quá拟合:
 
-- **Regularized objective:**Các hình phạt L1 và L2 đối với trọng lượng lá ngăn chặn các cây cá nhân quá tự tin
-- **Second-order approximation:**Sử dụng cả đầu tiên và phái sinh thứ hai của lỗ, đưa ra quyết định chia sẻ tốt hơn
-- **Sparsity-aware splits:**xử lý các giá trị bị mất bằng cách học hướng tốt nhất cho dữ liệu bị mất ở mỗi chia
-- **Column subsampling:**Giống như rừng ngẫu nhiên, các mẫu đặc trưng tại mỗi chia để đa dạng
-- **Weighted quantile sketch:**Tìm hiệu quả các điểm chia cho các tính năng liên tục trên dữ liệu phân tán
-- **Cache-aware block structure:**Layout bộ nhớ tối ưu hóa cho các dòng cache CPU
+- **正则化目标（Regularized Objective）：**Đánh nặng cho các cây, ngăn chặn một cây quá tự tin
+- **二阶近似（Second-Order Approximation）：**Đồng thời sử dụng lỗ một giai đoạn và hai giai đoạn dẫn, đưa ra quyết định chia sẻ tốt hơn
+- **稀疏感知分裂（Sparsity-Aware Splits）：**Mỗi lần phân chia đều học được điểm xuất phát tốt nhất của thiếu dữ liệu, xử lý thiếu giá trị nguyên sinh
+- **列子采样（Column Subsampling）：**Như rừng tự nhiên, trong mỗi phân chia, các đặc điểm được sử dụng để tăng đa dạng
+- **加权分位数摘要（Weighted Quantile Sketch）：**高效地 tìm kiếm điểm phân chia trong dữ liệu phân tán
+- **缓存感知块结构（Cache-Aware Block Structure）：** đối với CPU 缓存行优化内存布局
 
-Đối với dữ liệu bảng, XGBoost (và người kế nhiệm LightGBM) thường xuyên vượt qua các mạng thần kinh. Điều này sẽ không thay đổi bất cứ lúc nào sớm. Nếu dữ liệu của bạn phù hợp với một bảng có hàng và cột, hãy bắt đầu bằng tăng gradient.
+Đối với các biểu đồ dữ liệu, XGBoost và LightGBM tiếp theo) tiếp tục tốt hơn mạng thần kinh, tình hình này sẽ không thay đổi trong thời gian ngắn. Nếu dữ liệu của bạn có thể được tổ chức thành biểu đồ có hàng, hãy bắt đầu tăng từ mức độ.
 
-### Lắp xếp (Meta-Learning)
+### 堆叠:元学习(Sự tập hợp / Meta-Learning)
 
-Stacking sử dụng các dự đoán của nhiều mô hình cơ sở như là tính năng cho một người học meta.
+堆叠将多基模型的预测作为元学习器的特征 (từ Meta-Learner)
 
 ```mermaid
 flowchart TD
-    D[Training Data] --> M1[Model 1: Random Forest]
-    D --> M2[Model 2: SVM]
-    D --> M3[Model 3: Logistic Regression]
+    D[训练数据] --> M1[模型 1：随机森林]
+    D --> M2[模型 2：支持向量机]
+    D --> M3[模型 3：逻辑回归]
 
-    M1 --> P1[Predictions 1]
-    M2 --> P2[Predictions 2]
-    M3 --> P3[Predictions 3]
+    M1 --> P1[预测 1]
+    M2 --> P2[预测 2]
+    M3 --> P3[预测 3]
 
-    P1 --> META[Meta-Learner]
+    P1 --> META[元学习器]
     P2 --> META
     P3 --> META
 
-    META --> F[Final Prediction]
+    META --> F[最终预测]
 ```
 
-Meta-learner học được mô hình cơ bản nào để tin vào đầu vào nào. Nếu rừng ngẫu nhiên tốt hơn ở một số khu vực và SVM ở những khu vực khác, meta-learner sẽ học cách định tuyến phù hợp.
+Nếu như rừng ở một số khu vực tốt hơn, và hỗ trợ các máy đo lường (SVM) ở các khu vực khác tốt hơn, máy học sẽ được phân phối tốt hơn.
 
-Để tránh rò rỉ dữ liệu, dự đoán mô hình cơ sở phải được tạo bằng cách xác nhận chéo trên bộ đào tạo. Bạn không bao giờ đào tạo mô hình cơ sở và tạo các tính năng meta trên cùng một dữ liệu.
+Để tránh rò rỉ dữ liệu, phải thông qua giao thông trên tập hợp đào tạo thử nghiệm tạo cơ sở mô hình dự đoán. Không thể sử dụng cùng một tập hợp dữ liệu tạo cơ sở mô hình, cũng sử dụng những dữ liệu này tạo thành các đặc điểm.
 
-### Tiếng bỏ phiếu
+### 投票(Đánh phiếu)
 
-Nhóm đơn giản nhất. Chỉ cần kết hợp các dự đoán trực tiếp.
+Đây là sự kết hợp đơn giản nhất, trực tiếp kết hợp dự đoán.
 
-- **Hard voting:**Phần lớn phiếu bầu trên nhãn lớp học.
-- **Soft voting:**Tỷ lệ dự đoán trung bình, chọn lớp có tỷ lệ trung bình cao nhất thường tốt hơn vì nó sử dụng thông tin tin tin tin cậy.
+- **硬投票（Hard Voting）：**Nhận phiếu đa số đối với các loại nhãn.
+- **软投票（Soft Voting）：**Đối với tỷ lệ dự đoán tìm trung bình, chọn loại có tỷ lệ trung bình cao nhất. Nó sử dụng thông tin tin tin cậy, vì vậy thường tốt hơn.
 
 ```figure
 f3-ensemble-average
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: quyết định (Thông viên cơ bản)
+### 第 1 步: quyết định树,基学习器(Decision Stump / Base Learner)
 
-Mã trong `code/ensembles.py`bắt đầu với một cái cột quyết định: một cái cây với một phân chia.
+`code/ensembles.py`Mã trong từ không thực hiện tất cả mọi nội dung. Chúng ta bắt đầu từ cây quyết định.
 
 ```python
 class DecisionStump:
@@ -224,7 +224,7 @@ class DecisionStump:
         return pred
 ```
 
-### Bước 2: AdaBoost từ đầu
+### 第 2 步: Từ零 thực hiện AdaBoost(AdaBoost từ đầu)
 
 ```python
 class AdaBoostScratch:
@@ -258,7 +258,7 @@ class AdaBoostScratch:
         return np.sign(total)
 ```
 
-### Bước 3: Tăng cường dần từ đầu
+### 第 3 步: Từ零实现梯度提升 (Tăng cường từ 0)
 
 ```python
 class GradientBoostingScratch:
@@ -288,68 +288,68 @@ class GradientBoostingScratch:
         return pred
 ```
 
-### Bước 4: So sánh với sklearn
+### 第 4 步:与 sklearn 比较 (So sánh với sklearn)
 
-Mã xác minh rằng các thực hiện từ đầu của chúng tôi tạo ra độ chính xác tương tự như của sklearn `AdaBoostClassifier`và `GradientBoostingClassifier`, và so sánh tất cả các phương pháp bên cạnh nhau.
+代码验证 của chúng tôi từ không thực hiện với sklearn của `AdaBoostClassifier`和 `GradientBoostingClassifier`具有相近准确率,并对所有方法进行并列比较.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-### Khi nào nên sử dụng từng phương pháp
+### Các phương pháp khác nhau để sử dụng
 
-| Method | Reduces | Best for | Watch out for |
+| 方法 | 降低的误差 | 最适合 | 注意事项 |
 |--------|---------|----------|---------------|
-| Bagging / Random Forest | Variance | Noisy data, many features | Does not help with bias |
-| AdaBoost | Bias | Clean data, simple base learners | Sensitive to outliers and noise |
-| Gradient Boosting | Bias | Tabular data, competitions | Slow to train, easy to overfit without tuning |
-| XGBoost / LightGBM | Both | Production tabular ML | Many hyperparameters |
-| Stacking | Both | Getting last 1-2% accuracy | Complex, risk of overfitting meta-learner |
-| Voting | Variance | Quick combination of diverse models | Only helps if models are diverse |
+| 装袋 / 随机森林（Bagging / Random Forest） | 方差 | 噪声数据、特征较多 | 无法改善偏差 |
+| AdaBoost | 偏差 | 干净数据、简单基学习器 | 对离群点和噪声敏感 |
+| 梯度提升（Gradient Boosting） | 偏差 | 表格数据、竞赛 | 训练慢，不调参容易过拟合 |
+| XGBoost / LightGBM | 两者 | 生产环境中的表格机器学习 | 超参数较多 |
+| 堆叠（Stacking） | 两者 | 争取最后 1–2% 的准确率提升 | 复杂，元学习器可能过拟合 |
+| 投票（Voting） | 方差 | 快速组合多样化模型 | 只有模型具有多样性时才有效 |
 
-### Các sản xuất hàng đống cho dữ liệu bảng
+### 表格数据的生产技术组合(The Production Stack for Tablar Data)
 
-Đối với hầu hết các vấn đề dự đoán bảng tính, đây là thứ tự để thử:
+Đối với hầu hết các vấn đề, theo quy trình sau:
 
-1. **LightGBM or XGBoost**với các tham số mặc định
-2. Định nghĩa n_estimators, learning_rate, max_depth, min_child_weight
-3. Nếu bạn cần 0,5% cuối cùng, xây dựng một tập hợp xếp chồng với 3-5 mô hình đa dạng
-4. Sử dụng xác thực chéo trong suốt
+1. 使用默认参数 của **LightGBM 或 XGBoost**
+2. 调整 n_estimators、learning_rate、max_depth、min_child_weight
+3. Nếu cần phải tranh đấu lại để tăng 0.5% cuối cùng, sử dụng 35 mô hình đa dạng xây dựng tích hợp tích hợp
+4. 全程使用交叉验证
 
-Các mạng thần kinh trên dữ liệu bảng hầu như luôn tệ hơn tăng gradient, mặc dù các nỗ lực nghiên cứu liên tục. TabNet, NODE và các kiến trúc tương tự đôi khi phù hợp nhưng hiếm khi đánh bại một XGBoost được điều chỉnh tốt.
+Mặc dù nghiên cứu liên quan tiếp tục, mạng thần kinh trên dữ liệu biểu đồ hầu như luôn luôn giảm dần. TabNet, NODE và các cấu trúc tương tự đôi khi có thể được cân bằng, nhưng ít hơn nhiều qua các điều chỉnh đầy đủ của XGBoost.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/prompt-ensemble-selector.md`- một lời nhắc giúp bạn chọn đúng phương pháp tập hợp cho một tập dữ liệu nhất định. Mô tả dữ liệu của bạn (kích thước, loại tính năng, mức tiếng ồn, cân bằng lớp) và vấn đề bạn đang giải quyết.`outputs/skill-ensemble-builder.md`Với hướng dẫn lựa chọn đầy đủ.
+本课产 出 `outputs/prompt-ensemble-selector.md`, trong đó các lời khuyên sẽ giúp bạn chọn phương pháp tích hợp phù hợp cho tập dữ liệu nhất định.`outputs/skill-ensemble-builder.md`
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thay đổi thực hiện AdaBoost để theo dõi độ chính xác đào tạo sau mỗi vòng.
+1.  sửa đổi AdaBoost 实现, ghi lại tỷ lệ độ chính xác của mỗi vòng sau đó.
 
-2. Thực hiện một khu rừng ngẫu nhiên từ đầu bằng cách thêm tính năng ngẫu nhiên lấy mẫu dưới cây hồi quy.`max_features=sqrt(n_features)`và dự đoán trung bình. So sánh sự giảm biến số với một cây duy nhất.
+2. Để trở lại với cây, bạn hãy tham gia vào các hoạt động tự nhiên.`max_features=sqrt(n_features)`训练 100 cây,并对预测求平均――与单树相比差降程度――
 
-3. Trong việc thực hiện tăng cường gradient, thêm dừng sớm: theo dõi sự mất mát xác thực sau mỗi vòng và dừng khi nó không được cải thiện trong 10 vòng liên tiếp.
+3. Trong thực hiện tăng thang vào giai đoạn đầu: ghi lại mỗi vòng sau khi kiểm tra mất, liên tiếp 10 vòng không cải thiện ngay lập tức dừng lại.
 
-4. Xây dựng một tập hợp xếp chồng với ba mô hình cơ sở (k-thần hàng xóm gần nhất, cây quyết định, k-thần hàng xóm) và một người học meta-thần regression logistics. Sử dụng xác thực chéo 5 lần để tạo ra các tính năng meta. So sánh với mỗi mô hình cơ sở một mình.
+4. Sử dụng ba mô hình cơ bản (nói lại logic, quyết định tree, gần vi) và một mô hình cơ bản logic trở lại tập hợp.
 
-5. XGBoost chạy trên cùng một bộ dữ liệu với các tham số mặc định. So sánh độ chính xác của nó với tăng độ từ đầu của bạn. Thời gian cả hai.
+5. Trong cùng một tập dữ liệu sử dụng các tham số mặc định chạy XGBoost, sẽ tỷ lệ độ chính xác so với bạn thực hiện từ 0 nâng cấp thang điểm.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Bagging | "Train on random subsets" | Bootstrap aggregating: train models on bootstrap samples, average predictions to reduce variance |
-| Boosting | "Focus on hard examples" | Train models sequentially, each correcting errors of the ensemble so far, to reduce bias |
-| AdaBoost | "Reweight the data" | Boosting via sample weight updates; misclassified points get higher weight for the next learner |
-| Gradient boosting | "Fit the residuals" | Boosting via fitting each new model to the negative gradient of the loss function |
-| XGBoost | "The Kaggle weapon" | Gradient boosting with regularization, second-order optimization, and systems-level speed tricks |
-| Stacking | "Models on top of models" | Use predictions of base models as input features for a meta-learner |
-| Random forest | "Many randomized trees" | Bagging with decision trees, adding random feature subsampling at each split for diversity |
-| Ensemble diversity | "Make different mistakes" | Models must be uncorrelated in their errors for the ensemble to improve over individuals |
-| Out-of-bag error | "Free validation" | Samples not in a bootstrap draw (~36.8%) serve as a validation set without needing a holdout |
+| 装袋（Bagging） | “在随机子集上训练” | 自助聚合：在自助样本上训练模型，通过预测平均降低方差 |
+| 提升（Boosting） | “关注难样本” | 顺序训练模型，让每个模型纠正当前集成的错误，以降低偏差 |
+| 自适应提升（AdaBoost） | “重新加权数据” | 通过更新样本权重进行提升；给误分类点更高权重，供下一个学习器使用 |
+| 梯度提升（Gradient Boosting） | “拟合残差” | 让每个新模型拟合损失函数的负梯度，实现提升 |
+| XGBoost | “Kaggle 利器” | 结合正则化、二阶优化和系统级加速技巧的梯度提升 |
+| 堆叠（Stacking） | “模型之上再放模型” | 将基模型的预测作为元学习器的输入特征 |
+| 随机森林（Random Forest） | “许多随机化的树” | 对决策树进行装袋，并在每次分裂时随机采样特征，以增加多样性 |
+| 集成多样性（Ensemble Diversity） | “犯不同的错误” | 模型错误之间必须不相关，集成才有可能优于单个模型 |
+| 袋外误差（Out-of-Bag Error） | “免费的验证” | 将未被自助采样抽中的样本（约 36.8%）作为验证集，无须另留数据 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Schapire & Freund: Boosting: Foundations and Algorithms](https://mitpress.mit.edu/9780262526036/)-- cuốn sách của những người sáng tạo của AdaBoost
-- [Friedman: Greedy Function Approximation: A Gradient Boosting Machine (2001)](https://statweb.stanford.edu/~jhf/ftp/trebst.pdf)- giấy tăng độ gradient ban đầu
-- [Chen & Guestrin: XGBoost (2016)](https://arxiv.org/abs/1603.02754)- giấy XGBoost
-- [Wolpert: Stacked Generalization (1992)](https://www.sciencedirect.com/science/article/abs/pii/S0893608005800231)- giấy xếp chồng gốc
-- [scikit-learn Ensemble Methods](https://scikit-learn.org/stable/modules/ensemble.html)-- tham khảo thực tế
+- [Schapire 与 Freund：提升方法：基础与算法（Boosting: Foundations and Algorithms）](https://mitpress.mit.edu/9780262526036/):AdaBoost 创始人编写的书
+- [Friedman：贪心函数逼近：梯度提升机（Greedy Function Approximation: A Gradient Boosting Machine，2001）](https://doi.org/10.1214/aos/1013203451): gradiente提升 的原始论文
+- [Chen 与 Guestrin：XGBoost（2016）](https://arxiv.org/abs/1603.02754):XGBoost 论文
+- [Wolpert：堆叠泛化（Stacked Generalization，1992）](https://www.sciencedirect.com/science/article/abs/pii/S0893608005800231): 堆叠的原始论文
+- [scikit-learn 集成方法（Ensemble Methods）](https://scikit-learn.org/stable/modules/ensemble.html): thực hành参考

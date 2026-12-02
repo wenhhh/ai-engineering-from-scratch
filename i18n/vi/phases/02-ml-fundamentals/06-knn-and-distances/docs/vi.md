@@ -1,237 +1,239 @@
-# K-Gần hàng xóm và xa cách nhất
+# K gần邻与距离(K gần nhất hàng xóm và khoảng cách)
 
-> Hãy lưu trữ mọi thứ, dự đoán bằng cách nhìn vào hàng xóm, thuật toán đơn giản nhất mà thực sự hoạt động.
+> 存储 toàn bộ dữ liệu, qua việc kiểm tra hàng xóm để dự đoán. Đây là thuật toán đơn giản nhất và thực sự hiệu quả.
 
 **Type:** Build
-**Language:**Python
-**Prerequisites:** Phase 1 (Lesson 14 Norms and Distances)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1（第 14 课范数与距离）
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện phân loại KNN và lùi lại từ đầu với K có thể cấu hình và bỏ phiếu cân bằng khoảng cách
-- So sánh L1, L2, cosine và Minkowski đường đo và chọn một phù hợp cho một loại dữ liệu nhất định
-- Giải thích lời nguyền của chiều và chứng minh tại sao KNN suy giảm trong không gian chiều cao
-- Xây dựng cây KD để tìm kiếm hiệu quả hàng xóm gần nhất và phân tích khi nó vượt qua lực lượng thô
+- Từ zero thực hiện có thể cấu hình K 支持距离加权投票的 KNN 分类和归归
+- So sánh L1、L2、yếu dây với khoảng cách 可夫基, để chọn một loại dữ liệu nhất định phù hợp với quy mô
+- 解释维度灾难,并展示 KNN tại sao trong không gian cao
+- Xây dựng cho tìm kiếm gần hàng xóm hiệu quả cao KD 树, phân tích nó tốt hơn tìm kiếm bạo lực
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn có một tập dữ liệu. Một điểm dữ liệu mới đến. Bạn cần phân loại nó hoặc dự đoán giá trị của nó. Thay vì học các tham số từ dữ liệu (như hồi quy tuyến tính hoặc SVM), bạn chỉ cần tìm các điểm đào tạo K gần nhất với điểm mới và để họ bỏ phiếu.
+Bạn có một tập dữ liệu. Khi một điểm dữ liệu mới đến, bạn cần phân loại hoặc dự đoán số lượng của nó. Bạn không cần như quay lại tuyến tính hoặc SVM như vậy để học các tham số từ dữ liệu, chỉ khi bạn tìm thấy khoảng cách từ điểm mới gần K điểm đào tạo, để chúng bỏ phiếu.
 
-Đây là các hàng xóm gần nhất K. Không có giai đoạn đào tạo, không có các tham số để học, không có hàm mất mát để giảm thiểu. Bạn lưu trữ toàn bộ bộ bộ tập huấn và tính khoảng cách tại thời gian dự đoán.
+Đây là K gần邻 (K-cô cận nhất, KNN) ⋅ không có giai đoạn đào tạo, không cần phải học các tham số, cũng không cần phải tối thiểu hóa hàm mất tích.
 
-Nó nghe có vẻ quá đơn giản để làm việc. Nhưng KNN là đáng ngạc nhiên cạnh tranh đối với nhiều vấn đề, đặc biệt là với tập dữ liệu nhỏ đến trung bình, và hiểu nó sâu sắc tiết lộ các khái niệm cơ bản: sự lựa chọn của métric khoảng cách (sự kết nối với Bước 1 Bài học 14), lời nguyền của chiều kích, và sự khác biệt giữa việc học lười biếng và thâm mê.
+Nó nghe có vẻ đơn giản và dường như không thể hiệu quả, nhưng trên nhiều vấn đề, đặc biệt là trong tập dữ liệu nhỏ, sức cạnh tranh của KNN vượt ra ngoài trực giác.
 
-KNN cũng xuất hiện ở mọi nơi trong AI hiện đại, chỉ dưới tên khác nhau. Các cơ sở dữ liệu vector tìm kiếm KNN trên nhúng. Triết xuất tăng cường truy xuất (RAG) tìm thấy các khối tài liệu gần nhất K. Hệ thống khuyến nghị tìm thấy người dùng hoặc các mục tương tự. thuật toán giống nhau. Skala và cấu trúc dữ liệu khác nhau.
+KNN cũng có tên khác nhau hiện tại trong các góc độ của AI hiện đại. Bộ dữ liệu khối lượng đối với các cài đặt (Embedding) thực hiện KNN  tìm kiếm;检索增强生成 (Retrieval-Augmented Generation, RAG) tìm kiếm các khối tài liệu K 个 gần đây nhất;
 
-## Khái niệm
+## 概念(The Concept)
 
-### Làm thế nào KNN hoạt động
+### KNN 如何工作(Làm thế nào KNN hoạt động)
 
-Với một tập dữ liệu của các điểm được dán nhãn và một điểm truy vấn mới:
+đặt một điểm dữ liệu và một điểm truy vấn mới:
 
-1. Xét khoảng cách từ truy vấn đến mọi điểm trong bộ dữ liệu
-2. Định dạng theo khoảng cách
-3. Hãy lấy các điểm gần nhất với K
-4. Đối với phân loại: số phiếu đa số trong các nước láng giềng K
-5. Đối với sự lùi lại: trung bình (hoặc trung bình trọng lượng) của các giá trị của các hàng xóm K
+1. 计算 truy vấn điểm đến tập trung dữ liệu khoảng cách của mỗi điểm
+2. 按距离排序
+3. 取最近的 K 个点
+4. 分类时: đối với K 个邻居 bỏ phiếu đa số
+5. Trở lại: trung bình hoặc tăng giá trị trung bình đối với K 个邻居
 
 ```mermaid
 graph TD
-    Q["Query point ?"] --> D["Compute distances<br>to all training points"]
-    D --> S["Sort by distance"]
-    S --> K["Select K nearest"]
-    K --> C{"Classification<br>or Regression?"}
-    C -->|Classification| V["Majority vote"]
-    C -->|Regression| A["Average values"]
-    V --> P["Prediction"]
+    Q["查询点 ?"] --> D["计算到所有<br>训练点的距离"]
+    D --> S["按距离排序"]
+    S --> K["选择最近的 K 个"]
+    K --> C{"分类<br>还是回归？"}
+    C -->|分类| V["多数投票"]
+    C -->|回归| A["取平均值"]
+    V --> P["预测"]
     A --> P
 ```
 
-Đó là toàn bộ thuật toán, không có phù hợp, không có sự giảm gradient, không có thời đại.
+Đó là toàn bộ thuật toán. Không cần phải chuẩn bị, giảm độ hoặc tập luyện.
 
-### Chọn K
+### 选择 K(Sử K)
 
-K là một siêu tham số đơn. Nó kiểm soát sự đổi giá sự thiên vị-hình lệch:
+K là siêu số duy nhất, kiểm soát trọng lượng của sự khác biệt so với sự khác biệt so với sự khác biệt:
 
-| K | Behavior |
+| K | 行为 |
 |---|----------|
-| K = 1 | Decision boundary follows every point. Zero training error. High variance. Overfits |
-| Small K (3-5) | Sensitive to local structure. Can capture complex boundaries |
-| Large K | Smoother boundaries. More robust to noise. May underfit |
-| K = N | Predicts the majority class for every point. Maximum bias |
+| $K = 1$ | 决策边界跟随每个点。训练误差为零，方差高，会过拟合 |
+| 小 K（3–5） | 对局部结构敏感，可以捕捉复杂边界 |
+| 大 K | 边界更平滑，对噪声更稳健，可能欠拟合 |
+| $K = N$ | 对每个点都预测多数类，偏差最大 |
 
-Một điểm khởi đầu phổ biến là K = sqrt(N) cho một tập dữ liệu của các điểm N. Sử dụng K lẻ cho phân loại nhị phân để tránh liên kết.
+ Đối với $N$个点的数据集, thường từ $K = \sqrt{N}$开始──二分类 使用奇数 K,避免平票──
 
 ```mermaid
 graph LR
-    subgraph "K=1 (overfitting)"
-        A["Jagged boundary<br>follows every point"]
+    subgraph "K=1 (overfitting)" ["K=1（过拟合）"]
+        A["锯齿状边界<br>跟随每个点"]
     end
-    subgraph "K=15 (good)"
-        B["Smooth boundary<br>captures true pattern"]
+    subgraph "K=15 (good)" ["K=15（良好）"]
+        B["平滑边界<br>捕捉真实模式"]
     end
-    subgraph "K=N (underfitting)"
-        C["Flat boundary<br>predicts majority class"]
+    subgraph "K=N (underfitting)" ["K=N（欠拟合）"]
+        C["平坦边界<br>预测多数类"]
     end
-    A -->|"increase K"| B -->|"increase K"| C
+    A -->|"增大 K"| B -->|"增大 K"| C
 ```
 
-### Điểm số khoảng cách
+### 距离度量(Tường đo khoảng cách)
 
-Chức năng khoảng cách xác định "gần" nghĩa là gì.
+距离函数定义什么是近──不同度量得到不同邻居,进而得到不同的预测──
 
-**L2 (Euclidean)**là mặc định.
+默认使用 **L2 欧氏距离（Euclidean Distance）**, tức là đường thẳng.
 
-```
-d(a, b) = sqrt(sum((a_i - b_i)^2))
-```
-
-Nhẫn đến quy mô tính năng. Luôn chuẩn hóa tính năng trước khi sử dụng L2 với KNN.
-
-**L1 (Manhattan)**L2 mạnh hơn so với L2 vì nó không bình phương các khác biệt.
-
-```
-d(a, b) = sum(|a_i - b_i|)
+```math
+d(a, b) = \sqrt{\sum_i (a_i - b_i)^2}
 ```
 
-**Cosine distance**đo góc giữa các vector, bỏ qua độ lớn.
+Nó nhạy cảm với các đặc điểm.
 
-```
-d(a, b) = 1 - (a . b) / (||a|| * ||b||)
-```
+**L1 曼哈顿距离（Manhattan Distance）**Đối với sự khác biệt tuyệt đối và. Nó không đối với sự khác biệt của phương diện, do đó, so với L2 hơn có thể chống lại các giá trị bất thường.
 
-**Minkowski**tổng hợp L1 và L2 với tham số p.
-
-```
-d(a, b) = (sum(|a_i - b_i|^p))^(1/p)
-
-p=1: Manhattan
-p=2: Euclidean
-p->inf: Chebyshev (max absolute difference)
+```math
+d(a, b) = \sum_i \lvert a_i - b_i \rvert
 ```
 
-Métric nào để sử dụng phụ thuộc vào dữ liệu:
+**余弦距离（Cosine Distance）**角, 忽略模长, đối với văn bản và nhúng dữ liệu rất quan trọng.
 
-| Data type | Best metric | Why |
+```math
+d(a, b) = 1 - \frac{a \cdot b}{\lVert a \rVert \, \lVert b \rVert}
+```
+
+**闵可夫斯基距离（Minkowski Distance）**用参数 $p$将 L1 和 L2 推广──
+
+```math
+\begin{aligned}
+& d(a, b) = \left( \sum_i \lvert a_i - b_i \rvert^p \right)^{1/p} \\[6pt]
+& p=1\text{: Manhattan} \\
+& p=2\text{: Euclidean} \\
+& p \to \infty\text{: Chebyshev (max absolute difference)}
+\end{aligned}
+```
+
+选择哪种度量 phụ thuộc vào dữ liệu:
+
+| 数据类型 | 最佳度量 | 原因 |
 |-----------|------------|-----|
-| Numeric features, similar scale | L2 (Euclidean) | Default, works for spatial data |
-| Numeric features, outliers | L1 (Manhattan) | Robust, does not amplify large differences |
-| Text embeddings | Cosine | Magnitude is noise, direction is meaning |
-| High-dimensional sparse | Cosine or L1 | L2 suffers from curse of dimensionality |
-| Mixed types | Custom distance | Combine metrics per feature type |
+| 数值特征，尺度相近 | L2（欧氏距离） | 默认选择，适用于空间数据 |
+| 数值特征，存在异常值 | L1（曼哈顿距离） | 稳健，不放大大差值 |
+| 文本嵌入 | 余弦距离 | 模长是噪声，方向表达含义 |
+| 高维稀疏数据 | 余弦距离或 L1 | L2 受维度灾难影响 |
+| 混合类型 | 自定义距离 | 按特征类型组合度量 |
 
-### KNN trọng lượng
+### 加权 KNN(Tánh KNN)
 
-KNN tiêu chuẩn cho trọng lượng bằng cho tất cả các hàng xóm K. Nhưng một hàng xóm ở khoảng cách 0.1 nên quan trọng hơn một ở khoảng cách 5.0.
+标准 KNN cho tất cả các hàng xóm K  trọng lượng tương tự, nhưng khoảng cách của hàng xóm 0.1 nên quan trọng hơn so với khoảng cách của hàng xóm 5.0 
 
-**Distance-weighted KNN**trọng lượng mỗi hàng xóm ngược theo khoảng cách:
+**距离加权 KNN（Distance-weighted KNN）**Theo số lượng các đối tác:
+
+```math
+\begin{aligned}
+& \text{weight}_i = \frac{1}{\text{distance}_i + \epsilon} \\[6pt]
+& \text{For classification: weighted vote} \\
+& \text{For regression: weighted average} = \frac{\sum_i w_i y_i}{\sum_i w_i}
+\end{aligned}
+```
+
+$\epsilon$Sử dụng để ngăn chặn các điểm truy vấn và các điểm tập luyện hoàn toàn tái hợp thời gian trừ trừ.
+
+KNN không nhạy cảm hơn với sự lựa chọn của K, vì dù sao, đóng góp của hàng xóm xa đều rất nhỏ.
+
+### 维度灾难 (Đại ân của chiều kích)
+
+KNN trong không gian cao độ hiệu suất giảm đi. Đây không phải là một mối quan tâm mơ hồ, mà là một thực tế toán học.
+
+**问题 1：距离趋同。**Khi kích thước tăng lên, khoảng cách tối đa và khoảng cách tối thiểu so với gần 1 ⋅ tất cả các điểm đến các điểm truy vấn đều trở nên giống nhau ⋅
 
 ```
-weight_i = 1 / (distance_i + epsilon)
+在 d 维空间中，对于均匀随机点：
 
-For classification: weighted vote
-For regression:     weighted average = sum(w_i * y_i) / sum(w_i)
-```
-
-Epsilon ngăn chặn chia bằng không khi một điểm truy vấn phù hợp chính xác với một điểm đào tạo.
-
-KNN cân nặng ít nhạy cảm hơn với sự lựa chọn của K vì những người hàng xóm xa đóng góp rất ít bất kể.
-
-### Lời nguyền của chiều kích
-
-Hiệu suất KNN giảm ở các chiều cao.
-
-**Problem 1: distances converge.**Khi chiều kích tăng lên, tỷ lệ khoảng cách tối đa với khoảng cách tối thiểu gần 1. Tất cả các điểm trở nên "sự xa" với truy vấn.
-
-```
-In d dimensions, for random uniform points:
-
-d=2:    max_dist / min_dist = varies widely
+d=2:    max_dist / min_dist = 变化范围很大
 d=100:  max_dist / min_dist ~ 1.01
 d=1000: max_dist / min_dist ~ 1.001
 
-When all distances are nearly equal, "nearest" is meaningless.
+所有距离几乎相同时，“最近”就失去了意义。
 ```
 
-**Problem 2: volume explodes.**Để chụp các khu phố K trong một phần nhỏ cố định của dữ liệu, bạn cần mở rộng bán kính tìm kiếm của bạn để bao phủ một phần lớn hơn nhiều của không gian tính năng. "Đường phố" ở kích thước cao bao gồm phần lớn không gian.
+**问题 2：体积爆炸。**Để tìm thấy K 个邻居 trong phạm vi chiếm tỷ lệ dữ liệu cố định, cần phải mở rộng bán kính tìm kiếm, bao gồm tỷ lệ lớn hơn trong không gian đặc trưng.
 
-**Problem 3: corners dominate.**Trong một đơn vị siêu khối ở kích thước d, phần lớn khối lượng được tập trung gần các góc, chứ không phải trung tâm.
+**问题 3：角落占主导。**Trong d 维单位 siêu hình, phần lớn khối lượng tập trung ở gần góc, chứ không phải trung tâm.
 
-Kết quả thực tế: KNN hoạt động tốt cho đến khoảng 20-50 tính năng. Ngoài ra, bạn cần giảm chiều kích (PCA, UMAP, t-SNE) trước khi áp dụng KNN, hoặc bạn cần sử dụng cấu trúc tìm kiếm dựa trên cây khai thác chiều kích thấp hơn nội tại của dữ liệu.
+Kết quả thực tế là: số đặc điểm trong khoảng 2050 个以内时,KNN hiệu quả tốt.
 
-### KD-trái: nhanh chóng tìm kiếm hàng xóm gần nhất
+### KD 树:快速近邻搜索(KD-tree: nhanh chóng tìm kiếm hàng xóm gần nhất)
 
-KNN lực thô tính khoảng cách từ truy vấn đến mỗi điểm đào tạo. đó là O(n * d) cho mỗi truy vấn. Đối với tập dữ liệu lớn, điều này quá chậm.
+暴力 KNN  tính toán khoảng cách từ mỗi điểm đào tạo, mỗi lần hỏi$O(n \cdot d)$, quá chậm đối với tập dữ liệu lớn.
 
-Một cây KD tái tạo chia không gian dọc theo trục tính năng.
+KD 树 (KD-tree) dọc theo đặc điểm của轴递归划分空间, mỗi tầng dọc theo một chiều trong số trung gian được phân chia.
 
 ```mermaid
 graph TD
-    R["Split on x1 at 5.0"] -->|"x1 <= 5.0"| L["Split on x2 at 3.0"]
-    R -->|"x1 > 5.0"| RR["Split on x2 at 7.0"]
-    L -->|"x2 <= 3.0"| LL["Leaf: 3 points"]
-    L -->|"x2 > 3.0"| LR["Leaf: 4 points"]
-    RR -->|"x2 <= 7.0"| RL["Leaf: 2 points"]
-    RR -->|"x2 > 7.0"| RRR["Leaf: 5 points"]
+    R["在 x1 的 5.0 处划分"] -->|"x1 <= 5.0"| L["在 x2 的 3.0 处划分"]
+    R -->|"x1 > 5.0"| RR["在 x2 的 7.0 处划分"]
+    L -->|"x2 <= 3.0"| LL["叶节点：3 个点"]
+    L -->|"x2 > 3.0"| LR["叶节点：4 个点"]
+    RR -->|"x2 <= 7.0"| RL["叶节点：2 个点"]
+    RR -->|"x2 > 7.0"| RRR["叶节点：5 个点"]
 ```
 
-Để tìm người hàng xóm gần nhất, đi qua cây đến lá chứa câu hỏi, sau đó theo dõi lại và kiểm tra các phân vùng hàng xóm chỉ nếu chúng có thể chứa các điểm gần hơn.
+Tìm những điểm gần nhất, đi qua cây để kiểm tra các điểm có điểm truy vấn, sau đó quay lại, chỉ có thể kiểm tra các điểm gần nhất trong khu vực gần đó.
 
-Thời gian truy vấn trung bình: O(log n) cho các chiều kích thấp. Nhưng cây KD giảm xuống O(n) trong các chiều kích cao (d > 20) vì việc theo dõi lại loại bỏ ngày càng ít chi nhánh.
+低维时平均查询时间为 $O(\log n)$Nhưng ở cao cấp$d > 20$)时,KD 树退化为$O(n)$, vì các phân nhánh có thể loại bỏ trở lại ngày càng ít hơn.
 
-### Cây bóng: tốt hơn cho kích thước vừa phải
+### 球树:更适合中等维度(Ball trees: tốt hơn cho kích thước vừa phải)
 
-Các cây bóng phân chia dữ liệu thành siêu cầu tổ hợp thay vì các hộp liên kết với trục. Mỗi nút xác định một quả bóng (trung tâm + bán kính) chứa tất cả các điểm trong cây phụ đó.
+球树 (Ball Tree) sẽ chia dữ liệu thành các bộ tròn siêu cầu, chứ không phải các hộp có tròn. Mỗi节点 xác định một quả cầu chứa tất cả các điểm của cây, tức là tâm cầu tăng bán kính.
 
-Lợi ích so với cây KD:
-- Làm việc tốt hơn trong kích thước vừa phải (tối đa ~50)
-- Thiết kế không liên kết với trục
-- Số lượng ranh giới chặt chẽ hơn có nghĩa là nhiều nhánh được cắt trong quá trình tìm kiếm
+相对KD 树的优势:
+- Trong trung bình, mức độ cao nhất là 50 维.
+- 能处理 không có trục đối với cấu trúc
+- Bây quanh chặt hơn, tìm kiếm có thể cắt nhiều phân tử hơn
 
-Cả cây KD và cây bóng đều là thuật toán chính xác. Đối với tìm kiếm quy mô thực sự lớn (người triệu điểm, hàng trăm chiều), phương pháp hàng xóm gần nhất (HNSW, IVF, định lượng sản phẩm) được sử dụng thay vào đó.
+KD 树和球树都是精确算法──真正的大规模搜索 ((数百万点、数百维)则使用近似近邻 (近邻) 方法,如HNSW、IVF、乘积量化 (乘积量化) 产品量化 (产品量化) ⋅阶段 1 第 14 课介绍了这些方法──
 
-### Học lười biếng vs học đam mê
+### 惰性学习与急切学习(làm việc học lười biếng vs học đam mê)
 
-KNN là một học viên lười biếng: nó không làm việc trong thời gian đào tạo và tất cả làm việc trong thời gian dự đoán. Hầu hết các thuật toán khác (sự lùi tuyến tính, SVM, mạng thần kinh) là những người học đam mê: họ thực hiện tính toán nặng trong thời gian đào tạo để xây dựng một mô hình nhỏ gọn, sau đó dự đoán là nhanh chóng.
+KNN là máy học không năng động (inert learning machine) (Lent learner): tập luyện không làm việc, tất cả các công việc đều được hoàn thành trong dự đoán.
 
-| Aspect | Lazy (KNN) | Eager (SVM, neural net) |
+| 维度 | 惰性学习（KNN） | 急切学习（SVM、神经网络） |
 |--------|------------|------------------------|
-| Training time | O(1) just store data | O(n * epochs) |
-| Prediction time | O(n * d) per query | O(d) or O(parameters) |
-| Memory at prediction | Store entire training set | Store model parameters only |
-| Adapts to new data | Add points instantly | Retrain the model |
-| Decision boundary | Implicit, computed on the fly | Explicit, fixed after training |
+| 训练时间 | $O(1)$，只存储数据 | $O(n \cdot \text{epochs})$ |
+| 预测时间 | 每次查询 $O(n \cdot d)$ | $O(d)$ 或 $O(\text{parameters})$ |
+| 预测时内存 | 存储整个训练集 | 只存储模型参数 |
+| 适应新数据 | 立即添加点 | 重新训练模型 |
+| 决策边界 | 隐式，实时计算 | 显式，训练后固定 |
 
-Học lười biếng là lý tưởng khi:
-- Bộ dữ liệu thay đổi thường xuyên (làm thêm/từ các điểm mà không cần đào tạo lại)
-- Bạn cần dự đoán cho rất ít câu hỏi
-- Anh muốn không có thời gian tập luyện
-- Bộ dữ liệu đủ nhỏ để tìm kiếm bằng lực lượng tàn bạo nhanh
+惰性学习适应以下情况:
+- Số liệu tập hợp thường xuyên thay đổi, không cần phải đào tạo lại
+- Chỉ cần dự đoán rất ít truy vấn
+- 希望训练时间为零
+- Số liệu đủ nhỏ, bạo lực tìm kiếm cũng nhanh
 
-### KNN cho sự lùi
+### 用于归归的KNN (KNN cho sự lùi lại)
 
-Thay vì bỏ phiếu đa số, KNN cho sự lùi lại trung bình các giá trị mục tiêu của các nước láng giềng K.
+KNN quay lại không làm đa số bỏ phiếu, mà đối với K 个邻居的目标值取平均──
 
+```math
+\begin{aligned}
+& \text{prediction} = \frac{1}{K} \sum_{i \in K \text{ nearest neighbors}} y_i \\[6pt]
+& \text{Or with distance weighting:} \\
+& \text{prediction} = \frac{\sum_i w_i y_i}{\sum_i w_i} \quad \text{where } w_i = \frac{1}{\text{distance}_i + \epsilon}
+\end{aligned}
 ```
-prediction = (1/K) * sum(y_i for i in K nearest neighbors)
 
-Or with distance weighting:
-prediction = sum(w_i * y_i) / sum(w_i)
-where w_i = 1 / distance_i
-```
-
-KTN regression tạo ra dự đoán liên tục theo từng mảnh (hoặc mềm mại theo từng mảnh với trọng lượng). Nó không thể chi tiết vượt ra ngoài phạm vi dữ liệu đào tạo. Nếu các mục tiêu đào tạo đều nằm giữa 0 và 100, KNN sẽ không bao giờ dự đoán 200.
+KNN trở lại tạo ra phân đoạn số lượng thường xuyên dự đoán, tăng quyền sau có thể nhận được phân đoạn平滑 dự đoán. Nó không thể được đưa ra ngoài phạm vi dữ liệu đào tạo. Nếu mục tiêu đào tạo là giữa 0 đến 100, KNN sẽ không bao giờ dự đoán 200.
 
 ```figure
 knn-smoothness
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Các chức năng khoảng cách
+### 第 1 步: hàm khoảng cách
 
-Thực hiện khoảng cách L1, L2, cosine và Minkowski.
+实现 L1、L2、余弦和可夫斯基距离,与阶段 1 第14 课直接接──
 
 ```python
 import math
@@ -256,9 +258,9 @@ def minkowski_distance(a, b, p=2):
     return sum(abs(ai - bi) ** p for ai, bi in zip(a, b)) ** (1 / p)
 ```
 
-### Bước 2: Bộ phân loại KNN và bộ trục trệ
+### 第 2 步:KNN 分类器与归归器(KNN phân loại và lùi lại)
 
-Xây dựng KNN đầy đủ với cấu hình K, đo khoảng cách và trọng lượng khoảng cách tùy chọn.
+Xây dựng KNN hoàn chỉnh, hỗ trợ việc cấu hình K ≠ độ từ và các quyền tăng từ.
 
 ```python
 class KNN:
@@ -279,9 +281,9 @@ class KNN:
         return [self._predict_one(x) for x in X]
 ```
 
-### Bước 3: KD-tree cho tìm kiếm hiệu quả
+### 第 3 步:用于高效搜索的 KD 树(KD-tree để tìm kiếm hiệu quả)
 
-Xây dựng một cây KD từ đầu mà tái tạo chia trên trung bình của mỗi chiều.
+Từ zero xây dựng KD 树, ở các chiều kích trung tâm số lượng là chuyển tiếp phân chia.
 
 ```python
 class KDTree:
@@ -296,11 +298,11 @@ class KDTree:
         ...
 ```
 
-Nhìn xem`code/knn.py`cho việc thực hiện đầy đủ với tất cả các phương pháp hỗ trợ và demo.
+包含 toàn bộ các phương pháp hỗ trợ và trình bày`code/knn.py``code/knn.ts`Có chứa cùng một hàm với mô tả của TypeScript 移植 phiên bản, có thể sử dụng `npx tsx code/knn.ts`运行――
 
-### Bước 4: Tích thước tính năng
+### 第 4 步: 特征缩放 (trong tính năng quy mô)
 
-KNN đòi hỏi tính năng quy mô bởi vì khoảng cách nhạy cảm với độ lớn tính năng.
+KNN cần tính năng thu hẹp, vì khoảng cách đối với tính năng có độ nhạy cảm.
 
 ```python
 def standardize(X):
@@ -314,9 +316,9 @@ def standardize(X):
     return [[((X[i][j] - means[j]) / stds[j]) for j in range(d)] for i in range(n)], means, stds
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Với scikit-learn:
+Sử dụng scikit-learn:
 
 ```python
 from sklearn.neighbors import KNeighborsClassifier
@@ -331,9 +333,9 @@ clf.fit(X_train, y_train)
 print(f"Accuracy: {clf.score(X_test, y_test):.4f}")
 ```
 
-Scikit-learn tự động sử dụng cây KD hoặc cây bóng khi bộ dữ liệu đủ lớn và kích thước đủ thấp. Đối với dữ liệu có chiều cao, nó rơi lại lực thô. Bạn có thể kiểm soát điều này bằng cách sử dụng `algorithm`tham số.
+Số liệu tập hợp đủ lớn và kích thước đủ thấp, Scikit-làm tự động sử dụng KD 树或球树──高维数据则返回暴力搜索──可以通过`algorithm`参数控制 hành vi này.
 
-Đối với việc tìm kiếm hàng xóm gần nhất (người hàng triệu vector), sử dụng FAISS, Annoy hoặc cơ sở dữ liệu vector:
+对于大规模近邻搜索 ((数百万向量), sử dụng FAISS、Annoy hoặc向量数据库:
 
 ```python
 import faiss
@@ -343,39 +345,39 @@ index.add(embeddings)
 distances, indices = index.search(query_vectors, k=5)
 ```
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thực hiện phân loại KNN trên một tập dữ liệu 2D với 3 lớp. Chụp ranh giới quyết định cho K=1, K=5, K=15, và K=N. Quan sát quá trình chuyển đổi từ quá phù hợp sang thiếu phù hợp.
+1. Trong bộ dữ liệu 3D 2D thực hiện KNN phân loại $K=1$$K=5$$K=15$和 $K=N$Biên giới quyết định, quan sát sự thay đổi từ quá thích hợp đến không thích hợp.
 
-2. Tạo 1000 điểm ngẫu nhiên trong 2, 5, 10, 50, 100, và 500 chiều. Đối với mỗi chiều kích, tính toán tỷ lệ của khoảng cách đôi tối đa đến khoảng cách đôi tối thiểu.
+2. phân biệt trong 2、5、10、50、100、500 维空间 tạo ra 1000 个随机点── tính toán hai khoảng cách tối đa và hai khoảng cách tối thiểu cho từng chiều, vẽ đường cong của giá trị so với thay đổi chiều, hiển thị sự cố về chiều.
 
-3. So sánh khoảng cách L1, L2 và cosine cho KNN trên một vấn đề phân loại văn bản ( Sử dụng các vector TF-IDF).
+3. Trong việc sử dụng TF-IDF đối với số lượng văn bản phân loại các câu hỏi so sánh KNN của L1、L2 和余弦距离──.
 
-4. Thực hiện một cây KD và đo thời gian truy vấn so với lực thô cho tập dữ liệu 1k, 10k, và 100k điểm trong 2D, 10D, và 50D. Ở chiều kích nào cây KD ngừng nhanh hơn lực thô?
+4. Thực hiện KD 树, bao gồm 1k,10k,100k điểm trong không gian 2D,10D 50D, đo lường và so sánh nó với thời gian tìm kiếm bạo lực.
 
-5. Xây dựng một máy quay lại KNN trọng lượng cho y = sin(x) + tiếng ồn. So sánh nó với KNN không trọng lượng cho K = 3, 10, 30.
+5. Vì vậy$y = \sin(x) + \text{noise}$构建加权 KNN 回归器──在 $K=3, 10, 30$Khi so sánh với không tăng quyền KNN, cho thấy quyền tăng quyền làm thế nào để tạo ra dự đoán dễ dàng hơn, đặc biệt là trong K 较大时
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What it actually means |
+| 术语 | 实际含义 |
 |------|----------------------|
-| K-nearest neighbors | Non-parametric algorithm that predicts by finding the K closest training points to a query |
-| Lazy learning | No computation at training time. All work happens at prediction time. KNN is the canonical example |
-| Eager learning | Heavy computation at training time to build a compact model. Most ML algorithms are eager |
-| Curse of dimensionality | In high dimensions, distances converge and neighborhoods expand to cover most of the space, making KNN ineffective |
-| KD-tree | Binary tree that recursively partitions space along feature axes. O(log n) queries in low dimensions |
-| Ball tree | Tree of nested hyperspheres. Works better than KD-trees in moderate dimensions (up to ~50) |
-| Weighted KNN | Neighbors weighted inversely by distance. Closer neighbors have more influence on the prediction |
-| Feature scaling | Normalizing features to comparable ranges. Required for distance-based methods like KNN |
-| Majority vote | Classification by counting which class is most common among K neighbors |
-| Brute force search | Computing distance to every training point. O(n*d) per query. Exact but slow for large n |
-| Approximate nearest neighbor | Algorithms (HNSW, LSH, IVF) that find approximately nearest points much faster than exact search |
-| Voronoi diagram | The partition of space where each region contains all points closer to one training point than any other. K=1 KNN produces Voronoi boundaries |
+| K 近邻（K-nearest Neighbors） | 找到距离查询最近的 K 个训练点来预测的非参数算法 |
+| 惰性学习（Lazy Learning） | 训练时不计算，所有工作在预测时完成。KNN 是典型例子 |
+| 急切学习（Eager Learning） | 训练时大量计算，构建紧凑模型。大多数机器学习算法属于此类 |
+| 维度灾难（Curse of Dimensionality） | 高维中距离趋同，邻域扩大到覆盖大部分空间，使 KNN 失效 |
+| KD 树（KD-tree） | 沿特征轴递归划分空间的二叉树，低维查询为 $O(\log n)$ |
+| 球树（Ball Tree） | 嵌套超球体构成的树，在中等维度（最高约 50 维）中优于 KD 树 |
+| 加权 KNN（Weighted KNN） | 按距离倒数赋予邻居权重，越近的邻居对预测影响越大 |
+| 特征缩放（Feature Scaling） | 将特征归一到可比较的范围，KNN 等基于距离的方法需要这一步 |
+| 多数投票（Majority Vote） | 统计 K 个邻居中哪个类别最常见，以此分类 |
+| 暴力搜索（Brute Force Search） | 计算到每个训练点的距离，每次查询 $O(n \cdot d)$。精确，但 $n$ 大时很慢 |
+| 近似最近邻（Approximate Nearest Neighbor） | 比精确搜索快得多地寻找近似最近点的算法，如 HNSW、LSH、IVF |
+| 沃罗诺伊图（Voronoi Diagram） | 一种空间划分，每个区域包含距离某个训练点比其他训练点更近的所有点。$K=1$ 的 KNN 产生这种边界 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Cover & Hart: Nearest Neighbor Pattern Classification (1967)](https://ieeexplore.ieee.org/document/1053964)- giấy KNN cơ bản chứng minh nó có tỷ lệ lỗi tối đa gấp đôi Bayes tối ưu
-- [Friedman, Bentley, Finkel: An Algorithm for Finding Best Matches in Logarithmic Expected Time (1977)](https://dl.acm.org/doi/10.1145/355744.355745)- giấy cây KD gốc
-- [Beyer et al.: When Is "Nearest Neighbor" Meaningful? (1999)](https://link.springer.com/chapter/10.1007/3-540-49257-7_15)- phân tích chính thức về lời nguyền của chiều kích đối với hàng xóm gần nhất
-- [scikit-learn Nearest Neighbors documentation](https://scikit-learn.org/stable/modules/neighbors.html)- hướng dẫn thực tế với việc lựa chọn thuật toán
-- [FAISS: A Library for Efficient Similarity Search](https://github.com/facebookresearch/faiss)- Thư viện Meta cho tỉ tỉ số tìm kiếm gần nhất hàng xóm
+- [Cover 与 Hart：最近邻模式分类（Nearest Neighbor Pattern Classification，1967）](https://ieeexplore.ieee.org/document/1053964)KNN  cơ bản bài báo, chứng minh tỷ lệ sai lầm của nó lên đến gấp đôi tỷ lệ sai lầm tốt nhất của Bayes
+- [Friedman、Bentley、Finkel：在对数期望时间内寻找最佳匹配的算法（An Algorithm for Finding Best Matches in Logarithmic Expected Time，1977）](https://dl.acm.org/doi/10.1145/355744.355745):KD 树原始论文
+- [Beyer 等：“最近邻”何时有意义？（When Is "Nearest Neighbor" Meaningful?，1999）](https://link.springer.com/chapter/10.1007/3-540-49257-7_15): Phân tích hình thức về thảm họa gần đây
+- [scikit-learn 最近邻文档（Nearest Neighbors documentation）](https://scikit-learn.org/stable/modules/neighbors.html):包含算法选择的实用指南
+- [FAISS：高效相似度搜索库（A Library for Efficient Similarity Search）](https://github.com/facebookresearch/faiss)Meta sử dụng hàng tỷ cấp gần như gần đây của các thư viện tìm kiếm

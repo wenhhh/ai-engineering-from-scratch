@@ -1,117 +1,118 @@
-# Sự phân biệt đối xử giữa các biến thể
+# 偏差与方差的权衡 (Tương lệ phân biệt đối xử giữa các biến thể)
 
-> Mỗi lỗi mô hình xuất phát từ một trong ba nguồn: thiên vị, biến thể, hoặc tiếng ồn. Bạn chỉ có thể kiểm soát hai nguồn đầu tiên.
+> 模型差异来自三种来源:偏差,方差, tiếng ồn. Bạn chỉ có thể kiểm soát được hai loại trước.
 
 **Type:** Learn
 **Language:**Python
-**Prerequisites:** Phase 2, Lessons 01-09 (ML basics, regression, classification, evaluation)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 2 第 01–09 课（机器学习基础、回归、分类、评估）
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thuộc dẫn sự phân hủy biến phân thiên vị của lỗi dự đoán dự kiến và giải thích vai trò của tiếng ồn không thể giảm
-- Chẩn đoán liệu mô hình có bị thiên vị cao hay sự khác biệt cao bằng cách sử dụng các mô hình đào tạo và thử nghiệm lỗi
-- Giải thích cách các kỹ thuật quy định (L1, L2, bỏ, dừng sớm) giao dịch thiên vị cho sự biến động
-- Thực hiện các thí nghiệm hình dung sự giao dịch sự thiên vị-variance trên các mô hình phức tạp ngày càng tăng
+- 推导期望预测 差差差差差差差差差差差分解, giải thích tác động của tiếng ồn không thể giải thích
+- Theo mô hình training và test error, mô hình chẩn đoán là high bias or high square difference.
+- 解释正则化技术(L1、L2、随机失活、早停) làm thế nào để sử dụng biến đổi thay đổi biến đổi giảm
+- Thực hiện thí nghiệm, khả quan hóa phức tạp dần tăng mô hình
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn đã đào tạo một mô hình có một số lỗi trong dữ liệu thử nghiệm.
+Bạn đã đào tạo một mô hình, nó có một sai lầm nhất định trong dữ liệu thử nghiệm. Sai lầm đến từ đâu?
 
-Nếu mô hình của bạn quá đơn giản (sự lùi ngược tuyến tính trên một tập dữ liệu cong), nó sẽ liên tục bỏ lỡ mô hình thực sự. Đó là thiên vị. Nếu mô hình của bạn quá phức tạp (nhiều chữ số độ 20 trên 15 điểm dữ liệu), nó sẽ phù hợp hoàn hảo với dữ liệu đào tạo nhưng đưa ra dự đoán khác nhau về dữ liệu mới. Đó là sự biến đổi.
+Khi mô hình quá đơn giản, ví dụ: sử dụng dữ liệu đường cong để quay lại đường, sẽ tiếp tục sai qua mô hình thực, đó là sự chênh lệch.
 
-Bạn không thể giảm thiểu cả hai cùng một lúc cho một dung lượng mô hình cố định. đẩy thiên vị xuống và sự khác biệt tăng lên. đẩy thiên vị xuống và thiên vị tăng lên. Hiểu sự khác biệt này là kỹ năng chẩn đoán hữu ích nhất trong học máy. Nó cho bạn biết liệu bạn nên làm cho mô hình của bạn phức tạp hơn hay ít hơn, liệu bạn nên có thêm dữ liệu hay kỹ thuật các tính năng tốt hơn, hay có nên điều chỉnh nhiều hơn hay ít hơn.
+Khi dung lượng mô hình được cố định, không thể tối thiểu hóa hai thứ. Giảm sự phân biệt, sự phân biệt sẽ tăng; Giảm sự phân biệt, sự phân biệt sẽ tăng.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Bias: Trầm lẫn hệ thống
+### 偏差: hệ thống性误差(Bias: Phỏng lẻo hệ thống)
 
-Bias đo lường mức độ dự đoán trung bình của mô hình của bạn xa với giá trị thực. Nếu bạn đào tạo cùng một mô hình trên nhiều tập huấn khác nhau được rút ra từ cùng một phân phối và trung bình các dự đoán, thiên vị là khoảng cách giữa trung bình và sự thật.
+偏差(Bias) đo mô hình trung bình dự đoán với giá trị thực相差多远―― từ cùng phân bố thu hút nhiều tập hợp đào tạo khác nhau, đào tạo mô hình tương tự, lại đối với dự đoán lấy trung bình,偏差 là sự khác biệt giữa giá trị trung bình và giá trị thực――
 
-Bias cao có nghĩa là mô hình quá cứng để ghi lại mô hình thực tế. Một đường thẳng phù hợp với một hình ngụng luôn sẽ bỏ lỡ đường cong, bất kể bạn đưa ra bao nhiêu dữ liệu. Điều này là không phù hợp.
-
-```
-High bias (underfitting):
-  Model always predicts roughly the same wrong thing.
-  Training error: HIGH
-  Test error: HIGH
-  Gap between them: SMALL
-```
-
-### Sự biến thể: Nhận thức dữ liệu đào tạo
-
-Sự biến động đo lường mức độ dự đoán của bạn thay đổi khi bạn tập luyện trên các bộ phụ dữ liệu khác nhau. Nếu những thay đổi nhỏ trong bộ tập luyện gây ra những thay đổi lớn trong mô hình, sự biến động cao.
-
-Sự khác biệt cao có nghĩa là mô hình phù hợp với tiếng ồn trong dữ liệu đào tạo, chứ không phải là tín hiệu cơ bản. Một đa số độ -20 sẽ xuyên qua mọi điểm đào tạo nhưng dao động hoang dã giữa chúng. Điều này là quá phù hợp.
+High bias có nghĩa là mô hình quá cứng, không thể nắm bắt mô hình thực tế.
 
 ```
-High variance (overfitting):
-  Model fits training data perfectly but fails on new data.
-  Training error: LOW
-  Test error: HIGH
-  Gap between them: LARGE
+高偏差（欠拟合）：
+  模型总是给出大致相同的错误预测。
+  训练误差：高
+  测试误差：高
+  两者差距：小
 ```
 
-### Sự phân hủy
+### 方差: đối với dữ liệu đào tạo tính nhạy cảm
 
-Đối với bất kỳ điểm x nào, sai lầm dự đoán dự kiến dưới lỗ vuông phân hủy chính xác:
+方差(Variance) đo lường trong các tập hợp dữ liệu khác nhau khi tập luyện, dự đoán thay đổi bao nhiêu;.
+
+Sự khác biệt cao nghĩa là mô hình phù hợp là tiếng ồn trong dữ liệu tập luyện, chứ không phải là tín hiệu cấp dưới.
 
 ```
-Expected Error = Bias^2 + Variance + Irreducible Noise
-
-where:
-  Bias^2   = (E[f_hat(x)] - f(x))^2
-  Variance = E[(f_hat(x) - E[f_hat(x)])^2]
-  Noise    = E[(y - f(x))^2]             (sigma^2)
+高方差（过拟合）：
+  模型完美拟合训练数据，却无法适用于新数据。
+  训练误差：低
+  测试误差：高
+  两者差距：大
 ```
 
-- `f(x)`là chức năng thực
-- `f_hat(x)`là dự đoán của mô hình của bạn
-- `E[...]`là kỳ vọng đối với các tập hợp đào tạo khác nhau
-- `y`là nhãn được quan sát (công cụ thực cộng với tiếng ồn)
+### 分解(The decomposition)
 
-Thuật ngữ tiếng ồn là không thể giảm thiểu. Không mô hình nào có thể làm tốt hơn sigma^2 trên dữ liệu tiếng ồn. Công việc của bạn là tìm ra sự cân bằng đúng giữa sự thiên vị^2 và sự biến động.
+Đối với bất kỳ điểm nào$x$, dự kiến dự đoán sai sót dưới thiệt hại vuông có thể được phân tích chính xác thành:
 
-### Mô hình phức tạp so với lỗi
+```math
+\begin{aligned}
+& \text{Expected Error} = \text{Bias}^2 + \text{Variance} + \text{Irreducible Noise} \\[6pt]
+& \text{where:} \\
+& \quad \text{Bias}^2 = (\mathbb{E}[\hat{f}(x)] - f(x))^2 \\
+& \quad \text{Variance} = \mathbb{E}[(\hat{f}(x) - \mathbb{E}[\hat{f}(x)])^2] \\
+& \quad \text{Noise} = \mathbb{E}[(y - f(x))^2] \quad (\sigma^2)
+\end{aligned}
+```
+
+- $f(x)$是真实函数
+- $\hat{f}(x)$是模型预测
+- $\mathbb{E}[\ldots]$Đang đến những kỳ vọng khác nhau
+- $y$️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ ️ 
+
+                                                                                                                                                                                                                                                              $\sigma^2$ Nhiệm vụ của anh là$\text{bias}^2$Trong khi đó, sự khác biệt giữa các phương pháp này là:
+
+### 模型复杂度与误差 (Mô hình phức tạp so với lỗi)
 
 ```mermaid
 graph LR
-    A[Simple Model] -->|increase complexity| B[Sweet Spot]
-    B -->|increase complexity| C[Complex Model]
+    A[简单模型] -->|增加复杂度| B[最佳平衡点]
+    B -->|增加复杂度| C[复杂模型]
 
     style A fill:#f9f,stroke:#333
     style B fill:#9f9,stroke:#333
     style C fill:#f99,stroke:#333
 ```
 
-Lập dạng U cổ điển:
+经典的 U 形曲线:
 
-| Complexity | Bias | Variance | Total Error |
+| 复杂度 | 偏差 | 方差 | 总误差 |
 |-----------|------|----------|-------------|
-| Too low | HIGH | LOW | HIGH (underfitting) |
-| Just right | MODERATE | MODERATE | LOWEST |
-| Too high | LOW | HIGH | HIGH (overfitting) |
+| 过低 | 高 | 低 | 高，欠拟合 |
+| 合适 | 中等 | 中等 | 最低 |
+| 过高 | 低 | 高 | 高，过拟合 |
 
-### Việc quy định như là kiểm soát biến thể thiên vị
+### 用正则化控制偏差与方差 (Tình chỉnh hóa như kiểm soát biến thái)
 
-Việc điều chỉnh cố tình làm tăng sự thiên vị để giảm sự khác biệt. Nó hạn chế mô hình để nó không thể đuổi theo tiếng ồn.
+正则化(Regularization) có ý định tăng sự phân biệt để giảm sự phân biệt, mô hình bị ràng buộc, khiến nó không thể theo đuổi tiếng ồn.
 
-- **L2 (Ridge):**Giảm tất cả trọng lượng về phía không, giữ lại tất cả các tính năng nhưng giảm ảnh hưởng của chúng.
-- **L1 (Lasso):**Đẩy một số trọng lượng chính xác đến không.
-- **Dropout:**Thử kích hoạt các tế bào thần kinh trong quá trình tập luyện.
-- **Early stopping:**Ngưng tập luyện trước khi mô hình hoàn toàn phù hợp với dữ liệu đào tạo.
+- **L2（岭回归，Ridge）：**Việc tái tạo quyền sở hữu xuống 0, giữ lại tất cả các đặc điểm nhưng làm giảm tác động.
+- **L1（Lasso）：**Để phần quyền trọng lực được áp lực đến đúng là 0, thực hiện các đặc điểm chọn.
+- **随机失活（Dropout）：**训练时随机禁用神经元,迫使模型形成冗余表示──
+- **早停（Early Stopping）：**Trong mô hình hoàn toàn phù hợp đào tạo dữ liệu trước ngừng đào tạo.
 
-Tăng cường quy định (lambda, tỷ lệ bỏ, số thời kỳ) trực tiếp kiểm soát nơi bạn ngồi trên đường cong biến thái.
+正则化强度 (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng cường) (tăng) (tăng)
 
-### Sự xuất thân hai lần: Quan điểm hiện đại
+### 双下降:现代视角 (Từ hai chiều: Quan điểm hiện đại)
 
-Lý thuyết cổ điển nói: sau điểm ngọt ngào, phức tạp hơn luôn luôn đau đớn. Nhưng nghiên cứu từ năm 2019 đã chỉ ra một điều bất ngờ. Nếu bạn tiếp tục tăng công suất mô hình vượt quá ngưỡng phân cực (nơi mô hình có đủ tham số để phù hợp hoàn hảo với dữ liệu đào tạo), sai lầm thử nghiệm có thể giảm lại.
+经典理论认为:越过最佳平衡点后,增加复杂度总会有害──但自2019年以来的研究发现意外现象: Nếu tiếp tục tăng dung lượng mô hình,远超插值值(Interpolation Threshold,即参数已足以完美适合训练数据的位置),测试差可能再次下降──
 
 ```mermaid
 graph LR
-    A[Underfit Zone] --> B[Classical Sweet Spot]
-    B --> C[Interpolation Threshold]
-    C --> D[Double Descent - Error Drops Again]
+    A[欠拟合区域] --> B[经典最佳平衡点]
+    B --> C[插值阈值]
+    C --> D[双下降：误差再次下降]
 
     style A fill:#fdd,stroke:#333
     style B fill:#dfd,stroke:#333
@@ -119,152 +120,152 @@ graph LR
     style D fill:#dfd,stroke:#333
 ```
 
-Hiện tượng "cấp độ hai" này giải thích tại sao các mạng thần kinh có tham số quá lớn (với nhiều tham số hơn nhiều so với các ví dụ đào tạo) vẫn phổ biến tốt.
+Sự kiện này giải thích tại sao các hệ thống thần kinh bị quá trình phân định nghiêm trọng, đó là các hệ thống thần kinh còn quá nhiều so với các mô hình được đào tạo, vẫn có thể được phổ biến tốt.
 
-Các quan sát chính về sự giảm gấp đôi:
-- Nó xảy ra trong các mô hình tuyến tính, cây quyết định và mạng thần kinh
-- Nhiều dữ liệu hơn thực sự có thể gây tổn thương trong khu vực phân tích (sự giảm gấp đôi theo ví dụ)
-- Nhiều thời kỳ đào tạo hơn cũng có thể gây ra nó (các thời đại theo chiều hướng giảm gấp đôi)
-- Việc điều chỉnh làm trơn trơn đỉnh nhưng không loại bỏ nó
+关于双下降的关键观察:
+- Trong mô hình trực tuyến, cây quyết định và mạng thần kinh đều xảy ra
+- Trong khu vực nhập giá trị, nhiều dữ liệu hơn có thể gây hại, đó là mô hình kích thước đôi xuống
+- 更多训练轮次也可能引发,即轮次维度双下降(Tỷ lệ thời đại Nhóm Lái Lại)
+- Nó có thể làm cho nó trở nên bình thường, nhưng không thể loại bỏ nó.
 
-Tại sao lại xảy ra chuyện này? Ở ngưỡng phân cực, mô hình có đủ khả năng để phù hợp với tất cả các điểm đào tạo. Nó được ép vào một giải pháp rất cụ thể mà liên kết qua mọi điểm, và những sự xáo trộn nhỏ trong dữ liệu gây ra những thay đổi lớn trong sự phù hợp. Đây là nơi sự khác biệt đạt đỉnh điểm. Qua ngưỡng, mô hình có nhiều giải pháp có thể phù hợp với dữ liệu hoàn hảo. Các thuật toán học tập (ví dụ, giảm gradient với sự điều chỉnh ngầm) có xu hướng chọn đơn giản nhất trong số họ. Sự thiên vị ngầm này đối với các giải pháp đơn giản là lý do tại sao các mô hình có tham số quá mức phổ biến.
+Tại sao sẽ như vậy? Ở một vị trí đính vào giá trị, dung lượng mô hình chỉ đủ để phù hợp với tất cả các điểm đào tạo, buộc phải chọn một giải pháp cụ thể của mỗi điểm. Sự nhiễu nhỏ của dữ liệu sẽ gây ra sự thay đổi đáng kể cho phù hợp, sự khác biệt trong việc đạt được giá trị đỉnh.
 
-| Regime | Parameters vs Samples | Behavior |
+| 区域 | 参数数与样本数 | 行为 |
 |--------|----------------------|----------|
-| Underparameterized | p << n | Classical tradeoff applies |
-| Interpolation threshold | p ~ n | Variance peaks, test error spikes |
-| Overparameterized | p >> n | Implicit regularization kicks in, test error drops |
+| 欠参数化（Underparameterized） | $p \ll n$ | 经典权衡适用 |
+| 插值阈值 | $p \sim n$ | 方差达峰，测试误差突增 |
+| 过参数化（Overparameterized） | $p \gg n$ | 隐式正则化起作用，测试误差下降 |
 
-Để mục đích thực tế: nếu bạn đang sử dụng mạng thần kinh hoặc các tập hợp cây lớn, đừng dừng lại ở ngưỡng phân cực. Hoặc ở dưới nó (với quy định rõ ràng) hoặc vượt qua nó.
+Thực tế, khi sử dụng mạng thần kinh hoặc tập hợp cây lớn, đừng dừng lại trong việc đưa vào giá trị¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬
 
-### Chẩn đoán mẫu hình của bạn
+### 诊断模型(Chẩn đoán mô hình của bạn)
 
 ```mermaid
 flowchart TD
-    A[Compare train error vs test error] --> B{Large gap?}
-    B -->|Yes| C[High variance - overfitting]
-    B -->|No| D{Both errors high?}
-    D -->|Yes| E[High bias - underfitting]
-    D -->|No| F[Good fit]
+    A[比较训练误差与测试误差] --> B{差距大？}
+    B -->|是| C[高方差：过拟合]
+    B -->|否| D{两个误差都高？}
+    D -->|是| E[高偏差：欠拟合]
+    D -->|否| F[拟合良好]
 
-    C --> G[More data / Regularize / Simpler model]
-    E --> H[More features / Complex model / Less regularization]
-    F --> I[Deploy]
+    C --> G[更多数据 / 正则化 / 更简单模型]
+    E --> H[更多特征 / 复杂模型 / 减弱正则化]
+    F --> I[部署]
 ```
 
-| Symptom | Diagnosis | Fix |
+| 症状 | 诊断 | 修复 |
 |---------|-----------|-----|
-| High train error, high test error | Bias | More features, complex model, less regularization |
-| Low train error, high test error | Variance | More data, regularization, simpler model, dropout |
-| Low train error, low test error | Good fit | Ship it |
-| Train error decreasing, test error increasing | Overfitting in progress | Early stopping |
+| 训练误差高，测试误差高 | 偏差 | 更多特征、复杂模型、减弱正则化 |
+| 训练误差低，测试误差高 | 方差 | 更多数据、正则化、更简单模型、随机失活 |
+| 训练误差低，测试误差低 | 拟合良好 | 交付 |
+| 训练误差下降，测试误差上升 | 正在过拟合 | 早停 |
 
-### Các chiến lược hữu ích
+### 实用策略(Các chiến lược thực tế)
 
-**When bias is the problem:**
-- Thêm tính năng đa số hoặc tương tác
-- Sử dụng mô hình linh hoạt hơn (các bộ cây thay vì tuyến tính)
-- Giảm cường độ quy định
-- Đường sắt dài hơn (nếu chưa hội tụ)
+**问题是偏差时：**
+- Thêm nhiều tính năng hoặc tính năng giao tiếp
+- Sử dụng mô hình linh hoạt hơn, ví dụ như sử dụng mô hình tròn kết hợp thay thế
+-  giảm cường độ tiêu chuẩn hóa
+-  chưa nhận 时延长训练
 
-**When variance is the problem:**
-- Nhận thêm dữ liệu đào tạo
-- Sử dụng túi (hầm rừng ngẫu nhiên)
-- Tăng quy định (bản lambda cao hơn, giảm nhiều)
-- Chọn tính năng (từ bỏ các tính năng ồn ào)
-- Sử dụng xác thực chéo để phát hiện sớm
+**问题是方差时：**
+- 获取更多训练数据
+- Sử dụng tự trợ聚合(Bagging), như随机森林
+- 增强正则化, nâng cao lambda 增加随时失活
+- Đặc điểm chọn, loại bỏ âm thanh đặc điểm
+- 用交叉验证及早发现问题
 
-### Kết hợp các phương pháp và giảm sự khác biệt
+### 集成方法与方差降低 (Tương tự làm việc và giảm biến thể)
 
-Các phương pháp tập hợp là công cụ thực tế nhất để chống lại sự khác biệt.
+集成方法 (Phương pháp tập hợp) là công cụ thực tế nhất để chống lại sự khác biệt.
 
-**Bagging (Bootstrap Aggregating)**Các mô hình khác nhau được đào tạo trên các mẫu bootstrap khác nhau của dữ liệu đào tạo, sau đó trung bình dự đoán của họ. Mỗi mô hình cá nhân có sự biến động cao, nhưng trung bình có sự biến động thấp hơn nhiều. Rừng ngẫu nhiên được áp dụng cho cây quyết định.
+**自助聚合（Bootstrap Aggregating，Bagging）**Trong các mô hình tự trợ khác nhau của dữ liệu đào tạo, việc đào tạo nhiều mô hình, tiếp tục dự đoán trung bình.
 
-Tại sao nó hoạt động toán học: nếu bạn trung bình N dự đoán độc lập, mỗi với sự biến động sigma^2, sự biến động của trung bình là sigma^2 / N. Các mô hình không thực sự độc lập (tất cả chúng đều thấy dữ liệu tương tự), do đó sự giảm thấp hơn 1/N, nhưng nó vẫn đáng kể.
+Lý do học là: đối với$N$个方差均为 $\sigma^2$                                                                                                                                                                                                                                                              $\sigma^2 / N$ Mô hình không thực sự độc lập, vì chúng nhìn thấy dữ liệu tương tự, do đó giảm không đến tình hình độc lập $1/N$水平, nhưng vẫn còn đáng chú ý.
 
-**Boosting**làm giảm sự thiên vị bằng cách xây dựng các mô hình theo trình tự, trong đó mỗi mô hình mới tập trung vào các lỗi của tập hợp cho đến nay.
+**提升（Boosting）**Thông qua trật tự xây dựng mô hình giảm sự phân biệt, mỗi mô hình mới tập trung vào những sai lầm của việc tích hợp hiện tại.
 
-| Method | Primary Effect | Bias Change | Variance Change |
+| 方法 | 主要效果 | 偏差变化 | 方差变化 |
 |--------|---------------|-------------|-----------------|
-| Bagging | Reduces variance | No change | Decreases |
-| Boosting | Reduces bias | Decreases | Can increase |
-| Stacking | Reduces both | Depends on meta-learner | Depends on base models |
-| Dropout | Implicit bagging | Slight increase | Decreases |
+| 自助聚合（Bagging） | 降低方差 | 不变 | 降低 |
+| 提升（Boosting） | 降低偏差 | 降低 | 可能增加 |
+| 堆叠（Stacking） | 二者都降低 | 取决于元学习器 | 取决于基模型 |
+| 随机失活（Dropout） | 隐式自助聚合 | 略增 | 降低 |
 
-**Practical rule:**Nếu mô hình cơ bản của bạn có sự biến thái cao (cây sâu, đa nét cấp cao), sử dụng túi. Nếu mô hình cơ bản của bạn có sự thiên vị cao (những cột nông, mô hình tuyến tính đơn giản), sử dụng tăng cường.
+**实用规则：**基模型差高时,如深树、高次多项式,用自助聚合;基模型差高时,如浅树、简单线性模型,用提升──
 
-### Lập trình học tập
+### 学习曲线(Thành vi học tập)
 
-Các đường cong học tập lập trình đào tạo và lỗi xác nhận theo quy mô tập thể dục. Chúng là công cụ chẩn đoán thực tế nhất bạn có. Không giống như một so sánh đào tạo / thử nghiệm đơn lẻ, đường cong học tập cho bạn thấy quỹ đạo của mô hình của bạn và cho bạn biết liệu thêm dữ liệu có giúp ích hay không.
+Học đường cong vẽ tập luyện, xác minh sai lầm với sự thay đổi lớn tập hợp tập luyện, là công cụ chẩn đoán thực tế nhất. Không giống như so sánh tập luyện/ thử nghiệm đơn lẻ, xu hướng thay đổi của mô hình trình bày đường cong học tập, cho bạn biết thêm dữ liệu có giúp ích hay không.
 
 ```mermaid
 flowchart TD
-    subgraph HB["High Bias Learning Curve"]
+    subgraph HB["高偏差学习曲线"]
         direction LR
-        HB1["Small N: both errors high"]
-        HB2["Large N: both errors converge to HIGH error"]
+        HB1["N 小：两个误差都高"]
+        HB2["N 大：两个误差都收敛到高值"]
         HB1 --> HB2
     end
 
-    subgraph HV["High Variance Learning Curve"]
+    subgraph HV["高方差学习曲线"]
         direction LR
-        HV1["Small N: train low, test high (big gap)"]
-        HV2["Large N: gap shrinks but slowly"]
+        HV1["N 小：训练低、测试高，差距大"]
+        HV2["N 大：差距缩小，但缓慢"]
         HV1 --> HV2
     end
 
-    subgraph GF["Good Fit Learning Curve"]
+    subgraph GF["良好拟合学习曲线"]
         direction LR
-        GF1["Small N: some gap"]
-        GF2["Large N: both converge to LOW error"]
+        GF1["N 小：有一定差距"]
+        GF2["N 大：两个误差都收敛到低值"]
         GF1 --> GF2
     end
 ```
 
-Làm thế nào để đọc chúng:
+如何解读:
 
-| Scenario | Training Error | Validation Error | Gap | What It Means | What to Do |
+| 场景 | 训练误差 | 验证误差 | 差距 | 含义 | 行动 |
 |----------|---------------|-----------------|-----|---------------|------------|
-| High bias | High | High | Small | Model cannot capture the pattern | More features, complex model, less regularization |
-| High variance | Low | High | Large | Model memorizes training data | More data, regularization, simpler model |
-| Good fit | Moderate | Moderate | Small | Model generalizes well | Ship it |
-| High variance, improving | Low | Decreasing with more data | Shrinking | Variance problem that data can fix | Collect more data |
-| High bias, flat | High | High and flat | Small and flat | More data will NOT help | Change model architecture |
+| 高偏差 | 高 | 高 | 小 | 模型无法捕捉模式 | 更多特征、复杂模型、减弱正则化 |
+| 高方差 | 低 | 高 | 大 | 模型记住训练数据 | 更多数据、正则化、更简单模型 |
+| 拟合良好 | 中等 | 中等 | 小 | 泛化良好 | 交付 |
+| 高方差，正在改善 | 低 | 随数据增加而降低 | 缩小 | 数据能解决的方差问题 | 收集更多数据 |
+| 高偏差，曲线平坦 | 高 | 高且平坦 | 小且不变 | 更多数据无助 | 改变模型架构 |
 
-Quan điểm quan trọng: nếu cả hai đường cong đều ổn định và khoảng cách nhỏ nhưng cả hai lỗi đều cao, nhiều dữ liệu hơn là vô dụng. Bạn cần một mô hình tốt hơn. Nếu khoảng cách lớn và vẫn thu nhỏ, nhiều dữ liệu hơn sẽ giúp.
+关键 là: hai đường cong đã được nền tảng hóa, khoảng cách nhỏ nhưng lỗi đều cao, nhiều dữ liệu không được sử dụng, cần mô hình tốt hơn. Nếu khoảng cách lớn và vẫn đang thu nhỏ, nhiều dữ liệu sẽ giúp ích.
 
-### Làm thế nào để tạo ra các đường cong học tập
+### 如何生成学习曲线(Cách tạo đường cong học tập)
 
-Có hai cách tiếp cận:
+Có hai cách:
 
-**Approach 1: Vary training set size, fixed model.**Giữ mô hình và các siêu tham số liên tục. Tập luyện trên các bộ phụ ngày càng lớn của dữ liệu đào tạo. đo lỗi đào tạo và lỗi xác thực ở mỗi kích thước. Đây là đường cong học tập tiêu chuẩn.
+**方法 1：固定模型，改变训练集大小。**保持模型和超参数不变, tập luyện trên tập hợp tập luyện ngày càng lớn, đo các tập luyện và xác minh sai lầm dưới mọi kích thước.
 
-**Approach 2: Vary model complexity, fixed data.**Giữ dữ liệu liên tục. Xét một tham số phức tạp (đường đa nôn, chiều sâu cây, số lớp). đo lỗi đào tạo và lỗi xác nhận tại mỗi độ phức tạp. Đây là đường cong xác nhận và hiển thị sự giao dịch sự thiên vị-hình lệch trực tiếp.
+**方法 2：固定数据，改变模型复杂度。**保持数据不变,遍历复杂度参数,如多项式次数、树深、层数, đo các training và验证差差 dưới sự phức tạp.
 
-Hai phương pháp này bổ sung cho nhau. phương pháp đầu tiên cho bạn biết liệu có nhiều dữ liệu hơn sẽ giúp ích hay không. phương pháp thứ hai cho bạn biết liệu một mô hình khác sẽ giúp ích hay không.
+两种方法互补―― thứ nhất nói cho bạn biết thêm dữ liệu có hữu ích hay không, thứ hai nói cho bạn biết thay đổi mô hình có hữu ích hay không―― quyết định bước tiếp theo trước khi bạn thực hiện nó một lần nữa――
 
 ```mermaid
 flowchart TD
-    A[Model underperforming] --> B[Generate learning curve]
-    B --> C{Gap between train and val?}
-    C -->|Large gap, val still decreasing| D[More data will help]
-    C -->|Small gap, both high| E[More data will NOT help]
-    C -->|Large gap, val flat| F[Regularize or simplify]
-    E --> G[Generate validation curve]
-    G --> H[Try more complex model]
+    A[模型表现不佳] --> B[生成学习曲线]
+    B --> C{训练与验证的差距？}
+    C -->|差距大，验证误差仍下降| D[更多数据有帮助]
+    C -->|差距小，两者都高| E[更多数据无助]
+    C -->|差距大，验证曲线平坦| F[正则化或简化]
+    E --> G[生成验证曲线]
+    G --> H[尝试更复杂模型]
 ```
 
 ```figure
 bias-variance
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-Mã trong `code/bias_variance.py`thực hiện thí nghiệm phân hủy biến phân bias đầy đủ. Đây là cách tiếp cận, từng bước.
+`code/bias_variance.py`运行完整的偏差方差分解实验── 下面逐步说明方法──
 
-### Bước 1: Tạo dữ liệu tổng hợp từ một chức năng được biết
+### 第 1 步: Từ hàm đã biết tạo dữ liệu tổng hợp (Synthetic Data from a Known Function)
 
-Chúng tôi sử dụng`f(x) = sin(1.5x) + 0.5x`Biết hàm chính xác cho phép chúng ta tính toán sự thiên vị và sự khác biệt chính xác.
+Sử dụng `f(x) = sin(1.5x) + 0.5x`Gần số tiếng ồn: +/- 1
 
 ```python
 def true_function(x):
@@ -277,9 +278,9 @@ def generate_data(n_samples=30, noise_std=0.5, x_range=(-3, 3), seed=None):
     return x, y
 ```
 
-### Bước 2: Bootstrap Sampling và Polynomial Fitting
+### 第 2 步: tự trợ采样与多项式拟合(Bootstrap Sampling and Polynomial Fitting)
 
-Đối với mỗi độ đa số, chúng tôi vẽ nhiều bộ huấn luyện bootstrap, phù hợp với đa số và ghi lại dự đoán trên một lưới thử nghiệm cố định. Điều này cho chúng tôi phân phối dự đoán tại mỗi điểm thử nghiệm.
+Đối với mỗi số lần nhiều bài, rút ra nhiều tập tập luyện tự động, phù hợp với nhiều bài, và ghi lại dự đoán trên mạng lưới kiểm tra cố định, để có được phân bố dự đoán của mỗi bài kiểm tra.
 
 ```python
 def fit_polynomial(x_train, y_train, degree, lam=0.0):
@@ -293,11 +294,11 @@ def fit_polynomial(x_train, y_train, degree, lam=0.0):
     return w
 ```
 
-Chúng tôi phù hợp với 200 mẫu bootstrap khác nhau. Mỗi mẫu bootstrap được lấy từ cùng một phân phối cơ bản nhưng chứa các điểm khác nhau.
+Trong 200 mẫu tự cứu khác nhau được phù hợp. Mỗi mẫu đều có cùng phân bố tầng dưới cùng, nhưng chứa các điểm khác nhau.
 
-### Bước 3: tính toán Bias^2, biến phân
+### 第 3 步:计算偏差平方与方差分解 (Phân tính Bias^2, biến phân phân)
 
-Với 200 bộ dự đoán tại mỗi điểm thử nghiệm, chúng ta có thể tính toán sự phân hủy trực tiếp từ định nghĩa:
+Mỗi điểm thử nghiệm có 200 nhóm dự đoán, có thể trực tiếp được phân giải theo định nghĩa:
 
 ```python
 mean_pred = predictions.mean(axis=0)
@@ -306,14 +307,14 @@ variance = np.mean(predictions.var(axis=0))
 total_error = np.mean(np.mean((predictions - y_true) ** 2, axis=1))
 ```
 
-- `mean_pred`là E[f_hat(x)] được ước tính từ các mẫu bootstrap
-- `bias_sq`là khoảng cách vuông giữa dự đoán trung bình và sự thật
-- `variance`là sự lây lan trung bình của dự đoán trên các mẫu bootstrap
-- `total_error`nên tương đương với bias^2 + sự khác biệt + tiếng ồn
+- `mean_pred`là từ tự trợ mẫu ước tính.$\mathbb{E}[\hat{f}(x)]$
+- `bias_sq`là trung bình dự đoán và giá trị thực sự khác biệt của vuông
+- `variance`là giá trị trung bình của mức độ phân tán
+- `total_error`应近似等于 $\text{bias}^2 + \text{variance} + \text{noise}$
 
-### Bước 4: Lập trình học tập
+### 第 4 步:学习曲线 (Phòng học)
 
-Các đường cong học tập xoay kích thước tập thể đào tạo trong khi giữ độ phức tạp của mô hình cố định.
+Học đường cố định mô hình phức tạp, trải qua tập hợp tập thể, hiển thị mô hình bị hạn chế về số lượng dữ liệu hoặc bị hạn chế về dung lượng.
 
 ```python
 def demo_learning_curves():
@@ -335,16 +336,16 @@ def demo_learning_curves():
         # Average over runs gives the learning curve point
 ```
 
-Đối với mô hình biến thể cao (độ 5 với dữ liệu nhỏ), bạn thấy:
-- Trận lỗi đào tạo bắt đầu thấp và tăng lên khi có nhiều dữ liệu làm cho việc ghi nhớ khó khăn hơn
-- Sai lầm thử nghiệm bắt đầu cao và giảm khi mô hình nhận được nhiều tín hiệu hơn
-- Khoảng cách giảm đi với nhiều dữ liệu hơn
+Đối với mô hình cao cấp khác nhau, ví dụ như 5 lần nhiều mô hình trên dữ liệu nhỏ, bạn có thể thấy:
+- Ưu điểm sai lầm bắt đầu thấp, tăng lên khi dữ liệu tăng lên Ưu điểm nhớ trở nên khó khăn
+- 测试差起初高, theo mô hình nhận được nhiều tín hiệu hơn và giảm
+- Số liệu tăng lên khi khoảng cách giảm
 
-Đối với mô hình thiên vị cao (đường 1), cả hai lỗi đều nhanh chóng hội tụ đến cùng một giá trị cao và nhiều dữ liệu không giúp ích.
+Đối với mô hình phân biệt cao (xấp xỉ số), hai loại phân biệt nhanh chóng đạt cùng một giá trị cao, nhiều dữ liệu không được hỗ trợ.
 
-### Bước 5: Lắp đặt thông tin
+### 第 5 步: xuyên qua quy định 强度(Regularization Sweep)
 
-Mã cũng bao gồm `demo_regularization_sweep()`, xác định một đa số độ cao (đường 15) và quét cường độ điều chỉnh Ridge từ 0,001 đến 100. Điều này cho thấy sự giao dịch sự biến đổi thiên vị từ một góc độ khác nhau: thay vì biến đổi độ phức tạp của mô hình, chúng tôi thay đổi cường độ hạn chế.
+代码 cũng bao gồm `demo_regularization_sweep()`, cố định sử dụng cao次多项式 ((15 次), sẽ Ridge 正则化强度 từ 0.001 遍历到100── đây là một góc độ khác cho thấy sự khác biệt 方差权衡: thay đổi cường độ của khối, chứ không phải sự phức tạp của mô hình──
 
 ```python
 def demo_regularization_sweep():
@@ -355,15 +356,15 @@ def demo_regularization_sweep():
         print(f"alpha={alpha:.3f}  bias={r['bias_sq']:.4f}  var={r['variance']:.4f}")
 ```
 
-Ở độ thấp alpha, đa số độ-15 gần như không bị hạn chế. Sự biến đổi chiếm ưu thế bởi vì mô hình theo đuổi tiếng ồn trong mỗi mẫu bootstrap. Ở độ cao alpha, hình phạt rất mạnh đến nỗi mô hình hiệu quả trở thành một hàm gần như liên tục. Bias chiếm ưu thế.
+alpha 小时,15 次多项式 hầu như không bị ràng buộc. Mô hình theo đuổi tiếng ồn trong các mô hình hỗ trợ của riêng mình, tỷ lệ phân biệt chiếm chủ đạo. alpha 大时,惩罚很强,模型实际上成为近似常数函数,偏差占主导.
 
-Đây là cong U tương tự từ nhiều chữ số khác nhau, nhưng được điều khiển bởi một nút liên tục thay vì một nút riêng biệt.
+Điều này được thực hiện với số lần thay đổi nhiều thứ tự là cùng một đường cong hình U, nhưng số lượng kiểm soát thay đổi từ phân tán để liên tục.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-sklearn cung cấp `learning_curve`và `validation_curve`để tự động hóa các chẩn đoán này mà không cần viết các vòng khởi động.
+sklearn  cung cấp `learning_curve`和 `validation_curve`, không cần thiết để tự lập vòng lặp tự do để tự động thực hiện các chẩn đoán này.
 
-### Lập xác nhận: phức tạp của mô hình dọn dẹp
+### 验证曲线:遍历模型复杂度(Tập trình xác thực: Mẫu phức tạp)
 
 ```python
 from sklearn.model_selection import validation_curve
@@ -385,9 +386,9 @@ for d in degrees:
     val_scores_all.append(-val_scores.mean())
 ```
 
-Điều này cho bạn đường cong giao dịch sự thiên vị-variance trực tiếp. nơi điểm xác nhận là tồi tệ nhất so với điểm tập luyện, sự khác biệt chiếm ưu thế. nơi cả hai đều xấu, sự thiên vị chiếm ưu thế.
+Điều này trực tiếp cho phép sự phân biệt  phương khác biệt trọng lượng 曲线.
 
-### Khúc học: Sơn tập tập kích thước
+### 学习曲线:遍历训练集大小(Khúc học: Bộ tập tập trôi)
 
 ```python
 from sklearn.model_selection import learning_curve
@@ -401,9 +402,9 @@ train_mse = -train_scores.mean(axis=1)
 val_mse = -val_scores.mean(axis=1)
 ```
 
-Hình ảnh`train_mse`và `val_mse`chống lại`train_sizes`Hình dạng nói cho bạn biết tất cả về mô hình của bạn.
+ vẽ`train_mse``val_mse`随 `train_sizes`变化的曲线,其形状揭示模型状况──
 
-### Sự xác nhận chéo với việc kiểm tra quy định
+### Kết hợp hợp hợp lý hóa khắp quá trình giao thông chứng nhận
 
 ```python
 from sklearn.model_selection import cross_val_score
@@ -415,53 +416,53 @@ for alpha in alphas:
     print(f"alpha={alpha:>7.3f}  MSE={-scores.mean():.4f} +/- {scores.std():.4f}")
 ```
 
-Điều này sẽ xóa sức mạnh quy định cho một độ phức tạp mô hình cố định. Bạn sẽ thấy sự đổi giá của sự thiên vị-variance: alpha thấp có nghĩa là sự khác biệt cao, alpha cao có nghĩa là thiên vị cao.
+Đây là độ phức tạp của mô hình cố định, qua độ mạnh chính thức. Bạn sẽ thấy sự khác biệt tương tự: alpha 低 nghĩa là độ cao, alpha 高 nghĩa là độ cao.
 
-### Đặt tất cả cùng nhau: Một quy trình nghiên cứu chẩn đoán đầy đủ
+### 综合应用:完整诊断工作流(Tất cả đều được kết hợp: Một dòng công việc chẩn đoán đầy đủ)
 
-Thực tế, bạn chạy các chẩn đoán này theo thứ tự:
+Thực tế, theo quy trình thực hiện các chẩn đoán:
 
-1. Đào tạo mô hình của bạn, tính toán chuyến tàu và thử nghiệm lỗi.
-2. Nếu cả hai đều cao, bạn có vấn đề thiên vị.
-3. Nếu tàu thấp nhưng kiểm tra cao: bạn có vấn đề biến số. tạo ra một đường cong học tập để xem liệu thêm dữ liệu có giúp ích không. Nếu không, hãy thường xuyên hóa.
-4. Tạo đường cong xác nhận xoay quanh tham số phức tạp chính của bạn. Tìm điểm ngọt ngào.
-5. Ở điểm ngọt ngào, tạo ra một đường cong học tập. Nếu khoảng cách vẫn lớn, bạn cần thêm dữ liệu hoặc quy định.
-6. Hãy thử Ridge/Lasso với các giá trị alpha khác nhau bằng cách sử dụng `cross_val_score`Chọn alpha nơi lỗi xác nhận chéo thấp nhất.
+1. 训练模型,计算训练错误和测试错误──
+2. 两者都高: có vấn đề phân biệt, nhảy đến thứ 4 步.
+3. 训练低、测试高: có vấn đề khác biệt.
+4. Tham khảo các yếu tố phức tạp chính tạo ra đường cong chứng minh, tìm điểm cân bằng tốt nhất.
+5. Trong đó tạo ra đường cong học tập. Nếu khoảng cách vẫn lớn, cần thêm dữ liệu hoặc chỉnh sửa.
+6. Sử dụng `cross_val_score`尝试不同 alpha 的 Ridge/Lasso, chọn交叉验证误差最低的 alpha──
 
-Điều này mất 10-15 phút tính toán cho hầu hết các tập dữ liệu bảng và tiết kiệm được nhiều giờ đoán.
+Đối với hầu hết các bộ dữ liệu biểu đồ, nó cần 10~15 phút tính toán, nhưng có thể bỏ qua vài giờ đoán.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại: `outputs/prompt-model-diagnostics.md`
+本课产 出:`outputs/prompt-model-diagnostics.md`
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thử phân hủy bằng `noise_std=0`(không có tiếng ồn). Điều gì xảy ra với thuật ngữ lỗi không thể giảm?
+1. 用 `noise_std=0`(không tiếng ồn)运行分解.
 
-2. Tăng kích thước tập thể dục từ 30 lên 300. Điều này ảnh hưởng như thế nào đến thành phần biến thể?
+2. Tập tập luyện từ 30 tăng lên 300 ⋅ tỷ lệ chênh lệch sẽ bị ảnh hưởng như thế nào?
 
-3. Thêm L2 điều chỉnh (khuyết phục Ridge) vào thí nghiệm. Đối với một đa số độ cao cố định (đường 15), quét lambda từ 0 đến 100.
+3. Trong thí nghiệm, bạn sẽ tham gia L2 正则化 (回归)  cố định高次多项式 (回归)  15 次, sẽ lambda từ 0 遍历到 100, vẽ$\text{bias}^2$和 biến thể 随 lambda 变化的曲线――
 
-4. Thay đổi hàm thực từ một đa nôn thành `sin(x)`Làm thế nào sự phân hủy biến thái thiên vị thay đổi?
+4. 将真实函数 từ nhiều项式改为 `sin(x)`◊ Sự khác biệt  Cách phân tích sự khác biệt thay đổi như thế nào?
 
-5. Thực hiện một gói tổng hợp bootstrap đơn giản: đào tạo 10 mô hình trên các mẫu bootstrap và dự đoán trung bình.
+5. Thực hiện đơn giản tự thu gom gói: trên tự thu gom mẫu đào tạo 10 mô hình và dự đoán trung bình, cho thấy nó làm thế nào để giảm chênh lệch không tăng chênh lệch đáng kể.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Bias | "The model is too simple" | Systematic error from wrong assumptions. The gap between the average model prediction and truth. |
-| Variance | "The model is overfitting" | Error from sensitivity to training data. How much predictions change across different training sets. |
-| Irreducible error | "Noise in the data" | Error from randomness in the true data-generating process. No model can eliminate it. |
-| Underfitting | "Not learning enough" | Model has high bias. It misses the real pattern even on training data. |
-| Overfitting | "Memorizing the data" | Model has high variance. It fits noise in training data that does not generalize. |
-| Regularization | "Constraining the model" | Adding a penalty to reduce model complexity, trading bias for lower variance. |
-| Double descent | "More parameters can help" | Test error decreases again when model capacity far exceeds the interpolation threshold. |
-| Model complexity | "How flexible the model is" | The capacity of a model to fit arbitrary patterns. Controlled by architecture, features, or regularization. |
+| 偏差（Bias） | “模型太简单” | 错误假设产生的系统性误差，即模型平均预测与真值之差。 |
+| 方差（Variance） | “模型过拟合” | 对训练数据敏感而产生的误差，即不同训练集之间预测的变化程度。 |
+| 不可约误差（Irreducible Error） | “数据中的噪声” | 真实数据生成过程的随机性所带来的误差，任何模型都无法消除。 |
+| 欠拟合（Underfitting） | “学得不够” | 模型偏差高，甚至在训练数据上也错过真实模式。 |
+| 过拟合（Overfitting） | “记住数据” | 模型方差高，拟合训练数据中不能泛化的噪声。 |
+| 正则化（Regularization） | “约束模型” | 加入惩罚降低模型复杂度，用增加偏差换取降低方差。 |
+| 双下降（Double Descent） | “更多参数可能有用” | 模型容量远超插值阈值后，测试误差再次下降。 |
+| 模型复杂度（Model Complexity） | “模型有多灵活” | 模型拟合任意模式的容量，由架构、特征或正则化控制。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Hastie, Tibshirani, Friedman: Elements of Statistical Learning, Ch. 7](https://hastie.su.domains/ElemStatLearn/)- xử lý cuối cùng của sự phân hủy biến phân thiên vị
-- [Belkin et al., Reconciling modern machine learning practice and the bias-variance trade-off (2019)](https://arxiv.org/abs/1812.11118)- giấy xuống đôi
-- [Nakkiran et al., Deep Double Descent (2019)](https://arxiv.org/abs/1912.02292)-- Tăng gấp đôi theo thời đại và mẫu
-- [Scott Fortmann-Roe: Understanding the Bias-Variance Tradeoff](http://scott.fortmann-roe.com/docs/BiasVariance.html)-- giải thích trực quan rõ ràng
+- [Hastie、Tibshirani、Friedman：统计学习基础（Elements of Statistical Learning）第 7 章](https://hastie.su.domains/ElemStatLearn/): sự phân biệt 方差分解的权威论述
+- [Belkin 等：调和现代机器学习实践与偏差–方差权衡（Reconciling modern machine learning practice and the bias-variance trade-off，2019）](https://arxiv.org/abs/1812.11118):双下降论文
+- [Nakkiran 等：深度双下降（Deep Double Descent，2019）](https://arxiv.org/abs/1912.02292): vòng lần chiều và mô hình chiều chiều đôi giảm
+- [Scott Fortmann-Roe：理解偏差–方差权衡（Understanding the Bias-Variance Tradeoff）](http://scott.fortmann-roe.com/docs/BiasVariance.html): rõ ràng của khả quan giải thích

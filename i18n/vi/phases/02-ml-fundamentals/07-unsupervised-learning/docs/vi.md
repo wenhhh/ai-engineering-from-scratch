@@ -1,134 +1,134 @@
-# Học hỏi không được giám sát
+# 无监督学习(Việc học không giám sát)
 
 > Không có nhãn, không có giáo viên.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 1 (Norms & Distances, Probability & Distributions), Phase 2 Lessons 1-6
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1（范数与距离、概率与分布），阶段 2 第 1–6 课
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện K-Means, DBSCAN và Gaussian Mix Models từ đầu và so sánh hành vi cluster của chúng
-- Đánh giá chất lượng cluster bằng cách sử dụng điểm bóng và phương pháp khuỷu tay để chọn K tối ưu
-- Giải thích khi nào DBSCAN vượt qua K-Means và xác định thuật toán nào xử lý các cụm không-thành tráng và các mức ngoại lệ
-- Xây dựng một đường ống phát hiện bất thường bằng cách sử dụng phương pháp nhóm để đánh dấu các điểm lệch khỏi các mẫu bình thường
+- Từ thực hiện không K 平均值, DBSCAN và高斯混合模型, so sánh hành vi tập hợp của chúng
+- Sử dụng số lượng và độ dài để đánh giá chất lượng tập hợp, chọn tốt nhất K
+- 解释 DBSCAN 何時優于K 平均值,识别能处理非球形和异常值的算法
+- Sử dụng phương pháp tập hợp xây dựng dòng chảy kiểm tra bất thường, đánh dấu các điểm rời khỏi mô hình bình thường
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Mỗi bài học ML cho đến nay đã giả định dữ liệu có nhãn: "đây là một đầu vào, đây là đầu ra chính xác". Trong thế giới thực, nhãn là đắt tiền. Một bệnh viện có hàng triệu hồ sơ bệnh nhân nhưng không ai tự đánh dấu từng bệnh nhân bằng loại bệnh. Một trang web thương mại điện tử có hàng triệu phiên người dùng nhưng không ai có các phân khúc khách hàng được dán nhãn bằng tay. Một nhóm an ninh có nhật ký mạng nhưng không ai ghi dấu bất thường nào.
+Trong thực tế, chi phí thẻ là cao. Trong thực tế, bệnh viện có hàng triệu hồ sơ bệnh nhân, nhưng không có người nào để ghi nhận từng hồ sơ, các loại bệnh; trang web thương mại điện tử có hàng triệu cuộc họp người dùng, nhưng không có nhóm khách hàng được ghi nhận nhân tạo; nhóm an ninh có nhật ký mạng, nhưng không có người nào để ghi nhận mỗi sự bất thường.
 
-Học tập không giám sát tìm thấy các mẫu mà không được cho biết phải tìm gì. Nó tập hợp các điểm dữ liệu tương tự, phát hiện ra cấu trúc ẩn và làm nổi bật các bất thường. Nếu học tập được giám sát là học từ một cuốn sách giáo khoa với khóa trả lời, học tập không giám sát đang nhìn vào dữ liệu thô cho đến khi các mẫu tiết lộ chính mình.
+无监督学习不需要先知道寻找什么,就能发现模式――它 sẽ giống như dữ liệu phân组, phát hiện ra cấu trúc ẩn,并揭露异常―― nếu监督学习 là thông qua các tài liệu giảng dạy của các câu trả lời, thì无监督学习就是观察原始数据,直到模式显现――
 
-Điều quan trọng: nếu không có nhãn, bạn không thể đo "trực sự" hoặc "sai". Bạn cần các công cụ khác nhau để đánh giá liệu cấu trúc mà thuật toán của bạn tìm thấy có ý nghĩa hay không.
+Khó khăn là, không có nhãn hiệu nào cũng không thể đo lường trực tiếp về  hoặc  lỗi.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Nhóm: Nhóm các thứ tương tự
+### 聚类:将相似事物分组(Cluster: Nhóm lại những thứ tương tự với nhau)
 
-Cluster phân bổ từng điểm dữ liệu cho một nhóm (cluster) để các điểm trong cùng nhóm giống nhau hơn các điểm trong các nhóm khác.
+聚类(clustering) sẽ phân bổ từng điểm dữ liệu vào một nhóm, tức (cluster), để làm cho các điểm cùng nhóm giống nhau hơn so với các điểm khác nhau.
 
 ```mermaid
 flowchart LR
-    A[Raw Data] --> B{Choose Method}
+    A[原始数据] --> B{选择方法}
     B --> C[K-Means]
     B --> D[DBSCAN]
-    B --> E[Hierarchical]
+    B --> E[层次聚类]
     B --> F[GMM]
-    C --> G[Flat, spherical clusters]
-    D --> H[Arbitrary shapes, noise detection]
-    E --> I[Tree of nested clusters]
-    F --> J[Soft assignments, elliptical clusters]
+    C --> G[扁平的球形簇]
+    D --> H[任意形状，噪声检测]
+    E --> I[嵌套簇构成的树]
+    F --> J[软分配，椭圆形簇]
 ```
 
-### K-Means: Con ngựa lao động
+### K 均值: 主力方法(K-Thiên nghĩa: Bị ngựa lao động)
 
-K-Means phân chia dữ liệu thành cụm cụm chính xác K. Mỗi cụm có một trung tâm (trung trọng của nó), và mỗi điểm thuộc về trung tâm gần nhất.
+K 均值(K-Means) sẽ phân chia dữ liệu cho恰好 K 个──每个有一个质心(Centroid),即质量中心; mỗi điểm thuộc về chất心最近的──
 
-Algoritm của Lloyd:
+Lloyd 算法:
 
-1. Chọn các điểm ngẫu nhiên K như là các trung tâm ban đầu
-2. Đưa từng điểm dữ liệu đến trung tâm gần nhất
-3. Tái tính mỗi trung tâm như trung bình của các điểm được gán
-4. Lặp lại các bước 2-3 cho đến khi các nhiệm vụ ngừng thay đổi
+1. 随机选择 K 个点作为初始质心
+2. Đưa từng điểm dữ liệu cho trung tâm gần đây nhất
+3. Đưa ra giá trị trung bình của từng điểm, tính lại chất lượng
+4. 重复第 23 步, cho đến khi phân bổ không thay đổi
 
-Chức năng khách quan (inerti) đo khoảng cách tổng cộng vuông từ mỗi điểm đến trung tâm được chỉ định của nó. K-Means giảm thiểu điều này, nhưng chỉ tìm thấy một mức tối thiểu địa phương.
+目标函数,即惯性(Inertia), đo từng điểm đến khoảng cách của chất lượng thuộc về tổng cộng cộng cộng cộng cộng cộng cộng cộng.
 
-### Chọn K
+### 选择 K(Sử K)
 
-Hai phương pháp tiêu chuẩn:
+Có hai phương pháp tiêu chuẩn:
 
-**Elbow method:**Động K-Mức cho K = 1, 2, 3, ..., n. Trầm trễ tương đối với K. Tìm kiếm "cái tay" nơi việc thêm nhiều cụm dừng lại giảm trễ đáng kể.
+**肘部法（Elbow Method）：**Đối với$K = 1, 2, 3, \ldots, n$分别运行 K 平均值── vẽ thói quen theo đường cong thay đổi của K, tìm kiếm tăng  số không còn giảm đáng kể 肘部                                                                                                                                                                                                                                              
 
-**Silhouette score:**Đối với mỗi điểm, đo mức độ tương tự của nó với cụm riêng (a) so với cụm khác gần nhất (b). Tỷ lệ hình ảnh là (b - a) / max(a, b), dao động từ -1 (thống cụm sai) đến +1 (thống cụm tốt).
+**轮廓分数（Silhouette Score）：**Đối với mỗi điểm, so sánh với mức độ tương tự của nó với các thuộc địa của nó$a$(với mức độ tương tự như các loại khác gần đây)$b$(轮系数为 $(b - a) / \max(a, b)$, phạm vi từ -1 ((分错) đến +1 ((聚类好) ⋅ đối với tất cả các điểm lấy trung bình nhận được toàn bộ phần tử.
 
-### DBSCAN: Nhóm dựa trên mật độ
+### DBSCAN: dựa trên mật độ của聚类(DBSCAN: Cluster dựa trên mật độ)
 
-K-Means giả định các cụm là hình cầu và yêu cầu bạn chọn K trước. DBSCAN không đưa ra bất kỳ giả định nào.
+K 平均值假设为球形,并要求先选择 K。DBSCAN không làm như hai giả định này, mà sẽ được phân biệt bởi vùng hiếm 疏区区密集识别为──
 
-Hai tham số:
-- **eps**: bán kính của một khu phố
-- **min_samples**: số điểm tối thiểu cần thiết để tạo ra một khu vực dày đặc
+2 tham số:
+- **eps**: 半域
+- **min_samples**: Số điểm tối thiểu cần thiết để hình thành khu vực dày đặc
 
-Ba loại điểm:
-- **Core point**: có ít nhất các điểm mẫu trong khoảng cách eps
-- **Border point**: trong eps của một điểm cốt lõi nhưng không phải chính nó là một điểm cốt lõi
-- **Noise point**: không có lõi hay biên giới.
+3 điểm:
+- **核心点（Core Point）**:eps  khoảng cách trong ít nhất có ít nhất các mẫu 个点
+- **边界点（Border Point）**: nằm trong phạm vi của một điểm trung tâm, nhưng không phải là điểm trung tâm
+- **噪声点（Noise Point）**: cả non-core point cũng không giới hạn điểm, tức là giá trị bất thường
 
-DBSCAN kết nối các điểm cốt lõi nằm trong eps của nhau vào cùng một cụm. Các điểm biên giới tham gia vào cụm của một điểm cốt lõi gần đó.
+DBSCAN sẽ kết nối các điểm trung tâm trong các eps với nhau thành một điểm chung.
 
-Nguyên nhân: tìm thấy các cụm bất kỳ hình dạng nào, tự động xác định số lượng cụm, xác định các điểm khác biệt.
+优点: phát hiện bất kỳ hình dạng nào, tự xác định số lượng, nhận dạng giá trị bất thường.
 
-### Nhóm xếp hạng
+### 层次聚类(Tầm xếp hàng đầu)
 
-Xây dựng một cây (dendrogram) của các cụm tổ.
+构建由嵌套组成的树状图 (tài hình hình dạng)
 
-Tóm lại (từ dưới lên):
-1. Bắt đầu với mỗi điểm như một cụm riêng của nó
-2. Thêm hai nhóm gần nhất
-3. Lặp lại cho đến khi chỉ còn một cluster
-4. Cắt dendrogram ở mức mong muốn để có được các cụm K
+凝聚式 () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () ) () () ) () ) () ) () )
+1. Đầu tiên mỗi điểm đều tạo thành một
+2. 合并 gần đây nhất hai 
+3. 重复, cho đến khi chỉ còn một
+4. Trong các cấp độ cần thiết cắt hình dạng cây, nhận được K 个
 
-"Tương gần" giữa các cụm có thể được đo bằng cách:
-- **Single linkage**: khoảng cách tối thiểu giữa hai điểm trong hai cluster
-- **Complete linkage**: khoảng cách tối đa giữa hai điểm
-- **Average linkage**: khoảng cách trung bình giữa tất cả các cặp
-- **Ward's method**: sự sáp nhập gây ra sự gia tăng nhỏ nhất trong tổng sự khác biệt trong cluster
+间接近程度 có thể đo bằng cách này:
+- **单链接（Single Linkage）**: 2 trong 2 điểm bất kỳ khoảng cách tối thiểu
+- **全链接（Complete Linkage）**: khoảng cách tối đa giữa hai điểm tùy chọn
+- **平均链接（Average Linkage）**: tất cả các điểm đối với khoảng cách giá trị trung bình
+- **Ward 方法（Ward's Method）**: chọn biến tổng内方差增量最小的合并
 
-### Mô hình hỗn hợp Gaussian (GMM)
+### 高斯混合模型 (Gaussian Mix Models,GMM)
 
-K-Means cho các bài tập khó khăn: mỗi điểm thuộc về chính xác một cluster. GMM cho các bài tập mềm: mỗi điểm có khả năng thuộc về mỗi cluster.
+K 均值给出硬分配: mỗi điểm恰好属于一个──GMM 给出软分配: mỗi điểm có thuộc về từng 的概率:
 
-GMM giả định dữ liệu được tạo ra từ một hỗn hợp phân bố K Gaussian, mỗi phân bố có trung bình và tính biến khác nhau của riêng mình.
+GMM giả định dữ liệu được tạo ra bởi K 个高斯 phân bố hỗn hợp, mỗi phân bố có giá trị trung bình và sự khác biệt của riêng mình.
 
-- **E-step**: tính toán xác suất rằng mỗi điểm thuộc về mỗi Gaussian
-- **M-step**: cập nhật trung bình, tính biến và trọng lượng trộn của mỗi Gaussian để tối đa hóa khả năng của dữ liệu
+- **期望步（E-step）**: tính toán mỗi điểm thuộc về tỷ lệ phân bố cao của các
+- **最大化步（M-step）**: Cập nhật giá trị trung bình phân bố các cao, sự khác biệt và trọng lượng hỗn hợp, để tối đa hóa dữ liệu
 
-GMM có thể mô hình các cụm hình hình elip (không chỉ hình cầu như K-Means) và tự nhiên xử lý các cụm chồng chéo.
+GMM có thể xây dựng hình dạng hình tròn, không giống như K 平均值 chỉ xử lý hình bóng,并能自然 xử lý chồng lên.
 
-### Khi nào sử dụng
+### Các phương pháp khác nhau để sử dụng
 
-| Method | Best for | Avoid when |
+| 方法 | 最适合 | 应避免的情况 |
 |--------|----------|------------|
-| K-Means | Large datasets, spherical clusters, known K | Irregular shapes, outliers present |
-| DBSCAN | Unknown K, arbitrary shapes, outlier detection | Varying densities, very high dimensions |
-| Hierarchical | Small datasets, need dendrogram, unknown K | Large datasets (O(n^2) memory) |
-| GMM | Overlapping clusters, soft assignments needed | Very large datasets, too many dimensions |
+| K 均值（K-Means） | 大数据集、球形簇、已知 K | 形状不规则、存在异常值 |
+| DBSCAN | 未知 K、任意形状、异常值检测 | 密度不一、维度很高 |
+| 层次聚类（Hierarchical） | 小数据集、需要树状图、未知 K | 大数据集，内存为 $O(n^2)$ |
+| GMM | 重叠簇、需要软分配 | 数据集极大、维度过多 |
 
-### Khám phá bất thường bằng cách tập hợp
+### 用聚类进行异常检测(Phát hiện bất đồng bằng Cluster)
 
-Các nhóm tự nhiên hỗ trợ phát hiện bất thường:
-- **K-Means**: các điểm xa từ bất kỳ trung tâm nào là bất thường
-- **DBSCAN**: các điểm tiếng ồn là bất thường theo định nghĩa
-- **GMM**: các điểm có khả năng thấp dưới tất cả các Gaussans là bất thường
+聚类天然支持异常检测(Phát hiện bất động sản):
+- **K 均值**Định nghĩa của nó là bất thường.
+- **DBSCAN**Theo định nghĩa, tiếng ồn là điểm bất thường
+- **GMM**Các điểm có tỷ lệ thấp nhất trong tất cả các phân bố cao là điểm bất thường
 
 ```figure
 kmeans-step
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: K-Công nghĩa từ đầu
+### 第 1 步: Từ zero thực hiện K 平均值(K-Công bằng từ đầu)
 
 ```python
 import math
@@ -178,7 +178,7 @@ def kmeans(data, k, max_iterations=100, seed=42):
     return assignments, centroids
 ```
 
-### Bước 2: Phương pháp cằm và điểm bóng
+### 第 2 步: 肘部法与轮分数 (Phương pháp tay và điểm bóng)
 
 ```python
 def compute_inertia(data, assignments, centroids):
@@ -244,7 +244,7 @@ def find_best_k(data, max_k=10):
     return inertias
 ```
 
-### Bước 3: DBSCAN từ đầu
+### 第 3 步: Từ zero thực hiện DBSCAN(DBSCAN từ đầu)
 
 ```python
 def dbscan(data, eps, min_samples):
@@ -298,7 +298,7 @@ def dbscan(data, eps, min_samples):
     return labels
 ```
 
-### Bước 4: Mô hình hỗn hợp Gaussian (EM algorithm)
+### 第 4 步:高斯混合模型与EM 算法 (Gaussian Mix Model: EM algorithm)
 
 ```python
 def gmm(data, k, max_iterations=100, seed=42):
@@ -363,7 +363,7 @@ def gmm(data, k, max_iterations=100, seed=42):
     return assignments, means, weights, responsibilities
 ```
 
-### Bước 5: Tạo dữ liệu thử nghiệm và chạy tất cả
+### 第 5 步:生成测试数据并运行全部算法(Tạo ra dữ liệu thử nghiệm và chạy mọi thứ)
 
 ```python
 def make_blobs(centers, n_per_cluster=50, spread=0.5, seed=42):
@@ -454,9 +454,9 @@ if __name__ == "__main__":
         print(f"    Point {[round(v, 2) for v in a]}")
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Với scikit-learn, các thuật toán tương tự là một dòng:
+Sử dụng các thuật toán học tập nhỏ, tương tự như các thuật toán khác nhau được sử dụng:
 
 ```python
 from sklearn.cluster import KMeans, DBSCAN, AgglomerativeClustering
@@ -469,33 +469,33 @@ agg = AgglomerativeClustering(n_clusters=3).fit(data)
 gmm_model = GaussianMixture(n_components=3, random_state=42).fit(data)
 ```
 
-Các phiên bản từ đầu cho bạn thấy chính xác những gì các thư viện này tính toán. K-Means lặp lại giữa phân bổ và tính lại. DBSCAN phát triển các cụm từ hạt giống dày đặc. GMM thay thế giữa kỳ vọng và tối đa hóa. Các phiên bản thư viện thêm ổn định số, khởi đầu thông minh hơn (K-Means ++), và tăng tốc GPU, nhưng logic cốt lõi là giống nhau.
+Từ phiên bản thực hiện bằng không để bạn hiểu chính xác về K 平均值在分配和重新计算之间代;DBSCAN từ密集种子点扩展;GMM 交换执行期望和最大化库版本增加数值稳定性、更聪明的初始化 K-Means++) 和 GPU 加速,但核心逻辑相同
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này tạo ra các triển khai hoạt động của K-Means, DBSCAN và GMM từ đầu. Mã cluster có thể được sử dụng lại như một nền tảng cho các phương pháp không giám sát tiên tiến hơn.
+Các khóa học này được tạo ra từ việc lập trình và vận hành K 平均值, DBSCAN và GMM thực hiện.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thực hiện khởi tạo K-Means ++: thay vì chọn các trung tâm vô tình, chọn trung tâm vô tình đầu tiên và mỗi trung tâm sau đó với xác suất tương xứng với khoảng cách vuông của nó từ trung tâm hiện có gần nhất. So sánh tốc độ hội tụ với khởi tạo vô tình.
-2. Thêm các nhóm tập hợp hàng bậc vào mã. Thực hiện liên kết của Ward và tạo ra một biểu tượng dendrogram (như một danh sách hợp nhất tổ hợp).
-3. Xây dựng một đường ống phát hiện bất thường đơn giản: chạy DBSCAN và GMM trên cùng một dữ liệu, các điểm dấu hiệu mà cả hai phương pháp đều đồng ý là ngoại lệ (ồn ào trong DBSCAN, xác suất thấp trong GMM). đo sự chồng chéo và thảo luận khi các phương pháp không đồng ý.
+1. 实现 K-Means++ 初始化: không còn tự chọn chọn tất cả chất lượng, mà tự chọn thứ nhất, hậu质心 dựa trên nó gần đây đã có chất lượng từ khoảng cách bình phương tỷ lệ của sự lựa chọn.
+2. Trong mã hóa thêm lớp cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục cục c c c cục c c cục c c c c c c c cục c c c c c c c c c c c c c c c c c c c c c c c c c c c c cục c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c
+3.  xây dựng đơn giản bất thường kiểm tra dòng nước: trên cùng dữ liệu chạy trên DBSCAN và GMM, đánh dấu hai phương pháp đều coi điểm bất thường, tức là điểm tiếng ồn trong DBSCAN và điểm xác suất thấp trong GMM.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Clustering | "Grouping similar things" | Partitioning data into subsets where within-group similarity exceeds between-group similarity, measured by a specific distance metric |
-| Centroid | "The center of a cluster" | The mean of all points assigned to a cluster; used by K-Means as the cluster representative |
-| Inertia | "How tight the clusters are" | Sum of squared distances from each point to its assigned centroid; lower is tighter |
-| Silhouette score | "How well-separated clusters are" | For each point, (b - a) / max(a, b) where a is mean intra-cluster distance and b is mean nearest-cluster distance |
-| Core point | "A point in a dense region" | A point with at least min_samples neighbors within eps distance, in DBSCAN |
-| EM algorithm | "Soft K-Means" | Expectation-Maximization: iteratively compute membership probabilities (E-step) and update distribution parameters (M-step) |
-| Dendrogram | "A tree of clusters" | A tree diagram showing the order and distance at which clusters were merged in hierarchical clustering |
-| Anomaly | "An outlier" | A data point that does not conform to the expected pattern, identified as noise by DBSCAN or low-probability by GMM |
+| 聚类（Clustering） | “把相似事物分组” | 根据特定距离度量，将数据划分为组内相似度高于组间相似度的子集 |
+| 质心（Centroid） | “簇的中心” | 分配到簇的所有点的均值，K 均值用它代表簇 |
+| 惯性（Inertia） | “簇有多紧密” | 每个点到所属质心的距离平方和，越低越紧密 |
+| 轮廓分数（Silhouette Score） | “簇分得有多开” | 对每个点计算 $(b - a) / \max(a, b)$，$a$ 为平均簇内距离，$b$ 为到最近其他簇的平均距离 |
+| 核心点（Core Point） | “密集区域中的点” | DBSCAN 中 eps 距离内至少有 min_samples 个邻居的点 |
+| EM 算法（EM Algorithm） | “软 K 均值” | 期望最大化：迭代计算归属概率（E-step），更新分布参数（M-step） |
+| 树状图（Dendrogram） | “簇组成的树” | 展示层次聚类中簇合并顺序及合并距离的树形图 |
+| 异常（Anomaly） | “离群点” | 不符合预期模式的数据点，被 DBSCAN 识别为噪声或被 GMM 判为低概率 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Stanford CS229 - Unsupervised Learning](https://cs229.stanford.edu/notes2022fall/main_notes.pdf)- Bài giảng của Andrew Ng về cluster và EM
-- [scikit-learn Clustering Guide](https://scikit-learn.org/stable/modules/clustering.html)- so sánh thực tế của tất cả các thuật toán cluster với các ví dụ trực quan
-- [DBSCAN original paper (Ester et al., 1996)](https://www.aaai.org/Papers/KDD/1996/KDD96-037.pdf)- giấy giới thiệu việc phân nhóm dựa trên mật độ
+- [Stanford CS229：无监督学习（Unsupervised Learning）](https://cs229.stanford.edu/notes2022fall/main_notes.pdf)Andrew Ng  về sự tập hợp với EM
+- [scikit-learn 聚类指南（Clustering Guide）](https://scikit-learn.org/stable/modules/clustering.html)Kết hợp ví dụ hình ảnh, so sánh thực tế với các thuật toán tập hợp khác nhau
+- [DBSCAN 原始论文（original paper，Ester 等，1996）](https://www.aaai.org/Papers/KDD/1996/KDD96-037.pdf): giới thiệu bài luận về phương pháp tập hợp dựa trên mật độ
