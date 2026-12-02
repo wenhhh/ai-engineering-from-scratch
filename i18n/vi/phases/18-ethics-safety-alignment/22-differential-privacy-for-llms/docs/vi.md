@@ -1,115 +1,118 @@
-# Sự riêng tư khác biệt cho LLM
+# ∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆∆
 
-> DP-SGD vẫn là chuẩn  các cập nhật độ sốc tiêm tiếng  cung cấp các bảo đảm chính thức (epsilon, delta). Chi phí tổng thể trong tính toán, bộ nhớ và tiện ích là đáng kể; điều chỉnh DP hiệu quả các tham số (LoRA + DP-SGD) là cấu hình 2025 phổ biến (ACM 2025). Hai cơ quan bằng chứng trong căng thẳng: suy luận thành viên dựa trên các ngôn ngữ (Duan et al., 2024) báo cáo thành công hạn chế đối với các mô hình ngôn ngữ; khai thác dữ liệu đào tạo (Carlini et al., 2021; Nasr et al., 2025) phục hồi ghi nhớ từ ngữ đáng kể. Nghị quyết (arXiv:2503.06808, tháng 3 năm 2025): khoảng cách là trong những gì được đo  canaries được đưa vào so với dữ liệu "có thể thu được nhiều nhất". Các thiết kế mới của canary cho phép MIA dựa trên tổn thất mà không có mô hình bóng tối và tạo ra kiểm toán DP không nhỏ đầu tiên của một LLM được đào tạo trên dữ liệu thực với đảm bảo DP thực tế. Các lựa chọn thay thế: PMixED (arXiv:2403.15638)  dự đoán riêng tư tại thời điểm suy luận thông qua sự pha trộn của các chuyên gia về phân phối mã thông báo tiếp theo; DP tạo dữ liệu tổng hợp (Google Research 2024). Cuộc tấn công mới nổi: Sự đảo ngược quyền riêng tư khác nhau thông qua phản hồi LLM  rò rỉ điểm tin cậy.
+> DP-SGD vẫn là phương pháp tiêu chuẩn: inject noise in gradient update, provide formalized (epsilon, delta) 保证── nó có chi phí khá lớn về tính toán, bộ nhớ và hiệu quả; các yếu tố khác biệt riêng tư hiệu quả cao, đó là LoRA + DP-SGD, là cấu hình phổ biến trong năm 2025 (ACM 2025)── hai loại chứng cứ dường như mâu thuẫn: dựa trên các mô hình thành viên của Kim Kardashian: Canary-Based Membership Inference, Duan, v.v. 2024) báo cáo, đối với mô hình ngôn ngữ có thành công hạn; đào tạo dữ liệu chống lại việc khai thác dữ liệu, đó là Google Tralini, v.v.,2021;Nasr v.v. 25) nhưng đã phục hồi một lượng lớn các thông tin riêng tư được xác định trong năm 2025.[11]
 
 **Type:** Build
-**Languages:** Python (stdlib, DP-SGD noise-injection and ε-δ accountant demonstration)
-**Prerequisites:** Phase 01 · 09 (information theory), Phase 10 · 01 (large-model training)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (stdlib, DP-SGD noise-injection and ε-δ accountant demonstration)
+**Prerequisites:** 阶段 01 · 09（信息论（information theory））、阶段 10 · 01（大模型训练（large-model training））
+**Time:** ~60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Định nghĩa (epsilon, delta) - sự riêng tư khác biệt và nêu ra công thức DP-SGD.
-- Giải thích căng thẳng 2024-2025: MIA canary vs khai thác dữ liệu đào tạo cho thấy hình ảnh khác nhau.
-- Mô tả PMixED và lý do tại sao dự đoán riêng tư thời gian suy luận là một sự thay thế cho đào tạo DP.
-- Mô tả sự đảo ngược quyền riêng tư khác nhau thông qua cuộc tấn công phản hồi LLM.
+- 定义 (epsilon, delta) -差分隐私,并陈述 DP-SGD 的操作步骤──
+- 解释 20242025 năm chứng cứ mâu thuẫn: Kim丝雀 MIA và đào tạo dữ liệu提取呈现不同图景──
+- Nói rõ PMixED, và tại sao dự đoán bảo mật trong thời gian được đưa ra có thể thay thế cho DP  đào tạo.
+- Nói thông qua LLM phản逆转差分隐私的攻击──
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Các LLM ghi nhớ. Carlini et al. 2021 cho thấy các mô hình ngôn ngữ sản xuất tái tạo văn bản đào tạo theo yêu cầu. DP là biện pháp phòng thủ chính thức: đào tạo để sản xuất có thể không nhạy cảm với bất kỳ ví dụ đào tạo nào. Bằng chứng 2024-2025 cho thấy DP-SGD là cần thiết nhưng các giá trị ε được triển khai có thể không phù hợp với mô hình đe dọa.
+LLM 会记忆数据――Carlini 等人 năm 2021 cho thấy, mô hình ngôn ngữ sản xuất có thể dựa trên yêu cầu từng chữ tái hiện bài tập văn bản――差分隐私(DP) là phương pháp phòng thủ hình thức hóa: thông qua bài tập, để cho sự không nhạy cảm của các mô hình đào tạo đơn lẻ được chứng minh――20242025 năm bằng chứng cho thấy, DP-SGD có nhu cầu, nhưng ε 值 được triển khai có thể không phù hợp với mô hình đe dọa.
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### (ε, δ) - sự riêng tư khác biệt
+### (ε, δ) -差分隐私 (khác biệt về quyền riêng tư)
 
-Một thuật toán ngẫu nhiên M là (ε, δ) -DP nếu cho bất kỳ hai tập dữ liệu khác nhau trong một ví dụ và bất kỳ sự kiện S nào:
-P(M(D) trong S) <= e^ε * P(M(D') trong S) + δ.
+Nếu đối với bất kỳ sự khác biệt chỉ có một mẫu hai tập hợp dữ liệu, và bất kỳ sự kiện $S$, tự nhiên hóa toán học$M$均满足下式,则称其为 $(\varepsilon, \delta)$- DP:
 
-Giải thích: phân bố đầu ra là đủ gần (được định đo bằng ε) để không thể suy luận đáng tin cậy về sự đóng góp của bất kỳ cá nhân nào, ngoại trừ với xác suất δ.
+```math
+P(M(D) \in S) \le e^{\varepsilon} \cdot P(M(D') \in S) + \delta.
+```
+
+Ý nghĩa của nó là: Output phân bố đủ gần, mức độ gần bằng ε 参数化, do đó loại bỏ xác suất là ngoại lệ của δ, không thể xác định đáng tin cậy bất kỳ đóng góp của một cá nhân nào.
 
 ### DP-SGD
 
-Abadi et al. 2016. Công thức tiêu chuẩn:
-1. Hãy lấy một lô nhỏ.
-2. Xét các gradient cho mỗi ví dụ.
-3. Clip mỗi gradient mỗi ví dụ đến ngưỡng C.
-4. Kết hợp các gradient cắt và thêm tiếng ồn Gaussian với std σ * C.
-5. Sử dụng số lượng tiếng ồn để cập nhật các tham số.
+Abadi 等人 năm 2016 đã đưa ra các bước tiêu chuẩn:
+1. 采样一个小批次 (Mini-Batch)
+2. 计算逐样本梯度 (Phần số mỗi ví dụ)
+3. Cắt từng mô hình từ độ C đến giá trị C.
+4. Đối với các bước cắt giảm và sau đó, và gia nhập các tiêu chuẩn khác nhau.$\sigma \cdot C$ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng ng
+5. Sử dụng 带噪音的和更新参数──
 
-Chi phí bảo mật được theo dõi bởi một kế toán viên (Tế toán viên Moment, kế toán viên Rényi DP). Các giá trị ε được báo cáo trong văn học LLM khác nhau rất nhiều theo mô hình đe dọa, độ nhạy cảm dữ liệu và mục tiêu hữu ích; không có mặc định "an toàn" chung ε. Các ví dụ được xuất bản khoảng ε ≈ 110 trong một số thiết lập đào tạo LLM, nhưng đây là minh họa  không được khuyến cáo mặc định. Low ε thường đòi hỏi nhiều tiếng ồn hơn và có thể làm tăng mất năng lượng.
+ chi phí bảo mật do nhân viên kế toán) theo dõi, ví dụ như nhân viên kế toán (Moments Accountant) hoặc Rényi DP 记账器。 Trong tài liệu LLM  báo cáo ε  giá trị thay đổi rõ ràng theo mô hình đe dọa, độ nhạy dữ liệu và mục tiêu hiệu quả; không có mặc định chung  an toàn  của ε。 Một số ví dụ công khai của trường hợp đào tạo LLM                                                                                                                                                                                                               
 
 ### LoRA + DP-SGD
 
-LoRA (Hu et al. 2022) giới hạn cập nhật gradient cho một bộ chuyển đổi nhỏ, giảm lưu trữ gradient cho mỗi ví dụ. LoRA + DP-SGD là cấu hình phổ biến năm 2025.
+Đối với việc thực hiện đầy đủ mô hình tiền tuyến DP-SGD, chi phí khó chịu. LoRA (Hu 等,2022) sẽ hạn chế độ nâng cấp trong các bộ điều chỉnh nhỏ, do đó giảm nhu cầu lưu trữ theo từng mô hình). LoRA + DP-SGD là quy định phổ biến năm 2025.
 
-### Sự căng thẳng 2024-2025
+### 20242025 年的证据矛盾(The 2024-2025 Spin)
 
-Hai bằng chứng:
+两条证据路线 là:
 
-- **Canary MIA (Duan et al. 2024).**Đưa các canary độc đáo vào dữ liệu đào tạo, đo lường liệu một kẻ tấn công thông tin thành viên có thể xác định chúng hay không. báo cáo thành công hạn chế trên các mô hình ngôn ngữ.
-- **Training-data extraction (Carlini 2021, Nasr et al. 2025).**Cố gắng mô hình với một dấu tiền; đo liệu nó có phục hồi văn bản từ khóa đào tạo hay không. báo cáo ghi nhớ đáng kể.
+- **金丝雀 MIA（Canary MIA，Duan 等，2024）。**Nhóm nghiên cứu nghiên cứu về thành công trong mô hình ngôn ngữ dường như cho thấy MIA rất khó.
+- **训练数据提取（Training-Data Extraction，Carlini，2021；Nasr 等，2025）。**Sử dụng mô hình gợi ý trước, đo lường nó có thể phục hồi theo từng từ không.
 
-Nghị quyết tháng 3 năm 2025 (arXiv:2503.06808): hai biện pháp khác nhau. MIA hỏi "ví dụ e trong D?" trên cá thể có thể được chèn.
+Giải thích của 3 tháng 3 năm 2025: ArXiv:2503.06808) chỉ ra, hai phép đo là những điều khác nhau. MIA  nhắm vào các mẫu kim côn được thấm vào hỏi  mẫu e có trong D? 提取则 hỏi  tôi có thể phục hồi nội dung D? đối với sự riêng tư thực sự quan trọng là  dễ dàng nhất để lấy  mẫu; Kim côn không nhắm vào khả năng thấm vào để tối ưu hóa, do đó đánh giá thấp nguy cơ này.
 
-Thiết kế mới của canary. MIA dựa trên tổn thất mà không có mô hình bóng. kiểm toán DP đầu tiên không trivial của một LLM trên dữ liệu thực với đảm bảo DP thực tế.
+Thiết kế mới của Kim Cơn đã giúp mô hình bóng không cần thiết (Shadow Models) cũng có thể thực hiện MIA dựa trên tổn thất, và lần đầu tiên LLM được chứng minh bằng DP thực hiện đã hoàn thành kiểm toán DP phi thường.
 
-### Các lựa chọn thay thế cho đào tạo DP
+### DP 训练的替代方案 (Phác thảo cho đào tạo DP)
 
-- **PMixED (arXiv:2403.15638).**Dự đoán riêng vào thời điểm suy luận. Sự pha trộn của các chuyên gia về phân phối mã thông báo tiếp theo; mỗi chuyên gia thấy một mảnh dữ liệu đào tạo; tổng hợp thêm tiếng ồn cho DP. Tránh đào tạo DP hoàn toàn.
-- **DP synthetic data generation (Google Research 2024).**LoRA-fine-tune với DP-SGD, mẫu dữ liệu tổng hợp, đào tạo một phân loại dòng chảy xuống trên dữ liệu tổng hợp.
+- **PMixED（arXiv:2403.15638）。**Trong khi suy luận, nó sử dụng các chuyên gia hỗn hợp trên phân bố các từ sau; mỗi chuyên gia chỉ nhìn thấy một phần dữ liệu đào tạo, tập hợp khi gia nhập tiếng ồn để thực hiện DP.
+- **DP 合成数据生成（DP Synthetic Data Generation，Google Research，2024）。**Trước tiên sử dụng DP-SGD để thực hiện LoRA 微调, tái lấy dữ liệu tổng hợp, cuối cùng sử dụng dữ liệu tổng hợp để đào tạo.
 
-Cả hai đều tránh chi phí tiện ích của đào tạo DP đầy đủ với chi phí của mô hình đe dọa khác nhau.
+Cả hai đều tránh được chi phí hiệu quả của việc đào tạo DP hoàn chỉnh, nhưng tương ứng đã sử dụng mô hình đe dọa khác nhau.
 
-### Sự đảo ngược quyền riêng tư khác nhau thông qua phản hồi LLM
+### 通过 LLM 反逆转差分隐私(Differential Privacy Reversal thông qua LLM Feedback)
 
-Chiến dịch 2025 sắp tới. Sử dụng điểm độ tin cậy của mô hình được đào tạo bằng DP như một lời tiên tri để xác định lại cá nhân. Ngay cả khi các kết quả không bị rò rỉ, phân phối sự tin cậy có thể.
+Đây là một cuộc tấn công mới xuất hiện vào năm 2025: số lượng tín nhiệm của mô hình đào tạo DP sẽ được trải qua như một giao diện truy vấn, được sử dụng để xác định lại cá nhân.
 
-Sự bảo vệ: không tiết lộ bí mật, hoặc cắt giảm / định lượng chúng trước khi tiếp xúc. Đây là một yêu cầu bổ sung ngoài đào tạo (ε, δ) -DP.
+防守方式是:不暴露信度,或在暴露前进行截断或量化──这是除 (ε, δ) -DP 训练之外的额外要求──
 
-### Khi điều này phù hợp với giai đoạn 18
+### Trong giai đoạn 18 , nơi này phù hợp với giai đoạn 18 .
 
-Bài học 20-21 là thiên vị/sự công bằng. Bài học 22 là quyền riêng tư. Bài học 23 là xuất phát thông qua đánh dấu nước. Bài học 27 bao gồm lớp xuất phát dữ liệu quy định.
+Chương 2021  Bài thảo luận về sự phân biệt và công bằng, Bài 22  Bài thảo luận về quyền riêng tư, Bài 23  Bài thảo luận về việc thực hiện nguồn gốc theo dõi thông qua nước, Bài 27  Bài thảo luận về quản lý nguồn dữ liệu ở cấp độ quản lý.
 
 ```figure
 an-dp-clip-noise
 ```
 
-## Sử dụng nó
+## 动手使用(Tận dụng nó)
 
-`code/main.py`mô phỏng DP-SGD trên một bộ dữ liệu phân loại nhựa đồ chơi. Bạn có thể quét nhân âm σ và chuẩn cắt C và theo dõi ngân sách (ε, δ) và chi phí chính xác. Một "cuộc tấn công canary" đưa vào một ví dụ đào tạo độc đáo và đo liệu một bài kiểm tra mất nhật ký có thể phát hiện nó trước và sau DP.
+`code/main.py`Trong tập dữ liệu phân loại hai của đồ chơi mô phỏng DP-SGD. Bạn có thể quét số âm thanh nhân s và cắt số c, theo dõi (ε, δ)  ngân sách và tỷ lệ xác định giá.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-dp-audit.md`. Với một tuyên bố DP về việc triển khai mô hình ngôn ngữ, nó kiểm toán: các giá trị (ε, δ), kế toán viên được sử dụng, giao thức đánh giá MIA, và liệu các vector tín dụng-trong phơi nhiễm đã được đánh giá hay không.
+本课产 出 `outputs/skill-dp-audit.md` Định nghĩa ngôn ngữ mô hình triển khai DP tuyên bố, nó sẽ kiểm tra (ε, δ) số giá trị, sử dụng ghi bàn, MIA đánh giá quy trình, cũng như xem liệu nó đã đánh giá các đường tấn công của sự phơi bày niềm tin.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`. Quét σ trong {0,5, 1.0, 2.0} và báo cáo sự đổi giá chính xác (ε, δ).
+1. 运行 `code/main.py`❖扫描$\sigma \in \lbrace 0.5, 1.0, 2.0 \rbrace$, báo cáo (ε, δ) với tỷ lệ thực hiện,并 chỉ ra hiệu quả ở bất cứ điểm nào của sự sụp đổ.
 
-2. Thực hiện một thử nghiệm canary và một thử nghiệm mất nhật ký. đo tốc độ phát hiện trước và sau DP-SGD ở σ = 1.0.
+2. 实现金丝雀样本插入和对数损失测试――测量 $\sigma = 1.0$时,DP-SGD 前后的检出率──
 
-3. Đọc Nasr et al. 2025 về đào tạo-khai thác dữ liệu. Tại sao thành công khai thác không sụp đổ dưới mức trung bình ε? Điều này có nghĩa là gì về MIA-as-evaluation?
+3. 阅读 Nasr 等人 2025 về nghiên cứu về đào tạo dữ liệu thu thập. Tại sao ở trung bình ε, tỷ lệ thành công trong thu thập không giảm? Điều này có nghĩa là gì đối với việc đánh giá sử dụng MIA?
 
-4. Thiết kế một triển khai sử dụng PMixED (arXiv:2403.15638) hoạt động hoàn toàn tại thời điểm suy luận. mô hình đe dọa mà PMixED giải quyết mà DP-SGD không?
+4. Sử dụng PMixED ((arXiv:2403.15638) thiết kế một bộ phận hoàn toàn trong quá trình xử lý.
 
-5. Xét bản xoay về sự đảo ngược DP thông qua cuộc tấn công phản hồi LLM. Thiết kế một biện pháp phản đối hạn chế rò rỉ điểm tin cậy và ước tính chi phí triển khai của nó.
+5. 概述通过 LLM 反逆转 DP的攻击――设计一种限制信分数泄露的对策,并估计其部署成本――
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| DP | "(ε, δ)-differential privacy" | Formal privacy: output distribution close under neighbouring-dataset change |
-| DP-SGD | "noise-injected SGD" | Gradient clipping + Gaussian noise addition; standard DP training |
-| LoRA + DP-SGD | "efficient private fine-tune" | DP-SGD on low-rank adapters; standard 2025 configuration |
-| MIA | "membership inference" | Attack that determines whether an example was in training data |
-| Canary | "inserted watermark example" | Unique training example used to measure DP leakage |
-| PMixED | "private inference mixture" | Inference-time DP via mixture-of-experts on next-token distributions |
-| DP Reversal | "confidence leakage attack" | Attack that uses a model's confidence as an oracle for re-identification |
+| DP | “(ε, δ)-差分隐私” | 形式化隐私：相邻数据集发生变化时，输出分布仍接近 |
+| DP-SGD | “注入噪声的 SGD” | 梯度裁剪加高斯噪声，是标准 DP 训练方法 |
+| LoRA + DP-SGD | “高效隐私微调” | 对低秩适配器执行 DP-SGD，是 2025 年的标准配置 |
+| 成员推断攻击（MIA） | “成员推断” | 判断某个样本是否出现在训练数据中的攻击 |
+| 金丝雀样本（Canary） | “插入的水印样本” | 用于测量 DP 泄露的独特训练样本 |
+| PMixED | “隐私推理混合方案” | 通过下一词元分布上的混合专家实现推理时 DP |
+| DP 逆转（DP Reversal） | “置信度泄露攻击” | 将模型置信度作为查询接口进行重新识别的攻击 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Abadi et al. — DP-SGD (arXiv:1607.00133)](https://arxiv.org/abs/1607.00133) thuật toán đào tạo DP tiêu chuẩn
-- [Carlini et al. — Extracting Training Data (arXiv:2012.07805)](https://arxiv.org/abs/2012.07805) giấy khai thác theo luật
-- [Duan et al. — Canary MIA on LLMs (arXiv:2402.07841, 2024)](https://arxiv.org/abs/2402.07841) MIA thành công hạn chế
-- [Kowalczyk et al. — Auditing DP for LLMs (arXiv:2503.06808, March 2025)](https://arxiv.org/abs/2503.06808) giải quyết căng thẳng
-- [PMixED (arXiv:2403.15638)](https://arxiv.org/abs/2403.15638) dự đoán riêng tư thời gian suy luận
+- [Abadi 等 — DP-SGD（arXiv:1607.00133）](https://arxiv.org/abs/1607.00133) 标准 DP 训练算法
+- [Carlini 等 —《提取训练数据》（arXiv:2012.07805）](https://arxiv.org/abs/2012.07805) 经典提取论文
+- [Duan 等 — LLM 上的金丝雀 MIA（arXiv:2402.07841，2024）](https://arxiv.org/abs/2402.07841) Thành công hạn chế của MIA
+- [Kowalczyk 等 — 审计 LLM 的 DP（arXiv:2503.06808，2025 年 3 月）](https://arxiv.org/abs/2503.06808) 解释证据矛盾
+- [PMixED（arXiv:2403.15638）](https://arxiv.org/abs/2403.15638) 推理时隐私预测

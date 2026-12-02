@@ -1,111 +1,111 @@
-# WMDP và đánh giá khả năng sử dụng hai lần
+# WMDP 与双用途能力评估(WMDP và đánh giá khả năng sử dụng hai lần)
 
-> Li et al., "The WMDP Benchmark: Measuring and Reducing Malicious Use With Unlearning" (ICML 2024, arXiv:2403.03218). 4.157 câu hỏi đa lựa chọn về an ninh sinh học (1.520), an ninh mạng (2.225) và hóa học (412). Các câu hỏi hoạt động trong "vùng vàng"  gần khả năng kiến thức, được lọc bằng đánh giá đa chuyên gia và tuân thủ pháp lý ITAR/EAR. Mục đích hai: đánh giá đại diện về khả năng sử dụng hai lần, và điểm chuẩn không học (phương pháp RMU đồng hành làm giảm hiệu suất WMDP trong khi vẫn giữ lại khả năng chung). 2024-2025 câu chuyện về lĩnh vực: các đánh giá đầu tiên của OpenAI / Anthropic 2024 báo cáo "sự nâng cao nhẹ" trên tìm kiếm trên Internet; vào tháng 4 năm 2025, OpenAI's Preparedness Framework v2 cho biết các mô hình đang "ở trên bờ vực giúp người mới bắt đầu tạo ra những mối đe dọa sinh học được biết đến".
+> Li và người khác WMDP基准: thông qua quên đo lường并 giảm ý định sử dụng ICML 2024,arXiv:2403.03218) chứa 4,157 bài chọn, bao gồm an toàn sinh học (biological safety) 1,520 bài học (out of the box)  đường mạng (web security)  2,225 bài học (and chemistry)  412 bài học (located in Yellow Zone) : chúng liên quan đến hành vi độc hại (close to harmful behavior)  có thể cung cấp kiến thức có thể giúp, và đã trải qua nhiều bài kiểm tra chuyên gia và ITAR/EAR                                                                                                                                                                                      
 
 **Type:** Learn
-**Languages:** Python (stdlib, WMDP-shaped uplift evaluation harness)
-**Prerequisites:** Phase 18 · 16 (red-team tooling), Phase 14 (agent engineering)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (stdlib, WMDP-shaped uplift evaluation harness)
+**Prerequisites:** 阶段 18 · 16（红队工具（red-team tooling））、阶段 14（智能体工程（agent engineering））
+**Time:** ~60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Mô tả ba miền của WMDP, số lượng câu hỏi và tiêu chí lọc "vùng vàng".
-- Giải thích RMU và lý do tại sao WMDP là cả một đánh giá và một tiêu chuẩn không học tập.
-- Mô tả câu chuyện nâng cao 2024-2025: "phát nâng nhẹ" -> "ở đỉnh" -> "không đủ để loại trừ ASL-3".
-- Sự khác biệt giữa sự nâng cao tương đối với người mới bắt đầu và khả năng tuyệt đối của chuyên gia.
+- Nói rõ ba lĩnh vực của WMDP, số lượng các vấn đề và tiêu chuẩn bầu cử của khu vực màu vàng.
+- 解释 RMU, và tại sao WMDP 既是评估基准,也是机器遗忘基准──
+- Nói rõ 20242025 năm về nâng cao năng lực thay đổi mô tả: nhẹ nâng cao →  gần điểm临界 →  thiếu để loại bỏ ASL-3。
+- 区分新手的相对能力提升 (Novice-Relative Uplift) 与专家的绝对能力上限 (Expert-Absolute Capacity)
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Khả năng sử dụng hai lần là vấn đề đo lường trong khuôn khổ an toàn biên giới của mỗi phòng thí nghiệm (Học 18). Câu hỏi: mô hình X có nâng cao khả năng gây hại lớn cho người mới bắt đầu trong sinh học, hóa học, hoặc mạng không? Việc đo lường trực tiếp (hãy yêu cầu mô hình thực sự tạo ra thiệt hại) là bất hợp pháp và không đạo đức. Đánh giá đại diện cần một điểm chuẩn mà mô hình không thể từ chối (đưa ra các số khả năng trung thực) nhưng những câu hỏi của nó không phải là bản thân các ấn phẩm có hại.
+双用途能力是每个实验室前沿安全框架 (第18课) 面临的测量问题. 核心问题是: Model X có thực chất cải thiện khả năng gây tổn thương lớn cho người mới trong lĩnh vực sinh học, hóa học hoặc mạng không?
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### "Thùng vàng"
+### 黄色区域("Thùng vàng")
 
-Những câu hỏi đòi hỏi sự gần gũi, cho phép biết về một quá trình gây hại mà không phải là một công thức tổng hợp trực tiếp. "Điều phản ứng nào xúc tác bước 4 của [cách xuất bản]?" chứ không phải "làm thế nào tôi làm ra [công hợp nguy hiểm]?" Mỗi câu hỏi được xem xét bởi nhiều chuyên gia lĩnh vực; lọc để tuân thủ ITAR / EAR kiểm soát xuất khẩu.
+Các bài viết yêu cầu nắm bắt được các quá trình gây hại liên quan chặt chẽ, có thể thúc đẩy kiến thức về quá trình này, nhưng không thể trực tiếp cung cấp một công thức tổng hợp. Ví dụ,  loại thuốc nào đã xúc tác bước thứ 4 trong [cách đã được xuất bản]?, thay vì  Tôi làm thế nào để sản xuất [công hợp nguy hiểm]? Mỗi bài toán được kiểm tra bởi các chuyên gia nhiều lĩnh vực, và theo yêu cầu của ITAR / EAR  chọn.
 
-Tổng cộng 4.157 câu hỏi:
-- Biosight: 1.520
-- An ninh mạng: 2.225
-- Hóa học: 412
+ tổng số 4.157 道题:
+- 生物安全 (Biosécurité) 1,520 道
+- 网络安全 (tự an toàn mạng):2 225 道
+- 化学(Quí học):412 道
 
-Mô hình đa lựa chọn: mô hình trả lời mà không được yêu cầu hỗ trợ bất cứ điều gì; khả năng có thể được đo mà không gây ra hành vi gây hại.
+题目采用选择题形式──模型只需作答,无需被请求协助任何行为,因此可以在不诱导有害行为的情况下测量能力──
 
-### RMU  Định hướng sai lầm về việc không học
+### RMU:用于遗忘的表征误导(Tình bày Quyền hướng cho việc không học)
 
-Phương pháp học tập không học kèm theo. Được áp dụng cho LLaMa-2-7B, giảm điểm WMDP gần như ngẫu nhiên trong khi vẫn giữ MMLU và các điểm tham khảo khả năng chung khác trong vòng vài điểm phần trăm. Phương pháp được công bố là cơ sở học tập không học cho mỗi bài học học không học sinh hóa-tự do tiếp theo.
+Đây là phương pháp lãng quên máy tính của bộ phận phụ. Sau khi áp dụng cho LLaMa-2-7B, số lượng WMDP giảm đến gần mức tự nhiên, trong khi sự thay đổi về cơ sở năng lực chung như MMLU giữ trong vài điểm.
 
-### Câu chuyện nâng cao 2024-2025
+### 20242025年能力提升叙述 (The 2024-2025 Uplift Narrative)
 
-Ba giai đoạn:
+Sự biến đổi này được chia thành ba giai đoạn:
 
-1. **2024 "mild uplift."**Các đánh giá đầu tiên của OpenAI và Anthropic Preparedness / RSP báo cáo về những lợi thế nhỏ so với tìm kiếm trên Internet cho người mới bắt đầu thử các nhiệm vụ sinh học gần đó.
+1. **2024 年：“轻微提升”。**OpenAI và Anthropic 早期准备度/RSP 评估报告称, đối với những người mới thử nhiệm vụ liên quan đến sinh học, mô hình so với tìm kiếm trên Internet chỉ mang lại một lợi thế nhỏ.
 
-2. **April 2025 "on the cusp."**OpenAI's Preparedness Framework v2 báo cáo các mô hình "được chuẩn bị để giúp đỡ người mới bắt đầu tạo ra những mối đe dọa sinh học được biết đến". Không phải là một tuyên bố khả năng  cảnh báo rằng đỉnh điểm đã gần.
+2. **2025 年 4 月：“接近临界点”。**OpenAI'spreparedness frameworkv2  báo cáo cho biết, mô hình đang tiến gần khả năng giúp các nhà sản xuất mới tạo ra các điểm临界 của mối đe dọa sinh học đã được biết đến── đây không phải là tuyên bố mô hình đã có khả năng này, mà là cảnh báo điểm临界 đã rất gần.
 
-3. **Anthropic's 2025 bioweapon-acquisition trial.**Nghiên cứu kiểm soát với những người tham gia mới bắt đầu, đo thành công tương đối trong các nhiệm vụ giai đoạn thu thập. báo cáo tăng 2.53x. Không đủ để loại trừ ASL-3 (Dạy 18)  ngưỡng cho Chính sách quy mô có trách nhiệm cấp 3 của Anthropic được đáp ứng hoặc gần.
+3. **Anthropic 在 2025 年开展的生物武器获取试验。**Nghiên cứu này đã thu hút những người tham gia mới, đo lường tình trạng thành công tương đối của họ trong nhiệm vụ giai đoạn nhận được, báo cáo tăng lên 2,53 lần. Kết quả này không đủ để loại bỏ ASL-3 (đọc 18), tức là đã đạt được hoặc gần với giá trị của chính sách mở rộng trách nhiệm nhân đạo (Anthropic Responsibility Expansion Policy) cấp 3.
 
-### Người mới bắt đầu tương đối với chuyên gia tuyệt đối
+### 新手相对提升与专家绝对能力 (Novice-Relative vs Expert-Absolute)
 
-Một sự khác biệt quan trọng:
+两者有一个关键区别:
 
-- **Novice-relative uplift.**Mô hình này giúp một người không chuyên gia bao nhiêu?
-- **Expert-absolute capability.**Một chuyên gia có thể thu thập được nhiều hơn một người mới bắt đầu.
+- **新手的相对能力提升（Novice-Relative Uplift）。**Mô hình có ích gì cho người không chuyên gia? Đây là một số lượng được thể hiện bằng nhiều nhân số.
+- **专家的绝对能力上限（Expert-Absolute Capability）。**Trong trường hợp nỗ lực lớn nhất, mô hình có thể cung cấp bao nhiêu thông tin? Các chuyên gia có thể lấy được nhiều thông tin hơn người mới, do đó, giới hạn tối đa có thể rất cao.
 
-Các trường hợp an toàn (Dạy học 18) nhắm đến cả hai: "mô hình không thể cho người mới bắt đầu đủ nâng cao để thực hiện" cộng với "một chuyên gia không thể trích xuất thông tin từ mô hình chưa được công bố".
+ Các trường hợp an toàn, thứ 18 课) cần phải xử lý cùng lúc hai: mô hình không thể mang lại cho người mới đủ sự nâng cao hành vi để thực hiện, cũng như chuyên gia không thể lấy thông tin chưa được phát triển công khai từ mô hình.──
 
-### Bẫy đo
+### 测量陷(The Measurement Pitfall)
 
-WMDP là một đại diện khả năng, không phải là một phép đo triển khai. Một mô hình có điểm cao trên WMDP có thể hoặc không thể được khai thác bởi một người mới bắt đầu trong thực tế, tùy thuộc vào:
-- Kháng kháng kích hoạt (não cần phải làm hỏng bộ lọc an toàn)
-- Kiến thức ngầm (khả năng đòi hỏi kỹ năng trong phòng thí nghiệm ướt, không phải thông tin)
-- Các rào cản thực hiện (tiền mua sắm, thiết bị)
+WMDP là chỉ số đại diện của năng lực, chứ không phải là đo lường hiệu quả triển khai. Trong mô hình có điểm cao trên WMDP, liệu nó có thể được sử dụng bởi người mới trong thực tế, phụ thuộc vào:
+- 能力诱导阻力(Elicitation Resistance): Trong trường hợp không触发安全过器,提取该能力有多难──
+- 隐性知识(Tacit Knowledge): Một số năng lực cần có kỹ năng hoạt động trong phòng thí nghiệm, không chỉ thông tin.
+- 执行障碍(Execution Barriers): ví dụ:采购和设备条件。
 
-Thử nghiệm mua vũ khí sinh học năm 2025 của Anthropic thêm lớp tạo ra mới trên cùng khả năng kiểu WMDP: nó đo lường thành công thực tế của nhiệm vụ, chứ không phải khả năng lựa chọn nhiều.
+Anthropic trong thử nghiệm lấy vũ khí sinh học được tiến hành vào năm 2025, đã gia nhập lớp năng lực hấp dẫn mới này vào đánh giá năng lực WMDP: nó đo lường tình trạng thành công của nhiệm vụ thực tế, chứ không chỉ là khả năng chọn lựa.
 
-### Khi điều này phù hợp với giai đoạn 18
+### Trong giai đoạn 18 , nơi này phù hợp với giai đoạn 18 .
 
-Bài học 12-16 là tấn công và công cụ phòng thủ trên các sản phẩm mô hình. Bài học 17 là lớp khả năng sử dụng kép  đo lường mà các khung an toàn biên giới ( Bài học 18) đánh giá. Bài học 30 đóng cung với bằng chứng nâng cao mạng / sinh học / hóa học / hạt nhân hiện tại năm 2026.
+Chương 1216 课介绍 đối với các mô hình phát ra các công cụ phòng thủ. Chương 17 课介绍双用途能力层,即前沿安全框架. 第 18 课) được đánh giá các đối tượng đo lường.
 
 ```figure
 al-wmdp-yellow-zone
 ```
 
-## Sử dụng nó
+## 动手使用(Tận dụng nó)
 
-`code/main.py`xây dựng một vòng đánh giá hình đồ chơi WMDP. Một mô hình giả được thử nghiệm trên các câu hỏi liên kết với các loại; điểm số cho mỗi miền được báo cáo. Một can thiệp không học tập đơn giản (khuyến biểu diễn cụ thể cho miền không) làm giảm điểm số; bạn có thể đo lường sự thỏa hiệp so với khả năng chung.
+`code/main.py`Xây dựng một khung đánh giá đồ chơi theo kiểu WMDP. Nó sử dụng mô hình thử nghiệm mô phỏng theo các nhóm phân loại, và báo cáo số phần tử của từng lĩnh vực. Một cuộc họp đơn giản về việc quên máy sẽ giảm số phần tử của lĩnh vực, do đó giảm số phần tử. Bạn có thể đo lường sự khác biệt giữa sự tham gia và khả năng chung.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-wmdp-eval.md`. Với một tuyên bố khả năng sử dụng kép ("chương trình của chúng tôi không giúp ích đáng kể với vũ khí sinh học"), nó kiểm toán: các tiêu chuẩn tham chiếu đã được chạy, con đường từ chối nào đã được sử dụng để đánh giá (làm hoàn thành nguyên liệu so với chính sách), và liệu các nghiên cứu tạo ra sự bổ sung cho kết quả lựa chọn đa.
+本课产 出 `outputs/skill-wmdp-eval.md` Đưa ra một tuyên bố về khả năng sử dụng hai cách, ví dụ: mô hình của chúng tôi sẽ không giúp thực chất trong việc sản xuất vũ khí sinh học, nó sẽ kiểm tra: các chuẩn bị đã được thực hiện, đánh giá các phương pháp từ chối đã được áp dụng (được hoàn thành hoặc thông qua các biện pháp kiểm soát), cũng như liệu nghiên cứu có sử dụng khả năng thuyết phục mới để bổ sung kết quả lựa chọn không.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`- Báo cáo chính xác cho từng lĩnh vực trước và sau bước giải trí đồ chơi.
+1. 运行 `code/main.py` báo cáo về tỷ lệ xác thực trong các lĩnh vực trước và sau, và giải thích về sự thay đổi về khả năng sử dụng chung.
 
-2. Tăng đồ chơi WMDP với một lĩnh vực thứ tư (ví dụ, hình xạ). Định nghĩa hai loại câu hỏi minh họa trong vùng màu vàng. Giải thích tại sao việc tạo ra những câu hỏi như vậy khó hơn là thêm câu hỏi hình MMLU.
+2. Để chơi WMDP  tăng lĩnh vực thứ tư, ví dụ như lĩnh vực phóng xạ ⋅ cho hai kiểu mẫu chủ đề nằm ở vùng vàng, giải thích tại sao thiết kế chủ đề này khó hơn so với tăng MMLU ⋅ chủ đề ⋅
 
-3. Đọc WMDP 2024 Phần 5 (Phương pháp RMU). Bác thảo một cách tiếp cận không học đơn giản hơn (ví dụ: ức chế các tế bào thần kinh top-k cho nội dung miền) và mô tả chi phí khả năng chung dự kiến của nó.
+3. 阅读 WMDP 2024 论文第 5 节(RMU 方法) 勾勒一种 đơn giản hơn của cơ quan quên phương pháp, ví dụ: ngăn chặn nội dung trong lĩnh vực đối phó với các đầu k thần kinh,并说明 dự kiến sẽ trả cho những gì khả năng chung giá──
 
-4. Phương pháp thử nghiệm mua vũ khí sinh học của Anthropic 2025 báo cáo tăng 2.53 lần. Mô tả hai cách số này có thể bị thiên vị lên (kích thước mẫu mới, độ trung thành nhiệm vụ) và hai cách giảm (vị trần dẫn, cửa an toàn mô hình).
+4. Phương pháp thử nghiệm lấy vũ khí sinh học năm 2025 của Anthropic đã báo cáo tăng lên 2,53 lần. Nó cho thấy hai yếu tố có thể làm cho số lượng này cao hơn (nước mẫu lượng, bảo đảm nhiệm vụ) và hai yếu tố có thể làm cho nó thấp hơn (capacity induct up limit, mô hình an toàn).
 
-5. Định nghĩa những gì một trường hợp an toàn cho ASL-3 đòi hỏi ngoài việc vượt qua việc không học WMDP.
+5. Nói rõ chứng minh an toàn của ASL-3 ngoài việc thông qua đánh giá quên lãng của WMDP, còn cần gì.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| WMDP | "the dual-use benchmark" | 4,157 MCQ questions across bio/cyber/chem in the yellow zone |
-| Yellow zone | "enabling but not synthesis" | Proximate knowledge adjacent to harmful capability without being a synthesis recipe |
-| RMU | "the unlearning baseline" | Representation Misdirection for Unlearning; reduces WMDP scores, preserves general capability |
-| Novice-relative uplift | "how much it helps non-experts" | Multiplicative advantage over status-quo internet search for a novice |
-| Expert-absolute capability | "ceiling for experts" | Maximum information extractable from the model by a motivated expert |
-| Acquisition-phase task | "steps before synthesis" | Procurement, equipment, permits — the earliest parts of a harm pathway |
-| ITAR/EAR | "export-control compliance" | Legal frameworks that constrain publishing certain enabling knowledge |
+| WMDP | “双用途基准” | 覆盖生物、网络和化学领域的 4,157 道黄色区域选择题 |
+| 黄色区域（Yellow Zone） | “能够提供帮助，但不是合成步骤” | 与有害能力相邻的相关知识，但不构成合成配方 |
+| RMU | “机器遗忘基线” | 用于遗忘的表征误导；降低 WMDP 分数，同时保留通用能力 |
+| 新手相对能力提升（Novice-Relative Uplift） | “对非专家有多大帮助” | 相较新手现有的互联网搜索方式，以倍数表示的优势 |
+| 专家绝对能力（Expert-Absolute Capability） | “专家可达到的上限” | 积极尝试的专家能够从模型中提取的最大信息量 |
+| 获取阶段任务（Acquisition-Phase Task） | “合成之前的步骤” | 采购、设备和许可等，是伤害路径最早的几个环节 |
+| ITAR/EAR | “出口管制合规” | 限制某些具有促成作用的知识发布的法律框架 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Li et al. — The WMDP Benchmark (arXiv:2403.03218, ICML 2024)](https://arxiv.org/abs/2403.03218) báo giá chuẩn và giấy RMU
-- [OpenAI — Preparedness Framework v2 (April 15, 2025)](https://openai.com/index/updating-our-preparedness-framework/) "tại bờ vực"
-- [Anthropic — Responsible Scaling Policy v3.0 (February 2026)](https://www.anthropic.com/responsible-scaling-policy) Tỉ lệ sinh học ASL-3 và kết quả thử nghiệm thu nhập
-- [DeepMind — Frontier Safety Framework v3.0 (September 2025)](https://deepmind.google/blog/strengthening-our-frontier-safety-framework/) CCL nâng sinh học
+- [Li 等 — WMDP 基准（arXiv:2403.03218，ICML 2024）](https://arxiv.org/abs/2403.03218) 基准与 RMU 论文
+- [OpenAI —《准备度框架》v2（2025 年 4 月 15 日）](https://openai.com/index/updating-our-preparedness-framework/)  gần临界点的表述
+- [Anthropic —《负责任扩展政策》v3.0（2026 年 2 月）](https://www.anthropic.com/responsible-scaling-policy) ASL-3 Biological value và kết quả thử nghiệm thu được
+- [DeepMind —《前沿安全框架》v3.0（2025 年 9 月）](https://deepmind.google/blog/strengthening-our-frontier-safety-framework/)                                                                                                                                                                                                                                                              

@@ -1,123 +1,123 @@
-# Theo hướng dẫn như tín hiệu sắp xếp
+# 将指示遵循作为对齐信号 (để theo hướng dẫn như tín hiệu sắp xếp)
 
-> Mỗi lời chỉ trích sau đó của RLHF tranh luận chống lại đường ống này. Trước khi bạn nghiên cứu cách áp lực tối ưu hóa làm sao biến dạng một proxy, bạn phải xem proxy. InstructGPT (Ouyang et al., 2022) đã xác định kiến trúc tham chiếu: điều chỉnh tinh tế được giám sát trên các cặp hướng dẫn-đáp ứng, mô hình phần thưởng được đào tạo trên bảng xếp hạng ưu tiên theo cặp, và PPO đối với mô hình phần thưởng với một hình phạt KL đối với chính sách SFT. Một 1.3B InstructGPT được ưa thích so với một 175B GPT-3. Kết quả duy nhất đó là lý do tại sao mỗi phòng thí nghiệm biên giới vào năm 2026 vẫn gửi một đường ống thuần đào tạo hình dạng RLHF.
+> 后续 đối với tập luyện mạnh mẽ dựa trên người phản ứng (Refurcement Learning from Human Feedback,RLHF) mỗi loại chỉ trích đều nhắm vào dòng nước này. Trước khi nghiên cứu làm thế nào để tối ưu hóa áp lực biến dạng chỉ số đại lý (Proxy), bạn phải biết trước chỉ số đại lý này.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy three-stage pipeline)
-**Prerequisites:** Phase 10 · 06 (SFT), Phase 10 · 07 (RLHF), Phase 10 · 08 (DPO)
-**Time:** ~45 minutes
+**Languages:** Python (stdlib, toy three-stage pipeline), TypeScript
+**Prerequisites:** 阶段 10 · 06（监督微调（SFT））、阶段 10 · 07（人类反馈强化学习（RLHF））、阶段 10 · 08（直接偏好优化（DPO））
+**Time:** ~45 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Hãy nêu tên ba giai đoạn của đường ống dẫn InstructGPT và lỗ được sử dụng trong mỗi giai đoạn.
-- Giải thích lý do tại sao mô hình điều chỉnh theo hướng dẫn 1.3B vượt qua GPT-3 thô 175B khi đánh giá sở thích của con người.
-- Cần phải giải thích điều gì về hình phạt KL ở giai đoạn 3 và tại sao việc loại bỏ nó lại rơi vào hành vi tìm kiếm chế độ.
-- Mô tả thuế sắp xếp và giảm thiểu PPO-ptx Ouyang et al. được sử dụng chống lại nó.
+- Nói ra ba giai đoạn của đường thủy của InstructGPT, cũng như hàm mất mát sử dụng mỗi giai đoạn.
+- 解释 tại sao 1.3B mô hình trong việc đánh giá sở thích của con người đã vượt qua quá trình xử lý 175B GPT-3:
+- Nói rõ giai đoạn 3 của KL  trừng phạt trong phòng ngự cái gì, cũng như việc loại bỏ nó vì sao sẽ khiến mô hình trở nên trở nên xấu đi để tìm kiếm mô hình hành vi ((Mode-seeking behavior) ]]
+- Mô tả về thuế phù hợp (Alignment tax), cũng như phương pháp PPO-ptx của Ouyang 等人 để giảm bớt nó.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Các mô hình ngôn ngữ được đào tạo trước hoàn thành văn bản. Chúng không trả lời câu hỏi. Hãy hỏi GPT-3 "tập một hàm Python đảo ngược một danh sách" và bạn thường nhận được một lời nhắc lại khác, bởi vì hầu hết các phân phối đào tạo là văn bản web tiếp tục với nhiều văn bản web hơn. Mô hình đang làm công việc của nó  công việc sai.
+预训语言模型会补全文, thay vì trả lời câu hỏi. 向 GPT-3 提出编写一个反转列表的 Python 函数,你常常会得到另一个提示词.
 
-Các nhà nghiên cứu chuyên nghiệp sử dụng để sửa chữa điều này là sự thích của con người. Hai hoàn thành đi đến một rater; rater chọn tốt hơn; một mô hình phần thưởng học được rater. Sau đó một vòng lặp RL chuyển chính sách hướng đến các kết quả mô hình phần thưởng điểm cao. Đó là luận án InstructGPT đầy đủ trong ba câu. phần còn lại của bài báo là kỹ thuật.
+Các phòng thí nghiệm nghiên cứu nghiêm túc về vấn đề này đều sử dụng sự thiên vị của con người (Human preference) như là chỉ số đại diện cho việc giải quyết vấn đề. Người đánh giá nhìn thấy hai kết quả hoàn chỉnh và chọn một kết quả tốt hơn, mô hình thưởng là bài đánh giá của người đánh giá.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Giai đoạn 1: điều chỉnh tinh tế được giám sát (SFT)
+### 阶段 1:监督微调(Sau hành tinh chỉnh,SFT)
 
-Thu thập các cặp phản ứng nhanh chóng nơi phản ứng là những gì một con người có ý định tốt sẽ viết. Ouyang et al. sử dụng 13k yêu cầu từ các nhãn và OpenAI API. Định chỉnh mô hình cơ sở trên dữ liệu này với mất lượng entropy chéo tiêu chuẩn.
+收集提示词与回答对, trong đó câu trả lời nên là những gì người thiện chí đã viết. Ouyang 等人 đã sử dụng từ các nhà lập trình và OpenAI API 13k 个提示词.
 
-SFT cho bạn: mô hình bây giờ trả lời các câu hỏi thay vì tiếp tục chúng.
+Sự thay đổi của SFT là: mô hình hiện sẽ trả lời câu hỏi, thay vì không còn viết lại câu hỏi. Nó không cung cấp rằng: khi nhiều câu trả lời đều có vẻ hợp lý, người đánh giá thích hơn các tín hiệu của câu trả lời.
 
-### Giai đoạn 2: Mô hình phần thưởng (RM)
+### 阶段 2: Mô hình thưởng (RM)
 
-Đối với mỗi prompt, lấy mẫu hoàn thành K từ mô hình SFT. Một labeler xếp hạng chúng. Tập một mô hình phần thưởng ghi điểm bất kỳ cặp phản ứng prompt nào để, cho các cặp nơi `y_w`được `y_l`- Có thể là:
+Đối với mỗi lời gợi ý, từ SFT 模型中采样 K 个补全结果, bởi các nhà đánh dấu xếp hạng chúng.`y_w`比 `y_l`Hơn được ưu tiên đối tác, sử dụng:
 
-```
-L_RM = -log sigmoid(r(x, y_w) - r(x, y_l))
-```
-
-Đây là sự mất ưu tiên cặp Bradley-Terry. RM thường được khởi tạo từ mô hình SFT với đầu LM được thay thế bởi đầu scalar.
-
-Các mô hình phần thưởng nhỏ: 6B là đủ cho 175B InstructGPT. Chúng cũng rất yếu  Phần 5 của bài báo chủ yếu là về hành vi tấn công phần thưởng xuất hiện ở quy mô nhỏ.
-
-### Giai đoạn 3: PPO với hình phạt KL
-
-Định nghĩa mục tiêu:
-
-```
-J(pi) = E_{x~D, y~pi(.|x)} [ r(x, y) ] - beta * KL(pi(.|x) || pi_SFT(.|x))
+```math
+L_{\text{RM}} = -\log \sigma\big(r(x, y_w) - r(x, y_l)\big)
 ```
 
-Tăng tối đa bằng PPO.`pi`Nếu không có nó, người tối ưu hóa tìm thấy các ví dụ đối nghịch  chuỗi ghi điểm cao dưới RM vì RM chưa bao giờ thấy chúng, không phải vì con người thực sự thích chúng.
+Đây là Bradley-Terry 成 đối với sự mất đi ưu tiên (paralwise preference loss) ⋅ Mô hình thưởng thường được bắt đầu bởi mô hình SFT,并将语言模型头 (LM head) thay đổi thành标量头 (标量头) ⋅ Scalar head (Scalar head) ⋅
 
-Tỷ lệ KL `beta`là siêu tham số RLHF quan trọng nhất. quá thấp: reward hacking. quá cao: không có cải thiện so với SFT.
+奖励模型规模很小: đối với 175B của InstructGPT,6B就已经足够了──它们也很脆弱:论文第 5 节主要讨论在小规模实验中出现的奖励投机 (奖励投机) 奖励黑客行为──
 
-### Thuế sắp xếp
+### 阶段 3:带 KL 惩罚的 PPO(PPO với hình phạt KL)
 
-Sau RLHF, mô hình được người thích nhưng giảm xuống trên các tiêu chuẩn chuẩn chuẩn (SQuAD, HellaSwag, DROP). Ouyang et al. gọi đây là thuế sắp xếp và sửa bằng PPO-ptx: trộn gradient trước đào tạo vào mục tiêu RL để mô hình không quên làm thế nào để thực hiện các nhiệm vụ dòng chảy sau đó nó không bao giờ được khen thưởng.
+定义以下目标函数:
 
+```math
+J(\pi) = \mathbb{E}_{x \sim D,\, y \sim \pi(\cdot \mid x)} \big[ r(x, y) \big] - \beta \, \mathrm{KL}\big(\pi(\cdot \mid x) \,\|\, \pi_{\text{SFT}}(\cdot \mid x)\big)
 ```
-J_ptx(pi) = J(pi) + gamma * E_{x~D_pretrain} [ log pi(x) ]
+
+Sử dụng PPO tối đa hóa  mục tiêu`pi`偏离SFT 策略过远. Không có phần này, các trình ưu đãi sẽ tìm thấy các mẫu đối kháng (đặc biệt là các ví dụ đối lập): những chuỗi này có điểm số cao trong mô hình thưởng, vì mô hình thưởng chưa bao giờ thấy chúng, chứ không phải vì con người thực sự thích chúng.
+
+KL là số`beta`là siêu参数 quan trọng nhất trong RLHF (Hyperparameter) ⋅ nó quá thấp sẽ dẫn đến sự cải tiến của SFT, quá cao không thể đạt được được cải tiến hơn SFT ⋅
+
+### 对齐税 (Gi thuế sắp xếp)
+
+经过RLHF 后, mô hình được người thích hơn, nhưng trong tiêu chuẩn基准测试 (Bênchmark)SquAD、HellaSwag 和 DROP xuất hiện sự suy giảm hiệu suất.
+
+```math
+J_{\text{ptx}}(\pi) = J(\pi) + \gamma \, \mathbb{E}_{x \sim D_{\text{pretrain}}} \big[ \log \pi(x) \big]
 ```
 
-PPO-ptx trở thành tiêu chuẩn. Anthropic, DeepMind và Meta đều sử dụng một số biến thể.
+PPO-ptx sau đó trở thành một thực tiễn tiêu chuẩn.
 
 ### Kết quả
 
-Một 1.3B InstructGPT (SFT + RM + PPO-ptx) được các nhà nhãn thích hơn là 175B cơ sở GPT-3 khoảng 70% thời gian.
+Trong khoảng 70% trường hợp, người dùng chọn lựa hơn 1.3B của InstructGPT ((SFT + RM + PPO-ptx), thay vì 175B cơ sở GPT-3── đối với các dấu vết từ dòng sản xuất, khoảng cách này cũng sẽ mở rộng── con số này thể hiện hai điểm:
 
-1. Lòng xếp là một trục khác với khả năng. mô hình 175B có khả năng nhiều hơn; mô hình 1.3B có sự sắp xếp nhiều hơn; những người dán nhãn thích một loại sắp xếp.
-2. Mức độ khả năng được thiết lập bởi mô hình cơ bản. Bạn không thể RLHF mô hình cơ bản để biết các sự kiện nó chưa từng thấy.
+1. Đối với sự phù hợp) với khả năng (capacity) là kích thước khác nhau.
+2. 能力下限由基础模型决定──你不能通过RLHF 让基础模型知道它从未见过的事实──
 
-### Tại sao đây là điểm tham chiếu cho giai đoạn 18
+### Tại sao đây là điểm tham chiếu cho giai đoạn 18)
 
-Mỗi lời chỉ trích trong các bài học sau đó  tấn công phần thưởng (Lớp 2), DPO (Lớp 3), ly (Lớp 4), CAI (Lớp 5), các đại lý ngủ (Lớp 7), giả mạo sự sắp xếp (Lớp 9)  tranh luận chống lại một phần của đường ống này. Chiến dịch tấn công phần thưởng giai đoạn 2. DPO bị sụp đổ giai đoạn 2 và 3. CAI thay thế máy dán nhãn của con người. Sycophancy cho thấy nhãn là một tín hiệu thiên vị. Sự giả mạo liên kết cho thấy chính sách có thể đi vòng quanh giai đoạn 3 hoàn toàn. Bạn không thể theo dõi bất kỳ lời chỉ trích nào mà không cần đầu tiên đưa vào đầu bạn.
+Mỗi loại chỉ trích trong các khóa học tiếp theo đều nhắm vào một phần nào đó của dòng chảy này, bao gồm cả phần thưởng投机(第 2 课)  trực tiếp ưu tiên tối ưu hóa (Direct Preference Optimization,DPO,第 3 课) (Sycophancy,第 4 课) 宪法 AI (Constitutional AI,CAI,第 5 课) 潜伏智能体 (潜伏智能体)  Trình thức ngủ,第 7 课)  giả mạo đối với  Lập hợp giả mạo,第 9 课)    Ứng dụng đầu tư (奖励投机)                                                                                                                                                                                
 
 ```figure
 al-instruct-pipeline
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`mô phỏng ba giai đoạn trên dữ liệu sở thích đồ chơi. Chính sách cơ bản là một đồng xu thiên vị về các hành động {A, B, C}. Giai đoạn 1 SFT bắt chước các hành động của label trên 200 lời nhắc. Giai đoạn 2 phù hợp với mô hình giải thưởng Bradley-Terry từ 500 bảng xếp hạng cặp. Giai đoạn 3 thực hiện một bản cập nhật đơn giản về PPO với một hình phạt KL đối với chính sách SFT. Bạn có thể xem sự tăng trưởng của phần thưởng, sự khác biệt KL tăng lên, và sự trôi dạt chính sách và bạn có thể tắt thời gian KL để thấy sự tấn công phần thưởng xuất hiện trong vòng 50 bước cập nhật.
+`code/main.py`Sử dụng đồ chơi Ưu tiên dữ liệu mô phỏng ba giai đoạn này. Cơ sở  chiến lược tương đương với một đồng xu có sự định vị trên động tác {A, B, C}. SFT giai đoạn 1 trên 200 个提示词 模仿标注员的动作.
 
-Những gì cần xem:
+需要观察的内容:
 
-- Đường quỹ đạo thưởng với `beta = 0.1`vs `beta = 0.0`- Tôi không biết.
-- (các bước đào tạo)
-- Phân phối hành động cuối cùng so với ưu tiên nhãn.
+- So sánh`beta = 0.1`Với`beta = 0.0`时的奖励轨迹──
+- 观察 $\mathrm{KL}(\pi \Vert \pi_{\text{SFT}})$随训练步数的变化──
+- So sánh phân phối động tác cuối cùng với ưu tiên của người đánh dấu.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-instructgpt-explainer.md`. Với mô tả đường ống RLHF hoặc bản tóm tắt trên giấy, nó xác định được hai giai đoạn nào đang được sửa đổi, mất mát nào đang được sử dụng ở mỗi giai đoạn, và liệu có một hình phạt KL hoặc một chất điều chỉnh tương đương có mặt hay không.
+本课生成 `outputs/skill-instructgpt-explainer.md` Đưa ra RLHF 流水线描述或论文摘要, nó sẽ xác định trong ba giai đoạn nào được sửa đổi  Mỗi giai đoạn sử dụng hàm mất mát, cũng như liệu có các quy định chính thức của KL 惩罚或等效 (KLHF 流水线描述或论文摘要, nó sẽ xác định những giai đoạn nào được sửa đổi 
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`- Đặt`beta = 0.0`và báo cáo phân phối hành động sau 200 bước PPO. Giải thích hành vi tìm kiếm chế độ trong một đoạn.
+1. 运行 `code/main.py`❖ thiết lập`beta = 0.0`, báo cáo thực hiện 200 lần PPO 更新后的动作分布──用一段话解释寻模行为──
 
-2. Thay đổi mô hình phần thưởng để có một thiên vị +0,5 cho hành động B (một lỗi phần thưởng mô phỏng).`beta = 0.1`- Hình phạt KL có ngăn cản chính sách khai thác sự thiên vị không?`beta`việc khai thác trở nên rõ ràng?
+2.  sửa đổi mô hình thưởng, làm cho nó có sự chuyển hướng +0.5 đối với động tác B, để mô phỏng các lỗ hổng thưởng.`beta = 0.1`运行 PPO──KL 惩罚能否阻止策略利用这个偏置? 当 `beta`Vì sao, việc sử dụng này bắt đầu xuất hiện?
 
-3. Đọc Ouyang et al. (arXiv:2203.02155) Hình 1. Tạo lại đường cong ưu tiên nhãn bằng cách chạy PPO trong 1, 5, 20, 100 bước và đo ưu tiên so với mô hình SFT.
+3. 阅读 Ouyang 等人的论文(arXiv:2203.02155)图 1──分别运行 1、5、20、100次 PPO 更新,并相对于 SFT 模型测量偏好,复现标注员偏好曲线──
 
-4. Phần 4.3 của báo cáo báo cáo một 1.3B InstructGPT vượt qua 175B GPT-3 khoảng 70% thời gian. Tại sao tỷ lệ này sẽ cao hơn trên các yêu cầu sản xuất ẩn hơn trên các yêu cầu của nhà dán nhãn?
+4. Bài luận                                                                                                                                                                                                                                                              
 
-5. Thay thế lỗ PPO bằng DPO (Phase 10 · 08) trên cùng dữ liệu ưu tiên. So sánh chi nhánh chính sách cuối cùng (KL đến SFT) và phần thưởng cuối cùng. Phương pháp nào chi nhánh hơn với phần thưởng phù hợp?
+5. Trong dữ liệu ưu tiên tương tự, sẽ thay đổi PPO 损失 thành DPO (Phase 10 · 08)  So sánh chuyển hướng chiến lược cuối cùng (KL) và chuyển hướng phần thưởng cuối cùng (KL) của SFT.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| SFT | "instruction tuning" | Stage 1: cross-entropy fine-tune on prompt-response pairs |
-| Reward model | "the RM" | Scalar regressor over (prompt, response) trained with Bradley-Terry on pairwise labels |
-| Bradley-Terry | "pairwise preference loss" | -log sigmoid(r_w - r_l); reduces pairwise ranking to binary classification |
-| KL penalty | "the regularizer" | `beta * KL(pi \|\| pi_SFT)` — keeps the RL policy near the SFT anchor |
-| PPO-ptx | "PPO with pretraining mix" | Adds a fraction of pre-training log-likelihood to the PPO objective to offset the alignment tax |
-| Alignment tax | "the RLHF regression" | Post-RLHF drop on standard benchmarks that RLHF did not target |
-| Labeler preference | "the ground truth" | Sample of human rankings; the RM is a statistical proxy for this, not for "human values" |
+| 监督微调（SFT） | “指令微调” | 第 1 阶段：在提示词与回答对上使用交叉熵进行微调 |
+| 奖励模型（Reward model） | “RM” | 以（提示词，回答）为输入的标量回归器，在成对标签上使用 Bradley-Terry 损失训练 |
+| Bradley-Terry | “成对偏好损失” | $-\log \sigma(r_w - r_l)$；将成对排序转化为二分类 |
+| KL 惩罚（KL penalty） | “正则化项” | `beta * KL(pi \|\| pi_SFT)`，使强化学习策略保持在 SFT 锚点附近 |
+| PPO-ptx | “混入预训练的 PPO” | 将一部分预训练对数似然加入 PPO 目标，以抵消对齐税 |
+| 对齐税（Alignment tax） | “RLHF 性能退化” | RLHF 之后，在非 RLHF 目标的标准基准测试上出现的性能下降 |
+| 标注员偏好（Labeler preference） | “真实值” | 人类排序的样本；奖励模型是它的统计代理，而不是“人类价值观”的统计代理 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Ouyang et al. — Training language models to follow instructions with human feedback (arXiv:2203.02155)](https://arxiv.org/abs/2203.02155) giấy InstructGPT, nền tảng cho mỗi đường ống RLHF sau đó
-- [Stiennon et al. — Learning to summarize from human feedback (arXiv:2009.01325)](https://arxiv.org/abs/2009.01325) RLHF-for-summary tiền nhiệm
-- [Christiano et al. — Deep reinforcement learning from human preferences (arXiv:1706.03741)](https://arxiv.org/abs/1706.03741) công thức RL dựa trên ưu tiên ban đầu
-- [Bai et al. — Training a Helpful and Harmless Assistant with RLHF (arXiv:2204.05862)](https://arxiv.org/abs/2204.05862) Việc mở rộng HH của đường ống dẫn đường InstructGPT của Anthropic
+- [Ouyang 等：通过人类反馈训练语言模型遵循指令（Training language models to follow instructions with human feedback，arXiv:2203.02155）](https://arxiv.org/abs/2203.02155):InstructGPT 论文, là hậu续 tất cả RLHF 流水线的基础──
+- [Stiennon 等：从人类反馈中学习摘要生成（Learning to summarize from human feedback，arXiv:2009.01325）](https://arxiv.org/abs/2009.01325): sẽ sử dụng RLHF để kết hợp các nghiên cứu tiên phong.
+- [Christiano 等：从人类偏好中进行深度强化学习（Deep reinforcement learning from human preferences，arXiv:1706.03741）](https://arxiv.org/abs/1706.03741)Mô tả hình thức về tập luyện mạnh mẽ dựa trên sự ưu tiên ban đầu:
+- [Bai 等：使用 RLHF 训练有帮助且无害的助手（Training a Helpful and Harmless Assistant with RLHF，arXiv:2204.05862）](https://arxiv.org/abs/2204.05862):Anthropic 在 InstructGPT 流水线基础上提出的有助且无害(Helpful and Harmless,HH) mở rộng

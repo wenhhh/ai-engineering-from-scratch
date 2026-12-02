@@ -1,124 +1,124 @@
-# Mô hình, hệ thống và Dataset Card
+# 模型卡、系统卡与数据集卡(Model, System, và Dataset Card)
 
-> Ba định dạng tài liệu cấu trúc minh bạch AI. Mô hình thẻ (Mitchell et al. 2019)  nhãn dinh dưỡng cho các mô hình: dữ liệu đào tạo, phân tích phân chia số lượng, các cân nhắc đạo đức, cảnh báo; chỉ 0,3% thẻ mô hình Hugging Face ghi nhận các cân nhắc đạo đức (Oreamuno et al. 2023). Các trang dữ liệu cho các tập dữ liệu (Gebru et al. 2018, CACM)  động lực, thành phần, quy trình thu thập, dán nhãn, phân phối, bảo trì; điện tử-đồ sơ tương tự. Các thẻ dữ liệu (Pushkarna et al., Google 2022)  chi tiết lớp học mô-đun (trường kính, kính viễn vọng, kính hiển vi) như các đối tượng biên giới cho các độc giả khác nhau. Những phát triển 2024-2025: sản xuất tự động thông qua LLM (CardGen, Liu et al. Các chi tiết của thẻ mô hình tương quan với tăng lên đến 29% tải về trên HF (Liang et al. 2024); chứng nhận có thể kiểm tra (Laminator, Duddu et al. 2024); các báo cáo về tính bền vững cho carbon/hơi nước (Jouneaux et al. Tháng 7 năm 2025); thẻ EU/ISO mới nổi. Thẻ hệ thống (Sidhpurwala 2024; minh bạch cấp hệ thống Meta; "Blueprints of Trust" arXiv:2509.20394)  Tài liệu hệ thống AI toàn diện bao gồm khả năng bảo mật, bảo vệ tiêm nhanh, phát hiện dữ liệu thoát, phù hợp với giá trị con người.
+> 三种文档格式构成AI 透明度体系.Model Cards,Mitchell 等,2019) tương đương với các nhãn dinh dưỡng của mô hình, chứa dữ liệu đào tạo, phân tích định lượng phân tích, phân tích về tính chất và các yếu tố chú ý;Hugging Face 模型卡 chỉ có 0,3% ghi lại tính chất tính chất của người dùng: Oreamuno 等,2023) DATABETS FOR DATASETS,Gebruary 等,2018,CACM) 借鉴电子元件规范, chứa động cơ, cấu thành phần, thu thập lưu lượng, đánh dấu, phân phát và bảo trì thông tin.
 
 **Type:** Build
-**Languages:** Python (stdlib, model-card + datasheet + system-card generator)
-**Prerequisites:** Phase 18 · 18 (safety frameworks), Phase 18 · 24 (regulatory)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (stdlib, model-card + datasheet + system-card generator)
+**Prerequisites:** 阶段 18 · 18（安全框架（safety frameworks））、阶段 18 · 24（监管（regulatory））
+**Time:** ~60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Mô tả thẻ mô hình Mitchell et al. 2019 gốc và trang dữ liệu Gebru et al. 2018.
-- Mô tả lớp kính thiên văn / periscopic / microscopic của thẻ dữ liệu.
-- Mô tả thẻ hệ thống và bảo hiểm toàn diện của chúng.
-- Cụ thể, các nhà sản xuất có thể sử dụng các sản phẩm có giá trị cao nhất trong ngành công nghiệp.
+- Nói Mitchell 等人 năm 2019 của mô hình gốc, cũng như Gebru 等人 năm 2018 của tập dữ liệu说明.
+- Nói rõ quan điểm của dữ liệu, quan điểm trung ương và quan điểm nhỏ.
+- Nói chi tiết hệ thống và phạm vi bao gồm từ đầu đến cuối.
+- 陈述三项 20242025年发展: tự động tạo ra, chứng minh và báo cáo bền vững
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Các khung pháp lý (Học 24) và các chính sách an toàn phòng thí nghiệm (Học 18) đều yêu cầu tài liệu. Các định dạng tài liệu đã phát triển từ mô hình cụ thể (học mô hình) đến tập hợp dữ liệu cụ thể (bảng dữ liệu) đến hệ thống cụ thể (học hệ thống). Mỗi đề cập đến phạm vi minh bạch khác nhau. Công việc tự động hóa và chứng thực có thể xác minh 2024-2025 giải quyết vấn đề chấp nhận lâu dài.
+监管框架 (第 24 课) và phòng thí nghiệm an ninh chính sách (第 18 课) đều yêu cầu cung cấp tài liệu.
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Mô hình thẻ (Mitchell et al. 2019)
+### 模型卡(Model Cards,Mitchell 等,2019)
 
-Các phần:
-- Chi tiết mô hình.
-- Sử dụng dự định.
-- Các yếu tố (nhiều yếu tố nhân khẩu học hoặc môi trường có liên quan để đánh giá).
-- Métrics.
-- Dữ liệu đánh giá.
-- Dữ liệu huấn luyện.
-- Các phân tích số (được phân chia theo các yếu tố).
-- Những quan điểm đạo đức.
-- Các hang và khuyến nghị.
+Bao gồm các phần sau:
+- 模型详情――
+- 预期用途。
+- Các yếu tố, tức là đánh giá các yếu tố về nhân khẩu học hoặc môi trường liên quan.
+- Chỉ dấu:
+-  đánh giá dữ liệu:
+- DATA TRAINING:
+- 定量分析, theo các yếu tố liên quan
+- 伦理考量:
+- Các ý kiến và lời khuyên:
 
-Vấn đề nhận nuôi: Oreamuno et al. 2023 kiểm tra thẻ mẫu Hugging Face chỉ tìm thấy 0,3% tài liệu các cân nhắc đạo đức.
+采用问题:Oreamuno 等人 năm 2023 đối với Hugging Face 模型卡 审核发现, chỉ có 0,3%  ghi lại các chỉ số về đạo đức.
 
-### Các trang dữ liệu cho các tập dữ liệu (Gebru et al. 2018)
+### 数据集说明书(Data Sheets for Datasets,Gebru 等,2018)
 
-Phân tích bảng dữ liệu điện tử.
-- Động lực (tại sao bộ dữ liệu được tạo ra).
-- Thành phần (điều gì trong nó).
-- Quá trình thu thập (làm thế nào nó được lắp ráp).
-- Đánh nhãn (nếu có).
-- Sử dụng (được dự định, bị cấm, rủi ro).
-- Chuyển phát.
-- Bảo trì.
+Nó lấy từ bảng quy định các bộ phận điện tử, bao gồm các phần sau:
+- 动机,即为什么创建这个数据集──
+- 组成,即其中包含什么──
+- 收集流程,即如何汇集数据──
+- 标注,如适用──
+- Sử dụng, bao gồm sử dụng dự kiến, sử dụng cấm và风险.
+- - Được rồi.
+- 维护.
 
-Được công bố trong CACM 2021. Bảng dữ liệu là tài liệu dòng chảy; thẻ mô hình phụ thuộc vào tính chính xác của bảng dữ liệu.
+Bài luận được xuất bản vào năm 2021 trên CACM.
 
-### Các thẻ dữ liệu (Pushkarna et al., Google 2022)
+### 数据卡(Data Card,Pushkarna 等,Google,2022)
 
-Chi tiết lớp hợp nhất. Ba cấp độ phóng to:
-- **Telescopic.**Tổng kết cấp cao cho người không phải chuyên gia.
-- **Periscopic.**Đồ chung cấp trung bình cho các chuyên gia ML.
-- **Microscopic.**Tài liệu chi tiết cấp tính năng cho các kiểm toán viên.
+Nó sử dụng các phân tầng phân đoạn, có ba cấp quan sát:
+- **远观层（Telescopic）。**面向非专家的高层概述──
+- **中观层（Periscopic）。**面向机器学习实践者中层总览──
+- **微观层（Microscopic）。**面向审计员详细特征级文档──
 
-Quát định đối tượng giới hạn: người đọc khác nhau trích xuất thông tin khác nhau từ cùng một tài liệu.
+Các khung đối tượng biên giới có nghĩa là: người đọc khác nhau lấy thông tin khác nhau từ cùng một tài liệu.
 
-### Các thẻ hệ thống
+### 系统卡(System Card)
 
-phạm vi: hệ thống AI toàn diện bao gồm mô hình + dung lượng an toàn + bối cảnh triển khai.
-- Khả năng an ninh.
-- Bảo vệ tiêm ngay.
-- Khám phá dữ liệu-exfiltration.
-- Sự phù hợp với các giá trị của con người.
-- Đáp ứng vụ tai nạn.
+phạm vi là kết thúc AI 系统, bao gồm mô hình, công cụ an ninh và triển khai trên các văn bản sau đây:
+- Khả năng an toàn.
+- 提示词注入防护──
+- Số liệu kiểm tra truyền thông
+- Định nghĩa với các giá trị nhân loại
+- 事件响应.
 
-Sidhpurwala 2024 và Meta làm việc minh bạch ở cấp độ hệ thống. "Bộ vẽ của niềm tin" (arXiv:2509.20394) chính thức hóa Thẻ Hệ thống như là sự bổ sung lớp triển khai cho Thẻ mô hình.
+Các công việc liên quan bao gồm Sidhpurwala 2024 và Meta của hệ thống cấp độ minh bạch nghiên cứu.
 
-### Sự phát triển 2024-2025
+### 20242025 年的发展(2024-2025 Phát triển)
 
-- **CardGen (Liu et al. 2024).**Tạo ra thẻ mô hình tự động thông qua LLM; báo cáo tính khách quan cao hơn nhiều thẻ do con người viết trên các lĩnh vực Mitchell 2019 tiêu chuẩn hóa.
-- **Download correlation (Liang et al. 2024).**Các thẻ mô hình chi tiết tương quan với tỷ lệ tải xuống cao hơn đến 29% trên áp lực áp dụng HF  hiện nay được thúc đẩy bởi thị trường, không chỉ dựa trên tuân thủ.
-- **Laminator (Duddu et al. 2024).**Các chứng chỉ có thể xác minh thông qua chữ ký TEE / mã hóa phần cứng  cho phép thẻ mô hình mang theo bằng chứng về yêu cầu, không chỉ là yêu cầu.
-- **Sustainability (Jouneaux et al. July 2025).**Các bổ sung cho carbon, nước và dấu chân năng lượng tính toán; các tiêu chuẩn ISO mới nổi.
-- **Regulatory cards.**Luật AI của EU (Học 24) Chương GPAI Quy tắc thực hành Cải minh đòi hỏi các thẻ mô hình là một vật liệu tuân thủ.
+- **CardGen（Liu 等，2024）。**Thông qua LLM tự tạo mô hình thẻ; trên tiêu chuẩn hóa của Mitchell 2019 , tính khách quan của báo cáo cao hơn nhiều thẻ viết nhân tạo.
+- **下载量相关性（Download Correlation，Liang 等，2024）。**详尽模型卡与HF下载率最高提高29% 相关,说明 áp lực áp dụng ngày nay cũng đến từ thị trường, không chỉ từ quy định.
+- **Laminator（Duddu 等，2024）。**Thông qua Hardware可信执行环境 (TEE) hoặc ký hiệu mật mã học cung cấp chứng minh có thể xác minh, để mô hình có thể mang theo chứng minh của tuyên bố, chứ không chỉ là tuyên bố chính nó.
+- **可持续性（Sustainability，Jouneaux 等，2025 年 7 月）。**tăng carbon, nước và năng lượng sử dụng tính toán, và xuất hiện các tiêu chuẩn ISO liên quan.
+- **监管卡片（Regulatory Cards）。**欧盟人工智能法案(第 24 课)GPAI 实践守则的透明度章节要求将模型卡作为合规交付物品──
 
-### Khi điều này phù hợp với giai đoạn 18
+### Trong giai đoạn 18 , nơi này phù hợp với giai đoạn 18 .
 
-Bài học 24-25 là các lớp quy định và CVE. Bài học 26 là lớp tài liệu. Bài học 27 là quản lý dữ liệu đào tạo, đó là dòng chảy trên của trang dữ liệu. Bài học 28 là hệ sinh thái nghiên cứu sản xuất các đánh giá được tham chiếu trong thẻ.
+Chương 2425 课讨论监管与CVE层,第26 课讨论文档层.第27 课讨论训练数据管理,这是数据集说明书的上游. 第28 课讨论研究生态,卡片所引用的评估由此生态产生的评估.
 
 ```figure
 an-card-scopes
 ```
 
-## Sử dụng nó
+## 动手使用(Tận dụng nó)
 
-`code/main.py`tạo ra một thẻ mô hình tối thiểu, tờ dữ liệu và thẻ hệ thống cho việc triển khai đồ chơi. Mỗi một trong số đó theo cấu trúc phần quy luật. Bạn có thể kiểm tra định dạng và so sánh ba phạm vi.
+`code/main.py`Để triển khai các trò chơi, bạn có thể kiểm tra hình thức và so sánh 3 loại hình.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-card-audit.md`Với một thẻ mẫu, tờ dữ liệu hoặc thẻ hệ thống, nó kiểm tra bảo hiểm phần, phân tích số và liệu có chứng chỉ có thể kiểm tra được hay không.
+本课产 出 `outputs/skill-card-audit.md` Đưa ra mô hình thẻ DATACET说明 hoặc hệ thống thẻ, nó sẽ kiểm toán chương bao gồm tình hình  giá trị số liệu phân nhóm, cũng như liệu có chứng minh có thể xác minh 
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`- Kiểm tra các thẻ được tạo ra. Xác định các phần yếu (chỉ dành cho người giữ chỗ) và xác định bằng chứng nào sẽ củng cố chúng.
+1. 运行 `code/main.py`❖ kiểm tra các thẻ được tạo ra, chỉ ra nội dung yếu, chỉ chiếm phần nội dung, và giải thích bằng chứng nào có thể lấp đầy chúng.
 
-2. Cải tiến thẻ mô hình bằng cách phân tích phân tích số lượng trên hai nhóm nhân khẩu học (Học 20).
+2. Mô hình tăng cường bao gồm hai nhóm dân số phân nhóm phân tích định lượng (第 20 课)
 
-3. Đọc Oreamuno et al. 2023 về tỷ lệ chấp nhận 0,3%. đề xuất một thay đổi cấu trúc cho mô hình thẻ đặc tả sẽ tăng cường việc chấp nhận các cân nhắc đạo đức.
+3. 阅读 Oreamuno 等人 năm 2023 về 0.3% 采用率研究―― 提出一个结构性修改,以提高伦理考量部分的采用率――
 
-4. Laminator (Duddu et al. 2024) sử dụng TEE cho các chứng chỉ có thể kiểm chứng. Thiết kế một trường mẫu thẻ mang theo chứng chỉ mã hóa về kết quả đánh giá và mô tả vai trò của người xác minh.
+4. Laminator(Duddu等,2024) sử dụng TEE 提供可验证证明──设计一个携带评估结果密码学证明的模型卡字段,并说明验证者的角色──
 
-5. Viết một thẻ hệ thống (System Card, không phải Model Card) cho một trong các dự án trước đây của bạn hoặc một triển khai giả thuyết.
+5. Để bạn có thể viết một dự án hoặc giả định triển khai hệ thống, chú ý là hệ thống và không phải mô hình.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Model Card | "the Mitchell card" | Mitchell et al. 2019 standard documentation for ML models |
-| Datasheet | "the Gebru datasheet" | Gebru et al. 2018 standard documentation for datasets |
-| Data Card | "the Pushkarna card" | Google 2022 modular layered data documentation |
-| System Card | "the deployment card" | End-to-end AI system documentation including safety stack |
-| Boundary object | "different readers, one doc" | Data Cards framing: same document serves diverse audiences |
-| Verifiable attestation | "the Laminator attestation" | Cryptographic or TEE proof attached to a documentation claim |
-| Sustainability field | "carbon / water footprint" | Emerging 2025 addition for environmental accounting |
+| 模型卡（Model Card） | “Mitchell 卡片” | Mitchell 等人 2019 年提出的机器学习模型标准文档 |
+| 数据集说明书（Datasheet） | “Gebru 说明书” | Gebru 等人 2018 年提出的数据集标准文档 |
+| 数据卡（Data Card） | “Pushkarna 卡片” | Google 2022 年提出的模块化分层数据文档 |
+| 系统卡（System Card） | “部署卡片” | 包含安全工具栈的端到端 AI 系统文档 |
+| 边界对象（Boundary Object） | “不同读者，同一文档” | 数据卡的框架：同一文档服务多种受众 |
+| 可验证证明（Verifiable Attestation） | “Laminator 证明” | 附在文档声明上的密码学或 TEE 证明 |
+| 可持续性字段（Sustainability Field） | “碳／水足迹” | 2025 年开始出现的环境核算字段 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Mitchell et al. — Model Cards for Model Reporting (arXiv:1810.03993, FAT* 2019)](https://arxiv.org/abs/1810.03993) thẻ mô hình kinh điển
-- [Gebru et al. — Datasheets for Datasets (CACM 2021, arXiv:1803.09010)](https://arxiv.org/abs/1803.09010) giấy tờ dữ liệu
-- [Pushkarna et al. — Data Cards (Google 2022)](https://arxiv.org/abs/2204.01075) Tài liệu dữ liệu lớp
-- [Sidhpurwala et al. — Blueprints of Trust (arXiv:2509.20394)](https://arxiv.org/abs/2509.20394) Việc chính thức hóa thẻ hệ thống
+- [Mitchell 等 —《用于模型报告的模型卡》（arXiv:1810.03993，FAT* 2019）](https://arxiv.org/abs/1810.03993) 经典模型卡
+- [Gebru 等 —《数据集说明书》（CACM 2021，arXiv:1803.09010）](https://arxiv.org/abs/1803.09010) 数据集说明书论文
+- [Pushkarna 等 — 数据卡（Google，2022）](https://arxiv.org/abs/2204.01075) 分层数据文档
+- [Sidhpurwala 等 —《信任蓝图》（arXiv:2509.20394）](https://arxiv.org/abs/2509.20394) 系统卡的形式化

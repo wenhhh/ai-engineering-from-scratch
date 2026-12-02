@@ -1,141 +1,141 @@
-# Các khung an toàn biên giới  RSP, PF, FSF
+# 前沿安全框架 (Các khung an toàn biên giới)
 
-> Ba khung phòng thí nghiệm chính xác định quản lý ngành công nghiệp của khả năng biên giới năm 2026. Chính sách quy mô chịu trách nhiệm nhân loại v3.0 (Thiáng Hai 2026) giới thiệu các mức độ an toàn AI cấp bậc (ASL-1 đến ASL-5+), được mô hình hóa dựa trên mức độ an toàn sinh học, với ASL-3 được kích hoạt vào tháng 5 năm 2025 cho các mô hình liên quan đến CBRN. OpenAI Preparedness Framework v2 ( Tháng 4 năm 2025) xác định năm tiêu chí cho khả năng theo dõi và tách ra các báo cáo khả năng từ báo cáo bảo vệ. DeepMind Frontier Safety Framework v3.0 (Tháng 9 năm 2025) giới thiệu các cấp độ khả năng quan trọng bao gồm một CCL thao tác độc hại mới. Cả ba hiện có các điều khoản điều chỉnh đối thủ cạnh tranh cho phép hoãn nếu các phòng thí nghiệm đồng nghiệp vận chuyển mà không có bảo vệ tương đương. Sự sắp xếp giữa các phòng thí nghiệm vẫn là cấu trúc, không phải là thuật ngữ: "Thỉ số khả năng", "Thỉ số khả năng cao" và "Thực lượng khả năng quan trọng" chỉ ra các cấu trúc tương tự.
+> Các cơ sở thí nghiệm chính ba xác định cách quản lý năng lực tiên phong của ngành công nghiệp vào năm 2026: Chính sách mở rộng trách nhiệm về trách nhiệm của ngành công nghiệp. Chính sách quy mô có trách nhiệm, RSP) v3.0 (từ 2 tháng 2 năm 2026) đề cập đến các cấp độ an toàn sinh học, giới thiệu các cấp độ an toàn AI (từ mức độ an toàn AI, ASL-1 đến ASL-5+); mô hình có năng lực liên quan đến hóa học, sinh học, phóng xạ và hạt nhân (CBRN) được nhắm đến, ASL-3 vào tháng 5 năm 2025: OpenAI                                                                                                                                                                                          
 
 **Type:** Learn
-**Languages:** none
-**Prerequisites:** Phase 18 · 17 (WMDP), Phase 18 · 07-09 (deception failures)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 18 · 17（WMDP）、阶段 18 · 07-09（欺骗相关失效（deception failures））
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Mô tả cấu trúc cấp độ ASL của Anthropic và điều gì kích hoạt ASL-3.
-- Tên gọi năm tiêu chí OpenAI Preparedness Framework v2 cho khả năng theo dõi.
-- Mô tả cấu trúc cấp độ khả năng quan trọng của DeepMind và CCL thao tác gây hại.
-- Giải thích các điều khoản điều chỉnh đối thủ cạnh tranh và lý do tại sao chúng quan trọng đối với động lực chủng tộc.
-- Định nghĩa một trường hợp an toàn và mô tả cấu trúc ba trụ (phòng dõi, không thể đọc, không thể đọc).
+- Giải thích cấu trúc phân cấp ASL của Anthropic, và những gì đã gây ra ASL-3:
+- 列出 OpenAI准备度框架v2 đối với năm tiêu chuẩn quy định khả năng theo dõi
+- Giải thích khả năng quan trọng của DeepMind về cấu trúc cấp và điều khiển có hại CCL
+- 解释 điều khoản điều chỉnh đối thủ cạnh tranh, và tại sao chúng ảnh hưởng đến động thái cạnh tranh.
+- 定义安全论证(Safety Case),并说明其三支柱结构: giám sát、不可解性和能力缺失──
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bài học 7-17 thiết lập rằng lừa dối có thể xảy ra, khả năng sử dụng kép tồn tại, và đánh giá có giới hạn. Một phòng thí nghiệm có mô hình có khả năng biên giới cần một cấu trúc quản trị nội bộ:
-- Định nghĩa ngưỡng khi cần có biện pháp bảo vệ mới.
-- Định nghĩa các đánh giá cần thiết trước khi mở rộng quy mô.
-- Mô tả một trường hợp an toàn trông như thế nào.
-- Xử lý vấn đề động lực đua (nếu các đối thủ cạnh tranh vận chuyển mà không có bảo vệ, bạn làm gì?).
+Chương 717                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
+- 定义 khi nào cần phải thực hiện các biện pháp phòng ngừa mới.
+- 定义 trong việc mở rộng quy mô trước khi phải được tiến hành đánh giá.
+- Nói rõ sự an toàn nên là gì.
+- 处理竞争动态问题: Nếu đối thủ cạnh tranh phát hành mô hình mà không có biện pháp phòng thủ, bạn nên làm gì?
 
-Ba khung 2025-2026 là hiện đại  không hoàn hảo, phát triển và phù hợp đủ giữa các phòng thí nghiệm để câu hỏi quản trị bây giờ là liệu các khung có phù hợp không, chứ không phải liệu chúng có tồn tại hay không.
+Ba khung này trong năm 2025-2026 đại diện cho mức phát triển hiện tại. Chúng không hoàn thiện, vẫn đang phát triển, nhưng đã đủ phù hợp giữa các phòng thí nghiệm, đến mức các vấn đề quản lý hiện nay đã chuyển từ liệu có một khung nào đó  hướng  liệu các khung này có đủ .
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Chính sách quy mô chịu trách nhiệm nhân loại v3.0 (Tháng 2 năm 2026)
+### Anthropic负责任扩展政策v3.0(2026 年 2 月)(Anthropic Responsible Scaling Policy v3.0)
 
-Cấu trúc ASL:
-- ASL-1: không phải mô hình biên giới (được tổng hợp bằng cơ sở yếu hơn biên giới).
-- ASL-2: đường cơ sở biên giới hiện tại; được triển khai với các biện pháp bảo vệ thông thường.
-- ASL-3: nguy cơ lạm dụng thảm họa cao hơn đáng kể; khả năng liên quan đến CBRN. Được kích hoạt vào tháng 5 năm 2025.
-- ASL-4: AI R&D-2 vượt ngưỡng; mô hình có thể tự động hóa nghiên cứu AI cấp độ nhập học.
-- ASL-5+: mô hình nghiên cứu và phát triển AI tiên tiến, đẩy nhanh hiệu quả quy mô.
+ASL 结构:
+- ASL-1: không phải mô hình phía trước, bị phân loại vào đường gốc của mô hình phía trước.
+- ASL-2: 当前前前沿模型基线, áp dụng các biện pháp phòng ngừa thường xuyên Bộ Bộ
+- ASL-3: Kênh nguy cơ lạm dụng thảm họa rõ ràng cao hơn, có khả năng liên quan đến CBRN.
+- ASL-4: vượt qua AI R&D-2  giá trị, mô hình có thể tự động hoàn thành vào lớp nghiên cứu AI.
+- ASL-5+: Có khả năng phát triển AI cao, mô hình có thể tăng tốc đáng kể và hiệu quả mở rộng quy mô.
 
-Tới trong v3.0:
-- Bản đồ đường bộ an toàn biên giới (tự do trong hình thức được biên soạn).
-- Báo cáo rủi ro (tứ ba năm, một số được xem xét bên ngoài).
-- AI R&D được phân chia thành AI R&D-2 và AI R&D-4.
-- Một khi AI R&D-4 đã được vượt qua, một trường hợp an toàn xác nhận là cần thiết, xác định rủi ro không phù hợp từ các mô hình theo đuổi mục tiêu không phù hợp.
+Nội dung mới của v3.0:
+- 前沿安全路线图 (Broadmaps for Border Safety Roadmaps), được xóa thành hình thức công khai.
+- 风险报告 (风险报告) (Risk Reports), được phát hành hàng quý, một phần trong đó được kiểm tra bên ngoài.
+- AI 研发 được phân chia thành AI R&D-2 và AI R&D-4──
+- Một khi vượt qua AI R&D-4, bạn phải đưa ra chứng cứ an toàn xác nhận, nhận dạng mô hình theo đuổi những mục tiêu không phù hợp.
 
-### OpenAI Preparedness Framework v2 (15 tháng 4 năm 2025)
+### OpenAI准备度框架v2(2025 年 4 月 15 日)
 
-Năm tiêu chí cho khả năng theo dõi:
-- **Plausible.**Có một mô hình đe dọa hợp lý.
-- **Measurable.**Đánh giá bằng chứng có thể.
-- **Severe.**Hành vi gây ra rất lớn.
-- **Net-new.**Không phải là một rủi ro đã tồn tại.
-- **Instantaneous-or-irremediable.**Sự tổn thương xảy ra nhanh chóng hoặc không thể được khắc phục.
+Năm tiêu chuẩn về khả năng theo dõi:
+- **可信性（Plausible）。**Có mô hình đe dọa hợp lý.
+- **可测量性（Measurable）。**能够进行实证评估――
+- **严重性（Severe）。**Ưu điểm thương tích rất lớn.
+- **全新性（Net-New）。**Không có nguy cơ tăng cường quy mô.
+- **瞬时性或不可补救性（Instantaneous-or-Irremediable）。**nghỏng xảy ra nhanh chóng, hoặc không thể loại bỏ.
 
-Khả năng đáp ứng tất cả 5 được theo dõi.
+ Khả năng đáp ứng tất cả năm tiêu chuẩn sẽ được theo dõi, các năng lực khác sẽ không.
 
-Dấu trúc PF v2 khác:
-- Các báo cáo về khả năng (các mô hình có thể làm gì) và báo cáo về bảo vệ (các kiểm soát nào tồn tại).
-- Các đánh giá của nhóm tư vấn an toàn.
-- Lãnh đạo chấp thuận; Ủy ban An toàn & An toàn của Hội đồng giám sát.
-- "Thỏa khoản điều chỉnh": OpenAI có thể giảm yêu cầu nếu một tàu phòng thí nghiệm khác không có bảo vệ tương đương.
+Các cấu trúc khác của PF v2:
+- 将能力报告 (Capacity Report,模型能做什么) 和防护措施报告 (Safeguards Report, có những biện pháp kiểm soát nào) 分开──
+- 由安全咨询组(Safety Advisory Group)审查。
+- Được phê duyệt bởi lãnh đạo, giám sát của Ủy ban An ninh và An ninh.
+- 调整条款: Nếu một phòng thí nghiệm khác phát hành mô hình trong trường hợp không có biện pháp phòng ngừa tương tự, OpenAI có thể giảm yêu cầu
 
-### DeepMind Frontier Safety Framework v3.0 (Tháng 9 năm 2025)
+### DeepMind前沿安全框架v3.0(2025 年 9 月)(DeepMind Frontier Safety Framework v3.0)
 
-Các cấp độ khả năng quan trọng (CCL) theo lĩnh vực:
-- Tăng cường vũ khí sinh học
-- Tăng cường mạng
-- ML Tăng tốc R&D
-- Phong thủ độc hại (mới trong v3.0): mô hình có thể thay đổi đáng kể niềm tin / hành vi trong bối cảnh rủi ro cao.
+按领域设置的关键能力等级 (CCL) bao gồm:
+- 生物武器能力提升 (Tăng cường năng lực vũ khí sinh học)
+- 网络能力提升(Tăng cường mạng)
+- 机器学习研发加速 (ML R&D Acceleration)
+- Có tác dụng gây rối (Harmful Manipulation, v3.0 新增): mô hình có thể thay đổi thực chất niềm tin hoặc hành vi của người trong tình huống cao风险
 
-V2.0 (tháng 2 năm 2025) đã thêm một phần Khớp Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định Định
+V2.0(2025 年 2 月) gia nhập lừa đảo đối với齐(Deceptive Alignment) một phần,并为机器学习研发CCL 设置更高的安全等级──
 
-### Định hướng giữa các phòng thí nghiệm
+### 跨实验室的一致性(Tương ứng giữa các phòng thí nghiệm)
 
-- "Thỉ số khả năng" nhân văn.
-- DeepMind "Cấp độ khả năng quan trọng".
-- OpenAI "Thỉ số khả năng cao".
+- Antropic 使用能力值 Capacity Thresholds)
+- DeepMind 使用关键能力等级(Cấp độ khả năng quan trọng) ──
+- OpenAI 使用高能力值(Tỉ lệ Capacity cao)。
 
-Không có thuật ngữ tiêu chuẩn ngành. Dòng cấu trúc: ba cấp độ khả năng biên giới với các tiêu chí đánh giá được công bố.
+Các ngành không có thuật ngữ thống nhất, nhưng cấu trúc phù hợp: ba khung lớn từng định nghĩa phân loại năng lực giá trị,并 công khai đánh giá tiêu chuẩn. Từ năm 2025, ba trong số đó bao gồm đối thủ cạnh tranh điều chỉnh các quy định.
 
-### Các trường hợp an toàn
+### 安全论证(Các trường hợp an toàn)
 
-Một trường hợp an toàn là một lập luận bằng văn bản cho rằng một triển khai là an toàn theo các giả định tồi tệ nhất.
+Thảo luận an toàn là một thảo luận văn bản, giải thích rằng trong trường hợp xấu nhất, một số triển khai vẫn có tính an toàn chấp nhận được.
 
-- **Monitoring.**Chúng ta có thể phát hiện hành vi xấu nếu nó xảy ra không?
-- **Illegibility.**Liệu mô hình không có khả năng thực hiện một kế hoạch liên kết để gây hại?
-- **Incapability.**Có phải mô hình không có khả năng gây ra thiệt hại trong vấn đề?
+- **监控（Monitoring）。**Nếu có hành vi xấu xảy ra, chúng ta có thể kiểm tra được không?
+- **不可解读性（Illegibility）。**模型 có thiếu khả năng thực hiện kế hoạch liên tục để gây tổn thương?
+- **能力缺失（Incapability）。**模型 có không có khả năng gây ra những tổn thương được thảo luận?
 
-Các trường hợp an toàn khác nhau nhắm vào các trụ cột khác nhau. Đối với trường hợp ASL-3 CBRN, không thể (thông qua không học) là mục tiêu chính. Đối với sự sắp xếp lừa đảo, giám sát và không thể đọc được là mục tiêu. Đối với nâng cao mạng, cả ba đều có liên quan.
+Các bài luận về an ninh khác nhau đối với các trụ cột khác nhau. Đối với bài luận CBRN của ASL-3, mục tiêu chính là thiếu khả năng thực hiện thông qua việc quên máy. Đối với lừa đảo, mục tiêu là giám sát và không thể giải thích. Đối với nâng cao khả năng mạng, ba trụ cột đều liên quan.
 
-### Vấn đề động lực chủng tộc
+### 竞争动态问题(Vấn đề Dinamika chủng tộc)
 
-Các điều khoản điều chỉnh đối thủ cạnh tranh là gây tranh cãi. Các nhà phê bình cho rằng họ tạo ra một cuộc đua xuống đáy: nếu cả ba phòng thí nghiệm sẽ giảm yêu cầu khi một đối thủ cạnh tranh bị lỗi, sự cân bằng chuyển sang đào ngũ. Những người bảo vệ cho rằng thay thế (các biện pháp bảo vệ đơn phương) sẽ tạo ra kết quả tồi tệ hơn nếu phòng thí nghiệm đào ngũ ít ý thức về an toàn hơn.
+Ứng dụng điều chỉnh đối thủ cạnh tranh có tranh cãi. Các nhà phê bình cho rằng, chúng sẽ gây ra sự cạnh tranh sâu sắc: nếu ba phòng thí nghiệm đều chuyển sang phía đối thủ cạnh tranh theo cách giảm yêu cầu, cân bằng sẽ chuyển sang phía sau.
 
-AISI của Anh, CAISI của Mỹ và Văn phòng AI của EU (Dạy 24) là đối tác quản trị bên ngoài.
+AISI UK, CAISI USA và EU AI Office (第 24 课) là một cơ quan quản lý bên ngoài đối phó.
 
-### Khi điều này phù hợp với giai đoạn 18
+### Trong giai đoạn 18 , nơi này phù hợp với giai đoạn 18 .
 
-Bài học 17-18 là lớp đo lường và quản lý trên đỉnh của các phân tích lừa đảo và nhóm đỏ. Bài học 19-24 bao gồm phúc lợi, thiên vị, quyền riêng tư, đánh dấu nước và cấu trúc quy định. Bài học 28 vẽ bản đồ hệ sinh thái nghiên cứu (MATS, Redwood, Apollo, METR) hoạt động các đánh giá.
+Chương 1718: Học tập về phân tích lừa đảo và nhóm đỏ tăng cường các cấp đo lường và quản lý. Chương 1924: Học tập bao gồm lợi ích, sự phân biệt, sự riêng tư, nước và cấu trúc quản lý. Chương 28: Học tập sinh thái sẽ thực hiện các đánh giá này, bao gồm MATS, Redwood, Apollo và METR.
 
 ```figure
 al-asl-ladder
 ```
 
-## Sử dụng nó
+## 动手使用(Tận dụng nó)
 
-Không có mã cho bài học này. Đọc ba nguồn chính: RSP v3.0, PF v2, FSF v3.0. Hình ảnh cấu trúc cấp độ của mỗi phòng thí nghiệm với các lớp khác và xác định một ngưỡng mà mỗi phòng thí nghiệm xác định mà các phòng thí nghiệm khác không.
+本课没有代码──阅读三个来源:RSP v3.0、PF v2 和 FSF v3.0── sẽ phân loại cấu trúc của các phòng thí nghiệm được phân loại, và phân biệt tìm ra một phòng thí nghiệm được xác định và các phòng thí nghiệm khác không có giá trị được xác định.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-framework-diff.md`. Với một khung an toàn hoặc thông báo phát hành, nó so sánh các định nghĩa ngưỡng của khung, các đánh giá cần thiết và cấu trúc trường hợp an toàn với RSP v3.0, PF v2, FSF v3.0 và các khoảng trống chéo giữa các phòng thí nghiệm.
+本课产 出 `outputs/skill-framework-diff.md` Được cung cấp khung hoặc thông báo phát hành, nó sẽ xác định giá trị  cần thiết đánh giá và cấu trúc chứng minh an ninh so với RSP v3.0  PF v2  FSF v3.0 so sánh, và đánh dấu sự khác biệt giữa các phòng thí nghiệm 
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đọc RSP v3.0, PF v2 và FSF v3.0. Sẵn sàng biên soạn bảng về ngưỡng CBRN của mỗi phòng thí nghiệm, ngưỡng R&D AI của mỗi phòng thí nghiệm và đánh giá trước khi triển khai.
+1. 阅读 RSP v3.0、PF v2 和 FSF v3.0──制作一张表,汇总各实验室的 CBRN 值、AI 研发 值以及部署前必须进行的评估──
 
-2. Điều khoản điều chỉnh đối thủ cạnh tranh được đưa ra trong cả ba khung (2025+).
+2. Ba khung từ năm 2025 bắt đầu bao gồm các đối thủ cạnh tranh điều chỉnh điều khoản.
 
-3. Thiết kế một trường hợp an toàn cho một mô hình vượt qua ngưỡng R&D-4 AI của Anthropic.
+3. Đối với quá trình R&D-4 của nhân loại AI  giá trị của mô hình thiết kế an toàn luận chứng.
 
-4. FSF v3.0 của DeepMind giới thiệu một CCL thao tác gây hại. đề xuất ba phép đo kinh nghiệm cho thấy một mô hình đã vượt qua ngưỡng này.
+4. FSF v3.0 của DeepMind giới thiệu các hoạt động có hại của CCL.
 
-5. Đọc "Các yếu tố chung của các chính sách an toàn AI biên giới" (2025) của METR. Hãy nêu tên ba sự hội tụ mạnh nhất giữa các phòng thí nghiệm và hai sự khác biệt lớn nhất.
+5. 阅读 METR's 前沿 AI安全政策的共同要素(2025年)  Đặt ra danh sách ba xu hướng rõ ràng nhất giữa các phòng thí nghiệm, cũng như hai sự khác biệt lớn nhất.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| RSP | "Anthropic's framework" | Responsible Scaling Policy; ASL tiers; v3.0 February 2026 |
-| PF | "OpenAI's framework" | Preparedness Framework; five criteria; v2 April 2025 |
-| FSF | "DeepMind's framework" | Frontier Safety Framework; CCLs; v3.0 September 2025 |
-| ASL-3 | "biosafety level 3-analog" | Anthropic tier for CBRN-relevant capabilities; activated May 2025 |
-| CCL | "critical capability level" | DeepMind's threshold construct; per-domain |
-| Safety case | "the formal argument" | Written argument that deployment is acceptably safe under worst-case U |
-| Adjustment clause | "competitor defection allowance" | Framework provision for reducing requirements if competitors ship without comparable safeguards |
+| RSP | “Anthropic 的框架” | 负责任扩展政策（Responsible Scaling Policy）；包含 ASL 分级；v3.0 发布于 2026 年 2 月 |
+| PF | “OpenAI 的框架” | 准备度框架（Preparedness Framework）；包含五项标准；v2 发布于 2025 年 4 月 |
+| FSF | “DeepMind 的框架” | 前沿安全框架（Frontier Safety Framework）；包含 CCL；v3.0 发布于 2025 年 9 月 |
+| ASL-3 | “类似生物安全等级 3” | Anthropic 为 CBRN 相关能力设置的等级，于 2025 年 5 月启用 |
+| CCL | “关键能力等级” | DeepMind 按领域设置的阈值概念 |
+| 安全论证（Safety Case） | “正式论证” | 说明在最坏情况的 U 下，部署仍具有可接受安全性的书面论证 |
+| 调整条款（Adjustment Clause） | “允许应对竞争对手背离约定” | 框架中的规定：如果竞争对手在没有同等防护措施的情况下发布模型，可以降低要求 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Anthropic — Responsible Scaling Policy v3.0 (February 2026)](https://www.anthropic.com/responsible-scaling-policy) Các cấp ASL, lộ trình, phân chia R&D AI
-- [OpenAI — Updating the Preparedness Framework (April 15, 2025)](https://openai.com/index/updating-our-preparedness-framework/)5 tiêu chí, điều khoản điều chỉnh
-- [DeepMind — Strengthening our Frontier Safety Framework (September 2025)](https://deepmind.google/blog/strengthening-our-frontier-safety-framework/) CCL v3.0, Manipulation có hại
-- [METR — Common Elements of Frontier AI Safety Policies (2025)](https://metr.org/blog/2025-03-26-common-elements-of-frontier-ai-safety-policies/) So sánh giữa các phòng thí nghiệm
+- [Anthropic —《负责任扩展政策》v3.0（2026 年 2 月）](https://www.anthropic.com/responsible-scaling-policy) ASL phân cấp 路线图和AI 研发细分
+- [OpenAI — 更新《准备度框架》（2025 年 4 月 15 日）](https://openai.com/index/updating-our-preparedness-framework/) 5 tiêu chuẩn và điều chỉnh条款
+- [DeepMind — 加强《前沿安全框架》（2025 年 9 月）](https://deepmind.google/blog/strengthening-our-frontier-safety-framework/) CCL v3.0 với các hoạt động gây hại
+- [METR —《前沿 AI 安全政策的共同要素》（2025 年）](https://metr.org/blog/2025-03-26-common-elements-of-frontier-ai-safety-policies/) 跨实验室比较

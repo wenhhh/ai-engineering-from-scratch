@@ -1,118 +1,118 @@
-# Đánh dấu nước  SynthID, chữ ký ổn định, C2PA
+# 水印(Tài đánh dấu nước)  SynthID、Signature ổn định、C2PA
 
-> Ba công nghệ cấu trúc 2026 nguồn gốc nội dung được tạo ra bởi AI. SynthID (Google DeepMind)  đánh dấu nước hình ảnh được tung ra vào tháng 8 năm 2023, văn bản + video tháng 5 năm 2024 (Gemini + Veo), văn bản nguồn mở tháng 10 năm 2024 thông qua Responsible GenAI Toolkit, bộ phát hiện đa phương tiện thống nhất tháng 11 năm 2025 cùng với Gemini 3 Pro. Đánh dấu nước văn bản điều chỉnh khả năng lấy mẫu mã tiếp theo một cách không thể nhận thấy; dấu nước hình ảnh / video tồn tại khi nén, cắt, lọc, thay đổi tốc độ khung hình. Stable Signature (Fernandez et al., ICCV 2023, arXiv:2303.15435)  chỉnh sửa kỹ thuật giải mã phân tán ẩn để mỗi đầu ra chứa một thông điệp cố định; hình ảnh được cắt (10% nội dung) được phát hiện > 90% tại FPR<1e-6. Tiếp theo "Signature stable is Unstable" (arXiv:2405.07145, tháng 5 năm 2024)  điều chỉnh tinh tế loại bỏ dấu nước trong khi vẫn giữ chất lượng. C2PA  chuẩn metadata có dấu hiệu mã hóa, rõ ràng là bị vi phạm (C2PA 2.2 Explainer 2025). Watermarking và C2PA là bổ sung: metadata có thể được xóa nhưng mang nguồn gốc phong phú hơn; watermark tồn tại thông qua transcoding nhưng mang ít thông tin hơn.
+> 三种技术构成 2026 năm AI tạo ra hệ thống truy cập nguồn gốc nội dung. SYNTHID(Google DeepMind) vào tháng 8 năm 2023 ra mắt hình ảnh thủy印, tháng 5 năm 2024 mở rộng sang văn bản và video(Gemini + Veo), tháng 10 năm 2024 thông qua Responsible GenAI Toolkit  mở nguồn văn bản thủy印, và vào tháng 11 năm 2025 ra mắt Gemini 3 Pro  thống nhất kiểm tra đa phương tiện truyền thông. Trong tháng 11 năm 2025 Gemini 3 Pro ra mắt một bộ kiểm tra dữ liệu thông tin liên tục. Trong tháng 2 năm 2024, hình ảnh và video thủy印 có thể chịu được sự suy giảm, cắt ảnh, cắt ảnh,  và tỷ lệ học biến đổi. Trong năm 2024, ICCV 2023, ICCV 230, Xiv 230, nhưng thông tin thông tin được lưu giữ trong nước, mỗi nguồn thông tin đều có chứa 10% các nguồn dữ liệu được cắt cắt, được phân tích dữ liệu được phân tích, được phân tích, được phân tích, được phân tích, được phân tích, được phân tích, được phân tích, được phân tích, được phân tích, được phân tích, được phân tích, được phân tích, được phân tích, được phân tích, được phân tích, được phân tích, được phân tích, được phân tích, được phân tích, được phân tích, được phân tích, được phân tích, và được phân tích.
 
 **Type:** Build
-**Languages:** Python (stdlib, token-watermark embed + detect)
-**Prerequisites:** Phase 10 · 04 (sampling), Phase 01 · 09 (information theory)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript (stdlib, token-watermark embed + detect)
+**Prerequisites:** 阶段 10 · 04（采样（sampling））、阶段 01 · 09（信息论（information theory））
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Mô tả đánh dấu nước cấp token (tý thức văn bản SynthID) và cơ chế mà nó có thể phát hiện.
-- Mô tả Stable Signature và cuộc tấn công gỡ bỏ năm 2024 đã phá vỡ nó.
-- Vai trò của C2PA của nhà nước và lý do tại sao nó bổ sung cho watermarking.
-- Mô tả những hạn chế chính: tín hiệu cụ thể cho mô hình, độ vững chắc dưới sự phác thảo và các cuộc tấn công bảo tồn ý nghĩa (arXiv:2508.20228).
+- Nói chi tiết từ:                                                                                                                                                                                                                                                             
+- Nói rõ Đơn vị ký kết ổn định, cũng như tấn công vào năm 2024 để loại bỏ nó.
+- 陈述作用 C2PA,以及为什么它与水印互补.
+- Nói rõ những giới hạn quan trọng: tín hiệu phụ thuộc vào mô hình, đối diện với sự cố trong thời gian viết lại, cũng như giữ cho các cuộc tấn công ngữ nghĩa.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-2023-2024 đã thấy các nội dung giả mạo sâu và nội dung được tạo ra bởi AI xâm nhập vào bối cảnh chính trị và tiêu dùng ở quy mô lớn. Watermarking là tín hiệu xuất phát kỹ thuật được đề xuất: đánh dấu các thế hệ tại thời điểm tạo, phát hiện chúng sau đó. 2025 bằng chứng: không có dấu nước chắc chắn không điều kiện, nhưng được xếp lớp với các metadata C2PA sự kết hợp cung cấp một câu chuyện xuất phát có thể sử dụng.
+20232024 năm, giả mạo sâu (deepfakes) với AI tạo nội dung vào tình hình chính trị và tiêu dùng quy mô lớn.
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Đánh dấu nước văn bản (tý dạng văn bản SynthID)
+### 文本水印(Tài liệu đánh dấu nước,SynthID-text 风格)
 
-Cơ chế Kirchenbauer et al. 2023 được sản xuất bởi Google:
+Kirchenbauer 等人 đã đề xuất vào năm 2023 một cơ chế được Google đưa vào sản xuất như sau:
 
-1. Tại mỗi bước giải mã, kết hợp các mã thông báo K trước đó để tạo ra một phân vùng ngẫu nhiên của từ vựng thành tập hợp "công màu xanh lá cây" và "màu đỏ".
-2. Tiến mẫu Bias hướng đến tập hợp xanh bằng cách thêm δ vào các logit xanh.
-3. Thế hệ này chứa nhiều mã thông báo xanh hơn so với tình cờ.
+1. Trong mỗi bước giải mã, đối với các từ trước K 个 được thực hiện, sẽ biểu hiện giả theo thời gian phân chia thành 绿色和红色集合.
+2. Đối với các logic của tập hợp màu xanh lá cây cộng với δ, tạo ra các mẫu hướng về tập hợp màu xanh lá cây.
+3. Số lượng từ xanh trong văn bản được tạo ra sẽ cao hơn dự kiến trong bất kỳ trường hợp nào.
 
-Khám phá: tái ghi lại từng tiền tố, đếm các mã thông báo xanh trong thế hệ, tính toán điểm z. Điểm z là >0 cho văn bản có dấu nước, ~0 cho văn bản con người.
+检测时,重新对每前进行哈希,统计生成文本中的绿色词元,并计算 z 分数(Z-Score) ――有水印文本的 z 分数 >0,人类文本则 ~0──
 
-Các tính chất:
-- Không thể nhận thấy được đối với người đọc (δ đủ nhỏ để mất chất lượng là nhỏ).
-- Khám phá với truy cập vào chức năng phân vùng từ vựng.
-- Không mạnh mẽ để diễn tả  viết lại văn bản phá hủy tín hiệu.
+Bản chất bao gồm:
+- Người đọc khó nhận ra, vì δ 足够小, chất lượng mất mát rất nhẹ.
+- 掌握词表划分函数即可检测──
+- 无法抵抗改写: 重写文本会破坏信号──
 
-SynthID-text là nguồn mở tháng 10 năm 2024 thông qua Responsible GenAI Toolkit của Google.
+SynthID-text 于 2024 年 10 月通过 Google's Responsible GenAI Toolkit 开源──
 
-### Chữ ký ổn định (hình ảnh)
+### Đăng ký ổn định (图像)
 
-Fernandez et al. ICCV 2023. Định chỉnh bộ giải mã phân tán tiềm ẩn để mỗi hình ảnh được tạo chứa một tin nhắn nhị phân cố định được nhúng vào đại diện tiềm ẩn. Khám phá được giải mã từ tiềm ẩn bằng một bộ giải mã thần kinh. Hình ảnh cắt (tới 10% nội dung) được phát hiện >90% tại FPR<1e-6.
+Bài luận của Fernandez và người khác ICCV 2023 论文 thông qua điều chỉnh nhỏ các hình ảnh tiềm ẩn, để mỗi bức ảnh được tạo ra đều được nhúng trong các biểu hiện tiềm ẩn.
 
-Tháng 5 năm 2024 "Signature stable is unstable" (arXiv:2405.07145): điều chỉnh tinh tế của bộ giải mã loại bỏ dấu nước trong khi vẫn giữ chất lượng hình ảnh.
+Stable Signature of May 2024 RarXiv:2405.07145) cho thấy: bộ điều chỉnh nhỏ có thể giữ lại chất lượng hình ảnh đồng thời di chuyển nước điền.
 
-### Bộ phát hiện đơn nhất SynthID (Tháng 11 năm 2025)
+### SynthID 统一检测器(2025 年 11 月)(SynthID Unified Detector)
 
-Cùng với Gemini 3 Pro: một bộ phát hiện đa phương tiện đọc tín hiệu SynthID từ văn bản, hình ảnh, âm thanh và video trong một API. Thống gốc Google thống nhất.
+Với Gemini 3 Pro, một bộ kiểm tra đa phương tiện được tung ra, thông qua một API 读取文本、图像、音频和视频中的 SynthID 信号, thống nhất công cụ truy xuất nguồn gốc của Google.
 
 ### C2PA
 
-Liên minh về nguồn gốc và xác thực nội dung. Tiêu chuẩn metadata rõ ràng bị vi phạm được ký mật mã. C2PA 2.2 Giải thích (2025). Một bản khai báo C2PA ghi lại tuyên bố nguồn gốc (người đã tạo ra, khi nào, những biến đổi nào) được ký bởi khóa của người tạo.
+内容来源与真实性联盟 (Coalition for Content Provenance and Authenticity) đã thiết lập thông qua mã hóa học ký hiệu, có thể hiển thị 变化的元数据标准, xem C2PA 2.2 说明文档(2025);; C2PA 清单(Manifest) ghi chép nguồn gốc tuyên bố, bao gồm ai tạo,何时创建以及经历了什么变化,并使用创始人的密钥签名;;
 
-Tương tự với watermarking:
-- Các metadata có thể bị xóa; dấu nước không thể (hiện dễ dàng).
-- Các metadata giàu (chuỗi nguồn gốc đầy đủ); dấu nước mang các bit.
-- C2PA phụ thuộc vào việc áp dụng nền tảng; dấu nước được nhúng tự động.
+Nó có chứa:
+- Các dữ liệu có thể được cất, nhưng nước ấn không dễ dàng được cất.
+- Nội dung dữ liệu có thể chứa chuỗi nguồn đầy đủ;
+- C2PA phụ thuộc vào nền tảng sử dụng; 水印会自动嵌入.
 
-Google tích hợp cả trong Tìm kiếm, quảng cáo và "Thiết kế này".
+Google trong Tìm kiếm, quảng cáo và về hình ảnh này
 
-### Các giới hạn
+### 局限(Cài hạn)
 
-- **Model-specific.**SynthID watermarks thế hệ từ các mô hình được bật SynthID. Một thế hệ từ một mô hình không có SynthID không được đánh dấu bằng nước, vì vậy "không có tín hiệu SynthID" không phải là bằng chứng về tính xác thực.
-- **Paraphrase.**Các dấu nước văn bản không tồn tại trong các đoạn phác thảo giữ lại ý nghĩa.
-- **Transformation attacks.**arXiv:2508.20228 (2025) cho thấy các cuộc tấn công bảo tồn ý nghĩa phá hủy cả dấu nước văn bản và nhiều dấu nước hình ảnh.
-- **Fine-tune removal.**Theo "Signature ổn định là không ổn định", chỉnh sửa tinh tế sau thế hệ loại bỏ các dấu hiệu nước nhúng.
+- **依赖特定模型（Model-Specific）。**SynthID để kích hoạt mô hình SynthID tạo nội dung thêm nước印. Không kích hoạt mô hình SynthID tạo nội dung sẽ không có nước印, do đó không có tín hiệu SynthID không phải là chứng minh nội dung thực.
+- **改写（Paraphrase）。**文本水印不能在保持语义的改写后保留──
+- **变换攻击（Transformation Attacks）。**ArXiv:2508.20228(2025) đã thể hiện giữ các cuộc tấn công ngữ nghĩa, có thể phá hủy văn bản và nhiều hình ảnh nước印。
+- **微调移除（Fine-Tune Removal）。**Theo Signature ổn định không ổn định, các điều chỉnh nhỏ sau khi tạo có thể di chuyển vào dấu ấn nước.
 
-### Đạo luật AI của EU Điều 50
+### 欧盟人工智能法案第 50 条(EU AI Act Điều 50)
 
-Bộ luật minh bạch cho việc dán nhãn nội dung được tạo ra bởi AI (mở đầu tiên vào tháng 12 năm 2025, dự thảo thứ hai vào tháng 3 năm 2026, dự kiến cuối cùng vào tháng 6 năm 2026 theo các quy định của quy định của quy định tại quy định của quy định tại quy định của quy định tại quy định của quy định tại quy định của quy định tại quy định của quy định tại quy định tại quy định của quy định tại quy định tại quy định của quy định tại quy định tại quy định tại quy định của quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định tại quy định:[European Commission status page](https://digital-strategy.ec.europa.eu/en/policies/code-practice-ai-generated-content)(c) Bộ luật vẫn còn trong dự thảo từ tháng 4 năm 2026 và thời gian có thể thay đổi.
+AI 生成内容标记的透明度守则(Transparency Code) được công bố vào tháng 12 năm 2025; bản thảo thứ hai được công bố vào tháng 3 năm 2026; theo[欧盟委员会状态页面](https://digital-strategy.ec.europa.eu/en/policies/code-practice-ai-generated-content), dự kiến vào tháng 6 năm 2026 ⋅ định稿 ⋅截至 2026 ⋅ 4月, ⋅ định luật vẫn là bản thảo, thời gian biểu có thể thay đổi ⋅ yêu cầu phải áp dụng các biện pháp kỹ thuật trên ⋅ quy định cấp độ ⋅ nội dung giả mạo sâu sắc phải được đánh dấu ⋅
 
-### Khi điều này phù hợp với giai đoạn 18
+### Trong giai đoạn 18 , nơi này phù hợp với giai đoạn 18 .
 
-Bài học 22-23 là về những gì mô hình phát ra (dữ liệu riêng tư, tín hiệu xuất xứ). Bài học 27 bao gồm quản lý dữ liệu đào tạo. Bài học 24 là khuôn khổ quy định đòi hỏi các biện pháp kỹ thuật này.
+Chương 2223 课讨论模型输出, bao gồm dữ liệu cá nhân và nguồn tín hiệu.
 
 ```figure
 an-watermark-greenlist
 ```
 
-## Sử dụng nó
+## 动手使用(Tận dụng nó)
 
-`code/main.py`xây dựng một dấu nước văn bản đồ chơi. Các mã thông báo là số nguyên số 0..N-1; dấu nước lấy mẫu thiên hướng đến bộ màu xanh lá cây được xác định bằng hash. Một máy dò tính điểm z của mã thông báo xanh lá cây. Bạn có thể quan sát phát hiện ở 1000 thế hệ mã thông báo, xem cách phác thảo phá hủy tín hiệu và đo lường tỷ lệ dương tính sai trên văn bản con người.
+`code/main.py`构建一个玩具文本水印──词元是整数 0.N-1;带水印的采样偏向哈希定义的绿色集合──检测器计算绿色词元的 z 分数── bạn có thể quan sát 1000 词元生成文本的检测情况,查看改写如何破坏信号,并测量人类文本的误报率──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-provenance-audit.md`. Với việc triển khai nội dung với tuyên bố xuất xứ, nó kiểm toán: cơ chế watermark (nếu có), chuỗi ký kết C2PA (nếu có), độ bền đối kháng của mỗi loại và bảo hiểm theo từng modality.
+本课产 出 `outputs/skill-provenance-audit.md` Đưa ra tuyên bố về nguồn gốc có thể truy xuất được, nó sẽ kiểm tra cơ chế ký kết của C2PA, cũng như các mô hình khác nhau.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`. báo cáo điểm z cho hệ thống 1000 token được đánh dấu bằng nước so với văn bản do con người viết.
+1. 运行 `code/main.py`◊ báo cáo mang dòng nước ấn 1000 từ tạo văn bản và văn bản viết của con người, và xác định tỷ lệ sai lệ 95% 置信值以下──
 
-2. Thực hiện một cuộc tấn công phrasing thay thế 30% mã thông báo bằng các từ đồng nghĩa.
+2. 实现 một kiểu viết lại, sẽ thay đổi 30% từ thành từ đồng nghĩa, sau đó tái đo z 分数──
 
-3. Đọc Kirchenbauer et al. 2023 Phần 6 về độ bền. Tại sao các dấu nước văn bản thất bại trong việc phác thảo nhưng các dấu nước hình ảnh tồn tại khi cắt?
+3. 阅读 Kirchenbauer 等人 2023 论文第 6节中关于鲁棒性内容──为什么改写会使文本水印失效,而图像水印能经剪?
 
-4. Thiết kế một triển khai sử dụng SynthID-text + C2PA metadata. Mô tả chuỗi nguồn gốc mà người tiêu dùng thấy. Xác định một chế độ thất bại của mỗi thành phần.
+4. 设计一个采用SynthID-text + C2PA 元数据的部署――描述消费者看到的来源链,并分别指出每个组件的失效模式――
 
-5. Kết quả 2024 "Signature ổn định không ổn định" cho thấy điều chỉnh tinh tế loại bỏ dấu nước hình ảnh. Thiết kế một điều khiển triển khai hạn chế cuộc tấn công này.
+5. 2024  Kết quả của SIGNATURE STABLE 并不稳定 cho thấy, Micro调会移除图像水印―― thiết kế một cách hạn chế việc triển khai các biện pháp kiểm soát tấn công, ví dụ yêu cầu các điểm kiểm tra Micro调 đăng ký xuất bản――
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| SynthID | "Google's watermark" | Cross-modal provenance signal; text, image, audio, video |
-| Token watermark | "Kirchenbauer-style" | Biased-sampling text watermark detectable via green-token z-score |
-| Stable Signature | "image watermark" | Fine-tuned-decoder watermark; ICCV 2023 |
-| C2PA | "the metadata standard" | Cryptographically signed tamper-evident provenance metadata |
-| Paraphrase robustness | "does rewording break it" | Text watermark property; currently limited |
-| Fine-tune removal | "adversarial unwatermark" | Attack that removes image watermark via decoder fine-tuning |
-| Cross-modal detector | "unified SynthID" | November 2025 unified API across modalities |
+| SynthID | “Google 的水印” | 跨模态来源信号，覆盖文本、图像、音频和视频 |
+| 词元水印（Token Watermark） | “Kirchenbauer 式” | 通过有偏采样嵌入的文本水印，可用绿色词元 z 分数检测 |
+| Stable Signature | “图像水印” | 通过微调解码器嵌入的水印，发表于 ICCV 2023 |
+| C2PA | “元数据标准” | 采用密码学签名、能够显露篡改的来源元数据 |
+| 改写鲁棒性（Paraphrase Robustness） | “换种说法会不会破坏它” | 文本水印的一项性质，目前仍有限 |
+| 微调移除（Fine-Tune Removal） | “对抗性去水印” | 通过微调解码器移除图像水印的攻击 |
+| 跨模态检测器（Cross-Modal Detector） | “统一 SynthID” | 2025 年 11 月推出的跨模态统一 API |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Kirchenbauer et al. — A Watermark for Large Language Models (ICML 2023, arXiv:2301.10226)](https://arxiv.org/abs/2301.10226) cơ chế watermark token
-- [Fernandez et al. — Stable Signature (ICCV 2023, arXiv:2303.15435)](https://arxiv.org/abs/2303.15435) hình ảnh giấy watermark
-- ["Stable Signature is Unstable" (arXiv:2405.07145)](https://arxiv.org/abs/2405.07145) cuộc tấn công dỡ bỏ
-- [Google DeepMind — SynthID](https://deepmind.google/models/synthid/) dấu nước hình thái chéo
-- [C2PA 2.2 Explainer (2025)](https://c2pa.org/specifications/specifications/2.2/explainer/Explainer.html) Tiêu chuẩn siêu dữ liệu
+- [Kirchenbauer 等 —《大语言模型的水印》（ICML 2023，arXiv:2301.10226）](https://arxiv.org/abs/2301.10226) 词元水印机
+- [Fernandez 等 — Stable Signature（ICCV 2023，arXiv:2303.15435）](https://arxiv.org/abs/2303.15435) 图像水印论文
+- [《Stable Signature 并不稳定》（arXiv:2405.07145）](https://arxiv.org/abs/2405.07145) 移除 tấn công
+- [Google DeepMind — SynthID](https://deepmind.google/models/synthid/) 跨模态水印
+- [C2PA 2.2 说明文档（2025）](https://c2pa.org/specifications/specifications/2.2/explainer/Explainer.html) 元数据标准

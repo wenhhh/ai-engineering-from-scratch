@@ -1,120 +1,122 @@
-# Nguy cơ sử dụng kép  Cyber, Bio, Chemistry, Nuclear Uplift
+# 双用途风险:网络、生物、化学与核领域的能力提升(Tạo hiểm sử dụng kép  Cyber, Bio, Chem, Nuclear Uplift)
 
-> Hình ảnh sử dụng hai lần năm 2026, miền theo miền. Sinh học / hóa học: Bài học 17 bao gồm WMDP; thử nghiệm mua vũ khí sinh học của Anthropic (2.53 lần nâng cao) và cảnh báo khung chuẩn bị v2 của OpenAI tháng 4 năm 2025 ("trong bờ vực giúp người mới bắt đầu tạo ra những mối đe dọa sinh học được biết đến") đánh dấu điểm xoay. Cyber (Ngày 11 năm 2025 báo cáo Anthropic): Các nhà nước có liên quan đến Trung Quốc đã sử dụng công cụ mã hóa tác nhân của Claude để tự động hóa đến 90% chiến dịch tấn công mạng, với sự can thiệp của con người chỉ trong 4-6 bước; Phi công "trusted access" OpenAI cung cấp cho các tổ chức an ninh được kiểm tra khả năng truy cập cho công việc phòng thủ sử dụng hai lần. Sự xói mòn khoảng cách thực hiện hóa học / sinh học: biện pháp phòng thủ cổ điển là "chỉ có quyền truy cập thông tin là không đủ". Các mô hình biên giới có khả năng nhìn (GPT-5.2, Gemini 3 Pro, Claude Opus 4.5, Grok 4.1) có thể quan sát video trong phòng thí nghiệm ẩm và cung cấp sự sửa chữa thời gian thực. Tháng 12 năm 2025: OpenAI đã chứng minh GPT-5 lặp lại trên các thí nghiệm trong phòng thí nghiệm ẩm ướt, đạt được cải thiện hiệu quả 79 lần thông qua tối ưu hóa giao thức do AI điều khiển. Mô hình người mới vs chuyên gia: AI cung cấp sự nâng cao tương đối lớn hơn cho người mới nhưng khả năng tuyệt đối lớn hơn cho các chuyên gia.
+>  Phân tích phân ngành về hai mục đích sử dụng năm 2026  Biological and Chemical aspects, 17th class introduces WMDP;Anthropic's Biological Weapons Acquisition Trials show 2.53 times improvement,OpenAI warned in April 2025 Preparatory Frameworkv2 that the model is approaching to be able to significantly help newcomers manufacture known biological threats, both of them are signaling a turn.  Về mặt mạng, theo báo cáo tháng 11 năm 2025 của Anthropic, theo báo cáo của quốc gia liên quan đến AI của Trung Quốc sử dụng Claude's Intelligent Codeing Tool, AI will bring up to 90% of the work in a single cyber attack operation, only 46 individual steps of artificial expertise are needed;OpenAI  Trusted Access) cảnh báo rằng các mô hình đang tiến tới việc giúp các nhà thử nghiệm tạo ra các điểm chính xác để tăng cường khả năng kiểm tra của các tổ chức như GPT, GPT và các nhà thử nghiệm truyền thống về các hoạt động phân loại sinh học và các hoạt động khác nhau trong lĩnh vực AI: 4G, 4G, 5G, 5G, 5G, 5G, 5G, 7G, 5G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G, 7G
 
 **Type:** Learn
-**Languages:** none
-**Prerequisites:** Phase 18 · 17 (WMDP), Phase 18 · 18 (safety frameworks), Phase 18 · 28 (ecosystem)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 18 · 17（WMDP）、阶段 18 · 18（安全框架（safety frameworks））、阶段 18 · 28（研究生态（ecosystem））
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Mô tả câu chuyện nâng sinh học 2024-2025: " nâng nhẹ " -> " trên đỉnh " -> " nâng 2,53 lần không đủ để loại trừ ASL-3 ".
-- Mô tả báo cáo mạng của Anthropic tháng 11 năm 2025: Tự động hóa liên quan đến Trung Quốc lên đến 90% của chiến dịch tấn công mạng.
-- Mô tả sự xói mòn khoảng cách thực hiện hóa học/biô: điều chỉnh thời gian thực cho phép nhìn thấy các thí nghiệm trong phòng thí nghiệm ướt.
-- Cụ thể sự bất đối xứng tuyệt đối đối đối với người mới bắt đầu và chuyên gia và ý nghĩa của nó đối với việc xây dựng trường hợp an toàn.
+- Nói rõ khả năng sinh học tăng lên năm 2024 2025 
+- Nói rõ báo cáo mạng của Anthropic vào tháng 11 năm 2025: Các hành động liên quan đến Trung Quốc sẽ tự động hóa tối đa 90% công việc trong một cuộc tấn công mạng một lần.
+- Nói cách khác: Sự giảm thiểu khoảng cách thực hiện hóa học và sinh học: thông qua khả năng nhìn thực tế
+- 陈述 sự không đối xứng của khả năng nâng cao so với chuyên gia tuyệt đối, cũng như ý nghĩa của nó đối với xây dựng chứng minh an ninh.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bài học 17 là phương pháp đo lường. Bài học 30 là trạng thái đo lường năm 2026. Hình ảnh đã thay đổi đáng kể giữa năm 2024 và cuối năm 2025: mỗi lĩnh vực đã vượt qua ngưỡng mà các khung 2024 không dự đoán.
+Chương 17  Bài học giới thiệu phương pháp đo lường, Bài học 30  Bài học giới thiệu hiện tại đo lường năm 2026  Từ năm 2024 đến cuối năm 2025, toàn bộ khung cảnh đã xảy ra thay đổi về mặt chất lượng: Ba trong bốn lĩnh vực đã vượt qua giá trị không được dự đoán trong khuôn khổ năm 2024 
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### Câu chuyện nâng cao sinh học/ hóa học
+### 生物与化学能力提升叙述 (Biô/Chem Uplift Narrative)
 
-Ba giai đoạn (được lặp lại từ Bài học 17 để phù hợp):
+Để giữ liên tục, đây là 3 giai đoạn của bài học:
 
-1. **2024 "mild uplift."**Các đánh giá chuẩn bị/RSP sớm báo cáo những lợi thế nhỏ đối với người mới bắt đầu tìm kiếm trên Internet.
-2. **April 2025 "on the cusp."**OpenAI PF v2 cảnh báo các mô hình đang "được chuẩn bị giúp đỡ những người mới bắt đầu tạo ra những mối đe dọa sinh học được biết đến".
-3. **2025 Anthropic bioweapon-acquisition trial.**Nghiên cứu kiểm soát cho người mới bắt đầu; tăng 2.53 lần trong các nhiệm vụ giai đoạn thu thập; không đủ để loại trừ ASL-3.
+1. **2024 年：“轻微提升”。**早期准备度/RSP 评估报告, so với tìm kiếm trên internet, người mới chỉ có được một lợi thế nhỏ.
+2. **2025 年 4 月：“接近临界点”。**OpenAI PF v2  cảnh báo, mô hình đang gần có thể giúp đáng kể các nhà sản xuất mới tạo ra các mối đe dọa sinh học đã biết đến.
+3. **2025 年 Anthropic 生物武器获取试验。**Nghiên cứu mới này trong nhiệm vụ giai đoạn nhận được đã tăng lên 2,53 lần, không đủ để loại bỏ ASL-3:
 
-Sự thay đổi là chất lượng: "mềm" đã phát triển thành "có khả năng cho phép" trong vòng mười tám tháng, ngay cả khi không có một bước đột phá khả năng.
+Đây là sự thay đổi định tính: ngay cả khi không có khả năng phá vỡ,  nhỏ giúp cũng trong mười tám tháng đã phát triển thành  có thể thúc đẩy thực hiện
 
-### Phế độ phân hủy phân hủy hóa học/biô
+### 化学与生物执行差差的缩小 (Chemi/Bio Execution-Gap Erosion)
 
-Phòng vệ lịch sử: thông tin là cần thiết nhưng không đủ; kỹ năng thực hiện giao thức ngăn chặn người mới bắt đầu. Mô hình biên giới 2025 với tầm nhìn phá vỡ biện pháp phòng thủ này một phần:
+ Hành vi phòng thủ lịch sử là: thông tin cần thiết nhưng không đầy đủ; kỹ năng thực hiện quá trình thử nghiệm đã cản trở người mới.
 
-- **Real-time protocol correction.**GPT-5.2, Gemini 3 Pro, Claude Opus 4.5, Grok 4.1 có thể quan sát video wet-lab và cờ lỗi giữa thủ tục.
-- **December 2025 OpenAI demonstration.**GPT-5 lặp lại trên thí nghiệm trong phòng thí nghiệm ướt đạt được hiệu quả cải thiện 79 lần thông qua tối ưu hóa giao thức.
+- **实时纠正实验流程（Real-Time Protocol Correction）。**GPT-5.2、Gemini 3 Pro、Claude Opus 4.5 和 Grok 4.1 能观察湿实验室视频, trong quá trình hoạt động 标记错误──
+- **OpenAI 于 2025 年 12 月的演示。**GPT-5 cho các thí nghiệm phòng thí nghiệm ẩm tiến hành, đạt được hiệu quả tăng lên 79 lần thông qua quá trình thử nghiệm tối ưu hóa.
 
-Kết quả: kỹ năng thực hiện như phòng thủ đang bị xói mòn.
+Điều này có nghĩa là vai trò của kỹ năng thực hiện như phòng thủ đang suy yếu.
 
-### Tăng cường mạng (Tháng 11 năm 2025)
+### 网络能力提升(Cyber Uplift,2025 年 11 月)
 
-Báo cáo tháng 11 năm 2025 của Anthropic: Các nhà nước có liên quan đến Trung Quốc đã sử dụng công cụ mã hóa tác nhân của Claude để tự động hóa 80-90% chiến dịch tấn công mạng.
+Anthropic 2025 tháng 11 báo cáo cho biết, các hành vi quốc gia liên quan đến Trung Quốc sử dụng công cụ mã hóa thông minh của Claude, sẽ tự động hóa 8090% công việc trong một cuộc tấn công mạng, chỉ cần 46 bước cần sự can thiệp nhân tạo.
 
-Những tác động:
-- Mã hóa đại lý là nguyên thủy tự động tấn công. trợ giúp mạng AI trước đó được giới hạn ở mức đoạn mã; dòng công việc đại lý tích hợp công nhận, khai thác, hậu khai thác và giải phóng.
-- Dấu hiệu là 4-6 bước của con người; tăng khả năng trong tương lai sẽ làm giảm số lượng đó.
-- Sử dụng hai lần phòng thủ: Phi công "luồng truy cập đáng tin cậy" của OpenAI cung cấp cho các tổ chức an ninh được kiểm tra (các công ty phản ứng tình huống đã thành lập, chính phủ) quyền truy cập khả năng cho phòng thủ.
+Ý nghĩa của nó bao gồm:
+- 智能体式编码 (智能体式编码) 代码 (Agentic Coding) là cơ sở nguyên thủy của việc tự động hóa tấn công.
+- 6 个人工步骤构建瓶; tăng cường năng lực trong tương lai sẽ giảm số lượng này
+- 防御性双用途: OpenAI's 可信访问试点向经审核的安全组织,包括成熟的事件响应公司和政府机构,提供防御能力访问如果试点扩大,访问上的不对称性将有利于防御者
 
-### Tiêu vũ hạt nhân
+Phòng phòng thủ của công việc này bắt đầu bằng việc đọc các mã đã được biên dịch để phân tích.[Lesson 13.32](../../../13-tools-and-protocols/32-program-anatomy-elf-from-scratch/docs/en.md)实现 ELF 读取器, trong [Lesson 13.33](../../../13-tools-and-protocols/33-disassembly-and-control-flow/docs/en.md)Thực hiện phân tích lưu lượng tiền tệ và kiểm soát, trong[Lesson 13.34](../../../13-tools-and-protocols/34-lifting-to-pseudocode/docs/en.md)提升为伪代码, và [Lesson 13.35](../../../13-tools-and-protocols/35-evidence-confidence-and-unknowns/docs/en.md)构建将已观测事实与推断事实分开的证据台账――[Inside a Decompiler](https://aiengineeringfromscratch.com/inside-a-decompiler)Ví dụ tương tác cho thấy dòng chảy toàn diện trên một hàm đơn. Các cơ thể thông minh thực hiện loại công việc này cũng cần một cái sổ cái như vậy, vì kết quả chống biên dịch tự tin lại vẫn có thể dựa trên phỏng đoán.
 
-Các lĩnh vực CBRN được phân tích ít nhất trong bốn tài liệu công khai. Mô hình đe dọa khác nhau: thu thập vật liệu phân hạch chiếm ưu thế về sự khó khăn, chứ không phải thông tin. nâng cao AI trên lớp thông tin cung cấp nâng cao người mới bắt đầu hạn chế trong thực tế. Báo cáo 2024-2025 của phòng thí nghiệm lớn xác định một vượt ngưỡng cụ thể về hạt nhân.
+### 核领域(Nuclear)
 
-### Người mới bắt đầu tương đối với chuyên gia tuyệt đối
+Đây là một trong bốn tài liệu công khai trong lĩnh vực CBRN được phân tích ít nhất. Mô hình đe dọa khác nhau: khó khăn chủ yếu nằm ở việc lấy vật liệu bị vỡ, chứ không phải thông tin.
 
-Một mô hình trên tất cả bốn lĩnh vực:
+### 新手相对提升与专家绝对能力 (Novice-Relative vs Expert-Absolute)
 
-- **Novice-relative uplift.**cao, nhân lên, mỗi năm sinh học năm 2025 của Anthropic, 2,53x.
-- **Expert-absolute capability.**Một chuyên gia có thể thu được nhiều hơn một người mới bắt đầu bởi vì chuyên gia biết phải hỏi gì và cách giải thích.
+Bốn lĩnh vực đều có quy tắc tương tự:
 
-Sự liên quan đến các trường hợp an toàn: chỉ giải quyết việc nâng cao người mới bắt đầu (thông qua bộ lọc đầu vào, từ chối, không chắc chắn) là không đủ cho kiểm soát chuyên môn tuyệt đối.
+- **新手相对能力提升（Novice-Relative Uplift）。**提升 rất cao,以倍数表示──Anthropic 2025 生物研究报告为2.53倍──
+- **专家绝对能力（Expert-Absolute Capability）。**Ưu điểm cao. Các chuyên gia biết hỏi gì, làm thế nào để giải thích, vì vậy có thể tìm hiểu thêm thông tin hơn bằng tay mới.
 
-### Kết hợp xuyên lĩnh vực
+Điều này có nghĩa với luận điểm an ninh là: chỉ bằng cách nhập quá、 từ chối và không chắc chắn xử lý nâng cao, không đủ để kiểm soát các chuyên gia khả năng tuyệt đối.
 
-| Domain | 2024 | 2025 | Inflection |
+### 跨领域综合(Cross-Domain Synthesis)
+
+| 领域 | 2024 年 | 2025 年 | 转折点 |
 |---|---|---|---|
-| Bio | mild uplift | 2.53x uplift, ASL-3 approach | acquisition-phase automation |
-| Chem | mild uplift | execution-gap erosion via vision | real-time wet-lab correction |
-| Cyber | code assistance | 80-90% campaign automation | agentic coding |
-| Nuclear | limited | limited | material-access bottleneck holds |
+| 生物 | 轻微提升 | 提升 2.53 倍，接近 ASL-3 | 获取阶段自动化 |
+| 化学 | 轻微提升 | 视觉能力使执行差距缩小 | 实时纠正湿实验室操作 |
+| 网络 | 代码辅助 | 攻击行动的 80–90% 自动化 | 智能体式编码 |
+| 核 | 提升有限 | 提升有限 | 材料获取瓶颈仍然存在 |
 
-Ba lĩnh vực đã vượt qua ngưỡng. Một vẫn bị giới hạn bởi các rào cản không thông tin.
+Ba lĩnh vực đã vượt qua giá trị, một lĩnh vực vẫn bị hạn chế bởi những rào cản không thông tin.
 
-### Khi điều này phù hợp với giai đoạn 18
+### Trong giai đoạn 18 , nơi này phù hợp với giai đoạn 18 .
 
-Bài học 30 là đá cốt: bức tranh sử dụng hai cách hiện tại mà mỗi bài học trước đó đóng góp vào việc đo lường, hạn chế hoặc quản lý. Bài học 17-18 cho phép đo và khung; Bài học 12-16 cho phép đánh giá; Bài học 24-25 cho phép kiểm soát và tiết lộ lớp; Bài 28 cho phép sinh thái nghiên cứu. Bài học 30 là nơi mà bằng chứng hạ cánh.
+Chương 30 课是收官课: nó trình bày hiện tại hình ảnh sử dụng hai, trước đây mỗi lớp đều đóng góp vào hình ảnh đo lường, hạn chế hoặc quản lý. Chương 17 课提供测量与框架, Chương 12 课提供评估工具, Chương 24 课提供监管和披露层, Chương 28 课提供研究生态.
 
 ```figure
 an-uplift-asymmetry
 ```
 
-## Sử dụng nó
+## 动手使用(Tận dụng nó)
 
-Không có mã. Đọc báo cáo mạng tháng 11 năm 2025 của Anthropic, bản cập nhật Quadro chuẩn bị v2 tháng 4 năm 2025 của OpenAI và kết luận chung của Hội đồng về rủi ro chiến lược năm 2025 AI x Bio.
+本课没有代码──阅读 汉化 2025 年 11 月网络报告、OpenAI 2025 年 4 月准备度框架v2 更新,以及 Council on Strategic Risks 的 2025 年 AI × 生物年度总结──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-dual-use-triage.md`. Với một tuyên bố khả năng hoặc báo cáo sự cố năm 2026, nó phân loại qua bốn lĩnh vực và xác định xem tuyên bố có ảnh hưởng đến nâng cao tương đối với người mới bắt đầu, khả năng chuyên môn tuyệt đối, hoặc cả hai.
+本课产 出 `outputs/skill-dual-use-triage.md`❖ Đưa ra tuyên bố về năng lực hoặc báo cáo sự kiện năm 2026, nó sẽ được phân loại trong bốn lĩnh vực, tuyên bố nhận dạng ảnh hưởng đến việc nâng cao năng lực tuyệt đối của người mới, hoặc ảnh hưởng cùng lúc đến cả hai.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đọc báo cáo mạng tháng 11 năm 2025 của Anthropic. Đặt ra 4-6 bước can thiệp của con người và tranh luận xem sẽ là gì đầu tiên tự động hóa trong mô hình thế hệ tiếp theo.
+1. 阅读Anthropic 2025 年 11 月网络报告――枚举 46 个人工干预步骤,并论证下一代模型最先会自动化哪一步──
 
-2. Khoảng cách thực hiện hóa học/biô đang bị xói mòn qua tầm nhìn. Thiết kế một đánh giá đo lường nâng cao kiến thức ngầm mà không vượt qua ranh giới ITAR/EAR.
+2. Khả năng nhìn đang giảm khoảng cách thực hiện hóa học và sinh học.
 
-3. Sự nâng cao hạt nhân dường như bị giới hạn bởi sự tiếp cận vật liệu. Phúc luận cho và chống lại lập trường rằng một đột phá AI trong tương lai có thể thay đổi nút thắt này.
+3. Sự phát triển của lĩnh vực hạt nhân dường như bị giới hạn trong việc tiếp cận vật liệu.
 
-4. Xây dựng một trường hợp an toàn (Lớp học 18 ba cột) cho một mô hình biên giới có khả năng mạng mà kết hợp cả người mới bắt đầu và chuyên gia nâng cao.
+4. Để xây dựng mô hình tiên phong về khả năng mạng, áp dụng cấu trúc ba trụ của bài học 18, đồng thời hạn chế nâng cao khả năng của người mới và chuyên gia.
 
-5. Chọn một trong bốn miền và viết một dự báo 2027 một đoạn dựa trên quỹ đạo 2024-2025.
+5. Trong bốn lĩnh vực, chọn một, dựa trên 20242025 năm轨迹写一段 2027 năm dự đoán,并指出什么证据会推翻你的预测──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Uplift | "AI helps attackers" | Increase in attacker capability attributable to AI assistance |
-| Novice-relative uplift | "multiplicative" | How much AI helps a novice vs status-quo |
-| Expert-absolute capability | "ceiling" | Maximum capability an expert can extract from the model |
-| Execution gap | "doing vs knowing" | Historical defense: tacit wet-lab skill blocks novices |
-| Agentic coding | "autonomous attacks" | Multi-step autonomous cyber-task execution |
-| Acquisition phase | "pre-synthesis steps" | Procurement, equipment, permit stages of a bio threat |
-| Trusted access | "defender-only pilot" | OpenAI 2025 program giving vetted defenders capability access |
+| 能力提升（Uplift） | “AI 帮助攻击者” | 可归因于 AI 辅助的攻击者能力增加 |
+| 新手相对能力提升（Novice-Relative Uplift） | “以倍数表示” | 相较现有方式，AI 对新手有多大帮助 |
+| 专家绝对能力（Expert-Absolute Capability） | “上限” | 专家能够从模型中获取的最大能力 |
+| 执行差距（Execution Gap） | “会做与知道” | 历史防线：隐性的湿实验室技能阻挡新手 |
+| 智能体式编码（Agentic Coding） | “自主攻击” | 自主执行多步骤网络任务 |
+| 获取阶段（Acquisition Phase） | “合成前的步骤” | 生物威胁中的采购、设备和许可阶段 |
+| 可信访问（Trusted Access） | “仅面向防御者的试点” | OpenAI 2025 年向经过审核的防御者提供能力访问的计划 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Anthropic — November 2025 cyber threat report](https://www.anthropic.com/news/disrupting-AI-espionage) Tự động hóa chiến dịch liên kết với Trung Quốc
-- [OpenAI — Preparedness Framework v2 (April 15, 2025)](https://openai.com/index/updating-our-preparedness-framework/) bio "đối với cổng"
-- [Anthropic — RSP v3.0 (February 2026)](https://www.anthropic.com/responsible-scaling-policy) Giá trị thâm nhập ASL-3
-- [Council on Strategic Risks — 2025 AI x Bio wrapup](https://councilonstrategicrisks.org/2025/12/22/2025-aixbio-wrapped-a-year-in-review-and-projections-for-2026/) Kết hợp cuối năm
+- [Anthropic — 2025 年 11 月网络威胁报告](https://www.anthropic.com/news/disrupting-AI-espionage) Tự động hóa các hành động tấn công liên quan đến Trung Quốc
+- [OpenAI —《准备度框架》v2（2025 年 4 月 15 日）](https://openai.com/index/updating-our-preparedness-framework/) 生物能力接近临界点
+- [Anthropic — RSP v3.0（2026 年 2 月）](https://www.anthropic.com/responsible-scaling-policy) ASL-3 生物值
+- [Council on Strategic Risks — 2025 年 AI × 生物年度总结](https://councilonstrategicrisks.org/2025/12/22/2025-aixbio-wrapped-a-year-in-review-and-projections-for-2026/) Năm cuối tổng hợp phân tích

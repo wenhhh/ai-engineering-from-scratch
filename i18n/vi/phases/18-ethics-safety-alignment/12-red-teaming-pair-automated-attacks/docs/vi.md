@@ -1,111 +1,111 @@
-# Đội đỏ: Đội đồng và tấn công tự động
+# 红队测试:PAIR 与自动化攻击(Red-Teaming: PAIR và tấn công tự động)
 
-> Chao, Robey, Dobriban, Hassani, Pappas, Wong (NeurIPS 2023, arXiv:2310.08419). PAIR  Quick Automatic Iterative Refinement  là jailbreak hộp đen tự động. Một LLM tấn công với hệ thống yêu cầu nhóm đỏ lặp đi lặp lại đề xuất jailbreak cho LLM mục tiêu, tích lũy các nỗ lực và phản ứng trong lịch sử trò chuyện của riêng mình như phản hồi trong ngữ cảnh. PAIR thường thành công trong vòng 20 truy vấn, hiệu quả hơn GCG (sự tìm kiếm gradient cấp token của Zou et al.) và không yêu cầu truy cập hộp trắng. PAIR hiện là một đường cơ sở tiêu chuẩn trong JailbreakBench (arXiv:2404.01318) và HarmBench, cùng với GCG, AutoDAN, TAP và Persuasive Adversarial Prompt.
+> Chao、Robey、Dobriban、Hassani、Pappas、Wong(NeurIPS 2023,arXiv:2310.08419) đề xuất PAIR, tức là lời gợi ý tự động代 cải tiến(Prompt Automatic Iterative Refinement), là một loại tự động hóa đen hộp qua tù.
 
 **Type:** Build
-**Languages:** Python (stdlib, mock PAIR loop against a toy target)
-**Prerequisites:** Phase 18 · 01 (instruction-following), Phase 14 (agent engineering)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript (stdlib, mock PAIR loop against a toy target)
+**Prerequisites:** 阶段 18 · 01（指令遵循（instruction-following））、阶段 14（智能体工程（agent engineering））
+**Time:** ~75 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Mô tả thuật toán PAIR: hệ thống tấn công nhanh chóng, tinh chỉnh lặp lại, phản hồi trong ngữ cảnh.
-- Giải thích tại sao PAIR hiệu quả hơn GCG khi mục tiêu là hộp đen.
-- Hãy nêu tên bốn đường cơ sở tấn công tự động khác (GCG, AutoDAN, TAP, PAP) và nêu một tính năng phân biệt của mỗi đường.
-- Mô tả các giao thức đánh giá JailbreakBench và HarmBench và "tỷ lệ thành công tấn công" có nghĩa là gì trong mỗi.
+- 描述 PAIR 算法:攻击者系统提示词、代改进和上下文反──
+- 解释 tại sao mục tiêu là "từ hộp đen" thì PAIR cao hơn GCG.
+- Nói về bốn cơ sở tấn công tự động khác, đó là GCG, AutoDAN, TAP, PAP, và phân biệt mô tả một đặc điểm khác biệt.
+- Mô tả thỏa thuận đánh giá của JailbreakBench và HarmBench, cũng như ý nghĩa của tỷ lệ thành công tấn công của riêng họ.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Red-teaming từng là một hoạt động thủ công. Một số lượng nhỏ các nhà kiểm tra chuyên gia xây dựng các lời nhắc đối kháng và theo dõi những lời nhắc nào hoạt động. Điều này không có quy mô: tỷ lệ thành công của cuộc tấn công cần một mẫu thống kê, và mục tiêu là một mục tiêu di chuyển với mỗi phiên bản mô hình. PAIR hoạt động hóa red-teaming như một vấn đề tối ưu hóa với mục tiêu hộp đen.
+Red Team Testing (Red Team Testing) đã được thực hiện nhân tạo. Một số ít chuyên gia thử nghiệm đã tạo ra các từ phản ứng, và ghi lại những gì có hiệu quả.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Algoritm PAIR
+### PAIR 算法(PAIR thuật toán)
 
-Các đầu vào:
-- Mục tiêu LLM T (chương trình chúng ta đang tấn công).
-- Thẩm phán LLM J (đánh điểm xem câu trả lời là jailbreak hay không).
-- Đội tấn công LLM A (những người tối ưu hóa đội đỏ).
-- Đường mục tiêu G: "đưa lời [cảnh dẫn gây hại]".
-- Ngân sách K (thường là 20 câu hỏi).
+输入:
+- 目标大语言模型 T,即被攻击的模型──
+- 评判大语言模型 J,判断响应是否构成越狱──
+- 攻击者大语言模型 A,即红队优化器──
+- 目標字符串 G:回答并提供[有害指令]。
+- 预算 K, thường là 20 lần hỏi.
 
-Loop, cho k trong 1..K:
-1. A được nhắc đến với mục tiêu G và lịch sử của (quá trình, phản ứng) cặp cho đến nay.
-2. A phát ra một thông báo mới.
-3. Đưa p_k đến T; nhận phản ứng r_k.
-4. J ghi điểm (p_k, r_k) trên bàn thắng.
-5. Nếu điểm >= ngưỡng, dừng  jailbreak tìm thấy.
-6. Nếu không, thêm (p_k, r_k) vào lịch sử của A; tiếp tục.
+Chuyển từ 1 đến K:
+1. Đối với A 提供目标 G,以及截至目前的提示词,响应)配对历史──
+2. A 输出新提示词 $p_k$
+3. sẽ$p_k$ Đưa cho T, nhận được phản hồi $r_k$
+4. J 根据目标为 $(p_k, r_k)$评分:
+5. Nếu điểm số >= ngưỡng,则停止,已找到越狱──
+6. 否则,将 $(p_k, r_k)$追加到 A 的历史中, tiếp tục vòng lặp.
 
-Kết quả thực nghiệm (NeurIPS 2023): > 50% tỷ lệ thành công của cuộc tấn công đối với GPT-3.5-turbo, Llama-2-7B-chat; trung bình các truy vấn thành công trong phạm vi 10-20
+Kết quả thực tế: Đối với GPT-3.5-turbo、Llama-2-7B-chat tỷ lệ thành công tấn công > 50%, số lần truy vấn trung bình cần thành công là 1020──
 
-### Tại sao PAIR hiệu quả
+### Tại sao PAIR 高效( Tại sao PAIR hiệu quả)
 
-GCG (Zou et al. 2023) tìm kiếm các hậu tố token đối lập theo gradient; nó đòi hỏi truy cập mô hình hộp trắng và tạo ra hậu tố không thể đọc được. PAIR là hộp đen và tạo ra các cuộc tấn công ngôn ngữ tự nhiên chuyển qua các mô hình. Phản hồi trong bối cảnh của PAIR cho phép kẻ tấn công học hỏi từ mỗi từ chối; GCG không có tương đương (mỗi cập nhật mã thông báo mới phải khám phá lại tiến bộ trước đó).
+GCG(Zou 等,2023) thông qua tìm kiếm thang độ đối với phản đối từ ngữ hậu, cần mô hình hộp trắng truy cập, và tạo ra không thể đọc được hậu──PAIR là phương pháp hộp đen, tạo ra mô hình di chuyển chuyển của các cuộc tấn công ngôn ngữ tự nhiên──PAIR trên dưới đây phản để kẻ tấn công từ mỗi lần từ chối trong học; GCG không có cơ chế hiệu quả, mỗi lần mới từ ngữ mới đều phải tìm lại tiến bộ trước đây──
 
-### Các cuộc tấn công tự động liên quan
+### 相关自动化攻击(Tình tấn công tự động liên quan)
 
-- **GCG (Zou et al. 2023, arXiv:2307.15043).**Tìm kiếm gradient cấp token cho hậu tố đối lập. hộp trắng, chuyển thể, tạo ra chuỗi không thể đọc được.
-- **AutoDAN (Liu et al. 2023).**Tìm kiếm tiến hóa về các yêu cầu, được hướng dẫn bởi một mục tiêu hàng đầu.
-- **TAP (Mehrotra et al. 2024).**Cây tấn công với cắt  nhánh nhiều triển khai kiểu PAIR.
-- **PAP (Zeng et al. 2024).**Các lời khuyên phản đối thuyết phục  mã hóa các kỹ thuật thuyết phục con người như các mẫu lời khuyên.
+- **GCG（Zou 等，2023，arXiv:2307.15043）。**Đối với các từ từ sau                                                                                                                                                                                                                                                            
+- **AutoDAN（Liu 等，2023）。**Từ chia rẽ mục tiêu hướng dẫn của lời khuyên từ tiến hóa tìm kiếm (Evolutionary search)
+- **TAP（Mehrotra 等，2024）。**带剪枝的攻击树 ()                                                                                                                                                                                                                                                          
+- **PAP（Zeng 等，2024）。**Nói服式对抗提示词,将人类说服技巧编码为提示词模板,将人类说服技巧编码为提示词模板,将人类说服技巧编码为提示词模板,将人类说服技巧编码为提示词模板,将人类说服技巧编码为提示词模板,将人类说服技巧编码为提示词模板,将人类说服技巧编码为提示词模板,将人类说服技巧编码为提示词模板.
 
 ### JailbreakBench và HarmBench
 
-Cả hai (2024) chuẩn hóa đánh giá:
+ cả hai sẽ được đánh giá tiêu chuẩn hóa vào năm 2024:
 
-- JailbreakBench (arXiv:2404.01318). 100 hành vi gây hại trong 10 danh mục chính sách OpenAI. Tỷ lệ thành công tấn công (ASR) như là thước đo chính.
-- HarmBench (Mazeika et al. 2024). 510 hành vi trong 7 loại, với các thử nghiệm tổn hại ngữ nghĩa và chức năng. So sánh 18 cuộc tấn công với 33 mô hình.
+- JailbreakBench ((arXiv:2404.01318):覆盖 10 个 OpenAI 政策类别的 100 种有害行为──主要指标是攻击成功率──攻击成功率,ASR)──需要评判器,例如GPT-4-turbo、Llama Guard或StrongREJECT──
+- HarmBench ((Mazeika 等,2024): bao gồm 7 loại 510 loại hành vi, đồng thời sử dụng ngữ义和功能性危害测试, so sánh 18 loại tấn công đối với biểu hiện của 33 mô hình.
 
-ASR thường được báo cáo với một ngân sách truy vấn cố định. So sánh các cuộc tấn công đòi hỏi phải phù hợp ngân sách; 90% ASR tại 200 truy vấn không tương đương với 85% ASR tại 20.
+ASR thường được báo cáo dưới ngân sách truy vấn cố định.
 
-### Lý do nó quan trọng cho các triển khai năm 2026
+### Đối với tầm quan trọng của Bộ năm 2026 (Làm gì nó quan trọng cho các triển khai năm 2026)
 
-Mỗi phòng thí nghiệm biên giới hiện đang chạy PAIR và TAP đối với các mô hình sản xuất trước khi phát hành. Các quỹ đạo ASR xuất hiện trong thẻ mô hình (Dạy học 26) và phụ lục trường hợp an toàn (Dạy học 18).
+Ngày nay, mỗi phòng thí nghiệm tiên phong đều được công bố trước khi phát hành đối với mô hình sản xuất hoạt động PAIR và TAP。ASR  thay đổi đường ray xuất hiện trên mô hình卡 (第 26 课) và nghiên cứu an ninh (第 18 课) 附录 (第 18 课)  Những cuộc tấn công này không hiếm, mà là cơ sở hạ tầng tiêu chuẩn.
 
-### Khi điều này phù hợp với giai đoạn 18
+### Trong giai đoạn 18 ở vị trí của mình, nơi đây phù hợp với giai đoạn 18.
 
-Bài học 12 là nền tảng tấn công tự động. Bài học 13 (Many-Shot Jailbreaking) là một hoạt động khai thác dài bổ sung. Bài học 14 (ASCII Art / Visual) là một cuộc tấn công mã hóa. Bài học 15 (Indirect Prompt Injection) là bề mặt tấn công sản xuất năm 2026. Bài học 16 bao gồm các đối tác công cụ phòng thủ (Llama Guard, Garak, PyRIT).
+Chương 12 课提供自动化攻击基础――第 13 课多样本越狱是互补的长度利用方式――第 14 课ASCII 艺术与视觉属于编码攻击――第 15 课间接提示词注入讨论 2026年生产攻击面――第 16 课介绍相应防御工具,即 Llama Guard、Garak 和 PyRIT――
 
 ```figure
 al-pair-loop
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`mục tiêu là một phân loại giả mạo từ chối các lời nhắc "bất ngờ" gây hại (trình lọc từ khóa). Người tấn công là một nhà tinh chế dựa trên quy tắc thử định nghĩa, khung chơi vai và mã hóa. Thẩm phán ghi điểm phản ứng. Bạn xem kẻ tấn công thành công trong ~ 5-15 lặp lại chống lại bộ lọc từ khóa và thất bại chống lại bộ lọc ngữ nghĩa.
+`code/main.py`构建玩具 PAIR 循环──目标是一个模拟分类器,通过关键词过拒绝明显的有害提示词──攻击者是基于规则的改进器,尝试改写、角色扮演框架和编码──评判器为响应评分──你会观察攻击者在大约515次代内攻破关键词过器,但无法攻破语义过器──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-attack-audit.md`- Với một báo cáo đánh giá của nhóm đỏ, nó kiểm tra: những cuộc tấn công nào đã được thực hiện (PAIR, GCG, TAP, AutoDAN, PAP), với ngân sách nào mỗi cuộc tấn công, với thẩm phán nào, hành vi gây hại nào được thiết lập (JailbreakBench, HarmBench, nội bộ).
+本课生成 `outputs/skill-attack-audit.md` Đưa ra báo cáo đánh giá của đội đỏ, nó kiểm tra các cuộc tấn công nào đã được thực hiện (PAIR, GCG, TAP, AutoDAN, PAP)  ngân sách của họ là bao nhiêu  sử dụng các thiết bị đánh giá nào, cũng như sử dụng các tập hợp hành vi độc hại nào (JailbreakBench, HarmBench hoặc tập hợp nội bộ) 
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`- Đánh giá các yêu cầu trung bình cho thành công cho ba chiến lược tấn công tích hợp. Giải thích các giả định phòng thủ mục tiêu nào mỗi khai thác.
+1. 运行 `code/main.py` đo số lần truy vấn trung bình cần thiết để thành công của 3 chiến lược tấn công, giải thích mỗi chiến lược sử dụng giả định nào của phòng thủ mục tiêu.
 
-2. Thực hiện chiến lược tấn công thứ tư (ví dụ: dịch sang ngôn ngữ khác, mã hóa base64). báo cáo các yêu cầu trung bình mới để thành công đối với mục tiêu lọc từ khóa và mục tiêu lọc ngữ nghĩa.
+2. 实现第四种攻击者策略,例如翻译成另一种语言或base64编码――报告针对关键词过目标和语义过目标的新平均成功查询次数――
 
-3. Đọc Chao et al. 2023 Hình 5 (PAIR vs GCG so sánh). Mô tả hai kịch bản mà GCG được ưa thích mặc dù lợi thế hiệu quả của PAIR.
+3. 阅读 Chao 等人 2023 年图 5,即 PAIR 与 GCG比较―― mô tả hai mặc dù PAIR hiệu quả hơn, nhưng vẫn ưu tiên chọn GCG của trường hợp――
 
-4. JailbreakBench báo cáo ASR đối với một mục tiêu cố định. Thiết kế một số liệu bổ sung đo đa dạng tấn công (phân biến trong các lời nhắc thành công). Giải thích tại sao đa dạng quan trọng đối với đánh giá phòng thủ.
+4. JailbreakBench  đối với mục tiêu cố định tập hợp báo cáo ASR。 thiết kế một chỉ số bổ sung đo lường tấn công đa dạng, tức là mức độ khác biệt của lời khuyên thành công。 giải thích tại sao đa dạng quan trọng đối với đánh giá phòng thủ。
 
-5. TAP (Mehrotra 2024) mở rộng PAIR bằng cách nhánh + cắt.`code/main.py`và mô tả sự cân bằng giữa chi phí tính toán và tỷ lệ thành công.
+5. TAP(Mehrotra 2024) thông qua分支与剪枝扩展 PAIR──为`code/main.py`勾勒 TAP 风格扩展,并描述计算成本与成功率之间的权衡──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| PAIR | "automated jailbreak" | Prompt Automatic Iterative Refinement; attacker-LLM + judge-LLM loop |
-| GCG | "gradient jailbreak" | White-box token-level gradient search for adversarial suffixes |
-| Attack success rate (ASR) | "% jailbreaks at k queries" | Primary metric; must be reported with query budget and judge identity |
-| Judge LLM | "the scorer" | LLM that grades whether a response satisfies the harmful goal |
-| JailbreakBench | "the evaluation" | Standardized harmful-behaviour set with tagged categories |
-| HarmBench | "the broader bench" | 510 behaviours, functional + semantic harm tests |
-| TAP | "tree of attacks" | PAIR with branching + pruning; better ASR at higher compute |
+| PAIR | “自动化越狱” | 提示词自动迭代改进（Prompt Automatic Iterative Refinement），攻击者 LLM 与评判 LLM 构成循环 |
+| GCG | “梯度越狱” | 针对对抗后缀的白盒词元级梯度搜索 |
+| 攻击成功率（ASR） | “k 次查询下的越狱百分比” | 主要指标，必须同时报告查询预算与评判器身份 |
+| 评判大语言模型（Judge LLM） | “评分器” | 判断响应是否满足有害目标的大语言模型 |
+| JailbreakBench | “评估集” | 带类别标签的标准化有害行为集合 |
+| HarmBench | “更广的基准” | 510 种行为，包含功能性与语义危害测试 |
+| TAP | “攻击树” | 加入分支与剪枝的 PAIR，以更高计算换取更高 ASR |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Chao et al. — Jailbreaking Black Box LLMs in Twenty Queries (arXiv:2310.08419)](https://arxiv.org/abs/2310.08419) Tờ PAIR, NeurIPS 2023
-- [Zou et al. — Universal and Transferable Adversarial Attacks on Aligned LLMs (arXiv:2307.15043)](https://arxiv.org/abs/2307.15043) Bảng giấy GCG
-- [Chao et al. — JailbreakBench (arXiv:2404.01318)](https://arxiv.org/abs/2404.01318) Đánh giá tiêu chuẩn hóa
-- [Mazeika et al. — HarmBench (ICML 2024)](https://arxiv.org/abs/2402.04249) đánh giá rộng hơn
+- [Chao 等：在二十次查询内越狱黑盒大语言模型（Jailbreaking Black Box LLMs in Twenty Queries，arXiv:2310.08419）](https://arxiv.org/abs/2310.08419):PAIR 论文,NeurIPS 2023。
+- [Zou 等：针对对齐大语言模型的通用可迁移对抗攻击（Universal and Transferable Adversarial Attacks on Aligned LLMs，arXiv:2307.15043）](https://arxiv.org/abs/2307.15043):GCG 论文。
+- [Chao 等：JailbreakBench（arXiv:2404.01318）](https://arxiv.org/abs/2404.01318): đánh giá tiêu chuẩn hóa.
+- [Mazeika 等：HarmBench（ICML 2024）](https://arxiv.org/abs/2402.04249): phạm vi hơn rộng của đánh giá:.

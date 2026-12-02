@@ -1,115 +1,115 @@
-# Quản lý dữ liệu và đào tạo - Quản lý dữ liệu
+# Data source with training数据治理(Data provenance and Training-Data Governance)
 
-> Luật AI của EU yêu cầu các tiêu chuẩn từ chối được đọc máy cho GPAI vào tháng 8 năm 2025 (thông qua Điều khoản Bản quyền EU ngoại lệ TDM). California AB 2013 (được ký vào năm 2024)  Hiển thị dữ liệu đào tạo AI tạo đòi hỏi các nhà phát triển phải xuất bản một bản tóm tắt các tập hợp dữ liệu với 12 lĩnh vực được ủy quyền. 2025 DPA phù hợp với lợi ích hợp pháp: DPC Ireland (21 tháng 5 năm 2025) chấp nhận đào tạo LLM của Meta về nội dung người lớn EU / EEA công khai bên đầu tiên với các biện pháp bảo vệ sau khi ý kiến của EDPB; Tòa án khu vực cao cấp Cologne (23 tháng 5 năm 2025) bác bỏ lệnh cấm; DPA Hamburg giảm cấp thiết; ICO của Anh (23 tháng 9 năm 2025) đưa ra phản ứng pháp lý tích cực đối với các biện pháp bảo vệ đào tạo AI của LinkedIn (trán minh, đơn giản hóa bỏ phiếu, mở rộng cửa sổ phản đối) và tiếp tục giám sát không phải là một thông tin chính thức. ANPD Brazil (2 tháng 7 năm 2024) đã đình chỉ việc xử lý của Meta vì không đủ minh bạch thông tin; biện pháp phòng ngừa đã được gỡ bỏ vào ngày 30 tháng 8 năm 2024 sau khi Meta nộp một kế hoạch tuân thủ. Vấn đề không thể đảo ngược chính: các khung cookie được thiết kế để theo dõi theo thời gian thực, đảo ngược; một khi dữ liệu ở trọng lượng mô hình, xóa phẫu thuật là không thể  không có quyền xóa GDPR thực tế cho các mạng thần kinh được đào tạo. Chiếc cửa sổ tuân thủ là vào thời điểm thu thập. Data Provenance Initiative (dataprovenance.org, Longpre, Mahari, Lee et al., "Consent in Crisis", tháng 7 năm 2024): kiểm toán quy mô lớn cho thấy sự suy giảm nhanh chóng của các thông tin chung AI khi các nhà xuất bản thêm các hạn chế robots.txt.
+> 欧盟 AI Bill yêu cầu GPAI tuân thủ tiêu chuẩn rút khỏi được đọc máy tính trước tháng 8 năm 2025, điều này được yêu cầu thông qua EU Copyright Directive văn bản và khai thác dữ liệu TMD ngoại lệ. California AB 2013 ký vào năm 2024, yêu cầu tạo ra AI phát triển tập dữ liệu đào tạo công khai, bao gồm 12 đoạn bắt buộc. Năm 2025, cơ quan bảo vệ dữ liệu của GPA (DPA) theo xu hướng lợi ích hợp pháp: Ireland DAI vào ngày 5 tháng 21 tháng 5 năm 2025 sau khi nhận ý kiến của EDPB, Meta trong trường hợp có biện pháp bảo vệ, sử dụng các vấn đề về nội dung công khai của người dùng EU/Xuyên kinh tế châu Âu LLM; Tòa án Quận Clon không phải từ chối đơn cấm dữ liệu từ ngày 23 tháng 5 trở lại; Lâm hụt DPA (DPA) theo đuổi các quy trình khẩn cấp của chương trình bảo vệ dữ liệu của ICO vào ngày 9 tháng 20 năm 2025) Ứng dụng dữ liệu trong khuôn khổ của chương trình đào tạo kỹ thuật số liệu của LinkedIn đã được đưa ra; có thể chấp nhận các biện pháp bảo vệ dữ liệu công khai, mở rộng và mở rộng, mở rộng, mở rộng, mở rộng, mở rộng, mở rộng, mở rộng, mở rộng, và mở rộng, và có thể thực hiện được trong thời gian dài hơn;
 
 **Type:** Learn
-**Languages:** Python (stdlib, 12-field California AB 2013 scaffolding generator)
-**Prerequisites:** Phase 18 · 24 (regulatory), Phase 18 · 26 (cards)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (stdlib, 12-field California AB 2013 scaffolding generator)
+**Prerequisites:** 阶段 18 · 24（监管（regulatory））、阶段 18 · 26（文档卡片（cards））
+**Time:** ~60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Mô tả 12 lĩnh vực được ủy quyền của California AB 2013 cho minh bạch dữ liệu đào tạo AI tạo.
-- Cụ thể lập trường của DPA năm 2025 về đào tạo LLM có lợi ích hợp pháp (DPC Ireland, ICO của Vương quốc Anh, Hamburg, Cologne).
-- Mô tả vấn đề không thể đảo ngược: tại sao GDPR quyền xóa không có tương đương thực tế với các mạng thần kinh được đào tạo.
-- Cụ thể cho thấy "Cái đồng trong cuộc khủng hoảng" của Data Provenance Initiative.
+- Nói rõ AB California 2013 là một tập luyện AI tạo ra 12 个字段 quy định minh bạch dữ liệu.
+- 陈述 2025 DPA đối với các cơ sở để thực hiện đào tạo LLM dựa trên lợi ích hợp pháp, bao gồm DPC Ireland, ICO Anh, Hamburg và Köln.
+- Giải thích vấn đề không thể đảo ngược: Tại sao GDPR  xóa quyền không có thực dụng trong các mạng lưới thần kinh đã được đào tạo để thực hiện ứng dụng.
+- 陈述 DATA SOURCE 倡议 危机中的同意 发现
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Quản trị dữ liệu đào tạo là nguồn gốc trước của mỗi thẻ mô hình (Học 26) và nghĩa vụ pháp lý (Học 24). Trong năm 2024-2025, bối cảnh pháp lý được hợp nhất trên ba nguyên tắc: cơ sở hạ tầng không tham gia, tiết lộ dữ liệu theo tập hợp dữ liệu và các điều khoản lợi ích hợp pháp cho dữ liệu có sẵn công khai. Các nhà cung cấp không tuân thủ vào thời điểm thu thập không thể khắc phục nguồn gốc.
+训练数据管理是每个模型卡的第26课) 和每项监管义务的上游──20242025 年, khuôn khổ giám sát dần dần được hình thành theo 3 nguyên tắc: rút khỏi cơ sở hạ tầng, tiết lộ từng tập dữ liệu, và cung cấp không gian thích hợp cho dữ liệu có sẵn cho công chúng dựa trên lợi ích hợp pháp── nhà cung cấp nếu không tuân thủ quy định trong thời gian thu thập, thì không thể giải quyết được các vấn đề trên quy định.
 
-## Khái niệm
+## 核心概念 (Phái niệm)
 
-### California AB 2013
+### 加利福尼亚州 AB 2013(California AB 2013)
 
-Được ký vào năm 2024. Tài liệu phải được đăng vào hoặc trước ngày 1 tháng 1 năm 2026 cho các hệ thống được phát hành vào hoặc sau ngày 1 tháng 1 năm 2022. Mục 3111 (a) yêu cầu các nhà phát triển xuất bản bản bản tóm tắt cấp cao của các tập hợp dữ liệu được sử dụng trong đào tạo với 12 mục quy định:
-1. Nguồn hoặc chủ sở hữu của bộ dữ liệu.
-2. Mô tả về cách các tập hợp dữ liệu thúc đẩy mục đích dự định của hệ thống AI.
-3. Số điểm dữ liệu trong tập hợp dữ liệu (các phạm vi chung được chấp nhận; ước tính cho tập hợp dữ liệu động).
-4. Mô tả các loại điểm dữ liệu (loại nhãn cho các tập hợp dữ liệu có nhãn; đặc điểm chung cho các tập hợp dữ liệu không có nhãn).
-5. Cho dù các tập dữ liệu bao gồm bất kỳ dữ liệu nào được bảo vệ bởi bản quyền, nhãn hiệu hoặc bằng sáng chế, hoặc hoàn toàn thuộc sở hữu công cộng.
-6. Cho dù các bộ dữ liệu đã được mua hoặc cấp phép.
-7. Liệu các tập hợp dữ liệu có bao gồm thông tin cá nhân (theo Cal. Civ. Code §1798.140 ((v)).
-8. Liệu các tập hợp dữ liệu có bao gồm thông tin tổng hợp về người tiêu dùng (theo Cal. Civ. Code §1798.140(b)).
-9. Việc làm sạch, chế biến hoặc sửa đổi khác của nhà phát triển, với mục đích dự định.
-10. Thời gian trong đó dữ liệu được thu thập, với thông báo nếu thu thập đang diễn ra.
-11. Ngày các tập dữ liệu lần đầu tiên được sử dụng trong quá trình phát triển.
-12. Cho dù hệ thống sử dụng hoặc liên tục sử dụng việc tạo dữ liệu tổng hợp.
+Luật này được ký vào năm 2024. Đối với hệ thống được phát hành vào ngày 1 tháng 1 và sau đó năm 2022, phải không muộn hơn ngày 1 tháng 1 năm 2026 công bố tài liệu.
+1. Nguồn hoặc chủ sở hữu của tập dữ liệu:
+2. Nói cách nào tập hợp dữ liệu thúc đẩy AI 系统预期目的实现.
+3. Số điểm dữ liệu trong tập dữ liệu, có thể sử dụng phạm vi lớn, tập dữ liệu động có thể sử dụng giá trị ước tính.
+4. Nói rõ kiểu điểm dữ liệu: đã đánh dấu dữ liệu tập hợp mô tả kiểu thẻ, chưa đánh dấu dữ liệu tập hợp mô tả đặc điểm chung:.
+5. Liệu bộ dữ liệu có chứa dữ liệu được bảo vệ bằng quyền tác giả, nhãn hiệu hoặc bằng sáng chế hay hoàn toàn thuộc lĩnh vực công cộng không?
+6. Số liệu có được mua hay được cấp phép không?
+7. Số liệu có chứa thông tin cá nhân, theo California California State Civil Code (CCC) 1798.140 (v) 条)
+8. Số liệu có chứa thông tin của tổng số người tiêu dùng, theo quy định của California State Civil Code (CCC) 1798.140 (b) 条。
+9.  Việc xử lý hoặc sửa đổi khác của nhà phát triển, cũng như mục đích dự kiến của nó.
+10. Thời gian thu thập dữ liệu; nếu vẫn đang được thu thập liên tục, cần phải nêu rõ:
+11. Ngày sử dụng đầu tiên trong quá trình phát triển dữ liệu.
+12. 系统 có sử dụng hoặc tiếp tục sử dụng tạo dữ liệu tổng hợp không?
 
-Mục 12 (dữ liệu tổng hợp) là mới đối với các trang dữ liệu năm 2018. Mục 7 (dữ liệu cá nhân) kích hoạt các nghĩa vụ của Đạo luật Quyền Bảo mật (CPRA).
+So với bản ghi tập dữ liệu năm 2018 của Gebruary  et al., thứ 12 项 tổng hợp dữ liệu là nội dung mới.
 
-### Đạo luật AI của EU (Học 24) và TDM không tham gia
+### 欧盟人工智能法案(第 24 课) Với TDM 退出(TDM Opt-Out)
 
-Điều khoản ngoại lệ của Đạo luật Bản quyền EU về khai thác văn bản và dữ liệu cho phép đào tạo về nội dung có sẵn công khai trừ khi người có quyền chọn ra ngoài.
+欧盟版权指令文本和数据挖掘例外允许使用公开可用内容培训,除非权利人选择退出. 欧盟人工智能法案GPAI 实践守则的版权章节要求GPAI 提供者尊重机器可读的退出信号,例如 robots.txt、C2PA的No AI Training声明等.
 
-### 2025 DPA hội tụ trên lợi ích hợp pháp
+### 2025 DPA trong xu hướng lợi ích hợp pháp (DPA Convergence on Legitimate Interest)
 
-DPC Ireland (21 tháng 5 năm 2025): Kế hoạch đào tạo của Meta về nội dung người dùng người lớn EU/EEA công khai bên đầu được chấp nhận với các biện pháp bảo vệ sau khi đưa ra ý kiến của EDPB. Tòa án khu vực cao cấp Cologne (23 tháng 5 năm 2025) bác bỏ lệnh cấm chống lại Meta: sự từ chối là đủ. Hamburg DPA bỏ thủ tục khẩn cấp cho sự nhất quán trên toàn EU. ICO của Anh (23 tháng 9 năm 2025) đã đưa ra phản ứng pháp lý tích cực không phải thông tin chính thức về việc LinkedIn tiếp tục đào tạo AI với các biện pháp bảo vệ tương tự và giám sát liên tục.
+ DPC Ireland ngày 21 tháng 5 năm 2025, sau khi nhận ý kiến của EDPB, chấp nhận Meta trong trường hợp có biện pháp phòng ngừa, sử dụng kế hoạch đào tạo nội dung công khai đầu tiên của người dùng người lớn của EU / Khu kinh tế châu Âu.  Tòa án Quận Cao Cologne ngày 23 tháng 5 đã bác bỏ đơn cấm Meta, cho rằng cơ chế rút tiền đã đủ.
 
-Nguyên tắc hội tụ: lợi ích hợp pháp có thể biện minh cho việc đào tạo về nội dung bên đầu tiên có sẵn cho công chúng với sự từ chối.
+趋同原则 là: trong trường hợp cung cấp cơ chế rút tiền, lợi ích hợp pháp (Legitimate Interest) có thể trở thành cơ sở để sử dụng các bài tập nội dung công khai đầu tiên, không cần được nhận sự đồng ý.
 
-### ANPD Brazil (tháng 6 năm 2024)
+### 巴西 ANPD(2024 年 7 月)
 
-Việc xử lý dữ liệu người dùng Brazil của Meta được đình chỉ vì sự minh bạch thông tin không đủ. Kết quả khác với các DPA của EU  ANPD ưu tiên tính minh bạch hơn sự chấp nhận lợi ích hợp pháp.
+Cơ quan này vì thiếu minh bạch thông tin, tạm dừng Meta  xử lý dữ liệu người dùng Brazil được sử dụng để đào tạo AI. Kết quả của nó không giống với EU DPA: ANPD sẽ đặt minh bạch vào lợi ích hợp pháp như một cơ sở cho trước đây.
 
-### Vấn đề không thể đảo ngược
+### Không thể đảo ngược được (The Irreversibility Problem)
 
-Cookie-consent được thiết kế để theo dõi thời gian thực, có thể đảo ngược. Dữ liệu đào tạo khác: một khi dữ liệu nhập vào trọng lượng mô hình, xóa phẫu thuật không thể. Trình luyện lại từ đầu là phương pháp khắc phục hoàn toàn duy nhất, và nó tốn kém quá nhiều.
+Cookie đồng ý cơ chế được thiết kế để theo dõi thời gian thực ̇ có thể ngược lại ̇ dữ liệu đào tạo khác nhau: một khi bước vào trọng lượng mô hình, bạn không thể xác định loại bỏ ̇ từ đầu tái đào tạo là cách hoàn chỉnh duy nhất, nhưng chi phí khó chịu ̇
 
-Các biện pháp khắc phục một phần:
-- **Unlearning.**Phân tích chi tiêu gần như; được đo bằng MIA (Học 22).
-- **Influence function-based localization.**Xác định trọng lượng bị ảnh hưởng nhiều nhất bởi dữ liệu; cập nhật chọn lọc.
-- **Fine-tune-suppression.**Trình luyện mô hình để từ chối các kết quả xuất phát từ dữ liệu.
+部分补救方式包括:
+- **机器遗忘（Unlearning）。**近似移除,通过 MIA 测量 (MIA)
+- **基于影响函数的定位（Influence Function-Based Localization）。**Tìm ra những ảnh hưởng lớn nhất đến dữ liệu này, tái chọn tính mới.
+- **微调抑制（Fine-Tune-Suppression）。**Mô hình đào tạo từ chối tạo ra nguồn gốc của dữ liệu này.
 
-Không có ai giải quyết đầy đủ vấn đề.
+Không có một cách nào có thể giải quyết hoàn toàn vấn đề.
 
-### Động thái về nguồn gốc dữ liệu
+### 数据来源倡议 (Động thái về nguồn gốc dữ liệu)
 
-dataaprovenance.org. Longpre, Mahari, Lee và các "Consent in Crisis" (Thiều 7 năm 2024): kiểm toán quy mô lớn về dữ liệu chung về đào tạo AI. Tìm kiếm: các nhà xuất bản đang thêm các hạn chế robots.txt với tốc độ tăng tốc. Các công dụng có thể được đào tạo đang giảm nhanh chóng. 2023 -> 2024 đã thấy khoảng 25% các nguồn đào tạo hàng đầu thêm một số hạn chế. Sự liên quan: khả năng tiếp cận dữ liệu đào tạo trong tương lai phụ thuộc vào các mô hình mua lại mới (nghượng quyền, sản xuất tổng hợp, tham gia được khuyến khích).
+Dataprovenance.org──Longpre、Mahari、Lee và người khác 危机中的同意(7月2024年) đã tiến hành một cuộc kiểm toán quy mô lớn đối với AI 训练数据公地── nghiên cứu phát hiện ra, nhà phát hành đang tăng tốc độ tăng robots.txt 限制, có thể mở rộng cho đào tạo 数据公地 đang giảm nhanh chóng── Từ năm 2023 đến 2024, khoảng 25% nguồn đào tạo chính đã tăng một số hạn chế── điều này có nghĩa là khả năng tiếp cận dữ liệu đào tạo trong tương lai phụ thuộc vào các mô hình mới, ví dụ như giấy phép, sản xuất tổng hợp và khuyến khích tham gia──
 
-### Khi điều này phù hợp với giai đoạn 18
+### Trong giai đoạn 18 , nơi này phù hợp với giai đoạn 18 .
 
-Bài học 26 là tài liệu cấp mô hình. Bài học 27 là quản trị cấp dữ liệu. Cùng nhau chúng xác định lớp minh bạch. Bài học 28 vẽ bản đồ hệ sinh thái nghiên cứu làm việc về những câu hỏi này.
+Chương 26 课讨论模型级文档,第 27 课讨论数据集级治理, hai người cùng xác định mức độ minh bạch.
 
 ```figure
 an-provenance-oneway
 ```
 
-## Sử dụng nó
+## 动手使用(Tận dụng nó)
 
-`code/main.py`tạo ra một bộ dữ liệu California AB 2013 phù hợp với 12 trường tổng hợp khung cho một bộ dữ liệu đồ chơi. Bạn có thể điền vào các trường và quan sát những trường nào kích hoạt quyền riêng tư hoặc quyền tác giả theo dõi nghĩa vụ.
+`code/main.py`Để tạo bộ dữ liệu đồ chơi phù hợp với 12 字段摘要骨架 AB California State 2013 . Bạn có thể điền vào các đoạn, và xem những đoạn nào sẽ kích hoạt các nghĩa vụ bảo mật hoặc quyền tác giả tiếp theo.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này sẽ mang lại kết quả `outputs/skill-provenance-check.md`. Với một tập dữ liệu được sử dụng trong đào tạo, nó kiểm tra cho AB 2013 bao gồm 12 lĩnh vực, tuân thủ cơ sở hạ tầng từ chối, DPA phù hợp và đánh giá rủi ro không thể đảo ngược.
+本课产 出 `outputs/skill-provenance-check.md` Đồ sơ được sử dụng cho đào tạo, nó sẽ kiểm tra AB 2013 12 字段覆盖, thoát cơ sở hạ tầng tuân thủ, phù hợp với DPA, cũng như đánh giá rủi ro không thể đảo ngược.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`- Tạo một bản tóm tắt 12 lĩnh vực cho một bộ dữ liệu đồ chơi và xác định các lĩnh vực nào chưa được xác định rõ.
+1. 运行 `code/main.py` tạo tập dữ liệu đồ chơi 12 字段摘要,并指出哪些字段说明不足──
 
-2. Đạo luật TDM của EU về bản quyền là máy đọc được. đề xuất một định dạng tiêu chuẩn cho tín hiệu từ chối và so sánh nó với robots.txt và C2PA "Không đào tạo AI".
+2. 欧盟版权指令的TDM 退出信号是机器可读的──提出了一个标准格式,并将其与 robots.txt 和 C2PANo AI Training比较──
 
-3. Đọc "Consent in Crisis" (Thiều tháng 7 năm 2024) của Data Provenance Initiative.
+3. 阅读数据来源倡议的危机中同意(2024 年 7 月)  描述限制增加最快的三个内容类别,并论证一种经济后果
 
-4. Sự sắp xếp DPA năm 2025 chấp nhận lợi ích hợp pháp cho đào tạo nội dung công cộng.
+4. DPA  xu hướng trong năm 2025 được chấp nhận lợi ích hợp pháp được sử dụng để đào tạo nội dung công cộng  xây dựng một lợi ích hợp pháp không đủ để làm cơ sở cho tình huống, và chỉ ra rằng nhà cung cấp cần thay đổi những gì dựa trên pháp luật 
 
-5. Bác thảo một bản biểu lộ nguồn gốc dữ liệu đào tạo bao gồm các trường AB 2013 và một chuỗi nguồn gốc ký kết C2PA cho mỗi tập dữ liệu.
+5. 勾勒一个训练数据来源清单,使 nó có liên quan đến AB 2013 字段及各数据集经 C2PA 签名的来源链组合――指出一项技术障碍和一项法律障碍――
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| AB 2013 | "the California law" | Generative AI training-data transparency; 12 mandated fields |
-| TDM exception | "text-and-data-mining" | EU Copyright Directive training-data exception with opt-out |
-| Legitimate interest | "the EU basis" | GDPR Article 6 basis that may justify training on public content |
-| Opt-out signal | "machine-readable no-train" | robots.txt, C2PA "No AI Training," TDM.Reservation |
-| Irreversibility | "cannot un-train" | Data in model weights is not surgically removable |
-| Unlearning | "approximate removal" | Post-training interventions to reduce model dependence on specific data |
-| Consent in Crisis | "the DPI audit" | July 2024 finding of accelerating robots.txt restrictions |
+| AB 2013 | “加利福尼亚州法律” | 生成式 AI 训练数据透明度要求，含 12 个强制字段 |
+| TDM 例外（TDM Exception） | “文本与数据挖掘” | 欧盟《版权指令》中带退出机制的训练数据例外 |
+| 合法利益（Legitimate Interest） | “欧盟法律依据” | GDPR 第 6 条规定的依据，可能支持公开内容训练 |
+| 退出信号（Opt-Out Signal） | “机器可读的禁止训练” | robots.txt、C2PA“No AI Training”、TDM.Reservation |
+| 不可逆性（Irreversibility） | “无法撤销训练” | 模型权重中的数据无法被精确移除 |
+| 机器遗忘（Unlearning） | “近似移除” | 训练后的干预，减少模型对特定数据的依赖 |
+| 《危机中的同意》（Consent in Crisis） | “DPI 审计” | 2024 年 7 月发现 robots.txt 限制正加速增加的研究 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [California AB 2013](https://leginfo.legislature.ca.gov/faces/billNavClient.xhtml?bill_id=202320240AB2013) Luật minh bạch dữ liệu về đào tạo AI tạo
-- [EU AI Act + GPAI Code of Practice (Lesson 24)](https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai) Chương về bản quyền
-- [Longpre, Mahari, Lee et al. — Consent in Crisis (dataprovenance.org, July 2024)](https://www.dataprovenance.org/consent-in-crisis-paper) Kiểm tra DPI
-- [IAPP — EU Digital Omnibus GDPR amendments (2025)](https://iapp.org/news/a/eu-digital-omnibus-amendments-to-gdpr-to-facilitate-ai-training-miss-the-mark) bối cảnh quy định
+- [加利福尼亚州 AB 2013](https://leginfo.legislature.ca.gov/faces/billNavClient.xhtml?bill_id=202320240AB2013) 生成式 AI 训练数据透明度法律
+- [欧盟《人工智能法案》与《GPAI 实践守则》（第 24 课）](https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai) 版权章节
+- [Longpre、Mahari、Lee 等 —《危机中的同意》（dataprovenance.org，2024 年 7 月）](https://www.dataprovenance.org/consent-in-crisis-paper) DPI 审计
+- [IAPP — 欧盟《数字综合方案》的 GDPR 修订（2025）](https://iapp.org/news/a/eu-digital-omnibus-amendments-to-gdpr-to-facilitate-ai-training-miss-the-mark) 监管背景
