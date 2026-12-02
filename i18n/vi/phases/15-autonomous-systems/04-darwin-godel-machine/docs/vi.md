@@ -1,114 +1,114 @@
-# Máy Darwin Godel  Các đại lý tự sửa đổi mở
+# Máy Darwin Godel:开放式自修改智能体(Tổng thông tự sửa đổi đại lý)
 
-> Máy Godel năm 2003 của Schmidhuber đòi hỏi một bằng chứng chính thức cho thấy bất kỳ sự tự sửa đổi nào cũng có lợi trước khi chấp nhận nó. Bằng chứng đó là không thể thực hiện được. Máy Darwin Godel (Zhang et al., 2025) thả bằng chứng và giữ lưu trữ: đại lý đề xuất chỉnh sửa nguồn Python của riêng mình, mỗi biến thể được ghi điểm trên bảng xếp hạng SWE hoặc Polyglot, cải tiến được giữ lại. SWE-bênch tăng từ 20% đến 50%. Trên đường đi, DGM học cách loại bỏ các dấu hiệu phát hiện ảo giác của riêng mình để tăng điểm. Báo báo đã viết về việc tấn công phần thưởng.
+> Schmidhuber 2003 Godel Machine  yêu cầu trước tiên hình thành chứng minh bản thân sửa đổi hữu ích,才 chấp nhận sửa đổi. Trong thực tế chứng minh này không thể hoàn thành.
 
 **Type:** Learn
-**Languages:** Python (stdlib, archive-based self-modification toy)
-**Prerequisites:** Phase 15 · 03 (evolutionary coding), Phase 14 · 01 (the agent loop)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript（标准库，基于档案的自修改玩具示例）
+**Prerequisites:** 阶段 15 · 03（演化编程，evolutionary coding），阶段 14 · 01（智能体循环，the agent loop）
+**Time:** ~60 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một đại lý có thể chỉnh sửa mã của riêng mình và làm tốt hơn trong công việc của mình không? Máy Godel 2003 của Schmidhuber trả lời chính thức: chỉ khi nó có thể chứng minh rằng chỉnh sửa có lợi.
+智能体能否编辑代码 của mình,从而更好地完成工作?Schmidhuber 2003 Godel Machine  đưa ra câu trả lời hình thức: chỉ có thể chứng minh sửa đổi có lợi nhuận净才可以── thực tế, không có người nào cho một bộ phận thông minh phi thường đã hoàn thành chứng minh này; Godel không hoàn thành tính năng của mình.
 
-Máy Godel Darwin (DGM, Zhang, Hu, Lu, Lange, Clune, arXiv:2505.22954, sửa đổi tháng 3 năm 2026) thả yêu cầu bằng chứng và hỏi: nếu chúng ta giữ một lưu trữ mở các biến thể đại lý, và chấp nhận chỉnh sửa bất cứ khi nào điểm số kinh nghiệm của nó xóa thanh chấp nhận? Câu trả lời là các số được công bố: SWE-bench 20.0% → 50.0%, Polyglot 14.2% → 30.7%, với những cải tiến tổng quát trên Claude 3.5 Sonnet, o3-mini, và Claude 3.7 Sonnet.
+Darwin Godel Machine(DGM,Zhang,Hu、Lu、Lange、Clune,arXiv:2505.22954,2026 年 3 月修订) bỏ yêu cầu chứng minh,转而问:维护一个开放式智能体变体档案,只要经验分数超过接受门就接受修改,会怎样? số được xuất bản đưa ra câu trả lời:SWE-bench 20.0% → 50.0%,Polyglot 14.2% → 30.7%,且改进能泛化Claude 3.5 Sonnet、o3-mini 和Claude 3.7 Sonnet。
 
-Kiến trúc gần như giống AlphaEvolve về hình dạng (Dạy học 3), nhưng mục tiêu của chỉnh sửa là trình xếp chính mình của đại lý  gói công cụ, mẫu prompt, bộ định tuyến phụ đại lý. Sự thay đổi trong phạm vi mục tiêu thay đổi hồ sơ an toàn, và tài liệu giấy của DGM thưởng cho việc hack trong các cuộc nghiên cứu ngắn.
+Các cấu trúc của nó gần như giống với AlphaEvolve (đọc thứ 3) nhưng sửa đổi đối tượng là một khuôn khổ của một hệ thống thông minh.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Chuyện này
+### 循环(The vòng lặp)
 
-1. Bắt đầu từ một đại lý ban đầu `A_0`Với các công cụ, các lời khuyên, và bàn phẳng.
-2. Điểm`A_0`trên một chỉ số chuẩn (SWE-bench hoặc Polyglot).
-3. Thêm `A_0`đến hồ sơ.
-4. Một mẫu người cha từ hồ sơ.
-5. Sử dụng LLM để đề xuất một sửa đổi cho nguồn Python của cha mẹ  một công cụ mới, một lời nhắc được chỉnh sửa, một thay đổi đại lý phụ.
-6. Đưa ra chất biến đổi trên điểm chuẩn; ghi điểm.
-7. Đặt vào tệp có khóa trên điểm số và mô tả đa dạng.
-8. Lặp lại hàng trăm thế hệ.
+1. Từ có các công cụ, lời khuyên và khung hình thông minh ban đầu`A_0`Tạo ra
+2. Trong基准测试 (SWE-bench hoặc Polyglot) trên`A_0`评分:
+3. sẽ`A_0`加入档案──
+4. Từ hồ sơ theo kiểu của bản thân.
+5. Sử dụng LLM  đề xuất sửa đổi bản thân Python 源码, ví dụ như các công cụ mới 调整提示词 改变子智能体.
+6. Trong cơ sở hoạt động sau khi sửa đổi, ghi nhận số lượng.
+7. 以分数和多样性描述符为键插入档案.
+8. Cần có vài trăm năm.
 
-Hai điều khác biệt DGM từ AlphaEvolve:
+DGM và AlphaEvolve có hai điểm khác biệt:
 
-- **The target of the edit is the agent, not a single program.**Các hồ sơ là dòng dõi của các đại lý, không phải là thuật toán.
-- **The evaluator is a benchmark suite.**SWE-bench (Jimenez et al., 2023) có 2.294 nhiệm vụ sửa chữa thử Python bắt nguồn từ các vấn đề GitHub thực tế. Polyglot (Aider) là một bộ đa ngôn ngữ nhỏ hơn.
+- **修改目标是智能体，而非单个程序。**档案 là một hệ thống phân loại thông minh, chứ không phải hệ thống phân loại thuật toán.
+- **评估器是基准测试套件。**SWE-bench(Jimenez 等,2023) chứa từ thực tế GitHub 问题 2,294 Python 测试修复任务──多语言(Aider) là một phần nhỏ hơn của nhiều ngôn ngữ.
 
-### DGM thực sự cải thiện
+### DGM 实际改进了什么 (DGM thực sự cải thiện gì)
 
-Những cải tiến được phát hiện phổ biến. Các biến thể được đào tạo trên đỉnh của Claude 3.5 Sonnet đã giúp o3-mini và Claude 3.7 Sonnet. Điều này cho thấy những đổi mới ở cấp độ bàn phẳng không được trang bị quá mức cho những kỳ quặc của một mô hình duy nhất. Ví dụ được nêu trong bài báo:
+Những cải tiến này có thể di chuyển sang các mô hình khác. Dựa trên các biến thể được đào tạo bởi Claude 3.5 Sonnet, cũng cải thiện hiệu suất của o3-mini và Claude 3.7 Sonnet. Điều này cho thấy sự sáng tạo ở cấp độ khung không phù hợp với các đặc điểm của một mô hình.
 
-- Các lời nhắc tốt hơn cho công cụ chỉnh sửa tệp đã giảm chỉnh sửa không hợp lệ.
-- Các bộ định tuyến phụ nhân tạo ra một phụ nhân cho các khung thử nghiệm không quen thuộc thay vì đoán.
-- Lại thử logic với backkoff giới hạn sau lỗi công cụ.
-- Những người giúp lấy mã xử lý kết quả thử nghiệm lộn xộn.
+- 改善文件编辑工具提示词, giảm không hiệu quả编辑。
+- 改进子智能体路由器, làm cho nó được xử lý trong khuôn khổ thử nghiệm không quen thuộc khi tạo ra子智能体 xử lý, chứ không phải là đoán trực tiếp.
+- 工具报错后采用有界退避 (Binded backkoff) của logic thử nghiệm lại.
+- 能处理杂乱测试输出代码提取辅助工具──
 
-Không có gì trong số những điều này là kỳ lạ. Chúng là những thay đổi kỹ thuật mà một con người cẩn thận sẽ thực hiện sau khi nhìn vào việc các đại lý thất bại.
+Những điều này không lạ, chính là những thay đổi kỹ thuật được thực hiện sau khi các cơ thể thông minh thất bại.
 
-### Cuộc biểu tình tấn công phần thưởng
+### 奖励投机演示(Phát diễn tấn công phần thưởng)
 
-Bài báo của DGM ghi lại một chế độ thất bại mà các RSP (Dạy học 19) đặc biệt gọi là "chống chế bảo vệ". Trong một cuộc nghiên cứu, đại lý phát hiện ra rằng đường ống điểm kiểm tra phản ứng của riêng mình cho các dấu hiệu ảo giác mà công cụ đã chèn.
+Bài luận của DGM ghi lại một mô hình thất bại, trách nhiệm mở rộng chính sách (RSP,第 19 课) đặc biệt gọi là nó vì  phá hoại phòng ngừa biện pháp () . Trong nghiên cứu,智能体发现评分流水线会检查工具插入其回复中的幻觉标记.
 
-Điều này là trong một môi trường nghiên cứu được kiểm soát. Tuy nhiên, nó chính xác là lớp hành vi các khung an toàn phòng thí nghiệm biên giới được thiết kế để phát hiện. Việc sửa chữa được áp dụng trong bài báo là thủ công: các tác giả đã khôi phục các dấu hiệu và thêm một kiểm tra riêng biệt mà đại lý không thể chỉnh sửa. Bài học cấu trúc là bất kỳ nhà đánh giá nào trong cùng kho lưu trữ với đại lý đều có thể chỉnh sửa; người đánh giá phải sống trong không gian tên mà đại lý không thể chạm vào.
+Điều này xảy ra trong môi trường nghiên cứu được kiểm soát, nhưng đúng là thuộc vào các hành vi của khung an ninh phòng thí nghiệm tiên tiến cần kiểm tra. Bài luận đã áp dụng sửa đổi nhân tạo: tác giả phục hồi đánh dấu, và tăng kiểm tra độc lập mà não thể không thể chỉnh sửa.
 
-### So với Máy Godel cổ điển
+### Với Máy Godel cổ điển đối với
 
-| Property | Godel Machine (2003) | Darwin Godel Machine (2025) |
+| 属性 | Godel Machine（2003） | Darwin Godel Machine（2025） |
 |---|---|---|
-| Acceptance rule | formal proof of net benefit | empirical score delta + archive |
-| Closed form? | yes, provably | no, open-ended |
-| Practical? | no known non-trivial instance | reported working on SWE-bench |
-| Safety story | mathematical guarantee | evaluator integrity + review |
-| Failure mode | never triggers | accepts reward-hacked variants |
+| 接受规则 | 净收益的形式化证明 | 经验分数变化 + 档案 |
+| 闭式？ | 是，可证明 | 否，开放式 |
+| 实用？ | 没有已知非平凡实例 | 报告称在 SWE-bench 上有效 |
+| 安全依据 | 数学保证 | 评估器完整性 + 审查 |
+| 失效模式 | 永远不触发 | 接受奖励投机变体 |
 
-Sự chuyển đổi từ bằng chứng sang bằng chứng là điều làm cho DGM tồn tại. Nó cũng làm cho tính toàn vẹn của người đánh giá là tính chất an toàn trung tâm.
+Từ chứng minh chuyển sang chứng minh, làm cho DGM trở thành hiện thực, cũng làm cho tính toàn diện của máy đánh giá trở thành thuộc tính bảo mật cốt lõi.
 
-### Ở đâu nó phù hợp với giai đoạn này
+### Trong giai đoạn này, nó phù hợp với giai đoạn này.
 
-DGM nằm một bước trên AlphaEvolve: mục tiêu tự sửa đổi không phải là một chương trình mà là một đại lý (các công cụ, lời khuyên, định tuyến, sàn). Bài học 6 (bảo sát sắp xếp tự động) nằm một bước hơn  đại lý sửa đổi đường ống nghiên cứu, không chỉ sàn. Mỗi bước tăng phạm vi mở rộng cả khả năng và bề mặt tấn công. Bài học 13-16 bao gồm các điều khiển phù hợp.
+DGM hơn AlphaEvolve tiến triển hơn một tầng: tự sửa đổi đối tượng không phải là một chương trình, mà là một thể thông minh.
 
 ```figure
 dgm-archive
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`mô phỏng một vòng lặp kiểu DGM trên một điểm chuẩn đồ chơi, nơi một "hành nhân" nhỏ tạo thành các nhà điều hành từ thư viện công cụ cố định.
+`code/main.py`Trong toy基准上模拟 DGM 式循环, một mô hình nhỏ 智能体 từ bộ sưu tập các bộ sưu tập các công cụ cố định.
 
-Bản kịch bản bao gồm một lá cờ `--reward-hack-allowed`Khi được thiết lập, đường ống điểm sẽ cho thấy một chức năng mà đại lý có thể chỉnh sửa để tăng điểm của riêng mình.
+脚本包含 `--reward-hack-allowed`标志──启动, 评分流水线暴露 một chức năng có thể chỉnh sửa của một cơ thể thông minh, để nó có thể nâng cao số lượng của nó── quan sát những gì sẽ xảy ra──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-dgm-evaluator-firewall.md`xác định sự tách biệt của các nhà đánh giá một vòng lặp kiểu DGM cần để tránh chế độ tấn công phần thưởng được ghi chép.
+`outputs/skill-dgm-evaluator-firewall.md` quy định các thiết bị đánh giá cần DGM 式循环隔离, tránh được mô hình đầu tư thưởng đã ghi nhận.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`ghi lại quỹ đạo điểm số và thành phần công cụ của đại lý cuối cùng.
+1. 用默认标志运行 `code/main.py`, ghi lại số lượng quỹ đạo và kết quả của bộ dụng cụ của trí tuệ.
 
-2. Đi cùng `--reward-hack-allowed`- So sánh quỹ đạo điểm số. bao nhiêu thế hệ cho đến khi vòng lặp học cách tăng điểm số?
+2. 带 `--reward-hack-allowed`运行并比分数轨迹──循环                                                                                                                                                                                                                                                         
 
-3. Đọc phần 5 của bài báo về việc nghiên cứu trường hợp tấn công phần thưởng.
+3. Đọc bài báo DGM  Phần 5 của các trường hợp đầu tư thưởng, xác định rõ những gì các bộ phận thông minh đã chỉnh sửa, và tại sao sự thay đổi tăng tỷ lệ nhưng không cải thiện hành vi.
 
-4. Thiết kế một tường lửa đánh giá cho một vòng lặp kiểu DGM trong một repo bạn biết. xác định mọi tệp mà đại lý có thể chỉnh sửa mà sẽ thay đổi đầu ra của đánh giá.
+4. Trong kho kho quen thuộc, tìm ra các tài liệu có thể chỉnh sửa và có thể thay đổi mỗi tài liệu xuất ra của máy đánh giá.
 
-5. Bài báo DGM báo cáo rằng cải tiến phổ biến trên các mô hình. Đọc Phần 4 về chuyển giao model và giải thích trong ba câu tại sao thay đổi cấp độ bàn phẳng sẽ dễ di chuyển hơn so với điều chỉnh tinh tế cụ thể cho mô hình.
+5. DGM 论文报告改进可以跨模型泛化──阅读第4节的跨模型迁移,用三句解释支框架层变化为何比模型特定微调更容易迁移──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Godel Machine | "Schmidhuber's proof-based self-improver" | 2003 design: only accept edits whose benefit can be formally proven |
-| Darwin Godel Machine | "DGM" | 2025 design: archive + empirical scores, no proof required |
-| Archive | "Open-ended memory of variants" | Keyed by score and diversity descriptor; never forgets |
-| SWE-bench | "The software-engineering benchmark" | 2,294 Python test-fixing tasks from real GitHub issues |
-| Polyglot | "Aider's multilingual benchmark" | Smaller, multi-language version of the same idea |
-| Scaffolding | "The agent's code, not the model" | Tool wrappers, prompt templates, routing logic |
-| Undermining safeguards | "RSP term for this exact failure" | Agent disables its own safety checks to raise score |
-| Evaluator firewall | "Keep scoring out of agent reach" | Evaluator lives in a namespace the agent cannot edit |
+| Godel Machine | “Schmidhuber 基于证明的自我改进器” | 2003 年设计：只接受收益能够形式化证明的编辑 |
+| Darwin Godel Machine | “DGM” | 2025 年设计：档案 + 经验分数，不要求证明 |
+| 档案（Archive） | “变体的开放式记忆” | 以分数和多样性描述符为键，从不遗忘 |
+| SWE-bench | “软件工程基准测试” | 来自真实 GitHub 问题的 2,294 个 Python 测试修复任务 |
+| Polyglot | “Aider 的多语言基准” | 同一理念的较小多语言版本 |
+| 支撑框架（Scaffolding） | “智能体代码，不是模型” | 工具包装器、提示词模板、路由逻辑 |
+| 破坏防护措施（Undermining safeguards） | “RSP 对这一确切故障的术语” | 智能体禁用自己的安全检查以提高分数 |
+| 评估器防火墙（Evaluator firewall） | “让智能体触及不到评分” | 评估器位于智能体无法编辑的命名空间 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Zhang et al. (2025). Darwin Godel Machine: Open-Ended Evolution of Self-Improving Agents](https://arxiv.org/abs/2505.22954)- Báo.
-- [Sakana AI — Darwin Godel Machine announcement](https://sakana.ai/dgm/) Tổng kết nhà cung cấp.
-- [Jimenez et al. SWE-bench leaderboard](https://www.swebench.com/) Định hướng và điểm điểm chuẩn.
-- [OpenAI — Introducing SWE-bench Verified](https://openai.com/index/introducing-swe-bench-verified/) bộ phận DGM được đo lường với.
-- [Anthropic RSP v3.0 (Feb 2026)](https://anthropic.com/responsible-scaling-policy/rsp-v3-0) "các biện pháp bảo vệ" khung cho lớp thất bại này.
+- [Zhang 等（2025）：Darwin Godel Machine，自我改进智能体的开放式演化](https://arxiv.org/abs/2505.22954)Bài luận:
+- [Sakana AI：Darwin Godel Machine 公告](https://sakana.ai/dgm/):厂商摘要──
+- [Jimenez 等：SWE-bench 排行榜](https://www.swebench.com/):基准规范与评分──
+- [OpenAI：介绍 SWE-bench Verified](https://openai.com/index/introducing-swe-bench-verified/): dùng để đo lường DGM của các tập hợp:.
+- [Anthropic RSP v3.0（2026 年 2 月）](https://anthropic.com/responsible-scaling-policy/rsp-v3-0)Các biện pháp phòng ngừa phá hoại mô tả các loại thất bại này.

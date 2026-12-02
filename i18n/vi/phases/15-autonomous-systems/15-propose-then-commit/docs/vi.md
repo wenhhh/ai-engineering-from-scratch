@@ -1,112 +1,112 @@
-# Người trong vòng lặp: đề nghị và sau đó cam kết
+# 人在回路:先提案后提交 (Hàm nhân trong vòng lặp: đề xuất-sau-thành công)
 
-> Sự đồng thuận năm 2026 về HITL là cụ thể. Nó không phải là "nhà đại lý hỏi, người dùng nhấp vào phê duyệt". Nó là đề xuất-sau đó cam kết: hành động được đề xuất được duy trì đến một cửa hàng bền vững với một khóa idempotency; xuất hiện trước một nhà phê duyệt với ý định, dòng dữ liệu, quyền được chạm vào, bán kính bùng nổ và kế hoạch quay lại; chỉ thực hiện sau sự xác nhận tích cực; xác minh sau khi thực hiện để xác nhận tác dụng phụ thực sự xảy ra. LangGraph's `interrupt()`cộng với PostgreSQL checkpointing, Microsoft Agent Framework của `RequestInfoEvent`, và Cloudflare `waitForApproval()`tất cả thực hiện cùng một hình dạng. chế độ thất bại theo quy luật là phê duyệt bằng dấu cao su: "T phê duyệt?" được nhấp mà không cần xem xét.
+> 2026 năm đối với người ta trên đường (HITL) sự đồng thuận rất cụ thể: không phải là hỏi thông minh, người dùng click phê duyệt, mà là đề xuất trước khi nộp (Propose-then-commit)  đề xuất động tác, như vậy, để kiểm tra viên thể hiện ý định, dữ liệu máu, liên quan đến quyền hạn, phạm vi ảnh hưởng và kế hoạch quay lại; chỉ được xác nhận rõ ràng sau khi nộp; thực hiện hậu quả của kiểm tra thực sự xảy ra.`interrupt()`配 PostgreSQL 检查点、Microsoft Agent Framework của `RequestInfoEvent`、Cloudflare của `waitForApproval()`Các biện pháp giảm thiểu đã được ghi nhận là mang lại những thách thức rõ ràng của các thách thức và phản ứng.
 
 **Type:** Learn
-**Languages:** Python (stdlib, propose-then-commit state machine with idempotency)
-**Prerequisites:** Phase 15 · 12 (Durable execution), Phase 15 · 14 (Tripwires)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，带幂等性的先提案后提交状态机）, TypeScript
+**Prerequisites:** 阶段 15 · 12（持久执行，Durable execution），阶段 15 · 14（告警触发机制，Tripwires）
+**Time:** ~60 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một đại lý thực hiện một hành động. Người dùng phải quyết định: chấp thuận hay không. Nếu quyết định là ngay lập tức, nó có lẽ không phải là một đánh giá. Nếu quyết định được cấu trúc, nó chậm nhưng đáng tin cậy. Câu hỏi kỹ thuật là làm thế nào để làm cho một đánh giá được cấu trúc là con đường có kháng cự tối thiểu.
+Đối mặt với một hoạt động của một cơ thể thông minh, người dùng phải quyết định xem liệu có được phê duyệt hay không. Nếu ngay lập tức đưa ra quyết định, có thể không được kiểm tra; nếu theo các bước kiểm tra rõ ràng, mặc dù sẽ chậm hơn, kết quả sẽ đáng tin cậy hơn.
 
-Mô hình HITL thời kỳ 2023 là một lời nhắc đồng bộ: "Đại lý muốn gửi email đến X với cơ thể Y  chấp thuận?" Người dùng nhấp vào chấp thuận. Mọi người cảm thấy hệ thống an toàn. Trong thực tế, bề mặt này bị dán gốm nặng: người dùng chấp thuận nhanh, chấp thuận dự đoán ít, và khi đại lý sai, đường kiểm toán cho thấy một lịch sử lâu dài của sự chấp thuận người dùng không thể nhớ lại.
+Năm 2023 HITL 模式是同步提示:智能体想给 X 发正文为 Y 的邮件,批准吗?用户点批准,大家觉得安全.
 
-Mô hình 2026  đề xuất sau đó cam kết  di chuyển HITL vào một nền bền vững, gắn metadata có cấu trúc và yêu cầu cam kết tích cực.`interrupt()`, Microsoft Agent Framework `RequestInfoEvent`, Cloudflare `waitForApproval()`Tên API khác nhau; hình dạng không.
+Mô hình nộp trước năm 2026 sẽ HITL yêu cầu lưu trữ trong kho lưu trữ lâu dài, kèm theo dữ liệu cấu trúc,并 yêu cầu xác nhận rõ ràng sau khi nộp thực hiện.`interrupt()`、Microsoft Agent Framework `RequestInfoEvent`、Cloudflare `waitForApproval()`❖ API 名称不同,采用模式相同──
 
-## Khái niệm
+## 概念(The Concept)
 
-### Máy cơ nhà nước đề xuất sau đó cam kết
+### 先提案后提交状态机 (Tạm dịch:                                                                                                                                                                                                                                                          
 
-1. **Propose.**Agent tạo ra một hành động được đề xuất. tiếp tục đến một kho lưu trữ bền (PostgreSQL, Redis, Durable Object). Bao gồm:
-   - ý định (tại sao đại lý làm điều này)
-   - dòng dõi dữ liệu (nguồn dẫn đến đề xuất này)
-   - quyền được chạm vào (những phạm vi / tập tin / điểm cuối)
-   - Ánh sáng nổ (điều gì là trường hợp tồi tệ nhất)
-   - kế hoạch quay trở lại (nếu đã thực hiện, chúng ta sẽ hủy bỏ nó như thế nào)
-   - Key idempotency (một số đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn đơn
-2. **Surface.**Người đánh giá thấy đề xuất với tất cả các siêu dữ liệu. Người đánh giá là một người (không phải là đại lý tự đánh giá).
-3. **Commit.**Chứng nhận tích cực, hành động được thực hiện.
-4. **Verify.**Sau khi thực hiện, tác dụng phụ được đọc lại và xác nhận. Nếu bước xác minh thất bại, hệ thống đang trong trạng thái xấu và báo động hoạt động.
+1. **提案（Propose）。**智能体生成拟议动作,持久化到存储(PostgreSQL、Redis、Durable Object), bao gồm:
+   - 意图: Tại sao làm
+   - 数据血缘(Dữ liệu dòng dõi):
+   - 涉及权限: 哪些范围 / 文件 / 端点
+   - 影响范围(Blast radius): worst坏情况
+   - 回滚计划: đệ trình sau khi làm thế nào để hủy bỏ
+   - 等键(Key tự do): mỗi đề xuất duy nhất, tái gửi trở lại cùng một hồ sơ
+2. **呈现（Surface）。**审查者查看提案和全部元数据──审查者 là con người, không phải là một cơ thể thông minh tự kiểm tra──
+3. **提交（Commit）。**明确 xác nhận, rồi thực hiện động tác.
+4. **验证（Verify）。**执行后回读并确认副作用──验证失败即进入已知异常状态,启动告警──
 
-### Chìa khóa tự do
+### 等键(Cách khóa tự do)
 
-Không có khóa idempotency, một lần thử lại sau khi thất bại tạm thời có thể thực hiện một hành động được chấp thuận hai lần. Ví dụ cụ thể: người dùng chấp thuận "việc chuyển $100 từ A sang B. " Các giao dịch mạng.
+Không có khóa, ngay sau khi cố tình, thử lại có thể lặp lại thực hiện được phê duyệt động tác. Ví dụ: phê duyệt người dùng từ A sang B chuyển khoản $ 100, mạng động、 dòng chảy làm việc tái thử; chỉ phê duyệt một lần, nhưng chuyển khoản hai lần.
 
-Đây là mô hình idempotency tương tự như Stripe và AWS API sử dụng. Việc sử dụng lại cho sự chấp thuận của đại lý được rõ ràng trong tài liệu Microsoft Agent Framework.
+Đây là mô hình tương tự như sử dụng API của Stripe, AWS.
 
-### Độ bền: tại sao các quy trình phê duyệt vượt quá thời gian
+### 持久性: quá trình rút lại sau vì sao vẫn có thể giữ lại ghi chép phê duyệt
 
-Phòng chờ phê duyệt là một phần của trạng thái mà đại lý không sở hữu.`interrupt()`với PostgreSQL kiểm tra điểm và không chỉ trong trạng thái trong bộ nhớ  một phê duyệt hai ngày sau vẫn tìm thấy dòng công việc nguyên vẹn.
+Đợi đợi yêu cầu phê duyệt là một trạng thái, không do cơ thể thông minh tự lưu giữ.`interrupt()`Với PostgreSQL  kiểm tra điểm cộng tác sử dụng, không chỉ phụ thuộc vào trạng thái trong bộ nhớ: ngay cả hai ngày sau khi nhận được phê duyệt, trạng thái lưu lượng工作仍然完整.
 
-### Việc phê duyệt dấu cao su và giảm thiểu thách thức và phản ứng
+### 皮图章式批准与挑战应答(Tình hiệu cao su phê duyệt và giảm thiểu thách thức và phản ứng)
 
-Các UI mặc định cho HITL ("Tính chấp" / "Từ chối" nút) tạo ra phê duyệt nhanh chóng mà không có đánh giá thực sự. Thuyên giảm tài liệu: một danh sách kiểm tra thách thức và phản ứng đòi hỏi câu trả lời tích cực cho các câu hỏi cụ thể trước khi nút phê duyệt được bật.
+默认 HITL 界面(批准 / 拒绝按)产生快速但未经真实审查的批准──已记录的缓解是挑战应答清单:启动批准按前,必须对具体问题明确作答──形式例如:
 
-- "Bạn có hiểu nguồn tài nguyên nào mà điều này chạm vào không?"
-- "Bạn đã xác minh được bán kính của vụ nổ là chấp nhận được không?"
-- "Bạn có kế hoạch quay lại nếu điều này thất bại không?"
+-  Bạn hiểu điều này sẽ chạm đến những gì tài nguyên?
+- 你已验证影响范围可接受吗?
+-  thất bại khi bạn có kế hoạch quay lại?
 
-Không phải là một chế độ quan chức vì lợi ích của chính nó. Một chức năng buộc. Người xem không thể đánh dấu các hộp hoặc yêu cầu giải thích (sự leo thang) hoặc từ chối (sự mặc định an toàn). Nghiên cứu anthropic về an toàn đại lý rõ ràng trích dẫn HITL dựa trên danh sách kiểm tra như là một biện pháp giảm thiểu cho các mẫu phê duyệt bằng dấu cao su.
+Việc này không phải để tăng quy trình hình thức, mà để buộc phải hoàn thành kiểm tra cần thiết. Nếu nhà kiểm tra không thể chọn một điều gì đó, nên yêu cầu làm rõ, giao dịch với người thích hợp hơn để xử lý, hoặc từ chối theo giá trị mặc định an toàn.
 
-### Điều gì là quan trọng
+### 什么算有实质后果 (Điều gì được tính là hậu quả)
 
-Không phải mọi hành động đều cần đề xuất sau đó cam kết.
+Không phải tất cả các động tác đều cần đề xuất trước khi nộp.
 
-- **Consequential actions**(hằng ngày HITL): ghi chép không thể đảo ngược, giao dịch tài chính, giao tiếp ra ngoài, thay đổi cơ sở dữ liệu sản xuất, hoạt động hệ thống tập tin phá hủy.
-- **Reversible actions**(đôi khi là HITL): chỉnh sửa các tệp địa phương, thay đổi trình độ, viết đảo ngược với sự quay lại rõ ràng.
-- **Reads and inspections**(không bao giờ HITL): đọc một tập tin, liệt kê tài nguyên, gọi một API chỉ đọc.
+- **有实质后果的动作**(始终 HITL):不可逆写入、金融交易、对外通信、生产数据库变更、破坏性文件系统操作──
+- **可逆动作**(có lúc HITL): 编辑文件,预发布环境修改, có rõ ràng quay lại.
+- **读取与检查**(从不HITL):读文件列资源调用只读API。
 
-### Kiểm tra sau hành động
+### 动作后验证 (trình kiểm tra sau hành động)
 
-"Commit run" không giống như "the side effect happened". Các điều kiện phân vùng mạng và chạy đua có thể tạo ra một workflow nghĩ rằng nó đã thành công trong khi backend không tồn tại. Bước xác minh đọc lại tài nguyên mục tiêu sau khi cam kết xác nhận. Đây là mô hình tương tự như các giao dịch cơ sở dữ liệu với `RETURNING`Điều khoản hoặc AWS `GetObject`sau đó`PutObject`- Tôi không biết.
+ chuyển giao đã được thực hiện  không bằng với  thay đổi bên ngoài dự kiến đã xảy ra                                                                                                                                                                                                                                                   `RETURNING`Các giao dịch cơ sở dữ liệu, hoặc trong AWS `PutObject`后调用 `GetObject`
 
-### Đạo luật AI của EU Điều 14
+### 欧盟 AI 法案第 14 条(EU AI Act Điều 14)
 
-Điều 14 yêu cầu giám sát nhân lực hiệu quả cho các hệ thống AI có nguy cơ cao trong EU. "Hiệu quả" không phải là trang trí. Ngôn ngữ quy định đặc biệt loại trừ các mô hình dấu cao su. đề xuất sau đó thực hiện với thách thức và phản ứng là hình dạng tồn tại trong kiểm tra Điều 14 trong tài liệu tuân thủ của Bộ Công cụ Quản trị Trưởng lý Microsoft.
+Điều 14 条 yêu cầu EU high risk AI 系统受到有效人工监督──有效不是装饰词,监管表述明确排除皮图章模式──在微软代理治理工具包合规文档中带挑战应答的前提议后提交模式能经受第14条审查──
 
 ```figure
 mx-propose-then-commit
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`Dryer thực hiện một máy tính propose-then-commit trong stdlib Python. Durable store là một tệp JSON. Idempotency key là một hash của (thread_id, action_signature). Driver mô phỏng ba trường hợp: một dòng phê duyệt sạch, một lần thử lại sau khi thất bại tạm thời (không được thực hiện hai lần), và một dấu cao su mặc định so với một dòng thách thức và phản ứng.
+`code/main.py`Sử dụng Python  tiêu chuẩn thư viện để thực hiện đề xuất trước sau khi gửi trạng thái机. JSON 文件作为持久存储,等键为:  线_id、action_signature) 的哈希.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-hitl-design.md`xem xét một quy trình làm việc HITL được đề xuất cho hình dạng đề xuất sau đó cam kết và đánh dấu các lớp metadata, idempotency, xác minh hoặc thách thức và phản ứng thiếu.
+`outputs/skill-hitl-design.md`审查 đề xuất HITL 工作流是否符合前提议后提交形态,标记元数据、等性、验证、挑战应答缺失──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`- xác nhận rằng một lần thử lại một đề xuất được phê duyệt sử dụng hồ sơ lâu dài và không thực hiện lại. Bây giờ thay đổi khóa idempotency để bao gồm một dấu thời gian và hiển thị các lần thử lại.
+1. 运行 `code/main.py`, xác nhận đã phê duyệt đề xuất tái thử sử dụng hồ sơ lâu dài 、 không tái thực hiện¬¬¬
 
-2. Cải dài hồ sơ đề xuất bằng một `rollback`Field. mô phỏng một hành động mà bước xác minh thất bại. hiển thị việc quay lại tự động.
+2. 给 đề xuất ghi chép tăng `rollback`字段,模拟验证失败的执行,展示自动触发回滚──
 
-3. Đọc Microsoft Agent Framework `RequestInfoEvent`Docs. xác định một trường siêu dữ liệu API bao gồm rằng động cơ đồ chơi bị thiếu.
+3. 阅读 Microsoft Agent Framework của `RequestInfoEvent`文档, tìm ra API có và máy chơi game thiếu các đoạn dữ liệu, tham gia và giải thích nó phòng ngừa gì.
 
-4. Thiết kế danh sách kiểm tra thách thức và phản ứng cho một hành động cụ thể (ví dụ: "thông vào tài khoản Twitter công cộng").
+4. Để thực hiện các động thái cụ thể như: 向公开Twitter 账号发帖设计挑战应答清单──审查 viên phải trả lời ba câu hỏi nào, tại sao?
 
-5. Chọn một trường hợp mà một lời nhắc đồng thời "Thỏa thuận?" sẽ đủ (không cần phải lưu trữ lâu dài).
+5. 选择同步批准吗 提示已足够、无需持久存储情况, giải thích lý do及接受风险类别──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Propose-then-commit | "Two-phase approval" | Persisted proposal + positive commit + verify |
-| Idempotency key | "Retry-safe token" | Unique per proposal; second execution no-ops |
-| Data lineage | "Where it came from" | The specific source content that led to the proposal |
-| Blast radius | "Worst case" | Scope of effect if the action goes wrong |
-| Rubber-stamp | "Fast approval" | "Approve" clicked without genuine review |
-| Challenge-and-response | "Forcing checklist" | Reviewer must positively acknowledge specific questions |
-| RequestInfoEvent | "MS Agent Framework primitive" | Durable HITL request with structured metadata |
-| `interrupt()` / `waitForApproval()` | "Framework primitives" | LangGraph / Cloudflare equivalents of the same shape |
+| 先提案后提交（Propose-then-commit） | “两阶段批准” | 持久提案 + 明确提交 + 验证 |
+| 幂等键（Idempotency key） | “可安全重试的令牌” | 每提案唯一，第二次执行为空操作 |
+| 数据血缘（Data lineage） | “来自哪里” | 导致提案的具体源内容 |
+| 影响范围（Blast radius） | “最坏情况” | 动作出错后的影响范围 |
+| 橡皮图章（Rubber-stamp） | “快速批准” | 未真实审查就点击批准 |
+| 挑战应答（Challenge-and-response） | “强制清单” | 审查者必须明确确认具体问题 |
+| RequestInfoEvent | “MS Agent Framework 基本机制” | 带结构化元数据的持久 HITL 请求 |
+| `interrupt()` / `waitForApproval()` | “框架基本机制” | LangGraph / Cloudflare 中相同形态的等价实现 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Microsoft Agent Framework — Human in the loop](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop) `RequestInfoEvent`, chấp thuận lâu dài.
-- [Cloudflare Agents — Human in the loop](https://developers.cloudflare.com/agents/concepts/human-in-the-loop/) `waitForApproval()`và các vật thể bền.
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy) HITL như một biện pháp giảm thiểu rủi ro về đường dài.
-- [EU AI Act — Article 14: Human oversight](https://artificialintelligenceact.eu/article/14/) Nguyên tắc cơ bản về các hệ thống có nguy cơ cao.
-- [Anthropic — Claude's Constitution (January 2026)](https://www.anthropic.com/news/claudes-constitution) quy định hiến pháp xung quanh giám sát.
+- [Microsoft Agent Framework：人在回路](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop)- Có thể là:`RequestInfoEvent`、được phê duyệt lâu dài.
+- [Cloudflare Agents：人在回路](https://developers.cloudflare.com/agents/concepts/human-in-the-loop/)- Có thể là:`waitForApproval()`Với các vật thể bền.
+- [Anthropic：在实践中衡量智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy)HITL 缓解长时程风险。
+- [欧盟 AI 法案第 14 条：人工监督](https://artificialintelligenceact.eu/article/14/): 高风险系统监管基线。
+- [Anthropic：Claude 的宪法（2026 年 1 月）](https://www.anthropic.com/news/claudes-constitution):监督的宪法框架──

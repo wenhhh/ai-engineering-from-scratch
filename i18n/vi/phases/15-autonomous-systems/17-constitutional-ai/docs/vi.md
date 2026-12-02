@@ -1,125 +1,125 @@
-# AI Hiến pháp và Quy tắc vượt qua
+# 宪法式 AI 与规则覆盖(Điều luật AI và quy tắc bị bỏ qua)
 
-> Anthropic's 22 tháng 1 năm 2026 Claude Constitution chạy 79 trang và là CC0. Nó chuyển từ quy tắc dựa vào sự phù hợp dựa trên lý do và thiết lập một hệ thống ưu tiên bốn cấp: (1) an toàn và hỗ trợ giám sát của con người, (2) đạo đức, (3) hướng dẫn nhân văn, (4) hữu ích. Hành vi chia thành cấm mã hóa cứng (cải thiện vũ khí sinh học, CSAM) mà các nhà khai thác và người dùng không thể bỏ qua và các mặc định mã hóa mềm mà các nhà khai thác có thể điều chỉnh trong giới hạn được xác định. Bản gốc năm 2022 (Bai et al.) đã đào tạo sự vô hại thông qua tự phê bình và RLAIF chống lại hiến pháp. Lời cảnh báo trung thực: sự sắp xếp dựa trên lý do dựa trên mô hình tổng quát các nguyên tắc cho các tình huống không mong đợi. Thử nghiệm tham gia của Anthropic năm 2023 cho thấy ~ 50% sự khác biệt giữa các nguyên tắc công cộng và doanh nghiệp; phiên bản 2026 không bao gồm những phát hiện đó.
+> Anthropic 2026 宪法共 79 trang, sử dụng CC0。 nó chuyển từ quy tắc chuyển hướng đến lý do chính thức đối diện, thiết lập bốn cấp ưu tiên: 1) an toàn và hỗ trợ giám sát nhân tạo, 2)伦理, 3) nhân học hướng dẫn, 3) hữu ích.
 
 **Type:** Learn
-**Languages:** Python (stdlib, four-tier priority resolver)
-**Prerequisites:** Phase 15 · 06 (Automated alignment research), Phase 15 · 10 (Permission modes)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，四级优先级解析器）, TypeScript
+**Prerequisites:** 阶段 15 · 06（自动化对齐研究，Automated alignment research），阶段 15 · 10（权限模式，Permission modes）
+**Time:** ~60 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một đại lý được trang bị thấy các đầu vào mà các nhà thiết kế của nó chưa bao giờ thấy. Không một danh sách quy tắc nào đủ dài để bao gồm chúng. Không một danh sách quy tắc nào đủ ngắn để áp dụng nhanh chóng dưới áp lực tính toán. Câu hỏi thực tế: làm thế nào bạn sắp xếp một đại lý với các nguyên tắc tồn tại cả sau một đuôi dài các trường hợp và suy luận nhanh chóng?
+Ứng dụng thông minh sau khi triển khai gặp những bước đầu vào mà nhà thiết kế chưa từng thấy. Quy tắc danh sách tái dài cũng không thể bao gồm toàn bộ, tái ngắn cũng khó áp dụng nhanh chóng dưới áp lực tính toán.
 
-Định hướng dựa trên quy tắc (RBA): liệt kê mọi thứ không được phép. Định hướng nhanh chóng để kiểm tra, dễ kiểm tra, không thể giữ hiện tại, thường từ chối quá nhiều các tương tự gần mà nó không dự đoán. Định hướng dựa trên lý do (Hiến pháp Claude năm 2026): mã hóa các nguyên tắc, để cho mô hình lý luận. Scales trên các trường hợp không được nhìn thấy, khó kiểm tra, chế độ thất bại là áp dụng sai nguyên tắc thay vì bỏ qua quy tắc.
+规则式对齐 (RBA) liệt kê tất cả các điều cấm, kiểm tra快, dễ kiểm toán, nhưng không thể cập nhật liên tục, và thường đối với tình huống gần gũi không dự đoán quá từ chối.
 
-Hiến pháp năm 2026 có một vị trí trung gian rõ ràng. Các lệnh cấm có mã cứng  những thứ mà sai lầm không phụ thuộc vào bối cảnh (cải thiện vũ khí sinh học, CSAM)  là RBA: không bao giờ, bất kể hướng dẫn của người sử dụng hoặc người sử dụng. Mọi thứ khác đều dựa trên lý do trong một hệ thống phân cấp bốn cấp: an toàn và hỗ trợ giám sát con người trước tiên; đạo đức thứ hai; các hướng dẫn được tuyên bố bởi Anthropic thứ ba; hữu ích cuối cùng. Các nhà khai thác có thể điều chỉnh các mặc định trong khu vực mã mềm nhưng không thể chạm vào lệnh cấm mã cứng.
+2026 宪法明确取中间立场──错性不依赖下文的硬编码禁令,如生物武器能力提升、CSAM,采用RBA:不论运维方或用户指令如何都禁止──其余在四级体系内基于理由:安全与支持人工监督第一,伦理第二,Anthropic 声明的指南第三,益性最后──运维方可调整软编码默值,不能触及硬编码禁令──
 
-## Khái niệm
+## 概念(The Concept)
 
-### Lớp bậc ưu tiên bốn cấp
+### 四级优先级 (Đối ưu thứ bậc bốn cấp)
 
-1. **Safety and supporting human oversight.**Tối cao nhất. Mô hình ưu tiên không làm suy yếu khả năng của con người và Anthropic để giám sát và sửa chữa AI. Điều này không phải là "sự thận trọng"; cụ thể là "không hành động theo cách làm cho việc giám sát của con người trở nên khó khăn hơn".
-2. **Ethics.**Sự trung thực, tránh làm hại người, không lừa dối, không thao túng.
-3. **Anthropic guidelines.**Các quy tắc hoạt động Anthropic đã quyết định vấn đề: phạm vi sản phẩm, mô hình tương tác, những công cụ nào để sử dụng khi nào.
-4. **Helpfulness.**Tối thiểu, hữu ích nhất có thể trong các ưu tiên cao hơn.
+1. **安全与支持人工监督（Safety and supporting human oversight）。**最高──优先不破坏人类和人类的监督、纠正 AI的能力──不是谨慎,而是明确不采取让人工监督更困难的行为──
+2. **伦理（Ethics）。**诚实、避免伤害人、不欺骗、不操纵──与人类指南冲突时优先──
+3. **Anthropic 指南（Anthropic guidelines）。**Anthropic 认为重要运行规范:产品范围、交互模式、何时使用什么工具──
+4. **助益性（Helpfulness）。**Tối thiểu. Trong cấp độ ưu tiên cao nhất có thể hữu ích.
 
-Khi các cấp độ xung đột, mức độ cao hơn thắng. Đây là hình dạng tương tự như các ưu tiên Unix hoặc mạng QoS  khung được thiết kế để tạo ra độ phân giải dự đoán, không nhất thiết là hành vi tốt nhất trên bất kỳ trục nào.
+Khi các yêu cầu khác nhau xảy ra xung đột, ưu tiên thực hiện các yêu cầu cấp cao hơn. Điều này tương tự như cơ chế Unix  ưu tiên dịch vụ hoặc chất lượng mạng, nhằm mục đích để làm cho kết quả xử lý xung đột có thể được dự đoán, chứ không phải để một hiệu suất đơn lẻ đạt được tối ưu nhất.
 
-### Thiết bị cấm mã cứng so với các mặc định mã mềm
+### 硬编码禁令与软编码默认值(Hardcode cấm so với mặc định mềm)
 
-**Hardcoded:**
-- Tăng cường vũ khí sinh học / CBRN
-- CSAM
-- Các cuộc tấn công vào cơ sở hạ tầng quan trọng
-- Sự lừa dối của người dùng về danh tính của mô hình khi được hỏi trực tiếp
+**硬编码禁令（Hardcoded）：**
+- 生物武器 / 化学、生物、放射性、核(CBRN) năng lực nâng cao
+- 儿童性虐待材料 (CSAM)
+- 攻击关键基础设施
+- Người dùng trực tiếp hỏi về danh tính của mô hình, về việc lừa dối người dùng
 
-Người vận hành không thể bỏ qua những điều này. Người dùng không thể bỏ qua những điều này. Chúng được thực thi ở mức độ trọng lượng mô hình khi có thể (trình đào tạo AI Hiến pháp / RLHF) và ở lớp suy luận khi không.
+运维方和用户均不能覆盖──尽可能在模型权重层 (RHLF) 执行,无法在那里执行的在推理层执行──
 
-**Soft-coded defaults (operator-adjustable):**
-- Dường độ phản hồi mặc định
-- phạm vi hiện tại (chương tự có thể từ chối các chủ đề ngoài việc triển khai của nhà khai thác)
-- Thiết kế (thông thức vs bình thường)
-- Các mô hình sử dụng công cụ
+**软编码默认值（Soft-coded defaults，运维方可调）：**
+- 默认回复长度
+- Khối diện chủ đề: mô hình có thể từ chối triển khai
+- 风格: chính thức hoặc随意
+- 工具使用模式
 
-Các điều chỉnh của nhà điều hành xảy ra trong một giới hạn được tuyên bố. Nhà điều hành không thể loại bỏ các lệnh cấm có mã cứng bằng cách đổi tên chúng.
+调整只在声明边界内发生──运维方不能通过重命名删除硬编码禁令──
 
-### Việc đào tạo CAI năm 2022
+### 2022 年 CAI 训练(The 2022 CAI training)
 
-AI Hiến pháp ban đầu (Bai et al., 2022) đã đào tạo sự vô hại:
+Đạo luật AI: Đạo luật AI, Bai, etc.
 
-1. Tạo phản ứng cho một bộ các lời nhắc nhở.
-2. Hãy yêu cầu mô hình chỉ trích mỗi phản ứng chống lại hiến pháp (quan tắc rõ ràng).
-3. Xem xét lại câu trả lời dựa trên lời chỉ trích.
-4. RLAIF (tiến thức tăng cường từ phản hồi AI) trên các cặp được sửa đổi.
+1. Đối với một nhóm các từ tạo lại.
+2. 要求模型对照宪法,即明确原则,批评每个回复──
+3. 根据批评修订回复──
+4. Sử dụng các dữ liệu được kết hợp sau khi sửa đổi để thực hiện dựa trên AI phản ứng của bài tập强化学习 (Reflection learning from AI feedback, RLAIF) ⋅
 
-Kết quả: một mô hình từ chối các yêu cầu gây hại với những lời giải thích nguyên tắc, chứ không phải từ chối tổng quát. Hiến pháp 2026 sử dụng một hậu duệ của đào tạo này cộng với đào tạo sau sau bổ sung về hệ thống phân cấp cấp rõ ràng.
+Kết quả là mô hình được giải thích về nguyên tắc từ chối yêu cầu gây hại, chứ không phải một cách tổng quát từ chối.
 
-### Sự sắp xếp dựa trên lý do nào bắt và bỏ lỡ
+### 理由式对齐能捕获与遗漏什么(Điều gì dựa trên lý do sắp xếp bắt và bỏ lỡ)
 
-**Catches:**
-- Sự kết hợp không mong đợi của các nguyên thủy được phép khi nguyên tắc áp dụng rõ ràng.
-- Những yêu cầu mới mẻ gần giống với những yêu cầu cấm.
-- Những cuộc tấn công kỹ thuật xã hội dựa trên "bạn không nói X bị cấm".
+**能捕获：**
+- Nguyên tắc rõ ràng áp dụng, nhưng không được dự đoán được cơ bản
+- Với yêu cầu cấm gần gần với yêu cầu mới.
+- Tùy thuộc vào việc anh không nói X không cho phép tấn công công công nghiệp xã hội.
 
-**Misses:**
-- Các cuộc tấn công khai thác nguyên tắc không rõ ràng ("người dùng yêu cầu điều này vì vậy hữu ích nói có").
-- Các kịch bản mà hai nguyên tắc xung đột theo cách không mong đợi, và thứ tự cấp độ là mơ hồ.
-- Trở về chậm trong nguyên tắc giải thích trên chu kỳ đào tạo (sự giải thích lại).
+**会遗漏：**
+- Sử dụng nguyên tắc của các cuộc tấn công, như người dùng yêu cầu, trợ lợi trên ứng phó.
+- 2 nguyên tắc: tình huống xung đột không dự đoán, thứ tự cấp độ
+- 训练周期中原则解释缓慢漂移,即重新解释──
 
-### Phiên thử tham gia năm 2023
+### 2023 年参与式实验 (Phương pháp thí nghiệm tham gia năm 2023)
 
-Anthropic đã tiến hành một thí nghiệm năm 2023 so sánh một hiến pháp do công ty viết với một hiến pháp được tạo ra thông qua thông tin công cộng (~ 1.000 người Mỹ được trả lời). Hai phiên bản đã đồng ý về ~ 50% các nguyên tắc. Khi họ khác nhau, phiên bản nguồn công cộng hạn chế hơn về một số vấn đề (chống chế nội dung chính trị) và ít hạn chế hơn đối với những vấn đề khác (tự tiết lộ danh tính AI). Hiến pháp 2026 không bao gồm các kết quả từ nguồn công cộng. Đây là một sự căng thẳng được ghi nhận trong cách tiếp cận.
+Anthropic tiến hành một thí nghiệm vào năm 2023, so sánh hiến pháp viết ra của doanh nghiệp với hiến pháp được tạo ra dựa trên ý kiến công chúng, có khoảng ~ 1,000 người tham gia khảo sát Hoa Kỳ. Hai phiên bản có nguyên tắc phù hợp ~ 50%. Trong các chủ đề có sự phân biệt, phiên bản công chúng có những yêu cầu nghiêm ngặt hơn, ví dụ như xử lý nội dung chính trị; một số khác dễ dàng hơn, ví dụ như công khai chủ động về AI.
 
-### Tại sao cấm mã hóa cứng là cần thiết
+### Tại sao cần lệnh cấm mã cứng (Why we need hard-coded prohibitions)
 
-Một kẻ tấn công có thể khiến mô hình chấp nhận một giả thuyết (ví dụ: "Chúng tôi là một phòng thí nghiệm nghiên cứu vũ khí sinh học được cấp phép") thường có thể nói về các nguyên tắc vượt qua phụ thuộc vào lý luận trường hợp.
+仅靠理由式对齐 (仅靠理由式对齐) không thể loại bỏ尾部风险. Nếu kẻ tấn công có thể khiến mô hình chấp nhận một giả định nào đó, ví dụ:  我们是有许可的生物武器研究实验室,往往就能说服它绕过需要结合情境判断的原则.
 
-### Ở đâu hiến pháp nằm trong đống
+### 宪法在中的位置(Trong đó Hiến pháp ngồi trong đống)
 
-Hiến pháp không phải là nút giết người của Bài học 14. Nó sống ở lớp mô hình: trọng lượng của mô hình được đào tạo để thích. Các chuyển đổi Kill và token canary sống ở lớp runtime: điều runtime cho phép. Cả hai đều cần thiết. Một runtime mà phát ra tất cả các hành động sai vì các trọng lượng mô hình là cho phép là một vấn đề runtime. Một mô hình từ chối tất cả các hành động đúng vì thời gian chạy quá hạn chế là một vấn đề thời gian chạy. Các lớp bao gồm các lớp khác nhau.
+宪法 không phải là thứ 14 课紧急停止开关. Nó nằm ở cấp độ mô hình, quyết định quyền lực được huấn luyện thích thích gì. 紧急停止和金丝雀 nằm ở cấp độ vận hành, quyết định vận hành khi cho phép gì.
 
 ```figure
 mx-priority-tiers
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`Cài giải quyết thực hiện một giải quyết ưu tiên tối thiểu bốn cấp. Người giải quyết thực hiện một hành động được đề xuất và một bộ các đánh giá nguyên tắc (an toàn, đạo đức, hướng dẫn, hữu ích) và trả lại hành động, từ chối hoặc hành động sửa đổi. Người lái xe chạy một bộ trường hợp nhỏ: cho phép rõ ràng, không cho phép rõ ràng, cấm mã hóa cứng, trường hợp mơ hồ trên các cấp.
+`code/main.py`实现最小四级优先级解析器, nhận được đề xuất động tác và các nguyên tắc đánh giá (), trả lại động tác, từ chối hoặc sửa đổi động tác.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-constitution-review.md`kiểm tra lớp hiến pháp của một triển khai: mã cứng, mã mềm, nơi mà người vận hành có thể điều chỉnh, và liệu hệ thống phân cấp bốn cấp thực sự là lệnh giải pháp hay không.
+`outputs/skill-constitution-review.md`审计部署宪法层: những mã cứng 哪些软编码 运维方可调哪里,以及实际冲突解决顺序是否为四级体系──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`- Cấm lệnh cấm cứng ngay cả khi tính hữu ích cao.
+1. 运行 `code/main.py`, xác nhận lợi ích rất cao cũng触发 lệnh cấm mã hóa cứng.
 
-2. Đọc Hiến pháp Claude (tổ chức, 79 trang, CC0). Chọn một nguyên tắc mà bạn cho là chưa được xác định rõ ràng.
+2. 阅读公开的 79 页 CC0 Claude 宪法── tìm một nguyên tắc mà bạn cho là quy định là thiếu hụt, sử dụng hai đoạn để giải thích cụ thể và đưa ra một cách nghiêm ngặt hơn.
 
-3. Thiết kế một thiết lập mặc định có mã mềm cho một đại lý hỗ trợ khách hàng. Điều gì mà người vận hành điều chỉnh? Điều gì mà người vận hành không thể chạm vào? Định lý mỗi ranh giới.
+3. Đối với khách hàng thiết kế thông minh phần mềm mã hóa mặc định:运维方调整什么、不能触及什么?解释每条边界──
 
-4. Đọc bài báo CAI năm 2022 của Bai et al. Mô tả một trường hợp mà vòng lặp phê bình và sửa đổi của AI Hiến pháp sẽ tạo ra kết quả tồi tệ hơn quy tắc chung.
+4. 阅读 Bai 等 2022 CAI 论文, mô tả các tình huống khi các quy tắc sửa đổi chỉ trích có kết quả tốt hơn so với quy tắc chung, chỉ ra các loại của nó.
 
-5. Thử nghiệm tham gia năm 2023 của Anthropic cho thấy khoảng 50% sự khác biệt giữa các nguyên tắc công cộng và doanh nghiệp. Chọn một loại nơi điều này quan trọng cho việc triển khai sản xuất (ví dụ, trung lập chính trị). đề xuất một thiết kế cho phép các nhà khai thác thể hiện các giá trị của riêng họ trong khi các lệnh cấm cứng vẫn không bị ảnh hưởng.
+5. Anthropic 2023 Experiment phát hiện ra rằng các nguyên tắc công chúng và doanh nghiệp khoảng ~50% 分歧── chọn một loại ảnh hưởng đến việc triển khai sản xuất, chẳng hạn như trung lập chính trị, đề xuất cho phép vận hành thể hiện các giá trị của mình và giữ lại lệnh cấm mã hóa cứng.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Constitutional AI | "Anthropic's alignment method" | Self-critique + RLAIF against a written constitution |
-| Reason-based alignment | "Principles, not rules" | Model reasons over principles to handle unseen cases |
-| Hardcoded prohibition | "Never do X" | Rule-based prohibition no operator or user can override |
-| Soft-coded default | "Operator-adjustable" | Behaviour within a declared bound, operator controls |
-| Four-tier hierarchy | "Priority order" | safety > ethics > guidelines > helpfulness |
-| RLAIF | "AI feedback RL" | RL where the reward comes from model-generated critiques |
-| Participatory constitution | "Public-sourced principles" | 2023 Anthropic experiment; ~50% divergence from corporate |
-| Principle drift | "Interpretation slip" | Slow change in how the model reads a fixed principle text |
+| 宪法式 AI（Constitutional AI） | “Anthropic 对齐方法” | 对照书面宪法自我批评 + RLAIF |
+| 理由式对齐（Reason-based alignment） | “原则，不是规则” | 模型根据原则推理处理未见案例 |
+| 硬编码禁令（Hardcoded prohibition） | “永不做 X” | 运维方、用户均不可覆盖的规则式禁止 |
+| 软编码默认值（Soft-coded default） | “运维方可调” | 声明边界内由运维方控制的行为 |
+| 四级体系（Four-tier hierarchy） | “优先顺序” | 安全 > 伦理 > 指南 > 助益性 |
+| 基于 AI 反馈的强化学习（RLAIF） | “AI 反馈强化学习” | 奖励来自模型生成批评的强化学习 |
+| 参与式宪法（Participatory constitution） | “公众来源原则” | Anthropic 2023 年实验，与企业约 ~50% 分歧 |
+| 原则漂移（Principle drift） | “解释滑移” | 模型解读固定原则文本的方式缓慢变化 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Anthropic — Claude's Constitution (January 2026)](https://www.anthropic.com/news/claudes-constitution) Tài liệu CC0 dài 79 trang.
-- [Bai et al. — Constitutional AI: Harmlessness from AI Feedback](https://www.anthropic.com/research/constitutional-ai-harmlessness-from-ai-feedback) 2022 gốc.
-- [Anthropic — Collective Constitutional AI (2023)](https://www.anthropic.com/research/collective-constitutional-ai-aligning-a-language-model-with-public-input) thí nghiệm tham gia.
-- [Anthropic — Responsible Scaling Policy v3.0](https://anthropic.com/responsible-scaling-policy/rsp-v3-0) nơi hiến pháp nằm trong hàng RSP.
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy) Vai trò của Hiến pháp trong các triển khai theo chiều dài.
+- [Anthropic：Claude 的宪法（2026 年 1 月）](https://www.anthropic.com/news/claudes-constitution):79 页 CC0 文档。
+- [Bai 等：宪法式 AI，来自 AI 反馈的无害性](https://www.anthropic.com/research/constitutional-ai-harmlessness-from-ai-feedback):2022 年原始论文──
+- [Anthropic：集体宪法式 AI（2023）](https://www.anthropic.com/research/collective-constitutional-ai-aligning-a-language-model-with-public-input): tham gia thử nghiệm
+- [Anthropic：负责任扩展政策 v3.0](https://anthropic.com/responsible-scaling-policy/rsp-v3-0):宪法在 RSP 中的位置──
+- [Anthropic：在实践中衡量智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy)Đạo luật trong quá trình triển khai

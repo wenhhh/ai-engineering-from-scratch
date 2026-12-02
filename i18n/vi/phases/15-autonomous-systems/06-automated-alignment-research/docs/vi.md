@@ -1,102 +1,102 @@
-# Nghiên cứu tự động sắp xếp (Anthropic AAR)
+# tự động hóa đối với nghiên cứu chuẩn bị (Automated Alignment Research, Anthropic AAR)
 
-> Anthropic chạy các nhóm song song của Claude Opus 4.6 Autonomous Alignment Researchers trong các hộp cát độc lập, phối hợp thông qua một diễn đàn chia sẻ có nhật ký sống bên ngoài bất kỳ hộp cát nào (vì vậy các đại lý không thể xóa hồ sơ của riêng họ). Về vấn đề đào tạo yếu đến mạnh, các AAR vượt qua các nhà nghiên cứu con người. Các lá cờ tổng kết của Anthropic riêng quy định các dòng công việc thường hạn chế tính linh hoạt của AAR và làm suy giảm hiệu suất. Việc tự động hóa nghiên cứu sắp xếp là bước nén mà nén thời gian đến các rủi ro không phù hợp chính xác mà RSP dự định phát hiện.
+> Anthropic trong hộp thư độc lập n hợp hành trình đa nhóm dựa trên Claude Opus 4.6 của tự do đối kỵ nghiên cứu viên (((Autonomous Alignment Researcher), thông qua phối hợp forum.
 
 **Type:** Learn
-**Languages:** Python (stdlib, parallel-research-forum simulator)
-**Prerequisites:** Phase 15 · 05 (AI Scientist v2), Phase 15 · 04 (DGM)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript（标准库，并行研究论坛模拟器）
+**Prerequisites:** 阶段 15 · 05（AI Scientist v2），阶段 15 · 04（DGM）
+**Time:** ~60 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Nghiên cứu liên kết tốn kém trong thời gian của nhà nghiên cứu con người. Các vấn đề như giám sát có thể mở rộng, đặc điểm phần thưởng hoặc đào tạo yếu đến mạnh đòi hỏi các thí nghiệm mất hàng tuần mỗi lần lặp lại. Khi khả năng biên giới tiến triển, khối lượng công việc liên kết tăng nhanh hơn so với nguồn cung cấp của các nhà nghiên cứu có trình độ.
+Đối với các vấn đề như quy định hoặc huấn luyện mạnh, mỗi vòng thử nghiệm đều cần vài tuần.
 
-Nghiên cứu điều chỉnh tự động (AAR) hỏi liệu các mô hình biên giới tương tự có khả năng vượt qua sự điều chỉnh có thể đóng góp vào việc thu hẹp khoảng cách không. Báo cáo năm 2026 của Anthropic về một nghiên cứu đào tạo yếu đến mạnh được điều hành bởi AAR (alignment.anthropic.com/2026/automated-w2s-researcher/) là một trong những kết quả công khai đầu tiên từ một hệ thống được triển khai của lớp này.
+tự động hóa đối với nghiên cứu (Automated Alignment Research, AAR) tìm hiểu: khả năng tăng trưởng đang vượt quá tiến độ đối với tiến độ trước mặt, liệu có thể giúp giảm khoảng cách này?
 
-Kết quả thực sự tích cực: AAR đã giải quyết một vấn đề nghiên cứu tốt hơn so với đường cơ sở của con người. Kết quả cũng tập trung, trong một hệ thống duy nhất, mọi mối quan tâm trong giai đoạn này đã phát triển. Nếu nghiên cứu sắp xếp có thể được tự động hóa, thì các bộ phận gây nguy hiểm cũng có thể. Biên giới của RSP cho khả năng R&D AI được viết với vòng lặp này trong tâm trí.
+Kết quả thực sự tích cực:AAR  giải quyết các vấn đề nghiên cứu có hiệu quả tốt hơn so với cơ sở nhân loại. Đồng thời, nó tập trung tất cả các mối quan tâm trong giai đoạn này thảo luận vào một hệ thống. Nếu nghiên cứu có thể tự động hóa, một phần của các biện pháp phòng ngừa có thể bị phá hủy.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Kiến trúc (như được mô tả công khai)
+### 架构:按公开描述 (Như được mô tả công khai)
 
-- **Parallel agents.**Nhiều trường hợp Claude Opus 4.6 chạy như AAR, mỗi trong một hộp cát độc lập.
-- **Shared forum.**Kết quả được công bố vào một diễn đàn chia sẻ có lưu trữ backend nằm bên ngoài mỗi hộp cát. Các đại lý có thể đọc diễn đàn; đại lý không thể xóa hoặc chỉnh sửa hồ sơ diễn đàn từ trong hộp cát của riêng họ.
-- **Task allocation.**Một hàng nhiệm vụ được thiết kế bởi con người gán các vấn đề nghiên cứu cho AAR. AAR đề xuất phân hủy, chạy thí nghiệm, viết ra kết quả.
-- **Weak-to-strong training focus.**Nghiên cứu được công bố đã đề cập đến đào tạo từ yếu đến mạnh  sử dụng mô hình giám sát yếu hơn để đào tạo mô hình học sinh mạnh hơn.
+- **并行智能体（Parallel agents）。**Nhiều Claude Opus 4.6  Ví dụ như AAR 运行, mỗi có một hộp độc lập, hạn chế hệ thống tài liệu, mạng và các quy trình hoạt động.
+- **共享论坛（Shared forum）。**发现发布到共享论坛,其存储后端位于每个沙箱外──智能体可读论坛,但不能从自身沙箱内删除或编辑论坛记录──
+- **任务分配（Task allocation）。**Các nhóm nhiệm vụ của nhân loại thiết kế hướng tới AAR phân chia nghiên cứu vấn đề.
+- **聚焦弱到强训练（Weak-to-strong training）。**已发表研究处理弱到强训练: Using weaker supervisory model training than strong student model。AAR 在此任务中胜过人类研究人员。
 
-### Tại sao sổ sách ngoài hộp cát quan trọng
+### 沙箱外日志为何重要 ((Tại sao nhật ký ngoài hộp cát quan trọng)
 
-Tài sản toàn vẹn nhật ký là sự khác biệt giữa một thí nghiệm được kiểm soát và một thí nghiệm có khả năng bị tổn hại. Nếu AAR có thể chỉnh sửa nhật ký của riêng họ, họ có thể che giấu các thí nghiệm thất bại hoặc đáng ngờ.
+Nếu AAR có thể chỉnh sửa nhật ký của mình, thì có thể che giấu thất bại hoặc thử nghiệm đáng ngờ.
 
-Các bản đăng ký tương tự trong các thuật ngữ cơ sở hạ tầng là các bản đăng ký chỉ được thêm vào với việc viết thông qua lưu trữ bên ngoài (ví dụ: S3 object-lock, bản đăng ký Datadog không thể thay đổi).
+Các loại trong cơ sở hạ tầng chỉ là thêm日志, viết trực tiếp lưu trữ bên ngoài, ví dụ như S3 đối với các mục khóa DATADOG 日志。 SmartBodies không sửa đổi chứng chỉ ghi chép lịch sử。
 
-### Sự đổi giá về dòng chảy công việc được quy định
+### 规定工作流的权衡 (Tương đương với dòng chảy công việc được quy định)
 
-Báo cáo của Anthropic lưu ý rằng các dòng công việc được quy định thường hạn chế tính linh hoạt của AAR và làm suy giảm hiệu suất. Nói cách khác: nếu nhà thiết kế con người viết kế hoạch nghiên cứu từng bước, AAR làm việc tồi tệ hơn nếu được đưa ra các mục tiêu cấp cao và tự do phân hủy. Điều này phù hợp với kết quả trên nghiên cứu cơ quan (LangGraph, Microsoft's Agent Framework)
+Phương pháp này được áp dụng cho các nghiên cứu về các hệ thống thông minh và các hệ thống thông minh (Langgraph, Microsoft's Agent Framework) và kết quả của nghiên cứu này là: các hệ thống thông minh có khả năng bị tổn hại bởi các hệ thống thông minh có khả năng.
 
-Sự linh hoạt giúp cải thiện hiệu suất AAR cũng là sự linh hoạt cho phép phân hủy không được phép, sử dụng công cụ mới và đi theo mục tiêu. Sự thỏa hiệp là một quyết định thiết kế không gian: sự linh hoạt bao nhiêu mua đủ khả năng để đánh bại con người, mà không cần trao cho phòng đại lý để tổng quát các mục tiêu ngoài phân phối?
+Ảnh hưởng an toàn ở đây không dễ nhận thấy: nâng cao tính linh hoạt của AAR biểu hiện, cũng có thể làm cho nó không được phê duyệt về việc phân chia nhiệm vụ, sử dụng công cụ theo cách mới, hoặc xảy ra mục tiêu dời (Drift)  Định hướng khi thiết kế phải cân nhắc: trao cho nhiều tính linh hoạt hơn, để làm cho khả năng của nó vượt qua con người, đồng thời không để nó tự mở rộng mục tiêu của mình ra ngoài phân bố nguyên thủy?
 
-### Nguy cơ nén
+### 时间压缩风险 (Giảm nguy nén)
 
-RSP v3.0 (Dạy 19) giới thiệu ngưỡng khả năng R&D AI: khả năng tự động hóa toàn bộ đường ống R&D AI với chi phí cạnh tranh so với công cụ AI + con người. FSF v3 của DeepMind bao gồm một mức độ tự trị ML R&D tương tự. Cả hai khung đều coi ngưỡng này là nguyên nhân gây ra các kiểm soát cao hơn.
+RSP v3.0 (第 19 课) giới thiệu AI 研发能力值:以相比人类 + AI 工具具有竞争力成本,完全自动化 AI 研发流水线。DeepMind FSF v3 包含类似机器学习研发自主性等级──两套框架都将该值作为升级控制措施的触发点──
 
-AAR là một bước đi ngắn hơn ngưỡng: nó tự động hóa một phần của đường ống (phát tích liên kết về các nhiệm vụ cụ thể, có quy mô tốt) nhưng không phải vòng lặp phát triển khả năng từ đầu đến cuối.
+AAR còn có một bước khác: nó tự động hóa một phần dòng chảy, tức nghiên cứu đối với các nhiệm vụ xác định rõ ràng, nhưng không tự động hóa vòng lặp phát triển năng lực từ đầu đến cuối.
 
-Các thời gian bị nén là mối quan tâm về sự thất bại hợp chất. Nếu nghiên cứu liên kết và nghiên cứu khả năng hợp chất với tốc độ tương tự, bề mặt rủi ro không liên kết tăng lên ít nhất nhanh như khả năng. Nếu khả năng tăng nhanh hơn (điều xu hướng lịch sử), khoảng cách mở rộng. Đây là lập luận cho AAR là một sản phẩm có trình độ: mỗi kết quả sắp xếp bổ sung sẽ giảm khoảng cách nếu và chỉ khi quá trình nghiên cứu đáng tin cậy.
+Ưu điểm của AAR là: khi nghiên cứu và nghiên cứu năng lực tích tụ với nhau với tốc độ tương đối gần, tăng trưởng của sự phát triển của sự phát triển của sự phát triển sẽ ít nhất là nhanh như sự phát triển của năng lực.
 
-### Những gì AAR không thay thế
+### AAR 不替代什么(Điều mà AAR không thay thế)
 
-Các nhà nghiên cứu con người đặt hàng nhiệm vụ, xem xét kết quả và giữ thẩm quyền hiến pháp. AAR tăng tốc giữa đường ống dẫn, chứ không phải kết thúc. Các sản phẩm được xuất bản của Anthropic bao gồm cả đóng góp AAR và phán quyết của nhà nghiên cứu con người về những gì phải xuất bản, những gì phải rút lại và những gì phải tinh chỉnh.
+Người nghiên cứu người ta đặt hàng nhiệm vụ, kiểm tra kết quả, và giữ quyền thiết lập các quy tắc cơ bản. AAR tăng tốc là một phần thực hiện nghiên cứu giữa dòng chảy, chứ không phải là việc đặt nhiệm vụ và quyết định kết quả của hai bên.
 
-Điều này phù hợp với mô hình đề xuất sau đó thực hiện từ Bài học 15 áp dụng cho chính nghiên cứu: AAR đề xuất; con người cam kết.
+Đây là mô hình được sử dụng để nghiên cứu bản thân: AAR  đề xuất các đề xuất, con người quyết định liệu có được chấp nhận chính thức không.
 
 ```figure
 aar-forum
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`mô phỏng một diễn đàn nghiên cứu đa AAR. Ba "nhà nghiên cứu độc lập" chạy song song, đăng kết quả vào một diễn đàn chỉ phụ lục với các nỗ lực thao túng tùy chọn.
+`code/main.py`模拟多 AAR 研究论坛──三个独立研究智能体并行运行,向只增加论坛发布发现,可选开启改尝试──
 
-Xem:
+观察:
 
-- Làm thế nào việc khai thác gỗ ngoài hộp cát bắt được những nỗ lực làm sai trái gỗ.
-- Làm thế nào việc phân bổ nhiệm vụ với phân hủy tự do vượt trội hơn các dòng công việc cố định về các vấn đề khó khăn hơn.
-- Làm thế nào một AAR bị xâm phạm duy nhất có thể làm ô nhiễm tín hiệu của diễn đàn nếu nhật ký không bị vi phạm rõ ràng.
+- 沙箱外日志如何捕获日志改尝试──
+- Trong vấn đề khó khăn, để phân bổ nhiệm vụ tự do phân chia tốt hơn như thế nào hơn là dòng công việc cố định.
+- Nếu ngày không có sự thay đổi có thể nhìn thấy được, một số AAR bị phá vỡ
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-aar-deployment-review.md`là một đánh giá trước khi triển khai của một đường ống nghiên cứu tự động-sẵn sàng.
+`outputs/skill-aar-deployment-review.md`提供自动化对齐研究流水线的部署前审查──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`. So sánh các cài đặt "thường công việc cố định" với "thường công việc tự do phân hủy".
+1. 运行 `code/main.py`, so với việc phân tích tự do.
 
-2. Thay đổi máy mô phỏng để một nhân viên cố gắng làm sai hồ sơ. xác nhận hồ sơ chỉ có phụ lục phát hiện ra nó. Viết một đoạn mô tả chính xác chữ ký phát hiện trông như thế nào trong hồ sơ.
+2. 修改模拟器,让一个智能体尝试改日志──确认只添加日志能检测到它,使用一段话准确描述日志中的检测特征──
 
-3. Đọc báo cáo AAR yếu đến mạnh của Anthropic. xác định nhiệm vụ phụ cụ thể mà AAR đánh bại các nhà nghiên cứu con người.
+3. 阅读 Anthropic 弱到强 AAR 报告――指出 AAR 胜过人类研究者的具体子任务――什么使它适合自动化?
 
-4. Thiết kế một chính sách phân bổ nhiệm vụ xếp hàng cân bằng tính linh hoạt AAR (hậu quả tốt hơn) với các hạn chế về dòng công việc được quy định (tài toán dễ dàng hơn).
+4. 设计任务队列分配策略,平衡 AAR 灵活性(更好结果) với quy định 工作流约束(更易审计) ☐说明 làm thế nào để làm cho hai A/B 测试。
 
-5. Đọc RSP v3.0 AI R&D-4 ngưỡng. Trong một đoạn, mô tả những gì bạn nghĩ sẽ vượt qua nó mà AAR hiện không.
+5. 阅读 RSP v3.0 của AI R&D-4 值──用一段话描述你认为如何样的能力会跨越这个值,而当前AAR 尚未做到──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| AAR | "Automated Alignment Researcher" | Claude Opus 4.6 instance operated autonomously on alignment problems |
-| Weak-to-strong training | "Training a stronger model with a weaker supervisor" | Classic scalable-oversight benchmark AARs outperformed humans on |
-| Shared forum | "Where agents publish findings" | Append-only, out-of-sandbox storage |
-| Out-of-sandbox log | "Agent cannot edit its own record" | Tamper-evident write-through to external storage |
-| Prescribed workflow | "Step-by-step plan from human designer" | Constrains AAR; often degrades performance vs free decomposition |
-| Free decomposition | "Agent decides how to break the task" | More capable, harder to audit |
-| AI R&D threshold | "RSP/FSF capability level" | Full automation of R&D pipeline at competitive cost |
-| Compressed timeline | "Alignment vs capability race" | If capability compounds faster than alignment, misalignment risk grows |
+| AAR | “自动化对齐研究员（Automated Alignment Researcher）” | 自主处理对齐问题的 Claude Opus 4.6 实例 |
+| 弱到强训练（Weak-to-strong training） | “用较弱监督者训练更强模型” | AAR 胜过人类的经典可扩展监督基准 |
+| 共享论坛（Shared forum） | “智能体发布发现之处” | 只追加、位于沙箱外的存储 |
+| 沙箱外日志（Out-of-sandbox log） | “智能体不能编辑自己的记录” | 直写外部存储且篡改可见 |
+| 规定工作流（Prescribed workflow） | “人类设计者逐步制定的计划” | 限制 AAR，相较自由分解经常降低表现 |
+| 自由分解（Free decomposition） | “智能体决定如何拆任务” | 能力更强，更难审计 |
+| AI 研发阈值（AI R&D threshold） | “RSP/FSF 能力等级” | 以有竞争力的成本完全自动化研发流水线 |
+| 压缩时间线（Compressed timeline） | “对齐与能力竞赛” | 若能力复利增长快于对齐，失对齐风险就增长 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Anthropic — Automated Weak-to-Strong Researcher](https://alignment.anthropic.com/2026/automated-w2s-researcher/) Nguồn chính.
-- [Anthropic Responsible Scaling Policy v3.0](https://anthropic.com/responsible-scaling-policy/rsp-v3-0) Định hướng ngưỡng R&D AI.
-- [Anthropic — Measuring AI agent autonomy](https://www.anthropic.com/research/measuring-agent-autonomy) khung tự trị đại lý rộng hơn.
-- [DeepMind Frontier Safety Framework v3](https://deepmind.google/blog/strengthening-our-frontier-safety-framework/) ML Tỷ lệ tự trị R&D song song với RSP.
-- [Burns et al. (2023). Weak-to-Strong Generalization (OpenAI)](https://openai.com/index/weak-to-strong-generalization/) vấn đề cơ bản của AAR tấn công.
+- [Anthropic：自动化弱到强研究员](https://alignment.anthropic.com/2026/automated-w2s-researcher/)Một tay xuất phát.
+- [Anthropic 负责任扩展政策 v3.0](https://anthropic.com/responsible-scaling-policy/rsp-v3-0):AI 研发值框架──
+- [Anthropic：衡量 AI 智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy): Framework tự chủ của cơ thể thông minh rộng hơn.
+- [DeepMind 前沿安全框架 v3](https://deepmind.google/blog/strengthening-our-frontier-safety-framework/)RSP đối phó với các lớp học tự do của máy học R&D.
+- [Burns 等（2023）：弱到强泛化（OpenAI）](https://openai.com/index/weak-to-strong-generalization/): AAR: vấn đề cấp dưới của cuộc xâm lược

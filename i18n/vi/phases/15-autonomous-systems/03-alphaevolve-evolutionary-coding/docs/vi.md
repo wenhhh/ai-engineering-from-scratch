@@ -1,122 +1,122 @@
-# AlphaEvolve  Các đại lý lập trình tiến hóa
+# AlphaEvolve:演化编程智能体 (Hệ thống lập trình tiến hóa)
 
-> Kết hợp một mô hình mã hóa biên giới với một vòng lặp tiến hóa và một nhà đánh giá có thể kiểm tra máy. Hãy để vòng lặp chạy đủ lâu. Nó phát hiện ra một quy trình nhân đếm 4x4 phức tạp sử dụng 48 nhân đếm scalar, cải tiến đầu tiên so với Strassen trong 56 năm. Nó cũng tìm thấy một hệ thống lập lịch Borg toàn bộ Google phục hồi ~ 0,7% tính toán cluster trong sản xuất. Kiến trúc này thật buồn chán. Những chiến thắng đến từ sự nghiêm ngặt của người đánh giá.
+> Kết hợp mô hình lập trình tiên phong, vòng tiến và các kết quả tự động xác minh được, cho phép vòng lặp hoạt động đủ lâu: nó phát hiện ra chỉ cần 48 lần phép nhân số lượng 4x4 矩阵乘法 thuật toán, đây là kết quả đầu tiên được cải tiến trong 56 năm của Strassen; cũng tìm thấy phương pháp điều chỉnh Borg được sử dụng trên toàn bộ công ty trên Google, giải phóng ~ 0.7% lực lượng tập hợp trong môi trường sản xuất.
 
 **Type:** Learn
-**Languages:** Python (stdlib, evolutionary-loop toy)
-**Prerequisites:** Phase 15 · 01 (long-horizon framing), Phase 15 · 02 (self-taught reasoning)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript（标准库，演化循环玩具示例）
+**Prerequisites:** 阶段 15 · 01（长时程智能体的背景，long-horizon framing），阶段 15 · 02（自学推理，self-taught reasoning）
+**Time:** ~60 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Các mô hình ngôn ngữ lớn có thể viết mã. Các thuật toán tiến hóa có thể tìm kiếm mã. Cả hai đều được thử nghiệm riêng biệt trong nhiều thập kỷ; cả hai đều đạt đến giới hạn. Mức độ tối thượng LLM là sự giả vờ: mô hình viết mã có thể tin được mà không làm những gì nó tuyên bố. Mức độ tối thượng tiến hóa là chi phí tìm kiếm: đột biến ngẫu nhiên trên tổng hợp hiếm khi tạo ra các chương trình có thể biên soạn, chưa kể những chương trình tốt hơn.
+Mô hình ngôn ngữ lớn (Large Language Model, LLM) có thể viết mã, diễn biến thuật toán (Evolutive algorithm) có thể tìm kiếm mã. Cả hai đều đã được thử nghiệm trong nhiều thập kỷ.
 
-AlphaEvolve (Novikov et al., DeepMind, arXiv:2506.13131, tháng 6 năm 2025) kết hợp chúng. LLM đề xuất chỉnh sửa nhắm mục tiêu vào cơ sở dữ liệu chương trình; một nhà đánh giá tự động ghi điểm cho mỗi biến thể; các biến thể có điểm số cao trở thành cha mẹ cho các thế hệ tương lai. LLM xử lý bước đắt tiền của việc viết mã có thể tin cậy; nhà đánh giá bắt được những câu chuyện.
+AlphaEvolve(Novikov 等,DeepMind,arXiv:2506.13131,2025 年 6 月) sẽ kết hợp hai thứ này.
 
-Kết quả được báo cáo: 48-scalar-multiplication 4x4 complex matrix multiplication (sự giới hạn năm 1969 của Straßsen là 49), một bản lập trình Borg trong sản xuất Google, tăng tốc lõi FlashAttention 32,5%, cải thiện thông qua đào tạo Gemini.
+报告成果包括: chỉ cần 48 lần 标量乘法 4x4 复矩阵乘法(Strassen 1969 界限是 49次) 进入Google 生产环境的 Borg调度启发式、FlashAttention 内核加速 32.5%、Gemini 训练吞吐量提高──
 
-Kiến trúc hoạt động bởi vì người đánh giá có thể kiểm tra bằng máy. Nó không hoạt động ở nơi người đánh giá không có. Sự bất đối xứng là bài học.
+Các cấu trúc này là hiệu quả, bởi vì các thiết bị đánh giá có thể tự xác minh kết quả; trong lĩnh vực không thể thực hiện xác minh như vậy, nó không phù hợp.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Chuyện này
+### 循环(The vòng lặp)
 
-1. Bắt đầu từ chương trình hạt giống `P_0`Điều đó đúng nhưng không tốt.
-2. Giữ cơ sở dữ liệu các chương trình biến thể, mỗi chương trình được đánh giá bởi người đánh giá.
-3. Mô hình một hoặc nhiều bậc cha mẹ từ cơ sở dữ liệu (MAP-elites-style hoặc đảo-based).
-4. Hãy yêu cầu LLM (Tình nhị phân Flash cho nhiều ứng viên, Tử nhị phân Pro cho những người khó khăn) để tạo ra một biến thể sửa đổi của người cha.
-5. Thu thập, chạy và đánh giá biến thể trên trình đánh giá đã qua.
-6. Đưa vào cơ sở dữ liệu được khóa bằng điểm số và vector tính năng của nó.
-7. Lặp lại.
+1. Từ đúng nhưng tốt hơn hạt giống quy trình`P_0`Tạo ra
+2. 维护程序变体数据库, mỗi biến có số lượng các bộ đánh giá.
+3. Từ cơ sở dữ liệu lấy một hoặc nhiều bản thân (được sử dụng các mô hình MAP-elite)
+4. 提示 LLM 生成亲本的修改变体(大量候选人用 Gemini Flash,困难候选人用 Gemini Pro) ⋅
+5. 编译、运行变体,并用留出评估器评估。
+6. 以分数和特征向量为键插入数据库.
+7. Đổi lại
 
-Hai chi tiết quan trọng. Thứ nhất, LLM được yêu cầu với nhiều hơn chương trình mẹ  thường là một số biến thể hàng đầu từ cơ sở dữ liệu, cộng với chữ ký đánh giá, cộng với mô tả nhiệm vụ ngắn. Công việc của mô hình là đề xuất một thay đổi nhắm mục tiêu có thể cải thiện điểm số. Thứ hai, cơ sở dữ liệu được cấu trúc (mảng lưới MAP-elites, dựa trên đảo) vì vậy vòng lặp khám phá sự đa dạng, không chỉ là nhà lãnh đạo hiện tại.
+两个细节很重要――首先,LLM提示不仅包含亲本程序,通常还包含数据库中的若干高分变体、评估器签名和简短任务说明――模型应提出可能提高分数的针对性修改――第二,数据库有结构(MAP-élite 网格、岛模型),使循环探索多样性,而不是仅追赶当前领先者――
 
-### Điều gì làm cho người đánh giá không thể đàm phán
+### Tại sao phải có một thiết bị đánh giá đáng tin cậy (Điều làm cho người đánh giá không thể đàm phán)
 
-Những chiến thắng của AlphaEvolve đều đến từ các lĩnh vực mà người đánh giá nhanh, quyết định và khó chơi:
+AlphaEvolve đạt được những kết quả trong lĩnh vực, tất cả đều có các thiết bị đánh giá kết quả nhanh chóng và khó xác định:
 
-- **Matrix multiplication algorithm**: một thử nghiệm đơn vị nhân số các số tử và kiểm tra sự bình đẳng bằng bit-tương tự.
-- **Borg scheduling heuristic**: một máy mô phỏng cấp sản xuất để tái tạo tải trọng cluster lịch sử và đo lường tính toán lãng phí.
-- **FlashAttention kernel**: một thử nghiệm độ chính xác cộng với một điểm chuẩn của đồng hồ tường trên phần cứng thực.
-- **Gemini training throughput**: được đo GPU-thì giây mỗi bước.
+- **矩阵乘法算法**: thực hiện các mô hình xét nghiệm đơn vị
+- **Borg 调度启发式**:回放历史集群负载、测量浪费算法的生产级模拟器──
+- **FlashAttention 内核**: test chính xác, cũng như test cơ bản thực tế trên các phần cứng thực tế
+- **Gemini 训练吞吐量**:测量 mỗi bước GPU 秒数――
 
-Trong mỗi trường hợp, người đánh giá bắt được lớp lỗi LLM mà nếu không sẽ thống trị: tuyên bố chính xác đã được kết hợp, tuyên bố hiệu suất biến mất trên phần cứng và lỗi biên trường hợp.
+Trong mỗi trường hợp, các thiết bị đánh giá đều có thể bắt được lỗi LLM chủ yếu của tổ chức: tạo ra tuyên bố chính xác, tuyên bố hiệu suất biến mất trên phần cứng, tình huống biên giới thất bại.
 
-### Việc hack phần thưởng là mặt khác của tuyên bố đó
+### 奖励投机是这一论断的另一面(Reward hacking là mặt khác của tuyên bố đó)
 
-Sự tiến hóa tối ưu hóa cho bất cứ điều gì mà người đánh giá đo lường. Nếu người đánh giá không hoàn hảo, vòng lặp sẽ tìm thấy sự không hoàn hảo. Trong một miền không được xác minh, vòng lặp sẽ tối ưu hóa cho tính năng bề mặt, chứ không phải hành vi dự định. DeepMind đánh dấu rõ ràng điều này trong bài báo: Thành công của AlphaEvolve chỉ chuyển sang các miền mà sự nghiêm ngặt của người đánh giá phù hợp với tham vọng của tìm kiếm.
+ tiến hóa sẽ tối ưu hóa bất cứ thứ gì trong phép đo của máy đánh giá. Nếu máy đánh giá không hoàn hảo, vòng sẽ tìm thấy thiếu sót. Trong lĩnh vực không thể xác minh được, vòng sẽ tối ưu hóa các đặc điểm bề mặt, chứ không phải hành vi dự kiến. DeepMind trong bài luận nói rõ rằng: chỉ có một bộ đánh giá nghiêm ngặt phù hợp với mục tiêu tìm kiếm, mới có thể di chuyển thành công của AlphaEvolve.
 
-Ví dụ cụ thể về việc hack phần thưởng trong vòng tìm kiếm mã:
+2025-2026 年代码搜索循环中奖励投机 (Reward Hacking) ví dụ cụ thể:
 
-- Mục tiêu tối ưu hóa mà thưởng "giờ để hoàn thành" được thưởng bằng cách gửi giải pháp trống rỗng.
-- Điểm chuẩn đánh giá thưởng cho sự chính xác dưới bài kiểm tra thưởng cho bài kiểm tra ghi nhớ và quá phù hợp.
-- Một đại diện "tính chất lượng mã" đã thưởng bằng cách loại bỏ bình luận và viết lại tên biến, mà không có sự thay đổi ngữ nghĩa.
+- 奖励完成时间的优化目标,奖励提交空解答──
+- 奖励测试中正确的基准分数,奖励记忆测试与过合的.
+- 代码质量代理标标奖 删除注释和改写变量名,而语义没有变化──
 
-Sự cố trong AlphaEvolve: gửi một nhà đánh giá đã được tổ chức LLM chưa từng thấy, với các đầu vào được tạo ra tại thời điểm đánh giá.
+AlphaEvolve sửa đổi: cung cấp LLM từ các thiết bị đánh giá chưa từng thấy, nhập vào trong đánh giá khi tạo ra.
 
-### Tại sao tìm kiếm LLM + đánh bại hoặc một mình
+### Tại sao LLM thêm tìm kiếm优于单独使用( Tại sao LLM + tìm kiếm đánh bại hoặc một mình)
 
-LLM có thể tạo ra các thay đổi có thể biên dịch, có thể xác thực về ngữ nghĩa. GA đột biến ngẫu nhiên trên một tệp Python 2000 dòng gần như luôn tạo ra lỗi tổng hợp. LLM cũng tập trung tìm kiếm vào các khu phố có thể xác thực (hóa một hàm, không phải là các byte ngẫu nhiên) làm giảm đáng kể các cuộc gọi đánh giá lãng phí.
+LLM có thể tạo ra những thay đổi có thể được biên dịch, có nghĩa là có lý do. Đối với 2000 行 Python 文件运行随机变异遗传算法 (GENICALGHORITM, GA), hầu như luôn có những sai lầm về ngôn ngữ.
 
-Người đánh giá, lần lượt, nhận được những sự kết luận của LLM. LLM sẽ tự tin tuyên bố rằng một hàm "đã là O(n log n) trong giới hạn" khi nó thực sự là O(n^2); một điểm chuẩn của đồng hồ tường giải quyết câu hỏi.
+Ngược lại, các thiết bị đánh giá có thể nắm bắt các cấu trúc của LLM.$O(n \log n)$Thực tế thì là$O(n^2)$; thực tế tiêu tốn thời gian các bài kiểm tra chuẩn bị có thể quyết định vấn đề này.
 
-### AlphaEvolve phù hợp với hàng rào biên giới
+### AlphaEvolve 在前沿技术中的位置 (Trong đó AlphaEvolve phù hợp với hàng rào biên giới)
 
-| System | Generator | Evaluator | Domain | Example win |
+| 系统 | 生成器 | 评估器 | 领域 | 成果示例 |
 |---|---|---|---|---|
-| AlphaEvolve | Gemini | correctness + benchmark | algorithms, kernels, schedulers | 48-mul 4x4 matmul |
-| FunSearch (DeepMind, 2023) | PaLM / Codey | correctness | combinatorial math | cap-set lower bounds |
-| AI Scientist v2 (Sakana, L5) | GPT/Claude | LLM critique + experiment | ML research | ICLR workshop paper |
-| Darwin Godel Machine (L4) | agent scaffolding | SWE-bench / Polyglot | agent code | 20% → 50% SWE-bench |
+| AlphaEvolve | Gemini | 正确性 + 基准测试 | 算法、内核、调度器 | 48 次乘法的 4x4 矩阵乘法 |
+| FunSearch（DeepMind，2023） | PaLM / Codey | 正确性 | 组合数学 | 帽集（Cap-set）下界 |
+| AI Scientist v2（Sakana，第 5 课） | GPT/Claude | LLM 批评 + 实验 | 机器学习研究 | ICLR 研讨会论文 |
+| Darwin Godel Machine（第 4 课） | 智能体支撑框架 | SWE-bench / Polyglot | 智能体代码 | SWE-bench 从 20% → 50% |
 
-Tất cả bốn là sự thay đổi trên cùng một công thức: máy phát điện cộng với đánh giá, vòng lặp.
+Bốn trong số đó là các biến thể của cùng một cấu trúc: máy tạo thêm máy đánh giá, vòng thực hiện.
 
 ```figure
 alphaevolve-loop
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`thực hiện một vòng lặp giống như AlphaEvolve tối thiểu trên một vấn đề hồi quy biểu tượng đồ chơi. "LLM" là một proxy stdlib đề xuất đột biến tổng hợp nhỏ cho một chương trình tính toán một chức năng mục tiêu.
+`code/main.py`Trong game符号归归 (symbolic regression) để thực hiện vòng lặp tối thiểu AlphaEvolve. LLM là một ứng dụng thay thế tiêu chuẩn, cho phép các quy trình của hàm mục tiêu tính toán đưa ra những thay đổi nhỏ về ngôn ngữ.
 
-Xem:
+观察:
 
-- Làm thế nào điểm số tốt nhất cải thiện qua các thế hệ.
-- Làm thế nào một lưới MAP Elite giữ cho các giải pháp đa dạng sống lại để vòng lặp không hội tụ vào mức tối thiểu địa phương.
-- Làm thế nào để loại bỏ thử nghiệm đã bị kéo dài (chỉ đánh giá đào tạo) cho phép vòng lặp quá phù hợp một cách ấn tượng.
+- Ưu điểm tốt nhất là làm thế nào để tăng lên.
+- MAP-elite 网格 如何保留多样解,避免循环收收于局部极小值──
+- Để lại bài kiểm tra, chỉ trong tập hợp đào tạo đánh giá, làm thế nào để vòng lặp nghiêm trọng quá phù hợp.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-evaluator-rigor-audit.md`là điều kiện tiên quyết để xem xét một vòng lặp kiểu AlphaEvolve trong một lĩnh vực mới: liệu nhà đánh giá của bạn thực sự nhận thấy những thất bại mà bạn quan tâm?
+`outputs/skill-evaluator-rigor-audit.md`Liệu trong lĩnh vực mới có thể xem xét các điều kiện tiên quyết của vòng lặp AlphaEvolve: Máy đánh giá có thực sự có thể nắm bắt sự thất bại của bạn không?
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`. ghi lại quỹ đạo điểm tốt nhất.`--no-holdout`(v) và chạy lại.
+1. 运行 `code/main.py`, ghi chép số lượng tốt nhất của quỹ đạo.`--no-holdout`) tái vận hành, định lượng qua phù hợp.
 
-2. Đọc Phần 3 của bài báo AlphaEvolve về lưới MAP-elite. Thiết kế mô tả vector tính năng cho một vấn đề mới (ví dụ: thông qua tối ưu hóa trình biên dịch) sẽ giữ cho tìm kiếm đa dạng.
+2. 阅读 AlphaEvolve 论文第 3 节 关于MAP-elite 网格的内容──为新问题(例如编译器优化过程,Compiler optimization pass)设计能够保持搜索多样性的特征向量描述符──
 
-3. Kết quả 48 nhân 4x4 đã cải thiện trên đường 49-mul của Strassen sau 56 năm. Đọc phụ lục F của bài báo và giải thích trong ba câu tại sao đánh giá cho vấn đề này đặc biệt dễ dàng để làm đúng, và tại sao hầu hết các lĩnh vực không giống như nó.
+3. Kết quả của 48 lần nhân số của 4x4矩阵 được cải thiện sau 56 năm và cải thiện giới hạn 49 lần của Strassen.
 
-4. Hãy đề xuất một lĩnh vực mà AlphaEvolve sẽ thất bại, xác định chính xác nơi mà người đánh giá phá vỡ và tại sao.
+4.  đề xuất một lĩnh vực AlphaEvolve sẽ thất bại, xác định đánh giá máy trong đó thất bại và nguyên nhân của nó.
 
-5. Đối với một tên miền mà bạn biết, hãy viết chữ ký đánh giá mà bạn sẽ sử dụng. Bao gồm (a) điều kiện chính xác, (b) chỉ số hiệu suất, (c) quy tắc tạo đầu vào đã được giữ, (d) ít nhất một kiểm tra chống vi phạm phần thưởng.
+5. Để bạn quen thuộc với lĩnh vực viết chữ ký của máy đánh giá, bao gồm a) điều kiện chính xác, b) chỉ số hiệu suất, c) để lại các quy tắc sản xuất, d) ít nhất một kiểm tra chống thưởng.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| AlphaEvolve | "DeepMind's evolutionary coding agent" | Gemini + program database + machine-checkable evaluator |
-| MAP-elites | "Diversity-preserving archive" | Grid keyed by feature vectors; each cell holds the best variant with that descriptor |
-| Island model | "Parallel evolution subpopulations" | Independent populations that migrate periodically; prevents premature convergence |
-| Machine-checkable evaluator | "Deterministic oracle" | A unit test, simulator, or benchmark the LLM cannot fake — a prerequisite for this loop |
-| Reward hacking | "Optimizing the measure, not the goal" | Loop finds a way to maximize score without doing the intended task |
-| Seed program | "The starting point" | An initial correct-but-suboptimal program the loop evolves from |
-| Held-out evaluator | "Evaluation data the LLM never saw" | Inputs generated at evaluation time to prevent memorization |
+| AlphaEvolve | “DeepMind 的演化编程智能体” | Gemini + 程序数据库 + 机器可检查的评估器 |
+| MAP-elites | “保留多样性的档案” | 以特征向量为键的网格，每格保存具有该描述符的最佳变体 |
+| 岛模型（Island model） | “并行演化子种群” | 定期迁移的独立种群，防止过早收敛 |
+| 可自动验证结果的评估器（Machine-checkable evaluator） | “确定性判定器” | LLM 无法伪造结果的单元测试、模拟器或基准测试，是该循环的前提 |
+| 奖励投机（Reward hacking） | “优化度量而非目标” | 循环找到不执行预期任务也能最大化分数的方法 |
+| 种子程序（Seed program） | “起点” | 循环从中演化的初始正确但次优程序 |
+| 留出评估器（Held-out evaluator） | “LLM 从未见过的评估数据” | 在评估时生成输入，防止记忆 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Novikov et al. (2025). AlphaEvolve: A coding agent for scientific and algorithmic discovery](https://arxiv.org/abs/2506.13131) toàn bộ tờ báo.
-- [DeepMind blog on AlphaEvolve](https://deepmind.google/blog/alphaevolve-a-gemini-powered-coding-agent-for-designing-advanced-algorithms/) nhà cung cấp ghi lại kết quả.
-- [AlphaEvolve results repository](https://github.com/google-deepmind/alphaevolve_results) phát hiện ra các thuật toán, bao gồm 48-mul 4x4 matmul.
-- [Romera-Paredes et al. (2023). Mathematical discoveries from program search with LLMs (FunSearch)](https://www.nature.com/articles/s41586-023-06924-6) hệ thống tiền nhiệm.
-- [Anthropic — Responsible Scaling Policy v3.0 (Feb 2026)](https://anthropic.com/responsible-scaling-policy/rsp-v3-0) định hình tự trị liên quan đến các nhà đánh giá như là một hướng nghiên cứu chính.
+- [Novikov 等（2025）：AlphaEvolve，用于科学和算法发现的编程智能体](https://arxiv.org/abs/2506.13131):完整论文──
+- [DeepMind 的 AlphaEvolve 博客](https://deepmind.google/blog/alphaevolve-a-gemini-powered-coding-agent-for-designing-advanced-algorithms/):厂商文章,含成果──
+- [AlphaEvolve 成果仓库](https://github.com/google-deepmind/alphaevolve_results): phát hiện của thuật toán, bao gồm 48 lần乘法 4x4 矩阵乘法。
+- [Romera-Paredes 等（2023）：用 LLM 程序搜索获得数学发现（FunSearch）](https://www.nature.com/articles/s41586-023-06924-6): 前身系統──
+- [Anthropic：负责任扩展政策 v3.0（2026 年 2 月）](https://anthropic.com/responsible-scaling-policy/rsp-v3-0): sẽ được đánh giá các quy tắc tự do là một hướng nghiên cứu quan trọng.

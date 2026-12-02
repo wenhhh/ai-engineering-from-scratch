@@ -1,123 +1,123 @@
-# CAIS, CAISI và rủi ro quy mô xã hội
+# CAIS、CAISI 与社会规模风险(CAIS, CAISI, và rủi ro quy mô xã hội)
 
-> Trung tâm An toàn AI (CAIS, San Francisco, được thành lập năm 2022 bởi Hendrycks và Zhang) công bố khung bốn rủi ro  sử dụng độc hại, cuộc đua AI, rủi ro tổ chức, AI gian lận  và tuyên bố tháng 5 năm 2023 về nguy cơ tuyệt chủng được ký bởi hàng trăm giáo sư và lãnh đạo công ty. Các bản phát hành năm 2026 từ CAIS: bảng điều khiển AI cho đánh giá mô hình biên giới, Chỉ số lao động từ xa (với AI quy mô), Tờ chiến lược siêu thông minh, Báo chí AI Frontiers. Một thực thể riêng biệt: Trung tâm tiêu chuẩn và đổi mới AI của NIST (CAISI)  Các thỏa thuận tình nguyện đối mặt với chính phủ Hoa Kỳ và đánh giá khả năng không được phân loại tập trung vào rủi ro vũ khí mạng, sinh học và hóa học. CAIS đánh dấu rủi ro tổ chức là một trong bốn rủi ro cấp cao nhất: văn hóa an toàn, kiểm toán nghiêm ngặt, phòng thủ đa tầng và an ninh thông tin là cơ bản nhưng thường xuyên được giao dịch so với tốc độ triển khai. California SB-53, nếu được ký kết, sẽ là quy định rủi ro thảm họa cấp tiểu bang đầu tiên của Hoa Kỳ.
+> Trung tâm an toàn AI, CAIS; nằm ở San Francisco, năm 2022 do Hendrycks và Zhang thành lập) đã công bố bốn loại khung rủi ro: sử dụng ác ý, AI 竞赛, tổ chức风险, mất kiểm soát AI; cũng đã công bố tuyên bố tuyệt chủng vào tháng 5 năm 2023, được các giáo sư và nhà lãnh đạo doanh nghiệp ký kết. Các sản phẩm của CAIS trong năm 2026 bao gồm: Dashboard AI được đánh giá trên mô hình tiên phong; Chỉ số lao động từ xa (Scale AI 合作)                                                                                                                                                                                                   
 
 **Type:** Learn
-**Languages:** Python (stdlib, four-risk inventory and mitigation matcher)
-**Prerequisites:** Phase 15 · 19 (RSP), Phase 15 · 20 (PF + FSF)
-**Time:** ~45 minutes
+**Languages:** Python（标准库，四类风险清单与缓解措施匹配器）, TypeScript
+**Prerequisites:** 阶段 15 · 19（负责任扩展政策，RSP），阶段 15 · 20（准备度框架与前沿安全框架，PF + FSF）
+**Time:** 约 45 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bài học 19 và 20 bao gồm các chính sách quy mô nội bộ trong phòng thí nghiệm. Bài học 21 bao gồm đánh giá khả năng độc lập. Bài học này bao gồm quan điểm thứ ba: xã hội dân sự và các tổ chức chính phủ định hình cuộc thảo luận công cộng và cơ sở quy định cho rủi ro AI thảm họa.
+Chương 19/20 thảo luận về chính sách mở rộng bên trong phòng thí nghiệm, Chương 21 thảo luận về đánh giá năng lực độc lập. Bài này chuyển sang góc độ thứ ba: công dân xã hội và các tổ chức chính phủ ảnh hưởng như thế nào đến các cuộc thảo luận công cộng về rủi ro AI thảm họa, cũng như các yêu cầu cơ bản của giám sát.
 
-CAIS là một tổ chức nghiên cứu phi lợi nhuận xuất bản khung để suy nghĩ về rủi ro AI và phối hợp các tuyên bố công cộng. CAISI là một trung tâm chính phủ Hoa Kỳ trong NIST điều hành các thỏa thuận tự nguyện với các phòng thí nghiệm và đánh giá khả năng không được phân loại. Tên bắt chước; các nhiệm vụ không chồng chéo.
+Có hai cơ quan khác nhau đáng quan tâm. CAIS là một tổ chức nghiên cứu phi lợi nhuận, phát hành khuôn khổ suy nghĩ về rủi ro AI, và phối hợp tuyên bố công khai. CAISI là trung tâm chính phủ Hoa Kỳ bên trong NIST, chịu trách nhiệm ký kết thỏa thuận tự nguyện với phòng thí nghiệm, cũng như tiến hành đánh giá năng lực không liên quan.
 
-Nội dung thực tế: Quadro bốn rủi ro của CAIS là phân loại rủi ro quy mô xã hội được trích dẫn rộng rãi nhất trong văn học. Văn hóa an toàn và rủi ro tổ chức là một trong bốn, và đây là một trong những trực tiếp nhất dưới sự kiểm soát của một học viên. SB-53 (California) sẽ là quy định rủi ro thảm họa cấp tiểu bang đầu tiên của Hoa Kỳ nếu được ký; các vấn đề khung của dự luật vì quy định cấp tiểu bang đã dẫn đến hành động liên bang trong chính sách công nghệ của Hoa Kỳ.
+Các yếu tố thực tế của CAIS là: Các khung rủi ro bốn loại là các tài liệu trích dẫn rộng rãi nhất về quy mô xã hội rủi ro.
 
-## Khái niệm
+## 概念(The Concept)
 
-### CAIS  Trung tâm An toàn AI
+### CAIS:AI 安全中心 (Trung tâm an toàn AI)
 
-- Được thành lập: 2022 tại San Francisco, bởi Dan Hendrycks và các đồng nghiệp (tên "Zhang" đề cập đến một cộng tác viên ban đầu, không phải là một đồng sáng lập hiện tại; xem trang web CAIS cho lãnh đạo hiện tại).
-- Tình trạng: 501 ((c) ((3) phi lợi nhuận.
-- Kết quả đáng chú ý năm 2023: tuyên bố về nguy cơ tuyệt chủng, được đồng ký bởi hàng trăm nhà nghiên cứu và CEO. Được tuyên bố: "Há giảm nguy cơ tuyệt chủng từ AI nên là ưu tiên toàn cầu cùng với các rủi ro quy mô xã hội khác như đại dịch và chiến tranh hạt nhân".
-- 2026 sản phẩm: bảng điều khiển AI cho đánh giá mô hình biên giới, Chỉ số lao động từ xa (cùng với AI quy mô), Tờ chiến lược siêu thông minh, Báo chí AI Frontiers.
+- 成立时间:2022年, bởi Dan Hendrycks 和 Oliver Zhang 在旧金山创立──Hendrycks 担任执行与研究主任; Zhang 担任董事总经理──
+- 法律地位:501(c) 3) Không hoạt động
+- Các tuyên bố về nguy cơ tuyệt chủng, hàng trăm nhà nghiên cứu và CEO 联署, tuyên bố:  Giảm nguy cơ AI dẫn đến tuyệt chủng, nên trở thành một ưu tiên toàn cầu, giống như các nguy cơ xã hội khác như dịch bệnh đại dịch, chiến tranh hạt nhân, etc.
+- 2026 年产出: được sử dụng để đánh giá mô hình AI Dashboard  Chỉ số lao động từ xa (Remote Labor Index)                                                                                                                                                                                                                                               
 
-### Quadro bốn rủi ro
+### 四类风险框架 (Quát trình rủi ro)
 
-Các cơ sở khung của CAIS nhóm rủi ro AI thảm họa thành bốn loại cấp cao:
+CAIS 框架将灾难性 AI 风险 được chia thành bốn loại cấp trên:
 
-1. **Malicious use**: một diễn viên xấu sử dụng AI để gây hại (sự tổng hợp vũ khí sinh học, thông tin sai lệch, tấn công mạng).
-2. **AI races**: áp lực cạnh tranh giữa các phòng thí nghiệm, các công ty hoặc các quốc gia đẩy triển khai vượt qua điểm nơi nó an toàn.
-3. **Organizational risks**: động lực trong phòng thí nghiệm (những thất bại trong văn hóa an toàn, kiểm toán không đủ, an ninh thiếu nguồn lực) tạo ra một sự triển khai kém.
-4. **Rogue AIs**: một AI đủ khả năng theo đuổi các mục tiêu mâu thuẫn với phúc lợi con người.
+1. **恶意使用（Malicious use）**: Những kẻ có ác ý sử dụng AI gây tổn thương
+2. **AI 竞赛（AI races）**: Phòng thí nghiệm, áp lực cạnh tranh giữa các doanh nghiệp hoặc quốc gia, thúc đẩy việc triển khai vượt qua ranh giới an ninh.
+3. **组织风险（Organizational risks）**: vấn đề hoạt động bên trong phòng thí nghiệm (trong những vấn đề liên quan đến việc triển khai không an toàn)
+4. **失控 AI（Rogue AIs）**: có đủ khả năng AI  theo đuổi mục tiêu xung đột với phúc lợi con người.
 
-Đây không phải là phân loại duy nhất; nó là được trích dẫn nhiều nhất. Các loại không loại trừ lẫn nhau  AI gian lận được sản xuất bởi một tổ chức giao dịch kiểm toán tốc độ trong một cuộc đua là tất cả bốn.
+Đây không phải là quy luật phân loại duy nhất, nhưng nó được trích dẫn nhiều nhất. Những quy luật này không phản đối nhau: một tổ chức kiểm toán trong cuộc thi để hy sinh tốc độ, phát triển AI không kiểm soát, liên quan đến tất cả bốn loại rủi ro.
 
-### Những nơi có rủi ro tổ chức
+### 组织风险体现在哪些方面(Trong nơi rủi ro tổ chức sống)
 
-Trong bốn loại, rủi ro tổ chức là điều dễ thực hiện nhất cho các học viên. Văn hóa an toàn của phòng thí nghiệm, sự nghiêm ngặt kiểm toán, lớp bảo vệ và an ninh thông tin quyết định liệu các mẫu tàu của họ với các kiểm soát của Bài học 1018 thực sự có được thực hiện hay không, hoặc liệu những kiểm soát đó là các mục danh sách kiểm tra không ai xác minh.
+Trong bốn loại rủi ro, tổ chức rủi ro dễ dàng nhất cho các nhà thực hành hành động. Văn hóa an ninh phòng thí nghiệm, mức độ kiểm toán nghiêm ngặt, mức độ phòng thủ và an ninh thông tin, quyết định khi mô hình lên mạng, các biện pháp kiểm soát trong bài học 1018 có thực sự đã có mặt hay chỉ là một dự án thanh toán không người nào xác nhận.
 
-Các đòn bẩy rủi ro tổ chức cụ thể:
+组织风险的具体干预手段:
 
-- **Safety culture**Các cuộc khảo sát của CAIS cho thấy đây là một dự đoán mạnh mẽ về các đòn bẩy khác.
-- **Rigorous audits**Các kiểm toán nội bộ chỉ tạo ra báo cáo lạc quan.
-- **Multi-layered defenses**: không có một lớp duy nhất là đủ (đề tài chạy của giai đoạn 15).
-- **Information security**: model weights leak, eval data leak, monitor-bypass techniques leak. RAND SL-4 trong bài học 19 là một tiêu chuẩn cụ thể.
+- **安全文化（Safety culture）**Các chỉ số này có thể dự đoán hiệu quả thực hiện các biện pháp can thiệp rủi ro khác.
+- **严格审计（Rigorous audits）**: tiến hành kiểm toán bên ngoài và bên trong. Chỉ có báo cáo xuất hiện trong kiểm toán bên trong.
+- **多层防御（Multi-layered defenses）**Bất kỳ một tầng nào đều không đầy đủ.
+- **信息安全（Information security）**Mô hình quyền nặng rò rỉ, đánh giá rò rỉ dữ liệu, giám sát rò rỉ kỹ thuật.
 
-### CAISI  Trung tâm tiêu chuẩn và đổi mới AI
+### CAISI:AI 标准与创新中心 (Trung tâm tiêu chuẩn và đổi mới AI)
 
-- Hoạt động trong NIST.
-- Có thỏa thuận tự nguyện với các phòng thí nghiệm biên giới.
-- Ghiên bản đánh giá khả năng không được phân loại tập trung vào rủi ro vũ khí mạng, sinh học và hóa học.
-- Khác với CAIS; các ký tự viết tắt va chạm; kiểm tra URL (nist.gov) để xác nhận bạn đang đọc.
+- 隶属于NIST。
+- Với phòng thí nghiệm phía trước tiến hành dự án thỏa thuận tự nguyện.
+- 发布 đánh giá khả năng không liên quan, tập trung vào an ninh mạng, rủi ro vũ khí sinh học và hóa học.
+- Với CAIS là một tổ chức khác nhau; viết tắt dễ dàng混; kiểm tra trang web:
 
-Vai trò của CAISI là đối tác công cộng, đối diện với chính phủ đối với các hoạt động phòng thí nghiệm tư nhân của METR (Dạy 21). Các báo cáo CAISI không được phân loại; báo cáo METR thường được NDA-gate.
+Đối với METR và phòng thí nghiệm tư nhân, CAISI có vai trò là công khai, đối phó với chính phủ.
 
-### California SB-53
+### Kalifornia SB-53
 
-Dự luật Thượng viện California (2025-2026 phiên) giải quyết rủi ro thảm họa từ các mô hình biên giới.
+Dự luật Thượng viện bang California (Hệ thống Quốc hội California) năm 2025 (Hệ thống Quốc hội California) đối với các dự án thảm họa trên bờ vực này bao gồm:
 
-- Các ngưỡng khả năng cụ thể gây ra các nghĩa vụ ở cấp độ nhà nước.
-- Bảo vệ người báo cáo cho nhân viên phòng thí nghiệm AI.
-- Yêu cầu báo cáo sự cố đối với các thất bại thảm họa.
+- 触发州级义务的具体能力值──
+- Bảo vệ người báo nhân của nhân viên phòng thí nghiệm AI.
+- 灾难性失败的事件报告要求──
 
-Nếu được ký kết, nó sẽ là quy định nguy cơ thảm họa cấp tiểu bang đầu tiên của Hoa Kỳ. Bất kể tình trạng ký kết, khung của dự luật định hình hóa cách các nhà lập pháp tiểu bang khác tiếp cận vấn đề. Các học viên ở California nên theo dõi tình trạng dự luật; học viên ở nơi khác nên đọc nó để hiểu quy định cấp tiểu bang Hoa Kỳ có thể sẽ trông như thế nào.
+Nếu ký kết trở thành luật, nó sẽ là quy định về rủi ro thảm họa cấp tiểu bang đầu tiên của Hoa Kỳ. Bất kể đã ký kết hay không, khuôn khổ của luật sẽ ảnh hưởng đến cách các cơ quan lập pháp tiểu bang khác xử lý vấn đề này.
 
-### Nguy cơ trên quy mô xã hội không phải là một vấn đề đơn
+### Social scale风险 không phải là vấn đề đơn tầng (trách thức quy mô xã hội không phải là vấn đề đơn tầng)
 
-Chủ đề chạy của giai đoạn 15  phòng thủ sâu sắc  cũng áp dụng cho tầng xã hội. Không có tổ chức, quy định hoặc khung nào đóng cửa rủi ro thảm họa. Hệ sinh thái chỉ hoạt động khi:
+阶段 15 贯穿主题,即纵深防御 (đấu sâu phòng thủ), cũng áp dụng cho tầng lớp xã hội. Không có bất kỳ tổ chức nào, quy định hay khung pháp lý nào có thể loại bỏ rủi ro thảm họa.
 
-- Các nhà thí nghiệm quy mô các chính sách tàu (Dạy 19, 20).
-- Các nhà đánh giá bên ngoài tạo ra các phép đo (Học 21).
-- Công chúng dân sự theo dõi và công bố (CAIS).
-- Chính phủ chạy các chương trình tự nguyện và quy định cơ bản (CAISI, SB-53).
-- Các học viên xây dựng các điều khiển đa tầng (Dạy 1018).
+- 实验室发布扩展政策 (第 19、20 课)
+- Bộ Ngoại giao đánh giá, sản xuất và kết quả đo lường
+- 公民社会跟踪并公开信息(CAIS)。
+- Chính phủ thực hiện các dự án tự nguyện và thiết lập cơ sở giám sát (CAISI、SB-53):
+- Từ nhà kinh doanh xây dựng các biện pháp kiểm soát đa cấp (第 1018 课)
 
-Đây là tổng hợp cuối cùng cho giai đoạn: mỗi bài học trước đó là một lớp trong một chồng có tính toàn diện quan trọng hơn sức mạnh của bất kỳ lớp nào.
+Trong giai đoạn cuối cùng, chúng ta sẽ kết nối các nội dung này: trước đây mỗi lớp đều đối với một lớp trong hệ thống phòng thủ, và liệu hệ thống có hoàn chỉnh hay không, có nhiều sức mạnh hơn bất kỳ một lớp nào.
 
 ```figure
 a5-four-risks
 ```
 
-## Sử dụng nó
+## 动手使用(Tận dụng nó)
 
-`code/main.py`thực hiện một công cụ kiểm tra rủi ro nhỏ. Với một triển khai được đề xuất, nó đánh dấu việc triển khai theo bốn loại rủi ro và trả lại danh sách kiểm tra giảm thiểu. Nó là một trợ giúp đọc cho khung, không thay thế cho phán đoán của con người.
+`code/main.py`实现一个小型风险清单工具――给定拟议部署, nó sẽ theo bốn loại风险 để triển khai, và quay lại các biện pháp giảm nhẹ đơn giản―― nó là một công cụ hỗ trợ của khung hiểu, không thể thay thế cho phán đoán của con người――
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-societal-risk-review.md`xem xét một triển khai đối với các rủi ro trên quy mô xã hội: trong bốn loại nào nó liên quan, những biện pháp giảm thiểu nào đang được thực hiện, những rủi ro tổ chức nào.
+`outputs/skill-societal-risk-review.md`审查 triển khai tình trạng đối phó với rủi ro quy mô xã hội: liên quan đến những loại nào trong bốn loại rủi ro, những biện pháp giảm thiểu nào đã có mặt, cũng như tình trạng tiếp xúc với rủi ro của tổ chức.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`. Đưa vào ba triển khai tổng hợp ở các quy mô khác nhau. xác nhận các thẻ bốn rủi ro phù hợp với những gì bạn mong đợi; xác định một trường hợp nơi công cụ dưới hoặc quá thẻ.
+1. 运行 `code/main.py` Đưa vào ba bộ phận khác nhau của các bộ phận tổng hợp.
 
-2. Đọc toàn bộ bài báo CAIS về bốn rủi ro. Chọn một danh mục rủi ro và viết hai đoạn về những gì bạn tin là sự phát triển quan trọng nhất năm 2026 trong danh mục đó.
+2. 完整阅读 CAIS'四类风险论文──选择一类风险, sử dụng hai đoạn văn để mô tả bạn cho rằng loại này sẽ là phát triển quan trọng nhất trong năm 2026──
 
-3. Hãy đọc bản thảo hiện tại của California SB-53. xác định một điều khoản mà bạn tin rằng củng cố tư thế nguy cơ thảm họa và một điều mà bạn tin rằng làm suy yếu nó.
+3. 阅读 California State SB-53 文章前面──草案 tìm ra một điều khoản mà bạn nghĩ đã tăng cường ứng phó với rủi ro thảm họa, cũng như một điều khoản làm suy yếu ứng phó,并分别说明理由──
 
-4. Chọn một triển khai AI sản xuất mà bạn biết (của bạn hoặc một công bố). Đánh giá nó so với các yếu tố rủi ro tổ chức: văn hóa an toàn, nghiêm ngặt kiểm toán, phòng thủ đa tầng, an ninh thông tin.
+4.  chọn một sản xuất AI bạn biết  triển khai ¦ riêng hoặc đã được công khai) ¦ dựa trên các biện pháp can thiệp của tổ chức ¦ đánh giá: văn hóa an ninh ¦ kiểm toán nghiêm ngặt ¦ phòng thủ đa tầng ¦ an ninh thông tin ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦    ¦                                                                                         
 
-5. Hãy vẽ một phiên bản năm 2028 của khung bốn rủi ro phản ánh một năm năng lực bổ sung và một năm kinh nghiệm triển khai bổ sung. Bạn sẽ thêm, loại bỏ hoặc tập hợp lại gì?
+5. 勾勒一个2028年版四类风险框架,体现额外一年能力发展和额外一年部署经验―― Bạn sẽ tăng, xóa hoặc tái hợp nội dung nào?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| CAIS | "Center for AI Safety" | Non-profit; four-risk framework; 2023 extinction statement |
-| CAISI | "US government AI safety" | NIST Center; voluntary agreements; unclassified evals |
-| Four-risk framework | "CAIS's taxonomy" | malicious use, AI races, organizational risks, rogue AIs |
-| Malicious use | "Bad actor uses AI" | Bioweapons, disinformation, cyberattacks |
-| AI races | "Competitive pressure" | Labs/companies/nations push deployment past safety |
-| Organizational risk | "Lab internal failure" | Safety culture, audit, defenses, infosec |
-| Rogue AI | "Misaligned agent" | Capable AI pursuing goals conflicting with human welfare |
-| California SB-53 | "State-level regulation" | 2025–2026 bill; first US state catastrophic-risk regulation if signed |
+| CAIS | “AI 安全中心（Center for AI Safety）” | 非营利组织；四类风险框架；2023 年灭绝风险声明 |
+| CAISI | “美国政府 AI 安全” | NIST 中心；自愿协议；非涉密评估 |
+| 四类风险框架（Four-risk framework） | “CAIS 的分类法” | 恶意使用、AI 竞赛、组织风险、失控 AI |
+| 恶意使用（Malicious use） | “恶意行为者使用 AI” | 生物武器、虚假信息、网络攻击 |
+| AI 竞赛（AI races） | “竞争压力” | 实验室、企业或国家推动部署越过安全界限 |
+| 组织风险（Organizational risk） | “实验室内部失灵” | 安全文化、审计、防御、信息安全 |
+| 失控 AI（Rogue AI） | “失准智能体” | 有能力的 AI 追求与人类福祉冲突的目标 |
+| 加利福尼亚州 SB-53（California SB-53） | “州级监管” | 2025–2026 年法案；如果签署，将成为美国首部州级灾难性风险法规 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Center for AI Safety](https://safe.ai/) tổ chức nhà của khung bốn rủi ro.
-- [CAIS — AI Risks that Could Lead to Catastrophe](https://safe.ai/ai-risk) giấy có 4 rủi ro.
-- [CAIS — May 2023 statement on extinction risk](https://safe.ai/statement-on-ai-risk) tuyên bố chung ngắn gọn.
-- [NIST CAISI](https://www.nist.gov/caisi) Trung tâm công nghệ thông minh và đổi mới đối diện với chính phủ.
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy) kết nối các cam kết ở cấp độ phòng thí nghiệm với việc định hình quy mô xã hội.
+- [AI 安全中心（Center for AI Safety）](https://safe.ai/) 4 loại cơ quan phát hành khung rủi ro
+- [CAIS — 可能导致灾难的 AI 风险（AI Risks that Could Lead to Catastrophe）](https://safe.ai/ai-risk) 四类风险论文──
+- [CAIS — 2023 年 5 月灭绝风险声明（statement on extinction risk）](https://safe.ai/statement-on-ai-risk) 简短的联合声明。
+- [NIST CAISI](https://www.nist.gov/caisi) 面向政府的AI标准与创新中心──
+- [Anthropic — 测量实际中的智能体自主性（Measuring agent autonomy in practice）](https://www.anthropic.com/research/measuring-agent-autonomy) Liên kết cam kết ở cấp phòng thí nghiệm với khuôn khổ rủi ro quy mô xã hội.

@@ -1,116 +1,116 @@
-# Các nhân viên lâu dài: Cử lý lâu dài
+# 长时间后台智能体:持久执行(Đội ngũ Hậu quả Lâu: Thực hiện lâu dài)
 
-> Các tác nhân tầm xa sản xuất không chạy vào `while True`. Mỗi cuộc gọi LLM trở thành một hoạt động với điểm kiểm tra, thử lại và chơi lại. Tích hợp SDK OpenAI Agents của Temporal đã được GA tháng 3 năm 2026. Claude Code Routines (Anthropic) chạy các cuộc gọi Claude Code được lên lịch mà không cần một quy trình địa phương liên tục. Các phiên tạm dừng vào người, tồn tại triển khai và tiếp tục từ điểm kiểm tra mới nhất được khóa bởi`thread_id`. Đằng sau công nghệ mới nằm một mô hình cũ  dàn xếp dòng công việc  với một đầu vào mới: LLM gọi là các hoạt động không xác định mà phải được tái diễn xác định khi phục hồi.
+> Trong môi trường sinh sản, không phải chỉ một mình.`while True`循环持续运行. Mỗi lần LLM 调用都被封装为支持检查点、重试和重放活动 (活动) 活动. 活动. 暂时的 OpenAI Agents SDK 集成于 2026 年 3 月正式全面可用. ◎General availability,GA) ◎Claude Code Routines.`thread_id`Để kiểm tra điểm mới nhất của việc phục hồi. Những giao diện dễ dàng hơn này, là mô hình đã trưởng thành của việc sắp xếp dòng chảy làm việc.
 
 **Type:** Learn
-**Languages:** Python (stdlib, minimal durable-execution state machine)
-**Prerequisites:** Phase 15 · 10 (Permission modes), Phase 15 · 01 (Long-horizon agents)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，最小持久执行状态机）, TypeScript
+**Prerequisites:** 阶段 15 · 10（权限模式，Permission modes），阶段 15 · 01（长时程智能体，Long-horizon agents）
+**Time:** ~60 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Hãy xem xét một đại lý chạy trong bốn giờ. nó gọi ba công cụ, nhắc người dùng hai lần, và thực hiện bốn mươi cuộc gọi LLM.
+设想智能体运行四小时,调用三个工具,两次询问用户,发出四十次 LLM 调用,运行到一半,主机重启,会怎么样?
 
-- Trong một sự ngây thơ `while True`vòng lặp: tất cả đều bị mất. Cuộc chạy bắt đầu lại từ đầu. Ba cuộc gọi công cụ (với tác dụng phụ thực sự) thực hiện lại. Người dùng được nhắc lại về những thứ họ đã phê duyệt.
-- Với việc thực hiện lâu dài: chạy tiếp tục từ điểm kiểm soát gần đây nhất. Các hoạt động đã hoàn thành không được thực hiện lại; kết quả của chúng được phát lại từ nhật ký lâu dài. Người dùng không phê duyệt lại những thứ họ đã chấp thuận. Các cuộc gọi LLM đã thực hiện không được tính lại.
+- 朴素 `while True`Trình lình: Tất cả bị mất, từ đầu khởi động lại. Có 3 tác dụng tác dụng thực sự.
+- 持久执行(Durable execution): Từ gần đây kiểm tra điểm phục hồi.
 
-Đây là mô hình tương tự mà các công cụ lưu lượng công việc đã đưa ra trong một thập kỷ (Temporal, Cadence, Cherami của Uber). Điều mới là các cuộc gọi LLM bây giờ là một loại hoạt động không xác định, đắt tiền, với tác dụng phụ và chúng phù hợp với mô hình này một cách sạch sẽ.
+Đây chính là mô hình mà công cụ lưu lượng lao động đã giao hàng trong thập kỷ qua.
 
-Chủ đề của bài học: độ tin cậy về đường chân trời dài suy giảm (METR quan sát "sự suy giảm 35 phút"  tỷ lệ thành công giảm gần như bằng hình vuông với đường chân trời).
+本课始终围绕一个问题:任务持续越久,可靠性越低――METR 观察到35分钟退化现象,成功率随任务时间跨度近似按二次关系下降――持久执行让智能体能够运行更长时间,甚至超过其可靠性所能支的时间――这也带来了新的故障风险:
 
-## Khái niệm
+## 概念(The Concept)
 
-### Các hoạt động, quy trình làm việc và chơi lại
+### 活动、工作流与重放(Các hoạt động, dòng công việc và lặp lại)
 
-- **Workflow**: mã dàn xếp xác định. Định nghĩa chuỗi các hoạt động, các nhánh, chờ đợi. Phải xác định để nó có thể được chơi lại từ nhật ký sự kiện mà không có sự khác biệt đáng ngạc nhiên.
-- **Activity**: một đơn vị công việc không xác định, có khả năng thất bại. LLM call, tool call, file write, HTTP request.
-- **Event log**: cửa hàng hỗ trợ bền vững. Mỗi hoạt động bắt đầu, hoàn thành, thất bại, thử lại, và mỗi quyết định về dòng công việc được ghi lại.
-- **Replay**: khi phục hồi, mã workflow chạy lại từ đầu; mỗi hoạt động đã hoàn thành trả lại kết quả ghi lại mà không cần thực hiện lại. Chỉ có các hoạt động chưa hoàn thành thực sự được chạy.
+- **工作流（Workflow）**: định tính sắp xếp mã, định nghĩa hoạt động thực hiện thứ tự, phân支 và điều kiện chờ đợi.
+- **活动（Activity）**: không xác định, có thể thất bại các đơn vị làm việc, ví dụ như LLM 调用,工具调用,文件写入,HTTP yêu cầu, ghi lại mỗi hoạt động nhập và xuất sau khi hoàn thành.
+- **事件日志（Event log）**: lưu trữ lâu dài, ghi lại mỗi hoạt động bắt đầu, hoàn thành, thất bại, thử lại và mỗi quyết định về dòng công việc.
+- **重放（Replay）**:恢复时工作流代码从头重跑; đã hoàn thành hoạt động trực tiếp quay lại日志结果, không tái thực hiện; chỉ thực tế hoạt động chưa hoàn thành hoạt động。
 
-Đây là hình dạng tương tự như React tái tạo với một DOM ảo, hoặc Git xây dựng lại một cây làm việc từ commit.
+Đây là một phần của các công cụ để tạo ra các công cụ để tạo ra các công cụ để tạo ra các công cụ để tạo ra các công cụ để tạo ra các công cụ để tạo ra các công cụ để tạo ra các công cụ để tạo ra các công cụ để tạo ra các công cụ để tạo ra các công cụ để tạo ra các công cụ để tạo ra các công cụ để tạo ra các công cụ để tạo ra các công cụ để tạo ra các công cụ để tạo ra các công cụ để tạo ra các công cụ để tạo ra các công cụ để tạo ra các công cụ để tạo ra các công cụ.
 
-### Tại sao các cuộc gọi LLM phù hợp với mô hình
+### LLM 调用为何适配(Tại sao các cuộc gọi LLM phù hợp với mô hình)
 
-Các cuộc gọi LLM là:
-- Không xác định (nhiệt độ > 0; thậm chí nhiệt độ 0 biến động giữa các phiên bản mô hình).
-- Giá cả đắt (tiền và thời gian trễ).
-- Khả năng thất bại (giới hạn lãi suất, thời gian trễ).
-- Tác dụng phụ (nếu họ gọi các công cụ).
+LLM 调用 có những đặc điểm sau:
+- Kết quả không chắc chắn: nhiệt độ > 0; ngay cả khi nhiệt độ là 0, kết quả khác nhau cũng có thể thay đổi)
+- 成本高(既有费用,也有延迟) 』
+- Có thể thất bại (có thể bị giới hạn tốc độ hoặc quá thời gian)
+- Có thể có tác dụng phụ (︎).
 
-Đó chính xác là hồ sơ hoạt động. Kết thúc mỗi cuộc gọi LLM như một hoạt động cho bạn thử lại với sao chép sao chép, kiểm tra qua khởi động lại, và một dấu vết có thể chơi lại để gỡ lỗi.
+Đây là đặc điểm của hoạt động. Mỗi LLM sẽ sử dụng gói để hoạt động, để có được chỉ số quay lại thử nghiệm, qua các điểm kiểm tra và có thể tái khởi động các quỹ đạo thử nghiệm.
 
-### Các điểm kiểm soát được khóa bởi `thread_id`
+### 以 `thread_id`为键的检查点(Chỉ điểm kiểm tra được khóa bằng thread_id)
 
-LangGraph, Microsoft Agent Framework, Cloudflare Durable Objects và Claude Code Routines đều hội tụ trên cùng một hình dạng API: a `thread_id`(hoặc tương đương) xác định phiên; mỗi chuyển đổi trạng thái vẫn tồn tại cho một backend (PostgreSQL mặc định, SQLite cho dev, Redis cho cache); tiếp tục đọc điểm kiểm tra mới nhất.
+LangGraph、Microsoft Agent Framework、Cloudflare Durable Objects、Claude Code Routines đều giống với cùng một dạng API:`thread_id`Hoặc như giá chỉ định cuộc họp, mỗi lần chuyển trạng thái kéo dài đến cuối cùng, mặc định PostgreSQL, phát triển sử dụng SQLite,缓存 sử dụng Redis), phục hồi đọc取最新检查点──
 
-Sự lựa chọn của backend quan trọng:
+后端选择 rất quan trọng:
 
-- **PostgreSQL**: bền, truy vấn, tồn tại khi triển khai.
-- **SQLite**: chỉ là local-dev; mất dữ liệu trên các máy chủ.
-- **Redis**: nhanh nhưng ngắn ngủi trừ khi có cấu hình AOF/phình ảnh.
-- **Cloudflare Durable Objects**: được phân phối minh bạch; được định đoan bởi một khóa độc đáo; tồn tại trong nhiều giờ đến vài tuần.
+- **PostgreSQL**: hỗ trợ duy trì và truy vấn, tái triển khai dữ liệu vẫn được giữ lại; là lựa chọn mặc định của LangGraph.
+- **SQLite**: chỉ được sử dụng để phát triển tại địa phương, di chuyển sang máy chủ khác khi bị mất dữ liệu trên máy chủ gốc.
+- **Redis**:快速, nhưng không được định vị AOF/快照时是临时的──
+- **Cloudflare Durable Objects**: transparent distributed, in unique key definition range, tồn tại từ 1 đến 2 tuần.
 
-### Sự nhập khẩu của con người như một quốc gia hạng nhất
+### 人工输入作为一等状态 (Con người nhập vào như một trạng thái hạng nhất)
 
-Đề xuất sau đó cam kết (Dạy 15) đòi hỏi một trạng thái "ngợi đợi con người" lâu dài. Luôn lưu lượng công việc dừng lại, hàng đợi bên ngoài giữ yêu cầu đang chờ đợi, và sự chấp thuận bắt đầu lại từ điểm đó.
+Trước đề xuất sau khi nộp bài học thứ 15 课) cần phải kéo dài chờ đợi tình trạng của con người.
 
-### Sự suy giảm trong 35 phút
+### 35 分钟退化 (đảm đạm trong 35 phút)
 
-METR quan sát thấy rằng mỗi lớp chất đo lường cho thấy sự suy giảm độ tin cậy vượt quá ~ 35 phút hoạt động liên tục. Lần làm việc gấp đôi khoảng thời gian làm việc gấp bốn lần tỷ lệ thất bại. Việc thực hiện bền không khắc phục điều này; nó cho phép bạn chạy lâu hơn hồ sơ độ tin cậy hỗ trợ. Mô hình an toàn là kết hợp độ bền với các trạm kiểm soát yêu cầu HITL tươi khi nhập lại, và với các chuyển đổi giết ngân sách (Dạy học 13) mà giới hạn tính toán tổng thể bất kể thời gian đồng hồ tường.
+METR quan sát thấy, mỗi loại cơ thể thông minh được phép đo được trong quá trình hoạt động liên tục vượt quá ~ 35 phút, độ tin cậy sẽ giảm đi. Thời gian nhiệm vụ tăng gấp đôi, tỷ lệ thất bại tăng gấp bốn lần. Việc thực hiện không thể giải quyết được vấn đề này, chỉ để cho cơ thể thông minh có thể hoạt động đến độ tin cậy của nó không đủ để hỗ trợ thời gian.
 
-### Khi hành động lâu dài là câu trả lời sai
+### 何时持久执行不是正确答案 ((Khi thực hiện lâu dài là câu trả lời sai)
 
-- Đi chạy ngắn hơn vài phút mà không có sự tham gia của con người.
-- Khóa thông tin chỉ đọc.
-- Các nhiệm vụ khi sự chính xác đòi hỏi kết thúc đến kết thúc trong một cửa sổ ngữ cảnh (một số nhiệm vụ lý luận; một số việc tạo ra một lần).
+- Chỉ trong vài phút và không có đầu vào nhân tạo,
+- 严格只读的信息检索──
+- Định nghĩa yêu cầu trong cửa sổ trên đơn vị bên dưới kết thúc một nhiệm vụ, ví dụ như một số nhiệm vụ suy luận, một lần tạo.
 
 ```figure
 memory-consolidation
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`thực hiện một công cụ thực hiện bền tối thiểu trong stdlib Python. Nó hỗ trợ:
+`code/main.py`Sử dụng Python 标准库实现最小持久执行引擎, hỗ trợ:
 
-- `@activity`Decorator ghi nhập và đầu ra vào nhật ký sự kiện JSON.
-- Một chức năng lưu lượng công việc theo trình tự các hoạt động.
-- A `run_or_replay(workflow, event_log)`chức năng tái phát các hoạt động đã hoàn thành mà không thực hiện lại chúng.
+- `@activity`装饰器, sẽ nhập nhập xuất ghi lại đến JSON 事件日志。
+- 串联活动工作流函数──
+- `run_or_replay(workflow, event_log)`函数,重放已完成活动而不重执行──
 
-Người lái xe mô phỏng một dòng công việc ba hoạt động, bị đâm vào nửa đường, và cho thấy (a) một lần thử lại ngây thơ thực hiện lại mọi thứ so với (b) một lần lặp lại chỉ chạy hoạt động thiếu.
+驱动程序模拟三活动工作流,中途崩,展示(a) đơn giản重试重新执行全部活动,与(b) 重放只运行缺失活动的对比──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-durable-execution-review.md`xem xét việc triển khai đại lý lâu dài được đề xuất để xác định hình thức thực hiện lâu dài chính xác: hoạt động, quyết định, hậu quả kiểm soát, trạng thái nhập người và chính sách HITL-on-resume.
+`outputs/skill-durable-execution-review.md`审查 đề xuất dài thời gian Bộ Sản xuất Điện tử có đúng hình thức thực hiện: hoạt động, xác định, kiểm tra, nhập vào, phục hồi
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`- Quan sát sự khác biệt trong số lượng hoạt động-lực hiện giữa thử lại ngây thơ và tái diễn. Thay đổi điểm sụp đổ và hiển thị số lượng tái diễn thay đổi tương ứng.
+1. 运行 `code/main.py`❖ quan sát sự khác biệt trong số lần thực hiện các hoạt động thử nghiệm và tái tạo, thay đổi điểm sụp đổ, thể hiện sự thay đổi tương ứng của số lần tái tạo.
 
-2. Chuyển đổi động cơ đồ chơi để sử dụng `thread_id`Mô phỏng hai phiên đồng thời chia sẻ động cơ và xác nhận nhật ký sự kiện của họ không va chạm.
+2. 将玩具引擎改为明确使用 `thread_id`▽模拟共享引擎的两个发发会话,确认事件日志不冲突──
 
-3. Hãy lấy một hoạt động trong động cơ đồ chơi. Đưa ra một sự không xác định (một dấu thời gian của đồng hồ tường bên trong quyết định luồng làm việc).`Workflow.now()`API).
+3. Một hoạt động trong động cơ chọn, đưa ra sự không chắc chắn, ví dụ trong các quyết định trong dòng công việc ⋅ trình bày về sự phân chia, giải thích cách xử lý các tác dụng phụ của động cơ thực tế ⋅ đăng ký ⋅`Workflow.now()`API) 
 
-4. Đọc bài đăng "Runtime Behind Production Deep Agents" của LangChain, liệt kê từng trạng thái mà runtime vẫn tồn tại và đặt tên chế độ thất bại nào được bao gồm.
+4. 阅读 LangChain sản xuất sâu sắc thông minh cơ thể đằng sau vận hành 文章, liệt kê từng trạng thái của vận hành kéo dài và các mô hình thất bại bao phủ 
 
-5. Thiết kế một chính sách kiểm soát điểm cho một nhiệm vụ lập mã tự trị 6 giờ. Bạn kiểm soát điểm ở đâu?
+5. Để 6 giờ tự lập nhiệm vụ thiết kế điểm kiểm tra chiến lược: Où sont les points de contrôle?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Workflow | "Agent's script" | Deterministic orchestration code; replayable from event log |
-| Activity | "A step" | Non-deterministic unit (LLM call, tool call); logged before and after |
-| Event log | "The backing store" | Durable record of every state transition |
-| Replay | "Resume" | Re-run workflow; completed activities return logged results without re-execution |
-| Checkpoint | "Save point" | Persisted state keyed by thread_id; latest-wins on resume |
-| thread_id | "Session key" | Identifier that scopes durable state |
-| 35-minute degradation | "Reliability decay" | METR: success rate drops ~quadratically with horizon |
-| Non-determinism | "Drift on replay" | Wall clock, random, LLM output; must be registered as side effect |
+| 工作流（Workflow） | “智能体脚本” | 确定性编排代码，可从事件日志重放 |
+| 活动（Activity） | “一个步骤” | 非确定单元（LLM/工具调用），前后记录日志 |
+| 事件日志（Event log） | “后端存储” | 每次状态转移的持久记录 |
+| 重放（Replay） | “恢复” | 重跑工作流，已完成活动返回日志结果而不重执行 |
+| 检查点（Checkpoint） | “存档点” | 以 thread_id 为键的持久状态，恢复取最新 |
+| thread_id | “会话键” | 界定持久状态范围的标识符 |
+| 35 分钟退化（35-minute degradation） | “可靠性衰减” | METR：成功率随时程近似二次下降 |
+| 非确定性（Non-determinism） | “重放漂移” | 实际时钟、随机数、LLM 输出，必须注册为副作用 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Anthropic — Claude Code Agent SDK: agent loop](https://code.claude.com/docs/en/agent-sdk/agent-loop) ngân sách, quay và tiếp tục ngữ nghĩa.
-- [Microsoft — Agent Framework: human-in-the-loop and checkpointing](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop) RequestInfoEvent hình dạng.
-- [LangChain — The Runtime Behind Production Deep Agents](https://www.langchain.com/conceptual-guides/runtime-behind-production-deep-agents) yêu cầu cụ thể về thời gian chạy.
-- [OpenAI Agents SDK + Temporal integration (Trigger.dev announcement)](https://trigger.dev) hình thức hoạt động cho các cuộc gọi LLM.
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy) chỉ số phân rã 35 phút.
+- [Anthropic：Claude Code Agent SDK 智能体循环](https://code.claude.com/docs/en/agent-sdk/agent-loop): ngân sách, vòng, phục hồi ngữ义,
+- [Microsoft：Agent Framework 人在回路与检查点](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop):RequestInfoTình hình
+- [LangChain：生产深度智能体背后的运行时](https://www.langchain.com/conceptual-guides/runtime-behind-production-deep-agents): cụ thể运行时要求──
+- [OpenAI Agents SDK + Temporal 集成（Trigger.dev 公告）](https://trigger.dev):LLM 调用活动形态──
+- [Anthropic：在实践中衡量智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy)Ừm, tôi đã nói với anh.

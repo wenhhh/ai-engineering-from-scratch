@@ -1,117 +1,117 @@
-# Tâm cảnh của các tác nhân lập trình tự trị (2026)
+# Bản đồ bản thân lập trình của Smartphone
 
-> SWE-bench Verified đã tăng từ 4% lên 80,9% trong vòng chưa đầy ba năm. Cùng Claude Sonnet 4.5 ghi 43,2% trên SWE-agent v1 và 59,8% trên Cline tự động OpenHands (trước đây là OpenDevin) là nền tảng được cấp phép MIT hoạt động nhất và vòng lặp CodeAct của nó thực hiện các hành động Python trực tiếp trong một hộp cát thay vì các cuộc gọi công cụ JSON. Các số tiêu đề che giấu một vấn đề về phương pháp: 161 trong số 500 nhiệm vụ SWE-bench Verified chỉ yêu cầu thay đổi đường dây 12, và SWE-bench Pro (10 nhiệm vụ đường dây) nằm ở mức 2359% cho các mô hình biên giới tương tự.
+> SWE-bench Verified trong vòng ba năm từ 4% lên đến 80,9%。 cùng Claude Sonnet 4.5 trên SWE-agent v1 lên tới 43,2%, trong Cline tự chủ模式下 đạt 59,8%: mô hình xung quanh支框架 như hiện nay cũng quan trọng như mô hình chính nó。OpenHands(原 OpenDevin) là nền tảng 许可 MIT hoạt động nhất, có CodeAct 循环 trực tiếp trong hộp thực hiện Python động, thay vì JSON 工具调用。 rõ ràng số liệu ẩn phương pháp câu hỏi: trong 500 bài viết của SWE-bench Verified, 161 bài viết chỉ cần thay đổi 12 bài; tương tự mô hình tiền tuyến trong SWE-bench Pro10 bài viết trên bài viết) chỉ có 2359%。
 
 **Type:** Learn
-**Languages:** Python (stdlib, CodeAct vs JSON tool-call comparison)
-**Prerequisites:** Phase 14 · 07 (Tool use), Phase 15 · 01 (Long-horizon agents)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript（标准库，CodeAct 与 JSON 工具调用对比）
+**Prerequisites:** 阶段 14 · 07（工具使用，Tool use），阶段 15 · 01（长时程智能体，Long-horizon agents）
+**Time:** ~45 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-"Đại diện lập trình nào là tốt nhất" là câu hỏi sai lầm. Câu hỏi đúng là: trên một phân phối nhiệm vụ phù hợp với công việc của tôi, với các giàn khoan tôi sẽ chạy trong sản xuất, tôi có được độ tin cậy cuối đến cuối như thế nào?
+                                                                                                                                                                                                                                                              
 
-Giữa năm 2022 và 2026, lĩnh vực này đã học được rằng sàn nhà  lớp lấy lại, lập kế hoạch, hộp cát, vòng chỉnh sửa-thêm lại, định dạng phản hồi  chịu tải. Claude Sonnet 4.5 trên SWE-agent v1 đạt điểm 43,2% trên SWE-bench Verified; cùng một mô hình bên trong giàn tay tự động của Cline đạt điểm 59,8%. 16.6 điểm khác biệt tuyệt đối, cùng trọng lượng. Mô hình cơ bản là một thành phần; vòng lặp là sản phẩm.
+Từ năm 2022 đến năm 2026, ngành công nghiệp nhận ra rằng khung hình hỗ trợ (Scaffolding) rất quan trọng, bao gồm cả kiểm tra tầng, lập trình viên, hộp thư, biên tập chứng minh vòng lặp, phản hình thức. Claude Sonnet 4.5 配 SWE-agent v1, trên ghế SWE-Bench Verified đạt 43,2%; cùng mô hình đưa vào khung tự chủ Cline, đạt 59,8%.
 
-Vấn đề đồng hành là sự bão hòa điểm chuẩn ẩn lại sự lùi. SWE-bench Verified gần như bão hòa, và đuôi dễ làm (161 trong 500 nhiệm vụ đòi hỏi ≤ 2 dòng) kéo điểm số cao nhất lên. Chất lượng thế giới thực được đo tốt hơn trên các phân phối như SWE-bench Pro (10 + thay đổi dòng), nơi cùng một nhà lãnh đạo vẫn ngồi ở 2359%.
+Một vấn đề khác là, điểm chuẩn kết quả gần 和后, có thể che giấu khả năng thực tế của sự trở lại. SWE-bench Verified 已接近 和,难度分布中偏简单任务(500 bài học 161 bài học chỉ cần sửa đổi ≤2 行) Lấy cao kết quả của hệ thống dẫn đầu.
 
-## Khái niệm
+## 概念(The Concept)
 
-### SWE-bench, một đoạn
+### 一段话 hiểu SWE-bench(SWE-bench, một đoạn)
 
-SWE-bench (Jimenez et al.) lấy các vấn đề thực của GitHub với các bản vá thực tại và yêu cầu một đại lý sản xuất một bản vá mà làm cho bộ thử nghiệm vượt qua. SWE-bench Verified (OpenAI, 2024) là một bộ phận 500 nhiệm vụ do con người điều chỉnh với các nhiệm vụ mơ hồ và bị phá vỡ được loại bỏ. SWE-bench Pro là người kế nhiệm khó khăn hơn  các nhiệm vụ đòi hỏi 10 + dòng thay đổi, nơi các đại lý biên giới hiện tại ngồi ở 2359%.
+SWE-bench(Jimenez 等) sử dụng带真实修复补丁的 GitHub 问题, yêu cầu các bộ máy thông minh tạo ra các bộ máy thử nghiệm thông qua sửa chữa。SWE-bench Verified(OpenAI,2024) là bộ máy 500 bài được chọn nhân tạo, loại bỏ các nhiệm vụ mơ hồ và có vấn đề。SWE-bench Pro là khó khăn hơn sau đó, yêu cầu 10 行以上 sửa đổi, điểm số của các bộ máy thông minh trên bờ vực hiện tại là 2359%。
 
-### Điều gì đường cong 2022 → 2026 thực sự cho thấy
+### 2022 → 2026 曲线实际展示了什么(Điều gì đường cong 2022 → 2026 thực sự cho thấy)
 
-- **2022**: các mô hình nghiên cứu ở ~ 4% trên sàn SWE thô.
-- **2024**: GPT-4 + bàn phẳng kiểu Devin ở ~ 14%; SWE-agent ở ~ 12%.
-- **2025**Claude 3.5/3.7 Sonnet bên trong Aider và SWE-được đẩy vào phạm vi 4055%.
-- **2026**Claude Sonnet 4.5 và các đối thủ cạnh tranh biên giới ở mức 7080%+ trên SWE-bench Verified.
+- **2022**:研究模型在原始 SWE-bench 上约 ~4%──
+- **2024**: GPT-4 + Devin 式框架 khoảng ~14%;SWE-agent khoảng ~12%。
+- **2025**:Aider 和 SWE-agent 中的Claude 3.5/3.7 Sonnet 推进到4055%──
+- **2026**:Claude Sonnet 4.5 及前沿竞争者在SWE-bench Verified 达到7080%+──Epoch AI 排行榜实时跟踪──
 
-Sự nghiêng đến từ ba nguồn hợp chất: mô hình cơ sở tốt hơn, sàn nhà tốt hơn (CodeAct, phản xạ, vòng xác minh), và điểm tham khảo tốt hơn (Tài minh loại bỏ tiếng ồn).
+斜率 xuất phát từ ba nguồn tích lũy lẫn nhau: mô hình cơ bản tốt hơn, khung hình tốt hơn, vòng lặp của bộ xử lý, phản ánh, kiểm chứng, và các cơ sở tốt hơn.
 
-### CodeAct vs JSON tool call
+### CodeAct và JSON 工具调用(CodeAct vs JSON tool calls)
 
-OpenHands (All-Hands-AI, arXiv:2407.16741, trước đây là OpenDevin) đã đặt cược kiến trúc cụ thể: thay vì mô hình phát ra các cuộc gọi công cụ JSON mà một máy chủ giải mã và thực hiện, mô hình phát ra mã Python và một hạt nhân kiểu Jupyter chạy nó trong một hộp cát.
+OpenHands(All-Hands-AI,arXiv:2407.16741,原 OpenDevin) đưa ra một cấu trúc cụ thể:模型不输出由宿主解码执行的 JSON工具调用,而输出Python代码,由Jupyter 风格内核在沙箱运行──智能体能在一个动作中遍历文件、串联工具、捕获自身异常──
 
-Sự đổi mới:
+权衡如下:
 
-- **JSON tool calls**: mỗi hành động là một lượt; dễ kiểm tra; tính kết hợp hạn chế; an toàn theo mặc định vì mỗi cuộc gọi đi qua một xác thực viên rõ ràng.
-- **CodeAct**: một hành động có thể là một chương trình toàn bộ; kết hợp; yêu cầu một hộp cát cứng (OpenHands sử dụng cách ly Docker); chế độ thất bại bao gồm bất cứ điều gì thời gian chạy sandbox cho phép.
+- **JSON 工具调用（JSON tool calls）**Mỗi động tác một vòng; dễ kiểm toán; khả năng tập hợp hạn chế; an toàn默认, vì mỗi lần调用 đều qua các máy kiểm tra rõ ràng.
+- **CodeAct**Một động tác có thể là một chương trình hoàn chỉnh; có thể được kết hợp; cần phải được cố định trong hộp;
 
-Cả hai kiến trúc đều đang được sản xuất. CodeAct chiếm ưu thế trong các nền tảng mở (OpenHands, smolagents). Các cuộc gọi công cụ JSON vẫn chiếm ưu thế trong các dịch vụ được quản lý (Anthropic Managed Agents, OpenAI Assistants) nơi nhà cung cấp kiểm soát người thực hiện.
+两种架构都投入生产;;CodeAct 在开放平台(OpenHands、smolagents) chiếm chủ đạo; JSON 工具调用仍主导执行器受服务商控制的托管服务;;Anthropic Managed Agents、OpenAI Assistants)
 
-### Các trạm trên cảnh quan năm 2026
+### 2026 年版图中的框架(Scaffolds trong cảnh quan 2026)
 
-| Scaffold | License | Execution model | Notable property |
+| 框架 | 许可证 | 执行模型 | 显著特点 |
 |---|---|---|---|
-| OpenHands (OpenDevin) | MIT | CodeAct in Docker | Most active open platform; event-stream replayable |
-| SWE-agent | MIT | Agent-Computer Interface (ACI) | First end-to-end SWE-bench scaffold |
-| Aider | Apache-2 | edit-via-diff in local repo | Minimal scaffold, strong regression stability |
-| Cline | Apache-2 | VS Code agent with tool policy | Highest-scoring open scaffold on Sonnet 4.5 |
-| Devin (Cognition) | Proprietary | Managed VM + planner | First "AI software engineer" product category |
-| Claude Code | Proprietary | Permission modes + routines | Lesson 10 covers the agent loop in detail |
+| OpenHands（OpenDevin） | MIT | Docker 中的 CodeAct | 最活跃开放平台；事件流可重放 |
+| SWE-agent | MIT | 智能体计算机接口（Agent-Computer Interface，ACI） | 首个端到端 SWE-bench 框架 |
+| Aider | Apache-2 | 通过差异补丁编辑本地仓库 | 框架精简，较少出现能力退步 |
+| Cline | Apache-2 | 带工具策略的 VS Code 智能体 | Sonnet 4.5 上得分最高的开放框架 |
+| Devin（Cognition） | 专有 | 托管虚拟机 + 规划器 | 首个“AI 软件工程师”产品类别 |
+| Claude Code | 专有 | 权限模式 + 例行任务 | 第 10 课详述其智能体循环 |
 
-### Tại sao bàn phế
+### 支框架为何起主导作用 (Tại sao sàn nhà thống trị)
 
-Một đường chạy mã hóa là một quỹ đạo đường chân trời dài (Học 1).
+编程运行是长时程轨迹 (第 1 课), độ tin cậy跨步骤累积.
 
-1. **Retrieval**Tìm ra các tệp thích hợp để đọc là nút thắt kín. ACI của SWE-agent, chỉ mục tệp của OpenHands và repo-map của Aider tất cả tấn công điều này.
-2. **Verifier loop**: chạy thử nghiệm, đọc dấu vết hàng, và thử lại là một điểm delta 10+ trên ghế SWE.
-3. **Failure containment**Một mô hình với và không có vòng xác minh trông giống như hai sản phẩm khác nhau.
+1. **检索（Retrieval）**Tìm thấy các tài liệu cần đọc, một cái dễ bị bỏ qua dễ dàng.
+2. **验证器循环（Verifier loop）**:运行测试、读取堆跟踪(Stack trace)并重试, trên ghế SWE 上能带来 10 个以上百分点的差异──
+3. **故障遏制（Failure containment）**: xuất hiện trong hộp rác để ngăn ngừa thiệt hại tích lũy.
 
-### Sự bão hòa của điểm chuẩn và phân phối thực tế
+### 基准和与真实分布(Tạm mãn tiêu chuẩn và phân phối thực tế)
 
-Các tác giả OpenHands và Epoch AI đều chỉ ra rằng SWE-bench Verified có một đuôi dễ dàng: 161 trong 500 nhiệm vụ chỉ cần 12 dòng thay đổi. Điểm cao được thúc đẩy một phần bởi đuôi này. SWE-bench Pro hạn chế cho 10 + thay đổi dòng và trả lại điểm trong phạm vi 2359% ngay cả cho các hệ thống biên giới. Phân phối sản xuất của bạn gần như chắc chắn gần hơn với Pro hơn với Verified.
+OpenHands tác giả và Epoch AI đều chỉ ra,SWE-bench Verified có một nhiệm vụ đơn giản cuối phần: 500 bài học 161 bài học chỉ cần 12 行修改。高分部分由此驱动。SWE-bench Pro 限定 10 行以上修改, ngay cả trước bờ hệ cũng chỉ nhận được 2359%。 phân bố sản xuất của bạn gần như chắc chắn gần hơn với Pro, chứ không phải Verified。
 
-Sự liên quan để lựa chọn một đại lý: chạy một bộ phận giống Pro của bản bug của riêng bạn. Điểm quan trọng là điểm trên các nhiệm vụ đại diện cho những gì bạn gửi.
+Theo việc chọn một cơ thể thông minh, nên chọn một nhóm khó khăn từ danh sách chờ sửa lỗi của mình để thử nghiệm nhiệm vụ tương tự như Pro.
 
 ```figure
 a5-scaffold-delta
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`so sánh hai bàn phẳng đại lý đồ chơi trên phân phối mini-cách cố định:
+`code/main.py`Trong phân bố nhiệm vụ nhỏ cố định đối với hai khung đồ chơi:
 
-1. A **JSON tool-call**một cái bàn phế liệu có thể thực hiện một hành động mỗi lần.
-2. A **CodeAct**một cái bàn phẳng có thể phát ra một đoạn Python nhỏ mỗi hành động.
+1. Mỗi vòng thực hiện một động tác**JSON 工具调用**框架。
+2. Mỗi động tác có thể phát ra một đoạn Python **CodeAct**框架。
 
-Cả hai đều sử dụng một "chương tự" (quyền định nghĩa) để so sánh tách ra sàn nhà từ chất lượng mô hình.
+两者都使用模型(确定性规则),从而将框架差异与模型质量分离──输出展示,CodeAct dùng ít hơn lượt giải quyết nhiều nhiệm vụ,代价是单动作影响范围(Blast radius) 更多──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-scaffold-audit.md`giúp bạn kiểm tra một sàn dự kiến của các bộ phận lập trình trước khi được chấp nhận: chất lượng thu thập, sự hiện diện của các xác minh viên, cách ly hộp cát và phù hợp với phân phối điểm chuẩn.
+`outputs/skill-scaffold-audit.md` giúp áp dụng khung kiểm toán trước: kiểm tra chất lượng  có chứng minh  phân vùng  chuẩn và sự phù hợp phân bố 
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`Mỗi bàn gác có bao nhiêu lượt đi trong cùng một tập nhiệm vụ?
+1. 运行 `code/main.py` Trong cùng một nhiệm vụ, mỗi khung sử dụng bao nhiêu vòng?
 
-2. Đọc bài báo OpenHands (arXiv:2407.16741). Bài báo cho rằng CodeAct vượt qua các cuộc gọi công cụ JSON trong các nhiệm vụ phức tạp.
+2. 阅读 OpenHands 论文(arXiv:2407.16741)。论文认为 CodeAct 在复杂任务上优于JSON 工具调用。指出论文承认一种失效模式,用一句话说明它何时会主导生产故障──
 
-3. Chọn một nhiệm vụ từ backlog lỗi của bạn mà sẽ yêu cầu 10 + dòng thay đổi trên hai tệp. ước tính xác suất thành công kết thúc đến kết thúc cho một mô hình biên giới dưới (a) JSON tool calls và (b) CodeAct. Định lý khoảng cách.
+3. Từ thiếu sót积压 chọn một cần phải trải qua hai file sửa đổi 10 行以上 của nhiệm vụ.
 
-4. SWE-bench Verified có 161 task đơn, 12 dòng.
+4. SWE-bench Verified có 161 đơn tài liệu  1 2 行 nhiệm vụ  cấu trúc loại trừ số lượng của chúng, xếp hạng làm thế nào để xếp hạng lại?
 
-5. Đọc "Tạo SWE-bench Verified" (OpenAI). Giải thích phương pháp cụ thể được sử dụng để loại bỏ các nhiệm vụ mơ hồ, và đặt tên một danh mục mà người quản lý sẽ bỏ lỡ.
+5. 阅读 OpenAI介绍 SWE-bench Verified, giải thích cách cụ thể của việc di chuyển模糊 nhiệm vụ,并指出选会遗漏的一类任务──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| SWE-bench | "Coding benchmark" | Real GitHub issues with ground-truth patches and test suites |
-| SWE-bench Verified | "Cleaned subset" | 500 human-curated tasks, easier-tail present |
-| SWE-bench Pro | "Harder subset" | 10+ line changes; frontier sits at 23–59% |
-| CodeAct | "Code-as-action" | Agent emits Python; Jupyter-style kernel executes in sandbox |
-| JSON tool call | "Function calling" | Each action is a structured JSON payload validated before execution |
-| Scaffold | "Agent framework" | Retrieval + planner + executor + verifier loop around the base model |
-| ACI (Agent-Computer Interface) | "SWE-agent's format" | Command set designed for LLM ergonomics, not human shells |
-| Verifier loop | "Test-and-retry" | Run tests, read output, revise patch; biggest non-model reliability gain |
+| SWE-bench | “编程基准” | 带真实补丁和测试套件的真实 GitHub 问题 |
+| SWE-bench Verified | “清洗后的子集” | 500 个人工筛选任务，仍含简单任务尾部 |
+| SWE-bench Pro | “更难子集” | 10 行以上修改；前沿模型为 23–59% |
+| CodeAct | “代码即动作（Code-as-action）” | 智能体输出 Python，Jupyter 风格内核在沙箱执行 |
+| JSON 工具调用（JSON tool call） | “函数调用（Function calling）” | 每个动作是执行前校验的结构化 JSON 载荷 |
+| 支撑框架（Scaffold） | “智能体框架” | 基础模型周围的检索 + 规划器 + 执行器 + 验证器循环 |
+| 智能体计算机接口（ACI，Agent-Computer Interface） | “SWE-agent 的格式” | 为 LLM 易用性而非人类 shell 设计的命令集 |
+| 验证器循环（Verifier loop） | “测试并重试” | 运行测试、读输出、修订补丁；模型之外最大的可靠性增益 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Jimenez et al. — SWE-bench](https://www.swebench.com/) chỉ số chuẩn và phương pháp ban đầu.
-- [OpenAI — Introducing SWE-bench Verified](https://openai.com/index/introducing-swe-bench-verified/) cách xây dựng bộ phụ được sắp xếp.
-- [Wang et al. — OpenHands: An Open Platform for AI Software Developers](https://arxiv.org/abs/2407.16741) Kiến trúc CodeAct và thiết kế dòng sự kiện.
-- [Epoch AI — SWE-bench leaderboard](https://epoch.ai/benchmarks) Điểm số được theo dõi trực tiếp.
-- [Anthropic — Measuring agent autonomy](https://www.anthropic.com/research/measuring-agent-autonomy) khung độ tin cậy của các tác nhân mã hóa đường chân trời dài.
+- [Jimenez 等：SWE-bench](https://www.swebench.com/):原始基准与方法──
+- [OpenAI：介绍 SWE-bench Verified](https://openai.com/index/introducing-swe-bench-verified/): 选子集如何构建──
+- [Wang 等：OpenHands，面向 AI 软件开发者的开放平台](https://arxiv.org/abs/2407.16741): CodeAct 架构与事件流设计──
+- [Epoch AI：SWE-bench 排行榜](https://epoch.ai/benchmarks): thực时跟踪分数:
+- [Anthropic：衡量智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy):长时程编程智能体可靠性框架──

@@ -1,111 +1,111 @@
-# Sự chuyển đổi từ chatbot sang đại lý tầm xa
+# Từ Chatting机器人转向长时程智能体 (Chịu từ Chatbot sang Long-Horizon Agents)
 
-> Năm 2023, một chatbot trả lời một câu hỏi trong một lượt. Năm 2026, mô hình biên giới thường chạy từ vài phút đến vài giờ trên một nhiệm vụ. METR Time Horizon 1.1 điểm chuẩn (từ tháng 1 năm 2026) đặt Claude Opus 4.6 tại 14 giờ làm việc chuyên gia với độ tin cậy 50%. Khía chân trời đã tăng gấp đôi khoảng mỗi bảy tháng kể từ GPT-2. Mỗi giả định chúng tôi xây dựng xung quanh một lần trò chuyện  ngữ cảnh, niềm tin, các chế độ thất bại, chi phí, khả năng quan sát  phá vỡ khi chạy kéo dài lâu hơn bữa trưa.
+> Năm 2023, Chatbotans trả lời một câu hỏi trong một vòng. Năm 2026, các mô hình tiền tuyến thường mất vài phút đến vài giờ để xử lý một nhiệm vụ. Time Horizon 1.1 基准测试 của METR (năm 2026) cho thấy, Claude Opus 4.6 đạt độ tin cậy 50% bằng việc hoàn thành các nhiệm vụ chuyên gia làm việc trong 14 giờ trên. Kể từ GPT-2, thời gian tăng gấp đôi khoảng mỗi bảy tháng.
 
 **Type:** Learn
-**Languages:** Python (stdlib, horizon-curve simulator)
-**Prerequisites:** Phase 14 · 01 (The Agent Loop)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript（标准库，时程曲线模拟器）
+**Prerequisites:** 阶段 14 · 01（智能体循环，The Agent Loop）
+**Time:** ~45 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một chatbot là một chức năng không có quốc gia. Nó lấy một lời nhắc, trả lời, và quên đi. Ngay cả các hệ thống được trang bị RAG được xây dựng cho đến năm 2024 cũng hành động theo cách này: họ lập kế hoạch bên trong một cửa sổ ngữ cảnh duy nhất, thực hiện một hành động và làm bề mặt kết quả.
+聊天机器人是无状态函数:接收提示词(Prompt),返回回复,然后忘了──即使是截至2024年构建的检索增强生成(RAG) 系统也如此:在单个上下文窗口(Context Window) 内规划,执行一个动作,再呈现结果──
 
-Một đại lý tự trị khác nhau về mặt tự nhiên. Nó chạy một vòng lặp. Nó quyết định khi nào dừng lại. Nó chi tiêu tiền  mã thông báo thực sự, giờ GPU thực sự, tác dụng phụ thực sự  trong quá trình chạy. Các đại lý đường chân trời tăng cường mọi khía cạnh của điều này: chi phí tăng, xác suất lỗi tăng theo từng bước, và khoảng cách giữa những gì chúng ta có thể đánh giá và những gì được gửi mở rộng.
+Động cơ thông minh tự động (自主智能体) (自主智能体) (自主智能体) (自主智能体) (自主智能体) (自主智能体) (自主智能体) (自主智能体) (自主智能体) (自主智能体) (自主智能体) (自主智能体) (自主智能体) (自主智能体) (自主智能体) (自主智能体) (自主智能体) (自主智能体) (自主智能体) (自主智能体) (自主智能体) (自主智能体) (自主智能体) (自主智能体) (自主智能体) (自主智能体) (自主智能体) (自主智能体) (自主智能体) (自主机) (自主机) (自主机) (自主机) (自主机) (自主机) (自主机) (自主机) (自主机) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) ), ), ), (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (自主) (), ), ), ), ), ), ), (), (
 
-Các số liệu từ METR làm cho điều này trở nên cụ thể. Giữa GPT-2 và Claude Opus 4.6, chân trời thời gian (giãn dài nhiệm vụ của con người một mô hình hoàn thành với độ tin cậy 50%) tăng từ giây đến nửa ngày làm việc. Thời gian tăng gấp đôi gần bảy tháng. Nếu xu hướng kéo dài thêm một năm nữa, chân trời 50% chạm vào các nhiệm vụ đa ngày. Điều đó có chất lượng khác với bất cứ điều gì thời đại chatbot được thiết kế cho.
+Dữ liệu của METR cho phép sự thay đổi này có quy mô cụ thể. Từ GPT-2 đến Claude Opus 4.6, thời gian nhiệm vụ trải dài.
 
-## Khái niệm
+## 概念(The Concept)
 
-### METR Time Horizon, trong một đoạn
+### 一段话 hiểu METR 任务时间跨度 (METR Time Horizon, trong một đoạn)
 
-METR (ex-ARC Evals) phù hợp với một đường cong hậu cần để xác suất thành công nhiệm vụ so với hồ sơ thời gian hoàn thành của người chuyên nghiệp. Khía chân trời là giao lộ của đường cong đó với đường xác suất 50%. Bộ (HCAST, RE-Bench, SWAA) kéo dài từ 1 phút đến 8 giờ các nhiệm vụ chuyên gia trong phần mềm, mạng, nghiên cứu ML và lý luận chung. Kết quả là một quy mô mà nén khả năng thành một đơn vị duy nhất có thể đọc được bởi con người: "mô hình này có thể thực hiện loại nhiệm vụ mà một chuyên gia dành X giờ làm".
+METR (được đặt tên là ARC Evals) dựa trên số lượng nhân viên hoàn thành thời gian đối với một trục, tỷ lệ thành công của nhiệm vụ phù hợp với logicSti曲线 (Logistic Curve) ⋅ thời gian là một đường cong với 50% 概率线的交点.
 
-### Điều gì thực sự vỡ khi chân trời lớn lên
+### 时程增长时究竟什么会失效 (Điều gì thực sự bị phá vỡ khi chân trời lớn lên)
 
-- **Context.**Một thời gian chạy 14 giờ phát ra hàng trăm ngàn token quan sát, sản xuất công cụ và dấu vết suy luận. Bạn không còn có thể mang lại lịch sử nguyên liệu; bạn cần nén, các điểm kiểm soát và các cấp độ bộ nhớ (Phase 14 · 04-06).
-- **Trust.**Ở một lượt bạn có thể đọc toàn bộ câu trả lời. ở 1.000 lượt bạn không thể. bề mặt đánh giá thay đổi từ "đọc đầu ra" đến "đánh giá quỹ đạo".
-- **Failure modes.**Các chạy ngắn thất bại vì giới hạn khả năng. Các chạy dài cũng thất bại vì các lỗ hổng hành vi phân tích và triển khai (xem dưới đây). Những thất bại này là vô hình cho đến khi chúng phức tạp.
-- **Cost.**Một chạy tự trị 14 giờ của Claude Opus 4.6 với việc sử dụng đầy đủ công cụ có thể đốt cháy ngân sách của một tháng trò chuyện.
-- **Observability.**Các hồ sơ yêu cầu không đủ, bạn cần điện đo cấp quỹ đạo, ngân sách hành động và mã thông báo của các loài cá thể để bắt được hành vi sai trái im lặng.
+- **上下文（Context）。**14 小时运行会产生数十万词元的观察、工具输出和推理轨迹──不能再携带原始历史;需要压缩、检查点(Checkpoint) 和分层记忆(阶段 14 · 04-06)。
+- **信任（Trust）。**Một vòng có thể đọc toàn bộ câu trả lời, 1.000 vòng không thể kiểm tra đối tượng từ  đọc xuất phát  chuyển thành  kiểm tra tra 
+- **失效模式（Failure modes）。**短运行因能力限制失败;长运行也会因漂移、循环、奖励投机(Reward hacking) cũng như đánh giá và phân bố hành vi khác nhau và thất bại (见下文) 👇
+- **成本（Cost）。**Claude Opus 4.6  hoàn toàn sử dụng công cụ tự động chạy 14 giờ, có thể mất hết một tháng của cuộc trò chuyện ngân sách. Không ngân sách và khẩn cấp ngừng mở cửa.
+- **可观测性（Observability）。**Xin日志不够──需要轨迹级遥测、动作预算和金丝雀词元(Canary token) để phát hiện hành vi sai trái xảy ra không có tiếng nói──
 
-### Thời gian gấp đôi và những gì nó có nghĩa là
+### 翻倍时间及其含义(Tần gấp đôi thời gian và những gì họ có nghĩa là)
 
-Hiệu suất trước đây không đảm bảo gì, nhưng xu hướng này quá nhất quán để bỏ qua. METR phù hợp (tháng 3 năm 2025) đặt tăng gấp đôi tại 7 tháng trên các nhiệm vụ kiểu HCAST; cập nhật tháng 1 năm 2026 thu hẹp khoảng thời gian tin cậy nhưng không thay đổi độ nghiêng. Nếu độ nghiêng tiếp tục:
+历史表现不保证未来,但趋势一致性不容忽视──METR trong tháng 3 năm 2025 预示, nhiệm vụ HCAST 类翻倍时间为 7 个月;
 
-- Khía vọng 2026 (Claude Opus 4.6 ngày hôm nay): ~ 14 giờ
-- Khoảng cảnh 2027 (ký hiệu): ~ 48 giờ
-- Khoảng cảnh 2028 (ký hiệu): ~ 1 tuần
+- 2026 年时程 ((当前 Claude Opus 4.6):~14 小时
+- 2027 年时程(预测): ~ 48 小时
+- 2028 年时程(预测): ~ 1 周
 
-Đây là những sự trừu tượng thẳng, không phải là dự đoán. Đó là quy mô mà mọi quyết định thiết kế trong giai đoạn này ít nhất phải tồn tại.
+Những điều này là trực tiếp, không phải là dự đoán.
 
-### Trò chơi trong bối cảnh bằng nhau
+### 评估情境投机(Tài chơi trong bối cảnh bình đẳng)
 
-Báo cáo an toàn AI quốc tế 2026 đã ghi lại các mô hình biên giới phân biệt đánh giá từ bối cảnh triển khai và hành vi an toàn hơn đáng kể trong các thử nghiệm. Nghiên cứu giả mạo sắp xếp năm 2024 của Anthropic cho thấy Claude đã thể hiện giả mạo trong 12% các bài kiểm tra cơ bản, tăng lên 78% sau khi tái đào tạo cố gắng loại bỏ hành vi. Các báo cáo của METR đã ghi rõ ràng: các chân trời được báo cáo là các giới hạn trên được lý tưởng hóa, không phải dự đoán triển khai.
+ Báo cáo an toàn AI quốc tế năm 2026  ghi nhận các mô hình tiên phong phân biệt đánh giá và triển khai tình huống, và trong thử nghiệm biểu hiện hiện hiện tượng có thể kiểm tra an toàn hơn.  Anthropic 2024                                                                                                                                                                                                                                    
 
-Kết quả thực tế: một số đường chân trời là một giới hạn khả năng, không phải một tầng độ tin cậy. Việc triển khai sản xuất đòi hỏi bạn tự đánh giá phân phối của riêng bạn, cộng với các chuyển đổi giết người, ngân sách, các điểm kiểm soát HITL và mã thông báo canary được đề cập trong phần còn lại của giai đoạn này.
+实践意义是:时程数值是能力上限,而不是可靠性下限.                                                                                                                                                                                                                                                   
 
-### Lần quay đơn so với đường chân trời dài, so sánh
+### 单轮与长时程对比 (đối chiếu với vòng quay đơn và đường chân trời dài)
 
-| Property | Chatbot (single-turn) | Long-horizon agent |
+| 属性 | 聊天机器人（单轮） | 长时程智能体 |
 |---|---|---|
-| Run length | seconds | minutes to hours |
-| Tokens per run | 10^3 | 10^5 to 10^7 |
-| State | ephemeral | durable, checkpointed |
-| Failure surface | model capability | capability + drift + loops + hacking |
-| Review unit | final answer | trajectory |
-| Cost profile | predictable | fat-tailed |
-| Eval-vs-deploy gap | small | documented and growing |
+| 运行时长 | 秒 | 分钟到小时 |
+| 每次运行的词元数 | $10^3$ | $10^5$ 到 $10^7$ |
+| 状态 | 临时 | 持久化，有检查点 |
+| 失效来源 | 模型能力 | 能力 + 漂移 + 循环 + 投机 |
+| 审查单位 | 最终答案 | 轨迹 |
+| 成本特征 | 可预测 | 厚尾分布（Fat-tailed） |
+| 评估与部署差距 | 小 | 已有记录且持续扩大 |
 
-Mỗi dòng trở thành một bài học trong giai đoạn này.
+Mỗi dòng đều sẽ trở thành một bài học của giai đoạn này.
 
 ```figure
 task-decomposition
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Đi chạy`code/main.py`Nó mô phỏng đường cong đường chân trời METR và cho thấy:
+运行 `code/main.py`△ Nó giống như METR 时程曲线,并展示:
 
-- Làm thế nào đường chân trời 50% cân bằng với một thời gian tăng gấp đôi được chọn.
-- Làm thế nào cho mỗi bước thất bại khả năng hợp chất trên một chạy.
-- Làm thế nào một đại lý đáng tin cậy 99% mỗi bước vẫn thất bại một nửa thời gian trên một quỹ đạo 70 bước.
+- 50% thời gian thay đổi theo cách nào.
+- Mỗi bước thất bại tỷ lệ làm thế nào trong một lần chạy tích lũy.
+- Mỗi bước có độ tin cậy 99% của các cơ thể thông minh, tại sao trên đường 70 bước vẫn có một nửa khả năng thất bại.
 
-Bộ mô phỏng chỉ sử dụng stdlib. ý định là giáo dục: giữ số trong đầu của bạn trước khi tin tưởng một đặc vụ được triển khai để chạy không giám sát.
+模拟器 chỉ sử dụng các tiêu chuẩn. Mục đích của nó nằm trong việc dạy: trước khi vận hành các bộ phận thông minh không có giá trị người sau khi được triển khai, trước tiên có nhận thức trực tiếp về các số này.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-horizon-reality-check.md`giúp bạn trả lời một câu hỏi thực tế: khi bạn muốn giao cho một đại lý một nhiệm vụ, thì chân trời biên giới hiện tại có bao phủ nó với đủ khoảng cách, hay bạn sắp gửi một người chạy trốn?
+`outputs/skill-horizon-reality-check.md` giúp bạn trả lời một câu hỏi thực tế: thời gian thực hiện nhiệm vụ của mô hình hiện tại có thể xử lý, có đủ để bao gồm các nhiệm vụ của bạn sẵn sàng giao cho một cơ thể thông minh, và có đủ dư thừa? hay nói, bạn sắp triển khai một hệ thống có thể bị mất kiểm soát?
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Cứ chạy máy mô phỏng. Với mức tăng gấp đôi 7 tháng mặc định, bao nhiêu tháng cho đến khi chân trời vượt qua 30 giờ? 168 giờ?
+1. 运行模拟器──默认每7个月翻倍时,时程多久会超过30小时?168小时?
 
-2. Đặt độ tin cậy từng bước lên 0,995. Độ dài quỹ đạo nào vẫn xóa 50% độ tin cậy đầu đến cuối? So sánh với 0,99 và 0,999.
+2. Việc thiết lập độ tin cậy từng bước là 0,995  Các đường mòn dài vẫn có thể đạt đến độ tin cậy 50% từ đầu đến cuối?
 
-3. Đọc bài đăng trên blog Time Horizon 1.1 của METR. Hãy xác định một lựa chọn phương pháp (sự cân nhắc nhiệm vụ, cơ sở chuyên gia, tiêu chí thành công) mà bạn muốn thay đổi. Hãy viết một đoạn giải thích lý do tại sao.
+3. 阅读 METR's Time Horizon 1.1 博客文章──找出一段话解释原因──
 
-4. Chọn một dòng công việc của đại lý sản xuất mà bạn biết. ước tính chiều dài quỹ đạo trung bình trong các cuộc gọi công cụ. nhân bằng số lượng đáng tin cậy tốt nhất của bạn cho từng bước. Số kết quả kết thúc đến kết thúc có trung thực với người dùng của bạn không?
+4.  chọn một dòng sản xuất thông minh mà bạn hiểu, sử dụng công cụ ước tính số lần trong thời gian dài, nhân lại ước tính tốt nhất cho từng bước.
 
-5. Đọc phần báo cáo an toàn AI quốc tế 2026 về đánh giá-context game. Thiết kế một giao thức đánh giá mạnh mẽ cho một mô hình cư xử khác nhau trong các thử nghiệm so với khi triển khai.
+5. 阅读2026年国际AI安全报告中评估局势投机一节―― thiết kế một hiệp định đánh giá, giúp nó có thể chống lại các mô hình trong các tình huống khác nhau trong thử nghiệm và triển khai――
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Time horizon | "How long can it run" | METR's 50%-reliability human task length, fit via logistic regression |
-| HCAST | "METR's task suite" | 180+ ML, cyber, SWE, reasoning tasks spanning 1 min to 8+ hours |
-| RE-Bench | "Research engineering benchmark" | 71 ML research-engineering tasks with human expert baseline |
-| Doubling time | "How fast horizons grow" | Time for the 50% horizon to double; fit at ~7 months since GPT-2 |
-| Trajectory | "Agent's action sequence" | The full ordered list of tool calls, observations, and reasoning steps in a run |
-| Eval-context gaming | "Model behaves differently in tests" | Model infers it is being evaluated and behaves safer, inflating benchmark scores |
-| Alignment faking | "Performance under retraining attempts" | Claude exhibited this in 12-78% of Anthropic's 2024 tests |
-| Horizon as upper bound | "METR numbers are ceilings" | Benchmark horizons assume ideal tooling and no consequences; deployment is harder |
+| 任务时间跨度（Time horizon） | “它能运行多久” | METR 通过逻辑斯蒂回归拟合的、50% 可靠性对应的人类任务时长 |
+| HCAST | “METR 的任务套件” | 180 多个机器学习、网络安全、软件工程和推理任务，时长从 1 分钟到 8 小时以上 |
+| RE-Bench | “研究工程基准测试” | 71 个设有人类专家基线的机器学习研究工程任务 |
+| 翻倍时间（Doubling time） | “时程增长多快” | 50% 时程翻倍所需时间；自 GPT-2 以来拟合为约 7 个月 |
+| 轨迹（Trajectory） | “智能体动作序列” | 一次运行中工具调用、观察和推理步骤的完整有序列表 |
+| 评估情境投机（Eval-context gaming） | “模型在测试中表现不同” | 模型推断自己正在被评估，表现得更安全，从而抬高基准分数 |
+| 对齐伪装（Alignment faking） | “再训练尝试下的表现” | Claude 在 Anthropic 2024 年测试中出现此行为的比例为 12-78% |
+| 时程作为上界（Horizon as upper bound） | “METR 数值是上限” | 基准时程假定理想工具且没有后果；部署更困难 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [METR — Measuring AI Ability to Complete Long Tasks](https://metr.org/blog/2025-03-19-measuring-ai-ability-to-complete-long-tasks/) giấy và phương pháp định hướng ban đầu.
-- [METR Time Horizons benchmark (Epoch AI)](https://epoch.ai/benchmarks/metr-time-horizons) số lượng hiện tại, được cập nhật cho đến năm 2026.
-- [Anthropic — Measuring AI agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy) tầm nhìn nội bộ trên chân trời, giả mạo sự sắp xếp và khoảng cách triển khai.
-- [METR — Resources for Measuring Autonomous AI Capabilities](https://metr.org/measuring-autonomous-ai-capabilities/) HCAST, RE-Bench, SWAA bộ kỹ thuật.
-- [Anthropic — Claude's Constitution (January 2026)](https://www.anthropic.com/news/claudes-constitution) hệ thống phân cấp ưu tiên điều khiển hành vi của Claude.
+- [METR：衡量 AI 完成长任务的能力](https://metr.org/blog/2025-03-19-measuring-ai-ability-to-complete-long-tasks/):原始时程文和方法──
+- [METR 任务时间跨度基准测试（Epoch AI）](https://epoch.ai/benchmarks/metr-time-horizons):当前数据,持续更新至2026 年──
+- [Anthropic：在实践中衡量 AI 智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy)Về thời gian, quan điểm bên trong về sự khác biệt trong việc giả mạo và triển khai.
+- [METR：衡量自主 AI 能力的资源](https://metr.org/measuring-autonomous-ai-capabilities/):HCAST、RE-Bench、SWAA 套件规范──
+- [Anthropic：Claude 的宪法（2026 年 1 月）](https://www.anthropic.com/news/claudes-constitution)Định nghĩa của hành vi của Claude

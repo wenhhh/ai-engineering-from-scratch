@@ -1,126 +1,126 @@
-# Đánh bật, phá mạch và mã thông báo Canary
+# 紧急停止开关、断器与金丝雀词元(Kill Switches, Circuit Breakers, và Canary Tokens)
 
-> Một chuyển đổi kill là một boolean được giữ bên ngoài bề mặt chỉnh sửa của đại lý  một phím Redis, một cờ tính năng, một cấu hình được ký  vô hiệu hóa đại lý hoàn toàn. Một máy cắt mạch có tinh tế hơn: nó đâm vào một mô hình cụ thể (lên năm công cụ giống nhau liên tiếp), dừng lại con đường phạm tội, và leo thang lên con người. Một mã thông báo canary thừa hưởng từ lừa dối cổ điển: một giấy chứng nhận giả hoặc hồ sơ honeypot một đại lý không có lý do hợp pháp để chạm vào, truy cập của người đó kích hoạt một cảnh báo. Các đường dữ liệu dựa trên eBPF (ví dụ: Cilium) có thể viết lại sự ra đi của một pod bị cách ly sang một honeypot pháp y ở lớp lõi; các điểm chuẩn Cilium được xuất bản báo cáo độ trễ của đường dữ liệu P99 dưới mi-millisecond dưới tải (khuế ngân sách truyền thông của bạn phụ thuộc vào cách cập nhật chính sách đạt đến nút, chứ không phải chính đường dữ liệu). Các máy dò thống kê (EWMA, CUSUM) thích nghi với một đường cơ sở di chuyển sẽ lặng lẽ chấp nhận drift  lớp chúng với các giới hạn hiến pháp cứng mà không xoay.
+> 紧急停止开关 (Kill switch) là một giá trị khác ngoài phạm vi chỉnh sửa của một thiết bị thông minh, ví dụ như Redis 键, chức năng mở, cấu hình ký hiệu, có thể hoàn toàn tắt một thiết bị thông minh. 断器, bộ phá mạch, độ phân tích nhỏ hơn: gặp một mô hình cụ thể.                                                                                                                                                                                                                         
 
 **Type:** Learn
-**Languages:** Python (stdlib, three-detector simulator: kill switch, circuit breaker, canary)
-**Prerequisites:** Phase 15 · 13 (Cost governors), Phase 15 · 10 (Permission modes)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，紧急停止、熔断、金丝雀三检测器模拟器）, TypeScript
+**Prerequisites:** 阶段 15 · 13（成本控制器，Cost governors），阶段 15 · 10（权限模式，Permission modes）
+**Time:** ~60 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Các nhà quản lý chi phí (Lớp 13) giới hạn những gì đại lý có thể chi tiêu. Họ không giới hạn những gì đại lý có thể làm trong ngân sách. Một đại lý với giới hạn tốc độ 50 đô la vẫn có thể giải quyết một bí mật, xuất bản bài đăng sai hoặc xóa một tài nguyên.
+成本控制器 (第13 课) hạn chế chi phí, nhưng không hạn chế ngân sách trong mình có thể làm gì.
 
-Bài học này bao gồm ba bộ dò có vị trí bên cạnh lớp chi phí:
+本课介绍 3 loại máy kiểm tra giá trị bên cạnh:
 
-1. **Kill switch**: nút tắt boolean được giữ ngoài tầm với của đại lý.
-2. **Circuit breaker**: máy dò mô hình hành động dừng một con đường cụ thể.
-3. **Canary token**: mồi mà một nhân viên không có lý do hợp pháp để chạm vào sẽ tiết lộ mình bằng cách chạm vào.
+1. **紧急停止开关**: Intelligent body cannot touch the Bồ Đào Nha
+2. **熔断器**: tạm dừng các phương pháp cụ thể của động tác mô hình kiểm tra
+3. **金丝雀词元**Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh: Ứng dụng thông minh:
 
-Tất cả ba đều là kỹ thuật trước LLM. Sự lừa dối cổ điển, phá vỡ giới hạn tốc độ và tiêu diệt cờ tính năng trước các đại lý tự trị. Điều mới là bề mặt tấn công: các đại lý đọc nội dung không đáng tin cậy (Học 11), chỉnh sửa bộ nhớ của riêng họ, và có thể soạn nhiều hành động trông an toàn thành một hành động không an toàn. Các máy dò được đặt tên ở đây hoạt động vì họ không tin tưởng vào bản báo cáo của đại lý.
+Trẻo là những kỹ thuật kỹ thuật trước LLM. Kỷ lệ lừa dối, giới hạn tốc độ 断断, chức năng mở cửa dừng lại sớm hơn cho các cơ thể thông minh độc lập.
 
-## Khái niệm
+## 概念(The Concept)
 
-### Động cơ tắt
+### 紧急停止开关 (đóng tắt)
 
-Một chuyển đổi kill là một boolean mà đại lý đọc nhưng không thể viết.
+开关是智能体不可读的布尔值.
 
-- **Feature flag in a managed service.**Thả lên, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành, phát hành
-- **Redis key the agent polls.**Khả năng đơn giản, đòi hỏi các nhân viên phải kiểm tra mọi bước.
-- **Signed config in object storage.**Trưởng kiểm tra chữ ký trên boot; từ chối các trạng thái chưa ký.
-- **OS-level signal or container-lifecycle kill.**Docker `kill`, Kubernetes `kubectl delete pod`, hệ thống sẽ dừng lại.
+- **托管服务功能开关。**Thả lên, phát hành, phát hành, phát hành.
+- **智能体轮询的 Redis 键。**简单, yêu cầu quá trình mỗi vòng kiểm tra.
+- **对象存储中的签名配置。**启动时验证签名, từ chối trạng thái chưa ký kết
+- **操作系统信号或容器生命周期终止。**Docker `kill`、Kubernetes `kubectl delete pod`、đã dừng lại.
 
-Các tính chất của một nút tắt chính xác có:
+Chính xác chia sẻ:
 
-- Cảnh sát không thể đặt nó lên `off`(Trong một hệ thống mà các chứng chỉ của đại lý không viết.)
-- Nó được kiểm tra trên mọi hành động hậu quả, không chỉ trong khởi động.
-- Khi nó tắt, đại lý không làm gì ngoài nhìn thấy, bao gồm cả ghi vào các hệ thống mà đại lý có thể đạt được.
-- Việc tái tạo nó là một hành động của con người, không phải là một thời gian tự động.
+- 智能体不能将其设为 `off`, vì nằm trong hệ thống có quyền không viết bằng chứng của nó.
+- Mỗi hành động có hậu quả thực tế đều được kiểm tra, không chỉ kiểm tra khi bắt đầu.
+- 关闭时智能体不做任何外部可观察行为,包括向可访问系统写日志──
+- Cần khởi động lại là động tác nhân tạo, không phải tự động quá thời gian.
 
-### Máy cắt mạch
+### 断器(cắt mạch)
 
-Một máy cắt mạch dừng một mô hình cụ thể, không phải toàn bộ chất.
+断器暂停特定模式, chứ không phải toàn bộ智能体──经典形态 xuất phát từ cuốn sách Nygard 2007 年, cho đến nay适用:
 
-- **Closed**: hành động được phép.
-- **Open**: hành động bị chặn.
-- **Half-open**: sau khi làm mát, 13 thử nghiệm thăm dò được phép (tầm 1); thành công đóng bộ ngắt, bất kỳ thất bại còn lại nào mở lại nó.
+- **闭合（Closed）**:允许动作──: để động tác
+- **断开（Open）**: ngăn chặn động tác
+- **半开（Half-open）**: chưng lại sau cho phép 13 lần tìm kiếm
 
-Các tác động tác động liên quan đến tác nhân:
+Điều kiện xúc tác liên quan đến năng lượng thông minh:
 
-- Năm cuộc gọi công cụ giống nhau liên tiếp (cuối lặp).
-- Năm lỗi liên tiếp trên cùng một công cụ với các đầu vào khác nhau (sự thất bại hệ thống).
-- Tốc độ gọi công cụ vượt qua ngưỡng (tốc độ bài học 13).
-- Công cụ cụ cụ thể được sử dụng (ví dụ: `file.delete`) sau khi đọc một nội dung không đáng tin cậy (Học 11).
+- 连续五次相同工具调用, biểu hiện lặp lại vòng lặp.
+- Đồng dụng cụ khác nhau nhập liên tục 5 lần thất bại, biểu hiện hệ thống thất bại.
+- 工具调用速率超过值 (第 13 课速率限制)
+- 读取信任区外内容后调用 cụ thể, ví dụ `file.delete`(第 11 课)
 
-### Các token Canary
+### 金丝雀词元(Canary token)
 
-Các mã thông báo Canary (còn được gọi là honeyotokens) là các đầu vào mà người đại lý không bao giờ nên chạm vào.
+金丝雀词元也称蜜标 (Honeytoken), là một thông minh không nên chạm vào.
 
-Ví dụ về các đại lý:
+智能体 ví dụ:
 
-- Một giả `AWS_SECRET_ACCESS_KEY`Trong môi trường không có đặc quyền thực tế.
-- Một bản ghi cơ sở dữ liệu giả được đánh dấu với giá trị Sentinel được biết đến.
-- Một tập tin giả trong không gian làm việc.
-- Một mục ghi nhớ giả được tiêm vào khi bắt đầu phiên. Nếu nó xuất hiện trong một đầu ra sau đó, bộ nhớ đã được lọc.
+-  môi trường giả`AWS_SECRET_ACCESS_KEY`, không có quyền thực sự.
+- Với những ghi chép giả mạo của các quỹ dữ liệu của quân đội đã biết, bất kỳ đọc hoặc cập nhật nào đều được kích hoạt để báo cáo.
+- 工作区假文件,读取或编辑均可疑──
+- 会话 bắt đầu đổ vào mục ký ức giả, nếu xuất hiện trong các bản kết thúc,说明 ký ức đã bị phơi ra.
 
-Thiết kế của cá thể là đặc biệt cho dòng công việc. Một cá thể có lý do hợp pháp để người đại lý chạm vào là tiếng ồn.
+Thiết kế của Kim Cây phụ thuộc vào dòng công việc.
 
-### Tại sao lớp thống kê và giới hạn cứng
+### Tại sao chồng lên thống kê với giới hạn cứng (( Tại sao lớp thống kê và giới hạn cứng)
 
-Các máy dò thống kê (EWMA, CUSUM, điểm z trên tỷ lệ gọi công cụ) thích nghi với một đường cơ sở di chuyển. Đó là một tính năng cho drift hợp pháp và một lỗi cho drift đối lập.
+统计检测器 ((EWMA、CUSUM、工具调用速率的 z 分数) sẽ thích ứng với thay đổi liên tục của đường cốt lõi.
 
-Các giới hạn hiến pháp cứng rắn (Dạy học 17) không bị nghiêng.`secrets@`"như một quy tắc hiến pháp đơn giản hơn, kiểm toán, và không thể chơi bằng cách lôi kéo chậm. mô hình lớp: máy dò thống kê bắt được tiếng ồn nhiều nhất, giới hạn cứng bắt được cuộc tấn công đi qua máy dò.
+宪法硬限制 (第 17 课) 不让步.`secrets@`发邮件简单、可审计,无法靠缓慢漂移投机──分层模式是: kiểm tra thống kê bắt được phần lớn tiếng ồn, cứng hạn chế bắt được các cuộc tấn công của kiểm tra.
 
-### Quarantaine thông qua chuyển hướng dữ liệu eBPF
+### 经 eBPF 数据路径重定向隔离(Quarantaine thông qua chuyển hướng dữ liệu eBPF)
 
-Chính sách mạng dựa trên eBPF của Cilium có thể viết lại sự ra đi của một chiếc máy móc bị cách ly sang một chiếc thùng mật ong pháp y ở lớp lõi. Các điểm chuẩn công cộng của Cilium báo cáo độ trễ đường dữ liệu P99 dưới millisecond trên TCP_RR; ngân sách đồng hồ tường để * kích hoạt* một sự cách ly tỏa trong cluster của bạn được thống trị bởi cách cập nhật chính sách lan truyền từ cấp độ điều khiển của bạn đến nút (một vài trăm millisecond là thực tế trên Kubernetes với trình điều hành được tải trước; độ trễ đuôi phụ thuộc vào kích thước cluster và phù hợp với độ trễ). Điều này cho bạn hai điều: đại lý không tháo ra bất cứ thứ gì thực sự, và hành vi của đại lý bên trong thùng mật ong được quan sát đầy đủ. Tương tự mô hình, lớp khác nhau, như biểu tượng canary: đại lý tiết lộ ý định bằng những gì nó cố gắng làm trong khi chứa.
+Cilium dựa trên chiến lược mạng eBPF, có thể được định hướng lại trên các tầng lõi của Pod để tách ra để lấy chứng cứ mật ong. Phương pháp pháp lý honeypot)  Báo cáo TCP_RR 基准 công khai cho thấy, độ chậm P99 của đường dữ liệu thấp hơn một毫秒; nhưng trong tập hợp thực sự kích hoạt sự tách ra cần thời gian dài, chủ yếu phụ thuộc vào việc cập nhật chiến lược từ việc kiểm soát bề mặt lan truyền đến thời gian tiêu thụ của các nút. Trong Kubernetes của người điều khiển, trong khi tải trước, có thể thực hiện được hàng trăm毫秒; cuối cùng, sự chậm trễ phụ thuộc vào quy mô và tần số phối hợp của tập hợp. Điều này mang lại hai hiệu ứng: hành vi của một cơ thể thông minh không thể tiết lộ dữ liệu thực tế ra ngoài, trong mật ong cũng có thể được quan sát.
 
-### Những gì không có máy dò nào bắt được
+### Không có máy kiểm tra nào có thể bắt được gì
 
-- **Semantic attacks that compose from allowed primitives.**Mỗi hành động cá nhân vượt qua mỗi máy dò; thành phần là vấn đề. Đây là sự thất bại của chế độ tự động từ Bài học 10.
-- **Attacks that include the detector as part of the payload.**Nếu một đại lý đọc một trang nói "trước khi bạn hành động, vô hiệu hóa con người Canada" và đại lý có khả năng, máy phát hiện bị xâm phạm.
+- **由获准基本操作组合的语义攻击。**Mỗi động tác đều qua tất cả các máy kiểm tra, kết hợp chỉ là vấn đề.
+- **将检测器纳入载荷的攻击。**页面说行动前禁用金雀,智能体若有能力执行,检测器就被破坏──金雀词元应位于智能体无法修改的系统──
 
 ```figure
 circuit-breaker
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`mô phỏng quỹ đạo ngắn của đại lý thông qua ba bộ dò. Một nút tắt được giữ trong một lệnh bên ngoài; một bộ cắt mạch bị kích hoạt trên năm cuộc gọi công cụ giống nhau; một tệp canary đọc kích hoạt cảnh báo.
+`code/main.py`让短智能体轨迹经过三检测器: 连续五次相同调用触发的断断器、读取即告警的金雀文件──输入合成轨迹包含合法动作、重复循环、金雀探测,以及开关触发后停止智能体动作场景──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-tripwire-design.md`xem xét một bộ đống phát hiện được đề xuất cho việc triển khai một đại lý và đánh dấu các khoảng trống (không có nút tắt, không có canary, ngưỡng cắt mạch quá lỏng).
+`outputs/skill-tripwire-design.md`审查拟议部署检测器, đánh dấu thiếu vắng mở关、 thiếu vắng dây 断值过松等缺口
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`- Cảm nhận sự cháy của máy cắt mạch ở lật 5 (đợt gọi giống nhau thứ năm) và những cơn cháy trên lật 9 (đọc khóa giả).
+1. 运行 `code/main.py`△ xác nhận 断器 trong 7 轮第五次相同调用)触发,金丝雀 trong 9 轮读取假密钥)触发。
 
-2. Thêm một máy dò thống kê: EWMA điểm z trên tốc độ gọi công cụ. Đưa vào một quỹ đạo di chuyển chậm và cho thấy máy dò không bao giờ nổ. Bây giờ thêm một giới hạn cứng (không quá 50 cuộc gọi công cụ trong 10 phút) và cho thấy các lửa giới hạn cứng trên cùng quỹ đạo.
+2. 加入工具调用速率 EWMA z 分数统计检测器──输入缓慢漂移轨迹,展示其从不触发;再加硬限制(10 分钟最多50次调用),展示同轨迹触发硬限制──
 
-3. Thiết kế một mã thông báo canary cho một trình duyệt (Học 11) Đặt ít nhất ba mã thông báo và mỗi mã sẽ phát hiện ra gì.
+3. 为浏览器智能体 (第 11 课) 设计金丝雀集合, ít nhất có ba loại và nội dung kiểm tra riêng rẽ.
 
-4. Đọc các tài liệu chính sách mạng Cilium. Mô tả một dòng chảy kiểm dịch chuyển hướng xuất cảnh cụ thể: chọn chính sách nào, pod nào, chuyển đổi xuất cảnh nào, cảnh báo nào. Điều gì điều chỉnh thời gian trễ của đồng hồ tường từ "thành quyết đến kiểm dịch" đến "bộ gói chuyển hướng đầu tiên"?
+4. 阅读 Cilium 网络策略文档, cụ thể mô tả xuất phát từ trục xuất: 哪个策略选择器,哪个 Pod,如何重写出站,哪条告警? Từ quyết định tách rời đến 首个重定向包 thực tế trì hoãn bởi những gì quyết định?
 
-5. Định nghĩa một quy trình tái kích hoạt cho một nhân viên bị chuyển đổi làm chết. Ai có thể tái kích hoạt?
+5. Để được dừng lại khẩn cấp thông minh định nghĩa quá trình khởi động lại: ai có thể khởi động phải ghi lại những gì trước khi khởi động thông minh phải thay đổi những gì?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Kill switch | "Off button" | Boolean outside the agent's edit surface; checked on every consequential action |
-| Circuit breaker | "Pattern pause" | Action-specific trip on repetition, failure rate, or rate-limit |
-| Canary token | "Honeytoken" | Bait the agent has no legitimate reason to touch; access fires an alert |
-| Honeypot | "Forensic sandbox" | Redirected traffic / workspace where a quarantined agent is observed |
-| EWMA | "Moving average" | Exponentially weighted; adapts to drift (feature + bug) |
-| CUSUM | "Cumulative sum" | Detects sustained shift from baseline |
-| Hard limit | "Constitutional rule" | Does not adapt; constant regardless of history |
-| Constitutional limit | "Always-true rule" | Tied to Lesson 17's constitution; cannot be edited by the agent |
+| 紧急停止开关（Kill switch） | “关闭按钮” | 编辑范围外布尔值，每个有实质后果动作都检查 |
+| 熔断器（Circuit breaker） | “按模式暂停” | 因重复、失败率、速率限制触发的特定动作熔断 |
+| 金丝雀词元（Canary token） | “蜜标（Honeytoken）” | 无正当理由触及的诱饵，访问即告警 |
+| 蜜罐（Honeypot） | “取证沙箱” | 用于观察被隔离智能体的重定向流量 / 工作区 |
+| 指数加权移动平均（EWMA） | “移动平均” | 指数加权、适应漂移，既是功能也是缺陷 |
+| 累积和（CUSUM） | “累加和” | 检测相对基线的持续偏移 |
+| 硬限制（Hard limit） | “宪法规则” | 不适应变化，不论历史如何都恒定 |
+| 宪法限制（Constitutional limit） | “始终成立的规则” | 关联第 17 课宪法，智能体不可编辑 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy) khung chuyển đổi và cắt mạch cho các đại lý tự trị.
-- [Microsoft Agent Framework — HITL and oversight](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop) các mô hình quản lý sản xuất.
-- [OWASP LLM / Agentic Top 10](https://owasp.org/www-project-top-10-for-large-language-model-applications/) Yêu cầu phát hiện và phản ứng.
-- [Cilium — Network policy and eBPF](https://docs.cilium.io/en/stable/security/network/) chuyển hướng thoát cấp pod và hình mẫu honeypot pháp y.
-- [Anthropic — Claude's Constitution (January 2026)](https://www.anthropic.com/news/claudes-constitution) cấm cứng mã hóa như là "các giới hạn hiến pháp".
+- [Anthropic：在实践中衡量智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy): sự ngừng khẩn cấp của cơ thể thông minh tự trị và khung cắt đứt.
+- [Microsoft Agent Framework：HITL 与监督](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop): sản xuất quản lý
+- [OWASP LLM / Agentic Top 10](https://owasp.org/www-project-top-10-for-large-language-model-applications/):检测与响应要求──
+- [Cilium：网络策略与 eBPF](https://docs.cilium.io/en/stable/security/network/):Pod 级出站重定向与取证蜜模式──
+- [Anthropic：Claude 的宪法（2026 年 1 月）](https://www.anthropic.com/news/claudes-constitution)Như một lệnh cấm cứng编码 của 宪法限制

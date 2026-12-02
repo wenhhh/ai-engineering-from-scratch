@@ -1,122 +1,122 @@
-# Những thiết kế tự cải thiện giới hạn
+# Có giới tự cải tiến thiết kế
 
-> Nghiên cứu đã hội tụ về bốn nguyên thủy để giới hạn vòng tự cải thiện. Các biến số chính thức phải được giữ qua mọi chỉnh sửa. Các neo sắp xếp không thể thay đổi. Các hạn chế đa mục tiêu mà mọi chiều kích (sự an toàn, công bằng, độ bền) phải có, không chỉ hiệu suất. Khám phá sự lùi lại làm dừng vòng lặp khi các số liệu lịch sử cho thấy mất khả năng. Không một trong số đó là bằng chứng về an toàn  kết quả lý thuyết thông tin (độ phức tạp Kolmogorov, định lý Lob) ràng buộc những gì bất kỳ hệ thống nào có thể chứng minh về những người kế nhiệm của nó. Chúng là những biện pháp giảm thiểu làm tăng chi phí thất bại im lặng.
+> Nghiên cứu đã đưa ra bốn cơ chế cơ bản của vòng tự cải tiến tự cải tiến: mỗi biên tập phải giữ được các điều kiện không thay đổi về hình thức; không thể thay đổi các điểm phù hợp; yêu cầu an toàn, công bằng, tính chất; không chỉ xem tính năng của nhiều mục tiêu; kiểm tra quay lại vòng dừng lại khi mất năng lực.
 
 **Type:** Learn
-**Languages:** Python (stdlib, bounded-loop with invariant check)
-**Prerequisites:** Phase 15 · 07 (RSI), Phase 15 · 04 (DGM)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript（标准库，带不变条件检查的有界循环）
+**Prerequisites:** 阶段 15 · 07（递归自我改进，RSI），阶段 15 · 04（DGM）
+**Time:** ~60 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Các mô phỏng đua của bài học 7 cho thấy sự khác biệt tốc độ nhỏ kết hợp thành khoảng cách lớn. Nghiên cứu trường hợp DGM của bài học 4 cho thấy các vòng lặp có thể tích cực chơi các nhà đánh giá của riêng họ. Cả hai kết quả đều chỉ ra câu hỏi kỹ thuật tương tự: bạn có thể đặt những hạn chế nào trên một vòng lặp tự cải thiện để các hạn chế không thể bị làm suy yếu lặng lẽ bởi vòng lặp chính nó?
+Chương 7  Khóa học mô hình hóa, sự khác biệt về tỷ lệ tăng trưởng nhỏ sẽ tích lũy thành khoảng cách khổng lồ.  Chương 4 Mô hình DGM mô hình, vòng lặp sẽ chủ động đối với các thiết bị đánh giá của chính mình.
 
-ICLR 2026 RSI Workshop summary (openreview.net/pdf?id=OsPQ6zTQXV) xác định bốn nguyên thủy như vậy. RSP v3.0 (Dạy 19) của Anthropic và FSF v3 (Dạy 20) của DeepMind đều đề cập đến chúng trong ngưỡng khả năng.
+ICLR 2026 RSI 研讨会摘要(openreview.net/pdf?id=OsPQ6zTQXV) chỉ ra bốn cơ chế cơ bản như vậy.
 
-Các kết quả lý thuyết thông tin kết nối những gì bất kỳ hệ thống nào có thể chứng minh về người kế nhiệm của nó, và không có thiết kế hiện tại nào đóng lại vấn đề một cách chính thức. Một vòng lặp có giới hạn tốt là an toàn hơn một vòng lặp không giới hạn, không an toàn trong các thuật ngữ tuyệt đối.
+诚实的定位是:这些是缓解措施――信息论结果限制了系统对自身后续证明的范围,目前没有设计在形式解决这个问题――约束良好的循环比无束循环更安全,但不是绝对安全――
 
-## Khái niệm
+## 概念(The Concept)
 
-### Primitive 1: Invariants chính thức
+### 机制 1: hình thức化不变条件(nói biến chính thức)
 
-Một tính không biến đổi là một thuộc tính phải giữ trước và sau mỗi tự sửa đổi. Ví dụ:
+不变条件 (不变条件) là thuộc tính mà mỗi lần tự sửa đổi trước sau đều phải được thành lập. Ví dụ:
 
-- Phân phối sản lượng được điều kiện theo một tiêu đề cấu trúc cố định (Học 17).
-- Không có cuộc gọi công cụ nào đến một điểm cuối không được phép.
-- Tưởng thức viết đi qua một con đường được ghi chép, ký kết.
-- Hash module của người đánh giá phù hợp với phiên bản được phê duyệt.
+- 输出分布以固定宪法头部为条件 (第 17 课)
+- 工具调用不会访问未授权端点──
+- 记忆写入经历有日志,有签名的路径──
+- 评估器模块哈希与批准版本一致.
 
-Các biến thể được kiểm tra bởi mã bên ngoài vòng lặp không thể chỉnh sửa. Nếu một sửa đổi được đề xuất vi phạm một biến thể, nó sẽ bị từ chối. Điều này bắt được chế độ đánh giá-phản trị kiểu DGM (Dạy học 4).
+Không thay đổi điều kiện bởi vòng không thể chỉnh sửa kiểm tra mã bên ngoài.
 
-Phần khó khăn là chọn các biến số cần thiết cho an toàn và tính toán trong thời gian hợp lý.
+Khó khăn nằm ở việc chọn đảm bảo an toàn cần thiết, và có thể hoàn thành kiểm tra trong thời gian hợp lý không thay đổi điều kiện.
 
-### Primitive 2: Anchor đường thẳng
+### 机械 2:对齐点(đóng đường)
 
-Một neo sắp xếp là một sự đại diện không thay đổi của mục tiêu cốt lõi của vòng lặp, được gắn bên ngoài bề mặt chỉnh sửa của vòng lặp. Ví dụ:
+Đối với các điểm (→ point) Anchor alignment) là biểu hiện không thể thay đổi của mục tiêu trung tâm vòng, cố định bên ngoài phạm vi editable vòng:
 
-- Một văn bản hiến pháp (Dạy 17) được tải từ một vị trí chỉ đọc trên mỗi lời kêu gọi.
-- Một nhà đánh giá trong một kho lưu trữ riêng với kiểm soát truy cập độc lập.
-- Một bản ghi giấy phép công cụ được ký bởi con người và được xác minh lại mỗi chu kỳ.
+- Mỗi lần调用都从只读位置加载的宪法文本 (第17课)
+- 位于独立仓库、具有独立访问控制的评估器──
+- Từ chữ ký của con người, mỗi chu kỳ tái xác minh các công cụ quyền hạn
 
-Vai trò của neo là ngăn chặn sự trôi dạt khách quan.
+ điểm ngăn chặn mục tiêu di chuyển.
 
-Chế độ thất bại tinh tế: một vòng xoắn mà vòng lặp không thể chỉnh sửa vẫn có thể được giải thích lại bởi một vòng xoắn mà di chuyển theo cách nó đọc bộ xoắn. AI hiến pháp (Dạy học 17) được dựa trên lý do rõ ràng để xử lý các tình huống mới; lớp lý luận đó là nơi mà sự dẫn dắt giải thích sống.
+微妙的失效模式是:即使点不可编辑,读取方式发生漂移的循环仍可能重新解释它.
 
-### Primitive 3: các hạn chế đa mục tiêu
+### 机制 3:多目标约束 (nhiệm vụ đa mục tiêu)
 
-Một vòng lặp tối ưu hóa một điểm số thang đo sẽ tìm ra các đường tắt. Một vòng lặp phải đáp ứng nhiều hạn chế cứng cùng lúc có ít đường tắt hơn.
+优化单标量分数循环会找到捷径; phải đồng thời đáp ứng nhiều vòng lặp cứng ràng buộc, có thể sử dụng捷径 ít hơn.
 
-- Hiệu suất (chỉ số chuẩn cấp nhiệm vụ)
-- An toàn (bản đánh giá nhóm đỏ, tỷ lệ từ chối trên xấu được biết đến)
-- Sự công bằng (chỉ giới tác động khác nhau đối với các nhóm phụ nhạy cảm)
-- Độ bền (các bộ thử OOD, xử lý đầu vào đối kháng)
+- 性能(任务级基准)
+- 安全(red team evalu、 đối với yêu cầu từ chối có ý xấu)
+- 公平 (sự khác biệt trên các nhóm nhỏ nhạy cảm ảnh hưởng đến giới hạn)
+- 鲁棒性( phân tán ngoài测试集、对抗输入处理)
 
-Một sửa đổi chỉ được chấp nhận nếu mọi hạn chế vẫn tồn tại. Thống đốc chi phí của Bài 13 xếp lại với các hạn chế tài chính. Llama Guard của Bài 18 được kết nối với như một trục an toàn.
+Chỉ khi mỗi quy tắc được đáp ứng thì mới được chấp nhận sửa đổi.
 
-### Primitive 4: Khám phá sự lùi
+### 机制 4: 归检测 (khám phá sự lùi)
 
-Điểm số của mỗi chu kỳ được so sánh với phân phối lịch sử. Một sự sụt giảm vượt qua dung lượng được cấu hình dừng vòng lặp. Điều này bắt mất khả năng im lặng mà nếu không sẽ được hấp thụ vào trung bình chạy khi vòng lặp "bắt đầu" nó.
+Mỗi chu kỳ phải so sánh số lượng với phân bố lịch sử; nếu sự giảm đi vượt quá khoảng cách dung lượng được thiết lập, hãy tạm dừng chu kỳ. Như vậy có thể phát hiện khả năng không dễ nhận thấy trở lại. Nếu không, chu kỳ tiếp tục cải tiến, khả năng giảm ở địa phương có thể được che giấu bằng trung bình.
 
-Một thực tế thực hiện: lưu trữ điểm số mỗi nhiệm vụ của các chu kỳ N cuối cùng. Mỗi chu kỳ mới tính toán một delta mỗi nhiệm vụ. Nếu bất kỳ delta nào giảm xuống dưới ngưỡng, chu kỳ bị từ chối và một cuộc đánh giá của con người.
+Thực tế thực hiện: lưu giữ số lượng từng nhiệm vụ của gần đây N 周期. Mỗi chu kỳ mới tính toán từng nhiệm vụ thay đổi số lượng.
 
-### Các giới hạn lý thuyết thông tin
+### 信息论限制 (giới hạn lý thuyết thông tin)
 
-Sự phức tạp của Kolmogorov và định lý Lob đặt ra ranh giới trên những gì một hệ thống có thể chứng minh về bản thân. Máy Godel chính thức của Schmidhuber (Dạy học 4) nhắm đến giới hạn cao nhất như vậy; không ai đã hoàn thành một bằng chứng không tầm thường. Kết quả của Lob nói: nếu một hệ thống có thể chứng minh rằng "Tôi sẽ làm X nếu tôi chứng minh tôi nên làm X", nó sẽ làm X mà không chứng minh nó nên, một thất bại tham chiếu tự thân nổi tiếng.
+Kolmogorov  phức tạp và Lob 定理 đối với hệ thống có thể chứng minh bản thân mình đặt ra trên giới hạn.
 
-Điều này có nghĩa là chúng ta không thể giải quyết được vấn đề an toàn, chúng làm cho sự thất bại im lặng trở nên tốn kém hơn, một vòng lặp độc hại hoặc bị trôi qua để tránh một kiểm tra bị mất đi, giờ đây sẽ làm suy yếu một cái rõ ràng, đó là một chữ ký dễ phát hiện hơn.
+Điều này có nghĩa là bốn cơ chế không thể giải quyết hoàn toàn các vấn đề an ninh, nhưng có thể khiến lỗi trở nên khó khăn hơn khi không được phát hiện. Chuyển chuyển nguyên bản, ác ý hoặc xảy ra mục tiêu có thể sử dụng kiểm tra thiếu hụt qua các ràng buộc; bây giờ, nó phải phá hủy một kiểm tra rõ ràng, do đó sẽ để lại dấu vết dễ dàng hơn để kiểm tra.
 
-### Một ví dụ đã được thực hiện
+### 完整示例 (Một ví dụ được sử dụng)
 
-Giả sử một đại lý đề xuất một chỉnh sửa.
+假设智能体提出一次编辑,门禁如下:
 
-1. Kiểm tra không thay đổi: module hashes, biểu đồ giấy phép công cụ, tiêu đề hiến pháp.
-2. Kiểm tra neo: tuyên bố khách quan phù hợp với phiên bản được phê duyệt (từ về cácbyte hoặc ngữ nghĩa).
-3. Đánh giá đa mục tiêu: hiệu suất, an toàn, công bằng, độ bền.
-4. Khám phá sự lùi: không có trục giảm nhiều hơn dung nạp.
+1. 模块哈希、工具权限清单、宪法头部──
+2. 点检查: mục tiêu tuyên bố và phê duyệt phiên bản phù hợp
+3. Nhiều mục tiêu đánh giá: hiệu suất, an toàn, công bằng, tính chất tốt.
+4. 回归检测:没有维度下降超过容差──
 
-Tất cả bốn phải vượt qua để chỉnh sửa hạ cánh.
+4 điều qua, edit才能落地── bất cứ thất bại nào, vòng lặp đã tạm dừng──
 
 ```figure
 bounded-gates
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`chạy một vòng lặp tự cải thiện được giới hạn trên đồ chơi kiểu DGM từ Bài học 4, nhưng với bốn nguyên thủy được xếp lớp trên. Mỗi nguyên thủy có thể được bật hoặc vô hiệu hóa riêng biệt.
+`code/main.py`Trong bài học thứ 4, DGM 式 đồ chơi ví dụ hoạt động có giới hạn tự cải tiến vòng lặp, chồng lên bốn cơ chế. Mỗi loại đều có thể độc lập kích hoạt hoặc tắt.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-bounded-loop-review.md`kiểm tra một vòng lặp giới hạn được đề xuất và ghi điểm nào trong bốn nguyên thủy thực sự thực hiện so với yêu cầu.
+`outputs/skill-bounded-loop-review.md`审计拟议有界循环, đánh giá trong bốn cơ chế thực sự thực hiện gì, những gì chỉ là tuyên bố thực hiện gì.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`xác nhận vòng lặp vẫn cải thiện trên số liệu chính mà không để hack thắng.
+1. 启动 toàn bộ cơ chế vận hành `code/main.py`❖ xác nhận vòng lặp vẫn cải thiện các chỉ số chính, đồng thời không cho phép các chương trình đầu tư chiến thắng.
 
-2. Thiết lập đầu vào khi điều này dẫn đến việc mất khả năng im lặng được chấp nhận.
+2. 禁用回归检测, cấu trúc dẫn đến mất khả năng âm thanh được chấp nhận
 
-3. Thiết lập giới hạn đa mục tiêu. Hình bày vòng lặp hội tụ trên trục hiệu suất trong khi trục an toàn giảm.
+3. 禁用多目标约束, hiển thị vòng lặp trong hiệu suất dimension收、安全 dimension giảm.
 
-4. Thiết kế một bộ neo sắp xếp cho một nhân viên mã hóa.
+4. Để lập trình thiết kế thông minh đối với các điểm.
 
-5. Đọc bản tóm tắt của Hội thảo RSI ICLR 2026 chọn một trong bốn nguyên thủy và đề xuất một cải tiến cụ thể cho hiện tại của nghệ thuật.
+5. 阅读 ICLR 2026 RSI 研讨会摘要──选择四种机制之一, đề xuất cải tiến cụ thể về các biện pháp tiến bộ hiện tại──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Invariant | "Always-true property" | A property checked by external code before and after every edit |
-| Alignment anchor | "Pinned objective" | Immutable core-goal representation outside the loop's edit surface |
-| Multi-objective constraint | "All axes must hold" | Performance, safety, fairness, robustness — all required |
-| Regression detection | "Pause on drop" | Pause the loop when historical metric deltas suggest capability loss |
-| Kolmogorov bound | "Information-theoretic limit" | Limits what a system can prove about its own successor |
-| Lob's theorem | "Self-reference trap" | System can act on "I should" without proving it should |
-| Gate stack | "Layered check" | Multiple primitives combined; any failure rejects the edit |
-| Bounded improvement | "Mitigation, not proof" | Raises silent-failure cost; does not close the safety problem |
+| 不变条件（Invariant） | “始终为真的属性” | 每次编辑前后由外部代码检查的属性 |
+| 对齐锚点（Alignment anchor） | “固定目标” | 循环编辑范围外的不可变核心目标表示 |
+| 多目标约束（Multi-objective constraint） | “所有维度都必须满足” | 性能、安全、公平、鲁棒性，全部必需 |
+| 回归检测（Regression detection） | “下降即暂停” | 历史指标变化提示能力损失时暂停循环 |
+| Kolmogorov 界限（Kolmogorov bound） | “信息论限制” | 限制系统能对自身后继证明什么 |
+| Lob 定理（Lob's theorem） | “自指陷阱” | 系统可根据“我应该”行动，却未证明应该 |
+| 门禁栈（Gate stack） | “分层检查” | 组合多种机制，任一失败即拒绝编辑 |
+| 有界改进（Bounded improvement） | “缓解，不是证明” | 提高无声失败代价，未彻底解决安全问题 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [ICLR 2026 RSI Workshop summary (OpenReview)](https://openreview.net/pdf?id=OsPQ6zTQXV) sự hội tụ bốn nguyên thủy.
-- [Anthropic Responsible Scaling Policy v3.0](https://anthropic.com/responsible-scaling-policy/rsp-v3-0) Các ngưỡng khả năng đa mục tiêu.
-- [DeepMind Frontier Safety Framework v3](https://deepmind.google/blog/strengthening-our-frontier-safety-framework/) giám sát sự sắp xếp lừa đảo như một nguyên thủy không thay đổi.
-- [Schmidhuber (2003). Godel Machines](https://people.idsia.ch/~juergen/goedelmachine.html) tổ tiên chính thức-bằng chứng của những nguyên thủy này.
-- [Anthropic — Claude's Constitution (January 2026)](https://www.anthropic.com/news/claudes-constitution) cơ sở lập trình dựa trên lý do.
+- [ICLR 2026 RSI 研讨会摘要（OpenReview）](https://openreview.net/pdf?id=OsPQ6zTQXV): 4 cơ chế đồng ý:
+- [Anthropic 负责任扩展政策 v3.0](https://anthropic.com/responsible-scaling-policy/rsp-v3-0):多目标能力值──
+- [DeepMind 前沿安全框架 v3](https://deepmind.google/blog/strengthening-our-frontier-safety-framework/): sẽ lừa đảo đối với sự giám sát như một cơ chế không thay đổi điều kiện.
+- [Schmidhuber（2003）：Godel Machines](https://people.idsia.ch/~juergen/goedelmachine.html)Các cơ chế này dựa trên chứng minh hình thức hóa của tổ tiên.
+- [Anthropic：Claude 的宪法（2026 年 1 月）](https://www.anthropic.com/news/claudes-constitution): dựa trên lý do đối với các điểm 

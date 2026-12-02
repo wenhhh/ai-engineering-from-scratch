@@ -1,128 +1,128 @@
-# Các điểm kiểm soát và Rollback
+# 检查点与回滚(Chỉ điểm kiểm tra và Rollback)
 
-> Mỗi chuyển đổi trạng thái biểu đồ vẫn tồn tại. Khi một công nhân bị tai nạn, hợp đồng thuê của nó hết hạn và một công nhân khác nhận lại tại điểm kiểm soát mới nhất. Cloudflare Durable Objects giữ trạng thái trong nhiều giờ hoặc tuần. Đề xuất sau đó cam kết (Lớp 15) xác định một kế hoạch quay lại mỗi hành động. Việc xác minh sau hành động sẽ đóng lại vòng lặp. Điều 14 của EU AI Act buộc phải giám sát con người hiệu quả cho các hệ thống có nguy cơ cao  trong thực tế điều này có nghĩa là các trạm kiểm soát phải được truy vấn, các lần quay lại phải được thử nghiệm, và các đường mòn kiểm toán phải tồn tại sau khi triển khai. Phương thức thất bại cấp tính: mà không có các khóa bất khả năng và kiểm tra điều kiện trước, một lần thử lại sau khi thất bại tạm thời có thể thực hiện hai lần hành động đã được phê duyệt. Việc xác minh sau hành động là điều bắt được nó.
+> Mỗi lần chuyển giao trạng thái của biểu đồ công việc phải được duy trì. Trong quá trình công việc, sau khi hết hạn thuê, một quá trình khác bắt đầu từ điểm kiểm tra mới nhất. Cloudflare Durable Objects có thể được duy trì trạng thái trong vài giờ và thậm chí vài tuần.
 
 **Type:** Learn
-**Languages:** Python (stdlib, checkpoint and rollback state machine)
-**Prerequisites:** Phase 15 · 12 (Durable execution), Phase 15 · 15 (Propose-then-commit)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，检查点与回滚状态机）, TypeScript
+**Prerequisites:** 阶段 15 · 12（持久执行，Durable execution），阶段 15 · 15（先提案后提交，Propose-then-commit）
+**Time:** ~60 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Hoạt động lâu dài (Học 12) làm cho một nhân viên bị hỏng có thể được tái khởi động. đề xuất sau đó cam kết (Học 15) làm cho một hành động được phê duyệt có thể kiểm tra. Bài học này gia nhập chúng: điều gì xảy ra khi một hành động được phê duyệt được thực hiện một phần, bị hỏng và được tái khởi động? Khi nào sự quay lại chạy, và chống lại trạng thái nào?
+持久执行 (第 12 课)让智能体能在崩后恢复;先提案后提交 (第 15 课)让已批准的操作有可查的. 本课将两者结合起来: Nếu được phê duyệt的操作执行到一半就崩,恢复后会发生什么?
 
-Hệ thống thực tế đưa ra điều này theo cách khác:
+Thực tế hệ thống kết nối khác nhau:
 
-- **LangGraph**Checkpoint mỗi chuyển đổi trạng thái đồ thị đến PostgreSQL. Khi nhân viên bị sụp đổ, hợp đồng thuê được phát hành và một nhân viên khác tiếp tục tại checkpoint mới nhất.`interrupt()`, mà chính nó vẫn tồn tại.
-- **Cloudflare Durable Objects**giữ trạng thái mỗi khóa trong nhiều giờ hoặc vài tuần.
-- **Microsoft Agent Framework**- Tự động`Checkpoint`Primitive trong API workflow; play cộng với idempotency bao gồm các thử nghiệm lại.
+- **LangGraph**Để chuyển chuyển trạng thái của mỗi biểu đồ vào PostgreSQL.`interrupt()`暂停,该暂停本身也持久化.
+- **Cloudflare Durable Objects**按键 giữ trạng thái số giờ đến vài tuần, sẽ được đặt cùng với tính toán và lưu trữ động tác đã được phê duyệt.
+- **Microsoft Agent Framework**Trong dòng công việc API  Khám phá `Checkpoint`Cơ chế cơ bản, để tái tập trung
 
-Trong mọi trường hợp, sự kết hợp thực sự hoạt động là: khóa idempotency (để ngăn chặn thực hiện hai lần) + kiểm tra điều kiện trước (thủ tục là điều mà chúng tôi phê duyệt) + xác minh sau hành động (sự tác dụng phụ thực sự xảy ra) + quay lại khi xác minh-không thành công.
+Trong các trường hợp thực sự có hiệu lực là: 等键防重执行 + 前置条件检查确认状态仍符合批准时依据 + 动作后验证确认副作用发生 + 验证失败时回滚──
 
-## Khái niệm
+## 概念(The Concept)
 
-### Mỗi chuyển đổi vẫn tồn tại
+### Mỗi lần chuyển động đều kéo dài
 
-Một chuyển đổi trạng thái đồ thị là bất kỳ bước nào di chuyển dòng công việc từ một trạng thái có tên đến một trạng thái khác. Các thực hiện ngây thơ chỉ tồn tại tại tại các điểm tham gia cụ thể; thực hiện sản xuất tồn tại ở mọi chuyển đổi. Chi phí (một vài người viết thêm) là nhỏ so với lợi nhuận độ tin cậy (tái chơi đất ở bất cứ đâu, phục hồi thuê là chính xác).
+图 trạng thái chuyển giao, là một bước của dòng công việc từ một trạng thái đã được đặt tên vào trạng thái khác.  đơn giản thực hiện chỉ ở một điểm gửi cụ thể duy trì; sản xuất thực hiện sẽ duy trì mỗi trạng thái chuyển giao.
 
-### Thuộc thu nhập thuê
+### 租约恢复 (tái thuê lại)
 
-Khi một công nhân bị hỏng, dòng công việc không bị mất; hợp đồng thuê (một tuyên bố ngắn ngủi rằng công nhân này đang thực hiện cuộc chạy này) chỉ đơn giản là hết hạn. Một công nhân khác nhận điểm kiểm soát mới nhất và tiếp tục. Cơ chế thuê là điều cho phép hệ thống sản xuất tồn tại trong việc triển khai không mất công việc trong chuyến bay.
+Sau khi quá trình làm việc sụp đổ, dòng công việc sẽ không bị mất; Thuê mà quá trình đó có, tức là trong một khoảng thời gian hạn chế chịu trách nhiệm thực hiện nhiệm vụ này) sẽ hết hạn, một quá trình khác便可读取最新检查点并继续执行.
 
-### Thức mạnh không thể làm được cộng với các điều kiện tiên quyết
+### 等性加前置条件 (Tình trạng tự do cộng với các điều kiện tiên quyết)
 
-Chỉ cần tính năng tự do không đủ.$100 from A to B when balance > $1000. " Phòng lưu lượng công việc được thực hiện, bị hỏng giữa thực hiện, và tiếp tục. Nếu chỉ cần kiểm tra khóa idempotency, và thực hiện tiếp tục, chuyển nhượng chạy một lần (có chính xác). Nhưng hãy xem xét rằng giữa hỏng và tiếp tục, cân bằng của A giảm xuống 500 đô la thông qua một workflow khác.
+仅等性不够──设工作流获准余额 > $1000 时从 A 向 B 转账 $100,提交、中途崩、恢复──若只检查等键,转账执行一次,是正确的──但若崩到恢复之间,另一流工作使A 余额降至$500,等检查仍通过,前置条件却不成立──没有前置条件检查,就会造成过支──
 
-Mỗi hành động có hậu quả cần cả hai:
+Mỗi động tác có hậu quả cần:
 
-- **Idempotency key**: ngăn chặn việc thực hiện hai lần.
-- **Precondition check**: xác nhận rằng nhà nước vẫn phù hợp với những gì đã được phê duyệt.
+- **幂等键（Idempotency key）**:防重复执行。
+- **前置条件检查（Precondition check）**: xác nhận trạng thái vẫn phù hợp với nội dung đã được phê duyệt.
 
-### Kiểm tra sau hành động
+### 动作后验证 (trình kiểm tra sau hành động)
 
-"Công cụ trả lại 200" không phải xác minh. xác minh thực sự đọc lại trạng thái mục tiêu và xác nhận tác dụng phụ thực sự xảy ra.
+工具返回 200不是验证──真实验证重新读取目标状态, xác nhận tác dụng phụ xảy ra──模式包括:
 
-- Tái cập nhật cơ sở dữ liệu: `UPDATE ... RETURNING *`sau đó khẳng định trạng thái phù hợp hàng quay trở lại.
-- Gửi email: kiểm tra thư mục gửi cho ID tin nhắn sau khi gửi.
-- Tác tập tin: đọc lại tập tin và phân phối nó.
-- Lệnh API: theo dõi `GET`về nguồn tài nguyên mục tiêu.
+- Database cập nhật:`UPDATE ... RETURNING *`,再断言回行符合预期状态――
+- 邮件发送: nộp sau trong đã gửi thư 检查消息 ID。
+- 文件写入:回读文件并计算哈希──
+- API 调用: tiếp theo đối với mục tiêu nguồn lực `GET`
 
-Nếu xác minh thất bại, dòng công việc sẽ ở trạng thái xấu.
+Thất bại chứng minh có nghĩa là tình trạng bất thường đã biết, bắt đầu quay lại.
 
-### Kế hoạch quay trở lại
+### 回滚计划(Rollback kế hoạch)
 
-Mỗi hành động liên quan trong đề xuất sau đó cam kết (Dạy học 15) mang theo một kế hoạch quay trở lại.
+Trước đề xuất sau nộp bài học thứ 15 của mỗi có chất lượng hậu quả động tác đều mang lại kế hoạch quay lại:
 
-- **In-band rollback**: làm đảo ngược tác dụng phụ trực tiếp (`DELETE`sau đó`INSERT`- `Send-correction-email`sau khi gửi).
-- **Compensating transaction**: một hành động mới làm trung hòa nguyên bản (chương trình SAGA tiêu chuẩn).
-- **Out-of-band rollback**: cảnh báo một con người, tạm dừng quá trình làm việc, để lại tình trạng xấu để điều tra.
+- **带内回滚（In-band rollback）**: tác dụng phụ ngược trực tiếp,`INSERT`后 `DELETE`, gửi sau`Send-correction-email`
+- **补偿事务（Compensating transaction）**:用新动作抵消原动作,标准 SAGA 模式──
+- **带外回滚（Out-of-band rollback）**: báo cảnh sát nhân loại 暂停工作流 保留异常状态调查
 
-Không có sự phục hồi (no-op rollback) ("chúng ta không thể đảo ngược điều này") phải được nêu trong đề xuất.
+Không hoạt động quay lại (không thể hủy bỏ) phải được trong đề xuất rõ ràng.
 
-### Đạo luật AI của EU Điều 14 Đọc hành động
+### 欧盟 AI 法案第 14 条的运行解读(EU AI Act Điều 14 đọc hoạt động)
 
-Điều 14 yêu cầu "sự giám sát nhân lực hiệu quả" cho các hệ thống có nguy cơ cao.
+第 14 条 yêu cầu hệ thống cao风险有效人工监督──实施者在运行层解读为:
 
-- Các điểm kiểm soát có thể được kiểm tra bởi một kiểm toán viên.
-- Rollback được thử nghiệm (được thử nghiệm hết cuối đến cuối ít nhất một lần).
-- Các đường mòn kiểm toán tồn tại sau khi triển khai (checkpoint backend không là tạm thời).
-- Các xác minh thất bại được báo động, không được ghi âm.
+- 审计者可查询检查点──
+- Tròn đã tập luyện, ít nhất một lần từ cuối đến cuối thử nghiệm.
+- 重新部署 vẫn giữ hồ sơ kiểm toán, điểm kiểm tra sau đó phải cung cấp lưu trữ lâu dài.
+- 验证失败告警,而非静默写日志──
 
-Một dòng công việc bị hỏng giữa thời gian thực hiện, tiếp tục và hoàn thành tác dụng phụ mà không có đường kiểm tra + quay trở lại không tồn tại trong bài kiểm tra Điều 14.
+Nếu dòng công việc nộp trong sự sụp đổ, phục hồi, hoàn thành các tác dụng phụ, nhưng không xác minh thêm đường quay trở lại, bạn không thể vượt qua điều 14 kiểm tra.
 
-### Phương thức thất bại mạnh: dual-execute
+### 关键失效模式:重复执行(Phương thức thất bại mạnh: thực hiện hai lần)
 
-Vụ việc sản xuất phổ biến nhất trong không gian này:
+Các tai nạn sản xuất phổ biến nhất trong lĩnh vực này:
 
-1. Động thái được phê duyệt, khóa miễn trừ k.
-2. Commit bắt đầu, thực hiện, trả lại 200.
-3. Workflow bị hỏng trước khi duy trì trạng thái "được cam kết".
-4. Workflow tiếp tục; thấy "được chấp thuận nhưng không được cam kết"; thực hiện lại.
-5. Tác dụng phụ nổ hai lần.
+1. 动作获批, 等键 k⋅
+2. 提交开始,执行, trả lại 200。
+3. 持久化已提交状态前崩──
+4. 恢复后见已批准但未提交,重新执行──
+5. 副作用 xảy ra hai lần.
 
-Giảm thiểu: duy trì một ý định "trong chuyến bay" trước khi thực hiện, thực hiện với một khóa idempotency, sau đó đánh dấu "được thực hiện" chỉ sau khi xác minh sau hành động thành công. Nếu các hoạt động bắn và viết trạng thái thất bại, bạn biết để xác minh và (nếu cần thiết) tái bắn. Nếu viết trạng thái thành công và hành động thất bại, bạn xác minh và bắn chính xác một lần thông qua con đường phục hồi.
+缓解: thực hiện trước kéo dài  thực hiện trong 意图,带等键 thực hiện, chỉ trong động tác sau khi kiểm tra thành công chỉ đánh dấu  đã gửi . Nếu động tác xảy ra và tình trạng viết thất bại,就知道应验证并必要时重试; Nếu tình trạng viết thành công và động tác thất bại,就恢复路径验证并确保恰好执行一次.
 
 ```figure
 checkpoint-replay
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`code/main.py`thực hiện một dòng công việc kiểm soát được đặt theo điểm với idempotency, điều kiện trước, xác minh và quay trở lại. Người lái xe mô phỏng bốn kịch bản: chạy sạch, thử lại sau khi bị tai nạn (đấu bắt idempotency), thất bại trong điều kiện trước (lái bỏ dòng công việc mà không bắn), xác minh thất bại (cửa lửa quay trở lại).
+`code/main.py` thực hiện带检查点、等性、前置条件检查、验证和回滚的工作流──驱动程序模拟四种场景:正常运行、崩后重试(等检查阻止重复执行)
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-rollback-rehearsal.md`thiết kế một thử nghiệm thử nghiệm quay trở lại cho một dòng công việc được đề xuất và kiểm toán hậu quả của điểm kiểm tra để xác định sự bền vững của đường audit.
+`outputs/skill-rollback-rehearsal.md`Để đề xuất quy trình làm việc thiết kế quay lại diễn tập kiểm tra, và kiểm tra kiểm tra điểm sau cuối của quỹ đạo kiểm tra kéo dài.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`Để xác minh bốn kịch bản, trong trường hợp xảy ra tai nạn, xác nhận các vụ nổ chính xác là một lần trong các lần thử lại.
+1. 运行 `code/main.py`,验证四场景――提交中崩场景需要确认跨重试动作恰好执行一次――
 
-2. Thay đổi mô hình "đánh dấu như đã làm trước, sau đó làm nó" để trạng thái viết cháy sau khi hành động. Lặp lại kịch bản tai nạn. đo số lượng các hành động trùng lặp bắn.
+2. 修改先标完成,再执行模式,让状态写入发生在动作后.
 
-3. Thiết kế kế kế hoạch quay lại cho một hành động sản xuất cụ thể (ví dụ: "đưa vào một kênh Slack").
+3. Để thực hiện các động tác sản xuất cụ thể như: 向 Slack 频道发帖设计回滚计划,分类为带内、补偿、带外并解释──
 
-4. Hãy lấy một dòng công việc bạn biết. xác định từng chuyển đổi trạng thái. Đánh dấu mỗi điều kiện với yêu cầu độ bền (đằng sau / không tồn tại). Đếm những điều mà bạn hiện không tồn tại.
+4. 选择熟悉工作流,找出全部状态转移,标注持久性要求(持久化 / 不持久化),统计当前未持久化的转移──
 
-5. Thử nghiệm quay trở lại lặp lại: thiết kế một thử nghiệm kết thúc đến kết thúc chạy một dòng công việc thực sự, làm sụp đổ nó, và xác nhận các vụ cháy đường quay trở lại.
+5. 设计端到端回滚演练测试,运行真实工作流、使其崩、确认回滚路触发──测试断言什么?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Checkpoint | "Save point" | Every graph-state transition persists to a durable store |
-| Lease | "Worker claim" | Short-lived claim that a worker is executing a run; expires on crash |
-| Precondition | "State gate" | Assertion that the state is still consistent with the approved action |
-| Post-action verify | "Re-read check" | Confirm the side effect actually happened in the target system |
-| In-band rollback | "Direct undo" | Reverse the side effect with the inverse operation |
-| Compensating transaction | "SAGA undo" | A new action that neutralizes the original |
-| Mark-as-done-first | "Status write order" | Persist the committed status before returning from commit |
-| Article 14 | "EU AI Act human oversight" | Operational: queryable checkpoints, rehearsed rollbacks, auditable trail |
+| 检查点（Checkpoint） | “存档点” | 每次图状态转移都持久化 |
+| 租约（Lease） | “工作进程声明” | 执行某次运行的短期声明，崩溃后过期 |
+| 前置条件（Precondition） | “状态门禁” | 断言状态仍符合获准动作 |
+| 动作后验证（Post-action verify） | “回读检查” | 确认副作用确实在目标系统发生 |
+| 带内回滚（In-band rollback） | “直接撤销” | 用逆操作逆转副作用 |
+| 补偿事务（Compensating transaction） | “SAGA 撤销” | 用新动作抵消原动作 |
+| 先标记完成（Mark-as-done-first） | “状态写入顺序” | 从提交返回前持久化已提交状态 |
+| 第 14 条（Article 14） | “欧盟 AI 法案人工监督” | 运行要求：可查询检查点、已演练回滚、可审计轨迹 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Microsoft Agent Framework — Checkpointing and HITL](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop) Đường kiểm soát nguyên thủy và thu hồi thuê.
-- [Cloudflare Agents — Human in the loop](https://developers.cloudflare.com/agents/concepts/human-in-the-loop/) Các đối tượng bền như một nền trạng thái.
-- [EU AI Act — Article 14: Human oversight](https://artificialintelligenceact.eu/article/14/) cơ sở quy định.
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy) khung độ tin cậy cho các dòng công việc dài hạn.
-- [Anthropic — Claude Code Agent SDK: agent loop](https://code.claude.com/docs/en/agent-sdk/agent-loop) hình dạng luồng làm việc cho Claude Code Routines.
+- [Microsoft Agent Framework：检查点与 HITL](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop): kiểm tra điểm cơ chế 租约恢复。
+- [Cloudflare Agents：人在回路](https://developers.cloudflare.com/agents/concepts/human-in-the-loop/):Thể vật bền 作为状态底座──
+- [欧盟 AI 法案第 14 条：人工监督](https://artificialintelligenceact.eu/article/14/):监管基线。
+- [Anthropic：在实践中衡量智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy): Long-time workflow có thể tin cậy
+- [Anthropic：Claude Code Agent SDK 智能体循环](https://code.claude.com/docs/en/agent-sdk/agent-loop):Claude Code Routines 工作流形态。
