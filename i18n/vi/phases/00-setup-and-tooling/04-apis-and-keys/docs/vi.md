@@ -1,62 +1,62 @@
-# API & Key
+# API với chìa khóa ((API & Key)
 
-> Mỗi API AI hoạt động giống nhau: gửi yêu cầu, nhận được phản hồi.
+> Tất cả các API của AI đều làm việc giống nhau: gửi yêu cầu, nhận phản ứng.
 
 **Type:** Build
 **Languages:** Python, TypeScript
-**Prerequisites:** Phase 0, Lesson 01
-**Time:** ~30 minutes
+**Prerequisites:** 阶段 0，第 01 课
+**Time:** ~30 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Cung cấp các khóa API an toàn bằng cách sử dụng các biến môi trường và `.env`tập tin
-- Thực hiện một cuộc gọi LLM API sử dụng cả SDK Python Anthropic và HTTP nguyên liệu
-- So sánh các định dạng yêu cầu / phản hồi HTTP dựa trên SDK và nguyên liệu để gỡ lỗi
-- Xác định và xử lý các lỗi API phổ biến bao gồm xác thực và giới hạn tỷ lệ
+- Sử dụng môi trường biến số`.env`文件安全地存储 API 密钥(API Key)
+- 分别使用 Anthropic Python SDK 和原始 HTTP 调用大语言模型(Large Language Model,LLM) API
+- So sánh SDK với HTTP nguyên thủy yêu cầu 响应格式, hỗ trợ调试
+- 识别并处理身份验证(Trước xác thực) 速度限制 (速率限制) 率限制 (速率限制)等常见API 错误
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bắt đầu từ giai đoạn 11, bạn sẽ gọi LLM API (Anthropic, OpenAI, Google). Trong giai đoạn 13-16 bạn sẽ xây dựng các đại lý sử dụng các API này trong vòng lặp. Bạn cần biết cách API khóa hoạt động, làm thế nào để lưu trữ chúng một cách an toàn, và làm thế nào để thực hiện cuộc gọi API đầu tiên của bạn.
+Từ giai đoạn 11  bắt đầu, bạn sẽ sử dụng LLM API ((Anthropic、OpenAI、Google)  Trong giai đoạn 1316 bạn sẽ xây dựng vòng lặp sử dụng các API này của các API thông minh (Agent)  Bạn cần phải hiểu về quy tắc làm việc của API 密钥, cách lưu trữ an toàn, cũng như làm thế nào để hoàn thành lần đầu tiên API 调用。
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 sequenceDiagram
-    participant C as Your Code
-    participant S as API Server
-    C->>S: HTTP Request (with API key)
-    S->>C: HTTP Response (JSON)
+    participant C as 你的代码（Your Code）
+    participant S as API 服务器（API Server）
+    C->>S: HTTP 请求（Request，携带 API 密钥）
+    S->>C: HTTP 响应（Response，JSON）
 ```
 
-Mỗi cuộc gọi API có:
-1. Endpoint (URL)
-2. Một khóa API (tăng thực)
-3. Một cơ quan yêu cầu (bạn muốn gì)
-4. Một cơ thể phản ứng (bạn nhận lại)
+Mỗi API 调用 đều bao gồm:
+1. 端点(Endpoint,URL)
+2. API 密钥(để chứng minh danh tính)
+3. Xin lỗi. Xin lỗi.
+4. 响应体(Công đoàn phản ứng, quay lại với nội dung của bạn)
 
 ```figure
 s0-secret-inject
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Cung cấp khóa API an toàn
+### 第 1 步: an toàn lưu trữ API 密钥(Bước 1: Cung cấp khóa API an toàn)
 
-Đừng bao giờ đặt khóa API vào mã. Sử dụng các biến môi trường.
+绝对不要把API 密钥写进代码――应使用环境变量――
 
 ```bash
 export ANTHROPIC_API_KEY="sk-ant-..."
 export OPENAI_API_KEY="sk-..."
 ```
 
-Hoặc sử dụng `.env`file (tú thêm vào `.gitignore`):
+Cũng có thể sử dụng `.env`文件(将其加入 `.gitignore`):
 
-```
+```text
 ANTHROPIC_API_KEY=sk-ant-...
 OPENAI_API_KEY=sk-...
 ```
 
-### Bước 2: Cuộc gọi API đầu tiên (Python)
+### 第 2 步:第一次 API 调用,Python(Step 2: Cuộc gọi API đầu tiên (Python))
 
 ```python
 import os
@@ -76,9 +76,9 @@ response = client.messages.create(
 print(response.content[0].text)
 ```
 
-`LLM_MODEL`chọn ID mô hình Anthropic, và mặc định là tên đếm Sonnet không được cập nhật. Các nhà cung cấp khác (OpenAI, Google, và những người khác) theo cùng một mô hình của một khóa cộng với một ID mô hình, nhưng mỗi người có SDK riêng, điểm cuối và quy trình yêu cầu / phản hồi.
+`LLM_MODEL`Sử dụng để chọn Anthropic 模型 ID,默认值是不带日期的 Sonnet 别名──其他供应商(OpenAI、Google等) cũng áp dụng mô hình của Keyword加模型 ID, nhưng mỗi người có SDK、端点以及请求和响应结构(Schema)。
 
-### Bước 3: Cuộc gọi API đầu tiên (TypeScript)
+### 第 3 步:第一次 API 调用,TypeScript(Step 3: Cuộc gọi đầu tiên của API (TypeScript))
 
 ```typescript
 import Anthropic from "@anthropic-ai/sdk";
@@ -96,7 +96,7 @@ const response = await client.messages.create({
 console.log(response.content[0].text);
 ```
 
-### Bước 4: HTTP Raw (không có SDK)
+### 第 4 步:原始 HTTP,不使用 SDK(Step 4: HTTP Raw (không SDK))
 
 ```python
 import os
@@ -121,36 +121,44 @@ with urllib.request.urlopen(req) as resp:
     print(result["content"][0]["text"])
 ```
 
-Đây là những gì SDK làm dưới nắp. Hiểu cuộc gọi HTTP nguyên thô giúp khi gỡ lỗi.
+Đó là SDK trong việc hoàn thành tầng dưới.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Đối với khóa học này:
+Tình trạng sử dụng của chương trình:
 
-| API | When you need it | Free tier |
+| API | 何时需要 | 免费额度 |
 |-----|-----------------|-----------|
-| Anthropic (Claude) | Phases 11-16 (agents, tools) | $5 credit on signup |
-| OpenAI | Phase 11 (comparison) | $5 credit on signup |
-| Hugging Face | Phases 4-10 (models, datasets) | Free |
+| Anthropic (Claude) | 阶段 11–16（智能体、工具） | 注册赠送 $5 额度 |
+| OpenAI | 阶段 11（对比） | 注册赠送 $5 额度 |
+| Hugging Face | 阶段 4–10（模型、数据集） | 免费 |
 
-Anh không cần tất cả chúng ngay bây giờ, hãy đặt chúng lên khi bài học cần.
+Bây giờ không cần phải được sắp xếp hoàn toàn.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học này mang lại:
-- `outputs/prompt-api-troubleshooter.md`- chẩn đoán các lỗi API phổ biến
+本课产 出:
+- `outputs/prompt-api-troubleshooter.md`: 诊断常见 API 错误
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Nhận một khóa API Anthropic và thực hiện cuộc gọi API đầu tiên của bạn
-2. Hãy thử phiên bản HTTP nguyên liệu và so sánh định dạng phản ứng với phiên bản SDK
-3. Ý định sử dụng một khóa API sai và đọc thông báo lỗi
+1. 获取 Anthropic API 密钥,完成第一次 API 调用
+2. 尝试原始 HTTP 版本,并将响应格式与SDK 版本对比
+3. Vì vậy, bạn có thể sử dụng lỗi API 密钥, đọc lỗi thông tin.
 
-## Các điều khoản chính
+### 提示(Công cớ)
 
-| Term | What people say | What it actually means |
+**练习 1。**Trong Anthropic 控制台 tạo ra một khóa, theo phương pháp của bài học này sẽ điền vào `ANTHROPIC_API_KEY`, rồi vận hành`code/first_api_call.py`◊ Khi bản văn được in ra mô hình trả lời và không có báo cáo sai lầm,调用即告成功。
+
+**练习 2。** `code/first_api_call.py`Hai hàm trung gian đều chỉ in nội dung văn bản và số từ.`call_with_sdk()`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `print(response)`, trong `call_raw_http()`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `print(result)`, sau đó运行脚本查看完整响应──对比字段名:原始 JSON 同样包含 `content``usage`和 `stop_reason`字段,SDK chỉ là để hiển thị chúng thành thuộc tính đối tượng.
+
+**练习 3。**Chỉ là ở cuối cùng hiện tại`ANTHROPIC_API_KEY`设为伪值, sau đó chạy lại script. Trong output tìm thấy HTTP 状态码和错误类型.
+
+## 关键术语(Key Terms)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| API key | "Password for the API" | A unique string that identifies your account and authorizes requests |
-| Rate limit | "They're throttling me" | Maximum requests per minute/hour to prevent abuse and ensure fair usage |
-| Token | "A word" (in API context) | A billing unit: input and output tokens are counted and charged separately |
-| Streaming | "Real-time responses" | Getting the response word by word instead of waiting for the full response |
+| API 密钥（API Key） | “API 的密码” | 标识你的账户并授权请求的唯一字符串 |
+| 速率限制（Rate Limit） | “他们在限流” | 每分钟或每小时允许的最大请求数，用于防止滥用并保证公平使用 |
+| 词元（Token） | “一个单词”（在 API 语境中） | 一种计费单位：输入词元和输出词元分别统计、分别收费 |
+| 流式传输（Streaming） | “实时响应” | 逐字接收响应，而不是等待完整响应生成后再接收 |

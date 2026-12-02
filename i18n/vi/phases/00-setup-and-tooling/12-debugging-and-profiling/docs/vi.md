@@ -1,47 +1,47 @@
-# Giải quyết lỗi và trình bày hồ sơ
+# 调试与性能分析(Debugging và Profiling)
 
-> Những con bọ AI tồi tệ nhất không bị sập, chúng tập luyện lặng lẽ trên rác và báo cáo một đường cong mất mát đẹp.
+> Những lỗ hổng AI tồi tệ nhất sẽ không dẫn đến sự sụp đổ. Chúng không có tiếng nói được tập luyện với dữ liệu rác, nhưng lại báo cáo một đường cong mất mát đẹp.
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Lesson 1 (Dev Environment), basic PyTorch familiarity
-**Time:** ~60 minutes
+**Prerequisites:** 第 1 课（开发环境（Dev Environment）），基本熟悉 PyTorch
+**Time:** ~60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Sử dụng điều kiện `breakpoint()`và `debug_print`để kiểm tra hình dạng tensor, dtypes và giá trị NaN giữa đào tạo
-- Profile training loops với `cProfile`- `line_profiler`, và`tracemalloc`để tìm thấy những nút thắt chai
-- Khám phá các lỗi AI phổ biến: sự không phù hợp hình dạng, mất NaN, rò rỉ dữ liệu và các tensor thiết bị sai
-- Thiết lập TensorBoard để hiển thị đường cong mất mát, histogram trọng lượng và phân phối gradient
+- Trong tập luyện sử dụng điều kiện`breakpoint()`和 `debug_print`检查张量(Tensor) 的形状、数据类型(dtype)及非数值(Không phải là một Số,NaN)
+- Sử dụng `cProfile``line_profiler`和 `tracemalloc`分析训练循环, tìm kiếm chai(Bottleneck)
+- 检测常见 AI 缺陷: hình dạng không phù hợp, NaN 损失, data leakage, Data Leakage, và lượng trên thiết bị sai
+- 配置 TensorBoard,可视化损失曲线、权重直方图(Tánh histogram) và 梯度分布(Gradient Distribution)
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Mã AI thất bại khác với mã thông thường. Một ứng dụng web bị hỏng với một dấu vết hàng đống. Một vòng đào tạo không được cấu hình đúng chạy trong 8 giờ, đốt cháy 200 đô la trong thời gian GPU, và tạo ra một mô hình dự đoán trung bình của mỗi đầu vào. Mã không bao giờ sai. Bug là một tensor trên thiết bị sai, một lỗi bị lãng quên.`.detach()`, hoặc nhãn rò rỉ vào các tính năng.
+Cách thất bại của mã AI khác với mã thông thường. Khi ứng dụng web sụp đổ sẽ cung cấp rất nhiều theo dõi. Stack Trace; vòng đào tạo lỗi cấu hình có thể chạy 8 giờ, tiêu tốn 200 đô la thời gian GPU, mô hình cuối cùng sẽ chỉ dự đoán giá trị trung bình của mỗi đầu vào.`.detach()`, hoặc nhãn phát ra trong các đặc điểm.
 
-Bạn cần các công cụ gỡ lỗi để phát hiện những lỗi âm thầm này trước khi chúng lãng phí thời gian và tính toán của bạn.
+Bạn cần phải thử dụng cụ, trong những sự yên tĩnh thất bại này, lãng phí thời gian và tính toán trước khi phát hiện ra nó.
 
-## Khái niệm
+## 概念(The Concept)
 
-AI debugging hoạt động ở ba cấp độ:
+AI 调试分为三个层次:
 
 ```mermaid
 graph TD
-    L3["3. Training Dynamics<br/>Loss curves, gradient norms, activations"] --> L2
-    L2["2. Tensor Operations<br/>Shapes, dtypes, devices, NaN/Inf values"] --> L1
-    L1["1. Standard Python<br/>Breakpoints, logging, profiling, memory"]
+    L3["3. 训练动态（Training Dynamics）<br/>损失曲线、梯度范数、激活值"] --> L2
+    L2["2. 张量运算（Tensor Operations）<br/>形状、数据类型、设备、NaN/Inf 值"] --> L1
+    L1["1. 标准 Python<br/>断点、日志、性能分析、内存"]
 ```
 
-Hầu hết mọi người nhảy thẳng lên cấp 3 (nghằm vào TensorBoard). Nhưng 80% lỗi AI sống ở cấp 1 và 2.
+Hầu hết mọi người nhảy thẳng lên tầng 3, trên TensorBoard nhìn. Nhưng 80% AI bị thiếu sót xuất hiện ở tầng 1.
 
 ```figure
 s0-flame-hot
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Phần 1: Việc khắc phục lỗi in (Đúng, nó hoạt động)
+### 第 1 部分:打印调试,确实有效(Phần 1: Chế độ gỡ lỗi in (Có, nó hoạt động))
 
-Chế độ khắc phục lỗi được loại bỏ. Không nên. Đối với mã tensor, một lệnh in nhắm mục tiêu vượt qua một trình khắc phục lỗi bởi vì bạn cần phải xem hình dạng, kiểu dệt và phạm vi giá trị cùng một lúc.
+打印调试(Print Debugging) thường bị coi thường, nhưng không nên như vậy. Đối với 张量代码, có mục tiêu ấn định语句 hiệu quả hơn so với việc thực hiện đơn bước của máy调试器, bởi vì bạn cần nhìn thấy cùng một lúc hình dạng, kiểu dữ liệu và phạm vi số lượng.
 
 ```python
 def debug_print(name, tensor):
@@ -52,11 +52,11 @@ def debug_print(name, tensor):
           f"has_nan={tensor.isnan().any().item()}")
 ```
 
-Hãy gọi cho tôi sau mỗi lần hoạt động đáng ngờ, và khi tìm thấy lỗi, hãy xóa dấu vân tay.
+Trong mỗi hoạt động đáng ngờ sau khi điều chỉnh nó, tìm ra lỗi sau khi di chuyển in ấn即可.
 
-### Phần 2: Python Debugger (pdb và breakpoint)
+### 第 2 部分:Python 调试器(Phần 2: Python Debugger (pdb và breakpoint))
 
-Bộ xử lý lỗi được xây dựng trong là bị đánh giá thấp cho công việc AI.`breakpoint()`vào vòng huấn luyện của bạn và kiểm tra các tensor tương tác.
+Giá trị trong công việc AI được đánh giá thấp.`breakpoint()`,即可交互式检查张量──
 
 ```python
 def training_step(model, batch, criterion, optimizer):
@@ -71,19 +71,19 @@ def training_step(model, batch, criterion, optimizer):
     optimizer.step()
 ```
 
-Khi debugger đưa bạn vào, lệnh hữu ích:
+进入调试器后, lệnh sau rất hữu ích:
 
-- `p outputs.shape`để kiểm tra hình dạng
-- `p loss.item()`để xem giá trị mất mát
-- `p torch.isnan(outputs).sum()`để đếm các NAN
-- `p model.fc1.weight.grad`để kiểm tra độ nghiêng
-- `c`tiếp tục,`q`để bỏ
+- 用 `p outputs.shape`检查形状
+- 用 `p loss.item()`Xem giá trị mất mát
+- 用 `p torch.isnan(outputs).sum()`统计 NaN số lượng
+- 用 `p model.fc1.weight.grad`检查梯度(Gradient)
+- 用 `c`继续,用 `q`退出
 
-Đây là điều kiện sửa lỗi, chỉ dừng lại khi có gì đó sai.
+Đây là điều kiện điều kiện: Điều kiện Debugging: chỉ có thể tạm dừng khi có tình huống đáng ngờ.
 
-### Phần 3: Lập nhật Python
+### 第 3 部分:Python 日志(Phần 3: Python Logging)
 
-Thay thế các tuyên bố in bằng ghi nhật ký khi việc cố định vượt quá kiểm tra nhanh.
+调试不再只是快速检查时,用日志(Logging) thay thế là印语句。
 
 ```python
 import logging
@@ -103,11 +103,11 @@ logger.warning("Loss spike detected: %.4f at step %d", loss.item(), step)
 logger.error("NaN loss at step %d, stopping", step)
 ```
 
-Việc ghi nhật ký cho bạn dấu thời gian, mức độ nghiêm trọng và đầu ra tệp. Khi một cuộc tập luyện thất bại vào 3 giờ sáng, bạn muốn một tệp ghi nhật ký, không phải đầu ra cuối bị quét ra khỏi màn hình.
+Ngày hôm nay, bạn cần phải có một tập tin ngày hôm nay, chứ không phải là một tập tin đã được phát ra trên màn hình.
 
-### Phần 4: Các phần mã thời gian
+### 第 4 部分:测量代码片段耗时(Phân 4: Các phần mã thời gian)
 
-Biết thời gian đi đâu là bước đầu tiên để tối ưu hóa.
+知道时间花在哪里, là bước đầu tiên để cải thiện.
 
 ```python
 import time
@@ -134,17 +134,17 @@ with Timer("backward pass"):
     loss.backward()
 ```
 
-Kết quả phổ biến: tải dữ liệu mất 60% thời gian đào tạo.`num_workers > 0`trong DataLoader của bạn, không phải là GPU nhanh hơn.
+常见发现: tải dữ liệu chiếm 60% thời gian tập luyện.`num_workers > 0`, thay vì thay đổi GPU nhanh hơn.
 
-### Phần 5: cProfile và line_profiiler
+### 第 5 部分:cProfile 与 line_profiiler(Phần 5: cProfile và line_profiiler)
 
-Khi bạn cần nhiều hơn là bộ hẹn giờ thủ công:
+Máy tính thời gian:
 
 ```bash
 python -m cProfile -s cumtime train.py
 ```
 
-Đây cho thấy mỗi cuộc gọi hàm được sắp xếp theo thời gian tích lũy.
+Nó theo thời gian tích lũy cho thấy tất cả các hàm được điều chỉnh. Nếu cần tiến hành phân tích hiệu suất một cách từng bước:
 
 ```bash
 pip install line_profiler
@@ -161,9 +161,9 @@ def train_step(model, data, target):
 # Run with: kernprof -l -v train.py
 ```
 
-### Phần 6: Xét nghiệm trí nhớ
+### 第 6 部分:内存分析(Phần 6: Tự hình bộ nhớ)
 
-#### CPU Memory với tracemalloc
+#### 用 tracemalloc  phân tích CPU 内存(CPU Memory với tracemalloc)
 
 ```python
 import tracemalloc
@@ -180,7 +180,7 @@ for stat in top_stats[:10]:
     print(stat)
 ```
 
-#### CPU Memory với memory_profiiler
+#### 用 memory_profile  phân tích CPU 内存(CPU Memory với memory_profile)
 
 ```bash
 pip install memory_profiler
@@ -196,9 +196,9 @@ def load_data():
     return processed
 ```
 
-Đi cùng `python -m memory_profiler your_script.py`để xem sử dụng bộ nhớ hàng dòng.
+运行 `python -m memory_profiler your_script.py`, xem từng dòng trong sử dụng lượng.
 
-#### Bộ nhớ GPU với PyTorch
+#### 用 PyTorch  phân tích GPU 显存(GPU Memory với PyTorch)
 
 ```python
 import torch
@@ -210,19 +210,19 @@ if torch.cuda.is_available():
     print(f"Cached: {torch.cuda.memory_reserved() / 1e9:.2f} GB")
 ```
 
-Khi bạn nhấn OOM (Out of Memory):
+遇到内存不足 (từ trí nhớ, OOM)时:
 
-1. Giảm kích thước lô (điều đầu tiên phải thử, luôn luôn)
-2. Sử dụng `torch.cuda.empty_cache()`để giải phóng bộ nhớ được lưu trữ trong cache
-3. Sử dụng `del tensor`tiếp theo là `torch.cuda.empty_cache()`cho các sản phẩm trung gian lớn
-4. Sử dụng độ chính xác hỗn hợp (`torch.cuda.amp`) để giảm một nửa sử dụng bộ nhớ
-5. Sử dụng kiểm tra độ nghiêng cho các mô hình rất sâu
+1. 减小批量大小(Batch Size),始终先尝试这个步骤
+2. 用 `torch.cuda.empty_cache()`释放缓存显存
+3. Đối với kết quả trung bình lớn, đầu tiên sử dụng`del tensor`, tái sử dụng`torch.cuda.empty_cache()`
+4. 使用混合精度(Sự chính xác hỗn hợp)`torch.cuda.amp`), sẽ chiếm trữ lượng giảm một nửa
+5. Đối với mô hình rất sâu sử dụng độ kiểm tra điểm
 
-### Phần 7: Những con bọ AI phổ biến và cách bắt chúng
+### 第 7 部分:常见AI 缺陷及检测方法(Phần 7: Các lỗi thông thường của AI và cách bắt được chúng)
 
-#### Sự không phù hợp hình dạng
+#### 形状不匹配 (Tình dạng không phù hợp)
 
-Thằng quạ thường xuyên nhất.`[batch, features]`khi mô hình đang mong đợi `[batch, channels, height, width]`- Tôi không biết.
+Đây là những thiếu sót phổ biến nhất:`[batch, channels, height, width]`, 张量形却是`[batch, features]`
 
 ```python
 def check_shapes(model, sample_input):
@@ -246,16 +246,16 @@ def check_shapes(model, sample_input):
         h.remove()
 ```
 
-Hãy thử thử một lần với một loạt mẫu, nó sẽ vẽ bản đồ mọi biến đổi hình dạng trong mô hình của bạn.
+Sử dụng một mẫu tập hợp chạy một lần, bạn có thể liệt kê mỗi hình dạng trong mô hình thay đổi.
 
-#### Nên mất
+#### NaN 损失(NaN Loss)
 
-Nấm máu của một người có thể gây ra một vụ nổ.
+NaN 损失说明 một số giá trị được tính toán mất kiểm soát.
 
-- Tốc độ học tập quá cao
-- Phân chia bằng không trong tổn thất hải quan
-- Lập nhật số 0 hoặc số âm
-- Các gradient nổ trong RNN
+- Học tập tỷ lệ học tập (Tỷ lệ học tập) quá cao
+- tự định nghĩa hàm mất từ 0
+- đối với số 0 hoặc số âm đối với số
+- 循环神经网络(Recurrent Neural Network,RNN) 中发生梯度爆炸(Exploding Gradient)
 
 ```python
 def detect_nan(model, loss, step):
@@ -271,9 +271,9 @@ def detect_nan(model, loss, step):
     return False
 ```
 
-#### Tiết xuất dữ liệu
+#### 数据泄漏(Dữ liệu rò rỉ)
 
-Mô hình của anh có độ chính xác 99% trên thiết bị thử nghiệm.
+Mô hình đạt 99% độ chính xác trên tập hợp thử nghiệm, nghe có vẻ không đúng, nhưng đó là một thiếu sót.
 
 ```python
 def check_data_leakage(train_set, test_set, id_column="id"):
@@ -286,11 +286,11 @@ def check_data_leakage(train_set, test_set, id_column="id"):
     return False
 ```
 
-Ngoài ra kiểm tra cho rò rỉ thời gian: sử dụng dữ liệu trong tương lai để dự đoán quá khứ.
+Ngoài ra cần kiểm tra thời gian rò rỉ: Using futur data prediction past―划分前先按时间排序―
 
-#### Thiết bị sai
+#### 设备错误(Phạm thiết bị)
 
-Các tensor trên các thiết bị khác nhau (CPU vs GPU) gây ra lỗi thời gian chạy. Nhưng đôi khi một tensor lặng lẽ ở lại trên CPU trong khi tất cả mọi thứ khác là trên GPU, và đào tạo chỉ chạy chậm.
+位于不同设备的张量 (CPU và GPU) sẽ dẫn đến lỗi trong quá trình chạy. Nhưng đôi khi một số lượng 张量 vẫn còn trên CPU, phần còn lại đều trên GPU, tập luyện chỉ chậm lại, không báo cáo lỗi.
 
 ```python
 def check_devices(model, *tensors):
@@ -301,9 +301,9 @@ def check_devices(model, *tensors):
             print(f"  WARNING: tensor {i} on {t.device}, model on {model_device}")
 ```
 
-### Phần 8: Các nguyên tắc cơ bản của TensorBoard
+### 第 8 部分:TensorBoard 基础(Phần 8: Tăng Băng cơ bản)
 
-TensorBoard cho bạn thấy những gì đang xảy ra trong tập luyện theo thời gian.
+TensorBoard  hiển thị tình hình trong tập luyện thay đổi theo thời gian.
 
 ```bash
 pip install tensorboard
@@ -329,24 +329,24 @@ for step in range(num_steps):
 writer.close()
 ```
 
-Thả nó ra:
+ khởi động:
 
 ```bash
 tensorboard --logdir=runs
 ```
 
-Tìm gì:
+需要关注的现象:
 
-- **Loss not decreasing**: Tốc độ học tập quá thấp, hoặc vấn đề kiến trúc mô hình
-- **Loss oscillating wildly**: Tốc độ học tập quá cao
-- **Loss goes to NaN**: Sự bất ổn số (xem phần NaN trên)
-- **Train loss decreasing, val loss increasing**: Tích quá
-- **Weight histograms collapsing to zero**: Nhất dần
-- **Gradient histograms exploding**: cần cắt gradient
+- **损失不下降**: tỷ lệ học quá thấp, hoặc có vấn đề về cấu trúc mô hình
+- **损失剧烈振荡**: tỷ lệ học tập quá cao
+- **损失变为 NaN**:数值不稳定(Numeral Instability),参见上方 NaN 小节
+- **训练损失下降、验证损失上升**:过拟合(Trong quá)
+- **权重直方图收缩到零附近**:梯度消失 (đáng biến mất)
+- **梯度直方图数值暴涨**: cần phải cắt tỉa
 
-### Phần 9: VS Code Debugger
+### 第 9 部分:VS Code 调试器(Phần 9: VS Code Debugger)
 
-Để làm lỗi tương tác, cấu hình VS Code với `launch.json`- Có thể là:
+Để tiến hành giao tiếp, dùng`launch.json`配置 VS Code:
 
 ```json
 {
@@ -364,34 +364,46 @@ Tìm gì:
 }
 ```
 
-Đặt điểm chia cắt bằng cách nhấp vào đường thoát. Sử dụng bảng biến để kiểm tra các thuộc tính tensor. Console Debug cho phép bạn chạy các biểu hiện Python tùy ý giữa thực hiện.
+点击代码左边设置断点(Breakpoint) ――使用变量(Variables)面板检查张量属性──调试控制台(Debug Console) cho phép bạn chạy bất kỳ Python nào trong quá trình thực hiện
 
-hữu ích để bước qua các đường ống xử lý dữ liệu trước khi bạn muốn xem mỗi chuyển đổi.
+Đây là một ứng dụng cho một bước kiểm tra dữ liệu dự kiến xử lý dòng nước, từng bước xem mỗi thay đổi.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Đây là dòng công việc gỡ lỗi bắt được hầu hết các lỗi AI:
+Sau đây là các quy trình kiểm tra có thể tìm thấy hầu hết các thiếu sót AI:
 
-1. **Before training**: chạy `check_shapes`với một lô mẫu. Kiểm tra các kích thước đầu vào và đầu ra phù hợp với kỳ vọng.
-2. **First 10 steps**Sử dụng:`debug_print`xác nhận không có gì là NaN và giá trị ở trong phạm vi hợp lý.
-3. **During training**: Lỡ nhật ký, tốc độ học tập và các chuẩn gradient. Sử dụng TensorBoard để hình ảnh hóa.
-4. **When something breaks**Thả đi`breakpoint()`kiểm tra các tensor tương tác.
-5. **For performance**: Thời gian tải dữ liệu của bạn so với chuyển tiếp về phía trước so với ngược.
+1. **训练前**: dùng mẫu hàng vận hành `check_shapes`, xác nhận nhập khẩu và xuất khẩu có độ phù hợp với dự kiến.
+2. **前 10 步**: đối với tổn thất, xuất khẩu và sử dụng thang`debug_print`, xác nhận không có NaN, và số lượng giá trị phạm vi hợp lý.
+3. **训练期间**: ghi mất tích, tỷ lệ học tập và tỷ lệ học tập (Gradient Norm), sử dụng TensorBoard 可视化──
+4. **出现故障时**: 在失败位置加入 `breakpoint()`,交互式检查张量──
+5. **性能方面**:分别测量数据加载、前向传播(Forward Pass) và反向传播(Backward Pass) của tiêu tốn thời gian. Nếu gần OOM, phân tích lượng sử dụng trong lưu trữ.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Dạy trình kịch bản bộ công cụ gỡ lỗi:
+运行调试工具包脚本:
 
 ```bash
 python phases/00-setup-and-tooling/12-debugging-and-profiling/code/debug_tools.py
 ```
 
-Nhìn xem`outputs/prompt-debug-ai-code.md`cho một lời nhắc giúp chẩn đoán các lỗi cụ thể của AI.
+`outputs/prompt-debug-ai-code.md`提供帮助诊断 AI 特有缺陷的提示词(Prompt)。
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`debug_tools.py`và đọc thông qua đầu ra của mỗi phần. sửa đổi mô hình giả để giới thiệu một NaN (khung: chia bằng không trong thông qua phía trước) và xem máy dò bắt nó.
-2. Tạo hồ sơ vòng đào tạo với `cProfile`và xác định hàm chậm nhất.
-3. Sử dụng `tracemalloc`để tìm ra dòng nào trong đường ống tải dữ liệu của bạn phân bổ bộ nhớ nhiều nhất.
-4. Thiết lập TensorBoard cho một cuộc tập luyện đơn giản và xác định xem mô hình có quá phù hợp hay không.
-5. Sử dụng `breakpoint()`Thực hành kiểm tra hình dạng tensor, thiết bị và giá trị gradient từ prompt debugger.
+1. 运行 `debug_tools.py`, từng đoạn đọc输出── sửa đổi mô hình mẫu để giới thiệu NaN(提示:在前向传播中除以零),观察检测器如何发现它──
+2. 用 `cProfile`Phân tích vòng tròn tập luyện, tìm ra hàm chậm nhất.
+3. 用 `tracemalloc`Tìm ra các mã số lớn nhất trong dòng lưu trữ phân phối trong dòng chảy tải dữ liệu.
+4. Để một lần đơn giản tập luyện cấu hình TensorBoard, hãy quyết định mô hình có phù hợp hay không.
+5. Trong vòng tập luyện sử dụng`breakpoint()`, tập từ调试器提示符检查张量形状、设备和梯度值──
+
+### 提示(Công cớ)
+
+**练习 1。**运行 `python3 phases/00-setup-and-tooling/12-debugging-and-profiling/code/debug_tools.py`并阅读输出 của mỗi hàm biểu diễn.`demo_nan_detection`Mô hình trung gian giúp các kết quả xuất hiện và tái hoạt động trong tình huống chia cho không;`detect_nan`必须印出带有步数编号的 NaN 警告.
+
+**练习 2。**Sử dụng `python -m cProfile -s cumtime your_script.py`Chuyển vòng, hoặc sử dụng`cProfile.Profile()`包裹它.`cumtime`Các dòng trước của hàng; trong đó thuộc về mã của bạn và mất thời gian nhiều nhất là hàm chậm nhất.
+
+**练习 3。**参照 `demo_memory_tracking`, trong dữ liệu tải code trước调用 `tracemalloc.start()`, trong tải kết thúc调用 `tracemalloc.take_snapshot()`打印 `snapshot.statistics("lineno")[:5]`; 1行会显示 phân phối trong lưu trữ nhiều nhất các tài liệu và số bài.
+
+**练习 4。**Trong mỗi thời đại sử dụng`SummaryWriter` ghi lại training loss và chứng nhận mất mát, rồi chạy `tensorboard --logdir=runs`Nếu mất tập luyện tiếp tục giảm và mất kiểm tra ngược lại tăng lên, mô hình đã xảy ra quá phù hợp.
+
+**练习 5。**Trong vòng tròn bên trong`loss.backward()`后插入 `breakpoint()`Và không chạy bộ.`(Pdb)`提示符下打印 `x.shape``x.device`和 `next(model.parameters()).grad`, rồi nhập vào`c`继续执行到下一步──

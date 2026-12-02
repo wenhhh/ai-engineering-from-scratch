@@ -1,47 +1,47 @@
-# Linux cho AI
+# 面向 AI của Linux(Linux cho AI)
 
-> Hầu hết AI chạy trên Linux. Bạn cần biết đủ để không bị kẹt.
+> Hầu hết AI 工作运行在Linux上. Bạn cần nắm vững đủ kiến thức, tránh bị cản trở.
 
 **Type:** Learn
 **Languages:** --
-**Prerequisites:** Phase 0, Lesson 01
-**Time:** ~30 minutes
+**Prerequisites:** 阶段 0，第 01 课
+**Time:** ~30 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Di chuyển hệ thống tệp Linux và thực hiện các hoạt động tệp thiết yếu từ dòng lệnh
-- Quản lý quyền tập tin với `chmod`và `chown`để khắc phục lỗi "Phán phép bị từ chối"
-- Lắp đặt các gói hệ thống với `apt`và thiết lập một hộp GPU mới cho công việc AI
-- Xác định sự khác biệt giữa macOS và Linux thường khiến các nhà phát triển làm việc trên máy tính từ xa bị cản trở
+- 浏览 Linux 文件系统(File System), từ lệnh行执行基本文件操作
+- Sử dụng `chmod`和 `chown`管理文件权限(Luận phép), giải quyếtLuận phép bị từ chối(权限被拒绝) 错误
+- Sử dụng `apt` 安装系统包, cho GPU mới 机器配置 AI 工作环境
+- 识别 khi chuyển từ macOS sang Linux, sự khác biệt và bẫy thường thấy trong việc làm máy tính từ xa
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn phát triển trên macOS hoặc Windows. Nhưng ngay khi bạn SSH vào một hộp GPU đám mây, thuê một phiên bản Lambda, hoặc quay một máy EC2, bạn hạ cánh vào Ubuntu. Điểm kết nối là giao diện duy nhất của bạn. Không có Finder, không có Explorer, không có GUI. Nếu bạn không thể điều hướng hệ thống tệp, cài đặt gói và quản lý các quy trình từ dòng lệnh, bạn bị mắc kẹt trả tiền cho giờ GPU vô hiệu trong khi tìm kiếm "cách mở khóa tệp trong Linux".
+Bạn đang phát triển trên macOS hoặc Windows. Nhưng một khi qua SSH  kết nối máy tính GPU của đám mây ∞ thuê Lambda ∞ ví dụ hoặc khởi động máy tính EC2, bạn đã vào Ubuntu. ∞ kết thúc là giao diện hoạt động duy nhất, không có Finder ∞ quản lý tài nguyên, cũng không có giao diện người dùng hình ảnh ∞ Graphical User Interface, GUI ∞ Nếu không thực hiện các lệnh duyệt các hệ thống file ∞ cài đặt và quản lý, bạn chỉ có thể trả phí GPU ∞, một bên tìm kiếm ∞ làm thế nào để giải quyết các file ∞ trong Linux.
 
-Đây là hướng dẫn sống sót. Nó bao gồm chính xác những gì bạn cần để vận hành trên một máy Linux từ xa để làm việc AI. Không có gì hơn.
+Đây là một hướng dẫn sống, chỉ bao gồm các hoạt động cần thiết để thực hiện AI trên máy Linux xa, không làm việc mở rộng thêm.
 
-## Layout hệ thống tập tin
+## 文件系统布局(Tình bố trí hệ thống tệp)
 
-Linux sắp xếp mọi thứ dưới một gốc `/`Không có.`C:\`hoặc `/Volumes`Những thư mục mà bạn sẽ chạm vào:
+Linux sẽ tổ chức tất cả nội dung trong danh mục gốc duy nhất .`/`下, không có `C:\`Hoặc`/Volumes` 你实际会接触的目录如下:
 
 ```mermaid
 graph TD
-    root["/"] --> home["home/your-username/<br/>Your files — clone repos, run training"]
-    root --> tmp["tmp/<br/>Temporary files, cleared on reboot"]
-    root --> usr["usr/<br/>System programs and libraries"]
-    root --> etc["etc/<br/>Config files"]
-    root --> varlog["var/log/<br/>Logs — check when something breaks"]
-    root --> mnt["mnt/ or /media/<br/>External drives and volumes"]
-    root --> proc["proc/ and /sys/<br/>Virtual files — kernel and hardware info"]
+    root["/"] --> home["home/your-username/<br/>你的文件：克隆仓库、运行训练"]
+    root --> tmp["tmp/<br/>临时文件，重启时清空"]
+    root --> usr["usr/<br/>系统程序与库"]
+    root --> etc["etc/<br/>配置文件"]
+    root --> varlog["var/log/<br/>日志：出错时查看"]
+    root --> mnt["mnt/ 或 /media/<br/>外接磁盘与卷（Volume）"]
+    root --> proc["proc/ 和 /sys/<br/>虚拟文件：内核（Kernel）与硬件信息"]
 ```
 
-Thư mục nhà của anh là`~`hoặc `/home/your-username`Hầu như mọi thứ anh làm đều xảy ra ở đây.
+Bạn chủ danh mục (Home Directory) là`~`Hoặc`/home/your-username`Hầu như mọi công việc đều được thực hiện ở đây.
 
-## Những điều răn quan trọng
+## 基本命令 (Định lệnh thiết yếu)
 
-Đây là 15 lệnh bao gồm 95% những gì bạn sẽ làm trên một hộp GPU từ xa.
+Dưới đây là 13 lệnh bao gồm hầu hết các hoạt động hàng ngày trên máy GPU từ xa:
 
-### Di chuyển xung quanh
+### 切换位置(Hãy di chuyển xung quanh)
 
 ```bash
 pwd                         # Where am I?
@@ -52,7 +52,7 @@ cd ~                        # Go home
 cd ..                       # Go up one level
 ```
 
-### Các tệp và thư mục
+### 文件与目录(Tệp và thư mục)
 
 ```bash
 mkdir my-project            # Create a directory
@@ -68,9 +68,9 @@ rm file.txt                 # Delete a file (no trash, it's gone)
 rm -rf my-dir/              # Delete a directory and everything inside
 ```
 
-`rm -rf`Không có sự hủy bỏ, hãy kiểm tra đường đi trước khi nhấn vào.
+`rm -rf`会永久删除内容,不可撤销.
 
-### Đọc tập tin
+### 读取文件(Đọc tập tin)
 
 ```bash
 cat file.txt                # Print entire file
@@ -80,7 +80,7 @@ tail -f log.txt             # Follow a log file in real time (Ctrl+C to stop)
 less file.txt               # Scroll through a file (q to quit)
 ```
 
-### Tìm kiếm
+### 搜索(Thiên cứu)
 
 ```bash
 grep "error" training.log           # Find lines containing "error"
@@ -91,9 +91,9 @@ find . -name "*.py"                 # Find all Python files under current dir
 find . -name "*.ckpt" -size +1G     # Find checkpoint files larger than 1GB
 ```
 
-## Giấy phép
+## 权限(Tình phép)
 
-Mỗi file trong Linux đều có một chủ sở hữu và các bit quyền. Bạn sẽ gặp nó khi các kịch bản không thể thực hiện hoặc bạn không thể viết vào thư mục.
+Mỗi file trong Linux đều có chủ sở hữu và quyền hạn. Khi script không thể thực hiện hoặc danh mục không thể viết, bạn sẽ gặp những khái niệm này.
 
 ```bash
 ls -l train.py
@@ -103,7 +103,7 @@ ls -l train.py
 #        ^^        everyone else: read only
 ```
 
-Các sửa chữa chung:
+常见修复方法:
 
 ```bash
 chmod +x train.sh           # Make a script executable
@@ -113,11 +113,11 @@ chmod 644 config.yaml       # Owner: read+write, others: read only
 chown user:group file.txt   # Change who owns a file (needs sudo)
 ```
 
-Khi có gì đó nói "Giấy phép bị từ chối", thì hầu như luôn luôn là vấn đề về quyền phép. `chmod +x`hoặc `sudo`sẽ sửa chữa hầu hết các trường hợp.
+Khi quyền được từ chối, hầu như luôn là vấn đề quyền.`chmod +x`Hoặc`sudo`解决.
 
-## Quản lý gói (apt)
+## 包管理(Quản lý gói, thích hợp)
 
-Ubuntu sử dụng `apt`Đây là cách bạn cài đặt phần mềm cấp hệ thống.
+Ubuntu 使用 `apt`, thông qua nó cài đặt hệ thống lớp phần mềm.
 
 ```bash
 sudo apt update             # Refresh the package list (always do this first)
@@ -129,7 +129,7 @@ apt list --installed        # What's installed?
 sudo apt remove htop        # Uninstall
 ```
 
-Các gói thông thường bạn sẽ cài đặt trên một hộp GPU mới:
+Bao gồm các bộ máy GPU mới:
 
 ```bash
 sudo apt update && sudo apt install -y \
@@ -143,9 +143,9 @@ sudo apt update && sudo apt install -y \
     python3-venv
 ```
 
-## Người dùng và sudo
+## 用户与 sudo(Users và sudo)
 
-Bạn thường đăng nhập như một người dùng thường xuyên. Một số hoạt động cần truy cập root (admin).
+Bạn thường đăng nhập với danh tính người dùng thông thường. Một số hoạt động cần quyền root.
 
 ```bash
 whoami                      # What user am I?
@@ -153,11 +153,11 @@ sudo command                # Run a single command as root
 sudo su                     # Become root (exit to go back, use sparingly)
 ```
 
-Trong các trường hợp GPU đám mây, bạn thường là người dùng duy nhất và đã có quyền truy cập sudo. Đừng chạy mọi thứ như root. Chỉ sử dụng sudo khi cần thiết.
+Trong trường hợp GPU của điện toán đám mây, bạn thường là người dùng duy nhất, và đã sở hữu quyền sudo. Đừng sử dụng sudo khi cần thiết.
 
-## Các quy trình và hệ thống
+## 进程与系统d
 
-Khi tập luyện của bạn bị treo, hoặc bạn cần kiểm tra điều gì đang diễn ra:
+训练挂起 () hoặc cần kiểm tra đang chạy trong quá trình:
 
 ```bash
 htop                        # Interactive process viewer (q to quit)
@@ -167,7 +167,7 @@ kill -9 12345               # Force kill (use when graceful doesn't work)
 nvidia-smi                  # GPU processes and memory usage
 ```
 
-systemd quản lý dịch vụ (daemons nền). Bạn sẽ sử dụng nó nếu bạn chạy máy chủ suy luận:
+systemd 管理服务,也就是后台守护进程(Daemon) ・・・运行推理服务器(Inference Server)
 
 ```bash
 sudo systemctl start nginx          # Start a service
@@ -177,9 +177,9 @@ sudo systemctl status nginx         # Check if it's running
 sudo systemctl enable nginx         # Start automatically on boot
 ```
 
-## Không gian đĩa
+## 磁盘空间(Trong đĩa)
 
-Các hộp GPU thường có không gian đĩa hạn chế. Các mô hình và tập hợp dữ liệu lấp đầy nó nhanh chóng.
+Không gian đĩa của máy GPU thường hạn chế, mô hình và tập dữ liệu sẽ sớm được lấp đầy.
 
 ```bash
 df -h                       # Disk usage for all mounted drives
@@ -193,7 +193,7 @@ du -sh /data/checkpoints/   # Check how big your checkpoints are
 du -h --max-depth=1 / 2>/dev/null | sort -hr | head -20
 ```
 
-Máy tiết kiệm không gian phổ biến:
+常见节省空间的方法:
 
 ```bash
 # Clear pip cache
@@ -206,9 +206,9 @@ sudo apt clean
 rm -rf checkpoints/epoch_01/ checkpoints/epoch_02/
 ```
 
-## Mạng lưới
+## 网络操作(Tình mạng)
 
-Bạn sẽ tải xuống các mô hình, chuyển các tập tin, và nhấn API từ dòng lệnh.
+Bạn sẽ từ lệnh để tải về mô hình, truyền tải các tệp và điều chỉnh API.
 
 ```bash
 # Download files
@@ -226,11 +226,11 @@ rsync -avz --progress ./data/ user@remote:/data/
 rsync -avz --progress user@remote:/results/ ./results/
 ```
 
-Sử dụng `rsync`- Đúng rồi.`scp`Nó chỉ chuyển đổi các byte thay đổi và xử lý các kết nối bị gián đoạn.
+传输大型内容时, ưu tiên sử dụng `rsync`Không`scp`Nó chỉ truyền tải các biến đổi,并能 xử lý kết nối中断.
 
-## Tớ muốn giữ cho Sessions sống
+## Tmux: giữ cuộc họp hoạt động
 
-Khi bạn SSH vào một hộp từ xa, đóng laptop của bạn giết chết chạy tập luyện của bạn.
+Thông qua SSH  kết nối máy tính từ xa, hợp tác trên máy tính để kết thúc tập luyện.
 
 ```bash
 tmux new -s train           # Start a new session named "train"
@@ -246,11 +246,11 @@ tmux attach -t train        # Reattach to session
 # Ctrl+B, then arrow keys   # Switch between panes
 ```
 
-Luôn làm việc huấn luyện trong Tmux.
+长时间训练任务务必在tmux内运行, mỗi lần đều nên vậy.
 
-## WSL2 cho người dùng Windows
+## Windows người dùng của WSL2(WSL2 cho người dùng Windows)
 
-Nếu bạn đang sử dụng Windows, WSL2 cung cấp cho bạn một môi trường Linux thực sự mà không cần khởi động kép.
+Nếu sử dụng Windows, WSL2 có thể cung cấp thực tế Linux  môi trường, không cần thiết lập hai hệ thống khởi động (Dual Boot) 👇
 
 ```bash
 # In PowerShell (admin)
@@ -260,48 +260,60 @@ wsl --install -d Ubuntu-24.04
 sudo apt update && sudo apt upgrade -y
 ```
 
-WSL2 chạy một lõi Linux thực sự. mọi thứ trong bài học này hoạt động bên trong nó.`/mnt/c/Users/YourName/`từ bên trong WSL.
+WSL2 运行真正的Linux内核──本课所有操作都能在其中使用──在 WSL 内部,你的Windows 文件位于 `/mnt/c/Users/YourName/`
 
-GPU passthrough hoạt động với trình điều khiển NVIDIA được cài đặt trên Windows.
+GPU 直通(GPU Passthrough) được kết hợp với Windows 端安装的 NVIDIA 驱动工作──安装 Windows NVIDIA 驱动, thay vì Linux 驱动, trong WSL2 bạn có thể sử dụng CUDA──
 
-## Gotchas: macOS đến Linux
+## Từ macOS đến Linux (được gọi là macOS đến Linux)
 
-Những điều sẽ làm bạn ngã nếu bạn đến từ macOS:
+Từ macOS  chuyển tiếp, các khác biệt sau đây dễ dàng khiến bạn gặp vấn đề:
 
-| macOS | Linux | Notes |
+| macOS | Linux | 说明 |
 |-------|-------|-------|
-| `brew install` | `sudo apt install` | Different package names sometimes. `brew install htop` vs `sudo apt install htop` works the same, but `brew install readline` vs `sudo apt install libreadline-dev` does not. |
-| `open file.txt` | `xdg-open file.txt` | But you won't have a GUI on a remote box. Use `cat` or `less`. |
-| `pbcopy` / `pbpaste` | Not available | Pipe to/from clipboard doesn't exist over SSH. |
-| `~/.zshrc` | `~/.bashrc` | macOS defaults to zsh. Most Linux servers use bash. |
-| `/opt/homebrew/` | `/usr/bin/`, `/usr/local/bin/` | Binaries live in different places. |
-| `sed -i '' 's/a/b/' file` | `sed -i 's/a/b/' file` | macOS sed needs an empty string after `-i`. Linux does not. |
-| Case-insensitive filesystem | Case-sensitive filesystem | `Model.py` and `model.py` are two different files on Linux. |
-| Line endings `\n` | Line endings `\n` | Same. But Windows uses `\r\n`, which breaks bash scripts. Run `dos2unix` to fix. |
+| `brew install` | `sudo apt install` | 包名称有时不同。`brew install htop` 与 `sudo apt install htop` 的包名相同，但 `brew install readline` 对应的是 `sudo apt install libreadline-dev`。 |
+| `open file.txt` | `xdg-open file.txt` | 但远程机器通常没有 GUI，应使用 `cat` 或 `less`。 |
+| `pbcopy` / `pbpaste` | 不可用 | SSH 中没有这种通过管道读写剪贴板的方式。 |
+| `~/.zshrc` | `~/.bashrc` | macOS 默认使用 zsh，大多数 Linux 服务器使用 bash。 |
+| `/opt/homebrew/` | `/usr/bin/`, `/usr/local/bin/` | 二进制程序位于不同位置。 |
+| `sed -i '' 's/a/b/' file` | `sed -i 's/a/b/' file` | macOS sed 在 `-i` 后需要空字符串，Linux 不需要。 |
+| 不区分大小写的文件系统 | 区分大小写的文件系统 | 在 Linux 上，`Model.py` 和 `model.py` 是两个不同文件。 |
+| 换行符 `\n` | 换行符 `\n` | 两者相同。但 Windows 使用 `\r\n`，会破坏 bash 脚本，可运行 `dos2unix` 修复。 |
 
-## Thẻ tham chiếu nhanh
+## 速查表(Quick Reference Card)
 
-```
-Navigation:     pwd, ls, cd, find
-Files:          cp, mv, rm, mkdir, cat, head, tail, less
-Search:         grep, find
-Permissions:    chmod, chown, sudo
-Packages:       apt update, apt install
-Processes:      htop, ps, kill, nvidia-smi
-Services:       systemctl start/stop/restart/status
-Disk:           df -h, du -sh
-Network:        curl, wget, scp, rsync
-Sessions:       tmux new/attach/detach
+```text
+目录导航：      pwd, ls, cd, find
+文件操作：      cp, mv, rm, mkdir, cat, head, tail, less
+搜索：          grep, find
+权限：          chmod, chown, sudo
+包管理：        apt update, apt install
+进程：          htop, ps, kill, nvidia-smi
+服务：          systemctl start/stop/restart/status
+磁盘：          df -h, du -sh
+网络：          curl, wget, scp, rsync
+会话：          tmux new/attach/detach
 ```
 
 ```figure
 s0-process-fork
 ```
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. SSH vào bất kỳ máy Linux nào (hoặc mở WSL2) và di chuyển đến thư mục chính của bạn.`touch`, sau đó liệt kê chúng với `ls -la`- Tôi không biết.
-2. Thiết lập `htop`với apt, chạy nó, và xác định quá trình nào đang sử dụng bộ nhớ nhiều nhất.
-3. Bắt đầu một buổi tập tmux, chạy `sleep 300`bên trong nó, tách ra, liệt kê các phiên, và gắn lại.
-4. Sử dụng `df -h`để kiểm tra không gian đĩa có sẵn, sau đó sử dụng `du -sh ~/.cache/*`để tìm ra những gì đang chiếm chỗ trong kho lưu trữ của bạn.
-5. Chuyển tập tin từ máy tính địa phương của bạn sang máy tính từ xa bằng cách sử dụng `scp`, sau đó thực hiện cùng một chuyển nhượng với `rsync`và so sánh kinh nghiệm.
+1. Thông qua SSH  kết nối bất kỳ Linux 机器(或打开 WSL2), vào mục tiêu chính.`touch`Trong đó tạo ra ba file trống, sử dụng lại`ls -la`Đưa chúng ra.
+2. 用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `htop`,运行并 tìm ra các quá trình chiếm nhiều bộ nhớ nhất.
+3. 启动 tmux 会话, trong đó运行 `sleep 300`, chia rẽ, gặp lại, tái thêm.
+4. 用 `df -h`检查可用磁盘空间, tái sử dụng `du -sh ~/.cache/*`Tìm ra nội dung trong kho lưu trữ chiếm không gian.
+5. 用 `scp`Chuyển tập tin từ địa phương đến máy bay từ xa, sử dụng lại.`rsync`完成同样传输,比较使用体验──
+
+### 提示(Công cớ)
+
+**练习 1。**Sử dụng `cd ~``mkdir`创建目录并 `cd`进入, sau đó dùng `touch`创建三个文件名──在 `ls -la`Trong đầu ra kiểm tra xem ba tệp này có hiển thị kích thước là 0 và chủ sở hữu là tên người dùng của bạn không.
+
+**练习 2。**Sử dụng `sudo apt install -y htop`Lắp đặt và khởi động nó,按 `F6`(hoặc click vào danh sách)`MEM%`排序──排在列表顶端的进程即占内存最多的进程──
+
+**练习 3。**使用本课中 `tmux new -s train`,运行 `sleep 300`, tái theo`Ctrl+B`后按 `d`分离――运行 `tmux ls`查看会话, rồi运行 `tmux attach -t train`; trong số đó `sleep` vẫn nên trong hành trình
+
+**练习 4。**运行 `df -h`Và xem lưu trữ của các thư mục chính của bạn hệ thống tài liệu đối phó`Avail`列──接着运行 `du -sh ~/.cache/* | sort -h`, để chiếm không gian lớn nhất danh mục sẽ xếp vào hàng cuối cùng.
+
+**练习 5。**Trước dùng`scp file.txt user@host:~/`复制文件, tái đối với cùng một文件执行 `rsync -avP file.txt user@host:~/`紧接下第二次运行这条 `rsync`命令: Vì các file không thay đổi, nó hầu như không truyền bất kỳ dữ liệu nào.

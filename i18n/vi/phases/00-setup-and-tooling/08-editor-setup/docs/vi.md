@@ -1,61 +1,61 @@
-# Thiết lập trình biên tập
+# 编辑器配置(Settup Editor)
 
-> Thư biên tập của bạn là phi công đồng hành của bạn, hãy cấu hình nó một lần để nó không cản đường bạn và bắt đầu kéo trọng lượng của nó.
+> 编辑器 là bạn bè của bạn. Một lần sắp xếp tốt, để nó không còn cản trở công việc, mà giúp bạn chia sẻ nhiệm vụ.
 
 **Type:** Build
 **Languages:** --
-**Prerequisites:** Phase 0, Lesson 01
-**Time:** ~20 minutes
+**Prerequisites:** 阶段 0，第 01 课
+**Time:** ~20 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Lắp đặt VS Code với các phần mở rộng thiết yếu cho Python, Jupyter, linting và SSH từ xa
-- Thiết lập định dạng trên lưu, kiểm tra kiểu và cuộn sản xuất notebook cho các workflow AI
-- Thiết lập Remote SSH để chỉnh sửa và gỡ lỗi mã trên máy GPU từ xa như thể chúng là địa phương
-- Đánh giá các lựa chọn thay thế của biên tập viên (Cursor, Windsurf, Neovim) và sự thỏa hiệp của chúng cho công việc AI
+- Lắp đặt VS Code và Python、Jupyter、代码检查(Linting) và SSH từ xa
+- 工作流程配置保存时格式化(Format on Save) 类型检查(Type Checking) và笔记本输出滚动
+- 配置 Remote SSH,像操作本地代码一样编辑和调试远程 GPU 机器上的代码
+- 评估替代编辑器(Cursor、Windsurf、Neovim), so sánh chúng được sử dụng cho AI 工作时的取舍
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn sẽ dành hàng ngàn giờ trong biên tập viên của mình viết Python, chạy sổ ghi chép, gỡ lỗi vòng đào tạo và SSH vào các hộp GPU. Một biên tập viên không được cấu hình đúng cách biến mỗi phiên thành chi phối: không hoàn thành tự động, không có gợi ý kiểu chữ, không có lỗi đường thẳng, định dạng thủ công và một dòng công việc cuối cùng khó xử lý.
+Bạn sẽ dành hàng ngàn giờ trong trình chỉnh sửa để viết Python, chạy sổ cái, điều chỉnh vòng tròn tập luyện, và qua SSH  kết nối GPU  máy tính.
 
-Việc thiết lập đúng cách mất 20 phút, bỏ qua nó sẽ tốn 20 phút mỗi ngày.
+Đúng là cần 20 phút để vượt qua, nếu mỗi ngày chúng ta mất 20 phút.
 
-## Khái niệm
+## 概念(The Concept)
 
-Một thiết lập biên tập kỹ thuật AI cần năm điều:
+AI 工程(AI Engineering) của biên tập viên cấu hình cần có năm phần:
 
 ```mermaid
 graph TD
-    L5["5. Remote Development<br/>SSH into GPU boxes, cloud VMs"] --> L4
-    L4["4. Terminal Integration<br/>Run scripts, debug, monitor GPU"] --> L3
-    L3["3. AI-Specific Settings<br/>Auto-format, type checking, rulers"] --> L2
-    L2["2. Extensions<br/>Python, Jupyter, Pylance, GitLens"] --> L1
-    L1["1. Base Editor<br/>VS Code — free, extensible, universal"]
+    L5["5. 远程开发（Remote Development）<br/>通过 SSH 连接 GPU 机器、云端虚拟机"] --> L4
+    L4["4. 终端集成（Terminal Integration）<br/>运行脚本、调试、监控 GPU"] --> L3
+    L3["3. AI 专用设置<br/>自动格式化、类型检查、列标尺"] --> L2
+    L2["2. 扩展（Extension）<br/>Python、Jupyter、Pylance、GitLens"] --> L1
+    L1["1. 基础编辑器<br/>VS Code：免费、可扩展、通用"]
 ```
 
 ```figure
 s0-lsp-roundtrip
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Lắp đặt mã VS
+### 第 1 步:安装 VS Code(Bước 1: Lắp đặt VS Code)
 
-VS Code là trình chỉnh sửa được khuyến cáo. Nó miễn phí, chạy trên mọi hệ điều hành, có hỗ trợ máy tính xách tay Jupyter hạng nhất, và hệ sinh thái mở rộng bao gồm tất cả mọi thứ bạn cần cho công việc AI.
+ Sử dụng VS Code.  Nó miễn phí.                                                                                                                                                                                                                                                         
 
-Tải nó từ [code.visualstudio.com](https://code.visualstudio.com/)- Tôi không biết.
+Từ [code.visualstudio.com](https://code.visualstudio.com/)- Thả xuống.
 
-Kiểm tra từ đầu cuối:
+Trong kết thúc:
 
 ```bash
 code --version
 ```
 
-Nếu`code`không được tìm thấy trên macOS, mở VS Code, nhấn `Cmd+Shift+P`, gõ "Shell Command", và chọn "Install 'code' command in PATH".
+Nếu macOS 找不到 `code`,打开 VS Code,按 `Cmd+Shift+P`,输入Shell Command,选择将 'code' 命令安装到PATH(Install 'code' command in PATH)。
 
-### Bước 2: Lắp đặt các tiện ích mở rộng cần thiết
+### 第 2 步:安装必需扩展(Bước 2: Lắp đặt các tiện ích mở rộng thiết yếu)
 
-Mở đầu cuối tích hợp trong mã VS (`` Ctrl+``` trên mọi nền tảng) và cài đặt các phần mở rộng quan trọng cho công việc AI:
+打开 VS Code 的集成终端(所有平台均为 `` Ctrl+```),安装 AI 工作需要的扩展:
 
 ```bash
 code --install-extension ms-python.python
@@ -68,26 +68,26 @@ code --install-extension ms-python.black-formatter
 code --install-extension charliermarsh.ruff
 ```
 
-Mỗi người làm gì:
+Các mục đích mở rộng:
 
-| Extension | Why |
+| 扩展 | 用途 |
 |-----------|-----|
-| Python | Language support, virtual env detection, run/debug |
-| Pylance | Fast type checking, autocomplete, import resolution |
-| Jupyter | Run notebooks inside VS Code, variable explorer |
-| GitLens | See who changed what, inline git blame |
-| Remote SSH | Open a folder on a remote GPU box as if it were local |
-| Debugpy | Step-through debugging for Python |
-| Black Formatter | Auto-format on save, consistent style |
-| Ruff | Fast linting, catches common mistakes |
+| Python | 语言支持、虚拟环境检测、运行与调试 |
+| Pylance | 快速类型检查、自动补全、导入解析 |
+| Jupyter | 在 VS Code 内运行笔记本，浏览变量 |
+| GitLens | 查看谁修改了什么，行内显示 git blame |
+| Remote SSH | 像打开本地目录一样打开远程 GPU 机器上的文件夹 |
+| Debugpy | Python 单步调试（Step-through Debugging） |
+| Black Formatter | 保存时自动格式化，保持风格一致 |
+| Ruff | 快速代码检查，发现常见错误 |
 
-Lưu tập`code/.vscode/extensions.json`trong bài học này chứa danh sách khuyến nghị đầy đủ. Khi bạn mở thư mục dự án, VS Code sẽ yêu cầu bạn cài đặt chúng.
+本课的 `code/vscode/extensions.json`文件包含完整推列表. 文件包含完整推列表. 文件将它复制到您的项目文件的`.vscode/extensions.json`Trung, mở tài liệu dự án khi VS Code sẽ nhắc bạn cài đặt các mở rộng này.
 
-### Bước 3: Cài đặt cài đặt
+### 第 3 步: cấu hình cài đặt(Bước 3: Thiết lập cài đặt)
 
-Tải lại cài đặt từ `code/.vscode/settings.json`trong bài học này, hoặc áp dụng chúng bằng tay qua `Settings > Open Settings (JSON)`- Tôi không biết.
+复制本课 `code/vscode/settings.json`Trong cài đặt, hoặc qua `Settings > Open Settings (JSON)`Làm việc bằng tay.
 
-Các thiết lập chính cho công việc AI:
+AI 工作的关键设置:
 
 ```jsonc
 {
@@ -99,19 +99,19 @@ Các thiết lập chính cho công việc AI:
 }
 ```
 
-Tại sao chúng quan trọng:
+Tầm quan trọng của các thiết lập này:
 
-- **Type checking on basic**: Nhận sai các loại lập luận trước khi bạn chạy. Giữ thời gian gỡ lỗi trên các sự không phù hợp hình dạng tensor và các tham số API sai.
-- **Format on save**Đừng bao giờ nghĩ về định dạng nữa.
-- **Rulers at 88 and 120**: Mở màu đen ở 88. Các dấu hiệu 120 cho thấy khi các chuỗi tài liệu và bình luận đang trở nên quá dài.
-- **Notebook output scrolling**: Các vòng huấn luyện in hàng ngàn dòng.
-- **Auto-save**: Bạn sẽ quên lưu. kịch bản huấn luyện của bạn sẽ chạy mã lỗi thời. tự động lưu ngăn chặn điều đó.
+- **基础类型检查（basic）**:运行前发现参数类型错误,减少排查张量形状(Tensor Shape) không phù hợp với API 参数错误的时间。
+- **保存时格式化**Không cần phải nghĩ lại về hình thức, giao cho người da đen.
+- **第 88 和 120 列的标尺（Ruler）**:Black 在第88列换行;第120列标记用于提醒文档字符串(Docstring) 和注释过长。
+- **笔记本输出滚动**: training loop có thể in hàng ngàn dòng. Không có vùng tròn, xuất bảng sẽ mở rộng vô hạn.
+- **自动保存（Auto-save）**: forget save will let train script run old code。 tự động lưu giữ có thể tránh được tình huống này。
 
-### Bước 4: Kết hợp đầu cuối
+### 第 4 步:终端集成(Bước 4: Kết hợp nhà ga)
 
-Các kết nối kết nối của VS Code là nơi bạn chạy các kịch bản đào tạo, giám sát GPU, và quản lý môi trường.
+Bạn có thể chạy trong kết thúc tích hợp của VS Code, kiểm soát GPU và quản lý môi trường.
 
-Đặt nó đúng cách:
+按以下方式配置:
 
 ```jsonc
 {
@@ -122,37 +122,37 @@ Các kết nối kết nối của VS Code là nơi bạn chạy các kịch b�
 }
 ```
 
-Các đường tắt hữu ích:
+实用快捷键:
 
-| Action | macOS | Linux/Windows |
+| 操作 | macOS | Linux/Windows |
 |--------|-------|---------------|
-| Toggle terminal | `` Ctrl+` `` | `` Ctrl+` `` |
-| New terminal | `` Ctrl+Shift+` `` | `` Ctrl+Shift+` `` |
-| Split terminal | `Cmd+\` | `Ctrl+Shift+5` |
+| 显示或隐藏终端 | `` Ctrl+` `` | `` Ctrl+` `` |
+| 新建终端 | `` Ctrl+Shift+` `` | `` Ctrl+Shift+` `` |
+| 拆分终端 | `Cmd+\` | `Ctrl+Shift+5` |
 
-Các thiết bị kết thúc chia sẻ hữu ích: một để chạy kịch bản của bạn, một để theo dõi GPU với `nvidia-smi -l 1`hoặc `watch -n 1 nvidia-smi`- Tôi không biết.
+拆分终端很实用: một运行脚本, một khác sử dụng `nvidia-smi -l 1`Hoặc`watch -n 1 nvidia-smi`监控 GPU.
 
-### Bước 5: Phát triển từ xa (SSH vào GPU Box)
+### 第 5 步:远程开发, thông qua SSH 连接 GPU 机器(Bước 5: Phát triển từ xa (SSH thành GPU Box))
 
-Đây là phần mở rộng quan trọng nhất cho công việc AI. Bạn sẽ chạy đào tạo trên máy tính từ xa (hình máy ảo đám mây, máy chủ phòng thí nghiệm, Lambda, Vast.ai). Remote SSH cho phép bạn mở hệ thống tập tin từ xa, chỉnh sửa tập tin, chạy các thiết bị kết thúc và gỡ lỗi như thể mọi thứ đều là địa phương.
+Đây là sự mở rộng quan trọng nhất trong AI 工作. Bạn sẽ được tập luyện trên máy tính từ xa.
 
-Thiết lập:
+配置步骤:
 
-1. Thiết lập phần mở rộng SSH từ xa (được thực hiện trong bước 2).
-2. Báo `Ctrl+Shift+P`(hoặc `Cmd+Shift+P`), nhập "Remote-SSH: Connect to Host".
-3. Nhập vào`user@your-gpu-box-ip`- Tôi không biết.
-4. VS Code cài đặt thành phần máy chủ của nó trên máy từ xa tự động.
+1. 安装 Remote SSH 扩展(第 2 步已完成)
+2. 按 `Ctrl+Shift+P`(hoặc `Cmd+Shift+P`),输入Remote-SSH: Kết nối với Host(连接到主机)
+3. 输入 `user@your-gpu-box-ip`
+4. VS Code sẽ tự động cài đặt trên máy tính từ xa các bộ phận dịch vụ.
 
-Để truy cập không mật khẩu, thiết lập khóa SSH:
+Để thực hiện truy cập mật khẩu miễn phí, cấu hình SSH 密钥:
 
 ```bash
 ssh-keygen -t ed25519 -C "your-email@example.com"
 ssh-copy-id user@your-gpu-box-ip
 ```
 
-Thêm host vào `~/.ssh/config`Để thuận tiện:
+Để dễ dàng sử dụng, sẽ có chủ máy tham gia`~/.ssh/config`- Có thể là:
 
-```
+```text
 Host gpu-box
     HostName 203.0.113.50
     User ubuntu
@@ -160,52 +160,62 @@ Host gpu-box
     ForwardAgent yes
 ```
 
-Giờ thì`Remote-SSH: Connect to Host > gpu-box`kết nối ngay lập tức.
+现在通过 `Remote-SSH: Connect to Host > gpu-box`Đó là một kết nối trực tiếp.
 
-## Các lựa chọn thay thế
+## 替代方案 (Các lựa chọn thay thế)
 
-### Cursor
+### Cursor 编辑器(Cursor)
 
-[cursor.com](https://cursor.com)là một chiếc vc code fork với bộ tạo mã AI tích hợp. Nó sử dụng cùng một hệ sinh thái mở rộng và định dạng cài đặt. Nếu bạn sử dụng cursor, tất cả mọi thứ trong bài học này vẫn áp dụng. nhập cùng `settings.json`và `extensions.json`- Tôi không biết.
+[cursor.com](https://cursor.com)Nó dựa trên máy biên tập có khả năng tạo ra và phát triển của VS Code, sử dụng cùng một mô hình mở rộng và thiết lập. Nếu sử dụng Cursor, nội dung của bài học này vẫn có thể áp dụng.`settings.json`和 `extensions.json`Đó là...
 
-### Windsurf
+### Windsurf 编辑器(Windsurf)
 
-[windsurf.com](https://windsurf.com)là một cái khác của AI đầu tiên VS Code fork. cùng một câu chuyện: cùng một phần mở rộng, cùng một định dạng cài đặt, cùng một hỗ trợ Remote SSH.
+[windsurf.com](https://windsurf.com)là một bộ chỉnh sửa khác dựa trên AI như một lõi, dựa trên VS Code  xuất phát.
 
-### Vim/Neovim
+### Vim/Neovim 编辑器(Vim/Neovim)
 
-Nếu bạn đã sử dụng Vim hoặc Neovim và có năng suất trong nó, hãy ở lại đó.
+Nếu bạn đã sử dụng Vim hoặc Neovim, và hiệu quả làm việc không sai, hãy tiếp tục sử dụng.
 
-- **pyright**hoặc **pylsp**cho kiểm tra loại (via Mason hoặc cài đặt thủ công)
-- **nvim-lspconfig**cho việc tích hợp máy chủ ngôn ngữ
-- **jupyter-vim**hoặc **molten-nvim**cho việc thực hiện giống như sổ ghi chép
-- **telescope.nvim**cho tìm kiếm tệp/chữ liệu
-- **none-ls.nvim**Với màu đen và ruff để định dạng/linting
+- 用 **pyright**Hoặc**pylsp**Chuẩn bị kiểm tra kiểu máy (via Mason hoặc manual installation)
+- 用 **nvim-lspconfig**集成语言服务器(Language Server)
+- 用 **jupyter-vim**Hoặc**molten-nvim**实现类似笔记本的执行方式
+- 用 **telescope.nvim**搜索文件和符号(Thiết ký)
+- 用 **none-ls.nvim**配合 đen 和 ruff  thực hiện định dạng hóa và kiểm tra mã
 
-Nếu bạn chưa sử dụng Vim, đừng bắt đầu ngay bây giờ. cong học sẽ cạnh tranh với việc học kỹ thuật AI. Sử dụng VS Code.
+Nếu bạn chưa sử dụng Vim, hãy đừng bắt đầu ngay bây giờ.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Với thiết lập này, dòng công việc hàng ngày của bạn sẽ trông như:
+完成配置后, quy trình làm việc hàng ngày như sau:
 
-1. Mở thư mục dự án trong VS Code (hoặc kết nối qua Remote SSH với một hộp GPU).
-2. Viết Python trong trình chỉnh sửa với tự hoàn thành, gợi ý đánh dấu và lỗi trong dòng.
-3. Đưa sổ ghi chép Jupyter theo chiều dài của Jupyter.
-4. Sử dụng thiết bị kết hợp để viết kịch bản đào tạo,`uv pip install`, và giám sát GPU.
-5. Xem lại các thay đổi với GitLens trước khi cam kết.
+1. Trong VS Code 中打开项目文件(或通过远程SSH 连接GPU 机器) 。
+2. 借助自动补全、类型提示和行内错误提示编写 Python。
+3. Sử dụng Jupyter 扩展在编辑器内运行 Jupyter 笔记本。
+4. Sử dụng tập hợp kết thúc vận hành`uv pip install`Và giám sát GPU.
+5. 提交前用 GitLens 审阅修改。
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Lắp đặt mã VS và tất cả các tiện ích mở rộng được liệt kê trong bước 2
-2. Tải lại `settings.json`từ bài học này vào cấu hình VS Code của bạn
-3. Mở một tệp Python và xác minh rằng Pylance hiển thị các gợi ý kiểu và định dạng đen trên lưu
-4. Nếu bạn có quyền truy cập vào máy tính từ xa, thiết lập Remote SSH và mở một thư mục trên nó
+1.  安装 VS Code 和第2步列出的所有扩展
+2. 将本课的 `settings.json`复制到你的 VS Code 配置中
+3. 打开 Python 文件,验证 Pylance 能显示类型提示,Black 能在保存时格式化
+4. Nếu có thể truy cập máy tính từ xa, hãy configure Remote SSH và mở các file trên nó
 
-## Các điều khoản chính
+### 提示(Công cớ)
 
-| Term | What people say | What it actually means |
+**练习 1。**安装第 2 步表格中列出的扩张,或使用 `code --install-extension <id>`个个安装 `code/vscode/extensions.json`Trung 扩展 ID──运行 `code --list-extensions`Và từng lần một lần kiểm tra các tài liệu này kiểm tra từng ID.
+
+**练习 2。**打开  cài đặt > Open Settings (JSON),将 `code/vscode/settings.json`Nếu tài liệu đã được cấu hình, xin hãy hợp tác và giữ giá trị JSON hợp pháp; JSON 语法损坏时 VS Code 会使用红线标标出。
+
+**练习 3。**编写 một hàm có kiểu ghi,并将鼠标悬挂在调用处,Pylance sẽ hiển thị kiểu ghi ra.                                                                                                                                                                                                                                                
+
+**练习 4。**先将服务器添加到 `~/.ssh/config`, và xác nhận trong cuối cùng `ssh <host>`Có thể kết nối bình thường. Sau đó sử dụng Remote SSH 命令连接; khi VS Code 运行在远程机器上时,左下角状态会显示该主机名.
+
+## 关键术语(Key Terms)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| LSP | "Autocomplete engine" | Language Server Protocol: a standard for editors to get type info, completions, and diagnostics from a language-specific server |
-| Pylance | "The Python plugin" | Microsoft's Python language server using Pyright for type checking and IntelliSense |
-| Remote SSH | "Working on the server" | VS Code extension that runs a lightweight server on a remote machine and streams the UI to your local editor |
-| Format on save | "Auto-prettier" | The editor runs a formatter (Black, Ruff) every time you save, so code style is always consistent |
+| 语言服务器协议（Language Server Protocol，LSP） | “自动补全引擎” | 编辑器向特定语言服务器获取类型信息、补全和诊断结果的标准协议 |
+| Pylance | “Python 插件” | Microsoft 的 Python 语言服务器，使用 Pyright 进行类型检查并提供 IntelliSense |
+| Remote SSH | “在服务器上工作” | 在远程机器上运行轻量服务器，并将界面传送到本地编辑器的 VS Code 扩展 |
+| 保存时格式化（Format on Save） | “自动美化” | 每次保存时编辑器都会运行格式化器（Black、Ruff），使代码风格始终一致 |

@@ -1,85 +1,85 @@
-# Docker cho AI
+# 面向 AI của Docker(Docker cho AI)
 
-> Các container làm cho "các công việc trên máy của tôi" là một điều của quá khứ.
+> 容器(Container) để  trên máy của tôi có thể vận hành  trở thành quá khứ。
 
 **Type:** Build
 **Languages:** Docker
-**Prerequisites:** Phase 0, Lessons 01 and 03
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 0，第 01、03 课
+**Time:** ~60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Xây dựng hình ảnh Docker có khả năng GPU với CUDA, PyTorch và thư viện AI từ Dockerfile
-- Lắp đặt thư mục chủ nhà như khối lượng để duy trì các mô hình, tập hợp dữ liệu và mã trên các container xây dựng lại
-- Cài đặt NVIDIA Container Toolkit để lộ GPU bên trong container
-- Phong phối các ứng dụng AI đa dịch vụ (tạm dịch máy chủ suy luận + cơ sở dữ liệu vector) bằng cách sử dụng Docker Compose
+- Thông qua Dockerfile  cấu trúc hỗ trợ GPU 包含 CUDA、PyTorch 和 AI 库的 Docker 镜像(Image)
+- 将宿主机(Host)目录挂载为卷(Volume),让模型、数据集和代码在容器重建后仍然保留
+-  cấu hình NVIDIA Container Toolkit, để容器 có thể truy cập GPU
+- Sử dụng Docker Compose 编排(Orchestrate)多服务 AI 应用:推理服务器(Inference Server)加向量数据库(Vector Database)
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn đã huấn luyện một mô hình trên máy tính xách tay của mình với PyTorch 2.3, CUDA 12.4 và Python 3.12. đồng nghiệp của bạn có PyTorch 2.1, CUDA 11.8 và Python 3.10. mô hình của bạn bị hỏng trên máy tính của họ. Dockerfile của bạn hoạt động trên cả hai.
+Bạn sử dụng PyTorch 2.3 ̊CUDA 12.4 ̊Python 3.12 ̊ trên máy tính xách tay ̊ bạn đã luyện tập mô hình. Bạn đang sử dụng PyTorch 2.1 ̊CUDA 11.8 ̊Python 3.10 ̊ mô hình trên máy tính đối phương bị hỏng, nhưng Dockerfile của bạn có thể được sử dụng trên cả hai máy tính.
 
-Các dự án AI là những cơn ác mộng phụ thuộc. Một tập hợp điển hình bao gồm Python, PyTorch, trình điều khiển CUDA, cuDNN, thư viện C cấp hệ thống và các gói chuyên dụng như flash-attn cần các phiên bản biên dịch chính xác. Docker đóng gói tất cả trong một hình ảnh duy nhất chạy giống nhau ở khắp mọi nơi.
+Việc phụ thuộc vào các dự án AI thường rất khó quản lý. Các kỹ thuật điển hình bao gồm Python, PyTorch, CUDA, ổ đĩa, cuDNN, hệ thống cấp C, cũng như flash-attn.
 
-## Khái niệm
+## 概念(The Concept)
 
-Docker bọc mã, thời gian chạy, thư viện và công cụ hệ thống của bạn vào một đơn vị riêng biệt được gọi là container. Hãy nghĩ về nó như một máy ảo nhẹ, ngoại trừ nó chia sẻ lõi OS chủ thay vì chạy riêng của nó, vì vậy nó bắt đầu trong giây thay vì phút.
+Docker sẽ mã hóa, chạy thời gian, bộ và các công cụ hệ thống được đóng gói thành một đơn vị tách biệt, được gọi là容器. Có thể hiểu nó là một máy ảo hạng nhẹ, nhưng nó không hoạt động trong hạt nhân của chính nó, vì vậy chỉ vài giây mới có thể khởi động, chứ không phải vài phút.
 
 ```mermaid
 graph TD
-    subgraph without["Without Docker"]
-        A1["Your machine<br/>Python 3.12<br/>CUDA 12.4<br/>PyTorch 2.3"] -->|crashes| X1["???"]
-        A2["Their machine<br/>Python 3.10<br/>CUDA 11.8<br/>PyTorch 2.1"] -->|crashes| X2["???"]
-        A3["Server<br/>Python 3.11<br/>CUDA 12.1<br/>PyTorch 2.2"] -->|crashes| X3["???"]
+    subgraph without["不使用 Docker"]
+        A1["你的机器<br/>Python 3.12<br/>CUDA 12.4<br/>PyTorch 2.3"] -->|崩溃| X1["???"]
+        A2["对方的机器<br/>Python 3.10<br/>CUDA 11.8<br/>PyTorch 2.1"] -->|崩溃| X2["???"]
+        A3["服务器<br/>Python 3.11<br/>CUDA 12.1<br/>PyTorch 2.2"] -->|崩溃| X3["???"]
     end
 
-    subgraph with_docker["With Docker — Same image everywhere"]
-        B1["Your machine<br/>Python 3.12 | CUDA 12.4<br/>PyTorch 2.3 | Your code"]
-        B2["Their machine<br/>Python 3.12 | CUDA 12.4<br/>PyTorch 2.3 | Your code"]
-        B3["Server<br/>Python 3.12 | CUDA 12.4<br/>PyTorch 2.3 | Your code"]
+    subgraph with_docker["使用 Docker：各处使用相同镜像（Image）"]
+        B1["你的机器<br/>Python 3.12 | CUDA 12.4<br/>PyTorch 2.3 | 你的代码"]
+        B2["对方的机器<br/>Python 3.12 | CUDA 12.4<br/>PyTorch 2.3 | 你的代码"]
+        B3["服务器<br/>Python 3.12 | CUDA 12.4<br/>PyTorch 2.3 | 你的代码"]
     end
 ```
 
-### Tại sao các dự án AI cần Docker nhiều hơn hầu hết
+### Tại sao AI  dự án đặc biệt cần Docker (( Tại sao AI dự án cần Docker nhiều hơn hầu hết)
 
-1. **GPU drivers are fragile.**Mã CUDA 12.4 không chạy trên CUDA 11.8. Docker cô lập bộ công cụ CUDA bên trong container trong khi chia sẻ trình điều khiển GPU chủ thông qua bộ công cụ container NVIDIA.
+1. **GPU 驱动容易出兼容性问题。**CUDA 12.4 代码 không thể hoạt động trên CUDA 11.8 Docker sẽ tách CUDA 工具包 trong container bên trong, đồng thời thông qua NVIDIA Container Toolkit chia sẻ máy chủ của máy chủ 驱动.
 
-2. **Model weights are large.**Một mô hình tham số 7B là 14 GB trong fp16. Bạn không muốn tải lại nó mỗi khi bạn xây dựng lại.
+2. **模型权重（Model Weights）很大。**Một mô hình có số lượng 70 tỷ tham số trong fp16 chiếm 14 GB. Bạn không muốn mỗi lần xây dựng lại được tải lại.
 
-3. **Multi-service architectures are common.**Một ứng dụng AI thực sự không chỉ là một kịch bản Python. Nó là một máy chủ suy luận, một cơ sở dữ liệu vector cho RAG, có lẽ là một đầu tiên web. Docker Compose dàn xếp tất cả những điều này với một lệnh.
+3. **多服务架构（Multi-service Architecture）很常见。**Thực tế AI  ứng dụng không chỉ là một Python 脚本, mà còn là một máy chủ n dụng để kiểm tra tăng cường sản xuất n hệ thống tăng cường truy cập, có thể còn là Web n đầu.
 
-### Từ vựng chính
+### 关键词汇(Key từ vựng)
 
-| Term | What it means |
+| 术语 | 含义 |
 |------|---------------|
-| Image | A read-only template. Your recipe. Built from a Dockerfile. |
-| Container | A running instance of an image. Your kitchen. |
-| Dockerfile | Instructions to build an image. Layer by layer. |
-| Volume | Persistent storage that survives container restarts. |
-| docker-compose | A tool for defining multi-container applications in YAML. |
+| 镜像（Image） | 只读模板，好比菜谱，由 Dockerfile 构建。 |
+| 容器（Container） | 镜像的运行实例，好比厨房。 |
+| Dockerfile | 逐层构建镜像的指令。 |
+| 卷（Volume） | 容器重启后仍保留的持久化存储（Persistent Storage）。 |
+| docker-compose | 使用 YAML 定义多容器应用的工具。 |
 
-### Các mẫu container phổ biến trong AI
+### AI 中常见的容器模式(Phần thức chứa thông thường trong AI)
 
-```
-Dev Container
-  Full toolkit. Editor support. Jupyter. Debugging tools.
-  Used during development and experimentation.
+```text
+开发容器（Dev Container）
+  完整工具包、编辑器支持、Jupyter、调试工具。
+  用于开发和实验。
 
-Training Container
-  Minimal. Just the training script and dependencies.
-  Runs on GPU clusters. No editor, no Jupyter.
+训练容器（Training Container）
+  精简配置，只包含训练脚本和依赖。
+  在 GPU 集群上运行，无编辑器，无 Jupyter。
 
-Inference Container
-  Optimized for serving. Small image. Fast cold start.
-  Runs behind a load balancer in production.
+推理容器（Inference Container）
+  为服务优化，镜像小，冷启动（Cold Start）快。
+  在生产环境中位于负载均衡器（Load Balancer）之后。
 ```
 
 ```figure
 s0-image-layers
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Lắp đặt Docker
+### 第 1 步:安装 Docker(Bước 1: Lắp đặt Docker)
 
 ```bash
 # macOS
@@ -92,16 +92,16 @@ sudo usermod -aG docker $USER
 # Log out and back in for group change to take effect
 ```
 
-Kiểm tra:
+验证:
 
 ```bash
 docker --version
 docker run hello-world
 ```
 
-### Bước 2: Lắp đặt NVIDIA Container Toolkit (Linux với NVIDIA GPU)
+### 第 2 步: cài đặt NVIDIA Container Toolkit, phù hợp để trang bị NVIDIA GPU của Linux(Bước 2: cài đặt NVIDIA Container Toolkit (Linux với NVIDIA GPU))
 
-Điều này cho phép các container Docker truy cập vào GPU của bạn. người dùng macOS và Windows (WSL2) có thể bỏ qua điều này; Docker Desktop xử lý GPU qua các nền tảng khác nhau.
+Nó cho phép các thiết bị Docker có thể truy cập GPU.MacOS và Windows.
 
 ```bash
 distribution=$(. /etc/os-release;echo $ID$VERSION_ID)
@@ -116,46 +116,46 @@ sudo nvidia-ctk runtime configure --runtime=docker
 sudo systemctl restart docker
 ```
 
-Kiểm tra truy cập GPU bên trong thùng:
+测试容器内能否访问 GPU:
 
 ```bash
 docker run --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi
 ```
 
-Nếu bạn thấy thông tin GPU của bạn, bộ công cụ đang hoạt động.
+Nếu thấy thông tin của GPU, hãy chỉ ra công cụ hoạt động bình thường.
 
-### Bước 3: Hiểu hình ảnh cơ bản
+### 第 3 步: hiểu cơ sở镜像(Bước 3: hiểu hình ảnh cơ bản)
 
-Chọn hình ảnh cơ sở đúng sẽ giúp tiết kiệm nhiều giờ để gỡ lỗi.
+选择正确的基础镜像(Base Image), có thể tiết kiệm một vài giờ调试时间──
 
-```
+```text
 nvidia/cuda:12.4.1-devel-ubuntu22.04
-  Full CUDA toolkit. Compilers included.
-  Use for: building packages that need nvcc (flash-attn, bitsandbytes)
-  Size: ~4 GB
+  完整 CUDA 工具包，包含编译器。
+  适用于：构建需要 nvcc 的包（flash-attn、bitsandbytes）
+  大小：~4 GB
 
 nvidia/cuda:12.4.1-runtime-ubuntu22.04
-  CUDA runtime only. No compilers.
-  Use for: running pre-built code
-  Size: ~1.5 GB
+  仅含 CUDA 运行时，不含编译器。
+  适用于：运行预先构建的代码
+  大小：~1.5 GB
 
 pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime
-  PyTorch pre-installed on top of CUDA.
-  Use for: skipping the PyTorch install step
-  Size: ~6 GB
+  在 CUDA 基础上预装 PyTorch。
+  适用于：跳过 PyTorch 安装步骤
+  大小：~6 GB
 
 python:3.12-slim
-  No CUDA. CPU only.
-  Use for: inference on CPU, lightweight tools
-  Size: ~150 MB
+  不含 CUDA，仅支持 CPU。
+  适用于：CPU 推理、轻量工具
+  大小：~150 MB
 ```
 
-### Bước 4: Tạo Dockerfile cho phát triển AI
+### 第 4 步:编写 AI 开发使用 Dockerfile(Step 4: Tạo một Dockerfile cho phát triển AI)
 
-Đây là hồ sơ Docker trong `code/Dockerfile`Đi qua nó:
+Đứng dưới đây là`code/Dockerfile`Trung của Dockerfile, từng bài đọc:
 
 ```dockerfile
-FROM nvidia/cuda:12.4.1-devel-ubuntu22.04
+FROM --platform=linux/amd64 nvidia/cuda:12.4.1-devel-ubuntu22.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV PYTHONUNBUFFERED=1
@@ -208,15 +208,17 @@ EXPOSE 8888
 CMD ["python"]
 ```
 
-Hãy xây dựng nó:
+构建镜像:
 
 ```bash
 docker build -t ai-dev -f phases/00-setup-and-tooling/07-docker-for-ai/code/Dockerfile .
 ```
 
-Điều này mất một thời gian lần đầu tiên (tải xuống hình ảnh cơ sở CUDA + PyTorch).
+首次构建需要一些时间,因为要下载CUDA 基础镜像和 PyTorch──后续构建会使用缓存层(Cached Layer)──
 
-Đi đi.
+**macOS / Apple Silicon（M1/M2/M3/M4）：** `FROM`行中 `--platform=linux/amd64`让这个镜像能够在Mac上构建──CUDA 基础镜像也提供了 arm64 版本,Docker Desktop在Apple Silicon上会自动选择它;但PyTorch 的 `cu124`bánh xe chỉ hướng x86_64, vì vậy `pip install torch==2.6.0+cu124`Các báo cáo cấp độ`No matching distribution found for torch==2.6.0+cu124`❖ Phương trình cố định sau đó, sẽ kéo x86_64 镜像并通过仿真运行: xây dựng tốc độ chậm hơn,容器 cũng không thể sử dụng GPU(Mac 本身就不支持 CUDA) ◦ trên Mac 上执行下文的 `docker run`命令时,请删除 `--gpus all` cần sử dụng GPU trên Apple Silicon, nên theo mục 01  lớp sử dụng MPS  phiên bản trên máy chủ để chạy bản thân; bức ảnh này được để lại để trang bị cho NVIDIA GPU của x86_64 Linux 主机。
+
+运行:
 
 ```bash
 docker run --rm -it --gpus all \
@@ -225,7 +227,7 @@ docker run --rm -it --gpus all \
     ai-dev python -c "import torch; print(f'PyTorch {torch.__version__}, CUDA: {torch.cuda.is_available()}')"
 ```
 
-Đưa Jupyter vào trong thùng:
+Trong容器内运行 Jupyter:
 
 ```bash
 docker run --rm -it --gpus all \
@@ -235,9 +237,9 @@ docker run --rm -it --gpus all \
     ai-dev jupyter notebook --ip=0.0.0.0 --port=8888 --no-browser --allow-root
 ```
 
-### Bước 5: Lắp đặt khối lượng cho dữ liệu và mô hình
+### 第 5 步:为数据和模型挂载卷(Bước 5: Lập khối lượng cho dữ liệu và mô hình)
 
-Các bộ sạc khối lượng rất quan trọng cho công việc AI. Nếu không có chúng, các tải về mô hình 14 GB của bạn sẽ biến mất khi container dừng lại.
+卷挂载(Volume Mount) đối với AI 工作至关重要──没有它,下载的14 GB 模型会在容器停止时消失──
 
 ```bash
 # Mount your code
@@ -250,7 +252,7 @@ Các bộ sạc khối lượng rất quan trọng cho công việc AI. Nếu kh
 -v ~/datasets:/data
 ```
 
-Bên trong kịch bản huấn luyện của bạn, tải từ đường mòn gắn:
+Trong bài viết tập luyện, từ ải tải
 
 ```python
 from transformers import AutoModel
@@ -258,13 +260,13 @@ from transformers import AutoModel
 model = AutoModel.from_pretrained("/models/llama-7b")
 ```
 
-Mô hình sống trên hệ thống tệp chủ của bạn.
+模型保存在宿主机文件系统中── dù tái xây dựng bao nhiêu lần,都不必重新下载──
 
-### Bước 6: Docker Compose cho các ứng dụng AI đa dịch vụ
+### 第 6 步: dùng Docker Compose 运行多服务 AI 应用(Step 6: Docker Compose cho các ứng dụng AI đa dịch vụ)
 
-Một ứng dụng RAG thực sự cần một máy chủ suy luận và một cơ sở dữ liệu vector. Docker Compose chạy cả hai với một lệnh.
+Thực tế RAG  ứng dụng cần phải tính toán máy chủ và kho dữ liệu khối lượng. Docker Compose sử dụng một lệnh để chạy cùng lúc.
 
-Nhìn xem`code/docker-compose.yml`- Có thể là:
+参见 `code/docker-compose.yml`- Có thể là:
 
 ```yaml
 services:
@@ -301,16 +303,16 @@ volumes:
   qdrant_data:
 ```
 
-Bắt đầu mọi thứ:
+启动所有服务:
 
 ```bash
 cd phases/00-setup-and-tooling/07-docker-for-ai/code
 docker compose up -d
 ```
 
-Bây giờ container AI của bạn có thể truy cập vào cơ sở dữ liệu vector tại `http://qdrant:6333`Docker Compose tự động tạo ra một mạng chia sẻ.
+Bây giờ, AI  phát triển dung lượng có thể thông qua dịch vụ`http://qdrant:6333` Docker Compose sẽ tự động tạo mạng chia sẻ
 
-Kiểm tra kết nối từ bên trong container AI:
+Từ AI 容器内部测试连接:
 
 ```python
 from qdrant_client import QdrantClient
@@ -319,19 +321,19 @@ client = QdrantClient(host="qdrant", port=6333)
 print(client.get_collections())
 ```
 
-Đừng mọi thứ.
+停止所有服务:
 
 ```bash
 docker compose down
 ```
 
-Thêm `-v`để xóa thêm khối lượng qdrant:
+添加 `-v`, đồng thời xóa qudrant 卷:
 
 ```bash
 docker compose down -v
 ```
 
-### Bước 7: Các lệnh Docker hữu ích cho công việc AI
+### 第 7 步:AI 工作中实用Docker命令(Step 7: Docker lệnh hữu ích cho công việc AI)
 
 ```bash
 # List running containers
@@ -353,32 +355,42 @@ docker cp <container_id>:/workspace/results.csv ./results.csv
 docker logs -f <container_id>
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Bây giờ bạn có một môi trường phát triển AI tái tạo.
+Bây giờ bạn có một AI có thể thực hiện được  phát triển môi trường.
 
-- Sử dụng `docker compose up`để bắt đầu môi trường phát triển của bạn và cơ sở dữ liệu vector cùng nhau
-- Lắp đặt mã, mô hình và dữ liệu của bạn như khối lượng để không có gì bị mất giữa các xây dựng lại
-- Khi một bài học yêu cầu một gói Python mới, thêm nó vào Dockerfile và xây dựng lại
-- Chia sẻ tập tin Docker của bạn với các đồng đội.
+- Sử dụng `docker compose up`Đồng thời bắt đầu phát triển môi trường và dữ liệu khối lượng
+- Đưa mã, mô hình và dữ liệu lên các tập, tránh bị mất nội dung trong quá trình xây dựng lại
+- 课程 cần Python mới 包时, sẽ tham gia Dockerfile và xây dựng lại
+- Chia sẻ Dockerfile với thành viên nhóm, cho họ có được hoàn toàn cùng một môi trường.
 
 ### Không có GPU?
 
-Tắt `--gpus all`Trình chứa vẫn hoạt động cho các bài học dựa trên CPU. PyTorch phát hiện sự vắng mặt của CUDA và tự động quay lại CPU.
+移除 `--gpus all`标志和 NVIDIA 部署配置块,容器 vẫn có thể được sử dụng dựa trên các khóa học dựa trên CPU。PyTorch 会检查 CUDA 缺失,并自动返回 CPU。
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Xây dựng Dockerfile và chạy `python -c "import torch; print(torch.__version__)"`bên trong thùng
-2. Bắt đầu các tập hợp docker và xác minh Qdrant là có thể truy cập từ container AI tại `http://qdrant:6333/collections`
-3. Thêm `flask`để Dockerfile, xây dựng lại, và chạy một máy chủ API đơn giản trên cổng 5000.`-p 5000:5000`
-4. Đo kích thước hình ảnh bằng `docker images`Hãy thử chuyển hình ảnh cơ bản từ`devel`đến`runtime`và so sánh kích thước
+1.  cấu trúc Dockerfile, và vận hành trong容器 `python -c "import torch; print(torch.__version__)"`
+2. 启动 docker-compose 服务,验证能否 từ AI 容器访问 `http://qdrant:6333/collections`Cao cấp
+3. sẽ`flask`加入 Dockerfile, tái cấu trúc, trên cổng 5000 运行一个简单的API 服务器──使用`-p 5000:5000`映射端口
+4. Sử dụng `docker images`查看镜像大小──尝试将基础镜像从 `devel`换成 `runtime`, so sánh lớn
 
-## Các điều khoản chính
+### 提示(Công cớ)
 
-| Term | What people say | What it actually means |
+**练习 1。**使用本课中的命令 `docker build -t ai-dev -f phases/00-setup-and-tooling/07-docker-for-ai/code/Dockerfile .`构建镜像, rồi trong `docker run --rm ai-dev`Trong vận hành, nhập kiểm tra.`--gpus all`◊ Bảng phải được in ra`2.6.0`开头的版本号――
+
+**练习 2。**Trong `code/`目录运行 `docker compose up -d`, tái sử dụng`docker compose exec ai-dev bash` vào `ai-dev`服务终端──在容器内运行 `curl http://qdrant:6333/collections`Nếu trả lại JSON,说明 dịch vụ tên trong composing 网络上解析成功。
+
+**练习 3。**Trong file Docker 中加上一行 `RUN pip install flask`, tái cấu trúc hình ảnh,并使用 `host="0.0.0.0"` khởi động dịch vụ, vì bị ràng buộc vào container trong dịch vụ của localhost không thể truy cập từ máy chủ.`http://localhost:5000`确认端口映射生效──
+
+**练习 4。**运行 `docker images ai-dev`并记下 SIZE 列数值──将 `FROM`行里 `devel`改为 `runtime`, sử dụng thẻ mới xây dựng lại và đối với hai hình ảnh lớn; thời gian chạy 镜像省去了 biên dịch viên và các tập tin chính.
+
+## 关键术语(Key Terms)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Container | "Lightweight VM" | An isolated process using the host kernel, with its own filesystem and network |
-| Image layer | "Cached step" | Each Dockerfile instruction creates a layer. Unchanged layers are cached, so rebuilds are fast. |
-| NVIDIA Container Toolkit | "GPU in Docker" | A runtime hook that exposes host GPUs to containers via `--gpus` flag |
-| Volume mount | "Shared folder" | A directory on the host mapped into the container. Changes persist after the container stops. |
-| Base image | "Starting point" | The `FROM` image your Dockerfile builds on top of. Determines what is pre-installed. |
+| 容器（Container） | “轻量虚拟机” | 使用宿主内核的隔离进程，拥有自己的文件系统和网络 |
+| 镜像层（Image Layer） | “缓存步骤” | 每条 Dockerfile 指令都会创建一层。未变化的层会被缓存，因此重建很快。 |
+| NVIDIA Container Toolkit | “Docker 中的 GPU” | 通过 `--gpus` 标志将宿主 GPU 暴露给容器的运行时钩子（Runtime Hook） |
+| 卷挂载（Volume Mount） | “共享文件夹” | 映射到容器中的宿主目录。容器停止后，修改仍会保留。 |
+| 基础镜像（Base Image） | “起点” | Dockerfile 构建所基于的 `FROM` 镜像，决定了预装内容。 |
