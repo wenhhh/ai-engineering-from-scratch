@@ -1,125 +1,125 @@
-# Anayasa Yapay Bilgi ve Kural Atışlar
+# 宪法式 AI 与规则覆盖(Yasal Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yapay Yayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayayay
 
-> Anthropic'in 22 Ocak 2026 Claude Anayasası 79 sayfalık ve CC0'dur. Kurallara dayalı bir uyumluluktan mantığa doğru ilerler ve dört aşamalı bir öncelik hiyerarşisi oluşturur: (1) güvenlik ve insan gözetimini desteklemek, (2) etik, (3) antropik rehberlik, (4) yararlılık. Davranışlar, operatörlerin ve kullanıcıların geçersiz kılabileceği sert kodlu yasaqlar (biyo silahları kaldırma, CSAM) ve operatörlerin belirlenmiş sınırlar içinde ayarlayabileceği yumuşak kodlu özürler olarak bölünmüştür. 2022 orijinalinde (Bai et al.) kendinden eleştiriler ve RLAIF yoluyla bir anayasa karşı zararsızlık eğitildi. Dürüst bir uyarı: Akıl tabanlı uyum, beklenmedik durumlara ilkeleri genelleştiren modellere dayanır. Anthropic'in kendi 2023 katılımcı deneyi kamu kaynaklı ve kurumsal ilkeler arasında ~50% farklılık gösterdi; 2026 versiyonu bu bulguları içermemiştir.
+> Antropik 2026 宪法共 79 sayfa, CC0¬ı kullanarak, kural biçiminden gerekçeliye doğru doğru doğru ilerleyerek dört sınıf önceliklerini oluşturdu: 1) güvenlik ve destek yapay denetim, 2) etik  3) antropik 指南, 4) faydalılık. Davranışlar, kullanım biçiminde ve kullanıcıya ulaşılmaz sert kodlama yasakında ayrılmıştır. Biyo-sırh kapasitesinin yükseltilmesi, CSAM), ve kullanım biçiminde düzenlenebilen programsal kodlama öntanımlılığı.
 
 **Type:** Learn
-**Languages:** Python (stdlib, four-tier priority resolver)
-**Prerequisites:** Phase 15 · 06 (Automated alignment research), Phase 15 · 10 (Permission modes)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，四级优先级解析器）, TypeScript
+**Prerequisites:** 阶段 15 · 06（自动化对齐研究，Automated alignment research），阶段 15 · 10（权限模式，Permission modes）
+**Time:** ~60 分钟
 
-## Sorun
+## 问题(Problem)
 
-Bir alanlı ajan tasarımcılarının hiç görmediği girişleri görür. Hiçbir kural listesi onları kapsayacak kadar uzun değildir. Hiçbir kural listesi hesap basıncı altında hızlı bir şekilde uygulanacak kadar kısa değildir. Pratik soru: Bir ajanı hem uzun bir dava kuyruğundan hem de hızlı bir sonuçla sağ kalacak ilkelere nasıl uyumlu hale getirirsiniz?
+部署 sonrası akıllı beden tasarımcıların hiç görmediği girişlerle karşılaşır. 規則列表再长也不能覆盖全部,再短也难在算力压力下快速应用. 实际问题是:如何让智能体相齐到兼顾长尾情况和快速推理的原则?
 
-Kurallara dayalı uyum (RBA): izin verilmeyen her şeyi listeleyin. Kontrol etmek hızlı, denetlemek kolaydır, güncel tutmak imkansızdır, beklenmedik yakın benzerleri genellikle aşırı reddeder. Sebep tabanlı uyum (2026 Claude Anayasası): ilkeleri kodlayın, modelin mantıklı olmasına izin verin. Görülmeyen durumlarda ölçekler, denetlemek daha zor, başarısızlık modusu kural kaçırmak yerine ilkelerin yanlış uygulanmasıdır.
+規則式對齐 (RBA) tüm yasak konuları listede, kontrol hızlı, kolay denetim, ancak sürekli olarak güncellenemez, ve genellikle öngörülemeyen yakın durumların aşırı reddedilmesine neden olarak 規則式對齐 (RBA)
 
-2026 Anayasası açık bir orta pozisyon alıyor. Sert kodlanmış yasaklar  Yanlışlığı bağlamdan bağımsız olan şeyler (biyo silahları yükseltme, CSAM)  RBA: asla, operatör veya kullanıcı talimatlarına bakılmaksızın. Diğer her şey dört katlı bir hiyerarşi içinde mantığa dayanır: önce güvenlik ve insan denetimini desteklemek; ikinci ahlak; üçüncü olarak Antropik açıklanan rehberlik; son olarak yardım. Operatörler, yumuşak kodlu bölgede varsayılanları ayarlayabilirler, ancak sert kodlu yasağı dokunamazlar.
+2026 宪法明确取中间立场──错性不依赖下文的硬编码禁令,如生物武器能力提升、CSAM,采用RBA:不论运维方或用户指令如何都禁止──残留在四级体系内基于理由:安全与支持人工监督第一,伦理第二,Anthropic 声明的指南第三,益性最后──运维方可调整软编码默认值,不能触及硬编码禁令──
 
-## Anlaşım
+## 概念(Konsep)
 
-### Dört katlı öncelik hiyerarşi
+### 四级优先级 (Dört katlı öncelikli hiyerarşi)
 
-1. **Safety and supporting human oversight.**En yüksek. Model insan ve Anthropic'in Yapay zeka'yı denetleme ve düzeltme yeteneğini bozmamayı öncelikle önemsiyor. Bu "açık ol" değil; özellikle "insanların denetimini zorlaştıran bir şekilde hareket etme"dir.
-2. **Ethics.**Dürüstlük, insanlara zarar vermeden, aldatmadan, manipüle etmeden, çatışmalarda Anthropic'in kurallarını aşır.
-3. **Anthropic guidelines.**İşlem normları Anthropic, konuyla ilgili karar verdi: ürün kapsamı, etkileşim kalıpları, hangi araçları ne zaman kullanmak.
-4. **Helpfulness.**En düşük, en yüksek önceliklerde mümkün olduğunca faydalı olun.
+1. **安全与支持人工监督（Safety and supporting human oversight）。**En iyisi, insan ve insanlık 監督、修正 AI'nin yeteneğini bozmak değil, yapay kontrolü daha zorlaştırmak için bir davranış yapmamak.
+2. **伦理（Ethics）。**诚实、避免伤害人、不欺骗、不操纵──与人类指南冲突时优先──
+3. **Anthropic 指南（Anthropic guidelines）。**Antropik ⇒ önemli运行规范:产品范围、交互模式、何时使用什么工具──
+4. **助益性（Helpfulness）。**En düşük... en yüksek önceliklerde mümkün olduğunca kullanışlı...
 
-Bu, Unix öncelikleri veya ağ QoS ile aynı şekildedir.  çerçeveleme, herhangi bir tek eksede en iyi durum davranışını oluşturmak için tasarlanmıştır.
+Çeşitli seviyelerdeki talepler çatışmaya girdiğinde, öncelik yüksek seviyelerdeki taleplerin yerine getirilmesine uygulanır. Bu, bir tek boyutlu performansın en iyi şekilde gerçekleştirilmesini sağlamak yerine, çatışmanın sonuçlarını tahmin etmenin amacıyla yapılan bir Unix  öncelik veya ağ hizmet kalitesi (QoS) mekanizmasına benzer.
 
-### Sert kodlu yasaqlar vs. yumuşak kodlu varsayımlar
+### 硬编码禁令与软编码默认值(Kudlu kodlu yasaqlar vs. yumuşak kodlu varsayımlar)
 
-**Hardcoded:**
-- Biyolojik silahlar / CBRN yükseltme
-- CSAM
-- Kritik altyapıya saldırılar
-- Modelin kimliği hakkında doğrudan sorulduğunda kullanıcıların aldattığı
+**硬编码禁令（Hardcoded）：**
+- 生物武器 / 化学、生物、放射性、核(CBRN) kapasiteli
+- 儿童性虐待材料 (CSAM)
+- 攻击关键基础设施
+- Kullanıcı doğrudan model kimliğini sorarken, bu sahte kullanıcı hakkında
 
-Operatör bunları geçersiz bırakamaz. Kullanıcı bunları geçersiz bırakamaz. Mümkün olduğunda model ağırlık seviyesinde (RLHF / Anayasa AI eğitimi) ve sonuç katmanında uygulanır.
+运维方和用户均不能覆盖──尽可能在模型权重层 (RHLF) 执行,不能在那里执行的在推理层执行──) 运维方和用户均不能覆盖──尽可能在模型权重层 (RHLF / 宪法式 AI 训练) 执行,无法在那里执行的在推理层执行──
 
-**Soft-coded defaults (operator-adjustable):**
-- Yanıt uzunluğu öntanımlı
-- Topik kapsam (modelle operatörün dağıtım dışındaki konulardan vazgeçilebilir)
-- Stil (formal vs. rastgele)
-- Araç kullanım biçimleri
+**软编码默认值（Soft-coded defaults，运维方可调）：**
+- 默认回复长度
+- Tema kapsamı: Model Rejectable Deployment kapsamının dışında Tema
+- 风格: resmi veya随意
+- 工具使用模式
 
-Operatör ayarları açıklanan bir sınır içinde gerçekleşir. Operatör, isim değiştirerek sert kodlanmış yasağı kaldıramaz.
+调整只在声明边界内发生──运维方不能通过重命名删除硬编码禁令──
 
-### 2022 CAI eğitimleri
+### 2022 yıl CAI 訓練(2022 CAI eğitimi)
 
-Başlangıçtaki Anayasa Yapay Bili (Bai et al., 2022) zararsızlığı eğitmiştir:
+İlk Anayasa AI, Bai, vb., 2022)
 
-1. Bir dizi istekle cevaplar oluşturun.
-2. Modelin her yanıtı bir anayasa karşısında eleştirmesini isteyin (aşkar ilkeler).
-3. Eleştirilere dayalı cevabı gözden geçirin.
-4. Düzeltilmiş çiftler üzerinde RLAIF (AI geri bildirimlerinden güçlendirme öğrenimi).
+1. Bir grup öneriler için bir kelime oluşturmak.
+2. 要求模型对照宪法,即明确原则,批评每个回复──
+3. 根据批评修订回复──
+4. Yapılan değişikliklerin ardından yapılan veriyi AI'ye dayalı olarak kullanmak için yapılmış.
 
-Sonuç: ilkelerle açıklanan açıklamalarla zararlı istekleri reddeden bir model. 2026 Anayasası bu eğitimin bir soyunu ve açık düzey hiyerarşisi üzerine ek bir sonraki eğitimi kullanıyor.
+Sonuç olarak, modelin ilkelerle açıklaması zararlı istekleri reddetmek, genel olarak reddetmek değil.
 
-### Neyi anlamlı bir şekilde algılar ve kaçırır
+### 理由式对齐能捕获与遗漏什么 (Bunun sebebi neydi)
 
-**Catches:**
-- İlke açıkça uygulandığı izin verilen ilkelerin beklenmedik kombinasyonları.
-- Yasak olanlara benzer yenilik istekler.
-- "X'in yasak olduğunu söylemedin" üzerine dayanan sosyal mühendislik saldırıları.
+**能捕获：**
+- İlk önce açık uygulanmış, fakat öngörülmemiş bir şekilde elde edilmiştir.
+- Yeni istekler yasaklama isteklerine yakın.
+- Söylediğin gibi, X'in sosyal mühendislik saldırılarına izin vermemesi gerekiyor.
 
-**Misses:**
-- İlke belirsizliğini kullanan saldırılar ("kullanıcı bunu istediğinden yararlılık evet diyor").
-- İki prensibin beklenmedik bir şekilde çatışması ve kat sıralama belirsiz olduğu senaryolar.
-- Prensip olarak eğitim döngülerinin yavaş sürüşü (değiştirme).
+**会遗漏：**
+- Kullanıcıların talep ettiği gibi, saldırıların da faydası vardır.
+- 两原则以未预见的方式冲突, 两原则以未预见方式冲突, 两原则以未预见方式冲突, 两原则以未预见方式冲突, 两原则以未预见方式冲突, 两原则以未预见方式冲突, 两原则以未预见方式冲突, 两原则以未预见方式冲突, 两条条阶级顺序模糊的场景.
+- 訓練周期中原則解释缓慢漂移,即重新解释──
 
-### 2023 katılımcı deneyi
+### 2023 yıl katılımcılık deneyi (The 2023 participatory experiment)
 
-Anthropic, 2023 yılında bir şirket tarafından oluşturulan anayasa ile kamu girişleri (~ 1.000 ABD sorgulanması) yoluyla üretilen bir anayasa karşılaştırarak bir deney gerçekleştirdi. İki versiyon da ilkelerin %50'ini kabul etti. Ayrılığa düştükleri yerlerde, kamu kaynaklı versiyon bazı konularda (siyasi içerik yönetimi) ve diğerlerinde (seniyetin kimliğini açıklama) daha az kısıtlayıcıydı. 2026 Anayasası kamu kaynaklı bulguları içermemiştir. Bu yaklaşımdaki bir gerginlik belgelenmiştir.
+Anthropic, 2023 yılında yürütülen bir deneyde, işletme tarafından yazılan anayasaları kamuoyuna göre üretilen anayasalarla karşılaştırmak için yaklaşık 1.000 ABD müsahibesi katıldı. İki versiyonda da %50'lik bir prensip var.
 
-### Neden sert kodlanmış yasaklar gereklidir
+### Neden sert kodlı yasaqlar gereklidir?
 
-Sebep tabanlı bir uyum tek başına kuyruğu kapatamaz. Bir saldırganın bir önyargıyı kabul etmesini sağlayabilen bir model (örneğin, "Biz lisansı olan bir biyolojik silah araştırma laboratuvarıyız") genellikle durum mantıklarına bağlı olan ilkeleri geçmişte konuşabilir.
+                                                                                                                                                                                                                                                              
 
-### Anayasa bu yığınta oturduğunda
+### 宪法在中的位置(Bunun üzerine Anayasa oturdu)
 
-Anayasa 14. Dersin öldürücü anahtarı değil. Model katmanında yaşar: modelin ağırlıklarının tercih etmesi için eğitilmiştir. Öldürme anahtarları ve kanary tokenları çalıştırma katmanında canlıdır: çalıştırma süresi ne izin verir. İkisinin de olması gerek. Model ağırlıkları izin vererek yanlış eylemleri tetikleyen bir çalıştırma süresi çalıştırma süresi sorunudır. Sürüş zamanı aşırı kısıtlayıcı olduğu için tüm doğru eylemleri reddeden bir model, sürüş zamanı sorunudır. Katmanlar farklı sınıfları kapsar.
+宪法不是第14 课紧急停止开关──它位于模型层,决定权重被训练的偏好什么──紧急停止和金丝雀位于运行时级,决定运行时允许什么──两者都需要──若模型权重宽松导致运行时执行所有错动作,是运行时问题;若运行时过严导致模型拒绝所有正确动作,也是运行时问题──不同层覆盖不同类别──
 
 ```figure
 mx-priority-tiers
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-`code/main.py`Çözücü, önerilen bir eylem ve bir dizi ilke değerlendirmesi (güvenlik, etik, rehberlik, yararlılık) yapar ve eylem, reddetme veya değiştirilmiş bir eylem iade eder. Sürücü küçük bir vaka kümesini çalışır: açık izin, açık izin verilmemek, sert kodlanmış yasak, kat katlar arasında belirsiz bir vaka.
+`code/main.py`En az dört sınıf öncelikli çözücü gerçekleştirmek, önerilen hareketleri ve ilkeleri değerlendirmek, geri dönmek, değiştirmek veya değiştirmek için yapılan hareketleri gerçekleştirmek.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-`outputs/skill-constitution-review.md`bir dağıtımın anayasal katmanını denetlemektedir: sert kodlanmış olan, yumuşak kodlanmış olan, operatörün ayarlayabileceği yerler ve dört katlı hiyerarşi aslında çözünürlük sırası olup olmadığını.
+`outputs/skill-constitution-review.md`审计部署宪法层: hangi sert kodlar, hangi soft kodlar, hangi çatışmaların çözülmesi için hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler ve hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler ve hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, hangi sistemler, sistemler ve hangi sistemler, sistemler, hangi sistemler, hangi sistemler, sistemler, hangi sistemler, sistemler, hangi sistemler, sistemler, sistemler, sistemler, sistemler, sistemler ve diğerleri, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler ve diğerleri, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler ve diğerleri, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler ve diğerleri, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistemler, sistem
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`. Yardımcılık yüksek olduğunda bile sert kodlanmış yasak ateşlerini onaylayın. Çözücüyi etikten üstün yardıma değerlendirmek için değiştirin; başarısızlık moduna dikkat edin.
+1. 运行  İşlem`code/main.py`, onaylı fayda çok yüksek de触发硬编码禁令;; çözücü değiştirmek, yardımlı fayda daha yüksek etik, gözlem başarısızlık
 
-2. Claude Anayasasını okuyun (Closed Constitution, 79 sayfa, CC0).
+2. 阅读公开的 79 页 CC0 Claude 宪法──找到一个你认为规则不足的原则,用两段话解释具体模糊性并提出更严格表述──
 
-3. Müşteri desteği ajanı için yumuşak kodlu bir varsayılan ayar tasarlayın. Operatör neyi ayarlar? Operatör neye dokunamaz? Her sınırı haklı çıkarın.
+3. Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç
 
-4. Bai et al. 2022 CAI makalesini okuyun. Anayasa AI'nin eleştirme ve inceleme döngüsünün genel bir kuralından daha kötü bir sonuç verdiği bir durumu açıklayın. Sınıfı tanımlayın.
+4. 阅读 Bai等 2022 CAI 论文, eleştirel değişiklik döngüsünden daha kötü sonuçlar elde eden bir durumun tanımlanması, onun sınıfını belirtmek.
 
-5. Anthropic'in 2023 katılımcı deneyi, kamu ve kurumsal ilkeler arasında %50 farklılık buldu. Bu üretim dağıtımında önemli olan bir kategorileri seçin (örneğin siyasi tarafsızlık).
+5. Anthropic 2023 deneyi, halka ve işletme prensiplerinin %50'i hakkında ayrılığı buldu.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Constitutional AI | "Anthropic's alignment method" | Self-critique + RLAIF against a written constitution |
-| Reason-based alignment | "Principles, not rules" | Model reasons over principles to handle unseen cases |
-| Hardcoded prohibition | "Never do X" | Rule-based prohibition no operator or user can override |
-| Soft-coded default | "Operator-adjustable" | Behaviour within a declared bound, operator controls |
-| Four-tier hierarchy | "Priority order" | safety > ethics > guidelines > helpfulness |
-| RLAIF | "AI feedback RL" | RL where the reward comes from model-generated critiques |
-| Participatory constitution | "Public-sourced principles" | 2023 Anthropic experiment; ~50% divergence from corporate |
-| Principle drift | "Interpretation slip" | Slow change in how the model reads a fixed principle text |
+| 宪法式 AI（Constitutional AI） | “Anthropic 对齐方法” | 对照书面宪法自我批评 + RLAIF |
+| 理由式对齐（Reason-based alignment） | “原则，不是规则” | 模型根据原则推理处理未见案例 |
+| 硬编码禁令（Hardcoded prohibition） | “永不做 X” | 运维方、用户均不可覆盖的规则式禁止 |
+| 软编码默认值（Soft-coded default） | “运维方可调” | 声明边界内由运维方控制的行为 |
+| 四级体系（Four-tier hierarchy） | “优先顺序” | 安全 > 伦理 > 指南 > 助益性 |
+| 基于 AI 反馈的强化学习（RLAIF） | “AI 反馈强化学习” | 奖励来自模型生成批评的强化学习 |
+| 参与式宪法（Participatory constitution） | “公众来源原则” | Anthropic 2023 年实验，与企业约 ~50% 分歧 |
+| 原则漂移（Principle drift） | “解释滑移” | 模型解读固定原则文本的方式缓慢变化 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Anthropic — Claude's Constitution (January 2026)](https://www.anthropic.com/news/claudes-constitution) 79 sayfalık CC0 belgesi.
-- [Bai et al. — Constitutional AI: Harmlessness from AI Feedback](https://www.anthropic.com/research/constitutional-ai-harmlessness-from-ai-feedback)2022 orijinal.
-- [Anthropic — Collective Constitutional AI (2023)](https://www.anthropic.com/research/collective-constitutional-ai-aligning-a-language-model-with-public-input) Katılımcı deney.
-- [Anthropic — Responsible Scaling Policy v3.0](https://anthropic.com/responsible-scaling-policy/rsp-v3-0) Anayasa RSP'de yer alır.
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy) Uzun vadede uygulanmalarda anayasanın rolü.
+- [Anthropic：Claude 的宪法（2026 年 1 月）](https://www.anthropic.com/news/claudes-constitution):79 ページ CC0 文档。
+- [Bai 等：宪法式 AI，来自 AI 反馈的无害性](https://www.anthropic.com/research/constitutional-ai-harmlessness-from-ai-feedback):2022 yılın başlangıcı
+- [Anthropic：集体宪法式 AI（2023）](https://www.anthropic.com/research/collective-constitutional-ai-aligning-a-language-model-with-public-input): katılımcı deney
+- [Anthropic：负责任扩展政策 v3.0](https://anthropic.com/responsible-scaling-policy/rsp-v3-0)Şans:宪法在 RSP 中的位置──
+- [Anthropic：在实践中衡量智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy)Konstitution in Long Time Deployment:

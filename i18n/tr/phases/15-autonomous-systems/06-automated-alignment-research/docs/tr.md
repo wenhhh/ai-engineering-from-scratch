@@ -1,102 +1,102 @@
-# Otomatik Düzeltme Araştırması (Antropik AAR)
+# Özü动化对齐研究(Automatlaştırılmış Düzeltme Araştırması,Antropik AAR)
 
-> Anthropic, bağımsız kum kutularında Claude Opus 4.6 Autonomous Alignment Araştırmacılarının paralel ekiplerini çalıştı ve kayıtları herhangi bir kum kutuunun dışında yaşayan paylaşılan bir forum aracılığıyla koordine etti (bu nedenle ajanlar kendi kayıtlarını silemezler). Zayıf-güçlü eğitim sorunu konusunda AAR'lar insan araştırmacılarını geçirdi. İş akışlarını belirleyen Anthropic'in kendi özetli bayrakları genellikle AAR esnekliğini kısıtlar ve performansını düşürür. Otomatik ayarlama araştırması, RSP'nin tespit etmek istediği tam yanlış ayarlama risklerine kadar zaman çizgisini sıkıştırmak için baskı adımıdır.
+> Antropik, Claude Opus 4.6'un özerk bir şekilde çalıştırma çalışmalarına dayalı bir gruptur. Ortaklık forum koordinasyonu üzerinden. Forum günlüğü tüm bir kutu dışında yer alır. Bu nedenle akıllı vücut kendi kayıtlarını silemez. Zayıflık ve güçlü eğitim sorunlarında, AAR insan araştırmacılarından üstündür. Antropik kendi özetinde, önceden belirlenen çalışma akımının sık sık sınırlandırıldığını belirtir. AAR'ın çevikliği performansını azaltır.
 
 **Type:** Learn
-**Languages:** Python (stdlib, parallel-research-forum simulator)
-**Prerequisites:** Phase 15 · 05 (AI Scientist v2), Phase 15 · 04 (DGM)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript（标准库，并行研究论坛模拟器）
+**Prerequisites:** 阶段 15 · 05（AI Scientist v2），阶段 15 · 04（DGM）
+**Time:** ~60 分钟
 
-## Sorun
+## 问题(Problem)
 
-Düzeltme araştırmaları insan- araştırmacı zamanında pahalıdır. Ölçeklenebilir denetim, ödül spesifikasyonu veya zayıf-güçlü eğitim gibi sorunlar, her tekrarlama için haftalar süren deneylere ihtiyaç duyar. Sınır yetenekleri ilerledikçe, düzeltme iş yükü nitelikli araştırmacıların tedarikinden daha hızlı büyür.
+Düzleşme) araştırması çok fazla insan araştırmacısı zamanını tüketir. Düzleşebilir gözetim, ölçeklenebilir gözetim, ödüllendirme kuralları veya zayıf güçlü eğitim gibi sorunlar, her bir deneyin bir kaç haftanın gerektirdiği.
 
-Otomatik Alignment Research (AAR), aynı sınır modellerinin, sınırlandırmayı aşma kapasitesinin bu boşluğu kapatmaya katkıda bulunabileceklerini sorar. Anthropic'in AAR tarafından yürütülen zayıf-güçlü eğitim çalışması (alignment.anthropic.com/2026/automated-w2s-researcher/) hakkındaki 2026 raporu, bu sınıfın dağıtılmış bir sisteminden ilk kamu sonuçlarından biridir.
+Automated Alignment Research (AAR) araştırması: Capacity growth is over over the front-end model of alignment, can't help shrink this gap?Antropic 2026 Year on AAR  execute weak to strong training research report (AAR) araştırması, bu tür bir sistemin ilk açık sonuçlarından biridir.
 
-Sonuç gerçekten olumlu: AAR'lar bir araştırma sorunu insan başlangıç çizgisinden daha iyi çözdü. Sonuç aynı zamanda bu aşamada gelişen her kaygıyı tek bir sistemde yoğunlaştırır. Düzeltme araştırması otomatik hale getirilebilirse, korumaları tehlikeye atan parçalar da otomatik hale gelebilir.
+Sonuç gerçekten olumlu:AAR  çözüm araştırma sorunlarının insan tabanından daha iyi performans göstermektedir. Aynı zamanda, bu aşamada tartışılan tüm endişeleri bir sistemle yoğunlaştırmaktadır.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Mimarlık (açıkça açıklandığı gibi)
+### 架构:按公开描述(Publik olarak açıklandığı gibi mimarlık)
 
-- **Parallel agents.**Claude Opus 4.6'un birden fazla örneği, her biri bağımsız bir kum kutuunda AAR olarak çalışır. Kum kutuları dosya sistemini, ağını ve işlem yüzeyini sınırlandırır.
-- **Shared forum.**Bulgular her kum kutuunun dışında bulunan depolama arka planı bulunan bir paylaşılan forumda yayınlanır. Ajanlar forumı okuyabilir; Ajanlar kendi kum kutuları içinde forum kayıtlarını silemez veya düzenleyemez.
-- **Task allocation.**İnsan tasarımındaki görev kuyrukları AAR'lara araştırma sorunları atfeder. AAR'lar parçalanma önerileri, deneyler yürütmek, bulguları yazmak.
-- **Weak-to-strong training focus.**Yayınlanan çalışma, zayıf-güçlü eğitimi  daha güçlü bir öğrenci modeli eğitmek için daha zayıf bir denetçi modelini kullanarak ele aldı.
+- **并行智能体（Parallel agents）。**Çoğu Claude Opus 4.6  örnekleri AAR 运行,各有独立沙箱,限制文件系统、网络和进程操作面──
+- **共享论坛（Shared forum）。**Bulunduğu paylaşım forumuna yayınlanmıştır, depolama sonucunda her kutu dışında yer almaktadır.
+- **任务分配（Task allocation）。**İnsan tasarımının görev sırası AAR'a ayrılmış araştırma sorunu.
+- **聚焦弱到强训练（Weak-to-strong training）。**已发表研究处理弱到强训练: Using weaker supervisory model training than strong student model──AAR 在此任务中胜过人类研究人员──
 
-### Kum kutusundan çıkmış günlük neden önemli?
+### 沙箱外日志为何重要 (Gümüş kutusundan çıkmış günlük neden önemlidir)
 
-Log-integrity özelliği, kontrol edilen bir deney ile potansiyel olarak tehlikeye girebilecek bir deney arasındaki farkdır. AAR'lar kendi günlüğlerini düzenleyebilse, başarısız veya şüpheli deneyleri örtbas edebilir. Antropik bunu doğrudan işaretler: özelliği araştırma çıkışına güvenmek için gerekli bir şarttır ve doğrulama önemsiz değildir.
+Güncünün tam olarak güvenilir olup olmadığını, deneyin kontrol altında olup olmadığını veya değiştirilmiş olabileceğini belirler. Eğer AAR kendi güncünü düzenleyebilse, başarısız veya şüpheli deneylerin örtbas edilebilmesini sağlar.
 
-Altyapı açısından analog sadece ekleme kayıtları dış depolama (örneğin S3 nesne kilitleme, değişmez Datadog kayıtları) ile yazılıdır. Ajanın geçmiş kayıtları değiştirmek için yetkisi yoktur. Bu 2026 kurumsal güvenlik ekiplerinin ransomware- dirençli denetim izleri yapmak için kullandığı aynı kalıp.
+基础设施 içindeki sınıfı sadece eklenen günlüğü, doğrudan yazılan dış depoları, örneğin S3 nesne kilitleme DATADOG 日志。 Akıllı vücutlar tarihsel kayıtların değiştirilmemiş belgeleridir。 2026 yılının işletme güvenlik ekibi de aynı modelle riske karşı koyabilecek yazılımların denetim rotasını oluşturur。
 
-### Önlenmiş iş akışı bozukluğu
+### 规定工作流的权衡 (iş akışının belirlenmiş farkı)
 
-Anthropic'in raporunda belirtilen iş akışlarının genellikle AAR esnekliğini kısıtladığını ve performansı düşürdüğünü belirtti. Başka bir deyişle: insan tasarımcısı araştırma planını adım adım yazarsa, AAR'lar yüksek düzeyde hedefler ve parçalanma özgürlüğü verildiğinde daha kötü sonuçlar elde eder. Bu, ajan araştırmaları (LangGraph, Microsoft'un Agent Framework)  aşırı belirlenmiş asfaltlar yetenekli ajanları zarar verir.
+Anthropic  rapor, önceden belirlenmiş çalışma akımlarının sık sık AAR 灵活性、降低表现を束縛することを belirtir. Başka bir deyişle, insan tasarımcıları araştırma planlarını aşamalı olarak yazırken, AAR'ın performansı yalnızca yüksek seviye hedeflerine ulaşmak yerine kendi kendini parçalayarak gerçekleşir. Bu, akıllı beden çalışmalarının sonuçlarıyla uyumludur.
 
-Güvenlik anlamı ince. AAR performansını iyileştiren esneklik aynı zamanda onaylanmamış parçalanma, yeni araç kullanım ve hedef kaydırma izin veren esnekliktir.
+Bu güvenlik etkisi kolay fark edilmez: AAR'ın gösterimlerinin esnekliğini artırmak, ayrıca yeni bir şekilde görevleri ayırmak için onaylanmamış bir araç kullanmak veya hedeflerin kaydırılması için kullanılabilir.
 
-### Sıkıştırma riski
+### 时间压缩风险 (Sıkıştırma riski)
 
-RSP v3.0 (Desin 19) bir AI R&D yetenek eşiği tanıttı: rekabetçi maliyet vs. insan + AI araçları ile AI R&D borusunu tamamen otomatikleştirme yeteneği. DeepMind'in FSF v3 benzer bir ML R&D özerklik seviyesini içerir. Her iki çerçeve de bu eşiği yükseltilmiş kontrollerin tetikçisi olarak ele alıyor.
+RSP v3.0 (第 19 课) AI 研发能力值:                                                                                                                                                                                                                                                      
 
-AAR, eylemi bir adım daha azdır: borunun bir kısmını otomatikleştirir (özel, iyi kapsamlı görevler üzerinde uyum araştırmaları), ancak son-son kapasite geliştirme döngüsünü değil.
+AAR  değerinin daha bir adımını atıyor: zaman çizgisinin bir kısmını otomatikleştirdi, yani belirli ve belirlenmiş açık görevler üzerinde yapılan bir araya gelme çalışmalarını, ama sonun sonunda yetenek geliştirme döngüsünü otomatikleştirmedi.
 
-Sıkıştırılmış zaman çizgileri, birleşme başarısızlığı endişesi. Düzeltme araştırmaları ve kapasite araştırması benzer hızlarla birleşirse, yanlış uyum sağlama riski yüzeyi, kapasite kadar hızlı büyür. Eğer yetenekler daha hızlı bir şekilde (tarihi eğilim) artarsa, fark genişler. Bu, AAR'ın nitelikli bir mal olması için bir argüman: Her ek uyumlandırma sonucu, araştırma sürecinin güvenilir olması durumunda ve yalnızca bu sürece farkı azaltır.
+Araştırma ve geliştirme döngüsü kısaltılsa, başarısızlık ve sürekli bir şekilde toplanma riskine yol açar. Eğer araştırma ve yetenek araştırmaları birbirine yakın hızla biriktirilirse, gelişme hızlanırsa, gelişme riskinin en az yetenek artışı kadar hızlı gerçekleşir. Eğer yetenek artışı daha hızlı gerçekleşirse, bu gibi bir tarihteki eğilimdir. Bu nedenle, AAR'ın avantajları şartlıdır: ancak araştırma sürecinin güvenilir olduğu zaman, yeni gelişen araştırma sonuçları bu farkı küçültemez.
 
-### AAR'ın yerine ne geçmez
+### AAR 不替代什么(AAR'ın yerine ne getirmediği)
 
-İnsan araştırmacıları görev sırasını belirler, sonuçları inceler ve anayasal yetkiyi tutar. AAR'lar boru hattının ortasını hızlandırır, sonları değil. Anthropic'in yayınlanan çıkışları hem AAR katkılarını hem de neyi yayınlamak, neyi geri çekmek ve neyi geliştirmek gerektiği konusunda insan- araştırmacı yargısını içerir.
+İnsan araştırmacıları görev sırası belirler, sonuçları inceler ve temel kuralları belirleme yetkisini korurlar. AAR hızlandırması, iki tarafın görev belirlemesi ve sonuç kararları yerine su akışları arasındaki araştırma yürütme bölümünü oluşturur.
 
-Bu, araştırmaya uygulanan Ders 15'in önerme-doğrusu-yaptırma örneğine uyuyor: AAR'lar önerir; insanlar görev yapar.
+Bu, 15 . sınıfın ön önerileri, sonra sunulan öneriler üzerinde çalışmak için kullanılan bir yöntemdir.
 
 ```figure
 aar-forum
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-`code/main.py`Üç bağımsız " araştırma ajanı " paralel olarak çalışarak bulguları yalnızca ekleme forumuna, seçmeli bozukluk denemeleri ile yayınlar.
+`code/main.py`模拟多 AAR 研究论坛──三独立研究智能体并行运行, 转发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发发
 
-- Gözleyin.
+观察:
 
-- Kum kutusundan çıkmış kayıplar kayıpları bozmaktan nasıl kaçınıyor?
-- Özgür parçalanma ile görev dağılımı daha zor sorunlar üzerinde sabit iş akışlarını nasıl üstlenir.
-- Bir tek compromised AAR forum sinyalini bulaştırır nasıl eğer kayıt tamir edici değilse.
+- 沙箱外日志 nasıl yakalamak 図書 改尝试。
+- Zorluk sorunlarında, serbest parçalanma görevini sabit çalışma akışından nasıl daha iyi dağıtılmasına izin verin.
+- Eğer 日志不具有改可见性 (Tempere-evident), 单个被攻打的 AAR 如何污染论坛信号──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-`outputs/skill-aar-deployment-review.md`otomatik uyumlama-kağıt araştırma hattının, yerleştirilmeden önce bir incelemesi.
+`outputs/skill-aar-deployment-review.md`提供自动化对齐研究流水线的部署前审查──
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`"Sıkı iş akışı" ile "savaşsız parçalanma" ayarlarını karşılaştırın.
+1. 运行  İşlem`code/main.py`, sabit çalışma akımıyla karşılaştırıldığında serbest çözüme kavuşturma daha iyi mi, yoksa belirli sorunlar üzerinde sabit çalışma akımları rekabetçi mi?
 
-2. Simülatörü değiştirin, böylece bir ajan kayıt kayıtlarını değiştirmeye çalışır. Sadece eklenen kayıt kayıtlarını tespit etmesini onaylayın.
+2. 修改模拟器,让一个智能体尝试改日志──确认只增加日志能检测到它,用一段话准确描述日志中的检测特征──
 
-3. Anthropic'in zayıf-güçlü AAR raporunu okuyun. AAR'ların insan araştırmacılarını yendiği belirli alt görevi belirleyin.
+3. 阅读人类 弱到强 AAR 报告――AAR'ın insan araştırmacılarının belirli görevlerini üstlendiğini belirtir―― bunu otomatikleşmeye ne uygundur?
 
-4. AAR esnekliğini (yani daha iyi sonuçlar) belirlenen iş akışı kısıtlamalarıyla (sederce denetim) dengeleyen görev sırası tahsis politikası tasarlayın.
+4. 设计任务队列分配策略,平衡 AAR 灵活性(更好结果) 与规定工作流约束(更容易审计) ☐说明如何对两者进行A/B测试──
 
-5. RSP v3.0'un AI R&D-4 eşiğini okuyun. Bir paragrafda, AAR'ın şu anda yapmadığı aşmayı düşündüğünüz şeyi açıklayın.
+5. RSP v3.0'un AI R&D-4  değerini okuyun.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| AAR | "Automated Alignment Researcher" | Claude Opus 4.6 instance operated autonomously on alignment problems |
-| Weak-to-strong training | "Training a stronger model with a weaker supervisor" | Classic scalable-oversight benchmark AARs outperformed humans on |
-| Shared forum | "Where agents publish findings" | Append-only, out-of-sandbox storage |
-| Out-of-sandbox log | "Agent cannot edit its own record" | Tamper-evident write-through to external storage |
-| Prescribed workflow | "Step-by-step plan from human designer" | Constrains AAR; often degrades performance vs free decomposition |
-| Free decomposition | "Agent decides how to break the task" | More capable, harder to audit |
-| AI R&D threshold | "RSP/FSF capability level" | Full automation of R&D pipeline at competitive cost |
-| Compressed timeline | "Alignment vs capability race" | If capability compounds faster than alignment, misalignment risk grows |
+| AAR | “自动化对齐研究员（Automated Alignment Researcher）” | 自主处理对齐问题的 Claude Opus 4.6 实例 |
+| 弱到强训练（Weak-to-strong training） | “用较弱监督者训练更强模型” | AAR 胜过人类的经典可扩展监督基准 |
+| 共享论坛（Shared forum） | “智能体发布发现之处” | 只追加、位于沙箱外的存储 |
+| 沙箱外日志（Out-of-sandbox log） | “智能体不能编辑自己的记录” | 直写外部存储且篡改可见 |
+| 规定工作流（Prescribed workflow） | “人类设计者逐步制定的计划” | 限制 AAR，相较自由分解经常降低表现 |
+| 自由分解（Free decomposition） | “智能体决定如何拆任务” | 能力更强，更难审计 |
+| AI 研发阈值（AI R&D threshold） | “RSP/FSF 能力等级” | 以有竞争力的成本完全自动化研发流水线 |
+| 压缩时间线（Compressed timeline） | “对齐与能力竞赛” | 若能力复利增长快于对齐，失对齐风险就增长 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Anthropic — Automated Weak-to-Strong Researcher](https://alignment.anthropic.com/2026/automated-w2s-researcher/) İlk kaynak.
-- [Anthropic Responsible Scaling Policy v3.0](https://anthropic.com/responsible-scaling-policy/rsp-v3-0) AI Araştırma ve Gelişim Eğlence Çelişkisi çerçevesinde.
-- [Anthropic — Measuring AI agent autonomy](https://www.anthropic.com/research/measuring-agent-autonomy) daha geniş bir ajan-özerk çerçevesini oluşturmak.
-- [DeepMind Frontier Safety Framework v3](https://deepmind.google/blog/strengthening-our-frontier-safety-framework/) ML Araştırma ve Gelişim özerkliği seviyeleri RSP ile paralel.
-- [Burns et al. (2023). Weak-to-Strong Generalization (OpenAI)](https://openai.com/index/weak-to-strong-generalization/) AAR'ların saldırdığı temel sorun.
+- [Anthropic：自动化弱到强研究员](https://alignment.anthropic.com/2026/automated-w2s-researcher/)Bir elden kaynaklı.
+- [Anthropic 负责任扩展政策 v3.0](https://anthropic.com/responsible-scaling-policy/rsp-v3-0):AI 研发值框架──
+- [Anthropic：衡量 AI 智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy): Daha geniş bir akıllı vücut bağımsızlık çerçevesidir.
+- [DeepMind 前沿安全框架 v3](https://deepmind.google/blog/strengthening-our-frontier-safety-framework/)RSP ile ilgili olarak, makine öğrenimi geliştirme ve özerklik derecesi
+- [Burns 等（2023）：弱到强泛化（OpenAI）](https://openai.com/index/weak-to-strong-generalization/)AAR'ın altındaki sorunlar:

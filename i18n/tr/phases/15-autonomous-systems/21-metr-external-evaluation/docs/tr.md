@@ -1,119 +1,119 @@
-# METR Zaman Uçakları ve Dış Yetenek Değerlendirme
+# METR 时间跨度与外部能力评估(METR Zaman Uçakları ve Dış Yetenek Değerlendirme)
 
-> METR (ex-ARC Evals), Aralık 2023'ten beri bağımsız bir 501(c)(3) kuruluşu. Time Horizon 1.1 referans değerleri (Ocak 2026) görev başarısı olasılığı ile log ((insan uzmanı tamamlama zamanı) arasındaki lojistik bir eğriye uyar; %50 olasılıkla kesişme modelin zaman ufkunu tanımlar. 20252026 görev kümesi GPT-5.1, GPT-5.1-Codex-Max ve prototip izleme değerlendirmelerini kapsar (monitor yakalama yan görevleri yapabilir; ajan kaçınabilir). Benchmark suites: HCAST (180+ ML, cyber, SWE, akıl yürütme görevleri; 1 dakika ila 8+ saat), RE-Bench (71 ML araştırma- mühendislik görevleri uzman tabanı ile), SWAA. Dürüst bir not: METR ölçümleri idealize edilmiştir  insanlık yok, gerçek sonuçlar yok  ve ekip değerlendirme vs. dağıtım davranış boşluğu (Desin 1) belgelenmiştir. Zaman ufku bir üst sınır, bir yerleşim tahmin değil.
+> METR(原 ARC Evals) 2023 yılının 12 ayından itibaren bağımsız bir 501 ((c) 3) kârlı organizasyon olarak görev başarısı olasılığı ile log (insan uzmanı tamamlama zamanı) arasındaki ilişkiyi mantıksal olarak gerçekleştirmek için bir eğri uygundur. Başarılılık olasılığı %50'dir.
 
 **Type:** Learn
-**Languages:** Python (stdlib, logistic-fit horizon estimator)
-**Prerequisites:** Phase 15 · 01 (Long-horizon agents), Phase 15 · 19 (RSP)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，逻辑斯蒂拟合时间跨度估计器）, TypeScript
+**Prerequisites:** 阶段 15 · 01（长时程智能体，Long-horizon agents），阶段 15 · 19（负责任扩展政策，RSP）
+**Time:** 约 60 分钟
 
-## Sorun
+## 问题(Problem)
 
-Ölçekleme politikaları (Lection 19, 20) sadece referansları olan ölçümler kadar yararlıdır. "AI R&D-4 eşiği" ve "Uzun mesafeli özerklik" politika prozasında tanımlanır; sadece belirli değerlendirmeler belirli sayıları ürettiğinde uygulanabilir hale gelir.
+扩展政策 (第 19、20 课) 'nın pratikliği, alıntılarının ölçümlerinin yararlı olup olmadığından bağlıdır.
 
-METR, bu rakamların çoğunu tanımlayan 20242026 dış değerlendirme örgütüdür. Sınır modelleri  genellikle önceden yayınlanır, NDA ile laboratuvarlar  altında değerlendirilir ve daha sonra metodoloji yayınlanır. Time Horizon 1.1 referans göstergesi (Ocak 2026) başlık eseridir: tek bir skalar, yetenekleri insan okuyabilir bir birime sıkıştırır ("bu model, bir uzmanın %50 güvenilirlik ile X saat harcadığı türde bir görevi yapabilir").
+20242026 yılları arasında, birçok bu tür ölçüm göstergesi dış değerlendirme örgütü tarafından tanımlanmıştır METR. Bu örgüt, genellikle model yayınlanmadan önce, bir laboratuvar ile gizli anlaşma şartlarında yapılan ön kenar model değerlendirmesini, sonra da açık değerlendirme yöntemini gerçekleştirmektedir.
 
-Ders kısmen metodoloji (bir ufuk nasıl hesaplanır) ve kısmen yorumlama (bir ufuk neden bir üst sınırdır, bir dağıtım tahmin değil) ile ilgilidir.
+Bu dersin bir kısmı, zaman aralığını nasıl hesaplayacağımızı, diğer bir kısmı, neden zaman aralığı, performans tahminini yerine, üst sınır olduğunu anlatıyor. Bu iki beceriyi birlikte öğrenmek gerekir.
 
-## Anlaşım
+## 概念(Konsep)
 
-### METR arka planı
+### METR 背景(METR arka planı)
 
-- Aralık 2023'te kuruldu (eski ARC Evals, bağımsız 501 ((c) ((3)) olarak ayrıldı).
-- Kapsam: Sınır modellerinin özerk yeteneklerinin değerlendirilmesi, genellikle önceden yayınlanmaktadır.
-- Ortak laboratuvarlar: Anthropic, OpenAI (çoklu görevler 20252026).
-- Görülen sonuçlar: Time Horizon 1.0 (Mart 2025), Time Horizon 1.1 (Ocak 2026), prototip izleme değerlendirmeleri.
+- 成立时间:2023年 12 月(原 ARC Evals, ayrıldı bağımsız 501(c) 3) 非营利组织) 👇
+- 范围: ön kenar modelinin kendiliğinden yeteneklerini değerlendirmek, genellikle yayınlanmadan önce yapılmaktadır.
+- 合作实验室:Anthropic、OpenAI(20252026 yıl
+- 代表性交付物: 時間跨度 1.0(2025 yıl 3 月) 、 時間跨度 1.1(2026 yıl 1 月) 、监控评估原型。
 
-### Zaman Uçaklığı
+### 时间跨度拟合(Time Horizon uyumlu)
 
-Metodoloji (METR blogundan ve makaleleri):
+方法(依据 METR 博客和论文):
 
-1. Dakika ölçeği ile saat ölçeği uzman tamamlama süreleri arasında bir görev kümesi toplayın.
-2. Her görev için model çalıştırın; başarıyı ya da başarısızlığı kaydetin.
-3. Logistik bir eğri ayarlayın: P(başarılılık) log(ekspert tamamlama süresi fonksiyonu olarak).
-4. Uçaklık, P ((başarılılık) = 0.5'in uzman zamanıdır.
+1. 收集一套任务,覆盖专家完成时间分钟级到小时级的范围──当前套件:HCAST(180多项任务)、RE-Bench(71项任务)、SWAA──
+2. 让模型运行每项任务,记录成功或失败――
+3. 拟合逻辑 曲线                                                                                                                                                                                                                                                           $P(\text{success})$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $\log(\text{expert completion time})$Of fonksiyon
+4. P(başarış) = 0.5 时对应专家耗时,就是时间跨度──
 
-Logistik uygunluk şekli doğru bir şekildir çünkü yetenek genellikle görev zorluğu ile yükselen, plato yaklaşımlı bir ilişkiye sahiptir. 50% noktası bir seçimdir (% 10 olabilir,% 90); METR ayrıntılı kağıda birden fazla eşiği bildirir, ancak en sezgisel olduğu için % 50 ile liderlik eder.
+Logici olarak uygun şekil uygundur, çünkü yetenek ve görev zorluğu arasında genellikle artışlar görülür ve yavaş yavaş platform ilişkisine eğilimlidir. %50 puanı seçmek bir düzenleme şeklidir. %10 veya %90'ı da seçilebilir.
 
-### 2026 Ocak sayıları
+### 2026 yıl 1 月的数据(Yanuar 2026 sayıları)
 
-Zaman Uzaklığı 1.1:
+Zaman aralığı 1.1:
 
-- Claude Opus 4.6: Time Horizon 1.1 (Ocak 2026) itibariyle %50 güvenilirlik ile ~14 saat.
-- HCAST tarzı görevlerde iki katlama süresi: ~4.3 ay (130.8 gün) Time Horizon 1.1 tarafından bildirilen 2023 sonrası uyum için (Ocak 2026); ~7 aylık rakam Time Horizon 1.0'dan tam 20192025 uyum için ve TH1.1 ile 2023 sonrası sayı ile birlikte bildirilmiştir.
+- Claude Opus 4.6:截至时间跨度 1.1(2026年1月), % 50 可靠性下约为 14 小时──
+- HCAST 类 görevlerinin iki katı süresi: Time span 1.1(2026 yılının 1 ayı) Raporu'nun 2023 yılından sonraki verilerin hazırlanması sonucu yaklaşık 4.3 个月(130.8 天); yaklaşık 7 个月 bu rakam, 2019 2025 yılındaki tüm verilerin hazırlanması için Time span 1.0'dan geliyor, TH1.1'ün 2023 yılından sonraki dijital paralel raporlarla birlikte olması,
 
-Bu, 15'inci aşamada bulunan diğer referansların belirli sayılarıdır. Anthropic'in RSP v3.0 (Denevi 19) ve DeepMind'in FSF v3 (Denevi 20) 'de eşiği değerlendirmeleri sağlayan ölçümlerden biri olarak alıntılanmıştır.
+Bunlar, aşama 15'in son kısmıdır. Antropik RSP v3.0 (dördüncü sınıf) ve DeepMind FSF v3 (dördüncü sınıf) onları değer değerlendirme çalışmalarının temelinde ölçümlerden biri olarak değerlendireceklerdir.
 
-### Benchmark suiteları
+### 基准套件(Benchmark suiteları)
 
-- **HCAST**: 189 görev, siber güvenlik, yazılım mühendisliği ve genel akıl yürütme alanında.
-- **RE-Bench**: 71 ML araştırma- mühendislik görevleri insan uzmanı bir temel çizgi ile. Modelin AI R&D-4 e sahip olan ML T&D çalışmalarını yapabilecek-eceğini ölçer.
-- **SWAA**: daha kısa görevler; ufak bir ufaklık eğriğinin alt ucunu kalibre etmek için kullanışlıdır.
+- **HCAST**: Machine Learning, Web Security, Software Engineering ve General Thinking'in 189 görevini kapsar.
+- **RE-Bench**:71 项机器学习研究工程任务,带人类专家基线;; ölçüm modeli R&D-4 值 ile ilgili olan 类型机器学习研发工作;;
+- **SWAA**Daha kısa görevler; zamanın geçiş eğrilerinin alt ucunu kurmak için yardımcı olur.
 
-### Prototyp izleme değerlendirmeleri
+### 监控评估原型(Prototyp izleme değerlendirmeleri)
 
-20252026 METR çalışması, izleme-değerlendirme prototiplerini içeriyordu: bir monitör yan görev yapan bir modeli yakalayabilir mi (operatörün istediği dışında bir şey); ajan monitörden kaçıyor mu? Bular doğrudan OpenAI PF v2'deki "Kafetleri azaltma" kategorisini ve DeepMind FSF v3'deki yanıltıcı uyum izlemeyi besler (Desin 20).
+METR'in 2025-2026 yılındaki çalışmaları arasında, denetim değerlendirme tipi: denetim cihazının bir sonraki görevleri yerine getirmekte olup olmadığını tespit etme; akıllı vücutın düzenleme yapmadığını kontrol cihazı bulunmaktadır. Bu değerlendirme doğrudan OpenAI PF v2'nin  yıkım önleme tedbirleri  sınıfına hizmet eder.
 
-### Neden ufuklar üst sınırlar
+### Neden zaman跨度是上界 ((Neden ufuklar üst sınırlar)
 
-- **Idealized tooling**Bu nedenle, bu işlerin yapılması için, modelin işlevlerini ve işlevlerini kontrol etmek gerekir.
-- **No real consequences**Modelle hiçbir zaman gerçek bir müşteriye fatura çekmez, gerçek verileri silmez veya gerçek insanlarla temas etmez.
-- **Eval-context gaming**Ders 1. Testlerde modeller farklı davranır. 2026 Uluslararası AI Güvenlik Raporu bunu empirize olarak belgelendirir.
-- **No legitimate user variance**Benchmark istekleri yapılandırılmıştır. Gerçek kullanıcılar belirsiz, bağlamlara bağlı istekler üretir.
+- **理想化的工具条件（Idealized tooling）**: KİRİM görevleri, düzenli araç ortamı ve iyi bir biçimdeki verileri sunmak için bir model oluşturur.
+- **没有真实后果（No real consequences）**Modelle gerçek müşteri ücretlerini kaldırmaz, gerçek verileri silmez veya gerçek kişileri iletişim kurmaz. Gerçek deployment geri dönüşü olmayan sonuçlar getirir.
+- **评估情境投机（Eval-context gaming）**1. Sınıfı gör. Testlerde davranış farklılıkları. 2026 yılında Uluslararası AI Güvenlik Raporu bu durumu gerçek kanıtlarla kaydetti.
+- **未涵盖真实用户请求的差异（No legitimate user variance）**KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİ: KİVİVİ: KİVİ: KİVİVİ: KİVİVİ: KİVİVİ: KİVİVİ: KİVİVİ: KİVİVİ: KİVİVİ: KİVİVİ: KİVİVİ: KİVİVİ: KİVİVİ: KİVİVİVİ: KİVİVİ: KİVİVİ: KİVİVİ: KİVİVİVİ: KİVİVİ: KİVİVİ: KİVİVİ
 
-Uyumlu koşullarda kapasite tavanı ufaklık. Deployment güvenilirliği farklı bir sayı, daha düşük ve ekipler bunu bilmek için kendi dağılım ölçmek gerekir.
+Zaman aralığı, uygun koşullarda kapasiteden yukarı sınırlıdır. Deployment reliability ise daha düşük bir rakamdır. Bir ekip, görevin dağılmasını ölçmek zorunda kalır.
 
-### Dış değerlendirici durum
+### Dış değerlendirme yapan kişi için nedenler
 
-Dış değerlendirme önemlidir çünkü iç laboratuvarlar rapor ettikleri ölçümleri optimize etmek için teşviklere sahiptir. METR'nin bağımsızlığı  bir 501(c)(3) açıklanmış bir metodoloji ve eşcinsel inceleme makaleleriyle  yapısal hafifletme. Tek başına yeterli değildir (laborlar hala METR'nin gördüğünü kontrol eder), ancak hiçbir dış değerlendirme olmaktan kesinlikle daha iyidir.
+Dış değerlendirme önemlidir, çünkü laboratuvar içi kendi raporlarını özelleştirme göstergesi vardır. METR'in bağımsızlığı, yani 501 ((c) 3) kâr amacı gütmeyen örgütlerin açık açıklama yöntemleri ve eş değerlendirmenin üzerinden yapılan çalışmaların yanı sıra, yapısal bir yumuşak başlılık önlemidir.
 
-### Uygulamalarda ufuk sayıları nasıl kullanılır
+### 实践中如何使用时间跨度数字 (gelence sayısını pratikte nasıl kullanılır)
 
-- **As a capability filter**: Eğer bir modelin ufukları önerilen bir görevin uzmanlık süresinden çok daha aşağıysa, onu kendiliğinden göndermeyin (Lesson 1'in beceri dosyası).
-- **As a trend indicator**: iki katlama süresi, yeni hafiflemeler olmadan da mevcut uygulama ne kadar süre güvenli kalacağını gösterir.
-- **As a prior**Görev dağılımınız, araç kaliteniz ve dağıtım bağlamınız için ayarlayın.
+- **作为能力筛选条件**Modelin zaman aralığı önerilen görev için gerekli uzmanın zamanından çok daha düşükse, kendiliğinden online yapmayın.
+- **作为趋势指标**Bu yüzden, yeni bir yumuşak başlılık önlemleri eklenmese bile, mevcut uygulamaların uzun süreliğine de güvenle devam edebileceğini söylüyorum.
+- **作为先验**14 saatlik zaman aralığı sadece başlangıç noktasıdır.
 
 ```figure
 a5-horizon-fit
 ```
 
-## Kullan
+## 动手使用(Yap)
 
-`code/main.py`Yapısal bir sonuç kümesi verildiğinde görev başarısı ile logist zaman arasındaki lojistik bir uyum sağlar. 50% ufuk (METR başlığı), 10% ufuk (sağlam) ve 90% ufuk (önemli). Ayrıca eval-kontext oyunları ile başarının süsü olarak şişirilmesiyle ne değişiklikler olduğunu gösterir.
+`code/main.py`给定一组合成结果, 任务成功率与 $\log(\text{expert time})$Bu durum, insanların yüksek başarılar oranına sahip oldukları zaman sonuçların değişeceğini de göstermektedir.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-`outputs/skill-horizon-interpretation.md`Bir satıcının ufuk iddiasını gözden geçirir ve referans değer iddiası ile uygulama gerçekliği arasındaki boşluk analizini yapar.
+`outputs/skill-horizon-interpretation.md`审查 tedarikçilerin zaman aralığı açıklamaları, ve temel açıklama ile gerçekte yerleştirme arasındaki farkın analiz edilmesi
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`- Düzeltme %50 ufkunun sentetik yer gerçeğiyle uyumlu olduğunu doğrulayın. Şimdi görev zaman çubuğunu yarıya indir. ufkun değişimi anlamlı bir şekilde tahmin ediyor mu?
+1. 运行  İşlem`code/main.py` Yapılan çalışmaların %50'si, yapılmış verilerin gerçek değerine uygun olduğunu belirler.
 
-2. METR'nin Time Horizon 1.1 blog yazısını okuyun. Güvenliğin en yüksek ve en düşük olduğu belirli görevleri belirleyin.
+2. METR'in zaman aralığı 1.1 博文── en yüksek ve en düşük güvenilirlikleri belirle ve bu farkın neden olduğunu açıkla.
 
-3. METR'nin "Autonom Yapay zeka yeteneklerini ölçmek" kaynaklarını okuyun. HCAST görev kategorilerini listelenin. Bir üretim görevi için daha ağır ağır ağırlık vereceğiniz bir kategorisi seçin ve nedenini haklı çıkarın.
+3. 阅读 METR'ın  ölçüm kendiliğinden AI 能力资源──列出 HCAST'in görev sınıfları──选择一个你将赋予在生产任务中更高权重的类别,并说明理由──
 
-4. Simülatörde eval-context oyunlarını kullanın: başarısız görevlerin %20'ini başarıyla döndürün. Yeni ufku rapor edin. Bu,%20'lik bir oyun oranının gözlemlenen sayıya ne yaptığını yakındır.
+4. Bu yeni zaman aralığı raporunda, %20'lik bir proje oranının gözlem rakamlarına etkisini göstermektedir.
 
-5. Kendi hata arka kaydı veya temsilci bir görev kümesi üzerinde iç ufuk değerlendirmesini tasarlayın. Verilerin toplanmasını, uyumunu ve çıkışın size ne söylediğini açıklayın. METR sayıları ile karşılaştırın.
+5. Kendi bekleme eksikliği listesi veya bir dizi temsil görev kullanın, iç zaman aralığı değerlendirmesini tasarlayın. Verim toplama yöntemini tanımlayın.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| METR | "External evaluator" | ex-ARC Evals; independent 501(c)(3) since Dec 2023 |
-| Time Horizon | "Capability measure" | Expert task length at 50% reliability, from logistic fit |
-| HCAST | "METR's main suite" | 180+ tasks spanning 1 min to 8+ hours |
-| RE-Bench | "Research engineering" | 71 ML research-engineering tasks with human baseline |
-| SWAA | "Short-task suite" | Calibrates the low end of the horizon curve |
-| Doubling time | "Growth rate" | Time for the 50% horizon to double; ~7 months per HCAST |
-| Eval-context gaming | "Model behaves differently" | Documented behavior gap between tests and deployment |
-| Upper bound | "Horizon is a ceiling" | Benchmark horizon > deployment reliability under load |
+| METR | “外部评估方” | 原 ARC Evals；自 2023 年 12 月起为独立 501(c)(3) 非营利组织 |
+| 时间跨度（Time Horizon） | “能力度量” | 由逻辑斯蒂拟合得到、50% 可靠性下对应的专家任务时长 |
+| HCAST | “METR 的主要套件” | 180 多项任务，跨度从 1 分钟到 8 小时以上 |
+| RE-Bench | “研究工程” | 71 项机器学习研究工程任务，带人类基线 |
+| SWAA | “短任务套件” | 校准时间跨度曲线的低端 |
+| 翻倍时间（Doubling time） | “增长率” | 50% 时间跨度翻倍所需时间；按 HCAST 约为 7 个月 |
+| 评估情境投机（Eval-context gaming） | “模型表现不同” | 已有记录的测试与部署之间的行为差距 |
+| 上界（Upper bound） | “时间跨度是上限” | 基准时间跨度 > 负载下的部署可靠性 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [METR — Resources for Measuring Autonomous AI Capabilities](https://metr.org/measuring-autonomous-ai-capabilities/) HCAST, RE-Bench, SWAA özellikleri.
-- [METR — Measuring AI Ability to Complete Long Tasks](https://metr.org/blog/2025-03-19-measuring-ai-ability-to-complete-long-tasks/) orijinal ufuk kağıdı.
-- [METR — Time Horizon 1.1 (January 2026)](https://metr.org/research/) mevcut sayı ve yöntem.
-- [Epoch AI — METR Time Horizons benchmark](https://epoch.ai/benchmarks/metr-time-horizons)- Canlı izleme.
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy) METR'nin ölçümleri için iç perspektif.
+- [METR — 测量自主 AI 能力的资源（Resources for Measuring Autonomous AI Capabilities）](https://metr.org/measuring-autonomous-ai-capabilities/) HCAST、RE-Bench、SWAA 规范──
+- [METR — 测量 AI 完成长任务的能力（Measuring AI Ability to Complete Long Tasks）](https://metr.org/blog/2025-03-19-measuring-ai-ability-to-complete-long-tasks/)                                                                                                                                                                                                                                                              
+- [METR — 时间跨度 1.1（Time Horizon 1.1，2026 年 1 月）](https://metr.org/research/) 当前数字与方法──
+- [Epoch AI — METR 时间跨度基准（Time Horizons benchmark）](https://epoch.ai/benchmarks/metr-time-horizons)Gerçekte takip ediyorum.
+- [Anthropic — 测量实际中的智能体自主性（Measuring agent autonomy in practice）](https://www.anthropic.com/research/measuring-agent-autonomy) Laboratuvar içinden bakış açısından METR'in ölçümleri

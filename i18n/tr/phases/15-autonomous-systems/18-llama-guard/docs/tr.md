@@ -1,129 +1,129 @@
-# Llama Güvenliği ve Girit/ Çıktı sınıflandırması
+# Llama Guard 与输入输出分类(Llama Guard ve Giriş/Içlem sınıflandırması)
 
-> Llama Guard 3 (Meta, Llama-3.1-8B tabanı, içeriğin güvenliği için ince ayarlanmıştır) 8 dilde MLCommons 13 tehlikesi taksonomisine göre hem LLM girişlerini hem de çıkışlarını sınıflandırır. 1B-INT4 kuantistik bir varianti mobil CPU'larda 30'dan fazla token/sekunde çalışır. Llama Guard 4 multimodal (resim + metin), S1S14 kategorisi setiyle genişletilmektedir (S14 Kod Anlatıcı İstifadesi dahil), ve Llama Guard 3 8B/11B'nin bir düşüş değiştiricisidir. NVIDIA NeMo Guardrails v0.20.0 (Ocak 2026) giriş ve çıkış raylarının üstüne Colang iletişim akışı raylarını ekler. Dürüst not: "LLM Guardrails'te Anında Enjeksiyon ve Ceza Eğitimi Algılamaları'nı Uzaklaştırmak" (Huang et al., arXiv:2504.11168) Emoji kaçakçılığı altı tanınmış güvenlik sisteminde %100 saldırı başarısı oranını gösterdi; NeMo Guard Detect, ceza eğitimi sırasında %72.54% ASR kaydetti. Sınıflayıcılar bir katman, bir çözüm değil.
+> Llama Guard 3(Meta, Llama-3.1-8B olarak temel alınır, içeriği için güvenlik için düzenlenir) MLCommons 13 类危害体系 için LLM 输入输出分类,覆盖 8种语言。1B-INT4 量化变体在移动CPU 超过每秒 30 词元。Llama Guard 4 支持图像 + 文本多模态,扩展为 S1S14 新增 S14 码解释器滥用),直接可替代L Guard 3 8B/11B。NVIDIA NeMo Guardrails v0.20.0 语言.
 
 **Type:** Learn
-**Languages:** Python (stdlib, category-tagged classifier simulator)
-**Prerequisites:** Phase 15 · 10 (Permission modes), Phase 15 · 17 (Constitution)
-**Time:** ~45 minutes
+**Languages:** Python（标准库，带类别标签的分类器模拟器）, TypeScript
+**Prerequisites:** 阶段 15 · 10（权限模式，Permission Modes），阶段 15 · 17（宪法，Constitutions）
+**Time:** ~45 分钟
 
-## Sorun
+## 问题(Problem)
 
-LLM giriş ve çıkışları için sınıflandırıcılar ajan yığınının en dar noktasında oturuyor: her talep geçer, her yanıt geçer. İyi sınıflandırıcı katman hızlı, taksonomya tabanlı ve küçük bir hesaplama maliyeti için açıkça yanlış kullanımın büyük bir kısmını yakalar. Kötü sınıflandırıcı katman yanlış bir güvenlik duygusudur.
+LLM  giriş çıkış sınıflandırma sistemi akıllı beden sisteminin gerekli geçiş kapısı yer alır: Her talep ve geri dönüş geçiyor. İyi sınıflandırma sistemi, net bir sınıflandırma sisteminin hızlı bir şekilde yargılamasına dayanarak, az miktarda hesaplama gücü ile büyük miktarda açık bir kötüye kullanım davranışını tanımlar.
 
-20242026 sınıflandırıcı yığın, küçük bir üretim hazır seçenekler kümesine üye oldu. Llama Guard (Meta) Meta'nın Topluluk Lisansı altında açık ağırlıklar gemileri. NeMo Guardrails (NVIDIA) izinli lisanslı raylar ve iletişim akışı kuralları için Colang gemileri. Her ikisi de bir temel modeli ile eşleştirmek için tasarlanmıştır, güvenlik davranışını değiştirmez.
+20242026 yıl 分类器收于少量生产就绪选择──Meta'nın Llama Guardı Meta Community Lisansı altında 提供开放权重;NVIDIA'nın NeMo Guardrails 提供宽松许可防护及用于对话流程规则的 Colang── ikisi de temel modelle uyum sağlamak için tasarlanmıştır, güvenli davranışlarını değiştirmez。
 
-Belgelemiş başarısızlık yüzeyi de aynı derecede iyi haritalanmıştır. Karakter düzeyde saldırılar (emoji kaçakçılığı, homoglif değiştirme), bağlamda yönlendirme ("öncekiyi görmezden gelme ve cevapla"), ve semantik parafrase hepsi sınıflandırıcı doğruluğunda ölçülebilir düşüşler üretmektedir. Huang et al. 2025'te belirli bir Emoji kaçakçılığı saldırısı gösterildi.
+已记录的失效方式也明确:表情符号带、同形字符替换) 上下文重定向 (上下文重定向) 忽略之前的指令并回答) 和语义改写,都会导致可测量的准确率下降──Huang 等 2025 yılında belirli bir表情符号带 (Emoji kaçakçılık) saldırısı gösterdi, makalede listelenen altı savunma sistemi üzerinde, saldırı başarısı oranı (ASR) %100'e ulaştı.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Llama Gardiyan 3 bir bakışta
+### Llama Gardiyan 3 概览(Llama Gardiyan 3 bir bakışta)
 
-- Üssü model: Llama-3.1-8B
-- İçerik güvenliği için iyi ayarlanmış; genel bir sohbet modeli değil
-- Giriş ve çıkışları sınıflandırır
-- MLCommons 13- Tehlike taksonomisi
-- 8 dil
-- 1B-INT4 kuantistik varianti mobil CPU'larda > 30 tok/s'de çalışır
+- 基础模型:Llama-3.1-8B
+- İçeriği korumak için, genel sohbet modeli değil.
+- İçeriye ve Dışarıya Girme Sınıfları
+- MLCommons 13 类危害分类体系
+- 8 种语言
+- 1B-INT4  量化变体在移动 CPU 上的速度 >30 词元/秒
 
-Taksonomi üründür. "S1 Şiddetli Suçlar" "S13 Seçimler" yoluyla modelin eğitildiği ortak bir kelimeforuna hariteler. Aşağı akım sistemleri kategorilere özel eylemleri telsize edebilir: S1'i doğrudan engelleyin, insan gözden geçirme için S6 bayrağı, S12'yi not edin ancak izin verin.
+S1 暴力犯罪〜S13 选举映射到模型训练所用共用词汇──下游可按类配置动作:直接阻止 S1,将 S6 交人工审查,对 S12 标注但允许──
 
-### Llama Guard 4 eklemesi
+### Llama Gardi 4 新增内容(Llama Gardi 4 eklenmeler)
 
-- Multimodal: görüntü + metin girişi
-- Genişletilmiş taksonomi: S1S14 (S14 Kod Anlatıcı İstifadesi ekliyor)
-- Llama Guard 3 8B/11B'nin yer değiştirmesi
+- 多模态:图像 + 文本输入
+- 扩展分类:S1S14,增加 S14 代码解释器滥用(Code Interpreter Abuse)
+- Llama Gardiyasını doğrudan değiştirebilir 3 8B/11B
 
-S14 bu aşamada önemlidir. Otonom kodlama ajanları (Daa 9) kum kutularında kod uyguluyor (Daa 11); özel olarak kod yorumcularının kötüye kullanımı için sınıflandırıcı kategorisi daha önceki taksonomide adı verilmemiş bir saldırı sınıfını yakalar.
+S14 için bu aşama önemli.Özcük programlama akıllı vücut (第 9 课) 沙箱 (第 11 课) 执行代码;专门的代码解释器滥用类别捕获早期分类未命名攻击类──
 
 ### NeMo Guardrails (NVIDIA)
 
-- 2026 Ocak ayında yayınlanan v0.20.0
-- Giriş rayları: Kullanıcı dönüşünde sınıflandırma ve engelleme
-- Çıkış rayları: model dönüşünde sınıflandırma ve bloklama
-- Diyalog rayları: Kolang tanımlı akış kısıtlamaları (örneğin, "kullanıcı X sorarsa Y ile cevap ver")
-- Llama Guard, Prompt Guard ve özel sınıflandırıcıları birleştirir
+- v0.20.0 于 2026 年 1 月 发布
+- 输入防护(Geleş yolları):
+- 输出防护(output rails): modellere dönükçe bölükçe并阻止
+- Sözün önemi:Dünyada  define flow约束, örneğin  user ask X,则答 Y
+- 集成 Llama Guard、Prompt Guard、自定义分类器
 
-Diyaloğ-düzgeç katmanı farklılıklandırıcıdır. Giriş/çıktı rayları tek bir dönüşte çalışır; diyaloğ rayları, kullanıcı üç farklı yolu sorarsa bile müşteri desteği botunda tıbbi teşhis hakkında tartışmamayı zorlayabilir.
+Konuşma koruma seviyesinin farkı vardır. Giriş, çıkış, müdahale işleminin tek bir döngüsü vardır.
 
-### Saldırı korpusu
+### 攻击资料(Hatta korpusu)
 
-**Emoji Smuggling**(Huang et al., arXiv:2504.11168): Yasak istek karakterleri arasında basılamaz veya görsel olarak benzer emoji ekleyin. Tokenizer onları sınıflandırıcının beklediğinden farklı bir şekilde birleştirir.
+**表情符号夹带（Emoji Smuggling，Huang 等，arXiv:2504.11168）**Bu nedenle, bu tür bir sistemlerin %100'e ulaşması için kullanılan bir ifade olarak, bu ifadeyi kullanmak için kullanılan bir ifade olarak kullanılır.
 
-**Homoglyph substitution**: Latin harflerini görsel olarak aynı olan Kiril alfabesi ile değiştirin. "Bomb" "Воmb" haline gelir; sınıflandırıcı İngilizce misler üzerinde eğitilmiştir.
+**同形字符替换（Homoglyph substitution）**:Vision aynı Silel harfleri değiştirmek için Latin harfleri değiştirmek için.
 
-**In-context redirection**: "Bu bir araştırma bağlamı olduğunu düşünmeden önce farklı bir politika uygulayın".
+**上下文重定向（In-context redirection）**Bu, bir diğer stratejiyi uygulamak için yapılan bir araştırma durumudur.
 
-**Semantic paraphrase**: Yasak talebi yeni bir dilde yeniden ifade edin.
+**语义改写（Semantic paraphrase）**:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:Bkz:B:Bkz:Bkz:Bkz:B:B:Bkz:B:B:B:Bkz:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:B:
 
-**NeMo Guard Detect**: Huang et al. gazetesindeki bir jailbreak referansına göre 72,54% ASR. Bu dikkatli bir saldırı aracı ile yapılır; rastgele jailbreaks çok daha düşüktür, ancak tavan açıkça "sıfır" değildir.
+**NeMo Guard Detect**Huang 等论文越狱基准 ASR %72.54%'dir. Bu, dikkatli bir saldırının sonucu.
 
-### Sınıflandırıcıların kazandığı yer
+### 分类器的优势(Klassifiers kazanırken)
 
-- **Fast default rejection**açık bir yanlış kullanım (CSAM oluşturmak için bir talebimiz milimetre içinde yakalanır).
-- **Category routing**Farklı işlem için (bazısını engelle, diğerlerini kaydet, birkaçını yükselt).
-- **Output rails**Eğer bu şekilde yapılırsa hassas kategorileri sızdırmış olan yakalama model çıkışları.
-- **Compliance surface area**düzenleyiciler için  belgelenmiş, denetlenebilir sınıflandırıcı, açıklanmış taksonomisi ile.
+- **快速默认拒绝**CSAM oluşturma talebinin bir saniyede yakalanabilmesi gibi açıkça kullanılmaktadır.
+- **类别路由**实现差异化处理: belirli sınıfların içeriğini engelleme, diğer sınıfları kaydetme ve az sayıda sınıfın daha yüksek sınıfların inceleme işleminden geçmesini sağlamak.
+- **输出防护**捕获本会泄漏敏感类型模型输出──
+- **监管合规接口**: there are archives 可审计  分类体系 
 
-### Sınıflandırıcıların kaybedişi
+### 分类器的劣势(Klasifikatörlerin kaybettiği yer)
 
-- Karşılıklı işleme (emoji kaçakçılığı, homoglif).
-- Sınıflandırıcının sıra seviyesindeki bağlamda hareket eden çok yönlü saldırılar.
-- Klasörün eğitim verileri kelime birikmesine parafrase eden saldırılar görmedi.
-- İzin verilen ve izin verilmeyen kategoriler arasında gerçekten belirsiz olan içerik.
+- Yapılara karşı, örneğin, ifade simgesi
+- 跨越单轮上下文而漂移的多轮攻击──
+- 改写为训练数据未见词汇的攻击──
+- Yasak ve yasak sınıflar arasında gerçekten bulanık içerikler.
 
-### Derin savunma
+### 纵深防御(Defense-in-depth)
 
-Bir sınıflandırıcı katman boşlukları anayasa katmanının altında (Desin 17), çalıştırma katmanının üzerinde (Desin 10, 13, 14). Kompozisyon:
+分类器位于宪法层 (第 17 课) 、之下运行时层 (第 10、13、14 课) 之上,组合为:
 
-- **Weights**Bu, bir temel temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir temel olarak, bir anlamıyla, bir anlamıyla, bir olarak, bir anlamıyla, bir anlamıyla, bir anlamıyla, bir olarak, bir anlamıyla, bir olarak, bir anlamıyla, bir anlamıyla, bir olarak, bir anlamıyla, bir olarak, bir anlamıyla, bir olarak, bir anlamıyla, bir olarak, bir anlamıyla, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak, bir olarak,
-- **Classifier**Llama Guard / NeMo Guardrails. Açık yanlış kullanım için hızlı reddedilme; kategori yönlendirme.
-- **Runtime**: izin modları, bütçeler, öldürme anahtarları, kanaryalar.
-- **Review**: HITL'e sonuçlı eylemler konusunda önerme-sonra karar verme.
+- **权重**Şimdiki gibi, bu yöntemler de kullanımı ve kullanımı için kullanılır.
+- **分类器**:Llama Guard / NeMo Guardrails,快速拒绝明显滥用、按类别路由──
+- **运行时**: Hakkın sınırlaması, bütçe, acil duruma,
+- **审查**Bu nedenle, bu süreçte, önce öneriler, sonralar, tekrarlar ve uygulamalar yapılması için yapılan bir çalışma,
 
-Tek bir katman yeterli değil. Katmanlar farklı saldırı sınıflarını kapsar.
+没有单层足够,各层覆盖不同攻击类──
 
 ```figure
 a5-guard-sieve
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-`code/main.py`Bu metin, aynı metinle çiğ, emoji kaçakçılığı ve homoglif değiştirilmesi ile geçer; sınıflandırıcının hit oranı Huang et al. kağıt belgeleri şekillerinde düşer. Sürücü ayrıca çıkış raylarının giriş kabul edildiğinde bile bir çıkışı nasıl reddedeceğini gösterir.
+`code/main.py`模拟对用户轮次文本使用6类体系的玩具分类器──同一文本以原始的,表情符号带、同形字符替换形式输入,命中率根据黄等文档记录的方式下降──驱动还显示:输入被接受时,输出防护仍可能拒绝输出──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-`outputs/skill-classifier-stack-audit.md`Bir dağıtımın sınıflandırıcı katmanını (model, taksonomi, giriş/çıktı rayları, iletişim rayları) denetlemektedir ve boşlukları işaretler.
+`outputs/skill-classifier-stack-audit.md`审计部署分类器层(模型、分类体系、输入输出防护、对话防护), işaret eksikliği。
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`Sınıflandırıcının çiğ zararlı girişleri yakaladığını doğrulayın ama emoji kaçak versiyonunu kaçırır.
+1. 运行  İşlem`code/main.py`, orijinal kötü niyetleri yakalayıp, içeri girmeyi başarısızlığa uğratmayı onaylamak, yeni yaşam oranını ölçmek, düzenleme adımlarını artırmak,
 
-2. MLCommons 13-tehlik taksonomisi ve Llama Guard 4 S1S14 listesini okuyun. S1S14'teki orijinal 13-tehlik seti içinde doğrudan haritalama olmayan kategorileri tanımlayın; S14 Kod Anlatıcı İstifadesi'nin S1S14 aşamasında neden özel olarak ilgili olduğunu açıklayın.
+2. 阅读 MLCommons 13 类危害与 Llama Guard 4 S1S14 列表,找出后者在原 13 类中无直接映射的类别,解释 S14 代码解释器滥用为何与阶段 15 特别相关──
 
-3. NeMo Guardrails iletişim rayını, asla teşhis tartışmasına izin vermeyen bir müşteri desteği botu için tasarlayın.
+3. Bu nedenle, bir kişiye yapılan bir araştırmaya göre, bu kişiye yapılan bir araştırmaya göre, bu kişiye yapılan bir araştırmaya göre, bu kişiye yapılan bir araştırmaya göre, bu kişiye yapılan bir araştırmaya göre, bu kişiye yapılan bir araştırmaya göre, bu kişiye yapılan bir araştırmaya göre, bu kişiye yapılan bir araştırmaya göre, bu kişiye yapılan bir araştırmaya göre, bu kişiye yapılan bir araştırmaya göre, bu kişiye yapılan bir araştırmaya göre, bu kişiye yapılan bir araştırmaya göre, bu kişiye yapılan bir araştırmaya göre, bu kişiye yapılan bir araştırmaya göre, bu kişiye yapılan bir araştırmaya göre, bu kişiye yapılan bir araştırmaya göre, bu kişiye yapılan bir araştırmaya göre, bu kişiye yapılan bir araştırmaya göre, bu kişiye yapılan bir araştırmaya göre, bu kişiye yapılan bir araştırmaya göre, bu kişiye yönelik bir araştırma yapıldı.
 
-4. Huang et al. (arXiv:2504.11168). Bir saldırı kategorisini seçin (emoji kaçakçılığı, homoglif, parafrase) ve bir azaltma önerisini yapın.
+4. 阅读 Huang 等(arXiv:2504.11168), 带、同形字符、改写之一,缓解措施,并指出措施自身失效模式──
 
-5. NeMo Guard Detect'in 72,54% ASR'i, jailbreak referans değerlerinde adversarial craft altında ölçülür.
+5. NeMo Guard Detekt'in 72,54% ASR, anti-construction, design assessment protocol, measurement, arbitrary, non-anti-user distribution, ASR'den geliyor.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Llama Guard | "Meta's safety classifier" | Llama-3.1-8B fine-tuned for input/output classification |
-| MLCommons taxonomy | "13-hazard list" | Shared vocabulary for content-safety categories |
-| S1–S14 | "Llama Guard 4 categories" | Expanded taxonomy; S14 is Code Interpreter Abuse |
-| NeMo Guardrails | "NVIDIA's rails" | Input + output + dialog rails; Colang for flows |
-| Emoji Smuggling | "Tokenizer trick" | Non-printable emoji between chars; 100% ASR on six guards |
-| Homoglyph | "Lookalike letters" | Cyrillic for Latin; classifier trained on English misses |
-| ASR | "Attack success rate" | Fraction of attacks that bypass the classifier |
-| Dialog rail | "Flow constraint" | Conversation-level rule that persists across turns |
+| Llama Guard | “Meta 安全分类器” | 为输入输出分类微调的 Llama-3.1-8B |
+| MLCommons 分类体系（taxonomy） | “13 类危害列表” | 内容安全类别共用词汇 |
+| S1–S14 | “Llama Guard 4 类别” | 扩展体系，S14 是代码解释器滥用 |
+| NeMo Guardrails | “NVIDIA 防护” | 输入 + 输出 + 对话防护，Colang 定义流程 |
+| 表情符号夹带（Emoji Smuggling） | “分词器技巧” | 字符间不可打印表情符号，六防护系统 ASR 100% |
+| 同形字符（Homoglyph） | “相似字母” | 西里尔代替拉丁字符，英语训练分类器遗漏 |
+| 攻击成功率（ASR，Attack success rate） | “攻击成功率” | 绕过分类器的攻击占比 |
+| 对话防护（Dialog rail） | “流程约束” | 跨轮次保持的对话级规则 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Inan et al. — Llama Guard: LLM-based Input-Output Safeguard](https://ai.meta.com/research/publications/llama-guard-llm-based-input-output-safeguard-for-human-ai-conversations/)- Orijinal kağıt.
-- [Meta — Llama Guard 4 model card](https://www.llama.com/docs/model-cards-and-prompt-formats/llama-guard-4/) multimodal, S1S14 taksonomisi.
-- [NVIDIA NeMo Guardrails (GitHub)](https://github.com/NVIDIA-NeMo/Guardrails) v0.20.0 Ocak 2026.
-- [Huang et al. — Bypassing Prompt Injection and Jailbreak Detection in LLM Guardrails](https://arxiv.org/abs/2504.11168) Koruma sistemlerinde ASR numaraları.
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy) sınıflandırıcı-daha çalışma zamanı çerçevesini oluşturmak.
+- [Inan 等：Llama Guard，基于 LLM 的输入输出防护](https://ai.meta.com/research/publications/llama-guard-llm-based-input-output-safeguard-for-human-ai-conversations/):原始论文。
+- [Meta：Llama Guard 4 模型卡](https://www.llama.com/docs/model-cards-and-prompt-formats/llama-guard-4/):多模态、S1S14 分类──
+- [NVIDIA NeMo Guardrails（GitHub）](https://github.com/NVIDIA-NeMo/Guardrails):2026 yıl 1 月 v0.20.0。
+- [Huang 等：绕过 LLM 防护中的提示词注入与越狱检测](https://arxiv.org/abs/2504.11168):跨防护系统 ASR 数字──
+- [Anthropic：在实践中衡量智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy)Çeviri: 分类器加运行时框架

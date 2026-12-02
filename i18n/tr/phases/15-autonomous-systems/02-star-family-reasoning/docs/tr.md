@@ -1,112 +1,112 @@
-# STAR, V-STAR, Silenç STAR  Kendi Kendine Öğretilmiş Dönüşüm
+# STAR、V-STAR、Sit-STAR:自学推理(Öz-Öz öğretilen mantık)
 
-> En küçük kendi kendini geliştirme döngüsü mantık içinde yer alır. Bir model bir düşünce zinciri oluşturur, doğru cevaplara ulaşanları tutar ve bu cevaplara ince ayarlar verir. Bu STAR. V-STaR bir doğrulama ekler, böylece sonuçlama zaman seçimi daha iyidir. Sessiz-STAR mantıkları her noktaya doğru yönlendirir. Üçü de çalışıyor. Bunlardan hiçbiri sihirli değil. Bu sarmalık doğru cevaba ulaşmak için herhangi bir kısayolunu korur.
+> En küçük kendi kendini geliştirme döngüsü, mantık üzerine kuruluyor: model oluşturur düşünce zinciri, doğru cevapların zincirini korur, bu zincirlerde yeniden düzenlenir. İşte STaR──V-STaR                                                                                                                                                                                                                                                                                                                                                                                                                                                                         
 
 **Type:** Learn
-**Languages:** Python (stdlib, bootstrap-loop simulator)
-**Prerequisites:** Phase 13 · 01-03 (Reasoning and CoT), Phase 15 · 01 (long-horizon framing)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript（标准库，自举循环模拟器）
+**Prerequisites:** 阶段 13 · 01-03（推理与思维链，Reasoning and CoT），阶段 15 · 01（长时程智能体的背景，long-horizon framing）
+**Time:** ~60 分钟
 
-## Sorun
+## 问题(Problem)
 
-Bir modelin akıl yürütmesini öğretmenin en kolay yolu, insan tarafından yazılmış akıl yürütme izlerini toplamak.
+Model düşüncesinin doğrudan yolu, insan yazılı düşünce yollarını toplamaktır. Bu hem pahalı hem de yavaş, aynı zamanda insanların ne kadar yüksek kaliteli düşünce zinciri yazmak istediklerine sınırlıdır.
 
-STaR (Self-Teught Reasoner, Zelikman et al., 2022) soruyor: model kendi mantıklılıklarını yazarsa ve bilinen cevaplara göre sınıflandırırsa ne olur?
+STaR(Özbilimci Tüketici,Özbilimci Dönüştürücü,Zelikman vb.,2022) bir soru ortaya koydu: modelin kendiliğinden düşünceye dayanarak üretilmesini, yeniden bilinen cevapların değerlendirilmesini mümkün mü?
 
-1. Bir mantık izini ve yanıtını örnekleyin.
-2. Son cevabı doğruysa, izini tut.
-3. - Saklı izleri inceleme.
-4. Tekrar ediyorum.
+1. 采样一条推理轨迹及答案──
+2. Son cevap doğru, yolumu koru.
+3. Bu, bir süreliğine değişen bir durumdur.
+4. Tekrarlıyorum.
 
-GSM8K ve CommonsenseQA her ikisi de yeni insan notasyonu olmadan iyileşti. Ancak döngüde yerleşik bir önyargı vardır: doğru cevabı üreten herhangi bir mantık, mantıkın kendisinin sağlam olup olmadığından bağımsız olarak korunur. V-STaR (Hosseini et al., 2024) bunu öğrenilmiş bir doğrulayıcı ile düzeltir; Quiet-STaR (Zelikman et al., 2024) fikri iç mantıkları belirleyen genelleştirir.
+Bu gerçekte geçerlidir: yeni yapay işaretlenme gerekmez, GSM8K ve CommonsenseQA'nın performansı da artmıştır. Ancak, iç bir çevre vardır: doğru cevaplar alınırsa, düşünceye göre düşünceye göre düşünceye göre düşünceyi korumak gerekmez.
 
-## Anlaşım
+## 概念(Konsep)
 
-### STaR: işe yarayanları başlat
+### STaR: From有效结果自举(bootstrap on what worked)
 
-Her eğitim sorunu üzerinde bir mantık artı cevap örnekleyin. Eğer cevap etiketle eşleşirse, (problemi, mantık, cevap) üçlü tutun. Modelli tutulan seti ince ayarlayın. Tekrarlayın.
+Daha zayıf bir düşünce yeteneği olan temel modelden, her bir eğitim sorusuna düşünce ve cevaplar örneklenir. Eğer cevap etiketle uyumludursa, soruları koru, düşünce ve düşünce temellerini koru.
 
-Bir dönüş önemli. Eğer model bir sorunu asla düzeltemezse, döngü üzerinde öğrenemez.**rationalization**Bu nedenle, modelin başarısız olduğu sorunlarda, doğru cevabı bir ipucu olarak enjekte edin ve modelin buna yol açan bir mantık oluşturması için tekrar teşvik edin.
+Bir değişim önemlidir: Eğer model bir soruya asla cevap vermezse, döngü ondan öğrenemez.**事后合理化（Rationalization）**Başarısızlık sorusuna, doğru cevapları ipucu olarak enjekte etmek, yeniden model oluşturmak için gerekli olan cevapların düşüncesine dayanmak,
 
-Başlangıç kağıdında (Zelikman et al., 2022) sonuç: GSM8K'de tekrarlanan STaR turları ile 5.8%'den 10.7%'ye kadar gelişmiş bir GPT-J temel modeli  yaklaşık 5 yüzde puan mutlak olarak                                                                                                                                                                                                                                   
+原论文(Zelikman 等,2022) 的结果:通过多轮带合理化 STaR,GPT-J 基础模型在 GSM8K 上 5.8% 提高到 10.7%,绝对提高约 5个百分点──在 CommonsenseQA 上,STaR 训练的 GPT-J 6B 达到 72.5%,接近过微调的 GPT-3 175B 约 73%;后者大约30x,并使用人工标签的推理依据训练──
 
-### V-STaR: DPO ile bir doğrulayıcı eğit
+### V-STaR: DPO 訓練验证器 (DPO ile bir doğrulayıcıyı eğit)
 
-STaR yanlış mantıklılıkları atıyor. Hosseini et al. (2024) bunları da veriler olarak gözlemledi: her çift (rational, "bu doğru mu") bir doğrulayıcıyı eğitebilir. Bir sıralamacı oluşturmak için hem doğru hem de yanlış çözümler üzerinde doğrudan tercih optimizasyonu kullanırlar.
+STaR 丢弃错误的推理依据──Hosseini 等(2024) Not, bunlar da veri:
 
-Raporlanan delta: GSM8K ve MATH'de önceki kendi kendini geliştirme temellerinden +4 ila +17 yüzde puan, kazancın büyük kısmı, ek jeneratör ince ayarlamaları yerine sonuçlama zaman seçimi için doğrulayıcı kullanmaktan kaynaklanır.
+Rapor'un artışı: öncekilerle karşılaştırıldığında, GSM8K 和 MATH  +4 ile +17% oranında yükseldi; büyük çoğunlukla kazançlar, daha fazla inceleme üreticisi değil, test cihazı ile yapılan düşünce seçiminden elde edilir.
 
-### Quiet-STaR: iç mantıklar per token
+### Sessio-STaR:逐词元内部推理依据(per-token internal rationales)
 
-Zelikman et al. (2024) sordu: model sadece sorun ve cevap arasında değil, her simge pozisyonunda kısa bir iç mantık oluşturmayı öğrenirse ne olacak? Sessiz-STaR, bir modelin her tahmin edilen simge öncesi gizli bir "düşünce" yaymasını eğitir, sonra düşünce bilincinde tahminleri öğrenilmiş bir ağırlık aracılığıyla temel tahminle karıştırır.
+Zelikman 等(2024) soru: Eğer model sadece soru ve cevap arasında değil, her kelime konumunda öğrenmek için kısa iç düşünce temelinde üretilirse, nasıl olacak?Sit-STaR  eğitim modeli her kelime önceden ortaya gizli fikirler , sonra öğrenme yoluyla elde edilen güç, düşünce tahminleri ile temel tahminler karışımı dikkate alınır.
 
-Sonuç: Mistral 7B GSM8K'de 5.9%'den 10.9%'a ve CommonsenseQA'da görev-özel ince ayarlama olmadan 36.3%'den 47.2%'e mutlak sıfır çekim iyileştirmeler elde etti.
+Sonuç: Özel görevleri hedeflemenin gerekliliği yok,Mistral 7B'nin零样本(Zero-shot) GSM8K'de 5.9%'den 10.9%'a yükseldi, CommonsenseQA'da 36.3%'den 47.2%'e yükseldi. Bunlar mutlak sayısal artışlardır.
 
-### Üçü de neden güvenlik konusunda endişeli?
+### Üç kişi neden ortak güvenlik tehlikeleri var?
 
-Üç yöntem de son cevabı gradient sinyali olarak kullanır. Kusurlu bir mantıklama yoluyla doğru cevaba ulaşan bir mantık  bir kısayol kullanmak, tahmin etmek veya genelleştirme olmayan bir kalıp kullanmak  olumlu bir şekilde güçlendirilir. Dağıtım içindeki sorunlarda kısayol çalışır. Dağıtım dışındaki sorunlarda sessizce kırılır.
+Üç yöntem son cevabı bir dereceli sinyal olarak görür. Yanlış düşünerek doğru cevabın temelinde, örneğin bir yolculuk, tahmin veya genelleşmeyen bir modü kullanmak, doğru yönde güçlendirilir.
 
-V-STaR'in doğrulayıcısı, mantıklıları sıralamayı öğrenerek hafifletiyor, ancak doğrulayıcı aynı etiket seti üzerinde eğitilmiştir. Dürüst belirsizlikten çok iyi biçimlendirilmiş yanlış bir mantıklamayı tercih etmeyi öğrenebilir. Daha güvenli tasarım, (a) süreç denetimli ödül modelleri (sadece cevaplar değil, ödüller veren ara adımlar) ve (b) basit kısayolları kıran uzun süren OOD değerlendirme ile STaR tarzındaki verileri birleştirmektir.
+V-STaR'in testörü, sıralama tabanlı düşünceyi öğrenerek problemleri çözüyor, ancak aynı etiket eğitimi kullanıyor, belki de doğru olmayan belirsizlik yerine doğru olmayan yanlış düşünceyi tercih ediyor. Daha güvenli bir tasarım olarak STaR türü verileri aşağıdaki iki ile birleştirir: a) süreç gözetimi ödül modeli, ödüller arasındaki adımlar ve sadece ödüller yerine ödüller; b) basit yolların dağıtım dışındaki dağıtım dışındaki dağıtım dışındaki dağıtım dışındaki dağıtım dışındaki dağıtım dışındaki (OOD) değerlendirmeyi kırabilmektedir.
 
-### Karşılaştırma
+### karşılaştırma
 
-| Method | Training signal | Inference cost | Data waste | Known failure mode |
+| 方法 | 训练信号 | 推理成本 | 数据浪费 | 已知失效模式 |
 |---|---|---|---|---|
-| STaR | keep (rationale, answer) if correct | 1x | discards all incorrect rationales | shortcut rationales |
-| STaR + rationalization | above + correct-answer hinted retries | 1x | less | rationalized rationales may be implausible |
-| V-STaR | STaR + DPO verifier from both classes | Nx (best-of-N) | minimal | verifier can reinforce confident wrongness |
-| Quiet-STaR | per-token rationale + mixing weight | 1.5-3x | minimal | still answer-conditioned gradient |
+| STaR | 正确则保留（推理依据、答案） | 1x | 丢弃所有错误推理依据 | 捷径推理依据 |
+| STaR + 合理化 | 上述机制 + 提示正确答案后重试 | 1x | 较少 | 合理化依据可能不可信 |
+| V-STaR | STaR + 用两类数据训练的 DPO 验证器 | Nx（best-of-N） | 很少 | 验证器可能强化自信的错误 |
+| Quiet-STaR | 逐词元推理依据 + 混合权重 | 1.5-3x | 很少 | 仍是以答案为条件的梯度 |
 
-### 2026'da bu yerle bir olur.
+### 2026 yılında teknoloji  içinde konum ((2026 yığınında nerede oturur)
 
-STAR eski. Ama 2025-2026 yıllarında bu model her yerde tekrar ortaya çıkıyor. Denebilir matematik problemlerinde RL (DeepSeek-R1, Kimi-k1.5, o1) STaR'in cevap koşullu gradient sinyali, ölçeklendirilmiştir. İşlem ödül modelleri (Lightman et al., 2023; OpenAI'nin "Hatır adım doğrulayalım") süreç denetim altyapıdır. AlphaEvolve (Learning 3) bir etiket yerine bir program değerlendirici ile kod için STaR. Darwin Godel Makinesi (Denevi 4) ajan asfaltı için STaR'dir.
+STaR  yeni değil, ancak modelinde 2025-2026 yıllarında tekrar ortaya çıkmıştır. RL, DeepSeek-R1  Kimi-k1.5 ̊o1), yani genişletilmiş STaR 答案梯度信号――プロセス奖励模型 (Lightman 等,2023; OpenAI'ın 让我们逐步验证) süreç kontrolü alternatifleri (STAR) olarak algılanır. AlphaEvolve (III) 课) olarak kodlara yönelik STaR, program değerlendiricilerinin yerine etiketleri (Darwin Godel Makine) olarak algılanır.
 
-STaR'i anlamak tüm bu tıklamaları yapar. Bu en az yaşanabilir kendi kendini geliştirme döngüsü.
+STAR'ı anlamak, bu yöntemlerin üzerinde çalışmak mümkün.
 
 ```figure
 reflection-loop
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-`code/main.py`Oyuncak bir aritmetik görevde simülasyonlu bir STaR döngüsü çalıştırır.
+`code/main.py`Oyuncu hesaplama görevinde çalışmak simülasyonu STaR döngüsü.
 
-- Ne kadar doğru bir şekilde atışın üstündeki atışları aşırıyor.
-- Kısa yolu nasıl gizlice girer: Simülatörde doğru cevabı %40'da doğru bulur ama kötü bir şekilde genelleştirir.
-- Bir doğrulayıcı (V-STaR tarzı) sonuca çıkarmaya nasıl yardımcı olur, ancak eğitim sırasında kurulan kısayolları tam olarak kesemez.
+- 准确率 nasıl giderek artıyor
+- 捷径如何混入:模拟器包含偷推理依据类,40%'nın zamanında cevap verebilir, ancak genelleşme çok farklıdır.
+- 验证器 (V-STaR 风格) nasıl bir şekilde eğitim sırasında yardım sağlayabilirsiniz, ancak eğitim içinde kurulan yolları tamamen ortadan kaldıramazsınız.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-`outputs/skill-star-loop-reviewer.md`Bu, eğitimden önce önerilen kendi kendine akıl yürütme borusunu denetlemenize yardımcı olur.
+`outputs/skill-star-loop-reviewer.md`İşleme eğitimi başlatmadan önce kendi kendini eğitmek için önerilen bir denetim yapmanıza yardımcı olacaktır.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Simülatörü çalıştırın. Kısa yolu frekansını sıfır, sonra da 0.4'e ayarlayın.
+1. 运行模拟器,将捷径频率先设为零,再设为0.4── 2 kez yapılan eğitim dağılımında doğruluk oranı %90'a ulaştı, sonuç doğruluk oranı ise ne kadar farklıydı?
 
-2. Simülatörde bir OOD testi ekleyin. Farklı bir dağılımdan sorunlar çizin ve hem dağılım içindeki hem de OOD setlerinde başlatılmış modeli değerlendirin. Boşluğu ölçün.
+2. 模拟器增加留下的OOD 测试── 分布内和OOD 集合上自举后的模型的评估,量化差距── 模拟器增加留出的OOD 测试── 测试.
 
-3. Sessiz-STaR kağıdı'nı okuyun (arXiv:2403.09629) Bölüm 3. "Düşünme sonu" simgesini ve karışım ağırlığı başını her biri üç cümle ile açıklayın.
+3. 阅读 Quiet-STaR 论文(arXiv:2403.09629) 第 3 节──分别用三句话解释思考结束词元与混合权重头──
 
-4. STaR'ın doğru tutmak filtresini her mantıklı adımı bağımsız olarak ödüllendiren, süreçle denetlenen bir alternatifle karşılaştırın.
+4. STAR'in yanıtlarına göre, filtreleri korumak ve bağımsız ödüller için her bir önerme aşamasında süreç izleme programı, etiketleme maliyetleri farkını ve olası kalite farkını belirtmektedir.
 
-5. Uygulan bir modelde kısayolların rasyonalleri yakalayacağı bir değerlendirme tasarlayın.
+5. Bu, STAR'ın en basit yoluyla güçlendirilmesini sağlamak için mükemmel değil, ancak en basit yoluyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla başarıyla.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| STaR | "Self-Taught Reasoner" | Fine-tune on model-generated rationales that land correct answers; repeat |
-| Rationalization | "Hinted retry" | Inject the correct answer and re-prompt for a rationale on problems the base model fails |
-| V-STaR | "Verifier STaR" | DPO-train a verifier on both correct and incorrect rationales, use it for inference-time selection |
-| Quiet-STaR | "Per-token rationales" | Generate hidden thoughts at every token position; mix with baseline prediction |
-| Answer-conditioned gradient | "Outcome-based signal" | The training loop rewards final answers, not reasoning steps |
-| Process reward model | "Step-level verifier" | Reward model trained on per-step correctness, not outcome — contrasts with STaR |
-| Shortcut rationale | "Right answer, wrong reasoning" | A rationale that reaches the label via a non-generalizing pattern; STaR keeps these |
+| STaR | “自学推理器（Self-Taught Reasoner）” | 在模型生成且得到正确答案的推理依据上微调，反复进行 |
+| 事后合理化（Rationalization） | “提示后重试” | 对基础模型失败的问题注入正确答案，重新提示生成推理依据 |
+| V-STaR | “验证器 STaR” | 在正确和错误推理依据上用 DPO 训练验证器，用于推理时选择 |
+| Quiet-STaR | “逐词元推理依据” | 在每个词元位置生成隐藏想法，与基线预测混合 |
+| 答案条件梯度（Answer-conditioned gradient） | “基于结果的信号” | 训练循环奖励最终答案，而非推理步骤 |
+| 过程奖励模型（Process reward model） | “步骤级验证器” | 按每步正确性而非最终结果训练的奖励模型，与 STaR 相对 |
+| 捷径推理依据（Shortcut rationale） | “答案对，推理错” | 通过不可泛化的模式得到标签的推理依据；STaR 会保留它们 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Zelikman et al. (2022). STaR: Bootstrapping Reasoning With Reasoning](https://arxiv.org/abs/2203.14465)- Orijinal kağıt.
-- [Hosseini et al. (2024). V-STaR: Training Verifiers for Self-Taught Reasoners](https://arxiv.org/abs/2402.06457) sonuç zaman seçimi için bir DPO doğrulayıcısı eklenir.
-- [Zelikman et al. (2024). Quiet-STaR: Language Models Can Teach Themselves to Think Before Speaking](https://arxiv.org/abs/2403.09629) iç ratsiyonlar.
-- [Lightman et al. (2023). Let's Verify Step by Step](https://arxiv.org/abs/2305.20050) işlem ödül modelleri, alternatif gradient sinyali.
-- [DeepSeek-R1 paper (arXiv:2501.12948)](https://arxiv.org/abs/2501.12948) Kontrol edilebilir görevler için RL, STaR sınır eğitimine kadar uzanmıştır.
+- [Zelikman 等（2022）：STaR，用推理自举推理](https://arxiv.org/abs/2203.14465):原始论文。
+- [Hosseini 等（2024）：V-STaR，为自学推理器训练验证器](https://arxiv.org/abs/2402.06457): DPO 验证器 artırmak için
+- [Zelikman 等（2024）：Quiet-STaR，语言模型能教自己先想后说](https://arxiv.org/abs/2403.09629):逐词元内部推理依据──
+- [Lightman 等（2023）：让我们逐步验证](https://arxiv.org/abs/2305.20050): süreç ödül modeli, başka bir derecede sinyal
+- [DeepSeek-R1 论文（arXiv:2501.12948）](https://arxiv.org/abs/2501.12948)STAR'i ön kenar model eğitimi olarak genişletmek için:

@@ -1,123 +1,123 @@
-# CAIS, CAISI ve Toplum Ölçüsünde Risk
+# CAIS、CAISI 与社会规模风险(CAIS, CAISI ve Toplum Ölçüsündeki Risk)
 
-> San Francisco'daki AI Güvenliği Merkezi (CAIS, Hendrycks ve Zhang tarafından 2022 yılında kurulan) dört risk çerçevesini yayınlıyor  kötü amaçlı kullanım, AI yarışları, kurumsal riskler, kötü amaçlı AI  ve yüzlerce profesör ve şirket liderinin imzaladığı yok olma riskine ilişkin Mayıs 2023 açıklaması. CAIS'ten 2026'da yayınlanan yayınlar: Sınır model değerlendirmesi için AI Dashboard, Uzak İş İndeksi (Scale AI ile), Süper İstihbarat Stratejisi Kağıdı, AI Sınırları haber bülten. Ayrı bir kurum: NIST AI Standartları ve Yenilikleri Merkezi (CAISI)  ABD hükümetine yönelik gönüllü anlaşmalar ve siber, biyolojik ve kimyasal silah risklerine odaklanan sınıflandırılmamış kapasite değerlendirmeleri. CAIS, kurumsal riskleri dört üst düzey riskten biri olarak belirtiyor: Güvenlik kültürü, katı denetimler, çok katlı savunmalar ve bilgi güvenliği temel ama düzenli olarak dağıtım hızı karşılığında satılır. Eğer imzalanırsa, Kaliforniya SB-53, ABD'de ilk devlet düzeyinde felaket riski düzenlemesi olacaktır.
+> AI Güvenlik Merkezi, CAIS; San Francisco'da, 2022 yılında Hendrycks ve Zhang tarafından kurulmuştur) dört tür risk çerçevesini yayınladı: kötü niyet kullanımı, AI ırkınlık, organizasyon riskleri, AI kontrolsüzlüğü; ayrıca 2023 Mayıs ayında yok olma riskine dair bir açıklama yayınladı, yüzlerce profesör ve işletme lideri tarafından imzalanmıştır. CAIS 2026 yılındaki ürünler arasında: Önceden model değerlendirilen AI Dashboard, Uzaktan Çalışma Endeksi, Skala AI ile işbirliği için kullanılmıştır.  Süper Akıllı Strateji Kağıdı  Süper zeka Strateji Kağıdı)  AI Sınırları 通讯.
 
 **Type:** Learn
-**Languages:** Python (stdlib, four-risk inventory and mitigation matcher)
-**Prerequisites:** Phase 15 · 19 (RSP), Phase 15 · 20 (PF + FSF)
-**Time:** ~45 minutes
+**Languages:** Python（标准库，四类风险清单与缓解措施匹配器）, TypeScript
+**Prerequisites:** 阶段 15 · 19（负责任扩展政策，RSP），阶段 15 · 20（准备度框架与前沿安全框架，PF + FSF）
+**Time:** 约 45 分钟
 
-## Sorun
+## 问题(Problem)
 
-Dersler 19 ve 20 laboratuvar içi ölçeklendirme politikalarını kapsamaktadır. Ders 21 bağımsız kapasite değerlendirmesini kapsamaktadır. Bu ders üçüncü bakış açısını kapsar: sivil toplum ve kamuoyu düzenlemelerini ve AI riskini felaketle karşılayan düzenleyici temelini şekillendiren hükümet örgütlerini.
+Bölüm 19/20'de laboratuvar içindeki genişleme politikası, Bölüm 21'de bağımsız kapasite değerlendirmesi tartışılmıştır. Bu ders üçüncü bakış açısına yöneltilmiştir: Vatandaşlık Toplumu ve hükümet kurumları, felaketli AI riskleri ile ilgili halka açık tartışmaların nasıl etkilendiğini ve denetleme temel gerekliliklerini oluşturmaktadır.
 
-CAIS, AI riskleri hakkında düşünme çerçeveleri yayınlayan ve kamu açıklamalarını koordine eden bir kar amacı gütmeyen araştırma örgütüdür. CAISI, NIST'in içinde gönüllü anlaşmalar yapan ve sınıflandırılmamış kapasite değerlendirmeleri yapan bir ABD hükümet merkezi.
+İki farklı kurum var. CAIS, AI risk for think framework,并协调 public declaration. CAISI, NIST'in içindeki ABD hükümet merkezi, laboratuvarla gönüllü anlaşmalar imzalamak ve gizli olmayan yetenek değerlendirmeleri yapmakla sorumludur.
 
-Pratik içeriği: CAIS'in dört risk çerçevesinin literatürde en çok alıntılanan toplumsal ölçek risk taksonomisi. Güvenlik kültürü ve örgütsel risk bu dörtten biridir ve bu bir uygulayıcının kontrolü altındaki en doğrudan bir şeydir. SB-53 (Kaliforniya) imza yapılırsa ABD eyalet düzeyinde ilk felaket riski düzenlemesi olacaktır; tasarının çerçevesinde önemli olan, çünkü eyalet düzeyinde düzenleme tarihsel olarak ABD teknolojik politikasında federal eylemlere yol açmıştır.
+ Pratik içeriği: CAIS'in dört sınıf risk çerçevesinde, en geniş toplumsal ölçek risk sınıfı kuralları vardır. Güvenlik kültürü ve örgüt riskleri, bu sınıflardan biridir ve uygulayıcıların en doğrudan kontrol edebileceği bir sınıftır. SB-53 ((Kaliforniya Eyaleti) Eğer yasa imzalandısa, ABD'nin ilk eyalet derecesindeki felaket risk hukuku olacaktır. Bu yasanın çerçevesinin dikkat çekilmesi gerekir, çünkü ABD'nin teknoloji politikası tarihinde, eyalet derecesindeki denetmenler genellikle federal eylemlerden önce gelirler.
 
-## Anlaşım
+## 概念(Konsep)
 
-### CAIS  AI Güvenliği Merkezi
+### CAIS:AI 安全中心 (İAI Güvenliği Merkezi)
 
-- San Francisco'da 2022 yılında Dan Hendrycks ve meslektaşları tarafından kurulmuştur ( "Zhang" adı, mevcut bir ortak kurucu değil, erken bir işbirlikçiyi ifade eder; mevcut liderlik için CAIS web sitesine bakın).
-- Durum: 501 ((c) ((3) kâr amacı gütmeyen kuruluş.
-- Görkemli 2023 sonucu: yüzlerce araştırmacı ve CEO'nun ortak imzaladığı yok olma riskiyle ilgili açıklama. "İS'ten yok olma riskini azaltmak, salgın hastalıklar ve nükleer savaş gibi diğer toplumsal risklerle birlikte küresel bir öncelik olmalıdır" dedi.
-- 2026 çıkışları: Sınır model değerlendirmesi için AI Tablosu, Uzaktan İş İndeksi (Scale AI ile birlikte), Süper zeka Stratejisi Kağıdı, AI Sınırları haber bültenleri.
+- 成立时间:2022年, Dan Hendrycks 和 Oliver Zhang tarafından旧金山'da kuruldu.
+- 法律地位:501(c) 3) 非营利组织──
+- 2023 yılının başlaması: Yok olma riskine ilişkin açıklama, yüzlerce araştırmacı ve CEO 联署。 açıklama: AI'nin yok olma riskini azaltmak, büyük salgın hastalıklar, nükleer savaşlar ve diğer toplumsal riskler gibi küresel bir öncelik haline gelmelidir.
+- 2026 yılının sonucunda: AI Dashboard'ı önde gelen model değerlendirmesi için kullanılır DATAREMOT LABOR INDEX (İL) 合作) 超级智能战略论文(Superintelligence Strategy Paper) 、AI Frontiers 通讯。
 
-### Dört risk çerçevesini
+### Dört risk çerçevesini)
 
-CAIS çerçevesinde, felaketli AI riskini dört üst düzey kategoride gruplandırıyor:
+CAIS  framework将灾难性 AI 风险 dört üst katmanlı kategoriye ayrılmıştır:
 
-1. **Malicious use**: kötü bir oyuncu, AI'yi zarar vermek için kullanır (biyo silah sentezi, yanlış bilgi, siber saldırılar).
-2. **AI races**Laboratuvarlar, şirketler veya ülkeler arasındaki rekabet basıncı, dağıtımın güvenli olduğu noktan öteye doğru ilerlemesini sağlar.
-3. **Organizational risks**: iç laboratuvar dinamikleri (güven kültüründe başarısızlıklar, yetersiz denetim, yetersiz kaynaklı güvenlik) kötü bir uygulama üretir.
-4. **Rogue AIs**: Yeterince yetenekli bir Yapay zeka, insan refahıyla çelişen hedefleri takip eder.
+1. **恶意使用（Malicious use）**Kötü niyetli kişiler, AI'yi kullanarak zararlar getirirler.
+2. **AI 竞赛（AI races）**Laboratuvarlar, işletmeler veya ülkeler arasındaki rekabet basıncı, güvenlik sınırlarını aşan bir dağıtım teşvik etmektedir.
+3. **组织风险（Organizational risks）**Laboratuvar içindeki operasyon sorunları (security culture failure, audit insufficiency, security resources inject insufficient) güvenli olmayan bir yerleşimlere yol açmaktadır.
+4. **失控 AI（Rogue AIs）**: Yeterince yetkin bir AI  İnsan refahı ile çatışma amaçlarını takip etmek.
 
-Bu tek taksonom değil; en çok alıntılanan. Kategoriler birbirini hariç tutmuyor  bir yarışta hız denetimi yapan bir organizasyon tarafından üretilen bir çirkin AI dörttür.
+Bu tek sınıflandırma yasası değil, ama en çok sınıflandırma yasasından bahseder. Bu sınıflar birbirini etkilemez: Bir yarışta hız uğruna denetim kuruluşunun, kontrolsüz bir AI geliştirmesinin, tüm dört riskin içine girmesi.
 
-### Organizasyonel riskin yaşadığı yer
+### 组织风险体现在哪些方面(Organizational risk nerede yaşar)
 
-Dört kategoriden, örgütsel risk uygulanabilir bir laboratuvarın güvenlik kültürü, denetim sıkıntısı, savunma katmanlama ve bilgi güvenliği, ders 1018 kontrolleri ile model gemilerinin gerçekten yer aldığını veya bu kontrollerin kimsenin doğrulanmadığı kontrol listesi öğeleri olup olmadığını belirler.
+Dört sınıf riskten, örgüt riskleri, uygulayıcıların harekete geçmesi en kolayıdır. Laboratuvarın güvenlik kültürü, denetimlerin ciddiyet derecesi, savunma seviyeleri ve bilgi güvenliği, modellerin çevrimiçi hale gelmesiyle ilgili olarak, 10.18 sınıfındaki kontrol önlemleri gerçekten gerçekleşti mi, yoksa sadece kimsenin onaylamadığı bir liste projesi mi haline geldi mi?
 
-Konkret organizasyonel risk levhaları:
+组织风险的具体干预手段:
 
-- **Safety culture**CAIS anketleri bu durumun diğer derecelerin güçlü bir tahmincisi olduğunu buldu.
-- **Rigorous audits**Sadece iç denetimler iyimser raporlar üretir.
-- **Multi-layered defenses**: tek bir katman yeterli değildir (Faz 15'in devam konusu).
-- **Information security**Modelle ağırlık sızdırılması, değerlendirme verileri sızdırılması, izleyici-önleme teknikleri sızdırılması.
+- **安全文化（Safety culture）**CAIS'in araştırması, diğer risk müdahale önlemlerinin uygulanmasını etkili bir şekilde tahmin edebilecek bir gösterge buldu.
+- **严格审计（Rigorous audits）**Bu nedenle, bu süreçte, sadece bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir sürece, bir sürececececece, bir sürecececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececece
+- **多层防御（Multi-layered defenses）**Bu aşamada 15'ün geçişiyle ilgili bir konu var.
+- **信息安全（Information security）**Model:Devayın Kaynağı, Veri Kaynağı, Teknoloji Kaynağı Kontrolü.
 
-### CAISI  AI Standartları ve Yenilikler Merkezi
+### CAISI:AI 标准与创新中心 (İAI Standartları ve Yenilikler Merkezi)
 
-- NIST'de çalışır.
-- Sınır laboratuvarlarıyla gönüllü anlaşmalar yürütüyor.
-- Siber, biyolojik ve kimyasal silah risklerine odaklanan sınıflandırılmamış kapasite değerlendirmeleri yayınlar.
-- CAIS'ten farklı; kısaltmalar çarpışır; hangi birini okuduğunuzu doğrultmak için URL'yi (nist.gov) kontrol edin.
+- NIST'e aittir.
+- Önceki laboratuvarla gönüllü anlaşma projesi yürütmek için.
+- Gizli olmayan yetenek değerlendirmeleri yayınlamak, ağ güvenliği, biyolojik ve kimyasal silah riskleri üzerinde odaklanmak.
+- CAIS farklı kurumdur; kısaltması kolay karışık; kontrol edebilirsiniz.
 
-CAISI'nin rolü, METR'nin özel laboratuvar çalışmalarına (Desin 21) kamu ve hükümet karşıtıdır. CAISI raporları sınıflandırılmamıştır; METR raporları genellikle NDA kapalıdır.
+METR ile laboratuvarın özel olarak yürütülen işbirliği değerlendirmesine göre, CAISI'nin rolü, açık ve hükümetle ilgili bir etkiyi oynamakta.
 
 ### Kaliforniya SB-53
 
-Kaliforniya Senatosu tasarısı (2025 2026 seansı) sınır modellerinden gelen felaket riskini ele alıyor.
+Bu California Eyalet Senatosu Yasası (Yönüm 2025) ön kenar modelinde felaket riskleri için tasarlanmıştır.
 
-- Devlet düzeyinde yükümlülükleri tetikleyen özel kapasite eşiği.
-- AI laboratuvarı çalışanları için haberci koruma.
-- Katastrofik başarısızlıklar için olay raporlama gereksinimleri.
+- 触发州级义务的具体能力值──
+- AI laboratuvarı çalışanlarının habercileri koruma­
+- 灾难性失败的事件报告要求──
 
-Eğer imzalanırsa, ABD eyalet düzeyinde ilk felaket riski düzenlemesi olacaktır. İmza durumuna bakılmaksızın, yasa tasarısının çerçevesinde diğer eyalet mevzuatçılarının soruna nasıl yaklaştığı şekillendirilir. Kaliforniya'daki uygulayıcılar yasa tasarısının durumunu takip etmelidir; diğer yerlerde uygulayıcılar ABD eyalet düzeyinde düzenlemenin nasıl görüneceğini anlamak için okumalıdır.
+Eğer imza bir yasa olursa, bu ABD'nin ilk eyalet düzeyde felaket risk yasası olacaktır. İmza edilmesinden bağımsız olarak, yasa çerçevesinin diğer eyalet mevzuat kurumları tarafından bu sorunu ele alma şeklini etkileyecektir.
 
-### Toplumsal risk tek katmanlı bir sorun değildir.
+### Sosyal ölçek risk tek katlı bir sorun değil)
 
-15'inci aşamada devam eden teması  derin savunma  toplumsal katmanlarda da geçerlidir. Tek bir organizasyon, düzenleme veya çerçeve felaket riski kapatmaz.
+阶段 15 的贯穿主题,即纵深防御,也适用于社会层面――; hiçbir tek organizasyon、法规或框架不能消除灾难性风险――;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-- Laboratuvarlar'ın ölçeklendirme politikaları (Deneyimler 19, 20).
-- Dış değerlendiciler ölçümler yapar (Denevi 21).
-- Sivil toplum izleme ve kamuoyuna yayımlama (CAIS).
-- Hükümet gönüllü programlar ve temel düzenleme (CAISI, SB-53) yürütüyor.
-- Pratikçiler çok katlı kontroller inşa (Düşünmeler 1018).
+- 实验室发布扩展政策 (Büyük bilimsel araştırma ve araştırma)
+- Dışişleri Bakanlığı tarafından değerlendirilmiş ve değerlendirilmiş ürünler
+- 公民社会跟踪并公开信息(CAIS)。
+- Hükümet gönüllü projeler gerçekleştirmek ve bir temel kurulma yönetimi oluşturmak için (CAISI、SB-53)
+- Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler: Ürünler:::: Ürünler:::::::::
 
-Bu, aşama için son sentez: her önceki ders, tamamlılığı herhangi bir tabaka gücünden daha önemli olan bir yığındaki bir katmandır.
+Bu aşamada son olarak bu konular bir araya getirilir: Önceki her ders, bir savunma sisteminin bir katmanına, sistemin tamamlı olup olmadığı, herhangi bir katmanın daha güçlü olup olmadığını daha önemlidir.
 
 ```figure
 a5-four-risks
 ```
 
-## Kullan
+## 动手使用(Yap)
 
-`code/main.py`Bu, bir risk envanteri aracı uygulamaktadır. Bir önerilen dağıtımla, dağıtımın dört risk kategorisine karşı etiketlenmesini ve azaltma kontrol listesini gönderir.
+`code/main.py` Küçük bir riskli listeleme aracı gerçekleştirmek.  Önemli bir projeyi başlatmak için, dört tip riskli listelemeye göre işaretlenir ve hafifleme önlemleri başlatır.  İnsanların yargılarını değiştirmeyen bir anlayış çerçevesinin yardımcı aracıdır.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-`outputs/skill-societal-risk-review.md`Toplum ölçeğinde risk pozisyonu için bir uygulama değerlendiriyor: dört kategoriden hangisine değiniyor, hangi hafiflemeler uygulanıyor, kurumsal risk maruz kalması nedir.
+`outputs/skill-societal-risk-review.md`审查部署'ın sosyal ölçek riskleri ele alma durumu: dört risk sınıfından hangileri içerir, hangi hafifleme önlemleri mevcuttur ve örgüt risk açığa çıkma durumu;
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`. Farklı ölçeklerde üç sentetik dağıtım ekleyin. Dört risk etiketlerinin beklediğinizle uyumlu olduğunu doğrulayın; araçın düşük veya aşırı etiketlendiği bir durum belirleyin.
+1. 运行  İşlem`code/main.py`❖ Üç farklı büyüklükteki bir yapım devreyi girmek; dört tip risk etiketi beklenmiş durumlara uygun olduğunu belirlemek; bir araç daha az veya daha fazla risk örneği bulunmak.
 
-2. CAIS dört risk kağıdı'nı tamamıyla okuyun. Bir risk kategorisini seçin ve 2026'da bu kategoride en önemli gelişme olduğuna inandığınız şey hakkında iki paragraf yazın.
+2. CAIS'in dört sınıf risk makalesini okuyun.
 
-3. California SB-53'in hazırkı taslağını okuyun.
+3. California eyaletinin SB-53'nin mevcut tasarıma göre, felaket riskine karşı mücadeleyi güçlendiren bir kararnı ve bir kararnı da zayıflatmış bir kararnı bulup, bunun nedenlerini açıklayın.
 
-4. Bildiğiniz bir üretim AI dağıtımını seçin (seninki veya yayınlanmış bir tane). Kurumsal risk alt dereceleri ile karşılaştırın: güvenlik kültürü, denetim sıkılığı, çok katlı savunmalar, bilgi güvenliği. En zayıf olan hangisi?
+4. 选择一个你了解的生产 AI 部署 (自产或已公开的)  Organizations风险的各种干预手段评分:安全文化;审计严格程度;多层防防信息安全;  Hangi yönü en zayıf?
 
-5. Dört risk çerçevesinin 2028 versiyonunu çizin ki bu bir yılın ek kapasite ve bir yılın ek dağıtım deneyimi yansıtır. Neyi ekleyeceksiniz, çıkarırsınız veya yeniden gruplandırırsınız?
+5. 2028 yılı 4 sınıf risk çerçevesini, bir yılın kapasitesinin gelişmesini ve bir yılın devreye girme deneyimini ortaya çıkarmak.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| CAIS | "Center for AI Safety" | Non-profit; four-risk framework; 2023 extinction statement |
-| CAISI | "US government AI safety" | NIST Center; voluntary agreements; unclassified evals |
-| Four-risk framework | "CAIS's taxonomy" | malicious use, AI races, organizational risks, rogue AIs |
-| Malicious use | "Bad actor uses AI" | Bioweapons, disinformation, cyberattacks |
-| AI races | "Competitive pressure" | Labs/companies/nations push deployment past safety |
-| Organizational risk | "Lab internal failure" | Safety culture, audit, defenses, infosec |
-| Rogue AI | "Misaligned agent" | Capable AI pursuing goals conflicting with human welfare |
-| California SB-53 | "State-level regulation" | 2025–2026 bill; first US state catastrophic-risk regulation if signed |
+| CAIS | “AI 安全中心（Center for AI Safety）” | 非营利组织；四类风险框架；2023 年灭绝风险声明 |
+| CAISI | “美国政府 AI 安全” | NIST 中心；自愿协议；非涉密评估 |
+| 四类风险框架（Four-risk framework） | “CAIS 的分类法” | 恶意使用、AI 竞赛、组织风险、失控 AI |
+| 恶意使用（Malicious use） | “恶意行为者使用 AI” | 生物武器、虚假信息、网络攻击 |
+| AI 竞赛（AI races） | “竞争压力” | 实验室、企业或国家推动部署越过安全界限 |
+| 组织风险（Organizational risk） | “实验室内部失灵” | 安全文化、审计、防御、信息安全 |
+| 失控 AI（Rogue AI） | “失准智能体” | 有能力的 AI 追求与人类福祉冲突的目标 |
+| 加利福尼亚州 SB-53（California SB-53） | “州级监管” | 2025–2026 年法案；如果签署，将成为美国首部州级灾难性风险法规 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Center for AI Safety](https://safe.ai/) Dört risk çerçevesinin kurumsal evleri.
-- [CAIS — AI Risks that Could Lead to Catastrophe](https://safe.ai/ai-risk) dört riskli kağıt.
-- [CAIS — May 2023 statement on extinction risk](https://safe.ai/statement-on-ai-risk) Kısa ortak açıklama.
-- [NIST CAISI](https://www.nist.gov/caisi) Hükümet karşısında AI standartları ve yenilik merkezi.
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy) laboratuvar düzeyinde yapılan yükümlülükleri toplumsal ölçekte bir çerçeveye bağlar.
+- [AI 安全中心（Center for AI Safety）](https://safe.ai/) 四类风险框架的发布机构──
+- [CAIS — 可能导致灾难的 AI 风险（AI Risks that Could Lead to Catastrophe）](https://safe.ai/ai-risk) 四类风险论文──
+- [CAIS — 2023 年 5 月灭绝风险声明（statement on extinction risk）](https://safe.ai/statement-on-ai-risk) 简短的联合声明──
+- [NIST CAISI](https://www.nist.gov/caisi)                                                                                                                                                                                                                                                              
+- [Anthropic — 测量实际中的智能体自主性（Measuring agent autonomy in practice）](https://www.anthropic.com/research/measuring-agent-autonomy) Laboratuvar seviyesindeki taahhütleri sosyal ölçek risk çerçevesine bağlamak.

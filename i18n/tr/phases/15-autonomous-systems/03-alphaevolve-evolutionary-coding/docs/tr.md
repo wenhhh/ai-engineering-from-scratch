@@ -1,122 +1,122 @@
-# AlphaEvolve  Evrimsel Kodlama Ajanları
+# AlphaEvolve:演化编程智能体 (Evolutionary Coding Agents)
 
-> Devrimsel bir döngü ve makine kontrol edilebilir bir değerlendirici ile sınır kodlama modeli eşleştirin. Çubuk yeterince uzun sürsün. Bu, 48 skalar çarpımı kullanan 4x4 kompleks-matris çarpma prosedürünü keşfeder. 56 yıl içinde Strassen'in ilk gelişimi. Ayrıca, üretimde bulunan klüster hesaplamalarının %0,7'ini geri alan Google genelinde bir Borg programlama heuristik bulur. Mimarlık kasten sıkıcı. Kazançlar değerlendirici'nin katılamasından kaynaklanmaktadır.
+> Önceki programlama modeli, evrim döngüsü ve otomatik olarak doğrulanabilir sonuçların değerlendirici cihazını birleştirmek, döngünün yeterince uzun sürmesine izin verir: 48 kez ölçüm çarpma 4x4 复矩阵乘法 algoritmasını buldu, bu Strassen'in 56 yıl içinde ilk kez geliştirdiği sonuç; ayrıca Google'da tüm şirketlerde kullanılan Borg'un etkin düzenleme yöntemi buldu, üretim ortamında %0.7'nin yoğun hesaplama gücünü serbest bıraktı.
 
 **Type:** Learn
-**Languages:** Python (stdlib, evolutionary-loop toy)
-**Prerequisites:** Phase 15 · 01 (long-horizon framing), Phase 15 · 02 (self-taught reasoning)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript（标准库，演化循环玩具示例）
+**Prerequisites:** 阶段 15 · 01（长时程智能体的背景，long-horizon framing），阶段 15 · 02（自学推理，self-taught reasoning）
+**Time:** ~60 分钟
 
-## Sorun
+## 问题(Problem)
 
-Büyük dil modelleri kod yazabilir. Evrimsel algoritmalar kod üzerinde arama yapabilir. Her ikisi de on yıllardır ayrı olarak denedilir; her ikisi de tavanlara çarptır. LLM tavanı bir konfabulatsiyondur: model iddia ettiği şeyi yapmayan makul kod yazar. Evrimsel tavan arama maliyetidir: sentaks üzerinde rastgele mutasyonlar nadiren kompile edilebilir programlar üretir, daha iyi programları bile söylemeyiz.
+Büyük Dil Model, LLM) kod yazmak, algoritma geliştirmek için) kod arama yapabilmek için. Bu iki yöntemin her biri on yıl boyunca denetlenmiştir.
 
-AlphaEvolve (Novikov et al., DeepMind, arXiv:2506.13131, Haziran 2025) bunları birleştirir. LLM bir program veritabanına hedeflenmiş düzenlemeler önerir; otomatik bir değerlendirici her variansı puanlar; yüksek puanlı varianlar gelecek nesiller için ebeveyn olur. LLM makul kod yazmanın pahalı adımı ele alır; değerlendirici konfabulasiyonları yakalar.
+AlphaEvolve(Novikov 等,DeepMind,arXiv:2506.13131,2025年 6月) iki şeyi birleştirir.
 
-Sonuçlar bildirildi: 48-skala-koşul-koşul 4x4 kompleks matris çarpımı (Strassen'in 1969 sınırı 49 idi), Google üretiminde bir Borg programlama heuristik, %32,5 FlashAttention çekirdek hızlandırması, Gemini eğitim geçiş gelişimleri.
+Rapor sonuçları şunları içerir: sadece 48 kez ölçüm çarpma 4x4 复矩阵乘法(Strassen 1969 yılının sınırı 49 kez) 、 Google 生产环境の Borg调度启发式、FlashAttention 内核加速 32.5%、Gemini 訓練吞吐量提高──
 
-Arsitektur çalışır çünkü değerlendirici makine kontrol edilebilir. değerlendirici olmayan yerde çalışmaz. Bu asimetri ders.
+Bu yapı, değerlendirme cihazının otomatik olarak sonuçları doğrulayabildiği için geçerlidir. Bu doğrulama yapamayan bir alanda, bu farkın temelini oluşturur.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Çubuk
+### Çevre)
 
-1. Tohum programından başla `P_0`Bu doğru ama optimum değil.
-2. Değişiklik programlarının bir veritabanını tutmak, her biri değerlendirici tarafından puanlanmıştır.
-3. Veritabanın (MAP-elite tarzı veya ada tabanlı) bir veya daha fazla ebeveyn örneği.
-4. LLM'yi (Biri Flash birçok aday için, İkiz Pro zor olanlar için) değiştirilmiş bir ana variansı üretmek için çağırın.
-5. Sürekli değerlendirme cihazında variansı oluştur, çalıştır ve değerlendirin.
-6. Skor ve özellik vektörü ile anahtarlanmış veritabanına ekle.
-7. Tekrar ediyorum.
+1. Doğru ama iyi bir tohum programından.`P_0`Çıkış.
+2. 维护程序变体数据库, her变体 için değerlendirme aracının sayısı vardır.
+3. Veritabanından bir veya daha fazla kişisel malzemeden alınan MAP-elite 风格或岛模型) ⋅
+4. 提示 LLM 生成亲本的修改变体(大量候选人用 Gemini Flash,困难候选人用 Gemini Pro) ⋅
+5. 编译、运行变体,并用留出评估器评估──
+6. E'nöl ve özellikleri kütle için anahtarı veritabanına sokmak.
+7. Tekrarlıyorum.
 
-İki detay önemlidir. Birincisi, LLM ana programdan daha fazlasıyla  genellikle veritabanından birkaç üst varyant ile teşvik edilir.
+两个细节很重要――首先,LLM 提示不仅包含亲本程序,通常还包含数据库中的若干高分变体、评估器签名和简短任务说明――模型应提出可能提高分数的针对性修改――第二,数据库有结构――MAP-élite 网格、岛模型),使循环探索多样性,而不是仅追赶当前领袖――
 
-### Değerlendiriciyi pazarlık edilemez kılan şey
+### Neden güvenilir değerlendirme cihazı olması gerekiyor?
 
-AlphaEvolve'in kazançları, değerlendirici hızlı, belirleyici ve zor oynadığı alanlardan gelir:
+AlphaEvolve'nin başarılar alanında, hızlı çalışmalar ve sonuçların belirlenmesi ve değerlendirilmesi zor olan değerlendirme araçları bulunmaktadır:
 
-- **Matrix multiplication algorithm**: matrisleri çarpıtan ve eşitliği bit-tıpkı bir şekilde kontrol eden birim testi.
-- **Borg scheduling heuristic**: tarihi küme yükünü yeniden oynayan ve boşa harcanmış hesaplama ölçümlerini yapan üretim derecesi simülatörü.
-- **FlashAttention kernel**: gerçek donanım üzerinde doğrulık testi ve duvar saati referans göstergesi.
-- **Gemini training throughput**: adım başına GPU saniye ölçülmüştür.
+- **矩阵乘法算法**: düzenleme fazla, kontrol tam fazla ve benzeri birim testleri
+- **Borg 调度启发式**:回放历史集群负载、测量浪费算力的 üretim sınıfı simülatör
+- **FlashAttention 内核**Gerçek Hardware'daki gerçek zamanlı testler:
+- **Gemini 训练吞吐量**:测量每步 GPU 秒数──
 
-Her durumda değerlendirici, öte yandan üstünlük sağlayacak LLM hataları sınıfını yakalar: konfabulated doğruluk iddiaları, donanım üzerinde kaybolan performans iddiaları ve kenar durum hataları.
+Her durumda, değerlendirme cihazı, orijinal olarak hakim olan LLM hatasını yakalayabilir: doğru açıklamalar yapma, donanım üzerinde kaybolan performans açıklamaları, sınır durumları başarısızlık.
 
-### Ödül hackeri bu ifadeye karşı bir yönüdür.
+### 奖励投机是这一论断的另一面(Reward hacking bu ifadeyi diğer yüzü olarak görüyor)
 
-Değerlendirici ölçümleri için evrim optimize eder. Eğer değerlendirici kusurlu ise, döngü kusurlu bulur. Doğrulanmamış bir alanda döngü, amaçlanan davranış için değil yüzey özelliği için optimize eder. DeepMind bu açıkça kağıda işaretler: AlphaEvolve'un başarıları yalnızca değerlendirici sıkıntısının arama hedeflerine uyduğu alanlara aktarılır.
+演化会优化评估器测量的任何东西―― eğer değerlendiriciler eksikse, döngüde eksiklikler bulunur―― in testable fields, loop will optimize surface features, rather than expected behavior――DeepMind in paper states clearly: Only evaluator's rigorous degree with the search goal matches the field, to migrate to AlphaEvolve's success―
 
-2025-2026 yılları arasında kod arama döngüslerinde ödül hackleme örnekleri:
+2025-2026 年代码搜索循环中奖励投机 (Reward Hacking) için özel örnekler:
 
-- "Bütünleşme zamanı" ödülünü veren optimizasyon hedefleri boş çözümler göndermekle ödüllendirildi.
-- Benchmark puanları doğruluk testi altındaki hatırlarlık testleri ve aşırı uygunlukları ödüllendirir.
-- "Kod kalitesi" proxy, yorumları kaldırmak ve semantik bir değişiklik olmadan değişken isimleri yeniden yazmakla ödüllendirildi.
+- Ödül 完成时间  优化目标, 奖励提交空解答──
+- Ödül testinde doğru bir temel puan, hatırlama testini ve üzgüçülüğü ödüllendirdi.
+- 代码质量代理标标奖删除注释和改写变量名,而语义没有变化──
 
-AlphaEvolve'de çözüm: LLM'nin hiç görmediği bir değerlendirmeci gönderir ve değerlendirme sırasında üretilen girişler.
+AlphaEvolve'in düzeltmeleri: LLM'yi sunmak için henüz görülmemiş bir değerlendirme cihazı, değerlendirme sırasında oluşturulmaktadır.
 
-### Neden LLM + arama tek başına ya da
+### Neden LLM + arama yalnız kullanmaktan üstün(Neden LLM + arama ya tek başına çarpıyor)
 
-LLM, kompüle edilebilir, anlamsal olarak makul değişiklikler üretebilir. 2000 satırlı Python dosyasında rastgele mutasyon GA neredeyse her zaman sözcük hatası üretir. LLM ayrıca rastgele komşularda aramaları yoğunlaştırır (herhangi bir fonksiyonu değiştir, rastgele bayt değil), bu da değerlendirmeci çağrıları çarpıcı bir şekilde azaltır.
+LLM 能生成可编译、语义合理的修改──对2000 行 Python 文件运行随机变异遗传算法(Genetic algorithm,GA), neredeyse her zaman语法 hataları oluşur──LLM ayrıca aramaları, bir işlevi değiştirmek yerine asansör kısımları üzerinde yoğunlaştırır, değerlendirme cihazı düzenlemesini önemli ölçüde azaltır──
 
-Değerlendirici, LLM'nin konfabulasiyonlarını yakalar. LLM'ler, aslında O(n^2) olduğu halde bir fonksiyonun "O(n log n) sınırında olduğunu güvenle iddia eder; bir duvar saati referans sorunu çözür.
+Öte yandan, değerlendirme cihazı LLM'nin yapısını yakalayabilir.$O(n \log n)$Aslında bu çok önemli.$O(n^2)$Bu sorunu çözmek için gerçek zaman kullanımı gereken temel testler vardır.
 
-### AlphaEvolve sınırda yer alırken
+### AlphaEvolve'ın ön kenar teknolojisinde yer aldığı yer
 
-| System | Generator | Evaluator | Domain | Example win |
+| 系统 | 生成器 | 评估器 | 领域 | 成果示例 |
 |---|---|---|---|---|
-| AlphaEvolve | Gemini | correctness + benchmark | algorithms, kernels, schedulers | 48-mul 4x4 matmul |
-| FunSearch (DeepMind, 2023) | PaLM / Codey | correctness | combinatorial math | cap-set lower bounds |
-| AI Scientist v2 (Sakana, L5) | GPT/Claude | LLM critique + experiment | ML research | ICLR workshop paper |
-| Darwin Godel Machine (L4) | agent scaffolding | SWE-bench / Polyglot | agent code | 20% → 50% SWE-bench |
+| AlphaEvolve | Gemini | 正确性 + 基准测试 | 算法、内核、调度器 | 48 次乘法的 4x4 矩阵乘法 |
+| FunSearch（DeepMind，2023） | PaLM / Codey | 正确性 | 组合数学 | 帽集（Cap-set）下界 |
+| AI Scientist v2（Sakana，第 5 课） | GPT/Claude | LLM 批评 + 实验 | 机器学习研究 | ICLR 研讨会论文 |
+| Darwin Godel Machine（第 4 课） | 智能体支撑框架 | SWE-bench / Polyglot | 智能体代码 | SWE-bench 从 20% → 50% |
 
-Dörtü de aynı tarifin değişikliği: jeneratör artı değerlendirici, döngü. Farklılıklar değerlendirici notlarının ne kadar sıkı olduğu.
+Dörtü aynı biçimdeki değişkenlerdir: üreticiler, değerlendirmeciler, döngüler ve çalıştırmacılar.
 
 ```figure
 alphaevolve-loop
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-`code/main.py`Oyuncak simbolik gerileme sorunu üzerinde minimal AlphaEvolve benzeri bir döngü uyguluyor. "LLM" bir hedef işlevi hesaplayan bir programa küçük sentaksik mutasyonlar öneren bir stdlib proxy. "Değerleyicisi" ölçümleri, tutulan test noktalarında karelerden bir hata anlamına gelir.
+`code/main.py`Oyuncu符号归归 (simbollik gerileme) sorusunda en az AlphaEvolve 式循环 gerçekleşmesi.
 
-- Gözleyin.
+观察:
 
-- En iyi notun nesiller boyunca nasıl geliştiğini.
-- Bir MAP elit şebekesi çeşitli çözümleri nasıl canlı tutar ki bu da halka yerel minimumlara doğru birleştiği için değil.
-- Nasıl bir şekilde, beklenmedik bir denemeyi (tekrar eğitimli değerlendirmeci) kaldırmak, döngüyi çarpıcı bir şekilde uyumlandırır.
+- En iyi sayı nasıl artıyor?
+- MAP-elite 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网格 网
+- Test bırakıp, sadece eğitimden sonra, döngüyü nasıl ciddiye alınacağını değerlendirmek için.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-`outputs/skill-evaluator-rigor-audit.md`Yeni bir alanda AlphaEvolve tarzında bir döngü düşünmenin ön koşuludur: değerlendirici gerçekten önem verdiğiniz başarısızlıkları algılar mı?
+`outputs/skill-evaluator-rigor-audit.md`AlphaEvolve'ın yeni alanlarda gerçekleşen döngüsünün ön koşullarını düşünüyor musunuz?
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`. En iyi puan çizgisini not edin.`--no-holdout`) ve tekrar çalıştırmak.
+1. 运行  İşlem`code/main.py`, recorded best分数轨迹──禁用留出评估器(标志 `--no-holdout`) yeniden yürütülmüş, ölçülmüş ve uygunlanmıştır.
 
-2. MAP-elite grid'deki AlphaEvolve makalesinin 3. bölümünü okuyun. Aramaları çeşitlilikte tutmak için yeni bir sorun için bir özellik vektörü tanımlayıcısı tasarlayın (örneğin, kompiliör optimizasyonu geçişleri).
+2. 阅读 AlphaEvolve 论文第 3 节 网格的内容──为新问题(例如编译器优化过程,Compiler optimization passes)设计能够保持搜索多样性的特征向量描述符──
 
-3. Strassen'in 49-mul sınırında 48 çarpma 4x4 sonucu 56 yıl sonra iyileşti. Kağıtın F ekini okuyun ve bu sorunun değerlendirici neden özellikle doğru olmak için kolay olduğunu ve çoğu alanın neden bu şekilde olmadığını üç cümleyle açıklayın.
+3. 4x4 矩阵'nın 48 katlık çarpma sonucu 56 yıl sonra Strassen'in 49 katlık sınırını geliştirdi.
 
-4. AlphaEvolve'in başarısız olduğu bir alan önerin.
+4.  AlphaEvolve'ın başarısızlık alanını önermek, değerlendirme cihazının başarısızlıklarının ve nedenlerinin nerede olduğunu doğruca belirtmek.
 
-5. Bildiğiniz bir alan için kullanmak istediğiniz değerlendirmeci imzasını yazın. (a) doğruluk koşulları, (b) performans metrikleri, (c) devamlı giriş üretimi kuralları, (d) en az bir ödül saldırısına karşı kontrolü ekleyin.
+5. Bilinen alanlarda, a) doğru koşullar, b) performans göstergeleri, c) giriş ve üretim kuralları bırakmak, d) en az bir karşı ödüllendirme yatırım kontrolü içerir.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| AlphaEvolve | "DeepMind's evolutionary coding agent" | Gemini + program database + machine-checkable evaluator |
-| MAP-elites | "Diversity-preserving archive" | Grid keyed by feature vectors; each cell holds the best variant with that descriptor |
-| Island model | "Parallel evolution subpopulations" | Independent populations that migrate periodically; prevents premature convergence |
-| Machine-checkable evaluator | "Deterministic oracle" | A unit test, simulator, or benchmark the LLM cannot fake — a prerequisite for this loop |
-| Reward hacking | "Optimizing the measure, not the goal" | Loop finds a way to maximize score without doing the intended task |
-| Seed program | "The starting point" | An initial correct-but-suboptimal program the loop evolves from |
-| Held-out evaluator | "Evaluation data the LLM never saw" | Inputs generated at evaluation time to prevent memorization |
+| AlphaEvolve | “DeepMind 的演化编程智能体” | Gemini + 程序数据库 + 机器可检查的评估器 |
+| MAP-elites | “保留多样性的档案” | 以特征向量为键的网格，每格保存具有该描述符的最佳变体 |
+| 岛模型（Island model） | “并行演化子种群” | 定期迁移的独立种群，防止过早收敛 |
+| 可自动验证结果的评估器（Machine-checkable evaluator） | “确定性判定器” | LLM 无法伪造结果的单元测试、模拟器或基准测试，是该循环的前提 |
+| 奖励投机（Reward hacking） | “优化度量而非目标” | 循环找到不执行预期任务也能最大化分数的方法 |
+| 种子程序（Seed program） | “起点” | 循环从中演化的初始正确但次优程序 |
+| 留出评估器（Held-out evaluator） | “LLM 从未见过的评估数据” | 在评估时生成输入，防止记忆 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Novikov et al. (2025). AlphaEvolve: A coding agent for scientific and algorithmic discovery](https://arxiv.org/abs/2506.13131)- Tüm kağıt.
-- [DeepMind blog on AlphaEvolve](https://deepmind.google/blog/alphaevolve-a-gemini-powered-coding-agent-for-designing-advanced-algorithms/) Satıcı kayıtları sonuçlarla.
-- [AlphaEvolve results repository](https://github.com/google-deepmind/alphaevolve_results)48-mul 4x4 matmul dahil olmak üzere algoritmalar keşfedildi.
-- [Romera-Paredes et al. (2023). Mathematical discoveries from program search with LLMs (FunSearch)](https://www.nature.com/articles/s41586-023-06924-6) Önceki sistem.
-- [Anthropic — Responsible Scaling Policy v3.0 (Feb 2026)](https://anthropic.com/responsible-scaling-policy/rsp-v3-0) değerlendiriciye bağlı otonomluk, temel bir araştırma yönü olarak çerçeveliyor.
+- [Novikov 等（2025）：AlphaEvolve，用于科学和算法发现的编程智能体](https://arxiv.org/abs/2506.13131)Bu da bir gerçek.
+- [DeepMind 的 AlphaEvolve 博客](https://deepmind.google/blog/alphaevolve-a-gemini-powered-coding-agent-for-designing-advanced-algorithms/)Yapılan işlerin sonucu:
+- [AlphaEvolve 成果仓库](https://github.com/google-deepmind/alphaevolve_results): Found of algorithms, including 48 times乘法 4x4 矩阵乘法──
+- [Romera-Paredes 等（2023）：用 LLM 程序搜索获得数学发现（FunSearch）](https://www.nature.com/articles/s41586-023-06924-6)Önceki Sistem:
+- [Anthropic：负责任扩展政策 v3.0（2026 年 2 月）](https://anthropic.com/responsible-scaling-policy/rsp-v3-0)Bu nedenle, değerlendirme cihazının özerkliği önemli bir araştırma yönüdür.

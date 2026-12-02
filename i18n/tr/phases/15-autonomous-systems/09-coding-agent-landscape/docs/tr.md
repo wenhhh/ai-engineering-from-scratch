@@ -1,117 +1,117 @@
-# Özerk Kodlama Ajanları Landskapı (2026)
+# Öz主编程智能体版图(Autonom Kodlama Ajanı Manzarası,2026)
 
-> SWE-bench Verified, üç yıl içinde% 4'ten% 80,9'a yükseldi. Aynı Claude Sonnet 4.5 SWE-agent v1 üzerinde 43.2% ve Cline otonom üzerinde 59.8% puan aldı. OpenHands (eski OpenDevin) MIT lisanslı en aktif platformdur ve CodeAct döngüsü, JSON araç çağrıları yerine doğrudan bir kum kutusunda Python eylemlerini gerçekleştirir. Başlık sayıları bir metodolojik sorun saklar: SWE-bench Verified görevlerinin 500'inden 161'si sadece 12 satır değişikliğine ihtiyaç duyar ve SWE-bench Pro (10+ satır görevleri) aynı sınır modelleri için 2359%'a sahiptir.
+> SWE-bench Verified, üç yıl içinde %4'ten %80.9'a yükseldi. Aynı Claude Sonnet 4.5'in SWE-agent v1'de %43.2'e yükseldi. Cline bağımsız modunda %59.8'e ulaştı. Model çevresindeki支 framework bugün modelin kendisiyle aynı derecede önemlidir. OpenHands (şimdi OpenDevin) en aktif MIT lisans platformu, CodeAct'i doğrudan Python hareketlerini gerçekleştirmek için kullanıyor. JSON aracı yerine.
 
 **Type:** Learn
-**Languages:** Python (stdlib, CodeAct vs JSON tool-call comparison)
-**Prerequisites:** Phase 14 · 07 (Tool use), Phase 15 · 01 (Long-horizon agents)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript（标准库，CodeAct 与 JSON 工具调用对比）
+**Prerequisites:** 阶段 14 · 07（工具使用，Tool use），阶段 15 · 01（长时程智能体，Long-horizon agents）
+**Time:** ~45 分钟
 
-## Sorun
+## 问题(Problem)
 
-Doğru soru şu: işime uyan bir görev dağılımında, üretimdeki asfaltla, sonundan sonuna kadar hangi güvenilirliğe sahip olacağım?
+ Hangi programlama akıllı vücut en iyi                                                                                                                                                                                                                                                          
 
-2022 ile 2026 yılları arasında alan, asfaltlama  kurtarma katmanı, planlayıcısı, kum kutusu, düzenleme-temizleme döngüsü, geri bildirim biçimi  yük taşıyan olduğunu öğrendi. Claude Sonnet 4.5 SWE-agent v1 üzerinde SWE-benç Verified üzerinde %43,2 puan aldı; aynı model Cline'in otonom asfaltında %59,8 puan aldı. 16.6 mutlak fark noktaları, aynı ağırlıklar. Temel model bir bileşen; döngü üründür.
+2022'den 2026'ya kadar, endüstriler, kontrol katmanı, planlamacı, çanta, edit verification döngüsü, karşı  biçimi, dahil olmak üzere çok önemli bir yapı olarak fark etti. Claude Sonnet 4.5 配 SWE-agent v1, SWE-bençinde Verified elde etti 43.2%; aynı model Cline bağımsız çerçeveye yerleştirildi, elde etti 59.8%;;
 
-Yanındaki sorun, referans doyumu geri dönüşleri gizlemektir. SWE-bench Verified doymaya yakın ve kolay görev kuyruğu (161'i 500 görevin içinde ≤2 satır gerektirir) en yüksek puanları çıkarır. Gerçek dünya kalitesi SWE-bench Pro gibi dağıtımlarda daha iyi ölçülür (10+ satır değişimleri), aynı liderlerin hala 2359%'da oturduğu yerlerde.
+Diğer bir sorun ise, temel hazırlık sonuçları yakın ve sonra, pratik yeteneklerin geri adımlarını gizleyebilir. SWE-benç Verified has approached 和, difficulty distribution in the middle of the simple tasks. 500 sorunun 161 sorunu sadece ≤2 行 değiştirilmelidir.
 
-## Anlaşım
+## 概念(Konsep)
 
-### SWE-benç, bir paragraf
+### Bir paragraf, SWE-bench, bir paragraf)
 
-SWE-bench (Jimenez ve diğerleri) gerçek GitHub sorunlarını temel gerçeklik patchleriyle alır ve bir ajanı test paketini geçiren bir patch üretmesini ister. SWE-bench Verified (OpenAI, 2024) belirsiz ve kırık görevleri kaldırılan insan kuralı 500 görev alt kümesidir. SWE-bench Pro, 10+ değişim çizgisi gerektiren daha zor halefi  görevlerdir.
+SWE-bench(Jimenez等) GitHub'un gerçek düzeltmelerini kullanmak, 10 ̊ üzerinde düzeltmeler gerektirir. SWE-bench Verified(OpenAI,2024) ise, gizemli ve sorunlu görevleri kaldırmak için 500 ̊ dizisi, değiştirilmiştir.
 
-### 2022 → 2026 eğri aslında ne gösteriyor
+### 2022 → 2026 曲线实际展示了什么(2022 → 2026 eğri aslında ne gösterir)
 
-- **2022**: %4'lik araştırma modelleri çiğ SWE-benç üzerinde.
-- **2024**: GPT-4 + Devin tarzı asfaltlama %14; SWE-ağentme %12
-- **2025**: Claude 3.5/3.7 Aider ve SWE ajanı içindeki Sonet 40~55% aralığına doğru ilerler.
-- **2026**Claude Sonnet 4.5 ve SWE-bencinde 70~80%+'de sınır rekabetçileri Verified.
+- **2022**:研究模型在原始 SWE-bench 上约 ~4%──
+- **2024**:GPT-4 + Devin 式框架 ~ ~ 14%;SWE-agent ~ ~ 12%
+- **2025**SWE-Agent Ortalama Claude 3.5/3.7 Sonet  40 55% 
+- **2026**:Claude Sonnet 4.5 及前沿竞争者在SWE-bench Verified 达到7080%+──Epoch AI 排行榜实时跟踪──
 
-İndirme üç bileşik kaynaktan geldi: daha iyi temel modeller, daha iyi asfaltlama (CodeAct, yansıma, doğrulayıcı döngüler) ve daha iyi referanslar (Tahqiqatlı gürültü çıkarma).
+斜率 üç birbirinden toplanan kaynağından geliyor: daha iyi temel model, daha iyi çerçeve, daha iyi temel, daha iyi bir temel, daha iyi bir ses çıkarma, daha iyi bir ses çıkarma, daha iyi bir ses çıkarma, daha iyi bir ses çıkarma, daha iyi bir ses çıkarma, daha iyi bir ses çıkarma, daha iyi bir ses çıkarma, daha iyi bir ses çıkarma ve daha iyi bir ses çıkarma.
 
-### CodeAct vs JSON araç çağrıları
+### CodeAct ile JSON 工具调用(CodeAct vs JSON araç çağrıları)
 
-OpenHands (All-Hands-AI, arXiv:2407.16741, eski OpenDevin) belirli bir mimari bahis yaptı: bir host tarafından dekode edilen ve uygulanan JSON araç çağrılarını yayımlayan modelin yerine, model Python kodu yayar ve Jupyter tarzı bir çekirdeği onu kum kutuunda çalıştırabilir. Ajan dosyaları, zincir araçlarını döngüye alabilir ve bir eylem içinde kendi istisnalarını yakalayabilir.
+OpenHands(All-Hands-AI,arXiv:2407.16741,原 OpenDevin) belirli bir yapısal seçeneği kullanır:模型不输出由宿主解码执行的JSON工具调用,而输出Python代码,由Jupyter 风格内核在沙箱运行──智能体能在一个动作中遍历文件、串联工具、捕获自身异常──
 
-- İşbirliği:
+权衡如下:
 
-- **JSON tool calls**: her eylem bir dönüştür; denetleme kolay; kısıtlı kompozisyon; varsayılan olarak güvenli çünkü her çağrı açık bir onaylayıcıdan geçer.
-- **CodeAct**: bir eylem tüm bir program olabilir; kompozisyonal; sert bir kum kutusu gerektirir (OpenHands Docker izolasyonunu kullanır); başarısızlık modları kum kutusu çalıştırma süresi izin veren her şeyi içerir.
+- **JSON 工具调用（JSON tool calls）**Her seferinde bir sıra, kolay denetim, sınırlı bir yapılama yeteneği, her seferinde açık bir denetim aracılığıyla yapılan bir düzenleme nedeniyle,
+- **CodeAct**Bir hareket tamamlanmış bir süreç olabilir; bir araya getirmek; bir sandıkın güçlenmesi gerekir.
 
-Her iki mimarlık da üretimde. CodeAct açık platformlarda (OpenHands, smolagents) baskındır. JSON araç çağrıları, icracıyı sağlayan sağlayıcı kontrol ettiği yönetilen hizmetlerde (Anthropic Managed Agents, OpenAI Asistanları) baskın kalır.
+两种架构都投入生产――CodeAct 在开放平台(OpenHands、smolagents) 主导; JSON 工具调用仍主导执行器受服务商控制的托管服务(Anthropic Managed Agents、OpenAI Asistences)
 
-### 2026 manzarasında asfaltlar
+### 2026 yılın çerçevesinde (Şekiller 2026 manzarasında)
 
-| Scaffold | License | Execution model | Notable property |
+| 框架 | 许可证 | 执行模型 | 显著特点 |
 |---|---|---|---|
-| OpenHands (OpenDevin) | MIT | CodeAct in Docker | Most active open platform; event-stream replayable |
-| SWE-agent | MIT | Agent-Computer Interface (ACI) | First end-to-end SWE-bench scaffold |
-| Aider | Apache-2 | edit-via-diff in local repo | Minimal scaffold, strong regression stability |
-| Cline | Apache-2 | VS Code agent with tool policy | Highest-scoring open scaffold on Sonnet 4.5 |
-| Devin (Cognition) | Proprietary | Managed VM + planner | First "AI software engineer" product category |
-| Claude Code | Proprietary | Permission modes + routines | Lesson 10 covers the agent loop in detail |
+| OpenHands（OpenDevin） | MIT | Docker 中的 CodeAct | 最活跃开放平台；事件流可重放 |
+| SWE-agent | MIT | 智能体计算机接口（Agent-Computer Interface，ACI） | 首个端到端 SWE-bench 框架 |
+| Aider | Apache-2 | 通过差异补丁编辑本地仓库 | 框架精简，较少出现能力退步 |
+| Cline | Apache-2 | 带工具策略的 VS Code 智能体 | Sonnet 4.5 上得分最高的开放框架 |
+| Devin（Cognition） | 专有 | 托管虚拟机 + 规划器 | 首个“AI 软件工程师”产品类别 |
+| Claude Code | 专有 | 权限模式 + 例行任务 | 第 10 课详述其智能体循环 |
 
-### Neden asfaltlar üstünlük kazanıyor?
+### 支框架为何起主导作用 (Satırlama neden üstünlük kazanıyor)
 
-Bir kodlama koşusu uzun ufuklu bir yoldur (Dene 1) Merdivenler boyunca güvenilirlik bileşikleri.
+Programlama ve çalışma biçimi: 1. sınıf, güvenilirlik, aşamalar arasında birikim;
 
-1. **Retrieval**SWE-Agent'in ACI, OpenHands'in dosya indeksleri ve Aider'in repo haritası hepsinin saldırısı.
-2. **Verifier loop**SWE-benç üzerinde 10+ puan delta ile testler yapılır, yığın izlerini okur ve tekrar denenilir.
-3. **Failure containment**Bu nedenle, bir verifiyeci döngüsü ile ve olmadan aynı model iki farklı ürüne benziyor.
+1. **检索（Retrieval）**Bu sorunu çözmek için, bir sürü yardımcı biraderin depoya yerleştirilmesi ve bu sorunun çözülmesi için biraderin biraderin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinin biraderinde bulunması ile biraderin biraderin biraderin biraderin biraderin biraderin biraderin biraderin biraderin biraderin biraderin biraderin biraderin biraderin biraderin biraderin biraderin biraderin biraderin biraderin biraderin biraderin biraderin biraderin biraderin biraderin biraderin.
+2. **验证器循环（Verifier loop）**Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çekilme: Çilme: Çilme: Çilme Çilme Çilme Çilme Çilme Çilme Çilme Çilme Çilme Çilme Çilme Çilme Çilme Çilme Çilme Çilme Çilme Çilme Çilme Çilme Çilme Çilme Çilme Çil Çilme Çilme Çilme Çilme Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç
+3. **故障遏制（Failure containment）**Bu model, iki ürün gibi görünen, kanıtlanmayan bir döngü ile oluşur.
 
-### Benchmark saturasyonu ve gerçek dağılım
+### 基准和与真实分布 (Benchmark doymuşluğu ve gerçek dağılım)
 
-OpenHands yazarları ve Epoch AI hem SWE-bench Verified'in kolay bir kuyruğu olduğunu belirtti: 500 görevden 161'i sadece 12 değişim çizgisi gerektirir. Yüksek puanlar kısmen bu kuyruğun etkisiyle hareket eder. SWE-bench Pro 10+ çizgi değişimlerine sınırlandırır ve sınır sistemleri için bile 2359% aralığında puanlar verir. Üretim dağılımınız neredeyse kesinlikle Verified'e göre Pro'ya daha yakındır.
+OpenHands yazarı ve Epoch AI'nin belirttiği gibi,SWE-bench Verified has a simple task尾部:500 题 out of 161 题 only needs 12 行修改──高分部分由此驱动──SWE-bench Pro 限定 10 行以上修改,即使前沿系统也只得到2359%──你的生产分布几乎肯定更接近Pro,而不是 Verified──
 
-Bir ajan seçimi için etkisi: kendi hata arka arkadasının Pro'ya benzer bir alt kümesini çalıştırın. Önemli olan puan, gönderdiğiniz görevlerin temsilcisi olan puanıdır.
+Bu seçeneğe göre, akıllı bedenin kendi beklenmedik eksiklikler listesinden bir dizi zorluk seçilmesi gerekir Pro gibi görevlere benzer testler yapılması için.
 
 ```figure
 a5-scaffold-delta
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-`code/main.py`sabit bir mini görev dağılımında iki oyuncak ajanı asfaltı karşılaştırılır:
+`code/main.py`Sıkı bir görev dağılımında iki oyuncak çerçevesine karşı karşı:
 
-1. A.**JSON tool-call**Bir turda bir hareket yapan bir heykel.
-2. A.**CodeAct**Bir harekete küçük bir Python fragmanı gönderebilecek bir heykel.
+1. Her seferinde bir hareket yapıyoruz.**JSON 工具调用**Çerçeve
+2. Her hareket Python ' un küçük bir bölümünü çıkarabilir .**CodeAct**Çerçeve
 
-Her ikisi de bir "model" (deterministik kurallar) kullanır, bu nedenle karşılaştırma asfaltı model kalitesinden ayırır.
+两者都使用模型(确定性规则),从而将框架差异与模型质量分离──输出展示,CodeAct daha az kez daha fazla görev çözmek için kullanılır,代价是单动作影响范围(Blast radius)更大──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-`outputs/skill-scaffold-audit.md`kabul edilmeden önce önerilen kodlama ajanı asfaltını denetlemenize yardımcı olur: geri alım kalitesi, doğrulayıcı varlığı, kum kutu izolesi ve referans değerinden dağıtım için uygunluk.
+`outputs/skill-scaffold-audit.md` Çerçeve ön denetim: inceleme kalitesi, verici olup olmadığını, sandık ayrımı, temel hazırlık ve dağılım uyumluluğu
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`Her bir asfalt aynı görev setinde kaç dönüş yapar?
+1. 运行  İşlem`code/main.py` Aynı görev topluluğunda, her çerçeve ne kadar zaman kullanır?
 
-2. OpenHands kağıdı okuyun (arXiv:2407.16741). Kağıt CodeAct'in karmaşık görevlerde JSON aracı çağrılarını yendiğini iddia ediyor. Kağıtın kabul ettiği bir başarısızlık modunu tanımlayın ve bu modun üretimde ne zaman baskın olacağı konusunda bir cümle yazın.
+2. 阅读OpenHands 论文(arXiv:2407.16741)。论文 CodeAct'in karmaşık görevlerde JSON 工具调用'tan üstün olduğunu belirtir.
 
-3. İki dosya boyunca 10+ değişim satırı gerektiren bir hata arka arkadan bir görev seçin. (a) JSON araç çağrıları ve (b) CodeAct altında bir sınır modeli için uçtan sona başarı olasılığını tahmin edin. Boşluğu haklı çıkarın.
+3. Bu nedenle, bir programın bir parçası olarak, bir programın bir parçası olarak, bir programın bir parçası olarak, bir programın bir parçası olarak, bir programın bir parçası olarak, bir programın bir parçası olarak, bir programın bir parçası olarak, bir programın bir parçası olarak, bir programın bir parçası olarak, bir programın bir parçası olarak, bir programın bir parçası olarak, bir programın bir parçası olarak, bir programın bir parçası olarak, bir programın bir parçası olarak, bir programın bir parçası olarak, bir programın bir parçası olarak, bir programın bir parçası olarak, bir programın bir parçası olarak, bir programın bir parçası olarak, bir programın bir parçası olarak, bir programın bir parçası olarak, bir programın bir parçası olarak, bir programın bir parçası olarak, bir programın bir parçası olarak, bir programın bir parçası olarak, bir programın bir diğerine, bir programın bir diğerinden, bir diğerine, bir diğerine, bir diğer bir diğerine, bir diğer bir diğerine, bir diğer bir diğerine, bir diğer bir diğerine, bir diğer bir diğerine, bir diğer bir diğerine, bir diğer bir diğer diğer diğerine, bir diğer diğer bir diğerine, bir diğer diğer diğer diğerine, bir diğer diğer diğer diğer diğer, diğer diğer diğer diğer diğer, diğer diğer diğer diğer, diğer diğer diğer diğer, diğer diğer diğer, diğer diğer diğer, diğer diğer, diğer diğer, diğer diğer diğer, diğer diğer, diğer diğer, diğer diğer, diğer diğer, diğer diğer diğer, diğer, diğer diğer, diğer diğer, diğer diğer, diğer diğer diğer, diğer, diğer diğer, diğer diğer, diğer, diğer diğer diğer, diğer, diğer, diğer diğer, diğer diğer, diğer, diğer, diğer diğer, diğer diğer, diğer, diğer, diğer diğer, diğer, diğer, diğer, diğer, diğer, diğer diğer, diğer, diğer diğer diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer diğer, diğer, diğer, diğer diğer diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer diğer, diğer, diğer, diğer diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer, diğer,
 
-4. SWE-bench Verified'de 161 tek dosya, 12 satırlı görev var. Onları dışlayan bir puan oluşturun.
+4. SWE-bench Verified 161 个单文件、12 行任务──构建排除它们的分数,排行榜如何重排?
 
-5. "SWE-bench Verified" (OpenAI) başlatmayı okuyun.
+5. 阅读 OpenAI介绍 SWE-bench Verified,解释移除模糊任务的具体方法,并指出选会遗漏的一类任务──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| SWE-bench | "Coding benchmark" | Real GitHub issues with ground-truth patches and test suites |
-| SWE-bench Verified | "Cleaned subset" | 500 human-curated tasks, easier-tail present |
-| SWE-bench Pro | "Harder subset" | 10+ line changes; frontier sits at 23–59% |
-| CodeAct | "Code-as-action" | Agent emits Python; Jupyter-style kernel executes in sandbox |
-| JSON tool call | "Function calling" | Each action is a structured JSON payload validated before execution |
-| Scaffold | "Agent framework" | Retrieval + planner + executor + verifier loop around the base model |
-| ACI (Agent-Computer Interface) | "SWE-agent's format" | Command set designed for LLM ergonomics, not human shells |
-| Verifier loop | "Test-and-retry" | Run tests, read output, revise patch; biggest non-model reliability gain |
+| SWE-bench | “编程基准” | 带真实补丁和测试套件的真实 GitHub 问题 |
+| SWE-bench Verified | “清洗后的子集” | 500 个人工筛选任务，仍含简单任务尾部 |
+| SWE-bench Pro | “更难子集” | 10 行以上修改；前沿模型为 23–59% |
+| CodeAct | “代码即动作（Code-as-action）” | 智能体输出 Python，Jupyter 风格内核在沙箱执行 |
+| JSON 工具调用（JSON tool call） | “函数调用（Function calling）” | 每个动作是执行前校验的结构化 JSON 载荷 |
+| 支撑框架（Scaffold） | “智能体框架” | 基础模型周围的检索 + 规划器 + 执行器 + 验证器循环 |
+| 智能体计算机接口（ACI，Agent-Computer Interface） | “SWE-agent 的格式” | 为 LLM 易用性而非人类 shell 设计的命令集 |
+| 验证器循环（Verifier loop） | “测试并重试” | 运行测试、读输出、修订补丁；模型之外最大的可靠性增益 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Jimenez et al. — SWE-bench](https://www.swebench.com/) orijinal referans değer ve metodoloji.
-- [OpenAI — Introducing SWE-bench Verified](https://openai.com/index/introducing-swe-bench-verified/) kurate alt kümenin nasıl inşa edildiği.
-- [Wang et al. — OpenHands: An Open Platform for AI Software Developers](https://arxiv.org/abs/2407.16741) CodeAct mimarisi ve olay akışı tasarımı.
-- [Epoch AI — SWE-bench leaderboard](https://epoch.ai/benchmarks)- Canlı izlenen notlar.
-- [Anthropic — Measuring agent autonomy](https://www.anthropic.com/research/measuring-agent-autonomy) uzun uzayda kodlama ajanı güvenilirliği çerçevesini oluşturmak.
+- [Jimenez 等：SWE-bench](https://www.swebench.com/):原始基准与方法──
+- [OpenAI：介绍 SWE-bench Verified](https://openai.com/index/introducing-swe-bench-verified/)Nasıl yapılır?
+- [Wang 等：OpenHands，面向 AI 软件开发者的开放平台](https://arxiv.org/abs/2407.16741)CodeAct 架构与事件流设计──
+- [Epoch AI：SWE-bench 排行榜](https://epoch.ai/benchmarks)Gerçekten takip et.
+- [Anthropic：衡量智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy):长时程编程智能体可靠性框架──

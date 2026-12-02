@@ -1,116 +1,116 @@
-# Uzun Zaman Çalışan Arka Tarım Ajanları: Sürekli İdam
+# 长时间后台智能体:持久执行(Uzun Süren Arkaplan Ajanları: Sürekli İcra)
 
-> Üretim uzun uzayda bulunan ajanlar çalışmıyor `while True`. Her LLM çağrısı kontrol noktası, tekrar deneme ve tekrarlama ile bir aktivite haline gelir. Temporal'ın OpenAI Ajanlar SDK entegrasyonu Mart 2026'da GA'ya geçti. Claude Code Routines (Anthropic) sürekli yerel bir süreç olmadan programlı Claude Code hesaba çekmelerini yürütür. Sessiyonlar insan girişleri üzerinde durur, kurtulma dağıtımları sürdürür ve en son kontrol noktasından devam eder.`thread_id`Yeni ergonomiğin arkasında eski bir model yer alır  iş akışının orkestrasyonu  yeni bir giriş ile: LLM, iyileşme sırasında belirsizce tekrarlanması gereken belirsiz faaliyetler olarak çağrılar.
+> Bir tek kişiye değil, bir tek kişiye.`while True`循环持续运行──每次 LLM 调用都被封装为支持检查点、重试和重放活动(Activity)──Temporal of OpenAI Agents SDK 集成于 2026 年 3 月正式全面可用(General availability,GA)──Claude Code Routines(Anthropic)`thread_id`Bu daha kolay kullanılabilir arayüzlerin arkasında, iş akışı düzenleme (Workflow Orchestration) bu olgun bir modudur; yeni gelişen sadece LLM bu belirsizlik etkinliğini kullanır, sonuçları geri kazanma sırasında belirlenmiş bir şekilde yeniden düzenlenmelidir.
 
 **Type:** Learn
-**Languages:** Python (stdlib, minimal durable-execution state machine)
-**Prerequisites:** Phase 15 · 10 (Permission modes), Phase 15 · 01 (Long-horizon agents)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，最小持久执行状态机）, TypeScript
+**Prerequisites:** 阶段 15 · 10（权限模式，Permission modes），阶段 15 · 01（长时程智能体，Long-horizon agents）
+**Time:** ~60 分钟
 
-## Sorun
+## 问题(Problem)
 
-Bir ajanın dört saat çalışmasını düşünün. Üç alet çağırır, kullanıcıya iki kez uyarır ve kırk LLM çağrısı yapar. Yarım yolda, ev sahibi yeniden başlatılır. Ne olur?
+设想智能体运行四小时,调用三个工具、两次询问用户、发出四十次 LLM 调用──运行到一半,主播重启,会怎么样?
 
-- Saf bir şekilde .`while True`Loop: her şey kayboldu. Çalışma sıfırdan yeniden başlıyor. Üç araç çağrısı (gerçek yan etkileri ile) tekrar yürütülüyor. Kullanıcı zaten onayladığı şeyler için tekrar uyarılıyor.
-- Sürdürülebilir yürütme ile: yürütme en son kontrol noktasından devam eder. Daha önce tamamlanmış faaliyetler yeniden yürütülmez; sonuçları sürdürülebilir günlükten tekrar oynanır. Kullanıcı zaten onayladığı şeyleri yeniden onaylamaz. Daha önce yapılan LLM aramaları yeniden fatura edilmez.
+- 朴素 `while True`Dönem: tüm kayıp, baştan başlamaya.
+- 持久执行(Durable execution): 持久日志重放结果──, 持久日志重放结果──, 持久日志重放结果──, 持久日志重放结果──, 持久日志重放结果──, 持久日志重放结果──, 持久日志重复批准, 持久日志重复批准, 持久日志重复审, 持久日志重复审, 持久日志重复审, 持久日志重复审, 持久日志重复审, 持久日志重审, 持久日志重审, 持久日志重审, 持久日志重审, 持久日志重审, 持久日志重审, 持久日志重审, 持久日志重审, 持久日志重审, 持久日志重审, 持久日志重审, 持久日志重审, 持久日志, 持久日志, 持久日志, 持久久久久日志, 持久久久久久久久久久久久久久, 持久久久久久久久久久久久久久, 持久久久久久久久久久久久久久久久久久久, 持久久久久久久久久久久久久久久久久久久久久久, 久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久久
 
-Bu, çalışma akış motorlarının on yıldır gönderdiği aynı model (Temporal, Cadence, Uber'in Cherami) yeni olan şey, LLM çağrılarının artık bir tür etkinlik olmasıdır  belirsiz, pahalı, yan etkileri  ve bu modelle temiz bir şekilde uyumlu.
+Bu, çalışma akım motorunun on yıldır teslim ettiği bir modeldir.
 
-Dersin devam eden teması: uzun uzayda güvenilirlik düşüşü (METR "35 dakikalık bir bozulmayı" gözlemler  başarının oranı ufukta yaklaşık olarak dörtlü olarak düşer). Dayanıklı yürütme güvenilirlik profili desteklediğinden daha uzun süren çalışmalar sağlar. Bu, tasarım doğruysa güvenli bir şekilde başarısız olma ve tasarım yanlışsa güvensiz bir şekilde başarısız olma yeni bir yoludur.
+Bu ders her zaman bir sorunun etrafında duruyor: görev uzun sürer, güvenilirliği daha düşüktür. METR  gözlemlenmiş 35 dakika çöküş                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         
 
-## Anlaşım
+## 概念(Konsep)
 
-### Aktiviteler, iş akışları ve tekrar oynatma
+### 活动、工作流与重放 (Hızlar, iş akışları ve tekrarlamalar)
 
-- **Workflow**Bu, etkinlik logundan şaşırtıcı bir farklılık olmadan tekrar oynanabilmesi için belirleyici olmalıdır.
-- **Activity**Bu uygulama, bir çalışma birimi olarak kullanılır. LLM çağrısı, araç çağrısı, dosya yazısı, HTTP talebi. Her etkinlik girişleri ve (bir kez tamamlandığında) çıkışlarıyla kaydedilmiştir.
-- **Event log**: dayanıklı destek mağazası. Her etkinlik başlatılır, tamamlanır, başarısız olur, tekrar dener ve her iş akışı karar kaydedilir.
-- **Replay**: kurtarma sırasında, iş akışı kodu başlangıçtan itibaren tekrar çalıştırılır; zaten tamamlanan her etkinlik yeniden çalıştırılmadan kaydedilen sonuçlarını gönderir. Sadece tamamlanmamış etkinlikler gerçekte çalıştırılır.
+- **工作流（Workflow）**Bu, bir olayın gerçekleşmesi için bir süreliğine kadar gerçekleşen bir olayın gerçekleşmesi için bir süreliğine kadar gerçekleşen bir süreliğine kadar gerçekleşecek.
+- **活动（Activity）**Bu nedenle, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanması için, bu işlemin tamamlanmak için,
+- **事件日志（Event log）**• uzun süreli depolama, her etkinliğin başlangıcı, tamamlanması, başarısızlığı, yeniden deneme ve her çalışma akışının kararını kaydetmek
+- **重放（Replay）**: restore time工作流代码 from头重跑; tamamlanmış etkinlik doğrudan geri dön日志 sonuçları,重执行; sadece gerçek operasyon henüz tamamlanmamış etkinlik。
 
-Bu, React'ın sanal DOM'e karşı yeniden göstermesi veya Git'in commit'lerden bir iş ağacını yeniden inşa etmesiyle aynı şekildir.
+Bu, React ile Virtual DOM yeniden oluşturma yönünde veya Git ile gönderilen yeniden oluşturma çalışma ağacı biçiminin aynı olması için düzenleyici'nin kesinliği, kalıcılık maliyetinin düşük olması için kullanılır.
 
-### Neden LLM çağrıları bu örneğe uymaktadır
+### LLM 调用为何适配(LLM çağrılarının neden örneğe uygun olduğu)
 
-LLM çağrıları:
-- Deterministik olmayan (temperatür > 0; hatta 0 sıcaklık model sürümleri arasında hareket eder).
-- Pahalı (para ve gecikme).
-- Potansiyel başarısızlık (sır limitleri, zaman kesintileri).
-- Yan etkileri (gerçeleri kullanırlarsa).
+LLM 调用 aşağıdaki özelliklere sahiptir:
+- 结果不确定(温度 > 0; temperatur bile 0, farklı modellerin versiyonunun sonuçları da değişebilir)。
+- 成本高(既有费用,也有延迟) 』
+- Belki başarısız olurum.
+- Yanlışılar olabilir.
 
-Bu tam olarak etkinlik profili. LLM'nin her çağrısını bir etkinlik olarak kapatmak, eksponensel geri dönüş, yeniden başlatma üzerinden kontrol noktası ve debugging için tekrarlanabilir bir iz sağlar.
+Bu etkinliğin bir özelliği. Her LLM'de etkinlik için paketleme düzenlenir, yeniden başlatılabilir kontrol noktaları ve yeniden başlatılabilir denetim rotalarını elde eder.
 
-### Kontrol noktaları `thread_id`
+### E`thread_id`Çıkkı Çekşek Noktası
 
-LangGraph, Microsoft Agent Framework, Cloudflare Durable Objects ve Claude Code Routines hepsi aynı API şeklinde birleşmiştir: a `thread_id`(veya eşdeğer) oturum tanımlanır; her durum geçimi bir arka uçta kalır (PostgreSQL varsayılan, dev için SQLite, önbelleğe Redis); devam, en son kontrol noktasını okuyor.
+LangGraph、Microsoft Agent Framework、Cloudflare Dururlu Nesneler、Claude Code Routines aynı API biçimine benzer:`thread_id`Ya da aynı fiyatı belirlemek için, her durum geçiş için devamlı olarak kullanılır.
 
-Arka taraf seçimi önemlidir:
+后端选择 çok önemli:
 
-- **PostgreSQL**LangGraph için öntanımlı.
-- **SQLite**: sadece yerel dev; sunucular arasında verileri kaybeder.
-- **Redis**: hızlı ama geçici, AOF/snapshot yapılandırılmadıkça.
-- **Cloudflare Durable Objects**: şeffaf bir şekilde dağıtılmış; eşsiz bir anahtarla kapsamlı; saatler veya haftalar boyunca hayatta kalır.
+- **PostgreSQL**: destekleyip devam etmesi ve sorgulama, yeniden dağıtım sonrası veriler hala kalır; LangGraph'in öntanımlı seçimi ise ise
+- **SQLite**: Sadece yerel olarak geliştirilmek için, diğer ev sahiplerine taşınmak için orijinal ev sahiplerinin verilerini kaybeder.
+- **Redis**:快速,但未配置 AOF/快照时是临时的──
+- **Cloudflare Durable Objects**: açık dağılımı, tek anahtar sınırlı aralığında, varoluş sayısı saatler sayısı haftalar
 
-### İnsan girişleri birinci sınıf bir devlet olarak
+### 人工输入作为一等状态 (Birinci sınıf bir devlet olarak insan giriş)
 
-Teklif-sonra-yürüme (Deneyim 15) dayanıklı bir "insan bekleme" durumunu gerektirir. İş akışı duraklar, dış kuyruk bekleyen talebi tutar ve onay tam olarak o noktadan devam eder. Süreklilik olmadan bu en iyi çaba; onunla, bir gece onay gelir ve iş akışı sabah başlar.
+Önceden önerilen ve gönderilen önerilerde bulunur. Bu önerilerde, iş akışı durdurulur, dış sıralar işleme isteklerini korur, onaydan sonra bu noktada yeniden başlatılır.
 
-### 35 dakikalık çöküş
+### 35 dakika geri dönüşü.
 
-METR, ölçülen her ajan sınıfının, sürekli çalışmanın ~35 dakikasından fazla güvenilirlik kaybını gösterdiğini gözlemledi. Görev süresini ikiye katlamak başarısızlık oranını yaklaşık olarak dört katına çıkarır. Kalıcı yürütme bunu düzeltmez; güvenilirlik profili desteklediğinden daha uzun sürmesine izin verir. Güvenli bir yöntem, tekrar giriş sırasında taze HITL gerektiren kontrol noktaları ile dayanıklılığı ve bütçeyi öldürme anahtarları (Desin 13) ile birlikte duvar saati zamanından bağımsız olarak toplam hesaplama sınırını oluşturmaktır.
+METR'de gözlemlendiği gibi, her sınıf akıllı bedenin sürekli çalışmasında kabul edilen ölçümlerin ~35 dakika aşması, güvenilirliği düşeceği görülüyor. Görev süresi iki katına çıkar, başarısızlık oranı yaklaşık dört katına çıkar. Dayanıklı çalışmalar çözülemez. Bu sorunu, sadece akıllı bedenin güvenilirliğine ulaşamadığı süreye kadar çalışmasına izin vermek için uygulanmaktadır. Daha güvenli bir uygulama ise: Dayanıklı çalışmalar temelinde kontrol noktası ayarlamak, çalışmanın yeniden başlatılmasını talep etmek ve yeniden yapay olarak onaylanmakdır.
 
-### Sürekli işlenme yanlış cevap olduğunda
+### 何時持久执行不是正确答案 (Durable execution yanlış cevap olduğunda)
 
-- İnsan girişsiz birkaç dakikadan kısa sürer.
-- Sadece okunur bilgi alımı.
-- Doğru olması için tek bir bağlam penceresinde son-son işlemleri gerektiren görevler (bazı akıl yürütme görevleri; bazı tek çekim nesilleri).
+- Sadece birkaç dakika içinde ve yapay bir giriş olmadan,
+- 严格只读的信息检索──
+- Doğruluk gereksinimleri, belirli bir düşünce görevi  bir kez üretmek gibi, tek bir pencerede tamamlanmış görevlerin sonuna kadar gerçekleşmektedir.
 
 ```figure
 memory-consolidation
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-`code/main.py`stdlib Python'da minimal dayanıklı bir yürütme motorunu uyguluyor.
+`code/main.py`Python 標準库实现最小持久执行引擎,支持:
 
-- `@activity`JSON olay günlüğüne girdiler ve çıkışları kaydeden dekorator.
-- İş akışı işlevi, etkinlikleri sıralar.
-- A.`run_or_replay(workflow, event_log)`Başarılı etkinlikleri yeniden gerçekleştirmeden tekrarlayan bir işlev.
+- `@activity`装饰器,将输入输出记录到 JSON 事件日志──
+- 串联活动的工作流函数──
+- `run_or_replay(workflow, event_log)`函数,重放已完成活动而不重执行──
 
-Sürücü üç etkinlik iş akışını simüle eder, yarıda çökür ve (a) tümü yeniden gerçekleştirmek için bir naif tekrar deneme gösterir.
+驱动程序模拟三活动工作流,中途崩,展示(a) basitçe yeniden çalışarak tüm faaliyetleri yeniden gerçekleştirmek,
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-`outputs/skill-durable-execution-review.md`uzun süreli ajanların kullanılması için önerilen bir düzenlemeyi doğru süren uygulama biçimi için değerlendirir: faaliyetler, belirleme, kontrol noktalarının arka planı, insan giriş durumu ve HITL-on-resume politikası.
+`outputs/skill-durable-execution-review.md`审查拟议长时间智能体部署ın doğru olarak devamlı bir şekilde yürütülmüş olup olmadığını incelemek: faaliyet, kesinlik, kontrol noktaları, yapay giriş durumu, kurtarma zaman HITL stratejisi¬¬
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`.Sırırırma noktasını değiştirin ve tekrar sayısının değişmesini gösterin.
+1. 运行  İşlem`code/main.py`◊ gözlemlemek basit ağırlıklı deneme ve ağırlıklı deneme etkinliklerinin gerçekleştirilmesi sırasında değişiklikler, değişiklikler, ağırlıklı deneme ve ağırlıklı deneme etkinliklerinin gerçekleşmesi sırasında değişiklikler,
 
-2. Oyuncak motorunu kullanmak için dönüştür .`thread_id`Motor paylaştığı iki eşzamanlı seansı simüle edin ve olay kayıtlarının çarpışmadığını doğrulayın.
+2. Oyuncak motorunu kullanmak için değiştir`thread_id`❖ 模拟共享引擎的两个发发会话,确认事件日志不冲突──
 
-3. Oyuncak motorunda bir etkinlik alın. Bir belirsizlik (iş akışının bir kararında bir duvar saat zaman damgası) getirin. Tekrar oynatmada farklılığı gösterin. Gerçek motorların bunu nasıl hallediğini açıklayın ( yan etkisi kaydesi, `Workflow.now()`API'ler).
+3. 选引擎中的一个活动,引入不确定性,例如在工作流决策中读取实际时钟时间──展示重放分歧,解释真实引擎如何处理(副作用注册、`Workflow.now()`API) 
 
-4. LangChain'in "Prodüksiyon derinlikleri ajanlarının arkasındaki çalıştırma zamanı" yazısını okuyun.
+4. LangChain'in                                                                                                                                                                                                                                                             
 
-5. 6 saatlik özerk kodlama görevi için kontrol noktası politikası tasarlayın.
+5. 6 saat kendiliğinden programlama görev tasarım kontrol noktası stratejisi: nerede kontrol noktası 崩 nasıl devam eder  neler yeni HITL gerektirir?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Workflow | "Agent's script" | Deterministic orchestration code; replayable from event log |
-| Activity | "A step" | Non-deterministic unit (LLM call, tool call); logged before and after |
-| Event log | "The backing store" | Durable record of every state transition |
-| Replay | "Resume" | Re-run workflow; completed activities return logged results without re-execution |
-| Checkpoint | "Save point" | Persisted state keyed by thread_id; latest-wins on resume |
-| thread_id | "Session key" | Identifier that scopes durable state |
-| 35-minute degradation | "Reliability decay" | METR: success rate drops ~quadratically with horizon |
-| Non-determinism | "Drift on replay" | Wall clock, random, LLM output; must be registered as side effect |
+| 工作流（Workflow） | “智能体脚本” | 确定性编排代码，可从事件日志重放 |
+| 活动（Activity） | “一个步骤” | 非确定单元（LLM/工具调用），前后记录日志 |
+| 事件日志（Event log） | “后端存储” | 每次状态转移的持久记录 |
+| 重放（Replay） | “恢复” | 重跑工作流，已完成活动返回日志结果而不重执行 |
+| 检查点（Checkpoint） | “存档点” | 以 thread_id 为键的持久状态，恢复取最新 |
+| thread_id | “会话键” | 界定持久状态范围的标识符 |
+| 35 分钟退化（35-minute degradation） | “可靠性衰减” | METR：成功率随时程近似二次下降 |
+| 非确定性（Non-determinism） | “重放漂移” | 实际时钟、随机数、LLM 输出，必须注册为副作用 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Anthropic — Claude Code Agent SDK: agent loop](https://code.claude.com/docs/en/agent-sdk/agent-loop) bütçe, dönüm ve semantik devam.
-- [Microsoft — Agent Framework: human-in-the-loop and checkpointing](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop) RequestInfoEvent şekli.
-- [LangChain — The Runtime Behind Production Deep Agents](https://www.langchain.com/conceptual-guides/runtime-behind-production-deep-agents) Konkret çalışma süresi gereksinimleri.
-- [OpenAI Agents SDK + Temporal integration (Trigger.dev announcement)](https://trigger.dev) LLM görüşmeleri için etkinlik şekli.
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy) 35 dakikalık çöküş referansı.
+- [Anthropic：Claude Code Agent SDK 智能体循环](https://code.claude.com/docs/en/agent-sdk/agent-loop)Bu, bir başarıdır.
+- [Microsoft：Agent Framework 人在回路与检查点](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop):RequestInfoEvent 形态。
+- [LangChain：生产深度智能体背后的运行时](https://www.langchain.com/conceptual-guides/runtime-behind-production-deep-agents)Özellikle de:
+- [OpenAI Agents SDK + Temporal 集成（Trigger.dev 公告）](https://trigger.dev):LLM 调用活动形态──
+- [Anthropic：在实践中衡量智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy)35 dakika geri dönüşü.
