@@ -1,63 +1,63 @@
-# Mini GPT'nin önceden eğitilmesi (124M Parametre)
+# 预训迷你 GPT:124M 参数(Mini GPT'nin Ön Eğitimleri (124M Parametre))
 
-> GPT-2 Small'ın 124 milyon parametre vardır. 12 transformatör katmanı, 12 dikkat başlığı ve 768 boyutlu yerleşim. Bir GPU'da birkaç saat içinde sıfırdan eğitilebilir. Çoğu insan bunu asla yapmaz. Önceden eğitilmiş kontrol noktalarını kullanırlar. Ama eğer kendiniz eğitilmezseniz, ürünlerini inşa ettiğiniz modelin içinde neler olup bittiğini anlamayacaksınız.
+> GPT-2 Small 12 kat Transformer, 12 dikkat başı ve 768 kat yerleştirme dahil 1.24 milyar parametre vardır. Bir tek GPU'da birkaç saat boyunca sıfırdan antrenman yaparak bunu yapabilirsiniz. Çoğu insan bunu yapmaz, ancak önceden antrenman kontrol noktasını kullanır.
 
 **Type:** Build
 **Languages:** Python (with numpy)
-**Prerequisites:** Phase 10, Lessons 01-03 (Tokenizers, Building a Tokenizer, Data Pipelines)
-**Time:** ~120 minutes
+**Prerequisites:** 阶段 10，第 01-03 课（分词器、构建分词器、数据流水线）
+**Time:** ~120 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- GPT-2 mimarisi (124M parametresi) tamamını sıfırdan uygula: token yerleştirmeler, pozisyon yerleştirmeler, transformatör blokları ve dil model başlığı
-- GPT modeli bir metin korpusunda, çapraz entropik kaybı ile bir sonraki belirti tahminini kullanarak çalıştır
-- Temerate örneği ve üst-k/üst-p filtresi ile autoregressive metin oluşturulmasını uygula
-- Eğitim kaybı eğriliklerini izle ve modelin tutarlı dil kalıplarını öğrendiğini doğrulay
+- GPT-2'nin tamamını gerçekleştirmek için, 124M 参数:词元嵌入、位置嵌入、Transformer 块和语言模型头
+- kullanın 下一词元预测(Next-token tahmin) 和交叉损失(Cross-entropy loss),在文本语料上训练 GPT 模型
+- 实现带温度采样 (temperature sampling)及 top-k/top-p 过的自归 (自归) 自動退化 (autoregressive)文本生成
+- 监控训练损失曲线,验证模型是否学会连贯的语言模式
 
-## Sorun
+## 问题(Problem)
 
-Transformatörün ne olduğunu biliyorsunuz. Şekilleri okudunuz. "İlgilenmek tek ihtiyacınız var" diye okuyabilir ve bir tahtaya "Kendi Başlı Dikkat" ile etiketlenmiş kutular çizersiniz.
+Transformer'ın ne olduğunu biliyorsun, çizimlerini izlemişsin, dikkatini ihtiyacın olan her şeye verebilirsin, ayrıca beyaz tahtada dikkat çekmek için bir çerçeveye de bakabilirsin.
 
-Bu hiçbir şey, bir model metin oluşturduğunda ne olduğunu anlamanızı anlamına gelmez.
+Bu, bir model oluştururken ne olduğunu anlamanın bir göstergesi değil.
 
-GPT-2 Small'da 124.438.272 parametre bulunmaktadır. Her biri bir eğitim döngüsü ile ayarlandı: ileri geçiş, hesap kaybı, geri geçiş, güncelleme ağırlıkları. 12 transformatör blok. Her blokta 12 dikkat başlığı. 768 boyutlu bir yerleşim alanı. 50.257 tokenin bir kelime kaynağı. Model bir token oluşturduğunda, tüm 124 milyon parametre bir tek matris çarpma zincirine katılır ve bir dizi token kimliği alır ve bir sonraki token üzerinde olasılık dağılımını üretir.
+权重绑定 (重量绑定) GPT-2 Small  124,438,272 参数── her参数 eğitim döngüsü yoluyla belirlenir:前向传播、计算损失、反向传播、更新权重──12 变体块, her blok 12 注意力头,768 维嵌入空间,50,257 个词元的词表── her model bir kelime oluşturur, tüm 1.24 milyar 参数  矩阵乘链, 词元 ID 序列 序列 转换 into 词元的概率分布──
 
-Eğer bunu hiç kendi yapmadıyorsanız, kara kutuyla çalışıyorsunuz. API'yi kullanabilirsiniz. Düzeltme yapabilirsiniz. Ama bir şey ters gittiğinde -- model halüsinasyon yaparken, kendini tekrarlarken, talimatları izlemeyi reddederken -- neden için zihinsel bir modeliniz yok.
+Eğer hiç kişisel olarak inşa edilmemişse, bu bir kara kutudır. API'yi ayarlayabilir, ince ayarlayabilirsiniz. Ancak bir model halüsinasyon halüsinasyonuna sahip olduğunda, kendini tekrarlamak veya talimatları takip etmeyi reddetmek için, bunun nedenini açıklayamazsınız.
 
-Bu ders GPT-2'yi sıfırdan küçük olarak inşa ediyor. PyTorch'de değil. Numpy'de. Her matris çarpımı görünür. Her gradient koduyla hesaplanır.
+Bu ders GPT-2'yi sıfırdan inşa etmekten ibarettir. Küçük, PyTorch'tan ibaret değil, numpy'den ibaret.
 
-## Anlaşım
+## 概念(Konsep)
 
-### GPT Mimarlığı
+### GPT 架构(GPT mimarisi)
 
-GPT, autoregressive dil modelidir. "Autoregressive" demek ki, bir seferde bir token oluşturur, her biri önceki tüm tokenlere koşullanmıştır.
+GPT, kendi kendine dönüşümlü bir dil modelidir. Bu, her bir sözcükün oluşumunu ve koşulları anlamına gelir.
 
-İşte token ID'lerden sonraki token olasılıklarına kadar tüm hesaplama grafikleri:
+Sözcük ID'den sözcük概率'ın tam hesaplama şablonu ({{lang-en}}) aşağıdaki gibi:
 
-1. İşaret kimlikleri geliyor. Şekil: (batch_size, seq_len).
-2. İşaret gömülme araması. Her kimlik 768 boyutlu bir vektör haritası. Şekil: (batch_size, seq_len, 768).
-3. Yer yerleştirme araması. Her konum (0, 1, 2, ...) 768 boyutlu bir vektöre haritası. Aynı şekil.
-4. Token yerleştirmeler + pozisyon yerleştirmeler ekleyin.
-5. 12 transformatör blokundan geç.
-6. Son katman normallaştırma.
-7. Süzlük boyutuna çizgi projeksiyon. Şekil: (batch_size, seq_len, vocab_size).
-8. - Muhtemelen, yumuşaklık.
+1. 输入词元 ID,形状为 (batch_size, seq_len)
+2. 查找词元嵌入(Token embedding),每个 ID 映射为 768 维向量,形状为 (batch_size, seq_len, 768)。
+3. 查找位置嵌入 (Position embedding), her konum (0, 1, 2, ...) 映射为 768 维向量,形状相同──
+4. Sözcükleri yerleşim ve yerleşim yapısı ile ekleyeceğiz.
+5. 12 tane Transformer blokundan geçtim.
+6. 执行最终层归一化 (Satın normallendirme)
+7. 线性投影至词表大小,形状为 (batch_size, seq_len, vocab_size)
+8. Softmax kullanmak  get概率──
 
-Bu tüm model. Yıkışlar yok. Tekrarlanmak yok. Sadece yerleşimler, dikkat, geri dönüş ağları ve katman normları 12 kez yığılmış.
+Bu, tüm modelin bir parçasıdır.
 
 ```mermaid
 graph TD
-    A["Token IDs\n(batch, seq_len)"] --> B["Token Embeddings\n(batch, seq_len, 768)"]
-    A --> C["Position Embeddings\n(batch, seq_len, 768)"]
-    B --> D["Add"]
+    A["词元 ID\n(batch, seq_len)"] --> B["词元嵌入\n(batch, seq_len, 768)"]
+    A --> C["位置嵌入\n(batch, seq_len, 768)"]
+    B --> D["相加"]
     C --> D
-    D --> E["Transformer Block 1"]
-    E --> F["Transformer Block 2"]
+    D --> E["Transformer 块 1"]
+    E --> F["Transformer 块 2"]
     F --> G["..."]
-    G --> H["Transformer Block 12"]
-    H --> I["Layer Norm"]
-    I --> J["Linear Head\n(768 -> 50257)"]
-    J --> K["Softmax\nNext-token probabilities"]
+    G --> H["Transformer 块 12"]
+    H --> I["层归一化"]
+    I --> J["线性输出头\n(768 -> 50257)"]
+    J --> K["Softmax\n下一词元概率"]
 
     style A fill:#1a1a2e,stroke:#e94560,color:#fff
     style B fill:#1a1a2e,stroke:#0f3460,color:#fff
@@ -71,27 +71,27 @@ graph TD
     style K fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-### Transformer Blok
+### Transformer blokları
 
-12 bloktan her biri aynı kalıpta. Pre-norm mimarisi (GPT-2 orijinal transformatör gibi pre-norm, post-norm kullanır):
+12 个块都遵循相同模式,采用前置归归归归化(Pre-norm) 架构──GPT-2 使用前置归归化,而不是原始变压器的后置归归归归化(Post-norm):
 
-1. LayerNorm
-2. Çok Başlı Kendine Dikkat
-3. Geri kalan bağlantı (gönüllü giriş geri ekle)
-4. LayerNorm
-5. İlaçlı İlaçlı Ağ (MLP)
-6. Geri kalan bağlantı (gönüllü giriş geri ekle)
+1. 层归一化 (LayerNorm)
+2. 多头自注意力 (Büyük Başlı Kendine Dikkat)
+3. Geri kalan bağlantı, geriye girme
+4. 层归一化 (LayerNorm)
+5. Ön网络(Feed-Forward Network,FFN),即多层感知机(Multilayer Perceptron,MLP)
+6. Geriye kalan bağlantı, içeriği ekle ve geri getir.
 
-Geriye doğru yayılma sırasında 1 blok'a ulaştıkları zaman gradientler kaybolur. Onlarla gradientler kayıptan herhangi bir katman boyunca "çıkış" yoluyla doğrudan akışabilir. Bu nedenle 12, 32, hatta 96 blok yığılabilir (GPT-4'in 120 kullanması söyleniyor).
+Geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yolları, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş yollar, geri dönüş dönüş dönüş yollar, geri dönüş yollar, geri dönüş dönüş dönüş yollar, geri dönüş dönüş dönüş dönüş yollar, geri dönüş yollar, geri dönüş dönüş dönüş dönüş dönüş dönüş, geri dönüş dönüş dönüş dönüş dönüş dönüş, geri dönüş dönüş dönüş dönüş dönüş,
 
-### Dikkat: Temel Mekanizma
+### dikkat: çekirdek mekanizması)
 
-Kendine dikkat etmek, her simgeyi önceki simgeye bakıp her birine ne kadar katılacağına karar verir.
+Öz dikkatli ((Öz dikkatli) Her kelimeyi gör, önce tüm kelimeyi gör,并决定对各词关注多少──数学过程如下──
 
-Her bir simge pozisyonu için girişten üç vektörü hesaplayın:
-- **Query (Q)**"Ne arıyorum?"
-- **Key (K)**"Ne içermem?"
-- **Value (V)**"Ne tür bilgiler taşıyorum?"
+Her kelime konum için, girişden hesap üç vektör:
+- **查询（Query，Q）**Ne arıyorum?
+- **键（Key，K）**İçinde ne var?
+- **值（Value，V）**Ne haber taşıyorum?
 
 ```
 Q = input @ W_q    (768 -> 768)
@@ -104,31 +104,31 @@ attention_weights = softmax(attention_scores)
 output = attention_weights @ V
 ```
 
-GPT'yi otomatik olarak geriye dönük yapan sebep maskıdır. 5 pozisyon 0-5 pozisyonlarına bakabilir, ancak 6, 7, 8 ve benzeri pozisyonlara bakamaz. Bu, modelin eğitim sırasında gelecekteki jetonlara bakarak " aldatmasını" önler.
+Çünkü gizli maske) GPT'nin kendi kendine geri dönüş yapısı olmasına izin verin. 5 pozisyon 0-5 pozisyonu üzerinde odaklanabilir, ancak 6、7、8 vb. gelecekteki konum üzerinde odaklanamaz.
 
-**Multi-head attention**768 boyutlu alanı 64 boyutlu 12 başlara ayırır. Her baş farklı bir dikkat tarzı öğrenir. Bir baş sintaksis ilişkileri (subject-verb anlaşması) izleyebilir. Bir başkası semantik benzerliği (sinoonimleri) izleyebilir. Bir başkası konum yakınlığı (yakın kelime) izleyebilir.
+**多头注意力（Multi-head attention）**768 维空间'u 12 头, her başı 64 维── olarak ayırmak. Her baş farklı dikkat biçimi öğrenir: bir baş başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da başı da baş baş baş başı da baş baş baş başı da başı da başı da başı da başı da başı da baş baş baş
 
 ```mermaid
 graph LR
-    subgraph MultiHead["Multi-Head Attention (12 heads)"]
+    subgraph MultiHead["多头注意力（12 个头）"]
         direction TB
-        I["Input (768)"] --> S1["Split into 12 heads"]
-        S1 --> H1["Head 1\n(64 dims)"]
-        S1 --> H2["Head 2\n(64 dims)"]
+        I["输入（768）"] --> S1["拆为 12 个头"]
+        S1 --> H1["头 1\n(64 维)"]
+        S1 --> H2["头 2\n(64 维)"]
         S1 --> H3["..."]
-        S1 --> H12["Head 12\n(64 dims)"]
-        H1 --> C["Concat (768)"]
+        S1 --> H12["头 12\n(64 维)"]
+        H1 --> C["拼接（768）"]
         H2 --> C
         H3 --> C
         H12 --> C
-        C --> O["Output Projection\n(768 -> 768)"]
+        C --> O["输出投影\n(768 -> 768)"]
     end
 
-    subgraph SingleHead["Each Head Computes"]
+    subgraph SingleHead["每个头的计算"]
         direction TB
         Q["Q = X @ W_q"] --> A["scores = Q @ K^T / 8"]
         K["K = X @ W_k"] --> A
-        A --> M["Apply causal mask"]
+        A --> M["应用因果掩码"]
         M --> SM["Softmax"]
         SM --> MUL["weights @ V"]
         V["V = X @ W_v"] --> MUL
@@ -141,44 +141,44 @@ graph LR
     style V fill:#1a1a2e,stroke:#0f3460,color:#fff
 ```
 
-Sqrt(d_k) - sqrt(64) = 8 - ile bölünme ölçeklendiriliyor. Bu olmadan nokta ürünleri yüksek boyutlu vektörler için büyür ve softmax'ı gradientlerin neredeyse sıfır olduğu bölgelere doğru itirir. Bu orijinal "Dikkat Tek İhtiyacınız Var" makalesindeki ana bilgilerden biriydi.
+Üstelik$\sqrt{d_k}$,即 $\sqrt{64} = 8$, ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), 
 
-### KV Cache: Neden Tahmin Hızlı
+### 键值缓存:推理为何更快(KV Cache: Neden Tahmin Hızlı)
 
-Eğitim sırasında tüm dizini bir anda işletiyorsunuz. Tahmin sırasında, bir seferde bir token oluşturursunuz. Optimize edilmeden, N tokenini oluşturmak, tüm N-1 önceki tokenleri için yeniden hesaplama dikkatini gerektirir. Bu, üretilen token başına O(N^2) veya uzunluğu N dizisi için toplam O(N^3)
+訓練時一次処理全序列,推理(Inference) 時每次生成一个词元──若不优化,生成第 $N$个词元  个词元                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     $N-1$个词元的注意, 个词元的复杂性为 个词元的注意, 个词元的复杂性为 个词元的注意, 个词元的复杂性为 个词元的复杂性为 个词元的注意, 个词元的注意, 个词元的复杂性为 个词元的复杂性为 个词元的复杂性为 个词元的复杂性为 个词元的注意$O(N^2)$,长度 $N$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $O(N^3)$- Evet.
 
-KV Cache bunu çözer. Her bir token için K ve V hesapladıktan sonra, onları saklayın. N+1 simgesini oluştururken, yeni simgesini Q'yu hesaplamanız ve önceki tüm simgelerden önbelleğe alınan K ve V'yi aramanız gerekir. Bu, K ve V hesaplamaları için token başına maliyetin O(N) 'den O(1) 'ye düşmesini sağlar. Dikkat puanı hesaplaması hala O(N) çünkü önceki tüm pozisyonlara dikkat edersiniz, ancak giriş üzerinde redundant matris çarpımlarından kaçınırsınız.
+键值缓存(Key-Value Cache,KV Cache) bu sorunu çözdü.$N+1$个词元时, sadece yeni kelimelerin Q'sını hesaplamak, önceki tüm kelimelerin K、V、K、V 计算的每个词元成本从 查找$O(N)$降至 $O(1)$                                                                                                                                                                                                                                                              $O(N)$Bu yüzden, tüm önceki konumları dikkatle ele alalım, ancak giriş üzerinde tekrar tekrar tekrarı kaçınalım.
 
-12 katman ve 12 başlı GPT-2 için, KV önbelleği 2 (K + V) x 12 katman x 12 baş x 64 dims = 18.432 değerleri bir token için saklar. 1024-token dizisi için, bu FP32'de yaklaşık 75MB. 128 katmanlı Llama 3 405B için, tek bir dizide KV önbelleği 10GB'yi aştırabilir. Bu nedenle uzun bağlamlı sonuç belleğe bağlıdır.
+GPT-2 12 katman 、12 个头,KV 缓存每词元保存 2 (K + V) x 12 katman x 12 baş x 64 dims = 18,432 个值。1024 词元序列使用 32 位浮点数(32 bit yüzen nokta,FP32) 时占约75MB。
 
-### Ön doldurma vs. Dekodlama: İki aşama
+### 预填充与解码:推理的两个阶段(Prefill vs Decode: Two Stages of Inference)
 
-Bir LLM'ye bir istek gönderdiğinde, sonuç iki farklı aşamada gerçekleşir.
+Görelim: "Sadece bir dil için bir kelime var.
 
-**Prefill**Tüm işaretler bilinir, böylece model tüm pozisyonlar için dikkatini aynı anda hesaplayabilir. Bu aşama hesaplama bağlıdır - GPU tam throughput'ta matris çarpmalarını yapıyor. A100'de 1000 işaretli bir işaret için, ön doldurma yaklaşık 20-50 ms sürer.
+**预填充（Prefill）**Ve tüm noktaları işlemek için bir süreliğine çalıştırmak için bir süreliğine çalıştırmak için bir süreliğine çalıştırmak için bir süreliğine çalıştırmak için bir süreliğine çalıştırmak için bir süreliğine çalıştırmak için bir süreliğine çalıştırmak için bir süreliğine çalıştırmak için bir süreliğine çalıştırmak için bir süreliğine çalıştırmak için bir süreliğine çalıştırmak için bir süreliğine çalıştırmak için bir süreliğe çalıştırmak için çalıştırmak için bir süreliğe başvurmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırmak için çalıştırılır.
 
-**Decode**Tokenleri birer birer üretir. Her yeni token önceki tüm tokenlere bağlıdır. Bu aşama hafıza bağlanır -- şişe boynuzunda, GPU hafızasından model ağırlıklarını ve KV önbelleğini okuyoruz, matris matematikinin kendisi değil. GPU'nun hesap çekirdekleri çoğunlukla hafıza okumalarını beklerken hareketsiz kalır. GPT-2 için, her dekodlama adımı, matmuls'in kaç FLOP'ye ihtiyaç duyduğundan bağımsız olarak yaklaşık aynı zaman alır, çünkü hafıza bant genişliği kısıtlama.
+**解码（Decode）**个别生成词元,每个新词元都依赖于此前所有词元──此阶段受内存限制,瓶是从 GPU 内存读取模型权重和KV 缓存,而不是矩阵运算本身──GPU 计算核心大多空,等内存读取──对GPT-2而言,无论矩阵乘法需要多少浮点运算次数(浮点运算,FLOPs),每个解码步骤耗时差不多,因为限制因素是内存带宽──
 
-Bu fark üretim sistemleri için önemlidir. GPU hesaplama ile geçiş ölçeklerini önceden doldur (daha fazla FLOPS = daha hızlı önceden doldur). Anıt bant genişliği ile geçiş ölçeklerini çöz (hızlıca bellek = daha hızlı dekode). Bu nedenle NVIDIA'nın H100, A100'ye kıyasla bellek bant genişliği geliştirmelerine odaklandı - doğrudan jeton üretimini hızlandırıyor.
+Bu fark üretim sisteminde önemlidir. GPU  hesaplama gücü büyümesiyle birlikte, FLOPS   yüksek,                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     
 
 ```mermaid
 graph LR
-    subgraph Prefill["Phase 1: Prefill"]
+    subgraph Prefill["阶段 1：预填充"]
         direction TB
-        P1["Full prompt\n(all tokens known)"]
-        P2["Parallel computation\n(compute-bound)"]
-        P3["Builds KV Cache"]
+        P1["完整提示词\n（所有词元已知）"]
+        P2["并行计算\n（计算受限）"]
+        P3["建立 KV 缓存"]
         P1 --> P2 --> P3
     end
 
-    subgraph Decode["Phase 2: Decode"]
+    subgraph Decode["阶段 2：解码"]
         direction TB
-        D1["Generate token N"]
-        D2["Read KV Cache\n(memory-bound)"]
-        D3["Append to KV Cache"]
-        D4["Generate token N+1"]
+        D1["生成词元 N"]
+        D2["读取 KV 缓存\n（内存受限）"]
+        D3["追加到 KV 缓存"]
+        D4["生成词元 N+1"]
         D1 --> D2 --> D3 --> D4
-        D4 -.->|repeat| D1
+        D4 -.->|重复| D1
     end
 
     Prefill --> Decode
@@ -192,39 +192,43 @@ graph LR
     style D4 fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-### Eğitim Çelişkisi
+### 训练循环 (Eğitim Çubuğu)
 
-Bir LLM eğitimi bir sonraki belirti tahminidir. Tokenler [0, 1, 2, ..., N-1] verildiğinde, belirti belirtilerini [1, 2, 3, ..., N] tahmin edin. Kayıp işlevi modelin öngörülen olasılık dağılımıyla gerçek bir sonraki belirti arasındaki çapraz entropi.
+Büyük dil model eğitimi就是下一词元预测──给定词元 [0, 1, 2, ..., N-1],预测 [1, 2, 3, ..., N]──损失函数是模型预测概率分布与真实下一词元之间的交叉──
 
-Bir eğitim adım:
+Bir eğitim adımları şunları içerir:
 
-1. **Forward pass**: Parçayı tüm 12 bloktan geçirin. Her pozisyon için logitler alın.
-2. **Compute loss**: Logit ve hedef tokenler arasındaki çapraz entropi (gelenek bir pozisyonla değiştirilmiştir).
-3. **Backward pass**: Geri yayılma kullanarak tüm 124M parametreleri için gradient hesaplayın.
-4. **Optimizer step**GPT-2'de Adam'ın öğrenme hızının yükselmesi ve kosinus bozulması için kullanılıyor.
+1. **前向传播（Forward pass）**Bu da bir çok farklı noktayı oluşturur.
+2. **计算损失**Hedef: Hedef ve logik değer arasındaki bir kesim, hedef ise giriş ve geride taşınma.
+3. **反向传播（Backward pass）**:TÜRÜNİNİN KİYENİN tüm 124M 参数 梯度
+4. **优化器步骤（Optimizer step）**Yenileme: Update权重──GPT-2 使用 Adam,并结合学习率预热(Bilime oranı 暖化) 和余弦衰减(Cosine decay)。
 
-Öğrenme oranı programı beklediğinizden daha önemlidir. GPT-2 ilk 2.000 adım boyunca 0'dan en yüksek öğrenme oranına kadar ısınır, sonra bir kozin eğri ardından bozulur. Yüksek öğrenme oranıyla başlayan model farklılaşır. Sürekli yüksek oranı korumak daha sonraki eğitimde kayıplara neden olur. ısınma-sonra bozulma modeli her büyük LLM tarafından kullanılır.
+Öğrenme oranı düzenlemesi, tahmin ettiğinizden daha önemlidir. GPT-2 ön 2000 adımdan 0 预热到峰值学习率, sonra余弦曲线沿线衰退.
 
-### GPT-2 Küçük: Sayılar
+### GPT-2 Küçük sayılar (GPT-2 Küçük sayılar)
 
-| Component | Shape | Parameters |
+| 组件 | 形状 | 参数量 |
 |-----------|-------|------------|
-| Token embeddings | (50257, 768) | 38,597,376 |
-| Position embeddings | (1024, 768) | 786,432 |
-| Per-block attention (W_q, W_k, W_v, W_out) | 4 x (768, 768) | 2,359,296 |
-| Per-block FFN (up + down) | (768, 3072) + (3072, 768) | 4,718,592 |
-| Per-block LayerNorms (2x) | 2 x 768 x 2 | 3,072 |
-| Final LayerNorm | 768 x 2 | 1,536 |
-| **Total per block** | | **7,080,960** |
-| **Total (12 blocks)** | | **85,054,464 + 39,383,808 = 124,438,272** |
+| 词元嵌入 | (50257, 768) | 38,597,376 |
+| 位置嵌入 | (1024, 768) | 786,432 |
+| 每块注意力（$W_q, W_k, W_v, W_{\text{out}}$） | 4 x (768, 768) | 2,359,296 |
+| 每块前馈网络（升维 + 降维） | (768, 3072) + (3072, 768) | 4,718,592 |
+| 每块层归一化（2 次） | 2 x 768 x 2 | 3,072 |
+| 最终层归一化 | 768 x 2 | 1,536 |
+| **每块总计** | | **7,080,960** |
+| **总计（12 个块）** | | **85,054,464 + 39,383,808 = 124,438,272** |
 
-Çıktı projeksiyon (logits başı) simge gömülme matrisi ile ağırlıkları paylaşır. Buna ağırlık bağlaması denir. Parametre sayısını 38M'ye düşürür ve performansını artırır, çünkü modelin giriş ve çıkış için aynı temsil alanını kullanmasını zorlar.
+输出投影, yani mantıksal değer başı, sözcükle yerleştirilmiş matron paylaşım hâkimiyetidir. Bu hâkimiyet bağlanması olarak adlandırılır, 38M 参数 azaltılabilir, ayrıca performansını artırabilir, çünkü giriş ve çıkış için aynı ifade alanını kullanmasını zorluyor.
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Katman Ekle
+```figure
+iso-machine {"machine":"mini-gpt"}
+```
 
-Token yerleşimleri, 50.257 olası tokenin her birini 768 boyutlu bir vektöre haritasıyor. Konum yerleşimleri, her tokenin sırada nerede yer aldığı hakkında bilgi ekliyor.
+### 步骤 1:嵌入层(Adım 1: Yapıştırma katmanı)
+
+词元嵌将 50,257 个可能词元各自映射为 768 维向量──位置嵌入加入词元在序列中处位置位置的信息,两者相加──
 
 ```python
 import numpy as np
@@ -241,11 +245,11 @@ class Embedding:
         return tok_emb + pos_emb
 ```
 
-Başlangıç için 0.02 standart sapma GPT-2 kağıdından gelir. Çok büyük ve başlangıç ileri geçişleri eğitimyi istikrarsızlaştıran aşırı değerler üretir. Çok küçük ve başlangıç çıkışları tüm girişler için neredeyse aynıdır, bu da erken gradient sinyallerini işe yaramaz hale getirir.
+İlk başlangıç standartı farkı 0.02 GPT-2'den alınmıştır. Çok büyük, ilk başlangıçtan sonra yayılmaya yönelik bir etki oluşur, bu nedenle eğitim sabit değildir.
 
-### Adım 2: Sebep Maskası ile Kendine Dikkat
+### 步骤 2:带因果掩码的自注意力(Büyük adım 2: Sebep Maskası ile Kendine Dikkat)
 
-İlk önce tek başlı dikkat. Sebep maskası, her pozisyonun sadece kendisini ve önceki pozisyonları takip edebilmesini sağlayan, yumuşak maksimumtan önce gelecek pozisyonları negatif sonsuzluğa ayarlar.
+Önceden tek başlı dikkatle uğraşmak. Sonuçlar gizlenmek.
 
 ```python
 def attention(Q, K, V, mask=None):
@@ -258,11 +262,11 @@ def attention(Q, K, V, mask=None):
     return weights @ V
 ```
 
-Softmax uygulaması, eksponenciye edilmeden önce maksimumı çıkarır. Bu olmadan, exp(large_number) sonsuzluğa akıyor. Bu, herhangi bir sabit c için softmax(x - c) = softmax(x) nedeniyle çıkışını değiştirmeyen bir sayısal istikrar hilesi.
+softmax 实现在取指数前先减减最大值,否则 exp(large_number) 会溢出为无穷―― bu sayısal sabitlik teknikleri herhangi bir sabit değere karşı çıktıyı değiştirmez.$c$- Evet .$\mathop{\mathrm{softmax}}(x - c) = \mathop{\mathrm{softmax}}(x)$- Evet.
 
-### Üçüncü Adım: Çok Başlı Dikkat
+### 步骤 3:多头注意力(Adım 3: Çok Başlı Dikkat)
 
-768 boyutlu girişleri 64 boyutlu 12 başlara ayırın. Her baş dikkatini bağımsız olarak hesaplar. Sonuçları birleştirin ve 768 boyutlara geri gönderin.
+768 维输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输入 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 输 
 
 ```python
 class MultiHeadAttention:
@@ -291,11 +295,11 @@ class MultiHeadAttention:
         return attn_out @ self.W_out
 ```
 
-Yeniden şekillendirmek-transpose-yeniden şekillendirmek dansı, çok başlı ilgi için en kafa karıştırıcı bir bölümdür. İşte ne oluyor: (batch, seq_len, 768) tensörü (batch, seq_len, 12, 64), sonra (batch, 12, seq_len, 64) olur. Şimdi 12 başın her birinin dikkatini çekecek kendi (seq_len, 64) matrisi var. Dikkat ettikten sonra, süreci tersine çeviririz: (batch, 12, seq_len, 64) becomes (batch, seq_len, 12, 64) becomes (batch, seq_len, 768).
+重塑、转置、再重塑是多头注意力最困惑的部分──具体过程是:(batch, seq_len, 768) 张量变成 (batch, seq_len, 12, 64),再变成 (batch, 12, seq_len, 64)──这样 12 个头各有自己的 (seq_len, 64) 矩阵来计算注意力──计算后反向操作:(batch, 12, seq_len, 64) 变成 (batch, seq_len, 12, 64),最后变成 (batch, seq_len, 768)──
 
-### Dördüncü Adım: Transformer Blok
+### 步骤 4:Transformer blokları
 
-Tek tam transformatör bloğu: LayerNorm, kalıntılı bir çok başlı dikkat, LayerNorm, kalıntılı bir feedforward.
+完整Transformer 块包含:层归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归
 
 ```python
 class LayerNorm:
@@ -336,11 +340,11 @@ class TransformerBlock:
         return x
 ```
 
-Feedforward ağı 768 boyutlu girişini 3,072 boyutlara (4x) genişletir, bir çizgizliği uyguluyor, sonra 768'e geri proje eder. Bu genişleme-sıkıştırma örneği, modelin her pozisyonda çalışmak için "geniş" bir iç temsil sağlar. GPT-2 GELU etkinleştirmesini kullanır, ancak burada basitlik için ReLU kullanıyoruz - fark mimarisi anlamak için küçüktür.
+Önceki  网络把 768 维输入扩展到 3,072 维,即 4 倍,施加非线性,再投影回 768 维. Bu, önceki  维.
 
-### Adım 5: Tam GPT modeli
+### 步骤 5:完整 GPT 模型(Adım 5: Tam GPT Model)
 
-12 transformatör blokunu yığ. Ön tarafta yerleştirme katmanı ve arka tarafta çıkış projeksiyonu ekle.
+堆叠 12 个 Transformer 块,前面加入嵌入层,后面加入输出投影──
 
 ```python
 class MiniGPT:
@@ -382,11 +386,11 @@ class MiniGPT:
         return total
 ```
 
-Ağırlık bağlamasına dikkat edin: `logits = x @ self.embedding.token_embed.T`. Çıkış projeksiyonu, simge gömülme matrisini yeniden kullanır (transposed). Bu sadece parametre tasarruf hilesi değildir. Bu, modelin simgeyi (sürükleme) anlamak ve tahmin etmek için aynı vektör alanı kullanması anlamına gelir (sürükleme).
+Dikkat et:`logits = x @ self.embedding.token_embed.T`◊输出投影复用转置后的词元嵌入矩阵── bu sadece parametre tasarruf etmekle kalmaz, aynı zamanda modelin anlamında 词元, yani yerleşme,和预测词元, yani çıkış, aynı 量空间 kullanırken anlamına gelir──
 
-### Adım 6: Eğitim Çubuğu
+### 步骤 6: eğitim döngüsü
 
-124M parametrelerinde gerçek bir eğitim çalışması için bir GPU ve PyTorch gerekir. Bu eğitim döngüsü, saf bir numpy'de çalışan küçük bir modelin mekaniğini gösterir.
+Gerçek eğitim 124M 参数 GPU ve PyTorch gerekir. Burada eğitim döngüsü saf numpy küçük model gösterim mekanizması ile yapılır.
 
 ```python
 def cross_entropy_loss(logits, targets):
@@ -432,13 +436,13 @@ def train_mini_gpt(text, vocab_size=256, embed_dim=128, num_heads=4,
     return model
 ```
 
-Kayıp, ln(vocab_size) yakınında başlar. 256 token bayt seviyesindeki sözlük için ln(256) = 5.55. Bir rastgele model her token'e eşit olasılık belirler. Eğitim ilerledikçe kayıp düşer çünkü model ortak desenleri tahmin etmeyi öğrenir: "th" "t" sonrası, bir dönem sonrası alan ve benzeri şeyler.
+损失初始值接近 ln(vocab_size) ・・・ 256 词元的字节级词表,就是 ln(256) = 5.55。随机模型给每个词元分配相同概率──随着训练推进,模型学会预测常见模式,例如"t" 后的"th"、句号后的空格,损失便会下降──
 
-Üretim sırasında, Adam optimizer'i gradient birikimi, öğrenme hızı ısınması ve gradient kesimi ile kullanırsınız. Önümüze geçme-kayıp-geriye geri güncelleme döngüsü aynıdır. Optimizer daha gelişmiştir.
+生产中应使用Adam 优化器,结合梯度累积(Gradient akkumulation) 、学习率预热和梯度剪切 (预热和梯度剪切) 、前向传播、损失、反向传播、更新的循环相同,只是优化器更完善──
 
-### 7 . Adım: Metin Oluşturma
+### 步骤 7:文本生成(Adım 7: Metin Yürütme)
 
-Generasyon, eğitilmiş modelle bir seferde bir token öngörüyor. Her tahmin çıkış dağılımından örnek alınır (veya argmax olarak açgözlülükle alınır).
+Üretim sonrası model, her tahmin bir kelime.
 
 ```python
 def generate(model, prompt_tokens, max_new_tokens=100, temperature=0.8):
@@ -460,17 +464,17 @@ def generate(model, prompt_tokens, max_new_tokens=100, temperature=0.8):
     return tokens
 ```
 
-Sıcaklık rastlantıyı kontrol eder. Sıcaklık 1.0 ham dağılım kullanır. Sıcaklık 0.5 onu keskinleştirir (öntemsel - model en iyi seçeneklerini daha sık seçer). Sıcaklık 1.5 onu düzeltir (sıcaklık daha fazla - düşük olasılık belirtiler daha büyük bir şans elde eder). Sıcaklık 0.0 açgözlü bir çözme (her zaman en yüksek olasılık belirtilerini seçin).
+温度( sıcaklık) kontrol随机性。1.0 原始分布,0.5 使分布更尖、输出更确定,模型更常选择最高分项;1.5 使分布更平坦、更随机,低概率词元机会更大──0.0 表示贪心解码(Greedy decoding),始终选择概率最高的词元。
 
-- Evet .`tokens[-seq_len:]`GPT-2 için maksimum bağlam uzunluğu (1024) olduğu için pencerenin olması gereklidir.
+`tokens[-seq_len:]`窗口是必需的,因为模型有最大上下文长度,GPT-2为 1024──一旦超出,就必须丢弃最早的词元──这是大家说的上下文窗口──语文窗口──
 
 ```figure
 sampling-decoder
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-### Tam Eğitim ve Nesil Demo
+### 完整训练与生成演示(Tüm eğitim ve nesil gösterisi)
 
 ```python
 corpus = """The transformer architecture has revolutionized natural language processing.
@@ -494,42 +498,42 @@ generated_text = bytes(output_tokens).decode("utf-8", errors="replace")
 print(f"\nGenerated: {generated_text}")
 ```
 
-Küçük bir modelle küçük bir korpusta, oluşturulan metin en iyi durumda yarı tutarlı olacaktır. Eğitim metniyle bazı bayt seviyesindeki desenleri öğrenecek, ancak GPT-2'nin 40GB eğitim verisi ve tam 124M parametresi mimarisi ile yaptığı gibi genelleştiremez. Konu çıkış kalitesi değil. Önemli olan her adımı takip edebilmeniz: yerleştirme arama, dikkat hesaplama, geri dönüşüm, logit projeksiyonu, softmax ve örnekleme. Her operasyon görünür.
+Küçük dil yazısı da küçük bir model oluşturur. Bu, eğitim yazısından bazı karakter seviyesine kadar öğrenir, ancak 40GB  eğitim verisi ve 124M  parametreler yapısının GPT-2'si gibi genelleşmez.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/prompt-gpt-architecture-analyzer.md`-- herhangi bir GPT tarzı modelindeki mimari seçeneklerini analiz eden bir istek. Ona bir model kartı veya teknik rapor vererek parametrelerin tahsisini, dikkat tasarımını ve ölçekleme kararlarını parçaladı.
+本课产 出 `outputs/prompt-gpt-architecture-analyzer.md`Bu tip kelimesi herhangi bir GPT 风格模型的架构选择――输入模型卡 (Model card) veya teknik rapor, parametre dağılımını çözecek, dikkat tasarımını ve küçültme kararlarını çözecek.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Modelle 12/12 yerine 24 kat ve 16 baş kullanmak için değişiklik yapın. Parametreyi sayın.
+1. Modelleyi 12 katından 24 katına 12 katına çevirmek, 16 katına, statistik parametreler, derinlik kat katı ve genişlik, yani yerleşik boyut, kat katı arasında ne fark var?
 
-2. GELU etkinleştirme fonksiyonunu uygulayın (GELU(x) = x * 0.5 * (1 + erf(x / sqrt(2)))) ve ReLU'yu feedforward ağındaki değiştirin. Her etkinleştirme ile 500 adım boyunca eğitim uygulayın ve son kaybı karşılaştırın.
+2. 实现 GELU 激活函数 $(\mathop{\mathrm{GELU}}(x) = x \cdot 0.5 \cdot (1 + \mathop{\mathrm{erf}}(x / \sqrt{2})))$, yerine öncü  ağdaki ReLU──分別訓練500 步,比较最終損失──
 
-3. Generasyon fonksiyonuna bir KV önbelleği ekleyin. İlk ileri geçişten sonra her katman için K ve V tensörlerini saklayın ve sonraki jetonlar için tekrar kullanın. Hızlandırmayı ölçün: 200 jetonları önbelleği ile ve olmadan oluşturun ve duvar saatini karşılaştırın.
+3. İlk önce yayılan ve sonra her katman K、V 张量,后续词元复用──分别在有缓存、无缓存时生成200 词元,比较实际耗时,测量加速比──
 
-4. Üst-k örneklemeyi uygulayın (sadece en yüksek olasılıklı k simgeleri dikkate alın) ve üst-p örneklemeyi (nukleüs örnekleme: top-p=0.95 ile sıcaklık 0,8'de çıkış kalitesini karşılaştırın.
+4. 实现 top-k 采样, sadece en yüksek olasılık k 个词元;以及 top-p 采样,即核采样(Nucleus sampling),考虑累计概率超过 p 的最小词元集合──在温度 0.8 下比较 top-k=50 与 top-p=0.95 的输出质量──
 
-5. Bir eğitim kaybı eğri planı oluşturun. Modelini 1000 adım ve plan kaybı vs. adım için eğit. Üç aşamayı tanımlayın: hızlı başlangıç düşüşü (orta bayt öğrenme), daha yavaş orta aşama (biçim biçimleri öğrenme) ve plato (küçük korpus üzerinde üstü).
+5. 构建训练损失曲线绘图器──训练1000步,绘画损失随步数变化的曲线──识别三个阶段:初步快速下降,学习常见字节;中期减慢,学习字节模式;最后平台期,在小语料上过拟合──不论训练 128维模型还是GPT-4,曲线形状都相同──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Autoregressive | "It generates one word at a time" | Each output token is conditioned on all previous tokens -- the model predicts P(token_n \| token_0, ..., token_{n-1}) |
-| Causal mask | "It can't see the future" | An upper-triangular matrix of -infinity values that prevents attention to future positions during training |
-| Multi-head attention | "Multiple attention patterns" | Splitting Q, K, V into parallel heads (e.g., 12 heads of 64 dims each for GPT-2) so each head can learn different relationship types |
-| KV Cache | "Caching for speed" | Storing computed Key and Value tensors from previous tokens to avoid redundant computation during autoregressive generation |
-| Prefill | "Processing the prompt" | The first inference phase where all prompt tokens are processed in parallel -- compute-bound on GPU FLOPS |
-| Decode | "Generating tokens" | The second inference phase where tokens are generated one at a time -- memory-bound on GPU bandwidth |
-| Weight tying | "Sharing embeddings" | Using the same matrix for input token embeddings and the output projection head -- saves 38M params in GPT-2 |
-| Residual connection | "Skip connection" | Adding the input directly to the output of a sublayer (x + sublayer(x)) -- enables gradient flow in deep networks |
-| Layer normalization | "Normalizing activations" | Normalizing across the feature dimension to mean 0 and variance 1, with learnable scale and bias parameters |
-| Cross-entropy loss | "How wrong the predictions are" | -log(probability assigned to the correct next token), averaged over all positions -- the standard LLM training objective |
+| 自回归（Autoregressive） | “一次生成一个词” | 每个输出词元都以此前所有词元为条件，模型预测 P(token_n \| token_0, ..., token_{n-1}) |
+| 因果掩码（Causal mask） | “看不到未来” | 上三角位置为负无穷的矩阵，防止训练时关注未来位置 |
+| 多头注意力（Multi-head attention） | “多种注意力模式” | 将 Q、K、V 拆成并行头，例如 GPT-2 的 12 个 64 维头，各头学习不同关系类型 |
+| 键值缓存（KV Cache） | “缓存提速” | 保存此前词元已计算的键和值张量，避免自回归生成中的重复计算 |
+| 预填充（Prefill） | “处理提示词” | 第一推理阶段，并行处理全部提示词词元，受 GPU FLOPS 算力限制 |
+| 解码（Decode） | “生成词元” | 第二推理阶段，逐个生成词元，受 GPU 内存带宽限制 |
+| 权重绑定（Weight tying） | “共享嵌入” | 输入词元嵌入与输出投影头使用同一矩阵，在 GPT-2 中节省 38M 参数 |
+| 残差连接（Residual connection） | “跳跃连接” | 将输入直接加到子层输出，x + sublayer(x)，使梯度能流经深层网络 |
+| 层归一化（Layer normalization） | “归一化激活” | 沿特征维度归一化至均值 0、方差 1，并带可学习的缩放和偏置参数 |
+| 交叉熵损失（Cross-entropy loss） | “预测错得有多厉害” | $-\log(\text{probability assigned to the correct next token})$，即正确下一词元概率的负对数，在所有位置上取平均，是标准大语言模型训练目标 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Radford et al., 2019 -- "Language Models are Unsupervised Multitask Learners" (GPT-2)](https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf)-- 124M ile 1.5B parametreleri ailesini tanıtan GPT-2 kağıdı
-- [Vaswani et al., 2017 -- "Attention Is All You Need"](https://arxiv.org/abs/1706.03762)-- orijinal transformatör kağıdı, ölçülü nokta ürün dikkat ve çok başlı dikkat ile
-- [Llama 3 Technical Report](https://arxiv.org/abs/2407.21783)-- Meta 16K GPU ile GPT mimarisini 405B parametrelerine nasıl ölçeklendirdi
-- [Pope et al., 2022 -- "Efficiently Scaling Transformer Inference"](https://arxiv.org/abs/2211.05102)-- prefill vs decode ve KV cache analizini resmileştiren kağıt
+- [Radford 等，2019：《语言模型是无监督多任务学习器》（GPT-2）](https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf)-- 介绍 124M to 1.5B 参数系列 GPT-2 论文
+- [Vaswani 等，2017：《注意力就是你所需要的一切》](https://arxiv.org/abs/1706.03762)--                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
+- [Llama 3 技术报告](https://arxiv.org/abs/2407.21783)-- Meta  nasıl 16K 张 GPU kullanılır GPT  yapı genişletilir 405B 参数
+- [Pope 等，2022：《高效扩展 Transformer 推理》](https://arxiv.org/abs/2211.05102)-- KV 缓存分析 预填充、解码和 KV 缓存分析 预填码和解码和 KV 缓存分析 缓存分析

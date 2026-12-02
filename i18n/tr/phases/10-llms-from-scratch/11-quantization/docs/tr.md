@@ -1,76 +1,76 @@
-# Kvantizasyon: Modellerin Uygunlaşması
+# 量化:让模型装得下(Kvantisa: Modellerin Uygunlaşması)
 
-> FP16'da 70B modeline 140GB lazım. İki A100 sadece ağırlık için. FP8'e kadar miktarlandırın. Bir 80GB GPU. INT4: bir MacBook.
+> Bir 70B  model FP16  140GB gerektirir, sadece权重就占用两张 A100──量化(Kantizasyon) FP8:一张 80GB GPU;量化为INT4:一台 MacBook──
 
 **Type:** Build
 **Languages:** Python (with numpy)
-**Prerequisites:** Phase 10, Lessons 01-10 (LLMs from Scratch)
-**Time:** ~120 minutes
+**Prerequisites:** 阶段 10，第 01-10 课（从零构建大语言模型，LLMs from Scratch）
+**Time:** ~120 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Simetrik ve asimetrik kuantitasyon uygulamak, FP16'dan INT8 ve INT4'e kadar, ayrıca per-tensor ve per-kanal ölçeklendirme
-- Kvantisajdan gelen hafıza tasarrufu hesaplanıp belirli bir GPU'nun VRAM'ına hangi hassaslığın uygun olduğunu belirleyin
-- Eğitim sonrası kuantitasyon (PTQ) ve kuantitasyon farkındalık eğitimi (QAT) arasındaki farkı açıklayın.
-- Gerçek bir modeli kuantitasyonlandırmak ve doğruluk-hüyeleme pazarlamasını bir referans değerinde ölçmek için GPTQ veya AWQ uygulayın
+- 实现FP16'dan INT8 和 INT4'in 称量化 (Simetrik Kvantizasyon) ile 非对称量化 (Asimetrik Kvantizasyon) arasında, her 张量 ve her geçideki küçültücüyü içerir
+- 計算量化省内存, 計算量化省内存, 計算量化省内存, 計算量化省内存, 計算量化省内存, 計算量化省内存, 計算量化省内存, 計算量化省内存, 計算量化省内存, 計算量化省内存, 計算量化省内存, 計算量化省内存, 計算量化省内存, 計算量存, 計算量存容量, 計算量内存, 計算量内存, 計算量内存, 計算量内存, 計算量内存, 計算量内存, 計算精度
+- 解释训练后量化 (POST-training Quantization,PTQ) ve量化感知 (Quantization-aware Training,QAT) arasındaki fark
+- GPTQ veya AWQ kullanarak gerçek modelleri ölçerek, doğruluk ve kayda arasındaki tartıyı ölçmek için bir temel test yapılır.
 
-## Sorun
+## 问题(Problem)
 
-Llama 3 70B'nin 70 milyar parametri var. Her parametre 16 bit yüzen nokta numarası. 140 milyar byte. 140 GB. Tek bir A100'in 80 GB VRAM'ı vardır. Tek bir GPU'da ağırlıkları yükleyemezsiniz, daha az da çıkarım yapamazsınız. Sadece bir model hizmet etmek için her biri 2 $ / saatlik iki A100'e ihtiyacınız var.
+Llama 3 70B 700 milyar parametre, her parametre 16 bit浮点, toplam 140 GB, toplam 1400 milyar byte, yani 140.0 GB.
 
-Ancak her parametre 16 bit çok fazla zaman kaybı. Nöral ağ kümesindeki çoğu ağırlık sıfırın yakınında. FP16'ın tüm dinamik aralığı (0.000000059'dan 65.504) neredeyse tamamen kullanılmamıştır. Llama 3 70B'deki ağırlıkların gerçek dağılımını ölçerseniz, bunların %95'i -0.1 ile +0.1 arasında düşer.
+Ancak her bir parametre 16 bit kullanımı bir harcama biçimidir. Neural ağlardaki çoğunluk ağırlıklarının yoğunlaşması neredeyse hiç bitmez.
 
-Kvantisaj, yüksek hassaslıklı sayıların yerini daha düşük hassaslıklı sayılara alır. FP16 ile FP8 hafıza yarıya kesilir. FP16 ile INT4 arasında ise dörtte bir kısım kesilir. 140 GB model 35 GB olur. Tek bir tüketici GPU'ya uyar. 2 bitli kuantisaj (agresif, kayblı, ancak bazı görevler için kullanılabilir) yaptırın ve aynı model 16 GB dizüstü bilgisayarda çalışır.
+量化用低精度数值替代高精度数值──FP16 转 FP8内存减半,FP16 转 INT4将其降至四分之一──140GB 模型变成35GB,可装进单张消费级 GPU──进一步采用2位量化(激进、有损,但可用于某些任务),同一模型就能在16GB 笔记本电脑上运行──
 
-Bu nedenle, bu bilgiyi çıkarmak için kullanılan bir araç, bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir araç veya bir aracı olarak kullanır veya bir şekilde kullanır.
+代価は正確性──1 kişilik düşüş, tüm bilgi kayboluyor── sorunun ne kadar doğru olduğunu kaybetmek, ayrıca hangi yönlerden kayıplar olmasıdır── iyi ölçümlü INT4 modelinin çoğu temel üzerinde orijinal modelin kalitesi %95-99'u korunabilmesi, basit INT4 ölçümlerinin ise tamamen modelleri yok etmesi olabilir── fark teknik yöntemlerde vardır──
 
-GPTQ ile Llama 3 ile INT4 arasındaki toplumsal kvantizasyonlar, WikiText'te kaybedilen yaklaşık 1-2 karmaşıklık noktasını gösterir. Mistral, MMLU'da sıfır ölçülebilir kalite kaybı ile Mixtral 8x22B'nin FP8 kontrol noktalarını yayınladı. GGUF biçimi llama.cpp'i güçlendirir, M serisi çipleri olan MacBooks'larda 70B modellerini çalıştırır. Kvantizasyon bir hack değildir. 7B'den büyük her model için standart dağıtım yolu.
+社区 GPTQ ile Llama 3'ü INT4'e boyutlandırır, WikiText'te 1-2 约损失困惑度点──Mistral Mixtral 8x22B'nin FP8 kontrol noktasını yayınladı, MMLU'da ölçülebilir bir kalite kaybı yok──GGUF biçimi llama.cpp'e dayanır, böylece 70B modeli M serisi çipleri MacBook'un üzerinde çalışabilmektedir── boyutlandırma hak değil, her bir 7B modelinin standart uygulama yolu olarak görülür──
 
-## Anlaşım
+## 概念(Konsep)
 
-### Sayı biçimleri: Her bitin ne işi var
+### 数值格式: 每一位做什么(Sıcaklık biçimleri: Her Bit Ne yapar)
 
-Her kaygan nokta sayısının üç parçası vardır: işaret, gösterge ve mantissa (yani anlamlı olarak da adlandırılır). İşaret bir bittir. gösterge aralığı belirler (sayın ne kadar büyük veya küçük olabileceğini). mantissa hassasiyetini belirler (ne kadar onluk yerine ulaşabilirsiniz).
+Her bir浮点数 üç bölümüne sahiptir:符号(Sign) 、指数(Exponent) 和尾数(Mantissa, ayrıca geçerli sayı Değerlendirici olarak da adlandırılır) ・・・符号占一位,指数决定范围,即数值可以有多大或多小;尾数决定精度,即能保留多少十进制位──
 
 ```
-FP32:  [1 sign] [8 exponent] [23 mantissa]  = 32 bits
-FP16:  [1 sign] [5 exponent] [10 mantissa]  = 16 bits
-BF16:  [1 sign] [8 exponent] [7  mantissa]  = 16 bits
-FP8:   [1 sign] [4 exponent] [3  mantissa]  = 8  bits (E4M3)
-FP8:   [1 sign] [5 exponent] [2  mantissa]  = 8  bits (E5M2)
-INT8:  [1 sign] [7 value]                   = 8  bits (uniform steps)
-INT4:  [1 sign] [3 value]                   = 4  bits (16 levels total)
+FP32:  [1 符号] [8 指数] [23 尾数]  = 32 位
+FP16:  [1 符号] [5 指数] [10 尾数]  = 16 位
+BF16:  [1 符号] [8 指数] [7  尾数]  = 16 位
+FP8:   [1 符号] [4 指数] [3  尾数]  = 8  位 (E4M3)
+FP8:   [1 符号] [5 指数] [2  尾数]  = 8  位 (E5M2)
+INT8:  [1 符号] [7 数值]            = 8  位（等间距）
+INT4:  [1 符号] [3 数值]            = 4  位（共 16 个等级）
 ```
 
-**FP32**23 mantissa bit yaklaşık 7 onluk rakamını verir. aralığı: yaklaşık 1.2 x 10^-38 ile 3.4 x 10^38.
+**FP32**Evet tam doğruluk. 23 位尾数 △ 7 位十进制有效数字, △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △  △ △    △ △            △                △                                                                                                                                                                           $1.2 \times 10^{-38}$- Ne ?$3.4 \times 10^{38}$△ geçmiş eğitimlerin tümü FP32──累加(矩阵乘法中的持续求和) Şimdi hala kullanıyor.
 
-**FP16**10 mantissa bit yaklaşık 3.3 onluk rakam verir. Eksponent 5 bit'e kadar küçülür ve aralığı çarpıcı bir şekilde azaltır (maksimum değer ~65,504). Bu, ağırlıklar için iyi (sıfırın yakınında toplananlar), ancak eğitim sırasında tırmanıp çıkabilecek aktivasyonlar ve gradientler için tehlikelidir. FP16 eğitiminde aşağı akışın önlenmesi için kayıp ölçeklemesini gerektirir.
+**FP16**Bu, toplamda sıfırın yakınında bulunan ağırlık için sorun değildir, ancak antrenman sırasında etkin değerin en yüksek seviyede oluşması mümkündür.
 
-**BF16**(Beyin yüzerek 16) 8 bitli göstergeyi FP32'den tutar ama mantissa'yı 7 bitle küçültür. FP32 ile aynı aralığı, FP16'dan daha az hassaslık. Google bunu özellikle derin öğrenme için tasarladı. İntüyüsyon: Nöral ağlar için mesafe, hassasiyetten daha önemlidir. FP16'da sıfıra doğru akışan 10^-20 bir eğilimi BF16'da hayatta kalır. BF16'da 0.07342'e doğru yuvarlanan bir ağırlık yeterince yakın. Her modern eğitim koşusu BF16 veya BF16/FP32 karışımı kullanır.
+**BF16**(Brain Float 16) FP32'nin 8 puanlı indeksini koruyor, ama son sayı 7 puan olarak azaltılıyor. FP32'ye benzer bir boyut, FP16'dan daha düşük bir doğruluk vardır. Google bunu derin öğrenme için tasarladı.$10^{-20}$BF16'da 0.07342'in ağırlığı 0.0734, yeterince yakınlaşıyor.
 
-**FP8**E4M3 (4 eksponent, 3 mantissa) sonucu çıkarma sırasında ağırlıklar ve aktivasyonlar için kullanılır. E5M2 (5 exponent, 2 mantissa) aralığın hassaslıktan daha önemli olduğu eğitim sırasında gradientler için kullanılır. H100 GPU'larda FP8 sonucu, ihmal edilebilir kalite kaybı ile FP16'a göre 30-50% hızlandırmayı sağlar.
+**FP8**E4M3 (E4M3 (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3))) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E4M3) (E)) (E4M) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E) (E
 
-**INT8**Bu aralıkta yüzen nokta ağırlıklarını harcama için bir ölçek faktörü gerekir. avantaj: tam sayı aritmetikleri yüzen noktalardan daha hızlı ve daha verimli. A100'de INT8 matris çarpımı 624 TOPS ile FP16 için 312 TFLOPS ile çalışır.
+**INT8**Bu sayıların sayısı -128'den 127'e kadar olan 256'e kadardır. Bu sayıların sayısı -128'den 127'e kadar. Bu sayıların sayısı -128'e kadar. Bu sayıların sayısı -128'e kadar. Bu sayıların sayısı -128'e kadar. Bu sayıların sayısı -128'e kadar. Bu sayıların sayısı -128'e kadar. Bu sayıların sayısı -128'e kadar. Bu sayıların sayısı -128'e kadar. Bu sayıların sayısı -128'e kadar. Bu sayıların sayısı -128'e kadar. Bu sayıların sayısı -128'e kadar. Bu sayıların sayısı -128'e kadar. Bu sayıların sayısı -128'e kadar. Bu sayıların sayısı -128'e kadar. Bu sayıların sayısı -128'e kadar. Bu sayıların sayısı -124'e kadar. Bu sayıların sayısı -124'e kadar. Bu sayıların sayısı -124'e kadar. Bu sayıların sayısı -124'e kadar. Bu sayıların sayısı -124'e kadar. Bu sayıların sayısı -124'e kadar. Bu sayıların sayısı -12'e kadar. Bu sayıların sayısı -12'da -12'e kadar.
 
-**INT4**Bu, sadece 16 değerden daha ileriye doğru ilerlemektedir. Ölçü faktörü ağırlık kaldırır. Kalite tamamen ölçeği nasıl seçtiğine ve hangi ağırlıkları kuantiste ettiğine bağlıdır. En son INT4 yöntemleri (GPTQ, AWQ) orijinal model kalitesinin %95'ini koruyor.
+**INT4**Daha da fazlası, sadece 16 olası sayısal değer, küçültme faktörü önemli bir rol oynar. Kalite tamamen küçültme faktörünü nasıl seçileceğine ve hangi ağırlıkları ölçüleceğine bağlıdır. En gelişmiş INT4 yöntemi (GPTQ、AWQ) orijinal modelin %95'den fazla kaliteli tutmayı başarır.
 
 ```mermaid
 graph LR
-    subgraph Formats["Number Format Landscape"]
+    subgraph Formats["数值格式全景（Number Format Landscape）"]
         direction TB
-        FP32["FP32\n32 bits\n4 bytes/param\nTraining gold standard"]
-        BF16["BF16\n16 bits\n2 bytes/param\nTraining default"]
-        FP16["FP16\n16 bits\n2 bytes/param\nInference baseline"]
-        FP8["FP8\n8 bits\n1 byte/param\n30-50% faster"]
-        INT8["INT8\n8 bits\n1 byte/param\n2x throughput"]
-        INT4["INT4\n4 bits\n0.5 bytes/param\n4x compression"]
+        FP32["FP32\n32 位\n4 字节/参数\n训练金标准"]
+        BF16["BF16\n16 位\n2 字节/参数\n训练默认格式"]
+        FP16["FP16\n16 位\n2 字节/参数\n推理基线"]
+        FP8["FP8\n8 位\n1 字节/参数\n提速 30-50%"]
+        INT8["INT8\n8 位\n1 字节/参数\n2 倍吞吐量"]
+        INT4["INT4\n4 位\n0.5 字节/参数\n4 倍压缩"]
     end
 
-    FP32 -->|"training"| BF16
-    BF16 -->|"inference"| FP16
-    FP16 -->|"H100 native"| FP8
-    FP16 -->|"server deploy"| INT8
-    FP16 -->|"edge/laptop"| INT4
+    FP32 -->|"训练"| BF16
+    BF16 -->|"推理"| FP16
+    FP16 -->|"H100 原生支持"| FP8
+    FP16 -->|"服务器部署"| INT8
+    FP16 -->|"边缘设备/笔记本"| INT4
 
     style FP32 fill:#1a1a2e,stroke:#0f3460,color:#fff
     style BF16 fill:#1a1a2e,stroke:#0f3460,color:#fff
@@ -80,58 +80,58 @@ graph LR
     style INT4 fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-### Kvantizasyon Nasıl Çalışır
+### 量化如何工作(Kvantisalizasyon Nasıl Çalışır)
 
-Temel işlem basit. Bir kaygan nokta değerlerinin tensörünü alın, bir ölçek faktörü bulun, çarpın, en yakın tam sayıya yuvarlayın ve tam sayıları artı ölçek faktörü kaydetin.
+核心操作很简单: get a浮点张量(Tensor), find encule 因子, encule 后舍入近数整数,然后存储整数与缩小因子──
 
-**Quantize:**
+**量化（Quantize）：**
 ```
 scale = max(abs(tensor)) / max_int_value
 quantized = round(tensor / scale)
 ```
 
-**Dequantize:**
+**反量化（Dequantize）：**
 ```
 reconstructed = quantized * scale
 ```
 
-Simetrik aralığı olan INT8 için (127 ila 127):
+对于对称范围(-127 to 127) nın INT8:
 ```
 scale = max(abs(tensor)) / 127
 quantized = clamp(round(tensor / scale), -128, 127)
 ```
 
-Hata yuvarlama hatasıdır. Her değer en fazla `scale / 2`Bir katman boyunca toplam hata, kaç ağırlığınız olduğuna ve modelin bu ağırlıklarda oluşan rahatsızlıklara ne kadar hassas olduğuna bağlıdır.
+差来自舍入──每个值最偏离 `scale / 2`❖ Tüm düzeyde genel hata, ağırlık miktarına ve modelin bu ağırlıklara karşı hassasiyetine bağlıdır.
 
-**Per-tensor vs per-channel quantization.**Per-tensor tüm ağırlık matrisi için bir ölçek faktörü kullanır. Basit ama kaybı: Bir sütunun büyük değerleri ve diğerinin küçük değerleri varsa, küçük değerler en çok hassaslığını kaybeder. Kanal başına çıkış kanalı başına bir ölçek faktörü kullanılır (koşullu matrisin her satırı veya sütunu için). Daha fazla genel maliyet (N ölçek faktörlerini 1 yerine saklarsınız), ancak çarpıcı olarak daha iyi kalitede. Her üretim kuantitasyon yöntemi, kanal başına veya daha ince bir granularlık kullanır.
+**逐张量与逐通道量化（Per-tensor vs Per-channel Quantization）。**张量化对整权矩阵使用一个缩小因子,简单但有损: eğer bir列数值大而另列数值小,小值将失去大部分精度──重量矩阵的每行或每列,单独缩小因子──开销更大,储存 N 缩小因子而不是 1 个,但质量明显更好──所有生产量化方法均采用单通或更细粒度──
 
-**Asymmetric quantization**sıfır nokta bir tazminat ekler: `quantized = round(tensor / scale) + zero_point`Bu, sıfırda merkezi olmayan dağılımları ele alır. ReLU etkinleştirmeleri, örneğin, her zaman negatif değildir. Simetrik kuantizasyon asla görünmeyen negatif değerlere tam sayı aralığının yarısını harcıyor. Asimetrik kuantizasyon gerçek aralığı [min, maksimum] tam sayı aralığına harcıyor.
+**非对称量化（Asymmetric Quantization）**增加零点 (Zero-point)偏移:`quantized = round(tensor / scale) + zero_point`◊ bu, sıfır merkezli bir dağılımla işlemede kullanılabilir. Örneğin, RELU  aktiv değerleri daima negatif değildir.
 
-### Duyarlılık Hierarşi
+### 敏感性层次(Sensitivity Hierarşi)
 
-Bir modeldeki her şey kuantiteleri eşit olarak tolere etmez.
+Modelin her bir kısmı ölçümselleşmeye karşı hoşgörü derecesi aynı değildir, tersine açık bir seviye vardır.
 
-**Weights (most robust).**Model ağırlıklar eğitim sırasında yavaşça değişir ve sıfır yakınında merkezi bir Gaussian dağılım takip eder. İyi kuantizasyon yapar. Kanal başına ölçekler ile INT8 ağırlıklar neredeyse kayıpsız sonuçlar verir. INT4 daha gelişmiş yöntemler gerektirir ama çalışır.
+**权重（Weights，最稳健）。**模型重量在训练中缓慢变化,近似服从以零附近中心的高斯分布 (Gaussian Distribution) ), çok uygun boyutlandırma──INT8 重量几乎无损──INT4 需要更复杂的方法,但也可行──
 
-**Activations (moderate sensitivity).**Aktifleştirmeler, sonuçlandırma sırasında ağda akışan orta değerlerdir. Ağırlıklardan daha geniş dinamik aralıkları vardır ve dış değerler içerir. Tek bir dikkat başı, ortalamadan 100 kat daha büyük aktivasyon değerleri üretebilir. Bu dış değerler model kalitesinde kritik önem taşır. Onları kuantitasyonla ölçmek bilgiyi sahtekarca yok eder. Çözümler: dış kanalleri daha yüksek bir hassasiyetle tutun (LLM.int8(), bir token veya bir kanal için etkinleştirme ölçeklerini kullanın.
+**激活值（Activations，中等敏感）。** Activity value is the mean value of the network flowing in the network, which is larger than the powerweight dynamic range, and contains the离群 value.  Activity value is the mean value of the network.  Activity value is the mean value of the network flowing in the network.  Activity value is the mean value of the network.  Activity value is the mean value of the network flowing in the network.  Activity value is the mean value of the network.  Activity value is the mean value of the network flowing in the network.  Activity value is the mean value of the network.  Activity value is the mean value of the network flowing in the network.  Activity value is the mean value of the network.  Activity value is the mean value of the network.  Activity value is the mean value of the network.  Activity value is the mean value of the network.  Activity value is the mean value of the network.  Activity value is the mean value of the network.  Activity value is the mean value of the network is the mean value of the network.  Activity value is the value of the network is the value of the value of the network is the value of the value of the network.  Activity value is the solution is the solution is the solution is the solution is the solution is the solution. 
 
-**KV cache (high sensitivity).**Anahtar değerli önbelleği, önceki tüm jetonlar için dikkat durumlarını saklar. Uzun bağlam uzunluklarında, KV önbelleği hafıza üzerinde egemenlik yapmaktadır. 32K bağlamında 70B model için, KV önbelleği FP16'da 40GB'dir. KV önbelleğini FP8 veya INT8'ye kvantize etmek büyük bir belleği korur, ancak tüm gelecek dikkat hesaplamalarında herhangi bir hata bileşikleri oluşturur. Kalite etkisi dizis uzunluğu ile ölçebilir.
+**键值缓存（Key-value Cache，KV Cache，高敏感）。**键值缓存存储 tüm önceki kelimelerin dikkat durumu。长上下文时,键值缓存主导内存占用。70B 模型在 32K 上下文下, sadece FP16 键值缓存占用 40GB。量化至FP8 或 INT8 可节省大量内存,但差差会在未来所有注意计算中累积。质量影响随序列长度增加──
 
-**Attention logits (most sensitive).**Dikkatte yumuşak maksimum, girişlerinde küçük değişikliklere karşı çok hassasdır. Pre-yumuşak maksimum logit'te 0.01'lik bir kuantitasyon hatası dikkat dağılımını anlamlı bir şekilde değiştirebilir.
+**注意力逻辑值（Attention Logits，最敏感）。**Dikkat gücündeki yumuşaklıklılık, girişlerin küçük değişikliklerine karşı çok hassasdır. İlk mantıksal değerden yumuşaklıklılık 0.01'in ölçümsel hatası, dikkat dağılımını önemli ölçüde değiştirebilir. Bu nedenle, diğer tüm ölçümsel kısımlar bile, çoğu ölçümsel program dikkat hesaplama işleminin daha yüksek hassasiyetli olmasını sağlar.
 
 ```mermaid
 graph TD
-    subgraph Sensitivity["Quantization Sensitivity (Low to High)"]
+    subgraph Sensitivity["量化敏感性（Quantization Sensitivity，从低到高）"]
         direction LR
-        W["Weights\nGaussian, near zero\nINT4 works well"]
-        A["Activations\nWider range, outliers\nINT8 with care"]
-        KV["KV Cache\nErrors compound\nFP8 or INT8"]
-        ATT["Attention Logits\nSoftmax amplifies error\nKeep in FP16"]
+        W["权重（Weights）\n高斯分布、接近零\nINT4 效果良好"]
+        A["激活值（Activations）\n范围更宽、有离群值\n谨慎采用 INT8"]
+        KV["键值缓存（KV Cache）\n误差累积\nFP8 或 INT8"]
+        ATT["注意力逻辑值（Attention Logits）\nSoftmax 放大误差\n保持 FP16"]
     end
 
-    W -->|"safe"| A
-    A -->|"careful"| KV
-    KV -->|"dangerous"| ATT
+    W -->|"安全"| A
+    A -->|"谨慎"| KV
+    KV -->|"危险"| ATT
 
     style W fill:#1a1a2e,stroke:#51cf66,color:#fff
     style A fill:#1a1a2e,stroke:#ffa500,color:#fff
@@ -139,41 +139,41 @@ graph TD
     style ATT fill:#1a1a2e,stroke:#ff0000,color:#fff
 ```
 
-### PTQ vs. QAT
+### 訓練後量化与量化感知訓練(PTQ vs QAT)
 
-**Post-Training Quantization (PTQ)**Bu yöntemler, FP16 ağırlıklarını, hesaplama ölçek faktörlerini, yuvarlaklıkları ve dağıtımları alır. Hızlı (dakikadan saatlere) ve ucuz. INT8 ve FP8 için iyi çalışır. INT4 için, naif PTQ genellikle yuvarlaklama hataları biriktirildiği için kötü başarısız olur. Gelişmiş PTQ yöntemleri (GPTQ, AWQ) kalibrasyon verilerini kullanır.
+**训练后量化（Post-Training Quantization，PTQ）**量化已训练好的模型,无需重新训练――获得FP16 权重,计算缩放因子、舍进,然后部署――速度快(数分钟到数小时) 成本低,适用于INT8 和FP8──但对INT4而言,朴素PTQ 往往因舍进差累积而严重失效──高级PTQ 方法(GPTQ、AWQ) 使用校准数据(校准数据) 量化数据) 最小化量化差──
 
-**Quantization-Aware Training (QAT)**Eğitim sırasında sahte kuantitasyon işlemlerini ileri geçiş içine ekler. Model, ağırlıklarını yuvarlama hatalarının küçük olduğu yerlere yerleştirmeyi öğrenir. Gradyentler, düz geçiş tahmincisi (STE) kullanarak sahte kuantitasyonda akıyor: yuvarlama işleminin gradiyenti 1 olduğunu varsayın. QAT, PTQ'den daha iyi INT4 ve INT2 modellerini üretir, ancak tam bir eğitim süreci gerektirir. Google, Gemini'nin verimli servisini için QAT'i kullandı. Meta bazı Llama yerleştirme hedefleri için QAT'i kullanmış.
+**量化感知训练（Quantization-Aware Training，QAT）**Eğitim ön yönünde yayılan sahte ölçümlere yerleştirmek, sahte kuantitasyon işlemlerine, model öğrencilerinin ağırlığını daha küçük bir yanlışlığa yerleştirmelerine izin verin.
 
-| Aspect | PTQ | QAT |
+| 方面 | PTQ | QAT |
 |--------|-----|-----|
-| Cost | Minutes to hours | Full training run |
-| Quality at INT8 | Excellent (< 0.1% loss) | Excellent |
-| Quality at INT4 | Good with GPTQ/AWQ (1-3% loss) | Better (< 1% loss) |
-| Quality at INT2 | Poor | Usable for some tasks |
-| Calibration data | 128-1024 examples | Full training dataset |
-| When to use | Deployment, iteration | Maximum quality at low bit-width |
+| 成本 | 数分钟到数小时 | 一次完整训练 |
+| INT8 质量 | 优秀（损失 < 0.1%） | 优秀 |
+| INT4 质量 | GPTQ/AWQ 效果良好（损失 1-3%） | 更好（损失 < 1%） |
+| INT2 质量 | 差 | 对部分任务可用 |
+| 校准数据 | 128-1024 个样本 | 完整训练数据集 |
+| 使用时机 | 部署、迭代 | 在低位宽下追求最高质量 |
 
 ### GPTQ, AWQ, GGUF
 
-**GPTQ (GPT Quantization)**tek atış PTQ yöntemi. Bir katman bir kez ağırlıkları ölçer ve küçük bir kalibrasyon verisi kümesi kullanır (128 örnek tipik) Hessian (sırınının her bir ağırlığa ne kadar hassas olduğu hakkında ikinci sıradaki bilgi) ölçer. Hessian'ın önemli olduğunu söylediği ağırlıklar daha dikkatli olarak ölçülür. GPTQ, LLM için INT4 kuantitasyonunu pratik hale getiren ilk yöntemdi. TheBloke on Hugging Face, GPTQ'yi yüzlerce modelin kuantistik versiyonlarını yayınlayarak popüler hale getirdi.
+**GPT 量化（GPT Quantization，GPTQ）**Bu yöntem, genellikle 128 个样本 (Hessian) olarak kullanılır. Bu yöntem, her türlü ağırlığa duyarlılık derecesinin ikinci aşamasında bir miktarda bilgi üretmek anlamına gelir.
 
-**AWQ (Activation-Aware Weight Quantization)**Bu nedenle, bu değerlerin küçük bir kısmının (yaklaşık %1) oransız derecede önemli olduğunu belirtir. AWQ, kalibrasyon verilerini kullanarak bu önemli ağırlıkları tanımlar ve onları kuantitasyon öncesi ölçeklendirir (den sonra ilgili etkinlikleri düşürür). Bu önemli ağırlıkları INT4 kuantitasyonunun doğru olduğu bir aralığında tutar. AWQ genellikle uygulanmak için 1,5-2 kat daha hızlıyken GPTQ kalitesine eşittir veya hafifçe geçiyor.
+**激活感知权重量化（Activation-Aware Weight Quantization，AWQ）**发现,少部分权重 (約1%) 由于较大的激活值相乘而特别重要──AWQ 用校准数据识别这些显著权重 (Salient Weights),在量化前将其放大,再将相应激活值缩小──这使重要权重处在INT4 量化更准确的范围──AWQ'ın kalitesi genellikle GPTQ'den eşit veya biraz daha iyi, uygulama hızı ise hızlı 1.5-2 倍──
 
-**GGUF (GPT-Generated Unified Format)**llama.cpp ve ekosisteminin kullandığı dosya biçimi. Karışık kuantizasyonu destekler: farklı katmanlar farklı bit genişliği alır. İlk ve son katmanlar (eğlenme ve çıkış başları) genellikle daha yüksek bir hassasiyetle tutulur. Orta katmanlar INT4 veya INT3 olur. GGUF dosyaları kendiliğinden oluşur: ağırlıklar, tokenizer, metadata hepsi tek dosyada. Format CPU çıkarım ve Apple Silicon için tasarlanmıştır, burada tüm modelin belleğe yüklenmesi ve CPU veya Metal GPU'da matris çarpımlarını çalıştırmak standart yoldur. Q4_K_M, kalite ve boyut dengesini sağlayan en popüler GGUF kuantitasyon variandır.
+**GPT 生成统一格式（GPT-Generated Unified Format，GGUF）**Llama.cpp  ve onun ekolojik kullanımında dosya biçimi. İlk ve son katman, yani yerleştirme (Embedding) ve çıkış başı (Output Head), genellikle daha yüksek hassasiyetli kalır. Orta katman, INT4 veya INT3 olarak kullanılır. GGUF dosyaları kendi içi, ağırlık, 分词器, tokenizer) ve veri bir dosyada bulunmaktadır. Bu biçim, Apple Silicon ile birlikte CPU'ya yönelmiş olarak tasarlanmıştır. Standart çalışma biçimi, tüm modelleri içe kaydediyor, sonra CPU veya Metal GPU'da uygulanır.
 
 ```mermaid
 graph TD
-    subgraph Methods["Quantization Methods"]
+    subgraph Methods["量化方法（Quantization Methods）"]
         direction TB
-        GPTQ_["GPTQ\nHessian-guided\nPer-layer optimization\nPopular on HuggingFace"]
-        AWQ_["AWQ\nActivation-aware\nSalient weight scaling\n1.5-2x faster than GPTQ"]
-        GGUF_["GGUF\nMixed precision\nCPU + Metal optimized\nllama.cpp ecosystem"]
+        GPTQ_["GPTQ\n海森矩阵引导\n逐层优化\n流行于 HuggingFace"]
+        AWQ_["AWQ\n激活感知\n显著权重缩放\n比 GPTQ 快 1.5-2 倍"]
+        GGUF_["GGUF\n混合精度\n为 CPU + Metal 优化\nllama.cpp 生态"]
     end
 
-    subgraph Use["Best For"]
-        GPU["GPU inference\n(CUDA, ROCm)"]
-        EDGE["Edge / Laptop\n(CPU, Metal)"]
+    subgraph Use["最适用场景（Best For）"]
+        GPU["GPU 推理\n(CUDA, ROCm)"]
+        EDGE["边缘设备 / 笔记本\n(CPU, Metal)"]
     end
 
     GPTQ_ --> GPU
@@ -185,19 +185,19 @@ graph TD
     style GGUF_ fill:#1a1a2e,stroke:#0f3460,color:#fff
 ```
 
-### Kalite Ölçümü
+### 质量测量(Keylik Ölçümü)
 
-Kvant modelin hala iyi olup olmadığını nereden biliyorsun?
+Küçükleşmiş modelin hala iyi performans gösterdiğini nasıl bilebiliriz?
 
-**Perplexity.**En yaygın metrik. Daha düşük daha iyidir. Asıl ve kuantitasyonlu model için hem de kuantitasyonlu model için tutulan bir veri kümesinde (WikiText-2 standarttır) hesaplama karmaşıklığı. Delta size kuantitasyonun ne kadar bilgiyi yok ettiğini söyler.
+**困惑度（Perplexity）。**En sık kullanılan gösterge,越低越好──在留出数据集 (通常WikiText-2) 上分别计算原模型和量化模型的困惑度,差值表示量化失去了多少信息──体验规则:差值 <0.5 为优秀,0.5-1.0 为好,1.0-2.0 对于大多数任务可接受,> 2.0 解释出问题──
 
-**Task-specific benchmarks.**Kvantizasyon, farklı yetenekleri eşitsiz olarak etkiler. Matematik ve kod görevleri genel bilgiye göre hassaslık kaybına daha duyarlıdır.
+**任务专用基准测试（Task-specific Benchmarks）。**MMLU、HumanEval、GSM8K veya kendi kendini değerlendirmek kitinde çalıştırılan ölçümsel model, orijinal modelle karşılaştırıldığında, ölçümsellik farklı yeteneklere etkisi eşit değildir.
 
-**Output comparison.**Aynı sorular üzerine iki modelden de cevaplar oluşturun ve karşılaştırın. LLM-as-judge (Dene 10) burada iyi çalışır. Kazanma oranını hesaplayın: kuantistik model hangi sorulardan eşleşir veya orijinal modelden daha üstün?
+**输出比较（Output Comparison）。**让两个模型对相同提示词生成回答并比较. 第十课 大语言模型裁判 (LLM-as-judge) 很适用. 计算胜率:量化模型在多少比例的提示词上持平或优于原模型?
 
-**Latency and throughput.**Kvantizasyon, modelleri daha hızlı ve daha ucuz hale getirmek için var. Sekundu başına jetonları ölçmek, ilk jetona zaman ayırmak ve hafıza kullanımı.
+**延迟与吞吐量（Latency and Throughput）。**量化 amacı, modelin daha hızlı olmasıdır 量化后后比原模型更慢,不仅无用,反而有害──
 
-| Model | Format | Size | Perplexity (WikiText-2) | MMLU | Tokens/sec (A100) |
+| 模型 | 格式 | 大小 | 困惑度（WikiText-2） | MMLU | 词元/秒（A100） |
 |-------|--------|------|------------------------|------|-------------------|
 | Llama 3 70B | FP16 | 140GB | 3.12 | 79.5% | 38 |
 | Llama 3 70B | FP8 | 70GB | 3.14 | 79.3% | 55 |
@@ -205,29 +205,29 @@ Kvant modelin hala iyi olup olmadığını nereden biliyorsun?
 | Llama 3 70B | AWQ INT4 | 35GB | 4.18 | 78.1% | 75 |
 | Llama 3 70B | GGUF Q4_K_M | 40GB | 4.25 | 77.9% | 28 (CPU) |
 
-Model: FP8 neredeyse ücretsizdir. INT4 1-2 MMLU puan masraf eder, ancak geçiş gücü ve hafıza çeyreklerini ikiye katlar.
+规律是:FP8 几乎没有质量成本──INT4 损失 1-2 MMLU 分,却让吞吐量翻倍、内存降至四分之一──对几乎所有部署,这个权衡都值──
 
-### Gerçek Sayılar
+### 实际数值(Gerçek Sayılar)
 
-H100'de FP16'dan FP8'e: 30-50% sonuç hızlandırması, <0.1% kalite kaybı. Bu beyinsiz kuantizasyon. Her H100 dağıtımında kullanılması gerekir.
+H100 上 FP16 转 FP8: 推理提速 30-50%,质量损失 < 0.1%──这是无需犹的量化选择,每个H100 部署都应采用──
 
-FP16 ile INT8 (LLM.int8()): 2x hafıza azaltımı, <0.5% kalite kaybı. Karışık hassaslık yaklaşımı, diğer her şeyi INT8'e kvantize ederken FP16'da daha dışı özellikleri korur.
+FP16 转 INT8(LLM.int8()):内存降至1/2,质量损失 < 0.5%──这种混合精度(混合精度) yöntem FP16,其余全部量化为 INT8──
 
-FP16 ile INT4 (GPTQ/AWQ): 4x hafıza azaltımı, model ve yöntemden bağımsız olarak% 1-3 kalite kaybı.
+FP16 转 INT4(GPTQ/AWQ):内存降至1/4,质量损失因模型和方法而异,为1-3%──使70B 模型能够运行在单张48GB GPU 上──
 
-FP16 ile INT4 (GGUF Q4_K_M): 3,5 kat hafıza azalımı, 1-2% kalite kaybı. CPU sonuçlandırması için optimize edilmiş. Q4_K_M'deki 70B modeli yaklaşık 40GB'dir ve 64GB'li bir M3 Max'de saniyede 10-15 token ile çalışır.
+FP16 转 INT4(GGUF Q4_K_M):内存缩小3.5倍,质量损失1-2%, CPU 推理优化──70B 模型采用 Q4_K_M 约占40GB,在64GB 的 M3 Max 上达到每秒 10-15 词元──
 
-FP16'dan INT2'ye kadar: 8 kat hafıza azalması, 5-15% kalite kaybı. Sadece bozulmaya dayanabileceğiniz belirli dar görevler için uygulanabilir. Araştırma sınır, genel kullanım için üretime hazır değil.
+FP16 转 INT2:内存降至1/8,质量损失5-15%── yalnızca dayanıklı geri dönüşü belirli dar görevler için uygundur── araştırma öncü bir alanına ait, henüz genel üretim şöylesinin gerekliliklerine ulaşmamıştır──
 
 ```figure
 quantization
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Sayı biçimi temsilleri
+### 第 1 步:数值格式表示(Adım 1: Sayı biçimi Temsilcilikleri)
 
-Her biçimin bit seviyesindeki temsilini oluşturup, tam olarak işaret, gösterge ve mantissa ne yapıldığını gör.
+ yapılandırmak, farklı biçimlerde bir sıralama göstergesi,                                                                                                                                                                                                                                                       
 
 ```python
 import numpy as np
@@ -311,9 +311,9 @@ def display_format_comparison(value):
     print(f"  {'FP8e4m3':<8} {fp8['value']:>14.6f} {abs(fp8['value'] - value):>12.8f} {fp8['sign']:>5} {fp8['exponent_bits']:>10} {fp8['mantissa_bits']:>25}")
 ```
 
-### Adım 2: Simetrik Kvantizasyon (Tensor ve Kanal başına)
+### 第 2 步:对称量化,逐张量与逐通道(Adım 2: Simetrik Kvantizasyon (Tensör ve Kanal başına))
 
-Temel kuantitasyon işlemleri. Per-tensor tüm matris için bir ölçek kullanır.
+实现基本量化操作──逐张量对整个矩阵使用一个缩小因子,逐通道则为每行或每列使用一个缩小因子──
 
 ```python
 def quantize_symmetric(tensor, num_bits=8):
@@ -371,9 +371,9 @@ def dequantize_asymmetric(quantized, scale, zero_point):
     return (quantized.astype(np.float64) - zero_point) * scale
 ```
 
-### Üçüncü Adım: Kaliteli Ölçüm
+### 第 3 步:质量测量(Adım 3: Kalite Ölçümü)
 
-Kvantizasyonun ne kadar bilgi yok ettiğini ölçmek. Ortalama kare hatası, sinyal-gürültü oranı ve orijinal ve yeniden yapılandırılmış tensörler arasındaki cosine benzerliği.
+衡量化丢失多少信息:计算原张量与重建张量之间的均方差(Mean Square Error,MSE)、信噪比(Signal-to-noise Ratio,SNR) 和余弦相似度(Cosine Similarity)。
 
 ```python
 def quantization_error(original, reconstructed):
@@ -420,9 +420,9 @@ def compare_quantization_methods(tensor, num_bits=8):
     return {"per_tensor": err_pt, "per_channel": err_pc, "asymmetric": err_asym}
 ```
 
-### Dördüncü Adım: Biraz Genişlik Arama
+### 第 4 步:扫描位宽(Adım 4: Bit-Width Sweep)
 
-Aynı tensörü farklı bit genişliklerinde (2, 3, 4, 8, 16) ölç ve her seviyede kaliteyi ölç. Bu, kalite uçurumun tam olarak nerede olduğunu gösterir.
+İki, üç, dört, sekiz, altı) aynı miktarı ölçerek her derecenin kalitesini ölçerek, kalitenin düşüşünün yerini belirlemek üzere.
 
 ```python
 def bit_width_sweep(tensor):
@@ -444,9 +444,9 @@ def bit_width_sweep(tensor):
     return results
 ```
 
-### Adım 5: Duyarlılık Denemesi
+### 第5 步: sensitiv性实验 (Düşünçlilik deneyi)
 
-Transformatörün farklı parçalarını kuantitasyonla simüle edin ve hangi bileşenlerin en hassas olduğunu ölçün.
+模拟量化 Transformer'ın farklı bölümleri, hangi bileşenlerin en hassas olduğunu ölçmek için.
 
 ```python
 def simulate_transformer_layer(input_data, weights, kv_scale=1.0):
@@ -524,9 +524,9 @@ def sensitivity_experiment(batch_size=2, seq_len=16, d_model=64, num_bits=8):
     return experiments
 ```
 
-### Adım 6: Simülasyon GPTQ
+### 第 6 步:模拟 GPTQ(Adım 6: Simülasyon GPTQ)
 
-GPTQ, yuvarlama hatasını nasıl dağıtacağımızı belirlemek için Hessian'ı kullanarak bir seferde bir sütun miktarını ölçer.
+GPTQ Her kez bir sırada ölçüm yaparak, deniz matçının nasıl bir hata olarak paylaşılacağını belirlemesini kullanıyor.
 
 ```python
 def simulated_gptq(weight_matrix, calibration_inputs, num_bits=4):
@@ -584,9 +584,9 @@ def dequantize_gptq(quantized, scales):
     return result
 ```
 
-### Adım 7: AWQ Simülasyonu
+### 第7 步:模拟 AWQ(Adım 7: AWQ Simülasyon)
 
-AWQ belirgin ağırlıkları (büyük aktivasyonlarla çoğalanları) belirler ve onları kuantitasyon öncesi ölçeklendirme ile korur.
+AWQ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            
 
 ```python
 def simulated_awq(weight_matrix, calibration_inputs, num_bits=4, salient_fraction=0.01):
@@ -626,9 +626,9 @@ def simulated_awq(weight_matrix, calibration_inputs, num_bits=4, salient_fractio
                     "n_salient": n_salient}
 ```
 
-### Adım 8: Tam boru hattı
+### 第8 步:完整流水线(Adım 8: Tam boru hattı)
 
-Her şeyi bir araya getir. Aynı ağırlık matrisinde saf kuantitasyon, kanal, GPTQ ve AWQ ile karşılaştırın.
+                                                                                                                                                                                                                                                              
 
 ```python
 def full_quantization_comparison(d_in=256, d_out=512, num_bits=4, n_calibration=32):
@@ -771,101 +771,115 @@ if __name__ == "__main__":
     print("=" * 70)
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-### AutoGPTQ ile kuantitasyon
+### GPTQModel 量化 kullan
 
 ```python
-# pip install auto-gptq transformers
-# from auto_gptq import AutoGPTQForCausalLM, BaseQuantizeConfig
-# from transformers import AutoTokenizer
+# pip install gptqmodel
+# from gptqmodel import GPTQConfig, GPTQModel
 #
 # model_id = "meta-llama/Llama-3.1-8B"
-# quantize_config = BaseQuantizeConfig(
-#     bits=4,
-#     group_size=128,
-#     desc_act=False,
+# quant_config = GPTQConfig(bits=4, group_size=128)
+#
+# model = GPTQModel.load(model_id, quant_config)
+# model.quantize(calibration_texts[:128], batch_size=1)
+# model.save("llama-8b-gptq-int4")
+```
+
+### LLM Kompresörü kullan 量化为 AWQ 格式
+
+```python
+# pip install llmcompressor
+# from transformers import AutoModelForCausalLM, AutoTokenizer
+# from llmcompressor import oneshot
+# from llmcompressor.modifiers.quantization import QuantizationModifier
+# from llmcompressor.modifiers.transform.awq import AWQModifier
+#
+# model_id = "meta-llama/Llama-3.1-8B"
+# model = AutoModelForCausalLM.from_pretrained(model_id)
+# tokenizer = AutoTokenizer.from_pretrained(model_id)
+#
+# recipe = [
+#     AWQModifier(duo_scaling="both"),
+#     QuantizationModifier(ignore=["lm_head"], scheme="W4A16_ASYM", targets=["Linear"]),
+# ]
+# oneshot(
+#     model=model,
+#     dataset="perfectblend",
+#     splits="train[:512]",
+#     recipe=recipe,
+#     max_seq_length=512,
+#     num_calibration_samples=256,
 # )
-#
-# tokenizer = AutoTokenizer.from_pretrained(model_id)
-# model = AutoGPTQForCausalLM.from_pretrained(model_id, quantize_config)
-#
-# calibration = [tokenizer(t, return_tensors="pt") for t in calibration_texts[:128]]
-# model.quantize(calibration)
-# model.save_quantized("llama-8b-gptq-int4")
+# model.save_pretrained("llama-8b-awq-int4", save_compressed=True)
+# tokenizer.save_pretrained("llama-8b-awq-int4")
 ```
 
-### AutoAWQ ile kuantitasyon
+Bu iki yöntemin başlangıçta kullanılan araçları AutoGPTQ ve AutoAWQ  dosyalanmıştır; GPTQModel ve LLM Kompresörü hala bakımdaki sonraki araçlardır.
 
-```python
-# pip install autoawq
-# from awq import AutoAWQForCausalLM
-# from transformers import AutoTokenizer
-#
-# model_id = "meta-llama/Llama-3.1-8B"
-# model = AutoAWQForCausalLM.from_pretrained(model_id)
-# tokenizer = AutoTokenizer.from_pretrained(model_id)
-#
-# model.quantize(tokenizer, quant_config={"zero_point": True, "q_group_size": 128, "w_bit": 4})
-# model.save_quantized("llama-8b-awq-int4")
-```
-
-### GGUF'ye dönüştürülüyor
+### 转换为 GGUF(GGUF'a dönüştürülmek)
 
 ```bash
-# pip install llama-cpp-python
-# python convert_hf_to_gguf.py meta-llama/Llama-3.1-8B --outtype q4_k_m --outfile llama-8b-q4km.gguf
-# llama-server -m llama-8b-q4km.gguf -c 4096 -ngl 99
+# git clone https://github.com/ggml-org/llama.cpp
+# cmake -S llama.cpp -B llama.cpp/build && cmake --build llama.cpp/build --config Release
+# pip install -r llama.cpp/requirements.txt
+# hf download meta-llama/Llama-3.1-8B --local-dir Llama-3.1-8B
+# python llama.cpp/convert_hf_to_gguf.py Llama-3.1-8B --outtype f16 --outfile llama-8b-f16.gguf
+# llama.cpp/build/bin/llama-quantize llama-8b-f16.gguf llama-8b-q4km.gguf Q4_K_M
+# llama.cpp/build/bin/llama-server -m llama-8b-q4km.gguf -c 4096 -ngl 99
 ```
 
-### Kvantistik modellere hizmet vermek
+转换器不提供 K-quant 输出(`--outtype` Kabul et`f32`- Evet.`f16`- Evet.`bf16`- Evet.`q8_0`- Evet.`tq1_0`- Evet.`tq2_0`Ya da`auto`Bu nedenle kullanılması gerekiyor.`llama-quantize`生成 Q4_K_M 文件。
+
+### 部署量化模型服务 (Kvantistik modeller sunuyor)
 
 ```python
 # pip install vllm
-# vllm serve model-awq --quantization awq --dtype half --max-model-len 8192
+# vllm serve llama-8b-awq-int4 --max-model-len 8192
 ```
 
-vLLM, AWQ ve GPTQ modelleri doğal olarak destekler. Matrix çarpımı sırasında dequantisation ile ilgilenir ve KV önbelleği için pageed dikkat kullanır.`--dtype float8_e4m3fn`- Evet .
+vLLM 原生支持 AWQ 和 GPTQ 模型,并从检查点配置中读取量化方法,因此无需传输 `--quantization`参数── H100 üzerinde FP8 kullanıldığında, ekle `--quantization fp8_per_tensor`, yüklenme sırasında 16 nokta kontrol noktasının ağırlığını ölçmek için kullanılabilir.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-quantization.md`, doğru kuantitasyon stratejisini seçmek için bir karar çerçevesidir. Model boyutu, hedef donanım ve kalite gereksinimlerini göz önüne alarak, hangi biçim, yöntem ve doğrulama adımlarını kullanmanızı söyler.
+本课产 出 `outputs/skill-quantization.md`Bu, uygun ölçüm stratejisi için bir karar çerçevesidir. Verilen model büyüklüğü, hedef donanım ve kalite gereksinimleri, hangi biçimleri, yöntemleri ve doğrulama adımlarını kullanmanız gerektiğini size söyler. İçeriği, akış bütçesinin hesaplanması, her bileşenin hassaslığı önerileri, ve vLLM、 llama.cpp ve TensorRT-LLM'nin dağıtım süsü­püsü içerir.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Grup kuantitasyonunu uygulayın. Bir kanal başına bir ölçek yerine, bir kanal içinde 128 ağırlıklı bir grup için bir ölçek kullanın. GPTQ ve AWQ'nın aslında kullandığı şey budur. Aynı ağırlık matrisinde 32, 64, 128 ve 256 grup boyutlarını karşılaştırın. Küçük gruplar daha iyi kalite verir, ancak ölçek faktörleri için daha fazla depolama genel maliyeti verir.
+1. 实现分组量化 (分组量化) ∼ Grup Kvantizasyonu) ∼ her yol bir küçültme faktörünü kullanmıyor, ancak yol içindeki her 128 权重组成一组, her bir küçültme faktörü kullanıyor.
 
-2. Karışık bir hassaslık kvantizatörü oluşturun. INT4'te orta katmanları kvantize ederken çok katmanlı bir ağın ilk ve son katmanlarını INT8'de kvantize edin.
+2. 混精度量化器──多层网络的第一层和最后层量化为INT8,中层量化为INT4──与统一INT4 和统一INT8比较端到端输出质量,并测量比较全INT8的内存节省──
 
-3. Kvantisajdan haberdar eğitim için doğrudan geçiş tahmincisi (STE) uygulamak. Regresyon görevinde eğitilmiş basit iki katmanlı bir ağın ileri geçişinde sahte kuantisaj/dequantisaj operasyonları ekleyin. Normal olarak eğitilmiş bir model (o zaman PTQ ile INT4) ile başlangıçtan QAT ile eğitilmiş bir model arasında son kaybı karşılaştırın.
+3. Kütleci algılama eğitimi, geri dönüş görevlerinin basit iki katlı ağının ön yönüyle yayılmasına eklenmiş sahte ölçüm ve anti-kütlecilik operasyonlarına yöneliktir.
 
-4. LLM.int8:)) ile ilham alınan bir outlier-aware kuantitör oluşturun. Aktiflik büyüklüğü ortalamanın 6 katını aşan kanalları tespit edin. Bu kanalları FP16'da tutun ve diğer her şeyi INT8'ye kadar kuantitleştirin.
+4. 参考 LLM.int8() 构建离群值感知量化器──检测激活幅度超过平均值 6倍通道,使这些通道保持FP16,其余量化为INT8──第五步的变压器层上,使用不同离群值(3 倍、6 倍、10 倍) 测量端到端质量──
 
-5. Kvantisalat kalitesi bir araç tablosunu uygulayın. Bir ağırlık matrisi göz önüne alındığında, hesaplayın ve görüntüleyin: ağırlık dağılım histogramı, kuantisalat hata dağılımı, kanal ölçeği faktörleri, en kötü olarak kuantisalatılan kanallar (en yüksek yeniden inşaat hatası) ve 100 rastgele giriş boyunca orijinal ve kuantisalatılan çıkışlar arasındaki kozin benzerliği. Hangi kanalları daha yüksek hassasiyetle tutmak gerektiğini belirleyin.
+5. 量化質儀表板── 量化質儀表板── 量化質儀表板── 量化質儀表板── 量化質儀表板── 量化質儀表板── 量化質儀表板── 量化質儀表板── 量化質儀表板── 量化質儀表板── 量化質儀表板── 量化質儀表板── 量化質儀表板── 量化質儀表板── 量化質儀表板── 量化質儀表板── 量化質儀表板── 量化質儀表板── 量化質儀表板── 量化質儀表板── 量化質儀表板── 量化質儀表板── 量化質儀表板── 量化質儀表板── 量化質儀表板── 量化質儀表板── 量化質儀表板── 量化質儀表板── 量化質儀表板── 量化質儀表板── 量化質儀表板── 化儀表圖, 量化質量圖, 化質量差分布── 量化圖,量化質量差分布── 量化圖,量化量化質量差分布── 量化量化量差分布── 量化量化量差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差差
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| FP16 | "Half precision" | 16-bit float with 5 exponent bits and 10 mantissa bits, max value 65,504, standard inference format |
-| BF16 | "Brain float" | 16-bit float with 8 exponent bits (same range as FP32) and 7 mantissa bits, designed by Google for training |
-| FP8 | "Eight-bit float" | Two variants: E4M3 (inference, more precision) and E5M2 (training, more range), native on H100 |
-| INT8 | "Eight-bit integer" | 256 uniformly spaced values from -128 to 127, needs a scale factor to map from floats |
-| INT4 | "Four-bit integer" | 16 levels total, requires sophisticated methods (GPTQ, AWQ) to maintain quality |
-| Per-channel quantization | "One scale per row" | Uses a separate scale factor for each output channel instead of one for the whole tensor, dramatically reduces error |
-| GPTQ | "The Hessian method" | Post-training quantization using second-order information to minimize output error, one layer at a time |
-| AWQ | "Activation-aware" | Scales salient weights (those multiplied by large activations) before quantization to protect them |
-| GGUF | "The llama.cpp format" | Self-contained model file with mixed-precision layers, optimized for CPU and Apple Silicon inference |
-| PTQ | "Quantize after training" | Convert a trained model's weights to lower precision without retraining, fast but limited at extreme compression |
-| QAT | "Quantize during training" | Insert fake quantization into the forward pass so the model learns to tolerate rounding, better at INT4/INT2 |
-| Calibration data | "The 128 examples" | A small dataset run through the model to compute activation statistics for setting scale factors |
-| Scale factor | "The multiplier" | Converts between floating-point range and integer range: `float_val = int_val * scale` |
-| Perplexity delta | "How much worse" | Difference in perplexity between original and quantized model, < 0.5 is excellent, > 2.0 is a problem |
+| FP16 | “半精度（Half Precision）” | 16 位浮点数，5 位指数、10 位尾数，最大值 65,504，标准推理格式 |
+| BF16 | “Brain 浮点数” | 16 位浮点数，8 位指数（范围与 FP32 相同）、7 位尾数，由 Google 为训练设计 |
+| FP8 | “8 位浮点数” | 两个变体：E4M3（推理，精度更高）与 E5M2（训练，范围更大），H100 原生支持 |
+| INT8 | “8 位整数” | 从 -128 到 127 的 256 个等间距值，需要缩放因子从浮点数映射 |
+| INT4 | “4 位整数” | 共 16 个等级，需要复杂方法（GPTQ、AWQ）维持质量 |
+| 逐通道量化（Per-channel Quantization） | “每行一个缩放因子” | 每个输出通道单独使用缩放因子，而非整个张量共用一个，大幅降低误差 |
+| GPTQ | “海森矩阵方法” | 利用二阶信息最小化输出误差的训练后量化，一次处理一层 |
+| AWQ | “激活感知” | 量化前缩放显著权重（与较大激活值相乘的权重），以保护它们 |
+| GGUF | “llama.cpp 格式” | 含混合精度层的自包含模型文件，为 CPU 和 Apple Silicon 推理优化 |
+| 训练后量化（PTQ） | “训练完再量化” | 无需重训，将已训练模型的权重转为低精度；速度快，但极限压缩时受限 |
+| 量化感知训练（QAT） | “边训练边量化” | 在前向传播中插入伪量化，使模型学会容忍舍入，在 INT4/INT2 下更好 |
+| 校准数据（Calibration Data） | “那 128 个样本” | 用于运行模型并计算激活统计的小型数据集，以设定缩放因子 |
+| 缩放因子（Scale Factor） | “乘数” | 在浮点范围与整数范围间转换：`float_val = int_val * scale` |
+| 困惑度差值（Perplexity Delta） | “差了多少” | 原模型与量化模型的困惑度差，< 0.5 为优秀，> 2.0 表示有问题 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Frantar et al., 2022 -- "GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers"](https://arxiv.org/abs/2210.17323)-- Hessian yönlendirilmiş ağırlık yuvarlaması kullanarak INT4 kuantitasyonunu LLM için pratik yapan makale
-- [Lin et al., 2023 -- "AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration"](https://arxiv.org/abs/2306.00978)-- önemli ağırlıkları, kuantitasyon öncesi ölçeklendirme, eşleşme veya GPTQ'yi yenme yoluyla korumak
-- [Dettmers et al., 2022 -- "LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale"](https://arxiv.org/abs/2208.07339)-- FP16'da daha farklı özellikleri koruyan karışık hassasiyetli INT8, kalite kaybı olmadan INT8 çıkarmasını sağlar
-- [Xiao et al., 2023 -- "SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models"](https://arxiv.org/abs/2211.10438)-- W8A8 dağıtımında aktivasyonlardan ağırlıklara göç eden kuantitasyon zorluğu
-- [Micikevicius et al., 2022 -- "FP8 Formats for Deep Learning"](https://arxiv.org/abs/2209.05433)-- NVIDIA/ARM/Intel'in E4M3 ve E5M2 biçimlerini tanımlayan makalesi şimdi H100'de doğuştan mevcut
+- [Frantar 等，2022：《GPTQ：生成式预训练 Transformer 的精确训练后量化》](https://arxiv.org/abs/2210.17323): Haysen矩阵 tarafından güçlendirilmiş ve büyük dil modelinin INT4'i ölçülü olarak kullanımı sağlanmıştır.
+- [Lin 等，2023：《AWQ：用于大语言模型压缩与加速的激活感知权重量化》](https://arxiv.org/abs/2306.00978): Ölçümleme önü, kısaltma ile önemli bir ağırlık koruma, etkisi GPTQ'dan eşit veya daha iyi
+- [Dettmers 等，2022：《LLM.int8()：大规模 Transformer 的 8 位矩阵乘法》](https://arxiv.org/abs/2208.07339): FP16'nın karışık hassaslığını INT8'e sahip olmak için, kalitesi kaybı olmayan INT8'yi gerçekleştirmek için
+- [Xiao 等，2023：《SmoothQuant：大语言模型精确且高效的训练后量化》](https://arxiv.org/abs/2211.10438)W8A8'yi gerçekleştirmek için: Ölçümleme zorluğu etkin değerden ağırlığa aktarmak
+- [Micikevicius 等，2022：《深度学习的 FP8 格式》](https://arxiv.org/abs/2209.05433)NVIDIA、ARM ve Intel  E4M3 ve E5M2 biçimleri tanımlama çalışmaları, bu biçimler bugün H100 orijinal olarak desteklenmiştir

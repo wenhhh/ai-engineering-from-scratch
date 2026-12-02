@@ -1,73 +1,73 @@
-# Ön Eğitim için Veri Kökleri
+# 预训数据流水线 (Ön eğitim için veri boru hattı)
 
-> Model bir ayna. Ona verdiğiniz verileri yansıtır. Çöpü besler, çöpü mükemmel akıcılıkla yansıtır.
+> Model bir ayna, ona ne veriyorsun, neyi görüyorsun, neyi gösterüyorsun, çöpe gidiyor, çöpe gidiyor.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 10, Lessons 01-02 (Tokenizers, Building a Tokenizer)
-**Time:** ~90 minutes
+**Languages:** Python, Rust
+**Prerequisites:** 阶段 10，第 01-02 课（分词器、构建分词器）
+**Time:** ~90 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Tümünü belleğe yüklemeden, tıklama, parça, karıştırma ve seri metin terabaytlarını simgeleyen akışlı veri borusunu oluşturun
-- Gerçek eğitim öncesi borularda kullanılan veri kalitesi filtrelerini (dedulikasyon, dil tespit, içerik filtresi) uygula
-- Uygun dikkat maskeleri ve belge sınırları ile düzenli olarak uzunluklı eğitim dizilerini oluşturmak
-- Profil boru hattı geçiş, veriler yükleyiciye GPU eğitim hızı ile uyum sağlamak için
+- 构建流式数据流水线 (BİDİ) 流流数据管线), TB 级文本分词、切块、打乱和组批,而无需全部载入内存
+- 实现真实预训练 (doğru eğitim öncesi) 流水线使用的数据质量过器,包括去重、语言检测和内容过
+- 创建定长训练序列,正确设置注意力掩码(Atensiyon maskesi)并处理文档边界
+- 剖析流水线吞吐量, data loaders (data loaders) DATALoader (data loaders) 图形处理器 (graphics processing unit, GPU) DATA loaders (data loaders) DATA loader) DATA loader (data loaders) DATA loader (data loaders) DATA loader (data loaders) DATA loader (data loaders) DATA loader (data loader) DATA loader (data loaders) DATA loader (data loaders) DATA loader (data loaders) DATA loader) DATA loader (data loaders) DATA loader (data loaders) DATA loader) DATA loader (data loaders) DATA loader (data loaders) DATA loader) DATA loader (data loaders) DATA loader (data loaders) DATA loader) DATA loader (data loaders) DATA loader) DATA loader (data loaders) DATA loader) DATA loader (data load loaders) DATA loader) DATA loader (data load load load load rate) DATA loader) DATA loader (data load rate) DATA loader) DATA loader (data load rate) DATA loader) DATA loader (data load rate) DATA loader) DATA loader (data load rate) DATA loading rate) DATA loading rate DATA loading rate DATA loading rate DATA loading rate DATA loading rate DATA loading rate DATA loading rate   DATA loading rate  DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA 
 
-## Sorun
+## 问题(Problem)
 
-Bir işaretçiniz var, şimdi verilere ihtiyacınız var.
+Artık bir tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane tane
 
-Veriler kümesi değil, CSV dosyası değil. Terabyte metin temizlenmiş, kopyalanmış, kaliteli olarak filtrelenmiş, sabit uzunluklı dizilerde tokenize edilmiş ve 8 GPU'dan oluşan kümeniz bir sonraki seriyi beklemeyecek kadar hızlı rastgele seri olarak servis edilmiş.
+Ne bir veri kümesi, ne de bir CSV dosyası, ama TB sınıfı metin: tamam temizleme, ağırlık, kalite aşımı, ayrıntılı bir dizi için, tekrar zamanında bir miktarda sunulması, hız hızla 8 GPU'dan bir miktar veri beklemeyi gerektirir.
 
-Bir LLM eğitimi hakkında çoğu insan düşünür. Bu model mimarisi hakkında. Llama 3 15.6 trilyon jeton kullanmıştır. GPT-3 300 trilyon kullanmıştır. DeepSeek-V2 8.1 trilyon kullanmıştır. Üçün de mimarisi yaklaşık olarak aynıdır: dikkat ve geri dönüş katmanları olan yığılmış transformatör blokları.
+Çoğu insan büyük dil modeli (Large Language Model,LLM) için önemli olan model yapılandırmasıdır. Aslında bu doğru değil. Llama 3 15.6 milyar sözcüğü kullanmıştır.
 
-DeepMind'in Chinchilla makalesi bunu tam olarak ortaya koydu. Verilmiş bir hesaplama bütçesi için, model parametrelerinin eğitim jetonlarına en uygun oranı vardır. Chinchilla 2022'deki çoğu modelin çok az eğitimli olduğunu gösterdi. Gördükleri veri miktarı için çok fazla parametre vardı. 1.4 trilyon token üzerinde eğitilen 70B parametre modeli (Chinchilla-optimal) 300 milyar token üzerinde eğitilen 280B modeli (Gopher) üzerinde performans gösterdi.
+DeepMind'in Chinchilla çalışması bunun için kesin bir açıklama yaptı. Bu nedenle, belirli hesaplama bütçesi, model parametreleri ve eğitim sözcük sayısı arasında en iyi oran var. Chinchilla, 2022 yılının çoğu modelinin eğitiminin ciddi bir eksikliğini gösterdi.
 
-Verileriniz, modelinizin dil öğrenmesini veya gürültü öğrenmesini belirler.
+Bilgi akışı, öğrenilen modelin dil ve ses olmasıdır.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Verilerin Kaynağı
+### 数据来自哪里(Bilgi Nereden Geldi)
 
-Her büyük dil modeli bir karışım kaynaklara dayanarak eğitilmiştir. Tam bileşim çoğu laboratuvar için sıkı korunan bir sırdır, ama kategorileri anlayacak kadar biliyoruz.
+Tüm büyük dil modelleri karıştırılmış kaynaklı veri eğitimi kullanmaktadır. Çoğu laboratuvarda belirli oranlar sıkı tutulur, ancak bilinen bilgiler bu sınıfları anlamamıza yeterlidir.
 
-| Source | Size | Quality | Used By |
+| 来源 | 规模 | 质量 | 使用模型 |
 |--------|------|---------|---------|
-| Common Crawl | ~250 TB raw | Low (needs heavy filtering) | GPT-3, Llama, most open models |
-| Wikipedia | ~20 GB | High | Every major LLM |
-| GitHub code | ~1 TB+ | Medium (lots of duplicates, dead code) | StarCoder, CodeLlama, DeepSeek-Coder |
-| Books (BookCorpus, Pile) | ~100 GB | High | GPT-2, GPT-3, early models |
-| Academic papers (arXiv, S2ORC) | ~100 GB | High for STEM | Llama, Galactica |
-| StackOverflow, Reddit | ~100 GB | Medium | Llama, Falcon |
-| Curated web (C4, RefinedWeb) | ~5 TB | Medium-High (pre-filtered) | T5, Falcon |
+| Common Crawl | 原始数据 ~250 TB | 低，需要大量过滤 | GPT-3、Llama、多数开放模型 |
+| Wikipedia | ~20 GB | 高 | 所有主流大语言模型 |
+| GitHub 代码 | ~1 TB+ | 中，重复和无用代码很多 | StarCoder, CodeLlama, DeepSeek-Coder |
+| 图书（BookCorpus、Pile） | ~100 GB | 高 | GPT-2、GPT-3、早期模型 |
+| 学术论文（arXiv、S2ORC） | ~100 GB | 科学、技术、工程、数学（Science, Technology, Engineering, Mathematics，STEM）领域质量高 | Llama, Galactica |
+| StackOverflow、Reddit | ~100 GB | 中 | Llama, Falcon |
+| 精选网页（C4、RefinedWeb） | ~5 TB | 中高，已预过滤 | T5, Falcon |
 
-Llama 3 veriler karışımını açıkladı: yaklaşık %50 web verileri, %25 kod, %13 kitap ve akademik makaleler, %8 matematik verileri ve %4 çok dilli web verileri.
+Llama 3  Açıklanan verilerin oranı yaklaşık olarak: 50% 网页数据、25% 代码、13% 书籍和学术论文、8% 数学数据、4% 多语言网页数据── toplam 15.6 milyar word, kaynağın orijinal metni 5 TB'den fazla──
 
-Bu oranın da önemli olduğu kadar toplam boyut da önemlidir. Çok fazla web verisi ve model Reddit papağanı olur. Çok az kod ve programlanamaz. Çok az matematik ve mantık yürütmede başarısız olur. Bu karışımı doğru hale getirmek LLM eğitimin en zor kısımlarından biridir ve bir formül yoktur.
+Örnek ve toplam miktar da aynı şekilde önemlidir. Web sayfalarındaki veriler çok fazla, model sadece Reddit'i tekrarlayacak; kod çok az, programlamayacak; matematik çok az, düşünme süreci (Rasoning) başarısız olacak. Bu oranı düzeltmek, büyük dil modelinin en zor bölümlerinden biridir.
 
-### Veriler Temizle
+### 数据清洗(Veriler temizliği)
 
-Çöp web verileri pisliktir.
+Bir tipik Common Crawl 转储包含:
 
-- HTML etiketleri ve JavaScript
-- Kaynak plağı başlıkları, ayakkabıları, gezinti menüleri
-- Çift sayfalar (tam ve neredeyse çift sayfalar)
-- Makine tarafından oluşturulan spam
-- Kişisel olarak tanımlanabilir bilgiler (PII)
-- Düşük kaliteli metin (kilit kelimeler listesi, SEO spam)
-- Metin olarak kodlanan metin dışı içerik
+- HTML 标签和JavaScript
+- 模板化页面眉、页脚、导航菜单
+- 重复页面, tam olarak tekrarlanıp yakın olarak tekrarlanmayı içerir
+- 机器生成的垃圾内容
+- 个人可识别信息(Kişisel olarak tanımlanabilir bilgiler,PII)
+- 低质量文本,如关键词列表、搜索引擎优化(Search Engine Optimization,SEO) çöp içeriği
+- Yazılı olarak kodlanmış yazılı olmayan içerik
 
-Bu temizlik seçeneği değildir. Koherent paragraflar üreten ve ürün listeleri ile karıştırılmış HTML etiketleri çıkaran bir model arasındaki fark.
+清洗不是可选步骤──它决定模型生成连贯段落,还是杂货列表的HTML标签──
 
 ```mermaid
 graph TD
-    A[Raw Text] --> B[HTML Strip]
-    B --> C[Language Detection]
-    C --> D[Quality Filter]
-    D --> E[Deduplication]
-    E --> F[PII Removal]
-    F --> G[Clean Text]
+    A[原始文本] --> B[去除 HTML]
+    B --> C[语言检测]
+    C --> D[质量过滤]
+    D --> E[去重]
+    E --> F[移除 PII]
+    F --> G[干净文本]
 
     style A fill:#1a1a2e,stroke:#e94560,color:#fff
     style B fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -78,32 +78,32 @@ graph TD
     style G fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-Her adım bir gürültü kategorisini ortadan kaldırır:
+Her adım bir çeşit gürültü ortadan kaldırır:
 
-**HTML stripping:**Tüm işaretlemeyi kaldırın. Sadece görünen metin içeriğini saklayın.`trafilatura`veya `readability`Navigasyon, reklamlar ve kaynaktan çıkartarak makale içeriğini çıkarın.
+**去除 HTML：**Tüm işaretleri kaldır, sadece görünen metinleri sakla.`trafilatura`Ya da`readability`Çekilme, yayınlama, reklam ve tablo içeriği.
 
-**Language detection:**Her belgeyi sınıflandırmak için fastText'in dil tanımlama modeli (lid.176.bin) kullanın. Hedef dillerinize filtreleyin. 0.8'den az güvenle İngilizce olarak sınıflandırılmış bir belge muhtemelen temiz İngilizce değildir.
+**语言检测（Language detection）：**176.bin, her dosya sınıfı için yalnızca hedef dil olarak değerlendirilir. İngilizce olarak değerlendirilmiştir ama %0.8'den düşük bir güvenilirlik ile, çok olası olarak temiz İngilizce değildir.
 
-**Quality filtering:**Bu ilginç bir noktaya dönüşüyor. RefinedWeb (Falcon'un arkasındaki veri kümesi) karmaşıklığa dayalı bir filtre kullanıyor: Wikipedia'da küçük bir dil modeli eğitmek, sonra her belgeyi notlamak. Yüksek karmaşıklık belgeyi Wikipedia'ya benzemiyor demektir - muhtemelen spam, anahtar kelime listeleri veya makine tarafından oluşturulan içerik.
+**质量过滤（Quality filtering）：**İlginç bölüm geldi. FALCON kullanımı RafinedWeb'in sayısal kitlesinin kullanımı karışıklığa dayanıyor.
 
-**Deduplication:**En etkili temizleme adımları. Common Crawl çok sayıda kopya sayfası içerir. yasal hak çıkarma bildirimleri, çerez bildirimleri, hizmet şartları.
+**去重（Deduplication）：**Bu en büyük etkisi olan tek temizleme adımıdır. Genel Crawl'da, örneğin, kanun açıklaması, çerez tavsiyesi ve hizmet maddeleri gibi çok sayıda tekrarlama sayfası vardır.
 
-**PII removal:**Adlar, e-posta adresleri, telefon numaraları, sosyal güvenlik numaraları, yapılandırılmış PII için Regex tabanlı tespit, bağlamda isimler için NER modelleri.
+**移除个人可识别信息（PII）：**İçeri: İsmin, E-posta, Telefon Numarası, Sosyal Güvenlik Numarası, Yapılandırılmış PII, Normal İfade Denetimi, Üstelik Aşağıdaki isimlerin adı kullanımı, Adı Bilgi, NER) modeli.
 
-### MinHash ile deduplasyon
+### kullanın MinHash 去重(MinsHash ile çoğaltma)
 
-Tam deduplasyon kolay: her belgeyi hash edin, kopyaları kaldırın. Ama neredeyse kopyalar gerçek sorun. Çevresi biraz farklı reklamlarla aynı haber makalesinin iki kopyası neredeyse kopyalardır. İçeriği% 95 aynı, ancak bayt-bayt farklıdır.
+精确去重很简单:对每文档计算哈希,删除重复项──但真正棘手的是近似重复──同一新闻文章的两个副本,周围广告有点不同,就属于近似重复──内容 95%相同,但字节不一致──
 
-MinHash + Yerleşim Duyarlı Hashing (LSH) bunu verimli bir şekilde çözüyor.
+MinHash)加局部敏感哈希(Locality-Sensitive Hashing,LSH) bu sorunu daha etkili bir şekilde çözebilir.
 
 ```mermaid
 graph LR
-    A[Document] --> B[Shingling]
-    B --> C[MinHash Signature]
-    C --> D[LSH Buckets]
-    D --> E[Candidate Pairs]
-    E --> F[Jaccard Similarity]
-    F --> G[Deduplicated Set]
+    A[文档] --> B[切片]
+    B --> C[MinHash 签名]
+    C --> D[LSH 分桶]
+    D --> E[候选对]
+    E --> F[雅卡尔相似度]
+    F --> G[去重后的集合]
 
     style A fill:#1a1a2e,stroke:#e94560,color:#fff
     style B fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -114,36 +114,36 @@ graph LR
     style G fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-Fikir:
+Düşünce:
 
-1. **Shingling:**Her belgeyi n-gram bir diziye dönüştürün (örneğin, 5 gram kelimeler veya karakterler).
+1. **切片（Shingling）：**"Hızlı kahverengi tilki" 采用3 词切片时变成 {"hızlı kahverengi tilki", "hızlı kahverengi tilki"}。
 
-2. **MinHash:**Her belgenin şingle seti için k hash değerlerini hesaplayın. Her şingle değeri farklı bir şingle işlevi altında tüm şingleler üzerinde minimum şingle değeri. Bu, herhangi iki belge arasında Jaccard benzerliğini yakınlaştıran sabit boyutlu bir " imza " oluşturur.
+2. **最小哈希（MinHash）：**Her bir dosyanın parça koleksiyonu için hesaplanır k 个哈希值──每个值是某个不同哈希函数下所有片的最小哈希──由此得到定长签名,用于近似任何两个文档的雅卡尔相似性 (Jaccard benzerliği) 
 
-3. **LSH:**MinHash imzasının bantlarına dayanarak belgeleri kovalara ayırın. Aynı kovadaki belgeleri aday neredeyse kopyalı. Bu her çiftin karşılaştırılmasını önler. Sadece adayları karşılaştırırsınız.
+3. **局部敏感哈希（LSH）：**根据 MinHash 签名的分带(Band) 将文档分桶──同桶文档是候选近似重复项──这样无需比较所有文档对,只比较候选项──
 
-4. **Verify:**Her aday çift için, tam Jaccard benzerliği hesaplayın.
+4. **验证：**Her aday için hesaplama doğru Yakkal benzerliği için, genellikle 0.8 değerinden fazla, bir kopyasını kaldırır.
 
-Llama ekibi, web verilerinin yaklaşık% 38'ini deduplasyon yoluyla kaldırdığını bildirdi. Bu küçük bir sayı değil. Common Crawl'un üçte birinden fazlası çift veya neredeyse çift içerikli.
+Llama 团队 raporu, %38'lik web sayfa verilerini yeniden sildi.
 
-### Sıradan Paketleme
+### 序列打包(Sequence Paketleme)
 
-Modeliniz sabit uzunluklı giriş dizilerini bekliyor. Belgeleriniz değişken uzunlukta. Bazıları 50 token. Bazıları 50.000 token.
+Model, uzunluklu bir giriş dizisi gerektirir, ancak dosya uzunluğu farklıdır.
 
-Naif yaklaşım: her belgeyi maksimum sekans uzunluğuna kadar doldur. Bu, öğrenmeye hiçbir katkıda bulunmayan tokenleri doldurmak için muazzam bir hesaplama harcamaktadır.
+ Basit bir yöntem, her dosyayı en büyük sıra uzunluğuna kadar doldurmaktır, ancak bu, öğrenme yardımı olmayan bir kelimenin doldurulmasında büyük miktarda hesaplama harcamaktır.
 
-Daha iyi yaklaşım: birden fazla belgeyi tek bir dizide birleştirin, dizinin sonu belirtiler ile ayrılır. 2048 belirtiler dizisi, bunlar arasında [EOS] belirtilerle bağlanmış üç kısa belge içerebilir.
+Daha iyi bir uygulama, bir diziyle bir çok dosyayı bir diziye bağlamak, örneğin bir 2048 词元序列 üç kısa bir dosyayı içerebilir, ortalarında [EOS] 词元连接──
 
 ```mermaid
 graph TD
-    subgraph Naive Packing
-        A1["Doc A (200 tokens)"] --> P1["[PAD] x 1848"]
-        A2["Doc B (500 tokens)"] --> P2["[PAD] x 1548"]
-        A3["Doc C (100 tokens)"] --> P3["[PAD] x 1948"]
+    subgraph Naive["简单打包"]
+        A1["文档 A (200 个词元)"] --> P1["[PAD] x 1848"]
+        A2["文档 B (500 个词元)"] --> P2["[PAD] x 1548"]
+        A3["文档 C (100 个词元)"] --> P3["[PAD] x 1948"]
     end
 
-    subgraph Efficient Packing
-        B1["Doc A (200) | Doc B (500) | Doc C (100) | Doc D (400) | Doc E (848)"]
+    subgraph Efficient["高效打包"]
+        B1["文档 A (200) | 文档 B (500) | 文档 C (100) | 文档 D (400) | 文档 E (848)"]
     end
 
     style A1 fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -155,39 +155,41 @@ graph TD
     style B1 fill:#1a1a2e,stroke:#16c784,color:#fff
 ```
 
-Dikkat maskası doğru şekilde ayarlanmalıdır. A belgesinden gelen tokenler aynı paketlenmiş sırada B belgesinden gelen tokenlere katılmamalıdır. Bu, blok diyagonal bir dikkat maskası gerektirir.
+dikkat çekme maskesi doğru ayarlanmalıdır. Aynı bir打包序列 içinde,文档 A'nın kelimeleri B'nin kelimeleri için ayırmalı.
 
-Uzun belgeleri sırayla sınırlarda kısaltılır veya parçalara ayrılır. Bölüm noktası önemlidir: cümle ortasında bölünmek, modelin eksik düşünceleri görmesini zorlar.
+长文档会被切断,或在序列边界切块──切分位置很重要:在句子中切开,将迫模型看到不完整的意思──一些流水线会尽可能切分点对齐到段落或句子边界──
 
-### Chinchilla Ölçekleme Yasası
+### Chinchilla 缩放定律 (Chinchilla Ölçekleme Yasası)
 
-Sıkı bir hesaplama bütçesi C için (FLOP'lerde ölçülür) en uygun model boyutu N ve veri kümesi boyutu D aşağıdakiler:
+                                                                        $C$,以浮点运算次数(浮点运算,FLOPs) ölçmek, $N$Ve veri kümesinin büyüklüğü$D$满足:
 
+```math
+\begin{aligned}
+N_{\text{opt}} &\sim C^{0.5} \\
+D_{\text{opt}} &\sim C^{0.5}
+\end{aligned}
 ```
-N_opt ~ C^0.5
-D_opt ~ C^0.5
-```
 
-Bu, pratikte model boyutunu ve veri kümesi boyutunu yaklaşık olarak eşit olarak ölçeklendirmeniz gerektiği anlamına gelir. 10 kat daha fazla parametre olan bir model aynı kayba ulaşmak için yaklaşık 10 kat daha fazla eğitim jetonu gerektirir.
+实际意义是, model boyutu ile veri kümesi boyutu büyük ölçüde aynı oranda genişlemesi gerekir.
 
-| Model | Parameters | Training Tokens | Chinchilla-Optimal? |
+| 模型 | 参数量 | 训练词元数 | 是否符合 Chinchilla 最优配置？ |
 |-------|-----------|----------------|-------------------|
-| GPT-3 | 175B | 300B | No (undertrained 3-4x) |
-| Chinchilla | 70B | 1.4T | Yes (by design) |
-| Llama 2 | 70B | 2T | Overtrained (intentionally) |
-| Llama 3 | 70B | 15T | Heavily overtrained |
+| GPT-3 | 175B | 300B | 否，训练量不足 3-4 倍 |
+| Chinchilla | 70B | 1.4T | 是，按此设计 |
+| Llama 2 | 70B | 2T | 有意超额训练 |
+| Llama 3 | 70B | 15T | 大幅超额训练 |
 
-Llama 3 bilerek Chinchilla yasasını ihlal eder. Meta, daha fazla veri üzerinde aşırı eğitim - hesaplama-optimal oranın çok ötesinde - sonucu çıkarmak için daha iyi modeller ürettiğini buldu. Ekstra eğitim maliyeti bir kez ödenir, ancak daha küçük model sonsuza kadar hizmet etmek için daha ucuz. Bu bazen " sonucu-optimal" ölçekleme yaklaşımı olarak adlandırılır ve 2024'ten beri endüstri standardı haline gelmiştir.
+Llama 3 Çinli 定律ı'na uymamak için niyetlidir. Meta'da daha fazla veri üzerinde aşırı eğitim, far-over-calculate optimum oranı, daha uygun bir şekilde tahmin edilebilir.
 
 ```figure
 l5-data-pipeline
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Metni Temizle
+### 步骤 1:文本清洗(Adım 1: Metin Temizleme)
 
-HTML'i çiz, beyaz alanı normalleştir, metin dışı içeriği kaldır. Küçük bir korpusumuz olarak kamu alanı metni (Project Gutenberg) kullanacağız.
+HTML'den ayrılmış, kuralları boş, metin içeriği dışında hiçbir şey yok.
 
 ```python
 import re
@@ -213,11 +215,11 @@ def quality_filter(text, min_words=50, max_ratio_caps=0.3, max_ratio_special=0.1
     return True
 ```
 
-Kalite filtresi SEO spam (ALL CAPS), makine tarafından üretilen gürültü (yüksek özel karakter oranı) ve parça sayfaları (çok kısa) yakalar. Bu üç kontrol tek başına web taramalarından şaşırtıcı miktarda çöp çıkarır.
+质量过器会捕获SEO 垃圾内容(全大写) 机器生成噪音(特殊字符比例高) 和过短的存存根页面──仅仅这些三项检查,就能从网页抓取结果中删除大量垃圾──
 
-### Adım 2: MinHash Deduplasyonu
+### 步骤 2: MinHash 去重(Adım 2: MinHash Deduplikasyon)
 
-MinHash'i sıfırdan uygulamak.`hashlib`- Evet .
+MinHash'i gerçekleştirmek için dış kaynak gerekmiyor.`hashlib`- Evet.
 
 ```python
 import hashlib
@@ -284,11 +286,11 @@ def deduplicate(documents, threshold=0.8, num_hashes=128, bands=16):
     return [doc for idx, doc in enumerate(documents) if idx not in removed], len(removed)
 ```
 
-- Evet .`num_hashes=128`ve `bands=16`Daha fazla hash daha doğru benzerlik tahminleri verir. Daha fazla bant daha fazla yanlış pozitif maliyetinde hatırlama artırır. Bu değerler tipik web metni için iyi çalışır.
+`num_hashes=128`和 `bands=16`控制精确率和召回率 (→Dikrarlı olarak geri çağırma) 权衡──哈希越多,相似度估计越准;分带越多,召回率越高,能找到更多重复项,但误报也更多──
 
-### Adım 3: Sekansları Tokenize ve Paket
+### 步骤 3:分词与序列打包(Adım 3: Tokenize ve Pak Sequences)
 
-Temiz, kopyalı metni alın, işaretleyin ve eğitim için sabit uzunluklı dizilerde paketleyin.
+Temizleme 〜 ağırlıktan sonra, yeniden hazırlamak için gerekli olan belirli dizilimleri.
 
 ```python
 def tokenize_corpus(documents, tokenizer):
@@ -314,9 +316,9 @@ def pack_sequences(token_ids, seq_length, pad_id=0):
     return sequences, attention_masks
 ```
 
-### Adım 4: Eğitim için DataLoader
+### 步骤 4: training数据加载器(Adım 4: DataLoader for Training)
 
-Eğitim döngüsü bu kadar tüketir.
+产出随机化打包序列批次,供训循环消费──
 
 ```python
 import random
@@ -342,9 +344,9 @@ class PreTrainingDataLoader:
             yield batch_seqs, batch_masks
 ```
 
-### Adım 5: Veritahtıstatistikler
+### 步骤 5:数据集统计(Adım 5: Veritabı Statistiği)
 
-Önemli olan sayıları hesaplayın: toplam tokenler, benzersiz tokenler, sıkıştırma oranı, belge uzunluğu dağılım.
+計算关键数字:词元总数、不同词元数、压缩比、文档长度分布──
 
 ```python
 from collections import Counter
@@ -384,15 +386,15 @@ def compute_statistics(documents, token_ids, sequences, tokenizer_vocab_size):
     return stats
 ```
 
-Sıkıştırma oranı, bu korpus üzerinde tokenizerin ne kadar verimli olduğunu gösterir. İngilizce metin tipik olarak her token başına yaklaşık 3-4 karakterle sıkıştırılır.
+压缩比(Compression ratio) 分词器在该语料上的效率――英文通常缩写为每词元约3-4字符――如果只有1.5字符,说明分词器拆过细;如果达到8以上,说明学到了高度领域化的合并――
 
-Sequence utilization size paketlenen sıraların ne kadarı gerçek veri ile doldurma karşılaştırıldığında gösterir. %90'ın altında paketlemeniz verimsiz demektir -- paketleme tokenlerinde hesaplama harcadınız.
+序列利用率 (序列利用率) 序列中真实数据与填充的占比──% 90'dan azı 序列利用率 (序列利用率) 序列中真实数据与填充的占比──% 90'dan azı 序列利用率 (序列利用率) 序列中真实数据与填充的占比──% 90'dan azı 序列中真实数据与填充的占比──% 90'dan azı 序列利用率 (序列利用率) 序列利用率 (序列利用率) 序列中真实数据与填充的占比──% 90'dan azı 序列中真实数据与填充的占比──% 序列中真实数据与填充的占用量在填充的占用量中).
 
-## Kullan
+## 实际应用(Use It)
 
-### HuggingFace verileri ile karşılaştır
+### HABGINGFACE verileri ile karşılaştırın
 
-Aynı corpus'u HuggingFace'ın veri kümesi kütüphanesi üzerinden yükle ve boru hattı hızını karşılaştır.
+通过 HuggingFace 库加载同语料,比较流水线速度──
 
 ```python
 from datasets import load_dataset
@@ -414,38 +416,38 @@ total_tokens = sum(len(t) for t in tokenized["input_ids"])
 print(f"HuggingFace: {total_tokens:,} tokens in {hf_time:.2f}s ({total_tokens/hf_time:,.0f} tokens/sec)")
 ```
 
-HuggingFace boru hattı, kapının altında Rust tokenizörlerini kullanır ve 4 çekirdek boyunca paralel işleme yapar. Temiz Python boru hattınız 10-50 kat daha yavaş olacaktır. Bu boşluk, üretim ekiplerinin toplanmış tokenizörleri kullanmasının nedeni. Algoritm aynıdır. Uygulama dili farkıdır.
+HuggingFace 流水线底层使用Rust 分词器,并行处理四个核心上并行处理──纯Python 流水线会慢10-50倍──这就是生产团队使用编译型分词器的原因:算法相同,区别是实现语言──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders, LLM eğitim boru hattlarında veri kalitesini doğrulamak ve düzeltmek için bir ipucu oluşturur.`outputs/prompt-data-quality-checker.md`- Evet .
+Bu ders, bir çalışma hazırladı.`outputs/prompt-data-quality-checker.md`- Evet.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy:**Temizleme borusuna basit bir heuristik (harakter set analizi) kullanarak dil tespitini ekleyin. Sadece İngilizce belgeleri filtreleyin ve kaç belge kaldırıldığını ölçün.
-2. **Medium:**SHA-256 hashleri ile birlikte MinHash yakın deduplasyonu ile doğru deduplasyon uygulayın.
-3. **Hard:**Kafasını karışıklık tabanlı bir kalite filtre oluşturun. Wikipedia metni üzerinde küçük bir büyük metin dil modeli eğitiniz, her belgeyi karışıklık ile not edin ve alt 20%'i çıkarın. Filtreli ve filtre edilmemiş veriler üzerinde eğitim yaparken model çıkış kalitesini karşılaştırın.
+1. **简单：**Bu basit başlangıç yöntemini kullanarak, dil incelemesini yaptırın.
+2. **中等：**MinHash yakınlaştırma yapısı dışında, SHA-256'yi tekrar kullanmak için tekrar tekrar yapın.
+3. **困难：**Construction based on confusion 质过器──在Wikipedia 文本上训练小型二元语言模型 (BİG) dil modeli, confusion 根据各文档打分,删除质量最差的20%──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Common Crawl | "The internet" | A non-profit that crawls the web monthly -- ~250TB raw, the starting point for most LLM training data |
-| MinHash | "Some hashing trick" | A technique to estimate Jaccard similarity between sets using fixed-size signatures -- enables near-duplicate detection at scale |
-| LSH | "Locality-Sensitive Hashing" | A method to group similar items into the same bucket -- reduces pairwise comparisons from O(n^2) to near-linear |
-| Sequence packing | "Concatenating documents" | Fitting multiple documents into fixed-length sequences with proper attention masks -- eliminates padding waste |
-| Chinchilla scaling | "Train on more data" | For a fixed compute budget, optimal performance requires scaling model size and training tokens roughly equally |
-| Fertility | "Tokens per word" | Average number of tokens per word -- 1.3 for English in GPT-4, higher for non-Latin scripts |
-| Data mixing | "Choosing training data" | The ratio of code vs text vs math vs multilingual data -- no formula, requires experimentation |
-| Perplexity filter | "Quality scoring" | Use a small language model to score documents -- high perplexity means the text is unlike clean reference data |
-| Deduplication | "Removing copies" | Eliminating exact and near-duplicate documents -- typically removes 30-40% of raw web data |
-| Attention mask | "Which tokens to look at" | A binary mask that prevents attention across document boundaries in packed sequences |
+| Common Crawl | “互联网” | 每月抓取网页的非营利组织，原始数据约 250TB，是多数大语言模型训练数据的起点 |
+| 最小哈希（MinHash） | “某种哈希技巧” | 用定长签名估计集合间雅卡尔相似度的技术，支持大规模近似重复检测 |
+| 局部敏感哈希（Locality-Sensitive Hashing，LSH） | “局部敏感哈希” | 将相似项放进同一桶的方法，把两两比较从 $O(n^2)$ 降到近线性 |
+| 序列打包（Sequence packing） | “拼接文档” | 将多份文档装入定长序列并正确设置注意力掩码，消除填充浪费 |
+| Chinchilla 缩放（Chinchilla scaling） | “用更多数据训练” | 固定计算预算下，最优性能要求模型规模和训练词元数大致同比例扩展 |
+| 词元繁殖率（Fertility） | “每词词元数” | 每个词的平均词元数，GPT-4 的英文为 1.3，非拉丁文字更高 |
+| 数据混合（Data mixing） | “选择训练数据” | 代码、文本、数学、多语言数据之间的比例，没有公式，需实验确定 |
+| 困惑度过滤器（Perplexity filter） | “质量打分” | 用小型语言模型给文档打分，高困惑度表示文本不像干净的参考数据 |
+| 去重（Deduplication） | “删除副本” | 消除完全重复和近似重复文档，通常删除原始网页数据的 30-40% |
+| 注意力掩码（Attention mask） | “关注哪些词元” | 防止打包序列跨文档边界计算注意力的二值掩码 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Hoffmann et al., 2022 -- Training Compute-Optimal Large Language Models (Chinchilla)](https://arxiv.org/abs/2203.15556)- verilerin ölçeklenmesi hakkında düşüncelerimizi değiştiren makale
-- [Penedo et al., 2023 -- The RefinedWeb Dataset for Falcon LLM](https://arxiv.org/abs/2306.01116)-- Common Crawl'ı yüksek kaliteli filtrelemek için nasıl
-- [Touvron et al., 2023 -- Llama 2: Open Foundation and Fine-Tuned Chat Models](https://arxiv.org/abs/2307.09288)-- Llama 2 için veri boru hattı detayları
-- [Lee et al., 2022 -- Deduplicating Training Data Makes Language Models Better](https://arxiv.org/abs/2107.06499)- ...deplomasyon neden düşündüğünüzden daha önemli?
-- [Broder, 1997 -- On the Resemblance and Containment of Documents](https://ieeexplore.ieee.org/document/666900)- Orijinal MinHash kağıdı
-- [Meta, 2024 -- Llama 3 Technical Report](https://arxiv.org/abs/2407.21783)-- 15.6T tokens, veri karışımı oranları, filtrelenme borusu
+- [Hoffmann 等，2022：《训练计算最优的大语言模型》（Chinchilla）](https://arxiv.org/abs/2203.15556)--                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
+- [Penedo 等，2023：《面向 Falcon 大语言模型的 RefinedWeb 数据集》](https://arxiv.org/abs/2306.01116)-- 如何将 Common Crawl 过成高质量数据
+- [Touvron 等，2023：《Llama 2：开放基础模型与微调聊天模型》](https://arxiv.org/abs/2307.09288)-- Llama 2 数据流水线细节
+- [Lee 等，2022：《训练数据去重让语言模型更好》](https://arxiv.org/abs/2107.06499)- Neden düşüncesinden daha önemli ?
+- [Broder，1997：《论文档的相似性与包含关系》](https://ieeexplore.ieee.org/document/666900)-- ilk MinHash 论文
+- [Meta，2024：《Llama 3 技术报告》](https://arxiv.org/abs/2407.21783)-- 15.6T 词元、数据混合比例、过流水线

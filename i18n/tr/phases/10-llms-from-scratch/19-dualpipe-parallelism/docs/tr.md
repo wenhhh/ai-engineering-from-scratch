@@ -1,167 +1,167 @@
-# Çift Pipe Paralellizmi
+# DualPipe 并行(DualPipe Paralelism)
 
-> DeepSeek-V3 2.048 H800 GPU'da eğitim almıştır. Tüm düğümler arası uzman, her hesaplama saatine 1 GPU-saat iletişim maliyeti. GPU'lar yarı zaman boştu. DualPipe (DeepSeek, Aralık 2024) ileri ve geri hesaplamaları tetikleyen tüm iletişimlerle üst-üstün dönen iki yönlü bir boru hattıdır. Bubbles düşüşü, üretim artışı ve iki model-parametr kopya (adını veren "ikili") tutmak, Expert Paralelism zaten uzmanları her şekilde sıralar arasında yaydığında ucuz. Bu ders, DualPipe'nin aslında ne yaptığını ve neden Sea AI Lab'in DualPipeV geliştirmesi, 2 kat daha sıkı bir balon masrafı karşılığında parametrelerin maliyetini düşürdüğünü öğrenme türü bir örnek.
+> DeepSeek-V3 2,048 blok H800 grafik işlemcisi (GPU) üzerinde eğitim, karışık uzmanlar, MoE) farklı noktalar üzerinde dağıtılmış.
 
 **Type:** Learn
-**Languages:** Python (stdlib, schedule simulator)
-**Prerequisites:** Phase 10 · 05 (distributed training, FSDP, DeepSpeed), Phase 10 · 14 (open-model architectures and MoE)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib, schedule simulator), Rust
+**Prerequisites:** 阶段 10 · 05（分布式训练、FSDP、DeepSpeed）、阶段 10 · 14（开放模型架构与 MoE）
+**Time:** 约 60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- DualPipe'nin ileriye geriye doğru parçalarının dört bileşenini ve neden her birinin kendi üst üstelik penceresi olduğunu söyleyin.
-- Bomba sorunu ölçeğinde ve "bombasız" ne anlama geldiğini pratikte pazarlama ile karşılaştırın.
-- 8 PP sıra ve 16 mikro seri için bir DualPipe programını el ile takip edin ve ileri ve geri akışların birbirinin boş boşluklarını doldurduğunu onaylayın.
-- DualPipeV'nin (Sea AI Lab, 2025) yaptığı pazarlama durumu belirtin: Expert Parallelism aktif olmadığı zaman biraz daha büyük bir balon masrafıyla 2x parametresi çoğaltmasını düşürür.
+- DualPipe'nin ön yönlü/ön yönlü çalışma blokunun dört bileşenini ve neden farklı şekilde bir üst üste pencere düzenlediğini anlatın.
+- 解释大规模流水线气泡问题,区分实际工程与宣传语中的无气泡──
+- Hand工追踪 8 个流水线并行(Pipeline Parallelism,PP) süreç、16 个微批次(Micro-Batch) DualPipe 调度, doğru doğru doğru akış birbirinin boşluklarını doldurmak için doğru doğru doğru doğru doğru doğru 流
+- 陈述 DualPipeV(Sea AI Lab,2025) ʎevage: eliminate dupleparameter duplication, in unenabled expert并行时以稍大气泡为代价──
 
-## Sorun
+## 问题(Problem)
 
-671B MoE modelini 2k H800 GPU'lar üzerinde eğitmek üç komplo boğazına rastlar:
+Yaklaşık 2k blok H800 GPU'da 671B MoE modelinde, birbirine aşılmış üç şişeyle karşılaşırız:
 
-1. **Memory pressure.**Her GPU'da modelin bir parçası vardır. 128 başlıkta 61 katman boyunca 8k dizide etkinleştirme belleği çok büyüktür.
-2. **Pipeline bubbles.**Geleneksel boru hattı paralelliği (GPipe, 1F1B) GPU'ları aşama girişini veya gradiyentiyi beklerken hareketsiz bırakır. 8 aşamada, 1F1B programlamasıyla bile GPU zamanının yaklaşık% 12'si kabarcık olabilir.
-3. **Cross-node all-to-all.**MoE uzman paralellik uzmanları düğümler arasında yayır. Her ileri geçiş, uzmanlarına jeton göndermek için bir tümü tetikler ve bir diğerini birleştirir. 2k GPU'larda bu kolayca 1:1 hesaplama-kommun oranına dönüşür.
+1. **内存压力（Memory Pressure）。**Her GPU'nun bir parçası. 8k'da 61 katı, 128 katı, çok büyük.
+2. **流水线气泡（Pipeline Bubbles）。**传统流水线并行(GPipe、1F1B) GPU'yu bu aşamada giriş veya 梯度时空🏼 beklemesine izin verin.
+3. **跨节点全互连（Cross-Node All-to-All）。**带专家并行的MOE将专家分散在各节点中──每次前向都触发一次全互连,将词元分发给专家,再触发一次通信来合并结果──在2k 块 GPU下,计算与通信比率容易达到 1:1──
 
-Bunların her birinin ayrı çözümleri vardır: hafıza için gradient kontrol noktası, tüpüklü baloncuklar için sıfır kabarcık (Sea AI Lab, 2023) ve her şey için uzman paralel iletişim çekirdeği. DualPipe'in yaptığı, onları birlikte oynatmak. Zamanlama, hesaplama ve iletişim ile bir ön-geri parça içindeki bir üstlenme yapar, borunun her iki ucundan aynı anda mikro-batchler enjekte eder ve elde edilen zamanlama ile hesaplama pencerelerinin içinde her şeyi gizler.
+Her sorunun ayrı bir çözümü vardır: 梯度检查点 (Büyük kontrol noktası) 解决内存,Zero Bubble (Zero Bubble) 解决水线气泡,专家并行通信内核 (Kernel) 解决全互连;; DualPipe onları bir araya getirir:
 
-Raporlanan sonuç: Pipeline balonlarının neredeyse ortadan kaldırılması, DeepSeek-V3'in 14.8T-token eğitim sürümünde% 95'ten fazla GPU kullanımı.
+Rapor sonuçları: 流水线气泡几乎消除,DeepSeek-V3'in 14.8T 词元训练中 GPU kullanım oranı %95'ten fazla.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Kök hattı paralelliği yenilenmesi
+### 流水线并行回顾(Pipeline paralelliği yenilenmesi)
 
-Bir N katman modeli P cihazlarına bölün.`i`katmanları tutar `i * N/P .. (i+1) * N/P - 1`. Bir mikro-batch, cihazlar 0 ile P-1 arasında ileriye, sonra P-1 ile 0 arasında geriye akıyor. Her cihaz sadece önceki cihaz çıkışını gönderdiğinde ileri aşamasını başlatabilir ve sadece aşağıdaki cihaz yukarıdaki gradiyenti gönderdiğinde geriye başlayabilir.
+N 层模型ı P 个设备――设备  olarak dağıtın.`i`保存层 `i * N/P .. (i+1) * N/P - 1` Küçük bölümler, cihazın 0'dan önüne doğru akışına kadar P-1'ye kadar, sonra P-1'den önüne doğru akışına kadar 0'ye kadar.
 
-GPipe (Huang et al., 2019) bir seferde bir mikro-batch programlar, bu da çoğu GPU zamanını harcıyor. 1F1B (Narayanan et al., 2021) bir çok mikro parti için ileri ve geri geçişleri birbirine bağlar. Zero Bubble (Qi et al., 2023) geriye geçişini iki bölüme ayırır  geriye girme için giriş (B) ve geriye girme için ağırlıklar (W)  ve onları balonunu doldurmak için programlar. Zero Bubble'den sonra boru hattı neredeyse sıkı.
+GPipe(Huang 等人,2019) bir kez bir mikrotatlama, GPU  zamanının büyük kısmını harcadı.1.F1B(Narayanan 等人,2021) Bir çok mikrotatlama ön ve geri yönlü ve geri yönlü bir çok mikrotatlama gerçekleştirmek için bir kez mi geri yönlü bir şekilde ayrılır.
 
-DualPipe bir sonraki adım.
+DualPipe daha da ileri, bu temel üzerinde iki düşünce artıran:
 
-### Fikir 1: parça parçalanması
+### 思路 1:工作块分解(İdeya 1: parça parçalanması)
 
-Ön tarafta her parça dört parçaya ayrılmıştır:
+Her önde gelen çalışma parçası dört bölümde ayrılır:
 
-- **Attention.**Q/K/V projeleri, dikkat, çıkış projeleri.
-- **All-to-all dispatch.**Uzmanlarımıza sinyal gönderen düğümler arası iletişim.
-- **MLP.**- MoE uzmanı hesaplama.
-- **All-to-all combine.**Uzaylı çıkışları getiren çapraz iletişim.
+- **注意力（Attention）。**S/K/V 投影、注意力和输出投影──
+- **全互连分发（All-to-All Dispatch）。**跨节点通信,将词元送往对应专家──
+- **多层感知机（Multilayer Perceptron，MLP）。**MoE 专家计算。
+- **全互连合并（All-to-All Combine）。**跨节点通信,将专家输出送回──
 
-Bir geriye doğru parça, bunların her birinin gradient sürümlerini ekler. DualPipe bunları programlar ki tüm tüm gönderim sonraki parça dikkat hesaplama ile paralel olarak gerçekleşir ve tüm tüm kombinasyon sonraki parça MLP hesaplama ile paralel olarak gerçekleşir.
+Karşı yönlü çalışma blokları bu işlemlerin kendi dereceleri olarak artırılmasını sağlar. DualPipe, tüm bağlantılarını bir sonraki çalışma blokunun dikkat hesaplama işlemine ayırır.
 
-### Fikir 2: İki yönlü programlama
+### Fikir 2: iki yönlü programlama)
 
-Çoğu boru hattı programı, mikro-batchları 0 aşamasından enjekte eder ve P-1 aşamasına doğru akıyor. DualPipe, mikro-batchları İKİ uçtan enjekte eder. 0 aşamasında oradan gelen ileri mikro-batchlar görülür; P-1 aşamasında oradan gelen ileri mikro-batchlar da görülür.
+Çoğu su akışı hattı düzenleme, aşama 0'dan küçük döngülere girdi, aşama P-1'ye doğru akıştı. Çift boru, iki ucundan aynı anda girdi.
 
-Bu iş için, cihaz `i`Her iki katman da erken boru katmanını tutmalıdır.`i`Ve son boru katmanı.`P - 1 - i`Bu, DualPipe'nin "ikili" kısmıdır: her cihaz, hizmet etmek için ihtiyaç duyduğu model katmanlarının iki kopyasını (her yön için bir tane) tutar. DeepSeek-V3'ün ölçeğinde, bu 2x parametreler kopyalama maliyetidir.
+Bu yüzden, cihazlar.`i`                                                                                                                                                                                                                                                              `i`Ve arka tarafı `P - 1 - i`DüalPipe'nin anlamı budur: Her cihazın ihtiyaç duyulan model katının iki kopyasını, her yönde bir kopyasını koruduğu için. DeepSeek-V3'ün büyüklüğünde, parametre kopyaslama maliyeti iki katına çıkmıştır.
 
-Önemli olan, bir yönde ileri akım ve diğer yönde geri akım, balonların tek yönlü bir programda olduğu yerde örtüşür.
+Önemli olan, bir yönün ön yönlü akışı ve diğer yönlü geri yönlü akışı, tek yönlü düzenlemede, bu şekilde biriktirilen bir balon oluştuğunda, balonların yerini birbiri üzerine takar.
 
-### Elden izlenen bir program
+### 手工追踪调度 (Elden izlenen bir program)
 
-P = 4 sıra, 8 mikro-batch, 4 ileri / 4 geri bölünmüş düşünün. Zaman soldan sağa hareket eder; sıralar cihaz sıralarıdır.
+考虑 P = 4 个进程(Rank) 、8 个微批次,分为 4 个正向和 4 个逆向──时间从左向右推进,各行为设备进程──
 
 ```
-           Time →
-rank 0:  F1 F2 F3 F4  F5R F6R F7R F8R  B1 B2 B3 B4  ...
-rank 1:     F1 F2 F3  F4/F5R F6R F7R   B1 B2 ...
-rank 2:        F1 F2  F3/F5R F4/F6R    B1 ...
-rank 3:           F1  F2/F5R F3/F6R    ...
+           时间（Time）→
+进程 0:  F1 F2 F3 F4  F5R F6R F7R F8R  B1 B2 B3 B4  ...
+进程 1:     F1 F2 F3  F4/F5R F6R F7R   B1 B2 ...
+进程 2:        F1 F2  F3/F5R F4/F6R    B1 ...
+进程 3:           F1  F2/F5R F3/F6R    ...
 ```
 
-"F4/F5R" notasyonunu okuyarak: 1 sıra aynı zaman aralığında mikro-batch 4'ün (kifeden sağdan sola doğru) ve mikro-batch 5'ün (sağdan sola doğru) önüne doğru ilerliyor.
+F4/F5R ifade eder: süreç 1 aynı zaman aralığında, aynı zamanda 双向                                                                                                                                                                                                                                                   
 
-2. sırada çapraz akımlar daha erken örtüşür, 0 ve P-1 sırada en son örtüşürler. Programın sabit orta aşamasında, her sırada X yönünün ileriye doğru Y yönünün geriye doğru örtüşür. Hesaplama meşgul. Önüme geçiş için tüm tüm gönderiler geriye doğru hesaplama içindedir. Tüm tümün içindeki kombinasyonlar ileri hesaplama içindedir. baloncuklar sıkıştırılır.
+交叉流在进程 2 早期重叠,在进程 0 和 P-1 最晚重叠──调度中的稳定阶段,每个进程都将 X 方向的前向与 Y 方向的反向重叠──计算持续繁忙,前向所需的全部互连分发藏在反向计算内,全互连合并藏在前向计算内,气泡挤出──
 
-### Bubble muhasebe
+### 气泡核算 (Bubble muhasebe)
 
-Standart 1F1B boru hattı baloncuğu (sınıf başına zaman kaybı):
+标准 1F1B 流水线气泡, yani her sürecin kaybı zamanı:
 
 ```
 bubble_1F1B = (P - 1) * forward_chunk_time
 ```
 
-DualPipe, stabil fazada, mikro-batch sayısının boru hattının derinliğinden 2 katı bölünürse sıfır bir balonluğa sahiptir.
+Zero Bubble'in gelişimi, buhurları düşürdü, ancak hiç de yok oldu. DualPipe, sabit aşamada, küçük topuların sayısı su hattının derinliğinden iki kat daha fazla sıfırlanırken, buhurlar sıfırlandı.
 
-Pazarlama terimlerinde: "bubble-free". Teknik terimlerde: mikro-batch sayısıyla kabarcıklar büyümüyor. Sea AI Lab'ın takip analizi (DualPipeV / Cut-in-half) tam sıfır kabarcıkı ancak Expert Parallelism botluğunun olmadığı zaman gösterir. EP yönlendirilmiş her şey için her şey, bazı programlama uzlaşması her zaman mevcuttur.
+宣傳說是無氣泡;技術含义是氣泡不随微批次增长──Sea AI Lab'ın sonraki analizleri(DualPipeV / Cut-in-half) sadece uzmanların ve işyerlerinin tamamen buharsız olmadığını belirtti.
 
-### DualPipeV  rafine
+### DualPipeV 改进(DualPipeV  rafine)
 
-Sea AI Lab (2025) EP iletişim örtüşmesi konunun olmadığı zaman 2x parametresi çoğaltmasının boş olduğunu gözlemledi. DualPipeV programı iki yönlü enjeksiyonu tek bir parametre kopyasında çalışan "V şekli" bir programına katlar. Bubble DualPipe'den biraz daha büyük ama hafıza tasarrufu önemli. DeepSeek, açık kaynaklı DualPipe uygulamasında EP-off modu olarak DualPipeV'yi benimsemiştir.
+Sea AI Lab(2025) bulgu, bir üzerinde değil EP 通信 için, duble parameter kopyalanması bir kaybıdır. DualPipeV iki yönlü bir şekilde şişirilmiş bir şekilde V 形调度, sadece bir parametre副本, 气泡 DualPipe 略大,但显著省内存.
 
-- Çözüm:
+权衡如下:
 
-| Feature | DualPipe | DualPipeV | 1F1B | Zero Bubble |
+| 特性 | DualPipe | DualPipeV | 1F1B | Zero Bubble |
 |---------|---------|-----------|------|------------|
-| Param copies per device | 2 | 1 | 1 | 1 |
-| Bubble vs micro-batches | constant | small growth | grows | grows |
-| Compute-comm overlap | full | partial | minimal | partial |
-| Use when | EP-heavy MoE | dense or EP-light | baseline | any pipeline |
+| 每设备参数副本数 | 2 | 1 | 1 | 1 |
+| 气泡随微批次数的变化 | 恒定 | 小幅增长 | 增长 | 增长 |
+| 计算与通信重叠 | 完全 | 部分 | 极少 | 部分 |
+| 适用情形 | EP 密集的 MoE | 稠密模型或轻量 EP | 基线 | 任意流水线 |
 
-### 14.8T-token çalışması için ne anlama geliyor?
+### 14.8T 词元训练的意义 ( 14.8T-token run için ne anlama gelir)
 
-DeepSeek-V3'ün öncesi eğitiminde yaklaşık 2.8M GPU saatinde 2.048 H800 GPU'da 14.8T token tüketildi. Naif 1F1B'de, bunun %12-15'ini tüp havuzuna kaybederlerdi. 340-420K GPU saatleri, 70B modelini eğitmek için yeterli. DualPipe, bunların çoğunu kurtarmış. İç kayıtlar olmadan doğrudan katkıyı ölçmek zordur, ancak makalede yapılan iddia eğitim boyunca ortalama %95'den fazla GPU kullanımıdır.
+DeepSeek-V3 2,048 blok H800 GPU'da 14.8T 词元, yaklaşık 2.8M GPU 时时. kullanımı basit 1F1B 时,1215% 会损失于流水线气泡,即 340420K GPU 小时,足够训练一个完整的70B 模型──DualPipe 收获其中大部分──没有内部日志很难直接量化贡献,但论文声称整个训练的平均 GPU 利用率超过95%──
 
-Daha küçük çalışmalar için (1k GPU'lardan daha az), DualPipe aşırı ölçekli  boru hattı kabarcıkları toplam maliyetlere göre daha küçüktür ve yoğun model eğitiminin nadiren tüm düğüm boğazına çarptığı görülür.
+Daha küçük bir boyutta eğitim için( 1k blok GPU'dan az),DualPipe  Çok karmaşık: tüm maliyetlere göre buhar oranı daha küçük, 密模型 training ︎ çok nadiren tüm bağlantı botilağı ︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-︎-
 
-### - Yürüyüşte oturduğu yerde .
+### 在技术中的位置 (Satırda oturduğu yer)
 
-- Ek olarak **FSDP**FSDP, model parametrelerini sıralar arasında kısaltır; DualPipe hesaplamaları sıralar arasında programlar.
--  ile uyumlu**ZeRO-3**İki kopyalı kopyaların hesapları ZeRO'nun parçalanmış gradientleriyle işbirliği yapmalıdır.
-- Gerekli **custom all-to-all kernels**DeepSeek'in açık kaynak çekirdekleri referans uygulanmasıdır.
+- ile**完全分片数据并行（Fully Sharded Data Parallel，FSDP）**互补(阶段 10 · 05) ・・・FSDP 将模型参数分片到各进程,DualPipe 调度跨进程计算,两者可以组合──
+- 兼容 **ZeRO-3**梯度分片──双副复制的状态记录必须与 ZeRO'nun 梯度分片协同──
+- 需要针对集群拓调优的**自定义全互连内核（Custom All-to-All Kernels）**❖ DeepSeek'in açık kaynaklı çekirdeği, bir başvuru olarak gerçekleştirilmektedir.
 
 ```figure
 expert-capacity
 ```
 
-## Kullan
+## 使用方法(Yap)
 
-`code/main.py`Bu bir boru hattı programı simülatörü.`(P, n_micro_batches, schedule)`ve 1F1B, Zero Bubble, DualPipe ve DualPipeV'nin her biri için sabit faz kullanımı basıyor.
+`code/main.py`Yağmur hattı düzenleme, alım`(P, n_micro_batches, schedule)`, 1F1B、Zero Bubble、DualPipe 和 DualPipeV her türlü sabit aşama kullanım oranı── bu bir öğretim aracıdır, sayısal değerler için çalışmalarda belirsiz sonuçlar, üretim çevre gerçekleşimi hızlandırmayı temsil etmez──
 
-Simülatörün değeri: farklı P ve mikro-batch sayılarla çalıştırın ve 1F1B için kabarcık fraksiyonunun nasıl büyüdüğünü izleyin ama DualPipe için değil.
+模拟器'ın değeri: P ve küçük döşek sayısını değiştirmek, 1F1B'nin buhur oranının nasıl büyüdüğünü gözlemlemek, DualPipe'nin nasıl büyüdüğünü görmektir.
 
-Gerçek bir eğitim süreci için entegrasyon düşünceleri:
+Gerçek eğitimdeki bütünleşme dikkatleri:
 
-- Mikro-batch sayınıza net şekilde bölünen bir boru hattı paralel derinliği seçin.
-- Uzman paralel ağınızın iki yönlü tümüyle desteklendiğinden emin olun.
-- İlk kez bir hafta boyunca programı düzeltmeyi bekle.
-- DualPipe'in avantajı, geri kalanları sıkıştırmaktan gelir.
+- 选择能整除微批次的流水线并行深度──
+- 确保专家并行网格(Mesh) 支持双向全互连──DeepSeek 内核可作为参考──
+- İlk kez kullanmak beklenir.
+- ∆ Process Monitoring GPU utilization rate, sadece görmezden gelmek değil.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-dualpipe-planner.md`. Eğitim klüsterinin özelliklerini (GPU sayımı, topoloji, bağlantı, model şekli) göz önüne alarak, bir boru hatt paralelliği stratejisi, kullanılacak programlama algoritması ve hedef ölçekte beklenen kabarcık bölümü önerir.
+本课产 出 `outputs/skill-dualpipe-planner.md`❖ GPU sayısı, topon, bağlantı ve model şekli belirlenmiş olarak, akış hattı ve birliktelik stratejisi, düzenleme algoritması ve hedef ölçek altında beklenen kabarcık oranı önerilmektedir.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`- Evet .`(P=8, micro_batches=16, schedule=dualpipe)`ve `(P=8, micro_batches=16, schedule=1f1b)`GPU kullanım farkını hesaplayın ve bunu milyon bir eğitim tokeni başına geri alınmış GPU saatleri olarak ifade edin.
+1. Kullanım`(P=8, micro_batches=16, schedule=dualpipe)`和 `(P=8, micro_batches=16, schedule=1f1b)`运行  İşlem`code/main.py`◊ GPU kullanım oranı farkı hesaplamak, bunu her eğitime milyonlarca sözcük alınan GPU'ların küçük saat sayısı olarak ifade etmek.
 
-2.  için program tablosunu çiz`(P=4, micro_batches=8, schedule=dualpipe)`Her zaman aralığını mikro parti kimliği ve yönü ile işaretleyin.
+2. Çizim yapımı`(P=4, micro_batches=8, schedule=dualpipe)`Bu nedenle, bu durumun bir sonraki döneminde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süre içinde, bu süreye kadar, bu süreye kadar, bu süreye kadar, bu süreye kadar, bu süreye kadar, bu süreye kadar, bu süreye kadar, bu süreye kadar, bir süreye kadar, bir süreye kadar, bir süreye kadar, bir süre, bir süreye kadar, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre, bir süre
 
-3. DeepSeek-V3 teknik raporunun 5. resmini okuyun (arXiv:2412.19437). DualPipe'nin ön tarafı bir parçası içindeki her şeye gönderme için üst üstelik penceresini tanımlayın. Hesaplama programının bunu nasıl gizlediğini açıklayın.
+3. 阅读DeepSeek-V3 技术报告(arXiv:2412.19437) 图 5──找出DualPipe 前向工作块内全互连分发的重叠窗口,解释计算调度如何隐藏它──
 
-4. DualPipe'nin P=8 boru hattı aşamaları olan 70B yoğun bir model için 2x parametresi üst ücreti ve P=16 boru hattı aşamaları olan 671B MoE modeli için 2x parametresi üst ücreti hesaplayın.
+4. Bölüm hesaplama DualPipe'de 70B 密模型、P=8 流水线阶段, yanı sıra 671B MoE 模型、P=16 阶段 sırasında iki katı parametreler açıklama.
 
-5. DualPipe ile Chimera'yı karşılaştırın (2021'den beri rekabetçi iki yönlü bir programlayıcı).
+5. Bu nedenle, bu iki tür düzenleme cihazı, iki tür bir düzenleme cihazı olarak kullanılır.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Pipeline bubble | "Idle time per rank" | GPU cycles wasted because a pipeline stage is waiting for its input or gradient |
-| 1F1B | "Default pipeline schedule" | One forward / one backward interleaved scheduling; the baseline DualPipe beats |
-| Zero Bubble | "Sea AI Lab 2023" | Splits backward into B (input gradient) and W (weight gradient); almost fully tightens the pipeline |
-| DualPipe | "DeepSeek-V3 schedule" | Bidirectional pipeline + compute-comm overlap; bubbles do not grow with micro-batch count |
-| DualPipeV | "Cut-in-half" | V-shape refinement that drops the 2x parameter replication at the cost of slightly larger bubbles |
-| Chunk | "Unit of pipeline work" | A forward or backward pass of one micro-batch through one pipeline stage |
-| All-to-all dispatch | "Send tokens to experts" | Cross-node comm that routes tokens to their assigned MoE experts |
-| All-to-all combine | "Bring expert outputs back" | Cross-node comm that gathers expert outputs after the MLP |
-| Expert Parallelism (EP) | "Experts across GPUs" | Shards MoE experts across ranks so different GPUs hold different experts |
-| Pipeline Parallelism (PP) | "Layers across GPUs" | Shards model layers across ranks; the dimension DualPipe schedules |
-| Bubble fraction | "Wasted GPU time" | (bubble_time / total_time); the fraction DualPipe drives toward zero |
+| 流水线气泡（Pipeline Bubble） | “各进程空闲时间” | 流水线阶段等待输入或梯度而浪费的 GPU 周期 |
+| 一前向一反向（One Forward One Backward，1F1B） | “默认流水线调度” | 交错执行一次前向和一次反向，是 DualPipe 对比的基线 |
+| Zero Bubble | “Sea AI Lab 2023” | 将反向拆为 B（输入梯度）和 W（权重梯度），几乎填满流水线 |
+| DualPipe | “DeepSeek-V3 调度” | 双向流水线加计算通信重叠，气泡不随微批次数增长 |
+| DualPipeV | “减半” | V 形改进，去掉两倍参数复制，代价是气泡稍大 |
+| 工作块（Chunk） | “流水线工作单元” | 一个微批次经过一个流水线阶段的一次前向或反向 |
+| 全互连分发（All-to-All Dispatch） | “把词元送给专家” | 将词元路由到指定 MoE 专家的跨节点通信 |
+| 全互连合并（All-to-All Combine） | “取回专家输出” | MLP 后收集专家输出的跨节点通信 |
+| 专家并行（Expert Parallelism，EP） | “专家分布在各 GPU” | 将 MoE 专家分片到各进程，让不同 GPU 保存不同专家 |
+| 流水线并行（Pipeline Parallelism，PP） | “层分布在各 GPU” | 将模型层分片到各进程，是 DualPipe 调度的维度 |
+| 气泡比例（Bubble Fraction） | “浪费的 GPU 时间” | (bubble_time / total_time)，DualPipe 将其推向零 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [DeepSeek-AI — DeepSeek-V3 Technical Report (arXiv:2412.19437), Section 3.3.2 and Figure 5](https://arxiv.org/abs/2412.19437) DualPipe'in ana referansı
-- [DeepSeek — DualPipe GitHub repository](https://github.com/deepseek-ai/DualPipe) DualPipeV (Yarıya Kes) modunu da içeren açık kaynak referans uygulaması
-- [Qi et al. — Zero Bubble Pipeline Parallelism (arXiv:2401.10241, Sea AI Lab 2023)](https://arxiv.org/abs/2401.10241) ZERO Bubble'in öncü
-- [Sea AI Lab — DualPipe could be better without the Dual](https://sail.sea.com/blog/articles/63) DeepSeek'in EP-off modunu bilgilendiren DualPipeV analizi
-- [Narayanan et al. — PipeDream / 1F1B (arXiv:1806.03377, 2018-2021)](https://arxiv.org/abs/1806.03377) 1F1B programı DualPipe karşılaştırır
-- [Huang et al. — GPipe (arXiv:1811.06965, 2018)](https://arxiv.org/abs/1811.06965) orijinal boru hattı paralelliği kağıt ve kabarcık sorunu
+- [DeepSeek-AI：DeepSeek-V3 技术报告（arXiv:2412.19437），第 3.3.2 节和图 5](https://arxiv.org/abs/2412.19437)DualPipe'nin temel referansı:
+- [DeepSeek：DualPipe GitHub 仓库](https://github.com/deepseek-ai/DualPipe): Open Source Reference Implementation, DualPipeV (Yarı kesinti) Modu içerir
+- [Qi 等人：零气泡流水线并行（arXiv:2401.10241，Sea AI Lab 2023）](https://arxiv.org/abs/2401.10241)Önceki: Zero Bubble
+- [Sea AI Lab：去掉 Dual 后，DualPipe 可以更好](https://sail.sea.com/blog/articles/63): promote DeepSeek 关闭 EP 模式设计的 DualPipeV 分析──
+- [Narayanan 等人：PipeDream / 1F1B（arXiv:1806.03377，2018–2021）](https://arxiv.org/abs/1806.03377)DualPipe karşılaştırması 1F1B 调度
+- [Huang 等人：GPipe（arXiv:1811.06965，2018）](https://arxiv.org/abs/1811.06965)İlk su akışı:

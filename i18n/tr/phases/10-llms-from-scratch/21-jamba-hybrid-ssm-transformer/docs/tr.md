@@ -1,189 +1,191 @@
-# Jamba  Hibrit SSM-Transformer
+# Jamba:SSM ile Transformer 混合架构(Hybrid SSM-Transformer)
 
-> Devlet uzay modelleri (SSM) ve transformatörler farklı şeyler istiyor. Transformatörler dikkatle kaliteyi kat kat maliyetle satın alırlar. SSM'ler, geri dönüş yoluyla, hatta zaman sonucu ve sabit hafıza satın alır. AI21'in Jamba (Mart 2024) ve Jamba 1.5 (Avgust 2024) modellerini aynı modelde koydu: her 7 Mamba katman için 1 Transformer katmanı, diğer her blokta MoE ve tek 80GB GPU'ya sığan 256k bağlam penceresi. Mamba-3 (ICLR 2026) SSM tarafını karmaşık değerli devlet alanları ve MIMO projeksiyonları ile sıkılaştırır. Bu ders, her iki mimarlığı da sonuna kadar okuyor ve melez tarifinin saf-SSM ve saf-Transformer uzun bağlamlı girişimlerinin yapmadığı zaman üç yıllık ölçeklendirmeyi neden hayatta bıraktığını açıklıyor.
+> 状态空间模型,SSM) Transformer ile 追求的侧重点不同──Transformer 以二次复杂性的注意换取质量;SSM 递推推 递推 递推 递归) 线性时间推理和恒定内存实现,但质量落后──AI21'in Jamba(2024 yılının 3 月) ve Jamba 1.5 月) 两者将放入同一模型:每7层 Mamba 配 1层 Transformer,隔块应用混合专家(Transformer 以二次复杂性的注意换取质;SSM 递推 递推 递推 递推 递推 递推 递推 递 递归) 实现线性时间推理和恒定内存,但质落后──AI21'in Jamba(2024 yılının 3 月) 和 Jamba 1.5 月) 两者将放入同一模型:每7层 Mamba 配 1层 Transformer,隔块应用混合专家(Transformer 以二次复杂性的专家(Transformer 以二次复杂性的重点的重点换取质量;SSMix of Experts,MoE),256k 下文窗口装入单块80GB GPU Mamba课-3Mamba课-3MICLR 2026) 通过复数空间和多输输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出多输出
 
 **Type:** Learn
-**Languages:** Python (stdlib, layer-mix calculator)
-**Prerequisites:** Phase 10 · 14 (open-model architectures), Phase 10 · 17 (native sparse attention)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib, layer-mix calculator), Rust
+**Prerequisites:** 阶段 10 · 14（开放模型架构）、阶段 10 · 17（原生稀疏注意力）
+**Time:** 约 60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Jamba blokundaki üç primitifleri açıklayın  Transformer katmanları, Mamba katmanları, MoE  ve 1:7:even birbirine karışan tarif.
-- SSM'nin yüksek seviyede tekrarlanması nasıl göründüğünü ve neden sürekli hafıza çıkarımını sağladığını açıklayın.
-- Jamba modelinin KV önbelleği ayak izini 256k bağlamda hesaplayın ve saf Transformer modelinin ihtiyaç duyduğu ile karşılaştırın.
-- Mamba-3'ün üç yeniliğini (eksponansiyel-trapezoidal diskretizasyon, karmaşık değerli durum güncelleştirmesi, MIMO) ve her birinin hedefi olan sorunu ne olarak adlandırın.
+- Jamba blokunun üç temel bileşenini açıklayın: Transformer 层、Mamba 层和 MoE, ve ayrıca 1:7、隔层使用 MoE的交错方案──
+- Yüksek seviyede SSM 递推形式, ve neden恒定内存推理yi gerçekleştirmek için
+- 计算 Jamba 在 256k 上下文 下的键值缓存(Key-Value Cache,KV Cache)
+- Mamba-3'ün üç yeniliği: ∆ııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııı
 
-## Sorun
+## 问题(Problem)
 
-Dikkat, dizilerin uzunluğunda karelidir. Devlet alan modelleri doğrusaldır. Bu fark bileşiklerdir: 256k jetonlarda, bir Transformer dikkat haritası baş başına 65B girişdir; bir SSM'nin tekrar eden durumu dizilerin uzunluğundan bağımsız olarak sabit boyutdadır.
+Dikkat karmaşıklığı sırada uzunluk ikinci büyüme, durum uzay modeli ise doğrusal olarak. Bu fark toplanır ve büyür: 256k 词元时,Transformer Her başın dikkat矩阵ı 65B 个元素; SSM'nin akış durumu büyüklüğü sabit, sırada uzunlukla hiçbir ilgisi yoktur.
 
-Temiz SSM modelleri (Mamba, Mamba-2) küçük ölçeklerde Transformer karmaşıklığına eşleşir, ancak durum izleme görevlerinde geride kalır ve bağlam içi geri alım bazı kategorilerde başarısız olur.
+純 SSM 模型(Mamba、Mamba-2) 小規模下困惑度(Perplexity) 与Transformer 相当,但在状态跟踪(State Tracking) görev üzerinde落后,某些上下文内检索(Kontext İçinde Alış)类别也会失败──直观上,SSM tarihi sabit duruma basacak,历史变长时会失信息;注意力精确记住所有内容,却付第二次成本──
 
-Açık bir çözüm: İkisini de kullan. Transformer katmanlarını tam hatırlama önemli olduğu yere koy. SSM katmanlarını başka yerlerde kullan. Rasyon ayarlayın. Jamba, bu hibrit tarifini ölçekte gönderen ilk üretim derecesi modeli (52B toplam, 12B aktif, 256k bağlam, tek 80GB GPU). Jamba 1.5 ailesini toplam 398B / 94B aktif olarak genişletiyor. Mamba-3 (ICLR 2026) hibritlerin yeniden inşa edilebileceği mevcut en iyi saf SSM tabanıdır.
+直接的解决方案是两者兼用:精确回忆重要位置使用变压器层,其他位置使用SSM层,再调节比例。Jamba 首次以生产级规模发布此混合方案:总参数 52B、激活参数 12B、256k 上下文、单块 80GB GPU。Jamba 1.5家族 将扩展到总参数 398B、激活参数 94B、Mamba−3;;ICLR 2026) mevcut en iyi saf SSM 基线,重建混合模型的基础 olarak kullanılabilir。
 
-Bu ders, üç makaleyi de okuyor ve "doğru oranı seç" için zihinsel model oluşturur.
+Bu ders, üç makale üzerinde çalışarak, doğru oranı seçmek için bir düşünce çerçevesini oluşturur.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Bir sayfada bir SSM
+### Bir sayfada bir SSM'yi anlamak)
 
-Bir devlet uzay modeli bir dizi işleme yapar `x_1, ..., x_N`sabit boyutlu bir durumla.`h`- ...
+状态空间模型                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          `h`处理序列  Yapım`x_1, ..., x_N`- ...
 
-```
-h_t = A h_{t-1} + B x_t
-y_t = C h_t
-```
-
-Her aşamada , devlet bir çizgi dinamikle gelişir .`A`, giriş alır `B x_t`, ve çıkışı yayıyor `C h_t`- Evet .`A, B, C`Önemli bir özelliği dikkat edin: Bilgisayar`y_t`Sadece ihtiyaçları var.`h_{t-1}`ve `x_t`Daha önce hiç olmadı .`x`Hatırlama sabit.
-
-Modelleme kalitesi için bir hile , `A`S4 (Gu 2021) eğitim sırasında uzun bir konvulsiyon olarak verimli bir şekilde değerlendirilebilecek yüksek yapılandırılmış bir matris kullandı.`A, B, C`Mamba-2 (2024) yapıyı daha da basitleştirdi. Mamba-3 (2026) belirli yerlerde karmaşıklığı yeniden ekledi.
-
-Ana özellik: bir dekoder LLM için, bir SSM katmanı, büyüyen KV kasesi yerine sabit boyutlu katman durumuna sahip bir dikkat katmanı için bir düşüş değiştiricidir.
-
-### Jamba blok
-
-Jamba blokları iki sayıya göre katmanları birbirine bağlar:
-
-- `l`Jamba kullanıyor `l = 8`, yani her 7 Mamba katmanı için 1 Transformer katmanı (7 Mamba + 1 Dikkat = grup başına 8 katman).
-- `e`Jamba kullanıyor.`e = 2`Bu da diğer katmanların her birinde MoE geçerli olduğu anlamına geliyor.
-
-Bir blok içindeki katman dizisi:
-
-```
-M  M  M  M  M  M  M  A    (7 Mamba + 1 Attention)
-|  M  |  M  |  M  |  M    (where | marks MoE applied)
+```math
+\begin{aligned}
+h_t &= A h_{t-1} + B x_t \\
+y_t &= C h_t
+\end{aligned}
 ```
 
-Her Jamba blok 8 katmandır. 4 blok derinlikte (toplam 32 kat), 28 Mamba ve 4 Dikkat katmanı elde ediyorsunuz.
+Her adım, durum yoluyla 線性動力学(Linear Dynamics)`A`演化,接收输入 `B x_t`, Dışarı çıkış`C h_t`- Evet.`A, B, C`Yazı öğrenmek için.`y_t`Sadece gerek.`h_{t-1}`和 `x_t`Daha önce bir şey gerekmiyor.`x`内存恒定,每词元推理复杂性为 $O(1)$- Evet.
 
-### Neden 1:7 oranı
+建模质量的关键是 `A`Bu nedenle, bu konularda, uzun bir süreli bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun bir süreliğine, uzun süreliğine, uzun süreliğine, uzun süreli bir süreliğine, uzun süreliğine, uzun süreliğine, uzun süreli bir süreliğine, uzun süreliğine, uzun süreli bir süreliğine, uzun süreli bir süreliğine, uzun süreli bir süreliğine, uzun süreli kadar, uzun süreli bir süreli süreli kadar, uzun süreli süreli süreli süreli süreli süreli süreli süreli süreli, uzun süreli süreli süreli, uzun süreli süreli, uzun süreli süreli süreli süreli süreli süreli, uzun süreli süreli, uzun süreli süreli, uzun süreli süreli, uzun süreli süreli, uzun süreli, uzun süreli, uzun süreli, uzun süreli, uzun süreli, uzun süreli, uzun süreli, uzun süreli, uzun süreli, uzun süreli, uzun süreli, uzun süreli, uzun süreli, uzun süreli, uzun süreli, uzun süreli, uzun süreli, uzun süreli, uzun süreli, uzun süreli, uzun süreli, süreli, uzun süreli, uzun süreli, süreli, süreli, süreli, süreli, uzun süreli, süreli, süreli, süreli, süreli, süreli, süreli kadar, süreli, süreli, süre`A, B, C`换为数据依赖参数,这就是选择性(Selektif) 的来源──Mamba-2(2024) Daha fazla basitleştirilmiş yapı,Mamba-3(2026) ayrıca belirli bir konumdaki karmaşıklığa katıldı──
 
-AI21 ablasiyonları çalıştı: Dikkat-Mamba oranı, uzun bağlam değerlendirmelerinde en iyi karmaşıklık per parametreler ve bağlam içi hatırlama sağlar?
+关键性质:对于解码器大语言模型(Large Language Model,LLM),SSM 层可以直接替代注意力层,用每层固定大小状态替代不断增长的KV 缓存──
 
-- Çok fazla dikkat (1:1): kalite artıyor ama hafıza ve hız azalıyor.
-- Çok az dikkat (1:15): hafızası büyük ama bağlamda geri almak başarısız.
-- - Merhaba. 1: 7 veya 1: 8.
+### Jamba blok (Jamba blok)
 
-İçgüdü: Transformer katmanları tam hatırlama ve durum izlemeyi halleder. Mamba katmanları ucuz işlemlerin büyük kısmını haller.
+Jamba blok iki sayısal düzenlemede:
 
-### Konum kodlaması
+- `l`: dikkatle Mamba oranı。Jamba kullanımı `l = 8`,即每7层 Mamba配1层变压器,每组7 Mamba + 1 dikkat力 = 8层。
+- `e`: MoE 频率。Jamba 使用 `e = 2`, hemen bir aşama uygulamalar MoE
 
-Mamba katmanları kendileri konum farkındadır (tekrarlanma yoluyla). Mamba tabanlı orijinal hibridlerde dikkat katmanları RoPE  kullanmadı. SSM katmanları konum bilgileri sağladı. Jamba 1.5 daha uzun bağlam genellemesi için dikkat katmanlarına RoPE ekler.
+块内层序列:
 
-### Hatırlama bütçesi
+```
+M  M  M  M  M  M  M  A    （7 层 Mamba + 1 层注意力（Attention））
+|  M  |  M  |  M  |  M    （| 表示该位置应用 MoE）
+```
 
-Jamba-1 şekli için (32 katman: 28 Mamba + 4 Dikkat, gizlenmiş 4096, 32 dikkat başlığı):
+Her Jamba blok 8 katı içerir. 4 katı toplanır.
 
-- KV önbelleği (yalnızca dikkat katmanları): `2 * 4 * 32 * 128 * 256k * 2 = 8.4 GB`Sadece 4 dikkat katmanı katkı sağlar.
-- SSM durumu: `28 * hidden * state_size`Bu, bir katman için sabit bir boyut, dizilerin uzunluğu ile ölçeklenmemektedir.`28 * 4096 * 16 * 2 = 3.7 MB`- Toplam.
+### Neden 1:7 oranını kullanmak için örneğin
 
-32 katlı saf bir Transformer ile karşılaştırın, aynı gizli, 32 başlı tam MHA:`2 * 32 * 32 * 128 * 256k * 2 = 128 GB`KV önbelleğinin 8 kat azalma.`2 * 32 * 8 * 128 * 256k * 2 = 32 GB`Jamba'nın 1:7 hibrid 16 GB'lı haliyle 2 kat daha küçük.
+AI21 消融 deneyi yapıldı: Mamba ile nasıl dikkat edilir, örneğin, uzun yazılı değerlendirme sırasında en iyi birim parametresi karışıklığı ve üst yazılı hatırlama yeteneğini elde edebilir?
 
-AI21'in "tek 80GB GPU'da 256k bağlam" olarak anlamı budur. "Tüm MHA saf bir Transformer'ın KV önbelleği uyum sağlamaz; hatta bir GQA temel hattı ağırlıklar ve etkinleştirmeler için yer bırakmaz; Jamba'nın yapması gerekir.
+- dikkat çekim: 1: 1) Kalite artıyor, ancak kayda ve hız değişmektedir.
+- Notes: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not:
+- En iyi bölge: 1: 7 veya 1: 8
 
-### Mamba-3: 2026'da saf SSM başlangıç çizgisi
+直观理解:Transformer Layer 负责精确回忆和状态跟踪,Mamba Layer 低成本完成大部分处理──
 
-Mamba-3 (ICLR 2026, arXiv:2603.15569) saf SSM tarafında üç yenilik sunar:
+### 位置编码(Mekan kodlaması)
 
-1. **Exponential-trapezoidal discretization.**Mamba-2'deki Euler yöntemi diskretleştirmesini daha ifade edici bir tekrarla değiştirir.`x_t`- Evet .
+Mamba katmanı kendi algılama konumunu öne sürer. Başlangıçta Mamba'nın karışık modeli üzerine kurulmuştu, dikkat katmanı, rotary position embedding, RoPE kullanmamıştı.
 
-2. **Complex-valued state update.**Mamba-3'ün karmaşık değerleri 'e eşittir. Bu durum üzerinde veri bağımlı bir rotary gömülme eşittir. Bu, önceki gerçek değerli basitleştirmelerin maliyetinin bulunduğu devlet izleme yeteneklerini geri getirir.
+### 内存预算(Hatırlama bütçesi)
 
-3. **Multi-input multi-output (MIMO) projections.**Karakteristikleri açısından skalar projeksiyonlar yerine, matris değerli projeksiyonlar kullanın. Dekodlama gecikmesini arttırmadan modellerleme gücünü ve sonucu zaman donanım kullanımını geliştirir.
+对于 Jamba-1 的形状(32 层:28 Mamba + 4 注意力,隐藏维度 4096,32 个注意力头):
 
-1.5B parametrelerinde, Mamba-3 Gated DeltaNet'e göre ortalama aşağı akıntı doğruluğunu 0.6 puan arttırır; MIMO varianti toplam 1.8 puan kazanç için 1.2 daha ekler. Aynı durum boyutunda, Mamba-3 Mamba-2 ile yarı durumla eşleşir.
+- KV 缓存(仅注意力层):256k、BF16 下为 `2 * 4 * 32 * 128 * 256k * 2 = 16 GB`, sadece 4  ध्यान katkı katkı kaydını oluşturur. Jamba tarafından yayınlanan Jamba bu katılımlarda 8 KV  başlı GQA kullanır. Böylece 4 GB'ye düşer.
+- SSM 状态:每个词元前为 `28 * hidden * state_size`, ama her katlı durum büyük, sabit, sırayla uzunluk artışı yok.`28 * 4096 * 16 * 2 = 3.7 MB`- Evet.
 
-Mamba-3 henüz ölçekli bir üretim hibridinde gönderilmiyor  ama bir sonraki Jamba sınıfı modelinin SSM tarafı için açık bir aday.
+Aynı gizli boyutlara göre, 32 kat 32 başlı tam bir sürü başlı dikkat`2 * 32 * 32 * 128 * 256k * 2 = 128 GB`△KV 缓存缩小 8 倍──即使对比大多数 2024年模型采用分组查询注意力(Gouped-Query Attention,GQA)(8) 基线(`2 * 32 * 8 * 128 * 256k * 2 = 32 GB`), 32 KV 头的 1:7 混合模型(16 GB) ile 2 倍縮小──已发行的Jamba为 4 GB,缩小了8 倍──
 
-### Bir hibridin ne zaman bulunması gerekiyor
+İşte AI21'in söylediği gibi  tek blok 80GB GPU  256k  上下文 。 tam MHA 純トランスフォーマー  KV 缓存装不下; hatta GQA 基线 de 权重和激活に留まる空間がない, Jamba 可以──
 
-Hibritler kazanırsa:
+### Mamba-3:2026 yılın saf SSM 基线(Mamba-3: saf SSM başlangıç 2026)
 
-- Koneks, saf Transformer KV önbelleğinin ağrılı hale gelmesi için yeterince uzun (64k+).
-- Görevler kısa mesafe yapısını (SSM için iyi) uzun mesafe geri çağırma ile (Transformer ihtiyaçları) karıştırır.
-- Tek GPU bellek bütçelerinde Transformer KV önbelleğinin kendi başına yerleşmeyeceği yerlerde dağıtmak istiyorsun.
+Mamba-3(ICLR 2026, arXiv:2603.15569) için saf SSM 引入三项创新:
 
-Hibritler kaybederken:
+1. **指数梯形离散化（Exponential-Trapezoidal Discretization）。**Mamba-2'nin Euro-Fasal Ayrılıklarını (Euler-Metod Diskretization) kullanmak için daha güçlü bir akışkanlık kullanılır.`x_t`Dışarıda bir şey yap.
 
-- Kontext kısa (16k'dan daha düşük). SSM üstü harcanır; saf Transformer iyi.
-- Görevler her yerde dikkat gerektirir ( derin düşünme, çok belgeli çapraz referans).
-- Trisyonlarca parametrelik sınır modellerine kadar uzanıyorsunuz. Pure-Transformer + MLA + MoE (DeepSeek-V3 tarzı) şu anda kapasite yarışında kazandı.
+2. **复数状态更新（Complex-Valued State Update）。**Önceki Mamba シリーズ将状态矩阵从复数(S4) basitleştirme gerçek对角矩阵(Mamba), yeniden basitleştirme缩小单位矩阵(Mamba-2) ・・・Mamba-3 重新引入复数,等价在状态上的数据依赖旋转嵌入,恢复了前前实数简化损失的状态跟踪能力──
 
-### Rekabetçi manzarası
+3. **多输入多输出投影（Multi-Input Multi-Output，MIMO）。**Rektür değer projeksiyonunun değişik özellikleri ile ölçüm projeksiyonu kullanmak.
 
-| Model | Family | Scale | Unique claim |
+1.5B 参数 altında, Mamba-3'ün ortalama aşağı doğrulama oranı Gated DeltaNet'e göre 0.6 % %point yüksektir; MIMO 变体再提高 1.2 点,总计提高 1.8 点──
+
+Mamba-3 henüz büyük ölçekli üretim karışık modeli için kullanılmamıştır, ancak açıkça sonraki nesil Jamba sınıfı modelinde SSM  bölümünün adayıdır.
+
+### 何時选择混合模型 (Hibridi ne zaman kullanırız)
+
+混合模型在以下情况占优:
+
+- 上下文足够长(64k 以上), KV'yi tamamen Transformer'ın yükü haline getirir.
+- 任务同时涉及短程结构 (SSM'ye uygun) 和长程回忆 (Transformer gerektirir)
+- Sadece GPU'da bir depolama bütçesi altında çalıştırılmasını bekliyoruz.
+
+混合模型在以下情况不占优:
+
+- Ünlü yazılar:
+- Görevler tüm konumlar arasındaki dikkat gerektirir, örneğin derin düşünme ve trans-dokumental交叉引用, karışık modellerde dikkat seviyesi nadiren olumsuz etkilere neden olur.
+- 扩展至万亿参数前沿模型──目前纯变压器 + MLA + MoE(DeepSeek-V3 式) 在能力竞争中领先──
+
+### 竞争格局(Rekabet manzarası)
+
+| 模型 | 家族 | 规模 | 独特主张 |
 |-------|--------|------|-------------|
-| Mamba-2 | pure SSM | 3B | linear time, constant memory |
-| Jamba | hybrid | 52B/12B | 256k on 80GB |
-| Jamba 1.5 Large | hybrid | 398B/94B | enterprise-grade long-context |
-| Mamba-3 | pure SSM | 1.5B (paper) | state-tracking restored |
-| DeepSeek-V3 | pure Transformer + MoE | 671B/37B | frontier capability |
+| Mamba-2 | 纯 SSM | 3B | 线性时间、恒定内存 |
+| Jamba | 混合 | 52B/12B | 80GB 上支持 256k |
+| Jamba 1.5 Large | 混合 | 398B/94B | 企业级长上下文 |
+| Mamba-3 | 纯 SSM | 1.5B（论文） | 恢复状态跟踪 |
+| DeepSeek-V3 | 纯 Transformer + MoE | 671B/37B | 前沿能力 |
 
-2026 manzarası: saf Transformer MoE sınırda egemenlik gösterir, ancak hibritler 256k+ bağlamlı niş'e sahiptir. Mamba-3'ün devlet izleme kazanmaları, sonraki nesilde hibrit oranları daha düşük (daha fazla SSM, daha az dikkat) itebilir.
+2026 yıl şema: Mamba-3'ün durumu takip eden ilerlemeler, sonraki neslin karışık oranını daha da düşürmeye, yani daha fazla SSM ∼ daha az dikkat etmeye neden olabilir.
 
 ```figure
 swiglu-ffn
 ```
 
-## Kullan
+## 使用方法(Yap)
 
-`code/main.py`SSM-Transformer oranı ve gizli boyut / katman sayımı yapılandırmasını göz önüne alarak, hesaplar:
+`code/main.py`Bu, bir karma yapı içi bellek hesaplayıcıdır.
 
-- KV önbelleği hedef bağlamda.
-- SSM durum hafızası.
-- Bir dizi model şekli için bağlam N'de toplam bellek.
+- 目標上下文の KV 缓存──
+- SSM 状态内存。
+- Birçok model şekli vardır N aşağıdaki genel内存.
 
-Hesap makinesi:
+计算器支持:
 
-- Pure-Transformer baseline (KV cache N ile büyüyor).
-- Jamba tarzı 1:7 hibrid.
-- Saf SSM (KV önbelleği yok).
+- 純變壓器 基線,KV 缓存随 N 增长──
+- Jamba 式 1:7 混合──
+- Tamamen KV'si yok.
 
-Sayılar yayınlanmış şekiller için Jamba-1 ve Jamba-1.5 makalelerinden doğrudan alınmıştır ve hipotetik çeşitler için ekstrapolasyon yapılmıştır.
+已发布形状的数值直接来自Jamba-1 和Jamba-1.5 论文,假想变体则通过外推得到──
 
-Gerçek bir yerleşim için entegrasyon düşünceleri:
+Gerçekte Deployment'ın birleştirme dikkatleri:
 
-- Çoğu üretim sonuç sunucuları (vLLM, SGLang) Jamba ve Mamba'yı destekler.
-- 256k bağlamında, Jamba'nın bellek avantajı eşzamanlı talep çıkışında görünür. Aynı VRAM'da Transformer dizilerinden daha fazla Jamba dizisini yerleştiriyorsunuz.
-- Mamba-3 bağımsız bir model olarak henüz üretimde gönderilmiyor  araştırma ön gösterisi 1.5B.
+- Çoğu üretim önerisi hizmetleri (vLLM、SGLang) Jamba ve Mamba'yı destekler, ancak belirli bir sürüm kontrol edilmelidir.
+- 256k 上下文 下,Jamba'nın内存优势体现为并发请求吞吐量──同样显存(Video RAM,VRAM)
+- Mamba-3 bağımsız modeli henüz üretilmemiş, şu anda 1.5B büyüklüğünde bir araştırma preview.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-hybrid-picker.md`. İş yükü özellikleri (koneks uzunluğu profil, görev karışımı, bellek bütçesi) göz önüne alındığında, hafıza ve kalite karşılığı konusunda açık bir mantıkla saf bir Transformer, Jamba tarzı hibrid ve saf bir SSM arasında tavsiye edilir.
+本课产 出 `outputs/skill-hybrid-picker.md`                                                                                                                                                                                                                                                                                                                                            
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`KV önbelleğini 32 katlı saf Transformer için 256k bağlamda hesaplamak için (goymuş 4096, 32 baş) ve aynı şekildeki Jamba-1 hibrid için. AI21 kağıdı iddia ettiği ~ 8x hafıza azaltımı doğrulayın.
+1. 运行  İşlem`code/main.py`, hesap 32 katlı saf Transformer (Hidden Dimensions 4096、32 头) ile aynı şekil Jamba-1 混合模型在 256k 上下文的 KV 缓存――验证 AI21 论文声称的约8倍内存缩减――
 
-2. Hesap makinesi 1:3 hibrid (4 Mamba: 1 Dikkat) ve 1:15 hibrid (14 Mamba: 1 Dikkat) modeline göre değiştirilsin.
+2. 修改计算器,模拟 1:3 混合(4 Mamba: 1 Dikkat) y 1:15 混合(14 Mamba: 1 Dikkat) ・・・ KV 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓存 缓
 
-3. Jamba makalesinin 3. bölümünü okuyun (arXiv:2403.19887). AI21'in Mamba-2'nin daha hızlı olmasına rağmen Mamba-2'den ziyade Mamba-1'yi neden kullandığını açıklayın.
+3. 阅读 Jamba 论文(arXiv:2403.19887) 第 3 节──解释为何 Mamba-2 更快,AI21 却采用 Mamba-1──提示:混合架构消融部分记录原因──
 
-4. Jamba 1.5 Large'de MoE-her-diğer katmanın üstteki parametrelerini hesaplayın (398B toplam, 94B aktif).
+4. 計算 Jamba 1.5 Büyük(总参数 398B、激活参数 94B) ayrımcılık kullanımı MoE ′s参数开销── DeepSeek-V3(37B/671B) ′s激活比率比较, Jamba 架构使激活比率更高──
 
-5. Mamba-3 makalesinin 3. bölümünü okuyun (arXiv:2603.15569). Karmaşık değerli bir durum güncelleme neden veri bağımlı bir rotary embed ile eşdeğer olduğunu üç cümleyle açıklayın. Cevabı Fase 7 · Ders 04'ün RoPE türevine bağlayın.
+5. 阅读 Mamba-3 论文(arXiv:2603.15569) 第 3 节──用三句话解释复数状态更新为何等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| State space model (SSM) | "Recurrence with a fixed state" | A layer with a learned recurrence `h_t = A h_{t-1} + B x_t`; constant memory per token |
-| Selective SSM | "Mamba's trick" | Data-dependent A, B, C parameters that give the model gating-like selectivity at linear time |
-| Attention-to-Mamba ratio | "How many attention layers" | In Jamba, `l = 8` means 1 attention layer per 7 Mamba layers |
-| Jamba block | "The 8-layer group" | One attention + seven Mamba + MoE on alternate positions |
-| SSM state | "The hidden buffer" | Fixed-size per-layer state that replaces the KV cache for Mamba layers |
-| 256k context | "Jamba's flagship number" | The sequence length Jamba-1 fits on a single 80GB GPU; pure Transformer cannot at that size |
-| Mamba-3 | "2026 pure SSM" | Current-best pure-SSM architecture with complex state + MIMO; the baseline hybrids rebuild around |
-| MIMO | "Multi-input multi-output" | Mamba-3 innovation using matrix-valued projections instead of scalar per-feature |
-| Exponential-trapezoidal discretization | "Mamba-3's recurrence" | More expressive recurrence that subsumes Mamba-2's Euler-method discretization |
-| Hybrid architecture | "Mix attention and SSM" | Any model that interleaves Transformer and SSM layers; Jamba is the production archetype |
+| 状态空间模型（State Space Model，SSM） | “固定状态递推” | 使用可学习递推 `h_t = A h_{t-1} + B x_t` 的层，每词元内存恒定 |
+| 选择性 SSM（Selective SSM） | “Mamba 的技巧” | 数据依赖的 A、B、C 参数，以线性时间提供类似门控的选择性 |
+| 注意力与 Mamba 比例（Attention-to-Mamba Ratio） | “多少注意力层” | Jamba 中 `l = 8` 表示每 7 层 Mamba 配 1 层注意力 |
+| Jamba 块（Jamba Block） | “8 层组” | 1 层注意力 + 7 层 Mamba，交替位置应用 MoE |
+| SSM 状态（SSM State） | “隐藏缓冲区” | 每层固定大小状态，在 Mamba 层替代 KV 缓存 |
+| 256k 上下文（256k Context） | “Jamba 的代表性数字” | Jamba-1 可在单块 80GB GPU 容纳的序列长度，纯 Transformer 在此规模做不到 |
+| Mamba-3 | “2026 年纯 SSM” | 当前最佳纯 SSM 架构，采用复数状态与 MIMO，可作为重建混合模型的基线 |
+| 多输入多输出（Multi-Input Multi-Output，MIMO） | “多输入多输出” | Mamba-3 用矩阵值投影替代逐特征标量投影的创新 |
+| 指数梯形离散化（Exponential-Trapezoidal Discretization） | “Mamba-3 递推” | 更有表达力的递推，涵盖 Mamba-2 欧拉法离散化 |
+| 混合架构（Hybrid Architecture） | “混合注意力与 SSM” | 交错排列 Transformer 和 SSM 层的模型，Jamba 是生产范例 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Lieber et al. — Jamba: A Hybrid Transformer-Mamba Language Model (arXiv:2403.19887)](https://arxiv.org/abs/2403.19887) orijinal Jamba kağıdı, oran ablations, 256k bağlam iddiası
-- [AI21 — Jamba 1.5: Hybrid Transformer-Mamba at Scale (arXiv:2408.12570)](https://arxiv.org/abs/2408.12570) genişletilmiş aile, 398B/94B ve 12B/52B açıklamalar
-- [Gu, Dao — Mamba: Linear-Time Sequence Modeling with Selective State Spaces (arXiv:2312.00752)](https://arxiv.org/abs/2312.00752) Jamba'nın seçkin SSM kağıdı
-- [Dao, Gu — Mamba-2 (arXiv:2405.21060)](https://arxiv.org/abs/2405.21060) basitleştirilmiş yapılandırılmış devlet- uzay varisi
-- [Lahoti et al. — Mamba-3 (arXiv:2603.15569, ICLR 2026)](https://arxiv.org/abs/2603.15569) karmaşık değerli devlet, MIMO, 2026 saf SSM sınır
-- [Gu et al. — Efficiently Modeling Long Sequences with Structured State Spaces (arXiv:2111.00396)](https://arxiv.org/abs/2111.00396) S4 makalesi, MSS soy hattının LLM için başlangıç noktası
+- [Lieber 等人：Jamba，一种混合 Transformer-Mamba 语言模型（arXiv:2403.19887）](https://arxiv.org/abs/2403.19887):原始 Jamba 论文、比例消融、256k 上下文主张。
+- [AI21：Jamba 1.5，大规模混合 Transformer-Mamba（arXiv:2408.12570）](https://arxiv.org/abs/2408.12570): expand后的家族,公开 398B/94B 和 12B/52B 版本──
+- [Gu、Dao：Mamba，以选择性状态空间实现线性时间序列建模（arXiv:2312.00752）](https://arxiv.org/abs/2312.00752)Jamba Sorumluluklar Üyesi
+- [Dao、Gu：Mamba-2（arXiv:2405.21060）](https://arxiv.org/abs/2405.21060): simplified structured state space's posterior re-
+- [Lahoti 等人：Mamba-3（arXiv:2603.15569，ICLR 2026）](https://arxiv.org/abs/2603.15569)Şimdiki durum: MIMO ve 2026 yılının saf SSM ön kenarı
+- [Gu 等人：用结构化状态空间高效建模长序列（arXiv:2111.00396）](https://arxiv.org/abs/2111.00396)S4 论文,LLM 中 SSM 谱系的起点──

@@ -1,50 +1,50 @@
-# Tam bir LLM boru hattı inşa etmek
+# 构建完整大语言模型流水线 (Bütün LLM boru hattı inşa etmek)
 
-> Derslerden 12.e kadar her şey bir boru hattının bir aşamasıdır. Bu ders, bu aşamaları tek bir uçtan sona doğru koşan bir heykelleye dönüştüren bir heykeldir: tokenize, pre-train, scale, SFT, align, evaluate, quantize, serve. 70B modelini bir dizüstü bilgisayarla eğitmeyeceksin. Orkestrasyon katmanı, manifesti, değerlendirme kapısı ve 2026 sınır ekibi tarafından neyi göndermeye karar vermek için kullanılacak geri dönüş planını üreteceksiniz. Bu, son taş.
+> Bölüm 1-12'deki içerikler aynı su akımının aşamalarıdır. Bu dersler yapı sağlayacak ve onları bir sonun ardından bir araya getirecek.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** All Phase 10 lessons 01-12
-**Time:** ~120 minutes
+**Languages:** Python (stdlib), Rust
+**Prerequisites:** 阶段 10 的全部第 01-12 课
+**Time:** ~120 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- On bir önceki dersleri (tokenizer, veri, önceden eğitim, ölçekleme, SFT, RLHF, DPO, CAI, eval, kuantitasyon, sonuç) tek yeniden üretilebilir bir boru hattı spesifikasyonuna birleştirin.
-- Artifakt sözleşmesini aşamalar arasında tanımlayın: her aşama neyi tüketir, neyi üretir ve sonraki aşama girişleri nasıl doğruluyor
-- Deneyleri izleyen, eserleri hash eden ve değerlendirme eşiğinde kararları gönderen bir orkestrasyoncu oluşturun
-- Geri dönüş planını tasarlayın: Hangi eserlerin yeniden kullanımı ucuz, hangi eserlerin maliyeti yüksek ve bozuk bir kontrol noktasının maliyeti ne kadar
+- Önceki 12 ders içeriğini birleştirmek için iki bölüm bölge sözcükleri ders, veriler, önceden eğitim, genişleme, SFT, RLHF, DPO, CAI, değerlendirme, ölçüm, önerme)
+- 定义阶段间的交付物契约(Artifact Contract): Her aşamada ne tüketilir, ne üretilir ve sonraki aşamada nasıl giriş yapılır
+- 构建编排器(Orchestrator),跟踪实验、计算交付物哈希,并依据评估值控制发布决策
+- 设计回滚方案(Rollback Plan): hangi teslimatlar ucuz, hangilar pahalı ve hangi kontrol noktaları bozuldu
 
-## Sorun
+## 问题(Problem)
 
-Önceki dersler her bir iş. Tokenizer eğitimi. Küçük GPT önceden eğitimi. SFT veri kümesi toplandı. Ödül modeli eğitimi. DPO çalışması. Evals ölçüldü. Kvantisasyon ağırlıkları ihraç edildi. İnferans sunucusu fırladı. Her biri bir not defteridir. Her birinin kendi sözleşmeleri, kendi çıkış yolları, kendi tohumları vardır.
+Önceki bölümler bağımsız çalışmalar yapabilir:分词器已训练,小型 GPT 已训练,SFT 数据集已组装,奖励模型已训练,DPO 已运行,评估已测量,量化权重已导出,推理服务器已启动── ama bunların her biri kendi bir not defteridir, her birinin kendi belirleme, çıkış yolu ve随机种子──
 
-Sınır eğitimleri bir defter değil. Llama 3 405B yaklaşık 54 gün boyunca 30 milyon H100 saat aldı. DeepSeek-V3 yaklaşık 2.8 milyon H800 saat kullandı. Bu süre içinde, bir bozuk kontrol noktası, bir veri kirliliği, bir değerleme geri dönüşü bir ekibe bir hafta divar saati ve bir aylık GPU bütçesine mal olabilir. Takımların bunu hayatta kalmasının yolu, boru hattı hijyeninden ibarettir: her aşamada belirleyici bir giriş, belirleyici bir çıkış, bir manifesto, bir hash ve bir kapı vardır.
+Ön kenar model eğitimi bir not defteri değil. Llama 3 405B yaklaşık 54 günde 3000 milyon H100 小时, DeepSeek-V3 yaklaşık 280 milyon H800 小时を使い, bu süre içinde, bir kontrol noktası bozuldu, bir veri kirliliği veya bir değerlendirme bozuldu, tüm bunlar takımın bir hafta gerçek zaman ve bir ay GPU 予算 ekibi'nin kurallara bağlı olduğunu gösterir.
 
-Bu son taş. Bir dizüstü bilgisayarda uçtan uçuna boru hattını çalıştırmayacaksınız. Adımları koordine eden orkestrayı, çalışmayı açıklayan manifestı, gemi kararlarını kontrol eden doğrulama cihazını ve üçüncü bir tarafın tek bir dosyadan çalışmanızı tekrar etmesine izin veren tekrarlama planını yazacaksınız.
+Bu, genel bir uygulama. Bütün sistemleri bir notda bir kenara kadar çalıştırmak yerine, koordinasyon düzenleyicisini yazmak, çalışmaların açıklanmasını tanımlamak, karar vermeyi kontrol etmek ve üçüncü tarafın sadece bir dosya ile çalışmanızı yeniden başlatmasını sağlamak.
 
-Şekil 100M'den 1T'ye kadar değişmez. Aynı dört bileşen - manifesto, orkestrator, eval gate, artefakt depoları - Llama 3'yi çalıştırın ve hobiniz GPT'yi çalıştırın. Fark her aşamanın yapılandırmasında sayılardaki büyüklüktür, boru hattının şekli değil.
+Bu model 100M'den 1T'ye kadar genişletildi. Parametrler değişmez. Aynı şekilde dört bileşeme vardır: Çekim, düzenleyici, değerlendirme kapısı ve teslimat malzeme depoları, zaten Llama 3'yi kullanabilir, ayrıca geri kalan GPT'lerinizi kullanabilir.
 
-## Anlaşım
+## 概念(Konsep)
 
-### On İki Adım
+### 十二个阶段 (On iki aşama)
 
-Her 10. aşama dersi bir aşama. İşte tam bağımlılık grafiği.
+阶段 10'un her sınıfı 流水线阶段に対応します.
 
 ```mermaid
 graph TD
-    S1["01 Tokenizer vocab"] --> S2["02 Trained tokenizer"]
-    S2 --> S3["03 Sharded dataset"]
-    S3 --> S4["04 Base model checkpoint"]
-    S4 --> S5["05 Scaled training recipe"]
-    S5 --> S6["06 SFT checkpoint"]
-    S6 --> S7["07 Reward model + PPO policy"]
-    S6 --> S8["08 DPO policy"]
-    S7 --> S9["09 CAI / GRPO refined policy"]
+    S1["01 分词器词表（Tokenizer Vocab）"] --> S2["02 已训练分词器"]
+    S2 --> S3["03 分片数据集"]
+    S3 --> S4["04 基座模型检查点"]
+    S4 --> S5["05 扩展训练配方"]
+    S5 --> S6["06 SFT 检查点"]
+    S6 --> S7["07 奖励模型 + PPO 策略"]
+    S6 --> S8["08 DPO 策略"]
+    S7 --> S9["09 CAI / GRPO 改进策略"]
     S8 --> S9
-    S9 --> S10["10 Eval report"]
-    S9 --> S11["11 Quantized weights"]
-    S11 --> S12["12 Inference server"]
-    S10 --> GATE["Ship gate"]
+    S9 --> S10["10 评估报告"]
+    S9 --> S11["11 量化权重"]
+    S11 --> S12["12 推理服务器"]
+    S10 --> GATE["发布门槛（Ship Gate）"]
     S12 --> GATE
 
     style S1 fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -53,11 +53,11 @@ graph TD
     style GATE fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-7. ve 8. aşama paralel olarak çalışabilir. Diğer her şey zor bir bağımlılık. 2. aşamada bir değişiklik (tokenizer) her aşağı akımlı eserini geçersiz kılar. 10. aşamada bir değişiklik (eval) sadece gemi kararını geçersiz kılar.
+阶段 07 和 08 步行运行,其它都是硬依赖. 修改阶段 02 的分词器将所有下游交付物失效; 修改阶段 10 的评估,将发行决策失效.
 
-### Açıklama
+### 运行清单(Manifest)
 
-Bir manifesto, bir çalışmayı tekrarlamak için yeterince tamamıyla tanımlayan tek bir dosyadır. Pipeline'nin ürettiği hiçbir şey manifestoda olmayan bir durumdan bağlı olmamalıdır. Alanlar sıkıcı ve zorunludur.
+运行清单(Manifest) bir dosyadır, bir kez yapılan bir işlemin tam olarak anlatılması, yeterli olarak yeniden düzenlenmesi, 流水线产出的任何内容,都不应依赖未记录在清单中的状态──这些字段普通但不可缺少──
 
 ```
 pipeline_version: 1.2.3
@@ -72,96 +72,96 @@ stages:
     cost_usd: 12
 ```
 
-N aşamasının çıkış hashı N+1 aşamasının giriş hashıdır. Herhangi bir sapma ve boru hattı durur. Verilerin yolsuzluğunu erken yakalamanın yolu budur. Aynı zamanda farklı bir kıtadaki bir takım arkadaşının tekrarlamanın sizinkiyle aynı eser ürettiğini doğrulamasıdır.
+阶段 N'in çıkışı 哈希就是阶段 N+1'in giriş 哈希── herhangi bir fark su akışını durdurur, bu nedenle daha erken bir zamanda veri bozukluğu tespit eder.
 
-Pratikte ekipler, küçük bir YAML şeması ve önceki başarılı çalışmaya karşı farklı bir manifesto kontrolcüsü kullanır.
+ Praktiki olarak, ekip, küçük YAML  modeli ve temizlik kontrolcüsü kullanarak, önceki başarılı çalışmanın farkı karşılaştırmak için kullanmaktadır.
 
-### Sanatlı Tipleme
+### 交付物类型(Messap Tipleme)
 
-Her aşama çıkışı bir türden eser, bir dizin leke değil, bir çürük değil, bilinen bir şema ile isimli bir tip.
+Her aşamada çıkan ürünler, bir çeşit teslimat türüdür.
 
-| Stage | Artifact Type | Key Fields |
+| 阶段 | 交付物类型 | 关键字段 |
 |-------|--------------|-----------|
-| 01-02 | Tokenizer | vocab.json, merges.txt, config.json, hash |
-| 03 | Dataset | shards[], row count, token count, dedup stats |
-| 04-05 | Checkpoint | weights.safetensors, config.json, optimizer state, step count |
-| 06 | SFT Model | checkpoint + SFT recipe + data mix |
-| 07 | Reward Model | RM checkpoint + preference data hash |
-| 08-09 | Policy | checkpoint + reference hash + beta + KL budget consumed |
-| 10 | Eval Report | benchmark scores + regression diffs + eval data hash |
-| 11 | Quantized Model | quantized weights + calibration data + accuracy delta vs FP16 |
-| 12 | Server Spec | endpoint + model hash + config + observability hooks |
+| 01-02 | 分词器（Tokenizer） | vocab.json、merges.txt、config.json、哈希 |
+| 03 | 数据集（Dataset） | shards[]、行数、词元数、去重统计 |
+| 04-05 | 检查点（Checkpoint） | weights.safetensors、config.json、优化器状态、步数 |
+| 06 | 监督微调模型（SFT Model） | 检查点 + SFT 配方 + 数据混合比例 |
+| 07 | 奖励模型（Reward Model） | RM 检查点 + 偏好数据哈希 |
+| 08-09 | 策略（Policy） | 检查点 + 参考哈希 + beta + 已消耗 KL 预算 |
+| 10 | 评估报告（Eval Report） | 基准分数 + 回归差异 + 评估数据哈希 |
+| 11 | 量化模型（Quantized Model） | 量化权重 + 校准数据 + 相对 FP16 的准确性差值 |
+| 12 | 服务器规格（Server Spec） | 端点 + 模型哈希 + 配置 + 可观测性挂钩 |
 
-Yazılama en yaygın hata modunu önler: aşama 06 giriş olarak aşama 08 çıkışı kullanmak, SFT yoluyla DPO eğitilmiş bir model göndermek. Yazılı eserler ve yazılı aşama imzaları bu hataları beş günlük başarısızlıklar değil, bir dizi oluşturma zamanında başarısızlıklar yapar.
+Tip mekanizması en yaygın hata modelini önler: Staj 08'ün çıkışını Staj 06'un girişini oluşturarak, DPO'nun eğitim modelini SFT yolları boyunca yayınlar.
 
-### Eval Kapısı
+### Evall Kapısı
 
-Nakliye "eğitim bitti". Nakliye "eğitim bitti ve değerlendirme kapısı geçti". Kapısı koşunun başlamadan önce tanımlanır.
+                                                                                                                                                                                                                                                              
 
 ```
 gates:
-  mmlu:      >= baseline + 0.5   # no regression
+  mmlu:      >= baseline + 0.5   # 不得退化
   humaneval: >= baseline + 1.0
-  truthfulqa: >= baseline         # no drop
+  truthfulqa: >= baseline         # 不得下降
   safety_refusal_rate: <= 0.05
   kl_from_reference: <= 25.0
   cost_total_usd: <= 50000
 ```
 
-Her kapı sayısal bir eşiğdir. "iyi görünen" kapılar yoktur. Süsjatif işaretler yoktur. Her kapı geçerse, eser gönderilebilir olarak işaret edilir. Eğer herhangi bir kapı başarısız olursa, atılan bir değerlendirici tarafından açık bir şekilde geçerli olmasını bekleyen bir atama yapılır.
+Her bir giriş, sayısal değerdir, yanlış görünemez, aynı zamanda bir başvuru imzası da olamaz. Eğer tüm girişler geçerse, teslimatın yayınlanacak olarak belirlenmesi gerekir.
 
-İki kapı en çok felaketleri yakalar. * gerileme* kapısı (yeni modelin temel referans değerleri ile ilgili önceki modelin en az aynı derecede iyi olması gerekir) eğitim hatalarını yakalar. * KL bütçe* kapısı (ağırlaştırılmış politika referansından X'den daha fazla uzaklaşmamalıdır) uyum aşımını yakalar. Her üretim borusunda her ikisi de vardır.
+两门能阻止多数灾难――*归归) *门要求新模型在核心基准上至少不低于旧模型,用于捕获训练缺陷――*KL 预算(KL Budget) *门要求对齐后策略对参考模型的漂移不超过X,用于发现过度对齐――每条生产流水线都有两者──
 
-### Orkestratör
+### 编排器(Orkeströr)
 
-Bu, Airflow değil, Kubeflow değil. Boru hattı hijyenine göre, yazmış olduğun sıkıcı bir şey istersin.
+编排器 bir kod parçasıdır, temizleme, düzenleme aşamasını okumaktan sorumludur, teslimatları takip eder ve herhangi bir anlaşmayı ihlal ederken durdurur.
 
-Orkestratörün işi dar.
+编排器职责很集中:
 
-1. Günlüğü defterden çıkar.
-2. Her aşama için beklenen çıkışın doğru hash'te zaten var olup olmadığını kontrol edin (eğer varsa atlayın).
-3. Sahneyi çalıştır, stdout/stderr yakalay, duvar saati ve maliyetini ölç.
-4. Çıktı hash'i aşağıdaki aşamada beklenen giriş hash'ine karşı doğrulayın.
-5. Başarısız olduğunda, tam başarısızlık aşamasıyla kısmi bir manifesto yazın ve sıfır dışı çıkın.
+1. Çekilmez bir çerçeveye doğru yönlendirilmiş siklik grafik, DAG)
+2. Her aşamada, kontrol beklenmiş çıkışın var olup olmadığını ve doğru olup olmadığını kontrol ederek, eğer geçerse atlatılmaktadır.
+3. 运行阶段, catch stdout/stderr, measures actual time and cost──
+4. 验证输出哈希是否符合下游阶段的预期输入哈希──
+5. 失败时写出部分清单,记录确切失败阶段,并以非零状态退出──
 
-Python'un 200 satırı.`code/main.py`Kapusun altında gerçek boru hattı kullanıyor.`torchrun`veya `ray`Gruplar üzerinde bireysel aşamaları yürütmek için, ama orkeströr tek bir kutu üzerinde çalışır.
+Bu yaklaşık 200 Python'a benziyor.`code/main.py`◊ Gerçek su akımının alt katı kullanımı `torchrun`Ya da`ray`Koleksiyon üzerinde her aşama gerçekleştirilmektedir, fakat düzenleyici kendiliğinden tek bir makinede çalışır.
 
-### Deneyim Takip ve Sanatlı Sanatlılar Depolama
+### 实验跟踪与交付物存储(Deneyim Takip ve Sanatlı Sanatlı Depolama)
 
-İki dış sistem boru hattını demirleştiriyor.
+Diki dış sistem su akımı için temel destek sağlar.
 
-**Experiment tracker (wandb, neptune, mlflow).**Kayıt kaybı eğrilikleri, değerlendirme ölçümleri, sistem telemetrisi aşama başına. A ile B yarışını üç hafta sonra karşılaştırmak için gittiğiniz yer izleyici. Takımlar neredeyse her zaman bunun için barındırılmış bir izleyici kullanır. kendi yazınızı yazmak eğitim için gitmesi gereken zaman kaybeder.
+**实验跟踪器（Experiment Tracker，wandb、neptune、mlflow）。**阶段记录损失曲线、评估标标标和系统遥测──三周后需要比较运行A与B,就去跟踪器中查看──团队几乎总是使用托管跟踪器,因为自编编写会占用本应投入训练的时间──
 
-**Artifact store (S3, R2, GCS).**Kontrol noktaları, veri kümeleri, tokenizerler, eval raporları için değişmez nesne depolama.`latest.pt`- Bir tabanca.`ckpt-7b-step-20000-sha256:abc123.safetensors`- Bu bir sözleşme.
+**交付物存储（Artifact Store，S3、R2、GCS）。**Veri kümesi, yazılım ve değerlendirme raporlarının değişmez nesneler depolaması için kullanılır.`latest.pt`Bu tür dosyaları kullanmak kolay.`ckpt-7b-step-20000-sha256:abc123.safetensors`Sadece bir anlaşma.
 
-Orkestratör her ikisine de yazıyor. Takipçi insan için haritaları izliyor. Sanatçı mağazası bir sonraki aşama için girişleri arıyor.
+编排器向两者写入──跟踪器供应人查看图表,交付物存储供下一阶段查找输入──
 
-### Maliyet
+### 成本核算 (Kostlama)
 
-Sınır koşusunda bir dolar numarası yer alır.
+Bir öncü eğitiminde kesin miktarda, bütçe kuralı iki tarafta.
 
-**Pre-run estimate.**Manifesto'dan, beklenen FLOPs'i (öğrenme öncesi için: 6 x param x token), beklenen GPU saatlerini (FLOPs / en yüksek throughput / utilization) ve dolar maliyetini mevcut kira oranıyla hesaplayın.
+**运行前估算（Pre-run Estimate）。**Çekim hesaplama yapılır. Önemli olan ise, bu işlemin başlatılmasını reddeder.
 
-**In-run tracking.**Bu nedenle, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir sürece, bir sürece, bir sürece, bir sürece, bir sürece, bir sürece, bir sürece, bir sürece, bir sürece, bir sürececececece, bir sürececececececececececececececece, bir sürececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececece
+**运行中跟踪（In-run Tracking）。** aşamalar gerçek zaman ve maliyet kayıtlarını listeye koyacaktır.  aşamaların sonundan sonra, kalan bütçe kontrolü yapılacaktır.  Eğer bir aşama ödemek yapılırsa, yeni bir aşama için yeni kalan bütçe değerlendirmesi yapılacaktır. 
 
-Llama 3'ün rapor edilen maliyeti $61M. DeepSeek-V3 reported $Ana antrenman öncesi koşusu için 5.6M. oran çoğunlukla donanım verimliliği artı uzman karışımıdır -- ama özel maliyetler görünür çünkü her iki takım da her aşama için takip etti, her koşuya değil.
+Llama 3  rapor maliyeti$61M，DeepSeek-V3 报告的主要预训练成本为 $5.6M: fark, temel olarak hardware efficiency ve hybrid expert (Mixure-of-Experts, MoE) 'den gelir.
 
-### Tekrarlanılabilirlik vs. Determinizm
+### 可复现性与确定性 (Kötürülebilirlik vs. Determinizm)
 
-Bunlar aynı değildir. * Tekrarlanılabilir* aynı manifesto artı aynı kod artı aynı altyapı, eşdeğer aşağı akım ölçümleri ile bir kontrol noktası üretir. * Deterministik* bit-tıpkı output anlamına gelir.
+两者不相同──*可复现(*Reproducible) *指同样清单、代码和基础设施,产生下游指标等价的检查点──*确定性(Deterministik) *指输出逐位相同──
 
-Modern LLM eğitiminin çoğaltılması mümkün ama belirleyici değildir. dağıtılmış eğitimlerin azaltma sırası, GPU çekirdeği belirsizliği (cuBLAS, flash-attn) ve karışık hassaslık yuvarlaması, koşular arasında 1e-5 düzeyinde farklı olan yüzenler üretmek için birleştirilir. Bu, hareket etmeyen son ölçüler için iyi. Bit seviyesindeki farklılıklarla hata yapmayı denerseniz ölümcül olur. Tedavi, her aşamanın giriş, çıkış ve başlık ölçümlerini kaydetmektir. Eğer bunlar eşleşirse, ağırlıklar bit-tıpkı aynı olmasa bile, koşus "sözlenir".
+Modern büyük dil model eğitimi tekrarlanabilir, ancak kesin değildir. Yayınlanmış eğitimlerin kısımlandırma sırası, GPU 内核的不确定性 (cuBLAS、flash-attn) ve karışık kesinlik 舍入, birlikte farklı işleyişlerdeki浮点数 1e-5 级差 oluşmasını sağlıyor. Bu değişmeyen son göstergeye hiçbir etkisi yoktur, ancak adım adım farklılık testini yapamaz.
 
 ```mermaid
 graph LR
-    M["Manifest v1.2.3"] --> O["Orchestrator"]
-    O --> S["Stages 01 → 12"]
-    S --> AS["Artifact Store\n(content-addressed)"]
-    S --> ET["Experiment Tracker\n(metrics, curves)"]
-    AS --> GATE["Eval Gate"]
+    M["运行清单（Manifest）v1.2.3"] --> O["编排器（Orchestrator）"]
+    O --> S["阶段 01 → 12"]
+    S --> AS["交付物存储（Artifact Store）\n（内容寻址）"]
+    S --> ET["实验跟踪器（Experiment Tracker）\n（指标、曲线）"]
+    AS --> GATE["评估门槛（Eval Gate）"]
     ET --> GATE
-    GATE -->|pass| SHIP["Ship"]
-    GATE -->|fail| ROLL["Rollback plan"]
+    GATE -->|通过| SHIP["发布（Ship）"]
+    GATE -->|失败| ROLL["回滚方案（Rollback Plan）"]
 
     style M fill:#1a1a2e,stroke:#0f3460,color:#fff
     style GATE fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -169,99 +169,105 @@ graph LR
     style ROLL fill:#1a1a2e,stroke:#c0392b,color:#fff
 ```
 
-### Rollback Planı
+### Çekilme Planı
 
-Yarış başlamadan önce, her aşamanın başarısızlığından sonra neler olduğunu yazın.
+İşlem başlamasından önce, her aşamada başarısızlık sonrası işlem yazılsın, üç sınıf olarak bölünür.
 
-- **Cheap to re-run**Tokenizer, eval, quantization, inference server.
-- **Medium**(günler): SFT, DPO, CAI. Temel modelini koruyun; sadece uyum aşamalarını tekrar çalıştırın.
-- **Expensive**Bu yüzden, bu programın amacı "son iyi kontrol noktasını kullanmak ve daha ucuz aşağıdaki aşamaları gözden geçirilmiş verilerle tekrar çalıştırmak".
+- **重跑便宜**(数小时):分词器、评估、量化、推理服务器,直重跑──
+- **中等成本**(数天):SFT、DPO、CAI,基座模型, sadece yeniden koşmaya hazırlıklı olarak devam et.
+- **昂贵**Bu programda tekrar çalışmak için bir tane daha kullanmak gerekmez.
 
-Etap bağımlılıkları yazıldığı ve hash edildiği için orkeströr geri dönüş setini otomatik olarak hesaplayabilir: başarısız aşamayı ekleyerek her bir soyluyu geçersiz kılar. Etap 06'da bir başarısızlık 06, 07, 08, 09, 10, 11, 12'yi geçersiz kılar.
+阶段依赖有类型和哈希,因此编排器可自动计算回滚集合:让失败阶段及其全部后代失效.
 
-### 2026'da Yapım Reçepleri
+### 2026 yıl gözlemlenmiş üretim配方 (Yükleme Reçepleri 2026 yılında gözlemlenmiştir)
 
-Çoğu sınır takımları aynı iskelet üzerinde toplandı.
+Çoğu grup aynı kemikleri buldu.
 
-- 128k BPE, byte fallback ile.
-- Ön eğitim: 10-20T tokenleri, çoğunlukla web + kod + sentetik. Muon veya AdamW optimizer. FSDP2 veya DeepSpeed ZeRO-3. Gradient kontrol noktası. BF16 ağırlıkları, FP32 ustası.
-- SFT: 500k-2M talimat çiftleri, insan ve sentetik karışık, eval seti ile sıkı bir dedup ile.
-- Uyum: DPO veya CAI + GRPO. RLHF sadece tercih sinyali DPO için çok çok boyutlu olduğunda.
-- Eval: MMLU-Pro, MATH, HumanEval+, GPQA, SWE-Bench Verified, LiveBench, ek olarak halka hiç görünmeyen özel bir set.
-- Kvantisa: Servis için 4 bit GPTQ veya AWQ, doğruluktan etkilenen güvenlik değerlendirmeleri için 8 bit.
-- Servis: vLLM, TensorRT-LLM veya iç iç. Sürekli serileme. Speküel şifreleme. KV önbelleği çıkarma.
+- 分词器:带字节回退 (Byte Fallback) 的 128k 字节对编码 (BPE),在小型、均衡的多语言切片上训练──
+- 预训练:10-20T 词元,主要是网页、代码和合成数据──采用 Muon 或 AdamW 优化器,FSDP2 或 DeepSpeed ZeRO-3,梯度检查点(Gradient Checkpointing),BF16 权重与FP32 主副本──
+- 监督微调(SFT) 500k-2M 指令对,混合人工与合成数据,对评估集严格去重――
+- DPO veya CAI + GRPO── sadece RLHF kullanırken, DPO'nun işlenmesi zor.
+- 评估:MMLU-Pro、MATH、HumanEval+、GPQA、SWE-Bench Verified、LiveBench, yanı sıra kamuoyunun hiç görmediği özel bir eserler
+- 量化: servis kullanımı 4 位 GPTQ veya AWQ;准确性差值 önemli güvenlik değerlendirmesi kullanımı 8 位。
+- Servis:vLLM、TensorRT-LLM veya kendiliğinden geliştirme motoru, sürekli birimleme, önerme ve anahtar değerleri depolama seçimi kullanımı
 
-Sayılar altı ayda bir değişir.
+Sayı her altı ayda bir değişir, kalıntı değişmez.
 
 ```figure
 beam-search
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-Dersin kodu on iki eğitim senaryosu değil, bir orkeströr ve bir manifesto kontrolçüsüdür. Her aşama doğru şekil ve hasş ile bir çıkış eser üreten bir yer tutucu ile simüle edilir. orkeströrün sonundan sonuna çalıştırılması, gerçek aşamalarda GPU parasını yakmadan önce boru hattının tesisat işlevlerini kanıtlar.
+Bu ders kodu, düzenleyici ve temizleme denetleyicisi, 12 adet eğitim kitabı değil. Her aşamada, simülasyon, oluşturma şekli ve doğru çıkış ve teslimat eşyaları ile yerleşim yapılır.
 
-Bakın .`code/main.py`Tam bir uygulama için.
+完整实现见 `code/main.py`❖ Key bölüm:
 
-- `Manifest`veri sınıfı: boru versiyonu, tohum, git commit, aşamalar, kapılar.
-- `Stage`veri sınıfı: isim, tip, girişler (hash), çıkış (hash), duvar saati, maliyet.
-- `Orchestrator.run()`: DAG'yi çözüyor, aşamaları gönderir, hashleri doğruluyor, güncellemeler ortaya çıkar.
-- `EvalGate.check()`: eyleme değerlerini okuyor, son değerlendirme raporuna karşı karşılaştırıyor, geçiş/başarısızlık raporlarını gönderir.
-- `ArtifactStore`(in-memory stub): put/get by hash, simülasyonu S3.
-- `CostTracker`: aşama ve toplama, sınır sınırının aşılması durumunda durur.
+- `Manifest`Görevi: 流水线版本、随机种子、 Git 提交、阶段、门。
+- `Stage`Görevi sınıfı: adı, tipi, giriş, çıkış, çıkış, gerçek zaman, maliyet.
+- `Orchestrator.run()`:解析 DAG、调度阶段、验证哈希、更新清单──
+- `EvalGate.check()`: read取值, compared with the latest assessment report, return through or fail.
+- `ArtifactStore`(内存实现): 按哈希存取,模拟 S3。
+- `CostTracker`: aşama aşama ve toplam takip, aşama aşama süre durdurmak
 
-- Bu boru hattı .`main.py`Bu program, 12 yer tutma aşamasını çalıştırır, bir manifesto üretir ve bir yürütme çalışmasının nasıl göründüğünü göstermek için başarısız bir değerleme kapısı kullanır.
+`main.py`Orta akım hattı 12 pozisyon aşamasında çalışarak, bir liste oluşturur ve başarısız bir değerlendirme kapısını tetikler.
 
-## Kullan
+## 实际应用(Use It)
 
-Kanonik iş akışı üç komutdan oluşur.
+標準工作流程有三条命令──
 
+```bash
+python code/main.py plan    # 验证清单、估算成本、打印 DAG
+python code/main.py run     # 执行阶段，写入 manifest.out.yaml
+python code/main.py gate    # 读取 manifest.out.yaml，应用评估门槛，决定发布或暂缓
 ```
-python code/main.py plan    # validate manifest, compute cost estimate, print DAG
-python code/main.py run     # execute stages, writing to manifest.out.yaml
-python code/main.py gate    # read manifest.out.yaml, apply eval gates, ship-or-hold
+
+Rust 版本运行相同 `plan`步骤:
+
+```bash
+rustc --edition 2021 -O code/main.rs -o /tmp/lesson && /tmp/lesson plan
 ```
 
-Çık .`plan`Çoğu boru hattı hataları planlama zamanında ortaya çıkar. Kayıp kapı eşiği, eski hash, bütçe aşmaları.`plan`- Özgür.`run`Pahalı tarafta böcek yakalayarak para biriktirir.
+Her seferinde.`plan`◊ çoğu su akımının eksikliği planlama aşamasında ortaya çıkar, örneğin kapı değer eksikliği ◊ zaman ve bütçe ödemesi ◊ çalışmalar ◊`plan`没有成本,运行 `run`则贵──应在便宜的一侧发现缺陷来节省费用──
 
-`gate`Ya da`SHIP`veya `HOLD: <reason>`. Bir yürütme başarısızlık değildir; bir karar noktasıdır. Adlı bir değerlendirici ya geçersiz kılar (ve geçersiz kılar kaydedilir), ya da geri dönüşü onaylar.
+`gate`输出为 `SHIP`Ya da`HOLD: <reason>`                                                                                                                                                                                                                                                              
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-llm-pipeline-reviewer.md`. Bu projeyi bir proje hattı manifesti ile besler ve tüm kontratları kontrol eder: aşama yazımı, hash zinciri, kapılar, geri dönüş planı, maliyet tahminleri.
+本课产 出 `outputs/skill-llm-pipeline-reviewer.md` Giriş önerilen su hattı liste, tüm anlaşmaları kontrol eder: aşama tipi, haşlı zincir, kapı, dönüşüm programı, maliyet tahminleri,
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Orkestratörü 07 ve 08 aşamaların paralel çalıştırılmasını desteklemek için uzatın.`concurrent.futures`Modül. Son manifesto kayıtları her iki aşamalın çıkışlarını ve aşamalın 09 giriş hashinin her ikisinin de belirleyici bir kombinasyonu olduğunu doğrula.
+1. 扩展编排器,支持阶段 07 与 08 并行执行,使用标准库 `concurrent.futures`模块──确认最终清单记录两阶段的输出,且阶段09 的输入哈希是两阶段的输入的确定性组合──
 
-2. "Kontaminasyon kontrolü" kapısı ekleyin. eval veri kümesi hash ve eğitim veri kümesi parçalarını göz önüne alarak, üst üstelik (tam bir string eşleşimi veya 13 gram eşleşimi) hesaplayın.
+2. 添加污染检查) 门──给定评估数据集哈希与训练数据集分片,计算重叠(精确字符串匹配或13 元语法匹配) 重叠超过0.1% 时失败──输入被污染的训练集,确认门会暂缓运行结果发布──
 
-3. İlk ilkelerden maliyet tahmincisi uygulayın. 04 aşamada (öğrenmeden önce), FLOP'leri 6 x param x token olarak tahmin edin, H100'de %40 MFU (model FLOP kullanım) varsayın 989 TFLOPs BF16, saatte $2.50 / GPU. 2T tokenlerde eğitilmiş bir 7B modeli için tahmin bildirin. Yayınlanan Llama 2 sayıları ile karşılaştırın.
+3. İlk olarak, maliyet tahmincisi gerçekleştirmek için bir çalışma yapıldı. İlk olarak, H100'in BF16 算力 989 TFLOP'u, Model浮点运算利用率ı (Model FLOPs Utilisation, MFU) %40'u, GPU'ya karşı 2.50 dolarlık bir çalışma yapıldı.
 
-4. Bölümsel bir geri dönüş oluşturun. 9. aşamada bir başarısızlığı simüle edin (CAI), ardından 01-08'yi önbelleğe bırakırken 09 ila 12. aşamaları tekrar çalıştırın. Orkestratör önbelleğe alınmış eserleri hash ile algılamalı ve atlamalıdır.
+4. 实现部分回滚──模拟阶段 09(CAI) başarısız, sonra tekrar koş 09 to 12,保留 01-08 缓存──编排器应通过哈希识别缓存交付物并跳过它们──测量对完整重跑节省的实际时间──
 
-5. Gözetilebilirliği ekleyin. Her aşama için OpenTelemetry alanlarını gönderin, parametre, görülen token, kayıp ve maliyet için özellikler bulunur. alanları yerel bir koleksiyoncuya çakın.
+5. 添加可观测性(Observability) ―― OpenTelemetry 跨度(Span) her aşamada yayınlanır, özellikler parametre 已见元数、损失和成本── 跨度 olarak gönderilmektedir.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Manifest | "The recipe file" | YAML or JSON describing pipeline version, seed, per-stage config, and gate thresholds — sufficient to replay a run |
-| Content-addressed | "By hash not name" | Artifacts stored by SHA-256 of their contents, so you can never confuse version A with version B |
-| Eval gate | "The ship criteria" | Numeric thresholds on benchmark metrics and safety scores that must pass before an artifact is marked shippable |
-| KL budget | "How far alignment drifted" | A cap on cumulative KL(policy || reference) across alignment stages, enforced as a gate |
-| MFU | "How much of the GPU you used" | Model FLOPs Utilization — achieved FLOPs divided by theoretical peak. 40% is typical at 70B scale, 55% at 7B |
-| Rollback plan | "What we do when it breaks" | Pre-written set of actions per stage on failure: re-run, fall back, retrain with revised inputs |
-| Orchestrator | "The conductor" | The process that reads the manifest, dispatches stages, verifies hashes, halts on any contract violation |
-| Artifact store | "Versioned S3 for weights" | Immutable content-addressed object store — single source of truth for checkpoints, datasets, eval reports |
-| Reproducible | "Same metrics on replay" | Different bit-level weights but equivalent downstream metrics — the realistic target for distributed LLM training |
-| Cost gate | "You cannot exceed X" | Pre-run cost estimate plus in-run tracker — the pipeline refuses to start if the estimate exceeds budget |
+| 运行清单（Manifest） | “配方文件” | 描述流水线版本、种子、逐阶段配置和门槛阈值的 YAML 或 JSON，足以重放一次运行 |
+| 内容寻址（Content-addressed） | “按哈希而非名称” | 按内容 SHA-256 存储交付物，避免混淆版本 A 和 B |
+| 评估门槛（Eval Gate） | “发布标准” | 基准指标和安全分数的数值阈值，通过后才能将交付物标为可发布 |
+| KL 预算（KL Budget） | “对齐漂移多远” | 对齐阶段累计 $\mathrm{KL}(\text{policy} \Vert \text{reference})$ 的上限，以门槛强制执行 |
+| 模型浮点运算利用率（Model FLOPs Utilization，MFU） | “用了多少 GPU” | 实际 FLOPs 除以理论峰值，70B 规模通常为 40%，7B 为 55% |
+| 回滚方案（Rollback Plan） | “坏了怎么办” | 预先为各阶段写好的失败动作：重跑、回退、修改输入后重训 |
+| 编排器（Orchestrator） | “指挥者” | 读取清单、调度阶段、验证哈希，并在任何契约违反时停止的进程 |
+| 交付物存储（Artifact Store） | “权重的版本化 S3” | 不可变、内容寻址的对象存储，是检查点、数据集和评估报告的唯一事实来源 |
+| 可复现（Reproducible） | “重放得到相同指标” | 权重逐位不同但下游指标等价，是分布式大语言模型训练的现实目标 |
+| 成本门槛（Cost Gate） | “不能超过 X” | 运行前成本估算与运行中跟踪器；估算超预算时流水线拒绝启动 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Dubey et al., 2024 -- "The Llama 3 Herd of Models"](https://arxiv.org/abs/2407.21783)-- sınır boru hattının verileri, eğitim, uyum, değerlendirme dahil olmak üzere en detaylı kamu açıklaması
-- [DeepSeek-AI, 2024 -- "DeepSeek-V3 Technical Report"](https://arxiv.org/abs/2412.19437)-- verimlilik ilk boru hattı yaklaşık olarak Llama 3 sınıfı eğitim maliyetinin onunda biri
-- [Kaplan et al., 2020 -- "Scaling Laws for Neural Language Models"](https://arxiv.org/abs/2001.08361)-- orijinal hesaplama- veri-param ölçekleme ilişkisi
-- [Hoffmann et al., 2022 -- "Training Compute-Optimal Large Language Models (Chinchilla)"](https://arxiv.org/abs/2203.15556)-- Kaplan'a yapılan düzeltme modern veri bütçelerini yeniden kalibrlemişti
-- [PyTorch FSDP2 documentation](https://pytorch.org/docs/stable/fsdp.html)-- PyTorch 2.4+'de FSDP1'i değiştiren dağıtılmış eğitim primitif
-- [Weights & Biases LLM Reports](https://wandb.ai/site/llms)-- açık kaynaklı LLM çalışmalar için gerçek manifestolar ve deney takipçisi çıkışı, plagiat edilebilir şablonlar olarak kullanışlı
+- [Dubey 等，2024：《Llama 3 模型家族》](https://arxiv.org/abs/2407.21783)En detaylı açık ön kenar su hattı açıklaması, kapsamlı veriler, eğitim, uyum ve değerlendirme
+- [DeepSeek-AI，2024：《DeepSeek-V3 技术报告》](https://arxiv.org/abs/2412.19437)Verimlilik öncelikli akış yolu, maliyet yaklaşık olarak Llama 3 seviyesinin eğitiminin onunda biri
+- [Kaplan 等，2020：《神经语言模型的缩放定律》](https://arxiv.org/abs/2001.08361)İlk hesaplama: Veriler ve parametre ile ilişki
+- [Hoffmann 等，2022：《训练计算最优的大语言模型（Chinchilla）》](https://arxiv.org/abs/2203.15556)Kaplan'ın düzeltmeleri, yeniden kurulması
+- [PyTorch FSDP2 文档](https://pytorch.org/docs/stable/fsdp.html): PyTorch 2.4+ 中替代 FSDP1 的分布式训练原语
+- [Weights & Biases 大语言模型报告](https://wandb.ai/site/solutions/llms/)Açık kaynaklı dil modelinin işleyişinin gerçek bir liste ve deney takip çıkışı, doğrudan alınan bir şablon kullanılabilir

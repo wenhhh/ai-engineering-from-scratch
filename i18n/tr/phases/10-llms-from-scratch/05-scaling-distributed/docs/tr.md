@@ -1,73 +1,73 @@
-# Ölçekleme: dağıtılan eğitim, FSDP, DeepSpeed
+# 扩展规模:分布式训练、FSDP、DeepSpeed(Scaling: Distributed Training, FSDP, DeepSpeed)
 
-> 124M modeliniz bir GPU'da eğitim aldı. Şimdi 7 milyar parametre deneyin. Model hafıza girmiyor. Veriler tek bir makine üzerinde haftalar sürüyor.
+> 124M modeller tek bir GPU üzerinde eğitim alabilir. Şimdi 70 milyar parametre denemek: modeller yüklenmiyor, veri tek bir makine üzerinde çalışmak için birkaç hafta sürüyor.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 10, Lesson 04 (Pre-Training a Mini GPT)
-**Time:** ~120 minutes
+**Prerequisites:** 阶段 10，第 04 课（预训练迷你 GPT）
+**Time:** ~120 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Üç paralellik türünü (veriler, tensör, boru hattı) ve model ve klüster boyutuna göre her biri ne zaman gerekli olduğunu açıklayın.
-- Çoklu GPU'lar arasında gradient senkronizasyonu ile PyTorch DDP kullanarak veri paralel eğitim uygula
-- En az donanımını belirlemek için verilen bir model boyutu için bellek bütçesini hesaplayın (boz + optimizer durumları + gradient + etkinleştirmeler)
-- FSDP veya DeepSpeed ZeRO aşamalarını GPU'lar arasında model durumlarını parçalayarak ve tek GPU bellekinden daha büyük olan uyumlu modeller için yapılandırın
+- DATA、张量、流水线三类并行, ve ne zaman ihtiyaçları olduğunu model ve grup boyutuna göre karar vermek
+- PyTorch dağıtılmış veri işlemleri (Distributed Data Parallel, DDP) gerçekleştirmek için, bir çok GPU 间同步梯度
+- Model boyutunu belirlemek için, ağırlık hesaplamak, optimizer durumunu, seviyesini, aktif bellek bütçesini belirlemek, en az donanım gereksinimlerini belirlemek
+- 配置全分片数据并行(Full Sharded Data Parallel, FSDP) veya DeepSpeed 零冗余优化器(Zero Redundancy Optimizer, ZeRO) aşamasında, model durumunu bir çok GPU'ya bölünmüş, bir tek kartın görünümünü oluşturan modeller halinde
 
-## Sorun
+## 问题(Problem)
 
-FP16'daki 7B parametre modeli sadece ağırlıklar için 14GB'ye ihtiyaç duyar. Adam optimizer her parametrenin iki ek kopyasını (birinci ve ikinci an tahminleri) saklar. Bu da 28GB'dir. Geri yayılma sırasında gradientler 14GB daha ekler. Tek bir etkinleştirme kaydedilmeden önce 56GB'ye ulaşırsınız.
+Bir 7B 参数 modeli 16 位浮点数 ((16 bit yüzen nokta,FP16) kullanır) sadece ağırlık 14GB gerekir. Adam 优化器 her parametre ekstra保存两份状态,即一阶、二阶矩估算,又需要28GB──反向传播的梯度再加14GB──还没有存活任何活活,已占用56GB──
 
-NVIDIA A100'in 80 GB hafızası var.
+Bir NVIDIA A100'in 80 GB'sı var.
 
-Kullanılan 80 GB'dan 56 GB. Bu da aktivasyonlar için 24 GB'yi bırakır. Ön geçiş sırasında hesaplanan orta değerler geri yayılmak için canlı tutulmalıdır. 4096 boyutlu bir model ile 2048-token dizisi için, tek katman aktivasyonları yaklaşık 64 MB kullanır. 32 katman ile, örnek başına 2 GB'ye ihtiyacınız var. 8'lik bir parti boyutu 16 GB'ya ihtiyaç duyar. 24 GB'ye sahipsiniz. 12'lik bir parti boyutu patlar.
+80GB 56GB'yi kullanmış, sadece 24GB 存活活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激活激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激激
 
-Şimdi 70B parametrelerini deneyin. Tek başına ağırlıklar: FP16'da 140GB. Bir GPU'ya uymuyor. Ağırlıkları tutmak için en az 2 A100'e (2 x 80GB = 160GB) ihtiyacınız var. Optimizer durumlarını ve gradientlerini ekleyin ve çok daha fazlasına ihtiyacınız var: 3+ GPU'lar minimum, ve parçalanma stratejisine bağlı olarak gerçekçi olarak 8-16'a.
+Tekrar deney 70B 参数。FP16 权重就有140GB,单卡放不下。仅存权重就至少需要2张A100,2 x 80GB = 160GB。加上优化器状态和梯度,需要更多:至少3张以上,实际根据分片策略往往需要8-16张。
 
-Llama 3 405B, 16.384 NVIDIA H100 GPU'da eğitildi.$100 million in compute. DeepSeek V3 trained a comparable model for roughly $5.6 milyon kişi mimari konusunda akıllı olmak (Ekspertlerin karışımı, her token için sadece parametrelerin bir kısmının etkinleştirilmesi anlamına gelir) ve eğitim verimliliği ile.
+Llama 3 405B, 16.384 张 NVIDIA H100 上训练, tahmin hesaplama maliyeti 1 milyar dolar.
 
-Bu ders büyük ölçekli eğitim yapabilmek için dört stratejiyi kapsar: veri paralelliği, tensor paralelliği, boru hatt paralelliği ve tamamen parçalanmış veri paralelliği.
+Bu ders, büyük ölçekli eğitim için dört stratejiyi mümkün kılmaya yardımcı olur: veri paralelliği, 张量 paralelliği, 流水线 paralelliği ve tüm parçalardaki veri paralelliği.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Neden dağıtılmalı
+### Neden dağıtım gerekiyor?
 
-İşte gerçek modeller için hafıza matematiği. Her sayı hesaplanır, tahmin edilmez.
+Aşağıda gerçek modelin kaydedilmiş hesaplamaları bulunur. Her sayı tahmin değil, hesaplama yapılır.
 
-| Model | Params | Weights (FP16) | Adam States | Gradients (FP16) | Total (no activations) |
+| 模型 | 参数量 | 权重（FP16） | Adam 状态 | 梯度（FP16） | 总计，不含激活 |
 |-------|--------|----------------|-------------|------------------|----------------------|
 | GPT-2 Small | 124M | 248 MB | 992 MB | 248 MB | 1.5 GB |
 | Llama 3 8B | 8B | 16 GB | 64 GB | 16 GB | 96 GB |
 | Llama 3 70B | 70B | 140 GB | 560 GB | 140 GB | 840 GB |
 | Llama 3 405B | 405B | 810 GB | 3,240 GB | 810 GB | 4,860 GB |
 
-"Adam Devletleri" sütunu katildir. Adam, her parametresi için, her ikisi de FP32'de bir çalışkan ortalama (m) ve çalışkan bir varyans (v) kaydediyor. 70B modeli için, bu 70B x 4 byte x 2 = 560GB. Optimizer tek başına yedi A100'e ihtiyaç duyar.
+Adam  durumu Bu sırada sadece büyük bir başlıktır. Adam için her parametre kaydetmek için 32 bit浮点数 (s) kullanılır.
 
-Tek bir H100'de 80GB'ye sahip. Llama 3 405B'nin ağırlıkları, optimizerleri ve gradientleri tutmak için en az 61 H100'e ihtiyacı var. Aktiflikleri ekleyin ve sayı daha da büyüyor. Meta 16,384 GPU'yu istedikleri için değil - çünkü yapmak zorunda kaldılar.
+单张H100 有80GB──Llama 3 405B 至少需要61张H100 才能存下权重、优化器和梯度,加上激活还会更多──Meta 使用 16,384张GPU,不是因为想用,而是因为必须用──
 
-### Veriler paralelliği
+### 数据并行(Veriler paralelliği)
 
-En basit dağıtılmış strateji. Tüm modelin N GPU'lara kopyasını yapın. Her eğitim partiyesini N eşit bölümlere ayırın. Her GPU, verilerin parçalarında ileri ve geri geçiş yapar. Geri geçişten sonra, tüm GPU'larda gradientleri ortalama yapın. Her GPU, tüm kopyaları senkronize ederek, ağırlık kopyasını aynı ortalama gradientlerle güncelleştirir.
+Bu en basit dağıtım stratejisi. Tüm modelleri N 张 GPU'ya kopyalamak, her eğitim bölümü N 份 olarak bölmek. Her GPU kendi veri parçalarında ileriye ve geriye doğru yayılmak için, ardından tüm GPU'ların derecesine ortalama sağlamak için çalışmaktadır.
 
-**The good:**Lineer geçiş ölçeklemesi. N GPU'lar adım başına N kat daha fazla veri işlemelidir. İletişim, hesaplama ile örtüşen gradient ortalaması ile sınırlıdır.
+**优点：**吞吐量线性扩展──N 张 GPU Her adım N 倍数据,通信 sadece gradient ortalamasıyla sınırlıdır, hesaplama ile üst üste olabilir──
 
-**The bad:**Her GPU'da modelin, optimizer durumlarının ve gradientlerin tam bir kopyası bulunur. 70B model için her GPU'ya 840GB gerekmektedir. Veri paralelliği, GPU hafızası başına hiçbir şey azaltmaz. Sadece eğitim süresini azaltır.
+**缺点：**Her GPU tam bir modelyi koruyor, optimizer durumunu ve seviyesini 70B  Model her kart 840GB gerektirir  Veri ve işlem tek kart kaydını azaltmaz, sadece eğitim süresini kısaltır 
 
-**The math:**Etkili parti boyutu = per_gpu_batch_size x N. N=64 GPU'lar için, her GPU parti 16'sı ile, etkin parti 1.024. Llama 3 bir adım başına 16 milyon tokenlik etkili parti boyutu kullanmıştır.
+**计算：**有效批大小 = per_gpu_batch_size x N。N=64 张 GPU、单卡批大小 16 时,有效批大小为 1,024。Llama 3 每步有效批大小为 1600万词元。
 
 ```mermaid
 graph TD
-    subgraph DataParallel["Data Parallelism (N=4 GPUs)"]
-        B["Full Batch\n(1024 samples)"] --> S["Split"]
-        S --> G1["GPU 1\nFull Model Copy\n256 samples"]
-        S --> G2["GPU 2\nFull Model Copy\n256 samples"]
-        S --> G3["GPU 3\nFull Model Copy\n256 samples"]
-        S --> G4["GPU 4\nFull Model Copy\n256 samples"]
-        G1 --> AR["AllReduce\nAverage Gradients"]
+    subgraph DataParallel["数据并行（N=4 张 GPU）"]
+        B["完整批次\n(1024 个样本)"] --> S["拆分"]
+        S --> G1["GPU 1\n完整模型副本\n256 个样本"]
+        S --> G2["GPU 2\n完整模型副本\n256 个样本"]
+        S --> G3["GPU 3\n完整模型副本\n256 个样本"]
+        S --> G4["GPU 4\n完整模型副本\n256 个样本"]
+        G1 --> AR["全归约（AllReduce）\n平均梯度"]
         G2 --> AR
         G3 --> AR
         G4 --> AR
-        AR --> U["Update\n(identical on all GPUs)"]
+        AR --> U["更新\n（所有 GPU 相同）"]
     end
 
     style B fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -79,69 +79,69 @@ graph TD
     style U fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-### Tensör paralelliği
+### 张量并行(Tensor paralelliği)
 
-GPU'lar arasında ayrı katmanları bölün. Tek bir matris çarpımı, sonuçların her bir hesaplama parçası olan GPU'lar arasında bölünür.
+Tek katmanı birden fazla GPU'ya ayırmak. Bir kez bir matrajı çarpma, her bir GPU'ya ayırmak.
 
-Bir ileri geri katman içinde bir ağırlık matrisi (8192, 8192) düşünün. 4 yönlü tensor paralelliği ile, her GPU bir (8192, 2048) parçacığı tutar. Her GPU girişini parçacığı ile çoğaltır, kısmi bir sonuç üretir.
+Daha önce 层中形状 (8192, 8192) 权重矩阵为例──采用4 路张量并行时,每张 GPU 保存 (8192, 2048) 分片,将输入乘以自己的分片得到部分结果,再通过全归约 (bütün kısımları) 全归约 (bütün kısımları) 全集合 (bütün toplamalar) 合并,形成完整输出──
 
-**The good:**Model ağırlıkları için GPU'da hafıza azaltır. 70B modeli 8 GPU'ya bölünmüş olması, her GPU'nun ~ 8.75B değerindeki ağırlıkları taşıdığı anlamına gelir.
+**优点：**降低单卡模型权重内存──70B 模型分解到8张 GPU,每卡保存约8.75B 参数权重──
 
-**The bad:**Her katman sonra hızlı GPU ara iletişim gerektirir. her matmul sonra tüm azaltmak gecikme ekler. Bu NVLink (900 GB / s aynı düğümde GPUlar arasında) ile iyi çalışır, ancak InfiniBand (400 Gb / s, yaklaşık 50 GB / s) ile bağlantılı düğümler arasında kötü.
+**缺点：**Her katman sonra hızlı GPU 间通信, her matç çarpma sonrası tüm dönüşüm tarzı artış gecikmesi.
 
-**Real usage:**Megatron-LM, tensor paralelliğine öncülük etti. Llama 3 405B her düğüm içinde 8 yönlü tensor paralelliğini kullanır.
+**实际应用：**Megatron-LM 张量并行を開設した。 Llama 3 405B her bir noktada 8 路张量并行を内部使用する。
 
-### Pipeline paralelliği
+### 流水线并行(Pipeline paralelliği)
 
-GPU 1 katmanları 1-8 katmanları çalışır. GPU 2 katmanları 9-16 katmanları çalışır. GPU 3 katmanları 17-24 katmanları çalışır. GPU 4 katmanları 25-32 katmanları çalışır. Veriler boru hattı boyunca akıyor: GPU 1 katmanlarını hesaplar ve GPU 2'ye aktivasyonlar gönderir.
+按层拆分模型──GPU 1 运行第 1-8层,GPU 2 运行第 9-16层,GPU 3 运行第 17-24层,GPU 4 运行第 25-32层──数据沿流水线流动:GPU 1 计算自己的层并把激活发发送给 GPU 2,GPU 2 计算后发送给 GPU 3,依次类推──
 
-**The good:**GPU'lar arasındaki en az iletişim, sadece katman sınırlarındaki etkinleştirmeler, gradient veya ağırlıklarla karşılaştırıldığında küçüktür.
+**优点：**GPU 间通信 çok az, sadece aşama sınırlarının etkinleştirilmesi, 梯度 veya hak ile karşılaştırıldığında daha çok daha önemlidir.
 
-**The bad:**Pipeline balonları. GPU 4 mikro-batch 1, GPU 1, 2 ve 3'ün ön geçişini hesapladığında, boştur (önce de kısımlarını öne göndermişlerdir). Geri geçiş sırasında, örnekteki kalıp tersine döner. Saçma borulama ile, GPU kullanımı sadece N boru hattı aşamaları için 1/N'dir.
+**缺点：**流水线气泡 (pipeline balon) ⋅GPU 4 计算微批次 (微批次) ⋅Micro-batch) ⋅1 ⋅GPU 1、2、3 ⋅已完成各自部分,处于空;反向传播时顺序反过来──简单流水线有N 个阶段时,GPU ⋅1 ⋅ 2 ⋅ 3 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1 ⋅ 1
 
-**GPipe and PipeDream**M mikro-batch ve N aşamaları ile, kabarcık fraksiyonu (N-1) / M'ye düşer. N=4 aşamaları olan M=16 mikro-batch kullanın ve kabarcık 3/16 = 18.75% boş zaman.
+**GPipe 和 PipeDream**通过把批次拆分成微批次气泡问题――GPU 1 完成微批次 1 的前向后立即开始微批次 2,使各流水线阶段计算重叠――有M个微批次、N个阶段时,气泡比例降至 (N-1) /M──M=16、N=4 时,空比例为3/16 = 18.75%――
 
-### FSDP: Tamamen parçalanmış veriler paralel
+### 全分片数据并行(FSDP: Tamamen parçalanmış Veriler paralel)
 
-FSDP, verilerin paralelliğinin ölçeklenebilirliğini parçalanma hafıza verimliliği ile birleştirir. Her GPU'nun modelin tam bir kopyasını tutması yerine, her GPU'nun parametre, gradient ve optimizer durumlarının sadece 1/N'ünü tutması gerekir.
+FSDP, verilerin paralelliklerinin genişletilmesi ile parçacıkların bellek verimliliğini birleştirir.
 
-Bir katmanın ileriye geçişinden önce, FSDP bir **all-gather**GPU'ların tüm parametrelerini her GPU'nun belleğine toplamak için. Ön geçişten sonra, her GPU yerel olmayan parametreleri atır. Geriye dönükte, gradient hesaplama için parametreleri yeniden yapılandırmak için tüm toplama tekrar çalışır. Geriye geçişten sonra, bir **reduce-scatter**gradient parçalarını dağıtır, böylece her GPU gradientlerin sadece 1/N'ini depolar.
+Her aşama, FSDP  yürütülür**全收集（All-gather）**, tüm GPU'dan  tam parametre toplamak için her GPU'nun 内存中中〜前向終了後, atmak için doğayı olmayan parametre¬leri 反向時再全集合, 計算梯度で重建参数;反向終了後実行**归约散发（Reduce-scatter）**, bölük bölük, her kartın sadece 1/N 梯度 olması için.
 
-**The math for a 70B model on 8 GPUs:**
+**70B 模型在 8 张 GPU 上的计算：**
 
-| Component | Without FSDP | With FSDP |
+| 组件 | 不使用 FSDP | 使用 FSDP |
 |-----------|-------------|-----------|
-| Weights (FP16) | 140 GB per GPU | 17.5 GB per GPU |
-| Adam States (FP32) | 560 GB per GPU | 70 GB per GPU |
-| Gradients (FP16) | 140 GB per GPU | 17.5 GB per GPU |
-| **Total** | **840 GB per GPU** | **105 GB per GPU** |
+| 权重（FP16） | 每卡 140 GB | 每卡 17.5 GB |
+| Adam 状态（FP32） | 每卡 560 GB | 每卡 70 GB |
+| 梯度（FP16） | 每卡 140 GB | 每卡 17.5 GB |
+| **总计** | **每卡 840 GB** | **每卡 105 GB** |
 
-FSDP olmadan, 70B modelini tek 80GB GPU'da yerleştiremezsiniz. FSDP ile 8 GPU'da, her GPU 105GB kullanır - bekleyin, bu hala uyumlu değil. Her GPU'ya 80GB'den daha az ulaşmak için en az 16 GPU'ya ihtiyacınız var veya FSDP'yi etkinleştirme kontrol noktası ile birleştirirsiniz (değiştirme sırasında etkinleştirmeleri geriye hesaplayın, onları saklamak yerine).
+FSDP,70B modeli kullanmadan 80GB GPU'ları birleştiremez. 8 卡 FSDP, 105GB, vb. kullanırken hâlâ bırakılmıyor.
 
-Komünikasyon maliyeti, her katmanın öncesinde toplanan her şey nedeniyle vanilya verileri paralelliğinden daha yüksek. Ama hafıza tasarrufu daha önce imkansız olan eğitim çalışmalarını mümkün kılar.
+Çünkü her katman önce toplanmalı, iletişim maliyeti sıradan veri birleştirmelerinden daha yüksek. Ama tasarruf hafızası, orijinal olarak yapılamayan eğitimlerin mümkün olmasını sağladı.
 
 ```mermaid
 graph TD
-    subgraph FSDP["FSDP: Fully Sharded Data Parallel (4 GPUs)"]
+    subgraph FSDP["全分片数据并行（FSDP，4 张 GPU）"]
         direction TB
-        S["Model: 4 layers, sharded"]
+        S["模型：4 层，已分片"]
 
         subgraph GPU1["GPU 1"]
-            G1S["Shard: 1/4 params\n1/4 optimizer\n1/4 gradients"]
+            G1S["分片：1/4 参数\n1/4 优化器状态\n1/4 梯度"]
         end
         subgraph GPU2["GPU 2"]
-            G2S["Shard: 1/4 params\n1/4 optimizer\n1/4 gradients"]
+            G2S["分片：1/4 参数\n1/4 优化器状态\n1/4 梯度"]
         end
         subgraph GPU3["GPU 3"]
-            G3S["Shard: 1/4 params\n1/4 optimizer\n1/4 gradients"]
+            G3S["分片：1/4 参数\n1/4 优化器状态\n1/4 梯度"]
         end
         subgraph GPU4["GPU 4"]
-            G4S["Shard: 1/4 params\n1/4 optimizer\n1/4 gradients"]
+            G4S["分片：1/4 参数\n1/4 优化器状态\n1/4 梯度"]
         end
 
-        AG["All-Gather\n(reconstruct full params\nbefore each layer)"]
-        FW["Forward Pass\n(full params temporarily)"]
-        RS["Reduce-Scatter\n(distribute gradient shards\nafter backward)"]
+        AG["全收集（All-Gather）\n（重建完整参数\n在每层之前）"]
+        FW["前向传播\n（临时保存完整参数）"]
+        RS["归约散发（Reduce-Scatter）\n（分发梯度分片\n在反向传播之后）"]
 
         S --> GPU1
         S --> GPU2
@@ -166,72 +166,72 @@ graph TD
 
 ### DeepSpeed ZeRO
 
-DeepSpeed'in ZeRO (Zero Redundancy Optimizer) konseptel olarak FSDP ile aynıdır ancak Microsoft tarafından bağımsız olarak geliştirildi.
+DeepSpeed'in ZeRO, yani Zero Redundancy Optimizer), konseptte FSDP ile aynıdır, ancak Microsoft tarafından bağımsız olarak geliştirilmiştir.
 
-| Stage | Shards | Memory Savings | Communication |
+| 阶段 | 分片内容 | 内存节省 | 通信 |
 |-------|--------|---------------|---------------|
-| ZeRO-1 | Optimizer states only | ~4x reduction | Same as data parallel |
-| ZeRO-2 | + Gradients | ~8x reduction | Slightly more |
-| ZeRO-3 | + Parameters | ~Nx reduction (N GPUs) | All-gather per layer |
+| ZeRO-1 | 仅优化器状态 | 约缩小 4 倍 | 与数据并行相同 |
+| ZeRO-2 | 再加梯度 | 约缩小 8 倍 | 稍多 |
+| ZeRO-3 | 再加参数 | 约缩小 N 倍，N 张 GPU | 每层全收集 |
 
-ZeRO-3 FSDP'ye eşittir. İsim farklıdır, mekanizma aynıdır. PyTorch, kavramı DeepSpeed kanıtladıktan sonra FSDP'yi yerel bir uygulamada ekledi.
+ZeRO-3 ATAPASYON FSDP, NAVIMEN, MEKANIS İNSAN.
 
-DeepSpeed ayrıca ZeRO-Offload (CPU RAM'e daha ucuz ve daha büyük olan CPU optimizer durumları) ve ZeRO-Infinity (NVMe SSD'lere yükleme) tanıttı.
+DeepSpeed ayrıca ZeRO-Offload'ı da içeriyor, bu da optimizer durumunu daha uygun bir şekilde yükleyecek.
 
-### Karışık Düzgünlük Eğitimleri
+### 混合精度 training(Kışıl Precision Training)
 
-Modern eğitim aynı anda birden fazla yüzen nokta biçimini kullanır:
+现代训练同时使用多种浮点格式:
 
-- **Forward pass**FP16 veya BF16 (16-bit). FP32 hafızasının yarısı. Matmuls tenzor çekirdeklerinde 2 kat daha hızlı çalışır.
-- **Master weights**: FP32 (32-bit). Ağırlık güncellemeleri sırasında sayısal hassasiyet için optimizör tarafından korunur.
-- **Loss scaling**FP16 gradientlerinin sıfıra düşmesini önlemek için geriye geçmeden önce büyük bir sabitle kaybı çarpın. Optimizer adımı öncesinde aynı sabitle bölün.
+- **前向传播：**FP16 veya beyin浮点格式(Brain Float 16,BF16),均为16位──内存为FP32'nin yarısı,张量核心(Tensor core) üzerinde矩阵乘法快 2倍──
+- **主权重（Master weights）：**FP32,32 位──由优化器维护,保证权重更新的数值精度──
+- **损失缩放（Loss scaling）：**Karşı yönlü kayıplar büyük normal değerlere çarpılır, FP16 梯度 aşağı sıfırına sıfırlanır; optimizer step önü aynı normal değerlere yeniden ayrılır.
 
-BF16 (Brain Float 16) FP32 ile aynı eksponent aralığına sahiptir (8 eksponent bit) ancak düşük hassaslığa sahiptir (7 mantissa bit vs. FP32'nin 23). Aynı değer aralığını temsil edebileceği için nadiren kayıp ölçeklemesine ihtiyaç duyar. FP16 5 eksponent bit ve 10 mantissa bit - ince taneler değerlerini temsil edebilir, ancak aşırı büyüklüklerde aşırı akışlar / aşağı akışlar yapabilir.
+BF16 ile FP32 aynı indeks aralığı vardır, ortalama 8 puanlı bir indeks, ancak doğruluk azalır, son sayı sadece 7 puanlı,FP32 23 puanlıdır.
 
-Google'ın TPU'ları BF16'ı yerel olarak kullanır. NVIDIA'nın A100 ve H100'leri hem FP16 hem de BF16'ı destekler. Endüstri büyük ölçüde BF16'a geçti çünkü kayıp ölçekleme baş ağrısını ortadan kaldırır.
+Google'ın 张量处理器 (Tensor Processing Unit, TPU) orijinal olarak BF16 kullanıyor.
 
-**Memory comparison for a 7B model:**
+**7B 模型的内存比较：**
 
-| Precision | Weights | Optimizer | Gradients | Total |
+| 精度 | 权重 | 优化器 | 梯度 | 总计 |
 |-----------|---------|-----------|-----------|-------|
-| FP32 everywhere | 28 GB | 56 GB | 28 GB | 112 GB |
-| Mixed (BF16 + FP32 master) | 14 GB | 56 GB | 14 GB | 84 GB |
+| 全部 FP32 | 28 GB | 56 GB | 28 GB | 112 GB |
+| 混合精度，BF16 + FP32 主权重 | 14 GB | 56 GB | 14 GB | 84 GB |
 
-Karışık hassasiyet bu modelde 28GB tasarruf eder. Optimizer durumları FP32'de kalır.
+混合精度为这个模型节省28GB──不管如何,优化器状态仍然是FP32,它占据大部分内存──
 
-### Megatron-LM ve 3D paralellik
+### Megatron-LM 与三维并行(Megatron-LM ve 3D paralellik)
 
-Gerçek büyük ölçekli eğitim, üç paralelliği birleştirir:
+Gerçek büyük çaplı eğitimler üç sınıfı birleştirir:
 
-- **Data parallelism**Kodu grupları arasında (skala seri boyutu)
-- **Tensor parallelism**bir düğüm içinde (sıkı bir şekilde 8 GPU'da bölünmüş katmanlar)
-- **Pipeline parallelism**düğümler arasında (makineler arasında bölünmüş katman grupları)
+- Yapılan işlemler arasında kullanımı**数据并行**, genişletmek
+- Bölüm içinde kullanın**张量并行**, katmanı 8 张 GPU'ya ayır .
+- Bölümler arasında kullanımı**流水线并行**, katmanları farklı makinelere ayır
 
-Llama 3 405B 16.384 H100'de:
-- Her düğümde 8 yönlü tensor paralelliği (8 düğüm başına GPU)
-- 16 yollu boru hattı uzantılara paralellik (16 boru hattı aşaması)
-- 128- yönlü veri paralelliği kalan boyut boyunca (16.384 / 8 / 16 = 128)
+Llama 3 405B 张 H100  上的配置:
+- 节点内 8 路张量并行, her节点 8 张 GPU
+- 节点间 16 路流水线并行,16 个流水线阶段
+- 余余维度上 128 路数据并行,16,384 / 8 / 16 = 128
 
-Bu 3 boyutlu parçalanma (8 x 16 x 128 = 16,384) binlerce GPU'ya kadar ölçeklendirilmesidir. Her GPU farklı bir veri parçacığını ( veri paralelini) görür, her katmanın bir parçası (tensor paralelini) tutar ve farklı bir katman kümesini (pipeline paralelini) hesaplar.
+Bu üç boyutlu parçalanma, 8 x 16 x 128 = 16,384, bu yüzden eğitim binlerce GPU'ya kadar genişletilebilir.
 
-DeepSeek V3 farklı bir yaklaşım izledi. Uzmanlar Arsitekturunun karışımı, her token için 671B parametrelerinden sadece 37B'yi etkinleştirir. Bu, her GPU'nun yalnızca aktif parametrelerin hesaplanması (ve etkinleştirmelerini depolaması) gerektiği anlamına gelir.$5.6M vs Meta's estimated $100M.
+DeepSeek V3 farklı yöntemler kullanıyor. Her bir karma özel yapı, yalnızca 671B  параметрlerinin 37B'sini etkinleştirir.$5.6M，Meta 则估计为 $100M.
 
 ```mermaid
 graph TD
-    subgraph ThreeD["3D Parallelism (Llama 3 405B)"]
+    subgraph ThreeD["三维并行（Llama 3 405B）"]
         direction TB
-        subgraph DP["Data Parallel (128-way)\nSplit batch across 128 groups"]
-            subgraph PP["Pipeline Parallel (16-way)\nSplit layers across 16 stages"]
-                subgraph TP["Tensor Parallel (8-way)\nSplit each layer across 8 GPUs"]
-                    G1["GPU 1\nSlice of layers 1-N"]
-                    G2["GPU 2\nSlice of layers 1-N"]
-                    G8["GPU 8\nSlice of layers 1-N"]
+        subgraph DP["数据并行（128 路）\n把批次拆到 128 组"]
+            subgraph PP["流水线并行（16 路）\n把层拆到 16 个阶段"]
+                subgraph TP["张量并行（8 路）\n把每层拆到 8 张 GPU"]
+                    G1["GPU 1\n第 1-N 层的切片"]
+                    G2["GPU 2\n第 1-N 层的切片"]
+                    G8["GPU 8\n第 1-N 层的切片"]
                 end
             end
         end
     end
 
-    N1["Total: 8 x 16 x 128 = 16,384 GPUs"]
+    N1["总计： 8 x 16 x 128 = 16,384 GPUs"]
 
     style G1 fill:#1a1a2e,stroke:#0f3460,color:#fff
     style G2 fill:#1a1a2e,stroke:#0f3460,color:#fff
@@ -243,11 +243,11 @@ graph TD
 paged-kv-cache
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Verilerin paralelliğini simüle edin
+### 步骤 1:模拟数据并行(Adım 1: Verilerin Paralelismesini Simüle Et)
 
-Bir partiyi simülasyonlu GPU'lara bölün. Her GPU, parçacığı üzerinde bir ileri geçiş hesaplar. "Gradyenleri" ortalamalayın (onları kayıp değerleri olarak simüle ediyoruz).
+Bu yüzden, her bir kartın kendi parçalarında bir parça olarak, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha, bir daha,
 
 ```python
 import numpy as np
@@ -276,11 +276,11 @@ def simulate_data_parallelism(data, num_gpus, model_fn):
     return avg_loss, avg_gradient
 ```
 
-Tüm azaltma işlevi (ortalama gradiyentler) veri paralelliğindeki tek iletişimdir. Bu uygulama NVIDIA GPU'larda NCCL kütüphanesini kullanır. Bu uygulama ring all-reduce uygulamasını yapar: her GPU, gradientlerinin 1/N'ini komşusuna gönderir, diğer komşusundan 1/N alır ve N-1 adımlarından sonra her GPU'nun tam ortalaması vardır. Toplam iletişim hacmi: 2 x gradient_size x (N-1)/N, büyük N için gradient büyüklüğünün 2x'ine yaklaşmaktadır.
+NVIDIA Toplu İletişim Kütüphanesi, NCCL) tarafından gerçekleştirilen tüm dönüşüm: Her bir komşu komşuya gönderilen 1/N 梯度, diğer komşu tarafından alınan 1/N, N-1 步di geçiren, her bir komşu tam ortalama x-ın toplam iletişim hacmi 2 değer gradient_size x (N-1) /N,N 很大时接近梯度大小的2倍.
 
-### Adım 2: Tensiyon paralelliğini taklit edin
+### 步骤 2:模拟张量并行(Adım 2: Tensor Paralellizmini Simüle Et)
 
-Bir ağırlık matrisini GPU'lara bölün. Her GPU kısmi bir matris çarpımı hesaplar. Sonuçları birleştirin.
+Güç ağırlığı bir dizi GPU'ya ayırmak, her birini gerçekleştirmek, bir daha bir araya gelmek ve sonuçları oluşturmak.
 
 ```python
 def simulate_tensor_parallelism(input_data, weight_matrix, num_gpus):
@@ -305,13 +305,13 @@ def simulate_tensor_parallelism(input_data, weight_matrix, num_gpus):
     return full_output, error
 ```
 
-Bu işlem, bir GPU'da tam matmul'i hesaplamakla aynı sonucu elde eder. Bölüm çıkış boyutuna uzanır, böylece her GPU farklı bir sütun parçası üretir ve bir zincirle birlikte tüm sonucu yeniden oluşturur.
+误差恰好为零,或在机器精度 (机器精度) 范围内──张量并行在数学上是精确的,结果与单卡完整矩阵乘法相同──沿输出维度分离后,每卡产生不同列块,拼接即可重建完整结果──
 
-Bir FFN transformatöründe, ilk lineer (genişleştirici) sütun paralelini kullanır ve ikinci lineer (kontrakt) sıra paralelini kullanır. Bu iki katman arasında tümüyle azaltılmaktan kaçınır.
+列并行(Column-parallel) Linear Layer ayrıştırılır输出维度,合并时拼接;行并行(Row-parallel) Linear Layer ayrıştırılır输入维度,合并时求和和。Transformer 前网络的第一升维线性层用列并行,第二降维层用行并行,从而避免两层之间全归约──
 
-### Adım 3: Pipeline paralelliğini taklit edin
+### 步骤 3:模拟流水线并行(Adım 3: Pipeline Paralelismini Simüle Et)
 
-Bir modelin katmanlarını sanal GPU'lara ayırın. İlk aşamaların boş durduğu ve sonraki aşamaların hesaplandığı balon problemini gösterin.
+Model katmanını virtual GPU'ya ayırarak, son aşama hesaplama zaman ön aşama boşluk problemini göstermek.
 
 ```python
 def simulate_pipeline_parallelism(num_layers, num_stages, num_microbatches):
@@ -349,11 +349,11 @@ def simulate_pipeline_parallelism(num_layers, num_stages, num_microbatches):
     return timeline, total_time, bubble_fraction
 ```
 
-4 aşama ve 1 mikrobatçlı, kabarcık bölümü %75'dir. 4 GPU'dan 3'ü herhangi bir zamanda hareketsiz. 16 mikrobatçlı, bu yaklaşık %19'a düşer.
+4 aşama ∼ 1 küçük toptaki zaman, buhur oranı %75'dir, herhangi bir zamanda dört çan kartın üç boşluğu ∼16 küçük toptaki zaman yaklaşık %19'a düşer. Buhurun giderilmesi için bir anlık bir kayda sahip olmak gerekir.
 
-### 4. Adım: Hatıra Hesaplayıcı
+### 步骤 4:内存计算器(Adım 4: Hatıra Hesaplayıcı)
 
-Herhangi bir model boyutunda eğitim için tam bellek gereksinimlerini hesaplayın.
+精确计算训练任意规模模型的内存需求──
 
 ```python
 def memory_calculator(
@@ -416,11 +416,11 @@ def memory_calculator(
     }
 ```
 
-Bu hesap makinesi, her ML mühendisi sorduğu soruya cevap verir: "Kaç GPU'ya ihtiyacım var?" model boyutunu besleyin ve uygun olup olmadığını görün.
+Bu hesaplayıcı tüm makinelerle öğrenilmeye cevap verir. Mühendisler hep soru sorarlar: I need how much 张 GPU? input model size, see if it put it down.
 
-### Adım 5: Karışık Precision Simülasyonu
+### 步骤 5:混合精度模拟(Adım 5: Karışık Kesinlik Simülasyonu)
 
-FP32, FP16 ve karışık hassaslık eğitimi arasındaki hafıza kullanımını karşılaştırın.
+FP32、FP16 ve karışık kesinlik eğitimi ile karşılaştırın.
 
 ```python
 def mixed_precision_comparison(params_billions):
@@ -450,11 +450,11 @@ def mixed_precision_comparison(params_billions):
     }
 ```
 
-En büyük sürpriz çoğu insan için: karışık hassasiyet hafızayı yarıya azaltmaz. Optimizer durumları (Adam'ın m ve v) hassasiyetten bağımsız olarak FP32'de kalır. 7B modeli için FP32 eğitiminde 112GB kullanılır. karışık hassasiyet 84GB kullanır. Bu, %25 azaltma, %50 değil. Optimizer baskın.
+Çoğu insan için en şaşırtıcı olan: karışık doğruluk, kaydı yarıya düşürmez. Adam'ın m、v  optimizer durumu her zaman FP32 kullanır.
 
-## Kullan
+## 实际应用(Use It)
 
-### Tüm Simülasyonları Çalıştır
+### 运行全部模拟(Tüm Simülasyonları Çalıştır)
 
 ```python
 def run_all_demos():
@@ -531,42 +531,42 @@ def run_all_demos():
               f"Savings={result['savings_vs_fp32']:.0%}")
 ```
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/prompt-distributed-training-planner.md`-- bir istek, model boyutunu ve mevcut donanımları alır, sonra tam bir dağıtılmış eğitim planı üretir: paralellik stratejisi, bellek bütçesi, iletişim genel maliyeti ve beklenen geçiş.
+本课产 出 `outputs/prompt-distributed-training-planner.md` Giriş modelinin büyüklüğü ve kullanılabilir donanım, bu bölümde ️Prompt) tam bir dağıtımlı eğitim planı verilir:
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Kontrol noktası ile, sadece her K-th katmanında etkinleştirmeleri saklayın (tipik K = 1, yani her şeyi yeniden hesaplayın).
+1. 修改内存计算器,加入激活检查点──启用后,仅每第 K 层保存激活,典型 K=1,表示全部重算──展示内存与计算的权衡:节省多少内存,训练慢多少?完整检查点大约增加 33% 计算──
 
-2. PipeDream tarafından kullanılan 1F1B (bir ileri, bir geri) programını uygulamak için boru hattı paralellik simülasyonunu genişlet. 4 aşama ve 8 mikro-batch için saf programla kabarcık bölümü karşılaştırın. 1F1B programının daha küçük bir zirve hafızası olması gerekir çünkü geriye geçişleri daha erken başlar.
+2. 扩展流水线并行模拟,实现 PipeDream 使用 一前向一反向(One Forward, One Backward,1F1B)调度──对 4 阶段、8 微批次,与简单调度比气泡比例──1F1B 更早开始反向传播,因此峰值内存应更小──
 
-3. Bir gradient birikimi simülatörü uygulayın. Her mikro partiden sonra tüm azaltmak yerine, K adımları için gradientleri yerel olarak biriktirin, sonra tüm azaltın. Bu iletişimin K çarpı ile nasıl azaltıldığını gösterin, ancak aynı son gradientleri (ve böylece aynı eğitim) üretir.
+3. 实现梯度累积 (gradyen birikimi) 模拟器── not in each micro batch 次次后全归归约, but in the local cumulation K 步再归约── demonstrate how will communication reduce K 倍, simultaneously get the same final gradient, therefore training is also the same──
 
-4. Bir maliyet tahmincisi oluşturun.$2/hr, H100 at $3.50/saat) ve paralellik stratejisi, toplam eğitim maliyetini dolarlarda tahmin eder.$100M, DeepSeek V3 cost ~$5.6M.
+4. 构建成本估算器──给定模型规模、目标词元数、GPU 类型,A100 为$2/hr，H100 为 $3.50/saat, ve birlikte yürütme stratejisi, tahmin eğitim toplam dolar maliyeti── bilinen maliyetle çekim:$100M，DeepSeek V3 约 $5.6M.
 
-5. ZeRO-Offload'u hafıza hesaplayıcısına ekleyin. CPU RAM'ının bir düğüm başına 512 GB olduğunu ve NVMe'nin 2TB olduğunu varsayın. CPU'ya optimizer yükleme durumlarını çıkartmanın 70B modelinin 16 yerine 4 GPU'da eğitilmesine nasıl izin verdiğini gösterin.
+5. ZERO-Offload.de dahil olmak için. 512GB ∞ NVMe 2TB ∞.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Data parallelism | "Copy the model to every GPU" | Each GPU processes a different data shard; gradients are averaged via all-reduce after each step |
-| Tensor parallelism | "Split a layer across GPUs" | Partition weight matrices so each GPU computes part of the matmul; requires fast NVLink interconnect |
-| Pipeline parallelism | "Split layers across GPUs" | Each GPU runs a different group of layers; data flows through the pipeline with micro-batches to reduce bubbles |
-| FSDP | "Shard everything" | Fully Sharded Data Parallel -- each GPU holds 1/N of weights, gradients, and optimizer states; all-gather before compute |
-| ZeRO | "DeepSpeed's version of FSDP" | Zero Redundancy Optimizer with 3 stages: shard optimizer (Stage 1), + gradients (Stage 2), + parameters (Stage 3) |
-| All-reduce | "Average across GPUs" | Collective operation where every GPU ends with the sum (or average) of all GPUs' inputs -- typically implemented as ring all-reduce |
-| All-gather | "Collect from all GPUs" | Collective operation where every GPU ends with the concatenation of all GPUs' data -- used in FSDP to reconstruct full parameters |
-| Reduce-scatter | "Sum and distribute" | Collective operation that reduces (sums) data and scatters different chunks to different GPUs -- used in FSDP for gradient sharding |
-| Mixed precision | "Train in half precision" | Use FP16/BF16 for forward/backward and FP32 for optimizer states -- saves ~25% memory, not 50%, because the optimizer dominates |
-| Pipeline bubble | "Idle time in the pipeline" | Fraction of time GPUs sit idle waiting for data from the previous stage -- reduced by using more micro-batches |
+| 数据并行（Data parallelism） | “每卡复制模型” | 每卡处理不同数据分片，每步后通过全归约平均梯度 |
+| 张量并行（Tensor parallelism） | “把一层拆到多个 GPU” | 划分权重矩阵，每卡计算部分矩阵乘法，需要快速 NVLink 互连 |
+| 流水线并行（Pipeline parallelism） | “把层拆到多个 GPU” | 每卡运行不同层组，数据通过微批次流经流水线，减少气泡 |
+| 全分片数据并行（Fully Sharded Data Parallel，FSDP） | “全部分片” | 每卡保存权重、梯度、优化器状态的 1/N，计算前全收集 |
+| 零冗余优化器（Zero Redundancy Optimizer，ZeRO） | “DeepSpeed 版 FSDP” | 三个阶段依次分片优化器状态、再加梯度、再加参数 |
+| 全归约（All-reduce） | “跨 GPU 求平均” | 集合操作，每卡最终得到所有 GPU 输入之和或平均值，通常采用环形全归约 |
+| 全收集（All-gather） | “从所有 GPU 收集” | 集合操作，每卡最终得到全部 GPU 数据的拼接，FSDP 用它重建完整参数 |
+| 归约散发（Reduce-scatter） | “求和并分发” | 先归约求和，再把不同块散发到不同 GPU，FSDP 用它分片梯度 |
+| 混合精度（Mixed precision） | “半精度训练” | 前向、反向采用 FP16/BF16，优化器状态采用 FP32；节省约 25% 而非 50% 内存，因为优化器占主导 |
+| 流水线气泡（Pipeline bubble） | “流水线空闲时间” | GPU 等待前一阶段数据的空闲时间占比，可用更多微批次降低 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Rajbhandari et al., 2020 -- "ZeRO: Memory Optimizations Toward Training Trillion Parameter Models"](https://arxiv.org/abs/1910.02054)- DeepSpeed ZeRO kağıdı üç parçalanma aşamasını tanımladı
-- [Shoeybi et al., 2020 -- "Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism"](https://arxiv.org/abs/1909.08053)-- NVIDIA'nın transformörler için tensor paralelliği
-- [Narayanan et al., 2021 -- "Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM"](https://arxiv.org/abs/2104.04473)- Verileri, tenzorları ve boru hattını birleştiren 3 boyutlu paralellik
-- [Zhao et al., 2023 -- "PyTorch FSDP: Experiences on Scaling Fully Sharded Data Parallel"](https://arxiv.org/abs/2304.11277)-- PyTorch'in yerel FSDP uygulaması
-- [Llama 3 Technical Report](https://arxiv.org/abs/2407.21783)-- 16.384 GPU eğitim 3D paralellik detayları ile
-- [DeepSeek-V3 Technical Report](https://arxiv.org/abs/2412.19437)-- MoE mimarisi eğitim maliyetini büyüklük bir sıraya düşürüyor
+- [Rajbhandari 等，2020：《ZeRO：面向万亿参数模型训练的内存优化》](https://arxiv.org/abs/1910.02054)-- 定义三个分片阶段的DeepSpeed ZeRO 论文
+- [Shoeybi 等，2020：《Megatron-LM：利用模型并行训练数十亿参数语言模型》](https://arxiv.org/abs/1909.08053)-- NVIDIA 面向变压器 的张量并行
+- [Narayanan 等，2021：《使用 Megatron-LM 在 GPU 集群上高效训练大规模语言模型》](https://arxiv.org/abs/2104.04473)-- 结合数据、张量、流水线的三维并行
+- [Zhao 等，2023：《PyTorch FSDP：扩展全分片数据并行的经验》](https://arxiv.org/abs/2304.11277)-- PyTorch 原生 FSDP 实现
+- [Llama 3 技术报告](https://arxiv.org/abs/2407.21783)-- 16,384 张 GPU 训练和三维并行细节
+- [DeepSeek-V3 技术报告](https://arxiv.org/abs/2412.19437)-- 混合专家架构 混合专家架构 混合专家架构 混合专家架构 混合专家架构 混合专家架构 混合专家架构 混合专家架构 混合专家架构 混合专家架构 混合专家架构 混合专家架构 混合专家架构 混合专家架构 混合专家架构 混合专家架构 混合专家架构 混合专家架构 混合专家架构 混合专家架构 混合专家架构 混合专家架构 混合专家架构 混合专家架构 混合专家架构 混合专家架构 混合架构 如何将培训成本 如何降低量级

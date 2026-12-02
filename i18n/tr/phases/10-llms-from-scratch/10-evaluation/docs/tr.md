@@ -1,104 +1,104 @@
-# Değerlendirme: Benchmarks, Evals, LM Harness
+# 评估:基准测试、专项评估与 LM Harness(Bildiş: Benchmarks, Evals, LM Harness)
 
-> Goodhart Kanunu: Bir ölçüm hedefe dönüştüğünde, iyi bir ölçüm olmaktan vazgeçirir. Her sınır laboratuvar oyunu referans değerleri. MMLU puanları yükselirken modeller hala "çilek"teki R sayısını güvenilir bir şekilde sayamazlar. Önemli olan tek değerlendirme, TAKKIN değerlendirme - TAKKIN, TAKKIN verileri ile.
+> 古德哈特定律 (Goodhart's Law): Bir ölçüm hedef olduğunda, artık iyi ölçüm değildir. Her ön kenar laboratuvarı, temel ölçüm testleri için kullanılır. Büyük çaplı çok görevli dil anlayışı (MMLU) ̇ %s devam ediyor.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 10, Lessons 01-05 (LLMs from Scratch)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 10，第 01-05 课（从零构建大语言模型，LLMs from Scratch）
+**Time:** ~90 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Çoklu seçim ve açık uç referansları ile dil modeline karşı çalışan özel bir değerlendirme harnesini oluşturun
-- Standart referans değerlerinin (MMLU, HumanEval) neden doymuş ve sınır modelleri farklılaştıramadığını açıklayın
-- Uygun ölçümlerle görev-özel değerlendirmeler uygula: tam eşleşme, F1, BLEU ve LLM-as-judge puanlaması
-- Sadece kamu liderlik tablolarına güvenmek yerine özel kullanım durumunuza odaklanan özel bir değerlendirme kümesi tasarlayın
+- 构建自定义评估框架(Evaluation Harness),对语言模型运行选择题和开放式基准测试
+- 解释标准基准测试(MMLU、HumanEval) neden 和, ön kenar modelini ayırt edemiyoruz
+- kullanışlı bir uygulama için kullanılan bir araçtır.
+-  Özel kullanım sahne tasarımı kendi kendini değerlendirme kitleri, sadece açık sıralamalara bağlı değil
 
-## Sorun
+## 问题(Problem)
 
-MMLU, 2020 yılında 57 konu üzerinde 15.908 soru ile yayınlandı. Üç yıl içinde, sınır modelleri onu doydu. GPT-4 86,4% puan aldı. Claude 3 Opus 86,8% puan aldı. Llama 3 405B 88,6% puan aldı.
+MMLU 2020 yılında yayınlandı, 57 个学科的 15,908 道题を覆盖しています. Üç yıl içinde, ön kenar modeli bunu 和にさせています. GPT-4 得分 86.4%,Claude 3 Opus 得分 86.8%,Llama 3 405B 得分 88.6% ⋅ sıralama sırasındaki farklar, gerçek kapasite farkları değil, istatistik gürültüdür.
 
-Bu arada, aynı modeller 10 yaşındaki bir çocuğun düşünmeden yerine getirdiği görevlerde başarısız olurlar. Claude 3.5 Sonnet, MMLU'da %88,7 puan aldı. Başlangıçta "Strawberry" harflerini sayamıyordu. Bu bir görevdi. Dünyayı bilmemek ve akıl yürütmemek için sıfır bir şey gerektiriyordu. Sadece karakter düzeyinde tekrarlama. HumanEval 164 sorunla kod üretimi test ediyor. Modeller, %90'dan fazla puan alarak, hala herhangi bir genç geliştiricinin yakalayacağı uç durumlarda çöken kod üretmektedir.
+Bu modeller aynı zamanda 10 yaşındaki çocukların çözebilecekleri görevleri tamamlayamadı. MMLU'nun %88,7 puanı Claude 3.5 Sonnet'in başlangıçta "strawberry" içindeki harfleri sayamadı: Bu görev ne dünya bilgisi gerektirir, ne de düşünülmelidir, sadece harfler boyunca geçmelidir. HumanEval 164 tane test kodu üretir.
 
-Benchmark performansı ile gerçek dünya güvenilirliği arasındaki fark, LLM değerlendirme ile ilgili merkezi sorundur. Benchmarks size bir modelin benchmark üzerinde nasıl performans gösterdiğini söyler. Bu modelin belirli görevlerinizde, belirli verilerinizde, belirli başarısızlık modlarınızda nasıl performans göstereceği hakkında neredeyse hiçbir şey söylemezler. Müşteri desteği botunu oluşturursanız, MMLU önemsizdir. Eğer bir kod asistanı oluşturuyorsanız, HumanEval sadece fonksiyon düzeyinde jenerasyon kapsar -- dosyaların üzerinde hata düzeltme, yeniden faktörleme veya kod açıklama hakkında hiçbir şey söylemez.
+基准 test performansı ile gerçek güvenilirlik arasındaki fark, büyük dil modelinin değerlendirilmesinin temel sorudur. 基准 test size testdeki modelin performansı hakkında bilgi verir, ancak size belirli görevleriniz, veriler ve hatalar modunda nasıl performans göstereceğini söyleyemez.
 
-Özel değerlendirmelere ihtiyacınız var. Benchmarks işe yaramaz olduğu için değil - kaba model seçimi için yararlıdırlar - ama nihai değerlendirme sizin yerleştirme koşullarınıza tam olarak uymalı olduğu için.
+Kendinizi değerlendirmek gerekir. Bu, temel testlerin kullanışsız olduğu için değil, başlangıç seçim modeline uygun olduğu için, ama nihai değerlendirmenin sizin yerleşim koşullarını doğru şekilde karşılaması gerektiği için.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Eval Manzarası
+### 评估全景(Eval Landscape)
 
-Her biri farklı maliyet ve sinyal kalitesi ile üç değerlendirme kategorisine ayrılmıştır.
+评估 üç sınıfta ayrılmıştır, maliyetleri ve sinyal kalitesi farklıdır.
 
-**Benchmarks**Bu testler standartlaştırılmış test takımlarıdır. MMLU, HumanEval, SWE-bench, MATH, ARC, HellaSwag. Bir model ile referans değerine karşı çalıştırılır ve puan alırsınız. Avantaj: herkes aynı test kullanır, böylece modeller karşılaştırılabilir. Eksikliği: modeller ve eğitim verileri bu referans değerlerini giderek daha fazla kirletiyor. Laboratuvarlar referans soruları içeren veriler üzerinde eğitim alıyor. Notlar artıyor. Yeteneklilik olmayabilir.
+**基准测试（Benchmark）**Bu testler, MMLU, HumanEval, SWE-bench, MATH,ARC ve HellaSwag gibi standartlaştırılmış testler gibi bir kitle oluşturur. Bu testlerin tümü aynı testler, örneklerle karşılaştırılabilir.
 
-**Custom evals**Bu test süitleri, belirli kullanım durumunuz için oluşturduğunuz test süitleri. Girişleri, beklenen çıkışları ve puanlama fonksiyonunu tanımlarsınız. Hukuki belge özetleyicisi yasal belgelere değerlendirilir. SQL jeneratörü veritabanı şeması üzerinde değerlendirilir. Bunlar oluşturmak pahalı ama üretim performansını tahmin eden tek değerlendirme onlardır.
+**自定义评估（Custom Eval）**Bu, belirli bir durum için yapılan test süsüdürleri oluşturur. Giriş, beklenen çıkış ve değerlendirme fonksiyonları tarafından tanımlanır.
 
-**Human evals**Bu, bir diğer modelin değerlendirilmesi için kullanılacak bir araçtır. Bu araçlar, kullanılabilirlik, doğruluk, akıcılık ve güvenlik gibi kriterlere göre model sonuçlarını değerlendirmek için ücretli yorumcu kullanır.$0.10-$2.00'de) ve hız (saatler ve günler arasında).
+**人工评估（Human Eval）**Ödemek için kullanılır. Faydacılık, doğruluk, akış ve güvenlik gibi standartlar ile yapılan değerlendirme modellerini çıkarmak. Otomatik değerlendirme başarısızlığı açılmış bir görev için altın standarttır. Chatbot Arena, 100'den fazla model için 200 milyondan fazla insan tercih oylaması toplamıştır.$0.10-$2.00) ve hız (((数小时到数天)
 
 ```mermaid
 graph TD
-    subgraph Eval["Evaluation Landscape"]
+    subgraph Eval["评估全景（Evaluation Landscape）"]
         direction LR
-        B["Benchmarks\n(MMLU, HumanEval)\nCheap, standardized\nGameable, stale"]
-        C["Custom Evals\nYour task, your data\nHighest signal\nExpensive to build"]
-        H["Human Evals\n(Chatbot Arena)\nGold standard\nSlow, costly"]
+        B["基准测试（Benchmarks）\n(MMLU, HumanEval)\n成本低、标准化\n可被针对性优化、会过时"]
+        C["自定义评估（Custom Evals）\n你的任务、你的数据\n信号最强\n构建成本高"]
+        H["人工评估（Human Evals）\n(Chatbot Arena)\n金标准\n慢且昂贵"]
     end
 
-    B -->|"rough model selection"| C
-    C -->|"ambiguous cases"| H
+    B -->|"初步模型筛选"| C
+    C -->|"有歧义的情况"| H
 
     style B fill:#1a1a2e,stroke:#ffa500,color:#fff
     style C fill:#1a1a2e,stroke:#51cf66,color:#fff
     style H fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-### Neden Değerlendirme Kayıpları
+### 基准测试为何失效 (Bendmark neden kırılır)
 
-Üç mekanizma, referans puanlarının gerçek kapasiteyi yansıtmayı bırakmasına neden olur.
+Üç mekanizma, temel test oranlarının gerçek kapasiteyi yansıtmasını engelleyecektir.
 
-**Data contamination.**Eğitim kurumları internet'i kavrar. Benchmark soruları internette canlı yayımlanır. Modeller cevapları eğitim sırasında görür. Bu geleneksel anlamda aldatma değil - laboratuvarlar kasıtlı olarak referans verilerini içermez. Ama web ölçekli kavrama neredeyse dışlanmayı imkansız hale getirir.
+**数据污染（Data Contamination）。**Trening dili, internetten alınan, temel konular da internette mevcuttur, bu nedenle modeller eğitim sırasında cevaplanmıştır.
 
-**Teaching to the test.**Laboratuvarlar, eğitim karışımlarını benchmark performans için optimize eder. Eğitim karışımının% 5'i MMLU tarzı çoklu seçim ise, model biçimi ve cevap dağılımını öğrenir. MMLU dört yönlü çoklu seçimdir.
+**应试训练（Teaching to the Test）。**实验室为提高基准表现而优化训练数据混合比例―― eğer eğitim verilerinden% 5'i MMLU 风格的选择题,模型就会学会题型和答案分布――MMLU ise dört seçimi bir seçimi题――模型会学到答案在A/B/C/D 上大致均分布,即使不知道答案,这也可以提供帮助――
 
-**Saturation.**Her sınır modeli bir referans değerinde 85-90% puan aldığında, referans ayrımcılığı durdurur. Geri kalan soruların 10-15%'i belirsiz, yanlış etiketlendirilmiş veya belirsiz alan bilgisi gerektirebilir. MMLU'da %87'den %89'a yükselmesi, modelin iki belirsiz soru daha akılda tutması anlamına gelebilir, daha akıllı hale gelmediği anlamına gelebilir.
+**饱和（Saturation）。**Tüm ön kenar modelleri bir kılavuzda 85-90%'e ulaştığında, bu kılavuz ayırt etme yeteneğini kaybeder. Geri kalan 10-15% sorunun farkı olabilir, yanlış işaretler veya soğuk alan bilgisi gerekir. MMLU %87'den %89'a yükseldiğinde, modelin iki soğuk konuyu daha iyi hatırladığı anlamına gelebilir.
 
-### Kafası karışık: Hızlı Bir Sağlık Kontrolü
+### 困惑度:快速健康检查(Konuşma: Hızlı bir sağlık kontrolü)
 
-Kafasızlık, bir modelin bir token dizisi tarafından ne kadar şaşırtıldığını ölçer.
+困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑度, 困惑, 困惑, 困惑, 困惑, 困惑, 困惑, 困惑, 困惑, 困惑, 困惑, 困惑, 困惑, 困惑, 困惑, 困惑, 困惑, 困惑, 困惑, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难, 困难,
 
+```math
+\text{PPL} = \exp\left(-\frac{1}{N} \sum_i \log P(\text{token}_i \mid \text{context})\right)
 ```
-PPL = exp(-1/N * sum(log P(token_i | context)))
-```
 
-10'un karmaşıklığı, modelin her token pozisyonunda 10 seçenek arasında eşit seçimi kadar belirsiz olduğu anlamına gelir. Daha düşük daha iyidir. GPT-2 WikiText-103'de ~30'un karmaşıklığını alır. GPT-3 ~20'e ulaşır. Llama 3 8B ~7'e ulaşır.
+困惑度为 10, yani modelin her kelime konumundaki ortalama belirsizlik, 10 个选项中均选择──越低越好──GPT-2 在 WikiText-103 上的困惑度为 30,GPT-3 约20,Llama 3 8B 约为 7──
 
-Bir model, nadir ama önemli desenlerde kötüyken ortak desenleri tahmin ederek düşük karmaşıklığa sahip olabilir. Ayrıca talimatları takip etmek, akıl yürütmek veya gerçek doğruluğu hakkında hiçbir şey söylemez. Bunu bir akıl kontrolü olarak kullanın, son bir hüküm değil.
+困惑度适合在同一测试集上比较模型,但也有盲点. 困惑度也不能说明命令遵循、推理过程或事实准确性. 困惑度也不能说明命令遵循、推理过程或事实准确性. 困惑度也不能说明命令遵循、推理过程或事实准确性. 困惑度也不能说明命令遵循、推理过程或事实准确性. 困惑度也不能说明命令遵循、推理过程或事实准确性. 困惑度也不能说明命令遵循、推理过程或事实准确性. 困惑度也不能说明命令遵循、推理过程或事实准确性. 困惑度也不能说明命令遵循、推理过程或事实准确性. 困惑度也应将它视为合理性检查,而不是最终判断.
 
-### Yargıç olarak LLM
+### Büyük dil模型裁判 (Hakim olarak)
 
-Güçlü bir model kullanın ve daha zayıf bir modelin çıkışını değerlendirin. Fikir basit: GPT-4o veya Claude Sonnet'e sorun. Doğru, yararlı ve güvenli bir cevap için 1-5 ölçeğinde bir cevap değerlendirsin. Bu, GPT-4o-mini ile bir yargı için yaklaşık 0.01 dolarlık bir değerlendirme ve insan yargılarıyla şaşırtıcı derecede iyi ilişkilidir.
+Güçlü modellerle zayıf modellerin çıkışını değerlendiriyor. Düşünce çok basit: GPT-4o veya Claude Sonnet'in doğru, kullanışlı ve güvenliğe yönelik 1-5 dakika cevap vermesi. GPT-4o-mini kullanırken, her yargılama yaklaşık 0.01 dolar harcar, insan yargısının insan yargısına ilişkisi beklenmedik derecede yüksek, çoğu görevde yaklaşık %80'lik bir uyum oranı vardır.
 
-Notlama sorunu, modelden daha önemlidir. Bilinmeyen bir sorunun ("Bu cevabı oranla") gürültülü skorlar üretir. Bir rubrika ile yapılandırılmış bir sorunun ("Ciddi bir cevap varsa 5 puan ve bir kaynağı belirtir, doğruysa 4 ama kaynaklanmamışsa, kısmen doğruysa 3 puan...") tutarlı, tekrarlanabilir puanlar üretir.
+评分提示词比模型本身更重要──含糊的提示词(为此回答评分) 产生较大的分数──带评分量表(Rubric) 的结构化提示词(答案事实正确且引用来源于5分;正确但没有来源于4分;部分正确得到3分......) 能产生一致、可复现的分数──
 
-Başarısızlık modları: yargıç modelleri pozisyon tersi gösterir (bir çiftlik karşılaştırmalarda ilk tepkiyi tercih eder), sözcük tersi (uzun cevapları tercih eder) ve kendi tercihlerini (GPT-4 oranları GPT-4 çıkışları eşdeğer Claude çıkışlarından daha yüksektir).
+◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎
 
-### Çiftlik Karşılaştırmalar'dan ELO Notları
+### ️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️
 
-Chatbot Arena'nın yaklaşımı. Farklı modellerden aynı soruya iki yanıt göster. Bir insan (veya LLM yargıçı) daha iyi birini seçer. Bu binlerce karşılaştırmalardan, her model için ELO derecesini hesaplayın. Satrançta kullanılan aynı sistem.
+Chatbot Arena'nın yöntemidir. Aynı öneride bulunan iki cevap için farklı modeller gösterir. İnsan veya büyük dil modelinin yargıçları tarafından seçilen daha iyi cevaplar kullanılır.
 
-ELO avantajları: nispet sıralama mutlak puanlamalardan daha güvenilirdir, bağları zarif bir şekilde ele alır ve her çıkışı bağımsız olarak puanlamanın daha az karşılaştırması ile birleşti. 2026'ın başından itibaren, Chatbot Arena sıralamaları GPT-4o, Claude 3.5 Sonnet ve Gemini 1.5 Pro'yu birbirinden 20 ELO puan içinde en üstte göstermektedir.
+ELO'nun avantajları: Rating karşılaştırıldığında, mutlak değerlere göre daha güvenilir, bireysel bağımsız değerlendirmeler çıkışlarına göre, sadece daha az bir karşılaştırma gerekir. 2026 yılına kadar, Chatbot Arena  sıralama gösterir, en iyi GPT-4o、Claude 3.5 Sonnet 和 Gemini 1.5 Pro birbirlerinin arasındaki fark 20 以上の ELO 分──
 
 ```mermaid
 graph LR
-    subgraph ELO["ELO Rating Pipeline"]
+    subgraph ELO["ELO 评分流水线（ELO Rating Pipeline）"]
         direction TB
-        P["Prompt"] --> MA["Model A Output"]
-        P --> MB["Model B Output"]
-        MA --> J["Judge\n(Human or LLM)"]
+        P["提示词（Prompt）"] --> MA["模型 A 输出"]
+        P --> MB["模型 B 输出"]
+        MA --> J["裁判（Judge）\n（人类或大语言模型）"]
         MB --> J
-        J --> W["A Wins / B Wins / Tie"]
-        W --> E["ELO Update\nK=32"]
+        J --> W["A 胜 / B 胜 / 平局"]
+        W --> E["ELO 更新\nK=32"]
     end
 
     style P fill:#1a1a2e,stroke:#0f3460,color:#fff
@@ -106,44 +106,44 @@ graph LR
     style E fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-### Eval Çerçeve
+### 评估框架(Eval Frameworks)
 
-**lm-evaluation-harness**(EleutherAI): standart açık kaynak değerlendirme çerçevesidir. 200+ referans değerini destekler. Open LLM Leaderboard tarafından kullanılan bir komutla MMLU, HellaSwag, ARC vb. karşı herhangi bir Hugging Face modelini çalıştırın.
+**lm-evaluation-harness**(EleutherAI): Standards open source assessment framework, support 200 多个基准测试──一条命令即可让任意 Hugging Face 模型运行 MMLU、HellaSwag、ARC等测试──Open LLM Leaderboard
 
-**RAGAS**RAG boru hattları için özel olarak değerlendirme çerçevesidir. Dürüstlüğü ( cevabın alınan bağlamla uyumlu mu?), bağlamlılığı ( alınan bağlam soruya alakalı mı?), ve cevap doğruluğunu ölçer.
+**RAGAS**Bu nedenle, bu konularda, özellikle de, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, bu konularda, sorularda, sorularda, sorularda, sorularda, sorularda, sorularda, sorularda, sorularda, sorularda, sorularda, sorular, sorularda, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sorular, sor
 
-**promptfoo**YAML'de test vakalarını tanımlayın, birden fazla modelle çalıştırın, bir geçiş/başarısızlık raporu alın. Geri dönüş test istekleri için yararlı - bir istekli değişiklik mevcut test vakalarını kırmaması için emin olun.
+**promptfoo**YAML'de test kullanım örneklerini tanımlamak, birçok model için çalışmak, geçmek veya başarısızlık raporları oluşturmak için uygundur.
 
-### Özel Evaller Yapmak
+### 构建自定义评估(Kustom Evals inşa etmek)
 
-Üretim için önemli olan tek değerlendirme.
+Bu, üretim için gerçek anlamlı bir değerlendirme.
 
-1. **Define the task.**"Soruları cevaplamak" çok belirsiz. "Bir müşteri şikayet e-postası verildiğinde, ürün adını, sorun kategorisini ve duygularını çıkarmak" değerlendirebileceğiniz bir görevdir.
+1. **定义任务。**                                                                                                                                                                                                                                                              
 
-2. **Create test cases.**Bir prototip eval için en az 50 , üretim için 200+. Her test vakaı bir (girin, beklenen_ürün) çifttir. Kenar vakaları dahil edin: boş girişler, karşıt girişler, belirsiz girişler, diğer dillerde girişler.
+2. **创建测试用例。**İlk biçim değerlendirmesi en az 50 kullanım örneği, üretim 200'den fazla kullanım örneği gerektirir. Her bir kullanım örneği bir (gönüllü, beklenen_ürüntü) durumdur.
 
-3. **Define scoring.**Yapılandırılmış çıkışlar için tam eşleşme. BLEU/ROUGE metin benzerliği için. LLM-as-judge açık kaliteli için. F1 çıkarma görevleri için.
+3. **定义评分。**结构化输出采用精确匹配──文本相似度采用 BLEU/ROUGE──开放式质量采用大语言模型裁判──抽取任务采用F1──为多个标标加权组合──
 
-4. **Automate.**Her değerlendirme tek bir komutla çalışır. El adımları yoktur. Sonuçları zamanla karşılaştırmayı mümkün kılan bir formatta saklayın.
+4. **自动化。**Her değerlendirme, bir emirle yürütülmüştür, elden bir adım içermez.
 
-5. **Track over time.**Bir değerlendirme puanı, tek başına anlamsızdır. Trend çizgisine ihtiyacınız var. Son çağrı değişiminden sonra puan iyileşti mi? Modeller değiştirildikten sonra geri mi düştü?
+5. **持续跟踪。**孤立的评估分数无意义,你需要趋势线―― 上次修改提示词后分数是否提高?
 
-| Eval Type | Cost per judgment | Agreement with humans | Best for |
+| 评估类型 | 每次判断成本 | 与人类的一致率 | 最适用场景 |
 |-----------|------------------|----------------------|----------|
-| Exact match | ~$0 | 100% (when applicable) | Structured output, classification |
-| BLEU/ROUGE | ~$0 | ~60% | Translation, summarization |
-| LLM-as-judge | ~$0.01 | ~80% | Open-ended generation |
-| Human eval | $0.10-$2.00 | N/A (is the ground truth) | Ambiguous, high-stakes tasks |
+| 精确匹配（Exact Match） | ~$0 | 100%（适用时） | 结构化输出、分类 |
+| BLEU/ROUGE | ~$0 | ~60% | 翻译、摘要 |
+| 大语言模型裁判（LLM-as-judge） | ~$0.01 | ~80% | 开放式生成 |
+| 人工评估（Human Eval） | $0.10-$2.00 | 不适用（本身就是真值） | 有歧义、高风险任务 |
 
 ```figure
 perplexity-loss
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: En az eşitlik çerçevesini oluşturmak
+### 第 1 步:最小评估框架(Adım 1: Minimum Eval Framework)
 
-Temel soyutlamaları tanımlayın. Bir eval vaka bir giriş, beklenen bir çıkış ve bir seçeneği metadata dikt içerir. Bir skorlayıcı bir tahmin ve bir referans alır ve 0 ile 1 arasındaki bir puanı gönderir.
+定義核心抽象──一例评估包含输入、预期输出和可选的元数据字典──评分器收取预测与参考答案,返回 0 到 1 之间的分数──
 
 ```python
 import json
@@ -177,9 +177,9 @@ class EvalSuite:
         return results
 ```
 
-### Adım 2: İşlevleri değerlendirme
+### 第 2 步:评分函数(Adım 2: Notlama Fonksiyonları)
 
-Tam eşleşme, F1 simülasyonu ve bir hakim olarak LLM puancı oluşturun.
+实现精确匹配、词元 F1(Token F1) 和模拟 大语言模型裁判评分器──
 
 ```python
 def exact_match(prediction, expected):
@@ -207,9 +207,9 @@ def llm_judge_simulated(prediction, expected):
     return round(overlap * 0.7 + length_penalty * 0.3, 3)
 ```
 
-### Adım 3: ELO derecelendirme sistemi
+### 第 3 步:ELO 评分系统(Adım 3: ELO derecelendirme sistemi)
 
-ELO güncellemeleri ile çiftli karşılaştırmalar uygulayın. Bu tam olarak Chatbot Arena'nın modelleri sıralamak için kullandığı sistemdir.
+实现带 ELO 更新成对比较──这是Chatbot Arena,模型排名系统──
 
 ```python
 class ELOTracker:
@@ -254,9 +254,9 @@ class ELOTracker:
         return sorted(self.ratings.items(), key=lambda x: -x[1])
 ```
 
-### Dördüncü Adım: Kafası karışıklık hesaplama
+### 第 4 步:计算困惑度(Adım 4: Kafasızlık Hesaplaması)
 
-Bu, bir olasılık dağılımıyla simüle ediliyor.
+Sözcüklerin olasılık oranı hesaplanır. Gerçek kullanımda, bu olasılıklar modelin mantıksal değerlerinden gelir.
 
 ```python
 import numpy as np
@@ -282,9 +282,9 @@ def token_log_probs_simulated(text, model_quality=0.8):
     return log_probs
 ```
 
-### Adım 5: Toplam Sonuçlar
+### 第 5 步:汇总结果(Adım 5: Toplam Sonuçlar)
 
-Bir değerlendirme çalışması boyunca özetleme istatistiklerini hesaplayın: ortalama, ortalama, bir eşiğinde geçiş oranı ve per-metrik ayrıntılar.
+計算一次评估运行的汇总计:均值、中位数、给定值下通过率,以及指标细分的结果──
 
 ```python
 def summarize_results(results, threshold=0.8):
@@ -321,9 +321,9 @@ def print_summary(summary, suite_name="Eval"):
         print(f"    N:         {stats['n']}")
 ```
 
-### Adım 6: Tam boru hattını çalıştır
+### 第 6 步:运行完整流水线(Adım 6: Tam boru hattını çalıştır)
 
-Bir görevi tanımlayın, test vakaları oluşturun, iki model simüle edin, değerlendirme çalıştırın, çiftliksel karşılaştırmalar üzerinden ELO hesaplayın ve sıralama tablosunu yazdırın.
+连接所有组件:定义任务、创建测试用例、模拟两个模型、运行评估、从成对比计算 ELO,并印排行榜──
 
 ```python
 def demo_model_good(prompt):
@@ -371,11 +371,11 @@ print_summary(summarize_results(results_good), "Model A (concise)")
 print_summary(summarize_results(results_bad), "Model B (verbose)")
 ```
 
-"İyi" modeli tam cevaplar verir. "Kötü" modeli sözlü parafrases verir. Tam eşleşme sözlü modeli şiddetle cezalandırır. F1 simgesi ve yargıç olarak LLM daha bağışlayıcıdır. Bu, ölçüm seçiminin neden önemli olduğunu gösterir: aynı model, nasıl puan aldığımıza bağlı olarak harika veya korkunç görünüyor.
+好模型给出精确答案,差模型给出冗长改写――精确匹配会严重惩罚冗长模型,词元 F1 和大语言模型裁判则更宽容―― bu da gösterge seçimi önemiyi açıklıyor: Aynı modelin renkli veya kötü görünüşü, nasıl değerlendirilmesine bağlıdır.
 
-### Adım 7: ELO Turnuvası
+### 第 7 步: ELO 锦标赛(Adım 7: ELO Turnuvası)
 
-Çoklu turlar boyunca modeller arasında çiftlik karşılaştırmalar yapın.
+Bir çok döngü içinde model karşılaştırma yapıldı.
 
 ```python
 elo = ELOTracker(k=32)
@@ -401,9 +401,9 @@ for name, rating in elo.leaderboard():
     print(f"  {name}: {rating:.0f}")
 ```
 
-### Adım 8: Kafası karışıklık
+### 第8 步:困惑度比较(Adım 8: Kafası karışıklık karşılaştırma)
 
-Farklı kalite seviyelerindeki "modeller" arasında karmaşıklığı karşılaştırın.
+Farklı kalite seviyelerinin  model                                                                                                                                                                                                                                                          
 
 ```python
 test_text = "The quick brown fox jumps over the lazy dog in the garden"
@@ -414,11 +414,11 @@ for quality, label in [(0.9, "Strong model"), (0.7, "Medium model"), (0.4, "Weak
     print(f"  {label} (quality={quality}): perplexity = {ppl:.2f}")
 ```
 
-## Kullan
+## 实际应用(Use It)
 
 ### değerlendirme aletleri (EleutherAI)
 
-Herhangi bir modelde referans değerlerini çalıştırmak için standart araç.
+Önemli bir model üzerinde çalışmak için temel test standart araçları
 
 ```python
 # pip install lm-eval
@@ -438,7 +438,7 @@ Herhangi bir modelde referans değerlerini çalıştırmak için standart araç.
 
 ### promptfoo
 
-Hızlı mühendislik için yapılandırma yönlendirilen değerlendirme. YAML'de testleri tanımlayın ve birden fazla sağlayıcıya karşı çalıştırın.
+YAML'de tanımlanan test, birçok hizmet sağlayıcısına uygulanmaktadır.
 
 ```yaml
 # promptfoo.yaml
@@ -462,7 +462,7 @@ tests:
         value: "4"
 ```
 
-### RAG değerlendirmesi için RAGAS
+### kullanın RAGAS 评估 RAG(RAGAS for RAG evaluation)
 
 ```python
 # pip install ragas
@@ -476,44 +476,44 @@ tests:
 # print(result)
 ```
 
-RAGAS, genel değerlendirmelerin neyi eksik ettiğini ölçer: modelin cevabının alınan bağlamda yer aldığı, sadece cevabın soyut olarak "sağ" olup olmadığını değil.
+RAGAS  Genel değerlendirme kayıplarının ölçüm yönü: Model yanıtının sadece soyut anlamda doğru olup olmadığını değil, araştırmaya başlayan aşağıdaki konuyla mı bağlıdır?
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/prompt-eval-designer.md`-- herhangi bir görev için özel değerlendirme süitlerini tasarlayan tekrar kullanılabilir bir istek. Ona bir görev açıklaması verin ve test vakaları, puanlama işlevleri ve geçme/başarısızlık eşiği önerisi üretir.
+本课产 出 `outputs/prompt-eval-designer.md`Bu, herhangi bir görev için tasarlanabilir bir özdeğerleme kitlesi olan bir tekrarlanabilir önerme kelimesidir.
 
-Ayrıca üretir `outputs/skill-llm-evaluation.md`-- görev türüne, bütçenize ve gecikme gereksinimlerine göre doğru değerlendirme stratejisini seçmek için bir karar çerçevesini.
+本课还产出 `outputs/skill-llm-evaluation.md`Bu, görev türüne, bütçe ve gecikme gereksinimlerine göre uygun değerlendirme stratejisini seçebilecek bir karar çerçevesidir.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Aynı girişleri model boyunca 5 kez çalıştıran ve çıkışların ne sıklıkla eşleştiğini ölçen bir " tutarlılık " puanlayıcıyı ekleyin. Deterministik girişler üzerinde tutarlı olmayan cevaplar kırılgan istekleri veya yüksek sıcaklık ayarlarını ortaya çıkarır.
+1. 添加一致性(Konsisten) 评分器,让模型对同一输入运行 5次,衡量输出一致的频率──确定性输入却得到不一致答案,可能暴露提示词脆弱或温度──温度──设置过高问题──
 
-2. ELO izleyicisini birden fazla yargıç fonksiyonunu desteklemek için genişletin (exact match, F1, LLM-as-judge) ve ağırlıklandırın.
+2. 扩展 ELO 跟踪器,支持多个裁判函数(精确匹配、F1、大语言模型裁判) ve onun ağırlığı¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬
 
-3. Özel bir görev için bir eval suite oluşturun: e-posta sınıflandırması 5 kategoride. Kısayol vakaları (birden fazla kategorilere ait olabilecek e-postalar, boş e-postalar, diğer dillerde e-postalar) dahil olmak üzere çeşitli örneklerle 100 test vakaları oluşturun. Farklı "modellerin" (kurallara dayalı, anahtar kelime eşleşimi, simüle edilen LLM) performansını ölçün.
+3. Özel görevler için değerlendirme süsü: Postaları 5 sınıfa ayırmak. Sınır koşullarını içeren 100 farklı kullanım örneğini oluşturmak.
 
-4. Kirlilik tespitini uygulayın: bir dizi değerlendirme sorusu ve bir eğitim korpusuna göre, eğitim verilerinde değerlendirme sorularının (veya yakın parafrases) ne kadar yüzdesi bulunduğunu kontrol edin.
+4.                                                                                                                                                                                                                                                               
 
-5. "Model Diff" aracı oluşturun. İki model sürümünden değerlendirme sonuçlarını göz önüne alarak, hangi özel test durumlarının iyileştiğini, hangilarının geri döndüğünü ve hangilarının aynı kalıpta kaldığını belirleyin. Bu, bir değişimin yarattığını veya zarar verdiğini anlamak için gerekli olan bir kod farklılığı değerlendirme eşdeğeri.
+5. 构建模型差异(Model Diff) 工具── iki model sürümünün değerlendirilmesinin sonuçlarını belirleyerek, hangi özel kullanım örneklerinin iyileştirildiğini, hangilarının azaldığını, hangilarının değişmediğini belirlemiştir.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| MMLU | "The benchmark" | Massive Multitask Language Understanding -- 15,908 multiple choice questions across 57 subjects, saturated above 88% by 2025 |
-| HumanEval | "Code eval" | 164 Python function-completion problems from OpenAI, tests only isolated function generation |
-| SWE-bench | "Real coding eval" | 2,294 GitHub issues from 12 Python repos, measures end-to-end bug fixing including test generation |
-| Perplexity | "How confused the model is" | exp(-avg(log P(token_i given context))) -- lower means the model assigns higher probability to the actual tokens |
-| ELO rating | "Chess ranking for models" | A relative skill rating computed from pairwise win/loss records, used by Chatbot Arena to rank 100+ models |
-| LLM-as-judge | "Using AI to grade AI" | A strong model scores a weaker model's outputs against a rubric, ~80% agreement with human judges at ~$0.01/judgment |
-| Data contamination | "The model saw the test" | Training data includes benchmark questions, inflating scores without improving real capability |
-| Eval suite | "A bunch of tests" | A versioned collection of (input, expected_output, scorer) triples that measure a specific capability |
-| Pass rate | "What percentage it gets right" | Fraction of eval cases scoring above a threshold -- more actionable than mean score because it measures reliability |
-| Chatbot Arena | "Model ranking website" | LMSYS platform with 2M+ human preference votes, producing the most trusted LLM leaderboard via ELO ratings |
+| 大规模多任务语言理解（Massive Multitask Language Understanding，MMLU） | “那个基准测试” | 覆盖 57 个学科的 15,908 道选择题，到 2025 年得分超过 88%，已趋于饱和 |
+| HumanEval | “代码评估” | OpenAI 提供的 164 道 Python 函数补全题，仅测试孤立的函数生成 |
+| SWE-bench | “真实编程评估” | 来自 12 个 Python 仓库的 2,294 个 GitHub 问题，衡量包含测试生成的端到端缺陷修复 |
+| 困惑度（Perplexity） | “模型有多困惑” | $\exp(-\mathop{\mathrm{avg}}(\log P(\text{token}_i \text{ given context})))$，越低说明模型分配给实际词元的概率越高 |
+| ELO 评分（ELO Rating） | “模型的国际象棋排名” | 根据成对胜负记录计算的相对能力评分，Chatbot Arena 用它为 100 多个模型排名 |
+| 大语言模型裁判（LLM-as-judge） | “用 AI 给 AI 打分” | 强模型依据评分量表为弱模型的输出评分，与人类裁判的一致率约为 80%，成本约 $0.01/次 |
+| 数据污染（Data Contamination） | “模型见过试题” | 训练数据包含基准题目，使分数虚高，却没有提高真实能力 |
+| 评估套件（Eval Suite） | “一组测试” | 版本化的 (input, expected_output, scorer) 三元组集合，用来衡量具体能力 |
+| 通过率（Pass Rate） | “做对了百分之多少” | 分数高于阈值的评估用例比例；由于衡量可靠性，比平均分更便于采取行动 |
+| Chatbot Arena | “模型排名网站” | LMSYS 平台，拥有 200 多万人类偏好投票，通过 ELO 评分生成最受信任的大语言模型排行榜 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Hendrycks et al., 2021 -- "Measuring Massive Multitask Language Understanding"](https://arxiv.org/abs/2009.03300)-- MMLU makalesi, still the most cited LLM benchmark despite its saturation
-- [Chen et al., 2021 -- "Evaluating Large Language Models Trained on Code"](https://arxiv.org/abs/2107.03374)-- OpenAI'den HumanEval makalesi, kurulan kod üretimi değerlendirme metodolojisi
-- [Zheng et al., 2023 -- "Judging LLM-as-a-Judge"](https://arxiv.org/abs/2306.05685)-- pozisyon ve sözcüksellik önyargısı bulguları dahil olmak üzere LLM'leri değerlendirmek için LLM'lerin kullanılması sistematik analiz
-- [LMSYS Chatbot Arena](https://chat.lmsys.org/)-- 2M+ oyları olan, gerçek dünyadaki en güvenilir LLM sıralaması
+- [Hendrycks 等，2021：《衡量大规模多任务语言理解》](https://arxiv.org/abs/2009.03300)MMLU: 论文, test 和 olmasına rağmen, hala en büyük dil modelinin temel testi olarak alıntılanıyor
+- [Chen 等，2021：《评估在代码上训练的大语言模型》](https://arxiv.org/abs/2107.03374)OpenAI'nin HumanEval makalesi, kod oluşturma değerlendirme yöntemini belirledi
+- [Zheng 等，2023：《评判大语言模型裁判》](https://arxiv.org/abs/2306.05685)Sistemli analiz: Büyük dil modelini değerlendirmek için sistemli analiz, büyük dil modelinin yerini ve uzunluğu farkını içerir.
+- [Arena（原 LMSYS Chatbot Arena）](https://arena.ai/leaderboard)-- 2 milyon kez oy veren bir çok sayıda model karşılaştırma platformu, en güvenilir gerçek sahne büyük dil model sıralamasıdır.

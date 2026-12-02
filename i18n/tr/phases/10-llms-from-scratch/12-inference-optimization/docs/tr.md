@@ -1,257 +1,257 @@
-# İndirim Optimize
+# 推理优化(Inference Optimization)
 
-> İki aşama LLM çıkarımını tanımlar. Ön doldurun sorguyu paralel olarak işliyor -- hesaplama bağlı. Dekodlama birbiriyle token üretir -- bellek bağlı. Her optimizasyon bir veya her ikisini hedefliyor.
+> Büyük dil modelli bir sürüm için iki aşama oluşturulur. Önbölüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm için bir sürüm sürüm sürümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümümüm
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 10, Lessons 01-08 (Transformer architecture, attention)
-**Time:** ~120 minutes
+**Prerequisites:** 阶段 10，第 01-08 课（Transformer 架构、注意力）
+**Time:** ~120 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Autoregressive token üretimi sırasında redundant hesaplamaları ortadan kaldırmak için KV-cache uygulaması
-- LLM sonuçlandırmasının önceden doldurma ve çözme aşamalarını ve her birinin neden farklı şişe boğazları olduğunu açıklayın (bilgisayar bağlı vs. hafıza bağlı)
-- Dolayı taleplerde GPU kullanımını en üst düzeye çıkarmak için sürekli serileme ve PagedAttention kavramlarını uygula
-- İhtiyaçlı sonuçlar için optimallaşma tekniklerini (KV-cache, spekülatör çözme, akıl alıcı dikkat) ve onların geçiş/kenarlık oranlarını karşılaştırın.
+- 实现键值缓存(Key-value Cache,KV Cache), kendini geri dönüş sözcüğü oluşturma sürecinin重复计算
+- 解释大语言模型推理的预填充和解码阶段,以及两者为什么有不同瓶(计算限制与内存限制)
+- 实现连续批处理 (Bütünü devamlı bir serileme) 与分页注意力 (PageAtention) 概念,在并发请求下最大化GPU利用率
+- Bireysel optimization tekniklerini (Keyvalue缓存、推测解码、FlashAttention) ve onun toplama ve gecikme ağırlığını
 
-## Sorun
+## 问题(Problem)
 
-Llama 3 70B'yi 4xA100 GPU'da dağıtıyorsunuz. Tek bir kullanıcı saniyede yaklaşık 50 token alır. Hızlı hisseder. Sonra 100 kullanıcı aynı anda son noktaya ulaşır. Çıktım hızı 3 token/sekunde/kullanıcıya düşer. Aylık 25.000 dolarlık GPU faturalarınız bir insan tipinden daha yavaş cevaplar sunuyor.
+Llama 3 70B'yi dağıtmak için 4 张 A100 GPU'da çalışıyorsunuz. Tek kullanıcı saniyede yaklaşık 50 kelime alır, çok hızlı görünüyor.
 
-Modelin kendisi 1 kullanıcı ile 100 kullanıcı arasında değişmez. Aynı ağırlıklar, aynı mimarlık, aynı matematik. İş programının değişmesi. Saçma sonuca varmak mevcut GPU hesaplamalarının %90'ını boşa harcıyor. Token 47'i bekleyen bir kullanıcı, GPU bellek otobüsü matmuls arasında hareketsiz dururken tüm bir seri boşluğu açık tutar. Bu arada, yeni bir kullanıcının 2.000 tokenli sorusu, bu ölü zamanı faydalı hesaplamalarla doldurabilir.
+1 kullanıcıdan 100 kullanıcıya kadar, modelin kendisi değişmedi: ağırlık, yapı ve matematik işlemleri aynıdır. Değişiklik çalışma düzenlemesi biçimidir. Basit bir görüşme, kullanılabilir GPU  hesaplama gücünün %90'ından fazlasını harcamaktadır. 47'inci sözcük kullanıcılarının tüm satır alanını ele geçirmesini beklerken, GPU'nun iç kayda toplamı, bir düzine çarpma arasında yerleştirilir.
 
-Bu bir ölçekleme sorunu değil. Bu bir programlama sorunu. Bu dersdeki teknikler - KV önbelleği, sürekli serileme, PagedAttention, spekülatyonel dekode etme, önbelleği önbelleği - bir$25k/month inference bill from a $Ayda 5k. Aynı trafiğe hizmet veren bir.
+Bu genişleme değil, düzenleme sorunu. Bu ders başlatılmasının anahtar değerleri, depolama, sürekli toplama, paylaşılan dikkat, hesaplama ve önümüzdeki depolama teknolojileri, aynı akışta hizmet verildiğinde, aylık hesaplama hesaplarını belirler.$25k 还是 $5k.
 
-Llama 3 70B'yi 4xA100-80GB'de hizmet veren vLLM, düşük eşzamanlılıkta ~50 token / saniye / kullanıcı elde eder ve sürekli batching ve PagedAttention ile 100 eşzamanlı talebi ile 15-25 TPS / kullanıcıyı destekler. Bu optimize olmadan, aynı donanım aynı eşzamanlılıkta 5 TPS / kullanıcıya hizmet verir. Aynı GPU'lar, aynı model, 4x akış gücü.
+vLLM 4 张 A100-80GB 上部署 Llama 3 70B,低并发时每秒大约50个词元; Perpetual批处理与PagedAttention,在100 个并发请求下仍能维持每秒15-25个词元的用户;TPS) ⋅ none of these optimizations, the same hardware in this并发量 only can provide per user 5 TPS;; aynı GPU ⋅ aynı model,吞吐量却差4倍──
 
-## Anlaşım
+## 概念(Konsep)
 
-### Ön doldurma vs. çözme
+### 预填充与解码 (Öncelme vs. Çözme)
 
-LLM sonuç isteklerinin iki farklı aşaması vardır.
+Her büyük dil modelinin iki farklı aşaması vardır.
 
-**Prefill**Tüm giriş isteklerini işliyor. Tüm jetonlar bilinir, bu yüzden dikkat tüm dizide paralel olarak hesaplanabilir. Bu büyük bir matris çarpımı - GPU çekirdekleri meşgul kalır. Şişeneği hesaplamak: donanımınız saniyede kaç FLOPS verebilir. A100 312 TFLOPS (BF16). 70B modelinde 4,096-token istekleri için önceden doldurmak tek bir A100'de ~400 ms alır.
+**预填充（Prefill）**处理完整输入提示词――所有词元都已知,因此可以在整个序列上并行计算注意力――这是大型矩阵乘法,GPU 核心保持忙碌――瓶是计算:硬件每秒能提供多少浮点运算(浮点运算 per Second,FLOPS) ・A100'ün BF16 算力为 312 TFLOPS――在单张A100上,70B 模型处理 4,096 词元提示词的预充需要400ms――
 
-**Decode**Bir seferde bir çıkış tokeni oluşturur. Her yeni token önceki tüm tokenlere katılır, ancak ileri geçiş başına sadece bir token üretilir. Ağırlık matrisleri, ön doldurma sırasında olduğu gibi büyüktür, ama matris yerine tek bir vektörle çarpıyorsunuz. GPU çekirdekleri mikrosekundlarda biter sonra hafızadan gelen bir sonraki ağırlık parçasını bekler. Boğaz bozukluğu hafıza bant genişliği: HBM'den hesaplama birimlerine model ağırlıklarını ne kadar hızlı aktarabilirsiniz. A100'in 2 TB/s bant genişliği var. FP16'da 70B modeli 140 GB'dır. Tam modelin bir kez okunması 70 saniye alır. Bu tek bir dekodleme adımınız için zemininiz.
+**解码（Decode）**Bir kez bir çıkış kelime oluşturur. Her yeni kelime tüm önceki kelimeyi takip eder, ancak her kez bir kelime üretir. Vektür matronun büyüklüğü, bir önceki doldurma ile aynıdır. Tek bir vektör ile çarpıktır.
 
 ```mermaid
 graph LR
-    subgraph "Prefill (compute-bound)"
-        P1["All prompt tokens"] --> P2["Parallel attention"]
-        P2 --> P3["Full matmul utilization"]
+    subgraph "预填充（Prefill，计算受限）"
+        P1["全部提示词词元"] --> P2["并行注意力"]
+        P2 --> P3["充分利用矩阵乘法"]
     end
 
-    subgraph "Decode (memory-bound)"
-        D1["One token at a time"] --> D2["Sequential generation"]
-        D2 --> D3["Waiting on memory reads"]
+    subgraph "解码（Decode，内存受限）"
+        D1["一次一个词元"] --> D2["串行生成"]
+        D2 --> D3["等待内存读取"]
     end
 
     P3 --> D1
 ```
 
-- Evet .**ops:byte ratio**Bu işlem, hafızadan yüklenen bir byte başına kaç işlem yaptığınızı ölçer.
+**运算字节比（Ops:byte Ratio）**Ayrıca adı da kalktır: 算术强度 (算术强度) (Artmetic Intensity), 體现这种权衡──它衡量从内存载入每字节后执行多少运算──
 
 ```
 ops:byte ratio = FLOPs per token / bytes read from memory
 ```
 
-4.096 token bir parti ile önceden doldururken, yüklenen ağırlık başına ~4.096 çarpma birikimi işlemini yaparsınız. oran yüksek - hesaplama bağlısınız. 1. parti boyutu ile dekode ederken yüklenen ağırlık başına ~1 işlem yaparsınız. oran düşük - hafıza bağlısınız.
+预填一批 4,096 个词元时,每载入一个权重,约执行 4,096次乘加运算,比例高,因此受计算限制──批大小为 1 的解码中,每载入一个权重,约执行 1次运算,比例低,因此受内存限制──
 
-Temel anlayış: *decode hafıza bağlanmıştır çünkü tek bir token üretmek için tüm modeli okuyorsunuz.* Aşağıdaki her optimizasyon okunduğunuzu azaltır, okuma başına işlenen tokenlerin miktarını arttırır veya okumaları tamamen önler.
+核心认识是:*解码受内存限制,因为生成单单词元需要读取整个模型*──以下每项优化,要么减少读取量,要么增加每次读取所处理的词元批量,要么完全避免读取──
 
-### KV Kayıt
+### 键值缓存(KV Cache)
 
-Dikkat sırasında, her token'in sorguları önceki her token'in anahtar ve değer vektörlerine ilgi gösterir. Kaşlama olmadan, N token'i oluşturmak, tüm N-1 öncesindeki tokenler için anahtar ve değer tahminlerini yeniden hesaplamayı gerektirir. Token 1 token 2 oluşturduğunda, sonra tekrar token 3 için, sonra tekrar token 4 için projeleniyor. Token 1,000 ile, toplamda 999 kez token 1 projelendirmişsiniz.
+dikkatli hesaplama sırasında, her kelime için sorgular(Küro) tüm önceki kelime için anahtarı dikkatle kontrol etmesi içinKey) ve değer) ısıı için.
 
-KV önbelleği, önceki tüm tokenlerden anahtar ve değer projeksiyonlarını saklar. N tokenini oluştururken, sadece N tokeninin anahtarı ve değerini hesaplar ve sonra 1 ila N tokenlerinden önbelleğe alınan K/V ile bağlarsınız.
+键值缓存保存所有前词元的键值投投影──生成第 N 个词元时,只计算第 N 个词元的键和值,再与第 1 到 N-1 个词元的缓存 K/V 拼接──
 
 ```mermaid
 graph TD
-    subgraph "Without KV Cache"
-        A1["Token 5: recompute K,V for tokens 1-4"]
-        A2["Token 6: recompute K,V for tokens 1-5"]
-        A3["Token 7: recompute K,V for tokens 1-6"]
+    subgraph "不使用键值缓存（KV Cache）"
+        A1["词元 5：重算词元 1-4 的 K,V"]
+        A2["词元 6：重算词元 1-5 的 K,V"]
+        A3["词元 7：重算词元 1-6 的 K,V"]
     end
 
-    subgraph "With KV Cache"
-        B1["Token 5: compute K5,V5, read K1-4,V1-4 from cache"]
-        B2["Token 6: compute K6,V6, read K1-5,V1-5 from cache"]
-        B3["Token 7: compute K7,V7, read K1-6,V1-6 from cache"]
+    subgraph "使用键值缓存（KV Cache）"
+        B1["词元 5：计算 K5,V5，从缓存读取 K1-4,V1-4"]
+        B2["词元 6：计算 K6,V6，从缓存读取 K1-5,V1-5"]
+        B3["词元 7：计算 K7,V7，从缓存读取 K1-6,V1-6"]
     end
 ```
 
-**Memory formula for KV cache:**
+**键值缓存的内存公式（Memory Formula for KV Cache）：**
 
 ```
 KV cache size = 2 * num_layers * num_kv_heads * head_dim * seq_len * bytes_per_param
 ```
 
-Llama 3 70B için (80 katman, 8 KV başı GQA, baş_dim=128, BF16):
+Llama 3 70B  80 层 için, GQA'nın 8 个键值头,head_dim=128,BF16):
 
 ```
-per token: 2 * 80 * 8 * 128 * 2 bytes = 327,680 bytes = 320 KB
-at 4,096 tokens: 320 KB * 4,096 = 1.28 GB
-at 128K tokens: 320 KB * 131,072 = 40 GB
+每词元（Per Token）: 2 * 80 * 8 * 128 * 2 bytes = 327,680 bytes = 320 KB
+4,096 词元时: 320 KB * 4,096 = 1.28 GB
+128K 词元时: 320 KB * 131,072 = 40 GB
 ```
 
-Llama 3 70B için tek 128K bağlamlı bir konuşma 40 GB KV kaydını tüketir - A100'in yarısı hafızası. Her biri 4K jetonlarında 100 eşzamanlı kullanıcı ile, KV kaydının tek başına 128 GB gerektiriyor. Bu nedenle KV kaydının yönetimi sonuç optimizasyonunun merkezi zorunluluğudur.
+Llama 3 70B'nin tek kez 128K'i kullanması 40 GB anahtar değerli depo tüketimini oluşturuyor. Bu, bir A100'in iç kaydının yarısını oluşturuyor.
 
-### Sürekli Çöpçöleme
+### 连续批处理(Daima serileme)
 
-Statik parti, N talepleri bir parti gelene kadar bekler, onları birlikte işlemeyi ve yeni talepleri kabul etmeden önce * tüm * bitene kadar bekler. Bir talebin 500 token ve diğerinin 10'una ihtiyacı varsa, kısa talebi bittikten sonra 490 dekod adımları için boş kalır.
+静态批处理(Static Batching) N 个请求到齐等,再一起处理,并在*全部*完成后才接收新请求――如果一个请求需要500个词元,另一个只需要10个词元,那么短请求完成后,它的槽位还需要置490个解码步骤――
 
-Sürekli serileme (yaklaşım düzeyinde serileme olarak da adlandırılır) herhangi bir istek tamamlandığında yeni istekleri partiye ekler. Her dekodlama aşamasında parti yeniden değerlendirilir. 10 tokenden sonra biten bir istek hemen bekleme istekleriyle değiştirilir.
+连续批处理也称代级批处理(Iteration-level Batching), bir istek tamamlandıktan sonra hemen yeni bir istek içeriyor.
 
 ```mermaid
 sequenceDiagram
     participant GPU
-    participant R1 as Request 1 (50 tokens)
-    participant R2 as Request 2 (10 tokens)
-    participant R3 as Request 3 (30 tokens)
-    participant R4 as Request 4 (waiting)
+    participant R1 as 请求 1（50 词元）
+    participant R2 as 请求 2（10 词元）
+    participant R3 as 请求 3（30 词元）
+    participant R4 as 请求 4（等待中）
 
-    Note over GPU: Static batching
-    GPU->>R1: Process batch [R1, R2, R3]
-    Note over R2: R2 done at step 10
-    Note over R2: Wasting 40 steps...
-    Note over R3: R3 done at step 30
-    Note over R3: Wasting 20 steps...
-    GPU->>R4: Finally start R4 at step 50
+    Note over GPU: 静态批处理（Static Batching）
+    GPU->>R1: 处理批次 [R1, R2, R3]
+    Note over R2: R2 在第 10 步完成
+    Note over R2: 浪费 40 步……
+    Note over R3: R3 在第 30 步完成
+    Note over R3: 浪费 20 步……
+    GPU->>R4: 第 50 步终于开始 R4
 
-    Note over GPU: Continuous batching
-    GPU->>R1: Process batch [R1, R2, R3]
-    Note over R2: R2 done at step 10
-    GPU->>R4: Insert R4 at step 11
-    Note over R3: R3 done at step 30
+    Note over GPU: 连续批处理（Continuous Batching）
+    GPU->>R1: 处理批次 [R1, R2, R3]
+    Note over R2: R2 在第 10 步完成
+    GPU->>R4: 第 11 步插入 R4
+    Note over R3: R3 在第 30 步完成
 ```
 
-Çıktılık gelişiminin ne kadar değişeceğine bağlıdır. Eşsiz uzunluklarda, sürekli partileşme statik partileşme ile eşleşir. Değişken uzunluklarda (sık durum), sürekli partileşme, GPU yuvaları asla boş kalmadığı için 2-5 kat daha yüksek bir geçiş sağlayabilir.
+吞吐量 iyileştirilmesi, çıkış uzunluk farkından bağlıdır.                                                                                                                                                                                                                                                       
 
-### Sayfalarİzle
+### 分页注意力(PageAttention)
 
-Her istek için KV önbelleği bir bitişik bellek bloğu. istekler geldiğinde ve gittiğinde, bellek parçaları - işletim sistemlerinde RAM parçalanması gibi. 4K-token istekleri bitişik 1.28 GB gerektirir. 2 GB ücretsiz toplamınız olsa bile, 1.28 GB * bitişik * olmayabilir.
+Her istek için bir anahtar değerli arıza bir blok devamlı kaydıdır. Arızaya ulaşmakla sona ererken, kaydı parçalanmaya başlar, tıpkı işletim sistemindeki RAM parçaları gibi. 4K kelimelerinin araması 1.28 GB'nin devamlı olması gerekir.
 
-PagedAttention (vLLM'den) KV önbelleğine OS tarzında sanal belleği uyguluyor. Her istek için bir bitişik blok tahsis etmek yerine, sabit boyutlu "sayfalar" tahsis eder (genellikle her biri 16 jeton). Sayfalar fiziksel GPU belleğinde herhangi bir yerde olabilir. Bir sayfa tablosu her isteklerin mantıksal sırası konumlarını fiziksel sayfa konumlarına haritasıyor.
+VLLM'nin PagedAttention'u işletim sisteminin virtual内存 olarak kullanır. Virtual Memory'ı anahtar değerli depolamalara uyguluyor. Her bir talebin için bir blok bölüştürülüyor.
 
 ```mermaid
 graph TD
-    subgraph "Contiguous allocation"
-        C1["Request A: 2GB block"]
-        C2["[free: 0.5GB]"]
-        C3["Request B: 1GB block"]
-        C4["[free: 1.5GB -- but fragmented]"]
+    subgraph "连续分配（Contiguous Allocation）"
+        C1["请求 A：2GB 块"]
+        C2["[空闲：0.5GB]"]
+        C3["请求 B：1GB 块"]
+        C4["[空闲：1.5GB，但已碎片化]"]
     end
 
     subgraph "PagedAttention"
-        P1["Page pool: 256 pages of 16 tokens each"]
-        P2["Request A: pages 3,7,12,45,88..."]
-        P3["Request B: pages 1,4,9,22,67..."]
-        P4["No fragmentation, no waste"]
+        P1["页池：256 页，每页 16 个词元"]
+        P2["请求 A：页 3,7,12,45,88..."]
+        P3["请求 B：页 1,4,9,22,67..."]
+        P4["无碎片、无浪费"]
     end
 ```
 
-PagedAttention ayrıca **copy-on-write**paylaşılan öntanımlar için. 50 istek aynı sistem istekini paylaşırsa, bu sistem istekinin KV önbelleği sayfaları bir kez depolanır ve tüm 50 istekle referanslanır. Sadece bir istek farklı olduğunda (farklı kullanıcı mesajları) kendi sayfalarını alır. Bu paylaşılan sistem istekleri olan uygulamalarda bellek kullanımını önemli ölçüde azaltır.
+PagedAttention ayrıca paylaşım öncesini destekler**写时复制（Copy-on-write）**❖ Eğer 50 istek aynı sistem mesajı paylaşırsa, bu mesajın anahtar değerleri yalnızca bir kez, tüm 50 istek mesajı tarafından geçerlidir.
 
-vLLM, PagedAttention üzerinden neredeyse sıfır hafıza kaybı (% ~ 4% vs. ~ 60- 80% saf tahsis) rapor eder.
+vLLM  rapor, PayedAttention'ın kaydedilen kayıplar %4'e yakın, %60'dan %80'e kadar.
 
-### Tahmin edici Çözümleme
+### 推测解码(Spekülatör Çözümleme)
 
-Çözüm yavaş çünkü sıralıdır - bir token oluşturur, geri verir, bir sonraki oluşturur. Ama bir sonraki 5 token'ı ucuz tahmin edip hepsini bir anda doğrulayabilirseniz ne olur?
+解码慢是因为它串行执行:生成一个词元,反进去,再生成下一个――但是如果能低成本猜出后续五个词元,再一次验证它们吗?
 
-Tahmin edici bir kodlama küçük, hızlı bir kullanıyor.**draft model**K aday belirtilerini oluşturmak için.**target model**Bu, bir öngeçmiş olarak tüm K adaylarını işlemeyi sağlar. Eğer hedef model, proje modelinin tahminlerine uygunsa, bir hedef öngeçmişin zamanında tüm K tokenlerini kabul edersiniz. Eğer j pozisyonunda anlaşmazsa, 1'den j-1'e kadar olan tokenleri kabul eder ve geri kalanı atarsınız.
+推测解码用小而快的**草稿模型（Draft Model）**生成 K 个候选词元,再由大型**目标模型（Target Model）**Bir kez önde doğru yayımlanarak tüm K 个候选的处理中, this is similar to prefill:并行、计算受限且高效──如果目标模型认同草稿预测,就在一次目标模型前向传播的时间内接受全部 K 个词元──如果在位置 j 不一致,就接受第 1 到 j-1 个词元,丢弃剩余词元──
 
 ```mermaid
 graph LR
-    D["Draft model (1B)"] -->|"Generate 5 tokens<br/>~5ms"| C["Candidates: the cat sat on the"]
-    C --> T["Target model (70B)"]
-    T -->|"Verify all 5 in one pass<br/>~70ms"| V{"Match?"}
-    V -->|"4 of 5 match"| A["Accept 4 tokens in 75ms<br/>vs 280ms sequential"]
-    V -->|"Mismatch at pos 5"| R["Reject token 5<br/>Resample from target"]
+    D["草稿模型（Draft Model，1B）"] -->|"生成 5 个词元<br/>~5ms"| C["候选词元： the cat sat on the"]
+    C --> T["目标模型（Target Model，70B）"]
+    T -->|"一次验证全部 5 个<br/>~70ms"| V{"匹配？"}
+    V -->|"5 个中 4 个匹配"| A["75ms 接受 4 个词元<br/>串行需 280ms"]
+    V -->|"第 5 个位置不匹配"| R["拒绝词元 5<br/>从目标模型重新采样"]
 ```
 
-Hızlandırma hızlandırma **acceptance rate**Llama 3 8B'nin Llama 3 70B'nin hazırlanması için kabul oranları %70-85% olarak doğal dilde kullanılır.
+Süresi belirlenir**接受率（Acceptance Rate）**Llama 3 8B Llama 3 70B 生成草稿 sırasında, doğal dil görevlerinin tipik kabul oranı %70-85'dir, karşı karşı 2-3 倍解码加速──
 
-Tahmin edici çözüme üç yaklaşım:
+推测解码的三种方法:
 
-| Method | Draft source | Acceptance rate | Overhead |
+| 方法 | 草稿来源 | 接受率 | 开销 |
 |--------|-------------|-----------------|----------|
-| Draft-target (Leviathan et al.) | Separate small model | 70-85% | Draft model memory |
-| EAGLE (Li et al.) | Lightweight head on target | 75-90% | ~1% extra parameters |
-| N-gram lookup | Token n-gram table | 40-60% | Negligible |
+| 草稿与目标（Draft-target，Leviathan 等） | 独立小模型 | 70-85% | 草稿模型内存 |
+| EAGLE（Li 等） | 目标模型上的轻量头 | 75-90% | 约 1% 额外参数 |
+| n 元语法查找（N-gram Lookup） | 词元 n 元语法表 | 40-60% | 可忽略 |
 
-**EAGLE**Hedef modelinin gizli durumlarının üzerine küçük bir autoregressive başı eğitiyor. Hedef modelinin ikinci-son katman özelliklerini kullanarak bir sonraki token'ın yerleştirilmesini öngörüyor. Hedef modelinin kendi temsilleri (ayrı bir model değil) üzerinde çalışdığı için, minimum ek bellek ile daha yüksek kabul oranlarına ulaşır. EAGLE-2, bağlamına göre aday sayısını ayarlayan dinamik bir taslak ağacını ekler.
+**EAGLE**Önemli modellerin gizli durumunda küçük bir kendi kendine geri dönüş başını eğitmek için, hedef modellerin ikinci katı özellikleri tahmin edilmektedir.
 
-**N-gram speculative decoding**Eğer taslak aynı konuşmada daha önce ortaya çıkanlarla (tekrarlayıcı desenler, kod, yapılandırılmış çıkış) eşleşirse, sıfır sinir ağı genel masrafları ile ateş eder. Kabul oranları ortalama olarak daha düşüktür ancak her spekülasyonun maliyeti esasen ücretsizdir.
+**n 元语法推测解码（N-gram Speculative Decoding）**维护一张来自当前上下文或预建语料的 n 元语法续接表―― eğer taslak aynı önceki konuşmaların içeriğine uygunsa, örneğin tekrarlama modeli, kod veya yapılandırılmış çıkış gibi, sıfır sinir ağlarında satış altında canlı bir şekilde gerçekleşebilir.
 
-Spekülatör dekodlama * matematiksel olarak doğru * - çıkış dağılımı hedef modelin dağılımıyla aynıdır. Yaklaşım değildir. Doğrulama adımı, kabul edilen her tokenin hedef modelin tahsis ettiği olasılıkların tam olarak olduğuna güvence verir.
+推测解码在*数学精确*,输出分布与目标模型分布完全相同,并非近似──验证步骤确保每个被接受词的概率,恰好等于目标模型原分的概率──
 
-### Önbellek Kayıtlama
+### Önceden Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıtlı Kayıt
 
-Birçok istek aynı önbellek paylaşır. Bir chatbot sistem sorgulaması. Bir RAG bağlam blok. Birkaç atış örneği seti. Önbellek önbelleksiz, her istek bu paylaşılan jetonlar için KV önbellekini sıfırdan yeniden hesaplar.
+很多请求共享相同前,例如聊天机器人的系统提示词、检索增强生成(RAG) 之上下文块、少样本示例集──没有前缓存时,每个请求都必须从零重新计算这些共享词元的关键值缓存──
 
-Önbellek önbellekleri KV önbelleklerini ortak önbellekler için saklar ve istekler arasında tekrar kullanır. Yeni bir istek bilinen bir önbellekle geldiğinde, sistem önbellek KV girişlerini kopyalar (veya referanslar) ve yalnızca benzersiz eksi için KV'yi hesaplar.
+Önceki bekleme kaydetme, önceki anahtar değerleri kaydetme,并跨请求复用──带有已知前的新请求到来时,系统复制或引用已存储的键值条目,只计算独有后的键值──
 
-Tüm istekler arasında paylaşılan 2.000 tokenli bir sistem istekleri için, önbellek önbellekleme istek başına ~400 ms ön doldurmayı ortadan kaldırır. 100 istek/sekundu ile, bu saniyede 40 saniye GPU hesaplama tasarruf eder - bir GPU'nın değeri üzerinde iş.
+Eğer tüm istekler 2000 词元 のシステム提示词,前缓存は各要求省の400ms 预填充に相当する.
 
-SGLang'ın RadixAttention, prefiksleri token içeriği ile indeksi eden bir radix ağacı (trie) ile prefix önbelleği uygulamaktadır. Kaydedilen prefikse eşleşen herhangi bir talebe KV önbelleği ücretsiz olarak verilir. Ağacı kısmi prefix eşleşmelerini sağlar - önbelleğe girilen bir girişle 2.000 prefix tokeninden 1.500'i paylaşıyorsanız, bu 1,500'i yeniden kullanırsınız ve sadece 500'i yeniden hesaplarsınız.
+SGLang'ın RadixAttention kullanmak için temel sayı ağaç ((Radix Tree, ayrıca Trie olarak da adlandırılır) ön缓存, sözcük içeriği indeksi ön──匹配已存前'ın istekleri gereksiz hesaplama即可获得相应键值缓存──树还支持部分前匹配: Eğer bir 2000 词元前'de 1500 词元 bulunsa, bu 1,500 条目 ile aynı缓存条目, hemen tekrar kullanın, sadece kalan 500 个重算 کنید──
 
-### İndirim Motorları
+### 推理引擎(Inference Motorları)
 
-Üç motor üretim LLM hizmet etmektedir:
+生产大语言模型服务 öncelikle üç motor tarafından yönlendirilir:
 
-| Engine | Key innovation | Best for |
+| 引擎 | 关键创新 | 最适合 |
 |--------|---------------|----------|
-| vLLM | PagedAttention, continuous batching | General-purpose serving, highest compatibility |
-| SGLang | RadixAttention (prefix caching), structured generation | Multi-turn chatbots, constrained decoding |
-| TensorRT-LLM | NVIDIA kernel fusion, FP8 quantization | Maximum single-GPU throughput on NVIDIA hardware |
+| vLLM | PagedAttention、连续批处理 | 通用服务、最高兼容性 |
+| SGLang | RadixAttention（前缀缓存）、结构化生成 | 多轮聊天机器人、约束解码 |
+| TensorRT-LLM | NVIDIA 内核融合、FP8 量化 | NVIDIA 硬件上的最大单 GPU 吞吐量 |
 
-**vLLM**Bu, en geniş model yelpazesini destekler, herhangi bir GPU satıcısı (NVIDIA, AMD, Intel) üzerinde çalışır ve PagedAttention + sürekli batching aracılığıyla güçlü bir geçiş sağlar. OpenAI uyumlu API, herhangi bir OpenAI API çağrısının yerine koyabileceğiniz anlamına gelir.
+**vLLM**Yapılan çalışmalarda, bu uygulama, her türlü üreticinin GPU'sunu destekler. NVIDIA, AMD, Intel, PagedAttention ve sürekli toplama ile güçlü bir ağızlılık elde eder.
 
-**SGLang**Eğer iş yükünüz çok yönlü konuşmalar, araç kullanımı veya kısıtlı dekodeleme (JSON çıkışı, regex yönlendirilmiş jenerasyon) içerirse, SGLang genellikle prefix tekrar kullanımı yoluyla vLLM'yi 2-5 kat daha iyi performans gösterir.
+**SGLang**VLLM ile benzer bir temel üzerine kurulu, ileriye kaydedilen RadxAttention'a, ayrıca yapılandırılmış büyük dil model programlarının alanında özel dillere (Domain-specific Language, DSL) ⋅ eğer çalışma yükü çok döngü konuşmayı, araç kullanımı veya kısıtlama çözümü ile ilgilidirse JSON 输出、正则表达式引导生成),SGLang 往往可通过前复用获得高于vLLM 2-5 倍的性能──
 
-**TensorRT-LLM**Modellerin optimize edilmiş NVIDIA GPU çekirdeklerine dönüştürülmesini sağlar. İşlemleri (bir çekirdekte dikkat + doğrusal + etkinleştirme) birleştirir, H100 GPU'larda FP8 kullanır ve üretim dağıtımı için NVIDIA Triton İnference Server ile entegre edilir. NVIDIA donanımında en yüksek tek GPU çıkışını elde eder, ancak daha fazla kurulum gerektirir ve yalnızca NVIDIA GPU'larda çalışır.
+**TensorRT-LLM**NVIDIA GPU 内核に変換します. Bu işlevi birleştirir, dikkatini H100'de FP8 kullanarak, H100'de birleştirir ve NVIDIA Triton Inference Server'ı üretim için yerleştirir. NVIDIA 硬件'de en yüksek tek GPU 吞吐量 elde eder, ancak konfigürasyon işleri daha fazla, ve sadece NVIDIA GPU'da kullanılabilir.
 
-Llama 3 70B için gerçek dünya numaraları (4xA100-80GB, BF16):
+Llama 3 70B 的实际数值(4 张 A100-80GB,BF16):
 
-| Metric | vLLM | SGLang | TensorRT-LLM |
+| 指标 | vLLM | SGLang | TensorRT-LLM |
 |--------|------|--------|---------------|
-| Throughput (1 user) | ~50 TPS | ~55 TPS | ~65 TPS |
-| Throughput (100 users) | ~2,500 total TPS | ~3,200 total TPS | ~3,000 total TPS |
-| Time to first token | ~400ms | ~300ms (prefix hit) | ~350ms |
-| Max context | 128K | 128K | 128K |
+| 吞吐量（1 个用户） | ~50 TPS | ~55 TPS | ~65 TPS |
+| 吞吐量（100 个用户） | 总计 ~2,500 TPS | 总计 ~3,200 TPS | 总计 ~3,000 TPS |
+| 首词元时间 | ~400ms | ~300ms（前缀命中） | ~350ms |
+| 最大上下文 | 128K | 128K | 128K |
 
-### Operasyon:Byte Çerçeve
+### 运算字节比框架(The Ops:Byte Framework)
 
-Ölçmediğiniz şeyi optimize edemezsiniz. ops:byte oranı size bilgisayarla bağlanmış olup olmadığınızı veya hafıza ile bağlanmış olup olmadığınızı söyler.
+没有测量,就无法优化――运算字节比告诉你当前受计算限制还是受内存限制,从而决定哪些优化有效――
 
 ```
-Compute roof: peak FLOPS of the GPU
-Memory roof:  peak bandwidth * ops:byte ratio
+计算上限（Compute Roof）：GPU 峰值 FLOPS
+内存上限（Memory Roof）：peak bandwidth * ops:byte ratio
 ```
 
-ops:byte düşük olduğunda (dekodlama, küçük partiler), hafıza bant genişliği çatısına çarparsınız. Daha fazla hesaplama (yüksek saat, daha fazla çekirdek) eklemek yardımcı olmaz. Daha kullanışlı iş boyunca okuyuşları amortize etmek için hafıza okumalarını azaltmanız veya parti boyutunu artırmanız gerekir.
+运算字节比较低 (解码、小批次) 时,会触及内存带宽上限. 运算能力增加,例如提高频率或核心数量,没有帮助.
 
-Options:byte yüksek olduğunda (büyük seri, önceden doldurmak), hesaplama çatısına çarparsınız. Hatırlama bant genişliği optimizasyonu yardımcı olmaz. Daha fazla FLOPS sıkmak için daha hızlı GPU'lara, çekirdek füzyonuna veya az precesyona ihtiyacınız var.
+运算字节比较高 (预填充、大批次) 时,会触及计算上限──优化内存带宽无助──你需要更快的GPU、内核融合 (内核融合) 或降低精度,以获得更多的FLOPS──
 
-| Scenario | ops:byte | Bound | Optimize with |
+| 场景 | ops:byte | 瓶颈 | 优化手段 |
 |----------|----------|-------|---------------|
-| Prefill, batch=1 | ~4,096 | Compute | Kernel fusion, FP8 |
-| Decode, batch=1 | ~1 | Memory | Quantization, KV compression |
-| Decode, batch=32 | ~32 | Memory | Larger batch, continuous batching |
-| Decode, batch=256 | ~256 | Transitioning | Both matter |
-| Decode, batch=1024 | ~1,024 | Compute | Kernel fusion, tensor parallelism |
+| 预填充，batch=1 | ~4,096 | 计算 | 内核融合、FP8 |
+| 解码，batch=1 | ~1 | 内存 | 量化、键值压缩 |
+| 解码，batch=32 | ~32 | 内存 | 更大批次、连续批处理 |
+| 解码，batch=256 | ~256 | 过渡中 | 两者都重要 |
+| 解码，batch=1024 | ~1,024 | 计算 | 内核融合、张量并行（Tensor Parallelism） |
 
-A100'deki çapraz nokta ops:byte = 156 (312 TFLOPS / 2 TB/s) civarındadır. 156'ın altında hafıza bağlanırsınız. 156'ın üzerinde ise hesaplama bağlanırsınız. Sürekli serileme, her iterasyonda daha fazla token paketiyle bu çaprazlığa doğru çözümü zorlar.
+A100'in交叉点约为 ops:byte = 156(312 TFLOPS / 2 TB/s) ⋅ 156 时受内存限制,高于 156 时受计算限制──连续批处理通过每次代装入更多词元,使解码接近这个交叉点──
 
 ```figure
 context-window-slide
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: KV Kayıtlı Başlangıçtan
+### 第 1 步: from零实现键值缓存(Adım 1: KV Cache from Scratch)
 
-Bir katman başına anahtar ve değer projeksiyonlarını saklayan ve hafıza büyümesi örneğini gösteren bir çok başlı KV önbelleği oluşturuyoruz.
+构建多头键值缓存,按层、按头储存键值投影,并展示内存增长规律──
 
 ```python
 import numpy as np
@@ -293,9 +293,9 @@ class KVCache:
         return per_token * self.seq_len
 ```
 
-### Adım 2: KV Kaşla Dikkat
+### 第 2 步:带键值缓存的注意力(Adım 2: KV Cache ile dikkat)
 
-KV önbelleğini kodlama adımları için kullanan basitleştirilmiş çok başlı bir dikkat.
+Bir basitleştirilmiş çok yönlü dikkat, çözme adımlarında anahtar değerleri depolamak kullanmak.
 
 ```python
 def scaled_dot_product_attention(query, keys, values):
@@ -340,9 +340,9 @@ class MultiHeadAttention:
         return np.matmul(attn_out, self.W_o)
 ```
 
-### Adım 3: Sürekli Batching Simülatörü
+### 第 3 步:连续批处理模拟器(Adım 3: Sürekli Batching Simulator)
 
-Bu, statik ve sürekli serileme arasındaki programlama farkını simüle eder.
+模拟静态批处理与连续批处理的调度差异──
 
 ```python
 import heapq
@@ -441,9 +441,9 @@ def batching_stats(completed):
     }
 ```
 
-### Dördüncü Adım: Önbellek Kayıt
+### 第 4 步:前缓存(Adım 4: Önbelleği Kaş)
 
-Paylaşılan önlükler için KV girişlerini saklayan bir tri tabanlı önlük önlüğü.
+基于字典树 (字典树) の前缓存, 共享前存储键值条目〜
 
 ```python
 class TrieNode:
@@ -507,9 +507,9 @@ class PrefixCache:
         return self.hits / total if total > 0 else 0.0
 ```
 
-### Adım 5: Tahmin edici Çözüm Simülatörü
+### 第 5 步:推测解码模拟器(Adım 5: Speküel Çözüm Simülatörü)
 
-Konfigürable kabul oranları ile proje hedefi spekülatör çözümü simülasyonu.
+E-configuration acceptance rate (İKK)
 
 ```python
 class DraftModel:
@@ -623,9 +623,9 @@ def compare_speculation_strategies(vocab_size=1000, num_trials=20):
     return results
 ```
 
-### Adım 6: KV Kaş Hatırlama Profiler
+### 第 6 步:键值缓存内存分析器(Adım 6: KV Cache Memory Profiler)
 
-Gerçek model yapılandırmaları için KV önbelleği bellek gereksinimlerini hesaplayın.
+計算真实模型配置的关键值缓存内存需求──
 
 ```python
 MODEL_CONFIGS = {
@@ -687,15 +687,15 @@ def memory_budget(config, gpu_memory_gb, model_dtype_bytes=2, kv_dtype_bytes=2):
     }
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-VLLM ile:
+VLLM kullan:
 
 ```python
 from vllm import LLM, SamplingParams
 
 llm = LLM(
-    model="meta-llama/Llama-3-70B-Instruct",
+    model="meta-llama/Meta-Llama-3-70B-Instruct",
     tensor_parallel_size=4,
     enable_prefix_caching=True,
     max_model_len=8192,
@@ -706,7 +706,7 @@ params = SamplingParams(temperature=0.7, max_tokens=256)
 outputs = llm.generate(["Explain inference optimization in one paragraph."], params)
 ```
 
-Önbellek önbelleği için SGLang ile + yapılandırılmış çıkış:
+SGLang kullanılarak önümüzdeki kaydetme ve yapılandırılmış çıkışları gerçekleştirmek:
 
 ```python
 import sglang as sgl
@@ -717,7 +717,7 @@ def classify(s, text):
     s += sgl.user(f"Classify this text: {text}")
     s += sgl.assistant(sgl.gen("result", regex=r'\{"label": "(positive|negative|neutral)"\}'))
 
-runtime = sgl.Runtime(model_path="meta-llama/Llama-3-70B-Instruct", tp_size=4)
+runtime = sgl.Runtime(model_path="meta-llama/Meta-Llama-3-70B-Instruct", tp_size=4)
 sgl.set_default_backend(runtime)
 
 results = classify.run_batch([
@@ -727,7 +727,7 @@ results = classify.run_batch([
 ])
 ```
 
-TensorRT-LLM ile:
+TensorRT-LLM kullan:
 
 ```python
 import tensorrt_llm
@@ -742,42 +742,42 @@ outputs = runner.generate(
 )
 ```
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `outputs/skill-inference-optimization.md`-- LLM sonucu hizmetini teşhis ve optimize becerisi
+本课产 出:
+- `outputs/skill-inference-optimization.md`: Diagnostik ve Optimization için büyük dil model düşünce hizmet becerileri
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. KV önbelleği profilini değiştirin ve FP16 vs FP8 vs INT4 KV önbelleği kuantitasyonunu karşılaştırın. Llama 3 70B için 4K bağlamında, her biri için maksimum eşzamanlı kullanıcıları 4xA100-80GB'de hesaplayın. KV kuantitasyonunun INT4'e yaklaşık olarak 4 katı kullanıcı kapasitesi olmalıdır.
+1. 修改键值缓存分析器, FP16、FP8 和 INT4 键值缓存量化──针对 4K 上下文的Llama 3 70B,计算三种精度在 4张 A100-80GB 上最大发发用户数──INT4 键值化应大致增加用户容量至4倍──
 
-2. Sürekli seri simülatörü, GPU kullanımını izlemek için genişletin (adımda doldurulan seri boşluklarının bir kısmı). Sürekli seri kullanımının zaman içinde hem statik hem de sürekli seri için, çıkış uzunlukları Pareto dağılımını izleyen 50 talebe sahip olması gerekir (şekil = 1.5, ölçek = 20). Sürekli seri kullanımının % 80'lik bir kullanım tutması gerekir.
+2. 扩展连续批处理模拟器,跟踪 GPU利用率,即每步已填充的批槽位的比例──使用输出长度服从帕累托分布,帕雷托分布,shape=1.5、scale=20) 参数分布,图形静态与连续批处理的利用率随时变曲线──连续批处理的利用率应保持80%以上的利用率──
 
-3. KV önbelleğinin gruplandırılmış sorgu dikkat (GQA) sürümünü uygulayın .`num_kv_heads < num_query_heads`Llama 3 70B 64 sorgu başlığı kullanır ancak sadece 8 KV başlığı kullanır.
+3. 实现分组查询注意力(Groupped-query Attention,GQA) versiones de key value缓存,使 `num_kv_heads < num_query_heads`❖ Lama 3 70B 64 sorgu başlığı vardır, ancak sadece 8 anahtar değer başlığı vardır.
 
-4. LRU çıkarımı kullanan bir önbellek kaydını oluşturun. Maksimum girişleri 500'e ayarlayın ve %60'ın 5 ortak önbellekten birini paylaştığı 1,000 talebi oluşturun. Çıkış oranını ölçün ve sınırsız kaydıyla karşılaştırın. İyi çıkarımla, çıkış oranı %55'in üzerinde kalmalıdır.
+4. 构建使用最近最少使用(Last Recently Used,LRU) 淘汰的前缓存──将最大_entries 设为500,生成 1,000 个请求,其中60% 共享 5 个常见前之一──测量命中率,并与无限缓存比较──良好的淘汰策略应任务中率保持在 55% 以上──
 
-5. Tahmin edici dekodlama simülatörünü ağaç tabanlı tahminleri uygulamak için genişletin (EAGLE-2 tarzı). K taslak jetonlarının tek bir zincirinin yerine, adayların bir ağacını oluşturun (örneğin, 3 seviyeden her birinde 2 dal = 8 yaprak adayları).
+5. 扩展推测解码模拟器, EAGLE-2 风格的树式推测──不再生成 K 个草稿词元的单链,而是生成候选树,例如 3层、每个层 2个分支,共 8个叶候选──比较每轮验证接受总词元数与线性推测的差异──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Prefill | "Processing the prompt" | Computing attention over all input tokens in parallel -- compute-bound because the full matrix multiplication keeps GPU cores busy |
-| Decode | "Generating tokens" | Producing one token per forward pass, reading the full model weights each time -- memory-bound because compute finishes before the next weights arrive |
-| KV cache | "Caching attention states" | Storing the key and value projections for all previous tokens so they are not recomputed at each decode step -- trades memory for compute |
-| Continuous batching | "Dynamic batching" | Inserting new requests into the running batch as soon as any request finishes, evaluated at every decode iteration rather than waiting for the whole batch |
-| PagedAttention | "Virtual memory for KV cache" | Allocating KV cache in fixed-size pages instead of contiguous blocks, eliminating memory fragmentation and enabling copy-on-write for shared prefixes |
-| Speculative decoding | "Draft and verify" | Using a fast draft model to propose multiple tokens, then verifying them all in one target model forward pass -- mathematically exact, 2-3x speedup |
-| EAGLE | "Self-speculative decoding" | A speculative decoding variant that trains a lightweight head on the target model's own hidden states, achieving higher acceptance rates than a separate draft model |
-| Prefix caching | "Reusing system prompt KV" | Storing computed KV cache entries for common prefixes (system prompts, few-shot examples) and reusing them across requests to skip redundant prefill |
-| Ops:byte ratio | "Arithmetic intensity" | The ratio of compute operations to memory bytes read -- determines whether a workload is compute-bound (high ratio) or memory-bound (low ratio) |
-| Time to first token | "TTFT" | Latency from receiving a request to producing the first output token -- dominated by prefill time for long prompts |
+| 预填充（Prefill） | “处理提示词” | 并行计算所有输入词元的注意力；完整矩阵乘法使 GPU 核心忙碌，因此受计算限制 |
+| 解码（Decode） | “生成词元” | 每次前向传播产生一个词元，每次读取完整模型权重；计算先于下一批权重到达而结束，因此受内存限制 |
+| 键值缓存（KV Cache） | “缓存注意力状态” | 存储所有先前词元的键值投影，避免每个解码步骤重算，以内存换计算 |
+| 连续批处理（Continuous Batching） | “动态批处理” | 任一请求完成后立即向运行批中插入新请求，每次解码迭代评估，而不等待整批完成 |
+| 分页注意力（PagedAttention） | “键值缓存的虚拟内存” | 以固定大小页而非连续块分配键值缓存，消除内存碎片，并支持共享前缀的写时复制 |
+| 推测解码（Speculative Decoding） | “起草并验证” | 快速草稿模型提出多个词元，再由目标模型一次前向传播验证；数学精确，可提速 2-3 倍 |
+| EAGLE | “自推测解码” | 在目标模型自身隐藏状态上训练轻量头的推测解码变体，接受率高于独立草稿模型 |
+| 前缀缓存（Prefix Caching） | “复用系统提示词键值” | 保存常见前缀（系统提示词、少样本示例）的已算键值条目，跨请求复用以跳过冗余预填充 |
+| 运算字节比（Ops:byte Ratio） | “算术强度” | 计算运算数与内存读取字节数之比，决定工作负载受计算限制（高比值）还是内存限制（低比值） |
+| 首词元时间（Time to First Token，TTFT） | “TTFT” | 从接收请求到产生首个输出词元的延迟，长提示词时主要由预填充时间决定 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- Kwon et al., "PageedAttention ile Hizmet Eten Büyük Dil Modelleri için Etkili Hatırlama Yönetimi" (2023) - sayfa KV önbelleği yönetimi tanıtan vLLM makalesi, şimdi sonuçlandırma hizmetleri için endüstri standardı
-- Leviathan et al., "Speculative Decoding via Fast Inference from Transformers" (2023) -- proje doğrulama spekülasyonunun 2-3 kat hızlandırma elde ederken tam hedef model dağıtımları ürettiğini kanıtlayan temel kağıt
-- Li et al., "EAGLE: Speküel Örnekleme Özellik belirsizliği yeniden düşünmeyi gerektirir" (2024) -- ayrı bir taslak modeli kullanmak yerine bir başı hedef modelin kendi özellikleri üzerinde eğiterek daha yüksek kabul oranlarına ulaşır
-- Zheng et al., "SGLang: Struktürlü Dil Model Programlarının Verimli İcra Etimi" (2024) -- prefiks önbelleği önbelleği için RadixAttention ve çok çağrılı LLM programları için bir programlama modeli tanıttı
-- Williams et al., "Roofline: Multicore Arsitektürleri için An insightful Visual Performance Model" (2009) -- hesaplama vs bellek boğazları hakkında düşünme için ops:byte çerçevesini resmileştiren orijinal çatı çizgi kağıdı
+- Kwon 等, PagedAttention kullanmak 高效管理大语言模型服务的内存(2023):vLLM 论文,引入分页键值缓存管理,如今已成为推理服务的行业标准
+- Leviathan等,通过推测解码实现Transformer 快速推理(2023):奠基论文,证明草稿与验证推测能在获得2-3倍加速的同时,保持精确的目标模型分布
+- Li 等,EAGLE:推测采样需要重新思考特征不确定性(2024): hedef modelin kendi özelliklerine eğitim başı, bağımsız taslak modeli kullanmak yerine, böylece kabul oranını artırmak için
+- Zheng 等,SGLang:高效执行结构化语言模型程序(2024): RadxAttention'ın önde gelen kaydedilen kaydının, ayrıca birçok büyük dil modeliyi kullanan programlama modelinin girişimi
+- Williams et, Roofline: Façavre towards multi-nuclear architecture's intuitive可视化性能模型(2009): ilk 屋顶线模型论文, çalışma biçiminde analiz hesaplama ve内存瓶                                                                                                                                                                                                                                   

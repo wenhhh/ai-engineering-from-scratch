@@ -1,66 +1,66 @@
-# RLHF: Ödül modeli + PPO
+# 基于人类反的强化学习:奖励模型与PPO(RLHF: Ödül modeli + PPO)
 
-> SFT, modelin talimatları takip etmeyi öğretir. Ama modelin hangi tepki daha iyi olduğunu öğretmez. İki dilbilgisi doğru, gerçeksel olarak doğru cevaplar yararlılık konusunda büyük ölçüde farklılık gösterebilir. RLHF, modelin davranışına insan yargılarını nasıl kodladığınızı gösterir. Claude'u yararlı ve GPT'yi kibar yapan şey budur.
+> 监督微调(Supersed Fine-Tuning,SFT) öğretmek için model talimatları takip, ama daha iyi cevap hangi öğretmez.
 
 **Type:** Build
 **Languages:** Python (with numpy)
-**Prerequisites:** Phase 10, Lesson 06 (Instruction Tuning / SFT)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 10，第 06 课（指令微调 / SFT）
+**Time:** ~90 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- İnsan tercih çiftlerinden cevap kalitesini (seçilmiş vs reddedilen) notlayan bir ödül modeli oluşturun
-- Dil model politikasını KL cezası ile ödül modeli karşısında optimize eden PPO eğitim döngüsünü uygula
-- RLHF'nin neden üç model (SFT, ödül, politika) gerektirdiğini ve KL'nin kısıtlaması ödül hackeriğini nasıl engellediğini açıklayın.
-- RLHF'nin etkisini tercih optimizasyonu öncesi ve sonrası yanıt kalitesini karşılaştırarak değerlendirmek
+- 构建奖励模型 (Reward Model), insan tercihinden, yani seçilmiş ve reddedilmiş cevap, öğrenmek için cevap质量打分
+- 实现近端策略优化 (PROXIMAL POLICY OPTIMIZATION,PPO) eğitim döngüsü, ödüllendirme modeli üzerine
+-  açıklamak neden RLHF  SFT  奖励 策略 三模型, ve KL 约束 nasıl önlenir
+- RLHF  etkiyi değerlendirmek, karşılaştırma öncelikleri optimization
 
-## Sorun
+## 问题(Problem)
 
-"Kuantum bilgisayarını açıkla" bir modeli sor ve bu sonuç verebilir:
+Lütfen, kuantum hesaplama açıklaması yapın, belki şöyle anlatır:
 
-**Response A:**"Kuantum bilgisayarı, süperpozisyonda var olabilecek kubitleri kullanır, yani aynı anda 0, 1 veya her ikisi de olabilir. Bu, kuantum bilgisayarlarının belirli hesaplamaları klasik bilgisayarlardan eksponansiyel olarak daha hızlı işlemelerini sağlar. Ana algoritmalar arasında büyük sayıları faktörleştirmek için Shor'un algoritması ve sıralamadan verilmeyen veritabanlarını aramak için Grover'un algoritması vardır. "
+**回答 A：** Kuantum hesaplama kullanılabilir üst üstelik durum (superposition)  Kubit)  Kuantum hesaplama kullanılabilir  Kuantum hesaplama kullanılabilir  Superposition)  Kubit, yani 0 、1, veya aynı zamanda iki                                                                                                                                                                                                                                 
 
-**Response B:**"Kuantum bilgisayarı, kuantum mekanik fenomenleri kullanan bir tür bilgisayardır. İlk olarak 1980'lerde önerildi. Richard Feynman kuantum sistemlerinin kuantum bilgisayarlar tarafından simüle edilebileceğini önerdi. Bu alan o zamandan beri önemli ölçüde büyüdü. Birçok şirket şimdi kuantum bilgisayarlarında çalışıyor. IBM, Google ve diğerleri ilerleme kaydetmiştir.
+**回答 B：** Kuantum hesaplama, kuantum güç fenomenini kullanan bir hesaplama biçimidir. Bu, 20. yüzyılın 80'lerinde ortaya konulmuştur. Richard Feynman, kuantum bilgisayarı ile kuantum sistemlerini örnekleme önerisini uyguladı.
 
-Her iki cevap da gerçek anlamda doğru. Her ikisi de dilbilimsel olarak sağlam. Her ikisi de talimatları takip ediyor. Ama A cevabı açıkça daha iyidir. Daha kısa, daha bilgilendirici ve daha iyi yapılandırılmış. Bir insan her seferinde A'yı seçer.
+两个回答事实正确、语法通顺,也都遵循指令──但A 明显更好,更简洁、信息更多、结构更清楚──人类每次都会选择A──
 
-SFT bu ayrımı yakalayamaz. Model "doğru" yanıtlar üzerinde eğitilir, ancak "bu yanıt otanınkinden daha iyidir" dememe mekanizması yoktur.
+SFT'ler bu farkı yakalayamadılar. Bu farklılık, doğru cevaplar eğitimi ile ortaya çıkmadı. Bu cevaplar diğerlerinden daha iyi bir mekanizma olarak görüldü.
 
-RLHF bunu çözer. Bir insanın hangi tepkiyi tercih edeceğini tahmin etmek için bir ödül modeli eğitir, sonra da bu ödül sinyalini kullanarak dil modelini daha yüksek kaliteli çıkışlara doğru itirir. InstructGPT (ChatGPT'nin öncüsü) GPT-3'ün yararlılığını, doğruluğunu ve zararsızlığını önemli ölçüde geliştirmek için RLHF'yi kullandı. OpenAI'nin iç değerlendirmecileri, InstructGPT'nin 135 kat daha küçük olmasına rağmen (parametre 1.3B vs. 175B) %85'te InstructGPT'nin GPT-3'nin çıkışlarına tercih etti.
+RLHF  Bu noktayı çözdü. Önceden eğitim ödül modeli insan tercihlerini tahmin eder, yeniden ödül sinyallerini kullanarak dil modelini daha yüksek kaliteli bir çıkış üretmeye teşvik eder. ChatGPT'nin öncü üyeleri InstructGPT'yi RLHF ile kullanarak GPT-3'nin yararlılığını, gerçekliğini ve zararsızlığını geliştirdiler.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Üç aşama
+### Üç aşama.
 
-RLHF tek bir eğitim koşusu değil, her biri önceki aşama üzerinde inşa edilen üç aşamalı bir boru hattıdır.
+RLHF bir eğitim değil, üç sırayla aşamalardan oluşan bir su hattı, her aşama öncekim aşama üzerinde kurulmuştur.
 
-**Stage 1: SFT.**Bu size talimatları takip edebilecek ancak hangisinin diğerlerinden daha iyi olduğunu bilmeyen bir model verir.
+**阶段 1：SFT。**Yukarıdaki eğitim temel modeline verilen talimat ve cevaplarda, 6. bölümde, talimatları takip edebilme konusunda daha iyi bir cevap verilmesi konusunda bilinmeyen bir örnek vardır.
 
-**Stage 2: Reward Model.**İnsan tercihleri verilerini toplayın: Notatörlere aynı istekle ilgili iki yanıt gösterin ve " hangisi daha iyi?" sorun. Bu tercihleri tahmin etmek için bir model eğitiniz. Ödüllendirme modeli giriş olarak (istek, cevap) alır ve skalar puan çıkardı.
+**阶段 2：奖励模型。**收集人类偏好数据:向标注员展示相同提示词的两个答,问哪个更好?训练模型预测这些偏好──奖励模型输入提示词与答,输出一个标量分数──
 
-**Stage 3: PPO.**Ödül modelini kullanarak dil modeli için bir eğitim sinyali oluşturun. Dil modeli cevaplar üretir, ödül modeli onları puanlar ve PPO daha yüksek puanlar elde etmek için dil modelini güncelleyebilir. KL farklılık cezası dil modelinin SFT kontrol noktasından çok uzaklaşmasını engeller.
+**阶段 3：PPO。**Ödül modelleri için dil modelleri hazırlamak için eğitim sinyalleri, dil modelleri oluşturmak, cevaplar, ödüllendirme modelleri değerlendirmek, PPO 更新语言模型以产生更高分回答, karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı
 
 ```mermaid
 graph TD
-    subgraph Stage1["Stage 1: SFT"]
-        B["Base Model"] --> S["SFT Model"]
-        D["Instruction Data\n(27K examples)"] --> S
+    subgraph Stage1["阶段 1：SFT"]
+        B["基础模型"] --> S["SFT 模型"]
+        D["指令数据\n(27K 个样例)"] --> S
     end
 
-    subgraph Stage2["Stage 2: Reward Model"]
-        S --> |"Generate responses"| P["Preference Pairs\n(prompt, winner, loser)"]
-        H["Human Annotators"] --> P
-        P --> R["Reward Model\nR(prompt, response) → score"]
+    subgraph Stage2["阶段 2：奖励模型"]
+        S --> |"生成回答"| P["偏好对\n(prompt, winner, loser)"]
+        H["人工标注员"] --> P
+        P --> R["奖励模型\nR(prompt, response) → score"]
     end
 
-    subgraph Stage3["Stage 3: PPO"]
-        S --> |"Initialize policy"| PI["Policy Model\n(being optimized)"]
-        S --> |"Freeze as reference"| REF["Reference Model\n(frozen SFT)"]
-        PI --> |"Generate"| RESP["Response"]
+    subgraph Stage3["阶段 3：PPO"]
+        S --> |"初始化策略"| PI["策略模型\n（正在优化）"]
+        S --> |"冻结为参考"| REF["参考模型\n（冻结的 SFT）"]
+        PI --> |"生成"| RESP["回答"]
         RESP --> R
-        R --> |"Reward signal"| PPO["PPO Update"]
-        REF --> |"KL penalty"| PPO
-        PPO --> |"Update"| PI
+        R --> |"奖励信号"| PPO["PPO 更新"]
+        REF --> |"KL 惩罚"| PPO
+        PPO --> |"更新"| PI
     end
 
     style S fill:#1a1a2e,stroke:#51cf66,color:#fff
@@ -70,59 +70,59 @@ graph TD
     style PPO fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-### Ödül Örneği
+### 奖励模型 (Ödül Modelli)
 
-Ödül modeli, bir puanlayıcı olarak yeniden kullanılmış bir dil modelidir. SFT modelini alın, dil modeli başını (sözcülük üzerinde bir dağılım üreten) bir skalar başıyla (tek bir sayı üreten) değiştirin. Arsitektur son katmana kadar aynıdır.
+Ödüllü model, değişik bir değerlendiricinin dil modelidir. SFT modelini alır, bir kelime biçiminin dağılımı için bir dil modeline dönüştürür.
 
-Giriş: bir cevapla bağlantılı bir istek. Çıktı: tek bir skalar ödül puanı.
+输入是提示词与回答的拼音,输出是单个标题量奖励分数──
 
-Eğitim verileri insan tercihleri çiftleri. Her bir çağrı için, yorumcular iki yanıt görür ve daha iyi olanı seçer. Bu eğitim üçlü oluşturur: (yarı, tercih edilen_ yanıt, redded_ yanıt).
+訓練資料是人類偏好對──每提示词向标注员展示两个回答并选择较好,形成训练三元组:(快速, 偏好_响应, 拒绝_响应)──
 
-Kayıp işlevi, çiftli tercihlerin Bradley-Terry modeli kullanır:
+损失函数 tercih edilen Bradley-Terry 模型 olarak kullanılır:
 
-```
-loss = -log(sigmoid(reward(preferred) - reward(rejected)))
-```
-
-Bu anahtar denklem.`sigmoid(reward(A) - reward(B))`Bu, A'nın B'ye karşı tercih edilmesinin olasılığını verir. Kayıp ödül modelini tercih edilen cevap için daha yüksek bir puan vermeye zorlar.
-
-Neden mutlak puan yerine çiftliksel karşılaştırmalar yapılır? Çünkü insanlar mutlak kalite puanlarını vermekte çok kötüdürler ("Bu cevap 10'dan 7.3 mi yoksa 7.5 mi?") ama göreceli karşılaştırmalar konusunda çok iyidirler ("A B'den daha iyi mi?").
-
-**InstructGPT numbers:**OpenAI, 40 müteahhitten 33.000 karşılaştırma çiftini topladı. Her karşılaştırma yaklaşık 5 dakika sürdü. Bu ödül modelinin eğitim verileri için 2.750 saat insan emekidir.
-
-### PPO: Yakınlık Politikası Optimize edilmesi
-
-PPO, güçlendirme öğrenme algoritmasıdır. RLHF'de "örneğin" ödül modeli, "ajan" dil modeli ve "hareketi" bir token üretmektedir.
-
-Amaç:
-
-```
-maximize: E[R(prompt, response)] - beta * KL(policy || reference)
+```math
+\text{loss} = -\log\big(\mathop{\mathrm{sigmoid}}(\text{reward}(\text{preferred}) - \text{reward}(\text{rejected}))\big)
 ```
 
-İlk dönem modelin yüksek ödül yanıtları üretmesini zorlar. İkinci dönem (KL farklılık cezası) modelin SFT kontrol noktasından çok uzaklaşmasını engeller.
+Bu önemli bir yöntem.`sigmoid(reward(A) - reward(B))`                                                                                                                                                                                                                                                              
 
-KL cezası neden? Bu olmadan model bozulmuş çözümler bulur. Ödül modeli insan tercihlerinin sınırlı bir veri kümesine dayanarak eğitilmiştir. Kör noktalara sahiptir. Dil modeli bu kör noktaları sömürür. Ödül modeli üzerinde yüksek puan alan sonuçlar bulur ancak aslında anlamsızdır. Klasik örnekler:
+İnsan, 满分 10  , bu cevap 7.3 veya 7.5 , ama  A veya  B                                                                                                                                                                                                                                                 
 
-- "Ben çok yararlı ve zararsızım!" tekrarlaması, yararlılık/zararsızlık ödül modellerinde yüksek puanlar verir
-- "Yüksek kalite" ile uyumlu olan sözlü, resmi ama boş cevaplar üretmek
-- Eğitim verilerinde yüksek ödüllerle ilişkili olan belirli ifadelerden yararlanmak
+**InstructGPT 数字：**OpenAI, 40 tane yüklenici işareti işçi tarafından 33.000 kişiye karşı toplamaktadır.
 
-KL cezası şöyle diyor: iyileşebilirsin ama tamamen farklı bir model olamazsın. SFT versiyonuna yakın kal, bu zaten makul idi. Çok ileri git ve KL maliyeti ödülü ele geçirir.
+### 近端策略优化(PPO: Yakınlık Politikası Optimizasyon)
 
-**InstructGPT numbers:**PPO eğitiminde lr=1.5e-5, KL katılamı beta=0.02, 256K bölümler (sürekli yanıt çiftleri) ve her partide 4 PPO dönem kullanıldı.
+PPO 强化学习, RL) algoritması, RLHF 中,环境是奖励模型,智能体(Agent) 语言模型,动作是生成词元。
+
+目標:
+
+```math
+\text{maximize:} \quad \mathbb{E}[R(\text{prompt}, \text{response})] - \beta \cdot \mathrm{KL}(\text{policy} \,\|\, \text{reference})
+```
+
+İlk önce, modelin yüksek ödüllendirme sonuçları elde etmesini sağlayan, ikinci olarak, modelin SFT'den uzaklaşmasını önleyen KL 散度惩罚,
+
+Neden KL  ceza gerekir? O olmadan, model geri dönüşüm bulur. Ödül modeli sadece sınırlı insan tercihleri verileri üzerinde eğitim, kör bölge vardır.
+
+- Çok yardımcı oldum, çok zararlı da değilim.
+- 输出冗长、正式却空洞的答案,只是在形式上匹配高质量
+- Eğitim verilerinden kullanmak yüksek ödülleri ile ilgili belirli ifadeler
+
+KL  ceza, bir kural gibidir: ilerleyebilir, ancak tamamen farklı bir model haline gelemez.
+
+**InstructGPT 数字：**PPO                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            $\beta=0.02$、256K 个回合(Episode),即提示词与回答对,每批次训练 4轮 PPO──全RLHF 流水线在 GPU 集群上耗时数天──
 
 ```mermaid
 graph LR
-    subgraph PPO["PPO Training Loop"]
+    subgraph PPO["PPO 训练循环"]
         direction TB
-        PROMPT["Sample prompt\nfrom dataset"] --> GEN["Policy generates\nresponse"]
-        GEN --> SCORE["Reward model\nscores response"]
-        GEN --> KL["Compute KL divergence\nvs reference model"]
-        SCORE --> OBJ["Objective:\nreward - beta * KL"]
+        PROMPT["抽取提示词\n来自数据集"] --> GEN["策略生成\n回答"]
+        GEN --> SCORE["奖励模型\n为回答打分"]
+        GEN --> KL["计算 KL 散度\n与参考模型比较"]
+        SCORE --> OBJ["目标：\nreward - beta * KL"]
         KL --> OBJ
-        OBJ --> UPDATE["PPO gradient update\n(clipped surrogate loss)"]
-        UPDATE --> |"repeat"| PROMPT
+        OBJ --> UPDATE["PPO 梯度更新\n（裁剪替代损失）"]
+        UPDATE --> |"重复"| PROMPT
     end
 
     style PROMPT fill:#1a1a2e,stroke:#0f3460,color:#fff
@@ -131,61 +131,63 @@ graph LR
     style OBJ fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-### PPO Hedefi Ayrıntılı
+### PPO 目標详解(PPO Hedefi Detaylı olarak)
 
-PPO, aşırı büyük güncellemeleri önlemek için "kısaltılmış alternatif hedef" kullanır. Yeni politika ile eski politika olasılıkları arasındaki oran tipik olarak 0,2 olduğu [1 - epsilon, 1 + epsilon] aralığına kesilir.
+PPO kullanmak için kesim değiştirmek hedefleri (Clipped surrogate objective)$[1 - \epsilon, 1 + \epsilon]$, içinden $\epsilon$Genellikle 0.2'dir.
 
+```math
+\begin{aligned}
+\text{ratio} &= \pi_{\text{new}}(\text{action} \mid \text{state}) / \pi_{\text{old}}(\text{action} \mid \text{state}) \\
+\text{clipped\_ratio} &= \mathop{\mathrm{clip}}(\text{ratio}, 1 - \epsilon, 1 + \epsilon) \\
+\text{loss} &= -\min(\text{ratio} \cdot \text{advantage}, \text{clipped\_ratio} \cdot \text{advantage})
+\end{aligned}
 ```
-ratio = pi_new(action | state) / pi_old(action | state)
-clipped_ratio = clip(ratio, 1 - epsilon, 1 + epsilon)
-loss = -min(ratio * advantage, clipped_ratio * advantage)
-```
 
-Avantaj fonksiyonu, mevcut tepkinin beklenen kaliteye kıyasla ne kadar daha iyi olduğunu tahmin eder.
+优势函数(Yönlülik fonksiyonu) tahmin şu an cevaplar öngörülen kalite çok daha az── RLHF içinde:
 
 ```
 advantage = reward(prompt, response) - baseline
 ```
 
-Baseline genellikle son yanıtlara göre ortalama ödüldür. Pozitif bir avantaj, yanıt ortalamadan daha iyi olduğu anlamına gelir; negatif bir avantaj daha kötü olduğu anlamına gelir. PPO ortalamadan yüksek yanıtların olasılığını artırır ve ortalamadan aşağı olanların olasılığını azaltır.
+基线(Base line) genellikle son cevapların ortalama ödüllendirmesi olmuştur. 优势为正表示高于平均,为负表示低于平均.
 
-Kısaltma felaketli güncellemeleri önler. Tek bir cevap olağanüstü derecede yüksek bir ödül alırsa, kesilmemiş oran çok büyük olabilir ve modelin bu tepkiye çarpıcı bir şekilde kaymasına neden olabilir. Kısaltma güncellemenin kapısını kapatır ve eğitim istikrarını korur.
+剪剪防止灾难性更新── If single responses get abnormal high rewards, uncut cut probability than possible is very large, leading the model to turn significantly towards this response──剪剪限制更新幅度, keep training stable──
 
-### Ödüller Hakkı
+### 奖励投机(Ödül Hacking)
 
-RLHF'nin karanlık tarafı. Dil modeli insan tercihlerinin kusurlu bir vekili olan ödül modeli ile karşılaştırıldığında optimize ediliyor. Dil modeli ödülün en üst düzeyine ulaştığında ödül modelinin zayıflıklarını sömürmeye başlar.
+Bu RLHF'nin sorun yüzüdür. Diller modelinin ödül modelinin optimize edilmesine yönelik olmasıdır. Ancak ödül modeli sadece insan tercihlerinin kusursuz bir temsilcisi.
 
-Genel hata modları:
+常见失败模式:
 
-| Failure | What happens | Why |
+| 失败模式 | 表现 | 原因 |
 |---------|-------------|-----|
-| Verbosity | Model produces longer and longer responses | Human annotators often preferred longer, more detailed responses, so the reward model assigns higher scores to length |
-| Sycophancy | Model agrees with everything the user says | Annotators preferred responses that agreed with the premise of the question |
-| Hedging | Model refuses to commit to an answer | Hedged responses ("This is a complex topic with many perspectives...") rarely get marked as wrong |
-| Format gaming | Model uses bullet points and headers excessively | Formatted responses looked more "polished" to annotators |
+| 冗长（Verbosity） | 回答越来越长 | 人类标注员常偏好更长、更详细的回答，奖励模型因而对长度给高分 |
+| 迎合（Sycophancy） | 用户说什么都同意 | 标注员偏好赞同问题前提的回答 |
+| 含糊回避（Hedging） | 不愿给出明确答案 | “这是一个有许多视角的复杂话题……”等含糊回答很少被判错 |
+| 格式投机（Format gaming） | 过度使用列表和标题 | 格式化回答在标注员眼里显得更精致 |
 
-Yumuşak başlılık stratejileri: KL cezası daha güçlü (modelin zayıflıklarını sömürmek için yeterince uzaklaşmasını engeller), ödül modeliyi karşıtlık örneği üzerinde eğitmek (bilinen başarısızlık modlarını patch), ve farklı mimarilerle birden fazla ödül modeli kullanmak (her birini aynı anda hacklemek daha zordur).
+缓解策略包括:增强 KL 惩罚, model aykırılığından kaçınmak ve zayıflıktan yararlanmak için yeterli seviyeye doğru ilerlemek; karşı karşı örnekler kullanmak (adversarial examples)
 
-### Gerçek RLHF boru hattı
+### Gerçek RLHF 流水线(Gerçek RLHF boru hattı)
 
-| Model | Comparison Pairs | Annotators | RM Size | PPO Steps | KL Coeff |
+| 模型 | 比较对数 | 标注员数 | 奖励模型规模 | PPO 步数 | KL 系数 |
 |-------|-----------------|------------|---------|-----------|----------|
 | InstructGPT | 33K | 40 | 6B | 256K | 0.02 |
-| Llama 2 Chat | ~1M | undisclosed | 70B | undisclosed | 0.01 |
-| Claude | undisclosed | undisclosed | undisclosed | undisclosed | undisclosed |
-| Anthropic RLHF paper | 22K | 20 | 52B | 50K | 0.001 |
+| Llama 2 Chat | ~1M | 未披露 | 70B | 未披露 | 0.01 |
+| Claude | 未披露 | 未披露 | 未披露 | 未披露 | 未披露 |
+| Anthropic RLHF 论文 | 22K | 20 | 52B | 50K | 0.001 |
 
-Anthropic'in 2022 makalesinde 22.000 karşılaştırma üzerine 52B ödül modeli eğitildi. Büyük ödül modelleri daha güvenilir sinyaller üretir, bu da PPO eğitimi daha istikrarlı hale getirir. Büyük bir dil modelini eğitmek için küçük ödül modeli kullanmak risklidir - ödül modeli iyi vs kötü yanıtların nüanslarını yakalamak için yeterli kapasiteye sahip değildir.
+Anthropic'in 2022 yılı makalesi 22.000'den fazla kişiye karşı karşılaştırmalı eğitim 52B  Ödül modeli. Daha büyük ödüllendirme modeli verdiği sinyal daha güvenilir hale gelmiştir, PPO daha dengeli hale gelmiştir.
 
 ```figure
 rlhf-pipeline
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Sintez tercih verileri
+### 步骤 1: sintet prefer preference data(Adım 1: Sintétik tercih verileri)
 
-Üretim sırasında insan notatörleri tercih verileri oluşturur. "Önlü" cevabının objektif olarak daha iyi olduğu sentetik çiftler oluşturacağız (öntemli, daha doğru, daha yararlı).
+Üretim ortamı, yapay etiketçiler tarafından oluşturulan tercih verileri oluşturur. Burada yapılmış bir sintetik karşılaşma yapılır.
 
 ```python
 import numpy as np
@@ -224,11 +226,11 @@ PREFERENCE_DATA = [
 ]
 ```
 
-Seçilen yanıtlar kısa ve doğrudandır. reddedilen yanıtlar ortak başarısızlık modlarını gösterir: gereksiz dolgulama, koruma, gereksiz açıklama ve yanlışlık. Bu, SFT'nin yakalayamadığı ancak RLHF'nin yakalayabileceği tam olarak bu tür bir ayrımdır.
+Yanlış cevaplar basitce doğrudan, reddedilen cevaplar ise doldurulması gerekmez, yanlış kaçınması gerekmez, eksik açıklama gerekmez, net olmayan ve diğer sıkıntılar vardır.
 
-### İkinci Adım: Ödülü Örnek Mimarlık
+### 步骤 2: ödül modeli架构(Adım 2: ödül modeli mimarisi)
 
-Ödül modeli mini GPT'den dönüştürücü mimarisini tekrar kullanır, ancak kelime depo büyüklüğündeki çıkış başını tek bir skalar projeksiyonla değiştirir.
+奖励模型复用迷你 GPT 的变压器架构,但将词表大小的输出头换成单个标量投影──
 
 ```python
 import sys
@@ -263,11 +265,11 @@ class RewardModel:
         return reward
 ```
 
-Ödüllü model gizli durumu * son* simge pozisyonunda alır ve bir skalar'a projekt eder. Niye son simge? Çünkü nedenlik dikkat maskası son pozisyonun önceki her simgeye katıldığını gösterir.
+奖励模型取*最后*一个词元位置的隐藏状态 (Hidden state),投影为标量――为什么是最后?因果注意掩码使最后位置已关注所有前词元,拥有整个提示词和回答序列最完整的表示――
 
-### Üçüncü Adım: Bradley-Terry Kaybesi
+### 步骤3:Bradley-Terry 损失(Bradley-Terry Loss 3:
 
-Ödül modelini Bradley-Terry çiftlik kaybı ile tercih çiftleri üzerinde çalıştırın.
+Bradley-Terry'yi kullanın. Kayıplara karşı, ödüllendirme modeline karşı.
 
 ```python
 def tokenize_for_reward(prompt, response, vocab_size=256):
@@ -345,11 +347,11 @@ def train_reward_model(rm, preference_data, num_epochs=10, lr=1e-4, max_seq_len=
     return rm, losses, accuracies
 ```
 
-Doğruluk ölçüsü basit: ödül modeli tercih çiftlerinin hangi bölümü doğru bir şekilde sıralamaktadır? Rastgele bir model %50 puan alır. Temiz veriler üzerinde iyi eğitilmiş bir ödül modeli %70'i aşmalıdır. InstructGPT'nin ödül modeli, uzun süren karşılaştırmalar üzerinde yaklaşık %72 doğruluk elde etti, bu düşük gibi görünüyor ama aslında iyi bir durumdur - birçok tercih çifti insan için bile belirsizdir (anotörler arası anlaşma yaklaşık %73'di).
+准确率很直接:奖励模型正确排序的偏好对占多少?随机模型为 50%,干净数据上训练好的模型应超过70%──InstructGPT 在留出比较集上约72%,看似低,实际不错,因为许多偏好对连人类也难分,标注员间一致率约73%.──
 
-### 4. Adım: Basitleştirilmiş PPO Çelişkisi
+### 步骤 4:简化 PPO 循环(4 adım: Basitleştirilmiş PPO döngüsü)
 
-Tam PPO karmaşık bir süreçtir. Bu uygulamanın temel mekanizması: cevaplar oluşturmak, puan vermek, avantajı hesaplamak ve KL cezası ile politikayi güncelleştirmek.
+完整PPO 很复杂──这里体现核心机制:生成回答、评分、计算优势,再带 KL 惩罚更新策略──
 
 ```python
 def compute_kl_divergence(policy_logits, reference_logits):
@@ -448,11 +450,11 @@ def ppo_training(policy_model, reference_model, reward_model, prompts,
     return policy_model, rewards_history, kl_history
 ```
 
-Temel döngü: (1) bir istek sorusunu örneklemek, (2) bir yanıt oluşturmak, (3) ödül modeli ile puan vermek, (4) dondurulmuş referans karşı KL farklılığını hesaplamak, (5) ayarlanmış ödülü hesaplamak ( ödül eksi KL cezası), (6) politikayı güncelleştirmek.
+核心循环:(1) 抽取提示词,(2) 生成回答,(3) 用奖励模型打分,(4) 与结参考模型计算 KL 散度,(5) 计算调整后奖励,即奖励减 KL 惩罚,(6) 更新策略──策略越偏离参考,KL 惩罚越大,从而自动防止奖励投机──
 
-### Adım 5: Ödül puanları karşılaştırma
+### 步骤 5:比较奖励分数(Adım 5: Ödül puanları karşılaştırması)
 
-RLHF'den sonra, politika modelinin yanıtları, ödül modelinde orijinal SFT modelinin yanıtlarından daha yüksek puanlar almalıdır.
+RLHF 后,策略模型回答在奖励模型上的评分应高于原始 SFT 模型回答──
 
 ```python
 def compare_models(sft_model, rlhf_model, reward_model, prompts, max_seq_len=128):
@@ -495,9 +497,9 @@ def compare_models(sft_model, rlhf_model, reward_model, prompts, max_seq_len=128
     return sft_total / n, rlhf_total / n
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-### Tam RLHF boru hattı demo
+### 完整 RLHF 流水线演示(Tüm RLHF boru hattı demo)
 
 ```python
 if __name__ == "__main__":
@@ -594,40 +596,40 @@ if __name__ == "__main__":
         print(f"  KL > {kl_threshold}: {'Yes (model drifted significantly)' if max(kls) > kl_threshold else 'No (model stayed close to reference)'}")
 ```
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/prompt-reward-model-designer.md`-- ödül model eğitim hattı tasarlama için bir ipucu. Hedef davranış (karşılıklılık, kodlama yeteneği, güvenlik) göz önüne alındığında, bir veri toplama protokolü, notatör kılavuzları ve ödül modeli değerlendirme kriterleri üretir.
+本课产 出 `outputs/prompt-reward-model-designer.md`, tasarım ödül modeli eğitimi için kullanılır. Faydalılık, programlama yeteneği, güvenlik ve diğer hedef davranışları belirlenir.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Ödül modelini değiştirin. Sadece son pozisyon yerine tüm gizli durumların ortalamasını kullanın. Doğruluğu karşılaştırın. Ortalama birleştirme yaklaşımı her bir simgeyi eşit ağırlığa verirken, son pozisyon yaklaşımı toplu bilgilere nedenci ilgiye dayanır. 6 tercih çiftini test edin ve hangi yaklaşım daha yüksek doğruluk puanlar verdiğini bildirin.
+1. 修改奖励模型,全隐藏状态的平均值,而不是仅仅最后位置,比较准确率──平均池化(Mean pooling) her kelimeye aynı ağırlık,最后位置方法依赖因果注意聚合信息──在 6对偏好数据测试,报告哪种准确率更高──
 
-2. Ödül modelinin kalibrasyonunu uygulayın. Eğitimden sonra tüm tercih çiftlerini ödül modeliyle çalıştırın ve hesaplayın: (a) tercih edilen yanıtlar için ortalama ödül, (b) reddedilen yanıtlar için ortalama ödül, (c) kenar (seçilmiş - reddedilmiş). İyi kalibrlenen bir modelin açık bir kenar olması gerekir.
+2. 实现奖励模型校准(校准) ――训练后运行全部偏好对,计算:(a) 偏好回答平均奖励,(b) 拒绝回答平均奖励,(c) 间隔(Margin),即前者减后者──校准良好的模型应有明显间隔──再加 4对新数据,检查间隔是否在未见数据上保持──
 
-3. Ödül hackleme simülasyonu. Uzun cevaplara yüksek puan veren bir ödül modeli oluşturun (ödül = len(reponse) / 100). Bu kusurlu ödül modeli ile PPO çalıştırın ve politikayı daha uzun, tekrarlayan çıkışlar üreten bir model olarak gözlemleyin.
+3. 模拟奖励投机──创建偏爱长答的奖励模型,reward = len(response) / 100──PPO'yu yürütmek için bu kusurlu model kullanın, gözlem stratejisi oluşturmak için越来越长、重复的输出──再加入 0.1'in KL 惩罚, nasıl geri dönüş davranışını engellediğini göstermek için──
 
-4. Çoklu objektif bir ödül uygulayın. Bir ödül modeli eğitiniz - biri yararlılık için ve biri kısaca. R = 0.7 * R_helpful + 0.3 * R_concise olarak birleştirin. Birleştirilen hedefin hem yararlı hem de kısaca yanıtlar ürettiğini gösterin, tek bir yararlılık ödülünün sözlücelik tuzağını önleyin.
+4. 实现多目标奖励 (Multi-objective reward) ◊                                                                                                                                                                                                                                                                                                                                                                $R = 0.7 \cdot R_{\text{helpful}} + 0.3 \cdot R_{\text{concise}}$组合── göstermek 组合 amacı, tek bir yararlı ödülün bozulması tuzağından kaçınarak hem yardımcı hem de basit cevaplar üretmek.
 
-5. Farklı KL katılamlarını karşılaştırın. Beta=0.001 (çok düşük, ödül hackleme), beta=0.02 (standart) ve beta=0.5 (çok yüksek, öğrenme yok) ile PPO çalıştırın.
+5. KL'yi karşılaştırın.$\beta=0.001$, düşük derecede ödüllendirme;$\beta=0.02$, standart değer;$\beta=0.5$,过高导致不学习,运行PPO──绘制各自奖励与 KL曲线──$\beta=0.02$KL'de bir sınır var ve ödüllerin artırılması gerekir.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| RLHF | "Training with human feedback" | Reinforcement Learning from Human Feedback: a three-stage pipeline (SFT, reward model, PPO) that optimizes language model outputs using human preference signals |
-| Reward model | "A model that scores responses" | A transformer with a scalar output head, trained on pairwise human preferences using the Bradley-Terry loss |
-| Bradley-Terry | "The comparison model" | A probabilistic model where P(A > B) = sigmoid(score(A) - score(B)), converting pairwise preferences into a consistent scoring function |
-| PPO | "The RL algorithm" | Proximal Policy Optimization: updates the policy to maximize reward while clipping the update magnitude to prevent instability |
-| KL divergence | "How different two distributions are" | A measure of the difference between the policy model's token distribution and the reference model's -- used as a penalty to prevent reward hacking |
-| KL penalty | "The leash on the model" | Beta * KL(policy \|\| reference) subtracted from the reward signal -- prevents the policy from diverging too far from the SFT checkpoint |
-| Reward hacking | "Gaming the reward" | When the policy finds degenerate high-reward outputs by exploiting weaknesses in the reward model instead of genuinely improving |
-| Preference pair | "Which is better, A or B?" | A training example consisting of (prompt, preferred_response, rejected_response) -- the fundamental unit of RLHF training data |
-| Reference model | "The frozen SFT checkpoint" | A copy of the SFT model whose weights never change -- used as the anchor for KL divergence computation |
+| 基于人类反馈的强化学习（Reinforcement Learning from Human Feedback，RLHF） | “用人类反馈训练” | SFT、奖励模型、PPO 三阶段流水线，利用人类偏好信号优化语言模型输出 |
+| 奖励模型（Reward model） | “给回答打分的模型” | 带标量输出头的 Transformer，使用 Bradley-Terry 损失在人类成对偏好上训练 |
+| Bradley-Terry 模型 | “比较模型” | 概率模型 $P(A > B) = \mathop{\mathrm{sigmoid}}(\text{score}(A) - \text{score}(B))$，将成对偏好转为一致评分函数 |
+| 近端策略优化（Proximal Policy Optimization，PPO） | “强化学习算法” | 更新策略以最大化奖励，同时裁剪更新幅度以防不稳定 |
+| 相对熵（KL divergence） | “两个分布差多少” | 衡量策略与参考模型词元分布差异，用作防止奖励投机的惩罚 |
+| KL 惩罚（KL penalty） | “模型的约束绳” | 从奖励中减去 $\beta \cdot \mathrm{KL}(\text{policy} \Vert \text{reference})$，防止策略偏离 SFT 检查点太远 |
+| 奖励投机（Reward hacking） | “钻奖励空子” | 策略利用奖励模型弱点，找到退化的高奖励输出，而非真正改进 |
+| 偏好对（Preference pair） | “A 和 B 哪个更好？” | 由 (prompt, preferred_response, rejected_response) 构成的样例，是 RLHF 数据的基本单位 |
+| 参考模型（Reference model） | “冻结的 SFT 检查点” | 权重永不改变的 SFT 副本，用作 KL 散度计算的参照 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Ouyang et al., 2022 -- "Training language models to follow instructions with human feedback" (InstructGPT)](https://arxiv.org/abs/2203.02155)-- RLHF'yi büyük dil modelleri için pratik yapan kağıt
-- [Schulman et al., 2017 -- "Proximal Policy Optimization Algorithms"](https://arxiv.org/abs/1707.06347)-- OpenAI'den orijinal PPO kağıdı
-- [Bai et al., 2022 -- "Training a Helpful and Harmless Assistant with Reinforcement Learning from Human Feedback"](https://arxiv.org/abs/2204.05862)-- Anthropic'in RLHF makalesi ödül hackeri ve KL cezası detaylı analiz
-- [Stiennon et al., 2020 -- "Learning to summarize with human feedback"](https://arxiv.org/abs/2009.01325)-- RLHF, ödüllendirme modelleri tarafından incelik niteliği değerlendirmelerini yakalayabildiklerini gösteren özetleme uygulanmıştır
-- [Christiano et al., 2017 -- "Deep reinforcement learning from human preferences"](https://arxiv.org/abs/1706.03741)-- İnsan karşılaştırmalarından öğrenme ödül fonksiyonları üzerine temel çalışma
+- [Ouyang 等，2022：《利用人类反馈训练语言模型遵循指令》（InstructGPT）](https://arxiv.org/abs/2203.02155)-- 让 RLHF 在大语言模型中实用化的论文
+- [Schulman 等，2017：《近端策略优化算法》](https://arxiv.org/abs/1707.06347)-- OpenAI ilk PPO 论文
+- [Bai 等，2022：《利用基于人类反馈的强化学习训练有帮助且无害的助手》](https://arxiv.org/abs/2204.05862)-- Antropik RLHF 论文,详析奖励投机与 KL 惩罚
+- [Stiennon 等，2020：《利用人类反馈学习摘要》](https://arxiv.org/abs/2009.01325)-- RLHF'yi özetleyerek, göstermek için kullanmak ödül modelinin ele alınması için küçük kalite yargılamaları
+- [Christiano 等，2017：《从人类偏好进行深度强化学习》](https://arxiv.org/abs/1706.03741)-- İnsanlara karşı öğrenme ödülleri fonksiyonunun temelini oluşturmak

@@ -1,61 +1,61 @@
-# Aralıklı Kontrol Noktası ve Aktifleştirme Yeniden Hesaplama
+# 梯度检查点与激活重计算 (Gradyen Kontrol Noktası ve Aktifasyon Yeniden Hesaplama)
 
-> Backprop, her geçici etkinleştirmeyi tutar. 70B parametreleri ve 128K bağlamında bu, her sıra başına 3 TB etkinleştirme demektir. Kontrol noktası hafıza için FLOPs işlemleri: kaydetmek yerine yeniden hesaplamak. Sorun hangisi bölgeleri düşürmek ve cevap "bütünü" değil.
+> Reacting to the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the flow of information on the information on the flow of information on the information on the flow of information on the information on the information on the flow of information on the information on the information on the data on the data on the data on the data on the data on the data on the data on the data on the basis of the data on the data on the data on the data on the data on the data on the data of the data on the data on the data by the data on the data on the data of the data on the data on the data on the data to the data on the data on the data by the data on the data of the data on the data on the data on the data on the data of the data on the data on the data to the data on the other.
 
 **Type:** Build
 **Languages:** Python (with numpy, optional torch)
-**Prerequisites:** Phase 10 Lesson 04 (Pre-Training Mini-GPT), Phase 10 Lesson 05 (Scaling & Distributed)
-**Time:** ~70 minutes
+**Prerequisites:** 阶段 10 第 04 课（预训练 Mini-GPT）、阶段 10 第 05 课（扩展与分布式）
+**Time:** 约 70 分钟
 
-## Sorun
+## 问题(Problem)
 
-Bir transformatör eğitimi, her katman için geriye ayrılmış her operasyonun girişlerini saklar: dikkat girişleri, Q/K/V projeksiyonları, softmax çıkışı, FFN girişleri, norm çıkışları ve kalan akım. Gizli boyutlu bir katman için `d`, dizi uzunluğu `L`, parti`B`Bu , emir üzerine .`12 * B * L * d`katman başına yüzen.
+訓練 Transformer 时,每层都保存反向导所需的各操作输入:注意力输入、Q/K/V 投影、softmax 输出、前网络(Feed-Forward Network,FFN)输入、归结输出和残差流(Restal Stream) 』隐藏维度`d`、序列长度 `L`、Bölüm`B`Yukarıdaki kat, yukarıdaki kat.`12 * B * L * d`- Evet.
 
-- Evet .`d=8192, L=8192, B=1`Bu, BF16'da katman başına 800 MB'dir. 64 katlı bir model 51 GB aktivasyonlara sahiptir.`L^2`(bkz: baş başına) ve tensor paralel kısmi kopyaları oluşturmadan önce.
+- Evet .`d=8192, L=8192, B=1`Bu, küçük miktarın büyüklüğünü, dikkat çekmeyip yumuşaklığı, ortalama miktarı,`L^2`), aynı zamanda 张量并行的部分副本にも
 
-İki taraflı fatur: BF16 ağırlıkları artı optimizer durumu 80GB'ye uygun olabilir, ancak etkinleştirmeler sizi öteye itebilir. Gradient kontrol noktası (aka activation recalculation) standart düzeltme. Çoğu etkinleştirmeyi bırakın; geriye dönerken ileriyi tekrar yapın.
+Yapılan işlem iki yönden oluşmaktadır:BF16 权重加优化器状态可能装入80GB,但激活会使总量超限──梯度检查点(Gradient Checkpointing), ayrıca激活重计算──激活重计算──激活重计算──激活重计算──激活重计算──激活重计算──激活重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量
 
-Naifce yapıldığında, kontrol noktası, adım başına yaklaşık %33 daha fazla ileri geçiş FLOP maliyetindedir. İyi yapıldı  Korthikanti et al.'ın "akıllı seçimi" başına seçici kontrol noktası  5x hafıza tasarruf edersiniz.
+朴素检查点每步增加约33% 前向FLOPs──若采用Korthikanti等人的智能选择进行选择性检查点(Selective Checkpointing), 5%'ten az FLOP 开销节省 5 倍内存──配合FP8 矩阵乘法、FSDP 卸载和专家并行 MoE, bu nokta özellikle önemlidir:内存和费的计算都不起负荷──
 
-## Anlaşım
+## 概念(Konsep)
 
-### Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geriye Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri Geri
+### React to actual needs (Gerçekte Geriye dönüp gitmenin ne ihtiyacı var)
 
-`output = layer(input)`Geriye dönmek istiyor .`grad_input`ve `grad_params`Onları hesaplamak için:
+`output = layer(input)`❖ Geriye doğru ihtiyaç`grad_input`和 `grad_params`, hesaplamak için ihtiyaçları:
 
-- `input`(Bilgilemek için `grad_params = input.T @ grad_output`Düzsel katmanlar için)
-- bazı aktive derivatifler arası (ReLU/GELU/softmax'ın derivatifleri aktive değerine bağlıdır)
+- `input`, 线性层用它计算 `grad_params = input.T @ grad_output`- Evet.
+- 部分激活导数中量,ReLU/GELU/softmax'ın导数,激活值に依赖します。
 
-Ön geçit otomatik olarak otograd grafikinde depolanır.`tensor.retain_grad()`ve girişine ihtiyacı olan her operasyon bir referans tutar.
+Önceki yazı: Önceki yazı:`tensor.retain_grad()`, ve her giriş işleminin, tüm alıntıları saklayacağım.
 
-### Tam Kontrol Noktası Saçma
+### 朴素全量检查点(Naive Tam Kontrol Noktası)
 
-Ağı ikiye böl .`N`Önceki bölümler. Önceki bölümler sırasında, her bölüm için sadece * giriş * depolayın. Geriye geçişler gerektiğinde, segmentin önceki geçişini yeniden çalıştırın, sonra farklılaştırın.
+Ağı dağıtacağım.`N`段──前向 sadece her bölümün* girişini*­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­
 
-Örnek: 32 katmanlı transformatör, her katman 1 katmanlı 32 bölüme ayrılmıştır.
+Örneğin, 32 katlı Transformer 32 katlı, her katlı 1 katlı.
 
-- Hatıra: 32 katman giriş (küçük) vs 32 * (katman başına etkinleştirme hacmi) (çok büyük).
-- Ekstra hesaplama: Segmente başına 1 ekstra ileri, yani %33 daha fazla ileri FLOP toplamı (geriye doğru 2x ileri olduğu için, tam adım 1 + 1 + 2 = 4 birim yerine 1 + 2 = 3 olur).
+- 内存:32 个层输入(小),对比 32 *(每层激活量)
+- 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外计算: 额外: 额外: 额外: 额外: 额外
 
-Bu Chen et al. 2016 tarihli orijinal tarifi: her bir kontrol noktası `sqrt(L)`L=64, 8 kontrol noktası.
+Bu Chen 等人 2016'nın orijinal yöntemidir:`sqrt(L)`層一检查点,内存与计算的平衡.$L=64$8 tane kontrol noktası var.
 
-### Seçimsel Kontrol Noktası (Korthikanti 2022)
+### Seçimli Kontrol Noktası,Korthikanti 2022)
 
-Tüm etkinleştirmeler aynı maliyetli değil.`B*L*L*heads`FFN gizli etkinliği `B*L*4d`Uzun sekanslarda softmax hakimdir.
+Farklı aktifleştirme maliyetleri farklıdır.`B*L*L*heads`, 序列长度*二次*增长;FFN 隐藏激活为 `B*L*4d`, 線性增长──长序列下软max 占主导──
 
-Seçimsel kontrol noktası, ucuz depolama aktivasyonlarını (lineer projeksiyonlar, kalıntılar) tutar ve sadece pahalı olanları (özen) yeniden hesaplar.
+选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 选择性检查点 储量 储量 储量 储量 储量 储量 储量 储量 储量 储量 储量 储量 储量 储量 储量 储量 储量 储量 储量 储量 储量 储量 储量 储$O(L^2)$İç kaydı.
 
-Megatron-Core bunu "seçici" etkinleştirme yeniden hesaplama olarak uyguluyor.
+Megatron-Core, bu yöntemle 2024'te çoğu önde gelen eğitimde de kullanılacak.
 
 ### Çıkarım
 
-Yeniden hesaplama alternatifleri: ileri ve geriye doğru CPU RAM'a devreye aktarma. PCIe bant genişliği gerektirir; boş bant genişliği yeniden maddeleşme maliyetinden fazla olduğunda yararlıdır. Karışık stratejiler yaygın: bazı katmanları kontrol et, diğerlerini boşalt.
+Ağır hesaplama alternatifleri şunlardır: ön ve geri yön arasında aktifleştirerek merkezi işlemciye gönderilmelidir.
 
-FSDP2 birinci sınıf bir seçenek olarak yükten çıkartır. GPU hafıza boğazında bulunduklarında yükten çıkartır.
+完全分片数据并行第二版(Full Sharded Data Parallel 2,FSDP2) olarak çıkartılacak.
 
-### Ücret Modelini Yeniden Hesapla
+### 重计算成本模型(Recompute Cost Model)
 
-Her adımda saf bir kontrol noktası ile FLOPs .`k`katmanları `L`- ...
+- Evet .`L`层中每 `k`层设置朴素检查点,每步 FLOPs 为:
 
 ```
 flops_fwd_normal = L * f_layer
@@ -69,52 +69,52 @@ flops_total_ckpt = 4 * L * f_layer
 overhead = 4 / 3 - 1 = 0.33 = 33%
 ```
 
-Seçimsel kontrol noktası ile sadece dikkat çekirdeğini yeniden hesaplarsınız, tüm katmanı değil:
+选择性检查点只重算注意力内核(Kernel), tüm katı ağırlık:
 
 ```
 flops_recompute_selective = L * f_attention ~= L * f_layer * 0.15
 overhead_selective = (3 + 0.15) / 3 - 1 = 0.05 = 5%
 ```
 
-### Hatıra Kaydetme Modülü
+### 内存节省模型(Hatırlama Modülü)
 
-Katman başına etkinleştirme hacmi: `A`- Evet .`L`katmanlar, toplam aktivasyon hafızası: `L * A`- Evet .
+Her katı aktiflik`A`- Evet.`L`层总激活内存为 `L * A`- Evet.
 
-Tam kontrol noktası (sektör boyutu 1): sadece depolama `L * input_volume`(~`L * 1/10 A`Standart bir transformatör için).`9 * L * A * 1/10`- Evet .
+Tüm ölçüm kontrol noktası`L * input_volume`, Standard Transformer 约为 `L * 1/10 A`, Bölüm`9 * L * A * 1/10`- Evet.
 
-Kontrol noktası her zaman .`k`katmanlar: depolama `L/k * A`Ek olarak .`k-1`aktif segment içindeki katmanların değeri.
+Her gün`k`层一个检查点:保存 `L/k * A`,加上 当前活动段内 `k-1`層の激活──
 
-- Evet .`k = sqrt(L)`, bellek ve yeniden hesaplama maliyeti hem ölçekle `sqrt(L)` En iyi fiyat değişikliği.
+- Evet .`k = sqrt(L)`,内存 ve ağırlık hesaplama maliyetleri`sqrt(L)`缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 缩放, 减, 减ggggggggggggggggggggggggggggg
 
-### Kontrol Noktasına Ne Zaman Gitmemek
+### 何时不做检查点 (Park noktasına gitmediğimde)
 
-- Bir boru hattının en iç katmanları uçuşta zaten.
-- Eğlence hesabına hükmeden ilk ve son katmanlar (transformatörlerde nadirdir).
-- FlashAttention'ı kullanan dikkat çekirdekleri  Flash zaten softmax hızını yeniden hesaplar, bu yüzden ek katman seviyesindeki kontrol işaretlemeyi üstte biraz ekler.
+- Bu süreçler, her neyse tamamlanmalıdır.
+- Eğer ilk aşamada yönetici aşama hesaplanırsa, kontrol noktası yapılmaz; Transformer'de daha az görülebilir.
+- 已使用 FlashAttention 的注意力内核──Flash 已快速重算软max,额外层级检查点新增收益很少──
 
-### Uygulama Şekilleri
+### 实现模式(İndirme Şablonları)
 
-1. **Function wrapper:**Bir bölümü içine sarın `torch.utils.checkpoint.checkpoint(fn, input)`Sadece PyTorch mağazaları .`input`, geriye dönüp her şeyi yeniden hesaplar.
+1. **函数包装（Function Wrapper）：**Kullan .`torch.utils.checkpoint.checkpoint(fn, input)`包装分段──PyTorch 只保存 `input`Diğer içerikleri tersine yüklenmektedir.
 
-2. **Decorator-based:**Etiketlemenin kontrol noktası olarak yapılması gereken katmanlar; eğitmen, hangi bölümlerin toplanıp sarılacağına konfigürasyon zamanında karar verir.
+2. **装饰器方式（Decorator-Based）：**Dönemleri kontrol edilebilir bir şekilde işaretleyip, eğitmenlerin, hangi bölümleri paketleme sırasında belirlemesi gerekir.
 
-3. **Manual explicit recompute:**Sıradan bir alışkanlık olarak geriye geçmeyi kendin yaz.`recompute_forward`Öncekiyi depolanan giriş ile çiftleştirir.
+3. **手动显式重算（Manual Explicit Recompute）：**Özönlü bir şekilde yayılmak, kendi kendini tanımlamak`recompute_forward`, using save of输入重复前向──
 
-Üçü de aynı fonksiyonel sonuç verir.
+Üçüncü işlev sonuçları aynıdır, paketleme makinesi standart alışkanlık yöntemidir.
 
-### TP / PP / FP8 ile etkileşim
+### TP / PP / FP8 ile etkileşim)
 
-- **Tensor parallel:**Kontrol noktası girişleri yeniden hesaplama sırasında toplanmalı veya yeniden dağıtılmalıdır; iletişim maliyetini karşılamak.
-- **Pipeline parallel:**Tipik bir örnektir. Her boru hattının aşamasının ileriye doğru kontrol edilmesi böylece geri sıra mikrobatçlar aktifleşme belleğini yeniden kullanabilmektedir.
-- **FP8 recompute:**amax tarihleri yeniden hesaplama sırasında güncellenmiş orijinal ileri veya FP8 ölçek sürüşleri ile eşleşmelidir.
+- **张量并行（Tensor Parallelism，TP）：**Yeniden hesaplama sırasında kontrol noktası giriş toplanması veya yeniden dağıtılması gerekir, iletişim maliyetini işleme ihtiyacı vardır.
+- **流水线并行（Pipeline Parallelism，PP）：**Genellikle her su akımının aşamasında ön yön ayarlama kontrol noktası, geri dönük olarak tekrar tekrar kullanılır.
+- **FP8 重计算（FP8 Recompute）：**Yenilenme süreci yeniden hesaplama döneminde, tarih, başlangıç öncesi yönüne uyumlu olmalıdır, yoksa FP8 缩放漂移──多数框架会保存缩放快照──
 
 ```figure
 activation-recompute
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Bölümlerle Oyuncak Model
+### 步骤 1:分段玩具模型(Adım 1: Bölümlerle Oyuncak Modelli)
 
 ```python
 import numpy as np
@@ -142,7 +142,7 @@ def model_forward(x, params):
     return h, activations
 ```
 
-### İkinci Adım: Geriye Alışmak İçin Tüm Aktivasyonlara İhtiyaç Var
+### 步骤 2:需要全部激活的朴素反向(Büyük adım 2: Geriye doğru akılsızca Tüm aktivasyonlara ihtiyaç duyma)
 
 ```python
 def model_backward(grad_output, activations, params):
@@ -165,7 +165,7 @@ def model_backward(grad_output, activations, params):
     return g, grads
 ```
 
-### Adım 3: Kontrol Noktası-Her-k hafıza
+### 步骤 3: 每 k 层检查点的内存(Büyük 3: Kontrol Noktası-Her-k Hatıra)
 
 ```python
 def model_forward_checkpointed(x, params, k=4):
@@ -194,7 +194,7 @@ def model_backward_checkpointed(grad_output, saved_inputs, params, k=4):
     return g, grads
 ```
 
-### Dördüncü Adım: Maliyet modeli
+### 步骤 4: Kosten模型(Adım 4: Maliyet Modülü)
 
 ```python
 def checkpoint_cost(n_layers, segment_size, flops_per_layer=1.0):
@@ -224,7 +224,7 @@ def selective_checkpoint_cost(n_layers, attention_fraction=0.15,
     }
 ```
 
-### Adım 5: Hatıra Tahminici
+### 步骤 5:内存估算器(Adım 5: Hatıra Tahminici)
 
 ```python
 def activation_memory_mb(n_layers, hidden=8192, seq=8192,
@@ -240,14 +240,14 @@ def memory_after_checkpoint(n_layers, segment_size, hidden=8192,
     return saved / 1e6
 ```
 
-### Adım 6: Optimal Bölüm Boyutu
+### 步骤 6:最佳分段大小(Adım 6: Optimal Segment Boyutu)
 
 ```python
 def optimal_segment(n_layers):
     return int(round(np.sqrt(n_layers)))
 ```
 
-### Adım 7: Seçimçi Kontrol Noktası Kararı
+### 步骤 7:选择性检查点决策(Adım 7: Seçimçi Kontrol Noktası Kararı)
 
 ```python
 def should_recompute(layer_type, activation_bytes, recompute_flops_ratio):
@@ -258,49 +258,49 @@ def should_recompute(layer_type, activation_bytes, recompute_flops_ratio):
     return False
 ```
 
-## Kullan
+## 使用方法(Yap)
 
-- **torch.utils.checkpoint**- Evet .`from torch.utils.checkpoint import checkpoint`PyTorch'daki kanonik ambalaj. Bir fonksiyonu sarar; sadece girişleri saklar, geriye doğru yeniden hesaplar.
-- **Megatron-Core activation recomputation**: destekler `selective`- Evet .`full`ve`block`2024+ sınır eğitiminde standart.
-- **FSDP2 offload**- Evet .`module.to_empty(device="cpu")`- Evet .`offload_policy`FSDP2'de yeniden hesaplama yerine CPU'ya etkinleştirmelerini kısaltır.
-- **DeepSpeed ZeRO-Offload**: Optimizer durumları ve etkinleştirmeleri için CPU yükü çıkartmak, kontrol noktasını tamamlamak.
+- **torch.utils.checkpoint**- ...`from torch.utils.checkpoint import checkpoint`,PyTorch'ın standart paketleme makinesi, paketleme işlevi, sadece giriş kaydet, ters yönde ağırlık hesaplama
+- **Megatron-Core 激活重计算（Activation Recomputation）**: support `selective`- Evet.`full`- Evet.`block`模式, 2024 yılında başlayan ön kenar eğitim standart seçeneği.
+- **FSDP2 卸载（Offload）**- ...`module.to_empty(device="cpu")`FSDP2'nin 配合`offload_policy`, bitkileri CPU'ya aktive edecek, değil yeniden hesaplayacak.
+- **DeepSpeed ZeRO-Offload**:将优化器状态和激活卸载到CPU,补充检查点策略──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/prompt-activation-recompute-policy.md` model yapılandırmasını (katmanlar, gizli, seq, parti) ve mevcut GPU belleğini alan ve katman başına yeniden hesaplama politikasını (hiçbir / seçici / tam / yüklenme) yayınlayan bir istek.
+本课产 出 `outputs/prompt-activation-recompute-policy.md`,提示词接收模型配置(层数、隐藏维度、序列长度、批量) ve kullanılabilir GPU 内存,输出逐层重计算策略(no / selective / full / offload)
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Doğru olduğunu kontrol et.`model_forward`+ `model_backward`(tam aktivasyon) vs `model_forward_checkpointed`+ `model_backward_checkpointed`Parametre gradiyenti makinenin hassasiyetine eşit olmalıdır.
+1. 验证正确性──比较 `model_forward`+ `model_backward`(完整激活)  ile`model_forward_checkpointed`+ `model_backward_checkpointed`(分段) ◊ parametre 梯度, makinenin doğruluğu sınırında aynı olmalıdır.
 
-2. Tarama bölümü boyutu `k`1 ' den `L`- FLOP'u ve hafızayı çiz.
+2. Büyük bölge olacak.`k`1 扫描den `L`, FLOP'u çizmek, bir dönüş noktasını bulmak.
 
-3. Seçimsel kontrol işaretlemeyi uygulayın: dikkat modülünün girişini, ancak aralarını değil saklayın. 32 katlı bir model için FLOP üst üstlük vs tam katman kontrol işaretlemesini seq=8192'de ölçün.
+3. 实现选择性检查点:保存注意力模块输入,但不保存中间量──对 seq=8192 的 32 层模型,测量对整层检查点的 FLOP 开销──
 
-4. Çıkarma ekleyin. Segment girişlerini simülasyonlu bir "CPU tamponu"na (ayrı bir liste) kaydetin. "PCIe bant genişliği" byte/zaman olarak ölçün ve çıkarma ve yeniden hesaplama arasındaki kesinti noktasını bulun.
+4. 增加卸载──将分段输入保存到模拟的CPU 缓冲区(独立列表)──按字节/时间测量PCIe 带宽,找到卸载与重算的亏平衡点──
 
-5. Gerçek PyTorch transformatörünü , içinde ve dışında bir referans göster .`torch.utils.checkpoint`. hafıza ölçümleri (den`torch.cuda.max_memory_allocated`) ve adım zaman.
+5. Gerçek PyTorch Transformer'a açılsın ve kapatılsın.`torch.utils.checkpoint`Yapmak için hazırlıklı testler yapın.`torch.cuda.max_memory_allocated`测内存,同时测每步时间──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Gradient checkpointing | "Save memory by redoing forward" | Store segment inputs only; recompute intermediates during backward to get gradient-support tensors |
-| Activation recomputation | "Same as checkpointing" | The HPC-flavored name for the same technique |
-| Segment size (k) | "How many layers per checkpoint" | Number of layers whose intermediates are dropped and rematerialized together |
-| Selective checkpointing | "Korthikanti's trick" | Recompute only expensive-to-store activations (attention softmax); keep cheap ones |
-| Full checkpointing | "The naive version" | Recompute every layer's intermediates in every segment |
-| Block checkpointing | "Coarse-grained" | Checkpoint whole transformer blocks; largest granularity |
-| FLOP overhead | "The compute tax" | Extra FLOPs per step = (recompute FLOPs) / (fwd + bwd FLOPs); 33% naive, 5% selective |
-| Activation offload | "Ship to CPU" | Move activations to CPU RAM across forward->backward; alternative to recompute |
-| sqrt-L rule | "The classical optimum" | For uniform-cost layers, optimal checkpoint spacing is sqrt(L) layers |
-| Attention-softmax volume | "The O(L^2) problem" | L^2 * heads * batch floats; dominates activation memory at long contexts |
+| 梯度检查点（Gradient Checkpointing） | “重做前向以省内存” | 只保存分段输入，反向重算中间量，得到梯度所需张量 |
+| 激活重计算（Activation Recomputation） | “就是检查点” | 同一技术在高性能计算（High-Performance Computing，HPC）中的称呼 |
+| 分段大小 k（Segment Size） | “每检查点多少层” | 一同丢弃并重新物化中间量的层数 |
+| 选择性检查点（Selective Checkpointing） | “Korthikanti 的技巧” | 只重算存储昂贵的激活，如注意力 softmax，保留便宜的 |
+| 全量检查点（Full Checkpointing） | “朴素版本” | 重算每段每层的中间量 |
+| 块检查点（Block Checkpointing） | “粗粒度” | 对整个 Transformer 块设置检查点，粒度最大 |
+| FLOP 开销（FLOP Overhead） | “计算税” | 每步额外 FLOPs = (recompute FLOPs) / (fwd + bwd FLOPs)；朴素为 33%，选择性为 5% |
+| 激活卸载（Activation Offload） | “送到 CPU” | 前向到反向期间将激活转移到 CPU 内存，替代重计算 |
+| sqrt-L 规则（sqrt-L Rule） | “经典最优值” | 各层成本相同时，最佳检查点间隔为 $\sqrt{L}$ 层 |
+| 注意力 softmax 体积（Attention-Softmax Volume） | “O(L^2) 问题” | $L^2 \cdot \text{heads} \cdot \text{batch}$ 个浮点数，长上下文下主导激活内存 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Chen et al., 2016 -- "Training Deep Nets with Sublinear Memory Cost"](https://arxiv.org/abs/1604.06174)- ...diğerleri kontrol etmek için resmileştirilen orijinal kağıt.
-- [Korthikanti et al., 2022 -- "Reducing Activation Recomputation in Large Transformer Models"](https://arxiv.org/abs/2205.05198)-- Seçkin etkinleştirme yeniden hesaplama ve resmi maliyet analizi
-- [Pudipeddi et al., 2020 -- "Training Large Neural Networks with Constant Memory using a New Execution Algorithm"](https://arxiv.org/abs/2002.05645)-- ters modunda yeniden maddeleşme yoluyla alternatif sabit hafıza yaklaşımı
-- [Ren et al., 2021 -- "ZeRO-Offload: Democratizing Billion-Scale Model Training"](https://arxiv.org/abs/2101.06840)-- Ölçüsünde aktifleştirme yükü
-- [PyTorch torch.utils.checkpoint docs](https://pytorch.org/docs/stable/checkpoint.html)-- Standart API
-- [Megatron-Core activation recomputation documentation](https://docs.nvidia.com/nemo-framework/user-guide/latest/nemotoolkit/features/memory_optimizations.html)-- Seçkin, tam ve blok modları
+- [Chen 等人，2016：以次线性内存成本训练深度网络](https://arxiv.org/abs/1604.06174)Bu nedenle, bu konuyla ilgili olarak,
+- [Korthikanti 等人，2022：减少大型 Transformer 模型的激活重计算](https://arxiv.org/abs/2205.05198)Seçimsel ağır hesaplama ve biçimlendirme maliyet analizi
+- [Pudipeddi 等人，2020：使用新执行算法以恒定内存训练大型神经网络](https://arxiv.org/abs/2002.05645): Geri yönlü bir modüyle yeniden maddeleşme yoluyla sabit bellek için alternatif bir çözüm elde etmek.
+- [Ren 等人，2021：ZeRO-Offload，让十亿级模型训练普及](https://arxiv.org/abs/2101.06840)Büyük çapta aktiv ve yükleme
+- [PyTorch torch.utils.checkpoint 文档](https://pytorch.org/docs/stable/checkpoint.html): standar applik程序接口(Uygulama Programlama Aracı,API)
+- [Megatron Bridge 激活重计算文档](https://docs.nvidia.com/nemo/megatron-bridge/latest/training/activation-recomputation.html)-- 选择性、全量和分块模式──

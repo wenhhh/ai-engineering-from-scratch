@@ -1,123 +1,125 @@
-# Çoklu Token Tahmin (MTP)
+# 多词元预测(Multi-Token Tahmin,MTP)
 
-> GPT-2'den Llama 3'e kadar her bir gerileme derecesinde olan LLM, pozisyon başına bir kayıp kazanır. DeepSeek-V3 pozisyon başına ikinci bir kayıp ekledi. Bundan sonra token'ı tahmin et. Ekstra 14B parametreleri (671B modelinde) gradient akışı yoluyla ana modele geri distillendi ve eğitilmiş MTP başları, %80+ kabul ile spekülasyonsal dekodlama taslakçıları olarak sonuçta yeniden kullanıldı. 1.8x jenerasyon geçiş ücretsiz geldi. Bu ders, DeepSeek teknik raporundan sıralı MTP modülü oluşturur, kayıp ve paylaşılan baş parametresi düzenini hesaplar ve neden MTP nedensel zinciri koruduğunu açıklarken Gloeckle et al'ın orijinal paralel MTP'si onu kırdı.
+> GPT-2'den Llama 3'e kadar, kendi kendine geri dönüş büyük dil modeli (Autoregressive Large Language Model,LLM) her pozisyonda sadece bir kayıp eğitimi: bir sonraki sözcüğü tahmin etmek (Token) ⋅DeepSeek-V3 her pozisyonda ikinci kayıp artırmak, bir sonraki sözcüğü yeniden tahmin etmek ⋅ 671B'nin üzerinde artmış 14B ′parametrinin, dereceli akış (Gradient Flow) ile bilgi akışı (Kidem) yeniden başlatılması; iyi bir MTP başlığı geliştirilen bir başlık olarak kullanılmaktadır.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 10 · 04 (pre-training a mini GPT), Phase 10 · 15 (speculative decoding)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), Rust
+**Prerequisites:** 阶段 10 · 04（预训练迷你 GPT）、阶段 10 · 15（推测解码）
+**Time:** 约 60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- MTP eğitim hedefini belirtin ve tahmin derinliklerinde ortak kayıptan çıkarın.
-- Gloeckle et al.'ın paralel MTP başlıkları (2024) ile DeepSeek-V3'ün sıralı MTP modülleri arasındaki farkı ve sıralı tasarının nedensel zinciri neden koruduğunu açıklayın.
-- Bir önceden eğitim koşusuna MTP modüllerini eklemek için parametreleri ve hafıza geçişlerini hesaplayın.
-- Bir MTP modülü sıfırdan uygulayın: paylaşılan gömülme, derinlik dönüştürücü bloğu, projeksiyon ve paylaşılan çıkış başlığı.
+- 陈述 MTP 训练目标,推导各预测深度的联合损失(Joint Loss)
+- 解释 Gloeckle 等人的并行 MTP 头(2024) ile DeepSeek-V3 顺序 MTP 模块的区别,以及顺序设计为何保持因果链──
+- 计算预训中增加 MTP 模块的参数和内存开销──
+- Bir MTP 模块:共享嵌入 (Bütündüz gömülmüş) 、各深度的变压器块、投影 (Projection) 及共享输出头 (Bütündüz çıkış başı) ⋅
 
-## Sorun
+## 问题(Problem)
 
-Sonraki belirti tahminleri standart LLM eğitim hedefi. Her gizli durum tam olarak bir şeyi tahmin etmek için denetlenir: hemen sonraki simge. Bu şaşırtıcı derecede zayıf bir sinyal. Bir dizi içinde bulunan bilgilerin çoğu bir simge  yapısı, tutarlılık, gerçeklik, aritmetik akıştan daha öte uzanır. Modelle, bunları, bir bilyon simgelerin üzerinde bir tek sinyal sinyallerini biriktirerek öğrenmek zorundadır.
+Aşağıdaki sözcükler: Önceki Token Tahmin) LLM'nin standart eğitim amacıdır. Her gizli durum: Gizli Devlet: yalnızca bir denetim kabul eder: Öncülük ve sonraki sözcüklerle birlikte. Bu sinyaller insan isteklerinden zayıflar.
 
-MTP soruyor: Ya her gizli durum birden fazla gelecekteki token tahmin etmek için denetlenirse? Gloeckle et al. (Meta, 2024) bunun yardımcı olduğunu gösterdi. Uygulamaları, her biri farklı bir ofset öngörerek omurganın üzerine birkaç bağımsız çıkış başını koydu. Paralel, basit, ama başlar herhangi bir hiyerarşik gelişme olmadan aynı gizli durumu gördü  ve tahminler nedensel olarak zincirlenmedi, bu yüzden spekülasyonsal dekodlama için kullanılamadı.
+MTP  Sorusu: Eğer her gizli durumu aynı anda öngörürse, nasıl olacak?Gloeckle 等人(Meta,2024) bunu etkili bir şekilde gerçekleştirdi.
 
-DeepSeek-V3 (Aralık 2024) MTP'yi, her tahmin derinliğinde nedenci zinciri tutan ardıcıl modüller olarak yeniden tasarladı.`t+1`-`h_i^(0)`Sonra tahmin eder .`t+2`Yeni bir gizli durumdan.`h_i^(1)`Bu da bir arada.`h_i^(0)`- ... ...`E(t+1)`DeepSeek-V3'ün ölçeğinde, 671B ana model ağırlıklarının üzerinde MTP modüllerindeki 14B ekstra parametreler. Bu% 2 overhead daha yoğun eğitim sinyalleri satın aldı ve sonuçta hazır bir spekülasyonsal dekodeleme taslakı aldı.
+DeepSeek-V3 (Yeni Yıl) 2021 (Yeni Yıl) MTP yeniden tasarlanacak, her tahmin derinliğini koruyacak.`h_i^(0)`预测 `t+1`,再将 `h_i^(0)`ile`E(t+1)`Yeni bir gizli durum oluşturmaya gömülmüş.`h_i^(1)`Bu tahminlere göre .`t+2`Bu tür önerilerde bulunur. Her derinliklerde kendi küçük Transformer blokları vardır. Ortak yerleşim ve çıkış başları parametrelerin satışını kontrol eder. DeepSeek-V3'ün büyüklüğünde, 671B ana model ağırlığı dışında MTP modüllerinin toplam 14B parametresi artmıştır. Bu % 2 satış hem daha yoğun bir eğitim sinyali hem de mevcut bir önerme taslak üreticisi sağlar.
 
-Bu ders tek bir MTP modülü oluşturur ve sıfırdan D derinliği kaybı.
+Bu ders, bir MTP modülü oluşturmak ve D derinlik kaybı için.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Sıradan MTP tarifi
+### 顺序 MTP 的构建方法(Sekvensiyel MTP tarifi)
 
-DeepSeek-V3 ekliyor `D`Ana modelin üzerinde MTP modüller.`k`(çünkü)`k = 1..D`) simgeyi derinlikten tahmin eder .`k` yani, `t_{i+k}`konumdan önce bir önbellek verilmiştir.`i`- Evet .
+DeepSeek-V3 , ana model üzerinde büyütülüyor .`D`个 MTP 模块──主模型预测 `t_{i+1}` her bir modül`k`(Ondan `k = 1..D`) belirli bir konuma göre`i`Yaşıtın, tekrar tekrar`k`步,即词元 `t_{i+k+1}`- Evet.
 
-Modül`k`aşağıdakilerden oluşur:
+模块 `k`包含:
 
-- Bir transformatör bloğu .`T_k`Kendi dikkatini ve MLP'yi.
-- Bir projeksiyon matrisi `M_k`Önceki derinlik gizli durumunu birleştiren ve bir sonraki derinlik temel gerçeği simgesi yerleştiren.
-- Paylaşılan yerleşim `E`(Ana modelle aynı).
-- Paylaşılan çıkış başlığı `Out`(Ana modelle aynı).
+- 带有独立注意力 (Akatlılık) 和多层感知机 (Büyük katmanlı algılama makinesi, MLP) 变体器块`T_k`- Evet.
+- 投影矩阵(Projection Matrix)`M_k`, yukarıdaki derinliklerde gizli durum ve aşağıdaki derinliklerde gerçek kelimelerin yerleşimleri ile birleştirilmiştir.
+- Ana model ile aynı paylaşım yerleşimleri `E`- Evet.
+- Üst model ile aynı paylaşılan çıkış başlığı`Out`- Evet.
 
-Eğitim sırasında, pozisyon üzerinden bir önbellek için `i`, derinliklere göre gizli durum:
+訓練時,                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          `i`Önceki, her derinliklerin gizli durumları:
 
-```
-h_i^(0) = main model backbone at position i
-h_i^(k) = T_k( M_k * concat(RMSNorm(h_i^(k-1)), RMSNorm(E(t_{i+k}))) )   for k >= 1
-```
-
-Derinlik tahminleri:
-
-```
-logits_{i+k} = Out(h_i^(k-1))   for k = 1..D
+```math
+\begin{aligned}
+h_i^{(0)} &= \text{main model backbone at position } i \\
+h_i^{(k)} &= T_k\Big( M_k \cdot \mathop{\mathrm{concat}}\big(\mathop{\mathrm{RMSNorm}}(h_i^{(k-1)}), \mathop{\mathrm{RMSNorm}}(E(t_{i+k}))\big) \Big) \quad \text{for } k \ge 1
+\end{aligned}
 ```
 
-Derinlik kaybı , temel gerçeğe karşı çapraz entropi .`t_{i+k}`- ...
+Çeşitli derinlikler:
 
-```
-L_k = CE(logits_{i+k}, t_{i+k})
-```
-
-Derinlikler boyunca eklem kaybı:
-
-```
-L_MTP = (lambda / D) * sum_{k=1..D} L_k
+```math
+\text{logits}_{i+k+1} = \mathop{\mathrm{Out}}(h_i^{(k)}) \quad \text{for } k = 1, \ldots, D
 ```
 
-`lambda`DeepSeek-V3'de ilk %10 eğitim için 0.3 kullanılır ve sonrasında 0.1 kullanılır.`L_main + L_MTP`- Evet .
+Gerçek değerlere göre derinlik kaybı var .`t_{i+k+1}`Çarpışıklık:
 
-### Neden paralel değil, sıralı?
+```math
+L_k = \mathop{\mathrm{CE}}(\text{logits}_{i+k+1}, t_{i+k+1})
+```
 
-Gloeckle'nin orijinal paralel MTP'sinde D çıkış başları vardı, her biri doğrudan `h_i^(0)`Her baş tahmin ediyor .`t_{i+k}`Bu trenler iyi, ama tahminler birbirine bağlı değil.`head_1`Yardımcı çıkış .`head_2` kafalar paralel ateş eder.
+跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨深度 跨 跨深度 跨深度 跨深度 跨 跨深度 跨深度 跨深度 跨 跨深度 跨 跨 跨深度 跨 跨 跨深度 跨 跨 跨深度 跨 跨深度 跨 跨 深度 跨 跨 跨 深度 跨 深度 跨 跨 跨 深度 跨 跨 跨 深度 跨 深 深 深 深 深 深 深 深 深 深 深 深 深 深     深      深                                                                    
 
-DeepSeek-V3'ün dizaynı devamlı inşa ediliyor.`h_i^(k)`-`h_i^(k-1)`artı gerçek bir sonraki simge yerleştirme `E(t_{i+k})`Bu sebepli zinciri korur: tahmin etmek .`t_{i+k+1}`, derinlik modülü `k+1`Ne olduğunu görüyor.`t_{i+k}`Bu, yapısal olarak bir autoregressive dekoder'in kendi çıkışını tüketmesine benzer.
+```math
+L_{\text{MTP}} = \frac{\lambda}{D} \sum_{k=1}^{D} L_k
+```
 
-Sonuç: besin `h_i^(k-1)`ve taslağı`t_{i+k}`modülüne`k+1`, bir tahmin edin .`t_{i+k+1}`Tekrarlıyorum. Bu tam olarak EAGLE tarzı bir taslak, eğitimli MTP modülü kullanarak taslak ağ. DeepSeek-V3 ilk MTP modülü üzerinde %80+ kabul ve ~1.8x hızlanma rapor ediyor.
+`lambda`Daha küçük bir ağırlıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılıklılık`L_main + L_MTP`- Evet.
 
-### Parametre muhasebe
+### Neden sıradan değil paralel kullanılır?
 
-Gizli bir model için .`h`ve kelime hazinesi `V`- ...
+Gloeckle'nin ilk paralel MTP'de D                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 `h_i^(0)`, aynı kemikten gizli durum tahmin`t_{i+k}`︎ normal eğitim yapılır, ama öngörüler birbirine karşı koşullar ︎ kullanılamaz ︎`head_1`Çıkışlı yardım`head_2`Çünkü onlar da aynı şekilde yürürler.
 
-- Ana model: milyarlarca parametre, artı bir çıkış başlığı boyutu `V * h`- Evet .
-- Paylaşılan çıkış başı: Ana modelin başını tekrar kullanın.
-- Paylaşılan yerleştirme: Ana modelin yerleştirmesini yeniden kullan.
-- MTP modülü başına:
-  - Proje `M_k`- Evet .`(2h) * h = 2h^2`- Evet .
-  - Transformer blokları `T_k`: dikkat (`4h^2`MHA için) artı MLP (genellikle `8h^2`SwiGLU için 8/3 oranı ile.`12h^2`- Bir blok için.
+DeepSeek-V3'ün dizayn sırası`h_i^(k-1)`和真实下一词元嵌入 `E(t_{i+k})`Yapım`h_i^(k)`Bu, sonuç zincirini koruyor.`k`模块预测 `t_{i+k+1}`Görüyorum.`t_{i+k}`MTP 模块, yapısal olarak kendi kendini çözücü ile aynı şekilde çıkarılır, bu nedenle MTP 模块 doğrudan önerme çözücüye bir taslak üreticisi olarak kullanılabilir.
 
-Modül başına toplam ekme: `~14h^2`DeepSeek-V3 için.`h = 7168`, D = 1 modül: `~14 * 7168^2 = ~720M`DeepSeek-V3 raporları 14B  fark çoğunlukla uzman katmanları MTP modülünde de MoE olmak.
+推理时,将 `h_i^(k-1)`和草稿词元 `t_{i+k}`输入模块 `k`- Al .`t_{i+k+1}`Bu, EAGLE 式草稿生成, sadece iyi bir MTP 模块 olarak eğitim görecektir 草稿 ağı olarak.
 
-### Spekülatör çözme ödülü
+### 参数核算 (parametre muhasebe)
 
-Ön eğitim sırasında, MTP modülleri eğitimini yaklaşık %10 yavaşlatır (daha ileri hesaplama, ekstra kayb).
+对于藏维度为 `h`、词表大小为 `V`Model:
 
-1. Denser eğitim sinyali. Her gizli durum D+1 denetim hedeflerini görür. MMLU, GSM8K, MATH, HumanEval üzerindeki ölçülmüş etki: DeepSeek-V3'ün ablasiyonlarında tutarlı birkaç yüzde puan iyileştirmeler.
+- Önemli model: milyarlarca parametre, artı büyüklükte`V * h`Çıkışın başı...
+- 共享输出头:重用主模型的头,不增加参数──
+- 共享嵌入:重用主模型的嵌入,不增加参数──
+- Her MTP modülü:
+  - 投影 `M_k`- ...`(2h) * h = 2h^2`- Evet.
+  - Transformer 块 `T_k`Dikkatli olmak için çok fazla dikkatli olmak için çok fazla dikkatli olmak için çok fazla dikkatli olmak için çok fazla dikkatli olmak için çok fazla dikkatli olmak için çok fazla dikkatli olmak için çok fazla dikkatli olmak için çok fazla dikkatli olmak için çok fazla dikkatli olmak için çok fazla dikkatli olmak için çok fazla dikkatli olmak için çok fazla dikkatli olmak için çok fazla dikkatli olmak için çok fazla dikkatli olmak için çok fazla dikkatli olmak için çok fazla dikkatli olmak için çok fazla dikkatli olmak için çok fazla dikkatli olmak için çok fazla dikkatli olmak için çok fazla dikkatli olmak için çok fazla dikkatli olmak için çok fazla dikkatli olmak için çok fazla dikkatli olmak için çok fazla dikkatli olmak için çok fazla dikkatli olmak için çok fazla dikkatli olmak için çok fazla dikkatli olmak için çok fazla dikkatli`4h^2`)加 MLP(比例8/3 `8h^2`), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ),)`12h^2`- Evet.
 
-2. MTP modülü, önümüzdeki birkaç token'ı tahmin etmek için zaten eğitilmiştir. Bir proje ağı olarak yeniden tasarlanmıştır, %80+ kabul oranları sunar. Bu seviyede, N=3 veya N=5 spesifik çözme 1.8x throughput verir. İlk kez sonuçlar çıkarırken %10 eğitim süresi maliyeti ödenir.
+Her bir modülün ekseji parametre toplamı`~14h^2`DeepSeek-V3 için.`h = 7168`,D = 1 模块的理论参数为 `~14 * 7168^2 = ~720M`❖ DeepSeek-V3  rapor 14B, fark öncelikle MTP 模块中的专家层也采用混合专家 (Büyük Uzmanlar Karışığı, MoE) ❖
 
-### KİÇİN ile ilişki
+### 推测解码的收益(Spekülatör-dekodlama ödeme)
 
-EAGLE, küçük bir taslak modeli önceden eğitimden sonra SEPARATEL olarak eğitir. MTP taslakı önceden eğitim içine pişirir.
+预训期间,MTP 模块sı eğitimleri% 10 oranında yavaşlatmıştır çünkü daha fazla ön hesaplama ve ek kaybın gerektirilir.
 
-| Dimension | EAGLE-3 | MTP (DeepSeek-V3) |
+1. Daha yoğun bir eğitim sinyalleri. Her gizli durum D+1 个监督目标.
+
+2. 推理时免费获得推测解码草稿网络──MTP 模块 has been trained for prediction after several words,改作草稿网络 after acceptance rate exceeds 80%──N=3 veya N=5'in önerme çözümü bu seviyede, ilk düşünme sırasında %10'luk eğitim süresi maliyetinin 1.8 katı 吞吐量 olarak elde edilebilir──
+
+### ÖGLE ile ilişki
+
+EAGLE, önceden eğitimden sonra tek başına eğitimli küçük taslak modelini, MTP ise hazırlık eğitimi önceden eğitimle birleştirir.
+
+| 维度 | EAGLE-3 | MTP (DeepSeek-V3) |
 |-----------|---------|------------------|
-| When trained | Post-pre-training | During pre-training |
-| Backward-compatible with existing weights | Yes | No (need to re-train) |
-| Draft params | 1-2 transformer layers | 1 transformer block + projection |
-| Acceptance rate | 0.88-0.92 | 0.80+ at depth 1 |
-| Benefit beyond speedup | Speculative decoding only | Denser training signal + speedup |
+| 训练时机 | 预训练之后 | 预训练期间 |
+| 是否兼容现有权重 | 是 | 否（需要重新训练） |
+| 草稿参数 | 1–2 层 Transformer | 1 个 Transformer 块 + 投影 |
+| 接受率 | 0.88–0.92 | 深度 1 时超过 0.80 |
+| 加速之外的收益 | 仅推测解码 | 更密集的训练信号 + 加速 |
 
 ```figure
 multi-token-predict
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-`code/main.py`MTP modülü bir son son oluşturur: paylaşılan gömülme, projeksiyon, transformatör bloğu, paylaşılan çıkış başlığı. Daha sonra kısa bir sentetik dizide derinlik çapraz entropi kaybını hesaplar ve bileşenler tarafından parametrelerin sayısını yazdırır. 32 jetonlu bir oyuncak sözlük sayısı okunur.
+`code/main.py`端到端构建单个MTP 模块,包括共享嵌入,投影,变压器块和共享输出头――, ardından kısa bir sentez dizisinde, her derinliğin交叉损失ı hesaplanır,并按组件印参数――, Toy örneği 32 kelime kelimesinin kelime tablosunu kullanır, sayı değerini okumak için kolaydır.
 
-### Adım 1: Paylaşılan yerleştirme masası
+### 步骤 1:共享嵌入表(Adım 1: paylaşılan gömülü masa)
 
-Tek bir tane .`vocab_size x hidden`Tablo, her derinlikte ana model ve her MTP modülü tarafından kullanılır.
+Hükümetin ve her derinliğin tüm MTP modüllerinin aynı bir kullanımı var.`vocab_size x hidden`Çıkarım. İkinci bir bölüm değil aynı bir bölüm.
 
-### Adım 2: derinlik kombinasyonu
+### 步骤 2:各深度的组合(Adım 2: derinlik birleştirme)
 
 ```python
 def combine(prev_hidden, next_token_embed, M_k):
@@ -127,78 +129,78 @@ def combine(prev_hidden, next_token_embed, M_k):
     return projected
 ```
 
-Gerçek DeepSeek-V3 iki RMSNormed vektörünü birleştirir .`[2h]`ve bir `h x 2h`Oyuncak stdlib kısaltması için vektör eklemesini kullanıyor.
+Gerçek DeepSeek-V3 iki geçiş yoluyla geçer.`[2h]`, tekrar kullan `h x 2h`矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 矩阵投影── 量加── 矩阵投放
 
-### Adım 3: K derinliğinde transformatör blok
+### 步骤 3:深度 k 的 Transformer 块(Adım 3: k derinliğinde transformer blok)
 
-Kendi dikkatini artı MLP. Oyuncakta, bir katmanlı bir çizgiden dikkat bloğu ve SwiGLU MLP yapıyı numpy olmadan görünür tutmaktadır.
+Kendi dikkatli olmak, ayrıca net bir yapı görmek için kullanılır.
 
-### 4. adım: Paylaşılan çıkış başlığı
+### 步骤 4:共享输出头(Adım 4: paylaşılan çıkış başlığı)
 
-Ana modelin çıkış projesi tekrar kullanın.
+复用主模型的输出投影, get over the whole词表的未归化分数 (Logits) ⋅
 
-### Adım 5: Derinlik kaybı
+### 步骤 5:各深度损失(Büyük 5 adım: derinlik kaybı)
 
-Softmax'ın (logits) karşı karşıya geçiş sırasında yeraltı gerçeği simgesi karşı karşıya geçmesi`k`- Deniz derinliklerinde toplanıp `lambda / D`Ölçekleme faktörü.
+计算 softmax (logits)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      `k+1`处真实词元的交叉,再用 `lambda / D`缩放系数汇总各深度损失──
 
-### Adım 6: Parametre muhasebe
+### 步骤 6:参数核算(Adım 6: parametre muhasebe)
 
-Toplam parametreler sayısını, paylaşılan (eğlenme, baş) sayısını ve modül başına ek sayıyı basın.
+印总参数、共享部分(嵌入、输出头) 参数, yanı sıra her modülün ek参数 sayısı── MTP 额外参数与主模型规模之比比──
 
-## Kullan
+## 使用方法(Yap)
 
-MTP, DeepSeek-V3 (Aralık 2024) ve DeepSeek-R1 serisine entegre edilmiştir.
+DeepSeek-V3 (Yeni Yıl) ve DeepSeek-R1 (Yeni Yıl)
 
-- DeepSeek'in kendi servis yığını, MTP modülleri kasadan çıkmış spekülatör kodlayıcılar olarak tüketir.
-- vLLM ve SGLang'ın Nisan 2026'dan itibaren DeepSeek-V3 MTP için entegrasyon yolları vardır.
-- AMD'nin ROCm SGLang öğretim kitabı, V3 kontrol noktasında ölçülen 1.8× hızlandırma ile belirli bir MTP spekülasyonsal dekodlama yapılandırmasını gösterir.
+- DeepSeek kendiliğinden servis 可直接将 MTP 模块用作推测解码器──
+- 截至 2026年 4月,vLLM 和 SGLang 提供 DeepSeek-V3 MTP 集成路径──
+- AMD'nin ROCm SGLang öğretimi, spesifik MTP 推测解码配置, v3 检查点 (checkpoint) 实测加速 1.8 倍──
 
-Yeni bir eğitim öncesi koşuda MTP'yi ne zaman kullanmalısınız:
+Yeni ön eğitim görevlerinde MTP kullanmak:
 
-- Bütün antrenman öncesi boru hattını kontrol ediyorsun ve daha yoğun bir antrenman sinyali bankalamak istiyorsun.
-- Model'e ölçekte hizmet vereceğini ve spekülasyonu ücretsiz olarak çözmek istediğini biliyorsun.
-- Gizli boyutunuz en az 4096'dır. 1B ölçekinde, üst maliyet kazançtan daha fazla zarar verir.
+- Tuğla hattını kontrol ediyorsun, daha yoğun bir eğitim sinyalini almak istiyorsun.
+- Büyük çapta model hizmetleri sağlayacağınızı emin olun.
+- 1B'de, satışların olumsuz etkisi kazançtan daha büyüktür.
 
-Ne zaman yapmamak:
+何時不使用:
 
-- MTP modülü eğitilmemiş.
-- Temel bir temel çizgiyi karşılaştırmak için araştırma modelleri.
+- 微调已有的预训练密模型(Dense Model):MTP 模块尚未训练──
+- MTP Yapılarını Değiştirecek.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-mtp-planner.md`. Eğitim öncesi bir çalışma özellikini (model boyutu, veriler, hesaplama) göz önüne alarak, MTP'yi entegre etme planını gönderir: derinlik sayısı D, `lambda`Zamanlama, hafıza yükleme ve sonucu zaman spekülasyonu çözme kabloları.
+本课产 出 `outputs/skill-mtp-planner.md`△ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △                                                                                  `lambda`调度、内存开销,以及推理时推测解码的连接方式──
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`.Sintez sinyali güçlendikçe derinlik kaybının monoton olarak azalmasını göster.Sintezi sabit bir kalıp kullanmak için değiştirin ve hem derinlik-1 hem de derinlik-2 kaybının birleştiğini doğrulayın.
+1. 运行  İşlem`code/main.py` Tüm derinlik kaybını, sentetik sinyallerin güçlendirilmesi ve tek bir şekilde düşmesi ile göstermek.
 
-2. D = 1 MTP modülü olan yoğun 70B modeli için (goyduğu 8192, 80 katman) parametreler üstünü hesaplayın. DeepSeek-V3 rapor ettiği 14B üstünü karşılaştırın. DeepSeek'in sayısının neden daha yüksek olduğunu açıklayın: MTP transformatör bloku aynı MoE yapısını miras alır ve modül başına parametreler sayısını yükseltir.
+2. 計算密 70B 模型(隐藏维度 8192、80 层) D=1 个 MTP 模块的参数开销, DeepSeek-V3 报告的 14B 比较──解释后者为何更高:MTP Transformer 块继承了相同的MoE 结构,增加了每块参数──
 
-3. Oyuncakta D=2 uygulamak: h^(1) alan ve tahmin eden ikinci bir MTP modülü ekle`t_{i+2}`- Ortak kayıp ve parametreler hesaplamaları DeepSeek kağıdının 19-21 denklemlerine uygun olduğunu kontrol edin.
+3. Oyuncak sürümünde D=2 gerçekleştir: İkinci MTP modülü ekle, al$h^{(1)}$Not:`t_{i+3}` Testing Joint Loss and Parameter Accounts with DeepSeek 论文公式 1921 一致──
 
-4. Oyuncakları paralel MTP'ye (Gloeckle tarzı) değiştirin: D çıkış başlıklarını ana gizli durumun üstüne ekleyin, her biri farklı bir sıyrıtı öngörür.
+4. Oyuncak versiyonu değiştirmek için paralel MTP (Gloeckle): Ana gizli durum üzerinde D 个输出头, kendi tahminleri farklı yönlü konumlarda bulunmaktadır. Aynı sentez sinyallerinde farklı derinlik kaybı karşılaştırılır.
 
-5. Eğlence tarzında bir taslak olarak eğitimli MTP modülü kullanın: önermek için k modülünü çağırın `t_{i+k}`Bu taslak tokenlerinin kabul oranını, baş modelin beklenen bir dizi üzerinde tahminlerine göre ölçün. Oyuncak üzerinde %50+'e ulaşırsanız, empiri MTP-as-draft özelliğini yeniden üretmiş olursunuz.
+5. İyi bir eğitim MTP 模块用作 EAGLE 式草稿网络:推理时调用模块 k 提议 `t_{i+k+1}` On left out sequence (Held-Out Sequence) üzerinde,对照主模型预测量草稿词元接受率── Eğer oyuncak sürümü %50'den fazla olursa, MTP'nin yapılabilir bir taslak ağının deneyim özelliklerini yeniden ortaya çıkarabilir──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| MTP module | "Extra loss block" | A small transformer block plus projection that predicts a token `k` positions ahead of the main model |
-| Prediction depth | "Which offset" | The integer `k` such that module `k` predicts `t_{i+k}` from prefix through position `i` |
-| Parallel MTP | "Gloeckle-style" | D independent heads on the same backbone hidden state, no conditional chain |
-| Sequential MTP | "DeepSeek-V3 style" | Each module conditions on the previous depth's hidden state plus the next token's embedding; preserves causal chain |
-| Shared output head | "Reuse the main head" | The MTP modules call the main model's LM head, not a separate output projection |
-| Shared embedding | "Reuse the main table" | Same vocabulary embedding table is used everywhere; no duplicate parameters |
-| Projection matrix M_k | "Combine hidden + next-token" | An `h x 2h` linear layer that folds the previous hidden state and the target-token embedding into the next depth's input |
-| Joint loss L_MTP | "Averaged extra losses" | Arithmetic mean of per-depth cross-entropy losses, scaled by `lambda` |
-| Acceptance rate at depth 1 | "How often MTP draft is right" | The rate at which the D=1 MTP module's top-1 prediction equals the main model's top-1 prediction; 80%+ on DeepSeek-V3 |
-| Lambda weighting | "Extra-loss importance" | Per-depth scaling factor; 0.3 at start of training, 0.1 later on DeepSeek-V3 |
+| MTP 模块（MTP Module） | “额外损失块” | 小型 Transformer 块加投影，预测主模型前方 `k` 个位置的词元 |
+| 预测深度（Prediction Depth） | “哪个偏移” | 整数 `k`；模块 `k` 从截至位置 `i` 的前缀预测 `t_{i+k+1}`（主模型为深度 0，预测 `t_{i+1}`） |
+| 并行 MTP（Parallel MTP） | “Gloeckle 式” | D 个独立头读取同一骨干隐藏状态，没有条件依赖链 |
+| 顺序 MTP（Sequential MTP） | “DeepSeek-V3 式” | 每个模块以上一深度隐藏状态及下一词元嵌入为条件，保持因果链 |
+| 共享输出头（Shared Output Head） | “复用主输出头” | MTP 模块调用主模型的语言模型（Language Model，LM）头，不另建输出投影 |
+| 共享嵌入（Shared Embedding） | “复用主嵌入表” | 各处使用同一词表嵌入表，不重复参数 |
+| 投影矩阵 $M_k$（Projection Matrix） | “合并隐藏状态与下一词元” | `h x 2h` 线性层，将上一隐藏状态与目标词元嵌入合并为下一深度的输入 |
+| 联合损失 $L_{\text{MTP}}$（Joint Loss） | “额外损失取平均” | 各深度交叉熵损失的算术平均，再乘 `lambda` |
+| 深度 1 接受率（Acceptance Rate at Depth 1） | “MTP 草稿多常正确” | D=1 模块的最高分预测与主模型最高分预测一致的比例；DeepSeek-V3 超过 80% |
+| Lambda 加权（Lambda Weighting） | “额外损失的重要性” | 各深度缩放系数；DeepSeek-V3 在训练开始时为 0.3，之后为 0.1 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [DeepSeek-AI — DeepSeek-V3 Technical Report (arXiv:2412.19437)](https://arxiv.org/abs/2412.19437) toplam bir dizi MTP açıklaması (Bölüm 2.2), ortak kayıp denklemleri ve sonuçta 1.8× hızlandırma dahil
-- [Gloeckle et al. — Better & Faster Large Language Models via Multi-token Prediction (arXiv:2404.19737)](https://arxiv.org/abs/2404.19737) paralel MTP temel hattı DeepSeek'in tasarımı
-- [DeepSeek-V3 model card on Hugging Face](https://huggingface.co/deepseek-ai/DeepSeek-V3) 685B toplam (671B ana + 14B MTP), yerleştirme notları
-- [Leviathan et al. — Fast Inference from Transformers via Speculative Decoding (arXiv:2211.17192)](https://arxiv.org/abs/2211.17192) spekülatör kodlama çerçevesinin MTP'si
-- [Li et al. — EAGLE-3 (arXiv:2503.01840)](https://arxiv.org/abs/2503.01840) EAGLE'nin 2025 tarihli tasarımı, karşılığı MTP ile rekabet ediyor
+- [DeepSeek-AI：DeepSeek-V3 技术报告（arXiv:2412.19437）](https://arxiv.org/abs/2412.19437)MTP açıklaması: (§ 2.2 节), birleşik kayıp formülü ve 1.8 倍加速的推理を含む.
+- [Gloeckle 等人：通过多词元预测构建更好、更快的大语言模型（arXiv:2404.19737）](https://arxiv.org/abs/2404.19737):DeepSeek 设计所改进的并行 MTP 基线──
+- [Hugging Face 上的 DeepSeek-V3 模型卡（Model Card）](https://huggingface.co/deepseek-ai/DeepSeek-V3)Genel sayı: 685B(671B 主模型 + 14B MTP)及部署说明。
+- [Leviathan 等人：通过推测解码实现 Transformer 快速推理（arXiv:2211.17192）](https://arxiv.org/abs/2211.17192):MTP 所接入的推测解码框架──
+- [Li 等人：EAGLE-3（arXiv:2503.01840）](https://arxiv.org/abs/2503.01840)EAGLE'nin 2025 yılının taslak yapısı, MTP ile karşı karşıya­lıkta.

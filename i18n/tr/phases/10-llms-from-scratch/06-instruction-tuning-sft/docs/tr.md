@@ -1,36 +1,36 @@
-# Görev ayarlama (SFT)
+# İnstrüksiyon Düzenleme,SFT)
 
-> Bir temel model bir sonraki token'ı tahmin eder. İşte bu. talimatları takip etmez, soruları cevaplamaz veya zararlı istekleri reddetmez. SFT bir token öngörücü ile yararlı bir asistan arasındaki köprüdür. Hiç konuştuğunuz her model - Claude, GPT, Llama Chat - bu adımdan geçti.
+> 基础模型只会预测下一个词元,仅此而已―― bu, talimatları takip etmez, sorulara cevap verir veya zararlı istekleri reddeder――监督微调 (SFT) 监督微调 (SFT) 监督微调 (SFT) 监督微调 (SFT) 监督微调) 监督微调 (SFT) 监督微调 (SFT) 监督微调) 监督微调 (SFT) 监督微调 (SFT) 监督微调 (SFT) 监督微调) 监督微调 (SFT) 监督微调 (SFT) 监督微调 (SFT) 监督微调) 监督微调 (SFT) 监督微调 (SFT) 监督微调 (SFT) 监督微调 (SFT) 监督微调 (SFT) 监督微调 (SFT) 监督微调) 监督微调 (SFT) 监督微调 (SFT) 监督微调) 监督微调 (SFT) 监督微调 (SFT) 监督微调 (SFT) 监督微调) 监督微调 (SFT) 监督微调 (SFT) 监督微调 (SFT) 监督微调 (SFT) 监督微调 (C) 监督微调) 监督微调 (C) 监督微调 (C) 监督调 (C) 监督调调 (C) 监督调 (C) 监督调 (C) 监督调 (C)
 
 **Type:** Build
 **Languages:** Python (with numpy)
-**Prerequisites:** Phase 10, Lesson 04 (Pre-Training a Mini GPT)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 10，第 04 课（预训练迷你 GPT）
+**Time:** ~90 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Temel dil modelini talimatları takip eden bir asistan olarak dönüştüren denetlenmiş ince ayarlama (SFT) uygulaması
-- Sistem, kullanıcı ve yardımcı rolleri ile sohbet şablonları kullanarak eğitim verilerini biçimlendirin ve yardımcı olmayan tokenlerde maske kaybı
-- SFT'nin neden gerekli olduğunu açıklayın: Temel modeller soruları cevaplamak yerine metni devam ettirir
-- SFT kalitesini, temel model ile ince ayarlanmış model cevaplarını, uzun süreli bir talimat kümesi üzerinde karşılaştırarak değerlendirin.
+- 实现监督微调 (SFT), temel dil modelini emirlere uymak için yardımcı olarak kullan
+- Kullanımlı sistem, kullanıcı, yardımcı rollerin sohbet modeli biçimlendirme eğitim verileri, ve yardımcı olmayan kelimelerdeki kayıpları korumak
+- Neden SFT'ye ihtiyaç olduğunu açıklayın:
+- SFT kalitesini değerlendirmek için, bırakılan talimat kümesi üzerinde temel model ile küçük modelle karşılaştırın.
 
-## Sorun
+## 问题(Problem)
 
-Bir modelin bir dizi verildiğinde bir sonraki simgeyi tahmin edebilmesi için ders 04'te eğitim almışsınız. "Transformer mimarisi" olarak besleyebilir ve "doğal dil işlemesinde devrim yarattı".
+第4 课训练的模型能根据序列预测 下一个词元──输入 "Transformer mimarisi",它可能续写"doğal dil işleme devrimi yaptı. "──作为下一词元预测器,这已经不错──
 
-Şimdi bunu deneyin: "Fransa'nın başkenti nedir?" diye besleyin. Temel model "Paris"e cevap vermez. Bu, "Almanya'nın başkenti nedir? İspanya'nın başkenti nedir?" çünkü sorular listesi içeren belgelerden öğrendi. Ya da "çok insanın sorduğu bir soru" olabilir çünkü bu bir sonraki belirti devamı olabilir. Modelde " cevabı " kavramı yoktur. Sadece devam ediyor.
+现在输入 "Fransa'nın başkenti nedir?"──基础模型不会回答 "Paris.",而是继续这个模式──它可能输出 "Almanya'nın başkenti nedir? İspanya'nın başkenti nedir?",因为它从包含问题列表的文档中学习过;也可能输出 "bu bir soru, birçok insanın sorduğu bir soru",因为这是合理的下一词元续写──模型没有*回答*的概念,只懂*续写*──
 
-Bu GPT-3 (temel model, Haziran 2020'de yayınlandı) ve ChatGPT (özetle ayarlanmış, Kasım 2022'de yayınlandı) arasındaki farkdır. Aynı mimarlık. Aynı önceden eğitim. Fark, modelin konuşma örneğini takip etmeyi öğrettiği dikkatle hazırlanmış (özet, yanıt) çiftler arasında 20.000 ila 100.000 arasıdır.
+Bu, 2020 yılının Haziran ayında yayınlanan temel model GPT-3, 2022 yılının Kasım ayında yayınlanan  talimatlı küçük düzenleme ChatGPT arasındaki farkı.
 
-Stanford Alpaca, milyonlarca örneğe ihtiyacınız olmadığını kanıtladı. Mart 2023'te, GPT-3.5 tarafından üretilen sadece 52.000 talimat- yanıt çiftine Llama 7B'yi ince ayarladılar.$600. The result was a chatbot that could follow instructions, answer questions, and hold conversations. Not as good as ChatGPT, but shockingly close for $600 ve birkaç saat eğitim.
+Stanford Alpaca  kanıtlamak için milyonlarca örnek gerekmiyor. 2023 yıl 3 月, sadece GPT-3.5 生成 52,000 talimat ve cevap için Llama 7B, toplam maliyet kullanıyorlar.$600。得到的聊天机器人能遵循指令、回答问题、进行对话。虽不如 ChatGPT，但只花 $600 ve birkaç saatlik antrenman çok yakın, şaşırtıcı.
 
-Meta'nın Llama 2 Çat'ı ilk SFT aşamasında sadece ~ 27.000 yüksek kaliteli örnek kullanmıştır. Anahtar anlayış: kalite miktardan daha önemlidir. Yetkin notatörler tarafından yazılan 27.000 örnek, internetten kaydırılan 1 milyon gürültülü örneği yendi.
+Meta'nın Llama 2 Chat ilk SFT 阶段 sadece yaklaşık 27.000 高质量样本を使用します。 önemli olan ise kaliteyi kazanma oranıdır: usta bir etiketçi tarafından yazılan 27.000 个例, İnternetten elde edilen 100.000 带噪例lerden iyidir。
 
-## Anlaşım
+## 概念(Konsep)
 
-### SFT'nin Gerçekte Yaptıkları
+### SFT 实际做了什么 (SFT Aslında Ne Yapıyor)
 
-Denetimli Fine-Tuning, eğitim öncesi eğitimden önceki eğitim döngüsünü sürdürüyor -- ileri geçiş, hesap kaybı, geri geçiş, güncelleme ağırlıkları -- ama farklı bir veri türü üzerinde.
+监督微调延续预训的同一训练循环:前向传播、计算损失、反向传播、更新权重,但改用不同类型的数据──不再训练原始文本,而是训练结构化对话:
 
 ```json
 {
@@ -40,15 +40,15 @@ Denetimli Fine-Tuning, eğitim öncesi eğitimden önceki eğitim döngüsünü 
 }
 ```
 
-Model, Paris'in Fransa'nın başkenti olduğunu zaten biliyor. Bunu Wikipedia, ders kitapları ve web sayfalarında önceden eğitim sırasında öğrendi. SFT model'e yeni gerçekleri öğretmez. Model'e yeni bir * davranış * öğretir: bir soru gördüğünde cevap ver. Bir talimat gördüğünde tamamlama ver. Zararlı bir talebi gördüğünde reddetme ver.
+模型已经知道巴黎是法国首都,这是Wikipedia,教科书和网页预训中学到的. SFT yeni gerçekleri öğretmez, yeni davranışları öğretir.
 
-Bunu şöyle düşünün: önceden eğitim model bilgisini verir. SFT model davranışlarını verir.
+Bu şekilde anlayabilirsiniz: pre training give model knowledge,SFT öğret model nasıl bir cevap elde eder.
 
-### Veriler biçimi
+### 数据格式(Veriler biçimi)
 
-Endüstriyi üç format yönetiyor. Her biri aynı bilgileri kodlıyor -- kim ne dedi -- farklı sınırlayıcılarla.
+Yapımcılık, üç biçimi kullanıyor.
 
-**Alpaca Format**(Stanford, Mart 2023):
+**Alpaca 格式（Alpaca Format）**,Stanford,2023年 3月:
 
 ```json
 {
@@ -58,9 +58,9 @@ Endüstriyi üç format yönetiyor. Her biri aynı bilgileri kodlıyor -- kim ne
 }
 ```
 
-Basit ve yaygın olarak kullanılan.`input`Stanford, GPT-3.5 tarafından 600 dolara üretilen bu formatta 52.000 örnek yayınladı. Bu açık kaynaklı talimat ayarlama hareketine yol açtı.
+Bu biçim basit ve yaygın olarak kullanılır.`input`字段可选,许多命令无需额外上下文──Stanford  GPT-3.5 tarafından üretilen, 600 $ maliyetli, açık kaynaklı talimatların küçük bir dalga başlattığı bu biçimin 52.000 örneklerini yayınladı──
 
-**ShareGPT Format**(Topluluk, 2023):
+**ShareGPT 格式（ShareGPT Format）**,社区,2023 yıl:
 
 ```json
 {
@@ -74,9 +74,9 @@ Basit ve yaygın olarak kullanılan.`input`Stanford, GPT-3.5 tarafından 600 dol
 }
 ```
 
-Vicuna, kullanıcılar tarafından paylaşılan ChatGPT transkriptlerinden alınan 70.000 ShareGPT sohbetinden eğitim aldı.
+支持多轮对话(Multi-turn konuşma) ・ 字段使用"human" 和 "gpt",与实际模型无关──Vicuna 在 70,000 段 ShareGPT 对话上训练,这些对话来自用户分享的 ChatGPT 记录──
 
-**ChatML Format**(OpenAI, birçok açık kaynaklı modelde kullanılır):
+**ChatML 格式（ChatML Format）**OpenAI, çok çeşitli açık kaynaklı modeller kullanılıyor:
 
 ```
 <|im_start|>system
@@ -87,98 +87,98 @@ What is the capital of France?<|im_end|>
 The capital of France is Paris.<|im_end|>
 ```
 
-Özel token kullanır (`<|im_start|>`- Evet .`<|im_end|>`Bu tokenler, ince ayarlama sırasında tokenizer'in sözlüküne eklenir. Qwen, Yi ve diğer birçok model ChatML kullanır.
+使用特殊词元(Özel simgeler)`<|im_start|>`- Evet.`<|im_end|>`分隔角色──微调时将这些词元加入分词器词表──Qwen、Yi 等 ChatML kullanan birçok model kullanmaktadır──
 
-Üç format da aynı şeyi başarıyor: modeline "Bu talimat, bu cevap, bu örneği öğrenin" diyorlar.
+Üç biçim aynı şeyi yapıyor: anlatın model, bu emir, bu cevap, öğrenin bu model.
 
-### Neden İşe Yararlı
+### Neden işe yarıyor?
 
-Model, dilini önceden öğrenmiş ve cevaplar ile takip edilen soruların, talimatların ardından tamamlamaların ve insanlar arasındaki sohbetlerin milyarlarca örneğini görmüştür.
+模型 has been through pre-training mastery language, has seen billions of questions, has seen answers, has seen instructions, has seen the content, has seen the conversation with people. 模型 has been through pre-training language, has seen billions of questions, has seen the answers, has seen the answers, has seen the instructions, has seen the content, has seen the examples of human-to-human conversations.
 
-SFT bu gizli yeteneği yoğunlaştırır. Model bir soruya cevap vermeli veya bir belgeyi devam ettirmeli olup olmadığını bağlamdan anlamak yerine, SFT açıkça konuşma kalıbına eğitim verir. Birkaç bin örnekten sonra, model öğrenir: yardımcı rol işaretçisini gördüğünüzde, yardımcı bir yanıt üretin.
+SFT potansiyel yetenekleri yoğunlaştıracak. Model, sorunun cevabını yukarıdan aşağıya tahmin etmekten veya devam etmekten ibaret değildir.
 
-Bu yüzden 27.000 örnek yeterlidir. Bu model İngilizceyi öğretmiyorsunuz. Dünyayla ilgili gerçekleri öğretmiyorsunuz. Ona basit bir davranış öğretmiyorsunuz: talimatlara cevap verin. Bilgi zaten orada.
+Yani 27 bin örnek yeterlidir. Sen İngilizce öğretmekte değilsin, dünya bilgisini öğretmekte değilsin.
 
-### Gizli Kayıp
+### Maskeli Kayıplar
 
-Bu SFT'de en önemli teknik ayrıntı ve çoğu öğretim bunu atlatır.
+Bu SFT'nin en önemli teknik ayrıntıları, ama çoğu öğretim atladı.
 
-Ön eğitim sırasında, her token'da kayıp hesaplanır. Model sıradaki her token'ı tahmin etmeyi öğrenir. SFT sırasında, sadece * yanıt* token'larda kayıp hesaplanır. talimat tokenleri bağlam için vardır, ancak model yanlış "böyle tahmin" ettiği için cezalandırılmaz.
+预训练在每个词元上计算损失,让模型预测序列中每个下一词元──SFT sadece*回答*词元上计算损失──命令词元提供上下文,但模型预测它们不准时不会受到罚──
 
-Neden? Çünkü modelin talimatları oluşturmayı öğrenmesini istemiyorsunuz. talimatlara yanıt vermeyi öğrenmesini istiyorsunuz. Eğer talimat tokenlerinde kayıp hesaplarsanız, modelin soruyu soran kişi gibi "Fransa'nın başkenti nedir?" tahmin etmesini eğitiyorsunuz. Bu, gradient sinyali boşa çıkarır ve modelin rolü hakkında karıştırılabilir.
+Neden? Çünkü model öğrenmek istemezsin, ama öğrenmek istersin. Eğer bir yönlendirme sözcüğünde hesap kaybı varsa, "Fransa'nın başkenti nedir?"
 
-Pratikte bir kayb maskası oluşturursunuz: 1 cevap simgesi için, 0 talimat simgesi için.
+实际实现中创建损失掩码(Loss mask): cevap词元为 1,指令词元为 0──先将逐词元损失乘以掩码,再取平均──
 
 ```
-Tokens:    [SYS] You are helpful [USER] What is the capital? [ASST] Paris is the capital [EOS]
-Loss mask:   0    0    0     0      0     0   0  0     0       1     1    1   1     1      1
+词元：    [SYS] You are helpful [USER] What is the capital? [ASST] Paris is the capital [EOS]
+损失掩码：   0    0    0     0      0     0   0  0     0       1     1    1   1     1      1
 ```
 
-Sadece tokenlerin ardından .`[ASST]`Model, ileri geçiş sırasında tüm konuşmayı görür (doğru yanıt üretmek için talimata ihtiyaç duyar), ancak sadece yanıtın ne kadar iyi tahmin edildiğine göre ağırlıklarını güncelleyebilir.
+Sadece .`[ASST]`后的词元贡献损失──前向传播时模型看到完整对话,因为它需要指令才能产生正确答;但权重更新只依据答预测有多好──
 
-### Eğitim Hiperparametre
+### 训练超参数(Eğitim Hiperparametre)
 
-SFT, eğitim öncesiyle çok farklı hiperparametre kullanıyor. Siz sıfırdan eğitim vermiyorsunuz.
+SFT'nin süperparametre (hiperparametre) ve ön eğitim arasındaki fark büyüktür.
 
-| Parameter | Pre-Training (Llama 2 7B) | SFT (Llama 2 Chat) |
+| 参数 | 预训练（Llama 2 7B） | SFT（Llama 2 Chat） |
 |-----------|---------------------------|---------------------|
-| Learning rate | 3e-4 (peak) | 2e-5 |
-| Epochs | 1 (single pass over data) | 2 |
-| Batch size | 4M tokens | 64 examples |
-| Warmup steps | 2,000 | 0-100 |
-| Weight decay | 0.1 | 0.0-0.1 |
-| Data size | 2T tokens | 27,000 examples |
+| 学习率 | 3e-4，峰值 | 2e-5 |
+| 训练轮数（Epochs） | 1，数据遍历一次 | 2 |
+| 批大小 | 4M 词元 | 64 个样例 |
+| 预热步数 | 2,000 | 0-100 |
+| 权重衰减 | 0.1 | 0.0-0.1 |
+| 数据规模 | 2T 词元 | 27,000 个样例 |
 
-SFT için öğrenme oranı 15 kat daha düşüktür. Bu kritik bir durumdur. ince ayarlama sırasında yüksek öğrenme oranı önceden eğitilmiş bilgiyi yok eder. Model öğrendiklerini "götürür" ve küçük ince ayarlama verisiyle aşırıya kaçar. Bu felaketli bir unutma.
+SFT öğrenme oranı 15 kat düşük, bu çok önemlidir.
 
-İki dönem, modelin her eğitim örneğini iki kez görmesi anlamına gelir. Küçük bir veri kümesindeki üç dönemden fazla süre hafıza oluşturmaya neden olur.
+两轮意味着每个训练样例看两次――小数据集上超过3轮会导致记忆,模型开始逐字复现训练样例,而不是泛化――
 
-### Kazaflı Unutulma
+### 灾难性遗忘 (Katastrofik Unutulma)
 
-Düzgün ayarlama genel yetenekleri yok edebilir. talimatları takip eden veriler üzerinde çok uzun süre eğitim verirsek model kod yazma, matematik yapmak veya yaratıcı metin üretme yeteneğini kaybeder.
+微调可能破坏通用能力──命令遵循数据上训练太久,模型会失失写代码、做数学、创作文文的能力──它会非常擅长训练数据的特定形式,但不擅长其他事情──
 
-Üç hafifleme:
+Üç çeşit çözüm önlemleri:
 
-1. **Low learning rate.**1e-5'e-5e-5'e-5'e. Daha küçük güncelleştirmeler önceden eğitilmiş özelliklerin daha az yok edilmesini sağlar.
+1. **低学习率。**1e-5 5e-5,.. ..daha az yenilik yapıyorum.
 
-2. **Short training.**Modelle aşırı yüklenmeden durun.
+2. **短训练。**1-3 tur.
 
-3. **Mix in pre-training data.**Llama 2 Chat, SFT veri kümesine ham ön eğitim verilerinin küçük bir yüzdesini (2-5%) karıştırdı. Bu, yeni talimat takip davranışını öğrenirken genel yeteneklerini modelini "hatırlatır".
+3. **混入预训练数据。**Llama 2 Chat, daha az orijinal ön eğitim verisini, yaklaşık 2-5% oluşturacak, SFT verileriyle karışacak, yeni davranışları takip etmesi için model öğrenme talimatlarını kullanır, ayrıca  general ability 
 
-### Gerçek Sayılar
+### 实际数字(Gerçek Sayılar)
 
-7B modelini 10.000 kaliteli eğitim çiftine ince ayarlamak, tek bir NVIDIA A100 80GB GPU'da yaklaşık 1 saat sürer.
+Bu durumda, NVIDIA A100 80GB'ye kadar, 10.000'e kadar yüksek kaliteli bir yönlendirme ile 7B modelini oluşturmak için yaklaşık 1 saat gerekir.
 
-- 10.000 örnek x 512 token ortalama = 5,12M token
-- 2 dönem = toplam 10.24M token
-- A100, 7B modelini ince ayarlamak için: ~3,000 token/sekundi
-- 10.24M / 3,000 = ~ 3.400 saniye = ~ 57 dakika
+- 10.000 个样例 x 平均 512 词元 = 5.12M 词元
+- 2 轮 = 总计 10.24M 词元
+- A100 微调 7B 模型的吞吐量: 秒速约3000词元
+- 10.24M / 3,000 = ~3.400 saniye = ~57 dakika, yaklaşık 57 dakika
 
-Mini GPT'de eğitim neredeyse anlık bir süreçtir.
+Dört katmanızı  128 维迷你 GPT, eğitim neredeyse anında tamamlanmıştır.
 
 ```mermaid
 graph TD
-    subgraph SFT["Supervised Fine-Tuning Pipeline"]
+    subgraph SFT["监督微调流水线"]
         direction TB
-        D["Instruction Dataset\n(10K-100K examples)"] --> F["Format into\n(instruction, response) pairs"]
-        F --> T["Tokenize with\nchat template"]
-        T --> M["Create loss mask\n(1 for response, 0 for instruction)"]
-        M --> FW["Forward pass\n(full sequence)"]
-        FW --> L["Compute masked loss\n(response tokens only)"]
-        L --> BW["Backward pass"]
-        BW --> U["Update weights\n(lr=2e-5, 1-3 epochs)"]
+        D["指令数据集\n(10K-100K 个样例)"] --> F["格式化为\n（指令，回答）对"]
+        F --> T["分词时使用\n聊天模板"]
+        T --> M["创建损失掩码\n（回答为 1，指令为 0）"]
+        M --> FW["前向传播\n（完整序列）"]
+        FW --> L["计算掩码损失\n（仅回答词元）"]
+        L --> BW["反向传播"]
+        BW --> U["更新权重\n(lr=2e-5, 1-3 轮)"]
     end
 
-    subgraph Base["Base Model\n(pre-trained)"]
-        B1["Knows language"]
-        B2["Knows facts"]
-        B3["No conversation pattern"]
+    subgraph Base["基础模型\n（已预训练）"]
+        B1["掌握语言"]
+        B2["掌握事实"]
+        B3["不具备对话模式"]
     end
 
-    subgraph Chat["Chat Model\n(after SFT)"]
-        C1["Knows language"]
-        C2["Knows facts"]
-        C3["Follows instructions"]
+    subgraph Chat["聊天模型\n（SFT 之后）"]
+        C1["掌握语言"]
+        C2["掌握事实"]
+        C3["遵循指令"]
     end
 
     Base --> SFT --> Chat
@@ -193,11 +193,11 @@ graph TD
 loss-masking
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Eğitim Verileri
+### 步骤 1:指令数据集(Adım 1: talimat Veritabi)
 
-Sintez bir talimat verisi oluşturun. Scale AI ve Anthropic gibi şirketler bunları yazmak için insan yorumcularını kullanıyor.
+创建合成指令数据集──生产中,Scale AI、Anthropic 等公司雇佣人工标记员编写这些内容──这里以程序方式构建,演示形式──
 
 ```python
 import numpy as np
@@ -238,11 +238,11 @@ INSTRUCTION_DATA = [
 ]
 ```
 
-Stanford Alpaca'nın 52,000 kullanımı aynı ama mekanikler aynıdır. 8 veya 52,000'e sahip olursak da: tokenize, mask, hesap kaybı sadece cevaplar üzerinde.
+8 个例很少,Stanford Alpaca 使用 52,000 个──但不管8个还是52,000个,机制一样:分词、掩码、仅计算答损失──
 
-### Adım 2: Çat Şablonu ile simgeleme
+### 步骤 2:使用聊天模板分词(Adım 2: Çat Şablonu ile işaretleyin)
 
-Görev- yanıt çiftlerini özel rol işaretleyicileri ile simgelik diziler haline getir.
+Bu, bir karakter için bir değişikliğe dönüştürülmesinin bir dizi kelimeyi belirler.
 
 ```python
 SPECIAL_TOKENS = {
@@ -284,11 +284,11 @@ def create_loss_mask(tokens):
     return mask
 ```
 
-Kayıp maskası, tüm talimat simgelerinin sıfırları ve tüm cevap simgelerinin sıfırlarıdır.`RESP_START`Token kendisinin 0 maskası elde eder çünkü bu bir sınırlayıcı, cevap içeriğinin bir parçası değil.
+Öneriler: %1$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s`RESP_START`Kendisi 0'dur çünkü bu bir ayırıcıdır, cevap içeriğine ait değildir.
 
-### Adım 3: Gizli çapraz entropy kaybı
+### 步骤 3:掩码交叉损失(Adım 3: Gizli çapraz entropi kaybı)
 
-Standart çapraz entropi, ancak kayb maskasıyla çarpılır.
+标准交叉乘以损失掩码, yalnızca cevap sözcüklerin katkı derecesi
 
 ```python
 def masked_cross_entropy_loss(logits, targets, loss_mask):
@@ -313,11 +313,11 @@ def masked_cross_entropy_loss(logits, targets, loss_mask):
     return loss
 ```
 
-Adın adı `num_response_tokens`- Hayır .`seq_len`. Eğer toplam dizi uzunluğu ile bölüyorsanız, daha uzun talimatlar gradient sinyali bozar.
+- Evet .`num_response_tokens`- Hayır .`seq_len`◊ Eğer genel dizi uzunluğu dışında,长指令会稀释梯度信号──除以回答词元数,能保证每个回答词元权重相同,不受命令长度的影响──
 
-### 4. Adım: SFT Eğitim Çubuğu
+### 步骤 4:SFT 训练循环(Adım 4: SFT Eğitim Çubuğu)
 
-MiniGPT'yi Ders 04'ten tekrar kullanın. Eğitim döngüsü, eğitim öncesiyle neredeyse aynı görünüyor, ancak talimat biçimlendirme ve maskeli kaybı ile.
+復用第4 課のMiniGPT──訓練循環は, ön eğitim ile neredeyse aynıdır, sadece talimat biçimlendirme ve gizleme kaybını artırmaktadır──
 
 ```python
 import sys
@@ -388,11 +388,11 @@ def sft_train(model, dataset, num_epochs=2, lr=2e-5, seq_len=64):
     return model, losses
 ```
 
-Öğrenme hızı 2e-5, Llama 2 Chat'e eşleşir. Bunu eğitim öncesi kullanılan 3e-4 ile karşılaştırın. 15 kat daha küçük.
+Öğrenme oranı 2e-5, Llama 2 Chat ile aynı,比预训练的 3e-4 小 15倍──梯度有掩码:指示词元梯度为零,只有回答词元推动权重更新──
 
-### Adım 5: Base vs SFT Modelli karşılaştır
+### 步骤 5: Basis模型与 SFT模型的比较 (Base vs SFT Model)
 
-SFT'nin bütün amacı davranış değişikliği. modelin talimat biçimindeki girişlere karşı çiğ metin devamlarına nasıl tepki verdiğini kontrol ederek ölçüyoruz.
+SFT'nin merkezi davranış değişikliği. Bu değişimi ölçmek için talimat biçimindeki giriş cevaplarını orijinal metinlerin devamına karşılaştırmak.
 
 ```python
 def generate_response(model, prompt_tokens, max_new_tokens=50, temperature=0.8):
@@ -439,11 +439,11 @@ def evaluate_instruction_following(model, instructions):
         print()
 ```
 
-8 örnekle küçük bir modelde, cevaplar anlamlı olmayacak. Bu beklenir. Önemli olan * yapı*: model daha fazla talimat üretmeye devam etmek yerine cevap işaretçisinden sonra çıkış üretmeyi öğrenir.
+Sadece 8 örnek küçük model, cevaplar anlamlı olmayacak, bu beklenmekte.
 
-### 6 . Adım: Kayıp Bir Unutma Ölçüsü
+### 步骤 6: Ölçmek için felaketler unutmak
 
-SFT'den önce ve sonra modelin bir sonraki belirti tahmin yeteneğini karşılaştırın. SFT genel yeteneklere zarar verirse, ham metin kayıpları artacaktır.
+SFT'nin genel kapasiteye zarar vermesi durumunda, orijinal metinde kayıplar artır.
 
 ```python
 def measure_forgetting(model, test_text, seq_len=64):
@@ -474,11 +474,11 @@ def measure_forgetting(model, test_text, seq_len=64):
     return total_loss / max(num_windows, 1)
 ```
 
-Gerçek ince ayarlamalarda, bu metrikleri eğitim boyunca takip edebilirsiniz. Eğer ham metin kaybı %10'dan %15'e kadar artarsa, SFT'niz çok agresif olur. Öğrenme oranını düşürün veya dönem sayısını azaltın.
+Gerçekte, tüm eğitim süreci boyunca bu göstergeyi takip etmesi gerekir.
 
-## Kullan
+## 实际应用(Use It)
 
-### Tam SFT boru hattı gösterimi
+### 完整 SFT 流水线演示(Tüm SFT boru hattı demo)
 
 ```python
 if __name__ == "__main__":
@@ -566,39 +566,39 @@ The model learns to predict the next token given all previous tokens."""
             print(f"  Steps {i:3d}-{i + len(chunk) - 1:3d}: avg loss = {avg:.4f}")
 ```
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/prompt-sft-data-curator.md`- SFT için talimat verileri tasarlamanıza ve kurasyonuna yardımcı olan bir istek. Hedef yeteneği (kod üretimi, matematik, konuşma) verildiğinde, format özellikleri, kalite kriterleri ve çeşitlilik gereksinimleri ile bir veri toplama planı üretir.
+本课产 出 `outputs/prompt-sft-data-curator.md`SFT'nin, SFT'lerin düzenlenmesine ve tasarlanmasına yardımcı olan bir bilgi kümesi.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Sistem hızlı destek ekle. Değiştir `tokenize_instruction_pair`Sistem mesajını kabul etmek ve talimattan önce hazırlamak için. 5 örnek oluşturmak için farklı sistem istekleri ("Şairsin", "Matematika öğretmenisin") ve modelin eğitim sırasında farklı sistem istekleri gördüğünü doğrulayın.
+1. 加入系统提示词支持──修改 `tokenize_instruction_pair`,接收系统消息并放在指示之前──创建 5 个不同系统提示词的样例,例如"Sen bir şairsin"、"Sen bir matematik öğretmeniysen",验证模型训练时见不同系统提示词──
 
-2. Veriler karışımı uygulayın. SFT veri kümesi ve ham metin korpusunu alan bir işlev oluşturun, ardından örneklerin% 5'i ham metin (masklama yapılmıyor) ve% 95'i talimat çiftleri (masklama yapılmaktadır) olan eğitim partilerini oluşturun. 3 dönem çalıştırın ve unutma metriklerini saf SFT eğitimine karşı karşılaştırın.
+2. 实现数据混合(Data mixing) ・ yazma işlevi, SFT 数据集与原始文本语料,生成训练批次,其中 5% 为不加掩码的原始文本,95% 为加掩码的指示对──运行3轮,纯 SFT 与比较遗忘指标──
 
-3. Veriler kalitesi puanlayıcıyı oluşturun. Her talimat- yanıt çiftine göre: (a) sinyallerdeki yanıt uzunluğu, (b) talimat- yanıt oranı, (c) kelime dağılımının (eşitli işaretler / toplam işaretler) ölçümlerini hesaplayın. Yanıt uzunluğu < 10 işaret veya çeşitliliği < 0.3 olan örnekleri filtreleyin. Filtrenin nihai kayba nasıl etkisi olduğunu gösterin.
+3. 构建数据质量评分器──每个指令与回答对计算:(a) 回答词元长度,(b) 指令与回答长度比,(c) 词汇多样性,即不同词元数 / 词元总数──过回答少于10词元或多样性低于0.3 个例,展示过如何影响最终损失──
 
-4. Çok dönüşlü konuşma eğitimi uygulayın. 3 dönüşlü konuşmaları (kullanıcı asistanı-kullanıcı asistanı-kullanıcı asistanı) yönetmek için işaretlemeyi genişletin. Kayıp maskası üç asistan dönüşünü de kapsamalıdır. Maskanın doğru olduğunu bir örnek için işaret-mask düzeni yazdırarak kontrol edin.
+4. 实现多轮对话训练――扩展分词,处理 3轮对话,即用户助手-用户助手-用户助手――损失掩码应覆盖全部三个助手轮次――打印一个样例的词元与掩码对齐结果,验证正确性――
 
-5. Öğrenme oranlarını karşılaştırın. Aynı modeli lr=1e-4, lr=2e-5 ve lr=1e-6 ile üç kez çalıştırın. Kayıp eğrilerini çizin. 1e-4 koşusu hızlı bir başlangıç düşüşü göstermelidir, ancak daha yüksek nihai kaybı (overfitting). 1e-6 koşusu neredeyse hareket etmemelidir. 2e-5 koşusu tatlı noktayı olmalıdır.
+5. Bireysel olarak lr=1e-4、lr=2e-5、lr=1e-6  eğitim aynı model, çizim kaybı eğilimi。1e-4  başlangıçta hızlı düşmeli, ancak son kaybı daha yüksek, fazla uygun oluşmalıdır;1e-6 应几乎不动;2e-5 应是合适的折中点。
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| SFT | "Fine-tuning on conversations" | Supervised Fine-Tuning: continuing training on (instruction, response) pairs with loss computed only on response tokens |
-| Instruction tuning | "Teaching the model to follow instructions" | Training on explicit instruction-response pairs so the base model learns the conversation pattern, not new knowledge |
-| Loss masking | "Ignoring the prompt" | Setting loss to zero for instruction tokens so gradients only flow from response token predictions |
-| ChatML | "Chat Markup Language" | A token format using `<\|im_start\|>` and `<\|im_end\|>` delimiters to mark speaker roles in conversation data |
-| Alpaca format | "Stanford's format" | A JSON format with instruction/input/output fields, used for 52K GPT-3.5-generated examples that cost $600 |
-| Catastrophic forgetting | "The model gets dumber" | Fine-tuning destroys pre-trained capabilities because gradient updates overwrite general knowledge with task-specific patterns |
-| Weight tying | "Shared embeddings" | Using the same matrix for input token embeddings and output prediction head, saving parameters and improving coherence |
-| Chat template | "How you format the prompt" | The specific token sequence (role markers, delimiters) that structures a conversation for the model |
+| 监督微调（Supervised Fine-Tuning，SFT） | “在对话上微调” | 在指令与回答对上继续训练，只计算回答词元的损失 |
+| 指令微调（Instruction tuning） | “教模型遵循指令” | 用明确的指令与回答对训练，使基础模型学习对话模式，而非新知识 |
+| 损失掩码（Loss masking） | “忽略提示词” | 将指令词元损失设为零，梯度只来自回答词元预测 |
+| 聊天标记语言（Chat Markup Language，ChatML） | “聊天标记语言” | 使用 `<\|im_start\|>` 和 `<\|im_end\|>` 分隔符标记对话角色的词元格式 |
+| Alpaca 格式（Alpaca format） | “Stanford 的格式” | 包含 instruction/input/output 字段的 JSON 格式，用于成本 $600、由 GPT-3.5 生成的 52K 样例 |
+| 灾难性遗忘（Catastrophic forgetting） | “模型变笨了” | 梯度更新用任务专用模式覆盖通用知识，使微调破坏预训练能力 |
+| 权重绑定（Weight tying） | “共享嵌入” | 输入词元嵌入和输出预测头使用同一矩阵，节省参数并改善一致性 |
+| 聊天模板（Chat template） | “如何格式化提示词” | 通过角色标记、分隔符等特定词元序列，为模型组织对话结构 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Ouyang et al., 2022 -- "Training language models to follow instructions with human feedback" (InstructGPT)](https://arxiv.org/abs/2203.02155)-- OpenAI'de talimat ayarlama + RLHF'i tanıtan makale
-- [Taori et al., 2023 -- "Stanford Alpaca: An Instruction-following LLaMA Model"](https://github.com/tatsu-lab/stanford_alpaca)-- 600 $ için 52K talimat örnekleri, SFT'nin küçük veri kümelerinde çalıştığını kanıtlıyor.
-- [Touvron et al., 2023 -- "Llama 2: Open Foundation and Fine-Tuned Chat Models"](https://arxiv.org/abs/2307.09288)-- Meta'nın SFT + RLHF boru hattı, 27K yüksek kaliteli örnekle
-- [Chiang et al., 2023 -- "Vicuna: An Open-Source Chatbot Impressing GPT-4"](https://lmsys.org/blog/2023-03-30-vicuna/)-- 70K ShareGPT sohbetleri üzerine eğitim
-- [Zhou et al., 2023 -- "LIMA: Less Is More for Alignment"](https://arxiv.org/abs/2305.11206)-- 1000 dikkatli bir şekilde seçilen örneklerin çok daha büyük veri kümelerinde SFT ile eşleşebileceğini kanıtlamak
+- [Ouyang 等，2022：《利用人类反馈训练语言模型遵循指令》（InstructGPT）](https://arxiv.org/abs/2203.02155)-- OpenAI  introduction instruction micro调与基于人类反的强化学习 (İnsan Karşılıklarından Öğrenmeyi Yeniden Güçlendirme,RLHF) makalesi
+- [Taori 等，2023：《Stanford Alpaca：遵循指令的 LLaMA 模型》](https://github.com/tatsu-lab/stanford_alpaca)-- $600 $52K bir emir örneği, SFT küçük veri kitlesinde geçerli kanıt
+- [Touvron 等，2023：《Llama 2：开放基础模型与微调聊天模型》](https://arxiv.org/abs/2307.09288)-- Meta kullanmak 27K Yüksek Kaliteli örnek SFT + RLHF 流水线
+- [Chiang 等，2023：《Vicuna：令 GPT-4 印象深刻的开源聊天机器人》](https://lmsys.org/blog/2023-03-30-vicuna/)-- 70K 段 ShareGPT için konuşma eğitimi
+- [Zhou 等，2023：《LIMA：对齐中的少即是多》](https://arxiv.org/abs/2305.11206)-- 证明 1,000 精心整理的样例能美在更大的数据库上的SFT
