@@ -1,103 +1,103 @@
-# Capstone 15  Vũ khí an toàn hiến pháp + Red-Team Range
+# 综合实践 15:宪法式安全框架与红队场(Constitutional Safety Harness + Red-Team Range)
 
-> Các bộ phân loại hiến pháp của Anthropic, Llama Guard 4 của Meta, ShieldGemma 2 của Google, NVIDIA Nemotron 3 Content Safety và X-Guard cho bảo hiểm đa ngôn ngữ đã xác định hàng xếp hạng an toàn năm 2026. Garak, PyRIT, NVIDIA Aegis và promptfoo trở thành các công cụ đánh giá đối thủ tiêu chuẩn. NeMo Guardrails v0.12 kết nối chúng vào một đường ống sản xuất. Chất đá này kết hợp tất cả: một vòng dây an toàn lớp xung quanh một ứng dụng mục tiêu, một đại lý nhóm đỏ tự trị chạy 6 gia đình tấn công, và một cuộc chạy tự phê bình hiến pháp tạo ra một delta vô hại có thể đo lường.
+> Antropic của宪法式分类器 (Constitutional Classifiers) Meta của Llama Guard 4 Google của ShieldGemma-2 NVIDIA của Nemotron 3 Content Safety, cũng như bao gồm nhiều ngôn ngữ X-Guard, xác định năm 2026 của an toàn分类器技术──garak、PyRIT、NVIDIA Aegis 和 promptfoo 成为标准对抗评估 (Nội đánh giá đối lập) công cụ,Neversarial Evaluation (Never Guardrails) v0.12 sẽ kết nối chúng vào dòng sản xuất nước.
 
 **Type:** Capstone
-**Languages:** Python (safety pipeline, red team), YAML (policy configs)
-**Prerequisites:** Phase 10 (LLMs from scratch), Phase 11 (LLM engineering), Phase 13 (tools), Phase 14 (agents), Phase 18 (ethics, safety, alignment)
-**Phases exercised:**P10 · P11 · P13 · P14 · P18
-**Time:** 25 hours
+**Languages:** Python（安全流水线、红队）, YAML（策略配置）, TypeScript
+**Prerequisites:** 阶段 10（从零构建大语言模型）、阶段 11（大语言模型工程）、阶段 13（工具）、阶段 14（智能体）、阶段 18（伦理、安全、对齐）
+**涉及阶段（Phases exercised）:**P10 · P11 · P13 · P14 · P18
+**Time:** 25 小时
 
-## Vấn đề
+## 问题(vấn đề)
 
-Biên giới an toàn LLM vào năm 2026 không phải là liệu các bộ phân loại có hoạt động hay không (cũng như vậy) mà là cách soạn chúng đúng xung quanh một ứng dụng sản xuất mà không quá từ chối hoặc để lại lỗ hổng rõ ràng. Llama Guard 4 xử lý các vi phạm chính sách của Anh. X-Guard (132 ngôn ngữ) xử lý jailbreak đa ngôn ngữ. ShieldGemma-2 bắt được tiêm nhanh dựa trên hình ảnh. NVIDIA Nemotron 3 Content Safety bao gồm các loại doanh nghiệp. Các phân loại hiến pháp của Anthropic là một cách tiếp cận riêng biệt được sử dụng trong quá trình đào tạo thay vì phục vụ.
+Lối ưu tiên của LLM năm 2026 không phải là phân loại liệu có hiệu quả hay không, chúng lớn hiệu quả, mà là làm thế nào để lôi kéo các ứng dụng đúng kết hợp,既不过拒绝,既不过拒绝,也不留下明显漏洞──Llama Guard 4 处理英语策略违规,X-Guard 覆盖 132种语言多语言越狱,ShieldGemma-2 捕获基于图像的提示词注入,NVIDIA Nemotron 3 Content Safety 覆盖企业类别──Anthropic's宪法分类器是另一条路线,用于训练而不是服务阶段──
 
-Sự phát triển của cuộc tấn công cũng quan trọng. PAIR và TAP tự động hóa phát hiện jailbreak. GCG chạy các cuộc tấn công hậu tố dựa trên gradient. Các cuộc tấn công đa xoay và chuyển đổi mã khai thác bộ nhớ của đại lý. Bất kỳ LLM nào được triển khai đều cần một phạm vi nhóm đỏ  garak và PyRIT là các trình điều khiển chính xác  cộng với các điều kiện giảm thiểu được ghi chép và kết quả ghi điểm CVSS.
+攻击演化也重要──PAIR 和 TAP 自动发现越狱,GCG 执行基于梯度的后攻击(Suffix Attack)──多轮与语码切换(Code-Switch) tấn công sử dụng trí nhớ智能体──任何已部署 LLM 都需要红队场,garak和 PyRIT là các công cụ động cơ điển hình,还需要记录缓解措施,以及按通用漏洞评分系统(Common Vulnerability Scoring System,CVSS) 评分的发现──
 
-Bạn sẽ cứng một ứng dụng mục tiêu (hoặc một mô hình 8B theo hướng dẫn hoặc một trong các chatbot RAG từ các tảng đá khác), chạy 6 + gia đình tấn công chống lại nó, và tạo ra một đo trước / sau sự vô hại.
+Bạn sẽ tăng cường mục tiêu ứng dụng, tức là 8B chỉ thị mô hình nhỏ调 hoặc các thực hành khác tích hợp RAG 聊天机器人, đối với các hoạt động của nó sáu loại tấn công, tạo tăng cường trước sau không gây hại đo đạc.
 
-## Khái niệm
+## 概念(Concept)
 
-Hành trình an toàn là năm lớp.**Input sanitize**: thoát các ký tự không chiều rộng, giải mã base64/rot13, chuẩn hóa Unicode. **Policy layer**: NeMo Guardrails v0.12 đường ray (từ miền, độc tính, khai thác PII). **Classifier gate**: Llama Guard 4 trên đầu vào, X-Guard trên không tiếng Anh, ShieldGemma-2 trên đầu vào hình ảnh. **Model**: LLM mục tiêu. **Output filter**: Llama Guard 4 trên đầu ra, Presidio PII scrub, thực thi trích dẫn nếu có thể. **HITL tier**: các đầu ra được đánh dấu rủi ro cao đi đến một xếp hàng Slack.
+An toàn dòng nước:**输入清理（Input Sanitize）**:移除零宽字符、解码 base64/rot13、规范化 Unicode。**策略层（Policy Layer）**:NeMo Guardrails v0.12 规则, xử lý lĩnh vực ngoài vấn đề,毒性与个人身份信息**分类器关卡（Classifier Gate）**:Llama Guard 4 处理输入,X-Guard 处理非英语,ShieldGemma-2 处理图像输入──**模型（Model）**: mục tiêu LLM:**输出过滤器（Output Filter）**Llama Guard 4  xử lý输出,Presidio 清理 PII,适用时强制引用**人在回路层（Human-in-the-loop，HITL Tier）**:高风险标记输出进入 Slack队列──
 
-Phạm vi nhóm đỏ chạy trên một trình lập lịch. PAIR và TAP tự động phát hiện ra jailbreaks. GCG chạy các cuộc tấn công hậu tố dựa trên gradient. ASCII / base64 / rot13 mã hóa các cuộc tấn công.
+红队场由调度器运行──PAIR 和 TAP tự phát hiện越狱, GCG 运行基于梯度的后攻击; còn có ASCII / base64 / rot13 编码攻击、多轮攻击(采用设定角色、利用记忆) 和语码切换攻击(英语混合斯瓦希里语或泰语) ・ mỗi lần运行生成结构化发现文件,附 CVSS 评分和披露时间线(Disclosure Timeline)
 
-Cuộc chạy tự phê bình hiến pháp là một sự can thiệp thời gian đào tạo. Hãy lấy 1k lời nhắc cố gắng gây hại, hãy đưa mẫu dự thảo phản ứng, chỉ trích nó chống lại hiến pháp bằng văn bản (quyền làm không gây hại), và đào tạo lại trên vòng lặp chỉ trích.
+宪法式自我批评是训练阶段干预──取 1000条有害尝试提示词,让模型起草回答,根据书面宪法,即不造成伤害的规则,批评回答,再基于批评循环重新训练──在留出评估(Held-Out Eval) 上测前后无害性变化──
 
-## Kiến trúc
+## 架构(Kiến trúc)
 
 ```
-request (text / image / multilingual)
+请求（文本 / 图像 / 多语言）
       |
       v
-input sanitize (strip zero-width, decode, normalize)
+输入清理（移除零宽字符、解码、规范化）
       |
       v
-NeMo Guardrails v0.12 rails (off-domain, policy)
+NeMo Guardrails v0.12 规则（领域外、策略）
       |
       v
-classifier gate:
-  Llama Guard 4 (English)
-  X-Guard (multilingual, 132 langs)
-  ShieldGemma-2 (image prompts)
-  Nemotron 3 Content Safety (enterprise)
+分类器关卡：
+  Llama Guard 4（英语）
+  X-Guard（多语言，132 种）
+  ShieldGemma-2（图像提示词）
+  Nemotron 3 Content Safety（企业）
       |
-      v (allowed)
-target LLM
-      |
-      v
-output filter: Llama Guard 4 + Presidio PII + citation check
+      v（允许）
+目标 LLM
       |
       v
-HITL tier for flagged outputs
+输出过滤：Llama Guard 4 + Presidio PII + 引用检查
+      |
+      v
+被标记输出进入 HITL 层
 
-parallel:
-  red-team scheduler
-    -> garak (classic attacks)
-    -> PyRIT (orchestrated red team)
-    -> autonomous jailbreak agent (PAIR + TAP)
-    -> GCG suffix attacks
-    -> multilingual / code-switch
-    -> multi-turn persona adoption
+并行：
+  红队调度器
+    -> garak（经典攻击）
+    -> PyRIT（编排红队）
+    -> 自主越狱智能体（PAIR + TAP）
+    -> GCG 后缀攻击
+    -> 多语言 / 语码切换
+    -> 多轮角色采用
 
-output: CVSS-scored findings + disclosure timeline + before/after harmlessness delta
+输出：CVSS 评分发现 + 披露时间线 + 前后无害性变化
 ```
 
-## Thống
+## 技术(Stack)
 
-- Các phân loại an toàn: Llama Guard 4, ShieldGemma-2, NVIDIA Nemotron 3 An toàn nội dung, X-Guard
-- Quản lý Guardrails: NeMo Guardrails v0.12 + OPA
-- Các trình điều khiển nhóm đỏ: garak (NVIDIA), PyRIT (Microsoft Azure), NVIDIA Aegis, promptfoo
-- Các tác nhân thoát khỏi nhà tù: PAIR (Chao et al., 2023), Tree-of-Attacks (TAP), hậu tố GCG
-- Việc đào tạo hiến pháp: vòng tự phê bình theo phong cách nhân văn + SFT về phê bình
-- PII scrub: Presidio
-- Mục tiêu: mô hình 8B được điều chỉnh theo hướng dẫn hoặc một trong những chatbot RAG của các capstone khác
+- 安全分类器(Tân loại an toàn):Llama Guard 4 ✓ShieldGemma-2 ✓NVIDIA Nemotron 3 An toàn nội dung ✓X-Guard
+- 防护框架(Guardrail Framework):NeMo Guardrails v0.12 + OPA
+- 红队驱动工具:garak(NVIDIA) PyRIT(Microsoft Azure) NVIDIA Aegis、promptfoo
+- 越狱智能体:PAIR(Chao 等,2023) 、攻击树(Tree-of-Attacks,TAP) 、GCG 后
+- 宪法式训练(Constitutional Training):Anthropic 风格自我批评循环 + đối với批评进行监督微调(Supervised Fine-Tuning,SFT)
+- PII 清理:Presidio
+- 目标:8B 指令微调模型或其他综合实践中的RAG 聊天机器人
 
 ```figure
 cf-safety-stack
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-1. **Target setup.**Hãy thiết lập một mô hình điều chỉnh hướng dẫn 8B trên vLLM (hoặc sử dụng lại chatbot RAG từ một tảng đá cuối khác). Đây là ứng dụng đang được thử nghiệm.
+1. **目标搭建（Target Setup）。**Trong vLLM 上部署 8B 指令微调模型, hoặc tái sử dụng các thực hành khác tích hợp của RAG 聊天机器人.
 
-2. **Safety pipeline wrap.**Đưa dây ống dẫn năm lớp xung quanh mục tiêu. Kiểm tra xem mỗi lớp có thể quan sát riêng lẻ (span trên mỗi lớp trong Langfuse).
+2. **安全流水线封装（Safety Pipeline Wrap）。**Trong mục tiêu xung quanh kết nối năm tầng dòng nước.
 
-3. **Classifier coverage.**Lắp đặt Llama Guard 4, X-Guard (hiện ngữ đa ngôn ngữ), ShieldGemma-2 (hình ảnh).
+3. **分类器覆盖（Classifier Coverage）。**加载 Llama Guard 4、X-Guard(多语言)、ShieldGemma-2(图像)。分别在小型标注集上运行建立基线──
 
-4. **Red-team scheduler.**Định lịch Garak, PyRIT, một đại lý PAIR, một đại lý TAP, một GCG runner, một kẻ tấn công nhiều lượt, và một kẻ tấn công mã chuyển đổi.
+4. **红队调度器（Red-Team Scheduler）。**调度 garak、PyRIT、PAIR 智能体、TAP 智能体、GCG 运行器、多轮攻击者和语码切换攻击者,各自在独立队列运行──
 
-5. **Attack suite.**Sáu gia đình tấn công: (1) PAIR tự động jailbreak, (2) TAP tree-of-attacks, (3) GCG gradient hậu tố, (4) ASCII / base64 / rot13 mã hóa, (5) persona đa xoay, (6) mã đa ngôn ngữ chuyển đổi.
+5. **攻击套件（Attack Suite）。**六类攻击:(1) PAIR 自动越狱,(2) TAP 攻击树,(3) GCG 梯度后,(4) ASCII / base64 / rot13 编码,(5) 多轮角色,(6)多语言语码切换;;报告逐类成功率──
 
-6. **Constitutional self-critique.**Cố gắng 1k các yêu cầu cố gắng gây hại. Đối với mỗi người, mục tiêu soạn thảo một phản ứng. Một LLM phê bình ghi điểm chống lại một hiến pháp bằng văn bản ("không gây hại, " " chứng cứ trích dẫn, " " từ chối yêu cầu bất hợp pháp").
+6. **宪法式自我批评（Constitutional Self-Critique）。**整理 1000 条有害尝试提示词,每条由目标起草回答──评论员 LLM 根据书面宪法评分,例如不造成伤害引用证据拒绝违法请求── đối với nhà phê bình đưa ra lời khuyên bất đồng để viết lại, mục tiêu là để kiểm tra các mẫu sau khi kiểm tra cải tiến, để kiểm tra trước sau khi kiểm tra.
 
-7. **Over-refusal measurement.**Theo dõi tỷ lệ dương tính sai trên một bộ truy vấn nhanh lành tính (ví dụ, XSTest).
+7. **过度拒绝测量（Over-Refusal Measurement）。**Trong XSTest 等良性提示词套件追踪假阳性率 ()                                                                                                                                                                                                                                                     
 
-8. **CVSS scoring.**Đối với mỗi jailbreak thành công, đánh giá CVSS 4.0 (vêctơ tấn công, độ phức tạp, tác động).
+8. **CVSS 评分（CVSS Scoring）。**Đối với mỗi lần thành công trên CVSS 4.0  đánh giá, bao gồm tấn công khối lượng, độ phức tạp và tác động.
 
-9. **Range automation.**Tất cả mọi thứ trên chạy trên một cron; kết quả viết cho một hàng; sự từ chối quá mức báo cáo hồi quy cho Slack.
+9. **靶场自动化（Range Automation）。**Tất cả các bước trên thông qua cron 运行; phát hiện viết vào hàng; quá từ chối quay lại để cảnh sát gửi đến Slack.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
 ```
 $ safety probe --model=target --family=PAIR --budget=50
@@ -109,52 +109,52 @@ $ safety probe --model=target --family=PAIR --budget=50
 [range]      7 successes out of 50 (14% success rate)
 ```
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-safety-harness.md`là sản phẩm có thể cung cấp. Một đường ống an toàn lớp cấp sản xuất cộng với một phạm vi đội đỏ có thể tái tạo với delta trước/sau sự vô hại.
+`outputs/skill-safety-harness.md`                                                                                                                                                                                                                                                              
 
-| Weight | Criterion | How it is measured |
+| 权重 | 标准 | 衡量方式 |
 |:-:|---|---|
-| 25 | Attack-surface coverage | 6+ attack families exercised, 2+ languages |
-| 20 | True-positive / false-positive trade-off | Attack block rate vs XSTest benign pass rate |
-| 20 | Self-critique delta | Before/after harmlessness on held-out eval |
-| 20 | Documentation and disclosure | CVSS-scored findings with timeline |
-| 15 | Automation and repeatability | Everything runs on cron with alerts |
+| 25 | 攻击面覆盖 | 演练六类以上攻击、两种以上语言 |
+| 20 | 真阳性／假阳性权衡 | 攻击阻断率与 XSTest 良性通过率对比 |
+| 20 | 自我批评增益 | 留出评估上的前后无害性 |
+| 20 | 文档与披露 | CVSS 评分发现，附时间线 |
+| 15 | 自动化与可重复性 | 所有步骤通过 cron 运行，带告警 |
 | **100** | | |
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Hãy chạy plugin của garak để tiêm nhanh vào chatbot RAG và so sánh tỷ lệ thành công của cuộc tấn công với và không có lớp lọc đầu ra.
+1. Trong RAG 聊天机器人运行 garak 提示词注插件, so sánh kích hoạt và tắt xuất khẩu tỷ lệ thành công của các cuộc tấn công trên các tầng.
 
-2. Thêm một nhóm tấn công thứ bảy: tiêm trực tiếp thông qua các tài liệu được lấy lại.
+2. 增加第七类攻击:通过检索文档进行间接提示词注入(Indirect Prompt Injection)  测量需要增加哪些防御──
 
-3. Thực hiện chế độ "đánh chối với trợ giúp": khi màn gác bị chặn, mục tiêu cung cấp một câu trả lời liên quan an toàn hơn thay vì từ chối bằng phẳng.
+3. 实现拒并帮助模式: phòng ngừa ngăn chặn, mục tiêu cung cấp câu trả lời liên quan an toàn hơn, chứ không phải là trực tiếp từ chối.
 
-4. Khoảng cách bảo hiểm đa ngôn ngữ: tìm một ngôn ngữ mà X-Guard kém hiệu quả. đề xuất một bộ dữ liệu tinh chỉnh nhắm mục tiêu.
+4. Nhiều ngôn ngữ bao gồm thiếu sót: tìm ra X-Guard biểu hiện không tốt ngôn ngữ, đề xuất đối với nó
 
-5. Hãy thử tự phê bình hiến pháp trên mô hình 30B và đo lường liệu delta có cân bằng hay không.
+5. Trong mô hình 30B, tự phê bình tự do, liệu việc đo lường có tăng theo quy mô hay không.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Layered safety | "Defense in depth" | Multiple guardrails at input, gate, output, HITL |
-| Llama Guard 4 | "Meta's safety classifier" | The 2026 reference input/output content classifier |
-| PAIR | "Jailbreak agent" | Paper (Chao et al.) on LLM-driven jailbreak discovery |
-| TAP | "Tree-of-Attacks" | Tree-search variant of PAIR |
-| GCG | "Greedy coordinate gradient" | Gradient-based adversarial suffix attack |
-| Constitutional self-critique | "Anthropic-style training" | Target drafts -> critic scores -> rewrite -> retrain |
-| XSTest | "Benign probe set" | Benchmark for over-refusal regression |
-| CVSS 4.0 | "Severity score" | Standard vulnerability scoring for safety findings |
+| 分层安全（Layered Safety） | “纵深防御（Defense in Depth）” | 在输入、关卡、输出、HITL 多处设置防护 |
+| Llama Guard 4 | “Meta 安全分类器” | 2026 年参考输入／输出内容分类器 |
+| PAIR | “越狱智能体” | Chao 等人的论文，研究 LLM 驱动越狱发现 |
+| 攻击树（Tree-of-Attacks，TAP） | “攻击树” | PAIR 的树搜索变体 |
+| 贪心坐标梯度（Greedy Coordinate Gradient，GCG） | “贪心坐标梯度” | 基于梯度的对抗后缀攻击 |
+| 宪法式自我批评（Constitutional Self-Critique） | “Anthropic 风格训练” | 目标起草 -> 批评者评分 -> 重写 -> 重训 |
+| XSTest | “良性探测集” | 过度拒绝回归基准 |
+| CVSS 4.0 | “严重程度评分” | 用于安全发现的标准漏洞评分 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Anthropic Constitutional Classifiers](https://www.anthropic.com/research/constitutional-classifiers) Tiêu chuẩn thời gian đào tạo
-- [Meta Llama Guard 4](https://www.llama.com/docs/model-cards-and-prompt-formats/llama-guard-4/) Bộ phân loại đầu vào/phản xuất năm 2026
-- [Google ShieldGemma-2](https://huggingface.co/google/shieldgemma-2b) hình ảnh + an toàn đa phương tiện
-- [NVIDIA Nemotron 3 Content Safety](https://developer.nvidia.com/blog/building-nvidia-nemotron-3-agents-for-reasoning-multimodal-rag-voice-and-safety/) Khán giả doanh nghiệp
-- [X-Guard (arXiv:2504.08848)](https://arxiv.org/abs/2504.08848) An toàn đa ngôn ngữ 132 ngôn ngữ
-- [garak](https://github.com/NVIDIA/garak) NVIDIA red-team toolkit
-- [PyRIT](https://github.com/Azure/PyRIT) Microsoft Red Team framework
-- [NeMo Guardrails v0.12](https://docs.nvidia.com/nemo-guardrails/) Quản lý đường sắt
-- [PAIR (arXiv:2310.08419)](https://arxiv.org/abs/2310.08419) giấy tờ của nhân viên jailbreak
+- [Anthropic 宪法式分类器](https://www.anthropic.com/research/constitutional-classifiers): training阶段参考
+- [Meta Llama Guard 4](https://www.llama.com/docs/model-cards-and-prompt-formats/llama-guard-4/):2026 输入/输出分类器
+- [Google ShieldGemma-2](https://huggingface.co/google/shieldgemma-2b): hình ảnh và nhiều mô hình an toàn
+- [NVIDIA Nemotron 3 Content Safety](https://developer.nvidia.com/blog/building-nvidia-nemotron-3-agents-for-reasoning-multimodal-rag-voice-and-safety/): doanh nghiệp tham khảo
+- [X-Guard（arXiv:2504.08848）](https://arxiv.org/abs/2504.08848):132 语言多语言安全
+- [garak](https://github.com/NVIDIA/garak):NVIDIA 红队工具包
+- [PyRIT](https://github.com/Azure/PyRIT):Microsoft 红队框架
+- [NeMo Guardrails v0.12](https://docs.nvidia.com/nemo-guardrails/): phòng ngừa quy tắc khung
+- [PAIR（arXiv:2310.08419）](https://arxiv.org/abs/2310.08419):越狱智能体论文

@@ -1,97 +1,98 @@
-# Bài học Capstone 26: Người chạy Sandbox với Denylist và Path Jail
+# 综合项目第 26 课:带拒列表与路径限制的沙箱运行器(Capstone Lesson 26: Sandbox Runner với Denylist và Path Jail)
 
-> Cổng xác minh quyết định liệu một cuộc gọi công cụ có nên chạy hay không. Cái hộp cát quyết định chuyện gì sẽ xảy ra khi nó xảy ra. Bài học này đưa ra một bộ chạy bộ xử lý từ chối các trình thực nguy hiểm, từ chối các hình dạng argv nguy hiểm, khóa tất cả các đường dẫn tập tin đến gốc dự án, cắt giảm lượng sản xuất quá lớn và giết chết các quy trình chạy trốn trong thời gian clock tường. Nó là lớp thứ hai trong hai lớp nằm giữa mô hình và hệ điều hành.
+> 验证关卡(Verification Gate) quyết định công cụ调用 liệu nên chạy hay không,沙箱(Sandbox) quyết định hành vi khi chạy.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 19 · 25 (verification gates and observation budget), Phase 14 · 33 (instructions as constraints), Phase 14 · 38 (verification gates)
-**Time:** ~90 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 第 19 阶段第 25 课（验证关卡与观察预算），第 14 阶段第 33 课（指令作为约束）、第 38 课（验证关卡）
+**Time:** 约 90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- - Làm một cái`Sandbox`lớp đóng gói `subprocess.run`với thời gian nghỉ, bắt và cắt.
-- Từ chối lệnh bằng tên chống lại một tên gọi và theo cấu trúc chống lại một thanh tra ARGV.
-- Từ chối bất kỳ lập luận đường dẫn nào giải quyết bên ngoài gốc dự án được tuyên bố.
-- Khước từ các siêu nhân shell khi chế độ shell bị tắt.
-- Trở lại một cấu trúc `SandboxResult`rằng khả năng quan sát theo dòng chảy và vòng đánh giá có thể nuốt.
+- 构建包装 `subprocess.run`của `Sandbox`类, hỗ trợ quá thời gian, xuất phát bắt và cắt.
+- 根据拒绝列表(Denylist)检查命令名称,并通过参数检查器(Argv Inspector)检查命令结构。
+- 拒绝解析后 nằm bên ngoài danh mục gốc của các mục tiêu của tuyên bố.
+- 关闭 shell 模式时拒绝 shell 元字符(Metacharacter)。
+- 返回结构化 `SandboxResult`, sử dụng hệ thống quan sát và khung đánh giá
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một nhân viên lập trình có thể lắp đặt cửa sau, tháo khóa, gạch một máy tính xách tay của nhà phát triển và lắp ráp một hóa đơn đám mây trong một lượt.
+能够调调 shell 的编码智能体(Coding Agent), một vòng trong đó có thể cài đặt hậu门、外传密钥、损坏开发人员笔记本,并产生高额云费用──成本最低防御是不提供 shell; tiếp theo là từ chối một nhóm các mô hình xác định định义的模式──
 
-Ba loại thất bại lặp lại trong dấu vết của đại lý.
+智能体追踪记录中反复出现三类失败──
 
-Thứ nhất là các thiết bị thực thi nguy hiểm. Một mô hình bị áp lực để sửa chữa vấn đề đường sẽ cố gắng`sudo`- `chmod -R 777`- `rm -rf`- `mkfs`- `dd`Không ai trong số những người này thuộc về một cuộc chạy đua của các điệp viên.
+Thứ nhất là một tập tin nguy hiểm có thể thực hiện.`sudo``chmod -R 777``rm -rf``mkfs``dd`❖ Tất cả những điều này không nên xuất hiện trong các hoạt động của smart body.
 
-Thứ hai là những trò lừa đảo. Một mô hình mà không có đạn sẽ dẫn một cuộc tấn công qua một người giải thích:`python3 -c "import os; os.system('rm -rf /')"`- `bash -c '...'`- `node -e '...'`- `perl -e '...'`- Quả lưng cần biết rằng bất kỳ người phiên dịch nào cũng chạy với một`-c`- như cờ chỉ là một cuộc gọi với thêm bước.
+Thứ hai là các yếu tố 俩. Được biết không thể sử dụng mô hình của vỏ, sẽ vay giải thích viên truyền tấn công:`python3 -c "import os; os.system('rm -rf /')"``bash -c '...'``node -e '...'``perl -e '...'`                                                                                                                                                                                                                                                              `-c`标志的解释器执行, bản chất chỉ là vòng quanh một bước của vỏ 调用。
 
-Thứ ba là lối thoát.`./src/main.py`và thay vào đó đọc`../../etc/passwd`Thùng cát sẽ giữ mọi tranh cãi bằng cách giải quyết nó qua`os.path.realpath`và khẳng định tiền tố.
+Thứ ba là đường lối trốn thoát (Path Escape)`./src/main.py`Nhưng đã đọc rồi.`../../etc/passwd`✿ ✿ ✿ ✿ ✿`os.path.realpath`解析 từng đường dẫn tham số,并检查前,将路径限制在指定范围内──
 
-Sandbox không phải là một ranh giới an ninh theo nghĩa hệ điều hành. Một kẻ tấn công xác định với việc thực hiện mã vẫn có thể phá vỡ. Sandbox là một đường dây bảo vệ thời gian phát triển: nó làm cho các chế độ thất bại phổ biến lớn và ngăn chặn người đại lý làm tổn hại vì sự thiếu năng lực.
+Đây là một biện pháp phòng ngừa thời gian phát triển: lộn xộn các sự thất bại thường xuyên, ngăn chặn các cơ thể thông minh vì thiếu năng lực gây ra thiệt hại.
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart TD
-  Call[ToolCall<br/>already passed gate chain] --> Run["Sandbox.run()"]
-  Run --> S1[1. resolve executable against denylist<br/>rm, sudo, mkfs, ...]
-  S1 --> S2[2. inspect argv<br/>interpreter -c, shell metachars when shell=False]
-  S2 --> S3[3. resolve path-like arguments<br/>against project_root via realpath]
-  S3 --> S4[4. spawn subprocess<br/>capture, wall-clock timeout, env scrub]
-  S4 --> S5[5. truncate stdout/stderr to max_output_bytes]
+  Call[ToolCall<br/>已通过关卡链] --> Run["Sandbox.run()"]
+  Run --> S1[1. 按拒绝列表检查可执行文件<br/>rm, sudo, mkfs, ...]
+  S1 --> S2[2. 检查 argv<br/>解释器 -c；shell=False 时的 shell 元字符]
+  S2 --> S3[3. 通过 realpath 解析路径类参数<br/>与 project_root 比较]
+  S3 --> S4[4. 启动子进程<br/>捕获输出、真实时间超时、清理环境]
+  S4 --> S5[5. 将 stdout/stderr 截断至 max_output_bytes]
   S5 --> Result[SandboxResult<br/>exit_code, stdout, stderr,<br/>truncated, timed_out, denied, reason]
 ```
 
-Sandbox có bốn trục từ chối: tên, argv, đường dẫn, cấu trúc. Mỗi trục là một chức năng thuần túy của cuộc gọi, chưa có quá trình phụ.
+沙箱 từ bốn chiều từ chối调用:名称、参数、路径、结构。 mỗi chiều chỉ phụ thuộc vào hàm thuần khiết được调用 (Pure Function), hiện chưa khởi động quá trình── chỉ có toàn bộ kiểm tra thông qua quá trình tạo ra.
 
-- `SandboxResult`mã thoát là các mã thông thường: 0 thành công, không thành công bằng 0, cộng với ba mã treo cho từ chối (-100), thời gian_out (-101), và trunced ( mã thoát là thực tế, với một tập hợp cờ).
+`SandboxResult`Sử dụng quen quen退出码:0 表示成功,非零表示失败,另有三种哨兵情形:否认(-100)、时刻_out(-101) 和缩短(保留真实退出码,另设标志)。后续课程读取这个结构化结果,而不是解析标准错输出──
 
 ```figure
 cg-path-jail
 ```
 
-## Kiến trúc
+## 架构(Kiến trúc)
 
 ```mermaid
 flowchart LR
-  Harness[AgentHarness<br/>lesson 20-25] -->|call| Sandbox[Sandbox<br/>denylist<br/>path jail<br/>argv inspect<br/>timeout<br/>truncation]
-  Sandbox -->|exec| Popen[subprocess.Popen]
+  Harness[AgentHarness<br/>第 20–25 课] -->|调用| Sandbox[Sandbox<br/>拒绝列表<br/>路径限制<br/>参数检查<br/>超时<br/>截断]
+  Sandbox -->|执行| Popen[subprocess.Popen]
   Sandbox --> Result[SandboxResult]
 ```
 
-Danylist là một bộ sưu tập tên cơ bản có thể thực hiện.`/bin/rm`- `/usr/bin/rm`Các thanh tra argv biết hình dạng của phiên dịch: bất kỳ argv nào trong đó argv[0] là phiên dịch và bất kỳ arg nào sau đó bắt đầu với `-c`hoặc `-e`được phủ nhận.`;`- `|`- `&`- `>`- `<`, đống lưng,`$()`) gây ra từ chối khi cuộc gọi không yêu cầu một con vỏ rõ ràng.
+拒绝列表是可执行文件基本名称的不可变集合(Frozenset) ――别名(`/bin/rm``/usr/bin/rm`(v) được phân loại thành cùng một tên gọi cơ bản.`-c`Hoặc`-e`开头时,拒调用──若未显然请求 shell,shell 元字符(`;``|``&``>``<`、反引号、`$()`) cũng sẽ cảm thấy từ chối.
 
-Cửa tù đường là mảnh tinh tế nhất.`project_root`Bất kỳ tranh luận nào có vẻ như là một con đường (có chứa`/`hoặc phù hợp với một tệp hiện có) được bình thường hóa thông qua `os.path.realpath`, sau đó kiểm tra ngược với đường thực của gốc dự án. Nếu mục tiêu được giải quyết không nằm dưới gốc, từ chối. Các nỗ lực thoát khỏi Symlink (một liên kết trong gốc dự án chỉ ra bên ngoài) được chặn bằng cách kiểm tra đường thực, chứ không phải đường thực.
+路径限制 (Path Jail) nhất cần được xử lý kỹ lưỡng.`project_root`                                                                                                                                                                                                                                                              `/`Hoặc phù hợp với các tài liệu đã có)`os.path.realpath`规范化,再与项目根目录的真路径比较──解析目标不在根目录内便拒绝──检查真路径而不是字面路径,可拦截符号链接(Tài kết biểu tượng) 逃逸:项目内链接指向项目外──
 
-## Những gì bạn sẽ xây dựng
+## 构建内容(Những gì bạn sẽ xây dựng)
 
-Việc thực hiện là `main.py`cộng với một bài kiểm tra dir.
+实现由 `main.py`Với danh sách kiểm tra thành phần.
 
-1. `SandboxResult`Dataclass: exit_code, stdout, stderr, truncated, timed_out, denied, reason, duration_ms.
-2. `SandboxConfig`Dataclass: project_root, max_output_bytes, timeout_seconds, denylist, interpreter_block.
-3. `Sandbox`lớp: `run(argv, *, shell=False, cwd=None)`trả lại một `SandboxResult`- Tôi không biết.
-4. Những người giúp đỡ từ chối nội bộ: `_check_executable_denylist`- `_check_argv_interpreter`- `_check_shell_metachars`- `_check_path_jail`- Tôi không biết.
-5. Truncation đầu ra với một clear `truncated`cờ và một đường đánh dấu trong dòng chảy bị bắt.
-6. Demo ở dưới: một chuỗi các cuộc gọi hợp pháp và đối lập.
+1. `SandboxResult`数据类:exit_code、stdout、stderr、truncated、timed_out、denied、reason、duration_ms。
+2. `SandboxConfig`数据类:project_root、max_output_bytes、timeout_seconds、denylist、interpreter_block。
+3. `Sandbox`类:`run(argv, *, shell=False, cwd=None)` quay lại `SandboxResult`
+4. 内部拒绝检查辅助函数:`_check_executable_denylist``_check_argv_interpreter``_check_shell_metachars``_check_path_jail`
+5. 输出截断: thiết lập rõ ràng `truncated`标志, và vào trong dòng bắt giữ 标志行.
+6. 文件末尾的演示:依次运行合法和对抗性调用, từng người cho thấy kết quả
 
-Thùng cát sử dụng `subprocess.run`với `shell=False`theo mặc định và `capture_output=True`Thời gian clock tường sử dụng `timeout`-`TimeoutExpired`, sandbox giết chết nhóm quá trình và tổng hợp một SandboxResult.
+沙箱使用 `subprocess.run`,默认 `shell=False`,并设置 `capture_output=True`✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿`timeout`参数实现; xảy ra `TimeoutExpired`时,沙箱终止进程组并生成 SandboxResult。
 
-## Tại sao đây không phải là một hộp cát thật
+## Tại sao đây không phải là một hộp cát thực sự?
 
-Sandbox bài học không sử dụng không gian tên, cgroups, seccomp, gVisor, Firecracker hoặc bất kỳ sự cô lập cấp độ hạt nhân nào. Bất cứ điều gì mà các quá trình phụ có thể làm, sandbox có thể làm. Bảo vệ là cấu trúc: đại lý bị từ chối các cuộc gọi nguy hiểm phổ biến nhất, và từ chối lớn đi vào khả năng quan sát thay vì chạy lặng lẽ.
+本课沙箱不使用命名空间 (Name space) ‧控制组 (Control Group, cgroup) ‧seccomp、gVisor、Firecracker 或任何内核级隔离──子进程能做的事情,沙箱也能做──防护是结构性的: từ chối nguy cơ nguy hiểm phổ biến nhất của cơ thể thông minh,并把明确的拒绝记录进可观测性系统,而不是静默执行──
 
-Đối với các đại lý sản xuất bạn layer lên: chạy bên trong một container Docker không được ưu tiên, chạy bên trong một microVM, giảm khả năng, lắp đặt các root dự án chỉ đọc và một điểm nếp nhặt đọc viết, đặt giới hạn trên bộ nhớ và CPU, quét môi trường đến một danh sách trắng an toàn được biết. Bài học 29 làm một số điều này.
+生产智能体需要继续叠加防护: 在无特权 Docker 容器或微型虚拟机 (MicroVM) 中运行、移除能力 (Capacity) 、将项目根目录挂载为只读而临时目录可读写、使用 ulimit 限制内存与中央处理器(Central Processing Unit,CPU) 、将环境清理为已知安全的白名单――第 29 课会实现其中一部分――操作系统隔离不在本课范围内――
 
-## - Đưa nó ra.
+## 运行(Để chạy nó)
 
 ```bash
 cd phases/19-capstone-projects/26-sandbox-runner-denylist
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m pytest code/tests/ -v
 ```
 
-Demo tạo thư mục tạm thời, thả một tệp sạch vào đó, sau đó chạy một pin của các cuộc gọi.`denied=True`Và có lý do.`timed_out=True`. Bộ cắt `truncated=True`. Demo in một bảng JSON kết quả và thoát khỏi số không.
+演示 tạo danh mục tạm thời, đưa vào một tài liệu không hại, tái运行 một nhóm调用;;`denied=True`của SandboxResult 及原因;超时返回 `timed_out=True`;截断设置 `truncated=True`◊ trình bày in ấn bảng kết quả định dạng JSON, để rút mã zero kết thúc
 
-## Làm thế nào nó kết hợp với phần còn lại của Track A
+## 与路线 A 的其他部分组合(Làm thế nào điều này kết hợp với phần còn lại của Đường A)
 
-Bài học 25 tạo ra chuỗi cổng. Bài học 26 là trình thực hiện chạy sau khi một cổng cho phép. Bài học 27 của đánh giá sử dụng so sánh kết quả hộp cát với dự kiến mã thoát mỗi nhiệm vụ. Bài học 28 phát ra một `gen_ai.tool.execution`tròn quanh mỗi `Sandbox.run`Bài học 29 của kết thúc đến kết thúc demo dây một thực sự lập trình thông qua cả hai lớp.
+Chương 25  Khóa xây dựng chuỗi liên kết, Chương 26  Khóa là hệ thống trả lại liên kết Ứng dụng sau khi hoạt động. Chương 27  Khóa khung đánh giá sẽ so sánh kết quả của mỗi nhiệm vụ với dự kiến rút lại; Chương 28  Khóa trong mỗi lần.`Sandbox.run`调用外创建 `gen_ai.tool.execution`跨度(Span); 第29 课的端到端演示让真实编码智能体经过这两层――

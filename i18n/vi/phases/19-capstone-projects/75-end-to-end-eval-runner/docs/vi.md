@@ -1,50 +1,50 @@
-# Người chạy đua Eval End-to-End
+# 端到端评估运行器(End-to-End Eval Runner)
 
-> Năm bài học về ống nước, một bài học để dán chúng. Người chạy đọc thông số kỹ thuật nhiệm vụ từ bài học 70, gọi một mô hình thông qua một bộ điều chỉnh, ghi điểm với bài học 71 và 72, gắn báo cáo hiệu chuẩn từ bài học 73, và phát ra bảng xếp hạng từ bài học 74. Demo tự kết thúc.
+> 五课铺设组件,一课将它们连接――运行器读取第70课任务规范,通过适配器调用模型,使用第71、72课评分,附上第73课校准报告,输出第74课排列榜――演示自行结束――
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 19 Track B foundations, lessons 70 through 74
-**Time:** ~90 min
+**Prerequisites:** 阶段 19 路线 B 基础，第 70 至 74 课
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Special learning objectives)
 
-- Định nghĩa một `ModelAdapter`giao diện mà bất kỳ mô hình nào (mô hình, địa phương, API) có thể đáp ứng với một bề mặt phương pháp nhỏ.
-- Thực hiện đánh giá trên một tập tin JSONL cố định với việc thực hiện nhiệm vụ song song trên một nhóm công nhân.
-- Sắp xếp lớp métric (exact_match, F1, BLEU-4, ROUGE-L, code_exec) với lớp hiệu chuẩn trong một lần.
-- Phát hành theo mô hình `EvalRun`ghi lại và đưa chúng vào tổng hợp bảng xếp hạng.
-- Tạo cả báo cáo JSON và bảng đánh dấu; tự kết thúc với thoát 0 trên một chạy sạch, không bằng 0 trên xác thực hoặc lỗi thời gian chạy.
+- 定义 `ModelAdapter`接口, make any model (模拟、本地、API) đều có thể thông qua ít phương pháp để đáp ứng yêu cầu.
+- Trong các tập tin JSONL cố định, đánh giá, thông qua các công việc và thực hiện nhiệm vụ.
+- Một vòng xử lý组合 chỉ mục cấp độ chính xác F1 BLEU-4 ROUGE-L
+- 输出 từng mô hình `EvalRun`记录, trực tiếp giao cho tập hợp danh sách
+- Đồng thời xuất JSON  báo cáo và biểu tượng Markdown; hoạt động bình thường tự động để zero xuất, xác minh hoặc không zero xuất khi hoạt động thất bại.
 
 ```figure
 eval-grid
 ```
 
-## Đường ống
+## 流水线(Đường ống)
 
 ```mermaid
 flowchart TD
-    A[tasks.jsonl from lesson 70] --> B[validate]
-    B --> C[render prompts]
-    C --> D[model adapter generate]
+    A[第 70 课 tasks.jsonl] --> B[验证]
+    B --> C[渲染提示词]
+    C --> D[模型适配器生成]
     D --> E[post_process]
     E --> F{metric_name}
-    F -->|exact_match/f1/bleu_4/rouge_l/accuracy| G[score from lesson 71]
-    F -->|code_exec| H[run_candidate from lesson 72]
-    G --> R[EvalRun record]
+    F -->|exact_match/f1/bleu_4/rouge_l/accuracy| G[第 71 课 score]
+    F -->|code_exec| H[第 72 课 run_candidate]
+    G --> R[EvalRun 记录]
     H --> R
-    D --> S[confidence and per-token nll]
-    S --> T[CalibrationReport from lesson 73]
-    R --> U[aggregate from lesson 74]
-    T --> V[per-model calibration block]
-    U --> W[leaderboard JSON + markdown]
+    D --> S[置信度与逐词元 nll]
+    S --> T[第 73 课 CalibrationReport]
+    R --> U[第 74 课 aggregate]
+    T --> V[逐模型校准块]
+    U --> W[排行榜 JSON + Markdown]
     V --> W
 ```
 
-Người chạy là điểm tích hợp. Mỗi bài học 70 đến 74 sở hữu một mô-đun mà người chạy tạo ra. Người chạy không sao chép bất kỳ logic nào từ các mô-đun đó: nó nhập khẩu chúng.
+Các trình điều hành là điểm tập hợp.
 
-## Giao diện bộ chuyển đổi
+## 适配器接口(Cộng đồng bộ chuyển đổi)
 
-Máy điều chỉnh là đường nối giữa máy chạy và bất kỳ mô hình nào.
+适配器连接运行器与任意模型,接口刻意保持小──
 
 ```python
 class ModelAdapter:
@@ -53,37 +53,37 @@ class ModelAdapter:
     def generate(self, prompt: str, task: TaskSpec) -> Generation: ...
 ```
 
-`Generation`là một lớp dữ liệu với:
+`Generation`là dữ liệu, bao gồm:
 
-- `text`: đầu ra dạng tự do của mô hình
-- `confidence`: một con tàu nổi trong `[0, 1]`đại diện cho xác suất tự báo cáo của mô hình cho câu trả lời
-- `token_nll`: tổng số tùy chọn của các khả năng log âm đối với các token được tạo ra
-- `token_count`: số tùy chọn của các token được tạo
+- `text`:模型的自由形式输出──
+- `confidence`- Có thể là:`[0, 1]`Trong quan điểm, biểu hiện tỷ lệ trả lời của mô hình tự báo cáo.
+- `token_nll`:可选的生成词元负对数似然之和──
+- `token_count`:可选的生成词元数──
 
-Các bộ chuyển đổi giả trong bộ chạy bộ cung cấp ba hương vị: `RuleBasedAdapter`(định nghĩa, gần hoàn hảo),`NoisyAdapter`(sự tin tưởng quá mức, thường sai lầm), và`BiasedAdapter`(tốt trong một thể loại, khủng khiếp trong một thể loại khác) Demo chạy cả ba trên bài học 70 cố định.
+运行器提供三种模拟适配器:`RuleBasedAdapter`(确定性, gần như hoàn hảo)`NoisyAdapter`(过度自信、经常错误)`BiasedAdapter`(擅长一类、另一类极差) 演示在第70课固定集上运行三者
 
-## Thực hiện song song
+## 并行执行(Hành động song song)
 
-Người chạy chạy sử dụng `concurrent.futures.ThreadPoolExecutor`để chạy các nhiệm vụ song song theo mỗi mô hình. Số lượng người lao động mặc định là nhỏ hơn tám và số lượng nhiệm vụ. Các chuỗi là đủ vì nút thắt cho các cuộc gọi mô hình thực là mạng I / O. Chặng đường code-exec tạo ra một bộ phận riêng bên trong nhiệm vụ và người thực thi chỉ lên lịch chờ đợi.
+运行器使用 `concurrent.futures.ThreadPoolExecutor`Đối với mỗi mô hình cùng chạy các nhiệm vụ. Số lượng các tuyến làm việc mặc định được 8 trong số số các nhiệm vụ nhỏ hơn.
 
-Đối với các thử nghiệm xác định, người chạy bộ phơi bày `run_eval(adapters, tasks, parallel=False)`để các xét nghiệm có thể xác định lệnh hành quyết.
+Để đảm bảo xác định của các thử nghiệm, vận hành viên được phơi bày`run_eval(adapters, tasks, parallel=False)`,让测试 cố định thực hiện顺序――
 
-## Loop ghi điểm một lần
+## 单轮评分循环 (lòng ghi điểm một lần)
 
 Đối với mỗi nhiệm vụ:
 
-1. Đưa ra lệnh (một vài cú ảnh tiền đề cộng với cơ thể yêu cầu).
-2. Hãy gọi cho bộ chuyển đổi và định thời cho cuộc gọi.
-3. Sau quá trình tạo ra theo quy tắc của nhiệm vụ.
-4. Đưa lên lớp mét.
-5. Xây dựng một `EvalRun`ghi lại với điểm số và metadata métric.
-6. Thêm vào `(confidence, correct)`cặp với bộ đệm hiệu chuẩn.
+1. 染提示词(少样本前加正文)
+2. 调用适配器并计时――
+3. 按任务规则后处理生成结果──
+4. Đưa đến cấp chỉ số.
+5.  cấu trúc chứa số và chỉ số dữ liệu`EvalRun`记录──
+6. sẽ`(confidence, correct)`Đối với các khu vực tham gia
 
-- `correct`tín hiệu là `score >= 1.0`cho các metrics kiểu exact_match (`exact_match`- `accuracy`- `code_exec`) và `score >= 0.5`cho các số liệu được xếp hạng.`_correct_from_score`và người chạy không thể lộ ra một sự vượt trội công khai.
+对于完全匹配类指标`exact_match``accuracy``code_exec`),`correct`信号为 `score >= 1.0`;分级指标为 `score >= 0.5`值位于 `_correct_from_score`,运行器不暴露公开覆盖选项──
 
-## Tổng hợp
+## 聚合(Tổ hợp)
 
-Sau khi mỗi nhiệm vụ có kết quả, người chạy gọi`aggregate`và `pairwise_diffs`Từ bài học 74 và `CalibrationReport.from_predictions`Từ bài học 73. Tạo ra là một phong bì JSON duy nhất:
+Mỗi nhiệm vụ đều có kết quả, sau đó, máy vận chuyển được điều chỉnh theo bài học thứ 74.`aggregate``pairwise_diffs`, và thứ 73 课`CalibrationReport.from_predictions`△输出是单一 JSON 信封:
 
 ```json
 {
@@ -101,35 +101,35 @@ Sau khi mỗi nhiệm vụ có kết quả, người chạy gọi`aggregate`và 
 }
 ```
 
-Người chạy cũng viết một bảng đánh dấu xuống để stdout để người dùng có thể dán kết quả vào một đánh giá PR.
+运行器 cũng sẽ đánh dấu biểu biểu viết đến tiêu chuẩn xuất, thuận tiện cho người dùng đăng nhập PR 评审.
 
-## Demos tự hủy
+## 自行结束的演示(Demo tự kết thúc)
 
-Demos chạy ba bộ chuyển đổi giả trên 10 nhiệm vụ cố định từ bài học 70. Thời gian tường nên nằm dưới 10 giây. Mã thoát là 0 trên một chạy sạch.
+演示在第70 课十固定任务上运行三个模拟适配器――实际使用时间应少于十秒――正常运行的退出码为零――
 
-Các tiêu chí hoạt động sạch là:
+Điều kiện hoạt động thường xuyên là:
 
-- Mỗi nhiệm vụ được xác nhận theo bài học 70.
-- Mỗi nhiệm vụ được ghi điểm dưới bài học 71 và 72.
-- Báo cáo hiệu chuẩn được tổng hợp theo bài học 73 mà không có lỗi.
-- bảng xếp hạng xếp hạng bộ điều chỉnh dựa trên quy tắc nghiêm ngặt trên bộ điều chỉnh ngẫu nhiên.
+- Mỗi nhiệm vụ đều qua bài học thứ 70.
+- Mỗi nhiệm vụ được đánh giá bởi số 71,72 课评分.
+- 校准报告通过第73 课无误聚聚合――
+- 排行榜 基于规则的适配器严格高于随机适配器──
 
-Nếu bất kỳ một trong những phá vỡ, runner thoát khỏi không bằng 0 với một lỗi cấu trúc trong phong bì JSON.
+任一条件失败,运行器以非零退出, và JSON 信封中返回结构化错误──
 
-## Bài học này không làm gì
+## 本课不做什么(Điều bài học này không làm)
 
-Nó không gọi một mô hình thực tế. Nó không thực hiện một API key flow hoặc xử lý giới hạn tốc độ. Nó không thực hiện phát trực tuyến hoặc phát một phần; bộ điều chỉnh trả lại một thế hệ mỗi cuộc gọi. Nó không thực hiện thử nghiệm lại hoặc lưu trữ trước. Những mối quan tâm đó sống tại lớp bộ điều chỉnh; người chạy là metric-agnostic và nhà cung cấp-agnostic.
+Không sử dụng mô hình thực tế, không thực hiện API 密钥流程或限流处理, không thực hiện流式或部分生成(适配器每次返回一个完整生成结果), cũng không làm重试或缓存──这些属于适配器层;运行器不依赖具体指标和服务商──
 
-## Làm thế nào để đọc mã
+## 如何阅读代码(Làm thế nào để đọc mã)
 
-`main.py`Nó nhập từ năm mô-đun bài học khác thông qua một mô-đun nhỏ.`_load_sibling`trợ lý giải quyết chúng bằng cách tương đối.`Generation`- `EvalReport`, và`ModelAdapter`Các bộ chuyển đổi giả mạo ở cuối tập tin.
+`main.py`负责集成,通过相对路径定位的小型 `_load_sibling`辅助函数导入另外五课模块──数据类 `Generation``EvalReport``ModelAdapter`Trong bản địa,模拟适配器 nằm ở dưới cùng của tài liệu.
 
-Đọc `main.py`Từ trên xuống dưới.`run_eval`, sau đó `_score_one`Dòng demo ở cuối là điểm vào.
+Từ trên xuống đọc `main.py`✿略看导入,再看 ✿`run_eval``_score_one`和适配器──末尾演示是入口──
 
-Các thử nghiệm trong `code/tests/test_runner.py`Pin giao diện bộ điều chỉnh, vòng lặp một lần, tương đương song song với thứ tự, bộ đệm hiệu chuẩn và hình dạng phong bì JSON.
+`code/tests/test_runner.py`固定适配器接口、单轮循环、并行与串行等价性、校准缓冲区和JSON 信封结构。
 
-## Đi xa hơn nữa
+## 进一步探索(Điều hơn nữa)
 
-Đây là sàn. Một hệ thống đánh giá sản xuất thêm: một cache kết quả được khóa bởi `(task_id, model_id, model_version)`, một sổ cái chi phí theo dõi đô la và token mỗi lần chạy, một lớp thử lại để giảm hạn mức, một chính sách lấy mẫu cho các nhiệm vụ pass-at-k, và một định dạng phát ra trực tuyến cho các bộ dài.
+本运行器是基础――生产评估系统 cũng sẽ được thêm vào:`(task_id, model_id, model_version)`Các kết quả chính là lưu trữ, theo dõi mỗi lần vận hành USD và từ tiêu thụ chi phí, hạn chế thời gian tránh các lớp thử nghiệm nặng, vượt qua-k  chiến lược lấy nhiệm vụ, cũng như các bộ dài dòng sản xuất định dạng.
 
-Thêm một bộ điều chỉnh cho một nhà cung cấp thực sự sau khi bạn có các giả mạo làm việc. chọn một với một lớp miễn phí, viết ba mươi dòng dán, xem bảng xếp hạng chiếu sáng.
+模拟组件可用后,再为真实服务商添加适配器──选择有免费额度的服务商,写三十行连接代码,观察排行榜开始工作──然后连接第二家,让框架完成其余工作──

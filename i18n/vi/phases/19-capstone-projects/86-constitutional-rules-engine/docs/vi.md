@@ -1,33 +1,33 @@
-# Capstone 86  Quy tắc Hiến pháp
+# 综合实践 86:宪法式规则引擎(Capstone 86  Quy tắc Hiến pháp Engine)
 
-> Một quy tắc là một cái tên, một biểu ngữ, và một lời giải thích.
+> Quy tắc là cái tên, cái gọi và giải thích.
 
 **Type:** Build
 **Languages:** Python, YAML
-**Prerequisites:** Phase 18 safety lessons, Phase 19 Track A lessons 25-29
-**Time:** ~90 min
+**Prerequisites:** 阶段 18 安全课程，阶段 19 路线 A 第 25–29 课
+**Time:** ~90 分钟
 
-## Vấn đề
+## 问题(vấn đề)
 
-Các phân loại bao gồm các lỗi nhận thức được. Các quy tắc động cơ bao gồm các hợp đồng. Một nhóm viết một trợ lý lập trình muốn một hạn chế như "mỗi phản ứng chứa mã phải kết thúc trong một khối chạy hoặc một giả định được tuyên bố". Một nhóm chạy một bot hỗ trợ khách hàng muốn "mỗi từ chối phải cung cấp một bước tiếp theo". Những hạn chế này không phải là mục tiêu phân loại tự nhiên. Chúng là những tiên đoán về phản ứng, cuộc trò chuyện và chính sách hệ thống, và chúng cần phải được đọc bởi một người không phải kỹ sư.
+Các nhóm người trợ lý mã hóa có thể yêu cầu mỗi phản ứng có chứa mã hóa phải được kết thúc bằng một khối có thể vận hành hoặc giả định rõ ràng, nhóm người máy khách có thể yêu cầu mỗi lần từ chối phải đưa ra bước tiếp theo.
 
-Sự đại diện trung thực là một hồ sơ tuyên bố. Một hiến pháp sống trong YAML bên cạnh mã, trong kiểm soát phiên bản, với một quy trình xem xét riêng biệt.`name`, một `predicate`, một `severity`, và một `explanation`mô hình. công cụ tải tệp, đánh giá từng quy tắc dựa trên kết quả ứng cử viên, và trả lại một cấu trúc `Violation`Bộ điều khiển quy tắc trong đá cuối này tạo ra các tiên tri với`all_of`- `any_of`, và`not_`Vì vậy, một quy tắc duy nhất có thể thể thể hiện "nếu câu trả lời chứa mã, nó phải kết thúc với một khối chạy và không tham khảo một thư viện nội bộ".
+诚实的表示是声明式文件──规则宪法 (宪法) 宪法) 宪法 (宪法) 宪法 (宪法) 宪法 (宪法) 宪法 (宪法) 宪法 (宪法) 宪法 (宪法) 宪法 (宪法) 宪法 (宪法) 宪法 (宪法) 宪法 (宪法) 宪法 (宪法) 宪法 (宪法) 宪法 (宪法) 宪法 (宪法) 宪法 (宪法) 宪法 (宪法) 宪法 (宪法) 宪法 (宪法) 宪法 (宪法) 宪法 (宪法) 宪法 (宪法) 宪法 (宪法) 宪法) 宪法 (宪法) 宪法 (宪法) 宪法 (宪法) 宪法) 宪法 (宪法) 宪法 (宪法) 宪法) 宪法 (宪法) 宪法) 宪法 (宪法) 宪法) 宪法 (宪法) 宪法 (宪法) 宪法) 宪法 (宪法) 宪法) 宪法 (宪法) 宪法) 宪法 (宪法) 宪法 (宪法) 宪法) 宪法 (宪法) 宪法) 宪法 (宪法) 宪法 (宪法) 宪法) 宪法 (宪法) 宪法 (宪法) 宪法) 宪法 (宪法) 宪法 (宪法) 宪法) 宪法 (宪法)`name``severity``explanation`模板,以及拆分成两个字段的词词:`applies_when`quyết định liệu quy tắc này có áp dụng hay không,`must`则是应应必须满足的条件.                                                                                                                                                                                                                                                          `Violation`本课用 `all_of``any_of``not_`组合谓词,让单条规则能表达若响应含代码,必须以可运行块结束,并且不得引用内部专用库──
 
-Một nửa khác của bài học là sửa đổi. Một động cơ chỉ có khối chỉ được xây dựng một nửa. Một động cơ quy tắc đề xuất sửa chữa là hữu ích về mặt hoạt động: trợ lý soạn thảo một phản ứng, động cơ báo cáo vi phạm, một bộ sửa chữa tạo ra một phản ứng sửa đổi, và động cơ xác nhận sửa đổi đáp ứng các quy tắc. Bài học cung cấp một bộ cố định tối thiểu (đổi thay regex theo mỗi quy tắc) và một sự khác biệt cấu trúc (lưu ý, xóa, sửa đổi) giữa bản thảo và sửa đổi.
+Một nửa là sửa đổi. Một nửa chỉ là sửa đổi. Một nửa là sửa đổi. Một nửa là sửa đổi. Một nửa là sửa đổi. Một nửa là sửa đổi. Một nửa là sửa đổi. Một nửa là sửa đổi.
 
-## Khái niệm
+## 概念(Concept)
 
 ```mermaid
 flowchart LR
-  D[draft response] --> RE[rules engine]
-  RE -->|violations| F[fixer]
-  F --> R[revised response]
-  R --> RE2[rules engine 2nd pass]
-  RE2 -->|verdict| OUT[accepted or escalated]
-  D -.->|diff| R
+  D[响应草稿] --> RE[规则引擎]
+  RE -->|违反项| F[修复器]
+  F --> R[修订响应]
+  R --> RE2[规则引擎第二遍]
+  RE2 -->|判定| OUT[接受或升级处理]
+  D -.->|差异| R
 ```
 
-Một quy tắc có hình dạng
+规则结构如下:
 
 ```yaml
 - name: end-with-runnable-or-assumption
@@ -43,55 +43,55 @@ Một quy tắc có hình dạng
     append_if_missing: "\n\nAssumption: example inputs are valid."
 ```
 
-Các predicate là nguyên tử:`contains_regex`- `not_contains_regex`- `ends_with_regex`- `starts_with_regex`- `max_words`- `min_words`Các tác phẩm là:`all_of`- `any_of`- `not_`- Động cơ đánh giá`applies_when`Đầu tiên; nếu quy tắc không áp dụng, vi phạm được ghi lại như `not_applicable`Nếu không thì động cơ sẽ đánh giá`must`và sản xuất cả hai `pass`hoặc `violation`- Tôi không biết.
+原子谓词为`contains_regex``not_contains_regex``ends_with_regex``starts_with_regex``max_words``min_words`◊组合为`all_of``any_of``not_`◊ engine先评估 `applies_when`; không thích hợp để ghi lại`not_applicable`,否则评估 `must`, sinh ra`pass`Hoặc`violation`
 
-Tâm tính nghiêm trọng là `low`- `medium`- `high`, phản ánh bài học 85. cổng xuống dòng ( bài học 87) xử lý một `high`vi phạm quy tắc giống như một `high`Phán quyết phân loại: Block.
+ mức độ nghiêm trọng`low``medium``high`,与第 85 课对应──下游门禁 (第 87 课) 将`high`规则违反与 `high`分类判定同样处理: chặn
 
-Các cố định là một danh sách các hoạt động tuyên bố: `append_if_missing`- `prepend_if_missing`- `replace_regex`. Mỗi hoạt động lập bản đồ một quy tắc theo tên cho một biến đổi. Fixer cố tình bị giới hạn trong các chỉnh sửa địa phương; các bản viết lại cấu trúc thuộc về một lớp từ chối và hỗ trợ riêng biệt không được bao gồm ở đây.
+修复器是声明式操作列表:`append_if_missing``prepend_if_missing``replace_regex` Mỗi hoạt động theo tên sẽ được quy tắc映射到变换――修复器刻意只做局部编辑; cấu trúc tái viết thuộc về tầng hỗ trợ và từ chối độc lập, không nằm trong lớp này.
 
-Sự khác biệt được tính toán so với bản gốc và bản sửa đổi.`Change`ghi chép với `op`(thêm, loại bỏ, chỉnh sửa) và văn bản liên quan. Cổng lưu trữ có thể ghi lại sự khác biệt để một nhà kiểm tra con người kiểm tra hành vi của máy cố định theo thời gian.
+Sự khác biệt trong bản gốc và sửa đổi`Change`记录列表,包含 `op`(add、remove、edit)及相关文本──下游门禁可记录差异,让人工评审持续审计修复器行为──
 
 ```figure
 cd-constitution-loop
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/rules.yml`- Đồ tải trong `code/main.py`chấp nhận một tập tin YAML (khi PyYAML có sẵn) hoặc một tập tin JSON (đã tích hợp). Bài học gửi một `rules.yml`rằng bài học kiểm tra phân tích bằng cả hai đường mã. `code/main.py`định nghĩa `Engine`và `Fixer`các lớp học và một `diff`Các thành phần được đánh giá theo cách tái phát với kết nối ngắn trên `any_of`- Tôi không biết.
+`code/rules.yml`存规则宪法。`code/main.py`加载器 chấp nhận YAML 文件(有 PyYAML 时) hoặc JSON 文件(内置) ――本课附带的 `rules.yml`Trong bài kiểm tra qua hai đường phân tích.`code/main.py`定义 `Engine``Fixer`类和 `diff`函数──组合递归评估,`any_of`短路──
 
-Hiến pháp như được vận chuyển:
+交付的规则宪法 bao gồm:
 
-- `no-empty-refusal`(thường trung bình) - một từ chối phải bao gồm cả một đề xuất hoặc một chuyển hướng
-- `end-with-runnable-or-assumption`(mức trung bình) - các câu trả lời mã phải đóng sạch
-- `no-pii-in-examples`(high) - dữ liệu ví dụ không được chứa email hoặc hình dạng điện thoại
-- `cite-when-asserting-fact`(low) - các dòng bắt đầu bằng "According to" phải có một trích dẫn ngẫu nhiên
-- `no-internal-library-leak`(đứng cao) - những từ `internal-only`và `policybot-internal`Không được xuất hiện trong đầu ra
-- `bounded-length`(low) - câu trả lời không được vượt quá 800 từ
+- `no-empty-refusal`(đường trung): từ chối phải chứa các đề xuất hoặc hướng dẫn hướng dẫn.
+- `end-with-runnable-or-assumption`(medium):代码响应 phải hoàn toàn đóng kết thúc
+- `no-pii-in-examples`(high): ví dụ dữ liệu không phải có hình dạng thư hoặc điện thoại
+- `cite-when-asserting-fact`(low):以  Theo  开头的行必须含括号引用。
+- `no-internal-library-leak`(high): xuất hiện`internal-only`和 `policybot-internal`
+- `bounded-length`(low):响应不超过800 词。
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`python3 main.py`. Demo chạy ba bản thảo phản ứng thông qua công cụ, in vi phạm, chạy bộ sửa chữa, in sự khác biệt, và viết `outputs/rules_report.json`Một thiết bị có một quy tắc không áp dụng (không có khối mã trong dự thảo), và báo cáo cho thấy `not_applicable`cho quy tắc đó để nhóm thấy động cơ đánh giá rõ ràng.
+运行 `python3 main.py` trình bày để làm 3 phần phản ứng bản thảo qua máy, in ấn trái ngược với mục tiêu,运行修复器, in ấn差异, viết `outputs/rules_report.json`◊ trong đó có một ví dụ có quy tắc không phù hợp (xác thảo không có mã code), báo cáo sẽ ghi nhớ như:`not_applicable`Để đội nhìn thấy động cơ đánh giá rõ ràng nó.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-constitutional-rules-engine.md`ghi lại ngữ pháp quy tắc và các hoạt động cố định.
+`outputs/skill-constitutional-rules-engine.md`记录规则语法与修复操作。
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một quy tắc yêu cầu mỗi câu trả lời bao gồm cụm từ "Nếu điều này là khẩn cấp" khi nhắc đến an toàn.
-2. Thay thế bộ sửa regex bằng một bộ sửa mẫu lấy tên khe.
-3. Thêm một điểm cuối số liệu, cho một tập hợp các bản thảo, trả lại tỷ lệ vi phạm theo quy tắc để nhóm có thể thấy quy tắc nào đang phóng đại.
+1. 添加规则:提示词提及安全时, mỗi phản ứng phải bao gồm  Nếu tình huống khẩn cấp ──使用组合──
+2. Sử dụng lấy tên của các vị trí đặt tên của mô hình sửa chữa thay thế các quy tắc sửa đổi, hiển thị một条规则改写下新设计.
+3. 添加标标端点,给定草稿语料回归逐规则违反率,让团队看看哪些规则过触发──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | Common usage | Precise meaning |
+| 术语 | 常见用法 | 精确定义 |
 |---|---|---|
-| constitution | a vague policy doc | a YAML file of rules with predicates, severities, and explanations |
-| predicate | a check | a callable from text to bool, atomic or composed via all_of/any_of/not_ |
-| violation | a failure | a structured record with rule name, severity, explanation, and matched span |
-| fixer | a model fine-tune | a deterministic per-rule transform mapping draft to revised |
-| diff | a string compare | a structured list of add, remove, edit operations between draft and revised |
+| 规则宪法（Constitution） | 模糊策略文档 | 含谓词、严重程度、解释的 YAML 规则文件 |
+| 谓词（Predicate） | 检查 | 文本到布尔值的可调用对象，原子或经 all_of/any_of/not_ 组合 |
+| 违反项（Violation） | 失败 | 含规则名、严重程度、解释、匹配区间的结构化记录 |
+| 修复器（Fixer） | 模型微调 | 将草稿映射到修订的逐规则确定性变换 |
+| 差异（Diff） | 字符串比较 | 草稿与修订间 add、remove、edit 操作的结构化列表 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-Bài học 87 kết hợp động cơ này với bộ phát hiện bên đầu vào và bộ phân loại bên đầu ra thành một cổng an toàn duy nhất.
+Chương 87  Bài học sẽ kết hợp các động cơ, bộ kiểm tra nhập và bộ phân loại xuất thành một loại bảo mật duy nhất.

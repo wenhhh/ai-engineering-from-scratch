@@ -1,70 +1,70 @@
-# Sự hợp nhất giữa sự chú ý
+# 交叉注意力融合(Cross-Attention Fusion)
 
-> Lớp chiếu sắp xếp một vector hình ảnh với một vector caption. Một decoder ngôn ngữ thị giác thực sự cần mỗi mã thông báo văn bản để theo dõi từng mã thông báo, để mô hình có thể đặt mỗi từ trong một khu vực. Sự chú ý qua nhau là cách mà việc hạ cánh đất xảy ra. Các câu hỏi văn bản; các chìa khóa và giá trị tầm nhìn trả lời. Bài học này xây dựng khối tập trung, tập trung vào bản thân, và hình dạng mặt nạ giữ cho cả hai đều hợp pháp.
+> Lớp chiếu (Projection layer) sẽ tạo ra một khối lượng hình ảnh với một khối lượng mô tả. Một thiết bị giải mã ngôn ngữ hình ảnh thực sự (Vision-language decoder) cần phải làm cho mỗi từ văn bản chú ý đến từng khối lượng hình ảnh, để mô hình có thể kết nối từng từ với vùng hình ảnh.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 19 lessons 30-37 (Track B foundations)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 19 第 30–37 课（路线 B 基础）
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện sự chú ý chéo đa đầu khi dòng truy vấn là văn bản và dòng khóa/đáng giá là hình ảnh.
-- Sắp xếp một khối decoder: sự chú ý tự do nhân quả + sự chú ý qua nhau + chuyển tiếp.
-- Hãy tạo ra hình dạng mặt nạ đúng: mặt nạ nhân quả cho sự chú ý tự, không có mặt nạ cho sự chú ý xuyên suốt.
-- Thực hiện một thông qua đi trước với các mã thông báo văn bản đúc và một nhóm cố định của mã thông báo hình ảnh.
+- 实现多头交叉注意力(Multi-head cross-attention), queries flow từ văn bản,键/值流 từ视觉──
+- 组合解码器块:因果自注意力 + 交叉注意力 + 前网络。
+- Chính xác đặt hình dạng ẩn:自注意力使用因果掩码,交叉注意力不使用掩码──
+- Sử dụng khối lượng văn bản từ và hình ảnh cố định từ từ.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Kết hợp mã thông báo hình ảnh và mã thông báo văn bản thành một chuỗi là một tùy chọn hợp nhất (phương pháp hợp nhất sớm, theo hướng Chameleon và Emu3). Sự chú ý chéo là một lựa chọn khác (phương pháp hợp nhất muộn, theo hướng Flamingo được giới thiệu và mà mọi trình giải mã hình dạng Flamingo đã sao chép).
+将图像词元与文本词元拼接成一序列是一种融合方案, đó là Chameleon 和 Emu3 采用早期融合 (早期融合) ⋅另一种是交叉注意力,即 Flamingo 引入、后续 Flamingo 类解码器沿用晚期融合 (晚期融合) ⋅ Trong quá trình late期融合,文本解码器 chỉ xử lý văn词元, và trong mỗi tầng thông qua交叉注意力访问图像流──
 
-Lần kết hợp muộn có hai lợi thế. Thứ nhất, dòng văn bản vẫn sạch sẽ và mô hình duy trì khả năng chỉ văn bản. Thứ hai, dòng hình ảnh được tính toán một lần cho mỗi hình ảnh và được sử dụng lại cho mỗi bước giải mã, do đó việc tạo ra rẻ ngay cả cho các tiêu đề dài. Chi phí là một lớp phụ chú ý thêm cho mỗi khối.
+晚期融合有两方面的优势――首先, dòng văn bản giữ nguyên nguyên, mô hình giữ nguyên khả năng văn bản nguyên.
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart TB
-  Image[image tokens B x Nv x D] --> Vis[frozen vision encoder]
-  Vis --> Mem[memory tokens B x Nv x D]
-  Text[text token ids] --> Emb[text embedding]
-  Emb --> Self[masked self-attention]
-  Self --> Cross[cross-attention queries=text keys/values=memory]
-  Cross --> FFN[feed-forward]
-  FFN --> Out[next-token logits]
+  Image[图像词元 B x Nv x D] --> Vis[冻结的视觉编码器]
+  Vis --> Mem[记忆词元 B x Nv x D]
+  Text[文本词元 ID] --> Emb[文本嵌入]
+  Emb --> Self[带掩码的自注意力]
+  Self --> Cross[交叉注意力 查询=文本 键/值=记忆]
+  Cross --> FFN[前馈网络]
+  FFN --> Out[下一词元 logits]
   Mem --> Cross
 ```
 
 ```mermaid
 flowchart LR
-  Q[text Q B x H x Nt x d] --> Scores[Q K^T / sqrt d]
-  K[image K B x H x Nv x d] --> Scores
-  Scores --> Soft[softmax over Nv]
-  V[image V B x H x Nv x d] --> Out
-  Soft --> Out[output B x H x Nt x d]
+  Q[文本 Q B x H x Nt x d] --> Scores[Q K^T / sqrt d]
+  K[图像 K B x H x Nv x d] --> Scores
+  Scores --> Soft[沿 Nv 计算 softmax]
+  V[图像 V B x H x Nv x d] --> Out
+  Soft --> Out[输出 B x H x Nt x d]
 ```
 
-### Hình dạng mặt nạ
+### 掩码形状( hình dạng mặt nạ)
 
-Hai sự chú ý bên trong một khối decoder cần phải có mặt nạ khác nhau:
+Trong các khối giải mã, hai loại chú ý cần phải khác nhau:
 
-| Attention | Query length | Key length | Mask | Why |
+| 注意力 | 查询长度 | 键长度 | 掩码 | 原因 |
 |-----------|--------------|------------|------|-----|
-| Self-attention | `Nt` (text) | `Nt` (text) | Causal: lower-triangular `(Nt, Nt)` | Text tokens may not look ahead during autoregression |
-| Cross-attention | `Nt` (text) | `Nv` (vision) | No mask | The whole image is visible to every text position |
+| 自注意力（Self-attention） | `Nt`（文本） | `Nt`（文本） | 因果掩码：下三角 `(Nt, Nt)` | 自回归过程中，文本词元不能向前偷看 |
+| 交叉注意力（Cross-attention） | `Nt`（文本） | `Nv`（视觉） | 无掩码 | 每个文本位置均可看到整张图像 |
 
-Bài học bao gồm một chức năng xác nhận hình dạng để sai lầm của việc trộn chúng lên bề mặt như một `ValueError`thay vì một đường cong thua lỗ bị phá vỡ lặng lẽ.
+Bài học này chứa một hàm xác minh hình dạng, để làm cho nhầm lẫn ẩn chứa được`ValueError`显现, thay vì 破坏损失曲线.
 
-### Tại sao không có mặt nạ để thu hút sự chú ý
+### 交叉注意力为何不使用掩码 (Tại sao không có mặt nạ khi tập trung vào sự chú ý)
 
-Hình ảnh được quan sát đầy đủ trước khi tạo ra bất kỳ văn bản nào.`t`Một số biến thể Flamingo thêm một mô hình che giấu mỗi mẫu khi để lại nhiều hình ảnh và các đoạn văn bản, nhưng cho một hình ảnh duy nhất cộng với một tiêu đề, sự chú ý chéo nhìn thấy tất cả.
+Trong tạo bất kỳ văn bản nào trước, hình ảnh đã được quan sát hoàn toàn.`t`Có thể tập trung vào bất kỳ khối hình ảnh nào; khối hình ảnh không có thứ tự thời gian. Một số biến thể Flamingo trong giao lưu xử lý nhiều hình ảnh và đoạn văn bản sẽ tham gia vào mô hình ẩn hình theo mẫu, nhưng đối với một bức hình thêm một đoạn mô tả, sự tập trung có thể xem toàn bộ nội dung hình ảnh.
 
-### Caching khóa/đáng giá
+### 键/值缓存(Key/value caching)
 
-Các phím hình ảnh và giá trị được tính toán một lần vào lúc bắt đầu giải mã và được giữ trong cache. Mỗi mã thông báo văn bản mới sử dụng cache mà không cần tính toán lại. Đây là điều làm cho việc ghi chú nhanh chóng: ViT nặng chạy một lần; sự chú ý chéo tái sử dụng các phím và giá trị của nó cho mỗi bước. Bài học phơi bày cache và kiểm tra con đường bị nhấn cache.
+图像的键和值在解码开始时计算一次并存进缓存――每一个新文本词元直接使用缓存,无需重新计算――这使得推理时图像描述生成更快:计算量大的ViT chỉ运行一次,交叉注意力在每一步重复其键和值――本课暴露该缓存并测试缓存命中路径――
 
-### Thành phần khối
+### 块的组合(Sự tạo thành của khối)
 
-Một khối decoder chạy: pre-LN -> tự chú ý -> dư -> pre-LN -> sự chú ý chéo -> dư -> pre-LN -> feed-forward -> dư. Ba tầng dưới, mỗi lớp có LayerNorm riêng. Bức giấy Flamingo thêm một cổng học về sự chú ý chéo để mô hình có thể chọn ra khỏi con đường hình ảnh với chi phí ổn định thời gian đào tạo; đường cơ sở kanonic (được sử dụng ở đây) không có cổng.
+解码器块依次执行:前置层归一化(pre-LN) -> 自注意力 -> 残差 -> pre-LN -> 交叉注意力 -> 残差 -> pre-LN -> 前网络 -> 残差──三个子层各有独立层Norm。Flamingo 论文 在交叉注意力上加入初始化为零可学习的 tanh门控,使结的语言模型在初始时保持不变、训练过程更稳定;这里采用的基线没有门控──
 
 ```python
 class DecoderBlock:
@@ -82,74 +82,74 @@ class DecoderBlock:
 ch-crossattn-fan
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-- `CrossAttention(hidden, heads)`, nhiều đầu qua sự chú ý với riêng biệt `q`và `kv`dự đoán.
-- `CausalSelfAttention(hidden, heads)`, sự chú ý tự động được che giấu từ một máy giải mã tiêu chuẩn.
-- `DecoderBlock`, tạo thành ba lớp phụ với các chất còn lại trước LN.
-- `VisionLanguageDecoder`, 4 lớp decoder được cung cấp bởi một phát mã hình ảnh giả và một bảng nhúng văn bản nhỏ.
-- `causal_mask(length)`trả lại một `(length, length)`- Tăngzor boolean ba góc thấp.
-- Một bản demo cung cấp một loạt hai chuỗi văn bản dài 10 với bộ nhớ hình ảnh dài 197 và in hình thức đầu ra, hình thức mặt nạ tự chú ý và tiêu chuẩn đầu ra sự chú ý chéo cho mỗi vị trí.
+- `CrossAttention(hidden, heads)`:具有独立 `q`和 `kv`投影的多头交叉注意力──
+- `CausalSelfAttention(hidden, heads)`: 标准解码器中的带掩码自注意力──
+- `DecoderBlock`: thông qua trước LN còn lại差组合三个子层。
+- `VisionLanguageDecoder`: 4 tầng giải mã, nhập nhập cho mô hình hình ảnh biên mã và văn bản nhỏ nhúng bảng.
+- `causal_mask(length)`: trở lại hình dạng`(length, length)`Ước gì tôi có thể làm được điều đó.
+- 演示: nhập một loạt hai dòng văn bản dài 10 và bộ nhớ hình ảnh dài 197, in ra hình dạng, tự chú ý ẩn hình dạng và các vị trí giao lưu chú ý xuất số.
 
-Đi đi.
+运行:
 
 ```bash
 python3 code/main.py
 ```
 
-Khả năng: máy giải mã tạo ra một `(2, 10, text_vocab)`- Hình dạng mặt nạ là`(10, 10)`Kiểm tra tái sử dụng KV-cache xác nhận các logit giống nhau giữa các đường bộ được lưu trữ và không lưu trữ.
+输出: giải码器产生形状为 `(2, 10, text_vocab)`张量──掩码形状为 `(10, 10)` Key value缓存(KV cache) tái sử dụng kiểm tra xác nhận, sử dụng缓存和不使用缓存的路径产生相同的 logits。
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Sự chú ý chéo xuất hiện trong hai gia đình sản xuất:
+Sự chú ý giao lưu xuất hiện trong hai loại mô hình sản xuất:
 
-- **Flamingo and IDEFICS.**Đặt một lớp phụ liên quan liên quan đến các khối mô hình ngôn ngữ K, với một LM đóng băng.
-- **BLIP-2.**Q-Former sử dụng sự chú ý qua nhau từ một bộ cố định của 32 mã truy vấn vào các tính năng hình ảnh, sau đó chiếu các truy vấn vào không gian nhúng LM.
+- **Flamingo 和 IDEFICS。**结语言模型(LM), mỗi隔 K 个语言模型块插入一个交叉注意力子层──视觉语言适配器由交叉注意力块及其门控组成──
+- **BLIP-2。**Q-Trước đây sử dụng cố định 32 từ khóa, thông qua giao lưu chú ý truy cập vào các đặc điểm hình ảnh, tái định hướng truy vấn vào không gian đặt của mô hình ngôn ngữ.
 
-Hình dạng của khối trong bài học này được vẽ trực tiếp trên cả hai.
+Các quy tắc ẩn chứa là giống nhau: tự tập trung sử dụng ẩn chứa nguyên nhân, giao lưu tập trung không sử dụng ẩn chứa.
 
-## Các thử nghiệm
+## 测试(Các thử nghiệm)
 
-`code/test_main.py`bao gồm:
+`code/test_main.py`覆盖:
 
-- Mặt nạ nguyên nhân là hình ba góc thấp hơn và phù hợp với hình dạng boolean dự kiến
-- hình thức phát ra sự chú ý qua nhau là `(B, Nt, hidden)`bất kể chiều dài khóa
-- KV-cache path phù hợp với uncached path với float tolerance
-- sự không phù hợp hình dạng giữa các dòng văn bản và hình ảnh làm cho một rõ ràng `ValueError`
-- một đoạn chuyển tiếp giải mã đầy đủ tạo ra hình dạng lô và chuỗi đúng
+- Vì vậy, nó có thể được sử dụng để tạo ra một hình dạng phù hợp với dự kiến.
+- Bất kể chiều dài của các thiết bị, giao thông tập trung vào các thiết bị.`(B, Nt, hidden)`
+- 缓存路径与非缓存路径在浮点容量差内一致.
+- 文流与图像流形状不匹配时抛出明确的 `ValueError`
+- 完整解码器前向传播产生正确批次和序列形状──
 
-Đi xem chúng:
+运行测试:
 
 ```bash
 python3 -m unittest code/test_main.py
 ```
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một cổng tanh học được vào phần còn lại của sự chú ý chéo (trách thức Flamingo) và xác minh sự hội tụ tập từ cổng ban đầu gần bằng không. Cổng bắt đầu từ 0; mô hình phục hồi hành vi chỉ văn bản trước khi trộn dòng hình ảnh vào.
+1. Trong giao lưu tập trung để học tập, bạn có thể tập luyện từ 0 đến 0; mô hình trước tiên phục hồi hành vi văn bản thuần túy, tái nhúng vào dòng hình ảnh.
 
-2. Thực hiện sự chú ý liên kết khi cùng một trình giải mã tiêu thụ nhiều hình ảnh cộng với nhiều phân đoạn văn bản. Xây dựng mặt nạ chú ý chéo mỗi mẫu ngăn chặn phân đoạn văn bản 2 tham gia vào hình ảnh 1.
+2. 实现交错注意力,让同一个解码器处理多张图像和多文片段――构建个样本交叉注意力掩码,阻止文片段 2 关注图像 1――
 
-3. Tạo hồ sơ sự chú ý qua nhau so với lớp chú ý tự mình tại `Nt=64, Nv=576`(một lưới 24x24 ở độ phân giải cao hơn).`Nt * Nv`và thống trị độ phân giải hình ảnh cao.
+3. Trong `Nt=64, Nv=576`(trong độ phân giải cao hơn 24x24 网格) khi so sánh phân tích tập trung chú ý với hiệu suất của lớp tập trung chú ý riêng `Nt * Nv`, ở độ phân giải hình ảnh cao chiếm ưu thế.
 
-4. Thêm một dấu chấm dứt bên truy vấn trên bản đồ chú ý chéo và đo sự đa dạng của tiêu đề trên bản demo (sự khác biệt mẫu tiêu đề tăng khi dấu chấm dứt trong bản đồ chéo).
+4. Trong phần truy vấn của giao thông chú ý biểu đồ, bạn có thể tìm hiểu về các mô hình khác nhau trong các mô hình:
 
-5. Thay đổi lớp chú ý chéo cho một khối chú ý kiểu Q-Former nơi một hồ sơ truy vấn 32 token cố định tham gia vào các tính năng hình ảnh một lần mỗi lớp.
+5. Để thay thế lớp chú ý giao giao tiếp với khối chú ý kiểu Q-Former, hãy cố định 32 từ trong mỗi lớp để chú ý đến một đặc điểm hình ảnh.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What it means |
+| 术语 | 含义 |
 |------|---------------|
-| Late fusion | Text and vision stay in separate streams; cross-attention bridges them at every block |
-| Cross-attention | Q comes from one stream, K and V from another |
-| Causal mask | Lower-triangular boolean mask that prevents looking ahead during autoregression |
-| KV cache | Image keys and values stored once and reused for every decode step |
-| Memory tokens | The frozen image tokens that the decoder reaches into |
+| 晚期融合（Late fusion） | 文本与视觉保持独立的流；交叉注意力在每个块连接两者 |
+| 交叉注意力（Cross-attention） | Q 来自一个流，K 和 V 来自另一个流 |
+| 因果掩码（Causal mask） | 防止自回归过程向前偷看的下三角布尔掩码 |
+| 键值缓存（KV cache） | 图像键和值存储一次，并在每个解码步骤中复用 |
+| 记忆词元（Memory tokens） | 解码器所访问的冻结图像词元 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- Flamingo (2022) cho thiết kế hợp nhất muộn theo quy luật với sự chú ý chéo bị khóa.
-- BLIP-2 (2023) cho Q-Former, đó là một khối sự chú ý chéo được trang phục như một hồ bơi truy vấn học tập.
-- IDEFICS (2023) cho một bản sao rộng của công thức Flamingo.
+- Flamingo (tiếng Anh: Flamingo) (2022): sử dụng tiêu chuẩn về kết hợp
+- BLIP-2(2023):介绍 Q-Former, nó là một khối tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung tập trung
+- IDEFICS (năm 2023):Flamingo 方案的开放权重复现

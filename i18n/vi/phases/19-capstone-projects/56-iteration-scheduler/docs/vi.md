@@ -1,126 +1,126 @@
-# Định trình lặp lại
+# 代调度器(Iteration Scheduler)
 
-> Một vòng nghiên cứu mà không có lập trình viên là một hàng xếp với ảo tưởng.
+> Không có vòng lặp nghiên cứu của điều chỉnh, chỉ là một dòng hàng được trao cho quá nhiều mong đợi.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 19 lessons 50-53
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 19 第 50–53 课
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Mô hình một dòng công việc nghiên cứu như một hàng đợi giả thuyết cung cấp các khe thử nghiệm song song mà kết quả của nó trở lại.
-- Thực hiện nhiều thí nghiệm đồng thời với asyncio để lập trình viên có thể giữ tất cả các khe cắm bận rộn.
-- Đánh điểm mỗi chi nhánh giả thuyết với UCB để người lập lịch có thể cắt chi nhánh có năng suất thấp mà không bỏ cuộc khám phá.
-- Chuyển kết quả hoàn thành đến một giai đoạn viết giấy và một giai đoạn xếp hàng lại để một chi nhánh có năng suất cao tạo ra giả thuyết tiếp theo.
-- Đánh ra một dấu vết lặp đi lặp lại với điểm nhánh, chiếm chỗ và quyết định cắt.
+- Để nghiên cứu các công việc xây dựng mô hình để cùng làm các thử nghiệm các vị trí phát triển nhiệm vụ, tái tập hợp kết quả của giả định hàng loạt.
+- Sử dụng đồng bộ và phát triển nhiều thí nghiệm, để điều chỉnh có thể làm cho tất cả các vị trí tiếp tục hoạt động.
+- 用置信上界 (Upper Confidence Bound, UCB) cho mỗi giả định phân支评分, để điều tra器 có thể cắt giảm lợi nhuận thấp phân支, không từ bỏ khám phá.
+- sẽ được hoàn thành kết quả n ra n ra n giai đoạn viết bài và tái nhập đội, để tạo ra giả định tiếp theo.
+- 输出 từng thế hệ ghi chép theo dõi, bao gồm phân chia đánh giá, chiếm đóng và quyết định cắt ránh.
 
 ```figure
 ch-ucb-scheduler
 ```
 
-## Tại sao phải lập lịch chứ không phải là danh sách làm việc
+## Tại sao cần điều chỉnh hơn là danh sách làm việc
 
-Một danh sách làm việc phẳng chạy các công việc theo thứ tự nộp. Điều đó tốt khi mỗi công việc độc lập. Nghiên cứu không độc lập: một phát hiện từ thí nghiệm ba thay đổi ưu tiên của thí nghiệm bốn và năm. Một lập trình viên đọc kết quả và sắp xếp lại hàng đợi sẽ có được nhiều công việc hữu ích hơn được thực hiện cho mỗi đơn vị tính toán.
+Đơn vị trình bày danh sách công việc theo trình tự trình bày nhiệm vụ vận hành. Khi các nhiệm vụ khác nhau độc lập, không có vấn đề gì khi làm như vậy. Nhưng nhiệm vụ nghiên cứu không độc lập: phát hiện của thí nghiệm thứ ba sẽ thay đổi ưu tiên của thí nghiệm thứ tư, thứ năm.
 
-Một người ghi bàn tham lam luôn chọn người dẫn đầu hiện tại và không bao giờ khám phá. Một người ghi bàn đồng bộ không bao giờ khai thác. UCB (tối đa độ tự tin) là con đường trung gian: khai thác người dẫn đầu trong khi lưu trữ khả năng cho các nhánh đã được thử ít hơn.
+关键设计选择是评分规则──贪心评分器总是选择当前领先者,从不探索;均评分器从不利用已有优势──UCB(置信上界) 取两者之间的路径:利用领先分支,同时尝试较少分支预留容量──
 
-## Hình dạng hệ thống
+## 系统结构 (Phương dạng hệ thống)
 
 ```mermaid
 flowchart LR
-    Queue[Hypothesis queue] --> Sched[Scheduler]
-    Sched --> Slot1[Slot 1]
-    Sched --> Slot2[Slot 2]
-    Sched --> Slot3[Slot 3]
-    Slot1 --> Bus[Result bus]
+    Queue[假设队列] --> Sched[调度器]
+    Sched --> Slot1[槽位 1]
+    Sched --> Slot2[槽位 2]
+    Sched --> Slot3[槽位 3]
+    Slot1 --> Bus[结果总线]
     Slot2 --> Bus
     Slot3 --> Bus
-    Bus --> Score[UCB scorer]
+    Bus --> Score[UCB 评分器]
     Score --> Queue
-    Bus --> Paper[Paper write fan-out]
+    Bus --> Paper[论文撰写扇出]
 ```
 
-Các dòng xếp hàng chứa giả thuyết. Người lập lịch chọn giả thuyết UCB cao nhất khi một khe tự do. Mỗi khe chạy một thí nghiệm không đồng bộ. Các thí nghiệm hoàn thành truyền kết quả của họ lên xe buýt. Xe buýt cập nhật số liệu thống kê UCB về nhánh bắt nguồn và các fan ra đến giai đoạn viết giấy khi năng suất của một nhánh vượt qua ngưỡng.
+队列保存假设──槽位空时,调度器选择 UCB最高假设──每个槽位异步运行一个实验──完成的实验将结果发送到总线──总线更新来源分支 UCB 统计数据,并在分支收益越值时,将结果扇出到论文写作阶段──
 
-## Hình dạng giả thuyết
+## 假设数据结构 (Phương pháp giả thuyết)
 
 ```mermaid
 flowchart TB
-    Hyp[Hypothesis] --> Id[id]
-    Hyp --> Branch[branch id]
-    Hyp --> Payload[payload dict]
-    Hyp --> Stats[runs and reward sum]
-    Stats --> Runs[runs int]
-    Stats --> Sum[reward sum float]
+    Hyp[Hypothesis 假设] --> Id[id 标识]
+    Hyp --> Branch[branch 分支标识]
+    Hyp --> Payload[payload 载荷字典]
+    Hyp --> Stats[运行次数与奖励总和]
+    Stats --> Runs[runs 运行次数整数]
+    Stats --> Sum[reward sum 奖励总和浮点数]
 ```
 
-`branch`là chìa khóa cho thống kê UCB. Nhiều giả thuyết có thể chia sẻ một nhánh (nhánh là hướng nghiên cứu; giả thuyết là một thử nghiệm trong đó). `runs`là số lượng thí nghiệm hoàn thành cho ngành đó,`reward_sum`UCB đọc cả hai.
+`branch`Đây là chìa khóa của UCB 统计数据. Nhiều giả định có thể chia sẻ cùng một phần.`runs`là số lượng thí nghiệm đã hoàn thành,`reward_sum`Đó là phần thưởng tích lũy.
 
-## Điểm UCB
+## UCB 评分(UCB điểm số)
 
-Công thức UCB được sử dụng trong bài học này là UCB1 cổ điển.
+本课使用经典的 UCB1 公式──
 
-```text
-ucb(branch) = mean_reward(branch) + c * sqrt( ln(total_runs) / runs(branch) )
+```math
+\text{ucb}(\text{branch}) = \text{mean\_reward}(\text{branch}) + c \sqrt{ \frac{\ln(\text{total\_runs})}{\text{runs}(\text{branch})} }
 ```
 
-`total_runs`là số lượng tất cả các thí nghiệm được hoàn thành trên tất cả các ngành. `c`là trọng lượng khám phá; bài học không được phát hành`sqrt(2)`Một nhánh không chạy được .`+inf`Vì vậy, các nhánh chưa thử nghiệm luôn được lên lịch trước. Một nhánh có phần thưởng trung bình cao giữ điểm cao cho đến khi các nhánh khác bắt kịp; một nhánh chạy nhiều lần mà không có phần thưởng nhiều bị làm ngập bởi các lựa chọn thay thế ít chạy.
+`total_runs`là tổng số tất cả các phần đã hoàn thành thí nghiệm.`c`                                                                                                                                                                                                                                                              `sqrt(2)`◊ số lần vận hành là 0`+inf`, để các phân nhánh chưa thử luôn được điều chỉnh trước tiên. Các phân nhánh trung bình được thưởng cao sẽ giữ phân nhánh cao cho đến khi các phân nhánh khác theo đuổi; hoạt động nhiều lần nhưng thu được các phân nhánh không lớn, thì sẽ được vận hành ít hơn các phân nhánh thay thế vượt quá.
 
-Cổng cắt cắt tách biệt với người thu hoạch. cắt cắt loại bỏ một nhánh khỏi lịch trình tương lai khi phần thưởng trung bình của nó giảm xuống dưới một tầng tuyệt đối (tầm Ước)`0.2`) ít nhất sau đó `prune_after_runs`thử nghiệm (phụ thể `3`Điều này giữ cho hàng đợi bị giới hạn.
+剪枝(Pruning) kiểm tra độc lập với lựa chọn.`prune_after_runs`次试验(默认 `3`(x) sau, nếu mức lương trung bình thấp hơn giới hạn tuyệt đối`0.2`), cắt nhánh sẽ được chuyển từ điều chỉnh tiếp theo.
 
-## Các khe ngang với asyncio
+## Sử dụng asyncio 的并行槽位(Đường khe song song với asyncio)
 
-Người lập lịch trình sẽ tiến hành các thí nghiệm với `asyncio.create_task`Mỗi nhiệm vụ chạy một thí nghiệm chạy (một `async def`được gọi) trả lại một `Result`. Loop chính chờ đợi trong tập hợp các nhiệm vụ trong chuyến bay với `asyncio.wait(..., return_when=asyncio.FIRST_COMPLETED)`và phát hiện cập nhật điểm số trên mỗi hoàn thành.
+调度器用 `asyncio.create_task`驱动实验. Mỗi nhiệm vụ chạy, nó là quay lại.`Result`của `async def`Có thể điều chỉnh đối tượng.`asyncio.wait(..., return_when=asyncio.FIRST_COMPLETED)`chờ tập hợp nhiệm vụ đang chạy, và mỗi lần hoàn thành 触发评分更新.
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant S as Scheduler
-    participant Q as Hypothesis queue
-    participant R as Experiment runner
-    participant T as In-flight tasks
-    S->>Q: pop highest UCB
+    participant S as 调度器
+    participant Q as 假设队列
+    participant R as 实验运行器
+    participant T as 运行中任务
+    S->>Q: 弹出 UCB 最高的假设
     S->>R: create_task(run(hypothesis))
-    R-->>T: Result (task completes)
+    R-->>T: Result（任务完成）
     S->>T: await wait(FIRST_COMPLETED)
-    S->>S: update UCB stats
-    S->>Q: re-queue follow-ups
+    S->>S: 更新 UCB 统计
+    S->>Q: 后续假设重新入队
 ```
 
-Ba khe chạy đồng thời. vòng lặp chính không bao giờ chặn trên một thí nghiệm duy nhất. Scheduler tiếp tục bắt đầu các nhiệm vụ mới ngay khi một khe được giải phóng, cho đến khi cả hai hàng rào trống và không có nhiệm vụ đang bay.
+Ba vị trí và phát hành hành. Chuyển chính không bị cản trở trong một thí nghiệm.
 
-## Tải ra: kích hoạt giấy
+## 扇出:论文触发器(Đàn hâm mộ: kích hoạt giấy)
 
-Khi giá trị của một nhánh vượt qua`paper_threshold`(đặc định `0.7`) và ngành đó chưa sản xuất một bài báo, người lập lịch `paper.trigger`trong bài học 54 sẽ nhận được điều này. trong bài học này, kích hoạt được ghi lại như một danh sách để các bài kiểm tra có thể khẳng định nó.
+Khi分支平均奖励越过 `paper_threshold`(默认 `0.7`), và khi chưa tạo ra bài báo, điều chỉnh viên hướng đến xuất khẩu danh sách `paper.trigger`事件──下游的第 54 课文 作者会收收它──本课将触发事件收集为列表,以便测试断言──
 
-## Phân tích: giả thuyết tiếp theo
+## 扇出:后续假设(Đàn hâm mộ: giả thuyết tiếp theo)
 
-Khi kết quả có hiệu suất cao hạ cánh, người lập lịch có thể gọi người dùng cung cấp `expander`để tạo ra một hoặc nhiều giả thuyết tiếp theo trên cùng một nhánh.`Result`đến`list[Hypothesis]`Bài học đưa ra một trình mở rộng xác định tạo ra hai tiếp theo cho bất kỳ kết quả nào mà phần thưởng vượt quá ngưỡng giấy.
+Khi kết quả cao đạt được, bộ điều chỉnh có thể điều chỉnh được cung cấp cho người dùng.`expander`, tạo ra một hoặc nhiều giả định tiếp theo trên cùng một phân khúc.`Result`Đến`list[Hypothesis]`Các hàm đơn giản của bài học này cung cấp một định nghĩa mở rộng: bất cứ gì phần thưởng vượt quá kết quả của bài học, đều tạo ra hai giả thuyết tiếp theo.
 
-## Ngân sách
+## 预算
 
-Hai ngân sách bảo vệ người lập lịch khỏi các vòng trục trốn thoát.
+两项预算保护调调度器, tránh vòng lặp bị mất kiểm soát
 
 ```text
-max_experiments    : total count of experiments run across all branches
-max_seconds        : wall-clock cap (asyncio time)
+max_experiments    : 所有分支运行的实验总数
+max_seconds        : 实际耗时上限（asyncio 时间）
 ```
 
-Khi một trong hai nổ, người lập lịch ngừng lập lịch các nhiệm vụ mới, chờ đợi những nhiệm vụ trong chuyến bay, và trả lại dấu vết cuối cùng.`stop_reason`- Tôi không biết.
+任一预算触发后,调度器停止调度新任务, chờ đợi nhiệm vụ trong hoạt động kết thúc,再返回最终追踪记录――追踪记录包含 `stop_reason`
 
-## Báo cáo và kết quả
+## 追踪记录与最终报告(The Trace và báo cáo cuối cùng)
 
-Mỗi quyết định lập lịch (tôi, gửi, kết quả, cắt tỉa, ván-out) phát ra một sự kiện. Báo cáo cuối cùng tóm tắt các số liệu thống kê cho mỗi ngành, tổng chạy, tổng đồng hồ tường, và các tác động báo cáo được phát ra. Bài học tiếp theo, trình diễn cuối đến cuối, đọc báo cáo này để thúc đẩy nhà văn báo.
+Mỗi quyết định điều chỉnh (选择,派发,结果,剪枝,扇出) đều xuất phát một sự kiện.
 
-## Làm thế nào để đọc mã
+## 如何阅读代码(Làm thế nào để đọc mã)
 
-`code/main.py`định nghĩa `Hypothesis`- `Result`- `BranchStats`- `IterationScheduler`, và một `make_deterministic_runner`Nhà máy trả lại một thí nghiệm chạy không đồng bộ với phần thưởng dự đoán được.`delay_ms`(đặc định `5ms`) để đồng thời có thể quan sát được.
+`code/main.py`定义了 `Hypothesis``Result``BranchStats``IterationScheduler`, cũng như trả lại phần thưởng có thể dự đoán được của asyncio  thí nghiệm vận hành `make_deterministic_runner`工厂――运行器休眠固定的 `delay_ms`(默认 `5ms`), để quan sát và phát triển hành vi.
 
-`code/tests/test_scheduler.py`UCB chọn các nhánh chưa thử nghiệm trước, chiếm lượng khe ngang, kích hoạt giấy khi vượt ngưỡng, cắt nhánh sau các thử nghiệm có hiệu suất thấp, giả thuyết tiếp theo và thoát ngân sách (cả số thí nghiệm và đồng hồ tường).
+`code/tests/test_scheduler.py`覆盖:UCB 优先选择未尝试分支、并行槽位占用、越过值时论文触发、低收益试验后分支剪枝、扇出后期假设,以及预算退出(
 
-## Đi xa hơn nữa
+## 进一步探索(Điều hơn nữa)
 
-Ba phần mở rộng sẽ cần một thực hiện thực sự. Đầu tiên, số liệu thống kê UCB liên tục qua các phiên: số liệu thống kê hiện tại sống trong bộ nhớ; một lập trình viên thực sự sẽ kiểm tra chúng để khởi động lại bảo tồn ngân sách khám phá đã chi tiêu. Thứ hai, điểm số đa mục tiêu: thay vì một phần thưởng scalar, mỗi kết quả phát ra một vector và UCB trở thành một người chọn theo phong cách Pareto. Thứ ba, những tên cướp ngữ cảnh: các điều kiện chọn lọc về các tính năng giả thuyết (giãn dài, phức tạp) vì vậy các giả thuyết tương tự chia sẻ khám phá.
+Thực hiện thực tế sẽ cần ba điều mở rộng. Thứ nhất,跨会话持久化 UCB 统计:当前统计保持存储内存中; thực tế调度器应将其写入检查点,使重启后仍保留已花费的探索预算.
 
-Các lập trình viên là nơi mà nghiên cứu trở thành nhiều hơn là một danh sách làm việc. Một khi UCB được dây và các khe chạy song song, mọi cải tiến khác kết hợp trên cùng.
+调度器让研究不再只是工作列表―― một khi gia nhập UCB并让槽位并行运行, những cải tiến khác có thể được kết hợp trên nó――

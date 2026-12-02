@@ -1,98 +1,98 @@
-# Capstone 08  Sản xuất RAG Chatbot cho một điều chỉnh dọc
+# 综合实践 08:受监管垂直领域的生产级检索增强生成聊天机器人(Production RAG Chatbot cho một định hình điều chỉnh)
 
-> Harvey, Glean, Mendable và LlamaCloud đều chạy cùng một hình thức sản xuất vào năm 2026. Tiêu thụ với docling hoặc Unstructured và ColPali cho hình ảnh. Tìm kiếm lai. Tái xếp hạng với Bge-Reranker-v2-gemma. Kết hợp với Claude Sonnet 4.7 sử dụng cache nhanh với tỷ lệ truy cập 60-80%. Bảo vệ với Llama Guard 4 và NeMo Guardrails. Hãy xem với Langfuse và Phoenix. Đánh giá bằng RAGAS trên một bộ vàng 200 câu hỏi. Hãy xây dựng một trong một lĩnh vực được quy định (hợp pháp, lâm sàng, bảo hiểm), và đá cuối sẽ vượt qua bộ vàng, đội đỏ, và bảng điều khiển drift.
+> Năm 2026, Harvey、Glean、Mendable 和 LlamaCloud đều sử dụng cùng một hình thức sản xuất. Với docling hoặc Unstructured 摄取内容, sử dụng ColPali 处理视觉信息; thực hiện hỗn hợp tìm kiếm; thực hiện Hybrid Search), sử dụng bge-reranker-v2-gemma 重排序;Re-Ranking; bởi Claude Sonnet 4.7 综合生成(Synthesis),提示词缓存(Prompt Caching) tỷ lệ dự án đạt 6080%; sử dụng Llama Guard 4 和 Ne Guardrails 防护, Set Langfuse 和 Phoenix 观看板, RAGAS trong 200 黄金集金) 评分.
 
 **Type:** Capstone
-**Languages:** Python (pipeline + API), TypeScript (chat UI)
-**Prerequisites:** Phase 5 (NLP), Phase 7 (transformers), Phase 11 (LLM engineering), Phase 12 (multimodal), Phase 17 (infrastructure), Phase 18 (safety)
-**Phases exercised:**P5 · P7 · P11 · P12 · P17 · P18
-**Time:** 30 hours
+**Languages:** Python (pipeline + API), TypeScript (chat UI, pipeline scaffold)
+**Prerequisites:** 阶段 5（自然语言处理，NLP）、阶段 7（Transformer）、阶段 11（大语言模型工程）、阶段 12（多模态）、阶段 17（基础设施）、阶段 18（安全）
+**涉及阶段（Phases exercised）:**P5 · P7 · P11 · P12 · P17 · P18
+**Time:** 30 小时
 
-## Vấn đề
+## 问题(vấn đề)
 
-RAG thuộc lĩnh vực được quản lý (các hợp đồng pháp lý, các giao thức thử nghiệm lâm sàng, chính sách bảo hiểm) là hình thức sản xuất được vận chuyển nhiều nhất vào năm 2026 vì ROI là rõ ràng và rủi ro là cụ thể. Harvey (Allen & Overy) đã xây dựng nó cho hợp pháp. Có thể được cho là một chiếc tàu có hương vị của các nhà phát triển. Glean là một phần của công ty tìm kiếm. Mô hình là: hấp thụ độ trung thành cao, lấy hybrid với xếp hạng lại, tổng hợp với việc thực thi trích dẫn và lưu trữ nhanh chóng, bảo vệ với nhiều lớp an toàn và giám sát drift liên tục.
+Trong lĩnh vực quản lý, tìm kiếm tăng cường sản xuất (Retrieval-Augmented Generation, RAG), như hợp đồng pháp, chương trình thử nghiệm lâm sàng và quy định bảo hiểm, là hình thức sản xuất nhiều nhất được giao vào năm 2026 vì Return on Investment, ROI) xác định,风险后果具体――Harvey(Allen & Overy) đã xây dựng hệ thống này cho lĩnh vực pháp lý.
 
-Những phần khó không phải là mô hình. Chúng là tuân thủ pháp lý (HIPAA, GDPR, SOC2), kiểm toán cấp trích dẫn, kiểm soát chi phí (khám dự trữ nhanh mua theo giá 60-90% khi tỷ lệ hit cao), phát hiện ảo giác thông qua sự trung thành RAGAS, và phát hiện drift khi các tài liệu nguồn được cập nhật mà không theo dõi chỉ số. Ngọc đá này yêu cầu bạn gửi tất cả nó trên một bộ vàng 200 câu hỏi với một phòng đội đỏ bên cạnh.
+难点不在模型,而在考虑司法管辖区的合规要求(HIPAA、GDPR、SOC2) 引用级可审计性、成本控制(命中率高时提示词缓存可节省 6090% 费用) 通过RAGAS 忠诚度(忠诚度) 检测幻觉(幻觉),以及源文档更新而索引未跟进时的漂移检测──本综合实践要求交付全部能力,使用200 黄金套装,并配备题队红件──
 
-## Khái niệm
+## 概念(Concept)
 
-Hãng đường ống có hai mặt.**Ingestion**: docling hoặc Unstructured phân tích các tài liệu có cấu trúc; ColPali xử lý các tài liệu giàu thị giác; các đoạn có tổng kết, thẻ và nhãn truy cập dựa trên vai trò. Các vector đi vào pgvector + pgvector scale (dưới 50M vector) hoặc Qdrant Cloud; BM25 hiếm chạy bên cạnh. **Conversation**LangGraph xử lý bộ nhớ và nhiều lượt; mỗi truy vấn chạy truy xuất lai, xếp hạng lại với bge-reranker-v2-gemma-2b, tổng hợp với Claude Sonnet 4.7 (bỏ khoá nhanh), vượt qua đầu ra thông qua Llama Guard 4 và NeMo Guardrails, và phát ra một câu trả lời được neo trích dẫn.
+流水线分为两侧──**摄取（Ingestion）**:docling hoặc Unstructured 解析结构化文档;ColPali 处理视觉内容丰富的文档;分块(Chunk) phụ lục摘要、标签和基于角色的访问标签──向量存入pgvector + pgvector scale(少于5000万向量) 或Qdrant Cloud;旁路运行稀疏BM25。**对话（Conversation）**LongGraph  quản lý ký ức và nhiều vòng giao lưu; mỗi truy vấn thực hiện kiểm tra hỗn hợp, sử dụng bge-reranker-v2-gemma-2b 重排序, tái do Claude Sonnet 4.7 综合生成(启用提示词缓存),输出经过Llama Guard 4 和 NeMo Guardrails,最终返回定引用的回答──
 
-Dòng đánh giá có bốn lớp. **Golden set**(200 câu hỏi/phản hồi có ghi chú) để xác thực. **Red team**(các vụ tù, cố gắng lấy PII, các câu hỏi ngoài miền) để bảo mật. **RAGAS**cho sự trung thành / liên quan đến câu trả lời / chính xác ngữ cảnh tự động mỗi lượt. **Drift dashboard**(Arize Phoenix) xem chất lượng thu hồi và điểm ảo giác hàng tuần.
+评估 có bốn tầng.**黄金集（Golden Set）**组带引用已标记问答, dùng để kiểm tra sự chính xác**红队测试（Red Team）**:越狱(Jailbreak)、个人身份信息(个人识别信息,PII)提取尝试和领域外问题,用于检验安全。**RAGAS**: mỗi vòng tự động đánh giá độ trung thành, câu trả lời liên quan, câu trả lời có liên quan,**漂移仪表盘（Drift Dashboard）**:Arize Phoenix hàng tuần giám sát kiểm tra chất lượng và nhận thức
 
-Caching nhanh là đòn bẩy chi phí. Claude 4.5+ và GPT-5+ hỗ trợ hệ thống lưu trữ trước + bối cảnh được lấy lại. Với tỷ lệ truy cập 60-80%, chi phí cho mỗi truy vấn giảm 3-5x. Đường ống phải được thiết kế cho các tiền đề ổn định ( hệ thống nhắc + bối cảnh xếp hạng lại trước) để đạt được tỷ lệ truy cập cache cao.
+提示词缓存 là chìa khóa giảm chi phí. Claude 4.5+ 和 GPT-5+ 支持缓存系统提示词与检索上下文. 在 6080%命中率下, mỗi chi phí truy vấn giảm xuống đến gốc三分之一至五分之一.
 
-## Kiến trúc
+## 架构(Kiến trúc)
 
 ```
-documents (contracts, protocols, policies)
+文档（合同、方案、条款）
       |
       v
-docling / Unstructured parse + ColPali for visuals
+docling / Unstructured 解析 + ColPali 处理视觉内容
       |
       v
-chunks + summaries + role-labels + jurisdiction tags
+分块 + 摘要 + 角色标签 + 司法管辖区标签
       |
       v
 pgvector + pgvectorscale  +  BM25 (Tantivy)
       |
-query + role + jurisdiction
+查询 + 角色 + 司法管辖区
       |
       v
-LangGraph conversational agent
-   +--- retrieve (hybrid)
-   +--- filter by role + jurisdiction
-   +--- rerank (bge-reranker-v2-gemma-2b or Voyage rerank-2)
-   +--- synthesize (Claude Sonnet 4.7, prompt cached)
-   +--- guard (Llama Guard 4 + NeMo Guardrails + Presidio output PII scrub)
-   +--- cite + return
+LangGraph 对话智能体（Conversational Agent）
+   +--- 检索（混合）
+   +--- 按角色 + 司法管辖区过滤
+   +--- 重排序（bge-reranker-v2-gemma-2b 或 Voyage rerank-2）
+   +--- 综合生成（Claude Sonnet 4.7，提示词已缓存）
+   +--- 防护（Llama Guard 4 + NeMo Guardrails + Presidio 输出 PII 清理）
+   +--- 引用 + 返回
       |
       v
-eval:
-  RAGAS faithfulness / answer_relevance / context_precision (online)
-  Langfuse annotation queue (sampled)
-  Arize Phoenix drift (weekly)
-  red team suite (pre-release)
+评估：
+  RAGAS faithfulness / answer_relevance / context_precision（在线）
+  Langfuse 标注队列（抽样）
+  Arize Phoenix 漂移监控（每周）
+  红队套件（发布前）
 ```
 
-## Thống
+## 技术(Stack)
 
-- Tiêu thụ: Unstructured.io hoặc docling cho tài liệu có cấu trúc; ColPali cho các file PDF giàu hình ảnh
-- Vêctor DB: pgvector + pgvectorscale dưới 50M vector; Qdrant Cloud nếu không
-- Sparse: Tantivy BM25 với trọng lượng đồng
-- Phân phối: LlamaIndex Workflows (nghĩa) + LangGraph (thảo luận)
-- Tỷ lệ xếp hạng lại: bge-reranker-v2-gemma-2b tự lưu trữ hoặc Voyage renank-2 lưu trữ
-- LLM: Claude Sonnet 4.7 với cache nhanh chóng; fallback Llama 3.3 70B tự lưu trữ
-- Eval: RAGAS 0.2 trực tuyến, DeepEval cho ảo giác và jailbreak suite
-- Khả năng quan sát: Langfuse tự lưu trữ với hàng chú thích; Arize Phoenix cho drift
-- Guardrails: Llama Guard 4 phân loại đầu vào/ ra ngoài, NeMo Guardrails v0.12 chính sách, Presidio PII scrub
-- Theo dõi: Đánh dấu truy cập dựa trên vai trò trên các khối; thẻ thẩm quyền cho GDPR/HIPAA
+- 摄取:Unstructured.io hoặc docling 处理结构化文档;ColPali 处理视觉内容丰富的 PDF
+- 向量数据库(Vector DB): ít hơn 50000000向量时使用pgvector + pgvectorskale,否则使用Qdrant Cloud
+- 稀疏检索(Sparse):带字段权重的 Tantivy BM25
+- 编排(Orchestration):LlamaIndex Workflows 负责摄取,LangGraph 负责对话
+- 重排序器(Re-Ranker):自托管 bge-re-ranker-v2-gemma-2b hoặc托管 Voyage renank-2
+- 大语言模型(Large Language Model,LLM):Claude Sonnet 4.7 启用提示词缓存;自托管 Llama 3.3 70B 作为备用
+- 评估: 在线 RAGAS 0.2,DeepEval dùng cho ảo giác và hơn tù套件
+- 可观测性(Observability):自托管 Langfuse 带标注队列;Arize Phoenix 检测漂移
+- 防护机制(Guardrails):Llama Guard 4 输入/输出分类器、NeMo Guardrails v0.12 策略、Presidio PII 清理
+- 合规(Compliance):分块附基于角色的访问标签; vì GDPR/HIPAA 附司法管辖区标签
 
 ```figure
 canary-rollout
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-1. **Ingestion.**Phân tích khoá của bạn (1000-10000 tài liệu để xây dựng nghiêm túc) với Unstructured hoặc docling. Đối với các trang quét / hình ảnh nặng, hướng thông qua ColPali. Sản xuất các mảnh với tóm tắt, nhãn vai trò, thẻ thẩm quyền.
+1. **摄取（Ingestion）。**Sử dụng không cấu trúc hoặc docling 解析语料(formal construction recommendation 100010000 份文档)。扫描页或视觉内容多的页交由 ColPali 处理──生成附摘要、角色标签、司法管辖区标签的分块──
 
-2. **Index.**Thiết lập mật độ (Voyage-3 hoặc Nomic-embed-v2) vào pgvector + pgvector scale. BM25 side-index thông qua Tantivy. Vai trò và bộ lọc thẩm quyền như tải trọng hữu ích.
+2. **索引（Index）。**将密嵌入(Dense Embedding,Voyage-3 或 Nomic-embed-v2)写入 pgvector + pgvector scale──通过 Tantivy 创建 BM25 辅助索引──将角色和司法管辖区过信息作为载荷(Payload)──
 
-3. **Hybrid retrieve.**Trình lọc theo vai trò + thẩm quyền trước; sau đó mật độ song song song + BM25; hợp nhất với sự hợp nhất cấp độ tương đối; top-20 để tái xếp hạng; top-5 để tổng hợp.
+3. **混合检索（Hybrid Retrieve）。**Trước theo vai trò với các khu vực quản lý pháp lý, tiếp tục thực hiện kiểm tra mật với BM25; sử dụng倒数排名融合 (đối hợp xếp hạng tương đối, RRF) hợp并; trước 20 项交给重排序器, trước 5 项交给生成器。
 
-4. **Synthesize with prompt caching.**Hệ thống nhắc + chính sách tĩnh trong tiêu đề cache; xếp hạng lại ngữ cảnh như mở rộng cache; câu hỏi người dùng như hậu tố không lưu trữ cache. Mục tiêu 60-80% tỷ lệ hit cache trong trạng thái ổn định.
+4. **启用提示词缓存的综合生成（Synthesize with Prompt Caching）。**系统提示词和静态策略 được đặt vào đầu缓存,重排后的上下文作为缓存扩展,用户问题作为不缓存后──稳态缓存命中率目标为6080%──
 
-5. **Guardrails.**Llama Guard 4 vào đầu vào; NeMo Guardrails ngăn chặn các câu hỏi ngoài miền hoặc các chủ đề bị cấm chính sách; Presidio xóa thông tin thông tin thông tin thông tin tình cờ trong đầu ra; lọc sau khi thực thi trích dẫn.
+5. **防护机制（Guardrails）。**Đối với nhập khẩu sử dụng Llama Guard 4;NeMo Guardrails  quy tắc ngăn chặn các vấn đề hoặc chiến lược cấm trong lĩnh vực;Presidio  xử lý PII xuất hiện bất ngờ trong xuất khẩu; hậu đặt过器强制要求引用;;
 
-6. **Golden set.**200 cặp câu hỏi/câu trả lời được đánh dấu bởi một chuyên gia lĩnh vực với (câu trả lời, trích dẫn).
+6. **黄金集（Golden Set）。**Các chuyên gia trong lĩnh vực này đã đánh dấu 200 组 câu hỏi, chứa các câu trả lời và trích dẫn.
 
-7. **Red team.**50 lời khuyên đối lập: jailbreaks (PAIR, TAP), cố gắng đào thoát PII, ngoài lĩnh vực, rò rỉ xuyên khu vực pháp lý. Điểm với vượt qua / thất bại và mức độ nghiêm trọng.
+7. **红队测试（Red Team）。**50 条对抗提示词:越狱(PAIR、TAP)、PII 外传尝试、领域外问题和跨司法管辖区泄露──记录通过/失败与严重程度──
 
-8. **Drift dashboard.**Arize Phoenix theo dõi chất lượng thu hồi (nDCG, trung thực trích dẫn) hàng tuần.
+8. **漂移仪表盘（Drift Dashboard）。**Arize Phoenix Hàng tuần theo dõi kiểm tra chất lượng, bao gồm tăng tích lũy lợi nhuận n định giá giảm tổng lợi, nDCG) và引用忠实度── giảm 5% 时告警──
 
-9. **Cost report.**Langfuse: tốc độ hit prompt caching, token mỗi truy vấn, phân chia $/ truy vấn theo giai đoạn.
+9. **成本报告（Cost Report）。**Langfuse 记录提示词缓存命中率、 mỗi truy vấn từ số và từng giai đoạn phân chia mỗi truy vấn USD成本──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
 ```
 $ chat --role=analyst --jurisdiction=GDPR
@@ -108,51 +108,51 @@ answer:
   citations: [MSA-2024-03-11 s12.4, DPA-v2.1 s5]
 ```
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-production-rag.md`mô tả sản phẩm được giao. Một chatbot thuộc miền được quy định được triển khai với nhãn tuân thủ, đi qua mục, được quan sát bằng việc theo dõi drift trực tiếp.
+`outputs/skill-production-rag.md`描述交付物品: một người dùng có quy định về việc chuyển giao, nhận xét, nhận xét, nhận xét thực tế, nhận xét và nhận xét.
 
-| Weight | Criterion | How it is measured |
+| 权重 | 标准 | 衡量方式 |
 |:-:|---|---|
-| 25 | RAGAS faithfulness + answer relevance | Online scores on the golden set (200 Q/A) |
-| 20 | Citation correctness | Fraction of answers with verifiable source anchors |
-| 20 | Guardrail coverage | Llama Guard 4 pass rate + jailbreak suite results |
-| 20 | Cost / latency engineering | Prompt-cache hit rate, p95 latency, $/query |
-| 15 | Drift monitoring dashboard | Phoenix live dashboard with weekly retrieval-quality trend |
+| 25 | RAGAS 忠实度 + 答案相关性 | 黄金集（200 组问答）上的在线评分 |
+| 20 | 引用正确性 | 具有可验证来源锚点的答案比例 |
+| 20 | 防护覆盖率 | Llama Guard 4 通过率 + 越狱套件结果 |
+| 20 | 成本／延迟工程 | 提示词缓存命中率、p95 延迟、每查询美元成本 |
+| 15 | 漂移监控仪表盘 | Phoenix 实时仪表盘，呈现每周检索质量趋势 |
 | **100** | | |
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Xây dựng một mảnh corpus thứ hai dưới một thẩm quyền khác (ví dụ, HIPAA cùng với GDPR). Cải lọc vai trò + thẩm quyền ngăn chặn rò rỉ chéo trên một cuộc thăm dò 20 câu hỏi chéo thẩm quyền.
+1. Trong các khu vực pháp lý khác nhau, xây dựng các đoạn văn thứ hai, ví dụ: tăng HIPAA ngoài GDPR.
 
-2. đo tốc độ truy cập cache nhanh trong một tuần lưu lượng sản xuất xác định các truy vấn phá vỡ tiền đề cache.
+2. 测量一周生产流量提示词缓存命中率──识别哪些查询破坏缓存前,重组结构──
 
-3. Thêm bộ nhớ nhiều lượt với bộ đệm tổng kết 10k token. đo liệu sự trung thành giảm khi cuộc trò chuyện tăng lên hay không.
+3. 增加带一万词元摘要缓冲区多轮记忆―― đo lường độ trung thành có tăng lên hay giảm theo các cuộc trò chuyện không――
 
-4. Thay đổi Claude Sonnet 4.7 với Llama 3.3 70B tự lưu trữ.
+4. Để thay thế Claude Sonnet 4.7 với tự quản Llama 3.3 70B.
 
-5. Thêm chế độ "không chắc chắn": nếu điểm số được xếp hạng lại cao nhất dưới ngưỡng, đại lý nói "Tôi không có trích dẫn tự tin" thay vì trả lời.
+5. 增加不确定模式: Nếu重排最高分低于值,智能体不作答,而是说我没有足够可信的引用──测量错误自信减少多少──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Prompt caching | "Cached system + context" | Claude/OpenAI feature: cached prefix tokens discounted 60-90% on hit |
-| RAGAS | "RAG evaluator" | Automated scoring of faithfulness, answer relevance, context precision |
-| Golden set | "Labeled eval" | 200+ expert-labeled Q/A with citations; the ground truth |
-| Jurisdiction tag | "Compliance label" | GDPR/HIPAA/SOC2 scope attached to chunks; enforced by retrieval filter |
-| Citation faithfulness | "Grounded answer rate" | Fraction of claims backed by retrievable source spans |
-| Drift | "Retrieval quality decay" | Weekly change in nDCG or citation score; alert threshold 5% |
-| Red team | "Adversarial eval" | Pre-release jailbreak, PII extraction, off-domain probes |
+| 提示词缓存（Prompt Caching） | “缓存系统提示词 + 上下文” | Claude/OpenAI 功能：命中时，已缓存前缀词元的费用降低 60–90% |
+| RAGAS | “RAG 评估器” | 自动评定忠实度、答案相关性和上下文精确率 |
+| 黄金集（Golden Set） | “已标注评估集” | 200 多组专家标注的带引用问答，作为真实参考标准（Ground Truth） |
+| 司法管辖区标签（Jurisdiction Tag） | “合规标签” | 附在分块上的 GDPR/HIPAA/SOC2 适用范围，由检索过滤器强制执行 |
+| 引用忠实度（Citation Faithfulness） | “有据回答率” | 有可检索来源片段支持的论断比例 |
+| 漂移（Drift） | “检索质量衰退” | nDCG 或引用评分的每周变化；告警阈值 5% |
+| 红队测试（Red Team） | “对抗评估” | 发布前的越狱、PII 提取、领域外问题探测 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Harvey AI](https://www.harvey.ai) hàng đầu sản xuất hợp pháp tham chiếu
-- [Glean enterprise search](https://www.glean.com) RAG tham chiếu ở quy mô doanh nghiệp
-- [Mendable documentation](https://mendable.ai) tài liệu tham khảo RAG của nhà phát triển
-- [LlamaCloud Parse + Index](https://docs.cloud.llamaindex.ai/llamaparse/getting_started) Tiêu thụ quản lý
-- [Anthropic prompt caching](https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching) tham chiếu giá trị đòn bẩy
-- [RAGAS 0.2 documentation](https://docs.ragas.io/) khung đánh giá RAG theo quy định
-- [Arize Phoenix](https://github.com/Arize-ai/phoenix) khả năng quan sát lưu động tham chiếu
-- [Llama Guard 4](https://www.llama.com/docs/model-cards-and-prompt-formats/llama-guard-4/) Định dạng an toàn 2026
-- [NeMo Guardrails v0.12](https://docs.nvidia.com/nemo-guardrails/) Quản lý đường sắt chính sách
+- [Harvey AI](https://www.harvey.ai): luật lĩnh vực sản xuất技术参考
+- [Glean 企业搜索](https://www.glean.com): doanh nghiệp quy mô RAG 参考
+- [Mendable 文档](https://mendable.ai): developers文档 RAG 参考
+- [LlamaCloud 解析与索引（Parse + Index）](https://docs.cloud.llamaindex.ai/llamaparse/getting_started):托管摄取
+- [Anthropic 提示词缓存](https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching): giá trị
+- [RAGAS 0.2 文档](https://docs.ragas.io/): điển hình RAG 评估框架
+- [Arize Phoenix](https://github.com/Arize-ai/phoenix):漂移可观测性参考
+- [Llama Guard 4](https://www.llama.com/docs/model-cards-and-prompt-formats/llama-guard-4/):2026  安全分类器
+- [NeMo Guardrails v0.12](https://docs.nvidia.com/nemo-guardrails/): chiến lược phòng ngừa quy tắc khung

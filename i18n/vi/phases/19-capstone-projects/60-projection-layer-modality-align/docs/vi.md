@@ -1,137 +1,137 @@
-# Lớp chiếu cho sự sắp xếp của mô-đun
+# 模态对齐投影层(Tầng dự án cho sự sắp xếp độ dáng)
 
-> Một mã hóa hình ảnh tạo ra các mã hóa hình ảnh. Một mã hóa văn bản tiêu thụ mã hóa văn bản. Hai người sống trong không gian vector khác nhau. Một MLP hai lớp nhỏ chiếu mã hóa hình ảnh vào không gian nhúng văn bản, và một sự mất cân bằng cosine đối với một tiêu đề được ghép đôi kéo hai không gian vào sự đồng thuận.
+> 视觉编码器生成图像词元,文本解码器接收文本词元,两者处于不同的向量空间――一个小型两层多层感知机MLP) sẽ đưa từ hình ảnh vào văn bản, tái thông qua với các ký tự giữa các mô tả hình ảnh để đạt được sự mất mát (Cosine Alignment Loss), làm cho hai không gian đạt được sự thống nhất.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 19 lessons 30-37 (Track B foundations)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 19 第 30–37 课（方向 B 基础）
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Xây dựng một dự án MLP hai lớp mà lập bản đồ các tính năng hình ảnh vào không gian nhúng văn bản.
-- Xây dựng một bảng nhúng văn bản giả (không có tokenizer được đào tạo trước, không có corpus thực).
-- Xét mất sự sắp xếp cosine giữa các token hình ảnh dự đoán và một bản ghi kết kết hợp.
-- Trình chiếu một mình với một bộ mã hóa tầm nhìn đóng băng và một bảng văn bản đóng băng.
+- 构建两层 MLP 投影,将图像特征映射到文本嵌入空间──
+- 构建模拟文本嵌入表(不使用预训练分词器,也不使用真实语料)
+- 计算投影后图像词元与配对图像描述嵌入之间的余弦对齐损失──
+- 结视觉编码器和文本表, chỉ tập chiếu
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn có một bộ mã hóa tầm nhìn (các bài học 58-59) tạo ra các dấu hiệu kích thước .`vision_hidden = 768`Bạn có một máy giải mã văn bản mà bạn muốn gắn vào phía trên với kích thước nhúng`text_hidden = 512`Các mã mã hình ảnh không có hình chữ: chúng sống trong một cơ sở mà mã mã học trong quá trình luyện tập trước chỉ bằng thị giác, mà không có mối quan hệ với các đường dẫn từ của mã mã mã.
+Bạn đã có một bộ lập trình video (第 5859 课), tạo kích thước cho`vision_hidden = 768`Từ ngữ:                                                                                                                                                                                                                                                              `text_hidden = 512`Các từ trong các mô hình không phải là như vậy: chúng nằm trong một nhóm các từ học được trong quá trình đào tạo chuẩn bị trực quan, không liên quan đến khối lượng từ của các mô hình.
 
-Dự án MLP hai lớp (lín, GELU, tuyến) làm cầu cho khoảng cách.`768 * 1024 + 1024 * 512 = 1.3M`Các bộ điều mã thị giác vẫn bị đóng băng. Bảng chứa văn bản vẫn bị đóng băng. Chỉ có chiếu chuyển động. Đây là công thức LLaVA được gửi vào năm 2023, mà BLIP-2 đã tái định dạng như một Q-Former, và mà mọi VLM có trọng lượng mở kể từ đó đã áp dụng một số hình thức.
+两层 MLP 投影(线性、GELU、线性) 连接这两个空间──它足够小(约`768 * 1024 + 1024 * 512 = 1.3M`个参数), có thể hoàn thành đào tạo trong vài phút trên GPU đơn, và là phần duy nhất cần học để chuẩn bị giai đoạn.
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart LR
-  Image[image fixture] --> Enc[frozen ViT encoder]
-  Enc --> Tok[image tokens B x N x 768]
-  Tok --> Pool[CLS pool]
-  Pool --> Proj[2-layer MLP projection]
-  Proj --> Img[image embedding B x 512]
-  Caption[paired caption ids] --> Tab[frozen text table]
-  Tab --> Txt[text embedding B x 512]
-  Img --> Loss[cosine alignment loss]
+  Image[图像夹具] --> Enc[冻结的 ViT 编码器]
+  Enc --> Tok[图像词元 B x N x 768]
+  Tok --> Pool[CLS 池化]
+  Pool --> Proj[两层 MLP 投影]
+  Proj --> Img[图像嵌入 B x 512]
+  Caption[配对图像描述 ID] --> Tab[冻结的文本表]
+  Tab --> Txt[文本嵌入 B x 512]
+  Img --> Loss[余弦对齐损失]
   Txt --> Loss
 ```
 
-### Tỷ tập trước khi chiếu
+### 投影前先池化(Bơi trước khi chiếu)
 
-Bộ mã hóa hình ảnh phát ra 197 mã thông báo. Mặt văn bản có một bên chứa cấp tiêu đề duy nhất. Để sắp xếp chúng bạn cần một vector cấp hình ảnh cho mỗi mẫu. CLS hợp nhất là đơn giản nhất: lấy mã thông báo đầu tiên từ bộ mã thông báo và chiếu nó.
+视觉编码器输出 197 词,文本侧则只有一个描述级嵌入──应对两者,每个样本都需要一个图像级向量──CLS 池化最简单:取编码器的首个词并对其投影──对所有197 词做平均池化是另一种选择,也是SigLIP使用方式──两者都将197 个向量汇聚为一个──
 
-### Tại sao hai lớp chứ không phải một lớp?
+### Tại sao là hai tầng thay vì một tầng (( Tại sao hai tầng và không phải một)
 
-Một chiếu tuyến tính duy nhất có thể xoay và tái quy mô nhưng không thể xác định cơ sở nếu hai không gian có sự không phù hợp cong. GELU giữa hai lớp tuyến tính cho dự đoán một đường cong không tuyến tính, đủ để phù hợp các tính năng kiểu CLIP với các mô hình ngôn ngữ. Các dự đoán sâu hơn (LLaVA-NeXT sử dụng GLU; Qwen-VL sử dụng một loạt các lớp chú ý) là mở rộng; MLP hai lớp là đường cơ sở chính và là những gì các tàu đầu tiên dự đoán Q-Former của BLIP-2 có dưới nắp.
+ Đường chiếu đơn có thể xoay và thu nhỏ, nhưng khi độ cong của hai không gian không phù hợp, không thể sửa đổi các nền tảng của chúng. GELU giữa hai tầng tuyến cung cấp một đường chiếu không dây, kinh nghiệm đủ để đưa các đặc điểm CLIP 风格 và mô hình ngôn ngữ được đặt vào cùng một.
 
-| Layer | Shape | Parameters |
+| 层 | 形状 | 参数量 |
 |-------|-------|------------|
 | fc1 | `(vision_hidden, projection_hidden)` | `768 * 1024 + 1024` |
-| activation | GELU | 0 |
+| 激活 | GELU | 0 |
 | fc2 | `(projection_hidden, text_hidden)` | `1024 * 512 + 512` |
 
-Khoảng 1.3M tham số cho một `768 -> 1024 -> 512`đầu.
+Một `768 -> 1024 -> 512`Có khoảng 130 triệu tham số.
 
-### Thiệt độ sắp xếp cosine
+### 余弦对齐损失 (trái lạc sự sắp xếp của hàng xóm)
 
-Định nghĩa không có nghĩa là `image_emb == text_emb`- Định nghĩa là`image_emb`Đi theo cùng hướng như `text_emb`trong không gian khớp.`1 - cos_sim(image, text)`Bài học 62 tổng quát hóa đến một loạt tương phản (InfoNCE) nơi mỗi hình ảnh phải gần hơn với tiêu đề của riêng mình hơn bất kỳ tiêu đề nào khác trong loạt; bài học này sử dụng phiên bản mỗi cặp để năng động được nhìn thấy.
+Không có nghĩa là`image_emb == text_emb`对齐 có nghĩa là trong không gian hợp nhất,`image_emb`Với`text_emb`指向同方向──余弦损失为`1 - cos_sim(image, text)`, phạm vi từ 0( hoàn toàn đối diện) đến 2 (( hướng đối nghịch)  đào tạo thúc đẩy giá trị này của mỗi mẫu xu hướng về phía 0;;
 
-### Mã hóa đóng băng là thủ thuật
+### 结编码器是关键(Công trình mã hóa đóng băng là thủ thuật)
 
-Bộ mã hóa tầm nhìn có các tham số 86M. Bảng văn bản có vài triệu người nữa. Trình luyện tất cả chúng từ một cơ thể giả mạo là một người không bắt đầu. Việc đóng băng cả hai đều có nghĩa là các tham số 1.3M của dự đoán là điều duy nhất thay đổi, và vài trăm bước trên cặp tổng hợp là đủ để giảm tổn thất. Đây chính xác là hình dạng hoạt động của mọi VLM dựa trên bộ chuyển đổi: các bộ phận nặng vẫn bị đóng băng, các tàu cầu nhẹ.
+视觉编码器 có 8600.000参数, văn bản bảng có vài triệu参数. Tất cả các参数 không thể thực hiện bằng mô phỏng ngôn ngữ. Sau khi kết thúc hai, chỉ có 1300.000参数 của dự đoán thay đổi, tập luyện trên dữ liệu kết hợp vài trăm bước để giảm tổn thất. Đây chính là cách hoạt động của VLM dựa trên các bộ điều chỉnh dựa trên các bộ điều chỉnh: phần trọng lượng giữ kết luận, khối lượng nhẹ kết nối chịu trách nhiệm tập luyện.
 
 ```figure
 ch-projection-bridge
 ```
 
-## Hãy xây dựng nó
+## 动手构建(Xây dựng nó)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-- `MLPProjector(in_dim, hidden_dim, out_dim)`, hai lớp MLP tuyến tính với kích hoạt GELU.
-- `MockTextEmbedding(vocab_size, dim)`, một bảng nhúng đóng băng với sự khởi đầu xác định từ một hạt giống.
-- `make_pair(seed, vocab_size)`, tổng hợp một mẫu cặp (hình ảnh, caption). Các tiêu đề là chuỗi id ngắn; việc nhúng tiêu đề là trung bình được tập hợp trên các nhúng mã.
-- `cosine_alignment_loss(image_emb, text_emb)`, mỗi cặp`1 - cos_sim`Mục tiêu.
-- Một vòng tròn đào tạo chạy dự đoán trong 200 bước trên 32 cặp tổng hợp (thường chu kỳ), với mã hóa tầm nhìn và bảng văn bản đóng băng, và in mất mỗi 25 bước.
+- `MLPProjector(in_dim, hidden_dim, out_dim)`Có GELU 激活的两层线性 MLP──
+- `MockTextEmbedding(vocab_size, dim)`: dựa trên xác định của giống bắt đầu kết nối
+- `make_pair(seed, vocab_size)`: sintet ein zusammenbestimmte von 图像、描述) 样本──描述是短 ID 序列;描述嵌入通过对词元嵌入做平均池化得到──
+- `cosine_alignment_loss(image_emb, text_emb)`: từng đối với`1 - cos_sim`目标──
+- Một vòng tập luyện: trong vòng tập luyện 32 bước chiếu trên mẫu tổng hợp, bộ chỉnh sửa hình ảnh và bảng văn bản giữ kết thúc, mỗi 25 bước in bị mất.
 
-Đi đi.
+运行:
 
 ```bash
 python3 code/main.py
 ```
 
-Kết quả: các báo cáo đào tạo giảm từ mất mát ban đầu khoảng 1,07 xuống còn khoảng 0,80 trong vòng 200 bước, chứng minh rằng chỉ đơn thuần tiên chiếu có thể kéo các mã thông báo hình ảnh về không gian văn bản.
+输出: training report cho thấy, mất mát từ đầu tiên khoảng 1.07  giảm xuống còn 200 步内 khoảng 0.80, chỉ ra chỉ dựa vào dự án là có thể kéo hình ảnh từ từ sang không gian văn bản.
 
-## Sử dụng nó
+## 使用场景(Tận dụng nó)
 
-Mô hình tương tự xuất hiện trong mọi VLM trọng lượng mở:
+Mô hình tương tự hiện diện trong các loại quyền mở trọng lượng VLM:
 
-- **LLaVA 1.5.**Dự án GELU MLP hai lớp từ CLIP-ViT-L ẩn vào LLaMA nhúng mờ. Mã hóa thị giác đóng băng, LLM đóng băng, chỉ tập trung vào dự án (sau đó giải phóng LLM trong giai đoạn hai).
-- **BLIP-2.**Q-Former lấy 32 mã thông báo truy vấn được học qua sự chú ý qua các mã thông báo hình ảnh, sau đó chiếu vào LLM embed dim.
-- **MiniGPT-4.**Đánh chiếu tuyến tính đơn từ BLIP-2 Q-Former đầu ra đến Vicuna nhúng thâm.
-- **Qwen-VL.**Chuyện thích hợp sự chú ý qua nhau với nhiều lớp, nhưng phần cuối cùng là một lần nữa một dự đoán cho LM nhúng mờ.
+- **LLaVA 1.5。**两层 GELU MLP Từ CLIP-ViT-L 隐藏维度投影到LLaMA 嵌入维度──结视觉编码器、结大语言模型(LLM), chỉ tập luyện投影(随后在第二阶段解LLM)。
+- **BLIP-2。**Q-Former 让 32 个可学习查询词元通过交叉注意力读取图像词元,再投影到 LLM 嵌入维度──Q-Former 最终的投影头对应本课的 MLP──
+- **MiniGPT-4。**Sử dụng một lớp trực tuyến chiếu, sẽ BLIP-2 Q-Former 输出映射到Vicuna 嵌入维度──
+- **Qwen-VL。**Sử dụng nhiều tầng giao lưu tập trung, nhưng phần cuối cùng vẫn là chiếu vào mô hình ngôn ngữ (LM) của độ nhúng.
 
-Hình dạng khác nhau nhưng vai trò là giống nhau: mã thông báo hình ảnh bể, dự án để văn bản nhúng mờ, chỉ có tàu.
+结构 khác nhau, nhưng tác dụng là giống nhau: 池化图像词元、投影到文本嵌入维度、单独训练──
 
-## Các thử nghiệm
+## 测试(Các thử nghiệm)
 
-`code/test_main.py`bao gồm:
+`code/test_main.py`覆盖:
 
-- hình thức đầu ra của máy chiếu phù hợp với cấu hình `out_dim`
-- bảng nhúng văn bản đóng băng có 0 `requires_grad`Các tham số
-- mất cosine là 0 trên các vector giống nhau và là 2 trên các vector chống song song
-- dòng chảy gradient của máy chiếu sau một lần đi ngược
-- vòng đào tạo giảm mất giữa bước 0 và bước 200
+- 投影器输出形状符合配置的 `out_dim`
+- 结文嵌入表中,启动 `requires_grad`Số lượng các yếu tố là 0.
+- Lỗ phí còn lại của tương đương đối tượng là 0, mất mát của đối tượng đối tượng là 2
+- Một lần truyền ngược, độ có thể chảy qua máy chiếu
+- Chuyển tập từ bước 0 đến bước 200 giảm thiệt hại
 
-Đi xem chúng:
+运行测试:
 
 ```bash
 python3 -m unittest code/test_main.py
 ```
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thay thế CLS pooling bằng trung bình pooling trên 196 token patch và so sánh lỗ cuối cùng sau 200 bước. trung bình pooling thường tập trung nhanh hơn trên dữ liệu tổng hợp; CLS hiệu quả hơn trong việc lấy mẫu trên hình ảnh tự nhiên.
+1. Thay thế CLS là trung bình của 196 khối hình ảnh, so với mất mát cuối cùng sau 200 bước. trung bình của CLS thường được đào tạo nhanh hơn trên dữ liệu tổng hợp; CLS có hiệu quả mẫu cao hơn trên hình ảnh tự nhiên.
 
-2. Thêm nhiệt độ scalar học được cho mất cosine (`cos / tau`) và quan sát những gì xảy ra khi `tau`là quá nhỏ (ruốt âm gradient) hoặc quá lớn (trường cao).
+2. 为余弦损失添加可学习的标量温度(`cos / tau`), quan sát `tau`过小梯度噪音) hoặc quá lớn损失停留在较高平台) khi xảy ra gì.
 
-3. Thay đổi MLP hai lớp cho một lớp tuyến tính duy nhất và định lượng khoảng cách mất mát.
+3. Thay thế hai tầng MLP thành một tầng tuyến tính, chênh lệch mất tích định lượng. Không tuyến tính quan trọng hơn đối với các đặc điểm hình ảnh tự nhiên, ảnh hưởng đến các đặc điểm tổng hợp nhỏ hơn.
 
-4. Thêm một hình phạt L2 nhỏ trên trọng lượng máy chiếu và xem nó tương tác như thế nào với sự sắp xếp cosine (cosine là không thay đổi quy mô, vì vậy hình phạt chủ yếu thu hẹp các hướng không được sử dụng).
+4. Để tăng trọng lượng của máy chiếu, hãy xem nó tương tác với các dây xích (trong đó, các dây xích có không thay đổi, do đó, hình phạt chính là thu hẹp không được sử dụng)
 
-5. Cung trọng đầu tiên của máy chiếu tiếp tục, sau đó tải lại và chạy suy luận mà không cần bộ mã hóa tầm nhìn để xác minh rằng chỉ cần đầu tiên là máy chiếu vào thời điểm triển khai.
+5. 持久化投影器权重,再将其与结结的视觉编码器一起重新加载,并没有执行反向传播的运行推理;验证投影器是你唯一需要交付的新产品 ((部署时视觉编码器仍需执行前向传播) ]]
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What it means |
+| 术语 | 含义 |
 |------|---------------|
-| Modality alignment | The act of making image and text embeddings comparable in one shared space |
-| Projection head | The small module that maps one space to another, usually a 2-layer MLP |
-| Cosine similarity | Dot product divided by the product of L2 norms |
-| Frozen encoder | The vision (or text) model has all parameters with `requires_grad=False` |
-| Mock corpus | Synthetic pairs used so training has no dataset download dependency |
+| 模态对齐（Modality Alignment） | 使图像和文本嵌入能够在同一个共享空间中比较 |
+| 投影头（Projection Head） | 将一个空间映射到另一个空间的小模块，通常是两层 MLP |
+| 余弦相似度（Cosine Similarity） | 点积除以两个 L2 范数的乘积 |
+| 冻结编码器（Frozen Encoder） | 视觉（或文本）模型的全部参数都设置为 `requires_grad=False` |
+| 模拟语料（Mock Corpus） | 用于训练的合成配对数据，避免依赖数据集下载 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- Bảng giấy LLaVA cho tàu hai giai đoạn (phương án, sau đó tháo LM).
-- Bảng BLIP-2 cho Q-Former như là một thay thế chiếu học được.
-- Báo cáo kỹ thuật Qwen-VL cho các bộ chuyển đổi độ chú ý chéo như đầu chiếu sâu hơn.
+- LLaVA 论文,了解两阶段训练(先训练投影,再解语言模型)
+- BLIP-2 论文, hiểu như là có thể học được các thay thế dự án chiếu
+- Qwen-VL 技术报告, hiểu như là một bộ chuyển động tập trung tập trung vào đầu chiếu sâu hơn.

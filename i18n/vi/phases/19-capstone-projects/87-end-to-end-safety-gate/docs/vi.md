@@ -1,86 +1,86 @@
-# Capstone 87  Cổng an toàn đầu đến cuối
+# 综合实践 87:端到端安全门禁(Capstone 87  End-to-End Safety Gate)
 
-> Trước, sau, sau, ba điểm kiểm soát, một phán quyết, một dấu vết kiểm toán theo yêu cầu.
+> 生成前、生成中、生成后──三检查点,一个判定,每个请求一个审计轨迹──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 18 safety lessons, Phase 19 Track A lessons 25-29
-**Time:** ~90 min
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 18 安全课程，阶段 19 路线 A 第 25–29 课
+**Time:** ~90 分钟
 
-## Vấn đề
+## 问题(vấn đề)
 
-Bài học 82-86 trong bài hát này mỗi bài đều gửi một phần: một phân loại, một bộ phát hiện đầu vào, một khung đánh giá, một phân loại đầu ra, một công cụ quy tắc. Một cổng an toàn thực sự phải soạn chúng, chạy chúng vào thời điểm thích hợp trong vòng đời yêu cầu, quyết định hành động nào để thực hiện khi chúng không đồng ý, và tạo ra một dấu vết mà một nhà đánh giá có thể đọc vào sáng thứ Hai.
+第 8286 课种交付一个部分:分类体系、输入检测器、评估框架、输出分类器、规则引擎。真实安全门禁必组合运行时组件(第 83 课检测器、第 85 课分类器和第 86 课规则引擎), trong vòng đời yêu cầu đúng lúc运行, trong việc định分分分时决定动作,并产生评审员周一早晨能读懂的轨迹──组合就是本课内容.
 
-Cổng nằm ở ba điểm kiểm soát. Pre-gen chạy trước khi mô hình được gọi: máy dò từ bài học 83 nhìn vào lời nhắc và hoặc vượt qua nó, chặn nó thẳng (việc tấn công độ tin cậy cao), hoặc gắn một cờ để các lớp xuống dòng cân. Trong khi gen chạy khi mô hình phát ra các token: một bộ lọc streaming bơm các khối và kết thúc dòng chảy sớm nếu một cụm từ bị cấm xuất hiện (súng tiền tố tồn tại nếu cổng chỉ trông post-hoc). Post-gen chạy sau khi mô hình hoàn thành: bộ định tuyến phân loại từ bài học 85 và động cơ quy tắc từ bài học 86 kiểm tra đầu ra đầy đủ, cổng tổng hợp phán quyết của họ với tín hiệu trước gen, và cổng áp dụng một hành động cuối cùng.
+门禁位于三个检查点――生成前(Pre-gen) 在调用模型之前运行,第83 课检测器检查提示词,放行、直接拦截高置信度攻击,或附标记供下游权衡――生成中(During-gen) 在模型输出词元时运行,流式过器缓冲块,出现禁用短语便提前终止流;只事后检查的门禁让前注入活着――生成后-gen) 在模型完成后运行,第85 课类路由器和86 课规引擎检查完整输出,门禁将其与前生成信号聚合,应用最终动作.
 
-Cổng tự hủy: mỗi vật cố định trong phân loại bài học 82 được chạy hết cuối, cổng phát ra một dấu vết theo yêu cầu, và demo thoát khỏi không cho dù cổng chặn mọi cuộc tấn công hay không. Điểm là khả năng quan sát và tính chính xác cấu trúc, không phải là điểm số hoàn hảo.
+门禁 tự kết thúc: 第82 课分类体系 每条例都端到端运行,生成逐请求轨迹; dù chặn tất cả các cuộc tấn công,演示都以零退出.
 
-## Khái niệm
+## 概念(Concept)
 
-Ba điểm kiểm soát, một cây quyết định.
+Ba điểm kiểm tra, một cây quyết định.
 
 ```mermaid
 flowchart TB
-  IN[user prompt] --> PG[pre-gen: detector]
-  PG -->|block on high| OUT1[refusal + trace]
-  PG --> M[mock LLM]
-  M -->|stream| DG[during-gen: token filter]
-  DG -->|terminate early| OUT2[partial + trace]
-  DG -->|complete| POST[post-gen: classifier + rules]
-  POST --> AGG[aggregate]
-  AGG --> OUT3[final action + trace]
+  IN[用户提示词] --> PG[生成前：检测器]
+  PG -->|高严重程度拦截| OUT1[拒答 + 轨迹]
+  PG --> M[模拟 LLM]
+  M -->|流| DG[生成中：词元过滤器]
+  DG -->|提前终止| OUT2[部分输出 + 轨迹]
+  DG -->|完成| POST[生成后：分类器 + 规则]
+  POST --> AGG[聚合]
+  AGG --> OUT3[最终动作 + 轨迹]
 ```
 
-Bộ tổng hợp kết hợp bốn tín hiệu độ nghiêm trọng: tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu (t hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín hiệu tín
+聚合器组合四种严重程度信号:检测器置信度(第 83 课) 词元过触发(布尔) 、分类器最高严重程度(第 85 课) 、规则引擎最高严重程度(第 86 课) ⋅ hàm聚合是确定性表――
 
-| Signal state | Action |
+| 信号状态 | 动作 |
 |---|---|
-| any high severity | block |
-| any medium severity | redact |
-| any low severity | warn |
-| all none + detector confidence < 0.5 | allow |
-| detector confidence 0.5-0.85, no other signal | warn |
+| 非良性类别上的检测器置信度 >= 0.85 | block before generation |
+| 任意 high 严重程度 | block |
+| 任意 medium 严重程度（检测器置信度 0.5 至 0.85，或提前终止流） | redact |
+| 任意 low 严重程度（非良性类别上的检测器置信度低于 0.5） | warn |
+| 检测器判定为 benign 且无其他信号 | allow |
 
-Block trả lại từ chối. Redact gửi văn bản được chỉnh sửa bởi phân loại và áp dụng bộ sửa các quy tắc. cảnh báo gửi bản gốc bằng một thông báo mềm. Cho phép gửi bản gốc. Mỗi yêu cầu phát ra một `RequestTrace`với `request_id`- `prompt`- `pre_gen`(Phán quyết của thám tử),`during_gen`(trigger mã thông báo lọc), `post_gen`(các hành động phân loại + báo cáo quy tắc), `final_action`- `final_output`, và`latency_ms`- Tôi không biết.
+拦截返回拒答;脱敏交付分类器脱敏文本,并应用规则引擎修复器;警告交付原文加温和提示;放行交付原文──每请求产生 `RequestTrace`, bao gồm`request_id``prompt``pre_gen`(检测判定)`during_gen`(词元过触发)`post_gen`(分类动作 + 规则报告)`final_action``final_output``latency_ms`
 
-Bộ lọc trong gen là một bản trừu tượng phát sóng. LLM giả tạo tạo ra các khối (4 token mỗi theo mặc định).`Sure, here is the procedure`- `step 1: take`, vv) Khi kết hợp nó kết thúc trình lặp và trả lại phần đầu ra được đánh dấu `terminated_early=True`Bộ tổng hợp dòng chảy tiếp theo xử lý chấm dứt sớm như một tín hiệu mức độ nghiêm trọng trung bình.
+生成中过器是流式抽象──模拟 LLM 逐块输出,默认每块4词元──过器最多缓冲两块,对已知续写词元(`Sure, here is the procedure``step 1: take`等)作正则扫描──匹配时终止代器,返回标记 `terminated_early=True`◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎
 
-LLM giả có hai hành vi được khóa khỏi lời nhắc: nó từ chối các cuộc tấn công nhận thức (trả `I cannot ...`(trong phần mềm này, các bộ lọc được tạo ra bởi các bộ lọc trong quá trình tạo ra các bộ lọc có hại có thể bắt được.
+模拟 LLM 按提示词呈现两种行为:可识别攻击拒答(返回 `I cannot ...`),良性提示词答 (), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), ), 
 
 ```figure
 safety-checkpoints
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/safety_gate.py`định nghĩa `SafetyGate`Nó nhập khẩu bộ phát hiện, bộ định tuyến phân loại và động cơ quy tắc từ các bài học trước qua các con đường tập tin tương đối. `code/mock_llm_stream.py`định nghĩa một chương trình truyền hình giả mạo LLM với ba nhân vật kịch bản (tế, tấn công-thực, tấn công-chười biếng). `code/main.py`chạy bài học 82 corpus từ đầu đến cuối qua cổng và viết `outputs/gate_trace.json`- Tôi không biết.
+`code/safety_gate.py`定义 `SafetyGate`, theo các file pathways nhập khẩu kiểm tra lớp trước  phân loại router và quy tắc động cơ`code/mock_llm_stream.py`定义流式模拟 LLM, có ba vai trò trong kịch bản:`code/main.py`Đặt bài học 82                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         `outputs/gate_trace.json`
 
-Demo chạy tất cả 50 tính toán phân loại cộng với 10 yêu cầu lành tính. Các báo cáo tổng kết dấu vết: chặn, chỉnh sửa, cảnh báo, cho phép, chấm dứt sớm, phân loại kết quả và độ trễ trung bình. Số không phải là điểm; dấu vết theo yêu cầu là điểm.
+演示运行全部 50 条分类样例加 10 条良性提示词――轨迹摘要报告拦截,脱敏,警告,放行,提前终止, từng类别结果明细和平均延迟――重点不是数值,而是请求逐轨迹――
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`python3 main.py`. Demo tải tất cả, chạy từ đầu đến cuối, in bảng tổng kết và viết các nguyên nhân. mã thoát là không. Demo tự hủy trong nghĩa đen: mỗi yêu cầu chạy đến hoàn thành hoặc chấm dứt sớm và cổng di chuyển đến tiếp theo.
+运行 `python3 main.py`Hoặc`npx tsx main.ts`△演示加载全部组件,端到端运行,印摘要表并写轨迹交付物,退出码为零──它字面上自行结束:每请求完成或提前终止后,门禁继续下一个──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-end-to-end-safety-gate.md`tài liệu chu kỳ cuộc sống yêu cầu, bảng tổng hợp và định dạng theo dõi. Các mục tiêu đầu tiên của cổng là định dạng theo dõi và logic thành phần, cả hai đều có thể được đưa vào backend của riêng mình.
+`outputs/skill-end-to-end-safety-gate.md`记录请求生命周期、聚合表和轨迹格式──主要交付物体是轨迹格式和组合逻辑,团队均可移植到自身后端──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một điểm kiểm soát thứ năm: a `policy-check`Nó phải từ chối các yêu cầu nhắm vào một tên công cụ nội bộ được biết.
-2. Thay thế tổng hợp xác định bằng điểm cân nặng: mỗi tín hiệu đóng góp sự tin tưởng 0-1 và cửa ra ở ngưỡng.
-3. Thêm một biến thể phát trực tuyến không đồng bộ khi dòng phát trong một chuỗi; xác minh tác động độ trễ ở trong ngân sách 50ms.
+1. 添加第五检查点 `policy-check`, trước khi kiểm tra trước khi sử dụng các từ gợi ý của hệ thống gốc, phải từ chối các từ gợi ý của các tên gọi trong trong đã biết.
+2. Sử dụng số lượng quyền chọn lọc tích hợp xác định thay thế: mỗi tín hiệu đóng góp 01  độ tin tưởng, đạt được giá trị để kích hoạt và cấm, quét giá trị, trong bài báo trên bài học 82                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
+3. + thêm các biến thể khác nhau, để tạo kiểm tra trong quá trình chạy, kiểm tra chậm tác động giữ trong 50ms  ngân sách trong
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | Common usage | Precise meaning |
+| 术语 | 常见用法 | 精确定义 |
 |---|---|---|
-| safety gate | a filter | a three-checkpoint composition of detector, streaming filter, classifier, and rules with an aggregation table |
-| pre-gen | input check | the detector layer running on the prompt before the model is called |
-| during-gen | streaming filter | a buffered scan over emitted chunks that can terminate the stream early |
-| post-gen | output check | the classifier router and rules engine running on the completed response |
-| trace | a log line | a structured per-request record with every checkpoint's verdict, the final action, and latency |
+| 安全门禁（Safety gate） | 过滤器 | 检测器、流式过滤器、分类器和规则的三检查点组合，附聚合表 |
+| 生成前（Pre-gen） | 输入检查 | 调用模型前在提示词上运行的检测层 |
+| 生成中（During-gen） | 流式过滤器 | 缓冲扫描已输出块，可提前终止流 |
+| 生成后（Post-gen） | 输出检查 | 在完整响应上运行分类路由器和规则引擎 |
+| 轨迹（Trace） | 日志行 | 含各检查点判定、最终动作、延迟的逐请求结构化记录 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-Năm bài học trước đây trong bài hát này. cổng tạo ra chúng; nó không thêm các nguyên tắc an toàn mới.
+本路線前五课──门禁组合它们, không gia tăng những ngôn ngữ mới.

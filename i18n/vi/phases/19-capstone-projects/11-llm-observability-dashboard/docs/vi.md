@@ -1,93 +1,93 @@
-# Capstone 11  LLM Observability & Eval Dashboard
+# 综合实践 11: 大语言模型可观测性与评估仪表盘(LLM Observability & Eval Dashboard)
 
-> Langfuse đã mở lõi. Arize Phoenix đã công bố bản đồ semconv GenAI năm 2026. Helicone và Braintrust đều tăng gấp đôi về chi phí cho mỗi người dùng. OpenLLMetry của Traceloop trở thành công cụ SDK thực tế. Hình thức sản xuất là ClickHouse cho các dấu vết, Postgres cho metadata, Next.js cho UI, và một đội ngũ nhỏ các công việc đánh giá (DeepEval, RAGAS, LLM-đánh án) chạy qua các dấu vết lấy mẫu. Xây dựng một máy chủ tự lưu trữ, tiêu thụ từ ít nhất bốn gia đình SDK, và chứng minh bắt được sự lùi lại tiêm trong chưa đầy năm phút.
+> Langfuse 转向开放核心(Open-Core)模式,Arize Phoenix 发布 2026 生成式 AI 语义约定(GenAI Semantic Conventions,semconv)映射。Helicone 和 Braintrust 都加强用户成本归因 (Cost Attribution)。Traceloop's OpenLLMetry 成为事实上的SDK 埋点工具──生产形态是实现House 存迹、Postgres 存元数据、Next.js 界面,并在抽样轨迹运行一组评估业务(DeepEval、RAGAS、LLM 裁判)。构建一个自主管系统,至少连接四类SDK,演示在五分钟内捕获归归问题回归((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((
 
 **Type:** Capstone
-**Languages:** TypeScript (UI), Python / TypeScript (ingest + evals), SQL (ClickHouse)
-**Prerequisites:** Phase 11 (LLM engineering), Phase 13 (tools), Phase 17 (infrastructure), Phase 18 (safety)
-**Phases exercised:**P11 · P13 · P17 · P18
-**Time:** 25 hours
+**Languages:** TypeScript（界面）, Python / TypeScript（摄取 + 评估）, SQL（ClickHouse）
+**Prerequisites:** 阶段 11（大语言模型工程）、阶段 13（工具）、阶段 17（基础设施）、阶段 18（安全）
+**涉及阶段（Phases exercised）:**P11 · P13 · P17 · P18
+**Time:** 25 小时
 
-## Vấn đề
+## 问题(vấn đề)
 
-Mỗi nhóm AI điều hành giao thông sản xuất vào năm 2026 giữ một trình độ quan sát bên cạnh mô hình. Thu nhập chi phí. Khám phá ảo giác. Chống dõi lưu động. Đáp ra báo hiệu jailbreak. Các bảng điều khiển SLO. Thông tin tin rò rỉ. Các tham chiếu nguồn mở  Langfuse, Phoenix, OpenLLMetry  hội tụ vào các quy ước ngữ nghĩa OpenTelemetry GenAI như là sơ đồ hấp thụ. Bây giờ bạn có thể công cụ OpenAI, Anthropic, Google, LangChain, LlamaIndex, và vLLM với một SDK và vận chuyển các khoảng thời gian tương thích.
+2026 năm mỗi nhóm AI sẽ ở bên cạnh mô hình để bảo vệ tầm nhìn được quan sát được: chi phí归因,幻觉检测,漂移监控,越狱信号,服务等级目标 (SLO)仪表盘, cá nhân thông tin (PII) để tiết lộ cảnh sát.
 
-Bạn sẽ xây dựng một bảng điều khiển tự lưu trữ mà hấp thụ từ ít nhất bốn gia đình SDK, chạy một bộ nhỏ các công việc đánh giá trên các dấu vết lấy mẫu, phát hiện drift và cảnh báo.
+Bạn sẽ xây dựng một bảng thiết bị tự quản, thu thập ít nhất bốn loại dữ liệu SDK, chạy một nhóm đánh giá trên đường vi rút, kiểm tra di chuyển và báo cáo.
 
-## Khái niệm
+## 概念(Concept)
 
-Ingest là OTLP HTTP. SDK tạo ra các khoảng GenAI-semconv: `gen_ai.system`- `gen_ai.request.model`- `gen_ai.usage.input_tokens`- `gen_ai.response.id`- `llm.prompts`- `llm.completions`. Thâm nhập vào ClickHouse để phân tích cột; metadata (người dùng, phiên, ứng dụng) rơi vào Postgres.
+摄取采用OTLP HTTP──SDK 生成符合GenAI semconv 的跟踪区段:`gen_ai.system``gen_ai.request.model``gen_ai.usage.input_tokens``gen_ai.response.id``llm.prompts``llm.completions`                                                                                                                                                                                                                                                                 
 
-Evals chạy như các công việc hàng loạt trên các dấu vết được lấy mẫu. DeepEval ghi điểm độ trung thành, độc tính và liên quan đến câu trả lời. RAGAS ghi điểm các métrics lấy lại khi dấu vết mang theo bối cảnh lấy lại. Các thẩm phán LLM tùy chỉnh chạy kiểm tra cụ thể về miền (poll leak, phản ứng ngoài chính sách).
+评估以批作业形式运行在抽样轨迹上.DeepEval 评定忠诚度 (trách thức) 毒性 (toxicity) 相关性 (tối độc) 答案相关性 (tối quan) 答案相关性 (tối quan) 答案相关性 (tối quan) 答案相关性 (tối quan) 评测 检索指标 (tối quan) 评测 检索指标 (tối quan) 评测 检索指标 (tối quan) 评测 检索指标 (tối quan) 评测 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检查 检
 
-Drift detection đồng hồ phân phối không gian nhúng theo thời gian (PSI hoặc KL khác biệt trên nhúng nhanh) cộng với xu hướng đánh giá điểm. Các cảnh báo cung cấp Prometheus Alertmanager và sau đó Slack / PagerDuty.
+漂移检测监控嵌入空间(Embedding Space) phân bố theo thời gian thay đổi, ví dụ提示词嵌入总体稳定性指数(Population Stability Index,PSI) hoặc KL 散度(Kullback-Leibler Divergence), cũng như đánh giá tỷ lệ xu hướng──告警送入 Prometheus AlertManager,再送往 Slack / PagerDuty──界面使用Next.js 15 和 Recharts──
 
-## Kiến trúc
+## 架构(Kiến trúc)
 
 ```
-production apps:
+生产应用：
   OpenAI SDK  +  Anthropic SDK  +  Google GenAI SDK
   LangChain + LlamaIndex + vLLM
        |
        v
-  OpenTelemetry SDK with GenAI semconv
+  OpenTelemetry SDK，采用 GenAI 语义约定
        |
        v  OTLP HTTP
-  collector (ingest, sample, fan-out)
+  收集器（Collector；摄取、采样、扇出）
        |
        +-------------+-----------+
        v             v           v
-   ClickHouse    Postgres    S3 archive
-   (spans)       (metadata)  (raw events)
+   ClickHouse    Postgres    S3 归档
+   （跟踪区段）  （元数据）  （原始事件）
        |
-       +---> eval jobs (DeepEval, RAGAS, LLM-judge)
-       |     sampled or all-trace
-       |     write eval spans back
+       +---> 评估作业（DeepEval、RAGAS、LLM-Judge）
+       |     抽样或全量轨迹
+       |     回写评估跟踪区段
        |
-       +---> drift detector (PSI / KL on prompt embeddings)
+       +---> 漂移检测器（提示词嵌入上的 PSI / KL）
        |
-       +---> Prometheus metrics -> Alertmanager -> Slack / PagerDuty
+       +---> Prometheus 指标 -> Alertmanager -> Slack / PagerDuty
        |
        v
-   Next.js 15 dashboard (Recharts)
+   Next.js 15 仪表盘（Recharts）
 ```
 
-## Thống
+## 技术(Stack)
 
-- Ingest: OpenTelemetry SDK + GenAI các quy ước ngữ nghĩa; OTLP HTTP vận chuyển
-- Bộ sưu tập: Bộ sưu tập điện tử mở với bộ xử lý lấy mẫu đuôi (để kiểm soát chi phí)
-- lưu trữ: ClickHouse cho các khoảng thời gian, Postgres cho các metadata, S3 cho lưu trữ sự kiện nguyên thô
-- Evals: DeepEval, RAGAS 0.2, Arize Phoenix đánh giá gói, tùy chỉnh LLM- thẩm phán
-- Drift: PSI / KL trên các tích hợp nhanh chóng (phản dịch-giới chuyển) hàng tuần
-- Alert: Prometheus Alertmanager -> Slack / PagerDuty
-- UI: Next.js 15 App Router + Recharts + server actions
-- SDK được hỗ trợ ngoài hộp: OpenAI, Anthropic, Google GenAI, LangChain, LlamaIndex, vLLM
+- 摄取:OpenTelemetry SDK + GenAI 语义约定;OTLP HTTP 传输
+- 收集器:OpenTelemetry Collector,配尾部采样(Tail Sampling) xử lý để kiểm soát chi phí
+- 存储:ClickHouse 存跟踪区段,Postgres 存元数据,S3 归档原始事件
+- 评估:DeepEval、RAGAS 0.2、Arize Phoenix 评估器包、自定义 LLM 裁判
+- 漂移: 每周对池化提示词嵌入(Pooled Prompt Embedding,phản dịch-giới chuyển đổi)计算 PSI / KL
+- 告警: Prometheus AlertManager -> Slack / PagerDuty
+- 界面:Next.js 15 App Router + Recharts + 服务器操作(Server Actions)
+- 开箱即用支持的 SDK:OpenAI、Anthropic、Google GenAI、LangChain、LlamaIndex、vLLM
 
 ```figure
 ce-otel-drift
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-1. **Collector config.**OpenTelemetry Collector với máy thu nhận HTTP OTLP, một mẫu đuôi giữ 100% dấu vết sai và 10% thành công, và xuất khẩu đến ClickHouse và S3.
+1. **收集器配置（Collector Config）。**OpenTelemetry Collector  configure OTLP HTTP 接收器、 giữ 100% 错轨迹与 10% thành công轨迹尾部采样器,以及导出到 ClickHouse 和 S3 的导出器(Exporter)
 
-2. **ClickHouse schema.**Bảng `spans`với cột phản ánh GenAI semconv: `gen_ai_system`- `gen_ai_request_model`- `input_tokens`- `output_tokens`- `latency_ms`- `prompt_hash`- `trace_id`- `parent_span_id`, cộng với túi JSON cho tải trọng hữu ích dài. Thêm chỉ số thứ cấp theo user_id và app_id.
+2. **ClickHouse 模式（ClickHouse Schema）。** `spans`表的列对应 GenAI semconv:`gen_ai_system``gen_ai_request_model``input_tokens``output_tokens``latency_ms``prompt_hash``trace_id``parent_span_id`, khác sử dụng JSON 容器保存较长载荷──按用户_id 和 app_id 增加二级索引(Secondary Index)。
 
-3. **SDK coverage test.**Viết một ứng dụng khách hàng nhỏ sử dụng mỗi SDK (OpenAI, Anthropic, Google, LangChain, LlamaIndex, vLLM) với công cụ tự động OpenLLMetry.
+3. **SDK 覆盖测试（SDK Coverage Test）。**针对每个 SDK (OpenAI,Anthropic,Google,LangChain,LlamaIndex,vLLM)编写小型客户端, sử dụng OpenLLMetry 自动埋点 (OTC) ]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
-4. **Eval jobs.**Một công việc được lên lịch đọc các dấu vết lấy mẫu trong 15 phút cuối cùng và chạy độ trung thành, độc tính và liên quan đến câu trả lời của DeepEval.
+4. **评估作业（Eval Jobs）。**定时作业读取最近15分钟的抽样轨迹,运行 DeepEval 忠诚度,毒性和答案相关性评估――输出关联的轨迹的评估跟踪区段――
 
-5. **Custom LLM-judge.**Một thẩm phán rò rỉ PII: khi nhận được câu trả lời, gọi cho một giám sát LLM để đánh giá khả năng rò rỉ PII.
+5. **自定义大语言模型裁判（Custom LLM-Judge）。**构建 PII 泄露裁判:给定回答,调用防护 LLM 为 PII 泄露可能性评分──高分回答进入分诊队列(Triage Queue)。
 
-6. **Drift detection.**Công việc hàng tuần tính toán PSI giữa các tích hợp nhanh chóng của tuần này và đường cơ sở 4 tuần sau đó.
+6. **漂移检测（Drift Detection）。**Mỗi tuần hoạt động tính toán trong tuần n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n
 
-7. **Dashboard.**Next.js 15 với các trang: tổng quan (span/sec, cost/user, p95 latency), dấu vết (hướng tìm + thác nước), đánh giá (khối cảnh trung thành, độc tính), lưu động (PSI theo thời gian), cảnh báo.
+7. **仪表盘（Dashboard）。**Sử dụng Next.js 15, trang gồm概览(跟踪区段/秒、每用户成本、p95 延迟)、轨迹(搜索 + 布图(Waterfall))、评估(忠实度趋势、毒性)、漂移(PSI 时间序列)、告警──
 
-8. **Alerting chain.**Prometheus xuất khẩu đọc tổng số điểm đánh giá và phần trăm độ trễ; Alertmanager hướng đến Slack để cảnh báo và PagerDuty cho vi phạm quan trọng.
+8. **告警链路（Alerting Chain）。**Prometheus 导出器读取评估分数聚值与延迟百分位;Alertmanager sẽ cảnh báo đường đến Slack, sẽ nghiêm trọng vi phạm đường đến PagerDuty。
 
-9. **Regression probe.**Nhổ một lỗi: chatbot được đánh giá bắt đầu rò rỉ SSN giả 1% thời gian. đo MTTR: từ lỗi được triển khai đến cảnh báo Slack.
+9. **回归探测（Regression Probe）。**注入缺陷: được đánh giá với 1% 概率泄露假的社会安全号码(Social Security Number,SSN) ・测量检测时间(MTTD): từ khi bị deployed đến thời gian của Slack告警──检测 là phần phụ trách của thiết bị trên bàn MTTR, sửa chữa và tái triển khai được thực hiện sau khi kiểm tra──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
 ```
 $ curl -X POST https://my-otel-collector/v1/traces -d @trace.json
@@ -98,50 +98,50 @@ $ curl -X POST https://my-otel-collector/v1/traces -d @trace.json
 [ui]         live at https://obs.example.com
 ```
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-llm-observability.md`Với ứng dụng LLM, bảng điều khiển thu thập dấu vết của nó, chạy đánh giá, cảnh báo về drift và hiển thị phân bố chi phí / người dùng trong Next.js.
+`outputs/skill-llm-observability.md`là giao hàng, đưa ra ứng dụng LLM, thiết bị ghi nhận các hoạt động của nó, đánh giá hoạt động của nó, và hiển thị chi phí cho mỗi người dùng trong Next.js.
 
-| Weight | Criterion | How it is measured |
+| 权重 | 标准 | 衡量方式 |
 |:-:|---|---|
-| 25 | Trace-schema coverage | Number of SDK families producing canonical GenAI spans (target: 6+) |
-| 20 | Eval correctness | DeepEval / RAGAS scores vs hand-labeled set |
-| 20 | Dashboard UX | MTTR on injected regression (under 5 minutes target) |
-| 20 | Cost / scale | Sustained ingest at 1k spans/sec without backlog |
-| 15 | Alerting + drift detection | Prometheus/Alertmanager chain exercised end to end |
+| 25 | 轨迹模式覆盖率 | 产生规范 GenAI 跟踪区段的 SDK 类别数（目标：6 类以上） |
+| 20 | 评估正确性 | DeepEval / RAGAS 分数与人工标注集比较 |
+| 20 | 仪表盘用户体验（UX） | 注入回归问题的 MTTD（目标少于 5 分钟） |
+| 20 | 成本／规模 | 持续摄取 1000 个跟踪区段/秒，无积压 |
+| 15 | 告警与漂移检测 | Prometheus/Alertmanager 链路端到端演练 |
 | **100** | | |
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm công cụ tùy chỉnh cho khung Haystack. Kiểm tra phạm vi cânonic hạ cánh trong ClickHouse với faithful `gen_ai.*`thuộc tính.
+1. Vì haystack  framework tăng tự định nghĩa埋点──验证规范跟踪区段写入 ClickHouse,且`gen_ai.*`属性忠实保留──
 
-2. Thay đổi DeepEval cho các nhà đánh giá Phoenix trên cùng một dấu vết.
+2. Trong cùng một quỹ đạo sẽ thay thế DeepEval với Phoenix  đánh giá máy.
 
-3. Nhạc máy dò dẫn dốc: tính toán PSI theo ID ứng dụng thay vì toàn cầu.
+3. 细化漂移检测器:按应用标识符计算 PSI,而不是全局计算――展示逐应用漂移轨迹――
 
-4. Thêm một trang " tác động người dùng": chi phí cho người dùng và tỷ lệ thất bại cho người dùng với các dòng phát sáng.
+4. 增加用户影响页面: Per user cost与失败率,配迷你趋势图(Sparkline)
 
-5. Xây dựng một chính sách lấy mẫu đuôi giữ 100% các dấu vết với độc tính > 0,5 cộng với một mẫu phân cấp 10% của phần còn lại.
+5. 构建尾部采样策略,保留毒性 > 0.5 的全部轨迹,并对其余轨迹分层抽样(Stratified Sampling) 10%──测量引入的采样偏差──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| GenAI semconv | "OTel LLM attributes" | 2025 OpenTelemetry spec for LLM span attributes (system, model, tokens) |
-| Tail sampling | "Post-trace sample" | Collector decides to keep or drop a trace after it completes (can peek errors) |
-| PSI | "Population stability index" | Drift metric comparing two distributions; > 0.2 typically signals meaningful drift |
-| LLM-judge | "Eval as model" | An LLM scoring another LLM's output on a rubric (faithfulness, toxicity, PII) |
-| Tail-sampling policy | "Keep-rule" | Rule that decides which traces to persist vs drop; errored + sample-rate |
-| Eval span | "Linked eval trace" | Child span carrying an eval score linked to the original LLM call span |
-| Cost per user | "Unit economics" | Dollar cost attributed to a user_id over a window; key product metric |
+| GenAI 语义约定（GenAI Semconv） | “OTel LLM 属性” | OpenTelemetry 2025 年规范，定义系统、模型、词元等 LLM 跟踪区段属性 |
+| 尾部采样（Tail Sampling） | “轨迹完成后采样” | 收集器在轨迹完成后决定保留或丢弃，因此能看到错误 |
+| 总体稳定性指数（Population Stability Index，PSI） | “总体稳定性指数” | 比较两个分布的漂移指标；> 0.2 通常表示显著漂移 |
+| 大语言模型裁判（LLM-Judge） | “用模型评估” | LLM 按忠实度、毒性、PII 等标准为另一 LLM 的输出评分 |
+| 尾部采样策略（Tail-Sampling Policy） | “保留规则” | 决定哪些轨迹持久保存、哪些丢弃的规则；错误轨迹 + 采样率 |
+| 评估跟踪区段（Eval Span） | “关联评估轨迹” | 携带评估分数、关联原始 LLM 调用跟踪区段的子区段 |
+| 每用户成本（Cost per User） | “单位经济性（Unit Economics）” | 在时间窗口内归因到 user_id 的美元成本；关键产品指标 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Langfuse](https://github.com/langfuse/langfuse) nền tảng quan sát mở lõi tham chiếu
-- [Arize Phoenix](https://github.com/Arize-ai/phoenix) tham chiếu thay thế với hỗ trợ xoay mạnh
-- [OpenLLMetry (Traceloop)](https://github.com/traceloop/openllmetry) gia đình SDK tự động dụng cụ
-- [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/) quy trình tiêu thụ
-- [Helicone](https://www.helicone.ai) khả năng quan sát được lưu trữ thay thế
-- [Braintrust](https://www.braintrust.dev) nền tảng đánh giá đầu tiên thay thế
-- [ClickHouse documentation](https://clickhouse.com/docs) cửa hàng span cột
-- [DeepEval](https://github.com/confident-ai/deepeval) thư viện đánh giá
+- [Langfuse](https://github.com/langfuse/langfuse): OpenCore可观测性平台 tham khảo
+- [Arize Phoenix](https://github.com/Arize-ai/phoenix): Một số khác để thực hiện,漂移支持较强
+- [OpenLLMetry（Traceloop）](https://github.com/traceloop/openllmetry): tự động chôn cất SDK gia đình
+- [OpenTelemetry GenAI 语义约定](https://opentelemetry.io/docs/specs/semconv/gen-ai/):摄取模式
+- [Helicone](https://www.helicone.ai): Một nền tảng khác
+- [Braintrust](https://www.braintrust.dev): Một nền tảng đánh giá ưu tiên khác
+- [ClickHouse 文档](https://clickhouse.com/docs): 列式跟踪区段存储
+- [DeepEval](https://github.com/confident-ai/deepeval): đánh giá

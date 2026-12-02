@@ -1,96 +1,96 @@
-# Capstone 07  Đường ống điều chỉnh tinh tế từ đầu đến cuối (Dữ liệu đến SFT đến DPO để phục vụ)
+# 综合实践 07:端到端微调流水线(End-to-End Fine-Tuning Pipeline, từ dữ liệu đến SFT、DPO và dịch vụ)
 
-> Một mô hình 8B được đào tạo dựa trên dữ liệu của bạn, DPO-được sắp xếp theo sở thích của bạn, được định lượng, giải mã theo suy đoán, và được phục vụ với các token có thể đo lường được $/1 triệu. Dòng mở 2026 là Axolotl v0.8, TRL 0.15, Unsloth cho lặp lại, GPTQ / AWQ / GGUF cho định lượng, vLLM 0.7 với EAGLE-3 cho phục vụ. Điểm cuối là chạy toàn bộ đường ống có thể tái tạo  YAML vào, phục vụ điểm cuối  và xuất bản một thẻ mô hình theo khuôn khổ Model 2026 Openness Framework.
+> Sử dụng tự có dữ liệu đào tạo một mô hình cấp 8B, theo sở thích của mình thực hiện ưu tiên trực tiếp, tối ưu hóa ưu tiên trực tiếp, DPO) đối齐, rồi định lượng hóa, định lượng hóa, định lượng hóa, đầu tư và giải mã dự đoán (Speculative Decoding) và cung cấp dịch vụ, đo lường chi phí USD mỗi triệu từ.
 
 **Type:** Capstone
-**Languages:** Python (pipeline), YAML (configs), Bash (scripts)
-**Prerequisites:** Phase 2 (ML), Phase 3 (DL), Phase 7 (transformers), Phase 10 (LLMs from scratch), Phase 11 (LLM engineering), Phase 17 (infrastructure), Phase 18 (safety)
-**Phases exercised:**P2 · P3 · P7 · P10 · P11 · P17 · P18
-**Time:** 35 hours
+**Languages:** Python（流水线）, TypeScript, YAML（配置）, Bash（脚本）
+**Prerequisites:** 阶段 2（机器学习，ML）、阶段 3（深度学习，DL）、阶段 7（Transformer）、阶段 10（从零构建大语言模型）、阶段 11（大语言模型工程）、阶段 17（基础设施）、阶段 18（安全）
+**涉及阶段（Phases exercised）:**P2 · P3 · P7 · P10 · P11 · P17 · P18
+**Time:** 35 小时
 
-## Vấn đề
+## 问题(vấn đề)
 
-Mỗi nhóm AI nghiêm túc vào năm 2026 đều có một đường ống điều chỉnh tinh tế. Không phải vì họ vận chuyển một mô hình cơ sở biên giới, nhưng bởi vì việc điều chỉnh dòng chảy  miền SFT, DPO chống lại ưu tiên được dán nhãn, bản thảo chưng cất cho việc giải mã phỏng đoán, phục vụ với EAGLE-3  là nơi mà chiến thắng có thể đo lường sống. Axolotl v0.8 xử lý cấu hình SFT đa GPU. TRL 0.15 xử lý DPO và GRPO. Unsloth giúp bạn lặp lại một GPU nhanh. vLLM 0.7 với EAGLE-3 đẩy decode thông qua 2-3x mà không mất chất lượng. Công cụ làm việc; công việc là trong YAML, vệ sinh dữ liệu, và kỷ luật đánh giá.
+Năm 2026 mỗi nhóm kỹ thuật AI sẽ có sẵn các điều chỉnh nhỏ sẵn sàng để sử dụng bất cứ lúc nào. Các cơ chế này không phải là các mô hình cơ bản tiên tiến mà là những lợi ích có thể đo lường được từ các lĩnh vực giám sát và điều chỉnh kỹ thuật AI.
 
-Bạn sẽ chạy một cơ sở 8B (Llama 3.3, Qwen3 hoặc Gemma 3) thông qua SFT sau đó DPO trên dữ liệu cụ thể nhiệm vụ, định lượng để phục vụ và đo lường lợi nhuận so với lm-evaluation-harness, RewardBench-2, MT-Bench-v2 và MMLU-Pro. Bạn sẽ tạo ra một thẻ mô hình theo khuôn khổ Model Openness 2026 . Điểm là khả năng tái tạo
+Bạn sẽ sử dụng dữ liệu chuyên dụng nhiệm vụ, đối với một mô hình cơ bản 8B đến 14B  Llama 3.1 8B、Qwen3 14B hoặc Gemma 3 12B) trước làm SFT tái làm DPO, định lượng sau đó cung cấp dịch vụ, và sử dụng lm- đánh giá-những lợi ích, RewardBench-2、MT-Bench-v2 和 MMLU-Pro  đo lường lợi ích. Bạn sẽ cũng theo 2026 MOF 生成模型卡──重点是可复现性可复现性可复现性:
 
-## Khái niệm
+## 概念(Concept)
 
-Hãng đường ống có 5 giai đoạn.**Data**: dedup (MinHash / Datatrove), bộ lọc chất lượng (chân loại kiểu Nemotron-CC), scrub PII, kiểm tra vệ sinh chia chống lại ô nhiễm tiêu chuẩn công cộng. **SFT**: Axolotl YAML, ZeRO-3 trên 8xH100, lịch trình cosine, chuỗi đóng gói, 2-3 thời đại. **DPO or GRPO**: TRL config, 1 epoch, các cặp ưu tiên hoặc được gắn nhãn của con người hoặc được đánh giá theo mô hình, điều chỉnh beta. **Quantize**: GPTQ + AWQ + GGUF cho sự linh hoạt triển khai. **Serve**: vLLM 0,7 với đầu tiên suy đoán EAGLE-3 (hoặc SGLang với SpecForge), triển khai K8, HPA chờ đợi hàng.
+流水线 có 5 giai đoạn.**数据（Data）**:去重(MinHash / Datatrove) 质量过(Nemotron-CC 风格分类器) 个人身份信息(个人识别信息,PII) 清理,以及检查划分卫生以防公共基准污染──**监督微调（SFT）**:Axolotl YAML、8xH100 上的 ZeRO-3、余弦调度(Cosine Schedule)、序列打包(Sequence Packing),训练 23 轮──**DPO 或 GRPO**: TRL 配置、1轮训练, ưu tiên đối với đánh giá bởi các mô hình hoặc đánh giá nhân tạo,并调优 beta。**量化（Quantize）**:GPTQ + AWQ + GGUF, nâng cao năng lực triển khai**服务（Serve）**:vLLM 0.7 配 EAGLE-3 投机头 (hoặc SGLang 配 SpecForge), được triển khai đến K8s, theo hàng chờ thời gian để tiến hành nâng cấp Pod tự động mở rộng容量 (Horizontal Pod Autoscaler, HPA) ⋅
 
-Ablations là kết quả: SFT-only vs SFT+DPO vs SFT+GRPO trên ba tiêu chuẩn cụ thể cho nhiệm vụ. Serving metrics: token/s tại lô 1 / 8 / 32, EAGLE-3 chấp nhận tỷ lệ, $/1M token. Safety eval: Llama Guard 4 tỷ lệ vượt qua.
+消融实验(Ablation) là giao hàng: trong ba nhiệm vụ chuyên dụng基准上比较仅 SFT、SFT+DPO 与 SFT+GRPO。 chỉ số dịch vụ bao gồm số lượng 1 / 8 / 32 时的每秒词元数、EAGLE-3 接受率(Acceptance Rate) và mỗi triệu词元美元成本──安全评估采用Llama Guard 4 通过率──模型卡包含偏差评估、可复现随机种子以及数据许可──
 
-## Kiến trúc
+## 架构(Kiến trúc)
 
 ```
-raw data (HF datasets + internal)
+原始数据（HF 数据集 + 内部数据）
     |
     v
-Datatrove dedup + Nemotron-CC quality filter + PII scrub
+Datatrove 去重 + Nemotron-CC 质量过滤 + PII 清理
     |
     v
-split hygiene (MMLU-Pro contamination check)
+划分卫生（Split Hygiene；MMLU-Pro 污染检查）
     |
     v
-Axolotl SFT config (YAML)  ---> 8xH100, ZeRO-3
+Axolotl SFT 配置（YAML）  ---> 8xH100、ZeRO-3
     |
     v
-TRL DPO / GRPO config       ---> 4xH100, 1 epoch
+TRL DPO / GRPO 配置        ---> 4xH100、1 轮
     |
     v
-GPTQ + AWQ + GGUF quantize
+GPTQ + AWQ + GGUF 量化
     |
     v
-vLLM 0.7 + EAGLE-3 speculative decoding
+vLLM 0.7 + EAGLE-3 投机解码
     |
     v
-K8s deployment, HPA on queue-wait
+K8s 部署，HPA 按队列等待时间扩缩容
     |
     v
 lm-eval-harness + RewardBench-2 + MT-Bench-v2 + MMLU-Pro
     |
     v
-model card (2026 MOF) + safety eval (Llama Guard 4)
+模型卡（2026 MOF）+ 安全评估（Llama Guard 4）
 ```
 
-## Thống
+## 技术(Stack)
 
-- Dữ liệu: Datatrove cho dedup, trình phân loại Nemotron-CC cho chất lượng, Presidio cho PII
-- Cơ sở: Llama 3.3 8B, Qwen3 14B, hoặc Gemma 3 12B
-- SFT: Axolotl v0.8 với ZeRO-3, Flash Attention 3, chuỗi đóng gói
-- Tích thích: TRL 0,15 cho DPO hoặc GRPO; Unsloth cho lặp lại GPU đơn
-- Số lượng: GPTQ (Marlin), AWQ, GGUF thông qua llama.cpp
-- Dịch vụ: vLLM 0,7 với mã hóa suy đoán EAGLE-3 (hoặc SGLang 0,4 + SpecForge)
-- Eval: lm-evaluation-harness, RewardBench-2, MT-Bench-v2, MMLU-Pro
-- Đánh giá an toàn: Llama Guard 4, ShieldGemma-2
-- Cơ sở hạ tầng: Kubernetes + NVIDIA thiết bị plugin, HPA trên xếp hàng chờ métrics
-- Sự quan sát: W&B cho đào tạo, Langfuse cho suy luận
+- Số liệu:Datatrove 去重,Nemotron-CC 分类器评定质量,Presidio 处理 PII
+- 基础模型(Base):Llama 3.1 8B、Qwen3 14B hoặc Gemma 3 12B
+- SFT:Axolotl v0.8, áp dụng ZeRO-3、Flash Attention 3 和序列打包
+- 偏好调优(Tuning ưu tiên):TRL 0.15  thực hiện DPO hoặc GRPO;Unsloth  thực hiện đơn GPU 代
+- 量化:GPTQ(Marlin) 、AWQ, cũng như thông qua llama.cpp 生成 GGUF
+- 服务:vLLM 0.7 + EAGLE-3 投机解码(或 SGLang 0.4 + SpecForge)
+- 评估:lm-evaluation-harness、RewardBench-2、MT-Bench-v2、MMLU-Pro
+- 安全评估:Llama Guard 4 ShieldGemma-2
+- 基础设施:Kubernetes + NVIDIA 设备插件,HPA 使用队列等候指标
+- 可观测性(Observability): huấn luyện bằng W&B,推理用 Langfuse
 
 ```figure
 ce-finetune-stages
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-1. **Data pipeline.**Đưa ra dữ liệu dữ liệu trên cơ thể thô, áp dụng trình phân loại chất lượng kiểu Nemotron-CC, Presidio scrubs PII, viết chia xe lửa/val với hạt giống rõ ràng.
+1. **数据流水线（Data Pipeline）。**Đối với các nguyên thủy ngôn ngữ vận hành Datatrove 去重──应用 Nemotron-CC 风格质量分类器──用Presidio 清理 PII──以明确的随机种子写出训练/验证划分──
 
-2. **Contamination check.**Đối với mỗi phân chia xác thực, tính toán MinHash với MMLU-Pro, MT-Bench-v2, RewardBench-2 tập hợp thử nghiệm.
+2. **污染检查（Contamination Check）。**Đối với mỗi thử nghiệm phân chia, tính toán nó với MMLU-Pro、MT-Bench-v2、RewardBench-2 测试集的 MinHash──拒绝任何重叠──
 
-3. **Axolotl SFT.**YAML với ZeRO-3, FA3, gói chuỗi. 2-3 thời đại trên 8xH100.
+3. **Axolotl 监督微调（SFT）。**YAML 配置 ZeRO-3、FA3、序列打包──在 8xH100 上训练 23 轮──日志写入 W&B──
 
-4. **TRL DPO / GRPO.**Hãy lấy điểm kiểm soát SFT, chạy một thời đại DPO trên các cặp ưu tiên (hoặc GRPO với một phần thưởng xác minh trên toán học / mã).
+4. **TRL 偏好优化（DPO / GRPO）。**Từ SFT  kiểm tra điểm xuất phát, trong sự ưu tiên đối với trên chạy một vòng DPO ((( hoặc trong toán học / mã hóa nhiệm vụ sử dụng xác nhận phần thưởng chạy GRPO) 扫描 beta。
 
-5. **Quantize.**Tạo ba quàn: GPTQ-INT4-Marlin, AWQ-INT4, GGUF-Q4_K_M cho llama.cpp.
+5. **量化（Quantize）。**生成三种量化版本:GPTQ-INT4-Marlin、AWQ-INT4,以及供 llama.cpp 使用的 GGUF-Q4_K_M──记录大小与标称吞吐量──
 
-6. **Serve with speculative decoding.**vLLM 0.7 cấu hình với các đầu dự thảo EAGLE-3 được đào tạo thông qua Red Hat Speculators. đo lường tỷ lệ chấp nhận và độ trễ đuôi tại lô 1 / 8 / 32. báo cáo $/1M token vs Anthropic / OpenAI trên cùng một đánh giá.
+6. **采用投机解码提供服务（Serve with Speculative Decoding）。**Trong vLLM 0.7 配置中使用通过 Red Hat Speculators 训练的EAGLE-3 草稿头 (Draft Head)                                                                                                                                                                                                                                               
 
-7. **Eval matrix.**Tiếp tục chạy lm-eval-harness, RewardBench-2, MT-Bench-v2, MMLU-Pro trên cơ sở, chỉ SFT, SFT+DPO, SFT+GRPO.
+7. **评估矩阵（Eval Matrix）。**Trong mô hình cơ bản, chỉ có SFT, SFT+DPO, SFT+GRPO trên hành trình lm-eval-harness, RewardBench-2, MT-Bench-v2 và MMLU-Pro, tạo biểu tượng.
 
-8. **Safety eval.**Llama Guard 4 tốc độ vượt qua trên bộ phát triển.
+8. **安全评估（Safety Eval）。**Llama Guard trên lăng kính 4 通过率──使用ShieldGemma-2 输出过器──
 
-9. **Model card.**Mô hình MOF 2026: dữ liệu, đào tạo, đánh giá, an toàn, giấy phép, phần tái tạo với YAML và tham gia SHAs.
+9. **模型卡（Model Card）。**Sử dụng MOF 2026 模板: dữ liệu, đào tạo, đánh giá, an ninh, giấy phép, cũng như kèm theo YAML và nộp SHA có thể thực hiện các chương.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
 ```
 $ ./pipeline.sh config/llama3.3-8b-domainX.yaml
@@ -103,50 +103,50 @@ $ ./pipeline.sh config/llama3.3-8b-domainX.yaml
 [card]    model-card.md generated under 2026 MOF
 ```
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-finetuning-pipeline.md`mô tả được giao. Một lệnh duy nhất chạy dữ liệu qua SFT thông qua DPO thông qua quant thông qua serve thông qua eval, và phát ra một thẻ mô hình + điểm cuối được phục vụ.
+`outputs/skill-finetuning-pipeline.md`Mô tả giao hàng. Một lệnh sau đó hoàn thành dữ liệu, SFT, DPO, định lượng, dịch vụ và đánh giá, và xuất mô hình và kết nối dịch vụ.
 
-| Weight | Criterion | How it is measured |
+| 权重 | 标准 | 衡量方式 |
 |:-:|---|---|
-| 25 | Eval delta vs base | Measured gain on target tasks (MMLU-Pro, MT-Bench-v2, task-specific) |
-| 20 | Pipeline reproducibility | One command reruns end to end with identical seeds |
-| 20 | Data hygiene | Dedup rate, PII scrub coverage, contamination check green |
-| 20 | Serving efficiency | tokens/s at bs=1/8/32, EAGLE-3 acceptance rate, $/1M tokens |
-| 15 | Model card + safety eval | 2026 MOF completeness + Llama Guard 4 pass rate |
+| 25 | 相比基础模型的评估变化 | 目标任务上的实测增益（MMLU-Pro、MT-Bench-v2、任务专用基准） |
+| 20 | 流水线可复现性 | 一条命令以相同随机种子端到端重跑 |
+| 20 | 数据卫生 | 去重率、PII 清理覆盖率、污染检查通过 |
+| 20 | 服务效率 | bs=1/8/32 时的词元/秒、EAGLE-3 接受率、每百万词元美元成本 |
+| 15 | 模型卡 + 安全评估 | 2026 MOF 完整度 + Llama Guard 4 通过率 |
 | **100** | | |
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Chỉ chạy SFT-Solly vs SFT+DPO vs SFT+GRPO trên cùng một tiêu chuẩn cụ thể cho nhiệm vụ.
+1. Trong cùng nhiệm vụ chuyên môn cơ sở trên so sánh chỉ SFT、SFT+DPO 和 SFT+GRPO── báo cáo về phương pháp ưu tiên nào để chiến thắng, cũng như mức độ dẫn đầu──
 
-2. Thay đổi Llama 3.3 8B với Qwen3 14B. đo các token $ / 1M với chất lượng phù hợp.
+2. Llama 3.1 8B được đổi thành Qwen3 14B.
 
-3. Đánh giá tỷ lệ chấp nhận EAGLE-3 trên dữ liệu miền so với ShareGPT chung.
+3. DATA trong lĩnh vực đo lường và tỷ lệ chấp nhận EAGLE-3 trên ShareGPT chung  giá trị chênh lệch báo cáo và ý nghĩa của ngân sách chậm trễ 
 
-4. Nhổ 1% ô nhiễm (bỏ các câu trả lời của MMLU-Pro vào dữ liệu đào tạo) và chạy lại đánh giá. Xem độ chính xác của MMLU-Pro nhảy không thực tế. Xây dựng một cổng kiểm tra ô nhiễm CI để bắt được điều này.
+4. 注入 1% 污染(将 MMLU-Pro 答案泄露到训练数据),重新运行评估;;观察 MMLU-Pro 准确率不切实际跃升;;构建能捕获该问题的污染检查持续集成;;
 
-5. Thêm LoRA SFT thay vì chỉnh sửa hoàn chỉnh. đo khoảng cách chất lượng ở bộ nhớ thấp hơn 10 lần.
+5. 增加低秩适配 (Low-Rank Adaptation, LoRA) SFT, như là một thay thế cho các chỉ số nhỏ调.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Axolotl | "SFT trainer" | Unified YAML-driven trainer for SFT, DPO, and distillation |
-| TRL | "Preference tuner" | Hugging Face library for DPO, GRPO, PPO on LLMs |
-| GRPO | "Group-relative policy optimization" | DeepSeek R1's RL recipe with verifiable rewards |
-| EAGLE-3 | "Speculative decoding draft" | Draft heads that predict N tokens ahead; vLLM verifies with target model |
-| MOF | "Model Openness Framework" | 2026 standard for grading model releases on data, code, license |
-| Contamination check | "Split hygiene" | MinHash-based detection of test-set leakage into training |
-| Acceptance rate | "EAGLE / MTP metric" | Fraction of drafted tokens the target model accepts |
+| Axolotl | “SFT 训练器” | 由 YAML 驱动的统一训练器，支持 SFT、DPO 与蒸馏（Distillation） |
+| TRL | “偏好调优器” | Hugging Face 库，用于对 LLM 进行 DPO、GRPO、近端策略优化（Proximal Policy Optimization，PPO） |
+| 组相对策略优化（Group-Relative Policy Optimization，GRPO） | “组相对策略优化” | DeepSeek R1 使用可验证奖励的强化学习（Reinforcement Learning，RL）方案 |
+| EAGLE-3 | “投机解码草稿” | 提前预测 N 个词元的草稿头；vLLM 用目标模型验证 |
+| 模型开放性框架（Model Openness Framework，MOF） | “模型开放性框架” | 2026 年按数据、代码和许可为模型发布评分的标准 |
+| 污染检查（Contamination Check） | “划分卫生” | 基于 MinHash 检测测试集向训练集泄露 |
+| 接受率（Acceptance Rate） | “EAGLE / 多词元预测（MTP）指标” | 草拟词元中被目标模型接受的比例 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Axolotl documentation](https://axolotl-ai-cloud.github.io/axolotl/) huấn luyện viên SFT / DPO tham chiếu
-- [TRL documentation](https://huggingface.co/docs/trl) DPO và GRPO thực hiện tham chiếu
-- [Unsloth](https://github.com/unslothai/unsloth) chỉ dẫn lặp lại GPU đơn
-- [DeepSeek R1 paper (arXiv:2501.12948)](https://arxiv.org/abs/2501.12948) Phương pháp GRPO
-- [vLLM + EAGLE-3 documentation](https://docs.vllm.ai) hàng phục vụ tham chiếu
-- [SGLang SpecForge](https://github.com/sgl-project/SpecForge) huấn luyện viên giải mã đầu cơ thay thế
-- [Model Openness Framework 2026](https://isocpp.org/) tiêu chuẩn phân loại tự do mở
-- [lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness) canonical eval runner
+- [Axolotl 文档](https://axolotl-ai-cloud.github.io/axolotl/): Reference SFT / DPO 训练器
+- [TRL 文档](https://huggingface.co/docs/trl): DPO và GRPO 参考实现
+- [Unsloth](https://github.com/unslothai/unsloth): đơn GPU 代参考
+- [DeepSeek R1 论文（arXiv:2501.12948）](https://arxiv.org/abs/2501.12948):GRPO 方法
+- [vLLM + EAGLE-3 文档](https://docs.vllm.ai):参考服务技术
+- [SGLang SpecForge](https://github.com/sgl-project/SpecForge): Một loại máy đào tạo khác
+- [模型开放性框架（arXiv:2403.13784）](https://arxiv.org/abs/2403.13784): Open Publishing 评分标准
+- [lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness): điển hình đánh giá vận hành

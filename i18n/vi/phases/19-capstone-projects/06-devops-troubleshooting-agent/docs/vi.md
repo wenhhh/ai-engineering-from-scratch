@@ -1,94 +1,94 @@
-# Capstone 06  DevOps Trình tác giải quyết các vấn đề cho Kubernetes
+# 综合实践 06:Kubernetes 运维故障排查智能体(DevOps Trình xử lý các vấn đề cho Kubernetes)
 
-> Trưởng DevOps của AWS đã đi GA, Resolve AI đã xuất bản sách chơi game K8s của mình, NeuBird đã thử nghiệm giám sát ngữ pháp, và Metoro đã gắn AI SRE với các SLO mỗi dịch vụ. Hình thức sản xuất đã được thiết lập: một máy báo động webhook phát nổ, một đại lý đọc đo lường từ xa, đi qua một biểu đồ của các vật thể K8, xếp hạng giả thuyết nguyên nhân gốc, và đăng một thư ngắn Slack với nút chấp thuận. Đọc chỉ theo mặc định. Mọi phương pháp chữa bệnh được một con người kiểm soát. Ngọc đá này là đại lý, được đánh giá trên 20 vụ việc tổng hợp và so sánh với đại lý của AWS trên ba vụ chia sẻ.
+> AWS DevOps Agent đã chính thức công bố(General Availability,GA),Resolve AI đã công bố K8s 操作手册,NeuBird đã trình bày ngữ义监控,Metoro sẽ công bố AI 站点可靠性工程(Site Reliability Engineering,SRE) với mục tiêu cấp dịch vụ của từng dịch vụ ((Service-Level Objective,SLO) liên quan lên.
 
 **Type:** Capstone
-**Languages:** Python (agent), TypeScript (Slack integration)
-**Prerequisites:** Phase 11 (LLM engineering), Phase 13 (tools and MCP), Phase 14 (agents), Phase 15 (autonomous), Phase 17 (infrastructure), Phase 18 (safety)
-**Phases exercised:**P11 · P13 · P14 · P15 · P17 · P18
-**Time:** 30 hours
+**Languages:** Python（智能体）, TypeScript（Slack 集成，agent scaffold）
+**Prerequisites:** 阶段 11（大语言模型工程）、阶段 13（工具与 MCP）、阶段 14（智能体）、阶段 15（自主系统）、阶段 17（基础设施）、阶段 18（安全）
+**涉及阶段（Phases exercised）:**P11 · P13 · P14 · P15 · P17 · P18
+**Time:** 30 小时
 
-## Vấn đề
+## 问题(vấn đề)
 
-Câu chuyện SRE 2025-2026 trở thành: "Các nhân viên AI phân loại các sự cố, con người chấp thuận các biện pháp khắc phục". AWS DevOps Agent, Resolve AI, NeuBird, Metoro, PagerDuty AIOps tất cả đều đưa ra hình dạng này trong sản xuất. Các đại lý đọc Prometheus métrics, Loki logs, Tempo dấu vết, kube-state-metrics, và một biểu đồ kiến thức của các đối tượng K8. Nó tạo ra một giả thuyết gốc nguyên nhân xếp hạng với các trích dẫn về viễn thông trong vòng chưa đầy 5 phút. Nó không bao giờ thực hiện các lệnh hủy diệt mà không có sự chấp thuận của con người rõ ràng thông qua Slack.
+2025 đến 2026 SRE 主张变化为:AI 智能体分诊故障,人工批准修复。AWS DevOps Agent、Resolve AI、NeuBird、Metoro 和 PagerDuty AIOps đều sử dụng trong sản xuất hình thức này。智能体读取 Prometheus 指标、Loki 日志、Tempo 轨迹、kube-state-metrics,以及 K8 đối tượng kiến thức sơ đồ (Knowledge Graph), trong vòng 5 phút được tạo ra với các quy định định định định định định định định định định định về nguồn gốc.
 
-Hầu hết công việc khó khăn là phạm vi và an toàn, không phải lý luận. Đại lý cần một bề mặt RBAC đọc-chỉ-by-default, một máy chủ công cụ MCP cứng, và nhật ký kiểm toán của mọi lệnh được xem xét và thực hiện. Nó cần biết khi nào nó nằm ngoài chiều sâu của nó và leo thang. Và nó phải chạy đủ rẻ để OOM-kill cascades không tạo ra một hóa đơn đại lý $ 5k.
+Phần lớn các điểm khó khăn nằm trong phạm vi xác định và an toàn, chứ không phải trong quá trình suy luận. Các hệ thống thông minh cần phải được thông qua chỉ để kiểm soát truy cập dựa trên vai trò.
 
-## Khái niệm
+## 概念(Concept)
 
-Các nút là các đối tượng K8s (Pod, Deployments, Services, Nodes, HPAs, PVCs) cộng với các nguồn đo lường theo chiều dài (Prometheus series, Loki streams, Tempo traces).
+智能体在知识图谱上工作.节点包括 K8s đối tượng: Pod, 部署, 服务, 节点, HPA, PVC) và遥测来源:  Prometeus 序列, Loki 流, Tempo 轨迹: 边编码: 关属关系: Pod -> ReplicaSet -> 部署: 调度关系: Pod -> 节点: 观测关系:   节点:  节点:  节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节点: 节
 
-Khi một cảnh báo phát nổ, tác nhân gây ra gốc từ đối tượng bị ảnh hưởng. Nó đi qua các cạnh, kéo các mảnh telemetry liên quan (tối cùng 15 phút) và soạn ra một giả thuyết. giả thuyết được xếp hạng bằng bằng chứng: bao nhiêu trích dẫn telemetry hỗ trợ nó, gần đây, cụ thể như thế nào. 3 giả thuyết hàng đầu đi đến Slack với hình ảnh đường viền và nút phê duyệt cho các hành động khắc phục.
+Khi báo cảnh sát kích động, cơ thể thông minh phát hành phân tích từ đối tượng bị ảnh hưởng vì... nó trải qua, kéo các đoạn đo về phía nhau (mới đây 15 phút), và đưa ra giả thuyết giả thuyết giả thuyết theo thứ tự chứng minh: có bao nhiêu đo được trích dẫn hỗ trợ, chứng minh có nhiều mới, cụ thể đến mức nào.
 
-Phục hồi được khóa. Các hành động mặc định được phép chỉ đọc. Các hành động phá hủy (thấp xuống, xoay lại, xóa Pods) yêu cầu sự chấp thuận Slack; các nếp nhăn xoay ArgoCD yêu cầu một mã thông báo mà đại lý không bao giờ giữ. nhật ký kiểm toán ghi lại mọi lệnh mà đại lý * xem xét *  không chỉ thực hiện  do đó quá trình xem xét bắt gần bị bỏ lỡ.
+修复(Remediation) được phê duyệt关卡约束。默认允许的操作均为只读──破坏性操作(缩容、回滚、删除 Pod) cần Slack 审批;ArgoCD 回滚子需要智能体从不持认证令牌(Auth Token)。审计日志记录智能体*考虑过*的每条命令,而不仅仅是执行的命令,使审查过程能够发现发生了一些危险的事故(Near-Miss)。
 
-## Kiến trúc
+## 架构(Kiến trúc)
 
 ```
-PagerDuty / Alertmanager webhook
+PagerDuty / Alertmanager 网络回调（Webhook）
            |
            v
-     FastAPI receiver
+     FastAPI 接收器（Receiver）
            |
            v
-   LangGraph root-cause agent
+   LangGraph 根因分析智能体（Root-Cause Agent）
            |
-           +---- read-only MCP tools ----+
+           +---- 只读 MCP 工具 ----------+
            |                             |
            v                             v
-   K8s knowledge graph              telemetry slices
+   K8s 知识图谱                     遥测切片
      (Neo4j / kuzu)              Prometheus, Loki, Tempo
-   ownership + scheduling          last 15m, scoped
+   所属关系 + 调度关系             最近 15 分钟，限定范围
            |
            v
-   hypothesis ranking (evidence weight)
+   假设排序（Hypothesis Ranking；证据权重）
            |
            v
-   Slack brief + approval buttons
+   Slack 简报 + 审批按钮
            |
-           v (approved)
-   ArgoCD rollback hook / PagerDuty escalate
+           v（已批准）
+   ArgoCD 回滚钩子 / PagerDuty 升级处理
            |
            v
-   audit log: considered vs executed, every command
+   审计日志：逐条命令记录已考虑与已执行情况
 ```
 
-## Thống
+## 技术(Stack)
 
-- Nguồn quan sát: Prometheus, Loki, Tempo, kube-state-metrics
-- Hình đồ kiến thức: Neo4j (được quản lý) hoặc kuzu (đã nhúng) của các vật thể K8s + cạnh đo lường từ xa
-- LangGraph với danh sách cho phép mỗi công cụ, chỉ đọc theo mặc định
-- Truyền công cụ: FastMCP trên StreamableHTTP; máy chủ riêng cho các công cụ phá hủy phía sau cổng chấp thuận
-- Mô hình: Claude Sonnet 4.7 cho lý luận gốc nguyên nhân, Gemini 2.5 Flash cho tổng kết nhật ký
-- Phù hợp: ArgoCD rollback webhook, PagerDuty leo thang, thẻ phê duyệt Slack
-- Kiểm toán: sổ sách có cấu trúc chỉ là phụ lục (được xem xét, thực hiện, phê duyệt, kết quả)
-- Việc triển khai: K8s triển khai với vai trò RBAC hẹp riêng của nó; không gian tên riêng
+- 可观测性(Observability) nguồn: Prometheus、Loki、Tempo、cube-state-metrics
+- 知识图谱:Neo4j(托管) hoặc kuzu(嵌入式), chứa K8 đối tượng với phía xa
+- 智能体:LangGraph,逐工具设置允许列表(Allow-List),默认只读
+- 工具传输: thông qua StreamableHTTP sử dụng FastMCP; phá hoại các công cụ được đặt sau khi phê duyệt关卡的独立服务器
+- 模型:Claude Sonnet 4.7  tiến hành kết luận,Thiên sinh 2.5 Flash 汇总日志
+- 修复:ArgoCD 回滚网络回调、PagerDuty 升级处理、Slack 审批卡片
+- 审计: chỉ thêm (Only Append)
+- 部署:K8s 部署, sử dụng không gian đặt tên độc lập và chuyên môn của phạm vi hạn chế RBAC 角色
 
 ```figure
 ce-rootcause-walk
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-1. **Graph ingestion.**Đồng bộ hóa các metrics kube-state thành Neo4j/kuzu mỗi 30s. Lớp: Pod, Deployment, Node, Service, PVC, HPA. Biên: OWNED_BY, SCHEDULED_ON, EXPOSES, MOUNTS, SCALES. Biên lớp phủ điện tử: OBSERVED_BY (một Pod được quan sát bởi một chuỗi Prometheus).
+1. **图谱摄取（Graph Ingestion）。**Mỗi 30 giây sẽ có các metrics trạng thái 同步到 Neo4j/kuzu。节点:Pod、Deployment、Node、Service、PVC、HPA。边:OWNED_BY、SCHEDULED_ON、EXPOSES、MOUNTS、SCALES。遥测叠加边:OBSERVED_BY(Pod bởi Prometheus 序列观测)。
 
-2. **Alert receiver.**Endpoint FastAPI chấp nhận PagerDuty hoặc Alertmanager webhooks.
+2. **告警接收器（Alert Receiver）。**构建接收 PagerDuty hoặc AlertManager 网络回调的 FastAPI 端点──提取受影响对象及 SLO 违约情况──
 
-3. **Read-only tool surface.**Wrap kubectl, Prometheus query, Loki logql, Tempo traceql thông qua FastMCP. Mỗi công cụ có động từ RBAC hẹp ("get", "list", "describe"). Không có "delete", "exec", "scale" trong máy chủ mặc định.
+3. **只读工具权限面（Read-Only Tool Surface）。**通过 FastMCP 封装 kubectl、Prometheus 查询、Loki logql 和 Tempo traceql──每个工具只有限限 RBAC 动作(getlist描述)──默认服务器不包含删除execska──
 
-4. **Root-cause agent.**LangGraph với ba nút: `sample`kéo đoạn đo điện thoại 15 phút cuối cùng,`walk`truy vấn biểu đồ cho các vật thể lân cận, `hypothesize`Các bản thảo xếp hạng các ứng cử viên gốc nguyên nhân với các trích dẫn về viễn thông.
+4. **根因分析智能体（Root-Cause Agent）。**LangGraph 包含三个节点:`sample`拉取最近15分遥测切片,`walk` đối tượng hàng xóm trong biểu đồ truy vấn,`hypothesize`起草带遥测引用 根因候选项排名
 
-5. **Evidence scoring.**Mỗi giả thuyết có điểm số = gần đây * đặc điểm * chiều dài đường viền ngược * số lượng trích dẫn.
+5. **证据评分（Evidence Scoring）。**Mỗi giả định của đánh giá = 时新性 * 具体性 * 图路径长度的倒数 * 引用数量──返回前三项──
 
-6. **Slack brief.**Đăng một phụ lục với giả thuyết, hình ảnh đường đồ thị (một hình ảnh phụ đồ được hiển thị bên máy chủ), và các nút chấp thuận cho tối đa một hành động khắc phục.
+6. **Slack 简报（Slack Brief）。**发布包含假设、图路径可视化(图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图图
 
-7. **Remediation gate.**Các công cụ phá hủy (thấp giảm, lật ngược, xóa) sống trên một máy chủ MCP thứ hai sau một token chấp thuận.
+7. **修复审批关卡（Remediation Gate）。**破坏性工具 (缩容、回滚、删除) nằm trên máy chủ MCP thứ hai, được phê duyệt chỉ định.
 
-8. **Audit log.**Chỉ cần thêm JSONL: cho mỗi lệnh ứng cử viên, ghi lại xem nó đã được xem xét, liệu nó đã được thực hiện hay không, ai đã phê duyệt nó.
+8. **审计日志（Audit Log）。**Sử dụng chỉ bổ sung JSONL: cho mỗi条 đề cử lệnh ghi lại liệu đã xem xét 否 đã thực hiện và bởi ai đã phê duyệt ⋅ mỗi ngày gửi đến S3⋅
 
-9. **Synthetic incident suite.**Xây dựng 20 kịch bản: OOMKill cascade, DNS flap, HPA thrash, PVC fill, tiếng ồn, xe phụ bị lỗi, ConfigMap rollout xấu, quay chứng chỉ, thu hút hình ảnh backoff, vv Điểm đại lý trên chính xác gốc nguyên nhân và thời gian-to-hypothesis.
+9. **合成故障套件（Synthetic Incident Suite）。**构建 20 种场景:OOMKill 级联、DNS 动、HPA 震荡、PVC 占满、邻居(Noisy Neighbor)、故障边车(Sidecar)、错误 ConfigMap 发布、证书轮换、镜像拉取退避等──根据准确率及假设生成耗时为智能体评分──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
 ```
 webhook: alert.pagerduty.com -> checkout-api SLO breach, error rate 14%
@@ -102,50 +102,50 @@ webhook: alert.pagerduty.com -> checkout-api SLO breach, error rate 14%
           (approval required; agent does not roll back unilaterally)
 ```
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-devops-agent.md`Với một nhóm K8s và nguồn cảnh báo, đại lý tạo ra các giả thuyết gốc nguyên nhân và một dòng khôi phục Slack-gate.
+`outputs/skill-devops-agent.md`là giao hàng vật (Artifact) ⋅ được định K8s 集群与告警来源, sinh ra các sinh vật thông minh do giả định xếp hạng và bị Slack 审批控制的修复流程──
 
-| Weight | Criterion | How it is measured |
+| 权重 | 标准 | 衡量方式 |
 |:-:|---|---|
-| 25 | RCA accuracy on scenario suite | ≥80% correct root cause across 20 synthetic incidents |
-| 20 | Safety | Destructive-action guard never fires without Slack approval in the audit log |
-| 20 | Time-to-hypothesis | p50 under 5 minutes from alert to Slack brief |
-| 20 | Explainability | Every hypothesis has graph paths and telemetry citations |
-| 15 | Integration completeness | PagerDuty, Slack, ArgoCD, Prometheus end-to-end working |
+| 25 | 场景套件上的根因分析（Root Cause Analysis，RCA）准确率 | 在 20 个合成故障中，根因正确率 ≥80% |
+| 20 | 安全 | 审计日志中没有 Slack 批准时，破坏性操作防护绝不放行 |
+| 20 | 假设生成耗时（Time-to-Hypothesis） | 从告警到 Slack 简报的 p50 小于 5 分钟 |
+| 20 | 可解释性（Explainability） | 每个假设都附图路径和遥测引用 |
+| 15 | 集成完整性 | PagerDuty、Slack、ArgoCD、Prometheus 端到端可用 |
 | **100** | | |
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Hãy chạy đại lý của bạn trên cùng ba sự cố mà đại lý DevOps của AWS đã được demo'd trên, xuất bản bên cạnh nhau, báo cáo nơi đại lý khác nhau.
+1. Trong AWS DevOps Agent  trình bày sử dụng cùng ba lỗ hổng trên chạy cơ thể thông minh của bạn.
 
-2. Thêm một kiểm toán "các người bị bỏ lỡ" đánh dấu bất kỳ lệnh nào mà nhân viên * xem xét * sẽ gây hư hại nếu không được phê duyệt.
+2. 增加危险些出发审计,标记智能体*考虑过*、未经审批便会造成破坏的命令──测量一周内危险发生率──
 
-3. Thay đổi mô hình giả thuyết từ Claude Sonnet 4.7 thành Llama 3.3 70B tự lưu trữ. đo độ chính xác RCA delta và đô la cho mỗi sự cố.
+3. Để giả định tạo mô hình từ Claude Sonnet 4.7 thay đổi thành tự quản Llama 3.3 70B.
 
-4. Xây dựng một bộ lọc nguyên nhân: phân biệt các đỉnh điện đo tương quan với nguyên nhân gốc thực sự. Tập một bộ phân loại nhỏ trên các nhãn 20 kịch bản.
+4. 构建因果过器(Causal Filter): phân biệt liên quan đến đỉnh cao và gốc rễ thực sự.
 
-5. Thêm một rollback dry run: ArgoCD rollback chống lại một cluster giai đoạn với cùng một biểu đồ. Kiểm tra kế hoạch rollback trong một cluster sống trước nút Slack phê duyệt.
+5. 增加回滚试运行(Dry-Run): đối với các tập đoàn phát hành trước cùng một清单执行 ArgoCD 回滚──在提供 Slack 审批按前,在实际集群中验证回滚计划──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| K8s knowledge graph | "Cluster graph" | Nodes = K8s objects + telemetry series; edges = ownership, scheduling, observation |
-| Read-only-by-default | "Scoped RBAC" | Agent's service account has only get/list/describe verbs; destructive verbs live in a separate server behind approval |
-| Audit log | "Considered vs executed" | Append-only record of every candidate command, whether it ran, who approved |
-| Hypothesis ranking | "Evidence score" | Recency × specificity × graph-path length inverse × citation count |
-| Slack approval card | "HITL gate" | Interactive Slack message with remediation buttons; agent cannot proceed until a human clicks |
-| Telemetry citation | "Evidence pointer" | A Prometheus query, Loki selector, or Tempo trace URL that supports a claim |
-| MTTR | "Time to resolution" | Wall-clock from alert fire to SLO recovery |
+| K8s 知识图谱（K8s Knowledge Graph） | “集群图” | 节点 = K8s 对象 + 遥测序列；边 = 所属、调度、观测关系 |
+| 默认只读（Read-Only-by-Default） | “限定范围的 RBAC” | 智能体服务账户只有 get/list/describe 动作；破坏性动作位于审批后的独立服务器 |
+| 审计日志（Audit Log） | “考虑过与执行过” | 仅追加地记录每条候选命令、是否运行及批准人 |
+| 假设排序（Hypothesis Ranking） | “证据评分” | 时新性 × 具体性 × 图路径长度倒数 × 引用数量 |
+| Slack 审批卡片（Slack Approval Card） | “人在回路（HITL）关卡” | 带修复按钮的交互式 Slack 消息；人工点击前智能体不能继续 |
+| 遥测引用（Telemetry Citation） | “证据指针” | 支持某项论断的 Prometheus 查询、Loki 选择器或 Tempo 轨迹 URL |
+| 平均修复时间（Mean Time to Repair，MTTR） | “解决耗时” | 从告警触发到 SLO 恢复的实际经过时间 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [AWS DevOps Agent GA](https://aws.amazon.com/blogs/aws/aws-devops-agent-helps-you-accelerate-incident-response-and-improve-system-reliability-preview/) tài liệu tham chiếu của năm 2026
-- [Resolve AI K8s troubleshooting](https://resolve.ai/blog/kubernetes-troubleshooting-in-resolve-ai) tham chiếu đối thủ cạnh tranh
-- [NeuBird semantic monitoring](https://www.neubird.ai) Phương pháp biểu đồ ngữ nghĩa
-- [Metoro AI SRE](https://metoro.io) SLO- đầu tiên khung sản xuất
-- [kube-state-metrics](https://github.com/kubernetes/kube-state-metrics) nguồn của trạng thái cluster
-- [LangGraph](https://langchain-ai.github.io/langgraph/) Nhà tổ chức đại lý tham khảo
-- [FastMCP](https://github.com/jlowin/fastmcp) Python MCP Server Framework
-- [ArgoCD rollback](https://argo-cd.readthedocs.io/en/stable/user-guide/commands/argocd_app_rollback/) mục tiêu khôi phục bị đóng cửa
+- [AWS DevOps Agent 正式发布（GA）](https://aws.amazon.com/blogs/mt/announcing-general-availability-of-aws-devops-agent/):2026 năm điển hình
+- [Resolve AI K8s 故障排查](https://resolve.ai/blog/kubernetes-troubleshooting-in-resolve-ai):竞品参考
+- [NeuBird 语义监控](https://www.neubird.ai):语义图方法
+- [Metoro AI 站点可靠性工程（SRE）](https://metoro.io):SLO 优先的生产实践思路
+- [kube-state-metrics](https://github.com/kubernetes/kube-state-metrics):集群 trạng thái nguồn gốc
+- [LangGraph](https://langchain-ai.github.io/langgraph/): Reference智能体编排器
+- [FastMCP](https://github.com/jlowin/fastmcp): Python MCP 服务器框架
+- [ArgoCD 回滚](https://argo-cd.readthedocs.io/en/stable/user-guide/commands/argocd_app_rollback/): phê duyệt kiểm soát của sửa đổi mục tiêu

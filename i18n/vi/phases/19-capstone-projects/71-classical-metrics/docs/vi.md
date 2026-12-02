@@ -1,33 +1,33 @@
-# Các số liệu cổ điển
+# 经典指标(Classical Metrics)
 
-> Bleu, ROUGE-L, F1, sự phù hợp chính xác, độ chính xác. Năm số liệu vẫn chiếm hầu hết số đánh giá LLM được xuất bản. Thực hiện mỗi từ các nguyên tắc đầu tiên để bạn biết số nghĩa là gì.
+> BLEU、ROUGE-L、F1、 hoàn toàn phù hợp、 tỷ lệ xác thực。 5 chỉ số này vẫn chiếm phần lớn các giá trị số được đánh giá trong LLM đã được xuất bản.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 19 Track B foundations, lesson 70
-**Time:** ~90 min
+**Prerequisites:** 阶段 19 路线 B 基础，第 70 课
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Special learning objectives)
 
-- Thực hiện phù hợp chính xác, F1 ở cấp độ token và chính xác với các quy tắc token hóa rõ ràng.
-- Thực hiện BLEU-4 từ cõi đầu: độ chính xác n-gram được sửa đổi, trung bình hình học trên n bằng 1 đến 4, phạt ngắn hạn.
-- Thực hiện ROUGE-L sử dụng chuỗi phụ phổ biến dài nhất, với sự kết hợp F-beta của độ chính xác và thu hồi.
-- Đưa vào trường metric_name từ bài học 70 để người chạy vẫn là người không biết về metric.
-- Đặt hành vi với các vector tham chiếu được lấy từ các ví dụ được làm việc, chứ không phải từ thư viện bên thứ ba.
+- Theo quy tắc phân từ rõ ràng, đạt được tỷ lệ phù hợp hoàn toàn.
+- Từ đầu thực hiện BLEU-4: sửa đổi n 元语法精确率 n 为 1 đến 4 的几何平均值 简短惩罚。
+- Thông qua chuỗi công cộng dài nhất thực hiện ROUGE-L, với tỷ lệ xác định và tỷ lệ triệu hồi F-beta 组合
+- Theo số 70 của bài học, hãy để máy vận hành không phụ thuộc vào chỉ số cụ thể.
+- Sử dụng các ví dụ hướng dẫn thay vì hành vi cố định khối lượng tham chiếu được tạo ra bởi các bộ phận thứ ba.
 
 ```figure
 cd-bleu-overlap
 ```
 
-## Tại sao thực hiện lại
+## 为何重新实现 (Đây là vì sao tái thực hiện)
 
-Bạn sẽ đọc các bài báo báo báo cáo BLEU 28.3 và một bài báo khác báo cáo BLEU 0.283. Bạn sẽ thấy điểm số ROUGE-L khác nhau mười điểm trên hai thư viện bởi vì một trong số đó cắt giảm thành chữ nhỏ và một số khác không. Cách nhanh nhất để ngừng bị nhầm lẫn là tự viết số liệu, sau đó chỉ vào đường mà tokeniser được quyết định và đường mà smoothing được áp dụng. Sau đó, so sánh số trên các giấy trở thành vấn đề đọc các thiết lập métric, không tranh luận về thư viện.
+Bạn sẽ đọc một bài báo báo BLEU 28.3, một bài báo khác BLEU 0.283── bạn sẽ thấy hai thư viện ROUGE-L phân số khác nhau rất nhiều, chỉ vì một người viết trước và một người khác không có── dừng bối rối nhanh nhất là tự viết chỉ số, sau đó xác định rõ ràng các quyết định phân từ cụ, các ứng dụng bình滑── sau đó, giá trị so sánh của các bài viết là read index set, chứ không phải tranh luận thư viện──
 
-Stdlib cộng numpy là đủ. BLEU là đếm và một clamp. ROUGE-L là lập trình năng động. F1 là một giao diện được đặt trên token. Phần khó nhất là chọn một tokeniser và cam kết với nó.
+标准库加 numpy 足够──BLEU là tính toán và cắt, ROUGE-L là động thái lập kế hoạch, F1 là từ tập hợp交集──nguất khó nhất là chọn分词器并坚持使用──
 
-## Đánh dấu
+## 分词(Tokenisation)
 
-Chiếc token là `re.findall(r"\w+", text.lower())`. chữ viết lách, chữ số bảng chữ cái, dấu chấm giảm. mỗi metric trong bài học này sử dụng chính xác tokenizer này. người chạy không được chọn. nếu bạn trao đổi tokenizers, bạn đang chạy một tiêu chuẩn khác.
+分词器为 `re.findall(r"\w+", text.lower())`:转小写、提取连续单词字符(字母、数字与下划线)、 bỏ qua các ký tự còn lại。 本课每项标标都使用这个分词器,运行器无权选择。更换分词器,就是在运行不同的基准测试。
 
 ```python
 TOKEN_RE = re.compile(r"\w+", re.UNICODE)
@@ -35,62 +35,62 @@ def tokenize(text):
     return TOKEN_RE.findall(text.lower())
 ```
 
-Đây là một sự đơn giản hóa cố ý. Các thiết lập sản xuất sẽ quan tâm đến CJK, thu hẹp, và các mã xác định. Điểm của bài học là tokenizer là một hợp đồng, không phải là một nút.
+Đó là ý định đơn giản hóa. Thiết lập sản xuất cần phải quan tâm đến văn bản Trung日韩文字 (中日韩文字) 缩约词和代码标识符.
 
-## Đúng như nhau
+## 完全匹配 (Tương đương chính xác)
 
 ```python
 def exact_match(pred, targets):
     return float(any(pred.strip() == t.strip() for t in targets))
 ```
 
-Nó trả lại 1.0 hoặc 0.0 cho mỗi nhiệm vụ. tổng số trên một tập dữ liệu là trung bình. Đây là con ngựa làm việc cho toán học, MCQ và các nhiệm vụ phân loại ngắn.
+Mỗi nhiệm vụ trả về 1.0 hoặc 0.0, tập hợp dữ liệu là giá trị trung bình. Đây là chỉ số sức mạnh chính của toán học, chọn chủ đề và nhiệm vụ phân loại ngắn.
 
-## Tỷ giá F1
+## 词元级 F1(Token level F1)
 
-Thiết lập multiset token cho dự đoán và mục tiêu. Độ chính xác là giao điểm multiset được chia bằng multiset của dự đoán. nhớ lại là cùng một giao điểm được chia bằng multiset của mục tiêu. F1 là trung bình hài hòa. Việc thực hiện xử lý các trường hợp dự đoán trống và cạnh mục tiêu trống.
+Để dự đoán và mục tiêu xây dựng từ từ nhiều tập hợp;. Tỷ lệ chính xác cho nhiều tập hợp giao dịch lớn nhỏ nhỏ nhỏ để dự đoán nhiều tập hợp lớn, tỷ lệ triệu tập cho cùng một tập hợp lớn nhỏ nhỏ nhỏ nhỏ để mục tiêu nhiều tập hợp lớn, F1 để điều chỉnh và trung bình giá trị;. Thực hiện xử lý空预测和空目标边界情况。
 
 ```mermaid
 flowchart LR
-    A[pred text] -->|tokenize| P[pred tokens]
-    B[target text] -->|tokenize| T[target tokens]
-    P --> X[multiset intersection]
+    A[预测文本] -->|分词| P[预测词元]
+    B[目标文本] -->|分词| T[目标词元]
+    P --> X[多重集交集]
     T --> X
-    X --> PR[precision = inter / pred]
-    X --> RE[recall = inter / target]
+    X --> PR[精确率 = inter / pred]
+    X --> RE[召回率 = inter / target]
     PR --> F[F1 = 2 P R / P + R]
     RE --> F
 ```
 
-Đối với các nhiệm vụ đa mục tiêu, chúng tôi chọn F1 tốt nhất trên danh sách mục tiêu. Điều đó phù hợp với hành vi kiểu SQuAD được báo cáo rộng rãi trong văn học.
+Nhiều nhiệm vụ có mục tiêu tốt nhất F1 trên danh sách mục tiêu, phù hợp với các báo cáo rộng rãi của SQuAD 风格行为.
 
-## BLEU-4
+## BLEU-4(BLEU-4)
 
-BLEU là phép đo dịch máy tính của truyền thống và nó vẫn xuất hiện trong công việc tổng kết. Công thức chúng tôi sử dụng là BLEU-4 với mức độ corpus với hình phạt ngắn hạn tiêu chuẩn và thanh trơn thêm-một trên số n-gram sửa đổi để một gram thiếu sót duy nhất không đẩy điểm số xuống 0.
+BLEU là chỉ số dịch thuật máy học cổ điển, cũng vẫn được sử dụng trong nghiên cứu tóm tắt. Chúng tôi sử dụng từng dự đoán để tham khảo các câu trong đánh giá BLEU-4, sử dụng tiêu chuẩn简短惩罚, sửa đổi số lượng ngôn ngữ cũ thêm một bình滑, tránh thiếu sót đơn lẻ 4 元语法把分数压到零.
 
-Đối với mỗi cặp tham khảo ứng cử viên, chúng ta đếm độ chính xác n-gram sửa đổi cho n bằng 1, 2, 3, 4. Độ chính xác sửa đổi clip số n-gram ứng cử viên bằng số n-gram tối đa của n-gram đó trong bất kỳ tham khảo nào, vì vậy một ứng cử viên không thể bồng lên bằng cách lặp lại một cụm từ.
+Đối với mỗi ứng cử viên tham khảo, tính toán n n n n 1、2、3、4 时的修正 n 元语法精确率──修正精确率 用任一参考中该 n 元语法最大计数截断选票计数, ngăn ngừa ứng cử viên thông qua重复短语抬分──四项精确率的几何平均值再乘短惩罚──
 
 ```mermaid
 flowchart TD
-    A[candidate tokens] --> B[count n-grams n=1..4]
-    R[reference tokens] --> C[max count per n-gram]
-    B --> D[clipped n-gram count]
+    A[候选词元] --> B[统计 n 元语法 n=1..4]
+    R[参考词元] --> C[各 n 元语法最大计数]
+    B --> D[截断 n 元语法计数]
     C --> D
-    D --> E[modified precision p_n]
-    A --> F[candidate length c]
-    R --> G[reference length r]
+    D --> E[修正精确率 p_n]
+    A --> F[候选长度 c]
+    R --> G[参考长度 r]
     F --> BP[BP = 1 if c>=r else exp 1 - r/c]
     G --> BP
-    E --> M[geometric mean of p_n]
+    E --> M[p_n 的几何均值]
     M --> S[BLEU = BP * geo mean]
     BP --> S
 ```
 
-Quy tắc thanh thẳng là phương pháp mà Lin và Och gọi là phương pháp 1: thêm một cho cả số và tên của mỗi n-gram chính xác trước khi lấy log.`log 0`khi một tham chiếu không có 4 gram phù hợp và ở gần giá trị không được làm mượt trên các ứng viên dài.
+Quy tắc thanh toán là phương pháp được gọi là Lin và Och 1: lấy đối số trước, cho mỗi n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n`log 0`, và kết quả của cuộc bầu cử vẫn gần với giá trị không bình đẳng.
 
-## ROUGE-L
+## ROUGE-L(ROUGE-L)
 
-ROUGE-L so sánh chuỗi tương tự chung dài nhất của chuỗi mã thông báo ứng cử viên và tham chiếu. LCS ghi lại thứ tự từ mà không buộc phải liên tục, đó là lý do tại sao nó là métric tổng hợp mặc định. Chúng tôi tính toán chiều dài LCS bằng bảng lập trình động tiêu chuẩn, sau đó lấy nhớ như `lcs / reference length`, độ chính xác như `lcs / candidate length`, và kết hợp với F-beta nơi beta bằng một cho hình thức F1 đối xứng.
+ROUGE-L so sánh ứng cử viên với chuỗi từ tham khảo  Longest common subsequence,LCS) ・LCS  nắm bắt từ序 nhưng không yêu cầu liên tục, do đó trở thành tiêu chuẩn                                                                                                                                                                                                                                       `lcs / reference length`、 Độ xác định `lcs / candidate length`,以 F-beta 组合;beta 为一时是对称 F1 形式──
 
 ```python
 def lcs_length(a, b):
@@ -105,15 +105,15 @@ def lcs_length(a, b):
     return int(dp[n, m])
 ```
 
-Bảng numpy làm cho việc thực hiện dễ đọc; danh sách Python tinh khiết cũng sẽ hoạt động. Các nhiệm vụ chọn ROUGE-L trả chi phí O(n m) cho mỗi nhiệm vụ. Đối với độ dài tổng kết điển hình ở dưới một millisecond.
+Numpy 表让实现易读,纯Python 列表也可行──选择 ROUGE-L 的任务需支付每任务 $O(n m)$开销―― điển hình 摘要长度下仍小于一毫秒――
 
-## Độ chính xác
+## 准确率(Sự chính xác)
 
-Đối với các nhiệm vụ phân loại đa mục tiêu, độ chính xác giảm xuống để phù hợp chính xác với một mục tiêu chuẩn hóa duy nhất. Chúng tôi phơi bày nó như một chức năng riêng biệt để người phát sóng có thể phát sóng trên`metric_name`mà không cần phải đi qua các so sánh chuỗi bên trong người chạy.
+Trong các nhiệm vụ phân loại, tỷ lệ xác định được kết hợp hoàn toàn: chỉ cần dự đoán các mục tiêu kết hợp trong danh sách kết hợp được 1 分. Chúng ta sẽ cho thấy nó là hàm độc lập, để phân phối theo`metric_name`分派,而无需在运行器内比较字符串.
 
-## Hợp đồng vận chuyển
+## 分派契约(Công ước chuyển giao)
 
-Điểm nhập cảnh duy nhất là `score(metric_name, prediction, targets)`Nó đưa một con tàu bay vào.`[0, 1]`Người chạy không nhánh vào tên métric. Nó đưa ra cuộc gọi và viết kết quả. Đây là bề mặt mà bài học 75 sẽ dán vào đặc điểm nhiệm vụ từ bài học 70.
+唯一入口为 `score(metric_name, prediction, targets)`, quay lại`[0, 1]`Trong khi đó, các hệ thống điều hành không theo chỉ số phân đoạn, chỉ chuyển giao调用并写入结果.
 
 ```python
 def score(metric_name, pred, targets):
@@ -130,18 +130,18 @@ def score(metric_name, pred, targets):
     raise ValueError(f"unknown metric_name: {metric_name}")
 ```
 
-`code_exec`được xử lý trong bài học 72 và được ghi vào máy phát sóng ở đó.
+`code_exec`Trong 72 课处理, và ở đó kết nối phân phối器.
 
-## Bài học này không làm gì
+## 本课不做什么(Điều bài học này không làm)
 
-Nó không gọi một mô hình. Nó không bình thường hóa các thế hệ vượt quá những gì các quy tắc sau quá trình từ bài học 70 đã làm. Nó không tính toán khoảng thời gian tin cậy. Nó không làm BLEURT hoặc BERTScore (những người cần một mô hình và sống trong một bài học khác). Điểm là sàn: năm métrics, một tokenizer, một bảng gửi.
+Không sử dụng mô hình, không thực hiện vượt quá 70  lớp  hậu xử lý quy tắc kết quả tạo được kết hợp, không tính đặt niềm tin trong, cũng không thực hiện BLEURT hoặc BERTScore (cần mô hình, thuộc về một lớp khác) ⋅重点是基础层:五项指标、一个分词器、一个张分派表――
 
-## Làm thế nào để đọc mã
+## 如何阅读代码(Làm thế nào để đọc mã)
 
-`main.py`định nghĩa mỗi métric như một hàm tự do cộng với các nhà phát phát.`_reference_examples`Các bài kiểm tra trong các bài kiểm tra trên các mẫu và các bài kiểm tra trên các mẫu.`code/tests/test_metrics.py`Pin các vector tham chiếu và nhấn mạnh mỗi trường hợp cạnh (bản tiên đoán trống, tham chiếu trống, không có mã thông báo được chia sẻ, phù hợp chính xác, cắt cụm từ lặp đi lặp lại).
+`main.py`Định nghĩa mỗi chỉ số là hàm độc lập, và cung cấp phân phối.`_reference_examples`块── trình bày cho tám ví dụ vận hành phân phối và in số chỉ số`code/tests/test_metrics.py`固定参考向量,检验各边界情况:空预测、空参考、无共享词元、完全匹配、重复短语截断──
 
-Đọc `main.py`Các chức năng được sắp xếp theo độ phức tạp. exact_match và độ chính xác là một dòng mỗi dòng. F1 là sáu dòng. BLEU và ROUGE-L là các bộ phận nặng và chúng bao gồm các bình luận chi tiết về quy tắc làm trơn và tái phát LCS.
+Từ trên xuống đọc `main.py`, hàm theo độ phức tạp排列──exact_match 和 độ chính xác từng dòng,F1 六行──BLEU 和 ROUGE-L là phần phức tạp hơn, chứa các quy tắc thanh toán và các chi tiết ghi chú của LCS 递推──
 
-## Đi xa hơn nữa
+## 进一步探索(Điều hơn nữa)
 
-Các số liệu cổ điển là cần thiết, không đủ. Chúng thưởng cho sự chồng chéo bề mặt và bỏ lỡ ý nghĩa. Giải pháp là để xếp các số liệu dựa trên mô hình lên trên (BLEURT, BERTScore, GEval) một khi bạn tin tưởng vào sàn cổ điển. Đó là một bài học sau đó. Cho đến bây giờ: làm cho năm điều này hoạt động, gắn chúng với các thử nghiệm, và bạn có một khối lượng số liệu có thể kiểm tra, nhanh chóng và tái tạo.
+Các chỉ số cổ điển cần thiết nhưng không đầy đủ. Chúng thưởng trên bề mặt chồng lên, nhưng bỏ qua ý nghĩa. Giải pháp là tín nhiệm vào các chỉ số dựa trên mô hình.

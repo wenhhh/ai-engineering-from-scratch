@@ -1,112 +1,112 @@
-# Nhà văn giấy
+# 论文撰写器(Tác giả báo)
 
-> Một bộ xương LaTeX là một hợp đồng giữa nhà nghiên cứu và người đặt kiểu chữ. Nếu hợp đồng bị phá vỡ tài liệu không biên soạn, và sự thất bại là lớn.
+> LaTeX 骨架是研究员与排版器之间的契约 (契约)  契约一旦被破坏,文档就无法编译,并会明确报错――先构建骨架,再填满内容――
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 19 lessons 50-53
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 19 第 50–53 课
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Chế độ nghiên cứu như một vật cổ cấu trúc với biểu đồ phần được biết đến, không phải là một tài liệu dạng tự do.
-- Tạo ra một bộ xương LaTeX tuyên bố trừu tượng, các phần, khe hình và khóa thư viện trước khi viết bài thơ.
-- Nhổ các số liệu từ các kết quả thí nghiệm (các con đường và tiêu đề) vào xương thông qua một cơ chế khe xác định.
-- Sợi dây một máy phát âm giả mạo mà lấp đầy mỗi phần từ một đường viền cấu trúc để vòng xoắn có thể kiểm tra mà không có mô hình.
-- Đưa ra một đĩa đơn `paper.tex`+ a `references.bib`cộng với một biểu đồ liệt kê tất cả các con số tham khảo và tất cả các trích dẫn được sử dụng.
+- Việc xem các bài luận nghiên cứu là một sản phẩm cấu trúc có một hình ảnh quan hệ rõ ràng, chứ không phải là một tài liệu theo dạng tự do.
+- Trước khi viết bất kỳ văn bản nào, tạo ra tuyên bố sơ lược, chương, biểu đồ và cấu trúc tài liệu tham khảo của Key TeX 骨架。
+- Thông qua cơ chế xác định vị trí, sẽ được thử nghiệm trong các mô hình trong các mô hình.
+- 接入模拟正文生成器(Mocked Prose Generator), theo cấu trúc đề xuất, make execution framework无需模型也能测试──
+- 输出一个 `paper.tex`Một người`references.bib`, cũng như liệt kê tất cả các bức tranh trích dẫn và danh sách các tài liệu đã được sử dụng trích dẫn.
 
 ```figure
 ch-paper-skeleton
 ```
 
-## Tại sao đầu tiên là một bộ xương
+## Tại sao đầu tiên xây dựng xương架
 
-Một bản thảo bắt đầu như văn bản văn bản tích lũy nợ cấu trúc. Kế hoạch giới thiệu tăng lên ba đoạn văn nên được trong công trình liên quan. Một con số được tham chiếu trước khi nó được xác định.
+Từ văn bản bắt đầu bản thảo sẽ tích lũy cấu trúc nợ. Ưu điểm nhiều hơn nên được đặt trong văn bản liên quan; hình chưa được định nghĩa được trích dẫn; cùng một bài báo xuất hiện trong tài liệu tham khảo ba chìa khóa.
 
-Một bộ xương đảo ngược điều đó. Cấu trúc được tuyên bố trước như dữ liệu. Các phần là các khe với tên và thứ tự. Số là khe với danh bạ và tiêu đề. Các khóa thư viện được công bố ở đầu cùng với các mục mà chúng chỉ ra. Các bài thơ được tạo ra trong các khe này một lần. Bộ đeo có thể xác nhận, trước khi viết bất kỳ bài thơ nào, rằng mỗi hình ảnh có một khe, mỗi trích dẫn có một mục nhập, và mỗi phần xuất hiện trong bảng nội dung.
+骨架将这个序列反转──预先以数据声明结构:章节是带名称和序列的槽位,图是带 ID 和图注的槽位,参考文献键与其指向条目在开头声明──随后每个槽位生成正文── 在任何正文写入之前,执行框架就能验证每张图都有槽位、每次引用都有条目、每章都出现在目录中──
 
-Đây là kỷ luật tương tự như những bài học trước đó áp dụng cho kế hoạch, công cụ gọi, và dấu vết.
+Đây là quy tắc được áp dụng khi sử dụng các chương trình xử lý kế hoạch, công cụ và ghi chép theo dõi trước đây.
 
-## Hình dạng giấy
+## 论文数据结构(The Paper shape)
 
 ```mermaid
 flowchart TB
-    Paper[Paper] --> Meta[metadata]
-    Paper --> Sections[sections list]
-    Paper --> Figures[figures list]
-    Paper --> Bib[bibliography list]
-    Meta --> Title[title]
-    Meta --> Authors[authors]
-    Meta --> Abstract[abstract]
+    Paper[Paper 论文] --> Meta[元数据]
+    Paper --> Sections[章节列表]
+    Paper --> Figures[图列表]
+    Paper --> Bib[参考文献列表]
+    Meta --> Title[标题]
+    Meta --> Authors[作者]
+    Meta --> Abstract[摘要]
     Sections --> Sec1[Section: id, title, body, cites]
     Figures --> Fig1[Figure: id, path, caption, label]
     Bib --> Entry1[BibEntry: key, fields]
 ```
 
-Mỗi trường là dữ liệu Python đơn giản.`Paper`để một chuỗi LaTeX. Lợi dây có thể nhìn vào nội tâm giấy trước khi rendering: đếm các phần, liệt kê các tập tin số liệu thiếu, kiểm tra rằng mỗi `\cite{key}`có một sự phù hợp `BibEntry`- Tôi không biết.
+Mỗi đoạn là thông thường Python dữ liệu.`Paper`Đến LaTeX 字符串的纯函数(Pure Function) ・・・ khung thực hiện có thể được trong 染前检查论文:统计章节、列出缺失图文件,并检查每个 `\cite{key}`Thành phố có đối phó`BibEntry`
 
-## Hợp đồng chuyển giao
+## 染契约 (Điều hợp về việc đóng góp)
 
-Máy trình chiếu đảm bảo ba tính chất. Thứ nhất, mỗi khe hình trong xương phát ra một`\begin{figure}`khối với nhãn ổn định của biểu mẫu `fig:<id>`Thứ hai, mỗi phần phát ra một`\section{}`Với nhãn ổn định của biểu mẫu `sec:<id>`Vì vậy, các tham chiếu chéo hoạt động.`\bibliography`khối của ai `references.bib`chứa chính xác các mục được ghi trên giấy, không nhiều hơn và không ít hơn.
+染器保证三个性质―― 1. Mỗi bức tranh trong xương đều xuất ra một `\begin{figure}`块,并带有 `fig:<id>`Thứ hai, mỗi chương đều xuất ra một.`\section{}`,并带有`sec:<id>`形式的稳定标签,使交叉引用可以工作──第三,参考文献输出一个 `\bibliography`块,其 `references.bib`恰好包含论文声明的条目,不多也不少──
 
-Việc vi phạm bất kỳ điều gì trong số này là một sai lầm trong việc hiển thị, không phải là một cảnh báo.
+违反任何一项都会导致染错,而不是警告.
 
-## Đèn hình ảnh từ thí nghiệm
+## Từ thực nghiệm注入图(Tình hình tiêm từ thí nghiệm)
 
-Các bài học trước đây trong bài hát này đã tạo ra các kết quả thí nghiệm khi JSON biểu lộ. Mỗi biểu lộ mang theo một danh sách các hiện vật với các con đường và tiêu đề ngắn.`Figure`hồ sơ.
+Các bài học trong phần trước của chương trình này được sử dụng JSON để tạo ra các thử nghiệm và kết quả.`Figure`记录──
 
 ```mermaid
 flowchart LR
     Exp[experiment.json] --> Reader[read_experiment_manifest]
-    Reader --> Figs[Figure list]
+    Reader --> Figs[Figure 列表]
     Figs --> Paper[Paper.figures]
     Paper --> Render[render_latex]
     Render --> Out[paper.tex]
 ```
 
-Các hình ảnh ID được lấy từ tên thí nghiệm cộng với một bộ đếm đơn tần. Các tiêu đề xuất từ biểu hiện. Các đường dẫn được bình thường hóa so với thư mục đầu ra của giấy do đó LaTeX biên soạn ngay cả khi các đầu ra thí nghiệm nằm ở nơi khác trên đĩa.
+Nó được đặt vào trong một số đơn vị khác, và nó được đặt vào một số đơn vị khác.
 
-## Bộ máy phát âm giả mạo
+## 模拟正文生成器 (Generator văn bản đùa)
 
-Bài học không gọi một mô hình.`MockProseGenerator`Bộ tạo bộ mở rộng chuỗi đó thành hai đoạn ngắn với tiêu đề phần được dệt vào. Các chữ viết được tạo ra là chữ chữ chữ và trích dẫn chính xác khi đường lối tuyên bố chúng.
+本课不调用模型──`MockProseGenerator`读取提纲结构,并以确定性方式输出正文──提纲为每章提供一个短字串──生成器将这个字串扩展为两个短段,并融入章节标题──只有提纲声明图和文献引用时,生成正文才会提及它们──
 
-Điều này đủ để kiểm tra mọi hành vi của nhà văn. Một thực hiện thực sự sẽ thay thế máy phát điện cho một cuộc gọi mô hình. Vành đai xung quanh nó không thay đổi. Đó là giá trị của việc tuyên bố máy phát điện văn bản là một cuộc gọi: thử nghiệm thay thế một định nghĩa, sản xuất thay thế một mô hình, phần còn lại của đường ống là giống nhau.
+Đây là giá trị của một nhà văn thử nghiệm: thử nghiệm thay thế thành nhà máy sản xuất xác định, môi trường sản xuất thay thế thành nhà máy sản xuất mô hình, dòng nước còn lại vẫn phù hợp.
 
-## Khả năng xuất hiện
+## 清单输出(Sản xuất hiển thị)
 
-Nhà viết phát ra ba tập tin vào thư mục đầu ra.
+撰寫器向输出目录写出三个文件──
 
 ```mermaid
 flowchart TB
     Writer[PaperWriter.write] --> Tex[paper.tex]
     Writer --> Bib[references.bib]
     Writer --> Man[manifest.json]
-    Man --> F[figures referenced]
-    Man --> C[citations used]
-    Man --> S[sections rendered]
+    Man --> F[引用的图]
+    Man --> C[使用的文献引用]
+    Man --> S[已渲染章节]
 ```
 
-Các biểu đồ là những gì một đánh giá dòng thấp hoặc vòng phê bình đọc. Nó không phân tích LaTeX; nó đọc biểu đồ. Bài học tiếp theo, vòng phê bình, lấy biểu đồ này như đầu vào và tạo ra một danh sách phản hồi. Đó là lý do tại sao biểu đồ là một phần của hợp đồng và LaTeX không.
+下游评估器或评审循环(Critic Loop) đọc là清单──它不解析 LaTeX,而是读取清单── 下一课的评审循环以该清单为输入,生成反列表──因此,清单才是契约的一部分,LaTeX则不是──
 
-## Cổng xác thực
+## 校验关卡(cổng xác thực)
 
-Nhà văn chạy bốn cổng trước khi viết bất kỳ tập tin nào.
+写入任何文件之前,撰写器执行四项检查──
 
-1. Mỗi chữ số ID là độc đáo trong giấy.
-2. Mỗi phần của chúng ta đều là`cites`trường tham chiếu một khóa thư viện được tuyên bố trên giấy.
-3. Sự trừu tượng không trống rỗng.
-4. Tiêu đề không trống rỗng.
+1. Mỗi bức trong bài viết đều có một danh tính duy nhất.
+2. Mỗi chương của chúng ta.`cites`字段引用的参考文献键,都已在论文中声明。
+3. 摘要非空──
+4. 标题非空──
 
-Một cổng thất bại sẽ tăng lên`PaperValidationError`không có ghi phần nào: hoặc cả ba tập tin được phát ra, hoặc không có.
+任一检查失败都会抛出带有明确原因`PaperValidationError` Execution framework will this cause presented for failure mode──不允许部分写入: phải không phải là ba file đều xuất, phải không phải là một cái nào cũng xuất.
 
-## Làm thế nào để đọc mã
+## 如何阅读代码(Làm thế nào để đọc mã)
 
-`code/main.py`định nghĩa `Paper`- `Section`- `Figure`- `BibEntry`- `PaperValidationError`- `MockProseGenerator`- `PaperWriter`, và một `render_latex`chức năng.`write`Phương pháp lấy thư mục đầu ra và phát ra `paper.tex`- `references.bib`, và`manifest.json`- `read_experiment_manifest`assistant chuyển đổi một danh sách các biểu hiện thí nghiệm thành `Figure`hồ sơ.
+`code/main.py`定义了 `Paper``Section``Figure``BibEntry``PaperValidationError``MockProseGenerator``PaperWriter`和 `render_latex`函数。`write`方法接收输出目录, viết ra `paper.tex``references.bib`和 `manifest.json``read_experiment_manifest`辅助函数将实验清单列表转换为 `Figure`记录──
 
-`code/tests/test_paper_writer.py`bao gồm: hình ảnh hình ảnh xương không có phần, hình ảnh đầy đủ với hai phần và hai chữ số, cửa dẫn xuất thiếu, cửa nhận dạng chữ số trùng lặp, nội dung biểu hiện, và hợp đồng chuỗi LaTeX (mỗi phần phát ra một `\section{}`, mỗi con số phát ra một`\begin{figure}`().
+`code/tests/test_paper_writer.py`覆盖: không có chương cấu trúc 染染, có hai chương và hai bức vẽ 染 染 染 染 缺失文献引用检查,图 ID 重复检查,清单内容,以及 LaTeX字符串契约( mỗi chương输出一个 `\section{}`, mỗi bức tranh xuất ra một`\begin{figure}`(■)
 
-## Đi xa hơn nữa
+## 进一步探索(Điều hơn nữa)
 
-Hai phần mở rộng thực tế sẽ cần. Đầu tiên, render đa định dạng: giống nhau `Paper`hình thức biên soạn để Markdown cho bài đăng trên blog và HTML cho xem trước.`Paper`Thứ hai, làm giàu trích dẫn: nhà văn lấy các mục BibTeX từ một khóa trích dẫn, được cho một bộ nhớ cache địa phương của DOI. Cả hai có thể thêm giá trị, cả hai có thể được thêm mà không cần chạm vào hợp đồng xương.
+Thực sự thực hiện sẽ cần hai việc mở rộng.`Paper`结构可生成博客使用Markdown 和预览使用HTML,染器成为 `Paper`Một cách thức trên. Thứ hai, văn bản trích dẫn bổ sung: được định DOI 本地缓存, tác giả dựa trên trích dẫn lấy BibTeX 条目.
 
-Các phần, số liệu và trích dẫn được tuyên bố là dữ liệu, văn bản được tạo thành khe, biểu hiện được phát ra cùng với LaTeX.
+骨架 là cốt lõi của chương trình này: được sử dụng như các đoạn tuyên bố dữ liệu, mô hình và văn bản trích dẫn, để tạo văn bản chính xác vào các khe, và cùng lúc xuất ra LaTeX, xuất ra các đơn giản.

@@ -1,33 +1,33 @@
-# Tự hình đặc điểm nhiệm vụ
+# 任务规格格式(Task Spec Format)
 
-> Một value harness chỉ tốt như hợp đồng các nhiệm vụ của nó tôn vinh. đóng băng hình dạng JSONL và từ vựng métric trước khi bạn viết một chức năng điểm điểm duy nhất.
+> 评估框架的质量取决于任务遵守的契约――编写任何评分函数前,先固定 JSONL 结构和指标词汇表――
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 19 Track B foundations
-**Time:** ~90 min
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 19 路线 B 基础
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Special learning objectives)
 
-- Định nghĩa một sơ đồ ghi chép nhiệm vụ JSONL bao gồm toán học, nhiều lựa chọn, thực thi mã, phân loại và tổng hợp văn bản tự do trong một hình dạng.
-- Đặt một từ vựng kín của các tên métric để các bài học tiếp theo (71-73) có thể gửi trên một lĩnh vực duy nhất.
-- Định nghĩa các ví dụ chụp ít và các quy tắc xử lý sau như là một phần của nhiệm vụ, chứ không phải là người chạy, vì vậy cùng một prompt tạo ra mục tiêu tương tự trên tất cả các mô hình.
-- Thực hiện một bộ xác nhận nghiêm ngặt từ chối các hồ sơ bị hình thành sai trước khi chúng đạt đến người chạy.
-- Đưa một bộ thiết bị 10 nhiệm vụ tập luyện mọi nhánh của các thông số kỹ thuật để xác thực viên có một cái gì đó thực sự để nhai trên.
+- 定义统一的 JSONL 任务记录模式,覆盖算术、选择题、代码执行、分类和自由文本摘要──
+- 固定封闭的标标名词汇表,让后续课程 ((7173) 可按单一字段分派──
+- Để mô hình nhỏ ví dụ và quy tắc xử lý sau được định nghĩa là một phần của nhiệm vụ, chứ không phải là một phần của bộ điều hành, để các từ tương tự trong các mô hình khác nhau đối phó với cùng một mục tiêu.
+- 实现严格验证器, trong hình thức sai ghi vào trình điều hành trước sẽ từ chối nó.
+- 交付覆盖规格 各分支的10任务固定集,使验证器 có nội dung thực sự可验证──
 
 ```figure
 ci-task-spec-gate
 ```
 
-## Tại sao một spec đóng băng
+## Vì sao một spec đóng băng)
 
-Một cơ sở mã nghiên cứu sẽ tích lũy các kịch bản đánh giá nhanh hơn so với việc tích lũy các thử nghiệm. Trong sáu tháng, mỗi sổ ghi chép sẽ có hình dạng JSON riêng của nó, mỗi thước đo sẽ được triển khai lại hai lần, và không có gì có thể so sánh trên các lần chạy. Việc khắc phục là nhàm chán. Chọn một sơ đồ. Hãy viết một trình xác thực. Hãy từ chối mọi thứ khác. Đó là điều bài học này làm.
+Nghiên cứu về quy trình kiểm tra của các bản ghi chép thường nhanh chóng được thử nghiệm.
 
-Hình dạng vay ra ý tưởng từ các dây đeo kiểu BIG-bench, HELM và lm-eval, nhưng tên trường là của chúng tôi. Mỗi trường có một chủ sở hữu duy nhất. Người chạy đọc nhiệm vụ. Métric đọc mục tiêu. Bước sau quá trình bình thường hóa thế hệ. Không có trường biến đổi giữa đường ống.
+结构借鉴 BIG-bench、HELM 和 lm-eval 风格框架的理念,但字段名由本课程定义──每个字段只有一个负责人──运行器读取任务,指标读取目标,后处理步骤归归归化生成结果──流水线中途不能修改任何字段──
 
-## Hình dạng ghi
+## 记录结构(Tình dạng ghi âm)
 
-Một nhiệm vụ là một đối tượng JSON trên một dòng.`tasks.jsonl`và xác nhận từng dòng một cách độc lập. Một dòng xấu phá vỡ kỷ lục đó, không phải là chạy.
+任务是单行 JSON对象──框架读取 `tasks.jsonl`, độc lập kiểm chứng mỗi dòng. Chứng chỉ dừng lại trong ghi chép này, không ngừng hoạt động.
 
 ```json
 {
@@ -44,50 +44,50 @@ Một nhiệm vụ là một đối tượng JSON trên một dòng.`tasks.jsonl
 }
 ```
 
-Các trường cần thiết là `task_id`- `category`- `prompt`- `targets`- `metric_name`- `post_process`- `few_shot_examples`và `metadata`Các trường cấp cao không được biết không xác nhận.
+必需字段为 `task_id``category``prompt``targets``metric_name``post_process``few_shot_examples`和 `metadata`可选──未知顶层字段导致验证失败──
 
-## Quy tắc lĩnh vực
+## 字段规则(Chính sách trường)
 
-`task_id`là một chuỗi không có không gian trắng.
+`task_id`Không có mã số trống. Máy kiểm tra đảm bảo nó là duy nhất trong tài liệu.
 
-`category`là một trong những `arithmetic`- `mcq`- `code_exec`- `classification`- `summary`. Các loại hạn chế mà cặp métric và hậu quá trình là hợp pháp.`code_exec`nhiệm vụ phải sử dụng `metric_name = code_exec`và một `mcq`nhiệm vụ phải sử dụng `metric_name = exact_match`chống lại một mục tiêu đơn chữ.
+`category`Chỉ có thể làm`arithmetic``mcq``code_exec``classification``summary`Một.                                                                                                                                                                                                                                                              `code_exec`任务 phải dùng `metric_name = code_exec`- Tôi không biết.`mcq`任务 phải dùng `metric_name = exact_match`Với đơn chữ mục tiêu
 
-`prompt`là một chuỗi không trống. Người xác nhận cấm không gian trắng sau và từ chối các bản ghi đã chứa một vài khối trong cơ thể prompt.
+`prompt`是非空字串──验证器禁止尾随空白,并拒绝提示词正文已含有少样本块的记录──少样本染由运行器负责,而不是作者──
 
-`targets`là một danh sách không trống của chuỗi.`exact_match`, bất kỳ yếu tố phù hợp nào được tính.`f1`và `rouge_l`, mục tiêu ghi điểm cao nhất sẽ thắng.`mcq`, danh sách chứa chính xác một yếu tố.
+`targets`是非空字符串列表──对 `exact_match`,匹配任一元素即算正确.`f1`和 `rouge_l`, sử dụng điểm số cao nhất đối với mục tiêu.`mcq`,列表恰含一个元素──
 
-`metric_name`là một trong những `exact_match`- `f1`- `bleu_4`- `rouge_l`- `accuracy`- `code_exec`Từ vựng đã bị đóng lại, một số liệu mới cần một bài học mới và một mục mới ở đây.
+`metric_name`Chỉ có thể làm`exact_match``f1``bleu_4``rouge_l``accuracy``code_exec`Một. Từ khóa kết thúc, tăng chỉ số cần thêm các bài học và các bài viết mới ở đây.
 
-`few_shot_examples`là một danh sách của `{prompt, completion}`Các cặp. người xác nhận đóng cửa danh sách ở tám mục để giữ cho các yêu cầu được giới hạn.
+`few_shot_examples` `{prompt, completion}`Đối với danh sách của các chứng minh sẽ giới hạn nó cho nhiều nhất tám mục, làm cho các lời nhắc dài có giới hạn.
 
-`post_process`là một trong những `none`- `strip_whitespace`- `lower`- `extract_letter`- `extract_code_block`- `extract_first_line`Mỗi quy tắc có một hành vi xác định duy nhất.
+`post_process`Chỉ có thể làm`none``strip_whitespace``lower``extract_letter``extract_code_block``extract_first_line`Một. Mỗi quy tắc chỉ có một hành vi xác định.
 
-## Hành vi của chất xác nhận
+## 验证器行为(Tình thức hành vi xác nhận)
 
 ```mermaid
 flowchart TD
-    A[read tasks.jsonl] --> B[parse line as JSON]
-    B -->|error| Z[record error, continue]
-    B --> C[check required fields]
-    C -->|missing| Z
-    C --> D[check field types]
-    D -->|bad type| Z
-    D --> E[check category-metric pair]
-    E -->|illegal| Z
-    E --> F[check task_id uniqueness]
-    F -->|dup| Z
-    F --> G[append to validated set]
-    Z --> H{more lines?}
+    A[读取 tasks.jsonl] --> B[将行解析为 JSON]
+    B -->|错误| Z[记录错误并继续]
+    B --> C[检查必需字段]
+    C -->|缺失| Z
+    C --> D[检查字段类型]
+    D -->|类型错误| Z
+    D --> E[检查类别与指标组合]
+    E -->|不合法| Z
+    E --> F[检查 task_id 唯一性]
+    F -->|重复| Z
+    F --> G[加入已验证集合]
+    Z --> H{还有行？}
     G --> H
-    H -->|yes| B
-    H -->|no| I[return validated, errors]
+    H -->|是| B
+    H -->|否| I[返回已验证记录与错误]
 ```
 
-Người xác nhận trả lại hai danh sách: ghi chép xác nhận và ghi chép lỗi với dòng vi phạm, quy tắc vi phạm và trường lỗi. Người chạy từ chối bắt đầu nếu danh sách lỗi không trống trừ khi một rõ ràng `--allow-bad-tasks`Đường cờ đã được đặt.
+验证器 trả về hai danh sách: đã được xác minh, cũng như bao gồm các câu hỏi, vi phạm quy tắc và sai lầm ghi chép của các đoạn .`--allow-bad-tasks`标志──
 
-## Tải lại ít ảnh
+## 少样本染 (một vài cú quay)
 
-Người chạy kết nối một vài ví dụ chụp trước lời nhắc với một bộ tách đường trống. Chặng đường mã tương tự chạy cho mọi mô hình, vì vậy nguồn duy nhất của sự khác biệt là mô hình. Các tác giả viết ví dụ một lần, không phải một lần cho mỗi nhà cung cấp.
+运行器将少样本示例拼接到提示词前,以空行分隔──各模型执行相同代码路径,因此差异只来自模型本身──作者只写一个示例,而不是为每个服务商写一个──
 
 ```python
 def render(task):
@@ -98,31 +98,31 @@ def render(task):
     return "\n\n".join(parts)
 ```
 
-## Quy tắc sau quá trình xử lý
+## 后处理规则(Quản lý sau quá trình)
 
-Bước sau quá trình chạy theo thế hệ, trước métric. Nó là xác định và không có quốc gia.
+后处理在生成后、指标之前运行, xác định且无状态──
 
-- `none`trả lại chuỗi không thay đổi.
-- `strip_whitespace`Dải dẫn và sau không gian trắng.
-- `lower`làm giảm dây.
-- `extract_letter`trả lại ký tự đầu tiên phù hợp `[A-E]`, được sử dụng cho MCQ.
-- `extract_code_block`trả lại cơ thể của khối bao bì ba đệm đầu tiên, được sử dụng để code-exec.
-- `extract_first_line`trả lại dòng không trống đầu tiên, được sử dụng để phân loại tổng quát.
+- `none`Đúng là vậy.
+- `strip_whitespace`Để bỏ cái đầu của nó.
+- `lower`将字符串转为小写.
+- `extract_letter`Trở lại với nhau`[A-E]`字符, dùng để chọn bài.
+- `extract_code_block`Trở lại thứ ba của 3 phản引号 xung quanh khối, để thực hiện mã.
+- `extract_first_line`Trở lại đầu tiên không空行, dùng cho phân loại trích dẫn
 
-Một nhiệm vụ cần một quy tắc bên ngoài danh sách này thuộc về một bài học mới.
+需要列表外规则的任务,应放到新课中──
 
-## Bài học này không làm gì
+## 本课不做什么(Điều bài học này không làm)
 
-Nó không ghi điểm, nó không gọi mô hình, nó không chạy mã. Những người đến trong bài học 71, 72, và 75. Bài học này đóng băng hợp đồng mà tất cả họ tôn trọng.
+Không đánh giá, không sử dụng mô hình, không vận hành mã.
 
-Các 10 nhiệm vụ cố định bao gồm hai mục toán học, hai mục MCQ, hai mục code-exec, hai mục phân loại và hai mục tổng kết.`tasks_bad.jsonl`) làm sai mọi quy tắc và người xác nhận trả lại chính xác số lỗi đó.
+10 任务固定集包含算术,选择题,代码执行,分类,摘要各两项.`tasks_bad.jsonl`(n) 触发 các quy tắc, xác nhận trả lại số lượng lỗi相应.
 
-## Làm thế nào để đọc mã
+## 如何阅读代码(Làm thế nào để đọc mã)
 
-`main.py`định nghĩa `TaskSpec`- `validate_task`- `validate_file`, và một điểm nhập CLI.`load_fixtures`Các trợ lý render và sau quá trình sống bên cạnh xác nhận vì vậy người chạy trong bài học 75 nhập một mô-đun duy nhất.
+`main.py`定义 `TaskSpec``validate_task``validate_file`和 CLI 入口── cố định tải dữ liệu`load_fixtures`染及后处理辅助函数与验证逻辑 được đặt cùng nhau, do đó, trình điều hành thứ 75 chỉ cần nhập một mô-đun
 
-Đọc `main.py`Từ trên xuống dưới.`code/tests/test_spec.py`Các thử nghiệm ghi lại mọi quy tắc xác thực và mọi hành vi sau quá trình.`main.py`xác nhận thiết bị kết hợp và in bản tóm tắt.
+Từ trên xuống đọc `main.py`, tái đọc`code/tests/test_spec.py`️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️`main.py`底部演示验证附带固定数据并印摘要──
 
-## Đi xa hơn nữa
+## 进一步探索(Điều hơn nữa)
 
-Các bộ đánh giá thực sự phát triển các loại như các chương trình phát triển các cột. Động thái tỉnh táo là từ chối thêm một loại mà không thêm một phép đo, quy tắc sau quá trình và ít nhất một nhiệm vụ cố định. Hãy đối xử với các thông số như một di chuyển cơ sở dữ liệu. Mỗi thay đổi được xem xét, phiên bản, và đi kèm với các thử nghiệm. Người xác thực trong bài học này là cổng.
+Thực sự đánh giá các bộ tăng hạng, như các mô hình cơ sở dữ liệu tăng hạng. Thực hành ổn định là: không có chỉ số tương ứng, quy tắc xử lý sau và ít nhất một nhiệm vụ cố định, từ chối tăng hạng.

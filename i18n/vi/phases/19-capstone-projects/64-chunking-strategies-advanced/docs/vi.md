@@ -1,159 +1,160 @@
-# Các chiến lược làm cho các mảnh vỡ nhỏ, so sánh
+# 分块策略对比(Chunking Strategies, So sánh)
 
-> Chunking quyết định cái gì máy quay của bạn có thể xuất hiện, sai giới hạn và không có mô hình nhúng, không có re-ranker, không có LLM có thể sửa chữa thiệt hại xuống dòng.
+> 分块 quyết định kiểm tra máy có thể thực sự hiển thị gì.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 11 lessons 04 (embeddings), 06 (RAG), 07 (advanced RAG); Phase 19 Track B foundations (lessons 20-29)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 11 第 04 课（嵌入）、06 课（RAG）、07 课（高级 RAG）；阶段 19 路线 B 基础（第 20–29 课）
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
-- Thực hiện năm chiến lược chia nhỏ từ đầu: cửa sổ cố định, câu, chia nối, nhóm ngữ nghĩa và tiêu đề đánh dấu cấu trúc.
-- Đánh giá recall@k trên một bộ phận cố định với các câu trả lời có nhãn vàng và giải thích tại sao một chiến lược thắng trên văn bản và một chiến lược khác thắng trên tài liệu kỹ thuật.
-- Đọc phân phối dài các mảnh và nhận ra các chế độ thất bại mỗi chiến lược tiêm: câu mồ côi, cắt giữa các biểu tượng, các mảnh chỉ có tiêu đề, trôi dạt ngữ học.
-- Chọn một mặc định cho một tập hợp mới mà không chạy điểm chuẩn bằng cách kiểm tra ba tính chất: loại tài liệu, chiều dài đoạn trung bình và liệu định dạng có cấu trúc rõ ràng hay không.
+## Học tập mục tiêu (Sự học tập mục tiêu)
+- Từ thực hiện零五种分块策略: cửa sổ cố định,按句,递归切分,语义聚类和结构化 Markdown 标题.
+- Trong một số bài kiểm tra cố định được đánh dấu trong một số bài kiểm tra, các bài kiểm tra được đánh giá là có thể được sử dụng để đánh giá các bài kiểm tra.
+- 阅读块长度分布,识别各策略带来的失效模式: cách ly các câu 符号中断、 chỉ có chứa các khối và các ngữ nghĩa di chuyển.
+- Không cần phải chạy Kiểm tra chuẩn, thông qua kiểm tra loại tài liệu, độ dài trung bình của đoạn văn, hình thức có có cấu trúc rõ ràng hay không, để chọn các phương pháp cố định cho các ngôn ngữ mới.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Mỗi đường ống RAG bắt đầu bằng cách cắt các tài liệu nguồn thành các mảnh nhỏ đủ để mô hình nhúng phù hợp với chúng và đủ lớn để mỗi mảnh mang lại một ý tưởng tự chủ.
+Mỗi đoạn RAG 流水线都先将源文档切成片段:小到能放入嵌入模型,大到每段承载一个自足的意思――切分位置的选择不仅仅是超参数,而是检查器能回归什么的上限――
 
-Một câu hỏi hỏi "nước thềm bỏ phiếu ngân sách trông như thế nào" chỉ có thể thành công nếu phần giữ ngưỡng bỏ phiếu có thể đạt được. Nếu phân chia cửa sổ cố định cắt giá trị ngưỡng từ ngữ cảnh xung quanh, việc nhúng chuyển sang một cụm khác, điểm BM25 giảm, các nhà xếp hạng lại thấy tiếng ồn, và câu trả lời LLM tạo ra là sai. Bài báo năm 2024 "LongRAG: Tăng thế hệ thu hồi tăng cường với LLM ngữ cảnh dài" đo lường sự thay đổi tuyệt đối 35% trong việc thu hồi chỉ từ sự lựa chọn chunking. Công việc tiếp theo vào năm 2025 về tiêu đề phần ngữ cảnh đã thu hẹp khoảng cách nhưng không đóng cửa nó.
+ Ngân sách ngừng giá trị là gì loại truy vấn này, chỉ có thể tìm kiếm cho đến khi có một khối lượng được ngừng giá trị để thành công. Nếu một cửa sổ cố định cắt giá trị và các dòng chữ bên cạnh được cắt, việc nhúng vào sẽ di chuyển sang những thứ khác, số lượng phân tích giảm, bộ phận xếp hạng nhìn thấy tiếng ồn, LLM cuối cùng tạo ra lỗi trả lời.
 
-Bài học này xây dựng 5 chiến lược bên cạnh nhau, chạy chúng chống lại một bộ đồ cố định với các khoảng trả lời được dán nhãn vàng, và cho phép bạn tự đọc số gọi lại.
+Bài học này cũng xây dựng 5 chiến lược, chạy trên các cụm từ cố định được ghi trong các vùng trả lời tiêu chuẩn, để bạn tự đọc số giá trị tỷ lệ quay lại.
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart LR
-  Doc[Source Document] --> S1[Fixed Window]
-  Doc --> S2[Sentence]
-  Doc --> S3[Recursive Split]
-  Doc --> S4[Semantic Cluster]
-  Doc --> S5[Structural Markdown]
-  S1 --> Chunks1[Chunks]
-  S2 --> Chunks2[Chunks]
-  S3 --> Chunks3[Chunks]
-  S4 --> Chunks4[Chunks]
-  S5 --> Chunks5[Chunks]
-  Chunks1 --> Index[Embedding Index]
+  Doc[源文档] --> S1[固定窗口]
+  Doc --> S2[按句]
+  Doc --> S3[递归切分]
+  Doc --> S4[语义聚类]
+  Doc --> S5[结构化 Markdown]
+  S1 --> Chunks1[块]
+  S2 --> Chunks2[块]
+  S3 --> Chunks3[块]
+  S4 --> Chunks4[块]
+  S5 --> Chunks5[块]
+  Chunks1 --> Index[嵌入索引]
   Chunks2 --> Index
   Chunks3 --> Index
   Chunks4 --> Index
   Chunks5 --> Index
-  Index --> Eval[Recall@k vs Gold Spans]
+  Index --> Eval[相对于标准区间的 Recall@k]
 ```
 
-### Chiếc cửa sổ cố định
+### 固定窗口(Fixed-window)
 
-Hình ảnh của một câu được cắt ở vị trí N xuất hiện toàn bộ bên trong phần bắt đầu ở vị trí N - chồng chéo.
+暴力基线: mỗi N 个字符切一次── có thể đặt chồng lên, để ở vị trí N được cắt các câu hoàn chỉnh xuất hiện từ N - chồng lên 开始的块中──速度快、确定性强,但边界效差──用它作对照,不要作为默认策略──
 
-### Câu án
+### 按句分块(Cảm giác)
 
-Chia biên giới câu bằng regex hoặc máy trạng thái đơn giản. Lắp một hoặc nhiều câu vào một phần lên đến ngân sách ký tự mục tiêu. Ngừng cắt giữa từ. vẫn cắt giữa đoạn văn và giữa phần.
+Sử dụng biểu hiện chính thức hoặc đơn giản trạng thái cơ bản theo các câu giới hạn chia, tái đóng một hoặc nhiều câu đọng vào mục tiêu ký tự ngân sách. Không còn từ từ từ giữa cắt, nhưng vẫn sẽ cắt đoạn đoạn và chương. Đây là cách mặc định của nhiều RAG 流水线 sớm, đối với các văn bản thông thường không có cấu trúc khác cũng hợp lý.
 
-### Phân chia tái phát
+### 递归切分(Tổ phân lặp lại)
 
-Chiến lược phân cấp được phổ biến bởi các thư viện thời kỳ 2023. Hãy cố gắng phân chia trên phân chia mạnh nhất trước tiên (trường mới hai lần, đoạn), quay lại với thứ tiếp theo (trường mới duy nhất), sau đó đến các câu, sau đó đến các ký tự. Sự tái lặp đi lặp lại kết thúc khi phần phù hợp với ngân sách.
+Chiến lược cấp độ của các bộ thư viện tiếp thị trước và sau năm 2023。 trước thử phân chia mạnh nhất (双换行、段落), không đi就退到下层 (不行就退到下层) 单换行),再退到句子,最后退到字符──块符合预算时递归终止── nó sẽ phù hợp theo khu vực, do đó giỏi xử lý các tài liệu không phù hợp cấu trúc。
 
-### Nhóm phân tích ngữ nghĩa
+### 语义聚类(Sêmantic cluster)
 
-Nhúng vào mỗi câu. Nhóm các câu liền kề mà chia sẻ một tâm điểm chủ đề. Cắt bất cứ khi nào sự tương đồng chạy với tâm điểm giảm xuống dưới ngưỡng. Biên giới phản ánh ý nghĩa, không phải ký tự. chậm hơn để xây dựng và phụ thuộc vào mô hình nhúng, nhưng kiên cường chống lại các tài liệu thay đổi chủ đề trong một đoạn.
+Đối với mỗi câu tạo ra nhúng, sẽ chia sẻ các câu lân cận của chất lượng chủ đề tập hợp thành một. Khi sự tương đồng với chất lượng hiện tại thấp hơn  giá trị khi chia phân. Biên giới phản ánh ý nghĩa, chứ không phải số chữ số.
 
-### Các tiêu đề định nghĩa cấu trúc
+### 结构化 Markdown 标题(Tên tiêu đề Markdown cấu trúc)
 
-Đối với các tài liệu có cấu trúc rõ ràng (đánh dấu, văn bản tái cấu trúc, các phần có số theo kiểu RFC), cắt ở ranh giới tiêu đề. Mỗi phần trở thành tiêu đề cộng với mọi thứ bên dưới nó xuống tiêu đề tiếp theo ở cùng một cấp độ hoặc cao hơn. Các phần nhỏ nhất cho mỗi chủ đề, nhưng chỉ có sẵn khi cơ thể được hình thành tốt.
+Đối với các tài liệu có cấu trúc hiển nhiên, nó tạo ra các khối nhỏ nhất theo chủ đề, nhưng giả định là quy tắc cấu trúc ngôn ngữ.
 
-### Làm thế nào recall@k đo lường lựa chọn biên giới
+### recall@k 如何衡量边界选择(How recall@k measures the boundary choice)
 
-Một truy vấn có nhãn vàng mang theo các tính toán chính xác của khoảng thời gian trả lời bên trong tài liệu nguồn. Sau khi làm mảnh, bạn hỏi: liệu bất kỳ mảnh nào trên top-k mà máy quay trở lại có chồng chéo với khoảng thời gian vàng không? Nếu có, recall@k cho truy vấn đó là 1. Nếu không, nó là 0. Tỷ lệ trung bình trên bộ truy vấn. Thực hiện đánh giá tương tự cho mỗi chiến lược và sự phân bố cho bạn thấy chính sách ranh giới nào tồn tại trong corpus bạn có.
+带标准标签查询包含答案区间在源文档中的精确字符偏移. 分块后, kiểm tra kiểm tra kiểm tra máy trả lại trước k 个块 có bất kỳ một phần nào có chồng lên với chuẩn区间 không. Có khi truy vấn này recall@k为 1,否为 0,再对查询集取平均值.
 
 ```figure
 ci-chunk-boundaries
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-- `fixed_window(text, size, overlap)`- cơ sở.
-- `sentence_chunks(text, target)`- một câu đơn giản.
-- `recursive_split(text, separators, target)`- sự tái diễn hàng bậc.
-- `semantic_chunks(text, similarity_threshold)`- tập hợp dựa trên trung tâm trên một việc nhúng xác định giả mạo.
-- `structural_markdown(text)`- Bộ phân chia có ý thức về tiêu đề.
-- `mock_embed(text, dim)`- một bản nhúng dựa trên hash để vòng chạy offline.
-- `DenseIndex`- cùng một hình dạng được sử dụng trong bài học thu hồi hybrid của Phase 19 Track B.
-- `eval_recall(strategy, corpus, queries, k)`- vòng so sánh.
-- A `main()`chạy mọi chiến lược trên bộ phận thiết bị và in một bảng recall@k.
+- `fixed_window(text, size, overlap)`:基线――
+- `sentence_chunks(text, target)`:简单句子打包器──
+- `recursive_split(text, separators, target)`: cấp độ chuyển tiếp
+- `semantic_chunks(text, similarity_threshold)`: dựa trên xác định hình thức được tích hợp chất lượng tập trung.
+- `structural_markdown(text)`:识别标题的切分器──
+- `mock_embed(text, dim)`: dựa trên các cài đặt hash, làm cho vòng lặp có thể hoạt động trên mạng.
+- `DenseIndex`:与阶段 19 路线 B 的混合检索课采用相同结构──
+- `eval_recall(strategy, corpus, queries, k)`: đối với vòng lặp
+- `main()`: trên các phương pháp cố định và sử dụng các phương pháp cố định
 
-Đi đi.
+运行:
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Kết quả là một bảng nhỏ với một hàng cho mỗi chiến lược và một cột cho mỗi k. Câu thua trên bộ phận cấu trúc. Đánh dấu cấu trúc thắng trên bộ phận đánh dấu. Đánh dấu lặp giữ riêng của mình trên bộ phận hỗn hợp bởi vì sự lặp lại thích nghi.
+输出为小表,每行一种策略,每列一个k.按句策略在结构化测试语料上落败;结构化Markdown在Markdown语料上胜出;递归策略因能自适应,表现稳健在混合语料上;在缺乏有效结构线索的普通文文语料上,语义聚类胜出.
 
-## Các chế độ thất bại bảng sẽ không ẩn
+## 表格不会掩盖的失效模式(Phản ứng thất bại bảng sẽ không ẩn)
 
-**Orphan sentences.**Việc đóng gói câu tạo ra các đoạn mà bỏ lỡ câu chủ đề.
+**孤立句子（Orphan sentences）。**句子打包产生缺失主题句的块,嵌入随着指向错误──
 
-**Mid-symbol cuts.**Hình ảnh bên trong của một cửa sổ cố định hoặc YAML sẽ chia một nhận dạng thành hai nửa.
+**符号中间截断（Mid-symbol cuts）。**Các cửa sổ cố định trong mã hoặc YAML sẽ cắt các mã thông báo thành hai nửa, hai nửa của các nhúng đều trở thành tiếng ồn.
 
-**Header-only chunks.**Đánh dấu cấu trúc phát ra một phần không chứa gì ngoài `## Title`Trình ra những thứ đó hoặc đính kèm đoạn đầu tiên của phần tiếp theo.
+**仅含标题的块（Header-only chunks）。** cấu trúc Markdown có thể xuất chỉ `## Title`Các khối.  bỏ chúng, hoặc thêm vào các đoạn đầu của một phần.
 
-**Semantic drift.**Các phân tích phân tích ngữ nghĩa được cắt giảm khi các tập hợp đều về chủ đề. Một phần 5000 ký tự đóng gói nhiều câu trả lời cụ thể vào một nhúng phân tán. Kết hợp ngữ nghĩa với một nắp ký tự cứng.
+**语义漂移（Semantic drift）。**Khi chủ đề ngữ料 phù hợp, ngữ义聚类分分不足―― một khối 5000 ký tự sẽ đặt nhiều câu trả lời cụ thể vào một模糊嵌入――应将语义策略与硬字的上限结合――
 
-**Stale embeddings.**Cluster ngữ nghĩa sử dụng mô hình nhúng. Nếu bạn thay đổi mô hình, bạn cũng thay đổi các mảnh. Pin mô hình mảnh tách biệt với mô hình tìm kiếm hoặc xây dựng lại chỉ mục cùng nhau.
+**嵌入过期（Stale embeddings）。**语义聚类使用嵌入模型──更换模型也将改变块──将分块模型与检索模型分别固定版本,或一起重建索引──
 
-## Chọn một mặc định mà không chạy điểm tham chiếu
+## 不运行基准测试时如何选择默认策略(Sử chọn mặc định mà không chạy tiêu chuẩn)
 
-Ba tính chất quyết định các chunker mặc định cho một cơ thể mới.
+Ba thuộc tính quyết định các bộ phận định dạng của các ngôn ngữ mới:
 
-| Property | Value | Default |
+| 属性 | 取值 | 默认策略 |
 |----------|-------|---------|
-| Document type | Prose with no structure | Recursive split, target 800 |
-| Document type | Markdown / RFC / API docs | Structural markdown |
-| Document type | Code | AST-aware (out of scope; see Phase 19 lesson 02) |
-| Paragraph length | Long, single topic | Sentence, target 500 |
-| Paragraph length | Short, mixed topics | Semantic, threshold 0.6 |
+| 文档类型 | 无结构普通文本 | 递归切分，目标 800 |
+| 文档类型 | Markdown / RFC / API 文档 | 结构化 Markdown |
+| 文档类型 | 代码 | 感知抽象语法树（AST-aware，本课范围外；见阶段 19 第 02 课） |
+| 段落长度 | 长、单一主题 | 按句，目标 500 |
+| 段落长度 | 短、混合主题 | 语义策略，阈值 0.6 |
 
-Khi nghi ngờ, chọn chia nối lại. Đó là cơ sở mạnh nhất của một chiến lược.
+拿不准时,选递归切分――它 là một chiến lược mạnh nhất.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Các mô hình sản xuất:
+生产模式:
 
-- Thực hiện đánh giá trước khi bạn gửi một đường ống mới; đừng tin vào chiến lược thư viện của bạn mặc định.
-- Lặp lại đánh giá bất cứ khi nào bạn thay đổi mô hình nhúng hoặc hỗn hợp corpus; người chiến thắng phụ thuộc vào corpus.
-- Giữ tên chiến lược trong metadata của mỗi phần để bạn có thể gán lại hồi quy sau đó.
+- 交付新流水线前运行评估; đừng blind信库的默认策略──
+- Chuyển đổi mô hình hoặc cấu trúc ngôn ngữ khi đánh giá lại; chiến lược tốt nhất phụ thuộc vào ngôn ngữ.
+- Để giữ tên chiến lược tồn tại trong dữ liệu của mỗi khối, để sau đó trở lại vấn đề.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Hệ thống RAG đầu đến cuối Track F trong bài học 69 sử dụng chunker được chọn ở đây như là giai đoạn đầu tiên của nó.`eval_recall`chọn chiến lược thắng trên cơ thể của bạn và cung cấp nó cho trước.
+Chương 69 课路线 F 的端到端 RAG 系统将在这里选定的分块器作为第一阶段――第 68 课的评估框架读取的回忆@k 结构,与本课 `eval_recall`                                                                                                                                                                                                                                                              
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một chiến lược thứ sáu: token-window sử dụng `tiktoken`So sánh với cửa sổ cố định trên cùng một thiết bị.
-2. Đưa một phần nhỏ 30% khối mã vào bộ phận văn bản, chạy lại bảng, giải thích tại sao mọi chiến lược ngoại trừ dấu chấm cấu trúc đều mất nhớ.
-3. Thay thế việc nhúng xác định bằng một từ nhà cung cấp thực tế của dự án của bạn. đo delta thu hồi cụm từ. báo cáo liệu sự phân tán giữa các chiến lược có mở rộng hay thu hẹp hay không.
-4. Thêm một `summary`trường mỗi phần: mô tả trung tâm một câu. Lại chạy đánh giá với bản tóm tắt được gắn vào cơ thể phần. đo nâng hồi tưởng.
+1. 增加第六种策略: sử dụng `tiktoken`Trong khi đó, các chữ số không phải là chữ số của các cửa sổ từ.
+2. Đối với các bài viết thử nghiệm văn bản thông thường, gia nhập chiếm 30% các khối mã, tái tạo biểu đồ.
+3. Phân tích định nghĩa sẽ thay thế cho sự tích hợp của các nhà dịch vụ thực tế của dự án.
+4. 为每块增加 `summary`字段:一句话的质心描述──将摘要附在块正文后重新评估,测量召回率提升──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Recall@k | "Did we get the right chunk?" | Fraction of queries where any of the top-k chunks overlaps the gold answer span |
-| Chunk overlap | "Sliding window" | Re-include the last N characters of the previous chunk in the next chunk |
-| Structural splitter | "Header-aware chunks" | Cut at H1/H2/H3 boundaries; the heading text is part of the chunk |
-| Semantic chunker | "Topic-aware chunks" | Embed sentences, cluster by centroid similarity, cut on drift |
-| Centroid drift | "Topic shift" | Cosine similarity between the running mean and the next sentence drops past a threshold |
+| 前 k 项召回率（Recall@k） | “找到正确块了吗？” | 前 k 块中任意一块与标准答案区间重叠的查询比例 |
+| 块重叠（Chunk overlap） | “滑动窗口” | 将上一块最后 N 个字符再次包含到下一块中 |
+| 结构化切分器（Structural splitter） | “识别标题的块” | 在 H1/H2/H3 边界切分；标题文本属于块 |
+| 语义分块器（Semantic chunker） | “识别主题的块” | 嵌入句子，按质心相似度聚类，在漂移时切分 |
+| 质心漂移（Centroid drift） | “主题转变” | 当前均值向量与下一句的余弦相似度降至阈值以下 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [LongRAG: Enhancing Retrieval-Augmented Generation with Long-context LLMs (arXiv 2406.15319)](https://arxiv.org/abs/2406.15319)
-- [Anthropic, Contextual Retrieval](https://www.anthropic.com/news/contextual-retrieval)
-- [LlamaIndex, Chunking strategies for production RAG](https://docs.llamaindex.ai/en/stable/optimizing/production_rag/)
-- Giai đoạn 11 Bài học 06 - Các cơ bản RAG
-- Giai đoạn 11 bài học 07 - RAG nâng cao
-- Giai đoạn 19 bài học 65 - thu thập lai tạo xếp hạng các mảnh sản xuất ở đây
-- Giai đoạn 19 bài học 68 - đánh giá đánh giá lựa chọn chiến lược trong sản xuất
+- [LongRAG：借助长上下文 LLM 增强检索增强生成（LongRAG: Enhancing Retrieval-Augmented Generation with Long-context LLMs，arXiv 2406.15319）](https://arxiv.org/abs/2406.15319)
+- [Anthropic：上下文检索（Contextual Retrieval）](https://www.anthropic.com/news/contextual-retrieval)
+- [LlamaIndex：生产 RAG 分块策略（Chunking strategies for production RAG）](https://docs.llamaindex.ai/en/stable/optimizing/production_rag/)
+- 阶段 11 第 06 课: RAG 基础
+- 阶段 11 第 07 课: cao cấp RAG
+- 阶段 19 第 65 课: đối với các khối được tạo ra ở đây
+- 阶段 19 第 68 课: trong môi trường sản xuất đánh giá chiến lược lựa chọn của khung đánh giá

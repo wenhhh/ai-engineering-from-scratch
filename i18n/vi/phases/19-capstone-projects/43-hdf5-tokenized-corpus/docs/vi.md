@@ -1,132 +1,132 @@
-# HDF5 Tokenized Corpus
+# HDF5 分词语料库(HDF5 Tokenized Corpus)
 
-> Các bản tải xuống phải hạ cánh trong một bố cục mà huấn luyện viên có thể phát trực tuyến từ tốc độ đường. JSONL trên đĩa không tồn tại 16 nhân viên tải dữ liệu. HDF5 với một bộ dữ liệu số nguyên có thể thay đổi kích thước. Bài học này xây dựng các mã thông báo trực tuyến thành một bộ dữ liệu HDF5 có thể kích thước, viết từng mảnh trên nhiều tệp, đọc trong bộ nhớ trong thời gian đào tạo, và một bộ tải dữ liệu cửa sổ trượt tạo ra các chuỗi dài cố định với gói đúng.
+> Các bài học này được thực hiện bằng cách thực hiện các phân từ và viết vào các tập dữ liệu HDF5 có thể mở rộng được, chia các file để viết, tập dữ liệu và tập dữ liệu, cũng như các bộ tải dữ liệu cửa sổ trượt theo đúng quy tắc để tạo ra các chuỗi định vị dài.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 19 lessons 30-37
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 19 第 30–37 课
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Chuyển các tài liệu vào một bộ dữ liệu HDF5 có kích thước có thể thay đổi với phân tích xác định.
-- Chia các ghi trên nhiều tệp HDF5 để lỗi được giới hạn và song song có thể.
-- Đọc token lại qua trang HDF5 hỗ trợ cache bố cục để bộ tải dữ liệu sao chép vào bộ đệm lô chỉ vào thời gian lô.
-- Thực hiện một bộ tải dữ liệu cửa sổ trượt phát ra các chuỗi huấn luyện dài cố định với các quy tắc đóng gói rõ ràng.
+- Sử dụng xác định tính phân đoạn, sẽ văn bản dòng chữ viết vào có thể mở rộng dung lượng HDF5 整数数据集.
+- sẽ viết vào phân chia vào nhiều tệp HDF5, làm cho thất bại ảnh hưởng có giới hạn và có thể được thực hiện.
+- Thông qua các trang lưu trữ hỗ trợ HDF5 phân đoạn cấu trúc đọc lại từ, để các bộ tải dữ liệu chỉ sao chép trong tập thể trong tập thể.
+- 实现滑动窗口(Sliding window) Data loaders,以明确的打包(Packing) quy tắc输出定长训序列──
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một chương trình đào tạo ngôn ngữ hiện đại đọc mã thông báo với hàng trăm ngàn mẫu mỗi giây trên hàng chục công nhân. JSONL trên đĩa chết khi lỗi trang lưu trữ lạnh đầu tiên: trình phân tích JSON chậm, ranh giới tài liệu không thể địa chỉ, và tìm kiếm "chọn mẫu 4,217,884" đòi hỏi phải quét tệp. Ngay cả Parquet, mà nén tốt, là một sự phù hợp kém bởi vì huấn luyện viên không muốn cột; nó muốn một dòng token phẳng với O(1) truy cập ngẫu nhiên.
+现代语言模型训练由几十工作进程以每秒数万样本的速度读取词元。磁盘 JSONL 一遇到冷缓存缺页就不住: JSON 解析慢,文档边界不可寻址,定位到样本 4,217,884需要扫描文件──即使压缩良好的Parquet也不适合,因为训练器不列,而需要支持$O(1)$随机访问的平词元流──
 
-HDF5 phù hợp bởi vì nó cung cấp một bộ dữ liệu nhỏ, có thể kích thước, chỉ có số nguyên, các mảnh của nó là trang cache thân thiện tại thời điểm đọc.`tokens[3,200,000 : 3,200,8192]`và HDF5 sao chép các hyperslab yêu cầu từ bộ nhớ cache trang vào một mảng NumPy vừa được phân bổ. Chi phí là một tay xử lý tập tin mở và một dấu chân bộ nhớ cache trang kích thước nhỏ cho mỗi người lao động, điều này là không đáng kể so với chi phí giải mã JSONL.
+HDF5  thích hợp, vì nó cung cấp phân khối, có thể mở rộng, đơn thuần toàn bộ tập dữ liệu, đọc thời gian các khối dữ liệu đối với trang cache (đơn vị Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng Ứng dụng `tokens[3_200_000 : 3_208_192]`切片,HDF5 sẽ cần siêu切片 (Hyperslab) từ kho lưu trữ trang sao chép đến số lượng số lượng được phân phối mới. Mỗi quá trình làm việc chỉ cần một đoạn tập tin mở và một khối lượng lớn của kho lưu trữ trang, so với chi phí giải mã JSONL là rất nhỏ.
 
-Vấn đề xây dựng là làm cho mặt viết thành thật. Các tập hợp dữ liệu có thể được quy mô lớn dễ sử dụng sai: viết một tài liệu một lúc và tệp HDF5 bị phân mảnh đến mức không thể sử dụng. Viết tất cả các tài liệu trong một kích thước và một quá trình chết mất toàn bộ mảnh. Phân tích đúng là buffer-then-extend, với kích thước buffer phù hợp với kích thước của phần, và viết chia nhỏ chia khối lượng làm việc trên các tệp để một vụ tai nạn mất tối đa một mảnh.
+构建难点在于让写入端可靠――可扩容数据集易于误用: từng tập tin viết sẽ làm cho HDF5 碎片化 thành không thể sử dụng; một lần mở rộng viết toàn bộ tập tin, quá trình chết lại sẽ mất toàn bộ phân đoạn――正确纪律是先缓冲再扩展,缓冲大小与块大小匹配,并以分片写入将工作分散到多文件,使一次崩最多丢失一分片――
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart TD
-  JSONL[JSONL documents] --> Tokenize[Tokenize incrementally]
-  Tokenize --> Buffer[Append to in-memory buffer]
-  Buffer --> Flush{buffer >= chunk?}
-  Flush -- no --> Tokenize
-  Flush -- yes --> Resize[Resize HDF5 dataset]
-  Resize --> Write[Write buffer to new range]
+  JSONL[JSONL 文档] --> Tokenize[增量分词]
+  Tokenize --> Buffer[追加到内存缓冲区]
+  Buffer --> Flush{缓冲 >= 块大小？}
+  Flush -- 否 --> Tokenize
+  Flush -- 是 --> Resize[扩容 HDF5 数据集]
+  Resize --> Write[将缓冲写入新范围]
   Write --> Buffer
-  Buffer --> Close[Final flush + close]
-  Close --> ShardDone[Shard file finalized]
-  ShardDone --> MMapRead[Memory-mapped read]
-  MMapRead --> Window[Sliding-window dataloader]
-  Window --> Train[Train batch]
+  Buffer --> Close[最终刷新 + 关闭]
+  Close --> ShardDone[分片文件完成]
+  ShardDone --> MMapRead[分块读取]
+  MMapRead --> Window[滑动窗口数据加载器]
+  Window --> Train[训练批次]
 ```
 
-### HDF5 có thể đo được được thực hiện đúng
+### 正确使用可扩容 HDF5(Hình ảnh HDF5 có thể đo được được được thực hiện đúng)
 
-Bộ dữ liệu token được tạo bằng `maxshape=(None,)`và một cố định `chunks=(chunk_size,)`. Tác lại thu nhập bằng cách bơm token trong một mảng dài NumPy `chunk_size`Khi bộ đệm điền, bộ dữ liệu được đổi kích thước bằng chính xác`chunk_size`và buffer được viết vào phạm vi mới. ở cuối của chip buffer còn lại được viết vào phạm vi phần cuối cùng. mỗi viết là liền kề và liên kết với các mảnh trừ người đọc được yêu cầu cắt ngắn ở ghi`token_count`trong các thuộc tính HDF5 của mảnh.
+词元数据集以 `maxshape=(None,)`和 cố định `chunks=(chunk_size,)`创建──写入时,将词元缓冲到长度为 `chunk_size`Số lượng dữ liệu được tăng lên.`chunk_size`, sẽ được ghi vào phạm vi mới hơn. Khi kết thúc, hãy ghi lại phần còn lại trong phạm vi không hoàn chỉnh cuối cùng.`token_count`截断最后部分──
 
-### Tác phẩm bị chia nhỏ
+### 分片写入(Tài viết chia sẻ)
 
-Một tập tin HDF5 duy nhất là một điểm thất bại duy nhất. Các đường ống viết các đoạn song song: mỗi đoạn đầu vào từ giai đoạn 19 bài học 42 tạo ra một đoạn đầu ra HDF5.`shards.json`Các bản ghi chỉ mục, mỗi mảnh, đường dẫn tập tin, số lượng token, số lượng tài liệu, và một sha256 trên các token.`shards.json`để tính toán các khoản bù trừ toàn cầu và xác nhận corpus.
+单个 HDF5 文件是单点故障──管线并行写分片:阶段 19 第42 课的每个输入分片对应一个 HDF5 输出分片──`shards.json`索引 từng đoạn ghi chép tài liệu đường bộ, từ số, tài liệu số và từ số`shards.json`,计算全局偏移并验证语料──
 
-### Đọc theo bộ nhớ
+### 分块读取(đọc mảnh)
 
-Trong thời gian đào tạo mỗi công nhân mở phần của mình của các tệp HDF5 trong `swmr=True`chế độ và yêu cầu `tokens[start:stop]`. HDF5 bố cục làm cho nó một trang cache-backed đọc khi phần nóng. Người lao động không bao giờ thực hiện toàn bộ tập tin: phần được sao chép vào bộ đệm hàng loạt của bộ tải dữ liệu, mà bộ tải dữ liệu sau đó sao chép vào một tensor đào tạo bộ nhớ gắn vào thời gian hàng loạt.
+                                                                                                                                                                                                                                                              `swmr=True`模式 mở phân phối cho bản thân HDF5 文件, yêu cầu `tokens[start:stop]`HF5 không làm bản đồ lưu trữ trên các tệp, mà thông qua HDF5 phân khối lưu trữ và hệ điều hành trang lưu trữ đọc toàn bộ dữ liệu, tái tạo từ quá trình sao chép cần thiết siêu mảnh.
 
-### Bộ tải dữ liệu cửa sổ trượt
+### 滑动窗口数据加载器(Slider-window data loader)
 
-Data loader là giai đoạn duy nhất biết về độ dài của chuỗi đào tạo. nó chọn một chỉ số khởi động ngẫu nhiên trong dòng token toàn cầu, đọc `window_size + 1`token, và trả lại `(input, target) = (tokens[:-1], tokens[1:])`. Các ranh giới tài liệu không được áp dụng: một cửa sổ có thể nằm giữa hai tài liệu, với một `boundary_token_id`giữa chúng để mô hình học cách sử dụng bộ phân tách. Đây là quy tắc đóng gói tiêu chuẩn; cũng là quy tắc mà người mới bắt đầu quên, kết thúc với một corpus có 8% mã giới hạn đào tạo và 92% văn bản tự nhiên.
+Chỉ có bộ tải dữ liệu mới biết được độ dài của chuỗi huấn luyện.`window_size + 1`个词元, quay lại `(input, target) = (tokens[:-1], tokens[1:])`Không bắt buộc theo tài liệu giới hạn chia: cửa sổ có thể vượt qua hai tài liệu, giữa插入显式 `boundary_token_id`,让模型学会使用分隔符──这是标准打包规则,也是初学者常忘规则,最终会得到8% 训练边界词语、92% 语料自然文本──
 
 ```figure
 cc-hdf5-corpus
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-- `Tokenizer`- một token deterministic cấp độ byte đủ tốt cho demo.`encode(text) -> list[int]`và `vocab_size`- Tôi không biết.
-- `HDF5ShardWriter`- mở một bộ dữ liệu số nguyên có thể kích thước, buffer token đến kích thước phần, kích thước lại và viết bằng các bước kích thước cố định, ghi lại `token_count`và `sha256`như thuộc tính HDF5 trên gần.
-- `ShardedTokenizationPipeline`- lặp lại các tài liệu nhập, định tuyến chúng đến một nhà văn, và phát ra một `shards.json`chỉ số.
-- `MmapTokenStore`- mở các tập tin shard cho các bài đọc trong bộ nhớ, tính toán các thay thế toàn cầu, phơi bày một đơn `get_slice(start, stop)`API.
-- `SlidingWindowDataloader`- chọn cửa sổ ngẫu nhiên từ dòng chảy toàn cầu và đầu tư `(input_ids, target_ids)`Các mảng số.
+- `Tokenizer`:足够演示使用的字节级确定性分词器,接口为 `encode(text) -> list[int]`和 `vocab_size`
+- `HDF5ShardWriter`: mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở mở`token_count`和 `sha256`记录为 HDF5 属性──
+- `ShardedTokenizationPipeline`:代输入文档,路由到写入器,输出 `shards.json`索引──
+- `MmapTokenStore`: 打开分片文件以进行分块读取(该类名仅仅为沿用习惯;h5py 实际读取分块而不是对文件做mmap),计算全局偏移,提供统一`get_slice(start, stop)`API.
+- `SlidingWindowDataloader`Từ toàn局流随机选窗口,产出 `(input_ids, target_ids)`Số số:
 
-Một bản demo ở dưới cùng của tệp xây dựng một bộ nhớ nhỏ, mã hóa thành hai mảnh, mở chúng qua bản đồ bộ nhớ, chạy bộ nhớ dữ liệu cho 10 lô, và in hình dạng mỗi lô và một số lượng kiểm tra.
+文件底部演示构建微型内存语料,分词写入两个分片,打开用于分块读取,运行数据加载器 10批次,打印批次形和校验和(Checksum)
 
-Đi đi.
+运行:
 
 ```bash
 python3 code/main.py
 ```
 
-Bản kịch bản sẽ đi ra khỏi 0 và in số lượng kiểm tra hàng loạt.
+脚本以零退出并印批次校验和──
 
-## Các mẫu sản xuất
+## 生产模式(Tình mẫu sản xuất)
 
-Bốn mô hình mở rộng bài học này để thực sự tập luyện.
+4 mô hình sẽ mở rộng cho thực tế đào tạo.
 
-**Chunk size equals the typical read.**Người huấn luyện đọc `window_size + 1`Đặt phần HDF5 lên nhiều hơn `window_size`và đọc được trang-đồ sơ bộ nhớ. Các mảnh không phù hợp làm giảm gấp nửa thông qua bởi vì mỗi mẫu chạm vào hai mảnh.
+**块大小匹配典型读取（Chunk size equals the typical read）。**训练器每样本读取 `window_size + 1`个词元──将 HDF5 块设为 `window_size`Số lượng nhiều, để đọc và lưu trữ trang đối với nhau.
 
-**Token count in attributes, not in the dataset.**Phần sau của bộ dữ liệu có thể đầy một phần vì kích thước của phần không chia cắt ranh giới tài liệu.`token_count`Nếu không có nó, người đọc sẽ đi ra khỏi đầu vào các token không được đệm và mô hình học được dự đoán không.
+**词元数存在属性中，而非数据集中（Token count in attributes, not in the dataset）。**块大小无法整除文档边界,数据集尾部切片可能只填一部分――将真实`token_count`存为数据集的 HDF5 属性,让读取器按此值截断.
 
-**Sharded sha256 with parallel verification.**Mỗi mảnh có sha256 riêng trên các byte token. người huấn luyện có thể xác minh tất cả các mảnh song song trước khi bắt đầu đào tạo. một sha256 sai lầm thất bại trong cuộc chạy sớm, không phải trong thời kỳ ba sau mười sáu giờ.
+**分片 sha256 与并行验证（Sharded sha256 with parallel verification）。**Mỗi phần có phần tự do của nó. Các phần có thể được kiểm tra trước khi tập luyện.
 
-**`swmr=True` on both sides, with `libver="latest"` on the writer.**Chế độ Single-Writer-Multiple-Reader yêu cầu người viết mở với `libver="latest"`, tạo ra mỗi bộ dữ liệu trước, sau đó đặt `file.swmr_mode = True`Sau đó , nhà văn phải gọi điện .`dataset.flush()`sau mỗi thay đổi kích thước để người đọc công việc (được mở với `swmr=True`) xem dữ liệu nhất quán.`libver="latest"`hoặc bật SWMR sau khi thay đổi cấu trúc là một nguồn phổ biến của lỗi "tệp bị khóa".
+**两端都使用 `swmr=True`，写入器设置 `libver="latest"`。**单写多读(Single-Writer-Multiple-Reader) mô hình yêu cầu viết vào máy`libver="latest"`打开,提前创建全部数据集,重新设置 `file.swmr_mode = True` Sau đó mỗi lần mở rộng sau đó phải được điều chỉnh `dataset.flush()`, để `swmr=True`打开的读取工作进程见一致数据――遗漏 `libver="latest"`Hoặc khi thay đổi cấu trúc, việc kích hoạt SWMR, là nguyên nhân thường gặp của lỗi.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Các mô hình sản xuất:
+生产模式:
 
-- **One HDF5 per source shard.**Các trình tải xuống (câu 42) phát ra một mảnh mỗi URL; token hóa (câu này) phát ra một HDF5 mỗi mảnh nguồn. bản đồ 1: 1 làm cho resume và phần thất bại phục hồi tầm thường.
-- **Boundary token id.**Các token biên giới là một phần của từ ngữ tokeniser và là token duy nhất mà dataloader tiêm.
-- **`shards.json` as the source of truth.**Thêm một mảnh mới có nghĩa là viết HDF5, tính toán sha256 của nó và thêm một mục.
+- **每源分片一个 HDF5（One HDF5 per source shard）。**下载器(第 42 课) mỗi URL 输出一个分片;分词(本课) mỗi nguồn分片输出一个 HDF5──1:1 映射使断点恢复和部分失败恢复简单──
+- **边界词元 ID（Boundary token id）。**边界词元 thuộc phân词器词汇表, là các từ nhập duy nhất của data loaders. Nếu mô hình nên bỏ qua nó, training loss sẽ che giấu nó; nếu không mô hình học sẽ sử dụng nó như một chuỗi phân chia.
+- **以 `shards.json` 为事实来源（Source of truth）。**添加分片 nghĩa là viết HDF5 計算 sha256 追加条目── 訓練器启动时读取一次该文件,绝不依赖目录列表──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-hdf5-tokenized-corpus.md`sẽ, trên một dự án thực, mô tả các tokeniser cung cấp cho đường ống dẫn, kích thước của phần nào phù hợp với cửa sổ của huấn luyện viên, nơi `shards.json`và cách các nhân viên tải dữ liệu được chia nhỏ qua các tệp. Bài học này giúp động cơ vận chuyển.
+Trong thực tế`outputs/skill-hdf5-tokenized-corpus.md`应说明: 哪个分词器供应管线,什么块大小匹配训练器窗户,`shards.json`Trong phiên bản kiểm soát vị trí, cũng như làm thế nào để phân chia các tập tin.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một `--compression gzip`cờ cho HDF5 writer và đo chi phí thông qua trên demo corpus. Bảo vệ mặc định được chọn.
-2. Thêm một hạt giống xác định vào bộ tải dữ liệu cửa sổ trượt và xác minh hai lần chạy với giống nhau hạt giống sản xuất các lô giống nhau.
-3. Thêm một `--validate`chế độ đọc từng mảnh, tính lại sha256 trên các token của nó, và so sánh với `shards.json`Cảnh sát nên kiểm tra trước khi bắt đầu huấn luyện.
-4. So sánh dung lượng tải dữ liệu ở kích thước phần bằng, một nửa, và gấp đôi kích thước cửa sổ.
-5. Thêm một `--max-document-tokens`cờ cắt ngắn các tài liệu rất dài vào thời điểm viết.
+1. 给 HDF5 写入器添加 `--compression gzip`标志, đo lường trình bày 语料的吞吐量代价,为默认值选择提供理由──
+2.  Đưa vào cửa sổ slide data loader thêm xác định hạt, xác nhận hai lần vận hành của giống giống nhau tạo ra hoàn toàn giống nhau lô.
+3. 添加 `--validate`模式,读取每个分片,重新计算词元 sha256,与 `shards.json`比较──CI 应在训练前运行它──
+4. So sánh khối lượng lớn của cửa sổ một lần, một nửa, hai lần dung lượng tải dữ liệu, báo cáo ảnh hưởng lưu trữ trang.
+5. 添加 `--max-document-tokens`标志,写入时截断超长文档,说明 đối với trọng lượng quyết định截断 trong thời gian đọc.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Resizable dataset | "Append-only" | An HDF5 dataset with `maxshape=(None,)` that grows via `resize` calls in chunk-sized strides |
-| Chunked layout | "How HDF5 stores it" | Fixed-size on-disk pages that the kernel can memory-map and the dataloader can read contiguously |
-| `swmr` mode | "Read-while-write" | Single-Writer-Multiple-Reader mode that lets dataloader workers share the file safely |
-| Shard index | "shards.json" | The durable index of all token shards with offsets and content hashes |
-| Sliding window | "Training sample" | A fixed-length slice of the global token stream that the trainer pairs with its shift-by-one target |
+| 可扩容数据集（Resizable dataset） | “仅追加（Append-only）” | 具有 `maxshape=(None,)` 的 HDF5 数据集，通过 `resize` 调用按块大小增长 |
+| 分块布局（Chunked layout） | “HDF5 如何存储” | 固定大小的磁盘块，HDF5 将其作为整体读取并缓存，使数据加载器能够低成本连续读取 |
+| `swmr` 模式（Mode） | “边写边读（Read-while-write）” | 单写多读模式，使数据加载工作进程安全共享文件 |
+| 分片索引（Shard index） | “shards.json” | 所有词元分片的持久索引，包含偏移与内容哈希 |
+| 滑动窗口（Sliding window） | “训练样本（Training sample）” | 全局词元流的定长切片，训练器将其与移位一位的目标配对 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [HDF5 chunking documentation](https://support.hdfgroup.org/documentation/hdf5/latest/hdf5_chunking.html)- các mảnh, kích thước thiết kế tập dữ liệu này bài học sử dụng
-- [h5py user guide](https://docs.h5py.org/en/stable/)- Python liên kết cho HDF5
-- [NumPy memory mapping](https://numpy.org/doc/stable/reference/generated/numpy.memmap.html)- phần đọc nguyên thủy HDF5 phơi bày qua h5py
-- Giai đoạn 19 · 42 - trình tải xuống mà đầu ra của bài học này là biểu tượng
-- Giai đoạn 19 · 44 - lịch trình cosine tiêu thụ bộ tải dữ liệu này
-- Giai đoạn 19 · 45 - vòng AMP kết thúc bước tập luyện
+- [HDF5 分块文档（HDF5 chunking documentation）](https://support.hdfgroup.org/documentation/hdf5/latest/hdf5_chunking.html): Các phân đoạn được sử dụng trong bài học này
+- [h5py 用户指南（h5py user guide）](https://docs.h5py.org/en/stable/):HDF5 của Python 绑定
+- [h5py 分块存储（h5py chunked storage）](https://docs.h5py.org/en/stable/high/dataset.html#chunked-storage):h5py 如何读取分块数据集并设置分块缓存大小
+- 阶段 19 第 42 课: cung cấp 本课分词输入的下载器
+- 阶段 19 第 44 课: sử dụng các bộ phận chuyển động của bộ tải dữ liệu này
+- 阶段 19 第 45 课: gói tập luyện bước của vòng AMP

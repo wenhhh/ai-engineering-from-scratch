@@ -1,94 +1,94 @@
-# Capstone 10  Nhóm Kỹ thuật phần mềm đa đại lý
+# 综合实践 10:多智能体软件工程团队(Multi-Agent Software Engineering Team)
 
-> Hình dạng năm 2026 của một nhóm kỹ thuật đa đại lý đã hội tụ: một kiến trúc sư kế hoạch, N codeers làm việc trong cây làm việc song song, một cửa kiểm tra, một tester xác minh. Kiến trúc nhà máy của SWE-AF, sự thúc đẩy dựa trên vai trò của MetaGPT, biểu đồ diễn viên được đánh máy của AutoGen 0.4, Devin của Cognition và Droids của Factory đều hạ cánh trên nó độc lập. Các cây làm việc song song chuyển đổi đồng hồ tường thành dung lượng. Các giao thức chia sẻ trạng thái và giao tiếp trở thành bề mặt thất bại. Điểm cuối là xây dựng đội ngũ, đánh giá trên SWE-bench Pro, và báo cáo những giao hàng nào bị phá vỡ và bao nhiêu lần.
+> Các mô hình của nhiều nhóm kỹ thuật thông minh trong năm 2026 đã xu hướng phù hợp: các nhà thiết kế lập kế hoạch, các lập trình viên trong cùng hành trình làm việc trên cây cối làm việc, các nhà đánh giá, các nhà kiểm tra xác nhận.
 
 **Type:** Capstone
-**Languages:** Python / TypeScript (agents), Shell (worktree scripts)
-**Prerequisites:** Phase 11 (LLM engineering), Phase 13 (tools), Phase 14 (agents), Phase 15 (autonomous), Phase 16 (multi-agent), Phase 17 (infrastructure)
-**Phases exercised:**P11 · P13 · P14 · P15 · P16 · P17
-**Time:** 40 hours
+**Languages:** Python / TypeScript（智能体，task board scaffold）, Shell（工作树脚本）
+**Prerequisites:** 阶段 11（大语言模型工程）、阶段 13（工具）、阶段 14（智能体）、阶段 15（自主系统）、阶段 16（多智能体）、阶段 17（基础设施）
+**涉及阶段（Phases exercised）:**P11 · P13 · P14 · P15 · P16 · P17
+**Time:** 40 小时
 
-## Vấn đề
+## 问题(vấn đề)
 
-Các dây mã hóa đơn tác nhân đã đạt đến một mức tối thượng trong các nhiệm vụ lớn. Không phải vì bất kỳ đại lý cá nhân nào yếu, nhưng bởi vì một bối cảnh 200k-token không thể chứa một kế hoạch kiến trúc cộng với bốn đoạn mã cục song song cộng với bình luận của nhà phê bình cộng với kết quả thử nghiệm. Các nhà máy đa đại lý chia rẽ vấn đề: một kiến trúc sư sở hữu kế hoạch, các lập trình viên sở hữu việc thực hiện trong các cây làm việc song song, một cửa kiểm tra, một người kiểm tra xác minh. Kiến trúc "công nghiệp" của SWE-AF, vai trò của MetaGPT, biểu đồ diễn viên được đánh dấu của AutoGen  tất cả ba khung mô tả cùng một hình dạng.
+单智能体编码运行框架 (Hành động) trong các nhiệm vụ lớn sẽ gặp phải giới hạn trên. Lý do không phải là một số năng lực của một cái trí thông minh yếu, mà là 200.000 từ từ trên không thể cùng thời gian dung lượng kế hoạch cấu trúc, bốn bộ phận cùng hành trình code cục, đánh giá ý kiến và thử nghiệm xuất khẩu.
 
-Vùng bề mặt thất bại là giao dịch. Kiến trúc sư lập kế hoạch một cái gì đó mà các lập trình viên không thể thực hiện. Các lập trình viên tạo ra sự khác biệt mâu thuẫn. Người xem phê duyệt một sửa chữa ảo giác. Người kiểm tra chạy một lập trình viên viết tắt. Bạn sẽ xây dựng một trong những nhóm này, chạy nó trên 50 phiên bản SWE-bench Pro, theo dõi mỗi giao dịch, và xuất bản hậu thuần.
+Vì vậy, các nhà xây dựng có thể tạo ra một nhóm người có thể làm việc trên 50 SWE-bench Pro  vấn đề, theo dõi mỗi lần kết nối và phát hành các vấn đề sau khi kết thúc.
 
-## Khái niệm
+## 概念(Concept)
 
-Vai trò là các đại lý được đánh dấu.**Architect**(Claude Opus 4.7) đọc vấn đề, viết một kế hoạch, và chia thành các nhiệm vụ phụ với giao diện rõ ràng. **Coders**(Claude Sonnet 4.7, N các trường hợp song song, mỗi trong một `git worktree`+ Daytona sandbox) thực hiện các nhiệm vụ phụ độc lập. **Reviewer**(GPT-5.4) đọc sự khác biệt kết hợp và hoặc chấp thuận hoặc yêu cầu thay đổi cụ thể. **Tester**(Gemini 2.5 Pro) chạy bộ thử nghiệm một cách riêng biệt và báo cáo vượt qua / thất bại với các hiện vật.
+角色是类型化智能体.**架构师（Architect）**(Claude Opus 4.7) Read取问题、编写计划,并拆成接口明确的子任务──**编码者（Coders）**(Claude Sonnet 4.7,N 个并行实例, mỗi sử dụng một `git worktree`+ Daytona 沙箱) độc lập thực hiện子任务.**评审者（Reviewer）**(GPT-5.4) 读取合并差异, phê duyệt hoặc đưa ra yêu cầu sửa đổi cụ thể.**测试者（Tester）**(Gemini 2.5 Pro) cách ly运行测试套件, báo cáo thông qua/失败并附交付物物──
 
-Truyền thông thông qua một bảng tác vụ chia sẻ (được hỗ trợ tệp hoặc Redis). Mỗi vai trò tiêu thụ các nhiệm vụ mà nó được phép xử lý. Các thông điệp giao tiếp là thông điệp theo giao thức A2A. Các mối quan tâm về phối hợp: giải quyết xung đột kết hợp (phát tích phối hợp hoặc kết hợp ba chiều tự động), đồng bộ hóa trạng thái chia sẻ (kế hoạch được đóng băng khi các lập trình lập trình bắt đầu; kế hoạch lại là các sự kiện riêng biệt), và giám sát cửa của nhà phê duyệt (nhà phê duyệt không thể chấp thuận những thay đổi hoặc thay đổi của riêng mình mà nó đề xuất).
+通信通过共享任务看板(Task Board) tiến hành,以文件或 Redis 为后端. 各角色消费自己获准处理的任务.
 
-Sự tăng cường token là chi phí ẩn. Mỗi ranh giới vai trò thêm các lời nhắc tổng kết và ngữ cảnh giao hàng. Một lần chạy đơn vị 40 lượt trở thành 160 lượt tổng cộng trên bốn vai trò. Rubric đặc biệt cân nhắc hiệu quả token so với cơ sở đơn vị đơn vị bởi vì câu hỏi không phải là "có nhiều đại lý làm việc" mà "có thắng mỗi đô la".
+词元放大(Token Amplification) là hidden性成本. Mỗi vai trò biên giới đều tăng 摘要提示词和交接上下文.
 
-## Kiến trúc
+## 架构(Kiến trúc)
 
 ```
-GitHub issue URL
+GitHub 问题 URL
       |
       v
-Architect (Opus 4.7)
-   reads issue, produces plan with subtasks + interfaces
+架构师（Architect，Opus 4.7）
+   读取问题，生成含子任务与接口的计划
       |
       v
-Task board (file / Redis)
+任务看板（Task Board，文件 / Redis）
       |
-   +-- subtask 1 ---+-- subtask 2 ---+-- subtask 3 ---+-- subtask 4 ---+
+   +-- 子任务 1 ---+-- 子任务 2 ---+-- 子任务 3 ---+-- 子任务 4 ---+
    v                v                v                v                v
-Coder A          Coder B          Coder C          Coder D          (4 parallel)
+编码者 A          编码者 B          编码者 C          编码者 D          （4 路并行）
  (Sonnet)         (Sonnet)         (Sonnet)         (Sonnet)
- worktree A       worktree B       worktree C       worktree D
+ 工作树 A         工作树 B         工作树 C         工作树 D
  Daytona          Daytona          Daytona          Daytona
       |                |                |                |
       +--------+-------+-------+--------+
                v
-           merge coordinator  (three-way merge + conflict resolution)
+           合并协调者（Merge Coordinator；三方合并 + 冲突解决）
                |
                v
-           Reviewer (GPT-5.4)
+           评审者（Reviewer，GPT-5.4）
                |
                v
-           Tester  (Gemini 2.5 Pro)  -> passes? -> open PR
-                                     -> fails?  -> route back to coder
+           测试者（Tester，Gemini 2.5 Pro） -> 通过？ -> 创建 PR
+                                           -> 失败？ -> 返回编码者
 ```
 
-## Thống
+## 技术(Stack)
 
-- Phân phối: LangGraph với trạng thái chung + các tiểu biểu đồ mỗi đại lý
-- Thông điệp: A2A giao thức (Google 2025) cho các tin nhắn giữa các đại lý được gõ
-- Mô hình: Opus 4.7 (kiến trúc sư), Sonnet 4.7 (coder), GPT-5.4 (đánh giá), Gemini 2.5 Pro (tử nghiệm)
-- Tránh cách ly cây làm việc: `git worktree add`mỗi coder + Daytona sandbox
-- Điều phối viên hợp nhất: hợp nhất ba chiều tùy chỉnh + giải quyết xung đột do LLM trung gian
-- Eval: SWE-bench Pro (50 số), kịch bản SWE-AF, HumanEval++ cho các thử nghiệm đơn vị
-- Sự quan sát: Langfuse với phạm vi đóng vai trò, kế toán token cho mỗi đại lý
-- Việc triển khai: K8 với mỗi vai trò như một việc triển khai riêng biệt + HPA trên backlog
+- 编排(Orchestration):LangGraph, chia sẻ trạng thái + 每智能体子图
+- 消息:A2A 协议(Google 2025), hỗ trợ loại hình hóa thông minh
+- 模型:Opus 4.7(架构师)  Sonnet 4.7(编码者)  GPT-5.4(评审者)  Gemini 2.5 Pro(测试者)
+- 工作树隔离: mỗi编码者执行 `git worktree add`,并配 Daytona 沙箱
+- 合并协调者:自定义三方合并(Three-Way Merge) + LLM 协助解决冲突
+- 评估:SWE-bench Pro(50 个问题) SWE-AF 场景,HumanEval++ 用于单元测试
+- 可观测性(Observability):Langfuse 跟踪区段(Spanish)带角色标签,逐智能体核算词元
+- 部署:K8s 中每个角色对应独立部署,HPA 根据积压量扩容
 
 ```figure
 ce-team-handoff
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-1. **Task board.**JSONL được hỗ trợ bằng tệp với tin nhắn nhập: `plan_request`- `subtask`- `diff_ready`- `review_needed`- `test_needed`- `approved`- `rejected`- `replan_needed`Các nhân viên đăng ký thẻ.
+1. **任务看板（Task Board）。**文件支持的 JSONL,包含类型化消息:`plan_request``subtask``diff_ready``review_needed``test_needed``approved``rejected``replan_needed`❖ Nhất trí theo tiêu đề ❖
 
-2. **Architect.**Đọc vấn đề GitHub, chạy Opus 4.7 với một mẫu kế hoạch yêu cầu giao diện phụ trách rõ ràng (tệp được chạm vào, chức năng công cộng, tác động thử nghiệm).`plan_request`với một DAG của các nhiệm vụ phụ.
+2. **架构师（Architect）。**读取 GitHub 问题, dùng yêu cầu xác định nhiệm vụ giao diện của kế hoạch mô hình để chạy Opus 4.7, giao diện chứa các thay đổi tài liệu、 công chức và test ảnh hưởng──输出一条 `plan_request`,内含子任务有向无环图 (Directed Acyclic Graph, DAG)
 
-3. **Coders.**N công nhân song song, mỗi người đòi một nhiệm vụ phụ từ hội đồng quản trị.`git worktree add`Lớp nối cộng với một hộp cát Daytona.`diff_ready`với các đệm + test delta.
+3. **编码者（Coders）。**N 个同行工作者, mỗi người nhận được một nhiệm vụ từ bảng.`git worktree add`分支和 Daytona 沙箱, thực hiện nhiệm vụ,输出 `diff_ready`, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,
 
-4. **Merge coordinator.**Trong các bộ mã hóa hoàn thành, ba chiều hợp nhất các chi nhánh N thành một chi nhánh giai đoạn. Giải quyết xung đột do LLM trung gian chỉ khi có sự chồng chéo cấp tệp.
+4. **合并协调者（Merge Coordinator）。**Sau khi tất cả các biên tập viên hoàn thành, sẽ có N 个分支 三方合并到暂存分支.
 
-5. **Reviewer.**GPT-5.4 đọc sự khác biệt kết hợp. Không thể chấp thuận sự khác biệt mà nó đã viết.`approved`(không mở) hoặc `review_feedback`với các yêu cầu thay đổi cụ thể được chuyển về cho trình mã hóa có liên quan.
+5. **评审者（Reviewer）。**GPT-5.4 读取合并后的差异, không thể phê duyệt bản thân biên soạn của sự khác biệt.`approved`(không làm额外操作), hoặc xuất khẩu`review_feedback`, sẽ thực hiện các sửa đổi cụ thể yêu cầu đường dẫn trở lại liên quan đến biên tập viên.
 
-6. **Tester.**Gemini 2.5 Pro chạy bộ thử nghiệm trong một hộp cát sạch sẽ.`test_passed`hoặc `test_failed`Các thử nghiệm thất bại lặp lại cho coder sở hữu nhiệm vụ phụ thất bại.
+6. **测试者（Tester）。**Gemini 2.5 Pro trong hộp kiểm thử và nhận được giao hàng.`test_passed`, hoặc mang theo một số đường mòn `test_failed`❖ thất bại test trở lại chịu trách nhiệm đối phó với thất bại của nhiệm vụ ❖
 
-7. **Handoff accounting.**Mỗi tin nhắn vượt qua ranh giới vai trò nhận được một khoảng thời gian trong Langfuse với kích thước tải trọng hữu ích và mô hình được sử dụng.
+7. **交接核算（Handoff Accounting）。**Mỗi条跨角色边界消息都在Langfuse建立跟踪区段,记录载荷大小与使用的模型──计算每子任务词元放大率(coder_tokens + review_tokens + tester_tokens + architect_share / coder_tokens) ⋅
 
-8. **Eval.**Tiếp tục chạy trên 50 phiên bản SWE-bench Pro. So sánh pass@1 và $-per-solved-issue với một cơ sở đơn-agent (một Sonnet 4.7 trong một cây làm việc duy nhất).
+8. **评估（Eval）。**Trong 50 SWE-bench Pro  vấn đề   sẽ chạy trên pass@1 và mỗi vấn đề đã được giải quyết chi phí đô la so với một nền tảng điện tử thông minh: một Sonnet 4.7, trong một cây làm việc ⋅
 
-9. **Post-mortem.**Đối với mỗi vấn đề thất bại, xác định giao dịch đã bị phá vỡ (kế hoạch quá mơ hồ, xung đột kết hợp, phê duyệt sai lệch, flake kiểm tra).
+9. **事后复盘（Post-Mortem）。**Đối với mỗi vấn đề thất bại, nhận dạng thất bại liên hệ: kế hoạch quá模糊、合并冲突、评审错批准、测试偶发失败──生成交互失败直方图(Histogram)。
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
 ```
 $ team run --issue https://github.com/acme/widget/issues/842
@@ -106,50 +106,50 @@ $ team run --issue https://github.com/acme/widget/issues/842
 [pr]        opened #3382   4 coders, 1 revision, $4.90, 18m
 ```
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-multi-agent-team.md`Với URL vấn đề và mức độ song song, nhóm tạo ra PR sẵn sàng kết hợp với kế toán token mỗi vai trò.
+`outputs/skill-multi-agent-team.md`là giao hàng. Đưa ra các vấn đề URL và tỷ lệ kết hợp, nhóm tạo ra PR hợp tác,并附逐角色词元核算.
 
-| Weight | Criterion | How it is measured |
+| 权重 | 标准 | 衡量方式 |
 |:-:|---|---|
-| 25 | SWE-bench Pro pass@1 | Matched 50-issue subset, pass@1 |
-| 20 | Parallel speedup | Wall-clock vs single-agent baseline |
-| 20 | Review quality | False-approval rate on injected-bug probe |
-| 20 | Token efficiency | Total tokens per solved issue vs single-agent |
-| 15 | Coordination engineering | Merge-conflict resolution, handoff-failure histogram |
+| 25 | SWE-bench Pro pass@1 | 匹配的 50 问题子集，pass@1 |
+| 20 | 并行加速比（Parallel Speedup） | 相比单智能体基线的实际运行时间 |
+| 20 | 评审质量 | 注入缺陷探测中的错误批准率（False-Approval Rate） |
+| 20 | 词元效率 | 每个已解决问题的总词元数，与单智能体比较 |
+| 15 | 协调工程 | 合并冲突解决、交接失败直方图 |
 | **100** | | |
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Nhổ một lỗi rõ ràng vào một diff mid- run (extra `return None`Chỉ số số số lượng thông qua sai của nhà phê duyệt.
+1. 运行中向差异注入明显缺陷: trong chủ thể trước额外加入 `return None`◊ đo lường tỷ lệ phê duyệt sai, điều chỉnh ý kiến phê duyệt, cho đến khi tỷ lệ phê duyệt sai thấp hơn 5% ◊
 
-2. Giảm xuống hai bộ lập trình (đầu thủ + bộ lập trình + kiểm tra + kiểm tra, bộ lập trình chạy hai nhiệm vụ phụ theo trình tự). So sánh đồng hồ tường và tốc độ vượt qua.
+2. 减至两个编码者 (架构师 + 两个编码者 + 评审员 + 测试员, mỗi编码者顺序执行两个子任务) ⋅ So sánh thời gian thực hành với tỷ lệ thông qua。
 
-3. Thay thế điều phối viên kết hợp bằng một hạn chế viết đơn (các nhiệm vụ phụ chạm vào tập tin không liên kết).
+3. 用单作家约束 (单作家约束) thay thế hợp并协调者,使子任务改动互不相交的文件集――测量架构师的规划负担――
 
-4. Tác giả của GPT-5.4 đến Claude Opus 4.7. đo lường tỷ lệ chấp thuận sai và chi phí token delta.
+4. 将评审者 từ GPT-5.4 换为 Claude Opus 4.7──测量错误批准率与词元成本变化──
 
-5. Thêm một vai trò thứ năm: trình bày (Haiku 4.5). Sau khi xem xét, nó tạo ra một mục thay đổi.
+5. 增加第五个角色:文档编辑器(Documenter,Haiku 4.5)。
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Parallel worktree | "Isolated branch" | `git worktree add` producing a fresh working tree per coder |
-| Task board | "Shared message bus" | File or Redis store of typed messages agents subscribe to |
-| Handoff | "Role boundary" | Any message crossing from one role's context to another's |
-| Token amplification | "Multi-agent overhead" | Total tokens across roles / single-agent tokens for the same task |
-| A2A protocol | "Agent-to-agent" | Google's 2025 spec for typed inter-agent messages |
-| Merge coordinator | "Integrator" | Component that runs three-way merge and mediates conflicts |
-| False approval | "Reviewer hallucination" | Reviewer approves a diff with known bugs |
+| 并行工作树（Parallel Worktree） | “隔离分支” | `git worktree add` 为每个编码者生成全新工作树 |
+| 任务看板（Task Board） | “共享消息总线” | 保存智能体所订阅类型化消息的文件或 Redis 存储 |
+| 交接（Handoff） | “角色边界” | 从一个角色上下文跨入另一个角色上下文的任何消息 |
+| 词元放大（Token Amplification） | “多智能体开销” | 各角色总词元数 / 相同任务单智能体词元数 |
+| 智能体间协议（Agent-to-Agent，A2A） | “智能体到智能体” | Google 2025 年发布的类型化智能体间消息规范 |
+| 合并协调者（Merge Coordinator） | “集成者” | 执行三方合并并调解冲突的组件 |
+| 错误批准（False Approval） | “评审者幻觉” | 评审者批准包含已知缺陷的差异 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [SWE-AF factory architecture](https://github.com/Agent-Field/SWE-AF) Nhà máy đa đại lý 2026
-- [MetaGPT](https://github.com/FoundationAgents/MetaGPT) Quản lý đa tác nhân dựa trên vai trò
-- [AutoGen v0.4](https://github.com/microsoft/autogen) Quản lý diễn viên kiểu chữ của Microsoft
-- [Cognition AI (Devin)](https://cognition.ai) Sản phẩm tham chiếu
-- [Factory Droids](https://www.factory.ai) sản phẩm tham chiếu thay thế
-- [Google A2A protocol](https://a2a-protocol.org/latest/) thông tin nhắn giữa các đại lý
-- [git worktree documentation](https://git-scm.com/docs/git-worktree) chất phụ phân cách
-- [SWE-bench Pro](https://www.swebench.com) mục tiêu đánh giá
+- [SWE-AF 工厂架构](https://github.com/Agent-Field/SWE-AF):2026 多智能体工厂参考
+- [MetaGPT](https://github.com/FoundationAgents/MetaGPT): dựa trên vai trò của nhiều cơ thể thông minh
+- [AutoGen v0.4](https://github.com/microsoft/autogen)Microsoft: Microsoft's Classification Executor Framework
+- [Cognition AI（Devin）](https://cognition.ai): Reference products
+- [Factory Droids](https://www.factory.ai): Một sản phẩm khác
+- [Google A2A 协议](https://a2a-protocol.org/latest/):智能体间消息规范
+- [git worktree 文档](https://git-scm.com/docs/git-worktree): chia rẽ cơ sở
+- [SWE-bench Pro](https://www.swebench.com): đánh giá mục tiêu

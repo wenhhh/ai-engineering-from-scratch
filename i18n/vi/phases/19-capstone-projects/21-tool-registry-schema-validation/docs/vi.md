@@ -1,63 +1,63 @@
-# Đăng ký công cụ với xác thực sơ đồ
+# 带模式校验的工具注册表(Tăng ký công cụ với Sửa sổ xác thực)
 
-> Một công cụ mà đại lý không thể xác nhận là một công cụ mà đại lý không thể gọi.
+> 智能体无法校验的工具,就不应调用――先构建注册表和模式校验器,再构建工具――
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 13 lessons 01-07, Phase 14 lesson 01
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 13 阶段第 01–07 课、第 14 阶段第 01 课
+**Time:** 约 90 分钟
 
-## Mục tiêu học tập
-- Giữ một sổ đăng ký nhập tên công cụ → schema → xử lý mà người phát triển có thể hỏi một lần và tin vào sau đó.
-- Thực hiện một bộ phận JSON Schema 2020-12 bao gồm các từ khóa chín mươi phần trăm các cuộc gọi công cụ thực sự sử dụng.
-- Trở lại chính xác, đường lối sai lầm hình dạng chỉ số json để mô hình có thể tự sửa chữa trong một chuyến đi vòng.
-- Nhận lại đăng ký mà không có sự phủ nhận rõ ràng, vì việc phủ nhận im lặng là cách các danh mục công cụ sản xuất di chuyển.
-- Giữ xác thực viên sạch (không I / O, không thời gian, không toàn cầu) để nó có thể được chạy lại trên một nhật ký lặp lại.
+## Học tập mục tiêu (Sự học tập mục tiêu)
+- 维护工具名称 → 模式 → 处理函数的类型化注册表(Týp Registry),让分派器查询一次后即可信赖。
+- 实现 JSON Schema 2020-12 的一个子集,覆盖九成工具调用实际使用的关键字──
+- 返回精确的 JSON 指针(JSON Pointer) err err err err err path,让模型通过一次往返自行修饰──
+- Không rõ ràng bao gồm khi từ chối đăng ký lại, vì sự đóng cửa sẽ gây ra việc di chuyển danh sách công cụ sản xuất.
+- 保持校验器为纯函数(Pure Function): không có输入输出、时间依赖或全局状态, dễ dàng chạy lại trên重放日志。
 
 ```figure
 cf-registry-validate
 ```
 
-## Tại sao registry đến trước công cụ
+## Tại sao xây dựng đăng ký trước công cụ)
 
-Một đại lý lập trình vào năm 2026 có nhiều công cụ được đăng ký hơn mô hình có thể phù hợp trong một cửa sổ ngữ cảnh duy nhất. Một vòng xoáy không tầm thường sẽ ghi lại hai trăm công cụ và bề mặt từ mười đến bốn mươi ở bất kỳ lượt nào. Các hồ sơ là nguồn sự thật cho "những công cụ nào tồn tại", "những hình dạng nào của các lập luận của họ", và "những người xử lý nào tôi gọi". Một khi ba câu trả lời đó được gắn, phần còn lại của vòng có thể ngừng đoán.
+Số lượng công cụ được đăng ký trong năm 2026 đã vượt quá khả năng chứa của mô hình đơn lẻ trên cửa sổ ngữ cảnh cửa sổ. Một khung hoạt động có quy mô nhất định sẽ đăng ký 200 công cụ, mỗi lần phát hiện từ 10 đến 40.
 
-Thầm lẫn mà chúng ta đang tránh là vận chuyển người xử lý không có kế hoạch, hoặc vận chuyển các kế hoạch không xác nhận. Cả hai đều phổ biến. Cả hai biến lớp tiếp theo (người vận chuyển trong bài học hai mươi ba) thành một trò chơi đoán nơi chế độ thất bại duy nhất là dấu vết hàng đống từ người xử lý.
+Chúng ta nên tránh là: giao dịch không có mô hình của các chức năng xử lý, hoặc giao dịch mô hình nhưng không làm các thử nghiệm.
 
-## Một hồ sơ công cụ trông như thế nào
+## 工具记录的结构(Một hồ sơ công cụ trông như thế nào)
 
 ```text
 ToolRecord
-  name        : str          (unique, lowercase alphanumeric and underscore segments separated by dots, e.g., snake_case.segment.case)
-  description : str          (one line, shown to the model)
-  schema      : dict         (JSON Schema 2020-12 subset)
-  handler     : Callable     (async or sync, returns Any)
-  idempotent  : bool         (dispatcher uses this for retry decisions)
-  timeout_ms  : int          (override per-tool dispatcher default)
+  name        : str          （唯一；小写字母、数字、下划线组成的片段以点分隔，例如 snake_case.segment.case）
+  description : str          （单行，展示给模型）
+  schema      : dict         （JSON Schema 2020-12 子集）
+  handler     : Callable     （异步或同步，返回 Any）
+  idempotent  : bool         （分派器据此决定是否重试）
+  timeout_ms  : int          （覆盖分派器针对单个工具的默认超时）
 ```
 
-Các quy trình là trường duy nhất mà người xác nhận chạm vào. bộ xử lý là không minh bạch cho nó. Chúng tôi tách chúng một cách cố ý. Các quy trình là dữ liệu. bộ xử lý là mã. Trộn chúng khiến bạn đặt logic xác nhận bên trong bộ xử lý, đó là lỗi chúng tôi đang dừng lại.
+模式 là đoạn tiếp xúc duy nhất của máy kiểm tra, hàm xử lý đối với nó là không minh bạch. Chúng tôi cố gắng phân chia hai thứ:模式 là dữ liệu, hàm xử lý là mã.
 
-## Các bộ phận của JSON Schema 2020-12
+## JSON Schema 2020-12 子集(The JSON Schema 2020-12 subset)
 
-Các thông số kỹ thuật toàn bộ năm 2020-12 là một bài báo. Chúng tôi cần tám từ khóa.
+完整的 2020-12 规范篇幅很长──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 ```text
 type           string / number / integer / boolean / object / array / null
-properties     map of property name -> schema
-required       list of property names
-enum           list of allowed primitive values
-minLength      integer, applies to strings
-maxLength      integer, applies to strings
-pattern        ECMA-262-compatible regex, applies to strings
-items          schema applied to every array element
+properties     属性名 -> 模式的映射
+required       属性名称列表
+enum           允许的原始类型值列表
+minLength      整数，适用于字符串
+maxLength      整数，适用于字符串
+pattern        兼容 ECMA-262 的正则表达式，适用于字符串
+items          应用于每个数组元素的模式
 ```
 
-Đó là đủ để bao gồm những gì một API công cụ thực sự cần. Các từ khóa mà chúng tôi không thêm vào (oneOf, anyOf, allOf, $ref, điều kiện) là hợp lệ trong các sơ đồ sản xuất nhưng biến xác thực viên thành một bộ đi bộ cây với chu kỳ. Chúng tôi đang xây dựng một registry, không phải một công cụ JSON Schema.
+Những thứ này đủ để bao gồm các giao diện ứng dụng (Application Programming Interface, API) nhu cầu thực tế. Chúng tôi không tham gia vào các từ khóa (oneOfOneOfAnyOfAllOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOfOf
 
-## Json đường dẫn lỗi chỉ dẫn
+## JSON 指针错误路径(Json đường dẫn lỗi chỉ dẫn)
 
-Khi xác thực thất bại, trình xác nhận trả lại danh sách các lỗi. Mỗi lỗi mang theo một con đường chỉ số json vào đầu vào. Một chỉ số là một chuỗi tên thuộc tính và chỉ số mảng được cố định bằng slash.
+Khi thử nghiệm thất bại, máy thử nghiệm quay lại danh sách sai lầm. Mỗi lỗi đều có hướng dẫn nhập của đường chỉ số JSON: được tạo thành bởi tên thuộc tính và chỉ số số.
 
 ```text
 {"a": {"b": [1, 2, "x"]}}
@@ -65,39 +65,39 @@ Khi xác thực thất bại, trình xác nhận trả lại danh sách các l�
                     /a/b/2
 ```
 
-Mô hình đọc đường lỗi tốt hơn so với nó đọc câu. Nếu một sơ đồ yêu cầu `args.user.email`và mô hình vượt qua một số nguyên, sai lầm nên là `/user/email`với `expected_type: string`Mô hình sẽ sửa chữa điều đó trong cuộc gọi tiếp theo mà không cần một vòng ngôn ngữ tự nhiên.
+模型理解错路径 hơn là hiểu câu dễ hơn.`args.user.email`, và mô hình truyền vào số nguyên, sai lầm là nên bao gồm `/user/email`和 `expected_type: string`◊ mô hình có thể sửa chữa trong lần tiếp theo, không cần thêm một vòng giao tiếp ngôn ngữ tự nhiên.
 
-## Việc đăng ký và bỏ qua
+## 注册与覆盖(Sự đăng ký và bỏ qua)
 
-`register(name, schema, handler, **opts)`từ chối đăng ký lại theo mặc định. Người gọi phải vượt qua `override=True`Đây là vệ sinh hoạt động. hai phần của cơ sở mã âm thầm đăng ký tên công cụ tương tự là loại lỗi mà mất một tuần để tìm thấy trong sản xuất.
+`register(name, schema, handler, **opts)`默认拒绝重复注册;调用者必须传进 `override=True`才能替换── đây là những quy tắc cơ bản của运维规范── trong thư viện mã là những lỗi có thể xảy ra sau khi lên mạng.
 
-Các đăng ký phơi bày ba phương pháp đọc. `get(name)`trả lại hồ sơ hoặc tăng. `validate(name, args)`trả lại một `Ok`hoặc một danh sách lỗi. `names()`trả lại tên công cụ theo thứ tự đăng ký.
+Đăng ký cung cấp ba cách đọc:`get(name)`返回记录,否则抛出异常;`validate(name, args)` quay lại `Ok`hoặc danh sách sai lầm;`names()`按注册顺序返回工具名称──
 
-## Điều gì là chất xác nhận và không phải là
+## 校验器的职责与边界(Điều xác nhận viên là gì và không phải gì)
 
-Nó là một lần qua cây schema, tái tạo. Nó là tinh khiết. Nó không gọi người xử lý. Nó không ép kiểu (một chuỗi)`"42"`Nó không âm thầm cắt giảm.
+Nó được chuyển đổi theo cách đơn giản, là hàm đơn, không sử dụng hàm xử lý, không thực hiện kiểu chuyển đổi bắt buộc`"42"`Không thể thông qua mô hình số giá trị), cũng sẽ không ngừng cắt ngang.
 
-Đây không phải là ranh giới bảo mật. Một người xử lý độc hại vẫn có thể hành vi sai trái sau khi xác nhận vượt qua. Người phát sóng trong bài học hai mươi ba thêm thời gian và lớp hộp rác. Kế hoạch đăng ký thêm hình dạng.
+Nó không phải là biên giới an ninh (Security Border) ⋅ Ngay cả khi được kiểm tra, các chức năng xử lý ác ý vẫn có thể vi phạm quy định ⋅第 23 课的分派器会加入超时和沙箱 (Sandbox) 层,注册表仅检查数据结构──
 
-## Hình dạng
+## 结构(Shapes)
 
 ```mermaid
 flowchart TD
-    code[your code]
-    reg[ToolRegistry<br/>name<br/>schema<br/>handler<br/>timeout]
-    out[Ok or list of errors]
-    code -->|register name, schema, handler| reg
-    reg -->|validate args| out
+    code[你的代码]
+    reg[工具注册表 ToolRegistry<br/>name<br/>schema<br/>handler<br/>timeout]
+    out[Ok 或错误列表]
+    code -->|注册 name、schema、handler| reg
+    reg -->|校验 args| out
 ```
 
-## Làm thế nào để đọc mã
+## 代码阅读指南(Làm thế nào để đọc mã)
 
-`code/main.py`định nghĩa `ToolRegistry`- `ToolRecord`- `ValidationError`, và tám chức năng xác nhận.`schema["type"]`(hoặc xử lý một kế hoạch với `enum`mỗi loại xác nhận trả lại hoặc một danh sách trống hoặc một danh sách của `ValidationError`- Người đi bộ cấp cao nhất kết nối các lỗi và prepend các đoạn đường khi nó đi xuống.
+`code/main.py`定义 `ToolRegistry``ToolRecord``ValidationError`和八个校验函数──校验器按 `schema["type"]`分派(带 `enum`Mô hình cũng có thể được xem là không loại hình kiểm tra.`ValidationError`列表──顶层遍历器汇总错误, và quay lại sâu vào trong quá trình
 
-`code/tests/test_registry.py`bao gồm đăng ký, bỏ qua, thành công xác nhận, thất bại xác nhận với các đường dẫn và mọi từ khóa trong bộ phận.
+`code/tests/test_registry.py`覆盖注册、覆盖、校验成功、携带路径的校验失败,以及子集中的每个关键字──
 
-## Đi xa hơn nữa
+## 进一步探索(Điều hơn nữa)
 
-Hai phần mở rộng mà bạn sẽ cần khi bài học này kết thúc là`$ref`giải quyết chống lại một khối định nghĩa địa phương, và `additionalProperties: false`Chúng tôi đã bỏ qua bài học để giữ tập tin dưới một đọc.
+完成本课后, bạn có thể cần hai mở rộng: đối với bản địa định nghĩa phân tích khối `$ref`, và qua `additionalProperties: false`严格约束结构──两者都不大,工具目录超过五十工具后也常会加入──为了让文件能一次读完,本课暂不实现──
 
-Bài học tiếp theo (tứ hai mươi hai) xây dựng giao thông studio JSON-RPC xuất hiện trên registry này cho một khách hàng mô hình. Bài học sau (tứ hai mươi ba) bao quanh cả hai phía sau một máy phát sóng với thời gian và thử lại.
+下一课(第 22 课) xây dựng JSON-RPC 标准输入输出(Standard Input/Output,studio)传输层, sẽ đăng ký phơi bày cho mô hình khách hàng.

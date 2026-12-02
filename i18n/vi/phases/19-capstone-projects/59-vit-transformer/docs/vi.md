@@ -1,154 +1,154 @@
-# Vision Transformer Encoder
+# 视觉 Transformer 编码器(Vision Transformer Encoder)
 
-> Patch một mình không thấy. Một bộ chuyển đổi pre-LN 12 lớp với 12 đầu chú ý biến chuỗi các mã thông báo vá thành một chuỗi các mã thông báo ngữ cảnh, với mã thông báo CLS hợp nhất các tính năng toàn bộ hình ảnh trong trạng thái ẩn cuối cùng của nó. Bài học này là phòng động cơ của mọi mô hình ngôn ngữ thị giác hiện đại.
+> Chỉ có một khối hình ảnh mà không thể hiểu được hình ảnh. Một nhóm có 12 đầu tập trung vào 12 tầng trước đó của một nhóm hình ảnh.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 19 lessons 30-37 (Track B foundations)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 19 第 30–37 课（方向 B 基础）
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện một khối biến thể trước LN với sự tự chú ý nhiều đầu và một lớp phụ chuyển tiếp.
-- Lắp 12 khối với 12 đầu để tạo thành một bộ mã ViT-Base.
-- Chuyên chuyển đầu của bản vá từ bài học 58 vào bộ mã hóa và chạy một bước đi về phía trước.
-- Kiểm tra xem mã thông báo CLS tổng hợp thông tin từ mỗi bản vá.
+- 实现包含多头自注意力(Multi-head Self-attention) và 子层的前置层归结变压器块──
+- 堆叠 12 个具有 12 个注意头的块, xây dựng ViT-Base 编码器──
+- Đưa hình ảnh của lớp 58 vào bộ lập trình và chạy một lần trước và truyền đi.
+- 验证 CLS 词元会聚聚每个图像块的信息──
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Việc nhúng đệm tạo ra một chuỗi 197 token, mỗi một vector mà không nhận thức được bất kỳ đệm nào khác. Một bức tranh của một con mèo cần phải có từng vết bẩn để biết những vết bẩn nào chứa râu, những vết bẩn nào chứa nền, và những vết bẩn nào chứa mắt. Bộ biến đổi là cơ chế tạo ra nhận thức đó, một lớp chú ý một lúc. Nếu không có nó, đầu đầu của bản vá là một tokenizer thông minh mà không có sự hiểu biết.
+图像块嵌入生成 197 từ, mỗi từ là một không hiểu chiều dài của các khối hình khác. Đối với một bức ảnh của một con mèo, mỗi khối hình cần biết những hình ảnh có chứa 胡须, những hình ảnh có chứa bối cảnh, những hình ảnh có chứa mắt. Transformer chính là một cơ chế liên kết liên kết này. Không có nó, đầu của khối hình ảnh chỉ là một thiết kế thông minh nhưng không có khả năng hiểu.
 
-Công thức tiêu chuẩn là 12 khối sâu, 12 đầu rộng, với vị trí trước LayerNorm, kích hoạt GELU, và mở rộng cấp dữ liệu 4x. Công thức đó là xương sống của CLIP ViT-L, SigLIP, DINOv2, gia đình Qwen-VL, InternVL, và mọi bộ mã hóa tầm nhìn trọng lượng mở khác từ năm 2025-2026. Công thức này đủ ổn định để bạn có thể đọc bất kỳ tờ nào và giả định hình dạng khối này trừ khi họ nói rõ ràng khác.
+标准方案是 12 块深、12 头宽, sử dụng 预置层归结、GELU 激活和 4 倍前扩展──这个方案构成 CLIP ViT-L、SigLIP、DINOv2、Qwen-VL 系列、InternVL,以及20252026年的其他开放权重视觉编码器的主干──方案已经足够稳定,阅读这些论文时,除非它们明确说明不同处,否则可以假定采用这种块结构──
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart TB
-  Input[token sequence B x 197 x 768] --> B1[Block 1]
-  B1 --> B2[Block 2]
+  Input[词元序列 B x 197 x 768] --> B1[块 1]
+  B1 --> B2[块 2]
   B2 --> Dots[...]
-  Dots --> B12[Block 12]
-  B12 --> LN[Final LayerNorm]
-  LN --> Out[contextual tokens B x 197 x 768]
+  Dots --> B12[块 12]
+  B12 --> LN[最终层归一化]
+  LN --> Out[上下文化词元 B x 197 x 768]
 ```
 
 ```mermaid
 flowchart LR
-  Token[token x] --> N1[LayerNorm]
-  N1 --> Attn[multi-head self-attention]
-  Attn --> R1[+ residual]
-  R1 --> N2[LayerNorm]
-  N2 --> MLP[FFN: linear -> GELU -> linear]
-  MLP --> R2[+ residual]
-  R2 --> Out[token x']
+  Token[词元 x] --> N1[层归一化]
+  N1 --> Attn[多头自注意力]
+  Attn --> R1[+ 残差]
+  R1 --> N2[层归一化]
+  N2 --> MLP[FFN: 线性 -> GELU -> 线性]
+  MLP --> R2[+ 残差]
+  R2 --> Out[词元 x']
 ```
 
-### Trước LN vs sau LN
+### 前置与后置层归一化(Pre-LN vs post-LN)
 
-Transformer gốc đặt LayerNorm sau phần còn lại. Pre-LN (LayerNorm trước mỗi tầng phụ) là phiên bản mà mọi mô hình ngôn ngữ thị giác hiện đại sử dụng, bởi vì nó đào tạo ổn định mà không cần các thủ thuật nóng lên tốc độ học tập. Sự khác biệt là một đường trong đường đi phía trước, và dòng chảy gradient ở độ sâu 12+ là đêm và ngày.
+LayerNorm là phiên bản được sử dụng cho mô hình ngôn ngữ hình ảnh hiện đại, vì nó không cần học tốc độ dự kiến để có thể tập luyện ổn định. Sự khác biệt chỉ là một dòng mã trong quá trình truyền tải, nhưng trong 12 tầng và các mạng sâu hơn, độ lưu lượng biểu hiện khác biệt rất lớn.
 
-### Sự chú ý tự chủ nhiều đầu
+### 多头自注意力 ((Multi-head self-attention)
 
-Mỗi đầu sẽ chiếu các đường dẫn biểu tượng cho riêng mình `(query, key, value)`ba chiều kích `head_dim = hidden / num_heads`- Với `hidden = 768`và `heads = 12`, mỗi đầu đều có`dim = 64`. 12 đầu đi ngang, sau đó các đầu ra của chúng lại kết hợp với chiều 768 và đi qua một dự đoán đầu ra. Điểm của nhiều đầu là một đầu có thể học "ngắm nhìn mắt mèo" trong khi một đầu khác học "ngắm nhìn gradient nền" mà không bị can thiệp.
+Mỗi đầu sẽ đưa ra một tập hợp 3 tập hợp.`(query, key, value)`,维度为`head_dim = hidden / num_heads``hidden = 768`且 `heads = 12`时, mỗi đầu có `dim = 64`◊ 12 đầu và đi tính toán chú ý, sẽ lại xuất phát phát phát phát phát phát phát phát phát phát phát phát phát chiếu, và đi qua xuất phát phát phát phát phát chiếu.
 
-### Tại sao sự mở rộng 4x tiếp theo
+### Tại sao sử dụng 4 倍前扩展 (( Tại sao mở rộng 4x feed-forward)
 
-FFN đi`hidden -> 4 * hidden -> hidden`Các yếu tố 4 là kinh nghiệm và đã giữ trên các biến đổi ngôn ngữ và tầm nhìn kể từ năm 2017. nhỏ hơn (2x) không phù hợp; lớn hơn (8x) vượt quá ngân sách dữ liệu cố định. MLP là nơi mô hình lưu trữ hầu hết các dữ liệu được học, và trung tâm rộng hơn là nơi họ ngồi.
+前网络(FFN) thực hiện `hidden -> 4 * hidden -> hidden`, trung gian sử dụng GELU──系数 4 từ kinh nghiệm, kể từ năm 2017 đã được sử dụng trong ngôn ngữ và hình ảnh Transformer── trong ngân sách dữ liệu cố định, hơn nhỏ hơn 2 lần sẽ không phù hợp, hơn lớn hơn 8 lần sẽ quá phù hợp── đa tầng cảm nhận máy (MLP) lưu trữ hầu hết các sự kiện được học trong mô hình, trong khi những sự kiện này nằm trong tầng trung gian rộng hơn──
 
-| Component | Parameters at ViT-Base scale |
+| 组件 | ViT-Base 规模下的参数量 |
 |-----------|------------------------------|
-| qkv projection per block | `3 * 768 * 768 = 1.77M` |
-| output projection per block | `768 * 768 = 590K` |
-| FFN per block (4x expansion) | `2 * 768 * 4 * 768 = 4.72M` |
-| LayerNorm per block | `4 * 768 = 3K` |
-| Total per block | about 7.1M |
-| 12 blocks | about 85M |
-| Plus front end | about 86M total |
+| 每块的 qkv 投影 | `3 * 768 * 768 = 1.77M` |
+| 每块的输出投影 | `768 * 768 = 590K` |
+| 每块的 FFN（4 倍扩展） | `2 * 768 * 4 * 768 = 4.72M` |
+| 每块的层归一化 | `4 * 768 = 3K` |
+| 每块合计 | 约 710 万 |
+| 12 个块 | 约 8500 万 |
+| 加上前端 | 总计约 8600 万 |
 
-ViT-Base là một bộ mã hóa tham số 86M. Điều đó nhỏ đối với các tiêu chuẩn 2026 (SigLIP-So400M là 400M, Qwen-VL ViT là 675M), nhưng kiến trúc là giống nhau cho đến chiều rộng và chiều sâu.
+ViT-Base là một bộ lập trình có 86 triệu tham số. Theo tiêu chuẩn năm 2026, quy mô này nhỏ hơn: SigLIP-So400M là 4 tỷ, ViT của Qwen-VL là 6,75 tỷ, nhưng ngoại trừ chiều rộng và độ sâu, cấu trúc hoàn toàn giống nhau.
 
-### Mặt nạ nguyên nhân hay không?
+### Có cần phải 因果掩码 (nỗi mặt nạ gây ra hay không?)
 
-Vision Transformers chỉ có mã hóa và hai chiều: token `i`có thể tham dự để token `j`Không có mặt nạ. Sự chú ý chéo bên giải mã trong bài học 61 sẽ sử dụng một mặt nạ nguyên nhân, nhưng bên trong bộ mã hóa thị giác, sự chú ý được kết nối hoàn toàn.
+视觉 Transformer  chỉ có bộ lập trình, và là hai chiều: đối với bất kỳ từ nào đối với, từ `i`Tất cả đều có thể quan tâm đến từ ngữ.`j`△ không sử dụng ẩn dụ. ◦ Bài học 61 课解码器中的文本自注意力会使用因果掩码.
 
-### Những gì token CLS học được
+### CLS 词元学到了什么(Những gì token CLS học được)
 
-Các mã thông báo CLS bắt đầu như một tham số được học, không có nội dung bản vá riêng của mình, và tích lũy thông tin thông qua sự chú ý trên mỗi khối.
+CLS 词元 ban đầu là một tham số có thể học được, tự nó không có nội dung của khối hình ảnh, và thông qua mỗi khối tập trung thông tin. Đến cuối cùng, CLS 行 trở thành tổng thể mô hình của mô hình.
 
 ```figure
 ch-cls-funnel
 ```
 
-## Hãy xây dựng nó
+## 动手构建(Xây dựng nó)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-- `MultiHeadSelfAttention`, với `qkv`và dự đoán đầu ra, toán học chú ý sản phẩm điểm quy mô, và khẳng định hình dạng.
-- `FeedForward`, 4x mở rộng GELU MLP.
-- `Block`, một khối trước LN bao gồm các lớp phụ trọng tâm và cấp dữ liệu tiếp theo với dư thừa.
-- `ViT`, một đống 12 khối với một LayerNorm cuối cùng.
-- `VisionEncoder`, những dây nào `VisionFrontEnd`Từ bài học 58 đến `ViT`đống và phơi bày một `forward()`trả lại chuỗi ngữ cảnh và vector CLS tập hợp.
-- Một bản demo chạy một hình ảnh cố định tổng hợp 224x224 thông qua bộ mã hóa đầy đủ và in hình đầu vào, hình thức ra, số parameter và chuẩn CLS ở mỗi lớp khác.
+- `MultiHeadSelfAttention`:包含 `qkv`和输出投影、缩放点积注意力(Scaled Dot-product Attention) tính toán,以及形状断言──
+- `FeedForward`: sử dụng 4 lần mở rộng GELU MLP
+- `Block`Thông qua sự khác biệt kết nối tập hợp tập trung chú ý với các khối của lớp trước.
+- `ViT`: 堆叠 12 个块, và cuối cùng thực hiện lớp归一化.
+- `VisionEncoder`:将第 58 课的`VisionFrontEnd`接入 `ViT`堆, cung cấp trở lại trên và dưới văn hóa chuỗi và tích lũy CLS hướng số lượng `forward()`
+- Một mô tả: sẽ được tổng hợp 224x224 hình ảnh được gửi vào bộ lập trình viên hoàn chỉnh, in in hình dạng, in out hình dạng, số lượng, cũng như CLS 范 số của mỗi tầng.
 
-Đi đi.
+运行:
 
 ```bash
 python3 code/main.py
 ```
 
-Khả năng: thiết bị được mã hóa với `(1, 197, 768)`Tăng-sơ. Tỷ lệ CLS di chuyển lên khi các lớp kết hợp, sau đó ổn định tại LayerNorm cuối cùng.
+输出: 具被编码为 `(1, 197, 768)`张量── theo từng tầng, CLS 范 số lên thay đổi, sau đó ở cuối cùng các tầng kết hợp được ổn định── tổng số các yếu tố của báo cáo là khoảng 86000000──
 
-## Sử dụng nó
+## 使用场景(Tận dụng nó)
 
-Các mã hóa được định nghĩa ở đây là, cho đến chiều rộng và chiều sâu, cùng một khối khối mà được gửi vào bên trong mỗi VLM trọng lượng mở trong năm 2025-2026.
+Ngoài chiều rộng và chiều sâu, các bộ lập trình được định nghĩa ở đây giống với các mô hình ngôn ngữ mở quyền trọng thể trong VLM trong năm 2025-2026:
 
-- **Width and depth.**ViT-Large là `hidden=1024, depth=24, heads=16`; SigLIP So400M là `hidden=1152, depth=27, heads=16`- Cùng một khu.
-- **Pooling head.**CLS pooling (đọc bài này) vs trung bình pooling (SigLIP) vs tập trung sự chú ý (sau này VLMs).
-- **Position handling.**Phương pháp toán khối không thay đổi.
-- **Register tokens.**DINOv2 cung cấp thêm 4 token được học thêm một dòng mã.
+- **宽度与深度。**ViT-Large 为 `hidden=1024, depth=24, heads=16`SigLIP So400M 为`hidden=1152, depth=27, heads=16`块 giống nhau
+- **池化头。**CLS 池化(本课) 平均池化(SigLIP) hoặc chú ý池化(后续 VLM) ⋅
+- **位置处理。**固定正弦位置 (第 58 课) 、可学习一维位置、ALiBi 或二维旋转位置嵌入(2D RoPE) ・块的数学计算不变──
+- **寄存器词元（Register Tokens）。**DINOv2 前置 4 个额外可学习词元, chỉ cần một dòng代码.
 
-Bảng khối này là nền, các bài học tiếp theo (60-63) đứng trên đó.
+Đây là nền tảng của nó.
 
-## Các thử nghiệm
+## 测试(Các thử nghiệm)
 
-`code/test_main.py`bao gồm:
+`code/test_main.py`覆盖:
 
-- một khối duy nhất duy trì hình dạng và không thay đổi với kích thước lô nhập
-- điểm chú ý tổng cộng đến một dọc theo trục chính (softmax sanity)
-- Các đường residual được dây (tổng 0 vẫn tạo ra đầu ra không bằng 0 thông qua token CLS)
-- Một 4 lớp xếp hàng đi trước tạo ra hình dạng đúng
-- dòng chảy gradient đến dự đoán vá từ sản xuất CLS
+- Một khối duy trì hình dạng, và tính chất này không theo nhập khẩu số lượng thay đổi lớn
+- chú ý phần tử số dọc theo các trọng tâm và cho một(mối mềm  hợp lý kiểm tra)
+- Rõ ràng là đã kết nối (không có kết nối)
+- 4 tầng tích tụ trước hướng truyền hình tạo ra hình dạng chính xác
+- 梯度能够从 CLS 输出流向图像块投影
 
-Đi xem chúng:
+运行测试:
 
 ```bash
 python3 -m unittest code/test_main.py
 ```
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm mã đăng ký (4 vector học được prepend sau CLS) và chạy lại. So sánh độ mượt mà của bản đồ chú ý thông qua sự phân phối softmax trên lớp cuối cùng.
+1. 添加寄存器词元(CLS 后前置 4 个可学习向量)并重新运行──通过最后层软max 分布的,比较注意力图的平滑程度──
 
-2. Thay đổi trước LN cho sau LN và đào tạo một thời đại trên một bộ phân loại hình tổng hợp.
+2. Để phân loại lớp trước, hãy phân loại lớp sau, hãy tập luyện trên các thiết bị phân loại hình dạng tổng hợp.
 
-3. Thực hiện che giấu nguyên nhân như một `attn_mask`Đối tượng này được sử dụng như một khối decoder.`(seq, seq)`, hình ba góc dưới.
+3. Để kết quả được thực hiện`attn_mask`参数, để cùng một khối có thể được sử dụng lại để giải mã khối.`(seq, seq)`, là                                                                                                                                                                                                                            
 
-4. Tạo hồ sơ một con đường đi trước ở kích thước lô 1, 8, 64 với `torch.profiler`MLP chiếm ưu thế thời gian tường, không phải sự chú ý.
+4. 用 `torch.profiler`Trong số đó, 1/864 lần phân tích một lần tiến về phía trước truyền tải MLP cấp chủ yếu là thời gian thực tế, chứ không phải là mức độ chú ý.
 
-5. Thay thế một đầu chú ý của các dự đoán q-k-v với một bộ điều chỉnh LoRA cấp thấp, đóng băng phần còn lại, và xác minh gradient chỉ chảy ở nơi bạn mong đợi.
+5. Để thay thế một cái đầu chú ý của một cái đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu đầu
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What it means |
+| 术语 | 含义 |
 |------|---------------|
-| Pre-LN | LayerNorm applied before each sub-layer instead of after |
-| Self-attention | Each token attends to every other token in the same sequence |
-| Multi-head | The hidden dim is split across `H` independent attention heads |
-| FFN expansion | The feed-forward layer widens to `4 * hidden` before contracting |
-| CLS pooling | Use the first token's final hidden state as the image summary |
+| 前置层归一化（Pre-LN） | 在每个子层之前而非之后执行 LayerNorm |
+| 自注意力（Self-attention） | 每个词元关注同一序列中的所有其他词元 |
+| 多头（Multi-head） | 隐藏维度分配给 `H` 个独立注意力头 |
+| 前馈扩展（FFN Expansion） | 前馈层先扩展到 `4 * hidden`，再收缩 |
+| CLS 池化（CLS Pooling） | 使用首个词元的最终隐藏状态作为图像摘要 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- Một hình ảnh có giá trị 16x16 từ (ViT, 2021) cho công thức mã hóa.
-- DINOv2 (2023) cho các token đăng ký và mục tiêu tự giám sát trước khi đào tạo.
-- SigLIP (2023) cho biến thể chia sẻ trung bình và lỗ tương phản sigmoid được sử dụng trong bài học 62.
+- 一张图像相当于16x16个词(Một hình ảnh có giá trị 16x16 từ,ViT,2021), hiểu编码器方案。
+- DINOv2(2023), hiểu寄存器词元和自监督预训练目标──
+- SigLIP(2023), hiểu được sự biến đổi trung bình của khối lượng, cũng như việc sử dụng sigmoid đối với tỷ lệ mất tích.

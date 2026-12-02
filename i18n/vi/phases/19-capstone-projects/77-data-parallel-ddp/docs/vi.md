@@ -1,26 +1,26 @@
-# DDP Dữ liệu song song từ đầu
+# Từ零实现数据并行 DDP(Data Parallel DDP Từ đầu)
 
-> DistributedDataParallel là một cái nón trên đỉnh allreduce. Bị gói một mô hình, phát các tham số ban đầu từ hàng không 0 để mỗi hàng không bắt đầu giống nhau, lắp đặt một cái nón ngược trên mỗi tham số phát ra một allreduce của gradient, và phần còn lại là giảm gradient.
+> DistributedDataParallel is allreduce 之上的子── gói mô hình, từ cấp 0 广播初始参数, làm cho từng cấp 起点一致, cho mỗi参数 lắp đặt ngược向子 để thực hiện đối với thang allreduce,剩下就是梯度下降── toàn bộ mô hình chỉ có 200 行──
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 19 Track C lessons 42-49
-**Time:** ~90 min
+**Prerequisites:** 阶段 19 路线 C 第 42–49 课
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Đưa dây a `DistributedDataParallel`-mở hình dạng đưa ra các tham số ban đầu và giảm độ nghiêng sau khi quay trở lại.
-- Spawn N CPU xếp hạng với `torch.multiprocessing.spawn`trên nền đen tối với tập tin dựa trên cuộc hẹn.
-- Hiển thị độ đúng của tần số-tự đồng bộ bằng cách đào tạo cùng một mô hình trên cùng một dữ liệu theo trình tự và hiển thị sự tương đương của các tham số mỗi bước.
-- Bảo vệ việc sử dụng các thùng (sự hợp nhất gradient) và chồng chéo (comm trong thời gian ngược) như hai thay đổi biến một DDP làm việc thành một DDP sản xuất.
+- 连接具有 `DistributedDataParallel`形式的包装器,广播初始参数 và ngược向传播后全归约梯度──
+- 用 `torch.multiprocessing.spawn`启动 N 个 CPU cấp độ, sử dụng gloo 后端和基于文件的会议──
+- Để tập luyện cùng mô hình và chuỗi dữ liệu, hiển thị giá cả các tham số từng bước, chứng minh độ phù hợp.
+- 论证分桶 (梯度融合) 和重叠 (反向时通信) làm thế nào sẽ có thể vận hành DDP 变为生产 DDP。
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một mô hình 1 tỷ tham số với 12 GB kích hoạt không phù hợp với một GPU tiêu dùng. Ngay cả khi phù hợp, đào tạo mất vài tuần. Dữ liệu song song chia các lô trên các hàng N, mỗi hàng tính toán về phía trước và phía sau trên mảnh của nó, và tại mỗi bước các gradient của mỗi hàng được tổng hợp để tất cả các N sao chép vẫn giống nhau.
+Có 10 tỷ tham số và 12 GB mô hình hoạt động không thể đặt vào một khối GPU tiêu dùng cấp dưới. Ngay cả khi được bỏ ra, đào tạo cũng cần một số tuần.
 
-Nếu không có sự đồng bộ hóa gradient, các bản sao N sẽ phân biệt theo bước 2. Mô hình không còn là "một mô hình được đào tạo trên nhiều dữ liệu" nữa, nó là N mô hình riêng biệt mà xảy ra chia sẻ trọng lượng ban đầu. Với sự đồng bộ hóa gradient được thực hiện kém (một allreduce mỗi tham số, không có chồng chéo, không có bucketing) mạng lưới là nút thắt và GPU đang chờ đợi dây. Công trình của DDP đang làm cho sự đồng bộ hóa gradient gần như tự do so với tính toán. PyTorch DDP theo quy luật đạt được điều đó bằng cách lấp lánh gradient, chồng chéo tất cả giảm với lớp tiếp theo trở lại, và sử dụng NCCL trên NVLink. Chúng ta có thể làm cả ba trên CPU với Glow và học cùng một bài học.
+Không có thang tự,N 个副本 đến bước 2 được phân chia. Nó không còn là một mô hình sử dụng nhiều hơn dữ liệu đào tạo, mà là sự chia sẻ trọng lượng ban đầu của mô hình độc lập. Nó làm việc kém hơn. Mỗi tham số một lần tất cả giảm, không chồng lên, không phân桶), mạng trở thành một chai, GPU không và truyền tải.
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 sequenceDiagram
@@ -28,102 +28,102 @@ sequenceDiagram
   participant R1 as rank 1
   participant R2 as rank 2
   participant R3 as rank 3
-  R0->>R1: broadcast params
-  R0->>R2: broadcast params
-  R0->>R3: broadcast params
-  Note over R0,R3: forward + backward on own shard
-  R0->>R1: allreduce grad bucket
-  R1->>R2: allreduce grad bucket
-  R2->>R3: allreduce grad bucket
-  R3->>R0: allreduce grad bucket
-  Note over R0,R3: optimizer.step on identical grads
+  R0->>R1: 广播参数
+  R0->>R2: 广播参数
+  R0->>R3: 广播参数
+  Note over R0,R3: 在各自分片上前向 + 反向
+  R0->>R1: 全归约梯度桶
+  R1->>R2: 全归约梯度桶
+  R2->>R3: 全归约梯度桶
+  R3->>R0: 全归约梯度桶
+  Note over R0,R3: 基于相同梯度执行 optimizer.step
 ```
 
-### Ba hoạt động cần thiết của DDP
+### DDP 所需三种操作 (DDP cần 3 hoạt động)
 
-| Stage | Collective | Why |
+| 阶段 | 集合通信 | 原因 |
 |-------|-----------|-----|
-| Init | broadcast from rank 0 | Every rank starts with the same parameters |
-| After backward | allreduce of each grad | The mean gradient is what the optimiser steps on |
-| Sometimes | broadcast of buffers | Batchnorm running stats stay synchronised |
+| 初始化 | 从 rank 0 广播 | 各 rank 从相同参数开始 |
+| 反向后 | 全归约各梯度 | 优化器基于平均梯度更新 |
+| 某些时候 | 广播缓冲区 | 批归一化运行统计保持同步 |
 
-### Tại sao có nghĩa là không có tổng
+### 为何用平均值而非和 ( Tại sao có trung bình và không có tổng)
 
-Allreduce-SUM chia bằng world_size cho phép chuyển đổi tỷ lệ trung bình. Trung bình không thay đổi với world_size: một tỷ lệ học tập được điều chỉnh ở một bậc làm việc tại bốn bậc bởi vì độ lớn của gradient mỗi bước không thay đổi. Allreduce-SUM mà không có phân chia buộc bạn phải điều chỉnh lại tỷ lệ học tập mỗi khi bạn thay đổi kích thước cluster. DDP lật SUM và chia; làm tương tự trong bài học.
+Allreduce-SUM Không trừ bằng world_size 得到平均梯度──平均值不随 world_size 变化:单级 调好的学习率可用于四级,因为每步梯度量级不变──Allreduce-SUM 不除,就迫使每次改变集群大小都重新调学习率──DDP 包装 SUM 并做除法,本课也如此──
 
-### Tại sao các gradient vỏ
+### 为何梯度分桶 (( Tại sao các gradient vỏ)
 
-Một biến thể có hàng ngàn tensor tham số. Một allreduce mỗi tensor trả giá cho tầng độ trễ tối đa hàng ngàn lần. DDP nhóm gradient thành ~ 25 MB bucket và phát hành một allreduce mỗi bucket. cùng tổng byte di chuyển qua dây nhưng độ trễ được giảm trên bucket. Đối với mô hình nhỏ của bài học chúng tôi nhóm mọi thứ thành một bucket; cấu trúc là những gì mang lại qua.
+Transformer có hàng ngàn parameter 张量── mỗi 张量一次 allreduce 会支付 hàng ngàn lần gloo 延迟下限──DDP sẽ gradiente合为约25 MB 桶, mỗi桶 một lần allreduce──传输总字节数不变,但延迟在桶内摊销──本课微型模型将全部 gradiente放入一个桶;可迁移的是这个结构──
 
-### Tại sao lại đập hạt giống
+### 为何固定种子 (( Tại sao đinh hạt giống)
 
-Mỗi cấp bậc phải gọi`torch.manual_seed(seed + rank)`để trộn nhưng `torch.manual_seed(seed)`cho parameter init. Một hạt giống chia sẻ duy nhất có nghĩa là mỗi cấp độ thấy cùng một thứ tự hàng loạt (trận bại dữ liệu song song; một hạt giống cụ thể cho các parameter có nghĩa là các tham số ban đầu không đồng ý bởi float epsilon và sự đồng bộ hóa gradient không còn làm cho các bản sao giống nhau.
+Các cấp độ phải sử dụng`torch.manual_seed(seed + rank)`打乱数据, dùng `torch.manual_seed(seed)`Các phân tích khởi nghiệp chỉ sử dụng chia sẻ hạt giống gây rối dữ liệu sẽ cho phép từng cấp độ xem cùng một loạt thứ tự, trái ngược với các dữ liệu cùng đi; đối với các phân tích, việc phát sóng bắt đầu từ cấp độ 0 khi xây dựng là chìa khóa để giữ cho mỗi bản sao phù hợp, nó sẽ bao gồm mỗi cấp độ từ giá trị khởi nghiệp.
 
 ```figure
 ci-ddp-grad-sync
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-- `MiniMLP`: một MLP 3 lớp đủ nhỏ để hội tụ trong vài giây, đủ lớn để phơi bày dây.
-- `DistributedDataParallel(model, world_size)`: phát sóng các thông tin trong thời gian xây dựng, trả lại một gói mà `sync_grads`chia tích lũy tất cả giảm tổng các sinh viên tốt nghiệp theo kích thước thế giới.
-- `worker(rank, world_size, ...)`: vòng đào tạo đầy đủ với `torch.distributed`init over gloo, đi về phía trước, trở lại, đồng bộ, bước.
-- `_reference_single_process_loop(...)`: tập hợp cùng một mô hình trên cùng một dữ liệu theo trình tự trên một bậc, được sử dụng bởi thử nghiệm cho bằng bằng số bằng các tham số sau mỗi bước.
+- `MiniMLP`: 3 tầng MLP, nhỏ đến vài giây, lớn đến đủ để thể hiện logic kết nối.
+- `DistributedDataParallel(model, world_size)`: xây dựng时广播参数, quay lại đóng gói,其 `sync_grads`sẽ tích lũy tất cả giảm 求和梯度除以世界_size.
+- `worker(rank, world_size, ...)`: Complete training cycle, chứa toàn bộ `torch.distributed`Đổi lại, tiến lên, ngược lại, cùng tiến lên, mới.
+- `_reference_single_process_loop(...)`: trên một thứ tự trên cùng một thứ tự dữ liệu tập luyện mô hình tương tự, được sử dụng để thử nghiệm giá từng bước từng chữ số.
 
-Đi đi.
+运行:
 
 ```bash
 python3 code/main.py
 ```
 
-Kết quả: một bảng đào tạo từng bước so sánh mất mát và số kiểm tra tham số của một quá trình với chạy DDP trên 4 hàng. Hai con đường tạo ra các đường cong mất mát giống nhau để lơ lửng epsilon, chứng minh sự đồng bộ hóa gradient là chính xác.
+输出: biểu đồ tập luyện từng bước, đối với các quá trình đơn với 4 cấp độ DDP của mất mát và các tham số thử nghiệm và―― hai đường dẫn của mất mát cong cong cong trong浮点 epsilon 内一致, chứng minh thang độ đồng bộ chính xác――
 
-## Các mô hình sản xuất trong tự nhiên
+## 真实生产模式(Phần thức sản xuất trong tự nhiên)
 
-Ba mô hình làm DDP cứng đủ để vận chuyển.
+三种模式使 DDP 足够稳健,可供交付──
 
-**Find unused parameters.**Một số đường dẫn tiến qua các tham số theo điều kiện (từ sớm, hỗn hợp các chuyên gia router). các tham số bị bỏ qua không có gradient, nhưng cái nón sẵn sàng của DDP vẫn chờ đợi chúng và tất cả giảm bớt các ổ cắm. `find_unused_parameters=True`DDP sẽ xem các tham số nào có gradient trước khi giảm. chi phí là một bước đi biểu đồ mỗi bước, vì vậy hãy bỏ nó trừ khi các chi nhánh phía trước của bạn.
+**找出未使用参数。**Một số đường lối trước có điều kiện nhảy qua các tham số, nhưng DDP 桶就绪子 vẫn chờ đợi chúng, tất cả giảm vì chết khóa.`find_unused_parameters=True`Hãy xem xem DDP có được mức độ nào. Giá cả là mỗi bước qua biểu đồ tính toán, vì vậy, trước phải đóng cửa.
 
-**Static graph optimisation.**Khi phía trước ổn định qua các bước, `static_graph=True`DDP tính toán trước lịch trình rác. Optimize quan trọng ở quy mô: tính toán trước tiết kiệm một vài ms mỗi bước mà hợp lại trên 10000 bước.
+**静态图优化。**Mỗi bước tiến lên một thời điểm ổn định,`static_graph=True`允许 DDP 预计算桶调度──规模大时很重要: mỗi bước省几毫秒,累积 10000 步便可观──
 
-**Gradient accumulation needs care.**Tiếp tục tích lũy gradient trên K microbatch mà không đồng bộ hóa mỗi microbatch là một chiến thắng 10x thông qua. DDP phơi bày `no_sync()`như một người quản lý bối cảnh dừng lại tất cả mọi thứ sau khi lùi lại.
+**梯度累积需谨慎。**累积 K 个微批次不逐步,可带来10倍吞吐收益;;DDP 提供上下文管理器 `no_sync()`, tạm dừng ngược lại sau tất cả giảm đi.  quên nó là làm trắng K sau tất cả giảm đi, thấm xuống xuống đáy bộ.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Các mô hình sản xuất:
+生产模式:
 
-- **PyTorch DDP.**Việc thực hiện theo luật pháp. `torch.nn.parallel.DistributedDataParallel(model)`Các dây bucketing, chồng chéo, và không_sync ngữ cảnh.
-- **HuggingFace Accelerate.**Thêm một máy phóng để xử lý `torchrun`Vị trí và hình mẫu, cùng một DDP dưới nắp.
-- **Megatron-LM data parallel.**Kết hợp DDP với song song tensor cho các mô hình lớn; mảnh song song dữ liệu là mô hình tất cả giảm sau trở lại.
+- **PyTorch DDP。**标准实现――`torch.nn.parallel.DistributedDataParallel(model)`连接分桶、重叠和 no_sync 上下文。
+- **HuggingFace Accelerate。**增加处理 `torchrun`环境变量和模型包装的启动器, tầng dưới vẫn là DDP──
+- **Megatron-LM 数据并行。**Đối với bộ DDP mô hình lớn và cùng hành động với khối lượng; phần cùng hành động dữ liệu vẫn là ngược chiều sau tất cả giảm.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học 78 (ZeRO sharding) thay thế các tham số allreduce bằng reduce_scatter để mỗi cấp chỉ lưu trữ các mảnh của trạng thái tối ưu hóa. Bài học 81 kết hợp DDP với ZeRO vào demo cuối đến cuối.
+Chương 78 课 ZeRO 分片用减少_scatter 替换 từng参数 allreduce,使 mỗi cấp chỉ tồn tại riêng phân mảnh của trạng thái tối ưu hóa.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm các bình gradient có kích thước có thể cấu hình và đo tốc độ so với một tất cả giảm-per-pharameter trên một mô hình sâu hơn.
-2. Thực hiện`no_sync()`như một người quản lý bối cảnh và xác minh sự tích lũy gradient phù hợp với một đường cơ sở đơn quá trình trên K microbatches.
-3. Thêm một `find_unused_parameters`chế độ khi người đi trước đôi khi bỏ qua một trong các lớp MLP; mà không có cờ chạy nên bị tắc nghẽn.
-4. Thay thế gloo bằng `torch.distributed.barrier()`- chỉ đồng bộ hóa để cảm nhận sự khác biệt giữa đồng bộ hóa dựa trên allreduce và dựa trên rào cản.
-5. Đánh giá chi phí chung của tần suất đồng bộ hóa như là một phần thời gian bước cho kích thước lô 1, 16, 256 và giải thích quy mô.
+1. Tăng được quy định các thùng độ lớn, giảm tốc độ của các số liệu so với các mô hình sâu hơn.
+2. sẽ`no_sync()`实现为上下文管理器,验证 K 个微批次累积与单进程基线一致.
+3. 增加 `find_unused_parameters`模式,让前向有时跳过一个 MLP层;不设标志时运行应死锁──
+4. 将 gloo 替换为只用 `torch.distributed.barrier()`Đồng thời, cơ hội dựa trên tất cả giảm thiểu sự khác biệt với dựa trên rào cản đồng bộ.
+5. Trong số số 1 ̊16 ̊256 ̊2, tỷ lệ đo thang cùng với tỷ lệ đo lường, và giải thích quy tắc quy mô nhỏ hơn.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| DDP | "Data parallel" | Wrapper that broadcasts params and allreduces grads each step |
-| Bucket | "Fuse grads" | Group N small allreduces into one large one |
-| Overlap | "Hide comm" | Issue allreduce while later layers still computing backward |
-| no_sync | "Accumulate" | Skip the post-backward allreduce for gradient accumulation |
-| find_unused | "Branchy forward" | Detect parameters with no grad before reducing |
+| 分布式数据并行（DDP） | “数据并行” | 每步广播参数、全归约梯度的包装器 |
+| 桶（Bucket） | “融合梯度” | 将 N 个小 allreduce 合为一个大操作 |
+| 重叠（Overlap） | “隐藏通信” | 后续层仍在反向计算时发起 allreduce |
+| no_sync | “累积” | 为梯度累积跳过反向后的 allreduce |
+| find_unused | “有分支的前向” | 归约前检测无梯度参数 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [PyTorch DistributedDataParallel docs](https://pytorch.org/docs/stable/generated/torch.nn.parallel.DistributedDataParallel.html)
-- [PyTorch DDP internals tutorial](https://pytorch.org/tutorials/intermediate/ddp_tutorial.html)
-- [Li et al, PyTorch Distributed: Experiences on Accelerating Data Parallel Training](https://arxiv.org/abs/2006.15704)
-- Giai đoạn 19 Bài học 76 - các tập thể DDP được xây dựng trên
-- Giai đoạn 19 Bài học 78 - ZeRO chia nhỏ thay thế per-param allreduce bằng reduce_scatter
+- [PyTorch DistributedDataParallel 文档](https://pytorch.org/docs/stable/generated/torch.nn.parallel.DistributedDataParallel.html)
+- [PyTorch DDP 内部机制（Internals）教程](https://pytorch.org/tutorials/intermediate/ddp_tutorial.html)
+- [Li 等：PyTorch Distributed：加速数据并行训练的经验（Experiences on Accelerating Data Parallel Training）](https://arxiv.org/abs/2006.15704)
+- 阶段 19 第 76 课:DDP 所依赖的集合通信
+- 阶段 19 第 78 课: ZeRO 分片用减少_scatter 替换逐参数 tất cả giảm

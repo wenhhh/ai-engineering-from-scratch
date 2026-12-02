@@ -1,70 +1,70 @@
-# Sự chú ý nhiều người
+# 多头自注意力 ((Multi-Head Self-Attention)
 
-> Một dự án tuyến tính, ba góc nhìn, đầu song song H, một mặt nạ.
+> Một lần chiếu trực tuyến, ba lần nhìn, một đoạn đường, một đoạn ẩn dụ.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 04 lessons, Phase 07 transformer lessons, Lessons 30 through 32 of this phase
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 04 的课程、阶段 07 的 Transformer 课程、本阶段第 30 至 32 课
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
-- Thực hiện một dự đoán Query/Key/Value được phân phối theo loạt như một lớp tuyến tính đơn lẻ được chia thành các đầu H.
-- Lập toán sự chú ý của sản phẩm điểm với sự bình thường hóa và xử lý dtype đúng.
-- Lắp một mặt nạ nguyên nhân để ngăn chặn một vị trí không được tiếp cận với các vị trí trong tương lai.
-- Kiểm tra trọng lượng chú ý mỗi đầu để tìm ra một đầu vào cố định và lý luận về những gì mỗi đầu nhìn vào.
-- Tập một khối chú ý nhỏ trên một nhiệm vụ đồ chơi và xem mất mát rơi khi các đầu chuyên.
+## Học tập mục tiêu (Sự học tập mục tiêu)
+- Sử dụng một lớp tính để thực hiện lượng truy vấn/key/value (query/key/value)
+- Sử dụng đúng sự phân tích và xử lý kiểu dữ liệu, tính toán tập trung điểm tích chú ý
+- 应用因果掩码 (tạm dịch: 原因掩码)  原因掩码 (tạm dịch: 原因掩码)  原因掩码 (tạm dịch: 原因掩码)  原因掩码 (tạm dịch: 原因掩码)  原因掩码 (tạm dịch: 原因掩码)  原因掩码 (tạm dịch: 原因掩码)  原因掩码 (tạm dịch: 原因掩码)  原因掩码 (tạm dịch: 原因掩码)  原因掩码 (tạm dịch: 原因掩码)  原因掩码 (tạm dịch: 原因掩码)  原因掩掩码)  原因掩掩掩掩掩 (tạm dịch: 原因掩掩掩掩掩)  防止某位置关注未来位置
+- 检查固定输入的头脑注意力权重,分析每个头脑关注什么──
+- Trong nhiệm vụ chơi game tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập tập
 
 ```figure
 cap-multihead-attention
 ```
 
-## Tâm
+## 总体框架(Tình khung)
 
-Sự chú ý là chức năng cho phép đại diện của một token thu hút thông tin từ các token khác trong cùng một chuỗi. Sự chú ý tự nghĩa là các truy vấn, khóa và giá trị đều được lấy từ cùng một đầu vào.
+chú ý) để biểu hiện một từ có thể lấy thông tin từ các từ khác trong cùng chuỗi. tự chú ý) nghĩa là hỏi, khóa và giá trị đều xuất phát từ cùng một đầu vào.
 
-Mô hình thực hiện hiệu quả là một lớp tuyến tính mà dự án từ `D`đến`3 * D`và được cắt thành ba hình ảnh, sau đó được định dạng lại thành các đầu H kích thước`D // H`Matmul, softmax và weighted sum xảy ra khi các tensor hoạt động để các đầu chạy song song trên bộ đẩy.
+Mẫu thực hiện hiệu quả cao là sử dụng một từ.`D`投影到 `3 * D`của các lớp tính, sẽ kết quả cắt thành ba hình ảnh, tái tạo thành H 个大小平均为 `D // H`Các đầu: √√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√
 
-Bài học này xây dựng khối đó. Nó cũng thêm mặt nạ nguyên nhân để cùng một mã hoạt động như lớp chú ý trong mô hình ngôn ngữ chỉ có trình giải mã. Bài học tiếp theo xếp chồng khối thành một biến thể đầy đủ và bài học sau đó đào tạo nó.
+Bài học này xây dựng khối này, và gia nhập các kết quả ẩn chứa, để làm cho cùng một code có thể được sử dụng như một mô hình ngôn ngữ chỉ giải mã máy tính (một mô hình ngôn ngữ chỉ giải mã máy tính).
 
-## Hợp đồng hình dạng
+## 形状契约(Công ước hình dạng)
 
-Đáng nhập là `(B, T, D)`. Tạo ra là `(B, T, D)`Mặt nạ là`(T, T)`Bên trong khối các tensor trung gian có hình dạng`(B, H, T, d_head)`nơi `d_head = D // H`- Khá hạn là`D % H == 0`- Tôi không biết.
+输入为 `(B, T, D)`, xuất khẩu`(B, T, D)` 掩码为`(T, T)`hoặc có thể truyền đến hình dạng này.`(B, H, T, d_head)`, trong số đó `d_head = D // H`约束是 `D % H == 0`
 
 ```mermaid
 flowchart LR
-    A["(B, T, D) input"] --> B[Linear D -> 3D]
-    B --> C["split into Q, K, V"]
-    C --> D["reshape to (B, H, T, d_head)"]
+    A["(B, T, D) 输入"] --> B[线性层 D -> 3D]
+    B --> C["拆分为 Q、K、V"]
+    C --> D["重塑为 (B, H, T, d_head)"]
     D --> E["scores = Q @ K.T / sqrt(d_head)"]
-    E --> F[apply causal mask]
-    F --> G[softmax over keys]
+    E --> F[应用因果掩码]
+    F --> G[沿键维度执行 softmax]
     G --> H["context = weights @ V"]
-    H --> I["reshape to (B, T, D)"]
-    I --> J[output Linear D -> D]
-    J --> K["(B, T, D) output"]
+    H --> I["重塑为 (B, T, D)"]
+    I --> J[输出线性层 D -> D]
+    J --> K["(B, T, D) 输出"]
 ```
 
-Hai lớp tuyến tính (đợt chiếu QKV và dự án ra) là các tham số duy nhất trong khối.
+两个线性层 (QKV 投影和输出投影) là các tham số duy nhất trong khối.
 
-## Sự chia rẽ của QKV
+## QKV 拆分(QKV chia rẽ)
 
-Việc thực hiện ngây thơ có ba lớp tuyến tính riêng biệt, mỗi lớp cho Q, K và V. Một lớp hiệu quả có một lớp duy nhất tạo ra các kết quả.`3 * D`hai là tương đương về mặt toán học bởi vì ba lần nhân tử liệu riêng biệt bằng`(D, D)`trọng lượng chính xác là một matrix nhân bằng a `(3D, D)`trọng lượng của chúng.
+朴素实现有三个独立线性层,分别对应 Q、K、V──高效实现只使用一个输出 `3 * D`个特征层,再分分结果――二者在数学上等价,因为分别与三`(D, D)`权重矩阵相乘,恰好等于一个与它们堆积而成的`(3D, D)`权重矩阵相乘──
 
-Phiên bản hiệu quả nhanh hơn vì bộ tăng tốc khởi động một matmul thay vì ba. Nó cũng dễ dàng hơn để khởi tạo bởi vì ba phụ tử sống trong cùng một tensor tham số và có thể được khởi tạo cùng nhau.
+Phiên bản hiệu quả cao hơn, vì bộ tăng tốc chỉ khởi động một lần矩乘, thay vì ba lần. Nó cũng dễ dàng hơn để khởi động, vì ba phần矩阵 nằm trong cùng một số lượng, có thể cùng khởi động.
 
-## Đầu hình dạng lại
+## 多头形重塑 (Tình hình đầu được tái tạo)
 
-Sau khi chia, mỗi Q, K, V là `(B, T, D)`Để biến điều đó thành vấn đề chú ý song song H, chúng ta sẽ tái định hình thành`(B, T, H, d_head)`và chuyển sang `(B, H, T, d_head)`- Cỡ đầu bây giờ nằm cạnh kích thước lô, vì vậy PyTorch coi sự chú ý mỗi đầu như là một hoạt động lật lật.`B * H`Các trường hợp độc lập.
+拆分后, hình dạng của Q、K、V trung bình`(B, T, D)`Để biến chúng thành vấn đề tập trung, trước tiên tái tạo cho`(B, T, H, d_head)`, tái chuyển đổi cho `(B, H, T, d_head)` Hiện tại, kích thước của các khối lượng gần nhau, vì vậy PyTorch sẽ tập trung vào các khối lượng khác nhau.`B * H`Một ví dụ độc lập về hoạt động hàng loạt.
 
-D_head dimension vẫn ở lại cuối cùng để điểm số matmul `Q @ K.transpose(-2, -1)`Kết quả là:`(B, H, T, T)`điểm chú ý mỗi người.
+D_head 维度 giữ ở cuối cùng,使分数矩阵乘法 `Q @ K.transpose(-2, -1)`Ưu điểm của nó, được hình thành`(B, H, T, T)`                                                                                                                                                                                                                                                              
 
-## Tăng quy mô
+## 缩放(Scaling)
 
-Điểm số được chia bằng `sqrt(d_head)`Nếu không có quy mô đó, các sản phẩm điểm phát triển như`d_head`tăng lên và đẩy Softmax vào một chế độ nơi một mục có gần như toàn bộ khối lượng và các mục khác là biến mất nhỏ.`sqrt(d_head)`giữ sự khác biệt của điểm số gần như không đổi giữa các kích thước đầu.
+分数在软max 之前除以 `sqrt(d_head)`Nếu không được tháo dỡ, điểm积会随`d_head`增大,将软max 推进一个元素占占据几乎全部概率质量、其他元素极小的状态──此时梯度很小,学习停滞──除以`sqrt(d_head)`可使不同头大小下分数方差大致恒定──
 
-## Mặt nạ nguyên nhân
+## 因果掩码 (Mặt nạ nguyên nhân)
 
-Một mô hình ngôn ngữ chỉ có mã hóa chỉ có thể điều kiện trên quá khứ khi dự đoán biểu tượng tiếp theo.`(T, T)`Matrix điểm được thay thế bởi âm vô hạn. sau softmax những vị trí đó có trọng lượng bằng không.
+仅解码器语言模型预测下一词元时, chỉ có thể dựa vào thông tin quá khứ để thực hiện điều này.`(T, T)`Mỗi yếu tố trên đường góc được thay thế thành âm không giới hạn.
 
 ```mermaid
 sequenceDiagram
@@ -75,40 +75,40 @@ sequenceDiagram
     participant Softmax
     participant V
     Q->>Scores: Q @ K.T (B, H, T, T)
-    Scores->>Scores: divide by sqrt(d_head)
-    Mask->>Scores: set upper triangle to -inf
-    Scores->>Softmax: row-wise softmax over keys
+    Scores->>Scores: 除以 sqrt(d_head)
+    Mask->>Scores: 将上三角设为 -inf
+    Scores->>Softmax: 逐行沿键维度执行 softmax
     Softmax->>V: weights @ V -> (B, H, T, d_head)
 ```
 
-Chúng tôi đăng ký mặt nạ như một bộ đệm khi xây dựng để nó sống trên cùng một thiết bị như mô hình và không là một phần của biểu đồ gradient. Mặt nạ bao gồm chiều dài ngữ cảnh tối đa mà khối sẽ bao giờ thấy.`(T, T)`góc.
+Khi xây dựng sẽ được ẩn chứa đăng ký cho khu vực缓冲 (Buffer), làm cho nó nằm trên cùng một thiết bị với mô hình, và không thuộc về gradient.`(T, T)`Khu vực:
 
-## Dự án đầu ra
+## 输出投影(Tình chiếu sản xuất)
 
-Sau các vector ngữ cảnh mỗi đầu `(B, H, T, d_head)`, chúng ta chuyển lại cho `(B, T, H, d_head)`, tái tạo thành `(B, T, D)`, và áp dụng một kết luận`(D, D)`H đầu sẽ chỉ được kết hợp lại thông qua các lớp sau đó và khối sẽ bị hạn chế nhân tạo.
+得到逐头上下文向量 `(B, H, T, d_head)`后,先转置回 `(B, T, H, d_head)`, tái tạo`(B, T, D)`, ứng dụng cuối cùng`(D, D)`线性投影――输出投影让模型混合各头的信息――没有它,H个头只能通过后层重组,给这个块施加了人为限制――
 
-## Kiểm tra trọng lượng chú ý
+## 注意力权重检查(Tăng cường kiểm tra trọng lượng)
 
-Bài học tiết lộ một `return_weights=True`cờ trên đường đi trước. Khi được thiết lập, khối trả lại trọng lượng chú ý mỗi đầu của hình dạng `(B, H, T, T)`Dòng demo in một bản đồ nhiệt của trọng lượng của một đầu vào một đầu vào ngắn để bạn có thể thấy cấu trúc ba giác nguyên nhân và trọng tâm mỗi vị trí.
+本课在前向传播中提供 `return_weights=True`标志──启用后,该块除输出外,返回形状为 `(B, H, T, T)`                                                                                                                                                                                                                                                              
 
-Trong một mô hình được đào tạo, các đầu khác nhau học các mô hình khác nhau. Một số đầu chú ý đến biểu tượng ngay trước đó. Một số đầu chú ý đến sự bắt đầu của chuỗi. Một số đầu truyền tải sự chú ý gần như đồng đều.
+Trong mô hình sau khi tập, các đầu khác nhau sẽ học theo các mô hình khác nhau: có những chú ý gần gũi với một từ trước, có những chú ý trong một chuỗi mở đầu, có những chú ý gần như trung bình phân phối chú ý.
 
-## Đạo diễn tập luyện
+## 训练演示 (Để diễn tập)
 
-Demos ở dưới cùng của `main.py`cáp khối chú ý đến một đầu LM nhỏ và đào tạo toàn bộ thứ trên một nhiệm vụ lặp lại. Mỗi hàng đầu là một id ngẫu nhiên duy nhất được sao chép qua ngữ cảnh. Mục tiêu là đầu vào được chuyển đổi bởi một, vì vậy mô hình phải học rằng token tiếp theo là giống như token trước đó.`log(64) ~ 4.16`) xuống xuống dưới `1.0`hơn ba thời đại trên CPU.
+`main.py`底部演示将注意力块连接到微型语言模型头 (LM đầu),在重复任务上训练整体――输入的每行都是一个随机ID在上下文长度内重复――目标是输入移位一个人的结果,所以模型必须学会下一词元与前一词元相同――损失为交叉(cross-entropy)――在 H=4、D=32、T=12词汇表大小为64 时,在 CPU上训练三轮,损失从随机水平约(`log(64) ~ 4.16`) giảm xuống còn thấp hơn`1.0`
 
-Điểm của bản demo không phải là đào tạo một mô hình hữu ích. Điểm là xác nhận các gradient chảy qua mỗi mảnh của khối và các đầu học được một cái gì đó về một vấn đề mà câu trả lời là rõ ràng.
+Mục đích của bài thuyết trình không phải là đào tạo mô hình thực tế, mà là xác định mức độ có thể trải qua từng phần của khối, và mỗi đầu có thể học được nội dung trên các câu hỏi rõ ràng trong câu trả lời.
 
-## Bài học này không làm gì
+## 本课不涉及的内容(Điều bài học này không làm)
 
-Nó không thêm một khối chuyển tiếp. Lớp biến thể trong một mô hình thực là sự chú ý, sau đó là một MLP hai lớp với kết nối còn lại và chuẩn lớp xung quanh mỗi lớp. Bài học tiếp theo thêm những điều đó.
+本课不添加前块 (Food-forward block) ―― thực tế mô hình của Transformer 层在注意力后接一个两层多层感知机 (MLP),两部分各有残差连接 (Lưu lượng kết nối) 和层归归归化 (Layer归归归化) ―― 下一课加入这些组件──
 
-Nó không thực hiện mã hóa vị trí xoay hoặc AliBi. Cả hai đều áp dụng ở bước chiếu QKV trong cùng một khối, nhưng chúng là một đơn vị giảng dạy riêng biệt.
+本课不实现旋转位置编码 (转位置编码)  (rotary positional encoding)  (rotary positional encoding)  (alibibi)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r)  (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r) (r
 
-Nó không thực hiện bộ nhớ cache KV cho suy luận. Caching các khóa và giá trị trên các đoạn đi trước là tối ưu hóa làm cho việc giải mã tự động nhanh chóng. Nó thay đổi hợp đồng hình dạng trên các tensor K và V nhưng không phải trên Q. Nó thuộc về bài học suy luận.
+本课不实现推理的键值缓存(KV cache) ・ 在前向传播之间缓存键和值, là phương pháp tối ưu hóa của加快自归解码(Autoregressive decoding) ;; nó sẽ thay đổi hình thức của K 和 V 张量的契约, nhưng không thay đổi Q;; đây thuộc về nội dung của khóa học推理。
 
-## Làm thế nào để đọc mã
+## 如何阅读代码(Làm thế nào để đọc mã)
 
-`main.py`định nghĩa `MultiHeadSelfAttention`- Tôi không biết. Các lớp có hai lớp tuyến tính và một bộ đệm mặt nạ đăng ký. Các dự án vượt qua, hình dạng lại, điểm số, mặt nạ, mềm, trọng lượng, hình dạng lại, và dự án lại. Demos ở dưới cùng xây dựng một mô hình nhỏ bao phủ sự chú ý với các nhúng mã và vị trí và đầu LM, đào tạo nó trên một nhiệm vụ sao chép trong ba thời đại, và in đường cong mất mát và một bản đồ nhiệt độ chú ý mỗi đầu. Các thử nghiệm trong `code/tests/test_attention.py`Pin hợp đồng hình dạng, tính chất gây nên, tính chất softmax, tính chất đầu chia và dòng chảy gradient.
+`main.py`定义 `MultiHeadSelfAttention` Các lớp này bao gồm hai tầng tuyến tính và một khu vực缓冲 ẩn được đăng ký.`code/tests/test_attention.py`Các thử nghiệm trung tâm đã cố định hình dạng, kết quả, chất lượng mềm, nhiều phân chia chất lượng và dòng chảy.
 
-Thử thử và tăng lên.`n_heads`từ 4 đến 8 (trình giữ `d_model=32`, vậy `d_head=4`) và xem bản đồ nhiệt thay đổi.
+运行演示,然后将 `n_heads`Từ 4 增至 8  保持`d_model=32`, vì vậy `d_head=4`), quan sát sự thay đổi của nhiệt lực图.

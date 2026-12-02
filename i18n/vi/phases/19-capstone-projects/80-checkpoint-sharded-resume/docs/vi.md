@@ -1,39 +1,39 @@
-# Địa điểm kiểm soát và hồ sơ sơ hạt nhân
+# 分片检查点与原子恢复 (Chính sách kiểm soát và Atomic Resume)
 
-> Một công việc đào tạo thông số 70B bị tạm dừng bởi một sự thất bại của nút mỗi vài giờ. Khung điểm kiểm soát sẽ quyết định liệu bạn có mất 30 phút hay 30 giờ. Một điểm kiểm soát bị phân mảnh viết từng phân mảnh của mỗi cấp bậc song song và ghi lại quyền sở hữu trong một bản ghi. Thử nghiệm tải các mảnh từng cấp bậc từ hồ sơ của riêng mình, tái tạo trạng thái trên cùng một kích thước thế giới, và các bước tối ưu hơn như thể không có gì xảy ra. Atomic writing giữ cho một điểm kiểm soát bán hoàn thành khỏi bị nhiễm độc vào hồ sơ tiếp theo.
+> 700 tỷ tham số tập luyện nhiệm vụ mỗi vài giờ sẽ bị tạm dừng vì cố định của các nốt phân tử. Chấp nhận của các nốt phân tử được xác định là mất mát trong 30 phút hoặc 30 giờ.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 19 Track C lessons 42-49
-**Time:** ~90 min
+**Prerequisites:** 阶段 19 路线 C 第 42–49 课
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Hãy lưu một điểm kiểm soát nhiều cấp bậc như một tập tin phân mảnh mỗi cấp bậc cộng với một biểu đồ ghi lại thứ hạng nào sở hữu cái gì.
-- Sử dụng mô hình viết nguyên tử (tập vào một con đường tạm thời sau đó đổi tên) để một sự cố giữa viết không bao giờ tạo ra một điểm kiểm tra bán kết thúc.
-- Thử tiếp từ biểu hiện, xác minh trạng thái bằng bằng byte cho cả hai tham số fp16 và trạng thái tối ưu ZeRO trên mỗi cấp bậc.
-- Bảo vệ sơ đồ hiển thị chống lại ba chế độ thất bại: thay đổi kích thước thế giới, số lượng mảnh vỡ không phù hợp và viết một phần.
+- Để thêm cấp độ  kiểm tra điểm lưu trữ cho từng cấp độ 分片文件,加记录所有权清单
+- Sử dụng nguyên tử viết vào mô hình (先临时路径、再命名), để viết vào giữa đường sụp đổ không tạo ra điểm kiểm tra nửa phần.
+- Từ thanh toán phục hồi, kiểm chứng các cấp độ của các fp16 参数 với ZeRO 优化器 trạng thái từng chữ cái giống nhau.
+- 论证清单模式如何防守世界规模 变化、分片数不匹配和部分写入三种失效──
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một điểm kiểm soát vanilla đọc tất cả các tham số và trạng thái tối ưu hóa vào hạng 0, thu thập, và viết một tập tin duy nhất. Đối với mô hình 70B là 1,1 TB của trạng thái thông qua cổng mạng của một cấp bậc. Những người viết chặn mọi cấp bậc khác bởi vì họ đang chờ đợi sự tập hợp. Độ băng thông IO là liên kết mạng chậm nhất của GPU đơn lẻ, không phải tổng cộng. Trong một cluster thực tế, bước tập hợp và viết có thể mất nhiều thời gian hơn giờ đào tạo trước đó, có nghĩa là việc làm sẽ được đưa ra ít hơn một điểm kiểm soát mỗi ngày đào tạo.
+Các điểm kiểm tra thường sẽ đọc tất cả các tham số và trạng thái tối ưu hóa vào thứ hạng 0,汇集后写单文件――700亿模型 có nghĩa là 1.1 TB  trạng thái thông qua một cổng mạng của một cổng mạng―― viết vào ngăn chặn các thứ hạng còn lại, chúng không có, như汇集――I/O 带宽 phụ thuộc vào một mạng lưới GPU đơn giản chậm nhất, chứ không phải là cổng băng宽―― trên thực tập đoàn, các tập hợp tái viết có thể hơn trước đó một giờ không được đào tạo lâu hơn, làm cho mỗi ngày đào tạo kết nối với một điểm kiểm tra đều được giao giao.
 
-Các điểm kiểm soát bị chia cắt làm đảo ngược mô hình: mỗi cấp bậc viết một mảnh riêng của mình vào tập tin riêng của mình song song. Các hồ sơ rõ ràng về vị trí sở hữu của mảnh vỡ nào để tiếp tục có thể đưa mỗi mảnh vỡ trở lại nơi nó đến. Tổng cộng viết bandwidth scale với cluster. Một điểm kiểm tra 1 TB mất 4 giờ để đi qua một hàng, mất 4 phút để đi qua 64 hàng. Thêm vào đó, bản biểu diễn cung cấp cho bạn một hợp đồng cho các sơ yếu lý lịch không tương thích: thay đổi kích thước thế giới có thể được phát hiện, viết một phần có thể được phát hiện, và con đường tải có thể thất bại lớn hơn là im lặng bằng cách sử dụng dữ liệu lỗi thời.
+分片检查点反转模式:各级并行将自己的分片写入自己的文件。清单记录分片原属级,使恢复可归原位,使恢复可归原位。聚合写带宽随集群扩展。1 TB 检查点经单级 需 4 小时,经 64级 只需 4 分钟。清单还为不兼容恢复提供契约:可检测世界规模 变化和部分写入,加载路径能默认失败,而非明静使用旧数据。
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart TD
-  S0[rank 0 state] --> W0[write rank0.bin.tmp]
-  S1[rank 1 state] --> W1[write rank1.bin.tmp]
-  S2[rank 2 state] --> W2[write rank2.bin.tmp]
-  S3[rank 3 state] --> W3[write rank3.bin.tmp]
-  W0 & W1 & W2 & W3 --> M[write manifest.json.tmp]
-  M --> R[rename all .tmp to final names]
-  R --> Done[checkpoint complete]
+  S0[rank 0 状态] --> W0[写入 rank0.bin.tmp]
+  S1[rank 1 状态] --> W1[写入 rank1.bin.tmp]
+  S2[rank 2 状态] --> W2[写入 rank2.bin.tmp]
+  S3[rank 3 状态] --> W3[写入 rank3.bin.tmp]
+  W0 & W1 & W2 & W3 --> M[写入 manifest.json.tmp]
+  M --> R[将全部 .tmp 重命名为最终名称]
+  R --> Done[检查点完成]
 ```
 
-### Chế hoạch biểu hiện
+### 清单模式(Manifest schema)
 
 ```json
 {
@@ -48,91 +48,91 @@ flowchart TD
 }
 ```
 
-Ba cánh đồng có thể mang tải.`world_size`làm cho một hồ sơ về một kích thước khác lớn lớn thất bại lớn hơn là lặng lẽ tham nhũng. `sha256`mỗi mảnh bắt được phần hoặc bị hư hỏng viết. `param_shard_offset`và `param_shard_numel`cho mỗi mảnh để bộ tải tái tạo tensor tham số phẳng ở vị trí chính xác.
+三组字段是核心──`world_size`让不同规模恢复明确失败,而非静默损坏──逐分片 `sha256`抓取部分或损坏写入── từng phần `param_shard_offset`Với`param_shard_numel`让载机在正确位置重建平坦参数张量──
 
-### Viết nguyên tử
+### Atom viết vào
 
-Mô hình tiêu chuẩn: viết mỗi mảnh thành `<name>.tmp`, viết bản báo cáo cho `manifest.json.tmp`, fsync mỗi, sau đó đổi tên. POSIX đổi tên trong cùng một hệ thống tệp là nguyên tử; hoặc tệp mới hoàn toàn hiện diện hoặc cũ là. Một vụ tai nạn trước khi đổi tên cuối cùng rời khỏi điểm kiểm soát trước đó như là một cuộc sống. Không viết nguyên tử một vụ tai nạn có thể để lại một mảnh vỡ một phần với một biểu hiện hiện hiện đang chỉ ra nó, và tải làm hỏng trạng thái tối ưu hóa trên resume.
+标准模式:各分片写入 `<name>.tmp`,清单写入 `manifest.json.tmp`, từng một fsync, trước đặt tên lại từng phân tử, cuối cùng đặt tên lại danh sách. Trong hệ thống tài liệu, đặt tên lại từng phân tử POSIX: Atom Execute: hoặc là tài liệu mới hoàn toàn tồn tại, hoặc là tài liệu cũ tồn tại. Một nhóm đặt tên lại không phải là một vấn đề, vì vậy đặt tên lại danh sách chỉ là điểm gửi, tải sẽ kiểm soát từng phân tử. Đặt từng phân tử kiểm tra vào từng bước riêng biệt của mình; trước khi đặt tên lại danh sách, vẫn còn một phân tử kiểm tra để có hiệu lực.
 
-### Ba chế độ thất bại mà schema phải bảo vệ chống lại
+### 模式必须防御的三种失效 (Thêm chế độ thất bại mà chương trình phải phòng thủ)
 
-| Failure | Symptom | Defence |
+| 失效 | 症状 | 防御 |
 |---------|---------|---------|
-| World-size change | resume on N=8 with manifest from N=4 | world_size mismatch in manifest, fail loudly |
-| Shard count mismatch | resume sees fewer rank*.bin files than shards in manifest | enumerate shards, verify every one exists |
-| Partial write | shard file truncated mid-flush | sha256 verification on load |
+| World size 改变 | 用 N=4 清单在 N=8 恢复 | 检测清单 world_size 不匹配，明确失败 |
+| 分片数不匹配 | rank*.bin 文件少于清单分片数 | 枚举并验证每个分片存在 |
+| 部分写入 | 分片在刷新中途截断 | 加载时验证 sha256 |
 
-Mỗi phòng thủ từ chối tải trọng xấu sớm; thay thế là tham nhũng im lặng xuất hiện 100 bước sau khi mất đi cho NaN.
+Các phòng thủ đều từ chối tải lỗi sớm nhất có thể; nếu không thì sự cố bị hư hỏng có thể xảy ra đến 100 bước sau khi mất tích biến đổi.
 
-### Tại sao mỗi file cấp, không phải một file lớn
+### 为何逐排 文件而不是一个大文件 (( Tại sao mỗi file cấp, không phải một file lớn)
 
-Đồng thời viết cho một tệp thông qua `O_APPEND`làm việc trên POSIX cho các bản ghi liên kết byte, nhưng trong thực tế các bộ trục trong một shard trải dài các khu vực kích thước MB và khóa chiếm ưu thế. Các tệp theo cấp không có tranh chấp và có lợi từ việc dẻo dẻo khi hệ thống tệp cơ bản song song (Lustre, GPFS).
+POSIX 上 thông qua`O_APPEND`Đối với một tài liệu và phát hành các chữ cái có thể được viết sẵn, nhưng thực tế một phân đoạn trong chuyển biến vượt qua MB 级区域, khóa开销 chủ导.
 
 ```figure
 ci-sharded-checkpoint
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-- `ShardManifest`Dataclass với schema trên cộng với `to_json`- Không.`from_json`- Tôi không biết.
-- `save_sharded(state_dict_per_rank, dir, step)`viết trạng thái nhị phân của mỗi cấp bậc vào tập tin của riêng nó bằng cách sử dụng mô hình nguyên tử tạm thời sau đó đổi tên, sau đó viết biểu thức.
-- `load_sharded(dir, expected_world_size)`đọc bản báo, xác minh sha256 của mỗi mảnh, và trả lại các lệnh trạng thái theo cấp.
-- Một thử nghiệm đi về và đi: xây dựng trạng thái mỗi cấp bậc, lưu, tải, khẳng định bằng byte.
+- `ShardManifest`Các loại dữ liệu, bao gồm các mô hình trên và`to_json`- Không.`from_json`
+- `save_sharded(state_dict_per_rank, dir, step)`Theo các tài liệu tạm thời tái đặt tên của các mô hình nguyên tử, sẽ từng cấp hai trạng thái viết vào các tài liệu của riêng mình, tái viết清单。
+- `load_sharded(dir, expected_world_size)`:读取清单,验证各分片 sha256, trở lại từng cấp 状态字典。
+- 往返测试:构建逐级 状态、保存、加载、断言逐字节相同──
 
-Đi đi.
+运行:
 
 ```bash
 python3 code/main.py
 ```
 
-Khả năng: 4 file shard cộng với biểu đồ được viết, sau đó tải lại bằng bằng chứng bằng byte.
+输出:写入 4 个分片文件和清单, tái tải,验证逐字节相同──
 
-## Các mô hình sản xuất trong tự nhiên
+## 真实生产模式(Phần thức sản xuất trong tự nhiên)
 
-Ba mô hình làm cứng điểm kiểm soát đủ để vận chuyển.
+3 mô hình làm cho điểm kiểm tra đủ ổn định, có thể giao.
 
-**Async write.**Các đống sản xuất phát hành điểm kiểm tra viết trên một chuỗi hoặc quá trình riêng biệt để đào tạo tiếp tục.`async_io`Flag làm chính xác điều này. Bài học giữ cho viết đồng bộ để các bước được nhìn thấy.
+**异步写入。**生产在独立线程或进程写检查点,让训练继续――屏障在下次检查点:上次未完成就不开始下次――DeepSpeed 的 `async_io`标志正如如此──本课保持同步写,使步骤可见──
 
-**Local fast disk first, then async upload.**Viết đến NVMe địa phương (quá) sau đó tải lên async đến S3 hoặc GCS. Mô hình hai cấp giữ điểm kiểm soát trong cụm nhanh chóng để tiếp tục trong khi gửi một bản sao bền ngoài cụm cho lưu trữ. Bản biểu diễn mang theo con đường địa phương; bản biểu diễn tải lên mang theo con đường từ xa.
+**先本地快盘，再异步上传。**Trước viết bản địa NVMe,再异步上传 S3 hoặc GCS──双层模式让集群内检查点快速恢复,同时向集群外归档持久副本──清单携带本地路径,上传清单携带远程路径──
 
-**Rotation matters.**Các hoạt động sản xuất giữ các điểm kiểm tra K cuối cùng (thường là 3-5) và xoay các điểm kiểm tra lâu đời nhất. Nếu không xoay, đĩa sẽ điền vào giữa và điểm kiểm tra tiếp theo sẽ thất bại.
+**轮换很重要。**生产保留最近 K 个检查点(通常35),淘汰最旧──无轮换,磁盘中途写满,下个检查点失败──有轮换,下次保存先删除最旧,释放预算──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Các mô hình sản xuất:
+生产模式:
 
-- **DeepSpeed checkpointing.** `deepspeed.save_checkpoint(tag=step)`viết các tệp theo cấp và một `latest`tập tin chỉ ra thẻ hoạt động.
-- **PyTorch FSDP checkpointing.** `torch.distributed.checkpoint`tiết kiệm trạng thái mảnh vỡ với một `Planner`đó quyết định bố cục cấp.
-- **NeMo.**Thập DeepSpeed và FSDP với đồng phục `save_to_checkpoint`API thêm metadata.
+- **DeepSpeed 检查点。** `deepspeed.save_checkpoint(tag=step)`写逐级 文件及指向当前标签 `latest`文件──
+- **PyTorch FSDP 检查点。** `torch.distributed.checkpoint`保存分片状态, bởi `Planner`Quyết định từng cấp 布局
+- **NeMo。**以统一 `save_to_checkpoint`API 包装 DeepSpeed với FSDP,并增加元数据──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học 81 lưu lại một điểm kiểm soát từng mảnh của DDP+ZeRO chạy từ đầu đến cuối và tải lại nó trên cùng một kích thước thế giới để chứng minh hợp đồng tiếp tục tồn tại.
+第 81 课保存端到端 DDP+ZeRO 运行的分片检查点,在相同的世界尺寸重新加载,证明恢复契约成立──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm async write: bắt đầu lưu trong một thread và để đào tạo tiếp tục. Bấm lưu tiếp theo cho đến khi kết thúc trước đó.
-2. Thêm một `last_5_steps`quay: giữ 5 điểm kiểm soát gần đây nhất, xóa lỗi thời nhất trước khi lưu một cái mới.
-3. Thêm một đường xác minh nhanh chỉ có CRC cho việc tái tải vòng trong (cuộn quay một điểm kiểm soát trở thành điểm kiểm soát mới hoạt động mà không có sha256 đầy đủ).
-4. Thêm một tải trọng kích thước xuyên thế giới: tái cân bằng mảnh từ N = 4 đến N = 8 bằng cách đọc biểu hiện, kết nối và chia lại.
-5. Thêm một upload vào một S3 giả (một thư mục thứ hai) và viết biểu lộ upload. Bảo vệ chính sách lưu trữ hai cấp.
+1. 加入异步写入:线程启动保存,训练继续;上次完成前阻塞下次保存。
+2. 加入 `last_5_steps`轮换:保留最近 5 个检查点,保存新版本前删除最旧──
+3. 加入只使用CRC的快速验证路径,用于内循环重新加载(轮换将将一个检查点变为新生效版本,不做完整 sha256) 👇
+4. 加入跨世界尺寸 加载:读取清单、拼接、重新分片,将 N=4 重新均衡到 N=8。
+5. 上传到模拟 S3(第二目录)并写上传清单,论证双层存储策略──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Sharded checkpoint | "Per-rank save" | Each rank writes its own shard file in parallel |
-| Manifest | "Index" | JSON file recording shard paths, offsets, and sha256 |
-| Atomic write | "tmp then rename" | Write to .tmp then POSIX rename so a crash leaves the previous file live |
-| Partial write | "Truncated shard" | A crash during write produces a corrupt shard; sha256 catches it |
-| Rotation | "Keep last K" | Delete oldest checkpoint before writing new one to bound disk usage |
+| 分片检查点（Sharded checkpoint） | “逐 rank 保存” | 各 rank 并行写自身分片文件 |
+| 清单（Manifest） | “索引” | 记录分片路径、偏移、sha256 的 JSON 文件 |
+| 原子写入（Atomic write） | “先 tmp 后重命名” | 先写 .tmp，再 POSIX rename，使崩溃后旧文件仍生效 |
+| 部分写入（Partial write） | “截断分片” | 写入中崩溃产生损坏分片，由 sha256 捕捉 |
+| 轮换（Rotation） | “保留最近 K 个” | 写新检查点前删除最旧，使磁盘用量有界 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [DeepSpeed checkpointing](https://deepspeed.readthedocs.io/en/latest/model-checkpointing.html)
+- [DeepSpeed 检查点（Checkpointing）](https://deepspeed.readthedocs.io/en/latest/model-checkpointing.html)
 - [PyTorch torch.distributed.checkpoint](https://pytorch.org/docs/stable/distributed.checkpoint.html)
-- [POSIX rename atomicity](https://pubs.opengroup.org/onlinepubs/9699919799/functions/rename.html)
-- Giai đoạn 19 Bài học 78 - ZeRO nói rằng điểm kiểm soát này được hình thành để tiết kiệm
-- Giai đoạn 19 Bài học 81 - trình diễn kết thúc đến kết thúc đi lại và đi lại trạng thái được lưu
+- [POSIX rename 原子性（Atomicity）](https://pubs.opengroup.org/onlinepubs/9699919799/functions/rename.html)
+- 阶段 19 第 78 课: 本检查点设计保存的 ZeRO 状态
+- 阶段 19 第 81 课:端到端演示往返验证保存状态

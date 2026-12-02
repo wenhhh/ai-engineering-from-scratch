@@ -1,81 +1,85 @@
-# Bài học Capstone 40: Khả năng tối ưu hóa sở thích trực tiếp từ đầu
+# 综合实践第 40 课: Từ零实现直接偏好优化(Capstone Bài học 40: Direct Preference Optimization from Scratch)
 
-> Các mô hình thưởng và PPO là hàng RLHF cổ điển. DPO sụp đổ một đống đó thành một lỗ được giám sát duy nhất phù hợp với chính sách trực tiếp đối với cặp ưu tiên. Bài học này rút ra sự mất mát của DPO từ danh tính khác biệt phần thưởng, gửi một mô hình tham chiếu làm việc cộng với mô hình chính sách, tính toán xác suất đăng ký mỗi token, và đào tạo một bộ biến đổi nhỏ trên một bộ cố định ưu tiên của các kết thúc được chọn và bị từ chối. Các bài kiểm tra ghi toán lỗ và hướng gradient để bạn biết việc thực hiện phù hợp với giấy.
+> 奖励模型 (奖励模型)  奖励模型)  奖励模型 (奖励模型)  奖励模型 (奖励模型)  奖励模型)  奖励模型 (奖励模型)  奖励模型 (奖励模型)  奖励模型)  奖励模型 (奖励模型)  奖励模型 (奖励模型)  奖励模型 (奖励模型)  奖励模型)  奖励模型 (奖励模型)  奖励模型 (奖励模型)  奖励模型 (奖励模型)  奖励模型 (奖励模型)  奖励模型 (奖励模型)  奖励模型 (奖励模型)  奖励模型 (奖励模型)  奖励模型 (奖励模型)  奖励模型)  奖励模型 (奖励模型)  奖励模型 (奖励模型)  奖励模型 (奖励模型)  奖励模型 (奖励模型)  奖励模型 (奖励模型)   奖励模型 (奖励模型)    奖励模型 (奖励模型)    奖励模型 (奖励模型)     奖励模型 (奖励模型)      奖励模型 (奖励模型)      奖 (奖励模型)      奖 (奖励模型 (奖励模型)        奖 (奖励模型)         奖 (奖 (奖励模型)        奖 (奖)        奖 (   奖 (  奖)                 
 
 **Type:** Build
 **Languages:** Python (torch, numpy)
-**Prerequisites:** Phase 19 lessons 30-37 (NLP LLM track: tokenizer, embedding table, attention block, transformer body, pre-training loop, checkpointing, generation, perplexity)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 19 第 30–37 课（NLP LLM 路线：分词器、嵌入表、注意力块、Transformer 主体、预训练循环、检查点保存、生成、困惑度）
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thuộc dẫn mất DPO như một sigmoid trên một chênh lệch tỷ lệ log quy mô và kết nối nó với phần thưởng ngầm.
-- Xây dựng một mô hình tham chiếu + mô hình chính sách cặp với một tham chiếu đóng băng và một chính sách có thể đào tạo.
-- Lập toán các khả năng đăng ký ở cấp độ chuỗi trong cả hai mô hình, che giấu các token prompt.
-- Căn nuôi chính sách`(prompt, chosen, rejected)`3 lần và xem các log-prob được chọn tăng so với từ chối.
-- Hành vi pin với các bài kiểm tra về toán học mất mát, dấu hiệu gradient và bất biến tham chiếu.
+- Để giảm lỗ DPO, nó được chuyển thành giảm giá so với tỷ lệ khác biệt, và liên quan đến phần thưởng ẩn (được trả tiền ngầm).
+- 构建参考模型 (tài liệu mô hình) 与策略模型 (tài liệu chính sách mô hình) đối với,结参考、训练策略。
+- Trong hai mô hình dưới tính toán trình tự cấp đối với số xác suất (Log-probability), ẩn chứa lời nói từ:
+- 用 `(prompt, chosen, rejected)`Chiến lược tập luyện 3 nhóm, quan sát tỷ lệ tăng tỷ lệ tăng tỷ lệ từ chối
+- 以损失数学, 梯度符号和参考不变性的测试固定行为.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn có mô hình SFT. Nó tuân theo hướng dẫn, nhưng kết quả của nó không đồng đều; một số hoàn thành là rõ ràng, một số là từ ngữ hoặc sai. Bạn cũng có một tập dữ liệu nhỏ của các cặp ưu tiên: cho cùng một prompt, một con người đánh dấu một hoàn thành là chọn và một khác là từ chối.
+Bạn có một mô hình SFT, nó theo hướng dẫn, nhưng xuất参差不齐: có những bổ sung hoàn toàn rõ ràng, có những冗长或错误―― bạn còn có những thiên vị nhỏ đối với tập dữ liệu:
 
-Câu trả lời RLHF cổ điển là một đường ống dẫn hai giai đoạn. Tập một mô hình phần thưởng dựa trên sở thích. Tối ưu hóa chính sách chống lại phần thưởng với PPO. Điều này hoạt động nhưng tốn kém: hai mô hình trong bộ nhớ trong thời gian PPO, kiểm soát KL để giữ chính sách gần tham chiếu, tấn công phần thưởng khi mô hình phần thưởng yếu.
+经典 RLHF 方案是两阶段管线:先用偏好训练奖励模型,再用近端策略优化(PPO) nhắm vào奖励优化策略──它有效但昂贵:PPO 期间内存中需要两个模型,需要 KL 控制使策略靠近参考,奖励模型脆弱时也会出现奖励钻空子(奖励黑客)──
 
-DPO thay thế cả hai giai đoạn bằng một lỗ duy nhất được giám sát. Mô hình phần thưởng không bao giờ tồn tại rõ ràng. Chính sách được đào tạo trực tiếp trên các cặp ưu tiên, với một hình phạt KL rõ ràng đối với tham chiếu SFT. Giải pháp tối ưu tương tự theo mô hình ưu tiên Bradley-Terry, ít mã hơn nhiều.
+DPO sử dụng một sự mất mát giám sát đơn thay thế hai giai đoạn, mô hình thưởng không rõ ràng tồn tại.
 
-## Khái niệm
+## 概念(The Concept)
 
-Bắt đầu từ mô hình Bradley-Terry.`x`và hai hoàn thành `y_w`(được chọn) và `y_l`(được từ chối), khả năng mà con người thích `y_w`là
+Từ Bradley-Terry 模型发发──给定提示词 `x`Và hai bổ sung`y_w`(优选)`y_l`(拒选), 偏好人类`y_w`概率为:
 
-```text
-P(y_w > y_l | x) = sigmoid( r(x, y_w) - r(x, y_l) )
+```math
+P(y_w > y_l \mid x) = \sigma\big( r(x, y_w) - r(x, y_l) \big)
 ```
 
-nơi `r`là một chức năng thưởng ẩn.`r`từ sở thích, sau đó đào tạo một chính sách `pi`để tối đa hóa `r`Với neo KL:
+Trong số đó `r`là một hàm thưởng tiềm năng.`r`, tái tập huấn chiến lược `pi`, trong KL  định nghĩa tối đa hóa `r`- Có thể là:
 
-```text
-max_pi   E_{x, y~pi} [ r(x, y) ] - beta * KL(pi || pi_ref)
+```math
+\max_{\pi} \; \mathbb{E}_{x, y \sim \pi} \big[ r(x, y) \big] - \beta \, \mathrm{KL}(\pi \,\|\, \pi_{\text{ref}})
 ```
 
-Các dẫn xuất DPO lưu ý rằng chính sách tối ưu `pi*`theo mục tiêu này có hình thức đóng cửa theo các`r`- Có thể là:
+DPO 推导 lưu ý, chiến lược tốt nhất dưới mục tiêu này `pi*` tồn tại`r`表示的闭式形式(Form đóng):
 
-```text
-pi*(y | x) = (1/Z(x)) * pi_ref(y | x) * exp( r(x, y) / beta )
+```math
+\pi^*(y \mid x) = \frac{1}{Z(x)} \, \pi_{\text{ref}}(y \mid x) \exp\!\left( \frac{r(x, y)}{\beta} \right)
 ```
 
-Chuẩn bị lại cho `r`- Có thể là:
+ sắp xếp để yêu cầu `r`- Có thể là:
 
-```text
-r(x, y) = beta * ( log pi*(y | x) - log pi_ref(y | x) ) + beta * log Z(x)
+```math
+r(x, y) = \beta \big( \log \pi^*(y \mid x) - \log \pi_{\text{ref}}(y \mid x) \big) + \beta \log Z(x)
 ```
 
-- `log Z(x)`thuật ngữ là giống nhau cho cả hai `y_w`và `y_l`(đáng tùy vào `x`Không .`y`), do đó nó bị hủy bỏ khi bạn tính toán sự khác biệt ưu tiên:
+`log Z(x)`项对 `y_w`和 `y_l`相同( nó phụ thuộc `x`, chứ không phải `y`), do đó tính toán ưu điểm差时抵消:
 
-```text
-r(x, y_w) - r(x, y_l) = beta * ( log pi_theta(y_w|x) - log pi_ref(y_w|x)
-                                - log pi_theta(y_l|x) + log pi_ref(y_l|x) )
+```math
+\begin{aligned}
+r(x, y_w) - r(x, y_l) = \beta \big( &\log \pi_\theta(y_w \mid x) - \log \pi_{\text{ref}}(y_w \mid x) \\
+&- \log \pi_\theta(y_l \mid x) + \log \pi_{\text{ref}}(y_l \mid x) \big)
+\end{aligned}
 ```
 
-Thay vào Bradley-Terry sigmoid và lấy xác suất log âm so với cặp ưu tiên:
+代入 Bradley-Terry của sigmoid, đối với偏好对取负对数似然(Negative log probability):
 
-```text
-L_DPO(theta) = - E_{(x, y_w, y_l)} [
-  log sigmoid( beta * ( log pi_theta(y_w|x) - log pi_ref(y_w|x)
-                       - log pi_theta(y_l|x) + log pi_ref(y_l|x) ) )
-]
+```math
+\begin{aligned}
+L_{\text{DPO}}(\theta) = -\mathbb{E}_{(x, y_w, y_l)} \Big[
+  \log \sigma\big( \beta \big( &\log \pi_\theta(y_w \mid x) - \log \pi_{\text{ref}}(y_w \mid x) \\
+  &- \log \pi_\theta(y_l \mid x) + \log \pi_{\text{ref}}(y_l \mid x) \big) \big)
+\Big]
+\end{aligned}
 ```
 
-Đây là lỗ. Nó là một sigmoid trên một scalar đơn lẻ ví dụ, tính từ bốn log-chỉ có thể. Không mô hình phần thưởng riêng biệt. Không có PPO. Không có thuật ngữ KL trong lỗ; ràng buộc KL được nướng vào dẫn dạng đóng.
+Đây là một tổn thất. Mỗi mẫu từ bốn tỷ lệ số tính toán một lượng, áp dụng nó lại với một mô hình hiệu quả. Không có mô hình thưởng độc lập, không có PPO, trong tổn thất cũng không có KL 项; KL 约束 đã được kết hợp trong một cách kết thúc.
 
 ```mermaid
 flowchart LR
-  Triple[(x, y_w, y_l)] --> Pol[policy<br/>pi_theta]
-  Triple --> Ref[reference<br/>pi_ref, frozen]
+  Triple[(x, y_w, y_l)] --> Pol[策略<br/>pi_theta]
+  Triple --> Ref[参考<br/>pi_ref，冻结]
   Pol --> LWP[log pi_theta y_w]
   Pol --> LLP[log pi_theta y_l]
   Ref --> LWR[log pi_ref y_w]
   Ref --> LLR[log pi_ref y_l]
-  LWP --> Diff[beta * log-ratio diff]
+  LWP --> Diff[beta * 对数比之差]
   LLP --> Diff
   LWR --> Diff
   LLR --> Diff
@@ -83,81 +87,81 @@ flowchart LR
   Sig --> NLL[- log sigmoid]
 ```
 
-## Chứng chỉ của sự trượt dần
+## 梯度符号(Sý hiệu của Gradient)
 
-Một kiểm tra tinh thần hữu ích trước bất kỳ cuộc tập luyện nào.`log pi_theta(y_w | x)`- Có thể là:
+Bất kỳ bài tập nào trước đó đều có thể thực hiện một kiểm tra sức khỏe hữu ích:`log pi_theta(y_w | x)`求梯度:
 
-```text
-d L_DPO / d log pi_theta(y_w | x) = - beta * (1 - sigmoid(z))
+```math
+\frac{\partial L_{\text{DPO}}}{\partial \log \pi_\theta(y_w \mid x)} = -\beta \big(1 - \sigma(z)\big)
 ```
 
-nơi `z`là lập luận của sigmoid.`z`, có nghĩa là: tăng khả năng ghi chép của chính sách về việc hoàn thành được lựa chọn làm giảm tổn thất.`log pi_theta(y_l | x)`là tích cực: tăng khả năng log bị từ chối làm tăng tổn thất. đào tạo đẩy người được chọn lên và người bị từ chối xuống.
+Trong số đó `z`是 sigmoid 的输入──对所有 `z`, giá trị này là âm, có nghĩa là tăng chiến lược đối với các đối số hoàn chỉnh có khả năng giảm tổn thất.`log pi_theta(y_l | x)`Ưu độ: tăng lớn từ chối đối với số tỷ lệ sẽ tăng lớn mất.
 
-## Dữ liệu
+## 数据(Dữ liệu)
 
-12 ưu tiên gấp ba con tàu với bài học.`(prompt, chosen, rejected)`. Việc hoàn thành được chọn là ngắn và chính xác. Những người bị từ chối là từ ngữ, không đề cập đến chủ đề hoặc sai. Các cặp bao gồm cùng một nhóm nhiệm vụ như bài học 39 (chủ đô, toán học, danh sách) vì vậy một chính sách bắt đầu từ cơ sở SFT có một điểm khởi đầu hợp lý.
+Bài học này cung cấp 12 ưu tiên 3 nhóm, mỗi cho `(prompt, chosen, rejected)`                                                                                                                                                                                                                                                               
 
-DPO hoạt động trên hàng chục ngàn cặp trong sản xuất; ở đây, điểm là toán học mất mát và vòng lặp chạy từ đầu đến cuối trên một tập dữ liệu nhỏ và khoảng cách cho chọn-về-đánh chối log-prob tăng lên rõ ràng.
+具刻意保持很小. DPO trong sản xuất sử dụng hàng ngàn đối số dữ liệu; trong đó trọng tâm là mất toán học và vòng lặp trên các tập dữ liệu kiểu nhỏ, và sự khác biệt về tỷ lệ xác suất đối số ưu và không chọn có thể tăng lên.
 
-## Không thay đổi tham chiếu
+## 参考不变性(Tầm nhìn không thay đổi)
 
-Một thực hiện DPO phải xử lý mô hình tham chiếu cẩn thận. mô hình tham chiếu là mô hình SFT đóng băng tại chỗ.
+DPO 实现 phải cẩn thận xử lý mô hình tham khảo.
 
-- Các tham số tham chiếu không bao giờ nhận gradient.
-- Các xác suất hồ sơ tham chiếu không bao giờ thay đổi giữa các thời đại.
-- Chính sách bắt đầu từ cùng một trọng lượng như tham chiếu.`theta`là tài liệu tham chiếu cộng với một bản cập nhật được học; khởi động chính sách như một bản sao của tài liệu tham chiếu là khởi đầu được xác định rõ ràng.)
+- 参考参数从不接收梯度──
+-                                                                                                                                                                                                                                                               
+- Chiến lược từ cùng trọng lượng bắt đầu với các tham khảo.`theta`là tham khảo thêm học được cập nhật; sẽ chiến lược bắt đầu để tham khảo bản sao, là xác định rõ ràng điểm khởi điểm.
 
-Việc thực hiện sẽ thực thi các quy định này bằng cách:
+实现通过以下方式保证:
 
-- Kết hợp tài liệu tham chiếu trong `torch.no_grad()`trong các lần đi trước.
-- Đặt `requires_grad=False`trên mỗi tham số tham chiếu.
-- Xây dựng chính sách thông qua `policy.load_state_dict(reference.state_dict())`sau khi tham chiếu được xây dựng.
+- Trong quá trình truyền tải, sẽ có liên quan đến`torch.no_grad()`Ở giữa.
+- Đối với tất cả các thiết lập tham số tham khảo`requires_grad=False`
+- 构建参考后,通过 `policy.load_state_dict(reference.state_dict())`构造策略──
 
 ```figure
 cap-dpo-preference
 ```
 
-## Kiến trúc
+## 架构(Kiến trúc)
 
 ```mermaid
 flowchart TD
-  P[(preference triples)] --> Tok[InstructionTokenizer]
+  P[(偏好三元组)] --> Tok[InstructionTokenizer]
   Tok --> DS[PreferenceDataset]
-  DS --> DL[DataLoader<br/>per-row decode]
-  DL --> Pol[Policy TinyGPT]
-  DL --> Ref[Reference TinyGPT<br/>frozen]
-  Pol --> LP[log pi for chosen and rejected]
-  Ref --> LR[log pi_ref for chosen and rejected]
-  LP --> Loss[DPO loss<br/>sigmoid * log-ratio diff]
+  DS --> DL[DataLoader<br/>逐行解码]
+  DL --> Pol[策略 TinyGPT]
+  DL --> Ref[参考 TinyGPT<br/>冻结]
+  Pol --> LP[优选与拒选的 log pi]
+  Ref --> LR[优选与拒选的 log pi_ref]
+  LP --> Loss[DPO 损失<br/>sigmoid * 对数比之差]
   LR --> Loss
-  Loss --> Bwd[backward]
-  Bwd --> Opt[Adam optimiser]
+  Loss --> Bwd[反向传播]
+  Bwd --> Opt[Adam 优化器]
 ```
 
-Mô hình là cùng một TinyGPT được sử dụng trong bài học 39 (chỉ có mã giải mã, nguyên nhân, tokeniser byte).
+Mô hình với bài tập 39 của TinyGPT tương tự: chỉ giải mã器、因果、字节分词器── tham khảo với chiến lược chia sẻ cấu trúc; tập luyện khi quyền trọng lượng chiến lược chuyển hướng từ tham khảo, và tham khảo giữ vững──
 
-## Những gì bạn sẽ xây dựng
+## Bạn sẽ xây dựng gì (What you will build)
 
-Việc thực hiện là một`main.py`cộng với các xét nghiệm.
+实现包含一个 `main.py`和测试.
 
-1. `InstructionTokenizer`: Byte tokeniser với `INST`và `RESP`hình dạng giống như bài học 39.
-2. `TinyGPT`Tương tự như bài học 39, nên bài học tự nhiên ngay cả khi bạn bỏ qua bài học 39.
-3. `make_preferences`: trả lại mười hai `(prompt, chosen, rejected)`gấp ba lần.
-4. `sequence_log_prob`: cho mô hình, một dấu tiền đề nhanh chóng, và một kết thúc, trả lại tổng số các khả năng đăng ký token tiếp theo trên kết thúc (không có đóng góp vị trí nhanh chóng).
-5. `dpo_loss`: lấy bốn khả năng log và `beta`, trả lại tensor mất mỗi ví dụ và delta phần thưởng ngầm cho ghi chép.
-6. `train_dpo`: per-epoch vòng tròn tính toán được chọn và từ chối log-probs theo chính sách và tham chiếu, áp dụng lỗ, và bước Adam.
-7. `evaluate_margins`: trả lại mức trung bình cho phép từ chối log-probability margin trong chính sách tại bất kỳ thời điểm nào.
-8. `run_demo`: xây dựng tham chiếu và chính sách từ một sự nóng lên trước chuyến tàu, sao chép trọng lượng, tàu cho ba mươi bước, in mỗi bước mất mát và lợi nhuận, và thoát khỏi không về thành công.
+1. `InstructionTokenizer`:带 `INST`Với`RESP`特殊词元的字节分词器, giống với thứ 39 课形式.
+2. `TinyGPT`Trình biến, cùng cấu hình với lớp 39, ngay cả khi nhảy qua lớp 39, lớp này vẫn hoàn toàn độc lập.
+3. `make_preferences`Trở lại 12 `(prompt, chosen, rejected)`三元组──
+4. `sequence_log_prob`: given definitive model、提示词前和补全,返回补全部分下一词元对数概率之和,不计提示词位置──
+5. `dpo_loss`: nhận 4 đối số tỷ lệ`beta`, trả lại từng mẫu số lượng mất tích, cũng như chênh lệch tiền thưởng ẩn trong日志.
+6. `train_dpo`: vòng tròn, trong chiến lược và tham khảo dưới tính toán ưu điểm và từ chối đối với tỷ lệ số, ứng dụng mất mát, thực hiện Adam 更新。
+7. `evaluate_margins`: trong bất kỳ thời điểm trả lại theo chiến lược 优选减拒选的平均对数概率间隔 (率) 
+8. `run_demo`Thông qua số lượng nhỏ dự kiến dự kiến đào tạo xây dựng tham khảo và chiến lược, sao chép trọng lượng, đào tạo ba mươi bước, in từng bước mất mát và khoảng cách, thành công thời gian để nới nới.
 
-## Tại sao DPO hoạt động
+## Tại sao DPO có hiệu quả (DPO hoạt động)
 
-DPO bằng toán học với RLHF theo mô hình ưu tiên Bradley-Terry, cho đến khi tham số hóa phần thưởng.`r(x, y) = beta * (log pi(y|x) - log pi_ref(y|x))`được xác định từ ưu tiên đến hàm của `x`Chính sách hình thức đóng cho phép bạn bỏ qua mô hình phần thưởng rõ ràng.`pi`từ `pi_ref`làm cho tỷ lệ log lớn hơn, và sigmoid bão hòa, làm giảm độ nghiêng khi chính sách di chuyển quá xa.
+Trong mô hình ưu tiên của Bradley-Terry, ngoài sự khác biệt về số lượng phần thưởng, DPO và RLHF trong toán học bằng giá.`r(x, y) = beta * (log pi(y|x) - log pi_ref(y|x))`Có thể được phân biệt bởi sự lựa chọn, nhưng cho phép sự khác biệt về một `x`Các hàm này sẽ được chấp nhận trong thời gian yêu cầu.`pi`相对 `pi_ref`Bất kỳ sự lệch nào cũng sẽ tăng lên so với số lượng, và theo đó, giảm dần ở mức độ khi quá xa.
 
-## Cải hướng mục tiêu
+## 拓展目标(Tạo ra các mục tiêu)
 
-- Thêm một sự bình thường hóa chiều dài vào tổng xác suất ghi: chia theo chiều dài hoàn thành. Biến chiều dài là một chế độ thất bại DPO được biết đến, trong đó mô hình ưa thích chọn các kết thúc ngắn hơn vì xác suất ghi của chúng lớn hơn trong các thuật ngữ tuyệt đối.
-- Thêm phiên bản IPO của lỗ: thay thế sigmoid + log bằng `(z - 1)^2`So sánh sự hội tụ trên thiết bị.
-- Thêm một tham số làm mềm nhãn liên quan đến giữa nhãn được chọn khó và loại bỏ đồng nhất 0.5.
-- Thay thế tham chiếu bằng một mô hình rẻ hơn nhỏ hơn (nhiệm vị chưng cất kiến thức).
+- Đối với tỷ lệ tỷ lệ và tăng tỷ lệ dài được hợp nhất hóa: (Duration normalization): ngoài để bổ sung toàn bộ chiều dài.
+- 添加 IPO 损失变体:以 `(z - 1)^2`替换 sigmoid 加 log,比较具上的收。
+- 添加标签平滑(Làm soá nhãn)参数, trong cứng 优选-拒选标签与平均值 0.5 之间插值──
+- 用更小,更便宜的模型替代参考,采用知识蒸(知识蒸) suy nghĩ.
 
-Việc thực hiện cho bạn sự mất mát, sự bất biến tham chiếu, và vòng tròn đào tạo. toán học là bài học. Mã làm cho toán học cụ thể.
+实现提供损失、参考不变性和训练循环──数学 là trung tâm của bài học, mã hóa làm cho toán học cụ thể.

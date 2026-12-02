@@ -1,139 +1,139 @@
-# Bài học Capstone 38: Classifier - Fine-Tuning theo Head Swap
+# 综合实践第 38 课:更换模型头进行分类器微调(Capstone Lesson 38: Classifier Fine-Tuning by Head Swap)
 
-> Đường B là đá cuối đầu tiên. Một mô hình ngôn ngữ được đào tạo trước là một đống các khối tự chú ý kết thúc trong một đầu dự đoán token. Khi bạn muốn spam vs ham, đầu sai nhưng cơ thể hầu hết đúng. Bài học này xé đầu ra, dán một lớp đường thẳng hai lớp vào đại diện tập hợp, và đào tạo phân loại bằng hai cách khác nhau: chỉ lớp cuối cùng, và điều chỉnh hoàn toàn. Thử nghiệm là chính xác, nhớ lại, và F1 trên một chia cắt kéo dài. Bạn học được mỗi chiến lược mua cho bạn và chi phí.
+> 路线 B đầu tiên tập hợp thực hành (Capstone)  Dự tập ngôn ngữ mô hình được tạo thành từ một nhóm tập hợp tập trung tập trung, kết thúc là từ dự đoán.  Để phân biệt giữa thư rác ngắn và thư thông thường.
 
 **Type:** Build
 **Languages:** Python (torch, numpy)
-**Prerequisites:** Phase 19 lessons 30-37 (NLP LLM track: tokenizer, embedding table, attention block, transformer body, pre-training loop, checkpointing, generation, perplexity)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 19 第 30–37 课（NLP LLM 路线：分词器、嵌入表、注意力块、Transformer 主体、预训练循环、检查点保存、生成、困惑度）
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thay thế một đầu mô hình ngôn ngữ bằng một đầu phân loại mà không cần khởi động lại cơ thể.
-- Thực hiện hai chế độ đào tạo: cơ thể đóng băng (chỉ với đầu) và điều chỉnh hoàn chỉnh, chia sẻ một vòng đào tạo.
-- Xây dựng một đường ống dữ liệu nhận thức về tokeniser để pad, che giấu padding và thu hút sự chú ý.
-- Lập toán chính xác, nhớ lại, F1, và một số liệu nhầm lẫn từ các logit nguyên liệu.
-- Lý do về sự thỏa hiệp giữa số lượng các tham số, thời gian đào tạo và phòng thủ.
+- Không tái khởi tạo chủ đề,将语言模型头替换为分类头 (Classification head)
+- Sử dụng cùng một vòng tròn tập luyện thực hiện hai cách tập luyện:
+- 构建适配分词器的数据管线,完成填充、填充掩码和注意力输出池化(Pooling)
+- Từ nguyên始逻辑值 (Logits)计算精确率 (Precision) 、召回率 (Recall) 、F1 和混矩阵 (Confusion Matrix) ⋅
+- Phân tích số lượng các yếu tố, cân bằng giữa thời gian tập luyện và không gian nâng cao hiệu suất.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn đã đào tạo trước một biến đổi nhỏ trên một bộ phận chung. đầu đầu đầu ra chiếu trạng thái ẩn cuối cùng vào một từ vựng 1000 token. Bây giờ bạn có 800 tin nhắn SMS được dán nhãn spam hoặc ham và bạn muốn một phân loại nhị phân. Ba tùy chọn có.
+Bạn đã được chuẩn bị trên bộ bưu trữ ngôn ngữ thông thường Transformer nhỏ. Ưu điểm cuối cùng sẽ được chiếu vào bảng từ khóa 1000 từ. Bây giờ bạn có 800 bài viết được đánh dấu là rác hoặc thông thường, cần một bộ phận thứ hai. Có ba lựa chọn.
 
-Một lựa chọn sai là đào tạo một phân loại mới từ đầu trên 800 ví dụ. Cơ thể của mô hình được đào tạo trước đã mã hóa cấu trúc hữu ích: danh tính từ, vị trí, sự xuất hiện đơn giản. Việc ném nó đi lãng phí tính toán đã xây dựng nó.
+错误选择 được đưa ra trên 800 mẫu từ zero training toàn bộ phân loại. 预训模型主体已编码词语身份,位置,简单共现等有用结构.
 
-Hai lựa chọn đúng là đầu đổi với cơ thể đóng băng, và đầu đổi với cơ thể có thể được đào tạo. Trình huấn luyện chỉ bằng đầu là nhanh, gần như miễn phí trong bộ nhớ, và hiếm khi quá tải với dữ liệu nhỏ này.
+Hai lựa chọn chính xác khác nhau là thay đổi mô hình đầu và kết nối chủ đề, cũng như thay đổi mô hình đầu và cho phép tập luyện chủ đề. Chỉ tập luyện đầu tốc độ nhanh, chi phí bộ nhớ gần như không thể bỏ qua, trong số ít dữ liệu như vậy cũng rất ít quá phù hợp.
 
-Bài học này xây dựng cả hai, để bạn có thể so sánh chúng trên cùng một thiết bị.
+Bài học này thực hiện hai cách, để bạn ở trong cùng một test 具 (Fixture) trên so sánh.
 
-## Khái niệm
-
-```mermaid
-flowchart LR
-  T[Tokens] --> E[Token + position<br/>embeddings]
-  E --> B[Transformer body<br/>N blocks]
-  B --> H1[Old: LM head<br/>vocab projection]
-  B --> H2[New: classifier head<br/>linear to 2 logits]
-  H2 --> L[Cross-entropy loss<br/>vs label]
-```
-
-Mô hình là một chức năng `f_theta(tokens) -> hidden_states`Đầu là một chức năng.`g_phi(hidden) -> logits`Thay đổi đầu là giữ lại.`theta`và thay thế `g_phi`Các tham số của cơ thể là phần đắt tiền nhất.
-
-Hai bộ tham số có thể được đào tạo là quan trọng:
-
-- `theta`(trẻ): hàng chục ngàn trọng lượng cho mỗi khối chú ý.
-- `phi`(trái đầu):`hidden_dim * num_classes`trọng lượng cộng với một sự thiên vị.
-
-Trong huấn luyện chỉ bằng đầu bạn tính toán gradient với `phi`và đánh bại chúng.`theta`PyTorch cho phép bạn làm điều này bằng cách đặt`requires_grad=False`Khi điều chỉnh, chỉ nhìn thấy đầu và cơ thể vẫn bị đóng băng.
-
-Trong sự điều chỉnh hoàn chỉnh, bạn để các gradient chảy lại qua toàn bộ hàng. trọng lượng của cơ thể di chuyển để phù hợp với mục tiêu phân loại.
-
-## Câu hỏi về sự hợp nhất
-
-Một trình phân loại cần một vector cho mỗi chuỗi, không cần một vector cho mỗi token. Ba lựa chọn phổ biến:
-
-- **Mean pool**: trung bình các trạng thái ẩn trên chuỗi, cân bằng bằng mặt nạ chú ý.
-- **CLS pool**: chuẩn bị một token đặc biệt và chỉ sử dụng đầu ra của nó.
-- **Last-token pool**Đây là những gì các phân loại lớp GPT làm.
-
-Bài học này sử dụng sự hợp nhất giữa trung bình với trọng lượng mặt nạ chú ý rõ ràng. Nó đơn giản nhất, cung cấp một tín hiệu ổn định trên các chiều dài chuỗi, và không yêu cầu đào tạo trước một token CLS.
+## 概念(The Concept)
 
 ```mermaid
 flowchart LR
-  H[Hidden states<br/>B x T x D] --> M[Mask out pads]
-  M --> S[Sum across T]
-  S --> N[Divide by<br/>non-pad count]
-  N --> P[Pooled<br/>B x D]
-  P --> C[Classifier head<br/>D x 2]
+  T[词元] --> E[词元 + 位置<br/>嵌入]
+  E --> B[Transformer 主体<br/>N 个块]
+  B --> H1[旧：语言模型头<br/>词汇表投影]
+  B --> H2[新：分类头<br/>线性映射到 2 个逻辑值]
+  H2 --> L[交叉熵损失<br/>与标签比较]
 ```
 
-## Dữ liệu
+模型是函数`f_theta(tokens) -> hidden_states`, mô hình đầu là hàm`g_phi(hidden) -> logits`                                                                                                                                                                                                                                                              `theta`, thay thế`g_phi` Các yếu tố chủ yếu là một phần của chi phí cao, mô hình chỉ có một lớp tính chất
 
-800 tin nhắn SMS, cân bằng 400 spam và 400 ham, được tạo ra theo cách xác định trong `code/main.py`. Máy phát điện sử dụng một hạt giống cố định, chọn các mẫu và thay thế các chất lấp khe, và phát ra các tin nhắn dài từ 5 đến 25 token.
+Có hai nhóm cần quan tâm đến các tham số có thể đào tạo:
 
-Các dữ liệu chia 80/20: 640 tren, 160 test. Các phân chia được phân cấp để bộ thử giữ cân bằng 50/50.
+- `theta`( chủ thể): Mỗi chú ý khối hàng ngàn quyền trọng lượng
+- `phi`(模型头):`hidden_dim * num_classes`个权重加偏置──
 
-## Các số liệu
+Chỉ tập luyện đầu, đối với`phi`计算梯度, đối với `theta`                                                                                                                                                                                                                                                              `requires_grad=False`Để thực hiện, phương tiện tối ưu hóa chỉ xử lý đầu mô hình, chủ thể giữ kết luận.
 
-Định dạng nhị phân với lớp 1 như là lớp tích cực (spam).
+Quy tắc toàn bộ cho phép độ lặn và chảy trong toàn bộ sự chồng lên, trọng lượng của vật thể thay đổi theo đó để phù hợp với mục tiêu phân loại.
 
-- `TP`: dự đoán spam, là spam.
-- `FP`: dự đoán spam, là thịt xông.
-- `FN`: dự đoán thịt xông, là spam.
-- `TN`: dự đoán thịt xông, là thịt xông.
+## 池化问题 (Tạm dịch: Câu hỏi về sự tập hợp)
 
-Ba tiêu đề tiêu đề:
+Mỗi chuỗi cần một khối lượng, chứ không phải mỗi từ trong một khối lượng.
 
-- `precision = TP / (TP + FP)`Trong số những tin nhắn được đánh dấu là spam, phần nào là thực sự?
-- `recall = TP / (TP + FN)`Trong số spam thực sự, mẫu cờ có phần nào?
-- `F1 = 2 * P * R / (P + R)`- Tỷ lệ trung bình hợp nhất của hai.
+- **均值池化（Mean pool）**: theo chú ý ẩn chứa tăng quyền, đối với trạng thái ẩn trong chuỗi lấy trung bình
+- **CLS 池化（CLS pool）**: 在前面添加特殊词元, chỉ sử dụng输出.
+- **末词元池化（Last-token pool）**: sử dụng cuối cùng không đầy từ:
 
-Một số liệu hỗn loạn in bốn số như một lưới 2x2.
+Bài học này sử dụng sự cố gắng để tăng cường độ tập trung.
+
+```mermaid
+flowchart LR
+  H[隐藏状态<br/>B x T x D] --> M[掩蔽填充位置]
+  M --> S[沿 T 求和]
+  S --> N[除以<br/>非填充数量]
+  N --> P[池化结果<br/>B x D]
+  P --> C[分类头<br/>D x 2]
+```
+
+## 数据(Dữ liệu)
+
+`code/main.py`确定性生成 800 条短信,垃圾和正常各 400 条,类别平衡──生成器使用固定种子,选择模板并替换槽位内容,生成长度为5至25个词元的短信──真实数据集存在该具没有噪音,具的目的是可复现──
+
+Số liệu theo 80/20 划分:640 条训练、160 条测试──采用分层划分(Stratified split), để tập hợp thử nghiệm giữ lại 50/50平衡──类别比例已知留出集, có thể cho phép tỷ lệ xác định và tỷ lệ triệu hồi như thể phản ánh thực hiện──
+
+## 指标(The Metrics)
+
+二分类将类 1 作为正类(垃圾短信) 计数为:
+
+- `TP`:预测垃圾, thực tế为垃圾。
+- `FP`:预测垃圾, thực tế为正常──
+- `FN`:预测正常, thực tế为垃圾──
+- `TN`:预测正常, thực tế为正常。
+
+Ba chỉ số chính:
+
+- `precision = TP / (TP + FP)`Trong bài viết ngắn, thực tế là bao nhiêu rác rác?
+- `recall = TP / (TP + FN)`Trong thời gian ngắn, mô hình đã được đánh giá bao nhiêu?
+- `F1 = 2 * P * R / (P + R)`:调和平均数 của hai người (Harmonic mean)
+
+混矩阵以2x2 网格印四计数――演示将两种训练方式的矩阵输出到标准输出(stdout)。
 
 ```figure
 cap-classifier-head-swap
 ```
 
-## Kiến trúc
+## 架构(Kiến trúc)
 
 ```mermaid
 flowchart TD
-  Toks[(SMS fixture<br/>800 labelled)] --> Tok[ByteTokenizer<br/>vocab 260]
-  Tok --> DS[ClassificationDataset<br/>pad + mask]
-  DS --> DL[DataLoader<br/>batched]
-  DL --> M[Classifier<br/>body + mean-pool + head]
-  M --> L[Cross-entropy loss]
-  L --> O[Adam optimiser]
-  O -->|head-only| M
-  O -->|full FT| M
-  M --> E[Evaluator<br/>P / R / F1]
+  Toks[(短信夹具<br/>800 条标注数据)] --> Tok[ByteTokenizer<br/>词汇表 260]
+  Tok --> DS[ClassificationDataset<br/>填充 + 掩码]
+  DS --> DL[DataLoader<br/>组批]
+  DL --> M[分类器<br/>主体 + 均值池化 + 模型头]
+  M --> L[交叉熵损失]
+  L --> O[Adam 优化器]
+  O -->|仅训练头| M
+  O -->|全量微调| M
+  M --> E[评估器<br/>P / R / F1]
 ```
 
-Cơ thể là một bộ biến đổi nhỏ: từ ngữ 260, ẩn 64, 4 đầu, 2 khối, chuỗi tối đa 32. Nó đủ nhỏ để đào tạo cả hai chế độ để hội tụ trong vòng chín mươi giây trên CPU. Nó không được đào tạo trước trong bài học; thay vào đó, nó được đào tạo trong các chế độ.`pretrain_quick`người trợ giúp thực hiện năm thời gian đào tạo LM trên cùng một văn bản của thiết bị để cung cấp cho cơ thể một điểm khởi đầu không tầm thường.
+主体是刻意设计的微型变压器:词汇表 260、隐藏维度 64、4个头、2个块、最大序列 32、规模小到可以在CPU上九十秒内将两种方式都训练到收──本课不提供已预训的主体;而是由`pretrain_quick`Phụ trợ chức năng thực hiện các bài tập mô hình ngôn ngữ năm vòng trên cùng một văn bản, cung cấp điểm khởi đầu phi thường cho chủ đề, giúp khóa học duy trì sự hoàn toàn độc lập.
 
-## Những gì bạn sẽ xây dựng
+## Bạn sẽ xây dựng gì (What you will build)
 
-Việc thực hiện là một`main.py`cộng với một mô-đun thử nghiệm (`code/tests/test_main.py`().
+实现由一个 `main.py`和一个测试模块(`code/tests/test_main.py`(c) thành phần:
 
-1. `ByteTokenizer`: bản đồ byte đến ID, dự trữ một ID pad.
-2. `Block`: một khối biến thể với nhiều đầu chú ý và một lớp tiếp cấp.
-3. `LMBody`: token + vị trí nhúng cộng với một loạt các khối.
-4. `MeanPool`: trung bình trọng lượng mặt nạ trên trục chuỗi.
-5. `Classifier`Cơ thể, bể, đầu tuyến tính. Cơ thể là trường hợp tương tự trên tất cả các chế độ.
-6. `freeze_body`và `unfreeze_body`: chuyển đổi `requires_grad`về các tham số cơ thể.
-7. `train_classifier`: một vòng lặp chung. chấp nhận mô hình và một bộ tối ưu hóa được cấu hình cho nhóm tham số nào có thể được đào tạo.
-8. `evaluate`: chạy bộ thử nghiệm và trả lại `Metrics(precision, recall, f1, confusion)`- Tôi không biết.
-9. `run_demo`: tập luyện cơ thể một thời gian ngắn, sau đó tập luyện và đánh giá chỉ bằng đầu, sau đó đầy đủ, in cả hai báo cáo, và thoát khỏi số không.
+1. `ByteTokenizer`:将字节映射到 ID,预留填充 ID──
+2. `Block`: chứa nhiều đầu chú ý với khối Transformer của tầng trước, sử dụng pre-set
+3. `LMBody`Từ: từ元与位置嵌入加块堆叠, quay lại trạng thái ẩn.
+4. `MeanPool`: trên chuỗi轴按掩码加权平均.
+5. `Classifier`: chủ thể, 池化,线性头── hai cách sử dụng cùng một chủ thể ví dụ──
+6. `freeze_body`和 `unfreeze_body`: chuyển đổi các tham số chủ yếu `requires_grad`
+7. `train_classifier`: vòng chung, mô hình nhận và các thiết bị tối ưu hóa cấu hình phân tích có thể được đào tạo hiện tại
+8. `evaluate`:运行测试集, quay lại `Metrics(precision, recall, f1, confusion)`
+9. `run_demo`: Thuyết định về việc tập luyện ngắn, sau đó tập luyện và đánh giá chỉ cách tập luyện đầu, thực hiện lại quy mô nhỏ, in hai báo cáo và rút ra từ 0:
 
-## Tại sao việc so sánh lại quan trọng
+## Tại sao so sánh quan trọng hơn
 
-Các chế độ chỉ đầu thường tập luyện nhanh hơn và phù hợp hơn với sự đẹp đẽ. trên thiết bị này bạn thường thấy độ chính xác gần 0,9 và nhớ lại gần 0,85 sau hai mươi thời gian tập luyện chỉ đầu.
+仅训头通常更快,不适应 (不适应) 也更温和―― 在本器材上,仅训头二十轮后,通常能看到精确率接近0.9、召回率接近0.85──全量微调耗时约三倍,结果上下相差几百分点,取决于随机种子──
 
-Bài học không chọn người chiến thắng. Nó dạy bạn đọc số và chi phí. Với 800 ví dụ và một cơ thể nhỏ, chỉ đầu là cuộc gọi đúng. Với 80.000 ví dụ và một cơ thể lớn hơn, việc chỉnh sửa hoàn chỉnh bắt đầu trả giá. Hợp đồng bạn lấy từ bài học này là API: cùng một `train_classifier`chức năng xử lý cả hai, và chuyển đổi là một cuộc gọi.
+Trong bài học này bạn không chọn người chiến thắng, mà dạy bạn đọc số lượng và chi phí. Khi 800 mẫu được thêm các chủ thể, chỉ có một lựa chọn thích hợp.`train_classifier`处理两种方式,一次调用即可切换──
 
-## Cải hướng mục tiêu
+## 拓展目标(Tạo ra các mục tiêu)
 
-- Thêm chế độ thứ ba mà chỉ giải khỏa khối cuối cùng. Điều này đôi khi được gọi là điều chỉnh tinh tế một phần.
-- Thêm một lập trình học tập tốc độ. Một lập trình cosine trên đầu cộng với một tỷ lệ liên tục nhỏ hơn trên cơ thể là một thiết lập sản xuất phổ biến.
-- Thay thế trung bình tập hợp với một tập trung chú ý được học: một lớp chú ý nhỏ với một truy vấn được học. Điều này thường đánh bại trung bình tập hợp trên các chuỗi dài hơn.
+- Thêm chỉ giải trí một phần cuối cùng, đôi khi được gọi là phần nhỏ chỉnh sửa (partal fine-tuning) .
+- 添加学习率调调器 ()                                                                                                                                                                                                                                                          
+- Use learning attention pool) thay thế trung bình giá trị tập trung: một lớp chú ý nhỏ của một câu hỏi đơn lẻ có thể học.
 
-Việc thực hiện sẽ giúp bạn có thể kiểm tra được hợp đồng, số lượng là của bạn để đẩy.
+实现 đã cung cấp mở rộng 子, test cố định hợp đồng, chỉ số có thể nâng cao đến nơi bạn tìm hiểu.

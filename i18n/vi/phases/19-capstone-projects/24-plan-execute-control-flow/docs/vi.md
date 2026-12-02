@@ -1,111 +1,111 @@
-# Phong trào kiểm soát kế hoạch thực hiện
+# 规划与执行控制流(Kế hoạch-Hành hành Quản lý dòng chảy)
 
-> Một kế hoạch không thể tồn tại sau khi thất bại là một kịch bản. Một kịch bản có thể tái lập là một đại lý.
+> 无法应对失败的计划只是脚本――能够重新规划的脚本才是智能体――先构建重新规划器――
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 13 lessons 01-07, Phase 14 lesson 01
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 13 阶段第 01–07 课、第 14 阶段第 01 课
+**Time:** 约 90 分钟
 
-## Mục tiêu học tập
-- Hiểu lại một kế hoạch như một danh sách các bước được gõ theo thứ tự để người thực thi có thể lý luận về tiến bộ và kết quả.
-- Thực hiện các bước theo trình tự với một sự cố kiểm soát chuyển lại cho người lập kế hoạch.
-- Tái lập từ trình chiếu hiện tại với lỗi trước đó trong ngữ cảnh để kế hoạch tiếp theo được thông báo.
-- Giả ra một kế hoạch khác biệt với mỗi sửa đổi để một tracker hoặc UI có thể hiển thị lý do tại sao kế hoạch thay đổi.
-- Thực hiện hai ngân sách: một trần đáy cứng và một trần tái lập cứng.
+## Học tập mục tiêu (Sự học tập mục tiêu)
+- sẽ biểu thị kế hoạch cho một danh sách các bước phân loại, để các nhà thực hiện có thể đánh giá tiến độ và kết quả.
+- 按顺序执行步骤, và thất bại khi bị kiểm soát sẽ xử lý quyền trao trả lập trình viên.
+- Từ hiện tại游标 (Cursor) tái lập kế hoạch, sẽ đặt lỗi trên, để phiên bản kế hoạch có cơ sở có thể dựa trên.
+- Mỗi lần sửa đổi đều phát hành kế hoạch khác nhau, để làm thay đổi kế hoạch cho người dùng.
+- 强制执行两项硬预算:步骤上限和重新规划次数上限.
 
 ```figure
 cg-plan-replan
 ```
 
-## Kế hoạch và thực hiện, không phải là chuỗi suy nghĩ
+## 规划与执行,而非思维链(Kế hoạch và thực hiện, không phải chuỗi suy nghĩ)
 
-Một đại lý chuỗi suy nghĩ phát hành mã thông báo và cho phép vòng lặp đoán kết thúc cuộc gọi công cụ. Một đại lý kế hoạch và thực thi phát hành một kế hoạch được cấu trúc trước, sau đó thực hiện từng bước theo cách xác định.
+思维链(Tói đầu tư) 智能体输出词元(Token),让循环猜测工具调用在哪里结束──规划和执行──规划和执行──规划和执行──计划是个运行框架──计划是运行框架──利用的数据;执行则是个框架将这些数据交给分派器处理──
 
-Một người lập kế hoạch tạo ra một kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, một người thực thi kế hoạch, và một người thực thi kế hoạch, và một người thực thi kế hoạch.
+Hệ thống được tạo thành từ hai phần: lập kế hoạch và thực hiện kế hoạch.
 
 ```text
-1. Abort         (return failed, surface the error)
-2. Skip          (mark step failed, continue with the rest)
-3. Replan        (hand the error to the planner, get a new plan from the cursor)
+1. 中止（Abort）   （返回失败，报告错误）
+2. 跳过（Skip）    （将步骤标记为失败，继续执行其余步骤）
+3. 重新规划（Replan）（将错误交给规划器，从游标位置获取新计划）
 ```
 
-Replan là người biến kịch bản thành một đại lý.
+重新规划让脚本成为智能体──
 
-## Hình dạng bước
+## Bước 结构(Phương dạng Bước)
 
 ```text
 Step
-  id              : int           (monotonic within a plan revision)
+  id              : int           （在同一计划修订版内单调递增）
   tool_name       : str
   args            : dict
-  expected_outcome: str           (planner's stated success condition)
+  expected_outcome: str           （规划器声明的成功条件）
   result          : Any | None
   error           : str | None
 ```
 
-`expected_outcome`là một câu ngắn mà người lập kế hoạch phát ra bên cạnh bước. Nó không được thực thi bởi người thực thi. Nó là vì hai điều: người lập kế hoạch lại đọc nó khi sửa đổi kế hoạch; dòng sự kiện phát ra nó để một người theo dõi có thể hiển thị "giải hành này được cho là làm X".
+`expected_outcome`Một câu ngắn gọn mô tả, trình thực không bắt buộc kiểm tra. Nó có hai mục đích: tái lập trình viên sửa đổi kế hoạch đọc nó; sự kiện gửi nó, để trình theo dõi hiển thị.
 
-## Hình dạng của người lập kế hoạch
+## 规划器结构 (Phương pháp lập kế hoạch)
 
 ```python
 def planner(goal: str, history: list[Step], last_error: str | None) -> list[Step]:
     ...
 ```
 
-Một chức năng thuần túy.`goal`là mục tiêu của người dùng. `history`là các bước đã thực hiện (với kết quả và lỗi được điền vào). `last_error`là Không có trên cuộc gọi đầu tiên và thông điệp thất bại gần đây nhất trên mỗi cuộc gọi tiếp theo.
+Đây là một hàm đơn giản.`goal`là mục tiêu người dùng;`history`là các bước đã được thực hiện, có kết quả và sai lầm;`last_error`首次调用时为 None,后续每次调用时为最近失败消息──规划器回归从当前游标开始的下一份计划──
 
-Người lập kế hoạch không biết về người thực hiện, không biết về các nỗ lực tái lập, không biết về thời gian trôi qua, nó tạo ra một kế hoạch.
+规划器不知道执行器、重试或超时――它 chỉ chịu trách nhiệm tạo kế hoạch――
 
-## Người hành quyết
+## 执行器(Đại hành)
 
-Các nhà thực thi là một máy nhỏ của nhà nước. Mỗi bước chạy qua các nhà phát triển. Kết quả là một trong ba điều: thành công, thất bại có thể tái lập, thất bại là chết người. thất bại có thể tái lập trở lại với người lập kế hoạch. thất bại chết người (khuế toán vượt quá, tái lập trần nhà) trả lại một Ưu điểm.`FAILED`kết quả phiên.
+执行器 là một cơ chế trạng thái nhỏ (State Machine) ⋅ mỗi bước thông qua phân phối máy vận hành, kết quả phân chia thành ba loại: thành công ⋅ tái lập kế hoạch thất bại ⋅ chết người ⋅ tái lập kế hoạch thất bại ⋅ tái lập kế hoạch thất bại ⋅ tái lập kế hoạch ⋅ tái lập kế hoạch ⋅ tái lập kế hoạch ⋅ tái lập kế hoạch ⋅ tái lập kế hoạch ⋅ tái lập kế hoạch ⋅ tái lập kế hoạch ⋅ tái lập kế hoạch ⋅ tái lập kế hoạch ⋅ tái lập kế hoạch ⋅ tái lập kế hoạch ⋅ tái lập kế hoạch ⋅ tái lập kế hoạch ⋅ tái lập kế hoạch ⋅ tái lập`FAILED`Kết quả cuộc họp.
 
 ```mermaid
 stateDiagram-v2
     [*] --> EXEC
-    EXEC --> NEXT: success
+    EXEC --> NEXT: 成功
     NEXT --> EXEC: n+1 < len(plan)
     NEXT --> DONE: n+1 == len(plan)
-    EXEC --> REPLAN: failure
-    REPLAN --> EXEC: new plan, replans_used < max_replans
+    EXEC --> REPLAN: 失败
+    REPLAN --> EXEC: 新计划，replans_used < max_replans
     REPLAN --> FAILED: replans_used >= max_replans
     FAILED --> [*]
     DONE --> [*]
 ```
 
-## Kế hoạch khác nhau về sửa đổi
+## 修订时的计划差异(Kế hoạch khác nhau về sửa đổi)
 
-Khi người lập kế hoạch trả lại một kế hoạch mới sau khi thất bại, người thực thi sẽ phát hành một `plan.diff`sự kiện với ba trường.
-
-```text
-removed: list of step ids that were in the old plan and are not in the new
-added  : list of step ids in the new plan that were not in the old
-revised: list of step ids whose tool_name or args changed
-```
-
-Một trình theo dõi hoặc UI có thể render này như một sự đột phá trên các bước được xóa và một điểm nhấn trên những bước được thêm vào. Điểm không phải là định dạng khác nhau. Điểm là sửa đổi là một sự kiện có thể nhìn thấy, không phải là một viết lại âm thầm.
-
-## Hai ngân sách, cả hai đều khó khăn
-
-`max_steps`giới hạn tổng số các bước thực hiện trong suốt toàn phiên, bao gồm cả các kế hoạch lại. Tầm là mười hai. Một kế hoạch năm bước tuyến tính tái lập hai lần và thêm ba bước mỗi lần đạt mười sáu lần thực hiện và sẽ vượt quá ngân sách. Người thực thi sẽ từ chối kế hoạch lại và trả lại FAILED.
-
-`max_replans`giới hạn số lần người lập kế hoạch được gọi sau kế hoạch đầu tiên. mặc định là năm. Đây là giới hạn quan trọng hơn. Một người lập kế hoạch trả lại cùng một kế hoạch bị hỏng năm lần liên tiếp sẽ lặp lại vòng lặp cho đến khi ngân sách bước bắt được nó. Capping kế hoạch lại làm cho sự thất bại nhanh hơn và lý do rõ ràng hơn.
-
-## Người lập kế hoạch định nghĩa trong bài học này
-
-Chúng ta không gọi mô hình trong bài học này. bài học đưa ra một nhà hoạch định xác định học chọn một kế hoạch dựa trên`last_error`- Tôi không biết.
+Sau thất bại, lập trình viên quay lại kế hoạch mới, trình thực hành được phát hành có chứa ba đoạn.`plan.diff`Sự kiện
 
 ```text
-last_error is None    -> emit a four-step plan
-last_error matches X  -> emit a three-step plan that routes around X
-last_error matches Y  -> emit a two-step plan that gives up gracefully
-otherwise             -> return [] (signals nothing to replan)
+removed: 旧计划中存在、新计划中不存在的步骤标识列表
+added  : 新计划中存在、旧计划中不存在的步骤标识列表
+revised: tool_name 或 args 已改变的步骤标识列表
 ```
 
-Điều này đủ để kiểm tra hành vi của người thực thi trên mỗi con đường chuyển đổi: thành công, tái lập một lần, tái lập hai lần, tái lập - kiệt sức, và kiệt sức ngân sách bước.
+追踪器 hoặc user interface có thể cho xóa các bước thêm xóa đường, highlight新增步骤── trọng tâm không phải là khác biệt định dạng, mà là sửa đổi là sự kiện có thể nhìn thấy, không phải là viết lại lặng lẽ──
 
-## Hình dạng kết quả
+## 两项硬预算 ((Hai ngân sách, cả hai đều khó khăn)
+
+`max_steps` giới hạn số lần thực hiện các bước tổng thể trong toàn bộ cuộc họp, bao gồm cả việc thực hiện sau khi tái lập kế hoạch, mặc định 12 lần, thử thất bại cũng được tính vào trong số đó. Một trong 5 bước kế hoạch thất bại cuối cùng đã tiêu tốn 5 lần thực hiện; nếu mỗi lần tái lập kế hoạch đều thử lại bước đó và tăng thêm 3 bước, và bước cuối cùng của phiên bản sửa đổi đầu tiên lại thất bại, số lượng sẽ đến lần thứ chín, phiên bản sửa đổi thứ hai cũng cần chạy lại 4 bước, tổng cộng 13 lần.`step_budget`Vì sao trả lại thất bại.
+
+`max_replans`限制第一次计划后调调规划器的次数,默认五次. Đây là một hạn chế quan trọng hơn.
+
+## 本课的确定性规划器 (Đối tượng định nghĩa trong bài học này)
+
+本课不调用模型,而是提供一个根据`last_error`选择计划的确定性规划器 (Deterministic Planner)
+
+```text
+last_error is None    -> 输出四步计划
+last_error 匹配 X     -> 输出绕过 X 的三步计划
+last_error 匹配 Y     -> 输出有序放弃的两步计划
+其他情况              -> 返回 []（表示无可重新规划的内容）
+```
+
+Đây là đủ để làm cho mỗi bài chuyển đổi của máy thi hành: thành công, tái lập kế hoạch một lần, tái lập kế hoạch hai lần, tái lập kế hoạch ngân sách hết và kế hoạch ngân sách hết.
+
+## 结果结构(Phương thức kết quả)
 
 ```text
 SessionResult
@@ -116,16 +116,16 @@ SessionResult
   events      : list[Event]
 ```
 
-Các vòng lặp của các vòng lặp từ bài học hai mươi có thể đọc trực tiếp điều này. Các bộ chuyển phát từ bài học hai mươi ba là những gì thực hiện mỗi bước. Registry từ bài học hai mươi một xác nhận arg của mỗi bước. Việc vận chuyển từ bài học hai mươi hai sẽ làm cho toàn bộ dòng chảy này trên JSON-RPC đến một khách hàng mô hình.
+Các vòng lặp khung của lớp 20 có thể trực tiếp đọc kết quả này. Các bộ phân phối của lớp 23 thực hiện từng bước, các tham số của các bước đăng ký của lớp 21, các tầng truyền của lớp 22 có thể thông qua JSON-RPC để phơi bày toàn bộ quy trình cho khách hàng mô hình.
 
-## Làm thế nào để đọc mã
+## 代码阅读指南(Làm thế nào để đọc mã)
 
-`code/main.py`định nghĩa `PlanExecuteAgent`- `Step`- `PlanDiff`- `SessionResult`, và người lập kế hoạch xác định.`run(goal)`Phương pháp trả lại một `SessionResult`. Phân biệt kế hoạch được tính bằng cách so sánh các bước ID và `(tool_name, args)`Túples.
+`code/main.py`定义 `PlanExecuteAgent``Step``PlanDiff``SessionResult`及确定性规划器──执行器是单个 `run(goal)`方法, trở lại `SessionResult`◊ kế hoạch khác nhau thông qua các bước đánh giá và`(tool_name, args)`元组计算。
 
-`code/tests/test_agent.py`bao gồm một thành công tuyến tính, một thất bại giữa kế hoạch tái lập kế hoạch một lần, tái lập sự kiệt sức mà trở lại `failed:replan_budget`, phungu hẹp ngân sách giai đoạn, và các kế hoạch khác nhau các sự kiện định dạng.
+`code/tests/test_agent.py`覆盖线性成功、 kế hoạch trong quá trình thất bại sau khi tái lập kế hoạch một lần、 tái lập kế hoạch ngân sách mất hết và trả lại `failed:replan_budget`、 bước ngân sách hết, cũng như hình thức khác nhau trong kế hoạch
 
-## Đi xa hơn nữa
+## 进一步探索(Điều hơn nữa)
 
-Hai phần mở rộng bạn sẽ muốn khi bạn cáp này vào một mô hình thực. Đầu tiên, dự trữ dự trữ kế hoạch một phần: khi một kế hoạch thành công cho ba bước đầu tiên trong sáu bước và sau đó thất bại, bạn không muốn chạy lại ba bước đầu tiên.`gather_step`thay vì `next_step`) có thể chạy hai cuộc gọi công cụ cùng một lúc thông qua máy phát.
+接入真实模型后,你可能需要两项扩展──第一,部分计划缓存──部分计划缓存──部分计划缓存──:六步计划的前三步成功后才失败时,不应重新执行前三步──执行器已经保留历史,规划器只需读取──第二,并行分支(:当前执行器严格顺序执行;若规划器输出独立分支(使用`gather_step`Không`next_step`), có thể thông qua phân phát máy và phát hành hai công cụ调用.
 
-Cả hai đều thêm vào sự phức tạp thực sự. Cả hai đều dễ dàng thêm khi trình thực hiện tuyến tính được gắn. Đó là điều bài học này làm.
+Hai việc mở rộng sẽ làm tăng sự phức tạp thực tế. Việc thêm vào sau khi xác định hành vi của các trình thực hiện trực tuyến sẽ dễ dàng hơn.

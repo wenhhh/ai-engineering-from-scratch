@@ -1,49 +1,49 @@
-# Tạo dụng đánh giá mô hình ngôn ngữ
+# 语言模型评估运行框架(Lời mô hình đánh giá Harness)
 
-> Một mô hình làm tốt trong một nhiệm vụ mà bạn không thể xác định là một mô hình làm tốt trong một tình huống.
+> Nếu các nhiệm vụ không thể được định nghĩa, mô hình trên nó cũng chỉ là ngẫu nhiên.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 19 lessons 42 to 45
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 19 第 42 至 45 课
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Định nghĩa một nhiệm vụ như một tệp JSONL với `prompt`- `targets`- `metric`, và tùy chọn `extras`Ví dụ:
-- Thực hiện năm số liệu: phù hợp chính xác, rouge-l F1, kiểm tra thực thi, nhiều lựa chọn, và chứa chuỗi phụ.
-- Xây dựng một bộ chạy bộ tập hợp các ví dụ cho mỗi nhiệm vụ và gửi đến một bộ chuyển đổi mô hình có thể thay đổi.
-- Giả ra một bảng xếp hạng JSON với điểm số mỗi nhiệm vụ, độ trễ và trung bình tổng thể có thể tái tạo.
+- Sử dụng JSONL 文件定义任务, mỗi mẫu chứa `prompt``targets``metric`及可选 `extras`
+- 实现五项指标:完全匹配 (完全匹配) 红色-l F1 可执行检查,选择题和子串包含──
+- 构建按任务组批样本、分派给可替换模型适配器 (nói đổi mô hình) 运行器──
+- 输出带带逐任务分数、延迟及可复现总体平均值排行榜 JSON。
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một mô hình ngôn ngữ mới xuất hiện mỗi tuần. Người ta tuyên bố rằng nó hoạt động tốt. Câu hỏi trung thực là: tốt với cái gì? Câu trả lời trung thực là bảng xếp hạng mà bạn tự viết, bởi vì bảng xếp hạng của nhà cung cấp là những gì họ đã theo dõi.
+Mỗi tuần có một mô hình ngôn ngữ mới được phát hành, tiếp thị tuyên bố nó hoạt động tốt. Vấn đề thực sự là: ở đâu có người giỏi?
 
-Nếu không có một vòng xoáy trong repo của bạn bạn so sánh hai mô hình theo vibes. Với một vòng xoáy bạn so sánh chúng theo điểm số trên một bộ nhiệm vụ cố định với một métric cố định, trên một đầu ra JSON bạn có thể khác biệt.
+仓库 không có khung đánh giá, bạn chỉ có thể so sánh mô hình cảm giác; nếu có nó, bạn có thể so sánh phân số trên tập hợp nhiệm vụ cố định và chỉ số cố định, và thực hiện kiểm tra khác biệt đối với JSON 输出.
 
-Cái bẫy là quá phù hợp với một mô hình. Việc sửa chữa là cùng một cái bẫy ngược lại: vòng xoáy đủ nhỏ để đọc trong mười lăm phút, các nhiệm vụ đủ nhỏ để gửi vào repo, các số liệu được viết từ đầu để một đồng nghiệp có thể kiểm tra chúng, và bộ điều chỉnh là nơi duy nhất mã cụ thể mô hình sống. Thay đổi bộ điều chỉnh, bảng xếp hạng di chuyển; thay đổi các nhiệm vụ, bảng xếp hạng di chuyển. Không gì khác nên di chuyển.
+陷是框架过度适应单个模型―― giải pháp là sẽ tất cả các lựa chọn liên quan đến mô hình cụ thể đều nằm ngoài khung: framework小到十五分钟可读,任务小到可随仓库交付, chỉ số từ零编写到同事审计, chỉ có适应器包含模型专用代码――换适应器,排行榜变化;换任务,排行榜变化;其他内容不应变――
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart TD
-  tasks[task JSONLs: prompt, targets, metric, extras] --> loader[load_all_tasks]
+  tasks[任务 JSONL：prompt, targets, metric, extras] --> loader[load_all_tasks]
   loader --> runner[run_leaderboard]
-  runner --> adapter[ModelAdapter.generate batch]
-  adapter --> metrics[METRIC_FNS dispatch by name]
-  metrics --> scores[per example score]
-  scores --> board[Leaderboard: per task + overall]
+  runner --> adapter[ModelAdapter.generate 批次]
+  adapter --> metrics[METRIC_FNS 按名称分派]
+  metrics --> scores[逐样本分数]
+  scores --> board[排行榜：逐任务 + 总体]
   board --> out[leaderboard.json]
 ```
 
-### Tác phẩm đặc trưng
+### 任务规范(Tác vụ quy định)
 
-Mỗi ví dụ là một dòng JSONL:
+Mỗi mẫu chiếm một dòng JSONL:
 
 ```json
 {"id": "arith-00", "prompt": "compute: 2 + 2", "targets": ["4"], "metric": "exact_match"}
 ```
 
-Đối với các số liệu cần trợ lý ghi điểm,`extras`mang tải trọng hữu ích bên:
+需要评分辅助数据的标志,使用 `extras`携带附加载:
 
 ```json
 {
@@ -55,31 +55,31 @@ Mỗi ví dụ là một dòng JSONL:
 }
 ```
 
-Một nhiệm vụ là một nhiệm vụ.`.jsonl`tệp dưới `outputs/tasks/`Tên tập tin là tên nhiệm vụ. Tất cả các ví dụ trong một tập tin chia sẻ một métric.
+nhiệm vụ là`outputs/tasks/`下的 `.jsonl`文件,文件名就是任务名.
 
-### 5 nhiệm vụ cố định
+### 五个具任务 ((Lên 5 nhiệm vụ cố định)
 
-| Task | Metric | What it tests |
+| 任务 | 指标 | 测试内容 |
 |------|--------|---------------|
-| arithmetic | exact_match | Token-level correctness on a deterministic answer |
-| summary | rouge_l | Longest common subsequence F1 against a one-line reference summary |
-| code-exec | code_exec | Executable test: the predicted function must satisfy a list of input-output pairs |
-| multiple-choice | multiple_choice | First letter of the prediction must match an allowed letter |
-| generation | substring_contains | Free-form text must contain at least one target substring |
+| arithmetic（算术） | exact_match（完全匹配） | 确定性答案的词元级正确性 |
+| summary（摘要） | rouge_l | 与单行参考摘要比较的最长公共子序列 F1 |
+| code-exec（代码执行） | code_exec | 可执行测试：预测函数必须满足输入输出对列表 |
+| multiple-choice（选择题） | multiple_choice | 预测首字母必须匹配允许字母 |
+| generation（生成） | substring_contains（子串包含） | 自由文本必须包含至少一个目标子串 |
 
-### Hợp đồng metric
+### 指标契约(Mức hợp đồng metric)
 
-Mỗi métric là một hàm từ `(prediction, targets, extras) -> float in [0.0, 1.0]`. Các vòng xoáy trung bình điểm trên mỗi ví dụ để có được điểm số nhiệm vụ, sau đó trung bình điểm số nhiệm vụ để có được tổng thể. Các hàm số là nhỏ:
+Mỗi chỉ số đều là`(prediction, targets, extras) -> float in [0.0, 1.0]`函数──框架平均样本分数得到任务分数,再平均任务分数得到总分──指标函数很小:
 
-- `exact_match`: chữ nhỏ, không gian trắng sụp đổ, bình đẳng.
-- `substring_contains`: bình thường hóa, thử nghiệm phụ.
-- `multiple_choice`: nhân vật đầu tiên được đeo lên.
-- `rouge_l`: LCS dài chia bằng độ dài dự đoán và tham chiếu, F1 độ chính xác và thu hồi.
-- `code_exec`: thực hiện dự đoán trong một không gian tên hạn chế, gọi `f(x)`trên mỗi cặp đầu vào-tả ra, đếm các trận đấu.
+- `exact_match`:转小写、合并空白、比较相等──
+- `substring_contains`: cũng quy định hóa, rồi test子串──
+- `multiple_choice`:将首字符转大写──
+- `rouge_l`: Longest public sub sequence (LCS) độ dài trừ độ dài dự đoán và tham chiếu, tính toán tỷ lệ xác thực và tỷ lệ triệu hồi F1。
+- `code_exec`: trong trong không gian đặt tên thực hiện dự đoán, đối với tất cả các nhập khẩu, xuất khẩu, điều chỉnh`f(x)`, thống kê phù hợp.
 
-Các code_exec métric chạy dự đoán trong một không gian tên builtin bị tẩy.`import os`nổ ra vì `os`không nằm trong không gian tên; bạn không thể truy cập hệ thống tệp từ dự đoán mã.
+code_exec 在删减内置名称的命名空间运行预测──本课测试断言 `import os`失败,因为命名空间没有 `os`;代码预测无法访问文件系统──
 
-### Bộ chuyển đổi mô hình
+### 模型适配器 (Mẫu chuyển đổi máy)
 
 ```python
 class ModelAdapter(Protocol):
@@ -88,60 +88,61 @@ class ModelAdapter(Protocol):
     def name(self) -> str: ...
 ```
 
-Chuyện chuyển đổi là cái lắp ráp.`ToyAdapter`, một bộ kết hợp mô hình xác định học trả lời đúng cho mỗi cú nhắc trong năm nhiệm vụ cố định. Một bộ điều chỉnh thực sự gọi mô hình và trả lại đầu ra của nó.
+适配器是替换边界――本课提供 `ToyAdapter`, định tính mô hình phù hợp, cho mỗi lời khuyên của 5 nhiệm vụ 具返回正确答案──真实适配器调用模型并返回输出,框架无需区分──
 
-### Người chạy
+### 运行器(Đội chạy)
 
-`run_task`hàng`batch_size`các yêu cầu tại một thời điểm và gửi đến hàm métric. `run_leaderboard`Đi theo mọi nhiệm vụ và trung bình. `write_leaderboard`phát JSON với một chuỗi schema để thay đổi định dạng trong tương lai không im lặng phá vỡ bảng điều khiển.
+`run_task`Mỗi lần sẽ`batch_size`个提示词组批,分派到指标函数──`run_leaderboard`遍历所有任务并求平均──`write_leaderboard`输出带模式字符串(Schema string) của JSON,让未来形式变化不至于静默破坏看板──
 
 ```mermaid
 flowchart LR
-  examples[N examples] --> batches[B-sized batches]
+  examples[N 个样本] --> batches[大小为 B 的批次]
   batches --> adapter[adapter.generate]
-  adapter --> per[per example score 0..1]
-  per --> avg[task score]
-  avg --> over[overall = mean of task scores]
+  adapter --> per[逐样本分数 0..1]
+  per --> avg[任务分数]
+  avg --> over[overall = 任务分数均值]
 ```
 
 ```figure
 eval-harness-matrix
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`là vật cổ vật có thể chạy.
+`code/main.py`Đó là một giao dịch.
 
-### Bước 1: nhiệm vụ cố định hạt giống
+### 第 1 步:初始化具任务(Bước 1: nhiệm vụ gắn hạt giống)
 
-`seed_fixture_tasks(target_dir)`viết ra năm `.jsonl`Lần đầu tiên của `main.py`bồi hạt chúng khi thư mục trống.
+`seed_fixture_tasks(target_dir)` viết ra năm `.jsonl`文件──`main.py`首次运行且目录为空时初始化它们──
 
-### Bước 2: Nhiệm vụ tải
+### 第 2 步:加载任务(Bước 2: tải nhiệm vụ)
 
-`load_all_tasks(task_dir)`đọc mọi thứ `.jsonl`và trả lại một lệnh từ tên nhiệm vụ cho một danh sách của `Example`ghi chép. dòng bình luận bắt đầu với `#`và các dòng trống được bỏ qua để người đóng góp có thể ghi chú các tệp.
+`load_all_tasks(task_dir)`读取 mỗi người `.jsonl`, quay lại nhiệm vụ`Example`记录列表的字典──跳过以`#`开头的注释行和空行, thuận tiện cho người đóng góp cho tài liệu thêm注释.
 
-### Bước 3: thực hiện các métrics
+### 第 3 步:实现指标(Bước 3: thực hiện các métrics)
 
-Mỗi thước đo là một hàm nhỏ với một unit test. Suite thử nghiệm của bài học bao gồm 13 trường hợp bao gồm bình thường hóa, che phủ một phần, thực thi mã và từ chối mã không an toàn.
+Mỗi chỉ số là một hàm nhỏ của một thử nghiệm đơn vị.
 
-### Bước 4: ghi tên chạy
+### 第 4 步:编写运行器(Bước 4: viết người chạy)
 
-`run_task`lặp lại các lô và tạo ra một `TaskResult`với điểm số, đếm đúng, tổng số và thời gian trễ. `run_leaderboard`đi tất cả các nhiệm vụ và tạo ra một `Leaderboard`với mức trung bình tổng thể.
+`run_task`代批次,生成含分数、正确数、总数和延迟的 `TaskResult``run_leaderboard`遍历 tất cả các nhiệm vụ, tạo với tổng giá trị trung bình `Leaderboard`
 
-### Bước 5: phát JSON
+### 第 5 步:输出 JSON(Step 5: phát ra JSON)
 
-`write_leaderboard`- Nó sẽ làm cho bảng này trở nên liên tục.`--include-per-example`flag dumps các hồ sơ mỗi ví dụ để bạn có thể phân biệt dự đoán so với chạy trước khi điểm di chuyển.
+`write_leaderboard`序列化排行榜──`--include-per-example`导出样本记录,分数变化时可与上次运行比较预测──
 
-Đi đi.
+运行:
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Các kịch bản gieo hạt các thiết bị trên lần đầu tiên chạy, ghi điểm chúng với bộ điều chỉnh đồ chơi (được nhận được mọi thiết bị đúng), và viết `outputs/leaderboard.json`. Điểm tổng thể là 1.0 với bộ điều chỉnh đồ chơi; thử nghiệm bộ điều chỉnh vật liệu trong `test_main.py`cho thấy cùng một vòng xoáy tạo ra 0.0 khi bộ điều chỉnh không thể trả lời.
+脚本首次运行初始化具,用玩具适配器评分(它答对全部具),写入 `outputs/leaderboard.json`❖ Toysitting Adapter tổng分 là 1.0;`test_main.py` 适配器测试显示适配器无法回答时, cùng khung được 0.0──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Để kết nối một mô hình thực sự, hãy viết một bộ chuyển đổi.
+接入真实模型只需写适配器,形式如下:
 
 ```python
 class HttpAdapter:
@@ -159,40 +160,40 @@ class HttpAdapter:
         return out
 ```
 
-Thay đổi `ToyAdapter`cho `HttpAdapter`ở đỉnh `main()`- Cải dây, nhiệm vụ, số liệu và bảng xếp hạng vẫn giống nhau.
+Trong `main()`顶部将 `ToyAdapter`换成 `HttpAdapter` khung, nhiệm vụ, chỉ số và xếp hạng không thay đổi.
 
-Ba mô hình phải thực thi khi vận chuyển dây đeo trong một dự án thực:
+Trong khuôn khổ giao dịch dự án thực tế, nên bắt buộc ba mô hình:
 
-- **Pin the task files.**Các bảng xếp hạng.json mang nội dung nhiệm vụ được gắn vào hash hoặc nó mang các JSONL bên cạnh; nếu không điểm số di chuyển khi các tệp nhiệm vụ làm, và bạn không thể nói được.
-- **Diff predictions, not just scores.**- `--include-per-example`Flag cho phép bạn xem mô hình nói gì vào ngày điểm số giảm.
-- **Cap the batch size.**Các bộ điều chỉnh thực sự có giới hạn tốc độ.
+- **固定任务文件（Pin the task files）。**leaderboard.json phải hoặc mang nội dung nhiệm vụ cố định, phải hoặc mang JSONL; nếu không thì biến đổi tệp nhiệm vụ sẽ làm cho số lượng thay đổi, không thể phân biệt lý do:
+- **比较预测，而非仅分数（Diff predictions, not just scores）。** `--include-per-example`Để em xem số lượng giảm xuống ngày đó mô hình nói gì.
+- **限制批量大小（Cap the batch size）。**Thực tế phù hợp máy giới hạn dòng, nhỏ lượng để làm khung giao dịch
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-lm-eval-harness.md`mang công thức: JSONL task spec, năm métrics, adapter swappable, batched runner, leaderboard JSON với chuỗi schema.`outputs/tasks/`là các thiết bị; sao chép chúng vào một dự án thực sự như một khởi đầu.
+`outputs/skill-lm-eval-harness.md`提供方案:JSONL 任务规范、五个指标、可替换适配器、批量运行器、带模式字符串的排行榜 JSON。`outputs/tasks/`n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một nhiệm vụ thứ sáu với một số liệu tùy chỉnh bạn viết từ đầu (bên chồng chất giống BLEU, điểm tham chiếu giống BLEURT, bất cứ điều gì có hợp đồng rõ ràng).
-2. Tăng `code_exec`để bắt được sự cố và chấp nhận một danh sách các sự cố dự kiến như là mục tiêu.
-3. Thêm một lệnh phân biệt bảng xếp hạng: cho hai `leaderboard.json`các tập tin, in các nhiệm vụ chuyển động và bằng bao nhiêu.
-4. Ví dụ: thời gian trễ giới hạn. Lói gọi bộ điều chỉnh trong một thời gian nghỉ; bề mặt riêng `timeouts`cột trong bảng xếp hạng.
-5. Pin nội dung nhiệm vụ với sha256 trong bảng xếp hạng để một người đọc trong tương lai có thể xác minh họ đã ghi điểm cùng các nhiệm vụ.
+1. Thêm nhiệm vụ thứ sáu, sử dụng chỉ số tự định từ zero viết giống như BLEU, như chỉ số tham khảo của BLEURT, hoặc bất kỳ chỉ số nào được xác định rõ ràng)
+2. 扩展 `code_exec`, bắt standard output, chấp nhận dự kiến tiêu chuẩn xuất khẩu danh sách như mục tiêu.
+3. 添加排行榜差异命令:给定两个 `leaderboard.json`, in những nhiệm vụ thay đổi  thay đổi bao nhiêu 
+4. 限制每样本延迟.`timeouts`列──
+5. Sử dụng các mục tiêu cố định trong danh sách, để cho người đọc xác nhận rằng họ cũng có cùng một số nhiệm vụ.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Task spec | "The eval format" | JSONL file with prompt, targets, metric, optional extras per example |
-| Metric | "How you score" | Function from (prediction, targets, extras) to a float in [0, 1] |
-| Adapter | "The model client" | Object with a generate(prompts) -> list[str] method; the only model-specific code |
-| Leaderboard | "The scoreboard" | JSON with per-task scores, total counts, latency, and an overall average |
-| Code exec metric | "Run it and check" | Execute the prediction in a restricted namespace, compare against input-output pairs |
+| 任务规范（Task spec） | “评估格式” | 每样本含 prompt、targets、metric、可选 extras 的 JSONL 文件 |
+| 指标（Metric） | “如何评分” | 从 (prediction, targets, extras) 到 [0, 1] 浮点数的函数 |
+| 适配器（Adapter） | “模型客户端” | 有 generate(prompts) -> list[str] 方法的对象，是唯一模型专用代码 |
+| 排行榜（Leaderboard） | “记分板” | 包含逐任务分数、总数、延迟和总体均值的 JSON |
+| 代码执行指标（Code exec metric） | “运行再检查” | 在受限命名空间执行预测，与输入输出对比较 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- Lợi dây đánh giá lm ban đầu cho tham chiếu sản xuất, lớn hơn nhiều nhưng cùng một hình dạng.
-- HuggingFace đã đưa ra một thỏa thuận thay thế cho việc thực hiện cùng một hợp đồng.
-- Giai đoạn 19 bài học 46 bao gồm các mô hình tích lũy gradient được sử dụng trong tập luyện xếp chồng điểm của vòng xoáy.
-- Chương 47 của giai đoạn 19 bao gồm định dạng điểm kiểm soát mà bạn ghi điểm; ghi dấu hash điểm kiểm soát trong bảng xếp hạng.
-- Giai đoạn 19 bài học 48 bao gồm các tập huấn phân tán đã tạo ra mô hình đang thử nghiệm.
+- Bản gốc: Lm-học định-nhận dụng: sản xuất tham khảo, quy mô lớn hơn nhưng hình thức giống nhau.
+- Tâm trang của HuggingFace: Một sự thực hiện khác của cùng một hiệp ước.
+- 阶段 19 第 46 课: 本框架所评训练使用的梯度累积模式──
+- 阶段 19 第 47 课: đánh giá các điểm kiểm tra sử dụng hình thức,应在排行榜固定检查点哈希──
+- 阶段 19 第 48 课:产生被测模型的分布式训练──

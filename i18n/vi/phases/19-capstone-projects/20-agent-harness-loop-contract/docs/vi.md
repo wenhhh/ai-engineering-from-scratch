@@ -1,55 +1,55 @@
-# Hợp đồng vòng lặp của đại lý Harness
+# 智能体运行框架循环契约(Tương đồng vòng lặp vận động viên)
 
-> Bộ đeo là đại lý, mô hình là một bộ xử lý đồng bộ. Bài học này đóng băng hợp đồng vòng lặp mà bạn có thể cáp bất kỳ mô hình nào vào.
+> 运行框架(Harness)就是智能体,模型是协处理器(Coprocessor)。本课固定循环契约,让你能连接任何模型──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 13 lessons 01-07, Phase 14 lesson 01
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 13 第 01–07 课，阶段 14 第 01 课
+**Time:** 约 90 分钟
 
-## Mục tiêu học tập
-- Định nghĩa một vòng lặp sử dụng chất tác nhân như một máy trạng thái xác định với chuyển đổi rõ ràng.
-- Thực hiện mười chủ đề vòng đời mà các nhà điều hành dây chính sách, viễn thông và hàng rào vào.
-- Định nghĩa hai điểm kéo mà vòng lặp trả lại kiểm soát cho người gọi và tiếp tục vào một đầu vào mới.
-- Thực hiện ngân sách mỗi phiên (giây, gọi công cụ, đồng hồ tường) mà không rò rỉ trạng thái một phần khi vượt quá.
-- Giả ra một dòng dòng được đánh máy gồm 11 loại sự kiện để UI và người theo dõi có thể đăng ký mà không cần kiểm tra vòng lặp trực tiếp.
+## Học tập mục tiêu (Sự học tập mục tiêu)
+- Các cơ quan thông minh trong cơ thể có thể được chuyển đổi rõ ràng.
+- 实现十个生命周期子 (子) chủ đề, để người điều hành tiếp cận chiến lược, đo lường và cơ chế phòng thủ.
+- 定义两个拉取点(Pull Point), vòng lặp trong đó sẽ kiểm soát交调者,并凭新输入恢复.
+- 强制执行 từng phiên ngân sách(轮次、工具调用、实际运行时间),超限时不泄露部分状态──
+- 输出 chứa mười một loại kiểu biến thể hóa dòng, để làm cho các giao diện và theo dõi không cần phải kiểm tra trực tiếp vòng quay là có thể đăng ký:
 
 ```figure
 cf-loop-contract
 ```
 
-## Tâm
+## 框架视角 (The Frame)
 
-Một đại lý lập trình chạy không được giám sát trong bốn mươi lượt không phải là một vòng lặp trò chuyện. Nó là một máy trạng thái mà các nút của nó có thể bị người vận hành chặn và mà các cạnh của nó có thể kiểm tra. Một khi bạn viết hợp đồng xuống, đổi các mô hình, công cụ hoặc chính sách không còn là một yếu tố. Nó trở thành một cuộc gọi đăng ký.
+无人值守运行四十轮的编码智能体不是聊天循环,而是状态机: người vận hành có thể chặn các节点, kiểm tra các bên của nó.
 
-Bài học này xây dựng hợp đồng đó. Chúng tôi đặt tên sáu tiểu bang, mười chủ đề nát, hai điểm kéo, mười một loại sự kiện và một phong bì ngân sách. Mọi thứ khác trong vòng (đồ đăng ký công cụ, giao thông JSON-RPC, máy phát, lập kế hoạch) được cắm vào hình dạng này.
+Trong bài học này, các nhà nghiên cứu đã tạo ra một số nghiên cứu về các vấn đề liên quan đến việc tạo ra một hệ thống quản lý và quản lý.
 
-## Các tiểu bang
+## 状态(Các quốc gia)
 
-Loop có 6 trạng thái, 5 trạng thái hoạt động, 1 trạng thái cuối cùng.
+Loop có 6 trạng thái: 5 trạng thái hoạt động, 1 trạng thái kết thúc.
 
 ```mermaid
 stateDiagram-v2
     [*] --> IDLE
     IDLE --> PLANNING: run(goal)
-    PLANNING --> EXECUTING: plan committed
-    EXECUTING --> AWAITING_TOOL: tool_call needed
-    AWAITING_TOOL --> REFLECTING: result
-    EXECUTING --> REFLECTING: no_tool step done
-    REFLECTING --> EXECUTING: next step
-    REFLECTING --> PLANNING: replan
+    PLANNING --> EXECUTING: 计划已提交
+    EXECUTING --> AWAITING_TOOL: 需要 tool_call
+    AWAITING_TOOL --> REFLECTING: 结果
+    EXECUTING --> REFLECTING: no_tool 步骤完成
+    REFLECTING --> EXECUTING: 下一步
+    REFLECTING --> PLANNING: 重新规划
     REFLECTING --> DONE: goal_met
     PLANNING --> DONE: no_plan
     DONE --> [*]
 ```
 
-`IDLE`là điểm nhập cảnh hợp pháp duy nhất. `DONE`là lối thoát hợp pháp duy nhất.`AWAITING_TOOL`là trạng thái duy nhất tạo ra điểm kéo.
+`IDLE`Là lối vào hợp pháp duy nhất,`DONE`Là xuất khẩu hợp pháp duy nhất,`AWAITING_TOOL`Đó là trạng thái duy nhất mà nó sẽ giao dịch ra điểm.`on_pause`Không trạng thái: Khi ngân sách hết hạn hoặc khi yêu cầu đánh giá, nó sẽ bắt đầu từ trạng thái hoạt động tùy ý.
 
-Máy trạng thái là xác định. Với cùng một nhật ký sự kiện, vòng xoắn lại vào cùng một trạng thái. thuộc tính đó là điều cho phép bạn chơi lại các phiên để gỡ lỗi mà không cần gọi lại mô hình.
+状态机具有确定性──给定相同事件日志,框架将重新进入相同状态──这让你重新放话调试,而不必再调试模型──
 
-## Các chủ đề cá mập
+## 子主题(The Hook Topics)
 
-Các cái nón là một cái nón của người vận hành trong vòng lặp. Các dây đeo bắn mười chủ đề. Mỗi chủ đề chấp nhận bất kỳ số lượng nào của người đăng ký. Người đăng ký bắn theo thứ tự đăng ký. Người đăng ký có thể đột biến tải hữu ích, nâng để hủy lượt, hoặc trả lại một chiếc sentinel để bỏ qua bước tiếp theo.
+子是操作人员介入循环的接口──框架触发十个主题,每个主题接受任意数次订阅者,并按注册顺序调用──订阅者可以修改载荷、抛出异常停止本轮,或返回哨兵值(Sentinel) nhảy qua bước tiếp theo──
 
 ```text
 before_plan         after_plan
@@ -61,52 +61,52 @@ on_budget_exceeded
 on_complete
 ```
 
-Hình dạng phản ánh những gì Claude Code, Cursor và OpenCode tất cả hội tụ vào giữa năm 2025.`rm -rf`sống ở `before_tool_call`Một cái móng đưa một khoảng thời gian OpenTelemetry sống trong`after_step`Một con cá bắt đầu lại một buổi họp tạm dừng sống trong`on_pause`- Tôi không biết.
+Đây là một trong những cấu trúc được sử dụng cho các công nghệ và các công nghệ khác nhau.`rm -rf`子 đặt `before_tool_call`, gửi OpenTelemetry theo dõi các đoạn của c đặt `after_step`, khôi phục lại các trò chuyện tạm dừng được đặt `on_pause`
 
-## Các điểm kéo
+## 拉取点(The Pull Points)
 
-Lòng vòng quay sẽ cung cấp điều khiển hai lần.`AWAITING_TOOL`khi nó không thể tiến bộ mà không có kết quả công cụ.`on_pause`khi ngân sách bị kiệt sức hoặc một cái nón rõ ràng yêu cầu kiểm tra con người.
+Chuyện có hai điểm giao quyền kiểm soát:`AWAITING_TOOL`, không có kết quả sẽ không thể tiến lên; thứ hai là`on_pause`, ngân sách đã hết hoặc 子 rõ ràng yêu cầu đánh giá nhân tạo khi触发.
 
-Một điểm kéo không phải là ngoại lệ, nó là một trở lại. Người gọi kiểm tra trạng thái dây đeo, lấy bất cứ điều gì dây đeo yêu cầu, và gọi.`resume(payload)`. dây thừng bắt đầu ở nơi nó dừng lại. Đây là hình dạng tương tự như một máy phát điện Python. vận chuyển qua điểm kéo là tùy chọn của bạn. Trong một TUI nó là bàn phím. trên MCP nó là`tools/call`Trên một hàng, đó là một cuộc thăm dò công việc.
+拉取点不是异常,而是回归──调用者检查框架状态,获取框架请求的内容,再调用 `resume(payload)`, khung từ dừng ở tiếp tục. Đây là hình dạng tương tự như Python 生成器 (Python)  Generator (Python) `tools/call`, hàng hàng trên là các cuộc hỏi về công việc.
 
-## Chuỗi sự kiện
+## 事件流(The Event Stream)
 
-Loop này gắn các sự kiện vào một dòng chảy được gõ tại các điểm cụ thể trong hợp đồng.
+循环在契约规定的位置向类型化流追加事件──流仅追加(Append-Only), người đăng ký có thể từ bất kỳ chuyển động chuyển đổi số lượng重放──十一种已实现事件类型是:
 
-- `session.start` phát ra một lần khi `run(goal)`được gọi là
-- `plan.draft` được phát hành khi nhà hoạch định trả lại bản dự thảo kế hoạch
-- `plan.commit` được phát hành sau khi dự thảo được cam kết như là kế hoạch hoạt động
-- `step.start` phát hành vào đầu mỗi bước thực hiện
-- `step.end` phát hành vào cuối mỗi bước thực hiện
-- `tool.call` phát ra khi một bước yêu cầu công cụ cung cấp quyền kiểm soát cho người gọi
-- `tool.result` được phát hành trên sơ yếu lý lịch với kết quả công cụ
-- `tool.error` phát hành trong hồ sơ với một lỗi hoặc khi một cái móc phá vỡ cuộc gọi
-- `budget.warn` phát hành khi đạt được giới hạn ngân sách
-- `session.pause` phát ra khi vòng lặp tạo ra một khoảng thời gian tạm dừng (khuế toán hoặc nồi)
-- `session.complete` phát ra một lần khi vòng lặp đạt đến `DONE`
+- `session.start`:调用 `run(goal)`时输出 một lần
+- `plan.draft`:规划器回归计划草稿时输出
+- `plan.commit`: thảo luận đệ trình cho kế hoạch hoạt động sau xuất phát
+- `step.start`: mỗi bước thực hiện bắt đầu khi xuất
+- `step.end`: mỗi bước thực hiện kết thúc khi xuất
+- `tool.call`: cần công cụ của bước hướng dẫn người dùng giao quyền kiểm soát khi xuất
+- `tool.result`: 携工具结果恢复时输出
+- `tool.error`: mang lỗi phục hồi, hoặc 子 ngừng sử dụng khi xuất
+- `budget.warn`: đạt được giới hạn ngân sách khi xuất khẩu
+- `session.pause`: chu kỳ do ngân sách hoặc thời gian tạm dừng và cho phép thời gian xuất khẩu
+- `session.complete`: vòng đến`DONE`时输出 một lần
 
-Các sự kiện không trùng lặp tải trọng lợi ích của nồi. nồi là bắt buộc (tiến đổi, hủy bỏ).
+事件不重复子载荷──子是命令式 (命令式) 的,负责修改或停止;事件是观察式 (事件是观察式) 的,负责记录或发送──应将两者视为正交职责──
 
-## Bộ ngân sách
+## 预算边界(Bộ tài khoản ngân sách)
 
-Một phiên có ba giới hạn. số lượt, số lượt công cụ, giây đồng hồ tường. Mỗi lượt tăng lượt một lần. Mỗi công cụ gọi tăng số lượt công cụ gọi một lần. Wall-clock được kiểm tra ở mỗi chuyển đổi trạng thái. Khi đạt được bất kỳ giới hạn nào, vòng lặp sẽ được kích hoạt`on_budget_exceeded`, phát ra `budget.warn`, sau đó chuyển sang `IDLE`với một lý do vượt quá ngân sách ở điểm kéo tiếp theo.
+会话携带三项限制:轮次数、工具调用数、实际运行秒数──每轮将轮次数加一,每工具调用将调用数加一──每状态转换都检查实际运行时间──任何限制达到时,循环触发`on_budget_exceeded`, Xuất khẩu`budget.warn`, rồi trong một lần kéo tiếp theo chuyển thành`IDLE`, với ngân sách quá giới hạn
 
-Ngân sách không phải là một chuyển đổi giết người, nó là một lợi nhuận. Người gọi quyết định liệu có nên kéo dài ngân sách và tiếp tục, hoặc để đóng phiên.
+预算 không phải là khẩn cấp dừng lại, mà là để làm ra ng lợi nhuận.
 
-## Bài học này không làm gì
+## 本课不做什么(Điều bài học này không làm)
 
-Nó không gọi một mô hình, nó không đăng ký các công cụ thực sự, nó không thực hiện một vận chuyển. Đó là bốn bài học tiếp theo. Bài học này đóng đinh hợp đồng để bốn tiếp theo có thể kết nối nó mà không cần viết lại.
+本课不调用模型、不注册真实工具、不实现传输, đây là nội dung của bốn lớp tiếp theo.
 
-Nhà lập kế hoạch định nghĩa trong `main.py`là một thay thế. nó trả lại một kế hoạch mã hóa cứng của ba bước, hai trong đó yêu cầu một kết quả công cụ. điểm là vòng lặp, không phải kế hoạch.
+`main.py`Trung tâm định tính lập trình viên là thay thế, trở lại cứng lập trình ba bước, trong đó hai bước cần kết quả công cụ.
 
-## Làm thế nào để đọc mã
+## 如何阅读代码(Làm thế nào để đọc mã)
 
-`HarnessLoop`là lớp chính, giữ nhà nước, bắn móng, phát sóng các sự kiện.`Budget`- Đường giới hạn.`Event`là phong bì được đánh dấu trên dòng chảy. `HookRegistry`là bàn giao hàng.`_transition`là chức năng duy nhất thay đổi trạng thái, vì vậy các tính bất biến của máy trạng thái sống ở một nơi.
+`HarnessLoop`là chủ thể, lưu trữ trạng thái, xúc tác, phát hiện.`Budget` hạn chế theo dõi,`Event`là loại hóa bao bì trên dòng,`HookRegistry`                                                                                                                                                                                                                                                              `_transition`là hàm thay đổi trạng thái duy nhất, vì vậy trạng thái không thay đổi
 
-Đọc `main.py`Từ trên xuống dưới.`code/tests/test_loop.py`Các thử nghiệm ghi lại từng chuyển tiếp và từng lệnh bắn.
+Từ đầu đến cuối đọc `main.py`, tái đọc`code/tests/test_loop.py`测试 cố định từng chuyển đổi với từng lần xúc tác của từng phần.
 
-## Đi xa hơn nữa
+## 进一步探索(Điều hơn nữa)
 
-Phần khó khăn nhất trong việc xây dựng một dây đeo trong sản xuất không phải là máy nhà nước. Nó đang làm cho hợp đồng có thể thực thi được. Hợp đồng phải tồn tại trong một tải lại nóng của người lập kế hoạch. Nó phải tồn tại trong một công cụ trả về JSON bị hình dạng sai. Nó phải tồn tại trong một cái móng mà nâng lên trong `before_tool_call`2/3 của cách qua một phiên 40 lượt. Các bài kiểm tra trong bài học này thực hiện các chế độ thất bại.
+Các hệ thống sản xuất khó khăn nhất không phải là máy trạng thái, mà là để thỏa thuận có thể thực hiện. Nó phải chịu được các quy trình nóng tải (Hot Reload)`before_tool_call`抛出异常──本课试演练这些失败模式──运行、破坏这些试试,并增加案例──
 
-Bài học tiếp theo thêm vào danh sách công cụ. Sau đó, giao thông JSON-RPC. Sau đó, bộ chuyển tiếp.
+Next Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next post: Next: Next post: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next: Next

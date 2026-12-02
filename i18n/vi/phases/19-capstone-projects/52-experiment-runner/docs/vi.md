@@ -1,98 +1,98 @@
-# Chuyện chạy thử nghiệm
+# 实验运行器(Experiment Runner)
 
-> Loop chỉ là trung thực như các phép đo của nó. xây dựng runner lấy một spec, thực hiện nó trong một subprocess sandboxed, và phát ra một điểm số json mà người đánh giá có thể tin tưởng.
+> 循环是否可信, phụ thuộc vào đo liệu có đáng tin cậy.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 19 Track A lessons 20-29
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 19 路线 A 第 20–29 课
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
-- Mã hóa một thí nghiệm như một mô hình mô tả được đánh dấu người chạy có thể phân tích theo chuỗi thành một quá trình phụ.
-- Thả một quá trình phụ với một thời gian clock tường cứng và một nắp bộ nhớ mềm, và bề mặt cả hai như các điều kiện cuối cùng.
-- Chụp stdout, stderr, và các metrics cấu trúc blob thành một hồ sơ kết quả duy nhất.
-- Xây dựng một bảng ablation mà lau một nút cấu hình tại một thời điểm trên một đặc điểm cơ sở cố định.
-- Giữ mọi kết quả xác định được cho một hạt giống để người đánh giá thấy các số tương tự trên các chạy.
+## Học tập mục tiêu (Sự học tập mục tiêu)
+- 将实验编码为带类型规范(Spec),供运行器序列化并传给子进程.
+-  khởi động với quá trình thực tế thời gian cứng và mềm trong bộ nhớ, sẽ được phơi bày cho điều kiện kết thúc.
+- Để thu thập các tiêu chuẩn xuất khẩu, tiêu chuẩn sai lầm và chỉ số cấu trúc vào một bản ghi kết quả đơn lẻ.
+- 构建消融表 (năm hình) dựa trên quy tắc cơ bản cố định mỗi lần quét một quy trình quy định.
+- 给定种子时保持结果确定性,让评估器跨运行看到相同数值──
 
-## Tại sao một quá trình phụ
+## Tại sao dùng子进程 ( Tại sao là một quá trình phụ)
 
-Một vòng lặp nghiên cứu chạy mã không tin cậy. giả thuyết đến từ một người lấy mẫu, kịch bản thí nghiệm đến từ cùng một con đường; xử lý một trong hai như an toàn trong quá trình là yêu cầu một vụ tai nạn khiến người dàn nhạc xuống. Các quá trình phụ là sự cô lập đơn giản nhất mà ngôn ngữ vận chuyển: một quá trình riêng biệt, không gian địa chỉ độc lập, một tay cầm tín hiệu ở phía mẹ.
+Nghiên cứu vòng lặp vận hành không thể tin được. Ước tính từ máy lấy mẫu, văn bản thử nghiệm cũng đến từ cùng một con đường; để xem任一 như an toàn và vận hành trong quá trình, đó là bắt đầu sụp đổ.
 
-Người chạy ở đây không thực hiện sandboxing đầy đủ. Không có cgroup, không có bộ lọc seccomp, không có việc tái lập không gian tên. Điều mà nó có là một thời gian đồng hồ tường, một vòng thăm dò để tăng trưởng bộ nhớ, và một con đường giết người kết thúc quá trình ở cả hai giới hạn. Đó là hợp đồng runtime mỗi khi hộp cát phức tạp hơn kéo dài. Bài học giữ hợp đồng đủ nhỏ để đọc trong một phiên.
+Trong đây, các bộ điều khiển không thực hiện toàn bộ hộp số (sandboxing) ⋅ không có cgroup ⋅ seccomp 过 hoặc đặt tên không gian tái chiếu; có một vòng lặp truy vấn thực tế về thời gian siêu thời gian ⋅ giám sát sự tăng trưởng trong bộ nhớ, cũng như các đường dẫn để kết thúc quá trình trong một siêu thời hạn ⋅ đây là một quá trình phức tạp hơn trong quá trình mở rộng hộp số.
 
-## Hình dạng ExperimentSpec
+## 实验规范结构 (The ExperimentSpec hình dạng)
 
 ```text
 ExperimentSpec
-  spec_id        : str            (stable id, "exp_001")
-  hypothesis_id  : int            (link back to the queue from lesson 50)
-  script_path    : str            (path to the python script to run)
-  config         : dict           (passed to the script as one json arg)
-  seed           : int            (deterministic seed for the experiment)
-  wall_timeout_s : float          (hard timeout, killed on exceed)
-  memory_cap_mb  : int            (soft cap, polled; killed on exceed)
-  metric_keys    : list[str]      (which fields the evaluator will read)
+  spec_id        : str            （稳定 ID，"exp_001"）
+  hypothesis_id  : int            （关联第 50 课队列）
+  script_path    : str            （待运行 Python 脚本路径）
+  config         : dict           （作为一个 JSON 参数传给脚本）
+  seed           : int            （实验的确定性种子）
+  wall_timeout_s : float          （硬超时，超出即终止）
+  memory_cap_mb  : int            （软上限，轮询检测，超出即终止）
+  metric_keys    : list[str]      （评估器读取的字段）
 ```
 
-Script sống trên đĩa; người chạy viết cấu hình cho một con đường tập tin tạm thời mà script đọc.`metric_keys`Bất cứ thứ gì khác trên Stdout được ghi lại nhưng bị phân tích metrics bỏ qua.
+脚本 nằm trên đĩa; trình điều khiển đặt cấu hình để viết vào tài liệu tạm thời, được đọc bởi脚本.`metric_keys`其他标准输出也捕获, nhưng chỉ số phân tích器忽略
 
 ```figure
 cg-runner-limits
 ```
 
-## Kiến trúc
+## 架构(Kiến trúc)
 
 ```mermaid
 flowchart TD
-    A[ExperimentSpec] --> B[serialise config to temp file]
-    B --> C[spawn subprocess]
-    C --> D[stdout / stderr pipes]
-    C --> E[wall clock timer]
-    C --> F[memory poller]
-    E -- exceeded --> K[kill process]
-    F -- exceeded --> K
-    D --> P[parse final json line]
-    K --> R[result with terminal=timeout or oom]
-    P --> R[result with metrics]
+    A[ExperimentSpec] --> B[将配置序列化到临时文件]
+    B --> C[启动子进程]
+    C --> D[stdout / stderr 管道]
+    C --> E[实际时间计时器]
+    C --> F[内存轮询器]
+    E -- 超限 --> K[终止进程]
+    F -- 超限 --> K
+    D --> P[解析最终 JSON 行]
+    K --> R[结果含 terminal=timeout 或 oom]
+    P --> R[结果含指标]
     R --> O[ExperimentResult]
 ```
 
-Người chạy là một lớp với một phương pháp chính. Người thăm dò là một chuỗi nhỏ thức dậy một lần mỗi khoảng thời gian thăm dò và đọc quá trình phụ`psutil`tương đương từ hệ thống hồ sơ proc khi có sẵn, rơi lại không hoạt động khi nền tảng không phơi bày nó.
+运行器 là một loại  một phương pháp chính  轮询器 là một chuỗi nhỏ, mỗi vòng hỏi được tạo ra một lần; có thể đọc từ các hệ thống file tương đương với các quy trình của nó `psutil`Thông tin, nền tảng không cung cấp thời gian quay lại vô hiệu.
 
-## Tại sao một nắp nhớ mềm
+## Tại sao là mềm内存上限( Tại sao một nắp bộ nhớ mềm)
 
-Món ghi nhớ cứng cần `resource.setrlimit`Bài học cung cấp một cách tiếp cận di động: khảo sát kích thước thiết lập cư dân từ nền tảng và tiêu diệt các bộ phận nếu nó vượt quá giới hạn.
+硬内存上限需要 `resource.setrlimit`, chỉ trong POSIX 工作──本课采用可移植方法:从平台轮询驻留集大小(Resident set size,RSS), vượt quá giới hạn trên và kết thúc quá trình──因为 vòng hỏi không phải là 0, quá trình có thể vượt qua giới hạn trên và quay lại trong hai vòng hỏi, vì vậy là phần mềm giới hạn──运营 viên ghi chép quan sát đến RSS lớn nhất, đánh giá viên có thể nhìn thấy khoảng cách hoạt động trên giới hạn gần như.
 
-Trong các hệ thống không hỗ trợ kiểm tra quy trình, người khảo sát ghi lại cảnh báo một lần và tự tắt.
+系统不支持进程检查时,轮询器记录一次警告并禁用自身──实际时间超时仍生效,测试覆盖两条路径──
 
-## Tận bắt Stdout và Stderr
+## 捕获标准输出和标准错误(Tình bắt stdout và stderr)
 
-Người chạy đọc cả hai ống thoát nước khi hoàn thành. Stdout được quét hàng xếp; dòng cuối cùng phân tích như json với tất cả các yêu cầu `metric_keys`được lấy như là điểm số.`intermediate_metrics`; người đánh giá có thể sử dụng chúng cho các đường cong học tập.
+运行器在完成时排空并读取两条管道──逐行扫描标准输出, cuối cùng có thể phân giải thành JSON 且含全部必需 `metric_keys`                                                                                                                                                                                                                                                              `intermediate_metrics`n trong kết quả, để đánh giá máy vẽ đường học.
 
-Stderr được bắt theo nghĩa đen vào kết quả. người chạy không bao giờ nâng lên mã thoát không bằng không; thay vào đó nó ghi lại mã trong kết quả. Bất kỳ lối thoát không bằng không nào được dán nhãn `"crash"`ngay cả khi kịch bản in metrics, do đó, người đánh giá xử lý chạy một phần như thất bại theo mặc định.
+标准错误原样捕获──非零退出码不会 khiến cho vận hành viên bỏ qua bất thường, mà ghi lại đến kết quả── ngay cả khi văn bản in dấu chỉ, bất kỳ non-零退出 nào vẫn được đánh dấu như vậy.`"crash"`,让评估器默认将未完整运行视为失败.
 
-## Bảng phân hủy
+## 消融表(Thếch giải thích)
 
 ```python
 def ablate(base: ExperimentSpec, knob: str, values: list[Any]) -> list[ExperimentSpec]:
     ...
 ```
 
-Với một đặc điểm cơ bản và tên nút, người trợ giúp trả lại một đặc điểm cho mỗi giá trị với `config[knob]`Mỗi spec có một derived`spec_id`(`f"{base.spec_id}_{knob}_{value}"`Người chạy bộ sẽ đưa một con tàu`AblationRunner`Điều đó sẽ khiến chúng trật tự và trả lại một `AblationTable`Đánh dấu bằng giá trị nút.
+给定基础规范与配置项名称, phụ trợ hàm cho mỗi giá trị trở lại một bao phủ `config[knob]`                                                                                                                                                                                                                                                              `spec_id`(`f"{base.spec_id}_{knob}_{value}"`() 本课 `AblationRunner`按顺序运行, quay lại để định giá mục cho khóa `AblationTable`
 
-Tại sao một nút tại một thời điểm. Các lần quét thực tế đầy đủ bùng nổ theo cách thoáng lừng và tạo ra kết quả mà người đánh giá không thể giải thích. Một nút tại một thời điểm tạo ra một trục sạch mà người đánh giá có thể vẽ. Bài học hỗ trợ các lần quét đa nút chỉ như là các lần lặp lại một nút, được tạo thành bởi người gọi.
+Tại sao mỗi lần chỉ động một phần? toàn yếu tố quét (full factor sweep) sẽ tăng chỉ số, kết quả khó giải thích.
 
-## Định nghĩa
+## 确定性(Determinism)
 
-Mỗi spec mang một hạt giống. người chạy chuyển hạt giống đến kịch bản thông qua định nghĩa cấu hình (`config["__seed"] = spec.seed` Các kịch bản thí nghiệm giả mạo trong `code/experiments/`Đánh giá trong bài học năm mươi ba phụ thuộc vào điều này; mà không có định nghĩa, một "sự lùi lại" có thể là một sự khởi đầu ngẫu nhiên khác.
+Mỗi quy định với hạt giống.`config["__seed"] = spec.seed`- Chuyện gì vậy?`code/experiments/`模拟实验遵守种子,跨运行产生相同标志.
 
-## Kịch bản thí nghiệm giả
+## 模拟实验脚本(Sự kịch bản thí nghiệm giả)
 
-Bài học đưa ra một kịch bản thí nghiệm:`code/experiments/sparsity_experiment.py`Nó là một kịch bản thực sự đọc tập tin cấu hình của nó, mô phỏng một cuộc chạy huấn luyện nhỏ với một thông qua ngẫu nhiên numpy, và in một điểm metrics json.`sleep_s`nút để kiểm tra thời gian và một `allocate_mb`nút để kiểm tra bộ nhớ.
+本课提供实验脚本 `code/experiments/sparsity_experiment.py`▽It's a real script, read config files, use numpy 随机计算模拟小型训练, print JSON 指标──支持 ▽`sleep_s`配置测试超时,`allocate_mb`测试内存轮询器──
 
-Kế toán này không phải là đào tạo thực tế. Nó là một tính toán số học bắt chước hình dạng của vòng đào tạo: một đường cong mất mát, một sự bối rối cuối cùng, một thời gian tường. Điểm của bài học là người chạy, không phải mô phỏng. Một kịch bản thí nghiệm thực sự sẽ nhập khẩu một mô hình.
+模拟没有训练真实模型,只是数值计算模仿训练循环形式:损失曲线、最终困惑度、实际耗时──重点是运行器,而不是模拟──真实实实验脚本会导入模型──
 
-## Hình dạng kết quả
+## 结果结构(Phương thức kết quả)
 
 ```text
 ExperimentResult
@@ -108,16 +108,16 @@ ExperimentResult
   stderr_tail          : str
 ```
 
-Người đánh giá đọc `metrics`và `terminal`Nếu đầu tiên là cái gì khác ngoài`"ok"`thí nghiệm được tính là một cuộc chạy thất bại và phán quyết của người đánh giá là tự động. Nếu không các métrics được vượt qua qua kiểm tra ý nghĩa.
+评估器先读 `metrics`和 `terminal`❖ Kết thúc tình trạng không `"ok"`Ngay cả khi thất bại trong hoạt động, tự động đưa ra phán quyết; nếu không sẽ chỉ số được gửi vào kiểm tra quan trọng (significance test)
 
-## Làm thế nào để đọc mã
+## 如何阅读代码(Làm thế nào để đọc mã)
 
-`code/main.py`định nghĩa `ExperimentSpec`- `ExperimentResult`- `ExperimentRunner`- `AblationRunner`, và một bản demo xác định. Quản lý phụ quy trình là một lớp. bộ nhớ poller là một chuỗi nhỏ. trợ lý ablation là một chức năng duy nhất.
+`code/main.py`定义 `ExperimentSpec``ExperimentResult``ExperimentRunner``AblationRunner`Với xác định tính trình bày.
 
-`code/experiments/sparsity_experiment.py`là thí nghiệm giả sử được sử dụng trong các thử nghiệm. Nó đọc con đường tập tin cấu hình của nó từ argv và viết một dòng chỉ số json duy nhất khi hoàn thành.
+`code/experiments/sparsity_experiment.py`là thử nghiệm dùng mô phỏng thử nghiệm, từ argv 读取配置路径, hoàn thành khi输出单行 JSON 指标──
 
-`code/tests/test_runner.py`bao gồm con đường thành công, con đường thời gian nghỉ, con đường sụp đổ, bảng phân hủy, và kiểm tra định nghĩa trên hai chạy.
+`code/tests/test_runner.py`覆盖成功、超时、崩、消融表,以及两次运行间确定性检查──
 
-## Ở đâu đây là chỗ
+## Trong quá trình này, vị trí của bạn là ở đâu.
 
-Bài năm mươi tạo ra giả thuyết. Bài năm mươi một lọc ra bất cứ điều gì văn học đã giải quyết. Bài năm mươi hai chạy thí nghiệm cho những gì còn lại. Bài năm mươi ba đọc kết quả, chạy kiểm tra ý nghĩa, và viết phán quyết mà nhạc công lưu trữ chống lại giả thuyết id.
+Chương 50 课生成假设,第 51 课过文献已解决的内容,第 52 课运行剩余假设的实验──第 53 课读取结果、运行显著性检查并判定,编排器按假设 ID存储──

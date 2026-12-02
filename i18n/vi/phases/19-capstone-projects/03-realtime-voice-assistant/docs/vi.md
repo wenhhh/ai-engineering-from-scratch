@@ -1,155 +1,156 @@
-# Capstone 03  trợ lý giọng nói thời gian thực (ASR đến LLM đến TTS)
+# 综合实践 03:实时语音助手, từ ASR đến LLM 再到 TTS(Capstone 03  Real-Time Voice Assistant)
 
-> Một đại lý giọng nói cảm thấy đúng có độ trễ cuối đến cuối dưới 800ms, biết khi nào bạn ngừng nói chuyện, xử lý việc cướp, và có thể gọi một công cụ mà không trì hoãn. Retell, Vapi, LiveKit Agents, và Pipecat đều đến quán bar này vào năm 2026. Chúng làm điều đó với cùng một hình dạng: một ASR phát sóng, một máy dò quay, một LLM phát sóng, và một TTS phát sóng, tất cả đều được cáp thông qua WebRTC với ngân sách độ trễ tích cực ở mỗi bước nhảy. Xây dựng một, đo WER và MOS và tỷ lệ cắt giảm sai, và chạy nó dưới mức mất gói.
+> 交互自然的语音智能体应有低于800ms的端到端延迟,知道你何时说完,支持插话打断(Barge-in),还能调用工具而不阻塞──Retell、Vapi、LiveKit Agents 和 Pipecat 在 2026年都达到这个水平──它们采用相同的结构:流式自动语音识别(流式自动语音识别,ASR)、轮检测器、流式大语言模型(LLM) 和流式文本转语音Text-to-Speech,TTS),通过WebRTC 连接,每个跳都有严格延迟预算──构建一个,测字错误率,Word Error Rate,WER)、平均意见分分分分(Mean Opinion,MOS) 截断率,丢失包运行率.
 
 **Type:** Capstone
-**Languages:** Python (agent + pipeline), TypeScript (web client)
-**Prerequisites:** Phase 6 (speech and audio), Phase 7 (transformers), Phase 11 (LLM engineering), Phase 13 (tools), Phase 14 (agents), Phase 17 (infrastructure)
-**Phases exercised:**P6 · P7 · P11 · P13 · P14 · P17
-**Time:** 30 hours
+**Languages:** Python (agent + pipeline), TypeScript (web client, scheduler scaffold)
+**Prerequisites:** 阶段 6（语音与音频）、阶段 7（Transformer）、阶段 11（大语言模型工程）、阶段 13（工具）、阶段 14（智能体）、阶段 17（基础设施）
+**涉及阶段（Phases exercised）：**P6 · P7 · P11 · P13 · P14 · P17
+**Time:** 30 小时
 
-## Vấn đề
+## 问题(vấn đề)
 
-Voice là loại AI UX chuyển động nhanh nhất trong năm 2025-2026. Mức giới hạn kỹ thuật giảm mỗi quý. OpenAI Realtime API, Gemini 2.5 Live, Cartesia Sonic-2, ElevenLabs Flash v3, LiveKit Agents 1.0, và Pipecat 0.0.70 tất cả đều đưa âm thanh đầu tiên dưới 800ms ra trong tầm với. Chỗ thanh không phải là thời gian trễ một mình. Đó là cảm giác tương tác: không cắt người dùng, không bị cắt, phục hồi từ một sự gián đoạn giữa câu, gọi một công cụ giữa cuộc trò chuyện mà không làm trì hoãn âm thanh, sống sót mạng di động căng thẳng.
+语音是 20252026年发展最快的AI用户体验类别,技术门每季都在下降――OpenAI Realtime API、Gemini 2.5 Live、Cartesia Sonic-2、ElevenLabs Flash v3、LiveKit Agents 1.0 和 Pipecat 0.0.70,都让低于800ms đầu tiên phát thanh đầu tiên của AI được tác động đến.
 
-Bạn không thể đạt được điều đó bằng cách đan ba cuộc gọi REST. Kiến trúc là ống dẫn phát trực tuyến đầu đến cuối. Xây dựng nó và các chế độ thất bại trở nên hiển thị: một VAD được điều chỉnh để chụp âm thanh điện thoại trên TV nền, một máy dò lượt chờ đợi dấu chấm không bao giờ đến, một TTS mà bơm 400ms trước khi phát ra.
+串接三个 REST调用无法做到. 架构必须端到端流水线式流处理. 动手实现后,失效模式会显现:为电话音频调校的VAD 被背景电视触发,轮次检测器等待永远不来标点,TTS 输出前缓冲 400ms.
 
-## Khái niệm
+## 概念(Concept)
 
-Đường ống có năm giai đoạn phát sóng: **audio in**(WebRTC từ trình duyệt hoặc PSTN), **ASR**(thử phát bản sao một phần từ Deepgram Nova-3 hoặc thì thầm nhanh hơn),**turn detection**(VAD cộng với mô hình máy dò quay nhỏ đọc bản ghi phân đoạn để tìm thấy dấu hiệu hoàn thành), **LLM**(thường trực tuyến token ngay khi lượt được đánh giá là hoàn thành), **TTS**(thường phát âm trong ~ 200ms của mã hiệu LLM đầu tiên).
+流水线 có 5 giai đoạn:**音频输入（Audio In）**, từ WebRTC của trình duyệt hoặc mạng lưới điện thoại công cộng chuyển đổi, PSTN;**ASR**,Deepgram Nova-3 hoặc nhanh hơn thì thầm 流式输出部分转写;**轮次检测（Turn Detection）**,语音活动检测(Voice Activity Detection,VAD)配合读取部分转写、寻找结束线索的小型轮次检测模型;**LLM**, định định lượt sau khi hoàn thành ngay lập tức dòng chảy**TTS**, trong đầu tiên LLM 词元后约200ms 内输出流式音频──
 
-Ba mối quan tâm liên quan.**Barge-in**: khi người dùng bắt đầu nói trong khi người đại lý đang nói, TTS hủy và ASR bắt đầu ngay lập tức. **Tool use**: cuộc gọi giữa các chức năng trò chuyện (giới hạn thời tiết, lịch) phải chạy trên một kênh bên mà không trì hoãn âm thanh; đại lý trước khi lấp đầy một token xác nhận ("một giây...") nếu độ trễ vượt quá 300ms. **Backpressure**: trong khi mất gói, các bản sao một phần được giữ, VAD tăng ngưỡng cửa nói chuyện, và đại lý tránh nói về một thông điệp không được công nhận.
+Có 3 câu hỏi trong suốt đường.**插话打断：**智能体说话时用户开始说话, TTS 取消,ASR 立即接管──**工具使用：**Đối với các hàm trong bài nói, các hàm trong bài nói phải được sử dụng ở bên đường, không cản trở âm thanh; khi chậm hơn 300ms, các bộ thông minh đầu tiên phát ra xác nhận ngắn gọn, chẳng hạn như:**背压（Backpressure）：**丢包时暂存部分转写,VAD 提高语音门限,智能体避免在未确认消息上抢话──
 
-Lượng đo là số lượng. WER dưới 8% trên Hamming VAD chuẩn ở 15 dB SNR. đầu tiên âm thanh ra p50 dưới 800ms trên 100 cuộc gọi đo lường. tỷ lệ cắt giảm sai dưới 3%. MOS trên 4,2 trên TTS. 50 cuộc gọi đồng thời trên một g5.xlarge. Những con số này là khả năng giao.
+验收标准是量化: trên Hamming VAD基准 (Signal-to-Noise Ratio,SNR) ở 15 dB,WER thấp hơn 8%;100 lần thực测通话 đầu tiên phát thanh p50 thấp hơn 800ms; tỷ lệ cắt lỗi thấp hơn 3%; TTS MOS cao hơn 4,2; đơn台 g5.xlarge 支持 50 路并发;;
 
-## Kiến trúc
+## 架构(Kiến trúc)
 
 ```
-browser / Twilio PSTN
+浏览器 / Twilio PSTN
         |
         v
-   WebRTC / SIP edge
+   WebRTC / SIP 边缘接入
         |
         v
-  LiveKit Agents 1.0  (or Pipecat 0.0.70)
+  LiveKit Agents 1.0（或 Pipecat 0.0.70）
         |
    +----+--------------+--------------+-----------------+
    |                   |              |                 |
    v                   v              v                 v
-  ASR              VAD v5         turn-detector     side-channel
-(Deepgram         (Silero)          (LiveKit)        tools
- Nova-3 /         speech-gate    completion score    (weather,
- Whisper-v3)      per 20ms        on partials        calendar)
+  ASR              VAD v5         轮次检测器        旁路通道
+（Deepgram        （Silero）        （LiveKit）       工具
+ Nova-3 /          语音门控         基于部分转写     （天气、
+ Whisper-v3）      每 20ms          计算结束得分       日历）
    |                   |              |
    +--------+----------+--------------+
             v
-        LLM (streaming)
+        LLM（流式）
      GPT-4o-realtime / Gemini 2.5 Flash /
-     cascaded Claude Haiku 4.5
+     级联 Claude Haiku 4.5
             |
             v
-        TTS streaming
+        流式 TTS
      Cartesia Sonic-2 / ElevenLabs Flash v3
             |
             v
-     audio back to caller
+     音频返回通话方
             |
             v
-   OpenTelemetry voice traces -> Langfuse
+   OpenTelemetry 语音追踪 -> Langfuse
 ```
 
-## Thống
+## 技术(Stack)
 
-- Giao thông: LiveKit Agents 1.0 (WebRTC) cộng với cổng thông tin PSTN Twilio; Pipecat 0.0.70 như là khung thay thế
-- ASR: Deepgram Nova-3 (thường trực tuyến, sub-300ms lần đầu tiên một phần) hoặc nhanh hơn thì thầm Whisper-v3-turbo tự lưu trữ
-- VAD: Silero VAD v5 cộng với máy phát hiện vòng LiveKit (hình biến nhỏ đọc bản sao một phần)
-- LLM: OpenAI GPT-4o-time thực thời gian để tích hợp chặt chẽ, Gemini 2.5 Flash Live, hoặc Claude Haiku 4.5 (sự hoàn thành phát trực tuyến, đường âm thanh riêng biệt)
-- TTS: Cartesia Sonic-2 (tối thiểu đầu tiên-byte), ElevenLabs Flash v3, hoặc nguồn mở Orpheus cho tự chủ
-- Công cụ: FastMCP kênh bên cho thời tiết / lịch / đặt phòng; chất chứa trước khi phát hành nếu công cụ mất > 300ms
-- Khả năng quan sát: OpenTelemetry voice spans, Langfuse voice traces với audio replay
-- Việc triển khai: single g5.xlarge (24GB VRAM) cho Whisper + Orpheus tự lưu trữ; API lưu trữ cho độ trễ thấp nhất
+- 传输:LiveKit Agents 1.0(WebRTC)加 Twilio PSTN 网关;Pipecat 0.0.70 作为替代框架
+- ASR:Deepgram Nova-3,流式且首个部分转写低于300ms; hoặc tự quản nhanh hơn thì thầm Whisper-v3-turbo
+- VAD:Silero VAD v5 cộng với LiveKit 轮次检测器, sau đó là đọc phần chuyển viết của bộ chuyển đổi nhỏ
+- LLM:紧密集成使用OpenAI GPT-4o-time,也可用 Gemini 2.5 Flash Live,或级联 Claude Haiku 4.5,流式补全文并使用独立音频路径
+- TTS:首字节延迟最低的Cartesia Sonic-2、ElevenLabs Flash v3, hoặc tự托管开源Orpheus
+- 工具:FastMCP 旁路通道, xử lý天气、日历、预订;工具超过300ms 时智能体预先输出填短语
+- 可观测性:OpenTelemetry 语音跨度、支持音频回放的 Langfuse 语音追踪
+- 部署:单台 g5.xlarge,24GB 显存,自托管 Whisper + Orpheus; tối thiểu延迟使用托管 API
 
 ```figure
 ce-voice-latency
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-1. **WebRTC session.**Đặt một phòng LiveKit và một máy khách web để phát âm từ micrô. Trên máy chủ, gắn một nhân viên đại lý tham gia phòng.
+1. **WebRTC 会话。**搭建LiveKit 房间和流式发送麦克风音频的网页客户端──服务端连接加入房间的智能体工作器──
 
-2. **ASR streaming.**Đưa các khung PCM 20ms vào Deepgram Nova-3 (hoặc thì thầm nhanh hơn trên GPU).
+2. **流式 ASR。**Để có thể ghi lại các bản sao của mình, bạn có thể ghi lại các bản sao của mình.
 
-3. **VAD and turn detector.**chạy Silero VAD v5 trên dòng khung hình. Trong sự kiện kết thúc bài phát biểu, hãy kích hoạt máy dò quay LiveKit chống lại bản sao bán phần cuối cùng. Chỉ cam kết "làm hoàn thành" khi VAD nói im lặng trong 500ms và máy dò quay ghi điểm hoàn thành > 0,6.
+3. **VAD 与轮次检测器。**Đối với 流运行 Silero VAD v5──发生语音结束事件后, đối với phần mới nhất chuyển写触发 LiveKit 轮次检测器──只有 VAD 判定静音 500ms 且结束得分 > 0.6,才确认轮次完成──
 
-4. **LLM stream.**Khi hoàn thành, bắt đầu cuộc gọi LLM với cuộc trò chuyện đang chạy cộng với bản ghi cuối cùng.
+4. **LLM 流。**Sau khi hoàn thành, sẽ có cuộc hội thoại hiện tại với chuyển văn cuối cùng chuyển giao vào LLM 调用,流式输出词元──首个词元到达时交给TTS──
 
-5. **TTS stream.**Cartesia Sonic-2 phát lại các đoạn âm thanh. Phần đầu tiên phải rời khỏi máy chủ trong vòng 200ms của mã hiệu LLM đầu tiên.
+5. **TTS 流。**Cartesia Sonic-2 流式返回音频块──首块必须在首个 LLM 词元后200ms内离开服务器──音频块发送到LiveKit 房间,客户端通过WebRTC 动缓冲区播放──
 
-6. **Barge-in.**Khi VAD phát hiện giọng nói mới của người dùng trong khi TTS đang chơi, hủy dòng TTS ngay lập tức, thả các sản xuất LLM còn lại, và tái trang bị ASR.`tts_canceled`- Tăng.
+6. **插话打断。**TTS 播放时 VAD 检测到用户新语音,立即取消 TTS 流,丢弃剩余LLM 输出,重新启动ASR──发布 `tts_canceled`跨度──
 
-7. **Tool side channel.**Đăng thời tiết và lịch làm công cụ gọi chức năng. Khi được gọi, hãy bật cuộc gọi đồng thời; nếu nó không giải quyết trong vòng 300ms, LLM phát "một giây, hãy để tôi kiểm tra" như một bộ sưu tập; tiếp tục khi công cụ trở lại.
+7. **工具旁路通道。**Để có thể sử dụng các công cụ này, hãy xem xét các công cụ này và xem xét các công cụ này.
 
-8. **Eval harness.**Tải 100 cuộc gọi: tính WER (chống lại bản ghi chép bị trì hoãn), tỷ lệ cắt giảm sai (TTS bị hủy bỏ khi người dùng đang ở giữa câu), âm thanh đầu tiên ra p50, TTS MOS (mũndũ hoặc NISQA), và một bài kiểm tra mất jitter (giảm 3% gói).
+8. **评估框架。**录制 100 次通话──计算对留出转写的 WER、误截断率(用户说到句中时 TTS被取消)、首次音频输出 p50、TTS MOS(人工或 NISQA),以及动丢包测试,丢弃3% 数据包──
 
-9. **Load test.**Động cơ 50 cuộc gọi đồng thời trên một g5.xlarge với một người gọi tổng hợp.
+9. **负载测试。**Sử dụng tổng hợp điện thoại trên một máy g5.xlarge 驱动 50 路并发, đo đầu tiên âm thanh đầu ra trong thời gian vận hành liên tục p95。
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
 ```
 caller: "what is the weather in tokyo tomorrow"
 [asr  ] partial @280ms: "what is the"
 [asr  ] partial @540ms: "what is the weather"
 [turn ] completion score 0.82 at @820ms; commit
-[llm  ] first token @960ms
-[tool ] weather.tokyo tomorrow -> 68/52 partly cloudy @1140ms
+[llm  ] tool call emitted @880ms
+[tool ] weather.tokyo tomorrow -> 68/52 partly cloudy @940ms
+[llm  ] first token @990ms
 [tts  ] first audio-out @1040ms: "Tokyo tomorrow will be partly cloudy..."
 turn latency: 1040ms user-stop -> audio-out
 ```
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-voice-agent.md`là sản phẩm có thể được giao. Với một miền (hỗ trợ khách hàng, lập lịch hoặc kiosk), nó đứng lên một đại lý LiveKit với đường ống ASR / VAD / LLM / TTS được điều chỉnh với thanh đo.
+交付物为 `outputs/skill-voice-agent.md` Được cung cấp hỗ trợ khách hàng, thời gian sử dụng hoặc tự trợ kết thúc, nó xây dựng LiveKit 智能体, sẽ ASR/VAD/LLM/TTS 流水线调至量化标准:
 
-| Weight | Criterion | How it is measured |
+| 权重 | 标准 | 衡量方式 |
 |:-:|---|---|
-| 25 | End-to-end latency | p50 first-audio-out under 800ms across 100 recorded calls |
-| 20 | Turn-taking quality | False-cutoff rate under 3% on the Hamming VAD benchmark |
-| 20 | Tool-use correctness | Mid-conversation tool calls that return the right data without stalling audio |
-| 20 | Reliability under packet loss | WER and turn-taking stability with 3% packet drop injected |
-| 15 | Eval harness completeness | Reproducible measurements with public config |
+| 25 | 端到端延迟 | 100 次录制通话的首次音频输出 p50 低于 800ms |
+| 20 | 话轮交替质量 | Hamming VAD 基准上的误截断率低于 3% |
+| 20 | 工具使用正确性 | 对话中工具调用返回正确数据而不阻塞音频 |
+| 20 | 丢包下的可靠性 | 注入 3% 丢包时的 WER 与话轮交替稳定性 |
+| 15 | 评估框架完整性 | 公开配置下可复现的测量 |
 | **100** | | |
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thay đổi Deepgram Nova-3 để nhanh hơn thì thầm v3 turbo trên một g5.xlarge. đo độ trễ và WER khoảng cách. xác định nơi mà các quyết định CPU-vs GPU quan trọng.
+1. Để thay đổi Deepgram Nova-3 thành g5.xlarge trên của nhanh hơn thì thầm v3 turbo.
 
-2. Thêm một chính sách gián đoạn-bảo luận: đại lý làm gì khi người dùng đột nhập trong một cuộc gọi công cụ? So sánh ba chính sách (hoàn bỏ cứng, kết thúc công cụ-sau đó dừng, xếp hàng lượt tiếp theo).
+2. 添加打断仲裁策略: Tool调用期间用户插话,智能体应怎么做?
 
-3. Thực hiện thử nghiệm phát hiện biến động đối kháng: cho người dùng nghỉ ngơi lâu giữa câu. Định chỉnh ngưỡng im lặng VAD và ngưỡng điểm số phát hiện biến động để giảm thiểu sự cắt giảm sai mà không thổi vượt quá 900ms.
+3. Làm thử nghiệm lần kiểm tra kháng, để người dùng dừng lại trong thời gian dài.
 
-4. Đưa ra cùng một đại lý trên PSTN thông qua Twilio. So sánh PSTN đầu tiên âm thanh ra với WebRTC. Giải thích sự khác biệt giữa jitter-buffer và codec.
+4. Thông qua Twilio sẽ triển khai cùng một hệ thống thông minh lên PSTN.
 
-5. Thêm phát hiện hoạt động giọng nói cho các ngôn ngữ không phải tiếng Anh (tiếng Nhật, tiếng Tây Ban Nha). đo tỷ lệ kích hoạt sai Silero VAD v5 so với các âm thanh tinh tế cụ thể cho ngôn ngữ.
+5. Đối với tiếng Nhật, tiếng Tây Ban Nha, ngoại ngữ Anh, thêm các hoạt động kiểm tra tiếng Anh. So sánh Silero VAD v5 với phiên bản nhỏ đặc biệt của ngôn ngữ.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Turn detection | "End of utterance" | Classifier that, given VAD silence and a partial transcript, decides the user is done speaking |
-| Barge-in | "Interruption handling" | Canceling TTS mid-playback when VAD detects new user speech |
-| First-audio-out | "Latency" | Time from user stops speaking to the first audio packet leaving the server |
-| VAD | "Speech gate" | Model classifying audio frames as speech vs silence; Silero VAD v5 is the 2026 default |
-| Jitter buffer | "Audio smoothing" | Client-side buffer that holds packets briefly to absorb network variance |
-| Filler | "Acknowledgment token" | Short phrase the agent emits to avoid silence when a tool is slow |
-| MOS | "Mean opinion score" | Perceptual speech quality rating; NISQA is the automated proxy |
+| 轮次检测（Turn Detection） | “话语结束” | 根据 VAD 静音和部分转写，判断用户是否说完的分类器 |
+| 插话打断（Barge-in） | “中断处理” | VAD 检测到新用户语音时，取消播放中的 TTS |
+| 首次音频输出（First-audio-out） | “延迟” | 从用户停止说话到首个音频包离开服务器的时间 |
+| 语音活动检测（VAD） | “语音门控” | 将音频帧分类为语音或静音的模型；Silero VAD v5 是 2026 年默认选择 |
+| 抖动缓冲区（Jitter Buffer） | “音频平滑” | 客户端短暂保存数据包以吸收网络波动的缓冲区 |
+| 填充短语（Filler） | “确认词元” | 工具缓慢时，智能体为避免静默而说出的短语 |
+| 平均意见分（MOS） | “平均主观评分” | 感知语音质量评分，NISQA 是自动代理指标 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [LiveKit Agents 1.0](https://github.com/livekit/agents) Framework đại lý WebRTC tham chiếu
-- [Pipecat](https://github.com/pipecat-ai/pipecat) thay thế Python- đầu tiên phát trực tuyến cơ quan khung
-- [OpenAI Realtime API](https://platform.openai.com/docs/guides/realtime) tham chiếu cho các mô hình ngôn ngữ tích hợp
-- [Deepgram Nova-3 documentation](https://developers.deepgram.com/docs) streaming ASR tham chiếu
-- [Silero VAD v5](https://github.com/snakers4/silero-vad) Mô hình tham chiếu VAD
-- [Cartesia Sonic-2](https://docs.cartesia.ai) Khả năng tham chiếu TTS chậm
-- [Retell AI architecture](https://docs.retellai.com) kiến trúc đại lý tiếng nói sản xuất
-- [Vapi.ai production stack](https://docs.vapi.ai) Khả năng sản xuất thay thế
+- [LiveKit Agents 1.0](https://github.com/livekit/agents): WebRTC 智能体参考框架
+- [Pipecat](https://github.com/pipecat-ai/pipecat): Phương pháp thay thế cơ thể thông minh dựa trên Python
+- [OpenAI Realtime API](https://platform.openai.com/docs/guides/realtime):集成语音模型参考
+- [Deepgram Nova-3 文档](https://developers.deepgram.com/docs):流式 ASR 参考
+- [Silero VAD v5](https://github.com/snakers4/silero-vad):VAD 参考模型
+- [Cartesia Sonic-2](https://docs.cartesia.ai):低延迟 TTS 参考
+- [Retell AI 架构](https://docs.retellai.com): sản xuất级语音 智能体架构
+- [Vapi.ai 生产技术栈](https://docs.vapi.ai): Một loại sản xuất khác

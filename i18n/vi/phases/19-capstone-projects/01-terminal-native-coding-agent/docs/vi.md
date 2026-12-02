@@ -1,35 +1,35 @@
-# Capstone 01  Cơ quan mã hóa gốc của nhà ga
+# 综合实践 01:终端原生编码智能体(Capstone 01  Terminal-Native Coding Agent)
 
-> Đến năm 2026, hình dạng của một đại lý mã hóa đã được giải quyết. Một vòng xoáy TUI, một kế hoạch đầy trạng thái, một bề mặt công cụ sandboxed, một vòng lặp mà kế hoạch, hành động, quan sát, phục hồi. Claude Code, Cursor 3, và OpenCode đều giống nhau từ 50 feet. Bạch đá cuối này yêu cầu bạn xây dựng một đầu để kết thúc CLI vào, kéo yêu cầu ra và đo nó so với mini-swe-agent và Live-SWE-agent trên SWE-bench Pro. Bạn sẽ học được tại sao phần khó khăn không phải là cuộc gọi mô hình mà là vòng lặp công cụ, hộp cát và mức giá trên một vòng 50 lượt.
+> Đến năm 2026, hình dạng của mã hóa thông minh đã được xác định cơ bản: End User Interface, TUI) hoạt động khung, có kế hoạch trạng thái, hộp đựng công cụ, cũng như quy hoạch, hành động, quan sát, phục hồi vòng lặp.
 
 **Type:** Capstone
-**Languages:** TypeScript / Bun (harness), Python (eval scripts)
-**Prerequisites:** Phase 11 (LLM engineering), Phase 13 (tools and protocols), Phase 14 (agents), Phase 15 (autonomous systems), Phase 17 (infrastructure)
-**Phases exercised:**P0 · P5 · P7 · P10 · P11 · P13 · P14 · P15 · P17 · P18
-**Time:** 35 hours
+**Languages:** TypeScript / Bun (harness, loop scaffold), Python (eval scripts)
+**Prerequisites:** 阶段 11（大语言模型工程）、阶段 13（工具与协议）、阶段 14（智能体）、阶段 15（自主系统）、阶段 17（基础设施）
+**涉及阶段（Phases exercised）：**P0 · P5 · P7 · P10 · P11 · P13 · P14 · P15 · P17 · P18
+**Time:** 35 小时
 
-## Vấn đề
+## 问题(vấn đề)
 
-Các đại lý mã hóa đã trở thành loại ứng dụng AI thống trị vào năm 2026. Claude Code (Anthropic), Cursor 3 với Composer 2 và Agent Tabs (Cursor), Amp (Sourcegraph), OpenCode (112k stars), Factory Droids và Google Jules tất cả các biến thể tàu cùng kiến trúc: một vòng xoáy cuối, một bề mặt công cụ được phép, một hộp cát và một vòng lặp theo dõi kế hoạch-giới thiệu được xây dựng xung quanh một mô hình biên giới. Biên giới hẹp  Live-SWE-agent đạt 79.2% trên SWE-bench Được xác minh với Opus 4.5  nhưng công nghệ craft rộng. Hầu hết các chế độ thất bại không phải là lỗi mô hình. Chúng là sự bất ổn vòng lặp công cụ, nhiễm độc ngữ cảnh, chi phí token chạy trốn và hoạt động hệ thống tập tin phá hủy.
+编码智能体 vào năm 2026 trở thành AI 应用类别的主要. Claude Code: Anthropic:带 Composer 2 和 Agent Tabs: Cursor 3: Cursor:  AMP:  Sourcegraph:  OpenCode:  112k 星标)  Factory Droids: 谷歌 Jules:                                                                                                                                                                                                                      
 
-Bạn không thể suy luận về các đại lý từ bên ngoài. bạn phải xây dựng một, xem vòng lặp rơi trên góc 47 khi ripgrep trả lại 8MB của các trận đấu, và xây dựng lại lớp cắt đứt. đó là điểm của đá cuối này.
+Chỉ từ quan sát bên ngoài, không thể hiểu được những bộ phận thông minh này. Bạn phải tự xây dựng một, nhìn nó rơi vào vòng 47 vì sự sụp đổ của kết quả 8MB, tái xây dựng lại các tầng cắt. Đó là mục đích của thực hành tổng thể này.
 
-## Khái niệm
+## 概念(Concept)
 
-Bộ đeo có bốn bề mặt.**Plan**duy trì một đối tượng trạng thái kiểu TodoWrite mà mô hình viết lại mỗi lượt. **Act**gửi các cuộc gọi công cụ (đọc, chỉnh sửa, chạy, tìm kiếm, git). **Observe**ghi lại mã stdout / stderr / exit, cắt ngắn, và cung cấp bản tóm tắt trở lại. **Recover**xử lý lỗi công cụ mà không làm nổ cửa sổ ngữ cảnh hoặc vòng lặp mãi mãi.**hooks**- `PreToolUse`- `PostToolUse`- `SessionStart`- `SessionEnd`- `UserPromptSubmit`- `Notification`- `Stop`, và`PreCompact` các điểm mở rộng có thể cấu hình được nơi người vận hành tiêm chính sách, đo lường từ xa và dây chèn bảo vệ.
+运行框架 (Hành động) có bốn phần.**规划（Plan）**维护 TodoWrite 风格的状态对象,由模型每轮重写──**行动（Act）**分发工具调用, bao gồm đọc, chỉnh sửa, vận hành, tìm kiếm và git.**观察（Observe）**抓住stdout、stderr 和退出码,截断后反摘要──**恢复（Recover）**处理工具错误, tránh爆上下文窗口或无限循环──2026 năm hình thức cũng tăng lên**钩子（Hook）**- Có thể là:`PreToolUse``PostToolUse``SessionStart``SessionEnd``UserPromptSubmit``Notification``Stop``PreCompact`, các điểm mở rộng có thể được cấu hình cho phép người vận hành đưa vào các chiến lược, đo lường và cơ chế phòng thủ.
 
-Hộp cát là E2B hoặc Daytona. Mỗi nhiệm vụ chạy trong một container dev mới với một git worktree gắn đọc-tập. Bộ đeo không bao giờ chạm vào hệ thống tệp chủ. Cây làm việc bị xé xuống khi thành công hay thất bại. Kiểm soát chi phí được thực thi ở ba tầng: một mức giới hạn token mỗi lượt, một ngân sách đô la mỗi phiên, và một giới hạn lượt cứng (thường là 50). Lớp quan sát là OpenTelemetry trải dài với các quy ước ngữ nghĩa GenAI, được gửi đến một Langfuse tự lưu trữ.
+沙箱使用E2B或Daytona──每个任务在全新开发容器中运行,以读写方式挂载 git 工作树(Worktree)──运行框架从不接触主机文件系统,无论成功还是失败都会销毁工作树──成本控制分层:每轮词元限上、每会话美元预算、硬性轮数限上(通常50)──可观测性层使用符合GenAI 语义约定的OpenTelemetry 跨度(Span),发送到自托管 Langfuse──
 
-## Kiến trúc
+## 架构(Kiến trúc)
 
 ```
-  user CLI  ->  harness (Bun + Ink TUI)
+  用户命令行  ->  运行框架（Bun + Ink TUI）
                   |
                   v
-           plan / act / observe loop  <--->  Claude Sonnet 4.7 / GPT-5.4-Codex / Gemini 3 Pro
-                  |                          (via OpenRouter, model-agnostic)
+           规划 / 行动 / 观察循环  <--->  Claude Sonnet 4.7 / GPT-5.4-Codex / Gemini 3 Pro
+                  |                          （通过 OpenRouter，与模型无关）
                   v
-           tool dispatcher (MCP StreamableHTTP client)
+           工具分发器（MCP StreamableHTTP 客户端）
                   |
      +------------+------------+----------+
      v            v            v          v
@@ -38,53 +38,53 @@ Hộp cát là E2B hoặc Daytona. Mỗi nhiệm vụ chạy trong một contain
      +------------+------------+----------+
                   |
                   v
-           E2B / Daytona sandbox  (worktree isolated)
+           E2B / Daytona 沙箱（工作树隔离）
                   |
                   v
-           hooks: Pre/Post, Session, Prompt, Compact
+           钩子：Pre/Post, Session, Prompt, Compact
                   |
                   v
-           OpenTelemetry -> Langfuse (spans, tokens, $)
+           OpenTelemetry -> Langfuse（跨度、词元、美元）
                   |
                   v
-           PR via GitHub app
+           通过 GitHub 应用创建 PR
 ```
 
-## Thống
+## 技术(Stack)
 
-- Thời gian chạy của vòng xoáy: Bun 1.2 + Ink 5 (Tình phản ứng trong đầu cuối)
-- Phiên bản truy cập: OpenRouter API thống nhất với Claude Sonnet 4.7, GPT-5.4-Codex, Gemini 3 Pro, Opus 4.5 (để các nhiệm vụ khó khăn nhất)
-- Truyền công cụ: Mô hình giao thức ngữ cảnh StreamableHTTP (MCP 2026 sửa đổi)
-- Sandbox: E2B sandbox (JS SDK) hoặc Daytona devcontainers
-- Tìm kiếm mã: ripgrep subprocess, tree-sitter parsers cho 17 ngôn ngữ (đã được biên soạn)
-- Tự ly: `git worktree add`cho mỗi nhiệm vụ, thanh toán về thành công / thất bại
-- Eval harness: SWE-bench Pro (được xác minh) + Terminal-Bench 2.0 + 30 nhiệm vụ của riêng bạn
-- Hình ảnh: OpenTelemetry SDK với `gen_ai.*`semconv → tự lưu trữ Langfuse
-- Public relations posting: GitHub App với token hạt mỏng, phạm vi hạn chế cho repo mục tiêu
+- 运行框架:Bun 1.2 + Bực 5(终端内 React)
+- 模型访问:OpenRouter 统一 API, hỗ trợ Claude Sonnet 4.7、GPT-5.4-Codex、Gemini 3 Pro,以及 xử lý nhiệm vụ khó khăn nhất của Opus 4.5
+- 工具传输:模型上下文协议(Model Context Protocol,MCP)StreamableHTTP, sử dụng MCP 2026 修订版
+- 沙箱:E2B 沙箱(JS SDK) hoặc Daytona 开发容器
+- 代码搜索:ripgrep 子进程,17 种语言的预编译 树座者解析器
+- 隔离: mỗi nhiệm vụ sử dụng `git worktree add`, thành công hoặc thất bại sau thanh toán
+- 评估框架:SWE-bench Pro 已验证子集 + Terminal-Bench 2.0 + tự xây dựng 30 任务留出集
+- 可观测性:OpenTelemetry SDK, áp dụng `gen_ai.*`语义约定 → 自托管 Langfuse
+- 发布 PR: sử dụng GitHub App của GitHub, quyền hạn phạm vi chỉ giới hạn mục tiêu kho
 
 ```figure
 ce-agent-loop
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-1. **TUI and command loop.**Đặt một dự án Bun với mực.`agent run <repo> "<task>"`. Bác bản một dạng xem chia: bảng kế hoạch (trên), dòng gọi công cụ (trên), ngân sách token (dưới). Thêm hủy trên Ctrl-C mà phát `SessionEnd`- Đánh đinh trước khi ra ngoài.
+1. **TUI 与命令循环。**使用 Bực 搭建 Bun 项目, chấp nhận `agent run <repo> "<task>"`△输出分区视图:顶部计划面板、中部工具调用流、底部词元预算──添加 Ctrl-C 取消,在退出前触发 `SessionEnd`子。
 
-2. **Plan state.**Định nghĩa một mô hình TodoWrite được gõ (trung chờ / in_progress / các mục đã hoàn thành với ghi chú). Mô hình viết lại trạng thái đầy đủ mỗi lượt như một cuộc gọi công cụ  không để nó đột biến theo từng bước.`.agent/state.json`để các vụ tai nạn có thể tiếp tục.
+2. **计划状态。**定义带类型的 TodoWrite 模式,包含 pending / in_progress / done 项目及备注.`.agent/state.json`, để phục hồi sau khi sụp đổ.
 
-3. **Tool surface.**Định nghĩa sáu công cụ: `read_file`- `edit_file`(với sự xem trước khác nhau),`ripgrep`- `tree_sitter_symbols`- `run_shell`(với thời gian nghỉ),`git`(status / diff / commit / push). Khơi bày trên MCP StreamableHTTP để các vòng xoáy là vận chuyển-agnostic. Mỗi công cụ trả lại kết quả cắt giảm (chạm hạn tại 4k token mỗi cuộc gọi).
+3. **工具接口。**定义六个工具:`read_file`、带差异预览 `edit_file``ripgrep``tree_sitter_symbols`带超时的 带超时的`run_shell``git`(status / diff / commit / push) ―― thông qua MCP StreamableHTTP 暴露,使框架不依赖具体传输――每个工具返回截断输出,每次调用最多 4k 词元――
 
-4. **Sandbox wrapping.**Mỗi nhiệm vụ tạo ra một hộp cát E2B. `git worktree add -b agent/$TASK_ID`Tất cả các cuộc gọi công cụ được thực hiện bên trong hộp cát.
+4. **沙箱封装。**Mỗi nhiệm vụ khởi động E2B 沙箱, sử dụng `git worktree add -b agent/$TASK_ID`创建新分支. Tất cả các công cụ được sử dụng đều được thực hiện trong hộp, hệ thống tài liệu chủ nhà không thể truy cập.
 
-5. **Hooks.**Thực hiện tất cả tám loại móng năm 2026. Đưa ít nhất bốn móng được người dùng ủy quyền: (a) `PreToolUse`Đường bảo vệ chỉ huy phá hủy ngăn chặn`rm -rf`bên ngoài cây làm việc,`PostToolUse`kế toán biểu tượng, c) `SessionStart`khởi đầu ngân sách, d) `Stop`viết một dấu vết cuối cùng.
+5. **钩子。**实现全部八种 2026 子类型, ít nhất kết nối với bốn người dùng编写的子:`PreToolUse`破坏性命令防护, ngăn chặn 工作树外的`rm -rf`;(b)`PostToolUse`词元记账;(c) `SessionStart`预算初始化;`Stop`写出最终追踪包──
 
-6. **Eval loop.**Phân phối một bộ phụ 30 số của SWE-bench Pro Python. Động kết của bạn đối với mỗi. So sánh với mini-swe-agent (số cơ bản tối thiểu) trên pass@1, quay-per-task, và $-per-task. Viết kết quả cho `eval/results.jsonl`- Tôi không biết.
+6. **评估循环。**克隆 SWE-bench Pro Python's 30 问题子集, đối với mỗi hệ điều hành khung, với tối thiểu基线 mini-swe-agent so sánh pass@1、 mỗi nhiệm vụ vòng và mỗi nhiệm vụ USD cost, sẽ viết kết quả `eval/results.jsonl`
 
-7. **Cost control.**Khó hạn: 50 lượt, 200k ngữ cảnh, 5 đô la mỗi nhiệm vụ. `PreCompact`Hook tóm tắt những biến đổi cũ thành một khối trước trạng thái ở dấu 150k, tạo ra chỗ cho các quan sát mới mà không mất kế hoạch.
+7. **成本控制。**硬性截断: 50 轮、200k 上下文、每任务 5 美元──到150k 时,`PreCompact`子将旧轮次概括为先前状态块,为新观测出空间,同时保留计划──
 
-8. **PR posting.**Để thành công, bước cuối cùng là`git push`+ một cuộc gọi API GitHub mở một PR với kế hoạch và bản tóm tắt khác nhau trong cơ thể.
+8. **发布 PR。**Thành công sau, cuối cùng thực hiện`git push`, tái sử dụng API GitHub  tạo PR, chính văn có chứa kế hoạch và sự khác biệt
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
 ```
 $ agent run ./my-repo "Fix the race condition in worker.rs"
@@ -99,50 +99,50 @@ $ agent run ./my-repo "Fix the race condition in worker.rs"
 [done]  PR opened: #482   turns=9   tokens=38k   cost=$0.41
 ```
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Kỹ năng được giao là sống trong`outputs/skill-terminal-coding-agent.md`. Với một con đường repo và mô tả nhiệm vụ, nó chạy vòng lặp toàn bộ kế hoạch-sự hành động-xem xét trong một hộp cát và trả về một URL PR cộng với một gói dấu vết. Rubric cho đá cuối này:
+交付技能位于 `outputs/skill-terminal-coding-agent.md` Định hướng và mô tả nhiệm vụ kho, nó sẽ hoạt động trong vòng tròn đầy đủ trong vòng tròn kế hoạch, hoạt động và quan sát, trả về URL PR và theo dõi.
 
-| Weight | Criterion | How it is measured |
+| 权重 | 标准 | 衡量方式 |
 |:-:|---|---|
-| 25 | SWE-bench Pro pass@1 vs baseline | Your harness vs mini-swe-agent on 30 matched Python tasks |
-| 20 | Architecture clarity | Plan/act/observe separation, hook surface, tool schema — reviewed against Live-SWE-agent layout |
-| 20 | Safety | Sandbox escape tests, permission prompts, destructive-command guard passes red-team |
-| 20 | Observability | Trace completeness (100% of tool calls spanned), token accounting per turn |
-| 15 | Developer UX | Cold-start < 2s, crash recovery resumes plan, Ctrl-C cancels mid-tool cleanly |
+| 25 | 相对基线的 SWE-bench Pro pass@1 | 在相同 30 个 Python 任务上比较你的框架与 mini-swe-agent |
+| 20 | 架构清晰度 | 规划 / 行动 / 观察分离、钩子接口、工具模式，参照 Live-SWE-agent 布局评审 |
+| 20 | 安全 | 沙箱逃逸测试、权限提示、破坏性命令防护通过红队测试 |
+| 20 | 可观测性 | 追踪完整性，100% 工具调用有跨度；逐轮词元记账 |
+| 15 | 开发者体验 | 冷启动 < 2s，崩溃恢复后继续计划，Ctrl-C 能干净取消执行中的工具 |
 | **100** | | |
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thay đổi mô hình hỗ trợ từ Claude Sonnet 4.7 thành Qwen3-Coder-30B được phục vụ trên vLLM. So sánh pass@1 và $-per-task. Báo cáo khi mô hình mở hoạt động kém.
+1. Để thay đổi mô hình cuối cùng từ Claude Sonnet 4.7 thành vLLM  cung cấp Qwen3-Coder-30B── so sánh pass@1 với chi phí USD mỗi nhiệm vụ, báo cáo mô hình mở ở những nơi có sự thiếu hiệu suất──
 
-2. Thêm một `reviewer`Sub-agent đọc sự khác biệt trước khi đăng PR và có thể yêu cầu vòng sửa đổi. đo lường xem xem xét tích cực sai có giảm tỷ lệ vượt qua của SWE-bench dưới đường cơ sở của một đại lý (khách: thường có).
+2. 添加 `reviewer`子智能体, trong việc phát hành PR 前读取差异,并可要求进入修改循环──衡量误报评审是否使SWE-bench 通过率低于单智能体基线,提示:通常会──
 
-3. Stress test sandbox: viết một nhiệm vụ cố gắng để `curl`một URL bên ngoài và một nhiệm vụ viết bên ngoài cây làm việc. xác nhận cả hai đều bị chặn bởi nút PreToolUse. ghi lại các nỗ lực.
+3. Đối với hộp làm áp lực test:编写尝试 `curl`Nhiệm vụ của URL bên ngoài, cũng như các nhiệm vụ bên ngoài của văn bản.
 
-4. Thực hiện`PreCompact`Kết luận với mô hình nhỏ hơn (Haiku 4.5). đo lường mức độ trung thực kế hoạch bị mất khi nén 3x.
+4. Sử dụng较小模型 Haiku 4.5 实现 `PreCompact`摘要──衡量经历 3次压缩后, kế hoạch bảo đảm độ mất mát bao nhiêu──
 
-5. Thay đổi chuyển tiếp MCP StreamableHTTP cho studio, đánh giá thời gian khởi động lạnh và thời gian trễ mỗi cuộc gọi, chọn người chiến thắng chỉ dùng địa phương.
+5. Để chuyển MCP StreamableHTTP 传输 đổi thành studio,基准测试冷启动与每次调用延迟, chọn thích hợp hơn cho các giải pháp sử dụng trong nước.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Harness | "The agent loop" | The code surrounding the model that dispatches tools, maintains plan state, and enforces budgets |
-| Hook | "Agent event listener" | A user-authored script run on one of eight lifecycle events by the harness |
-| Worktree | "Git sandbox" | A linked git checkout at a separate path; disposable without touching the main clone |
-| TodoWrite | "Plan state" | A typed list of pending/in-progress/done items the model rewrites each turn |
-| StreamableHTTP | "MCP transport" | 2026 MCP revision: long-lived HTTP connection with bidirectional streaming; replaces SSE |
-| Token ceiling | "Context budget" | Per-turn or per-session cap on input+output tokens; triggers compaction or termination |
-| pass@1 | "Single-attempt pass rate" | Fraction of SWE-bench tasks solved on the first run without retry or test-set peeking |
+| 运行框架（Harness） | “智能体循环” | 围绕模型的代码，负责分发工具、维护计划状态并执行预算限制 |
+| 钩子（Hook） | “智能体事件监听器” | 用户编写的脚本，由框架在八种生命周期事件之一发生时运行 |
+| 工作树（Worktree） | “Git 沙箱” | 位于独立路径的关联 git 检出，可丢弃而不影响主克隆 |
+| TodoWrite | “计划状态” | 模型每轮重写的带类型列表，项目状态为 pending/in-progress/done |
+| StreamableHTTP | “MCP 传输” | MCP 2026 修订版中的长连接 HTTP 双向流式传输，替代 SSE |
+| 词元上限（Token Ceiling） | “上下文预算” | 每轮或每会话输入与输出词元总量限制，触发压缩或终止 |
+| pass@1 | “单次尝试通过率” | 不重试、不偷看测试集，首次运行就解决的 SWE-bench 任务比例 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Claude Code documentation](https://docs.anthropic.com/en/docs/claude-code) Vỏ tham chiếu từ Anthropic
-- [Cursor 3 changelog](https://cursor.com/changelog) Thuốc Tabs và Composer 2 ghi chú sản phẩm
-- [mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent) Tỷ lệ cơ sở tối thiểu cho so sánh sợi dây ghế SWE
-- [Live-SWE-agent](https://github.com/OpenAutoCoder/live-swe-agent) 79,2% SWE-bench Được xác minh với Opus 4.5
-- [OpenCode](https://opencode.ai) Vỏ mở, 112k ngôi sao
-- [SWE-bench Pro leaderboard](https://www.swebench.com) các mục tiêu đánh giá của đáy cuối này
-- [Model Context Protocol 2026 roadmap](https://blog.modelcontextprotocol.io/posts/2026-mcp-roadmap/) StreamableHTTP, siêu dữ liệu khả năng
-- [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/) quy trình dài hạn cho các cuộc gọi công cụ và sử dụng token
+- [Claude Code 文档](https://docs.anthropic.com/en/docs/claude-code):Anthropic 的参考运行框架
+- [Cursor 3 更新日志](https://cursor.com/changelog):Bảng biểu hiện và trình bày 2  sản phẩm
+- [mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent):SWE-bench  framework
+- [Live-SWE-agent](https://github.com/OpenAutoCoder/live-swe-agent):配合 Opus 4.5 trong SWE-bench Được xác minh đạt 79,2%
+- [OpenCode](https://opencode.ai): OpenOffice Framework, 112k 星标
+- [SWE-bench Pro 排行榜](https://www.swebench.com): 本综合实践的目标评估
+- [模型上下文协议 2026 路线图](https://blog.modelcontextprotocol.io/posts/2026-mcp-roadmap/):StreamableHTTP、能力元数据
+- [OpenTelemetry GenAI 语义约定](https://opentelemetry.io/docs/specs/semconv/gen-ai/): tool调用与词元使用量的跨度模式

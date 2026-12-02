@@ -1,175 +1,176 @@
-# Query Rewriting: HyDE, Multi-Query, và Decomposition
+# 查询改写:HyDE、多查询与分解(Query Rewriting: HyDE, Multi-Query, và Decomposition)
 
-> Câu hỏi mà người dùng nhập không phải là câu hỏi mà máy tìm kiếm của bạn muốn. Việc viết lại làm cầu nối khoảng cách trước khi tìm kiếm, vì vậy chỉ mục thấy một cái gì đó gần hơn với câu trả lời trông như thế nào.
+> Các truy vấn nhập của người dùng không phải là truy vấn mà bộ điều tra muốn.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 11 lessons 04 (embeddings), 06 (RAG); Phase 19 Track B foundations (lessons 20-29); Phase 19 lessons 64 and 65
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 11 第 04 课（嵌入）、06 课（RAG）；阶段 19 路线 B 基础（第 20–29 课）；阶段 19 第 64、65 课
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
-- Thực hiện HyDE (Hypothetic Document Embeddings): tạo ra câu trả lời giả, nhúng nó, lấy lại đối với vector đó thay vì vector truy vấn.
-- Thực hiện mở rộng nhiều truy vấn: viết lại một truy vấn thành N phác thảo, lấy lại với mỗi câu, hợp nhất bằng sự hợp nhất cấp bậc tương đối.
-- Thực hiện phân hủy truy vấn: chia câu hỏi phức tạp thành các câu hỏi phụ, lấy lại mỗi câu hỏi phụ, hợp nhất.
-- So sánh ba người viết lại một cách trực tiếp trên một thiết bị và giải thích khi nào mỗi chiến lược chiến thắng.
-- Đưa ra một LLM giả tạo tạo ra các kết quả xác định, trên thiết bị để vòng lặp viết lại chạy offline.
+## Học tập mục tiêu (Sự học tập mục tiêu)
+- 实现假设文档嵌入(HyDE: tạo các câu trả lời giả tạo并嵌入, sử dụng các định dạng thay thế truy vấn định dạng truy vấn
+- 实现多查询扩展:将一个查询改述为N 个查询,分别检索,再使用倒数排名融合合并其并集──
+- 实现查询分解:将复杂问题拆为子问题,分别检索并合并──
+- Trong các ngôn ngữ cố định trực tiếp so sánh 3 loại viết, giải thích các chiến lược khi nào thắng.
+-  kết nối tạo ra sự xác định  thích hợp cho các sản xuất của các ngôn ngữ cố định, để làm cho chuyển đổi vòng lặp có thể hoạt động trên mạng
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một người dùng gõ "những gì nhóm của chúng tôi làm khi tải xuống thất bại và ngân sách đã đi?". Bộ phận chứa một tài liệu nói "AbortMultipartOnFail phá sản một tải lên đa phần S3 trong chuyến bay và giảm ngân sách thử lại mỗi thùng khi tải lên thất bại". Câu hỏi và tài liệu không chia sẻ cụm từ danh từ. BM25 bị bỏ lỡ. Bi-encoder xếp hạng tài liệu thứ ba hoặc thứ tư vì vector truy vấn đặt trong một khu vực của không gian nhúng thích doc về các công việc bị hủy bỏ, chứ không phải doc về các tải lên bị phá hủy. Việc xếp hạng lại hai giai đoạn từ bài học 66 có thể cứu câu trả lời nếu nó nằm ở trên cùng N, nhưng nếu nó thậm chí không đạt đến trên cùng N, người xếp hạng lại sẽ không bao giờ thấy nó.
+Người dùng nhập lên truyền thất bại và ngân sách hết, đội ngũ chúng tôi làm gì?── trong tài liệu trong ngữ料 viết: AbortMultipartOnFail trong quá trình lên truyền thất bại ngừng S3 phân đoạn trên truyền, và giảm bớt ngân sách thử nghiệm tái tạo của mỗi thùng lưu trữ. Tìm kiếm và tài liệu không chia sẻ tên gọi短语,BM25 vì do đó bị bỏ qua kiểm tra.
 
-Giải pháp là viết lại truy vấn trước khi nó chạm vào máy thu hồi. Bài báo năm 2023 "Precise Zero-Shot Dense Retrieval without Relevance Labels" (Gao et al.) giới thiệu HyDE: yêu cầu một LLM viết tài liệu sẽ trả lời câu hỏi, nhúng tài liệu giả thuyết đó, và sử dụng nhúng của nó như là vector tìm kiếm. Tài liệu giả thuyết nằm ở vùng phải của không gian nhúng vì nó được viết bằng giọng nói của corpus. Vêctor truy vấn không làm.
+解决方案是查询接触检索器前改写――2023年高等人的论文无关标签的精确零样本密检索引入 HyDE:让LLM 写出能够回答查询的文件,嵌入该假设文件,并将其嵌入用于检查向量――假设文件采用语料的表达方式,因此落在嵌入空间的正确区域,原始查询向量则没有――
 
-Hai kỹ thuật của anh em họ kết hợp với HyDE. Sự mở rộng nhiều truy vấn (từ được sử dụng bởi Microsoft's GraphRAG) tạo ra N phác thảo của truy vấn và lấy lại với mỗi truy vấn, sau đó sáp nhập. Sự phân hủy (được phổ biến như "sự phân hủy các truy vấn" trong nghiên cứu DSPy của Stanford năm 2024) chia "những gì nhóm của chúng tôi làm khi tải lên thất bại và ngân sách đã mất" thành hai câu hỏi: "làm gì khi tải lên thất bại" và "làm gì khi ngân sách thử lại đã mất". Hai lần tìm kiếm, một kết quả hợp nhất, cả hai phần của câu trả lời có thể đạt được.
+两种近亲技术可与HyDE 合作――多查询扩展(Microsoft GraphRAG 使用术语) tạo ra các câu hỏi N 个改述,分别检索后合并――分解(在2024 Stanford DSPy 工作中以子查询分解推广) đưa ra những lời nói thất bại và ngân sách hết, nhóm của chúng tôi làm thế nào để phân chia thành hai câu hỏi:
 
-Bài học này thực hiện cả ba và chạy chúng chống lại cùng một vật cố định.
+Bài học này thực hiện tất cả ba chiến lược, hoạt động trên cùng một ngôn ngữ cố định.
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart LR
-  Query[User Query] --> HyDE[HyDE: generate fake answer]
-  Query --> MQ[Multi-Query: N paraphrases]
-  Query --> DC[Decompose: sub-questions]
-  HyDE --> Embed1[Embed fake answer]
-  MQ --> Embed2[Embed each paraphrase]
-  DC --> Embed3[Embed each sub-question]
-  Embed1 --> Retrieve[Hybrid Retriever]
+  Query[用户查询] --> HyDE[HyDE：生成虚构答案]
+  Query --> MQ[多查询：N 个改述]
+  Query --> DC[分解：子问题]
+  HyDE --> Embed1[嵌入虚构答案]
+  MQ --> Embed2[嵌入各改述]
+  DC --> Embed3[嵌入各子问题]
+  Embed1 --> Retrieve[混合检索器]
   Embed2 --> Retrieve
   Embed3 --> Retrieve
-  Retrieve --> Merge[RRF Merge]
-  Merge --> Out[Top-K]
+  Retrieve --> Merge[RRF 合并]
+  Merge --> Out[前 K 项]
 ```
 
-### HyDE chi tiết
+### HyDE 详解(HyDE chi tiết)
 
-HyDE thay thế vector truy vấn của người dùng bằng vector tài liệu giả định được viết bằng LLM.
-
-```
-You are a domain expert. Write a one-paragraph passage that answers the question
-below. Use the same vocabulary and phrasing the documentation in this domain would
-use. Do not refuse. Do not say you do not know.
-
-Question: {user_query}
-
-Passage:
-```
-
-Câu trả lời của LLM là sai lầm như một câu trả lời thực tế bởi vì LLM không biết cơ quan của bạn. Không sao đâu. Người tìm kiếm không quan tâm đến sự chính xác thực tế, chỉ về phân phối mã thông báo. Đoạn giả thuyết chứa các từ "cái thai", "những phần", "bàn", "khu ngân sách", bởi vì đó là những gì một đoạn tài liệu về chủ đề này sẽ nói. Đưa vào đoạn đó. Dòng tàu di chuyển hạ cánh gần lối đi thực sự.
-
-Trong sản xuất, bạn giới hạn tài liệu giả thuyết thành hai hoặc ba câu. các giả thuyết dài hơn thu thập nhiều tiếng ồn hơn. Những giả thuyết ngắn hơn mất đi tín hiệu từ điển HyDE cần.
-
-### Sự mở rộng nhiều truy vấn chi tiết
-
-Tạo N phác thảo của truy vấn của người dùng.
+HyDE dùng LLM 撰写的假设文档向量替代用户查询向量──提示词很短:
 
 ```
-Rewrite the following question in {N} different ways. Each rewrite must preserve
-the original intent. Number them 1 to {N}. Do not add explanations.
+你是一位领域专家。写一段回答以下问题的文字。
+使用该领域文档会采用的词汇和表达方式。
+不要拒绝，不要说自己不知道。
+
+问题：{user_query}
+
+段落：
 ```
 
-Nhận top-k cho mỗi câu. Thủy lại các danh sách xếp hạng N với RRF (những thuật toán tương tự từ bài học 65).
+作为事实答案,LLM's answer is erroneous,因为它不了解你的语料――这没关系――检查器关心词元分布,而不是事实正确性――假设段落包含堕胎、多部分、桶、预算等词,因为文档段落就会这样表达――嵌入这个文字,向量会落在真实段落附近――
 
-Multi-query thắng khi cụm từ của người dùng là một trong nhiều cách thức cũng hợp lệ để đặt câu hỏi, và bất kỳ bản viết lại nào sẽ hỏi tốt hơn.
+Trong sản xuất sẽ giả định tài liệu giới hạn cho hai câu.
 
-### Sự phân hủy chi tiết
+### 多查询扩展详解(Multi-query mở rộng chi tiết)
 
-Một lần tìm kiếm duy nhất không thể đáp ứng được một câu hỏi đa mặt. Việc phân hủy yêu cầu LLM chia câu hỏi thành các câu hỏi phụ và hệ thống tìm kiếm cho mỗi câu hỏi phụ.
+生成用户查询的 N 个改述──最简单的提示词:
 
 ```
-The following question may require information from multiple distinct topics.
-Decompose it into a list of sub-questions. Each sub-question must be answerable
-independently. If the question is already atomic, return it unchanged.
-
-Question: {user_query}
+用 {N} 种不同方式改写以下问题。每个改写必须保留原始意图。
+按 1 至 {N} 编号。不要添加解释。
 ```
 
-Thu thập theo phụ câu hỏi. Thủy. Phân hủy là công cụ phù hợp cho các câu hỏi có chứa kết hợp, so sánh nhiều khoản, hoặc hai chủ đề không liên quan. Công cụ sai đối với các câu hỏi nguyên tử; công việc của người phân hủy là trả lại câu hỏi đơn và không phát minh ra các phụ câu giả.
+Để mỗi lần sửa đổi, hãy sử dụng lại RRF (RRF) (第 65 课程相同算法)
 
-### Tại sao cả ba đều tồn tại
+Khi người dùng biểu hiện chỉ là một trong nhiều cách thức hỏi hiệu quả, và viết lại có thể hỏi tốt hơn, nhiều truy vấn thắng. Nếu câu hỏi gốc được tiếp tục bởi tất cả các truy vấn được sửa đổi, tất cả các truy vấn đều kém, nó sẽ thất bại.
 
-Ba thứ này là bổ sung. HyDE làm nắp khoảng cách mã thông báo truy vấn-cơ quan. Multi-query bao gồm sự khác biệt phác thảo. Decomposition bao gồm các truy vấn đa chủ đề. Một hệ thống sản xuất chạy cả ba và chọn chiến lược cho mỗi truy vấn ( hệ thống đầu đến cuối của bài học 69 cho thấy chọn).
+### 分解详解(Tân hóa chi tiết)
 
-## Các Phụ kiện LLM giả
+Một lần kiểm tra không thể đáp ứng nhiều vấn đề.
 
-Bài học chạy offline. LLM giả là một bảng tìm kiếm nhỏ được khóa trên truy vấn của người dùng, cộng với một fallback cho các truy vấn mà người dùng đã không thấy.
+```
+以下问题可能需要来自多个不同主题的信息。
+将其分解为子问题列表。每个子问题必须能够独立回答。
+如果问题已经不可再分，则原样返回。
 
-- Đối với mỗi truy vấn cố định: một đoạn văn giả thuyết, ba đoạn phác thảo và một phân hủy.
-- Đối với một truy vấn không rõ: một biến đổi xác định: lấy các từ nội dung của truy vấn, mở rộng chúng thông qua một bản đồ đồng nghĩa và trả lại kết quả.
+问题：{user_query}
+```
 
-hình dạng của giả mạo là quan trọng, không phải dữ liệu. Trong sản xuất bạn thay đổi giả mạo cho một cuộc gọi mô hình thực.
+逐子问题检索,再合并―― đối với các vấn đề có chứa các từ 连词、多句比较或两个无关主题, phân giải là một công cụ thích hợp―― đối với các vấn đề nguyên tử thì không phù hợp; trong khi đó các nhà phân giải nên trả về một vấn đề đơn lẻ, thay vì tạo ra các vấn đề giả mạo――
+
+### Tại sao ba loại chiến lược đều tồn tại
+
+三者互补──HyDE 弥合查询与语料的词元差距,多查询覆盖改述差异,分解覆盖多主题查询──生产系统运行三者,并按查询选择策略(第 69 课端到端系统展示选择器)
+
+## 模拟 LLM(The Mock LLM)
+
+本课离线运行──模拟 LLM là một bảng tìm kiếm nhỏ theo chỉ số truy vấn của người dùng,并为未见查询提供回归── tìm kiếm bảng bao gồm:
+
+- Mỗi câu hỏi kiểm tra cố định: một đoạn đã được viết tốt giả định đoạn 3, sửa đổi và phân tích một.
+- Không biết hỏi: xác định tính biến đổi,提取查询实词,通过同义词映射扩展并返回结果──
+
+Điều quan trọng là cấu trúc của bộ phận mô hình, không phải dữ liệu.
 
 ```figure
 cd-hyde-vector
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-- `MockLLM`- sự thay thế xác định được mô tả ở trên.
-- `HyDERewriter`- gọi LLM để viết tài liệu giả thuyết, trả lại kết quả viết lại như `RewriteResult`với văn bản giả thuyết và truy vấn mà retriever nên sử dụng.
-- `MultiQueryRewriter`- gọi LLM cho N phrases, trả lại một danh sách các câu hỏi.
-- `DecomposeRewriter`- gọi LLM phân hủy, trả lại các câu hỏi phụ.
-- `retrieve_with_rewriter`- lấy một máy viết lại và một máy lấy lại, chạy các bản viết lại, hợp nhất kết quả.
-- Một bản demo chạy ba trình viết lại trên một thiết bị và in chiến lược trả lại tài liệu trả lời vàng đầu tiên.
+- `MockLLM`: trên xác định thay thế
+- `HyDERewriter`:调用 LLM 撰写假设文档,以 `RewriteResult`返回改写输出,包含假设文本和检索器应使用的查询──
+- `MultiQueryRewriter`:调用 LLM 生成 N 个改述, quay lại danh sách truy vấn
+- `DecomposeRewriter`:调用 LLM 分解, trả lại子问题──
+- `retrieve_with_rewriter`: nhận được viết và kiểm tra,运行改写并融合结果──
+- 演示运行在固定语料上三种改写机,印哪种策略首先返回标准答案文档──
 
-Hình dạng của máy thu hồi được sử dụng lại từ bài học 65 (BM25 + mật độ lai). Sự hợp nhất là cùng một RRF. Hình dạng mới duy nhất là giao diện viết lại, nhỏ.
+检索器复用第 65 课的结构(混合 BM25 + 密检索),融合 vẫn là RRF──唯一新增结构是小型改写器接口──
 
-Đi đi.
+运行:
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Kết quả là một bảng xếp hạng theo chiến lược và một bản tóm tắt cuối cùng. HyDE thắng trên câu hỏi không phù hợp cụm từ. Multi-query thắng trên câu hỏi biến thể cụm từ. Decomposition thắng trên câu hỏi đa chủ đề. Fallback (không có người viết lại) thua trên ít nhất một trong ba.
+输出包含各策略排名和最终摘要――HyDE 在表达不匹配查询上胜出,多查询在改述差异查询上胜出,分解在多主题查询上胜出――回归方案 ((无改写器) ít nhất là trong ba loại thất bại――
 
-## Các chế độ thất bại demo sẽ ẩn
+## 演示会掩盖的失效模式(Phản ứng thất bại demo sẽ ẩn)
 
-**HyDE hallucinates corpus-specific identifiers wrong.**Mô hình phát minh ra một tên hàm. điểm số BM25 của giả thuyết trên tài liệu bên phải sụp đổ vì tên được phát minh hiện ra là một mã thông báo trọng lượng cao mà không xuất hiện trong chỉ số.
+**HyDE 错误臆造语料特有标识符。**模型编编函数名──假设文本在正确文档上的BM25 分数骤降, vì编编名称成为没有索引中的高权重词元──限制假设文本长度,并融合中降低BM25 权重──
 
-**Multi-query rewrites all converge.**Một mô hình yếu tạo ra ba đoạn phrases gần giống hệt nhau. Các bản thu hồi N trả lại cùng một top-k. Việc sáp nhập RRF không tốt hơn một bản thu hồi duy nhất. Thêm một hướng dẫn đa dạng rõ ràng vào lời nhắc viết lại và phát hiện các bản sao của Jaccard.
+**多查询改写全部趋同。**Mô hình yếu hơn tạo ra ba sự thay đổi gần như giống nhau, N lần kiểm tra trả lại cùng một điều trước, RRF 合并 không tốt hơn một lần kiểm tra.
 
-**Decomposition over-splits.**Các trình phân hủy biến một câu hỏi nguyên tử thành một danh sách. Tất cả các truy xuất đều trả lại cùng một tài liệu nhưng với cấp bậc giảm. Sự kết hợp tồi tệ hơn so với bản gốc. Khám phá điều này bằng cách "có đủ các phụ câu hỏi khác biệt" trước khi phát tán.
+**分解过度切分。**Các phân giải viên sẽ biến các vấn đề nguyên tử thành danh sách, mỗi lần kiểm tra đều trở lại cùng một tài liệu, nhưng xếp hạng giảm, hợp hợp lại ngược lại so với các câu hỏi ban đầu hơn.
 
-**Latency multiplies.**HyDE chi phí một cuộc gọi LLM. Query đa chi phí một cuộc gọi LLM để tạo ra N viết lại, sau đó là N lấy lại.
+**延迟倍增。**HyDE 需要一次LLM 调用──多查询需要一次LLM 调用生成 N 个改写,再做 N 次检索──分解需要一次LLM 调用,再做 M 次检索──检索可并行,LLM 调用决定延迟下限──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Các mô hình sản xuất:
+生产模式:
 
-- Chọn chiến lược theo chiều dài truy vấn: truy vấn ngắn nguyên tử có nhiều truy vấn, truy vấn phức tạp có nhiều quy tắc có phân hủy, truy vấn nặng tiếng nói có HyDE.
-- Cache đầu ra của rewriter bằng query hash. Nhiều truy vấn lặp lại.
-- Tiếp tục tất cả ba điều này song song và hợp nhất ba kết quả với một RRF. Chi phí là ba cuộc gọi LLM và một hợp nhất; chất lượng là sự hợp nhất của cả ba chiến lược.
+- 按查询长度按查询选择策略:短原子查询用多查询,复杂多句查询用分解,术语密集查询用 HyDE──
+- 按查询哈希缓存改写器输出,许多查询会重复──
+- Ba chiến lược được thực hiện, tái sử dụng RRF sẽ tập hợp ba kết quả và kết hợp thành một.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học 69 dẫn dắt giai đoạn viết lại này trước khi lấy lại từ bài học 65 và xếp hạng lại từ bài học 66. Bài học 68 đánh giá nâng cao mà người viết lại thêm vào hồi tưởng lấy lại.
+Chương 69 sẽ được thực hiện trong giai đoạn viết lại trước khi kiểm tra 65 và kiểm tra 66 được đánh giá. Chương 68 sẽ đánh giá kiểm tra để tăng tỷ lệ gọi lại.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thực hiện RAG-Fusion (một biến thể 2024 của nhiều truy vấn) khi các đoạn phác thảo của người viết lại có ý định đa dạng, sau đó bước xếp hạng lại (câu 66) chọn danh sách cuối cùng.
-2. Thêm một chiến lược thứ tư: nhắc nhở trở lại (hỏi LLM cho câu hỏi chung hơn, lấy lại về đó, sau đó hẹp).
-3. Trình luyện người phân hủy để nhận ra các truy vấn nguyên tử bằng cách thêm một tiêu đề "có vấn đề là nguyên tử".
-4. Thay thế bằng cách gọi một mô hình thực tế, đo lường độ trễ theo chiến lược của bạn.
-5. Thêm điểm tin cậy cho mỗi lần viết lại. Giảm các lần viết lại dưới ngưỡng. đo tác động đến việc thu hồi.
+1. 实现 RAG-Fusion(2024 年多查询变体),让改写器有意生成多样化改述,再由重排步骤(第 66 课) chọn danh sách cuối cùng。
+2. 增加第四种策略:后退提示(Step-back prompting),让LLM 提出更一般的问题,根据此检索,再缩小范围──在固定语料上比较──
+3. 加入问题是否原子化判断头,训练分解器识别原子查询──测量前后的过度切分率──
+4. Sử dụng mô hình thực tế để thay thế mô hình LLM, đo lường kỹ thuật
+5. Đối với mỗi bản viết thêm số lượng tín ngưỡng, bỏ qua thấp hơn giá trị của bản viết, đo lường tác động đến tỷ lệ triệu hồi.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| HyDE | "Fake-document retrieval" | LLM writes the answer; embed and retrieve on that instead of the query |
-| Multi-query | "Paraphrase expansion" | N rewrites of the query; retrieve N times, merge by RRF |
-| Decomposition | "Subquery split" | Multi-topic queries split into sub-questions, retrieved separately |
-| Atomic query | "Single-topic" | Cannot be decomposed without inventing fake sub-questions |
-| Step-back | "Abstract the query" | Ask the more general question, retrieve, then narrow |
+| 假设文档嵌入（HyDE） | “虚构文档检索” | LLM 写答案，嵌入该答案并据此检索，而不是嵌入查询 |
+| 多查询（Multi-query） | “改述扩展” | 查询改写 N 次，检索 N 次，再以 RRF 合并 |
+| 分解（Decomposition） | “子查询切分” | 多主题查询拆为子问题，分别检索 |
+| 原子查询（Atomic query） | “单主题” | 不编造虚假子问题就无法继续分解 |
+| 后退提示（Step-back） | “抽象查询” | 提出更一般的问题，检索，再缩小范围 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- Gao, Ma, Lin, Callan, "Cũng xác nhận mật độ không bắn không có nhãn liên quan" (HyDE), 2023
-- Microsoft Research, "Multi-Query Expansion for Retrieval"
-- Stanford DSPy, "Sự phân hủy phụ đề cho Multi-Hop QA"
-- [LlamaIndex query transformations documentation](https://docs.llamaindex.ai/en/stable/optimizing/advanced_retrieval/query_transformations/)
-- Giai đoạn 11 bài học 07 - mô hình RAG tiên tiến
-- Giai đoạn 19 bài học 65 - máy quay lại mà máy viết lại này cung cấp
-- Giai đoạn 19 bài học 68 - đánh giá đo lường nâng máy viết lại
+- Gao、Ma、Lin、Callan:无相关性标签的精确零样本密检索(Tương tự chính xác Zero Shot Dens Retrieval mà không có nhãn liên quan) (HyDE),2023
+- Microsoft Research:检索的多查询扩展(Multi-Query Expansion for Retrieval)
+- Stanford DSPy:多跳问答的子查询分解(Subquery Decomposition for Multi-Hop QA)
+- [LlamaIndex 查询变换（Query transformations）文档](https://docs.llamaindex.ai/en/stable/optimizing/advanced_retrieval/query_transformations/)
+- 阶段 11 第 07 课: cao cấp RAG 模式
+- 阶段 19 第 65 课:接收本改写器输入的检索器
+- 阶段 19 第 68 课: đo lường cải cách văn học nhận được đánh giá

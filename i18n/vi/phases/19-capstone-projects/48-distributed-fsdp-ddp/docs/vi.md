@@ -1,88 +1,88 @@
-# Các dữ liệu phân phối song song và FSDP từ đầu
+# Từ零实现分布式数据并行与FSDP (Distributed Data Parallel and FSDP from Scratch)
 
-> Việc đào tạo đa cấp là hai tập thể và một quy tắc. Truyền thông các tham số khi khởi động, trung bình các gradient sau khi trở lại, không bao giờ để các cấp độ không đồng ý về bước mà họ đang đi.
+> Việc tập luyện nhiều quá trình là hai loại truyền thông tập hợp và một quy tắc: tham số phát sóng khi khởi động, độ trung bình sau khi truyền tải ngược, không bao giờ để cho các quá trình tạo ra sự phân biệt đối với các bước hiện tại.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 19 lessons 42 to 45
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 19 第 42 至 45 课
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Tạo ra một nhóm quá trình trên các hàng N với `gloo`Backend, không có phần cứng đặc biệt.
-- Thực hiện một lớp phủ DDP tối thiểu phát sóng các tham số khi xây dựng và giảm gradient sau khi quay trở lại.
-- Bằng chứng rằng sự giảm hoàn toàn các gradient mỗi cấp độ phù hợp với một gradient quá trình đơn trên đầu vào kết nối.
-- Bước phác thảo FSDP: mỗi bậc chứa một mảnh, tensor đầy đủ được thu thập cho đi trước và rơi sau đó.
+- Sử dụng `gloo`后端,在 N 个进程编号(Rank)间建立进程组(Process group),无需特殊硬件──
+- 实现最小分布式数据并行(Distributed Data Parallel,DDP) 包装器,构建时广播参数,反向传播后全归约梯度──
+- 证明 từng trình độ của toàn bộ kết quả kết quả phù hợp với các kết quả của các trình độ đơn trên các đầu vào.
+- 实现全分片数据并行(Full Sharded Data Parallel,FSDP)参数分片示意: mỗi quá trình có đoạn,前向传播时收集完整张量,后释──
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Mô hình này phù hợp với một thiết bị. Bộ dữ liệu không có. Ngân sách tối ưu hóa nói rằng bạn muốn xem N nhân các ví dụ mỗi giây. Cánh đòn đầu tiên là các dữ liệu song song: mỗi cấp độ chạy cùng một mô hình trên một mảnh khác nhau của lô, sau đó trung bình gradient trước bước tối ưu hóa. Cánh đòn thứ hai là FSDP: mô hình cũng không phù hợp với một thiết bị, vì vậy mỗi bậc giữ một phần nhỏ của mỗi tham số và tái cấu trúc các tensor đầy đủ lớp theo lớp trong quá trình đi về phía trước.
+模型能放进一个设备,数据集却不能――优化预算要求每秒看N 倍样本――第一手段是数据并行: mỗi进程使用同一模型处理批次的不同片段,优化器更新前平均梯度――第二手段是FSDP:模型也放进一个设备时,每个进程持有各参数的一部分,前向传播逐层重建完整张量――
 
-Nếu các tham số di chuyển qua các hàng, thì chạy bị hỏng lặng lẽ. Nếu bạn trung bình gradient nhưng không mất mát bảng điều khiển nằm. Nếu nhóm backend không thể đồng ý về một topology, chạy sẽ treo mãi mãi. Giải pháp là viết tập thể bằng tay một lần và không bao giờ tin vào một gói mà bạn không thể tái tạo.
+难点是状态管理――参数在进程间漂移,运行会静默损坏―― chỉ có mức độ trung bình không trung bình mất,看板就会误导――集合通信后端无法就拓达成一致,运行会永久挂起―― giải pháp là viết một lần集合通信,不再信任自己无法复现的包装器――
 
-Bài học này chạy trên CPU. CUDA không được giả định.`gloo`Các tàu hậu thuẫn với mỗi PyTorch xây dựng và chấp nhận `torch.multiprocessing`công nhân; cùng mã chuyển sang `nccl`trên một nút đa GPU mà không thay đổi cấu trúc.
+本课在 CPU 运行,不假定 CUDA──`gloo`后端随每 PyTorch 构建提供,可使用 `torch.multiprocessing`工作进程;多 GPU 节点上切为 `nccl`, cấu trúc không thay đổi.
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart TB
-  init[rank 0 process] --> seed[seed model on rank 0]
-  init --> spawn[spawn ranks 1..N-1]
+  init[rank 0 进程] --> seed[在 rank 0 按种子初始化模型]
+  init --> spawn[启动 ranks 1..N-1]
   spawn --> pg[init_process_group: backend, world_size, master_addr, master_port]
-  pg --> bcast[broadcast model parameters from rank 0]
-  bcast --> loop[training loop per rank]
-  loop --> shard[each rank: own slice of the batch]
-  shard --> fwd[forward + backward locally]
-  fwd --> ar[all_reduce gradients, divide by world_size]
-  ar --> step[optimizer.step on every rank with the same gradient]
+  pg --> bcast[从 rank 0 广播模型参数]
+  bcast --> loop[每进程训练循环]
+  loop --> shard[每进程：自己的批次切片]
+  shard --> fwd[本地前向 + 反向传播]
+  fwd --> ar[all_reduce 梯度，除以 world_size]
+  ar --> step[各进程用同一梯度执行 optimizer.step]
   step --> loop
 ```
 
-### Hai nhóm quan trọng
+### 关键的两种集合通信(Hai tập thể quan trọng)
 
-| Collective | What it does | When |
+| 集合通信 | 作用 | 时机 |
 |------------|--------------|------|
-| `broadcast` | Copy a tensor from one rank to all others | Parameter init, scheduler state, any one-to-all sync |
-| `all_reduce` | Sum (or mean, or max) a tensor across all ranks, every rank gets the result | Gradient averaging after backward |
-| `all_gather` | Each rank contributes a tensor, every rank gets the concatenation | Logits collection, FSDP parameter unshard |
+| `broadcast` | 将一个进程的张量复制到其他全部进程 | 参数初始化、调度器状态、任意一对多同步 |
+| `all_reduce` | 跨所有进程对张量求和、均值或最大值，每进程得到结果 | 反向传播后平均梯度 |
+| `all_gather` | 各进程贡献一个张量，每进程得到拼接结果 | 逻辑值收集、FSDP 参数解除分片 |
 
-Hợp đồng DDP là`broadcast`trong việc xây dựng và`all_reduce`Sau khi quay trở lại.`all_gather`trước khi mỗi lớp đi về phía trước.
+DDP 契约是构造时`broadcast`, ngược lại truyền `all_reduce`❖ FSDP biểu tình gia tăng mỗi tầng trước`all_gather`
 
-### Phương tiện trung bình gradient phù hợp gradient đơn quá trình
+### 梯度平均匹配单进程梯度(Tỷ lệ trung bình của gradient phù hợp với gradient của một quá trình)
 
-Một mô hình được đào tạo trên một loạt các ví dụ B trên các hàng N phải tạo ra cùng độ lệch như một khóa đào tạo đơn phương trên một loạt N * B. Trù là cộng các độ lệch mỗi hàng và chia bằng N tạo ra độ lệch mất trung bình, đó là những gì entropy chéo với giảm trung bình sẽ tạo ra trên toàn bộ hàng. Mã bài học khẳng định điều này với `max-abs-diff < 1e-3`giữa gradient giảm toàn bộ thủ công và gradient đơn quá trình tham chiếu.
+N 个进程 b 样本批次训练, phải tạo ra cùng thang tự với một quá trình N*B 批次训练.`max-abs-diff < 1e-3`
 
-### Bản phác thảo của FSDP
+### FSDP示意(FSDP phác thảo)
 
 ```mermaid
 flowchart LR
-  param[full parameter] --> split[split into N equal flat shards]
-  split --> r0[rank 0 holds shard 0]
-  split --> r1[rank 1 holds shard 1]
-  split --> rN[rank N-1 holds shard N-1]
-  r0 --> gather[all_gather before forward]
+  param[完整参数] --> split[拆为 N 个等长扁平分片]
+  split --> r0[rank 0 持有分片 0]
+  split --> r1[rank 1 持有分片 1]
+  split --> rN[rank N-1 持有分片 N-1]
+  r0 --> gather[前向传播前 all_gather]
   r1 --> gather
   rN --> gather
-  gather --> full[full tensor on every rank]
-  full --> fwd[forward through this layer]
-  fwd --> drop[drop full tensor, keep only the shard]
+  gather --> full[每进程持有完整张量]
+  full --> fwd[经过本层前向传播]
+  fwd --> drop[释放完整张量，只留分片]
 ```
 
-Khoản ghi nhớ thắng chính xác: trí nhớ mỗi cấp bậc cho các tham số giảm xuống 1/N. Chi phí là tập hợp, được trả mỗi lần đi về phía trước. sản xuất FSDP chồng chéo tập hợp với tính toán của lớp trước vì vậy chi phí đồng hồ tường nhỏ hơn nhiều so với dự đoán kế toán ngây thơ. Bài học thực hiện chuyến đi về và về trên mỗi tham số và khẳng định việc tái tạo là bit bằng với nguyên bản.
+Trong khi đó, các công trình được phát triển bởi các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, các nhà sản xuất, và các nhà sản xuất, và các nhà sản xuất, và các nhà sản xuất, và các nhà sản xuất, và các nhà sản xuất.
 
-### CPU và nền nền ghê tởm
+### CPU 与 gloo 后端(CPU và hậu kết)
 
-CUDA là mục tiêu sản xuất, nhưng các đường mã tương tự tồn tại trên CPU. `gloo`là CPU backend tập thể. Nó chậm hơn `nccl`trên GPU theo thứ tự kích thước, nhưng bề mặt API là giống nhau.`backend="gloo"`và các hàng được sinh ra với `torch.multiprocessing`thay vì`torchrun`; cả hai đều kết thúc cùng một lúc `torch.distributed`Trong một nút đa GPU, những thay đổi duy nhất là `backend="nccl"`, các tensor thiết bị, và `torchrun`để phóng.
+Mục tiêu sản xuất là CUDA, nhưng trên CPU có cùng một đường mã.`gloo`là CPU 集合通信后端, so với GPU trên `nccl`慢多数级,API 却相同.`backend="gloo"`                          `torch.multiprocessing`Không`torchrun` khởi động quá trình; 两者最终调用相同 `torch.distributed` Nhiều GPU 节点 chỉ cần được thay đổi`backend="nccl"`、 thiết bị 张量, cũng như sử dụng `torchrun`n khởi động
 
 ```figure
 cg-allreduce-ring
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`là vật cổ vật có thể chạy.
+`code/main.py`Đó là một giao dịch.
 
-### Bước 1: đưa ra nhóm quy trình
+### 第 1 步:建立进程组(Stup 1: đưa ra nhóm quá trình)
 
 ```python
 os.environ["MASTER_ADDR"] = "127.0.0.1"
@@ -90,13 +90,13 @@ os.environ["MASTER_PORT"] = str(port)
 dist.init_process_group(backend="gloo", rank=rank, world_size=world_size)
 ```
 
-`MASTER_ADDR`và `MASTER_PORT`Các bài học chọn một cổng miễn phí thông qua một thủ thuật liên kết và đóng để tránh va chạm khi nhiều lần chạy cùng một máy.
+`MASTER_ADDR`和 `MASTER_PORT`是聚点(Rendezvous): Mỗi quá trình kết nối cùng một端口 của cùng một máy chủ.
 
-### Bước 2: phát sóng tại công trình
+### 第 2 步:构造时广播(Bước 2: phát sóng trong quá trình xây dựng)
 
-`MinimalDDP.__init__`đi qua mọi tham số và bộ đệm và cuộc gọi `dist.broadcast(tensor, src=0)`Các giá trị của hạng 0 trở thành init. Nếu không có nó, mỗi hạng bắt đầu với hạt giống của riêng mình và các hạng khác nhau từ bước một.
+`MinimalDDP.__init__`遍历 tất cả các tham số và缓冲区,调用 `dist.broadcast(tensor, src=0)` Giá trị của thứ 0 trở thành tiêu chuẩn khởi nghiệp. Không có bước này, mỗi quá trình bắt đầu theo giống của riêng mình, từ bước đầu tiên đến phân biệt.
 
-### Bước 3: giảm tất cả các gradient sau khi quay trở lại
+### 第 3 步:反向传播后全归约梯度(Bước 3: giảm tất cả các gradient sau khi ngược)
 
 ```python
 def all_reduce_grads_(module, world_size):
@@ -107,58 +107,58 @@ def all_reduce_grads_(module, world_size):
         p.grad.data.div_(world_size)
 ```
 
-Mỗi cấp bậc kết thúc với cùng một gradient trung bình. bước tối ưu hóa bây giờ là một hàm của cùng đầu vào trên mỗi cấp bậc, đó là lý do tại sao các tham số vẫn đồng bộ trong suốt chạy.
+Mỗi quá trình cuối cùng đạt được cùng một mức độ trung bình.
 
-### Bước 4: chứng minh sự tương đương
+### 第 4 步: chứng minh等价(Bước 4: chứng minh sự tương đương)
 
-`manual_all_reduce_matches_single_process`xây dựng mô hình tương tự trên bậc 0 và so sánh gradient sau tất cả giảm so với gradient một quá trình duy nhất sẽ tính toán trên đầu vào kết nối.
+`manual_all_reduce_matches_single_process`Trong thứ hạng 0  xây dựng mô hình tương tự, sẽ hoàn toàn kết hợp thang sau với các quy trình đơn với các thang so sánh của việc tính toán nhập nhập, sự khác biệt tuyệt đối lớn nhất là khoảng 1e-8。
 
-### Bước 5: chuyến đi về FSDP
+### 第 5 步:FSDP 往返(Bước 5: chuyến đi về FSDP)
 
-`fsdp_round_trip_sketch`làm phẳng mỗi tham số, pads đến nhiều hơn `world_size`, cắt, tổng hợp, và unpads. mỗi bậc tái tạo bằng với nguyên bản. Đây là bước không chia; ngược (đánh lại sau phía trước) là một mảnh khỏi tensor được thu thập.
+`fsdp_round_trip_sketch`Để các tham số được chuẩn 填充`world_size`Số lượng nhiều hơn, cắt, thu thập hoàn toàn, xóa đi. Kết quả xây dựng lại của mỗi quá trình tương đương với giá trị ban đầu.
 
-Đi đi.
+运行:
 
 ```bash
 python3 code/main.py
 ```
 
-Cỡ thế giới mặc định là 2. Hai CPU xử lý sinh ra, nói chuyện với nhau thông qua `gloo`, và thoát 0 .`outputs/ddp-demo.json`ghi lại tổng số tham số cho mỗi cấp bậc, chuẩn gradient sau khi giảm tất cả, kết quả chuyến đi về FSDP và sự khác biệt gradient hướng dẫn đối với tham chiếu.
+默认进程总数为 2――两个 CPU 进程启动,通过 `gloo`通信,以零退出──`outputs/ddp-demo.json`记录 từng quy trình tham số và 完全归归后梯度范数 FSDP 往返结果 手工与参考梯度差──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Các tập luyện sản xuất gọi là nguyên thủy.`DistributedDataParallel`thêm: các hook gradient hậu hậu hậu chồng chéo tất cả giảm với trở lại, bucketed tất cả giảm kết hợp một số gradient nhỏ thành một tập thể, và `no_sync`ngữ cảnh bài học 46 được sử dụng.
+生产训练调用相同基本操作──PyTorch `DistributedDataParallel`增加: để toàn bộ quy mô với ngược chiều truyền tải 子, sẽ nhiều nhỏ quy mô tổng hợp một tập hợp giao tiếp phân桶 toàn bộ quy mô, cũng như 46 课使用`no_sync`上下文.
 
-FSDP của PyTorch thêm: một khung cảnh tham số phẳng cho mỗi lớp vì vậy mỗi bậc giữ một bộ đệm liền kề, chồng chéo của lớp tiếp theo không chia với tính toán của lớp hiện tại, và CPU tùy chọn cho các mảnh.
+PyTorch FSDP 增加: mỗi tầng平参数视图,让每个进程拥有连续缓冲区; 下层解除分片与当前层计算重叠;以及可选的分片 CPU 卸载(Offload) ・・・
 
-Hình dạng vẫn giống nhau: phát sóng khi khởi động, giảm sau khi quay trở lại, phân mảnh các tham số khi chúng không còn phù hợp nữa.
+形式不变: khởi động时广播, ngược向后归约,参数放不下时分片──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-distributed-fsdp-ddp.md`mang theo công thức cho một kịch bản đào tạo mới: xoay nhóm quá trình với `gloo`cho CPU và `nccl`cho GPU, bọc mô hình trong một vỏ DDP phát sóng khi xây dựng và giảm sau sau ngược, tùy chọn phân mảnh các tham số với mô hình all_gather từ bản phác thảo FSDP.
+`outputs/skill-distributed-fsdp-ddp.md`Ứng dụng: CPU `gloo`、GPU dùng `nccl`建立进程组, sử dụng cấu trúc 广播、反向后归约的DDP外层包装模型,可选地根据FSDP示意的全部_集 模式分片参数──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi cùng `--world-size 4`và xác nhận rằng số tiền phân tán của param vẫn ở dưới 1e-3 trong suốt cuộc chạy.
-2. Thay thế trung bình thủ công bằng `dist.all_reduce(op=dist.ReduceOp.AVG)`và thời gian khác biệt.
-3. Thêm một cái nát sau đệm trở lại vào bọc DDP để tất cả giảm chồng chéo với phần còn lại của đệm trở lại; đo sự cải thiện đồng hồ tường.
-4. Thực hiện bước chia lại FSDP: sau khi đi về phía trước, thay thế tensor đầy đủ bằng chia địa phương một lần nữa.
-5. Chuyển backend thành `nccl`ghi vào hộp CUDA. ghi chú biến môi trường nào thay đổi và nào vẫn không thay đổi.
+1. 用 `--world-size 4`运行, xác nhận các quá trình khác biệt của toàn bộ quá trình thấp hơn 1e-3。
+2. 用 `dist.all_reduce(op=dist.ReduceOp.AVG)`替换手工平均,计时比较.
+3. 给 DDP 包装器添加反向传播后子,让全归约与剩余反向计算重叠,测量实际耗时改善──
+4. 实现 FSDP 重新分片: 前向传播后以本地分片取代完整张量, xác nhận mỗi quá trình内存下降──
+5. Trong CUDA 机器上切后端为 `nccl`, ghi lại những thay đổi môi trường thay đổi, những gì không thay đổi.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Backend | "gloo or nccl" | The library that implements the collective ops; gloo is CPU, nccl is GPU |
-| World size | "Total ranks" | Number of processes in the group; the group is the unit collectives operate on |
-| Rank | "Worker id" | Process identifier within the group, zero indexed |
-| All-reduce | "Sum the grads" | Sum a tensor across all ranks, every rank ends with the same result |
-| Unshard | "Gather the params" | Reconstruct the full tensor from per-rank slices via all_gather |
+| 后端（Backend） | “gloo 或 nccl” | 实现集合通信的库，gloo 用于 CPU，nccl 用于 GPU |
+| 进程总数（World size） | “总 rank 数” | 组内进程数，组是集合通信操作单位 |
+| 进程编号（Rank） | “工作进程 ID” | 组内进程标识，从零编号 |
+| 全归约（All-reduce） | “梯度求和” | 跨所有进程对张量求和，每进程得到相同结果 |
+| 解除分片（Unshard） | “收集参数” | 通过 all_gather 从各进程切片重建完整张量 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- PyTorch `torch.distributed`tài liệu cho ngữ nghĩa tập thể bài học này dựa trên.
-- - `gloo`danh sách tập thể của thư viện, giống nhau với hình dạng được hỗ trợ bởi CUDA `nccl`những người nguyên thủy.
-- Giai đoạn 19 bài học 46 cho mô hình tích lũy gradient bao gồm DDP tất cả giảm trong `no_sync`- Tôi không biết.
-- Giai đoạn 19 bài học 47 cho bố cục kiểm soát tồn tại DDP và FSDP chạy.
-- Tài liệu FSDP PyTorch cho việc thực hiện sản xuất của các phân mảnh tham số được phác thảo ở đây.
+- PyTorch `torch.distributed`文档:本课依赖的集合通信语义──
+- `gloo`库的集合通信列表: 与 CUDA `nccl`基本操作形式相同──
+- 阶段 19 第 46 课: dùng`no_sync`包裹 DDP 全归约的梯度累积模式──
+- 阶段 19 第 47 课: áp dụng cho các hoạt động của DDP và FSDP
+- PyTorch FSDP 文档:

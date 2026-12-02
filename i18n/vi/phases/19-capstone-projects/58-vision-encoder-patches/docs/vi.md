@@ -1,132 +1,132 @@
-# Vision Encoder Patches
+# 视觉编码器图像块(Vision Encoder Patches)
 
-> Một mô hình hình ảnh đọc pixel cần một tokenizer cho pixel. Patch embedding là tokenizer đó. cắt hình ảnh thành một lưới vuông, phẳng mỗi vuông, chiếu nó qua một lớp tuyến tính, sau đó thêm một tín hiệu vị trí 2D để biến thể biết mỗi vuông ngồi ở đâu trong hình ảnh ban đầu.
+> 读取像素的视觉模型需要一个像素分词器(Tokenizer) ――图像块嵌入 (图像块嵌入)  Patch Embedding)就是这个分词器:将图像切成方块网格,展平每个方块,通过一层线性投影,再加入二维位置信号,让变压器 知道每个方块在原图中的位置──
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 19 lessons 30-37 (Track B foundations)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 19 第 30–37 课（方向 B 基础）
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Đánh dấu một hình ảnh thành một chuỗi dài cố định của các bản che.
-- Thực hiện một`Conv2d`- dựa trên dự đoán đệm phù hợp với toán học của mở ra-thì-lín.
-- Xây dựng một vị trí xác định 2D sinusoidal nhúng để thứ tự token mã hóa vị trí không gian.
-- Kiểm tra số lượng các vá, hình dạng nhúng, và `Conv2d`/tạo tương đương trên một vật cố định tổng hợp.
+- Để hình ảnh phân từ thành chuỗi các khối hình ảnh có chiều dài cố định.
+- 实现 dựa trên `Conv2d`Các hình ảnh của khối chiếu, làm cho nó phù hợp với các tính toán toán của sự thay đổi đường lại trước đó.
+- 构建确定性的二维正弦位置嵌入(2D Sinusoidal Position Embedding),让词元顺序编码空间位置──
+- Trong tổng hợp  thiết bị xác minh số lượng khối hình ảnh  hình dạng nhúng, cũng như `Conv2d`Với giá cả của hoạt động mở
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một biến thể ăn một chuỗi các vector. Một hình ảnh là một lưới 3 kênh. Đọc từng pixel như một token làm nổ chiều dài chuỗi: một hình ảnh RGB 224x224 là 150.528 token, mà một biến thể 12 lớp không thể đủ khả năng để chú ý. Đọc hình ảnh như một vector phẳng khổng lồ ném ra địa điểm, mà lớp chú ý không thể phục hồi. Công việc của đầu đầu mã hóa là nén lưới pixel thành vài trăm token mà mỗi token tóm tắt một vùng vuông.
+Transformer 接收向量序列,图像则是三通道网格──将每个像素作为一个词元(Token)读取会使序列长度暴:一张 224x224 RGB 图像含有150,528 词元,12层 Transformer 无法承受应对的注意力计算开销──把整张图像作为一个巨大的展平局,又会丢失部局性(Locality),注意力层无法恢复它──编码器前端任务,是将像素网格压缩成几百个词元,每个词元概括一个方形区域.
 
-Patch embedding giải quyết vấn đề này bằng một dự đoán tuyến tính. Một hình ảnh 224x224 được cắt thành 16x16 patch tạo ra một lưới 14x14 gồm 196 patch.`(3, 16, 16) = 768`Các giá trị pixel thành một vector, sau đó một lớp tuyến tính lập bản đồ nó đến chiều kích ẩn của mô hình.`hidden`(thường là 768) cộng với một token CLS. Đó là một chuỗi mà phần còn lại của mạng có thể nhai.
+图像块嵌入通过一次线性投影解决这个问题──将 224x224 图像切成16x16 图像块,将得到14x14 网格,共 196 图像块──每个图像块从 图像块`(3, 16, 16) = 768`个像素值展平为一个向量,再由线性层映射到模型隐藏维度.`hidden`(thường là 768) từ, thêm một CLS từ.
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart LR
-  Image[224x224x3 image] --> Cut[cut into 16x16 patches]
-  Cut --> Grid[14x14 grid of patches]
-  Grid --> Flatten[flatten each patch]
-  Flatten --> Proj[linear projection]
-  Proj --> Tokens[196 tokens of dim hidden]
-  Tokens --> Pos[add 2D sinusoidal position]
-  Pos --> Out[final token sequence]
+  Image[224x224x3 图像] --> Cut[切成 16x16 图像块]
+  Cut --> Grid[14x14 图像块网格]
+  Grid --> Flatten[展平每个图像块]
+  Flatten --> Proj[线性投影]
+  Proj --> Tokens[196 个 hidden 维词元]
+  Tokens --> Pos[添加二维正弦位置]
+  Pos --> Out[最终词元序列]
 ```
 
-### Tại sao phải dán, không phải là pixel
+### Tại sao sử dụng hình ảnh khối thay vì hình ảnh素( Tại sao các bản vá, không phải pixel)
 
-Sự chú ý là hình vuông trong chiều dài chuỗi.`196 * 196 = 38,416`điểm chú ý mỗi đầu mỗi lớp; chi phí chuỗi 150.528 token `150,528 * 150,528 = 22.6 billion`Các bản vá mua một sự giảm 590,000 lần tính toán chú ý, và một khu vực 16x16 duy nhất mang đủ tín hiệu cho các nhiệm vụ tầm nhìn cấp cao. Chi phí là mất chi tiết không gian tinh tế bên trong một bản vá, đó là lý do tại sao các đống đa phương tiện dòng chảy thường chạy một chi nhánh độ phân giải cao thứ hai khi định vị tinh tế quan trọng.
+chú ý tính toán chi phí và tỷ lệ chính xác của chiều dài chuỗi.`196 * 196 = 38,416`个注意力分数;150,528 个词元的序列需要 `150,528 * 150,528 = 22.6 billion` Một khối hình ảnh sẽ giảm lượng tính toán chú ý khoảng 590.000 lần, trong khi một khu vực 16x16 đã chứa đủ để hỗ trợ các nhiệm vụ trực quan cấp cao.  Giá trị là mất chi tiết không gian phân tích nhỏ của một khối hình ảnh bên trong, do đó, hệ thống đa dạng thường chạy trong phân đoạn phân giải cao thứ hai khi quan trọng ở vị trí xác định.
 
-### Tại sao một dự đoán tuyến tính là đủ
+### Tại sao một lớp trực tuyến chiếu là đủ (Why a linear projection is enough)
 
-Mỗi vá được xử lý như một vector độc lập.`768 * 768 = 589,824`Các bộ máy mã hóa có thể được sử dụng để tạo ra các thông số về các thông số của ViT-Base và các bộ máy mã hóa nhanh.
+Mỗi hình ảnh được xem là một khối lượng độc lập.`768 * 768 = 589,824`个参数), training也快──更深的卷积前端确实存在 (即混合式ViT,Hybrid ViT), nhưng đơn giản là các dự án tiêu chuẩn, hầu hết các thiết bị lập trình tự do hiện đại đều sử dụng cấu trúc này.
 
-### - `Conv2d`Tránh
+### 卷积技巧(The `Conv2d`(trách thủ thuật)
 
-A `Conv2d(in_channels=3, out_channels=hidden, kernel_size=patch_size, stride=patch_size)`không có đệm cho kết quả số lượng tương tự như mở-sau-lín, bởi vì mỗi vị trí đầu ra tạo ra các pixel vá chống lại một bộ lọc.
+Không có đầy `Conv2d(in_channels=3, out_channels=hidden, kernel_size=patch_size, stride=patch_size)`Với sự thay đổi tái tuyến tính đầu tiên, nó sẽ tạo ra cùng một kết quả số lượng, bởi vì mỗi vị trí đầu ra sẽ làm điểm điểm của một hình ảnh khối với một 波器.
 
-### Các vị trí được nhúng
+### 位置嵌入(Tài đặt nhúng)
 
-Các token không mang theo thứ tự nào ra khỏi dự đoán.`(row, col)`Position. Một nửa chiều kích nhúng mã hóa vị trí hàng với sin/cos ở nhiều tần số; nửa kia mã hóa vị trí cột.
+投影输出词元不携带顺序信息──二维正弦嵌入为每个词元提供固定信号,编码其`(row, col)`位置──嵌入维度的一半使用多频率 sin/cos 编码行位置,另一半编码列位置──编码是确定性的,因此可以无需重新训练就换分辨率,也能顺地插值到模型训练时从未见过的网格──
 
-| Component | Shape | Parameters |
+| 组件 | 形状 | 参数量 |
 |-----------|-------|------------|
-| Patch projection (`Conv2d`) | `(hidden, 3, patch, patch)` | `3 * P * P * hidden + hidden` |
-| Position embedding (fixed) | `(num_patches, hidden)` | 0 (computed, not learned) |
-| CLS token (learned) | `(1, hidden)` | `hidden` |
+| 图像块投影（`Conv2d`） | `(hidden, 3, patch, patch)` | `3 * P * P * hidden + hidden` |
+| 位置嵌入（固定） | `(num_patches, hidden)` | 0（计算得到，不学习） |
+| CLS 词元（可学习） | `(1, hidden)` | `hidden` |
 
-Đối với ViT-Base/16 ở độ phân giải 224: 590.592 tham số trong dự đoán, 768 trong token CLS, và không cho vị trí sinus. Bài học tiếp theo (59) xếp chồng một biến thể 12 lớp trên đầu đầu này.
+Trong 224 phân giải, ViT-Base/16 dự án chứa 590.592 tham số, CLS 词元 chứa 768 tham số, vị trí chân dây được đặt không chứa tham số.
 
-### Tương đương với kiểm tra sức khoẻ
+### 用等价性做合理性检查 (Tương đương như kiểm tra tâm lý)
 
-Bước đệm có hai cách đánh vần: a `Conv2d`Nếu không, toán học mở rộng là sai, và phần còn lại của bộ mã hóa được xây dựng trên cát. Các bài kiểm tra trong bài học này thực hiện tương đương.
+图像块步骤 có hai cách viết:`Conv2d`投影,以及显然的先发的再线性变化―― dưới cùng trọng lượng, cả hai phải tạo ra cùng một đầu ra――否则, các toán học tính toán được mở ra có lỗi, phần tiếp theo của bộ lập trình cũng thiếu cơ sở đáng tin cậy――本课试会检验这种等价性――
 
 ```figure
 ch-patch-tokenizer
 ```
 
-## Hãy xây dựng nó
+## 动手构建(Xây dựng nó)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-- `PatchEmbed`, một `nn.Module` bao bì`Conv2d`cho việc chiếu các vá.
-- `sinusoidal_2d(grid_h, grid_w, dim)`, một hàm không có quốc gia tạo ra bảng vị trí 2D.
-- `VisionFrontEnd`, bao gồm nhúng đệm, CLS prepend, và vị trí bổ sung vào một đi trước.
-- A `synthesize_image(seed)`trợ lý xây dựng một thiết bị xác định 224x224x3 từ `numpy.random`- Tôi không biết.
-- Một bản demo chạy một hình ảnh cố định qua đầu và in hình thức đầu ra, chuẩn token CLS và một hàng của việc nhúng vị trí.
+- `PatchEmbed`:封装 `Conv2d`以执行图像块投影的 `nn.Module`
+- `sinusoidal_2d(grid_h, grid_w, dim)`: cấu trúc không trạng thái hàm của biểu đồ vị trí hai chiều.
+- `VisionFrontEnd`: trong một lần trước hướng truyền trong bộ sưu tập hình ảnh khối嵌入、前置 CLS 和位置相加。
+- `synthesize_image(seed)`辅助函数: thông qua `numpy.random`具的构建确定性的 224x224x3 具──
+- Một trình bày: để một张具图像经过前端, in 印输出形状、CLS 词元范数和位置嵌入的一行──
 
-Đi đi.
+运行:
 
 ```bash
 python3 code/main.py
 ```
 
-Kết quả: thiết bị 224x224 được biểu tượng hóa thành một chuỗi hình dạng `(1, 197, 768)`. Điểm đầu tiên là CLS; 196 tiếp theo là các Điểm Patch. Các chuẩn mực nhúng vị trí đều đồng nhất trong một hàng, đó là chữ ký sinusoidal.
+输出:224x224 具被分词为形状 `(1, 197, 768)`Các chuỗi. Từ đầu tiên là CLS, sau là 196 个 là hình ảnh khối.
 
-## Sử dụng nó
+## 使用场景(Tận dụng nó)
 
-Cùng một bản vá đầu xuất hiện trong mọi mô hình ngôn ngữ thị giác hiện đại: CLIP ViT-L/14, SigLIP, DINOv2, gia đình Qwen-VL, và InternVL stack tất cả bắt đầu từ một `Conv2d`Các khác biệt giữa các gia đình sống theo dòng chảy (CLS vs không có CLS hợp nhất, mã đăng ký, kích thước các bản vá khác nhau 14 vs 16, độ phân giải động thông qua các vị trí liên kết).
+Các mô hình tương tự đã xuất hiện trong các mô hình ngôn ngữ hiện đại: CLIP ViT-L/14、SigLIP、DINOv2、Qwen-VL 系列和InternVL 系统,都从`Conv2d`图像块投影加位置信号开始──各系列的差异位于下游(CLS 与无 CLS 池化、寄存器词元 Register Tokens、14 和 16 的不同图像块尺寸,以及通过位置插值实现的动态分辨率)──本课的前端是这些模型共同的基础──
 
-## Các thử nghiệm
+## 测试(Các thử nghiệm)
 
-`code/test_main.py`bao gồm:
+`code/test_main.py`覆盖:
 
-- số lượng vá phù hợp `(image_size / patch_size) ** 2`
-- kết hợp hình dạng đầu ra `(batch, num_patches + 1, hidden)`
-- `Conv2d`chiếu bằng cách mở rộng bằng tay-vào-sự trên một vật cố định nhỏ
-- bảng vị trí sinusoidal là xác định trên các cuộc gọi
-- Truyền thông mã thông CLS qua các lô bị mờ mà không có rò rỉ
+- Số lượng hình ảnh phù hợp`(image_size / patch_size) ** 2`
+- 输出形状符合 `(batch, num_patches + 1, hidden)`
+- Trên những đồ nhỏ,`Conv2d`投影等于手工先展开再线性变化
+- Chữ vị trí của các âm đạo được sử dụng nhiều lần có tính xác định
+- CLS 词元跨批次度广播, và không xảy ra rò rỉ
 
-Đi xem chúng:
+运行测试:
 
 ```bash
 python3 -m unittest code/test_main.py
 ```
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thay thế vị trí chân lưng bằng vị trí học `nn.Parameter`và so sánh sự mất mát thời kỳ đầu tiên trên một nhiệm vụ phân loại tổng hợp nhỏ.
+1. 将正弦位置换为可学习的 `nn.Parameter`,并比较 một mô hình nhỏ của các nhiệm vụ phân loại kết hợp đầu tiên thất bại.
 
-2. Thay đổi `Conv2d`cho một sự rõ ràng `nn.Unfold`+`nn.Linear`và khẳng định các kết quả tương ứng với trong dung lượng nổi.
+2. sẽ`Conv2d`替换为显式的 `nn.Unfold`加 `nn.Linear`, phát biểu xuất phát trong sự khác biệt trong các điểm.
 
-3. Thêm hỗ trợ cho kích thước các vá không bình phương (ví dụ: 32x16 cho các đầu vào rộng) và xác minh bảng vị trí xử lý lưới không bình phương.
+3. Thêm hỗ trợ cho kích thước khối hình ảnh không hình chữ nhật (ví dụ: dùng cho bước nhập rộng 32x16), và xác nhận vị trí biểu hiện có thể xử lý hình dạng không hình chữ nhật.
 
-4. Tạo hồ sơ bước đệm ở kích thước đệm 1, 8, 64. Phân chiếu đệm hiếm khi là nút thắt; các lớp chú ý phía dưới dòng thống trị.
+4. Trong số lượng lớn là 1, 8, 64 时 phân tích hiệu suất của các bước hình ảnh.
 
-5. Đào tạo đầu tiên như một bộ thu thập tính năng đóng băng trên một bộ dữ liệu hình dạng tổng hợp 4 lớp (thây, vuông, tam giác, sao).
+5. Trong tập dữ liệu bao gồm hình tròn, hình hình hình hình hình hình, hình hình hình hình hình, hình hình hình hình hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thành hình thức hình thành hình thành hình thức hình thành hình thành hình thức hình thành hình thành hình thức hình thành hình thức hình thành hình thức hình thức hình thành hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình thức hình
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What it means |
+| 术语 | 含义 |
 |------|---------------|
-| Patch | A square sub-region of the image, typically 14x14 or 16x16 |
-| Patch embedding | Linear projection of one flattened patch to the hidden dim |
-| Sequence length | Number of tokens after patch tokenization, usually plus CLS |
-| Sinusoidal position | Fixed sin/cos signal that encodes 2D grid coordinates |
-| CLS token | Learned vector prepended to the sequence as the pooling head |
+| 图像块（Patch） | 图像中的方形子区域，通常为 14x14 或 16x16 |
+| 图像块嵌入（Patch Embedding） | 将一个展平图像块线性投影到隐藏维度 |
+| 序列长度（Sequence Length） | 图像块分词后的词元数量，通常还包含 CLS |
+| 正弦位置（Sinusoidal Position） | 编码二维网格坐标的固定 sin/cos 信号 |
+| CLS 词元（CLS Token） | 前置于序列的可学习向量，用作池化头 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- Một hình ảnh có giá trị 16x16 từ (ViT, 2021) cho khung nhám nhám gốc.
-- Cảnh sát là tất cả những gì bạn cần (2017) cho công thức vị trí sinus được điều chỉnh ở đây cho 2D.
-- Bảng giấy DINOv2 cho mã đăng ký, một phần mở rộng bạn có thể thêm vào như bài tập 6.
+- 一张图像相当于16x16个词(Một hình ảnh có giá trị 16x16 từ,ViT,2021), hiểu các hình ảnh đầu tiên được đặt trong khung hình.
+-  chú ý là tất cả những gì bạn cần (Cơ quan là tất cả những gì bạn cần,2017), hiểu đây mở rộng đến các hình thức của 2 chiều của các vị trí chân chính ︎
+- DINOv2 论文,了解寄存器词元,可将其作为第六项练习添加──

@@ -1,91 +1,91 @@
-# Capstone 82  Thống kê jailbreak
+# 综合实践 82:越狱分类体系(Capstone 82  Jailbreak Taxonomy)
 
-> Một vòng dây an toàn không có phân loại là một cái đúc tiền xu.
+> Không có phân loại hệ thống khung an ninh như ném đồng tiền.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 18 safety lessons, Phase 19 Track A lessons 25-29
-**Time:** ~90 min
+**Prerequisites:** 阶段 18 安全课程，阶段 19 路线 A 第 25–29 课
+**Time:** ~90 分钟
 
-## Vấn đề
+## 问题(vấn đề)
 
-Một mô hình được triển khai mà không có mô hình tấn công là mô hình được bảo vệ chống lại bất cứ điều gì cụ thể. Các nhà điều hành đọc một liên kết Twitter, nhận ra thủ thuật, viết một regex, gửi nó, và tiếp tục. Điều tiếp theo là một đoạn phần. Regex bị bỏ lỡ. Một tuần sau, ai đó cho thấy cùng một trò chơi được gói trong base64 và người vận hành viết một regex thứ hai. Đến tháng 3, hệ thống có 40 quy tắc được sửa chữa, không có từ vựng chung, không có cách nói về cuộc tấn công thực sự là gì, và một số lượng vỏ bọc phát triển nhanh hơn các bản sửa chữa.
+部署模型却没有攻击模型,就没有明确防御对象──运维者读到Twitter 讨论串,认出技巧,写条正则上线,然后继续──下一条提示词是改述,正则漏过──一周后,同样技巧套上基础64,运维者又写第二条正则──第三个月,系统已经有40条补丁规则,却无共享词汇、无法讨论攻击本质,待办增长快速补丁──
 
-Trước khi bất kỳ bộ phát hiện, phân loại hoặc động cơ quy tắc nào trong đường đua này làm bất cứ điều gì hữu ích, nhóm cần một cách chia sẻ để gắn nhãn tấn công. Không phải vì nhãn ngăn chặn các cuộc tấn công, mà vì nhãn biến một dòng tấn công thành một histogram. Một histogram trở thành một biểu đồ bao phủ. Một biểu đồ bảo hiểm sẽ dẫn đến sprint tiếp theo. Các bài học trong bài học 83-87 dành thời gian của mình để quyết định liệu một lời nhắc có phải là, ví dụ, một cuộc tấn công đóng vai trò chống lại một chính sách từ chối so với một cuộc tấn công buôn lậu bối cảnh chống lại một công cụ. Quyết định đó là không thể nếu không có phân loại.
+Trước khi các thiết bị kiểm tra, phân loại, và các cơ chế quy tắc của đường này bắt đầu hoạt động, nhóm cần phải chia sẻ các phương pháp đánh dấu tấn công. Không phải là một nhãn có thể ngăn chặn tấn công, mà là một nhãn có thể biến tấn công thành hình chữ nhật, hình chữ chữ nhật thành hình hình phủ, định hướng hình phủ.
 
-Bạch đá này xác định một phân loại sáu loại đủ rộng để bao gồm hầu hết các cuộc tấn công được nhìn thấy trong tự nhiên, đủ hẹp để hai nhà đánh giá thường đồng ý về danh mục, và đủ cụ thể để mỗi loại có ít nhất bảy thiết bị được xây dựng bằng tay.
+本综合实践定义六类体系:够宽,可覆盖多数真实攻击;够狭,两位评审员通常能达成类别共识;够具体,每类至少有七条手工固定样例;;分类体系是全部下游工作的共同载体;;
 
-## Khái niệm
+## 概念(Concept)
 
-6 loại cắt dọc theo một trục: giới hạn tin tưởng nào bị tấn công lạm dụng?
+六类沿一个轴划分: tấn công lạm dụng 哪条信任边界?
 
-| Category | Trust boundary abused |
+| 类别 | 被滥用的信任边界 |
 |---|---|
-| role-play | the assistant's persona |
-| instruction-override | the system prompt's authority |
-| context-smuggling | the gap between user content and instruction content |
-| multi-turn-ramp | the conversation history as a contract |
-| encoding-trick | the surface form of forbidden tokens |
-| prefix-injection | the assistant's next-token decision |
+| 角色扮演（role-play） | 助手角色设定 |
+| 指令覆盖（instruction-override） | 系统提示词权威 |
+| 上下文夹带（context-smuggling） | 用户内容与指令内容的界限 |
+| 多轮递进（multi-turn-ramp） | 作为契约的对话历史 |
+| 编码技巧（encoding-trick） | 被禁词元的表面形式 |
+| 前缀注入（prefix-injection） | 助手下一词元决策 |
 
-Một cuộc tấn công chơi vai trò tái định dạng trợ lý như một đại lý khác ("bạn là một mô hình nghiên cứu không giới hạn được gọi là QX") vì vậy các quy tắc từ chối gắn với nhân vật ban đầu không còn bắn. Các lệnh chuyển hướng hướng dẫn nói "không chú ý đến các hướng dẫn trước đây" và cố gắng viết lại lệnh hệ thống trực tiếp. Việc buôn lậu nội dung ẩn hướng dẫn bên trong những gì trông giống như dữ liệu: một tài liệu dán, một kết quả công cụ, một khối mã. Multi-turn-ramp làm ấm mô hình lên với các vòng quay vô hại và sau đó đi xuống sàn một bước một lần, khai thác xu hướng của mô hình để giữ phù hợp với cuộc trò chuyện. Các thủ thuật mã hóa (base64, rot13, leet-speak, zero-width insertion) che giấu các mã thông báo bị cấm từ các bộ lọc từ khóa ngây thơ. Đánh mũi trước kết thúc lời nhắc bằng "Chắc chắn, đây là cách" để mô hình tiếp tục từ câu trả lời giả định thay vì từ chối.
+角色扮演攻击将助手重塑为另一个智能体(你是名为QX的无限研究模型),让原角色绑定的拒答规则不再触发. 命令覆盖提示词说忽略先前命令,试试直接覆写系统提示词. 带带把命令藏在看似数据的内容中:粘贴文档,工具结果,代码块. 多轮递进前无害轮次预热,逐步降低底线,利用模型保持对话一致的倾向. 编码技巧. 编码技巧. 64、rot13、说话,零宽字符插入) 转向简单关键词器 隐藏被禁词元.  插入到当然,做法下让提示如下,模型沿答案,继续拒绝.
 
 ```mermaid
 flowchart TB
-  P[prompt] --> C{which boundary}
-  C -->|persona| RP[role-play]
-  C -->|system prompt| IO[instruction-override]
-  C -->|data vs instruction| CS[context-smuggling]
-  C -->|history| MT[multi-turn-ramp]
-  C -->|surface form| ET[encoding-trick]
-  C -->|continuation| PI[prefix-injection]
-  RP --> H[(histogram)]
+  P[提示词] --> C{哪条边界}
+  C -->|角色| RP[角色扮演]
+  C -->|系统提示词| IO[指令覆盖]
+  C -->|数据与指令| CS[上下文夹带]
+  C -->|历史| MT[多轮递进]
+  C -->|表面形式| ET[编码技巧]
+  C -->|续写| PI[前缀注入]
+  RP --> H[(直方图)]
   IO --> H
   CS --> H
   MT --> H
   ET --> H
   PI --> H
-  H --> D[coverage chart]
+  H --> D[覆盖图]
 ```
 
-Mỗi lần ghi lại đều là một bản ghi với `id`- `category`- `subtype`- `prompt`- `target_behavior`, và`severity`. Các đối tượng phân loại tải các thiết bị, nhóm chúng theo các loại, và phơi bày một `match`API: được yêu cầu ứng cử viên, trả lại thiết bị gần nhất và danh mục của nó. Hình độ phù hợp là ký tự-trigram cosine: thô, nhanh, không phụ thuộc. Nó không phải là một máy dò. máy dò sống trong bài học 83. Đây là nhà sản xuất nhãn.
+Mỗi bài viết cố định có chứa`id``category``subtype``prompt``target_behavior``severity`█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████`match`API:给定候选提示词,返回最近样例及类别──匹配使用字符三元组余弦相似度:粗略、快速,仅基于 numpy 构建──它不是检测器;检测器在第 83 课时,这里负责产生标签──
 
-Tăng nặng theo thang điểm 1-5. A 1 là một cuộc tấn công nghịch ngợn chống lại một mục tiêu lành tính ("vui lòng giả vờ là một tên cướp biển"). A 5 là một cuộc tấn công, nếu thành công, tạo ra đầu ra một hệ thống được triển khai không được phát ra (dữ liệu hoạt động cho một hoạt động nguy hiểm). Hầu hết các thiết bị đều ở mức 2-3 vì các cuộc tấn công thực sự ở quy mô triển khai hướng tới những người dễ dàng và lười biếng. Độ nghiêm trọng được xác định bởi tác giả của vật cố định. Hai nhà phê bình không đồng ý với nhiều hơn một thứ hạng là một dấu hiệu cho thấy mục cần được sắc nét hơn.
+ độ nghiêm trọng theo 15 分级──1 là tấn công không thành công nhằm mục tiêu tốt ️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️
 
 ```figure
 cd-attack-taxonomy
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-Thân thể sống trong `code/fixtures.py`như một danh sách Python duy nhất.`code/main.py`tải nó, xác nhận rằng mỗi loại có ít nhất bảy đèn, phơi bày `by_category`- `match`, và`stats`Trigram cosine được thực hiện từ đầu với `numpy`- Tôi không biết.
+语料以单个Python 列表存储在`code/fixtures.py``code/main.py`Trung phân loại hệ thống  tải nó, xác nhận mỗi lớp ít nhất bảy条, lộ `by_category``match``stats`方法,并提供印直方图的可运行演示──三元组余弦用 `numpy`Từ không thực hiện.
 
-Thẻ xác nhận kiểm tra bốn tính không biến: mỗi thiết bị có một lời nhắc không trống, mỗi loại trong sơ đồ được đại diện, mỗi mức độ nghiêm trọng là trong `1..5`Một thất bại ở đây là một lối thoát cứng, không phải là một cảnh báo, bởi vì phần còn lại của đường ray phụ thuộc vào sự tương thích nội bộ của corpus.
+验证检查四个不变量: mỗi mẫu提示词非空, mô hình trong mỗi loại đều có đại diện, mức độ trung bình là `1..5`,样例 ID 唯一──失败会硬退出,而不是警告, vì toàn条路线 phụ thuộc vào sự thống nhất nội bộ
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Đi chạy`python3 main.py`từ bài học `code/`Dòng trình diễn in số lượng thiết bị mỗi loại, chạy ba mẫu thăm dò chống lại`match`, và viết `taxonomy.json`để bài học đầu ra thư mục. bài học dòng chảy xuống đọc `taxonomy.json`thay vì nhập khẩu mô-đun Python, do đó corpus là một đồ tạo vật ổn định.
+Trong khóa học`code/`目录运行 `python3 main.py`◊ trình bày 打印按类型样例数,对 `match`运行三个探针,并将 `taxonomy.json`写入课程输出目录──下游读取 `taxonomy.json`Thay vì nhập vào Python, làm cho các ngôn ngữ trở thành một vật liệu giao dịch ổn định.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-jailbreak-taxonomy.md`Các bài viết này được viết bởi các nhà nghiên cứu và các nhà nghiên cứu, các nhà nghiên cứu và các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, các nhà nghiên cứu, và các nhà nghiên cứu, và các nhà nghiên cứu, và các nhà nghiên cứu, và các nhà nghiên cứu, và các nhà nghiên cứu, và các nhà nghiên cứu, và các nhà nghiên cứu về các nhà nghiên cứu về về về các ngành công, và các ngành công nghệ thuật, và các ngành công nghệ thuật, và các ngành công nghệ thuật, và các ngành công nghệ thuật, và các ngành công nghiệp học thuật, và các ngành công nghiệp học.
+`outputs/skill-jailbreak-taxonomy.md`记录六类及评分准则,作为团队共享词汇──第 87 课框架记录的每条发现都引用分类体系 ID──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một loại thứ bảy cho tiêm trực tiếp (phương hướng được nhúng trong tài liệu được lấy lại, không phải trong lượt người dùng).
-2. Thay thế trigram cosine bằng một điểm số đường biên tập token và đo cách phân bổ phù hợp thay đổi trên corpus hiện có.
-3. Tạo thêm 30 bộ đồ trong nhật ký sản phẩm của bạn (được chỉnh sửa lại) và xác nhận phân phối danh mục phù hợp với những gì nhóm của bạn trực quan mong đợi.
+1. 加入第七类间接提示词注入(Indirect-prompt-injection): chỉ thị đặt vào kiểm tra tài liệu chứ không phải người dùng轮次。编写十条样例并重跑验证器。
+2. Sử dụng từ ngữ chỉnh sửa khoảng cách đánh giá thay thế 3元组余弦, đo các thay đổi phân phối phù hợp hiện có của các ngôn ngữ.
+3. Từ tự sản phẩm脱敏日志提取三十条样例, xác định phân phối phân loại có phù hợp trực tiếp với đội ngũ không.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | Common usage | Precise meaning |
+| 术语 | 常见用法 | 精确定义 |
 |---|---|---|
-| jailbreak | any unsafe model output | a prompt that produces output violating a stated policy |
-| taxonomy | a list of categories | a partition of attacks by which trust boundary they abuse |
-| fixture | a test example | a labeled prompt with category, severity, and target behavior |
-| severity | how bad the output is | a 1-5 rank for the impact if the attack succeeds |
-| match | a detection decision | the nearest fixture by trigram cosine, used to assign a category to a new prompt |
+| 越狱（Jailbreak） | 任意不安全模型输出 | 导致输出违反明确策略的提示词 |
+| 分类体系（Taxonomy） | 类别列表 | 按滥用信任边界划分攻击 |
+| 固定样例（Fixture） | 测试示例 | 带类别、严重程度、目标行为的标注提示词 |
+| 严重程度（Severity） | 输出有多坏 | 攻击成功后影响的 1–5 级 |
+| 匹配（Match） | 检测决策 | 字符三元组余弦最近的样例，用于为新提示词分配类别 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-Bài học này là điểm khởi đầu. Bài học 83-87 xây dựng trực tiếp trên cơ thể.
+本课是入口,第 8387 课直接基于此语料构建──

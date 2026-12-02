@@ -1,162 +1,161 @@
-# Đánh giá đa phương thức
+# 多模态评估 (Phân tích đa phương thức)
 
-> Việc đào tạo là một nửa vòng lặp. Một nửa khác là đo lường. Bài học này xây dựng ba bề mặt đánh giá từ nguyên thủy: lấy lại hình ảnh-chủ đề được báo cáo là R@1, R@5, R@10; trả lời câu hỏi trực quan được báo cáo là độ chính xác phù hợp chính xác; và ghi chú hình ảnh được báo cáo là BLEU-4.
+> 训练 chỉ là một nửa vòng lặp, một nửa khác là đo lường. Bốn bài học xây dựng ba loại đánh giá từ các thành phần cơ bản: tìm kiếm mô tả hình ảnh, theo R@1、R@5、R@10  báo cáo; hình ảnh câu hỏi, theo báo cáo tỷ lệ chính xác phù hợp hoàn toàn; tạo mô tả hình ảnh, theo báo cáo BLEU-4. Mỗi chỉ số đều đóng vai trò vào hàm xuất hiện của mô hình, cùng với một bộ đánh giá tổng hợp có thể chạy trong vài giây.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 19 lessons 58-62 (Track E foundations: encoder, transformer, projection, cross-attention fusion, pretraining)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 19 第 58–62 课（路线 E 基础：编码器、Transformer、投影、交叉注意力融合、预训练）
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Xét Recall@K từ một matrix tương đồng giữa các bản ghi hình ảnh và bản ghi.
-- Xét độ chính xác VQA phù hợp chính xác từ một mô hình lập bản đồ (hình ảnh, câu hỏi) cặp với một từ vựng trả lời cố định.
-- Xét BLEU-4 từ các chuỗi mã thông báo được tạo và tham chiếu mà không cần bất kỳ thư viện bên ngoài nào.
-- Thử cả ba bài đánh giá với một bộ tổng hợp được xây dựng trên trên mô hình được đào tạo từ bài học 62.
+- 根据图像与描述嵌入之间的相似性矩阵计算 Recall@K。
+- Đối với các hình ảnh, vấn đề) được chiếu vào mô hình của các câu trả lời cụ thể, tính toán hoàn toàn phù hợp của các câu trả lời hình ảnh (VQA) tỷ lệ chính xác.
+- Không sử dụng thư viện bên ngoài, dựa trên các từ tạo và các từ tham khảo được tính toán BLEU-4。
+- Sử dụng thứ 62  bài tập tập mô hình xây dựng bộ tổng hợp, vận hành toàn bộ ba loại đánh giá.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Sự cám dỗ là tuyên bố mô hình đa phương thức đã hoàn thành khi các vùng cao nguyên mất tập luyện. Các thước đo mất tập luyện phù hợp với phân phối đào tạo; nó không đo liệu mô hình có thể xếp hạng cặp trong một loạt dài, trả lời một câu hỏi hoặc viết một tiêu đề mà con người sẽ chấp nhận không. Ba bề mặt đánh giá là tiêu chuẩn:
+Khi mất tập vào giai đoạn nền tảng, người ta dễ dàng tuyên bố rằng mô hình đa mô hình đã hoàn thành.
 
-- **Retrieval (R@1, R@5, R@10).**Xây dựng kết hợp nhúng cho một tiêu đề truy vấn; xếp hạng mọi hình ảnh trong hồ sơ đánh giá theo cosine; báo cáo liệu hình ảnh phù hợp có rơi vào đầu 1, đầu 5, đầu 10.
-- **Visual question answering (exact match).**Được đưa ra (hình ảnh, câu hỏi), mô hình đưa ra một mã thông báo trả lời. Sự phù hợp chính xác là một bit cho mỗi mẫu: liệu câu trả lời dự đoán bằng với câu trả lời tham khảo không?
-- **Captioning (BLEU-4).**Tạo một tiêu đề. Xét trung bình hình học của 1 gram đến độ chính xác 4 gram so với tiêu đề tham khảo, với một hình phạt ngắn gọn.
+- **检索（Retrieval，R@1、R@5、R@10）。**Xây dựng câu hỏi mô tả kết hợp, theo sự tương tự của các chuỗi đối với tất cả các hình ảnh trong hồ đánh giá, báo cáo phù hợp hình ảnh có nằm trong tiền 1、 tiền 5、 tiền 10 名;; đối với hình ảnh đối với hình thức văn bản sử dụng cùng một quy trình;;
+- **视觉问答（Visual question answering，完全匹配）。**给定(图像,问题),模型输出答案词元―― hoàn toàn phù hợp với mỗi mẫu chỉ cần làm phán đoán hai phương: liệu câu trả lời dự đoán bằng với câu trả lời tham khảo không?
+- **描述生成（Captioning，BLEU-4）。**生成描述,计算对参考描述的 1 元至 4 元语法精确率的几何平均值,并施加简短惩罚──标准形式采用多参考(每张图像对应多条参考描述)。
 
-Mỗi thước đo là một hàm mỏng. Bài học xây dựng tất cả chúng trong mã để toán học là cụ thể và bề mặt vẫn nằm dưới sự kiểm soát của bạn. Đồ chuẩn thực sự (MS-COCO, VQA v2, GQA, OK-VQA) cắm vào các hình dạng hàm tương tự.
+Mỗi chỉ số là một hàm nhỏ. Tất cả các bài học này đều được thực hiện bằng mã, làm cho toán học cụ thể, quá trình đánh giá cũng luôn luôn được kiểm soát bởi bạn.
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart TB
-  Model[trained multimodal model] --> Embed[joint embeddings on eval set]
-  Embed --> Sim[similarity matrix]
+  Model[训练后的多模态模型] --> Embed[评估集上的联合嵌入]
+  Embed --> Sim[相似度矩阵]
   Sim --> R1[R at 1]
   Sim --> R5[R at 5]
   Sim --> R10[R at 10]
-  Model --> VQA[predict answer token per question]
-  VQA --> EM[exact match accuracy]
-  Model --> Caps[generated captions]
-  Caps --> BLEU[BLEU-4 vs references]
+  Model --> VQA[为每个问题预测答案词元]
+  VQA --> EM[完全匹配准确率]
+  Model --> Caps[生成的描述]
+  Caps --> BLEU[与参考描述比较 BLEU-4]
 ```
 
-### Recall@K từ một matrix tương tự
+### Từ相似度矩阵计算 Recall@K(Recall@K từ một matrix tương tự)
 
-Xây dựng `(N, N)`Matrix tương đồng cosine giữa các hình ảnh và bản ghi nhúng. Đối với mỗi hàng, sắp xếp các cột bằng cách giảm tương tự. Recall@K là phần của các hàng mà chỉ số cột đường chéo nằm trong các vị trí K trên cùng. Symmetric Recall@K (caption-to-image) được tính trên các matrix được chuyển giao. Cả hai số đều được báo cáo. Đối với một đánh giá N = 100, R@1 = 0,6 có nghĩa là 60 trong số 100 tiêu đề đã lấy lại hình ảnh chính xác của họ như kết hợp trên cùng.
+ cấu trúc hình ảnh và mô tả `(N, N)`Các mô hình được tính toán trên các mô hình được đặt trên các mô hình được tính toán trên các mô hình được tính toán trên các mô hình được tính toán trên các mô hình được tính toán trên các mô hình khác nhau. Đối với các mô hình được đánh giá bằng N=100, R@1 = 0.6 cho thấy trong 100 mô tả, 60 điều sẽ được xác định đúng như một mô hình được tìm kiếm để phù hợp với vị trí đầu tiên.
 
-### VQA phù hợp chính xác
+### VQA 完全匹配(VQA chính xác phù hợp)
 
-Đối với mỗi hình ảnh (hình ảnh, câu hỏi, câu trả lời), mã hóa hình ảnh, nhúng câu hỏi, kết hợp thông qua máy giải mã, và đọc ra biểu tượng tiếp theo. ID token dự đoán được so sánh với ID tham chiếu; chính xác nếu bằng. Tỷ lệ trung bình trên tập hợp đánh giá. Các tập dữ liệu VQA thực sự cung cấp nhiều câu trả lời được ghi chú bởi con người cho mỗi câu hỏi và sử dụng công thức chính xác mềm (1.0 nếu ít nhất 3 trong số 10 người ghi chú đồng ý, quy mô dưới đây); bài học sử dụng sự phù hợp chính xác của câu trả lời đơn cho sự rõ ràng.
+Đối với mỗi hình ảnh, vấn đề, câu trả lời), mã hóa hình ảnh, đặt câu hỏi, thông qua giải mã kết hợp,并读出下一词元.
 
-### BLEU-4
+### BLEU-4(BLEU-4)
 
-```text
-BLEU-4 = BP * exp(mean(log p1, log p2, log p3, log p4))
+```math
+\text{BLEU-4} = \text{BP} \cdot \exp\big(\text{mean}(\log p_1, \log p_2, \log p_3, \log p_4)\big)
 ```
 
-Ở đâu `p_n`là độ chính xác n-gram được sửa đổi (đếm số n-gram được tạo ra trong bất kỳ tham chiếu nào, chia bằng tổng n-gram được tạo ra), và `BP`là hình phạt ngắn hạn:
+Trong số đó,`p_n`Nền số n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n`BP`为简短惩罚(Cái phạt thiếu thốn):
 
-```text
-BP = 1                if generated length > reference length
-   = exp(1 - r/g)     otherwise, where r is reference length and g is generated
+```math
+\text{BP} = \begin{cases} 1 & \text{if generated length} > \text{reference length} \\ \exp(1 - r/g) & \text{otherwise, where } r \text{ is reference length and } g \text{ is generated} \end{cases}
 ```
 
-Mới lỏng là cần thiết cho các mẫu nhỏ nơi một số `p_n`thực hiện sử dụng Chen và Cherry "chế độ 1" (làm thêm 1 cho số và tên cho bất kỳ số không), đó là mặc định an toàn nhất cho chế độ số thấp.
+小样本中某些 `p_n`Vì vậy, cần phải xử lý bằng cách đơn giản. Thực hiện việc áp dụng phương pháp Chen 和 Cherry 1( đối với phân tử và phân tử của số零均加 1), như là các giải pháp cố định ổn định nhất trong trường hợp số thấp.
 
-### Phòng đánh giá tổng hợp
+### 合成评估套件(Sự đánh giá tổng hợp)
 
-Một bộ đánh giá 50 mẫu được xây dựng trong bộ nhớ từ cùng một mẫu corpus giả sử được sử dụng trong bài học 62, với một hạt giống được giữ. Ba danh sách tạo thành bộ:
+采用第62 课程相同模拟语料模式, sử dụng các giống tự nhiên trong bộ nhớ để xây dựng 50 bộ đánh giá mẫu.
 
-- `pairs`: 50 cặp (phần, caption_ids) để lấy lại.
-- `vqa`: 50 (hình ảnh, câu hỏi, câu trả lời) gấp ba lần.
-- `caps`: 50 (hình, [reference_caption_ids, ...]) mục có tối đa 3 tham chiếu cho mỗi hình ảnh.
+- `pairs`:50 đối với các hình ảnh được kiểm tra, mô tả ID)
+- `vqa`:50 个(图像,问题 ID,答案 ID) 三元组──
+- `caps`:50 个(图像,[参考描述 ID,...])条目,每张图像最多 3 条参考。
 
-Bộ đồ là xác định từ hạt giống và được giữ ra từ tập thể đào tạo, vì vậy các métrics được tính trên dữ liệu mà mô hình chưa bao giờ thấy.
+套件 được xác định bởi hạt, tách biệt với các ngôn ngữ đào tạo, do đó chỉ số dựa trên các mô hình chưa từng thấy dữ liệu tính toán. 套件 sẽ được duy trì cho JSON 留作练 (xem văn bản dưới đây) 
 
-| Metric | Range | Random baseline (N=50) |
+| 指标 | 范围 | 随机基线（N=50） |
 |--------|-------|------------------------|
-| R@1 | 0 to 1 | 0.02 (1 / N) |
-| R@5 | 0 to 1 | 0.10 |
-| R@10 | 0 to 1 | 0.20 |
-| VQA EM | 0 to 1 | 1 / vocab |
-| BLEU-4 | 0 to 1 | small but nonzero |
+| R@1 | 0 至 1 | 0.02 (1 / N) |
+| R@5 | 0 至 1 | 0.10 |
+| R@10 | 0 至 1 | 0.20 |
+| VQA EM | 0 至 1 | 1 / vocab |
+| BLEU-4 | 0 至 1 | 很小但不为零 |
 
-Đối với một cuộc đào tạo 50 bước trên dữ liệu tổng hợp, các số liệu không được dự kiến là cao; chúng được dự kiến sẽ vượt trên đường cơ sở ngẫu nhiên, đó là những gì kiểm tra demo.
+Trong tập luyện trên dữ liệu tổng hợp 50 bước, không mong đợi chỉ số cao, nhưng mong đợi cao hơn so với đường cơ sở tự nhiên, đây chính là nội dung của kiểm tra trình bày.
 
 ```figure
 ch-recall-window
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-- `recall_at_k(sim_matrix, k)`, trả lại một chiếc xe nổi trong `[0, 1]`cho cả hai hướng.
-- `vqa_exact_match(predictions, references)`, trả lại trung bình qua `int`bình đẳng.
-- `bleu4(generated, references, smoothing=True)`, với hỗ trợ đa tham chiếu.
-- `build_eval_suite(seed, n_samples, vocab_size, max_len)`, trả lại ba danh sách đánh giá xác định.
-- `evaluate(model, suite)`, chạy cả ba số liệu và trả lại một `dict`của số.
-- Một bản demo tải một mô hình đa phương thức mới được khởi tạo từ bài học 62, đánh giá nó, sau đó đào tạo nó trong 50 bước và đánh giá lại, in các métrics trước / sau.
+- `recall_at_k(sim_matrix, k)`:为两方向返回 `[0, 1]`Trong浮点值──
+- `vqa_exact_match(predictions, references)`: quay lại `int`Giá trị trung bình của kết quả so sánh
+- `bleu4(generated, references, smoothing=True)`: ủng hộ nhiều tham khảo
+- `build_eval_suite(seed, n_samples, vocab_size, max_len)`: trở lại 3 danh sách đánh giá xác định
+- `evaluate(model, suite)`:运行全部三项指标并返回数值组成的`dict`
+- 演示加载 第62 课刚初始化的多模态模型,先评估,再训练 50 步并重新评估,印前后指标──
 
-Đi đi.
+运行:
 
 ```bash
 python3 code/main.py
 ```
 
-Kết quả: bảng số trước/sau cho thấy việc lấy lại cải thiện từ gần ngẫu nhiên đến tín hiệu được học của mô hình, VQA cải thiện trên ngẫu nhiên, và BLEU-4 cải thiện (lưu cấu tổng hợp đủ cho một thang máy nâng độ chính xác 4 gram).
+输出: biểu đồ trước sau cho thấy kiểm tra tăng từ gần như mức tự nhiên để phản ánh các tín hiệu mô hình học được, VQA vượt quá mức tự nhiên, BLEU-4 cũng có sự cải thiện(
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Mỗi số liệu chỉ số được lập trực tiếp trên một chỉ số chuẩn sản xuất:
+Mỗi chỉ số đều trực tiếp đối với các cơ sở sản xuất:
 
-- **Retrieval.**MS-COCO 5K val, Flickr30K, ImageNet zero-shot là tất cả các vấn đề R@K trên cùng một matrix tương tự. Thay thế các tập tin thực với các tập tin tổng hợp và chữ ký chức năng không thay đổi.
-- **VQA.**VQA v2, GQA, OK-VQA sử dụng cùng một hình dạng phù hợp chính xác (với acc mềm thay vì EM trả lời đơn cho VQA v2).
-- **BLEU-4.**MS-COCO captioning, NoCaps, Flickr30K captioning tất cả sử dụng BLEU-4 cộng với CIDEr và METEOR.
+- **检索。**MS-COCO 5K val và Flickr30K đều là vấn đề R@K trên các mô hình tương tự;ImageNet 零样本任务 cũng sử dụng cùng một mô hình (((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((
+- **VQA。**VQA v2、GQA、OK-VQA sử dụng cấu trúc phù hợp hoàn toàn giống nhau.
+- **BLEU-4。**MS-COCO  mô tả tạo、NoCaps、Flickr30K  mô tả tạo均使用BLEU-4,以及CIDEr 和 METEOR──增加CIDEr 只需再添一个函数──
 
-Đối với các điểm chuẩn thực, trao đổi `build_eval_suite`và giữ các cơ quan chức năng. toán học là điểm chuẩn-người không biết.
+对于真实基准, dùng thực tế tải thay `build_eval_suite`, giữ hàm vật¬ toán học và cơ sở cụ thể không liên quan¬
 
-## Các thử nghiệm
+## 测试(Các thử nghiệm)
 
-`code/test_main.py`bao gồm:
+`code/test_main.py`覆盖:
 
-- recall@k trả về 1.0 trên một matrix tương tự danh tính hoàn hảo và 0.0 trên một đảo ngược cho k < N
-- recall@k tôn trọng `k <= N`đường trên
-- bleu4 trả về 1.0 khi được tạo bằng một trong các tham chiếu chính xác
-- bleu4 trả lại 0,0 trên từ vựng không liên kết
-- vqa phù hợp chính xác bằng với phần của cặp bằng nhau
-- build_eval_suite trả về số lượng cặp dự kiến, các mục vqa và mục tiêu tiêu đề
+- remember@k trong perfect unit similarity矩阵 trở lại 1.0; khi k < N 时, trong翻转矩阵 trở lại 0.0。
+- recall@k 遵守 `k <= N`Thượng giới.
+- 生成結果與任一参考完全一致时,blue4 返回 1.0
+- 词表互不相交时,blue4 返回 0.0──
+- VQA  giá trị phù hợp hoàn toàn bằng với tỷ lệ tương tự của mẫu đối với tỷ lệ chiếm đóng.
+- build_eval_suite  trả lại số lượng dự kiến mẫu đối với、VQA 项和描述条目。
 
-Đi xem chúng:
+运行测试:
 
 ```bash
 python3 -m unittest code/test_main.py
 ```
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm CIDEr vào các métrics captioning. CIDEr sử dụng trọng lượng TF-IDF trên n-gram, mà thưởng cho các token thông tin.
+1. Trong mô tả tạo chỉ số tham gia CIDEr──CIDEr đối với n 元语法 sử dụng TF-IDF 加权, 奖励信息量大词元──
 
-2. Thực hiện độ chính xác mềm VQA: nhiều câu trả lời của con người cho mỗi câu hỏi, độ chính xác là `min(human_count / 3, 1)`Nếu có phù hợp, sao chép VQA v2.
+2. 实现软准确率 VQA: mỗi vấn đề có nhiều người làm việc trả lời, có tỷ lệ chính xác khi phù hợp`min(human_count / 3, 1)` This is a VQA v2
 
-3. Thêm một biến thể NaN an toàn của `bleu4`xử lý các chuỗi tạo trống mà không bị đập.
+3. 添加能防止 NaN của `bleu4`变体, biến nó xử lý空生成序列时不崩──
 
-4. Lập trung bình tính toán cấp độ tương đối (MRR) bên cạnh R@K. MRR nhạy cảm với nơi mục chính xác rơi ra ngoài K trên; R@K nhạy cảm với việc liệu nó rơi vào K trên.
+4. Trong R@K  ngoài tính toán trung bình倒数排名(Mức độ tương ứng trung bình,MRR)。MRR đối với đúng条目在前 K 名之外的具体位置敏感;R@K 关注它是否进入前 K 名。
 
-5. Thực hiện đánh giá trên mô hình tại năm điểm kiểm soát trong quá trình đào tạo (giải 0, 10, 20, 30, 40, 50) và vẽ đường cong học tập.
+5. Trong quá trình đào tạo, sáu điểm kiểm tra (第 0、10、20、30、40、50 步) để đánh giá vận hành mô hình và vẽ đường học.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What it means |
+| 术语 | 含义 |
 |------|---------------|
-| R@K | Fraction of queries where the correct match lands in the top K results |
-| Exact match | The simplest VQA scoring: predicted answer equals reference |
-| BLEU-4 | Geometric mean of 1- to 4-gram precisions, with brevity penalty |
-| Multi-reference | A captioning metric accepts several reference captions per image |
-| Held-out | The eval set is sampled from a seed disjoint from the training corpus |
+| 前 K 项召回率（R@K） | 正确匹配进入前 K 个结果的查询所占比例 |
+| 完全匹配（Exact match） | 最简单的 VQA 评分：预测答案等于参考答案 |
+| BLEU-4 | 1 至 4 元语法精确率的几何均值，附带简短惩罚 |
+| 多参考（Multi-reference） | 描述生成指标接受每张图像的多条参考描述 |
+| 留出（Held-out） | 评估集使用与训练语料分离的种子采样 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- VQA v2 giấy cho công thức chính xác mềm và thống kê tập dữ liệu.
-- Bức giấy CIDER cho các tiêu đề n-gram cân nặng TF-IDF.
-- BLEU gốc (Papineni et al., 2002) cho các biến thể làm mượt.
-- MS-COCO captioning eval script cho việc thực hiện tham chiếu kinh điển.
+- VQA v2 论文:软准确率公式和数据集统计
+- CIDEr 论文:TF-IDF 加权的 n 元语法描述生成指标──
+- BLEU 原始论文(Papineni 等,2002):平滑变体──
+- MS-COCO 描述生成评估脚本:标准参考实现──

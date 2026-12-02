@@ -1,133 +1,133 @@
-# Phong cắt và độ chính xác hỗn hợp
+# 梯度裁剪与混合精度(Gradient Clip và Độ chính xác hỗn hợp)
 
-> Các tối ưu hóa và lịch trình từ bài học trước cho rằng gradient là hợp lý. Thường thì không. Một lô hàng xấu có thể tăng mức độ gradient lên 3 bậc. Việc đào tạo chính xác hỗn hợp tăng cường điều này bằng cách đưa FP16 tràn vào phía mất. Bài học này xây dựng hai dây an toàn mà đào tạo sản xuất không thể vận chuyển mà không có: cắt gradient cho một chuẩn L2 toàn cầu được cấu hình, và một vòng lặp chính xác hỗn hợp với tự độngcast và GradScaler phát hiện NaN và Inf, bỏ qua bước sạch sẽ, và ghi lại yếu tố quy mô cho pháp y.
+> Các phương tiện tối ưu hóa và điều chỉnh giả định thang tự nhiên, nhưng thường không phải vậy. Một số lần xấu có thể làm cho số lượng thang tự tăng lên ba cấp số, tập luyện độ chính xác hỗn hợp lại gây ra các vấn đề FP16 溢重.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 19 lessons 30-37
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 19 第 30–37 课
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Xét chuẩn L2 toàn cầu trên tất cả các gradient tham số và clip ở chỗ khi nó vượt quá ngưỡng được cấu hình.
-- Lắp một bước huấn luyện trong tự động đúc cộng với một GradScaler để FP16 đi về phía trước và ngược vượt qua quá tải.
-- Khám phá NaN và Inf trong mất mát hoặc gradient, bỏ qua bước tối ưu hóa, và ghi lại bỏ qua.
-- Báo cáo nhân tố quy mô của GradScaler từng bước để một chuỗi dài của các nhảy được nhìn thấy ngay lập tức.
+- 计算 tất cả các tham số thang của toàn bộ L2 范数, vượt quá cấu trúc  giá trị khi cắt nguyên bản.
+- Sử dụng tự độngcast 加 GradScaler  gói tập luyện bước, để FP16 hướng trước và ngược hướng truyền tải có thể đối phó với tràn.
+- 检测损失或梯度中 NaN 和 Inf, nhảy qua 优化器步骤并记录──
+- Mỗi bước báo GradScaler 缩小因子,让连续大量跳步立即可见.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một cuộc tập luyện hôm qua đã hoàn thành một đường cong thua lỗ đi thẳng đứng ở bước 8.217. Người phạm tội là một lô đơn với mức độ gradient là 4.200, gấp 20 lần đỉnh trước đó. Không cắt giảm, người tối ưu hóa áp dụng một bước đặt lại mọi bài học mà mô hình đã thực hiện trong giờ trước. Với một clip L2 toàn cầu ở chuẩn 1.0, cùng một lô đóng góp vào một bản cập nhật chuẩn đơn vị; lỗ vẫn ở trên đường xu hướng của nó; chạy tồn tại.
+Hôm qua, hoạt động bình thường, ở bước 8,217  mất đường cong đột ngột thẳng lên. Lý do là một loạt các bước thang lên đến 4.200, cho đến giờ đỉnh là 20 lần. Không cắt, tối ưu hóa máy bước này sẽ loại bỏ mô hình trước đây một giờ đã học được nội dung. Nếu theo toàn bộ L2  mất đường cong 1.0  cắt, cùng một loạt chỉ đóng góp đơn vị số update, mất mát duy trì xu hướng, đào tạo có thể tiếp tục.
 
-Việc đào tạo chính xác hỗn hợp đẩy thông qua gấp 2-3 lần bằng cách tính toán thông qua phía trước và hầu hết các thông qua ngược trong FP16. Chi phí là FP16 có phạm vi biểu tượng hẹp. Một gradient điển hình chảy qua trong FP16 đánh giá đến Inf, lây lan qua các lớp tiếp theo như NaN, đặt mọi trọng lượng lên NaN ở bước tối ưu hóa tiếp theo. GradScaler của PyTorch giải quyết điều này bằng cách nhân sự mất bằng một yếu tố quy mô lớn trước khi đi ngược và chia các gradient bằng cùng một yếu tố trước bước tối ưu hóa. Nếu bất kỳ gradient nào là Inf hoặc NaN tại thời gian không quy mô, người quy mô bỏ qua bước và giảm một nửa yếu tố quy mô; nếu các bước N trước đó sạch, người quy mô tăng gấp đôi yếu tố. Trong quá trình đào tạo, nhân tố tìm thấy giá trị cao nhất mà phạm vi FP16 cho phép.
+混合精度训练(Mixed-precision training) thông qua FP16 计算前向和大部分反向传播, sẽ tăng dung lượng 23 lần, giá trị là FP16 chỉ số phạm vi hạn ngặt. 典型梯度在 FP16 溢出得到Inf,传播到后层成为NaN,次次优化器更新将重权重设为NaN.  PyTorch GradScaler giải pháp là:反向传播前将损失乘以大缩因子,优化器更新前再将梯度除以相同因子.
 
-Vấn đề xây dựng là dây kết nối hai đúng. clip trước khi unscaler và ngưỡng là trên gradient quy mô; clip sau unscale và thứ tự của các hoạt động trên GradScaler quan trọng.`scaler.scale(loss).backward()`, sau đó `scaler.unscale_(optimizer)`, sau đó `clip_grad_norm_`, sau đó `scaler.step(optimizer)`, sau đó `scaler.update()`Bất kỳ thứ tự nào khác cũng tạo ra một vòng tròn bị phá vỡ.
+构建难点是正确连接两者──反缩放前剪,值作用于已缩放梯度;反缩放后剪,则 GradScaler 操作顺序很重要──正确顺序为:`scaler.scale(loss).backward()``scaler.unscale_(optimizer)``clip_grad_norm_``scaler.step(optimizer)``scaler.update()`                                                                                                                                                                                                                                                              
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart TD
-  Forward[Forward in autocast] --> Loss[Loss in FP32]
+  Forward[在 autocast 中前向传播] --> Loss[FP32 损失]
   Loss --> Scale[scaler.scale loss]
-  Scale --> Backward[Backward pass FP16 grads]
+  Scale --> Backward[反向传播 FP16 梯度]
   Backward --> Unscale[scaler.unscale optimizer]
-  Unscale --> NormCheck[Compute global L2 norm]
-  NormCheck --> Detect{NaN or Inf?}
-  Detect -- yes --> Skip[Skip step + log + scaler.update halves]
-  Detect -- no --> Clip[Clip grads to max_norm]
+  Unscale --> NormCheck[计算全局 L2 范数]
+  NormCheck --> Detect{NaN 或 Inf？}
+  Detect -- 是 --> Skip[跳步 + 记录 + scaler.update 减半]
+  Detect -- 否 --> Clip[将梯度裁剪到 max_norm]
   Clip --> StepOpt[scaler.step optimizer]
-  StepOpt --> Update[scaler.update doubles or halves]
-  Update --> NextStep[Next step]
+  StepOpt --> Update[scaler.update 翻倍或减半]
+  Update --> NextStep[下一步]
   Skip --> NextStep
 ```
 
-### Tỷ lệ L2 toàn cầu
+### 全局 L2 范数(Tình chuẩn toàn cầu L2)
 
-Tự chuẩn toàn cầu L2 là chuẩn Euclidean của các đường dẫn gradient kết nối, chứ không phải là chuẩn mỗi tham số. PyTorch thực hiện điều này như `torch.nn.utils.clip_grad_norm_(parameters, max_norm)`. Chức năng trả lại chuẩn trước khi clip để bài học có thể ghi cả giá trị tự nhiên và cắt, cần thiết cho chẩn đoán "chúng ta đang cắt ở mỗi bước".
+L2 là một số hình ảnh của một số lượng mô hình của một mô hình, chứ không phải là một số hình ảnh của một mô hình.`torch.nn.utils.clip_grad_norm_(parameters, max_norm)`Thực hiện: Các hàm quay lại số lượng trước khi cắt, vì vậy bài học này có thể ghi lại giá trị ban đầu cùng với giá trị sau khi cắt, chẩn đoán mỗi bước trong tình huống cắt là rất cần thiết.
 
-### autocast và GradScaler
+### Autocast và GradScaler)
 
-`torch.amp.autocast(device_type)`là người quản lý bối cảnh chạy chọn lọc các hoạt động đủ điều kiện (nhất nhiều hoạt động lớp matmul) trong FP16. `torch.amp.GradScaler(device_type)`là trợ lý đo lường mất trước khi quay trở lại và ngược đo gradient trước bước tối ưu hóa. Hai được thiết kế cùng nhau; sử dụng một không có khác là một lỗi cấu hình mà bài kiểm tra nên bắt được.
+`torch.amp.autocast(device_type)`là trên dưới văn bản quản lý, chọn性地以 FP16 执行符合条件的操作 (多数矩阵乘法类操作)`torch.amp.GradScaler(device_type)`Trong khi đó, các thiết bị được phát hiện là các lỗi định vị.
 
-Bài học sử dụng CPU tự độngcast bởi vì đó là những gì chạy trong CI; mô hình tương tự chuyển từ cho CUDA bằng cách thay đổi `device_type="cpu"`đến`device_type="cuda"`. GradScaler trên CPU là một stub (CPU autocast đã hoạt động trong BF16 theo mặc định và không cần quy mô mất mát), nhưng bài học bao gồm các địa điểm gọi vì vậy dây là giống hệt với vòng GPU.
+本课使用 CPU tự độngcast, vì CI có thể chạy;将 `device_type="cpu"`改为 `device_type="cuda"`, cùng một mô hình được chuyển đến CUDA──CPU 上 GradScaler là(Stub):CPU tự độngcast 默认已采用BF16,无需损失缩放; nhưng本课保留调用点,使连接与 GPU 循环相同──
 
-### Khám phá NaN và Inf
+### 检测 NaN 与 Inf(NaN và Inf phát hiện)
 
-Việc phát hiện xảy ra ở hai nơi.`torch.isfinite`trước khi trở lại; một lỗ Inf hoặc NaN không tạo ra gradient hữu ích và được bỏ qua mà không cần vào tối ưu hóa.`scaler.unscale_(optimizer)`Bài học sẽ quét các gradient không được quy mô bằng `has_non_finite_grad(...)`và đối xử với bất kỳ Inf hoặc NaN như một skip.
+检测分两处──首先反向传播前用 `torch.isfinite`检查损失本身;In hoặc NaN 损失不能产生有用梯度,应跳过、不进入优化器──其次在`scaler.unscale_(optimizer)`后,用 `has_non_finite_grad(...)`扫描未缩梯度,遇到任意 Inf或 NaN 就跳步──两项检查共同覆盖前向和反向传播故障──
 
-### Chẩn đoán yếu tố quy mô
+### 缩放因子诊断 (chẩn đoán yếu tố quy mô)
 
-Các yếu tố quy mô là trạng thái nội bộ của GradScaler.`scaler.get_scale()`và ghi nó bên cạnh tốc độ học tập và chuẩn gradient. một chạy khỏe mạnh cho thấy nhân tố quy mô leo lên trong sức mạnh của hai cho đến khi nó bão hòa gần`2^17`hoặc `2^18`Một chạy hành vi sai trái cho thấy yếu tố dao động giữa các giá trị cao và thấp, đó là tín hiệu rằng các gradient của mô hình đôi khi là trong phạm vi và đôi khi không.
+缩放因子是 GradScaler 内部状态──每步读取 `scaler.get_scale()`, với tỷ lệ học ̊ độ ̊ số ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ `2^17`Hoặc`2^18`附近和── trong các bài tập bất thường, các yếu tố cao và thấp, biểu hiện độ 时而在范围内、时而越界──不记录就看不到这个诊断信号──
 
 ```figure
 grad-clip-monitor
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-- `clip_global_l2_norm`- một cái bọc xung quanh `torch.nn.utils.clip_grad_norm_`trả lại cả chuẩn trước và sau khi clip.
-- `has_non_finite_grad`- một trợ lý quét gradient cho NaN và Inf.
-- `AmpTrainState`- gói một mô hình, một `AdamW`Optimizer, một GradScaler, và một thiết bị tự độngcast.`step(inputs, targets)`là chạy toàn bộ đường ống cắt, quy mô, và skip-on-NaN.
-- `StepLog`và `SkipLog`- các hồ sơ cấu trúc từng bước.
-- Một bản demo để huấn luyện một đứa trẻ nhỏ`nn.Linear`mô hình cho 20 bước, tiêm Inf vào gradient ở bước 5 để thực hiện đường nhảy, và in nhật ký kết quả.
+- `clip_global_l2_norm`:包装 `torch.nn.utils.clip_grad_norm_`, đồng thời quay lại cắt cắt trước sau
+- `has_non_finite_grad`:扫描梯度中 NaN 和 Inf của phụ trợ hàm
+- `AmpTrainState`: gói mô hình`AdamW`优化器、GradScaler 和 autocast 设备, cung cấp `step(inputs, targets)`, thực hiện cắt cắt hoàn chỉnh, thu nhỏ và gặp gỡ NaN 跳步的管线――
+- `StepLog`Với`SkipLog`: cấu trúc từng bước ghi lại
+- 演示: train小型 `nn.Linear`模型 20 步,第5 步向梯度注入 Inf,覆盖跳步路径并印日志──
 
-Đi đi.
+运行:
 
 ```bash
 python3 code/main.py
 ```
 
-Các kịch bản thoát khỏi số không và in một nhật ký mỗi bước với mỗi hàng được đánh dấu `STEP`hoặc `SKIP`; ít nhất một hàng là `SKIP`- Tôi không biết.
+脚本以零退出, từng bước日志 mỗi dòng 标志为`STEP`Hoặc`SKIP`, ít nhất có một hành vi`SKIP`
 
-## Các mẫu sản xuất
+## 生产模式(Tình mẫu sản xuất)
 
-Bốn mô hình nâng vòng lên một bước đào tạo sản xuất.
+Có 4 mô hình làm cho vòng quay trở thành giai đoạn đào tạo sản xuất:
 
-**Skip counter as an alert, not a log line.**Một số bước bỏ qua mỗi lần chạy tập luyện là lành mạnh. Hàng trăm bước nhảy mỗi thời đại là một cảnh báo khó khăn: mô hình đang trong chế độ FP16 không thể chịu đựng và vòng lặp đang âm thầm thất bại. Bài học theo dõi tốc độ nhảy lăn 1.000 bước và sẽ, trong sản xuất, trang trên tốc độ trên 5 phần trăm.
+**跳步计数用作告警，而非仅日志行（Skip counter as an alert, not a log line）。**Mỗi lần tập luyện ít nhảy bước bình thường, mỗi vòng hàng trăm lần phải báo cảnh báo: mô hình đang ở trạng thái không thể chịu đựng FP16 , vòng quay chính xác yên tĩnh thất bại.
 
-**Clip threshold lives in the config.** `max_norm = 1.0`là mặc định hiện đại cho đào tạo mô hình ngôn ngữ. Đầu tiên hãy quét nó trên một mô hình nhỏ; ngưỡng lớn hơn cho phép mô hình phục hồi từ các lô thực sự khó khăn; ngưỡng nhỏ hơn giới hạn trường hợp tồi tệ nhất với chi phí của một đường cong mất tiếng ồn hơn. Mức ngưỡng thuộc về cùng cấu hình YAML hoặc JSON như lịch trình từ bài học 44.
+**裁剪阈值放在配置中（Clip threshold lives in the config）。** `max_norm = 1.0`                                                                                                                                                                                                                                                              
 
-**Norm log goes to a CSV with the schedule.**Các cột CSV là `step, lr, grad_l2_pre_clip, grad_l2_post_clip, loss, skipped, skip_reason, scaler_scale`. Một người xem xét mở tập tin thấy lịch trình, các gradient câu chuyện, nhân tố quy mô, và kết quả bỏ qua (với lý do của nó) trong một hàng.
+**范数与调度记录到同一 CSV（Norm log goes to a CSV with the schedule）。**CSV 列为`step, lr, grad_l2_pre_clip, grad_l2_post_clip, loss, skipped, skip_reason, scaler_scale`❖ đánh giá mở tài liệu, một cách có thể thấy điều chỉnh, biến đổi thang độ, nhân tố và kết quả nhảy và nguyên nhân.
 
-**`scaler.update()` runs every step, even on skip.**Trên một bước sạch, người đo lường đọc số không thông tin của nó, tăng nó, và có thể tăng gấp đôi nhân tố.`update()`trên đường trượt là lỗi tạo ra "scale factor không thay đổi".
+**即使跳步，每步也执行 `scaler.update()`（Runs every step, even on skip）。**Trong các bước thông thường, máy thu nhỏ đọc và tăng không tính toán, có thể sẽ nhân đôi các yếu tố.`update()`, là lý do tại sao các yếu tố không thay đổi.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Các mô hình sản xuất:
+生产模式:
 
-- **Autocast device matches optimizer device.** `torch.amp.autocast(device_type="cuda")`cho đào tạo GPU; `torch.amp.autocast(device_type="cpu")`cho CPU. Các thiết bị trộn tạo ra một lỗi kiểu im lặng xuất hiện như một đường cong mất mát trông tốt nhưng một mô hình không học tập.
-- **Loss check before backward.** `torch.isfinite(loss).all()`là một sự giảm căng thẳng; chi phí là vô cùng đáng kể và tiết kiệm về một mất NaN là một bước đào tạo toàn bộ.
-- **`set_to_none=True` in `zero_grad`.**Đặt gradient đến `None`thay vì không, cho phép tối ưu hóa bỏ qua tính toán cho các nhóm tham số không bị ảnh hưởng.
+- **autocast 设备匹配优化器设备（Autocast device matches optimizer device）。**GPU 训练用 `torch.amp.autocast(device_type="cuda")`, CPU sử dụng `torch.amp.autocast(device_type="cpu")`❖ Thiết bị kết hợp sẽ tạo ra sai lầm kiểu tĩnh lặng, biểu hiện cho đường cong mất tích trông giống như bình thường, mô hình không học được nội dung ❖
+- **反向传播前检查损失（Loss check before backward）。** `torch.isfinite(loss).all()`Chỉ cần một lần làm lại, chi phí có thể bỏ qua, gặp phải NN ữn mất nhưng có thể bỏ qua toàn bộ bước tập luyện.
+- **在 `zero_grad` 中使用 `set_to_none=True`（Set gradients to None）。**     `None`Và không phải là 0, để các trình tối ưu hóa nhảy qua các tính toán không bị ảnh hưởng của các phân tích.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-clip-amp.md`sẽ, trên một dự án thực, mô tả những ngưỡng clip và thiết bị tự động phát sử dụng bước đào tạo, nơi CSV từng bước sống trong điều khiển phiên bản, và những gì ngưỡng cảnh báo sản xuất tốc độ skip là. Bài học này vận chuyển động cơ.
+Trong thực tế`outputs/skill-clip-amp.md`应说明 training step  giá trị cắt  sử dụng với tự độngcast  thiết bị  từng bước CSV trong phiên bản kiểm soát vị trí, cũng như sản xuất nhảy  tốc độ báo  giá trị.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thay thế tiêm Inf tổng hợp bằng một mức tăng tổn thất thực (nhiều lần mục tiêu của một lô bằng 1e8) và xác minh các kích hoạt đường thoát.
-2. Thêm một `--bf16`chế độ chuyển đổi tự động phát lên BF16 thay vì FP16. BF16 có phạm vi biểu tượng rộng hơn FP16 và hiếm khi cần quy mô mất mát; xác minh tỷ lệ bỏ qua giảm xuống không trên cùng một demo.
-3. Thêm một thử nghiệm đơn vị cho thấy bao bì clip gradient trả lại chuẩn trước và sau khi clip đúng khi không có cắt.
-4. Thêm một tính toán tốc độ bỏ cửa sổ tròn và một cờ CLI không chạy nếu tốc độ vượt quá ngưỡng được cấu hình cho 100 bước liên tiếp.
-5. Chuyển dây vòng để viết CSV Canonical (`step, lr, grad_l2_pre_clip, grad_l2_post_clip, loss, skipped, skip_reason, scaler_scale`) và xác nhận rằng tập tin tồn tại trong một Ctrl-C bằng cách rửa sạch sau mỗi hàng.
+1. Để tạo ra một số lượng lớn, hãy thử nghiệm bước nhảy đường.
+2. 添加 `--bf16`模式, sẽ tự độngcast từ FP16 改 thành BF16。BF16 chỉ số phạm vi rộng hơn, rất ít cần mất mát giảm;验证相同演示跳步率降至零。
+3. Thêm đơn vị kiểm tra, xác nhận không xảy ra cắt, thang độ cắt cắt bao bì chính xác quay lại cắt trước sau số lượng:
+4. 添加滚动窗口跳步率计算和 CLI 标志, nếu liên tục 100 bước vượt quá giá trị cấu hình, hãy để hoạt động thất bại.
+5. 接入规范 CSV 写入(`step, lr, grad_l2_pre_clip, grad_l2_post_clip, loss, skipped, skip_reason, scaler_scale`), mỗi lần tẩy mới, xác nhận Ctrl-C 后文件 vẫn hoàn thiện.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Global L2 norm | "Clip target" | Euclidean norm of the concatenated gradient vector across all trainable parameters |
-| autocast | "Mixed precision" | Selective FP16 (or BF16) execution of eligible operations inside a `with` block |
-| GradScaler | "Loss scaler" | Helper that multiplies the loss before backward and inverse-scales gradients before the optimizer step |
-| Skip | "Bad step" | An optimizer step refused because the gradient or loss was non-finite; the scaler halves the factor |
-| Scaling factor | "Scaler state" | The GradScaler's current multiplier; doubles after clean stretches and halves on every skip |
+| 全局 L2 范数（Global L2 norm） | “裁剪目标（Clip target）” | 所有可训练参数的拼接梯度向量的欧几里得范数 |
+| 自动转换（autocast） | “混合精度（Mixed precision）” | 在 `with` 块中选择性以 FP16 或 BF16 执行符合条件的操作 |
+| 梯度缩放器（GradScaler） | “损失缩放器（Loss scaler）” | 反向传播前乘损失、优化器步骤前反缩放梯度的辅助组件 |
+| 跳步（Skip） | “坏步骤（Bad step）” | 因梯度或损失非有限而拒绝优化器更新，缩放器将因子减半 |
+| 缩放因子（Scaling factor） | “缩放器状态（Scaler state）” | GradScaler 当前乘数；连续正常后翻倍，每次跳步减半 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Micikevicius et al., Mixed Precision Training (arXiv 1710.03740)](https://arxiv.org/abs/1710.03740)- đề xuất quy mô tổn thất ban đầu
-- [Pascanu, Mikolov, Bengio, On the difficulty of training recurrent neural networks (arXiv 1211.5063)](https://arxiv.org/abs/1211.5063)- giấy tham chiếu cắt gradient
-- [PyTorch torch.amp.GradScaler](https://docs.pytorch.org/docs/stable/amp.html)- API quy mô bài học này kết thúc
-- [PyTorch torch.nn.utils.clip_grad_norm_](https://docs.pytorch.org/docs/stable/generated/torch.nn.utils.clip_grad_norm_.html)- việc cắt cổ điển bài học này sử dụng
-- Giai đoạn 19 · 42 - trình tải xuống có cơ thể cung cấp cho vòng lặp
-- Giai đoạn 19 · 43 - bộ tải dữ liệu vòng lặp tiêu thụ
-- Giai đoạn 19 · 44 - lịch trình vòng lặp này bao gồm
+- [Micikevicius 等，混合精度训练（Mixed Precision Training，arXiv 1710.03740）](https://arxiv.org/abs/1710.03740): Khối thâm nhập đầu tiên
+- [Pascanu、Mikolov、Bengio，论循环神经网络的训练困难（On the difficulty of training recurrent neural networks，arXiv 1211.5063）](https://arxiv.org/abs/1211.5063): 梯度裁剪 tham khảo
+- [PyTorch torch.amp.GradScaler](https://docs.pytorch.org/docs/stable/amp.html): 本课包装的缩放器 API
+- [PyTorch torch.nn.utils.clip_grad_norm_](https://docs.pytorch.org/docs/stable/generated/torch.nn.utils.clip_grad_norm_.html): 本课使用的剪剪基本操作
+- 阶段 19 第 42 课: 为了循环供语料的下载器
+- 阶段 19 第 43 课: Loại sử dụng dữ liệu
+- 阶段 19 第 44 课: Kiểm tra các vòng lặp

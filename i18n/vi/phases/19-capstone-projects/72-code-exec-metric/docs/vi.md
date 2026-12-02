@@ -1,55 +1,55 @@
-# Mã Exec Metric
+# 代码执行指标(Code Exec Metric)
 
-> Mã được tạo là đúng khi nó vượt qua các bài kiểm tra. Vật liệu đánh giá phải trích xuất mã, chạy nó mà không bị hỏng máy chủ, và đếm tỷ lệ vượt qua một cách trung thực. Bài học này xây dựng bề mặt đó.
+> 生成代码通过测试才算正确――评估框架必须提取代码――运行代码在不使宿主崩的情况下,并诚实统计通过率――本课构建这个接口――
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 19 Track B foundations, lessons 70 and 71
-**Time:** ~90 min
+**Prerequisites:** 阶段 19 路线 B 基础，第 70、71 课
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Special learning objectives)
 
-- Tạo ra một khối mã từ một hệ thống tự do theo cách phù hợp với quy tắc sau quá trình từ bài học 70.
-- Thực hiện mã ứng cử viên trong một quá trình phụ tách biệt với thời gian clock tường, nắp đầu ra và danh sách nhập khẩu.
-- Đánh điểm một nhiệm vụ như phần của chuỗi khẳng định được cung cấp mà đi ngược lại với ứng cử viên.
-- Lập toán pass-at-k cho các nhiệm vụ lấy mẫu nhiều thế hệ từ một mô hình.
-- Chống các vụ tai nạn sandbox, lỗi tổng hợp và thời gian ra như các chế độ thất bại hạng nhất với mã thoát khác nhau mà người chạy có thể đăng nhập.
+- Từ tự do hình thức tạo kết quả trong提取代码块, hành vi phù hợp với điều 70 课后处理规则.
+- Trong quá trình độc lập, thực hiện mã ứng cử, thiết lập thời gian thực quá thời gian, xuất khẩu và nhập từ chối danh sách.
+-                                                                                                                                                                                                                                                               
+- Để tính toán nhiệm vụ vượt qua-at-k-đối với cùng một mô hình có nhiều kết quả tạo.
+- Để phân tích các lỗi ngôn ngữ và quá thời gian như một mô hình thất bại, sử dụng các mã xuất phát khác nhau cho các hồ sơ của các nhà điều hành.
 
 ```figure
 sandbox-runner
 ```
 
-## Tại sao một quá trình phụ bị cô lập
+## 为何使用独立子进程 (Tại sao là một quá trình phụ tách biệt)
 
-Đường trong`exec`là một mối nguy hiểm an ninh và ổn định.`while True: pass`chặn đánh giá mãi mãi.`import shutil; shutil.rmtree('/')`là hoàn toàn thảm khốc như nghe có vẻ. giải pháp là tạo ra một phiên dịch Python mới cho mỗi ứng viên, thông qua mã trên stdin, viết kết quả khẳng định cho stdout, và tiêu diệt quá trình nếu nó vượt quá.
+内联 `exec`là an toàn và ổn định.`while True: pass`Sẽ mãi bị cản trở đánh giá.`import shutil; shutil.rmtree('/')`则会造成字面所示的灾难──解决方案是每个候选人启动新Python解释器,通过标准输入输入代码,将断言结果写入标准输出,超限就杀掉进程──主体评估进程继续运行──
 
-Các bản đánh giá thực sự như HumanEval, MBPP, BigCodeBench và LiveCodeBench đều sử dụng một hộp cát phụ quy trình. Một số lớp Docker ở trên. Chúng tôi dừng lại tại các bộ quy trình vì một lý do: nó là di động, nó là stdlib, và nó bắt được các chế độ thất bại quan trọng cho đánh giá giáo dục. Việc triển khai sản xuất thêm seccomp, cách ly mạng và một hệ thống tệp chỉ đọc. Bài học tiếp theo về làm cứng cuộc sống bên ngoài đường này.
+HumanEval、MBPP、BigCodeBench 和 LiveCodeBench 等 thực sự đánh giá đều sử dụng các quy trình của các hộp, có một số tái lắp đặt Docker。 Chúng tôi dừng lại trong quy trình của các quy trình, bởi vì nó có thể được chuyển nhượng、 chỉ cần một bộ库 tiêu chuẩn,并能 nắm bắt các mô hình thất bại quan trọng trong đánh giá giảng dạy。
 
-## Hình dạng của nhiệm vụ code-exec
+## 代码执行任务结构 (Tình dạng của một nhiệm vụ code-exec)
 
-A `code_exec`task mang string khẳng định trong `targets`Người chạy bộ lấy một khối mã được bao vây từ thế hệ, xây dựng một vòng kiểm tra xung quanh nó, và chạy kết quả.
+`code_exec`nhiệm vụ trong`targets`Trong khi đó, các nhà điều hành đã tạo ra các mã hóa trong các hệ thống thử nghiệm.
 
 ```mermaid
 flowchart TD
-    A[generation text] -->|extract_code_block| B[code string]
-    C[task.targets list of assertions] --> D[build runner script]
+    A[生成文本] -->|extract_code_block| B[代码字符串]
+    C[task.targets 断言列表] --> D[构建运行脚本]
     B --> D
-    D --> E[spawn python subprocess<br/>timeout, denylist, output cap]
-    E -->|stdout JSON| F[per-assertion results]
-    E -->|timeout| G[result: timeout]
-    E -->|nonzero exit| H[result: error]
+    D --> E[启动 Python 子进程<br/>超时、拒绝列表、输出上限]
+    E -->|标准输出 JSON| F[逐断言结果]
+    E -->|超时| G[结果：timeout]
+    E -->|非零退出| H[结果：error]
     F --> I[score = passed / total]
     G --> I
     H --> I
 ```
 
-Điểm số là một phần trong `[0, 1]`. Một nhiệm vụ với ba khẳng định trong đó hai điểm vượt qua là 0,667. Người chạy trả lại cùng một hình dạng bất kể thất bại gì: các vụ tai nạn của các quá trình phụ được lập bản đồ đến một mã lỗi bình thường, không phải là một Python traceback bong lên đến vòng xoáy.
+分数为 `[0, 1]`Trong tỷ lệ: △三条断言通过两条,得分 0.667──无论何种失败,运行器返回相同结构:子进程崩映射到归结错码,而不是让Python返回到框架
 
-## The Denylist
+## 拒绝列表(The denylist)
 
-Danh sách denyl là dựa trên nhập khẩu. Trước khi chạy mã ứng cử viên, kịch bản chạy lại nhập khẩu các mô-đun nguy hiểm đến một đoạn mà nâng `ImportError("denied")`Danh sách này là một sự bảo thủ:`os.system`- `subprocess`- `socket`- `requests`- `urllib`- `urllib.request`- `urllib.error`- `urllib.parse`- `ctypes`- `shutil`- `http.client`- `asyncio.subprocess`- Tôi không biết.
+拒绝列表基于导入. 执行候选码前,运行脚本将危险模块导入换为抛出 `ImportError("denied")`──列表刻意保守:`os.system``subprocess``socket``requests``urllib``urllib.request``urllib.error``urllib.parse``ctypes``shutil``http.client``asyncio.subprocess`
 
-Chúng tôi không giả vờ rằng đây là không đạn. mã đối kháng xác định có thể thoát khỏi bất kỳ hộp cát trong quá trình nào trong Python. Denylist là một backstop. Thời gian clock tường và nắp đầu ra là các điều khiển chịu tải.
+Chúng tôi không tuyên bố nó hoàn toàn không có một cái gì đó. Có ý định đối phó với mã có thể trốn thoát bất kỳ quá trình nào trong Python.
 
 ```python
 DENIED = {
@@ -63,59 +63,59 @@ DENIED = {
 }
 ```
 
-Chúng ta sẽ kết thúc bằng cách đặt trước.`import sys`Và một người bảo vệ đeo đeo đeo ơi.`os.system`Toàn bộ mẫu là trong `main.py`- Tôi không biết.
+Chúng tôi trong cuộc bầu cử`import sys`Và bảo vệ mã, dùng thêm 子补丁让 `os.system`抛错,以此包装候选人──完整模板在 `main.py`
 
-## Thời gian clock tường
+## 实际时间超时(Tài giờ tường)
 
-Mỗi bộ phận sẽ được dự báo là 3 giây.`subprocess.run(..., timeout=t)`Nếu thời gian nghỉ cháy, người chạy sẽ bắt được.`TimeoutExpired`, giết chết quá trình, và ghi lại một `timeout`lý do để rời khỏi nhiệm vụ điểm số cho nhiệm vụ đó là không. người chạy tiếp tục.
+Mỗi con trình mặc định thời gian thực ngân sách là 3 giây.`subprocess.run(..., timeout=t)`超时触发后捕获 `TimeoutExpired`, giết quá trình, để ghi lại nhiệm vụ`timeout`退出原因──该任务已零分,运行器继续──
 
-Thời gian dừng có thể được cấu hình theo mỗi nhiệm vụ từ `task.metadata.timeout_s`Các thử nghiệm đơn vị dài có thể yêu cầu nhiều hơn; người xác nhận từ bài học 70 giới hạn giá trị ở ba mươi giây để giữ cho bộ bị giới hạn.
+超时通过传入 `run_candidate`của `timeout_s`参数指定; 第 75 课的运行器通过 `code_exec_timeout_s`Để mỗi lần chạy được thiết lập giá trị này.`run_candidate`Sẽ giới hạn giá trị này trong khoảng từ 0,1 đến 30 giây, để giữ cho bộ có giới hạn.
 
-## Tấm sản xuất
+## 输出上限(tào suất)
 
-Các quá trình phụ có thể lụt lụt, làm mệt mỏi bộ nhớ máy chủ. Người chạy chạy lụt vào một bộ đệm và giết chết đứa trẻ ngay khi tổng số chạy vượt qua 256 KB. Kết quả được ghi lại như `exit_code = error`với chuỗi chi tiết `"output overflow"`Điều này xuất hiện trong thực tế khi một thế hệ vô tình viết một vòng lặp vô hạn để in.
+子进程可能淹没标准输出,耗尽宿主内存──运行器将标准输出流式写入缓冲区,累计超过256 KB 立即杀掉子进程──结果记录为`exit_code = error`,详情字符串为 `"output overflow"` Kết quả tạo bất ngờ xuất hiện trong vòng lặp không giới hạn của in ấn liên tục, trong thực tế sẽ xảy ra vấn đề này
 
-## - Đi qua
+## Ít nhất một lần thông qua (Pass-at-k)
 
-Pass-at-k là ước tính không thiên vị được sử dụng bởi HumanEval và bạn bè.`n`mẫu độc lập cho mỗi nhiệm vụ và `c`của chúng đi qua, khả năng một mẫu kích thước `k`từ `n`chứa ít nhất một dung dịch thông qua là:
+Pass-at-k là HumanEval như vậy sử dụng không phân biệt ước tính lượng.`n`个独立样本, trong đó `c`个通过, từ đây `n`个中取大小为 `k`Trong một mẫu, ít nhất có một tỷ lệ thông qua là:
 
 ```
 pass_at_k(n, c, k) = 1 - C(n - c, k) / C(n, k)
 ```
 
-Khi nào `n - c < k`số không xác định và giá trị là `1`Việc thực hiện sẽ xử lý vụ án trực tiếp.`pass_at_k(n, c, k)`cho sử dụng bởi lớp bảng xếp hạng trong bài học 74.
+Khi đó`n - c < k`时, theo thường thấy của phân tử`C(n - c, k)`Vì vậy, không thể từ ít hơn.`k`个失败样本中选出 `k`个), vì vậy giá trị为 `1`❖ thực hiện xử lý trực tiếp biên giới ❖ 我们暴露 `pass_at_k(n, c, k)`, cho thứ 74 课排行榜层使用──
 
 ```mermaid
 flowchart LR
-    A[task with n=10 samples] --> B[run each sample]
-    B --> C[c samples passed]
+    A[有 n=10 个样本的任务] --> B[运行每个样本]
+    B --> C[c 个样本通过]
     C --> D[pass_at_1 = c/n]
     C --> E[pass_at_5 = 1 - C n-c, 5 / C n, 5]
     C --> F[pass_at_10 = 1 if c>0 else 0]
 ```
 
-## Mã thoát
+## 退出码(Công tắc ra đi)
 
-Người chạy trả lại một trong năm kết quả cho mỗi nhiệm vụ:
+运行器 đối với mỗi nhiệm vụ trả lại một trong 5 kết quả:
 
-- `pass`Khi mọi lời nói đều trôi qua.
-- `assertion_fail`khi mã chạy nhưng ít nhất một tuyên bố thất bại.
-- `syntax_error`khi mã không nhập hoặc có lỗi SyntaxError.
-- `timeout`Khi đồng hồ tường hết hạn.
-- `error`cho bất kỳ vụ tai nạn nào khác, bao gồm các đòn denylist và tràn ra (mất độ tràn ra với chi tiết `"output overflow"`().
+- `pass`Tất cả đều qua.
+- `assertion_fail`Có thể là không, nhưng ít nhất là một câu nói thất bại.
+- `syntax_error`:代码未能导入或存在语法错误──
+- `timeout`Thực tế thời gian đã hết.
+- `error`: Các vụ tai nạn khác, bao gồm cả lệnh từ chối danh sách và xuất khẩu`"output overflow"`(■)
 
-Điểm số vẫn là một phần nhỏ. Mã thoát là metadata. Bài học theo dòng có thể quyết định xem phải tính thời gian như không hoặc như dữ liệu thiếu.
+Số lượng vẫn là tỷ lệ, số lượng xuất phát là dữ liệu.
 
-## Bài học này không làm gì
+## 本课不做什么(Điều bài học này không làm)
 
-Nó không cung cấp cho bạn một hộp cát thực sự. Nó không chạy mã không đáng tin cậy từ web mở. Nó không xử lý các nhiệm vụ trạng thái như file I / O hoặc cuộc gọi mạng. Những người đó cần một container hoặc một microVM. Điểm của bài học này là hợp đồng: một quá trình phụ tách biệt, một denylist, một thời gian nghỉ, một nắp đầu ra, một từ vựng mã thoát sạch, và pass-at-k toán học.
+Không cung cấp hộp thực tế, không vận hành mã hóa không tin cậy trên mạng mở, không xử lý các tệp I/O hoặc调用 mạng, vv có nhiệm vụ trạng thái.
 
-## Làm thế nào để đọc mã
+## 如何阅读代码(Làm thế nào để đọc mã)
 
-`main.py`định nghĩa `extract_code`- `run_candidate`- `score_code_exec`, và`pass_at_k`. Các trình tự chạy bộ phụ quy trình được xây dựng như một chuỗi và được chuyển như `-c`cho một phiên dịch Python mới.`code/tests/test_exec.py`thực hiện bốn mã thoát y cộng với pass-at-k đối với các ví dụ được làm từ phong cách HumanEval.
+`main.py`定义 `extract_code``run_candidate``score_code_exec`和 `pass_at_k`△子进程运行脚本构建为字符串,以 `-c`传给新Python 解释器──`code/tests/test_exec.py`Sử dụng nhân loại 风格推导示例检验四种退出码及通过-at-k――
 
-Đọc `main.py`top to bottom. runner template là phần chịu tải. nhìn vào vòng lặp khẳng định cho đến khi bạn có thể dự đoán bao bì JSON nó viết trở lại quá trình gốc.
+Từ trên xuống đọc `main.py`◊ Các trình điều khiển mô hình là cốt lõi,仔细看断言循环, cho đến khi có thể dự đoán nó viết lại quá trình JSON 信封――
 
-## Đi xa hơn nữa
+## 进一步探索(Điều hơn nữa)
 
-Một khi hình dạng phụ quy trình hoạt động, mối quan tâm tiếp theo là khả năng di chuyển. Các phiên bản Python khác nhau xử lý SIGKILL khác nhau trên Windows. Cách tốt nhất là đưa người chạy vào hình ảnh Docker. Điều tiếp theo sau đó là thay thế chuỗi khẳng định bằng các tệp thử nghiệm đơn vị thực tế để đánh giá phù hợp với CI sản xuất. Ngừng gọi các chuỗi khẳng định là thử nghiệm tại thời điểm đó; chúng là thử nghiệm đồ chơi và chúng có chế độ thất bại đồ chơi.
+Sau khi cấu trúc quá trình có thể sử dụng, điểm quan tâm tiếp theo là khả năng di chuyển. Các phiên bản Python khác trên Windows xử lý SIGKILL theo cách khác. Giải pháp rõ ràng nhất là đưa các nhà điều hành vào Docker 镜像.

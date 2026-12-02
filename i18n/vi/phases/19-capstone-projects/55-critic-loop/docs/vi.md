@@ -1,132 +1,132 @@
-# Lòng phê bình
+# 评审循环(Critical Loop)
 
-> Một nhà phê bình trả lời "có vẻ tốt" lần đầu tiên bị phá vỡ. Một nhà phê bình luôn trả lời "có cần làm việc" bị phá vỡ. Nhà phê bình thú vị là người hội tụ, và bạn phải thiết kế sự hội tụ.
+> Lần đầu tiên, chúng ta phải trả lời rằng một nhà đánh giá có vấn đề; luôn luôn trả lời rằng một nhà đánh giá cần cải tiến cũng có vấn đề.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 19 lessons 50-53
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 19 第 50–53 课
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Đánh điểm một bản thảo trên 5 chiều dài cố định: rõ ràng, tính mới, bằng chứng, phương pháp, công việc liên quan.
-- Sử dụng chỉ trích của mỗi vòng như một sự khác biệt sửa đổi cấu trúc thay vì viết lại dạng tự do.
-- Khám phá sự hội tụ bằng cách so sánh điểm số trong các vòng; dừng lại trên cao nguyên, mục tiêu đạt được hoặc ngân sách hết hạn.
-- Thêm vào đó, giới hạn ngân sách là tối đa, vì vậy một nhà phê bình không hợp nhất sẽ không chạy mãi mãi.
-- Giả ra một dấu vết mỗi vòng để bảng điều khiển hoặc giai đoạn tiếp theo có thể render quỹ đạo điểm số.
+- Từ 5 chiều dài cố định cho bài luận thảo luận đánh giá: độ rõ ràng, tính chất mới, bằng chứng, phương pháp học và các công việc liên quan.
+- Việc sử dụng mỗi vòng đánh giá là cấu trúc sửa đổi khác biệt, thay vì tự do viết lại.
+-  Thông qua so sánh số lượng kiểm tra các vòng; dừng trong giai đoạn vào nền tảng  đạt mục tiêu hoặc ngân sách khi hết hạn 
+- Sử dụng tối đa số số vòng giới hạn ngân sách, tránh không nhận được các nhà đánh giá mãi mãi hoạt động.
+- 输出逐轮追踪记录 (trước),让仪表盘或下一阶段可以绘制评分轨迹──
 
 ```figure
 ch-critic-converge
 ```
 
-## Tại sao 5 chiều không gian cố định
+## Tại sao sử dụng 5 chiều cố định (Why 5 fixed dimensions)
 
-Một nhà phê bình tự do là một mô hình trả lại một đoạn đề xuất. Việc sửa đổi vòng tiếp theo xử lý đoạn như bối cảnh môi trường.
+Freedom Format Reviewers là một mô hình trả lời một đoạn đề xuất.
 
-Năm chiều tạo ra một hợp đồng với dây đeo.
+五维度为执行框架提供一份契约 (một hợp đồng)
 
 ```mermaid
 flowchart LR
-    Draft[Paper draft] --> Critic[Critic]
-    Critic --> Scores
-    Scores --> Clar[clarity 0-10]
-    Scores --> Nov[novelty 0-10]
-    Scores --> Ev[evidence 0-10]
-    Scores --> Meth[methodology 0-10]
-    Scores --> Rel[related-work 0-10]
-    Scores --> Revs[revision suggestions]
+    Draft[论文草稿] --> Critic[评审器]
+    Critic --> Scores[评分]
+    Scores --> Clar[清晰度 0-10]
+    Scores --> Nov[新颖性 0-10]
+    Scores --> Ev[证据 0-10]
+    Scores --> Meth[方法论 0-10]
+    Scores --> Rel[相关工作 0-10]
+    Scores --> Revs[修订建议]
 ```
 
-Điểm số là một vector. Vị đinh theo dõi từng chiều kích qua các vòng. Một sửa đổi nâng cao độ rõ ràng nhưng chứa bằng chứng là một sự lùi lại trên bằng chứng, và kiểm tra hội tụ thấy nó. Một nhà phê bình chỉ mô hình không thể cung cấp đảm bảo đó.
+Các phân số là một khối lượng. Phục vụ khung qua vòng quan sát từng chiều. Một số sửa đổi đã cải thiện độ rõ ràng, nhưng giảm đáng kể đánh giá bằng chứng, đó là bước trở lại của chiều kích bằng chứng, kiểm tra nhận được có thể phát hiện nó. Chỉ dựa vào các nhà đánh giá mô hình không thể cung cấp sự đảm bảo này.
 
-## Hình dạng của Critique
+## 评审数据结构(The Critique hình dạng)
 
 ```mermaid
 flowchart TB
-    Critique[Critique] --> Scores[scores dict]
-    Critique --> Sugg[suggestions list]
+    Critique[Critique 评审] --> Scores[scores 评分字典]
+    Critique --> Sugg[suggestions 建议列表]
     Sugg --> S1[Suggestion: dimension, target, edit]
-    Critique --> Round[round int]
-    Critique --> Reason[overall reason str]
+    Critique --> Round[round 轮次整数]
+    Critique --> Reason[overall reason 总体理由字符串]
 ```
 
-Mỗi đề xuất mang theo chiều kích nó cải thiện, phần nó nhắm mục tiêu, và một `edit`hướng dẫn người sửa đổi có thể áp dụng. Người sửa đổi cũng có thể gọi. Bài học gửi một người sửa đổi xác định học giải thích hướng dẫn chỉnh sửa như là một hoạt động phụ lục đến phần. Một người sửa đổi dựa trên mô hình sẽ giải thích cùng một trường như một lời nhắc. Hợp đồng không thay đổi.
+Mỗi đề xuất đều mang theo kích thước, mục tiêu mục tiêu, cũng như các sửa đổi có thể thực hiện.`edit`Chỉ thị.  sửa đổi cũng là một đối tượng có thể điều chỉnh được.
 
-## Quy tắc hội tụ, theo thứ tự
+## 按优先级排列的收规则 (nhiều quy tắc hội tụ theo thứ tự)
 
-Chuyện liên kết kết thúc khi bất kỳ điều kiện nào trong ba điều kiện phát nổ.
+Bất kỳ một trong ba điều kiện sau đây, khi chạm vào, vòng đánh giá kết thúc:
 
 ```mermaid
 flowchart TB
-    Start[Round n complete] --> A{All five dimensions ge target?}
-    A -- yes --> Stop1[converged: target]
-    A -- no --> B{Plateau detected?}
-    B -- yes --> Stop2[converged: plateau]
-    B -- no --> C{Round ge max?}
-    C -- yes --> Stop3[stopped: budget]
-    C -- no --> Next[Run round n plus 1]
+    Start[第 n 轮完成] --> A{五个维度均达到目标？}
+    A -- 是 --> Stop1[收敛: target]
+    A -- 否 --> B{检测到平台期？}
+    B -- 是 --> Stop2[收敛: plateau]
+    B -- 否 --> C{轮数达到上限？}
+    C -- 是 --> Stop3[停止: budget]
+    C -- 否 --> Next[运行第 n 加 1 轮]
 ```
 
-Mục tiêu là trường hợp nghiêm ngặt nhất: mỗi một trong năm chiều kích (sự rõ ràng, tính mới, bằng chứng, phương pháp, liên quan_work) phải đạt được `>= target_score`(đặc định `8.0`(văn số) trước khi vòng lặp trả lại thành công. Một trung bình cao với một chiều yếu không đủ.`plateau_epsilon`(đặc định `0.1`) cho hai vòng liên tiếp, vòng thoát ra với `plateau`Ngân sách là một giới hạn cứng trên vòng (trọng yếu)`5`) và ra khỏi `budget`- Tôi không biết.
+ đạt được mục tiêu là những tình huống nghiêm ngặt nhất: (các hình: 5 chiều): độ rõ ràng, tính rõ ràng, tính mới, bằng chứng, phương pháp học, công việc liên quan)`>= target_score`(默认 `8.0`), vòng quay chỉ trở lại thành công.  Giá trị trung bình rất cao nhưng một chiều cao yếu, không đủ. `plateau_epsilon`(默认 `0.1`), vòng tròn`plateau`退出──预算 là giới hạn trên của số vòng`5`), đạt được`budget`退出.
 
-Trình tự quan trọng. mục tiêu thắng trên cao nguyên thắng trên ngân sách. Nếu vòng 3 chạm vào mục tiêu trên cùng một lặp lại mà cũng sẽ kích hoạt một cao nguyên, kết quả là`target`Không .`plateau`- Tôi không biết.
+序列 rất quan trọng: mục tiêu ưu tiên cho thời gian nền tảng, thời gian nền tảng ưu tiên cho ngân sách. Nếu vòng thứ ba đạt được mục tiêu đồng thời và khởi động thời gian nền tảng, kết quả nên là`target`, thay vì `plateau`
 
-## Tại sao phát hiện cao nguyên chạy trên hai vòng
+## Tại sao việc phát hiện cao nguyên chạy trên hai vòng)
 
-Một tròn cao nguyên là tiếng ồn. Một nhà phê bình thực sự trả lại một điểm số khác nhau một chút mỗi lần lặp lại ngay cả trên một bản thảo cố định, bởi vì điểm số xác định vẫn phụ thuộc vào những đề xuất nào đã được áp dụng và theo thứ tự nào.
+Một vòng không tiến bộ có thể là tiếng ồn. Ngay cả khi bản thảo được cố định, các nhà đánh giá thực sự cũng sẽ đưa ra đánh giá khác nhau một chút mỗi thế hệ, vì đánh giá xác định vẫn phụ thuộc vào những lời khuyên và quy trình ứng dụng được áp dụng.
 
-## Người phê bình quyết định trong bài học này
+## 本课中的确定性评审器 (Điều kiểm tra quyết định trong bài học này)
 
-Bài học không gọi một mô hình. Người phê bình được gửi là một người gọi ghi một bản thảo dựa trên ba tín hiệu: chiều dài cơ thể trung bình của phần (thì rõ), số liệu và số liệu trích dẫn (bằng chứng), và một số điểm.`originality_tag`trường trên giấy metadata (khởi nghiệp). người sửa đổi biết làm thế nào để đẩy mỗi điểm lên.
+本课不调用模型── trình duyệt được cung cấp là một đối tượng có thể được调用, dựa trên ba loại tín hiệu để đánh giá bản thảo:`originality_tag`字段(新性) ――修订器 biết làm thế nào để nâng cao từng đánh giá──
 
 ```text
-clarity      grows when the average section body length increases
-novelty      grows when originality_tag is set to "high"
-evidence     grows when a section's figure_refs is non-empty
-methodology  grows when a section titled "Method" exists with body
-related-work grows when a section titled "Related Work" exists with body
+clarity      随章节正文平均长度的增加而提高
+novelty      在 originality_tag 设为 "high" 时提高
+evidence     在章节的 figure_refs 非空时提高
+methodology  在存在标题为 "Method" 且有正文的章节时提高
+related-work 在存在标题为 "Related Work" 且有正文的章节时提高
 ```
 
-Các bài kiểm tra sử dụng tính chất này để khẳng định vòng lặp giảm khoảng cách.
+修改器 sẽ giải thích mỗi đề xuất là một lần định hướng thêm hoạt động. Sau vòng đầu tiên, khung thực hiện có thể quan sát thấy số lượng phân tích tăng.
 
-## Hợp đồng vòng tròn đầy đủ
+## 完整循环契约 (Phương pháp hợp đồng vòng tròn đầy đủ)
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant H as Harness
-    participant C as Critic
-    participant R as Reviser
+    participant H as 执行框架
+    participant C as 评审器
+    participant R as 修订器
     H->>C: critique(draft, round=1)
     C-->>H: Critique{scores, suggestions}
     H->>R: revise(draft, suggestions)
-    R-->>H: revised draft
-    H->>H: convergence check
-    alt converged
-        H-->>H: stop with reason
-    else continue
+    R-->>H: 修订后的草稿
+    H->>H: 收敛检查
+    alt 已收敛
+        H-->>H: 停止并记录原因
+    else 继续
         H->>C: critique(draft, round=2)
     end
 ```
 
-Bộ đeo là chủ sở hữu của bộ đếm tròn, dấu vết và kiểm tra hội tụ. Nhà phê bình là chủ sở hữu của điểm số. Người sửa đổi là chủ sở hữu của sự khác biệt. Không có một trong ba chạm vào trạng thái của những người khác.
+执行框架管理轮次计数器、追踪记录和收检查;审核器负责评分;修订器负责差异──三者都不触碰其他组件的状态──
 
-## Tạo ra Trace
+## 追踪输出(The Trace output)
 
-Mỗi vòng phát ra một sự kiện dấu vết với số vòng, vector điểm số, số lượng gợi ý và phán quyết hội tụ. dấu vết đầy đủ được trả lại cùng với bản thảo cuối cùng. Một bảng điều khiển dòng chảy xuống có thể render biểu đồ điểm số mỗi vòng. Bài học tiếp theo, trình lập lịch lặp lại, đọc dấu vết để quyết định liệu chi nhánh có đáng để giữ.
+Mỗi vòng phát hành một sự kiện theo dõi, bao gồm số lượng vòng, giới hạn đánh giá, số lượng và số lượng nhận được đề xuất.
 
-## Các ngân sách bảo vệ chống lại những người chỉ trích xấu
+## 防止失效评审器耗尽资源的预算(Budgets that protect against bad critics)
 
-Một nhà phê bình đưa ra những gợi ý không bao giờ cải thiện điểm số sẽ khóa vòng vào trần tối đa.`budget`Người dùng đọc rằng như một lỗi phê bình, không phải là một lỗi dự thảo. thay thế, chỉ xuất hiện trên bề mặt dự thảo cuối cùng, che giấu chẩn đoán.
+Nếu các đề xuất của nhà đánh giá không tăng điểm, vòng sẽ tiếp tục hoạt động cho đến giới hạn tối đa của các thế hệ.`budget` Người dùng sẽ nhận ra nó là vấn đề của nhà đánh giá, chứ không phải vấn đề bản thảo.
 
-## Làm thế nào để đọc mã
+## 如何阅读代码(Làm thế nào để đọc mã)
 
-`code/main.py`định nghĩa `Critique`- `Suggestion`- `Critic`giao thức,`Reviser`giao thức,`CriticLoop`, và một `make_deterministic_critic_pair`nhà máy trả lại nhà phê bình xác định và một người sửa đổi phù hợp.`Paper`hình được bao gồm để bài học đứng riêng.
+`code/main.py`定义了 `Critique``Suggestion``Critic`协议`Reviser`协议`CriticLoop`, cũng như các cơ quan đánh giá xác định trở lại và các cơ quan sửa đổi phụ kiện`make_deterministic_critic_pair`工厂――代码包含一个最小的`Paper`结构,使本课可独立使用──
 
-`code/tests/test_critic_loop.py`bao gồm: cải thiện đơn giản sau vòng một, hội tụ mục tiêu trên một bản thảo được điều chỉnh, phát hiện trũng sau hai vòng phẳng, kiệt sức ngân sách khi không có đề xuất cải thiện, ứng dụng đề xuất bởi người sửa đổi và hình dạng dấu vết.
+`code/tests/test_critic_loop.py`覆盖: 1 vòng sau đó, một lần cải tiến, thông qua bản thảo được điều chỉnh đạt được mục tiêu nhận, tiếp tục 2 vòng sau đó, không có đề xuất mang lại cải thiện trong thời gian ngân sách, kết thúc các đề xuất ứng dụng, cũng như cấu trúc ghi chép theo dõi.
 
-## Đi xa hơn nữa
+## 进一步探索(Điều hơn nữa)
 
-Hai phần mở rộng thực tế sẽ cần. Thứ nhất, trọng lượng kích thước: một bài báo cho một hội thảo trọng lượng mới hơn phương pháp; một tạp chí trọng lượng ngược lại. kiểm tra hội tụ trở thành một trung bình trọng lượng. Thứ hai, các nhà phê bình kết hợp: một nhà phê bình ghi điểm, một nhà phê bình thứ hai quyết định các đề xuất trước khi người sửa đổi nhìn thấy chúng. Cả hai thêm giá trị, cả hai sáng tác trên cùng một `Critique`hình dạng.
+Thực hiện sẽ cần hai phần mở rộng. Thứ nhất, trọng lượng trọng lượng: bài luận của hội thảo đối mặt trao quyền lực cao hơn đối với phương pháp học, bài luận của tạp chí là ngược lại.`Critique`结构组合――
 
-Đặt cược là vector điểm số. Một khi chỉ trích được cấu trúc, mọi cải tiến khác, quy tắc hội tụ, bảng điều khiển, chỉ trích kết hợp, rơi vào mà không thay đổi vòng lặp.
+Trọng tâm của chương trình này là định lượng đánh giá. Một khi đánh giá được cấu trúc hóa, những cải tiến khác, dù là quy tắc nhận hoặc bảng điều tra, đều có thể được kết nối trong vòng lặp không thay đổi.

@@ -1,92 +1,92 @@
-# Capstone 12  Video hiểu đường ống (Scene, QA, Tìm kiếm)
+# 综合实践 12:视频理解流水线(Video Nghĩa thông tin đường ống dẫn,场景、问答与搜索)
 
-> 12 phòng thí nghiệm sản xuất Marengo + Pegasus. VideoDB đã gửi CRUD-for-video API. Molmo 2 của AI2 đã công bố các trạm kiểm soát VLM mở. Gemini xử lý nhiều giờ video theo bản địa. TimeLens-100K xác định định định kỳ đất ở quy mô. Các đường ống 2026 đã được giải quyết: phân đoạn cảnh, tiêu đề mỗi cảnh + nhúng, sắp xếp bản sao, chỉ số đa vector, và một truy vấn trả lời với (bắt đầu, kết thúc) dấu thời gian cộng với khung cảnh xem trước. Ngọc cuối đang tiêu thụ 100 giờ, đạt được các điểm chuẩn công cộng, và đo ảo giác về việc đếm và hành động.
+> Twelve Labs sẽ Marengo + Pegasus  sản phẩm hóa,VideoDB  giao tiếp với các kênh video                                                                                                                                                                                                                                                   
 
 **Type:** Capstone
-**Languages:** Python (pipeline), TypeScript (UI)
-**Prerequisites:** Phase 4 (CV), Phase 6 (speech), Phase 7 (transformers), Phase 11 (LLM engineering), Phase 12 (multimodal), Phase 17 (infrastructure)
-**Phases exercised:**P4 · P6 · P7 · P11 · P12 · P17
-**Time:** 30 hours
+**Languages:** Python (pipeline), TypeScript (UI, pipeline scaffold)
+**Prerequisites:** 阶段 4（计算机视觉，CV）、阶段 6（语音）、阶段 7（Transformer）、阶段 11（大语言模型工程）、阶段 12（多模态）、阶段 17（基础设施）
+**涉及阶段（Phases exercised）:**P4 · P6 · P7 · P11 · P12 · P17
+**Time:** 30 小时
 
-## Vấn đề
+## 问题(vấn đề)
 
-QA video hình thức dài là vấn đề đa phương thức hung hát băng thông nhất ở quy mô 2026. Gemini 2.5 Pro có thể đọc một video 2 giờ bằng bản địa, nhưng tiêu thụ 100 giờ video vào một tập hợp truy vấn vẫn đòi hỏi một chỉ số cấp độ cảnh. Hình dạng sản xuất kết hợp phân đoạn cảnh (TransNetV2 hoặc PySceneDetect), ghi chú mỗi cảnh với VLM (Gemini 2.5, Qwen3-VL-Max, hoặc Molmo 2), sắp xếp bản ghi chép (Whisper-v3-turbo với dấu thời gian từ), và chỉ số đa vector lưu trữ bản ghi chú, nhúng khung và bản ghi chép bên cạnh. Các câu trả lời của đường ống truy vấn với dấu thời gian (bắt đầu, kết thúc) cộng với khung xem trước.
+Trong năm 2026, câu hỏi dài video là vấn đề đa hình thức tiêu thụ nhất trong băng thông rộng. Gemini 2.5 Pro có thể được đọc trực tiếp trong hai giờ, nhưng cần phải lấy 100 video trong một thời gian dài để xem xét các nội dung, vẫn cần các chỉ dẫn cấp độ.
 
-Các điểm chuẩn là công cộng (ActivityNet-QA, NeXT-GQA) cộng với bộ tùy chỉnh 100 truy vấn của riêng bạn.
+评估采用公开基准(ActivityNet-QA、Next-GQA), tái tạo tự xây dựng 100 查询集合──计数和动作类问题上的幻觉是已知棘手失败类;本综合实践明确测量它──
 
-## Khái niệm
+## 概念(Concept)
 
-Ba đường ống chạy song song khi hấp thụ. **Scene segmentation**cắt đoạn video thành cảnh. **VLM captioning**tạo ra một caption cho mỗi cảnh và một khung hình nhúng từ một khung hình phím. **ASR alignment**tạo ra dấu thời gian cấp từ. Ba dòng được kết hợp bởi (scene_id, phạm vi thời gian). Mỗi cảnh nhận được ba loại vector trong một chỉ số đa vector (Qdrant): nhúng tiêu đề, nhúng khung phím, nhúng bản sao.
+摄取时三条流水线并行运行。**场景分割（Scene Segmentation）**Sẽ cắt đoạn phim thành cảnh tượng.**VLM 描述生成（VLM Captioning）**Để mô tả mỗi cảnh,并从关键(Keyframe) được 嵌入.**自动语音识别对齐（Automatic Speech Recognition Alignment，ASR Alignment）**生成词级时间──三路数据按 (scene_id, 时间范围) 连接──每个场景在 Qdrant 多向量索引中获得三类向量:描述嵌入、关键嵌入、转录嵌入──
 
-Vào thời điểm truy vấn, câu hỏi ngôn ngữ tự nhiên bắn vào cả ba vector; kết quả hợp với RRF; một bộ điều chỉnh thời gian (tương tự TimeLens) tinh chỉnh cửa sổ (bắt đầu, kết thúc) trong cảnh trên. Máy tổng hợp VLM (Gemini 2.5 Pro hoặc Qwen3-VL-Max) lấy truy vấn + cảnh trên + khung hình cắt và trả lời với dấu thời gian được trích dẫn và xem trước khung hình.
+查询时,自然语言问题同时检索三类向量;结果用倒数排名融合(Reciprocal Rank Fusion,RRF) 合并;TimeLens 风格的时序定位适配器(Adapter) 在排名最高的场景内细化 (start, end) 窗口──VLM 综合生成器──Gemini 2.5 Pro 或 Qwen3-VL-Max) 接收查询──排名靠前的输场景和剪,带引用时间和预览的答案──
 
-Các phép đo ảo giác quan trọng. Các câu hỏi đếm ("các người vào phòng?") và loại hành động ("nước đầu bếp đổ trước khi xộn?") là không đáng tin cậy.
+Phân tích quan trọng. Các vấn đề về số lượng, chẳng hạn như có bao nhiêu người vào phòng, cũng như các vấn đề về động tác, chẳng hạn như liệu đầu tiên đầu bếp có bước vào lại không, không thể tin cậy.
 
-## Kiến trúc
+## 架构(Kiến trúc)
 
 ```
-video file / URL
+视频文件 / URL
       |
       v
-PySceneDetect / TransNetV2  (scene segmentation)
+PySceneDetect / TransNetV2（场景分割）
       |
-      +--- per-scene keyframe --- VLM caption + frame embedding
+      +--- 逐场景关键帧 --- VLM 描述 + 帧嵌入
       |                            (Gemini 2.5 Pro / Qwen3-VL-Max / Molmo 2)
       |
-      +--- audio channel --- Whisper-v3-turbo ASR + word timestamps
+      +--- 音轨 --- Whisper-v3-turbo ASR + 词级时间戳
       |
       v
-multi-vector Qdrant: {caption_emb, keyframe_emb, transcript_emb}
+多向量 Qdrant：{caption_emb, keyframe_emb, transcript_emb}
       |
-query:
-  dense queries against all three -> RRF merge -> top-k scenes
-      |
-      v
-TimeLens / VideoITG temporal grounding (refine start/end within scene)
+查询：
+  同时对三类向量做稠密查询 -> RRF 合并 -> 前 k 个场景
       |
       v
-VLM synth: query + top scenes + frame previews
+TimeLens / VideoITG 时序定位（在场景内细化 start/end）
       |
       v
-answer + (start, end) timestamps + frame thumbs + citations
+VLM 综合生成：查询 + 前列场景 + 帧预览
+      |
+      v
+答案 + (start, end) 时间戳 + 帧缩略图 + 引用
 ```
 
-## Thống
+## 技术(Stack)
 
-- Phân khu vực cảnh: TransNetV2 (các hiện đại nhất 2024-26) hoặc PySceneDetect
-- ASR: Whisper-v3-turbo thông qua faster-whisper với dấu thời gian từ
-- VLM captioner + answerer: Gemini 2.5 Pro hoặc Qwen3-VL-Max hoặc Molmo 2
-- Địa điểm thời gian: bộ điều chỉnh TimeLens-100K hoặc VideoITG
-- Chỉ số: Qdrant với hỗ trợ đa vector (chốt đề / khung / bản sao)
-- UI: Next.js 15 với trình phát video HTML5 và hình ảnh nhỏ cảnh
-- Eval: ActivityNet-QA, NeXT-GQA, bộ dán nhãn tay tùy chỉnh 100 câu hỏi
-- Chỉ số chuẩn ảo giác: đếm và loại hành động phụ với nhãn tay
+- 场景分割:TransNetV2(202426年最先进水平) hoặc PySceneDetect
+- ASR: Thông qua nhanh hơn thì thầm 运行 Whisper-v3-turbo,带词级时间
+- VLM 描述 máy phát và câu trả lời:Gemini 2.5 Pro、Qwen3-VL-Max hoặc Molmo 2
+- 时序定位: trong TimeLens-100K trên tập luyện của bộ điều chỉnh, hoặc VideoITG
+- 索引:Qdrant 多向量支持(描述 /  / 转录)
+- 界面:Next.js 15,带 HTML5 视频播放器和场景缩略图
+- 评估:ActivityNet-QA、Next-GQA、 tự xây dựng 100 bài viết 标注集
+- 幻觉基准:带人工标签的计数与动作类子集
 
 ```figure
 cf-scene-index
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-1. **Ingest walker.**Tự chấp nhận URL YouTube hoặc MP4 địa phương. Tới mức 720p nếu cần thiết.`{video_id, file_path}`- Tôi không biết.
+1. **摄取遍历器（Ingest Walker）。** chấp nhận URL YouTube hoặc bản địa MP4── cần thời gian để lấy mẫu đến 720p──持久保存 `{video_id, file_path}`
 
-2. **Scene segmentation.**Tiếp tục TransNetV2 hoặc PySceneDetect để tạo `[{scene_id, start_ms, end_ms, keyframe_path}]`Mục tiêu 100 giờ: khoảng 6k-8k cảnh.
+2. **场景分割（Scene Segmentation）。**运行 TransNetV2 hoặc PySceneDetect, tạo `[{scene_id, start_ms, end_ms, keyframe_path}]`❖ mục tiêu 100 小时, khoảng 6000 8000 个场景──
 
-3. **ASR pass.**Chạy Whisper-v3-turbo trên âm thanh; xuất dấu thời gian ở mức từ; chia thành các đoạn văn bản mỗi cảnh.
+3. **语音识别处理（ASR Pass）。**Đối với các kênh truyền hình Whisper-v3-turbo,导出词级时间,切成逐场景转录片段──
 
-4. **VLM captioning.**Theo mỗi cảnh, gọi Gemini 2.5 Pro (hoặc Qwen3-VL-Max) với khung khóa và một mẫu caption ngắn.
+4. **VLM 描述生成（VLM Captioning）。**Đối với mỗi trường hợp, để tạo mô tả và cài đặt:
 
-5. **Multi-vector index.**Thu thập Qdrant với ba vector được đặt tên.`{video_id, scene_id, start_ms, end_ms, keyframe_url}`- Tôi không biết.
+5. **多向量索引（Multi-Vector Index）。**Qdrant 集合含三个命名向量──载荷(Payload):`{video_id, scene_id, start_ms, end_ms, keyframe_url}`
 
-6. **Query.**Câu hỏi ngôn ngữ tự nhiên phát ra ba câu hỏi dày đặc; hợp nhất với sự hợp nhất cấp bậc tương đối; top-k=5 cảnh.
+6. **查询（Query）。**Các vấn đề ngôn ngữ tự nhiên phát triển 3 lần 密查询, sử dụng倒数排名融合合并, giữ cho top-k=5 场景──
 
-7. **Temporal grounding.**Dạy bộ chuyển đổi kiểu TimeLens trên cảnh trên để tinh chỉnh cửa sổ (bắt đầu, kết thúc) trong cảnh.
+7. **时序定位（Temporal Grounding）。**Trong danh sách topmost场景运行 TimeLens 风格适配器, trong场景细化 (luật, kết thúc) 窗口
 
-8. **VLM synth.**Gọi Gemini 2.5 Pro với truy vấn + 3 clip cảnh đầu (như hình ảnh hoặc clip ngắn) + bản ghi.`(video_id, start_ms, end_ms)`Các trích dẫn.
+8. **VLM 综合生成（VLM Synth）。**Để hỏi, trước 3 个场景片段 (图像或短片) 转录调用 Gemini 2.5 Pro.`(video_id, start_ms, end_ms)`
 
-9. **Eval.**Thực hiện ActivityNet-QA và NeXT-GQA. Xây dựng một bộ tùy chỉnh 100 truy vấn. báo cáo độ chính xác tổng thể + phân chia từng lớp (số, hành động, mô tả).
+9. **评估（Eval）。**运行 ActivityNet-QA 和 NeXT-GQA, xây dựng 100 查询自定义集合──报告总体准确率与个类别明细:计数、动作、描述──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
 ```
 $ video-qa ask --url=https://youtube.com/watch?v=X "how many cars pass the intersection in the first minute?"
@@ -101,50 +101,50 @@ citations: [scene 3: 00:12-00:58]
           [frame preview at 00:14, 00:27, 00:44, 00:51, 00:57]
 ```
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-video-qa.md`Được cung cấp một URL YouTube hoặc video tải lên, đường ống chỉ mục cảnh và trả lời các câu hỏi với trích dẫn thời gian.
+`outputs/skill-video-qa.md`Đặt URL YouTube hoặc video, lưu thông đường dẫn đường dẫn cảnh, và sử dụng thời gian để trả lời câu hỏi.
 
-| Weight | Criterion | How it is measured |
+| 权重 | 标准 | 衡量方式 |
 |:-:|---|---|
-| 25 | Temporal grounding IoU | Intersection-over-union on held-out grounding set |
-| 20 | QA accuracy | NeXT-GQA and custom 100-query |
-| 20 | Ingest throughput | Hours of video per dollar spent |
-| 20 | UI and citation UX | Timestamp links, thumbnail strip, jump-to-frame |
-| 15 | Hallucination rate | Counting and action-type accuracy separately |
+| 25 | 时序定位交并比（Intersection-over-Union，IoU） | 留出定位集上的交并比 |
+| 20 | 问答准确率 | NeXT-GQA 与自建 100 查询集合 |
+| 20 | 摄取吞吐量 | 每美元处理的视频小时数 |
+| 20 | 界面与引用用户体验（UX） | 时间戳链接、缩略图条、跳转到帧 |
+| 15 | 幻觉率 | 分别报告计数与动作类准确率 |
 | **100** | | |
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thay đổi Gemini 2.5 Pro với Qwen3-VL-Max trên thẻ ghi chú.
+1. Mô tả giai đoạn sản xuất sẽ được chuyển đổi thành Qwen3-VL-Max.
 
-2. Giảm tích hợp khung hình mỗi cảnh thành một vector tập hợp thay vì nhiều vector. đo sự lùi hồi phục.
+2. Để phân tích các trường hợp, hãy đơn giản hóa thành một khối lượng quy mô (Pooled Vector), thay vì nhiều khối lượng.
 
-3. Xây dựng chế độ "đếm chặt chẽ": máy tổng hợp lấy mỗi phiên bản được đếm bằng một dấu thời gian và người dùng nhấp để xác minh.
+3. 构建严格计数模式:综合生成器提取每个被计数实例及其时间,用户点击验证――测量用户验证是否减少幻觉――
 
-4. Giá trị tiêu chuẩn: giờ xem video/đô trong ba lựa chọn VLM.
+4. Đối với tiêu thụ chi phí làm chuẩn bị: So sánh số giờ mỗi USD của 3 loại VLM, chọn điểm trung bình tốt nhất.
 
-5. Thêm bản ghi chép ghi âm của loa: chạy bản ghi chép ghi âm của loa trên âm thanh và nhúng bản ghi âm cho mỗi loa.
+5. 增加区分说话人转录:对音频运行 pyannote 说话人分离(Speaker Diarization),嵌入对说话人转录――演示Alice对 X说了什么?查询――
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Scene segmentation | "Shot detection" | Cutting video into scenes at shot boundaries |
-| Multi-vector index | "Caption + frame + transcript" | Qdrant collection with named vectors per representation |
-| Temporal grounding | "When exactly did it happen" | Refining the (start, end) window for a query answer |
-| Frame embedding | "Visual representation" | A vector embedding of a keyframe; used for scene-visual similarity |
-| RRF fusion | "Reciprocal rank fusion" | Merge strategy across multiple ranked lists; a classic hybrid-retrieval trick |
-| Counting hallucination | "Miscount" | Known failure mode of VLMs on "how many X" questions |
-| ActivityNet-QA | "Video-QA benchmark" | Long-form video QA accuracy benchmark |
+| 场景分割（Scene Segmentation） | “镜头检测（Shot Detection）” | 在镜头边界将视频切成场景 |
+| 多向量索引（Multi-Vector Index） | “描述 + 帧 + 转录” | Qdrant 集合为每种表示设置命名向量 |
+| 时序定位（Temporal Grounding） | “究竟何时发生” | 细化查询答案对应的 (start, end) 窗口 |
+| 帧嵌入（Frame Embedding） | “视觉表示” | 关键帧的向量嵌入，用于场景视觉相似度 |
+| 倒数排名融合（Reciprocal Rank Fusion，RRF） | “倒数排名融合” | 合并多个排序列表的策略，经典混合检索技巧 |
+| 计数幻觉（Counting Hallucination） | “数错” | VLM 回答“多少个 X”问题的已知失败模式 |
+| ActivityNet-QA | “视频问答基准” | 长视频问答准确率基准 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [AI2 Molmo 2](https://allenai.org/blog/molmo2) mở các trạm kiểm soát VLM
-- [TimeLens (CVPR 2026)](https://github.com/TencentARC/TimeLens) Địa ngục thời gian ở quy mô
-- [Gemini Video long-context](https://deepmind.google/technologies/gemini) tài liệu tham chiếu được lưu trữ
-- [VideoDB](https://videodb.io) CRUD-for-video API tham chiếu
-- [Twelve Labs Marengo + Pegasus](https://www.twelvelabs.io) Khán giả thương mại
-- [TransNetV2](https://github.com/soCzech/TransNetV2) Mô hình phân đoạn cảnh
-- [PySceneDetect](https://github.com/Breakthrough/PySceneDetect) thay thế mở cổ điển
-- [ActivityNet-QA](https://arxiv.org/abs/1906.02467) Định nghĩa đánh giá tham chiếu
+- [AI2 Molmo 2](https://allenai.org/blog/molmo2): mở VLM  kiểm tra điểm
+- [TimeLens（CVPR 2026）](https://github.com/TencentARC/TimeLens): quy mô lớn
+- [Gemini 视频长上下文](https://deepmind.google/technologies/gemini):托管参考
+- [VideoDB](https://videodb.io): video tăng lên edit sửa đổi xem API 参考
+- [Twelve Labs Marengo + Pegasus](https://www.twelvelabs.io): Kinh doanh
+- [TransNetV2](https://github.com/soCzech/TransNetV2): trường hợp phân chia mô hình
+- [PySceneDetect](https://github.com/Breakthrough/PySceneDetect): Chương trình mở rộng
+- [ActivityNet-QA](https://arxiv.org/abs/1906.02467): tham khảo đánh giá cơ sở

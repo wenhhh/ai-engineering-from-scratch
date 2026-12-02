@@ -1,138 +1,138 @@
-# Máy tải xuống lớn
+#                                                                                                                                                                                                                                                               
 
-> Việc đào tạo một mô hình ngôn ngữ bắt đầu từ lâu trước khi đi trước đầu tiên. Corpus phải được đưa lên đĩa, được nén, được sao chép, và có thể được địa chỉ, với câu chuyện về sơ yếu lý lịch đã được làm trước khi mạng giảm xuống 4%. Bài học này xây dựng một trình tải xuống trực tuyến kéo các mảnh bị nén, giải nén trên máy bay với Zstandard, dấu vân tay gần như sao chép thông qua MinHash cộng với hashing nhạy cảm với địa điểm, và viết một biểu hiện mảnh còn lại của đường ống dẫn có thể tin tưởng.
+> 语言模型训练远在第一次前向传播前已经开始了. 语料必须落盘,解压,重并可寻址,而且断点恢复方案必须在网络下载到4%就断前准备好. 本课构建流式下载器,拉取压缩分片,使用Zstandard 边下载边解压,通过MinHash和局部哈希识别近重复,并写后续管线可以信任的分片清单.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 19 lessons 30-37
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 19 第 30–37 课
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Chuyển các đoạn phim từ xa với `urllib`và làm giảm nén với `zstandard`mà không cần phải đặt bộ nhớ toàn bộ tập tin.
-- Tái lại các tải xuống một phần bằng cách phát hành HTTP `Range`yêu cầu chống lại một sự bù đắp bằng byte được xác minh.
-- Xây dựng một chữ ký MinHash cho mỗi tài liệu và vỏ nó với LSH để các bản trùng lặp gần chạm vào.
-- Giả ra một bản biểu đồ phân mảnh với nội dung hash, kích thước byte, số tài liệu và phán quyết dedup.
+- 用 `urllib`流式读取远程分片,并用 `zstandard`解压,无需在内存缓冲整个文件──
+- 针对经验证字节偏移发发 HTTP `Range`Xin hãy phục hồi phần tải xuống
+- Đối với mỗi tài liệu xây dựng MinHash 签名, sử dụng 局部敏感哈希(Local-sensitive hashing,LSH) 分桶,让近重发生碰撞──
+- 输出包含内容哈希、字节大小、文档数量和去重判定分片清单(Shard manifest)
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Lần đầu tiên bạn tập luyện trên một bộ 200 GB mạng lưới giảm ở mức 41% và kịch bản xuất hiện với một `urllib`ngoại lệ. lần thứ hai nó giảm xuống mức 78%. 99% bạn đã viết lại vòng lặp ba lần. Hai lỗi bạn phải thiết kế cho từ phút đầu là sơ khai tải xuống một phần và xóa tài liệu trùng lặp. Cả hai đều có giải pháp nổi tiếng; cả hai đều thường bị bỏ qua vì đường ống bắt đầu như một dòng .`requests.get`gọi là răng lớn.
+Lần đầu tiên trong 200 GB 语料 trên bài tập, tải xuống mạng lên đến 41% gián đoạn, scripting `urllib`异常退出──第二次在78% 中断──等到99%,你已重写循环三次──从一开始就必须设计两种故障处理:部分下载恢复和重复文件移除──两者都有成熟方案,但经常被忽视,因为管线起初只是一行逐渐膨胀.`requests.get`调用。
 
-Resume là vấn đề HTTP.`Range`, khách hàng phải theo dõi sự bù đắp xác minh được so sánh với một bản ghi trên đĩa, và sự bù đắp xác minh phải tồn tại sau khi quá trình chết. Nếu sự bù đắp và tệp khác nhau thậm chí một byte, tải lại sẽ viết rác và corpus bị hư hỏng theo cách chỉ xuất hiện trong quá trình token hóa.
+恢复是HTTP 问题──服务器 phải tuân thủ `Range`, khách hàng phải dựa trên ghi chép đĩa để theo dõi sự chuyển hướng đã được xác minh, và để chuyển hướng này vẫn tồn tại sau khi quá trình chết.
 
-Sự sao chép là một vấn đề ký hiệu. Exact-hash dedup bỏ lỡ gần như sao chép: cùng một bài viết Wikipedia xuất hiện với ba chân phím khác nhau, cùng một tệp mã với tiêu đề giấy phép khác nhau, cùng một bài đăng trên blog với một tham số theo dõi trên mỗi liên kết. MinHash cộng với LSH bắt được chúng với chi phí phụ tuyến tính. Chi phí là một chữ ký mỗi tài liệu và một tìm kiếm vỏ mỗi chữ ký.
+去重(Deplication) là vấn đề ký tên. 精确哈希去重漏掉近重复: cùng Wikipedia 文章带三种不同的模板页脚, cùng mã文件带不同许可头, cùng blog文章的每个链接都带跟踪参数.
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart TD
-  Source[Remote shard URLs] --> Plan[Plan manifest entries]
-  Plan --> Download[Streaming GET with Range]
-  Download --> Verify[Hash partial bytes]
-  Verify -->|mismatch| Resume[Issue Range request]
-  Verify -->|match| Decompress[Stream through zstd]
-  Decompress --> Iterate[Iterate JSONL documents]
-  Iterate --> Sig[MinHash signature]
-  Sig --> Bucket[LSH bucket lookup]
-  Bucket -->|new| Keep[Append to shard]
-  Bucket -->|near-duplicate| Drop[Drop with verdict]
-  Keep --> Manifest[Update manifest entry]
+  Source[远程分片 URL] --> Plan[规划清单条目]
+  Plan --> Download[带 Range 的流式 GET]
+  Download --> Verify[计算部分字节的哈希]
+  Verify -->|不匹配| Resume[发起 Range 请求]
+  Verify -->|匹配| Decompress[流经 zstd 解压]
+  Decompress --> Iterate[迭代 JSONL 文档]
+  Iterate --> Sig[MinHash 签名]
+  Sig --> Bucket[LSH 桶查找]
+  Bucket -->|新文档| Keep[追加到分片]
+  Bucket -->|近重复| Drop[丢弃并记录判定]
+  Keep --> Manifest[更新清单条目]
   Drop --> Manifest
-  Manifest --> Done[Shard manifest emitted]
+  Manifest --> Done[输出分片清单]
 ```
 
-### Chuyển trực tuyến với `urllib`
+### 使用 urllib 流式传输(Streaming với `urllib`(văn)
 
-Thư viện tiêu chuẩn`urllib.request.urlopen`trả lại một vật thể giống như tệp.`zstandard.ZstdDecompressor().stream_reader`và các byte chảy từ mạng thông qua decompressor vào trình lặp tài liệu mà không bao giờ thực hiện các mảnh bị nén hoặc các mảnh bị nén trong bộ nhớ. chi phí bộ nhớ duy nhất là line buffer, chữ ký MinHash cho tài liệu hiện tại, và chỉ số LSH.
+标准库 `urllib.request.urlopen`返回类文件对象──将它包在 `zstandard.ZstdDecompressor().stream_reader`Trong khi đó, các chữ được chuyển từ mạng qua máy giải quyết sang văn bản, các chữ viết và phân giải không cần phải được vật lý hóa toàn thể đến nội dung.
 
-### Đặt lại với `Range`
+### 使用 Range 恢复(Tại lại với `Range`(văn)
 
-Người tải xuống viết hai tệp cho mỗi mảnh: mảnh tự và một `.partial.json`Địa điểm kiểm soát.`verified_bytes`- `expected_size`- `sha256_prefix`(được tính qua lần đầu tiên `verified_bytes`khi khởi động, trình tải xuống đọc điểm kiểm tra, tính lại `sha256_prefix`trên các byte trên đĩa, và chỉ tiếp tục nếu các hash tính toán lại phù hợp. Nếu hash sai, phần phần được loại bỏ và tải xuống bắt đầu lại từ byte không. Sự tham nhũng im lặng là không thể bởi vì các byte được xác minh được kiểm tra, không được giả định.
+Downloader cho mỗi phần viết hai file: phần bản thân và `.partial.json`检查点──检查点记录 `verified_bytes``expected_size``sha256_prefix`(对前 `verified_bytes`个字节计算)及来源 URL──启动时读取检查点,对磁盘字节重新计算 `sha256_prefix`, chỉ có tính toán phù hợp mới được phục hồi. Nếu tính toán sai, hãy bỏ phần tài liệu và tải lại từ phần 0.
 
-### MinHash cộng LSH
+### MinHash 加 LSH(MinHash cộng LSH)
 
-MinHash ước tính sự tương đồng Jaccard của hai bộ trong không gian cố định. Đối với một tài liệu, bộ là các vỏ bọc (n-gram chồng chéo) của văn bản của nó.`k`giá trị hash tối thiểu, một cho mỗi hàm hash độc lập. Hai tài liệu có sự tương đồng Jaccard `s`có khả năng`s`của việc đồng ý về bất kỳ thành phần nào của chữ ký.
+MinHash sử dụng không gian cố định ước tính hai tập hợp của Jaccard 相似度 (Jaccard tương tự) ⋅ đối với tài liệu, tập hợp là một phần của văn bản (Shingle,即重叠 n 元组) ⋅签名由`k`个最小哈希值组成, mỗi hàm哈希 độc lập một──两个文档的Jaccard相似度为 `s`Khi, ký kết bất kỳ một phần lượng tương tự có thể là`s`
 
-LSH sau đó nhóm các `k`các thành phần thành `b`băng tần `r`mỗi hàng, nơi `k = b * r`Hai tài liệu va chạm trong ít nhất một băng thông có khả năng`1 - (1 - s^r)^b`, là ngưỡng thâm hụt xung quanh giá trị của `s`Anh nghe nhạc`(b, r)`Thâm giới cho các loại khoá học điển hình là `s = 0.8`, mà các nghiên cứu của LSH tiếp cận với `k = 128`- `b = 32`- `r = 4`- Tôi không biết.
+LSH tái `k`个分量分成 `b`个带(Band), mỗi带 `r`行, trong số đó `k = b * r`◊ Hai tài liệu ít nhất là có khả năng gặp nhau trong một vòng`1 - (1 - s^r)^b`, qua `(b, r)`调节 của `s`值附近形成值──典型语料去重值为 `s = 0.8`,LSH nghiên cứu văn bản sử dụng `k = 128``b = 32``r = 4`đạt được giá trị này.
 
-### Bản ghi dấu như hợp đồng
+### 作为契约的分片清单(Bài báo ngắn như một hợp đồng)
 
-Khả năng xuất phát duy nhất của trình tải xuống là bản biểu diễn. Bản biểu diễn chứa, cho mỗi shard, URL, số lượng byte bị gỡ nén, số lượng tài liệu, số lượng tài liệu độc đáo sau khi dedup, và sha256 của tệp shard cuối cùng. Đánh giá theo dòng đọc biểu đồ, không phải danh sách thư mục. Nếu một mảnh vỡ bị thiếu hoặc sha256 của nó sai, biểu lộ cho biết giai đoạn tiếp theo từ chối bắt đầu. Bản biểu diễn là cạnh quyết định giữa "dữ liệu được tải xuống" và "dữ liệu được tải xuống và xác minh".
+Downloader's only lasting output is a list. Nó từng phần lưu URL, số chữ viết, số tài liệu, số tài liệu, và số tài liệu duy nhất của các file cuối cùng. Nếu phần nào bị thiếu hoặc không có danh sách, hãy để phần nào của các file này không khởi động.
 
 ```figure
 cap-corpus-downloader
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-- `ShardPlanner`- đọc một danh sách các URL mảnh và tạo ra các mục biểu hiện được lên kế hoạch.
-- `StreamingDownloader`- mở ra một `urllib`dòng với tùy chọn `Range`, viết vào một tệp tạm thời, cập nhật các `.partial.json`Checkpoint trên mỗi mảnh, và xác minh tiền tố Sha256 trên hồ sơ.
-- `ZstdDocIterator`- gói dòng file như trong `zstandard.ZstdDecompressor`và tạo ra một tài liệu cho mỗi dòng.
-- `MinHasher`- tạo ra một `k`- chữ ký thành phần cho một chuỗi sử dụng một gia đình cố định của hạt hash.
-- `LSHIndex`- ghi dấu hiệu của băng và báo cáo vụ va chạm.
-- `Dedup`- kết hợp hasher và index để gắn nhãn mỗi tài liệu `keep`hoặc `near_duplicate`cùng với thẻ nhận dạng của mảnh tương ứng.
-- `ManifestWriter`- thu thập số liệu thống kê mỗi phân khúc và viết `manifest.json`- Tôi không biết.
+- `ShardPlanner`:读取分片 URL 列表,生成规划中的清单条目──
+- `StreamingDownloader`: 打开可选带 `Range`của `urllib`流, viết vào tài liệu tạm thời, mỗi dữ liệu update `.partial.json`检查点,恢复时验证 sha256 前。
+- `ZstdDocIterator`:用 `zstandard.ZstdDecompressor`包装类文件流, mỗi行产出一个文档──
+- `MinHasher`: sử dụng một nhóm hash,为字符串生成 `k`分量签名.
+- `LSHIndex`:按带给签名分桶并报告碰撞──
+- `Dedup`组合哈希器与索引,将文档标签为 `keep`Hoặc`near_duplicate`,并附匹配分片 ID──
+- `ManifestWriter`:收集逐分片统计,写入 `manifest.json`
 
-Một bản demo ở dưới cùng của tệp tạo ra một cơ thể tổng hợp nhỏ trên đĩa, nén nó với `zstandard`, tải xuống nó qua một `file://`URL, sao chép và in sổ.
+文件底部演示在磁盘构建小型合成语料, dùng `zstandard`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `file://`URL tải xuống, đi lại và in lại
 
-Đi đi.
+运行:
 
 ```bash
 python3 code/main.py
 ```
 
-Bản kịch bản thoát khỏi số không và in một bản tóm tắt rõ ràng.
+脚本以零退出并印清单汇总――
 
-## Các mẫu sản xuất
+## 生产模式(Tình mẫu sản xuất)
 
-Bốn mô hình mở rộng bài học này thành những cơ thể thực sự.
+4 mô hình sẽ mở rộng cho thực tế
 
-**Checkpoint before write.**- `.partial.json`phải là `fsync`-ed trước khi các byte được thêm vào các shard. Nếu không một mất điện đảo ngược thứ tự: shard byte trên đĩa, checkpoint mà không có chúng, tiếp theo resume tin rằng nó có ít byte xác minh hơn nó làm, các byte hậu tố trùng lặp làm hỏng tệp. Checkpoint trước, sau đó viết. Đây là kỷ luật tương tự như một ghi chép viết trước.
+**先检查点，后写入（Checkpoint before write）。**Để phân đoạn thêm 字节前, phải đối với `.partial.json`执行 `fsync`△否则断电会使顺序颠倒:分片字节已落盘,检查点没有记录,下一次恢复认为已验证字节更少,重复追加后使文件损坏──先检查点,再写入,这与预写日志(Lập trước nhật ký) tuân theo cùng một纪律──
 
-**Sharded LSH index.**Một chỉ số LSH duy nhất trên toàn bộ bộ bộ phận không phù hợp với RAM ở thang đo 200 GB. Chia chỉ số LSH bằng băng tần hash đầu tiên, lưu trữ phân vùng trên đĩa, và chỉ tham khảo phân vùng mà chữ ký mới sẽ đổ bộ. Chi phí là một đĩa đọc thêm cho mỗi tài liệu; lợi ích là chỉ số LSH không còn là một ổ cứng memory trần.
+**分片 LSH 索引（Sharded LSH index）。**Với quy mô 200 GB, bao gồm toàn bộ các tài liệu ngôn ngữ, chỉ số LSH không được lưu trữ trong bộ nhớ. Theo phần đầu tiên, chỉ số LSH sẽ được lưu trữ trên đĩa, chỉ cần truy vấn các ký hiệu mới sẽ được đặt vào bộ nhớ.
 
-**Tombstone, not delete.**Những bản sao bị bỏ rơi được ghi lại trong bản ghi với phán quyết .`near_duplicate`và ID mảnh của tài liệu mà họ đã đâm vào. xóa chúng mất mối liên hệ giữa bản sao và người giữ nó. Tombstoning bảo tồn dấu vết kiểm toán và cho phép một con đường qua dòng chảy thay đổi ý kiến về ngưỡng.
+**使用墓碑，而非删除（Tombstone, not delete）。**丢弃的重复项 在清单中记录为 `near_duplicate`,并附与其碰撞的文档所在分片 ID;;删除会丢失重复项与保留项的关联;;墓碑;;墓碑) giữ lại kiểm toán线索,让下游流程能够重新考虑值;;
 
-**Per-shard sha256 in the manifest, plus a manifest sha256.**Bản thể tự nó nhận được một hàm hàm hash. Các giai đoạn lưu dưới xác minh hàm hash trước khi họ tin vào các mục nhập mỗi phần. Nếu không có điều này, biểu thức là bề mặt tấn công im lặng: một kẻ tấn công có thể chỉnh sửa một tập tin duy nhất có thể làm hỏng toàn bộ đường ống.
+**清单中逐分片 sha256，再加清单 sha256（Per-shard sha256 in the manifest, plus a manifest sha256）。**清单本身也必须有内容哈希──下游信任分片条 目前先验证清单哈希──否则清单将成为沉默攻击面: kẻ tấn công sửa đổi một tài liệu就能破坏整个管线──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Các mô hình sản xuất:
+生产模式:
 
-- **Resume on every CI run.**Các bộ chạy thông tin thông tin thông tin là tạm thời. người tải xuống phải đảm nhận một đĩa mới trong mỗi lần chạy và phục hồi từ cache hoặc từ xa. `--cache-dir`là một lá cờ hạng nhất.
-- **Dedup before tokenization.**Đánh giá token hóa đắt tiền. Đánh giá nó hai lần trên cùng một tài liệu là gấp đôi chi phí cho cùng một đường cong mất mát. Dedup là dòng tiền lên của token hóa, không phải dòng tiền xuống.
-- **Manifest as merge gate.**Các khóa học chạy đọc các biểu đồ sha256 từ một commit gắn. Một phiên bản tập dữ liệu mới đòi hỏi một commit biểu đồ mới.
+- **每次 CI 运行都可恢复（Resume on every CI run）。**Các máy vận chuyển CI là tạm thời, người tải phải giả định mỗi đĩa hoàn toàn mới, và từ kho hoặc từ xa phục hồi.`--cache-dir`Đó là một dấu hiệu.
+- **先去重，再分词（Dedup before tokenization）。**分词昂贵, xử lý cùng một tài liệu hai lần sẽ tăng gấp đôi chi phí, nhưng không mất lợi nhuận.
+- **清单作为合并门禁（Manifest as merge gate）。**训练 từ cố định提交读取清单 sha256。新数据集版本需要新的清单提交──代码与数据的联系依赖于 git,而不是口头约定──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-corpus-downloader.md`sẽ, trên một dự án thực sự, mô tả những URL cung cấp cho người tải xuống, cách thư mục điểm kiểm soát được đặt ra, chiều rộng và `(k, b, r)`Dùng số lượng máy tính trong phiên bản này sẽ tăng gấp 3 lần.
+Trong thực tế`outputs/skill-corpus-downloader.md`应说明: những URL nào để sử dụng trình tải về 检查点目录如何布局 去重用片段宽度和 `(k, b, r)`三元组,以及清单在版本控制中的位置──本课交付引擎──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một `--shingle-width`cờ và đo cách phán quyết dedup thay đổi ở độ rộng 3, 5, 9. Bảo vệ mặc định được chọn.
-2. Thêm hỗ trợ gzip bên cạnh zstd bằng cách ngửi các byte ma thuật.
-3. Thêm một `--resume-only`chế độ từ chối bắt đầu tải lại nếu không tìm thấy điểm kiểm soát. hữu ích trong CI để ngăn chặn một chạy không ngẫu nhiên kéo lại 200 GB.
-4. Di chuyển chỉ số LSH vào một tệp kệ hoặc sqlite và đo dung lượng so với biến thể trong bộ nhớ.
-5. Thêm một biểu đồ sha256 kiểm tra khi khởi động. trình tải xuống sẽ không thể đóng nếu biểu đồ trên đĩa không đồng ý với biểu đồ hash trong `manifest.lock`- Tôi không biết.
+1. 添加 `--shingle-width`标志,测量宽度 3、5、9 下去重判定变化,为默认值选择提供理由──
+2. 通过嗅探魔数字节,在 zstd 之外添加 gzip 支持──下载器不应要求调用者指定编解码器(Codec)──
+3. 添加 `--resume-only`模式, không kiểm tra điểm就拒绝新下载.
+4. LSH 索引 chuyển đến kệ hoặc các tệp, so sánh với dung lượng của phiên bản trong bộ nhớ.
+5. 启动时添加清单 sha256 检查――若磁盘清单与 `manifest.lock`中哈希不符, 下载器应默认拒绝运行(File closed)
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Shard | "A file" | A self-contained slice of the corpus with its own sha256, used as the unit of resume and dedup |
-| MinHash signature | "Fingerprint" | A `k`-component sketch of a set, where each component is the minimum of one independent hash over the set |
-| LSH band | "Bucket" | A group of `r` signature components used as a single bucket key for collision detection |
-| Verified bytes | "Resume offset" | Bytes on disk whose sha256 prefix matches the checkpoint; the only safe offset to resume from |
-| Manifest | "The index" | The single durable record of what the downloader produced, including content hashes |
+| 分片（Shard） | “一个文件” | 自包含语料切片，有自己的 sha256，是恢复与去重的单位 |
+| MinHash 签名（MinHash signature） | “指纹（Fingerprint）” | 集合的 `k` 分量摘要，每分量为一个独立哈希在集合上的最小值 |
+| LSH 带（LSH band） | “桶（Bucket）” | 一组 `r` 个签名分量，作为碰撞检测的单个桶键 |
+| 已验证字节（Verified bytes） | “恢复偏移（Resume offset）” | 磁盘上 sha256 前缀与检查点匹配的字节，是唯一安全恢复偏移 |
+| 清单（Manifest） | “索引（The index）” | 下载器产出内容的单一持久记录，包含内容哈希 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [RFC 7233](https://datatracker.ietf.org/doc/html/rfc7233)- HTTP Range yêu cầu, quy trình tiếp tục
-- [Zstandard format specification](https://datatracker.ietf.org/doc/html/rfc8478)- định dạng khung làm cho việc giải nén dòng chảy an toàn
-- [MinHash](https://en.wikipedia.org/wiki/MinHash)- gia đình chữ ký bài học này sử dụng
-- [Locality-sensitive hashing](https://en.wikipedia.org/wiki/Locality-sensitive_hashing)- quy trình liên kết phía sau ngưỡng khấu trừ
-- Giai đoạn 19 · 43 - HDF5 tokenized corpus tải xuống cung cấp
-- Giai đoạn 19 · 44 - lịch trình cosine tập trên corpus
-- Giai đoạn 19 · 45 - vòng AMP tiêu thụ lịch trình
+- [RFC 7233](https://datatracker.ietf.org/doc/html/rfc7233):HTTP Range Xin vui lòng,即恢复协议
+- [Zstandard 格式规范（Zstandard format specification）](https://datatracker.ietf.org/doc/html/rfc8478): make流式解压安全的格式
+- [最小哈希（MinHash）](https://en.wikipedia.org/wiki/MinHash): 本课使用的签名族
+- [局部敏感哈希（Locality-sensitive hashing）](https://en.wikipedia.org/wiki/Locality-sensitive_hashing): Đánh giá đằng sau
+- 阶段 19 第 43 课: downloader 供给的 HDF5 分词语料
+- 阶段 19 第 44 课: Trong ngữ pháp tập luyện các bộ phận
+- 阶段 19 第 45 课: sử dụng vòng tròn tự động hỗn hợp精度 (AMP) của调度

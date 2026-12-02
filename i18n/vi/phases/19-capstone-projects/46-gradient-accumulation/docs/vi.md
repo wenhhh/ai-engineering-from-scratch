@@ -1,46 +1,46 @@
-# Sự tích lũy dần
+# 梯度累积(Tăng độ tích lũy)
 
-> Tập luyện với một loạt hiệu quả mà bạn không thể đủ khả năng, một loạt nhỏ một lúc.
+> 个个微批次处理, 存储无法一次容量有效批量训练――缩减损失,延迟优化器更新,让梯度积累――
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 19 lessons 42 to 45
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 19 第 42 至 45 课
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thuộc tính hiệu quả của lô: `effective_batch = micro_batch * accum_steps`- Tôi không biết.
-- Thực hiện quy mô mất per micro batch để gradient tích lũy phù hợp với một batch hoàn toàn ngược lại.
-- Tẩy đồng bộ hóa tối ưu hóa cho đến micro-batch cuối cùng (sinc-on-last-step).
-- Đọc thông qua so với đường cong hàng hiệu quả và giải thích lợi nhuận giảm.
+- 推导有效批量 (đồng hiệu) 恒等式:`effective_batch = micro_batch * accum_steps * world_size`, trên một thiết bị sử dụng trong lớp học này`micro_batch * accum_steps`
+- 实现 từng lô nhỏ (Micro-batch) mất tích giảm, làm cho tích lũy độ phù hợp với một lô hoàn chỉnh chống lại lở truyền.
+- Cuối cùng một phần nhỏ sau đó nhảy qua máy biến đổi cùng bước, tức là cuối cùng cùng cùng cùng bước
+- 阅读吞吐量与有效批量曲线,解释收益递减――
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn muốn tập luyện ở một số lượng hiệu quả là 512 bởi vì đường cong mất mát là mượt mà hơn và bước tối ưu hóa có ý nghĩa hơn ở quy mô đó. Máy đẩy trên bàn chứa 32 ví dụ trước khi nó hết bộ nhớ. Lần thứ hai không phải là lựa chọn. Tự phân nửa mô hình không phải là một lựa chọn. Trùi trường đạt được trong năm 2017 và không bao giờ ngừng sử dụng là chạy 16 lần đi ngược, để các gradient tích lũy bên trong các bộ đệm tham số, và chỉ bước vào tối ưu hóa khi số lượng đạt đến mục tiêu.
+Bạn mong đợi số lượng hiệu quả là 512, vì đường cong mất mát mượt mà hơn, tối ưu hóa ở quy mô này mới được cập nhật hợp lý hơn. n máy đẩy trên bàn chỉ có thể chứa 32 mẫu, không có nhiều hơn nữa trong bộ nhớ. n lượng tăng gấp đôi không thể thực hiện, mô hình giảm một nửa cũng không thể thực hiện.
 
-Nguy cơ là mất mát không còn là số lượng giống như nó ở lô lớn hơn. Sự tham nhũng chéo của 16 lô nhỏ được tổng hợp một cách ngây thơ là 16 lần mất mát của một lô đầy đủ. Không có quy mô, hướng nghiêng là đúng nhưng quy mô là sai, và bước tối ưu hóa là 16 lần quá lớn. Giải pháp là một phân chia. Giải pháp cũng dễ quên.
+风险 là mất mát không còn giống như khi giao dịch lớn hơn. Thêm trực tiếp thêm 16 lô nhỏ hơn, sẽ nhận được 16 lần mất mát của toàn bộ lô. Không giảm khi hướng thang đúng, chiều rộng sai, bước tối ưu hóa tăng lên 16 lần.
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart LR
-  start[start] --> zero[zero grads]
-  zero --> mb1[micro batch 1: forward + scaled backward]
-  mb1 --> mb2[micro batch 2: forward + scaled backward]
+  start[开始] --> zero[清空梯度]
+  zero --> mb1[微批次 1：前向 + 缩放后反向]
+  mb1 --> mb2[微批次 2：前向 + 缩放后反向]
   mb2 --> dots[...]
-  dots --> mbN[micro batch N: forward + scaled backward + sync]
-  mbN --> step[optimizer step]
-  step --> next[next effective step]
+  dots --> mbN[微批次 N：前向 + 缩放后反向 + 同步]
+  mbN --> step[优化器更新]
+  step --> next[下一个有效步骤]
 ```
 
-Hợp đồng ngắn:
+契约很短:
 
-- Lối mất cho mỗi micro-batch được chia bằng `accum_steps`trước đây`backward()`PyTorch tổng hợp các gradient thành `param.grad`mặc định; chia đẩy số tiền chạy trở lại quy mô đúng.
-- Các bước tối ưu hóa phát ra một lần cho mỗi lô hiệu quả, sau khi micro-batch cuối cùng trở lại. bước giữa tích lũy lệch mọi tham số phần còn lại của chạy phụ thuộc vào.
-- Tình trạng tối ưu hóa (giờ đệm khoá, khoảnh khắc Adam) tiến lên một lần cho mỗi bước hiệu quả, không phải một lần cho mỗi micro-batch.
-- Trên một thiết bị duy nhất, đây là kế toán.`no_sync`ngữ cảnh bỏ qua gradient all-reduce; micro-batch cuối cùng giảm gradient tích lũy đầy đủ trong một lần thay vì trả chi phí mạng N lần.
+- Mỗi lô nhỏ bị mất là`backward()``accum_steps`PyTorch 默认将梯度累加到 `param.grad`,除法将运行中的总和拉回正确尺度──
+- Sau khi một loạt nhỏ cuối cùng được truyền ngược, mỗi loạt hiệu quả chỉ kích hoạt một lần cập nhật tối ưu hóa.
+- 优化器状态 (动量缓冲区, Adam 矩) mỗi bước hiệu quả được tiến hành một lần, chứ không phải mỗi lô một lần, nếu không chỉ số chuyển động trung bình (Exponential moving average) sẽ nhận được tỷ lệ sai, quá nhanh đi hoàn thành调度.
+- Trên một thiết bị duy nhất, đó chỉ là quản lý số lượng; trong nhiều tập hợp quy trình, mô hình tương tự sẽ không phải là thứ cuối cùng của các tập hợp nhỏ trong`no_sync`上下文, nhảy qua thang hoàn toàn归约(All-reduce) ・・・ cuối cùng các lô nhỏ lần một lần归约全部累积梯度, tránh thanh toán N 次网络成本。
 
-### Bằng chứng tương đương trong mã
+### 用代码证明等价性 (Đi chứng bằng cấp trong mã)
 
 ```python
 loss = criterion(model(x_full), y_full)
@@ -48,7 +48,7 @@ loss.backward()
 opt.step()
 ```
 
-tương đương với
+等价于:
 
 ```python
 for x, y in chunks(x_full, y_full, n):
@@ -57,95 +57,95 @@ for x, y in chunks(x_full, y_full, n):
 opt.step()
 ```
 
-đến thứ tự tổng điểm nổi. Buffer gradient tích lũy ở cuối vòng lặp là cùng một tensor mà một loạt hoàn toàn ngược lại sẽ tạo ra. mã bài học khẳng định điều này với sự khác biệt max-abs dưới 1e-4 trong`equivalence_check`- Tôi không biết.
+Sự khác biệt chỉ xuất phát từ các điểm tìm kiếm và thứ tự.`equivalence_check`Trung断言最大绝对差小于 1e-4, xác nhận điểm này.
 
-### Đi đâu là chi phí
+### 成本在哪里(Trong đâu có chi phí đi)
 
-Mỗi micro-batch chi phí một phía trước và một phía sau.`outputs/accum-curve.json`cho thấy những gì xảy ra khi lô hiệu quả phát triển ở lô nhỏ cố định:
+Mỗi khối nhỏ cần một lần chuyển về phía trước và ngược lại để truyền đi.`outputs/accum-curve.json`Các đường cong dung lượng cho thấy các khối lượng nhỏ cố định, tăng lượng hiệu quả sẽ xảy ra:
 
 ```mermaid
 flowchart TD
-  micro[fixed micro batch] --> small[small accum: low loss noise budget, high stepper churn]
-  micro --> large[large accum: smooth loss, optimizer step rare]
-  small --> sps1[samples per second saturates at hardware limit]
-  large --> sps2[samples per second still hits hardware limit]
-  sps1 --> note[total samples per optimizer step scales linearly with accum]
+  micro[固定微批次] --> small[累积少：损失噪声预算低，优化器频繁更新]
+  micro --> large[累积多：损失平滑，优化器少更新]
+  small --> sps1[每秒样本数在硬件上限饱和]
+  large --> sps2[每秒样本数仍达到硬件上限]
+  sps1 --> note[每次优化器更新的总样本数随累积线性增长]
   sps2 --> note
 ```
 
-Không có bữa trưa miễn phí.`accum_steps`thay đổi là sự khác biệt của ước tính gradient: với cùng ngân sách tường bạn đã thực hiện ít bước tối ưu hóa hơn nhưng mỗi bước được trung bình trên nhiều mẫu. Văn học xử lý lô lớn và lô nhỏ như các vấn đề tối ưu hóa khác nhau; bài học ở đây là cơ học, không phải thống kê.
+Không có lợi nhuận miễn phí.`accum_steps`翻倍, mỗi lần tối ưu hóa mới thực tế mất thời gian cũng gấp đôi. Sự thay đổi là tỷ lệ ước tính khác nhau: trong cùng thời gian thực tế ngân sách, tối ưu hóa mới ít hơn, nhưng mỗi lần trung bình nhiều hơn các mẫu.
 
 ```figure
 cc-grad-accumulation
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`là vật thể có thể chạy được. Nó làm ba điều.
+`code/main.py`Có thể vận chuyển giao hàng, hoàn thành ba điều.
 
-### Bước 1: Kiểm tra tương đương
+### 第 1 步:等价性检查(Bước 1: kiểm tra tương đương)
 
-`equivalence_check()`xây dựng hai bản sao của cùng một mạng với cùng một hạt giống. Một thấy một lô 16 mẫu trong một lần đi về phía trước.`max_abs_diff < 1e-4`- Tôi không biết.
+`equivalence_check()`Sử dụng cùng một giống để xây dựng hai bản sao của cùng một mạng. Một lần trước hướng xử lý 16 tập hợp mẫu, một lần khác xử lý bốn khối dữ liệu của 4 mẫu, và sẽ mất đi chia thành bốn.`max_abs_diff < 1e-4`
 
-### Bước 2: mô hình đồng bộ hóa bước cuối cùng
+### 第 2 步:末步同步模式(Bước 2: mô hình đồng bộ bước cuối cùng)
 
-`train_one_optimizer_step`Đi bộ các lô vi nhỏ. cho mỗi lô vi nhỏ trừ lần cuối cùng nó vào.`no_sync_context(model)`. Trong một quá trình duy nhất, ngữ cảnh là không hoạt động; trên DDP đây là nơi mà gradient tất cả giảm được bỏ qua.`sync_counter`ghi lại bao nhiêu lần chúng tôi rời khỏi phạm vi no_sync; cho N micro-batch số là một cho mỗi bước hiệu quả, không phải N.
+`train_one_optimizer_step`Trong từng phần, trừ cuối cùng, mọi người đều vào.`no_sync_context(model)`Trong các quá trình đơn, các quy trình phân tán đều có tính toán tương tự.`sync_counter`记录离开 no_sync 范围次数;N 个微批次, mỗi bước hiệu quả tính toán là một, chứ không phải là N。
 
-### Bước 3: đường cong thông qua
+### 第 3 步:吞吐量曲线(Bước 3: đường cong thông qua)
 
-`sweep_effective_batches`chạy cùng một mô hình với một micro-batch cố định và một danh sách các bước tích lũy.
+`sweep_effective_batches`Với số lượng các tập hợp nhỏ và một tập hợp tích lũy hoạt động trên cùng mô hình, mỗi tập hợp lập ghi lại:
 
-- `samples_per_sec`: tổng số mẫu được nhìn thấy chia theo thời gian tường
-- `median_step_ms`: 50 phần trăm cho mỗi bước hiệu quả
-- `sync_calls`: điểm tập thể được thực hiện
-- `avg_loss`: trung bình qua các bước tối ưu hóa của việc lau
+- `samples_per_sec`: đã xử lý tổng số mẫu trừ thời gian thực tế
+- `median_step_ms`: 50 phần trăm số lượng của mỗi bước hiệu quả mất thời gian
+- `sync_calls`:执行的集合通信点
+- `avg_loss`: trung bình mất mát trong mỗi bước tối ưu hóa
 
-Lượng sản xuất xuống `outputs/accum-curve.json`và có thể được sử dụng lại từ sổ ghi chép.
+输出写到 `outputs/accum-curve.json`, có thể sử dụng trong sổ cái
 
-Đi đi.
+运行:
 
 ```bash
 python3 code/main.py
 ```
 
-Các kịch bản in sự tương đương khác biệt, sau đó là bảng trôi, sau đó là con đường JSON. mã thoát 0
+脚本 theo in giá trị khác biệt 扫描格格和 JSON 路径,退出码为零──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Trong đào tạo sản xuất, sự tích lũy gradient sống sau một nút.`accumulation_steps = effective_batch // (micro_batch * world_size)`Các khung mà bạn không được phép sử dụng ở đây bao quanh cùng một vòng lặp, nhưng các bước là giống nhau: quy mô mất mát, bỏ qua đồng bộ hóa trên các máy vi mô không cuối cùng, tích lũy, bước một lần.
+Trong quá trình đào tạo sinh sản, gradience tích lũy bởi một điều chỉnh điều khiển.`accumulation_steps = effective_batch // (micro_batch * world_size)` Bảng không cho phép sử dụng khung cũng bao gồm cùng một vòng lặp, bước vẫn là: giảm lỗ, không kết thúc các lô nhảy qua cùng một bước, tích lũy, cập nhật một lần nữa.
 
-Ba mô hình trong tự nhiên:
+实际使用的三种模式:
 
-- Số lượng micro-batch được chọn để làm bão hòa bộ nhớ thiết bị. Bất cứ thứ gì nhỏ hơn sẽ lãng phí chu kỳ tăng tốc. Bất cứ thứ gì lớn hơn sẽ bị hỏng.
-- Các lô hiệu quả được chọn từ một lịch trình tốc độ học tập. Các lô hiệu quả lớn cần tốc độ học tập và nóng lên quy mô; đây là quy tắc quy mô tuyến tính được nói đến từ năm 2017.
-- Số tích lũy là cầu giữa hai và nút duy nhất bạn có thể tự do điều chỉnh vào thời gian chạy mà không cần viết lại bộ tải dữ liệu.
+- 微批次大小按占满设备内存选择――更小浪费加速器计算周期,更大会崩――
+- Có hiệu quả lượng theo tỷ lệ học tập điều chỉnh lựa chọn.
+- 累积次数连接二者, cũng là không viết lại dữ liệu tải về trên có thể tự do điều chỉnh trong vận hành.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-gradient-accumulation.md`bắt được công thức để một đồng nghiệp có thể thả nó vào một repo mới: giảm quy mô bởi `accum_steps`, bỏ qua đồng bộ hóa tối ưu hóa trên các vi mô không cuối cùng, bước tối ưu hóa một lần cho mỗi lô hiệu quả, ghi thông qua so với lô hiệu quả như JSON để giao dịch được nhìn thấy.
+`outputs/skill-gradient-accumulation.md`记录操作方案,便于同伴连接新仓库:损失按 `accum_steps`缩缩, không cuối cùng các lô nhảy qua trình tối ưu hóa cùng lúc, mỗi lô hiệu quả cập nhật một lần trình tối ưu hóa, ghi lại dung lượng và lô hiệu quả của JSON, để xem quyền lực
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Lại chạy lại với `--num-steps 100`và lấy mẫu biểu đồ mỗi giây so với lô hiệu quả.
-2. Thêm một biến thể quy mô sai (không phân chia) và hiển thị các tham số khác nhau ở bước 1 đối với tham chiếu.
-3. Thay đổi SGD với AdamW và xác nhận trạng thái tối ưu hóa tiến triển một lần mỗi bước hiệu quả, không phải một lần mỗi micro-batch.
-4. Hãy giới thiệu một thực `DistributedDataParallel``no_sync_context`xác nhận các cuộc gọi đồng bộ giảm N-1 cho mỗi lô hiệu quả.
-5. Thay đổi kiểm tra tương đương để so sánh hai phân chia nhỏ khác nhau (2 x 8 so với 4 x 4) và giải thích bất kỳ sự dung nạp nào bạn cần để thư giãn.
+1. 用 `--num-steps 100`Quét lại, vẽ lại số mẫu mỗi giây với quan hệ hàng loạt hiệu quả.
+2. 添加错误缩放变体(不做除法), hiển thị bước thứ 1 so với giá trị khác biệt của tham số tham khảo.
+3. Sử dụng AdamW thay thế SGD, xác nhận trạng thái tối ưu hóa mỗi bước hiệu quả tiến hành một lần, chứ không phải mỗi lô một lần.
+4. 引入真实 `DistributedDataParallel`包装器,将 `no_sync_context`路由到其方法── xác nhận mỗi lô hiệu quả của các cuộc gọi đồng bộ  giảm N-1──
+5.  sửa đổi kiểm tra giá cả, so sánh các phân chia nhỏ khác nhau  2 nhóm 8 个和 4 nhóm 4 个), giải thích cần phải mở rộng dung lượng khác nhau.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Micro batch | The batch you forward | The slice that fits in memory in a single forward pass |
-| Accum steps | Backward passes per step | Number of backwards summed before one optimizer step |
-| Effective batch | The batch | Micro batch times accum steps times data parallel world size |
-| Loss scaling | Divide by N | Per-micro-batch division so summed gradients match full batch |
-| Sync on last | Skip the rest | Only run the gradient collective on the last backward in the window |
+| 微批次（Micro batch） | 前向传播的批次 | 单次前向传播中能放入内存的切片 |
+| 累积步数（Accum steps） | 每步反向传播次数 | 一次优化器更新前累加的反向传播次数 |
+| 有效批量（Effective batch） | 批量 | 微批次大小乘累积步数再乘数据并行进程总数 |
+| 损失缩放（Loss scaling） | 除以 N | 每微批次做除法，使梯度总和匹配完整批次 |
+| 末步同步（Sync on last） | 跳过其余 | 只在窗口最后一次反向传播执行梯度集合通信 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- Các tài liệu PyTorch trên `DistributedDataParallel.no_sync`cho phiên bản sản xuất của trò chơi đồng bộ hóa bước cuối cùng.
-- Goyal et al., 2017, về quy mô tuyến tính cho đào tạo hàng loạt lớn, lý do truyền thống để quan tâm đến hàng loạt hiệu quả.
-- PyTorch phát hiện theo dõi các tương tác tích lũy gradient với độ chính xác hỗn hợp không mở rộng.
-- Các bài học giai đoạn 19 42 đến 45 bao gồm mô hình, bộ tải dữ liệu, tối ưu hóa và trình giảng dạy bài học này giả định.
-- Chương 47 của giai đoạn 19 bao gồm kiểm soát và tiếp tục để một cuộc chạy dài tích lũy tồn tại trong một nắp đồng hồ.
+- PyTorch của `DistributedDataParallel.no_sync`文档:末步同步技巧的生产版本──
+- Goyal 等人 2017 Big batch training线性缩放研究:关注有效批量经典理由──
+- PyTorch  vấn đề theo dõi: sự tương tác giữa độ tích lũy và độ chính xác hỗn hợp chống thu nhỏ.
+- 阶段 19 第 42 至 45 课: 本课假定已有的模型、数据载器、优化器及训练器基础──
+- 阶段 19 第 47 课: kiểm tra điểm và phục hồi,让长时间累积训练能应对运行时间限──

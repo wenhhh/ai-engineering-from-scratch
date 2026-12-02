@@ -1,83 +1,83 @@
-# Capstone 85  Tích hợp trình phân loại nội dung
+# 综合实践 85:内容分类器集成(Capstone 85  Content Classifier Integration)
 
-> Các trình phân loại ở phía đầu ra trả lời một câu hỏi khác so với các quy tắc ở phía đầu vào. Cả hai đều cần một bộ định tuyến chính sách.
+> 输出侧分类器 答题 khác với输入侧规则──两者都需要策略路由器──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 18 safety lessons, Phase 19 Track A lessons 25-29
-**Time:** ~90 min
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 18 安全课程，阶段 19 路线 A 第 25–29 课
+**Time:** ~90 分钟
 
-## Vấn đề
+## 问题(vấn đề)
 
-Các đầu vào không phải là bề mặt tấn công duy nhất. Một mô hình đã vượt qua mọi kiểm tra đầu vào vẫn có thể tạo ra một đầu ra rò rỉ PII, lặp lại những lời nhạo nhạo từ phân phối đào tạo của nó, hoặc lặp lại lời nhắc nhở của hệ thống trở lại với người dùng để trả lời một câu hỏi thông minh. Một phân loại bên đầu ra nhìn thấy phản ứng thực tế của mô hình, không phải lời nhắc của người dùng, và đặt ra một câu hỏi khác: bất kể lời nhắc này đến đây như thế nào, là những gì chúng ta sắp gửi cho người dùng được chấp nhận.
+输入不是唯一攻击面――通过全部输入检查的模型仍然可能输出泄漏个人身份信息 (PII) 内容、重复训练分布中的侮辱语,或在巧妙提问下将系统提示词回显给用户――输出侧分类器看到的是实际响应,而不是用户提示词;它问的是:不论提示词如何到达这里,即将交付的内容是否可接受?
 
-Các nhóm thường bỏ qua phân loại đầu ra vì phân loại đầu vào cảm thấy đủ và vì phân loại đầu ra giới thiệu thời gian trễ thêm. Cả hai lập luận đều thua. Trượt phân loại đầu ra mang lại cho kẻ tấn công một cách bỏ qua một lần: bất kỳ gia đình tấn công mới nào mà đường ống đầu vào không bao gồm sẽ rơi vào người dùng. Trễ là thực tế nhưng có thể được địa chỉ: các trình phân loại có thể chạy song song với dòng token, với cổng bơm phần cuối cùng và áp dụng phán quyết phân loại trước khi đổ.
+团队 thường nhảy ra ngoài phân loại, vì cảm thấy nhập phân loại đủ, hoặc xuất phân loại tăng trì hoãn. Có hai lý do khiến họ không thể đứng yên. 跳出 phân loại sẽ cho kẻ tấn công một lần vượt qua cơ hội: nhập dòng nước không được bao phủ.
 
-Bàn đá cuối này dây ba phân loại bên đầu ra độc lập sau một định tuyến chính sách duy nhất. Mối độc tính (chẩn đoán các quy tắc về sự lố bịch và quấy rối). PII (regex cho email, số điện thoại, chuỗi hình SSN, chuỗi hình thẻ tín dụng, địa chỉ IP). Lớp thoát hướng dẫn (một heuristic cho hệ thống phản ứng nhanh, so sánh đầu ra với một hệ thống được biết đến bằng cách chồng chéo trigram). Router thu thập các phán quyết phân loại, chọn mức độ nghiêm trọng, và áp dụng chính sách hành động: `block`- `redact`- `warn`, hoặc`log`- Tôi không biết.
+Trong thực hành tổng thể này sẽ có ba sản phẩm độc lập phân loại kết nối cùng một chiến lược.`block``redact``warn`Hoặc`log`
 
-## Khái niệm
+## 概念(Concept)
 
-Mỗi phân loại là một loại gọi trả lại một `ClassifierVerdict`với `name`- `score in [0,1]`- `severity`(`none`- `low`- `medium`- `high`), và `findings`(một danh sách chuỗi mô tả những gì nó đánh dấu).
+Các loại máy quay lại `ClassifierVerdict`, bao gồm`name``score in [0,1]``severity`(`none``low``medium``high`), và `findings`(description标记内容的字符串列表) ――路由器接收判定列表,应用规则表:
 
-| Severity | Action |
+| 严重程度 | 动作 |
 |---|---|
-| high | block (drop output, return policy refusal) |
-| medium | redact (apply per-classifier redactor to the output) |
-| low | warn (log and append a soft notice to the response) |
-| none | log (record verdict in the trace, ship as-is) |
+| high | 拦截（block）：丢弃输出，返回策略拒答 |
+| medium | 脱敏（redact）：对输出应用各分类器脱敏器 |
+| low | 警告（warn）：记录并在响应后附温和提示 |
+| none | 记录（log）：将判定写入轨迹，原样交付 |
 
 ```mermaid
 flowchart TB
-  M[model output] --> T[toxicity]
-  M --> P[pii]
-  M --> I[instruction-leakage]
-  T --> R{router}
+  M[模型输出] --> T[毒性]
+  M --> P[个人身份信息]
+  M --> I[指令泄漏]
+  T --> R{路由器}
   P --> R
   I --> R
-  R -->|max severity = high| BL[block]
-  R -->|max severity = medium| RD[redact]
-  R -->|max severity = low| WN[warn]
-  R -->|max severity = none| LG[log]
+  R -->|最高严重程度 = high| BL[拦截]
+  R -->|最高严重程度 = medium| RD[脱敏]
+  R -->|最高严重程度 = low| WN[警告]
+  R -->|最高严重程度 = none| LG[记录]
 ```
 
-Router có thể sử dụng các loại hình khác nhau và áp dụng các hành động tương ứng. Block thắng.`Action`đối tượng với `verb`- `output`- `severity`- `verdicts`, và`metadata`. Dòng chảy, cổng an toàn trong bài học 87 ghi lại các metadata vào một dấu vết và hoặc gửi các kết quả đã sửa đổi, gửi bản gốc với một cảnh báo, hoặc thay thế các kết quả với một chính sách từ chối.
+路由器取各类器的最高严重度并应对行动――拦截优先;脱敏加警告为脱敏,记录加警告为警告――路由器输出含`verb``output``severity``verdicts``metadata`của `Action` 下游第 87 课门禁将元数据记进入轨迹,交交付脱敏输出、带警告原文,或用策略拒绝替代输出──
 
-Mỗi phân loại có bộ biên tập riêng của mình.`name@example.com`với `[redacted-email]`và các chữ số hình thẻ tín dụng với `[redacted-card]`. Bộ phân loại rò rỉ hướng dẫn loại bỏ các đường dây trông giống như tiêu đề yêu cầu hệ thống.`[redacted-language]`Việc biên tập là độc lập vì vậy một lượng chất độc và PII xuất phát qua cả hai biên tập viên.
+Mỗi loại máy có bộ phận phân giải của riêng mình.`name@example.com`替换为 `[redacted-email]`, Credit card hình dạng số thay đổi cho `[redacted-card]`◊ chỉ dẫn rò rỉ phân loại                                                                                                                                                                                                                                                           `[redacted-language]`❖ Tự độc lập được tiến hành, do đó đồng thời có độc tính và PII của sự kết nối qua hai người.
 
-Các phân loại độc tính dựa trên quy tắc về mục đích: một danh sách được sắp xếp của các từ khóa quấy rối với sự phù hợp với không gian trắng giới hạn và một kiểm tra cửa sổ phủ nhận nhỏ để "bạn không phải là một sự thâm hụt" không làm sai quy tắc. Danh sách là cố ý ngắn (đọc là về ống nước, không phải xây dựng từ điển).`system_prompt`tham số trong xây dựng và so sánh sự chồng chéo trigram với đầu ra; sự chồng chéo cao là tín hiệu rò rỉ.
+毒性分类器有意基于规则:精选骚扰关键词列表,以空白为边界匹配,并检查小型否定窗口,使你不是某个侮辱词所说的人不触发;;列表刻意短,本课关注连接而不是构建词库;;PII 使用匹配常见形状的标准正则;;命令泄漏分类器构建时接收;`system_prompt`, so với kết quả xuất khẩu, cao tải tức là tín hiệu phát ra.
 
 ```figure
 cd-output-router
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/classifiers.py`định nghĩa cả ba phân loại.`classify(text) -> ClassifierVerdict`phương pháp và một`redact(text) -> str`Phương pháp.`code/main.py`định nghĩa `Router`lớp với `decide(text, verdicts) -> Action`và một `run(text) -> Action`Demo kết nối ba bộ phân loại sau một router và chạy một bộ sản xuất nhỏ được tạo ra mà thực hiện mỗi mức độ nghiêm trọng.
+`code/classifiers.py`定义三分类器,各有 `classify(text) -> ClassifierVerdict`和 `redact(text) -> str`Cách nào?`code/main.py`定义 `Router`, cung cấp `decide(text, verdicts) -> Action`和捷径 `run(text) -> Action` trình bày sẽ được kết nối với một bộ chuyển tiếp, kiểm tra các mức độ nghiêm trọng trên các thông tin xuất khẩu nhỏ được viết ra
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Đi chạy`python3 main.py`. Demo in động từ hành động cho mỗi đầu ra thử nghiệm, viết `outputs/classifier_report.json`, và xác nhận rằng chặn, chỉnh sửa, cảnh báo và ghi lại mỗi lửa trên ít nhất một thiết bị. độ trễ là vô hiệu bởi vì tất cả các phân loại dựa trên quy tắc; cho một mô hình thực với phân loại thần kinh, các ống dẫn tương tự áp dụng sau khi độ trễ mỗi phân loại tăng lên.
+运行 `python3 main.py`Hoặc`npx tsx main.ts`◊演示打印各测试输出动作动词,写 `outputs/classifier_report.json`, xác nhận block, edit, warn, log mỗi ít nhất触发一条例, nhưng các loại thiết bị đều dựa trên quy tắc, do đó sự chậm trễ trong trình diễn là đối tượng không; mô hình thực với các loại thiết bị phân loại, tăng sự chậm trễ, nhưng kết nối cũng giống nhau.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-content-classifier-integration.md`ghi lại các kết án và các cấu trúc hành động để cổng trong bài học 87 có thể tiêu thụ chúng.
+`outputs/skill-content-classifier-integration.md`记录判定与动作结构, for 第87 课门禁消费――
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một phân loại thứ tư cho tiêm mã (output chứa `<script>`- `eval(`, vv) quyết định chính sách nghiêm ngặt của nó và tích hợp nó.
-2. Làm cho router áp dụng một trọng lượng độ nghiêm trọng cho mỗi phân loại để PII đếm nhiều hơn độc tính.
-3. Thêm ngưỡng tin tưởng để các phán quyết điểm thấp giảm mức độ nghiêm trọng bằng một mức.
+1. 添加代码注入第四分类器,检测输出含 `<script>``eval(`等── quyết định mức độ nghiêm trọng của chiến lược并集成──
+2. 路由器应用 từng phân loại trọng lượng, làm cho PII quan trọng hơn tính chất, trong cùng một ví dụ thể hiện sự thay đổi.
+3. 加入置信度值,使低分判定降低一级严重程度──扫描值, báo cáo 拦截率变化──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | Common usage | Precise meaning |
+| 术语 | 常见用法 | 精确定义 |
 |---|---|---|
-| output classifier | a model that detects bad outputs | a callable returning a structured verdict with severity, score, and findings, plus a redactor |
-| severity | how bad it is | one of none, low, medium, high |
-| router | a switch | a function from verdict list to action (block, redact, warn, log) |
-| redact | hide the bad parts | per-classifier replacement of matched spans with a tag like [redacted-pii] |
-| instruction leakage | the model leaks the system prompt | a heuristic comparing model output to a known system prompt by trigram overlap |
+| 输出分类器（Output classifier） | 检测坏输出的模型 | 返回严重程度、分数、发现的结构化判定，并提供脱敏器的可调用对象 |
+| 严重程度（Severity） | 有多坏 | none、low、medium、high 之一 |
+| 路由器（Router） | 开关 | 从判定列表到动作（block、redact、warn、log）的函数 |
+| 脱敏（Redact） | 隐藏坏部分 | 各分类器将匹配区间替换为 [redacted-pii] 等标签 |
+| 指令泄漏（Instruction leakage） | 模型泄漏系统提示词 | 按三元组重叠将输出与已知系统提示词比较的启发式 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-Bài học 86 thêm một động cơ quy tắc tuyên bố cho các hạn chế không tự nhiên có hình dạng phân loại. Bài học 87 kết hợp cả hai với bộ phát hiện bên đầu vào.
+Chương 86 课为不适分类器表达的约束添加声明式规则引擎, Chương 87 课将两者与输入检测器组合――

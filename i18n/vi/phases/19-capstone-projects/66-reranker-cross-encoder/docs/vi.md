@@ -1,139 +1,139 @@
-# Cross-Encoder Reranker
+# 交叉编码器重排器(Cross-Encoder Reranker)
 
-> Một bộ mã hóa hai chữ cái nhúng truy vấn và tài liệu độc lập. Một bộ mã hóa chéo kết nối chúng và đọc cả hai cùng một lúc. Bộ mã hóa chéo là người đọc thông minh nhất và chậm nhất. Được sử dụng như một giai đoạn thứ hai trên top-k của bộ mã hóa hai chữ cái, nó tự trả tiền cho chính nó.
+> 双编码器独立嵌入查询和文档――交叉编码器将两者拼接并同时阅读――交叉编码器理解最强,也最慢――将它作为双编码器前 k 项后的第二阶段,就能收回成本――
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 11 lesson 06 (RAG), Phase 11 lesson 07 (advanced RAG); Phase 19 Track B foundations (lessons 20-29); Phase 19 lesson 65 (hybrid retrieval feeding this stage)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 11 第 06 课（RAG）、07 课（高级 RAG）；阶段 19 路线 B 基础（第 20–29 课）；阶段 19 第 65 课（为本阶段提供输入的混合检索）
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
-- Hóa ra một máy lấy lại bộ mã hóa hai từ một bộ phân định lại bộ mã hóa chéo bằng hình dạng đầu vào, số lượng tham số và chi phí cho mỗi truy vấn.
-- Thực hiện một mã hóa chéo nhỏ từ đầu như một khối biến thể tiêu thụ một chuỗi đóng gói (query, tài liệu) và phát ra một quy mô liên quan duy nhất.
-- Đưa dây một đường ống thu hồi sau đó xếp hạng lại hai giai đoạn: lấy top-N với một retriever rẻ, xếp hạng lại N lên top-K với cross-encoder, trả lại K.
-- Đo sự đổi giá giữa độ trễ và chất lượng trên một bộ đồ cố định nhỏ và chọn đúng N cho một ngân sách độ trễ nhất định.
+## Học tập mục tiêu (Sự học tập mục tiêu)
+- Từ hình dạng nhập, số lượng và mỗi truy vấn phân biệt phân biệt hai bộ kiểm tra và bộ kiểm tra giao thông.
+- Từ零实现小型交叉编码器: dùng Transformer 块读取打包的(查询,文档)序列,输出单个相关性标量──
+- 连接先检索后重排的两阶段流水线:低成本检索器取前 N 项,交叉编码器将 N 项重排为前 K 项,返回 K 项。
+- Trong các phương tiện cố định nhỏ đo lường chậm và cân bằng chất lượng, cho một ngân sách chậm nhất định chọn phù hợp N:
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một bộ mã hóa hai mã hóa lập bản đồ truy vấn và tài liệu vào cùng một không gian vector và xếp hạng theo cosine. Hai mã hóa không bao giờ nhìn thấy nhau. Mô hình phải nén tất cả những gì hữu ích về một tài liệu thành một vector duy nhất, mù quai. Điều này nhanh chóng - một nhúng mỗi tài liệu tại thời gian chỉ mục và một trong mỗi truy vấn tại thời gian truy vấn - và đó là cách duy nhất để xếp hạng ở quy mô corpus.
+双编码器 (từ 2 bộ mã hóa) sẽ truy vấn và tài liệu được hiển thị vào cùng một không gian khối lượng, theo thứ tự tương tự của chuỗi.
 
-Chi phí là độ chính xác. Hai tài liệu có cùng chủ đề chung có thể có nội dung gần giống nhau ngay cả khi một trong số họ trả lời câu hỏi và người khác không. Bi-encoder không thể phân biệt chúng.
+代价是精确性── toàn bộ hai tài liệu cùng chủ đề, được nhúng có thể gần như giống nhau, ngay cả khi một trong số đó trả lời truy vấn, một khác không có──
 
-Một mã hóa chéo giải quyết vấn đề này bằng cách đọc truy vấn và tài liệu cùng nhau. Mô hình nhận `[query] [SEP] [document]`như một chuỗi đơn, chạy sự chú ý đầy đủ trên toàn bộ kết hợp, và tạo ra một biểu tượng liên quan.
+交叉编码器(Cross-encoder) thông qua cùng đọc truy vấn và tài liệu giải quyết vấn đề này――模型接收单一序列 `[query] [SEP] [document]`, thực hiện toàn bộ sau khi拼音, xuất một liên quan quan của các tiêu chuẩn.
 
-Chi phí là thông qua. Khi bộ mã hóa hai lần nhúng một lần và truy vấn mãi mãi, bộ mã hóa chéo chạy một lần cho mỗi cặp ( truy vấn, tài liệu). Đối với một tập hợp tài liệu 10 triệu là 10 triệu thông qua trước mỗi truy vấn. Không thể chạy trong ngân sách yêu cầu.
+代价是吞吐量──双编码器一次嵌入可反复查询,交叉编码器却要对每一个查询,档案) 对运行一次──1000万档案语料,每一次查询就需要1000万次前向传播,无法运行在请求预算中──
 
-Giải pháp là giai đoạn. Sử dụng bộ mã hóa hai để lấy top-N. Sử dụng bộ mã hóa chéo để xếp hạng lại N lên top-K. N nhỏ (50 đến 200) và nâng chất lượng của bộ mã hóa chéo tập trung ở nơi có ý nghĩa. Tổng thời gian trễ vẫn nằm trong ngân sách yêu cầu.
+Giải pháp là phân đoạn. Trước tiên sử dụng bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ xử lý bộ bộ xử lý bộ xử lý bộ bộ bộ xử lý bộ xử lý bộ bộ bộ xử lý bộ bộ bộ xử lý bộ bộ bộ bộ xử lý bộ bộ bộ xử lý bộ bộ bộ bộ bộ xử lý bộ bộ bộ bộ bộ xử lý bộ bộ bộ bộ bộ bộ bộ bộ xử lý bộ bộ bộ bộ bộ bộ bộ bộ xử lý bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ xử lý bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ xử lý bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ bộ
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart LR
-  Query[Query] --> Bi[Bi-Encoder Retriever]
-  Corpus[Corpus] --> Bi
-  Bi --> TopN[Top-N Candidates]
-  TopN --> Cross[Cross-Encoder]
+  Query[查询] --> Bi[双编码器检索器]
+  Corpus[语料] --> Bi
+  Bi --> TopN[前 N 个候选]
+  TopN --> Cross[交叉编码器]
   Query --> Cross
-  Cross --> TopK[Top-K Reranked]
+  Cross --> TopK[重排后的前 K 项]
 ```
 
-### Hình dạng đầu vào của cross-encoder
+### 交叉编码器的输入形状(Tình dạng đầu vào của cross-encoder)
 
-Bao bì tiêu chuẩn là `[CLS] query_tokens [SEP] document_tokens [SEP]`. Các đầu ra CLS- vị trí được đưa vào một đầu tuyến tính duy nhất mà xuất phát các tính chất liên quan. Một số thực hiện sử dụng trung bình-pooling thay vì CLS; sự khác biệt là nhỏ. Điểm là mô hình tạo ra một số cho mỗi cặp.
+标准打包方式 là `[CLS] query_tokens [SEP] document_tokens [SEP]` CLS  vị trí của xuất phát được đưa vào một đầu tuyến tính, xuất kết nối của các tiêu chuẩn.
 
-Một mã hóa chéo tham số 22M (được xuất bản `ms-marco-MiniLM-L-6-v2`(trung trọng) là điểm sản xuất điển hình.`bge-reranker-v2-m3`ở 568M tham số) được dành cho việc xếp hạng lại ngoài khơi hoặc cho xếp hạng lại trang đầu tiên khi K là nhỏ.
+22 triệu parameter của codec giao thông đã được phát hành`ms-marco-MiniLM-L-6-v2`权重类别) là lựa chọn sản xuất điển hình.`bge-reranker-v2-m3`(v) để lại cho các trang quay lại, hoặc K 很小的首页重排.
 
-### Tại sao bài học này dạy một đứa nhỏ
+### 本课为何训练微型模型 (Tại sao bài học này đào tạo một người nhỏ)
 
-Một mã hóa chéo thực sự là một bộ biến đổi mã hóa được điều chỉnh tốt. Trong sản xuất bạn tải một điểm kiểm soát và chạy nó. Trong bài học này mục tiêu là để cho bạn thấy hình dạng của mô hình và hình dạng của đường cong chất lượng trễ, không phải để đào tạo một ranker hiện đại. Vì vậy chúng tôi xây dựng một nhỏ `nn.Module`với một khối biến đổi, chú ý nhiều đầu (4 đầu mặc định) và một đầu hồi quy. Nó được khởi tạo theo cách xác định từ một hạt giống để demo có thể tái tạo mà không có trọng lượng trên đĩa.
+Trình chỉnh sửa giao thông thực sự là bộ chỉnh sửa sau khi được điều chỉnh.`nn.Module`, bao gồm một khối chuyển đổi 、多头注意力(默认 4头) và một đầu quay lại.
 
-Mô hình đồ chơi học hình dạng đúng từ bộ phận cố định: các cặp truy vấn-tài liệu có liên quan có điểm số dự đoán cao hơn so với các cặp không liên quan.
+玩具模型从固定语料学到正确关系:相关查询文档对对的预测分数高于不相关对对──端到端流水线重排双编码器输出,重排后的前 k 项与标准标签相关──
 
-### Tốc độ tương đương chất lượng
+### 延迟与质量 (trễ so với chất lượng)
 
-Các đường ống hai giai đoạn có một điều chỉnh: N. Thanh N từ 5 đến 100 trên một bộ truy vấn kéo dài và bạn có đường cong.
+两阶段流水线有一个可调度 N. 在留出查询集上从5到100扫描 N,便得到曲线.
 
-| N | Recall@1 of stage 2 | Cross-encoder forward passes per query | Latency |
+| N | 第二阶段 Recall@1 | 每查询交叉编码器前向传播次数 | 延迟 |
 |---|--------------------|---------------------------------------|---------|
-| 5 | 0.62 | 5 | low |
-| 20 | 0.81 | 20 | medium |
-| 50 | 0.86 | 50 | high |
-| 100 | 0.86 | 100 | very high |
+| 5 | 0.62 | 5 | 低 |
+| 20 | 0.81 | 20 | 中 |
+| 50 | 0.86 | 50 | 高 |
+| 100 | 0.86 | 100 | 很高 |
 
-Những con số trên là minh họa cho hình dạng, không phải là các thước đo từ thiết bị này. hình dạng là thực. luôn có một đầu gối khoảng 20 đến 50 ứng cử viên nơi nâng cấp xếp hạng lại bão hòa.
+Các số trên được sử dụng để chỉ định hình dạng đường cong, không phải là giá trị đo trên các ngôn ngữ cố định.
 
-Chọn N từ đường cong đánh giá cộng với ngân sách độ trễ. Cross-encoder không thể nâng hồi tưởng lên trên hồi tưởng của bi-encoder tại N, vì vậy một N thấp giới hạn chất lượng, không chỉ độ trễ.
+Theo định hướng đánh giá và lựa chọn ngân sách trì hoãn N. Các bộ biên tập giao thông không thể nâng cao tỷ lệ triệu hồi lên tỷ lệ triệu hồi hai bộ biên tập ở N.
 
 ```figure
 rerank-funnel
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-- `CrossEncoder`- một cái nhỏ `torch.nn.Module`: embedding token, một khối biến đổi với nhiều đầu chú ý và feedforward, trung bình đầu được tích hợp sản xuất một scalar.
-- `tokenize_pair(query, document)`- đóng gói hai chuỗi thành một chuỗi id duy nhất với các loại id đánh dấu ranh giới, xác định và stdlib.
-- `train_tiny(pairs)`- một lần qua đào tạo được giám sát trên một danh sách ba được dán nhãn bằng tay (query, tài liệu, liên quan), do đó mô hình tạo ra điểm số hợp lý trên thiết bị.
-- `rerank(query, candidates, top_k)`- giao diện sản xuất.
-- `pipeline(query, retriever, top_n, top_k)`- dòng chảy hai giai đoạn.
-- Một bản demo`main()`Nó tải các tập hợp từ mô hình bài học 65, lấy top-N, rranks lên top-K, in cả hai danh sách bên cạnh nhau, và báo cáo thời gian trễ của mỗi giai đoạn.
+- `CrossEncoder`:小型 `torch.nn.Module`, chứa các từ được đặt trong một khối biến thể với nhiều đầu tập trung và đầu đầu của mạng trước, cũng như đầu đầu đầu trung bình của một số lượng đầu đầu.
+- `tokenize_pair(query, document)`: Đặt hai chữ cái vào một chuỗi ID đơn, để đánh dấu biên giới, sử dụng tiêu chuẩn và xác định kết quả.
+- `train_tiny(pairs)`: trong việc kiểm tra các bài viết được thực hiện trên danh sách 3 nhóm, để tạo ra số lượng phân tích hợp về các bài viết cố định.
+- `rerank(query, candidates, top_k)`:生产接口。
+- `pipeline(query, retriever, top_n, top_k)`: 两阶段流程──
+- 演示 `main()`Theo số 65 课模式加载语料,检索前 N 项,重排为前 K 项,并排打印两个列表,报告各阶段延迟──
 
-Đi đi.
+运行:
 
 ```bash
 python3 code/main.py
 ```
 
-Kết quả xuất hiện cho thấy N trên cùng của bộ mã hóa hai, K trên cùng của bộ mã hóa chéo, và một bản tóm tắt thời gian. Bộ mã hóa chéo mất nhiều thời gian hơn mỗi cuộc gọi nhưng không chạy trên toàn bộ bộ. Tổng hai giai đoạn vẫn nằm trong ngân sách yêu cầu trong khi chọn câu trả lời mà bộ mã hóa chéo xếp hạng thứ hai hoặc thứ ba.
+输出展示双编码器前 N 项、交叉编码器前 K 项及计时摘要──交叉编码器 mỗi调用慢 hơn, nhưng sẽ không trải qua toàn bộ语料──两阶段总时间仍在请求预算内,同时选择双编码器原排在第二或第三的答案──
 
-## Các chế độ thất bại demo sẽ ẩn
+## 演示会掩盖的失效模式(Phản ứng thất bại demo sẽ ẩn)
 
-**Cross-encoder is not symmetric.** `rerank(q, d)`và `rerank(d, q)`Nếu bạn không tình cờ đổi, thì nhớ lại sẽ sụp đổ.
+**交叉编码器不对称。** `rerank(q, d)`Với`rerank(d, q)`分数不同──始终先输入查询──误换顺序会导致召回率骤降──
 
-**N is too low to expose the bug.**Nếu bạn đặt N = K, cross-encoder không thể sắp xếp lại; nó chỉ có thể cân nặng lại. thang máy trông giống như không. chọn N ít nhất ba lần K.
+**N 太小，无法暴露问题。**N = K 时, bộ biên tập giao thông có thể sắp xếp lại đối với K 个候选人, nhưng không thể đưa ứng cử viên mới vào phía trước K 名; top-K 召回率 sẽ không thay đổi, lợi nhuận trông giống như là vì零──N ít nhất lấy K 的三倍──
 
-**Training data leaks into the eval.**Nếu các cặp huấn luyện được dán nhãn bằng tay bao gồm các truy vấn đánh giá, xếp hạng lại trông kỳ diệu.
+**训练数据泄漏到评估。**Việc đào tạo đánh dấu nhân công đối với việc bao gồm các câu hỏi đánh giá, xếp hạng lại có vẻ kỳ lạ.
 
-**Production weights are dense.**Một mã hóa chéo tham số 22M là 88MB tại float32.
+**生产权重是稠密的。**2200.000 tham số giao thông lập trình thiết bị float32 chiếm 88MB.
 
-**Batching matters.**Một mã hóa chéo thực sự chạy các ứng cử viên N trong một lô. Bài học này làm điều đó trong`_batch_encode`, tạo ra các tensor ID và type-id với `torch.tensor(...)`và chạy một lần đi trước. Trượt batching và độ trễ nhân bằng N.
+**批处理很重要。**Thực tế giao thông biên tập sẽ N 个候选 được đặt vào một loạt các hoạt động.`_batch_encode`中实现: qua`torch.tensor(...)`构建批量 ID 和类型 ID 张量,再执行一次前向传播──不做批处理,延迟会乘以N──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Các mô hình sản xuất:
+生产模式:
 
-- Đặt bi-encoder, cross-encoder và N cùng nhau.
-- Cache đầu ra của re-ranker bằng (query, document_id) hash. cùng một truy vấn đối với một corpus ổn định rranks với cùng một thứ tự; cache hits mua cho bạn một cắt giảm độ trễ miễn phí.
-- Đăng điểm mã hóa chéo cấp 1. Một truy vấn có điểm số top-1 dưới ngưỡng cụ thể của corpus là một hit ngoài lĩnh vực; hiển thị nó cho LLM như "Tôi không tự tin".
+- Một bộ lập trình hai lập trình, bộ lập trình giao dịch và N.
+- 按(查询,文档 ID) 的哈希缓存重排器输出──同一查询在稳定语料上的重排序不变,缓存命中可直接降低延迟──
+- 记录排名第一的交叉编码器分数―― 首位分数低于语料特定值的查询,是领域外命中;应向LLM 传达我不知道──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học 68 đánh giá đường ống hai giai đoạn này từ đầu đến cuối. Bài học 69 dây này tái xếp sau máy thu hồi lai từ bài học 65 và phía trước máy phát điện câu trả lời.
+Chương 68 课端到端评估 课两阶段流水线. 第 69 课本重排器接在第 65 课混合检查器后, 答案生成器前. 课后排器是端到端系统的第二阶段.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Miêu tả N từ 5 đến 50 và vẽ recall@1 của đầu ra được xếp hạng lại. Tìm đầu gối trên thiết bị này.
-2. Cử lý mã hóa chéo cho mười thời đại thay vì một thời đại.
-3. Thay thế trung bình chia sẻ bằng một CLS-token đầu. So sánh sự hội tụ trên thiết bị này.
-4. Thêm một đầu mã hóa chéo thứ hai dự đoán một nhãn nhị phân "có câu trả lời này trong tài liệu". Sử dụng cả hai đầu khi suy luận; một để xếp hạng, một để ngưỡng.
-5. Thay thế định nghĩa giả định bi-encoder với một từ bài học 65 và chuỗi hai giai đoạn. đo sự thay đổi trong top-K so với bi-encoder một mình.
+1. Từ 5 đến 50 扫描 N, vẽ重排输出 recall@1, tìm thấy điểm quay của cố định语料
+2. Để phân phối các bộ lập trình tập luyện 10 vòng thay vì một vòng, đo từng vòng tích cực mẫu đối với số lượng phân đoạn.
+3. Sử dụng CLS 词元头替换平均值池化, trong các ngôn ngữ cố định so sánh tình hình thu nhập.
+4. 加入第二交叉编码器头,预测二元标签文档是否有这个答案──推理时同时使用两头,一排序,一作值判断──
+5. Phân tích định tính mô hình bộ lập trình hai lần thay thế cho phiên bản thứ 65 课,串联两阶段, đo so với chỉ sử dụng bộ lập trình hai lần trước K 项 thay đổi.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Bi-encoder | "Vector retriever" | Encodes query and doc independently; cosine ranks them |
-| Cross-encoder | "Reranker" | Encodes (query, doc) jointly; outputs one relevance scalar |
-| Two-stage pipeline | "Retrieve and rerank" | Cheap retriever returns N, expensive reranker keeps K |
-| N (candidate budget) | "Rerank pool" | The number of candidates the cross-encoder scores per query |
-| Mean-pooling head | "Mean of last hidden" | Average the encoder's last-layer outputs into one vector |
+| 双编码器（Bi-encoder） | “向量检索器” | 独立编码查询和文档，按余弦相似度排序 |
+| 交叉编码器（Cross-encoder） | “重排器” | 联合编码（查询，文档），输出一个相关性标量 |
+| 两阶段流水线（Two-stage pipeline） | “检索并重排” | 低成本检索器返回 N 项，高成本重排器保留 K 项 |
+| N（候选预算，candidate budget） | “重排池” | 每个查询由交叉编码器评分的候选数 |
+| 均值池化头（Mean-pooling head） | “最后隐藏层均值” | 将编码器最后一层输出平均成一个向量 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- Nogueira, Cho, "Passage Re-ranking with BERT", 2019 - giấy xếp hạng mã hóa chéo truyền thống
-- Reimers, Gurevych, "Sentence-BERT: Embeddings Sentence using Siamese BERT-Networks", 2019 - về các bộ mã hóa hai so với các bộ mã hóa chéo
-- [SentenceTransformers Cross-Encoders documentation](https://www.sbert.net/examples/applications/cross-encoder/README.html)
-- [BGE Reranker v2 model card](https://huggingface.co/BAAI/bge-reranker-v2-m3)
-- Giai đoạn 19 bài học 65 - máy thu hồi lai nuôi dưỡng giai đoạn xếp hạng lại này
-- Giai đoạn 19 bài học 68 - đánh giá đo lường nâng cấp này xếp hạng lại cung cấp
+- Nogueira、Cho: sử dụng BERT 的段落重排(Passage Re-ranking với BERT),2019: classic交叉编码器排序论文
+- Reimers、Gurevych:Sentence-BERT: sử dụng生 BERT 网络的句子嵌入(Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks),2019:双编码器与交叉编码器对比
+- [SentenceTransformers 交叉编码器（Cross-Encoders）文档](https://www.sbert.net/examples/applications/cross-encoder/README.html)
+- [BGE Reranker v2 模型卡（Model card）](https://huggingface.co/BAAI/bge-reranker-v2-m3)
+- 阶段 19 第 65 课: cho giai đoạn重排 cung cấp các bộ kiểm tra hỗn hợp nhập
+- 阶段 19 第 68 课: đo lường tái排收益的评估

@@ -1,102 +1,103 @@
-# Bài học Capstone 28: Hình ảnh có thể quan sát được với OTel GenAI Spans và Prometheus Metrics
+# 综合项目第 28 课: sử dụng OTel GenAI 跨度与 Prometheus 指标实现可观测性(Capstone Lesson 28: Quan sát bằng OTel GenAI Spans và Prometheus Metrics)
 
-> Một vòng xoay không có khả năng quan sát là một hộp đen có giá trị tiền bạc. Bài học này tay-roll một người xây dựng span phát ra các hồ sơ phù hợp với các quy ước ngữ nghĩa OpenTelemetry GenAI, viết chúng vào một tệp JSON-Lines một span mỗi dòng, và phơi bày các bộ đếm và histogram trong định dạng văn bản Prometheus.
+> Không có khả năng quan sát được) của một khung vận hành của một hệ thống thông minh, một hộp đen liên tục chi tiền.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 19 · 25 (verification gates), Phase 19 · 26 (sandbox), Phase 19 · 27 (eval harness), Phase 13 · 20 (OpenTelemetry GenAI), Phase 14 · 23 (OTel GenAI conventions)
-**Time:** ~90 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 第 19 阶段第 25 课（验证关卡）、第 26 课（沙箱）、第 27 课（评估框架），第 13 阶段第 20 课（OpenTelemetry GenAI），第 14 阶段第 23 课（OTel GenAI 约定）
+**Time:** 约 90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Xây dựng một lớp dữ liệu span được định hình theo các quy ước ngữ nghĩa OpenTelemetry GenAI.
-- Thực hiện một nhà xuất khẩu JSONL viết một khoảng thời gian tự lập mỗi dòng.
-- Xây dựng các bộ đếm và histogram với nhãn và biểu hiện định dạng văn bản Prometheus.
-- Bao tất cả các cuộc gọi trong một quản lý ngữ cảnh span ghi lại thời gian, tình trạng và ngoại lệ.
-- Kiểm tra rằng các phát sóng phát ra đi vòng qua `json.loads`và phù hợp với hình dạng của spec.
+- 构建符合OpenTelemetry GenAI 语义约定的跨度数据类──
+- 实现 JSON Lines(JSONL)导出器, mỗi行写入一个自包含跨度──
+- 构建带标签的计计器与直方图,并以普罗密斯 文本形式暴露──
+- Użu跨度上下文管理器 (Context Manager) gói bất kỳ đối tượng có thể điều chỉnh, ghi lại thời gian, trạng thái và bất thường.
+- 验证输出跨度可经 `json.loads`往返解析,并符合规范结构──
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một đại lý lập trình trong sản xuất sản xuất ba lớp đồ tạo mỗi lượt: một cuộc gọi mô hình, một thực hiện công cụ và một quyết định cửa kiểm tra.
+Trong sinh sản có thể tạo ra ba loại hồ sơ: mô hình sử dụng, dụng cụ thực hiện, kiểm tra và quyết định. Không có cấu trúc, không có cấu trúc.
 
-Chế độ thất bại đầu tiên là dấu vết bị mất. Có gì đó đã sai vào thứ Ba nhưng ghi lại duy nhất là một nhật ký trò chuyện 500 dòng. Không có ghi lại công cụ nào đã chạy, mất bao lâu, bao nhiêu token đã vào trong lời nhắc, hoặc cổng đã từ chối bất cứ điều gì.
+Một trong những mô hình thất bại là thiếu theo dõi. Một trong những vấn đề xuất hiện, tài liệu duy nhất là 500 bài viết. Không có tài liệu nào được sử dụng trong quá khứ.
 
-Phương thức thất bại thứ hai là dấu vết không thể phân tích được. Bộ đeo viết các span nhưng sử dụng tên trường ad-hoc của riêng mình. Không có gì trong Grafana, Honeycomb, Jaeger hoặc CLI địa phương có thể đọc chúng. Bất cứ công cụ nào tồn tại trong hàng của nhóm đều bị lãng phí vì các span không tiêu chuẩn.
+Thứ hai là không thể phân tích được. Các khung viết跨度, nhưng sử dụng tự tạo các字段name, Grafana, Honeycomb, Jaeger và các công cụ lệnh địa phương đều không thể đọc được. Vì跨度 không có tiêu chuẩn, các công cụ hiện có trong nhóm kỹ thuật không được sử dụng trên sân.
 
-Cách thất bại thứ ba là métrics không tổng hợp. Bạn có thể thấy một cuộc gọi công cụ chậm trong dấu vết, nhưng bạn không thể trả lời "tạm suất p95 của các cuộc gọi read_file trong giờ qua là gì?" bởi vì không có métrics, chỉ có dấu vết.
+Thứ ba là không có dấu chỉ tập hợp. Trong truy cập có thể thấy một lần缓慢工具调调, nhưng không thể trả lời trong quá khứ một giờ đọc_file 调用的第95 百分位 ((p95) 延迟是多少, vì chỉ có truy cập, không có dấu chỉ.
 
-Các quy ước ngữ nghĩa OpenTelemetry GenAI tồn tại chính xác cho điều này. Họ xác định một tập hợp nhỏ thuộc tính tiêu chuẩn mà các phát xạ trải dài trên các khung LLM chia sẻ. Nếu vòng xoáy của bạn viết các thuộc tính đó, mọi backend tương thích OTel có thể đọc chúng.
+OpenTelemetry GenAI 语义约定正是为此而存在. Nó xác định một小组 tiêu chuẩn thuộc tính, được sử dụng chung bởi các mô hình ngôn ngữ lớn.
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart TD
-  Call[tool call / model call / gate decision] --> Span["SpanBuilder.span()<br/>context manager"]
+  Call[工具调用 / 模型调用 / 关卡决策] --> Span["SpanBuilder.span()<br/>上下文管理器"]
   Span --> GenAI[GenAISpan<br/>trace_id / span_id / name<br/>attributes:<br/>gen_ai.system<br/>gen_ai.request.*<br/>gen_ai.usage.*<br/>start, end, status]
   GenAI --> Writer[JSONLWriter]
   GenAI --> Metrics[MetricsRegistry]
   Writer --> Traces[traces.jsonl]
-  Metrics --> Prom[/metrics text/]
+  Metrics --> Prom[/metrics 文本/]
 ```
 
-Mỗi hoạt động trong vòng xoắn tạo ra một span. một span có một trace id (the whole agent invocation), một span id (thử động này), một tên (ví dụ `gen_ai.chat`- `gen_ai.tool.execution`), thuộc tính theo các quy ước GenAI, thời gian bắt đầu và kết thúc, và một trạng thái.
+Mỗi hoạt động trong framework đều có thể tạo ra một bước trong quá trình thực hiện của các hoạt động trong framework.`gen_ai.chat``gen_ai.tool.execution`(■) phù hợp với các thuộc tính được quy định bởi GenAI ∞ bắt đầu và kết thúc thời gian, cũng như trạng thái
 
-Các công ước GenAI tiêu chuẩn hóa các khóa thuộc tính này: `gen_ai.system`(các nhà cung cấp nào, ví dụ:`anthropic`- `openai`), `gen_ai.request.model`(tình dạng mẫu), `gen_ai.request.max_tokens`- `gen_ai.usage.input_tokens`- `gen_ai.usage.output_tokens`- `gen_ai.response.model`- `gen_ai.response.id`- `gen_ai.operation.name`, cộng với các khóa cụ thể cho công cụ `gen_ai.tool.name`và `gen_ai.tool.call.id`- Tôi không biết.
+GenAI đã chuẩn hóa các tính năng này:`gen_ai.system`(ví dụ:`anthropic``openai`)`gen_ai.request.model`(模型标识)`gen_ai.request.max_tokens``gen_ai.usage.input_tokens``gen_ai.usage.output_tokens``gen_ai.response.model``gen_ai.response.id``gen_ai.operation.name`, cũng như các công cụ đặc biệt`gen_ai.tool.name``gen_ai.tool.call.id`
 
-Người xuất khẩu viết JSONL. Một đối tượng JSON mỗi dòng. Đây là định dạng đơn giản nhất có thể được công cụ dòng chảy có thể truyền, thu thập và nhập khẩu. Một người xuất khẩu OTel thực sự sẽ nói OTLP gRPC; người xuất khẩu JSONL của bài học là tương đương ngoại tuyến và thoát khỏi số không trên mỗi trạm làm việc.
+导出器 viết JSONL, mỗi dòng một đối tượng JSON. Đây là công cụ dưới đây có thể xử lý流式、grep 搜索和导入的最简单格式.
 
-Các số liệu sống bên cạnh các dấu vết. Một số lần tăng trên mỗi công cụ gọi: `tools_called_total{tool="read_file"}`. Một histogram ghi lại độ trễ quan sát: `tool_latency_ms{tool="read_file"}`Cả hai đều được phân phối theo định dạng trình bày văn bản Prometheus, đó là tiêu chuẩn thực tế cho các số liệu dựa trên kéo.
+Chỉ số và theo dõi lưu trữ.`tools_called_total{tool="read_file"}`直方图记录观察到的延迟:`tool_latency_ms{tool="read_file"}`                                                                                                                                                                                                                                                              
 
 ```figure
 trace-spans
 ```
 
-## Kiến trúc
+## 架构(Kiến trúc)
 
 ```mermaid
 flowchart LR
-  Harness[AgentHarness<br/>lessons 25-27] --> Span[SpanBuilder<br/>context mgr / attrs / status]
+  Harness[AgentHarness<br/>第 25–27 课] --> Span[SpanBuilder<br/>上下文管理器 / 属性 / 状态]
   Span --> Exporter[JSONLExporter<br/>traces.jsonl]
-  Span --> Metrics[MetricsRegistry<br/>counters / histograms]
-  Metrics --> Prom[Prometheus text<br/>exposition]
+  Span --> Metrics[MetricsRegistry<br/>计数器 / 直方图]
+  Metrics --> Prom[Prometheus 文本<br/>暴露格式]
 ```
 
-Nhà xây dựng span là một lớp nhỏ với một `span(name, attrs)`Phương pháp trả lại một người quản lý ngữ cảnh. Người quản lý ngữ cảnh ghi lại thời gian bắt đầu khi nhập, ghi lại thời gian kết thúc khi ra, gắn một ngoại lệ nếu một người được nâng lên, và đẩy thời gian hoàn thành cho người xuất khẩu.
+跨度构建器 là một loại nhỏ,`span(name, attrs)`方法返回上下文管理器──上下文管理器进入时记录开始时间,退出时记录结束时间; nếu xảy ra bất thường则附加异常信息,再将完成跨度送给导出器──
 
-Các bộ ghi số là hai chữ cái.`{(name, frozen_labels): int}`Các histogram lưu trữ các mẫu nguyên liệu trong một danh sách và phân phối theo chuỗi vào các vỏ histogram Prometheus tại thời điểm tiếp xúc.
+Chỉ số đăng ký được tạo thành từ hai chữ cái.`{(name, frozen_labels): int}`; hình ảnh trực tiếp sẽ giữ nguyên mẫu trong danh sách, được sắp xếp cho Prometheus hình ảnh trực tiếp bucket)
 
-## Những gì bạn sẽ xây dựng
+## 构建内容(Những gì bạn sẽ xây dựng)
 
-`main.py`tàu:
+`main.py`提供:
 
-1. `GenAISpan`Dataclass: trace_id, span_id, parent_span_id, tên, thuộc tính, start_unix_nano, end_unix_nano, trạng thái, status_message, sự kiện.
-2. `SpanBuilder`lớp với `span(name, attrs, parent=None)`quản lý bối cảnh.
-3. `JSONLExporter`lớp với `export(span)`Đó là một dòng.
-4. `Counter`và `Histogram`lớp cộng với`MetricsRegistry`- Tôi không biết.
-5. `prometheus_exposition(registry)`tạo ra các dạng văn bản.
-6. `wrap_tool_call(name)`một thiết kế trang trí phát ra một khoảng thời gian và cập nhật các métrics.
-7. Demo: tổng hợp một cuộc gọi đại lý hoàn chỉnh (gen_ai.chat span xung quanh tool spans), viết traces.jsonl, in bài báo Prometheus, thoát khỏi 0.
+1. `GenAISpan`数据类:trace_id、span_id、parent_span_id、name、attribut、start_unix_nano、end_unix_nano、status、status_message、events。
+2. `SpanBuilder`类, cung cấp `span(name, attrs, parent=None)`上下文管理器.
+3. `JSONLExporter`类,其 `export(span)`方法追加一行.
+4. `Counter``Histogram`类及 `MetricsRegistry`
+5. 生成文本格式输出 `prometheus_exposition(registry)`
+6. `wrap_tool_call(name)`装饰器(Dekorator),输出跨度并更新标标──
+7. 演示:合成完整的智能体调用(gen_ai.chat 跨度包围工具跨度),写入 traces.jsonl,打印 Prometheus 暴露文本,以退出码零结束。
 
-ID span và ID trace là chuỗi hex 16 byte, được tạo từ `os.urandom`. Điều đó phù hợp với bối cảnh theo dõi W3C của OTel. Người xuất khẩu không bao giờ ném; lỗi IO được xuất hiện nhưng dây đeo vẫn chạy.
+追踪标识是16 字节值(32 位十六进制字符),跨度标识是8 字节值(16 位十六进制字符),两者均截取自随机 `uuid4`十六进制串, phù hợp với OTel sử dụng của W3C Trace Context 长度规范──导出器从不抛出异常;输入输出错误会被报告,但框架继续运行──
 
-HISTogram có một bộ vỏ cố định (tầm định OTel cho độ trễ trong millisecond: 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, +Inf).
+直方图使用固定的毫秒级延迟桶边界(5、10、25、50、100、250、500、1000、2500、5000、10000、+Inf), đây là phiên bản ngắn gọn của OTel SDK 默认边界(
 
-## Tại sao được quấn bằng tay thay vì opentelemetry-sdk
+## Tại sao không sử dụng opentelemetry-sdk (tại sao được quét bằng tay thay vì opentelemetry-sdk)
 
-OTel Python SDK là một sự phụ thuộc thực sự. Nó cũng là vài ngàn dòng mã, nhiều quy trình cho người xuất khẩu OTLP, và chi phí thời gian chạy mà tràn ngập ngân sách bài học. Phiên bản xoay tay dạy định dạng dây. Trong sản xuất bạn cáp các thuộc tính tương tự vào SDK thực và nhận được người xuất khẩu OTLP, phân phối hàng và phát hiện tài nguyên miễn phí.
+OTel Python 软件开发工具包 (SDK) là một phần mềm phát triển phần mềm thực tế, cũng có nghĩa là hàng ngàn dòng mã  OTLP 导出器的后台导出线程,以及超出本课预算的运行开销――手工实现用于讲清传输格式――生产环境将相同属性连接到正式SDK,就能直接获得OTLP 导出器、批处理和资源检测能力――
 
-Các quy ước ổn định. định dạng dây mà bài học phát ra sẽ tiếp tục phân tích vào năm 2030 bởi vì OTel không bao giờ phá vỡ tên thuộc tính GenAI; họ chỉ thêm mới.
+GenAI 语义约定在规范中仍标记为开发中,且过去也曾重命名过属性, ví dụ:`gen_ai.usage.prompt_tokens`已更名为 `gen_ai.usage.input_tokens`❖ Hãy cố định phiên bản của bạn và nâng cấp SDK ⋅ đồng bộ
 
-## Làm thế nào nó kết hợp với phần còn lại của Track A
+## 与路线 A 的其他部分组合(Làm thế nào điều này kết hợp với phần còn lại của Đường A)
 
-Bài học 25 tạo ra chuỗi cổng. Bài học 26 tạo ra hộp cát. Bài học 27 tạo ra vòng đánh giá. Bài học 28 làm cho cả ba đều có thể quan sát được. Bài học 29 bao bọc từng bước của bản demo đầu đến cuối trong khoảng thời gian và in văn bản Prometheus ở cuối.
+Chương 25  Khóa xây dựng chuỗi kết nối, Chương 26  Khóa xây dựng, Chương 27  Khóa xây dựng khung đánh giá, Chương 28  Khóa làm cho người ta có thể quan sát, Chương 29  Khóa sử dụng các bước của biểu diễn từ đầu đến cuối, và cuối cùng in Prometheus 文本, Chương 29  Khóa làm cho người ta có thể quan sát được
 
-## - Đưa nó ra.
+## 运行(Để chạy nó)
 
 ```bash
 cd phases/19-capstone-projects/28-observability-otel-traces
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m pytest code/tests/ -v
 ```
 
-Demo phát ra một `traces.jsonl`trong bài học làm việc dir (được dọn dẹp ở cuối), sau đó in một mẫu ba span, sau đó in phơi bày Prometheus cho các đếm và histogram. Các thử nghiệm xác minh rằng các span xoay quanh, các thuộc tính GenAI có mặt, đếm tăng đúng, và rằng phơi bày histogram chứa các đếm rác mong đợi.
+演示在本课工作目录生成 `traces.jsonl`(结束时清理), sau đó in 3 mẫu băng, tái in bộ máy tính toán và hình ảnh trực tiếp Prometheus 暴露文本――测试证 băng trình tự hóa ngược lại, tiêu chuẩn GenAI 属性存在、 bộ máy tính toán chính xác gia tăng, cũng như kết quả trực tiếp 暴露 chứa dự kiến số lượng桶――

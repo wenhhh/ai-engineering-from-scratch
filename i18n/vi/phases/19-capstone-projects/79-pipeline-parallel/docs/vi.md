@@ -1,118 +1,118 @@
-# Phân tích song song đường ống và bong bóng
+# 流水线并行与气泡分析(Pipeline Parallel and Bubble Analysis)
 
-> Sự song song tensor chia các matrix nhân qua hàng ngũ. Sự song song đường ống dẫn đường chia mô hình qua hàng ngũ, một giai đoạn cho mỗi hàng ngũ. Các microbatch chảy qua đường ống dẫn đường. Thời gian trống ở đầu và cuối là bong bóng; giảm thiểu nó là toàn bộ tàu.
+> 张量并行跨级 拆分矩阵乘法,流水线并行跨级 拆分模型, mỗi级 一阶段──微批沿流水线流动,开始和结束的空时间就是气泡;将它最小化是核心技术──
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 19 Track C lessons 42-49
-**Time:** ~90 min
+**Prerequisites:** 阶段 19 路线 C 第 42–49 课
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Chia mô hình theo trình tự thành N giai đoạn và mô phỏng một đường ống dẫn phía trước qua các hàng N.
-- Bước M microbates thông qua đường ống bằng cách sử dụng lịch GPipe (chỉ đi trước, sau đó đi ngược) và tính toán phần hạt bong bóng.
-- So sánh bong bóng với lịch trình 1F1B được sử dụng trong Megatron-LM và PipeDream.
-- Đề xuất giai đoạn bảo vệ: tính toán bằng nhau cho mỗi giai đoạn quan trọng hơn là số lượng tham số bằng nhau cho mỗi giai đoạn.
+- Để phân chia mô hình thứ tự thành N 个阶段,模拟跨 N 个级的前向流水线.
+- Theo GPipe 调度 M 个微批次:先只做前向填充,再反向,并计算气泡比例。
+- Với Megatron-LM、PipeDream 使用的交错 1F1B 调度比较气泡──
+- Phân bố từng giai đoạn: từng giai đoạn tính toán cân bằng quan trọng hơn các số lượng khác nhau.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một mô hình 70B trong fp16 chỉ cần 140 GB các tham số. Không có GPU nào của người tiêu dùng có thể giữ được nó. ZeRO-3 cắt giảm các thông số qua các bậc nhưng vẫn cần mỗi bậc để thu thập toàn bộ lớp cho mỗi bước tiến, trả log ((N) hops cho mỗi lớp. Phương song đường ống dẫn đường đi một tuyến đường khác: cắt mô hình thành N giai đoạn và đặt một giai đoạn trên mỗi bậc. Trước của lớp 1 kết thúc ở cấp 0 và trao tensor kích hoạt cho cấp 1; cấp 1 chạy lớp 2 và bàn tay cho cấp 2; v.v. Lối chảy ngược lại. Khoảnh khắc giảm theo đường thẳng bởi vì mỗi bậc chỉ giữ một giai đoạn; tính toán là theo trình tự, đó là vấn đề bong bóng.
+700 tỷ tham số fp16  mô hình chỉ cần tham số 140 GB, không có tiêu dùng cấp GPU 能装下。 ZeRO-3 跨级 分片参数, nhưng mỗi lần tiến tới vẫn cần từng cấp tất cả tập hợp  toàn bộ, mỗi cấp thanh toán $\log(N)$跳──流水线并行(pipeline parallelism) thực hiện một đường khác:把模型切为N 阶段,每个放在一个阶段.
 
-bong bóng là thời gian trống rỗng ở đầu đường ống dẫn (ngợi đợi microbatch đầu tiên đến giai đoạn cuối cùng) và ở cuối (ngợi đợi microbatch cuối cùng thoát ra trở lại). Với các microbatches M và các giai đoạn N, tỷ lệ bong bóng mỗi giai đoạn là (N-1) /(M+N-1). Ở M=8, N=4 là 27%. Ở M=64, N=4 nó là 4,5%. bong bóng sẽ thu hẹp khi bạn có nhiều microbatch mỗi bước, có nghĩa là kích thước nhỏ mỗi microbatch, đó là sự hạn chế thúc đẩy thiết kế microbatch.
+气泡 (Bubble) là dòng nước bắt đầu khi chờ đợi các lô nhỏ đầu tiên đến giai đoạn cuối cùng, cũng như kết thúc khi chờ đợi các lô nhỏ cuối cùng ngược chiều của không gian trống  thời gian. M 微批次、N 阶段, mỗi giai đoạn 气泡比例为 (N-1) / M+N-1) ・ M=8、N=4 时为 27%; M=64、N=4 时为 4.5%.
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart LR
-  R0[rank 0: stage 0 / layer 0] --> R1[rank 1: stage 1 / layer 1]
-  R1 --> R2[rank 2: stage 2 / layer 2]
-  R2 --> R3[rank 3: stage 3 / loss]
-  R3 -.backward.-> R2
-  R2 -.backward.-> R1
-  R1 -.backward.-> R0
+  R0[rank 0：阶段 0 / 层 0] --> R1[rank 1：阶段 1 / 层 1]
+  R1 --> R2[rank 2：阶段 2 / 层 2]
+  R2 --> R3[rank 3：阶段 3 / 损失]
+  R3 -.反向.-> R2
+  R2 -.反向.-> R1
+  R1 -.反向.-> R0
 ```
 
-### Chương trình GPipe
+### GPipe 调度(GPipe lịch trình)
 
-Đấp ống dẫn phía trước với tất cả các microbates M trước khi bắt đầu bất kỳ trở lại; sau đó thoát nước trở lại ngược lại. Các hoạt động từ mỗi microbatch phải được giữ cho đến khi nó trở lại, để bộ nhớ phát triển theo đường thẳng với M. Trước đi phải có các chu kỳ M+N-1, ngược lại phải có một chu kỳ M+N-1. Công việc hữu ích mỗi giai đoạn là 2M chu kỳ; mỗi giai đoạn bong bóng là 2 ((N-1) chu kỳ. Phân tích bong bóng là (N-1) / ((M+N-1) khi mỗi bước về phía trước và ngược mất một đơn vị thời gian. Chọn M lớn hơn N ẩn được bong bóng.
+Trước để tất cả M 微批次 前向填充流水线,再逆序反向排空. Mỗi khối nhỏ kích hoạt phải được giữ lại cho đến ngược chiều, do đó内存 theo M 线性增长.
 
-### Chương trình 1F1B
+### 1F1B 调度(1F1B lịch trình)
 
-Interleave: ngay khi microbatch đi trước đạt đến giai đoạn cuối cùng, bắt đầu ngược lại và để nó chảy lại. Chương trình thay đổi một bước đi trước và một bước trở lại mỗi giai đoạn. Bubble vẫn là N-1 nhưng bộ nhớ kích hoạt được giới hạn bởi độ sâu đường ống, không phải số microbatch. Các đường ống sản xuất sử dụng 1F1B (Megatron, PipeDream). Bài học thực hiện GPipe trước tiên vì nó đơn giản hơn, và 1F1B như một bài tập.
+交错执行: một số lô nhỏ chuyển sang giai đoạn đầu, ngay lập tức bắt đầu chuyển sang giai đoạn cuối. Mỗi giai đoạn chuyển sang giai đoạn đầu, một lần ngược. Bôn vẫn là N-1, nhưng hoạt động trong lưu trữ bởi dòng chảy sâu hơn là giới hạn số lượng nhỏ.
 
-### Tại sao tính toán bằng nhau cho mỗi giai đoạn quan trọng
+### 为何逐阶段计算均衡 quan trọng ( Tại sao tính toán bằng nhau cho từng giai đoạn là quan trọng)
 
-Nếu giai đoạn 0 mất 50 ms và giai đoạn 1 mất 100 ms, mỗi chu kỳ được khóa vào giai đoạn 1. Các giai đoạn khác không hoạt động 50 ms mỗi chu kỳ chờ đợi giai đoạn 1 được phát hành. Số lượng tham số tương đương là trục sai: tính toán của một biến thể bị chi phối bởi sự chú ý cộng với MLP mỗi lớp, và các lớp nhúng có nhiều tham số nhưng ít tính toán. Việc gán giai đoạn nên bằng FLOP mỗi giai đoạn, chứ không phải trọng lượng mỗi giai đoạn.
+阶段 0 用 50 ms 阶段 1 用 100 ms 时, mỗi chu kỳ đều nhận 1 阶段 限制。其他阶段 每周期空 50 ms 等它释放。参数相等是错维度:Tranformator 计算由每层注意力和MLP 主导,嵌层参数多但计算少──应均衡阶段 FLOPs,而不是阶段权重──
 
-### Microbatch vs batch
+### 微批次与批次 (Microbatch so với lô)
 
-Một đường ống chạy các microbath M kích thước B mỗi. kích thước lô hiệu quả là M*B. Độ nghiêng ở cuối một bước đường ống là độ nghiêng trên các ví dụ M*B kết hợp. Phần bong bóng phụ thuộc vào M; người tối ưu hóa thấy M*B. Định chỉnh M có nghĩa là giao dịch bong bóng (hấp hơn với M cao) với bộ nhớ mỗi microbath (thức nhớ kích hoạt cao hơn với M cao cho GPipe).
+流水线运行 M 个大小各为 B 的微批次,有效批大小 M*B。流水线一步结束的梯度,就是合并 M*B 个样本的梯度。气泡比例依赖 M,优化器看 M*B。调 M 要权衡气泡(M 大则低) 与微批内存(GPipe 中 M 大使激活内存更高)。
 
 ```figure
 cd-pipeline-bubble
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-- `PipelineStage`: một nhỏ `nn.Module`có các tham số của một giai đoạn và phơi bày `forward(activation)`- Tôi không biết.
-- `Pipeline(stages, num_microbatches)`: dàn xếp lịch trình GPipe trên các giai đoạn mô phỏng bằng cách sử dụng đồng hồ tường mô phỏng cho mỗi giai đoạn.
-- `bubble_fraction(num_stages, num_microbatches)`: hình thức đóng (N-1) / M+N-1).
-- Một bản demo 4 giai đoạn in dấu vết mỗi microbatch và phân tích bong bóng được đo.
+- `PipelineStage`: có một giai đoạn tham số nhỏ `nn.Module`, Khơi bày`forward(activation)`
+- `Pipeline(stages, num_microbatches)`: sử dụng模拟的逐阶段实际时间, 在模拟阶段上编排 GPipe。
+- `bubble_fraction(num_stages, num_microbatches)`:闭式公式 (N-1) / M+N-1)。
+- 4 giai đoạn trình bày, in theo từng khối lượng đường mòn và tỷ lệ xốp khí được đo
 
-Đi đi.
+运行:
 
 ```bash
 python3 code/main.py
 ```
 
-Kết quả: một biểu đồ Gantt từng giai đoạn và tỷ lệ phần trăm bong bóng so với dự đoán hình thức đóng.
+输出: giai đoạn với các khối lượng nhỏ của các biểu đồ, cũng như tỷ lệ phần trăm của các khối lượng khí và tỷ lệ kết thúc của dự báo.
 
-## Các mô hình sản xuất trong tự nhiên
+## 真实生产模式(Phần thức sản xuất trong tự nhiên)
 
-Ba mô hình làm cứng đường ống ngang đủ để vận chuyển.
+Có 3 phương thức làm cho dòng nước chảy và đi đủ ổn định, có thể giao hàng.
 
-**Activation checkpointing pairs with pipeline.**Với M microbatches trên chuyến bay trên GPipe, bộ nhớ kích hoạt là M nhân một microbatch.
+**激活检查点与流水线配合。**GPipe trong M 个微批次在路, kích hoạt内存 là một khối nhỏ của M 倍―― kích hoạt kiểm tra điểm ở ngược向时重算前向, để tính toán đổi内存; hai kết hợp làm cho dài chuỗi dòng chảy dòng chảy có thể điềnền――
 
-**Stage balance is measured, not assumed.**Các nhóm sản xuất chạy một thông qua hồ sơ đo lường tính toán thực tế mỗi lớp (FLOPs và đồng hồ tường) trên phần cứng mục tiêu, sau đó phân vùng theo đo đó.`--num-layers-per-stage`cờ chấp nhận một danh sách để cho phép đếm các lớp không đồng đều khi các giai đoạn có chi phí mỗi lớp khác nhau.
+**阶段均衡靠测量，不靠假设。**Các nhóm sản xuất phân tích trên các phần cứng mục tiêu thực tế từng tầng tính toán (FLOPs 和 thực tế thời gian), dựa trên phân vùng này.`--num-layers-per-stage` chấp nhận danh sách, cho phép chi phí từng cấp khác nhau trong từng giai đoạn
 
-**Send-recv schedule must avoid deadlock.**Một đường ống dẫn có mỗi giai đoạn gửi trước khi nhận được ổ cắm trên dây. Phác thảo tiêu chuẩn là để giao lưu: giai đoạn xếp hạng bằng nhau gửi trước sau đó recv, giai đoạn xếp hạng lẻ recv trước sau đó gửi. Các lịch trình bài học xếp hạng rõ ràng để mô hình được nhìn thấy.
+**收发调度必须避免死锁。**Các giai đoạn đều được phát trước sau khi nhận được trong giao tiếp chết khóa.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Các mô hình sản xuất:
+生产模式:
 
-- **Megatron-LM.**Các tham chiếu cho đường ống song song trên quy mô. sử dụng 1F1B và hỗ trợ tensor + đường ống + dữ liệu song song kết.
-- **DeepSpeed Pipeline.**Thép nối với ZeRO; đường ống ZeRO-1 + là một kết hợp phổ biến cho các mô hình mở lớn nhất.
-- **PyTorch Pipe.**Lớp lưng đường ống PyTorch, được xây dựng trên `torch.distributed.pipeline.sync.Pipe`- Tôi không biết.
+- **Megatron-LM。**Phương pháp tham khảo quy mô lớn, sử dụng 1F1B, hỗ trợ 张量、流水线和数据并行组合──
+- **DeepSpeed Pipeline。**Với ZeRO 集成; ZeRO-1 + 流水线 là tập hợp thường xuyên lớn nhất của mô hình mở.
+- **PyTorch Pipe。**PyTorch 原生流水线包装器, dựa trên `torch.distributed.pipeline.sync.Pipe`
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học 80 lưu trữ các đoạn tham số từng giai đoạn trong điểm kiểm soát bị chia nhỏ. Bài học 81 tạo DDP + ZeRO + đường ống trên bản demo đầu đến cuối (trong tinh thần; bản demo giữ đường ống được mô phỏng cho thời gian chạy).
+第 80 课在分片检查点中存逐阶段参数分片――第 81 课端到端演示组合 DDP + ZeRO + 流水线(理念上如此;为了控制运行时间,流水线仍为模拟)
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thực hiện 1F1B và xác minh các hạt bong bóng phù hợp với GPipe nhưng bộ nhớ kích hoạt bị giới hạn.
-2. Tạo hồ sơ thời gian thực mỗi giai đoạn trên mô hình sâu hơn và cân bằng lại các giai đoạn bằng đồng hồ tường được đo.
-3. Thêm sự tích lũy gradient trên các microbatch đường ống và kiểm tra gradient bằng gradient của tương đương toàn bộ batch về phía trước.
-4. Kết hợp đường ống với kiểm tra kích hoạt và đo lường sự sụt giảm bộ nhớ so với chi phí tính toán.
-5. Kết hợp đường ống với DDP (mỗi cấp độ đường ống được sao chép trên một nhóm song song dữ liệu) và lý luận thông qua lịch 2D.
+1. 实现 1F1B, xác nhận tỷ lệ phun khí tương tự như GPipe, nhưng kích hoạt trong trong có giới hạn.
+2. Trong mô hình sâu hơn, phân tích thực tế từng giai đoạn thời gian, tái cân bằng theo các phép đo thực tế.
+3. 跨流水线微批次累积梯度, kiểm tra tương đương với giá cả toàn bộ批次前向收入梯度.
+4. Kết hợp điểm kiểm tra hoạt động, đo lường bộ nhớ giảm và tính toán giá.
+5. 结合流水线与DDP: Mỗi dòng dòng nước xếp hạng 在数据并行组中复制,并推演二维调度──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Pipeline | "Model parallel along depth" | One stage per rank, activations flow stage to stage |
-| Bubble | "Pipeline idle time" | (N-1) steps at start + end where some stages have no work |
-| Microbatch | "Slice of the batch" | One forward/backward unit; bubble shrinks as M grows |
-| GPipe | "Fill then drain" | All M forwards before any backward; high activation memory |
-| 1F1B | "Interleaved schedule" | One forward one backward per stage; bounded activation memory |
+| 流水线（Pipeline） | “沿深度模型并行” | 每 rank 一阶段，激活逐阶段流动 |
+| 气泡（Bubble） | “流水线空闲时间” | 开始与结束的 (N-1) 步中，部分阶段无工作 |
+| 微批次（Microbatch） | “批次切片” | 一个前向/反向单位；M 增大使气泡缩小 |
+| GPipe | “先填后排” | 全部 M 次前向后才反向；激活内存高 |
+| 1F1B | “交错调度” | 每阶段一次前向一次反向；激活内存有界 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Huang et al, GPipe: Efficient Training of Giant Neural Networks](https://arxiv.org/abs/1811.06965)
-- [Narayanan et al, PipeDream: Generalized Pipeline Parallelism for DNN Training](https://arxiv.org/abs/1806.03377)
-- [Megatron-LM pipeline parallel docs](https://github.com/NVIDIA/Megatron-LM)
-- Giai đoạn 19 Bài học 76 - các nguyên tắc gửi/tháo lại lịch sử sử dụng
-- Giai đoạn 19 Bài học 78 - ZeRO là thẳng thắn với đường ống và thường được kết hợp
+- [Huang 等：GPipe：巨型神经网络高效训练（Efficient Training of Giant Neural Networks）](https://arxiv.org/abs/1811.06965)
+- [Narayanan 等：PipeDream：DNN 训练的通用流水线并行（Generalized Pipeline Parallelism for DNN Training）](https://arxiv.org/abs/1806.03377)
+- [Megatron-LM 流水线并行（Pipeline parallel）文档](https://github.com/NVIDIA/Megatron-LM)
+- 阶段 19 第 76 课:调度使用的发送/recv 原语
+- 阶段 19 第 78 课: ZeRO với dòng nước đang giao tiếp và thường xuyên

@@ -1,59 +1,59 @@
-# Capstone 13: MCP Server không có quốc tịch với đăng ký và quản lý
+# 综合实践 13:带注册中心与治理的无状态 MCP 服务器(Stateless MCP Server với đăng ký và quản lý)
 
-> MCP sản xuất không phải là một quy trình máy chủ. Nó là một chuỗi hợp đồng: dữ liệu siêu dữ liệu được xuất bản, phát hiện trực tiếp, một gói yêu cầu không có quốc tịch, ủy quyền, chính sách, kiểm toán và bằng chứng triển khai.
+> Mô hình Context Protocol (MCP) không phải là một quá trình máy chủ, mà là một chuỗi các thỏa thuận: có thể phát hành dữ liệu, thực hiện phát hiện, không trạng thái yêu cầu đóng gói, ủy quyền, chiến lược, kiểm toán, và chứng chỉ triển khai.
 
 **Type:** Capstone
-**Languages:** Python and TypeScript reference models; any production language
-**Prerequisites:** Phase 11, Phase 13, Phase 14, Phase 17, and Phase 18
-**Required MCP deep dives:** [Lesson 28: Tool Contracts](../../../13-tools-and-protocols/28-mcp-tool-contracts-and-content/docs/en.md)- [Lesson 29: Reliability](../../../13-tools-and-protocols/29-mcp-reliability-cancellation-and-flow-control/docs/en.md)- [Lesson 30: Registry Supply Chain](../../../13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift/docs/en.md), và[Lesson 31: Conformance Operations](../../../13-tools-and-protocols/31-mcp-conformance-versioning-and-operations/docs/en.md)
-**Protocol target:**MCP `2026-07-28`
-**Time:** ~25 hours
+**Languages:** Python 和 TypeScript 参考模型；生产实现可用任意语言
+**Prerequisites:** 阶段 11、阶段 13、阶段 14、阶段 17 和阶段 18
+**必修 MCP 深入课程（Required MCP deep dives）:** [第 28 课：工具契约](../../../13-tools-and-protocols/28-mcp-tool-contracts-and-content/docs/en.md)[第 29 课：可靠性](../../../13-tools-and-protocols/29-mcp-reliability-cancellation-and-flow-control/docs/en.md)[第 30 课：注册中心供应链](../../../13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift/docs/en.md)[第 31 课：一致性运维](../../../13-tools-and-protocols/31-mcp-conformance-versioning-and-operations/docs/en.md)
+**目标协议（Protocol target）:**MCP `2026-07-28`
+**Time:** 约 25 小时
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Thực hiện yêu cầu và kết quả MCP không có quốc tịch.
-- Giữ dữ liệu siêu dữ liệu Registry tách biệt với phát hiện giao thức trực tiếp.
-- Xây dựng các công cụ phát hiện xác định, nhận thức về cache.
-- Thực hiện chính sách phát hành, khán giả, phạm vi và phê duyệt cho mỗi cuộc gọi công cụ.
-- Dùng HTTP Streamable mà không có liên hệ phiên.
-- Bằng chứng hành vi tại dây, ủy quyền, chính sách, đăng ký, và kiểm toán biên giới.
+- 实现无状态 MCP 请求与结果封装 封装 封面)
+- 将注册中心 (注册中心) 元数据与实时协议发现分离──
+- 构建确定性、考虑缓存的工具发现──
+- Đối với mỗi công cụ, sử dụng các chiến lược chấp thuận và hạn chế quyền lực của người phát hành bắt buộc.
+- 部署不依赖会话亲和性 (Sessions Affinity) của có thể chạy HTTP (Streamable HTTP)
+- Trong thực tế truyền tải, ủy quyền, chiến lược, trung tâm đăng ký và kiểm toán biên giới chứng minh hành vi.
 
-## Đường dẫn MCP yêu cầu
+## 必修 MCP 前置路径(Mục thiết MCP Đường dẫn bắt buộc)
 
-Hãy hoàn thành bốn bài học liên kết giai đoạn 13 theo thứ tự trước khi xử lý đá cuối này như sẵn sàng sản xuất:
+Trong việc thực hành tổng thể này xem như sản xuất đã sẵn sàng trước, theo thứ tự hoàn thành liên kết trong bốn giai đoạn 13  Khóa học:
 
-1. [Lesson 28](../../../13-tools-and-protocols/28-mcp-tool-contracts-and-content/docs/en.md)xác định công cụ, sơ đồ, nội dung, trang, hoàn thành, định tuyến và hợp đồng lỗi mà máy chủ này phải tiết lộ.
-2. [Lesson 29](../../../13-tools-and-protocols/29-mcp-reliability-cancellation-and-flow-control/docs/en.md)định nghĩa các cuộc đua hủy bỏ, thời hạn, bất lực, áp lực ngược lại, thử lại và kết nối lại hành vi.
-3. [Lesson 30](../../../13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift/docs/en.md)xác định không gian tên, nguồn gốc, pin nhập học, tình trạng Registry, drift, sổ cái và bằng chứng rollback.
-4. [Lesson 31](../../../13-tools-and-protocols/31-mcp-conformance-versioning-and-operations/docs/en.md)định nghĩa các bản sao vàng và âm tính, thời kỳ phiên bản nghiêm ngặt, kiểm tra phân biệt SDK, chứng minh đại diện, biên dịch, sức khỏe và khóa phát hành.
+1. [第 28 课](../../../13-tools-and-protocols/28-mcp-tool-contracts-and-content/docs/en.md)定义 máy chủ phải được lộ ra các công cụ, mô hình, nội dung, phân trang, bổ sung, đường dẫn và sai lầm.
+2. [第 29 课](../../../13-tools-and-protocols/29-mcp-reliability-cancellation-and-flow-control/docs/en.md)定义取消竞态、截止时间、等性(Tự do)、背压(các áp lực)、重试与重连行为──
+3. [第 30 课](../../../13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift/docs/en.md)定义命名空间、来源(Provenance)、准入固定信息(Admission Pin)、注册中心状态、漂移、台账与回滚证券。
+4. [第 31 课](../../../13-tools-and-protocols/31-mcp-conformance-versioning-and-operations/docs/en.md)定义黄金与负例交互记录(Transcript) 严格版本时代划分、SDK 差分检查、代理证据、脱敏、健康状与发布关卡──
 
-Bạch đá kết hợp các hiện vật đó. Nó không thay thế chúng bằng một thử nghiệm SDK đường hạnh phúc.
+本综合实践集成这些交付物, thay vì sử dụng một SDK theo một cách bình thường 测试替代它们──
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một nền tảng nội bộ cần các công cụ dữ liệu chỉ đọc và một bộ nhỏ các công cụ thay đổi trạng thái. Các nhà phát triển phải có khả năng khám phá máy chủ, hiểu cách kết nối, kiểm tra khả năng trực tiếp của nó và chỉ gọi các hoạt động mà họ được ủy quyền sử dụng.
+Ứng dụng trong nền tảng cần chỉ đọc các công cụ dữ liệu và một số ít các công cụ thay đổi trạng thái. Người phát triển phải có thể tìm thấy máy chủ, hiểu cách kết nối, kiểm tra khả năng hiện tại của nó, và chỉ sử dụng các hoạt động được phép sử dụng.
 
-Phần khó là không ghi lại một hàm, phần khó là giữ sáu sự thật khác nhau phù hợp:
+难点不是注册函数,而是保持六种不同事实一致:
 
-1. `server.json`nói nơi máy chủ có thể được cài đặt hoặc truy cập.
-2. `server/discover`nói về những gì mà quá trình trực tiếp hỗ trợ bây giờ.
-3. Mỗi yêu cầu cho biết nó sử dụng các tính năng sửa đổi giao thức và khách hàng nào.
-4. Quyền liên kết người gọi với người phát hành, nguồn lực và phạm vi chính xác.
-5. Chính sách quyết định liệu hành động cụ thể này có thể được thực hiện hay không.
-6. Bằng chứng kiểm toán ghi lại những gì vượt biên giới mà không tiết lộ bí mật hoặc tải trọng hữu ích nhạy cảm.
+1. `server.json`Nói rõ máy chủ có thể được cài đặt ở đâu, hoặc qua đâu truy cập.
+2. `server/discover`Nói rõ hiện tại vận hành quy trình hỗ trợ gì.
+3. Mỗi yêu cầu tuyên bố được sử dụng giao thức sửa đổi phiên bản và khả năng khách hàng.
+4. 授权(Vì quyền) 将调用者绑定到正确签发者(发行者)、资源与权限范围(Scope)。
+5. 策略 (Politics) quyết định liệu hoạt động cụ thể này có thể được thực hiện hay không.
+6. 审计 chứng chỉ ghi lại nội dung xuyên biên giới, và không tiết lộ chìa khóa hoặc tải trọng nhạy cảm.
 
-Nếu bất kỳ một trong những điều này bị biến mất, nền tảng có thể liệt kê một máy chủ không thể tiếp cận, định tuyến một khách hàng không tương thích, chấp nhận một token được đúc cho một nguồn tài nguyên khác, hoặc phơi bày một hành động phá hủy mà không có đánh giá dự kiến.
+Bất kỳ chuyển động nào cũng có thể dẫn đến nền tảng được liệt kê các máy chủ không thể truy cập, không phù hợp với khách hàng, chấp nhận lệnh phát hành cho một nguồn khác, hoặc không được dự đoán kiểm tra và phát hiện các hoạt động phá hoại.
 
-## Hai lớp phát hiện
+## 两层发现 (Hai lớp khám phá)
 
-Bộ đăng ký và máy chủ MCP trực tiếp trả lời các câu hỏi khác nhau.
+Trung tâm đăng ký và máy chủ MCP trả lời các câu hỏi khác nhau.
 
-| Layer | Contract | Question it answers |
+| 层 | 契约 | 回答的问题 |
 |---|---|---|
-| Publication | `server.json` and Registry API | What is this server, where is its package or remote endpoint, and how is it configured? |
-| Runtime | `server/discover` | Which protocol versions, capabilities, extensions, and server identity does this process support? |
+| 发布（Publication） | `server.json` 与注册中心 API | 这是什么服务器，其软件包或远程端点在哪里，如何配置？ |
+| 运行时（Runtime） | `server/discover` | 此进程支持哪些协议版本、能力、扩展和服务器身份？ |
 
-Các đăng ký chính thức sử dụng một phiên bản `server.json`schema. Một mục từ xa có thể đặt tên cho một URL HTTP Streamable:
+官方注册中心使用带版本的 `server.json`模式──远程条目 có thể xác định Streamable HTTP URL:
 
 ```json
 {
@@ -71,13 +71,13 @@ Các đăng ký chính thức sử dụng một phiên bản `server.json`schema
 }
 ```
 
-Phiên bản sơ đồ Registry và bản sửa đổi giao thức MCP là độc lập. Đừng viết lại một ngày để phù hợp với ngày khác.
+Đăng ký Trung tâm phương thức phiên bản với MCP 协议 sửa đổi phiên bản độc lập với nhau. Không để phù hợp với nhau mà thay đổi ngày viết.
 
-Sơ đồ tính hợp lệ không chứng minh quyền sở hữu không gian tên.`example.com`sử dụng không gian tên DNS ngược `com.example/*`hoặc một trong các không gian tên con của nó. dòng xác thực Registry chứng minh chủ sở hữu đó. giữ các nhãn miền trong thứ tự bình thường của họ tên một không gian tên khác.
+模式有效不证明命名空间所有权──经验证拥有 `example.com`của nhà phát hành sử dụng ngược tên miền`com.example/*`或其子命名空间──注册中心认证流程证明该所有权──域名标签保持通常顺序会指向另一个命名空间──
 
-Mô hình STDlib của `validate_registry_document`function là một bộ xác nhận hồ sơ từ xa một cách cố ý. Nó kiểm tra các chức năng cần thiết `name`- `description`, và`version`các trường; tùy chọn `title`; tên và độ dài được công bố; hình dạng phiên bản bê tông; và mỗi `streamable-http`hoặc `sse`hình dạng URL HTTP(S của từ xa. Nó cũng yêu cầu một không trống `remotes`danh sách vì đá cuối này luôn luôn hoạt động thăm dò từ xa. `validate_publisher_namespace`kiểm tra riêng tên với tên miền nhà xuất bản được xác minh, trong khi `validate_runtime_alignment`so sánh tên và phiên bản của ấn phẩm với live `serverInfo`. Các kế hoạch chính thức cũng hỗ trợ các bản ghi chỉ gói và nhiều lĩnh vực xa hơn. Trước khi xuất bản, xác nhận toàn bộ tài liệu với các kế hoạch chính thức JSON gắn hoặc `mcp-publisher`; không trình bày bộ phận không phụ thuộc này như là xác thực đầy đủ sơ đồ.
+标准库模型中的 `validate_registry_document`Có ý chỉ thực hiện một phần của việc kiểm tra thiết bị từ xa.`name``description``version`字段,可选 `title`, tên và độ dài đã được phát hành, hình thức phiên bản cụ thể, cũng như mỗi `streamable-http`Hoặc`sse`远程条目的 HTTP(S) URL 格式──它还要求非空 `remotes`列表,因为本综合实践始终实时探测远程服务──`validate_publisher_namespace`单独检查名称是否匹配已验证发行人域名,`validate_runtime_alignment`Sẽ phát hành tên và phiên bản với thời gian thực`serverInfo`比较──官方模式也支持仅软件包记录及更多远程字段── trước khi phát hành, phải sử dụng phiên bản cố định của Sơ đồ JSON chính thức hoặc `mcp-publisher`验证 toàn bộ tài liệu; đừng gọi tập hợp không phụ thuộc này là mô hình hoàn chỉnh 验证。
 
-Server phải thực hiện `server/discover`; một client có thể gọi nó trước các phương pháp khác. Client capstone này làm như vậy sau khi giải quyết điểm cuối, và nhận được bản sửa đổi giao thức hiện tại và khả năng sống:
+服务器 phải được thực hiện `server/discover`; khách hàng có thể trước các phương pháp khác điều chỉnh nó.
 
 ```json
 {
@@ -99,13 +99,13 @@ Server phải thực hiện `server/discover`; một client có thể gọi nó 
 }
 ```
 
-Một danh mục riêng có thể chỉ mục quyền sở hữu, đánh giá hoặc dữ liệu vòng đời bổ sung, nhưng nó không được phát minh ra dữ liệu đó như các trường dây MCP hoặc gốc `server.json`Các trường. lưu trữ chính sách tổ chức bên cạnh hồ sơ được xuất bản. Khi cần thông tin siêu dữ liệu tùy chỉnh công cộng, sử dụng thư ký của `_meta.io.modelcontextprotocol.registry/publisher-provided`mở rộng và ở trong giới hạn 4 KB của nó.
+Các danh mục riêng có thể chỉ số quyền sở hữu, đánh giá hoặc dữ liệu chu kỳ đời, nhưng không thể tự tạo ra dữ liệu này cho MCP  truyền tải`server.json`根字段── tổ chức chiến lược nên tồn tại trên đăng ký bên cạnh.`_meta.io.modelcontextprotocol.registry/publisher-provided`扩展,并遵守 4 KB 上限──
 
-## Core MCP không quốc tịch
+## 无状态 MCP 核心(Stateless MCP Core)
 
-Việc sửa đổi MCP `2026-07-28`xóa các phiên giao thức và các`initialize`- `notifications/initialized`Nhúng tay. Nó cũng loại bỏ`Mcp-Session-Id`- Tôi không biết.
+MCP 修订版 `2026-07-28`移除协议会话和 `initialize`- `notifications/initialized`握手(Handshake), cũng chuyển除了 `Mcp-Session-Id`
 
-Mỗi yêu cầu đều có ngữ cảnh giao thức trong `params._meta`- Có thể là:
+Mỗi yêu cầu đều ở trong`params._meta`Trung携带协议上下文:
 
 ```json
 {
@@ -118,47 +118,47 @@ Mỗi yêu cầu đều có ngữ cảnh giao thức trong `params._meta`- Có t
 }
 ```
 
-Phiên bản và khả năng là yêu cầu thực tế, không phải các sự kiện kết nối. Một bộ cân bằng tải có thể gửi yêu cầu liên tiếp đến các bản sao khỏe mạnh khác nhau vì bất kỳ bản sao nào có thể xác nhận yêu cầu từ bản tin.
+版本与能力是请求事实,而不是连接事实―― tải trọng cân bằng器 (Load Balancer) có thể sẽ liên tục yêu cầu được gửi đến các bản khác nhau, vì任一副本都能根据消息本身验证请求――
 
-Kết quả bình thường bao gồm:`resultType: "complete"`Các máy chủ nên đặt danh tính của họ trong `_meta.io.modelcontextprotocol/serverInfo`Một phiên bản giao thức bị thiếu hoặc không có chuỗi là các tham số không hợp lệ `-32602`. Thầm `-32022`chỉ dành cho một chuỗi cung cấp không được hỗ trợ, với chính xác `{"supported": ["2026-07-28"], "requested": "..."}`như dữ liệu của nó.
+Kết quả thường bao gồm`resultType: "complete"` máy chủ nên trong mỗi kết quả `_meta.io.modelcontextprotocol/serverInfo`中放入身份──协议版本缺失或不是字符串, thuộc về không hiệu quả参数 `-32602` Chỉ khi cung cấp các chữ cái không được hỗ trợ khi sử dụng sai lầm `-32022`, dữ liệu của nó phải được thực hiện`{"supported": ["2026-07-28"], "requested": "..."}`
 
-### Khám phá ẩn
+### 可缓存发现(Cachable Discovery)
 
-`tools/list`phải xác định cho cùng một bộ công cụ hiệu quả. Kết quả bao gồm:
+ Đối với cùng một tập hợp dụng cụ,`tools/list`必须具有确定性──结果包含:
 
-- `ttlMs`, một gợi ý tươi mới cho khách hàng;
-- `cacheScope`, hoặc `public`hoặc `private`-
-- một thứ tự công cụ ổn định để các danh sách giống nhau có thể tái sử dụng bộ nhớ cache nhanh;
-- `resultType: "complete"`và dữ liệu siêu dữ liệu danh tính máy chủ.
+- `ttlMs`, cho khách hàng mới mẻ của các thông tin;
+- `cacheScope`,取值为`public`Hoặc`private`-
+- 稳定的工具顺序, làm cho cùng danh sách có thể sử dụng lại提示词缓存;
+- `resultType: "complete"`和 máy chủ danh tính dữ liệu:
 
-`cacheScope: "private"`. Đừng đặt khả năng hiển thị cụ thể của công cụ cho người dùng sau một bộ nhớ cache công cộng được chia sẻ.
+个用户授权 thường nên được tạo ra `cacheScope: "private"`Không nên đưa các công cụ độc quyền của người dùng vào lưu trữ công cộng chung.
 
-## HTTP được phát trực tuyến
+## 可流式 HTTP(Streamable HTTP)
 
-Một máy chủ mạng cho thấy một điểm cuối MCP chấp nhận POST. Mỗi yêu cầu hoặc thông báo JSON-RPC nhận được POST riêng của mình.
+网络服务器暴露一个接收 POST 的 MCP端点──每条 JSON-RPC 请求或通知每个使用一次 POST──
 
-Đối với yêu cầu, máy chủ trả lại hoặc một đối tượng JSON hoặc một dòng SSE được quy mô cho yêu cầu đó.`subscriptions/listen`yêu cầu có thông báo thay đổi được chọn. Không có dòng GET độc lập, session DELETE, session header, hoặc `Last-Event-ID`tái phát trong vận chuyển hiện tại.
+对于请求,服务器返回一个JSON对象或仅限于请求的服务器发送事件(Server-Send Events,SSE)流──长连接 `subscriptions/listen`Xin hãy mang theo thông báo thay đổi của đăng ký chủ động.`Last-Event-ID`Trả lại
 
 Mỗi yêu cầu bao gồm:
 
-- `MCP-Protocol-Version`, phù hợp với các metadata cơ thể;
+- `MCP-Protocol-Version`, phù hợp với dữ liệu yêu cầu;
 - `Mcp-Method`, phù hợp với phương pháp JSON-RPC;
-- `Mcp-Name`cho `tools/call`- `resources/read`, và`prompts/get`-
+- `Mcp-Name`, dùng để `tools/call``resources/read`和 `prompts/get`-
 - `Accept: application/json, text/event-stream`- Tôi không biết.
 
-Tháo tiêu đề gương không phù hợp với các tiêu đề được chỉ định `-32020`lỗi.`Origin`, liên kết các máy chủ phát triển địa phương với loopback, xác thực các khách hàng từ xa, và coi phản ứng SSE được yêu cầu đóng như hủy.
+Đối với các yêu cầu hình ảnh không phù hợp, sử dụng quy định`-32020`错误拒绝――验证 `Origin`,将本地开发服务器绑定到环回地址 (Loopback),认证远程客户端,并将请求范围 SSE 响应的关闭视为取消――
 
 ```mermaid
 flowchart LR
-  R[Registry API] --> J[server.json]
-  J --> C[MCP client]
+  R[注册中心 API] --> J[server.json]
+  J --> C[MCP 客户端]
   C --> D[server/discover]
   C --> L[tools/list]
-  C --> G[Authorization and policy gateway]
-  G --> RO[Read-only MCP replicas]
-  G --> RW[State-changing MCP replicas]
-  RO --> A[Audit sink]
-  RW --> H[Approval record]
+  C --> G[授权与策略网关]
+  G --> RO[只读 MCP 副本]
+  G --> RW[状态变更 MCP 副本]
+  RO --> A[审计接收端]
+  RW --> H[审批记录]
   RW --> A
 ```
 
@@ -166,98 +166,99 @@ flowchart LR
 cf-mcp-gate
 ```
 
-## Giấy phép và chính sách
+## 授权与策略(Tình quyền và Chính sách)
 
-Métadata vận chuyển không phải là phép.
+传输元数据 không được cấp phép.
 
-Đối với máy chủ từ xa:
+ Đối với máy chủ từ xa:
 
-1. Khám phá dữ liệu siêu dữ liệu nguồn được bảo vệ.
-2. Chọn máy chủ ủy quyền cho tài nguyên đó.
-3. Ưu tiên ID Client Metadata Documents để đăng ký khách hàng.
-4. Gửi chỉ số nguồn trong quá trình ủy quyền.
-5. Thiết lập một return `iss`giá trị so với máy chủ ủy quyền được ghi lại cho dòng chảy.
-6. Thông tin tín dụng khách hàng chính theo nhà phát hành. Không bao giờ sử dụng lại dữ liệu đăng ký trên các nhà phát hành.
-7. Thiết lập các công cụ giao dịch và các công cụ giao dịch.
-8. Lấy một quyết định chính sách thứ hai vào công cụ cụ thể và các lập luận.
+1. 发现受保护资源元数据 (Phần dữ liệu Metadata nguồn được bảo vệ)
+2. 为该资源选择授权服务器──
+3. 客户端注册优先采用客户端标识符元数据文档(Client ID Metadata Documents) 』将动态客户端注册(Dynamic Client Registration)视为兼容支持──
+4. 授权时发送资源指示符(Tầm chỉ số nguồn lực)
+5. 根据流程中记录的授权服务器验证回归的 `iss`Giá trị:
+6. 按签发者索引客户端凭据──绝不跨签发者复用注册数据──
+7. MCP 服务器验证令牌签发者、受众(Public) hoặc nguồn lực、有效期和权限范围──
+8. Các công cụ cụ và tham số thực hiện các quyết định chiến lược thứ hai.
 
-Các chú thích công cụ như `readOnlyHint`và `destructiveHint`giúp khách hàng có nguy cơ. Họ không phải là kiểm soát ủy quyền đáng tin cậy.
+`readOnlyHint`和 `destructiveHint`等工具注解(Annotation) giúp khách hàng trình bày风险, nhưng không có quyền kiểm soát可信.
 
-### Sự chấp thuận là một bản ghi, không phải là một phạm vi phép thuật
+### 审批是记录,不是神奇权限范围(Tính chấp là một bản ghi, không phải là một phạm vi phép thuật)
 
-Một cuộc gọi thay đổi trạng thái cần một hồ sơ phê duyệt gắn với người chơi, công cụ, các lập luận hoặc tiêu hóa bình thường, môi trường mục tiêu, hết hạn và chính sách sử dụng một lần hoặc lặp lại.
+状态变更调用需要审批记录,绑定行为主体(Actor) 工具、规范化参数或摘要、目标环境、有效期,以及一次性或重复使用策略──单条聊天消息不构成审批证明──
 
-Mô hình Python phân phối JSON theo quy định, sau đó liên kết kết tiêu hóa với đối tượng token, tên công cụ, URL máy chủ và hết hạn. Chơi lại bản ghi sau khi thay đổi ngay cả một lập luận thất bại trước khi trình xử lý chạy.
+Phương pháp Python về các quy định của khóa đã được sắp xếp JSON 求哈希, tái định nghĩa bản tóm tắt với mục tiêu lệnh, tên công cụ, URL máy chủ và thời gian hợp lệ buộc.
 
-Giữ các công cụ có nguy cơ cao trên bề mặt có thể xem xét riêng biệt khi điều đó làm giảm đáng kể bán kính nổ.
+Nếu thực sự có thể thu nhỏ phạm vi ảnh hưởng của Blast Radius, thì các công cụ cao风险 sẽ được đặt trong phạm vi giao tiếp của đánh giá độc lập. Chỉ có bằng chứng, chiến lược, vị trí triển khai và kiểm toán được kiểm soát khi được chia sẻ, phân biệt có giá trị.
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### 1. Mô hình metadata xuất bản
+### 1. 建模发布元数据(Mô hình Xuất bản Metadata)
 
-Tạo và xác nhận sơ đồ `server.json`. Bao gồm một tên ổn định trong không gian tên được xác thực cho nhà xuất bản, cộng với phiên bản, mô tả, chính thức `repository`hoặc `packages`Metadata khi có thể, và một vận chuyển từ xa hoặc trên đài.
+创建 `server.json`并验证模式──在发行者已认证命名空间内使用稳定名称,附版本、描述、适用时的官方 `repository`Hoặc`packages`元数据,以及远程或工作室传输――密钥 chỉ tuyên bố cho môi trường chuyển đổi nhập,绝不写入字面值――
 
-### 2. Thực hiện phát hiện trực tiếp
+### 2. 实现实时发现 (Dạy trình phát hiện trực tiếp)
 
-Thực hiện`server/discover`trước bất kỳ tính năng nào RPC. quảng cáo các phiên bản giao thức được hỗ trợ, khả năng, mở rộng và danh tính máy chủ. Thêm trường hợp từ chối phiên bản bằng cách sử dụng `-32022`- Tôi không biết.
+Trước hết bất kỳ chức năng nào RPC  thực hiện `server/discover` tuyên bố hỗ trợ phiên bản giao thức, năng lực, mở rộng và chức năng máy chủ.`-32022`版本拒绝案例:
 
-### 3. Thực hiện phong bì vô quốc tịch
+### 3. 实现无状态封装 (Làm việc thực hiện gói bưu kiện người vô quốc tịch)
 
-Cần phiên bản giao thức và khả năng của khách hàng trong mỗi yêu cầu.`resultType`và danh tính máy chủ trong mỗi kết quả. xóa trạng thái khởi tạo, cache khả năng kết nối và các nhận dạng phiên.
+Mỗi yêu cầu yêu cầu phiên bản giao thức và khả năng khách hàng.`resultType`Với tình trạng máy chủ.                                                                                                                                                                                                                                                            
 
-### 4. Xây dựng bề mặt công cụ
+### 4. 构建工具接口(Xây dựng bề mặt công cụ)
 
-Bắt đầu với hai công cụ chỉ đọc và một công cụ thay đổi trạng thái. Cho mỗi một JSON Schema giới hạn, mô tả chính xác, hình dạng kết quả xác định và ghi chú trung thực. Thêm các sơ đồ đầu ra khi khách hàng dựa vào kết quả có cấu trúc.
+Từ hai công cụ chỉ đọc và một công cụ thay đổi trạng thái bắt đầu. Mỗi công cụ cung cấp có giới hạn JSON Schema, mô tả chính xác, kết quả xác định cấu trúc như thực sự ghi chú.
 
-### 5. Thêm danh sách cache-aware
+### 5. 增加缓存感知列表(T thêm Cache-Aware Listing)
 
-Thuật dụng trả lại trong trật tự ổn định với `ttlMs`và `cacheScope`Thực hành hành vi thông báo hết hạn cache và thay đổi danh sách riêng biệt.
+以稳定顺序返回工具,带 `ttlMs`Với`cacheScope`❖ phân biệt các hoạt động lưu trữ và hành vi thông báo thay đổi danh sách
 
-### 6. Thêm phép và chính sách
+### 6. 增加授权与策略(Tổ thêm Quyền và Chính sách)
 
-Thiết lập thông tin về người phát hành, khán giả, hết hạn và phạm vi. Thực hiện quyết định chính sách cho mỗi cuộc gọi công cụ. Kết hợp sự chấp thuận với các hành động có rủi ro cao. Phước từ bỏ hoặc trì hoãn sự chấp thuận trước khi thực hiện một người xử lý.
+验证发发发商、受众、有效期与权限范围──每次调用都执行策略决策──将审批绑定到精确的高风险操作──在处理器执行前拒绝缺失或过期审批──
 
-### 7. Đăng ký riêng biệt và xác thực thời gian chạy
+### 7. 分离注册中心与运行时验证(Tài đăng ký riêng biệt và xác thực thời gian chạy)
 
-Thiết lập tính toán tĩnh `server.json`ghi lại, sau đó thăm dò điểm cuối từ xa với `server/discover`. báo cáo trôi khi các bộ điều khiển từ xa, danh tính, phiên bản hoặc khả năng yêu cầu được xuất bản không đồng ý với quá trình trực tiếp.
+先验证静态 `server.json`记录, tái sử dụng `server/discover`探测远程端点──发布的远程地址、身份、版本或必需能力与运行进程不一致时,报告漂移──
 
-### 8. Thêm bằng chứng kiểm toán
+### 8. 增加审计证据(T thêm bằng chứng kiểm toán)
 
-Đăng ký diễn viên, nhà phát hành, tài nguyên, công cụ, quyết định chính sách, nhận dạng yêu cầu, bối cảnh theo dõi, độ trễ và kết quả. Tạo lại hoặc tiêu hóa các lập luận và kết quả nhạy cảm trước khi kiên trì. Giữ bộ phận kiểm toán bên ngoài bối cảnh hiển thị của mô hình.
+记录主体、发发发人、资源、工具、策略决定、请求标识符、轨迹上下文、延迟和结果──持久保存前对敏感参数和结果脱敏或求摘要──审计接收端(审计 Sink) nằm bên ngoài mô hình可见上下文──
 
-### 9. Thực hành quy mô ngang
+### 9. 演练水平扩展(Cách tập quy mô ngang)
 
-Đặt hai bản sao không có quốc gia sau một bộ cân bằng tải. Gửi ít nhất 100 yêu cầu đồng thời. Cố gắng chứng minh rằng tính chính xác không phụ thuộc vào sự thân mật. Nếu một công cụ cần trạng thái gọi chéo, hãy đúc một tay cầm không rõ ràng và lưu trữ nó trong một hệ thống bền chung.
+Đặt hai bản sao không trạng thái sau khi tải trọng cân bằng. Đưa ít nhất 100 yêu cầu và phát hành, chứng minh sự chính xác không phụ thuộc vào tình yêu thương. Nếu cần phải xuyên qua trạng thái điều chỉnh, hãy gửi một cụm từ không minh bạch rõ ràng.
 
-### 10. Tham gia dây thật
+### 10. 跨越真实传输边界(Tao qua dây thật)
 
-Thực hiện kiểm tra phù hợp với bộ nhị phân máy chủ thực tế. Chụp tiêu đề yêu cầu và cơ thể JSON, không chỉ đối tượng SDK. Thực hành phiên bản sai, không phù hợp tiêu đề, phạm vi thiếu, khán giả sai, lập luận sai, lỗi xử lý, hủy và hết hạn cache.
+针对实际服务器二进制运行一致性检查(Conformance Check) ―― bắt đầu yêu cầu với JSON yêu cầu, chứ không chỉ là SDK đối tượng──演练错误版本、请求头不匹配、缺少权限范围、错误受众、参数格式错误、处理器失败、取消与缓存过期──
 
-## Bao gồm các chứng cứ cần thiết
+## 必需证据包 (Điều kiện chứng minh cần thiết)
 
-Một hồ sơ không đầy đủ cho đến khi nó chứa tất cả năm lớp bằng chứng:
+提交 phải bao gồm tất cả 5 loại chứng cứ, nếu không không hoàn chỉnh:
 
-| Evidence | Minimum proof | Source lesson |
+| 证据 | 最低证明 | 来源课程 |
 |---|---|---|
-| Wire | Redacted raw headers and JSON-RPC bodies for golden and negative cases, including metadata type failure, header mismatch, unsupported version, missing or unknown `resultType`, notification no-response, and response ID matching | [Lesson 31](../../../13-tools-and-protocols/31-mcp-conformance-versioning-and-operations/docs/en.md) |
-| Proxy | The same stable case run directly and through the deployed intermediary, with ingress, origin, and egress status and body digests; prove protocol errors are not collapsed into generic 500 responses and streaming is not buffered | [Lessons 29](../../../13-tools-and-protocols/29-mcp-reliability-cancellation-and-flow-control/docs/en.md) and [31](../../../13-tools-and-protocols/31-mcp-conformance-versioning-and-operations/docs/en.md) |
-| Admission | Verified publisher namespace, immutable Registry record digest, artifact or remote provenance, live `server/discover` identity and capability observation, descriptor pin, current Registry status, and admission-ledger event | [Lesson 30](../../../13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift/docs/en.md) |
-| Retry | A cancellation-versus-completion race, explicit timeout, safe read retry, mutation idempotency key, reconnect refetch, and proof that request cancellation cannot silently become durable task cancellation | [Lesson 29](../../../13-tools-and-protocols/29-mcp-reliability-cancellation-and-flow-control/docs/en.md) |
-| Rollback | Exact previous version, admission and artifact digests, descriptor pin, active Registry status, current health window, route restoration result, and redacted decision evidence | [Lessons 30](../../../13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift/docs/en.md) and [31](../../../13-tools-and-protocols/31-mcp-conformance-versioning-and-operations/docs/en.md) |
+| 实际传输（Wire） | 黄金与负例的脱敏原始请求头和 JSON-RPC 请求体，涵盖元数据类型失败、请求头不匹配、不支持版本、缺失或未知 `resultType`、通知无响应，以及响应 ID 匹配 | [第 31 课](../../../13-tools-and-protocols/31-mcp-conformance-versioning-and-operations/docs/en.md) |
+| 代理（Proxy） | 同一稳定案例直接运行和通过已部署中间层运行，附入口、源站、出口状态及请求体摘要；证明协议错误不被统一转换为普通 500 响应，流式传输不被缓冲 | [第 29 课](../../../13-tools-and-protocols/29-mcp-reliability-cancellation-and-flow-control/docs/en.md)和[第 31 课](../../../13-tools-and-protocols/31-mcp-conformance-versioning-and-operations/docs/en.md) |
+| 准入（Admission） | 已验证发布者命名空间、不可变注册中心记录摘要、交付物或远程来源、实时 `server/discover` 身份与能力观测、描述符固定信息、当前注册中心状态和准入台账事件 | [第 30 课](../../../13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift/docs/en.md) |
+| 重试（Retry） | 取消与完成竞态、显式超时、安全读取重试、变更操作幂等键、重连后重新获取，以及请求取消不会静默变成持久任务取消的证明 | [第 29 课](../../../13-tools-and-protocols/29-mcp-reliability-cancellation-and-flow-control/docs/en.md) |
+| 回滚（Rollback） | 精确的上一版本、准入与交付物摘要、描述符固定信息、有效注册中心状态、当前健康窗口、路由恢复结果和脱敏决策证据 | [第 30 课](../../../13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift/docs/en.md)和[第 31 课](../../../13-tools-and-protocols/31-mcp-conformance-versioning-and-operations/docs/en.md) |
 
-Cung cấp một bản sao của gói đã được chỉnh sửa cùng với bản phát hành. Nếu bất kỳ lớp nào bị thiếu, giữ bản phát hành. Đừng suy luận hành vi đại diện từ một trình phát hành đang trong quá trình, nhập từ sự hiện diện của Registry, thử lại an toàn từ một ID JSON-RPC mới, hoặc sẵn sàng quay lại từ việc triển khai trước đó.
+发布时保存脱敏证据包摘要──任何类缺失就暂停发布──不要从进程内分发器推断代理行为,从注册中心存在记录推断准入,从新的JSON-RPC id 推断重试安全,或从上部署推断回滚就绪──
 
-## Các mô hình tham chiếu địa phương
+## 本地参考模型(Tình mẫu tham chiếu địa phương)
 
-Mô hình Python cho thấy dữ liệu siêu dữ liệu đăng ký, xác thực không gian tên nhà xuất bản DNS ngược, kiểm tra danh tính xuất bản đến thời gian chạy, phát hiện trực tiếp, danh sách công cụ xác định, dữ liệu siêu dữ liệu theo yêu cầu, người phát hành đáng tin cậy, khán giả, hết hạn và kiểm tra phạm vi, phê duyệt bị ràng buộc hành động, xác nhận đăng ký một phần được ghi chép, chính sách và kiểm toán mà không mở ổ cắm mạng:
+Python 模型不开网套接字(Socket),演示注册中心元数据、反向域名发行者命名空间验证、发布与运行时身份检查、实时发现、确定性工具列表、单请求元数据、可信签发者/受众/有效期/权限范围检查、操作绑定审批、已说明边界部分注册中心验证器、策略和审计:
 
 ```bash
 cd phases/19-capstone-projects/13-mcp-server-with-registry
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover -s code/tests -v
 ```
 
-Dự án TypeScript phơi bày hình dạng JSON-RPC không có trạng thái qua studio mà không có MCP SDK.`tools/call`path thực thi các chương trình đầu vào hạn chế tương tự được quảng cáo bởi `tools/list`; các lập luận không hợp lệ cho một công cụ được biết đến trả lại kết quả hoàn chỉnh với `isError: true`Không gọi người thực thi:
+TypeScript 项目不用 MCP SDK, thông qua studio 暴露无状态 JSON-RPC 结构。其`tools/call`路径强制执行 `tools/list`声明 có cùng một giới hạn nhập mode; đã biết các công cụ không hiệu quả tham số trở lại带 `isError: true`: : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : :     : : :                                                        
 
 ```bash
 cd phases/19-capstone-projects/13-mcp-server-with-registry/code/ts
@@ -267,9 +268,9 @@ npm test
 npm run demo
 ```
 
-Những mô hình này chứng minh logic hợp đồng địa phương. Chúng không chứng minh tiêu đề HTTP, trao đổi OAuth, xuất bản Registry, tích hợp OPA, cân bằng tải trọng hoặc biên nhận người thu thập.
+Những mô hình này chứng minh logic giao ước địa phương, nhưng không chứng minh HTTP yêu cầu đầu, OAuth  trao đổi, đăng ký trung tâm phát hành, OPA  tập hợp, cân bằng tải hoặc thu thập máy thu thập.
 
-## Ví dụ về dây
+## 实际传输示例(Wire Ví dụ)
 
 ```http
 POST /mcp HTTP/1.1
@@ -300,57 +301,57 @@ Authorization: Bearer REDACTED
 }
 ```
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Chuyển một kho chứa:
+交付一个仓库,包含:
 
-- một schema-valid `server.json`-
-- Các bề mặt máy chủ chỉ đọc và thay đổi trạng thái;
-- `server/discover`, định nghĩa `tools/list`, và chính sách được ghi`tools/call`-
-- Một bản triển khai HTTP được phát trực tuyến với hai bản sao có thể thay thế;
-- Việc hợp nhất các phép và phê duyệt;
-- Một nhà xuất bản Registry hoặc bộ điều chỉnh API Registry riêng;
-- Các định nghĩa chính sách và hồ sơ phê duyệt liên quan đến hành động;
-- Kết quả kiểm toán đã được xóa và sự lan truyền dấu vết;
-- Bằng chứng về lỗi điện tử và đại diện;
-- nhận, thử lại, sức khỏe, và chứng cứ quay lại với một bản ghi của gói đã sửa đổi.
+- 模式有效的 `server.json`-
+- Chỉ đọc với trạng thái chuyển đổi giao diện máy chủ;
+- `server/discover`、 xác định `tools/list`Và chiến lược kiểm soát `tools/call`-
+- 具有两个可互换副本的流动 HTTP 部署;
+- 授权与审批集成;
+- Các nhà phát hành trung tâm đăng ký hoặc API 适配器 trung tâm đăng ký tư nhân;
+- 策略定义和操作绑定审批记录;
+- 脱敏审计输出与轨迹传播(Trace Propagation);
+-  Thực tế truyền tải và chứng minh thất bại của đại lý;
+- 准入、重试、健康与回滚证据,附脱敏包摘要──
 
-| Weight | Criterion | Evidence |
+| 权重 | 标准 | 证据 |
 |---:|---|---|
-| 25 | Protocol correctness | Stateless request metadata, discovery, results, headers, and negative cases |
-| 20 | Authorization | Issuer, audience, expiry, scope, and action-bound approval cases |
-| 15 | Registry integrity | Valid `server.json`, publication record, live discovery probe, and drift report |
-| 15 | Policy and safety | Allow, deny, malformed, stale approval, and sensitive-data cases |
-| 15 | Scale and reliability | Two replicas, no affinity dependency, cancellation, timeout, and recovery |
-| 10 | Auditability | Redacted receiver-side audit and trace evidence |
+| 25 | 协议正确性 | 无状态请求元数据、发现、结果、请求头与负例 |
+| 20 | 授权 | 签发者、受众、有效期、权限范围和操作绑定审批案例 |
+| 15 | 注册中心完整性 | 有效 `server.json`、发布记录、实时发现探测与漂移报告 |
+| 15 | 策略与安全 | 允许、拒绝、格式错误、过期审批和敏感数据案例 |
+| 15 | 规模与可靠性 | 两个副本、不依赖亲和性、取消、超时和恢复 |
+| 10 | 可审计性 | 接收端脱敏审计与轨迹证据 |
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thay đổi URL từ xa được xuất bản trong khi để lại máy chủ trực tiếp không thay đổi. Làm cho báo cáo xác thực đăng ký dẫn dắt chính xác.
-2. Gửi đi`tools/list`hai lần với đầu vào giống nhau và chứng minh các bộ lệnh công cụ ổn định bằng byte.`ttlMs`và làm mới.
-3. Đưa một cơ thể hợp lệ với một cơ thể khác.`MCP-Protocol-Version`- Trở lại.`-32020`và không sử dụng chính sách hoặc công cụ.
-4. Mint một token cho máy chủ chỉ đọc và trình bày nó cho máy chủ thay đổi trạng thái. chứng minh xác thực khán giả thất bại trước khi xử lý chạy.
-5. Kết nối sự chấp thuận với một bài kiểm tra lập luận bình thường, thay đổi một trường và chứng minh sự chấp thuận không thể được lặp lại.
-6. Đường dẫn các cuộc gọi liên tiếp đến các bản sao thay thế. Thay thế bộ nhớ quá trình ẩn bằng một tay cầm được chia sẻ rõ ràng bất cứ khi nào workflow cần sự kiên trì.
-7. Phá vỡ kết nối SSE được yêu cầu và thử lại với một ID yêu cầu JSON-RPC mới.`Last-Event-ID`đường phục hồi được sử dụng.
+1.  sửa đổi URL từ xa được phát hành, giữ thực thời gian máy chủ không thay đổi.
+2. Sử dụng cùng một nhập và gửi hai lần `tools/list`, chứng minh các công cụ顺序字节级稳定──随后使 `ttlMs`过期并刷新──
+3. 发送有效请求体, nhưng sử dụng khác nhau `MCP-Protocol-Version`Xin hãy quay lại`-32020`, không sử dụng chiến lược hoặc công cụ.
+4. Để chỉ đọc máy chủ ký lệnh, gửi nó đến máy chủ thay đổi trạng thái.
+5. Sẽ được kết hợp với một bản tóm tắt quy định các tham số.
+6. Sẽ tiếp tục được sử dụng để thay đổi các đường từ các phiên bản khác nhau.
+7. Trung断请求范围 SSE 连接, dùng mới JSON-RPC 请求 ID 重试――验证没有使用 `Last-Event-ID`恢复路径。
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Stateless MCP | "No state anywhere" | No protocol session; cross-call state is explicit and server-managed |
-| `server.json` | "The tool manifest" | Registry metadata for naming, packaging, configuration, and transports |
-| `server/discover` | "The handshake" | A normal mandatory RPC for live versions and capabilities, not a session initializer |
-| Cache scope | "Can I cache it?" | Whether a cacheable result is safe for shared or private reuse |
-| Policy decision | "The token allows it" | A separate decision over actor, tool, target, arguments, and context |
-| Approval record | "A human clicked yes" | Evidence bound to one actor and consequential action under an expiry policy |
-| Explicit handle | "A session ID" | Ordinary application data for named server-managed state, not protocol connection state |
+| 无状态 MCP（Stateless MCP） | “任何地方都没有状态” | 没有协议会话；跨调用状态显式存在，由服务器管理 |
+| `server.json` | “工具清单” | 用于命名、打包、配置和传输的注册中心元数据 |
+| `server/discover` | “握手” | 发现实时版本与能力的普通必需 RPC，不是会话初始化器 |
+| 缓存范围（Cache Scope） | “能缓存吗？” | 可缓存结果是否适合共享或私有复用 |
+| 策略决策（Policy Decision） | “令牌允许它” | 对主体、工具、目标、参数与上下文的独立决定 |
+| 审批记录（Approval Record） | “人工点了是” | 在有效期策略下绑定一个主体与有实质影响操作的证据 |
+| 显式句柄（Explicit Handle） | “会话 ID” | 为服务器管理的具名状态提供的普通应用数据，不是协议连接状态 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [MCP 2026-07-28 key changes](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
-- [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
-- [Server discovery](https://modelcontextprotocol.io/specification/2026-07-28/server/discover)
-- [MCP authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
-- [Official Registry server.json requirements](https://github.com/modelcontextprotocol/registry/blob/main/docs/reference/server-json/official-registry-requirements.md)
-- [Official Registry OpenAPI contract](https://registry.modelcontextprotocol.io/openapi.yaml)
+- [MCP 2026-07-28 关键变更](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [可流式 HTTP（Streamable HTTP）](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [服务器发现（Server Discovery）](https://modelcontextprotocol.io/specification/2026-07-28/server/discover)
+- [MCP 授权](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [官方注册中心 server.json 要求](https://github.com/modelcontextprotocol/registry/blob/main/docs/reference/server-json/official-registry-requirements.md)
+- [官方注册中心 OpenAPI 契约](https://registry.modelcontextprotocol.io/openapi.yaml)

@@ -1,159 +1,159 @@
-# Bài học Capstone 41: Đường ống đánh giá đầy đủ
+# 综合实践第 41 课:完整评估管线(Capstone Lesson 41: Đường ống đánh giá đầy đủ)
 
-> Trình luyện là phần bạn có thể theo dõi bằng đường cong mất mát. Đánh giá là phần bạn phải thiết kế. Bài học này xây dựng một đường ống đánh giá thống nhất lấy bất kỳ mô hình ngôn ngữ được đào tạo nào, chạy bốn đánh giá khác nhau trên nó, tổng hợp kết quả thành một báo cáo mỗi nhiệm vụ, và gửi một LLM giả mạo địa phương như thẩm phán để vòng lặp chạy mà không có mạng. Bốn đánh giá bao gồm các kích thước mà mỗi mô hình vận chuyển cần: mô hình hóa ngôn ngữ (lật hật), chính xác dạng ngắn (sẵn sàng chính xác), tương tự dạng mở (tốc hiệu F1), và điểm số chất lượng (hình phán).
+>  tập thể qua kiểm soát đường cong mất tích, đánh giá nhưng cần thiết kế đặc biệt.  tập thể xây dựng một ống đánh giá, nhận mô hình ngôn ngữ tốt, chạy bốn loại đánh giá khác nhau,汇总为任务报告,并提供本地模拟的大语言模型裁判,使循环无需网络即可运行.
 
 **Type:** Build
 **Languages:** Python (torch, numpy)
-**Prerequisites:** Phase 19 lessons 30-37 (NLP LLM track: tokenizer, embedding table, attention block, transformer body, pre-training loop, checkpointing, generation, perplexity)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 19 第 30–37 课（NLP LLM 路线：分词器、嵌入表、注意力块、Transformer 主体、预训练循环、检查点保存、生成、困惑度）
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Lập toán sự phức tạp với việc tính toán mã hóa trên một biến thể nhỏ.
-- Thực hiện một đánh giá phù hợp chính xác trên các lời nhắc thực tế ngắn gọn.
-- Lập trình F1 cấp token giữa chuỗi dự đoán và chuỗi tham chiếu với chuẩn hóa.
-- Hãy tạo ra một chương trình thẩm phán giả mạo của địa phương để đánh giá kết quả của mô hình trên thang điểm 1-5.
-- Kết hợp bốn đánh giá thành một báo cáo cân nặng duy nhất với phân bố từng nhiệm vụ.
+- Trong một biến thể nhỏ, người dùng có thể tìm thấy một số thông tin về sự biến đổi.
+- Đối với thực tế ngắn gọn lời nói运行 hoàn toàn phù hợp
+- 规范化预测与参考字符串,计算词元级 F1(Token-level F1)。
+- 构建本地模拟 大语言模型裁判 (LLM-as-judge), theo 15 分评价模型输出──
+- Phân tích đánh giá bốn phần trong một báo cáo bổ sung quyền lực, và cung cấp từng nhiệm vụ chi tiết.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Một chỉ số duy nhất không bao giờ mô tả mô hình ngôn ngữ. Sự bối rối nói về mức độ phù hợp của mô hình với sự phân phối ngôn ngữ nhưng không nói gì về việc nó có trả lời câu hỏi hay không. Sự phù hợp chính xác cho biết liệu mô hình có tạo ra dây vàng hay không nhưng trừng phạt các đoạn phần chính xác. Token F1 tha thứ cho việc phác thảo nhưng bị lừa bởi sự chồng chéo từ ngữ với nội dung sai. LLM như một thẩm phán nắm bắt các chiều kích chất lượng nhưng là đắt tiền và stochastic.
+单指标无法描述语言模型――困惑度反映模型对语言分布的适应程度,却不说明它能否答题――完全匹配检查是否输出标准字符串,却惩罚正确的改述――词元 F1 允许改述,却会被内容错误但词汇重叠的答案欺骗――大语言模型裁判能捕捉定性维度,但成本高且具有随机性――
 
-Các hệ thống mà bạn thực sự muốn có tất cả bốn. Mỗi đánh giá bao gồm một chiều kích mà những người khác bỏ lỡ. Mỗi chạy trên một bộ phận khác nhau của dữ liệu được hình thành cho số liệu đó. Báo cáo cuối cùng cho thấy các số mỗi nhiệm vụ bên cạnh và tổng hợp, để một nhà đánh giá có thể nhìn thấy một cái nhìn mà thương lượng mô hình đang làm.
+Các quy trình thực tế cần bao gồm tất cả bốn yếu tố. Mỗi đánh giá bao gồm các quy mô khác của các thiếu sót, chạy trên các bộ dữ liệu khác nhau để lại cho thiết kế chỉ số.
 
-Bài học này xây dựng đường ống dẫn đó, từ đầu đến cuối, trong một tập tin.
+Bài học này sử dụng một file từ đầu đến cuối để xây dựng đường ống này.
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart LR
-  Model[trained model] --> PPL[perplexity eval<br/>held-out LM]
-  Model --> EM[exact-match eval<br/>factual short-form]
-  Model --> F1[token F1 eval<br/>open-ended]
-  Model --> J[mock judge<br/>1-5 scoring]
-  PPL --> R[Report]
+  Model[已训练模型] --> PPL[困惑度评估<br/>留出语言建模数据]
+  Model --> EM[完全匹配评估<br/>事实性短答案]
+  Model --> F1[词元 F1 评估<br/>开放式答案]
+  Model --> J[模拟裁判<br/>1–5 分]
+  PPL --> R[报告]
   EM --> R
   F1 --> R
   J --> R
-  R --> A[(aggregate score)]
+  R --> A[(汇总分数)]
 ```
 
-Mỗi eval là một hàm từ `(model, dataset) -> EvalResult`Kết quả chứa giá trị métric, chi tiết cho mỗi ví dụ để kiểm tra, và một tên cho tổng hợp.
+Mỗi bài đánh giá đều là`(model, dataset) -> EvalResult`Kết quả mang theo giá trị chỉ số, chi tiết từng mẫu của kiểm tra, cũng như tên gọi của tổng số.
 
-## Sự bối rối, được đếm đúng cách
+## 正确统计困惑度 (Đáng hiểu lầm, đếm đúng)
 
-Sự bối rối là `exp(mean negative log-likelihood per token)`Việc thực hiện có hai cái bẫy:
+困惑度 là `exp(mean negative log-likelihood per token)`❖ thực hiện có hai rẫy:
 
-- Tỷ lệ trung bình phải nằm trên các vị trí biểu tượng thực tế, chứ không phải trên chuỗi hàng loạt.
-- Mô hình dự đoán token tiếp theo, vì vậy logits ở vị trí `i`dự đoán token ở vị trí `i+1`Những sai lầm thường xuyên ở đây là im lặng: sự mất mát vẫn tiếp tục, nhưng số liệu trở nên vô nghĩa.
+- 平均值 phải được tính theo vị trí thực tế của từ, chứ không phải theo khối lượng của chuỗi dài.
+- 模型预测下一词元, vì vậy vị trí `i`                                                                                                                                                                                                                                                              `i+1`Từ ngữ:                                                                                                                                                                                                                                                              
 
-Thử nghiệm đánh giá tính toán số tiền mỗi lô của `-log p(token)`trên các vị trí không pad và một con số token mỗi lô, sau đó chia ở cuối. Điều này là an toàn hơn về mặt số so với trung bình các phức tạp mỗi lô (được dưới trọng lượng các chuỗi ngắn) và phù hợp với định nghĩa sách giáo khoa.
+ đánh giá từng lô gia tăng không lấp đầy vị trí `-log p(token)`Và số lượng từ trong số đó là lớn hơn so với số lượng trung bình, và trung bình mỗi nhóm sẽ được trao cùng trọng lượng cho mỗi nhóm, do đó trọng lượng của từng từ trong nhóm ngắn sẽ cao hơn khối lượng dài.
 
-## Sự phù hợp chính xác, với việc chuẩn hóa
+## 带规范化的完全匹配 (đúng phù hợp với chuẩn hóa)
 
-Bộ đeo làm bình thường cả dự đoán và tham chiếu trước khi so sánh:
+评估运行框架 (Hành động)
 
-- - Tầm chữ nhỏ.
-- Đường xung quanh không gian trắng.
-- Không gian trắng nội bộ sụp đổ chạy đến một không gian duy nhất.
-- Định nghĩa điểm cuối (`.`- `!`- `?`) nếu cả hai bên chỉ khác nhau bằng cách chấm điểm.
+- 转小写――
+- Để bỏ cái đầu của nó.
+- Sẽ có một khoảng trống bên trong.
+- Nếu hai bên chỉ có điểm khác nhau, bỏ đi cuối cùng kết thúc điểm khác nhau`.``!``?`(■)
 
-Việc chuẩn hóa làm cho sự phù hợp chính xác hữu ích trong thực tế.`"Paris"`đúng; một người nói `"Paris."`cũng đúng; một người nói `"  paris  "`Metric vẫn yêu cầu câu trả lời phải là cùng một chuỗi sau khi bình thường hóa.
+规范化让完全匹配具有实用价值──模型回答 `"Paris"`Đúng vậy,`"Paris."`Cũng đúng,`"  paris  "`Cũng đúng. Chỉ số vẫn yêu cầu quy định.
 
-## Địa chỉ F1, đúng hướng
+## 正确计算词元 F1(Token F1, đúng hướng)
 
-Token F1 là trung bình hợp nhất của độ chính xác và thu hồi được tính trên túi token.
+词元 F1 là dựa trên 词元袋 (Thùng mã thông báo) tính toán tỷ lệ chính xác và tỷ lệ triệu hồi, bước là như sau:
 
-1. Tiêu chuẩn dự đoán và tham chiếu (các quy tắc tương tự như sự phù hợp chính xác).
-2. Chia từng thẻ thành một danh sách các mã thông báo (đánh dấu không gian trắng).
-3. Đếm điểm giao giao.
-4. Độ chính xác = `intersection_count / len(pred_tokens)`. Nhớ lại = `intersection_count / len(ref_tokens)`F1 = trung bình hài hòa.
+1. 规范化预测与参考,规则与完全匹配相同.
+2. 将两者各自分成词元列表 (按空白分词)
+3. 统计多重集交集(Multiset giao lộ)。
+4. 精确率 = `intersection_count / len(pred_tokens)`◊召回率 = `intersection_count / len(ref_tokens)`F1 为调和平均数
 
-Nếu cả dự đoán và tham chiếu đều trống, F1 là 1 (cái khớp trống). Nếu chỉ có một trống, F1 là 0.
+预测和参考都为空时,F1为1(空匹配); chỉ một bên trong空时,F1为0──
 
-## Luật pháp giả mạo địa phương - như một thẩm phán
+## 本地模拟大语言模型裁判 (Tình phán)
 
-Một thẩm phán thực sự là một mô hình biên giới đằng sau một API. Đối với bài học này thẩm phán phải chạy ngoài khơi. thẩm phán giả mạo là một điểm số xác định học lấy hướng dẫn, dự đoán của mô hình và tham chiếu, và trả lại điểm trong `{1, 2, 3, 4, 5}`+ một lý do một dòng.
+Trọng tài thực sự là thông qua API  truy cập mô hình phía trước. Trọng tài này phải hoạt động trực tuyến, vì vậy, Trọng tài mô hình là định tính đánh giá: nhận lệnh, mô hình dự đoán và tham khảo, trả về.`{1, 2, 3, 4, 5}`Trung ương số phân số và một dòng lý do:
 
-- 5 nếu dự đoán bình thường hóa bằng với chuẩn tham chiếu.
-- 4 nếu token F1 giữa dự đoán và tham chiếu là ít nhất 0,8.
-- 3 nếu token F1 là trong `[0.5, 0.8)`- Tôi không biết.
-- 2 nếu token F1 là trong `[0.2, 0.5)`- Tôi không biết.
-- Nếu không thì 1
+- 规范化预测等于规范化参考时为 5。
+- 预测与参考词元 F1 ít nhất là 0,8 时为 4。
+- 词元 F1 在 `[0.5, 0.8)`时为3
+- 词元 F1 在 `[0.2, 0.5)`时为 2:
+- 其他情况为 1──
 
-Đây không phải là một thẩm phán thực sự, nhưng nó có giao diện đúng. thay đổi trong một mô hình thực sau đó bằng cách thay đổi một chức năng.
+Đây không phải là một phiên bản thực, nhưng kết nối là đúng. Sau đó chỉ cần thay đổi một hàm để chuyển thành mô hình thực, đường ống không cần quan tâm.
 
 ```mermaid
 flowchart LR
-  Inst[instruction] --> Judge[mock judge]
-  Pred[prediction] --> Judge
-  Ref[reference] --> Judge
-  Judge --> Score[1-5 score]
-  Judge --> Why[rationale]
+  Inst[指令] --> Judge[模拟裁判]
+  Pred[预测] --> Judge
+  Ref[参考] --> Judge
+  Judge --> Score[1–5 分]
+  Judge --> Why[理由]
 ```
 
-## Tổng hợp
+## 汇总(Tổ hợp)
 
-Tổng số là một trung bình trọng lượng của điểm đánh giá bình thường.`[0, 1]`- Có thể là:
+总分是规范化评估分数的加权平均―― Mỗi đánh giá báo cáo riêng `[0, 1]`范围分数:
 
-- Sự bối rối: bình thường hóa như `1 / (1 + log(perplexity))`Một sự phức tạp của 1 bản đồ đến 1, bản đồ vô hạn đến 0.
-- Đúng đúng: đã được `[0, 1]`- Tôi không biết.
-- Tín hiệu F1: đã được đưa vào `[0, 1]`- Tôi không biết.
-- Thẩm phán: chia bằng 5.
+- 困惑度:按 `1 / (1 + log(perplexity))`归一化──困惑度 1 映射为 1,无穷映射为 0──
+- 完全匹配: đã có`[0, 1]`≈ ≈
+- 词元 F1: đã ở `[0, 1]`≈ ≈
+- Trọng tài: trừ 5
 
-Các trọng lượng có thể cấu hình được. Sự hỗn hợp mặc định là 0.2 phức tạp, 0.3 phù hợp chính xác, 0.3 mã F1, 0.2 thẩm phán.
+权重可配置,默认组合为困惑度 0.2、完全匹配 0.3、词元 F1 0.3、裁判 0.2──权重选择是产品决策,本课提供调节项供您实验──
 
 ```figure
 cg-eval-quadrant
 ```
 
-## Kiến trúc
+## 架构(Kiến trúc)
 
 ```mermaid
 flowchart TD
-  Data[(held-out fixtures<br/>LM / EM / F1 / Judge)] --> Suite[EvalSuite]
-  Model[trained model] --> Suite
+  Data[(留出夹具<br/>LM / EM / F1 / Judge)] --> Suite[EvalSuite]
+  Model[已训练模型] --> Suite
   Suite --> PE[perplexity_eval]
   Suite --> EE[exact_match_eval]
   Suite --> FE[token_f1_eval]
   Suite --> JE[judge_eval]
-  PE --> Agg[Aggregator]
+  PE --> Agg[汇总器]
   EE --> Agg
   FE --> Agg
   JE --> Agg
-  Agg --> R[FinalReport<br/>per-task + aggregate]
+  Agg --> R[FinalReport<br/>逐任务 + 汇总]
   R --> JSON[(report.json)]
-  R --> Pretty[stdout table]
+  R --> Pretty[标准输出表格]
 ```
 
-- `EvalSuite`mỗi đánh giá cá nhân là một hàm miễn phí mà mất`(model, tokenizer, dataset, config)`và trả lại một `EvalResult`- `Aggregator`thu thập kết quả và sản xuất báo cáo cuối cùng. Demo in bảng và viết một bản sao JSON mà CI dòng chảy xuống có thể nuốt.
+`EvalSuite`là một bộ sắp xếp đơn giản. Mỗi đánh giá là một hàm độc lập, nhận`(model, tokenizer, dataset, config)`, quay lại`EvalResult``Aggregator`收集结果并生成最终报告――演示印表格,再写入 JSON副本,供下游持续集成(CI)读取──
 
-## Những gì bạn sẽ xây dựng
+## Bạn sẽ xây dựng gì (What you will build)
 
-Việc thực hiện là một`main.py`cộng với các xét nghiệm.
+实现包含一个 `main.py`和测试.
 
-1. `TinyGPT`: cùng một kiến trúc chỉ dùng giải mã được sử dụng trong các bài học 38-40, bao gồm để bài học đứng riêng.
-2. `InstructionTokenizer`: tokeniser byte với đặc biệt INST / RESP / PAD.
-3. Bốn bộ máy: một bộ LM, một bộ EM, một bộ F1, và một bộ thẩm phán.
-4. `perplexity_eval`: trả lại `EvalResult`với giá trị phức tạp và histogram mất per token.
-5. `exact_match_eval`: trả lại trung bình EM và hồ sơ cho mỗi ví dụ.
-6. `token_f1_eval`: trả lại trung bình token F1 và các hồ sơ cho mỗi ví dụ.
-7. `mock_judge`và `judge_eval`: điểm/ví dụ và lý luận, điểm trung bình trên toàn bộ bộ bộ.
-8. `Aggregator.normalise`: quy tắc bình thường hóa theo từng năm.
-9. `Aggregator.aggregate`: trung bình trọng lượng và báo cáo tổng hợp.
-10. `run_demo`: đào tạo một mô hình nhỏ ngắn gọn, chạy tất cả bốn đánh giá, in bảng báo cáo và viết JSON, thoát khỏi số không về thành công.
+1. `TinyGPT`Chương 3840: Các cấu trúc giải mã độc lập được sử dụng trong các lớp học, bao gồm trong đó để đảm bảo độc lập của khóa học.
+2. `InstructionTokenizer`:带 INST / RESP / PAD 特殊词元的字节分词器──
+3. Có 4 bộ: ngôn ngữ xây dựng, ngôn ngữ kết hợp, tập hợp hoàn toàn, tập hợp và tập hợp thẩm phán, mỗi tập hợp có 20 mẫu xác định.
+4. `perplexity_eval`: trở lại có sự bối rối với sự mất mát của từng từ`EvalResult`
+5. `exact_match_eval`: trả lại trung bình hoàn toàn phù hợp và từng mẫu ghi lại.
+6. `token_f1_eval`: trả lại trung bình từ F1 和逐样本记录──
+7. `mock_judge`Với`judge_eval`: từng mẫu số và lý do, cũng như toàn bộ tập trung số trung bình
+8. `Aggregator.normalise`:逐评估归一化规则──
+9. `Aggregator.aggregate`: tăng cường trung bình và kết hợp
+10. `run_demo`: ngắn hạn đào tạo mô hình mô hình, thực hiện bốn đánh giá, in báo cáo biểu mẫu, viết vào JSON, thành công khi 0 xuất
 
-## Đọc báo cáo
+## 阅读报告(Đọc báo cáo)
 
-Báo cáo có ba lớp. Đầu là điểm tổng cộng. Dưới đây là bốn số mỗi kỳ. Dưới đây là phân chia mỗi ví dụ cho chẩn đoán. Một chạy CI thất bại thường muốn tổng hợp, nhưng một nhà phê bình theo đuổi sự lùi lại muốn phân chia mỗi ví dụ để xem mô hình đã sai.
+报告分三层:顶部是总分,其下是四项评估数值,再下是诊断用单样子明细――失败的CI运行通常需要总分,而追查回归问题的评审需要单样子明细,查看模型答错了哪些输入――
 
-Các JSON dump sử dụng các khóa ổn định để một bảng điều khiển CI có thể vẽ các dòng xu hướng trên các phiên bản. bảng được in khá đẹp là cho con người nhìn vào thiết bị cuối sau khi chạy đào tạo.
+JSON 导出 sử dụng stable key, làm cho CI 看板可跨版本绘制趋势线──格式化表格则供训练后查看终端的人阅读──
 
-## Cải hướng mục tiêu
+## 拓展目标(Tạo ra các mục tiêu)
 
-- Thêm một đánh giá hiệu chuẩn: có xác suất softmax của mô hình phù hợp với độ chính xác của nó không? dự đoán bucket theo sự tin tưởng và báo cáo độ chính xác thực nghiệm cho mỗi bucket.
-- Thêm một đánh giá độ bền: gắn thẻ mỗi ví dụ với một sự nhiễu loạn (typo, phác thảo, phân tâm) và báo cáo giảm métric cho mỗi sự nhiễu loạn.
-- Thay thế thẩm phán giả bằng một mô hình thực đằng sau cuộc gọi HTTP.
-- Thêm việc học trọng lượng mỗi nhiệm vụ: thay vì trọng lượng cố định, phù hợp trọng lượng với một thứ tự ưu tiên mục tiêu so với các mô hình.
+- 添加校准(Calibration) đánh giá: mô hình mềmmax 概率与准确率是否匹配?
+- 添加鲁棒性(Robustness) đánh giá: cho mỗi mẫu chỉ số 扰动(错字、改述、干扰项), báo cáo các loại 扰动下 chỉ số 降量。
+- 将模拟裁判替换为通过HTTP调用真实模型,函数签名不变──
+- 添加逐任务权重学习: không sử dụng trọng lượng cố định, mà là phù hợp với trọng lượng, làm cho các mô hình xếp hạng phù hợp với mục tiêu và thứ tự ưu tiên.
 
-Việc thực hiện cho bạn bốn eval, tổng hợp và báo cáo. Các đường ống đánh giá thực tế layer nhiều chiều kích hơn ở trên; mô hình vẫn giống nhau: một chức năng cho mỗi eval, một tổng hợp, một báo cáo.
+Thực hiện cung cấp bốn đánh giá, tổng kết và báo cáo.

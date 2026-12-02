@@ -1,88 +1,90 @@
-# Tìm lại các tác phẩm
+# 文献检索(Tại học văn học)
 
-> Một giả thuyết là rẻ tiền. Biết liệu ai đó đã chứng minh nó là phần đắt tiền. Hãy xây dựng lớp tìm kiếm trả lời câu hỏi đó trước khi người chạy đua quay một hộp cát.
+> 提出假设成本低, xác định liệu có người nào đã chứng minh là tốn kém không.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 19 Track A lessons 20-29
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 19 路线 A 第 20–29 课
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
-- Mô hình một bản ghi nhỏ trên giấy với các trường vòng sẽ đọc dòng chảy xuống.
-- Xây dựng chỉ số BM25 trên bản tóm tắt chỉ với cấu trúc dữ liệu stdlib.
-- Đi qua biểu đồ trích dẫn để xuất hiện các bài báo mà tìm kiếm từ điển đã bỏ lỡ.
-- Dedule hits qua từ điển và biểu đồ đi qua bằng giấy ID ổn định.
-- Bị hai API bên ngoài giả mạo sau một khách hàng để trang web gọi lên dòng vẫn giống nhau khi các điểm cuối thực sự hạ cánh.
+## Học tập mục tiêu (Sự học tập mục tiêu)
+- 建模小型论文记录,包含循环下游读取的字段──
+- Chỉ sử dụng cấu trúc dữ liệu cơ sở dữ liệu tiêu chuẩn, xây dựng chỉ số BM25 trên bản tóm tắt.
+- 遍历引用图(Citation graph), tìm kiếm từ ngữ tìm kiếm遗漏的论文──
+- 按稳定论文 ID, đối với từ ngữ pháp và hình ảnh trải qua cuộc đời để重复
+- Để kết nối hai mô hình bên ngoài API 包在同一客户端后, kết nối thực端点时上游调点不变.
 
-## Tại sao hai lần tìm kiếm
+## Tại sao lại có hai lần truy cập)
 
-Một tìm kiếm từ khóa trên bản tóm tắt trả về các bài báo chia sẻ từ vựng với truy vấn. Nó bao phủ phần lớn bề mặt. Nó bỏ lỡ hai vụ. Đầu tiên là khi giấy nền tảng sử dụng từ vựng khác nhau; ví dụ: một truy vấn về "trong tâm ít" bỏ lỡ một bài báo có tiêu đề "đánh chọn khối trong định tuyến biến đổi".
+摘要关键词搜索回归与查询共享词汇的论文,覆盖大部分情况,却错失两类──第一,奠基论文使用不同词汇,例如搜索稀疏注意力会错失标题Transformer路由中的块选择的论文──第二,相关论文是引用已知点的后续工作;先找点再向前遍历,比暴力搜索摘要池高效──第二,相关论文是引用已知点的后续工作;先找点再向前遍历,比暴力搜索摘要池高效──第二,相关论文是引用已知点的后续工作;先找点再向前遍历,比暴力搜索摘要池高效──第二, 基论的后续工作,但错失了两类.
 
-Bài học xây dựng cả hai bài đi. BM25 trên bản tóm tắt bắt được các hit ngữ pháp. Một đoạn qua biểu đồ trích dẫn mở rộng hạt giống đi về phía trước và trở lại bằng một hoặc hai hop. Liên minh được sao chép bằng thẻ giấy và xếp hạng bằng điểm số kết hợp nhỏ.
+本课实现两次――摘要 BM25 捕捉词法命中;引用图遍历将种子集向前、向后扩展一至两跳──并集按论文 ID 去重,以简单组合分数排序──
 
-## Hình dạng giấy
+## 论文结构(Tình hình giấy)
 
 ```text
 Paper
-  id          : str           (stable identifier, "p001" for the mock corpus)
+  id          : str           （稳定标识符，模拟语料使用 "p001"）
   title       : str
   abstract    : str
   year        : int
   authors     : list[str]
-  references  : list[str]     (paper ids this paper cites)
-  citations   : list[str]     (paper ids that cite this paper)
-  source      : str           (which mock api supplied it, "arxiv" or "s2")
+  references  : list[str]     （本论文引用的论文 ID）
+  citations   : list[str]     （引用本论文的论文 ID）
+  source      : str           （提供记录的模拟 API，"arxiv" 或 "s2"）
 ```
 
-Các trường tham chiếu và trích dẫn tạo thành biểu đồ trích dẫn hướng. Hai API giả trả về các trường chồng chéo nhưng không giống nhau, vì vậy người tải corpus kết hợp chúng trên `id`- Tôi không biết.
+References and citations 字段组成有向引用图──两个模拟 API 返回字段重叠但不完全相同,语料加载器按 `id`合并──
 
 ```figure
 cg-citation-hops
 ```
 
-## Kiến trúc
+## 架构(Kiến trúc)
 
 ```mermaid
 flowchart TD
-    Q[query string] --> A[arxiv mock client]
-    Q --> S[semantic scholar mock client]
-    A --> L[load corpus]
+    Q[查询字符串] --> A[arXiv 模拟客户端]
+    Q --> S[Semantic Scholar 模拟客户端]
+    A --> L[加载语料]
     S --> L
-    L --> B[bm25 index]
-    L --> G[citation graph]
+    L --> B[BM25 索引]
+    L --> G[引用图]
     Q --> B
-    B --> R1[lexical hits]
-    R1 --> H[expand hops 1 to 2]
+    B --> R1[词法命中]
+    R1 --> H[扩展 1 至 2 跳]
     G --> H
-    H --> R2[graph hits]
-    R1 --> M[merge and dedup]
+    H --> R2[图命中]
+    R1 --> M[合并并去重]
     R2 --> M
-    M --> O[ranked paper list]
+    M --> O[排序论文列表]
 ```
 
-Khách hàng truy xuất sở hữu cả hai thông qua và sự kết hợp. Người gọi đưa cho nó một truy vấn và nhận lại một danh sách xếp hạng nơi mỗi mục có các trường điểm trên giấy (`bm25_score`- `graph_distance`- `recency_score`- `final_score`) giải thích xếp hạng.
+检索客户端负责两次检索及合并──调用者传入查询,得到排序列表,每条含解释排序的个论文评分字段(`bm25_score``graph_distance``recency_score``final_score`(■)
 
-## BM25 từ đầu
+## Từ零实现 BM25(BM25 từ đầu)
 
-Việc thực hiện là tiêu chuẩn Okapi BM25 với các tham số mặc định `k1=1.5`- `b=0.75`Chỉ số này là hai từ điển:`term -> doc_frequency`và `term -> list of (doc_id, term_count)`. Dường dài tài liệu là số lượng mã thông báo của bản tóm tắt. Dường dài tài liệu trung bình được tính một lần tại thời gian xây dựng chỉ mục. Điểm truy vấn là tổng số các thuật ngữ truy vấn của `idf * tf_norm`nơi `tf_norm`là tần số tiêu chuẩn BM25 dài tiêu chuẩn hóa thuật ngữ.
+实现采用标准 Okapi BM25,默认参数 `k1=1.5``b=0.75`索引是两个字典:`term -> doc_frequency`Với`term -> list of (doc_id, term_count)`◊ Document length for summary words, average length in building indexing once.`idf * tf_norm`之和,`tf_norm`Yêu chuẩn BM25 长度归一化词频──
 
-Người làm chứng là `lower`Một hệ thống sản xuất sẽ thay đổi trong một voter nhỏ.
+分词器先 `lower`,再按非字母数字拆分,不做词干提取(Stemming) ――生产系统可换小型词干提取器,接口不变──
 
-```text
-idf(t)      = log((N - df + 0.5) / (df + 0.5) + 1.0)
-tf_norm(t)  = (f * (k1 + 1)) / (f + k1 * (1 - b + b * dl / avgdl))
-score(d, q) = sum over t in q of idf(t) * tf_norm(t)
+```math
+\begin{aligned}
+\text{idf}(t) &= \log\!\left(\frac{N - \text{df} + 0.5}{\text{df} + 0.5} + 1.0\right) \\
+\text{tf\_norm}(t) &= \frac{f \cdot (k_1 + 1)}{f + k_1 \cdot \left(1 - b + b \cdot \text{dl} / \text{avgdl}\right)} \\
+\text{score}(d, q) &= \sum_{t \in q} \text{idf}(t) \cdot \text{tf\_norm}(t)
+\end{aligned}
 ```
 
-## Quay trình biểu đồ trích dẫn
+## 引用图遍历(Citation graph traversal)
 
-Chữ đồ thị được xây dựng một lần từ cơ thể. Biên phía trước đi từ một giấy đến tham chiếu của nó. Biên phía sau đi từ một giấy đến trích dẫn của nó.
+图从语料构建一次──正向边由论文指向其参考文献,反向边由论文指向引用其论文──以排名最高的BM25命中为种子执行广度优先搜索(Lần rộng-lần tìm kiếm đầu tiên),最多两跳──
 
-Hai hop là một trần thượng cố ý. Một hop quá nông; đại lý thường muốn tổ tiên hoặc hậu duệ ngay lập tức. Ba hop làm tăng kích thước kết quả trên biểu đồ kết nối và có xu hướng trôi ra khỏi chủ đề. Bài học phơi bày giới hạn hop như một nút cấu hình để một vòng lặp dòng chảy xuống có thể thắt chặt nó.
+两跳是刻意上限──一跳太浅,智能体往往需要直接祖先或后继──三跳会在连通图上使结果规模爆炸,且易偏题──本课将跳数上限暴露为配置,供下游循环收紧──
 
-## Dedude và xếp hạng
+## 去重与排序 (được xếp hạng và xếp hạng)
 
-Hai bài vượt qua trả lại các tập chồng chéo. Các khóa hợp nhất trên giấy ID. Đối với mỗi giấy điểm cuối cùng là một hỗn hợp cân nặng.
+两次返回重叠集合,按论文 ID 合并──每论文最终分数为加权组合──
 
 ```text
 final_score = w_bm25 * bm25_score_norm
@@ -90,28 +92,28 @@ final_score = w_bm25 * bm25_score_norm
             + w_recency * recency_score
 ```
 
-`bm25_score_norm`là điểm BM25 chia bằng điểm BM25 tối đa trong tập hợp hợp (vì vậy trường sống trong 0 đến 1). `graph_score`là một cho các cú đánh từ điển trực tiếp, sau đó `0.6`cho một cú nhảy, `0.3`Nếu không, không.`recency_score`là một đường dây từ 0 ở năm tối thiểu corpus đến 1 ở mức tối đa.
+`bm25_score_norm`Vì BM25 phân số chia để tập trung tập trung tối đa BM25 phân số, do đó ở giữa 0 đến 1.`graph_score`Đối với một lời nói trực tiếp, một nhảy`0.6`, 两跳为 `0.3`, khác vì không.`recency_score`Từ ngôn ngữ năm đầu tiên của 0, đường tính tăng lên năm cuối cùng của một.
 
-Đánh nặng mặc định là `0.5`- `0.3`- `0.2`Các trọng lượng là config; một chủ đề lỗi thời có thể làm giảm sự gần đây trong khi một chủ đề chuyển động nhanh nâng cao nó.
+默认权重为 `0.5``0.3``0.2`, thuộc về cấu hình; phát triển chậm chủ đề có thể điều chỉnh thời gian hiệu quả trọng lượng, phát triển nhanh chủ đề là调高.
 
-## Phong thể giả
+## 模拟语料(Mốc cớp)
 
-Bộ phận này gồm 100 bài báo, được tạo ra bởi `build_corpus()`. Mỗi bài viết có tiêu đề và bản tóm tắt bằng tay về một trong năm chủ đề: sự ít chú ý, tăng cường thu hồi, bộ điều chỉnh cấp thấp, chưng cất tập dữ liệu và các vòng đánh giá.
+`build_corpus()`Có 100 bài luận. Mỗi bài viết có tiêu đề và bản tóm tắt được viết tay, thuộc về một trong 5 chủ đề: chú ý hiếm hóa, tìm kiếm tăng cường, kiểm tra phù hợp thấp, tập hợp dữ liệu, đánh giá và kết nối các chủ đề.
 
-Hai khách hàng API giả (`ArxivMockClient`- `SemanticScholarMockClient`(Arxiv trả lại tiêu đề, bản tóm tắt, năm, tác giả. Semantic Scholar thêm tham chiếu và trích dẫn. Các liên minh khách hàng tìm kiếm trên id; xử lý bất đồng giữa các lĩnh vực khách hàng được hoãn lại cho một bài học tiếp theo.
+两个模拟 API 客户端(`ArxivMockClient``SemanticScholarMockClient`(x2) 读取同一语料,暴露不同字段──arXiv 返回标题、摘要、年份、作者,Semantic Scholar 增加参考与引用──客户端按ID 合并;跨客户端字段分歧处理留给后续课程──
 
-## Bài học 52 và 53 đọc
+## 第 52、53 课读取什么(Đọc bài học 52 và 53 là gì)
 
-Người chạy trong bài học 52 đọc`paper.id`- `paper.title`, và ba câu đầu của bản tóm tắt như là bối cảnh cho thí nghiệm.`paper.year`và `paper.references`để gán một đường cơ sở cho một bài báo cụ thể.
+第 52 课运行器读取 `paper.id``paper.title`和摘要前三句,作为实验上下文──第 53 课评器读取 `paper.year`和 `paper.references`, sẽ được chuyển sang các bài luận cụ thể.
 
-Khách hàng truy xuất trả lại một `RetrievalResult`với cả danh sách xếp hạng và các métrics cho mỗi truy vấn: số lượng hit, điểm trung bình, điểm top, tổng thời gian tường. người chạy ghi lại những điều này để một thông qua quan sát theo dòng có thể vẽ chất lượng theo thời gian.
+检索客户端返回 `RetrievalResult`, đồng thời bao gồm danh sách thứ tự và chỉ số truy vấn: số lượng dự đoán, trung bình, cao nhất, tổng thời gian thực tế, các nhà điều hành ghi lại chúng, làm cho các quy trình có thể vẽ chất lượng theo thời gian thay đổi.
 
-## Làm thế nào để đọc mã
+## 如何阅读代码(Làm thế nào để đọc mã)
 
-`code/main.py`định nghĩa `Paper`- `ArxivMockClient`- `SemanticScholarMockClient`- `BM25Index`- `CitationGraph`- `RetrievalClient`, và một bản demo xác định. Các client giả và corpus đều trong cùng một file để bài học vẫn được di động.
+`code/main.py`定义 `Paper``ArxivMockClient``SemanticScholarMockClient``BM25Index``CitationGraph``RetrievalClient`Và xác định tính trình bày. 模拟客户端与语料与文件,保持可移植.
 
-`code/tests/test_retrieval.py`bao gồm đường từ điển, đường biểu đồ, kết hợp, dedup và truy vấn trống.
+`code/tests/test_retrieval.py`覆盖词法路径、图路径、合并、去重与空查询──
 
-## Ở đâu đây là chỗ
+## Trong quá trình này, vị trí của bạn là ở đâu.
 
-Bài năm mươi tạo ra một giả thuyết. Bài năm mươi một tìm kiếm văn học để xem giả thuyết đó đã được giải quyết hay không. Bài năm mươi hai chạy thí nghiệm nếu không. Bài năm mươi ba đọc cả kết quả thu hồi và các số liệu thí nghiệm để viết phán quyết. Khách hàng thu hồi là rẻ nhất trong bốn giai đoạn và chạy đầu tiên trong dàn nhạc.
+Chương 50  Khóa tạo giả thuyết, Chương 51  Khóa tìm kiếm văn bản kiểm tra xem liệu nó đã có quyết định hay chưa được giải quyết Chương 52  Khóa thực hiện thí nghiệm.

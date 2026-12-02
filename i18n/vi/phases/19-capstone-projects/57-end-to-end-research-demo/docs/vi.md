@@ -1,110 +1,110 @@
-# End-to-End nghiên cứu Demo
+# 端到端研究演示 ((End-to-End Research Demo)
 
-> Một bản demo là nơi mà mọi hợp đồng mà bạn viết trước đó phải được viết ra. Nếu bất kỳ một trong số đó bị rò rỉ, bản demo là bài học bắt được nó.
+>  trình bày yêu cầu mỗi bản hợp đồng bạn đã viết trước đó đều có thể được tập hợp lại. Nếu bất kỳ một trong số đó phát hiện ra một lỗ hổng, trình bày của bài học này sẽ phát hiện ra nó.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 19 lessons 50-53
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 19 第 50–53 课
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Đưa dây vòng tự động nghiên cứu từ đầu đến cuối: hạt giống giả thuyết, người chạy thí nghiệm, lập lịch, vòng phê bình, nhà văn giấy.
-- Sắp xếp các nguyên thủy từ bốn bài học Track D trước đó thông qua nhập khẩu Python đơn giản, không phải là một khung.
-- Tiến vòng đến một kết thúc tự kết thúc và phát ra một báo cáo demo duy nhất liệt kê đầu ra của mỗi giai đoạn.
-- Giữ các demo xác định để các bộ thử nghiệm có thể khẳng định hình dạng cuối cùng.
-- Mở một chế độ thất bại rõ ràng khi hợp đồng của bất kỳ giai đoạn nào phá vỡ, vì vậy giai đoạn tiếp theo không chạy với đầu vào bị phá vỡ.
+- 端到端接通 tự động nghiên cứu vòng lặp: 初始假设、实验运行器、调度器、审核循环和论文撰写器──
+- 通过普通 Python 导入, thay vì framework,组合方向 D 前四课中的基础组件──
+- 让循环运行到自行终止,并输出一个列出每个阶段输出演示报告――
+- 保持演示的确定性,使测试套件能够断定最终结构──
+- Khi hiệp ước của giai đoạn 1 bị phá hủy, trình bày mô hình thất bại rõ ràng, ngăn chặn các bước tiếp tục hoạt động của giai đoạn 2 sử dụng các bước nhập bị phá hủy.
 
 ```figure
 ch-research-pipeline
 ```
 
-## Điều gì tạo nên ở đây
+## Ở đây là những thành phần nào được tạo thành
 
 ```mermaid
 flowchart LR
-    Seed[Seed hypotheses] --> Sched[Iteration scheduler]
-    Sched --> Exp[Experiment runner]
-    Exp --> Bus[Result bus]
+    Seed[初始假设] --> Sched[迭代调度器]
+    Sched --> Exp[实验运行器]
+    Exp --> Bus[结果总线]
     Bus --> Sched
-    Bus --> Trig[Paper trigger]
-    Trig --> Pick[Best result picker]
-    Pick --> Critic[Critic loop]
-    Critic --> Writer[Paper writer]
-    Writer --> Report[Demo report]
+    Bus --> Trig[论文触发器]
+    Trig --> Pick[最佳结果选择器]
+    Pick --> Critic[评审循环]
+    Critic --> Writer[论文撰写器]
+    Writer --> Report[演示报告]
 ```
 
-Các chương trình lập trình trình chạy sáu thí nghiệm trên các trường hợp này với ba khe ngang. Bus báo cáo một hoặc nhiều kích hoạt giấy. Người chọn chọn chọn kết quả tốt nhất. Loop phê bình lặp lại trên một bản thảo được xây dựng từ kết quả đó. Nhà viết giấy phát hành LaTeX cuối cùng, BibTeX và manifesto.
+共六个阶段──初始输入是包含三个假设的列表──调度器使用三个并行槽位,运行六个实验在这些假设上──总线报告一个或多篇论文触发事件──选择器挑选唯一最佳结果──评审循环在基于该结果构建的草稿上代──论文作者输出最终 LaTeX、BibTeX 和清单──
 
-## Tại sao nhập khẩu, không sao chép
+## Tại sao sao nhập chứ không phải sao chép)
 
-Mỗi bài học trước đó sẽ đưa ra một `main.py`Các lớp dữ liệu và chức năng công cộng.`sys.path`Đây không phải là hệ thống kết nối khung; đó là nhập các tập tin thử nghiệm trong các bài học trước đó đã sử dụng.
+Mỗi lớp trước đều cung cấp một loại dữ liệu và chức năng công khai.`main.py`◊演示通过调整 `sys.path`, dùng để chỉ vào danh mục phụ của mỗi lớp, để nhập các thành phần này. Đây không phải là một kết nối khung, mà là cách nhập tương tự như các tài liệu kiểm tra của lớp trước đó đã được sử dụng.
 
 ```mermaid
 flowchart TB
-    Demo[57: end-to-end demo] --> A[54: PaperWriter]
+    Demo[57: 端到端演示] --> A[54: PaperWriter]
     Demo --> B[55: CriticLoop]
     Demo --> C[56: IterationScheduler]
-    Demo --> Inline[Inline stub: seed and runner]
+    Demo --> Inline[内联桩: 初始假设与运行器]
 ```
 
-Thuốc inline là điểm thay thế cho bài học từ năm mươi đến năm mươi ba: một bộ tạo ra các giả thuyết hạt giống nhỏ và một chức năng thưởng đồng bộ. Người dùng có thể thay đổi thuốc inline cho các nguyên thủy thực sự từ những bài học đó bằng cách điều chỉnh hai nhập khẩu.
+Trong nội dung của bài học 50 đến 53: một bộ tạo giả thuyết ban đầu nhỏ và một hàm thưởng đồng thời. Người dùng chỉ cần điều chỉnh hai phần nhập, để có thể thay thế nội dung thành các bộ phận cơ bản thực tế trong các bài học.
 
-## Bảo đảm quyết định
+## 确定性保证 (Giảm bảo quyết định)
 
-Demos là xác định theo cấu trúc. Người chạy thí nghiệm được gieo numpy. Người sửa đổi vòng lặp phê bình đi bộ các chiều kích cố định theo thứ tự cố định. Máy tạo văn bản của nhà văn giấy là người đùa từ bài học năm mươi bốn. Người chọn UCB của người lập lịch phá vỡ liên kết theo thứ tự lặp lại, không phải sự lựa chọn ngẫu nhiên.
+演示从构建上保证确定性――实验运行器使用设置种子的 numpy――审核循环的修订器按固定顺序遍历固定维度――论文作者使用第 54 课的模拟正文生成器――调度器的 UCB 选择器按代顺序处理平局,而不是随机选择――
 
-Với giống giống giống nhau, demo phát ra báo cáo tương tự.
+给定相同种子,演示会输出相同报告――测试通过运行演示两次并比较清单,断言这一性质――
 
-## Hình dạng báo cáo demo
+## 演示报告结构 (Phương thức báo cáo demo)
 
 ```mermaid
 flowchart TB
-    Rep[DemoReport] --> Sch[scheduler_report]
-    Rep --> Pick[best_branch and best_reward]
-    Rep --> Cri[critic_result]
-    Rep --> Pap[paper_manifest]
-    Rep --> Term[stop_reason]
+    Rep[DemoReport 演示报告] --> Sch[scheduler_report 调度报告]
+    Rep --> Pick[best_branch 与 best_reward]
+    Rep --> Cri[critic_result 评审结果]
+    Rep --> Pap[paper_manifest 论文清单]
+    Rep --> Term[stop_reason 停止原因]
 ```
 
-Mỗi trường được thực sự từ giai đoạn trên dòng. demo không chuyển đổi bất kỳ đầu ra; nó tạo ra chúng. Đó là bài kiểm tra demo là.
+Mỗi đoạn đều xuất phát từ giai đoạn trên. Bài trình diễn không thay đổi bất kỳ kết quả nào, mà tập hợp chúng. Đó chính là nội dung của bài trình diễn.
 
-## Việc xử lý chế độ thất bại
+## 失败模式处理 (Phác xử lý chế độ thất bại)
 
-Mỗi giai đoạn hoặc thành công hoặc gây ra lỗi gõ.
+Mỗi giai đoạn phải thành công, hoặc loại bỏ một loại sai lầm rõ ràng.
 
 ```text
-Scheduler ........ returns SchedulerReport with stop_reason
-                   in {queue_empty, max_experiments, deadline}
-Best-result pick . raises NoTriggerError if no paper trigger fired
-Critic loop ...... returns LoopResult with status converged or stopped
-Paper writer ..... raises PaperValidationError on contract break
+调度器 ........ 返回 SchedulerReport，其中 stop_reason
+                属于 {queue_empty, max_experiments, deadline}
+最佳结果选择 .. 若未触发任何论文事件，则抛出 NoTriggerError
+评审循环 ...... 返回 LoopResult，状态为 converged 或 stopped
+论文撰写器 .... 契约被破坏时抛出 PaperValidationError
 ```
 
-Một thất bại trong bất kỳ giai đoạn nào sẽ làm tắt các bản demo với một ngoại lệ được gõ.`test_no_triggers_raises_typed_error`và `test_best_picker_raises_when_no_triggers`khẳng định người chọn tăng `NoTriggerError`- `BestResultError`Khi không có một nhánh nào bắn một cái kích hoạt, và người viết không bao giờ được gọi.
+任一阶段失败都会以明确类型的异常短路演示――测试固定了这一契约:`test_no_triggers_raises_typed_error`和 `test_best_picker_raises_when_no_triggers`断言, trong không có phân支触发事件, chọn máy ném ra `NoTriggerError`- `BestResultError`, và luôn luôn sẽ không sử dụng máy viết thư.
 
-## Người chọn kết quả tốt nhất
+## 最佳结果选择器 (Đối ưu nhất)
 
-Người lập kế hoạch phát ra các tác động báo giấy cho mỗi nhánh. Người chọn chọn chọn nhánh với phần thưởng trung bình cao nhất trên tất cả các tác động viên. Các mối liên kết bị phá vỡ theo bảng chữ cái theo id nhánh vì vậy demo là xác định. Người chọn là một hàm tinh khiết nhỏ; các pin thử nó trên một báo cáo lập kế hoạch cố định.
+调度器按分支输出论文触发事件──选择器 trong tất cả các sự kiện触发挑选平均奖励最高的分支──平局按分支 ID的字母顺序处理,使演示保持确定性──选择器是一个小纯函数(Pure Function);测试用固定的调度报告锁定其行为──
 
-## Cáp dây vòng quan trọng
+## 接入评审循环(Tây dây vòng phê bình)
 
-Chuyện này được diễn ra trên một đường dẫn.`MiniPaper`. Demo xây dựng một `MiniPaper`từ nhánh được chọn bằng cách lấp đầy bản tóm tắt với id nhánh, gieo hai phần (Tạo và Kết quả), và đặt `originality_tag`từ phần thưởng trung bình của chi nhánh (tối cao nếu `>= 0.8`, trung bình nếu `>= 0.6`, thấp nếu không).
+Chương 55  Học tập`MiniPaper` trình bày 根据选中的分支构建 `MiniPaper`:将分支 ID 填入摘要,预置两个章节(引言 介绍 和结果结果),并根据分支平均奖励设置 `originality_tag`(`>= 0.8`时为 cao,`>= 0.6`时为 trung bình,否则为低)
 
-Người sửa đổi sau đó lặp lại bản thảo để hội tụ.
+随后修订器代草稿直到收,输出交给论文撰写器──
 
-## Cáp cho nhà văn báo
+## 接入论文撰写器(Wireing nhà văn bài báo)
 
-Nhà văn bài báo trong bài học 54 đang làm việc đầy đủ`Paper`hình với các con số và thư viện.`MiniPaper`qua `mini_to_full_paper`, gắn một hình ảnh cho ngành được chọn và một tiểu thuyết tổng hợp nhỏ được xây dựng từ sự hợp nhất của các chìa khóa trích dẫn mà nhà phê bình đề xuất.
+Chương 54                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            `Paper`结构――演示通过 `mini_to_full_paper`升级已收的 `MiniPaper`: Để lựa chọn phân支附加一张图,并根据评审员建议的引用键并集构建一个小型合成参考文献――演示附加的每文献引用都会同时加入参考文献列表,因此能够通过校验――
 
-## Làm thế nào để đọc mã
+## 如何阅读代码(Làm thế nào để đọc mã)
 
-`code/main.py`định nghĩa `BestResultError`- `NoTriggerError`- `DemoReport`- `pick_best_branch`- `build_mini_paper`- `mini_to_full_paper`, và`run_demo`. Dầu nhập khẩu ở mức cao nhất`sys.path`một lần và kéo `PaperWriter`- `CriticLoop`, và`IterationScheduler`từ những bài học của họ.
+`code/main.py`定义了 `BestResultError``NoTriggerError``DemoReport``pick_best_branch``build_mini_paper``mini_to_full_paper`和 `run_demo` 顶部导入一次性调整 `sys.path`,并从对应课程引入 `PaperWriter``CriticLoop`和 `IterationScheduler`
 
-`code/tests/test_e2e.py`bao gồm: demo chạy từ đầu đến cuối và phát ra một báo cáo với tất cả năm trường được lấp đầy, xác định trên hai chạy, NoTriggerError khi không có nhánh nào vượt qua ngưỡng, PaperValidationError khi hợp đồng của nhà văn phá vỡ, biểu đồ giấy chứa con số của nhánh được chọn, và lý do dừng lịch là một trong những giá trị mong đợi.
+`code/tests/test_e2e.py`覆盖: trình bày kết thúc kết thúc chạy và xuất ra năm đoạn đều đã được lấp đầy báo cáo, xác định giữa hai lần chạy, không có chi phí qua quá giá trị NoTriggerError trong thời gian, biên tập viên hợp đồng bị phá hủy trong thời gian, PaperValidationError trong thời gian, danh sách bài luận chứa các biểu đồ của các chi tiết được chọn, cũng như nguyên nhân của việc điều chỉnh máy dừng nằm trong một trong những giá trị dự kiến.
 
-## Đi xa hơn nữa
+## 进一步探索(Điều hơn nữa)
 
-Ba phần mở rộng đáng để cáp một khi demo là xanh. Đầu tiên, trạng thái bền vững: kết quả của mỗi giai đoạn viết vào một kho lưu trữ JSON nhỏ để khởi động lại có thể tiếp tục mà không cần chạy lại các giai đoạn rẻ tiền. Thứ hai, một bảng điều khiển: các sự kiện theo dõi từ trình lập lịch và vòng lặp phê bình được hiển thị như một dòng thời gian duy nhất. Thứ ba, các cuộc gọi mô hình thực sự: thay đổi máy phát âm nói đùa và nhà phê bình xác định cho những người được điều khiển bởi mô hình; dây không thay đổi.
+Sau khi thử nghiệm trình bày được thông qua, đáng để kết nối ba bước mở rộng. Thứ nhất, trạng thái duy trì: kết quả của mỗi giai đoạn sẽ được viết vào kho lưu trữ JSON nhỏ, để khởi động lại sau khi có thể phục hồi, nhưng không cần phải thực hiện lại giai đoạn chi phí thấp hơn. thứ hai, bảng thiết bị: sẽ điều chỉnh và các sự kiện theo dõi của vòng đánh giá được vẽ trên cùng một dòng thời gian. thứ ba, thực tế mô hình điều chỉnh: sẽ được thay thế cho mô hình điều tra mô hình, tiếp tục thay đổi.
 
-Việc của bản demo là chứng minh rằng cấu trúc là kiến trúc. 5 bài học, 4 nhập khẩu, một báo cáo. Lần sau khi bạn thêm một giai đoạn, dây phát triển bằng chính xác một dòng.
+演示的任务是证明组合就是架构──五课──四次导入──一份报告──下一次添加阶段时,接线代码恰恰增加一行──

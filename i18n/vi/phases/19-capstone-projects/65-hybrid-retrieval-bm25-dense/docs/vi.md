@@ -1,147 +1,148 @@
-# Phục hồi lai với BM25 và Thiết bị nhúng dày đặc
+# BM25 với 密嵌入的混合检索(Hybrid Retrieval với BM25 và Thiết bị Nhập)
 
-> Việc tìm kiếm từ ngữ và ngữ nghĩa thất bại trên phân phối truy vấn đối lập. Việc tìm kiếm lai với sự hợp nhất cấp bậc tương đối không liên quan, nó bỏ phiếu - và phiếu bầu thắng trên mọi lớp truy vấn.
+> 词法检索与语义检索 trong phân bố truy vấn ngược lại thất bại.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 11 lessons 04 (embeddings), 06 (RAG); Phase 19 Track B foundations (lessons 20-29); Phase 19 lesson 64 (chunking strategies)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 11 第 04 课（嵌入）、06 课（RAG）；阶段 19 路线 B 基础（第 20–29 课）；阶段 19 第 64 课（分块策略）
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
-- Thực hiện BM25 từ đầu từ công thức Robertson và Sparck Jones, với trọng lượng trường, bình thường hóa chiều dài tài liệu và điều chỉnh k1 và b.
-- Xây dựng một bộ thu hồi dày đặc trên một xác định tính giả mạo nhúng để vòng lặp chạy offline.
-- Thực hiện sự hợp nhất cấp bậc tương ứng chính xác như Cormack, Clarke và Buettcher đã xuất bản nó vào năm 2009, và giải thích tại sao nó thống trị sự phân cực cân nặng điểm.
-- Định chỉnh các RRF k liên tục và trọng lượng mỗi modality và đọc các trade-off trên một bộ phận cố định nhỏ.
+## Học tập mục tiêu (Sự học tập mục tiêu)
+- Theo các công thức của Robertson và Sparck Jones từ zero thực hiện BM25, bao gồm: 字段加权、文档长度归结,以及可调的 k1 和 b。
+- 基于确定性模拟嵌入构建密检查器,让循环可离线运行.
+- Theo Cormack、Clarke 和 Buettcher trong một bài đăng năm 2009 về thực hiện sự kết hợp xếp hạng số lượng, và giải thích lý do tại sao nó lại tốt hơn so với số lượng cộng thêm giá trị nhập vào.
+- 调整 RRF của k 常数和各模态权重, quan sát trọng lượng trên các cụm từ cố định nhỏ.
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Tìm kiếm từ ngữ thắng khi truy vấn mang một nhận dạng theo nghĩa đen corpus chứa chữ cái.`AbortMultipartOnFail`trả lại hàm Go đúng qua BM25 trong microsecond. cùng một truy vấn, nhúng, nằm ở biên giới của ba cluster tương đồng và một bộ truy xuất dày đặc xếp hạng các tập tin sai trước.
+Khi truy vấn có ngôn ngữ xuất hiện trong nguyên bản như các biểu tượng, từ法 tìm kiếm thắng xuất.`AbortMultipartOnFail`Khi,BM25 có thể trở lại đúng trong một cấp độ nhỏ của hàm Go.
 
-Tìm kiếm dày đặc thắng khi truy vấn được phrased ra khỏi các mã thông báo từ ngữ của corpus. Một người dùng hỏi "còn thế nào chúng tôi xử lý tải lên bị hủy bỏ" không bao giờ gõ chữ hủy bỏ hoặc đa phần. BM25 trả về phần tài liệu trên "sắp lên các tệp lớn" vì trang đó chứa từ tải lên.
+Khi truy vấn được chuyển đổi từ từ từ từ từ từ từ từ, người dùng hỏi chúng ta xử lý như thế nào để xóa bỏ các từ từ trên, không có nhập bỏ hoặc đa phần.
 
-Sự lựa chọn giữa hai không phải là một sự lựa chọn tĩnh. Phân bố truy vấn là biến. Một hệ thống sản xuất RAG xử lý cả hai lớp từ cùng một điểm cuối, vì vậy việc tìm kiếm phải xử lý cả hai cùng một lúc. Đó là tìm kiếm lai. Bước hợp nhất là phần phải đúng.
+两者间的选择不是固定的,变量是查询分布――生产RAG 系统通过同一端点处理两类查询,因此查询必须同时支持两者――这是混合查询 (混合检索)  (Hybrid检索),而合并步骤必须正确――
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart LR
-  Query[Query] --> BM25[BM25 Index]
-  Query --> Dense[Dense Index]
-  BM25 --> RanksA[Ranked List A]
-  Dense --> RanksB[Ranked List B]
-  RanksA --> RRF[Reciprocal Rank Fusion]
+  Query[查询] --> BM25[BM25 索引]
+  Query --> Dense[稠密索引]
+  BM25 --> RanksA[排序列表 A]
+  Dense --> RanksB[排序列表 B]
+  RanksA --> RRF[倒数排名融合]
   RanksB --> RRF
-  RRF --> Top[Top-k Chunks]
+  RRF --> Top[前 k 个块]
 ```
 
-### BM25 trong một đoạn
+### 一段话 hiểu BM25(BM25 trong một đoạn)
 
-BM25 ghi một cặp truy vấn-tài liệu bằng cách tổng hợp, trên các thuật ngữ truy vấn, một nhân tố tần suất tài liệu ngược nhân bằng một nhân tố tần suất định nghĩa bão hòa bao gồm một sự điều chỉnh bình thường hóa chiều dài. Hai nút. `k1`điều khiển độ bão hòa tần số thuật ngữ; mặc định 1.5 là khuyến nghị được công bố và bạn không nên di chuyển nó mà không có một điểm tham chiếu. `b`kiểm soát bao nhiêu dài tài liệu quan trọng; mặc định 0.75 nói tài liệu dài hơn được phạt, nhưng không phải theo đường thẳng.
+BM25 đối với mỗi từ trong truy vấn, sẽ ngược lại các tài liệu tần số nhân nhân bao gồm độ dài và các từ tần số sửa đổi, truy vấn lại và nhận được truy vấn và số phần của tài liệu. Nó có hai điều chỉnh.`k1`控制词频和,默认 1.5 是论文推值,没有基准测试支持不要修改──`b`控制文档长度影响;默认 0.75 表示惩罚较长文档,但不是线性惩罚──
 
-Công thức IDF sử dụng định nghĩa Robertson và Sparck Jones trơn tru, đó là `log((N - df + 0.5) / (df + 0.5) + 1)`+ 1 bên trong nhật ký giữ cho IDF tích cực khi một thuật ngữ xuất hiện trong hơn một nửa các corpus.
+IDF sử dụng bình thường của Robertson và Sparck Jones  định nghĩa, tức là `log((N - df + 0.5) / (df + 0.5) + 1)`◊ đối với số lượng trong nội dung, để một từ xuất hiện trong một nửa hơn các ngôn ngữ, IDF vẫn là đúng.
 
-Tỷ lệ trọng lượng trường cho phép bạn nói với BM25 rằng một trận đấu trên tên biểu tượng có nhiều điểm hơn một trận đấu trong cơ thể. Thực hiện là một nhân số trên các thuật ngữ đếm trong quá trình lập chỉ mục, chứ không phải tại thời điểm ghi điểm. Điều này giữ cho toán học giống nhau và tránh một điểm riêng biệt cho mỗi trường.
+字段加权 (字段加权) 字段加权 (字段加权) 字段加权) 字段加权 (字段加权) 字段加权 (字段加权) 字段加权 (字段加权) 字段加权 (字段加权) 字段加权) 字段加权 (字段加权) 字段加权 (字段加权) 字段加权 (字段加权) 字段加权 (字段加权) 字段加权) 字段加权 (字段加权) 字段加权) 字段加权 (字段加权) 字段加权 (字段加权) 字段加权) 字段加权 (字段加权) 字段加权 (字段加权) 字段加权) 字段加权 (字段加权) 字段加权) 字段加权 (字段加权) 字段加权) 字段加权 (字段加权) 字段加权) 字段加权 (字段加权) 字段加权) 字段加权 (字段加权) 字段加权) 字段加权 (字段加权) 字段加权) 字段加权 (字段加权) 字段加权) 字符 (字段加权) 字符 (字段) 字符) 字段加权 (字符) 字符) 字符 (字符) 字符 (字符) 字符) 字符 (字符) 字符 (字符) 字符 (字符) 字符 (字符) 字符 (字符) 字符) 字符 (字符) 字符 (字符) 字符 (字符) 字符 (字符) 字符 (字符) 字符 (字符) 字符 (字符) 字符 (字符) 字符 (字符) 字符 (字符) 字符 (字符 (字符) 字符 (字符) 字符 (字符) 字符 (字符
 
-### Phục hồi mật độ trong một đoạn
+### 一段话理解密检索(Tái lấy mật độ trong một đoạn)
 
-Đưa từng phần vào một vector định chiều với một mô hình nhúng. Vào thời điểm truy vấn, nhúng truy vấn, xếp hạng cosine mỗi phần theo sự tương tự, và trả lại top-k. Mô hình là biến quyết định chất lượng.
+Thông qua mô hình nhúng sẽ chuyển đổi mỗi khối thành khối lượng chiều dài cố định. Khi tìm kiếm, nó sẽ được chuyển đổi thành khối lượng nhúng, tương tự theo các chuỗi khác nhau đối với tất cả các khối, trở lại trước k 项. mô hình là sự thay đổi của chất lượng quyết định.
 
-Bài học này sử dụng một kết hợp dựa trên hash xác định để bạn có thể đọc toán kết hợp mà không cần gọi mạng. Hash tổng hợp các khoá mã hóa vào một vector 96 chiều và bình thường hóa. Các hàng cosine là xác định trên các chạy, đó là những gì mà bộ thử nghiệm yêu cầu.
+Bài học này sử dụng tính xác định của hash embed,让你无需网络调用即可阅读融合数学──哈希将以词元为键的偏移累加至96维向量,再归结──跨次运行的余弦排列确定,这正是测试套件所需──
 
-### Sự hợp nhất cấp độ đối phương, công thức được công bố
+### 倒数排名融合的原始公式(Thiết hợp cấp bậc đối phương, công thức được công bố)
 
-Hai danh sách xếp hạng. Đối với mỗi ứng cử viên xuất hiện trong cả hai danh sách, tổng cộng các đóng góp cấp bậc tương đối của họ.`1 / (k + rank)`với k bằng 60 như là mặc định. sắp xếp theo điểm số tổng. Đó là toàn bộ thuật toán.
+给定两个排列列表, đối với mỗi ứng cử viên xuất hiện trong danh sách任一,将其倒数排列贡献求和──2009年论文采用 `1 / (k + rank)`,默认 k 为 60...按总分排序,就是整个算法.
 
-Các nhà báo đã đưa ra các kết quả kết quả của các ứng cử viên tham gia vào các cuộc bầu cử.
+Số thường trong bài luận k = 60 không phải là tùy ý được chọn; k = 60 时,第 1 名贡献 1/61,第 10 名贡献 1/70;; đóng góp suy giảm chậm, ứng cử viên vị trí sâu hơn vẫn có thể bỏ phiếu;
 
-Hai nút điều chỉnh trong việc thực hiện của chúng tôi.`k`Một cặp cân mỗi phương thức để bạn có thể tăng BM25 hoặc dày đặc khi bạn có bằng chứng trước đó một là tốt hơn trên cơ thể của bạn.
+Chúng tôi đã thực hiện hai điều kiện:`k`常数,以及对模态权重―― Khi có bằng chứng cho thấy một cách nào đó phù hợp hơn với các ngôn ngữ, có thể nâng cao BM25 hoặc 密检索权重―― sẽ đóng góp xếp hạng nhân trọng, là thực hiện đơn giản nhất và có nguyên tắc; nó giữ lại hình dạng suy giảm xếp hạng, không phụ thuộc vào số lượng thước――
 
-### Tại sao sự hợp nhất vượt qua sự phân cực cân bằng điểm số
+### 融合为何优于分数加权插值 ((Tại sao sự hợp nhất vượt qua sự phân cực cân bằng điểm số)
 
-Điểm số BM25 không giới hạn và phụ thuộc vào corpus.`alpha * bm25 + (1 - alpha) * cosine`cần phải điều chỉnh alpha per corpus và nghỉ mỗi khi bạn tái lập chỉ mục. Phù hợp dựa trên xếp hạng không. Hai xếp hạng có thể so sánh qua các phương pháp.
+BM25 分数无界且依赖语料, 余弦相似度范围为 -1 至 1──线性组合`alpha * bm25 + (1 - alpha) * cosine`需要按语料调整 alpha,每次重建索引都会失效. 基于排名的融合不会如此. 基于排名的融合不会如此. 基于排名的不同模式的排名可以比较.
 
-Đây là cùng một lập luận mà bạn nghe về RankFusion vs RRF trong tài liệu Vespa và Weaviate. Họ đã đi đến cùng một kết luận: giữ vững dựa trên xếp hạng trừ khi bạn có bằng chứng rất mạnh để phân tích điểm số.
+VESPA và Weaviate 文档 về RankFusion và RRF cũng thảo luận cùng một luận điểm. Kết luận là giống nhau: trừ khi có nhiều bằng chứng mạnh mẽ hỗ trợ số lượng nhập giá trị, nếu không thì duy trì dựa trên xếp hạng.
 
 ```figure
 rrf-fusion
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-- `tokenize(text)`- một token regex nhanh.
-- `BM25Index`- trọng lượng trường, với `add`và `search`và điều chỉnh k1, b.
-- `mock_embed`- `DenseIndex`- cùng một sự nhúng định nghĩa như bài học 64 để các khối tương đương.
-- `rrf(rankings, k, weights)`- sự kết hợp được công bố với trọng lượng đa phương thức.
-- `HybridRetriever`- kết hợp BM25 và dense.
-- Một bản demo`main()`mà tải một bộ đồ vật nhỏ, chạy ba truy vấn nhắm vào sức mạnh và điểm yếu của mỗi máy thu hồi, và in các thứ hạng mỗi phương thức được sản xuất cộng với danh sách hợp nhất.
+- `tokenize(text)`:快速正则分词器──
+- `BM25Index`:字段加权,提供 `add`和 `search`, hỗ trợ điều chỉnh k1 、b。
+- `mock_embed``DenseIndex`: sử dụng các định tính nhúng tương tự, làm cho khối có thể so sánh.
+- `rrf(rankings, k, weights)`:附带多模态权重的原始融合公式──
+- `HybridRetriever`Bộ phận BM25 và kiểm tra mật
+- 演示 `main()`: tải các nội dung cố định nhỏ, chạy 3 truy vấn về các điểm ưu điểm của các máy kiểm tra, in các mô hình xếp hạng và kết hợp danh sách.
 
-Đi đi.
+运行:
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Đọc các kết quả demo bên cạnh. truy vấn nhận dạng theo nghĩa đen hạ cánh tại BM25 hạng 1, mật hạng 4, RRF hạng 1. truy vấn được diễn tả hạ cánh tại BM25 hạng 6, mật hạng 1, RRF hạng 1. truy vấn mơ hồ hạ cánh tại BM25 hạng 3, mật hạng 3, RRF hạng 1. Sự hợp nhất không phải là một tie-breaker; nó là hệ thống chiến thắng trên mỗi lớp truy vấn.
+Và xếp hạng đọc bài phát hành.                                                                                                                                                                                                                                                           
 
-## Định hướng các nút
+## 调节参数(Tuning các nút)
 
-| Knob | Default | Move it up when | Move it down when |
+| 参数 | 默认值 | 何时调高 | 何时调低 |
 |------|---------|----------------|------------------|
-| BM25 k1 | 1.5 | Terms repeat in documents and you want frequency to matter more | Documents are short and term repetition is noise |
-| BM25 b | 0.75 | Long documents really do say less per word | Document length is uncorrelated with topic |
-| RRF k | 60 | Deep candidates should keep voting | The top-1 should dominate |
-| BM25 weight | 1.0 | Your corpus contains literal identifiers and queries match them | Your queries are user-paraphrased |
-| Dense weight | 1.0 | Queries are paraphrased | Queries are literal |
+| BM25 k1 | 1.5 | 文档中词语重复，希望词频影响更大 | 文档短，词语重复只是噪声 |
+| BM25 b | 0.75 | 长文档确实每词信息更少 | 文档长度与主题无关 |
+| RRF k | 60 | 较深候选应继续投票 | 第 1 名应占主导 |
+| BM25 权重 | 1.0 | 语料包含字面标识符，查询与之匹配 | 查询是用户改述 |
+| 稠密权重 | 1.0 | 查询经过改述 | 查询是字面匹配 |
 
-Định hướng bằng cách chạy lại bài học 68 của đánh giá của bạn trên bộ truy vấn đã được giữ, không phải bằng trực giác.
+应在留出查询集中重新运行第68课评审框架来调调,而不是凭直觉.
 
-## Các chế độ thất bại demo sẽ ẩn
+## 演示会掩盖的失效模式(Phản ứng thất bại demo sẽ ẩn)
 
-**Out-of-vocabulary tokens.**BM25 IDF được tính từ corpus, do đó chỉ có các thuật ngữ trong truy vấn đóng góp không. Thiết lập mật độ ảo giác một vector cho cùng một thuật ngữ. Trên các định danh ngoài corpus, phương thức mật độ trả về những người hàng xóm có vẻ hợp lý nhưng sai. Sự hợp nhất hấp thụ điều này bởi vì BM25 không trả lại gì và đóng góp cấp bậc giảm đi, nhưng chỉ khi bạn làm sao chép bằng tài liệu, chứ không phải bằng mảnh.
+**词表外词元（Out-of-vocabulary tokens）。**BM25 của IDF dựa trên ngôn ngữ tính toán, do đó chỉ có những từ xuất hiện trong truy vấn đóng góp là 0.密嵌会 để cùng một từ tạo ra một định lượng giả định. Đối với các biểu tượng ngoài ngôn ngữ, 密模态 trở lại giống như hợp lý hóa sai lầm của hàng xóm.
 
-**Stop-token domination.**BM25 chống lại từ "the" tạo ra một thứ hạng đồng nhất trên corpus. lọc các mã dừng trong chỉ số hoặc chấp nhận rằng các thuật ngữ IDF cao tự nhiên thống trị.
+**停用词元主导（Stop-token domination）。**Đối với the 一词运行 BM25, sẽ tạo ra 均排名 trên toàn bộ语料──可在索引器中除停用词元,或接受高 IDF 词自然占主导──
 
-**Identical content across modalities.**Nếu cơ thể của bạn đủ nhỏ để top-1 của BM25 cũng là top-1 của mật, RRF cho bạn cùng top-1 với cùng những hàng xóm. Đó là hành vi chính xác, không phải là một thất bại, nhưng nó làm cho sự hợp nhất trông vô hình. Thêm một cặp truy vấn đối lập vào đánh giá của bạn để xác minh sự hợp nhất thực sự hoạt động.
+**跨模态相同内容（Identical content across modalities）。**Nếu ngôn ngữ đủ nhỏ, BM25 sẽ có cùng vị trí đầu tiên với các truy vấn bí mật, RRF sẽ cung cấp cùng vị trí đầu tiên với các hàng xóm tương tự.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Các mô hình sản xuất:
+生产模式:
 
-- Chỉ số BM25 trong quá trình; nút thắt là từ điển tần số thuật ngữ, không phải các vector.
-- Chỉ số các vector mật độ trong một cửa hàng riêng biệt (trong bài học này chúng tôi sử dụng danh sách phẳng; trong sản xuất bạn sẽ sử dụng HNSW).
-- Thực hiện cả hai truy vấn song song; sự hợp nhất là sự hợp nhất liên tục trên liên minh.
-- Cung cấp các phương thức của mỗi lần thu hồi để một người xếp hạng lại có thể xem phương thức nào đã bỏ phiếu cho nó.
+- Trong quá trình xây dựng BM25 索引;瓶是词频字典,不是向量──
+- Để được đưa vào kho lưu trữ độc lập
+- Và hành trình hai loại truy vấn; sự kết hợp là sự kết hợp thời gian thường xuyên của tập hợp.
+- 保存每个检索命中模态,供下游重排器查看哪种模态为其投票──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học 66 lấy top-k hợp nhất từ bài học này và xếp lại với một mã hóa chéo. Bài học 68 đánh giá toàn bộ đường ống với độ chính xác, nhớ lại, MRR và nDCG. Máy thu hồi lai trong bài học này là giai đoạn đầu tiên của hệ thống kết thúc đến kết thúc trong bài học 69.
+Chương 66  Học tập nhận bài học này sau khi kết hợp, sử dụng bộ lập trình giao tiếp để xếp hạng lại. Chương 68  Học tập sử dụng tỷ lệ xác định, tỷ lệ triệu hồi, MRR và nDCG để đánh giá toàn bộ dòng chảy.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thay thế `mock_embed`với một mô hình thực từ nhà cung cấp của bạn. chạy lại demo và báo cáo cách xếp hạng chỉ mật độ thay đổi trên truy vấn được phác thảo.
-2. Thêm một cách thứ ba: tổng kết phân đoạn được lập chỉ mục riêng biệt và hợp nhất như một danh sách thứ ba xếp hạng.
-3. Xét RRF k qua 10, 30, 60, 100, 200. Chụp đường cong recall@k từ bài học 68. Báo cáo giá trị của k nơi đường cong đạt đỉnh trên cơ thể của bạn.
-4. Thực hiện BM25F đúng cách (tự bình thường hóa chiều dài mỗi trường thay vì thủ thuật nhân) và so sánh trên một cơ quan mà các biểu tượng phù hợp quan trọng nhất.
+1. 用服务商的真实模型替换 `mock_embed` tái triển khai bài báo, báo cáo về sự thay đổi trong danh sách mật độ của các truy vấn
+2. 添加第三种模态:单独索引块摘要,作为第三排列表融合──测量收益──
+3. 扫描 RRF k 值 10、30、60、100、200, vẽ k 曲线 recall@k 曲线 của bài học thứ 68, báo cáo về độ cao của k 曲线 đối với bài học của bạn
+4. Thực hiện chính xác BM25F (trong các phương pháp khác nhau, không phải là phương pháp nhân số), trong các phương pháp quan trọng nhất của các phương pháp so sánh.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| BM25 | "Lexical search" | Probabilistic ranking with idf x saturating tf x length normalization |
-| RRF | "Rank fusion" | Sum of 1 / (k + rank) across ranked lists; k = 60 default |
-| k1 | "TF saturation" | Controls how fast a repeated term stops adding more score |
-| b | "Length penalty" | 0 means ignore document length, 1 means full normalization |
-| Field weighting | "Symbol boost" | Repeat tokens during indexing to boost matches in that field |
-| Rank-based vs score-based fusion | "Why RRF beats linear" | Ranks are comparable across modalities; scores are not |
+| BM25 | “词法搜索” | idf x 饱和 tf x 长度归一化的概率排序 |
+| 倒数排名融合（RRF） | “排名融合” | 跨排序列表对 1 / (k + rank) 求和；默认 k = 60 |
+| k1 | “词频饱和” | 控制重复词多久后不再增加多少分数 |
+| b | “长度惩罚” | 0 表示忽略文档长度，1 表示完全归一化 |
+| 字段加权（Field weighting） | “符号提升” | 索引时重复词元，提高该字段匹配的权重 |
+| 排名融合与分数融合（Rank-based vs score-based fusion） | “为何 RRF 优于线性组合” | 排名跨模态可比，分数不可比 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- Cormack, Clarke, Buettcher, "Thiết hợp cấp độ tương ứng vượt qua Condorcet và phương pháp học cấp độ cá nhân", SIGIR 2009
-- Robertson, Walker, Beaulieu, Gatford, Payne, "Okapi tại TREC-3" (màn giấy BM25 ban đầu)
-- [Vespa: Hybrid Retrieval with BM25 and Embeddings](https://docs.vespa.ai/en/tutorials/hybrid-search.html)
-- [Weaviate: Hybrid Search](https://weaviate.io/developers/weaviate/search/hybrid)
-- Giai đoạn 11 Bài học 06 - Các cơ bản RAG
-- Giai đoạn 19 bài học 64 - chunkers có sản lượng được chỉ mục ở đây
-- Giai đoạn 19 bài học 66 - cross-encoder reanker tiêu thụ top-k hợp nhất
+- Cormack、Clarke、Buettcher:倒数排名融合优于 Condorcet 和独立排名学习方法(Reciprocal Rank Fusion vượt trội hơn Condorcet và các phương pháp học cấp riêng lẻ),SIGIR 2009
+- Robertson、Walker、Beaulieu、Gatford、Payne:TREC-3 中的Okapi(Okapi tại TREC-3)(原始 BM25 论文)
+- [Vespa：BM25 与嵌入的混合检索（Hybrid Retrieval with BM25 and Embeddings）](https://docs.vespa.ai/en/tutorials/hybrid-search.html)
+- [Weaviate：混合搜索（Hybrid Search）](https://weaviate.io/developers/weaviate/search/hybrid)
+- 阶段 11 第 06 课: RAG 基础
+- 阶段 19 第 64 课: 本课索引输入的分块器
+- 阶段 19 第 66 课:消费融合后前 k 项的交叉编码器重排器

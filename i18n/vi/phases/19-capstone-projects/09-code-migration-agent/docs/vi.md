@@ -1,91 +1,91 @@
-# Capstone 09  Code Migration Agent (Repo-Level Language / Runtime Upgrade)
+# 综合实践 09:代码迁移智能体(Code Migration Agent,仓库级语言/运行时升级)
 
-> MigrationBench của Amazon (Java 8 đến 17) và bộ di chuyển Py2-to-Py3 của Google đặt bar 2026 . OpenRewrite của Moderne thực hiện các bản viết lại AST xác định ở quy mô. Grit nhắm đến cùng một vấn đề với kiểu codemod DSL. Mô hình sản xuất kết hợp cả hai: một nền xác định cho các bản viết lại an toàn cộng với một lớp chất đối tác cho các trường hợp mơ hồ, một hộp cát cho mỗi ngành xây dựng, và một vòng thử nghiệm biến màu xanh lá cây trước khi PR mở. Điểm cuối là di chuyển 50 repos thực và công bố tỷ lệ vượt qua với phân loại thất bại.
+> Amazon's MigrationBench(Java 8 đến 17) và Google's App Engine Py2-to-Py3 迁移器 đã thiết lập tiêu chuẩn năm 2026。Modern's OpenRewrite quy mô lớn thực hiện xác định định định trừu tượng ngữ法树(Abstract Syntax Tree,AST) viết lại。Grit dùng mã hóa sửa đổi công cụ(Codemod) 风格领域专用语言(Domain-Specific Language,DSL) xử lý cùng loại vấn đề。Mô hình sản xuất sẽ kết hợp hai loại: xác định cơ sở ~~Deterministic Substrate) chịu trách nhiệm về an toàn tái viết, tầng lớp xử lý sự phân biệt, ~~Sandbox) hỗ trợ có phân cấu, thử nghiệm trong xây dựng Prayer Request, PR) trước toàn bộ thông qua ~~Bổ hợp thực hành yêu cầu chuyển 50 个仓 thực, Failure  Tax System, Failure  Tax System.
 
 **Type:** Capstone
-**Languages:** Python (agent), Java / Python (targets), TypeScript (dashboard)
-**Prerequisites:** Phase 5 (NLP), Phase 7 (transformers), Phase 11 (LLM engineering), Phase 13 (tools), Phase 14 (agents), Phase 15 (autonomous), Phase 17 (infrastructure)
-**Phases exercised:**P5 · P7 · P11 · P13 · P14 · P15 · P17
-**Time:** 30 hours
+**Languages:** Python（智能体）, Java / Python（目标）, TypeScript（仪表盘，agent scaffold）
+**Prerequisites:** 阶段 5（自然语言处理，NLP）、阶段 7（Transformer）、阶段 11（大语言模型工程）、阶段 13（工具）、阶段 14（智能体）、阶段 15（自主系统）、阶段 17（基础设施）
+**涉及阶段（Phases exercised）:**P5 · P7 · P11 · P13 · P14 · P15 · P17
+**Time:** 30 小时
 
-## Vấn đề
+## 问题(vấn đề)
 
-Di chuyển mã quy mô lớn là một trong những ứng dụng sản xuất sạch nhất của các chất mã hóa năm 2026. Sự thật trên mặt đất là rõ ràng (bộ thử nghiệm có vượt qua sau khi di cư không?), phần thưởng là thực (một di cư phi đội Java-8 là một dự án quy mô nhân viên), và các tiêu chuẩn là công khai (MigrationBench 50-repo phụ tập hợp). Moderne's OpenRewrite xử lý phía xác định. Lớp đại lý xử lý mọi thứ mà công thức OpenRewrite không thể: viết lại không rõ ràng, trôi dạt hệ thống xây dựng, cú pháp đuôi dài, phá vỡ phụ thuộc chuyển tiếp.
+Kế hoạch chuyển đổi mã quy mô lớn là một trong những ứng dụng sản xuất rõ ràng nhất của mã hóa trong năm 2026  Thực tế tham khảo tiêu chuẩn (Ground Truth)  Rõ ràng: chuyển đổi sau khi thử nghiệm được thông qua  Kế hoạch chuyển đổi hệ thống Java 8  Kế hoạch chuyển đổi cần phải đầu tư vào một nhóm người chuyên dụng  Kế hoạch chuyển đổi: 50 仓库子集.  Kế hoạch chuyển đổi của OpenRewrite của Modern  OpenRewrite 处理确定性部分── Kế độ xử lý của Smart Body  Cách thức chuyển đổi  Công thức không thể phủ nhận: có sự khác biệt về cách viết lại  xây dựng hệ thống漂移、长尾语、 truyền tải dựa trên  Transitive Dependency  phá hủy.
 
-Bạn sẽ xây dựng một đại lý lấy một Java 8 repo (hoặc Python 2 repo) và tạo ra một chi nhánh di chuyển CI xanh. Bạn sẽ đo lường tỷ lệ vượt qua, bảo tồn bảo hiểm thử nghiệm, chi phí cho mỗi repo và xây dựng một phân loại thất bại.
+Bạn sẽ xây dựng một hệ thống thông minh, nhận Java 8 hoặc Python 2  kho, tạo ra sự tích hợp liên tục, tạo ra các phân khúc di chuyển thông qua liên tục tích hợp, CI.
 
-## Khái niệm
+## 概念(Concept)
 
-Hãng đường ống có hai lớp.**deterministic substrate**(OpenRewrite cho Java, libcst cho Python) chạy phần lớn các bản viết lại cơ học một cách an toàn: nhập khẩu, chữ ký phương pháp, chỉnh sửa an toàn không, thử với các nguồn lực, thay thế API lỗi thời. Nó nhanh chóng và tạo ra sự khác biệt có thể kiểm toán.**agent layer**(OpenAI Agents SDK hoặc LangGraph trên Claude Opus 4.7 và GPT-5.4-Codex) xử lý các trường hợp các công thức không thể: nâng cấp tập tin xây dựng (Maven / Gradle / pyproject), xung đột phụ thuộc chuyển tiếp, vỏ thử nghiệm, ghi chú tùy chỉnh.
+Đường nước có hai tầng.**确定性底层（Deterministic Substrate）**, tức là OpenRewrite của Java hoặc Python, an toàn hoàn thành phần lớn các máy tính viết lại:导入、方法签名、空值安全修改、试用资源、弃用API 替换──它速度快,并产生可审核的差异──**智能体层（Agent Layer）**Sử dụng OpenAI Agents SDK hoặc LangGraph,调用 Claude Opus 4.7 và GPT-5.4-Codex, xử lý các phương pháp không thể xử lý tình huống: xây dựng các file nâng cấp (Maven/Gradle/pyproject) 传递依赖冲突、偶发测试失败(Test Flake) 、自定义注解──
 
-Mỗi repo nhận được một hộp cát Daytona với thời gian chạy mục tiêu được cài đặt trước. Đại lý lặp lại: chạy xây dựng, phân loại lỗi, áp dụng sửa chữa, chạy lại. Giới hạn cứng: 30 phút mỗi repo, 8 đô la mỗi repo, 20 lượt đại lý. Nếu tất cả các thử nghiệm vượt qua và delta bảo hiểm không âm tính, chi nhánh mở PR. Nếu không, repo được nộp dưới lớp thất bại với bằng chứng.
+Mỗi kho được một dự kiến mục tiêu vận hành của Daytona 沙箱. 智能体代执行:运行构建分类失败;应用修复;重跑. 硬性限制为每仓库 30 分钟、8 美元、20轮智能体交互.
 
-Các phân loại thất bại là có thể cung cấp. Trong 50 repos, những gì đã bị hỏng? Transitive deps? thông chú tùy chỉnh? xây dựng phiên bản công cụ? thử các vỏ không liên quan đến di cư? Mỗi lớp nhận được một con số và một sự khác biệt ví dụ. Các tác giả công thức trong tương lai có thể nhắm mục tiêu vào ba người hàng đầu.
+失败分类体系就是交付物品──50 仓库中, có vấn đề gì? chuyển giao phụ thuộc, tự xác định注解, xây dựng phiên bản, hoặc không liên quan đến di chuyển?
 
-## Kiến trúc
+## 架构(Kiến trúc)
 
 ```
-target repo
+目标仓库
       |
       v
-OpenRewrite / libcst deterministic recipes
-   (safe, fast, auditable, ~70-80% of fixes)
+OpenRewrite / libcst 确定性配方
+   （安全、快速、可审计，约占修复的 70–80%）
       |
       v
-Daytona sandbox per branch
+每分支 Daytona 沙箱
       |
       v
-agent loop (Claude Opus 4.7 / GPT-5.4-Codex):
-   - run build -> capture failures
-   - classify failures (build, test, lint)
-   - apply fix (patch or retry recipe)
-   - rerun
-   - budget: 30 min, $8, 20 turns
+智能体循环（Agent Loop；Claude Opus 4.7 / GPT-5.4-Codex）：
+   - 运行构建 -> 捕获失败
+   - 分类失败（构建、测试、静态检查）
+   - 应用修复（补丁或重试配方）
+   - 重新运行
+   - 预算：30 分钟、8 美元、20 轮
       |
       v
-test + coverage delta gate
+测试与覆盖率变化关卡（Coverage Delta Gate）
       |
-      v (passed)
-open PR
+      v（通过）
+创建 PR
       |
-      v (failed)
-file under failure class + attach repro
+      v（失败）
+归入失败类别 + 附复现材料
 ```
 
-## Thống
+## 技术(Stack)
 
-- Substrate định nghĩa: OpenRewrite (Java) hoặc libcst (Python)
-- Trình tác: OpenAI Agents SDK hoặc LangGraph trên Claude Opus 4.7 + GPT-5.4-Codex
-- Sandbox: Daytona devcontainers per branch, thời gian chạy mục tiêu được cài đặt trước (Java 17 / Python 3.12)
-- Xây dựng hệ thống: Maven, Gradle, uv (Python)
-- Các điểm chuẩn: Amazon MigrationBench 50-repo subset (Java 8 đến 17), Google App Engine Py2-to-Py3 repos
-- Phân tích thử nghiệm: chạy ngang, bảo hiểm thông qua Jacoco (Java) hoặc coverage.py (Python)
-- Khả năng quan sát: Langfuse + trace bundle per repo với mỗi phân biệt
-- bảng điều khiển: bảng điều khiển phân loại lỗi với số lượng cho mỗi lớp và sự khác biệt ví dụ
+- 确定性底层:OpenRewrite(Java) hoặc libcst(Python)
+- 智能体:OpenAI Agents SDK hoặc LangGraph,调用 Claude Opus 4.7 + GPT-5.4-Codex
+- 沙箱:每分支使用 Daytona 开发容器(Devcontainer),预装目标运行时(Java 17 / Python 3.12)
+- 构建系统:Maven、Gradle、uv(Python)
+- 基准测试(Benchmark):Amazon MigrationBench của 50 仓库子集(Java 8 đến 17)  Google App Engine Py2-to-Py3 仓库
+- 测试框架:并行运行器, tỷ lệ phủ sóng bởi Jacoco(Java) hoặc phủ sóng.py(Python) đo
+- 可观测性(Observability):Langfuse + Mỗi kho quỹ đạo包, chứa mỗi phân biệt khối
+- 仪表盘: thất bại phân loại仪表盘, hiển thị số lượng và sự khác biệt đại diện cho từng loại
 
 ```figure
 ce-migration-funnel
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-1. **Recipe pass.**Lên OpenRewrite (Java) hoặc libcst (Python) công thức đầu tiên. bắt được 70-80% của các di chuyển là cơ khí. cam kết như "phác thảo" cam kết.
+1. **配方处理（Recipe Pass）。**先运行 OpenRewrite(Java) hoặc libcst(Python)配方──覆盖 7080% của机械迁移──保存为配方提交──
 
-2. **Build trial.**Daytona Sandbox: cài đặt thời gian chạy mục tiêu, chạy xây dựng nếu xanh, bỏ qua các thử nghiệm nếu đỏ, giao cho đại lý
+2. **构建试验（Build Trial）。**Trong Daytona 沙箱安装目标运行时并运行构建.
 
-3. **Agent loop.**LangGraph với công cụ: `run_build`- `read_file`- `edit_file`- `run_test`- `git_diff`- Trình tác phân loại lỗi (thực độ, tổng hợp, kiểm tra, công cụ xây dựng) và áp dụng một sửa chữa nhắm mục tiêu.
+3. **智能体循环（Agent Loop）。**LangGraph 使用工具 `run_build``read_file``edit_file``run_test``git_diff`△智能体分类失败(依赖、语法、测试、构建工具), ứng dụng nhắm mục tiêu sửa chữa并重跑──
 
-4. **Budget caps.**30 phút đồng hồ tường mỗi repo, chi phí 8 đô la, 20 lượt đại lý. bất kỳ sự phá vỡ nào dừng lại và các tập tin dưới "budget_exhausted" với sự khác biệt hiện tại.
+4. **预算上限（Budget Caps）。**Mỗi kho thực hành thời gian 30 phút ≈ chi phí 8 美元 ≈ 20 vòng ≈ bất kỳ giới hạn nào, dừng lại, nhập vào  ngân sách_sự cạn kiệt并附前差异──
 
-5. **Test + coverage gate.**Sau khi xây dựng được làm xanh, chạy bộ thử nghiệm. So sánh bảo hiểm với repo cơ sở. Nếu bảo hiểm giảm hơn 2%, tập tin dưới "cụ thể_đưa chuộng".
+5. **测试与覆盖率关卡（Test + Coverage Gate）。**构建通过后运行测试套件──与基础仓库比较覆盖率──若下降超过2个百分点,归归入覆盖_回归──
 
-6. **PR open.**Khi thành công, đẩy chi nhánh, mở PR với sự khác biệt và một bản tóm tắt của các công thức được áp dụng và những gì cam kết của đại lý tác giả.
+6. **创建拉取请求（PR Open）。**Success time推送分支并创建 PR,附差异,以及应用了哪些配方,哪些提交了智能体编写的摘要──
 
-7. **Failure taxonomy.**Đối với mỗi repo thất bại, gắn thẻ với một lớp: `dep_upgrade_required`- `build_tool_drift`- `custom_annotation`- `test_flake`- `syntax_edge_case`- `budget_exhausted`- Hãy xây dựng bảng điều khiển.
+7. **失败分类体系（Failure Taxonomy）。**Mỗi kho thất bại đánh dấu một loại:`dep_upgrade_required``build_tool_drift``custom_annotation``test_flake``syntax_edge_case``budget_exhausted`❖ cấu trúc thiết bị bảng.
 
-8. **50-repo run.**Thực hiện trên bộ phận MigrationBench. báo cáo tỷ lệ vượt qua mỗi lớp, chi phí mỗi repo, bảo tồn bảo hiểm và chỉ so sánh với định nghĩa.
+8. **50 仓库运行（50-Repo Run）。**Trong MigrationBench, các báo cáo được thực hiện trên các tập hợp.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
 ```
 $ migrate legacy-java-service --target java17
@@ -98,50 +98,50 @@ $ migrate legacy-java-service --target java17
 [pr]       opened #1841  cost=$3.20  turns=4
 ```
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-migration-agent.md`được giao. Với repo, nó thực hiện các công thức xác định, sau đó một vòng tròn đại lý để tạo ra một nhánh di chuyển xanh, hoặc lưu trữ repo dưới một lớp phân loại.
+`outputs/skill-migration-agent.md`là giao hàng, cho kho, trước thực hiện các phương pháp xác định, tái vận hành vòng tròn thông minh, tạo ra các phân khúc chuyển đổi qua thử nghiệm, hoặc sẽ đưa kho vào lớp thất bại.
 
-| Weight | Criterion | How it is measured |
+| 权重 | 标准 | 衡量方式 |
 |:-:|---|---|
-| 25 | MigrationBench pass rate | 50-repo subset pass@1 |
-| 20 | Test-coverage preservation | Mean coverage delta vs base |
-| 20 | Cost per migrated repo | $/repo on passing runs |
-| 20 | Agent / deterministic-tool integration | Fraction of fixes that OpenRewrite handled vs agent authored |
-| 15 | Failure analysis write-up | Taxonomy completeness with exemplars |
+| 25 | MigrationBench 通过率 | 50 仓库子集的 pass@1 |
+| 20 | 测试覆盖率保留 | 相比基础版本的平均覆盖率变化 |
+| 20 | 每个已迁移仓库的成本 | 成功运行的每仓库美元成本 |
+| 20 | 智能体／确定性工具集成 | OpenRewrite 处理与智能体编写的修复比例 |
+| 15 | 失败分析报告 | 分类体系完整度，附代表性示例 |
 | **100** | | |
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Tiếp tục chạy đường ống di chuyển chỉ bằng OpenRewrite (không có đại lý). So sánh tỷ lệ vượt qua với toàn bộ đường ống. Xác định các trường hợp chỉ có đại lý là sự khác biệt.
+1. Chỉ sử dụng OpenRewrite (không sử dụng các thiết bị thông minh) để vận hành chuyển lưu thông.
 
-2. Thực hiện kiểm tra "lint-clean": sau khi di chuyển, chạy một linter kiểu (không có điểm cho Java, ruff cho Python). Thiết lập PR nếu xuất hiện các lỗi lint mới. Đo tỷ lệ bảo mật được bảo tồn nhưng kiểu lại.
+2. 实现静态检查无新增问题(Lint-Clean) 检查:迁移后运行风格检查器(Java dùng không có vết bẩn,Python dùng ruff)  Nếu có lỗi kiểm tra tĩnh trạng mới,则令 PR 失败──测量覆盖率保留但风格退化的比例──
 
-3. Thêm một tối ưu hóa "các khác biệt tối thiểu": sau khi chi nhánh của đại lý vượt qua các thử nghiệm, cắt bỏ những thay đổi không cần thiết bằng một lần vượt qua thứ hai.
+3. 增加最小差异(Minimal-Diff) 优化器:智能体分支测试通过后,第二轮清除不必改动──报告差异大小减少多少──
 
-4. Tăng đến một di chuyển thứ ba: Node 18 đến Node 22. Sử dụng lại gói hộp cát; thay đổi lớp công thức cho một codemod tùy chỉnh.
+4. 扩展第三种迁移:Node 18 đến Node 22──复用沙箱封装,以自定义代码模式 替换配方层──
 
-5. Đánh giá thời gian xây dựng xanh đầu tiên (TTFGB) như một métrics UX. Mục tiêu: p50 dưới 10 phút.
+5. sẽ lần đầu tiên xây dựng thông qua thời gian tiêu tốn (TIME-to-First-Green-Build,TTFGB) như là người dùng trải nghiệm chỉ số đo ⋅ mục tiêu:p50 小于 10 分钟⋅
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Deterministic substrate | "Recipe engine" | OpenRewrite / libcst: declarative AST rewrites with safety guarantees |
-| Codemod | "Code-modifying program" | A rewrite rule that changes source code mechanically |
-| Build drift | "Tool version skew" | Subtle Maven / Gradle / uv behavior changes between major versions |
-| Failure class | "Taxonomy bucket" | A labeled reason a repo did not migrate: dep, syntax, test, build-tool, budget |
-| Coverage delta | "Coverage preservation" | Change in test coverage % from base to migrated branch |
-| Agent turn | "Tool-call round" | One plan -> act -> observe cycle in the agent loop |
-| Budget exhaustion | "Hit the ceiling" | The repo consumed its 30-min / $8 / 20-turn limit without passing |
+| 确定性底层（Deterministic Substrate） | “配方引擎” | OpenRewrite / libcst：具有安全保障的声明式 AST 重写 |
+| 代码修改工具（Codemod） | “修改代码的程序” | 机械改变源代码的重写规则 |
+| 构建漂移（Build Drift） | “工具版本偏差” | Maven / Gradle / uv 大版本间细微的行为变化 |
+| 失败类别（Failure Class） | “分类桶” | 仓库未迁移成功的已标记原因：依赖、语法、测试、构建工具、预算 |
+| 覆盖率变化（Coverage Delta） | “覆盖率保留” | 从基础版本到迁移分支的测试覆盖率百分比变化 |
+| 智能体轮次（Agent Turn） | “工具调用轮” | 智能体循环中一次计划 -> 行动 -> 观察循环 |
+| 预算耗尽（Budget Exhaustion） | “触及上限” | 仓库用尽 30 分钟／8 美元／20 轮限制，仍未通过 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Amazon MigrationBench](https://aws.amazon.com/blogs/devops/amazon-introduces-two-benchmark-datasets-for-evaluating-ai-agents-ability-on-code-migration/) chỉ số chuẩn của năm 2026
-- [Moderne.io OpenRewrite platform](https://www.moderne.io) tham chiếu phụ thuộc xác định
-- [OpenRewrite documentation](https://docs.openrewrite.org) tác giả công thức
-- [Grit.io](https://www.grit.io) Mã thay thế DSL
-- [OpenAI sandboxed migration cookbook](https://developers.openai.com/cookbook/examples/agents_sdk/sandboxed-code-migration/sandboxed_code_migration_agent) tài liệu tham chiếu của SDK của Agents
-- [Google App Engine Py2 to Py3 migrator](https://cloud.google.com/appengine) Chỉ số chuẩn di cư thay thế
-- [libcst](https://github.com/Instagram/LibCST) Python định nghĩa phụ tầng
-- [Daytona sandboxes](https://daytona.io) Quả cát tham chiếu mỗi nhánh
+- [Amazon MigrationBench](https://aws.amazon.com/blogs/devops/amazon-introduces-two-benchmark-datasets-for-evaluating-ai-agents-ability-on-code-migration/):2026 năm điển hình
+- [Moderne.io OpenRewrite 平台](https://www.moderne.io): định nghĩa cơ bản
+- [OpenRewrite 文档](https://docs.openrewrite.org): phụ kiện
+- [Grit.io](https://www.grit.io): Một kiểu mã hóa DSL khác
+- [OpenAI 沙箱代码迁移实践指南](https://developers.openai.com/cookbook/examples/agents_sdk/sandboxed-code-migration/sandboxed_code_migration_agent):Đại diện SDK 参考
+- [Google App Engine Py2 到 Py3 迁移器](https://cloud.google.com/appengine): Một loại di chuyển cơ sở
+- [libcst](https://github.com/Instagram/LibCST)Python 确定性底层
+- [Daytona 沙箱](https://daytona.io): mỗi分支沙箱参考

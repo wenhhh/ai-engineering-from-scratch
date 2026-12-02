@@ -1,24 +1,24 @@
-# Đánh giá kết quả
+# 结果评估器(Tân trọng kết quả)
 
-> Người chạy tạo ra số. Người đánh giá quyết định liệu số đó là cải thiện, trở lại hay tiếng ồn.
+> 运行器产出数值. 评估器 (Evaluator) chịu trách nhiệm đánh giá những số giá trị này đại diện cho cải tiến, trở lại hoặc tiếng ồn.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 19 Track A lessons 20-29
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 19 方向 A 第 20–29 课
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
-- So sánh một cuộc chạy ứng cử viên với một đường cơ sở sử dụng cải thiện hướng nhận thức và ngưỡng cố định.
-- Thực hiện một thử nghiệm t cặp từ đầu trên mỗi hạt giống và đọc giá trị p kết quả.
-- Tiêu chuẩn các số liệu theo quy mô hồ sơ để một báo cáo dòng chảy sau có thể pha trộn chúng với số liệu tuyến tính.
-- Giả ra một phán quyết theo giả thuyết mà nhạc công có thể gắn vào hàng đợi từ bài học năm mươi.
-- Giữ từng bước sạch sẽ để các thông tin nhập vào luôn đưa ra cùng một phán quyết.
+## Học tập mục tiêu (Sự học tập mục tiêu)
+- 根据指标的优化方向和固定值, so sánh ứng cử viên运行与基线 (基线) 
+- Từ zero thực hiện đối với các chỉ số giống theo từng chuẩn t 检测(Testi t cặp),并解读得到的p 值──
+- Để phân loại chỉ số số số, hãy cho phép báo cáo dưới đây được sử dụng cùng với chỉ số tuyến tính.
+- Đối với mỗi giả định xuất phát định, cho trình lập trình gia nhập vào hàng hàng của 50  lớp.
+- 保持每一步都是纯函数, đảm bảo cùng một输入始终产生相同的判定──
 
-## Tại sao một thử nghiệm đôi
+## Tại sao sử dụng配对检测 ( Tại sao một thử nghiệm cặp)
 
-Một số đơn từ người chạy bộ không nói ra liệu sự thay đổi có thật hay không. Sự cấu hình tương tự với một hạt giống khác nhau tạo ra sự phức tạp khác nhau. Thay đổi có thể là tiếng ồn. So sánh đúng là kết hợp: giống giống nhau với dữ liệu tương tự, chạy một lần với ứng cử viên và một lần với đường cơ bản. Mỗi hạt giống góp phần khác biệt. Tỷ lệ trung bình của những khác biệt đó là hiệu ứng. Sai lầm tiêu chuẩn của những khác biệt đó là sàn tiếng ồn.
+运行器输出的单数值不能说明变化是否真实──同一配置换一个随机种子,就会得到不同的困惑度 (惑)──这种变化可能只是噪音──正确的比较应配对:使用相同种子和相同数据,分别运行一次候选配置和基线配置──每个种子贡献一个差值──这些差值的平均值就是效应,其标准误 (Standard Error)就是噪音底限──
 
-Bài học thực hiện thử nghiệm từ đầu.`scipy.stats`Các toán học đủ nhỏ để đọc trong một màn hình.
+本课从零实现检测,不使用 `scipy.stats` Tất cả các toán học tính đủ ngắn gọn, một màn hình được đọc xong
 
 ```text
 diffs    = [a_i - b_i for i in seeds]
@@ -29,11 +29,11 @@ df       = n - 1
 p_value  = two_sided_p(t_stat, df)
 ```
 
-Giá trị p hai bên sử dụng một hàm beta không hoàn chỉnh được chuẩn hóa. Bài học đưa ra một thực hiện nhỏ sử dụng phần phần phần liên tục Lentz.
+双侧 p 值使用正则化不完全贝塔函数(Regularised Incomplete Beta Function)计算──本课提供一个使用 Lentz 连分数(Continued Fraction) 的小型实现,全部只需要60 行标准库数学代码──
 
-## Sự cải thiện nhận thức về hướng
+## 考虑优化方向的改进量(Tầm nhìn nhận thức được cải thiện)
 
-Một số số liệu cải thiện khi tăng (sự chính xác, thông qua), những khác cải thiện khi giảm (sự mất mát, sự bối rối, thời gian tường).`direction`trường trên mỗi metric.
+Một số chỉ số cao hơn hơn, ví dụ như tỷ lệ chính xác và lượng thụ thụ; một số khác thấp hơn, ví dụ như mất mát, bối rối và thời gian thực tế.`direction`字段。
 
 ```text
 if direction == "higher_is_better":
@@ -42,35 +42,35 @@ elif direction == "lower_is_better":
     improvement = (baseline - candidate) / abs(baseline)
 ```
 
-Sự cải thiện được ký kết. Một sự cải thiện tiêu cực trên một số lượng cao hơn là tốt hơn có nghĩa là ứng cử viên tồi tệ hơn.
+改进量带有正负号―― đối với các chỉ số tốt hơn, cải tiến tiêu cực có nghĩa là việc phân bổ ứng cử viên khác hơn―― xác định quy trình đồng thời xem xét các chỉ số và chiều rộng――
 
-Một ngưỡng phẳng (`improvement_threshold=0.02`, 2 phần trăm) quyết định liệu sự thay đổi có đủ lớn để gọi. bên dưới đó phán quyết là "ruy" bất kể giá trị p; vòng lặp không quan tâm đến những thay đổi người dùng không thể đo lường.
+固定值`improvement_threshold=0.02`,即百分之二) quyết định sự thay đổi có lớn đến đủ để đưa ra kết luận không.
 
 ```figure
 cg-paired-verdict
 ```
 
-## Kiến trúc
+## 架构(Kiến trúc)
 
 ```mermaid
 flowchart TD
-    A[ExperimentResult candidate] --> N[normalise metrics]
-    B[ExperimentResult baseline] --> N
-    N --> I[direction aware improvement]
-    N --> T[paired t test]
-    I --> V[verdict path]
+    A[ExperimentResult 候选结果] --> N[指标归一化]
+    B[ExperimentResult 基线结果] --> N
+    N --> I[考虑优化方向的改进量]
+    N --> T[配对 t 检验]
+    I --> V[判定流程]
     T --> V
-    V --> O[Verdict record]
-    O --> Q[attach to hypothesis queue]
+    V --> O[Verdict 记录]
+    O --> Q[附加到假设队列]
 ```
 
-Người đánh giá chạy ba tính toán độc lập và kết hợp chúng trong con đường phán quyết.
+评估器执行三项独立计算, và判定流程中汇总结果── mỗi项计算都是不共享状态的纯函数──纯函数──
 
-## Tự chuẩn hóa nhật ký
+## Đối với số归一化 (định hành log)
 
-Sự bối rối là một sự sụt giảm về tổn thất. Một sự sụt giảm 0,1 trong tổn thất là một sự sụt giảm lớn hơn nhiều về sự bối rối. So sánh sự bối rối trực tiếp giữa hai cấu hình là tốt, nhưng kết hợp nó với các số liệu tuyến tính trong một báo cáo duy nhất đòi hỏi phải bình thường hóa.
+ Sự bối rối theo biến đổi chỉ số                                                                                                                                                                                                                                                          
 
-Bài học bình thường hóa bất kỳ métric nào mà `scale`trường là `"log"`bằng cách lấy nhật ký tự nhiên trước khi tính toán sự cải thiện. ngưỡng sau đó được áp dụng trong không gian nhật ký.`log(28) - log(32) = -0.133`trên một mức thấp hơn là métric tốt hơn, đó là vượt quá ngưỡng hai phần trăm.
+本课对 `scale`字段为 `"log"`Các chỉ số trước tiên lấy đối số tự nhiên, tái tính toán cải tiến số lượng.`log(32) = 3.466`Đối với`log(28) = 3.332`, tương đối cải tiến cho`(3.466 - 3.332) / 3.466 = 0.039`, vượt quá phần trăm 2 của giá trị.
 
 ```text
 if scale == "log":
@@ -81,15 +81,15 @@ else:
     b = baseline
 ```
 
-Các số liệu với `scale="linear"`(đặc định) bỏ qua chuyển đổi. cùng một đường mã xử lý cả hai.
+`scale="linear"`(默认值) của chỉ số nhảy qua bước này thay đổi.
 
-## Kiểm tra cặp mỗi hạt
+## 按随机种子配对检验 (Phần thử hạt giống)
 
-Người chạy từ bài học năm mươi hai phát ra một điểm số cuối cùng mỗi lần chạy. Đối với bài kiểm tra kết hợp, người đánh giá cần một điểm trên mỗi hạt giống cho ứng viên và một điểm trên mỗi hạt giống cho dòng cơ bản. Người dàn nhạc chạy cùng một thí nghiệm dưới cả hai cấu hình trên một danh sách hạt giống và trao cho người đánh giá hai danh sách của `ExperimentResult`hồ sơ.
+Chương 52  Các nhà vận chuyển trong mỗi lần vận hành sẽ đưa ra một dữ liệu chỉ số cuối cùng.`ExperimentResult`记录列表交给评估器──
 
-Người đánh giá kết hợp chúng theo hạt giống (cây sống trong `result.metrics["seed"]`Nếu các hạt giống không phù hợp trên hai danh sách, người đánh giá sẽ đưa ra một `PairingError`- Người dàn nhạc nên chạy lại.
+评估器按种子配对`result.metrics["seed"]`),并遍历指定标标. Nếu hai giống trong danh sách không phù hợp, máy đánh giá sẽ bị loại bỏ.`PairingError`,编排器应重新运行实验──
 
-## Hình dạng của bản án
+## 判定记录结构 (Tình hình của bản án)
 
 ```text
 Verdict
@@ -99,35 +99,35 @@ Verdict
   scale                  : "linear" | "log"
   candidate_mean         : float
   baseline_mean          : float
-  improvement            : float       (signed, fraction; see direction rules)
-  p_value                : float | None  (None if n < 2)
+  improvement            : float       （带符号的比例；参见方向规则）
+  p_value                : float | None  （n < 2 时为 None）
   significance_threshold : float
   improvement_threshold  : float
   verdict                : "improved" | "regressed" | "noise" | "failed"
   rationale              : str
 ```
 
-Con đường phán quyết là một bảng quyết định nhỏ:
+判定流程 là một bảng quyết định nhỏ:
 
 ```text
-1. If any candidate result has terminal != "ok": verdict = "failed"
-2. else if |improvement| < improvement_threshold:  verdict = "noise"
-3. else if p_value is None or p_value > significance: verdict = "noise"
-4. else if improvement > 0:                          verdict = "improved"
-5. else:                                             verdict = "regressed"
+1. 如果任一候选结果满足 terminal != "ok"：verdict = "failed"
+2. 否则，如果 |improvement| < improvement_threshold：verdict = "noise"
+3. 否则，如果 p_value 为 None 或 p_value > significance：verdict = "noise"
+4. 否则，如果 improvement > 0：verdict = "improved"
+5. 否则：verdict = "regressed"
 ```
 
-Lý luận là một câu có thể đọc được bởi con người một dòng mà người dàn nhạc có thể ghi lại chống lại giả thuyết id.
+判定理由 là một câu nói có thể đọc được của con người, trình lập trình có thể kết nối nó với giả định ID 写入日志。
 
-## Làm thế nào để đọc mã
+## 如何阅读代码(Làm thế nào để đọc mã)
 
-`code/main.py`định nghĩa `MetricSpec`- `Verdict`- `Evaluator`, t thống kê và không đầy đủ beta trợ lý, và một bản demo xác định.
+`code/main.py`定义了 `MetricSpec``Verdict``Evaluator`、t 统计量和不完全贝塔函数辅助工具,以及一个确定性演示──t 检查完全使用标准库数学功能实现;numpy chỉ dùng để đọc danh sách chỉ số并计算平均值和方差──
 
-`code/tests/test_evaluator.py`bao gồm đường mòn cải thiện, đường mòn trở lại, đường mòn tiếng ồn (sự cải thiện nhỏ), đường lối tiếng ồn (n thấp), đường cuối thất bại, đường mòn chuẩn hóa nhật ký, thử t đối với một giá trị tham chiếu được biết và lỗi kết hợp.
+`code/tests/test_evaluator.py`覆盖改进路径、退步路径、噪音路径(改进量过小) 噪音路径(n 过小) 失败终态路径、对数归化路径、与已知参考值对照的 t 检查,以及对对错的配对──
 
-## Ở đâu đây là chỗ
+## Trong quá trình này, vị trí của bạn là ở đâu.
 
-Bài 50 tạo ra hàng đợi giả thuyết. Bài 51 lọc ra bất cứ thứ gì mà văn học đã giải quyết. Bài 52 chạy thí nghiệm dưới sự cấu hình ứng cử viên và đường cơ sở trên hạt giống. Bài 53 đọc những lần chạy đó và viết phán quyết. Người dàn nhạc đan bốn cùng nhau:
+Chương 50 课生成假设队列,第 51 课过掉文献已有定论的假设,第 52 课跨多种种分别运行候选配置和基线配置. 第 53 课读这些运行结果并写出判断.
 
 ```text
 for hypothesis in queue:
@@ -142,4 +142,4 @@ for hypothesis in queue:
     attach(hypothesis, verdict)
 ```
 
-Người dàn nhạc đó không có trong bài học này; bốn bài học kết hợp vào nó mà không có bất kỳ dán ngoài các lớp dữ liệu mỗi định nghĩa.
+Bài này không chứa bộ sắp xếp; 4 bài này xác định các loại dữ liệu (data class) đã đủ để tập hợp chúng, không cần các mã tiếp nối khác.

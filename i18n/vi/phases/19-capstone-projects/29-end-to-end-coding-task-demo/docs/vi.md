@@ -1,119 +1,120 @@
-# Bài học Capstone 29: Thuốc mã hóa từ đầu đến cuối trên vòng xoáy
+# 综合项目第 29 课:运行框架上端到端编码智能体(Capstone Lesson 29: End-to-End Coding Agent on the Harness)
 
-> - Đường A trả tiền. Bài học này đan chuỗi cổng, hộp cát, vòng đánh giá và OTel mở rộng thành một đại lý mã hóa hoạt động khắc phục một lỗi thực tế (tín, quy mô cố định) trong một dự án Python đa tập tin. Các đại lý là một chính sách xác định, không phải là một LLM; sự thay thế làm cho bài học có thể tái tạo và cho thấy rằng vòng xoáy là phần thú vị trong suốt thời gian. Hợp đồng giống nhau: một mô hình thực sự kết nối vào các chính sách.
+> Đây là kết quả tổng hợp của A.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B.B
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 19 · 25 (verification gates), Phase 19 · 26 (sandbox), Phase 19 · 27 (eval harness), Phase 19 · 28 (observability), Phase 14 · 38 (verification gates), Phase 14 · 41 (workbench for real repos), Phase 14 · 42 (agent workbench capstone)
-**Time:** ~90 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 第 19 阶段第 25 课（验证关卡）、第 26 课（沙箱）、第 27 课（评估框架）、第 28 课（可观测性），第 14 阶段第 38 课（验证关卡）、第 41 课（真实仓库工作台）、第 42 课（智能体工作台综合项目）
+**Time:** 约 90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Sắp xếp chuỗi cổng, hộp cát, vòng đánh giá và xây dựng span thành một vòng lặp đại lý duy nhất.
-- Thực hiện một chính sách xác định sử dụng read_file, run_tests, và write_file để sửa lỗi cài đặt.
-- Thực hiện ngân sách bước toàn cầu cộng với ngân sách token quan sát trong một cuộc chạy từ đầu đến cuối.
-- Giả ra dấu vết OTel GenAI đầy đủ và số liệu Prometheus cho toàn bộ chạy.
-- Hãy xác minh đại lý giải quyết sự cố trong ít hơn 12 bước với không có hành trình vào cổng trên các công cụ pháp lý.
+- Kết hợp các hệ thống kết nối, hộp đựng, khung đánh giá và các thiết bị xây dựng xuyên biên giới thành một vòng lặp của một cơ thể thông minh.
+- 实现确定性策略, thông qua read_file、run_tests 和 write_file 修复具缺陷──
+- Trong hoạt động kết thúc, thực hiện đầy đủ các bước ngân sách và quan sát từ ngân sách.
+- Để hoàn toàn vận hành, xuất phát, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển, phát triển,
+- 验证智能体使用不到12步解决具任务,合法工具不触发任何关卡拒绝──
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Hầu hết các trình diễn đại lý hoạt động một cách riêng biệt: một hộp cát tự nó, một vòng đánh giá tự nó, một phát xạ kéo dài tự nó.
+Nhiều bộ máy thông minh cho thấy các bộ máy có thể hoạt động độc lập: một hộp thanh riêng biệt, khung đánh giá, hệ thống phát ra, trông không có vấn đề gì, kết hợp lại phát hiện ra các vấn đề liên kết.
 
-Mạng cổng nói "HỌNG" nhưng hộp cát từ chối vì lý do mà chuỗi không dự đoán. Vị kiểm tra ghi lại một thông qua nhưng các thông tin của OTel nói rằng cổng đã từ chối một công cụ mà nhân viên cho rằng nó đã sử dụng. Máy đếm Prometheus được tăng gấp đôi khi nó nên được tăng một lần. Ngân sách quan sát đã vượt quá nhưng đại lý vẫn tiếp tục vì ngân sách đã được theo dõi trong chuỗi và hộp cát không biết.
+关卡链 trở lại LƯU ĐC, 沙箱却因关卡链未预期原因拒绝; 评估框架记录通过,OTel 跨度却显示智能体声称使用过的工具被关卡拒绝; Prometeus 计量器应增加一次,却增加两次;观察预算已经耗尽,智能体继续运行,因为预算在关卡链中跟踪, 沙箱不知情.
 
-Bài học này là thử nghiệm tích hợp cho toàn bộ đường đua. Đại lý phải làm bốn điều để: đọc dự án, chạy các thử nghiệm, xác định lỗi từ sự thất bại của thử nghiệm, viết sửa chữa, chạy lại các thử nghiệm và dừng. Mỗi hoạt động đi qua chuỗi cổng. Mỗi hành động thực hiện công cụ đi qua hộp cát. Mỗi bước được gói trong một khoảng thời gian. Vỏ đánh giá ghi điểm toàn bộ ở cuối.
+本课是整条路线的集成测试 (整条路的集成测试)                                                                                                                                                                                                                                                    
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart TD
-  Repo[Repo fixture<br/>src/fizz.py buggy<br/>tests/test_fizz.py] --> Harness
-  Policy[Policy<br/>deterministic stand-in<br/>for the model] -->|tool call| Harness
-  Harness[Harness<br/>gate chain / sandbox<br/>span builder / observation ledger] -->|observation| Policy
-  Harness --> Out[EvalReport + JSONL<br/>+ Prometheus exposition]
+  Repo[仓库夹具 Repo Fixture<br/>有缺陷的 src/fizz.py<br/>tests/test_fizz.py] --> Harness
+  Policy[策略 Policy<br/>模型的确定性替代实现] -->|工具调用| Harness
+  Harness[运行框架 Harness<br/>关卡链 / 沙箱<br/>跨度构建器 / 观察账本] -->|观察| Policy
+  Harness --> Out[EvalReport + JSONL<br/>+ Prometheus 暴露文本]
 ```
 
-Chính sách của đại lý là một máy của tiểu bang.
+智能体策略是一个状态机,共五状态.
 
-`SURVEY`: đại lý đọc danh sách dự án.
+`SURVEY`:智能体读取项目文件列表,下一状态为 RUN_TESTS。
 
-`RUN_TESTS`Nếu các thử nghiệm vượt qua, máy trạng thái dừng lại thành công. Nếu không trạng thái tiếp theo là INSPECT.
+`RUN_TESTS`:智能体运行测试命令──通过则状态机成功停止,否则进入INSPECT──
 
-`INSPECT`: đại lý đọc các tập tin nguồn thất bại. trạng thái tiếp theo là FIX.
+`INSPECT`:智能体读取出错的源文件, 下一状态为 FIX──
 
-`FIX`: đại lý viết file sửa chữa.
+`FIX`:智能体写入修正后的文件,下一状态为 VERIFY──
 
-`VERIFY`Nếu các thử nghiệm vượt qua, dừng thành công. Nếu không dừng lại với thất bại.
+`VERIFY`:智能体再次运行测试命令──通过则成功停止,否则失败停止──
 
-Mỗi trạng thái tương ứng với một cuộc gọi công cụ. Mỗi cuộc gọi công cụ đi qua chuỗi cổng. Nếu một cuộc gọi công cụ bị từ chối, đại lý báo cáo từ chối trong manh mối và dừng lại.
+Mỗi trạng thái đối phó với một lần gọi công cụ, mỗi lần gọi đều qua chuỗi kết nối. Nếu gọi bị từ chối, cơ thể thông minh trong truy cập báo cáo từ chối và dừng lại.
 
-Vấn đề của bộ phận này là một sự cố trong 1`fizz.py`Chính sách xác định phát hiện lỗi từ thông điệp thất bại thử nghiệm thông qua regex và phát ra các tập tin đã sửa chữa.
+具缺陷是 `fizz.py`Trung biên giới偏一错误 (Off-by-One Error)  Chiến lược xác định thông qua biểu hiện chính thức từ test failure消息 trong nhận dạng thiếu sót,并输出 sửa chữa sau các tài liệu.
 
 ```figure
 cg-harness-weave
 ```
 
-## Kiến trúc
+## 架构(Kiến trúc)
 
 ```mermaid
 flowchart TD
-  Policy -->|step| Dispatcher[StepDispatcher]
+  Policy -->|步骤| Dispatcher[StepDispatcher]
   Dispatcher --> Gate[GateChain.evaluate]
   Gate -->|ALLOW| Sandbox
-  Gate -->|DENY| Refuse[refuse note]
-  Sandbox --> Obs[Observation<br/>append to ledger]
+  Gate -->|DENY| Refuse[拒绝说明]
+  Sandbox --> Obs[观察 Observation<br/>追加到账本]
   Obs --> Span
   Refuse --> SpanErr[Span ERROR]
-  Span --> Back[back to Policy]
+  Span --> Back[返回策略 Policy]
   SpanErr --> Back
   Back --> Policy
 ```
 
-Bài học tự nhiên. Mỗi bài học trước tiên được thực hiện lại ở quy mô tối thiểu trong`main.py`(gate, sandbox, ledger, span) để bài học được chạy mà không cần nhập các anh chị em. tên tương ứng với bài học 25-28 chính xác để bản đồ khái niệm là không rõ ràng.
+本课自含运行──在 `main.py`Trong khi đó, với quy mô tối thiểu tái thực hiện các thành phần cơ bản của vài lớp trước (关卡,沙箱,账本,跨度), không cần nhập các lớp lân cận.
 
-## Những gì bạn sẽ xây dựng
+## 构建内容(Những gì bạn sẽ xây dựng)
 
-`main.py`tàu:
+`main.py`提供:
 
-1. Những nguyên thủy của vòng xoáy tối thiểu, được sao chép cùng tên với bài học 25-28:`GateChain`- `Sandbox`- `ObservationLedger`- `SpanBuilder`- `MetricsRegistry`- Tôi không biết.
-2. `CodingAgentPolicy`lớp: máy trạng thái với năm trạng thái.
-3. `Repo`trợ lý: chuẩn bị một vết xước với bộ phận gắn buggy.
-4. `AgentRun`lớp: điều khiển chính sách, gửi qua dây cáp, trả lại một `AgentRunReport`- Tôi không biết.
-5. Một bộ kết hợp (`fixture_repo/`) với src/fizz.py, tests/test_fizz.py, và một cây dự kiến/ cây cho vòng đánh giá.
-6. Demo: chạy chính sách từ đầu đến cuối, in dấu vết từng bước, khẳng định vượt qua, in métrics.
+1. Với thứ 2528 课同名的最小框架基础组件:`GateChain``Sandbox``ObservationLedger``SpanBuilder``MetricsRegistry`
+2. `CodingAgentPolicy`类:五 trạng thái trạng thái机――
+3. `Repo`辅助类: dùng kèm theo thiếu sót 具备临时工作目录
+4. `AgentRun`类: Dòng động, thông qua khung phân派调用, quay lại `AgentRunReport`
+5. 附带具`fixture_repo/`), bao gồm src/fizz.py、tests/test_fizz.py, cũng như các dự kiến/ 目录树
+6. 演示:端到端运行策略,印逐步追踪,断言通过并印标志──
 
-Các kết hợp được kết hợp cùng hình dạng với cấu trúc nhiệm vụ của bài học 27: một tệp lỗi và một tệp thử nghiệm. Thông điệp thất bại thử nghiệm chứa đủ thông tin cho chính sách xác định để xác định sự cố. Một LLM thực sự sẽ làm công việc tương tự, chậm hơn và với sự nhớ lại rộng hơn, nhưng nó sẽ không thay đổi kỳ vọng của vòng xoắn.
+附带具与第27课任务结构相同: một文件缺陷和一个文件测试―― một文件测试失败信息包含足够的信息,确定性策略可根据此识别修复―― một LLM thực sự sẽ làm việc tương tự, tốc độ chậm hơn, phạm vi tìm kiếm kiến thức rộng hơn, nhưng khung pháp lý đối với yêu cầu của nó không thay đổi――
 
-## Tại sao chính sách không phải là một LLM
+## Tại sao chiến lược không phải là LLM
 
-Một LLM thực sự đòi hỏi một khóa API, một cuộc gọi mạng và stochasticity không thể xác minh. Harness là phần mà bài học quan tâm. Subbing trong một chính sách xác định cho phép bài học chạy trên bất kỳ máy tính xách tay của nhà phát triển nào với không phụ thuộc bên ngoài và cho phép bộ thử nghiệm khẳng định đếm từng bước chính xác.
+Thực tế LLM  cần API 密钥、网络调用, cũng mang lại tính tự nhiên khó xác minh.
 
-Chính sách của bài học là một bộ phận nghiêm ngặt của những gì một đại lý LLM làm. Chính sách đọc repo, nhìn thấy bài kiểm tra thất bại, xác định đường và phát hành một sửa chữa. Một LLM đi qua cùng một vòng lặp với cùng một hợp đồng sử dụng; kế toán là giống nhau.
+Lịch sử của chương trình này là: Read取仓库、观察失败测试、定位代码行、输出修复──Lịch trình này được thực hiện theo cùng một khuôn khổ, ghi chép hoàn toàn phù hợp.
 
-## Những gì bản demo khẳng định
+## 演示断言什么(Điều mà bản demo khẳng định)
 
-Bản demo đầu đến cuối khẳng định năm điều tại thời điểm ra đi, và bộ thử nghiệm xác nhận lại chúng theo cách lập trình.
+端到端演示在退出时断言五件事,测试套件以程序方式再次断言──
 
-Chính sách đã giải quyết vấn đề trong ít hơn 12 bước.
+Chiến lược sử dụng ít hơn 12 bước để giải quyết các nhiệm vụ.
 
-Ngân sách quan sát không bao giờ được vượt quá.
+观察预算从未超出──
 
-Zero Gate denials bắn vào các công cụ pháp lý.
+合法工具未触发任何关卡拒绝──(智能体从未编制被拒绝的工具名──)
 
-Mỗi bước có khoảng thời gian tương ứng trong các dấu vết. jsonl
+Mỗi bước trên các dấu vết. Jsonl trong đó có đối tác vượt qua.
 
-Khảo trình Prometheus chứa một `tools_called_total{tool="read_file"}`nhập và một `tool_latency_ms`HISTOM
+Prometheus 暴露结果包含 `tools_called_total{tool="read_file"}`条目和 `tool_latency_ms`Đúng là...
 
-## Làm thế nào nó kết hợp với phần còn lại của Track A
+## 与路线 A 的其他部分组合(Làm thế nào điều này kết hợp với phần còn lại của Đường A)
 
-Bài học 25 viết chuỗi cổng. Bài học 26 viết hộp cát. Bài học 27 viết value harness. Bài học 28 viết observability. Bài học 29 chứng minh rằng chúng hoạt động như một hệ thống. Một axent harness thực sự mở rộng từ đây: thay đổi chính sách xác định cho một mô hình, thay đổi bộ cố định đóng gói cho một nhiệm vụ thực repo, thay đổi xuất khẩu JSONL cho OTLP.
+Chương 25  Bài viết viết liên kết, Chương 26  Bài viết trong hộp, Chương 27  Bài viết trong khung đánh giá, Chương 28  Bài viết trong khung kiểm tra, Chương 29  Bài viết chứng minh chúng có thể được sử dụng như một hệ thống hợp tác. Từ đây mở rộng: sẽ định tính chiến lược thay đổi thành mô hình, sẽ kèm theo  thiết bị thay đổi thành nhiệm vụ kho thực, sẽ thay đổi JSONL 导出器 thành OTLP.
 
-## - Đưa nó ra.
+## 运行(Để chạy nó)
 
 ```bash
 cd phases/19-capstone-projects/29-end-to-end-coding-task-demo
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m pytest code/tests/ -v
 ```
 
-Các bài kiểm tra in một dấu vết từng bước, báo cáo đánh giá cuối cùng và bài báo Prometheus. Mã thoát là không. Các bài kiểm tra bao gồm các chuyển đổi trạng thái chính sách, các lệnh từ chối vào các cuộc gọi công cụ tổng hợp, chạy đầu đến cuối trên thiết bị kết hợp và các biến số ngân sách từng bước.
+演示印逐步追踪、最终评估报告和 Prometheus 暴露文本,退出码为零──测试覆盖策略状态转换、合成工具调用触发关卡拒绝、附带设备端到端运行,以及步骤预算不变量(Invariant) 

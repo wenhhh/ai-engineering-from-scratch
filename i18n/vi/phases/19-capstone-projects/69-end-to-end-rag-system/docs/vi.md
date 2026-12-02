@@ -1,159 +1,159 @@
-# Hệ thống RAG đầu đến cuối
+# 端到端 RAG 系统(End-to-End RAG System)
 
-> 6 bài học về các thành phần, một đường ống, một vòng đánh giá, một bản demo tự kết thúc.
+> Một vòng đánh giá, một bản kết thúc của một bài thuyết trình. Đó là hệ thống mà bạn phải giao.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 11 lessons 06 (RAG), 10 (evaluation); Phase 19 Track B foundations (lessons 20-29); Phase 19 lessons 64, 65, 66, 67, 68
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 11 第 06 课（RAG）、10 课（评估）；阶段 19 路线 B 基础（第 20–29 课）；阶段 19 第 64、65、66、67、68 课
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
-- Sắp xếp chunker, bộ truy xuất hybrid, trình viết lại truy vấn, trình xếp hạng lại mã hóa chéo và máy phát điện câu trả lời thành một đường ống kết thúc.
-- Thực hiện một máy phát điện câu trả lời trích dẫn các yêu cầu của mình bằng các phần neo, với từ chối-được-được-được-được-được-được-được-được-được-được-được-được-được-được-được-được-được-được-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã-đã
-- Lấy bài học 68 đánh giá với đường ống được lắp ráp và chứng minh sự xây dựng giai đoạn thắng trên mỗi thước đo trên các thành phần tương tự một cách riêng biệt.
-- Xây dựng một bản demo CLI tự kết thúc mà nuốt một bộ đồ cố định, chạy một bộ truy vấn cố định, và thoát khỏi 0 với một báo cáo tóm tắt.
+## Học tập mục tiêu (Sự học tập mục tiêu)
+- Để phân chia khối máy, hỗn hợp kiểm tra máy, tìm kiếm biên tập máy, giao lưu biên tập máy, xếp hạng máy và máy tạo câu trả lời tập hợp một kết thúc đến kết thúc dòng nước.
+- 实现按块点引用论断的答案生成器,并提供低信任拒绝回复.
+- Thử nghiệm đánh giá các giai đoạn xây dựng trên các chỉ số khác nhau tốt hơn các bộ phận độc lập của cùng một bộ phận.
+- 构建自自结束的命令行 (CLI) trình bày,摄入固定语料、运行固定查询集、输出摘要报告并以零退出──
 
-## Vấn đề
+## 问题(Vấn đề)
 
-6 thành phần trong cách ly không chứng minh gì cả. Chunker có thể thắng trên recall@5 chống lại corpus và thua trên hệ thống recall@5 bởi vì retriever không thể xếp hạng những gì chunker phát ra. Các tái xếp hạng có thể nâng MRR trên một hồ sơ ứng cử viên tổng hợp và thất bại trên các ứng cử viên bi-encoder thực sự bởi vì sự thu hồi của bi-encoder tại ngân sách tái xếp hạng là quá thấp. Người viết lại truy vấn có thể quảng bá tài liệu vàng trên một truy vấn và phá vỡ trên tiếp theo bởi vì giả thuyết LLM trả về một giả thuyết thoái hóa.
+6 bộ phận riêng biệt không thể chứng minh hệ thống hiệu quả. Các bộ phận phân khối có thể được gọi trên các nội dung, nhưng trong hệ thống nhớ, nhưng không thể, vì bộ nhớ không thể sắp xếp đúng các khối phát ra. Các bộ phận phân loại có thể nâng cao MRR trên các nhóm ứng cử viên tổng hợp, nhưng không hiệu quả trong các ứng cử viên bộ nhớ hai, vì tỷ lệ gọi trong ngân sách phân loại là quá thấp. Các bộ nhớ phân khối có thể nâng cao các tài liệu tiêu chuẩn của một câu hỏi, nhưng trong câu hỏi tiếp theo, vì mô phỏng các LLM trở lại các giả định văn bản bị hủy.
 
-Thử nghiệm tích hợp là toàn bộ đường ống chạy từ đầu đến cuối với cùng một bộ máy cố định, với cùng một số liệu, với một tệp nhạc cụ kết nối tất cả mọi thứ. Đó là những gì bài học này xây dựng. Nếu các số liệu trên đường ống tích hợp đánh bại các số liệu trên mỗi giai đoạn demo riêng biệt, bạn đã chứng minh hệ thống.
+ Integration test là kết nối mọi thứ bằng một tập tin sắp xếp, với cùng một chỉ số trên cùng một quai cố định trên cùng một kết nối trên cùng một kết nối trên cùng một dòng chảy.
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart LR
-  Corpus[Source Documents] --> Chunk[Chunker]
-  Chunk --> Index[Hybrid Index]
-  Query[User Query] --> Rewrite[Query Rewriter]
-  Rewrite --> Retrieve[Hybrid Retriever]
+  Corpus[源文档] --> Chunk[分块器]
+  Chunk --> Index[混合索引]
+  Query[用户查询] --> Rewrite[查询改写器]
+  Rewrite --> Retrieve[混合检索器]
   Index --> Retrieve
-  Retrieve --> Rerank[Cross-Encoder Reranker]
-  Rerank --> Gen[Answer Generator]
+  Retrieve --> Rerank[交叉编码器重排器]
+  Rerank --> Gen[答案生成器]
   Query --> Gen
-  Gen --> Answer[Cited Answer]
-  Answer --> Eval[Eval]
-  Eval --> Report[Self-Terminating Demo Report]
+  Gen --> Answer[带引用的答案]
+  Answer --> Eval[评估]
+  Eval --> Report[自行结束的演示报告]
 ```
 
-### Các lựa chọn dây
+### 连接选择(Cái chọn dây)
 
-Các đường ống là một biểu đồ nhỏ. Mỗi giai đoạn là một hàm với một chữ ký rõ ràng.
+流水线 là một biểu đồ nhỏ, mỗi giai đoạn là một hàm rõ ràng.
 
-| Stage | Input | Output |
+| 阶段 | 输入 | 输出 |
 |-------|-------|--------|
-| Chunker | Document text | List of Chunk records |
-| Retriever | Query string | Top-N Chunk records |
-| Rewriter (optional) | Query string | List of rewrites + hypothetical |
-| Reranker | Query, candidates | Top-K Chunk records with cross scores |
-| Generator | Query, top-K Chunk records | Answer string with citations |
+| 分块器 | 文档文本 | Chunk 记录列表 |
+| 检索器 | 查询字符串 | 前 N 条 Chunk 记录 |
+| 改写器（可选） | 查询字符串 | 改写列表 + 假设文本 |
+| 重排器 | 查询、候选 | 带交叉编码分数的前 K 条 Chunk 记录 |
+| 生成器 | 查询、前 K 条 Chunk 记录 | 带引用的答案字符串 |
 
-Sự kết hợp của nó là đơn giản khi mỗi chữ ký đều ổn định.`Pipeline`lớp có 5 giai đoạn và một `query`mỗi giai đoạn đều có thể thay đổi: vượt qua một chunker khác, retriever, rewriter, reanker, hoặc máy phát và đường ống vẫn chạy.
+Vài chữ ký được xác định, tập hợp là rất trực tiếp.`Pipeline`类持有五阶段,以`query`方法顺序运行──各阶段都可替换:传入不同分块器、检索器、改写器、重排器或生成器,流水线仍可运行──
 
-### Cung cấp trả lời với trích dẫn
+### 带引用的答案生成器 (từ từ)
 
-Máy phát điện là giai đoạn cuối cùng và dễ nhất để phá vỡ.
+生成器 là giai đoạn cuối cùng, cũng là giai đoạn dễ dàng nhất để sai.
 
-1. Lấy những mảnh được xếp hạng lại ở trên cùng.
-2. Chọn lên đến hai khối có văn bản chứa mã nội dung cao nhất chồng chéo với truy vấn.
-3. Giả lời là một chuỗi một câu từ mỗi phần được chọn, với mỗi câu tiếp theo bởi một `[doc_id:chunk_index]`neo.
-4. Nếu không có mảnh nào chồng chéo trên ngưỡng rác, phát ra "Tôi không biết" mà không trích dẫn.
+1. 接收重排后的前 K 个块──
+2. 选择至多两个与查询实词词元重叠最高块──
+3. Từ mỗi phần chọn lấy một câu và kết luận, mỗi câu sau cùng`[doc_id:chunk_index]`点──
+4. Nếu không có khối chồng lên hơn giá trị từ chối, thì output 我不知道,不附引用
 
-Trong sản xuất bạn đổi giả mạo cho một cuộc gọi LLM thực sự với mẫu đơn giản:
+生产中将模拟组件替换为真实 LLM 调用,采用以下提示词模板:
 
 ```
-You are answering a question using only the snippets below.
-Cite every claim with the anchor in parentheses.
-If the snippets do not answer the question, say "I do not know".
+你只能使用下方片段回答问题。
+每个论断都必须用括号中的锚点引用。
+如果片段无法回答问题，请说“我不知道”。
 
-Question: {query}
+问题：{query}
 
-Snippets:
+片段：
 {enumerated chunks with anchors}
 
-Answer:
+答案：
 ```
 
-Đường lối từ chối-trong-sự tin thấp là lý do toàn bộ điểm số ranh-được ghi lại. Nếu nó nằm dưới ngưỡng corpus, máy phát điện từ chối. Đây là van an toàn chống lại câu trả lời ảo giác.
+记录交叉编码器首位分数,正是为了低信度拒答路径──分数低于语料值时,生成器拒答──这是防止幻觉答案的安全机制──
 
-### Đạo diễn tự hủy diệt
+### 自行结束的演示(The tự kết thúc demo)
 
-Demos chạy mọi thứ từ đầu đến cuối. Nó in một phân đoạn từng giai đoạn của một truy vấn, chạy eval trên bốn quý vị cố định, in một bảng số liệu, và thoát với trạng thái không nếu tất cả các số liệu bài học 68 đáp ứng ngưỡng được đặt trong demo. Nếu bất kỳ số liệu nào dưới ngưỡng, demo thoát với trạng thái không bằng không và một thông điệp đặt tên cho số liệu không thành công.
+演示端到端运行所有内容──它打印一个查询分阶段明细,在四条固定 qrels 上评估,打印标签; Nếu第 68 课全部标签达到演示设定值,就以零状态退出──任一标标签低于值,则以非零状态退出,并指出失败标签──
 
-Đây là hình dạng của một thử nghiệm khói CI. đường ống chạy offline, nhanh chóng, xác định. ngưỡng cố ý bị chặt chẽ trên thiết bị để một sự lùi lại trong bất kỳ sáu bài học nào thất bại trong demo.
+Đây là hình thức của CI 冒烟测试――流水线离线、快速、确定―― giá trị trên các thành phần cố định được thiết lập nghiêm ngặt, khiến cho 6 lớp học trở lại hoàn toàn thất bại.
 
 ```figure
 rag-pipeline-flow
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-- `Chunk`- hồ sơ được thực hiện trong tất cả các giai đoạn (đã mở rộng hình dạng bài học 64 với một chunk_index và nguồn doc_id).
-- `Chunker`- chọn một chiến lược từ bài học 64 (đánh phân tích thu hồi mặc định).
-- `HybridIndex`- BM25 + dense + RRF từ bài học 65.
-- `Rewriter`(tự chọn) - chọn một HyDE, đa truy vấn, phân hủy từ bài học 67 theo chiều dài truy vấn và sự hiện diện của các kết nối.
-- `Reranker`- bộ mã hóa chéo được đào tạo từ bài học 66, với một bộ huấn luyện thiết bị nhỏ hơn để nó hội tụ trong vài giây.
-- `Generator`- máy phát điện giả định định với các trích dẫn và từ chối-trong-đảm tin.
-- `Pipeline`- tạo nên 5 giai đoạn với một`query(question)`Phương pháp trả lại `Result(answer, top_k, latency_ms_per_stage)`- Tôi không biết.
-- `run_demo()`- ngâm trong corpus, chạy ba truy vấn thiết bị, chạy đánh giá, in kết quả, đặt mã thoát theo ngưỡng.
+- `Chunk`Trong các giai đoạn, ghi lại, tăng chunk_index và nguồn doc_id trên cấu trúc của bài học 64.
+- `Chunker`: chọn第 64 课 一种策略,默认递归切分──
+- `HybridIndex`:封装第 65 课的BM25 + 密检索 + RRF──
+- `Rewriter`(可选): Tùy thuộc vào độ dài của truy vấn và liệu có liên kết từ, từ HyDE, nhiều truy vấn, phân giải trong lựa chọn của bài học 67
+- `Reranker`: 66 课训练的交叉编码器, sử dụng tập hợp tập luyện cố định nhỏ hơn để thu được trong vài giây.
+- `Generator`:带引用和低信任拒绝答的确定性模拟生成器──
+- `Pipeline`组合五阶段,以 `query(question)`方法 trở lại `Result(answer, top_k, latency_ms_per_stage)`
+- `run_demo()`:摄入语料,运行三个固定查询,执行评估、打印结果,按值设置退出码──
 
-Đi đi.
+运行:
 
 ```bash
 python3 code/main.py
 ```
 
-Kết quả là một dấu vết truy vấn in, bảng đánh giá đầy đủ và trạng thái vượt qua/không thành công cuối cùng.
+输出包含一条查询轨迹、完整评估表和最终通过/失败状态──返回退出码 0── trên các nội dung cố định
 
-## Các chế độ thất bại demo sẽ ẩn
+## 演示会掩盖的失效模式(Phản ứng thất bại demo sẽ ẩn)
 
-**Chunker boundary drift.**Nếu bạn đổi chiến lược chunker giữa đánh giá qrels nhãn thông qua và demo, các ID doc vàng không còn xếp hàng. khóa chiến lược chunker trong tệp qrels. demo bao gồm một tiêu đề tên của chunker.
+**分块边界漂移。**Nếu trong việc đánh giá các dấu hiệu và biểu diễn thay đổi các chiến lược phân khối, ID tài liệu tiêu chuẩn sẽ không còn đối với nhau nữa. Trong các tài liệu, biểu diễn chứa các đầu của các bộ phận phân khối.
 
-**Reranker training set leaks into the eval.**Các khóa học 14 lần trong bài học 66 bao gồm các truy vấn giống như các truy vấn đánh giá. Trong sản xuất, thực hiện các truy vấn đánh giá nghiêm ngặt. Các truy vấn đánh giá của demo cố ý tách rời khỏi bộ đào tạo xếp hạng lại.
+**重排训练集泄漏到评估。**Chương 66  14 tập thể tập thể bao gồm các câu hỏi đánh giá tương tự.
 
-**Mock generator hides hallucination risk.**Phong cách không thể ảo giác bởi vì nó chỉ phát ra văn bản từ các mảnh thu hồi. Bài học ghi nhận điều này và chỉ đường chuyển đổi sản xuất đến một mô hình thực.
+**模拟生成器掩盖幻觉风险。**模拟组件 chỉ xuất bản văn bản trong khối kiểm tra, không thể tạo ra.
 
-**No streaming.**Các hệ thống phát điện sẽ phát ra nguồn phát của máy phát điện. Streaming là ngoài phạm vi; các số liệu cấp độ trả lời hoạt động trên chuỗi cuối cùng theo cả hai cách.
+**无流式输出。**流水线在各阶段结束后返回完整答案――生产系统会流式输出生成器内容――流式处理不在本课程范围内;无论如何,答案评分指标都作用于最终字符串――
 
-**Latency is offline.**Các cuộc gọi LLM giả là thời gian liên tục. Các cuộc gọi LLM thực sự thống trị.
+**延迟为离线测量。**模拟 LLM 调用是常数时间,真实 LLM 调用则占主导──应在请求范围内规划延迟预算;本课分阶段计时只测量CPU 工作──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Các mô hình sản xuất:
+生产模式:
 
-- Chuyển tập tin đường ống dưới một trình diễn viên với giao diện giai đoạn rõ ràng.
-- Thử đánh giá trước mỗi lần sáp nhập liên quan đến một giai đoạn. Nếu đánh giá giảm, sự sáp nhập sẽ không hạ cánh.
-- Cố gắng giữ dấu vết métric cho mỗi IC chạy để bạn có thể gán sự lùi lại cho một chuyển đổi giai đoạn.
-- Thêm một bộ khói gồm 20 truy vấn (đối hợp của bộ quay trở) chạy trong vòng dưới 30 giây; bộ quay trở hoàn chỉnh chạy mỗi đêm.
+- Với một trình lập trình và giao tiếp giao tiếp giai đoạn rõ ràng, tránh sẽ kết nối các logic phổ biến toàn bộ kho.
+- Mỗi lần liên quan đến giai đoạn của kết hợp trước khi hoạt động đánh giá, đánh giá giảm trên không kết hợp.
+- 保存 từng CI 运行的指标轨迹, để sẽ trở lại归因到阶段替换.
+- 增加 20 查询的冒烟集 (回归集子集),在30秒内运行;完整回归集每晚运行;;
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Các tập tin đường ống trong bài học này là hình dạng mà phần còn lại của các bài học Track F của giai đoạn 19 đảm nhận. Các bài học tiếp theo sẽ thêm tự động hóa tiêu thụ, chỉ số lại tăng, viễn số và một lớp phục vụ ở trên.
+本课流水线文件是阶段 19 路线 F Các phần còn lại của khóa học giả định được áp dụng cấu trúc. Các phần tiếp theo có thể tăng cường tự động hóa, tăng lượng xây dựng lại chỉ số, đo lường và dịch vụ.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một lựa chọn chiến lược cho mỗi truy vấn bên trong trình viết lại: Heuristics từ bài học 67 (giờ dài, kết hợp, tỷ lệ tiếng nói) chọn HyDE, đa truy vấn, hoặc phân hủy.
-2. Thêm một cuộc gọi LLM thực sự cho bộ phát điện đằng sau một lá cờ env.
-3. Lớn hơn để chụp một `--corpus path`Lập lại đánh giá và kiểm tra ngưỡng.
-4. Thêm một `--strategy`Đánh dấu cho chunker. đo lường đóng góp của mỗi chiến lược cho việc thu hồi cuối đến cuối.
-5. Thêm một giao diện phát phát trực tuyến và đưa nó vào eval. xác nhận rằng độ trung thành được tính trên chuỗi cuối cùng và không phải trên tiền tố phát trực tuyến.
+1. Trong trong các nhà viết, bạn có thể chọn các phương pháp tìm kiếm theo thứ 67.
+2. Sử dụng các thiết bị làm việc của máy phát hành, sử dụng các thiết bị làm việc của máy phát triển, sử dụng các thiết bị làm việc của máy phát triển, sử dụng các thiết bị làm việc của máy phát triển, sử dụng các thiết bị làm việc của máy phát triển, sử dụng các thiết bị làm việc của máy phát triển, sử dụng các thiết bị làm việc của máy phát triển, sử dụng các thiết bị làm việc của máy phát triển, sử dụng các thiết bị làm việc của máy phát triển, sử dụng các thiết bị làm việc của máy phát triển, sử dụng các thiết bị làm việc của máy phát triển, sử dụng các thiết bị làm việc của máy phát triển, sử dụng các thiết bị làm việc của máy phát triển, sử dụng các thiết bị làm việc của máy phát triển, sử dụng các thiết bị làm việc của máy phát triển, sử dụng các thiết bị làm việc của máy phát triển, sử dụng các thiết bị làm việc của máy phát triển, sử dụng các thiết bị và các thiết bị làm việc khác nhau.
+3. 扩展演示, chấp nhận `--corpus path`标志加载真实语料, tái运行评估与值检查──
+4. Vì vậy, chúng tôi đã làm việc với các nhà sản xuất.`--strategy`标志, đo lường các chiến lược đóng góp vào tỷ lệ triệu hồi từ cuối đến cuối.
+5. 添加流式生成器接口并接入评估, xác nhận độ trung thành dựa trên字符串 cuối cùng, chứ không phải流式输出前计算。
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Pipeline | "RAG pipeline" | The composed stages from ingestion to cited answer |
-| Citation anchor | "Source link" | The (doc_id, chunk_index) reference attached to each claim |
-| Refuse-on-low-confidence | "I do not know" | Generator returns no answer when the reranker top-1 score sits below threshold |
-| Smoke set | "CI eval" | The minimal qrels subset that runs in every PR check |
-| Stage interface | "Function signature" | The stable input and output type of each pipeline stage |
+| 流水线（Pipeline） | “RAG 流水线” | 从摄入到带引用答案的组合阶段 |
+| 引用锚点（Citation anchor） | “来源链接” | 附在每个论断上的 (doc_id, chunk_index) 引用 |
+| 低置信度拒答（Refuse-on-low-confidence） | “我不知道” | 重排器首位分数低于阈值时，生成器不返回答案 |
+| 冒烟集（Smoke set） | “CI 评估” | 每次 PR 检查运行的最小 qrels 子集 |
+| 阶段接口（Stage interface） | “函数签名” | 流水线各阶段稳定的输入输出类型 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Anthropic, Building search and retrieval](https://www.anthropic.com/news/contextual-retrieval)
-- [Pinterest, MCP internal search](https://medium.com/pinterest-engineering)- kiến trúc sản xuất tham chiếu
-- [Ragas: Automated Evaluation of RAG Pipelines](https://docs.ragas.io)
-- Giai đoạn 11 Bài học 06 - Các cơ bản RAG
-- Giai đoạn 19 bài học 64-68 - các thành phần được tạo thành ở đây
+- [Anthropic：构建搜索与检索（Building search and retrieval）](https://www.anthropic.com/news/contextual-retrieval)
+- [Pinterest：MCP 内部搜索（MCP internal search）](https://medium.com/pinterest-engineering): sản xuất cấu trúc
+- [Ragas：RAG 流水线自动评估（Automated Evaluation of RAG Pipelines）](https://docs.ragas.io)
+- 阶段 11 第 06 课: RAG 基础
+- 阶段 19 第 6468 课: trong bộ phận của bộ phận này

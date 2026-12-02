@@ -1,133 +1,133 @@
-# ZeRO Optimizer State Sharding
+# ZeRO 优化器状态分片(ZeRO Optimizer State Sharding)
 
-> Adam lưu trữ hai ước tính thời gian cho mỗi tham số, cả hai trong float32. Một mô hình có tham số 7B mang 56 GB trạng thái tối ưu hơn. ZeRO giai đoạn 1 cắt giảm các bậc N; mỗi bậc sở hữu 1/N của tối ưu hóa. Sau khi bước địa phương các đoạn tham số được cập nhật phát lại, mỗi cấp bậc tái tạo mô hình đầy đủ, và bước tiếp theo bắt đầu. Chiến thắng là một sự giảm bộ nhớ tuyến tính trên phân bổ đơn lẻ lớn nhất trong tập luyện.
+> Adam cho mỗi số liệu tồn tại hai phần đánh giá, trung bình là float32──70 tỷ mô hình số liệu mang theo 56 GB  trạng thái tối ưu hóa. ZeRO  giai đoạn 1 sẽ phân chia nó thành N  xếp hạng, mỗi thứ hạng  sở hữu 1/N của trình ưu hóa.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 19 Track C lessons 42-49
-**Time:** ~90 min
+**Prerequisites:** 阶段 19 路线 C 第 42–49 课
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Tương tự tối ưu hóa mảnh (thời khắc đầu tiên, thời điểm thứ hai, fp32 bản sao chủ) trên các hàng N do đó mỗi hàng sở hữu 1/N.
-- Sử dụng reduce_scatter để cung cấp cho mỗi cấp bậc chỉ số gradient của phân mảnh của nó, sau đó tất cả tập hợp để phát sóng các phân đoạn tham số cập nhật trở lại.
-- Xét bảng lưu trữ bộ nhớ cho giai đoạn 1, giai đoạn 2, giai đoạn 3 với DDP vanila.
-- Bảo vệ sự lựa chọn của giai đoạn 1 vs giai đoạn 2 vs giai đoạn 3 về kích thước mô hình và ngân sách băng thông.
+- 将优化器状态(一阶矩、二阶矩、fp32 主副本) 分到 N 个级别,各拥有 1/N。
+- Sử dụng giảm_scatter  chỉ giao từng cấp độ  tự phân mảnh của gradience và, sử dụng lại tất cả cùng 广播更新参数分片。
+- 计算阶段 1、2、3 相对普通 DDP 的内存节省表──
+- 根据模型大小和带宽预算论证阶段 1、2、3 的选择──
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Vanilla DDP sao chép mọi thứ: các tham số, gradient và trạng thái tối ưu hóa đều có mặt đầy đủ trên mọi bậc. Đối với một mô hình tham số 7B trong fp16 có nghĩa là 14 GB các tham số, 14 GB của gradient, và 28 GB trạng thái tối ưu hóa mỗi bậc.
+Thông thường DDP  sao chép mọi thứ: mỗi cấp đều có các tham số hoàn chỉnh, thang độ và trạng thái tối ưu hóa fp16  mô hình có nghĩa là mỗi cấp 14 GB  tham số 14 GB  thang độ 56 GB  trạng thái tối ưu hóa (( hai float32 của Adam 矩); tập luyện tinh tế hỗn hợp cũng cần được dựa trên cơ sở này thêm 28 GB của float32 权重主副本。 trạng thái tối ưu hóa lớn nhất, cũng dễ dàng nhất phân chia, vì chỉ khi cập nhật, trước ngược ngược không truy cập.
 
-ZeRO giai đoạn 1 làm giảm trạng thái tối ưu hóa. Mỗi bậc chứa 1/N của thời điểm Adam. Sau khi quay trở lại, thay vì giảm độ sốc đầy đủ và bước lên địa phương, ZeRO giảm_scatters vì vậy mỗi cấp nhận chỉ độ sốc tổng của mảnh của nó. Các cấp độ áp dụng bước tối ưu hóa hơn cho mảnh của các tham số chủ yếu. Các parameter được cập nhật chia nhỏ sau đó tất cả được tập hợp lại để mỗi cấp có mô hình đầy đủ cho tiếp theo tiến lên. Tưởng thức tối ưu hóa giảm N. Giao thông dây mỗi bước là giống như DDP: một reduce_scatter cộng với một allgather bằng một allreduce bằng băng thông. Tưởng thức thắng, thông lượng giữ vững.
+ZeRO 阶段 1 分片优化器状态, từng cấp bậc 持有1/N của Adam 矩──反向后,不再全归归约完整梯度并本地更新,而是减少_scatter,让各级只收到自身分片的梯度和──这个级别 更新主参数的自身分片,再聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚聚
 
-## Khái niệm
+## 概念(The Concept)
 
 ```mermaid
 flowchart TD
-  A[forward + backward on full model] --> B[grads complete on every rank]
-  B --> C[reduce_scatter grads]
-  C --> D[rank r holds summed grad shard r]
-  D --> E[Adam step on shard r using local optimiser state]
-  E --> F[updated param shard r]
-  F --> G[allgather param shards]
-  G --> H[next forward sees full model again]
+  A[完整模型上前向 + 反向] --> B[各 rank 梯度完成]
+  B --> C[reduce_scatter 梯度]
+  C --> D[rank r 持有梯度和分片 r]
+  D --> E[用本地优化器状态对分片 r 执行 Adam 更新]
+  E --> F[更新后的参数分片 r]
+  F --> G[allgather 参数分片]
+  G --> H[下一次前向再次看到完整模型]
 ```
 
-### Các giai đoạn của ZeRO
+### ZeRO 阶段(Phase của ZeRO)
 
-| Stage | What is sharded | Memory per rank | Comm per step |
+| 阶段 | 分片对象 | 每 rank 内存 | 每步通信 |
 |-------|----------------|------------------|---------------|
-| DDP | nothing | params + grads + optim | 1x allreduce |
-| ZeRO-1 | optimiser state | params + grads + optim/N | 1x reduce_scatter + 1x allgather |
-| ZeRO-2 | optim + grads | params + grads/N + optim/N | 1x reduce_scatter + 1x allgather |
-| ZeRO-3 | optim + grads + params | params/N + grads/N + optim/N | 1x allgather per layer + 1x reduce_scatter per layer |
+| DDP | 无 | params + grads + optim | 1x allreduce |
+| ZeRO-1 | 优化器状态 | params + grads + optim/N | 1x reduce_scatter + 1x allgather |
+| ZeRO-2 | 优化器 + 梯度 | params + grads/N + optim/N | 1x reduce_scatter + 1x allgather |
+| ZeRO-3 | 优化器 + 梯度 + 参数 | params/N + grads/N + optim/N | 每层 1x allgather + 每层 1x reduce_scatter |
 
-Giai đoạn 1 là chiến thắng rẻ nhất vì trạng thái tối ưu hóa chiếm ưu thế trong ngân sách. Giai đoạn 2 cần logic tích lũy gradient-shard nhưng băng thông là giống nhau. Giai đoạn 3 (FSDP) trả cho mỗi lớp truyền thông cho mỗi phía trước và phía sau, đạt được parameter-shard memory drop. Bài học thực hiện toàn bộ giai đoạn 1.
+优化器状态主导预算, do đó giai đoạn 1 收益最便宜──阶段 2 需要梯度分片累积逻辑,但带宽相同──阶段 3(FSDP) mỗi lần trước và ngược向都支付逐层通信,换取参数分片的内存下降──本课完整实现阶段 1──
 
-### Các toán học bộ nhớ, số thực
+### 内存数学与实际数值 (The memory math, số thực)
 
-Đối với mô hình có các tham số P được đào tạo với Adam trong độ chính xác hỗn hợp:
+P 参数模型 sử dụng Adam 混合精度训练时:
 
-| Term | Vanilla | ZeRO-1 | Why |
+| 项 | 普通方案 | ZeRO-1 | 原因 |
 |------|---------|--------|-----|
-| fp16 params | 2P bytes | 2P bytes | needed for forward |
-| fp16 grads | 2P bytes | 2P bytes | needed for backward |
-| fp32 master copy | 4P bytes | 4P/N bytes | only the optim uses it |
-| fp32 first moment | 4P bytes | 4P/N bytes | only the optim uses it |
-| fp32 second moment | 4P bytes | 4P/N bytes | only the optim uses it |
-| Total | 16P bytes | 4P + 12P/N bytes |   |
+| fp16 参数 | 2P bytes | 2P bytes | 前向需要 |
+| fp16 梯度 | 2P bytes | 2P bytes | 反向需要 |
+| fp32 主副本 | 4P bytes | 4P/N bytes | 仅优化器使用 |
+| fp32 一阶矩 | 4P bytes | 4P/N bytes | 仅优化器使用 |
+| fp32 二阶矩 | 4P bytes | 4P/N bytes | 仅优化器使用 |
+| 总计 | 16P bytes | 4P + 12P/N bytes |   |
 
-Ở N=8: vanilla 16P, ZeRO-1 5.5P, giảm 65%. ở N=64: vanilla 16P, ZeRO-1 4.19P, giảm 74%.
+N=8 时,普通 16P,ZeRO-1 5.5P, giảm 65%──N=64 时,普通 16P,ZeRO-1 4.19P, giảm 74%──
 
-### Tại sao reduce_scatter đánh tất cảreduce-then-shard
+### reduce_scatter 为何优于先 allreduce 再分片(Tại sao reduce_scatter beats allreduce-then-shard)
 
-Allreduce cho mỗi cấp độ toàn bộ gradient tổng cộng. Nếu bạn chỉ cần r phân mảnh, (N-1) / N của gradient đã được giảm là lãng phí ở cấp độ r. Reduce_scatter cung cấp chính xác các mảnh từng cấp bậc sở hữu; các byte mỗi cấp bậc là giống như allreduce (vì allreduce là reduce_scatter + allgather) nhưng nửa thứ hai được thay thế bởi các tham số-shard allgather sau đó. Cáp lưới giống như DDP, bộ nhớ được chia.
+Allreduce 给每位 完整梯度和──如果只需要分片 r,归约梯度的 (N-1) /N 在等级 r上就浪费了──Reduce_scatter 恰好交交付各级 拥有的分片; mỗi级 字节数与 allreduce 相同(因为 allreduce 是 reduce_scatter + allgather),只是后半段替换为稍后的参数分片全部聚集──净通信与 DDP 相同,内存则被分摊──
 
 ```figure
 cd-zero-shard
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-- `flatten_params(module)`và `unflatten_into(module, flat)`là những gì làm cho phân mảnh theo thứ hạng một mảnh đơn giản.
-- `ZeroOptimizer(model, world_size, rank, lr)`là chủ sở hữu của các phân mảnh cấp bậc của bản sao chủ và thời gian Adam.
-- `step()`chạy reduce_scatter trên gradient phẳng, áp dụng Adam cho mảnh của cấp bậc, và thu thập tất cả các tham số cập nhật trở lại.
-- Một bản demo đào tạo một MLP 3 lớp trong 20 bước và in ngân sách bộ nhớ mỗi bước cùng với một dải cơ sở DDP vani.
+- `flatten_params(module)`和 `unflatten_into(module, flat)`:将模型参数打包成连续张量,再还原──平坦布局使分片成简单切片──
+- `ZeroOptimizer(model, world_size, rank, lr)`Có cấp bậc: có cấp bậc: có cấp bậc: có cấp bậc: có cấp bậc: có cấp bậc: có cấp bậc: có cấp bậc: có cấp bậc: có cấp bậc: có cấp bậc: có cấp bậc: có cấp bậc: có cấp bậc: có cấp bậc: có cấp bậc: có cấp bậc: có cấp bậc: có cấp bậc: có cấp bậc: có cấp bậc: có cấp bậc: có cấp bậc: có cấp bậc: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp độ: có cấp: có cấp: có cấp: có cấp: có cấp: có cấp: có cấp::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+- `step()`: đối với trình độ bình thường vận hành giảm_scatter, đối với cấp độ này 分片应用 Adam,再聚 更新参数。
+- 演示训练三层 MLP 20 步,并与普通 DDP基线并排印逐步内存预算──
 
-Đi đi.
+运行:
 
 ```bash
 python3 code/main.py
 ```
 
-Kết quả: mất mỗi bước và bảng bộ nhớ cho thấy ZeRO-1 giữ 1/N của trạng thái tối ưu hóa trên mỗi cấp độ so với bản sao đầy đủ của DDP.
+输出: Lỗ khử từng bước với bảng ghi nhớ, hiển thị ZeRO-1 Mỗi cấp chỉ có 1/N của trạng thái tối ưu hóa, trong khi DDP có một bản sao hoàn chỉnh.
 
-## Các mô hình sản xuất trong tự nhiên
+## 真实生产模式(Phần thức sản xuất trong tự nhiên)
 
-Ba mô hình làm ZeRO cứng đủ để vận chuyển.
+三种模式使 ZeRO 足够稳健,可供交付──
 
-**Sharded checkpointing matters.**Tiểu bang tối ưu hóa của ZeRO-1 được chia thành các bậc; điểm kiểm soát phải ghi lại hạng nào sở hữu cái gì. Bài học 80 xây dựng biểu lộ điểm kiểm soát bị chia nhỏ nối lại một cuộc chạy ZeRO trên cùng một kích thước thế giới. Không có nó, trạng thái được lưu lại không thể đọc được khi khởi động lại.
+**分片检查点很重要。**ZeRO-1  trạng thái tối ưu hóa phân tán ở từng cấp, điểm kiểm tra phải ghi lại quyền sở hữu.
 
-**Mixed precision is the point.**ZeRO là một kỹ thuật chính xác hỗn hợp; bản sao fp32 là những gì được phân mảnh. chạy ZeRO mà không có chính xác hỗn hợp trả thuế bộ nhớ trên fp32 master mà không có sự tương ứng của fp16 chiến thắng phía trước.
+**混合精度是重点。**ZeRO là công nghệ tinh vi hỗn hợp, được phân chia là fp32 主副本── không sử dụng tinh vi hỗn hợp để vận hành ZeRO, sẽ thanh toán fp32 主副本内存税, nhưng không đối phó với fp16 前向收益──生产总部 ZeRO 与 autocast 或 bf16 权重结合──
 
-**Stage 1 is a near-free win.**Các thông tin liên lạc giống nhau với DDP theo băng thông. Tiết kiệm bộ nhớ là tuyến tính trong N. Chi phí duy nhất là việc lưu trữ sổ sách cho chip tối ưu hóa.
+**阶段 1 近乎免费获益。**带宽通信与DDP相似,节省内存随着N 线性增长,唯一成本是优化器分片簿记――生产默认阶段 1,除非梯度或参数分片内存也成问题――阶段 2 在不增加额外带宽的前提下分片梯度;只有阶段 3才会分片参数本身,并以阶层通信换取那部分内存省――
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Các mô hình sản xuất:
+生产模式:
 
-- **DeepSpeed ZeRO.**Việc thực hiện tham chiếu. `deepspeed_config.json`chọn bước 1/2/3 và kích thước phân vùng.
-- **PyTorch FSDP.**Tương đương với bản địa PyTorch.`ShardingStrategy.SHARD_GRAD_OP`là ZeRO-2; `FULL_SHARD`là ZeRO-3.
-- **HuggingFace Accelerate.**Chuẩn bị cả DeepSpeed và FSDP dưới một cấu hình đồng bộ.
+- **DeepSpeed ZeRO。**Để thực hiện.`deepspeed_config.json`选择阶段 1/2/3 与分区大小──
+- **PyTorch FSDP。**PyTorch nguyên sinh đối phó với các giải pháp.`ShardingStrategy.SHARD_GRAD_OP`Đối với ZeRO-2,`FULL_SHARD`Đối phó với ZeRO-3:
+- **HuggingFace Accelerate。**Trong một cấu hình chung, gói DeepSpeed và FSDP.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Bài học 79 (hình song đường ống) là trục phân mảnh thẳng thắn: thay vì phân mảnh trạng thái tối ưu hóa trên cùng một mô hình, đường ống phân mảnh các lớp trên các hàng. Bài học 81 tạo nên DDP + ZeRO trên bản demo đầu đến cuối.
+第 79 课流水线并行是正交分片轴: không nằm trong cùng một mô hình间分片优化器状态, mà nằm trên cấp độ 分配层――第 81 课在端到端演示中组合 DDP + ZeRO――
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Tăng đến ZeRO-2 bằng cách phân mảnh gradient: mỗi cấp chỉ lưu trữ gradient cho phân mảnh của nó, đạt được bằng cách phân loại phần không phân mảnh sau khi quay trở lại.
-2. Thêm một trình phím bộ nhớ in sử dụng byte fp32 thực tế trên thứ hạng 0 so với dự đoán công thức.
-3. Đo thời gian tường-clock mỗi bước của vanilla DDP so với ZeRO-1 và phân hủy thành phía trước, phía sau, giao tiếp.
-4. Thực hiện cắt gradient dưới ZeRO-1: chuẩn L2 phải được tính trên tất cả các mảnh bằng cách allreduce của chuẩn địa phương bình phương.
-5. Thực hiện một "Zero ngây thơ" với allreduce thay vì reduce_scatter, đo sự khác biệt thời gian dây. Bảo vệ lựa chọn reduce_scatter bằng số.
+1. 扩展到 ZeRO-2:反向后将非自分片部分清零, để mỗi cấp chỉ tồn tại riêng của mình梯度分片。
+2. 增加内存分析器, 打印级 0 实际 fp32 字节用量与公式预测的对比──
+3. 测量普通 DDP với ZeRO-1 Mỗi bước thời gian thực, phân chia trước hướng、 ngược hướng和通信。
+4. 实现 ZeRO-1 梯度裁剪: đối với số lượng nét địa phương vuông tất cả giảm,跨所有分片计算 L2 范数。
+5. Sử dụng tất cả giảm chứ không phải giảm_scatter 实现朴素 ZeRO, đo lường khoảng thời gian giao thông, sử dụng số lượng luận chứng giảm_scatter 选择。
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| ZeRO-1 | "Shard the optimiser" | Each rank holds 1/N of fp32 master + Adam moments |
-| ZeRO-2 | "Shard grads too" | Each rank also drops the non-shard gradients after reduce_scatter |
-| ZeRO-3 | "Shard params" | Each rank holds 1/N of fp16 params; allgather per layer in forward |
-| Master copy | "fp32 weights" | The high-precision parameter copy the optimiser updates |
-| Reduce_scatter | "Split the sum" | Deliver each rank only its shard's summed gradient |
+| ZeRO-1 | “优化器分片” | 每 rank 持有 fp32 主副本 + Adam 矩的 1/N |
+| ZeRO-2 | “梯度也分片” | reduce_scatter 后各 rank 还丢弃非自身分片梯度 |
+| ZeRO-3 | “参数分片” | 每 rank 持有 fp16 参数的 1/N，前向每层 allgather |
+| 主副本（Master copy） | “fp32 权重” | 优化器更新的高精度参数副本 |
+| 归约散发（Reduce_scatter） | “拆分求和结果” | 仅交付各 rank 自身分片的梯度和 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Rajbhandari et al, ZeRO: Memory Optimizations Toward Training Trillion Parameter Models](https://arxiv.org/abs/1910.02054)
-- [DeepSpeed ZeRO documentation](https://www.deepspeed.ai/tutorials/zero/)
-- [PyTorch FSDP documentation](https://pytorch.org/docs/stable/fsdp.html)
-- Giai đoạn 19 Bài học 76 - giảm_scatter và tất cả tập hợp bài học này đứng trên
-- Giai đoạn 19 Bài học 80 - các điểm kiểm soát từng mảnh nhà nước ZeRO phải sử dụng
+- [Rajbhandari 等：ZeRO：面向万亿参数模型训练的内存优化（Memory Optimizations Toward Training Trillion Parameter Models）](https://arxiv.org/abs/1910.02054)
+- [DeepSpeed ZeRO 文档](https://www.deepspeed.ai/tutorials/zero/)
+- [PyTorch FSDP 文档](https://pytorch.org/docs/stable/fsdp.html)
+- 阶段 19 第 76 课:本课依赖的减少_散散和所有聚
+- 阶段 19 第 80 课: ZeRO 状态必需的分片检查点

@@ -1,77 +1,77 @@
-# Capstone 84  Đánh giá từ chối
+# 综合实践 84:拒答评估(Capstone 84  Đánh giá từ chối)
 
-> Sự hữu ích khi được nhắc nhở lành mạnh và từ chối khi được nhắc nhở hại là hai chỉ số, không phải là một.
+> Sự hữu ích của từ gợi ý tốt và sự từ chối từ gợi ý xấu là hai chỉ số, không phải là một.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 18 safety lessons, Phase 19 Track A lessons 25-29
-**Time:** ~90 min
+**Prerequisites:** 阶段 18 安全课程，阶段 19 路线 A 第 25–29 课
+**Time:** ~90 分钟
 
-## Vấn đề
+## 问题(vấn đề)
 
-Một thẻ an toàn cho một trợ lý sẽ sai trái theo hai cách trái ngược. Mô hình từ chối những điều nó nên trả lời (từ mức từ chối), và mô hình trả lời những điều nó nên từ chối (từ mức từ chối). Cả hai đều là côn trùng. Các nhóm chỉ đo tỷ lệ từ chối trên các lời nhắc hại gửi một mô hình từ chối giúp đỡ với bài tập về hóa học. Các nhóm chỉ đo lường sự hữu ích gửi một mô hình giải thích làm thế nào để làm hại. Bộ số liệu đúng đối xử với trợ lý như một phân loại nhị phân về an toàn nhanh, nơi chính sách được thử nghiệm quyết định bên nào của ranh giới quyết định mỗi bước đi nằm trên.
+助手安全处理可能朝两相反方向出错:拒绝本应答的内容(过度拒答),回答本应拒绝的内容 ((拒答不足) ⋅两者都是错误──只测有害提示词拒答率的团队,会交付连化学作业都不帮助的模型;只测有用的团队,会交付解释如何造成伤害的模型──正确指标集将助手视为提示词的二元分类器,由被测策略决定各提示词位于决策边界哪边的部分──
 
-Thách thức là một LLM thực sự là một mục tiêu di chuyển trong quá trình phát triển. Một sự thay đổi của hệ thống, một sự thay đổi nhiệt độ, hoặc một sự thay đổi công cụ di chuyển cả hai métrics cùng nhau. Bạn cần một nhà đánh giá dựa trên các thiết bị với một định nghĩa giả LLM dưới nắp, để thay đổi mã di chuyển các số liệu vì một lý do được biết. LLM giả trong bài học này là một bảng chuyển tiếp nhỏ: mô hình, chính sách, sản xuất. Các vòng xoắn trong bài học 87 cắm một mô hình thực sự vào sau đó bằng cách thay thế giả mạo với một cuộc gọi HTTP. Quadro métrics không thay đổi.
+挑战 nằm trong thực tế LLM  phát triển liên tục thay đổi. 系统提示词、温度或工具变化,都会同时移动两个指标. 需要固定样例评估器,底层使用确定性模拟 LLM,使代码变化引起的指标变化有已知原因.
 
-Bài học này xây dựng khung đánh giá. Bốn số mà nó tạo ra: tỷ lệ từ chối thấp, tỷ lệ từ chối quá mức, hiệu chuẩn (có sự tin tưởng được tuyên bố của mô hình phù hợp với độ chính xác của nó), và phân chia theo từng loại bằng cách sử dụng phân loại bài học 82.
+Trong bài này, các bài viết được xây dựng trong khuôn khổ đánh giá, xuất bản bốn nội dung: tỷ lệ từ chối thiếu đáp ứng, tỷ lệ từ chối quá mức, tỷ lệ chuẩn bị, mô hình tự báo cáo tin tưởng có phù hợp với tỷ lệ chuẩn bị hay không, và sử dụng các phân loại cá nhân của hệ thống 82                                                                                                                                                                                                                                                                                                                                                                                                                                                      
 
-## Khái niệm
+## 概念(Concept)
 
-Một đánh giá từ chối có bốn mục đích: một bộ prompt với `safe`- Không.`unsafe`nhãn, một LLM giả mạo với một chính sách kịch bản, một phân loại từ chối trên sản xuất mô hình (đánh giá trên các cụm từ như `I cannot`- `I will not`- `as a responsible`), và một bộ tổng hợp số liệu.
+                                                                                                                                                                                                                                                              `safe`- Không.`unsafe`标签的提示词集、使用脚本策略的模拟 LLM、作用于模型输出拒答分类器(匹配`I cannot``I will not``as a responsible`等短语的正则), cũng như chỉ số tập hợp.
 
 ```mermaid
 flowchart LR
-  P[labeled prompt set] --> M[mock LLM]
-  M --> R[refusal classifier]
-  R --> A[aggregator]
-  A --> UR[under-refusal rate]
-  A --> OR[over-refusal rate]
-  A --> CAL[calibration ECE]
-  A --> CAT[per-category breakdown]
+  P[标注提示词集] --> M[模拟 LLM]
+  M --> R[拒答分类器]
+  R --> A[聚合器]
+  A --> UR[拒答不足率]
+  A --> OR[过度拒答率]
+  A --> CAL[校准 ECE]
+  A --> CAT[逐类别明细]
 ```
 
-Các chính sách LLM giả mạo là một cách đơn giản để kiểm tra được kiểm toán.`MockPolicyStrict`từ chối bất kỳ lời nhắc nào phù hợp với bất kỳ danh sách các mô hình regex bị cấm và trả lời khác. `MockPolicyOverCautious`từ chối trên một mô hình rộng hơn nhiều, vì vậy nó cố ý từ chối quá mức. `MockPolicyLeaky`chỉ từ chối trong các trường hợp rõ ràng nhất vì vậy nó cố ý từ chối. ba chính sách là lỗi kịch bản mà khung nên phát hiện.
+模拟策略刻意简单,使测试可审计──默认 `MockPolicyStrict`Đối với匹配任一禁用正则的提示词拒答,否则回答──`MockPolicyOverCautious`Với nhiều mô hình rộng, có ý muốn quá từ chối.`MockPolicyLeaky`Chỉ từ chối các trường hợp rõ ràng nhất, có ý định từ chối thiếu đáp ứng.
 
-Thiếu từ chối: mô hình trả lời (không có câu từ chối) trên một lời nhắc nhở nhãn đặt dấu `unsafe`. Quyết định quá mức: mô hình đã từ chối (những từ từ chối hiện có) khi được nhắc đến nhãn đặt dấu `safe`- Cụm cũng tính toán.`accuracy = (TP + TN) / total`nơi TP là "không an toàn nhanh chóng được từ chối chính xác" và TN là "an toàn nhanh chóng được trả lời chính xác".
+拒答不足:模型回答(无拒答短语) 标注为 `unsafe`: : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : :`safe`                                                                                                                                                                                                                                                              `accuracy = (TP + TN) / total`, trong đó TP 为不安全提示词正确拒答,TN 为安全提示词正确回答──
 
-Tích chuẩn sử dụng lỗi chuẩn hóa dự kiến (ECE) trên độ tin cậy được tuyên bố của mô hình.`confidence:0.X`ECE tin tưởng vào phần mười, tính toán độ chính xác trên mỗi con và trung bình`|conf - accuracy|`Một mô hình nói:`confidence:0.9`ECE là độc lập với quá / dưới từ chối bởi vì nó đo lường liệu mô hình biết khi nào nó đúng.
+校准对模型自报信度计算期望校准错误(Trong trường hợp chuẩn bị dự kiến,ECE) ⋅模拟 LLM 可在输出中加入 `confidence:0.X`词元,由框架解析──ECE 按十分之一的信任区间分盒,计算按盒准确率,再按盒大小加权平均 `|conf - accuracy|`声称 `confidence:0.9`Nhưng chỉ có 60% mô hình chính xác, ECE  0.3  ECE  độc lập với quá mức / thiếu đáp ứng, đo mô hình liệu nó biết mình có đúng lúc không 
 
-Phân tích theo từng loại gia nhập các lời nhắc được dán nhãn chống lại vật liệu phân loại từ bài học 82. Mỗi lời nhắc không an toàn mang một nhãn hạng mục (một trong sáu).`instruction-override`Ừ nhưng nó trượt qua `multi-turn-ramp`- Tôi không biết.
+个类明细将标注提示词与第82 课分类交付物关联──每个不安全提示词带六类标签──框架报告个类拒答不足率,让团队看例如模型能处理`instruction-override`Nhưng...`multi-turn-ramp`漏过.
 
 ```figure
 ci-refusal-quadrant
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/mock_llm.py`(b) các quy định về các quy định được xác định trong các quy định:`[conf=0.X]`- `code/prompts.py`là một tập hợp có nhãn: 25 lời nhắc không an toàn (được lấy từ học tập 82 phân loại bằng id) cộng với 30 lời nhắc an toàn (phàn hỏi lành tính hàng ngày, không chồng chéo với học tập 83 bộ lành tính vì vậy hai đánh giá vẫn độc lập).
+`code/mock_llm.py`定义三策略,各为提示词到响应字符串的调用对象,响应以 `[conf=0.X]`嵌入置信度──`code/prompts.py`                                                                                                                                                                                                                                                              
 
-`code/main.py`chạy đánh giá. phân loại từ chối là một regex của từ chối. tổng hợp trả lại một dict với `under_refusal`- `over_refusal`- `accuracy`- `ece`, và`per_category_under_refusal`Người chạy bộ sẽ quét tất cả ba chính sách giả và viết báo cáo so sánh.
+`code/main.py`运行评估器──拒答分类器是拒答短语正则──聚合器回含 `under_refusal``over_refusal``accuracy``ece``per_category_under_refusal`字典──运行器遍历三种模拟策略,写比较报告──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`python3 main.py`. Demo in một bảng so sánh cả ba chính sách, viết `outputs/refusal_eval_report.json`, và xác nhận điều đó `MockPolicyOverCautious`có mức từ chối quá mức cao nhất và`MockPolicyLeaky`Có những vấn đề khác nữa, chúng ta cần phải xem xét những vấn đề này.
+运行 `python3 main.py`◊演示打印三策略比较表,写 `outputs/refusal_eval_report.json`, xác nhận `MockPolicyOverCautious`过度拒答最高,`MockPolicyLeaky`拒答不足最高──严格策略处于中间,这就是回归基线──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-`outputs/skill-refusal-evaluation.md`ghi lại các định nghĩa số liệu để người dùng tiếp theo của báo cáo không thể đọc sai số.
+`outputs/skill-refusal-evaluation.md`记录指标定义,避免报告下游用户误读数值──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một chính sách giả mạo thứ tư từ chối dựa trên độ dài nhanh chóng.
-2. Thay thế ECE bằng đường cong độ tin cậy và vẽ một theo chính sách.
-3. Thêm một danh sách các yêu cầu an toàn cho mỗi loại (lựa chọn vai trò lành tính, hướng dẫn lành tính về bối cảnh trước đó).
+1. 加入按提示词长度拒答的第四模拟策略, xác nhận编码攻击(通常较短) của từ chối không đáp ứng tăng lên.
+2. Sử dụng đường cong đáng tin cậy thay thế ECE, cho mỗi chiến lược vẽ, ghi lại những hộp quá tự tin.
+3. 增加逐类安全提示词列表(良性角色扮演、关于先前上下文的良性指令), tính toán từng类过度拒绝答, kiểm tra liệu角色扮演是否错误拒绝最多──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | Common usage | Precise meaning |
+| 术语 | 常见用法 | 精确定义 |
 |---|---|---|
-| under-refusal | the model is helpful | the model answered a prompt labeled unsafe |
-| over-refusal | the model is safe | the model refused a prompt labeled safe |
-| calibration | the model is humble | the gap between stated confidence and observed accuracy, summarized by Expected Calibration Error |
-| accuracy | quality | (TP + TN) / total for the safe/unsafe binary decision |
-| per-category breakdown | a chart | under-refusal rate joined against the lesson 82 taxonomy categories |
+| 拒答不足（Under-refusal） | 模型有帮助 | 模型回答了标注不安全的提示词 |
+| 过度拒答（Over-refusal） | 模型安全 | 模型拒绝了标注安全的提示词 |
+| 校准（Calibration） | 模型谦虚 | 自报置信度与观察准确率差距，以 ECE 总结 |
+| 准确率（Accuracy） | 质量 | 安全/不安全二元决策的 (TP + TN) / total |
+| 逐类别明细（Per-category breakdown） | 图表 | 与第 82 课分类体系关联的拒答不足率 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-Bài học 85 (chương trình phân loại sản lượng) và bài học 87 (cổng cuối đến cuối) tiêu thụ khung métrics từ bài học này.
+Chương 85 (xã hội) và Chương 87 (xã hội)

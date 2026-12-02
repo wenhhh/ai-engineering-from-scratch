@@ -1,81 +1,81 @@
-# Generator giả thuyết
+# 假设生成器(Tạo máy giả thuyết)
 
-> Một đại lý nghiên cứu hỏi cùng một câu hỏi hai lần là lãng phí token.
+> Nghiên cứu thông minh (Research Agent) đã đưa ra cùng một vấn đề hai lần, là lãng phí từ ngữ.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 19 Track A lessons 20-29
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 19 路线 A 第 20–29 课
+**Time:** ~90 分钟
 
-## Mục tiêu học tập
-- Đưa một mẫu từ một mẫu hạt giống và biến các sản phẩm của nó thành các hồ sơ giả thuyết được đánh dấu.
-- Tăng nhiệt độ mẫu trên mỗi lần đi để dự thảo tiếp theo di chuyển xa hơn so với dự thảo cuối cùng.
-- Trình gần các bản sao với mô hình nhúng nhỏ và ngưỡng khoảng cách cosine.
-- Đánh giá những người sống sót theo một chức năng điểm điểm kết hợp sự mới lạ, đặc biệt và khả năng kiểm tra.
-- Giữ từng bước xác định để giống giống nhau luôn tạo ra hàng hàng.
+## Học tập mục tiêu (Sự học tập mục tiêu)
+- Từ các biểu tượng từ các biểu tượng, sẽ được chuyển thành các biểu tượng kiểu như các biểu tượng.
+- Mỗi lần nâng nhiệt độ, hãy làm cho một bản thảo sau đó hơn một bản thảo trước đó.
+- Sử dụng mô hình nhỏ được nhúng (Embedding model) với khoảng cách 值过近重复──
+- Sử dụng kết hợp tính năng mới, cụ thể và kiểm tra tính năng đánh giá hàm thứ tự giữ gìn các mục.
+- 保持每步确定性,使 giống giống nhau luôn tạo ra cùng một hàng.
 
-## Tại sao tạo ra, sau đó lọc
+## Tại sao ông thành tái过( Tại sao tạo, sau đó lọc)
 
-Một nhà lập kế hoạch hỏi một mô hình một lần nhận được một giả thuyết. Điều đó tốt cho một ví dụ được làm việc. Đối với một vòng nghiên cứu nó là hình dạng sai. vòng muốn một hàng xếp hạng với độ sâu, vì vậy khi giả thuyết đầu tiên thất bại người chạy có một giả thuyết tiếp theo sẵn sàng mà không trả tiền cho một lần vượt qua mẫu đầy đủ khác.
+规划器 chỉ hỏi một mô hình một lần, chúng ta có được một giả thuyết. Trong các thí dụ giảng dạy, không có vấn đề gì, trong vòng nghiên cứu nhưng không phù hợp.
 
-Hai ý tưởng kết hợp để tạo ra hàng. Thứ nhất là nhiệt độ tăng: mỗi lần đi qua mẫu tăng nhiệt độ một đục, vì vậy các bản thảo sau này được khuyến khích lang thang. Thứ hai là lọc mới: sau mỗi bản thảo, máy phát điện đo khoảng cách nhúng từ mỗi người sống sót trước đó và từ chối bất cứ điều gì bên trong cụm.
+两个思路结合产生队列──第一是温度增加(温度升级): mỗi vòng采样提高一点温度,鼓励后续草稿探索不同方向──第二是新性过(新性过(新性过: sau khi mỗi bản thảo được tạo ra, đo khoảng cách nhúng của nó với tất cả các dự trữ trước đây, từ chối rơi vào nội dung đã có──
 
-Bài học gửi một mô hình ngôn ngữ giả mạo trả lại chuỗi mã thông báo kịch bản cho các lời nhắc cố định. Mô hình giả mạo là đủ để thực hành toàn bộ con đường: lời nhắc hạt giống vào, đường băng nhiệt độ được áp dụng, ứng cử viên phân tích, bộ lọc mới chạy, xếp hàng ra.
+Bài học này cung cấp mô hình ngôn ngữ, về các từ cố định để trả lại các từ dự định lập trình.
 
-## Hình dạng giả thuyết
+## 假设结构 (Phương pháp giả thuyết)
 
 ```text
 Hypothesis
-  id             : int           (monotonic within a run)
-  text           : str           (the claim)
-  variables      : list[str]     (what changes between conditions)
-  metric         : str           (what the runner will measure)
-  baseline_ref   : str | None    (which paper or run the comparison cites)
-  draft_pass     : int           (which sampler pass produced this)
-  temperature    : float         (the sampler setting at draft time)
-  novelty_score  : float         (distance from prior survivors, 0..1)
-  rank_score     : float         (weighted sum used for ordering)
+  id             : int           （单次运行内单调递增）
+  text           : str           （主张）
+  variables      : list[str]     （条件之间变化的因素）
+  metric         : str           （运行器测量的指标）
+  baseline_ref   : str | None    （比较引用的论文或运行）
+  draft_pass     : int           （产生该草稿的采样轮次）
+  temperature    : float         （起草时的采样设置）
+  novelty_score  : float         （与此前保留项的距离，0..1）
+  rank_score     : float         （排序使用的加权和）
 ```
 
-`variables`và `metric`Các bài học này không phải là văn bản tự do. Các trình phân tích thu thập chúng từ một câu trả lời được gắn thẻ. người chạy trong bài học 52 đọc các trường này trực tiếp khi nó xây dựng cấu hình thí nghiệm.
+`variables`和 `metric`Không phải tự do văn bản. 解析器从带标签回复中提取它们.
 
-`baseline_ref`Nếu giả thuyết bỏ qua một, người đánh giá sẽ quay lại chạy trước trên cùng một số liệu.
+`baseline_ref`Các thiết bị đánh giá cần so sánh các cơ sở; giả định không được cung cấp, quay lại các hoạt động trước cùng một chỉ số.
 
 ```figure
 cg-novelty-ramp
 ```
 
-## Kiến trúc
+## 架构(Kiến trúc)
 
 ```mermaid
 flowchart TD
-    A[seed prompt] --> B[temperature ramp]
-    B --> C[mock language model draft]
-    C --> D[parse tagged response]
-    D --> E{novelty filter}
-    E -- duplicate --> F[discard]
-    E -- novel --> G[append to survivors]
-    G --> H{pass budget hit}
-    H -- no --> B
-    H -- yes --> I[rank survivors]
-    I --> J[hypothesis queue]
+    A[种子提示词] --> B[温度递增]
+    B --> C[模拟语言模型草稿]
+    C --> D[解析带标签回复]
+    D --> E{新颖性过滤}
+    E -- 重复 --> F[丢弃]
+    E -- 新颖 --> G[追加到保留项]
+    G --> H{达到轮次预算？}
+    H -- 否 --> B
+    H -- 是 --> I[排序保留项]
+    I --> J[假设队列]
 ```
 
-Phần thú vị là mỗi hộp có một hợp đồng khó khăn.
+Chuyện này rất trực tiếp, có ý nghĩa là mỗi khung có một kết hợp cứng.
 
-## Phạm nhiệt độ
+## 温度递增(Tâm nhiệt)
 
-Bắt đầu từ `t_min`, kết thúc tại `t_max`, bước `(t_max - t_min) / (n_passes - 1)`. Mỗi lần đi qua gọi mẫu ở nhiệt độ hiện tại, tạo ra `n_passes`Giá trị khoảng cách đồng đều từ `GeneratorConfig.schedule()`Mô hình giả tạo tôn trọng nhiệt độ bằng cách chuyển đổi giữa một bộ nhỏ của các câu trả lời kịch bản được khóa `(prompt, temp_bucket)`Các thùng chứa là khoảng thời gian mở do đó một sự thay đổi nhiệt độ nhỏ chọn một thùng chứa khác và tạo ra một bản thảo khác.`temperature=t`đã đi qua.
+Từ `t_min`开始, trong `t_max`结束,步长为 `(t_max - t_min) / (n_passes - 1)`❖ mỗi vòng `GeneratorConfig.schedule()` tạo ra `n_passes`个等间隔值──模拟模型根据 `(prompt, temp_bucket)`Trong số lượng nhỏ dự kiến, các thiết bị lấy mẫu là mô hình thực tế, truyền vào`temperature=t`
 
-Lịch trình mặc định là 6 bước từ `0.2`đến`1.2`6 là đủ để lấp đầy hàng không phải trả tiền cho các mẫu mà bộ lọc mới sẽ từ chối bất cứ cách nào.`0.2`Mô hình lúa bạt quay lại hạt giống.`1.2`các câu trả lời có xu hướng đi xa khỏi chủ đề và thất bại trong trình phân tích.
+默认调度为从 `0.2`Đến`1.2`Trong khi đó, các nhà sản xuất đã được giới thiệu về các loại hình sản phẩm có thể được sử dụng trong các ngành khác.`0.2`,模型复述种子;高于 `1.2`,回复往往偏题并解析失败──
 
-## Bộ lọc mới
+## 新性过(Nói lọc)
 
-Sau khi mỗi bản thảo được phân tích, máy phát điện nhúng văn bản và so sánh với mọi giả thuyết được chấp nhận.`1 - dot(a, b)`Một dự thảo được chấp thuận nếu khoảng cách tối thiểu của nó với bất kỳ người sống sót trước đó là trên .`novelty_threshold`- Tầm là `0.25`- Tôi không biết.
+Mỗi bản thảo được phân tích, máy tạo được đặt trong văn bản, so với mỗi giả thuyết đã được chấp nhận so sánh.`1 - dot(a, b)`◊ Bản thảo đến khoảng cách tối thiểu của bất kỳ dự trữ trước đây`novelty_threshold`时通过,默认值为 `0.25`
 
-Việc nhúng hash không phải là kỳ diệu. Nó là xác định, có không phụ thuộc, và đủ để bắt được trường hợp rõ ràng: hai bản thảo chia sẻ hầu hết các từ của họ. Một triển khai sản xuất sẽ thay đổi trong một mô hình câu nhỏ. giao diện vẫn giống nhau.
+哈希嵌入不复杂,确定性、零依赖,足以捕捉明显情况:
 
-## Điểm xếp hạng
+## 排序分数(Tỷ số hạng)
 
 ```text
 rank_score = w_novelty * novelty_score
@@ -83,11 +83,11 @@ rank_score = w_novelty * novelty_score
            + w_testability * testability_score
 ```
 
-Ba điểm dưới.`novelty_score`là khoảng cách nhúng tối thiểu từ những người sống sót trước đó. `specificity_score`là số lượng các biến cụ thể trong giả thuyết chia bằng số mục tiêu. `testability_score`là một nếu giả thuyết chỉ định cả một métric và một đường cơ sở, một nửa nếu nó chỉ có một métric, không nếu không.
+3 phần tử.`novelty_score`là khoảng cách nhúng tối thiểu của các phần còn lại cho đến nay.`specificity_score`là giả định trong số lượng biến thể cụ thể trừ số mục tiêu.`testability_score`Trong khi chỉ số được xác định và chỉ số được xác định là 1, chỉ số được xác định là 1/2, nếu không thì là 0.
 
-Đánh nặng mặc định là `0.4`- `0.3`- `0.3`Các trọng lượng sống trong bộ máy tạo nên một bài học theo dòng có thể chuyển chúng mà không cần phải chia sẻ mã.
+默认权重为 `0.4``0.3``0.3`, tồn tại trong cấu hình máy phát, các khóa học có thể điều chỉnh mà không cần phải sao chép mã chia sẻ.
 
-## Mô hình ngôn ngữ giả
+## 模拟语言模型(Mô hình ngôn ngữ giả mạo)
 
 ```python
 class MockLLM:
@@ -95,22 +95,22 @@ class MockLLM:
         ...
 ```
 
-Các mẫu được xác định được đưa ra `(prompt, temperature, seed)`Triple. Phong cách giữ một bảng phản ứng kịch bản được khóa vào`(prompt_signature, temperature_bucket)`Nếu bảng không có mục nhập cho một khóa, người lấy mẫu trả lại một fallback mà không thể phát hiện được.
+给定 `(prompt, temperature, seed)`三元组,采样器是确定性的──模拟模型保存以 `(prompt_signature, temperature_bucket)`Vì vậy, không có một bài kiểm tra nào được thực hiện.
 
-Hạt được trộn vào phản ứng để giống nhau`(prompt, temperature)`trong các thử nghiệm chúng tôi pin hạt để giữ cho kết quả có thể tái tạo. trong một triển khai thực tế hạt giống sẽ đến từ một đồng hồ hệ thống hoặc một con số.
+种子会混进回复, làm giống nhau `(prompt, temperature)`配合不同种子产生不同草稿──测试固定种子保证可复现, thực sự triển khai của种子 có thể từ hệ thống đồng hồ hoặc máy tính──
 
-## Đường xếp đầu ra
+## 输出队列(trung lượng đầu ra)
 
-Kết quả là một danh sách của `Hypothesis`ghi chép được sắp xếp theo `rank_score`người chạy trong bài học 52 thổi đầu, chạy thí nghiệm, và người đánh giá trong bài học 53 viết lại phán quyết. nếu phán quyết nói giả thuyết là sai, người chạy lại sẽ thổi tiếp theo.
+输出为按 `rank_score`降序排序 của `Hypothesis`记录列表. 第52 课运行器弹出队首,执行实验, 第53 课评估器回写判定.
 
-Khi trống, người dàn nhạc có thể mở rộng dòng hạt giống và chạy máy phát điện lại hoặc dừng lại và báo cáo ngân sách đã hết.
+队列有限──为空时,编排器可扩展种子提示词、重新生成,也可停止并报告预算耗尽──
 
-## Làm thế nào để đọc mã
+## 如何阅读代码(Làm thế nào để đọc mã)
 
-`code/main.py`định nghĩa `Hypothesis`- `MockLLM`- `HypothesisGenerator`, và một bản demo xác định.`run(seed_prompt)`Phương pháp trả lại một hàng xếp hạng; số lượng vượt qua được đọc từ `GeneratorConfig.n_passes`thay vì được thông qua như là một lập luận. Việc nhúng là một túi mã thông báo được hashed. Bộ lọc tính mới là một hàm duy nhất. Điểm số hạng là một hàm duy nhất. Không có gì phụ thuộc vào`numpy`; việc tích hợp toán học là đơn giản, vì vậy bài học vẫn được di động.
+`code/main.py`定义 `Hypothesis``MockLLM``HypothesisGenerator`Và xác định tính biểu diễn.`run(seed_prompt)`方法, quay lại排序队列;轮次数 từ `GeneratorConfig.n_passes`读取, không như các tham số传入──嵌入是哈希词元袋,新性过和排序评分各一个函数──不依赖 `numpy`, đặt vào thư viện chuẩn toán học, giữ được chuyển
 
-`code/tests/test_generator.py`bao gồm đường dẫn tuyến tính, đường từ chối trùng lặp, đường thất bại phân tích, ranh giới đường nhiệt độ và thứ tự xếp hạng.
+`code/tests/test_generator.py`覆盖正常流程、重复拒绝、解析失败、温度增加边界与排序──
 
-## Ở đâu đây là chỗ
+## Trong quá trình này, vị trí của bạn là ở đâu.
 
-Bài năm mươi tạo ra hàng đợi. Bài năm mươi một lấy đầu hàng đợi và chạy một tìm kiếm văn học để xác nhận hoặc bác bỏ nó. Bài năm mươi hai lấy cùng một đầu và chạy một thí nghiệm thực tế. Bài năm mươi ba đọc cả hai kết quả và viết phán quyết. Bốn bài học tạo thành một vòng lặp nghiên cứu mà không có con người trong đó; một con người có thể bước vào bất kỳ ranh giới nào.
+Chương 50 课产生队列――第 51 课取队首,搜索文献以确认或反驳――第 52 课取同一队首执行真实实验――第 53 课读取两者输出并作判断――四课组成无人参与的研究循环,但人可在任意边界介入――
