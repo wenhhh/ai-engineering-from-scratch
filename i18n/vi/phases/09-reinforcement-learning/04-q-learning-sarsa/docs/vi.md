@@ -1,61 +1,69 @@
-# Sự khác biệt thời gian  Q-Learning & SARSA
+# 时序差分:Q 学习与 SARSA(Khác biệt thời gian  Q-Learning & SARSA)
 
-> Monte Carlo chờ đợi cho đến khi tập phim kết thúc. TD cập nhật sau mỗi bước bằng cách khởi động ước tính giá trị tiếp theo. Q-learning là không chính sách và lạc quan; SARSA là chính sách và thận trọng. Cả hai đều là một dòng mã. Cả hai đều là nền tảng cho mọi phương pháp RL sâu trong giai đoạn này.
+> Phương pháp Monte Carlo phải chờ vòng kết thúc. Thời gian khác biệt.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 9 · 01 (MDPs), Phase 9 · 02 (Dynamic Programming), Phase 9 · 03 (Monte Carlo)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 9 · 01（MDP），阶段 9 · 02（动态规划），阶段 9 · 03（蒙特卡洛）
+**Time:** 约 75 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Monte Carlo hoạt động nhưng nó có hai yêu cầu đắt tiền. Nó cần các tập kết thúc, và nó chỉ cập nhật sau khi trở lại cuối cùng là. Nếu tập của bạn là 1.000 bước, MC chờ 1.000 bước để cập nhật bất cứ điều gì.
+Phương pháp Monte Carlo hiệu quả, nhưng có hai yêu cầu đắt tiền: vòng quay phải kết thúc, và chỉ có trả lại cuối cùng cho đến khi hoàn thành mới được cập nhật. Nếu vòng quay dài 1.000 bước, MC sẽ phải chờ 1.000 bước để làm bất kỳ cập nhật nào.
 
-Quá trình lập trình năng động có hồ sơ ngược lại  sao lưu khởi động không biến động  nhưng yêu cầu một mô hình được biết đến.
+动态规划恰好相反, sử dụng零方差的自举备备份, nhưng yêu cầu mô hình đã được biết:
 
-Sự khác biệt thời gian (TD) học tập chia khác biệt.`(s, a, r, s')`, tạo ra một mục tiêu một bước `r + γ V(s')`và đẩy`V(s)`Không có mô hình, không có tập hoàn chỉnh, không có sự thiên vị khi sử dụng một mô hình`V`trên RHS, nhưng sự khác biệt thấp hơn đáng kể so với MC và cập nhật trực tuyến từ bước một.
+时序差分学习取两者长度──由单次转移 $(s, a, r, s')$构造单步目标 $r + \gamma V(s')$,让 $V(s)$Nằm gần nó. Không cần mô hình, cũng không cần hoàn chỉnh vòng quay.$V$Sẽ đưa ra sự phân biệt, nhưng sự phân biệt thấp hơn MC, và từ bước đầu tiên là có thể được cập nhật trực tuyến.
 
-Đây là khoang xoay mà tất cả các RL  DQN, A2C, PPO, SAC  hiện đại quay. Phần còn lại của giai đoạn 9 là các lớp gần gũi chức năng và thủ thuật được xây dựng trên đỉnh cập nhật TD một bước bạn sẽ viết trong bài học này.
+Đây là tất cả các phương pháp học mạnh hiện đại, bao gồm DQN、A2C、PPO và SAC. Các nội dung tiếp theo của giai đoạn 9 đều nằm trong các bước đơn của bài học này.
 
-## Khái niệm
+## 概念(The Concept)
 
-![Q-learning vs SARSA: off-policy max vs on-policy Q(s', a')](../assets/td.svg)
+![Q 学习与 SARSA：离策略的最大值与同策略的 Q(s', a')](../assets/td.svg)
 
-**The TD(0) update for V:**
+**V 的 TD(0) 更新：**
 
-`V(s) ← V(s) + α [r + γ V(s') - V(s)]`
+```math
+V(s) \leftarrow V(s) + \alpha [r + \gamma V(s') - V(s)]
+```
 
-Số lượng được xếp vào vòng đệm là lỗi TD `δ = r + γ V(s') - V(s)`Nó là analog trực tuyến của `G_t - V(s_t)`trong MC. Sự hội tụ đòi hỏi`α`làm hài lòng Robbins-Monro (`Σ α = ∞`- `Σ α² < ∞`) và tất cả các tiểu bang đã đến thăm vô hạn thường xuyên.
+方括号中的量是 TD 误差 $\delta = r + \gamma V(s') - V(s)$, tương đương với MC trung $G_t - V(s_t)$                                                                                                                                                                                                                                                              $\alpha$满足 Robbins-Monro 条件($\sum \alpha = \infty$$\sum \alpha^2 < \infty$), và tất cả các trạng thái được truy cập vô hạn.
 
-**Q-learning.**Một phương pháp TD ngoài chính sách để kiểm soát:
+**Q 学习（Q-learning）。**Một cách để kiểm soát các chiến lược TD:
 
-`Q(s, a) ← Q(s, a) + α [r + γ max_{a'} Q(s', a') - Q(s, a)]`
+```math
+Q(s, a) \leftarrow Q(s, a) + \alpha [r + \gamma \max_{a'} Q(s', a') - Q(s, a)]
+```
 
-- `max`cho rằng chính sách tham lam sẽ được theo đuổi từ`s'`tiếp theo, bất kể tác nhân thực sự thực hiện hành động nào.`Q*`Mnih et al. (2015) đã chuyển đổi điều này thành deep Q-learning trên Atari (Dạy 05).
+`max`假设 từ $s'$起执行*贪心*策略, bất kể智能体 thực sự thực hiện những động tác gì.$Q^{\ast}$〔Mnih 等(2015) sẽ được chuyển đổi thành Atari 上的深度 Q 学习(第 05 课) 』
 
-**SARSA.**Một phương pháp TD trên chính sách:
+**SARSA。**Một cách khác nhau:
 
-`Q(s, a) ← Q(s, a) + α [r + γ Q(s', a') - Q(s, a)]`
+```math
+Q(s, a) \leftarrow Q(s, a) + \alpha [r + \gamma Q(s', a') - Q(s, a)]
+```
 
-Tên là tuple `(s, a, r, s', a')`SARSA sử dụng hành động này.`a'`- Không, không, không, không.`argmax`- Tương ứng với `Q^π`cho bất cứ điều gì `π`đang chạy, trong giới hạn `ε → 0`trở thành `Q*`- Tôi không biết.
+Tên gọi của nó từ 元组$(s, a, r, s', a')$◊SARSA 使用智能体 下一步* thực tế* thực hiện động tác $a'$, thay vì tham lam`argmax` Nó nhận được các chiến lược đang được thực hiện $\pi$của $Q^\pi$;当 $\epsilon \to 0$时,极限为 $Q^{\ast}$
 
-**The cliff-walking difference.**Trong nhiệm vụ đi bộ vách đá cổ điển (đánh vách đá = phần thưởng -100), Q-learning học được con đường tối ưu dọc theo bờ vách đá nhưng đôi khi nhận được hình phạt trong quá trình khám phá. SARSA học được một con đường an toàn hơn một bước từ vách đá vì nó tạo ra tiếng ồn khám phá vào giá trị Q của nó.`ε → 0`Trong thực tế nó quan trọng: khi việc khám phá thực sự diễn ra tại triển khai, hành vi của SARSA là bảo thủ hơn.
+**悬崖行走中的差别。**Trong nhiệm vụ đi dốc cổ điển, 崖奖励 là -100──Q Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học Học$\epsilon \to 0$Trong thực tế, điều này rất quan trọng: Nếu triển khai vẫn đang được tìm kiếm, hành vi của SARSA sẽ được bảo trì tốt hơn.
 
-**Expected SARSA.**Thay thế `Q(s', a')`với giá trị dự kiến của nó dưới `π`- Có thể là:
+**期望 SARSA（Expected SARSA）。**用 $Q(s', a')$Trong $\pi$Ước tính thay thế nó:
 
-`Q(s, a) ← Q(s, a) + α [r + γ Σ_{a'} π(a'|s') Q(s', a') - Q(s, a)]`
+```math
+Q(s, a) \leftarrow Q(s, a) + \alpha [r + \gamma \sum_{a'} \pi(a' \mid s') Q(s', a') - Q(s, a)]
+```
 
-Sự biến động thấp hơn SARSA (không có mẫu `a'`), cùng một mục tiêu chính sách.
+方差比SARSA thấp hơn, vì không cần采样$a'$, đồng thời giữ nguyên mục tiêu chiến lược.
 
-**n-step TD and TD(λ).**Chuyển đổi giữa TD(0) và MC bằng cách chờ `n`bước trước khi khởi động. `n=1`là TD, `n=∞`là MC. TD(λ) trung bình trên tất cả `n`với trọng lượng hình học `(1-λ)λ^{n-1}`Hầu hết các sử dụng RL sâu `n`từ 3 đến 20.
+**n 步 TD 与 TD(λ)。**chờ đợi $n$步再举,就能在 TD(0) và MC 之间插值.$n=1$là TD,$n=\infty$- Đúng vậy.$(1-\lambda)\lambda^{n-1}$Đối với tất cả mọi người$n$求加权平均──多数深度强化学习使用 3 đến 20 之间 $n$
 
 ```figure
 qlearning-gridworld
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: SARSA về chính sách tham lam
+### 第 1 步:ε-贪心策略上的 SARSA(Step 1: SARSA về chính sách ε-贪心)
 
 ```python
 def sarsa(env, episodes, alpha=0.1, gamma=0.99, epsilon=0.1):
@@ -80,9 +88,9 @@ def sarsa(env, episodes, alpha=0.1, gamma=0.99, epsilon=0.1):
     return Q
 ```
 
-8 dòng. Sự khác biệt duy nhất với Q-learning là đường mục tiêu.
+八行完成──与 Q 学习的唯一区别是目标值那一行──
 
-### Bước 2: Học Q
+### 第 2 步:Q 学习(Bước 2: Học Q)
 
 ```python
 def q_learning(env, episodes, alpha=0.1, gamma=0.99, epsilon=0.1):
@@ -100,89 +108,89 @@ def q_learning(env, episodes, alpha=0.1, gamma=0.99, epsilon=0.1):
     return Q
 ```
 
-- `max`Một biểu tượng đó là sự khác biệt giữa chính sách và ngoại chính sách.
+`max`Để giải thích mục tiêu và hành vi.
 
-### Bước 3: đường cong học tập
+### 第 3 步:学习曲线(Bước 3: đường cong học tập)
 
-Track trung bình trở lại mỗi 100 tập. Q-learning hội tụ nhanh hơn trên đơn giản xác định GridWorld; SARSA là bảo thủ hơn trên đáy.`code/main.py`, cả hai đều gần như tối ưu sau khoảng 2.000 tập với `α=0.1, ε=0.1`- Tôi không biết.
+Mỗi 100 vòng quay ghi lại trung bình trả lời.`code/main.py`của 4×4 网格世界中, cài đặt $\alpha=0.1, \epsilon=0.1$Trong khoảng 2.000 lần quay lại, hai người đã gần như đạt được điểm tốt nhất.
 
-### Bước 4: so sánh với sự thật DP
+### 第 4 步:与 DP 真值比较(Bước 4: so sánh với DP thực)
 
-Tiến trình lặp lại giá trị chạy (Dạy 02) để có được `Q*`- Đánh giá`max_{s,a} |Q_learned(s,a) - Q*(s,a)|`Một chất tác dụng TD bảng hợp chất tốt sẽ rơi vào `~0.5`trên 4×4 GridWorld sau 10.000 tập.
+运行价值代(第 02 课) nhận được $Q^{\ast}$, kiểm tra$\max_{s,a} \lvert Q_{\text{learned}}(s,a) - Q^{\ast}(s,a) \rvert$◊ Normal schema TD 智能体 在 4×4 网格世界运行后 10,000 回, lỗi应在 `~0.5`Trong
 
-## Những bẫy
+## 常见陷(Thân thủng)
 
-- **Initial Q values matter.**Optimistic init (`Q = 0`(với một nhiệm vụ có phần thưởng tiêu cực) khuyến khích khám phá.
-- **α schedule.**- Không ngừng`α`Nó tốt cho các vấn đề không ổn định.`α_n = 1/n`cho sự hội tụ về mặt lý thuyết nhưng quá chậm trong thực tế  pin `α`trong `[0.05, 0.3]`và theo dõi đường cong học tập.
-- **ε schedule.**Bắt đầu cao (`ε=1.0`), phân rã đến `ε=0.05`"GLIE" (cười tham lam trong giới hạn với khám phá vô hạn) là điều kiện hội tụ.
-- **Max bias in Q-learning.**- `max`người vận hành bị thiên vị lên khi `Q`dẫn đến đánh giá quá mức  Hasselt's Double Q-learning (được DDQN sử dụng trong Bài học 05) khắc phục điều này bằng hai bảng Q.
-- **Non-terminating episodes.**TD có thể học mà không cần thiết bị kết thúc, nhưng bạn cần phải đóng cửa các bước hoặc xử lý bootstrap đúng ở đầu.
-- **State hashing.**Nếu các trạng thái là tuples/tensors, sử dụng một khóa có thể hash (tuple, không phải danh sách; tuple của floats tròn, không là nguyên liệu).
+- **初始 Q 值很重要。**乐观初始化 负奖励任务中取 $Q = 0$(Trong những năm gần đây, những người có thể tìm hiểu về những điều không thể hiểu được về những điều không thể hiểu được.
+- **α 调度。**Không ổn định vấn đề có thể sử dụng số thường $\alpha$ giảm $\alpha_n = 1/n$理论上保证收, nhưng thực tế quá chậm;将 $\alpha$ cố định `[0.05, 0.3]`,并监控学习曲线──
+- **ε 调度。**Từ giá trị cao hơn$\epsilon=1.0$) bắt đầu, giảm xuống$\epsilon=0.05$无限探索下极限贪心(Tâm tham trong giới hạn với khám phá vô hạn,GLIE)
+- **Q 学习中的最大化偏差。** $Q$Có tiếng ồn,`max`算子上偏,导致高估──Hasselt's双Q学习(Double Q-learning,第05 课 DDQN 使用) sử dụng hai Q 表解决它──
+- **不终止的回合。**TD  không cần thiết kết thúc trạng thái cũng có thể học, nhưng phải giới hạn số bước, hoặc xử lý chính xác khi chạm vào giới hạn trên.
+- **状态哈希。**状态若为元组或张量,应使用可哈希键: dùng元组而非列表;浮点数元组应先舍入,而不是使用原始值──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Tầm nhìn TD năm 2026:
+2026 năm TD 方法的应用版图:
 
-| Task | Method | Reason |
+| 任务 | 方法 | 原因 |
 |------|--------|--------|
-| Small tabular environments | Q-learning | Learns optimal policy directly. |
-| On-policy safety-critical | SARSA / Expected SARSA | Conservative during exploration. |
-| High-dimensional state | DQN (Phase 9 · 05) | Neural-net Q-function with replay and target net. |
-| Continuous actions | SAC / TD3 (Phase 9 · 07) | TD update on a Q-network; policy net emits actions. |
-| LLM RL (reward-model-based) | PPO / GRPO (Phase 9 · 08, 12) | Actor-critic with TD-style advantage via GAE. |
-| Offline RL | CQL / IQL (Phase 9 · 08) | Q-learning with conservative regularization. |
+| 小型表格环境 | Q 学习 | 直接学习最优策略。 |
+| 同策略安全关键任务 | SARSA / 期望 SARSA | 探索时更保守。 |
+| 高维状态 | DQN（阶段 9 · 05） | 神经网络 Q 函数，配合回放和目标网络。 |
+| 连续动作 | SAC / TD3（阶段 9 · 07） | 对 Q 网络执行 TD 更新，策略网络输出动作。 |
+| 大语言模型强化学习（基于奖励模型） | PPO / GRPO（阶段 9 · 08、12） | 演员—评论家架构，使用 GAE 得到 TD 风格优势。 |
+| 离线强化学习 | CQL / IQL（阶段 9 · 08） | 加入保守正则化的 Q 学习。 |
 
-90% số "RL" mà bạn đọc trong các bài báo 2026 là một số sự tinh chỉnh của Q-learning hoặc SARSA.
+Trong bài báo năm 2026 được đề cập đến, có 9 thành phần là sự mở rộng của Q học tập hoặc SARSA.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Cứ như `outputs/skill-td-agent.md`- Có thể là:
+保存为 `outputs/skill-td-agent.md`- Có thể là:
 
 ```markdown
 ---
 name: td-agent
-description: Pick between Q-learning, SARSA, Expected SARSA for a tabular or small-feature RL task.
+description: 为表格或少量特征的强化学习任务选择 Q 学习、SARSA 或期望 SARSA。
 version: 1.0.0
 phase: 9
 lesson: 4
 tags: [rl, td-learning, q-learning, sarsa]
 ---
 
-Given a tabular or small-feature environment, output:
+给定表格或少量特征的环境，输出：
 
-1. Algorithm. Q-learning / SARSA / Expected SARSA / n-step variant. One-sentence reason tied to on-policy vs off-policy and variance.
-2. Hyperparameters. α, γ, ε, decay schedule.
-3. Initialization. Q_0 value (optimistic vs zero) and justification.
-4. Convergence diagnostic. Target learning curve, `|Q - Q*|` check if DP is possible.
-5. Deployment caveat. How will exploration behave at inference? Is SARSA's conservatism needed?
+1. 算法。Q 学习 / SARSA / 期望 SARSA / n 步变体。结合同策略与离策略区别和方差，用一句话说明理由。
+2. 超参数。α、γ、ε 及衰减调度。
+3. 初始化。Q_0 的值（乐观值或零）及理由。
+4. 收敛诊断。目标学习曲线；若可用 DP，则检查 `|Q - Q*|`。
+5. 部署注意事项。推理时探索将如何表现？是否需要 SARSA 的保守性？
 
-Refuse to apply tabular TD to state spaces > 10⁶. Refuse to ship a Q-learning agent without a max-bias caveat. Flag any agent trained with ε held at 1.0 throughout (no exploitation phase).
+拒绝将表格 TD 应用于超过 10⁶ 个状态的空间。没有最大化偏差警告时，拒绝交付 Q 学习智能体。标出训练全程将 ε 固定为 1.0 的智能体，因为它没有利用阶段。
 ```
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Thực hiện Q-learning và SARSA trên 4×4 GridWorld. Lập đường cong học tập (tỷ lệ thu về mỗi 100 tập) cho 2.000 tập. Ai hội tụ nhanh hơn?
-2. **Medium.**Xây dựng môi trường đi bộ vách đá (4x12, hàng cuối là vách đá với phần thưởng -100 và đặt lại để bắt đầu). So sánh các chính sách cuối cùng của Q-learning và SARSA.
-3. **Hard.**Thực hiện học Q đôi. Trên một GridWorld có phần thưởng tiếng ồn (giá tiếng Gaussian σ=5 thêm vào phần thưởng mỗi bước), cho thấy học Q đánh giá quá cao `V*(0,0)`bằng một số lượng có ý nghĩa trong khi học Double Q không.
+1. **简单。**Trong 4×4 网格世界中实现 Q 学习与 SARSA──运行 2,000 回合, vẽ đường cong học tập(每100 回合的平均回报)──谁收更快?
+2. **中等。**构建悬崖行走环境(4×12, hành động cuối cùng悬崖,奖励 -100并重置到起点) ―― so sánh Q 学习和 SARSA的最终策略,分别截图展示路径──哪条更接近悬崖?
+3. **困难。**实现双 Q 学习──在带噪声奖励的网格世界中(每步奖励加入 $\sigma=5$của cao tiếng ồn), hiển thị Q học tập rõ ràng cao đánh giá $V^{\ast}(0,0)$, còn 2 Q học sẽ không.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| TD error | "The update signal" | `δ = r + γ V(s') - V(s)`, the bootstrapped residual. |
-| TD(0) | "One-step TD" | Update after every transition using only the next state's estimate. |
-| Q-learning | "Off-policy RL 101" | TD update with `max` over next-state actions; learns `Q*` regardless of behavior policy. |
-| SARSA | "On-policy Q-learning" | TD update using the actual next action; learns `Q^π` for current ε-greedy π. |
-| Expected SARSA | "The low-variance SARSA" | Replace sampled `a'` with its expectation under π. |
-| GLIE | "Correct exploration schedule" | Greedy in the Limit with Infinite Exploration; needed for Q-learning convergence. |
-| Bootstrapping | "Using current estimate in the target" | What distinguishes TD from MC. Source of bias but massive variance reduction. |
-| Maximization bias | "Q-learning overestimates" | `max` over noisy estimates is upward-biased; fixed by Double Q-learning. |
+| TD 误差（TD Error） | “更新信号” | $\delta = r + \gamma V(s') - V(s)$，即自举残差。 |
+| TD(0) | “单步 TD” | 每次转移后，仅使用下一状态的估计更新。 |
+| Q 学习（Q-learning） | “离策略强化学习入门” | 对下一状态动作取 `max` 的 TD 更新；无论行为策略如何，都学习 $Q^{\ast}$。 |
+| SARSA | “同策略 Q 学习” | 使用实际下一动作进行 TD 更新，学习当前 ε-贪心 π 的 $Q^\pi$。 |
+| 期望 SARSA（Expected SARSA） | “低方差 SARSA” | 用 π 下的期望替代采样的 $a'$。 |
+| GLIE | “正确的探索调度” | 无限探索下的极限贪心，是 Q 学习收敛所需条件。 |
+| 自举（Bootstrapping） | “在目标中使用当前估计” | TD 与 MC 的区别所在，会引入偏差，但大幅降低方差。 |
+| 最大化偏差（Maximization Bias） | “Q 学习高估” | 对有噪声估计取 `max` 会向上偏；双 Q 学习可修复。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Watkins & Dayan (1992). Q-learning](https://link.springer.com/article/10.1007/BF00992698) giấy gốc và bằng chứng hội tụ.
-- [Sutton & Barto (2018). Ch. 6 — Temporal-Difference Learning](http://incompleteideas.net/book/RLbook2020.pdf) TD(0), SARSA, Q-learning, dự kiến SARSA.
-- [Hasselt (2010). Double Q-learning](https://papers.nips.cc/paper_files/paper/2010/hash/091d584fced301b442654dd8c23b3fc9-Abstract.html) sửa chữa cho sự thiên vị tối đa hóa.
-- [Seijen, Hasselt, Whiteson, Wiering (2009). A Theoretical and Empirical Analysis of Expected SARSA](https://ieeexplore.ieee.org/document/4927542) động lực SARSA dự kiến.
-- [Rummery & Niranjan (1994). On-line Q-learning using connectionist systems](https://www.researchgate.net/publication/2500611_On-Line_Q-Learning_Using_Connectionist_Systems) bài báo đã tạo ra SARSA (sau đó được gọi là "sự học Q-thông tin kết nối sửa đổi").
-- [Sutton & Barto (2018). Ch. 7 — n-step Bootstrapping](http://incompleteideas.net/book/RLbook2020.pdf) tổng hợp TD(0) đến TD(n), con đường từ Q-làm học đến các dấu vết đủ điều kiện và sau đó, GAE trong PPO.
+- [Watkins 与 Dayan（1992）：Q 学习](https://link.springer.com/article/10.1007/BF00992698):原始论文及收证明。
+- [Sutton 与 Barto（2018）：第 6 章，时序差分学习](http://incompleteideas.net/book/RLbook2020.pdf):TD(0) 、SARSA、Q 学习和期望 SARSA。
+- [Hasselt（2010）：双 Q 学习](https://papers.nips.cc/paper_files/paper/2010/hash/091d584fced301b442654dd8c23b3fc9-Abstract.html):修复最大化偏差──
+- [Seijen、Hasselt、Whiteson、Wiering（2009）：期望 SARSA 的理论与实证分析](https://ieeexplore.ieee.org/document/4927542):期望 SARSA 的动机──
+- [Rummery 与 Niranjan（1994）：使用连接主义系统的在线 Q 学习](https://www.researchgate.net/publication/2500611_On-Line_Q-Learning_Using_Connectionist_Systems): đề xuất bài luận của SARSA, lúc đó được gọi là 修正连接主义 Q 学习──
+- [Sutton 与 Barto（2018）：第 7 章，n 步自举](http://incompleteideas.net/book/RLbook2020.pdf):将 TD(0) 推广到 TD(n), kết nối Q 学习、资格迹及后来的 PPO 中的 GAE。

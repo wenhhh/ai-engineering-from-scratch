@@ -1,67 +1,75 @@
-# Đánh giá diễn viên  A2C và A3C
+# 演员评论家:A2C 与 A3C(Nhân tích-Tác giả  A2C và A3C)
 
-> Đăng lực là tiếng ồn.`V̂(s)`A2C chạy nó đồng bộ; A3C chạy nó qua các chuỗi. Cả hai đều là mô hình tâm lý cho mọi phương pháp RL sâu hiện đại.
+> REINFORCE 噪声很大──加入学习 $\hat{V}(s)$Các nhà phê bình,并 từ các bài báo, đã nhận được những ưu điểm tương tự và khác biệt thấp hơn nhiều. Đây là những người diễn viên.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 9 · 04 (TD Learning), Phase 9 · 06 (REINFORCE)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 9 · 04（TD 学习），阶段 9 · 06（REINFORCE）
+**Time:** 约 75 分钟
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Vanilla ReINFORCE có hiệu quả, nhưng sự khác biệt của nó là khủng khiếp.`G_t`có thể dao động qua một nhân tố 10 giữa các tập.`∇ log π`và trung bình tạo ra một ước tính gradient mất hàng ngàn tập để di chuyển chính sách cùng khoảng cách bạn có thể di chuyển nó với nhiều hơn cập nhật DQN.
+Động lực thường có hiệu quả, nhưng không tốt.$G_t$Trong các vòng lặp khác nhau có thể khác nhau hơn 10 lần.$\nabla \log \pi$Một lần nữa, máy ước tính độ cao được nhận được cần hàng ngàn vòng, để để chiến lược di chuyển với một số lượng nhỏ DQN  cập nhật khoảng cách tương tự.
 
-Sự khác biệt xuất phát từ việc sử dụng các lợi nhuận nguyên liệu. Nếu bạn trừ một đường cơ bản `b(s_t)` bất kỳ hàm nào của trạng thái, bao gồm cả một giá trị được học  kỳ vọng không thay đổi và sự biến đổi giảm.`V̂(s_t)`Bây giờ số lượng nhân`∇ log π`là lợi thế:
+方差来自使用原始回报──减去基线 $b(s_t)$, nghĩa là hàm trạng thái bất kỳ, bao gồm giá trị học được, mong đợi sẽ không thay đổi, tỷ lệ khác biệt sẽ giảm.$\hat{V}(s_t)$   $\nabla \log \pi$相乘的量就是*优势(Lợi thế) *:
 
-`A(s, a) = G - V̂(s)`
+```math
+A(s, a) = G - \hat{V}(s)
+```
 
-Một hành động là tốt nếu nó tạo ra lợi nhuận trên mức trung bình; xấu nếu dưới. REINFORCE với một nhà phê bình học tập là *actor-critic*. Nhà phê bình cho diễn viên một giáo viên biến thể thấp. Đây là mọi phương pháp chính sách sâu sắc sau năm 2015 (A2C, A3C, PPO, SAC, IMPALA).
+动作产生高于平均水平的回报就好,低于平均水平就差.带有学习型评论家的 REINFORCE就是*演员评论家*。评论家为演员提供低方差的教学信号.
 
-## Khái niệm
+## 概念(The Concept)
 
-![Actor-critic: policy net plus value net, TD residual as advantage](../assets/actor-critic.svg)
+![演员—评论家：策略网络加价值网络，以 TD 残差作为优势](../assets/actor-critic.svg)
 
-**Two networks, one shared loss:**
+**两个网络，一个共同损失：**
 
-- **Actor** `π_θ(a | s)`Các nhà nghiên cứu đã được đào tạo để làm việc.
-- **Critic** `V_φ(s)`: ước tính dự kiến thu hồi từ nhà nước.`(V_φ(s) - target)²`- Tôi không biết.
+- **演员（Actor）** $\pi_\theta(a \mid s)$: chiến lược, thông qua các hoạt động, thông qua các chiến lược
+- **评论家（Critic）** $V_\phi(s)$: ước tính xuất phát từ trạng thái kỳ vọng, thông qua tối thiểu hóa$(V_\phi(s) - \text{target})^2$训练――
 
-**The advantage.**Hai mẫu tiêu chuẩn:
+**优势。**两种标准形式:
 
-- *Lợi thế MC:* `A_t = G_t - V_φ(s_t)`Không thiên vị, sự khác biệt cao hơn.
-- *Lợi thế TD:* `A_t = r_{t+1} + γ V_φ(s_{t+1}) - V_φ(s_t)`. Nhận định (sử dụng)`V_φ`), sự biến động thấp hơn nhiều.`δ_t`- Tôi không biết.
+- *MC 优势:* $A_t = G_t - V_\phi(s_t)$Không có điểm khác biệt.
+- *TD 优势:* $A_t = r_{t+1} + \gamma V_\phi(s_{t+1}) - V_\phi(s_t)$有偏,因为使用 $V_\phi$, nhưng方差低得多──也称 *TD残差(TD RESTAL) * $\delta_t$
 
-**n-step advantage.**Chuyển đổi giữa hai:
+**n 步优势（n-step Advantage）。**Trong hai giá trị:
 
-`A_t^{(n)} = r_{t+1} + γ r_{t+2} + … + γ^{n-1} r_{t+n} + γ^n V_φ(s_{t+n}) - V_φ(s_t)`
+```math
+A_t^{(n)} = r_{t+1} + \gamma r_{t+2} + \ldots + \gamma^{n-1} r_{t+n} + \gamma^n V_\phi(s_{t+n}) - V_\phi(s_t)
+```
 
-`n = 1`là TD tinh khiết. `n = ∞`là MC. Hầu hết các thực hiện sử dụng `n = 5`cho Atari, `n = 2048`cho PPO trên MuJoCo.
+$n = 1$là TD đơn thuần,$n = \infty$ MC──多数实现中 Atari 使用 $n = 5$,MuJoCo 上的 PPO 使用 $n = 2048$
 
-**Generalized Advantage Estimation (GAE).**Schulman et al. (2016) đề xuất một trung bình cân nặng theo tỷ lệ theo số lượng lớn trên tất cả các lợi thế của n- bước:
+**广义优势估计（Generalized Advantage Estimation，GAE）。**Schulman 等(2016) đề xuất đối với tất cả các ưu điểm làm chỉ số tăng quyền trung bình:
 
-`A_t^{GAE} = Σ_{l=0}^{∞} (γλ)^l δ_{t+l}`
+```math
+A_t^{\text{GAE}} = \sum_{l=0}^{\infty} (\gamma \lambda)^l \delta_{t+l}
+```
 
-với `λ ∈ [0, 1]`- `λ = 0`là TD (varian thấp, thiên vị cao). `λ = 1`là MC (trang độ cao, không thiên vị). `λ = 0.95`là âm thanh mặc định 2026  cho đến khi số số bias / biến số là nơi bạn muốn nó.
+Trong số đó $\lambda \in [0, 1]$$\lambda = 0$đối phó với TD(low方差、高偏差),$\lambda = 1$Đối phó với MC(高方差、无偏)$\lambda = 0.95$là giá trị mặc định của năm 2026; điều chỉnh nó cho đến khi sự khác biệt so với sự khác biệt đạt được cân bằng cần thiết.
 
-**A2C: synchronous advantage actor-critic.**Thu thập`T`bước qua `N`Các môi trường song song tính lợi thế cho mỗi bước cập nhật diễn viên và nhà phê bình trên loạt kết hợp lặp lại.
+**A2C：同步优势演员—评论家（Advantage Actor-Critic）。**Từ $N$个并行环境各收集 $T$步,计算每步优势, cập nhật các diễn viên và nhà phê bình trên khối lượng hợp nhất, sau đó lặp lại.
 
-**A3C: asynchronous advantage actor-critic.**Mnih et al. (2016). Spawn `N`Các work thread, mỗi người chạy một env. Mỗi worker tính toán gradient tại địa phương trên bản triển khai của riêng mình, sau đó áp dụng chúng theo cách không đồng bộ cho một máy chủ tham số chia sẻ. Không cần bộ đệm lặp lại  nhân viên giải khớp bằng cách chạy các quỹ đạo khác nhau. A3C chứng minh bạn có thể đào tạo trên CPU ở quy mô. Năm 2026, A2C dựa trên GPU (batched parallel envs) thống trị vì GPUs muốn các lô lớn.
+**A3C：异步优势演员—评论家（Asynchronous Advantage Actor-Critic）。**Mnih 等(2016) đề xuất.$N$Mỗi đường làm việc chạy một môi trường. Mỗi đường làm việc dựa trên quỹ đạo của mình trên thang máy tính địa phương, được áp dụng lại với các bộ phận chia sẻ các tham số. Không cần phải trả lại để giảm bớt, vì các quỹ đạo khác nhau làm cho dữ liệu của đường làm việc liên quan. A3C chứng minh có thể được thực hiện trên quy mô lớn trên CPU.
 
-**The combined loss.**
+**组合损失。**
 
-`L(θ, φ) = -E[ A_t · log π_θ(a_t | s_t) ]  +  c_v · E[(V_φ(s_t) - G_t)²]  -  c_e · E[H(π_θ(·|s_t))]`
+```math
+L(\theta, \phi) = -\mathbb{E}[ A_t \cdot \log \pi_\theta(a_t \mid s_t) ] + c_v \cdot \mathbb{E}[(V_\phi(s_t) - G_t)^2] - c_e \cdot \mathbb{E}[H(\pi_\theta(\cdot \mid s_t))]
+```
 
-Ba điều khoản: lỗ theo mức chính sách, sự lùi giá trị, tiền thưởng entropy. `c_v ~ 0.5`- `c_e ~ 0.01`là các điểm khởi đầu theo luật pháp.
+Ba phần khác nhau là chiến lược giảm giá trị và phần thưởng.`c_v ~ 0.5``c_e ~ 0.01`Đó là giá trị khởi đầu cổ điển.
 
 ```figure
 actor-critic
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: một nhà phê bình
+### 第 1 步:评论家(Bước 1: một nhà phê bình)
 
-Nhận xét tuyến tính`V_φ(s) = w · features(s)`được cập nhật với MSE:
+Usage average error error (Mức độ lỗi bình phương trung bình, MSE)$V_\phi(s) = w \cdot \text{features}(s)$- Có thể là:
 
 ```python
 def critic_update(w, x, target, lr):
@@ -72,11 +80,11 @@ def critic_update(w, x, target, lr):
     return v_hat
 ```
 
-Trên một bảng xếp hạng, nhà phê bình hội tụ trong vài trăm tập. trên Atari, thay thế nhà phê bình tuyến tính bằng một shared CNN trunk + value head.
+Trong môi trường biểu diễn, các nhà bình luận đã nhận được hàng trăm lượt truy cập.
 
-### Bước 2: lợi thế n- bước
+### 第 2 步:n 步优势(Bước 2: lợi thế n- bước)
 
-Với một sự triển khai dài `T`và một trận chung kết không được khởi động `V(s_T)`- Có thể là:
+给定长度为 $T$Đường mòn, cũng như sử dụng cho cuối của tự động$V(s_T)$- Có thể là:
 
 ```python
 def compute_advantages(rewards, values, gamma=0.99, lam=0.95, last_value=0.0):
@@ -91,9 +99,9 @@ def compute_advantages(rewards, values, gamma=0.99, lam=0.95, last_value=0.0):
     return advantages, returns
 ```
 
-`returns`là mục tiêu của những người phê bình.`advantages`là điều nhân lên.`∇ log π`- Tôi không biết.
+`returns`là mục tiêu của nhà bình luận;`advantages`dùng để cùng$\nabla \log \pi$Tương tự như vậy.
 
-### Bước 3: cập nhật kết hợp
+### 第 3 步:组合更新(Bước 3: cập nhật kết hợp)
 
 ```python
 for step_i, (x, a, _r, probs) in enumerate(traj):
@@ -110,88 +118,88 @@ for step_i, (x, a, _r, probs) in enumerate(traj):
             theta[i][j] += lr_a * adv * grad_logpi * x[j]
 ```
 
-Chính sách, một lần phát hành mỗi bản cập nhật, tỷ lệ học tập riêng biệt cho diễn viên và nhà phê bình.
+采用同策略方式,每条轨迹更新一次, diễn viên và nhà bình luận sử dụng tỷ lệ học độc lập.
 
-### Bước 4: Phối tương đồng (A3C vs A2C)
+### 第 4 步:并行化,A3C với A2C(Stage 4: song song)
 
-- **A3C:**quay lên `N`mỗi bộ chạy bản xoay của riêng mình và thông qua phía trước của riêng mình. định kỳ đẩy cập nhật gradient để một chủ shared. Không khóa trên chủ  đua là ok, họ chỉ thêm tiếng ồn.
-- **A2C:**chạy`N`Env các trường hợp trong một quá trình, xếp các quan sát thành một `[N, obs_dim]`Lượng lớn hơn, tính toán xác định, dễ lý luận hơn.
+- **A3C：** khởi động $N$个线程, từng hoạt động môi trường và truyền tải trước, thường xuyên chuyển hướng chia sẻ chủ chốt đẩy thang độ更新── chủ chốt không thêm khóa, cạnh tranh có thể chấp nhận, chỉ tăng tiếng ồn──
+- **A2C：**Trong một quá trình$N$个环境实例,将观测堆叠为 `[N, obs_dim]`批量前向、批量反向传播──GPU sử dụng cao hơn, có độ xác định, cũng dễ phân tích hơn, là quy định tiêu chuẩn năm 2026──
 
-Mã đồ chơi của chúng tôi là một sợi đơn cho sự rõ ràng; viết lại cho A2C đúc là ba dòng numpy.
+Để dễ hiểu, toy code sử dụng một đường dây; biến đổi thành khối lượng A2C chỉ cần ba dòng numpy.
 
-## Những bẫy
+## 常见陷(Thân thủng)
 
-- **Critic bias before actor gradient.**Nếu nhà phê bình là ngẫu nhiên, cơ sở của nó là không thông tin và bạn đang tập luyện trên tiếng ồn thuần túy. Đáp ấm nhà phê bình trong vài trăm bước trước khi bật gradient chính sách, hoặc sử dụng tốc độ học tập diễn viên chậm.
-- **Advantage normalization.**Tiêu chuẩn hóa lợi thế cho số trung bình / đơn vị / std mỗi lô.
-- **Shared trunk.**Sử dụng bộ thu thập tính năng chung cho diễn viên và nhà phê bình trên đầu vào hình ảnh. Đầu tách biệt. Các tính năng chung tự lái trên cả hai lỗ.
-- **On-policy contract.**A2C sử dụng lại dữ liệu cho chính xác một bản cập nhật. Nhiều hơn và gradient của bạn bị thiên vị (chính xác lấy mẫu quan trọng là điều PPO thêm vào).
-- **Entropy collapse.**Không có`c_e > 0`, chính sách trở nên gần như quyết định trong vài trăm cập nhật và ngừng khám phá.
-- **Reward scale.**Tầm quan trọng lợi thế phụ thuộc vào quy mô phần thưởng. bình thường hóa phần thưởng (ví dụ, chia run-std) cho độ lớn gradient phù hợp giữa các nhiệm vụ.
+- **演员梯度之前的评论家偏差。**评论家 nếu là ngẫu nhiên, cơ sở không có thông tin, tương đương với việc tập luyện trên tiếng ồn thanh thanh thanh thanh.
+- **优势归一化。**Mỗi lô sẽ được phân tích thành giá trị trung bình 0, đơn vị tiêu chuẩn khác nhau, không tăng chi phí, nhưng có thể tập luyện ổn định đáng kể.
+- **共享主干。**图像输入下, diễn viên và nhà bình luận sử dụng bộ chuyển hóa tính năng chia sẻ 独立输出头 共有特征可以同时受益于两种损失
+- **同策略约定。**Mỗi dữ liệu của A2C chỉ có thể được cập nhật một lần.
+- **熵坍缩。**Không có gì$c_e > 0$Khi chiến lược được cập nhật vài trăm lần, nó sẽ gần như xác định, và ngừng khám phá.
+- **奖励尺度。**Ưu điểm phụ thuộc vào mức độ thưởng. Ưu điểm sẽ được kết hợp, ví dụ: tách ra các tiêu chuẩn khác nhau để làm cho mức độ của các nhiệm vụ khác nhau phù hợp.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-A2C/A3C hiếm khi là lựa chọn cuối cùng vào năm 2026 nhưng chúng là kiến trúc mọi thứ sau đó tinh chỉnh:
+Năm 2026 rất ít người chọn A2C/A3C, nhưng các phương pháp tiếp theo đều đang cải tiến cấu trúc của chúng:
 
-| Method | Relation to A2C |
+| 方法 | 与 A2C 的关系 |
 |--------|----------------|
-| PPO | A2C + clipped importance ratio for multi-epoch updates |
-| IMPALA | A3C + V-trace off-policy correction |
-| SAC (Phase 9 · 07) | Off-policy A2C with a soft-value critic (next lesson) |
-| GRPO (Phase 9 · 12) | A2C without the critic — group-relative advantage |
-| DPO | A2C collapsed into a preference-ranking loss, no sampling |
-| AlphaStar / OpenAI Five | A2C with league training + imitation pre-training |
+| PPO | A2C 加裁剪的重要性比率，支持多轮更新 |
+| IMPALA | A3C 加 V-trace 离策略修正 |
+| SAC（阶段 9 · 07） | 带软价值评论家的离策略 A2C（下一课） |
+| GRPO（阶段 9 · 12） | 去掉评论家的 A2C，使用组相对优势 |
+| DPO | 将 A2C 化为偏好排序损失，无需采样 |
+| AlphaStar / OpenAI Five | A2C 加联赛训练与模仿预训练 |
 
-Nếu bạn thấy "lợi thế" trong một bài báo năm 2026, hãy nghĩ đến nhà phê bình diễn viên.
+Trong bài báo năm 2026 xem  ưu điểm, hãy nghĩ đến diễn viên bình luận
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Cứ như `outputs/skill-actor-critic-trainer.md`- Có thể là:
+保存为 `outputs/skill-actor-critic-trainer.md`- Có thể là:
 
 ```markdown
 ---
 name: actor-critic-trainer
-description: Produce an A2C / A3C / GAE configuration for a given environment, with advantage estimation and loss weights specified.
+description: 为给定环境生成 A2C / A3C / GAE 配置，明确优势估计与损失权重。
 version: 1.0.0
 phase: 9
 lesson: 7
 tags: [rl, actor-critic, gae]
 ---
 
-Given an environment and compute budget, output:
+给定环境和计算预算，输出：
 
-1. Parallelism. A2C (GPU batched) vs A3C (CPU async) and the number of workers.
-2. Rollout length T. Steps per env per update.
-3. Advantage estimator. n-step or GAE(λ); specify λ.
-4. Loss weights. `c_v` (value), `c_e` (entropy), gradient clip.
-5. Learning rates. Actor and critic (separate if using).
+1. 并行方式。A2C（GPU 批量）或 A3C（CPU 异步），以及工作线程数。
+2. 轨迹长度 T。每次更新、每个环境收集的步数。
+3. 优势估计器。n 步或 GAE(λ)，明确 λ。
+4. 损失权重。`c_v`（价值）、`c_e`（熵）、梯度裁剪。
+5. 学习率。演员和评论家的学习率；若独立设置则分别给出。
 
-Refuse single-worker A2C on environments with horizon > 1000 (too on-policy, too slow). Refuse to ship without advantage normalization. Flag any run with `c_e = 0` and observed entropy < 0.1 as entropy-collapsed.
+时域超过 1000 的环境中，拒绝单工作线程 A2C，因为过度依赖同策略采样且太慢。没有优势归一化时拒绝交付。若 `c_e = 0` 且观测熵 < 0.1，标记为熵坍缩。
 ```
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. **Easy.**Đào tạo diễn viên-chính trị với lợi thế MC (`G_t - V(s_t)`So sánh hiệu quả mẫu với REINFORCE-with-running-median-baseline từ bài học 06.
-2. **Medium.**Chuyển sang lợi thế TD-`r + γ V(s') - V(s)`(Điều 1 - 2): đo sự khác biệt của các lô lợi thế.
-3. **Hard.**Thực hiện GAE ((λ).`λ ∈ {0, 0.5, 0.9, 0.95, 1.0}`Phản hồi cuối cùng của bản đồ so với hiệu quả mẫu.
+1. **简单。**Trong 4×4 网格 trên thế giới, sử dụng MC 优势 $(G_t - V(s_t))$                                                                                                                                                                                                                                                              
+2. **中等。**改用 TD còn lại 优势$(r + \gamma V(s') - V(s))$, đo lường lợi thế của từng lô hàng.
+3. **困难。**实现 GAE(λ),扫描 $\lambda \in \lbrace 0, 0.5, 0.9, 0.95, 1.0 \rbrace$, vẽ mối quan hệ giữa kết quả hoàn lại và hiệu quả mẫu.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Actor | "The policy net" | `π_θ(a\|s)`, updated by policy gradient. |
-| Critic | "The value net" | `V_φ(s)`, updated by MSE regression to returns / TD targets. |
-| Advantage | "How much better than average" | `A(s, a) = Q(s, a) - V(s)` or its estimators. Multiplier for `∇ log π`. |
-| TD residual | "δ" | `δ_t = r + γ V(s') - V(s)`; one-step advantage estimate. |
-| GAE | "The interpolation knob" | Exponentially weighted sum of n-step advantages, parameterized by `λ`. |
-| A2C | "Synchronous actor-critic" | Batched across envs; one gradient step per rollout. |
-| A3C | "Async actor-critic" | Worker threads push gradients to a shared param server. Original paper; less common in 2026. |
-| Bootstrap | "Use V at the horizon" | Truncate the rollout, add `γ^n V(s_{t+n})` to close the sum. |
+| 演员（Actor） | “策略网络” | $\pi_\theta(a \mid s)$，通过策略梯度更新。 |
+| 评论家（Critic） | “价值网络” | $V_\phi(s)$，通过对回报 / TD 目标做 MSE 回归更新。 |
+| 优势（Advantage） | “比平均好多少” | $A(s, a) = Q(s, a) - V(s)$ 或其估计器，用来乘以 $\nabla \log \pi$。 |
+| TD 残差（TD Residual） | “δ” | $\delta_t = r + \gamma V(s') - V(s)$；单步优势估计。 |
+| 广义优势估计（GAE） | “插值旋钮” | n 步优势的指数加权和，由 $\lambda$ 参数化。 |
+| 优势演员—评论家（A2C） | “同步演员—评论家” | 跨环境组成批量，每段轨迹做一次梯度更新。 |
+| 异步优势演员—评论家（A3C） | “异步演员—评论家” | 工作线程向共享参数服务器推送梯度；原始论文的方法，2026 年较少使用。 |
+| 自举（Bootstrap） | “在时域末端使用 V” | 截断轨迹，加上 $\gamma^n V(s_{t+n})$ 补足求和。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Mnih et al. (2016). Asynchronous Methods for Deep Reinforcement Learning](https://arxiv.org/abs/1602.01783) A3C, bài báo phê bình diễn viên đồng bộ ban đầu.
-- [Schulman et al. (2016). High-Dimensional Continuous Control Using Generalized Advantage Estimation](https://arxiv.org/abs/1506.02438) GAE.
-- [Sutton & Barto (2018). Ch. 13 — Actor-Critic Methods](http://incompleteideas.net/book/RLbook2020.pdf) nền tảng; kết hợp điều này với chương 9 về việc gần gũi chức năng khi người phê bình là một mạng thần kinh.
-- [Espeholt et al. (2018). IMPALA](https://arxiv.org/abs/1802.01561) có thể mở rộng phân phối các nhà phê bình diễn viên với sự sửa đổi ngoài chính sách theo dấu vết V.
-- [OpenAI Baselines / Stable-Baselines3](https://stable-baselines3.readthedocs.io/) thực hiện A2C/PPO đáng đọc.
-- [Konda & Tsitsiklis (2000). Actor-Critic Algorithms](https://papers.nips.cc/paper/1786-actor-critic-algorithms) kết quả hội tụ cơ bản cho sự phân hủy hai thang điểm diễn viên-nhân trọng.
+- [Mnih 等（2016）：深度强化学习的异步方法](https://arxiv.org/abs/1602.01783)A3C, ban đầu của các diễn viên
+- [Schulman 等（2016）：使用广义优势估计进行高维连续控制](https://arxiv.org/abs/1506.02438)Đúng vậy.
+- [Sutton 与 Barto（2018）：第 13 章，演员—评论家方法](http://incompleteideas.net/book/RLbook2020.pdf): cơ sở lý thuyết;评论家为神经网络时,应结合第 9章的函数逼近阅读──
+- [Espeholt 等（2018）：IMPALA](https://arxiv.org/abs/1802.01561):带 V-trace 离策略修正的可扩展分布式演员评论家──
+- [OpenAI Baselines / Stable-Baselines3](https://stable-baselines3.readthedocs.io/)Đáng đọc: Cấp độ sản xuất A2C/PPO 
+- [Konda 与 Tsitsiklis（2000）：演员—评论家算法](https://papers.nips.cc/paper/1786-actor-critic-algorithms): Double Time Measure diễn viên 评论家分解的基础收结果──
