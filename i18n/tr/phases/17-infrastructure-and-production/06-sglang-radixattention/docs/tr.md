@@ -1,128 +1,130 @@
-# Önbellek Servisleri  RadixAtention ve KV Reuse
+# Ön缓存服务(Prefix-Cache Serving):RadixAttention 与 KV 复用
 
-> KV önbelleğini bir kök ağacında saklanan birinci sınıf, tekrar kullanılabilir bir kaynak olarak ele alın ve programlama değişiklikleri onunla birlikte yapın: FCFS (birincil gelen, ilk hizmet verilen) yerine vLLM programları olarak, bir önbelleğe uyan bir planlamacı daha uzun paylaşılmış önlüklerle yapılan istekleri öncelikli hale getirir  etkili bir derinlik-birincil kök geçiş böylece sıcak dallar HBM'de oturuyor kalır. SGLang, bu fikri destekleyen motor. ShareGPT gibi 1K istekleri ile Llama 3.1 8B'de, SGLang ~ 16.200 tok/s'e ~ 12.500 vLLM'ye ulaşır, %29 bir kenar. Önceden ağır RAG iş yüklerinde avantaj 6.4x'e ulaşır. Ses klonlama şeklinde iş yükleri üzerinde cache trafiği oranı %86 arttı. 2026 yılında xAI, LinkedIn, Cursor, Oracle, GCP, Azure, AWS'de 400.000+ GPU'da dağıtıldı. 6.4x numarası, ön işaret siparişleri tutarlı olmadığı zaman buharlaşır.
+> KV 缓存'yı bir temel sayı ağacında depolamak için kullanılan ilk tekrar kullanılabilir kaynak olarak düzenleme biçimi de değişmiştir:缓存感知调度器 vLLM'nin ön ön hizmetini kullanmaz, ilk gelen, ilk hizmetlenen,FCFS), öncelikli olarak paylaşım ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön ön
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy radix-tree cache + cache-aware scheduler)
-**Prerequisites:** Phase 17 · 04 (Serving Engine Internals), Phase 14 (Agentic RAG)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript (标准库，简化基数树缓存与缓存感知调度器)
+**Prerequisites:** 阶段 17 · 04（服务引擎内部机制，Serving Engine Internals）、阶段 14（智能体式 RAG，Agentic RAG）
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Diyar Radix Dikkat: bir radix ağacında önlüklerin nasıl depolandığı ve KV bloklarının aynı dalda kökleşmiş diziler arasında nasıl paylaşıldığı.
-- Önbellek farkında olan programlama ve neden FCFS'in ağır trafik için yanlış olduğunu açıklayın.
-- Önbellek-cache hit hızı ve hızlı uzunluk dağılımını vererek bir iş yükü için beklenen hızlandırmayı hesaplayın.
-- 6.4x sayısını gerçekleştirecek bir hızlandırma disiplini adını verin.
+- 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書 図書
+- 解释缓存感知调度 (Cache-aware scheduling),以及为什么FCFS 不适合前密集流量──
+-  Kaşınma ve kalınlık oranı ve uzunluk dağılımına göre, hesaplama çalışma yükünün öngörülen hızlanma oranı──
+- 6.4 倍 收益落地未落空的提示词排序规范──
 
-## Sorun
+## 问题背景 (Problem)
 
-Klasik servis, her talebin istekini açık olmayan bir şekilde değerlendirir. 5.000 RAG istekinin hepsi aynı 2.000 token sistem istekinin yanı sıra aynı kurtarma preamblesinden başladığında bile, vLLM, 2.000 token önlüğünü 5.000 kez doldurur. GPU aynı işi tekrar yapar.
+经典服务将每个请求的提示词当作不透明内容──即使5000 RAG 请求都以同样2000 词元系统提示词和检查前导内容开头,vLLM 仍将这2,000 词元前预填充5000次──GPU 反复做同样工作──
 
-Gözetim: agentic ve RAG iş yüklerinde istekler neredeyse her zaman uzun önlükleri paylaşır. Sistem istekleri, araç şemeleri, birkaç çekim örneği, çekim başlıkları, sohbet geçmişi  tüm istekler boyunca tekrarlanır. Eğer KV önlükleri için bir kez sakladığınız ve tekrar kullandığınızda, tekrar doldurmazsınız.
+关键观察是:智能体和RAG 工作负载的提示词几乎总是有长共享前──系统提示词、工具模式、少样本示例、检索头、对话历史都会跨请求重复──若将该前的KV 缓存存存一次后复用,就无需再预填──
 
-RadixAttention tam olarak bunu yapar. Tokenler bir radix ağacında indekslenir; her düğüm kökten yolundaki token dizisi için KV bloklarına sahiptir. Yeni bir talep ağacı yürür: token eşleşen herhangi bir düğüm, nodun KV bloklarını tekrar kullanır. Ön doldurma maliyeti tam isteklenme değil, "yeni" sufiksine orantılı hale gelir.
+RadixAttention 正如如此──词元基数树索引, her nodut kökten bu node yoluna kadar KV 块leri vardır──新请求遍历树,词元匹配的节点就就复用其 KV 块──预填成本变为与新增后成正比,而不是与完整提示词成正比──
 
-İki istek 2000 tokenlik bir önbölü paylaşırsa ve üçüncü bir de aynı önbölü sadece 200 token paylaşırsa, uzun paylaşılmış iki istekleri birlikte hizmet etmek istersiniz, böylece uzun önbölü HBM'de kalır. FCFS tersini yapar  ilk gelen herkese hizmet eder, potansiyel olarak sıcak dalı sonraki uzun önbölü istek başlamadan önce çıkarır.
+难点在调度── eğer iki istek ortak olursa 2.000 词元前, üçüncü ise sadece 200 词元, sen birlikte ikiyi işlemek istersin,让长前留在HBM──FCFS 只是看谁先来,可能在下一个长前请求到来之前就淘汰热门分支──
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### KV indeksi olarak kök ağacı
+### 基数树作为 KV 索引(KV indeksi olarak kök ağacı)
 
-Bir radiks ağacı (kompakt trie) simge dizilerini saklar. Her düğüm bir simge aralığına sahiptir ve bu aralık için hesaplanan KV blokları vardır. Çocuklar bir veya daha fazla simge dizisini uzatırlar.
+基数树也称压缩字典树(Compact trie), deposu sözcüğü序列── her bir noktadan sözcüğün bir bölümü vardır.
 
 ```
-root
- |- "You are a helpful assistant..."  (2,000 tokens, 124 KV blocks)
-      |- "Context: <doc A>..."        (500 tokens, 31 blocks)
-           |- "Question: Alice..."    (80 tokens, 5 blocks)
-           |- "Question: Bob..."      (95 tokens, 6 blocks)
-      |- "Context: <doc B>..."        (520 tokens, 33 blocks)
+根节点
+ |- "你是一位乐于助人的助手……"      （2,000 词元，124 个 KV 块）
+      |- "上下文：<doc A>……"        （500 词元，31 块）
+           |- "问题：Alice……"       （80 词元，5 块）
+           |- "问题：Bob……"         （95 词元，6 块）
+      |- "上下文：<doc B>……"        （520 词元，33 块）
 ```
 
-Yeni bir istek sistem istekleri + "Kontext: <doc A>" + "Question: Carol" ile gelir. Programlayıcı: sistem önbellekleri eşleşir (124 blok yeniden kullanılır), doc-A dal eşleşir (31 blok yeniden kullanılır), sonra sadece "Question: Carol" için yeni bloklar tahsis eder (4 blok). Ön doldurma maliyeti: 4 blok yeni jetonlar. Ağaç olmadan: 160 blok. ~40x ön doldurma tasarruf.
+Yeni istek içerir sistem önerisi kelimesi、上下文:<doc A>和问题:Carol──调度器遍历树:系统前匹配,复用124块;doc-A 分支匹配,复用31块; sadece为问题:Carol新分配4块──预填充只需处理4块新词元,而没有树时需要160块,预填充开销约节省40倍──
 
-### Kaynaklı programlama
+### 缓存感知调度(Kase bilincili programlama)
 
-Eğer bu arşiv çalışmıyorsa, Radix ağacı desteklenen tekrar kullanımı anlamsızdır.
+Eğer kaydı tekrar tekrar değiştirmek için kullanılırsa, bir de bir kez kullanmak anlamsızdır.
 
-1. **Depth-first dispatch**Sıradan bir sonraki talebi seçerken, geçerli çalıştırma seti ile aynı dalda kökleşmiş istekleri tercih edin. Bu sıcak dalı sabit tutar.
-2. **LRU at branch level, not block level**. Bireysel bloklar yerine tüm dalları (en kısa kullanılan yapraklardan başlayarak) çıkarın, böylece önbelleğin şekli radix şekliyle eşleşir.
+1. **深度优先派发（Depth-first dispatch）**: Bir istek sırasında, öncelikli seçim, mevcut çalışmalar topluluğuyla aynı bölümdeki isteklerde bulunur, böylece sıcak bölümler kalır.
+2. **分支级 LRU，而非块级 LRU（LRU at branch level, not block level）**Bu da, bir parça yerine kullanımı süresi en kısa yapraklardan başlayarak, kayıp şeklini temel sayı ağaçlarına uyumlu hale getirir.
 
-FCFS her ikisini de ihlal eder. 2000 token paylaşım talebi 50 token paylaşım talebi arkasında kalır.
+FCFS 违反两者──共享2000 词元的请求排在仅共享50 词元的请求后,接受后者,2,000 词元分支被淘汰──
 
-### Hatırlamalısınız.
+### 应记住的基准数值 (bunu akılda tutmanız gereken değerli değerler)
 
-- Llama 3.1 8B, H100, ShareGPT 1K istekleri: SGLang ~ 16,200 tok/s vs vLLM ~ 12,500 (~ 29% kenar).
-- Önceden ağır RAG (aynı sistem + aynı belge, farklı soru): SGLang'da 6.4x'e kadar.
-- Ses klonlama iş yükleri: 86,4% önbellek-cache hit oranı.
-- SGLang müşterilerinde üretim oranları: hızlı disiplinlere bağlı olarak %50-99'dur.
-- 2026'da 400.000+ GPU'da dağıtıldı.
+- Llama 3.1 8B、H100、ShareGPT 1K 提示词:SGLang 约16,200 tok/s,vLLM 约12,500,领先约29%──
+- Ön密集 RAG:相同系统提示词和文档、不同问题,SGLang en fazla 6.4 倍に ulaşmaktadır
+- 语音克隆工作负载: 前缓存命中中率 86.4%──
+- SGLang 客户生产命中率 ise %50-99'dur,
+- 2026 yılında 400.000+ blok GPU'ya dağıtıldı.
 
-### Sipariş aldı.
+### 顺序陷(Sunuç alındı)
 
-6.4x numarası, sürekli bir istek şablon siparişine dayanır.`[system, tools, context, history, question]`Bazı isteklerde ve`[system, context, tools, history, question]`Bir insan için ortak bir önlük gibi görünen şey, kök ağacının iki farklı sırasıdır.
+6.4 倍依赖一致的提示词模板顺序――如果客户端部分请求使用 `[system, tools, context, history, question]`, diğer istekler kullanmak `[system, context, tools, history, question]`, ağaçlarda paylaşım yapılması mümkün değil.
 
-Mühendislik Lever: Cevap şablonunuz bir önbelleğe açılır. Düzenlemeyi düzeltin. Değişmez olan her şeyi (sistem, araçlar, şemalar) önce koyun. Ardından geri alım bağlamını koyun. Kullanıcı sorusunu sonuna koyun. Dinamik içeriği önlükte bırakmayın.
+工程师能控制的是:提示词模板就是缓存键──固定顺序,把系统提示词、工具、模式等不变内容放最前,然后放检索上下文,用户问题最后──不要把动态内容穿插到前中──
 
-Araştırmadan gerçek bir durum: Kaynağabilir önlükten dinamik içeriği taşımak bir değişiklikte bir dağıtımın %7'ten %74'e kadar kaynağa ulaşma oranını aldı.
+Araştırmalarda gerçek örnek: Bir kez hareketli içerik kaydedilebilir bir değişimden geçince, bir görev için kaydedilebilir bir kaydedilme oranı %7'ten %74'e yükseltilsin.
 
-### RadixAttention'ın kazanıp kaybettiği yer
+### RadixAttention'ın üstünlükleri ve sınırları
 
-Kazanç:
-- RAG (aynı bir alıntı önbellek, farklı soru).
-- Ajanlar (aynı araç şemeleri, farklı sorgular).
-- Uzun sistem mesajıyla sohbet edin.
-- Tekrarlanan preambulları olan ses/görüş iş yükleri.
+Yararlı bir sahne:
+- RAG: Aynı inceleme öncü içeriği, farklı sorunlar.
+- 智能体: Aynı araç modusu, farklı sorular..
+- 带长系统提示词的聊天──
+- Ön导内容重复的语音和视觉工作负载──
 
-Kayıplar (vLLM seviyesindeki geçiş seviyesine geri döner):
-- Tek çekim generasyonu, benzersiz isteklerle (kod tamamlanması, sistem isteksiz açık sohbet).
-- Dinamik istekler, her istek için eşsiz içeriği önbellek içine bırakır.
+无优势、吞吐量 VLLM 水平's منظر'a geri dönmek:
+- 提示词的独特单次生成,如代码补全、无系统提示词的开放聊天──
+- Her dileğin önündeki benzersiz içerikli hareketli ipuçları vardır.
 
-### Neden bu sadece çekirdek sorunu değil, bir programlayıcı sorunu
+### Neden bu bir düzenleyici sorunu, sadece bir çekirdek sorunu değil?
 
-KV yeniden kullanımı bir çekirdek hilesi olarak uygulayabilirsiniz. SGLang'ın anlayışı, tekrar kullanımı yalnızca programcı sıcak dalın oturucuunu tutursa ödenecektir. Saf bir "daha kullanılabilirse yeniden kullan" politikası, önbelleği karışık yük altında hızlandıracak. Radiks ağacı indeksi programcısı çekirdek hilesini% 29 üretim kenarına çeviren şeydir.
+KV 复用可实现为内核技巧──SGLang'ın görüşü şudur: Sadece düzenleyici sıcaklık bölümü kalmak için, tekrar kullanmak sadece yararlıdır──sadece  复用策略混合负荷下缓存动化──基数树索引的调度器,才将内核技巧变成29% 的生产优势──
 
-### VLLM ile etkileşim
+### VLLM ile ilişki
 
-İki sistem de sıkı bir rekabetçi değildir.`--enable-prefix-caching`SGLang'ın tüm yığını radix-birincidir; vLLM onu aşıladı. Önceden yeniden kullanımı ile egemen olan iş yükleri için, SGLang varsayılan olarak kalır.
+两者并非严格对立──2026年,vLLM 增加前缓存(`--enable-prefix-caching`) ve缓存感知路由器,即 Rust 实现的 vLLM Router。差距缩小而未完全消失:SGLang 整个技术以基数树为先,vLLM 则是后加──在前复用主导工作负载中,SGLang 仍然默认选择;没有明显前模式的通用服务中,vLLM 仍相当或更好──
 
 ```figure
 roofline
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-`code/main.py`Oyuncak bir radix-tree KV önbelleği ek olarak iki politika ile bir programlayıcı: FCFS ve önbelleği farkındadır. Her ikisinden de aynı iş yükünü çalışır, önbelleği önbelleği isabet oranı ve özet delta raporları.
+`code/main.py`实现简化基数树 KV 缓存与两种调度策略:FCFS 和缓存感知──; 报告前缓存命中率及吞吐量差,再运行顺序打乱的负载,展示6.4倍优势如何崩──;
 
-## Gönder
+[Inside an LLM Serving GPU](https://aiengineeringfromscratch.com/inside-an-llm-serving-gpu?workload=shared&shared=4096)交互例, gerçek L4 运行中的基数缓存的示范――四分组各自拥有4,096 词的系统提示词――每个组的第一请求会计算其提示词;当该提示词仍然留在缓存中时,同组后续请求只需计算128 词的问题――关闭基数缓存后,中位首词的延迟会从479 ms 跃升至 14,706 ms――
 
-Bu ders bize çok yararlı .`outputs/skill-radix-scheduler-advisor.md`. İş yükünün bir açıklaması (sürekli şablon şekli, geri alım örneği, eş zamanlı kiracı sayısı) verildiğinde, SGLang'ın kabul edilmesi için bir sürekli sipariş reçetesini ve bir git/götürme reçetesini üretir.
+## 交付成果(Gemiş Yap)
 
-## Egzersizler
+本课产 出 `outputs/skill-radix-scheduler-advisor.md` İş yükü açıklamasına göre, şu cümleden: 提示词模板形态、检索模式、并发租户数, 提示词排序方案, SGLang'ın kabul edilmesinin yanı sıra sonuçlar.
 
-1. Çık .`code/main.py`. Aynı iş yükü üzerinde FCFS ve cache-conscious'i karşılaştırın.
-2. Çalışma yükünü değiştir , böylece istekler rastgele dönüştürülür .`[system, tools, context]`- Tekrar çalış.
-3. Llama 3.1 8B'de bir radix dalı olarak 2.000 tokenlik bir sistem istekçiyi tutmanın HBM maliyetini hesaplayın. Önceden yeniden kullanılmadan 16 dizi bir parti maliyetine karşılaştırın.
-4. SGLang RadixAttention makalesini okuyun. Üç cümle ile açıklayın, neden ağaç şeklinde LRU'nun çıkarılması, ağır yük altında blok şeklinde LRU'yu yener.
-5. Bir müşteri sadece %8'lik bir önbelleğe rastlanan oranı rapor ediyor.
+## 练习(Eğitimler)
 
-## Anahtar Terimler
+1. 运行  İşlem`code/main.py`◊ Aynı yük üzerinde FCFS ile kassa algılama karşılaştırıldığında, fark ön doldurma tasarrufu ̊ çözme tasarrufu ̊ veya sıra gecikmesi?
+2. 修改负载,随机打乱提示词中 `[system, tools, context]`Ne zaman değişecek? Neden?
+3. 计算 Llama 3.1 8B 2000 词元系统提示词作为基数树一个分支持长期存在的HBM 成本,与不复用前的16 序列批次比较──
+4. 阅读 SGLang RadixAttention 论文,用三句话解释前密集负载下,树状 LRU 淘汰为何优于块状 LRU。
+5. Müşteri raporunda, yaşam beklentisi oranı sadece %8'dir.
 
-| Term | What people say | What it actually means |
+## 关键术语(Key Terms)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| RadixAttention | "the SGLang thing" | KV cache indexed as a radix tree so shared prefixes reuse blocks |
-| Radix tree | "compact trie" | Tree where each node owns a token range and its KV blocks |
-| Cache-aware scheduler | "hot-branch-first" | Scheduler that prefers requests sharing the resident branch |
-| Prefix-cache hit rate | "how much of your prompt was free" | Fraction of prompt tokens served from reused KV blocks |
-| FCFS | "first-come first-served" | Default scheduling that breaks prefix locality |
-| Branch-level LRU | "evict the leaf" | Eviction policy matched to radix shape |
-| Prompt template ordering | "the cache key" | The prompt's component order determines what the tree can share |
-| System prompt pinning | "resident prefix" | Keep the immutable system portion pinned to avoid eviction thrash |
+| RadixAttention | “SGLang 那个机制” | 用基数树索引 KV 缓存，共享前缀复用块 |
+| 基数树（Radix tree） | “压缩字典树” | 每节点拥有词元范围及其 KV 块的树 |
+| 缓存感知调度器（Cache-aware scheduler） | “热门分支优先” | 优先处理共享驻留分支的请求 |
+| 前缀缓存命中率（Prefix-cache hit rate） | “提示词有多少免费” | 由复用 KV 块提供的提示词词元比例 |
+| 先来先服务（FCFS） | “先到先服务” | 会破坏前缀局部性的默认调度 |
+| 分支级 LRU（Branch-level LRU） | “淘汰叶子” | 与基数树形状匹配的淘汰策略 |
+| 提示词模板顺序（Prompt template ordering） | “缓存键” | 提示词组成部分的顺序决定树能共享什么 |
+| 系统提示词固定驻留（System prompt pinning） | “驻留前缀” | 固定不变系统部分，避免反复淘汰抖动 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [SGLang GitHub](https://github.com/sgl-project/sglang) kaynak ve belgeler.
-- [SGLang documentation](https://sgl-project.github.io/) Radixİzdenme ve programlama detayları.
-- [SGLang paper — Efficiently Programming Large Language Models (arXiv:2312.07104)](https://arxiv.org/abs/2312.07104) tasarım referansı.
-- [LMSYS blog — SGLang with RadixAttention](https://www.lmsys.org/blog/2024-01-17-sglang/) Referans sayıları ve programcı mantıklılığı.
-- [vLLM — Prefix Caching](https://docs.vllm.ai/en/latest/features/prefix_caching.html) vLLM'nin kendi radikal uygulaması, karşılaştırma için.
+- [SGLang GitHub 仓库](https://github.com/sgl-project/sglang): Source code & documentation:
+- [SGLang 文档](https://sgl-project.github.io/)Radiks Dikkat ile düzenleme detayları
+- [SGLang 论文：高效编程大语言模型（arXiv:2312.07104）](https://arxiv.org/abs/2312.07104): tasarım referansı
+- [LMSYS 博客：带 RadixAttention 的 SGLang](https://www.lmsys.org/blog/2024-01-17-sglang/):基准数值与调度依据──
+- [vLLM：前缀缓存](https://docs.vllm.ai/en/latest/features/automatic_prefix_caching/):vLLM  kendini de bir kök sayı ağacının gerçekleşmesi, karşılaştırmak için

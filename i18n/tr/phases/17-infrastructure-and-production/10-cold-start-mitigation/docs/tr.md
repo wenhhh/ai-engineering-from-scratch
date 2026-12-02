@@ -1,130 +1,130 @@
-# Serversiz LLM'ler için soğuk başlangıç azaltma
+# 无服务器 LLM 的冷启动缓解(Serverless LLM için soğuk başlangıç azaltma)
 
-> 20 GB model görüntüsü soğuktan servise gitmek için 5-10 dakika (7B) ile 20+ dakika (70B) sürer. Gerçek bir sunucu olmayan dünyada, bu bir                                                                                                                                                                                                                                                            Yumuşaklaştırmalar beş katman üzerinde çalışır: önceden ekilmiş düğüm görüntüleri (AWS'de Bottlerocket, iki hacimli ark), model akışı (NVIDIA Run:ai Model Streamer, vLLM'de doğuşcu), GPU bellek anlık çekme (Modal kontrol noktaları, 10 kat daha hızlı yeniden başlatma), sıcak havuzlar (`min_workers=1`Bu ders, beş katı ölçmeyi, bütçeyi ve yığmayı öğretir. Bu ders, beş katı ölçmeyi, bütçeyi ve yığmayı öğretir.
+> Büyük model soğuk durumdan hizmet sunma süreci birkaç dakika: Yeni bölümdeki 70B model ilk sözcük üretir.`min_workers=1`)、分层加载(ServerlessLLM'nin NVMe→DRAM→HBM 流水线,延迟降低10-200 倍),外加第六种进阶模式,即传输输输入词元(KB) KV 缓存(GB) 'ın在线迁移。Modal 公布的冷启动下限为 2-4s,Baseten 默认 5-10s,预热后低于一秒──本课教你测量、规划预算并叠加这层五──
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy cold-start path simulator)
-**Prerequisites:** Phase 17 · 02 (Inference Platform Economics), Phase 17 · 03 (GPU Autoscaling)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (标准库，简化冷启动路径模拟器)
+**Prerequisites:** 阶段 17 · 02（推理平台经济性，Inference Platform Economics）、阶段 17 · 03（GPU 自动扩缩容，GPU Autoscaling）
+**Time:** ~60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Soğuk başlangıç hafifletme sisteminin beş katmanını sıralayın ve her katman için bir araç veya model belirleyin.
-- 70B modelinde toplam soğuk başlangıç zamanı (nod sağlanması) + (koşul yükleme ağırlıkları) + (koşul yükleme ağırlıkları) + (motor başlangıcı) toplamı olarak hesaplayın.
-- Canlı göçün neden KV önbelleği değil girme jetonları (KB) aktardığını ve cezanın ne olduğunu (yağnadan hesaplama) açıklayın.
-- Sıcak havuz pazarlama oranını (sürük GPU için ödeme veya soğuk başlangıç kuyruk kabul) ve SLA eşiğini belirtin.`min_workers > 0`İhtiyaclı olur.
+- 列出冷启动缓解的五层,并为每层出一个工具或模式──
+- 70B modelinde, oluşturma noktasına göre, yükleme ve yükleme, HBM'ye yükleme ve motor başlatma süresi hesaplanır.
+- 解释在线迁移为何传输输入词元(KB) 缓存(GB) ではなく KV 缓存(GB),以及代价是重新计算──
+- Açıklama: ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒  ⇒ ⇒ ⇒   ⇒     ⇒       ⇒                                                                                                                                                                                                                                                                                 `min_workers > 0`SLA  değerı。
 
-## Sorun
+## 问题背景 (Problem)
 
-Sunucusuz LLM son noktası gece içinde sıfıra yükselmiş.
+无服务器 LLM 端点夜间缩容容容到零,早晨 8 点流量突增──第一个请求等待下列过程:
 
-1. Karpenter, GPU düğümünü 45-60s'a kadar sağlıyor.
-2. Kontener, ağırlıkları olan 30 GB görüntü çekir: 120-300s.
-3. Motorun ağırlıkları HBM'ye yüklenmesi: model boyutuna ve depolama hızına bağlı olarak 45-120s.
-4. vLLM veya TRT-LLM CUDA grafiklerini initializer, KV önbelleği havuzu, tokenizer: 10-30s.
+1. Karpenter  GPU'yu oluşturmak 节点:45-60s。
+2. 容器拉取带权重的30 GB 镜像:120-300s──
+3. Motor HBM:45-120'e yüklenecek, model boyutuna ve depolama hızına bağlıdır.
+4. VLLM veya TRT-LLM başlangıç CUDA 图、KV 缓存池、分词器:10-30s。
 
-Toplam: 220-510s (yaklaşık 3-8 dakika) bir token geri gelmeden önce. SLA 2s.`min_workers=1`Bu yüzden, bu işlemler, bir kullanıcı tarafından yapılan veya yapılmayan bir işlem için kullanılır.
+总计 220-510s,约 3-8 分钟,才返回一个词元,而SLA是2s──部署预热池(`min_workers=1`) sonra, sorun kaybolmuş gibi görünüyor, ama şimdi tüm zaman boyunca bir blok boşluk için GPU ödemek zorunda.
 
-Soğuk başlangıç hafiflemesi, her zaman aktif olanların gecikmesini yaklaşırken sunucusuz ekonomisini nasıl koruyacağımızdır.
+Soğuk başlatma hafiflemesi, hizmetsiz ekonomisini korumak ve aynı zamanda sürekli açık hizmetin gecikmesine yaklaşmak için amaçlanmıştır.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### Katman 1  önceden tohumlanmış düğüm görüntüleri (Bottlerocket)
+### 第 1 层:预置节点镜像(Layer 1  önceden tohumlanmış düğüm görüntüleri,Bottlerocket)
 
-AWS'de Bottlerocket'ın iki hacmelik mimarisi işletim sistemini verilerden ayırır.`EC2NodeClass`Yeni düğümler yerel NVMe'de ağırlıklarla başlatılır  adım 2 ve 3'ün bir kısmı ortadan kaybolur. Karpenter ile doğuştan çalışır. Tipik tasarruf: büyük modeller için soğuk başlangıç başına 2-4 dakika.
+AWS Bottlerocket 双卷架构将操作系统与数据分开.`EC2NodeClass`Yeni bölümün başlatma sırasında, yeni bölümün başlatma sırasında, ikinci ve üçüncü adımların bir kısmı kayboldu.
 
-GCP'de eşdeğer: önceden pişirilmiş konteyner katmanları ile özel VM görüntüleri. Azure'da: aynı desenle yönetilen disk anlık görüntüleri.
+GCP karşılama şablonları, bir depolama katmanının kendiliğinden tanımlanmış VM 鏡像, Azure 則相同模式的托管磁盘快照.
 
-### Katman 2  model akışı (Run:ai Model Streamer)
+### 第2 层:模型流式加载(Layer 2  model akışı,Run:ai Model Streamer)
 
-İlk talebi cevaplamadan önce tüm dosyayı yüklemek yerine, GPU bellek tabakasından tabakaya akış ağırlıklarını akışlatın ve ilk transformatör bloğu oturan olduğu anda işlem yapmaya başlayın. NVIDIA Run:ai Model Streamer vLLM 2026'da doğuştan gönderir. S3, GCS ve yerel NVMe ile çalışır.
+Tam dosya yüklenmeden önce ilk talebe cevap vermesi gerekir, ancak öncelikle GPU'ya yükleme yüklenir.
 
-### Katman 3  GPU hafıza anlık görüntüleri (Modal)
+### 第 3 層:GPU 显存快照(Layer 3  GPU hafıza anlık görüntüleri,Modal)
 
-Modal, ilk yüklenmeden sonra GPU durumunun kontrol noktasını (koşmalar, CUDA grafikleri, KV önbelleği bölgesi) alır. Sonrasında yeniden başlatılan HBM  10x daha hızlı olarak doğrudan deserialize olur. Bu "sıcak bir GPU'yu 2 saniye içinde başlatmak" için en yakın şeydir.
+Modal ilk yüklenmesinden sonra GPU  durumu için üretim kontrol noktası, ağırlık, CUDA 图、KV 缓存区域ı dahil olmak üzere.
 
-### Katman 4  sıcak havuzlar (min_workers=1)
+### 第4 层:预热池(Durum 4  sıcak havuzlar,min_workers=1)
 
-En basit hafifleme: her zaman bir kopya hazır tutun.$0.85-$1.50/saat 30s soğuk başlangıçtan kaçınmak için) ve büyük olanlara karşı kibar (5 dakikalık soğuk başlangıçtan kaçınmak için 4 $ / saat ödeyin).
+En basit çözüm ise, her zaman bir kopyasını hazır tutmak, GPU'nun bir bloku için maliyetli bir işlem yapmak.$0.85-$1.50/小时避免30s Cold start;大模型更划算:花 $4/小时避免5分冷启动──通常70B+ 模型要求 TTFT P99 <60s 时,就必须有预热池──
 
-### Katman 5  Katmanlı yükleme (ServerlessLLM)
+### 第 5 层:分层加载(Layer 5  katmanlı yükleme,ServerlessLLM)
 
-ServerlessLLM depolama bir hiyerarşi olarak değerlendiriyor: NVMe (hızlı ama büyük), DRAM (ortaya ancak katlı), HBM (küçük ama anlık). Ağırlıklar önceden DRAM'a yüklenir; talep üzerine yükleme HBM'ye. Kağıt soğuk yüklerde naif disk-HBM'ye karşı 10-200x gecikme azaltımı rapor ediyor. Üretim kabulü erken ama vLLM ile entegrasyonlar var.
+ServersizLLM depolama bölümü:NVMe 快且容量大,DRAM 中等并承担中层,HBM 小但访问即时――权重预载到DRAM,再按需载入HBM──论文报告,相比简单磁盘到HBM 加载,冷加载延迟降低10-200倍──生产采用仍在早期,但已有vLLM 集成──
 
-### Katman 6  canlı göç (bonus modeli)
+### 第 6 层:在线迁移,额外模式(6 层  canlı göç,bonus modeli)
 
-Bir düğüm bulunmadığında (spot eviction, node drain), geleneksel bir örnektir soğuk başlatma ve başka bir kopya ve dren talep kuyruk. Canlı göç giriş jetonlarını (kilobit) model yüklenmiş bir hedefe taşıyor ve KV önbelleğini hedefte yeniden hesaplar. Yeniden hesaplama, ağ üzerinden GB KV önbelleğini aktarmaktan daha ucuz.
+节点因竞价实例回收或排空而不可用时,传统模式是冷启动另副本,并排空请求队列──在线迁移(Live migration) Word元输入,只有数 KB,移至已加载模型的目标节点,再在那里重算 KV 缓存──重算通过网络传输数 GB 的 KV 缓存便宜,适用于分离式部署──
 
-### Sıcak havuz matematikleri
+### 预热池计算(Sıcak havuz matematikleri)
 
-P99 TTFT SLA'sı 2s'li bir servis için, soru "sıcak havuz evet/hayır" değil "ne kadar sıcak kopya ve hangi yollar onları alır".
+P99 TTFT SLA 2s hizmetleri için, soru, ön ısı havuzunu gereklilik olup olmadığı değil, hangi yollara ne kadar ön ısı destek verilmesi ile ilgili değil.
 
-- Yüksek değerli etkileşim yolları (canlı sohbet, sesli ajan): `min_workers=1-2`- Evet .
-- Arka planlı parti yolları (gece sınıflandırması): ölçekle sıfır arasında kabul edilir, 5-10 dakika soğuk başlangıç kabul edilebilir.
-- Premium seviye: `min_workers`Özel kapasiteye sahip kiracı başına.
+- Yüksek değerli iletişim yolları, örneğin:`min_workers=1-2`- Evet.
+- 后台批处理路径,如夜间分类:允许缩到零,可接受 5-10 分冷启动──
+- Yüksek sınıf ödeme alanı:`min_workers`, özel kapasite kullanmak
 
-### Optimize edilmeden önce ölçme
+### Önbölüm yeniden iyileştirme (Önemlendirme yapmadan önce ölçme)
 
-70B modeli için taze bir düğüm üzerinde soğuk başlangıç anatomisi (önergeci):
+Yeni noktada 70B  model soğuk başlatılır parçalanmak, aşağıdaki örnekler için:
 
-| Phase | Time | Mitigation |
+| 阶段 | 时间 | 缓解措施 |
 |-------|------|-----------|
-| Node provision | 50s | Bottlerocket + pre-seeded image, warm pool |
-| Image pull | 180s | Pre-seeded data volume (eliminate) |
-| Weights to HBM | 75s | Model streamer (halve); GPU snapshot (eliminate) |
-| Engine init | 20s | Persistent CUDA graph cache |
-| First forward | 3s | Min inherent latency |
-| **Total cold** | **328s** | |
-| **Total with mitigations** | **~15s** | 22x reduction |
+| 节点创建 | 50s | Bottlerocket + 预置镜像、预热池 |
+| 镜像拉取 | 180s | 预置数据卷，可消除 |
+| 权重载入 HBM | 75s | 模型流式加载减半；GPU 快照消除 |
+| 引擎初始化 | 20s | 持久化 CUDA 图缓存 |
+| 首次前向 | 3s | 固有延迟下限 |
+| **原始冷启动总计** | **328s** | |
+| **缓解后总计** | **~15s** | 降低 22 倍 |
 
-### Hatırlamalısın numaralar
+### 应记住的数值 (Hatırlamalısın)
 
-- Modal soğuk başlangıç: 2-4 saniye (GPU çabuk çekimleri ile).
-- Baseten standart soğuk başlangıç: 5-10 saniye; ön ısınma ile alt saniye.
-- Çiğ 70B soğuk başlangıç: 3-8 dakika.
-- Run:ai Model Streamer: ~ 2x ağırlık yük hızlandırması.
-- ServersizLLM katlı yükleme: 10-200 kat daha az gecikme (kağıt sayıları).
+- Modal soğuk başlatma:2-4s, GPU kullan 快照。
+- Baseten 默认冷启动:5-10s,预热后低于一秒──
+- İlk 70B soğuk başlatma: 3-8 dakika.
+- Run:ai Model Streamer:权重加载约加速 2倍──
+- ServersizLLM 分层加载:延迟降低 10-200 倍,为论文数值──
 
 ```figure
 cold-start-pipeline
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-`code/main.py`Her bir hafifleme ile ve olmadan soğuk başlangıç yolunu modellemektedir.
+`code/main.py`Açılış ve kapanış sırasında soğuk açılış yollarının oluşturulması, raporlama toplam zaman tüketimi, ısınma havuzlarının maliyetleri ve sonrası ısınma havuzlarının geri kazanma maliyetinin ötesinde  ırmaklık talep oranı için yapılan farklı tedbirler için.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-cold-start-planner.md`SLA, model boyutu ve trafik şekli göz önüne alındığında, hangi hafiflemeleri toplayacağını seçer.
+本课产 出 `outputs/skill-cold-start-planner.md`SLA 、 model boyutuna ve akım biçimine göre, hangi hafifleme önlemlerini seçmek için bir araya getirilmelidir.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`SLO'da ek talep düşüşleri ile soğuk başlangıç vergisini ödemekten daha ucuz olan bir sıcak kopyasının karşılığı olarak, eşitlik oranını hesaplayın.
-2. 3s'lik P99 TTFT SLA ile 13B modelini kullanın.
-3. Bottlerocket öncesi çekim görüntü çekimi ortadan kaldırır, ancak ağırlıklar hala anlık hbm'den yüklenir. Anlık hbm'nin 7 GB/s'de okunması durumunda 70B modeli için duvar saati hesaplayın.
-4. Sunucusuz sağlayıcı GPU anında görüntüler sunuyor (Modal) ve ekibiniz "anında görüntüler PII sızdırıyor" diye reddediyor.
-5. Bir katlı sıcak havuz politikası tasarlayın: ücretli kullanıcılar, deneme kullanıcıları ve seri iş yükleri için kaç sıcak kopya? Matematik gösterin.
+1. 运行  İşlem`code/main.py`◊ hesaplama talep oranı ne kadar ulaştığında, soğuk başlatma nedeniyle ödenen ekstra SLO                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     
+2. 部署 13B 模型,P99 TTFT SLA 为 3s──选择能达到目标、层数最小的缓解组合──
+3. Bottlerocket 预置消除镜像拉取,但权重仍需从快照载入HBM──快照后端 NVMe 读取为7GB/s 时,计算70B 模型实际耗时──
+4. 无服务器服务商 Modal 提供 GPU 快照,团队以快照泄露个人身份信息(PII) 为由拒绝──论证
+5. 设计分档预热池策略:付费用户、试用用户、批处理负载各需要多少预热副本?展示计算──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Cold start | "the big pause" | Time from request to first token on a fresh replica |
-| Warm pool | "always-on minimum" | `min_workers >= 1` to keep at least one replica ready |
-| Pre-seeded image | "baked AMI" | Node image with container weights pre-resident |
-| Bottlerocket | "AWS node OS" | AWS container-optimized OS with dual-volume snapshot support |
-| Model streamer | "streaming load" | Overlap weights I/O with compute setup |
-| GPU snapshot | "checkpoint to HBM" | Serialize post-load GPU state; deserialize on restart |
-| Tiered loading | "NVMe + DRAM + HBM" | Hierarchy of storage tiers; load on demand |
-| Live migration | "move tokens" | Transfer input (KB), recompute KV on destination |
-| `min_workers` | "warm replicas" | Serverless minimum keep-alive count |
-| Scale-to-zero | "full serverless" | No cost when idle; accept full cold-start tax |
+| 冷启动（Cold start） | “长时间停顿” | 新副本从请求到首词元的时间 |
+| 预热池（Warm pool） | “最少常开实例” | `min_workers >= 1`，至少一个副本就绪 |
+| 预置镜像（Pre-seeded image） | “预制 AMI” | 容器权重预先驻留的节点镜像 |
+| Bottlerocket | “AWS 节点系统” | AWS 面向容器优化的操作系统，支持双卷快照 |
+| 模型流式加载器（Model streamer） | “流式加载” | 重叠权重 I/O 与计算准备 |
+| GPU 快照（GPU snapshot） | “恢复检查点到 HBM” | 序列化加载后 GPU 状态，重启时反序列化 |
+| 分层加载（Tiered loading） | “NVMe + DRAM + HBM” | 存储层级结构，按需加载 |
+| 在线迁移（Live migration） | “移动词元” | 传输 KB 级输入，在目标重算 KV |
+| `min_workers` | “预热副本数” | 无服务器最少保活数量 |
+| 缩容到零（Scale-to-zero） | “完全无服务器” | 空闲不收费，但承担完整冷启动代价 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Modal — Cold start performance](https://modal.com/docs/guide/cold-start) Modal'ın yayınladığı referans değerleri ve kontrol nokta mimarisi.
-- [AWS Bottlerocket](https://github.com/bottlerocket-os/bottlerocket) Önceden ekilen veri hacmi anında görüntüsü örneği.
-- [NVIDIA Run:ai Model Streamer](https://github.com/run-ai/runai-model-streamer) hesaplama ayarıyla birlikte örtüşen ağırlıklar yüklenir.
-- [Baseten — Cold-start mitigation](https://www.baseten.co/blog/cold-start-mitigation/)                                                                                                                                                                                                                                                              
-- [ServerlessLLM paper (USENIX OSDI'24)](https://www.usenix.org/conference/osdi24/presentation/fu) Dört katlı yükleme tasarımı.
-- [NVIDIA — Disaggregated LLM Inference on Kubernetes](https://developer.nvidia.com/blog/deploying-disaggregated-llm-inference-workloads-on-kubernetes/) ayrıntılı yerleştirmeler için canlı göç.
+- [Modal：冷启动性能](https://modal.com/docs/guide/cold-start): açık temel ve kontrol nokta yapı
+- [AWS Bottlerocket 仓库](https://github.com/bottlerocket-os/bottlerocket)Önceden belirtilen veriler:
+- [NVIDIA Run:ai Model Streamer 仓库](https://github.com/run-ai/runai-model-streamer)Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzerine Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Üzer Ü
+- [Baseten — 冷启动（Cold starts）](https://docs.baseten.co/deployment/autoscaling/cold-starts) 预热操作指南。
+- [ServerlessLLM 论文（USENIX OSDI'24）](https://www.usenix.org/conference/osdi24/presentation/fu):分层加载设计──
+- [NVIDIA：Kubernetes 上的分离式 LLM 推理](https://developer.nvidia.com/blog/deploying-disaggregated-llm-inference-workloads-on-kubernetes/): Bölünmüş Birimlerin Çevrimiçi Migrasyonu

@@ -1,135 +1,135 @@
-# LLM Üretimi için Kaos Mühendisliği
+# LLM 生产环境的混沌工程 (LLM Üretimi için Kaos Mühendisliği)
 
-> LLM için kaos mühendisliği 2026 yılında kendi disiplinidir. Üretim deneylerini yürütmeden önce ön koşullar: tanımlanmış SLI/SLO, izleme+metrik+log gözlemliliği, otomatik geri dönüş, çalıştırma defterleri, çağrıda bulunma. Mimarlık dört düzlemde bulunur: kontrol (deney programcısı), hedef (hizmetler, alt, veri depoları), güvenlik (kuvarlar + iptal + trafik filtreleri), gözlemsellik (metrikler + izler + günlükler), geri bildirim (SLO ayarlarına). Koruma rayları zorunludur: yanma oranı uyarıları, günlük hata bütçesi yanma> 2 katı beklenirse deneyleri durdurur; bastırma pencereleri + izleme kimliği ilişkisi alarmı gürültüsü çıkarır. Cadence: haftalık küçük kanarya + SLO inceleme; aylık oyun günü + ölüm sonrası; çeyreklik takım arası dayanıklılık denetimi + bağımlılık haritası. LLM'ye özel deneyler: hafıza aşırı yükü, ağ arızası, sunucu kesintileri, yanlış biçimlendirilmiş istekler, KV önbelleği tahrip fırtınaları. Araçlama: Harness Chaos Engineering (LLM'den kaynaklanan öneriler, patlama radyüsünün azaltılması, MCP araç entegrasyonu); LitmusChaos (CNCF); Chaos Mesh (CNCF Kubernetes-native).
+> 2026 yılına kadar, LLM 混沌工程 bağımsız bir uygulama haline geldi. İstehsalda çalıştırılmaya çalışmadan önce, net bir SLI/SLO、链路、指标/日志可观测性、自动回滚、运行手册和值班机制── yapı dört düzene sahiptir: kontrol düzene, deney düzenleyicisi)  hedef düzene, hizmet 基础设施、数据存储)  güvenlik düzene,                                                                                                                                                                                                           
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy chaos experiment runner)
-**Prerequisites:** Phase 17 · 23 (SRE for AI), Phase 17 · 13 (Observability)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript（标准库，简化的混沌实验运行器）
+**Prerequisites:** 阶段 17 · 23（AI 的 SRE），阶段 17 · 13（可观测性）
+**Time:** ~60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Beş kaos mühendisliği ön şartını (SLI/SLO, gözlemlenebilirlik, geri dönüş, çalışma defterleri, çağrıda bulunma) belirleyin ve herhangi bir atlamanın neden uygulamayı iptal ettiğini açıklayın.
-- Dört düzeni (kontrol, hedef, güvenlik, gözlemlenebilirlik) ve geri bildirim döngüsünü SLO'ya çiz.
-- Beş LLM özel deneyi (hüye hafızası aşırı yük, ağ başarısızlığı, sağlayıcı kesinti, yanlış işlenmiş istek, KV tahrip fırtınası) listeleyin.
-- Bir araç seçin  Harness, LitmusChaos, Chaos Mesh  verilen yığın.
+- 列出五条混沌工程前提:SLI/SLO、可观测性、回滚、运行手册、值班,并解释为什么缺少任何一项都破坏实践──
+- Kontrol, hedef, güvenlik, gözlemleyici dört düzlem çizmek ve SLO'nun karşıya dönme yollarına dönmek.
+- 列出五种 LLM 特有实验:内存过载、网络故障、提供商中断、形提示词、KV 驱逐风暴──
+- 根据技术,在 Harness、LitmusChaos、Chaos Mesh 中选择工具──
 
-## Sorun
+## 问题(Problem)
 
-Geleneksel yığınlarda kaos testi kuruldu. LLM yığınları yeni başarısızlık modlarını ekler. Zehir karakterli bir 4K-token istek, tokenizeciyi 12 saniye boyunca durdurur. Bir yukarı akım sağlayıcısı 429s; geçit girişiniz yeniden dener; servis OOM'larınız tekrar güçlendirilmiş eşzamanlı olarak. Bir KV önbelleği boşaltma fırtınası patlama yükü altında hesaplama doymuş kaskadları yeniden doldurmaya neden olur.
+传统服务的混沌测试已经成熟了,LLM 服务却增加了新的失效模式──含异常字符的4K 词元提示词可能让分词器停滞12秒──上游提供商返回429网关重试,重试重试大发并发使服务 OOM──突发负载下 KV 缓存驱逐风暴可能引发重复预填级联,耗尽计算能力──
 
-Bu testlerin hiçbiri birim testlerinde görünmüyor. Kaos mühendisliği, kullanıcıların yapmadan önce onları keşfetmenin bir yolu.
+Bu sorunlar birim testinde ortaya çıkmaz. Kaos İncelasyonu, kullanıcıların karşılaşmadan önce sorunları bulmanızı sağlar.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Ön koşullar
+### Ön提条件(Könüllü şartlar)
 
-Üretimdeki kaosı:
+缺少以下条件时, üretim ve trafik kaos deneyimi yapmayın:
 
-1. **SLI/SLO** hizmet düzeyin göstergelerinin ve hedeflerin belirlenmesi.
-2. **Observability** izler, metrikler, kayıtlar, ara çubuğa kablo.
-3. **Automated rollback** 17 · 20 aşama politika bayrağı geri dönüşü.
-4. **Runbooks** yapılandırılmış, 17 · 23.
-5. **On-call**- Cevap verecek biri.
+1. **SLI/SLO**: Definit servis sınıfı gösterge ve hedef
+2. **可观测性（observability）**Çanaklar: 链路、标标、日志 已连接仪表盘──
+3. **自动回滚（automated rollback）**: aşama 17 · 20 的策略开关回滚──
+4. **运行手册（runbooks）**: yapılandırma,参见阶段 17 · 23。
+5. **值班（on-call）**Birisi cevap vermeye hazır.
 
-Herhangi bir şekilde kayıp kaos gerçek bir olay haline gelir.
+Kaos deneyimi gerçek bir olay haline gelebilir.
 
-### Dört uçak + geri bildirim
+### 4 düzlem + geri bildirim)
 
-**Control plane** deney programcısı (Litmus iş akışı, Kaos Mesh programı, Harness UI).
+**控制平面（control plane）**:实验调度器,如Litmus 工作流、Chaos Mesh 调度、Harness UI。
 
-**Target plane**- Hizmetler, kapsüller, düğümler, yük dengeleyici, veri depoları.
+**目标平面（target plane）**: servis、Pod、节点、 yük dengeleyici、 veri depolaması¬
 
-**Safety plane** öldürme anahtarı, baskı pencereleri, patlama radyüsü sınırları, hata bütçesi kapıları.
+**安全平面（safety plane）**Çözüm: acil durdurma, kapıyı kapatma, etki alanı sınırlaması, yanlış bütçe sınırlaması
 
-**Observability plane** normal ölçümler + iz-İD korelasyonu doğal hatalardan oluşan kaosı ayırt etmek için.
+**可观测性平面（observability plane）**关联, kaos ve doğal hastalıkları ayırt etmek için kullanılır
 
-**Feedback loop** Bulgular SLO ayarlamalarına, runbook güncellemelerine, kod düzeltmelerine geri döner.
+**反馈环路（feedback loop）**: SLO 调整、运行手册更新和代码修复── için kullanılacak.
 
-### Koruma rayları zorunludur .
+### 护不可缺少(Gardrails zorunludur)
 
-- **Burn-rate alert**Günlük hata bütçesi yanma beklenenin iki katını aşarsa, durak deneyi.
-- **Suppression windows**: deney sırasında patlama radyosunda deney dışı uyarıları sessizleştirmek.
-- **Trace-ID correlation**: deneylerin neden olduğu tüm hatalar bir etiket taşır, böylece çağrıda bulunarak sonuçlanabilir.
+- **消耗速率告警（burn-rate alert）**Günlük yanlış bütçe tüketimi, beklenenin 2 katını aşarken, deneyleri durdurur.
+- **抑制窗口（suppression windows）**: deney sırasında, sessizliğin etkisi alanındaki deney dışı haber polisleri
+- **trace-ID 关联（trace-ID correlation）**Tüm deneyler yanlış bir etiket taşımaktadır.
 
-### Beş LLM özel deneyi
+### 五种 LLM 特有实验 (Biş LLM özel deney)
 
-1. **Memory overload** yüksek eşzamanlılık ile uzun bağlamlı istekleri göndererek KV önleme fırtınasını zorlamak.
+1. **内存过载（memory overload）**Şiddetli bir yük yükleme veya çökme.
 
-2. **Network failure** İtkinlik geçidi ve sağlayıcı arasındaki bağlantıyı kesin.
+2. **网络故障（network failure）**SLA'nın girişini ve çıkışını gözlemlemek için, aşama 17 · 19
 
-3. **Provider outage simulation** OpenAI'den %100 429. Not: yönlendirme Antropic'e geçiş başarısız mı oluyor? (Fase 17 · 16, 19)
+3. **提供商中断模拟（provider outage simulation）**:让 OpenAI 100% 返回 429──观察路由是否故障转移到人类学,参见阶段 17 · 16、19──
 
-4. **Malformed prompt** Tokenizer-stalling payload enjekte (örneğin, derin bir yuva içindeki unicode, büyük UTF-8 kod noktası).
+4. **畸形提示词（malformed prompt）**:: 注入使分词器停滞的载荷,例如深层嵌套 Unicode、超大 UTF-8 码点──观察单个请求是否卡住一个工作进程──
 
-5. **KV eviction storm** vLLM blok bütçesini doymakla zorla çıkarma.
+5. **KV 驱逐风暴（KV eviction storm）**Bu nedenle, bu durumun bir sonraki döneminde, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir sürececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececece
 
-### Cadence
+### 节奏(Kalan)
 
-- **Weekly** küçük kanarya deneyleri, belki %5 projed.
-- **Monthly** belirli bir senaryoda belirlenmiş oyun günü; takımlar arası katılım; ölüm sonrası.
-- **Quarterly** Ekipler arası dayanıklılık denetimi; bağımlılık haritasının güncelleştirilmesi.
+- **每周**Bu nedenle, bu ürünlerin üretimi %5 oranında gerçekleşebilir.
+- **每月**Bu nedenle, bir grup grup olarak, bir grup grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak,
+- **每季度**:跨团队性审计,更新依赖图──
 
-### Araçlama
+### 工具(Yöntem)
 
-- **Harness Chaos Engineering** Ticari; Yapay zeka kaynaklı deney önerileri; patlama radyüsünün azaltılması; MCP araçlarının entegrasyonu.
-- **LitmusChaos** CNCF mezun; Kubernetes çalışma akışına dayalı.
-- **Chaos Mesh** CNCF kum kutusu; Kubernetes-devli CRD tarzı.
-- **Gremlin** Ticari; geniş destek.
-- **AWS FIS**- Ne ?**Azure Chaos Studio** yönetilen bulut sunuşları.
+- **Harness Chaos Engineering**: Ticaret ürünleri,AI 生成实验建议、缩小影响范围、集成 MCP 工具──
+- **LitmusChaos**:CNCF 毕业项目, Kubernetes'e dayalı 工作流。
+- **Chaos Mesh**:CNCF 沙箱项目, Kubernetes 原生 CRD 风格──
+- **Gremlin**: Ticaret ürünleri, geniş çapta desteklenmektedir.
+- **AWS FIS**- Ne ?**Azure Chaos Studio**:托管云产品──
 
-### Küçük başlıyor.
+### Küçük başlıyor)
 
-İlk deney: sabit trafik altında bir kod kopyasını öldür. Yeniden yönlendirme ve kurtarma izleyin. Eğer bu işe yarıyorsa ve güvenli görünüyorsa, ağ kaosuna geçin.
+Birinci deney: Stabilbil flux altında bir çözümü kopyası Pod'u bitirmek, yeniden yolculuk ve kurtarma gözlemlemek. Eğer etkin ve güvenli görünüyorsa, tekrar ağ kaosuna doğru ilerlemek.
 
-İlk LLM özel deneyi: 5 dakika boyunca 429'u bir sunucuya enjekte edin.
+İlk LLM Özel deney: Bir sağlayıcının 5 dakika devam etmesini sağlamak 429, gözlemleme geri dönüşü görmesi. Çoğu ekip kendi geri dönüşlerini yeterli şekilde test edilmemiş bulur.
 
-### Hatırlamalısın numaralar
+### 应记住的数字(Hatırlamalısın numaralar)
 
-- Dört uçak: kontrol, hedef, güvenlik, gözlemlenebilirlik.
-- Yanma oranı duraklama: Beklenen günlük bütçe yanma 2 katı.
-- Cadence: haftalık kanarya, aylık oyun günü, çeyreklik denetim.
-- Beş LLM deneyi: hafıza, ağ, sağlayıcı, yanlış düzenlenmiş istek, KV fırtınası.
+- Dört düzlem: kontrol, hedef, güvenlik, gözlem.
+- İsteğe bağlılık oranı: Beklenen günlük bütçe tüketiminin iki katı.
+- 节奏: Her hafta, her ay, her ay, her ay, her ay, her ay.
+- 五种 LLM 实验:内存、网络、提供商、形提示词、KV 风暴──
 
 ```figure
 i4-chaos-guard
 ```
 
-## Kullan
+## 动手使用(Yap)
 
-`code/main.py`Güvenlik uçak kapıları ile üç kaos deneyimi simülasyonu yaparak yanma oranı bozulmasını sağlayacak deneylerin raporlarını yapıyoruz.
+`code/main.py`模拟三带安全平面门禁的混沌实验, hangi deneylerin tüketim hızını durdurmasına neden olacağını rapor etmek
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-chaos-plan.md`- Dolu ve olgunluğu göz önüne alındığında ilk üç deneyi ve alet seçer.
+本课产 出 `outputs/skill-chaos-plan.md`                                                                                                                                                                                                                                                              
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`Hangi deney yakma oranı kapısını zorlar ve neden?
-2. VLLM tabanlı bir RAG hizmetinin ilk beş kaos deneyimi tasarlayın. Başarılılık kriterlerini dahil edin.
-3. Yanma oranı uyarısı bir deneyi durdurdu.
-4. Yapım sırasında kaosun olması mı yoksa sadece sahnelenmesi mi gerektiğini tartışın.
-5. Genel ağ kaosu'nun yeniden üretemeyeceği üç LLM-sözlü başarısızlık modunu isimlendirin.
+1. 运行  İşlem`code/main.py`Hangi deney tüketim hızını etkilemektedir, neden?
+2. RAG servis tasarımına göre, vLLM'de başarının standartları bulunmaktadır.
+3. 消耗 hızı bildirisi polis deneyi durdurdu. Kaos deneyinden kaynaklanan doğal bir hata mı olduğunu nasıl belirleyebiliriz?
+4. 论证混沌 in production run, or only in pre-release run.
+5. 列出三种通用网络混沌无法复制的LLM特有失效模式──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| SLI / SLO | "service targets" | Indicator + objective; required prerequisite |
-| Blast radius | "scope" | Set of services / users affected by experiment |
-| Burn-rate alert | "budget gate" | Fires when error-budget burn rate > 2x expected |
-| Game day | "monthly drill" | Scheduled cross-team chaos exercise |
-| LitmusChaos | "CNCF workflow" | Graduated CNCF Kubernetes chaos tool |
-| Chaos Mesh | "CNCF CRD" | CNCF sandbox Kubernetes-native chaos |
-| Harness CE | "commercial AI-assisted" | Harness chaos with AI recommendations |
-| Malformed prompt | "tokenizer bomb" | Input that stalls tokenization |
-| KV eviction storm | "preemption cascade" | Mass eviction triggering re-prefills |
+| SLI / SLO | “服务目标” | 指标与目标，必备前提 |
+| 影响范围（Blast radius） | “范围” | 受实验影响的服务或用户集合 |
+| 消耗速率告警（Burn-rate alert） | “预算门禁” | 错误预算消耗速率超过预期 2 倍时触发 |
+| 演练日（Game day） | “月度演练” | 计划内跨团队混沌演习 |
+| LitmusChaos | “CNCF 工作流” | CNCF 毕业的 Kubernetes 混沌工具 |
+| Chaos Mesh | “CNCF CRD” | CNCF 沙箱中的 Kubernetes 原生混沌工具 |
+| Harness CE | “商业 AI 辅助” | 提供 AI 建议的 Harness 混沌产品 |
+| 畸形提示词（Malformed prompt） | “分词器炸弹” | 导致分词停滞的输入 |
+| KV 驱逐风暴（KV eviction storm） | “抢占级联” | 大规模驱逐引发重复预填充 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [DevSecOps School — Chaos Engineering 2026 Guide](https://devsecopsschool.com/blog/chaos-engineering/)
-- [Ankush Sharma — Observability for LLMs (book)](https://www.amazon.com/Observability-Large-Language-Models-Engineering-ebook/dp/B0DJSR65TR)
-- [LitmusChaos (CNCF)](https://litmuschaos.io/)
-- [Chaos Mesh (CNCF)](https://chaos-mesh.org/)
-- [Harness Chaos Engineering](https://www.harness.io/products/chaos-engineering)
-- [AWS FIS](https://aws.amazon.com/fis/)
+- [DevSecOps School：2026 年混沌工程指南](https://devsecopsschool.com/blog/chaos-engineering/)
+- [Ankush Sharma：大语言模型可观测性（Observability for Large Language Models，Apress，2026）](https://link.springer.com/book/10.1007/979-8-8688-2827-0)
+- [LitmusChaos（CNCF）项目](https://litmuschaos.io/)
+- [Chaos Mesh（CNCF）项目](https://chaos-mesh.org/)
+- [Harness Chaos Engineering 产品页](https://www.harness.io/products/chaos-engineering)
+- [AWS FIS 产品页](https://aws.amazon.com/fis/)

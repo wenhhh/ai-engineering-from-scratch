@@ -1,140 +1,142 @@
-# Üretim Kvantılandırması  AWQ, GPTQ, GGUF K-kvantları, FP8, MXFP4/NVFP4
+# 生产量化(İsmin Kvantisi):AWQ、GPTQ、GGUF K-kvantları、FP8、MXFP4/NVFP4
 
-> Kvantisalizasyon biçimi evrensel bir seçim değildir  donanım, hizmet motor ve iş yükü fonksiyonu. GGUF Q4_K_M veya Q5_K_M, llama.cpp ve Ollama üzerinden teslim edilen CPU ve kenarına sahiptir. GPTQ aynı tabanda çoklu LORA'ya ihtiyaç duyduğunda vLLM'de kazanır. Marlin-AWQ çekirdekleri ile AWQ, en iyi Pass@1 ile 7B sınıfı modelinde, 2026'da veri merkezi üretimi için varsayılan  INT4'de ~741 tok/s'i sağlar. FP8 Hopper, Ada ve Blackwell'de orta yerde kalır  neredeyse kayıpsız ve yaygın olarak desteklenir. NVFP4 ve MXFP4 (Blackwell mikroskalingi) agresif ve blok başına onaylama gerektirir. İki tuzak ısırma ekibi: Kalibrasyon verileri dağıtım alanına eşleşmelidir ve KV önbelleği ağırlık kvantizasyonundan ayrıdır  AWQ dersi "Modem şimdi 4 GB'dır" üretim seri boyutlarında 10-30 GB KV önbelleğini unutur.
+> 量化 biçimi, hardware, servis motor ve çalışma yüküne bağlı olarak genel bir cevap yoktur. GGUF Q4_K_M veya Q5_K_M 通过 llama.cpp 和 Ollama 主导 CPU 与边缘部署──在 vLLM 上需要同一基础模型承载多个LoRA 时,GPTQ 占优──AWQ 搭配Marlin-AWQ 内核, 7B级模型上达到约741 tok/s,且INT4 Pass@1 最好,是2026年数据中心默认选择──FP8在Hopper、Ada、Blackwell 上仍折方案,接近无损的支持广泛──NVFP4 和MXFP4 是Blackwell 微缩微微微微微分化) 格格,相比,常规进进试验中VQ 配备组──两个数据集团:
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy memory and throughput comparison across formats)
-**Prerequisites:** Phase 10 · 13 (Quantization foundations), Phase 17 · 04 (Serving Engine Internals)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript (标准库，不同格式的显存与吞吐量简化比较)
+**Prerequisites:** 阶段 10 · 13（量化基础，Quantization foundations）、阶段 17 · 04（服务引擎内部机制，Serving Engine Internals）
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- 2026'da altı üretim kuantitasyon biçimi ve tatlı noktalarını isimlendirin.
-- Verilen donanım (CPU vs GPU, Hopper vs Blackwell), motor (vLLM, TRT-LLM, llama.cpp) ve iş yükünü seçin (rutinal sohbet, mantık, multi-LoRA).
-- Kaydedilen ağırlık belleğini hesaplayın ve seçilen biçim için KV önbelleği dokunulmamış olarak bırakın.
-- Domen trafiğinde kuantistik modelleri düşüren kalibrasyon veri kümesi tuzağını isimlendirin.
+- 6 çeşit üretim miktarlandırma biçimi ve 2026 yılının avantajları.
+- 根据硬件(CPU/GPU、Hopper/Blackwell)、引擎(vLLM、TRT-LLM、llama.cpp) 和负载(常规聊天、推理过程、多 LoRA) 选择格式──
+- 計算所選式省の权重显存,以及未影響のKV 缓存──
+- Bölge akımının ölçümsel modellerin bozulmasına yol açan bir kurumlama verisi tuzağından söz eder.
 
-## Sorun
+## 问题背景 (Problem)
 
-Kvantizasyon, hafıza ve HBM bant genişliğini azaltır, bu da tam olarak dekodlamanın ihtiyacı olan şeydir. FP16 70B modeli 140 GB ağırlıklıdır. Kvantize ağırlıkları INT4 (AWQ veya GPTQ) olarak ölçün ve model 35 GB  bir H100'e KV kaş için yerleştirilir.
+量化(quantization) azaltılmış 显存与HBM 带宽消耗,正好满足解码需求──FP16'ın 70B 模型权重为140 GB,量化到INT4(AWQ或GPTQ) 后为35 GB,能装入单块H100并留出KV 缓存空间──这很重要,因为128并发序列、2k 上下文时,只有KV 缓存就有20-30 GB──
 
-Ancak kuantizasyon ücretsizdir. Agresif kuantizasyon kaliteyi, özellikle akıl yürütme ağır görevlerde bozar. Farklı biçimler farklı motorlarla çalışır. Farklı donanımlar farklı hassasiyetleri yerli olarak destekler. 2026 biçimi hayvanat bahçesi gerçek ve başkalarının seçimini kopyalayamazsınız.
+Ancak, ölçüm ücretsizdir. Yüksek ölçüm, kaliteyi, özellikle de düşünme sürecinin yoğun görevlerini zarar verecektir.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### Altı format
+### 六种格式 (Altı biçim)
 
-| Format | Bits | Sweet spot | Engines |
+| 格式 | 位数 | 优势场景 | 引擎 |
 |--------|------|-----------|---------|
-| GGUF Q4_K_M / Q5_K_M | 4-5 | CPU, edge, laptops | llama.cpp, Ollama |
-| GPTQ | 4-8 | Multi-LoRA on vLLM | vLLM, TGI |
-| AWQ | 4 | Datacenter GPU production | vLLM (Marlin-AWQ), TGI |
-| FP8 | 8 | Hopper/Ada/Blackwell datacenter | vLLM, TRT-LLM, SGLang |
-| MXFP4 | 4 | Blackwell multi-user | TRT-LLM |
-| NVFP4 | 4 | Blackwell multi-user | TRT-LLM |
+| GGUF Q4_K_M / Q5_K_M | 4-5 | CPU、边缘设备、笔记本 | llama.cpp, Ollama |
+| GPTQ | 4-8 | vLLM 上的多 LoRA | vLLM, TGI |
+| AWQ | 4 | 数据中心 GPU 生产服务 | vLLM (Marlin-AWQ), TGI |
+| FP8 | 8 | Hopper/Ada/Blackwell 数据中心 | vLLM, TRT-LLM, SGLang |
+| MXFP4 | 4 | Blackwell 多用户服务 | TRT-LLM |
+| NVFP4 | 4 | Blackwell 多用户服务 | TRT-LLM |
 
-### GGUF  CPU/geze varsayılan
+### GGUF:CPU 与边缘默认选择(GGUF  CPU/edge öntanımlı)
 
-GGUF, kendi başına bir kuantitasyon şeması değil, bir dosya biçimidir. K-quant varianlarını (Q2_K, Q3_K_M, Q4_K_M, Q5_K_M, Q6_K, Q8_0) bir konteynere birleştirir. Q4_K_M ve Q5_K_M, üretim öntanımlılarıdır.
+GGUF aslında dosya biçiminde, ölçümsel olmayan bir çözümle, K-quant 变体 Q2_K、Q3_K_M、Q4_K_M、Q5_K_M、Q6_K、Q8_0 封装在同一容器中中.
 
-VLLM'de geçiş cezası: ~93 tok/s 7B  format GPU çekirdekleri için optimize edilmemiştir. Ulaştırma hedefi CPU/gez olduğunda GGUF kullanın.
+VLLM'de bir toplama hızı var: 7B yaklaşık 93 tok/s, çünkü biçim GPU'ya yönelik değildir.
 
-### GPTQ  vLLM'de çoklu LORA
+### GPTQ:vLLM 上的多 LoRA(GPTQ  vLLM'de çoklu LORA)
 
-GPTQ, kalibrasyon geçişine sahip bir eğitim sonrası kuantitasyon algoritmasıdır. Marlin çekirdekleri GPU'da (2.6x hızlandırma vs. Marlin olmayan GPTQ) hızlı hale getirir. ~712 tok/s 7B'de.
+GPTQ, eğitim sonrası ölçüm algoritmasıdır.
 
-GPTQ-Int4 vLLM'de LoRA adaptörlerini destekler. Eğer bir temel model ve 10-50 ince ayarlanmış variantları (her biri bir LoRA olarak) sunuyorsanız, GPTQ yolunuzdur. NVFP4 henüz 2026'ın başından itibaren LoRA'yı desteklemiyor.
+Özel avantajı ise GPTQ-Int4 vLLM  destek LoRA 适配器── if basic model on service 10-50 个微调变体,每个作为 LoRA,GPTQ 就是合适路径──截至2026年初,NVFP4 尚不支持 LoRA──
 
-### AWQ  veri merkezi GPU'sı varsayılan
+### AWQ:数据中心 GPU 默认选择(AWQ  veri merkezi GPU'sı varsayılan)
 
-Aktifleştirme-Aydın Ağırlık Kvantisalatı. Kvantisalat sırasında% 1 en iyi ağırlıkları korur. Marlin-AWQ çekirdekleri: 10.9x hızlandırma vs. naif. ~ 7B'de 741 tok/s, INT4 formatları arasında en iyi Pass@1.
+激活感知权重化 (Activation-aware Weight Quantization) 激活感知权重化 (Activation-aware Weight Quantization) 激活感知权重化 (Activation-aware Weight Quantization) 激活感知权重化) 激活感知权重化 (Activation-aware Weight Quantization) 激活感知权重化 (Activation-aware Weight Quantization) 激活感知权重化 (Activation-aware Weight Quantization) 激活感知权重化) 激活感知权重化 (Activation-aware Weight Quantization) 激活量化期间保护约1% 最显的权重──量化期间保护约1% 最显的权重── Marlin-AWQ 内核比朴素方案快 10.9倍;7B 约 741 tok/s,在INT4 格式中 Pass@1 最佳──
 
-Yeni GPU servisini seçmek için AWQ seçin, ancak çoklu LoRA (GPTQ) veya agresif Blackwell FP4 (NVFP4) ihtiyacınız yoksa.
+Yeni GPU  servis seçmeli AWQ, ancak çok fazla LoRA gerekmezse, veya Blackwell FP4 için uyarılmalıdır.
 
-### FP8  güvenilir orta
+### FP8:可靠的折中方案 ((FP8  güvenilir orta)
 
-8 bit yüzen nokta. Neredeyse kayıpsız. Geniş desteklenir. Hopper Tensor Cores FP8'yi doğuştan hızlandırır. Blackwell miras alır. FP8 kalitesi pazarlanamayacak (düşünme, tıbbi, kod-gen) olduğunda güvenli 2026 varsayılan noktasıdır. Hatıra tasarrufu INT4'in yarısıdır ancak kalite riski çok daha düşüktür.
+8 位浮点,接近无损且支持广泛──Hopper Tensor Core 原生加速 FP8,Blackwell 继承此能力──质量不能妥协的推理过程、医疗、代码生成任务,FP8 是 2026年安全默认选择──显存储省是INT4 的一半,但质量风险低得多──
 
-### MXFP4 / NVFP4  Blackwell saldırgan
+### MXFP4 / NVFP4:激进的Blackwell 格式(MXFP4 / NVFP4  Blackwell agresif)
 
-Mikroskala FP4. Ağırlıkların her bloku kendi ölçek faktörüne sahiptir. Blackwell Tensor Cores'te agresif ancak donanımsal hızlandırılmış. FP8 karşısında bir token için baytları yarıya düşürün  17 · 07 aşamasında ekonomik kazanç.
+微缩放 FP4 为每个权重块设置独立缩放因子──虽然激进,但有黑威尔电芯硬件加速──相比FP8,每词元字节数减半,即阶段 17 · 07 的经济性收益──
 
-Kafesler:
-- LoRA desteği henüz yok (2026 başlarında).
-- Kalit düşüşü, akıl yürütme ağır iş yüklerinde görülebilir.
-- Model başına değerlendirme ayarını doğrulayın.
+Dikkat:
+- 2026 yılının başlarında尚无 LoRA 支持──
+- 推理 süreci yoğun yükleme oluşur görülebilir kalite düşüşü.
+- 必須でモデルに自己評価集検証を図る
 
-### Kalibrasyon tuzakı
+### 校准陷(Kalibrasyon tuzağı)
 
-AWQ ve GPTQ, tipik olarak C4 veya WikiText olarak bir kalibrasyon veri kümesi gerektirir. Domen modelleri (kod, tıbbi, yasal), genel web metnini kalibrlemek algoritmanın hangi ağırlıkları koruyacağı konusunda yanlış kararlar vermesine izin verir. HumanEval'de Pass@1 birkaç puan düşebilir.
+AWQ ve GPTQ 校准数据集 (Calibration dataset), genellikle C4 veya WikiText──代码、医疗、法律等 alanlarda model kullanılırsa, algoritma hangi hakları korumak için yanlış karar verir,HumanEval'ın Pass@1
 
-Düzeltme: alan içindeki verileri kalibre edin. Yüzlerce alan örneği genellikle yeterli olur.
+Düzeltme yöntemleri, kullanım alanındaki veri kalibrasyonudur, genellikle yüzlerce alan örneği yeterlidir.
 
-### KV'nin önbellek tuzağı
+### KV 缓存陷(KV cache tuzağı)
 
-AWQ ağırlıkları 4 bit'e düşürür. KV önbelleği ayrıdır ve FP16/FP8'de kalır. AWQ ile 70B modeli için:
+AWQ'nın ağırlığı 4 bit olarak azaltılacak, ancak KV 缓存独立, FP16/FP8─70B AWQ 模型'ın bütçesine kalmaktadır:
 
-- Ağırlık: ~ 35 GB (INT4 140 GB'dan).
-- KV önbelleği 128 eşzamanlı × 2k bağlamda: ~ 20 GB.
-- Aktifleştirmeler: ~ 5 GB.
-- Toplam: ~ 60 GB  H100 80 GB'a uykuluyor.
+- 权重: yaklaşık 35 GB, 140 GB 量化为 INT4──
+- 128 并发 × 2k 上下文的 KV 缓存: yaklaşık 20 GB──
+- 激活: Yaklaşık 5 GB
+- 総計: 60 GB, H100 80 GB 装装できる
 
-"Modemi 4 GB'ye kadar kvantize ettim" gibi safca, diğer 30-50 GB'ları unuttu.
+ Modelle quantification sonrası sadece 4 GB  bu basit bir ifade başka 30-50 GB  HBM bütçesi bütünüyle düşünülmelidir
 
-Ayrıcası, KV cache kuantizasyonu (FP8 KV veya INT8 KV) kendi özelliği ile farklı bir seçimdir  dikkat doğruluğunu doğrudan etkiler ve ücretsiz bir kazanç değildir.
+Ayrıca, KV 缓存量化 (FP8 KV veya INT8 KV) bağımsız seçimdir, kendi ağırlığını vardır, dikkat doğruluğuna doğrudan etkiler,并非无代价收益──
 
-### AWQ INT4 akıl yürütmek için tehlikelidir.
+### AWQ INT4 için düşünme süreci risklidir.
 
-Düşünce zinciri, matematik, uzun bağlamlı kod-gen  bunlar agresif kuantizasyondan görülebilir şekilde zarar görür. AWQ INT4 MATH'de ~ 3-5 puan kaybeder. Düşünce ağır iş yükleri için, FP8 veya BF16'u gönderin; bellek maliyetini kabul edin.
+Düşünce zinciri、 matematik、长上下文代码生成都都会明显受到激进量化影响──AWQ INT4 MATH'de kayıp yaklaşık 3-5 百分点──推理过程密集负载应交付 FP8 veya BF16,并接受显存成本──
 
-### 2026 seçme rehberi
+### 2026 yıl seçimi tipleri (Yüzetici)
 
-- CPU/gear servis: GGUF Q4_K_M. Tamamlandı.
-- GPU servis, rutin sohbet, LoRA yok.
-- GPU servis, çoklu LoRA: Marlin ile GPTQ.
-- Dönüşümleme iş yükü: FP8.
-- Blackwell veri merkezi, onaylanmış kalite: NVFP4 + FP8 KV.
-- İkiyüzlü: her aday biçiminde 1000 örnek değerlendirme yapın.
+- CPU/边缘服务:GGUF Q4_K_M, doğrudan seçmek
+- GPU servis, düzenli sohbet, hiç bir şey yok.
+- - GPTQ Marlin ile birlikte.
+- 推理过程负载:FP8。
+- Blackwell'in veri merkezi ve kalite doğrulanmıştır: NVFP4 + FP8 KV
+- 无法确定:每种候选形式运行 1,000 样本评估──
 
 ```figure
 gpu-memory-breakdown
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-`code/main.py`bir dizi model boyutu için hafıza ayak izi (koşum + KV + etkinleştirmeler) ve altı format boyunca nispeten geçiş hesaplar. KV önbelleğinin üstün olduğu, ağırlık sıkıştırmasının ödediği ve FP8'in güvenli seçimi olduğu yerleri gösterir.
+`code/main.py`Farklı model boyutlarına göre, altı biçimdeki belirgin depolama kullanımı (piloz + KV + aktif) ve nispeten yıkım) ile, KV 缓存 yönlendirmesi, piloz ağırlığı sıkıştırma tasarımı ve FP8'nin güvenli seçimi nasıl olduğunu göstermek için kullanılır.
 
-## Gönder
+[Inside an LLM Serving GPU](https://aiengineeringfromscratch.com/inside-an-llm-serving-gpu?dtype=fp8&users=64)交互例 gösterdi NVIDIA L4 上的 FP8 表现──权重从15.28 GB 降至8.81 GB,KV 池从24.094 增长至142.369 词元,64 并发用户下实测输出吞吐量从250.85 提升至735.91 词元/秒──
 
-Bu ders bize çok yararlı .`outputs/skill-quantization-picker.md`. Hardver, model boyutu, iş yükü türü ve kalite toleransına göre bir format seçer ve kalibrasyon/validasyon planı oluşturur.
+## 交付成果(Gemiş Yap)
 
-## Egzersizler
+本课产 出 `outputs/skill-quantization-picker.md`❖ Hardware, model boyutu, yük tipi ve kalite toleransına göre biçim seçin ve bir kurum/testleme planı oluşturun.
 
-1. Çık .`code/main.py`Her format için toplam HBM'yi hesaplayın. Hangi format bir H100 80GB'ye sığmanıza izin verir?
-2. Eğer kalite toleransı konusunda yanılıyorsanız, geri kazanma yolu nedir?
-3. Bir tıbbi alan modeli için AWQ'yi kalibre etmek için gerekli kalibrasyon veri kümesi boyutunu hesaplayın.
-4. Marlin-AWQ çekirdek kağıdı veya yayın notlarını okuyun. AWQ'ın 7B'de neden 741 tok/s'e ulaştığını ve çiğ GPTQ'nin neden 712'e ulaştığını üç cümleyle açıklayın.
-5. AWQ ağırlıklarını FP8 KV kaydıyla BF16'da tutmak ne zaman mantıklı olur?
+## 练习(Eğitimler)
 
-## Anahtar Terimler
+1. 运行  İşlem`code/main.py`△70B 模型在 128 并发、2k 上下文下,各格式总HBM是多少?
+2. Eğer bir 7B kod modeli varsa, seç biçimi ve teorisi var. Eğer bir kalite toleransı yanlış anlaşıldıysa, geri dönüş yolu nedir?
+3. 計算醫學領域模型 AWQ 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校准 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校 校
+4. 阅读 Marlin-AWQ 内核论文或发行说明,用三句话解释为何 7B 上 AWQ 达到 741 tok/s,而原始 GPTQ 约 712──
+5. WHATS RECOMPORATION AWQ 权重与 FP8 KV 缓存, WHATS RECOMPORATION BF16 KV?
 
-| Term | What people say | What it actually means |
+## 关键术语(Key Terms)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| GGUF | "llama.cpp format" | File format bundling K-quant variants; CPU/edge default |
-| Q4_K_M | "Q4 K M" | 4-bit K-quant medium; the production GGUF default |
-| GPTQ | "gee pee tee q" | Post-train INT4 with calibration; supports LoRA in vLLM |
-| AWQ | "a w q" | Activation-aware INT4; Marlin kernels; best Pass@1 at INT4 |
-| Marlin kernels | "fast INT4 kernels" | Custom CUDA kernels for INT4 on Hopper; 10x speedup |
-| FP8 | "eight-bit float" | Safe precision default on Hopper/Ada/Blackwell |
-| MXFP4 / NVFP4 | "microscaling four" | Blackwell 4-bit FP with per-block scale factors |
-| Calibration dataset | "cal data" | Input text used to pick quantization parameters; must match domain |
-| KV cache quantization | "KV INT8" | Separate choice from weights; affects attention accuracy |
+| GGUF | “llama.cpp 格式” | 封装 K-quant 变体的文件格式，CPU/边缘默认 |
+| Q4_K_M | “Q4 K M” | 4 位 K-quant 中等方案，生产 GGUF 默认 |
+| GPTQ | “按字母读 GPTQ” | 带校准的训练后 INT4，vLLM 中支持 LoRA |
+| AWQ | “按字母读 AWQ” | 激活感知 INT4，Marlin 内核，INT4 下最佳 Pass@1 |
+| Marlin 内核（Marlin kernels） | “快速 INT4 内核” | Hopper 上的定制 INT4 CUDA 内核，加速 10 倍 |
+| FP8 | “八位浮点” | Hopper/Ada/Blackwell 上的安全精度默认值 |
+| MXFP4 / NVFP4 | “四位微缩放” | Blackwell 的 4 位浮点，逐块缩放因子 |
+| 校准数据集（Calibration dataset） | “校准数据” | 用于选择量化参数的输入文本，必须匹配领域 |
+| KV 缓存量化（KV cache quantization） | “KV INT8” | 与权重量化独立，影响注意力准确性 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [VRLA Tech — LLM Quantization 2026](https://vrlatech.com/llm-quantization-explained-int4-int8-fp8-awq-and-gptq-in-2026/) karşılaştırmalı referans değerleri.
-- [Jarvis Labs — vLLM Quantization Complete Guide](https://jarvislabs.ai/blog/vllm-quantization-complete-guide-benchmarks) Formatlardaki geçiş sayısı.
-- [PremAI — GGUF vs AWQ vs GPTQ vs bitsandbytes 2026](https://blog.premai.io/llm-quantization-guide-gguf-vs-awq-vs-gptq-vs-bitsandbytes-compared-2026/) Format-bu format seçimi.
-- [vLLM docs — Quantization](https://docs.vllm.ai/en/latest/features/quantization/index.html) desteklenen formatlar ve bayraklar.
-- [AWQ paper (arXiv:2306.00978)](https://arxiv.org/abs/2306.00978) orijinal AWQ formülasyonu.
-- [GPTQ paper (arXiv:2210.17323)](https://arxiv.org/abs/2210.17323) orijinal GPTQ formülasyonu.
+- [VRLA Tech：2026 年 LLM 量化](https://vrlatech.com/llm-quantization-explained-int4-int8-fp8-awq-and-gptq-in-2026/):Kıııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııı
+- [Jarvis Labs：vLLM 量化完整指南](https://jarvislabs.ai/blog/vllm-quantization-complete-guide-benchmarks): biçimsel olarak bölünmüş olan toplama sayısı değeri
+- [PremAI：2026 年 GGUF、AWQ、GPTQ 与 bitsandbytes 对比](https://blog.premai.io/llm-quantization-guide-gguf-vs-awq-vs-gptq-vs-bitsandbytes-compared-2026/):逐格式选型──
+- [vLLM 文档：量化](https://docs.vllm.ai/en/latest/features/quantization/index.html):支持格式和参数──
+- [AWQ 论文（arXiv:2306.00978）](https://arxiv.org/abs/2306.00978):原始 AWQ 形式化描述。
+- [GPTQ 论文（arXiv:2210.17323）](https://arxiv.org/abs/2210.17323):原始 GPTQ 形式化描述。

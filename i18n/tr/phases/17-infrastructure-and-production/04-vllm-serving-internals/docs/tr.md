@@ -1,74 +1,74 @@
-# Servis Motor İçleri  PagedAtention, Sürekli Batching, parçalanmış Prefill
+# 服务引擎内部机制(Serving Engine Internals):PageAtention、连续批处理与分块预填充
 
-> Modern servis motorlarının üretimi üç komplo etkisiyle yapılır, tek bir numara değil. PagedAttention her zaman açık. Sürekli serileme, yeni istekleri çözme iterasyonları arasında aktif seriye enjekte eder. Parça dolandırıcılık parçaları uzun ipuçları böylece kodlama tokenleri asla açlıktan ölmez. Üçünü de açarsanız, bir H100 SXM5'de Llama 3.3 70B FP8'in 128 eşzamanlı 'de 2.200-2.400 tok/s'i harekete geçiriyor. Bu ders, vLLM'nin programlayıcı ve dikkat çekirdeğini okuyor  üç tekniğin referans motorunu  bir düzeyde çizim yapabileceğiniz bir seviyede ve bir oyuncak sürekli batcher ile sona erer `code/main.py`Programlar vLLM'nin yaptığı gibi önceden doldurulur ve çözülür.
+> Modern servis motorunun geçiş gücü tek bir teknik yerine üç birbirini güçlendiren varsayılan mekanizmaya dayanır. PayedAttention 始终开启──连续批处理(Continuous batching) 解码代之间将新请求加入活批次──分块预填充(Chunked prefill) 切分长提示词,防止解码词元长期不能执行──三者同时开启后, H100 SXM5 上的 Llama 3.3 70B FP8 128 发发行后达到 2,200-2,400 tok/s, vLLM LLLL默认配置高约25%,是简单的 PyTorch循环的 3-4 环. 本课阅读`code/main.py`Ortalama basitleştirilmiş sürekli birim işlemci, vLLM biçiminde ayarlama önceden doldurma ve kodlama için.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy continuous batching scheduler)
-**Prerequisites:** Phase 17 · 01 (Model Serving), Phase 11 (LLM Engineering)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript (标准库，简化连续批处理调度器)
+**Prerequisites:** 阶段 17 · 01（模型服务，Model Serving）、阶段 11（LLM 工程，LLM Engineering）
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- PagedAttention'u KV önbelleği tahsiscisi olarak açıklayın: bloklar, blok tabloları ve neden parçalanma üretim yükünde% 4'ten düşük kalır.
-- İterasyon düzeyinde sürekli serileme diyalogu: bitmiş dizilerin seriyi nasıl terk ettiğini ve yeni dizilerin boşaltılmadan nasıl birleştiğini gösterir.
-- Bir cümlede parçalanmış prefill'i tanımlayın ve hangi gecikme metrikini koruduğunu belirtin (söyleme: TTFT kuyruk, geçiş anlamına gelmez).
-- 2026 vLLM v0.18.0'un adını verin. Tüm optimizasyonları bir anda sağlayan takımları ısırır.
+- KV 缓存分配器, blok 块表, ve neden üretim yükü altında parçacık oranı% 4'ten düşük olduğunu açıklayın.
+- 按代绘制连续批处理过程:完成的序列如何离开,新序列如何加入,而无需清空批次──
+- Bir cümle kullanarak, bölgeyi önceden doldurmayı tanımlayarak, onu koruma tarama göstergesini belirtti.
+- Tüm optimizasyonları etkinleştirmeden önce, kontrol edilen sürümlerin uyumluluğu vLLM'nin işlev bileşeni.
 
-## Sorun
+## 问题背景 (Problem)
 
-Saf bir PyTorch servis döngüsü bir seferde bir istek çalışır: tokenize, prefill, EOS'a kadar dekode, geri. Bir kullanıcı için bu işe yarıyor. Yüzde, sabırlı insanların bir kuyrukları. Açıkça görülen düzeltme  statik parti  her talebi penceredeki en uzun çağrısına, her dekodunu en uzun beklenen çıkışa kapatır ve tüm partiyi en yavaş dizide durdurur. Hiç kullanmadığın dolgu için para ödüyorsun ve hızlı talepler yavaş talepler için bekliyor.
+朴素 PyTorch 服务循环每次运行一个请求:分词、预填充、解码直到EOS,然后返回──一个用户时可行,百个用户时就变成了耐心等待的队列──直观修复是静态批处理 (static batching),但它将每个请求填充到窗口内最长提示词,将每次解码填充到最长期期输出,整个批被最慢序列拖住──你永远为不满的填充费,快请求等待缓缓请求──
 
-VLLM üç sorunu bir anda çözer. PagedAttention, KV önbelleğinin parçalanmasını, klasik bir arada tahsis edilme gibi GPU belleğinin %60-80'ini tüketmekten alıkoyar. Sürekli serileme, isteklerin her dekodlama iterasyonu arasında bir araya gelmesine ve partiyi terk etmesine izin verir, bu nedenle parti her zaman gerçek işle dolu olur. Parça dolandırıcılığı, 32k işaretli bir işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli işaretli olarak bölgeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeye
+vLLM Aynı zamanda üç sorunu çözmektedir. Klasik sürekli bellek dağıtımı KV'nin 缓存碎片'larının GPU'nun 显存,PagedAttention'un %60'ın %80'ini kullanmasını sağlar. Bu şekilde bu harcamaları önler. Sürekli birimle işlem yapılması, her çözümü 代 arasında katılım ve ayrılma taleplerini gerçekleştirmesini sağlar.
 
-2026 üretim standartı üçü de çalıştırılmış. Her birinin ne yaptığını anlamalısınız çünkü başarısızlık modları tümüyle planlamacıda, modelde değil.
+2026 yılında üretim standart uygulaması üç tarafta tamamen açık.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### PagedAttention sanal bellek sistemi olarak
+### 将 PagedAttention理解为虚拟内存系统(PagedAttention as a virtual memory system)
 
-KV önbelleği .`num_layers × 2 × num_heads × head_dim × seq_len × bytes_per_element`Llama 3.3 70B için 8192 token, yani BF16'da yaklaşık 1.25 GB bir dizi. Eğer her talebe 8192 slot önceden rezervasyon yaparsanız ancak ortalama talebe sadece 1500 token kullanırsanız, rezervasyon yaptığınız HBM'nin yaklaşık %82'ini harcıyorsunuz. Klasik parti bu harcamaları öder.
+Her bir dizi KV'nin büyüklüğü büyüklüğünde .`num_layers × 2 × num_heads × head_dim × seq_len × bytes_per_element`❖ Llama 3.3 70B, BF16 için aşağıdaki sırada yaklaşık 1.25 GB vardır. Eğer her bir talep 8192 个位置预留, ancak ortalama olarak sadece 1500 词元 kullanırsa, bu harcamaların yaklaşık %82'sini karşılıyor.
 
-PagedAttention, bu fikri OS sanal bellekinden ödünç alır. KV önbelleği dizi başına bitişik değildir. Sıkı boyutlu bloklara (öntemli 16 token) tahsis edilir. Her dizi, mantıklı token konumlarını fiziksel blok kimliklerine harcayacak bir blok tablosuna sahiptir. Bir dizi tahsis edilen blokların ötesinde büyüdüğünde, bir blok daha eklenir. Bitirdiğinde, blokları havuza geri döner.
+PagedAttention 借鉴操作系统虚拟内存: her dizi KV 缓存不必连续,而是按固定大小的块分配,默认每块16 词元。每个序列有块表(Block table),将逻辑词元位置映射到物理块 ID。序列超过已分配块时再加一块,完成时将块归归池中。
 
-Fragmentasyon %60-80%'den (klasik) %4'ten (PagedAttention) aşağıya düşüyor.`--gpu-memory-utilization`(devay 0.9), vLLM'ye yükleme ağırlıkları ve etkinleştirmelerinden sonra KV blokları için ne kadar HBM rezervasyonu yapması gerektiğini söyler.
+碎片率 klasik programın %60-80%'inden aşağıya düştü PagedAttention'un %4'e kadar aşağıda.`--gpu-memory-utilization`,默认 0.9, vLLM'e yükleme yükleme ve aktive sonrasında, KV blokları için fazladan HBM'yi bırakın.
 
-### Sürekli iterasyon düzeyinde serileme
+### 代级连续批处理(İterasyon düzeyinde sürekli serileme)
 
-Eski "dinamik parti" bir parti doldurmak için bir pencereyi (deyelim 10 ms) bekledi, sonra her dizisi bitene kadar önceden doldur + dekode + dekode + dekode çalıştı.
+旧式动态批处理 bir pencerenin olmasını beklemiş olur. Örneğin 10 ms) 齐批次, sonra tüm süreç tamamlanana kadar prefill ve多轮解码 uygulayacaktır.
 
-Her dekodlama aşamasında sürekli seri çalışması yürütülür.`RUNNING`listesi. her iterasyonda:
+连续批处理在每个解码步骤之间运行――运行中的序列集合 olarak adlandırılır `RUNNING`列表──每轮代:
 
-1. Herhangi bir sırada .`RUNNING`EOS'u vurmak veya max_tokens kaldırılır.
-2. Programlayıcı bekleme sırasına bakıyor. Eğer ücretsiz KV blokları varsa, yeni diziler kabul eder (öncelme veya yeniden başlatılır).
-3. Ön geçit şimdi ne varsa üzerinde geçer .`RUNNING`, her sekvense yeni bir token gönderir.
+1. - Evet .`RUNNING`移除刚达到 EOS veya max_tokens 序列──
+2. 调度器检查等队列; eğer boş bir KV blok varsa, önceden doldurma veya yeniden başlatma işlemleri sırasında yeni bir dizi kabul edilir.
+3. Şu anda`RUNNING`Orta sıralar, her sıra yeni bir kelime çıkarır.
 
-İsteğe bağlı olarak, bir seri seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, 2026 vLLM olarak, bir dizi olarak, bir dizi olarak, bir dizi olarak, bir dizi olarak, bir dizi olarak, bir dizi olarak, bir dizi olarak, bir dizi olarak, bir dizi olarak, bir dizi olarak, bir olarak, bir olarak, bir olarak,`V1 scheduler`Anahtar değişmezliği: programlayıcı, her dekodlama iterasyonunda bir kez çalıştırılır, istek için değil.
+批次大小从不填充到固定数――输出进度 序列共享一次融合前向计算――2026 yıl vLLM olarak adlandırılacak`V1 scheduler`❖ Key unchanged condition is:调度器 per fois解码代运行一次,而不是 per request运行一次──
 
-### Parçalama prefill TTFT kuyruğunu korur
+### 分块预填充保护 ITL 尾延迟(Kümüşlü ön doldurma ITL kuyrukunu korur)
 
-Prefill hesaplama bağlıdır. Llama 3.3 70B'de 32k-token istek bir H100'de ~800 ms saf prefill alır. Prefill çalışırken, seri bekleyen diğer her dizi için tokenleri çözün. Bir servis döngüsünde, bir uzun istek için ilk token gecikmesi (TTFT) onlarca diğer kullanıcı için inter-token gecikme (ITL) blip olur.
+预填充受计算限制──一块 H100 上,Llama 3.3 70B 处理 32k 词元提示词,仅预填充就耗时约800 ms──预填运行时,批次中其他序列的解码词元都在等待──在服务循环中,一个长提示词的首词元延迟(TTFT),将变成其他数十位用户的词元间延迟(Inter-token latency,ITL) 尖峰──
 
-Çüklü prefill, sabit boyutlu parçalara bölünür (devay 512 token) ve her parçayı bir birim olarak programlar. Çükler arasında programlayıcı dekod dizilerini bir token ile ileriye atabilir. Yayınlanan referanslarda çok daha düşük dekod zaman jitter için küçük mutlak prefill latency hit (bir parça başına birkaç ms) değiştirirsiniz.
+Bölüm ön doldurma, sabit büyüklükteki bloklara önceden doldurulacaktır, öntanımlı 512 词元, her blok düzenleme.
 
-### Üç defalarca etkileşime giren
+### Üç defalama işleminin birbiriyle etkileşimi
 
-Tüm üç özellik birbirini kabul eder. PagedAttention programcıya ticaret için ince tohumlu bir KV kaynağı verir. Sürekli serileme bu ince tohumlu kaynağa ihtiyaç duyar, bu nedenle yeni bir dizini kabul etmek küresel bir yeniden düzenleme zorlamaz.`RUNNING`list  bu bir programcı politika daha, ayrı bir sistem değil.
+Üç fonksiyon birbirine bağımlılık. PayedAttention olarak düzenleyici, ağırlık dağılımını ölçmek için küçük bir parçacık KV resurs sağlar.`RUNNING`Listede yapılan kararlar, bağımsız bir sistem değil, başka bir düzenleme stratejisi.
 
-Her bayrağı bilmenize gerek yok.Sedülerin neyi optimize ettiğini bilmelisiniz: KV blok bütçesine uygun, parçalara ayırılmış prefill slicing'e tabi.
+Siz her parametreyi hatırlamak zorunda değilsiniz, ancak düzenleyiciyi optimize etme hedefini anlamanız gerekir: KV blok büdcesi içinde, bölük bölükleri önceden doldurarak, etkili bir yığınlıktı optimize etmek için.
 
-### 2026 v0.18.0'u aldın.
+### 核查兼容性矩阵
 
-vLLM v0.18.0' da birleştiremezsiniz `--enable-chunked-prefill`(Draf model spekülasyonsal çözme ile)`--speculative-model`) Belli bir istisna, V1 programcıda N-gram GPU spekülatör çözümüdür. Sergi notlarını okumadan her bayrağı açan takımlar, başlatma sırasında bir çalıştırma hatası elde eder, yumuşak bir gerileme değil. Eğer spekülatör kazancınız parçalanmış prefill için etkinleştirmeye değerse, seçeneği tekrar gözden geçirin  2026'da doğru cevap genellikle parçalanmış prefill olmadan EAGLE-3'dir, bir taslak model değil ve toplanmayan parçalanmış prefill.
+Aynı zamanda birçok işlev etkinleştirilmeden önce, her bir kişi belirli vLLM  sürümlerinin uyumluluk matrası kontrol gruplarını kontrol eder, çünkü farklı sürümlerin desteklenen bir kombinasyon değişir. v0.18.0'un işlev matrası, çözümü ile bölük ön doldurma  ön kassalama işaretini uyumluluk olarak belirleyecektir.`"method": "eagle3"`),详见阶段 17 · 05。
 
-### Hatırlamalısın numaralar
+### 应记住的数值 (Hatırlamalısın)
 
-- Llama 3.3 70B FP8, H100 SXM5, 128 eşzamanlı, üçü de: 2.200-2.400 tok/s.
-- Aynı model, varsayılan vLLM (çıkılmış ön doldurma yok): ~1,800 tok/s.
-- Aynı model, saf PyTorch ileri döngüsü: ~600 tok/s.
-- KV parçalanması atıkları: %4
-- Karışık yük altında P99 ITL: ~ 15 ms parçalı prefill ile, ~ 50 ms olmadan.
+- Llama 3.3 70B FP8、H100 SXM5、128 并发, 三项全开:2,200-2,400 tok/s。
+- Aynı model,默认 vLLM(无分块预填充): Yaklaşık 1.800 tok/s。
+- Aynı model, basit PyTorch ön yön döngüsü: yaklaşık 600 tok/s
+- 生产负载下 PagedAttention 的 KV 碎片浪费:<4%──
+- 混合负载 P99 ITL: %blc ön doldurma 15 ms, %50 ms henüz etkinleştirilmedi
 
-### Programcı nasıl görünüyor?
+### 调度器的样子(Sistemci nasıl görünüyor)
 
 ```
 while True:
@@ -91,53 +91,53 @@ while True:
     run_forward(batch)                            # one fused GPU call
 ```
 
-`code/main.py`Stdlib Python'da sahte token sayıları ve sahte ileri gecikme ile aynı döngüdür.
+`code/main.py`Python standard library'i gerçekleştirmek için bu döngü, simülasyon kelimelerinin sayısını ve önye doğru hesaplama gecikmesini kullanmakla gerçekleşmiştir.
 
 ```figure
 tensor-parallel
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-`code/main.py`vLLM tarzı bir programcı simüle eder.
+`code/main.py`模拟支持功能开关的 vLLM 式调度器──运行它,观察:
 
-- `NAIVE`Mod: Tek seferde bir talep, serileme yapılmıyor.
-- `STATIC`Mod: bekleme ve bekleme, klasik parti.
-- `CONTINUOUS`Mod: İterasyon düzeyinde kabul ve serbest bırakma.
-- `CONTINUOUS + CHUNKED`Mod: Decode ile birbirine karışmış prefill parçalar.
+- `NAIVE`模式: bir kere bir istek, hiçbir miktarda işlem yapılmamıştır.
+- `STATIC`模式: fill fill并等待,即经典批处理──
+- `CONTINUOUS`Mod: Her dönem gerçekleştirilen kabul ve serbest bırakma
+- `CONTINUOUS + CHUNKED`模式:预填充片段与解码交错执行──
 
-Çıktı toplam geçiş (virtual saniyede tokenler), TTFT ortalaması ve P99 ITL gösterir.`CONTINUOUS + CHUNKED`sıra karışık trafikte baskın olmalıdır.
+输出展示总吞吐量(每虚拟秒词元数) 、平均 TTFT 和 P99 ITL──混合流量下,`CONTINUOUS + CHUNKED`Bu bir yol olmalı.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-vllm-scheduler-reader.md`. Bir servis yapılandırmasını (batch boyutu, KV bellek kullanımı, parçalanmış prefill boyutu, spekülatör yapılandırması) göz önüne alındığında, üç standarttan hangisinin şişek boynuzlu olduğunu ve hangi ayarlanacağını belirleyen bir planlamacı teşhisini üretir.
+本课产 出 `outputs/skill-vllm-scheduler-reader.md` Giriş hizmetleri konumu, tıklama büyüklüğü, KV ı açık depolama oranı, önceden doldurma büyüklüğü ve tahmin çözme kod konumu, yani düzenleyici teşhis elde edilebilir, üç öntanımlı mekanizmanın hangi bir parçası olduğunu belirlemek ve neyi düzenlemesi gerektiğini belirtmek.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`- Ben de .`STATIC`- ...`CONTINUOUS` Prefill verimliliği, dekode verimliliği veya kuyruğu gecikmeliliği ile birlikte, geçiş boşluğu nereden geliyor?
-2. Eklemek için oyuncak programlayıcısını değiştir `--max-num-batched-tokens`Llama 3.3 70B FP8 çalışan bir H100 için doğru değer nedir? (İpucu: KV blok boyutunun ve serbest blokların sayısının, ham HBM değil, fonksiyonu.)
-3. VLLM v0.18.0'un açıklama notlarını tekrar okuyun. Hangi bayrak kombinasyonları karşılıklı dışı?
-4. KV önbelleği parçalanma atıklarını, ortalama 1.500 çıkış tokeni, std 600 tokeni ile 1000 talebinin izini hesaplayın, a) talep başına 8192 maksimum, b) 16 token bloklu PagedAttention altında.
-5. Bir paragrafda, parçalanmış prefill'in neden P99 ITL'ye yardımcı olduğunu, ancak özelleştirilmiş olarak üretimi yapmadığını açıklayın.
+1. 运行  İşlem`code/main.py`◊                                                                                                                                                                                                                                                              `STATIC`ile`CONTINUOUS`◊ Yüklenme oranı farkı, prefill efficiency, decode efficiency, or final delay?
+2. 修改简化调度器,增加 `--max-num-batched-tokens` H100 上运行 Llama 3.3 70B FP8 时,正确值是多少?提示: KV 块大小和空块数,而非原始 HBM 容量而取决于 KV 块大小和空块数,而非原始 HBM 容量。
+3. 重读 vLLM v0.18.0 发行说明,列出互斥参数组合──
+4. 1000 个请求的轨迹计算 KV 缓存碎片浪费:平均输出 1,500 词元,标准差 600 词元――比较(a) maksimum 8192 连续分配按每请求,(b) PageedAttention 每块 16 词元――
+5. Neden P99 ITL'yi geliştirdiğini, ancak tek başına kullanmak toplama oranını arttırmadı.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| PagedAttention | "the KV trick" | Fixed-size block allocator for KV cache; fragmentation <4% |
-| Block table | "the page table" | Per-sequence map from logical token position to physical KV block |
-| Continuous batching | "dynamic batching, but right" | Admit/release decisions made every decode iteration |
-| Chunked prefill | "prefill splitting" | Break long prefill into 512-token slices interleaved with decode |
-| TTFT | "first token time" | Prefill + queue + network; dominated by prefill at long prompts |
-| ITL | "inter-token latency" | Time between consecutive decode tokens; dominated by batch size |
-| Goodput | "throughput that meets SLO" | Tokens/sec where every request still hit TTFT and ITL targets |
-| V1 scheduler | "the new scheduler" | vLLM's 2026 scheduler; N-gram spec decode is the chunked-prefill-compatible path |
-| `--gpu-memory-utilization` | "the memory knob" | Fraction of HBM reserved for KV blocks after weights and activations |
+| PagedAttention | “KV 技巧” | KV 缓存固定大小块分配器，碎片率 <4% |
+| 块表（Block table） | “页表” | 每序列从逻辑词元位置到物理 KV 块的映射 |
+| 连续批处理（Continuous batching） | “正确的动态批处理” | 每次解码迭代都做出接纳与释放决策 |
+| 分块预填充（Chunked prefill） | “拆分预填充” | 将长预填充分成 512 词元片段，与解码交错执行 |
+| 首词元延迟（TTFT） | “首个词元时间” | 预填充、排队与网络耗时之和，长提示词下由预填充主导 |
+| 词元间延迟（ITL） | “词元之间的延迟” | 相邻解码词元的时间间隔，主要受批次大小影响 |
+| 有效吞吐量（Goodput） | “满足 SLO 的吞吐量” | 仍能达到 TTFT 和 ITL 目标的请求/秒（阶段 17 · 08 将其报告为满足要求的请求占比） |
+| V1 调度器 | “新调度器” | vLLM 在 2026 年使用的调度器；通过分块预填充执行连续批处理 |
+| `--gpu-memory-utilization` | “显存旋钮” | 加载权重和激活后，为 KV 块预留的 HBM 比例 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [vLLM documentation — Speculative Decoding](https://docs.vllm.ai/en/latest/features/spec_decode/) parçalı prefill ve spekülatör dekodlama uyumluluğu hakkında resmi kaynak.
-- [vLLM Release Notes (NVIDIA)](https://docs.nvidia.com/deeplearning/frameworks/vllm-release-notes/index.html) 2026'da yayın cadence ve sürüm spesifik davranış.
-- [vLLM Blog — PagedAttention](https://blog.vllm.ai/2023/06/20/vllm.html) hala tahsisci hakkında nasıl düşünüleceğini belirleyen orijinal yazısı.
-- [PagedAttention paper (arXiv:2309.06180)](https://arxiv.org/abs/2309.06180) parçalanma analizi ve programlayıcı tasarımı.
-- [Aleksa Gordic — Inside vLLM](https://www.aleksagordic.com/blog/vllm) V1 programlayıcısı, alev grafikleriyle ayrıntılı bir şekilde yürüyüşe devam ediyor.
+- [vLLM 文档：推测解码](https://docs.vllm.ai/en/latest/features/spec_decode/):分块预填充与推测解码兼容性的官方资料──
+- [vLLM 发行说明（NVIDIA）](https://docs.nvidia.com/deeplearning/frameworks/vllm-release-notes/index.html):2026 yılın yayın ritmu ve versiyon belirli davranışları
+- [vLLM 博客：PagedAttention](https://blog.vllm.ai/2023/06/20/vllm.html)İlk olarak, bu dağıtımcıyı anlama yöntemini bugün bile tanımlamıştır.
+- [PagedAttention 论文（arXiv:2309.06180）](https://arxiv.org/abs/2309.06180): parça analiz ve düzenleme cihazı tasarım
+- [Aleksa Gordic：深入 vLLM](https://www.aleksagordic.com/blog/vllm)V1 调度器详解:

@@ -1,135 +1,135 @@
-# İfertasyon Platformu Ekonomi  Atölyeler, Birlikte, Baseten, Modal, Tekrarlama, Herhangi Bir Ölçü
+# 推理平台经济性(Inference Platform Economics):Yapıştığı iş­ler、Birlikte、Baseten、Modal、Replikat、Anyscale
 
-> 2026 sonucu pazarı artık GPU zaman kiralama değildir. Özel silikon (Groq, Cerebras, SambaNova), GPU platformları (Baseten, Together, Fireworks, Modal) ve API-birincil pazarlar (Replicate, DeepInfra) olarak bölünür.$1/hr per GPU on May 1, 2026, and $4B değerlendirme 10T+ token/gün'de, hacmi yönlendiren model çalışmalarını gösterir.$300M Series E at $5B Ocak 2026'da rekabetçi konumlandırma kuralı basit: Ateşler gecikmeyi optimize eder, Birlikte katalog genişliğini optimize eder, Baseten kurumsal polish'i optimize eder, Modal Python-native DX'i optimize eder, Replicate multimodal erişimi optimize eder, Anyscale dağıtılan Python'ı optimize eder. Bu ders size bir kurucuya teslim edebileceğiniz bir matris verir.
+> 2026 yılının düşünce pazarı sadece GPU ı kiralamak için değil, ancak yapılandırma çiplerine ayrılmıştır.$1/小时；$4B'nin değerlendirilmesi ve günde 10T+ 词元处理量说明, ölçekli yönlendirme biçimi ile yürütülmüştür.$300M 的 E 轮融资，估值 $5B。竞争定位很明确:Fireworks 优化延迟,Together 优化模型目录广度,Baseten 打磨企业级体验,Modal 优化 Python 原生开发者体验(Developer Experience,DX),Replicate 扩展多模态覆盖,Anyscale 优化分布式 Python。本课提供一个可以交给创始人的选矩阵──
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy per-call economics comparator)
-**Prerequisites:** Phase 17 · 01 (Managed LLM Platforms), Phase 17 · 04 (Serving Engine Internals)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (标准库，单次调用经济性的简化比较器)
+**Prerequisites:** 阶段 17 · 01（托管 LLM 平台，Managed LLM Platforms）、阶段 17 · 04（服务引擎内部机制，Serving Engine Internals）
+**Time:** ~60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Üç pazar segmentini (geleneksel silikon, GPU platformları, API-birincisi) isimlendirin ve her satıcının bir segmentine haritasını yapın.
-- "Token" API fiyatlandırma modeli neden donanım motorunun maliyet eğriğine doğru sıkıştırılmasını, donanımın değil açıklayın.
-- En az üç satıcıda talep başına etkin maliyet hesaplayın ve dakika başına (Baseten, Modal) ne zaman atıldığını açıklayın.
-- Belirli bir iş yükü için hangi platformun uygun olduğu belirlenir (serversiz patlayan, sabit yüksek çıkışlı, ince ayarlanmış çeşitler, multimodal).
+- Üç farklı farklı farklı ürünler üretmek için, her türlü servisçiyi bir diğer sınıfına yerleştirmek için,
+- 解释为什么API 定价会向服务引擎的成本曲线收,而不是硬件成本曲线收──
+- 計算至少三家服务商的实际单请求成本,并解释何时按分钟计费 (Basen、Modal)
+- Bu, bir hizmetçiye göre bir yükleme veya bir yükleme için uygun bir standart platform seçmek anlamına gelir.
 
-## Sorun
+## 问题背景 (Problem)
 
-Yönetilen hiper ölçekli platformları değerlendirdiniz. Daha dar ve daha hızlı bir sağlayıcının ihtiyaç duyduğunuzu düşündünüz.  Uzaklık için havai fişekleri, genişlik için birlikte, Baseten için ince ayarlanmış özel bir model. Şimdi altı gerçek seçeneğiniz var ve fiyatlandırma sayfaları sırayla değil.$/M tokens; Baseten shows $/minute; Modal gösteriler $/second; Replicate shows $İş yükünü modellemeden onları baş başa karşılaştıramazsın.
+Yukarıdaki büyüklükteki bulut servisörlerinin yönetim platformlarını değerlendirip daha özel ve daha hızlı bir şekilde kurulması gerektiğine karar verdin.$/M 词元，Baseten 按 $/分钟,Modal 按 $/秒，Replicate 按 $/次预测──不建立工作负载模型,就无法直接比较──
 
-Daha da kötüsü, her fiyat sayfasının arkasındaki iş modeli farklıdır. Ateşler paylaşılan GPU'larda kendi özel motorunu (FireAttention) çalıştırabilir; her token oranı kullanım eğrisini yansıtır. Baseten size Truss + özel GPU'lar verir; dakikaya özellik yansıtır. Modal gerçek Python sunucu olmadan  saniyelik faturasyon alt saniyelik soğuk başlangıçlarla. Aynı çıkış (LLM cevabı), üç farklı maliyet fonksiyonu.
+Daha da sorun, her fiyatın arkasındaki ticari model de farklıdır. Fireworks, paylaşılan GPU'da kendi kendine çalışan motor FireAttention, sözcük oranı kullanım oranı eğrilerini yansıtır. Baseten, Truss ve özel GPU'ları sunar.
 
-Bu ders altı numarayı modelliyor ve her birinin ne zaman kazandığını söylüyor.
+Bu ders altı platformdan oluşuyor, her biri hangi koşullarda başarılı olduğunu açıklıyor.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### Üç bölüm
+### Üç bölüm)
 
-**Custom silicon** Groq (LPU), Cerebras (WSE), SambaNova (RDU). Genellikle aynı modelde GPU tabanlı bir kümeden 5-10 kat daha hızlı çözülür. Yüksek bir token fiyatı (Groq Llama-70B'de ~ 0.99 $ / M'di 2025) ancak gecikme hassas kullanım durumları için yenilmez. Groq ses ajanları ve gerçek zamanlı çeviri için üretim seçeneğidir.
+**定制芯片（Custom silicon）**:Groq(LPU)、Cerebras(WSE)、SambaNova(RDU)。 Aynı modelin çözümü hızı genellikle GPU 集群快 5-10 倍── her sözleşme fiyatı daha yüksek olur.
 
-**GPU platforms**Baseten, Together, Fireworks, Modal, Anyscale. NVIDIA (H100, H200, B200 2026 yılında) veya bazen AMD üzerinde çalıştırın.
+**GPU 平台（GPU platforms）**Baseten、Together、Fireworks、Modal、Anyscale。运行在NVIDIA GPU 上(2026年为H100、H200、B200),有时也使用 AMD──它们位于裸 GPU 租(RunPod、Lambda) 与超大规模云托管服务(Bedrock) 之间──
 
-**API-first marketplaces** Replicate, DeepInfra, OpenRouter, Fal. Geniş katalog, tahmin başına ödemek veya saniyede ödemek, ilk çağrıya zaman vurgu.
+**API 优先模型市场（API-first marketplaces）**:Replicate、DeepInfra、OpenRouter、Fal。 Catalogue Wide, according to prediction or according to second payment, emphasis as fast as possible to complete first调用──
 
-### Ateşler  Gecikme Optimized GPU Platform
+### Ateş: 优化延迟的 GPU 平台(Fireworks  latency-optimized GPU platform)
 
-- FireAttention motor (her zamankinden daha uygun); eşdeğer yapılandırmalarda vLLM'den 4 kat daha düşük gecikme olarak pazarlanmıştır.
-- Interaktif olmayan iş yükleri için %50'lik sunucu olmayan oranda seri seviyesi.
-- Düzgün ayarlanmış model, temel model ile aynı hızda hizmet verdi  LoRA için bir prim talep eden sağlayıcılara karşı gerçek bir farklılık.
-- 2026 ortalarında: 1 Mayıs 2026 itibariyle talep üzerine GPU kiralama 1 $ / saat arttırıldı.
-- Finansal sinyal: 4 milyar dolar değerlendirme, günde 10T+ token kullanılıyor.
+- Kendiliğinden geliştirilmiş FireAttention  motor kullanılarak, vLLM'nin dörtte biri olarak, propagandı en iyi şekilde ayarlanmıştır.
+- 面向非交互工作负载的批处理档位, fiyatı sunucu olmayan档位in %50'i kadar
+- 微调模型与基础模型, LoRA fiyatı arttırmak için servisçiye göre aynı hizmet ücretini kullanırken, bu gerçek farkı oluşturur.
+- 2026 yılları arasında: İhtiyaçla GPU 租价从 2026 年 5 月 1 日起提高 $1/小时,大规模用量可协商批量价──
+- 财务信号: 估值 4B $,每日处理 10T+ 词元。
 
-### Birlikte  Genişlik Optimize
+### Birlikte:优化覆盖广度(Birlikte  Genişlik optimize edilmiş)
 
-- Açık kaynaklı yayınlar dahil olmak üzere 200+ model, yayımlanmasından sonraki birkaç gün içinde yayınlanır.
-- "AI Native Cloud" konumlandırması, boyut ve katalog.
-- Bir API'de özetleme + ince ayarlama + eğitim.
+- 提供200+ 模型,包括上游发布数日内内接入的开源模型──
+- Aynı LLM modelinden Replicate 便宜 50-70%; onun AI Native Cloud  konumunun ağırlıklı boyut ve katalog genişliği 
+-  Aynı API ile  öneriler, düzenlemeler ve eğitimler 
 
-### Baseten  işletme-polonyalı-optimize
+### Baseten:打磨企业级体验(Baseten  işletme-polonyalı-optimallaştırılmış)
 
-- Truss çerçeve: bağımlılıkları, sırları olan model ambalajlar, bir manifeste konfig servis.
-- GPU aralığı T4'den B200'e kadar.
-- SOC 2 II tip, HIPAA hazır.
-- $5B valuation, January 2026 Series E ($CapitalG, IVP, NVIDIA'dan 300 milyon dolar.
+- Truss  framework: Aynı listeli kaplama modeliyle bağlılık, anahtar ve servis konfigürasyonu kullanmak
+- GPU T4'den B200'e kadar, dakikaya göre, makul soğuk başlatma hafifleme önlemleri sunmaktadır.
+- 提供 SOC 2 Type II, HIPAA 就绪能力, ⇒金融科技和医疗的常见选择──
+- 估值 $5B，于 2026 年 1 月完成 E 轮融资（来自 CapitalG、IVP、NVIDIA 的 $300M) 
 
-### Modal  Python- native- optimized
+### Modal:优化 Python 原生体验(Modal  Python-native-optimized)
 
-- Saf Python'da kod olarak altyapı.`@modal.function(gpu="A100")`Bir emirle görevlendir.
-- İkinciye bir fiyatlar. Soğuk, önceden ısıtma ile 2-4 saniye başlar.
-- $87M Series B at $1.1B değerlendirme (2025). Bağımsız anketlerde en güçlü geliştiriciler deneyimi puanı.
+- Basit Python ile  实现基础设施即代码                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  `@modal.function(gpu="A100")`装饰器,即可用一条命令部署──
+- 按秒计费──预热后冷启动为 2-4s,小模型低于1s──
+- 2025 yılından itibaren$1.1B 估值完成 $87M'nin B 轮 finansmanı.
 
-### Replik  multimodal genişlik
+### Replik:多模态覆盖广度(Replik  multimodal genişlik)
 
-- Görüntü, video ve ses modelleri için varsayılan platform.
-- Entegre ekosistem (Zapier, Vercel, CMS eklentileri).
-- LLM'nin bir token oranı için daha az rekabetçi olduğu ancak multimodal çeşitlilikte kazanç sağladığı doğrudur.
+- 预测计费, 图像、视频和音频模型的默认平台──
+- Zapier, Vercel ve CMS eklentileri dahil olmak üzere 集成生态
+- LLM Her sözcük oranı rekabet gücü daha zayıf, ancak çok farklı bir sınıfın üstünlüğü vardır.
 
-### Herhangi bir ölçek                                                                                                                                                                                                                                                             
+### Anyscale:Ray 原生 ((Anyscale  Ray-native)
 
-- Ray'de inşa edilmiş; RayTurbo Anyscale'ın özel sonuçlama motorudur (vLLM ile rekabet eder).
-- En iyi, sonuç adımının daha büyük bir grafikte bir düğüm olduğu dağıtılmış Python iş yükleri için.
-- Ray'in gruplarını yönetti, Ray AIR ve Ray Serve ile sıkı birleştirildi.
+- RayTurbo, RayTurbo'nun herhangi bir ölçekli bir uzmanlık ve önerme motorudur.
+- En uygun dağıtılmış Python 工作负载, bunun içindeki öneriler sadece daha büyük hesaplama grafikindeki bir noktayı içerir.
+- 提供托管 Ray 集群,与 Ray AIR 和 Ray Serve 紧密集成──
 
-### Her bir kazanırken  per-minute karşı karşı
+### 按词元与按分钟:各自何时胜出(Token vs. Per-minute  her bir kazanırken)
 
-Per-token, iş yükü latensiyet karşısında hassas ve patlayan olduğunda mantıklıdır. Sadece kullandığınız şey için ödeme yapıyorsunuz. Per dakika kullanımı yüksek ve öngörülebilir olduğunda mantıklıdır. GPU'yu doyduğunuzda, token'ı yenersiniz.
+工作负荷对延迟不敏感且流量突发时,按元计费合理,因为只为实际使用费.
 
-Kaba kural: özel bir GPU'nun %30'dan fazla çalışma yükü için, dakikada (Baseten, Modal) her token (Fireworks, Together) yenilmeye başlar.
+Kırk kural: özel GPU  sürekli kullanım oranı yaklaşık % 30'dan fazla, saatlik ücretlere göre (Basen Modal) başlamak için                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            
 
-### Özel motor gerçek çukur.
+### Kendiliğinden motor sadece gerçek bir bakımdır.
 
-VLLM ve SGLang'ın üzerindeki her platform özelleştirilmiş bir motor iddia eder. FireAttention, RayTurbo, Baseten'in sonuçlama yığın.
+VLLM ve SGLang'daki platformlar, FireAttention, RayTurbo ve Baseten gibi kendiliğinden geliştirme motorlarına sahip olduklarını iddia ediyor. Bu yöntemler, satış oranları ile birlikte.
 
-### Hatırlamalısın numaralar
+### 应记住的数值 (Hatırlamalısın)
 
-- Ateşler GPU kiralama: 1 Mayıs 2026 itibariyle 1 saatlik bir dolarlık artış.
-- Fuarek iddiaları: eşdeğer konfigürasyonlarda vLLM'den 4 kat daha düşük gecikme.
-- Toplu olarak: LLM'lerde Replicate'den %50-70% daha ucuz.
-- Baseten değerlendirme: $5B (Series E, Jan 2026, $300M yuvarlak).
-- Modal değerlendirme: 1.1 milyar dolar (Series B, 2025).
-- Dakikada tokenin üzerinde %30 sürdürülebilir kullanım çarpması.
+- Ateşler GPU 租价格 2026年 5月1日起起提高 $1/小时──
+- VLLM'nin dörtte biri.
+- Birlikte LLM 价格比复制低50-70%──
+- Baseten 估值 $5B（2026 年 1 月 E 轮，融资 $300M) 
+- Modal 估值 $1.1B ((2025年 B 轮) ⋅
+- Sürekli kullanım oranı %30'dan fazla, dakikalık hesaplama oranı, sözcük hesaplama oranı oranı oranı %30'dan fazla.
 
 ```figure
 cost-per-token
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-`code/main.py`fiyatlandırma modelleri arasında sentetik bir iş yükü üzerinde altı satıcı karşılaştırır.$/day and effective $/M tokenleri. /M token ve dakika arasındaki eşitliği bulmak için çalıştır.
+`code/main.py`Yapısal çalışma yüküne, fiyatlandırma modüsüne göre altı hizmetçiye göre, günlük dolarlık maliyet ve gerçek milyon dolarlık dolarlık maliyet rapor edilmiştir.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-inference-platform-picker.md`. İş yükü profilini, SLA'yı ve bütçeyi göz önüne alarak, ana sonuçlama platformu seçer ve ikinci sırayı belirler.
+本课产 出 `outputs/skill-inference-platform-picker.md`❖ İş yükleme görüntülerine göre SLA ve bütçe, temel önerme platformlarını seçin,
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`Baseten'in H100'de 70B modelinde (per dakika) Fireworks'ten (per token) daha fazla kullanımı ne kadar sürüyor?
-2. Ürününüz görüntü üretimi, sohbet ve konuşma metinleri sunuyor. Her modalite için platformlar seçin ve onları birleştiren geçit modelini isimlendirin.
-3. Ateş fişekleri, ana modelinizden fiyatları saatte 1 dolar arttırır. Trafikinizin %40'ı parti seviyesine (%50 indirim) geçirse, karışık maliyet etkisini modelleyin.
-4. Düzenlenmiş bir müşteriye SOC 2 Tipi II + HIPAA + özel GPU'lar gerekmektedir. Hangi üç platform uygulanabilir ve hangisi FinOps'te kazanır?
-5. Llama 3.1 70B için 1000 tahminin maliyetini karşılaştırın.
+1. 运行  İşlem`code/main.py`△ H100 üzerinde çalışarak 70B modelinde, süren kullanım oranı ne kadar ulaşır, Baseten(分钟)
+2. 产品提供图像生成、聊天和语音转文字──为每种模态选择平台,并说明其统一的网关模式──
+3. Ateşbomberi, ana model için  fiyat $1/小时── eğer %40 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 流量 
+4. Soruçlu müşteri gereksinimleri SOC 2 Tipi II, HIPAA ve özel GPU. Hangi üç platform kullanılabilir? FinOps'te hangi platform başarılı oldu?
+5. Llama 3.1 70B'yi karşılaştırın. Ateşbombarı'nda  servissiz                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Custom silicon | "non-GPU chips" | Groq LPU, Cerebras WSE, SambaNova RDU — optimized for decode |
-| FireAttention | "Fireworks engine" | Custom attention kernel; marketed at 4x lower latency than vLLM |
-| Truss | "Baseten's format" | Model packaging manifest; dependencies + secrets + serving config |
-| Per-token | "API pricing" | Charge by tokens consumed; pay for no idle |
-| Per-minute | "dedicated pricing" | Charge by wall-clock GPU time; wins at high utilization |
-| Per-prediction | "Replicate pricing" | Charge per model invocation; common for image/video |
-| RayTurbo | "Anyscale engine" | Proprietary inference on Ray; competes with vLLM on Ray clusters |
-| Batch tier | "50% off" | Non-interactive queue at reduced rate; common on Fireworks, OpenAI |
-| Fine-tuned at base rate | "Fireworks LoRA" | Charge LoRA-served requests at base model's rate (differentiator) |
+| 定制芯片（Custom silicon） | “非 GPU 芯片” | Groq LPU、Cerebras WSE、SambaNova RDU，针对解码优化 |
+| FireAttention | “Fireworks 引擎” | 自研注意力内核，宣传延迟降至 vLLM 的四分之一 |
+| Truss | “Baseten 的格式” | 模型封装清单，包含依赖、密钥和服务配置 |
+| 按词元（Per-token） | “API 定价” | 按消耗词元收费，不为空闲付费 |
+| 按分钟（Per-minute） | “专用资源定价” | 按 GPU 的实际占用时长收费，高利用率时占优 |
+| 按预测（Per-prediction） | “Replicate 定价” | 按模型调用收费，常见于图像和视频 |
+| RayTurbo | “Anyscale 引擎” | Ray 上的专有推理引擎，在 Ray 集群上与 vLLM 竞争 |
+| 批处理档位（Batch tier） | “五折” | 低费率的非交互队列，常见于 Fireworks 和 OpenAI |
+| 微调模型按基础费率计费（Fine-tuned at base rate） | “Fireworks LoRA” | LoRA 请求按基础模型费率收费，是差异化能力 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Fireworks Pricing](https://fireworks.ai/pricing)Token başına oranlar, parti seviyesine, GPU kiralama.
-- [Baseten Pricing](https://www.baseten.co/pricing/) Dakika oranları, sözleşme kapasitesi, işletme seviyeleri.
-- [Modal Pricing](https://modal.com/pricing) Sekundu başına GPU hızları ve ücretsiz seviyeler.
-- [Together AI Pricing](https://www.together.ai/pricing) model katalog ve token fiyatları.
-- [Anyscale Pricing](https://www.anyscale.com/pricing)RayTurbo ve Ray fiyatlandırmasını yönetti.
-- [Northflank — Fireworks AI Alternatives](https://northflank.com/blog/7-best-fireworks-ai-alternatives-for-inference) karşılaştırmalı değerlendirme.
-- [Infrabase — AI Inference API Providers 2026](https://infrabase.ai/blog/ai-inference-api-providers-compared) Satıcı manzarası.
+- [Fireworks 定价](https://fireworks.ai/pricing):词元费率、批处理档位、GPU 租──
+- [Baseten 定价](https://www.baseten.co/pricing/):分钟费率、承诺容量、企业档位──
+- [Modal 定价](https://modal.com/pricing):GPU 秒级费率与免费档位──
+- [Together AI 定价](https://www.together.ai/pricing)Modell Katalogı:
+- [Anyscale 定价](https://www.anyscale.com/pricing)RayTurbo ve Toru Ray'ın fiyatı:
+- [Northflank：Fireworks AI 替代方案](https://northflank.com/blog/7-best-fireworks-ai-alternatives-for-inference):Biyetmek için değerlendirme
+- [Infrabase：2026 年 AI 推理 API 服务商](https://infrabase.ai/blog/ai-inference-api-providers-compared): servis商格局。

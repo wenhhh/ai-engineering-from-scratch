@@ -1,130 +1,130 @@
-# Çok Bölgelik LLM Hizmet ve KV Kayıt Yerleşimi
+# 多区域 LLM 服务与 KV 缓存局部性(Multi-Region LLM Serving ve KV Cache Location)
 
-> Round-robin yük dengeleme, önbelleğe alınmış LLM sonuçları için aktif olarak zararlıdır. Önceden belirtilmiş düğmeye yerleşmeyen bir istek, uzun bir istekle, önbellekle ~80 ms karşılaştırıldığında P50'de yaklaşık 800 ms'lik tam önceden doldurma maliyetini öder. 2026 yılında üretim modeli, KV-cache olaylarını ve prefix-hash eşleşmesi üzerinde rotaları tüketen bir önbelleğe farkındalıklı yönlendirici (vLLM Router in Rust, llm-d yönlendirici) olacaktır. Son araştırmalar (GORGO) yönlendirme hedefi için bölge çapındaki ağ gecikmesini açık bir terim haline getirmiştir. Ticari "bölge çapındaki sonuçlandırma" teklifleri (Bedrock bölge çapındaki sonuçlandırma, GKE çoklu küme geçitleri) sonuçlandırmayı net olmayan bir şekilde değerlendirir  TTFT değil, mevcutluğu ele alırlar. JPMorgan ve Mayo Klinik'i, Kasım 2024'te yaklaşık 22 dakika boyunca, bizim doğu 1'ün başarısızlığını gerçekleştirdi. DR gerçekliği: LLM DR başarısızlıklarının %32'si takımların ağırlıkları yedeklediği ama tokenizer dosyalarını veya kuantitasyon yapılandırmalarını unuttuğu için.
+> 轮询负载均衡(Round-robin yük denge) doğrudan zarar görecektir缓存的LLM 推理──请求未落到持有其前的节点,应付完整预充成本:长提示词的P50 约800 ms,缓存命中则约80 ms──2026 yılının üretim biçimi缓存感知路由器(Rust 实现的VLLM Router、llm-d router),消费 KV 缓存事件,前哈希配路──近期研究 GORGO,跨区域网络延迟显式纳纳路由的目标──商业跨区域推理, Bed-跨区域推断、GKE 多群网,将视为黑色,可用性而非TJTP, TPMT 处理等.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy prefix-cache-aware router simulator)
-**Prerequisites:** Phase 17 · 04 (vLLM Serving), Phase 17 · 06 (SGLang RadixAttention)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (标准库，简化前缀缓存感知路由模拟器)
+**Prerequisites:** 阶段 17 · 04（vLLM 服务，vLLM Serving）、阶段 17 · 06（SGLang RadixAttention）
+**Time:** ~60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Dört-robin yük dengeleme kırıklıklarının neden önbelleğe alınmış olduğunu ve TTFT cezasını ölçdüğünü açıklayın.
-- Kaş-ağır yönlendiriciyi çiz: girişler (KV-cache olayları), algoritma (prefix-hash eşleşimi), bağlayıcı (GPU kullanımı).
-- LLM'ler için %32 DR başarısızlık sürücüsünü (kaybolan tokenizer dosyaları / kuantitasyon yapılandırmaları) isimlendirin ve üç dosya DR kontrol listesini belirtin.
-- Ticari bölge çapındaki sunuları (Bedrock CRI, GKE Multi-Cluster Gateway) KV-a karşı yönlendirme ile ayırt edin.
+- 解释轮询均衡为何破坏缓存推理,并量化 TTFT 代价──
+- Kaseşimi algılama yolucu:输入 KV 缓存事件, algoritma için ön哈希匹配,平局时按GPU利用率选择──
+- Bu nedenle, bu durumun nedenini belirten bir grup, bu konuda bir çok şey ifade etmektedir.
+- 区分商业跨区域服务(Bedrock CRI、GKE Multi-Cluster Gateway) ve KV 感知路由──
 
-## Sorun
+## 问题背景 (Problem)
 
-Hizmetiniz US-East-1, US-West-2 ve EU-West-1'de çalışmaktadır. Önüne bir ALB koyup, bir round-robin yapıyorsunuz.
+服务运行于美国东-1、美国西-2、欧西-1,前面放放轮询 ALB──生产前缓存命中率降至8%,TTFT P50 增至三倍,vLLM 日志显示每请求都承担完整预填成本──
 
-Round-robin, devletsiz hizmetler için optimaldir. LLM sonucu tasarımı ile devletli  KV önbelleği modelin gördüğü her şeyi kodlar. Routing blind yanlış önbelleğe yönlendiriyor.
+轮询适合无状态服务,但LLM 推理天生有状态,KV 缓存编码了模型见过的内容――盲目路由就是路由到错误缓存――
 
-Özellikle, ekibiniz bir DR planı var. S3 bölgesel boyutlarına model ağırlıklarını yedekledin. Bölgesel kesintisi vurulur; başarısızlığa giriyorsunuz; replik başlatmayı reddediyor. Tokenizer.json, kuantitasyon yapılandırması ve RoPE ölçekleme yapılandırması senkronizasyon yapmadığınız ayrı bir kova içindeydi.
+另一个问题是灾备计划──团队将模型权重跨区域备份到S3,区域故障后尝试切换,副本拒绝启动──你忘了tokenizer.json、量化配置和RoPE 缩放配置在另一个未同步的桶中──
 
-Çoklu bölge LLM servisleri bir önbelleğe, bir yönlendirme sorunu ve DR-higiyen sorunu  yük dengeleme sorunu değil.
+Çok Bölgelik LLM  servis sadece yük dengeleyici sorun değil, kayıp, yol ve felaket hazırlığı bütünlüğü sorunu.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### Önbelleğe bağlı yönlendirme
+### 缓存感知路由(Kase-alınan yönlendirme)
 
-İstek bir istekle gelir. Router öntanımlıyı (örneğin ilk 512 jetonu) hash eder; her replikadan "bu öntanımlıyı önbelleğe kaydetmiş misiniz?" sorar. Replikler blokları tahsis ederken ve çıkarırken bir pub / alt kanalda KV-cache olaylarını yayınlar. Router replikayı eşleşme ile seçer, kimse yapmazsa GPU-util tabanlı bir bağ kırıcıya düşer.
+带提示词的请求到来后,路由器对前,例如前512词元,计算哈希,并询问副本是否缓存该前──副本在分配、淘汰块时通过发布/订阅通道发布 KV 缓存事件──路由器选匹配副本;无人匹配则根据GPU利用率决定──
 
-**vLLM Router**(Rust, 2026 üretim aşaması):`kv.cache.block_added`O'll) 1 araması ile yollar. Hiç bir eşleşme olmadığı zaman en az sırada derinliklere düşer.
+**vLLM Router**(Rust,2026 üretim aşaması): 订阅 `kv.cache.block_added`事件,维护前哈希到副本的索引, $O(1)$查找路由;未命中则选择最短队列──
 
-**llm-d router**: aynı desen, Kubernetes-dev. ControlPlane API üzerinden etkinlikleri yayınlar.
+**llm-d router**Bu yüzden, Kubernetes, ControlPlane API'si üzerinden yayımlanmıştı.
 
-**SGLang RadixAttention**(Fase 17 · 06) içe benzerliktir.
+**SGLang RadixAttention**(阶段 17 · 06) is a vice本内部的应对机制,跨副本路由严格位于其上游──
 
-### Sayılar
+### Numaralar
 
-TTFT P50 2K-token sorgulamasında, Llama 3.3 70B FP8, H100:
-- Önbelleğe ulaşma (aynı kopya, önbellek sakin): ~80 ms.
-- Kayıt kaybı (soğuk önceden doldurma): ~ 800 ms.
+H100 上 Llama 3.3 70B FP8,2K 词元提示词的 TTFT P50:
+- 缓存命中,同副本且前驻留: yaklaşık 80 ms。
+- 缓存未命中, soğuk prefill: yaklaşık 800 ms。
 
-10x boşluk. Eğer yönlendiriciniz replikler arasında prefix cache'nin %60-80'ini vurursa, N-replik kapasitesinde tek replik performansını tahmini edersiniz. Eğer %10'u vurursa, saf bir ölçeklendirme yaparsınız.
+√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√
 
-### Bölge çapında yeni bir kısıtlama var  Ağ gecikmesi
+### 跨区域的新约束:网络延迟(Ayrıca bölgeye yeni bir kısıtlama  ağ gecikmesi)
 
-Bölgelerarası RTT:
-- US-East-1  US-West-2: ~65 ms.
-- US-East-1  eu-West-1: ~ 75 ms.
-- US-East-1  ap-southeast-1: ~ 220 ms.
+Bölge arası dönme zamanı:
+- US-East-1  US-West-2: yaklaşık 65 ms。
+- ABD-Doğu-1  Avrupa-Batı-1: yaklaşık 75 ms。
+- ABD Doğu-1  Ap-Güney Doğu-1: yaklaşık 220 ms。
 
-Eğer yönlendirme bir istek için us-east-1'den bir sıcak önü işaretine alındığında, kaydedilen ön doldurma (800 → 80 ms) 440 ms geri dönüş yolculuğu ile küçültülür. GORGO (2026 araştırması) bunu açıkça  en aza indirir.`prefill_time + network_latency`Genellikle cevap, prefill'in üstün olduğu büyük çok MB önleme dışında bölgesel yönlendirmeyi sürdürmektir.
+Eğer bizler doğu-1 rica yoluyla ap-güneydoğu-1 热门前,节省的预填充时间(800 → 80 ms,即 720 ms) 后便缩水至500 ms; ve bir kez uzak uç bölgelerinde排队发生或已淘汰该前, bu miktarı yok olacaktır.`prefill_time + network_latency`, sadece önceden doldurulmayı en aza indirmek yerine, genellikle önceden doldurulmanın sayı MB'ye ulaşmadıkça, bölge içi yolları tutmalıdır.
 
-### Ticari "bölge çapındaki sonuçlar" burada yardımcı olmaz
+### 商业跨区域推理无法解决这个问题(Tirkedeki "bölge çapındaki sonuçlar" burada yardımcı değildir)
 
-AWS Bedrock bölgesel kesinti, kapasitede basınç sırasında diğer bölgelere gelen istekleri otomatik olarak yönlendirir. TTFT değil, kullanılabilirliği optimize eder ve kesintiyi açık olmayan bir şekilde ele alır. GKE Multi-Cluster Gateway aynı  hizmet düzeyinde başarısızlık, KV önbelleği farkında değildir.
+AWS Bedrock bölgesel kesinti, kapasiteden daha fazla bir alanın diğer alanlarına yönlendirilmesini, TTFT yerine kullanılabilirliği optimize ederek, bir kara kutu olarak düşünülür.
 
-Bu cihazları kullanırken bile bir uygulama katmanının önbelleğe hazırlanmış bir yönlendirmeye ihtiyacınız var. "US-East-1 yanıyor" durumunu ele alırlar.
+Bu hizmetleri kullanmak bile, hala aşamaları üzerinde çalışmak gerekir.
 
-### DR hijyen  %32'lik eksik dosya sorunu
+### 灾备完整性: %32 缺文件问题(DR hijyenı  %32 eksik dosya sorunu)
 
-Çok sayıda alıntılanan 2026 statüsü: LLM DR başarısızlıklarının %32'si takımların ağırlıkları yedeklediği ama unuttuğu için gerçekleşir:
+2026 yılında yaygın olarak alıntılanan bir statü:
 
-- `tokenizer.json`veya `tokenizer.model`
-- Kvantitasyon yapılandırmaları (`quantize_config.json`, AWQ ölçekleri, GPTQ sıfır noktaları)
-- Model-specifik yapılandırmalar (RoPE ölçeklendirme, dikkat maskeleri, sohbet şablonları)
-- Motoru yapılandırma (`vllm_config.yaml`, örnekleme öntanımlıları, LoRA adaptör manifestoları)
+- `tokenizer.json`Ya da`tokenizer.model`- Evet.
+- 量化配置:`quantize_config.json`、AWQ 缩放因子、GPTQ 零点──
+- 模型专专配置:RoPE 缩放、注意力掩码、聊天模板──
+- Motoru yapılandırması:`vllm_config.yaml`、采样默认值、LoRA 适配器清单──
 
-Düzeltme üç dosya minimum DR manifesti:
+修复是至少包含三项的灾备文件清单:
 
-1. HF model repo (bozukluk + yapılandırma + tokenizer) altında bulunan tüm dosyalar.
-2. Motor özel servis yapılandırması.
-3. Deployment manifesti (K8s YAML, Dockerfile, bağımlılık kilitli).
+1. HF 模型仓库全部文件:权重、配置、分词器──
+2. Motoru özel servis yapılandırması
+3. K8s YAML, Dockerfile, Depende deck dosyaları
 
-Ayrıca, JPMorgan'ın US-East 1 hareketi, sadece oyun kitabı prova edildiği için Kasım 2024'te 22 dakika geri kazanmış.
+Ayrıca her sezon felaket hazırlık antrenmanları yapılıyor. JPMorgan 2024 yılının 11 ayında ABD-Doğu-1 antrenmanları 22 dakika içinde geri dönecek.
 
-### Veriler ortogonal olarak yerleşik
+### 数据驻留是独立约束 (Bilgi oturum ortogonal)
 
-AB müşteri PHI AB'yi terk edemez. Eğer önbellek bağlantısı için Paris'ten gelen bir istek gönderirseniz, TTFT kazançına bakmaksızın GDPR'yi ihlal etmiş olursunuz.
+欧盟客户受保护健康信息 (PHI) AB'den ayrılamaz.
 
-### Hatırlamalısın numaralar
+### 应记住的数值 (Hatırlamalısın)
 
-- Kaş çarpması vs. kaçırılan TTFT boşluğu: ~ 10x (80 ms vs 800 ms 2K prompt üzerinde).
-- Bölgelerarası RTT ABD-AB: ~75 ms.
-- DR başarısızlığı: %32'si tokenizer/quant yapılandırmalarını kaçırıyor.
-- JPMorgan us-east-1 başarısızlığı Kasım 2024: 22 dakika (30 dakika SLA).
+- 2K 提示词缓存命中与未命中的 TTFT 差约10倍:80 ms vs 800 ms──
+- 美国与欧盟区域间 RTT:约75 ms──
+- %32 灾备失败缺少分词器或量化配置──
+- JPMorgan 2024 yıl 11 月 us-east-1 故障转移:22 分钟,SLA 为 30 分钟──
 
 ```figure
 cache-aware-router
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-`code/main.py`bir çok bölge iş yükünde üç yönlendirme stratejisini (dolap robin, cache-ağır bölgesel, cache-ağır küresel) simüle eder.
+`code/main.py`Bölge içi depolama algısı, tüm bölge depolama algısı üç yol, raporlama oranı, TTFT P50/P99 ve bölge çapındaki hesaplar.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-multi-region-router.md`Bölgeler, ikamet kısıtlamaları ve SLA göz önüne alındığında, bir yol planı tasarlar.
+本课产 出 `outputs/skill-multi-region-router.md` Bölge 、 SLA                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`75 ms RTT'ye göre, bölge arası yönlendirme sadece yerel yönlendirmeyi ne kadar hızlı bir şekilde geçirir?
-2. Önbellek trafiğin %70'den %12'e düştü.
-3. VLLM'de hizmet veren 70B AWQ-quantized model için 5 LoRA adaptörü ile DR manifesti tasarlayın.
-4. Bedrock bölgesel kesinti sonucu, sıkı TTFT SLOs ile bir fintech için "yeter" olup olmadığını tartışın.
-5. Paris'ten gelen bir talebimiz, Doğu 1'deki bir önbellekle eşleşir.
+1. 运行  İşlem`code/main.py`◊RTT 75 ms 时,提示词多长,跨区域路由才优于仅本地路由?
+2. 缓存命中率 %70'ten %12'e düştü, üç olası neden teşhis edildi, ve çeşitli nedenlerin doğrulanmasını sağlayan gözlemler listelendi.
+3. VLLM için 5 LoRA  Adaptörünün 70B AWQ  Model Design Catastrophe List, listede her dosya ve konutlu­ nun bulunması
+4. TTFT SLO Strict Financial and Technological Services,Bedrock 跨区域推理是否足够?
+5. Paris istekleri bizimle uyumlu mu?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Cache-aware routing | "smart LB" | Route on prefix-hash match to KV-cache-holding replica |
-| KV-cache events | "cache pub-sub" | Replicas publish block add/evict; router indexes |
-| Prefix hash | "cache key" | Hash of first N tokens used as router lookup |
-| GORGO | "cross-region routing research" | arXiv 2602.11688; network latency as explicit term |
-| Cross-region inference | "Bedrock CRI" | AWS product; availability failover, not TTFT awareness |
-| DR manifest | "the backup list" | Every file needed to restore — not just weights |
-| Data residency | "GDPR boundary" | Legal constraint on which region sees user data |
-| RTT | "round-trip time" | Network latency; 75 ms US-EU, 220 ms US-APAC |
-| LLM-aware LB | "cache-hit LB" | Cache-aware router as a product category |
+| 缓存感知路由（Cache-aware routing） | “智能负载均衡” | 按前缀哈希匹配，路由到持有 KV 缓存的副本 |
+| KV 缓存事件（KV-cache events） | “缓存发布订阅” | 副本发布块增加/淘汰事件，路由器建立索引 |
+| 前缀哈希（Prefix hash） | “缓存键” | 前 N 词元的哈希，供路由器查找 |
+| GORGO | “跨区域路由研究” | arXiv 2602.11688，将网络延迟显式纳入目标 |
+| 跨区域推理（Cross-region inference） | “Bedrock CRI” | AWS 产品，处理可用性故障转移，不感知 TTFT |
+| 灾备清单（DR manifest） | “备份列表” | 恢复所需全部文件，而不只是权重 |
+| 数据驻留（Data residency） | “GDPR 边界” | 哪些区域可看到用户数据的法律约束 |
+| 往返时间（RTT） | “来回耗时” | 网络延迟，美国至欧盟 75 ms，至亚太 220 ms |
+| LLM 感知负载均衡（LLM-aware LB） | “缓存命中负载均衡” | 作为产品类别的缓存感知路由器 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [BentoML — Multi-cloud and cross-region inference](https://bentoml.com/llm/infrastructure-and-operations/multi-cloud-and-cross-region-inference)
-- [arXiv — GORGO (2602.11688)](https://arxiv.org/html/2602.11688v1) Ağ gecikme süreci ile bölge çapındaki KV-cache yeniden kullanımı.
-- [TianPan — Multi-Region LLM Serving Cache Locality](https://tianpan.co/blog/2026-04-17-multi-region-llm-serving-data-residency-routing)
-- [AWS Bedrock Cross-Region Inference](https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html) Dosyaların kullanılabilirliği.
-- [vLLM Production Stack Router](https://github.com/vllm-project/production-stack) Kaş-bilinen yönlendirme kaynağı.
+- [BentoML：多云与跨区域推理](https://bentoml.com/llm/infrastructure-and-operations/multi-cloud-and-cross-region-inference)
+- [arXiv：GORGO 论文（2602.11688）](https://arxiv.org/html/2602.11688v1):包含网络延迟项的跨区域 KV 缓存复用──
+- [TianPan：多区域 LLM 服务的缓存局部性](https://tianpan.co/blog/2026-04-17-multi-region-llm-serving-data-residency-routing)
+- [AWS Bedrock 跨区域推理](https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html):可用性故障转移文档──
+- [vLLM Production Stack 路由器](https://github.com/vllm-project/production-stack)Bu da bir şey.

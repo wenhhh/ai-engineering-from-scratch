@@ -1,142 +1,142 @@
-# Uyum  SOC 2, HIPAA, GDPR, PCI-DSS, EU AI Yasası, ISO 42001
+# 合规:SOC 2、HIPAA、GDPR、PCI-DSS、EU AI Act、ISO 42001(Uyumlulık  SOC 2, HIPAA, GDPR, PCI-DSS, EU AI Act, ISO 42001)
 
-> Çoklu çerçeve kapsamı, 2026 kurumsal anlaşmalar için masanın bahisidir. **EU AI Act**• 1. Ağustos 2024'ten bu yana yürürlüğe giren yüksek riskli gereksinimlerin çoğu 2 Ağustos 2026'da yürürlüğe girer. Yüksek riskli sistem yükümlülükleri için 15 milyon Euro'ya veya% 3'e kadar küresel yıllık döviz cezası (Maddesi 99(4); yasaklı AI uygulamaları için 35 milyon Euro'ya veya% 7'e kadar (Maddesi 99(3)).**Colorado AI Act**: 30 Haziran 2026'da yürürlüğe girer (Febre 2026'dan sonra SB25B-004 tarafından ertelenir)  Yüksek riskli sistemler için etki değerlendirmeleri, Yapay zeka kararlarına itiraz etme hakkı.**SOC 2 Type II**: gerçekte B2B AI gereksinimleri (fintech için II tip, I tip değil). **GDPR**Bu nedenle, bu durumun bir sonraki döneminde, bu durumun daha da kötüye gittiğini belirten bir durum olarak görülebilir.**HIPAA**: sağlık hizmetleri bağlanmış  BAA olmadan PHI'yi dış AI hizmetlerine gönderemez. **PCI-DSS**: AI etkileşim katman kapsamı otomatik değil, yapılandırma + sözleşme anlaşmaları gerektirir. **ISO 42001**Açıklama profil: OpenAI SOC 2 Tipi 2'yi sürdürüyor, ISO/IEC 27001:2022, ISO/IEC 27701:2019, GDPR/CCPA/HIPAA (BAA) / FERPA, ChatGPT ödeme bileşenleri için PCI-DSS. Çapraz haritalama denetim yorgunluğunu azaltır: ISO 27001 A.5.15-5.18, GDPR Art. 32, HIPAA §164.312 ((a) boyunca erişim kontrolleri haritası.
+> Çok çerçeve kapsamı 2026 yılında işletme işlemlerinin temel kapısıdır.**欧盟人工智能法案（EU AI Act）**2024'ten itibaren, çoğu yüksek riskli sistem yükümlülüğünün 15M € veya küresel yıllık işletme hacminin% 3'ü ile karşılanması için en yüksek ceza 2026'ın 2 Ağustos'unda uygulanmalıdır.**科罗拉多州人工智能法案（Colorado AI Act）**2026 yılının 30 Haziran'ında yürürlüğe giren SB25B-004'in 2026 yılının 2 ayında bir gecikme tarihi belirlenmesi; yüksek risk sisteminin etkileri değerlendirildiği ve AI kararlarına şikayet etme hakkı verildiği belirtilmiştir.**SOC 2 Type II**B2B AI'nin gerçek bir gereksinimidir; Finans teknolojisi, Tip I'nin yerine Tip II'nin gereksinimidir.**GDPR**Kayıtlı en büyük AI özel cezaları: Hollanda veri koruma kuruluşu tarafından 2024 Eylül'de Clearview AI'ye karşı 30.5 milyon Euro; İtalya Garante tarafından 2024 Eylül'de OpenAI'ye karşı 15 milyon Euro, ardından 2026 Mart'ta davasında iptal edilmiştir.**HIPAA**适用于医疗:没有BAA,不能将PHI 发送给外部AI服务──**PCI-DSS**AI interaksyon katmanının yapılandırma ve sözleşme gereksinimleri otomatik olarak elde edilmez.**ISO 42001**Bu, yeni gelişmiş AI 治理標準, ISO 27001 ile birlikte bir gün daha fazla satın alma gereksinimleri oluşturmaktadır. Reference合规概况:OpenAI 维持 SOC 2 Type 2、ISO/IEC 27001:2022、ISO/IEC 27701:2019、GDPR/CCPA/HIPAA(BAA) /FERPA, yanı sıra ChatGPT 支付组件 (PCI-DSS) kapsamlı olan PCI-DSS.
 
 **Type:** Learn
-**Languages:** (Python optional — compliance is policy + process, not code)
-**Prerequisites:** Phase 17 · 25 (Security), Phase 17 · 13 (Observability)
-**Time:** ~60 minutes
+**Languages:** （Python 可选；合规依靠策略与流程，而非代码）, TypeScript
+**Prerequisites:** 阶段 17 · 25（安全），阶段 17 · 13（可观测性）
+**Time:** ~60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- LLM ürünleri için ilgili yedi 2026 çerçevesini listeleyin ve her biri bir müşteri segmentine eşleşsin.
-- AB AI Yasası'nın uygulanması için zaman çizelgesini (Ağustos 2024; Yüksek Riskli uygulanma Ağustos 2026) ve iki katlı para cezası (yüksek riskli yükümlülükler için 15 milyon € / 3% ve yasak uygulamalar için 35 milyon € / 7%) belirtin.
-- İşlem sonrası PII temizlemesinin GDPR için neden yeterli olmadığını açıklayın ve savunulabilir standart olarak gerçek zamanlı sonuç katman redaksiyonunu adlandırın.
-- Çapraz kontrol haritasını açıklayın (örneğin, ISO 27001 A.5.15-5.18 + GDPR 32 + HIPAA §164.312 ((a)) için erişim kontrol haritası).
+- 2026 yılında LLM ürünleriyle ilgili yedi çerçeve listesi oluşturulur ve her çerçeve müşteri topluluğuna karşı karşıya olacaktır.
+- 引用 EU AI Act 执行时间线:2024年8月生效,2026年8月执行高风险要求;说明两档罚款上限:高风险义务 €15M / 3%,禁止性实践 €35M / 7%──
+- PII'nin neden neden açıklanmadığını açıklamak, GDPR'nin savunulabilir düzenini karşılamak için neden açıklanmadığını ve bu standartın gerçekte hassas olduğunu belirtti.
+- 描述跨框架控制映射,例如访问控制对应 ISO 27001 A.5.15-5.18 + GDPR 32 + HIPAA §164.312 (a) 
 
-## Sorun
+## 问题(Problem)
 
-Bir kurumsal müşteri satın alma SOC 2 Tipi II, GDPR, HIPAA BAA, ISO 27001 ve "EU AI Yasası uyumluluk açıklaması" için talep eder.
+企业客户采购要求 SOC 2 Type II、GDPR、HIPAA BAA、ISO 27001 和EU AI Act 合规声明──你的团队只有SOC 2 Type I,距离Type II还有六个月,连GDPR 第30条记录都没开始准备──
 
-Çoklu çerçeve kapsamı bir LLM sorunu değil  bu bir kurumsal-SaaS sorunu, LLM-specifik üstlenmeleri ile. 2026'da tedarik ekipleri bir çerçeve için bir satır ve kontrol için bir sütun ile bir matris istiyor, PDF değil.
+Çok çerçeve kapsamı sadece LLM'nin tek sorunları değil, kurumsal SaaS'in sorunlarıdır.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Yedi çerçeve
+### 七个框架 (Yedi çerçeve)
 
-| Framework | Scope | LLM-specific requirement |
+| 框架 | 范围 | LLM 特有要求 |
 |-----------|-------|--------------------------|
-| SOC 2 Type II | B2B SaaS baseline | Process controls audited over 6-12 months |
-| HIPAA | US healthcare | BAA required; PHI cannot leave infrastructure without signed agreement |
-| GDPR | EU users | Real-time PII redaction; data subject rights; Article 30 records |
-| PCI-DSS | Payment data | Configuration + contracts for AI touching payment |
-| EU AI Act | Serving EU users | Risk tier classification; high-risk systems: conformity assessment, documentation, logging |
-| Colorado AI Act | Serving CO residents | Impact assessments; right to appeal |
-| ISO 42001 | AI governance | Emerging; pairs with ISO 27001 |
+| SOC 2 Type II | B2B SaaS 基准 | 对持续运行 6–12 个月的流程控制进行审计 |
+| HIPAA | 美国医疗 | 必须有 BAA；未签署协议时，PHI 不能离开基础设施 |
+| GDPR | 欧盟用户 | 实时 PII 脱敏、数据主体权利、第 30 条记录 |
+| PCI-DSS | 支付数据 | 涉及支付的 AI 需要配置与合同 |
+| EU AI Act | 服务欧盟用户 | 风险分级；高风险系统需合格评定、文档、日志 |
+| Colorado AI Act | 服务科罗拉多州居民 | 影响评估、申诉权 |
+| ISO 42001 | AI 治理 | 新兴标准，与 ISO 27001 配套 |
 
-### AB AI Yasası Zaman çizelgesi
+### AB AI Yasası 时间线(AB AI Yasası zaman çizelgesi)
 
-- 1 Ağustos 2024: yürürlüğe girer.
-- 2 Şubat 2025: Yasaklı Yapay Bilgi uygulamaları uygulanıyor.
-- 2 Ağustos 2026: Yüksek riskli sistemler uygulanmıştır ( uyumluluk değerlendirmesi, belgeleme, kayıtlama).
-- Ağustos 2027: uyumlu bir yasa çerçevesinde ürünlerde yüksek riskli sistemler.
+- 2024 yıl 8 月 1 日:生效──
+- 2025 yıl 2 月 2 日: Executiv prohibi性 AI 实践规则──
+- 2026 yıl 8 月 2 日: Execution高风险系统要求,包括合格评定、文档、日志。
+- 2027 yıl 8 月: koordinasyon yasası için uygulanmaktadır.
 
-Risk seviyeleri: Kabul edilemez (yasaklanmış), Yüksek risk ( uyumluluk + kayıt), Sınırlı risk (şeffaflık), Asgari risk (boşluk yoktur). Çoğu B2B LLM SaaS sınırlı risklidir; istihdam, kredi, eğitim, kanun uygulama, göç, temel hizmetler için yüksek riskli bir fırtına.
+风险等级为不可接受 (禁止) ✓高风险 (合格评定与日志) ✓有限风险 (透明度) ✓最低风险 (透明度) ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
 
-Cezalar (Maddesi 99): Yüksek riskli sistem yükümlülüklerinin ihlal edilmesi için 15 milyon Euro'ya veya% 3'lik küresel yıllık döviz (Maddesi 99(4); yasaklanmış AI uygulamaları için 35 milyon Euro'ya veya% 7'ye kadar (Maddesi 99(3)); hangisi daha yüksek olursa olsun.
+罰款 (第 99 条): yüksek riskli sistem yükümlülükleri ihlal, en fazla 15M € veya küresel yıllık işletme hacminin % 3 (第 99 条); yasaklı AI uygulama ihlal, en fazla 35M € veya 7% (第 99 条);
 
-### GDPR  Gerçek zamanlı düzenleme standarttır
+### GDPR:实时脱敏是标准(GDPR  Gerçek zamanlı düzenleme standarttır)
 
-İşlem sonrası temizlik (LLM'nin gördüğünden sonra PII'yi yeniden düzenle) savunulabilir bir duruş değildir.
+Gereksiz çözümü, yani LLM'nin veriyi görmesi ve PII'den çekilmesi için savunulabilir bir düzenleme oluşturamadığı için, model veriyle temas kurmuştur.
 
-- LLM çağrısı öncesi kuruluş tanınması.
-- Düzgün bir işaretleme (Mesh yaklaşımı) semantikayı korur.
-- Sadece düzenlenmiş çağrıları + onaylanmış seçme hamı saklayın.
+- LLM 调用前实体识别进行──
+- Birliği yapma yöntemleri
+- 仅存脱敏提示词,以及用户同意主动选择保留的原文──
 
-Son uygulanma: Clearview AI'ye karşı 30.5 milyon € (Hollanda DPA, Eylül 2024) bugüne kadar belgelenmiş en büyük AI-spesifik GDPR cezası; OpenAI'ye karşı 15 milyon € (İtalya'nın Garante, Aralık 2024) en büyük LLM-spesifik cezası, ancak Mart 2026'da itiraz ile iptal edildi ve karar daha fazla inceleme altında kalıyor.
+Geçmişte uygulanmış: Hollanda veri koruma kuruluşu, Clearview AI'ye 2024 Eylül'de 30,5 milyon € ceza, şimdiye kadar kaydedilen en büyük AI uzmanlığı GDPR cezası; İtalya Garante, OpenAI'ye 2024 Eylül'de 15 milyon € cezası, en büyük LLM uzmanlığı cezası, ancak 2026 Eylül'de başvuruda iptal edildi, karar daha da incelenmekte.
 
-### HIPAA  BAA seçmeli değil
+### HIPAA:BAA 不是可选项(HIPAA  BAA seçmeli değil)
 
-İşletme Ortaklığı Sözleşmesi imzalansak, PHI'yi dış AI hizmetlerine gönderemezsiniz. Üç hiperkaler LLM platformu (Bedrock, Azure OpenAI, Vertex) BAA'ları sunar. OpenAI doğrudan API BAA'yı sunar. Anthropic doğrudan API BAA'yı sunar. PHI göndermeden önce onaylayın.
+没有签署业务伙伴协议(Business Associate Agreement),就不能将PHI 发送给外部AI服务──三家超大规模云的LLM 平台 Bedrock、Azure OpenAI、Vertex 都提供BAA──OpenAI直连API 和人类直连API也提供BAA──发送PHI 前必须确认──
 
-### SOC 2 II tip
+### SOC 2 Tip II さんの要求(SOC 2 Tip II)
 
-Tip I: tasarlanmış ve belgelenmiş kontrol cihazları.
-Tip II: kontroller 6-12 ay boyunca etkili şekilde çalışır.
+Tip I: kontrol tasarlanmış ve dosya oluşturulmuştur.
+Tip II: kontrol 6 12 个月内有效运行.
 
-2026'da B2B satın almaları Tip II'ye kayıp. Tip I bir başlangıçtır; Tip II kapıdır.
+2026 yıl B2B 采购默认要求 II. Tip I 起点, II. Tip 才是门──
 
-Genel denetim sürücüleri: erişim kayıtları (neyi kim gördü), değişiklik yönetimi (nasıl uygulandı), risk değerlendirme (törtümlük), olay tepkisi (test edildi)?
+常见审计关注点包括访问日志(谁看到了什么) 、变更管理(如何部署) 、季度风险评估,以及事件响应是否经过测试──阶段 17 · 25 的人看到了什么) 、变更管理(如何部署) 、季度风险评估,以及事件响应是否经过测试──阶段 17 · 25 的审计日志的直接复用──
 
-### Çerçeve çaplı haritalama
+### 跨框架映射(Kross-framework haritası)
 
-Bir erişim kontrol politikası birden fazla çerçeve kontrolünü karşılar:
+Bir ziyaret kontrol stratejisi birden fazla kontrol çerçevesini karşılayabilir:
 
-| Control | Frameworks |
+| 控制 | 框架 |
 |---------|-----------|
-| Access logging | ISO 27001 A.5.15-5.18, GDPR Art. 32, HIPAA §164.312(a) |
-| Change management | ISO 27001 A.8.32, PCI DSS Req. 6, HIPAA breach-notification scope |
-| Encryption in transit | ISO 27001 A.8.24, GDPR Art. 32, HIPAA §164.312(e) |
-| Secrets management | ISO 27001 A.8.19, PCI DSS Req. 8, SOC 2 CC6.1 |
+| 访问日志 | ISO 27001 A.5.15-5.18、GDPR Art. 32、HIPAA §164.312(a) |
+| 变更管理 | ISO 27001 A.8.32、PCI DSS Req. 6、HIPAA 泄露通知范围 |
+| 传输中加密 | ISO 27001 A.8.24、GDPR Art. 32、HIPAA §164.312(e) |
+| 密钥管理 | ISO 27001 A.8.19、PCI DSS Req. 8、SOC 2 CC6.1 |
 
-Uyum araçları (Drata, Vanta, Secureframe) bu haritayı otomatikleştirir.
+Drata,Vanta,Secureframe, etc. Konformasyon araçları otomatik olarak haritalama tamamlayabilir.
 
-### ISO 42001  ortaya çıkıyor
+### ISO 42001: 新兴标准(ISO 42001  ortaya çıkıyor)
 
-2023'ün sonlarında yayınlanan. ISO 27001 ile birlikte artan satın alma gereksinimleri. Risk yönetimi, veri kalitesi, şeffaflık, insan denetimi dahil olmak üzere AI yönetimi çerçevesini.
+2023 yılının sonunda yayınlanan ISO 27001 ile birlikte giderek daha yaygın bir satın alma gereksinimine dönüştü.
 
-### OpenAI'nin referans profili
+### OpenAI'nin referanslı konuları
 
-OpenAI, SOC 2 Tipi 2, ISO/IEC 27001:2022, ISO/IEC 27701:2019, GDPR/CCPA/HIPAA (BAA) / FERPA, ChatGPT ödeme bileşenleri için PCI-DSS'i sürdürüyor.
+OpenAI  SOC 2 Tipi 2 ISO/IEC 27001:2022 ISO/IEC 27701:2019 GDPR/CCPA/HIPAA(BAA) /FERPA, yanı sıra ChatGPT 支付组件leri kapsayan PCI-DSS  Bu büyük oranda 2026 yılı için işletme pazarının temel girişidir.
 
-### Hatırlamalısın numaralar
+### 应记住的数字(Hatırlamalısın numaralar)
 
-- AB AI Yasası cezası: 15M € / 3%'a kadar (yüksek riskli yükümlülükler, 99 (4)); 35M € / 7%'e kadar (yasaklanmış uygulamalar, 99 (3)).
-- AB Yapay zeka Yasası yüksek riskli uygulanması: 2 Ağustos 2026.
-- En büyük belgelenmiş AI-specifik GDPR cezası: €30.5M, Clearview AI (Hollanda DPA, Eylül 2024).
-- En büyük LLM özel GDPR cezası: 15 milyon €, OpenAI (İtalya Garante, Aralık 2024; Mart 2026'da temyizde iptal edildi).
-- SOC 2 II tip penceresi: 6-12 aylık kontrol çalışmaları.
-- Colorado AI Yasası yürürlüğe girme tarihi: 30 Haziran 2026 (SB25B-004 tarafından Şubat 2026'dan ertelendi).
+- AB AI Yasası 罚款:高风险义务最高15M € / 3%(Maddesi 99(4)); prohib性实践最高35M € / 7%(Maddesi 99(3))
+- AB AI Yasası 高风险要求执行:2026 年 8 月 2 日──
+- Kayıtlı en büyük AI 专项 GDPR 罚款:Clearview AI,€30.5M, Hollanda veri koruma kurumu,2024年9月―
+- Maksimum LLM 专项 GDPR 罚款:OpenAI,€15M,Italy Garante,2024年 12月;2026年 3月上诉撤销──
+- SOC 2 Tip II 时间窗口:控制运行 612 个月。
+- Colorado AI Yasası 生效日期:2026年 6 月 30 日, SB25B-004 tarafından 2026 yıl 2 月推迟〜
 
 ```figure
 i4-control-matrix
 ```
 
-## Kullan
+## 动手使用(Yap)
 
-`code/main.py`Python'da bir uyumlulık haritası kalıp sayfasıdır  bir kontrol verilirse, karşıladığı çerçeveleri listeler.
+`code/main.py`Python'un uygulanması için bir kontrol oluşturmak için bir çerçeve oluşturmak için:
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-compliance-matrix.md`Müşteri segmentini ve coğrafi alanını göz önünde bulundurarak gerekli çerçeveleri ve kontrolleri belirler.
+本课产 出 `outputs/skill-compliance-matrix.md` Müşteriler ve bölgeler üzerine kurulu, gerekli çerçeve ve kontrol belirlenir.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. İlk kurumsal müşteriniz için SOC 2 Tipi II, HIPAA BAA, AB AI Yasası açıklaması gerekir.
-2. Üç hipotetik LLM ürünü AB AI Yasası risk seviyeleri altında sınıflandırın.
-3. BAA'sı olmayan bir sağlayıcının yanına yanlışlıkla PHI gönderdin.
-4. Orta pazarlı bir AI satıcısı için ISO 42001'nin "2026 yılında gerekli olup olmadığını" tartışın.
-5. LLM denetim günlüğü alanlarını (Fase 17 · 25) en az üç çerçeve kontrolüne yerleştirin.
+1. 首个企业客户要求 SOC 2 Type II, HIPAA BAA 和 EU AI Act 声明── WIN交易所所需的最低可行合规安排是什么?
+2. AB AI Yasası'na göre üç varsayımlı LLM ürün sınıfına ilişkin risk dereceleri yüksek risklere girdikten sonra hangi değişikliklerin gerekliliği var?
+3. Bu nedenle, bir HİP'yi BAA'nın sağlayıcılarına göndermek için bir HİP'yi göndermek gerekir.
+4. 论证 ISO 42001 için orta tipi pazar AI 供应商 için, 2026 yılında gerekli mi?
+5. Bu, bir süre önce yapılan bir çalışma ile ilgili olarak belirtilmiştir.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| SOC 2 Type II | "audited controls" | Controls operating over 6-12 months, independently attested |
-| HIPAA BAA | "healthcare contract" | Business Associate Agreement; required for PHI |
-| GDPR | "EU privacy" | Real-time PII redaction is the defensible 2026 standard |
-| EU AI Act | "EU AI rules" | High-risk enforcement August 2026; €15M / 3% (high-risk obligations) — €35M / 7% (prohibited practices) |
-| Colorado AI Act | "US AI state law" | June 30, 2026 effective (delayed by SB25B-004); impact assessments |
-| ISO 42001 | "AI governance" | Emerging framework for AI risk + transparency |
-| ISO 27001 | "security ISMS" | Information Security Management System baseline |
-| Conformity assessment | "EU AI doc package" | High-risk requirement: docs, testing, logging |
-| Cross-framework mapping | "one control, many frames" | Single policy satisfies multiple framework controls |
+| SOC 2 Type II | “经审计的控制” | 控制运行 6–12 个月，并经独立鉴证 |
+| HIPAA BAA | “医疗合同” | 业务伙伴协议，处理 PHI 所必需 |
+| GDPR | “欧盟隐私” | 实时 PII 脱敏是 2026 年可辩护的标准 |
+| EU AI Act | “欧盟 AI 规则” | 2026 年 8 月执行高风险要求；高风险义务 €15M / 3%，禁止性实践 €35M / 7% |
+| Colorado AI Act | “美国州级 AI 法” | 2026 年 6 月 30 日生效，由 SB25B-004 推迟，要求影响评估 |
+| ISO 42001 | “AI 治理” | AI 风险与透明度的新兴框架 |
+| ISO 27001 | “安全 ISMS” | 信息安全管理体系基准 |
+| 合格评定（Conformity assessment） | “欧盟 AI 文档包” | 高风险要求：文档、测试、日志 |
+| 跨框架映射（Cross-framework mapping） | “一项控制，多个框架” | 一项策略满足多个框架控制 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [OpenAI Security and Privacy](https://openai.com/security-and-privacy/) İade dosyası.
-- [GuardionAI — LLM Compliance 2026: ISO 42001, EU AI Act, SOC 2, GDPR](https://guardion.ai/blog/llm-compliance-guide-iso-42001-eu-ai-act-soc2-gdpr-2026)
-- [Dsalta — SOC 2 Type 2 Audit Guide 2026: 10 AI Controls](https://www.dsalta.com/resources/ai-compliance/soc-2-type-2-audit-guide-2026-10-ai-powered-controls-every-saas-team-needs)
-- [EU AI Act official text](https://eur-lex.europa.eu/eli/reg/2024/1689/oj) İlk kaynak.
-- [Colorado AI Act](https://leg.colorado.gov/bills/sb24-205) İlk kaynak.
-- [ISO/IEC 42001:2023](https://www.iso.org/standard/81230.html) AI yönetim sistemi standardı.
+- [OpenAI 安全与隐私](https://openai.com/security-and-privacy/): referir合规概况。
+- [GuardionAI：2026 年 LLM 合规，ISO 42001、EU AI Act、SOC 2、GDPR](https://guardion.ai/blog/llm-compliance-guide-iso-42001-eu-ai-act-soc2-gdpr-2026)
+- [Dsalta：2026 年 SOC 2 Type 2 审计指南，10 项 AI 控制](https://www.dsalta.com/resources/ai-compliance/soc-2-type-2-audit-guide-2026-10-ai-powered-controls-every-saas-team-needs)
+- [EU AI Act 官方文本](https://eur-lex.europa.eu/eli/reg/2024/1689/oj)Bir elden kaynaklı.
+- [Colorado AI Act 法案文本](https://leg.colorado.gov/bills/sb24-205)Bir elden kaynaklı.
+- [ISO/IEC 42001:2023](https://www.iso.org/standard/81230.html):AI 管理体系标准。

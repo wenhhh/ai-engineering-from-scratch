@@ -1,134 +1,134 @@
-# Yönetim Kurulu'nun Göğüs Trafik, Kanarya Çeviri ve Gelişmiş Çeviri
+# LLM'nin shadow flow、金丝雀发布与渐进式部署 (Şapkak Trafik, Kanarya Çeviri ve LLM için Gelişmiş Taşınma)
 
-> LLM dağıtımları, yazılım dağıtımının en zor bölümlerini birleştirir: birim testleri yoktur, dağılmamış başarısızlık modları, gecikmiş sinyaller. Düzeni (1) gölge modudur  aday modeline çift pro pro talepleri, kayıt, sıfır kullanıcı etkisi ile karşılaştırın; açık dağılım sorunlarını yakalar ancak kalite garantisi değildir; (2) Kanarya dağıtım  ilerici trafik değişimi 10% → 25% → 50% → 75% → 100% her adımda kapılar ile; izleme gecikme yüzdeleri, maliyet / taleb, hata / reddetme oranı, çıkış uzunluğu dağılım, kullanıcı geri bildirim oranı; (3) istikrarı onayladıktan sonra farklı alternatifler için A / B testleri. Deterinizm olmayan  %15'e kadar kesinlik değişimi aynı girişlerle çalışmalar arasında GPU FP'nin ilişkili olmaması ve parti boyutları değişimi nedeniyle azaltılamaz. Masraf değişken, sabit değil  %20 daha iyi bir model her çağrı için 3 kat daha pahalı olabilir. Çıkarım hızı belirleyici: Çıkarım yeniden dağıtım gerektirirse, çok yavaşsınız. Politika konfig/bandarlarda yaşar; model kayıtta sabitlenmiş dijeslerle yaşar; rollback = flip politika + geri dönüş eşiği + saniye içinde eski modelin pinini.
+> LLM yayınlamaları, yazılım dağıtımında en zorlu bölümleri topladı: birim test edilmemesi, başarısızlık biçimi dağıtılmamış, sinyal geride kaldı. Bu süreç: 1) gölge biçimi, üretim isteklerini aday modeline kopyalamak, kayıt ve karşılaştırma sonuçlarını kullanıcıyı etkilememek; belirgin dağılım sorunlarını tespit edebilmesi, ancak kaliteyi garanti etmez. 2) Kanar yayımı, 10% → 25% → 50% → 75% → 100% aşamalı değişim akışını, her adımın kısıtlı, takip edilmesi gecikme biçiminin kısıtlılığını, her talep maliyeti, hata ve reddetme oranını, çıkış uzunluğu dağılımını ve kullanıcı oranını oluşturmak. 3) belirgin bir rezervi değer testi yapılması gerekir. A/B değer test edilmesi için belirsizliksizlik tamamen ortadan kaldırılamaz: GPU 浮法 birleşimi, eski bir paket, bir paket, bir paket, bir paket veya bir diğer modelin değişimleri, hatta belirli bir değişim oranı, yüzde 20'in üzerinde bile gerçekleşebilir; ayrıca, belirli bir değişim oranı, belirli bir değişim oranı, belirli bir değişim veya değişim oranı belirlemek gerekir.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy canary-progression simulator)
-**Prerequisites:** Phase 17 · 13 (Observability), Phase 17 · 21 (A/B Testing)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，简化的金丝雀推进模拟器）
+**Prerequisites:** 阶段 17 · 13（可观测性），阶段 17 · 21（A/B 测试）
+**Time:** ~60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Gölge modunu (sıfır etki karşılaştırması), kanary (canal trafik ilerleyici) ve A/B (sağlık doğrulanmış karşılaştırma) ayırt edin.
-- LLM'ye özel beş kanarya ölçüsünü (kenaklık, maliyet/ talep, hata/ reddedilme, çıkış uzunluğu dağılım, kullanıcı yanıtları) listeleyin.
-- LLM belirlenme yetkisi (% 15'e kadar) neden bir dağıtımda "sağlık" anlamına gelen şeyi değiştirdiğini açıklayın.
-- Sekünteler (politik dönüşü) değil saatler (değişiklik) alan bir geri dönüş yolu tasarlayın.
+- 区分影子模式 (User's comparison)                                                                                                                                                                                                                                                        
+- 列出五项 LLM Özel 丝雀 标标:延迟、每请求成本、错误与拒答、输出长度分布、用户反──
+- LLM'nin belirsizliği neden %15'e kadar değişmiş?
+- Birkaç saniye içinde tamamlanmış bir dönüş yolunun tasarlanması, yani değişim stratejisi, birkaç saat süren yeniden dağıtım değil.
 
-## Sorun
+## 问题(Problem)
 
-Yeni bir model gönderiyorsunuz. Offline değerlendirmeler %3 doğruluk artışını gösterir. Üretimde geri çevirirsiniz. 24 saat içinde, maliyet %40 arttı, kullanıcı parmakları%8 arttı, üç müşteri biletinin "acayip cevaplar" raporunu. Geri dönersiniz. Yeniden dağıtmak 3 saat alır. Hafta sonu mahvoldu.
+Yeni bir model yayınladınız. Oturumdan çıkan değerlendirmeler doğruluk oranının %3 oranında artış gösterdi. 24 saat içinde doğrudan üretim başlatıldı.
 
-Bu durumun her parçası önlenebilirdi. Gölge modunda herhangi bir kullanıcı bunu görmeden önce maliyet artışının %40'ını yakalamış olacaktı. Canary, parmak parmakları aşağı hareket ederken %10'da durmuş olacaktı. Politika bayrağı geri çekilmesi 30 saniye sürmüş olacaktı. Disiplin "offline değerlendirmeler iyi görünüyor" ve "gerçek kullanıcılar mutlu" arasındaki boşluğu dolduruyor.
+Bu durumlar önlenebilir. Şekle modülü, yeni modelleri görmeden önce herhangi bir kullanıcı tarafından %40'lık bir maliyet artışını fark edebilir.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Gölge modusu
+### 影子模式(Gölge modusu)
 
-İsteğe giren isteği üretim ile aynı şekilde alır; çıkışlar kayıtlıdır, kullanıcılara geri verilmez. Kullanıcı etkisi sıfır.
+候选模型, üretim modeli ile aynı talep alıyor; output only record, does not return user, therefore does not affect user。 record:
 
-- Üretim içeriği (ürünme karşı fark).
-- Token sayıları (maliyet delta).
-- Gecikme.
-- İtiraz ve hata.
+- 输出内容, üretim ile üretim ile karşılaştırma farkı
+- 词元数, hesaplama maliyet farkı için kullanılır.
+- 延迟──
+- 拒答与错误──
 
-Yaptıkları: maliyet uçuşları, uzunluk gerilemeleri, açıkça reddedilen değişiklikler, sert hatalar. Yaptıkları: kalite delta kullanıcıları algılar. Gölge bir duman testi, kalite testi değil.
+Kastı şıklığı, uzunluk azalması, açıkça reddedilen değişiklikler ve açık bir çalışma hatası tespit edilebilir, ancak kullanıcıların algılayabileceği kalite farkını tespit edemez.
 
-### Kanaryaların dağıtımı
+### Kimse Nereş Canary yayını
 
-Gelişen trafik geçişleri. Tipik ilerleme: 1% → 10% → 25% → 50% → 75% → 100%.
+Öte yandan, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçten sonra, bu süreçte,
 
-1. **Latency percentiles** P50, P95, P99.
-2. **Cost per request** karışık $. ihlal: başlangıç seviyesinden %20'lik.
-3. **Error / refusal rate**5xx artı açık bir reddedilme.
-4. **Output length distribution** ortalama + P99.
-5. **User-feedback rate**- Başparmak aşağı / bilet kayıtları.
+1. **延迟分位数（latency percentiles）**Şartları ihlal: KIN丝雀 P99 >基准的1.5倍──
+2. **每请求成本（cost per request）**Karşılıklı maliyet: %20'den fazla.
+3. **错误与拒答率（error / refusal rate）**5xx 加显式拒答──违规条件:基准'nın 2 倍'ine ulaşmak
+4. **输出长度分布（output length distribution）**: ortalama değer ile P99;; bozuk koşullar: dağılım gerçekleşir
+5. **用户反馈率（user-feedback rate）**Yapılan işlerin bir parçası olarak, kuralların ihlal edilmesi şartları:
 
-### Devrimsizlik yeni bir değişimdir.
+### Devamlı bir değişim.
 
-Aynı girişler aynı çıkışları üretmez.
+Aynı giriş farklı çıkışlar meydana gelir.
 
-- GPU FP ilişkisizliği (yürüyüş noktası azaltma sırası partiye göre değişir).
-- Satır boyutları değişimi (128 vs. 16 satır)
-- Örnekleme (temperatür > 0).
+- GPU 浮点运算不满足结合律, farklı grupların浮点归约顺序不同.
+- 批大小变,同一提示词可能位于 128 请求中或16 请求的批次中.
+- 采样,温度 >0:
 
-Ölçülmüş: aynı değerleme setlerinde çalıştırılan %15'e kadar doğruluk değişikliği. "Stabil" bir dağıtımda ölçümler beklenen değişiklik içinde, başlangıç çizgisine benzer değildir.
+测量结果显示, aynı değerlendirme kitlesinde, farklı operasyonlar arasında doğruluk oranının değişimi %15'e kadar yükseldi.  稳定 发布中意味着指标处于预期波动范围,而不是基准完全相同──应被禁值设置在噪音下限之上──
 
-### Masraf değişken
+### 成本是变量 (Kost değişken)
 
-%20 daha iyi bir model her çağrıda 3 kat daha pahalı olabilir. Masraf / talep beş kapıdan biridir. Birim ekonomisini kıran "en iyi" bir model göndermek bir geri dönüş durumudur.
+Model %20'lik bir etki yaratabilir, ancak her bir uygulama 3 kat pahalı olabilir.
 
-### Rollback silah.
+### Çıkış önemli bir araç.
 
-- Politika bayrağı (önümlü bayrağı sistemi): yapılandırmalarda dönüş yüzdesi; saniyeler alır.
-- Model sıkıştırılması (registri sindirme): sıkıştırılmış model otomatik olarak yükseltilmez.
-- Geri dönüş = bayrak + öncekiye sabitlenmiş bir dizgest ayarlayın.
+- 策略开关(功能开关系统): Yapılandırma değişikliklerinin yüzde yüzdesi, birkaç saniye sonra tamamlanabilir.
+- 模型固定(注册表摘要): sabit model otomatik olarak yükseltilmez.
+- 回滚 = 恢复开关 + 将固定摘要设回上一版本──应花几秒,而不是几小时──
 
-Eğer yığın yeniden dağıtılmak için geri dönüş gerektiriyorsa, fırlatmadan önce düzeltin.
+Eğer hizmetiniz yeniden dağıtılmak zorunda ise, önce bunu düzeltmeli ve yeniden yayınlamaya başlamalısınız.
 
-### Araçlama
+### 工具(Yöntem)
 
-**Argo Rollouts**- Ne ?**Flagger** Kubernetes ilerici teslimat kontrolörleri. Istio/Linkerd ağırlıksız yönlendirme ile entegre.
+**Argo Rollouts**- Ne ?**Flagger**Kubernetes 渐进式交付控制器, Istio/Linkerd'in güçlendirilmesi yoluyla集成 edilmektedir.
 
-**Istio weighted routing** hizmet ağı seviyesindeki trafik bölümü.
+**Istio 加权路由（Istio weighted routing）**: 在服务网格层分流量──
 
-**KServe / Seldon Core** İçerilen kanaryalı servisi.
+**KServe / Seldon Core**:内置金丝雀能力的模型服务──
 
-**Feature flags** LançDarkly, Flagsmith, Unleash.
+**功能开关（feature flags）**Çıkarma: Darkly、Flagsmith、Unleash──切换策略,无需重新部署──
 
-### Metrikler kadansı
+### Göreçleme frekansı
 
-Kanarlı kapılar trafik hacmine bağlı olarak her 5-15 dakikada bir kontrol eder. %1 trafiğin 10 req/min ile penceresi başına 50-150 veri noktası verir  gecikme için yeterli ama kullanıcı geri bildirimleri için gürültülü. %10 ~ 10 kat daha fazla verir.
+                                                                                                                                                                                                                                                              
 
-### A/B adımı seçeneğe bağlıdır.
+### A/B 步骤可选(A/B adım seçeneğidir)
 
-Yeni model belirgin bir şekilde farklı ise (farklı davranış, farklı maliyet eğri, farklı ton), kanary geçtikten sonra %50'de A/B testini yapın.
+Eğer yeni model belirgin bir şekilde farklı ise, örneğin davranış, maliyet eğilimi veya ses değişikliği, A/B testini %50 akımla yapmalıdır. Eğer sadece aynı davranışın geliştirilmiş sürümü ise, bu yeni modelin başarısı doğrudan %100'e kadar ilerleyebilir.
 
-### Hatırlamalısın numaralar
+### 应记住的数字(Hatırlamalısın numaralar)
 
-- Kanarya ilerleme: 1% → 10% → 25% → 50% → 75% → 100%.
-- Determinizm sınırlaması: Aynı girişlerde %15'e kadar devamlı değişim.
-- Beş kanarya ölçüsü: gecikme, maliyet, hata/reddedilme, çıkış uzunluğu, kullanıcı geri bildirimi.
-- Masraf kapısı: >20%'den fazla baseline karşı bir ihlal.
-- Sekünteler, saatler değil.
+- 金丝雀推进: %1 → %10 → %25 → %50 → %75 → %100
+- Kesin olmayan üst sınır: Aynı giriş farklı çalışmalarda en fazla %15 değişim gösterir.
+- 五项金丝雀指标:延迟、成本、错误与拒答、输出长度、用户反──
+- 成本门禁:比基准高20%以上即违规──
+- Bir kaç saniye değil.
 
 ```figure
 i4-canary-ramp
 ```
 
-## Kullan
+## 动手使用(Yap)
 
-`code/main.py`İndirilen geri dönüşlerle bir kanarya yayımını simüle eder. Yayınlama durakları ve hangi kapı tetiklendiği raporları.
+`code/main.py`Bu, bir süre sonra bir ülkeye giriş yapmayı durdurmak için yapılan bir girişimdir.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders bize çok yararlı .`outputs/skill-rollout-runbook.md`. Başvuru modeli, başlangıç çizgisi ve risk toleransı göz önüne alındığında, shadow→canary→100% planı tasarlıyor.
+本课产 出 `outputs/skill-rollout-runbook.md`❖ Bu, seçim modeline göre, ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Çık .`code/main.py`- %25 maliyet geri dönüşü enjekte edin.
-2. Yeni modeliniz %3 doğruluk kazancı offline ama maliyet / talep %18'dir.
-3. 60 saniyeden kısa bir geri dönüş yapın.
-4. - Değerlendirme eksikliği %7'e ulaştı.
-5. Gölge modunda, kanaryalardan önce maliyet artışı %40'a ulaşır.
+1. 运行  İşlem`code/main.py`Bu da bir artış.
+2. Yeni model çevrimiçi otasyon doğruluğunda %3 artış gösterir, ancak talep maliyetleri %18 artış gösterir.
+3. Design end to end 60 saniyelik bir dönüş, gerekli altyapıyı listede bulunmaktadır.
+4. Sizin değerlendirmelerin belirsizlik gösterdiği %7.
+5. 影子模式在金丝雀前发现40% 成本激增──编写影子阶段触发的告警规则──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Shadow mode | "duplicate to new" | Zero-impact send-to-candidate for logging |
-| Canary | "progressive traffic" | Gradual user-exposed rollout with gates |
-| Gates | "rollout checks" | Metric thresholds that block progression |
-| Non-determinism | "LLM variance" | Irreducible run-to-run differences |
-| Policy flag | "flag flip rollback" | Config-level rollback, seconds not hours |
-| Model pin | "registry digest" | Immutable reference to a model version |
-| Argo Rollouts | "K8s progressive" | Kubernetes-native canary/rollback controller |
-| KServe | "inference K8s" | Model serving with canary primitives |
-| Istio weighted | "mesh split" | Service-mesh traffic splitter |
+| 影子模式（Shadow mode） | “复制给新版本” | 将请求发给候选版本用于记录，不影响用户 |
+| 金丝雀（Canary） | “渐进流量” | 在门禁约束下逐步向用户发布 |
+| 门禁（Gates） | “发布检查” | 阻止继续推进的指标阈值 |
+| 非确定性（Non-determinism） | “LLM 波动” | 无法彻底消除的跨运行差异 |
+| 策略开关（Policy flag） | “切开关回滚” | 配置层回滚，耗时几秒而非几小时 |
+| 模型固定（Model pin） | “注册表摘要” | 对模型版本的不可变引用 |
+| Argo Rollouts | “K8s 渐进发布” | Kubernetes 原生金丝雀与回滚控制器 |
+| KServe | “推理 K8s” | 提供金丝雀基础能力的模型服务 |
+| Istio 加权路由（Istio weighted） | “网格分流” | 服务网格流量拆分器 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [TianPan — Releasing AI Features Without Breaking Production](https://tianpan.co/blog/2026-04-09-llm-gradual-rollout-shadow-canary-ab-testing)
-- [MarkTechPost — Safely Deploying ML Models](https://www.marktechpost.com/2026/03/21/safely-deploying-ml-models-to-production-four-controlled-strategies-a-b-canary-interleaved-shadow-testing/)
-- [APXML — Advanced LLM Deployment Patterns](https://apxml.com/courses/mlops-for-large-models-llmops/chapter-4-llm-deployment-serving-optimization/advanced-llm-deployment-patterns)
-- [Argo Rollouts docs](https://argo-rollouts.readthedocs.io/)
-- [Flagger docs](https://docs.flagger.app/)
+- [TianPan：在不破坏生产环境的前提下发布 AI 功能](https://tianpan.co/blog/2026-04-09-llm-gradual-rollout-shadow-canary-ab-testing)
+- [MarkTechPost：安全部署机器学习模型](https://www.marktechpost.com/2026/03/21/safely-deploying-ml-models-to-production-four-controlled-strategies-a-b-canary-interleaved-shadow-testing/)
+- [APXML：高级 LLM 部署模式](https://apxml.com/courses/mlops-for-large-models-llmops/chapter-4-llm-deployment-serving-optimization/advanced-llm-deployment-patterns)
+- [Argo Rollouts 文档](https://argo-rollouts.readthedocs.io/)
+- [Flagger 文档](https://docs.flagger.app/)
