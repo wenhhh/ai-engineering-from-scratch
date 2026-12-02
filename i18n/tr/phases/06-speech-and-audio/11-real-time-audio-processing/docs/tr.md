@@ -1,60 +1,60 @@
-# Gerçek Zamanlı Ses İşleme
+# 实时音频处理(Gerçek Zamanlı Ses İşleme)
 
-> Batch boru hattları bir dosyayı işliyor. Gerçek zamanlı boru hattları, sonraki 20 milisaniye gelmeden sonraki 20 milisaniyeyi işliyor. Her konuşma yapay zeka, yayın stüdyosu ve telefon robotu bu gecikme bütçesiyle yaşar ve ölür.
+> Bu süre içinde, her bir insan, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir sürece bir sürece bir sürece bir sürece bir sürece bir sürece bir sürececececece, bir sürecececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececece
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 6 · 02 (Spectrograms), Phase 6 · 04 (ASR), Phase 6 · 07 (TTS)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 6 · 02（频谱图），阶段 6 · 04（自动语音识别），阶段 6 · 07（文本转语音）
+**Time:** ~75 分钟
 
-## Sorun
+## 问题(Problem)
 
-İnsan konuşmalarının dönüş süresi 230 ms'dir. 500 ms'den fazla olan her şey robot gibi hisseder. 1500 ms'den fazla olan ise kırılmış gibi hisseder.**hear → understand → respond → speak**2026'da döngü:
+İnsan sohbetini değiştirme süresi, sessizden cevapya geçişi yaklaşık 230 msdır. 500 ms'dan fazla.**听见 → 理解 → 回应 → 说出**Bu bütçe aşağıdakiler:
 
-| Stage | Budget |
+| 阶段 | 预算 |
 |-------|--------|
-| Mic → buffer | 20 ms |
-| VAD | 10 ms |
-| ASR (streaming) | 150 ms |
-| LLM (first token) | 100 ms |
-| TTS (first chunk) | 100 ms |
-| Render → speaker | 20 ms |
-| **Total** | **~400 ms** |
+| 麦克风 → 缓冲区 | 20 ms |
+| 语音活动检测（VAD） | 10 ms |
+| 自动语音识别（ASR，流式） | 150 ms |
+| 大语言模型（LLM，首词元） | 100 ms |
+| 文本转语音（TTS，首块） | 100 ms |
+| 渲染 → 扬声器 | 20 ms |
+| **总计** | **~400 ms** |
 
-Moshi (Kyutai, 2024) 200 ms tam çiftlik saatini yaptı. GPT-4o gerçek zamanlı saatler (2024) ~ 320 ms. 2022'de kaskad boru hattları 2500 ms'de gönderildi. 10x iyileştirme üç teknikten geldi: (1) her yerde akış, (2) kısmi sonuçlarla asinkron boru hattı, (3) kesilebilir üretim.
+Moshi(Kyutai,2024) 200 ms'lik bir süre gerçekleştirdi.
 
-## Anlaşım
+## 概念(Konsep)
 
-![Streaming audio pipeline with ring buffer, VAD gate, interruption](../assets/real-time.svg)
+![包含环形缓冲区、语音活动门控和中断的流式音频流水线](../assets/real-time.svg)
 
-**Frame / chunk / window.**Gerçek zamanlı ses akışı sabit boyutlu bloklar olarak. Genel seçim: 20 ms (320 örnek 16 kHz).
+**帧 / 块 / 窗口（Frame / Chunk / Window）。**实时音频固定大小块流动,常用20 ms(16 kHz 下 320 采样点) ⋅ Tüm aşağı 游处理都必须跟上这个节奏──
 
-**Ring buffer.**Sıkı boyutlu döngü tampon. Üreticiler fişi yeni çerçeveler yazar, tüketici fişi okuyor. Sıcak yolda tahsis edilmesini engeller. Ölçüm ≈ maksimum gecikme × örnek hızı; 2 saniye 16 kHz yüzüğü = 32.000 örnek.
+**环形缓冲区（Ring Buffer）。**固定大小的循环缓冲区,生产者线程写新,消费者线程读取,避免热点路径分配内存──大小约等于最大延迟乘采样率;2秒、16 kHz'in 环形缓冲区包含32,000 采样点──
 
-**VAD (Voice Activity Detection).**Silero VAD 4.0 (2024) CPU'da 30 ms çerçeve başına < 1 ms çalışır. `webrtcvad`Bu daha eski bir alternatif.
+**语音活动检测（Voice Activity Detection，VAD）。**无人说话时停止下游工作──Silero VAD 4.0(2024) CPU'da üst işlem için her 30 ms 耗时 <1 ms──`webrtcvad`Daha erken bir alternatif.
 
-**Streaming ASR.**Ses geldiğinde kısmi transkriptleri yayan modeller. Parakeet-CTC-0.6B akış modunda (NeMo, 2024) 320 ms gecikme ile %2 5% WER yapar. Whisper-Streaming (Macháček et al., 2023) ~ 2 saniye gecikme ile yakında akışmak için Whisper parçaları.
+**流式自动语音识别（Streaming ASR）。**音频到达时就输出部分转录──Parakeet-CTC-0.6B 的流式模式(NeMo,2024) 320 ms 延迟下实现 25% 词错率──语流程──Macháček等,2023) 通过分块让 Whisper 近似流式工作,延迟约2秒──
 
-**Interruption.**Kullanıcı konuşurken asistan konuşurken, (a) barge-in'i algılamanız, (b) TTS'yi durdurmanız, (c) kalan LLM çıkışını atmanız gerekir.
+**中断（Interruption）。**User in assistant talk时开口,系统必须: a) 检测插话, b) 停止 TTS, c) 丢弃剩余 LLM 输出―― tüm işlemler 100 ms içinde tamamlanmalıdır, aksi takdirde kullanıcı asistanın işitmediğini hisseder.
 
-**WebRTC Opus transport.**20 ms çerçeveleri, 48 kHz, adapte bit hızı 8128 kbps. Tarayıcı ve mobil için standart. LiveKit, Daily.co, Pion ses uygulamaları oluşturmak için 2026 yığınlarıdır.
+**WebRTC Opus 传输（WebRTC Opus Transport）。**20 ms 、48 kHz 自适应码率 8128 kbps, 浏览器和移动端标准──LiveKit、Daily.co、Pion ── 2026 yılında 语音应用的构建技术──
 
-**Jitter buffer.**Ağ paketleri düzensiz / geç gelir. Jitter tamponu yeniden düzenlenir ve düzeltir; çok küçük → sesli boşluklar, çok büyük → gecikme. 6080 ms tipik.
+**抖动缓冲区（Jitter Buffer）。**网络包会乱序或迟到, 动缓冲区负责重排和平滑──过小会出现可听间隙, 过大则增加延迟,典型为6080 ms──
 
-### Ortak çöpler
+### 常见问题(Ortaq kazançlar)
 
-- **Thread contention.**Python'un GIL + ağır modelleri ses düğümünü aç bırakabilir. C- çağrı geri ses kütüphanesi (ses cihazı, PortAudio) kullanın ve Python'u sıcak yoldan uzak tutun.
-- **Sample-rate conversion latency.**Boru hattının içinde yeniden örnekleme 520 ms ekler. Ya önce yeniden örnekleme veya sıfır gecikme yeniden örnekleme kullanın (PolyPhase, `soxr_hq`)
-- **TTS priming.**Kokoro gibi hızlı TTS'ler bile ilk istek üzerine 100 200 ms ısınma süresi kullanıyor.
-- **Echo cancellation.**AEC olmadan, TTS çıkışı mikrofona geri giriyor ve botun kendi sesinde ASR'yi tetikler. WebRTC AEC3 açık kaynaklı varsayılanıdır.
+- **线程争用。**Python 全局解释器锁(Global Interpreter Lock,GIL)加重型模型可能饿死音频线程──使用 C 回调音频库(sounddevice、PortAudio),让 Python 离开热点路径──
+- **采样率转换延迟。**流水线内部重采样增加 520 ms──提前重采样,或使用零延迟重采样器(PolyPhase、`soxr_hq`)。
+- **TTS 预热。**Hatta Kokoro 等快速 TTS, ilk istek de 100200 ms 预热──缓存模型, ve ilk gerçek turlarda bir kez görsel bir işlem yapmaktadır──
+- **回声消除。**没有声学回声消除(Acoustic Echo Cancellation,AEC),TTS 输见重进麦克风,让ASR 识别机器人自身声音──WebRTC AEC3 是默认开源方案──
 
 ```figure
 nyquist-aliasing
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Yüzük tamponu
+### 第 1 步:环形缓冲区(Adım 1: yüzük tamponu)
 
 ```python
 import collections
@@ -70,16 +70,16 @@ class RingBuffer:
         return len(self.buf)
 ```
 
-Kapasite maksimum tampon gecikmesini belirler. 32 bin örnek 16 kHz = 2 saniye.
+容量 determin max缓冲延迟──16 kHz 下的32,000 个采样点等于2秒──
 
-### Adım 2: VAD kapısı
+### 第 2 步:VAD 门控(Adım 2: VAD kapısı)
 
 ```python
 def simple_energy_vad(frame, threshold=0.01):
     return sum(x * x for x in frame) / len(frame) > threshold ** 2
 ```
 
-Silero VAD ile değiştirilmek:
+生产环境换成 Silero VAD:
 
 ```python
 import torch
@@ -87,7 +87,7 @@ vad, _ = torch.hub.load("snakers4/silero-vad", "silero_vad")
 is_speech = vad(torch.tensor(frame), 16000).item() > 0.5
 ```
 
-### Adım 3: Akış ASR
+### 第 3 步:流式 ASR(Adım 3: Akış ASR)
 
 ```python
 # Parakeet-CTC-0.6B streaming via NeMo
@@ -99,7 +99,7 @@ for chunk in audio_stream():
     print(partial_text, end="\r")
 ```
 
-### 4. Adım: Kesinlik yöneticisi
+### 第 4 步:中断处理器(Adım 4: kesinti yöneticisi)
 
 ```python
 class Dialog:
@@ -119,56 +119,56 @@ class Dialog:
             speaker.write(tts_chunk)
 ```
 
-Async I/O ve iptal edilebilir TTS akışında. WebRTC peerconnection.stop() ses izinde kanonik yol.
+关键是异步输入输出和可取消的 TTS 流──对音轨调用 WebRTC peerconnection.stop() 是标准做法──
 
-## Kullan
+## 实际应用(Use It)
 
-2026'da:
+2026 yılının teknolojisi:
 
-| Layer | Pick |
+| 层 | 选择 |
 |-------|------|
-| Transport | LiveKit (WebRTC) or Pion (Go) |
+| 传输 | LiveKit（WebRTC）或 Pion（Go） |
 | VAD | Silero VAD 4.0 |
-| Streaming ASR | Parakeet-CTC-0.6B or Whisper-Streaming |
-| LLM first-token | Groq, Cerebras, vLLM-streaming |
-| Streaming TTS | Kokoro or ElevenLabs Turbo v2.5 |
-| Echo cancel | WebRTC AEC3 |
-| End-to-end native | OpenAI Realtime API or Moshi |
+| 流式 ASR | Parakeet-CTC-0.6B 或 Whisper-Streaming |
+| LLM 首词元 | Groq、Cerebras、vLLM-streaming |
+| 流式 TTS | Kokoro 或 ElevenLabs Turbo v2.5 |
+| 回声消除 | WebRTC AEC3 |
+| 端到端原生 | OpenAI Realtime API 或 Moshi |
 
-## Tuzaklar
+## 常见陷(Şeytanlar)
 
-- **Buffering 500 ms to be safe.**Bufer, gecikme zemininiz.
-- **Not pinning threads.**Uayından öncelikli olarak düşük bir düğümde ses çağrısı = yük altında hatalar.
-- **TTS chunks too small.**200 ms altındaki parçalar Vocoder eserlerini duyururur. 320 ms parçaları en güzel noktayı.
-- **No jitter buffer.**Gerçek ağlar sinirlidir. Yumuşatmadan poplar olur.
-- **Single-shot error handling.**Ses boruları çarpışmalara karşı sağlam olmalı.
+- **为保险而缓冲 500 ms。**缓冲区*就是*延迟下限,应缩小──
+- **不固定线程调度。**音频调运行在线程优先级低于界面线程位置,负载下就会出现音频故障──
+- **TTS 块过小。**200 ms'dan küçük bir blok, ses kodlayıcıyı sahte görüntüleyici hale getirir. 320 ms daha iyi bir fiyat arasındadır.
+- **没有抖动缓冲区。**Gerçek ağ var 动,不平滑会产生爆音──
+- **一次性错误处理。**音频流水线必须能抵制崩,一次异常就可能结束会话──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/skill-realtime-designer.md`.Eğer bir aşama için belirli gecikme bütçeleri ile gerçek zamanlı bir ses borusunu tasarlayın.
+保存为 `outputs/skill-realtime-designer.md`❖ tasarımın her aşamasında kesin bir gecikme var.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**Çık .`code/main.py`. Bir yüzük tamponu + enerji VAD simülasyonu; sahte 10 saniye akış için aşama gecikmelerini yazdırır.
-2. **Medium.**Kullanım`sounddevice`, 20 ms çerçeve içinde mikrofonunu işleyen ve her çerçeveye VAD durumu yazdırırmak için bir geçiş yolu döngüsü oluşturmak.
-3. **Hard.**Tam bir duplex ekro testi yapın `aiortc`: browser → WebRTC → Python → WebRTC → browser. 1 kHz nabızla camdan camya gecikmeyi ölçün.
+1. **简单。**运行  İşlem`code/main.py`,模拟环形缓冲区和能量 VAD, print模拟 10 秒流の各段延迟──
+2. **中等。**Kullan .`sounddevice` 20 ms  İşleme Mak风输入, her 打印 VAD 状态
+3. **困难。**Kullan .`aiortc`构建全双工回声测试:浏览器 → WebRTC → Python → WebRTC → 浏览器──用 1 kHz 脉冲测量端到端延迟──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Ring buffer | The circular queue | Fixed-size, lock-free (or SPSC-locked) FIFO for audio frames. |
-| VAD | Silence gate | Model or heuristic marking speech vs non-speech. |
-| Streaming ASR | Real-time STT | Emits partial text as audio arrives; bounded lookahead. |
-| Jitter buffer | Network smoother | Queue reordering out-of-order packets; 60–80 ms typical. |
-| AEC | Echo cancellation | Subtracts speaker-to-mic feedback path. |
-| Barge-in | User interrupt | System detects user speech mid-TTS; must cancel playback. |
-| Full duplex | Simultaneous both ways | User and bot can talk at the same time; Moshi is full duplex. |
+| 环形缓冲区（Ring Buffer） | 循环队列 | 固定大小、无锁或单生产者单消费者锁保护的音频帧先进先出队列。 |
+| 语音活动检测（VAD） | 静音门控 | 标记语音与非语音的模型或启发式算法。 |
+| 流式 ASR（Streaming ASR） | 实时语音转文本 | 音频到达即输出部分文本，前瞻有界。 |
+| 抖动缓冲区（Jitter Buffer） | 网络平滑器 | 对乱序包重排的队列，典型 60–80 ms。 |
+| 声学回声消除（AEC） | 消除回声 | 消除扬声器到麦克风的反馈路径。 |
+| 插话（Barge-In） | 用户打断 | 系统在 TTS 期间检测到用户语音，必须取消播放。 |
+| 全双工（Full Duplex） | 双向同时进行 | 用户与机器人可同时说话，Moshi 是全双工。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Macháček et al. (2023). Whisper-Streaming](https://arxiv.org/abs/2307.14743) Yaklaşık akışlı fısıldama.
-- [Kyutai (2024). Moshi](https://kyutai.org/Moshi.pdf) Tam duplex 200 ms gecikme.
-- [LiveKit Agents framework (2024)](https://docs.livekit.io/agents/) üretim ses ajan orkestrasyonu.
-- [Silero VAD repo](https://github.com/snakers4/silero-vad) sub-1 ms VAD, Apache 2.0.
-- [WebRTC AEC3 paper](https://webrtc.googlesource.com/src/+/main/modules/audio_processing/aec3/) Açık kaynak altında yankon iptal edilmesi.
+- [Macháček 等（2023）：Whisper-Streaming 论文](https://arxiv.org/abs/2307.14743):分块近似流式 Şapşırmak
+- [Kyutai（2024）：Moshi 论文](https://kyutai.org/Moshi.pdf):全双工,200 ms 延迟──
+- [LiveKit Agents 框架（2024）](https://docs.livekit.io/agents/):生产级音频 Zeki enerjiler
+- [Silero VAD 仓库](https://github.com/snakers4/silero-vad)1 ms'a kadar değil.
+- [WebRTC AEC3 论文与实现](https://webrtc.googlesource.com/src/+/main/modules/audio_processing/aec3/)Kırmızı bir ses.

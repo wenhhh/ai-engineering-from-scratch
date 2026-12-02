@@ -1,69 +1,69 @@
-# Ses Klonlaması ve Ses Değişimi
+# 声克隆与声音转换(Sessi Klonlama ve Ses Değişimi)
 
-> Ses klonlaması, metnizi başka birinin sesinde okuyor. Ses dönüşümü, sesinizi başka birinin sesine yeniden yazarken söylediğiniz şeyi korur. İkisi de aynı parçalanmaya bağlıdır: konuşmacı kimliğini içeriğinden ayırır.
+> 声克隆用别人的声音阅读你的文本;声音转换保留你所说的内容,而将声音变化为别人的声音.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 06 (Speaker Recognition), Phase 6 · 07 (TTS)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 06（说话人识别），阶段 6 · 07（文本转语音）
+**Time:** ~75 分钟
 
-## Sorun
+## 问题(Problem)
 
-2026 yılında, bir tüketici GPU ile herkesin sesinin yüksek kaliteli bir klonunu üretmek için 5 saniyelik bir ses klipi yeterlidir. ElevenLabs, F5-TTS, OpenVoice v2, VoiceBox hepsi sıfır çekim veya birkaç çekim klonlamasını gönderir. Teknoloji bir nimettir (erkinlik TTS, dublajlama, yardımcı sesler) ve bir silah (scam aramaları, siyasi derin sahtekarlıklar, IP hırsızlığı).
+2026 yılında, tüketim seviyesindeki GPU ve 5 saniye sesli sesli sesler kullanılarak herkesin sesini yüksek kaliteli olarak kullanmak için yeterli olacaktır. ElevenLabs、F5-TTS、OpenVoice v2 ve VoiceBox, kullanıcıya sıfır veya az sayıda sesli sesli sesli sesli sesli sesler sağlayacak. Bu teknoloji kullanıcılara yarar sağlayacaktır.
 
-İki yakın bağlantılı görev:
+两项密切相关任务:
 
-- **Voice cloning (TTS-side):**Metin + 5 saniye referans sesi → ses bu sesde.
-- **Voice conversion (speech-side):**Kaynak ses ( kişi A'nın X'i söyleyerek) + kişi B'nin referans sesi → B'nin X'i söyleyerek ses.
+- **声音克隆（Voice Cloning，文本转语音侧）：**文本 + 5 秒参考音 → The sound says出的音频──
+- **声音转换（Voice Conversion，语音侧）：**源音频(A 说 X) + B 的参考声音 → B 说 X 的音频。
 
-Her ikisi de dalga şeklini ( içeriği, hoparlör, prosodi) oluşturur ve bir kaynaktan hoparlörle diğerinden içeriği yeniden birleştirir.
+Her ikisi de içerik, konuşma ve insanlık şeklinde parçalanacak ve bir kaynağın içerikini diğer kaynağın konuşmacı olarak yeniden bir araya getirecek.
 
-2026 ' da şimdi gemiye gireceğiniz temel bir kısıtlama:**watermarking and consent gates are legally required in the EU (AI Act, enforceable August 2026) and in California (AB 2905, effective 2025)**- Boru hattınız sessiz bir su işaretini yaymalı ve konsensüs dışı klonları reddetmeli.
+2026 yılın teslimatında önemli bir kısıtlama:**欧盟（《人工智能法案》，2026 年 8 月开始执行）和加利福尼亚州（AB 2905，2025 年生效）在法律上要求水印与授权门控**❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖                                                                                          
 
-## Anlaşım
+## 概念(Konsep)
 
-![Voice cloning vs conversion: factorize, swap speaker, recombine](../assets/voice-cloning.svg)
+![声音克隆与转换：分解、替换说话人、重新组合](../assets/voice-cloning.svg)
 
-**Zero-shot cloning.**Binlerce hoparlör üzerinde eğitilmiş bir modele 5 saniyelik bir klip geçirin. Konuşmacı kodlayıcı klipini hoparlör yerleştirme kartı yapar; TTS dekodörü bu yerleştirme ek metinde koşullar oluşturur.
+**零样本克隆（Zero-Shot Cloning）。**5 saniyelik bir bölümünü binlerce konuşmacıyı eğitmiş bir modelle yerleştirmek için, konuşmacıyı kodlayıcıyı konuşmacıya yerleştirmek için, metin dönüştürmek için, metin dönüştürmek için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin için, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, metin, met
 
-F5-TTS (2024), YourTTS (2022), XTTS v2 (2024), OpenVoice v2 (2024) tarafından kullanılır.
+采用者包括 F5-TTS(2024) 、YourTTS(2022) 、XTTS v2(2024) 、OpenVoice v2(2024) 👇
 
-**Few-shot fine-tuning.**Bu nedenle, bu programın en iyi yönü, bir saatlik bir süre için bir temel modelin ayarlanmasıdır.
+**少样本微调（Few-Shot Fine-Tuning）。**录制目标声音 530 分钟, temel model için bir小时低秩适配 (Low-Rank Adaptation, LoRA) 微调, 质量 from 尚可跃升至难以区分 () ──Coqui 和 ElevenLabs bu modeli destekler, toplum da bu modeli kullanır F5-TTS。
 
-**Voice conversion (VC).**İki aile:
+**声音转换（Voice Conversion，VC）。**İki sınıf:
 
-- **Recognition-synthesis.**İçerik temsilini çıkarmak için ASR benzeri bir model çalıştırın (örneğin yumuşak fonem pozteriyeleri, PPG), sonra hedef hoparlör yerleştirme ile yeniden sentez edin. Dil ve aksan için sağlam. KNN-VC (2023), Diff-HierVC (2023) tarafından kullanılır.
-- **Disentanglement.**İçerik, hoparlör ve prosodiyi şişek boynunda gizli bir alanda ayıran bir oto-kodlayıcı eğit. Sonucunda hoparlör yerleştirme. Daha düşük kalite ama daha hızlı. AutoVC (2019), VITS-VC çeşitleri tarafından kullanılır.
+- **识别–合成（Recognition-Synthesis）。**Bu nedenle, bu programın temelinde, bu programın temelinde, programın temelinde, programın temelinde, programın temelinde ve programın temelinde, programın temelinde, programın temelinde, programın temelinde, programın temelinde, programın temelinde ve programın temelinde, programın temelinde, programın temelinde, programın temelinde, programın temelinde, programın temelinde ve programın temelinde, programın temelinde, programın temelinde, programın temelinde, programın temelinde, programın temelinde, programın temelinde, programın temelinde, programın temelinde, programın temelinde ve programın temelinde, programın temelinde, programın temelinde, programın temelinde, programın temelinde, programın temelinde, programın temelinde, programın temelinde ve programın temelinde, programın temelinde, programın temelinde, programın temelinde, programın temelinde, programın temelinde, programın temelinde ve programın temelinde, programın temelinde, programın temel olarak, programın temelinde, programın temel olarak, programın temel olarak, programın temel olarak, programın temel olarak, programın temel olarak, programın temel olarak, programın temel olarak, programın temel olarak, programın temel olarak, programın temel olarak, program ve programın temel olarak, programın temel olarak, programın temel olarak, programın temel olarak, programlar olarak, programlar olarak, programlar ve programlar tarafından geliştirilen programlara yönelik olarak, programlar olarak, programlar olarak, programlar tarafından geliştirilmiştir.
+- **解耦（Disentanglement）。**訓練自编码器, 瓶の潜在空間中分离内容、言論者律,推理時替换言論者嵌入──質量低但更快,AutoVC(2019) 和VITS-VC 变体采用它──
 
-**Neural codec-based cloning (2024+).**VALL-E, VALL-E 2, NaturalSpeech 3, VoiceBox  sesleri SoundStream / EnCodec'den ayrı bir token olarak değerlendirir, kodek tokenlerine karşı büyük bir autoregressive veya akış eşleşme modeli eğitir.
+**基于神经编解码器的克隆（Neural Codec-Based Cloning，2024 年以后）。**VALL-E、VALL-E 2、NaturalSpeech 3、VoiceBox, ses seslerini SoundStream / EnCodec'in ayrıntılı kelime bileşeni olarak görecek. Bu kelime üzerinde büyük bir özgüven veya akışlı uyum modeli eğitmek için ElevenLabs ile eşit olacaktır.
 
-### Etik kısım, bir şapka değil.
+### 伦理不是附加功能(Etik parça, bir şapka değil)
 
-**Watermarking.**PerTh (Perth) ve SilentCipher (2024) sesle ~16-32 bit bir ID'yi fark edilemez şekilde yerleştirir. Yeniden kodlama, akış ve ortak düzenlemeler hayatta kalır. Üretim hazır açık kaynak.
+**水印（Watermarking）。**Perth) ve SilentCipher (Silenç Çip) (Yeni Dünya) 2024 yılında 1632 位 标识嵌入音频,人耳无法察觉──它可经受重编码、流式传输和常见编辑,是可用于生产的开源方案──
 
-**Consent gates.**Her klon edilmiş çıkışın doğrulanabilir bir onay kaydı ile eşleştirilmesi gerekir. "Ben, Rohit, 2026-04-22'de bu sesin X amaçlı yetkisi veriliyor".
+**授权门控（Consent Gates）。**Her bir klon çıkışı, onaylanabilir onay kayıtları ile bağlantılı olmalıdır. Örneğin,  本人 Rohit 于 2026-04-22 授权此声音用于 X 用途──存入可检测改的日志──
 
-**Detection.**AASIST, RawNet2 ve Wav2Vec2-AASIST, detektör olarak gemiyi gönderdi. ASVspoof 2025 meydan okuma, ElevenLabs, VALL-E 2 ve Bark çıkışlarına karşı en son detektörler için 0.82.3% EER'leri yayınladı.
+**检测（Detection）。**AASIST、RawNet2、Wav2Vec2-AASIST 都提供检测器──ASVspoof 2025 挑战赛公布:面对ElevenLabs、VALL-E 2 和 Bark 输出,最先进检测器等误差率 0.82.3%──
 
-### Sayılar (2026)
+### 2026 yıl datos(Nümeri (2026))
 
-| Model | Zero-shot? | SECS (target sim) | WER (intel.) | Params |
+| 模型 | 零样本？ | SECS（目标相似度） | WER（可懂度） | 参数量 |
 |-------|-----------|--------------------|--------------|--------|
-| F5-TTS | Yes | 0.72 | 2.1% | 335M |
-| XTTS v2 | Yes | 0.65 | 3.5% | 470M |
-| OpenVoice v2 | Yes | 0.70 | 2.8% | 220M |
-| VALL-E 2 | Yes | 0.77 | 2.4% | 370M |
-| VoiceBox | Yes | 0.78 | 2.1% | 330M |
+| F5-TTS | 是 | 0.72 | 2.1% | 3.35 亿 |
+| XTTS v2 | 是 | 0.65 | 3.5% | 4.7 亿 |
+| OpenVoice v2 | 是 | 0.70 | 2.8% | 2.2 亿 |
+| VALL-E 2 | 是 | 0.77 | 2.4% | 3.7 亿 |
+| VoiceBox | 是 | 0.78 | 2.1% | 3.3 亿 |
 
-SECS > 0,70 çoğu dinleyiciler için hedeften genel olarak ayırt edilemez.
+Konuşmacı Ekleyici Eşine benzerliği, SECS)>0.70 时, çoğu dinleyici genellikle hedef ayrımcılığı ile çıkış yapamaz.
 
 ```figure
 sp-voice-factorize
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Tanım-sentez ile parçalan (main.py'de sadece kodla gösterim)
+### 第 1 步:以识别合成方式分解,main.py 中的纯代码演示(Adım 1: tanıma-sentezi ile parçalanın (main.py'de sadece kodla gösterilen)
 
 ```python
 def clone_pipeline(ref_audio, text, target_embedder, tts_model):
@@ -72,9 +72,9 @@ def clone_pipeline(ref_audio, text, target_embedder, tts_model):
     return vocoder(mel)
 ```
 
-Konseptik olarak basit; uygulama kütlesi `tts_model`Ve hoparlör kodlayıcı.
+概念简单,主要实现体量在 `tts_model`Söyleyin, bu bir şey.
 
-### Adım 2: F5-TTS ile sıfır atışlı klon
+### 第 2 步: F5-TTS ile 零样本克隆(Adım 2: F5-TTS ile sıfır atış klonu)
 
 ```python
 from f5_tts.api import F5TTS
@@ -86,9 +86,9 @@ wav = tts.infer(
 )
 ```
 
-Referans transkripti sesle tam olarak eşleşmelidir; eşleşme uyumsuzluğu keser.
+引用转录必须与音频完全一致,不匹配将破坏对齐──
 
-### Adım 3: KNN-VC ile ses dönüşümü
+### 第 3 步:用 KNN-VC 转换声音(Adım 3: KNN-VC ile ses dönüşümü)
 
 ```python
 import torch
@@ -97,9 +97,9 @@ vc = KNNVC.load("wavlm-base-plus")
 out_wav = vc.convert(source="my_voice.wav", target_pool=["alice_1.wav", "alice_2.wav"])
 ```
 
-KNN-VC, kaynak ve hedef havuz için çerçeve içeriklerini çıkarmak için WavLM'i çalıştıracak, ardından her kaynak çerçeveyi havuzdaki en yakın komşusuyla değiştirir.
+KNN-VC ile WavLM 提取源音频与目标池的逐嵌入,再用目标池中近邻替换每个源──这是非参数方法,一分钟目标语音即可使用──
 
-### Dördüncü adım: Su işaretini yerleştir
+### 第 4 步:嵌入水印(Adım 4: Su işaretini yerleştir)
 
 ```python
 from silentcipher import SilentCipher
@@ -109,9 +109,9 @@ watermarked = sc.embed(wav, sr=24000, message=payload)
 detected = sc.detect(watermarked, sr=24000)   # returns payload bytes
 ```
 
-~ 32 bit yararlı yük, MP3 yeniden kodlaması ve hafif gürültüden sonra tespit edilebilir.
+载荷约 32位,经 MP3 重编码并加入轻微噪声后仍可检测──
 
-### Adım 5: İzn verme kapısı
+### 第 5 步:授权门控(Adım 5: İznin kapısı)
 
 ```python
 def cloned_inference(text, ref_audio, consent_record):
@@ -122,54 +122,54 @@ def cloned_inference(text, ref_audio, consent_record):
     return wav
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-2026'da:
+2026 yılının teknolojisi:
 
-| Situation | Pick |
+| 情况 | 选择 |
 |-----------|------|
-| 5-sec zero-shot clone, open-source | F5-TTS or OpenVoice v2 |
-| Commercial production cloning | ElevenLabs Instant Voice Clone v2.5 |
-| Voice conversion (rewriting) | KNN-VC or Diff-HierVC |
-| Many-speaker fine-tune | StyleTTS 2 + speaker adapter |
-| Cross-lingual cloning | XTTS v2 or VALL-E X |
-| Deepfake detection | Wav2Vec2-AASIST |
+| 5 秒零样本克隆、开源 | F5-TTS 或 OpenVoice v2 |
+| 商业生产克隆 | ElevenLabs Instant Voice Clone v2.5 |
+| 声音转换（改写声音） | KNN-VC 或 Diff-HierVC |
+| 多说话人微调 | StyleTTS 2 加说话人适配器 |
+| 跨语言克隆 | XTTS v2 或 VALL-E X |
+| 深度伪造检测 | Wav2Vec2-AASIST |
 
-## Tuzaklar
+## 常见陷(Şeytanlar)
 
-- **Misaligned reference transcript.**F5-TTS ve benzeri, referans metnini, noktalama dahil olmak üzere referans sesine tam olarak eşleştirmesini gerektirir.
-- **Reverberant reference.**Echo klonu öldürür.
-- **Emotional mismatch.**Eğitim referansı "sevinçli" her şeyin sevinçli klonlarını üretir.
-- **Language leakage.**İngilizce konuşan bir kişiyi klonlamak ve modelden Fransızca konuşmasını istemek genellikle aksanı taşır; diller arası modeller kullanın (XTTS, VALL-E X).
-- **No watermark.**2026 Ağustos'tan itibaren AB'de yasal olarak gönderilemez.
+- **参考转录不对齐。**F5-TTS ve diğer modeller, referans metni ile referans ses ses seslerini tamamıyla uyumlu hale getirmeyi gerektirir.
+- **参考音频有混响。**Bu da bir şey.
+- **情绪不匹配。**Bu yüzden, bu durumun bir sonucu olarak, tüm bu kaynakların çıkışını, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir sonucu olarak, bir şekilde, bir sonucu olarak, bir şekilde, bir şekilde, bir sonucu olarak, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde,
+- **语言泄漏。**克隆英语说话人后要求说法语,常仍带有原口音;跨语言模型的使用XTTS、VALL-E X) ⋅
+- **没有水印。**2026 yılının Ağustos ayından itibaren AB'de yasal olarak teslimat mümkün değil.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/skill-voice-cloner.md`. İzin verme kapısı + su işaretleri + kalite hedefi ile klonlama veya dönüşüm boru hattı tasarlayın.
+保存为 `outputs/skill-voice-cloner.md`❖ tasarım, yetkili kontrol, su imleri ve kalite hedeflerinin oluşturulması veya su akımını dönüştürülmesi içerir.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**Çık .`code/main.py`. Konuşmacı-içerilen değişimi iki "düşenç" arasındaki kosinus'u hesaplayarak gösterir.
-2. **Medium.**OpenVoice v2'yi kullanarak kendi sesini klonlayın. Referans ve klon arasındaki SECS'i ölçün.
-3. **Hard.**SilentCipher su işaretini 20 klona uygulayın, 128 kbps MP3 kodlama + çözümü ile çalıştırın, yararlı yükü tespit edin.
+1. **简单。**运行  İşlem`code/main.py`◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊  ◊ ◊ ◊ ◊ ◊   ◊ ◊ ◊                    ◊                                                                                                      
+2. **中等。**Use OpenVoice v2 克隆自己的声音,测量参考与克隆之间的SECS,并通过 Whisper 测量字符错误率(Character Error Rate,CER) ⋅
+3. **困难。**SilentCipher Su baskı için 20 adet adet çıkış, 128 kbps MP3 yazısı yaptırmak, kontrol yükü, raporlama oranı,
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Zero-shot clone | 5 seconds is enough | Pretrained model + speaker embedding; no training. |
-| PPG | Phonetic posteriorgram | Per-frame ASR posteriors used as language-agnostic content rep. |
-| KNN-VC | Nearest-neighbor conversion | Replace each source frame with nearest target-pool frame. |
-| Neural codec TTS | VALL-E style | AR model over EnCodec/SoundStream tokens. |
-| Watermark | Inaudible signature | Bits embedded in audio, survive re-encode. |
-| SECS | Cloning fidelity | Cosine between target and clone speaker embeddings. |
-| AASIST | Deepfake detector | Anti-spoof model; detects synthesized speech. |
+| 零样本克隆（Zero-Shot Clone） | 5 秒足够 | 预训练模型加说话人嵌入，不需训练。 |
+| 音素后验概率图（Phonetic Posteriorgram，PPG） | 音素后验图 | 逐帧 ASR 后验概率，用作语言无关内容表示。 |
+| KNN-VC | 最近邻转换 | 用最近的目标池帧替换每个源帧。 |
+| 神经编解码 TTS（Neural Codec TTS） | VALL-E 风格 | 对 EnCodec/SoundStream 词元建模的自回归模型。 |
+| 水印（Watermark） | 不可听签名 | 嵌入音频、经重编码仍保留的比特。 |
+| 说话人嵌入余弦相似度（SECS） | 克隆保真度 | 目标与克隆说话人嵌入的余弦相似度。 |
+| AASIST | 深度伪造检测器 | 检测合成语音的防伪模型。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Chen et al. (2024). F5-TTS](https://arxiv.org/abs/2410.06885) Açık kaynaklı SOTA sıfır çekim klonlaması.
-- [Baevski et al. / Microsoft (2023). VALL-E](https://arxiv.org/abs/2301.02111)ve [VALL-E 2 (2024)](https://arxiv.org/abs/2406.05370) Nöral kodek TTS.
-- [Qian et al. (2019). AutoVC](https://arxiv.org/abs/1905.05879) Çelişki tabanlı ses dönüşümü.
-- [Baas, Waubert de Puiseau, Kamper (2023). KNN-VC](https://arxiv.org/abs/2305.18975) Arama tabanlı VC.
-- [SilentCipher (2024) — Audio Watermarking](https://github.com/sony/silentcipher) 32 bitlik ses su işaretleri üretime hazır.
-- [ASVspoof 2025 results](https://www.asvspoof.org/) Detektor vs. sentesizer silah yarışı, 2026'da güncellenmiştir.
+- [Chen 等（2024）：F5-TTS 论文](https://arxiv.org/abs/2410.06885): Açık kaynak en ileri gelen sıçrıntılı klon
+- [Baevski 等 / Microsoft（2023）：VALL-E 论文](https://arxiv.org/abs/2301.02111)和 [VALL-E 2 论文（2024）](https://arxiv.org/abs/2406.05370)TTS:
+- [Qian 等（2019）：AutoVC 论文](https://arxiv.org/abs/1905.05879):Basezledir                                                                                                                                                                                                                                                            
+- [Baas、Waubert de Puiseau、Kamper（2023）：KNN-VC 论文](https://arxiv.org/abs/2305.18975): Based检索的声音转换──
+- [SilentCipher（2024）：音频水印](https://github.com/sony/silentcipher): kullanılabilir üretilen 32 位音频水印
+- [ASVspoof 2025 结果](https://www.asvspoof.org/): Testör ve Sinteşörler'in Karşılıklı Yarışması,2026 yıl yenilemesi

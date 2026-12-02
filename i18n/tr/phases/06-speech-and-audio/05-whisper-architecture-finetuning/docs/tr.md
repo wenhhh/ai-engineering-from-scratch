@@ -1,82 +1,82 @@
-# Şapışmak  Mimarlık ve Güzel Düzenleme
+# Şapış:架构与微调(Şapış  Mimarlık & Güzel Düzenleme)
 
-> Whisper, 30 saniyelik bir pencere transformatörü kodlayıcı-dekoder, 680 bin saatlik çok dilli zayıf denetimli ses metni çiftlerinde eğitilmiştir.
+> Whisper, 30 saniyelik pencerede Transformer 编码器 解码器, 680.000h多语言弱监督音频 文本对上训练── 99 种语言上表现稳健, 文本对上训练── 99 种语言上表现稳健, 文本对上训练── 2026 yılının referans otomatik语音识别模型──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 04 (ASR), Phase 5 · 10 (Attention), Phase 7 · 05 (Full Transformer)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 04（自动语音识别），阶段 5 · 10（注意力），阶段 7 · 05（完整 Transformer）
+**Time:** ~75 分钟
 
-## Sorun
+## 问题(Problem)
 
-OpenAI tarafından Eylül 2022'de yayınlanan Whisper, bir mal olarak gönderilen ilk ASR modeliydi: ses koy, metin alın, 99 dil, gürültüye dayanıklı, bir dizüstü bilgisayarda çalışır. 2024 yılına kadar OpenAI, Large-v3 ve Turbo çeşitlerini göndermişti; 2026 yılına kadar, Whisper, podcast transkripsiyonundan ses asistanlarına kadar YouTube altyazımlarına kadar her şey için varsayılan temel çizgidir.
+OpenAI, Whisper'i 2022'de Eylül'de yayınladı. Bu, genel olarak mevcut araç biçiminde teslim edilen ilk otomatik ses tanıma (Automatic Speech Recognition, ASR) modeli:输入音频、获得文本,支持99种语言、耐受噪声,还能在笔记本电脑上运行── 2024 yılına kadar, OpenAI, Large-v3 和 Turbo'yu tanıttı. 2026 yılına kadar,播客转录、语音助手到YouTube 字幕, Whisper 都是默认基线──
 
-Ama Whisper, sonsuza kadar kara kutu gibi davranılabilecek bir boru hattı değil.
+Ama sen daima Sıfırlamayı Kara Kutusu Akış Su hattı olarak göremezsin. Bölge kaydırımı onu başarısız eder: teknik terimleri, konuşmalar, nüfus sesleri, özel isimler, kısa filmler ve sesler her zaman sorun çıkarabilir.
 
-1. İçeride ne olduğunu.
-2. Nasıl doğru şekilde parçalanmış, akışlı veya uzun formatlı ses verirsin?
-3. Ne zaman ve nasıl ayarlanacak.
+1. İçinde ne var ki?
+2. Nasıl doğru bir şekilde bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parça, bir parçası, bir parçası, bir bir bir parçası, bir bir bir parçası, bir parçası, bir bir parçası, bir parçası, bir parçası, bir bir parçası, bir parçası, bir bir parçası, bir parçası, bir bir
+3. Ne zaman, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, nasıl, bir şekilde, nasıl, nasıl, bir şekilde, nasıl, bir şekilde, bir şekilde, nasıl, bir şekilde, nasıl, bir şekilde, bir şekilde, nasıl, bir şekilde, nasıl, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde,
 
-## Anlaşım
+## 概念(Konsep)
 
-![Whisper encoder-decoder, tasks, chunked inference, fine-tune](../assets/whisper.svg)
+![Whisper 编码器–解码器、任务、分块推理与微调](../assets/whisper.svg)
 
-**Architecture.**Standart transformatör kodlayıcı-dekoder.
+**架构（Architecture）。**标准 Transformer 编码器解码器。
 
-- Giriş: 30 saniyelik log-mel spektrogramı, 80 mels, 10 ms hop → 3000 çerçeve.
-- Kodlayıcı: konvulsiyon aşağı örnek (addım 2) + `N`Büyük V3: 32 katman, 1280 katman, 20 baş.
-- Çözücü: `N`Transformer blokları sebebsel kendi kendine atn + kodlayıcı çıkışına çapraz atn.
-- Çıktı: 51.865'lik bir sözcük üzerinde BPE tokenleri.
+- 输入:30 秒对数梅尔频谱图,80 维梅尔特征,10 ms 移 → 3000 ──较短片段补零,较长片段分块──
+- 编码器:卷积降采样(步幅 2)加 `N`个 Transformer 块──Large-v3 为 32 层、1280 维、20 个头──
+- 解码器:`N`个 Transformer 块, içerir sonuç kendi dikkatini ve kodlayıcı çıkışına karşı kesinti dikkatini, büyüklüğü kodlayıcı ile aynıdır.
+- 输出:在包含 51,865 个词元的词表上生成字节对编码(Byte-Pair Encoding,BPE)词元。
 
-Large-v3'de 1.55B parametreleri vardır. Turbo, 4 katlı bir dekodör kullanır (32'den itibaren), %1 WER çarpması ile 8× gecikme keser.
+Büyük-v3 15.5 milyar parametre vardır. Turbo çözerek 32 katından 4 katıya düşecek, gecikme 8 katı kısaltılacak, kelime hatası oranı %1'e düşmeyecek.
 
-**The prompt format.**Whisper , dekodör uyarısında özel jetonlar tarafından yönlendirilmiş bir çok görevli modeldir:
+**提示词格式（Prompt Format）。**Whisper is multi-task model, 解码器提示词中的特殊词元控制任务:
 
 ```
 <|startoftranscript|><|en|><|transcribe|><|notimestamps|> Hello world.<|endoftext|>
 ```
 
-- `<|en|>` dil etiketi; çevirme karşı transkripsiyon davranışını zorlar.
-- `<|transcribe|>`veya `<|translate|>` herhangi bir dil girişinden veya kelimenin tam anlamıyla İngilizce çıkışını çevirin.
-- `<|notimestamps|>` kelime seviyesindeki zaman damgasını atlayın (hızlı).
+- `<|en|>`Çeviri: 标签,标明音频中说的语言──省略它,Whisper 会先检测语言──
+- `<|transcribe|>`Ya da`<|translate|>`: görev etiketi, with source language转录语音,或将其翻译为英语文本──
+- `<|notimestamps|>`Sıcaklık, hız daha hızlı.
 
-Bu, bir modelin birçok görevi yapmasına izin veren bir prompt.`<|en|>`- ...`<|fr|>`Fransızca yazıyor.
+提示词让一个模型执行多种任务――把 `<|en|>`改为 `<|fr|>`Fransızca'ya dönüştü.
 
-**30-second window.**Her şey 30 saniyeye bağlanır. Uzun klipler parçalanmaya ihtiyaç duyar; kısa klipler dolandırılır. Windows doğal olarak akışlanmaz  bu nedenle WhisperX, Whisper-Streaming ve daha hızlı fısıldayan var.
+**30 秒窗口（30-Second Window）。**Tüm işlemler 30 saniyelik pencerede sabitlenir, uzun sesli bölükler, kısa sesli doldurulur.
 
-**Log-mel normalization.** `(log_mel - mean) / std`Whisper'in kendi eğitim kurpusundan gelen istatistikler.`whisper.audio.log_mel_spectrogram`- Hayır .`librosa.feature.melspectrogram`- Evet .
+**对数梅尔归一化（Log-Mel Normalization）。** `(log_mel - mean) / std`,统计量来自Whisper 自身训练语料──你*必须*使用Whisper 的预处理(`whisper.audio.log_mel_spectrogram`),而非 `librosa.feature.melspectrogram`- Evet.
 
-### 2026'da değişiklikler
+### 2026 yılın değişimi (2026 yılın değişimi)
 
-| Variant | Params | Latency (A100) | WER (LibriSpeech-clean) |
+| 变体 | 参数量 | 延迟（A100） | 词错误率（LibriSpeech-clean） |
 |---------|--------|----------------|------------------------|
-| Tiny | 39M | 1× realtime | 5.4% |
-| Base | 74M | 1× | 4.1% |
-| Small | 244M | 1× | 3.0% |
-| Medium | 769M | 1× | 2.7% |
-| Large-v3 | 1.55B | 2× | 1.8% |
-| Large-v3-turbo | 809M | 8× | 1.58% |
-| Whisper-Streaming (2024) | 1.55B | streaming | 2.0% |
+| Tiny | 3900 万 | 1× 实时 | 5.4% |
+| Base | 7400 万 | 1× | 4.1% |
+| Small | 2.44 亿 | 1× | 3.0% |
+| Medium | 7.69 亿 | 1× | 2.7% |
+| Large-v3 | 15.5 亿 | 2× | 1.8% |
+| Large-v3-turbo | 8.09 亿 | 8× | 1.58% |
+| Whisper-Streaming（2024） | 15.5 亿 | 流式 | 2.0% |
 
-### Düzgün ayarlama
+### 微调(Düzgün ayarlama)
 
-2026 yılında Kanonik çalışma akışı:
+2026 Yıllık Standart Gezi:
 
-1. Düzleştirilmiş transkriptlerle hedef alan ses 10100 saat toplayın.
-2. Çık .`transformers.Seq2SeqTrainer`- Evet .`generate_with_loss`Geri çağır.
-3. Parametre- verimli: LoRA `q_proj`- Evet .`k_proj`- Evet .`v_proj`Dikkat katmanlarının GPU belleğini 4×'ye düşürüyor ve WER maliyeti < 0.3'dir.
-4. Eğer <10 saatiniz varsa kodlayıcıyı dondurun.
-5. Whisper'in kendi tokenizer ve prompt formatını kullanın; tokenizerleri asla değiştirmeyin.
+1. 收集 10100 小时带对齐转录文本的目标领域音频──
+2.  使用带`generate_with_loss` 回调 的`transformers.Seq2SeqTrainer`- Evet.
+3. 参数高效方法: `q_proj`- Evet.`k_proj`- Evet.`v_proj`上使用低秩适配(Low-Rank Adaptation,LoRA),GPU 内存需要降至1/4,WER 代价小于0.3──
+4. Veriler az 10 saat, sadece küçük bir kodlama makinesi.
+5. Whisper 自带分词器和提示词格式,绝不替换分词器──
 
-Topluluk sonuçları: 20 saatlik tıbbi diktasyonda ortalama ayarlama tıbbi kelime birikimine %12'den %4,5'e düşer.
+社区结果: 20 小时医疗口述微调 Ortalama,医疗词汇 üzerindeki WER %12'den %4.5'e düştü; 4 小时冰岛语微调 Turbo,WER %18'den %6'e düştü.
 
 ```figure
 sp-asr-attention
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Kıskançlığı kutudan çıkar
+### 第 1 步:直接运行 Şapışmak(Adım 1: Kasadan Şapışmak çalıştırın)
 
 ```python
 import whisper
@@ -93,9 +93,9 @@ for seg in result["segments"]:
     print(f"[{seg['start']:.2f}–{seg['end']:.2f}] {seg['text']}")
 ```
 
-Her zaman geçersiz kılmanız gereken anahtar varsayımlar: `temperature=0.0`(defaultları örneğe alarak 0.0 → 0.2 → 0.4 ... geri dönüş zinciri) `condition_on_previous_text=False`(kaskadör halüsinasyon problemini önler) ve`no_speech_threshold=0.6`(Sessizlik algısı).
+应始终覆盖的关键默认值:`temperature=0.0`(采样默认采用0.0 → 0.2 → 0.4 ... 的回退链)`condition_on_previous_text=False`(防止级联幻觉) ve`no_speech_threshold=0.6`(静音检测)
 
-### Adım 2: Uzun şekilli parçalar
+### 第 2 步:长音频分块(Adım 2: parça parça uzun şekli)
 
 ```python
 # whisperx is the 2026 reference for long-form with word-level timestamps
@@ -104,9 +104,9 @@ model = whisperx.load_model("large-v3-turbo", device="cuda", compute_type="float
 segments = model.transcribe("1hour.mp3", batch_size=16, chunk_size=30)
 ```
 
-WhisperX (1) Silero VAD kaplama, (2) wav2vec 2.0 üzerinden kelime seviyesinde birleştirme, (3) günlükleştirme `pyannote.audio`2026'da üretime dönüştürülecek bir iş atı.
+WhisperX 增加了三项功能:(1) Silero 语音活动检测(Voice Activity Detection,VAD)门控,(2) 通过 wav2vec 2.0 做词级对齐,(3) 通过`pyannote.audio`Yapılan konuşmalar için insan ayırması (diaryisation) ⋅2026 yılının üretim dönüşümü için kullanılan bir araçtır.
 
-### Adım 3: LoRA ile ince ayarlama
+### 第 3 步:用 LoRA 微调(Adım 3: LoRA ile ince ayarlama)
 
 ```python
 from transformers import WhisperForConditionalGeneration, WhisperProcessor
@@ -121,9 +121,9 @@ model = get_peft_model(model, lora)
 # model.print_trainable_parameters()  -> ~3M trainable / 809M total
 ```
 
-Sonra standart Trainer döngüsü, her 1000 adımda bir kontrol noktası, UYK ile beklenmiş durumları değerlendirin.
+随后使用标准 Trainer 循环,每1000 步保存检查点,在留出集上使用词错率,WER) 评估──
 
-### Dördüncü adım: Her katman ne öğreniyorsa kontrol edin
+### 第 4 步:查看每层学到了什么(4 adım: her katmanın ne öğrendiğini incelemek)
 
 ```python
 # Grab cross-attention weights during decode to see what the decoder attends to.
@@ -136,56 +136,56 @@ with torch.inference_mode():
 # out.cross_attentions: layer × head × step × src_len
 ```
 
-Bir ısıtma haritasıyla görselleştirin  dekodör adımları kodlayıcı çerçeveleri aracılığıyla tarayılırken diyagonal ayar görülecektir.
+Bu kısım, sözcük zamanının iç ifadelerini fısıltıyor.
 
-## Kullan
+## 实际应用(Use It)
 
-2026'da:
+2026 yılının teknolojisi:
 
-| Situation | Pick |
+| 情况 | 选择 |
 |-----------|------|
-| General English, offline | Large-v3-turbo via `whisperx` |
-| Mobile / edge | Whisper-Tiny quantized (int8) or Moonshine |
-| Multilingual long-form | Large-v3 via `whisperx` + diarization |
-| Low-resource language | Fine-tune Medium or Turbo with LoRA |
-| Streaming (2 s latency) | Whisper-Streaming or Parakeet-TDT |
-| Word-level timestamps | WhisperX (forced alignment via wav2vec 2.0) |
+| 通用英语、离线 | 通过 `whisperx` 使用 Large-v3-turbo |
+| 移动端 / 边缘端 | int8 量化 Whisper-Tiny 或 Moonshine |
+| 多语言长音频 | 通过 `whisperx` 使用 Large-v3，加说话人分离 |
+| 低资源语言 | 用 LoRA 微调 Medium 或 Turbo |
+| 流式（延迟 2 秒） | Whisper-Streaming 或 Parakeet-TDT |
+| 词级时间戳 | WhisperX（通过 wav2vec 2.0 强制对齐） |
 
-`faster-whisper`(CTranslate2 backend) 2026'da en hızlı CPU + GPU sonuç süresi  4x aynı çıkışla vanilya daha hızlıdır.
+`faster-whisper`(CTranslate2 后端) 2026 yılının en hızlı CPU + GPU 推理运行时,原版快4倍,输出相同──
 
-## 2026'da hala yolculuk eden tuzaklar
+## 2026 yılında hâlâ üretim sorunları olacak.
 
-- **Hallucinated text on silence.**Başlıklara göre eğitilmiş fısıltılar "Seyrettiğiniz için teşekkürler!", "Abone olun!", şarkı sözleri içerir.
-- **`condition_on_previous_text` cascade.**Bir halüsinasyon sonraki pencereleri kirletiyor.`False`Eğer parçalar arasında akıcılık gerekmezse.
-- **Short-clip padding.**30 saniyeye kadar doldurulan 2 saniyelik bir klip, sonraki sessizlikte halüsinasyonlar yaratabilir.`pad=False`Ya da VAD-gate.
-- **Wrong mel stats.**Whisper'in yerine librosa'nın mels'ini kullanmak neredeyse rastgele çıkış üretir.`whisper.audio.log_mel_spectrogram`- Evet .
+- **静音上产生幻觉文本。**Whisper'in yazılım eğitim verileri, 感谢观看!、请订阅!和歌词──调用前始终使用 VAD 门控──
+- **`condition_on_previous_text` 级联。**Bir görüntü kirlenmeden sonra penceresi.`False`- Evet.
+- **短片段填充。**2 saniye sonra, son sesiniz daha sonra daha fazla ses duyurmaya başlar.`pad=False`Ya da kontrol altında.
+- **错误的梅尔统计量。**Kütüphanenin Merel Özellikleri, Şapışmak yerine, Yaklaşık bir şekilde ortaya çıkar.`whisper.audio.log_mel_spectrogram`- Evet.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/skill-whisper-tuner.md`- Belirli bir alan için Whisper ince ayar veya sonuçlar boru hattı tasarlayın.
+保存为 `outputs/skill-whisper-tuner.md`❖ belirli alanlar için tasarlanmıştır
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**Çık .`code/main.py`Whisper tarzı bir istek simgesi oluşturur, çözülmüş biçim bütçelerini hesaplar ve 10 dakikalık bir klip için parça programını basar.
-2. **Medium.**Kurulum`faster-whisper`, 10 dakikalık bir podcast transkripte, WER'i insan transkriptine karşı karşılaştır.`language="auto"`- Zorla`language="en"`- Evet .
-3. **Hard.**HF kullanmak `datasets`, Whisper'in mücadele ettiği bir dil seçin (örneğin, Urdu), 2 saatte 2 dönem boyunca Orta ile LoRA'yı ince ayarlayın ve WER delta raporunu yapın.
+1. **简单。**运行  İşlem`code/main.py`▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ ▽ 
+2. **中等。**- Yapımcılık`faster-whisper`, Transcript 10 dakika, yapay transcript ile karşılaştırın WER 尝试`language="auto"`İhtiyaçlı`language="en"`- Evet.
+3. **困难。**Yüzü Sarmak`datasets`,选择 Whisper 不擅长的语言(如乌尔都语),在 2 小时数据上使用 LoRA 微调 Medium 两轮,报告 WER 变化──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| 30-sec window | Whisper's limit | Hard input cap; chunk longer audio. |
-| SOT | Start-of-transcript | `<\|startoftranscript\|>` kicks off the decoder prompt. |
-| Timestamps token | Temporal alignment | Every 0.02 s offset is a special token in the 51k vocab. |
-| Turbo | The fast variant | 4-decoder layers, 8× faster, <1% WER regression. |
-| WhisperX | The long-form wrapper | VAD + Whisper + wav2vec alignment + diarization. |
-| LoRA fine-tune | Efficient tuning | Add low-rank adapters to attention; train ~0.3% of params. |
-| Hallucination | The silent failure | Whisper produces fluent English from noise/silence. |
+| 30 秒窗口（30-Sec Window） | Whisper 的限制 | 硬性输入上限，长音频需分块。 |
+| 转录起始（Start-of-Transcript，SOT） | 转录的开头 | `<\|startoftranscript\|>` 启动解码器提示词。 |
+| 时间戳词元（Timestamps Token） | 时间对齐 | 每 0.02 秒偏移对应 51k 词表中的一个特殊词元。 |
+| Turbo | 快速变体 | 4 层解码器、快 8 倍、WER 退化 <1%。 |
+| WhisperX | 长音频封装 | VAD + Whisper + wav2vec 对齐 + 说话人分离。 |
+| LoRA 微调（LoRA Fine-Tune） | 高效调优 | 在注意力中加入低秩适配器，训练约 0.3% 参数。 |
+| 幻觉（Hallucination） | 静默故障 | Whisper 从噪声或静音生成流畅英语。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Radford et al. (2022). Whisper paper](https://arxiv.org/abs/2212.04356) orijinal mimarlık ve eğitim tarifi.
-- [OpenAI (2024). Whisper Large-v3-turbo release](https://github.com/openai/whisper/discussions/2363)4 katlı dekodör, 8 kat hızlandırma.
-- [Bain et al. (2023). WhisperX](https://arxiv.org/abs/2303.00747)Uzun şekil, kelimeyle uyumlu, günlük.
-- [Systran — faster-whisper repo](https://github.com/SYSTRAN/faster-whisper) CTranslate2 desteklenmiş, 4x daha hızlı.
-- [HuggingFace — Whisper fine-tune tutorial](https://huggingface.co/blog/fine-tune-whisper) Kanonik LoRA / tam FT yürüyüş.
+- [Radford 等（2022）：Whisper 论文](https://arxiv.org/abs/2212.04356): Original Architektur ve eğitim programı
+- [OpenAI（2024）：Whisper Large-v3-turbo 发布说明](https://github.com/openai/whisper/discussions/2363)4 kat çözücü, 8 kat hızlandırıcı.
+- [Bain 等（2023）：WhisperX 论文](https://arxiv.org/abs/2303.00747)Çeng音频、词级对齐和说话人分离──
+- [Systran：faster-whisper 仓库](https://github.com/SYSTRAN/faster-whisper): Based CTranslate2,快4 倍。
+- [Hugging Face：Whisper 微调教程](https://huggingface.co/blog/fine-tune-whisper)Standart LoRA / 全量微调教程──

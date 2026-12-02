@@ -1,92 +1,92 @@
-# Ses-Dil Modeller  Qwen2.5-Omni, Ses Flamingo, GPT-4o Ses
+# 音频语言模型:Qwen2.5-Omni、Audio Flamingo 与 GPT-4o Audio(Audio-Language Models  Qwen2.5-Omni, Audio Flamingo, GPT-4o Audio)
 
-> 2026 ses dili modelleri konuşma + çevresel ses + müzik üzerinde düşünüyor. Qwen2.5-Omni-7B MMAU-Pro'da GPT-4o Audio ile eşleşir. Audio Flamingo Next LongAudioBench'de Gemini 2.5 Pro'yu yener. Açık ve kapalı arasındaki boşluk, herkesin neredeyse rastgele olduğu çok sesli görevler hariç, esasen kapalıdır.
+> 2026 yılının sesli dil modeli, ses, çevresel ses ve müzik üzerinde düşünülebilir. Qwen2.5-Omni-7B MMAU-Pro'da GPT-4o Audio,Audio Flamingo'nun üst düzeyinde, LongAudioBench'de Gemini 2.5 Pro'dan üst düzeylerde. Açık ve kapalı modeller arasındaki fark, yalnızca çok sayıda sesli görevde, tüm modeller kendi seviyesine yaklaşıyor.
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 6 · 04 (ASR), Phase 12 · 03 (Vision-Language Models), Phase 7 · 10 (Audio Transformers)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 04（自动语音识别），阶段 12 · 03（视觉语言模型），阶段 7 · 10（音频 Transformer）
+**Time:** ~45 分钟
 
-## Sorun
+## 问题(Problem)
 
-5 saniyelik sesiniz var: köpek havlıyor, biri "dur!" diye bağırıyor, sonra sessizlik.
+Bir dakika sonra bir köpek çığlık atıyor, biri durup bağırıyor, sonra sessizce soru sormak için birçok açıdan kullanılabilir.
 
-- **Transcription.**"Ne söylendi?"  ASR bölgesinde.
-- **Semantic reasoning.**"İnsan tehlikede mi?"  havlama + bağırmak + sessizlik hakkında ortak bir anlayış gerektirir.
-- **Music reasoning.**"Ne tür aletler melodi çalıyor?"
-- **Long-audio retrieval.**"Bu 90 dakikalık konuşmada öğretmen, gradient düşüşünü nerede açıkladı?"
+- **转录。**说了什么?属于自动语音识别(Automatic Speech Recognition,ASR) 
+- **语义推理。**Bu adam tehlikede mi? Köpeklerin çığlıklarını, bağırışlarını ve seslerini bir arada anlamaya gerek var mı?
+- **音乐推理。**Hangi aletler melodi çalıyor?
+- **长音频检索。**Bu 90 dakikalık ders sırasında, öğretmen nerede derecenin düşüşünü açıkladı?
 
-Tüm bunları tek bir çağrı ile cevaplayan tek bir model **audio-language model**(LALM / ALM). Saf ASR'den ayrı: LALM'ler sadece transkriptleri değil, serbest biçimli doğal dil cevapları üretir.
+Bir model bir ipucu ile bu soruları cevaplar.**音频语言模型（Audio-Language Model，ALM；大型版本也称 LALM）**                                                                                                                                                                                                                                                              
 
-## Anlaşım
+## 概念(Konsep)
 
-![Audio-language model: audio encoder + projector + LLM decoder](../assets/alm-architecture.svg)
+![音频语言模型：音频编码器、投影器与大语言模型解码器](../assets/alm-architecture.svg)
 
-### Üç bileşenli şablon
+### 三组件模板(Üç bileşenli şablon)
 
-2026'da her LALM'de aynı iskelet vardır:
+2026'da her bir şehrin aynı kemikleri vardır.
 
-1. **Audio encoder.**Şapış kodlayıcı · BEATs · CLAP · WavLM · veya model başına özel bir kodlayıcı.
-2. **Projector.**Lineer veya MLP köprü ses kodlayıcı özellikleri LLM'nin simge yerleştirme alanına.
-3. **LLM.**Llama / Qwen / Gemma tabanlı dekodör. Çelişkili metin + ses jetonlarını alır; metin oluşturur.
+1. **音频编码器（Audio Encoder）。**Şapışmak 编码器、BEATs、CLAP、WavLM,或模型自定义编码器──
+2. **投影器（Projector）。**LYTEER veya MULTILAYER SENSIPLERMACHINE (Multilayer Perceptron, MLP), büyük dil modelinin kelimelerine bağlanan bir ses kodlayıcı özelliktir.
+3. **大语言模型（Large Language Model，LLM）。**Llama、Qwen veya Gemma'nın çözücüüne dayanan, 接收交错的文本与音频词元,生成文本──
 
-Eğitim:
+訓練:
 
-- **Stage 1.**Dondurma kodlayıcısı + LLM; tren projeksiyonu sadece ASR / başlık verileri üzerinde.
-- **Stage 2.**Tam / LoRA ince ayarlamaları, talimatları takip eden ses görevleri (QA, akıl yürütme, müzik anlama) üzerinde.
-- **Stage 3 (optional).**Ses içi / ses çıkışı konuşma dekodörü ekler. Qwen2.5-Omni ve AF3-Chat bunu yapar.
+- **阶段 1。**结编码器和LLM, yalnızca ASR / 音频描述数据上训练投影器──
+- **阶段 2。**Bu nedenle, bu konularda, bir dizi farklı yönlendirmeler yapılır.
+- **阶段 3（可选）。**语音输入与输出需要增加语音解码器,Qwen2.5-Omni 和 AF3-Chat 采用这种方式──
 
-### 2026 model haritası
+### 2026 yıl model versiyonu (Moduel Map 2026)
 
-| Model | Backbone | Audio encoder | Output modality | Access |
+| 模型 | 骨干 | 音频编码器 | 输出模态 | 获取方式 |
 |-------|----------|---------------|-----------------|--------|
-| Qwen2.5-Omni-7B | Qwen2.5-7B | Custom + Whisper | text + speech | Apache-2.0 |
-| Qwen3-Omni | Qwen3 | Custom | text + speech | Apache-2.0 |
-| Audio Flamingo 3 | Qwen2 | AF-CLAP | text | NVIDIA non-commercial |
-| Audio Flamingo Next | Qwen2 | AF-CLAP v2 | text | NVIDIA non-commercial |
-| SALMONN | Vicuna | Whisper + BEATs | text | Apache-2.0 |
-| LTU / LTU-AS | Llama | CAV-MAE | text | Apache-2.0 |
-| GAMA | Llama | AST + Q-Former | text | Apache-2.0 |
-| Gemini 2.5 Flash/Pro (closed) | Gemini | proprietary | text + speech | API |
-| GPT-4o Audio (closed) | GPT-4o | proprietary | text + speech | API |
+| Qwen2.5-Omni-7B | Qwen2.5-7B | 自定义 + Whisper | 文本 + 语音 | Apache-2.0 |
+| Qwen3-Omni | Qwen3 | 自定义 | 文本 + 语音 | Apache-2.0 |
+| Audio Flamingo 3 | Qwen2 | AF-CLAP | 文本 | NVIDIA 非商业 |
+| Audio Flamingo Next | Qwen2 | AF-CLAP v2 | 文本 | NVIDIA 非商业 |
+| SALMONN | Vicuna | Whisper + BEATs | 文本 | Apache-2.0 |
+| LTU / LTU-AS | Llama | CAV-MAE | 文本 | Apache-2.0 |
+| GAMA | Llama | AST + Q-Former | 文本 | Apache-2.0 |
+| Gemini 2.5 Flash/Pro（闭源） | Gemini | 专有 | 文本 + 语音 | API |
+| GPT-4o Audio（闭源） | GPT-4o | 专有 | 文本 + 语音 | API |
 
-### Benchmark gerçeklik kontrolü (2026)
+### 基准现实检验,2026 年(Benchmark reality check (2026))
 
-**MMAU-Pro.**1800 konuşma / ses / müzik / karışıklık kapsamındaki QA çiftleri.
+**MMAU-Pro。**1800 soru cevapları, kapsamı语音、声音、音乐及混合任务, ayrıca多音频子集を含む
 
-| Model | Overall | Speech | Sound | Music | Multi-audio |
+| 模型 | 总体 | 语音 | 声音 | 音乐 | 多音频 |
 |-------|---------|--------|-------|-------|-------------|
 | Gemini 2.5 Pro | ~60% | 73.4% | 51.9% | 64.9% | ~22% |
 | Gemini 2.5 Flash | ~57% | 73.4% | 50.5% | 64.9% | 21.2% |
 | GPT-4o Audio | 52.5% | — | — | — | 26.5% |
 | Qwen2.5-Omni-7B | 52.2% | 57.4% | 47.6% | 61.5% | ~20% |
 | Audio Flamingo 3 | ~54% | — | — | — | — |
-| Audio Flamingo Next | SOTA on LongAudioBench | — | — | — | — |
+| Audio Flamingo Next | LongAudioBench 最先进水平 | — | — | — | — |
 
-- Evet .**multi-audio column is damning for everyone.**4 seçeneklü birden fazla seçeneğin rastgele şansı = 25%; çoğu model burada puan alır. LALM'ler hala iki klipin karşılaştırılmasında zorlanırlar.
+**多音频一列暴露了所有模型的短板。**Dört seçim bir tahmin doğru oranı %25'dir, çoğu model bu seviyede bulunmaktadır.
 
-### 2026 yılında LALM'lerin yararlı olduğu yerler
+### 2026 yıl LALM 有用的场景(LALM'lerin 2026 yılında yararlı olduğu yer)
 
-- **Compliance audit of call-center recordings.**"Agent, gerekli ifşa edilmesini söyledi mi?"
-- **Accessibility.**Sesli olayları sağır kullanıcılara anlatın (sadece transkripsiyon değil).
-- **Content moderation.**Şiddetli dil + tehdit edici ton + arka plan bağlamı tespit et.
-- **Podcast / meeting chaptering.**Semantik özet, sadece konuşmacı döner değil.
-- **Music catalog analysis.**"B bölümünde anahtar değişikliği ile tüm parçaları bul".
+- **呼叫中心录音合规审计。**客服 has say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say say
+- **无障碍。**Sağır kullanıcılara ses olaylarını anlatmak için sadece kayıt yaptırmak değil.
+- **内容审核。**检测暴力语言、威胁语气及背景上下文──
+- **播客 / 会议分章。**生成语义摘要, sadece konuşma sırasından ayırmak değil.
+- **音乐曲库分析。**Tüm B bölümlerini bul.
 
-### (Hâlâ) yararlı olmadıkları yerlerde
+### 尚不适用的场景(Yolsuz olduğu yerlerde (hâlâ)
 
-- Güzel tohumlu müzik teorisi (akord seviyesinin altında).
-- Uzun konuşmalar (sadece 10 dakika geçen dereceler) üzerinde konuşmacı tarafından atfedilen mantıklama.
-- Çok sesli karşılaştırma (22-26% rastgeleden fazla değil).
-- Gerçek zamanlı akışlı akıl yürütme (çoğu çevrimdışı parti sonuçlarıdır).
+- 细粒度乐理,细于和弦层面的分析──
+- 长对话中带话人归属的推理, 10 分以上就会退化──
+- %22'26'da %22'si %26'da %22'si %26'da %22'si %26'da %22'si %26'da %22'si %26'da %22'si %26'da %22'si %26'da %22'si %26'si %22'si %26'si %22'si %22'si %26'si %22'si %22'si %22'si %26'si %22'si %22'si %26'si %22'si %26'si %22'si %26'si %26'si %22'si %26'si %26'si %26'si %26'si %26'si %26'si %26'si %26'si %26'si %26'si %26'si %26'si %26'si %26'si %26'si %26'si %26'si %26'si %26'si %26'si %26'si %26'si %26'si %2'si %26'si%'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'si'
+- Gerçek zamanlı akışlı düşünce, çoğu model çevrimiçi bir toplu düşünce kullanır.
 
 ```figure
 v4-alm-tokens
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Qwen2.5-Omni sorgu
+### 第 1 步:查询 Qwen2.5-Omni(Adım 1: sorgu Qwen2.5-Omni)
 
 ```python
 from transformers import AutoModelForCausalLM, AutoProcessor
@@ -107,7 +107,7 @@ output = model.generate(**inputs, max_new_tokens=200)
 print(processor.decode(output[0], skip_special_tokens=True))
 ```
 
-### Adım 2: Projector örneği
+### 第 2 步:投影器模式(Adım 2: Projector model)
 
 ```python
 import torch.nn as nn
@@ -123,68 +123,69 @@ class AudioProjector(nn.Module):
         return self.up(self.act(self.down(audio_features)))
 ```
 
-Bu projector genellikle 1-3 doğrusal katman. ASR çiftlerinde eğitmek (audio → transkript) 1. aşama bahane görevi.
+Bu kadar basit olarak, projector genellikle 1 3 个线性层构成的.
 
-### Adım 3: MMAU / LongAudioBench karşılaştırma
+### 第 3 步:测试 MMAU / LongAudioBench(Adım 3: Benchmarking MMAU / LongAudioBench)
 
 ```python
 from datasets import load_dataset
-mmau = load_dataset("MMAU/MMAU-Pro")
+mmau = load_dataset("gamma-lab-umd/MMAU-Pro", split="test")
+mcq = mmau.filter(lambda item: len(item["choices"] or []) > 1)
 
 correct = 0
-for item in mmau["test"]:
-    answer = call_model(item["audio"], item["question"], item["choices"])
-    if answer == item["correct_choice"]:
+for item in mcq:
+    answer = call_model(item["audio_path"], item["question"], item["choices"])
+    if answer == item["answer"]:
         correct += 1
-print(f"Accuracy: {correct / len(mmau['test']):.3f}")
+print(f"Accuracy: {correct / len(mcq):.3f}")
 ```
 
-Kategori başına (söz / ses / müzik / çok sesli) ayrı rapor edin.
+`audio_path` 指向数据集仓库中的`data.zip`Bu nedenle, bu tamamen uyum döngüsü sadece temel mantıklılık kontrolü için kullanılır, sonuçları yayınlanan MMAU-Pro 基准 sonuçlarıyla doğrudan karşılaştırılamaz.`model_output`列, sonra运行 [MMAU-Pro 仓库](https://github.com/sonalkum/MMAUPro)Orta `evaluate_mmau_pro_comprehensive.py`应分别报告各个 `category`(dedikleri, sesleri, müzikleri, çokluları) sonucu olarak, toplam sayı modelin zayıflıklarını örtbas eder.
 
-## Kullan
+## 实际应用(Use It)
 
-| Task | 2026 pick |
+| 任务 | 2026 年选择 |
 |------|-----------|
-| Free-form audio QA (open) | Qwen2.5-Omni-7B |
-| Best open on long audio | Audio Flamingo Next |
-| Best closed | Gemini 2.5 Pro |
-| Voice-in / voice-out agent | Qwen2.5-Omni or GPT-4o Audio |
-| Music reasoning | Audio Flamingo 3 or 2 (music-specialized AF-CLAP) |
-| Call-center audit | Gemini 2.5 Pro via API, with RAG over your policy docs |
+| 自由形式音频问答，开放 | Qwen2.5-Omni-7B |
+| 长音频最佳开放模型 | Audio Flamingo Next |
+| 最佳封闭模型 | Gemini 2.5 Pro |
+| 语音输入与输出智能体 | Qwen2.5-Omni 或 GPT-4o Audio |
+| 音乐推理 | Audio Flamingo 3 或 2，使用专门面向音乐的 AF-CLAP |
+| 呼叫中心审计 | 通过 API 使用 Gemini 2.5 Pro，结合政策文档的检索增强生成（RAG） |
 
-## Tuzaklar
+## 常见陷(Şeytanlar)
 
-- **Over-trust on multi-audio.**Göreviniz "Hangi klip X'ye sahip" gereksinimindedirse, rastgele şans düzeyinde performans gerçek olur.
-- **Long-audio degradation.**Son 10 dakika, çoğu modelin hoparlör atributları bozulur. Önce diary'yi (Disim 6), sonra özetle.
-- **Hallucinations on silence.**Aynı Whisper'ın şifresini kullanan LALM'ler tarafından miras alınan Whisper-style sorun.
-- **Benchmark cherry-picking.**Satıcı blog yayınları en iyi durum kategorilerini vurguluyor.
+- **过度相信多音频能力。**Eğer görev soruyorsa hangi bölümde X var, asane seviyedeki gösterim gerçek varlıklı olacaktır.
+- **长音频退化。**超过 10 分钟, çoğu model konuşmacılıktan ayrılır, tekrar sonuçlanır.
+- **静音幻觉。**Whisper 编码器的 LALM 继承了同类问题──加入语音活动检测(VAD)门控──
+- **挑选有利基准。**厂商博客突出表现最好的类别──应亲自运行 MMAU-Pro 多音频子集──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/skill-alm-picker.md`. Verilen ses anlama görevi için LALM + referans alt kümesi + çıkış modalitesi (söz karşılığı metin) seçin.
+保存为 `outputs/skill-alm-picker.md`△ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △    △ △ △ △                                     
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**Çık .`code/main.py`Oyuncak projeksiyon örneğini görmek için + (audio-eğlence, metin-token) → çıkış tokenlerinin sahte LALM yönlendirilmesi.
-2. **Medium.**100 MMAU-Pro konuşma öğesi üzerinde Qwen2.5 Omni-7B puanı alın.
-3. **Hard.**Minimum bir ses başlıklı bir temel oluşturun: BEATs kodlayıcı + 2 katmanlı projektor + dondurulmuş Llama-3.2-1B. Sadece AudioCaps'taki projektoru ince ayarlayın. Clotho-AQA'daki SALMONN ile karşılaştırın.
+1. **简单。**运行  İşlem`code/main.py`,Taksil projector modelini ve sesli ekleme 文字词元から输出词元の模拟 LALM 路由〜
+2. **中等。**100 MMAU-Pro 语音样本 üzerinde Qwen2.5-Omni-7B'yi değerlendirme, çalışma raporlarıyla karşılaştırmak
+3. **困难。**构建最小音频描述基线:BEATs 编码器、双层投影机、结的Llama-3.2-1B──仅在AudioCaps 上微调投影机,在Clotho-AQA 上与SALMONN 比较──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| LALM | Audio ChatGPT | Audio encoder + projector + LLM decoder. |
-| Projector | Adapter | Small MLP mapping audio features into LLM embedding space. |
-| MMAU | The benchmark | 10k audio-QA pairs across speech, sound, music. |
-| MMAU-Pro | Harder MMAU | 1800 multi-audio / reasoning-heavy questions. |
-| LongAudioBench | Long-form eval | Multi-minute clips with semantic queries. |
-| Voice-in / voice-out | Speech-native | Model ingests speech and emits speech without text detour. |
+| 大型音频语言模型（Large Audio-Language Model，LALM） | 音频 ChatGPT | 音频编码器加投影器加 LLM 解码器。 |
+| 投影器（Projector） | 适配器 | 将音频特征映射到 LLM 嵌入空间的小型 MLP。 |
+| MMAU | 那个基准 | 跨语音、声音和音乐的 1 万对音频问答。 |
+| MMAU-Pro | 更难的 MMAU | 1800 道多音频或偏重推理的问题。 |
+| LongAudioBench | 长音频评估 | 多分钟片段搭配语义查询。 |
+| 语音输入与输出（Voice-In / Voice-Out） | 语音原生 | 模型直接接收并输出语音，不绕道文本。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Chu et al. (2024). Qwen2-Audio](https://arxiv.org/abs/2407.10759)Referans mimarisi.
-- [Alibaba (2025). Qwen2.5-Omni](https://huggingface.co/Qwen/Qwen2.5-Omni-7B)- Konuşma-söz-söz.
-- [NVIDIA (2025). Audio Flamingo 3](https://arxiv.org/abs/2507.08128) açık uzun sesli lider.
-- [NVIDIA (2026). Audio Flamingo Next](https://arxiv.org/abs/2604.10905) LongAudioBench SOTA.
-- [Tang et al. (2023). SALMONN](https://arxiv.org/abs/2310.13289) çift kodlayıcı öncü.
-- [MMAU-Pro leaderboard](https://mmaubenchmark.github.io/) 2026'da canlı sıralamalar.
+- [Chu 等（2024）：Qwen2-Audio 论文](https://arxiv.org/abs/2407.10759)Bu nedenle, bu konuya değinmek için:
+- [Alibaba（2025）：Qwen2.5-Omni 模型](https://huggingface.co/Qwen/Qwen2.5-Omni-7B):语音输入与输出──
+- [NVIDIA（2025）：Audio Flamingo 3 论文](https://arxiv.org/abs/2507.08128): 开放长音频领先模型──
+- [NVIDIA（2026）：Audio Flamingo Next 论文](https://arxiv.org/abs/2604.10905)LongAudioBench, en ileri seviyede.
+- [Tang 等（2023）：SALMONN 论文](https://arxiv.org/abs/2310.13289):双编码器先驱──
+- [MMAU-Pro 排行榜](https://sonalkum.github.io/mmau-pro/) 2026 yıl 实时排名──

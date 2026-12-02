@@ -1,65 +1,65 @@
-# Ses Aktivitesini tespit ve dönüş yapma  Silero, Cobra ve Flush Trick
+# 语音活动检测与轮次切换:Silero、Cobra 与刷新技巧(Sessif Ses Aktivitesi tespit ve dönüş yapma  Silero, Cobra ve Flush Trick)
 
-> Her ses ajansı iki karar üzerine yaşar veya ölür: kullanıcı şimdi konuşuyor mu, ve onlar bitti mi? VAD ilkine cevap verir. Dönüş algısı (VAD + sessizlik-sükûp + semantik uç noktası modeli) ikincine cevap verir. Yanlış yapın ve asistanınız ya kullanıcıları keser ya da asla susmaz.
+> Her bir ağılcı sesli vücut iki yargılamaya bağlıdır: kullanıcı şu anda konuşuyor mu, ve konuşuyor mu?
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 11 (Real-Time Audio), Phase 6 · 12 (Voice Assistant)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 11（实时音频），阶段 6 · 12（语音助手）
+**Time:** ~45 分钟
 
-## Sorun
+## 问题(Problem)
 
-Sesli bir ajanın her 20 ms'lık bir bölümde yaptığı üç farklı karar:
+语音智能体 her 20 ms blok için üç farklı yargı yaptı:
 
-1. **Is this frame speech?**- Biner, çerçeve başına.
-2. **Has the user started a new utterance?** başlangıç algısı.
-3. **Has the user finished?** son yönlendirme (turn-end).
+1. **本帧是语音吗？**语音活动检测(Ses Aktivitesi Deteksiyonu, VAD),逐二分类──
+2. **用户开始了新语句吗？**Başlangıç Denetimi
+3. **用户说完了吗？**端点检测(End-Pointing),即轮次終了──
 
-Naif cevap (enerji eşiği) herhangi bir gürültüde başarısız olur  trafik, klavyeler, kalabalık böbürleri. 2026 cevabı: Silero VAD (açık, derin öğrenilen) + bir dönüş algılama modeli (semantik son işaretleme) + VAD kalibrli bir sessizlik sarhoşluğu.
+朴素能量值遇到任何噪音都会失败,包括交通、键盘和杂人声──2026 yılının方案ı Silero VAD(開放、基于深度学习) 加轮次检测模型(语义端点检测),再加基于 VAD 校准的静音延续──
 
-## Anlaşım
+## 概念(Konsep)
 
-![VAD cascade: energy → Silero → turn-detector → flush trick](../assets/vad-turn-taking.svg)
+![VAD 级联：能量 → Silero → 轮次检测器 → 刷新技巧](../assets/vad-turn-taking.svg)
 
-### Üç katlı VAD kaskasası
+### Üç katlı VAD kaskasası)
 
-**Tier 1: energy gate.**En ucuz, -40 dBFS'de RMS eşiği, açık sessizlik filtreleri ama eşiğinden yüksek herhangi bir gürültü ateş eder.
+**第一级：能量门控（Energy Gate）。**成本最低──均方根(Root Mean Square,RMS) 值设为 -40 dBFS,掉明显静音,但任何超过值的噪音都触发──
 
-**Tier 2: Silero VAD**1M parametreleri. 6000+ dilde eğitilmiş. Tek bir CPU düğümünde 30 ms parçası başına ~ 1 ms'de çalışır. % 5 FPR'de % 87,7 TPR. Açık kaynak öntanımlı.
+**第二级：Silero VAD**(20202026, MIT) ・100.000 parametre, 6000 多种语言上训练。单 CPU 线程处理每30 ms块约需要1 ms。在假正率(False Positive Rate,FPR) %5 时,真正率(True Positive Rate,TPR)为 87.7%,是开源默认选择。
 
-**Tier 3: semantic turn detector.**LiveKit'in dönüş algılama modeli (2024-2026) veya kendi küçük sınıflandırıcınız. "Söz ortasında durmak" ile "dedikten sonra konuşmayı" ayırır.
+**第三级：语义轮次检测器（Semantic Turn Detector）。**LiveKit 轮次检测模型 (LiveKit) kullanın ([[2024]]-2026) veya kendi kendini oluşturan küçük bir sınıflandırma cihazı, 区分句中停顿与已经说完──
 
-### Ana parametreler ve öntanımlı özellikleri
+### 关键参数与默认值 (Key parametre ve öntanımlıları)
 
-- **Threshold.**Silero bir olasılık çıkarır; konuşmayı &gt; 0.5 (devay) veya &gt; 0.3 (hissli) olarak sınıflandırın.
-- **Minimum speech duration.**250 ms' dan kısa konuşmayı reddet  genellikle öksürük veya sandalye gürültüsü.
-- **Silence hangover (end-pointing).**VAD 0'ya döndükten sonra, dönüşün sonunu ilan etmeden önce 500-800 ms bekleyin. Çok kısa → keskin kullanıcı. Çok uzun → yavaş hissettiriyor.
-- **Pre-roll buffer.**VAD ateşlemeden önce 300-500 ms ses tutun. "Hey" kesilmesini önler.
+- **阈值（Threshold）。**Silero 输出概率,&gt; 0.5 为语音(默认),或设 &gt; 0.3(敏感)。值越低,首词截断越少,误报越多。
+- **最短语音时长（Minimum Speech Duration）。**拒绝短于250 ms 的语音, genellikle咳或椅子噪音──
+- **静音延续（Silence Hangover，端点检测）。**VAD geri dönüp 0'den sonra bekle 500 800 ms, yeniden ilan sırası biter.
+- **预录缓冲（Pre-Roll Buffer）。**VAD'ı tutmak 触发前 300 500 ms 音频, 断断防止
 
-### Flush numarası (Kyutai 2025)
+### 刷新技巧,Kyutai 2025(Flash Trik (Kyutai 2025))
 
-Akış STT modelleri ileriye bakma gecikmesine sahiptir (Kyutai STT-1B için 500 ms, STT-2.6B için 2.5 saniye).**send a flush signal to the STT**STT gerçek zamanlı olarak 4× işlem yapar, bu yüzden 500 ms tampon yaklaşık 125 ms'de biter.
+流式语音转文本(Speech-to-Text,STT) Modell has a pre delay:Kyutai STT-1B = 500 ms,STT-2.6B = 2.5 saniye.**向 STT 发送刷新信号**, zorunlu anında çıkış ve işleme hızı yaklaşık 4 katı gerçek zaman için, bu yüzden 500 ms 缓冲 yaklaşık 125 ms 处理完了──
 
-Son-son: 125 ms VAD + flush STT = konuşma gecikmesi.
+端到端看,125 ms'lik VAD ve yeni STT 组合ı iletişim seviyesine geçiş sağlayabilir.
 
-### 2026 VAD karşılaştırması
+### 2026 yıl VAD तुलना
 
-| VAD | TPR @ 5% FPR | Latency | License |
+| VAD | FPR 5% 时的 TPR | 延迟 | 许可 |
 |-----|--------------|---------|---------|
-| WebRTC VAD (Google, 2013) | 50.0% | 30 ms | BSD |
-| Silero VAD (2020-2026) | 87.7% | ~1 ms | MIT |
-| Cobra VAD (Picovoice) | 98.9% | ~1 ms | commercial |
-| pyannote segmentation | 95% | ~10 ms | MIT-ish |
+| WebRTC VAD（Google，2013） | 50.0% | 30 ms | BSD |
+| Silero VAD（2020–2026） | 87.7% | ~1 ms | MIT |
+| Cobra VAD（Picovoice） | 98.9% | ~1 ms | 商业 |
+| pyannote 分段 | 95% | ~10 ms | 类 MIT |
 
-Silero, doğru varsayımdır. Cobra, uyumluluk / doğruluk yükseltmesidir. Sadece enerjiye sahip VAD'ın 2026 üretiminde yeri yoktur.
+Silero, COBRA, COPROMANTS & PRECISION RATE yükseltme programıdır.
 
 ```figure
 sp-vad-cascade
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Enerji kapısı
+### 第 1 步:能量门控(Adım 1: enerji kapısı)
 
 ```python
 def energy_vad(chunk, threshold_dbfs=-40.0):
@@ -68,7 +68,7 @@ def energy_vad(chunk, threshold_dbfs=-40.0):
     return dbfs > threshold_dbfs
 ```
 
-### Adım 2: Silero VAD Python
+### 第 2 步:在 Python 中使用Silero VAD(Adım 2: Python'da Silero VAD)
 
 ```python
 from silero_vad import load_silero_vad, get_speech_timestamps
@@ -86,7 +86,7 @@ for s in segments:
     print(f"{s['start']/16000:.2f}s - {s['end']/16000:.2f}s")
 ```
 
-### Adım 3: Son dönüm devleti makinesi
+### 第 3 步:轮次结束状态机(Adım 3: dönüş sonu devlet makinesi)
 
 ```python
 class TurnDetector:
@@ -113,7 +113,7 @@ class TurnDetector:
         return None
 ```
 
-### Dördüncü adım: Fırıltılı bir sünger kemiri
+### 第4 步:刷新技巧骨架(Adım 4: Flush Trick Skeleton)
 
 ```python
 def flush_on_end(stt_client, audio_buffer):
@@ -122,56 +122,56 @@ def flush_on_end(stt_client, audio_buffer):
     return stt_client.recv_transcript(timeout_ms=150)
 ```
 
-STT (Kyutai, Deepgram, AssemblyAI) bunun çalışması için flush desteği olmalıdır.
+STT(Kyutai、Deepgram、AssemblyAI) must support refresh, this is only valid──Whisper streaming does not support, because it is based on block,总要等待块完成──
 
-## Kullan
+## 实际应用(Use It)
 
-| Situation | VAD choice |
+| 情况 | VAD 选择 |
 |-----------|-----------|
-| Open, fast, general | Silero VAD |
-| Commercial call center | Cobra VAD |
-| On-device (phone) | Silero VAD ONNX |
-| Research / diarization | pyannote segmentation |
-| Zero-dependency fallback | WebRTC VAD (legacy) |
-| Need turn-ending quality | Silero + LiveKit turn-detector layered |
+| 开放、快速、通用 | Silero VAD |
+| 商业呼叫中心 | Cobra VAD |
+| 端侧，手机 | Silero VAD ONNX |
+| 研究 / 说话人分离 | pyannote 分段 |
+| 零依赖回退 | WebRTC VAD（旧方案） |
+| 要求轮次结束质量 | Silero 叠加 LiveKit turn-detector |
 
-Baskır kural: başka bir seçeneğiniz yoksa asla enerjiye bağlı VAD'leri göndermeyin.
+经验法则: Eğer gerçekten başka bir seçenek yoksa, saf enerjiyi VAD olarak teslim etmeyin.
 
-## Tuzaklar
+## 常见陷(Şeytanlar)
 
-- **Fixed threshold.**Sessiz çalışır, gürültülü çalışırken başarısız olur.
-- **Too-short silence hangover.**Ajan cümle ortasında keser. 500-800 ms konuşma için en iyi noktayı.
-- **Too-long hangover.**Hedef kullanıcıları ile A/B testi.
-- **No pre-roll buffer.**İlk 200-300 ms kullanıcı sesini kaybettim.
-- **Ignoring semantic endpointing.**"Hmm, bırak düşünme"... uzun süreli molalar içerir. Kullanıcılar düşüncelerinin ortasında kesilmekten nefret eder.
+- **固定阈值。**Sakin ortam geçerli, gürültü ortamı başarısız.
+- **静音延续过短。**智能体在句中打断,对话语音'in en iyi aralığı 500 800 ms¬dır.
+- **静音延续过长。**顯得遲缓,与目标用户做 A/B 测试──
+- **没有预录缓冲。**%2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %2$s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s
+- **忽略语义端点。**,让我想想......包含长停顿──用户不希望思考中途被断断──使用LiveKit 轮次检测器或类似模型──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/skill-vad-tuner.md`- Bir iş yükü için VAD modeli, eşiği, sarhoşluğu, ön rol ve dönüş algılama stratejisini seçin.
+保存为 `outputs/skill-vad-tuner.md`◊ için çalışma yükü seçmek VAD 模型、值、静音延续、预录缓冲和轮次检测策略。
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**Çık .`code/main.py`Konuşma + sessizlik + konuşma + öksürük dizisini simüle eder ve üç VAD seviyesini test eder.
-2. **Medium.**Kurulum`silero-vad`, 5 dakikalık bir kayıt işleme, hem ilk kelime klipleri hem de yanlış tetikleyicileri en aza indirmek için ayarlama eşiği.
-3. **Hard.**Mini dönüş algılayıcısı oluşturun: Silero VAD + son 10 kelimenin gömülmelerinde 3 katmanlı MLP (cümle dönüştürücülerini kullanın). El etiketli bir dönüş sonu veriler kümesi üzerinde çalışın. Sadece Silero'yu %10 F1 ile yenebilirsiniz.
+1. **简单。**运行  İşlem`code/main.py`,模拟语音、静音、语音、咳序列,测试三级 VAD──
+2. **中等。**- Yapımcılık`silero-vad`, işleme 5 dakika kayıt, düzenleme değerini aynı zamanda ilk kelimelerin kesilmesi ve yanlış algılanmasını azaltmak, rapor doğruluğu oranı ve çağrı oranı
+3. **困难。**构建小型轮次检测器:Silero VAD 加三层多层感知机(MLP),输入最近10个词的嵌入式(句子变换器) ⋅在人标轮次结束数据集上训练,让F1比仅使用Silero高10%──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| VAD | Voice detector | Binary per-frame: is this speech? |
-| Turn detection | End-pointing | VAD + silence-hangover + semantic endpoint. |
-| Silence hangover | Wait-after-speech | Time to wait before declaring turn end; 500-800 ms. |
-| Pre-roll | Pre-speech buffer | Keep 300-500 ms audio before VAD fires. |
-| Flush trick | Kyutai hack | VAD → flush-STT → 125 ms instead of 500 ms delay. |
-| Semantic endpoint | "Did they mean to stop?" | ML classifier that looks at words, not just silence. |
-| TPR @ FPR 5% | ROC point | Standard VAD benchmark; 87.7% for Silero, 50% WebRTC. |
+| 语音活动检测（VAD） | 语音检测器 | 逐帧二分类：是不是语音？ |
+| 轮次检测（Turn Detection） | 端点检测 | VAD 加静音延续加语义端点。 |
+| 静音延续（Silence Hangover） | 说完后等待 | 宣告轮次结束前等待的 500–800 ms。 |
+| 预录缓冲（Pre-Roll） | 语音前缓冲 | 保留 VAD 触发前 300–500 ms 音频。 |
+| 刷新技巧（Flush Trick） | Kyutai 技巧 | VAD → 刷新 STT，将延迟从 500 ms 降为 125 ms。 |
+| 语义端点（Semantic Endpoint） | “他是想停下来吗？” | 查看词语而不只查看静音的机器学习分类器。 |
+| FPR 5% 时的 TPR | 接收者操作特征曲线（ROC）上的点 | 标准 VAD 基准，Silero 为 87.7%，WebRTC 为 50%。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Silero VAD](https://github.com/snakers4/silero-vad) İpucu açık VAD.
-- [Picovoice Cobra VAD](https://picovoice.ai/products/cobra/) Ticari doğruluk lideri.
-- [Kyutai — Unmute + flush trick](https://kyutai.org/stt)- Sub-200 ms mühendislik hilesi.
-- [LiveKit — turn detection](https://docs.livekit.io/agents/logic/turns/) üretimdeki semantik son gösterme.
-- [WebRTC VAD](https://webrtc.googlesource.com/src/) miras alınan temel çizgi.
-- [pyannote segmentation](https://github.com/pyannote/pyannote-audio) Günlükleştirme derecesi segmentasyonu.
+- [Silero VAD 项目](https://github.com/snakers4/silero-vad): referans açık VAD
+- [Picovoice Cobra VAD 产品](https://picovoice.ai/products/voice/voice-activity-detection/):商业准确率领先者──
+- [Kyutai：Unmute 与刷新技巧](https://kyutai.org/stt): 200 ms'dan azınlıklı bir teknik.
+- [LiveKit：轮次检测](https://docs.livekit.io/agents/logic/turns/):生产中的语义端点检测。
+- [WebRTC VAD 源码](https://webrtc.googlesource.com/src/)Eski baskısı:
+- [pyannote 分段项目](https://github.com/pyannote/pyannote-audio)Konuşmak için bir grup var.

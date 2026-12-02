@@ -1,45 +1,45 @@
-# Spektrogramlar, Mel Skala ve Ses Özellikleri
+# 频谱图、梅尔刻度与音频特征(Spectrograms, Mel Scale & Audio Features)
 
-> Neural ağlar çiğ dalga biçimlerini iyi tüketmezler. Spektrogramları tüketirler. Mel spektrogramlarını daha iyi tüketirler. 2026'da her ASR, TTS ve ses sınıflandırıcısı bu tek önceden işleme seçeneğiyle yaşar veya ölür.
+> Neural net, orijinal dalga şekillerini doğrudan işlemeyi beceremez, frekans çizelgesi daha uygun, frekans çizelgesi daha da ilerliyor.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 01 (Audio Fundamentals)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 01（音频基础）
+**Time:** ~45 分钟
 
-## Sorun
+## 问题(Problem)
 
-10 saniyelik 16 kHz klip al. 160.000 dalga.`[-1, 1]`"Köpek havlaması" ya da " kedi kelimesi" etiketleriyle neredeyse tamamen ilişkili olmayan. Çiğ dalga şekli bilgiyi içerir, ancak bir biçimde model kolayca çıkaramaz. 100 ms arası konuşulan iki aynı fonem tamamen farklı çiğ örneklere sahiptir.
+Bir bölüm 10 saniye 16 kHz ses frekansı 160.000 浮点,都在`[-1, 1]`İç,  köpek çağır veya  sözcüğ cat  etiketleri neredeyse hiçbir ilişkisi yoktur.
 
-Bir spektrogram bunu düzeltir. İnsan algısının onu görmezden geldiği zamansal ayrıntıları çökür (mikrosekundu jitter) ve algının katıldığı yapı (frequency enerjik olan, ~ 1025 ms'lik zaman pencereleri boyunca) korur.
+频谱图 (Spectrogram) bu sorunu çözdü: İnsan algısının göz ardı ettiği zaman ayrıntılarını sıkıştırır (microsekonda 动), algının dikkatli yapısını korur (~ 10~25 ms'lik bir zaman penceresinde hangi frekansların daha yüksek enerjiye sahip olduğu belirlenir).
 
-Mel spektrogramları daha da ileriye doğru ilerler. İnsanlar yüksek sesleri logaritmik olarak algılar: 100 Hz vs. 200 Hz 1000 Hz vs. 2000 Hz ile "eşit mesafe" sesleri. Mel ölçeği frekans eksisini eşleşecek şekilde çarpıtır. Mel ölçeği spektrogramı 2010-2026 yılları arasında konuşma ML'de en önemli özelliktir.
+梅尔频谱图 (Mel Spektrogram) Daha da ileri. İnsanın yüksek sesle ilgili algılama karşılığı: 100 Hz ile 200 Hz arasında eşitlik mesafesinin                                                                                                                                                                                                                                           
 
-## Anlaşım
+## 概念(Konsep)
 
-![Waveform to STFT to mel spectrogram to MFCC ladder](../assets/mel-features.svg)
+![从波形到 STFT、梅尔频谱图再到 MFCC 的处理层次](../assets/mel-features.svg)
 
-**STFT (Short-Time Fourier Transform).**Dalga şeklini üst üste döşen çerçevelere kes (tipik: 25 ms penceresi, 10 ms hop = 400 örnek / 16 kHz'de 160 örnek). Her çerçeveyi bir pencere işleviyle çarpın (Hann varsayılan; Hamming biraz farklı bir değişim).`(n_frames, n_freq_bins)`Bu senin spektrogramın.
+**短时傅里叶变换（Short-Time Fourier Transform，STFT）。**Genel ayar: 25 ms 窗、10 ms 移, 16 kHz 下即 400 / 160 个采样点) ・・・每乘以窗函数(默认 Hann;Hamming'in取舍略有不同),再做快速里叶变换(Fast Fourier Transform,FFT) ・・・`(n_frames, n_freq_bins)`Çeviri: Çeviri:
 
-**Log-magnitude.**Çömlek büyüklükleri 5-6 büyüklük sırası arasında değişir.`log(|X| + 1e-6)`veya `20 * log10(|X|)`Her üretim borusunda çiğ büyüklük değil, log büyüklüğü kullanılır.
+**对数幅度（Log-Magnitude）。**Orijinal boyut 5  6 个量级跨越.`log(|X| + 1e-6)`Ya da`20 * log10(|X|)`压缩动态范围── tüm üretim 流水线都使用数幅度而非原始幅度──
 
-**Mel scale.**Sıklık`f`Hz haritelerinde mel `m`- ...`m = 2595 * log10(1 + f / 700)`. Haritalama yaklaşık olarak 1 kHz'nin altında lineer ve yukarıda yaklaşık olarak logaritmiktir.
+**梅尔刻度（Mel Scale）。**HZ olarak frekans`f`- Evet .$m = 2595 \cdot \log_{10}(1 + f / 700)$映射为梅尔值 `m`△1 kHz Aşağıdaki yakınlıklı △2 △8 kHz'i kaplayan 80 ∼4 frekanslı bardaklar otomatik dil tanıma (Automatic Speech Recognition, ASR) standart girişidir.
 
-**Mel filterbank.**Mel ölçeğinde eşit derecede uzanan üçgenli filtrelerin bir kümesi. Her filtreler, bitişik FFT kutularının ağırlıklı toplamıdır. STFT büyüklüğünü filtrebank matrisine çarpırsak, bir matmul'de mel spektrogramını verir.
+**梅尔滤波器组（Mel Filterbank）。**Bu nedenle, bu metinlerin birçoğu, bir dizi metin ve bir dizi metin ile bir dizi metin ile bir dizi metin ile bir dizi metin ile bir dizi metin ile bir araya gelmiştir.
 
-**Log-mel spectrogram.** `log(mel_spec + 1e-10)`- Whisper'in girişleri, Parakeet'in girişleri, Seamless M4T'nin girişleri, evrensel 2026 ses ön uçları.
+**对数梅尔频谱图（Log-Mel Spectrogram）。** `log(mel_spec + 1e-10)`▽ It is Whisper、Parakeet 和 SeamlessM4T'nin giriş, aynı zamanda 2026 yılı genel olarak kullanılan ses frekansının ön端──
 
-**MFCCs.**Log-mel spektrogramını alın, DCT (Tipe II) uygulayın, ilk 13 katılamı tutun. Özellikleri dekorele eder ve daha da sıkıştırır. Çöm log-mellerde CNN'ler / Transformers yakalandığı 2015 yılına kadar baskın özellik. Hâlâ hoparlör tanıma (x vektörleri, ECAPA) için kullanılır.
+**梅尔频率倒谱系数（Mel-Frequency Cepstral Coefficients，MFCC）。**Bu, yaklaşık 2015 yılına kadar, doğrudan konvulsiyonsel sinir ağı (CNN) ve Transformer (Transformer) tarafından kullanılır.
 
-**Resolution trade.**Daha büyük FFT = daha iyi frekans çözünürlüğü ancak daha kötü zaman çözünürlüğü. 25 ms / 10 ms ses-ML standartıdır; müzik için 50 ms / 12.5 ms; geçici algılama için 5 ms / 2 ms (baton vurguları, plosivler).
+**分辨率取舍（Resolution Trade）。**FFT 越长,频率分辨率越高,但时间分辨率越低──音频机器学习默认采用25 ms / 10 ms;音乐用50 ms / 12.5 ms;瞬态检测(鼓点、爆破音) 5 ms / 2 ms──
 
 ```figure
 spectrogram-window
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Dalga şeklini çerçeve
+### 第 1 步:对波形分(Adım 1: dalga şeklini çerçeve)
 
 ```python
 def frame(signal, frame_len, hop):
@@ -47,9 +47,9 @@ def frame(signal, frame_len, hop):
     return [signal[i * hop : i * hop + frame_len] for i in range(n)]
 ```
 
-10 saniyelik 16 kHz klip ile `frame_len=400, hop=160`998 çerçeve verir.
+Bir bölüm 10 saniye 16 kHz 音频在`frame_len=400, hop=160`998 ──
 
-### Adım 2: Hann penceresi
+### 第 2 步:Hann 窗(Adım 2: Hann penceresi)
 
 ```python
 import math
@@ -58,9 +58,9 @@ def hann(N):
     return [0.5 * (1 - math.cos(2 * math.pi * n / (N - 1))) for n in range(N)]
 ```
 
-FFT'den önce element olarak çarpın. sıfır olmayan uç noktalarda kısaltma nedeniyle kaynaklanan spektral sızıntıları ortadan kaldırır.
+FFT'de ön-üst elementlerin aşamasında, non-zero-end nokta kesimi nedeniyle oluşan frekans sızıntılarını ortadan kaldırmak
 
-### Adım 3: STFT büyüklüğü
+### 第 3 步:STFT 幅度(Adım 3: STFT büyüklüğü)
 
 ```python
 def stft_magnitude(signal, frame_len=400, hop=160):
@@ -69,9 +69,9 @@ def stft_magnitude(signal, frame_len=400, hop=160):
     return [magnitudes(dft([w * s for w, s in zip(win, f)])) for f in frames]
 ```
 
-Üretim kullanımları `torch.stft`veya `librosa.stft`Bu döngü pedagojiktir; kısa klipler üzerinde çalışır.`code/main.py`- Evet .
+生产环境使用 `torch.stft`Ya da`librosa.stft`(Dünya aşamasında FFT ve ölçümsellik kullanılır)`code/main.py`Çekilme.
 
-### Dördüncü adım: mel filterbank
+### 第 4 步:梅尔波器组(Adım 4: mel filterbank)
 
 ```python
 def hz_to_mel(f):
@@ -95,18 +95,18 @@ def mel_filterbank(n_mels, n_fft, sr, fmin=0, fmax=None):
     return fb
 ```
 
-80 mels 08 kHz ile`n_fft=400`bir `(80, 201)`Matrix.`(n_frames, 201)`Transpose ile STFT büyüklüğü elde etmek için `(n_frames, 80)`Mel spektrogramı.
+- Evet .`n_fft=400`时, 8 kHz kapsamında 80 梅尔 frekanslı bir küre oluştu `(80, 201)`- Ben de öyleyim.`(n_frames, 201)`STFT'in genişliği, çarpı olarak, dönüştürülür.`(n_frames, 80)`- Evet.
 
-### Adım 5: log-mel
+### 第 5 步:对数梅尔特征(Adım 5: log-mel)
 
 ```python
 def log_mel(mel_spec, eps=1e-10):
     return [[math.log(max(v, eps)) for v in frame] for frame in mel_spec]
 ```
 
-Ortak alternatifler: `librosa.power_to_db`(referans normallaştırılmış dB),`10 * log10(power + eps)`. Whisper daha fazla katılımcı bir klip kullanır + rutinleri normalleştirir (Whisper's `log_mel_spectrogram`)
+常见替代方式包括 `librosa.power_to_db`(referans değerinin yeniden birleştirilmesine göre)`10 * log10(power + eps)`❖ Şapışmak daha karmaşık kesim ve birleşim süreci kullanmak, gör`log_mel_spectrogram`- Evet.
 
-### Adım 6: MFCC'ler
+### 第 6 步:MFCC(Adım 6: MFCCs)
 
 ```python
 def dct_ii(x, n_coeffs):
@@ -117,58 +117,58 @@ def dct_ii(x, n_coeffs):
     ]
 ```
 
-Bu, MFCC matrisinizdir. İlk katı genellikle düşürülür (toplam enerjiyi kodlar).
+DCT'yi gerçekleştiren her bir sayı için, önceki 13 faksı kalırsa, MFCC'nin 矩阵ı elde edilir. Genellikle ilk faksı terk edilir, çünkü tüm enerjileri kodlar.
 
-## Kullan
+## 实际应用(Use It)
 
-2026'da:
+2026 yılının teknolojisi:
 
-| Task | Features |
+| 任务 | 特征 |
 |------|----------|
-| ASR (Whisper, Parakeet, SeamlessM4T) | 80 log-mels, 10 ms hop, 25 ms window |
-| TTS acoustic model (VITS, F5-TTS, Kokoro) | 80 mels, 5–12 ms hop for fine temporal control |
-| Audio classification (AST, PANNs, BEATs) | 128 log-mels, 10 ms hop |
-| Speaker embedding (ECAPA-TDNN, WavLM) | 80 log-mels or raw-waveform SSL |
-| Music (MusicGen, Stable Audio 2) | EnCodec discrete tokens (not mels) |
-| Keyword spotting | 40 MFCCs for tiny devices |
+| ASR（Whisper、Parakeet、SeamlessM4T） | 80 维对数梅尔特征，帧移 10 ms，窗长 25 ms |
+| 文本转语音（Text-to-Speech，TTS）声学模型（VITS、F5-TTS、Kokoro） | 80 维梅尔特征，帧移 5–12 ms，以精细控制时序 |
+| 音频分类（AST、PANNs、BEATs） | 128 维对数梅尔特征，帧移 10 ms |
+| 说话人嵌入（ECAPA-TDNN、WavLM） | 80 维对数梅尔特征，或原始波形自监督学习（Self-Supervised Learning，SSL） |
+| 音乐（MusicGen、Stable Audio 2） | EnCodec 离散词元（不是梅尔特征） |
+| 关键词检测 | 面向微型设备的 40 维 MFCC |
 
-Başparmak kuralı: **if you are not working on music, start with 80 log-mels.**Kanıt yükü herhangi bir sapıklık üzerindedir.
+经验法则:**只要不是处理音乐，就先用 80 维对数梅尔特征。**Diğer konularda da kanıt verilmesi gerekiyor.
 
-## 2026'da hala yolculuk eden tuzaklar
+## 2026 yılında hâlâ üretim sorunları olacak.
 
-- **Mel count mismatch.**80 mels ile eğitim, 128 mels ile sonuç, sessiz başarısızlık, her iki ucunda da özellik şeklini kaydet.
-- **Sample-rate mismatch upstream.**22.05 kHz'de hesaplanan Mels 16 kHz'den farklı görünüyor.
-- **dB vs log.**Whisper, dB-mel değil log-mel bekliyor.
-- **Normalization drift.**Eğitim sırasında bir çıkış normallaştırması, sonuçlama sırasında küresel normallaştırma.
-- **Leakage from padding.**Bir klifin sonunu sıfırla doldurmak, arka çerçevelerde düz bir spektrum oluşturur.
+- **梅尔维数不匹配。**訓練 80 维,推理 128 维,会静默失败──两端都记录特征形状──
+- **上游采样率不匹配。**22.05 kHz Aşağı hesaplama Merit Özellikleri 16 kHz Aşağı farklıdır.
+- **分贝与对数混淆。**Şapışmak                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
+- **归一化漂移。**訓練時逐语句归一化,推理時却使用全局归一化──这种生产故障会使词错误率 (Közet Hata Sınıfı, WER) 翻倍──
+- **填充导致泄漏。**Son son ses sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, son sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, sesleri, ses
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-- Kaydet .`outputs/skill-feature-extractor.md`. Yetenek belirli bir model hedefi için özellik türü, mel sayısı, çerçeve/sıkış ve normallaşımı seçer.
+保存为 `outputs/skill-feature-extractor.md` Bu beceri belirli hedef model seçimi özellik türleri, lım sayı, lım ve rım ve rım ve rımı biçimleri için 
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **Easy.**Çık .`code/main.py`. Bir çırp sentez eder (frekans 200 → 4000 Hz) ve çerçeve başına argmax mel bin yazdırırır.
-2. **Medium.**Tekrar çalıştır `n_mels`İçeride`{40, 80, 128}`ve `frame_len`İçeride`{200, 400, 800}`Zaman eksisinde keskin yükseklik bant genişliğini ölçün.
-3. **Hard.**Uygulama`power_to_db`ve AudioMNIST'te küçük bir CNN sınıflandırıcısının ASR doğruluğunu (a) çiğ log-mel, (b) dB-mel ile karşılaştırmak`ref=max`, (c) MFCC-13 + delta + delta-delta.
+1. **简单。**运行  İşlem`code/main.py`△ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △                                                                                       
+2. **中等。**- Ben de .`n_mels`设为 `{40, 80, 128}`,将 `frame_len`设为 `{200, 400, 800}`, yeniden çalıştırılmak. Zamanın üzerinde ölçümler yaparak en iyi sinyalleri hangi kombinasyon ayırt edebilir?
+3. **困难。** gerçekleştirmek `power_to_db`, AudioMNIST'te küçük CNN sınıflandırma makinesi ile üç tür giriş karşılaştırma ASR 准确率:`ref=max`C) MFCC-13 加一阶差分和二阶差分── rapor top-1 准确率──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Frame | A slice | 25 ms chunk of waveform fed to one FFT. |
-| Hop | Stride | Samples between consecutive frames; 10 ms is ASR default. |
-| Window | Hann/Hamming thing | Point-wise multiplier that tapers the frame edges to zero. |
-| STFT | Spectrogram generator | Framed + windowed FFT; yields time × frequency matrix. |
-| Mel | Warped frequency | Log-perception scale; `m = 2595·log10(1 + f/700)`. |
-| Filterbank | The matrix | Triangular filters that project STFT onto mel bins. |
-| Log-mel | Whisper's input | `log(mel_spec + eps)`; standardized in 2026. |
-| MFCC | Old-school feature | DCT of log-mel; 13 coeffs, decorrelated. |
+| 帧（Frame） | 一个切片 | 输入一次 FFT 的 25 ms 波形片段。 |
+| 帧移（Hop） | 步幅 | 相邻帧之间的采样点数；ASR 默认 10 ms。 |
+| 窗（Window） | Hann/Hamming 那类东西 | 逐点相乘，让帧边缘逐渐降至零的函数。 |
+| 短时傅里叶变换（STFT） | 频谱图生成器 | 分帧加窗后做 FFT，生成时间 × 频率矩阵。 |
+| 梅尔（Mel） | 变换后的频率 | 对数感知刻度；`m = 2595·log10(1 + f/700)`。 |
+| 滤波器组（Filterbank） | 那个矩阵 | 将 STFT 投影到梅尔频率桶的三角滤波器。 |
+| 对数梅尔特征（Log-Mel） | Whisper 的输入 | `log(mel_spec + eps)`；2026 年已标准化。 |
+| 梅尔频率倒谱系数（MFCC） | 传统特征 | 对对数梅尔特征做 DCT；13 个去相关系数。 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Davis, Mermelstein (1980). Comparison of parametric representations for monosyllabic word recognition](https://ieeexplore.ieee.org/document/1163420)- MFCC kağıdı.
-- [Stevens, Volkmann, Newman (1937). A Scale for the Measurement of the Psychological Magnitude Pitch](https://pubs.aip.org/asa/jasa/article-abstract/8/3/185/735757/) orijinal mel ölçeği.
-- [OpenAI — Whisper source, log_mel_spectrogram](https://github.com/openai/whisper/blob/main/whisper/audio.py) referans uygulanmasını okuyun.
-- [librosa feature extraction docs](https://librosa.org/doc/main/feature.html) referans için `mfcc`- Evet .`melspectrogram`, ve hop / penceresi.
-- [NVIDIA NeMo — audio preprocessing](https://docs.nvidia.com/deeplearning/nemo/user-guide/docs/en/main/asr/asr_all.html#featurizers) Parakeet + Canary modelleri için üretim ölçeği boru hattı.
+- [Davis、Mermelstein（1980）：单音节词识别的参数表示比较](https://ieeexplore.ieee.org/document/1163420):MFCC 论文。
+- [Stevens、Volkmann、Newman（1937）：测量音高心理量值的刻度](https://pubs.aip.org/asa/jasa/article-abstract/8/3/185/735757/)Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez: Merkez:
+- [OpenAI：Whisper 源码中的 log_mel_spectrogram](https://github.com/openai/whisper/blob/main/whisper/audio.py)Bu da bir başarı.
+- [librosa 特征提取文档](https://librosa.org/doc/latest/api/feature.html)- ...`mfcc`- Evet.`melspectrogram`Ve 移和窗函数'ın referansı
+- [NVIDIA NeMo：音频预处理](https://docs.nvidia.com/deeplearning/nemo/user-guide/docs/en/main/asr/asr_all.html#featurizers):面向 和 模型的生产级流水线──
