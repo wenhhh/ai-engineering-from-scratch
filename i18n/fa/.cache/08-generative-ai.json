@@ -1,0 +1,17 @@
+{
+  "phases/08-generative-ai/01-generative-models-taxonomy-history/docs/en.md": "9a12023cf7bd20f5babe8037fa7729cfd41143bdde37a05578f91f5ccf9ecbb8",
+  "phases/08-generative-ai/02-autoencoders-vae/docs/en.md": "c3b649a1b2885a00b66924b6381988c67cd712964ceffe3741ec2bc1f8ae2104",
+  "phases/08-generative-ai/03-gans-generator-discriminator/docs/en.md": "bfe3413064d68bb5c7c50a5546c7feded3db65a6071929ca2efe87a5b2b669ad",
+  "phases/08-generative-ai/04-conditional-gans-pix2pix/docs/en.md": "fc5fa64ea3372161374a00aa892c055d6f298cfb0c19a1453ca8f46fe47754c6",
+  "phases/08-generative-ai/05-stylegan/docs/en.md": "5228da7d850c00594d28d99f3744a077a34968a75c104b02a9bbf5c3ed8df723",
+  "phases/08-generative-ai/06-diffusion-ddpm-from-scratch/docs/en.md": "d4e8a2c7594ff126834f4c4bb7b2fe108e83d76d596ef577d791d247af557131",
+  "phases/08-generative-ai/07-latent-diffusion-stable-diffusion/docs/en.md": "e311d996536a078fd3d6f69478cf5a16e7dbf24a00da9ad3764b48c292fafa43",
+  "phases/08-generative-ai/08-controlnet-lora-conditioning/docs/en.md": "f5d05f17e8be8bb7ef3fb4442ef7e4fc26cf59d0146d406ef9fa57df5fcde8d4",
+  "phases/08-generative-ai/09-inpainting-outpainting-editing/docs/en.md": "f7e5569a70d056cbe05d5921ae2422f5c09db1447b6d99faf020c234551a2558",
+  "phases/08-generative-ai/10-video-generation/docs/en.md": "e17fe0a55ab6ce41acb0c2cf116459058124cce96e59777efae2fadd6da2e6cd",
+  "phases/08-generative-ai/11-audio-generation/docs/en.md": "ef36d5bc4ee9d1861c1634d07c9dac54dc8f59e90ebc2ac359942236e70d4837",
+  "phases/08-generative-ai/12-3d-generation/docs/en.md": "b66344bd45f7b42872caff40b8a9183eb1e7fae173f982328997f39b8c3f9f9f",
+  "phases/08-generative-ai/13-flow-matching-rectified-flows/docs/en.md": "843e0d4900304aec0c7aa51e8ca2d747c0f7f516e1972962b47c08625306c2a8",
+  "phases/08-generative-ai/14-evaluation-fid-clip-score/docs/en.md": "0623dab935767c3317162ac98f36e594279c9fc007190af06aed36ba6c4c8a0a",
+  "phases/08-generative-ai/19-visual-autoregressive-var/docs/en.md": "b7d168e513bf11f00a11dee533f2756c6006dfbf94b2480995446768b3761908"
+}
