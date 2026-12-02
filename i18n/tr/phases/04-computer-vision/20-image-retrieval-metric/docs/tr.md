@@ -1,114 +1,114 @@
-# Resim Alım ve Metrik Öğrenim
+# 图像检索与度学习(Retrieval & Metric Learning)
 
-> Bir çekim sistemi, adayları yerleşim alanında mesafe ile sıralar. Metrik öğrenme, bu alanı şekillendirmenin disiplini, böylece mesafeler istediğiniz şeyi ifade eder.
+> 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检测系统 检测系统 检测系统 检测系统 检测系统 检测系统 检测系统 检测系统 检测测测系统 检测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 14 (ViT), Phase 4 Lesson 18 (CLIP)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 4 第 14 课（视觉 Transformer），阶段 4 第 18 课（CLIP）
+**Time:** 约 45 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Üçlü, kontrastlı ve vekili tabanlı metrik öğrenme kaybını açıklayın ve verilen bir veri kümesi için doğru olanı seçin
-- L2 normallaşımı ve kozin benzerliği doğru bir şekilde uygulayacak ve "aynı madde" ve "aynı sınıf" geri alım arasındaki farkı denetleyecektir.
-- FAISS indeksini oluşturun, metin ve resim ile sorgulayın ve beklenmiş sorgu kümesi için recall@K raporlayın
-- DINOv2, CLIP ve SigLIP'i raf dışı omurgan olarak kullanın ve her birinin ne zaman kazandığını bilin
+- 解释三元组、代理 tabanlı ölçek öğrenme kaybına karşı, ve belirli bir veri kümesi için uygun bir yöntem seçmek
+- Doğrudan gerçekleştirilen L2 归结与余弦相似性,审视同一物品和同一类别检索的区别
+- Construct FAISS index, text and image query, report leave query collection of recall@K
+- DINOv2、CLIP、SigLIP ı kullanın, kendi avantajlarını anlayın
 
-## Sorun
+## 问题(Problem)
 
-İsteğe bağlı olarak, bu görüntüde, "Bu sorgu görüntüsünü göz önüne alarak, kataloğumu sıralayın".
+Ürün görme içinde arama varlığı:重复检测、反向图像搜索、视觉搜索,例如寻找相似商品、人脸重识别、监控中的行人重识别、电商中的实例级匹配──产品问题始终相同:给定这张查询图像,对我的目录排序──
 
-İki tasarım kararı tüm sistemi şekillendirir. Ekleme  hangi model vektörleri üretir. İndeks  ölçekte en yakın komşuları nasıl bulursunuz. Her ikisi de 2026'da malzeme (ekleme için DINOv2, indeks için FAISS), bu da çubuğu yükseltir: zor kısmı uygulamanız için * benzer olarak sayılan * neyi tanımlamak, ardından ekleme alanını şekillendirmeyi uzaklıkların eşleşmesini sağlar.
+两个设计决策决定整个系统──嵌入,即由什么模型生成向量;索引,即如何大规模寻找近邻──2026年两者都已成为成熟基础组件,嵌入用DINOv2,索引用 FAISS,因此要求也更高:难点是定义你的应用中*什么算相似*,重塑嵌入空间,让距离与定义一致──
 
-Bu şekillendirme, ölçülü öğrenme. Küçük ama yüksek dereceli bir disiplin.
+Bu, ölçüm öğrenimi (Metric Learning) ‒ geniş bir kapsamda değil ama önemli sonuçlar getirebilir.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Bir bakışta bir çıkış
+### Bir bakışta geri dönüş
 
 ```mermaid
 flowchart LR
-    Q["Query image<br/>or text"] --> ENC["Encoder"]
-    ENC --> EMB["Query embedding"]
-    EMB --> IDX["FAISS index"]
-    CAT["Catalogue images"] --> ENC2["Encoder (same)"] --> IDX_BUILD["Build index"]
+    Q["查询图像<br/>或文本"] --> ENC["编码器"]
+    ENC --> EMB["查询嵌入"]
+    EMB --> IDX["FAISS 索引"]
+    CAT["目录图像"] --> ENC2["相同编码器"] --> IDX_BUILD["构建索引"]
     IDX_BUILD --> IDX
-    IDX --> RANK["Top-k nearest<br/>by cosine / L2"]
-    RANK --> OUT["Ranked results"]
+    IDX --> RANK["按余弦 / L2<br/>选最近的前 k 项"]
+    RANK --> OUT["排序结果"]
 
     style ENC fill:#dbeafe,stroke:#2563eb
     style IDX fill:#fef3c7,stroke:#d97706
     style OUT fill:#dcfce7,stroke:#16a34a
 ```
 
-### Dört kaybeden aile
+### Dört kaybeden aile)
 
-| Loss | Requires | Pros | Cons |
+| 损失 | 所需数据 | 优点 | 缺点 |
 |------|----------|------|------|
-| **Contrastive** | (anchor, positive) + negatives | Simple, works with any pair label | Slow to converge without many negatives |
-| **Triplet** | (anchor, positive, negative) | Intuitive; direct margin control | Hard-triplet mining is expensive |
-| **NT-Xent / InfoNCE** | Pairs + batch-mined negatives | Scales to large batches | Needs big batch or momentum queue |
-| **Proxy-based (ProxyNCA)** | Class labels only | Fast, stable, no mining | Can overfit to proxies on small datasets |
+| **对比损失（Contrastive）** | 锚点、正样本对，加负样本 | 简单，适用于任意成对标签 | 负样本不足时收敛慢 |
+| **三元组损失（Triplet）** | 锚点、正样本、负样本三元组 | 直观，可直接控制间隔 | 困难三元组挖掘成本高 |
+| **NT-Xent / InfoNCE** | 样本对与批次内挖掘的负样本 | 可扩展到大批量 | 需要大批量或动量队列 |
+| **基于代理的损失（Proxy-based，ProxyNCA）** | 仅类别标签 | 快、稳定、无需挖掘 | 小数据集上可能对代理过拟合 |
 
-Çoğu üretim kullanım vakaları için, önceden eğitilmiş bir omurganla başlayın ve test setinizde raf dışı gömülmeler düşük performans gösterirse metrik öğrenme ince ayarını ekleyin.
+Çoğu üretim sahnesinin başlangıcı, sadece test kitlesinde eksik performans gösterdiği zaman, hazırda yerleştirilen öğrenme oranının arttırılmasıdır.
 
-### Üçlü kayıp resmi olarak
+### Üçlü kayıp biçimsel olarak tanımlanmıştır)
 
-```
-L = max(0, ||f(a) - f(p)||^2 - ||f(a) - f(n)||^2 + margin)
-```
-
-Ankarı çek .`a`- Evet .`p`, negatifden uzaklaştır .`n`, bir `margin`Üç görüntü yapısı, herhangi bir benzerlik düzenlemesine genel hale gelir.
-
-Madencilik: kolay üçlü (`n`Çok uzakta .`a`) sıfır kaybı katkıda bulunur; ağı sadece sert üçlüler öğretir.`n``p`2016 FaceNet tarifi ve hala hakim.
-
-### Cosine benzerliği vs L2
-
-İki ölçüm, iki sözleşme:
-
-- **Cosine**L2 normallaştırılmış yerleşimler gerektirir.
-- **L2**: Euclidean mesafe. Çöm veya normalleştirilmiş yerleşimlerde çalışır, ancak genellikle L2-normalleştirilmiş + kare L2 ile eşleştirilmektedir.
-
-Çoğu modern ağ için ikisi eşittir: `||a - b||^2 = 2 - 2 cos(a, b)`Ne zaman ?`||a|| = ||b|| = 1`-Embedding eğitimine uygun bir konferans seçin; onları sessizce karıştırmak "en yakın" anlamına gelen şeyi değiştirir.
-
-### Hatırlat @ K
-
-Standart geri alma metrikası:
-
-```
-recall@K = fraction of queries where at least one correct match is in the top K results
+```math
+L = \max\left(0, \lVert f(a) - f(p) \rVert^2 - \lVert f(a) - f(n) \rVert^2 + \text{margin}\right)
 ```
 
-Rapor hatırlatma@1, @5, @10 yan yana. 0.95'in üzerinde hatırlatma@10 ve 0.5'in altında hatırlatma@1 yerleştirme alanının doğru yapısına sahip olduğu anlamına gelir, ancak sıralama gürültülü  daha uzun ince tonlar veya yeniden sıralama adımlarını deneyin.
+- Ben de .`a`拉近正样本 `p`,                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `n`,并通过 `margin`保证间隔──三图结构 can be propagated to any similarity sequence──
 
-Çift tespit için, doğruluk@K daha önemlidir çünkü her yanlış pozitif kullanıcı tarafından görünür bir hatadır. Görsel arama için, hatırlatmak@K ürün sinyalidır.
+挖掘很重要:简单三元组中 `n`已远离 `a`, kaybı için sıfır; sadece困难三元组才能教会网络──半困难挖掘(半硬采矿) 选择比 `p`Daha da uzakta ama hala aralarında.`n`, 2016 yılının FaceNet'in programıdır, bugün hala baskın konumdadır.
 
-### FAISS tek bir paragraf
+### 余弦相似度与 L2 ((Kosine benzerliği vs L2)
 
-Facebook AI benzerlik Arama. En yakın komşu araması için gerçek kütüphanesi. Üç indeks seçeneği:
+İki çeşit ölçüm, iki çeşit düzen:
 
-- `IndexFlatIP`- Ne ?`IndexFlatL2`- Kötü güç, tam, eğitim yok. ~ 1M vektörlere kadar kullan.
-- `IndexIVFFlat`K hücrelerine bölün, sadece en yakın birkaç hücreyi arayın. Yaklaşık, hızlı, eğitim verilerine ihtiyaç vardır.
-- `IndexHNSW` Grafik tabanlı, birçok sorgu için en hızlı, büyük indeks boyutu.
+- **余弦（Cosine）**:向量间角, L2 归一化嵌入.
+- **L2**:欧氏距离(Euclidean Distance) ・・・ orijinal veya dönüşümlü yerleşim için kullanılabilir, ancak genellikle L2 归一化加平方 L2 ・・・
 
-100 bin vektör için muhtemelen isteyeceksin .`IndexFlatIP`10M için istediğiniz şey`IndexIVFFlat`. 100M+ ile birlikte ürün miktarı (`IndexIVFPQ`)
+Çoğu modern ağ, ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒   ⇒    ⇒        ⇒                                                                                                                                                                                                                                                                                                                                                               `||a|| = ||b|| = 1`时,`||a - b||^2 = 2 - 2 cos(a, b)`                                                                                                                                                                                                                                                              
 
-### Durum seviyesinde ve kategoride geri alınma
+### Ön K 项召回率(K)
 
-Aynı isimle iki farklı sorun var:
+标准检索指标:
 
-- **Category-level** "katalogumda kedileri bul". Sınıf koşulları benzerliği; raf dışı CLIP / DINOv2 yerleşimleri iyi çalışır.
-- **Instance-level** "katalogumda *bu tam ürünü bul". Aynı sınıfın görsel olarak benzer nesneler arasında ince ayrımcılığa ihtiyaç duyulur; raf dışı gömülmeler düşük performans gösterir; metrik öğrenme konularında ince ayarlama yapılır.
+```
+recall@K = 前 K 个结果中至少有一个正确匹配的查询占比
+```
 
-Her zaman bir model seçmeden önce hangisini çözmeye çalıştığını sor.
+Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not: Not:
+
+重复检测更重视精度@K, çünkü her yanlış yanlışı kullanıcı tarafından görülebilir bir hata olarak görülebilir.
+
+### Bir paragraf içinde FAISS'ı anlamak
+
+Facebook 人工智能相似度搜索 (Facebook AI Benzerlik Araması, FAISS) yakın zamanda yapılan aramaların gerçek standartlarıdır.
+
+- `IndexFlatIP`- Ne ?`IndexFlatL2`: şiddet、精确、无需训练,适合约1M 个向量以内
+- `IndexIVFFlat`K 个单元分, sadece son birkaç单元ı aramak. Yakınlık, hızlı, eğitim verisi gerekir.
+- `IndexHNSW`Şekillere dayalı, çok soru soruldu, en hızlı, daha büyük bir referans.
+
+100k 个向量 genellikle kullanılabilir `IndexFlatIP`Yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapım yapim yapim yapım yapım yapim yapim yapım yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim yapim`IndexIVFFlat`❖ 100M 以上结合乘积量化 (Produkt Kvantisi)`IndexIVFPQ`- Evet.
+
+### 实例级与类别级检索(Bilgi seviyesinde vs. kategoride çekim)
+
+Aynı isim altında iki farklı soru var:
+
+- **类别级（Category-level）**Categories:                                                                                                                                                                                                                                                             
+- **实例级（Instance-level）**: Katalogda bulma* bu özel ürün*── ayrıntılı bir ayrımcılık gerektirir; mevcut yerleşim gösterim eksikliği, ölçüm öğrenme biçimleri çok önemlidir
+
+选模型前,始终先问清楚解决哪种问题──
 
 ```figure
 metric-embedding
 ```
 
-## Yapın
+## 动手构建(Build It)
 
-### Adım 1: Üçlü kayıp
+### 第 1 步: 三元组损失(Adım 1: Üçlü kayıp)
 
 ```python
 import torch
@@ -120,11 +120,11 @@ def triplet_loss(anchor, positive, negative, margin=0.2):
     return F.relu(d_ap - d_an + margin).mean()
 ```
 
-L2 standartlaştırılmış veya ham gömülmeler üzerinde çalışır.
+Birçe, L2 归一化或原始嵌入式に適用される.
 
-### İkinci adım: Yarım sert madencilik
+### 第 2 步:半困难挖掘(Adım 2: Yarım sert madencilik)
 
-Bir sürü yerleşim ve etiket verildiğinde, her bir demir için en sert yarı sert negatif bul.
+                                                                                                                                                                                                                                                              
 
 ```python
 def semi_hard_negatives(emb, labels, margin=0.2):
@@ -152,9 +152,9 @@ def semi_hard_negatives(emb, labels, margin=0.2):
     return pos_idx, neg_idx
 ```
 
-Her demir sınıfındaki en sert olumlu ve olumlu'dan daha uzak ama kenarlıkta olan yarı sert bir negatif elde eder.
+Her  puan aynı sınıfın en zorlu gerçek örneklerini ve aynı sınıfın en zorlu gerçek örneklerini elde ederken, daha uzun süreli, ancak hala aralarında olan yarım zorlu negatif örnekleri elde eder.
 
-### Adım 3: Hatırlat
+### 第 3 步:前 K 项召回率(Adım 3: Hatırlatmak
 
 ```python
 def recall_at_k(query_emb, gallery_emb, query_labels, gallery_labels, k=1):
@@ -164,9 +164,9 @@ def recall_at_k(query_emb, gallery_emb, query_labels, gallery_labels, k=1):
     return matches.float().mean().item()
 ```
 
-L2 normalleştirilmiş yerleşimlerde iç ürünün üst-k, cosine üst-k'e eşit. En az bir doğru komşu ile sorguların ortalama oranını bildirin.
+L2 归结嵌入按内积取 top-k,等价按余弦相似度取 top-k.
 
-### Dördüncü adım: Bir araya getirmek
+### 第 4 步:整合(Adım 4: Birleştirmek)
 
 ```python
 import torch
@@ -204,48 +204,48 @@ for step in range(200):
     opt.zero_grad(); loss.backward(); opt.step()
 ```
 
-Birkaç yüz adımdan sonra yerleştirme kümeleri her sınıf için bir kümesi oluşturur.
+Birkaç yüz adım sonra, yerleşim sınıflar tarafından oluşur, her sınıf bir 🏼
 
-## Kullan
+## 实际使用(Yapın)
 
-2026'da üretim aşamaları:
+2026 yıl üretim teknolojisi:
 
-- **DINOv2 + FAISS**Genel amaçlı görsel çekim.
-- **CLIP + FAISS** sorular mesaj olarak gönderildiğinde.
-- **Fine-tuned DINOv2 + FAISS** örnek düzeyde geri alım, yüz yeniden tanımlama, moda, e-ticaret.
-- **Milvus / Weaviate / Qdrant** FAISS veya HNSW etrafında yönetilen vektör DB ambalajları.
+- **DINOv2 + FAISS**: Genel görsel kontrol, açık kutu
+- **CLIP + FAISS**: 查询为文本时使用──
+- **微调 DINOv2 + FAISS**Örneğin:                                                                                                                                                                                                                                                              
+- **Milvus / Weaviate / Qdrant**Bu, bir diğer devirde bir şekilde yapılmış.
 
-SOTA örnek kurtarma için reçete: DINOv2 omurgası, ekleme başlığı, üçlü veya InfoNCE kaybı ile ekleme etiketlenmiş çiftler, FAISS'te indeks eklenir.
+Bu nedenle, bu durumun bir sonraki aşaması olarak, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşamalarda, bu aşama edilen, "FISS" ifadede, "FASS" ifadede, "FASS" ifadede, "FASS" ifad, "FASS" ifad, "FASS" ifad, "ifadeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeyeye
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
+本课产 出:
 
-- `outputs/prompt-retrieval-loss-picker.md` belirli bir çekim sorunu için triplet / InfoNCE / ProxyNCA seçen bir istinta.
-- `outputs/skill-recall-at-k-runner.md` bir yetenek, tren/val/galeriden ayrılmış ve uygun veri sözleşmesi ile recall@K için temiz bir değerlendirme harnesini yazıyor.
+- `outputs/prompt-retrieval-loss-picker.md`:为给定检索问题选择三元组 / InfoNCE / ProxyNCA 的提示词──
+- `outputs/skill-recall-at-k-runner.md`Bu konuda, bir eğitim kurulu, bir verileme kurulu, bir aday kurulu, uygun bir veri anlaşması ile ayrılmış bir teknik oluşturmak için, bir bilgi kuruluşu oluşturmak için, bir bilgi kuruluşu oluşturmak için, bir bilgi kuruluşu oluşturmak için, bir bilgi kuruluşu oluşturmak için, bir bilgi kuruluşu oluşturmak için, bir bilgi kuruluşu oluşturmak için, bir bilgi kuruluşu oluşturmak için, bir bilgi kuruluşu oluşturmak için, bir bilgi kuruluşu oluşturmak için, bir bilgi kuruluşu oluşturmak için, bir bilgi kuruluşu oluşturmak için, bir bilgi kuruluşu oluşturmak için, bir bilgi kuruluşu oluşturmak için, bir bilgi kuruluşu oluşturmak için, bir bilgi kuruluşu oluşturmak için, bir bilgi kuruluşu oluşturmak için, bir bilgi kuruluşu oluşturmak için, bir bilgi kuruluşu oluşturmak için, bir bilgi kuruluşu oluşturmak için, bir bilgi kuruluşu oluşturmak için, bir bilgi kuruluşu oluşturmak için, bir bilgi kuruluşu oluşturmak için, bir bilgi kuruluşu oluşturmak için, bir bilgi kuruluşu oluşturmak için, bir bilgi kuruluşu oluşturmak için, bir bilgi kuruluşu oluşturmak için, bir bilgi kuruluşu oluşturmak için, bir kurulu, bir kurulu, bir kurulu, bir kurulu, bir kurulu, bir kurulu, bir kurulu, bir kurulu, bir kurulu, bir kurulu, bir kurulu, bir kurulu, bir kurulu, bir kurulu, bir kurulu, bir kurulu, bir kurulu, bir kurulu, bir kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu, kurulu
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **(Easy)**Yukarıdaki oyuncak örneğini çalıştırın.
-2. **(Medium)**ProxyNCA kaybı uygulamasını ekleyin: sınıf başına bir "proxy" öğrenildi, kosinus benzerliği üzerinde standart çapraz entropi. Oyuncak verileri üzerinde üçlü kaybı karşılaştır.
-3. **(Hard)**1000 ImageNet onay görüntülerini HuggingFace üzerinden DINOv2 ile gömün, FAISS düz bir indeks oluşturun ve sorulardaki aynı görüntülere (1.0 olmalıdır) ve ImageNet etiketleri ile yerle bir gerçek olarak ayrılmış bir bölüme karşı hatırlama@{1, 5, 10} rapor edin.
+1. **（简单）**运行上述玩具示例──训练前后使用主成分分析(Primer Komponent Analysis,PCA)
+2. **（中等）**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
+3. **（困难）**取 1,000 张 ImageNet 验证图像,通过 Hugging Face 使用 DINOv2 嵌入,构建 FAISS 平坦索引──分别以相同图像为查询,应为 1.0,以及以留出划分为查询、ImageNet 标签为真值,报告回忆@{1, 5, 10}──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Metric learning | "Shape the space" | Training an encoder so distances in its output space reflect a target similarity |
-| Triplet loss | "Pull and push" | L = max(0, d(a, p) - d(a, n) + margin); the canonical metric-learning loss |
-| Semi-hard mining | "Useful negatives" | Negatives further from the anchor than the positive but within margin; empirically the most informative |
-| Proxy-based loss | "Class prototypes" | One learned proxy per class; cross-entropy over similarity-to-proxies; no pair mining |
-| Recall@K | "Top-K hit rate" | Fraction of queries with at least one correct result in the top K |
-| Instance retrieval | "Find this exact thing" | Fine-grained matching; off-the-shelf features usually underperform |
-| FAISS | "The NN library" | Facebook's nearest-neighbour library; supports exact and approximate indexes |
-| HNSW | "Graph index" | Hierarchical navigable small world; fast approximate NN with small memory overhead |
+| 度量学习（Metric learning） | “塑造空间” | 训练编码器，让输出空间距离反映目标相似性 |
+| 三元组损失（Triplet loss） | “拉近与推远” | $L = \max(0, d(a, p) - d(a, n) + \text{margin})$，经典度量学习损失 |
+| 半困难挖掘（Semi-hard mining） | “有用负样本” | 比正样本离锚点更远、但仍在间隔内的负样本，经验上信息量最大 |
+| 基于代理的损失（Proxy-based loss） | “类别原型” | 每类一个可学习代理，对与代理的相似度做交叉熵，无需样本对挖掘 |
+| 前 K 项召回率（Recall@K） | “前 K 项命中率” | 前 K 项至少含一个正确结果的查询占比 |
+| 实例检索（Instance retrieval） | “找这一个具体对象” | 细粒度匹配，现成特征通常表现不足 |
+| FAISS | “最近邻库” | Facebook 的最近邻（Nearest Neighbour，NN）库，支持精确与近似索引 |
+| 分层可导航小世界图（Hierarchical Navigable Small World，HNSW） | “图索引” | 以较小内存开销实现快速近似最近邻搜索 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [FaceNet: A Unified Embedding for Face Recognition (Schroff et al., 2015)](https://arxiv.org/abs/1503.03832) üçlü kayıp / yarı sert madencilik kağıdı
-- [In Defense of the Triplet Loss for Person Re-Identification (Hermans et al., 2017)](https://arxiv.org/abs/1703.07737) Üçlü ince ayarlama için pratik rehber
-- [FAISS documentation](https://github.com/facebookresearch/faiss/wiki) her endeks, her ticaret
-- [SMoT: Metric Learning Taxonomy (Kim et al., 2021)](https://arxiv.org/abs/2010.06927) Modern kayıplar ve bağlantıları
+- [FaceNet：用于人脸识别的统一嵌入（Schroff 等，2015）](https://arxiv.org/abs/1503.03832)Üç grup kayıp ve yarım zorluk kazma makalesi
+- [为行人重识别中的三元组损失辩护（Hermans 等，2017）](https://arxiv.org/abs/1703.07737): 三元组微调实用指南
+- [FAISS 文档](https://github.com/facebookresearch/faiss/wiki): Her tür indeksi ve ağırlık
+- [SMoT：度量学习分类体系（Kim 等，2021）](https://arxiv.org/abs/2010.06927)Modern loss and interconnected genel anlatım

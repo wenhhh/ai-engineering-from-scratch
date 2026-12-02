@@ -1,136 +1,138 @@
-# CNN'ler  LeNet'e ResNet'e
+# 卷积神经网络: LeNet'ten ResNet'e (CNN'ler)
 
-> Son otuz yılın her büyük CNN'i aynı konvansiyonu ile aynı bir yeni fikirle birlikte.
+> Son 30 yılda her büyük CNN, aynı vol积、非线性、下采样配方 üzerinde yeni bir fikir ekledi.
 
 **Type:** Learn + Build
 **Languages:** Python
-**Prerequisites:** Phase 3 Lesson 11 (PyTorch), Phase 4 Lesson 01 (Image Fundamentals), Phase 4 Lesson 02 (Convolutions from Scratch)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 3 第 11 课（PyTorch），阶段 4 第 01 课（图像基础），阶段 4 第 02 课（从零实现卷积）
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- LeNet-5 -> AlexNet -> VGG -> Başlangıç -> ResNet mimari soyunu izleyin ve her aileye katılan tek yeni fikri belirtin
-- PyTorch'te LeNet-5 uygulaması, VGG tarzı bir blok ve ResNet BasicBlock, her biri 40 satırın altında
-- Geri kalan bağlantılar neden 1.000 katmanlı bir ağı eğitimsizden en son teknolojiye dönüştürdüğünü açıklayın.
-- Modern bir omurganı okuyun (ResNet-18, ResNet-50) ve kaynağa bakmadan önce çıkış şeklini, kabul alanını ve parametrelerin sayısını tahmin edin
+- 理 LeNet-5 -> AlexNet -> VGG -> Başlangıç -> ResNet'in yapısal kökenli, her aile katkılarının temel yeni fikirlerini dile getirir
+- PyTorch'te LeNet-5、VGG 风格模块 ve ResNet BasicBlock'ı gerçekleştirmek için, her gerçekleştirme 40'dan fazla değil
+- 解释残差连接为什么能不能训练的1000层网络变成达到最佳水平网络
+- 阅读现代骨干网络(ResNet-18、ResNet-50),在查看源码之前预测输出形状、感受野和参数
 
-## Sorun
+## 问题(Problem)
 
-2011'de en iyi ImageNet sınıflandırıcısı %74 arasında en iyi 5 doğruluk elde etti. 2012 yılında AlexNet %85 puan aldı. ResNet'in 2015 yılında yüzde 96 puanı vardı. Yeni veriler yok. Yeni GPU nesil yok. Kazançlar mimari fikirlerden geldi. Çalışan bir vizyon mühendisi hangi kağıttan hangi fikir geldiğini bilmeli çünkü 2026'da gönderdiğiniz her üretim omurgası aynı parçaların bir yeniden birleşimidir  ve fikirler sürekli aktarılmaktadır: gruplandırılmış konvoylar CNN'lerden transformatörlere, kalan bağlantılar ResNet'ten var olan her LLM'ye geçti, parti normallaşması difüzyon modellerinde yaşar.
+2011 yılında, en iyi ImageNet 分类器前五准确率 (Top-5 doğruluk) %74'e ulaştı. 2012 yılında, AlexNet %85'e ulaştı. 2015 yılında, ResNet %96'a ulaştı. Yeni veriler yok, yeni nesil GPU'lar da yok. Bu gelişmeler yapısal düşüncelerden geliyor. Görüş mühendisleri her fikri nereden geldiğini bilmeli. Çünkü 2026 yılında teslim edilen her üretim köken ağında, bu parçaların yeniden birleştirilmesi, bu fikirlerin hala taşındığı: bölgecikleri CNN'den Transformer'e doğru, ResNet'ten ayrıntılar tüm büyük dil modelleri için ResNet'ten ayrıntılar.
 
-Bu ağları incelemek aynı zamanda yaygın bir hata karşılığını sağlar: LeNet büyüklüğündeki bir ağın sorunu çözeceği en büyük mevcut modelin ulaşılması. MNIST'in ResNet'e ihtiyacı yoktur.
+序列研究 these networks can also avoid a common mistake: Mıhtışık LeNet 规模 网络就能解决问题,而是直接选择最大的模型──MNIST 无需 ResNet──了解每个家庭的规模扩展曲线,才能知道应选择曲线上的位置──
 
-## Anlaşım
+## 概念(Konsep)
 
-### Görüşü değiştiren dört fikir
+### 改变视觉的四个想法 (görüşü değiştiren dört fikir)
 
 ```mermaid
 timeline
-    title Four ideas, four families
-    1998 : LeNet-5 : Conv + pool + FC for digits, trained on CPU, 60k params
-    2012 : AlexNet : Deeper + ReLU + dropout + two GPUs, won ImageNet by 10 points
-    2014 : VGG / Inception : 3x3 stacks (VGG), parallel filter sizes (Inception)
-    2015 : ResNet : Identity skip connections unlock 100+ layer training
+    title 四个想法，四个家族
+    1998 : LeNet-5 : 卷积 + 池化 + 全连接识别数字，CPU 训练，6 万参数
+    2012 : AlexNet : 更深网络 + ReLU + 随机失活 + 双 GPU，领先 10 个百分点赢得 ImageNet
+    2014 : VGG / Inception : 3x3 堆叠（VGG），并行的多尺寸滤波器（Inception）
+    2015 : ResNet : 恒等跳跃连接使 100 多层网络得以训练
 ```
 
-Klasik görme alanında bu dört atlayış kadar önemli bir şey yoktu.
+Klasik görüntü alanında, bu dört geçişle karşılaştırıldığında başka bir gelişme yoktur.
 
-### LeNet-5 (1998)
+### LeNet-5(1998)
 
-Yann LeCun'un rakam tanıtıcısı. 60.000 parametre. İki konfor havuzu blokları, iki tamamen bağlantılı katman, tanh etkinleştirmeleri.
-
-```
-input (1, 32, 32)
-  conv 5x5 -> (6, 28, 28)
-  avg pool 2x2 -> (6, 14, 14)
-  conv 5x5 -> (16, 10, 10)
-  avg pool 2x2 -> (16, 5, 5)
-  flatten -> 400
-  dense -> 120
-  dense -> 84
-  dense -> 10
-```
-
-Modern dünya CNN'e  değişik dönüşümler ve küçük sınıflandırıcı başı  ile beslenme örneklemesi diyen her şey LeNet daha fazla katman, daha büyük kanallar ve daha iyi etkinleştirmeler ile.
-
-### AlexNet (2012)
-
-ImageNet'i birleştiren üç değişiklik:
-
-1. **ReLU**Bu yüzden, bu kadar çok şey yapmamalıyız.
-2. **Dropout**Düzenleştiricilik bir hile değil, bir katman olur.
-3. **Depth and width**Beş katman, üç katman, 60M parametreleri, iki GPU'da eğitilmiş ve model bölünmüş.
-
-Kağıtın 2. Şekili hala GPU'yu iki paralel akış olarak ayırır. Bu paralellik bir donanım çözümüydi, mimari bir anlayış değil  ama yukarıdaki üç fikir hala kullandığınız her modelde var.
-
-### VGG (2014)
-
-VGG sordu: Sadece 3x3 kıvrımları kullanırsanız ne olur ve derinlere giderseniz?
+Yann LeCun'un dijital tanımlayıcı, yaklaşık 60.000 个参数── iki devreler 池化模块、 iki tam bağlantı katmanı, yanı sıra tanh 激活── tüm CNN 继承模板ları oluşturdu:
 
 ```
-stack:   conv 3x3 -> conv 3x3 -> pool 2x2
-repeat:  16 or 19 conv layers
+输入 (1, 32, 32)
+  卷积 5x5 -> (6, 28, 28)
+  平均池化 2x2 -> (6, 14, 14)
+  卷积 5x5 -> (16, 10, 10)
+  平均池化 2x2 -> (16, 5, 5)
+  展平 -> 400
+  全连接 -> 120
+  全连接 -> 84
+  全连接 -> 10
 ```
 
-İki 3x3 konvoy aynı 5x5 giriş alanını bir 5x5 konvoy olarak görür, ancak daha az parametrelerle (2 * 9 * C^2 = 18C^2 vs 25 * C^2) ve aralarında ekstra bir ReLU ile. VGG bu gözlemini tüm bir mimari haline getirdi.
+Bugün CNN'in yapı olarak adlandırılan, yani devrim ve aşağı biçim değişimi, son olarak bir sonraki küçük sınıf başlığı, aslında katman sayısını arttırmak, genişletmek ve aktif fonksiyonları geliştirmek LeNet'in daha sonra oluşmaktadır.
 
-Masraf: 138M parametre, yavaş çalıştırılır, sonuçlama için pahalı.
+### AlexNet(2012)
 
-### Başlangıç (2014, aynı yıl)
+Üç değişim birlikte ImageNet'in açılışını getirdi:
 
-Google'ın "ne tür bir çekirdek boyutu kullanmalıyım?" sorusuna verdiği cevap: hepsi paralel olarak.
+1. Kullanıyorum.**修正线性单元（Rectified Linear Unit，ReLU）**替代 tanh──梯度不再消失,训练加速六倍──
+2. Tüm bağlantılarda kullanımı**随机失活（Dropout）**                                                                                                                                                                                                                                                              
+3. **深度和宽度**❖ Beş tane yuvarlak katman ❖ üç tane tam bağlantı katman ❖ 6.000.000 parametre, model iki GPU'ya bölünmüş.
+
+论文图 2 仍然将 GPU 拆分成两条并行流――这种并行是硬件限制下的应对措施,而不是架构洞见,但上述三条的想法仍然存在你使用的每个模型中──
+
+### 2014 yılı
+
+VGG'nin sorduğu soru şu: Eğer sadece 3x3 卷积 ile sürekli derinleşen ağlar kullanılırsa, ne olur?
+
+```
+堆叠：   卷积 3x3 -> 卷积 3x3 -> 池化 2x2
+重复：   16 或 19 个卷积层
+```
+
+ iki 3x3 卷积 ile bir 5x5 卷积观察 aynı 5x5 输入区域, ama参数 daha az($2 \cdot 9 \cdot C^2 = 18C^2$- Karşılaştır .$25 \cdot C^2$Bu gözlem, bir bütünleşmiş yapı olarak gelişecek. Sadece modülün basit tasarımını tekrarlayarak, sonraki yapıların referansına dönüştürülecek.
+
+1.38 milyar parameter, yavaş bir eğitim, yüksek bir satış.
+
+### Başlangıç(2014,同年)
+
+                                                                                                                                                                                                                                                              
 
 ```mermaid
 flowchart LR
-    IN["Input feature map"] --> A["1x1 conv"]
-    IN --> B["3x3 conv"]
-    IN --> C["5x5 conv"]
-    IN --> D["3x3 max pool"]
-    A --> CAT["Concatenate<br/>along channel axis"]
+    IN["输入特征图"] --> A["1x1 卷积"]
+    IN --> B["3x3 卷积"]
+    IN --> C["5x5 卷积"]
+    IN --> D["3x3 最大池化"]
+    A --> CAT["沿通道轴<br/>拼接"]
     B --> CAT
     C --> CAT
     D --> CAT
-    CAT --> OUT["Next block"]
+    CAT --> OUT["下一模块"]
 
     style IN fill:#dbeafe,stroke:#2563eb
     style CAT fill:#fef3c7,stroke:#d97706
     style OUT fill:#dcfce7,stroke:#16a34a
 ```
 
-Her dal kanal karıştırma için 1x1, yerel doku için 3x3, daha büyük desenler için 5x5, değişim değişmeyen özellikler için birleştirme için  ve konkat, bir sonraki katmanın hangi dalı kullanışlı olduğunu seçmesine izin verir. Başlangıç v1 parametre sayısını akılda tutmak için her dalın içinde 1x1 sarsıntıları bir şişlik olarak kullanmıştır.
+Her bir bölümün uzunluğu vardır: 1x1 混合通道,3x3 捕捉局部纹理,5x5 捕捉较大模式,池化提取平移不变特征──拼接让下层选择有用的分支──Inception v1 在每个分支内部使用 1x1 卷积作为瓶,将参数控制在合理范围内──
 
-### Degrasyon sorunu
+### 退化问题 (Bölümleme sorunu)
 
-2015 yılına gelindiğinde VGG-19 işe yaradı ve VGG-32 işe yaramadı. Derinlik yardımcı olması gerekiyordu, ancak ~ 20 kat daha sonra hem eğitim hem de test kaybı kötüleşti. Bu aşırı uygun değil. Bu, optimizeci yararlı ağırlıkları bulmayı başarısız eder çünkü gradientler her kat boyunca çarpıcı olarak küçülür.
+2015 yılına kadar, VGG-19 能工作, VGG-32 却不行──深度原本应有帮助,但超过20层后,训练和测试损失都变化──这不是过拟,而是梯度经过每层时按乘法缩小,导致优化器无法找到有用权重──
 
 ```
-Plain deep network:
+普通深层网络：
   y = f_L( f_{L-1}( ... f_1(x) ... ) )
 
-Gradient wrt early layer:
+相对于早期层的梯度：
   dL/dW_1 = dL/dy * df_L/df_{L-1} * ... * df_2/df_1 * df_1/dW_1
 
-Each multiplicative term has magnitude roughly (weight magnitude) * (activation gain).
-Stack 100 of them with gains < 1 and the gradient is effectively zero.
+每个相乘项的量级大致为（权重量级）*（激活增益）。
+当增益 < 1 时，堆叠 100 项后，梯度实际上就变为零。
 ```
 
-VGG, 19 katman üzerinde çalıştı çünkü parti normı (bir arada yayınlanan) etkinleştirmeleri iyi ölçeklendirdi.
+VGG, aynı dönemde yayınlanan parti normallendirme nedeniyle 19 katman üzerinde çalışabilmektedir.
 
-### ResNet (2015)
+### ResNet (Yaprak 2015)
 
-O, Zhang, Ren, Sun her şeyi düzelten bir değişiklik önerdi:
+He, Zhang, Ren, Sun, bir değişiklik önerdi ve bu sorunları çözdü:
 
+```math
+\begin{aligned}
+\text{standard block:} \quad & y = F(x) \\
+\text{residual block:} \quad & y = F(x) + x
+\end{aligned}
 ```
-standard block:   y = F(x)
-residual block:   y = F(x) + x
-```
 
-- Evet .`+ x`Yani katman her zaman araba kullanarak hiçbir şey yapmayı seçebilir.`F(x)`Bu yüzden, bu sistemin en iyi yönü, her blokun *bir miktar* yararlı olmasını ve 100 kez yığılmış olarak, biraz yararlı olmasını sağlayacaktır.
+`+ x`Yani bu aşama her zaman geçebilir.`F(x)`变为零来选择什么都不做――现在,1,000层 ResNet 最差也不会比单层网络更差,因为每个额外模块都有一个简单的退出路径――------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ```mermaid
 flowchart LR
-    X["Input x"] --> F["F(x)<br/>conv + BN + ReLU<br/>conv + BN"]
-    X -.->|identity skip| PLUS(["+"])
+    X["输入 x"] --> F["F(x)<br/>卷积 + BN + ReLU<br/>卷积 + BN"]
+    X -.->|恒等跳跃连接| PLUS(["+"])
     F --> PLUS
     PLUS --> RELU["ReLU"]
     RELU --> OUT["y"]
@@ -140,26 +142,26 @@ flowchart LR
     style OUT fill:#dcfce7,stroke:#16a34a
 ```
 
-Her yerde iki çeşit blok görünebilir:
+两种模块变体随处可见:
 
-- **BasicBlock**ResNet-18, ResNet-34: İki 3x3 konvoy, her ikisini de atlayın.
-- **Bottleneck**ResNet-50, -101, -152): 1x1 aşağı, 3x3 orta, 1x1 yukarı, üçlüyi atlayın.
+- **基本模块（BasicBlock）**(ResNet-18、ResNet-34): iki 3x3 卷积,跳跃连接跨越二者──
+- **瓶颈模块（Bottleneck）**(ResNet-50、-101、-152):1x1 降维、3x3 中间处理、1x1 升维,跳跃连接跨越三者──通道数高时成本更低──
 
-Atlamak bir aşağı örnek (adım = 2) geçmesi gerektiğinde, kimlik yolu şekillerle eşleşmek için 1x1 adım = 2 konvoy ile değiştirilir.
+Çıkış bağlantısı geçmek için geçerli bir şekilde kullanılır.
 
-### Geri kalanların neden görme gücünün ötesinde önemli olduğu
+### 残差为何不仅影响视觉 (çünkü kalıntılar görmenin ötesinde önemlidir)
 
-Bu fikir aslında görüntü sınıflandırması değildi. Bu derin ağları "barmakların çaprazından ve umud gradientleri hayatta kalmak"dan güvenilir, ölçeklenebilir bir mühendislik aracı haline getirmekle ilgiliydi.
+Bu fikir aslında sadece resim sınıflandırması hakkında değil, derin seviyedeki ağları sadece dua edebilen bir derecede hayatta kalmak için güvenilir ve genişletilebilir bir mühendislik aracı haline getirmekle ilgilidir.
 
 ```figure
 pooling
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: LeNet-5
+### 第 1 步:LeNet-5
 
-Tanh aktivasyonları, ortalama birleştirme.`nn.CrossEntropyLoss`Orijinal Gaussian bağlantılarının yerine akıntıda.
+Bir net ve orijinal tasarımına sadık olan LeNet:tanh 激活、平均池化──唯一的现代化调整,正在下游使用`nn.CrossEntropyLoss`...ve orijinal yüksek bağlantı değil.
 
 ```python
 import torch
@@ -190,11 +192,11 @@ print(f"output: {net(x).shape}")
 print(f"params: {sum(p.numel() for p in net.parameters()):,}")
 ```
 
-Beklenen üretim: `output: torch.Size([1, 10])`- Evet .`params: 61,706`Bu, modern vizyonun başlangıcı olan tüm rakam sınıflandırıcısı.
+预期输出:`output: torch.Size([1, 10])`- Evet.`params: 61,706`                                                                                                                                                                                                                                                              
 
-### Adım 2: VGG blok
+### 第 2 步:VGG 模块(Adım 2: VGG bloğu)
 
-Tekrar kullanılabilir blok: iki 3x3 konvoy, ReLU, parti norm, maksimum havuz.
+Bir tekrarlanabilir modül: iki 3x3 卷积、ReLU、批归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归
 
 ```python
 class VGGBlock(nn.Module):
@@ -234,11 +236,11 @@ print(f"output: {net(x).shape}")
 print(f"params: {sum(p.numel() for p in net.parameters()):,}")
 ```
 
-CIFAR büyüklüğündeki giriş üzerinde üç VGG blok, adaptatif bir havuz, bir çizgi katman. ~290k parametreleri. CIFAR-10 için yeterli.
+CIFAR boyutları için giriş için üç VGG modülü kullanılır, yeniden uyumlu bir hücre ve bir liner katman, yaklaşık 290.000 parametre, CIFAR-10'u işleme için yeterli.
 
-### Adım 3: ResNet BasicBlock
+### 第 3 步:ResNet 基本模块(Adım 3: ResNet BasicBlock)
 
-ResNet-18 ve ResNet-34'ün temel yapı taşı.
+ResNet-18 ve ResNet-34'ün çekirdek yapı modülleri:
 
 ```python
 class BasicBlock(nn.Module):
@@ -263,11 +265,11 @@ class BasicBlock(nn.Module):
         return F.relu(out)
 ```
 
-`bias=False`Bu nedenle, bu konfor kısıtlamaları da bir atık.`shortcut`Sadece adım veya kanal sayısının değişmesi durumunda gerçek bir konuma ihtiyaç duyulur; aksi takdirde bu bir işleme yapılmaz kimliktir.
+卷积层 ayarı `bias=False`Bu, bir grup birleştirme alışkanlığı ile birlikte:BN'nin beta parametri, bir grup birleştirme işleminde bulunur.`shortcut`Sadece adım boyutunda veya yol sayısında değişiklik olduğunda gerçek bir devreler gerektirir, yoksa herhangi bir değişim yapmaz.
 
-### Dördüncü adım: Küçük bir ResNet
+### 第 4 步:小型 ResNet(Adım 4: Küçük bir ResNet)
 
-CIFAR büyüklüğündeki girişler için çalışan bir ResNet elde etmek için BasicBlocks'in dört grubu yığılsın.
+BasicBlock'ı toplayıp CIFAR'ın ResNet'ini işleyebiliyoruz.
 
 ```python
 class TinyResNet(nn.Module):
@@ -308,11 +310,11 @@ print(f"output: {net(x).shape}")
 print(f"params: {sum(p.numel() for p in net.parameters()):,}")
 ```
 
-Her iki bloktan oluşan dört grup. 2, 3, 4 grupların başında 2. adım. Her aşağı örnekte kanal sayısı iki katına çıkar. Yaklaşık 2.8M parametreler.
+İki modülün bir kısmı, iki modülün bir kısmı.
 
-### Adım 5: Parametre ile özellik verimliliğini karşılaştır
+### 第5 adım: parametre ile özellik verimliliğini karşılaştırın (Adım 5: Parametre ile özellik verimliliğini karşılaştırın)
 
-Üç ağda aynı girişleri çalıştırın ve parametrelerin sayısını karşılaştırın.
+让同样输入通过三个网络,比较参数――
 
 ```python
 def summary(name, net, x):
@@ -326,11 +328,11 @@ summary("MiniVGG",    MiniVGG(),      x)
 summary("TinyResNet", TinyResNet(),   x)
 ```
 
-CIFAR-10 doğruluğu için yaklaşık olarak: LeNet 60%, MiniVGG 89%, TinyResNet 93% birkaç eğitim döneminden sonra.
+Üç model, üç zaman, üç parametre sayısal sınıfı. Birkaç tur eğitimden sonra, CIFAR-10 doğruluk oranı yaklaşık olarak %60'dır.
 
-## Kullan
+## 实际应用(Use It)
 
-`torchvision.models`Bu, yukarıdaki tümlerin önceden eğitilmiş versiyonlarını verir.
+`torchvision.models`提供上述所有模型的预训练版本──不同家族使用相同调用签名, işte bu köken ağının çekiminin anlamı──
 
 ```python
 from torchvision.models import resnet18, ResNet18_Weights, vgg16, VGG16_Weights
@@ -347,9 +349,9 @@ v16.eval()
 print(f"VGG-16   params: {sum(p.numel() for p in v16.parameters()):,}")
 ```
 
-ResNet-18'in 11.7M parametresi var. VGG-16'ın 138M. Aynı ImageNet top-1 doğruluğu (69.8% vs 71.6%). Geri kalan bağlantılar size 12x parametreler verimliliği kazanır. Bu nedenle ResNet'in değişikleri 2016'dan 2021'de ViT'ye kadar baskın olmuştur ve hala hesaplama engelli olduğu gerçek dünya dağıtımlarında baskın olmuştur.
+ResNet-18'de 1.170.000.000 parametre, VGG-16'da 1.38 milyar, ikisi de ImageNet'in 首选准确率 (Top-1 doğruluk) 相近,分别为 69.8% 和 71.6%──残差连接带来了12倍参数效率提升──因此,ResNet 变体2016'den 2021'e kadar ViT'nin ortaya çıkışını yönetiyor ve hesaplama sınırlılıklarının gerçekte yerleştirilmesinde hâlâ hakimdir──
 
-Transfer öğrenimi için, tarif her zaman aynıdır: önceden eğitilmiş yük, omurganı dondurma, sınıflandırıcı başını değiştir.
+迁移学习 (Transfer learning) biçimi her zaman aynıdır:
 
 ```python
 for p in r18.parameters():
@@ -357,37 +359,37 @@ for p in r18.parameters():
 r18.fc = nn.Linear(r18.fc.in_features, 10)
 ```
 
-Şimdi, ImageNet'in ödediği temsilleri miras alan 10 sınıflı bir CIFAR sınıflandırıcınız var.
+Sadece üç tane yapman gerekiyor, ve bir CIFAR sınıfı var. ImageNet'in yeni bir karakterini öğrenmek için çalışıyorsun.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
+本课产 出:
 
-- `outputs/prompt-backbone-selector.md` verilen görev, veri kümesi boyutu ve hesaplama bütçesini belirleyen doğru CNN ailesini (LeNet/VGG/ResNet/MobileNet/ConvNeXt) seçen bir istek.
-- `outputs/skill-residual-block-reviewer.md` PyTorch modülü okuyan ve bağlantı atlama hatalarını işaretleyen bir beceri (yolu değişiminde kısayol eksikliği, kısayol etkinleştirme sırası, eklenmeye göre BN yerleştirme).
+- `outputs/prompt-backbone-selector.md`Görevlere göre, veriler ve bütçe seçeneği CNN ailesine göre, LeNet/VGG/ResNet/MobileNet/ConvNeXt)
+- `outputs/skill-residual-block-reviewer.md`:读取 PyTorch 模块,标记跳跃连接错误的技能,包括步幅变化时缺少捷径分支、捷径激活顺序,以及 BN对加法的位置──
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **(Easy)**Parametreyi el ile say `TinyResNet`Katman katman.`sum(p.numel() for p in net.parameters())`Parametre bütçesinin çoğunluğu nereye gider?
-2. **(Medium)**Botulyo blokunu uygulayın (1x1 -> 3x3 -> 1x1 atlamakla) ve onu CIFAR için ResNet-50 tarzında bir ağ oluşturmak için kullanın.`TinyResNet`- Evet .
-3. **(Hard)** Çıkış bağlantısını kaldır`BasicBlock`CIFAR-10'da 34 bloklu "sırın" ağ ve 34 bloklu ResNet'i her biri 10 dönem boyunca çalıştırın. Her ikisi için de plan eğitim kaybı vs. dönem. He et al. Şekil 1 sonucu, düz derin ağın daha sığ ikizinden daha yüksek kaybı karşılaştığı zaman üretin.
+1. **（简单）**Handjob aşama aşama hesaplama`TinyResNet`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `sum(p.numel() for p in net.parameters())`Bireysel bütçenin büyük kısmı, bölümlerde veya sınıflarda mı geçiyor?
+2. **（中等）**实现瓶模块(1x1 -> 3x3 -> 1x1,带跳连接), CIFAR'ın ResNet-50 风格网络──与`TinyResNet`-Biraz daha fazla.
+3. **（困难）**- Evet .`BasicBlock`CIFAR-10'da 34 modülün 普通 网络 ve 34 modülün ResNet'i oluşturan sıçrama bağlantılarını ortadan kaldırmak için, her bir modülün 10 sıralarını oluşturmak için, her bir modülün 普通 网络 ve 34 modülün ResNet'i oluşturmak için, her bir modülün  轮 kaybını oluşturmak için, her iki modülün  training loss loss loss 轮 rotation  曲线                                                                                                                                                                                                         
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Backbone | "The model" | The stack of convolutional blocks that produces the feature map fed to the task head |
-| Residual connection | "Skip connection" | `y = F(x) + x`; lets the optimiser learn identity by setting F to zero, which makes arbitrary depth trainable |
-| BasicBlock | "Two 3x3 convs with a skip" | The ResNet-18/34 building block: conv-BN-ReLU-conv-BN-add-ReLU |
-| Bottleneck | "1x1 down, 3x3, 1x1 up" | The ResNet-50/101/152 block; cheap at high channel counts because the 3x3 runs on a reduced width |
-| Degradation problem | "Deeper is worse" | Past ~20 plain conv layers, both training and test error increase; solved by residual connections, not by more data |
-| Stem | "The first layer" | The initial conv that converts 3-channel input into the base feature width; usually 7x7 stride 2 for ImageNet, 3x3 stride 1 for CIFAR |
-| Head | "The classifier" | The layers after the final backbone block: adaptive pool, flatten, linear(s) |
-| Transfer learning | "Pretrained weights" | Loading a backbone trained on ImageNet and fine-tuning only the head on your task |
+| 骨干网络（Backbone） | “模型” | 产生特征图并将其送入任务头的卷积模块堆叠 |
+| 残差连接（Residual connection） | “跳跃连接” | `y = F(x) + x`；让优化器通过将 F 设为零学到恒等映射，使任意深度可以训练 |
+| 基本模块（BasicBlock） | “两个 3x3 卷积加跳跃连接” | ResNet-18/34 的模块：卷积、BN、ReLU、卷积、BN、相加、ReLU |
+| 瓶颈模块（Bottleneck） | “1x1 降维、3x3、1x1 升维” | ResNet-50/101/152 的模块；3x3 在较窄通道上运行，因此通道数高时成本低 |
+| 退化问题（Degradation problem） | “越深越差” | 超过约 20 个普通卷积层后，训练与测试误差都增大；靠残差连接而非更多数据解决 |
+| 输入干层（Stem） | “第一层” | 将三通道输入转换为基础特征宽度的初始卷积；ImageNet 通常用 7x7、步幅 2，CIFAR 用 3x3、步幅 1 |
+| 任务头（Head） | “分类器” | 最后一个骨干模块之后的层：自适应池化、展平、一个或多个线性层 |
+| 迁移学习（Transfer learning） | “预训练权重” | 加载在 ImageNet 上训练的骨干网络，只针对当前任务微调任务头 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Deep Residual Learning for Image Recognition (He et al., 2015)](https://arxiv.org/abs/1512.03385)ResNet makalesi; her rakamın incelemeye değer
-- [Very Deep Convolutional Networks (Simonyan & Zisserman, 2014)](https://arxiv.org/abs/1409.1556) VGG kağıdı; hala "neden 3x3" için en iyi referans
-- [ImageNet Classification with Deep CNNs (Krizhevsky et al., 2012)](https://papers.nips.cc/paper_files/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html) AlexNet; el yapımı özellik çağını sona erdiren kağıt
-- [Going Deeper with Convolutions (Szegedy et al., 2014)](https://arxiv.org/abs/1409.4842) Başlangıç v1; hala görme transformörlerinde görünen paralel filtre fikri
+- [用于图像识别的深度残差学习（He 等，2015）](https://arxiv.org/abs/1512.03385)ResNet'in çalışmaları, her bir resim incelemeye değer
+- [极深卷积网络（Simonyan 与 Zisserman，2014）](https://arxiv.org/abs/1409.1556):VGG 论文, neden 3x3  kullanıldığını hâlâ anlıyorum
+- [使用深度 CNN 进行 ImageNet 分类（Krizhevsky 等，2012）](https://papers.nips.cc/paper_files/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html)AlexNet,终结手工特征时代的论文
+- [用卷积走向更深网络（Szegedy 等，2014）](https://arxiv.org/abs/1409.4842):Inception v1, 波器思想 still appears in today's Visio Transformer 中

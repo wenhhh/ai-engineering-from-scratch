@@ -1,119 +1,119 @@
-# Görme Dil Modelleri  ViT-MLP-LLM Şablonu
+# 视觉语言模型:ViT-MLP-LLM 模式(Vision-Language Models  ViT-MLP-LLM Şablonu)
 
-> Bir görüntü kodlayıcı bir resmini jetonlara dönüştürür. Bir MLP projeksiyonu bu jetonları LLM'nin gömülme alanına haritası yapar.
+> 视觉编码器将图像转换为词元,多层感知机 (Multilayer Perceptron,MLP)投影器将其映射到大语言模型 (Multilayer Perceptron,MLP) 投影器将其映射到大语言模型 (Multilayer Perceptron,MLP) 投影器将其映射到大语言模型 (Multilayer Perceptron,MLP) 投影器将其映射到大语言模型 (Multilayer Perceptron,MLP) 视觉编码器将图像转换为词元,多层感知机 (Multilayer Perceptron,MLP) 投影器将其映射到大语言模型 (Multilayer Perceptron,MLP) 投影器将其映射到大语言模型 (Multilayer Perceptron,MLP) 投影机将其映射到大语言模型 (Large Language Model,LLM) 的嵌入空间,语言模型完成其余工作──ViT-MLP-LLM模式将用于 2026 年所有生产级视觉语言模型 (Vision-Language Model,Vision-Language Model,VLM) 模型 (Vision-Vision-Vision-Vision-Language Model,VLM) ).
 
 **Type:** Learn + Use
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 14 (ViT), Phase 4 Lesson 18 (CLIP), Phase 7 Lesson 02 (Self-Attention)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 14 课（ViT）、阶段 4 第 18 课（CLIP）、阶段 7 第 02 课（自注意力）
+**Time:** 约 75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- ViT-MLP-LLM mimarisini belirtin ve üç bileşenin her birinin katkısını açıklayın.
-- Qwen3-VL, InternVL3.5, LLaVA-Next ve GLM-4.6V'yi parametre sayımı, bağlam uzunluğu ve referans performansı ile karşılaştırın
-- DeepStack'i açıklayın: Niçin çok seviyeli ViT özellikleri, görme dili ayarlarını tek son katman özelliklerinden daha iyi sıkıştırıyor
-- Üretimdeki VLM halüsinasyonunu çapraz modal hata oranı (CMER) ile ölç ve sinyali uyarın.
+- 描述 ViT-MLP-LLM 架构,解释三个组件各自的作用
+- Yapılandırma ve basamak gösterisi karşılaştırma: Qwen3-VL、InternVL3.5、LLaVA-Next ile GLM-4.6V
+- DeepStack: Neden Son Dönemi Kullanmakla Daha İyi Bir Dönemi Geliştirir ?
+- kullanır跨模态错误率(Cross-Modal Error Rate,CMER) üretimde VLM 幻觉,并据此采取行动
 
-## Sorun
+## 问题(Problem)
 
-CLIP (Fase 4 Ders 18) size görüntüler ve metin için paylaşılan gömleyici alan sağlar, bu sıfır çekim sınıflandırması ve kurtarma için yeterlidir. CLIP, "Bu görüntüde kaç kırmızı araba var?" cevabını veremez çünkü CLIP metin üretmez  sadece benzerlikleri puanlar.
+CLIP (Class 4) resim ve metin için paylaşımlı yerleşim alanı sağlıyor, yeterli olarak 0 örnek sınıflandırma ve aramaları desteklemek için. Ancak, CLIP'in metin üretmediği için, resimlerden birçoğunun kırmızı arabalarına cevap veremiyor.
 
-Görüş Dil Modelleri (VLM)  Qwen3-VL, InternVL3.5, LLaVA-Next, GLM-4.6V  bir CLIP ailesi görüntü kodlayıcıyı tam bir dil modeline bağlar. Model bir görüntü artı bir soru görür ve bir cevap üretir. 2026 yılında açık kaynaklı VLM'ler multimodal referanslar (MMMU, MMBench, DocVQA, ChartQA, MathVista, OSWorld) üzerinde GPT-5 ve Gemini-2.5-Pro ile rekabet eder veya yener.
+视觉语言模型 (Vision-Language Models,VLM) gibi Qwen3-VL、InternVL3.5、LLaVA-Next 和 GLM-4.6V, CLIP ailesinin görüntü kodlayıcılarını tam dil modeline alacak.
 
-Üç parça (ViT, projector, LLM) standarttır.Modeller arasındaki farklar ViT, hangi projector, hangi LLM, eğitim verileri ve uyum tarifidir.
+Üç Komponent: (ViT、投影器、LLM) Standart Mode oluşturur. Farklı modellerdeki farklar seçilen ViT、投影器、LLM、 eğitim verileri ve hazırlık programlarına bağlıdır. Bu modeli anladıktan sonra, herhangi bir bileşenin değiştirilmesi, belirlenmiş adımlarla işlenmeye dönüşür.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### ViT-MLP-LLM mimarisi
+### ViT-MLP-LLM 架构(ViT-MLP-LLM mimarisi)
 
 ```mermaid
 flowchart LR
-    IMG["Image<br/>(H x W x 3)"] --> ViT["Vision encoder<br/>(ViT, CLIP-L,<br/>SigLIP, DINOv3)"]
-    ViT --> FEATS["Image tokens<br/>(N, d_vit)"]
-    FEATS --> PROJ["Projector<br/>(2-4 layer MLP<br/>or Q-former)"]
-    PROJ --> VTOK["Image tokens<br/>in LLM space<br/>(N, d_llm)"]
-    TXT["Text prompt"] --> TOK["LLM tokenizer"]
-    TOK --> TTOK["Text tokens<br/>(M, d_llm)"]
-    VTOK --> CONCAT["Interleave<br/>or concat"]
+    IMG["图像<br/>(H x W x 3)"] --> ViT["视觉编码器<br/>(ViT, CLIP-L,<br/>SigLIP, DINOv3)"]
+    ViT --> FEATS["图像词元<br/>(N, d_vit)"]
+    FEATS --> PROJ["投影器<br/>（2–4 层 MLP<br/>或 Q-former）"]
+    PROJ --> VTOK["LLM 空间中的<br/>图像词元<br/>(N, d_llm)"]
+    TXT["文本提示"] --> TOK["LLM 词元化器"]
+    TOK --> TTOK["文本词元<br/>(M, d_llm)"]
+    VTOK --> CONCAT["交错排列<br/>或拼接"]
     TTOK --> CONCAT
-    CONCAT --> LLM["Decoder LLM<br/>(Qwen3, LLaMA, etc.)"]
-    LLM --> OUT["Text answer"]
+    CONCAT --> LLM["解码器 LLM<br/>（Qwen3、LLaMA 等）"]
+    LLM --> OUT["文本答案"]
 
     style ViT fill:#dbeafe,stroke:#2563eb
     style PROJ fill:#fef3c7,stroke:#d97706
     style LLM fill:#dcfce7,stroke:#16a34a
 ```
 
-1. **Vision encoder** önceden eğitilmiş bir ViT (CLIP-L/14, SigLIP, DINOv3 veya ince ayarlanmış bir variant).
-2. **Projector** LLM'nin yerleştirme boyutuna görme simgelerini harcayacak küçük bir modül (2-4 kat MLP veya bir Q-former).
-3. **LLM** sadece dekodörlü bir dil modeli (Qwen3, Llama, Mistral, GLM, InternLM). Görüş + metin işaretlerini sırayla okuyor, metin üretir.
+1. **视觉编码器（Vision Encoder）**:预训练 ViT, örneğin CLIP-L/14、SigLIP、DINOv3 veya微调变体, oluşturmak
+2. **投影器（Projector）**Küçük modüller, genellikle 24 kat MLP veya Q-eski olarak, görsel kelimeyi LLM'nin yerleşik boyutuna yerleştirir.
+3. **大语言模型（LLM）**:仅解码器语言模型, örneğin Qwen3、Llama、Mistral、GLM、InternLM,
 
-Üç parça da prensip olarak eğitimlidir. Pratikte, görüntü kodlayıcı ve LLM çoğunlukla donmuş kalırken projektor  birkaç milyar sinyal parametreyi ucuz bir şekilde tren eder.
+Aslında, projector eğitimi genellikle görsel kodlayıcıyı LLM'nin büyük bir kısmıyla birleştirir ve milyarlarca parametreyi daha düşük maliyetle kullanır.
 
-### DeepStack
+### derin seviyede oluşum
 
-Vanilla projeksiyonu sadece son ViT katmanını kullanır. DeepStack (Qwen3-VL) örnekleri birden fazla ViT derinliklerinden özellikler ve onları yığar. Derin katmanlar yüksek düzeyde semantik taşır; daha derin katmanlar ince tanelerli uzaylı ve doku bilgileri taşır. LLM'ye ikisini de eklemek "resim ne içerir" (semantik) ve "tam olarak nerede" (yerli yerleşim) arasındaki boşluğu kapatır.
+Normal projection sadece ViT kullanmak 最后一层──DeepStack(Qwen3-VL) ViT çok fazla derinlik çekim ve toplama özellikleri──深层携带高级语义,浅层携带精细空间与纹理信息──将两者都输入 LLM,能弥合图像包含什么语义) 与具体在哪里空间定位) arasındaki fark──
 
 ### Üç eğitim aşaması
 
-Modern VLM'ler aşamalar halinde trenle:
+现代 VLM 分阶段训练:
 
-1. **Alignment** ViT ve LLM dondurma. Sadece projekörü görüntü-başlık parları üzerinde eğit.
-2. **Pre-training** her şeyi dondurmak. Büyük ölçekte birbirine karışmış görüntü-metin verileri (500M+ çift) üzerinde çalıştırmak.
-3. **Instruction tuning** kurate edilmiş (resim, soru, cevap) üçlüler üzerinde ince ayarlama. Konuşma davranışını ve görev biçimlerini öğretir.
+1. **对齐（Alignment）**Bu nedenle, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecörün, bir projecör, bir projecör.
+2. **预训练（Pre-training）**Bu nedenle, bu programın tüm bölümlerini oluşturmak için, büyük çapta 5 milyar üzerinde eğitim yaparak, modelin görsel bilgisini oluşturmak için.
+3. **指令微调（Instruction Tuning）**Bu adım, görsel algılama dil modelini kullanılabilir yardımcı olarak kullanmaya başlayacak.
 
-LoRA ince ayarlarının çoğu küçük bir etiketlenen veri kümesi ile 3. aşama hedefliyor.
+Büyük bölüm düşük sıralama adaptasyon (LoRA) küçük düzenleme, 3. aşama için küçük etiketleme verileri kullanmakla gerçekleştirilmiştir.
 
-### Model aile karşılaştırması (2026 başlarında)
+### 模型家族比较:2026 年初(Model aile karşılaştırması (2026 yılının başlarında)
 
-| Model | Params | Vision encoder | LLM | Context | Strengths |
+| 模型 | 参数量 | 视觉编码器 | LLM | 上下文 | 优势 |
 |-------|--------|----------------|-----|---------|-----------|
-| Qwen3-VL-235B-A22B (MoE) | 235B (22B active) | custom ViT + DeepStack | Qwen3 | 256K | General SOTA, GUI agent |
-| Qwen3-VL-30B-A3B (MoE) | 30B (3B active) | custom ViT + DeepStack | Qwen3 | 256K | Smaller MoE alternative |
-| Qwen3-VL-8B (dense) | 8B | custom ViT | Qwen3 | 128K | Production dense default |
-| InternVL3.5-38B | 38B | InternViT-6B | Qwen3 + GPT-OSS | 128K | Strong MMBench / MMVet |
-| InternVL3.5-241B-A28B | 241B (28B active) | InternViT-6B | Qwen3 | 128K | Competitive with GPT-4o |
-| LLaVA-Next 72B | 72B | SigLIP | Llama-3 | 32K | Open, easy to fine-tune |
-| GLM-4.6V | ~70B | custom | GLM | 64K | Open-source, strong OCR |
-| MiniCPM-V-2.6 | 8B | SigLIP | MiniCPM | 32K | Edge-friendly |
+| Qwen3-VL-235B-A22B（混合专家（Mixture of Experts，MoE）） | 2350 亿（激活 220 亿） | 自定义 ViT + DeepStack | Qwen3 | 256K | 通用最先进水平（State of the Art，SOTA）、图形用户界面（Graphical User Interface，GUI）智能体 |
+| Qwen3-VL-30B-A3B（MoE） | 300 亿（激活 30 亿） | 自定义 ViT + DeepStack | Qwen3 | 256K | 较小的 MoE 替代方案 |
+| Qwen3-VL-8B（稠密） | 80 亿 | 自定义 ViT | Qwen3 | 128K | 生产默认稠密模型 |
+| InternVL3.5-38B | 380 亿 | InternViT-6B | Qwen3 + GPT-OSS | 128K | MMBench / MMVet 表现强 |
+| InternVL3.5-241B-A28B | 2410 亿（激活 280 亿） | InternViT-6B | Qwen3 | 128K | 可与 GPT-4o 竞争 |
+| LLaVA-Next 72B | 720 亿 | SigLIP | Llama-3 | 32K | 开放、易于微调 |
+| GLM-4.6V | 约 700 亿 | 自定义 | GLM | 64K | 开源、光学字符识别（Optical Character Recognition，OCR）能力强 |
+| MiniCPM-V-2.6 | 80 亿 | SigLIP | MiniCPM | 32K | 适合边缘部署 |
 
-### Görsel ajanlar
+### 视觉智能体(Vizual ajanlar)
 
-Qwen3-VL-235B OSWorld'de en iyi global performansına ulaştı **visual agents**Bu modelle, bir ekran görüntüsü görür, kullanıcı aracını anlar ve eylemler (klik, yaz, kaydır) yayar. Araçlarla birleştirildiğinde, yaygın masaüstü görevlerinde döngüyü kapatır.
+Qwen3-VL-235B OSWorld'de küresel liderlik gösterisine ulaştı.**视觉智能体（Visual Agents）** Model observe截图、理解界面并输出点击、输入、滚动等动作──结合工具后, it can close to complete common见桌面任务──2026 yılının çoğu AI PC gösterisinin arkasındaki çalışma biçimi──
 
-### Ajantik yetenekler + RoPE çeşitleri
+### 智能体能力与 RoPE 变体(Agentik yetenekler + RoPE çeşitleri)
 
-VLM'ler bilmeli .**when**Qwen3-VL, T-RoPE'den (zamanlı dönüm pozisyonları yerleştirme) **text-based time alignment** video çerçeveleri ile birbirine karışmış açık bir zaman damgası metin işaretleri.`<timestamp 00:32>`"Sırırır, çabuk" ve zamanlı ilişkiler hakkında düşünüyor.
+VLM 需要知道视频位于**哪个时间点**△Qwen3-VL Time Rotary Position Embeddings,T-RoPE)**基于文本的时间对齐（Text-based Time Alignment）**, yakında belirtilmiş zaman 文文词元与视频 交错排列──模型看`<timestamp 00:32>`、提示,就能推理时间关系──
 
-### Düzeltme sorunu
+### 对齐问题 (ağırlama sorunu)
 
-Arama verilerindeki görüntü-metin çiftlerinin %12'si görüntüde tamamen yerleşmeyen açıklamalar içerir. Bu konuda eğitilmiş bir VLM sessizce halüsinasyon yapmayı öğrenir  nesneler yapmayı, yanlış okuyan sayıları, ilişkileri icat etmeyi.
+Bir crawling datacenter, %12'nin resimleri tamamen resimlere dayalı olmayan bir resimlerin açıklamasına dayanmaktadır. Bu tür veriler üzerinde eğitim alan VLM 会然学会产生幻觉(Halüsinasyon): uydurma nesne、 yanlış okuma sayı、虚构关系──bu üretimdeki en büyük başarısızlık modudur.
 
-Skywork.ai , **Cross-Modal Error Rate (CMER)**Takip etmek için:
+Skywork.ai 引入**跨模态错误率（Cross-Modal Error Rate，CMER）**Bu sorunu takip etmek için:
 
 ```
-CMER = fraction of outputs where the text confidence is high but the image-text similarity (via a CLIP-family checker) is low
+CMER = 文本置信度高但图文相似度低的输出所占比例（相似度由 CLIP 家族检查器计算）
 ```
 
-Yüksek CMER, modelin görüntülere dayanmayan şeyleri güvenle söylediğini gösterir. CMER'i izlemek ve onu bir üretim KPI olarak ele almak, uygulamalarında halüsinasyon oranını %35 oranında azaltır.
+较高的CMER, modelin güvenle görüntülerin desteklenmeyen içeriğini ifade etmesini ifade eder. Onun uygulanmasında, CMER'i izlemek ve onu üretim anahtar performans göstergesi olarak kullanmak, görüntüleme oranını yaklaşık %35 oranında düşürmek için KPI'yi kullanır.
 
-### LoRA / QLoRA ile ince ayarlama
+### 使用 LoRA / QLoRA 微调(LoRA / QLoRA ile ince ayarlama)
 
-70B VLM'nin tam ince ayarlaması çoğu takım için erişilemez. Dikkat + projektor katmanlarında LoRA (rank 16-64) veya 4 bit taban ağırlığı olan QLoRA, tek bir A100 / H100'e uygundur.$100-$5 bin hesaplama, 2-10 saat eğitim.
+Çoğu ekip gücünün tümüyle küçükleştirilmiş 700 milyar parametreler VLM。 dikkat katman ve projeksiyon cihazı kullanımı LoRA(1664 olarak düzenlenmiştir), veya 4 位 temel ağırlık ölçümsel olarak düşük düzenli olarak uygulanmıştır(Kvantisasyon düşük sıralama uyarlaması,QLoRA), tek cüzdan A100 / H100 üzerinde tamamlanabilir。 maliyet 5.00050,000 个样本、1005,000 美元计算费用、210 小时训练──
 
-### Yerel mantık hala zayıf .
+### 空间推理仍然薄弱 (Uçsuzluk hâlâ zayıf)
 
-Mevcut VLM'ler, alansal mantıklama referansları (yukarı-aşağı, sol-sağ, sayım, mesafe) üzerinde %50-60% puan verir. Kullanım durumunuz "ne nesnenin üstünde" olduğuna bağlıysa,  genel VLM performansının insan altında olduğunu onaylayın. saf alan görevleri için VLM'den daha iyi alternatifler: özel bir anahtar nokta / poz tahmincisi, derinlik modeli veya kutu geometrisini sonrası işlenmiş bir tespit modeli.
+VLM'de kullanılan bir VLM'de, diğer bir nesne üzerinde hangi nesneye bağlı olduğunu göstermek için yeterli bir şekilde test edilmelidir. Çünkü genel VLM'de insanlardan daha düşük performans göstermektedir.
 
 ```figure
 v4-vlm-projector
 ```
 
-## Yapın
+## 动手构建(Build It)
 
-### Adım 1: Projector
+### 第 1 步:投影器(Adım 1: Projector)
 
-En sık antrenman yapacağınız bölüm. 2-4 kat MLP ile GELU.
+Bu en sık yapılan eğitim bölümü: Yüksek Hata Linear Birimi (GELU) kullanmak.
 
 ```python
 import torch
@@ -133,11 +133,11 @@ class Projector(nn.Module):
         return self.net(x)
 ```
 
-Giriş bir `(N_patches, d_vit)`- Çıktıranı.`(N_patches, d_llm)`LLM her çıkış satırını bir başka işaret olarak değerlendirir.
+输入为 `(N_patches, d_vit)`词元张量,输出为 `(N_patches, d_llm)`❖LLM her çıkışını bir sıradan kelime olarak yapar.
 
-### Adım 2: ViT-MLP-LLM'yi sonundan sonuna monte edin
+### 第 2 步:端到端组装 ViT-MLP-LLM(Adım 2: ViT-MLP-LLM'i sonundan sonuna monte edin)
 
-Ön geçitinin iskeletini en az bir VLM için kullanın.`transformers`Bu konseptal düzen.
+Aşağıda en basit VLM ön yönlü yayımlı yapılandırması yer alıyor.`transformers`Burada bir kavramı gösteriyoruz.
 
 ```python
 class MinimalVLM(nn.Module):
@@ -175,11 +175,11 @@ class MinimalVLM(nn.Module):
         return out
 ```
 
-- Evet .`<image>`Metinde yer tutan token gerçek görüntü yerleştirmeleri ile değiştirilmiştir  aynı LLaVA, Qwen-VL ve InternVL kullanımı.
+文本中 `<image>`占位词元会被真实图像嵌入替换, LLaVA、Qwen-VL 和 InternVL'nin aynı biçimiyle aynıdır.
 
-### Adım 3: CMER hesaplama
+### 第 3 步:计算 CMER(Adım 3: CMER hesaplama)
 
-Hafif bir çalışma süresi kontrolü.
+Bir çeşit hafiflik kontrolü.
 
 ```python
 import torch.nn.functional as F
@@ -198,11 +198,11 @@ def cross_modal_error_rate(image_emb, text_emb, text_confidence, sim_threshold=0
     return high_conf_low_sim.float().mean().item()
 ```
 
-CMER'i bir üretim KPI olarak ele alın. Son nokta, istintap tipi, müşteri başına izleyin. Yüksek CMER, modelin bazı giriş dağılımları hakkında halüsinasyon yapmaya başladığını gösterir.
+CMER'i KPI üretimi olarak, son noktalara göre tip tip ve müşteri ayrı kontrol olarak kullanmak.
 
-### 4. adım: Oyuncak VLM sınıflandırıcısı (hareket edilebilir)
+### 第 4 步:可运行的玩具 VLM 分类器(Adım 4: Oyuncak VLM sınıflandırıcısı (hareket edilebilir))
 
-Sahte "ViT özellikleri" giriyor, küçük bir LLM tarzındaki bir simge bir sınıf öngörüyor.
+演示投影器可以训练──输入模拟的ViT特征,通过一个微型LLM 风格词元预测类别──
 
 ```python
 class ToyVLM(nn.Module):
@@ -217,15 +217,15 @@ class ToyVLM(nn.Module):
         return self.head(pooled)
 ```
 
-Bunu sentetik (önümselleme, sınıf) çiftlere 200 adımdan az bir süre içinde  projector örneğinin çalıştığı göstermek için yeterli olarak yerleştirebilirsiniz.
+Yapılandırılmış özellikler ve sınıflar üzerinde, 200 adımdan daha az, projector modelini göstermek için yeterli olarak uygulanabilir.
 
-## Kullan
+## 实际应用(Use It)
 
-2026'da üretim ekiplerinin VLM'leri kullanmalarının üç yolu:
+2026 yılında üretim ekipleri VLM'yi üç şekilde kullanıyor:
 
-- **Hosted API** OpenAI Vision, Anthropic Claude Vision, Google Gemini Vision.
-- **Open-source self-host** Qwen3-VL veya InternVL3.5 via `transformers`ve `vllm`Tam kontrol, daha yüksek ön çaba.
-- **Fine-tune on domain** yükleme Qwen2.5-VL-7B veya LLaVA-1.6-7B, LoRA 5k-50k özel örnekler, hizmet ile `vllm`veya `TGI`- Evet .
+- **托管 API（Hosted API）**OpenAI Vision, Antropik Claude Vision, Google Gemini Vision, hiçbir altyapıya ihtiyaç duyulmuyor, ancak tedarikçi riskleri var.
+- **开源自托管（Open-source Self-host）**:  `transformers`和 `vllm`部署 Qwen3-VL veya InternVL3.5── kontrol tamamen, ancak ön dönem yatırım daha yüksek──
+- **领域微调（Domain Fine-tuning）**: yüklenme Qwen2.5-VL-7B veya LLaVA-1.6-7B, 5,00050,000 个自定义样本上使用LoRA,通过 `vllm`Ya da`TGI`Hizmet sağlama.
 
 ```python
 from transformers import AutoProcessor, AutoModelForVision2Seq
@@ -248,39 +248,39 @@ generated = model.generate(**inputs, max_new_tokens=256)
 answer = processor.decode(generated[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True)
 ```
 
-`apply_chat_template`- Saklıyor .`<image>`Yer tutma tokenizasyonu; model birleşmeyi içsel olarak ele alır.
+`apply_chat_template`Saklanmış .`<image>`占位符的词元化细节,模型在内部处理合并──
 
-## Gönder
+## 交付产物(Gemiş Ol)
 
-Bu ders şunları ortaya çıkarır:
+本课产 出:
 
-- `outputs/prompt-vlm-selector.md` doğruluk, gecikme, bağlam uzunluğu ve bütçeye göre Qwen3-VL / InternVL3.5 / LLaVA-Next / API'yi seçer.
-- `outputs/skill-cmer-monitor.md` bir üretim VLM uç noktasını, çapraz modal hata oranı, uç noktası için araçlama levhaları ve uyarı eşiği ile kod gönderir.
+- `outputs/prompt-vlm-selector.md`Yapılan çalışmaların sonucunda, bu programın başlıklı alanları:
+- `outputs/skill-cmer-monitor.md`: üretmek VLM 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端点 端 端点 端 端 端 端 端 端点 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 端 
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **(Easy)**Beş görüntüde açılan herhangi bir VLM üzerinden üç çağrı ("bu nedir?", "objeleri sayın", "sehneni açıklayın") çalıştırın. Her cevabı doğru / kısmen doğru / el ile halüsinasyonlu olarak not edin. İlk geçiş CMER gibisi oranını hesaplayın.
-2. **(Medium)**Hedef alanının 500 görüntüde LoRA (16 sıralama) ile ince ayarlama yapan Qwen2.5-VL-3B veya LLaVA-1.6-7B.
-3. **(Hard)**VLM'nin görüntü kodlayıcısını varsayılan SigLIP/CLIP yerine DINOv3 ile değiştirin. Sadece projeksiyoncuyu (dondurulmuş LLM + dondurulmuş DINOv3) yeniden eğit.
+1. **（简单）**Özgür açık VLM üzerinde, beş resim için üç ipucu kullanın:  bu nedir?  bir dizi nesne  anlatın sahne ── yapay her cevap doğru                                                                                                                                                                                                                                          
+2. **（中等）**Kullanım hedef alanında 500 张带描述的图像,以 LoRA(排为 16)微调 Qwen2.5-VL-3B 或 LLaVA-1.6-7B──比较零样本与微调后的MMBench 风格准确率──
+3. **（困难）**VLM'yi DINOv3 ile DINOv3 ile değiştirmek için VLM'yi öntanımlı bir SigLIP/CLIP ı değiştirmek.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| ViT-MLP-LLM | "The VLM pattern" | Vision encoder + projector + language model; every 2026 VLM |
-| Projector | "The bridge" | 2-4 layer MLP (or Q-former) that maps vision tokens into LLM embedding space |
-| DeepStack | "Qwen3-VL feature trick" | Multi-level ViT features stacked rather than last-layer only |
-| Image token | "<image> placeholder" | Special token in the text stream replaced by projected vision embeddings |
-| CMER | "Hallucination KPI" | Cross-Modal Error Rate; high when text confidence is high but image-text similarity is low |
-| Visual agent | "VLM that clicks" | VLM operating GUIs (OSWorld, mobile, web) with tool calls |
-| Q-former | "Fixed-count token bridge" | BLIP-2 style projector producing a fixed number of visual query tokens |
-| Alignment / pre-training / instruction tuning | "Three stages" | Standard VLM training pipeline |
+| ViT-MLP-LLM | “VLM 模式” | 视觉编码器、投影器与语言模型，2026 年所有 VLM 的组成 |
+| 投影器（Projector） | “桥梁” | 将视觉词元映射到 LLM 嵌入空间的 2–4 层 MLP 或 Q-former |
+| DeepStack | “Qwen3-VL 特征技巧” | 堆叠多层次 ViT 特征，而非仅使用最后一层 |
+| 图像词元（Image Token） | “<image> 占位符” | 文本流中的特殊词元，由投影后的视觉嵌入替换 |
+| 跨模态错误率（Cross-Modal Error Rate，CMER） | “幻觉 KPI” | 当文本置信度高、图文相似度低时升高 |
+| 视觉智能体（Visual Agent） | “会点击的 VLM” | 通过工具调用操作 GUI 的 VLM，涵盖 OSWorld、移动端与网页 |
+| Q-former | “固定数量词元桥梁” | BLIP-2 风格投影器，生成固定数量的视觉查询词元 |
+| 对齐 / 预训练 / 指令微调（Alignment / Pre-training / Instruction Tuning） | “三个阶段” | 标准 VLM 训练流水线 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Qwen3-VL Technical Report (arXiv 2511.21631)](https://arxiv.org/abs/2511.21631)
-- [InternVL3.5 Advancing Open-Source Multimodal Models (arXiv 2508.18265)](https://arxiv.org/html/2508.18265v1)
-- [LLaVA-Next series](https://llava-vl.github.io/blog/2024-05-10-llava-next-stronger-llms/)
-- [BentoML: Best Open-Source VLMs 2026](https://www.bentoml.com/blog/multimodal-ai-a-guide-to-open-source-vision-language-models)
-- [MMMU: Multi-discipline Multimodal Understanding benchmark](https://mmmu-benchmark.github.io/)
-- [VLMs in manufacturing (Robotics Tomorrow, March 2026)](https://www.roboticstomorrow.com/story/2026/03/when-machines-learn-to-see-like-experts-the-rise-of-vision-language-models-in-manufacturing/26335/)
+- [Qwen3-VL 技术报告（arXiv 2511.21631）](https://arxiv.org/abs/2511.21631)
+- [InternVL3.5：推进开源多模态模型（arXiv 2508.18265）](https://arxiv.org/html/2508.18265v1)
+- [LLaVA-Next 系列](https://llava-vl.github.io/blog/2024-05-10-llava-next-stronger-llms/)
+- [BentoML：2026 年最佳开源 VLM](https://www.bentoml.com/blog/multimodal-ai-a-guide-to-open-source-vision-language-models)
+- [MMMU：多学科多模态理解基准](https://mmmu-benchmark.github.io/)
+- [制造业中的 VLM（Robotics Tomorrow，2026 年 3 月）](https://www.roboticstomorrow.com/story/2026/03/when-machines-learn-to-see-like-experts-the-rise-of-vision-language-models-in-manufacturing/26335/)

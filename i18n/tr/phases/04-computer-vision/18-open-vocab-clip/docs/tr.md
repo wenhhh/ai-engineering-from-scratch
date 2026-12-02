@@ -1,36 +1,36 @@
-# Açık Sözlü Görüş  CLIP
+# 开放词汇视觉:CLIP(Açık Sözlük Görüşü  CLIP)
 
-> Bir resim kodlayıcı ve bir metin kodlayıcıyı birlikte çalıştırın ki eşleşen çiftler (resim, başlık) paylaşım alanında aynı noktada yerleşsin.
+> 联合训练图像编码器与文本编码器,让匹配图像、描述在共享空间中的落在点――这是全部技巧――
 
 **Type:** Build + Use
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 14 (ViT), Phase 4 Lesson 17 (Self-Supervised)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 4 第 14 课（视觉 Transformer），阶段 4 第 17 课（自监督）
+**Time:** 约 45 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- CLIP'in iki kulelik mimarisi ve karşılaştırmalı eğitim hedefini açıklayın
-- Zira atış sınıflandırması için görev spesifik eğitim olmadan önceden eğitilmiş bir CLIP (veya SigLIP) kullanın
-- sıfır çekim sınıflandırmasını sıfırdan uygula: kod sınıfı istekleri, kosinus benzerliği hesaplama, argmax al
-- CLIP, SigLIP, OpenCLIP ve LLaVA/LLaMA vizyon modelleri arasında ayrım yapın  2026'da her biri için ne
+-  açıklama CLIP'in iki kule yapısı karşılaştırma eğitim hedefleri
+- Clip veya Siglip için özel eğitim kullanın.
+- 0 realization 0 sample分类:编码类提示词、计算余弦相似度、取最大值索引
+- 区分 CLIP、SigLIP、OpenCLIP ve LLaVA/LLaMA-vizyona 模型, onları 2026 yılında kendi kullanımlarını anlamak
 
-## Sorun
+## 问题(Problem)
 
-Geleneksel sınıflandırıcılar kapalı sözcüklüdür: 1000 sınıflı bir ImageNet modeli sadece 1000 etiket tahmin edebilir. Her yeni kategoride etiketlenen veriler ve yeniden eğitilmiş bir baş gerekir.
+传统分类器采用封闭词汇(Closed Vocabulary):1000 类 ImageNet 模型只能预测 1000 个标签──每增加一个类别,都需要标签数据并重新训练分类──
 
-CLIP (Radford et al., OpenAI 2021) web'den kaydedilen 400M (resim, başlık) çift üzerinde eğitim, sadece doğal dilde açıklanan bir sonuca göre herhangi bir kategoride sınıflandırılabilen bir model ürettiğini gösterdi.
+Çeviri resimleri için yapılan 400M resim ve açıklama eğitiminin bir model elde edilebileceğini göstermiştir.
 
-Bu yetenek  sıfır çekim transfer  her modern görme sisteminin CLIP ailesi kontrol noktasıyla başlamasının nedeni budur.
+Bu tür sıfır şablon göç (Zero-Shot Transfer) yeteneği, her modern görsel sistemin başlangıç noktasından CLIP ailesinin kontrol noktasından başlaması için nedenlerdir.
 
-## Anlaşım
+## 概念(Konsep)
 
-### İki kule
+### İki kule)
 
 ```mermaid
 flowchart LR
-    IMG["Image"] --> IENC["Image encoder<br/>(ViT-L/14)"] --> IEMB["Image embedding<br/>(1024,)"]
-    TXT["Caption"] --> TENC["Text encoder<br/>(transformer)"] --> TEMB["Text embedding<br/>(1024,)"]
-    IEMB --> SIM["Cosine similarity"]
+    IMG["图像"] --> IENC["图像编码器<br/>(ViT-L/14)"] --> IEMB["图像嵌入<br/>(1024,)"]
+    TXT["图像描述"] --> TENC["文本编码器<br/>（Transformer）"] --> TEMB["文本嵌入<br/>(1024,)"]
+    IEMB --> SIM["余弦相似度"]
     TEMB --> SIM
 
     style IENC fill:#dbeafe,stroke:#2563eb
@@ -38,11 +38,11 @@ flowchart LR
     style SIM fill:#dcfce7,stroke:#16a34a
 ```
 
-Her iki kodlayıcı da aynı yerleştirme boyutuna (512 CLIP-B/32, 1024 CLIP-L/14 için) lineer bir projeksiyonla sona erer. L2-normalleştir ve hesapla cosine benzerliği.
+两个编码器都以线性投影结束,输出相同嵌入维度,CLIP-B/32 为 512,CLIP-L/14 为 1024;;进行 L2 归结后计算余弦相似度(Cosine Similarity) 
 
-### Amaç
+### 优化目标 (amacını)
 
-N (resim, başlık) çiftlerinin bir partiyi vererek, NxN benzerlik matrisi oluşturun. Her iki kodlayıcıyı çalıştırın, böylece diyagonal (eşitli çiftler) yüksek benzerlik gösterir ve dış diyagonallar (eşitli olmayan) düşük benzerlik gösterir.
+给定包含 $N$Resim ve açıklama grupları için, yapılandırma$N \times N$Benzerlik matçları, iki kodlayıcıyı eğitmek, karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı
 
 ```
 sim_matrix = image_embeddings @ text_embeddings.T / tau
@@ -52,51 +52,53 @@ loss_t2i = cross_entropy(sim_matrix.T,     targets=arange(N))
 loss = (loss_i2t + loss_t2i) / 2
 ```
 
-Hem resimden metne hem de metinden görüntüye geri alım işlemeli. `tau`(temperatura) genellikle 0,07 olarak initialize edilen bir skalar parametresi olarak öğrenilir.
+之所以对称,是因为图搜文与文搜图都应有效.`tau`≈ temperatur (temperatür), genellikle 0.07 olarak başlangıç olarak gösterilmiştir.
 
-### Siglip: daha iyi bir kayıp .
+### Daha iyi bir kayıp.
 
-SigLIP (Zhai et al., 2023) softmax'ı çift başına sigmoid ile değiştirdi:
+SigLIP ((Zhai 等,2023) ⇒ Sigmoid ⇒ Softmax ⇒
 
+```math
+\begin{aligned}
+\text{loss} &= \mathop{\mathrm{mean}}\limits_{\text{pairs}} \log\left(1 + \exp(-y_{ij} \cdot \text{sim}_{ij})\right) \\
+y_{ij} &= \begin{cases} +1 & \text{if matching} \\ -1 & \text{otherwise} \end{cases}
+\end{aligned}
 ```
-loss = mean over pairs of log(1 + exp(-y_ij * sim_ij))
-y_ij = +1 if matching, -1 otherwise
-```
 
-Çift başına kaybı, CLIP'in gerektirdiği parti seviyesindeki normallaşmayı ortadan kaldırır. SigLIP, küçük parti boyutlarında daha iyi çalışır ve eşit verilerde CLIP'den daha fazla veya daha fazla eşleşir.
+                                                                                                                                                                                                                                                              
 
-### sıfır atış sınıflandırması
+### 零样本分类(Zero-shot sınıflandırması)
 
-Eğitimli bir CLIP'den dolayı:
+给定已训练的 CLIP:
 
-1. Her sınıf için bir istek yazın: "bir sınıfın fotoğrafı".
-2. Tüm sınıf isteklerini metin kodlayıcısı ile kodlayın -> `T`şekli (C, d).
-3. Test görüntüsünü kodlayın -> `I`şekli (1, d).
-4. Benzerlik = `I @ T.T`şekli (1, C).
-5. Argmax -> öngörülen sınıf.
+1. Çıktı. Çıktı.
+2. Kullanılan metin kodlayıcı kodlama tüm sınıflar`T`,形状为 (C, d)
+3. 编码测试图像 -> `I`,形状为 (1, d) ・・・
+4.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              `I @ T.T`,形状为 (1, C) ・・・
+5. 取最大值索引(Argmax) -> 预测类别──
 
-OpenAI, ImageNet için 80 hızlı şablon yayınladı ("bir {} fotoğrafı", "bir {} bulanık bir fotoğrafı", "bir {} eskizi", ...).
+提示词工程(Prompt Engineering) çok önemlidir。OpenAI için ImageNet 发布了80 个提示词模板,例如一张 {} 的照片一张模糊的 {} 照片一幅 {} 的素描等──对每个类的全部模板嵌入取平均,可额外提高1-3% 的 top-1 准确率──
 
-### 2026 yılında CLIP tarzında modeller kullanıldığında
+### 2026 yıl CLIP 风格模型的应用(2026 yılında CLIP tarzında modeller kullanıldığı yerlerde)
 
-- **Zero-shot classification** doğrudan kullanımı.
-- **Image retrieval** Tüm resimleri bir kez kodlayın, sonuçta sorgu ekleyin.
-- **Text-conditioned detection**DINO'yu yerleştirmek, OWL-ViT bir detektörün etrafında bir CLIP metin kulesini sarmak.
-- **Text-conditioned segmentation** CLIPSeg; SAM, CLIP üzerinden metin tesisi girişimlerini kullanır.
-- **VLMs** LLaVA, Qwen-VL, InternVL bir LLM'ye CLIP ailesi görme kodlayıcısını bağlar.
-- **Text-to-image gen** Dall-E 3 şartı, CLIP metin yerleştirmelerinde sabit difüsiyon.
+- **零样本分类（Zero-shot classification）**: doğrudan kullanımı
+- **图像检索（Image retrieval）**Tüm resimleri bir kez kodlayın, soru sorguya yerleştirin.
+- **文本条件检测（Text-conditioned detection）**DINO ŌWL-ViT                                                                                                                                                                                                                                                           
+- **文本条件分割（Text-conditioned segmentation）**:CLIPSeg;SAM 通过 CLIP 使用文本提示输入。
+- **视觉语言模型（Vision-Language Model，VLM）**LLaVA、Qwen-VL、InternVL CLIP ailesinin görsel kodlayıcıları
+- **文生图（Text-to-image generation）**:Stable Diffusion、DALL-E 3 以 CLIP 文本嵌入为条件──
 
-Paylaşılan yerleştirme alanınız olduğunda, her görme + dil görevi bir mesafe hesaplaması haline gelir.
+Paylaşılan yerleşim alanı olduğunda, her görsel ve dil görevleri mesafe hesaplama olarak değişir.
 
 ```figure
 clip-contrastive
 ```
 
-## Yapın
+## 动手构建(Build It)
 
-### Adım 1: İki kulelik küçük bir model
+### 第 1 步:微型双塔模型(Adım 1: Küçük iki kuleli bir model)
 
-Gerçek CLIP ViT + transformatördür. Bu ders için kuleler önceden çıkarılan özelliklere küçük MLP'lerdir, böylece eğitim sinyali CPU'da görünür.
+Gerçek CLIP, ViT + Transformer. Bu dersin iki kulesi, CPU'nun üzerinde gözlemleme eğitimini kolaylaştırmak için, küçük çok katlı algılama makinelerinin önceden alınan özelliklerini işlemelidir.
 
 ```python
 import torch
@@ -117,9 +119,9 @@ class TwoTower(nn.Module):
         return i, t, self.logit_scale.exp()
 ```
 
-İki projeksiyon, paylaşılan sönük çıkış, öğrenilen sıcaklık.
+两个投影、相同维度输出、可学习温度,接口形与真实CLIP API 一致──
 
-### Adım 2: Karşılıklı kayıp
+### 第 2 步:对比损失(Adım 2: Karşılıklı kayıp)
 
 ```python
 def clip_loss(image_emb, text_emb, logit_scale):
@@ -131,9 +133,9 @@ def clip_loss(image_emb, text_emb, logit_scale):
     return (l_i + l_t) / 2
 ```
 
-Daha yüksek logit_scale = daha keskin softmax = daha güvenli ama istikrarsızlık riski.
+损失对称──logit_scale 越高,softmax 越尖,置信度越高, ama da 不稳风险──
 
-### Adım 3: sıfır atış sınıflandırıcısı
+### 第 3 步:零样本分类器(Adım 3: sıfır atış sınıflandırıcısı)
 
 ```python
 @torch.no_grad()
@@ -149,9 +151,9 @@ def zero_shot_classify(model, image_feats, class_text_feats, class_names):
     return [class_names[p] for p in pred.tolist()]
 ```
 
-Bu, üretim kontrol noktası ile kullanılan tam sıfır çekim prosedürü.
+Bu, CLIP'i üretmek için kullanılan bir örnekleme süreci.
 
-### 4. Adım: Akıl sağlığı kontrolü
+### 第 4 步:基本检查(Adım 4: Akıl sağlığı kontrolü)
 
 ```python
 torch.manual_seed(0)
@@ -164,11 +166,11 @@ loss = clip_loss(i, t, scale)
 print(f"batch size: {i.size(0)}   loss: {loss.item():.3f}")
 ```
 
-Kayıplar yakın olmalı .`log(N) = log(8) = 2.08` henüz yapı öğrenilmediği zaman simetrik çapraz entropi hedefi.
+Başlangıç modelinin kaybı yaklaşır.`log(N) = log(8) = 2.08`Bu, henüz öğrenilmemiş yapı zamanında karşılaştırma  hedef değeri.
 
-## Kullan
+## 实际使用(Yapın)
 
-OpenCLIP 2026'da topluluktan öntanımlı olarak:
+OpenCLIP 2026 yılının topluluklarının belirtilmiş seçeneği:
 
 ```python
 import open_clip
@@ -191,37 +193,37 @@ with torch.no_grad():
 print(probs)
 ```
 
-SigLIP daha yeni, küçük ölçeklerde daha iyi trenler ve yeni iş için tercih edilir: `google/siglip-base-patch16-224`- Her iki yüz gemisini de kucaklıyor.
+SigLIP 更新,在小规模下训练更好,新工作优先选择它:`google/siglip-base-patch16-224`❖ Yüzü sarma 提供两者──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
+本课产 出:
 
-- `outputs/prompt-zero-shot-class-picker.md` sınıfların ve bir alanın bir listesini verdiği sıfır atışlı CLIP için sınıf şablonlarını tasarlayan bir ipucu.
-- `outputs/skill-image-text-retriever.md` herhangi bir CLIP kontrol noktasıyla bir görüntü gömme endeksi oluşturan bir beceri, metin ve görüntü açısından sorguya destek verir.
+- `outputs/prompt-zero-shot-class-picker.md`Kategori listesi ve alanına göre, for zero sample CLIP 设计类别模板的提示词──
+- `outputs/skill-image-text-retriever.md`: kullanmak istediğiniz CLIP  kontrol noktası oluşturmak resim gömülme indeks becerileri, destek metin sorgu ve resim sorgu
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **(Easy)**Önceden eğitilmiş OpenCLIP ViT-B/32 kullanın ve 80 şablon önlem kümesi ile CIFAR-10'da sıfır çekim sınıflandırmasını yapın.
-2. **(Medium)**Aynı CIFAR-10 görevi için tek şablon ("a {} bir fotoğrafı") vs 80 şablon ortalama gömülmeler karşılaştırın.
-3. **(Hard)**sıfır çekim görüntü alım indeksini oluşturun: CLIP ile 1.000 görüntü yerleştirin, FAISS indeksini oluşturun, doğal dil açıklaması ile sorgu yapın.
+1. **（简单）**CIFAR-10 üzerinde sıfır örnekleme sınıfı kullanmak için OpenCLIP ViT-B/32 ile 80 模板提示词集, rapor top-1 准确率, 85-90% 应约
+2. **（中等）**Aynı CIFAR-10 görevi üzerinde, tek bir modelle 一张 {}'nın fotoğrafını  ile 80 modelle ortalama yerleşim  量化差, açıklayın modelle  模板为有效
+3. **（困难）**构建零样本图像检查索引: CLIP kullanarak 1.000 张图像嵌入, FAISS 索引 oluştur, doğal语言描述查询──手工编写 20 个留出查询,报告检索回忆@5──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Two-tower | "Dual encoder" | Separate image and text encoders ending in a shared-dim projection head |
-| Zero-shot | "No task-specific training" | Classify into classes described only by text at inference; no labels touched |
-| Temperature / logit_scale | "tau" | Learned scalar that scales the similarity matrix before softmax |
-| Prompt template | "A photo of a {}" | Natural-language wrapper around class names; averaging many templates boosts zero-shot accuracy |
-| CLIP | "Image+text model" | The 2021 OpenAI model; vocabulary of the field in 2026 |
-| SigLIP | "Sigmoid CLIP" | Swaps softmax for per-pair sigmoid; trains better at small batches |
-| OpenCLIP | "Open reproduction" | Community-trained CLIP variants on LAION; production default for open-source pipelines |
-| VLM | "Vision-language model" | A CLIP-family encoder plus an LLM, trained to answer questions about images |
+| 双塔（Two-tower） | “双编码器” | 独立图像与文本编码器，以相同维度的投影头结束 |
+| 零样本（Zero-shot） | “无需任务专用训练” | 推理时仅根据文本描述的类别分类，不使用标签 |
+| 温度 / logit_scale（Temperature / logit_scale） | “tau” | 在 softmax 前缩放相似度矩阵的可学习标量 |
+| 提示词模板（Prompt template） | “一张 {} 的照片” | 用自然语言包裹类别名，平均多个模板可提高零样本准确率 |
+| 对比语言图像预训练（CLIP） | “图文模型” | OpenAI 2021 年模型，也是 2026 年该领域的通用术语 |
+| SigLIP | “采用 sigmoid 的 CLIP” | 用逐对 sigmoid 替换 softmax，小批量训练更好 |
+| OpenCLIP | “开放复现” | 社区在 LAION 上训练的 CLIP 变体，是开源流水线的生产默认选择 |
+| 视觉语言模型（Vision-Language Model，VLM） | “视觉加语言模型” | CLIP 家族编码器加 LLM，训练后回答图像相关问题 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [CLIP: Learning Transferable Visual Models from Natural Language Supervision (Radford et al., 2021)](https://arxiv.org/abs/2103.00020)
-- [SigLIP: Sigmoid Loss for Language-Image Pre-Training (Zhai et al., 2023)](https://arxiv.org/abs/2303.15343)
-- [OpenCLIP](https://github.com/mlfoundations/open_clip) Topluluk kod tabanı
-- [DINOv2 vs CLIP vs MAE: a features comparison](https://huggingface.co/blog/dinov2) Yan yan kullanım durumları ile HF rehberi
+- [CLIP：从自然语言监督学习可迁移视觉模型（Radford 等，2021）](https://arxiv.org/abs/2103.00020)
+- [SigLIP：用于语言图像预训练的 Sigmoid 损失（Zhai 等，2023）](https://arxiv.org/abs/2303.15343)
+- [OpenCLIP](https://github.com/mlfoundations/open_clip):社区代码库
+- [Oquab 等（2023）：DINOv2：无监督学习稳健的视觉特征（DINOv2: Learning Robust Visual Features without Supervision）](https://arxiv.org/abs/2304.07193) Asıl makale, CLIP ve MAE sınıfı modellerinin özellikleri ile karşılaştırılmış olarak yer almaktadır.

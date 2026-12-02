@@ -1,38 +1,38 @@
-# Video Anlama  Zamanlı Modelleme
+# Video Anlayış  Zamanlı Modelleme)
 
-> Bir video, resimlerin bir diziyi ve onları birbirine bağlayan fizikten ibarettir. Her video modeli ya ekstra bir eksim (3D conv), bir diziyi (transformer) veya bir kez ve bir havuz (2D + havuz) çıkarmak için bir özellik olarak zamanla ilgilenir.
+> 视频, bir dizi görüntü, bunların bağlantısı üzerine fizik kuralları vardır. Her türlü video modeli zamanını ek bir etek olarak görür.
 
 **Type:** Learn + Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 03 (CNNs), Phase 4 Lesson 04 (Image Classification)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 4 第 03 课（卷积神经网络），阶段 4 第 04 课（图像分类）
+**Time:** 约 45 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Üç ana video modeli yaklaşımını ayırt edin (2D+pool, 3D conv, uzay-zaman transformatörü) ve maliyet ve doğruluk pazarlamalarını tahmin edin
-- PyTorch'te çerçeve örneklemesini, zamanlı birleştirmeyi ve 2D+pool temel sınıflandırıcıyı uygula
-- I3D'nin "bombolu" 3D çekirdeklerinin ImageNet ağırlıklarından neden iyi aktarıldığını ve faktörleşmiş (2+1) D konunun farklı olarak ne yaptığını açıklayın.
-- Standart eylem tanıma veri kümelerini ve ölçümlerini okuyun: Kinetics-400/600, UCF101, Something-Something V2; klip ve video düzeyinde en yüksek 1-e doğru
+- 区分三类主要视频建模方法(二维网络加池化、三维卷积、时空 Transformer), ve maliyetinin ve doğruluk oranının ağırlığını tahmin et
+- PyTorch'de 采采采,时序池化和二维网络加池化基线分类器 gerçekleştirmek
+- 解释为什么I3D 膨胀三维卷积核能有效迁移 ImageNet 权重,以及分解式 (2+1)D 卷积有何不同
+- Anlamak standard hareket tanımlama veri kümesi ve gösterge:Kinetik-400/600、UCF101、Bir Şey-Bir Şey V2, ayrıca film seviyesinin ve video seviyesinin en iyi 1  doğruluk oranı
 
-## Sorun
+## 问题(Problem)
 
-30 saniyelik bir video 30 fps'de 900 görüntüdür. Naifce, video sınıflandırması, 900 kez çalıştırılan görüntü sınıflandırmasıdır. Bu, hareket neredeyse her çerçeveye (sport, yemek, egzersiz videoları) görünürken çalışır ve hareketin kendisi tarafından tanımlandığında kötü bir şekilde başarısız olur: "bir şeyi sola doğru itmek" her çerçeveye iki sabit nesne gibi görünür.
+Bir bölüm 30 saniye  30  video 900 张图像を含みます. En doğrudan video sınıflandırma uygulaması 900 张图像分类 çalıştırmak, sonra bir şekilde sonuçları toplamaktir. Neredeyse herkes hareketleri görüyorsa, örneğin spor 、 健身 video, bu yöntem işe yarar.
 
-Her video mimarisi için temel soru şu: Zamanlı yapı ne zaman ve nasıl modellenir? Cevap diğer her şeyi yönlendirir  hesaplama maliyeti, eğitim öncesi strateji, ImageNet ağırlıklarını tekrar kullanabilir miyiz, model hangi veri kümelerini eğitir.
+Her video yapısının temel sorusu: Nasıl yapılır? ve nasıl yapılır?
 
-Bu ders, istatik görüntü derslerinden kasten daha kısa. Temel görüntü makinesi zaten var ve video anlama çoğunlukla zamanlı hikaye hakkında: örnekleme, modellerleme ve toplama.
+Bu ders, duruşsal görüntü dersinden daha kısa.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Üç mimari aile
+### 三大架构家族 (Üç mimari aile)
 
 ```mermaid
 flowchart LR
-    V["Video clip<br/>(T frames)"] --> A1["2D + pool<br/>run 2D CNN per frame,<br/>average over time"]
-    V --> A2["3D conv<br/>convolve over<br/>T x H x W"]
-    V --> A3["Spatio-temporal<br/>transformer<br/>attention over<br/>(t, h, w) tokens"]
+    V["视频片段<br/>（T 帧）"] --> A1["二维网络加池化<br/>逐帧运行二维 CNN，<br/>沿时间取平均"]
+    V --> A2["三维卷积<br/>沿以下维度卷积<br/>T x H x W"]
+    V --> A3["时空<br/>Transformer<br/>在 (t, h, w)<br/>词元间计算注意力"]
 
-    A1 --> C["Logits"]
+    A1 --> C["未归一化得分（Logits）"]
     A2 --> C
     A3 --> C
 
@@ -41,91 +41,91 @@ flowchart LR
     style A3 fill:#dcfce7,stroke:#16a34a
 ```
 
-### 2D + havuz
+### İki boyutlu bir havuz
 
-2 boyutlu bir CNN (ResNet, EfficientNet, ViT) alın. Örnek alınan her çerçeve üzerinde bağımsız olarak çalıştırın.
+选取一个二维卷积神经网络 (Convolutional Neural Network,CNN),例如ResNet、EfficientNet、ViT──对每种采样独立运行网络,对逐嵌入取平均或最大池化、注意力池化),再将池化后的向量送入分类器──
 
-Avantajlar:
-- ImageNet'in eğitim öncesi transferleri doğrudan.
-- Uygulama en basit.
-- Ucuz: T çerçeveleri * tek görüntü sonucu maliyeti.
+优点:
+- 可直接迁移 ImageNet 预训练结果──
+- 实现最简单――
+- 成本低:T  * 单张图像推理成本──
 
-Eksiler:
-- Hareket modeli yapamıyorum.
-- Zamanlı birleştirme, düzen değişmez; "açık kapı" ve "kapı kapalı" aynı görünümde.
+缺点:
+- 动作只是外观的聚合――
+- Zaman sırasıyla bir bağlantısı yok; open ve 关门 aynı görünüyor.
 
-Ne zaman kullanılır: görünüm ağır görevler, küçük video veri kümeleri üzerinde öğrenme transfer, başlangıç tabanları.
+适用场景: 超观为主的任务、小视频数据集上的迁移学习,以及初始基线──
 
-### 3 boyutlu kıvrımlar
+### Üç boyutlu dönüşümler
 
-2D (H, W) çekirdeklerini 3D (T, H, W) çekirdeklerle değiştirin. Ağ hem zaman hem de uzay boyunca sarılır.
+将二维 (H, W) 卷积核替换为三维 (T, H, W) 卷积核──网络同时沿空间和时间做卷积──早期代表包括 C3D、I3D、SlowFast──
 
-I3D numarası: önceden eğitilmiş bir 2D ImageNet modeli alın, yeni bir zaman eksesi boyunca kopyalayarak her 2D çekirdeği "flat" edin. 3x3 2D konvulusuna 3x3x3 3D konvulusuna dönüşür. Bu, 3D modeline sıfırdan eğitilmek yerine güçlü önceden eğitilmiş ağırlıklar verir.
+I3D teknikleri: Seçim öncesi eğitimin iki boyutlu ImageNet  modeli, yeni gelişen zaman boyunca her iki boyutlu kıvrım çekirdekini kopyalamak,  büyüme (inflasyon) ──3x3 二维卷积变为 3x3 三维卷积── böylece üç boyutlu model güçlü bir öncesi eğitim ağırlığını elde edebilir, baştan eğitim gerektirmez.
 
-Avantajlar:
-- Doğrudan hareket modelleri.
-- I3D enflasyonı ücretsiz transfer öğrenimi sağlar.
+优点:
+- 直接对运动建模──
+- I3D                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
 
-Eksiler:
-- T/8'de 2D eşliğinden daha fazla FLOP (sürekli çekirdeğin 3'ü 3 kez yığılmış)
-- Zaman çekirdekleri küçüktür; uzun mesafeli hareket piramit veya çift akımlı bir yaklaşım gerektirir.
+缺点:
+- 浮点运算量 (FLOPs) yaklaşık olarak her 3x3 卷积核'un 3x3x3 olarak dönüştüğü için 2 düzeyde ağın 3 katı.
+- 时间卷积核较小;长程运动需要金字塔或双流方法──
 
-Ne zaman kullanılır: hareket sinyal olduğu hareket tanımı (Something-Something V2, Kinetics with motion-heavy classes).
+适用场景: 运动为信号的动作识别,例如 Something-Something V2,以及 运动中特征占主导类的类──
 
-### Arazi-zamanlı transformatörler
+### 时空 Transformer(Spacio-temporal transformerler)
 
-Videoyu bir uzay-zaman çişisi şebekesine işaretleyin ve hepsine katılın.
+Video'yu TimeSformer'a, ViViT'e, Video Swin'e, VideoMAE'ye dönüştürmek için, tüm kelimeler arasında dikkat hesaplamak için video'yu zaman boşluğu görüntüleme şeklinde dönüştürmek için,
 
-Önemli olan dikkat kalıpları:
-- **Joint** bir büyük dikkat üzerinde (t, h, w).`T*H*W`- Çok pahalı.
-- **Divided** blok başına iki dikkat: bir zaman boyunca, bir uzay boyunca.
-- **Factorised**Zaman dikkatinin bloklar arasında uzay dikkatinin değişmesi.
+需要关注的注意模式:
+- **联合注意力（Joint）**: (t, h, w) 上统一计算大规模注意力──成本随 `T*H*W`呈平方增长,开销很大──
+- **分离注意力（Divided）**Her modülün iki kez dikkatli hesaplanması vardır, bir kez zaman boyunca, bir kez uzay boyunca, genişleme maliyetinin yakınlığı ⇒
+- **分解注意力（Factorised）**: farklı modüler değişimi zaman ve uzay dikkatini kullanmak için
 
-Avantajlar:
-- SOTA doğruluğu her önemli referans değerinde.
-- Görüntü transformörlerinden (ViT) patch enflasyonu üzerinden aktarmalar.
-- Kısıtlı dikkat ile uzun bağlamlı videoları destekler.
+优点:
+- Bu, en iyi teknolojiye ulaşma oranını elde etmenin en önemli temelinde bulunmaktadır.
+- 通过图像块膨胀,从图像 Transformer(ViT)迁移──
+- 通过稀疏注意力支持长上下文视频──
 
-Eksiler:
-- Bilgisayar açlığı.
-- Dikkatli bir dikkatli bir seçim veya koşuş balonu gerektirir.
+缺点:
+- 計算需求大──
+- Dikkatli bir şekilde dikkatli bir seçim yapılması gerekir, aksi takdirde çalışma süresi hızla artır.
 
-Ne zaman kullanılır: büyük veri kümeleri, yüksek sadakatli video anlayışı, çok modal video + metin görevleri.
+适用场景: 高保真视频理解,以及多模态任务的视频加文本
 
-### Çerçeve örneği
+### 采样(Kâmbeler örneği)
 
-30 fps'de 10 saniyelik bir klip 300 çerçeve tutar; 300'ü herhangi bir modele beslemek harcama olur.
+Bir bölüm 10 saniye, bir saniye 30 'un bölümü 300 'dir; tüm 300 'ü herhangi bir modelde göndermek çok harcadı. Standart strateji aşağıdakiler:
 
-- **Uniform sampling** Klip boyunca T çerçeveleri eşit seçin.
-- **Dense sampling** rastgele bitişik T çerçeve penceresi. 3D konvoylarda yaygın çünkü hareket komşu çerçeveleri gerektirir.
-- **Multi-clip** aynı videodan birden fazla T- çerçeve penceresini örnekleyin, her birini sınıflandırın, test sırasında ortalama tahminler.
+- **均匀采样（Uniform sampling）**Bu, iki boyutlu bir ağ birikimi yöntemidir.
+- **密集采样（Dense sampling）**Bu yöntem her zaman kullanılır çünkü hareketler birbirine yakın olmalıdır.
+- **多片段采样（Multi-clip）**: Aynı videolardan birçok video,  Windows,分分类,在测试时平均预测──
 
-T genellikle 8, 16, 32 veya 64'dir. Daha yüksek T = daha fazla hesaplama sırasında daha fazla zaman sinyali.
+T genellikle 8、16、32 veya 64¬T 越大,时序信号越丰富,计算成本也越高──
 
-### Değerlendirme
+### 评估(Beyalanma)
 
-İki seviyede:
-- **Clip-level accuracy**Model bir T-frame klipi görür, rapor top-k.
-- **Video-level accuracy** Video başına birden fazla klip üzerinde ortalama klip seviyesinin tahminleri; daha yüksek ve daha istikrarlı.
+İki aşama ayrılmış:
+- **片段级准确率（Clip-level accuracy）**Model sadece bir T 片段, rapor top-k。
+- **视频级准确率（Video-level accuracy）**: her video için bir çok bölüm için ortalama tahmin; doğruluk oranı daha yüksek, ayrıca daha sabit.
 
-Her zaman her ikisini de rapor edin. %78 / %82 video puanı alan bir model test zaman ortalamasına büyük ölçüde güveniyor; %80 / %81 puanı alan bir model ise her klip için daha sağlamdır.
+始终同时报告两者──片段级 78%、视频级 82% 模型高度依赖测试时平均;80% / 81% 模型则具有更稳固的单片段表现──
 
-### Toplayacağınız veri kümeleri
+### 常见数据集(Bilirsiniz)
 
-- **Kinetics-400 / 600 / 700** genel amaçlı eylem verileri. 400.000 klip; YouTube URL'leri (çoğu artık ölü).
-- **Something-Something V2** Hareketle tanımlanmış eylemler ("X'i sola sağa taşımak"). 2D+pool ile çözülemez.
-- **UCF-101**- Evet .**HMDB-51** yaşlı, küçük, hala raporlanmış.
-- **AVA** Yerleşim ve zaman alanında hareket; sınıflandırmaktan daha zor.
+- **Kinetics-400 / 600 / 700**Genel Hareket Verileri: 400.000'den fazla bölüm içermektedir.
+- **Something-Something V2**: 運動定義的动作,例えば将 X左移至右──二维网络加池化无法解决──
+- **UCF-101**- Evet.**HMDB-51**Daha erken yaşlarda, daha küçük, ama sonuçlarını rapor edecektir.
+- **AVA**:: 空間と時間中進行動作*定位*,比分类更難──
 
 ```figure
 v4-video-temporal
 ```
 
-## Yapın
+## 动手构建(Build It)
 
-### Adım 1: Çerçeve örneği
+### 第 1 步:采样器(Adım 1: Çerçeve örneği)
 
-Çerçeve listesi (veya bir video tensörü) üzerinde çalışan tek tip ve yoğun örnekler.
+Listeler veya videolar için kullanılan ortalama ve yoğun örnekleme cihazları
 
 ```python
 import numpy as np
@@ -145,11 +145,11 @@ def sample_dense(num_frames_total, T, rng=None):
     return list(range(start, start + T))
 ```
 
-İkisi de geri dönüyor .`T`Video tenzorunu kesmek için kullandığınız göstergeleri.
+两者都回归  İki kişi geri dönüyor`T`个索引,用于切片视频张量──
 
-### Adım 2: 2D+pool başlangıç çizgisi
+### 第 2 步:二维网络加池化基线(Adım 2: 2D+pool temel çizgi)
 
-Her çerçeveye 2 boyutlu ResNet-18 çalıştır, ortalama havuz özellikleri, sınıflandırma.
+Her seferinde 2D ResNet-18 çalışması için, özelliklere ortalama bir şekilde yeniden sınıflandırma yapılır.
 
 ```python
 import torch
@@ -178,11 +178,11 @@ print(f"output: {model(x).shape}")
 print(f"params: {sum(p.numel() for p in model.parameters()):,}")
 ```
 
-ImageNet'in önceden eğitimi, 11 milyon parametre, çerçeve başına çalışır, ortalamalar, sınıflandırır. Bu temel çizgi genellikle görünüm ağır görevlerde uygun 3D modellerin 5-10 puanının içinde  bazen daha iyi, çünkü daha güçlü bir ImageNet omurgasını tekrar kullanır.
+ImageNet'in 预训练,逐运行、平均、分类── dış görünüşlü görevler için, bu temel çizgiyle gerçek üç boyutlu model arasındaki fark genellikle 5-10% arasında; bazen daha iyi, çünkü daha güçlü ImageNet 主干网络ı kullanıyor.
 
-### Adım 3: I3D tarzı şişmiş 3D konvoy
+### 第 3 步:I3D 风格的膨胀三维卷积(Adım 3: I3D tarzı şişmiş 3D konvoy)
 
-Tek bir 2 boyutlu konvoyı yeni bir zaman eksesi boyunca ağırlıkları tekrarlayarak 3 boyutlu konvoy haline getir.
+Yeni bir zaman akciyle yeniden yüklenir, tek bir iki boyutlı bölge üç boyutlu bölgeye dönüştürülür.
 
 ```python
 def inflate_2d_to_3d(conv2d, time_kernel=3):
@@ -204,11 +204,11 @@ x = torch.randn(1, 3, 8, 56, 56)
 print(f"3D output shape:  {tuple(conv3d(x).shape)}")
 ```
 
-Bölüm `time_kernel`İlk geçit sırasında parti norm istatistiklerini kırmamak için önemli olan aktifleşme büyüklüklerini yaklaşık olarak sabit tutar.
+Üstelik`time_kernel`能使激活幅大致保持不变, bu ilk kez önde gelen hesaplama yıkımının önlenmesi için çok önemlidir.
 
-### 4. Adım: Factorized (2+1) D Conv
+### 第 4 步:分解式 (2+1) D卷积(Adım 4: Factorized (2+1) D conv)
 
-3D bir konvoyunu 2D (yerli) ve 1D (zamanlı) bir konvoy olarak bölün. Aynı kabul alanı, daha az parametreler, bazı referans değerlerinde daha iyi doğruluk.
+Üç boyutlu bir bölümü iki boyutlu bir uzay bölümü ile bir boyutlu bir zaman bölümü olarak ayırmak.
 
 ```python
 class Conv2Plus1D(nn.Module):
@@ -231,46 +231,46 @@ x = torch.randn(1, 3, 8, 56, 56)
 print(f"(2+1)D output: {tuple(c(x).shape)}")
 ```
 
-Tam bir R(2+1)D ağı ResNet-18 ile aynıdır. Her 3x3 konforu `Conv2Plus1D`- Evet .
+完整的 R(2+1) D 网络  ResNet-18 中每3x3 卷积替换为 `Conv2Plus1D`- Evet.
 
-## Kullan
+## 实际使用(Yapın)
 
-İki kütüphanede video çalışmaları yer alıyor:
+两个库覆盖生产环境中的视频工作:
 
-- `torchvision.models.video` R(2+1) D, MViT, Swin3D önceden eğitilmiş Kinetik ağırlıkları ile.
-- `pytorchvideo`(Meta)  hayvanat bahçesi modeli, Kinetik / SSv2 / AVA için veri yükleyicileri, standart dönüşümler.
+- `torchvision.models.video`:提供带 Kinetics 预训权重的 R(2+1) D、MViT、Swin3D,API与图像模型相同──
+- `pytorchvideo`(Meta):提供模型库、Kinetics / SSv2 / AVA 数据加载器和标准变换──
 
-Görüş Dilinde video modelleri için (video başlıkları, video sorgulama), kullanın `transformers`(`VideoMAE`- Evet .`VideoLLaMA`- Evet .`InternVideo`)
+对于视觉语言视频模型,例如视频描述、视频问答,使用 `transformers`(`VideoMAE`- Evet.`VideoLLaMA`- Evet.`InternVideo`)。
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
+本课产 出:
 
-- `outputs/prompt-video-architecture-picker.md` görünüm karşı harekete, veri kümesi boyutuna ve hesaplama bütçesine göre 2D+pool / I3D / (2+1)D / transformatör seçen bir istek.
-- `outputs/skill-frame-sampler-auditor.md` bir video borusunun örnekleme cihazını kontrol eden ve ortak hataları işaretleyen bir beceri: birer birer indeks, eşsiz örnekleme`num_frames < T`, görünüm koruyucu ürün eksikliği vb.
+- `outputs/prompt-video-architecture-picker.md`Görünüm ve hareketin önemine göre, veri kümesinin büyüklüğü ve hesaplama bütçesi, seçmek için iki boyutlu bir ağ oluşturmak / I3D / (2+1) D / Transformer'ın önerisi kelimesi:
+- `outputs/skill-frame-sampler-auditor.md`Video: Check频流水线采样机的技能,标记索引差一错,`num_frames < T`时采样不均、缺少保持宽高比的剪裁等常见问题──
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **(Easy)**FramePool için T=8 ile T=8 ile 3D biçimindeki 3D ResNet ile FLOP'ları hesaplayın. 2D + pool'un neden 3-5 kat daha ucuz olduğunu açıklayın.
-2. **(Medium)**Sentetik bir video verisi oluşturun: rastgele toplar rastgele yönlerde hareket ederek hareket yönü ("soldan sağa", "sağa sola", "yağlık yukarı") ile etiketlenir. FramePool'u üzerinde çalıştırın.
-3. **(Hard)**ResNet-18'deki her Conv2d'yi ResNet-18 ile değiştirerek bir R(2+1) D-18 oluşturun.`Conv2Plus1D`ImageNet'in önceden eğitilmiş ResNet-18'den ilk konforun ağırlıklarını şişirt.
+1. **（简单）**估算 T=8'in FramePool ile T=8'in I3D 风格三维 ResNet'in浮点运算量──论证为什么二维网络加池化成本低 3-5倍──
+2. **（中等）**生成合成视频数据集:随机小球沿随机方向移动, according to movement direction 标注(左到右从右到左斜向上) ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎  ︎ ︎ ︎ ︎  ︎ ︎  ︎   ︎                  
+3. **（困难）**ResNet-18'de her bir Conv2d'i değiştirmek için`Conv2Plus1D`, R(2+1) D-18── ImageNet 预训的ResNet-18 膨胀第一卷积的权重──在练习2 的运动数据集上训练,并超过 FramePool──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| 2D + pool | "Per-frame classifier" | Run a 2D CNN on every sampled frame, average-pool features across time, classify |
-| 3D convolution | "Spatio-temporal kernel" | Kernel that convolves over (T, H, W); can model motion natively |
-| Inflation | "Lift 2D weights to 3D" | Initialise 3D conv weights by repeating a 2D conv's weights along the new time axis, then divide by kernel_T to preserve activation scale |
-| (2+1)D | "Factorised conv" | Split 3D into 2D spatial + 1D temporal; fewer parameters, extra non-linearity between |
-| Divided attention | "Time then space" | Transformer block with two attentions per layer: one over tokens at the same frame, one over tokens at the same position |
-| Clip | "T-frame window" | A sampled subsequence of T frames; the unit a video model consumes |
-| Clip vs video accuracy | "Two eval settings" | Clip = one sample per video, video = average across multiple sampled clips |
-| Kinetics | "The ImageNet of video" | 400-700 action classes, 300k+ YouTube clips, the standard video pretraining corpus |
+| 二维网络加池化（2D + pool） | “逐帧分类器” | 对每个采样帧运行二维 CNN，沿时间对特征平均池化，再分类 |
+| 三维卷积（3D convolution） | “时空卷积核” | 沿 (T, H, W) 做卷积的核，可原生建模运动 |
+| 膨胀（Inflation） | “将二维权重提升到三维” | 沿新增时间轴重复二维卷积权重以初始化三维卷积，再除以 kernel_T，保持激活尺度 |
+| (2+1)D | “分解式卷积” | 将三维拆成二维空间加一维时间；参数更少，中间增加非线性 |
+| 分离注意力（Divided attention） | “先时间后空间” | 每层有两次注意力计算的 Transformer 模块：一次针对同帧词元，一次针对同位置词元 |
+| 片段（Clip） | “T 帧窗口” | 采样得到的 T 帧子序列，是视频模型的输入单位 |
+| 片段与视频准确率（Clip vs video accuracy） | “两种评估设置” | 片段：每个视频采样一次；视频：对多个采样片段求平均 |
+| Kinetics | “视频领域的 ImageNet” | 400-700 个动作类别，300k 以上 YouTube 片段，是标准视频预训练语料 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [I3D: Quo Vadis, Action Recognition (Carreira & Zisserman, 2017)](https://arxiv.org/abs/1705.07750) enflasyon ve Kinetics verileri
-- [R(2+1)D: A Closer Look at Spatiotemporal Convolutions (Tran et al., 2018)](https://arxiv.org/abs/1711.11248) faktörleşmiş konfor, hala güçlü bir başlangıç çizgisi
-- [TimeSformer: Is Space-Time Attention All You Need? (Bertasius et al., 2021)](https://arxiv.org/abs/2102.05095) İlk güçlü video transformatörü
-- [VideoMAE (Tong et al., 2022)](https://arxiv.org/abs/2203.12602) video için maskeli oto kodlayıcı önceden eğitim; mevcut baskın önceden eğitim tarifi
+- [I3D：动作识别将走向何方（Carreira 与 Zisserman，2017）](https://arxiv.org/abs/1705.07750):介绍膨胀方法和 Кинетика 数据集
+- [R(2+1)D：深入审视时空卷积（Tran 等，2018）](https://arxiv.org/abs/1711.11248)Bu günlere kadar güçlü bir temel oluşturmaktadır.
+- [TimeSformer：只需时空注意力吗？（Bertasius 等，2021）](https://arxiv.org/abs/2102.05095)İlk performanslı video transformer
+- [VideoMAE（Tong 等，2022）](https://arxiv.org/abs/2203.12602)Video: video: maskelenmiş oto kodlayıcı

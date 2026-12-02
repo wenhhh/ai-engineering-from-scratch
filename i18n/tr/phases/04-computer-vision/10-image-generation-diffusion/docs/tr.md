@@ -1,72 +1,69 @@
-# Resim Yükleme  Yayınlama Modelleri
+# 图像生成:扩散模型(İsmal Nöbet  Yayınlama Modeller)
 
-> Bir difüzyon modeli, denosiyon yapmayı öğrenir. Şımarık bir görüntüden küçük bir gürültü çıkarmak için eğitilir, bunu bin kez geriye tekrarlar ve bir görüntü jeneratörüne sahip olursunuz.
+> 扩散模型学习去噪──训练它从带噪图中删除少量噪音,再反向重复一千次,就得到图像生成器──
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 07 (U-Net), Phase 1 Lesson 06 (Probability), Phase 3 Lesson 06 (Optimizers)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 07 课（U-Net），阶段 1 第 06 课（概率），阶段 3 第 06 课（优化器）
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Önüne gelen gürültü sürecini çıkar `x_0 -> x_1 -> ... -> x_T`Ve neden kapalı biçim olduğunu açıklayın.`q(x_t | x_0)`t için geçerli
-- Her adımda eklenen gürültüyü geriye çeviren ve saf gürültüden görüntüye geriye giden bir örnekleme hedefi uygulayın.
-- Zaman koşullu bir U-Net oluşturun (CPU'da eğitilmek için yeterince küçük) herhangi bir zaman aşamasında gürültüyi tahmin eder
-- DDPM ve DDIM örneklemesi arasındaki farkı ve her biri uygun olduğunda açıklayın (Leçon 23 akış eşleşmesini ve derinlikteki düzeltilmiş akışı kapsar)
+- 推导前向加噪过程 `x_0 -> x_1 -> ... -> x_T`, açıklama açıklama`q(x_t | x_0)`Neden istedikleri için yapıldı ?
+- DDPM 风格训练目标, her adımla katılan gürültüye geri dönmek, ve saf gürültüden görüntüye adım adım geri dönmek
+- Zaman şartıyla U-Net oluşturun. CPU'da çalışmak için yeterince küçük.
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
 
-## Sorun
+## 问题(Problem)
 
-GAN'lar tek çekim oluşturur: gürültü içeri, görüntü dışarı, bir ileri geçiş. Hızlı ve eğitilmesi zor. Diffüzyon modelleri tekrar tekrar üretir: saf gürültüden başlayarak, küçük adımlarla denetleştirir, görüntü ortaya çıkar. Yavaş ve kolay eğitilmektedirler. Son beş yıldır son özellik baskın olmuştur: küçük bir ekip bir difüzyon modeli eğitime ve makul örnekler alabilir; GAN eğitimi yıllarca başarısız koşularda öğrenilen bir meslektir.
+GAN bir kez üretimi: giriş gürültüsü, çıkış görüntü, sadece bir kez ileri doğru yayılması gerekir. Bu hızla, ama zor eğitimlidir. Yayınlanma modeli Genereasyon: saf gürültüden başlayarak, küçük adımlarla gürültüye, görüntüler yavaşça ortaya çıkar.
 
-Eğitim istikrarının ötesinde, difüzyonun tekrarlayıcı yapısı modern görüntü üretimi yapan her şeyi açar: metin koşullandırması, boyalama, görüntü düzenleme, süper çözünürlük, kontrol edilebilir stil. Örnekleme döngüsünün her aşaması yeni bir kısıtlama enjeksiyonu için bir yer. Bu kanca, Stable Diffusion, Imagen, DALL-E 3, Midjourney ve kullanacağınız her kontrol edilebilir görüntü modeli'nin nedenini gösteriyor.
+Stabillik eğitimi dışında, yayılma çağlar yapısı da modern görüntü üretimi çeşitli yeteneklerini mümkün kıldı: metin koşulları, görüntü düzeltmeleri, düzenleme, aşırı çözünürlük ve kontrol edilebilir biçimler.
 
-Bu ders minimal DDPM'yi oluşturur: ileri gürültü, geriye denoizing, eğitim döngüsü. Bir sonraki ders (Stable Diffusion) onu bir VAE, bir metin kodlayıcı ve sınıflandırıcısız rehberlik ile bir üretim sistemine bağlar.
+Bu ders en az gürültü çıkartma yayılma olasılığı modeli oluşturmak için: Önceki yönde gürültü çıkartma, geri yönde gürültü çıkartma ve eğitim döngüsü.
 
-## Anlaşım
+## 概念(Konsep)
 
-### İlerleme süreci
+### 前向过程 (İlerleme süreci)
 
-Bir resim çek .`x_0`Biraz Gaussian gürültüsü ekle .`x_1`Biraz daha ekleyip alacağız .`x_2`T adımlarını devam ettir .`x_T`Bu, saf Gaussian gürültüsünden neredeyse ayırt edilemez.
+取图像 `x_0`, az miktarda yüksek ses alıyorum .`x_1`Bir kere daha al .`x_2`❖ Sürekli$T$步, until `x_T`- Tam yüksek sesle neredeyse hiç fark edilemiyor.
 
-```
-q(x_t | x_{t-1}) = N(x_t; sqrt(1 - beta_t) * x_{t-1},  beta_t * I)
-```
-
-`beta_t`T=1000 adım üzerinde tipik olarak 0.0001'den 0.02'e kadar doğrusal küçük bir varyansa programıdır.
-
-### Kapalı atlama
-
-Bir adım sonra gürültü eklemek Markov zinciri, ama matematik katlanır: örnekleyebilirsiniz `x_t`Doğrudan `x_0`Bir adımdan sonra.
-
-```
-Define alpha_t = 1 - beta_t
-Define alpha_bar_t = prod_{s=1..t} alpha_s
-
-Then:
-  q(x_t | x_0) = N(x_t; sqrt(alpha_bar_t) * x_0,  (1 - alpha_bar_t) * I)
-
-Equivalently:
-  x_t = sqrt(alpha_bar_t) * x_0 + sqrt(1 - alpha_bar_t) * epsilon
-  where epsilon ~ N(0, I)
+```math
+q(x_t \mid x_{t-1}) = \mathcal{N}\left(x_t; \sqrt{1 - \beta_t} \, x_{t-1}, \; \beta_t I\right)
 ```
 
-Bu tek denklem, yaymanın pratik olmasının tek nedeni.`t`, örnek`x_t`Doğrudan `x_0`, ve tek bir adımla tren  tüm Markov zincirinin simülasyonu gerekmiyor.
+`beta_t`Bu, genellikle küçük bir değişikliğin bir grupudur.$T=1000$步内 0.0001 线性 增加到 0.02── her adım küçük bir sinyal kısaltmak, yeni bir gürültü aşılamak
 
-### Geri dönüşüm süreci
+### 闭式跳转 (Kapatılmış atlama)
 
-Önüme doğru ilerleme süreci sabit.`p(x_{t-1} | x_t)`Bu, sinir ağının öğrendiği şeydir.`x_{t-1}`Doğrudan; gürültüyü tahmin ediyorlar `epsilon`T adımında eklenir ve matematik çıkarır `x_{t-1}`- Bu yüzden.
+                                                                                                                                                                                                                                                              `x_0`采样 `x_t`- Evet.
+
+```math
+\begin{aligned}
+&\text{Define } \alpha_t = 1 - \beta_t \\
+&\text{Define } \bar{\alpha}_t = \prod_{s=1}^{t} \alpha_s \\[6pt]
+&\text{Then: } q(x_t \mid x_0) = \mathcal{N}\left(x_t; \sqrt{\bar{\alpha}_t} \, x_0, \; (1 - \bar{\alpha}_t) I\right) \\[6pt]
+&\text{Equivalently: } x_t = \sqrt{\bar{\alpha}_t} \, x_0 + \sqrt{1 - \bar{\alpha}_t} \, \epsilon \quad \text{where } \epsilon \sim \mathcal{N}(0, I)
+\end{aligned}
+```
+
+Bu yöntemin yaygın olarak kullanılmasının nedeni de bu yöntemdir.`t`Doğrudan .`x_0`采样 `x_t`, bir adım tamamlamak için, tüm bir Markov zinciri simgelemek gerekmez.
+
+### 反向过程 (Başka yönlü süreç)
+
+Ön yönü sabit, sinir ağı öğrenmek ters yönüdür.`p(x_{t-1} | x_t)`◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊`x_{t-1}`,                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $t$步加入的噪音  步加入的噪音  步加入的噪音 `epsilon`, yeniden matematik formulesinin tarafından yönlendirilir .`x_{t-1}`- Evet.
 
 ```mermaid
 flowchart LR
-    X0["x_0<br/>(clean image)"] --> Q1["q(x_t|x_0)<br/>add noise"]
-    Q1 --> XT["x_t<br/>(noisy)"]
+    X0["x_0<br/>（干净图像）"] --> Q1["q(x_t|x_0)<br/>加噪"]
+    Q1 --> XT["x_t<br/>（带噪）"]
     XT --> MODEL["model(x_t, t)"]
-    MODEL --> EPS["predicted epsilon"]
-    EPS --> LOSS["MSE against<br/>true epsilon"]
+    MODEL --> EPS["预测的 epsilon"]
+    EPS --> LOSS["与真实 epsilon<br/>计算 MSE"]
 
-    XT -.->|sampling| STEP["p(x_{t-1}|x_t)"]
+    XT -.->|采样| STEP["p(x_{t-1}|x_t)"]
     STEP -.-> XT1["x_{t-1}"]
-    XT1 -.->|repeat 1000x| X0S["x_0 (sampled)"]
+    XT1 -.->|重复 1000 次| X0S["x_0（采样结果）"]
 
     style X0 fill:#dcfce7,stroke:#16a34a
     style MODEL fill:#fef3c7,stroke:#d97706
@@ -74,22 +71,22 @@ flowchart LR
     style X0S fill:#dbeafe,stroke:#2563eb
 ```
 
-### Eğitim kaybı
+### 训练损失 (öğrenme kaybı)
 
-Her eğitim aşaması için:
+Her antrenman aşaması:
 
-1. Gerçek bir görüntü örneklemesi `x_0`- Evet .
-2. Zaman aşamasını örnekleyin `t`[1, T'den] eşit olarak.
-3. Örnek gürültü`epsilon ~ N(0, I)`- Evet .
-4. Hesaplama`x_t = sqrt(alpha_bar_t) * x_0 + sqrt(1 - alpha_bar_t) * epsilon`- Evet .
-5. Önceden tahmin et .`epsilon_theta(x_t, t)`Ağla.
-6. En azı `|| epsilon - epsilon_theta(x_t, t) ||^2`- Evet .
+1. 采样真实图像 `x_0`- Evet.
+2. - Evet .$[1, T]$均采样时间步 `t`- Evet.
+3. 采样噪音 `epsilon ~ N(0, I)`- Evet.
+4. 计算 `x_t = sqrt(alpha_bar_t) * x_0 + sqrt(1 - alpha_bar_t) * epsilon`- Evet.
+5. Web tahminleri kullan`epsilon_theta(x_t, t)`- Evet.
+6. En küçük şey .`|| epsilon - epsilon_theta(x_t, t) ||^2`- Evet.
 
-Neural ağ her zamanki gürültüyü tahmin etmeyi öğrenir. Kayıp MSE.
+仅此而已──神经网络学会预测任意时间步的噪音,损失是均方误差──MSE,没有对抗博、崩或振荡──
 
-### Örnekleme (DDPM)
+### DDPM 采样器 (DDPM)
 
-Yaratmak için: `x_T ~ N(0, I)`Ve bir adım sonra geriye doğru yürüyüşe devam et.
+Hayatım, hayatım`x_T ~ N(0, I)`Çıkış, adım adım ileriye doğru ilerleme.
 
 ```
 for t = T, T-1, ..., 1:
@@ -99,34 +96,34 @@ for t = T, T-1, ..., 1:
 return x_0
 ```
 
-Anahtar şu ki, ters koşul genel olarak kapalı biçimde bilinmese de, bu özel Gaussian ileri süreci için öyle.
+Önemli olan şu ki: Genel durumlarda ters yönlü koşulların dağılımı bilinen bir kapalı biçimde bulunmaz, ancak belirli bir yüksek yönlü süreç için karmaşık bir dizi vardır.
 
-### Neden 1000 adım atıyorsun?
+### Neden 1000 adım?
 
-Önceki gürültü programı seçilir, böylece her adım, geri adım neredeyse Gaussian olması için yeterli gürültü ekler. Çok az adım ve geri adım Gaussian'dan uzak, ağ iyi bir şekilde modelleyebilir. Çok fazla adım ve örnekleme giderek azalır kazanç ile pahalı hale gelir. T = 1000 bir çizgi programı DDPM varsayılanıdır.
+Ön tarafa ses düzenlemesi, her adımın katıldığı gürültüyi yeterince az hale getirir.$T=1000$配线性调度是 DDPM 默认设置──
 
-### DDIM: 20 kat daha hızlı örnekleme
+### DDIM:采样加速 20倍 (DDIM: 20 kat daha hızlı örnekleme)
 
-DIM (Song et al., 2020) yeniden eğitim almadan zaman adımlarını atlayan bir belirleyici ters süreç tanımlar. DDIM ile 50 adımdan örnek almak yaklaşık 1000 adım DDPM kalitesini verir. Her üretim sistemi DDIM veya daha hızlı bir variansı kullanır (DPM-Solver, Euler ataları).
+訓練相同,采样改变──去噪散隐式模型(Denizing Diffusion Implicit Model,DDIM;Song等,2020) kesinlik ve ters yön sürecini tanımladı, zaman aşamasında atlamak için ağırlıklı eğitim gerekmez──DDIM'in 50 adımlı tarzı DDPM'nin 1000 adımlı kalitesine yakındır── üretim sistemleri DDIM veya daha hızlı değişkenleri kullanır, örneğin DPM-Solver、Euler 祖先采样──
 
-### Zaman şartlandırması
+### 时间条件(Saat koşullaması)
 
-Ağ `epsilon_theta(x_t, t)`Modern difüzyon modelleri enjekte eder.`t`Sinusoidal zaman gömülmeleri (transformatörlerde konum kodlaması gibi aynı fikir) ile, her U-Net seviyesindeki özellik haritalarına eklenir.
+网络 `epsilon_theta(x_t, t)`需要知道正在为什么时间步走噪音――现代扩散模型通过正弦时间嵌入注入 `t`, düşünce ve Transformer'ın konum kodlaması aynı, U-Net'e eklenir.
 
 ```
 t_embedding = sinusoidal(t)
 feature_map += MLP(t_embedding)
 ```
 
-Zaman koşullandırılmadan ağ, işlevsel ancak daha az örnek verimli olan ses seviyesini görüntüden tahmin etmek zorunda.
+ zaman koşulları olmadan, ağ, görüntüden ses seviyesini tahmin etmelidir, ancak örnek verimliliği çok daha düşüktür.
 
 ```figure
 cv-diffusion-image
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Ses programı
+### 第 1 步:噪声调度(Adım 1: Ses programı)
 
 ```python
 import torch
@@ -150,9 +147,9 @@ def precompute_schedule(betas):
 schedule = precompute_schedule(linear_beta_schedule(T=1000))
 ```
 
-Bir kez önceden hesaplayın, eğitim ve örnekleme sırasında indeksle toplayın.
+预计算一次,训练与采样时按索引提取──
 
-### Adım 2: Önceki yayılma (q_sampl)
+### 第 2 步:前向扩散(Adım 2: Önceki yayılma, örnek)
 
 ```python
 def q_sample(x0, t, noise, schedule):
@@ -161,9 +158,9 @@ def q_sample(x0, t, noise, schedule):
     return sqrt_a * x0 + sqrt_one_minus_a * noise
 ```
 
-Tek satırlı kapalı form.`t`Zaman aşamaları bir seri, partideki her görüntü için bir tane.
+Bir açıklama.`t`Bu, bir zaman aşamasında, bir zaman aşamasında, bir zaman aşamasında, bir zaman aşamasında, bir zaman aşamasında, bir zaman aşamasında, bir zaman aşamasında, bir zaman aşamasında, bir zaman aşamasında, bir zaman aşamasında, bir zaman aşamasında, bir zaman aşamasında, bir zaman aşamasında, bir zaman aşamasında, bir zaman aşamasında, bir zaman aşamasında, bir zaman aşamasında, bir zaman aşamasında, bir zaman aşamasında, bir zaman aşamasında, bir zaman aşamasında, bir kez daha.
 
-### Adım 3: Küçük bir zaman koşullu U-Net
+### 第 3 步:带时间条件的微型 U-Net(Adım 3: Küçük bir zaman koşullu U-Net)
 
 ```python
 import torch.nn as nn
@@ -207,9 +204,9 @@ class TinyUNet(nn.Module):
         return self.dec2(d2)
 ```
 
-İki seviye U-Net, zaman koşullandırması ile şişe boynunda enjekte edilir.
+双层 U-Net, 瓶处注入时间条件―― gerçek görüntü işleme sırasında derinliği ve genişliğini artırmak―
 
-### 4. Adım: Eğitim döngüsü
+### 第 4 步: eğitim döngüsü (Düşünme döngüsü)
 
 ```python
 def train_step(model, x0, schedule, optimizer, device, T=1000):
@@ -227,9 +224,9 @@ def train_step(model, x0, schedule, optimizer, device, T=1000):
     return loss.item()
 ```
 
-Bu eğitim döngüsü, hiçbir GAN oyunu, özel bir kayıp, tek bir MSE çağrısı.
+İşte tam bir eğitim döngüsü. GAN yok, özel bir kayıp yok, sadece bir kez MSE kullanmak.
 
-### Adım 5: Örnekleme (DDPM)
+### 第 5 步:DDPM 采样器(Adım 5: Örnekçi, DDPM)
 
 ```python
 @torch.no_grad()
@@ -252,9 +249,9 @@ def sample(model, schedule, shape, T=1000, device="cpu"):
     return x
 ```
 
-Gerçek kodda bunu DDIM 50 adımlı örnekleme cihazı ile değiştirirsin.
+1000 defa önde yayılmaya yönelik bir örnek üretmek.
 
-### Adım 6: DDIM örnekleme (deterministik, ~ 20 kat daha hızlı)
+### 第 6 步:DDIM 采样器,确定性且约快 20 倍(Adım 6: DDIM örneklemesi, belirleyici, ~20x daha hızlı)
 
 ```python
 @torch.no_grad()
@@ -263,7 +260,7 @@ def sample_ddim(model, schedule, shape, steps=50, T=1000, device="cpu", eta=0.0)
     x = torch.randn(shape, device=device)
     alphas_cumprod = schedule["alphas_cumprod"].to(device)
 
-    ts = torch.linspace(T - 1, 0, steps + 1).long()
+    ts = torch.linspace(T - 1, -1, steps + 1).round().long()
     for i in range(steps):
         t = ts[i]
         t_prev = ts[i + 1]
@@ -279,11 +276,11 @@ def sample_ddim(model, schedule, shape, steps=50, T=1000, device="cpu", eta=0.0)
     return x
 ```
 
-`eta=0`tam olarak belirleyici (aynı gürültü giriş her zaman aynı çıkış üretir). `eta=1`DDPM'yi kurtarır.
+调度在 `t_prev = -1`Son adım, son adım.`a_prev = 1.0`, geri dönme , kalmamış gürültü temizliği`x0_pred`- Evet.`eta=0`完全确定, the same noise input always produce the same output──当调度访问每时间步`steps=T`) zaman,`eta=1`DDPM'yi yeniden başlatmak.
 
-## Kullan
+## 实际应用(Use It)
 
-Üretim işlerinde kullanın `diffusers`- ...
+生产工作使用 `diffusers`- ...
 
 ```python
 from diffusers import DDPMScheduler, UNet2DModel
@@ -292,39 +289,39 @@ unet = UNet2DModel(sample_size=32, in_channels=3, out_channels=3, layers_per_blo
 scheduler = DDPMScheduler(num_train_timesteps=1000)
 ```
 
-Kütüphane hazır programlayıcıları (DDPM, DDIM, DPM-Solver, Euler, Heun), yapılandırılabilir U-Nets, metin-resim ve resim-resim için boru hattları ve LoRA ince ayarlama yardımcıları gönderir.
+Bu kitle mevcut düzenleyici (DDPM、DDIM、DPM-Solver、Euler、Heun) 、 U-Net、文生图和图生图流水线,以及低排适配 (Low-Rank Adaptation, LoRA)
 
-Araştırma için.`k-diffusion`(Katherine Crowson) en sadık referans uygulamalar ve en iyi örnekleme varianlarına sahiptir.
+Araştırma sırasında,Katherine Crowson'ın `k-diffusion`提供最忠实的参考实现和最好的采样变体──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
+本课产 出:
 
-- `outputs/prompt-diffusion-sampler-picker.md` kalite hedefine, gecikme bütçesine ve şartlandırma türüne göre DDPM / DDIM / DPM-Solver / Euler'i seçen bir istek.
-- `outputs/skill-noise-schedule-designer.md` T ve hedef bozukluk seviyesini vererek, bir çizgi, cosine veya sigmoid beta programı üreten bir beceri, ayrıca zaman içinde sinyal-gürültü oranının teşhis planları.
+- `outputs/prompt-diffusion-sampler-picker.md`Bu nedenle, bu konuda bir daha fazla bilgi almak için lütfen lütfen lütfen lütfen www.dpm.com adresine başvurun.
+- `outputs/skill-noise-schedule-designer.md`: belirlenmiş T ile hedef yıkım derecesi, doğurma 線性、余弦 veya sigmoid beta 调度, ve zamanla değişen ses oranı teşhis grafikleri becerileri
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **(Easy)**Önümüzdeki süreci görselleştirin: Bir görüntü ve bir çizgi alın `x_t`- ...`t in [0, 100, 250, 500, 750, 1000]`- Bunu kontrol et .`x_1000`saf Gaussian sesi gibi görünüyor.
-2. **(Medium)**TinyUNet'i 20 dönem boyunca sentetik döngüler verisi üzerinde eğit ve 16 döngü örnekleyin. DDPM (1000 adım) ve DDIM (50 adım) örneklemesini karşılaştırın.
-3. **(Hard)**Kosine gürültü programını uygula (Nichol & Dhariwal, 2021):`alpha_bar_t = cos^2((t/T + s) / (1 + s) * pi / 2)`Aynı modeli çizgi ve kozin çizelgeleri ile çalıştırın ve kozin düşük adım sayısında daha iyi örnekler verdiğini gösterin.
+1. **（简单）**Görüşme ön yönü: Çizim yapın`t in [0, 100, 250, 500, 750, 1000]`时的 `x_t`,验证 `x_1000`- Tam yüksek ses gibi görünüyor.
+2. **（中等）**Synthetic Round Database üzerinde eğitim MiniUNet 20 个轮次,采样 16 个圆形――DDPM ((1000 步) vs DDIM ((50 步) karşılaştır: Aynı gürültü tohumundan kaynaklanan benzer bir görüntü oluşur mu?
+3. **（困难）**实现余弦噪音调度(Nichol 与 Dhariwal,2021):`alpha_bar_t = cos^2((t/T + s) / (1 + s) * pi / 2)`◊ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Forward process | "Add noise over time" | Fixed Markov chain that corrupts an image into Gaussian noise over T steps |
-| Reverse process | "Denoise step by step" | Learned distribution that walks back from noise to image |
-| Epsilon prediction | "Predict the noise" | The training target: `epsilon_theta(x_t, t)` predicts the noise added at step t |
-| Beta schedule | "Noise amounts" | Sequence of T small variances that define how much noise enters per step |
-| alpha_bar_t | "Cumulative retain factor" | Product of (1 - beta_s) up to time t; bigger t means less signal left |
-| DDPM sampler | "Ancestral, stochastic" | Samples each x_{t-1} from its conditional Gaussian; 1000 steps |
-| DDIM sampler | "Deterministic, fast" | Rewrites sampling as a deterministic ODE; 20-100 steps with similar quality |
-| Time conditioning | "Tell the model which t" | Sinusoidal embedding of t injected into the U-Net so it knows the noise level |
+| 前向过程（Forward process） | “逐步加噪” | 在 $T$ 步内将图像破坏成高斯噪声的固定马尔可夫链 |
+| 反向过程（Reverse process） | “逐步去噪” | 从噪声逐步回到图像的学习分布 |
+| 噪声预测（Epsilon prediction） | “预测噪声” | 训练目标：`epsilon_theta(x_t, t)` 预测第 $t$ 步加入的噪声 |
+| Beta 调度（Beta schedule） | “噪声量” | $T$ 个小方差组成的序列，定义每步加入多少噪声 |
+| $\bar{\alpha}_t$ | “累计保留因子” | 到时间 $t$ 为止 $(1 - \beta_s)$ 的乘积，$t$ 越大，剩余信号越少 |
+| DDPM 采样器（DDPM sampler） | “祖先采样、随机” | 从条件高斯分布采样每个 $x_{t-1}$，共 1000 步 |
+| DDIM 采样器（DDIM sampler） | “确定、快速” | 将采样改写为确定性常微分方程（ODE），20–100 步即可获得相近质量 |
+| 时间条件（Time conditioning） | “告诉模型哪个 t” | 将 $t$ 的正弦嵌入注入 U-Net，让它知道噪声水平 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Denoising Diffusion Probabilistic Models (Ho et al., 2020)](https://arxiv.org/abs/2006.11239) yayımı pratik yapan ve FID'de GAN'ları yenen kağıt
-- [Improved DDPM (Nichol & Dhariwal, 2021)](https://arxiv.org/abs/2102.09672) Kosinus programı ve v parametreleme
-- [DDIM (Song, Meng, Ermon, 2020)](https://arxiv.org/abs/2010.02502) gerçek zamanlı sonuçlandırmayı mümkün kılan belirleyici örnekleme
-- [Elucidating the Design Space of Diffusion (Karras et al., 2022)](https://arxiv.org/abs/2206.00364) her difüzyon tasarım seçeneğinin tek bir görünümü; mevcut en iyi referans
+- [去噪扩散概率模型（Ho 等，2020）](https://arxiv.org/abs/2006.11239): yayılmasını mümkün kılmak ve FID'e GAN'ı yenmek için
+- [改进 DDPM（Nichol 与 Dhariwal，2021）](https://arxiv.org/abs/2102.09672):余弦调度与 v 参数化
+- [DDIM（Song、Meng、Ermon，2020）](https://arxiv.org/abs/2010.02502)Bu, gerçekte bir karar alma makinesi haline getirir.
+- [阐明扩散模型的设计空间（Karras 等，2022）](https://arxiv.org/abs/2206.00364)Birlikte:统一审视各种扩散设计选择,是当前最佳参考

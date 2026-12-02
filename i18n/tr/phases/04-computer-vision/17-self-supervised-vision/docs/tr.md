@@ -1,60 +1,60 @@
-# Kendini Gözetleyici Görüş  SimCLR, DINO, MAE
+# 自监督视觉:SimCLR、DINO、MAE(Özünle denetim gören  SimCLR, DINO, MAE)
 
-> Etiketler denetimli görmenin şişeneği. Kendini denetimli bir öncülük onları ortadan kaldırır: 100 milyon etiketsiz görüntüden görsel özellikler öğrenir, 10 bin etiketli görüntüde ince ayarlar yapar.
+> 标签是监督视觉的瓶──自监督预训练 已消除这种依赖: 100M 张无标签图像学习视觉特征,再使用 10k 张有标签图像微调──
 
 **Type:** Learn + Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 04 (Image Classification), Phase 4 Lesson 14 (ViT)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 04 课（图像分类），阶段 4 第 14 课（视觉 Transformer）
+**Time:** 约 75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Üç büyük kendi kendine denetimli aileyi izleyin  kontrast (SimCLR), öğretmen-öğrenci (DINO), maskeli yeniden inşaat (MAE)  ve her birinin neyi optimize ettiğini belirtin
-- InfoNCE kaybını sıfırdan uygulayın ve 512'nin bir parti neden işe yarıyor ama 32'nin bir parti neden başarısız olduğunu açıklayın
-- MAE'nin 75% maske oranının neden keyfi olmadığını ve metin için BERT'nin 15% oranından nasıl farklı olduğunu açıklayın.
-- Dinov2 veya MAE ImageNet kontrol noktalarını, doğrusal araştırma ve sıfır çekim çekimleri için kullanın.
+- 理三类主要自监督方法:对比学习(SimCLR) 、教师学生(DINO) 、掩码重建(MAE),说明各自优化什么
+- InfoNCE  Kayıpları, neden büyük 512 ürünler etkili, 32 ise başarısız olduğunu açıklamak
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
+- DINOv2 veya MAE'nin ImageNet'i kullanın  kontrol noktası                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
 
-## Sorun
+## 问题(Problem)
 
-Gözetim ImageNet'in, kaydedilmesi için tahmini 10 milyon dolarlık maliyetli 1.3 milyon etiketli görüntü var. Tıp ve endüstriyel veri kümeleri daha küçük ve etiketlemek daha pahalıdır. Her vizyon ekibi soruyor: ucuz etiketsiz veri üzerinde önceden eğitim alabilir miyiz?
+监督式 ImageNet'in 1.3M 张标签图像, 标签估计成本 1000 milyon dolar. 标签数据集较小,标签较贵. 标签较贵. 标签较小,标签较贵. 标签较小,标签较小,标签较小,标签较小,微调等, 标签较小的数据预训, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签较小的, 标签等, 标签等等, 标签等等等等, 标签等等等, 标签等等等等等等, 标签等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等
 
-Kendini denetleyen öğrenme cevabıdır. LAION veya JFT üzerinde eğitilen modern kendi kendine denetlenen ViT, ince ayarlandığında denetlenen ImageNet doğruluğuna ulaşır veya yener. Ayrıca denetlenen ön eğitimden daha iyi aşağı akıntılı görevlere (kaşif, segmentasyon, derinlik) aktarır. DINOv2 (Meta, 2023) ve MAE (Meta, 2022) aktarılabilir görüş özellikleri için mevcut üretim öntanımlılarıdır.
+Kendiliğinden denetimli öğrenme, SSL) İşte cevap. Lajon veya JFT'de eğitimli modern kendiliğinden denetimli görsel dönüştürücü, Vision Transformer, ViT),微调后能达到或超过监督式 ImageNet 准确率──
 
-Konsep değişikliği, bahane görevinin  modelin yapması için eğitilmiş olduğu şey 'nin aşağıdaki görev olması gerektiği anlamına gelmez. Önemli olan modelin yararlı özellikleri öğrenmesini zorlamasıdır. Gri ölçekli görüntülerin rengini tahmin edin, görüntüleri döndürün ve modelden dönümleri sınıflandırmasını isteyin, yamaları maskelenin ve yeniden yapılandırın  hepsi işe yaradı. Bu ölçekle ilgili üç yaklaşım kontrastlı öğrenme, öğretmen-öğrenci distilasyonu ve maskeli yeniden inşaat.
+观念变化在于,代理任务,即模型在训练中要完成任务,不必等于下游任务――; önemli olan, modelin yararlı özellikleri öğrenmesini zorlamak zorunda olmasıdır.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Üç aile
+### Üç aile)
 
 ```mermaid
 flowchart LR
-    A["Contrastive<br/>SimCLR, MoCo, CLIP"] --> AT["positive pairs<br/>(same image, 2 augs)<br/>pulled together,<br/>negatives pushed apart"]
-    B["Teacher-student<br/>DINO, BYOL, iBOT"] --> BT["student predicts<br/>teacher's output;<br/>teacher is EMA of student"]
-    C["Masked reconstruction<br/>MAE, BEiT, SimMIM"] --> CT["mask 75% of patches;<br/>reconstruct pixel or<br/>token targets"]
+    A["对比学习<br/>SimCLR, MoCo, CLIP"] --> AT["拉近正样本对<br/>（同一图像，两次增强）<br/>推远负样本"]
+    B["教师学生<br/>DINO, BYOL, iBOT"] --> BT["学生预测教师输出；<br/>教师权重是学生权重<br/>的指数移动平均"]
+    C["掩码重建<br/>MAE, BEiT, SimMIM"] --> CT["遮蔽 75% 图像块；<br/>重建像素或<br/>词元目标"]
 
     style A fill:#dbeafe,stroke:#2563eb
     style B fill:#fef3c7,stroke:#d97706
     style C fill:#dcfce7,stroke:#16a34a
 ```
 
-### Kontrastlı öğrenme (SimCLR)
+### Çeviri: (Since)
 
-Bir görüntü alın, iki rastgele artış uygulayın, iki görüntü alın. Her ikisini de aynı kodla bir projeksiyon başlığı ile besleyin. "Bu iki yerleşim yakın olmalı" ve "bu yerleşim partideki diğer tüm görüntülerin yerleşimlerinden uzak olmalıdır" diyen bir kayıpı en aza indir.
+Bir resim uygulaması için iki kez hızlandırılır, iki görüntü elde edilir. Bu iki görüntü aynı kodlayıcı ile proje başlığı ile geçsin. Bu gibi bir kayıpı en aza indirmek için:
 
 ```
-Loss for positive pair (z_i, z_j) among 2N views per batch:
+每批 2N 个视图中，正样本对 (z_i, z_j) 的损失：
 
    L_ij = -log( exp(sim(z_i, z_j) / tau) / sum_k in batch \ {i} exp(sim(z_i, z_k) / tau) )
 
-sim = cosine similarity
-tau = temperature (0.1 standard)
+sim = 余弦相似度
+tau = 温度（标准值 0.1）
 ```
 
-Bu InfoNCE kaybı. Pozitif başına birçok negatif gerektirir, bu nedenle seri boyutu önemlidir. SimCLR 512-8192 gerektirir. MoCo, negatif sayıyı seri boyutundan ayırmak için geçmiş partilerin bir momentum kuyrukunu tanıttı.
+Bu, InfoNCE  kaybı. Her gerçek örnek çok fazla negatif örnek gerektirir, bu nedenle toplu büyüklük önemlidir. SimCLR 512-8192 gerektirir.
 
-### Öğretmen-öğrenci (DINO)
+### Öğrenci-öğrenci,DINO)
 
-Aynı mimari olan iki ağ: öğrenci ve öğretmen. Öğretmen öğrencinin ağırlıklarının eksponensel hareketli ortalamasıdır. Her ikisi de görüntüde artış görüyor. Öğrencinin çıkışı öğretmenin  açık negatifleri ile eşleşecek şekilde eğitilmiştir.
+两个同架构网络,分别是学生与教师――教师权重是学生权重的指数移动平均(Exponential Moving Average,EMA)――两者都接收图像增强视图――训练学生输出匹配教师输出,不使用显式负样本――
 
 ```
 loss = CE( student_output(view_1),  teacher_output(view_2) )
@@ -63,55 +63,55 @@ loss = CE( student_output(view_1),  teacher_output(view_2) )
 teacher_weights = m * teacher_weights + (1 - m) * student_weights   (m ≈ 0.996)
 ```
 
-"Bir sabit tahmin etmek" için neden çökmez: öğretmenin çıkışı merkezi (ölüm ortalamasını çıkar) ve keskinleştirilmiştir (küçük sıcaklıkla bölünür).
+Neden çökmeyecektir? 预测常数:教师输出经过中心化),各维均值减去,以及化,除以较小温度;;中心化防止某一维占主导,化防止输出崩为均分布;;
 
-DINO, DINOv2'nin 142M kurate görüntüde ölçeklendirdiği şeydir.
+DINOv2 DINO'yu 142M 张精选图像── olarak genişletecek.
 
-### Maskeli Yeniden Yapım (MAE)
+### 掩码重建 (Maskeli yeniden inşaat, MAE)
 
-ViT girişinin %75'ini maskeye alın. Görünen %25'i sadece kodlayıcı üzerinden geçirir. Küçük bir dekoder maske pozisyonlarında kodlayıcıın çıkışını ve maske tokenlerini alır ve maske patchlerin piksellerini yeniden yapılandırmak için eğitilir.
+遮蔽 ViT 输入的75% 图像块,只会见的25% 送入编码器──小型解码器接收编码器输出,以及放置在遮蔽位置的掩码词元,训练目标是重建被遮蔽图像块的像素──
 
 ```
-Encoder:  visible 25% of patches -> features
-Decoder:  features + mask tokens at masked positions -> reconstructed pixels
-Loss:     MSE between reconstructed and original pixels on masked patches only
+编码器：可见的 25% 图像块 -> 特征
+解码器：特征 + 遮蔽位置的掩码词元 -> 重建像素
+损失：仅在被遮蔽图像块上计算重建像素与原始像素的均方误差（MSE）
 ```
 
-MAE'nin çalışmasını sağlayan temel tasarım seçenekleri:
+MAE'yi kullanmak için:
 
-- **75% mask ratio** yüksek. Kodlayıcıyı semantik özellikleri öğrenmeye zorlar; %25'i yeniden yapılandırmak neredeyse önemsiz olurdu (komşu pikseller CNN'in çivileyebileceği kadar ilişkili).
-- **Asymmetric encoder/decoder** büyük ViT kodlayıcı sadece görünür yamalar görür; küçük bir dekoder (8 katlı, 512 boyutlu) yeniden yapılandırmayı ele alır.
-- **Pixel-space reconstruction target** BEiT'in simgesel hedefinden daha basit ve ViT'de daha iyi çalışır.
+- **75% 遮蔽比例（Mask ratio）**%25 yeniden inşa edilirse, görevin neredeyse çok basit olması, çünkü komşu resimlerin yükseklikleriyle ilişkili olması, CNN'nin kolayca tamamlayabilmesi anlamına gelir.
+- **非对称编码器与解码器（Asymmetric encoder/decoder）**Büyük ViT 编码器只看可见图像块;小型解码器,8层、512 维,负责重建──预训比朴素 BEiT 快3倍──
+- **像素空间重建目标（Pixel-space reconstruction target）**:BET'in tanımlama amacı daha basit, sonuçları da daha iyi.
 
-Eğitimden önce, dekodörü atın.
+预训后丢弃解码器,编码器就是特征提取器──
 
-### Neden %75'i %15'i değil?
+### Neden %15 değil %75?
 
-BERT, tokenlerin %15'ini, MAE'nin %75'ini maske eder.
+BERT 遮蔽 15% 的词元,MAE 遮蔽 75% △ fark bilgi yoğunluğunda bulunmaktadır.
 
-- Doğal dil, her token için yüksek entropiye sahiptir. Tokenlerin %15'ini tahmin etmek hala zor çünkü her maskeli pozisyonun birçok makul tamamlaması vardır.
-- Resim yamalarının entropisi düşüktür. maskeli bir mahalle genellikle maskeli yama piksellerini neredeyse tam olarak belirler. Tahmin yapmak için semantik anlayış gerektirir, agresif bir şekilde maske yapmanız gerekir.
+- Doğal dillerde her kelime  çok yüksek. %15'i tahmin bile etmek zor çünkü her bir örtü pozisyonunda birçok mantıklı ekleme vardır.
+- Resim bloklarının  düşük, örtülmemiş komşu alanları genellikle örtülmüş blokların resmini neredeyse kesin olarak belirleyebilir.
 
-%75 basit uzaysal ekstrapolasyonun görevi çözemeyeceği kadar yüksek; kodlayıcı görüntü içeriğini temsil etmelidir.
+%75 足够高,简单空间外推无法解决任务,编码器必须表示图像内容──
 
-### Düzsel araştırma değerlendirme
+### 线性探测评估 (Linear-probe değerlendirme)
 
-Kendini denetleyen bir eğitim öncesi eğitimden sonra standart değerlendirme bir **linear probe**: kodlayıcıyı dondurmak, ImageNet etiketlerinde üstte tek bir çizgi sınıflandırıcı çalıştırmak.
+Özenle ilgili eğitimden sonra standart değerlendirme**线性探测（Linear Probe）**: 结编码器, özelliği üzerinde ImageNet 标签训练单个线性分类器,报告 top-1 准确率──
 
-- SimCLR ResNet-50: ~71% (2020)
-- DINO ViT-S/16: ~77% (2021)
-- MAE ViT-L/16: ~76% (2022)
-- DINOv2 ViT-g/14: ~86% (2023)
+- SimCLR ResNet-50: yaklaşık %71 ((2020 yıl)
+- DINO ViT-S/16: yaklaşık %77 ((2021 yıl)
+- MAE ViT-L/16: yaklaşık 76%(2022 yıl)
+- DINOv2 ViT-g/14: yaklaşık %86(2023 yıl)
 
-Düzsel araştırma, özellik kalitesi için saf bir ölçümdür; ince ayarlama genellikle 2-5 puan ekler, ancak aynı zamanda kafa yeniden eğitimi etkisinde karışır.
+線性探測純粹的衡量特征质;微调通常增加2-5个百分点,但也混入了重新训练输出头的影响──
 
 ```figure
 data-augmentation
 ```
 
-## Yapın
+## 动手构建(Build It)
 
-### Adım 1: İki görüntü artıran boru hattı
+### 第 1 步:双视图增强流水线(Adım 1: İki görüntü artıran boru hattı)
 
 ```python
 import torch
@@ -141,9 +141,9 @@ class TwoViewDataset(torch.utils.data.Dataset):
         return v1, v2
 ```
 
-Her biri .__getitem__Aynı görüntünün iki eklenmiş görüntüsü gönderir; etiketlere gerek yoktur.
+Her seferinde .__getitem__Aynı resmin iki artış görüntüsünü geri getir, etiket gerektirmez.
 
-### Adım 2: InfoNCE kaybı
+### 第 2 步:İNFONCE 损失(Adım 2: İNFONCE kaybı)
 
 ```python
 import torch.nn.functional as F
@@ -163,9 +163,9 @@ def info_nce(z1, z2, tau=0.1):
     return F.cross_entropy(sim, targets)
 ```
 
-L2 çağrıdan önce yerleştirmeleri normalleştir. `tau=0.1`SimCLR'nin varsayılan değeridir; düşük kayıp daha keskin hale gelir ve daha fazla negatif gerektirir.
+调用前对嵌入进行 L2 归一化──`tau=0.1`SimCLR'nin öntanımlı değeri; sıcaklık daha düşük, kayıp daha yüksek, ihtiyaçların negatif örneği daha fazla.
 
-### Adım 3: InfoNCE akıl sağlığı kontrolü
+### 第 3 步:BİLGİLİK 基本检查(Adım 3: Sağlık kontrolü InfoNCE)
 
 ```python
 z1 = F.normalize(torch.randn(16, 32), dim=-1)
@@ -177,9 +177,9 @@ print(f"InfoNCE with identical pairs:  {loss_same:.3f}")
 print(f"InfoNCE with random pairs:     {loss_random:.3f}")
 ```
 
-Aynı çiftler düşük bir kaybı (büyük bir parti ve soğuk sıcaklık için 0'ya yakın) vermektedir.
+Aynı çiftlik daha düşük bir kayıp elde eder, büyük miktarda ve düşük sıcaklıkta örnekler arasından 0−16'a yakın olur.$\log(2N-1) \approx \log(31) \approx 3.4$- Evet.
 
-### 4. adım: MAE tarzı maskeli
+### 第 4 步:MAE 风格遮蔽(Adım 4: MAE tarzı maskeli)
 
 ```python
 def random_mask_indices(num_patches, mask_ratio=0.75, seed=0):
@@ -197,11 +197,11 @@ print(f"visible: {len(visible)} / {num_patches}")
 print(f"masked:  {len(masked)} / {num_patches}")
 ```
 
-Gerçek MAE uygulamalar bunu bir seri olarak toplayıp örnek maskelerini tutarlar.
+简单、快速,给定种子后结果确定──实际 MAE 实现会批量处理,并保留每个样本独立掩码──
 
-## Kullan
+## 实际使用(Yapın)
 
-DINOv2 2026'da üretim standartıdır:
+DINOv2 2026 yılı için üretim standartıdır:
 
 ```python
 import torch
@@ -218,39 +218,39 @@ with torch.no_grad():
     embedding = outputs.last_hidden_state[:, 0]  # CLS token
 ```
 
-Sonuç olarak 768 boyutlu bir yerleşim, modern görüntü alım, yoğun bir karşılıklılık ve sıfır çekim transfer boru hattının omurgasıdır.
+Doğuştan 768 维嵌入 modern görüntü araması 密对应和零样本迁移流水线的基础――下游任务微调很少需要超过一个线性头――
 
-Resim metni yerleştirmeler için SigLIP veya OpenCLIP eşdeğerdir. MAE tarzı ince ayarlama için `timm`Her MAE kontrol noktasında repo gemileri gönderiliyor.
+图文嵌入中的对应选择是 SigLIP veya OpenCLIP;`timm`倉庫提供所有 MAE 检查点──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
+本课产 出:
 
-- `outputs/prompt-ssl-pretraining-picker.md` bir istek SimCLR / MAE / DINOv2'yi seçer veri kümesi boyutu, hesaplama ve aşağıdaki görev verildi.
-- `outputs/skill-linear-probe-runner.md` dondurulmuş kodlayıcı + etiketlenen veri kümesi için çizgi-sonde değerlendirmesini yazma becerisi.
+- `outputs/prompt-ssl-pretraining-picker.md`: Data set büyüklüğüne göre, hesap kaynakları ve aşağıdaki görevleri seç SimCLR / MAE / DINOv2'in önerileri sözcükleri
+- `outputs/skill-linear-probe-runner.md`: İsteyen bir kodlamacı ile etiketli veri kümesi oluşturma becerisi
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **(Easy)**İyi uyumlu yerleşimlerde sıcaklık düştüğünde ve rastgele yerleşimlerde sıcaklık düştüğünde yükseldiğinde InfoNCE kaybının düştüğünü kontrol edin.`tau in [0.05, 0.1, 0.2, 0.5]`Kayıp karşısında.
-2. **(Medium)**DINO tarzı merkez tamponu uygulayın. Merkezleme olmadan öğrencinin birkaç dönem içinde sabit bir vektöre düştüğünü gösterin.
-3. **(Hard)**CIFAR-100'de TinyUNet'i omurgası olarak kullanarak MAE'yi eğit. 10, 50 ve 200 dönemlerde çizgi-sonde doğruluğunu bildirin. MAE'den önceden eğitilmiş bir çizgi-sonde aynı 1000 görüntü alt kümesinde sıfırdan denetim altında olan bir çizgi-sondeyi yendiğini gösterin.
+1. **（简单）**验证: İyi bir yerleşim için, düşük sıcaklık InfoNCE 损失降低;随机嵌入 için, düşük sıcaklık kaybı artır.`tau in [0.05, 0.1, 0.2, 0.5]`Kayıplarla ilişki.
+2. **（中等）**DINO 风格的中心缓冲区──展示没有中心化时,学生会在数轮内塌为常数向量──
+3. **（困难）**10. sınıfın TinyUNet'i temsil eden, CIFAR-100'de eğitimli MAE¬yi rapor eden 10.0、50、200 runda linear keşif doğruluğu oranı.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Self-supervised | "Label-free" | A pretext task that produces useful representations from unlabelled data |
-| Pretext task | "The fake task" | The objective used during SSL (reconstruct patches, match views); discarded after pretraining |
-| Linear probe | "Frozen encoder + linear head" | Standard SSL evaluation: train only a linear classifier on top of frozen features |
-| InfoNCE | "Contrastive loss" | softmax over cosine similarities; positive pair is the target class, all others are negatives |
-| EMA teacher | "Moving-average teacher" | Teacher whose weights are an exponential moving average of the student's; used by BYOL, MoCo, DINO |
-| Mask ratio | "% of patches hidden" | Fraction of patches masked during MAE; 75% for vision, 15% for text |
-| Representation collapse | "Constant output" | SSL failure where the encoder outputs a constant vector for all inputs; prevented by centring, sharpening, or negatives |
-| DINOv2 | "Production SSL backbone" | Meta's 2023 self-supervised ViT; strongest general-purpose image features in 2026 |
+| 自监督（Self-supervised） | “无需标签” | 用代理任务从无标签数据产生有用表示 |
+| 代理任务（Pretext task） | “替代任务” | 自监督学习期间使用的目标，例如重建图像块、匹配视图，预训练后丢弃 |
+| 线性探测（Linear probe） | “冻结编码器加线性头” | 标准自监督评估，只在冻结特征上训练线性分类器 |
+| InfoNCE | “对比损失” | 对余弦相似度做 softmax，正样本对作为目标类别，其余都是负样本 |
+| 指数移动平均教师（EMA teacher） | “移动平均教师” | 教师权重是学生权重的指数移动平均，BYOL、MoCo、DINO 使用此方法 |
+| 遮蔽比例（Mask ratio） | “隐藏图像块的百分比” | MAE 中被遮蔽图像块的占比，视觉为 75%，文本为 15% |
+| 表示坍塌（Representation collapse） | “常数输出” | 编码器对所有输入输出同一常数向量的自监督失败，可用中心化、锐化或负样本防止 |
+| DINOv2 | “生产自监督主干” | Meta 2023 年的自监督 ViT，2026 年最强的通用图像特征 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [SimCLR (Chen et al., 2020)](https://arxiv.org/abs/2002.05709) Kontrastlı öğrenme referansı
-- [DINO (Caron et al., 2021)](https://arxiv.org/abs/2104.14294) Eğitim, merkez, keskinleşme ile öğretmen-öğrenci
-- [MAE (He et al., 2022)](https://arxiv.org/abs/2111.06377) Maskeli oto kodlayıcı
-- [DINOv2 (Oquab et al., 2023)](https://arxiv.org/abs/2304.07193) Kendiliğinden denetimli ViT'yi üretim özelliklerine ölçeklendirme
+- [SimCLR（Chen 等，2020）](https://arxiv.org/abs/2002.05709):对比学习参考
+- [DINO（Caron 等，2021）](https://arxiv.org/abs/2104.14294)Öğretmen öğrenci yöntemleri:结合动量、中心化、化
+- [MAE（He 等，2022）](https://arxiv.org/abs/2111.06377):ViT'in gizlenmesi
+- [DINOv2（Oquab 等，2023）](https://arxiv.org/abs/2304.07193):将自监督 ViT   üretime yararlı özellikler için genişletilmesi

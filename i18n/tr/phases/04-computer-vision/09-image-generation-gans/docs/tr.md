@@ -1,36 +1,36 @@
-# Resim Yükleme  GAN
+# 图像生成:生成对抗网络(İzleme Yükümleri  GANlar)
 
-> Bir GAN, sabit bir oyunda iki sinir ağıdır. Biri çizer, biri eleştirir.
+> GAN, sabit kurallara göre, iki sinir ağıdır. Bir resim, bir yargıç, bir resim yargıçı kandırana kadar diğerleri birlikte ilerler.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 03 (CNNs), Phase 3 Lesson 06 (Optimizers), Phase 3 Lesson 07 (Regularization)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 03 课（卷积神经网络），阶段 3 第 06 课（优化器），阶段 3 第 07 课（正则化）
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Generatör ve ayrımcı arasındaki minimumx oyunu ve denge neden p_model = p_data ile karşılık geldiğini açıklayın.
-- PyTorch'te DCGAN uygulamak ve 60 satırdan az bir sürede tutarlı 32x32 sentetik görüntü oluşturmak için
-- GAN eğitimi üç standart hile ile istikrarlandır: beslenmeyen kayb, spektral norm, TTUR (iki kez güncelleme kuralı)
-- Sağlıklı bir yakınlık ve mod çöküşü, ossilasyon ve ayrımcı-kazanacakları tamamen ayırt eden eğitim eğrilerini okuyun
+-                                                                                                                                                                                                                                                               $p_{\text{model}} = p_{\text{data}}$
+- 60 行 PyTorch  DCGAN gerçekleştirmek için kullanılır, yapı连贯 32x32 合成 görüntü oluşturur
+- Üç standart teknik kullanın  GAN                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      
+- 阅读训练曲线,区分正常收、模式崩、振荡与判辨器完全获胜
 
-## Sorun
+## 问题(Problem)
 
-Sınıflandırma bir ağı görüntülerin etiketlere haritasını öğretir. Üretim sorunu tersine çevirir: aynı dağılımdan gelen gibi görünen yeni görüntülere örnek verin. Fark edebileceğiniz "doğru" bir çıkış yoktur; sadece taklit etmek istediğiniz bir dağılım vardır.
+Klasik öğretim ağı, görüntüyi etiket olarak haritalar ve bunun tersine, örnekler aynı dağılımın yeni görüntülerinden görünmektedir.
 
-Standart kayıp fonksiyonları (MSE, çapraz entropi) "Bu örnek gerçek dağılımdan geldi mi" ölçemez.Piksele hatayı en aza indirmek, gerçekçi örnekler değil, bulanık ortalamalar üretir.Kahrı öğrenmek: gerçek ile sahteyi ayırt etme görevi olan ikinci bir ağı eğitmek ve yargıcının yargıcısını jeneratörü itmek için kullanmak.
+標準損失関数, örneğin MSE 和交叉, bu örneğin gerçek dağılımdan olup olmadığını ölçemez.                                                                                                                                                                                                                                                 
 
-GAN'lar (Goodfellow et al., 2014) bu çerçeveyi tanımladı. 2018 yılına kadar StyleGAN fotoğraflardan ayırt edilemez 1024x1024 yüz üretmekteydi.
+Üretim: Generiatif Rastgele Ağlar, GANlar; Goodfellow vb., 2014 bu çerçeveyi kurdu. 2018 yılına kadar, StyleGAN ışığa ulaşarak 1024x1024 insan yüzünü ayırt etmek zor oldu. Daha sonra yayılma modeli kalite ve kontrol edilebilirlik konusunda öncü oldu, ancak birleştirme seçimi gibi yayılmak için kullanılabilir çeşitli teknikler, potansiyel alan ve özellik kaybı gibi, ilk olarak GAN'da anlaşıldı.
 
-## Anlaşım
+## 概念(Konsep)
 
-### İki ağ
+### 两个网络(İki ağ)
 
 ```mermaid
 flowchart LR
-    Z["z ~ N(0, I)<br/>noise"] --> G["Generator<br/>transposed convs"]
-    G --> FAKE["Fake image"]
-    REAL["Real image"] --> D["Discriminator<br/>conv classifier"]
+    Z["z ~ N(0, I)<br/>噪声"] --> G["生成器<br/>转置卷积"]
+    G --> FAKE["生成图像"]
+    REAL["真实图像"] --> D["判别器<br/>卷积分类器"]
     FAKE --> D
     D --> OUT["P(real)"]
 
@@ -39,80 +39,82 @@ flowchart LR
     style OUT fill:#dcfce7,stroke:#16a34a
 ```
 
-- Evet .**generator**G bir gürültü vektörü alır `z`Ve bir görüntü çıkarır.**discriminator**D bir görüntü alır ve tek bir ölçekçi çıkarır: görüntüün gerçek olması olasılığı.
+**生成器（Generator）**G 接收噪声向量 `z`Görüntü çıkartmadı.**判别器（Discriminator）**D  görüntüleri al, tek bir işareti çıkar, görüntüleri gerçek olasılıkla gösterir.
 
-### Oyun
+### 博(Oyun)
 
-G, D'nin yanılmasını istiyor.
+G 希望 D 判断错, D 希望自己正确──形式化表示:
 
-```
-min_G max_D  E_x[log D(x)] + E_z[log(1 - D(G(z)))]
-```
-
-Sağdan sola okuyun: D gerçek (`log D(real)`) ve sahte (`log (1 - D(fake))`G, D'nin sahte görüntüler üzerinde doğruluğunu en aza indirmektedir.`D(G(z))`- Altı yandan.
-
-Goodfellow , bu minimumın küresel denge olduğunu kanıtladı .`p_G = p_data`D'nin çıkışları her yerde 0.5'dir ve üretilen ve gerçek dağılımlar arasındaki Jensen-Shannon farklılığı sıfır.
-
-### Doymayan kayıplar
-
-Yukarıdaki form sayısal olarak dengesiz.`D(G(z))`Her sahte için sıfır yakın, yani `log(1 - D(G(z)))`G'ye göre kaybolan eğilime var. Düzeltme: G'nin kayıpını çevir.
-
-```
-L_D = -E_x[log D(x)] - E_z[log(1 - D(G(z)))]
-L_G = -E_z[log D(G(z))]                          # non-saturating
+```math
+\min_G \max_D \; \mathbb{E}_x[\log D(x)] + \mathbb{E}_z[\log(1 - D(G(z)))]
 ```
 
-Şimdi ne zaman ?`D(G(z))`G'nin kaybı büyük ve gradienti bilgilendirici.
+D gerçek görüntü için en büyük değişiklik`log D(real)`) ve sahte görüntüler`log (1 - D(fake))`D) Yalancı görüntülerin doğruluğuna, umut`D(G(z))`越高越好。
 
-### DCGAN mimarisi kuralları
+İyi arkadaş  kanıt, bu çok küçük büyük sorun bir bütün düzeyde denge:`p_G = p_data`D. Tüm konumlarda 0.5 çıkış, gerçek dağılımla üretilen dağılım ve Jensen-Shannon ızgarası sıfırdır.
 
-Radford, Metz, Chintala (2015) yıllarca başarısız deneylerin GAN eğitimini istikrarlı yapan beş kurallara ayrıldı:
+### Fif和损失 (doymayan kayıplar)
 
-1. Birleştirmeyi adım adım konvular (her iki ağ) ile değiştirin.
-2. G'nin çıkışı ve D'nin giriş hariç, hem jeneratör hem de ayrımcıda parti normunu kullanın.
-3. Daha derin mimarlıklarda tamamen bağlantılı katmanları çıkarın.
-4. G, çıkış hariç tüm katmanlarda ReLU kullanır (output için [-1, 1]'de tanh).
-5. D, tüm katmanlarda LeakyReLU (negative_slope=0.2) kullanır.
+Yukarıdaki biçim sayısal değerlerde dengesiz.`D(G(z))`Tııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııııı`log(1 - D(G(z)))`G'nin derecesi yok olacaktır.
 
-Her modern konfor tabanlı GAN (StyleGAN, BigGAN, GigaGAN) hala bu kurallardan başlayarak parçaları birer birer değiştirir.
+```math
+\begin{aligned}
+L_D &= -\mathbb{E}_x[\log D(x)] - \mathbb{E}_z[\log(1 - D(G(z)))] \\
+L_G &= -\mathbb{E}_z[\log D(G(z))] \qquad \text{(non-saturating)}
+\end{aligned}
+```
 
-### Başarısızlık modları ve imzaları
+Şimdi, şimdi.`D(G(z))`接近零时,G'in kaybı çok büyük, 梯度 hâlâ var.
+
+### DCGAN 架构规则(DCGAN mimarlık kuralları)
+
+Radford、Metz、Chintala(2015) will多年失败实验归纳为五条稳定 GAN 训练的规则:
+
+1. 两个网络都用带步幅卷积替代池化──
+2. 生成器 ve判別器 hepsi birleştirme kullanır, ancak G 输出层 ve D 输入层 hariç değildir.
+3. Daha derin bir yapı içinde tüm bağlantı katmanları kaldırıldı.
+4. G dışı çıkış katman dışı tüm ReLU kullanmak; dışı çıkış katman tanh, make output located [-1, 1]。
+5. D 所有层使用 LeakyReLU(negative_slope=0.2)。
+
+Modern, StyleGAN、BigGAN、GigaGAN gibi devrelere dayalı GAN, bu kurallara göre bileşenleri birbiriyle değiştirir.
+
+### 失败模式及其特征(Başarısızlık modları ve imzaları)
 
 ```mermaid
 flowchart LR
-    M1["Mode collapse<br/>G produces a narrow<br/>set of outputs"] --> S1["D loss low,<br/>G loss oscillating,<br/>sample variety drops"]
-    M2["Vanishing gradients<br/>D wins completely"] --> S2["D accuracy ~100%,<br/>G loss huge and static"]
-    M3["Oscillation<br/>G and D keep trading<br/>wins forever"] --> S3["Both losses swing<br/>wildly with no downward trend"]
+    M1["模式崩溃<br/>G 只产生<br/>少数几种输出"] --> S1["D 损失低，<br/>G 损失振荡，<br/>样本多样性下降"]
+    M2["梯度消失<br/>D 完全获胜"] --> S2["D 准确率约 100%，<br/>G 损失巨大且不变"]
+    M3["振荡<br/>G 与 D 不断<br/>交替获胜"] --> S3["两个损失都剧烈波动，<br/>没有下降趋势"]
 
     style M1 fill:#fecaca,stroke:#dc2626
     style M2 fill:#fecaca,stroke:#dc2626
     style M3 fill:#fecaca,stroke:#dc2626
 ```
 
-- **Mode collapse**G, D'yi kandırırmak için bir görüntü bulur ve sadece bu görüntü üretir.
-- **Discriminator wins**D'nin daha küçük D'yi düzeltmek, daha düşük D öğrenme oranını artırmak veya etiketleri düzeltmek için gerçek etiketlere uygula.
-- **Oscillation**D'nin (D'nin G'den 2-4 kat daha hızlı öğrenmesi) veya Wasserstein kaybına geçiş.
+- **模式崩溃（Mode collapse）**D'nin görüntüsünü bul, sonra sadece oluştur.
+- **判别器获胜（Discriminator wins）**D 过快变得太强, G 的梯度消失──修复:缩小 D、降低 D 学习率,或对真标的标签使用标签平滑──
+- **振荡（Oscillation）**İki zamanlı güncelleme kuralı, TTRUR), D öğrenme hızını G'nin 24 katına çıkarır veya Wasserstein 損失ı kullanır.
 
-### Değerlendirme
+### 评估(Beyalanma)
 
-GAN'ların temel gerçekleri yok, nasıl çalıştıklarını biliyorsun?
+Gerçek bir hedef yok, nasıl bilebilirsin ki, işe yarıyor mu?
 
-- **Sample inspection** Sadece her dönem sonunda 64 numuneye bak.
-- **FID (Fréchet Inception Distance)** Enception-v3 özellikleri arasındaki gerçek ve üretilen kümelerin dağılımları.
-- **Inception Score** daha yaşlı, daha kırılgan; FID'yi tercih eder.
-- **Precision/Recall for generative models** Kaliteli (düzgünlik) ve kapsamayı (dönüştürme) ayrı ayrı ölçer.
+- **样本检查（Sample inspection）**Her tur sonunda 64 numuneyi doğrudan izle, bunu yapmalıyız.
+- **弗雷歇 Inception 距离（Fréchet Inception Distance，FID）**Gerçek ve Yaratılış örnekleme kümesi'nin başlangıç-v3 özellik dağılımları arasındaki mesafe, daha düşük daha iyi, ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ 
+- **Inception 分数（Inception Score）**Daha eski, daha zayıf, öncelikle FID kullanın.
+- **生成模型精确率/召回率（Precision/Recall for generative models）**:: 分别衡量质量与覆盖范围,比看FID 信息更多──
 
-Küçük sentetik veri çalışması için örnek denetimi yeterlidir.
+Küçük bir yapay veri deneyinde, kontrol örneği yeterlidir.
 
 ```figure
 cv-gan-image
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Generatör
+### 第 1 步:生成器(Adım 1: Generator)
 
-64 boyutlu gürültü alıyor ve 32x32 görüntü üreten küçük bir DCGAN jeneratörü.
+Küçük tip derinlik devrimci ağ (Deep Convolutional GAN,DCGAN) üreticisi, 64 维 gürültü alıyor, 32x32 图像を生成しています.
 
 ```python
 import torch
@@ -139,11 +141,11 @@ class Generator(nn.Module):
         return self.net(z.view(z.size(0), -1, 1, 1))
 ```
 
-4 adet transpose konveyör, her biri `kernel_size=4, stride=2, padding=1`Bu yüzden boşluk büyüklüğünü temiz bir şekilde ikiye katlarlar.
+Dört dönüşüm bölümü, kendiliğinden kullanılır.`kernel_size=4, stride=2, padding=1`, make space size恰好翻倍──tanh 将输出激活限制在 [-1, 1]──
 
-### İkinci Adım: Ayrımcılık
+### 第 2 步:判别器(Adım 2: Ayrımcı)
 
-LeakyReLU, adımlı konvoylar, skalar bir logit ile sona erer.
+Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çıkanışlı Çı Çıkanışlı Çı Çıkanışlı Çı Çı Çıkanışlı Çı Çı Çıkanışlı Çı Çı Çı Çı Çıkanışlı Çı Çı Çıç Çı Çıç Çıç Çıç Çıç Çıç Çıç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç Ç
 
 ```python
 class Discriminator(nn.Module):
@@ -165,11 +167,11 @@ class Discriminator(nn.Module):
         return self.net(x).view(-1)
 ```
 
-Son konfor bir `4x4``1x1`. Çıktı görüntü başına tek bir skalar; sadece kayıp hesaplama sırasında sigmoid uygulayın.
+Son bir bölüm`4x4`Özellikleri`1x1`❖ Her resim bir değer çıkarır, sadece hesaplama kayıplarında uygulanır.
 
-### Adım 3: Eğitim Adımı
+### 第3 步: training steps(Adım 3: Eğitim Adımı)
 
-Alternatif: D'yi bir kez, sonra G'yi bir kez, her partide.
+Her bir grup değişim yenilemektedir: Önce yenilemektedir D, tekrar yenilemektedir G, bir kez.
 
 ```python
 import torch.nn.functional as F
@@ -197,9 +199,9 @@ def train_step(G, D, real, z, opt_g, opt_d, device):
     return loss_d.item(), loss_g.item()
 ```
 
-`G(z).detach()`D adımında kritik bir şeydir: güncelleme sırasında G'ye akışan gradientler istemiyoruz.
+D 步骤中的 `G(z).detach()`至关重要:更新 D 时不希望梯度流入 G. Unutmayın bu klasik yeni kullanıcı hatasıdır.
 
-### Adım 4: Sintez şekillerde tam eğitim döngüsü
+### 第 4 步: sintetik şekiller üzerinde tam eğitim döngüsü (Düşen 4: Sintez şekiller üzerinde tam eğitim döngüsü)
 
 ```python
 from torch.utils.data import DataLoader, TensorDataset
@@ -234,9 +236,9 @@ for epoch in range(10):
     print(f"epoch {epoch}  D {ld:.3f}  G {lg:.3f}")
 ```
 
-`Adam(lr=2e-4, betas=(0.5, 0.999))`DCGAN'ın varsayılan  düşük beta1'si, momentum süreci, rakip oyunu çok fazla istikrarlandırmaktan korur.
+`Adam(lr=2e-4, betas=(0.5, 0.999))`Bu, DCGAN'ın önlenmesi ve daha düşük beta1 oranının önlenmesi için kullanılır.
 
-### Adım 5: Örnekleme
+### 第5 步:采样(Adım 5: Örnekleme)
 
 ```python
 @torch.no_grad()
@@ -248,11 +250,11 @@ def sample(G, n=16, z_dim=64, device="cpu"):
     return imgs.clamp(0, 1)
 ```
 
-Örnek alma öncesi her zaman değerlendirme moduna geçin. DCGAN için bu önemlidir çünkü parti normları çalıştırma istatistikleri parti istatistikleri yerine kullanılır.
+采样前始终切换到评估模式── DCGAN için çok önemlidir, çünkü bu zaman mevcut birim statistikleri değil, toplu birleştirme çalışma statistikleri kullanılır──
 
-### Adım 6: Spektral normallaştırma
+### 第 6 步:谱归一化 (Step 6: Spektral normalisasyon)
 
-Şebekenin garantili olan ayrımcıda BN'nin bir yerine 1-Lipschitz girer.
+Birbirine karşı bir çözüm bulmaya çalışmak için, bir çözüm bulmaya çalışın.
 
 ```python
 from torch.nn.utils import spectral_norm
@@ -269,46 +271,46 @@ def build_sn_discriminator(img_channels=3, feat=64):
     )
 ```
 
-Değişme`Discriminator`için`build_sn_discriminator()`Spektral norm, uygulanabilecek en kolay tek dayanıklılık yükseltmesidir.
+Kullan .`build_sn_discriminator()`替换 `Discriminator`后,往往不再需要TTUR;;谱归归归归化是最容易应用的单项鲁棒性改进;;
 
-## Kullan
+## 实际应用(Use It)
 
-Ciddi jenerasyon için önceden eğitilmiş ağırlıkları kullanın veya difüzyona geçin.
+严的生成任务应使用预训权重,或改用扩散模型──两个标准库:
 
-- `torch_fidelity`Aday değerlendirme kodu yazmadan, jeneratörünüzde FID / IS hesaplar.
-- `pytorch-gan-zoo`(miras) ve `StudioGAN`DCGAN, WGAN-GP, SN-GAN, StyleGAN ve BigGAN'ın gemi tarafından test edilmiş uygulamaları.
+- `torch_fidelity`Çözücü hesaplamak için FID / IS, kendiliğinden yazmak için değerlendirme kodları olmaması gerekir.
+- `pytorch-gan-zoo`(旧版) `StudioGAN`提供经过测试的DCGAN、WGAN-GP、SN-GAN、StyleGAN 和 BigGAN 实现──
 
-2026 yılında GAN'lar hala: gerçek zamanlı görüntü üretimi (latensi <10 ms), stil transferü, kesin kontrol ile görüntüden görüntüye çevirme (Pix2Pix, CycleGAN) için en iyi seçimdir.
+2026 yılında, GAN  hâlâ gerçek zamanlı görüntü üretimi 延迟 <10 ms) 风格迁移,以及精确控制的图像到图像转换 (Pix2Pix、CycleGAN) 的最佳选择──扩散模型在照片真感和文本条件生成上占优──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
+本课产 出:
 
-- `outputs/prompt-gan-training-triage.md` bir eğitim eğri tanımını okuyan ve başarısızlık modunu (modus çöküşü, D- kazançları, titreşim) ve tek önerilen düzeltmeyi seçen bir istek.
-- `outputs/skill-dcgan-scaffold.md` DCGAN'dan bir heykel yazma becerisi`z_dim`, hedef`image_size`ve`num_channels`, eğitim döngüsü ve örnek tasarrufu da dahil.
+- `outputs/prompt-gan-training-triage.md`Bu nedenle, bu konuda bir tek öneride bulunmak için, bir tek öneride bulunmak gerekir.
+- `outputs/skill-dcgan-scaffold.md`: `z_dim`、 hedef `image_size`和 `num_channels` DCGAN  proje yapı, eğitim döngüsü ve örnek korumacılık becerilerini içerir.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **(Easy)**Yukarıdaki DCGAN'ı sentetik döngü verisi kümesine ekleyin ve her dönem sonunda 16 numuneyi bir ağla kaydetin.
-2. **(Medium)**Farklılık normunu spektral norm ile değiştirin. Her iki versiyonu da yan yana çalıştırın. Hangisi daha hızlı bir şekilde yaklaşıyor? Hangisinin üç tohum arasında daha düşük bir varyansi var?
-3. **(Hard)**Şartlı DCGAN uygulayın: sınıf etiketini hem G hem de D'ye ekleyin (G'de gürültüye tek sıcaklık, D'de sınıf ekleme kanalını kısaltın). Ders 7'den sentetik "dahalar vs kare" veri kümesine çalışın ve sınıf koşullandırmasının belirli etiketlerle örnekleme yaparak çalıştığını gösterin.
+1. **（简单）**Bu nedenle, bu işlemin sonucunda, her bir döngünün sonunda 16 numune içeren bir ağ oluşturulur.
+2. **（中等）**Birleştirme için birleştirilen ayırt edici kitle, birleştirilen, birleştirilen iki versiyon karşılaştırın. Hangisi daha hızlı? Hangisi üç eşzamanlı tohumun altındaki fark daha düşük?
+3. **（困难）**实现条件 DCGAN:将类别标签同时输入 G 和 D,在 G 中将独热标签与噪音拼接,在 D 中拼接类别嵌入通道――第七课的合成圆形与正方形数据集上训练,通过指定标签采样,证明类别条件有效――
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Generator (G) | "The draws-stuff net" | Maps noise to images; trained to fool the discriminator |
-| Discriminator (D) | "The critic" | Binary classifier; trained to distinguish real from generated images |
-| Minimax | "The game" | min over G, max over D of an adversarial loss; equilibrium is p_G = p_data |
-| Non-saturating loss | "The numerically sane version" | G's loss is -log(D(G(z))) instead of log(1 - D(G(z))) to avoid vanishing gradients early in training |
-| Mode collapse | "Generator makes one thing" | G produces only a small subset of the data distribution; fix with SN, minibatch discrimination, or larger batch |
-| TTUR | "Two learning rates" | D learns faster than G, typically by a factor of 2-4; stabilises training |
-| Spectral norm | "1-Lipschitz layer" | A weight-normalisation that bounds each layer's Lipschitz constant; stops D from becoming arbitrarily steep |
-| FID | "Fréchet Inception Distance" | Distance between Inception-v3 feature distributions of real and generated sets; the standard evaluation metric |
+| 生成器（Generator，G） | “绘图网络” | 将噪声映射为图像，训练目标是骗过判别器 |
+| 判别器（Discriminator，D） | “评判者” | 二分类器，训练目标是区分真实与生成图像 |
+| 极小极大（Minimax） | “博弈” | 对对抗损失关于 G 取最小、关于 D 取最大，均衡为 $p_G = p_{\text{data}}$ |
+| 非饱和损失（Non-saturating loss） | “数值合理的版本” | G 损失为 $-\log(D(G(z)))$，而非 $\log(1 - D(G(z)))$，避免训练早期梯度消失 |
+| 模式崩溃（Mode collapse） | “生成器只造一种东西” | G 仅产生数据分布的一小部分，使用谱归一化、小批次判别或更大批次修复 |
+| 双时间尺度更新规则（TTUR） | “两种学习率” | D 学得比 G 快，通常为 2–4 倍，从而稳定训练 |
+| 谱归一化（Spectral norm） | “1-Lipschitz 层” | 为每层 Lipschitz 常数设上界的权重归一化，防止 D 变得任意陡峭 |
+| 弗雷歇 Inception 距离（FID） | “Fréchet Inception 距离” | 真实与生成样本集的 Inception-v3 特征分布距离，是标准评估指标 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Generative Adversarial Networks (Goodfellow et al., 2014)](https://arxiv.org/abs/1406.2661)- Herşeye başlayan gazete.
-- [DCGAN (Radford, Metz, Chintala, 2015)](https://arxiv.org/abs/1511.06434) GAN'ları eğitime yararlı kılan mimari kuralları
-- [Spectral Normalization for GANs (Miyato et al., 2018)](https://arxiv.org/abs/1802.05957) En faydalı istikrar hilesi
-- [StyleGAN3 (Karras et al., 2021)](https://arxiv.org/abs/2106.12423)Son on yılın en büyük şarkıları gibi okuyor.
+- [生成对抗网络（Goodfellow 等，2014）](https://arxiv.org/abs/1406.2661)Bu alanın açılış makaleleri
+- [DCGAN（Radford、Metz、Chintala，2015）](https://arxiv.org/abs/1511.06434)GAN'ı eğitmek için:
+- [GAN 谱归一化（Miyato 等，2018）](https://arxiv.org/abs/1802.05957)En faydalı tek bir sabitlik antrenmanı teknikleri
+- [StyleGAN3（Karras 等，2021）](https://arxiv.org/abs/2106.12423)En iyi seviye GAN, son on yıl boyunca çeşitli teknikler için seçilmiş bir kitap.

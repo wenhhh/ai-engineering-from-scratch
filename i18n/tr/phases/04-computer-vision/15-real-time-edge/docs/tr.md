@@ -1,38 +1,38 @@
-# Gerçek Zaman Görüşü  Kısıtlama
+# 实时视觉:边缘部署 实时视觉  边缘部署)
 
-> Kenar çıkarım, 90 doğruluklu bir modelin 2 GB RAM'li bir cihazda 30 fps hızında çalışmasını sağlamak için disiplindir.
+> 边缘推理研究如何使准确率为90%的模型,在只有2GB内存的设备上运行每秒30――每百分点的准确率应与毫秒级延迟进行权衡――
 
 **Type:** Learn + Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 04 (Image Classification), Phase 10 Lesson 11 (Quantization)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 04 课（图像分类），阶段 10 第 11 课（量化）
+**Time:** 约 75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Herhangi bir PyTorch modeli için sonuç geçiciliği, en yüksek hafıza ve geçiş ölçümleri ve FLOPs / params / latency trade-off'u okuyun
-- PyTorch'ın eğitim sonrası kuantitasyonunu kullanarak bir görme modelini INT8'e kadar kuantite edin ve doğruluk kaybını < 1%'e doğru tutun
-- ONNX'e ihraç ve ONNX Runtime veya TensorRT ile oluşturmak; en yaygın üç ihraç hata ve onların düzeltmeleri
-- Kenar kısıtlama için MobileNetV3, EfficientNet-Lite, ConvNeXt-Tiny veya MobileViT'yi ne zaman seçmeyi açıklayın
+-  Ölçüm istekli PyTorch  modelinin düşüncesi 延迟、峰值内存与吞吐量,并理解浮点运算量、参数与延迟的权衡
+- PyTorch kullanın  eğitim sonrası ölçüm görsel model ölçüm INT8,并验证准确率损失 < 1%
+- 导出为 ONNX,使用 ONNX Runtime 或 TensorRT 编译;列举三类最常见的导出失败及修复方法
+- 解释在何种边缘约束下选择 MobileNetV3、EfficientNet-Lite、ConvNeXt-Tiny veya MobileViT
 
-## Sorun
+## 问题(Problem)
 
-Eğitim zamanında görme modeli yüzen nokta canavarıdır. 100M parametreleri, ileri geçiş başına 10 GFLOP, 2 GB VRAM. Bunların hiçbiri bir telefona, bir aracın infotainment birimine, endüstriyel bir kameraya veya bir drone'a uymamaktadır. Görme sistemini göndermek aynı tahminleri 100 kat daha küçük bir bütçeye uymak anlamına gelir.
+訓練時の視モデルは浮点計算大户:100M 参数, her seferinde ileriye doğru yayılan 10 GFLOP,2 GB 显存――手机、载信息娱乐机、工业相机、无人机都容不下
 
-İşin büyük kısmını üç düğme yapar: model seçimi (aynı tarifle daha küçük bir mimarlık), kuantitasyon (FP32 yerine INT8) ve sonuç çalıştırma süresi (ONNX Runtime, TensorRT, Core ML, TFLite).
+Üç düzenleme projesi büyük bir kısmını üstlenir: modell selection, yani aynı eğitim programı daha küçük yapılara; quantization, yani INT8 ile FP32 yerine; düşünce çalışması sırasında, ONNX Runtime ≠ TensorRT ≠ Core ML ≠ TFLite ⋅ onları seçmek, sonuçları çalışma istasyonunda gösterim olarak belirledi, ya da 30 $ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ ¢ 
 
-Bu ders önce ölçüm disiplini ayarlar ( ölçemediğiniz şeyi optimize edemezsiniz), sonra üç düğmeyi yürütür. Amaç her kenar çalıştırma zamanını öğrenmek değil, hangi kaldıraçların olduğunu bilmek ve her birinin düşündüğünüz şeyi nasıl yaptığını nasıl doğrulayacağınızı bilmek.
+Bu ders önce ölçüm kurallarını oluşturur, çünkü ölçüm yapamamak, optimize edilmez, bu üç düzenlemeyi bir kenara bir kenara tekrar tanıtır.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Üç bütçe
+### Üç bütçe)
 
 ```mermaid
 flowchart LR
-    M["Model"] --> LAT["Latency<br/>ms per image"]
-    M --> MEM["Memory<br/>peak MB"]
-    M --> PWR["Power<br/>mJ per inference"]
+    M["模型"] --> LAT["延迟<br/>每张图像的毫秒数"]
+    M --> MEM["内存<br/>峰值 MB"]
+    M --> PWR["能耗<br/>每次推理的毫焦耳数"]
 
-    LAT --> SHIP["Ship / no-ship<br/>decision"]
+    LAT --> SHIP["交付 / 不交付<br/>决策"]
     MEM --> SHIP
     PWR --> SHIP
 
@@ -41,74 +41,74 @@ flowchart LR
     style PWR fill:#dbeafe,stroke:#2563eb
 ```
 
-- **Latency**Ortalama sadece p50'de gerçek zamanlı sistemler için önemli olan kuyruğu davranışları gizlenir.
-- **Peak memory**Bu, cihazın gördüğü maksimum, sabit durum ortalaması değil.
-- **Power / energy**Batarya ile çalışan bir cihazda: her sonuca göre millijoules.
+- **延迟（Latency）**Bu, gerçek zaman sisteminin önemli son bölümlerini örtbas edecek.
+- **峰值内存（Peak memory）**: cihaz çalışmasında ortaya çıkan en büyük değer, sabit olmayan ortalama değer.
+- **功率与能耗（Power / energy）**Batarya cihazlarının her bir kullanımına düşen tüketim sayısı.
 
-Bir kenar kararının alınması için bir tablo (model, gecikme, bellek, doğruluk) kullanılır. Her hücre hedef cihazda ölçülür, iş istasyonunda değil.
+边缘部署 kararlılığı, model 延迟 内存 准确率 karşılaştırma çizgisine dayanmaktadır.
 
-### Ölçüm disiplinleri
+### 测量规范( Ölçme disiplini)
 
-Her kenar profili takip etmesi gereken üç kural:
+Her kenar performans analizi üç kural izlenmelidir:
 
-1. **Warm up**Bu nedenle, bu testlerin en önemli sonuçları, ölçümden önce 5-10 numara ileriye geçiş yaparak elde edilebilir.
-2. **Synchronise**GPU iş yükleri `torch.cuda.synchronize()`Bu olmadan çekirdek gönderisini ölçersiniz, çekirdek yürütmesini değil.
-3. **Fix input sizes**224x224'de gecikme 512x512'de gecikme değil.
+1. 测量前,用 5-10 次虚拟输入前向传播**预热（Warm up）**Model: Cold缓存与即时编译: Just-in-Time Compilation, JIT) başlangıçtaki sayısal temsilsizin oluşmasına neden olur.
+2. Zamanlama kodları blokları ön ve sonrası kullanımı`torch.cuda.synchronize()` **同步（Synchronise）**GPU 工作负载──否则测到内核分发, değil内核执行──
+3. - Evet .**输入尺寸固定（Fix input sizes）**Çözüm hızı için: 224x224'in gecikmesi 512x512'in gecikmesi ile eşit değildir.
 
-### FLOPs bir vekil olarak
+### UZ浮点运算量作近似指标(FLOPs bir vekil olarak)
 
-FLOPs (doğru sonuçlar için kayarak nokta işlemleri) gecikme için ucuz, cihaz bağımsız bir vekildir. Mimarlık karşılaştırması için yararlı, mutlak duvar saati gibi yanıltıcıdır. %10 daha fazla FLOP'li bir model, donanım dostu ops kullanıldığı için pratikte 2 kat daha hızlı olabilir ( derinlik konvoyları iyi bir şekilde oluşturur, büyük 7x7 konvoyları değil).
+浮点运算量 (浮点运算量, FLOPs) , düşük maliyetli ve cihazlarla bağlantılı olmayan bir gecikme yaklaşım göstergesi olan her bir düşünceye göre bir浮点 işlemini gösterir. Yapılara göre uygun, ancak gerçekte kullanımı zamanlı bir yanıltıcı olarak kabul edilir.
 
-Kural: mimarlık aramaları için FLOP'ler kullanın, yerleştirme kararları için cihazda gecikme kullanın.
+原则:架构搜索使用FLOPs,部署决策使用设备实测延迟──
 
-### Bir paragrafdaki miktar
+### Bir paragrafda ölçüm)
 
-Model boyutu 4x düşer, bellek bant genişliği 4x düşer, hesaplama INT8 çekirdekleri olan donanımlarda 2-4x düşer (her modern mobil SoC, Tensor Cores ile her NVIDIA GPU). Görme görevlerinde doğruluk kaybı tipik olarak eğitim sonrası statik kvantizasyonla 0.1-1 yüzde puan.
+32 siteden yüklenme noktasını değiştirmek için, 8 siteden yüklenme ve etkinleştirme için yükleme ve yükleme işlemleri 4 katına azaltılır.
 
-Tipler:
+类型:
 
-- **Dynamic** INT8'e kadar kuantit ağırlıkları, FP'de hesaplanan aktivasyonlar.
-- **Static (post-training)** kuantit ağırlıkları + kalibrasyon aktivasyonu aralıkları küçük bir kalibrasyon seti üzerinde.
-- **Quantisation-aware training (QAT)** eğitim sırasında kuantitasyonu simüle etmek, böylece model etrafında öğrenir.
+- **动态量化（Dynamic）**:权重量化为INT8,激活使用浮点计算――简单,但加速有限――
+- **静态量化，训练后（Static, post-training）**: Ölçekleme ağırlığı, ve küçük kurum kurum kurumları ile kurum kurum etkinlik aralığı.
+- **量化感知训练（Quantisation-Aware Training，QAT）**Bu nedenle, bu yöntemin kullanımı ve kullanımı, bir şekilde, bir şekilde ve bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde ve bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde,
 
-Görme için, eğitim sonrası statik kvantizasyon, çabaların %5'inde %95'iyle fayda sağlar.
+% 5'lik çalışma gücü ile görsel, eğitim sonrası duruşsal ölçüm için % 95'lik kazanç elde edilmiştir.
 
-### Kesim ve destilasyon
+### 剪枝与蒸(Pruning ve destillation)
 
-- **Pruning** önemli olmayan ağırlıkları (büyüklük tabanlı) veya kanalları (strüküratürlü) kaldırmak.
-- **Distillation** küçük bir öğrenciyi büyük bir öğretmenin logitlerini taklit etmek için eğitmek. Genellikle modelin küçültülmesiyle kaybedilen doğrulukun çoğunu geri kazanır.
+- **剪枝（Pruning）**: Değiştirilmez ağırlık, boyut değerine göre yargı, veya Değiştirilmez yol, yani yapısal kesim.
+- **蒸馏（Distillation）**Küçük öğrenci modellerini örnek alan büyük öğretmen modellerinin yeniden yapılandırılmamış puanları (Logits) ◊ genellikle küçük modellerin kayıplarının büyük bir kısmını yeniden sağlayabilmektedir.
 
-### Sonuçlama çalışma zamanları
+### 推理运行时(Konuşma çalışma zamanları)
 
-- **PyTorch eager** yavaş, kullanımı için değil.
-- **TorchScript** mirası.`torch.compile`ve ONNX ihracatı.
-- **ONNX Runtime**CPU, CUDA, CoreML, TensorRT, OpenVINO hepsi ONNX sağlayıcıları var.
-- **TensorRT**NVIDIA'nın en iyi gecikme süresi (workstation ve Jetson). ONNX Runtime veya standalone ile entegre.
-- **Core ML** Apple'ın iOS/macOS için çalıştırma zamanı.`.mlmodel`veya `.mlpackage`- Evet .
-- **TFLite** Google'ın Android/ARM için çalıştırma zamanı. Gereksinimler `.tflite`- Evet .
-- **OpenVINO** Intel'in CPU/VPU çalıştırma süresi.`.xml`+ `.bin`- Evet .
+- **PyTorch 即时执行（Eager）**:慢,不适合部署, sadece geliştirmek için kullanılır.
+- **TorchScript**Eski program, kabul edildi`torch.compile`ÜnNX 导出取代。
+- **ONNX Runtime**:中立运行时──CPU、CUDA、CoreML、TensorRT、OpenVINO 都有ONNX 执行提供程序(Provider)──从这里开始──
+- **TensorRT**NVIDIA 编译器, NVIDIA GPU,包括工作站与 Jetson 上延迟最佳──可与 ONNX Runtime 集成,也可独立使用──
+- **Core ML**Apple'ın iOS/macOS 运行时,需要 `.mlmodel`Ya da`.mlpackage`- Evet.
+- **TFLite**Google'ın Android/ARM 运行时,需要 `.tflite`- Evet.
+- **OpenVINO**Intel 面向 CPU / 视觉处理单元(Vision Processing Unit,VPU) 运行时,需要 `.xml`+ `.bin`- Evet.
 
-Uygulama: PyTorch -> ONNX -> export. ONNX, hedef için çalıştırma zamanı seçin.
+实际路径:从 PyTorch 导出 -> ONNX -> 为目标选择运行时。ONNX 是通用交换语言。
 
-### Kenar mimarlık seçicisi
+### 边缘架构选择(Kön mimarisi seçicisi)
 
-| Budget | Model | Why |
+| 预算 | 模型 | 原因 |
 |--------|-------|-----|
-| < 3M params | MobileNetV3-Small | Compiles everywhere, good baseline |
-| 3-10M | EfficientNet-Lite-B0 | Best accuracy per param on TFLite |
-| 10-20M | ConvNeXt-Tiny | Best accuracy-per-param, CPU-friendly |
-| 20-30M | MobileViT-S or EfficientViT | Transformer with ImageNet accuracy |
-| 30-80M | Swin-V2-Tiny | If stack supports window attention |
+| < 3M 参数 | MobileNetV3-Small | 可编译到各类平台，是良好基线 |
+| 3-10M | EfficientNet-Lite-B0 | TFLite 上单位参数准确率最高 |
+| 10-20M | ConvNeXt-Tiny | 单位参数准确率最高，CPU 友好 |
+| 20-30M | MobileViT-S 或 EfficientViT | 具有 ImageNet 准确率表现的 Transformer |
+| 30-80M | Swin-V2-Tiny | 技术栈支持窗口注意力时使用 |
 
-Tüm bunları INT8'e kadar miktarlandırın, eğer yapmamaya kesin bir nedeniniz yoksa.
+Açık bir neden yoksa tüm oranlar INT8 olarak ölçülür.
 
 ```figure
 cnn-param-count
 ```
 
-## Yapın
+## 动手构建(Build It)
 
-### Adım 1: Gecikme sürelerini doğru bir şekilde ölçün
+### 第 1 步:正确测量延迟(Adım 1: Geçmişi doğru ölç)
 
 ```python
 import time
@@ -140,9 +140,9 @@ def measure_latency(model, input_shape, device="cpu", warmup=10, iters=50):
     }
 ```
 
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `time.perf_counter()`- Rapor yüzdeleri, sadece kötü değil.
+预热、同步,并使用 `time.perf_counter()`% % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % %
 
-### Adım 2: Parametr ve FLOP sayıları
+### 第 2 步:参数与浮点运算量 (Adım 2: Parametr ve FLOP sayıları)
 
 ```python
 def parameter_count(model):
@@ -175,9 +175,9 @@ def flops_estimate(model, input_shape):
     return total
 ```
 
-Gerçek projeler için kullanmak `fvcore.nn.FlopCountAnalysis`veya `ptflops`; her modül türünü doğru şekilde ele alırlar.
+实际项目使用 `fvcore.nn.FlopCountAnalysis`Ya da`ptflops`Bu, her türlü modülü doğru şekilde işleyebilmeleri için geçerlidir.
 
-### Adım 3: Eğitim sonrası statik miktarlandırma
+### 第 3 步: training后静态量化(Adım 3: Eğitim sonrası statik miktarlandırma)
 
 ```python
 def quantise_ptq(model, calibration_loader, backend="x86"):
@@ -192,9 +192,9 @@ def quantise_ptq(model, calibration_loader, backend="x86"):
     return model
 ```
 
-Üç adım: yapılandırma, hazırlama (güzülmüş gözlemciler ekle), gerçek verilerle kalibrasyon, dönüştürme (füz + kuantit).`Conv -> BN -> ReLU`-> `ConvBnReLU`), ki `torch.ao.quantization.fuse_modules`Elleri.
+Üç adım: yapılandırma, hazırlık, gözlemciye sokma, gerçek verileri kullanarak yapılandırma, dönüşüm, birleşim ve ölçüm.`Conv -> BN -> ReLU`-> `ConvBnReLU`, `torch.ao.quantization.fuse_modules`İşleme.
 
-### 4. Adım: ONNX'e ihracat
+### 第 4 步:导出为 ONNX(Adım 4: ONNX'e ihracat)
 
 ```python
 def export_onnx(model, sample_input, path="model.onnx"):
@@ -211,9 +211,9 @@ def export_onnx(model, sample_input, path="model.onnx"):
     return path
 ```
 
-`opset_version=17`2026'da güvenli bir default.`dynamic_axes`ONNX modelini kendiliğinden seri boyutları ile çalıştırmak için.
+`opset_version=17`2026 yılında da geçerli bir standart var.`dynamic_axes`允许以任意批量大小运行 ONNX 模型──
 
-### Adım 5: Sistemi değerlendir ve karşılaştır
+### 第5 aşama:基准测试与方案比较(Adım 5: Benchmark ve karşılaştırma rejimleri)
 
 ```python
 import torch.nn as nn
@@ -228,47 +228,47 @@ def compare_regimes():
           f"p50={lat_fp32['p50_ms']:.2f}ms  p95={lat_fp32['p95_ms']:.2f}ms")
 ```
 
-Aynı işlevi  için çalıştır`resnet50`- Evet .`efficientnet_v2_s`ve`convnext_tiny`ve yerleşim kararı için ihtiyacınız olan karşılaştırma tablosu var.
+- Evet .`resnet50`- Evet.`efficientnet_v2_s`- Evet.`convnext_tiny`Aynı işlevi yürütmek, yani kararların dağıtılanında gerekli oranları elde etmek.
 
-## Kullan
+## 实际使用(Yapın)
 
-Üretim yığınları üç yoldan birinde birleşti:
+生产技术 genellikle üç yoldan biri olarak çevrilmiştir:
 
-- **Web / serverless**PyTorch -> ONNX -> ONNX Runtime (CPU veya CUDA sağlayıcısı).
-- **NVIDIA edge (Jetson, GPU server)**En iyi gecikme, en büyük mühendislik çabaları.
-- **Mobile**PyTorch -> ONNX -> Core ML (iOS) veya TFLite (Android).
+- **网页 / 无服务器（Web / serverless）**:PyTorch -> ONNX -> ONNX Runtime, CPU veya CUDA kullanın  执行提供程序──最简单,大多数情况已经足够──
+- **NVIDIA 边缘端（Jetson、GPU 服务器）**-PyTorch -> ONNX -> TensorRT──延迟最佳,工程投入最大──
+- **移动端（Mobile）**:PyTorch -> ONNX -> Core ML(iOS) veya TFLite(Android)。导出前量化。
 
-Ölçüm için, `torch-tb-profiler`- Evet .`nvprof`- Ne ?`nsys`, ve macOS'taki araçlar katman-katman ayrıntıları verir. `benchmark_app`(OpenVINO) ve `trtexec`(TensorRT) bağımsız CLI numaraları verin.
+测量时,`torch-tb-profiler`- Evet.`nvprof`- Ne ?`nsys`Ve macOS Instruments                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         `benchmark_app`(OpenVINO)`trtexec`(TensorRT) provide independent order行测量结果──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
+本课产 出:
 
-- `outputs/prompt-edge-deployment-planner.md` omurganı, kuantitasyon stratejisini ve hedef cihaz ve gecikme SLA'yı verilen çalıştırma zamanını seçen bir istek.
-- `outputs/skill-latency-profiler.md`                                                                                                                                                                                                                                                              
+- `outputs/prompt-edge-deployment-planner.md`Görevi Cihaz ve Gecikmiş Hizmet Sınıf Sözleşmesi (SLA) ile ilgili olarak, başlıklı strateji ve uygulama önerileri seçilir.
+- `outputs/skill-latency-profiler.md`Bu bilgiyi, önceden hazırlanmış, aynı zamanda %s bitimi ve hafıza takipü içerir.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **(Easy)** için p50 gecikme ölçüm`resnet18`- Evet .`mobilenet_v3_small`- Evet .`efficientnet_v2_s`ve`convnext_tiny`CPU'da 224x224'e göre. Tabloyu rapor edin ve hangi mimarinin en iyi doğruluğu olduğunu belirleyin.
-2. **(Medium)**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `mobilenet_v3_small`. CIFAR-10 veya benzeri bir alt kümede FP32 vs INT8 gecikme ve doğruluk kaybını bildirin.
-3. **(Hard)**Dışarıya Çekilme`convnext_tiny`ONNX'e, geçin.`onnxruntime`- ... ...`CPUExecutionProvider`, ve gecikmeyi PyTorch'ın istekli tabanına karşılaştırın. ONNX çalıştırma süresi daha hızlı olan ilk katmanı belirleyin ve nedenini açıklayın.
+1. **（简单）**CPU'da 224x224 ölçüm`resnet18`- Evet.`mobilenet_v3_small`- Evet.`efficientnet_v2_s`- Evet.`convnext_tiny`Raporlama biçimi, en iyi yapı biçimini bul.
+2. **（中等）**- Evet .`mobilenet_v3_small`应用训练后静态量化―― rapor FP32 ile INT8 延迟, ve terk edilen CIFAR-10 veya benzer bir veri kümesi üzerinde rapor doğruluk oranı kaybı¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬
+3. **（困难）**- Ben de .`convnext_tiny`导出为 ONNX,使用 `onnxruntime`ile`CPUExecutionProvider`运行,comparing its delay with PyTorch 即时执行基线──找出 ONNX Runtime 首次更快的层,并解释原因──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Latency | "How fast" | Time from input to output; p50/p95/p99 percentiles, not mean |
-| FLOPs | "Model size" | Floating-point ops per forward pass; rough proxy for compute cost |
-| INT8 quantisation | "8-bit" | Replace FP32 weights/activations with 8-bit integers; ~4x smaller, 2-4x faster |
-| PTQ | "Post-training quantisation" | Quantise a trained model without retraining; easy, usually enough |
-| QAT | "Quantisation-aware training" | Simulate quantisation during training; best accuracy, requires labelled data |
-| ONNX | "The neutral format" | Model exchange format supported by every mainstream inference runtime |
-| TensorRT | "NVIDIA compiler" | Compiles ONNX into an optimised engine for NVIDIA GPUs |
-| Distillation | "Teacher -> student" | Train a small model to mimic a big model's logits; recovers most lost accuracy |
+| 延迟（Latency） | “有多快” | 从输入到输出的时间，用 p50/p95/p99 百分位数而非均值表示 |
+| 浮点运算量（FLOPs） | “模型大小” | 每次前向传播的浮点操作数，粗略反映计算成本 |
+| INT8 量化（INT8 quantisation） | “8 位” | 用 8 位整数替换 FP32 权重与激活，约缩小 4 倍、加速 2-4 倍 |
+| 训练后量化（Post-Training Quantisation，PTQ） | “训练完再量化” | 不重新训练，直接量化已训练模型，简单且通常足够 |
+| 量化感知训练（Quantisation-Aware Training，QAT） | “训练时考虑量化” | 训练时模拟量化，准确率最佳，需要有标签数据 |
+| 开放神经网络交换格式（Open Neural Network Exchange，ONNX） | “中立格式” | 所有主流推理运行时支持的模型交换格式 |
+| TensorRT | “NVIDIA 编译器” | 将 ONNX 编译为针对 NVIDIA GPU 优化的引擎 |
+| 蒸馏（Distillation） | “教师 -> 学生” | 训练小模型模仿大模型的未归一化得分，恢复大部分损失的准确率 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [EfficientNet (Tan & Le, 2019)](https://arxiv.org/abs/1905.11946) verimli mimariler için bileşik ölçeklendirme
-- [MobileNetV3 (Howard et al., 2019)](https://arxiv.org/abs/1905.02244) H-swish ve squeeze-excite ile mobil ilk mimarisi
-- [A Practical Guide to TensorRT Optimization (NVIDIA)](https://developer.nvidia.com/blog/accelerating-model-inference-with-tensorrt-tips-and-best-practices-for-pytorch-users/) Kağıtdaki geçiş sayısını nasıl elde edebilirsiniz
-- [ONNX Runtime docs](https://onnxruntime.ai/docs/) Kvantisaj, grafik optimizasyonu, tedarikçi seçimi
+- [EfficientNet（Tan 与 Le，2019）](https://arxiv.org/abs/1905.11946):高效架构的复合缩放 (Yüklü Aralıklı Ölçekleme)
+- [MobileNetV3（Howard 等，2019）](https://arxiv.org/abs/1905.02244): H-Swish ve Squeeze-and-Excitation'ın hareketli öncelikli yapılarını kullanmak
+- [NVIDIA：使用 Torch-TensorRT 将 PyTorch 推理最高加速 6 倍（Accelerating Inference Up to 6x Faster in PyTorch with Torch-TensorRT）](https://developer.nvidia.com/blog/accelerating-inference-up-to-6x-faster-in-pytorch-with-torch-tensorrt/)  nasıl gerçek çalışmalar sırasında çalışma raporlarının toplama oranına ulaşılır.
+- [ONNX Runtime 文档](https://onnxruntime.ai/docs/): Ölçümlendirme, Yapım, Yapım, Program Seçimi

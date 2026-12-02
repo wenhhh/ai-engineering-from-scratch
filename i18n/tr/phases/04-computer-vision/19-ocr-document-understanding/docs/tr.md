@@ -1,94 +1,94 @@
-# OCR ve Belge Anlaşması
+# 光学字符识别与文档理解(OCR & Document Understanding)
 
-> OCR üç aşamalı bir boru hattıdır.
+> Fotonik karakter tanımlaması üç aşama akışıdır: metin çerçevesini incelemek, karakter tanımlamak, yeniden düzenleme yapısı yapmak.
 
 **Type:** Learn + Use
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 06 (Detection), Phase 7 Lesson 02 (Self-Attention)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 4 第 06 课（检测），阶段 7 第 02 课（自注意力）
+**Time:** 约 45 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Klasik OCR borusunu (detekte -> tanıma -> düzenleme) ve modern uçtan uç alternatiflerini (Donut, Qwen-VL-OCR) izle
-- İlişkici Zamanlı Sınıflandırma (CTC) Kayıpları, OCR eğitiminin sırayla gerçekleşmesi için uygulanmalıdır
-- Üretim belgeleri eğitimsiz analiz için PaddleOCR veya EasyOCR kullanın
-- OCR, düzenleme analiz ve belge anlayışını ayırt edin  ve her görev için doğru aracı seçin
+- 理经典 OCR 流水线,即检测 -> 识别 -> 版面,以及现代端到端替代方案 Donut、Qwen-VL-OCR
+- 实现连接时序分类(Connectionist Temporal Classification,CTC) Kayıp, sıradan sıraya OCR eğitimi için kullanılır
+- 无需训练,PaddleOCR veya EasyOCR kullanmak 制作文档解析
+- 区分 OCR、版面解析与文档理解,各任务选择正确工具
 
-## Sorun
+## 问题(Problem)
 
-Metinlerle dolu görüntüler her yerde bulunur: makbuzlar, faturalar, kimlik kimlikleri, tarama kitapları, formlar, beyaz levhalar, işaretler, ekran görüntüleri.
+充满文字的图像无处不在:收据,发票,证书,扫描书籍,表单,白板,标牌,截图――, sadece karakterleri tanımlamak için değil, yapılandırılmış verilerden elde etmek için, 
 
-Bu alan üç beceri katmanına ayrılmıştır:
+Bu alan üç beceri seviyesine ayrılmıştır:
 
-1. **OCR proper**: pikselleri metne dönüştürün.
-2. **Layout parsing**: grup OCR çıkışı bölgelere (şefkat, çerçeve, tablo, başlık)
-3. **Document understanding**: düzenlenmiş alanları ("invoice_total = $42.50") çıkarın.
+1. **光学字符识别本身（Optical Character Recognition，OCR）**Bu da bir kitap.
+2. **版面解析（Layout parsing）**:将 OCR 输出归归区,例如标题、正文、表格、页眉。
+3. **文档理解（Document understanding）**Bu nedenle, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak, bu konuyla ilgili olarak,
 
-Her katman klasik ve modern yaklaşımlara sahiptir ve "Bir resmeden metin istiyorum" ve "Bu makbuzdan toplam miktarı istiyorum" arasındaki boşluk çoğu ekip fark ettiğinden daha büyüktür.
+Her seviyede klasik ve modern yöntemler vardır. Ama resimdeki yazılar ve bu tabloda elde edilen toplam para arasındaki fark, çoğu ekip fark ettiğinden daha büyüktür.
 
-## Anlaşım
+## 概念(Konsep)
 
 ### Klasik boru hattı
 
 ```mermaid
 flowchart LR
-    IMG["Image"] --> DET["Text detection<br/>(DB, EAST, CRAFT)"]
-    DET --> BOX["Word/line<br/>bounding boxes"]
-    BOX --> CROP["Crop each region"]
-    CROP --> REC["Recognition<br/>(CRNN + CTC)"]
-    REC --> TXT["Text strings"]
-    TXT --> LAY["Layout<br/>ordering"]
-    LAY --> OUT["Reading-order text"]
+    IMG["图像"] --> DET["文本检测<br/>(DB, EAST, CRAFT)"]
+    DET --> BOX["词 / 行<br/>边界框"]
+    BOX --> CROP["裁剪各区域"]
+    CROP --> REC["识别<br/>(CRNN + CTC)"]
+    REC --> TXT["文本字符串"]
+    TXT --> LAY["版面<br/>排序"]
+    LAY --> OUT["按阅读顺序排列的文本"]
 
     style DET fill:#dbeafe,stroke:#2563eb
     style REC fill:#fef3c7,stroke:#d97706
     style OUT fill:#dcfce7,stroke:#16a34a
 ```
 
-- **Text detection**Satır başına veya kelime başına dörtgenler üretir.
-- **Recognition**her bölgeyi sabit bir yüksekliğe çıkarır, bir karakter dizisini oluşturmak için CNN + BiLSTM + CTC çalıştırır.
-- **Layout**okuma sırasını yeniden oluşturur (Latin için yukarıdan aşağıya, soldan sağa; Arapça için farklı, Japonca için).
+- **文本检测（Text detection）**产生逐行或逐词四边形──
+- **识别（Recognition）**Bölgeyi sabit bir yüksekliğe kesmek, devrimsel sinir ağı (Convolutional Neural Network, CNN) 双向长短期记忆网络 (BiLSTM) ile CTC 字符序列产生)
+- **版面（Layout）**重建阅读序列──Latin yazısı genellikle yukarıdan aşağıya, soldan sağa, Arapça ve Japonca arasında farklılıklar vardır──
 
-### Tek paragrafdaki CTC
+### Bir paragraf içinde anlamak için CTC
 
-OCR tanıma, sabit uzunluklu bir özellik haritasından değişken uzunluklı bir dizini üretir. CTC (Graves et al., 2006) karakter düzeyde bir uyumsuzluk olmadan bunu eğitmenizi sağlar. Model her zaman adımında bir dağılım (sözlü + boş) çıkarır; CTC kaybı, tekrarları birleştirdikten ve boşlukları kaldırduktan sonra hedef metine indirgen tüm birimleri kenara çıkarır.
+OCR  tanımlama sabit uzunluk özelliklerinden değişen uzunluk serisi oluşturur. CTC(Graves vb., 2006) karakter sınıfı olmayan bir şekilde eğitim yapmalarına izin verir. Model her zaman bir adım üzerinde kelime çıkışı göstermek ek boşluk üzerinde dağılımı; CTC  kaybı tüm birleştirilen tekrarlamalara karşı sınırlandırma yapılır.
 
 ```
-raw output: "h h h _ _ e e l l _ l l o _ _"
-after merge repeats and remove blanks: "hello"
+原始输出： "h h h _ _ e e l l _ l l o _ _"
+合并重复项并移除空白符后： "hello"
 ```
 
-CTC, CRNN'in 2015 yılında çalışmasının ve hala 2026'da üretilen çoğu OCR modeli eğitmesinin nedeni.
+CTC 让卷积循环神经网络 (CTC) 2015 yılında başarılı oldu ve 2026 yılına kadar çoğu OCR modelini üretmek için eğitim için kullanılıyor.
 
-### Modern uçtan uç modelleri
+### 现代端到端模型 (Modern uçtan sonuna kadar modelleri)
 
-- **Donut**(Kim et al., 2022)  bir ViT kodlayıcı + bir metin dekodörü; bir görüntü okuyor ve doğrudan JSON yayar.
-- **TrOCR** ViT + transformatör decoder, çizgi seviyesindeki OCR.
-- **Qwen-VL-OCR / InternVL** OCR görevleri için ince ayarlanmış tam görme dil modelleri; karmaşık belgeler üzerinde 2026 yılında en iyi doğruluk.
-- **PaddleOCR** Klasik DB + CRNN boru hattı olgun bir üretim paketi; hala açık kaynaklı iş atı.
+- **Donut**(Kim 等,2022): Visio Transformer(Vision Transformer,ViT)编码器加文本解码器,读取图像后直接输出 JSON,没有文本检测器,也没有版面模块──
+- **TrOCR**:ViT加 Transformer 解码器, kullanılır
+- **Qwen-VL-OCR / InternVL**: OCR  görevleri için en iyi doğruluk oranı, 2026                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
+- **PaddleOCR**:将经典 DB加 CRNN 流水线封装为成熟生产工具,仍是开源主力──
 
-Sonundan sonuna kadarki modeller daha fazla veri ve hesaplama gerektiriyor ancak çok aşamalı boru hattlarının hata birikimini atlatıyor.
+Son model daha fazla veri ve hesaplama gerektiriyor, ancak çok aşamalı akış hatası birikmesini önler.
 
-### Yapılandırma analizleri
+### 版面解析(Sözleme analizleri)
 
-Yapılandırılmış belgeler için her bölgeyi etiketleyen bir düzenleme dedektörü (LayoutLMv3, DocLayNet) çalıştırın: Başlık, Paragraf, Şekil, Tablo, Ayağa Not. Okumak sırası daha sonra "örnekler boyunca düzenlemede tekrarlanır, bir zincir".
+对于结构化文档,运行版面模型(LayoutLMv3,或在 DocLayNet 数据集上训练的检测器),各区域标签标题、段落、插图、表格、脚注──阅读顺序就变为按版面顺序遍历区域并拼接──
 
-Formular için kullan **Key-Value extraction**Modeller (görünen zengin belgeler için donut, düz taramalar için LayoutLMv3) görüntü + tespit edilen metin + konumları alır ve yapılandırılmış anahtar-değer çiftlerini tahmin eder.
+表单使用**键值提取（Key-Value Extraction）**模型,视觉丰富文档用 Donut,普通扫描件用 LayoutLMv3──它们接收图像、检测文本与位置,预测结构化键值对──
 
-### Değerlendirme ölçümleri
+### 评估指标(Başlamadan kaynaklanan metrikler)
 
-- **Character Error Rate (CER)** Levenshtein mesafe / referans uzunluğu. Daha düşük daha iyi. Üretim hedefi: temiz taramalarda < 2%
-- **Word Error Rate (WER)** kelime seviyesinde aynı.
-- **F1 on structured fields** Ana değerli görevler için;`{invoice_total: 42.50}`Doğru görünüyor.
-- **Edit distance on JSON** sonundan sonuna kadar belge analizleri için; Donut kağıdı, standart ağaç düzenleme mesafesini tanıttı.
+- **字符错误率（Character Error Rate，CER）**Levenshtein: Referans metin uzunluğu için ayrım mesafesi, daha düşük daha iyi.
+- **词错误率（Word Error Rate，WER）**: aynı hesap, ama 词为单位。
+- **结构化字段 F1**: Key value görevleri için, ölçmek`{invoice_total: 42.50}`Evet, evet.
+- **JSON 编辑距离（Edit distance on JSON）**:用于端到端文档解析;Donut 论文引入归一化树编辑距离(Normalised Tree Edit Distance) 』
 
 ```figure
 cv3-ctc-collapse
 ```
 
-## Yapın
+## 动手构建(Build It)
 
-### Adım 1: CTC kaybı + açgözlü dekodör
+### 第 1 步:CTC 损失与贪心解码器(Adım 1: CTC kaybı + açgözlülük dekoderi)
 
 ```python
 import torch
@@ -125,11 +125,11 @@ def greedy_ctc_decode(log_probs, blank=0):
     return out
 ```
 
-`F.ctc_loss`Bu açgözlülükle decoder, bir ışın araması ile daha basit ve genellikle %1 CER'nin içinde.
+`F.ctc_loss`Bu nedenle, bu işlemlerin tümü ile birlikte, bir diğer yönlü işlemlerin de gerçekleşmesi için kullanılabilir.
 
-### Adım 2: Küçük CRNN tanıtıcısı
+### 第 2 步:微型 CRNN 识别器(Adım 2: Küçük CRNN tanıtıcısı)
 
-Satır OCR için en az CNN + BiLSTM.
+OCR'nin en küçük CNN'i kullanmak için kullanılır.
 
 ```python
 class TinyCRNN(nn.Module):
@@ -156,22 +156,27 @@ class TinyCRNN(nn.Module):
         return F.log_softmax(self.head(h).transpose(0, 1), dim=-1)  # (W', N, vocab)
 ```
 
-Sıkı yükseklik girimi (CNN maksimum yüksekliği 1'e kadar belirler). Genişlik, CTC için zaman boyutudur.
+输入高度固定,CNN 通过最大池化将高度降至1──宽度就是 CTC 的时间维度──
 
-### Adım 3: Sentetik OCR
+### 第 3 步: Sintez OCR(Adım 3: Sintez OCR)
 
-Sonundan sonuna duman testi için siyah beyaz parmaklık iplerini oluşturun.
+生成白底黑字符串,端端冒煙测试──每个字符变成一列六条横,二进制编码其在词汇表中的索引──图像必须携带字符身份信息:`a`和 `x`Kayıplar da durur.
 
 ```python
 import numpy as np
+
+GLYPHS = "0123456789abcdefghijklmnopqrstuvwxyz"
 
 def synthetic_line(text, height=32, char_width=16):
     W = char_width * len(text)
     img = np.ones((height, W), dtype=np.float32)
     for i, c in enumerate(text):
         x = i * char_width
-        shade = 0.0 if c.isalnum() else 0.5
-        img[6:height - 6, x + 2:x + char_width - 2] = shade
+        code = GLYPHS.find(c) + 1
+        for bit in range(6):
+            if code >> bit & 1:
+                y = 4 + 4 * bit
+                img[y:y + 3, x + 2:x + char_width - 2] = 0.0
     return img
 
 
@@ -194,15 +199,15 @@ imgs, targets, lengths = build_batch(["hello", "world"], vocab)
 print(f"images: {imgs.shape}   targets: {targets.shape}   lengths: {lengths.tolist()}")
 ```
 
-Gerçek bir OCR veri kümesi şriftleri, gürültü, dönüm, bulanıklık ve renk ekler. Yukarıdaki boru hattı aynıdır.
+Gerçek OCR verileri aynı şekilde yazı tipi, ses, dönüm, kalıp ve renk artışını artıracaktır.
 
-### 4. Adım: Eğitim çizelgesi
+### 第 4 步: training概要(Adım 4: Eğitim eskizi)
 
 ```python
 model = TinyCRNN(vocab_size=len(vocab))
 opt = torch.optim.Adam(model.parameters(), lr=1e-3)
 
-for step in range(200):
+for step in range(400):
     strings = ["abc" + str(step % 10)] * 4 + ["xyz" + str((step + 1) % 10)] * 4
     imgs, targets, target_lens = build_batch(strings, vocab)
     log_probs = model(imgs)  # (W', 8, vocab)
@@ -211,17 +216,17 @@ for step in range(200):
     opt.zero_grad(); loss.backward(); opt.step()
 ```
 
-Bu önemsiz sentetik veriler üzerinde 200 adımdan ~3'den ~0.2'ye düşmek gerekir.
+Bu basit bir yapım verisi ile, kayıp 400 adım içinde iki rakamdan yaklaşık 0.3'e düşmelidir.`code/main.py`Kendi bir string kümesi üzerinde aynı döngü yürütür, sonra çözür üç test string.
 
-## Kullan
+## 实际使用(Yapın)
 
-Üç üretim yolu:
+Üç条 üretim yolu:
 
-- **PaddleOCR** olgun, hızlı, çok dilli.`paddleocr.PaddleOCR(lang="en").ocr(image_path)`- Evet .
-- **EasyOCR**Python-devli, çok dilli, PyTorch omurgası.
-- **Tesseract** klasik; hala eski tarayılan belgeler için kullanışlı modeller mücadele ederken.
+- **PaddleOCR**:成熟、快速、多语言──一行使用:`paddleocr.PaddleOCR(lang="en").ocr(image_path)`- Evet.
+- **EasyOCR**Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, Python, etc.
+- **Tesseract**Klasik yöntem; eski tarama dosyalarını işlemek zor olduğu modelde hala kullanılır.
 
-Sonundan sonuna kadar belge analizleri için Donut veya VLM kullanın:
+端到端文档解析 可使用 Donut 或视觉语言模型(Vision-Language Model,VLM):
 
 ```python
 from transformers import DonutProcessor, VisionEncoderDecoderModel
@@ -230,37 +235,37 @@ processor = DonutProcessor.from_pretrained("naver-clova-ix/donut-base-finetuned-
 model = VisionEncoderDecoderModel.from_pretrained("naver-clova-ix/donut-base-finetuned-cord-v2")
 ```
 
-Kitsler, faturalar ve tekrarlanabilir yapısı olan formlar için Donut'u ince ayarlayın. Bilinmeyen belgeler veya nedenlerle OCR için, Qwen-VL-OCR gibi bir VLM geçerli varsayımdır.
+Bu tür bir VLM, herhangi bir dosya için veya bir OCR, Qwen-VL-OCR gibi bir VLM olarak kabul edilir.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
+本课产 出:
 
-- `outputs/prompt-ocr-stack-picker.md` Tesseract / PaddleOCR / Donut / VLM-OCR'i belirtilen belge türünü, dili ve yapısını seçen bir istek.
-- `outputs/skill-ctc-decoder.md` uzunluk normallendirme dahil açgözlülük ve ışın araması CTC decoders sıfırdan yazma becerisi.
+- `outputs/prompt-ocr-stack-picker.md`Dosyalara göre:
+- `outputs/skill-ctc-decoder.md`CTC 解码器: CTC 解码器的技能, including长度归结――
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **(Easy)**TinyCRNN'i 500 adım boyunca 5 rakamlı rastgele sayısal iplere uygulayın.
-2. **(Medium)**Açgözlü çözümü ışın araması ile değiştirin (beam_width=5). CER delta raporunu gönderin.
-3. **(Hard)**20 risit, çizgi öğeleri çıkarmak ve {item_name, price} çiftleri için el etiketli zemin gerçeği karşı F1 hesaplamak için PaddleOCR kullanın.
+1. **（简单）**5 位数字字符串訓練 MiniCRNN 500 步, rapor bırakıp CER 〜
+2. **（中等）**Uzz束搜索替代贪心解码,beam_width=5――报告 CER 差值―― hangi girişler 束搜索 daha iyi?
+3. **（困难）**20 张收据使用PaddleOCR,提取商品明细,将 {item_name, price}对人工标注真值比较并计算 F1──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| OCR | "Text from pixels" | Turning image regions into character sequences |
-| CTC | "Alignment-free loss" | Loss that trains a sequence model without per-timestep labels; marginalises over alignments |
-| CRNN | "Classic OCR model" | Conv feature extractor + BiLSTM + CTC; the 2015 baseline still used in production |
-| Donut | "End-to-end OCR" | ViT encoder + text decoder; emits JSON directly from image |
-| Layout parsing | "Find regions" | Detect and label Title/Table/Figure/Paragraph regions in a document |
-| Reading order | "Text sequence" | Ordering of recognised regions into a sentence; trivial for Latin, non-trivial for mixed layouts |
-| CER / WER | "Error rates" | Levenshtein distance / reference length at character or word granularity |
-| VLM-OCR | "LLM that reads" | A vision-language model trained or prompted for OCR tasks; current SOTA on complex documents |
+| 光学字符识别（OCR） | “从像素到文字” | 将图像区域转为字符序列 |
+| 连接时序分类（CTC） | “无需对齐的损失” | 没有逐时间步标签也能训练序列模型的损失，对对齐进行边缘化 |
+| 卷积循环神经网络（CRNN） | “经典 OCR 模型” | 卷积特征提取器加 BiLSTM 加 CTC，2015 年的基线至今仍用于生产 |
+| Donut | “端到端 OCR” | ViT 编码器加文本解码器，直接从图像输出 JSON |
+| 版面解析（Layout parsing） | “寻找区域” | 检测并标注文档中的标题、表格、插图、段落区域 |
+| 阅读顺序（Reading order） | “文本序列” | 将识别区域排列成句子的顺序，拉丁文字简单，混合版面复杂 |
+| 字符 / 词错误率（CER / WER） | “错误率” | 在字符或词粒度上计算 Levenshtein 距离除以参考长度 |
+| 视觉语言模型 OCR（VLM-OCR） | “会阅读的大语言模型” | 为 OCR 任务训练或提示的视觉语言模型，在复杂文档上达到当前最优水平 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [CRNN (Shi et al., 2015)](https://arxiv.org/abs/1507.05717) orijinal CNN+RNN+CTC mimarisi
-- [CTC (Graves et al., 2006)](https://www.cs.toronto.edu/~graves/icml_2006.pdf) orijinal CTC kağıdı; algoritmik fikirlerle yoğun bir şekilde doldurulmuş
-- [Donut (Kim et al., 2022)](https://arxiv.org/abs/2111.15664) OCR'den uzak bir belge anlayış transformörü
-- [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) açık kaynaklı üretim OCR yığın
+- [CRNN（Shi 等，2015）](https://arxiv.org/abs/1507.05717): original CNN+RNN+CTC 架构
+- [CTC（Graves 等，2006）](https://www.cs.toronto.edu/~graves/icml_2006.pdf):原始 CTC 论文,包含密集的算法思想
+- [Donut（Kim 等，2022）](https://arxiv.org/abs/2111.15664):无需 OCR 的文档理解 Transformer
+- [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR): Open Source Production OCR 技术

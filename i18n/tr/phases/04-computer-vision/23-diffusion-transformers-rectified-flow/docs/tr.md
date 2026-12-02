@@ -1,45 +1,45 @@
-# Diffusion Transformers & Rectified Flow
+# 扩散 Transformer 与整流流(Difusion Transformers & Rectified Flow)
 
-> U-Net, yayılma sırrı değil. Transformer ile değiştir, gürültü programını düz çizgi akışla değiştir ve birden SD3, FLUX ve her 2026 metin-resim modeli var.
+> U-Net'in yayılmadığı bir sırrı var. Transformer'a dönüştürülmesi, ses düzenlemesini düz hattına dönüştürülmesi, SD3 ̊FLUX ve 2026 yılındaki her türlü bir video modelinin elde edilmesi.
 
 **Type:** Learn + Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 10 (Diffusion DDPM), Phase 4 Lesson 14 (ViT), Phase 7 Lesson 02 (Self-Attention)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 10 课（扩散 DDPM），阶段 4 第 14 课（视觉 Transformer），阶段 7 第 02 课（自注意力）
+**Time:** 约 75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- U-Net DDPM (Desin 10) 'den Diffusion Transformer (DiT), MMDiT (SD3) ve single+double-stream DiT (FLUX) 'e kadar evrimleri takip edin.
-- Düzeltilmiş akış açıklayın: neden gürültü ve veriler arasındaki düz çizgi yoldaki modellerin 1000 yerine 20 adımla örnek almasına izin verir
-- Küçük bir DiT blokunu ve düzeltilmiş akış eğitim döngüsünü, her ikisi de 100 satırın altında uygula
-- Arsitektur, parametreler sayımı ve lisanslama ile model çeşitlerini (SD3, FLUX.1-dev, FLUX.1-schnell, Z-Image, Qwen-Image) ayırt edin
+- 理 U-Net DDPM(第 10 课) to扩散 Transformer(Diffusion Transformer,DiT)、MMDiT(SD3)、单双流 DiT(FLUX)
+- 解释整流: neden gürültü ile veri arasındaki düz çizgi, modelin sadece 20 adım yerine 1000 adım olması gerekir
+- 实现微型 DiT 模块与整流训练循环,两者分别不超过100 行
+- Arkitektür, parametre ve izin bölümü SD3 ̊FLUX.1-dev ̊FLUX.1-schnell ̊Z-Image ̊Qwen-Image ̊etc.
 
-## Sorun
+## 问题(Problem)
 
-Ders 10 bir U-Net denoiser ile DDPM inşa etti. Bu tarif 2020-2023'te baskın olmuştur: U-Net + beta programı + gürültü tahmin kaybı.
+Bölüm 10  Ders U-Net'in gürültü giderme cihazlarının gürültü yayılması olasılığı modeli ile inşa edilmiştir. Bu U-Net ̊ beta 调度、 noise prediction loss programı 2020-2023 yıllarında, DALL-E 2 ile Stable Diffusion 1.5 ̊2.1 üretmek üzere yönlendirilmiştir.
 
-Her 2026 en son metin-resim modeli bundan geçti. Stable Diffusion 3, FLUX, SD4, Z-Image, Qwen-Image, Hunyuan-Image  hiçbiri U-Net kullanmıyor. Diffusion Transformers (DiT) kullanıyorlar. SD3 ve FLUX ayrıca DDPM gürültü programını düzeltilmiş akış için değiştirirler, bu da gürültüden veriye giden yolu düzeltir ve tutarlılık veya destil edilmiş varyantlarla 1-4 adımlı çıkarım sağlar.
+2026 yılında tüm en gelişmiş yazılım grafik modeli aşmıştır. DDPM ışığa düzenlemeyi değiştirmek için DTPM ışığa düzenlemeyi değiştirmek için DTPM ışığa dönüştürmek için U-Net kullanmak yerine DTPM ışığa dönüştürmek için DTPM ışığa dönüştürmek için DTPM ışığa dönüştürmek için DTPM ışığa dönüştürmek için DTPM ışığa dönüştürmek için DTPM ışığa dönüştürmek için DTPM ışığa dönüştürmek için DTPM ışığa dönüştürmek için DTPM ışığa dönüştürmek için DTPM ışığa dönüştürmek için DTPM ışığa dönüştürmek için DTPM ışığa dönüştürmek için DTPM ışığa dönüştürmek için DTPM ışığa dönüştürmek için DTPM ışığa dönüştürmek için DTPM ışığa dönüştürmek için DTPM ışığa dönüştürmek için DTPM ışığa dönüştürmek için DTPM ışığa dönüştürmek için DTPM ışığa dönüştürmek için DTPM ışığa dönüştürmek için DTPM ışığa dönüştürmek için DTPM ışı ışığa dönüştürmek için DTPM ışı ışığa dönüştürmek için DTPM ışı ışı ışı ışığa dönüştürmek için DTPM ışı ışı ışı ışı ışı ışığa dönüştürmek için DTPM ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı ışı 
 
-Değişiklik önemlidir çünkü difüzyon tabanlı görüntü üretimi kontrol edilebilir, hızlı-düzgün (SD3/SD4 çözülmüş metin renderleme) ve üretim hızlı hale gelmesinin nedeni budur. DiT + düzeltilmiş akışı anlamak 2026 jeneratif görüntü yığını anlamak demektir.
+Bu dönüşüm önemlidir, çünkü görüntü üretimini kontrol edilebilir hale getirir, SD3/SD4'in, metin 染ini çözmesini ve üretim hızına ulaşmasını sağlar. DiT'yi anlamak ve tüm akışları anlamak, 2026 yılında üretilen görüntü teknolojisini anlamak demektir.
 
-## Anlaşım
+## 概念(Konsep)
 
 ### U-Net'ten Transformer'e
 
 ```mermaid
 flowchart LR
     subgraph UNET["DDPM U-Net (2020)"]
-        U1["Conv encoder"] --> U2["Conv bottleneck"] --> U3["Conv decoder"]
+        U1["卷积编码器"] --> U2["卷积瓶颈"] --> U3["卷积解码器"]
     end
     subgraph DIT["DiT (2023)"]
-        D1["Patch embed"] --> D2["Transformer blocks"] --> D3["Unpatchify"]
+        D1["图像块嵌入"] --> D2["Transformer 模块"] --> D3["还原图像块"]
     end
     subgraph MMDIT["MMDiT (SD3, 2024)"]
-        M1["Text stream"] --> M3["Joint attention<br/>(separate weights per modality)"]
-        M2["Image stream"] --> M3
+        M1["文本流"] --> M3["联合注意力<br/>（各模态独立权重）"]
+        M2["图像流"] --> M3
     end
     subgraph FLUX["FLUX (2024)"]
-        F1["Double-stream blocks<br/>(text + image separate)"] --> F2["Single-stream blocks<br/>(concat + shared weights)"]
+        F1["双流模块<br/>（文本与图像分开）"] --> F2["单流模块<br/>（拼接并共享权重）"]
     end
 
     style UNET fill:#e5e7eb,stroke:#6b7280
@@ -48,83 +48,83 @@ flowchart LR
     style FLUX fill:#dcfce7,stroke:#16a34a
 ```
 
-- **DiT**(Peebles & Xie, 2023)  U-Net'i gizli yamalar üzerinde ViT benzeri bir transformatörle değiştirin. Adaptif katman normı (AdaLN) yoluyla kondisyone edilme.
-- **MMDiT**(SD3, Esser et al., 2024)  ortak bir dikkat paylaşan metin ve görüntü belirtileri için ayrı ağırlıklara sahip iki akış.
-- **FLUX**(Black Forest Labs, 2024)  ilk N blokları SD3 gibi çift akıntılı, daha sonraki bloklar daha yüksek derinlikte verimlilik için birleştirilmiş ve ağırlıkları paylaşmıştır.
-- **Z-Image**(2025)  "her bedelden ölçeklenme"le mücadele eden, 6B parametrelerindeki verimli tek akımlı DiT.
+- **DiT**(Peebles vs Xie,2023): U-Net'i değiştirmek için, U-Net'in değişkenlik seviyesi normalleşmesi, AdaLN ile uyumlu bir şekilde kullanılması için.
+- **多模态扩散 Transformer（MMDiT）**(SD3,Esser et.e.g., 2024): metin ve resim kelimelerinden her birinin bağımsız bir akım, ortak ortak bir dikkat
+- **FLUX**(Black Forest Labs,2024): Önceki N 个模块 SD3'e benzer iki akışla, sonraki module birleştirmek ve ortak bir güç oluşturmak, tek akış oluşturmak, daha derin seviyelerde verimliliği artırmak için.
+- **Z-Image**(2025):B 参数 高效单流 DiT, 挑战不惜代之扩大规模的思路──
 
-### Tek paragrafda düzeltilmiş akış
+### 一段话理解整流流(Bir paragrafda düzeltilmiş akış)
 
-DDPM ileri süreci gürültülü bir SDE olarak tanımlar .`x_t`Öğrenilen ters yön, 1000 küçük adımla çözülen ikinci bir SDE'dir.
+DDPM, ön yön süreci, sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli bir sesli ile ifade ile ifade ile ifade ile ifade ile ifade eder.`x_t`漸漸被破坏──學習得到的反向過程是另一種SDE,用1000小步求解──
 
-Düzeltilmiş akış bir **straight-line**Temiz veri ile saf gürültü arasındaki interpolasyon:
+整流在干净数据与纯噪音之间定义**直线插值**- ...
 
+```math
+x_t = (1 - t) \, x_0 + t \, \epsilon, \qquad t \in [0, 1]
 ```
-x_t = (1 - t) * x_0 + t * epsilon,     t in [0, 1]
-```
 
-Hızını tahmin etmek için bir ağ eğit .`v_theta(x_t, t) = epsilon - x_0` temiz verilerden gürültüye doğru doğru doğru giden yol boyunca ileriye doğru (`dx_t/dt`) Örnekleme sırasında, bu hızı geriye doğru, gürültüden veriye doğru adım atmak için entegre edersiniz.
+训练网络预测速度   eğitim                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    `v_theta(x_t, t) = epsilon - x_0`, yani net veriyi gürültü düz yolunun ön yönüne doğru`dx_t/dt`)。 örnekleme sırasında bu hızda, gürültüden veri hareketine kadar, △ elde edilen normal küçük bölge denkleminin (ODE) yolları daha düz çizgiden yakındır, bu nedenle △ için gereken √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ 
 
-SD3 bunu söylüyor .**Rectified Flow Matching**FLUX, Z-Image ve çoğu 2026 modeli aynı hedefi kullanır. Tipik sonuç: 20-30 Euler adımları (deterministik) vs. 50+ DDIM adımları eski DDPM rejiminde. Distilled / turbo / schnell / LCM varianları 1-4 adımlara düşürür.
+SD3 称其为**整流流匹配（Rectified Flow Matching）** FLUX、Z-Image 2026 modellerinin çoğu ile aynı hedefi benimseyen  tipik olarak 20-30 kesinlik                                                                                                                                                                                                                                                                                        
 
-### AdaLN kondisyone edilmesi
+### AdaLN 条件注入(AdaLN şartlandırma)
 
-DiT koşulları zaman aşamasında ve sınıf/metin üzerinden **adaptive layer norm**Önceden tahmin etmek`scale`ve `shift`U-Nets'te FiLM tarzındaki modülasyon ve her modern DiT'de varsayılan modülasyondan çok daha temiz.
+Dönüşüm**自适应层归一化**Giriş zaman adımlar ile sınıf veya metin koşulları: koşullara göre vev-`scale`ile`shift`LayerNorm'da 后应用──比 U-Net'in özellikleri sınıfı 线性调制──Facture-wise Linear Modulation,FiLM)风格调制更简洁,是现代 DiT'in默认方案──
 
 ```
 cond -> MLP -> (scale, shift, gate)
-norm(x) * (1 + scale) + shift, then residual add * gate
+norm(x) * (1 + scale) + shift，随后乘以 gate 再做残差相加
 ```
 
-### SD3 ve FLUX'deki metin kodlayıcıları
+### SD3 ile FLUX'ın文本编码器(SD3 ve FLUX'deki metin kodlayıcıları)
 
-- **SD3**üç metin kodlayıcı kullanıyor: iki CLIP modeli + T5-XXL. İçeriye yerleştirmeler bağlanmış ve metin koşullaması olarak görüntü akışına girinmiştir.
-- **FLUX**bir CLIP-L + T5-XXL kullanır.
-- **Qwen-Image / Z-Image**Şirketler, temel LLM'lerine uyumlu kendi iç metin kodlayıcılarını kullanıyor.
+- **SD3**İki CLIP 模型加 T5-XXL──嵌入拼接后作为文本条件送入图像流──
+- **FLUX**Bir CLIP-L ve T5-XXL kullanın.
+- **Qwen-Image / Z-Image**变体使用与其基础大语言模型 (Large Language Model,LLM)
 
-Metin kodlayıcı, SD3/FLUX'in SD1.5'den çok daha iyi istekleri nedeninin büyük bir parçasıdır. T5-XXL tek başına 4.7B parametreleridir.
+文本编码器 SD3/FLUX için SD1.5'den çok daha iyi bir önerme kelime nedenidir.
 
-### Sınıflandırıcı dışı rehberlik hala geçerlidir
+### 无分类器引导仍然适用 (Klasifikasyonsız rehberlik hala geçerlidir)
 
-Düzeltme akışı, testlemeyi değil, örneklemeyi değiştirir. Sınıflandırıcı dışı rehberlik (öğrenme sırasında %10 olasılıkla dökme metni, sonuçta koşullu ve koşulsuz tahminleri karıştırmak) düzeltme akışı ile aynı şekilde çalışır. 2026 modellerinin çoğu SD1.5'in 7.5'inden 3.5-5  daha düşük rehberlik ölçeğini kullanır, çünkü düzeltme akışı modelleri öntanım olarak talimatları daha sıkı takip eder.
+整流改变采样机,不改变条件机制――无分类器引导(Classifier-Free Guidance,CFG) eğitim sırasında %10 概率 抛弃文本,推理时混合条件与无条件预测,整流中仍以同方式工作──大多数 2026 modelinin yönlendirme系数leri 3.5-5'ten, SD1.5'in 7.5'ten düşüktür, çünkü整流模型默认更严格遵循提示词──
 
-### Düzgünlük, Turbo, Schnell, LCM
+### Birliği, Turbo, Schnell ve LCM (Konsistans, Turbo, Schnell, LCM)
 
-Aynı fikre dört isim: yavaş bir çok adımlı modeli hızlı birkaç adımlı modele dönüştürün.
+Dört isim aynı düşünceyi ifade eder: yavaş yavaş çok adımlı model hızlı çok adımlı model olarak bozulur.
 
-- **LCM (Latent Consistency Model)** final tahmin eden bir öğrenci eğitmek `x_0`herhangi bir aracından `x_t`Bir adımdan sonra.
-- **SDXL Turbo / FLUX schnell** 1-4 aşamalı modeller, karşılaştırmalı difüzyon destillasyonla eğitilmiştir.
-- **SD Turbo** OpenAI tarzı tutarlılık modelleri, gizli yayılmaya uyarlanmıştır.
+- **潜在一致性模型（Latent Consistency Model，LCM）**Öğrenciyi herhangi bir orta durumdan eğitmek`x_t`Birinci tahmin`x_0`- Evet.
+- **SDXL Turbo / FLUX schnell**Bu, bir tür bir eğitim yöntemidir.
+- **SD Turbo**Bu nedenle, bu tür bir sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak, bu sistemle ilgili olarak,
 
-Her yeni model geminin üretim servisinde hem "tam kalite" kontrol noktası hem de "turbo / schnell" varianti bulunur. Schnell ("çabuk" Almanca, Black Forest Labs'ın konvansiyonu) 1-4 adım içinde çalışır ve gerçek zamanlı boru hattlarına uymaktadır.
+Yeni modelin üretim hizmetleri aynı zamanda  tam kalite  kontrol noktası  turbo / hızlı  değişimleri  birlikte sunulur.
 
-### 2026'da model manzara
+### 2026年模型格局(2026'da model manzara)
 
-| Model | Size | Architecture | License |
+| 模型 | 规模 | 架构 | 许可 |
 |-------|------|--------------|---------|
 | Stable Diffusion 3 Medium | 2B | MMDiT | SAI Community |
 | Stable Diffusion 3.5 Large | 8B | MMDiT | SAI Community |
-| FLUX.1-dev | 12B | Double + Single Stream DiT | non-commercial |
-| FLUX.1-schnell | 12B | same, distilled | Apache 2.0 |
-| FLUX.2 | — | iterated FLUX.1 | mixed |
-| Z-Image | 6B | S3-DiT (Scalable Single-Stream) | permissive |
-| Qwen-Image | ~20B | DiT + Qwen text tower | Apache 2.0 |
-| Hunyuan-Image-3.0 | ~80B | DiT | research |
-| SD4 Turbo | 3B | DiT + distillation | SAI Commercial |
+| FLUX.1-dev | 12B | 双流加单流 DiT | 非商业用途 |
+| FLUX.1-schnell | 12B | 相同架构，经过蒸馏 | Apache 2.0 |
+| FLUX.2 | — | FLUX.1 的迭代版本 | 混合许可 |
+| Z-Image | 6B | 可扩展单流 DiT（Scalable Single-Stream，S3-DiT） | 宽松许可 |
+| Qwen-Image | 约 20B | DiT 加 Qwen 文本塔 | Apache 2.0 |
+| Hunyuan-Image-3.0 | 约 80B | DiT | 研究用途 |
+| SD4 Turbo | 3B | DiT 加蒸馏 | SAI Commercial |
 
-FLUX.1-schnell 2026 açık kaynaklı varsayılan. Z-Image verimlilik lideridir. FLUX.2 ve SD4 mevcut kalite ipuçlarıdır.
+FLUX.1-schnell 2026 yılında açıktır. Z-Image Efektisizlikle Önde. FLUX.2 ile SD4 mevcut kalite ön kenarındadır.
 
-### Bu aşama değişikliğinin neden önemli olduğu
+### Bu değişim neden önemlidir?
 
-DDPM + U-Net çalıştı.**better, faster, and scales more cleanly**. Değişim RNN'lerden NLP'deki transformatörlere paraleldir: her iki mimarlık da aynı sorunu çözdü, ancak transformatörler ölçeklendiler ve şimdi hakim oldular. 2026'da görüntü, video veya 3D jenerasyon üzerine yapılan her bir makale DiT şeklinde bir denoiser kullanır ve genellikle düzeltilmiş akış hedefi kullanır. U-Net DDPM şimdi öncelikle eğitimsel (Disim 10).
+DDPM ve U-Net etkili, DiT ve tüm akım**更好、更快、更易扩展**◊ bu benzer doğal dil işleme (Natural Language Processing,NLP) döngülü sinir ağından Transformer'e dönüştürülmüştür: 两种架构解决相同的问题,但 Transformer 能扩展,如今占据主导──2026 yılın her bir görüntü, video veya üç boyutlu üretim makalesi, genellikle tüm akım hedefleriyle birlikte kullanılan DiT 形态的除噪器, genellikle tüm akım hedefleri, U-Net DDPM 现主要用于教学,如第 10 课──
 
 ```figure
 cv3-rectified-flow
 ```
 
-## Yapın
+## 动手构建(Build It)
 
-### Adım 1: AdaLN ile DiT bloklaması
+### 第 1 步:带 AdaLN 的 DiT 模块(Adım 1: AdaLN ile bir DiT bloğu)
 
 ```python
 import torch
@@ -171,9 +171,9 @@ class DiTBlock(nn.Module):
         return x
 ```
 
-`AdaLNZero`Bu, kimlikten uzaklaşan blokları hızla stabilize eder ve derin transformatör difüzyon modelleri çarpıcı bir şekilde dengeleyebilir.
+`AdaLNZero`MLP 权重初始化为零,因此初始为恒等映射──训练让模块逐渐偏离恒等映射,显著稳定深层 Transformer 扩散模型──
 
-### Adım 2: Küçük bir diT
+### 第2 步:微型 DiT(Adım 2: Küçük bir DiT)
 
 ```python
 def timestep_embedding(t, dim):
@@ -218,7 +218,7 @@ class TinyDiT(nn.Module):
         return x
 ```
 
-### Adım 3: Düzeltme akış eğitimi
+### 第 3 步:整流流训练(Adım 3: Düzeltme akış eğitimi)
 
 ```python
 import torch.nn.functional as F
@@ -241,11 +241,11 @@ def rectified_flow_train_step(model, x0, optimizer, device):
     return loss.item()
 ```
 
-DDPM'nin gürültü tahmin kaybı ile karşılaştırın (Disim 10): aynı yapı, farklı hedef.`epsilon`, tahmin ediyoruz **velocity** `epsilon - x_0`, bu da doğru çizgi interpolasyon boyunca veriyi gürültüye doğru gösterir.
+DDPM 噪音预测损失 (第 10 课) 比較: yapı aynı, hedef farklı, artık 噪音预测 `epsilon`, ve pré测**速度** `epsilon - x_0`, doğru bir şekilde veri ile gürültü arasında bir değer ekle­
 
-### 4. Adım: Euler örneği
+### 第 4 步:欧拉采样器(Adım 4: Euler örneği)
 
-Düzeltilmiş akış bir ODE. Euler'ın yöntemi en basit ve iyi eğitilmiş düzeltilmiş akış modeli için, 20+ adımlarda yüksek sıradaki çözücüler kadar neredeyse doğru.
+整流流是ODE──欧拉法 (Euler'ın Yöntemini) en basit; 20 adımdan fazla zamanında eğitim için iyi bir整流模型, neredeyse yüksek aşama arayan çözümle aynı şekilde doğrudur──
 
 ```python
 @torch.no_grad()
@@ -261,9 +261,9 @@ def rectified_flow_sample(model, shape, steps=20, device="cpu"):
     return x
 ```
 
-20 adım. Eğitimli bir modelde bu 1000 adım DDPM ile karşılaştırılabilir örnekler üretir.
+Sadece 20 adım gerekiyor. Eğitimli model için 1000 adım DDPM'ye eşdeğer bir örnek oluşturabilir.
 
-### Adım 5: Sonundan sonuna kadar duman testi
+### 第 5 步:端到端冒烟测试(Adım 5: Sonundan sonuna duman testi)
 
 ```python
 import numpy as np
@@ -282,11 +282,11 @@ def synthetic_blobs(num=200, size=16, seed=0):
     return torch.from_numpy(out)
 ```
 
-Tren A`TinyDiT`500 adımdan sonra, örneklenmiş çıkışlar hafif renkli lekeler gibi görünmelidir.
+Bu veriler üzerinde tüm akış eğitimi kullanın.`TinyDiT`❖ 500 adım sonra, örnek çıkışı, ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖
 
-## Kullan
+## 实际使用(Yapın)
 
-FLUX / SD3 / Z-Image ile gerçek görüntü oluşturmak için, `diffusers`Her biri tek bir API ile gemi:
+实际使用 FLUX / SD3 / Z-Image 生成图像时,`diffusers`Birleştirilmiş API'yi sağlamaları için:
 
 ```python
 from diffusers import FluxPipeline, StableDiffusion3Pipeline
@@ -306,9 +306,9 @@ out = pipe(
 out.save("surf.png")
 ```
 
-Üç satır.`FLUX.1-schnell`Dört adımdan sonra.`black-forest-labs/FLUX.1-dev`CFG ile 20-30 adımlarda daha yüksek kalite için.
+Üççe öykü,`FLUX.1-schnell`Dört adım üretmek.`black-forest-labs/FLUX.1-dev`, 20-30 adım içinde CFG ile birlikte daha yüksek kalite elde edilebilir.
 
-SD3 için:
+SD3 用法:
 
 ```python
 pipe = StableDiffusion3Pipeline.from_pretrained(
@@ -318,37 +318,37 @@ pipe = StableDiffusion3Pipeline.from_pretrained(
 out = pipe(prompt, guidance_scale=3.5, num_inference_steps=28).images[0]
 ```
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
+本课产 出:
 
-- `outputs/prompt-dit-model-picker.md` Kalite, gecikme ve lisans kısıtlamaları nedeniyle SD3, FLUX.1-dev, FLUX.1-schnell, Z-Image, SD4 Turbo arasında seçimler yapılır.
-- `outputs/skill-rectified-flow-trainer.md`AdaLN DiT ve Euler örneklemesi ile düzeltilmiş akış için tam bir eğitim döngüsü yazar.
+- `outputs/prompt-dit-model-picker.md`: On Quality、延迟与许可约束,在 SD3、FLUX.1-dev、FLUX.1-schnell、Z-Image、SD4 Turbo 之间选择──
+- `outputs/skill-rectified-flow-trainer.md`AdaLN DiT ile EuroRaception gibi tam bir akış eğitim döngüsü içerir.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **(Easy)**Yukarıdaki TinyDiT'yi sentetik blob veri kümesine 500 adım boyunca çalıştırın. 10, 20 ve 50 Euler adımlarıyla üretilen örnekleri karşılaştırın.
-2. **(Medium)**Öğrenilmiş bir sınıf gömülmesini zaman gömülmesine bağlayarak metin koşullandırmasını ekleyin (10 renk "sınıflar" blob). 0, 5 ve 9 sınıflarıyla örnekleyin ve renklerin eşleşmesini doğrulayın.
-3. **(Hard)**Aynı büyüklükteki ağın düzeltilmiş akış ve DDPM sürümlerinden üretilen örnekler arasındaki aynı adım sayısına göre aynı veriye dayanan Fréchet mesafesini (FID proxy) hesaplayın.
+1. **（简单）**Synthetic Plate Data Sets üzerinde yapılan eğitimlerde, TinyDiT 500 adımını anlatıyor.
+2. **（中等）**Zamanına kadar yerleştirilmiş, metin koşullarına dahil olmak üzere, renk üzerine 10 斑块类── sınıf 0、5、9 采样,验证颜色匹配──
+3. **（困难）**Aynı büyüklükteki ağın tüm akış versiyonu ve DDPM versiyonu için, aynı veriler üzerinde eğitim aynı adım sayısını, FID'nin yakınlık göstergesi olarak üretilen örnekler arasındaki fret mesafesini hesaplamak için kullanılır.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| DiT | "Diffusion transformer" | Transformer that replaces the U-Net as the diffusion denoiser; operates on patchified latents |
-| AdaLN | "Adaptive layer norm" | Timestep/text conditioning via learned scale, shift, gate applied after LayerNorm; standard in every modern DiT |
-| MMDiT | "Multi-modal DiT (SD3)" | Separate weight streams for text and image tokens that share a joint self-attention |
-| Single-stream / double-stream | "FLUX trick" | First N blocks double-stream (separate weights per modality), later blocks single-stream (concat + shared weights) for efficiency |
-| Rectified flow | "Straight-line noise-to-data" | Linear interpolation between data and noise; network predicts velocity; fewer ODE steps needed at inference |
-| Velocity target | "epsilon - x_0" | The regression target in rectified flow; points from clean data to noise |
-| CFG guidance | "classifier-free guidance" | Mix conditional and unconditional predictions; still used in rectified-flow models |
-| Schnell / turbo / LCM | "1-4 step distillation" | Small-step variants distilled from full-quality models; production real-time |
+| 扩散 Transformer（DiT） | “Transformer 去噪器” | 替代 U-Net 作为扩散去噪器的 Transformer，处理分块潜变量 |
+| 自适应层归一化（AdaLN） | “条件化层归一化” | 在 LayerNorm 后应用可学习缩放、平移、门控，注入时间或文本条件，是现代 DiT 标准 |
+| 多模态 DiT（MMDiT） | “SD3 的多模态 DiT” | 文本与图像词元使用独立权重流，共享联合自注意力 |
+| 单流 / 双流（Single-stream / double-stream） | “FLUX 技巧” | 前 $N$ 个模块双流，各模态独立权重；后续模块单流，拼接并共享权重以提高效率 |
+| 整流流（Rectified flow） | “从噪声直线到数据” | 数据与噪声间线性插值，网络预测速度，推理所需 ODE 步数更少 |
+| 速度目标（Velocity target） | “epsilon - x_0” | 整流流回归目标，从干净数据指向噪声 |
+| 无分类器引导（CFG guidance） | “无分类器的条件引导” | 混合条件与无条件预测，整流流模型仍使用 |
+| Schnell / turbo / LCM | “1-4 步蒸馏” | 从完整质量模型蒸馏的少步变体，用于生产实时生成 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Scalable Diffusion Models with Transformers (Peebles & Xie, 2023)](https://arxiv.org/abs/2212.09748) DiT kağıdı
-- [Scaling Rectified Flow Transformers (Esser et al., SD3 paper)](https://arxiv.org/abs/2403.03206) MMDiT ve ölçekte düzeltilmiş akış
-- [FLUX.1 model card and technical report (Black Forest Labs)](https://huggingface.co/black-forest-labs/FLUX.1-dev) Çift + tek akış detayları
-- [Z-Image: Efficient Image Generation Foundation Model (2025)](https://arxiv.org/html/2511.22699v1) Tek akımlı DiT 6B
-- [Elucidating the Design Space of Diffusion (Karras et al., 2022)](https://arxiv.org/abs/2206.00364) her difüzyon tasarım pazarlaması için referans
-- [Latent Consistency Models (Luo et al., 2023)](https://arxiv.org/abs/2310.04378) LCM- LoRA' nın size 4 aşamalı sonuç vermesi
+- [基于 Transformer 的可扩展扩散模型（Peebles 与 Xie，2023）](https://arxiv.org/abs/2212.09748): DiT 论文
+- [扩展整流流 Transformer（Esser 等，SD3 论文）](https://arxiv.org/abs/2403.03206)Büyük çaplı MMDiT ile tüm akım
+- [FLUX.1 模型卡与技术报告（Black Forest Labs）](https://huggingface.co/black-forest-labs/FLUX.1-dev)İki akım ve tek akım ayrıntıları
+- [Z-Image：高效图像生成基础模型（2025）](https://arxiv.org/html/2511.22699v1)6B 单流 DiT
+- [阐明扩散模型的设计空间（Karras 等，2022）](https://arxiv.org/abs/2206.00364): Her türlü yayılma tasarımını ölçmek için bir referans
+- [潜在一致性模型（Luo 等，2023）](https://arxiv.org/abs/2310.04378)LCM-LoRA: nasıl dört adımlı bir strateji uygulayabilirsiniz?

@@ -1,43 +1,43 @@
-# Durum Segmentasyonu  Maske R-CNN
+# 实例分割:Maske R-CNN(Instansa Bölümselliği  Mask R-CNN)
 
-> Hızlı R-CNN algılayıcısına küçük bir maske dalını ekleyin ve örnek bölümü elde edin.
+> Daha hızlı R-CNN 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器 检测器
 
 **Type:** Build + Learn
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 06 (YOLO), Phase 4 Lesson 07 (U-Net)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 06 课（YOLO），阶段 4 第 07 课（U-Net）
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Mask R-CNN mimarisinin sonundan sona kadar izlenmesi: omurgan, FPN, RPN, RoIAlign, kutu başı, mask başı
-- RoIAlign' i baştan başlatın ve RoIPool' un neden artık kullanılmadığını açıklayın.
-- Şimşek görgü tanesini kullan `maskrcnn_resnet50_fpn_v2`üretim kalitesi maskeleri için önceden eğitilmiş model ve çıkış biçimini doğru şekilde okuyun
-- Küçük özel veri kümesine ince ayarlama Maske R-CNN, kutu ve maske başlarını değiştirerek omurganı dondurarak
+- 端到端 理 Mask R-CNN 架构:骨干、FPN、RPN、RoIAlign、边界框头和掩码头
+- RoIPool'u neden kullanmayı bıraktığını açıklayın.
+- Torchvision'ı kullanın `maskrcnn_resnet50_fpn_v2`预训模型生成生产质量的实例掩码,正确解读输出格式
+- Küçük kendiliğinden tanımlanmış bir veri kitlesinde, sınır çerçevesinin başını ve örtü başını değiştirerek kemik kemikleri küçükleştirerek Mask R-CNN
 
-## Sorun
+## 问题(Problem)
 
-Semantik bölünme size sınıf başına bir maske verir. Bir nesne bölünmesi iki nesne bir sınıfı paylaşırken bile size bir nesne başına bir maske verir. bireyleri saymak, çerçeveleri takip etmek ve şeyleri ölçmek (duvardaki her tuğla, mikroskop görüntüsündeki her hücre) hepsi örnek bölünmesini gerektirir.
+语义分割对每类提供一个掩码;实例分割对每物体提供一个掩码,即使两个物体属于同一类也如此──个体计数、跨跟踪、物体测量,例如墙上的每块或显微图中每个细胞的边界框,都需要实例分割──
 
-Mask R-CNN (He et al., 2017) bu durumu, örnek segmentasyonunu tespit-daha-mask olarak yeniden çerçevelemekle çözdü. Tasarım o kadar temizti ki önümüzdeki beş yıl boyunca neredeyse her örnek segmentasyon kağıdı Mask R-CNN variansıydı ve meşale görme uygulaması hala küçük ve orta ölçekli veri kümeleri için üretim öntanımlısıdır.
+Mask R-CNN (Mask R-CNN)  He 等,2017) tarafından örnek bölümü yeniden ifade edildi 检测加掩码 解决这个问题――设计非常清晰,此后五年几乎每例分论文都是Mask R-CNN 变体;torchvision 实现到今仍是中小数据集的生产默认选择――
 
-Zorlu mühendislik sorunu örnekleme: köşeleri piksel sınırlarına uymayan bir önerme kutusu içinde sabit boyutlu bir özellik bölgesi nasıl kesilir?
+困难的工程问题是采样:候选框角点与像素边界不对齐时,如何从中裁出固定尺寸特征区域?处理错误会在各处损失零点几个mAP 百分点──感兴趣区域对齐(Region of Interest Align,RoIAlign)就是答案──
 
-## Anlaşım
+## 概念(Konsep)
 
-### Mimarlık
+### 架构(Mimarlık)
 
 ```mermaid
 flowchart LR
-    IMG["Input"] --> BB["ResNet<br/>backbone"]
-    BB --> FPN["Feature<br/>Pyramid Network"]
-    FPN --> RPN["Region<br/>Proposal<br/>Network"]
+    IMG["输入"] --> BB["ResNet<br/>骨干网络"]
+    BB --> FPN["特征<br/>金字塔网络"]
+    FPN --> RPN["区域<br/>候选<br/>网络"]
     FPN --> RA["RoIAlign"]
-    RPN -->|"top-K proposals"| RA
-    RA --> BH["Box head<br/>(class + refine)"]
-    RA --> MH["Mask head<br/>(14x14 conv)"]
+    RPN -->|"前 K 个候选区域"| RA
+    RA --> BH["边界框头<br/>（分类 + 细化）"]
+    RA --> MH["掩码头<br/>（14x14 卷积）"]
     BH --> NMS["NMS"]
     MH --> NMS
-    NMS --> OUT["boxes +<br/>classes + masks"]
+    NMS --> OUT["边界框 +<br/>类别 + 掩码"]
 
     style BB fill:#dbeafe,stroke:#2563eb
     style FPN fill:#fef3c7,stroke:#d97706
@@ -45,82 +45,82 @@ flowchart LR
     style OUT fill:#dcfce7,stroke:#16a34a
 ```
 
-Anlamak için beş parça:
+需要理解五部件:
 
-1. **Backbone**ResNet-50 veya ResNet-101 ImageNet üzerinde eğitilmiştir. 4, 8, 16, 32 adımlarında özellik haritalarının bir hiyerarşisini üretir.
-2. **FPN (Feature Pyramid Network)** üst-yağı + her seviyede C kanalları semantik zengin özellikler veren yan bağlantılar.
-3. **RPN (Region Proposal Network)** her demir pozisyonunda "burada bir nesne var mı?" ve "saldırı nasıl düzeltirim?" diye tahmin eden küçük bir konfor başlığı.
-4. **RoIAlign** FPN düzeyinde herhangi bir kutudan sabit boyutlu (örneğin 7x7) bir özellik patçası örneklemesi.
-5. **Heads** kutuyu temizleyen ve bir sınıf seçen iki katmanlı kutu başı, ek olarak bir küçük konfor başı çıkartır `28x28`Her teklif için ikili maske.
+1. **骨干网络（Backbone）**ImageNet trenings ResNet-50 veya ResNet-101, 4.8 ̊16 ̊32 düzeyde bir performans gösterdi.
+2. **特征金字塔网络（Feature Pyramid Network，FPN）**Bu nedenle, bu konularda, bir dizi farklı yönlerden oluşur.
+3. **区域候选网络（Region Proposal Network，RPN）**Küçük bir çerçeve, her çerçeve konum tahmininde burada bir hedef var mı? ve çerçeveyi nasıl inceleyeceğini görüyor.
+4. **感兴趣区域对齐（RoIAlign）**: FPN seviyesindeki herhangi bir çerçeveye göre, sabit boyutlu özellik blokları, örneğin 7x7 olarak kullanılır.
+5. **任务头（Heads）**İki katlı sınır çerçeve başlığı, ayrıntılı çerçeve seçimi sınıfları, diğerleri de her aday bölgesi için küçük bir kıvrım başlığı çıkışları vardır.`28x28`İki değerli gizlenme.
 
-### RoIAlign neden RoIPool değil?
+### RoIAlign değil RoIPool neden kullanılır?
 
-Orijinal Fast R-CNN, bir önerme kutusunu bir çubuğa ayırarak, her hücreden maksimum özelliği alan ve tüm koordinatları tam sayılarla yuvarlayan RoIPool'u kullandı. Bu yuvarlaklık, özellik haritasını giriş pixel koordinatlarından tam bir özellik haritası pixel  küçük bir görüntüde 224x224'e kadar yanlış ayarlar.
+R-CNN kullanımı: %22, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %23, %2
 
 ```
 RoIPool:
-  box (34.7, 51.3, 98.2, 142.9)
-  round -> (34, 51, 98, 142)
-  split grid -> round each cell boundary
-  misalignment accumulates at every step
+  边界框 (34.7, 51.3, 98.2, 142.9)
+  取整 -> (34, 51, 98, 142)
+  划分网格 -> 对每个单元边界取整
+  每一步都累积错位
 
 RoIAlign:
-  box (34.7, 51.3, 98.2, 142.9)
-  sample at exact float coordinates using bilinear interpolation
-  no rounding anywhere
+  边界框 (34.7, 51.3, 98.2, 142.9)
+  用双线性插值在精确浮点坐标处采样
+  全程不取整
 ```
 
-RoIAlign, AP maskesi COCO'da 3-4 puan ücretsiz olarak kaldırıyor. Yerleşim konusunda önem veren her detektör şimdi bunu  YOLOv7 seg, RT-DETR, Mask2Former gibi kullanıyor.
+RoIAlign                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
 
-### RPN'de bir paragraf
+### Bir paragrafda RPN'i anlamak)
 
-Özellik haritasının her pozisyonunda, farklı boyut ve şekillerdeki K demir kutularını yerleştirin. Her bir demir için bir nesne puanı ve bir geri dönüş oranı tahmin edin. En üst 1000 kutuyu puanla tut, NMS'i IoU 0.7'de uygula ve hayatta kalanları başlarına teslim et. RPN kendi mini kaybı ile eğitilmiştir  Ders 6 ' dan YOLO kaybı ile aynı yapı , sadece iki sınıf (objek / hiç nesne).
+Özellik çizelgesinde her konumdaki K 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个 个
 
-### Maske başı
+### Maske başı)
 
-Her öneride (RoIAlign'den sonra) maskede küçük bir FCN bulunur: dört 3x3 konvu, 2x deconv, son 1x1 konvu üretir.`num_classes``28x28`Bu, maske tahminini sınıflandırmadan ayırır.
+RoIAlign'den sonra her aday bölgesi için, maskode başlıklı küçük tüm yuvarlak ağdır: dört 3x3 yuvarlak, bir 2x反 yuvarlak ve son 1x1 yuvarlak,`28x28` 分辨率下产生 `num_classes`个输出通道―― sadece tahmin sınıfı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı
 
-Son ikili maskesi üretmek için 28x28 maskesini önerinin orijinal piksel boyutuna kadar örnekleyin.
+28x28 掩码 üzerinde örnekleri seçilen bölgenin orijinal resim boyutuna koyup, son iki değerini掩码 elde eder.
 
-### Kayıplar
+### 损失(hüsanslar)
 
-Mask R-CNN'in toplam 4 kayıpı var:
+Mask R-CNN 5 tane kaybı olacak:
 
+```math
+L = L_{\text{rpn\_cls}} + L_{\text{rpn\_box}} + L_{\text{box\_cls}} + L_{\text{box\_reg}} + L_{\text{mask}}
 ```
-L = L_rpn_cls + L_rpn_box + L_box_cls + L_box_reg + L_mask
-```
 
-- `L_rpn_cls`- Evet .`L_rpn_box` RPN önerileri için nesnelik + kutu gerileme.
-- `L_box_cls` baş sınıflandırıcısında (C+1) sınıflar üzerindeki çapraz entropi (geriye bakış da dahil olmak üzere).
-- `L_box_reg` baş kutuyu düzeltmek için düzgün L1.
-- `L_mask` 28x28 maske çıkışında pixel başına ikili çapraz entropi.
+- `L_rpn_cls`- Evet.`L_rpn_box`RPN 候选区的目标存在性与框归归损失──
+- `L_box_cls`: görev başı sınıfı ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎
+- `L_box_reg`Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevler: Görevle: Görevler: Görevler: Görevle: Görevler: Görevle: Görevler: Görevle: Görevle: Görevle: Görev
+- `L_mask`28x28 掩码输出上逐个像素二元交叉──
 
-Her kayıpın kendi varsayılan ağırlığı vardır; meşale görme uygulaması onları yapılandırıcı argümanları olarak ortaya çıkarır.
+Her kayıpın bir belirlenmiş yükü vardır, bir işareti gerçekleştirmek için yapısal fonksiyon parametrelerinin ortaya çıkması gerekir.
 
-### Çıktı biçimi
+### 输出格式(İçlem biçimi)
 
-`torchvision.models.detection.maskrcnn_resnet50_fpn_v2`Dict listesi, her görüntü için bir dict listesi gönderir:
+`torchvision.models.detection.maskrcnn_resnet50_fpn_v2`返回字典列表,每张图像对应一个字典:
 
 ```
 {
-    "boxes":  (N, 4) in (x1, y1, x2, y2) pixel coordinates,
-    "labels": (N,) class IDs, 0 = background so indices are 1-based,
-    "scores": (N,) confidence scores,
-    "masks":  (N, 1, H, W) float masks in [0, 1] — threshold at 0.5 for binary,
+    "boxes":  (N, 4)，(x1, y1, x2, y2) 像素坐标，
+    "labels": (N,) 类别 ID，0 = 背景，因此索引从 1 开始，
+    "scores": (N,) 置信度分数，
+    "masks":  (N, 1, H, W)，[0, 1] 内的浮点掩码，以 0.5 为阈值转为二值，
 }
 ```
 
-Maske tam görüntü çözünürlüğünde zaten. 28x28 baş çıkışı içten olarak örneklendi.
+掩码已是整幅图像的分辨率──28x28 检测头输出已在内部上采样──
 
 ```figure
 cv3-roialign-sampling
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Baştan başlayan RoIAline
+### 第 1 步: RoIA align'ı gerçekleştirmek için (Büyük adım 1: sıfırdan başlayın)
 
-Bu Mask R-CNN'in kod olarak anlaması, prozeden daha kolay olan bir bileşeni.
+Bu R-CNN'de daha kolay anlaşılır bir parça.
 
 ```python
 import torch
@@ -150,9 +150,9 @@ def roi_align_single(feature, box, output_size=7, spatial_scale=1 / 16.0):
     return sampled.squeeze(0)
 ```
 
-Her sayı iki çizgilik bir şekilde örneklenmiş bir pozisyonda.
+Her sayı ikili bir konumdan gelir.
 
-### Adım 2: Torchvision'in RoIAlign ile karşılaştır
+### 第 2 步:与火视的 RoIAlign 比较(Adım 2: Torchvision'ın RoIAlign ile karşılaştırın)
 
 ```python
 from torchvision.ops import roi_align
@@ -168,9 +168,9 @@ print(f"shape theirs: {tuple(theirs.shape)}")
 print(f"max|diff|:    {(ours - theirs).abs().max().item():.3e}")
 ```
 
-- Evet .`sampling_ratio=1`ve `aligned=True`, iki kişi de içe eşleşir .`1e-5`- Evet .
+ ayar `sampling_ratio=1`和 `aligned=True`时,两者差在 `1e-5`İçinde.
 
-### Adım 3: Önceden eğitilmiş bir maske R-CNN yükleyin
+### 第 3 步:加载预训练 Mask R-CNN(Adım 3: Önceden eğitilmiş Mask R-CNN yükleyin)
 
 ```python
 import torch
@@ -182,9 +182,9 @@ print(f"params: {sum(p.numel() for p in model.parameters()):,}")
 print(f"classes (including background): {len(model.roi_heads.box_predictor.cls_score.out_features * [0])}")
 ```
 
-46M parametreleri, 91 sınıf (COCO). Birinci sınıf (id 0) arka plan; modelin aslında algıladığı her şey id 1'den başlar.
+4.600.000 parametre,91 类(COCO)。第一类 ID 0 is background,模型实际检测的类别从 ID 1 开始。
 
-### Dördüncü adım: Tahminleri çalıştır
+### 第 4 步:运行推理(Adım 4: Tahmin et)
 
 ```python
 with torch.no_grad():
@@ -197,15 +197,15 @@ print(f"scores: {tuple(p['scores'].shape)}")
 print(f"masks:  {tuple(p['masks'].shape)}")
 ```
 
-Maske tenzörü şekillidir .`(N, 1, H, W)`. 0.5 ' den bir nesne için ikili bir maske elde etmek için:
+掩码张量形为 `(N, 1, H, W)` 0,5 değerinde, her nesnenin iki değerini örtün:
 
 ```python
 binary_masks = (p['masks'] > 0.5).squeeze(1)  # (N, H, W) boolean
 ```
 
-### Adım 5: Özel sınıf sayımı için başları değiştirin
+### 第 5 步:为自定义类别数替换任务头(Adım 5: Özel sınıf sayımı için başları değiştirin)
 
-Genel ince ayarlama tarifi: omurganı, FPN ve RPN'i yeniden kullanın; iki sınıflandırıcı başını değiştirin.
+常见微调配方是重用骨干、FPN 和 RPN,两个分类任务头的替换.
 
 ```python
 from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
@@ -224,11 +224,11 @@ custom = build_custom_maskrcnn(num_classes=5)
 print(f"custom cls_score.out_features: {custom.roi_heads.box_predictor.cls_score.out_features}")
 ```
 
-`num_classes`Arka plan sınıfı içermelidir, bu nedenle 4 nesne sınıfı olan bir veri kümesi kullanır `num_classes=5`- Evet .
+`num_classes`背景类 içermelidir, bu nedenle 4 nesne sınıfı veri kümesi kullanılır `num_classes=5`- Evet.
 
-### Adım 6: Eğitmeye gerek olmayan şeyleri dondur
+### 第6 步:结不需要训练的部分(Büyük adım 6: Eğitim gerektirmeyen şeyleri dondurmak)
 
-Küçük veri kümelerinde omurganı ve FPN'yi dondur. Sadece RPN nesnelik + geri dönüş ve iki baş öğrenir.
+Küçük veri kitlesinde RPN ile RPN'nin hedef varlık ve dönüşü ve iki görev başlığı olarak çalışmaktadır.
 
 ```python
 def freeze_backbone_and_fpn(model):
@@ -244,11 +244,11 @@ trainable = sum(p.numel() for p in custom.parameters() if p.requires_grad)
 print(f"trainable after freeze: {trainable:,}")
 ```
 
-500 görüntü verisi kümelerinde bu, yakınlık ve aşırı uyum arasındaki fark.
+Sadece 500 tane görüntüden oluşan bir veri kitlesinde, modelin normal olup olmadığını belirledi.
 
-## Kullan
+## 实际应用(Use It)
 
-Mask R-CNN için torchvision'deki tam eğitim döngüsü 40 satırdır ve görevler arasında  değişim veri kümeleri ve git arasında anlamlı bir değişim yoktur.
+Maske R-CNN'in tam eğitim döngüsü 40 行, farklı görevler arasında temel olarak değişmez, değişen veri kümesi kullanılabilir.
 
 ```python
 def train_step(model, images, targets, optimizer):
@@ -261,39 +261,39 @@ def train_step(model, images, targets, optimizer):
     return {k: v.item() for k, v in loss_dict.items()}
 ```
 
-- Evet .`targets`listede resim başına diktler olmalı.`boxes`- Evet .`labels`ve`masks`(Tüm`(num_instances, H, W)`Modeldeki ikili tenzorlar) eğitim sırasında dört kayıpın diktini ve eval sırasında tahminlerin bir listesini gönderir.`model.training`- Evet .
+`targets`Liste, bir resim kitlesini içermektedir.`boxes`- Evet.`labels`和 `masks`Bu yüzden saklanmak istiyorum .`(num_instances, H, W)`İki değerli bir miktar.`model.training`, eğitim sırasında geri dönmek, değerlendirme sırasında geri dönmek, tahmin listesi
 
-- Evet .`pycocotools`evaluator hem kutular için hem de maskeler için mAP@IoU=0.5:0.95 üretir; kutu başının veya maske başının şişek boynuz olup olmadığını bilmek için her iki numara da gerekir.
+`pycocotools`评估器同时输出框和掩码的 mAP@IoU=0.5:0.95; sınır çerçevesindeki şişeyi veya掩码头'yı öğrenmek için iki sayı değerini görmeli.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
+本课产 出:
 
-- `outputs/prompt-instance-vs-semantic-router.md` üç soru soran ve örnek vs. semantik vs. panoptik ve başlangıç için tam model seçen bir istek.
-- `outputs/skill-mask-rcnn-head-swapper.md` yeni bir teknolojiye göre, herhangi bir meşale görme algılama modeli üzerinde başları değiştirmek için 10 satır kod oluşturan bir beceri `num_classes`- Evet .
+- `outputs/prompt-instance-vs-semantic-router.md`Bu nedenle, bu konuyla ilgili üç soru ortaya çıkarılır:
+- `outputs/skill-mask-rcnn-head-swapper.md`Yeni bir karar ver .`num_classes`, 检测模型生成十行任务头替代代代码的技能──
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **(Easy)**RoIAlign ' i kontrol et .`torchvision.ops.roi_align`100 rastgele kutuda. Maksimum mutlak farkı bildirin. RoIPool (2017 öncesi davranış) da çalıştırın ve sınırın yakınındaki kutularda ~ 1-2 özellik haritası pikselinden ayrılır.
-2. **(Medium)**- Güzel sesli .`maskrcnn_resnet50_fpn_v2`50 resimden oluşan özel bir veri kümesi (her iki sınıf: balonlar, balıklar, çukurlar, logolar)
-3. **(Hard)**Mask R-CNN'in maskesi başını 28x28 yerine 56x56 oranında tahmin eden bir maskeden değiştirin. mAP@IoU=0.75 ön ve sonrasını ölçün. Kazanç (veya bir eksikliğin) neden beklenen sınır-tamam / hafıza değişikliğine uyduğunu açıklayın.
+1. **（简单）**100 adet çizgi üzerinde, RoIA'yı sizinle bağlayacağım.`torchvision.ops.roi_align`Raporların en büyük mutlak farkı, yani 2017 yılından önceki davranışların, sınırın yakınlarında gösterilen bir çizgi ile ilgili olarak, yaklaşık 1 2                                                                                                                                                                                                                                              
+2. **（中等）**50 张 resim içeren kendi tanımlı verilerden oluşan bir kitleye göre düzenlenir.`maskrcnn_resnet50_fpn_v2`,任選兩類,例如气球、魚、路面坑洞、标志──结骨干,訓練 20 轮次,報告掩码 AP@0.5──
+3. **（困难）**Mask R-CNN  Gizli başlığı 28x28  değiştirilen 56x56  öngörülmüştür.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Mask R-CNN | "Detection plus masks" | Faster R-CNN + a small FCN head that predicts a 28x28 mask per proposal per class |
-| FPN | "Feature pyramid" | Top-down + lateral connections that give every stride level C channels of semantic-rich features |
-| RPN | "Region proposer" | A small conv head that produces ~1000 object/no-object proposals per image |
-| RoIAlign | "No-rounding crop" | Bilinearly samples a fixed-size feature grid from any float-coordinate box |
-| RoIPool | "Pre-2017 crop" | Same purpose as RoIAlign but rounds box coordinates; obsolete |
-| Mask AP | "Instance mAP" | Average precision computed with mask IoU instead of box IoU; the COCO instance segmentation metric |
-| Binary mask head | "Per-class mask" | Predicts one binary mask per class for each proposal; only the predicted class's channel is kept |
-| Background class | "Class 0" | The catch-all "no object" class; indices for real classes start at 1 |
+| Mask R-CNN | “检测加掩码” | Faster R-CNN 加小型 FCN 头，为每个候选区域的每一类预测 28x28 掩码 |
+| 特征金字塔网络（FPN） | “特征金字塔” | 自顶向下与横向连接，使每个步幅层级都有 C 通道的丰富语义特征 |
+| 区域候选网络（RPN） | “区域提议器” | 每张图像产生约 1000 个目标/无目标候选区域的小型卷积头 |
+| 感兴趣区域对齐（RoIAlign） | “不取整的裁剪” | 从任意浮点坐标框中双线性采样固定尺寸的特征网格 |
+| 感兴趣区域池化（RoIPool） | “2017 年前的裁剪” | 与 RoIAlign 目的相同，但对框坐标取整，已过时 |
+| 掩码平均精度（Mask AP） | “实例 mAP” | 用掩码 IoU 而非框 IoU 计算平均精度，是 COCO 实例分割指标 |
+| 二值掩码头（Binary mask head） | “逐类别掩码” | 为每个候选区域的每一类预测二值掩码，只保留预测类别通道 |
+| 背景类（Background class） | “类别 0” | 统一表示“无目标”的类别，真实类别索引从 1 开始 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Mask R-CNN (He et al., 2017)](https://arxiv.org/abs/1703.06870) makale; RoIAlign'in 3. bölümünde eleştirel bir okuma bulunmaktadır.
-- [FPN: Feature Pyramid Networks (Lin et al., 2017)](https://arxiv.org/abs/1612.03144) FPN kağıdı; her modern dedektör onu kullanır
-- [torchvision Mask R-CNN tutorial](https://pytorch.org/tutorials/intermediate/torchvision_tutorial.html) ince ayarlama döngüsüne ilişkin referans
-- [Detectron2 model zoo](https://github.com/facebookresearch/detectron2/blob/main/MODEL_ZOO.md) Neredeyse her tespit ve segmentasyon varianti için eğitimli ağırlıklar ile üretim uygulamalar
+- [Mask R-CNN（He 等，2017）](https://arxiv.org/abs/1703.06870):原始论文,第 3 节 RoIAlign 是重点
+- [FPN：特征金字塔网络（Lin 等，2017）](https://arxiv.org/abs/1612.03144):FPN 论文,现代检测器都使用它
+- [torchvision Mask R-CNN 教程](https://pytorch.org/tutorials/intermediate/torchvision_tutorial.html): küçük düzenleme referansı
+- [Detectron2 模型库](https://github.com/facebookresearch/detectron2/blob/main/MODEL_ZOO.md): Neredeyse tüm test ve bölünme değişkenlerinin üretim ve eğitim yetkisi

@@ -1,47 +1,47 @@
-# SAM 3 ve Açık Sözlü Bölümleme
+# SAM 3 & open-vocabulary segmentation)
 
-> Modellere bir metin mesajı ve bir görüntü ver ve her eşleşen nesne için maskeler alın.
+> Model, metin ipucu ve resimleri sunar, böylece her eşleşen nesneyi gizleyebilir.
 
 **Type:** Use + Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 07 (U-Net), Phase 4 Lesson 08 (Mask R-CNN), Phase 4 Lesson 18 (CLIP)
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 4 第 07 课（U-Net）、阶段 4 第 08 课（Mask R-CNN）、阶段 4 第 18 课（CLIP）
+**Time:** 约 60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- SAM (sadece görsel istekler), Temel SAM / SAM 2 (detektor + SAM) ve SAM 3 (asıllı metin istekleri Promptable Concept Segmentation üzerinden)
-- SAM 3 mimarisini açıklayın: paylaşılan omurgan + görüntü dedektörü + hafıza tabanlı video izleyicisi + varlık başı + kopyalanmış detektör-içimleme cihazı tasarımı
-- Yüzü Sarma `transformers`Metin uyarılı tespit, segmentasyon ve video izleme için SAM 3 entegrasyonu
-- SAM 3, Grounded SAM 2, YOLO-World ve SAM-MI arasında gecikme, konsept karmaşıklığı ve dağıtım hedefi temelinde seçim yapın
+- 区分 SAM(仅支持视觉提示) 、Grounded SAM / SAM 2(检测器 + SAM) ve SAM 3(通过可提示概念分割原生支持文本提示)
+-  açıklama SAM 3  yapı: paylaşım kemik ağı、 görüntü denetleyicisi、 hafıza tabanlı video takipçisi、 varlık öngörüsü başı, ayrıca denetleyicisi ve takipçisi çözümü  tasarım
+- Üstünü kucaklayan bir yüz kullan `transformers`SAM 3 集成,完成文本提示检测、分割和视频跟踪
+- 延迟、概念复杂性和部署目标, SAM 3 、Grounded SAM 2 、YOLO-World ve SAM-MI 之间选择型
 
-## Sorun
+## 问题(Problem)
 
-2023 SAM sadece görsel bir sürpriz modeliydi: bir noktaya tıklayıp veya bir kutu çizerseniz bir maskeyi geri verir. "Bu fotoğrafta tüm portakalları bana ver" için kutuları üretmek için bir detektör (Grounding DINO) gerekirdi, sonra SAM'in her birini bölmek için.
+2023 SAM 仅支持视觉提示:点击一个点或画一个框,它就回掩码. 图中的所有子,需要先使用检测器. 图中的所有子,需要先使用检测器. 图的测试器. 图的测试器. 图的测试器. 图的测试器. 图的测试器. 图的测试器. 图的测试器. 图的测试器. 图的测试器. 图的测试器. 图的测试提示. 图的测试提示. 图的测试提示. 图的测试提示. 图的测试器. 图的测试器. 图的测试器. 图的测试器. 图的测试器. 图的测试器. 图的测试器. 图的测试器. 图的测试器. 图的测试器. 图的测试器. 图的测试. 图的测试.
 
-SAM 3 (Meta, Kasım 2025, ICLR 2026) kaskadayı çöktü. Kısa isim cümlesi veya bir görüntü örneğini hemen kabul eder ve tüm eşleşen maskeleri ve örnek kimliklerini tek bir ileri geçişle geri verir.**Promptable Concept Segmentation (PCS)**Mart 2026 Obyekt Multiplex güncelleme ile (SAM 3.1), aynı kavramın birden fazla örneğini video ile verimli bir şekilde izler.
+SAM 3(Meta,2025 yıl 11 月, ICLR 2026) birlikte bu sınıf bir süreç oluşturdu.**可提示概念分割（Promptable Concept Segmentation，PCS）**△结合 2026 年 3 月的对象多路复用(Object Multiplex)更新(SAM 3.1), it can高效跟踪视频中同一概念的多个实例──
 
-Bu ders, bu temsil eden yapısal değişim hakkında. 2D seg, algılama ve metin görüntü yerleştirme bir model olarak birleştirildi. Üretim sorusu artık "ne tür bir boru hattını zincirleştireceğim" değil, "ne tür bir istismar modeli kullanım durumumu sonundan sonuna kadar ele alacaktır".
+Bu ders, bu değişimin getirdiği yapısal değişimi tartışıyor. Bu değişim bir modelde birleşmiş. Üretimdeki sorunlar, hangi su akımları ile bağlantılı olduğunuzu belirlemekten, hangi önerilen modellerin benim kullanımımdaki örnekleri halledebileceğini belirlemekten ibarettir.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### Üç neslin
+### Üç neslinin üçü
 
 ```mermaid
 flowchart LR
     subgraph SAM1["SAM (2023)"]
-        A1["Image + point/box prompt"] --> A2["ViT encoder"] --> A3["Mask decoder"]
-        A3 --> A4["Mask for that prompt"]
+        A1["图像 + 点/框提示"] --> A2["ViT 编码器"] --> A3["掩码解码器"]
+        A3 --> A4["该提示对应的掩码"]
     end
     subgraph GSAM2["Grounded SAM 2 (2024)"]
-        B1["Text"] --> B2["Grounding DINO"] --> B3["Boxes"] --> B4["SAM 2"] --> B5["Masks + tracking"]
-        B6["Image"] --> B2
+        B1["文本"] --> B2["Grounding DINO"] --> B3["边界框"] --> B4["SAM 2"] --> B5["掩码 + 跟踪"]
+        B6["图像"] --> B2
         B6 --> B4
     end
     subgraph SAM3["SAM 3 (2025)"]
-        C1["Text OR image exemplar"] --> C2["Shared backbone"]
-        C3["Image"] --> C2
-        C2 --> C4["Image detector + memory tracker<br/>+ presence head"]
-        C4 --> C5["All matching masks<br/>+ instance IDs"]
+        C1["文本或图像示例"] --> C2["共享骨干网络"]
+        C3["图像"] --> C2
+        C2 --> C4["图像检测器 + 记忆跟踪器<br/>+ 存在性预测头"]
+        C4 --> C5["全部匹配掩码<br/>+ 实例标识"]
     end
 
     style SAM1 fill:#e5e7eb,stroke:#6b7280
@@ -49,70 +49,70 @@ flowchart LR
     style SAM3 fill:#dcfce7,stroke:#16a34a
 ```
 
-### Anında Anlam Bölümleri
+### 可提示概念分割(Önlü Konsept Bölümselliği)
 
-"Konsep prompt" kısa isim ifadesi (`"yellow school bus"`- Evet .`"striped red umbrella"`- Evet .`"hand holding a mug"`Modeldeki konseptle eşleşen görüntüdeki her örnek için segmentasyon maskesi, her maç için eşsiz bir örnek kimliği ile birlikte geri gönderilmektedir.
+概念提示是简短名词短语(`"yellow school bus"`- Evet.`"striped red umbrella"`- Evet.`"hand holding a mug"`) veya resim örneği。 model, resimdeki her konsepte uygun örnek için bir kısım olarak bir kısım olarak ayrılır ve her bir eşleşme için tek örnek tanımı olarak bir bölüm olarak ayrılır。
 
-Bu, klasik görsel-sürekli SAM'den üç yönden farklıdır:
+Klasik video tiplerinden üç farklılık var:
 
-1. Bir örnek istisna istisna  tek metin istisna tüm eşleşmeleri gönderir.
-2. Açık sözlük  kavram doğal dilde tarif edilebilir herhangi bir şey olabilir.
-3. Tek seferde birden fazla örnek gönderir, tek istek yerine.
+1. Not necessarily per instance provide tip: a text tip = tüm eşleşme noktalarını geri dönüştürmek
+2. 开放词表(Açık sözlük): kavramı doğal dilde tanımlayabilen herhangi bir şey olabilir.
+3. Bir kez daha birçok örnek geri döndür, her ipucu değil sadece bir gizlemeyi geri döndürmek için.
 
-### Ana mimari parçalar
+### 关键架构组件(Key mimari parçalar)
 
-- **Shared backbone** tek bir ViT görüntüyi işliyor. Hem dedektör başı hem de hafıza tabanlı izleyici görüntüden okuyor.
-- **Presence head** konseptin resimde mevcut olup olmadığını tahmin eder. "Bu burada mı?" ile "Nerede?" arasında ayrıştırılır.
-- **Decoupled detector-tracker** Resim seviyesindeki tespit ve video seviyesindeki izleme ayrı başlara sahip, böylece müdahale etmezler.
-- **Memory bank** Video izleme için çerçeveler üzerinde her örnek özelliklerini depolar (sadece SAM 2 mekanizması kullanılır).
+- **共享骨干网络（Shared Backbone）**Bir görüntü, bir kontrol başlığı ve bir hafıza tabanlı takip cihazı ile birlikte görüntü işleme yapılır.
+- **存在性预测头（Presence Head）**Bu, bir görüntüde bu kavramın var olup olmadığını tahmin ederek, kavram eksikliği sırasında yanlış olumsuzluğu azaltır.
+- **检测器与跟踪器解耦（Decoupled Detector-tracker）**Fotoğraf ve video sınıfı takip, birbirini rahatsız etmemek için bağımsız bir öngörüş başlığı kullanmak.
+- **记忆库（Memory Bank）**Video takip için kullanılan her örnekten farklı özellikler SAM 2'nin mekanizması ile aynıdır.
 
-### Ölçekte eğitim
+### Büyük ölçekli eğitim (Skalya boyutunda eğitim)
 
-SAM 3 ' in eğitimini aldılar .**4 million unique concepts**Yeni **SA-CO benchmark**SAM 3'ün, SA-CO'da insan performansının 75-80%'ine ulaştığını ve mevcut sistemlerin görüntü + video PCS'de iki katını arttırdığını belirtir.
+SAM 3 使用 **400 万个独特概念**訓練, bunlar, DATA Engine tarafından  combined artificial intelligence, artificial intelligence, AI) ve 代标注和修正而成.**SA-CO 基准**270.000 farklı kavram içerir, boyutu eski temelin 50 katı. SA-CO'da insan performansının %75~80'ine ulaşan SAM 3, görüntü ve video PCS'lerinde mevcut sistemlerin iki katı.
 
-### SAM 3.1 Nesne Çoklu
+### SAM 3.1 对象多路复用(SAM 3.1 Obyekt Çoklu)
 
-Mart 2026 güncellemesi: **Object Multiplex**Bu, aynı kavramın birçok örneğini bir anda birlikte takip etmek için ortak bellek mekanizmasını tanıttı. Daha önce, N örneği takip etmek N ayrı hafıza bankaları anlamına geliyordu. Multiplex, örneğe göre sorgularla bir ortak hafıza olarak çöküyor. Sonuç: doğruluğu feda etmeden çok nesneyi takip etmek önemli ölçüde daha hızlı.
+2026 yıl 3月更新的**对象多路复用（Object Multiplex）**共有記憶機を導入し,同時同じ概念の複数の事例を共同追踪する──此前, N 个例を追踪 etmek N 个独立記憶库を必要とする──多路複用将其合并并共享記憶に,并各事例に独立查询を用い── sonuç, 犠牲の准确率の前提下, 显著加速多目的追踪──
 
-### 2026'da yerleşik SAM'in hala önemli olduğu yer
+### 2026 yılında yerleşik SAM'in hala değerli olduğu bir sahne (((2026 yılında yerleşik SAM'in hâlâ önemli olduğu bir sahne))
 
-- Özel bir açık sözcükleme detektörü değiştirmeniz gerektiğinde (DINO-X, Florence-2).
-- SAM 3 lisansı bir engelleyici olduğunda.
-- SAM 3'ün ortaya çıkardığından daha fazla kontrol gerektirdiğinde.
-- Detektor bileşeninde araştırma / ablasyon çalışmaları için.
+- 需要换入特定开放词表检测器,如DINO-X 或 Florence-2──
+- SAM 3 许可构成障碍,其 Hugging Face 访问需要申请──
+- SAM 3'ün sunduğu daha detaylı testlere ihtiyaç vardır.
+- Testör bileşenleri üzerinde araştırma veya giderme deneyleri yapılması.
 
-Modüler boru hattlarının hala bir yeri var. Çoğu üretim işi için SAM 3 daha basit bir yanıt.
+模块化流水线 hâlâ kullanışlı bir yer. Çoğu üretim işinde, SAM 3 daha basit bir seçimdir.
 
-### YOLO-World vs SAM 3
+### YOLO-World vs SAM 3 karşılaştırma
 
-- **YOLO-World** Sadece açık sözcük depolama cihazı (mask yok). Gerçek zamanlı. Yüksek fps'lerde kutulara ihtiyaç duyduğunuzda en iyisi.
-- **SAM 3** tam segmentasyon + izleme. Daha yavaş ama daha zengin çıkış.
+- **YOLO-World**Sadece açık kelime gösterimleri, gizlenmeden, gerçek zamanlı çalışmayı desteklemek, yüksek oranlı sınır çerçevesinin durumuna uygun olmak.
+- **SAM 3**: tam bölünme ve takip, hız daha yavaş, ama output daha zengin.
 
-Üretim bölümü: YOLO-World, hızlı tespit için yalnızca boru hattları (robot navigasyonu, hızlı araci tablolar), SAM 3 maske veya izleme ihtiyacı olan her şey için.
+生产分工: 需快速检测的流水线(机器人导航、快速更新的仪表盘) YOLO-World kullanmak; SAM 3yi kullanmak için maskeod veya takip sahnesini kullanmak gerekir.
 
-### SAM-MI verimliliği
+### SAM-MI'nın verimliliği
 
-SAM-MI (2025-2026) SAM'in dekodör boğazını ele alıyor. Ana fikirler:
+SAM-MI(20252026) SAM'in çözücü cihazı için, temel düşünceler şunları içerir:
 
-- **Sparse point prompting** yoğun çağrıların yerine birkaç iyi seçilmiş noktayı kullanır; dekodör çağrılarını %96 oranında azaltır.
-- **Shallow mask aggregation** kaba maske tahminlerini tek keskin maskeye birleştirir.
-- **Decoupled mask injection** dekodör yeniden çalıştırılmak yerine önceden hesaplanmış maske özelliklerini alır.
+- **稀疏点提示（Sparse Point Prompting）**:Dikkatli bir seçim noktası ile yoğun bir öneride bulunarak, çözücü kullanımının %96 oranında azalması
+- **浅层掩码聚合（Shallow Mask Aggregation）**:将粗略掩码预测合并为更清晰的掩码──
+- **解耦掩码注入（Decoupled Mask Injection）**:Kodeciye ön hesaplamaların gizlenme özelliklerini sunmak, yeniden çalıştırılmaktan kaçınmak
 
-Sonuç: ~ 1.6x açık sözcük referanslarında Grounded-SAM'den hızlandırma.
+结果:在开放词表基准上,相比Grounded-SAM 提速约1.6倍──
 
-### Üç model için çıkış biçimi
+### Üç model için çıkış biçimi)
 
-Hepsi aynı genel yapıyı (sutular + etiketler + puanlar + maskeler + kimlikler) gönderir. Bu yararlı.
+Bunlar aynı genel yapıya geri döner, bu nedenle, hangi modelin yapılandırılmasına göre çalışmak zorunda değildir.
 
 ```figure
 cv3-open-vocab
 ```
 
-## Yapın
+## 动手构建(Build It)
 
-### Adım 1: Hızlı inşaat
+### 第 1 步:构造提示(Adım 1: Hızlı inşaat)
 
-Kullanıcı cümlesini SAM 3 kavram sorgularının bir listesine dönüştüren bir yardımcı oluşturun. Bu "kullanıcı yazdığı" ile "model tükettiği" arasındaki sınırdır.
+构建辅助函数,将用户句转换为 SAM 3 概念提示列表──这里是用户输入与模型消费内容的接边界──
 
 ```python
 def split_concepts(sentence):
@@ -129,11 +129,11 @@ def split_concepts(sentence):
 print(split_concepts("cats, dogs and balloons"))
 ```
 
-SAM 3 ileri geçiş başına bir konsept kabul eder; çok konseptli sorular için, onları döngü veya seri olarak kabul eder.
+SAM 3 Her gelişme için bir kavram alınır; çok kavram sorgulaması, döngü veya toplama işlemleri için
 
-### Adım 2: İşlem sonrası yardımcılar
+### 第 2 步:后处理辅助函数(Adım 2: Post-processing yardımcıları)
 
-SAM 3'ün ham çıkışlarını 4. aşama 16. ders boru hattı sözleşmemizle uyumlu tespitlerin temiz bir listesine dönüştürün.
+SAM 3'ün orijinal çıkışını, aşama 4'ün 16. bölümüne uygun olarak net bir test sonuç listesine dönüştürmek.
 
 ```python
 from dataclasses import dataclass
@@ -162,11 +162,11 @@ def rle_encode(binary_mask):
     return ";".join(f"{v}x{c}" for v, c in runs)
 ```
 
-RLE, birçok yüksek çözünürlüklü maske için bile yanıt yararlı yüklerini küçük tutar. Aynı format SAM 2, SAM 3, Grounded SAM 2'de çalışır.
+游程编码(Run-length Encoding,RLE) çok sayıda yüksek çözünürlüklü gömleğe karşı bile, yükleme yükünü küçültmek mümkündür. SAM 2、SAM 3 ve Yerleşik SAM 2 için aynı biçim uygundur.
 
-### Adım 3: Tekleştirilmiş açık kelime bölünme arayüzü
+### 第 3 步:统一开放词表分割接口(Adım 3: Birleştirilmiş açık kelime bölünme arayüzü)
 
-Alt tarafınızdaki her bir kodun (SAM 3, Grounded SAM 2, YOLO-World + SAM 2) tek bir yöntemin arkasında sarılmasını sağlayın.
+Bu, bir tek yöntemin arkasında bir paketle birlikte, aşağıdaki kodun değiştirilmesine gerek yok.
 
 ```python
 from abc import ABC, abstractmethod
@@ -202,11 +202,11 @@ class StubOpenVocabSeg(OpenVocabSeg):
         ]
 ```
 
-Gerçek .`SAM3OpenVocabSeg`Alt sınıfı kapalıdır .`transformers.Sam3Model`ve `Sam3Processor`- Evet .
+实际的 `SAM3OpenVocabSeg`Sonraki bölüm`transformers.Sam3Model`和 `Sam3Processor`- Evet.
 
-### Adım 4: Yüzü Sarmak SAM 3 kullanımı (referans)
+### 第 4 步:Küçük Yüz SAM 3 用法参考(Adım 4:Küçük Yüz SAM 3 kullanımı (referans))
 
-Gerçek model için, `transformers`entegrasyon:
+对于真实模型,使用 `transformers`集成:
 
 ```python
 from transformers import Sam3Processor, Sam3Model
@@ -228,28 +228,28 @@ boxes = outputs.boxes
 scores = outputs.scores
 ```
 
-Tek bir çağrı, tek bir çağrıda tüm maçlar geri döndü.
+Bir ipucu, bir kez tüm eşleşmeleri tekrar kullanın.
 
-### Adım 5: Yerleşik SAM 2 ' nin size verdiği şeyi ücretsiz olarak ölçün
+### 第 5 步: Ölçmek Yerleşik SAM 2 原本提供能力(Adım 5: Yerleşik SAM 2 size ücretsiz olarak ne verdiğini ölçün)
 
-Dürüst bir referans: Yerleşik SAM 2'yi gerçek bir boru hattında SAM 3'e değiştirdiğinizde ne olur?
+Gerçek akış su hattında, yerleşik SAM 2'yi SAM 3'e değiştirmek için ne olacak?
 
-- Gecikme: SAM 3 bir ileri geçişi (ayrı bir detektör yok) kaydeder, ancak modelin kendisi daha ağırdır; genellikle net tarafsız veya hafif bir hızlandırma.
-- Dürüstlük: SAM 3 nadir veya kompozisyon kavramlarında ("sırılı kırmızı şemsiye") önemli ölçüde daha iyidir.
-- Esneklik: Temel SAM 2 size detektörleri (DINO-X, Florence-2, Temel DINO 1.5) değiştirmenizi sağlar; SAM 3 monolittir.
+- 延迟:SAM 3 省去一次前向传播, çünkü artık bağımsız denetleyiciler gerekmiyor, ancak modelin kendisi daha ağırdır; genel genellikle düz veya biraz fazla hızlıdır.
+- 准确率:SAM 3 için nadir veya组合概念 (红色条纹雨) belirgin daha iyi; için常见单词概念则相近──
+- 灵活性:Grounded SAM 2 允许替换检测器(DINO-X、Florence-2、Grounding DINO 1.5),SAM 3 则是整体式模型──
 
-Sonuç: SAM 3 2026 açık kelime seg için varsayılan. Temel SAM 2 hala dedektör esnekliği veya farklı lisans şartları gerektiğinde doğru cevap.
+Sonuç:SAM 3 2026 yılın açılış sözcüğü açılışında ayrılmış bir seçeneği seçmektedir.
 
-## Kullan
+## 实际应用(Use It)
 
-Üretim dağıtım biçimleri:
+生产部署模式:
 
-- **Real-time annotation** SAM 3 + CVAT'ın etiket-tesk-sözleme özelliği. Anotatorlar bir etiket adını seçer; SAM 3 her eşleşen örneği önceden etiketler.
-- **Video analytics** SAM 3.1 Çoklu nesne izleme için nesne çoklu; hafıza tabanlı izleyiciye ekleme çerçeveleri.
-- **Robotics** Açık kelime manipülasyonu için SAM 3 ("kırmızı bardak topla"); bir planlama primitivi olarak çalışır.
-- **Medical imaging** SAM 3 tıbbi kavramlara göre ince ayarlanmıştır; HF'de erişim isteği gerektirir.
+- **实时标注（Real-time Annotation）**:SAM 3 配合 CVAT的标签即文本提示功能──标注人员选择标签名称,SAM 3 预标注所有匹配实例,再由人工复核修正──
+- **视频分析（Video Analytics）**: SAM 3.1 Object Multiplex kullanılarak  çok amaçlı takip, video  giriş hatıra tabanlı takip cihazı olacaktır
+- **机器人（Robotics）**:SAM 3 Açıklama İşlemleri için kullanılır, örneğin, bir kırmızı kaşık kaldırmak için, bir temel operasyon için kullanılır.
+- **医学成像（Medical Imaging）**: in medisina konsepte üzerinde küçük düzeltme SAM 3, needs in Hugging Face 申请访问。
 
-Ultralytics, SAM 3'ü Python paketinde sarıyor:
+Ultralytics, Python'da SAM 3'i kapsıyor.
 
 ```python
 from ultralytics import SAM
@@ -258,39 +258,39 @@ model = SAM("sam3.pt")
 results = model(image_path, prompts="yellow school bus")
 ```
 
-YOLO ve SAM 2'nin arayüzü aynı.
+接口与YOLO 和 SAM 2 相同──
 
-## Gönder
+## 交付产物(Gemiş Ol)
 
-Bu ders şunları ortaya çıkarır:
+本课产 出:
 
-- `outputs/prompt-open-vocab-stack-picker.md` SAM 3 / Grounded SAM 2 / YOLO-World / SAM-MI'yi gecikme, kavram karmaşıklığı ve lisanslamalara göre seçen bir istek.
-- `outputs/skill-concept-prompt-designer.md` Kullanıcı ifadelerini iyi biçimlendirilmiş SAM 3 kavramı uyarılarına dönüştüren bir beceri (paylaşma, belirsizlik, geri dönüş).
+- `outputs/prompt-open-vocab-stack-picker.md`Bu nedenle, SAM 3'ün temelinde SAM 2'nin, YOLO-World ile SAM-MI arasında seçilen tipleri belirtiyor.
+- `outputs/skill-concept-prompt-designer.md`: user expression'ı biçimlere uygun olarak dönüştürmek SAM 3 概念提示の技能, bölünme, ayrılığa ve geri dönüşü kapsar.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **(Easy)**SAM 3'ü seçtiğiniz 10 görüntüde kullanın. SAM 2 + Grounding DINO 1.5'e karşı aynı görüntülerde kullanın.
-2. **(Medium)**SAM 3'ün üstünde "tıklatmak için ekle / çıkarmak için tıkla" UI oluşturun: bir metin sorusu aday örnekleri gönderir; kullanıcı tıklamaları hangilerin olumlu sayıldığını tutar. Son konsept seti JSON olarak çıkartılır.
-3. **(Hard)**Her biri 20 etiketli görüntü ile özel bir konsept seti (örneğin 5 tür elektronik bileşen) üzerinde SAM 3'i ince ayarlayın. Aynı test seti üzerinde sıfır çekim SAM 3 ile karşılaştırın; maske IoU'nun iyileşmesini ölçün.
+1. **（简单）**Kendiliğinden seçilen kavramı kullanarak, 10 张 resim üzerinde SAM 3 ⋅ SAM 2 + Grounding DINO 1.5 ile aynı resim üzerinde çalışarak, rapor her modelin kaybolduğu kavramı ⋅
+2. **（中等）**Bu nedenle, kullanıcılar, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir seçim yaparak, yeni bir bir bir seçim yaparak, bir bir bir bir bir bir bir bir şekilde, bir bir bir bir bir bir şekilde, bir bir bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir şekilde, bir
+3. **（困难）**SAM 3'ün, örneğin 5 sınıf elektronik bileşenlerin, her sınıfın 20 张标注图像――samı test kitlesinde sıfır çekimle SAM 3'ün, AB üzerinde kesiminin yükselmesini ölçmek için birleştirilmiştir.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Open-vocabulary segmentation | "Segment by text" | Produce masks for objects described in natural language, not a fixed label set |
-| PCS | "Promptable Concept Segmentation" | SAM 3's core task — given a noun-phrase or image exemplar, segment all matching instances |
-| Concept prompt | "The text input" | Short noun phrase or image exemplar; not a full sentence |
-| Presence head | "Is it here?" | SAM 3 module that decides whether the concept exists in the image before localisation |
-| SA-CO | "SAM 3 benchmark" | 270K-concept open-vocabulary segmentation benchmark; 50x larger than prior open-vocab benchmarks |
-| Object Multiplex | "SAM 3.1 update" | Shared-memory multi-object tracking; fast joint tracking of many instances |
-| Grounded SAM 2 | "Modular pipeline" | Detector + SAM 2 cascade; still relevant when detector swap matters |
-| SAM-MI | "Efficient SAM variant" | Mask Injection for 1.6x speedup over Grounded-SAM |
+| 开放词表分割（Open-vocabulary Segmentation） | “按文本分割” | 为自然语言描述的对象生成掩码，而非局限于固定标签集 |
+| 可提示概念分割（Promptable Concept Segmentation，PCS） | “用概念提示进行分割” | SAM 3 的核心任务：给定名词短语或图像示例，分割所有匹配实例 |
+| 概念提示（Concept Prompt） | “文本输入” | 简短名词短语或图像示例，而非完整句子 |
+| 存在性预测头（Presence Head） | “这里有没有？” | 在定位前判断图像中是否存在概念的 SAM 3 模块 |
+| SA-CO | “SAM 3 基准” | 包含 27 万个概念的开放词表分割基准，规模是此前开放词表基准的 50 倍 |
+| 对象多路复用（Object Multiplex） | “SAM 3.1 更新” | 基于共享记忆的多目标跟踪，可快速联合跟踪多个实例 |
+| Grounded SAM 2 | “模块化流水线” | 检测器与 SAM 2 级联，需要替换检测器时仍有价值 |
+| SAM-MI | “高效 SAM 变体” | 通过掩码注入（Mask Injection）实现相对 Grounded-SAM 的 1.6 倍提速 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [SAM 3: Segment Anything with Concepts (arXiv 2511.16719)](https://arxiv.org/abs/2511.16719)
-- [SAM 3.1 Object Multiplex (Meta AI, March 2026)](https://ai.meta.com/blog/segment-anything-model-3/)
-- [SAM 3 model page on Hugging Face](https://huggingface.co/facebook/sam3)
-- [Grounded SAM 2 tutorial (PyImageSearch)](https://pyimagesearch.com/2026/01/19/grounded-sam-2-from-open-set-detection-to-segmentation-and-tracking/)
-- [Ultralytics SAM 3 docs](https://docs.ultralytics.com/models/sam-3/)
-- [SAM3-I: Instruction-aware SAM (arXiv 2512.04585)](https://arxiv.org/abs/2512.04585)
+- [SAM 3：用概念分割任意对象（arXiv 2511.16719）](https://arxiv.org/abs/2511.16719)
+- [SAM 3.1 对象多路复用（Meta AI，2026 年 3 月）](https://ai.meta.com/blog/segment-anything-model-3/)
+- [Hugging Face 上的 SAM 3 模型页面](https://huggingface.co/facebook/sam3)
+- [Grounded SAM 2 教程（PyImageSearch）](https://pyimagesearch.com/2026/01/19/grounded-sam-2-from-open-set-detection-to-segmentation-and-tracking/)
+- [Ultralytics SAM 3 文档](https://docs.ultralytics.com/models/sam-3/)
+- [SAM3-I：指令感知 SAM（arXiv 2512.04585）](https://arxiv.org/abs/2512.04585)

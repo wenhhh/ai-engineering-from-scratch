@@ -1,42 +1,42 @@
-# Dünya Modeller & Video Yayınları
+# Dünya Modelleri & Video Yayınlama)
 
-> Bir sahnenin sonraki saniyesini tahmin eden bir video modeli bir dünya simülatörüdür.
+> 能预测场景未来几秒的视频模型,就是世界模拟器──再动作为预测条件,就得到一个学习出来的游戏引擎──
 
 **Type:** Learn + Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 10 (Diffusion), Phase 4 Lesson 12 (Video Understanding), Phase 4 Lesson 23 (DiT + Rectified Flow)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 10 课（扩散）、阶段 4 第 12 课（视频理解）、阶段 4 第 23 课（DiT 与整流流）
+**Time:** 约 75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Saf bir video üretimi modeli (Sora 2) ile eylem koşullu bir dünya modeli (Genie 3, DreamerV3) arasındaki farkı açıklayın.
-- Bir video DiT'yi tanımlayın: uzay-zaman yamaları, 3D konum kodlaması, T, H, W tokenleri üzerinde ortak dikkat
-- Bir dünya modeli robotlara nasıl bağlanır izleyin: VLM planları → video modeli simülasyonu → ters dinamikler eylemler yayar
-- Soralı bir kullanım için Sora 2, Genie 3, Runway GWM-1 Worlds, Wan-Video ve HunyuanVideo arasında seçim yapın (yaratıcı video, interaktif sim, otonom sürücü sentezi)
+- 解释纯视频生成模型(Sora 2) 动作条件世界模型(Genie 3、DreamerV3) 的区别
+- 描述视频扩散 Transformer(Diffusion Transformer,DiT):时空图像块、三维位置编码、跨 (T, H, W) 词元的联合注意力
+- 理世界模型如何接入机器人:视觉语言模型(Vision-Language Model,VLM)规划 → 视频模型模拟 → 逆动力学输出动作
+- 针对创意视频、交互仿真、自动驾驶合成等用例,选择 Sora 2、Genie 3、Runway GWM-1 Worlds、Wan-Video 或 HunyuanVideo
 
-## Sorun
+## 问题(Problem)
 
-Video üretimi ve dünya modeli 2026'da birleşti. Bir dakikalık video oluşturabilen bir model, bir anlamda dünyanın nasıl hareket ettiğini öğrendi: nesnelerin kalıcılığı, yerçekimi, sebepçilik, stil. Eğer bu tahminleri eylemlere (solda yürüyüş, kapıyı aç) şartlandırırsanız, video modeli bir oyun motoru, bir sürücü simülatörü veya bir robotik ortamı değiştirebilecek bir öğrenilebilir simülatör haline gelir.
+Video üretimi ve dünya inşa etme 2026 yılında birleştirilmeye doğru ilerliyor. Bir anlık video üretimi yapabilmek için, bir anlamda, bir nesne'nin sabitliğinin, ağırlığının, nedenin ve biçiminin nasıl hareket ettiğini öğrenmiş bir video üretimi yapabilmek için bir video modeli, bir şekilde, bir oyun motorunun, bir sürücü modeli veya bir robot ortamının yerini alabilecek bir video modeli oluşturur.
 
-Bahisleri beton. Genie 3 tek bir görüntüden oynanabilir ortamlar oluşturur. Uçuş pistı GWM-1 Dünyaları sonsuz keşfedilebilir sahneleri sentez eder. Sora 2, senkronize edilmiş ses ve modelli fizik ile dakika uzunluğundaki videolar üretir. NVIDIA Cosmos-Drive, Wayve Gaia-2 ve Tesla DrivingWorld, otonom araç eğitim verileri için gerçekçi sürüş videoları üretmektedir. Dünya modeli paradigması robotlar için sessizce sim-real'i ele geçiriyor.
+实际影响已经显现了――Genie 3 从单张图像生成可玩的环境;Runway GWM-1 Worlds 合成无限可探索场景;Sora 2 生成带同步音频和物理建模 一分钟视频。NVIDIA Cosmos-Drive、Wayve Gaia-2 和 Tesla DrivingWorld 生成逼真驾驶视频,作为自动驾驶训练数据──世界模型范式正逐渐接管机器人仿真迁移(真实到真实) ⋅
 
-Bu ders 4. aşamada "büyük resim" dersi. Görüntü üretimi, video anlayışı ve ajanik mantıklamaları arxitektura modelinin baskın araştırmanın ilerlediği yönde birleştirir.
+Bu ders, 4. aşamada, görüntü üretimi, video anlayışı ve akıllı beden düşüncesi ile ana araştırma yönlendirici yapısal modeline bağlanan bir bütünsel bakış açısı kursu.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### Üç dünya modeli ailesi
+### Dünya建模的三个家族 (Dünyanın üç modeli)
 
 ```mermaid
 flowchart LR
-    subgraph GEN["Pure video generation"]
-        G1["Text / image prompt"] --> G2["Video DiT"] --> G3["Video frames"]
+    subgraph GEN["纯视频生成"]
+        G1["文本 / 图像提示"] --> G2["视频 DiT"] --> G3["视频帧"]
     end
-    subgraph ACTION["Action-conditioned world model"]
-        A1["Past frames + action"] --> A2["Latent-action video DiT"] --> A3["Next frames"]
+    subgraph ACTION["动作条件世界模型"]
+        A1["过去帧 + 动作"] --> A2["潜动作视频 DiT"] --> A3["后续帧"]
         A3 --> A1
     end
-    subgraph RL["World models for RL (DreamerV3)"]
-        R1["State + action"] --> R2["Latent transition model"] --> R3["Next latent + reward"]
+    subgraph RL["用于 RL 的世界模型（DreamerV3）"]
+        R1["状态 + 动作"] --> R2["潜空间转移模型"] --> R3["下一潜变量 + 奖励"]
         R3 --> R1
     end
 
@@ -45,87 +45,87 @@ flowchart LR
     style RL fill:#dcfce7,stroke:#16a34a
 ```
 
-- **Sora 2**Bu, sadece video oluşturma, uyarılara bağlı.
-- **Genie 3**- Evet .**GWM-1 Worlds**- Evet .**Mirage / Magica**Bu, eylem koşullı dünya modelleri. Gözlemli videolardan gizli eylemleri yerleştirin, sonra eylemler üzerinde gelecek çerçeve tahminlerini koşullandırın.
-- **DreamerV3**ve klasik RL dünya modeli ailesi açık bir eylem koşullaması ile gizli bir alanda tahmin, ödül sinyalleri üzerinde eğitilmiş. Daha az görsel; örnek verimli RL için daha kullanışlı.
+- **Sora 2**Bu, sadece video üretimi modelinin, hareketli bir arayüzün, açılış sürecinde kontrol edilemez olmasıdır.
+- **Genie 3**- Evet.**GWM-1 Worlds**- Evet.**Mirage / Magica**Bu, bir videoyu izlemekten sonra, bir videoyu izlemekten sonra, bir videoyu izlemekten sonra, bir videoyu izlemekten sonra, bir video izlemekten sonra, bir video izlemekten sonra, bir video izlemekten sonra, bir video izlemekten sonra, bir video izlemekten sonra, bir video izlemekten sonra, bir video izlemekten sonra, bir video izlemekten sonra, bir video izlemek, bir video izlemek, bir video izlemek, bir video izlemek, bir video izlemek, bir video izlemek, bir video izlemek, bir video izlemek, bir video izlemek, bir video izlemek, bir video izlemek, bir video izlemek, bir video izlemek, bir video izlemek, bir video izlemek, bir video izlemek, bir video izlemek, bir video izlemek, bir video izlemek, bir video izlemek, bir video izlemek, bir video izlemek, bir video izlemek, bir video izlemek, bir video izlemek, bir video izleyerek, bir video izleyerek, bir video izleyerek, bir video izleyerek, bir video izleyerek, bir video izleyerek, bir video izleyerek, bir video izle bir video izleyerek, bir video izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir izle bir iz
+- **DreamerV3**Klasik güçlendirme öğrenimi, RL) Dünya model ailesinin, potansiyel uzayda belirgin olarak hareket etmesi, ödül sinyal eğitimi kullanması.
 
-### Video DiT mimarisi
+### 视频 DiT 架构(Video DiT mimarisi)
 
 ```
-Video latent:          (C, T, H, W)
-Patchify (spatial):    grid of P_h x P_w patches per frame
-Patchify (temporal):   group P_t frames into a temporal patch
-Resulting tokens:      (T / P_t) * (H / P_h) * (W / P_w) tokens
+视频潜变量：          (C, T, H, W)
+空间分块：            每帧划分为 P_h x P_w 图像块网格
+时间分块：            将 P_t 帧组合成一个时间块
+最终词元：            (T / P_t) * (H / P_h) * (W / P_w) 个词元
 ```
 
-Pozisyonel kodlama 3D'dir: (t, h, w) koordinat başına bir dönümsel veya öğrenilmiş yerleştirme.
+位置编码是三维的:为每 (t, h, w) 坐标使用旋转嵌入或学习嵌入──注意力可采用:
 
-- **Full joint** tüm tokenler tüm tokenlere katılır. O(N^2) N tokenlerle. Uzun videolar için yasak.
-- **Divided** değişik zamanlı dikkat (zaman boyunca aynı uzay pozisyonu: `(H*W) * T^2`) ve uzaylı dikkat (eşit zaman aşamasında, uzay boyunca: `T * (H*W)^2`TimeSformer ve çoğu video DiT tarafından kullanılır.
-- **Window** (t, h, w) yerel pencereler. Video Swin tarafından kullanılır.
+- **全联合注意力（Full Joint Attention）**:所有词元关注所有词元,$N$个词元的复杂性为 $O(N^2)$,长视频 忍受难.
+- **分离注意力（Divided Attention）**Zamanın değişmesi için:`(H*W) * T^2`) ile uzay dikkatini( aynı zamanda adımlar:`T * (H*W)^2`TimeSformer 和大多数视频 DiT kullanın bu şekilde
+- **窗口注意力（Window Attention）**: (t, h, w) 局部窗口内计算,Video Swin 使用此方式──
 
-2026'da her video yayılma modeli bu üç örneğin birinden daha AdaLN şartlandırması (Desin 23) ve düzeltilmiş akış kullanır.
+2026 yılında her video yayılma modeli, yukarıdaki üç modelden birinden, yeniden özdeyiş aşama birleştirme, Adaptive Layer Normalization, AdaLN) şart düzeltme,
 
-### Eylemlerin koşullandırılması: gizli eylem modelleri
+### 以动作为条件:潜动作模型 (Hekimler üzerinde koşullama: gizli eylem modelleri)
 
-Cinsel bir şey öğrenir .**latent action**Bu nedenle, bir modelin dekodörü, açık bir klavye tuşlarında değil, sonuçlandırılmış gizli eylem üzerinde koşullar oluşturur. Sonuçta, bir kullanıcı gizli bir eylem belirleyebilir (veya yeni bir önceden bir örneğe göre) ve model, bu eylemle uyumlu bir sonraki çerçeve üretebilir.
+Genius 通过判别式预测连续两之间动作,为每学习一个**潜动作（Latent Action）** Model çözücü daha sonra, sonucu çıkarılan potansiyelini koşul olarak, belirsiz bir klavye tıklayarak belirleyebilir.
 
-Sora, eylem arayüzünü tamamen atlıyor. Onun dekodörü, geçmiş uzay-zaman tokenlerinden gelecek uzay-zaman tokenlerini tahmin ediyor.
+Sora  tamamen atladı 动作接口──解码器 過去时空词元预测后续时空词元,提示决定起始条件,生成过程中没有额外控制──
 
-### Fiziksel makulluk
+### 物理合理性 (Fizik mantıklılık)
 
-Sora 2'nin 2026'daki çıkışı açıkça ilan edildi.**physical plausibility**: ağırlık, denge, nesne kalıcılığı, sebep ve etkisi. Ekip tarafından el tarafından değerlendirilmiş makullik puanları ile ölçülür; model düşmüş nesneler, çarpışan karakterler ve amaçlı başarısızlıklar (kayıp atlama) karşısında görülebilir bir şekilde iyileşir Sora 1.
+Sora 2 2026 yılında yayınlanır**物理合理性（Physical Plausibility）**, ağırlık, denge, nesnelerin kalıcılığı ve sonuç ilişkileri dahil olmak üzere; ekipler, yapay mantıklılık dereceleri ile ölçüm yapmaktadır; Sora 1'e kıyasla, nesnelerin düşmesi, rol çarpması ve kasıtlı başarısızlık (örneğin atlama başarısızlığı) performansında belirgin bir gelişme olmuştur.
 
-Makulluk, baskın başarısızlık modudur. 2024-2025'te insanlar spagetti yiyor veya gözlüklerden içiyor videosunun modelin sürekli nesneler temsil etmemesini ortaya koydu. 2026 modelleri (Sora 2, Runway Gen-5, HunyuanVideo) bunları azaltır, ancak ortadan kaldırmaz.
+合理性 hâlâ ana başarısızlık noktasıdır.20242025 yılları insanlar İtalyan yemekleri veya su içmek için bir bardakla videolar, kalıcı bir nesne eksikliğini ortaya çıkardı.2026 yılları modelleri (Sora 2 、Runway Gen-5、HunyuanVideo) bu sorunları azaltmış, ancak ortadan kaldırmamıştır.
 
-### Otonom sürücü dünya modelleri
+### 自动驾驶世界模型 (Özürlü sürüş dünyası modelleri)
 
-Sürüş dünya modelleri, yoldaki trajektörlere, sınırlama kutularına veya navigasyon haritalarına bağlı gerçekçi yol sahnelerini oluşturur. Kullanım:
+驾驶世界模型以轨迹、边界框或导航地图为条件生成逼真道路场景,用途包括:
 
-- **Cosmos-Drive-Dreams**(NVIDIA) RL eğitimi için dakikalarca sürüş videoları oluşturur.
-- **Gaia-2**(Wayve)  Politik değerlendirme için trajektör koşullu sahne sentezi.
-- **DrivingWorld**(Tesla)  değişik hava, günün saati, trafik koşullarını simüle eder.
-- **Vista**Reaktif sürüş sahnesi sentezi.
+- **Cosmos-Drive-Dreams**(NVIDIA): Generate Number minutes driving video, RL 訓練 हेतु, RL 訓練 हेतु, RL 訓練 için kullanılır.
+- **Gaia-2**(Wayve): stratejik değerlendirme için kullanılan, bir oranda yapılan bir olayın koşullandırılması için.
+- **DrivingWorld**(Tesla): 模拟不同天气、时段和交通状况──
+- **Vista**(ByteDance): Synthet可响应交互的驾驶场景──
 
-Köşe kafesleri için pahalı gerçek dünya verileri toplamalarını değiştirirler  geceleri yaya yürüyüşleri, buzlu kesişmeler, olağandışı araç türleri  aksi takdirde milyonlarca mil sürmeyi gerektirir.
+Bu araçlar, gece yolculuk yapanların yolculukları, karada yolculuk edenlerin yolculukları, araç türlerinin daha azı gibi pahalı gerçek kenarlık sahne toplamalarını değiştirdi.
 
-### Robotik yığın: VLM + video modeli + ters dinamik
+### 机器人技术:VLM、视频模型与逆动力学(Robotik stack: VLM + video modeli + ters dinamik)
 
-Yeni çıkan üç bileşenli robotik döngüsü:
+Üç yapılama makinesi oluşuyor.
 
-1. **VLM**hedefleri analiz eder ("kırmızı bardakları topla"), yüksek düzeyde bir eylem dizisini planlar.
-2. **Video generation model** N çerçeveleri önümüzdeki gözlemleri tahmin eder.
-3. **Inverse dynamics model**Bu gözlemleri ortaya çıkaracak beton motor komutlarını çıkarır.
+1. **VLM**解析目标, örneğin 拿起红色杯,规划高层动作序列──
+2. **视频生成模型（Video Generation Model）**模拟执行各动作后的画面,预测未来 N  的观测──
+3. **逆动力学模型（Inverse Dynamics Model）**提取能产生这些观测的具体电机指令──
 
-Bu, ödül şekillendirme ve örnek ağır RL'yi değiştirir. Dünya modeli hayal gücünü yapar; ters dinamikler hareketle ilgili döngüyü kapatır. Genie Envisioner bir örneklemedir; birçok araştırma grubu bu yapıya yaklaşıyor.
+Bu, ödül biçiminin (Reward Shaping) ve çok sayıda örnek tüketen RL'nin yerini aldı. Dünya modeli düşünce, ters hareketlilik ve sonuçlandırma sorumludur.
 
-### Değerlendirme
+### 评估(Beyalanma)
 
-- **Visual quality** FVD (Fréchet Video Distance), kullanıcı çalışmaları.
-- **Prompt alignment** Çerçeve başına CLIPS puanı, VQA tarzı değerlendirme.
-- **Physical plausibility** Referans değerleri bir takımında (Sora 2'nin iç referans değerleri, VBench) el değeri.
-- **Controllability**(interaktif dünya modelleri için)  eylem → gözlem tutarlılığı; Önceki bir duruma dönebilir misiniz?
+- **视觉质量（Visual Quality）**:弗雷歇视频距离(Fréchet Video Distance,FVD) 、用户研究──
+- **提示对齐（Prompt Alignment）**:逐 CLIPScore、视觉问答(Visual Question Answering,VQA)式评估──
+- **物理合理性（Physical Plausibility）**: 基准套件上人工评分, örneğin Sora 2 内部基准、VBench──
+- **可控性（Controllability）**Bu nedenle, bu, bir diğer dünya modelinin, hareketleri ölçmek ve gözlemlerin uyumluğunu ve önceki durumuna geri dönmek için kullanılabilirliği ile ilgili olarak görülmektedir.
 
-### 2026'da model manzara
+### 2026年模型格局(2026'da model manzara)
 
-| Model | Use | Parameters | Output | License |
+| 模型 | 用途 | 参数量 | 输出 | 许可 |
 |-------|-----|------------|--------|---------|
-| Sora 2 | text-to-video, audio | — | 1-min 1080p + audio | API only |
-| Runway Gen-5 | text/image-to-video | — | 10s clips | API |
-| Runway GWM-1 Worlds | interactive world | — | infinite 3D rollout | API |
-| Genie 3 | interactive world from image | 11B+ | playable frames | research preview |
-| Wan-Video 2.1 | open text-to-video | 14B | high-quality clips | non-commercial |
-| HunyuanVideo | open text-to-video | 13B | 10s clips | permissive |
-| Cosmos / Cosmos-Drive | autonomous driving sim | 7-14B | driving scenes | NVIDIA open |
-| Magica / Mirage 2 | AI-native game engine | — | modifiable worlds | product |
+| Sora 2 | 文生视频、音频 | — | 1 分钟 1080p 视频与音频 | 仅 API |
+| Runway Gen-5 | 文本或图像生成视频 | — | 10 秒片段 | API |
+| Runway GWM-1 Worlds | 交互世界 | — | 无限三维展开 | API |
+| Genie 3 | 从图像生成交互世界 | 110 亿以上 | 可玩的画面 | 研究预览 |
+| Wan-Video 2.1 | 开放文生视频 | 140 亿 | 高质量片段 | 非商用 |
+| HunyuanVideo | 开放文生视频 | 130 亿 | 10 秒片段 | 宽松许可 |
+| Cosmos / Cosmos-Drive | 自动驾驶仿真 | 70–140 亿 | 驾驶场景 | NVIDIA 开放许可 |
+| Magica / Mirage 2 | AI 原生游戏引擎 | — | 可修改世界 | 产品 |
 
 ```figure
 v4-world-rollout
 ```
 
-## Yapın
+## 动手构建(Build It)
 
-### Adım 1: Video için 3D patchify
+### 第 1 步:视频三维分块(Adım 1: Video için 3D patchify)
 
 ```python
 import torch
@@ -152,11 +152,11 @@ class VideoPatch3D(nn.Module):
         return tokens, (t, h, w)
 ```
 
-Yüklü bir 3D konvoy, çekirdeğe eşit bir adım ile uzay-zamanlı bir patchifier olarak çalışır. `(T, H, W) -> (T/2, H/2, W/2)`- Token şebekesi.
+步幅等于卷积核尺寸的三维卷积充当空分块器,生成 `(T, H, W) -> (T/2, H/2, W/2)`Ya sözcüğü.
 
-### Adım 2: 3D dönüm pozisyon kodlaması
+### 第 2 步:三维旋转位置编码(Adım 2: 3D dönüm pozisyon kodlaması)
 
-Rotary Position Embeddings (RoPE)  boyunca ayrı olarak uygulanır`t`- Evet .`h`- Evet .`w`Sekiller:
+    `t`- Evet.`h`- Evet.`w`轴分别应用旋转位置嵌入(Rotary Position Embeddings,RoPE):
 
 ```python
 def rope_3d(tokens, t_dim, h_dim, w_dim, grid):
@@ -183,9 +183,9 @@ def rope_3d(tokens, t_dim, h_dim, w_dim, grid):
     return tokens + torch.cat([emb_t, emb_h, emb_w], dim=-1)
 ```
 
-Basitleştirilmiş katkı biçimi. Gerçek RoPE, çiftleşmiş kanalları frekanslarda döndürür; konum bilgileri aynıdır.
+Bu basitleştirilmiş bir artış biçimidir. Gerçek RoPE, geçitlere doğru fırlanır.
 
-### Adım 3: Dikkat blokları
+### 第3 步:分离注意力模块(Adım 3: Bölünmüş dikkat bloğu)
 
 ```python
 class DividedAttentionBlock(nn.Module):
@@ -213,9 +213,9 @@ class DividedAttentionBlock(nn.Module):
         return xs
 ```
 
-Zaman dikkatinin her uzay pozisyonu boyunca zaman içinde; uzay dikkatinin pozisyonlar boyunca her çerçeve içinde hizmet göstermesi.
+Zaman dikkatı her bir uzay konumunda zaman hesaplama, uzay dikkatı her bir yerin içinde iki kez hesaplama.$O(T^2 + (HW)^2)$Bir kere değiştirmek için.$O((THW)^2)$操作, bu TimeSformer 和所有现代视频 DiT'in merkezi.
 
-### Dördüncü adım: Küçük bir video yaz
+### 第 4 步:组装微型视频 DiT(Adım 4: Küçük bir video DiT yazın)
 
 ```python
 class TinyVideoDiT(nn.Module):
@@ -232,9 +232,9 @@ class TinyVideoDiT(nn.Module):
         return self.out(tokens), grid
 ```
 
-Çalışan bir video jeneratörü değil, her parçayı doğru şekillendiren bir yapısal demo.
+Bu kullanılabilir bir video üreticisi değil, her bileşenin şeklini doğru yapısal gösterim olarak doğruladı.
 
-### Adım 5: Şekilleri kontrol edin
+### 第 5 步:检查形形(Adım 5: Şekilleri kontrol edin)
 
 ```python
 vid = torch.randn(1, 4, 8, 16, 16)  # (N, C, T, H, W)
@@ -245,59 +245,59 @@ print(f"tokens grid {grid}")
 print(f"output {tuple(out.shape)}")
 ```
 
-Bekle .`grid = (4, 8, 8)`ve `out = (1, 256, 32)`Patching sonrası; başı sonra bir videoya tekrar patched olmaya hazır olarak, per-token uzay-zaman patches'e projesyonlar.
+Bölümün son beklentisi`grid = (4, 8, 8)`和 `out = (1, 256, 32)`;预测头随后投影到逐词元时空块,可再逆分块恢复视频──
 
-## Kullan
+## 实际应用(Use It)
 
-2026 yılı için üretim erişim modelleri:
+2026 yıl üretim ziyaret biçimi:
 
-- **Sora 2 API**(OpenAI)  metin-video, senkronize edilmiş ses.
-- **Runway Gen-5 / GWM-1**(Runway)  görüntüden videoya, etkileşimli dünyalar.
-- **Wan-Video 2.1 / HunyuanVideo** Açık kaynaklı kendi kendine barındırma.
-- **Cosmos / Cosmos-Drive**(NVIDIA)  Sürüş simülasyonu açık ağırlıklar.
-- **Genie 3** araştırma ön görünümü, erişim talep.
+- **Sora 2 API**(OpenAI):文生视频、同步音频,高端定价采用──
+- **Runway Gen-5 / GWM-1**(Runway): 图生视频、交互世界──
+- **Wan-Video 2.1 / HunyuanVideo**Açık kaynaklı bir yönetim.
+- **Cosmos / Cosmos-Drive**(NVIDIA): Özgürlükten dolayı kullanmak zorunda kaldım.
+- **Genie 3**Araştırma öncesi, ziyaret başvurusu gerekmektedir.
 
-İnteraktif bir dünya modeli demo oluşturmak için: kalite için Wan-Video ile başlayın, etkileşim için gizli eylem adaptörüne katılın.
+构建交互世界模型演示时,先用 Wan-Video保证质量,再叠加潜动作适配器提供交互――自动驾驶仿真则以Cosmos-Drive 作为 2026年开放参考――
 
-Robotik için, vahşi bir yığın:
+机器人实践中的技术:
 
-1. Dil hedefi -> VLM (Qwen3-VL) -> Yüksek düzeyde plan.
-2. Plan -> gizli eylem video modeli -> hayal edilmiş başlatma.
-3. Çıkarma -> ters dinamik modeli -> düşük düzeyde eylemler.
-4. Eylemler gerçekleştirildi -> gözlem adım 1'e geri döndü.
+1. 语言目标 → VLM(Qwen3-VL)→ 高层计划。
+2. 计划 → 潜动作视频模型 → 想象展开──
+3. 展开结果 → 逆动力学模型 → 低层动作──
+4. 执行动作 → 将观测反到第 1 步──
 
-## Gönder
+## 交付产物(Gemiş Ol)
 
-Bu ders şunları ortaya çıkarır:
+本课产 出:
 
-- `outputs/prompt-video-model-picker.md` Sora 2 / Runway / Wan / HunyuanVideo / Cosmos arasında seçimler yapılır. Görev, lisans ve gecikme verildi.
-- `outputs/skill-physical-plausibility-checks.md` otomatik kontroller ( nesne kalıcılığı, yerçekimi, süreklilik) göndermeden önce herhangi bir video üzerinde çalıştırmak için tanımlayan bir beceri.
+- `outputs/prompt-video-model-picker.md`Görevime göre Sora 2'yi seç. Runway, Wan, Hunuan Video veya Cosmos.
+- `outputs/skill-physical-plausibility-checks.md`: defines automatic inspection skills, covering objects恒存性、重力和连续性, in delivery any generating video 
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **(Easy)**5 saniyelik 360p video için işaret sayısını patch-t=2, patch-h=8, patch-w=8'de hesaplayın.
-2. **(Medium)**Yukarıdaki bölünmüş dikkat blokunu tam bir ortak dikkat blokuna çevirin ve şekil ve parametreler sayısını ölçün. Gerçek video modellerinde bölünmüş dikkat neden gerekli olduğunu açıklayın.
-3. **(Hard)**Minimum bir gizli eylem video modeli oluşturun: (frame_t, action_t, frame_{t+1}) üçlü bir veri kümesi alın (herhangi bir basit 2 boyutlu oyun), eylem gömülmelerine bağlı küçük bir video DiT eğitiniz ve farklı eylemlerin farklı bir sonraki çerçeve ürettiğini gösterin.
+1. **（简单）**計算 5 秒 360p 视频在补丁-t=2、补丁-h=8、补丁-w=8 时的词元数,推理该规模注意的内存需求──
+2. **（中等）**Bu konularda, tüm birleşik dikkat modüllerine, ölçüm şekli ve parametrelerine, neden ayırmak gerektiği açıklanmaktadır.
+3. **（困难）**构建最简单潜动作视频模型:任意简单二维游戏的 (frame_t, action_t, frame_{t+1}) 三元组数据集,动作嵌入为条件训练微型视频 DiT,展示不同动作产生不同后续──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| World model | "Learned simulator" | A model that predicts future observations given state and action |
-| Video DiT | "Spacetime transformer" | Diffusion transformer with 3D patchification and divided attention |
-| Latent action | "Inferred control" | Discrete or continuous action latent inferred from frame pairs; used to condition next-frame generation |
-| Divided attention | "Time then space" | Two attention operations per block — across time then across space — to keep O(N^2) manageable |
-| Object permanence | "Things stay real" | Scene property that video models must learn; classic failure mode on food, glassware |
-| FVD | "Fréchet Video Distance" | Video equivalent of FID; primary visual quality metric |
-| Inverse dynamics model | "Observations to actions" | Given (state, next state), output the action that connects them; closes robotics loop |
-| Cosmos-Drive | "NVIDIA driving sim" | Open-weights autonomous-driving world model for RL and evaluation |
+| 世界模型（World Model） | “学习出来的模拟器” | 给定状态与动作，预测未来观测的模型 |
+| 视频 DiT（Video DiT） | “时空 Transformer” | 使用三维分块与分离注意力的扩散 Transformer |
+| 潜动作（Latent Action） | “推断出的控制” | 从帧对推断的离散或连续动作潜变量，用于下一帧生成的条件 |
+| 分离注意力（Divided Attention） | “先时间后空间” | 每个模块执行两次注意力，先跨时间再跨空间，使 $O(N^2)$ 成本可控 |
+| 对象恒存性（Object Permanence） | “物体持续存在” | 视频模型必须学习的场景属性，在食物与玻璃器皿上是经典失效点 |
+| 弗雷歇视频距离（Fréchet Video Distance，FVD） | “视频分布距离” | 弗雷歇 Inception 距离（Fréchet Inception Distance，FID）的视频对应指标，主要视觉质量指标 |
+| 逆动力学模型（Inverse Dynamics Model） | “观测转动作” | 给定当前状态与下一状态，输出连接两者的动作，闭合机器人控制回路 |
+| Cosmos-Drive | “NVIDIA 驾驶仿真” | 用于 RL 与评估的开放权重自动驾驶世界模型 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Sora technical report (OpenAI)](https://openai.com/index/video-generation-models-as-world-simulators/)
-- [Genie: Generative Interactive Environments (Bruce et al., 2024)](https://arxiv.org/abs/2402.15391) Gizli eylem dünya modelleri
-- [TimeSformer (Bertasius et al., 2021)](https://arxiv.org/abs/2102.05095) Video dönüştürücüler için ayrıntılı ilgi
-- [DreamerV3 (Hafner et al., 2023)](https://arxiv.org/abs/2301.04104) RL için dünya modelleri
-- [Cosmos-Drive-Dreams (NVIDIA, 2025)](https://research.nvidia.com/labs/toronto-ai/cosmos-drive-dreams/) Sürüş dünya modeli
-- [Top 10 Video Generation Models 2026 (DataCamp)](https://www.datacamp.com/blog/top-video-generation-models)
-- [From Video Generation to World Model — survey repo](https://github.com/ziqihuangg/Awesome-From-Video-Generation-to-World-Model/)
+- [Sora 技术报告（OpenAI）](https://openai.com/index/video-generation-models-as-world-simulators/)
+- [Genie：生成式交互环境（Bruce 等，2024）](https://arxiv.org/abs/2402.15391):潜动作世界模型
+- [TimeSformer（Bertasius 等，2021）](https://arxiv.org/abs/2102.05095)Video Transformer'ın ayrıntılı dikkat
+- [DreamerV3（Hafner 等，2023）](https://arxiv.org/abs/2301.04104): RL'de kullanılan dünya modeli
+- [Cosmos-Drive-Dreams（NVIDIA，2025）](https://research.nvidia.com/labs/toronto-ai/cosmos-drive-dreams/):驾驶世界模型
+- [2026 年十大视频生成模型（DataCamp）](https://www.datacamp.com/blog/top-video-generation-models)
+- [从视频生成到世界模型：综述仓库](https://github.com/ziqihuangg/Awesome-From-Video-Generation-to-World-Model/)

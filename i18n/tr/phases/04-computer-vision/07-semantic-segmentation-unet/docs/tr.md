@@ -1,149 +1,151 @@
-# Semantik Segmentasyon  U-Net
+# 语义分割:U-Net(Semantik Bölümsellik  U-Net)
 
-> Segmentasyon, her pikselde sınıflandırma. U-Net, aşağı örnekleme kodlayıcısını yukarı örnekleme dekodleyicisi ile eşleştirerek ve aralarındaki bağlantıları kablolamayı başarır.
+> U-Net, her bir görüntü sınıfına bir örnek kodlayıcı ile bir örnek çözücü eşleştirir ve bu görevi gerçekleştirmek için ikisi arasında sıçrayış bağlantısı kurar.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 03 (CNNs), Phase 4 Lesson 04 (Image Classification)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 03 课（卷积神经网络），阶段 4 第 04 课（图像分类）
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Semantik, örnek ve panoptik bölünme ayırt edin ve verilen bir sorun için doğru görevi seçin
-- PyTorch'te kodlayıcı blokları, bir şişe boynusu, transpose konvulsiyonları olan bir dekodörle U-Net'i sıfırdan oluşturun ve bağlantıları atlayın
-- Piksel-biçimli çapraz entropi, Dice kaybı ve tıbbi ve endüstriyel segmentasyon için mevcut standart olan kombinasyon kaybını uygulayın
-- Sınıf başına IoU ve Dice ölçümlerini okuyun ve küçük nesnelerin hatırlanması, sınır doğruluğu veya sınıf dengesizliği nedeniyle kötü bir puan elde edildiğini teşhis edin
+- 区分语义分割、实例分割和全景分割, belirli bir sorunun doğru görevi seçmesi için
+- PyTorch'i kullanarak U-Net'i oluşturun.
+-                                                                                                                                                                                                                                                                                                                                                      
+- 阅读按类IoU与 Dice指标,诊断分源低小目标召回率、边界精度还是类不平衡
 
-## Sorun
+## 问题(Problem)
 
-Sınıflandırma, görüntü başına bir etiket çıkardı. Deteksiyon görüntü başına bir avuç kutu çıkardı. Segmentaj, piksel başına bir etiket çıkardı. Büyüklük girimi için `H x W`, çıkış şekil tensörüdür .`H x W`(semantik) veya `H x W x N_instances`Bu, bir görüntü için milyonlarca tahmin, tek bir değil.
+Bölüm: Her resim bir etiket çıkarır, kontrol: her resim bir kaç çerçeve çıkarır, bölün: her resim bir etiket çıkarır.`H x W`                                                                                                                                                                                                                                                              `H x W`(语义分割) veya `H x W x N_instances`(实例分割) ・ Her görüntü bir kez değil, milyonlarca kez öngörülmelidir.
 
-Bölümleme yapısı, neredeyse her yoğun tahmin görme ürünü güçlendirir: tıbbi görüntüleme (tümör maskesi), otonom sürüş (yolu, şerit, engelleme), uydu (binanın ayak izleri, ürün sınırları), belge analizleri (kaynaklama bölgeleri), robotik (kavgalama alanları).
+Bu yapı, neredeyse tüm yoğun öngörülmüş görsel ürünleri desteklemektedir: tıbbi görüntüdeki tümör örtüsü, otomatik olarak kullanılmış yollar, araç yolları ve engeller, uydu görüntülerindeki yapı çerçeveleri ve tarla sınırları, dosya çözümüdeki yapı alanları ve makinelerde ele alınan alanlar. Bu görevler sadece bir çerçeve çizmekle kalmaz, tersine, kesin bir çerçeve gerektirir.
 
-Mimarlık sorunu açıklamak kolaydır ve çözülmek kolaydır: bir görüntüün küresel bağlamını (bu nasıl bir sahne) ve yerel piksel ayrıntılarını (tam olarak hangi piksel yol karşısında kaldırım) aynı anda görmesi için ağ gerekir.
+Yapısal sorun basitçe konuşulur, çözülmez: ağ aynı anda görüntülerin genel görüntüsünü, yani bu neyin bir sahnesidir, ve yerel görüntüleri, yani hangi görüntüleri bir yoludur, hangi yoludur.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Semantik vs. örnek vs. panoptik
+### 语义、实例与全景分割(Semantik vs. örnek vs. panoptik)
 
 ```mermaid
 flowchart LR
-    IN["Input image"] --> SEM["Semantic<br/>(pixel → class)"]
-    IN --> INS["Instance<br/>(pixel → object id,<br/>only foreground classes)"]
-    IN --> PAN["Panoptic<br/>(every pixel → class + id)"]
+    IN["输入图像"] --> SEM["语义分割<br/>（像素 → 类别）"]
+    IN --> INS["实例分割<br/>（像素 → 物体 ID，<br/>仅前景类别）"]
+    IN --> PAN["全景分割<br/>（每个像素 → 类别 + ID）"]
 
     style SEM fill:#dbeafe,stroke:#2563eb
     style INS fill:#fef3c7,stroke:#d97706
     style PAN fill:#dcfce7,stroke:#16a34a
 ```
 
-- **Semantic**"Bu piksel yol, o piksel araba". diyor.
-- **Instance**"Bu piksel 3 numaralı bir araba, bu piksel 5 numaralı bir araba" diyor. Arka plan eşyalarını görmezden gelir ("şeriler" = gök, yol, ot).
-- **Panoptic**her pixel bir sınıf etiketi alır, her örnek de benzersiz bir kimlik alır, her şey ve her şey her ikisi de bölünmüştür.
+- **语义分割（Semantic segmentation）**Bu bir yol, bu bir araba. İki komşu araba bir araya geldi.
+- **实例分割（Instance segmentation）**Bu resim 3 numaralı bir araba, bu resim 5 numaralı bir araba.
+- **全景分割（Panoptic segmentation）**统一二者: Her resmin bir sınıf etiketi vardır, her örnekte tek bir kimlik vardır, arka plan bölgesi ve sayısız nesne ayrılır.
 
-Bu ders semantik konuları kapsar.
+Bu ders için, maske R-CNN 讲实例分割──
 
-### U-Net şekli
+### U-Net'in yapı (U-Net şekli)
 
 ```mermaid
 flowchart LR
-    subgraph ENC["Encoder (contracting)"]
+    subgraph ENC["编码器（收缩）"]
         E1["64<br/>H x W"] --> E2["128<br/>H/2 x W/2"]
         E2 --> E3["256<br/>H/4 x W/4"]
         E3 --> E4["512<br/>H/8 x W/8"]
     end
-    subgraph BOT["Bottleneck"]
+    subgraph BOT["瓶颈"]
         B1["1024<br/>H/16 x W/16"]
     end
-    subgraph DEC["Decoder (expanding)"]
+    subgraph DEC["解码器（扩张）"]
         D4["512<br/>H/8 x W/8"] --> D3["256<br/>H/4 x W/4"]
         D3 --> D2["128<br/>H/2 x W/2"]
         D2 --> D1["64<br/>H x W"]
     end
     E4 --> B1 --> D4
-    E1 -. skip .-> D1
-    E2 -. skip .-> D2
-    E3 -. skip .-> D3
-    E4 -. skip .-> D4
-    D1 --> OUT["1x1 conv<br/>classes"]
+    E1 -. 跳跃连接 .-> D1
+    E2 -. 跳跃连接 .-> D2
+    E3 -. 跳跃连接 .-> D3
+    E4 -. 跳跃连接 .-> D4
+    D1 --> OUT["1x1 卷积<br/>类别"]
 
     style ENC fill:#dbeafe,stroke:#2563eb
     style BOT fill:#fef3c7,stroke:#d97706
     style DEC fill:#dcfce7,stroke:#16a34a
 ```
 
-Kodlayıcı, uzay çözünürlüğünü dört kat ikiye katlar ve kanalları ikiye katlar. Dekoder tersine: uzay çözünürlüğünü dört kat ikiye katlar ve kanalları ikiye katlar. Atlamak bağlantıları her çözünürlükte dekoder özellikleriyle eşleşen kodlayıcı özelliklerini birleştirir.`64 -> num_classes`Tam çözünürlükte.
+编码器四次将空间分辨率减半,并将通道数翻倍――解码器反向操作:四次将空间分辨率翻倍,并将通道数减半――跳跃连接在每个分辨率上,将应对编码器特征与解码器特征拼拼──最后的1x1卷积在完整分辨率下完成`64 -> num_classes`映射──
 
-Neden atlamak bağlantıları gerekli: dekoder pixel düzeyde tahminler çıkarmaya çalışırken sadece küçük özellik haritalarını gördü. Atlamak olmadan kenarları doğru bir şekilde yerleştiremez çünkü bu bilgi koderde sıkıştırılmıştı. Atlamak bağlantıları ona yüksek çözünürlüklü özellik haritaları aşağı giderken hesaplanmış koder verir.
+跳跃连接不可缺, çünkü çözücü, bir grafik seviyesinin tahminini çıkarmaya çalışırken, daha önce sadece çok küçük özellik çizimlerini görüyor. 跳跃连接 yok, bu bilgiyi koder içinde sıkıştırdığı için kenarını belirleyemiyor. 跳跃连接, koder altında yapılan bir örnekleme sürecinde hesaplanan yüksek çözünürlüklü özellik çizimlerini çözücüye teslim ediyor.
 
-### Transposed vs. bilinear upsample
+### 转置卷积与双线性上采样 (Yüzde aktarılan vs. milyarda bir yukarı örnek)
 
-Dekodörün uzay boyutlarını genişletmesi gerekiyor.
+Çözücü, iki seçenekle genişletilmelidir:
 
-- **Transposed convolution**(`nn.ConvTranspose2d`)  Öğrenilebilir örnek. Tarihsel U-Net varsayımlı.
-- **Bilinear upsample + 3x3 conv** daha az eser, daha az parametreler, şimdi modern standart.
+- **转置卷积（Transposed convolution）**(`nn.ConvTranspose2d`): Öğrenilenebilir örnek, erken U-Net 默认方案── Eğer 卷积核大小'nın tümü bir adımdan ayrılmazsa, 棋盘格伪影
+- **双线性上采样加 3x3 卷积（Bilinear upsample + 3x3 conv）**İlk olarak, daha sonra, daha sonra, daha az, modern bir düzenleme haline geldi.
 
-Her ikisi de vahşi bir ortamda ortaya çıkıyor. İlk U-Net için, binaylı daha güvenli.
+Gerçek sistemler arasında ikisi de vardır. İlk U-Net'in inşa edilmesinde ikili linye daha sağlamdır.
 
-### Bir piksel şebekesinde çapraz entropi
+### 像素网格上交叉(Piksel şebekesinde çapraz entropi)
 
-C sınıfları ile semantik segmentasyon için, model çıkışı `(N, C, H, W)`Hedef `(N, H, W)`Tüm sayılardaki sınıf kimlikleri ile.
+- Evet .$C$类语义分割,模型输出为 `(N, C, H, W)`, hedefleri tüm sınıf kimliklerini içermek için `(N, H, W)`◊交叉与分类时相同, sadece her bir uzay pozisyonu için uygulanır:
 
-```
-Loss = mean over (n, h, w) of -log( softmax(logits[n, :, h, w])[target[n, h, w]] )
-```
-
-`F.cross_entropy`PyTorch'da bu şekli doğuştan kullanıyor.
-
-### Çöp kaybı ve neden ihtiyacın var
-
-Çarşı-entropik her pikselle eşit şekilde davranır. Bu, bir sınıf çerçeve üzerinde egemenlik gösterdiğinde yanlışdır (tıp görüntüleme: 99% arka plan, 1% tümör). Ağ her yerde arka plan tahmin ederek %99 doğruluk elde edebilir ve hala işe yaramaz.
-
-Çöp kaybı bunu öngörülen ve gerçek maske arasındaki örtüşmeyi doğrudan optimize ederek çözüyor:
-
-```
-Dice(p, y) = 2 * sum(p * y) / (sum(p) + sum(y) + epsilon)
-Dice_loss = 1 - Dice
+```math
+\text{Loss} = \mathop{\mathrm{mean}}\limits_{(n, h, w)} \left[ -\log\left( \mathop{\mathrm{softmax}}(\text{logits}[n, :, h, w])[\text{target}[n, h, w]] \right) \right]
 ```
 
-nerede`p`bir sınıf için sigmoid/softmax olasılık haritasıdır ve `y`Bu da bir diğer deyişle, bir sınıfın eşitsizliği, bir sınıfın eşitsizliği, bir sınıfın eşitsizliği, bir sınıfın eşitsizliği, bir sınıfın eşitsizliği, bir sınıfın eşitsizliği, bir sınıfın eşitsizliği, bir sınıfın eşitsizliği, bir sınıfın eşitsizliği, bir sınıfın eşitsizliği, bir sınıfın eşitsizliği, bir sınıfın eşitsizliği, bir sınıfın eşitsizliği, bir sınıfın eşitsizliği, bir sınıfın eşitsizliği, bir sınıfın eşitsizliği, bir sınıfın eşitsizliği, bir sınıfın eşitsizliği, bir sınıfın eşitsizliği, bir sınıfın eşitsizliği, bir sınıfın eşitsizliği, bir sınıfın eşitliği, bir sınıfın eşitliği, bir sınıfın eşitliği, bir sınıfın eşitliği, bir sınıfın eşitliği, bir sınıfın eşitliği, bir sınıfın eşitliği, bir sınıfın eşitliği, bir sınıfın eşitliği, bir sınıfın eşitliği, bir sınıfın eşitliği, bir sınıfın eşitliği, bir sınıfın eşitliği, bir eşitliği, bir eşitliği, bir eşitliği, bir eşitliği, birliği, birikliği, birikliği, birikliği, birikliği, birikliği, birikliği, birikliği, birikliği, birikliği, birikliği, birikliği, birikliği, birikliği, birikliği, birikliği, birikliği, birikliği, birikliği, birliği, birikliği, birikliği,
+PyTorch'in `F.cross_entropy`Bu şekli destekleyen, yeniden şekillendirilen bir şey yok.
 
-Bu konuda **combined loss**- ...
+### Çöp 损失及其必要性(Çöp kaybı ve neden ihtiyacın var)
 
+交叉平等对待每一个图像――当某类占占绝大多数画面时, this is not appropriate, for example 99% 背景、1% 瘤──医学成像中 99% 背景、1% 瘤──网络只要处处处预测背景就能达到 99% 准确率,但无用──
+
+Dice  kaybı doğrudan optimize tahmin gizleme ve gerçek gizleme, bu sorunu çözmek:
+
+```math
+\begin{aligned}
+\mathop{\mathrm{Dice}}(p, y) &= \frac{2 \sum (p \cdot y)}{\sum p + \sum y + \epsilon} \\
+\text{Dice}_{\text{loss}} &= 1 - \text{Dice}
+\end{aligned}
 ```
-L = L_cross_entropy + lambda * L_dice       (lambda ~ 1)
+
+İçlerinden `p`Bu tip bir simgelik/sımsıkı 概率图,`y`Bu, sadece tamamen üst üste dururken kaybın sıfır olmasıdır.
+
+实践中使用**组合损失（Combined loss）**- ...
+
+```math
+L = L_{\text{cross\_entropy}} + \lambda \cdot L_{\text{dice}} \qquad (\lambda \approx 1)
 ```
 
-Çarşı entropi, eğitim başında istikrarlı dereceler verir; Dice, eğitim kuyruğunu aslında maske şekline eşleştirmeye odaklar. Bu kombinasyon tıbbi görüntüleme standartıdır ve herhangi bir sınıf dengesiz veri kümesinde yenilmek zor.
+交叉 eğitim döneminde sabit bir seviye sunmak, Dice 让训练后期专注于真正匹配掩码形状──
 
-### Değerlendirme ölçümleri
+### 评估指标(Başlamadan kaynaklanan metrikler)
 
-- **Pixel accuracy**%2'nin doğru tahmin edildiği pikseller.
-- **IoU per class** her sınıfın maskesinin birliği üzerinde kesişim; sınıflar arasındaki ortalama = mIoU.
-- **Dice (F1 on pixels)** IoU'ya benzer; `Dice = 2 * IoU / (1 + IoU)`Tıp görüntülemeyi Dice, sürücü topluluğu IoU tercih eder.
-- **Boundary F1** tahmin edilen sınırların yerçekimsel gerçeklik sınırlarına ne kadar yakın olduğunu ölçer, küçük değişikliklere bile cezalandırır.
+- **像素准确率（Pixel accuracy）**Bu nedenle, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi için, bu durumun gerçekleşmesi gerekmektedir.
+- **逐类别交并比（IoU per class）**: her türde gizli bir karşılaşma oranı, sınıflara göre ortalama elde edilmek için
+- **Dice，像素上的 F1**Bu da bir şey.$\text{Dice} = 2 \cdot \text{IoU} / (1 + \text{IoU})$◊ 医学成像更常用 Dice, 自动驾驶社区更常用 IoU, 二者单调相关──
+- **边界 F1（Boundary F1）**Önceden yapılan sınırların gerçek sınırlara yakınlığı ölçülürken, küçük bir hareket bile cezalandırılır.
 
-Ortalama bir sınıf %15'te, dokuz sınıf %85'teyken gizlenir.
+应报告每类IoU,而不仅仅 mIoU;; diğer dokuz sınıf %85 olduğunda, ortalama değer bir sınıfın sadece %15'ini örtbas eder.
 
-### Giriş çözümü pazarlaması
+### 输入分辨率取舍(Gelecek çözünürlük pazarlama)
 
-U-Net'in kodlayıcı çözünürlüğünü dört kat ikiye katlar, bu nedenle giriş 16 ile bölünebilir olmalıdır. Tıp görüntüleri genellikle 512x512 veya 1024x1024'dir.`H * W * C_max`, ve 1024x1024'e 1024 şişek boynuz kanalları ile ön geçiş zaten VRAM'ın gigabaytlarını kullanıyor.
+U-Net kodlayıcı dört kez çözünürlüğünü yarıya düşürecek, bu nedenle sadece giriş boyutunun 16 整除 edildiğinde, sıçrayıp bağlantı için kesin bir şekilde hazırlanır; diğer boyutlar doldurmak veya üzerinde örnekleme modülü olması gerekir.`H * W * C_max`增长;1024x1024 输入配 1024 瓶通道时,仅前向传播就占用数 GB 显存──
 
-İki standart çözüm yolu:
-1. Girme  işlemi 256x256 kapsamlı ve dikişli kapsamlı kapsamlı kapsamlı kapsamlı.
-2. Boğaz boğazını, boşluk çözünürlüğünü daha yüksek tutarak, ancak kabul alanını genişleten genişletilmiş sarsılmalarla değiştirin (DeepLab ailesi).
+两种标准应对方式:
+1. Birbirine takılan 256×256 parçaları yeniden yazıp biçimlendireceğim.
+2. Use空洞卷积 (Dilated convolution) 代替瓶, 保持高空间分辨率的同时扩大感受野,例如DeepLab 家族。
 
-Birinci model için, 64 kanal tabanlı U-Net ile 256x256 giriş 8 GB VRAM ile rahat bir şekilde trenler.
+İlk model 256x256  giriş ve temel geçit sayısı 64 U-Net kullanıyor, 8 GB 显存上即可顺训练──
 
 ```figure
 segmentation-flood
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Kodlayıcı blok
+### 第 1 步:编码器模块(Adım 1: Kodlayıcı blok)
 
-İki 3x3 konvoy ve seri norm ve ReLU.
+2 3x3 卷积配批归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归
 
 ```python
 import torch
@@ -166,9 +168,9 @@ class DoubleConv(nn.Module):
         return self.net(x)
 ```
 
-Bu blok her yerde tekrar kullanılıyor.`bias=False`Çünkü BN'nin beta sistemi önyargıyı ele alır.
+整个网络复用这个模块──设置 `bias=False`Çünkü BN'in beta sorumluluğu var.
 
-### Adım 2: Aşağı ve yukarı bloklar
+### 第 2 步:下采样与上采样模块(Adım 2: Aşağı ve yukarı bloklar)
 
 ```python
 class Down(nn.Module):
@@ -197,9 +199,9 @@ class Up(nn.Module):
         return self.conv(x)
 ```
 
-Sadece yer alan şekil kontrolü (`shape[-2:]`) boyutları 16 ile bölünmeyen girişleri ele alır; bir kasayı`F.interpolate`Tam şeklini karşılaştırmak, kanal sayım farklılıklarını tetikleyecektir. Bu sessiz bir interpolat değil, yüksek bir hata olmalıdır.
+Sadece boşluk şeklini kontrol et`shape[-2:]`), işleme edilebilir boyutlar 16 整除的输入;安全调用 `F.interpolate`, in拼接前对齐张量──如果比较完整形状,通道数差异也会触发处理,而通道差异应显然报错,不应插值──
 
-### Üçüncü adım: U-Net
+### 第 3 步:U-Net(Adım 3: U-Net)
 
 ```python
 class UNet(nn.Module):
@@ -234,9 +236,9 @@ print(f"output: {net(x).shape}")
 print(f"params: {sum(p.numel() for p in net.parameters()):,}")
 ```
 
-Çıktı biçimi `(1, 2, 256, 256)` Giriş ile aynı alan büyüklüğü, `num_classes`Kanallar. 7.7M'lik bir parametreler.`base=32`- Evet .
+输出形为 `(1, 2, 256, 256)`, yer boyutu ve giriş aynı,`num_classes`- Yol.`base=32`770 milyon kişilik bir parti.
 
-### Dördüncü Adım: Kayıplar
+### 第 4 步:损失(Adım 4: Kayıplar)
 
 ```python
 def dice_loss(logits, targets, num_classes, eps=1e-6):
@@ -255,9 +257,9 @@ def combined_loss(logits, targets, num_classes, lam=1.0):
     return ce + lam * dc, {"ce": ce.item(), "dice": dc.item()}
 ```
 
-Dizler sınıf başına hesaplanır ve ortalama olarak (makro Dice) hesaplanır.`eps`seriye katılmayan sınıflar için sıfırla bölünmeyi önler.
+Önceden birbiriyle hesaplanan Dice, tekrar ortalama, elde edilen makro ortalama Dice.`eps`⇒ Bütçe içinde eksik sınıfların ayrımından kaçınmak.
 
-### Adım 5: IoU metrikası
+### 第 5 步:IU 指标(Adım 5: IU metrik)
 
 ```python
 @torch.no_grad()
@@ -273,11 +275,11 @@ def iou_per_class(logits, targets, num_classes):
     return ious
 ```
 
-C uzunluğundaki bir vektör gönderir . `nan` partiden olmayan sınıflar mIoU hesaplamalarında ortalama oranla değerlendirilmez.
+C'nin yönü için 返回长度为 C's向量──`nan`标记批次中缺失类别,计算 mIoU 时不要将它们纳入平均.
 
-### Adım 6: Sonundan Sonuna Verifikasyon için sentetik veri kümesi
+### 第 6 步:端到端验证的合成数据集(Adım 6: Sonundan sona doğru doğrulama için sentetik veri kümesi)
 
-Renkli arka planlarda şekiller oluşturmak, böylece ağın şekil öğrenmesi, piksel rengi değil.
+Renkli bir arka planda resim oluşturmak, ağın şekil öğrenmesi gerektiğini, resimlerin renk değil.
 
 ```python
 import numpy as np
@@ -323,9 +325,9 @@ class SegDataset(Dataset):
         return img, mask
 ```
 
-Üç sınıf: arka plan (0), döngüler (1), kare (2) Ağ şekil ayırt etmeyi öğrenmelidir.
+Üç sınıf: arka plan (0)、öküm (1)、 düz şekil (2)。
 
-### Adım 7: Eğitim döngüsü
+### 第7 步: eğitim döngüsü (Düşenme döngüsü)
 
 ```python
 def train_one_epoch(model, loader, optimizer, device, num_classes):
@@ -345,11 +347,11 @@ def train_one_epoch(model, loader, optimizer, device, num_classes):
     return loss_sum / total, iou_sum / len(loader)
 ```
 
-Bu süreyi sentetik veri kümesinde 10-30 dönem boyunca çalıştırın ve biçim sınıfları için mIoU'nun 0,9'u aşmasını izleyin.`nan_to_num(0)`Bir partiden uzak sınıfları sıfır olarak değerlendirir; sınıf başına doğru bir IoU için, varlık ve kullanım ile maske `torch.nanmean`Burada ortalamalama yerine değerlendirme sırasında seriler arasında.
+Bu nedenle, bir grup grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak, bir grup olarak,`nan_to_num(0)`Satır içindeki eksik sınıfı sıfır olarak değerlendirmek; sınıfı-katı hesaplamaları doğrulamak, sınıfın gizli işlem yapılması olup olmadığını değerlendirmek ve satırın üzerinde kullanım yapılması `torch.nanmean`Bu yüzden, bu kadar çok şey var.
 
-## Kullan
+## 实际应用(Use It)
 
-Üretim için,`segmentation_models_pytorch`("smp") her standart segmentasyon mimarisini herhangi bir meşale görme veya timm omurgasıyla sarar.
+Doğuşta,`segmentation_models_pytorch`(简称 smp) With any torchvision 或 timm 骨干封装各种标准分割架构──只需三行:
 
 ```python
 import segmentation_models_pytorch as smp
@@ -362,42 +364,42 @@ model = smp.Unet(
 )
 ```
 
-Gerçek iş için de bilmeye değer:
-- **DeepLabV3+**Bu, maksimum havuz tabanlı aşağı örneklemeyi genişletilmiş konvoylarla değiştirir, böylece şişe boynuzunun çözünürlüğü korunur. Uydu ve sürücü verilerindeki sınırları daha hızlılaştırır.
-- **SegFormer**Konfor kodlayıcısını hiyerarşik bir transformatörle değiştirir; birçok referans değerinde mevcut SOTA.
-- **Mask2Former**- Ne ?**OneFormer**Tek bir mimaride semantik, örnek ve panoptik bölünmeyi birleştirin.
+实际工作中 ayrıca anlamak gerekir:
+- **DeepLabV3+**Boşlukların çözünürlüğünü korumak için en büyük bir depolama tabanlı alt örnek kullanın. Uydu ve sürücü verilerinde daha hızlı işlem sınırları kullanın.
+- **SegFormer**Utilised Levelised Transformer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       
+- **Mask2Former**- Ne ?**OneFormer**Tek bir yapı, örnek ve tüm görünüm bölümü kullanmak.
 
-Üçü de yer değiştirme işinde .`smp`veya `transformers`Aynı veri yükleyici ile.
+Üç kişi var .`smp`Ya da`transformers`Orta doğrudan değiştirilmiş, aynı veri yükleyiciyi kullanmıştır.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
+本课产 出:
 
-- `outputs/prompt-segmentation-task-picker.md` semantik, örnek ve panoptik segmentasyon arasında seçim yapan ve verilen bir görev için mimariye isim veren bir istasyon.
-- `outputs/skill-segmentation-mask-inspector.md` sınıf dağılımını, tahmin edilen maske istatistiklerini ve düşük tahmin edilen veya sınırsız sınıfları rapor eden bir beceri.
+- `outputs/prompt-segmentation-task-picker.md`: için belirlenmiş görev seçimi语义、实例或全景分割,并指出架构的提示词──
+- `outputs/skill-segmentation-mask-inspector.md`Rapor sınıfı dağılım, tahmin gizlenme istatistikası ve tahmin eksikliği veya sınır belirsizlik sınıfı becerileri
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **(Easy)**Uygulama`bce_dice_loss`Bir iki sınıflı sentetik bir veri kümesi üzerinde, ön planda %5 piksel olduğunda, birleşik kaybın BCE'den daha hızlı bir şekilde yakınlaştığını kontrol edin.
-2. **(Medium)**Değiştir `nn.Upsample + conv`Bir `nn.ConvTranspose2d`-Sintez veri kümesi üzerinde çalıştırın ve mIoU'yu karşılaştırın.
-3. **(Hard)**Gerçek bir segmentasyon verisi kümesi (Oxford-IIIT Hayvanlar, Cityscapes mini bölümü veya tıbbi bir alt kümesi) al ve U-Net'i `smp.Unet`sınıf başına IoU rapor edin ve Dice'yi kaybına eklemekten en çok hangi sınıfların yararlandığını belirleyin.
+1. **（简单）**Önceden ve Arka Yöntemde Değerleri Bölme Görevini Gerçekleştirmek için`bce_dice_loss`                                                                                                                                                                                                                                                              
+2. **（中等）**Kullan .`nn.ConvTranspose2d`Üncel modül değiştirme`nn.Upsample + conv`模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块── 模块
+3. **（困难）**Bu nedenle, bu programın en iyi şekilde yapılması gereken bir şey de var.`smp.Unet`参考结果相差不超过2 个 IoU 百分点―― 报告对类 IoU, 指出哪些类从加入 Dice 损失中最大受益──
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Semantic segmentation | "Label every pixel" | Per-pixel classification into C classes; instances of the same class merge |
-| Instance segmentation | "Label every object" | Separates distinct instances of the same class; foreground-only |
-| Panoptic segmentation | "Semantic + instance" | Every pixel gets a class; every thing instance also gets a unique id |
-| Skip connection | "U-Net bridge" | Concatenation of encoder features into matching-resolution decoder features; preserves high-frequency detail |
-| Transposed conv | "Deconvolution" | Learnable upsampling; can produce checkerboard artifacts |
-| Dice loss | "Overlap loss" | 1 - 2|A ∩ B| / (|A| + |B|); optimises mask overlap directly and is robust to class imbalance |
-| mIoU | "Mean intersection over union" | Average IoU across classes; the community-standard metric for segmentation |
-| Boundary F1 | "Boundary accuracy" | F1 score computed on boundary pixels only; matters for precision-critical tasks |
+| 语义分割（Semantic segmentation） | “标记每个像素” | 逐像素分为 C 类，同类实例会合并 |
+| 实例分割（Instance segmentation） | “标记每个物体” | 区分同类中的不同实例，只处理前景 |
+| 全景分割（Panoptic segmentation） | “语义加实例” | 每个像素有类别，每个可数物体实例还有唯一 ID |
+| 跳跃连接（Skip connection） | “U-Net 桥梁” | 将编码器特征拼接到对应分辨率的解码器特征中，保留高频细节 |
+| 转置卷积（Transposed conv） | “反卷积” | 可学习上采样，可能产生棋盘格伪影 |
+| Dice 损失（Dice loss） | “重叠损失” | 1 - 2|A ∩ B| / (|A| + |B|)；直接优化掩码重叠，对类别不平衡稳健 |
+| 平均交并比（Mean Intersection over Union，mIoU） | “交并比的平均值” | 跨类别平均 IoU，是分割社区标准指标 |
+| 边界 F1（Boundary F1） | “边界准确率” | 仅在边界像素上计算的 F1，对精度关键任务很重要 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [U-Net: Convolutional Networks for Biomedical Image Segmentation (Ronneberger et al., 2015)](https://arxiv.org/abs/1505.04597) orijinal kağıt; herkesin kopyaladığı resim 2. sayfada
-- [Fully Convolutional Networks (Long et al., 2015)](https://arxiv.org/abs/1411.4038) ilk olarak segmentasyonu sonundan sonuna kadar bir konfor sorunu yapan kağıt
-- [segmentation_models_pytorch](https://github.com/qubvel/segmentation_models.pytorch) üretim segmentasyonu için referans; her standart mimarlık artı her standart kaybı
-- [Lessons learned from training SOTA segmentation (kaggle.com competitions)](https://www.kaggle.com/code/iafoss/carvana-unet-pytorch) TTA, sahte etiketleme ve sınıf ağırlıklarının gerçek veriler üzerinde neden önemli olduğunu göstermek
+- [U-Net：用于生物医学图像分割的卷积网络（Ronneberger 等，2015）](https://arxiv.org/abs/1505.04597)Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Çeviri Ç Çeviri
+- [全卷积网络（Long 等，2015）](https://arxiv.org/abs/1411.4038)İlk kez bölünmüş olacak sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu sonu
+- [segmentation_models_pytorch 分割模型库](https://github.com/qubvel/segmentation_models.pytorch): üretim bölünmesi, çeşitli standart yapı ve standart kaybı içerir
+- [iafoss：使用测试时增强的 Unet34 提交（Unet34 submission with TTA，Kaggle notebook）](https://www.kaggle.com/code/iafoss/unet34-submission-tta-0-699-new-public-lb) 在真实图像分赛中为 U-Net 使用测试时增强(Test-Time Augmentation,TTA) ⋅

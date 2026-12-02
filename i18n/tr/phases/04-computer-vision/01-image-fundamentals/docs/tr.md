@@ -1,44 +1,44 @@
-# Resim Temellikleri  Pikseller, Kanallar, Renk Alanları
+# 图像基础:像素、通道与颜色空间(Ressam Temelleri  Pikseller, Kanallar, Renk Alanları)
 
-> Bir görüntü, ışık örneklerinin bir tensörüdür. Kullandığınız her görüntü modeli bu tek gerçekten başlar.
+> Resim, ışık alım değerinin oluşturduğu 张量――---.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 1 Lesson 12 (Tensor Operations), Phase 3 Lesson 11 (Intro to PyTorch)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 1 第 12 课（张量运算），阶段 3 第 11 课（PyTorch 入门）
+**Time:** ~45 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Sürekli bir sahne nasıl piksellere ayrılır ve örnekleme/kvantisalatma kararlarının her aşağı akımlı modelde tavan belirlemesini açıklayın.
-- NumPy dizileri olarak görüntüleri okuyun, kesin ve kontrol edin ve HWC ve CHW düzenleri arasında akıcı olarak geçin
-- RGB, gri ölçek, HSV ve YCbCr arasında dönüştürün ve her renk alanının neden var olduğunu açıklayın
-- Piksel düzeyinde önceden işleme uygulayın (normalleştir, standartlaştır, boyutlandır, kanal önce) önceden eğitilmiş PyTorch görme modelleri beklediği gibi
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
+- Resimleri NumPy 数组读取、切片和检查 olarak kullanın, HWC ile CHW 布局ı değiştirmeyi öğrenin
+- RGB, Gray度, HSV ve YCbCr arasında dönüşüm, her renk alanının varlığının nedenini açıklar.
+-  严格按预训 PyTorch 视觉模型的要求执行像素级预处理:归归化、标准化、调整大小、通道优先
 
-## Sorun
+## 问题(Problem)
 
-Okuduğunuz her makale, indirdiğiniz her önceden eğitilmiş ağırlık, aradığınız her görüntü API'si girenin belirli bir kodlamasını varsayıyor.`uint8`Model istediği görüntü`float32`Bu da bir hata oluşturmaz. RGB'de eğitimli bir ağ için BGR'yi besleyin ve doğruluk on puan düşer. Bir model kanallar - kanalları beklediğinde son giriş - ilk ve ilk konfor katmanının yüksekliği bir özellik kanalı olarak ele alması. Bunların hiçbirisi hata atmaz. Sadece ölçümlerinizi mahvediyor ve dosyayı nasıl yüklediğinizde yaşayan bir hata için bir hafta avlarsınız.
+Okuduğunuz her makale, indirdiklerinizdeki her önceden yapılan eğitim, kullandığınız her görüntü API'si, belirli bir kod kullanılarak giriş yapıldığını varsayın.`float32`Sen de içeri girdin.`uint8`Resim, hala çalışır, ama çöp çıkarır. RGB'nin eğitimli ağ girişleri BGR'ye doğrulama oranı yüzde on düşer. Modelle öncelik verilmesi gereken yol, ilk yuvarlak yolun son girişini yapar.
 
-Bir konvulsiyon, neyin kaydı olduğunu bildiğinizde karmaşık değildir. Zor kısmı, "bir görüntü" nin bir kamera, JPEG dekodörü, PIL, OpenCV, torchvision ve CUDA çekirdeği için farklı şeyler anlamına gelmesidir. Her yığının kendi eksis sırası, bayt aralığı ve kanal konvansiyonu vardır.
+知道卷积在什么上滑之后,卷积不复杂──难点是,相机、JPEG 解码器、PIL、OpenCV、torchvision 和 CUDA 内核对对图像的理解不同──每个技术都有自己的轴序、字节范围和通道约定──视觉工程师分不清这些,就会交付错流水线──
 
-Bu ders temelini sabitler, böylece kalan aşama da buna dayanır. Sonuna kadar bir piksel ne olduğunu, bir piksel yerine neden üç sayı olduğunu, "ImageNet istatistikleriyle normalleştirmek"in aslında ne yaptığını ve bu aşamada diğer her dersinin öngördüğü iki veya üç düzen arasında nasıl hareket edeceğini bileceksiniz.
+Bu ders üzerinde sağlam bir temel oluşturur, bu aşamada diğer derslerin üzerine kurulmasını sağlar. Sonunda, bir resim nedir, neden her bir resim üç sayı yerine bir tane var, ImageNet'in istatistiklerini birleştirerek ne yapıldığını ve sonraki derslerin nasıl öntanımlı olarak kullanıldığını anlayacaksınız.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Tüm önceden işleme boru hattı bir bakışta
+### 完整预处理流程速览(Tüm preprocessing borusu bir bakışta)
 
-Her üretim görme sistemi aynı dönüşümlü dönüşümler sırasıdır. Bir adım yanlış atarsan model eğitiminden farklı bir giriş görür.
+Tüm üretim görme sistemleri aynı bir değişimdir.
 
 ```mermaid
 flowchart LR
-    A["Image file<br/>(JPEG/PNG)"] --> B["Decode<br/>uint8 HWC"]
-    B --> C["Convert<br/>colorspace<br/>(RGB/BGR/YCbCr)"]
-    C --> D["Resize<br/>shorter side"]
-    D --> E["Center crop<br/>model size"]
-    E --> F["Divide by 255<br/>float32 [0,1]"]
-    F --> G["Subtract mean<br/>Divide by std"]
-    G --> H["Transpose<br/>HWC → CHW"]
-    H --> I["Batch<br/>CHW → NCHW"]
-    I --> J["Model"]
+    A["图像文件<br/>(JPEG/PNG)"] --> B["解码<br/>uint8 HWC"]
+    B --> C["转换<br/>颜色空间<br/>(RGB/BGR/YCbCr)"]
+    C --> D["缩放<br/>短边"]
+    D --> E["中心裁剪<br/>模型尺寸"]
+    E --> F["除以 255<br/>float32 [0,1]"]
+    F --> G["减去均值<br/>除以标准差"]
+    G --> H["转置<br/>HWC → CHW"]
+    H --> I["组成批次<br/>CHW → NCHW"]
+    I --> J["模型"]
 
     style A fill:#fef3c7,stroke:#d97706
     style J fill:#ddd6fe,stroke:#7c3aed
@@ -46,53 +46,53 @@ flowchart LR
     style H fill:#bfdbfe,stroke:#2563eb
 ```
 
-İki kırmızı ve mavi kutuda sessiz başarısızlıkların %80'inin yaşadığı yerler: standartlaşmanın eksikliği ve yanlış düzenlemeler.
+Kırmızı-blü iki çerçeve %80'lik sessizlik başarısızlığını taşıyor: standardlama eksikliği ve düzeni hatalı.
 
-### Bir piksel bir örnek, bir kare değil.
+### 像素是采样值,不是方块(Piksele bir örnek, bir kare değil)
 
-Kamera sensörü, küçük detektörler arasında yer alan fotonları sayır. Her detektör saniyenin bir kısmında ışığı birleştirir ve ona çarpan foton sayısına orantılı bir voltaj yayar.
+                                                                                                                                                                                                                                                              
 
 ```
-Continuous scene                 Sensor grid                     Digital image
-(infinite detail)                (H x W detectors)               (H x W integers)
+连续场景                         传感器网格                      数字图像
+（无限细节）                     （H x W 个探测器）              （H x W 个整数）
 
     ~~~~~                        +--+--+--+--+--+                 210 198 180 155 120
-   # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
-  - ...> +--+--+--+--+--+----> 200 190 175 150 115
+   ~   ~   ~                     |  |  |  |  |  |                 205 195 178 152 118
+  ~ 光线  ~      ---->           +--+--+--+--+--+     ---->       200 190 175 150 115
    ~~~~~                         |  |  |  |  |  |                 195 185 170 148 112
                                  +--+--+--+--+--+                 188 180 165 145 108
 ```
 
-Bu aşamada iki seçenek vardır ve aşağıdaki her şeyin tavanını düzeltirler:
+Bu adım iki seçeneğe sahiptir.
 
-- **Spatial sampling**Bu, bir sahne derecesine göre kaç detektör belirler. Çok az, kenarları bozulur. Çok fazla, depolama ve hesaplama patlar.
-- **Intensity quantization**8 bit 256 seviye verir ve görüntüleme için standarttır. 10, 12, 16 bit tıbbi görüntüleme, HDR ve ham sensör boru hattları için daha düzgün bir kaydırma ve madde verir.
+- **空间采样（Spatial sampling）**Sıralama ve hesaplama için çok az araştırma makinesi vardır.
+- **强度量化（Intensity quantization）**Elektrik basıncı daha fazla ayrılmıştır. 8 bit 256 dereceye sahiptir, gösterme standartları vardır. 10、12、16 bit daha düz bir gelişme sağlar.
 
-Bir piksel, alanı olan renkli bir kare değil. Tek bir ölçümdür. Boyut değiştirdiğinizde veya döndüğünüzde, ölçüm şebekesini yeniden örneklersiniz.
+像素, genişliğe sahip renkli bir kare değil, bir ölçümdür.
 
 ### Neden üç kanal?
 
-Bir detektör, tüm görünür spektrumda foton sayır  yani gri ölçek. Renk elde etmek için, sensör, ağı kırmızı, yeşil ve mavi filtrelerin mozaikleriyle kaplar. Demosaik yapıldıktan sonra, her uzay konumunun üç tam sayı vardır: kırmızı filtreli detektörün tepkisi, yeşil filtreli ve mavi filtreli yakınlarda. Bu üç tam sayı bir piksel RGB üçlüdür.
+单个探测器统计整个可见光谱中的光子,得到灰度──得到颜色,传感器用红绿蓝镜马赛克覆盖网格──去马赛克(demosaicing) 后,每个空间位置有三个整数,分别表示附近红绿、蓝镜探测器的响应──这些三整数就是像素的RGB 三元组──
 
 ```
-One pixel in memory:
+内存中的一个像素：
 
-    (R, G, B) = (210, 140, 30)   <- reddish-orange
+    (R, G, B) = (210, 140, 30)   <- 偏红的橙色
 
-An H x W RGB image:
+一幅 H x W 的 RGB 图像：
 
-    shape (H, W, 3)     stored as   H rows of W pixels of 3 values
-                                    each in [0, 255] for uint8
+    形状 (H, W, 3)     存储形式：H 行，每行 W 个像素，每像素 3 个值
+                                 uint8 的每个值都在 [0, 255] 内
 ```
 
-Üç sihirli değildir. Derinlik kameraları bir Z kanalı ekler. Uydular kızılötesi ve ultraviyole bantlar ekler. Tıbbi taramalar genellikle bir kanal (X-ışını, CT) veya birçok (hiperspektral) vardır. Kanal sayısı son eksendir; konv katmanları karışmayı öğrenir.
+Üç değil. Çıkışlılık, derinlik, ışık, yıldızlar, kırmızı ve farsi dalgalar.
 
-### İki düzenleme konferansı: HWC ve CHW
+### 两种布局约定:HWC ve CHW(İki düzenleme sözleşmesi:HWC ve CHW)
 
-Aynı tenzor, iki sıralama.
+Aynı bir miktar, iki çeşit, her türlü seçimi.
 
 ```
-HWC (height, width, channels)           CHW (channels, height, width)
+HWC（高度、宽度、通道）                CHW（通道、高度、宽度）
 
    W ->                                    H ->
   +-----+-----+-----+                     +-----+-----+
@@ -103,108 +103,107 @@ v |R G B|R G B|R G B|                   v |G G G G G G|
                                           |B B B B B B|
                                           +-----+-----+
 
-   PIL, OpenCV, matplotlib,              PyTorch, most deep learning
-   almost every image file on disk       frameworks, cuDNN kernels
+   PIL、OpenCV、matplotlib、              PyTorch、多数深度学习
+   几乎所有磁盘图像文件                  框架、cuDNN 内核
 ```
 
-CHW, konvulsiyon çekirdeklerinin H ve W'ye kaydırılması nedeniyle var. Kanal eksisini önce tutmak, her çekirdekin her kanal için bir bitişik 2 boyutlu düzlem görmesini, temiz bir şekilde vektörleştirmesini sağlar. Disk formatları HWC'yi tutar çünkü bu bir sensörden tarama çizgilerinin nasıl çıktığına uyuyor.
+CHW'nin varlığı, H、W 滑動──通道轴在前, her nükleer'in her yolun devam eden iki boyutlu düzeni görmesini sağlar.
 
-Tek satırlı dönüşümü bin kez yazacaksınız:
+Bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden, bu yüzden,
 
 ```
 img_chw = img_hwc.transpose(2, 0, 1)      # NumPy
 img_chw = img_hwc.permute(2, 0, 1)        # PyTorch tensor
 ```
 
-Anıtlama düzenlemesi, görselleştirilmiş:
+İç Kayıt:
 
 ```mermaid
 flowchart TB
-    subgraph HWC["HWC — pixels stored interleaved (PIL, OpenCV, JPEG)"]
-        H1["row 0: R G B | R G B | R G B ..."]
-        H2["row 1: R G B | R G B | R G B ..."]
-        H3["row 2: R G B | R G B | R G B ..."]
+    subgraph HWC["HWC：像素交错存储（PIL、OpenCV、JPEG）"]
+        H1["第 0 行：R G B | R G B | R G B ..."]
+        H2["第 1 行：R G B | R G B | R G B ..."]
+        H3["第 2 行：R G B | R G B | R G B ..."]
     end
-    subgraph CHW["CHW — channels stored as stacked planes (PyTorch, cuDNN)"]
-        C1["plane R: entire H x W of red values"]
-        C2["plane G: entire H x W of green values"]
-        C3["plane B: entire H x W of blue values"]
+    subgraph CHW["CHW：通道以堆叠平面存储（PyTorch、cuDNN）"]
+        C1["R 平面：完整 H x W 的红色值"]
+        C2["G 平面：完整 H x W 的绿色值"]
+        C3["B 平面：完整 H x W 的蓝色值"]
     end
     HWC -->|"transpose(2, 0, 1)"| CHW
     CHW -->|"transpose(1, 2, 0)"| HWC
 ```
 
-### Bayt aralıkları ve dtype
+### 字节范围与数据类型(Byte aralıkları ve dtype)
 
-Üç büyük ibadetin baskısı:
+Üç adet ana kural:
 
-| Convention | dtype | Range | Where you see it |
+| 约定 | 数据类型 | 范围 | 常见位置 |
 |------------|-------|-------|------------------|
-| Raw | `uint8` | [0, 255] | Files on disk, PIL, OpenCV output |
-| Normalized | `float32` | [0.0, 1.0] | After `img.astype('float32') / 255` |
-| Standardized | `float32` | roughly [-2, +2] | After subtracting mean and dividing by std |
+| 原始值 | `uint8` | [0, 255] | 磁盘文件、PIL、OpenCV 输出 |
+| 归一化 | `float32` | [0.0, 1.0] | `img.astype('float32') / 255` 之后 |
+| 标准化 | `float32` | 大致 [-2, +2] | 减均值、除标准差之后 |
 
-Konvülsiyonel ağlar standart girişler üzerinde eğitildi.`mean=[0.485, 0.456, 0.406]`- Evet .`std=[0.229, 0.224, 0.225]`Bu, üç kanalın tüm ImageNet eğitim kümesi üzerinde normalleştirilmiş piksellerle hesaplanan aritmetik ortalaması ve standart sapmasıdır.`uint8`Standartlaşmış yüzerlik bekleyen bir modelde uygulanan görmede en yaygın sessiz başarısızlık tekdir.
+卷积网络在标准化输入上训练──ImageNet 统计量 `mean=[0.485, 0.456, 0.406]`- Evet.`std=[0.229, 0.224, 0.225]`, tüm ImageNet                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          `uint8`, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,
 
-### Renk alanları ve neden var oldukları
+### 颜色空间 ve onun var olma sebepleri
 
-RGB, yakalama biçimidir ancak bir model için her zaman en yararlı temsil değildir.
+RGB, bir toplama biçimidir, ancak her zaman modelin en kullanışlı ifadesidir.
 
 ```
  RGB               HSV                       YCbCr / YUV
 
- R red             H hue (angle 0-360)       Y luminance (brightness)
- G green           S saturation (0-1)        Cb chroma blue-yellow
- B blue            V value/brightness (0-1)  Cr chroma red-green
+ R 红              H 色相（角度 0-360）     Y 亮度
+ G 绿              S 饱和度（0-1）          Cb 蓝黄色度
+ B 蓝              V 明度（0-1）            Cr 红绿色度
 
- Linear to         Separates color from      Separates brightness from
- sensor output     brightness. Useful for    color. JPEG and most video
-                   color thresholding, UI    codecs compress the chroma
-                   sliders, simple filters   channels harder because the
-                                             human eye is less sensitive
-                                             to chroma detail than to Y.
+ 与传感器输出      将颜色与亮度分离。        将亮度与颜色分离。
+ 呈线性关系        适用于颜色阈值处理、      JPEG 和多数视频编解码器
+                   界面滑块和简单滤镜。      对色度通道进行更强的压缩，
+                                             因为人眼对色度细节的
+                                             敏感度低于对 Y 的敏感度。
 ```
 
-Çoğu CNN'de RGB'yi beslerken diğer alanlarla karşılaşırken:
+Çoğu çağdaş CNN 接收 RGB──以下场景会遇到其他空间:
 
-- **HSV** klasik CV kodu, renk tabanlı segmentasyon, beyaz dengeleme.
-- **YCbCr** JPEG içsellerini, video boru hattlarını, sadece Y üzerinde çalışan süper çözünürlüklü modellerini okumak.
-- **Grayscale** OCR, belge modelleri, renk sinyal yerine rahatsızlık değişken olduğu her durum.
+- **HSV（色相、饱和度、明度，Hue Saturation Value）**Klasik bilgisayar görme kodları, renk bölünmesi, beyaz dengesi.
+- **YCbCr（亮度与色度）**:读取 JPEG 内部、视频流水线、只处理 Y'in 超分辨率模型──
+- **灰度（Grayscale）**:光学字符识别(Optical Character Recognition, OCR) 、文档模型,以及颜色是干扰变量而不是信号的场景──
 
-RGB'den gri ölçek, ortalama değil, ağırlıklı bir toplamdır, çünkü insan gözü kırmızı veya maviye göre yeşilye daha duyarlıdır:
+RGB 转灰度, ortalama değil, artı 权和, çünkü insan gözü yeşil renk için kırmızı mavi için daha duyarlı:
 
-```
-Y = 0.299 R + 0.587 G + 0.114 B       (ITU-R BT.601, the classic weights)
-```
-
-### Göreç oranı, boyut değiştirme ve interpolasyon
-
-Her modelde sabit bir giriş boyutu vardır (224x224 çoğu ImageNet sınıflandırıcıları için, 384x384 veya 512x512 modern dedektörler için).
-
-- **Resize shorter side, then center crop** Standart ImageNet tarifi. Görüntü oranını korur, kenar piksel çizgisini atır.
-- **Resize and pad** boyut oranını ve her pikselini korur, siyah çubuklar ekler.
-- **Resize directly to target**Bilgiyi uzatır, ucuz, geometriyi çarpıtır, birçok sınıflandırma görevi için iyi.
-
-Interpolasyon yöntemi, yeni şebekenin eski şebekeninle uyumlu olmadığı zaman ara pikselilerin nasıl hesaplandığını belirler:
-
-```
-Nearest neighbour     fastest, blocky, only choice for masks/labels
-Bilinear              fast, smooth, default for most image resizing
-Bicubic               slower, sharper on upscaling
-Lanczos               slowest, best quality, used for final display
+```math
+Y = 0.299 R + 0.587 G + 0.114 B \qquad \text{(ITU-R BT.601, the classic weights)}
 ```
 
-Basamak kural: eğitim için binlinear, bakılacak varlık için iki küp veya lanczos, tam sayı sınıfı kimlikleri içeren herhangi bir şey için en yakın.
+### 纵横比、调整大小与插值 (Örün oranı, boyut değişimi ve interpolasyon)
+
+Her model sabit giriş boyutlarına sahiptir, çoğu ImageNet sınıflandırma cihazı 224x224, modern tester 384x384 veya 512x512 olarak kullanılır.
+
+- **缩放短边，再中心裁剪**Sınıf: Standard ImageNet 配方──保持纵横比,丢弃一条边缘像素──
+- **缩放并填充**Bu nedenle, bu yöntemler, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş, birleştirilmiş,
+- **直接缩放到目标**:拉伸图像──便宜但扭曲几何,许多分类任务可接受──
+
+Yeni eski ağ biçimi zaman içinde, ortalama görüntüleri nasıl hesaplayacağımızı belirleyen bir değerleme yöntemidir:
+
+```
+最近邻（Nearest neighbour）  最快，有块状感，掩码/标签的唯一选择
+双线性（Bilinear）           快速、平滑，多数图像缩放的默认方法
+双三次（Bicubic）            较慢，放大时更清晰
+Lanczos                     最慢，质量最佳，用于最终显示
+```
+
+体験ルール: 双线性, 双三次または ランczos ile insan izleme materyalleri, 完全数类ID'nin içeriklerini yakın komşuların içerikli olarak içerir.
 
 ```figure
 conv-output-size
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Bir görüntü tensörü oluşturun ve şeklini kontrol edin
+### 第 1 步:构建图像张量并检查形状(Adım 1: Bir görüntü tensörü oluşturun ve şeklini inceleyin)
 
-Deterministik sentetik bir görüntü ile başlayın, böylece ilk laboratuvar sadece NumPy ile çevrimdışı çalıştırılır. Dosya dekodlaması ayrı bir sınırdır: bir JPEG veya PNG dekodörü RGB baytları döndürdükten sonra, aşağıdaki her tensor işlem aynıdır.
+Birinci deney sadece NumPy'ye bağlıdır.
 
 ```python
 import numpy as np
@@ -228,11 +227,11 @@ print(f"max:    {arr.max()}")
 print(f"pixel at (0, 0): {arr[0, 0]}")
 ```
 
-Beklenen üretim: `shape: (H, W, 3)`- Evet .`dtype: uint8`, aralığı `[0, 255]`Bu, baytların bir kamera, bir görüntü dekodörü veya bu sentetik jeneratörden geldiği için kanonik olarak çözülmüş bir temsil.
+预期输出:`shape: (H, W, 3)`- Evet.`dtype: uint8`, kapsamı `[0, 255]`不管字节来自相机、图像解码器还是这个合成生成器, bunlar tipik解码表示──
 
-### Adım 2: Çanakları bölün ve yeniden düzenlen
+### 第 2 步:拆分通道并重排布局(Adım 2: Kanalları bölün ve yeniden düzenlen)
 
-R, G, B'yi ayrı ayrı çıkarın ve sonra PyTorch için HWC'den CHW'ye dönüştürün.
+R、G、B'den ayrılıp, HWC'den PyTorch'ın CHW'ye dönüştürülmüştür.
 
 ```python
 R = arr[:, :, 0]
@@ -247,11 +246,11 @@ print(f"\nHWC shape: {arr.shape}")
 print(f"CHW shape: {arr_chw.shape}")
 ```
 
-CHW sadece ekseleri yeniden düzenler; hafıza düzenlemesi izin verdiğinde hiçbir veri kopyası zorunlu olarak gerekmez.
+Üç tane dereceli düzlem, her yol bir.CHW sadece ağırlıklı bir çerçeve;
 
-### Adım 3: Gri ölçek ve HSV dönüşümleri
+### 第 3 步:灰度与 HSV 转换(Adım 3: Gri ölçek ve HSV dönüşümleri)
 
-Ağırlıklı toplam gri ölçek, sonra da RGB-HSV manuel.
+Önce güç ve derece artırıp RGB'yi HSV'ye yeniden başlatmak.
 
 ```python
 def rgb_to_grayscale(rgb):
@@ -289,11 +288,11 @@ print(f"sat range: [{hsv[..., 1].min():.2f}, {hsv[..., 1].max():.2f}]")
 print(f"val range: [{hsv[..., 2].min():.2f}, {hsv[..., 2].max():.2f}]")
 ```
 
-Hue dereceler, doymak ve değer olarak çıkar.`hsv_full`Anlaşma.
+输出色相以度计,和度和明度在 [0, 1]──`hsv_full`约定一致。
 
-### Dördüncü adım: Normalleştir, standartlaştır ve tersine çevir
+### 第 4 步:归一化、标准化及其逆变换(Adım 4: Normalleştir, standartlaştır ve tersine çevir)
 
-Çizil baytlardan, önceden eğitilmiş bir ImageNet modeli beklediği tam tensora git ve sonra geri dön.
+ImageNet 模型要求的精确张量,再转回来──
 
 ```python
 mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
@@ -322,11 +321,11 @@ max_diff = np.abs(roundtrip.astype(int) - arr.astype(int)).max()
 print(f"roundtrip max pixel diff: {max_diff}    # should be 0 or 1")
 ```
 
-Kanal başına ortalama sıfır, std bir yakın olmalıdır.`transforms.Normalize`Telefon, kapuk altında.
+Her yol ortalama değeri sıfıra yakın, standart farkı bire yakın.`transforms.Normalize`调用内部工作──
 
-### Adım 5: Baştan yeniden boyutlandır
+### 第5 步: from零调整图像大小(Adım 5: sıfırdan boyutlandırın)
 
-En yakın komşu çevreler, her çıkış koordinatını bir kaynak pikseline çevirir. İkizli interpolasyon, çevresindeki dört pikselyi bulur ve onları mesafe ile birleştirir. Aşağıdaki her iki uygulamada son noktalara uyumlu koordinatlar kullanılır, böylece ilk ve son kaynak pikselleri sabit kalır.
+Yakın komşu her çıkış koordinatını bir kaynağa yerleştirecektir. İki yönlü giriş değerini, karışık mesafeye göre, dört bir çevre üzerinde bulur.
 
 ```python
 def resize_coordinates(source_length, target_length):
@@ -371,11 +370,11 @@ for name, out in [("nearest", nearest), ("bilinear", bilinear)]:
     print(f"{name:>8}  shape={out.shape}  roughness={local_roughness(out):6.2f}")
 ```
 
-En yakınları sert kenarları koruduğu için kabalık konusunda en yüksek puanlar verir. Bilinear daha düzgüntür çünkü her yeni piksel her eksede iki pozisyonu birleştirir. Çekilebilir eş aynı ayrılabilir fikri bir eksede dört komşuya Catmull-Rom küp çekirdeği ile uzattır, sonra resim kütüphanesi olmadan tüm üç sonucu da yazdırır.
+Yakın komşu sert kenarında kalır, bu nedenle kaba                                                                                                                                                                                                                                                        
 
-## Kullan
+## 实际应用(Use It)
 
-PyTorch, toplu, cihaz farkındalıklı tensörlerde aynı işlemleri yapar. Aşağıdaki kod daha kısa tarafı boyutlandırır, bir merkez biçimini alır, her kanalı standartlaştırır ve önceden eğitilmiş bir model beklediği NCHW tensörü üretir.
+PyTorch, destekleme devre ve cihazların büyüklüğünde aynı işlemleri gerçekleştirir. Aşağıdaki kod kısaltılır, merkezi kesimleri standartlaştırılır, ön eğitim modelinin gereksinimlerini oluşturur.
 
 ```python
 import torch
@@ -410,37 +409,37 @@ print(f"per-channel mean: {batch.mean(dim=(0, 2, 3)).tolist()}")
 print(f"per-channel std:  {batch.std(dim=(0, 2, 3)).tolist()}")
 ```
 
-Dört adım, bu tam sırada: baytları yüzerek değiştirin ve HWC'yi NCHW'ye değiştirin, daha kısa tarafın boyutunu 256'ya değiştirin, 224x224 merkez biçimini alın, ardından ImageNet ortalamasını çıkarın ve standart sapma ile bölün. Bu sırayı ters çevirmek, modelin ulaştığını sessizçe değiştirir.
+Dört adım zorunlu bir şekilde uygulanmalıdır: 字节转浮点并从 HWC 转 NCHW,短边缩至256,中心裁剪 224x224,再减 ImageNet 平均值、除标准差──颠倒顺序会改变模型收到的内容──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
+本课产 出:
 
-- `outputs/prompt-vision-preprocessing-audit.md` herhangi bir model kartı veya veri kümesi kartını bir takımın yerine getirmesi gereken tam önceden işleme değişkenlerinin kontrol listesine dönüştüren bir istek.
-- `outputs/skill-image-tensor-inspector.md` herhangi bir görüntü şeklinde tensor veya dizi verildiğinde dtip, düzen, aralığı ve çiğ, normalleştirilmiş veya standartlaştırılmış görünüşü rapor eden bir beceri.
+- `outputs/prompt-vision-preprocessing-audit.md`:将模型卡或数据集卡转为团队必须遵守的精确预处理不变量清单的提示词──
+- `outputs/skill-image-tensor-inspector.md`: Bilgi biçiminin, rapor türünün, düzenin, boyutunun ve orijinal, birleştirme veya standartlaştırma verileri gibi görünen özelliklerin belirlenmesi
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **(Easy)**2x2 RGB oluştur`uint8`HWC'yi CHW'ye çevir ve geriye, her iki şeklini de yazdır ve dönüş yolculuğunun her değerini koruduğunu kanıtla.
-2. **(Medium)**Yazmın .`standardize(img, mean, std)`ve bunun tersine birlikte bir `roundtrip_max_diff <= 1`Uint8 görüntülerini test et. fonksiyonlarınız HWC'deki tek bir görüntüde ve aynı çağrı ile NCHW'deki bir partide çalışmalıdır.
-3. **(Hard)**3 kanallı ImageNet standartlaştırılmış bir tensör alın ve RGB'nin ağırlıklı karışımını bir gri ölçekli kanal olarak öğrenen 1x1 konforu üzerinden çalıştırın.`[0.299, 0.587, 0.114]`, dondur ve çıkışın el kitabına uyuyor olduğunu kontrol et.`rgb_to_grayscale`Hangi klasik renk- uzay dönüşümleri 1x1 dönüşümleri olarak yazılabilir?
+1. **（简单）**Yaratmak 4 farklı renk 2x2 RGB `uint8`HWC 转 CHW 再转回,印两种形状,证明往返保留所有价值──
+2. **（中等）**编写 `standardize(img, mean, std)`及逆函数,使任意 uint8 图像通过 `roundtrip_max_diff <= 1`测试──同一调用必须既支持HWC 单图,也支持NCHW 批次──
+3. **（困难）**取三通道 ImageNet 標準化张量,通过学习 RGB 加权混合为单灰度通道的1x1卷积──权重初始化为 `[0.299, 0.587, 0.114]`Sonucunda, test çıkışı belirlenen nokta hatası içinde uyumlu el yazısı`rgb_to_grayscale`1x1 卷卷 olarak yazılabilecek klasik renk alanı değişimi nedir?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Pixel | "A coloured square" | One sample of light intensity at one grid location — three numbers for colour, one for grayscale |
-| Channel | "The colour" | One of the parallel spatial grids stacked into an image tensor; last axis in HWC, first in CHW |
-| HWC / CHW | "The shape" | Axis orderings for an image tensor; disk and PIL use HWC, PyTorch and cuDNN use CHW |
-| Normalize | "Scale the image" | Divide by 255 so pixels live in [0, 1] — necessary but not sufficient |
-| Standardize | "Zero-center" | Subtract mean and divide by std per channel so the input distribution matches what the model was trained on |
-| Grayscale conversion | "Average the channels" | A weighted sum with coefficients 0.299/0.587/0.114 that matches human luminance perception |
-| Interpolation | "How resize picks pixels" | The rule that decides output values when the new grid does not align with the old one — nearest for labels, bilinear for training, bicubic for display |
-| Aspect ratio | "Width over height" | The ratio that distinguishes "resize and pad" from "resize and stretch" |
+| 像素（Pixel） | “彩色方块” | 网格一个位置的光强采样；彩色三个数，灰度一个数 |
+| 通道（Channel） | “颜色” | 堆叠成图像张量的并行空间网格之一；HWC 最后一轴，CHW 第一轴 |
+| HWC / CHW | “形状” | 图像张量轴顺序：磁盘和 PIL 用 HWC，PyTorch、cuDNN 用 CHW |
+| 归一化（Normalize） | “缩放图像” | 除以 255 让像素位于 [0, 1]，必要但不充分 |
+| 标准化（Standardize） | “零中心化” | 逐通道减均值、除标准差，使输入分布匹配训练分布 |
+| 灰度转换（Grayscale conversion） | “平均通道” | 用 0.299/0.587/0.114 加权求和，匹配人眼亮度感知 |
+| 插值（Interpolation） | “缩放怎样选像素” | 新旧网格不对齐时决定输出值的规则；标签用最近邻，训练用双线性，显示用双三次 |
+| 纵横比（Aspect ratio） | “宽除以高” | 区分“缩放并填充”与“缩放并拉伸”的比例 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Charles Poynton — A Guided Tour of Color Space](https://poynton.ca/PDFs/Guided_tour.pdf) rengin neden bu kadar çok olduğunu ve her birinin ne zaman önemli olduğunu açık bir teknik tedavi
-- [PyTorch Vision Transforms Docs](https://pytorch.org/vision/stable/transforms.html) üretim sırasında oluşturduğunuz transformasyonların tüm hattı
-- [How JPEG Works (Colt McAnlis)](https://www.youtube.com/watch?v=F1kYBnY6mwg) krom alt örnekleme, DCT'nin keskin bir görsel turunu ve JPEG'nin RGB yerine YCbCr'yi neden kodlaması
-- [ImageNet Preprocessing Conventions (torchvision models)](https://pytorch.org/vision/stable/models.html) gerçeğin kaynağı`mean=[0.485, 0.456, 0.406]`ve hayvanat bahçesindeki her model neden bunu bekliyor?
+- [Charles Poynton：颜色空间导览（A Guided Tour of Color Space）](https://web.archive.org/web/20251220000525/https://poynton.ca/PDFs/Guided_tour.pdf)Bu yüzden neden bu kadar çok renk var ve bu renklerin ne zaman önemli olduğunu açıklayın.
+- [PyTorch 视觉变换文档（Vision Transforms Docs）](https://pytorch.org/vision/stable/transforms.html): üretim sırasında gerçek bileşik kullanımının tam değişim süreci
+- [JPEG 如何工作（How JPEG Works，Colt McAnlis）](https://www.youtube.com/watch?v=F1kYBnY6mwg)Bu nedenle, bu konularda, bir dizi farklı yönlü bir yapı oluşturmak için kullanılan bir yapı oluşturulur.
+- [ImageNet 预处理约定（torchvision models）](https://pytorch.org/vision/stable/models.html)- ...`mean=[0.485, 0.456, 0.406]`Bu yüzden de bu konuda bir şey yapmamalıyız.

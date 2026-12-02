@@ -1,46 +1,46 @@
-# Baştan Başta Değişiklikler
+# From零实现卷积 (Sırftan dönüştürülmüştür)
 
-> Bir kıvrım, bir görüntü üzerinden kaydırılan, her yerde aynı ağırlıkları paylaşan küçük yoğun bir katmandır.
+> 卷积 (卷积) resim boyunca hareket eden, her konumdaki aynı grup ağırlığı paylaşan, küçük bir bütün bağlantı katmanıdır.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 3 (Deep Learning Core), Phase 4 Lesson 01 (Image Fundamentals)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 3（深度学习核心），阶段 4 第 01 课（图像基础）
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Nested-loop versiyonu ve vektörlü bir versiyonu da dahil olmak üzere sadece NumPy kullanarak sıfırdan 2 boyutlu konvulsiyon uygulayın `im2col`versiyon
-- Giriş boyutu, çekirdek boyutu, dolgu ve adımların herhangi bir kombinasyonu için çıkış alan boyutunu hesaplayın ve `(H - K + 2P) / S + 1`formül
-- El tasarım çekirdekleri (kır, bulanık, keskin, Sobel) ve neden her birinin yaptığı etkinleştirme modelini ürettiğini açıklayın
-- Bir özellik çıkarıcıya yığın dönüşümleri ve yığın derinliğini kabul alanının boyutuna bağlamak
+-  Sadece NumPy ile sıfırdan gerçekleşen iki boyutlu bir kitle, içinde gömülü döngülü sürüm ve `im2col`版本
+- 計算任意输入尺寸、卷积核大小、填充和步幅组合下输出空间尺寸,并解释公式 `(H - K + 2P) / S + 1`Bu nedenle
+- Hand工设计卷积核 ([[边缘]],模糊、化、Sobel), neden karşılıklı aktivasyon modüllerini oluşturduğunu açıklayın
+- Buğdayı bir özellik çekicisi olarak toplamak, derinlik ve duygular arasındaki ilişkiyi açıklamak
 
-## Sorun
+## 问题(Problem)
 
-224x224 RGB görüntüde tamamen bağlantılı bir katman, nörona 224 * 224 * 3 = 150.528 giriş ağırlığına ihtiyaç duyar. 1000 ünite olan bir gizli katman, yararlı bir şey öğrenmeden önce 150 milyon parametre. Daha da kötüsü, bu katman, yukarı solda bir köpeğin ve alt sağda bir köpeğin aynı kalıp olduğunu düşünmüyor. Her piksel pozisyonunu bağımsız olarak değerlendirir, bu da görüntüler için tam olarak yanlış: Bir kedinin üç pikselle çevrilmesi ağı kavramı yeniden öğrenmeye zorlamamalı.
+224x224'in RGB resmini kullanmak için tüm bağlantı katmanları kullanılır, her sinir 224 * 224 * 3 = 150,528 ısı girme ağırlığı gerekir. Sadece bir tane 1.000 ısı birimleri içeren gizli katman var, zaten 1.5 milyar parametresi var, bu sırada henüz herhangi bir yararlı içeriği öğrenmemişlerdir. Daha da kötüsü, bu katman sol üst ve sağ alt köşelerindeki köpeklerin aynı bir modyeye ait olduğunu bilmiyor. Bu katmanların konumunu bağımsız olarak görüyor, bu da resmin özelliklerine aykırı: kedileri düzleştirmek, ağları kedilerin kavramını yeniden öğrenmeye zorlamamalıdır.
 
-Bir görüntü modeli için gerekli olan iki özellik **translation equivariance**(çıkış değişimi giriş değişimiyle birlikte değişir) ve **parameter sharing**Sık katmanlar size hiçbirini vermez. Konvolisyon size her ikisini de ücretsiz verir.
+图像模型 iki niteliği gerektirir:**平移等变性（Translation equivariance）**, yani giriş düzleminde çıkış düzleminde; ve**参数共享（Parameter sharing）**, yani aynı özellikli denetçi tüm konumlarda çalışır.
 
-Konvolusiyon derin öğrenme için icat edilmedi. JPEG sıkıştırmasını, Photoshop'ta Gaussian blur, endüstriyel vizyonda kenar algılama ve şimdiye kadar gönderilen her ses filtresiyle güçlendiren aynı işlemdir. CNN'lerin 2012-2020 yılları arasında ImageNet'e egemen olmasının nedeni, konvolusiyon yakın değerlerin ilişkili olduğu ve aynı kalıpın herhangi bir yerde görülebileceği veriler için doğru önlemdir.
+卷积并不是为深度学习发明的──JPEG 压缩、Photoshop'taki高斯模糊、工业视觉中的边缘检测,以及所有已交付的音频波器,都依赖于同一个运算──卷积神经网络 (Convolutional Neural Network,CNN) 2012-2020 yılları arasında ImageNet'i yönlendirdi, çünkü komşu sayısal değerlerle ilgili、 aynı model herhangi bir konumdaki verilerde ortaya çıkabilir,卷积 uygun bir ön deneyimi sağladı──
 
-## Anlaşım
+## 概念(Konsep)
 
-### Bir çekirdek, kaydırılır
+### Bir tane çekirdek, kaydır)
 
-2 boyutlu bir konvolusiyon çekirdeği (veya filtre) olarak adlandırılan küçük bir ağırlık matrisini alır, giriş üzerinden kaydırır ve her yerde element bilge ürünlerin toplamını hesaplar. Bu toplam bir çıkış piksel haline gelir.
+İki boyut bir yuvarlak çekirdeği olarak adlandırılan bir küçük ağırlık matçını kullanır ve bu yuvarlak çekirdeği veya filtreyi kullanarak, onu giriş yoluyla kaydırır ve her konumda her elementin çarpı ve çarpı olarak hesaplanır.
 
 ```mermaid
 flowchart LR
-    subgraph IN["Input (H x W)"]
+    subgraph IN["输入 (H x W)"]
         direction LR
-        I1["5 x 5 image"]
+        I1["5 x 5 图像"]
     end
-    subgraph K["Kernel (3 x 3)"]
-        K1["learned<br/>weights"]
+    subgraph K["卷积核 (3 x 3)"]
+        K1["学习得到的<br/>权重"]
     end
-    subgraph OUT["Output (H-2 x W-2)"]
-        O1["3 x 3 map"]
+    subgraph OUT["输出 (H-2 x W-2)"]
+        O1["3 x 3 特征图"]
     end
-    I1 --> |"slide kernel<br/>compute dot product<br/>at each position"| O1
+    I1 --> |"滑动卷积核<br/>在每个位置<br/>计算点积"| O1
     K1 --> O1
 
     style IN fill:#dbeafe,stroke:#2563eb
@@ -48,10 +48,10 @@ flowchart LR
     style OUT fill:#dcfce7,stroke:#16a34a
 ```
 
-5x5 giriş üzerinde beton 3x3 örneği (toplama yok, adım 1):
+Aşağıda 5x5 输入上使用 3x3 卷积核の具体例 (do not fill, step size size 1):
 
 ```
-Input X (5 x 5):                Kernel W (3 x 3):
+输入 X (5 x 5)：               卷积核 W (3 x 3)：
 
   1  2  0  1  2                   1  0 -1
   0  1  3  1  0                   2  0 -2
@@ -59,136 +59,136 @@ Input X (5 x 5):                Kernel W (3 x 3):
   1  0  2  1  3
   2  1  1  0  1
 
-The kernel slides across every valid 3 x 3 window. Output Y is 3 x 3:
+卷积核遍历每个有效的 3 x 3 窗口。输出 Y 为 3 x 3：
 
  Y[0,0] = sum( W * X[0:3, 0:3] )
  Y[0,1] = sum( W * X[0:3, 1:4] )
  Y[0,2] = sum( W * X[0:3, 2:5] )
  Y[1,0] = sum( W * X[1:4, 0:3] )
- ... and so on
+ ... 依此类推
 ```
 
-Bu tek formül  **shared weights, locality, sliding window**Diğer her şey muhasebe.
+Bu formülün içinde**共享权重、局部性和滑动窗口**İşte tüm temel fikirler. Geri kalan işler de indeks ve boyut yönetimi.
 
-### Çıktıran boyut formülü
+### 输出尺寸公式 (İçlem boyutu formülü)
 
-Giriş alanının büyüklüğü göz önüne alındığında `H`, çekirdek boyutu `K`, dolandırıcılık`P`, adım at `S`- ...
+给定输入空间尺寸 `H`、卷积核大小 `K`、 doldur `P`           `S`- ...
 
+```math
+H_{\text{out}} = \left\lfloor \frac{H - K + 2P}{S} \right\rfloor + 1
 ```
-H_out = floor( (H - K + 2P) / S ) + 1
-```
 
-Bunu ezberleyin. Arsitektur başına onlarca kez hesaplayacaksınız.
+Bu formülü hatırla. Her yapı tasarlandığında, bir kaç kez hesaplayacaksın.
 
-| Scenario | H | K | P | S | H_out |
+| 场景 | H | K | P | S | H_out |
 |----------|---|---|---|---|-------|
-| Valid conv, no padding | 32 | 3 | 0 | 1 | 30 |
-| Same conv (preserves size) | 32 | 3 | 1 | 1 | 32 |
-| Downsample by 2 | 32 | 3 | 1 | 2 | 16 |
-| Pool 2x2 | 32 | 2 | 0 | 2 | 16 |
-| Large receptive field | 32 | 7 | 3 | 2 | 16 |
+| 有效卷积，无填充 | 32 | 3 | 0 | 1 | 30 |
+| 同尺寸卷积（保持尺寸） | 32 | 3 | 1 | 1 | 32 |
+| 下采样 2 倍 | 32 | 3 | 1 | 2 | 16 |
+| 2x2 池化 | 32 | 2 | 0 | 2 | 16 |
+| 大感受野 | 32 | 7 | 3 | 2 | 16 |
 
-"Eşit doldurma" demek, H_out == H olarak seçmek anlamına gelir. S == 1. Eşsiz K için, bu P = (K - 1) / 2.
+同尺寸填充(aynı doldurma) 是指选择 $P$,使 $S = 1$时  $H_{\text{out}} = H$                                                                                                                                                                                                                                                              $K$- Evet .$P = (K - 1) / 2$3x3 卷积核占主导的原因: 3x3 卷积核占主导的原因: 3x3 卷积核占主导的原因: 3x3 卷积核占主导的原因: 3x3 卷积核占主导的原因: 3x3 卷积核占主导的原因: 3x3 卷积核占主导的原因: 3x3 卷积核占主导的原因: 3x3 卷积核占主导的原因: 3x3 卷积核占主导的原因: 3x3 卷积核占主导的原因: 3x3 卷积核占主导的原因: 3x3x3 卷积核占主导的原因: 3x3x3 卷积核占主导的原因: 3x3x3 卷积核占主导的原因: 
 
-### Çekme
+### 填充(Padding)
 
-Yükleme olmadan, her kıvrım özellik haritasını küçültür. 20'i yığarak 224x224 görüntü 184x184 olur. Bu sınırdaki hesaplamaları boşa çıkarır ve eşleşen şekiller gerektiren kalan bağlantıları karmaşıklaştırır.
+ doldurulmadan, her bir yuvarlak küçük bir özellik çizgisine dönüşür. 20 kat sonra 224x224 resim 184x184'e dönüşür. Bu da sınırların hesaplanmasını boşa çıkarır ve şekil uyumluluk gereksinimlerini daha karmaşık hale getirir.
 
 ```
-Zero padding (P = 1) on a 5 x 5 input:
+在 5 x 5 输入周围补零（P = 1）：
 
   0  0  0  0  0  0  0
   0  1  2  0  1  2  0
   0  0  1  3  1  0  0
-  0  2  1  0  2  1  0       Now the kernel can centre on pixel
-  0  1  0  2  1  3  0       (0, 0) and still have three rows and
-  0  2  1  1  0  1  0       three columns of values to multiply.
+  0  2  1  0  2  1  0       现在卷积核可以以像素
+  0  1  0  2  1  3  0       (0, 0) 为中心，仍然有三行
+  0  2  1  1  0  1  0       三列数值可供相乘。
   0  0  0  0  0  0  0
 ```
 
-Pratikte karşılaştığınız modlar:`zero`(en yaygın), `reflect`(sırın aynası, üreticilerdeki sert sınırlardan kaçınır),`replicate`(Konu kopyalayın), `circular`(turoidal sorunlarda kullanılır).
+实践中会遇到这些模式:`zero`(En sık görülen)`reflect`(mirz gibi, doğurma modelinde sert sınırları kaçınmak)`replicate`(Küpleme Kenarında)`circular`(Arap, çevre sorunları için kullanılır)
 
-### İlerleme
+### 步幅(Adım)
 
-İlerleme, slaytın adım boyutudur. `stride=1`- Default.`stride=2`Bu, uzay boyutlarını yarıya çıkarır ve CNN'nin içindeki örnekleri ayrı bir birleştirme katmanı olmadan indirmek için klasik bir yoldur.
-
-```
-Stride 1 on a 5 x 5 input, 3 x 3 kernel:
-
-  starts: (0,0) (0,1) (0,2)        -> output row 0
-          (1,0) (1,1) (1,2)        -> output row 1
-          (2,0) (2,1) (2,2)        -> output row 2
-
-  Output: 3 x 3
-
-Stride 2 on the same input:
-
-  starts: (0,0) (0,2)              -> output row 0
-          (2,0) (2,2)              -> output row 1
-
-  Output: 2 x 2
-```
-
-### Çoklu giriş kanalları
-
-Gerçek görüntüler üç kanaldan oluşur. RGB girişindeki 3x3 konvoluyonu aslında 3x3x3 hacmi: giriş kanalına bir 3x3 dilim. Her uzaylı pozisyonda, üç dilim boyunca çarpır ve toplam yaparak bir önyargı eklersiniz.
+步幅是滑的步长──默认值为 `stride=1`- Evet.`stride=2`Cennet boyutunu yarıya indirmek, CNN'de bağımsız bir dilimlik aşamasının gereksiz olduğu klasik bir yöntemdir.
 
 ```
-Input:   (C_in,  H,  W)        3 x 5 x 5
-Kernel:  (C_in,  K,  K)        3 x 3 x 3 (one kernel)
-Output:  (1,     H', W')       2D map
+5 x 5 输入、3 x 3 卷积核，步幅为 1：
 
-For a layer that produces C_out output channels, you stack C_out kernels:
+  起点： (0,0) (0,1) (0,2)        -> 输出行 0
+          (1,0) (1,1) (1,2)        -> 输出行 1
+          (2,0) (2,1) (2,2)        -> 输出行 2
 
-Weight:  (C_out, C_in, K, K)   e.g. 64 x 3 x 3 x 3
-Output:  (C_out, H', W')       64 x 3 x 3
+  输出：3 x 3
 
-Parameter count: C_out * C_in * K * K + C_out   (the + C_out is biases)
+相同输入，步幅为 2：
+
+  起点： (0,0) (0,2)              -> 输出行 0
+          (2,0) (2,2)              -> 输出行 1
+
+  输出：2 x 2
 ```
 
-Bu son satır bir model planladığınızda hesaplayacağınız satırdır.`64 * 3 * 3 * 3 + 64 = 1,792`Parametre.
+### 多输入通道 (çoklu giriş kanalı)
 
-### İm2col numarası
+Gerçek görüntü üç yol vardır. RGB için 3x3 卷积, gerçekte 3x3 卷积 kullanılır.
 
-Yuvalar kolayca okunur ama yavaş. GPU'lar büyük matris çarpımlarını ister. Trick: girişin her kabul alan penceresini büyük bir matrisin bir sütununa düzeltmek, çekirdeği bir sıra haline getirmek ve tüm kıvrım tek bir matmul haline gelir.
+```
+输入：   (C_in,  H,  W)        3 x 5 x 5
+卷积核： (C_in,  K,  K)        3 x 3 x 3（一个卷积核）
+输出：   (1,     H', W')       二维特征图
+
+对于产生 C_out 个输出通道的层，堆叠 C_out 个卷积核：
+
+权重：   (C_out, C_in, K, K)   例如 64 x 3 x 3 x 3
+输出：   (C_out, H', W')       64 x 3 x 3
+
+参数量：C_out * C_in * K * K + C_out   （+ C_out 表示偏置）
+```
+
+规划模型时,你需要计算最后一行――对三通道输入应用输出为64通道的3x3卷积,参数为`64 * 3 * 3 * 3 + 64 = 1,792`Çok düşük.
+
+### İm2col 技巧(İm2col hilesi)
+
+嵌套循环易读,但运行缓慢──GPU 适合大型矩阵乘法──技巧是: 输入的每个感受野窗口展平成大矩阵的一列, 卷积核展平成一行,整个卷积就变成一次矩阵乘法──
 
 ```mermaid
 flowchart LR
-    X["Input<br/>(C_in, H, W)"] --> IM2COL["im2col<br/>(extract patches)"]
-    IM2COL --> COLS["Cols matrix<br/>(C_in * K * K, H_out * W_out)"]
-    W["Weight<br/>(C_out, C_in, K, K)"] --> FLAT["Flatten<br/>(C_out, C_in * K * K)"]
-    FLAT --> MM["matmul"]
+    X["输入<br/>(C_in, H, W)"] --> IM2COL["im2col<br/>（提取图像块）"]
+    IM2COL --> COLS["列矩阵<br/>(C_in * K * K, H_out * W_out)"]
+    W["权重<br/>(C_out, C_in, K, K)"] --> FLAT["展平<br/>(C_out, C_in * K * K)"]
+    FLAT --> MM["矩阵乘法"]
     COLS --> MM
-    MM --> OUT["Output<br/>(C_out, H_out * W_out)<br/>reshape to (C_out, H_out, W_out)"]
+    MM --> OUT["输出<br/>(C_out, H_out * W_out)<br/>重塑为 (C_out, H_out, W_out)"]
 
     style X fill:#dbeafe,stroke:#2563eb
     style W fill:#fef3c7,stroke:#d97706
     style OUT fill:#dcfce7,stroke:#16a34a
 ```
 
-Her üretim conv uygulaması bu artı önbelleği-tıllama hilelerinin bir çeşitidir (büyük çekirdekler için doğrudan conv, Winograd, FFT conv). im2col'u anlayın ve çekirdeği anlarsınız.
+Üretim ortamındaki devrim gerçekleştirilmesi, bu düşüncenin bir çeşit değişikliği, tekrar birleştirilmesinde, doğrudan devrim, Winograd ve büyük devrim nükleerinde hızlı hızla 里叶变换卷积的 (FFT) ︎ anlamında, ︎ anlamında, ︎ anlamında.
 
-### Alıcı alan
+### 感受野(Receptive alan)
 
-Tek 3x3 konvoy 9 giriş pikselini görür. iki 3x3 konvoyunu yığar ve ikinci katmadaki bir nöron 5x5 giriş pikselini görür.
+Bir 3x3 卷积观察 9 输入像素──堆叠两个 3x3 卷积, ikinci kattaki sinirler 5x5 输入像素──三个 3x3 卷积得到7x7 感受野──一般而言:
 
 ```
-RF after L stacked K x K convs (stride 1) = 1 + L * (K - 1)
+堆叠 L 层 K x K 卷积（步幅 1）后的 RF = 1 + L * (K - 1)
 
-With strides:   RF grows multiplicatively with stride along each layer.
+有步幅时：RF 随各层的步幅呈乘法增长。
 ```
 
-"3x3 tüm aşağıya kadar" çalışmasının tüm nedeni (VGG, ResNet, ConvNeXt) iki 3x3 konvoyunun bir 5x5 konvoy ile aynı giriş alanını görmesidir ancak daha az parametreler ve aralarında ekstra bir çizgizliği vardır.
+一路使用3x3在VGG、ResNet 和ConvNeXt 中奏效的根本原因,是两个3x3卷积与一个5x5卷积观察相同的输入区域,但使用更少参数,而且中间多次非线性变化──
 
 ```figure
 convolution-kernel
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Array'ı kapat
+### 第 1 步:填充数组(Adım 1: Array'ı kapat)
 
-En küçük primitif ile başlayın: H x W dizisi etrafında sıfırlarla dolanan bir fonksiyon.
+En küçük temel işlemden başlayarak: H x W sayılarının etrafında sıfır doldurulan bir işlevi yazmak.
 
 ```python
 import numpy as np
@@ -207,11 +207,11 @@ print()
 print(pad2d(x, 1))
 ```
 
-Arka yastık hilesi .`x.shape[:-2]`Aynı fonksiyon üzerinde çalışır `(H, W)`- Evet .`(C, H, W)`veya`(N, C, H, W)`Değişiklik yapmadan.
+Sonraki ayının tekniklerini kullan `x.shape[:-2]`, aynı işlevi değiştirmek gerekmez`(H, W)`- Evet.`(C, H, W)`Ya da`(N, C, H, W)`- Evet.
 
-### Adım 2: 2D sarmalıklarla sarmalık
+### 第 2 步:嵌套循环实现二维卷积(Adım 2: 2D konvulsiyon yuvalarla)
 
-Referans uygulanması  yavaş ama net.`torch.nn.functional.conv2d`- İlke olarak öyle.
+Bu, yavaş ama anlamı açık bir şekilde gerçekleşen bir referans.`torch.nn.functional.conv2d`Yapmak işte bu.
 
 ```python
 def conv2d_naive(x, w, b=None, stride=1, padding=0):
@@ -236,11 +236,11 @@ def conv2d_naive(x, w, b=None, stride=1, padding=0):
     return out
 ```
 
-Dört yuva (çıkış kanalı, satır, sütun, artı içerikli toplam C_in, kh, kw). Bu her hızlı uygulamanın karşısında kontrol edeceğiniz temel gerçekliktir.
+Dört katlı yerleşim döngüsü: Output通道、行、列, ve C_in、kh、kw'un gizli çağrısı ve çağrısı.
 
-### Adım 3: El tasarımı çekirdeği ile doğrulama
+### 第 3 步:用手工设计的卷积核验证(Adım 3: El tarafından tasarlanmış bir çekirdekle doğrulayın)
 
-Dök bir Sobel çekirdeği yapın, sentetik bir adım görüntüsüne uygulayın ve dik kenarın aydınlanmasını izleyin.
+                                                                                                                                                                                                                                                              
 
 ```python
 def synthetic_step_image():
@@ -259,11 +259,11 @@ y = conv2d_naive(x, sobel_x, padding=1)
 print(y[0].round(1))
 ```
 
-7. sütunda büyük pozitif değerler bekleyin (soldan sağa parlaklık artışı) ve diğer yerlerde sıfırlar.
+预期第7 列出现较大的正值(亮度从左向右增加),其他位置均为零──
 
-### Adım 4: im2col
+### 第 4 步:im2col(Adım 4:im2col)
 
-Girişteki her çekirdek büyüklüğündeki pencereni bir matris sütununa dönüştürün.`C_in=3, K=3`, her sütun 27 numara.
+Girişlerdeki her bir bölümün büyüklüğündeki pencereleri bir sıraya dönüştürülecek.`C_in=3, K=3`时, her sırada 27 sayı vardır.
 
 ```python
 def im2col(x, kh, kw, stride=1, padding=0):
@@ -284,11 +284,11 @@ def im2col(x, kh, kw, stride=1, padding=0):
     return cols, h_out, w_out
 ```
 
-Hala Python bir döngüsü ama artık ağır yükleme tek vektörlü bir matmul olacak.
+Python döngüsü hala var, ama şimdi yapılan hesaplamalar bir kez ölçülü bir metron çarpımı ile tamamlanacak.
 
-### Adım 5: Im2col + matmul üzerinden hızlı bir şekilde kon.
+### 第 5 步: im2col ile beraber矩阵乘法加速卷积 (Adım 5: Im2col + matmul ile hızlı bir şekilde dönüştürülür)
 
-Dörtlü döngüyü bir matris çarpımı ile değiştirin.
+Bir kez dört döngüye dönüştürmek için bir matraj çarpma biçimi kullanın.
 
 ```python
 def conv2d_im2col(x, w, b=None, stride=1, padding=0):
@@ -301,7 +301,7 @@ def conv2d_im2col(x, w, b=None, stride=1, padding=0):
     return out.reshape(c_out, h_out, w_out)
 ```
 
-Doğruluğu kontrol etmek: her iki uygulamayı da çalıştırın ve karşılaştırın.
+Doğruluk kontrolü: iki çeşit gerçekleştirme ve karşılaştırma
 
 ```python
 rng = np.random.default_rng(0)
@@ -315,11 +315,11 @@ y_im2col = conv2d_im2col(x, w, b, padding=1)
 print(f"max abs diff: {np.max(np.abs(y_naive - y_im2col)):.2e}")
 ```
 
-`max abs diff`Etrafta olmalı .`1e-5`Fark, kaygan nokta birikimi sırası, bir hata değil.
+`max abs diff`应在 `1e-5`左右──差异源于浮点累加顺序,而不是程序错误──
 
-### Adım 6: El tasarımı yapılmış çekirdekler bankası
+### 第 6 步:一组手工设计的卷积核(Adım 6: El tasarımı çekirdekler bankası)
 
-Bir tek konfor katmanının herhangi bir eğitimden önce ne ifade edebileceğini gösteren beş filtre.
+Bu beş 波器, tek bir 卷积层'ın antrenman öncesi ne yapabileceğini göstermiştir.
 
 ```python
 KERNELS = {
@@ -336,11 +336,11 @@ def apply_kernel(img2d, kernel):
     return conv2d_im2col(x, w, padding=1)[0]
 ```
 
-Her türlü gri ölçekli görüntüye uygulanır, bulanıklaşır, keskin kenarları yükseltir, Sobel-x dikey kenarları aydınlatır, Sobel-y yatay kenarları aydınlatır. Bunlar AlexNet ve VGG'deki * ilk* eğitilmiş konfor katmanının öğrendiği  gibi desenlerdir. Çünkü iyi bir görüntü modeli, daha sonra ne iş olursa olsun kenar ve pürüzük algılayıcılarına ihtiyaç duyar.
+ 波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊波器 模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊模糊
 
-## Kullan
+## 实际应用(Use It)
 
-PyTorch'in `nn.Conv2d`Bu işlem aynı işlemleri otomatik derecede, CUDA çekirdekleri ve cuDNN optimizasyonu ile tamamlıyor.
+PyTorch'in `nn.Conv2d`Aynı işlevi için otomatik olarak kısaltılmıştır.
 
 ```python
 import torch
@@ -358,37 +358,37 @@ print(f"\ninput  shape: {tuple(x.shape)}")
 print(f"output shape: {tuple(y.shape)}")
 ```
 
-Değişme`padding=1`için`padding=0`ve çıkış 222x222'e düşer.`stride=1`için`stride=2`Ve 112x112'ye düşer. Yukarıda ezberlediğiniz formül.
+- Ne ?`padding=1`改为 `padding=0`, Output Ridge: 222x222;`stride=1`改为 `stride=2`, Output Reduce = 112x112;; kullanımı hâlâ yukarıda yazılmış formüllerdadır;;
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
+本课产 出:
 
-- `outputs/prompt-cnn-architect.md` giriş boyutunu, parametre bütçesini ve hedef alıcı alanı göz önüne alındığında, bir yığın tasarlayan bir istek `Conv2d`her adımda doğru K/S/P ile katmanlar.
-- `outputs/skill-conv-shape-calculator.md` Bir ağ spesifikasyonını katman katman olarak yürüten ve her blok için çıkış şeklini, kabul alanını ve parametreler sayısını geri veren bir beceri.
+- `outputs/prompt-cnn-architect.md`: belirlenmiş giriş boyutu, parametre bütçesi ve hedef alanı, tasarım aşama aşama K/S/P  doğru yapılandırma `Conv2d`堆叠的提示词──
+- `outputs/skill-conv-shape-calculator.md`: Bir kat olarak ağ düzenlerini, her modülün çıkış şeklini, duygular ve parametre becerilerini geri döndürmek.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **(Easy)**128x128 gri ölçekli giriş ve bir yığın `[Conv3x3(s=1,p=1), Conv3x3(s=2,p=1), Conv3x3(s=1,p=1), Conv3x3(s=2,p=1)]`, her katmanın çıkış alanının boyutunu ve kabul alanını el ile hesaplayın.`nn.Sequential`- Yapay konvoylar.
-2. **(Medium)**Uzaklaştırma`conv2d_naive`ve `conv2d_im2col`Bir `groups`- Bunu göster.`groups=C_in=C_out`derinlik açısından bir kıvrım üretir ve parametrelerinin sayısının `C * K * K`yerine`C * C * K * K`- Evet .
-3. **(Hard)**  Geriye geçiş uygulaması`conv2d_im2col`El ile: çıkış gradiyenti verildiğinde, `x`ve `w`- Kontrol et .`torch.autograd.grad`İ2col'un eğilimi,`col2im`, ve üst üste duran pencereleri toplamak zorunda.
+1. **（简单）**给定 128x128 灰度输入和 `[Conv3x3(s=1,p=1), Conv3x3(s=2,p=1), Conv3x3(s=1,p=1), Conv3x3(s=2,p=1)]`堆叠,手数各层的输出空间尺寸和感受野──用包含测试卷积层的 PyTorch `nn.Sequential`验证。
+2. **（中等）**扩展 `conv2d_naive`和 `conv2d_im2col`,使其接受 `groups`参数。 kanıt `groups=C_in=C_out`能实现逐通道卷积,且参数为 `C * K * K`- Hayır .`C * C * K * K`- Evet.
+3. **（困难）**Çizgi`conv2d_im2col`Çeviri:                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          `x`和 `w`∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞`torch.autograd.grad`Test için önemli teknikler:`col2im`, o pencerenin üstüne yüklenmesi gerekiyor.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Convolution | "Sliding a filter" | A learnable dot product applied at every spatial location with shared weights; mathematically a cross-correlation, but everyone calls it convolution |
-| Kernel / filter | "The feature detector" | A small weight tensor of shape (C_in, K, K) whose dot product with a window of input produces one output pixel |
-| Stride | "How far you jump" | The step size between consecutive kernel placements; stride 2 halves each spatial dimension |
-| Padding | "Zeros on the edges" | Extra values added around the input so the kernel can centre on border pixels; `same` padding keeps output size equal to input size |
-| Receptive field | "How much the neuron sees" | The patch of original input that a given output activation depends on, growing with depth and stride |
-| im2col | "The GEMM trick" | Rearranging every receptive window into columns so convolution becomes one big matrix multiply — the core of every fast conv kernel |
-| Depthwise conv | "One kernel per channel" | A conv with `groups == C_in`, computing each output channel from only its matching input channel; the backbone of MobileNet and ConvNeXt |
-| Translation equivariance | "Shift in, shift out" | Property that shifting the input by k pixels shifts the output by k pixels; comes for free with shared weights |
+| 卷积（Convolution） | “滑动滤波器” | 在每个空间位置使用共享权重的可学习点积；数学上是互相关，但通常称为卷积 |
+| 卷积核 / 滤波器（Kernel / filter） | “特征检测器” | 形状为 (C_in, K, K) 的小型权重张量，与输入窗口的点积产生一个输出像素 |
+| 步幅（Stride） | “每次跳多远” | 连续两次放置卷积核之间的步长；步幅 2 将每个空间维度减半 |
+| 填充（Padding） | “边缘补零” | 在输入周围补充数值，使卷积核能够以边界像素为中心；`same` 填充使输出尺寸等于输入尺寸 |
+| 感受野（Receptive field） | “神经元能看到多少” | 给定输出激活所依赖的原始输入区域，随深度和步幅增加而扩大 |
+| im2col | “通用矩阵乘法（GEMM）技巧” | 将每个感受野窗口重排成列，使卷积变成一次大型矩阵乘法，是快速卷积内核的核心 |
+| 逐通道卷积（Depthwise conv） | “每通道一个卷积核” | 满足 `groups == C_in` 的卷积，每个输出通道只由对应输入通道计算，是 MobileNet 和 ConvNeXt 的基础 |
+| 平移等变性（Translation equivariance） | “输入平移，输出也平移” | 输入平移 k 个像素时，输出也平移 k 个像素的性质；共享权重天然带来这一性质 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [A guide to convolution arithmetic for deep learning (Dumoulin & Visin, 2016)](https://arxiv.org/abs/1603.07285) her ders sessizce kopyaladığı dolgu/ adım/ genişleme sonlu şablonları
-- [CS231n: Convolutional Neural Networks for Visual Recognition](https://cs231n.github.io/convolutional-networks/) orijinal im2col açıklaması dahil olmak üzere kanonik ders notları
-- [The Annotated ConvNet (fast.ai)](https://nbviewer.org/github/fastai/fastbook/blob/master/13_convolutions.ipynb) Elden kıvrımdan eğitimli bir rakam sınıflandırıcıya giden bir defter
-- [Receptive Field Arithmetic for CNNs (Dang Ha The Hien)](https://distill.pub/2019/computing-receptive-fields/) kapsamlı alan hesaplamalarının kağıt kalitesi ile etkileşimli açıklayıcı
+- [深度学习卷积算术指南（Dumoulin 与 Visin，2016）](https://arxiv.org/abs/1603.07285)Bu tablolar her türlü ders için sıklıkla kullanılır.
+- [CS231n：用于视觉识别的卷积神经网络](https://cs231n.github.io/convolutional-networks/)Klasik anlatım, içerir ilk im2col  açıklama
+- [带注释的卷积网络（fast.ai）](https://nbviewer.org/github/fastai/fastbook/blob/master/13_convolutions.ipynb): Handjob Volumes Step by Step Yapım Eğitim sonrası dijital sınıflandırma makinesi notu
+- [CNN 感受野算术（Dang Ha The Hien）](https://distill.pub/2019/computing-receptive-fields/): E论文质量交互讲解感受野计算

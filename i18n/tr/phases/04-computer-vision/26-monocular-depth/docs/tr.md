@@ -1,113 +1,115 @@
-# Monocular Derinlik ve Geometri Tahmini
+# 单目深度与几何估计 (Monocular Depth & Geometry Estimation)
 
-> Derinlik haritası, her pikselün kameradan uzaklıkta olduğu tek kanallı bir görüntüdür. Bir RGB çerçevesinden tahmin etmek eskiden stereo veya LiDAR olmadan imkansızdı. 2026 yılında dondurulmuş bir ViT kodlayıcı ek olarak hafif bir baş, yerçekiminin birkaç yüzdesi içinde olur.
+> Derinlik çizimi, tek yollu bir görüntüdür, her bir görüntü, bir fotoğrafın mesafesini gösterir. Geçmişte, herhangi bir görsel görsel veya laser radarı yoktur.
 
 **Type:** Build + Use
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 14 (ViT), Phase 4 Lesson 17 (Self-Supervised Vision), Phase 4 Lesson 07 (U-Net)
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 4 第 14 课（ViT）、阶段 4 第 17 课（自监督视觉）、阶段 4 第 07 课（U-Net）
+**Time:** 约 60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Her üretim modelesinin (MiDaS, Marigold, Depth Anything V3, ZoeDepth) çözdüğü görevi ve metrik derinliği ve durumu ayırt edin.
-- DINOV2 omurgası) olarak, kalibrasyon olmadan keyfi bir görüntü için derinliği tahmin etmek için Depth Anything V3 kullanın
-- Tek bir görüntüden (perspektiv işaretler, doku gradiyentileri, öğrenilen geçmişler) neden tek gözlü derinliği çalışmadığını ve neyi geri alamadığını açıklayın (absolut ölçek, gizlenmiş jeometri)
-- 2D tespitlerini derinlik haritası ve pinhole kamerası içsellerini kullanarak 3D noktalara kaldırın
+- 区分相对深度与度量深度,各生产模型的分别,
+- DINOv2 骨干网络的深度任何V3, 无需标定即可预测任意单张图像的深度
+- 解释单张图像为何能支持单眼深度估计,包括透线线索,纹理梯度和学习的先验,以及绝对尺度和遮几何等,无法恢复的内容
+- Derinlik çizim ve ip açı makinesi ile, iki boyutlu inceleme üç boyutlu bir şekilde yükseltilecek.
 
-## Sorun
+## 问题(Problem)
 
-Derinlik, 2 boyutlu bilgisayar görmesinde eksik olan eksik bir eksindir. RGB'yi göz önüne alarak, görüntü düzleminde nesnelerin nerede göründüğünü bilirsiniz; ne kadar uzakta olduklarını bilmiyorsunuz. Derinlik sensörleri (stereo makineleri, LiDAR, uçuş zamanı) bunu doğrudan çözür ancak pahalı, kırılgan ve menzil sınırlıdır.
+Deniz, iki boyutlu bilgisayar görme eksikliğinin bir parçasıdır. RGB verildiğinde, resim düzleminde hangi konumdaki şeylerin olduğunu biliyorsun, ama ne kadar uzak olduğunu bilmiyorsun.
 
-Monocular derinlik tahminleri  tek bir RGB çerçevesinden derinlik tahmin etmek  bulanık, güvenilir olmayan çıkış üretmek için kullanılır. 2026 yılına kadar büyük önceden eğitilmiş kodlayıcılar bunu değiştirdi: Depth Anything V3 dondurulmuş DINOv2 omurgasını kullanır ve kapalı, açık, tıbbi ve uydu alanlarında genelleştirilen derinlik haritalarını üretir. Marigold derinliği koşullu bir difüzyon sorunu olarak yeniden çerçeveliyor. ZoeDepth gerçek metrik mesafeleri geriye doğrular.
+单目深度估算 (单目深度估算) ), yani单 RGB 预测深度,过去输出模糊且不可靠── 2026 yılına kadar, büyük ön eğitim kodlayıcıları bu noktayı değiştirdi:Depth Anything V3 结的 DINOv2 骨干网络,生成能泛化到室内、室外、医疗和卫星领域深度图──Marigold derinliği genişleme sorunu için yeniden inşa edecek, ZooDepth 则返回真实度距离.
 
-Derinlik ayrıca 2D algılama ve 3D anlayış arasındaki köprüdür: algılanan kutu piksellerini derinlik ile çarpıp 2D nesneyi 3D nokta bulutuna çıkarırsınız. Bu, her AR okluzyon sisteminin, her engellerden kaçınma borusunun ve her "çanç kaldır" robotunun çekirdeğidir.
+Derinlik de iki boyutlu inceleme ile üç boyutlu anlayış arasındaki köprüdür: inceleme çerçevesinin resmini derinlik ile çarpır, iki boyutlu nesneyi üç boyutlu bir noktaya yükseltebilir. Bu, artırılmış gerçeklik, AR) koruma sistemi, engel akışı hattı ve  kaldırmak için bir bardak  makine çekirdeği.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### Relatif vs metrik derinlik
+### Denizlik ile ölçüm derinliği (Relative vs metric depth)
 
-- **Relative depth** sipariş edildi `z`"Pixel A, B'den daha yakındır, ancak mesafe oranı metreye bağlanmaz".
-- **Metric depth** kamera'dan metreye göre mutlak mesafe.Modelin görüntü işaretleri ile gerçek mesafe arasındaki istatistik ilişkiyi öğrenmesini gerektirir.
+- **相对深度（Relative Depth）**: Düzenli ama gerçek birim yok `z`△ A △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B △ B  B  B  B  B  B  B  B  B  B  B  B  B  B  B  B  B  B  B  B  B  B  B  B  B  B  B  B   B                                                                                                                                                                                                                       
+- **度量深度（Metric Depth）**: Mİ'nin fotoğrafın mutlak mesafesini ifade etmesi, modelin görüntü ipli ile gerçek mesafe arasındaki istatistik ilişkiyi öğrenmesini gerektirir.
 
-MiDaS ve Depth Anything V3 nispet derinlik üretir. Marigold nispet derinlik üretir. ZoeDepth, UniDepth ve Metric3D metrik derinlik üretir. Metrik modeller kamera içseline duyarlıdır; nispet modeller değildir.
+MiDaS、Deepth Anything V3 和 Marigold 生成相对深度──ZoeDepth、UniDepth 和 Metric3D 生成度量深度──相机内参に対して量模型敏感,相对模型则不是──
 
-### Kodlayıcı-dekoder örneği
+### 编码器解码器模式(Kodeci-dekodeci kalıp)
 
 ```mermaid
 flowchart LR
-    IMG["Image (H x W x 3)"] --> ENC["Frozen ViT encoder<br/>(DINOv2 / DINOv3)"]
-    ENC --> FEATS["Dense features<br/>(H/14, W/14, d)"]
-    FEATS --> DEC["Depth decoder<br/>(conv upsampler,<br/>DPT-style)"]
-    DEC --> DEPTH["Depth map<br/>(H, W, 1)"]
+    IMG["图像 (H x W x 3)"] --> ENC["冻结 ViT 编码器<br/>(DINOv2 / DINOv3)"]
+    ENC --> FEATS["密集特征<br/>(H/14, W/14, d)"]
+    FEATS --> DEC["深度解码器<br/>（卷积上采样器，<br/>DPT 风格）"]
+    DEC --> DEPTH["深度图<br/>(H, W, 1)"]
 
     style ENC fill:#dbeafe,stroke:#2563eb
     style DEC fill:#fef3c7,stroke:#d97706
     style DEPTH fill:#dcfce7,stroke:#16a34a
 ```
 
-Deep Anything V3 kodlayıcıyı donduruyor ve sadece DPT tarzı dekodörü eğitmektedir.
+Derinlik Herhangi bir V3 结编码器,仅训练密集预测 Transformer(Dense Prediction Transformer,DPT)风格解码器──编码器提供丰富特征,解码器将其插值回图像分辨率并归归深度──
 
-### Tek bir görüntü neden derinlik üretir?
+### Neden tek bir resim derinlik de oluşturabilir?
 
-2 boyutlu bir görüntü derinlik ile ilişkili birçok monokula işaret içerir:
+İki boyutlu görüntüler derinlik ile ilgili birçok tek ipucu içerir:
 
-- **Perspective** 3D paralel çizgiler 2D'de birleşti.
-- **Texture gradient** uzak yüzeylerde daha küçük, daha yoğun bir doku vardır.
-- **Occlusion order** Yakın nesneler daha uzak nesnelerden uzaklaşır.
-- **Size constancy** bilinen nesneler (maşınlar, insanlar) yaklaşık ölçek verir.
-- **Atmospheric perspective** Uzak nesneler dışarıdaki sahnelerde daha sisli ve mavi görünür.
+- **透视（Perspective）**Üç boyutlu düz çizgi bir araya gelmiştir.
+- **纹理梯度（Texture Gradient）**Yüzey yapısı daha küçük, daha yakın.
+- **遮挡顺序（Occlusion Order）**Yakınlık nesneyi gizler.
+- **大小恒常性（Size Constancy）**Motosiklet, insan vücutları ve diğer bilinen nesneler yakın ölçümler sağlar.
+- **大气透视（Atmospheric Perspective）**Evden uzakta olan nesneler daha çok daha fazla mavi görünüyordu.
 
-Milyarlarca görüntü üzerinde eğitilmiş bir ViT bu ipuçlarını içe aktarır. Yeterince veriler ve güçlü bir omurgan ile, monokul derinliği açık 3 boyutlu denetim olmadan makul bir doğrulukta bulunur.
+Bu ipuçlarını milyarlarca görüntü üzerinde eğitilen ViT'de içe aktarıyor.
 
-### Tek gözlü derinlik ne yapamaz
+### 单目深度无法做到什么 (Monocular derinliği ne yapamaz)
 
-- **Absolute metric scale**Şebekenin "çanağın kaşıktan iki kat uzakta" olduğunu tahmin edebilmesi için, kaşıkın 1 metre mi yoksa 10 metre mi uzakta olduğunu bilmeden.
-- **Occluded geometry** bir sandalyenin arkası görünmez ve güvenilir bir şekilde çıkarılamaz.
-- **Truly untextured / reflective surfaces** aynalar, cam, teker teker duvarlar.
+- İçeri girme veya olayda bilinen nesneler olmadığı durumlarda geri kazanılmak**绝对度量尺度（Absolute Metric Scale）**△ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △                                                        
+-  Geri dönüşüm**被遮挡几何（Occluded Geometry）**- Oturma sırtından bakınca, kesin bir sonuca varamayacağım.
+- 处理**完全无纹理或反光表面（Untextured / Reflective Surfaces）**Örneğin, ayna, cam,  duvar yüzeyi.
 
-### 2026'da V3'ün derinliği
+### 2026 yılının derinliği her şey V3 ((2026'da derinlik her şey V3)
 
-- Vanilla DINOv2 ViT-L/14 kodlayıcı olarak (dondurulmuş).
-- DPT dekodörü.
-- Çeşitli kaynaklardan ortaya çıkan görüntü çiftleri üzerinde eğitilmiştir (fotometrik tutarlılıktan başka açık bir derinlik denetimi gerekmez).
--                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              **an arbitrary number of visual inputs, with or without known camera poses**- Evet .
-- Monocular derinlik, herhangi bir görüntü geometrisinde, görsel rendere, kamera poz tahmininde.
+- Uygulamalı DINOv2 ViT-L/14 作为结编码器──
+- DPT 解码器 kullanın.
+- Farklı kaynaklardan gelen görüntüler üzerinde yoğun bir izleme yapılması gerekmez.
+- Bu**任意数量的视觉输入预测空间一致的几何，无论是否已知相机位姿**- Evet.
+- Tek gözde derinliklerde, herhangi bir bakış açısı, görsel 染和相机位姿估计上, en ileri düzeyde ulaşmak için.
 
-2026'da derinliklere ihtiyacınız olduğunda bu bir düşüş modeli.
+2026'da derinliklere ihtiyaç duyulduğunda doğrudan bağlantı kurabilecek bir model.
 
-### Marigold  derinlik için yayılma
+### Marigold: Using扩散估计深度 (Dünyet için yayılma)
 
-Marigold (Ke et al., CVPR 2024) derinlik tahminini koşullu görüntü-resim yayılması olarak yeniden çerçeveliyor. Kondisyonlama: RGB. Hedef: derinlik haritası. Önceden eğitilmiş Stable Diffusion 2 U-Net'i omurgası olarak kullanıyor. Çıktı derinlik haritaları nesnelerin sınırlarında olağanüstü derecede keskindir. Ticaret: ileriye aktarılan modellerden daha yavaş sonuçlama (10-50 adım tanımlayan).
+Marigold(Ke等,CVPR 2024) derinlik tahmininin yeniden yapılandırılması, RGB, hedef derinlik çizimidir.
 
-### İçsel özellikler ve çubuklu kamera
+### İçsel ve çubuklu kamera)
 
-Bir piksel kaldırmak için `(u, v)`derinliklerle`d`3 boyutlu bir noktaya kadar.`(X, Y, Z)`Kamera koordinatlarında:
+Derinlik için`d`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `(u, v)`提升为相机坐标系中的三维点 `(X, Y, Z)`- ...
 
+```math
+\begin{aligned}
+f_x, f_y, c_x, c_y &= \text{camera intrinsics} \\
+X &= (u - c_x) \cdot d / f_x \\
+Y &= (v - c_y) \cdot d / f_y \\
+Z &= d
+\end{aligned}
 ```
-fx, fy, cx, cy = camera intrinsics
-X = (u - cx) * d / fx
-Y = (v - cy) * d / fy
-Z = d
-```
 
-İçseller EXIF metadata, kalibrasyon kalıpı veya monocular içsel değerlendirici (Perspective Fields, UniDepth) 'den gelir. İçseller olmadan, hala bir nokta bulutunu görüntüleme için kullanılabilir olan 60-70 ° FOV ve orta çözünürlük ilkelerini varsayarak göstermek mümkündür.
+İç参 来源可交换图像文件格式(Exchangeable Image File Format,EXIF)元数据、标定图案或单目内参估计器, örneğin Perspective Fields、UniDepth。没有内参时,也可假设 6070° 视场角(View Field,FOV)并将主点设在图像中心来染点云──
 
-### Değerlendirme
+### 评估(Beyalanma)
 
-İki standart metrik:
+İki standart gösterge:
 
-- **AbsRel**(kesin bir aksamlı hatası): `mean(|d_pred - d_gt| / d_gt)`Daha düşük daha iyidir.
-- **delta < 1.25**(sırh doğruluğu): piksellerin bölümü,`max(d_pred/d_gt, d_gt/d_pred) < 1.25`Daha yüksek daha iyidir. SOTA için 0.9+.
+- **绝对相对误差（Absolute Relative Error，AbsRel）**- ...`mean(|d_pred - d_gt| / d_gt)`, daha düşük daha iyi, üretim modeli genellikle 0.050.1
+- **delta < 1.25（阈值准确率（Threshold Accuracy））**:满足 `max(d_pred/d_gt, d_gt/d_pred) < 1.25`Sıcaklık oranı, daha yüksek, daha iyi, SOTA                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               
 
-Nispet derinlik için (Deepth Anything V3, MiDaS), değerlendirme her iki metrikin ölçek ve değişim değişmez sürümlerini kullanır.
+                                                                                                                                                                                                                                                              
 
 ```figure
 depth-sweep
 ```
 
-## Yapın
+## 动手构建(Build It)
 
-### Adım 1: Derinlik ölçümleri
+### 第 1 步:深度指标(Adım 1: Derinlik ölçümleri)
 
 ```python
 import torch
@@ -127,11 +129,11 @@ def delta_accuracy(pred, target, threshold=1.25, mask=None):
     return (ratio < threshold).float().mean().item()
 ```
 
-Değerlendirme öncesi her zaman geçersiz derinlik piksellerini (sıfır, NaN, doymuş) gizleyin.
+评估前始终屏蔽无效深度像素,零值、非数(NaN) 和和值──
 
-### Adım 2: Ölçek ve değişim düzeni
+### 第 2 步:尺度与偏移对齐 (Adım 2: Ölçek ve şifte ayarlama)
 
-Nispet derinlik modelleri için, hesaplama metriklerinden önce tahminleri temel gerçeğe uyumlandırın.`a * pred + b = target`- ...
+                                                                                                                                                                                                                                                              `a * pred + b = target` minimum iki kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat kat
 
 ```python
 def align_scale_shift(pred, target, mask=None):
@@ -147,9 +149,9 @@ def align_scale_shift(pred, target, mask=None):
     return a * pred + b
 ```
 
-Çık .`align_scale_shift`Daha önce`abs_rel_error`MiDaS / Depth Anything değerlendirme sırasında.
+评估 MiDaS / Depth Anything 时,先运行 `align_scale_shift`,再运行 `abs_rel_error`- Evet.
 
-### Adım 3: Derinliği nokta bulutuna kaldır
+### 第 3 步:将深度提升为点云(Adım 3: Derinliği bir nokta bulutuna kaldırın)
 
 ```python
 import numpy as np
@@ -170,9 +172,9 @@ pc = depth_to_point_cloud(depth, intr)
 print(f"point cloud shape: {pc.shape}  (H, W, 3)")
 ```
 
-3D'de kaldırılan her uygulama bir işlevi, nokta bulutunu dışarıya aktarın.`.ply`MeshLab veya CloudCompare' de açılır.
+Bir fonksiyon, çeşitli üç yönlü geliştirme uygulamalarına hizmet edebilir.`.ply`MeshLab veya CloudCompare ile açılıyor.
 
-### 4. Adım: Sintez derinlik sahnesine sahip duman testi
+### 第 4 步:用合成深度场景做冒烟测试(Adım 4: Sintez derinlik sahnesine sahip duman testi)
 
 ```python
 def synthetic_depth(size=96):
@@ -192,70 +194,70 @@ print(f"before align  absRel = {abs_rel_error(pred, gt):.3f}")
 print(f"after align   absRel = {abs_rel_error(aligned, gt):.3f}")
 ```
 
-### Adım 5: V3 kullanımı (referans)
+### 步骤 5:Depth Anything V2 用法(reference)
 
 ```python
-import torch
+import numpy as np
 from transformers import pipeline
 from PIL import Image
 
-pipe = pipeline(task="depth-estimation", model="LiheYoung/depth-anything-v2-large")
+pipe = pipeline(task="depth-estimation", model="depth-anything/Depth-Anything-V2-Large-hf")
 
 image = Image.open("street.jpg").convert("RGB")
 out = pipe(image)
 depth_np = np.array(out["depth"])
 ```
 
-Üç satır.`out["depth"]`Bu, PIL gri ölçeği olarak kullanılır. Matematik için numpy olarak dönüştürülür.
+Sadece üç yol lazım.`out["depth"]`Bu, bir dizi sayı için bir hesaplama yaptırmak için kullanılır.`depth_anything_3`包:`DepthAnything3.from_pretrained("depth-anything/DA3MONO-LARGE")`Üstüne yükleme,`model.inference(images).depth`返回形状为 `[N, H, W]`Bu çok önemli bir şey.
 
-## Kullan
+## 实际应用(Use It)
 
-- **Depth Anything V3**(Meta AI / ByteDance, 2024-2026)  nispet derinlik için varsayılan.
-- **Marigold**(ETH, 2024)  En yüksek görsel kalitede, yavaş sonuçlandırma.
-- **UniDepth**(ETH, 2024)  Kamera içsel değerlendirmesi ile metrik derinlik.
-- **ZoeDepth**(Intel, 2023)  metrik derinlik; daha eski, hala güvenilir.
-- **MiDaS v3.1** miras, ancak stabil; karşılaştırma için iyi bir temel.
+- **Depth Anything V3**(Meta AI / ByteDance,20242026): 骨干网络模型, pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro pro
+- **Marigold**(ETH,2024): görme kalitesi en yüksek, daha yavaş.
+- **UniDepth**(ETH,2024): Aynı zamanda ölçüm derinliği ile相机内参――
+- **ZoeDepth**(Intel,2023): Ölçme derinliği modeli, daha eski ama hala güvenilir.
+- **MiDaS v3.1**Daha erken ama sabit, iyi bir kıyaslama.
 
-Tipik entegrasyon modeli:
+典型集成模式:
 
-1. RGB çerçeveli geliyor.
-2. Derinlik modeli derinlik haritasını üretir.
-3. Detektor kutular üretir.
-4. Altın kutu merkezlerini derinlikten 3D'ye kaldırın; mevcutsa nokta bulutlarıyla birleşin.
-5. Aşağı akıntı: AR kapatma, yol planlaması, nesnelerin boyut tahminleri, stereo değiştirme.
+1. 接收 RGB ──
+2. derinlik modeli derinlik resim üretir.
+3. 检测器生成边界框──
+4.                                                                                                                                                                                                                                                               
+5. Aşağı游应用:AR 遮、路径规划、对象尺寸估计、替代立体视觉──
 
-Gerçek zamanlı kullanım için, Depth Anything V2 Small (INT8 kuantist) bir tüketici GPU'da 518x518'de ~30 fps'e çarpar.
+√ realtime kullanım için,INT8 √ 量化 Depth Anything V2 Small consummate level GPU √ 518x518 √ 解析度下可达到每秒30 √ ⋅
 
-## Gönder
+## 交付产物(Gemiş Ol)
 
-Bu ders şunları ortaya çıkarır:
+本课产 出:
 
-- `outputs/prompt-depth-model-picker.md` Depth Anything V3, Marigold, UniDepth, MiDaS arasında seçimler, gecikme, metrik karşısındaki ihtiyaç ve sahne tipi.
-- `outputs/skill-depth-to-pointcloud.md` derinlik haritalarından nokta bulutları doğru özsel işlemle oluşturan ve dışarıya aktarılan bir beceri`.ply`- Evet .
+- `outputs/prompt-depth-model-picker.md`Geçit ̊ Ölçü veya ̊Devity demand ̊Scenario tipi ile ilgili olarak, Depth Anything V3 ̊Marigold ̊UniDepth veya MiDaS ̊ seçin.
+- `outputs/skill-depth-to-pointcloud.md`Bu nedenle, bu konularda, bir dizi farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlerden, farklı yönlendirilir.`.ply`- Evet.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **(Easy)**Masaüstünüzün herhangi 10 görüntüde Depth Anything V2 çalıştırın. Gri boyutlu PNG'ler olarak derinliği kaydetin ve kontrol edin. Tahmin edilen derinliği yanlış görünen bir nesneyi tanımlayın ve monoküler işaretlerin neden başarısız olduğunu açıklayın.
-2. **(Medium)**RGB + derinlik V2'den verildiğinde, bir nokta bulutuna kaldırın ve `open3d`İki sahneyi (daha / dış) karşılaştırın ve hangi sahne daha güvenilir görünüyorsa not edin.
-3. **(Hard)**Bilinen bir nesnenin konumundan sadece farklı olan beş çift görüntü alın (örneğin şişe 30 cm daha yakınına taşındı). Her ikisinde de metrik derinliği tahmin etmek için UniDepth kullanın. Tahmin edilen mesafe delta ile gerçek 30 cm arasındaki mesafeyi bildirin.
+1. **（简单）**Bu nedenle, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, bir görüntüleme yaparak, birleştirmek için, birleştirmek için, birleştirmek için, birleştirmek için, birleştirmek için, birleştirmek, birleştirmek, birleştirmek, birleştirmek, birleştirmek, birleştirmek, birleştirmek, birleştirmek, birleştirmek, birleştirmek, birleştirmek, birleştirmek,
+2. **（中等）**给定 RGB 与 Depth Anything V2 的深度,提升为点云并使用 `open3d`染──室内と室外の2シーンを比較する,記録はどちらがより可信──
+3. **（困难）**5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5                                                                                                                                                                    
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Monocular depth | "Single-image depth" | Depth estimation from one RGB frame, no stereo or LiDAR |
-| Relative depth | "Ordered depth" | Ordered z-values without real-world units |
-| Metric depth | "Absolute distance" | Depth in metres; requires calibration or a model trained with metric supervision |
-| AbsRel | "Absolute relative error" | Mean of |d_pred - d_gt| / d_gt; standard depth metric |
-| Delta accuracy | "delta < 1.25" | Fraction of pixels with prediction within 25% of ground truth |
-| Pinhole camera | "fx, fy, cx, cy" | The camera model used to lift (u, v, d) to (X, Y, Z) |
-| DPT | "Dense Prediction Transformer" | The conv-based decoder used on top of frozen ViT encoders for depth |
-| DINOv2 backbone | "The reason it works" | Self-supervised features that generalise across domains without depth labels |
+| 单目深度（Monocular Depth） | “单图深度” | 从一帧 RGB 估计深度，无需立体视觉或 LiDAR |
+| 相对深度（Relative Depth） | “有序深度” | 有顺序但没有现实单位的 z 值 |
+| 度量深度（Metric Depth） | “绝对距离” | 以米表示的深度，需要标定或接受度量监督训练的模型 |
+| 绝对相对误差（Absolute Relative Error，AbsRel） | “绝对相对误差” | $\lvert d_{\text{pred}} - d_{\text{gt}} \rvert / d_{\text{gt}}$ 的均值，标准深度指标 |
+| 阈值准确率（Delta Accuracy） | “delta < 1.25” | 预测与真值差距在 25% 以内的像素比例 |
+| 针孔相机（Pinhole Camera） | “fx, fy, cx, cy” | 将 (u, v, d) 提升为 (X, Y, Z) 的相机模型 |
+| 密集预测 Transformer（Dense Prediction Transformer，DPT） | “密集预测 Transformer” | 冻结 ViT 编码器之上的卷积解码器，用于深度估计 |
+| DINOv2 骨干网络（DINOv2 Backbone） | “有效的原因” | 无需深度标签就能跨领域泛化的自监督特征 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Depth Anything V3 paper page](https://depth-anything.github.io/) DINOv2 kodlayıcı ile SOTA monocular derinliği
-- [Marigold (Ke et al., CVPR 2024)](https://marigoldmonodepth.github.io/) Diffüzyon tabanlı derinlik tahminleri
-- [UniDepth (Piccinelli et al., 2024)](https://arxiv.org/abs/2403.18913) İçsel derinliklerle metrik derinlik
-- [MiDaS v3.1 (Intel ISL)](https://github.com/isl-org/MiDaS) Kanonik nispet derinlik baseline
-- [DINOv3 blog post (Meta)](https://ai.meta.com/blog/dinov3-self-supervised-vision-model/) derinlik doğruluğunu yükselten kodlayıcı ailesi
+- [Depth Anything V3 论文页面](https://depth-anything.github.io/): kullanın DINOv2 编码器's SOTA 单目深度
+- [Marigold（Ke 等，CVPR 2024）](https://marigoldmonodepth.github.io/)Yayılma derinliği tahminine dayanan:
+- [UniDepth（Piccinelli 等，2024）](https://arxiv.org/abs/2403.18913):带内参的度度深度
+- [MiDaS v3.1（Intel ISL）](https://github.com/isl-org/MiDaS)Klasik: derinlik ile derinlik
+- [DINOv3 博客文章（Meta）](https://ai.meta.com/blog/dinov3-self-supervised-vision-model/): 提升深度准确率编码器家族

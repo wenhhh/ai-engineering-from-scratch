@@ -1,60 +1,60 @@
-# Tam Görüş Boru hattı yapın  Capstone
+# 构建完整视觉流水线:综合项目(Tüm Görüş Boru hattı inşa edin  Capstone)
 
-> Bir üretim vizyonu sistemi, verilerle bağlanmış bir model ve kural zinciridir.
+> 生产视觉系统, bir dizi model ve kural olarak veri anlaşması ile bağlantılıdır. Bu aşamada her bir parça sunuldu, bütünleşik proje onları bir sonuna kadar bağlayacaktır.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lessons 01-15
-**Time:** ~120 minutes
+**Prerequisites:** 阶段 4 第 01-15 课
+**Time:** 约 120 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Nesneleri algılayan, sınıflandırır ve her başarısızlık yolu ile yapılandırılmış JSON  yayarken bir üretim vizyon boru hattı tasarlayın
-- Bir detektörü (Maske R-CNN veya YOLO), bir sınıflandırıcı (ConvNeXt-Tiny) ve bir veri sözleşmesi (Pydantic) tek bir hizmette bağlayın
-- Sonundan sonuna kadar olan boru hattını referanslandırın ve ilk şişek boynuzunu belirleyin (genellikle önceden işleme, sonra detektör)
-- Resim yüklemesini kabul eden, boru hattını çalıştıran ve sınıflandırmalarla tespitleri geri veren en az FastAPI hizmeti gönderin
+- 设计生产视觉流水线,检测目标、进行分类、输出结构化 JSON,并处理所有失败路径
+- 将检测器(Mask R-CNN veya YOLO) 分类器(ConvNeXt-Tiny)
+- Sonuna kadar su akışı için temel test yapın, ilk şişeyi bulun, genellikle önce önceden işlenir, sonra denetçi.
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
 
-## Sorun
+## 问题(Problem)
 
-Bireysel görme modelleri yararlıdır; görme ürünleri bunlardan zincirlerdir. Bir perakende raf denetimi bir detektör artı bir ürün sınıflandırıcısı artı bir fiyat-OCR boru hattıdır. Otonom sürüş bir 2 boyutlu detektör artı bir 3 boyutlu detektör artı bir segmenter artı bir izleyici artı bir planlayıcıdır. Bir tıbbi ön ekran bir segmenter artı bir bölge sınıflandırıcısı artı bir klinik kullanıcı kullanımıdır.
+个个视觉模型很有用,而视觉产品由一串模型组成──零售货架审计是检测器,商品分类器和价格光学字符识别的组合──光学字符识别,OCR) 流水线的组合──自动驾驶由二维检测器,三维检测器、分类器、跟踪器和规划器组成──医疗预查由分类器、区域分类器和医生用户界面组成──
 
-Bu zincirleri kablolamak, bir ML prototipini bir üründen ayıran bir parçasıdır. Modeller arasındaki her arayüz hatalar için yeni bir yerdir. Her koordinat dönüşümü, her normallaşım, her maskelerin boyutu sessiz bir başarısızlık adayıdır. Bir boru hattı en zayıf arayüzü kadar güçlüdür.
+Bu modellerin birbirine bağlanması, makine öğrenmesinin, malzeme öğrenmesinin, malzeme öğrenmesinin, malzeme öğrenmesinin, malzeme öğrenmesinin, malzeme öğrenmesinin, malzeme öğrenmesinin, malzeme öğrenmesinin, malzeme öğrenmesinin, malzeme öğrenmesinin, malzeme öğrenmesinin, malzeme öğrenmesinin, malzeme öğrenmesinin, malzeme öğrenmesinin, malzeme öğrenmesinin, malzeme öğrenmesinin, malzeme öğrenmesinin, malzeme öğrenmesinin, malzeme öğrenmesinin, malzeme öğrenmesinin, malzeme öğrenmesinin, malzeme öğrenmesinin, malzeme öğrenmesinin, malzeme öğrenmesinin, malzeme öğrenmesinin, malzeme öğrenmesinin, malzeme öğrenmesinin, malzeme öğrenmesinin, malzeme ve malzeme öğrenmesinin, malzeme ve malzeme yapımlarının, malzeme ve malzeme yapımlarının, malzeme ve malzeme yapımlarının, malzeme ve malzeme yapımlarının, malzeme ve malzeme, malzeme ve malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme, malzeme
 
-Bu kap taşı en az uygulanabilir boru hattını oluşturur: tespit + sınıflandırma + yapılandırılmış çıkış + bir servis katmanı. Bu iskeletin 4. aşamasındaki diğer her şey: YOLOv8 için Maske R-CNN'i değiştirin, bir OCR başlığı ekleyin, bir segmentasyon dalı ekleyin, bir izleyici ekleyin. Arsitektur istikrarlıdır; parçalar bağlanabilir.
+Bu kapsamlı proje, en az kullanılabilir su hattı oluşturmak için:检测、分类、结构化输出和服务层――4 aşama diğer içeriği bu çerçeveye yerleştirilebilir: Mask R-CNN YOLOv8 olarak değiştirilecek, OCR başını artırılacak, bölük bölük veya takip cihazını oluşturulacak, yapı sabit kalır, parçalar çıkarabilir.
 
-## Anlaşım
+## 概念(Konsep)
 
-### - Boru hattı
+### 流水线 (Hamır boru hattı)
 
 ```mermaid
 flowchart LR
-    REQ["HTTP request<br/>+ image bytes"] --> LOAD["Decode<br/>+ preprocess"]
-    LOAD --> DET["Detector<br/>(YOLO / Mask R-CNN)"]
-    DET --> CROP["Crop + resize<br/>each detection"]
-    CROP --> CLS["Classifier<br/>(ConvNeXt-Tiny)"]
-    CLS --> AGG["Aggregate<br/>detections + classes"]
-    AGG --> SCHEMA["Pydantic<br/>validation"]
-    SCHEMA --> RESP["JSON response"]
+    REQ["HTTP 请求<br/>+ 图像字节"] --> LOAD["解码<br/>+ 预处理"]
+    LOAD --> DET["检测器<br/>(YOLO / Mask R-CNN)"]
+    DET --> CROP["逐个检测区域<br/>裁剪与缩放"]
+    CROP --> CLS["分类器<br/>(ConvNeXt-Tiny)"]
+    CLS --> AGG["聚合<br/>检测与类别"]
+    AGG --> SCHEMA["Pydantic<br/>校验"]
+    SCHEMA --> RESP["JSON 响应"]
 
-    REQ -.->|error| RESP
+    REQ -.->|错误| RESP
 
     style DET fill:#fef3c7,stroke:#d97706
     style CLS fill:#dbeafe,stroke:#2563eb
     style SCHEMA fill:#dcfce7,stroke:#16a34a
 ```
 
-İki model aşama pahalı, diğer beş aşama böceklerin yaşadığı yer.
+共七个阶段──两个模型阶段成本高,其他五个阶段则容易出现错误──
 
-### Pydantic ile veri sözleşmeleri
+### 使用 Pydantic 定义数据契约(Pydantic ile veri sözleşmeleri)
 
-Her model sınır bir tipleme nesne haline gelir. Bu sessiz başarısızlıkları yüksek sesli olanlara dönüştürür.
+Her modelin sınırı, bir nesne türüyle değişir, sessizlik başarısızlığa uğrar.
 
 ```
 Detection(
-    box: tuple[float, float, float, float],   # (x1, y1, x2, y2), absolute pixels
+    box: tuple[float, float, float, float],   # (x1, y1, x2, y2)，绝对像素坐标
     score: float,                              # [0, 1]
-    class_id: int,                             # from detector's label map
-    mask: Optional[list[list[int]]],           # RLE-encoded if present
+    class_id: int,                             # 来自检测器标签映射
+    mask_rle: Optional[str],                   # 若存在则为 RLE 字符串
 )
 
 PipelineResult(
@@ -65,39 +65,39 @@ PipelineResult(
 )
 ```
 
-Bir detektör kutuları geri döndüğünde `(cx, cy, w, h)`yerine`(x1, y1, x2, y2)`Pydantic'in onaylaması sınırda başarısız olur ve sessizce boş bölgeleri geri dönen bir akıntıyı düzeltmek yerine hemen öğrenirsiniz.
+Eğer test cihazı geri döner `(cx, cy, w, h)`格式边界框,而非 `(x1, y1, x2, y2)`...Pydantic sınavı sınırda başarısız olur, boş bölgeye geri dönmek için neden sessizce kesmek yerine hemen fark etmeni sağlar.
 
-### Gecikme nerede gider
+### 延迟花在哪里 (Gelip giden yer)
 
-Neredeyse her görüş hattında üç gerçek var:
+Neredeyse tüm videolar üç gerçeğe uyuyor:
 
-1. **Preprocessing is often the biggest single block.**JPEG'leri çözmek, renk boşluklarını dönüştürmek, 'yi yeniden boyutlandırmak bunlar CPU'ya bağlı ve unutulması kolay.
-2. **The detector dominates GPU time.**GPU zamanının %70-90'ı tespit ön geçidinde.
-3. **Postprocessing (NMS, RLE encode/decode) is cheap on GPU, expensive on CPU.**Her zaman gerçek hedefe profil.
+1. **预处理通常是开销最大的单个环节。**JPEG 解码、色空间转换、缩放都受CPU 限制,而且易被忽略──
+2. **检测器占据大部分 GPU 时间。**GPU'nun %70-90%'ı test yapmadan önce yayılmaya geçiyor.
+3. **后处理在 GPU 上便宜，在 CPU 上昂贵。**İçeriyor: Non-Maximum Suppression,NMS) 游程编码(Run-Length Encoding,RLE) 编解码──始终在实际目标上分析性能──
 
-Paylaşımı bilmek optimizasyonu öncelikli bir listeye dönüştürüyor.
+Zamanın dağılmasını anlamak, optimize çalışmalarını öncelikli olarak çıkarmak için.
 
-### Başarısızlık modları
+### 失效模式 (Kahraman modları)
 
-- **Empty detections**- Boş listesi geri gönder, çökme.
-- **Out-of-bounds boxes** Kırtmadan önce resmin boyutuna sıkış.
-- **Tiny crops** sınıflandırıcının en az girişinden küçük kutular için sınıflandırmayı atlayın.
-- **Corrupt upload** 500 değil, belirli bir hata kodu ile 400 cevap.
-- **Model load failure** servis başlatılmasında başarısız olur, ilk istek üzerine değil.
+- **空检测结果（Empty detections）**: Return空列表, do not collapse,并记录日志。
+- **越界框（Out-of-bounds boxes）**: 剪前将坐标限制在图像尺寸内──
+- **过小裁剪（Tiny crops）**: sınır çerçevesinden küçük sınıflandırma en az giriş yaparken, atlamak için sınıflandırma
+- **损坏上传（Corrupt upload）**Bu da bir hata.
+- **模型加载失败（Model load failure）**:: ilk istek beklemek yerine, servis başlatılmasında başarısızlık
 
-Bir üretim boru hattı bunların her birini generiği yazmadan ele alır `try/except`Her başarısızlık bir isimli kod ve bir cevap alır.
+Üretim akımları, başarısızlıkların gizli olduğunu yazmak yerine, birer birer işlenmelidir.`try/except`❖ Her başarısızlığın bir hatası vardır.
 
-### Toplama
+### 批处理(batching)
 
-Bir üretim hizmeti birden fazla müşteriye hizmet verir. İstekler arasında parti tespitleri ve sınıflandırmalar geçişin kat katını artırır. İşlem: bir parti doldurulmasını beklemekten ekstra gecikme. Tipik kurulum: 20 ms'a kadar talepler toplamak, partiyi bir araya getirmek, işleme, cevapları dağıtmak. `torchserve`ve `triton`Bu, kendi kendi mikro-batcherlerini kullanan, öngörülebilir yüklü küçük servisler için doğaldır.
+Üretim hizmetleri birden fazla müşteriye yöneliktir. Bişirimler arasında toplu olarak yapılan denetim ve sınıflandırma, topluğunu artırabilir.`torchserve`ile`triton`Çekilmek için küçük bir servis.
 
 ```figure
 v4-vision-pipeline
 ```
 
-## Yapın
+## 动手构建(Build It)
 
-### Adım 1: Veriler için sözleşmeler
+### 第 1 步:数据契约(Adım 1: Veri sözleşmeleri)
 
 ```python
 from pydantic import BaseModel, Field
@@ -124,9 +124,9 @@ class PipelineResult(BaseModel):
     inference_ms: float
 ```
 
-Beş saniyelik kod ciddi bir boru hattında bir saatlik bir defektörlük tasarruf eder.
+️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️
 
-### Adım 2: En az bir boru hattı sınıfı
+### 第 2 步: minimum Pipeline 类(Adım 2: Minimum Pipeline sınıfı)
 
 ```python
 import time
@@ -215,9 +215,9 @@ class VisionPipeline:
         )
 ```
 
-Her arayüz yazılır. Her başarısızlık yolu belirli bir yönetim kararı vardır.
+Her bir bağlantının bir türü vardır, her bir başarısızlık yolunun belirli bir çözüm yolu vardır.
 
-### Adım 3: Bir dedektör ve sınıflandırıcı telleştir
+### 第 3 步:连接检测器与分类器(Adım 3: Bir dedektör ve bir sınıflandırıcı telleştirin)
 
 ```python
 from torchvision.models.detection import maskrcnn_resnet50_fpn_v2
@@ -236,7 +236,7 @@ result = pipe.run(test_image, image_id="demo")
 print(result.model_dump_json(indent=2)[:500])
 ```
 
-### 4. Adım: FastAPI hizmeti
+### 第 4 步:FastAPI 服务(Adım 4: FastAPI hizmet)
 
 ```python
 from fastapi import FastAPI, UploadFile, HTTPException
@@ -265,9 +265,9 @@ async def detect_endpoint(file: UploadFile):
     return result.model_dump()
 ```
 
-Çabuk koş .`uvicorn main:app --host 0.0.0.0 --port 8000`- Test .`curl -F 'file=@dog.jpg' http://localhost:8000/detect`- Evet .
+Kullanım`uvicorn main:app --host 0.0.0.0 --port 8000`运行。使用 `curl -F 'file=@dog.jpg' http://localhost:8000/detect`测试──
 
-### Adım 5: Boru hattını işaretleyin
+### 第 5 步:流水线基准测试(Adım 5: Boru hattını işaretle)
 
 ```python
 import time
@@ -306,49 +306,49 @@ def benchmark(pipe, num_runs=20, image_size=(400, 600)):
         print(f"{stage:12s}  p50={times[len(times)//2]:7.1f} ms  p95={times[int(len(times)*0.95)]:7.1f} ms")
 ```
 
-CPU'da tipik çıkış: önceden işleme ~ 3 ms, 300-500 ms algılama, 20-40 ms sınıflandırma, toplam 350-550 ms. GPU'da algılama 20-40 ms'dir ve önceden işleme + sınıflandırma göreceli olarak daha önemli olmaya başlar.
+CPU'nun tipik çıkışı: önceden işleme yaklaşık 3 milisaniye, inceleme 300-500 milisaniye, sınıf 20-40 milisaniye, toplam 350-550 milisaniye.
 
-## Kullan
+## 实际使用(Yapın)
 
-Üretim şablonları aynı yapıya birleşiyor, artı:
+生产模板 trend towards the same structure,并增加以下内容:
 
-- **Model versioning** cevapta her zaman model adı ve ağırlıkları kaydet.
-- **Per-request trace IDs** Her istek için her aşama zamanlamasını kaydet, böylece yavaş cevapları aşamalarla ilişkilendirebilirsiniz.
-- **Fallback path** sınıflandırıcı sona erirse, tüm talebi başarısız etmek yerine sınıflandırma yapmadan tespitleri geri gönderin.
-- **Safety filters** NSFW / PII filtreleri, tepki hizmeti terk etmeden önce sınıflandırmadan sonra çalıştırılır.
-- **Batch endpoint** a `/detect_batch`Toplu işleme için görüntü URL listesi kabul edilmesi.
+- **模型版本管理（Model versioning）**:始终在响应中记录模型名称与权重哈希──
+- **逐请求跟踪 ID（Per-request trace IDs）**Bu nedenle, bu süreçte, her bir istek için yavaşça cevap verilmiştir.
+- **降级路径（Fallback path）**Bu yüzden, bu sorunun başarısız olmasını sağlamak yerine, tekrar tekrar sorgulamayı başaramaya çalışın.
+- **安全过滤器（Safety filters）**:不宜工作场所内容(Not Safe for Work,NSFW) ile kişisel olarak tanımlanabilir bilgi,PII)过在分类后、响应离开服务前运行。
+- **批量端点（Batch endpoint）**: 提供接受图像 URL 列表的 `/detect_batch`, toplu olarak işlenmesi için
 
-Üretim servisleri için,`torchserve`- Evet .`Triton Inference Server`ve`BentoML`İbadet, versiyon, ölçüm ve sağlık kontrollerini kontrol et.`FastAPI`İlk modeller ve küçük ölçekli ürünler için uygun.
+生产服务可用 `torchserve`- Evet.`Triton Inference Server`- Evet.`BentoML`, kutular açılır, toplama işlemi, sürüm yönetimi, etiketleme ve sağlık denetimi, orijinal ve küçük ölçekli ürünlerin doğrudan çalışması.`FastAPI`- Evet.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
+本课产 出:
 
-- `outputs/prompt-vision-service-shape-reviewer.md` bir görüntü hizmetinin sözleşme/ yanıt şekli ihlallerini gözden geçiren ve ilk kırılma hatasının adını veren bir istek.
-- `outputs/skill-pipeline-budget-planner.md` hedef gecikme ve geçiş verildiği için, her boru hattı aşamasına bir zaman bütçesi belirleyen ve hangi aşamasın bütçesini ilk kaçırılacağını belirleyen bir beceri.
+- `outputs/prompt-vision-service-shape-reviewer.md`Bu nedenle, bu konudaki bir diğer önemli nokta ise, bu konudaki bir diğer önemli nokta ise, bu konudaki bir diğer önemli nokta ise, bu konudaki bir diğer önemli nokta ise, bu konudaki bir diğer önemli nokta ise, bu konudaki bir diğer önemli nokta ise, bu konudaki bir diğer önemli nokta ise, bu konudaki bir diğer önemli nokta.
+- `outputs/skill-pipeline-budget-planner.md`Hedef gecikme ve toplama seviyesine göre, her su hattı aşamasında zaman bütçesi dağıtılması, hangi aşamasında en çok bütçeden fazla beceri belirlenmesi
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **(Easy)**Açık bir veri kümesinden 10 görüntü üzerinde boru hattını çalıştırın.
-2. **(Medium)**Maske çıkış alanını `Detection`JSON'un 10 nesnelik bir görüntü için bile 1 MB'den az olduğunu kontrol edin.
-3. **(Hard)**Sınıflandırıcının önüne bir mikro-batcher ekleyin: 10 ms'a kadar ürünleri toplayın, hepsini bir GPU çağrısında sınıflandırın, her istek başına sonuçlar gönderin.
+1. **（简单）**Herhangi bir açık veri kümesi 10 resim üzerinde çalıştırılır. Raporlama dönemlerinin ortalama zaman harcamaları ve her resim denetimi sayısının dağılımı.
+2. **（中等）**Çı`Detection`增加掩码输出字段,以 RLE编码──验证 Even images contain 10 目标, JSON also hold at 1MB 以下──
+3. **（困难）**Bitim işlemcilerin sayısı: en fazla 10 millimetrlik bir kesim çizgisini toplar, bir GPU'da tüm sınıfı kullanır ve istek üzerine sonuçları gönderir.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Pipeline | "The system" | An ordered chain of preprocessing, inference, and postprocessing steps with a typed interface between each pair |
-| Data contract | "The schema" | Pydantic / dataclass definitions that every stage input and output conforms to; catches integration bugs at the boundary |
-| Preprocessing | "Before the model" | Decoding, colour conversion, resizing, normalising; usually the biggest CPU time sink |
-| Postprocessing | "After the model" | NMS, mask resize, threshold, RLE encode; cheap on GPU, expensive on CPU |
-| Microbatcher | "Collect then forward" | Aggregator that waits a fixed window for multiple requests, runs a single batched forward pass |
-| Trace ID | "Request id" | Per-request identifier logged at every stage so slow requests can be traced end-to-end |
-| Failure code | "Named error" | Specific error code per failure class instead of generic 500; enables client retry logic |
-| Health check | "Readiness probe" | Cheap endpoint that reports whether the service can answer; loadbalancers rely on this |
+| 流水线（Pipeline） | “系统” | 预处理、推理、后处理的有序链条，相邻步骤间都有带类型接口 |
+| 数据契约（Data contract） | “模式” | 各阶段输入输出遵循的 Pydantic / dataclass 定义，在边界发现集成错误 |
+| 预处理（Preprocessing） | “模型之前” | 解码、颜色转换、缩放、归一化，通常是最大的 CPU 时间开销 |
+| 后处理（Postprocessing） | “模型之后” | NMS、掩码缩放、阈值处理、RLE 编码，在 GPU 上便宜，在 CPU 上昂贵 |
+| 微批处理器（Microbatcher） | “先收集再前向” | 在固定窗口内等待多个请求，再执行一次批量前向传播的聚合器 |
+| 跟踪 ID（Trace ID） | “请求 ID” | 在各阶段记录的逐请求标识，支持端到端追踪慢请求 |
+| 失败码（Failure code） | “具名错误” | 每类失败对应具体错误码，而非通用 500，支持客户端重试逻辑 |
+| 健康检查（Health check） | “就绪探针” | 低成本端点，报告服务能否响应；负载均衡器依赖它 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [Full Stack Deep Learning — Deploying Models](https://fullstackdeeplearning.com/course/2022/lecture-5-deployment/) üretim ML dağıtımının kanonik genel bakış
-- [BentoML docs](https://docs.bentoml.com) Batch, versiyon ve ölçümlerle hizmet çerçevesini
-- [torchserve docs](https://pytorch.org/serve/)PyTorch'in resmi hizmet kütüphanesi
-- [NVIDIA Triton Inference Server](https://developer.nvidia.com/triton-inference-server) Toplama ve çok model destekle yüksek üretim servisi
+- [全栈深度学习：模型部署](https://fullstackdeeplearning.com/course/2022/lecture-5-deployment/): Production Machine Learning Deployment'in klasik özetleri
+- [BentoML 文档](https://docs.bentoml.com): Satış işleme, sürüm yönetimi ve gösterge hizmet çerçevesini sunmak
+- [torchserve 文档](https://pytorch.org/serve/):PyTorch 官方服务库
+- [NVIDIA Triton 推理服务器](https://developer.nvidia.com/triton-inference-server): destekleme: çoklu üretim ve çoklu üretim

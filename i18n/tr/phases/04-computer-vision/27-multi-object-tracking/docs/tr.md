@@ -1,42 +1,42 @@
-# Çoklu Nesne Takip & Video belleği
+# 多目标跟踪与视频记忆 (Büyük nesne izleme ve video belleği)
 
-> Takip, tespit artı ilişki. Her çerçeveyi tespit edin. Bu çerçevenin tespitlerini son çerçevenin izlerine kimlik ile eşleştirin.
+> Following is testing added. Bir sonraki kontrol, bir sonraki kontrol, bir sonraki kontrol ve bir sonraki kontrol ile uyumlu olacaktır.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 06 (YOLO Detection), Phase 4 Lesson 08 (Mask R-CNN), Phase 4 Lesson 24 (SAM 3)
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 4 第 06 课（YOLO 检测）、阶段 4 第 08 课（Mask R-CNN）、阶段 4 第 24 课（SAM 3）
+**Time:** 约 60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Arama-aradan tespit ile sorgu tabanlı takip arasında ayrım yapın ve algoritma aileleri (SORT, DeepSORT, ByteTrack, BoT-SORT, SAM 2 hafıza takipçisi, SAM 3.1 Object Multiplex) isimlendirin.
-- Klasik izleme-iç tespit için IoU + Macar görevini sıfırdan uygula
-- SAM 2'nin hafıza bankasını ve neden IoU tabanlı ilişkiden daha iyi bir şekilde okluzyona karşı çalışırken açıklayın.
-- Üç takip ölçümünü okuyun (MOTA, IDF1, HOTA) ve belirli bir kullanım durumunda hangisinin önemli olduğunu seçin
+- 区分检测基追踪与查询基追踪,列举算法家族:SORT、DeepSORT、ByteTrack、BoT-SORT、SAM 2 记忆追踪器、SAM 3.1 Object Multiplex
+- Bu, bir ülkenin bir ülkesi olarak bilinen bir ülkenin bir ülkesi olarak bilinen bir ülkesi olarak bilinmektedir.
+- SAM 2'nin hafıza kütüphanesini ve neden IoU'ya dayalı bağlantılardan daha iyi bir şekilde işlediğini açıklayın.
+- 读懂三种跟踪标标(MOTA、IDF1、HOTA), kullanımı örneğine göre önemli gösterge seçin
 
-## Sorun
+## 问题(Problem)
 
-Bir detektor, nesnelerin tek bir çerçeve içinde nerede olduğunu söyler.`t`Çerçeve içinde bir tespit ile aynı nesne.`t-1`Bu olmadan, bir çizgiyi geçen nesneleri sayamazsınız, bir topun bir kapanış yoluyla takip edemezsiniz, ya da "4. araba 8 saniye boyunca pistteydi" bilemezsiniz.
+Sınavcı, nesneyi nerede bulduğunu söyler, takipçi, seni söyler.`t` نىڭ哪条检测与第 `t-1`'ın denetimi aynı nesneye ait. 'in takip edilmemesi, nesneyi kontrol edemediği, 'in karanlıkta sürekli takip edilmesi veya 4'in arabaların yolda 8 saniye durduğunu belirlemesi
 
-Takip, her video ile ilgili ürün için gereklidir: spor analizi, izleme, otonom sürüş, tıbbi video analizi, vahşi yaşam izleme, kelime işaretleri sayımı. Temel yapı taşları paylaşılan: bir çerçeve detektörü, bir hareket modeli (Kalman filtre veya daha zengin bir şey), bir ilişki adım (Hungary algoritması IoU / cosine / öğrenilen özellikler) ve bir track yaşam döngüsü (doğum, güncelleme, ölüm).
+Following tüm video yönündeki ürünler için çok önemlidir: spor analizleri, denetimleri, otomatik sürüşleri, tıbbi video analizleri, vahşi hayvanların denetimleri, yazılı işaret sayıları.
 
-2026 iki yeni model getirdi: **SAM 2 memory-based tracking**(gerçekli bir hareket modeli yerine özellik hafızası) ve **SAM 3.1 Object Multiplex**Bu ders önce klasik yığın, sonra da hafıza tabanlı yaklaşımı yürür.
+2026 yılı iki yeni model getirecek:**SAM 2 基于记忆的跟踪（Memory-based Tracking）**,                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             **SAM 3.1 对象多路复用（Object Multiplex）**, aynı kavramın büyük bir miktarı için ortak anıları kullanmak.
 
-## Anlaşım
+## 核心概念(Köncept)
 
-### İzleme-içinde tespit
+### 基于检测的跟踪 (Bazı kontrolden takip)
 
 ```mermaid
 flowchart LR
-    F1["Frame t"] --> DET["Detector"] --> D1["Detections at t"]
-    PREV["Tracks up to t-1"] --> PREDICT["Motion predict<br/>(Kalman)"]
-    PREDICT --> PRED["Predicted tracks at t"]
-    D1 --> ASSOC["Hungarian assignment<br/>(IoU / cosine / motion)"]
+    F1["第 t 帧"] --> DET["检测器"] --> D1["第 t 帧检测"]
+    PREV["截至 t-1 的轨迹"] --> PREDICT["运动预测<br/>（卡尔曼）"]
+    PREDICT --> PRED["第 t 帧预测轨迹"]
+    D1 --> ASSOC["匈牙利分配<br/>（IoU / 余弦 / 运动）"]
     PRED --> ASSOC
-    ASSOC --> UPDATE["Update matched tracks"]
-    ASSOC --> NEW["Birth new tracks"]
-    ASSOC --> DEAD["Age unmatched tracks; delete after N"]
-    UPDATE --> NEXT["Tracks at t"]
+    ASSOC --> UPDATE["更新已匹配轨迹"]
+    ASSOC --> NEW["创建新轨迹"]
+    ASSOC --> DEAD["累加未匹配时长；超过 N 后删除"]
+    UPDATE --> NEXT["第 t 帧轨迹"]
     NEW --> NEXT
     DEAD --> NEXT
 
@@ -45,64 +45,64 @@ flowchart LR
     style NEXT fill:#dcfce7,stroke:#16a34a
 ```
 
-2026'da karşılaştığınız her izleyici bu döngüde bir değişiklik.
+2026 yılında karşılaştığınız her tür takip cihazı, bu döngünün bir parçasıdır.
 
-- **SORT**(2016): Kalman filtre + IoU Macar. Basit, hızlı, görünümsüz bir model.
-- **DeepSORT**(2017): SORT + bir CNN tabanlı görünüm özelliği (ReID gömülmesi).
-- **ByteTrack**(2021): düşük güven tespitlerini ikinci bir aşama olarak ilişkilendirir; MOT17'de en iyi performans gösteren özellikler dışında görünüş özellikleri gerekmez.
-- **BoT-SORT**(2022): Byte + kamera hareketi tazminatı + ReID.
-- **StrongSORT / OC-SORT** Daha iyi hareket ve görünümlü ByteTrack soyları.
+- **SORT**(2016): Karlmann 波器与 IoU 匈牙利分配──简单、快速,没有外观模型──
+- **DeepSORT**(2017):SORT 加每条轨迹基于卷积神经网络 (Convolutional Neural Network,CNN) 之外观特征,即重识别 (重识别) (Çeşitleme, ReID) 嵌入──更善于处理交叉──
+- **ByteTrack**(2021): İkinci aşama关联低信度检测; 无需外观特征,却在MOT17 上名列前──
+- **BoT-SORT**(2022):Byte 加相机运动补偿与 ReID──
+- **StrongSORT / OC-SORT**:ByteTrack'in son yöntemleri, hareket ve görünüm işlemeyi geliştirmek
 
-### Kalman filtre bir paragraf
+### Bir paragraf içinde Kalman filtre)
 
-Kalman filtreyi bir iz halinde tutar .`(x, y, w, h, dx, dy, dw, dh)`Her çerçeveye göre,**predict**O zaman sabit hız modeli kullanan devlet **update**Güncelleme, tahmin belirsizliği yüksek olduğunda tespite daha fazla güvenir. Bu, düzgün bir yoldur ve kısa bir kapanış boyunca bir iz devam etme yeteneğini sağlar (1-5 çerçeve).
+Kalman Filteri , her yolun korunması için`(x, y, w, h, dx, dy, dw, dh)`及协方差──每先用速模型**预测（Predict）**status,再用匹配检测**更新（Update）**△ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △                                    
 
-Her klasik izleyici hareket tahmin adımında Kalman filtre kullanır.
+Tüm klasik takip cihazları Carlman'ın kontrol cihazı kullanıyor.
 
-### Macar algoritması
+### 匈牙利算法 (Macaristanlı algoritma)
 
-Bir `M x N`maliyet matrisi (yollar x tespitler), toplam maliyeti en aza indirgenen bir-bir görevi bul.`1 - IoU(track_bbox, detection_bbox)`O(((M+N) ^3); M, N için ~ 1000'e kadar Python'da yeterince hızlıdır `scipy.optimize.linear_sum_assignment`- Evet .
+- Evet .`M x N`代价矩阵 (轨迹数乘检测数), 代价总数最小的分配――代价通常为 代价总数最小的分配――代价通常为 代价总数为 代价总数为 代价总数为 代价总数为 代价总数为 代价总数为 代价总数为 代价总数为 代价总数为 代价总数为 代价总数为 代价总数为 代价总数为 代价总数为 代价总数为 代价总数为 代价总数为 代价总数为 代价总数为 代价总数为 代价总数为 代价总数为 代价总数为 代价总数为 代价总数为 代价总数为 代价总数为 代价总数为 代价总数为 代价总数为 代价`1 - IoU(track_bbox, detection_bbox)`, veya dış görünüş özelliklerinin 负余弦相似度──运行时间为 $O((M+N)^3)$- Evet .$M, N$1000'den fazla değil. Python'un ortalaması.`scipy.optimize.linear_sum_assignment`运行已足够快――
 
-### ByteTrack'in anahtar fikri
+### ByteTrack'ın anahtar düşüncesi
 
-Standart izleyici düşük güven tespitlerini düşürür (< 0, 5).**second-stage candidates**: Trailerleri yüksek güvenli tespitlerle eşleştirdikten sonra eşsiz trailer, düşük güvenli tespitlerle biraz gevşek bir IoU eşiği ile eşleştirmeye çalışırlar.
+标准跟踪器丢弃低置信度检测(< 0.5) ・・・ByteTrack**第二阶段候选（Second-stage Candidates）**: Trajeyle yüksek güvenle testleştikten sonra, uyumsuz trajeyle biraz daha rahat bir IoU  değerini düşük güvenle testleşmeye çalışmak, böylece kısa bir süreli bir kapalılıktan sonra takip etmeyi yeniden başlatmak, yakınında bulunan kimlik değişimini azaltmak için.
 
-### SAM 2 hafıza tabanlı izleme
+### SAM 2 基于记忆的跟踪(SAM 2 hafıza tabanlı takip)
 
-SAM 2 bir **memory bank**Bir çerçeve üzerinde bir istasyon (klik, kutu, metin) verildiğinde, istasyon hafıza içine kodlanır. Sonraki çerçevelerde, hafıza yeni çerçeve özelliklerine karşı çapraz olarak katılır ve dekodör yeni çerçeve içinde aynı istasyon için bir maska üretir.
+SAM 2                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            **记忆库（Memory Bank）**处理视频──给定一上的提示(点击、边界框或掩码), o örnekleri hatıra içiye kodlayacaktır──后续通过记忆与新特征的交叉注意,解码出同一例在新中的掩码──
 
-Kalman filtre yok, Macar görev yok.
+无需卡尔曼波器,也无需匈牙利分配,关联隐含在记忆注意力操作中──
 
-Avantajlar:
-- Büyük okluzyona kadar sağlam (hatırlatma birçok çerçeve üzerinde örnek kimliğini taşır).
-- SAM 3'ün metin uyarıları ile birleştirildiğinde açık kelime kaynağı.
-- Ayrı bir hareket modeli olmadan çalışır.
+优点:
+- Bu durumun bir çok örneği vardır.
+- SAM 3 文本提示结合时支持开放词表──
+- 无需独立运动模型──
 
-Eksiler:
-- Çok nesneyi izlemek için ByteTrack'dan daha yavaş.
-- Hatıra bankası büyüyor; bağlam penceresini sınırlıyor.
+缺点:
+- Bir sürü şey takip ediyor.
+- Hatırlatma kütüphanesi büyür, kısıtlamalar aşağıdaki pencerede.
 
-### SAM 3.1 Nesne Çoklu
+### SAM 3.1 对象多路复用(SAM 3.1 Obyekt Çoklu)
 
-Önceki SAM 2 / SAM 3 izleme, her örnekte ayrı bir bellek bankasını tutar. 50 nesne için, 50 bellek bankası. Object Multiplex (Mart 2026) onları bir ortak bellek olarak çökertir.**per-instance query tokens**- Farklı durumlarda maliyet ölçekleri alt-linear olarak değişir.
+Önceki SAM 2 / SAM 3 her bir örnek için bağımsız hafıza kütüphanesi, 50 ობიექტი 50 ობიექტიye ihtiyaç duyar.**逐实例查询词元（Per-instance Query Tokens）**                                                                                                                                                                                                                                                              
 
-2026'da kalabalık izleme için yeni standart çoklu: konser kalabalıkları, depo işçileri, trafik kavşağı.
+Çoğu yol tekrar kullanımı, 2026 yılında bir grup insan takip yeni bir uyarı programı, konser konserler için uygulanır.
 
-### Bilmeniz gereken üç metrik
+### 必須了解的三个指标 (bilmesi gereken üç metrik)
 
-- **MOTA (Multi-Object Tracking Accuracy)** 1 - (FN + FP + ID anahtarları) / GT. Hata tipi ile ağırlaştırılmış; tespit ve ilişki hatalarını birleştiren tek bir metrik.
-- **IDF1 (ID F1)** ID doğruluğu ve hatırlama konusunda uyumlu ortalama. Özellikle her yerçekim gerçeği izinin zaman içinde kimliğini ne kadar iyi koruduğuna odaklanır.
-- **HOTA (Higher Order Tracking Accuracy)** Deteksi doğruluğu (DetA) ve ilişki doğruluğu (AssA) olarak parçalanır. 2020'den beri topluluk standardı; en kapsamlı.
+- **多目标跟踪准确率（Multi-Object Tracking Accuracy，MOTA）**: (FN + FP + ID anahtarları) / GT── hata tipi olarak, kontrol ve bağlantı başarısızlığı karışımı tek bir gösterge oluşturur.
+- **身份 F1（ID F1，IDF1）**Bu, bir kişinin gerçek değerini belirlemesi için daha uygun olan bir görevdir.
+- **高阶跟踪准确率（Higher Order Tracking Accuracy，HOTA）**Bu, 2020 yılından beri en geniş çapta uygulanan topluluk standartıdır.
 
-İzleme için (kim kim): IDF1 rapor ettiğiniz şeydir. Spor analitiği için (sayım kartları için): HOTA. Genel akademik karşılaştırma için: HOTA.
+监控场景关心谁是谁,报告 IDF1──体育分析,例如统计传球,报告 HOTA──一般学术比较也使用HOTA──
 
 ```figure
 cv3-track-assoc
 ```
 
-## Yapın
+## 动手构建(Build It)
 
-### Adım 1: IoU tabanlı maliyet matrisi
+### 第 1 步: 基于 IoU 的代价矩阵(Adım 1: IoU tabanlı maliyet matrisi)
 
 ```python
 import numpy as np
@@ -126,9 +126,9 @@ def bbox_iou(a, b):
     return inter / np.clip(union, 1e-8, None)
 ```
 
-### Adım 2: Minimum SORT tarzı izleyici
+### 第 2 步:最简 SORT 风格跟踪器(Adım 2: Minimum SORT tarzı izleyici)
 
-Kalman'ın sabit sabit hız tahminini kısaca atlattık  burada basit bir IoU ilişkisini kullanıyoruz; üretimde Kalman tahmininin önemli olduğu.`sort`Python paketi tam versiyonu sağlar.
+Bu nedenle, bu programın en son olarak kullanılması gereken bir programdır.`sort`包提供完整版本──
 
 ```python
 from scipy.optimize import linear_sum_assignment
@@ -186,9 +186,9 @@ class SimpleTracker:
         return [(t.id, t.bbox) for t in self.tracks]
 ```
 
-60 satır. Her çerçeve tespitleri alır, her çerçeve iz kimliklerini gönderir. Gerçek sistemler Kalman tahminini, ByteTrack'in ikinci aşamalı tekrar eşleşmesini ve görünüm özelliklerini ekler.
+60 行 Kodu alım, kontrol, dönüş, yol belirleme.
 
-### Adım 3: Sintez trajektör testi
+### 第 3 步:合成轨迹测试(Adım 3: Sentetik yoldaki test)
 
 ```python
 def synthetic_frames(num_frames=20, num_objects=3, H=240, W=320, seed=0):
@@ -210,9 +210,9 @@ for f, dets in enumerate(synthetic_frames()):
     tracks = tracker.step(dets, f)
 ```
 
-Düz çizgilerde hareket eden üç nesne, kimliklerini 20 çerçeve boyunca tutmalıdır.
+Üç düz çizgi hareketinde bulunan nesneler, tüm 20'de kendi özgünlerini korumakla görevlidirler.
 
-### 4. Adım: Kimlik anahtarı metrikası
+### 第 4 步:标识切换指标(Adım 4: Kimlik-ağışlayıcı metrik)
 
 ```python
 def count_id_switches(tracks_per_frame, gt_per_frame):
@@ -239,56 +239,56 @@ def count_id_switches(tracks_per_frame, gt_per_frame):
     return switches
 ```
 
-Bu basitleştirilmiş bir IDF1 yanlısı metriktir: bir yer gerçekliği nesnesinin verilen öngörülen iz kimliğini kaç kez değiştirdiğini sayın. Gerçek MOTA / IDF1 / HOTA araçları `py-motmetrics`ve `TrackEval`- Evet .
+Bu, IDF1 ile ilgili basitleştirme göstergesidir: Statistik gerçek değer nesnelerin dağıtıldığı tahmin yolu belirlemesi değişimi kaç kez.`py-motmetrics`和 `TrackEval`- Evet.
 
-## Kullan
+## 实际应用(Use It)
 
-2026 yılında üretim izleyicileri:
+2026 yıl üretim takipçisi:
 
-- `ultralytics` YOLOv8 + ByteTrack / BoT-SORT içe kurulmuş. `results = model.track(source, tracker="bytetrack.yaml")`- Default.
-- `supervision`(Roboflow)  ByteTrack kaplamaları ve notlama araçları.
-- SAM 2 / SAM 3.1  hafıza tabanlı izleme üzerinden `processor.track()`- Evet .
-- Özel yığın: Detektor (YOLOv8 / RT-DETR) + `sort-tracker`- Ne ?`OC-SORT`- Ne ?`StrongSORT`- Evet .
+- `ultralytics`:内置 YOLOv8 + ByteTrack / BoT-SORT, kullan `results = model.track(source, tracker="bytetrack.yaml")`, is default selection.
+- `supervision`(Roboflow):ByteTrack 封装与标注工具──
+- SAM 2 / SAM 3.1: geçiyor`processor.track()`追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追踪 追
+- Özdefini tekni:检测器(YOLOv8 / RT-DETR)加 `sort-tracker`- Ne ?`OC-SORT`- Ne ?`StrongSORT`- Evet.
 
-Seçim:
+选型:
 
-- Yürüyenler / arabalar / kutular 30+ fps: **ByteTrack with ultralytics**- Evet .
-- Bir sınıfın kalabalıkta olduğu birçok örnek:**SAM 3.1 Object Multiplex**- Evet .
-- Tanıdıcı görünümlü ağır okluzyonlar: **DeepSORT / StrongSORT**(ReID özellikleri).
-- Spor / karmaşık etkileşimler: **BoT-SORT**veya öğrenilmiş takipçiler (MOTRv3).
+- Hızlı bir şekilde, 30 saniye sonra,**ultralytics 中的 ByteTrack**- Evet.
+- Popüler gruplardaki aynı sınıfların büyük sayıda örneği:**SAM 3.1 Object Multiplex**- Evet.
+- 遮严重 ama görünüşü tanınabilir:**DeepSORT / StrongSORT**,ReID Özellikleri kullanın
+- Spor veya kompleks:**BoT-SORT**Ya da öğrenmek için takip cihazı.
 
-## Gönder
+## 交付产物(Gemiş Ol)
 
-Bu ders şunları ortaya çıkarır:
+本课产 出:
 
-- `outputs/prompt-tracker-picker.md` SORT / ByteTrack / BoT-SORT / SAM 2 / SAM 3.1'i seçer.
-- `outputs/skill-mot-evaluator.md` MOTA / IDF1 / HOTA için yeraltı gerçeği izlerine karşı tam bir değerlendirme harnesini yazıyor.
+- `outputs/prompt-tracker-picker.md`:ScenarioType、遮模式和延迟预算, SORT、ByteTrack、BoT-SORT、SAM 2 veya SAM 3.1─yi seçin.
+- `outputs/skill-mot-evaluator.md`:编写完整评估框架,对照真值轨迹计算 MOTA、IDF1 和 HOTA。
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **(Easy)**Yapay izleyiciyi yukarıda 3, 10 ve 30 nesne ile çalıştırın. Her durumda kimlik kimliği anahtarı sayısını bildirin.
-2. **(Medium)**Birleştirme öncesi Kalman tahmin adım sabit hız ekleyin. Kısa (2-3 çerçeve) okluzyonların artık kimlik anahtarlarına neden olmadığını gösterin.
-3. **(Hard)**SAM 2' nin hafıza tabanlı izleyicisini entegre edin (den `transformers`Hem SimpleTracker hem de SAM 2'yi 30 saniyelik bir kalabalığın klipinde çalıştırın ve 5 önemli kişi için yeraltı gerçek kimliklerini elle etiketlemekle kimlik değiştiricilerini sayarak karşılaştırın.
+1. **（简单）**Bu tür 3 ̊10 ̊30 nesneyi kullanarak, yukarıdaki yapılmış takip cihazını kullanarak, kendi kimlik değişimlerini rapor edin ve basit bir şekilde IoU 关联 关联 失效的位置的位置的找出.
+2. **（中等）**Bu nedenle, bu durumun bir sonraki döneminde, bir süreliğine daha fazla bilgi verilmeye devam edecektir.
+3. **（困难）**- Evet .`transformers`集成 SAM 2'nin anıları takip eden cihazı alternatif arka uç olarak kullanılır. 30 saniyelik bir insan grubu bölümünde SimpleTracker ve SAM 2'yi ayrı ayrı kullanır.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Tracking-by-detection | "Detect then associate" | Per-frame detector + Hungarian assignment on IoU / appearance |
-| Kalman filter | "Motion predict" | Linear dynamics + covariance for smooth track predictions and occlusion handling |
-| Hungarian algorithm | "Optimal assignment" | Solves the minimum-cost bipartite matching problem; `scipy.optimize.linear_sum_assignment` |
-| ByteTrack | "Low-confidence second pass" | Re-match unmatched tracks to low-confidence detections to recover short occlusions |
-| DeepSORT | "SORT + appearance" | Adds a ReID feature for cross-frame matching; better for ID preservation |
-| Memory bank | "SAM 2 trick" | Per-instance spatio-temporal features stored across frames; cross-attention replaces explicit association |
-| Object Multiplex | "SAM 3.1 shared memory" | Single shared memory with per-instance queries for fast many-object tracking |
-| HOTA | "Modern tracking metric" | Decomposes into detection and association accuracy; community standard |
+| 基于检测的跟踪（Tracking-by-detection） | “先检测再关联” | 逐帧检测器，加基于 IoU 或外观的匈牙利分配 |
+| 卡尔曼滤波器（Kalman Filter） | “运动预测” | 用线性动力学与协方差实现平滑轨迹预测和遮挡处理 |
+| 匈牙利算法（Hungarian Algorithm） | “最优分配” | 求解最小代价二分图匹配，使用 `scipy.optimize.linear_sum_assignment` |
+| ByteTrack | “低置信度第二轮” | 将未匹配轨迹与低置信度检测重新匹配，在短暂遮挡后恢复跟踪 |
+| DeepSORT | “SORT 加外观” | 加入 ReID 特征进行跨帧匹配，更善于保持标识 |
+| 记忆库（Memory Bank） | “SAM 2 技巧” | 跨帧保存各实例时空特征，用交叉注意力替代显式关联 |
+| 对象多路复用（Object Multiplex） | “SAM 3.1 共享记忆” | 单个共享记忆配合逐实例查询，快速跟踪大量对象 |
+| 高阶跟踪准确率（Higher Order Tracking Accuracy，HOTA） | “现代跟踪指标” | 分解为检测与关联准确率，是社区标准 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [SORT (Bewley et al., 2016)](https://arxiv.org/abs/1602.00763) minimum izleme-içinde tespit kağıdı
-- [DeepSORT (Wojke et al., 2017)](https://arxiv.org/abs/1703.07402) görünüm özelliğini ekler
-- [ByteTrack (Zhang et al., 2022)](https://arxiv.org/abs/2110.06864) Düşük güven ikinci geçiş
-- [BoT-SORT (Aharon et al., 2022)](https://arxiv.org/abs/2206.14651) Kamera hareket tazminatı
-- [HOTA (Luiten et al., 2020)](https://arxiv.org/abs/2009.07736) Çürüyen izleme metrikası
-- [SAM 2 video segmentation (Meta, 2024)](https://ai.meta.com/sam2/) hafıza tabanlı izleyici
-- [SAM 3.1 Object Multiplex (Meta, March 2026)](https://ai.meta.com/blog/segment-anything-model-3/)
+- [SORT（Bewley 等，2016）](https://arxiv.org/abs/1602.00763): en basit test tabanlı takip makalesi
+- [DeepSORT（Wojke 等，2017）](https://arxiv.org/abs/1703.07402):加入外观特征
+- [ByteTrack（Zhang 等，2022）](https://arxiv.org/abs/2110.06864):低置信度 ikinci döngü uyum
+- [BoT-SORT（Aharon 等，2022）](https://arxiv.org/abs/2206.14651)Şirketin başı:
+- [HOTA（Luiten 等，2020）](https://arxiv.org/abs/2009.07736): parçalanabilir izleme göstergesi
+- [SAM 2 视频分割（Meta，2024）](https://ai.meta.com/sam2/)Hatıralara dayalı takip cihazı
+- [SAM 3.1 对象多路复用（Meta，2026 年 3 月）](https://ai.meta.com/blog/segment-anything-model-3/)

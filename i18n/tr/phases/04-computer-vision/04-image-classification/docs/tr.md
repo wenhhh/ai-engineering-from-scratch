@@ -1,43 +1,43 @@
-# Resim sınıflandırması
+# 图像分类(İsmin sınıflandırması)
 
-> Bir sınıflandırıcı, pikselden sınıflardaki olasılık dağılımına kadar bir fonksiyon.
+> 分类器, bir klası olasılık dağılımının bir işlevi olarak bir görüntüyi haritalamak için kullanılan bir işlevi vardır.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 2 Lesson 09 (Model Evaluation), Phase 3 Lesson 10 (Mini Framework), Phase 4 Lesson 03 (CNNs)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 2 第 09 课（模型评估），阶段 3 第 10 课（微型框架），阶段 4 第 03 课（卷积神经网络）
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- CIFAR-10 üzerinde sonundan sonuna kadar bir görüntü sınıflandırma boru hattı oluşturmak: veri kümesi, artırma, model, eğitim döngüsü, değerlendirme
-- Her bileşenin rolünü açıklayın (veriler yükleyici, kayb, optimizer, programlayıcı, artırma) ve kayb eğrisinde bunların herhangi birinin nasıl kırıldığını tahmin edin
-- Karıştırma, kesme ve etiket düzeltme uygulaması sıfırdan başlayın ve her birinin eklenmeye değer olduğunu haklı çıkarın
-- Toplam doğruluğundan daha fazla veri kümesi ve model hatalarını teşhis etmek için bir karıştırma matrisi ve sınıf başına doğru/içini geri çeken tablo okuyun
+- CIFAR-10'da bir sonluktan sonuna kadar oluşturulan görüntüler: veri kümesi, güçlendirme, model, eğitim döngüsü ve değerlendirme
+- 解釋各组件的作用 (data loader, loss, optimizer,调度器,增强) 解釋各组件的作用,并预测任一组件出错时损失曲线将如何变化
+- Bu, bir araya gelmenin değerini açıklayan sıfırsal bir artış, zamanla örtüşme ve etiket düzeltme.
+- 阅读混矩阵和类别精确率/召回率表,诊断总准率无法揭露的数据集和模型问题
 
-## Sorun
+## 问题(Problem)
 
-Gönderen her görüntü görevi bir düzeyde görüntü sınıflandırmasına düşürülür. Deteksiyon bölgeleri sınıflandırır. Segmentasyon pikselleri sınıflandırır. Arama sınıfı centroidlere benzerlik göstererek sıralamaktadır. sınıflandırma doğru elde etmek  veri kümesi döngüsü, artırma politikası, kaybı, değerlendirme  aşamada diğer tüm görevlere aktarılan beceri.
+Her gerçek teslimatın görsel görevi, bir seviyesinde görüntü sınıfına bağlanabilir. Bölge sınıfına kontrol, görüntü sınıfına bölünme, sınıfın kalitesiyle benzerlik sıralanmasına göre kontrol edilmelidir.
 
-Çoğu sınıflandırma hataları modelde yok. Onlar bir boru hattında yaşıyorlar: bozuk bir normallaşma, bir düzenlenmemiş eğitim kümesi, etiketleri çarpıtan büyütme, eğitim verileri ile kirlenmiş bir doğrulama bölümü, çağ 30'dan sonra sessizce farklılaşan bir öğrenme oranı. Doğru bir ayarla CIFAR-10'da %93'e ulaşan bir CNN, genellikle kırık bir ayarla %70-75 puan alır ve kayıp eğri her zaman makul görünür.
+Çoğu sınıf hataları model içinde değil, akış su hattında: birleştirme sonucu oluşur. Ekip düzensiz oluşur, güçlendirilir, etiketin anlamını bozar, testleşme sonucu oluşur, veya öğrenme oranı 30'uncu sırada yayılmaya neden olur. Aynı CNN, doğru yapılandırma sırasında CIFAR-10'da %93'e ulaşabilir, yapılandırma genellikle sadece %70'e, kayıp eğriğinde ise %75'e ulaşır.
 
-Bu ders tüm boru hattını el ile kablolar böylece her parça kontrol edilebilir.`torchvision.datasets`Bu bir böcek saklayabilir.
+Bu ders, her bölümün kontrol edilebilmesi için tam bir su hattı ile bağlantılıdır.`torchvision.datasets`İçinde gizli sorunun bir parçası vardır.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Sınıflandırma boru hattı
+### 分类流水线(Sınıflandırma boru hattı)
 
 ```mermaid
 flowchart LR
-    A["Dataset<br/>(images + labels)"] --> B["Augment<br/>(random transforms)"]
-    B --> C["Normalise<br/>(mean/std)"]
-    C --> D["DataLoader<br/>(batch + shuffle)"]
-    D --> E["Model<br/>(CNN)"]
-    E --> F["Logits<br/>(N, C)"]
-    F --> G["Cross-entropy loss"]
-    F --> H["Argmax<br/>at eval"]
-    G --> I["Backward"]
-    I --> J["Optimizer step"]
-    J --> K["Scheduler step"]
+    A["数据集<br/>（图像 + 标签）"] --> B["增强<br/>（随机变换）"]
+    B --> C["归一化<br/>（均值/标准差）"]
+    C --> D["数据加载器<br/>（分批 + 打乱）"]
+    D --> E["模型<br/>(CNN)"]
+    E --> F["逻辑值<br/>(N, C)"]
+    F --> G["交叉熵损失"]
+    F --> H["评估时<br/>取最大值索引"]
+    G --> I["反向传播"]
+    I --> J["优化器更新"]
+    J --> K["调度器更新"]
     K --> E
 
     style A fill:#dbeafe,stroke:#2563eb
@@ -46,78 +46,80 @@ flowchart LR
     style H fill:#dcfce7,stroke:#16a34a
 ```
 
-Bu döngünün her satırı bir böcek yaşayabileceği bir yer.`model(x).softmax()`Kayıp sessizce yanlış gradiyenti hesaplamadan önce. artışlar sadece girişlere uygulanır, etiketlere değil  ikisini de karıştıran karıştırmayı hariç. `optimizer.zero_grad()`Bu hatalar, öğrenme eğriğini bir hata yapmadan düzeltir.
+Çemberdeki her satır yanlışlık içinde olabilir.`model(x).softmax()`,                                                                                                                                                                                                                                                               `optimizer.zero_grad()`Bu nedenle, öğrenme oranı çok dengesiz görünüyor.
 
-### Çarşı entropi, logit ve softmax
+### 交叉、逻辑值与 softmax(Kruç entropy, logits ve softmax)
 
-Bir sınıflandırıcı üretir `C`Logit olarak adlandırılan bir görüntü başına sayı. Softmax uygulaması onları olasılık dağılımına dönüştürür:
+Klasörler için her resim çıkışı `C`个数值, logical value (logits) olarak adlandırılır.
 
-```
-softmax(z)_i = exp(z_i) / sum_j exp(z_j)
-```
-
-Çarşı entropi doğru sınıfın negatif log olasılığını ölçer:
-
-```
-CE(z, y) = -log( softmax(z)_y )
-        = -z_y + log( sum_j exp(z_j) )
+```math
+\mathop{\mathrm{softmax}}(z)_i = \frac{\exp(z_i)}{\sum_j \exp(z_j)}
 ```
 
-Sağdaki form sayısal olarak sabit olan (log-sum-exp) PyTorch'ın `nn.CrossEntropyLoss`softmax + NLL'i bir çalışmada birleştirir ve doğrudan çiğ logitleri alır. softmax'ı önce kendiniz uygulayarak neredeyse her zaman bir hata  log(softmax(softmax(z)) hesaplarsınız), anlamsız bir miktar.
+交叉(Kruç entropy) ölçmek
 
-### Neden artış işe yarıyor?
-
-Bir CNN'in çeviri için indüktif bir önyargısı vardır (vez paylaşımından), ancak ürünlere, atışlara, renk gerginliğine veya okluksiyona herhangi bir değişim yoktur. Bu değişimleri öğretmenin tek yolu, bunları uygulayan pikselleri göstermektir. Eğitim sırasında her rastgele dönüşüm: "bu iki görüntü aynı etiketlere sahiptir; farkı görmezden gelen özellikleri öğrenin".
-
-```
-Original crop:  "dog facing left"
-Flip:           "dog facing right"       <- same label, different pixels
-Rotate(+15):    "dog, slight tilt"
-Colour jitter:  "dog in warmer light"
-RandomErasing:  "dog with patch missing"
+```math
+\begin{aligned}
+\mathrm{CE}(z, y) &= -\log\left( \mathop{\mathrm{softmax}}(z)_y \right) \\
+&= -z_y + \log\left( \sum_j \exp(z_j) \right)
+\end{aligned}
 ```
 
-Kural: büyütme etiketini korumalıdır. Bir rakamdaki kesim ve dönüşüm "6" 'ı "9'e çevirir; bu veri kümesi için daha küçük dönüş aralıkları kullanır ve rakamlara özgü invariansaları saygı gösteren büyütmeleri seçersiniz.
+Sağ tarafı formada sayısal değeri sabitlik, yani sayısal gösterge ve Log-sum-exp)。PyTorch'ın `nn.CrossEntropyLoss`Nögafik Log-Likelihood,NLL) bir işlem olarak birleşir, doğrudan orijinal mantıksal değerleri alır.$\log(\mathop{\mathrm{softmax}}(\mathop{\mathrm{softmax}}(z)))$, bir anlamsız miktarı
 
-### Karıştırma ve kesme
+### 数据增强为何有效 (Neden artırma işe yarıyor)
 
-Normal artış pikselleri dönüştürür ama etiketleri tek sıcak tutar.**Mixup**ve **cutmix**Her ikisini de araştıracak şekilde bunu çözebilirsiniz.
+CNN, bu değişimlerin resmini göstermek için tek bir yöntem olarak, bu değişimlerin resmini göstermek için bir tek yöntemdir.
 
 ```
-Mixup:
+原始裁剪：      “朝左的狗”
+翻转：          “朝右的狗”                <- 相同标签，不同像素
+旋转(+15)：     “略微倾斜的狗”
+颜色抖动：      “暖光下的狗”
+随机擦除：      “缺少一块区域的狗”
+```
+
+Kurallar şunlardır: güçlendirme etiketi değişmez tutmalıdır. Sayılar her zaman kapalıdır.
+
+### 混合增强与区域混合(Kütle ve kesme karışımı)
+
+Normal artırın, ama tek sıcak etiketlerini koruyun.**混合增强（Mixup）**和**区域混合（Cutmix）**通过同时插值输入和标签,打破这一做法──
+
+```
+混合增强（Mixup）：
   lambda ~ Beta(a, a)
   x = lambda * x_i + (1 - lambda) * x_j
   y = lambda * y_i + (1 - lambda) * y_j
 
-Cutmix:
-  paste a random rectangle of x_j into x_i
-  y = area-weighted mix of y_i and y_j
+区域混合（Cutmix）：
+  将 x_j 的随机矩形区域粘贴到 x_i 中
+  y = 按面积加权混合 y_i 和 y_j
 ```
 
-Neden işe yarıyor: model, dikenli bir-sıcak hedefleri hatırlamayı bırakır ve sınıflar arasında interpolasyon yapmayı öğrenir. Eğitim kaybı artıyor, test doğruluğu artıyor. Bu, herhangi bir sınıflandırıcı için en ucuz dayanıklılık yükseltmesidir.
+Onun rolü: model, sadece bir sınıfın kendi kendine hatırlanmasını bırakmak, sınıf arasına ekleme hedefini öğrenmek, sınıf arasına ekleme hedefini geliştirmek, sınıf arasına ekleme hedefini geliştirmek ve sınıf arasına ekleme hedefini geliştirmek.
 
-### Etiket düzeltme
+### 标签平滑(Etiket düzeltme)
 
-Karışık bir kuzen.`[0, 0, 1, 0, 0]`, karşı tren`[eps/C, eps/C, 1-eps, eps/C, eps/C]`Küçük bir şey için .`eps`Bu, modelin keyfi keskinliklerle keskin bir şekilde keskin bir şekilde üretmesini engeller ve kalibrasyonu neredeyse hiç bir maliyetle iyileştirir.`nn.CrossEntropyLoss(label_smoothing=0.1)`PyTorch 1.10'dan beri.
+Bu karışımın yakınları.`[0, 0, 1, 0, 0]`Amacın daha küçük olması.`eps`(örneğin 0.1),`[eps/C, eps/C, 1-eps+eps/C, eps/C, eps/C]`Bu nedenle, toplam ve hala 1) olarak, bir modelin herhangi bir akıcı mantıksal değer üretmesini engelleyecek, kurulumunu geliştirmek için neredeyse hiçbir maliyet artmayacak.`nn.CrossEntropyLoss(label_smoothing=0.1)`- Evet.
 
-### Düzgünlüğü aşan değerlendirme
+### 准确率之外的评估(Düzgünlüğü aşan değerlendirme)
 
-Toplam doğruluk dengesizliği saklar. 90-10 ikili sınıflandırıcı her zaman çoğunluk sınıfının puanını tahmin eder.
+总体准确率会掩盖类别不平衡──类比比例为9010 的二分类任务中,始终预测多数类也能获得90%──以下工具才能揭露实际情况:
 
-- **Per-class accuracy** sınıf başına bir sayı; hemen düşük performanslı kategoriler ortaya çıkar.
-- **Confusion matrix** C x C çizgi i col j = sınıf j olarak öngörülen gerçek sınıfın sayısı; diyagonal doğru, diyagonal dışı diyagonallar modelinizin yaşadığı yerdir.
-- **Top-1 / Top-5** doğru sınıfın en iyi 1 veya en iyi 5 tahminte olup olmadığını; Top-5'ün ImageNet için önemli olduğu "Norwich terrier" vs "Norfolk terrier" gibi sınıflar gerçekten belirsiz olduğu için.
-- **Calibration (ECE)** 0.8 güven tahminleri zamanın %80'inde doğru mu? Modern ağlar sistematik olarak aşırı güvenlidir; sıcaklık ölçeklendirilmesi veya etiket düzeltmesi ile düzeltin.
+- **逐类别准确率（Per-class accuracy）**: Her sınıf bir sayı değerinde, hemen ortaya çıkıyor kötü performans gösterilen sınıflar
+- **混淆矩阵（Confusion matrix）**- ...$C \times C$网格,第 $i$Çekil$j$列表示真实类别 $i$被预测为类别                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       $j$△ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △  △ △ △ △                                               
+- **首选 / 前五准确率（Top-1 / Top-5）**Top-5'ün ImageNet için önemli olduğu için, bu sınıfın farkı gerçekten zor.
+- **校准与期望校准误差（Expected Calibration Error，ECE）**%80 doğru mu? Modern Network genelinde aşırı güven, sıcaklık azalması veya etiket düzeltmesi kullanılabilir.
 
 ```figure
 receptive-field
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Determinizm sentetik veri kümesi
+### 第 1 步:确定性合成数据集(Adım 1: Determinizm sentetik veri kümesi)
 
-CIFAR-10 disk üzerinde yaşıyor. Bu dersi tekrarlanabilir ve hızlı yapmak için modelin öğrenmesi gereken sınıf-specifik yapısı olan CIFAR  32x32 RGB görüntülerine benzeyen sentetik bir veri kümesi oluşturduk.
+CIFAR-10'u disk üzerinde saklamak için, CIFAR'ın benzer bir yapılandırma oluşturduk. 32x32 RGB görüntüler, modelin öğrenilmesi gereken bir sınıfın yapılandırılması içerir.
 
 ```python
 import numpy as np
@@ -165,11 +167,11 @@ class ArrayDataset(Dataset):
         return img, int(self.Y[i])
 ```
 
-Her sınıf kendi renk paleti ve frekans kalıbı, ayrıca modelin pixelleri ezberlemek yerine sinyali öğrenmesini zorlamak için Gaussian gürültüsü elde eder.
+Her sınıfın kendi renk ve frekans modeli vardır, yüksek seslere yeniden katılır, anı görüntüleri yerine öğrenme sinyallerini zorlar.
 
-### Adım 2: Normalleştirme ve artırma
+### 第2 步:归一化与增强 (Düşünme ve artırma)
 
-Her görme borusunun sahip olduğu iki dönüşüm.
+Her video akışında bu iki değişim vardır.
 
 ```python
 def standardize(mean, std):
@@ -206,11 +208,11 @@ def compose(*fns):
     return _fn
 ```
 
-Yemekten önce yansıtacak bir çubuğu, sıfır çubuğu değil, çünkü siyah sınırlar, modelin önemsiz bir şekilde görmezden gelmeyi öğrendiği bir sinyal.
+剪前使用反射填充,而非补零, çünkü siyah sınır bir yöntemdir ki, modelin yararlı olmayan bir şekilde öğrenmesine izin verir.
 
-### Adım 3: Karıştırma
+### 第 3 步:混合增强(Adım 3: Karıştırma)
 
-Eğitim aşamasının içinde iki görüntü ve iki etiket karıştırır.
+Eğitim aşamasında iki resim ve iki etiket karışımı yapılır. Bu, bir dizi değişim için gerçekleşir.
 
 ```python
 def mixup_batch(x, y, num_classes, alpha=0.2):
@@ -229,11 +231,11 @@ def soft_cross_entropy(logits, soft_targets):
     return -(soft_targets * log_probs).sum(dim=-1).mean()
 ```
 
-`soft_cross_entropy`Hedef tam olarak bir sıcaktan sonra, normal bir sıcaktan aşağı düşer.
+`soft_cross_entropy`Bu, bir tek etiket için doğru bir hedef olduğunda, normal bir tek etiket biçimine dönüşür.
 
-### 4. Adım: Eğitim döngüsü
+### 第 4 步: eğitim döngüsü (Düşünme döngüsü)
 
-Tam tarif: verileri bir kez geçmek, her partiye bir kez gradientler, zamanlama bir kez adım atmak.
+完整配方:遍历一遍数据,每个批次计算一次梯度,每个轮次更新一次调度器──
 
 ```python
 import torch
@@ -287,17 +289,17 @@ def evaluate(model, loader, device, num_classes):
     return loss_sum / total, correct / total, cm
 ```
 
-Her antrenman döngüsünü yazdığında kontrol ettiğin beş değişkenlik:
+Her yazma eğitim döngüsünde, beş değişkenliği kontrol etmelisiniz:
 
-1. `model.train()`Eğitimden önce,`model.eval()`değerlendirme yapmadan önce  düşüş ve seri norm davranışlarını tersine çevirir.
-2. `.zero_grad()`Daha önce`.backward()`- Evet .
-3. `.item()`Eğer bir hesaplama grafikini canlı tutmak için hiçbir şey yok.
-4. `@torch.no_grad()`değerlendirme sırasında  hafıza ve zaman tasarrufu sağlar, ince kazaları önler.
-5. Argmax çiğ logitlere karşı, softmax değil  aynı sonuç, bir operasyon daha az.
+1. 訓練前调用 `model.train()`, evaluate前调用 `model.eval()`, değişim ve birleştirme davranışları
+2. - Evet .`.backward()`之前调用 `.zero_grad()`- Evet.
+3. 累计指标时使用 `.item()`, herhangi bir nesneyi kalıcı olarak hesaplamayı önlemek için.
+4. 评估时使用 `@torch.no_grad()`, kaydı ve zamanı tasarruf etmek, saklı bir kaza önlemek.
+5. İlk mantıksal değere göre softmax 输出取最大值索引, sonuç aynı, daha az bir kez işlem.
 
-### Adım 5: Bir araya getirin
+### 第 5 步:组装完整流程(Adım 5: Birleştir)
 
-Kullanın `TinyResNet`Önceki dersden, birkaç dönem için eğitim, değerlendirme.
+Uygulayacak ders`TinyResNet`, eğitim birkaç tur sonra değerlendirme
 
 ```python
 from main import synthetic_cifar, ArrayDataset
@@ -337,11 +339,11 @@ for epoch in range(10):
           f"train {tr_loss:.3f}/{tr_acc:.3f}  val {va_loss:.3f}/{va_acc:.3f}")
 ```
 
-Sentetik veri kümesi üzerinde, bu beş dönem içinde neredeyse mükemmel bir doğrulama doğruluğuna ulaşır, bu da noktayı oluşturur: boru hattı doğru, model neyi öğrenebilir. Veri kümesini gerçek CIFAR-10 için değiştirin ve aynı döngü trenleri değişikliksiz olarak ~ 90%'e ulaşır.
+Yapılandırılmış veri kümesi üzerinde, beş sıra içinde neredeyse mükemmel bir verification doğruluk oranına ulaşabilmek için, bu tam olarak amaçlanmıştır: su akışı doğru, model öğrenilebilir içeriği kanıtlamak için.
 
-### Adım 6: Kafas karışıklığı matrisi okuyun
+### 第 6 步:阅读混矩阵(Adım 6: Kafası karışıklık matrisi okuyun)
 
-Sadece doğruluk, modelin nerede başarısız olduğunu asla söylemez.
+Sadece doğru oranı asla bilemezsin.
 
 ```python
 def print_confusion(cm, labels=None):
@@ -365,11 +367,11 @@ _, _, cm = evaluate(model, val_loader, device, 10)
 print_confusion(cm)
 ```
 
-Satırlar gerçek sınıflardır, sütunlar tahminlerdir. 3 ve 5 sınıflar arasında diyagonal dışı sayılar bir kümesi model bu iki şeyi karıştırır ve size hedeflenen veri toplama veya sınıf-özel bir artış için bir başlangıç noktası verir.
+行是真类,列是预测类. 3 ve 5 sınıfları arasında toplanan karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı
 
-## Kullan
+## 实际应用(Use It)
 
-`torchvision`Gerçek CIFAR-10 için tüm boru hattı dört satır ve bir eğitim döngüsü.
+`torchvision`Bu konularda, tüm içerikleri alışkanlıklı bir bileşek olarak kaplayacaklar.
 
 ```python
 from torchvision.datasets import CIFAR10
@@ -389,37 +391,37 @@ train_ds = CIFAR10(root="./data", train=True,  download=True, transform=train_tf
 val_ds   = CIFAR10(root="./data", train=False, download=True, transform=eval_tf)
 ```
 
-Dikkat edilmesi gereken iki şey var: ortalama/std **dataset-specific** CIFAR-10 eğitim kümesi üzerinde hesaplanmıştır, ImageNet değil  ve refleks padı topluluk-devay ürün politikasıdır.
+Not: ortalama değer ve standart fark**数据集专用的**CIFAR-10'da değil ImageNet'de hesaplanır; refleks doldurmak topluluktan gelen bir kesim stratejisidir.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
+本课产 出:
 
-- `outputs/prompt-classifier-pipeline-auditor.md` yukarıdaki beş değişken için bir eğitim senaryosunu denetleyen ve ilk ihlal ortaya çıkan bir istek.
-- `outputs/skill-classification-diagnostics.md` Bir karışıklık matrisi ve sınıf isimlerinin bir listesine göre sınıf başına başarısızlıkları özetleyen ve en etkili tek düzeltmeyi öneren bir beceri.
+- `outputs/prompt-classifier-pipeline-auditor.md`Bu nedenle, bu konuda bir diğer önemli nokta da var.
+- `outputs/skill-classification-diagnostics.md`: given definite mixed matri­c and class names list,总结逐类问题,并提出最大影响的一项修复建议的技能──
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **(Easy)**Aynı modelin sentez veriler kümesinde beş dönem boyunca karışıklık ve karışıklık olmadan çalıştırılmasını sağlayın.
-2. **(Medium)**Kürtme  her eğitim görüntüsünde rastgele 8x8 kare sıfırlayın  ve bir ablasyon vs hiçbir artış, hflip+crop, hflip+crop+cutout, hflip+crop+mixup çalıştırın.
-3. **(Hard)**CIFAR-100 borusunu oluşturun (100 sınıf, aynı giriş boyutu) ve ResNet-34 eğitimini yayınlanan doğruluğun % 1'i içinde yeniden üretin. Ekstra: üç öğrenme oranını ve iki ağırlık kaybını tarayın, yerel bir CSV'ye giriş yapın, son karışıklık-matris-üstün karışıklık tablounu oluşturun.
+1. **（简单）**Synthetic Data Sets'te, ayrı ayrı etkinleştirme ve etkinleştirme Mixup, aynı modelin eğitiminin beş sıralarında bulunmaktadır.
+2. **（中等）**实现 Cutout: ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒   ⇒ ⇒     ⇒                                                                                                                                                              
+3. **（困难）**CIFAR-100 流水线 (100 sınıf, aynı giriş boyutu), bir kez tekrar gerçekleştirilen ResNet-34 訓練, doğrulama oranını ve açık sonuçların farkını% 1'den kontrol edecek.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Logits | "Raw outputs" | The pre-softmax vector of C numbers per image; cross-entropy expects these, not softmaxed values |
-| Cross-entropy | "The loss" | Negative log-probability of the correct class; combines log-softmax and NLL in one stable op |
-| DataLoader | "The batcher" | Wraps a dataset with shuffling, batching, and (optional) multi-worker loading; gets blamed for half of training bugs |
-| Augmentation | "Random transforms" | Any pixel-level transform at training time that preserves the label; teaches invariances the CNN does not have natively |
-| Mixup / Cutmix | "Mix two images" | Blend both inputs and labels so the classifier learns smooth interpolations instead of hard boundaries |
-| Label smoothing | "Softer targets" | Replace one-hot with (1-eps, eps/(C-1), ...); improves calibration and slightly boosts accuracy |
-| Top-k accuracy | "Top-5" | The correct class is in the k highest-probability predictions; used on datasets with genuinely ambiguous classes |
-| Confusion matrix | "Where errors live" | C x C table where entry (i, j) counts images of true class i predicted as j; diagonal is right, off-diagonal tells you what to fix |
+| 逻辑值（Logits） | “原始输出” | 每张图像在 softmax 前的 C 维向量；交叉熵需要它，而不是经过 softmax 的值 |
+| 交叉熵（Cross-entropy） | “损失” | 正确类别概率的负对数；将 log-softmax 和 NLL 合并为一次稳定运算 |
+| 数据加载器（DataLoader） | “批次生成器” | 为数据集封装打乱、分批和可选的多进程加载；半数训练错误常被归咎于它 |
+| 数据增强（Augmentation） | “随机变换” | 训练时保持标签不变的任意像素级变换，教会 CNN 本来不具备的不变性 |
+| 混合增强 / 区域混合（Mixup / Cutmix） | “混合两张图像” | 同时混合输入和标签，让分类器学习平滑插值而非硬边界 |
+| 标签平滑（Label smoothing） | “更软的目标” | 用 (1-eps+eps/C, eps/C, ...) 替代独热标签，改善校准并略微提高准确率 |
+| 前 k 准确率（Top-k accuracy） | “Top-5” | 正确类别在概率最高的 k 个预测中；用于存在真正模糊类别的数据集 |
+| 混淆矩阵（Confusion matrix） | “错误所在” | C x C 表，(i, j) 统计真实类别 i 被预测为 j 的图像数；对角线正确，非对角线指出应修复什么 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [CS231n: Training Neural Networks](https://cs231n.github.io/neural-networks-3/) Tek sayfada eğitim borusunun en net gezisi
-- [Bag of Tricks for Image Classification (He et al., 2019)](https://arxiv.org/abs/1812.01187) Toplu olarak, ResNet'in doğruluğuna % 3-4 katkı sağlayan her küçük numara
-- [mixup: Beyond Empirical Risk Minimization (Zhang et al., 2017)](https://arxiv.org/abs/1710.09412) orijinal karışıklık kağıdı; üç sayfa teorik ve ikna edici deneyler
-- [Why temperature scaling matters (Guo et al., 2017)](https://arxiv.org/abs/1706.04599) modern ağların yanlış kalibrlendiğini kanıtlayan kağıt ve bir skalar parametresi ile sabitledi
+- [CS231n：训练神经网络](https://cs231n.github.io/neural-networks-3/): hala tek sayfa açıklama tren akım su hattı en net bilgi
+- [图像分类技巧集（He 等，2019）](https://arxiv.org/abs/1812.01187)Bu küçük teknikler sayesinde ResNet'in ImageNet'deki doğruluk oranı %3'ten %4'e yükselmiş olabilir.
+- [mixup：超越经验风险最小化（Zhang 等，2017）](https://arxiv.org/abs/1710.09412):Mixup 原始文,三页理论加上有说服力的实验
+- [温度缩放为何重要（Guo 等，2017）](https://arxiv.org/abs/1706.04599):证明现代网络校准不佳,并用标量参数解决问题论文

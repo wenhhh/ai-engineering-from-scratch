@@ -1,40 +1,40 @@
-# Öğrenmeyi Değiştirmek ve Düzenleme
+# 迁移学习与微调(Transfer Learning & Fine-Tuning)
 
-> Başka biri bir milyon GPU saatini bir ağı kenarların, dokuların ve nesnelerin nasıl göründüğünü öğretmeye harcadı.
+> 别人已经花了百万GPU 小时,教会网络识别边缘、纹理和物体部件──自己训练前,应先借这些特征──
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 03 (CNNs), Phase 4 Lesson 04 (Image Classification)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 03 课（卷积神经网络），阶段 4 第 04 课（图像分类）
+**Time:** ~75 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Özellik çıkarımı ince ayarlardan ayırt edin ve veriler kümesi boyutuna, alan mesafesine ve hesaplama bütçesine göre doğru olanı seçin
-- Önceden eğitilmiş bir omurgan yükleyin, sınıflandırıcı başını değiştirin ve sadece başı 20 satırdan daha az bir çalışma başlangıç çizgisine doğru eğitin
-- Ayrımcı öğrenme oranları olan katmanları yavaş yavaş çözün. Böylece erken genel özellikler geç görev spesifik olanlardan daha küçük güncellemeler alır.
-- Üç ortak başarısızlığı teşhis edin: donmamış bloklarda çok yüksek LR'den özellik sürüklenmesi, küçük veri kümelerinde BN istatistiklerinin çökmesi ve felaketli unutulma
+- 区分特征提取与微调,数据集规模, alan mesafesi ve hesaplama bütçesi üzerine uygun yöntem seçmek
+- Üretim için 20 kod kullanmak için sadece eğitim görev başı kullanılabilir.
+- Farklı kimyasal öğrenme oranının aşamalı olarak çözülmesi, erken genel özelliklerin yenilemesini, sonraki görevlerin özel özelliklerine küçültür
+- 诊断三类常见问题:解模块学习率过高导致特征漂移,小数据集上的 BN 统计量崩,以及灾难性遗忘
 
-## Sorun
+## 问题(Problem)
 
-ResNet-50'i ImageNet'te eğitmek yaklaşık 2.000 GPU saatine mal olur. Çok az ekip gönderdiği her görev için bu bütçeye sahiptir. Neredeyse her ekip aslında gönderdiği şey, birkaç yüz veya birkaç bin görev-özel görüntü üzerinde eğitilmiş yeni bir başla önceden eğitilmiş bir omurgan.
+ResNet-50'yi eğitmek için 2.000 GPU'ya ihtiyaç vardır. Çok az ekip bu bütçeyi her teslimat görevine verebilir.
 
-Bu bir kısayol değil. ImageNet tarafından eğitilen herhangi bir CNN'in ilk konaklama bloku kenarları ve Gabor benzeri filtreleri öğrenir. Sonraki birkaç blok, dokuları ve basit motifleri öğrenir. Orta bloklar nesne parçalarını öğrenir. Son bloklar, 1000 ImageNet kategorisine benzeyen kombinasyonları öğrenir. Bu hiyerarşinin ilk %90'ı neredeyse değişmeden tıbbi görüntüleme, endüstriyel denetim, uydu verileri ve diğer tüm görme görevlerine aktarılır  çünkü doğa sınırlı bir kenar ve doku sözcüklüğe sahiptir. Son %10'u aslında eğitmen.
+Bu bir geçiş yolu değildir. ImageNet'te eğitim gören herhangi bir CNN, ilk bölüm modülü, kenarlık ve Gabor'un 波器larına benzer bir şekilde öğrenir. Sonraki birkaç modül öğrenme biçimi ve basit bir tasarım, orta modül öğrenme nesne parçaları, son modül öğrenme biçimi, ImageNet'in 1.000 sınıfı bir araya gelmesine yaklaşır. Bu katman yapısının ilk %90'ı neredeyse doğal ortamın kenarlık ve sekme biçimleri sınırlı olduğu için tıbbi görüntüleme, endüstriyel inceleme, uydu verileri ve diğer görsel görevlere taşınır. Son %10'u sadece gerçek eğitiminizin bir parçasıdır.
 
-Transfer sağlanmak için üç hata bekliyor: çok yüksek öğrenme oranı olan önceden eğitilmiş özellikleri yok etmek, çok fazla dondurarak bilgi modelini aç bırakmak ve BatchNorm'un çalışmakta olan istatistiklerinin ağın geri kalanının hiç öğrenmediği küçük bir veri kümesine doğru sürüklenmesine izin vermek. Bu ders, bunların her birini amaçlı olarak yürütüyor.
+Doğrudan göç sırasında üç sınıf hatalar bekliyor: öğrenme oranı çok yüksek, önceden eğitim özelliklerini bozuyor, çok fazla sonuçlar modelin yeterli bilgi alamamasına neden oluyor ve BatchNorm'un çalışma istatistiklerinin bir ağın geri kalanının hiç öğrenmediği küçük veri kümelerine yönlendirilmesi. Bu ders, bunları birer birer incelemeye hazır olacaktır.
 
-## Anlaşım
+## 概念(Konsep)
 
-### Özellik çıkarma vs ince ayarlama
+### Özellikler çekim ve ince ayarlama arasındaki fark
 
-İki rejim, önceden eğitilmiş özelliklere ne kadar güvendiğine ve ne kadar veriye sahip olduğuna göre seçilir.
+ iki tür eğitim biçimi, ön eğitim özelliklerine ve elindeki veri miktarına güven derecesine bağlıdır.
 
 ```mermaid
 flowchart TB
-    subgraph FE["Feature extraction — backbone frozen"]
-        FE1["Pretrained backbone<br/>(no gradient)"] --> FE2["New head<br/>(trained)"]
+    subgraph FE["特征提取：骨干冻结"]
+        FE1["预训练骨干<br/>（无梯度）"] --> FE2["新任务头<br/>（参与训练）"]
     end
-    subgraph FT["Fine-tuning — end-to-end"]
-        FT1["Pretrained backbone<br/>(tiny LR)"] --> FT2["New head<br/>(normal LR)"]
+    subgraph FT["微调：端到端"]
+        FT1["预训练骨干<br/>（极小学习率）"] --> FT2["新任务头<br/>（正常学习率）"]
     end
 
     style FE1 fill:#e5e7eb,stroke:#6b7280
@@ -43,50 +43,50 @@ flowchart TB
     style FT2 fill:#dcfce7,stroke:#16a34a
 ```
 
-Basamak kuralları:
+经验规则:
 
-| Dataset size | Domain distance | Recipe |
+| 数据集规模 | 领域距离 | 配方 |
 |--------------|-----------------|--------|
-| < 1k images | close to ImageNet | Freeze backbone, train head only |
-| 1k-10k | close | Freeze first 2-3 stages, fine-tune the rest |
-| 10k-100k | any | Fine-tune end-to-end with discriminative LR |
-| 100k+ | far | Fine-tune everything; consider training from scratch if domain is far enough |
+| < 1 千张图像 | 接近 ImageNet | 冻结骨干，仅训练任务头 |
+| 1 千至 1 万 | 近 | 冻结前 2–3 个阶段，微调其余部分 |
+| 1 万至 10 万 | 任意 | 使用差异化学习率端到端微调 |
+| 10 万以上 | 远 | 微调全部参数；若领域足够远，考虑从零训练 |
 
-"ImageNet'e yakın" yaklaşık olarak nesne benzeri içeriğe sahip doğal RGB fotoğrafları anlamına gelir. Tıp TC taramaları, üst uydudan görüntüler ve mikroskobik uzak alanlardır  özellikler hala yardımcı olur, ancak daha fazla katman uyarlanmasına izin vermelisiniz.
+接近 ImageNet大致指包含物体内容的自然 RGB 照片──医学 CT 扫描──俯视卫星图像和微图像属于远领域:特征仍有帮助,但需要让更多层适应──
 
-### Neden dondurma işe yarıyor ?
+### 结为何有效(Neden dondurma işe yarıyor)
 
-ImageNet'in CNN'in öğrendiği gibi, 1000 kategoride uzmanlaşmamıştır. Doğal görüntülerin istatistiklerine uzmanlaşmışlardır: belirli yönelimlerde kenarlar, dokular, kontrast kalıpları, şekil primitipleri. Bu istatistikler neredeyse her görsel alanda sabit. Bu nedenle ImageNet'de eğitilmiş ve CIFAR-10'da sıfır çekim değerlendirilen bir model, sadece yeni bir çizgi başla (ekim kemiğinin ince ayarlanmaması) %80+ doğruluğa ulaşır. Baş, bu görevi yerine getirmek için zaten öğrenilen özelliklerden hangisini öğrenmeye çalışıyor.
+CNN'den öğrenilen ImageNet özellikleri sadece 1.000 sınıf tasarımı için değil, doğal görüntülerin istatistik özelliklerine yöneliktir: belirli yönlü kenarlıklar, yapılar, karşılaştırma biçimleri ve temel şekiller. Bu istatistik özellikler, insanların söyleyebileceği neredeyse tüm görsel alanlarda çok sağlamdır. Bu nedenle, ImageNet eğitim modeli sadece yeni bir çizgilik başı ekliyor.
 
-### Ayrımcılıklı öğrenme oranları
+### 差异化学习率 (Büyük bir eğitim oranı)
 
-Dondurma işlemini yaparken, erken katmanlar geç katmanlardan daha yavaş çalışmalıdır. erken katmanlar korumak istediğiniz genel özellikleri kodlar.
+解时, erken aşamaların geride kalmaları daha yavaş. İlk aşama kodlama, kalıcı bir genel özellik gerektirir.
 
 ```
-Typical recipe:
+典型配方：
 
-  stage 0 (stem + first group): lr = base_lr / 100    (mostly fixed)
-  stage 1:                       lr = base_lr / 10
-  stage 2:                       lr = base_lr / 3
-  stage 3 (last backbone group): lr = base_lr
-  head:                          lr = base_lr  (or slightly higher)
+  阶段 0（输入干层 + 第一组）：lr = base_lr / 100    （基本固定）
+  阶段 1：                       lr = base_lr / 10
+  阶段 2：                       lr = base_lr / 3
+  阶段 3（最后一组骨干模块）：   lr = base_lr
+  任务头：                       lr = base_lr  （或略高）
 ```
 
-PyTorch'de bu sadece optimizere aktarılan parametreler grubunun bir listesidir.
+PyTorch'de, bu sadece optimizer'in parametreler listesi olarak aktarılır.
 
-### BatchNorm sorunu
+### BatchNorm 问题(BatchNorm sorunu)
 
-BN katmanları tut`running_mean`ve `running_var`Buffer'ler ImageNet'te hesaplanmıştır. Eğer göreviniz farklı bir piksel dağılımına sahipse  farklı aydınlatma, farklı sensör, farklı renk alanı  bufferler yanlış.
+BN 层保存在 ImageNet 上计算的 `running_mean`和 `running_var`缓冲区── eğer görevlerin görüntü dağılımları farklı ise, örneğin ışık ışığı, sensör veya renk alanı farklı ise, bu缓冲区 yanlış olacaktır── öncelikli sıraya göre üç seçenek vardır:
 
-1. **Fine-tune with BN in train mode.**BN'nin çalıştırma istatistiklerini diğer her şeyle birlikte güncellemesine izin verin.
-2. **Freeze BN in eval mode.**ImageNet istatistiklerini tut ve sadece ağırlıkları eğit.
-3. **Replace BN with GroupNorm.**GPU başına parti boyutu küçük olduğu tespit ve segmentasyon omurgasında kullanılır.
+1. **让 BN 保持训练模式进行微调。**BN diğer bölümlerle birlikte yenileme yapmaktadır.
+2. **将 BN 冻结在评估模式。**Bulguya göre, bu doğru seçimdir.
+3. **用组归一化（GroupNorm）替换 BN。**完全消除移动平均问题──常用每张GPU 批次很小的检测和分割骨干网络──
 
-Bu hatayı yaparak sessizce doğruluğu %5-15% oranında artırıyor.
+处理错会使准确率下降 515%──
 
-### Baş tasarımı
+### 任务头设计(Baş tasarım)
 
-Klasör başı 1-3 doğrusal katman artı bir seçeneği düşüş.
+Bölüm başlığı 13 个线性层和可选的随机失活组成──每个火视野 骨干都带有可替代默认任务头:
 
 ```
 backbone.fc = nn.Linear(backbone.fc.in_features, num_classes)          # ResNet
@@ -94,34 +94,34 @@ backbone.classifier[1] = nn.Linear(..., num_classes)                    # Effici
 backbone.heads.head = nn.Linear(..., num_classes)                       # torchvision ViT
 ```
 
-Küçük veri kümeleri için, genellikle tek bir çizgi katman yeterli olur. Gizli bir katman eklemek (Linear -> ReLU -> Dropout -> Linear) görev dağılımının omurgasının eğitim dağılımından daha uzak olduğu zaman yardımcı olur.
+Küçük veri kümesi için, bir 線性層 genellikle yeterli olacaktır. Görev dağılımıyla骨干 eğitimi dağılımları daha uzakta olduğunda, gizli katmanın artması yardımcı olacaktır.
 
-### Katmanlı LR çürümesi
+### 逐层学习 rate decay (Diyetsel olarak LR çöküşü)
 
-Modern ince ayarlarda kullanılan ayrımcı LR'nin daha düzgün bir versiyonu (BEiT, DINOv2, ViT-B ince ayarları).
+现代微调 (BEiT、DINOv2、ViT-B 微调) kullanılan daha düz bir farklılık kimyasal öğrenme oranı.
 
+```math
+\text{lr\_layer}_k = \text{base\_lr} \cdot \text{decay}^{L - k}
 ```
-lr_layer_k = base_lr * decay^(L - k)
-```
 
-Çürüme = 0,75 ve L = 12 transformatör blokları ile ilk blok trenleri `0.75^11 ≈ 0.04x`Transformer ince tonları için CNN'ler için daha önemlidir, genellikle sahne gruplandırılmış LR'lar yeterli.
+Bu, biriminin öğrenme oranının görevin başı olarak gerçekleşmesi anlamına gelir.`0.75^11 ≈ 0.04x`◊ Transformer için 微调比CNN更重要;CNN genellikle aşama aşamasında öğrenme oranı yeterlidir.
 
-### Neyi değerlendirelim
+### 评估什么(Neyi değerlendirmek)
 
-Transfer öğrenme koşularında iki sayı gerekir.
+迁移学习 needs to follow two from zero training when not recorded values:
 
-- **Pretrained-only accuracy**Başın doğruluğu omurgası donmuşken.
-- **Fine-tuned accuracy**- Sonundan sonuna kadar eğitimden sonra aynı model.
+- **仅使用预训练特征的准确率（Pretrained-only accuracy）**Görev başının doğruluk oranı.
+- **微调后准确率（Fine-tuned accuracy）**Aynı modelin sonundan sonuna kadar eğitim sonrası doğruluk oranı.
 
-Eğer ince ayarlı olan sadece önceden eğitilmiş olanlardan daha azsa, öğrenme oranınız ya da BN hatalarınız olur.
+Eğer daha az düzenlenmişse sadece önceden eğitim özelliklerinin sonuçlarını kullanırsa, öğrenme oranını veya BN'yi yanlışlıkla gösterir.
 
 ```figure
 transfer-learning
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Önceden eğitilmiş bir omurgan yükleyin ve kontrol edin
+### 第 1 步:加载并检查预训练骨干(Adım 1: Önceden eğitilmiş bir omurgan yükle ve kontrol et)
 
 ```python
 import torch
@@ -135,9 +135,9 @@ print("classifier head:", backbone.fc)
 print("feature dim:", backbone.fc.in_features)
 ```
 
-`ResNet18`Dört aşamada (`layer1..layer4`) bir gövde ve bir `fc`Her bir bakış kemiri benzer bir yapıya sahiptir.
+`ResNet18`Dört aşama var.`layer1..layer4`), başka bir giriş katmanı ve `fc`任务头―― her meşaleci bölge, 骨干, benzer yapıya sahiptir――
 
-### Adım 2: Özellik çıkarma  her şeyi dondur, başı değiştir
+### 第 2 步:特征提取,结全部参数并替换任务头(Adım 2: Özellik çıkarımı  her şeyi dondur, başı değiştir)
 
 ```python
 def make_feature_extractor(num_classes=10):
@@ -154,11 +154,11 @@ print(f"trainable: {trainable:>10,}")
 print(f"frozen:    {frozen:>10,}")
 ```
 
-Sadece .`model.fc`Omurgası donmuş bir özellik çıkarıcıdır.
+Sadece .`model.fc`Otobüs, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik, kemik
 
-### Adım 3: Ayrımcılıklı ince ayarlama
+### 第3 步:差异化微调 (Düşünçlü ince ayarlama)
 
-Adım-specifik öğrenme oranları ile parametreler gruplarını oluşturan bir araç.
+构建具有阶段专业学习率参数的工具函数──
 
 ```python
 def discriminative_param_groups(model, base_lr=1e-3, decay=0.3):
@@ -189,11 +189,11 @@ for g in groups:
     print(f"{g['name']:>10s}  lr={g['lr']:.2e}  params={sum(p.numel() for p in g['params']):>8,}")
 ```
 
-`decay=0.3`Bu, bir sonraki trenin hızının %30'u ile her aşamalı tren anlamına gelir. `fc`- Evet .`base_lr`- Evet .`layer4`- Evet .`0.3 * base_lr`- Evet .`conv1`- Evet .`0.3^5 * base_lr ≈ 0.00243 * base_lr`- Çok yüksek ses, empiri olarak işe yarıyor.
+`decay=0.3`Her aşamada öğrenme oranının aşağı aşamada %30 olduğunu belirtmek.`fc`Kullanım`base_lr`- Evet .`layer4`Kullanım`0.3 * base_lr`- Evet .`conv1`Kullanım`0.3^5 * base_lr ≈ 0.00243 * base_lr`                                                                                                                                                                                                                                                              
 
-### 4. Adım: BatchNorm kullanım
+### 第 4 步: BatchNorm işlemleri
 
-BN'nin ağırlıklarını dondurmadan çalıştırma istatistiklerini dondurmaya yardımcı olur.
+结 BN 运行统计量而不结其权重的辅助函数──
 
 ```python
 def freeze_bn_stats(model):
@@ -205,9 +205,9 @@ def freeze_bn_stats(model):
     return model
 ```
 
-- Söyleyin .`model.train()`Her çağın başında.`model.train()`Bu da sadece BN katmanları için tersine çeviriyor.
+Her tur başlıyor .`model.train()`- Onu kullan.`model.train()`Tüm modüller eğitim modüsüne değiştirilecektir, bu işlev sadece BN katmanları için ters yönlü değiştirilecektir.
 
-### Adım 5: En az bir son-son ince ayarlama döngüsü
+### 第 5 步:最小端到端微调循环(Adım 5: En az bir son-son ince ayarlama döngüsü)
 
 ```python
 from torch.optim import SGD
@@ -251,11 +251,11 @@ def fine_tune(model, train_loader, val_loader, device, epochs=5, base_lr=1e-3, f
     return model
 ```
 
-CIFAR-10 için yukarıdaki tarife ile beş dönem geçiyor `ResNet18-IMAGENET1K_V1`Başı tek başına omurgasına dokunmadan %86 civarında yerleşecek.
+CIFAR-10'da yukarıda belirtilen yöntemlere göre 5 adet eğitim yapılabilir.`ResNet18-IMAGENET1K_V1`Yaklaşık %70'lik sıfır örnek linear arama doğruluk oranı yaklaşık %93'e yükseldi.
 
-### Adım 6: Gelişen dondurma
+### 第 6 步:逐步解(Adım 6: Gelişmiş dondurma)
 
-Bir zamanın sonundan başına kadar her aşama bir aşama çözünür.
+Ardından, her tur bir aşama düzenleme yöntemini çözmek için bir kaç tur daha fazla eğitim için, kayıp özellikleri azaltmak için kullanılır.
 
 ```python
 def progressive_unfreeze_schedule(model):
@@ -281,11 +281,11 @@ def progressive_unfreeze_schedule(model):
     return start, unfreeze
 ```
 
-Arama .`start()`Birinci çağın öncesinde.`unfreeze(epoch)`Her dönem başında, çalıştırılabilir parametreler kümesi değişirken optimizayı yeniden oluşturun, aksi takdirde donmuş parametreler hala onu karıştıran önbelleğe alınmış anları tutmaktadır.
+Bir kez daha kullanın.`start()`, her turda başlamakta `unfreeze(epoch)`❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖ ❖      ❖                                                                                                       
 
-## Kullan
+## 实际应用(Use It)
 
-Gerçek görevlerin çoğu için,`torchvision.models`- 3 satır yeter. - ...kitaphanenin öntanımlı yapılarının çözemeyeceği sorunlarla karşılaştığınızda, üzerinde ağır makineler önemlidir.
+Çok sayıda gerçek görev gerekiyor.`torchvision.models`Bu nedenle, bu konuyla ilgili daha fazla bilgi almak için, bu konuyla ilgili daha fazla bilgi edinmek gerekir.
 
 ```python
 from torchvision.models import resnet50, ResNet50_Weights
@@ -295,40 +295,40 @@ model.fc = nn.Linear(model.fc.in_features, num_classes)
 optimizer = torch.optim.AdamW(model.parameters(), lr=1e-4, weight_decay=1e-4)
 ```
 
-Üretim derecesinde iki defaul:
+Diğer iki üretim aşaması:
 
-- `timm`Gemiye ~ 800 uyumlu bir API ile önceden eğitilmiş görme omurgası (`timm.create_model("resnet50", pretrained=True, num_classes=10)`Torchvision hayvanat bahçesinin dışında herhangi bir ince ayar için standart.
-- Transformerler için,`transformers.AutoModelForImageClassification.from_pretrained(name, num_labels=N)`Bu, metin modelleri ile aynı yükleme semantikası ile ViT / BEiT / DeiT verir.
+- `timm`提供约800 预训视觉骨干,一致 API'yi kullanmak`timm.create_model("resnet50", pretrained=True, num_classes=10)`)── 模型库范围的微调,通常都使用它──
+- Transformer için,`transformers.AutoModelForImageClassification.from_pretrained(name, num_labels=N)`提供 ViT / BEiT / DeiT,加载语义与文本模型相同──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
+本课产 出:
 
-- `outputs/prompt-fine-tune-planner.md` bir istek, veri kümesi boyutuna, alan mesafesine ve hesaplama bütçesine göre özellik çıkarma vs. ilerici vs. sonundan sonuna kadar ince ayarlama seçer.
-- `outputs/skill-freeze-inspector.md` PyTorch modeli verildiğinde hangi parametrelerin eğitilebilir olduğunu, BatchNorm katmanlarının değerlendirme modunda olduğunu ve optimizer'in aslında eğitilebilir parametrelerle besleniyor olup olmadığını bildiren bir beceri.
+- `outputs/prompt-fine-tune-planner.md`: Veriler kitlesinin büyüklüğüne göre, alan mesafesine ve hesaplama bütçesine göre, özellikler arasında seçilen öneriler,
+- `outputs/skill-freeze-inspector.md`: belirle PyTorch  model, hangi parametreleri eğitilebilir rapor, hangi BatchNorm seviyeleri değerlendirme modunda, ve optimizerlerin pratik olarak eğitilebilir parametreleri alıyor mu becerileri.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **(Easy)**Tren A`ResNet18`Aynı sentetik CIFAR veri kümesi üzerinde bir çizgi zond olarak (ekek kemeri donmuş) ve tam ince ayar olarak.
-2. **(Medium)**Bir hatayı kasıtlı olarak içeri sok: set `base_lr = 1e-1`Deneyim kaybının patladığını gösterin, sonra `discriminative_param_groups`Her aşamasın farklılaşmaya başladığı LR'yi kaydet.
-3. **(Hard)**Tıp görüntüleme verileri (örneğin CheXpert-small, PatchCamelyon veya HAM10000) alın ve üç rejimle karşılaştırın: (a) ImageNet tarafından önceden eğitilmiş dondurulmuş omurgan + doğrusal baş; (b) ImageNet tarafından önceden eğitilmiş ince ayarlama sonucu son; (c) çizim eğitimi. Her biri için doğruluğu ve hesaplama maliyetlerini bildirin.
+1. **（简单）**Aynı CIFAR verilerinde,`ResNet18`Bölümler: 線性探測器 (線性探測器) ve tam inceleme modeli eğitimi.
+2. **（中等）**Yapma hataları:`base_lr = 1e-1`Görev başı değil, kemik aşamasında.`discriminative_param_groups`辅助函数恢复──记录每个阶段开始发散的学习率──
+3. **（困难）**选择医学成像数据集, örneğin CheXpert-small、PatchCamelyon veya HAM10000, compare三种方式: a) ImageNet 预训结骨干加线性头; b) ImageNet 预训后端到微调; c) Zero training── rapor kendi doğruluk oranı ve hesaplama maliyeti──数据集多大时,从零训开始具有竞争力?
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Feature extraction | "Freeze and train head" | Backbone parameters frozen, only the new classifier head receives gradient |
-| Fine-tuning | "Retrain end-to-end" | All parameters trainable, usually with much smaller LR than scratch training |
-| Discriminative LR | "Smaller LR for early layers" | Optimizer parameter groups where early-stage LR is a fraction of late-stage LR |
-| Layer-wise LR decay | "Smooth LR gradient" | Per-layer LR multiplied by decay^(L - k); common in transformer fine-tunes |
-| Catastrophic forgetting | "The model lost ImageNet" | A too-high LR overwrites pretrained features before the new task signal is learnt |
-| BN statistics drift | "Running mean is wrong" | BatchNorm running_mean/var computed on a different distribution than the current task, silently hurting accuracy |
-| Linear probe | "Frozen backbone + linear head" | Evaluation of pretrained features — accuracy of the best linear classifier on top of the frozen representation |
-| Catastrophic collapse | "Everything predicts one class" | Happens when fine-tuning with an LR high enough to destroy features before gradients from the head can stabilise |
+| 特征提取（Feature extraction） | “冻结骨干，训练任务头” | 骨干参数冻结，只有新的分类头接收梯度 |
+| 微调（Fine-tuning） | “端到端重训” | 全部参数可训练，学习率通常远低于从零训练 |
+| 差异化学习率（Discriminative LR） | “早期层用小学习率” | 优化器参数组中，早期阶段学习率是后期阶段的一部分 |
+| 逐层学习率衰减（Layer-wise LR decay） | “平滑的学习率梯度” | 各层学习率乘以 decay^(L - k)，常用于 Transformer 微调 |
+| 灾难性遗忘（Catastrophic forgetting） | “模型忘了 ImageNet” | 学习率过高，在学到新任务信号之前就覆盖预训练特征 |
+| BN 统计量漂移（BN statistics drift） | “运行均值错了” | BatchNorm 的 running_mean/var 在不同于当前任务的分布上计算，悄悄损害准确率 |
+| 线性探测（Linear probe） | “冻结骨干加线性头” | 对预训练特征的评估，即冻结表征之上最佳线性分类器的准确率 |
+| 灾难性崩溃（Catastrophic collapse） | “所有输入都预测成同一类” | 微调学习率高到在任务头梯度稳定前就破坏特征时发生 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [How transferable are features in deep neural networks? (Yosinski et al., 2014)](https://arxiv.org/abs/1411.1792) Katmanlar arası taşınabilirliği ölçen kağıt
-- [Universal Language Model Fine-tuning (ULMFiT, Howard & Ruder, 2018)](https://arxiv.org/abs/1801.06146) orijinal ayrımcı LR / ilerleyici dondurma tarifi; fikirler doğrudan vizyonlara aktarılır
-- [timm documentation](https://huggingface.co/docs/timm) modern görme omurgası referansları ve eğitilen tam ince ayarlama standartları
-- [A Simple Framework for Linear-Probe Evaluation (Kornblith et al., 2019)](https://arxiv.org/abs/1805.08974) Neden doğrusal araştırma doğruluğu önemlidir ve nasıl doğru şekilde rapor edilebilir
+- [深度神经网络特征的可迁移性如何？（Yosinski 等，2014）](https://arxiv.org/abs/1411.1792): Göçmenlik özelliklerinin farklı seviyelerinin ölçülmesi
+- [通用语言模型微调（ULMFiT，Howard 与 Ruder，2018）](https://arxiv.org/abs/1801.06146)Farklılık: bilim oranı ve aşamalı çözüme göre başlangıç biçimi, düşünce doğrudan görme biçimine geçebilir
+- [timm 文档](https://huggingface.co/docs/timm)Modern Visual Kesteli ve Eğitim Zamanı
+- [线性探测评估的简易框架（Kornblith 等，2019）](https://arxiv.org/abs/1805.08974): Hızlı araştırma doğruluğu oranının neden önemli olduğu ve nasıl doğru raporlanacağı

@@ -1,137 +1,137 @@
-# Görme Transformerleri (ViT)
+# 视觉 Transformer(Vision Transformers,ViT)
 
-> Resmi parçalara ayır, her parça bir kelime gibi davran, standart bir transformatör çalıştır.
+> Resimleri bir resim parçası olarak kesip, her bir parçayı bir kelime olarak çevir, standart Transformer'ı çalıştır ve sonra ileriye doğru devam et.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 7 Lesson 02 (Self-Attention), Phase 4 Lesson 04 (Image Classification)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 7 第 02 课（自注意力），阶段 4 第 04 课（图像分类）
+**Time:** 约 45 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- En az bir ViT oluşturmak için, patch embed, öğrenilmiş pozisyon embed, sınıf jetonu ve transformatör kodlayıcı bloklarını sıfırdan uygulamak
-- DeiT ve MAE'nin aksi olduğunu kanıtlamadan önce ViT'nin büyük bir miktar ön eğitim verisine ihtiyacı olduğunu neden düşündüğünü açıklayın.
-- ViT, Swin ve ConvNeXt'i mimari öncüleri ile karşılaştırın (hiçbir, yerel pencere dikkat, konfor omurgası)
-- Önceden eğitilmiş bir ViT' yi küçük bir veri kümesine ayarlayın.`timm`ve standart çizgi-sürekli / ince ayarlama tarifi
+- Züfreden görüntü blokları yerleşim, yerleşim, sınıf kelimeleri ve Transformer kodlayıcı modüllerini oluşturmak için en az ViT oluşturmak
+- Neden insanlar, DeiT ve MAE'nin kanıtlamadığı kadar, ViT'in deniz seviyesine önceden eğitim vermesi gerektiğini düşündüklerini açıklayın.
+- Ve bu nedenle, bu konularda, bir diğer konularda, bir diğer konularda, bir diğer konularda, bir diğer konularda, bir diğer konularda, bir diğer konularda, bir diğer konularda, bir diğer konularda, bir diğer konularda, bir diğer konularda, bir diğer konularda, bir diğer konularda, bir diğer konularda, bir diğer konularda, bir diğer konularda, bir diğer konularda, bir diğer konularda, bir diğer konularda, bir diğer konularda, bir diğer konularda, bir diğer konularda, bir diğer konularda, bir diğer konularda, bir diğer konularda, bir diğer konularda, bir diğer konularda, bir diğer konularda, bir diğer konularda, bir diğer bir diğer konularda, bir diğer bir diğer konularda, bir diğer bir diğer bir diğer konularda, bir diğer bir diğer bir diğer konularda, bir diğer bir diğer bir diğer bir diğer konularda, bir diğer bir diğer bir diğer bir diğer konularda, bir diğer bir diğer bir diğer bir diğer konularda, bir diğer bir diğer bir diğer bir diğer bir de, bir diğer bir diğer de, bir diğer de, bir diğer de, bir diğer diğer de, bir diğer de, bir diğer de, bir de, bir diğer diğer diğer de, bir de, bir de, bir diğer diğer diğer de, bir de, diğer diğer diğer diğer de, diğer de, diğer diğer de, diğer diğer diğer diğer de, diğer de, diğer diğer de, diğer de, diğer diğer de, diğer de, diğer de, diğer de, diğer de, diğer de, diğer diğer de, diğer de, diğer de de de, diğer de, diğer de de de, diğer de de, diğer de, diğer de de de de, diğer de, diğer de de, diğer de de de, diğer de, diğer de de de de, diğer de de de, diğer de de, diğer de de de de de, diğer de de de de de de de de, diğer de de de de de, daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha daha
+- Kullanım`timm`Standartlı İline Araştırma / Mikro Düzenleme Programı, Küçük Veri Toplamında Mikro Düzenleme Ön Eğitim
 
-## Sorun
+## 问题(Problem)
 
-Bir on yıl boyunca, konvulsiyon bilgisayar görme ile eş anlamlıydı. CNN'lerin yerleşim, çeviri eşdeğerliği 'nin değiştirilebileceğini düşünmeyen güçlü indüktif önyargıları vardı. Sonra Dosovitskiy et al. (2020) düzleştirilmiş görüntü yamalarına uygulanan basit bir transformatörün, konvulsiyon makinesi olmadan, ölçekte en iyi CNN'lere eşleşebileceğini veya yenmeyebileceğini gösterdi.
+十年间,卷积几乎就是计算机视觉的代名词──卷积神经网络, CNN) çok güçlü bir归纳偏置 (indüktif önyargı) ile birlikte, örneğin lokal性、平移等变性 gibi, bunların değiştirilemez olduğunu düşünmektedir.
 
-ImageNet-1k'daki ViT, ResNet'e kaybetti. ViT, ImageNet-21k veya JFT-300M üzerinde önceden eğitilmiş ve ImageNet-1k'da daha iyi ayarlanmış. Sonuç, transformatörlerin yararlı önlerinde eksik olduğu ama yeterli veriyle öğrenebildiği oldu. Sonraki çalışmalar (DeiT, MAE, DINO) doğru eğitim tarifleri ile  güçlü büyütme, kendi kendine denetimli ön eğitim, destilasyon  ViTs küçük veriler üzerinde de iyi eğitim gösterdiğini gösterdi.
+关键在于大规模──在 ImageNet-1k 上,ViT 输给ResNet;先在 ImageNet-21k 或 JFT-300M 上预训,再在 ImageNet-1k 上微调的ViT 则超过它──由此得出的结论是:Transformer 缺少有用的先验,但能从足够多的数据中学到它们──后续工作 DeiT、MAE、DINO,强强强化,自监督预训,蒸等等合适的训练方案的使用,ViT 在小数据上也能训练好──
 
-2026 yılına kadar saf CNN'ler hala kenar cihazlarda rekabetçi (ConvNeXt en güçlüdür), ancak transformatörler diğer her şeye hakim: segmentasyon (Mask2Former, SegFormer), algılama (DETR, RT-DETR), multimodal (CLIP, SigLIP), video (VideoMAE, VJEPA).
+2026 yılına kadar, tamamen CNN'in sınırında olan cihazlarda hala rekabet gücü var,ConvNeXt en güçlü; ancak diğer alanlar Transformer tarafından yönlendirilir: bölünme:DETR、RT-DETR)、多模态(CLIP、SigLIP)、视频(VideoMAE、VJEPA)。ViT'in modül yapısı, içeriği ele geçirmek zorundadır。
 
-## Anlaşım
+## 概念(Konsep)
 
-### - Boru hattı
+### 流水线 (Hamır boru hattı)
 
 ```mermaid
 flowchart LR
-    IMG["Image<br/>(3, 224, 224)"] --> PATCH["Patch embedding<br/>conv 16x16 s=16<br/>-> (768, 14, 14)"]
-    PATCH --> FLAT["Flatten to<br/>(196, 768) tokens"]
-    FLAT --> CAT["Prepend<br/>[CLS] token"]
-    CAT --> POS["Add learned<br/>positional embed"]
-    POS --> ENC["N transformer<br/>encoder blocks"]
-    ENC --> CLS["Take [CLS]<br/>token output"]
-    CLS --> HEAD["MLP classifier"]
+    IMG["图像<br/>(3, 224, 224)"] --> PATCH["图像块嵌入<br/>卷积 16x16 s=16<br/>-> (768, 14, 14)"]
+    PATCH --> FLAT["展平为<br/>(196, 768) 词元"]
+    FLAT --> CAT["在开头添加<br/>[CLS] 词元"]
+    CAT --> POS["添加可学习<br/>位置嵌入"]
+    POS --> ENC["N 个 Transformer<br/>编码器模块"]
+    ENC --> CLS["取 [CLS]<br/>词元输出"]
+    CLS --> HEAD["MLP 分类器"]
 
     style PATCH fill:#dbeafe,stroke:#2563eb
     style ENC fill:#fef3c7,stroke:#d97706
     style HEAD fill:#dcfce7,stroke:#16a34a
 ```
 
-Yedi adım. Patches -> tokens -> attention -> classifier. Her variant (DeiT, Swin, ConvNeXt, MAE öncesi eğitim) yedi'den birini veya ikisini değiştirir ve geri kalanı yalnız bırakır.
+共七步──图像块 -> 词元 -> 注意力 -> 分类器── DeiT、Swin、ConvNeXt、MAE 预训,只改变七步中的一两步,其余保持不变──
 
-### Çizgileme yerleştirme
+### 图像块嵌入(Patch yerleştirme)
 
-İlk konvert sırrıdır. Kernel boyutu 16, adım 16, böylece 224x224 görüntü 16x16 çubuklardan oluşan 14x14 bir ağ haline gelir, her biri 768 boyutlu bir gömleğe projekte edilir.
-
-```
-Input:  (3, 224, 224)
-Conv (3 -> 768, k=16, s=16, no padding):
-Output: (768, 14, 14)
-Flatten spatial: (196, 768)
-```
-
-196 yama = 196 token. Her token'un özellik boyutu 768 (ViT-B), 1024 (ViT-L) veya 1280 (ViT-H) dir.
-
-### Sınıf simgesi
-
-Bir tek öğrenilmiş vektör dizine önceden bağlı:
+关键在第一卷积──卷积核大小为 16,步幅为 16,因此 224x224 图像变化由16x16 图像块组成的 14x14 网格,每个块投影为 768 维嵌入──单次卷积同时完成分块与线性投影──
 
 ```
-tokens = [CLS; patch_1; patch_2; ...; patch_196]   shape (197, 768)
+输入： (3, 224, 224)
+卷积（3 -> 768, k=16, s=16，无填充）：
+输出： (768, 14, 14)
+展平空间维度：(196, 768)
 ```
 
-N transformatör bloklarından sonra `[CLS]`Çıkış, küresel görüntü temsilidir.
+196 个图像块 = 196 个词元──每个词元的特征维度为 768(ViT-B)、1024(ViT-L) 或 1280(ViT-H)。
 
-### Konum yerleştirme
+### 类别词元(Sınıf simgesi)
 
-Transformatörlerin yerleşik bir konum anlayışı yoktur.
+Bir öğrenilme vektörü ekle:
 
 ```
-tokens = tokens + learned_pos_embedding   (also shape (197, 768))
+tokens = [CLS; patch_1; patch_2; ...; patch_196]   形状 (197, 768)
 ```
 
-Eklenti, modelin bir parametresidir; gradient tabanlı eğitim onu 2 boyutlu görüntü yapısına uyarlar. Sinusoidal 2 boyutlu alternatifler vardır ancak pratikte nadiren kullanılır.
+Transformer modulu geçtikten sonra,`[CLS]`Çıkışın tümü görüntü gösterir.
 
-### Transformer kodlayıcı blok
+### 位置嵌入 (Pozisyonal yerleşim)
 
-Standart, çok başlı kendine dikkat, MLP, kalıntı bağlantıları, pre-LayerNorm.
+Transformer 没有内置空间位置概念──为每个词元添加一个可学习向量:
+
+```
+tokens = tokens + learned_pos_embedding   （形状同样为 (197, 768)）
+```
+
+嵌入式は模型参数; 梯度 tabanlı eğitim, iki boyutlu görüntü yapısına uyum sağlıyor.
+
+### Transformer 编码器模块(Transformer kodlayıcı blok)
+
+标准结构:多头自注意力(Multi-Head Self-Attention) 多层感知机(Multilayer Perceptron,MLP) 残差连接、前置层归归一化(Pre-LayerNorm) ⋅
 
 ```
 x = x + MSA(LN(x))
 x = x + MLP(LN(x))
 
-MLP is two-layer with GELU: Linear(d -> 4d) -> GELU -> Linear(4d -> d)
+MLP 包含两层，使用 GELU： Linear(d -> 4d) -> GELU -> Linear(4d -> d)
 ```
 
-ViT-B/16 bu bloklardan 12'ini, her biri 12 dikkat başlığı ile toplamda 86M parametresi ile yığar.
+ViT-B/16  12 modül topladı, her modül 12 dikkat başı, toplam 86M 参数。
 
-### Neden LN öncesi
+### Neden kullanıyorsun?
 
-LN sonrası kullanılan ilk transformatörler (`x = LN(x + sublayer(x))`Bu nedenle, bu eğitimden sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre sonra, bir süre, bir süre sonra, bir süre, bir süre sonra, bir süre, bir süre sonra, bir süre sonra, bir süre sonra, bir süre, bir süre sonra, bir süre, bir süre sonra, bir süre sonra, bir süre, bir süre sonra, bir süre, bir süre sonra, bir süre, bir süre, bir süre, bir süre, bir süre sonra, bir süre, bir sürecececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececececece`x = x + sublayer(LN(x))`Bu nedenle, bu programlar, daha derin ağları, daha da derinleştirilmiş ve daha da sıcak hale getirilmemiş olarak trenler.
+早期 Transformer 使用后置层归一化`x = LN(x + sublayer(x))`),不预热时很难训练超过 6-8 层──前置层归一化(Pre-LN,`x = x + sublayer(LN(x))`) öncesine gerek yok. Daha derin bir ağla daha da sabitleşebilir.
 
-### Patch boyutunda değişim
+### 图像块大小的权衡(Patch size trade-off)
 
-- 16x16 yama -> 196 token, standart.
-- 32x32 patches -> 49 token, daha hızlı ama daha düşük çözünürlük.
-- 8x8 patches -> 784 token, daha ince ama O(n^2) dikkat masrafı ölçekleri kötü.
+- 16x16 图像块 -> 196 个词元,标准选择。
+- 32x32 图像块 -> 49 个词元, daha hızlı, ama çözünürlük daha düşük.
+- 8x8 图像块 -> 784 个词元, daha net, ama $O(n^2)$Bu nedenle, dikkat çekmek için gereken miktarı artırmak zor.
 
-Daha büyük yamalar = daha az token = daha hızlı ama daha az alan ayrıntıları. SwinV2 hiyerarşik pencerelerde 4x4 yamalar kullanır.
+图像块越大,词元越少,速度越快,但空间细节越少──SwinV2 分层窗户中使用4x4 图像块──
 
-### DeiT'nin ImageNet-1k'da ViT'yi eğitmek için reçeti
+### DeiT 在 ImageNet-1k 上训练 ViT 的方案(DeiT'in ImageNet-1k üzerinde ViT eğitimi için tarifi)
 
-Orijinal ViT'ye CNN'leri yenmek için JFT-300M'ye ihtiyaç vardı. DeiT (Touvron et al., 2020) ViT-B'yi sadece ImageNet-1k'da dört değişiklikle 81.8% üst 1'e yetiştirdi:
+İlk ViT  JFT-300M  CNN  DeyT  Tuvron   2020) sadece ImageNet-1k ile ViT-B                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
 
-1. Ağır artış: RandAugment, Mixup, CutMix, Random Erasing.
-2. Stochastic derinliği (öğrenme sırasında tüm blokları rastgele düşürün).
-3. Tekrarlanan artış (her partide 3 kez aynı görüntü örneği alınmıştır).
-4. CNN öğretmeninden bir destillasyon (vepse, doğruluğu daha da artırır).
+1. 强数据增强:RandAugment、Mixup、CutMix、随机擦除(Random Erasing) ・・・
+2. 随机深度(Stochastic Depth): eğitim sırasında随机丢弃整个模块──
+3. 重复增强(Durulayan artış): Aynı görüntü her bir grupta 3 kez
+4. CNN öğretmen modelinden, seçilebilir, daha da doğruluk oranını artırabilir.
 
-Her modern ViT eğitim tarifi DeiT'den geliyor.
+Tüm modern ViT eğitim programları DeiT'den kaynaklanıyor.
 
-### Swin vs ConvNeXt
+### Swin vs ConvNeXt ((Swin vs ConvNeXt)
 
-- **Swin**(Liu et al., 2021)  Pencere tabanlı dikkat. Her blok yerel bir pencere içinde çalışır; alternatif bloklar pencereleri arasında bilgi karıştırmak için pencereyi değiştirir. Dikkat operatörünü tutarak CNN benzeri bir yerelliği geri getirir.
-- **ConvNeXt**(Liu et al., 2022)  Swin'in mimari seçimlerine uyan CNN'yi yeniden tasarladı ( derinlikteki konvs, LayerNorm, GELU, ters şişe boynuz).
+- **Swin**(Liu 等,2021): Pencereye dayalı dikkat. Her modül sadece yerel pencerede dikkat hesaplar.
+- **ConvNeXt**(Liu 等,2022): Yeniden tasarlanmış CNN, Swin ile karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı karşı
 
-2026 yılında, ConvNeXt-V2 ve Swin-V2 her ikisi de üretim derecesindedir; doğru seçim sonuç yığınınıza (ConvNeXt kenar için daha iyi bir şekilde oluşturur) ve önceden eğitim korpusuna bağlıdır.
+2026 yılında, ConvNeXt-V2 ve Swin-V2 üretim seviyesine ulaştı; doğru seçim, önerme teknolojisine bağlıdır, ConvNeXt daha uygun bir şekilde edgeye kadar, ve önceden eğitim için kullanılır.
 
-### MAE öncesi eğitim
+### MAE 预训练(MAE öncesi eğitim)
 
-Maskeli Otomatik Kodlayıcı (He et al., 2022): Kasıtlı olarak %75 yama maskesi, kodlayıcıyı yalnızca görünen %25'i işlemeyi eğit, kodlayıcı çıkışından maskeli yamaları yeniden yapılandırmak için küçük bir dekodörü eğit. Önceden eğitildikten sonra dekodörü atın ve kodlayıcıyı ince ayarlayın.
+Maskeli Otomocikodör,MAE;He etc,2022): %75'i örtüyor, eğitimli kodlayıcı yalnızca görünenlerin %25'ini işliyor, yeniden eğitimli küçük kodlayıcı kodlayıcıya göre çıkış yeniden inşa edilmiştir.
 
-MAE, ViT'yi yalnızca ImageNet-1k'da eğitimlenebilir hale getirir, SOTA'yı vurur ve mevcut varsayılan kendiliğinden denetim yapılmış bir tariftir.
+MAE 使 ViT 仅使用ImageNet-1k 就能训练并达到当前最优的艺术状态,SOTA) seviyesi,是当前默认自监督方案──
 
 ```figure
 batchnorm-inference
 ```
 
-## Yapın
+## 动手构建(Build It)
 
-### Adım 1: Patch yerleştirme
+### 第 1 步:图像块嵌入(Adım 1: Patch embed)
 
 ```python
 import torch
@@ -150,11 +150,11 @@ class PatchEmbedding(nn.Module):
         return x.flatten(2).transpose(1, 2)
 ```
 
-Bir konvert, bir düzeltme, bir transpose.
+Bir kere yuvarlak, bir kere gösteriş, bir kere dönüşüm, tam bir görüntü dönüşüm adımıdır.
 
-### Adım 2: Transformer blok
+### 第 2 步:Transformer 模块(Adım 2: Transformer blok)
 
-Pre-LN, çok başlı kendine dikkat, GELU ile MLP, kalıntı bağlantıları.
+Ön aşama birleştirme, daha fazla dikkat çekme, daha fazla dikkat çekme, daha fazla dikkat çekme, daha fazla dikkat çekme, daha fazla dikkat çekme, daha fazla dikkat çekme, daha fazla dikkat çekme, daha fazla dikkat çekme, daha fazla dikkat çekme, daha fazla dikkat çekme, daha fazla dikkat çekme, daha fazla dikkat çekme, daha fazla dikkat çekme, daha fazla dikkat çekme, daha fazla dikkat çekme, daha fazla dikkat çekme, daha fazla dikkat çekme, daha fazla dikkat çekme, daha fazla dikkat çekme, daha fazla dikkat çekme, daha fazla dikkat çekme, daha fazla dikkat çekme, daha fazla dikkat çekme, daha fazla dikkat çekme, daha fazla dikkat çekme, daha fazla dikkat çekme, daha fazla dikkat çekme, daha fazla dikkat çekme, daha fazla dikkat çekme ve daha fazla dikkat çekme.
 
 ```python
 class Block(nn.Module):
@@ -178,9 +178,9 @@ class Block(nn.Module):
         return x
 ```
 
-`nn.MultiheadAttention`Başlara bölünmeyi, ölçeklendirilmiş nokta ürünü ve çıkış projeksiyonunu ele alır. `batch_first=True`Yani şekiller `(N, seq, dim)`- Evet .
+`nn.MultiheadAttention`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `batch_first=True`Bu yüzden şekil`(N, seq, dim)`- Evet.
 
-### Adım 3: ViT
+### 第 3 步:ViT 模型(Adım 3: ViT)
 
 ```python
 class ViT(nn.Module):
@@ -215,9 +215,9 @@ print(f"output: {vit(x).shape}")
 print(f"params: {sum(p.numel() for p in vit.parameters()):,}")
 ```
 
-Yaklaşık 2.8M parametreleri  küçük bir ViT CPU üzerinde işlenebilir. Gerçek ViT-B 86M; aynı sınıf tanımı `dim=768, depth=12, num_heads=12`- Evet .
+2.8M 参数, CPU'nun işleyebileceği mikro ViT¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬`dim=768, depth=12, num_heads=12`- Evet.
 
-### Adım 4: Akıl sağlığı kontrolü  tek görüntü sonucu
+### 第 4 步: temel kontrol,单图推理(Adım 4: Akıl sağlığı kontrolü  tek görüntü sonucu)
 
 ```python
 logits = vit(torch.randn(1, 3, 64, 64))
@@ -225,11 +225,11 @@ print(f"logits: {logits}")
 print(f"probs:  {logits.softmax(-1)}")
 ```
 
-Bu hata olmadan çalışmalı.
+应能无错运行,概率之和为1──
 
-## Kullan
+## 实际使用(Yapın)
 
-`timm`Tüm ViT çeşitlerini ImageNet'in önceden eğitilmiş ağırlıklarıyla gönderir.
+`timm`提供所有 ViT 变体及其 ImageNet 预训权重──一行即可:
 
 ```python
 import timm
@@ -237,39 +237,39 @@ import timm
 model = timm.create_model("vit_base_patch16_224", pretrained=True, num_classes=10)
 ```
 
-`timm`2026 yılında görme transformörleri için üretim standartıdır. Aynı API altında ViT, DeiT, Swin, Swin-V2, ConvNeXt, ConvNeXt-V2, MaxViT, MViT, EfficientFormer ve düzinelerce diğerini destekler.
+`timm`Bu, 2026 yılında görsel transformatör üretimi için geçerli bir standardı.
 
-Çok modal çalışma için (resim + metin), `transformers`Bu gemiler CLIP, SigLIP, BLIP-2, LLaVA.
+图像加文多模态工作 için,`transformers`提供 CLIP、SigLIP、BLIP-2、LLaVA── bu modellerin resim kodlayıcıları tüm ViT 变体──
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
+本课产 出:
 
-- `outputs/prompt-vit-vs-cnn-picker.md` bir ViT, bir ConvNeXt veya bir Swin arasında bir bilgi kümesi boyutuna, hesaplama ve sonuç yığınına göre seçim yapan bir istek.
-- `outputs/skill-vit-patch-and-pos-embed-inspector.md` bir ViT'nin yama gömülmesini ve pozisyonal gömülme şekillerinin modelin beklenen dizilerin uzunluğuna uygun olduğunu doğrulayan bir beceri, en yaygın portlama hatalarını yakalar.
+- `outputs/prompt-vit-vs-cnn-picker.md`Veriler: Veriler büyüklüğüne göre, hesaplama kaynakları ve önerme teknolojisine göre, ViT, ConvNeXt ve Swin arasında seçim önerileri sözcüğü
+- `outputs/skill-vit-patch-and-pos-embed-inspector.md`: Test ViT ı görüntü blokları yerleşim ve konum yerleşim biçimi, en yaygın nakil hatası tespit etmek için model beklenen dizisi uzunluğu becerileri uygun olup olmadığını
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. **(Easy)**Yukarıdaki küçük ViT'den ileriye geçmek için her orta tenzorun şekillerini basın.`(N, 3, 64, 64)`-> yamalar `(N, 16, 192)`-> CLS ile `(N, 17, 192)`-> sınıflandırıcı girişleri `(N, 192)`-> çıkış `(N, num_classes)`- Evet .
-2. **(Medium)**- Önceden eğitilmiş bir kişiyi ince ayarlayın .`timm`4. dersdeki sentetik-CIFAR veri kümesi üzerinde ViT-S/16'i aynı veriler üzerinde ResNet-18 ince ayarlamalarına karşı karşılaştırın.
-3. **(Hard)**Küçük ViT için MAE öncesi eğitimi uygulayın: %75 yama maskesi, maskelenmiş yamaları yeniden oluşturmak için kodlayıcıyı + küçük bir dekodörü eğit.
+1. **（简单）**打印上述微型 ViT 一次前向传播中中每中间张量的形状──确认:输入 `(N, 3, 64, 64)`-> 图像块 `(N, 16, 192)`-> 加 CLS 后 `(N, 17, 192)`-> 分类器输入 `(N, 192)`-> 输出 `(N, num_classes)`- Evet.
+2. **（中等）**4. Sınıfın yapımı CIFAR verileri üzerinde küçük bir eğitim düzenlemesi`timm`ViT-S/16: ∞ ResNet-18 ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞
+3. **（困难）**Küçük ViT  gerçekleştirmek için MAE 预训练: 75% görüntü bloklarını örtmek, eğitim kodlayıcıları ve küçük çözücüler yeniden örtme bloklarını oluşturmak için.
 
-## Anahtar Terimler
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Patch embedding | "The first conv" | A conv with kernel size = stride = patch size; turns the image into a grid of token embeddings |
-| Class token | "[CLS]" | A learned vector prepended to the token sequence; its final output is the global image representation |
-| Positional embedding | "Learned pos" | A learned vector added to every token so the transformer knows where each patch came from |
-| Pre-LN | "LayerNorm before sublayer" | The stable transformer variant: `x + sublayer(LN(x))` instead of `LN(x + sublayer(x))` |
-| Multi-head attention | "Parallel attention" | Standard transformer attention split into num_heads independent subspaces, concatenated afterwards |
-| ViT-B/16 | "Base, patch 16" | The canonical size: dim=768, depth=12, heads=12, patch_size=16, image=224; ~86M params |
-| DeiT | "Data-efficient ViT" | ViT trained on ImageNet-1k alone with strong augmentation; proved large pretraining datasets are not strictly required |
-| MAE | "Masked autoencoder" | Self-supervised pretraining: mask 75% of patches, reconstruct; the dominant ViT pretraining recipe |
+| 图像块嵌入（Patch embedding） | “第一个卷积” | 卷积核大小 = 步幅 = 图像块大小的卷积，将图像转为词元嵌入网格 |
+| 类别词元（Class token） | “[CLS]” | 添加在词元序列开头的可学习向量，最终输出是全局图像表示 |
+| 位置嵌入（Positional embedding） | “学习出来的位置” | 加到每个词元上的可学习向量，让 Transformer 知道每块来自哪里 |
+| 前置层归一化（Pre-LN） | “子层之前做 LayerNorm” | 稳定的 Transformer 变体：使用 `x + sublayer(LN(x))`，而不是 `LN(x + sublayer(x))` |
+| 多头注意力（Multi-head attention） | “并行注意力” | 将标准 Transformer 注意力拆到 num_heads 个独立子空间中，之后拼接 |
+| ViT-B/16 | “基础规模，图像块 16” | 标准规模：dim=768、depth=12、heads=12、patch_size=16、image=224，约 86M 参数 |
+| 数据高效图像 Transformer（Data-efficient Image Transformers，DeiT） | “数据高效的 ViT” | 仅在 ImageNet-1k 上使用强增强训练的 ViT，证明大型预训练数据集并非严格必需 |
+| 掩码自编码器（Masked Autoencoder，MAE） | “遮蔽后重建” | 自监督预训练：遮蔽 75% 图像块并重建，是主流 ViT 预训练方案 |
 
-## Daha Fazla Okumak
+## 延伸阅读(Daha Fazla Okumak)
 
-- [An Image is Worth 16x16 Words (Dosovitskiy et al., 2020)](https://arxiv.org/abs/2010.11929) ViT kağıdı
-- [DeiT: Data-efficient Image Transformers (Touvron et al., 2020)](https://arxiv.org/abs/2012.12877) Tek başına ImageNet-1k'de ViT'yi nasıl eğitebilirsiniz
-- [Masked Autoencoders are Scalable Vision Learners (He et al., 2022)](https://arxiv.org/abs/2111.06377) MAE öncesi eğitim
-- [timm documentation](https://huggingface.co/docs/timm) üretiminde kullanacağınız her görme transformatörüne ilişkin referans
+- [一张图像相当于 16x16 个词（Dosovitskiy 等，2020）](https://arxiv.org/abs/2010.11929):ViT 论文
+- [DeiT：数据高效的图像 Transformer（Touvron 等，2020）](https://arxiv.org/abs/2012.12877)Nasıl sadece ImageNet-1k Üst eğitim ViT
+- [掩码自编码器是可扩展的视觉学习器（He 等，2022）](https://arxiv.org/abs/2111.06377):MAE 预训练
+- [timm 文档](https://huggingface.co/docs/timm): üretim içinde çeşitli görsel dönüştürücü kullanımı referans bilgileri
