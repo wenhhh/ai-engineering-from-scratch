@@ -1,133 +1,134 @@
-# Đặc biệt về vai trò  Kế hoạch, Nhận xét, Thực thi, Kiểm tra
+# 角色专门化:规划者,批评者,执行者,验证者 (Phát nghề chuyên môn, lập kế hoạch, phê bình, thực thi, xác minh)
 
-> Sự phân hủy đa đại lý phổ biến nhất vào năm 2026: một đại lý lập kế hoạch, một thực hiện, một chỉ trích hoặc xác minh. MetaGPT (arXiv:2308.00352) chính thức hóa điều này như SOP được mã hóa thành lời nhắc vai trò  Giám đốc sản phẩm, kiến trúc sư, quản lý dự án, kỹ sư, kỹ sư QA  sau `Code = SOP(Team)`- Tôi không biết. ChatDev (arXiv:2307.07924) liên kết thiết kế, lập trình viên, nhà đánh giá, kiểm tra thông qua một "chỉa khóa trò chuyện" với "sự giải ảo thông tin" (chấp hành khách rõ ràng yêu cầu các chi tiết thiếu sót). Máy xác minh có thể chịu tải: Cemri et al. (MAST, arXiv:2503.13657) cho thấy mỗi sự thất bại đa đại lý có thể được theo dõi để xác minh bị mất hoặc bị hỏng. PwC báo cáo tăng độ chính xác 7x (10% → 70%) từ vòng xác thực cấu trúc trong CrewAI.
+> 2026 năm phổ biến nhất đa năng thông minh: một lập kế hoạch, một thực hiện, một phê bình hoặc xác nhận.`Code = SOP(Team)` ChatDev (ArXiv:2307.07924) thông qua 聊天链 (ArXiv:2503.13657) 串联设计师,程序员,评审员,测试员,并采用沟通式去幻觉 (沟通式去幻觉) ,即智能体明确索取缺失细节 (),即智能体明确索取缺失细节 () ,即智能体明确索取缺失细节 (),即智能体明确索取缺失细节 ().
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 04 (Primitive Model), Phase 16 · 05 (Supervisor)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 04 原语模型（Primitive Model）, Phase 16 · 05 监督者（Supervisor）
+**Time:** ~60 分钟
 
-## Vấn đề
+## 问题(vấn đề)
 
-Các hệ thống đa đại lý chung tạo ra đầu ra chung. Ba bộ lập trình trong một cuộc trò chuyện nhóm viết ba hương vị của cùng một mã trung bình. Bạn có thể thêm nhiều đại lý, thêm nhiều vòng, và vẫn không vượt qua ngưỡng chất lượng.
+Thường có nhiều hệ thống thông minh xuất hiện kết quả chung. Trong nhóm thảo luận, ba nhà biên tập đã viết ba phiên bản của cùng một hệ thống thông minh.
 
-Việc sửa chữa không phải là các đại lý hơn  nó là các đại lý khác nhau. Đề xuất các vai trò khác nhau. Cung cấp các công cụ phê bình mà người lập kế hoạch không có. Cung cấp cho người xác minh một bộ thử nghiệm khách quan. Bây giờ hệ thống có sự bất đồng nội bộ với sự sửa chữa có căn cứ, không chỉ là đoán song song.
+ Giải pháp không phải là nhiều cơ thể thông minh hơn, mà là các cơ thể thông minh khác nhau.  Phân bổ các vai trò khác nhau, cho các nhà phê bình lập kế hoạch không có công cụ, cho các nhà kiểm chứng các bộ thử nghiệm khách quan.
 
-## Khái niệm
+## 概念(Concept)
 
-### Bốn vai trò của các giáo pháp
+### 四种标准角色 (Những vai trò của bốn vị thần)
 
-**Planner.**Đọc mục tiêu, tạo ra một danh sách bước hoặc một thông số kỹ thuật Công cụ: lấy lại kiến thức, tài liệu.
+**规划者（Planner）。**读取目标,产出步骤列表或规范──工具:知识检索、文档──输出: cấu trúc kế hoạch──
 
-**Executor.**Đọc một kế hoạch từng bước, tạo ra vật liệu. Công cụ: các công cụ thực tế làm việc (compiler mã, shell, API client).
+**执行者（Executor）。**Mỗi bước trong kế hoạch đọc, sản xuất giao dịch vật dụng.
 
-**Critic.**Đọc kết quả của người thực hiện chống lại ý định của người lập kế hoạch. Công cụ: truy cập chỉ đọc vào vật tạo, phân tích tĩnh.
+**批评者（Critic）。**Theo kế hoạch định ý định xem xét người thực hiện xuất khẩu.
 
-**Verifier.**Đọc các tác phẩm và chạy kiểm tra xác định. Công cụ: test runner, type checker, schema validator. Output: pass/fail với bằng chứng.
+**验证者（Verifier）。**读取交付物,运行确定性检查──工具:测试运行器、类型检查器、模式校验器──输出:通过/失败及证据──
 
-Người phê bình là chủ quan, có ý kiến, thường dựa trên LLM. Người xác minh là khách quan, xác định, thường dựa trên mã.
+ quan điểm của nhà phê bình, có lập trường, thường dựa trên LLM; quan điểm của nhà chứng minh, thường dựa trên mã.
 
-### Mô hình SOP của MetaGPT
+### MetaGPT's SOP 模式(Mét đồ SOP của MetaGPT)
 
-MetaGPT (arXiv:2308.00352) mã hóa các SOP kỹ thuật phần mềm như các lời nhắc vai trò:
+MetaGPT(arXiv:2308.00352)将软件工程 SOP 编码为角色提示词:
 
-- **Product Manager**- Ông nói.
-- **Architect**tạo ra thiết kế hệ thống.
-- **Project Manager**chia các nhiệm vụ.
-- **Engineer**các thiết bị.
-- **QA Engineer**chạy các xét nghiệm.
+- **产品经理（Product Manager）**编写产品需求文档(PRD) 』
+- **架构师（Architect）**产出系统设计――
+- **项目经理（Project Manager）**拆分任务──
+- **工程师（Engineer）**实现──
+- **质量保证工程师（QA Engineer）**运行测试──
 
-Mỗi vai trò có một kế hoạch đầu vào/phục xuất nghiêm ngặt.`Code = SOP(Team)`Các SOP xác định biến một nhóm LLM thành một đường ống dự đoán.
+Mỗi vai trò có một mô hình nhập và ra nghiêm ngặt.`Code = SOP(Team)`n trình bày có nghĩa là: SOP xác định sẽ LLM 团队 biến thành có thể dự đoán dòng chảy.
 
-### Sự khước từ của ChatDev
+### ChatDev 的沟通式去幻觉(ChatDev của giao tiếp ảo giác)
 
-ChatDev thêm một bước quan trọng: khi một người thực thi cần một chi tiết cụ thể không nằm trong kế hoạch, nó rõ ràng hỏi nhà thiết kế trước khi tiếp tục. Điều này ngăn chặn thất bại LLM cổ điển của phát minh chi tiết.
+ChatDev 增加一个关键动作: khi người thực hiện cần các chi tiết cụ thể trong kế hoạch, trước tiên xác định hỏi nhà thiết kế tiếp tục.
 
-Thực hiện: lời nhắc vai trò bao gồm "Khi bạn cần thông tin cụ thể mà bạn không được cung cấp, hãy hỏi vai trò liên quan bằng tên trước khi tạo ra kết quả".
+实现方式:角色提示词包含需要未提供具体信息时,先按角色名称询问相关角色,再产出结果──
 
-### Tại sao người xác minh quan trọng nhất
+### 验证者为何最重要 (Tại sao người xác minh quan trọng nhất)
 
-Cemri et al. (MAST) đã theo dõi 1642 thất bại thực hiện đa đại lý. 21,3% là lỗ hổng xác minh  hệ thống gửi một câu trả lời không ai kiểm tra. 79% còn lại thường theo dõi trở lại "có một kiểm tra đã thất bại lặng lẽ hoặc không bao giờ được chạy. "
+Cemri 等人(MAST) đã theo dõi 1642 lần nhiều cơ thể thông minh thực hiện thất bại──21.3% là thiếu hụt chứng minh (verification gap), đó là hệ thống đã giao trả lời cho các cuộc kiểm tra không người.
 
-PwC báo cáo (CrewAI triển khai, 2025) rằng việc thêm một vòng xác thực cấu trúc đã di chuyển độ chính xác từ 10% lên 70%.
+Pháo cáo của PwC (CrewAI) năm 2025, tăng chu kỳ kiểm tra cấu trúc, tỷ lệ xác thực tăng từ 10% lên 70%― một vai trò mang lại 7 lần lợi nhuận―
 
-### Đánh giá đối với xác minh
+### 批评者与验证者(Critic vs verifier)
 
-- Một nhà phê bình là một thạc sĩ pháp lý xem xét một đồ tạo vật cho chất lượng.
-- Một xác minh là một chương trình xác định chạy trên vật thể. mục tiêu. Cho phép vượt qua / thất bại với bằng chứng.
+- 评审者 là đánh giá giao hàng chất lượng LLM.
+- 验证人 là một quy trình xác định được thực hiện trên vật chất giao hàng.
 
-Sử dụng cả hai. Nhận xét nhận được các vấn đề về hương vị mà người xác minh không thể diễn tả.
+两者都用──批评者发现验证者无法表达品味问题;验证者发现只有在运行时出现、批评者看不到的缺陷──
 
-### Phản ứng phản mẫu
+### 反模式(Đối với mô hình)
 
-Mỗi vai trò trong hệ thống của bạn là một LLM và mỗi vai trò xuất hiện là "có vẻ tốt với tôi".
+Mỗi vai trò trong hệ thống là LLM, mỗi vai trò có kết quả là我看没问题── đây là mô hình MAST cố障.
 
-### Bản đồ khung
+### 框架映射(quang khung bản đồ)
 
-- **CrewAI** `Agent(role, goal, backstory)`là bề mặt chuyên môn sách giáo khoa.
-- **LangGraph** các nút có thể có các lời nhắc chuyên dụng; cạnh bắt buộc đường ống.
-- **AutoGen** Các nhân viên được trò chuyện cụ thể với một từ trong một GroupChat.
-- **OpenAI Agents SDK** Các công cụ giao tiếp giữa các đại lý chuyên về vai trò.
+- **CrewAI**- Có thể là:`Agent(role, goal, backstory)`Đó là một bài học chuyên môn.
+- **LangGraph**:节点可有专门提示词,边强执行流水线――
+- **AutoGen**:GroupChat 中使用单词名称、面向特定角色的可交谈的代理──
+- **OpenAI Agents SDK**:角色专门化 交接工具
 
 ```figure
 swarm-roles
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện một đường ống 4 vai tạo ra một hàm Python đơn giản:
+`code/main.py`实现构建简单 Python 函数的4 角色流水线:
 
-- **Planner**tạo ra một spec.
-- **Executor**tạo ra một chuỗi mã.
-- **Critic**(LLM-simulated) cờ các vấn đề rõ ràng.
-- **Verifier**chạy mã được tạo trong một hộp cát (`exec`) chống lại một trường hợp thử nghiệm.
+- **规划者（Planner）**产出规范──
+- **执行者（Executor）**生成代码字符串──
+- **批评者（Critic）**模拟 LLM, chỉ ra các vấn đề rõ ràng:
+- **验证者（Verifier）**Trong hộp`exec`) trong运行生成代码, dùng test用例检验──
 
-Demo chạy hai lần: một lần khi người thực thi tạo ra mã chính xác (các trình kiểm tra + phê duyệt cả hai đều vượt qua), một lần khi người thực thi tạo ra mã ngoài thông số (các trình kiểm tra bỏ lỡ lỗi vì nó trông có thể tin cậy, kiểm tra nhận nó vì thử nghiệm thất bại).
+演示运行两次: một lần người thực hiện tạo ra mã chính xác, người phê bình và người chứng minh đều thông qua; một lần khác tạo ra mã lệch khỏi quy tắc, người phê bình vì mã có vẻ hợp lý và bỏ lỡ thiếu sót, người chứng minh vì thử nghiệm thất bại và phát hiện ra.
 
-Đi chạy:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`outputs/skill-role-designer.md`thực hiện một nhiệm vụ và tạo ra danh sách vai trò (3-5 vai), sơ đồ đầu vào / ra ngoài cho mỗi vai trò và kiểm tra xác minh.
+`outputs/skill-role-designer.md`接收任务,产出角色名单(3-5 个角色) 、 mỗi角色的输入输出模式和验证人检查──在将智能体接入框架前使用──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Danh sách kiểm tra:
+检查清单:
 
-- **At least one deterministic verifier.**Không bao giờ là toàn bộ.
-- **Explicit I/O schema per role.**Người lập kế hoạch trả lại một spec, không phải prose; người thực thi đọc sơ đồ đó.
-- **Communicative dehallucination.**Người thực thi phải hỏi người lập kế hoạch khi nào thông tin bị thiếu; không bao giờ phát minh ra nó.
-- **Critic/verifier ordering.**Đánh giá đầu tiên (cô rẻ, bắt được các vấn đề thiết kế), xác minh thứ hai (rút, bắt được lỗi).
-- **Loop budget.**Max 2 round review trước khi leo thang lên con người.
+- **至少一个确定性验证者。**绝不全部使用 LLM。
+- **每个角色明确输入输出模式。**规划者返回规范而非散文;执行者读取该模式──
+- **沟通式去幻觉。**信息缺失时执行者必须询问规划者,绝不编造――
+- **批评者/验证者顺序。**Trước đây, người phê bình đã tìm thấy những vấn đề về thiết kế, sau đó, người kiểm tra đã tìm thấy những thiếu sót.
+- **循环预算。**评评员/执行者最多修改 2轮,再升级交由人类──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`và quan sát cách xác minh nhận lỗi mà nhà phê bình bỏ qua.`return`(v) như một chất kiểm chứng bổ sung.
-2. Thêm một vai trò thứ 5: "nhà phân tích yêu cầu" chuyển đổi mong muốn của người dùng thành thông số sẵn sàng cho lập kế hoạch.
-3. Đọc phần 3 của MetaGPT ("Các đại lý"). Đăng ra các sơ đồ đầu vào/ ra khỏi mỗi 5 vai trò của MetaGPT.
-4. Đọc biểu đồ chuỗi trò chuyện của ChatDev (arXiv:2307.07924 Hình 3). Xác định nơi mà sự khống chế ảo giác truyền thông phá vỡ một vòng lặp mà nếu không là vô hạn.
-5. Sự tăng cường độ chính xác 7 lần của PwC đến từ vòng lặp xác minh. giả định ba nhiệm vụ mà việc thêm một người xác minh sẽ không giúp  nơi kiểm tra xác định tính chính xác là không thể hoặc quá tốn kém.
+1. 运行 `code/main.py`, quan sát viên làm thế nào để phát hiện ra những thiếu sót của những người phê bình.`return`Các lần kiểm tra phân tích tĩnh số như một kiểm tra viên phụ. Nó có thể phát hiện ra những vấn đề gì khi kiểm tra bị bỏ lỡ?
+2. 增加第五个角色需求分析员,将用户愿望转换为可交付规范的规范──
+3. 阅读 MetaGPT 第 3 节智能体 (Agent) ,列出其 5角色的输入输出模式──
+4. 阅读 ChatDev 聊天链图(arXiv:2307.07924 图 3), chỉ ra giao tiếp theo ảo giác ở đâu phá vỡ vòng lặp vô hạn ban đầu.
+5. Phòng kiểm tra chính xác của PwC được tăng 7 lần từ vòng kiểm tra.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Role specialization | "Different agents, different jobs" | Distinct system prompts tuned for planner/executor/critic/verifier roles. |
-| SOP pattern | "Encoded standard operating procedure" | MetaGPT's framing: strict I/O schemas per role turn a team into a pipeline. |
-| Communicative dehallucination | "Ask before inventing" | ChatDev pattern: executor asks planner when a detail is missing rather than making one up. |
-| Critic | "LLM reviewer" | Subjective, opinionated reviewer. Catches taste issues. Can be fooled by plausible prose. |
-| Verifier | "Deterministic check" | Code-based pass/fail. Test runner, type checker, schema validator. Cannot be fooled. |
-| Verification gap | "No one checked" | 21.3% of MAST failures. Answer shipped without a check that would have caught the bug. |
-| Revision loop | "Critic sends it back" | Critic rejection triggers executor re-run with feedback. Needs a budget. |
-| All-LLM anti-pattern | "Looks good to me" | Every role is an LLM, no deterministic check. Classic MAST failure. |
+| 角色专门化（Role specialization） | “不同智能体，不同工作” | 为规划者/执行者/批评者/验证者调校不同系统提示词。 |
+| SOP 模式（SOP pattern） | “编码的标准操作规程” | MetaGPT 思路：每个角色严格的输入输出模式把团队变成流水线。 |
+| 沟通式去幻觉（Communicative dehallucination） | “先问，别编” | ChatDev 模式：缺细节时执行者问规划者，而非编造。 |
+| 批评者（Critic） | “LLM 评审员” | 主观、有立场的评审者，发现品味问题，但可能被合理文字蒙蔽。 |
+| 验证者（Verifier） | “确定性检查” | 基于代码判定通过/失败，如测试运行器、类型检查器、模式校验器，不会被蒙蔽。 |
+| 验证缺口（Verification gap） | “没人检查” | 占 MAST 失败的 21.3%。交付答案时未运行本能发现缺陷的检查。 |
+| 修改循环（Revision loop） | “批评者退回” | 批评者拒绝后，执行者根据反馈重跑，需要预算。 |
+| 全 LLM 反模式（All-LLM anti-pattern） | “我看没问题” | 每个角色都是 LLM，没有确定性检查，是典型 MAST 故障。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Hong et al. — MetaGPT: Meta Programming for Multi-Agent Collaboration](https://arxiv.org/abs/2308.00352) giấy tham chiếu SOP-as-role-prompt
-- [Qian et al. — Communicative Agents for Software Development (ChatDev)](https://arxiv.org/abs/2307.07924) chuỗi trò chuyện + sự giải ảo thông tin
-- [Cemri et al. — Why Do Multi-Agent LLM Systems Fail?](https://arxiv.org/abs/2503.13657) Định dạng phân loại MAST; khoảng cách xác minh là 21,3% các thất bại
-- [CrewAI docs — Agent roles](https://docs.crewai.com/en/introduction) bề mặt đặc điểm vai trò sản xuất
+- [Hong 等：MetaGPT，多智能体协作元编程（MetaGPT: Meta Programming for Multi-Agent Collaboration）](https://arxiv.org/abs/2308.00352):SOP 作为角色提示词的参考文献
+- [Qian 等：软件开发沟通智能体（Communicative Agents for Software Development，ChatDev）](https://arxiv.org/abs/2307.07924): Chatting链 + 沟通式去幻觉
+- [Cemri 等：多智能体 LLM 系统为何失败（Why Do Multi-Agent LLM Systems Fail?）](https://arxiv.org/abs/2503.13657)MAST 分类法, chứng nhận thiếu hụt chiếm 21,3% thất bại
+- [CrewAI 文档：智能体角色（Agent roles）](https://docs.crewai.com/en/introduction):生产角色定义接口

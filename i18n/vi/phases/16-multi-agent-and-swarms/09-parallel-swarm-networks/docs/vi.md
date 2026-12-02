@@ -1,133 +1,134 @@
-# Các kiến trúc song song / Swarm / Networked
+# 并行 / 群体 / 网络化架构(Tương đồng / Swarm / Networked Architectures)
 
-> Sự khác biệt với giám sát viên: không có người quyết định trung tâm. Các đại lý đọc một chuyến đi chung, bắt đầu công việc không đồng bộ, viết lại kết quả. LangGraph rõ ràng hỗ trợ "Swarm Architecture" cho môi trường phi tập trung, động. Matrix (arXiv:2511.21686) đại diện cho cả sự kiểm soát và lưu lượng dữ liệu như các tin nhắn được phân phối qua hàng phân tán để loại bỏ nút thắt của nhạc công. Sự thỏa hiệp là rõ ràng: quyết định và khả năng truy xuất để có thể mở rộng. Swarm phù hợp với các nhiệm vụ với nhiều phụ vấn độc lập; nó không phù hợp với các nhiệm vụ cần một kế hoạch nhất quán.
+> Đối với người giám sát, đây không có người quyết định trung tâm. Trong khi đó, người quản lý có thể xem xét các thông tin liên kết của các dòng phân phối, loại bỏ các dòng tập tin.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib, `threading`, `queue`)
-**Prerequisites:** Phase 16 · 05 (Supervisor Pattern), Phase 16 · 04 (Primitive Model)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib, `threading`, `queue`), TypeScript
+**Prerequisites:** Phase 16 · 05 监督者模式（Supervisor Pattern）, Phase 16 · 04 原语模型（Primitive Model）
+**Time:** ~75 分钟
 
-## Vấn đề
+## 问题(vấn đề)
 
-Giám đốc chỉ định một vài người lao động. Còn hàng trăm người thì sao? Giám đốc chính là nút thắt: mọi quyết định về việc ai làm gì thông qua một đại lý. Một bước kế hoạch chậm chạp làm đình trệ toàn bộ hệ thống.
+Người giám sát có thể mở rộng đến vài người làm việc, đó là vài trăm người? Người giám sát tự mình sẽ trở thành một chai: ai làm những gì mỗi quyết định đều qua một cơ thể thông minh.
 
-Các kiến trúc đám đông đảo thay đổi thiết kế. Thay vì một nhà hoạch định trung tâm gửi công việc, công nhân chọn công việc từ một hàng đợi chung. "sự phối hợp" được nướng vào ngữ nghĩa của xe buýt sự kiện. Không có nhạc cụ; hệ thống cân bằng cho đến khi hàng đợi làm.
+群体架构反转设计── không còn do các nhà hoạch định trung tâm phát hành, mà là những người làm việc từ các nhóm chia sẻ nhiệm vụ──协调内置于事件总线语义──没有编排者, hệ thống có thể tiếp tục mở rộng cho đến khi các nhóm đạt đến giới hạn──
 
-## Khái niệm
+## 概念(Concept)
 
-### Hình dạng
+### 结构(Tình hình)
 
 ```
-                ┌──── shared queue ────┐
+                ┌──── 共享队列 ───────┐
                 │                      │
        ┌────────┼────────┐  ◄──────┬───┘
        ▼        ▼        ▼         │
-     Worker  Worker  Worker   Worker
-      A       B       C        D
+     工作者   工作者   工作者   工作者
+      A        B        C        D
        │        │        │         │
        └────────┴────────┴─────────┘
                  │
                  ▼
-            results pool
+               结果池
 ```
 
-Không có người dàn nhạc. Mỗi người lao động lặp lại: kéo một nhiệm vụ, tiến hành, viết kết quả (và tùy chọn là theo dõi theo dõi).
+Không có người tổ chức. Mỗi người làm việc lặp lại:拉取任务、处理、写结果,并可将后续任务进入队伍.
 
-### Khi đám đông phù hợp
+### 群体何时适合 (Khi đám đông phù hợp)
 
-- **Many independent tasks.**Việc phế liệu, biến đổi, phân loại, nhiệm vụ không phụ thuộc vào nhau.
-- **Variable-duration work.**Nếu một số công việc mất 100ms và những công việc khác mất 10s, một đám cân bằng tải tự động  nhanh nhân viên kéo ra công việc tiếp theo.
-- **Throughput over determinism.**Anh quan tâm đến thời gian hoàn thành, không phải quy định nghiêm ngặt.
+- **大量独立任务。**抓取、转换、分类, nhiệm vụ không phụ thuộc vào nhau.
+- **耗时不同的工作。**Nếu một số nhiệm vụ mất 100ms, một số khác 10s, nhóm tự động cân bằng tải, người lao động nhanh chóng có thể lấy một nhiệm vụ tiếp theo; người giám sát phải dự đoán thời gian.
+- **吞吐量优先于确定性。**关注总完成时间,而非严格顺序――
 
-### Khi đám đông thất bại
+### 群体何时失败 (Khi đám đông thất bại)
 
-- **Ordered workflows.**Nếu bước 3 cần đầu ra bước 2, một đám nguy cơ bước 3 bắn trước khi bước 2 được thực hiện.
-- **Global-plan tasks.**Những câu hỏi nghiên cứu phức tạp được một nhà lập kế hoạch lợi ích.
-- **Debugging.**Không có nhật ký trung tâm và công việc không đồng bộ, tái tạo một lỗi là tốn kém.
+- **有序工作流。**Bước 3 cần bước 2 khi xuất, nhóm có thể hoàn thành bước 2 trước khi bắt đầu bước 3.
+- **需要全局计划的任务。**Các vấn đề nghiên cứu phức tạp được lợi ích bởi các nhà hoạch định.
+- **调试。**Không có trung tâm日志, cũng có những công việc khác nhau, có những thiếu hụt có giá cao.
 
-### Matrix (arXiv:2511.21686)
+### Matrix ((arXiv:2511.21686)
 
-Matrix là bài báo năm 2025 đưa hàng loạt đến kết luận tự nhiên của nó: cả lưu lượng điều khiển và lưu lượng dữ liệu là các tin nhắn được phân phối theo chuỗi trên hàng rào phân phối. Không có điều phối viên trung tâm. Sự dung nạp lỗi đến từ độ bền của tin nhắn. Scalability là vấn đề của người môi giới tin nhắn, không phải của hệ thống.
+Matrix là một bài luận năm 2025 đưa ra ý tưởng nhóm đến kết thúc tự nhiên: dòng kiểm soát và dòng dữ liệu là các thông tin sắp xếp trong hàng rào phân tán. Không có bộ điều phối trung tâm, sự kéo dài của thông tin mang lại sự dung dung sai.
 
-Đóng góp: một mô hình lập trình mà phối hợp đa đại lý là "những thông điệp chủ đề đại lý này đăng ký?" thay vì "những đại lý nào giám sát chọn tiếp theo?" Điều này làm cho hệ thống trông giống như một lưới pub / sub sự kiện.
+贡献 là một mô hình lập trình:多智能体协调变成这个智能体订阅什么消息主题?, thay vì 监督者接着选选哪个智能体?──系统因此像发布/订阅(Pub/sub)事件网格──
 
-### Swarm trong khung đồ thị
+### 图框架中的群体(Thống trong khung đồ thị)
 
-Các tài liệu LangGraph 2025 mô tả rõ ràng "Swarm Architecture" là một trong những mô hình đa đại lý: đại lý là nút, nhưng cạnh hình thành một biểu đồ hướng dẫn với chu kỳ và bất kỳ nút nào có thể được kích hoạt từ hồ bơi.
+LangGraph 2025 文档明确将群体架构列为多智能体模式之一:智能体是节点,边构有环有图,任何节点都可从池中激活──工作者根据条件选择可用工作,而不是由监督者分配──
 
-### Phương thức không hoạt động: đói và phát hiện điểm nóng
+### 故障模式: đói và nóng tập trung
 
-Nếu tất cả nhân viên làm việc nhanh nhất có sẵn, các công việc dài không bao giờ được chọn cho đến khi chúng là những người duy nhất còn lại.
+Nếu tất cả các nhân viên đều nhận được nhiệm vụ nhanh nhất có thể, nhiệm vụ dài sẽ luôn được nhận bởi bất cứ ai, cho đến khi chỉ còn lại chúng.
 
-Giảm thiểu:
-- Các hàng xếp ưu tiên với sự lão hóa rõ ràng (tăng ưu tiên với thời gian chờ đợi).
-- Sự chuyên môn của công nhân: một số công nhân chỉ thực hiện các nhiệm vụ "trường dài".
-- Khác áp lực: giới hạn số lượng các nhiệm vụ nhanh vào hàng.
+缓解措施:
+- 带显式老化 (老化)                                                                                                                                                                                                                                                          
+- 工作者专门化: Một số người làm việc chỉ nhận nhiệm vụ dài.
+- 背压(Back-pressure): giới hạn số lượng nhiệm vụ ngắn vào hàng.
 
-### Liên kết định tuyến dựa trên nội dung
+### Với liên kết dựa trên nội dung (The content-based routing link)
 
-Các cặp sưu tập tự nhiên với định tuyến dựa trên nội dung (Dạy 22) Thay vì một hàng hàng chung, có một hàng hàng cho mỗi loại tin nhắn.
+群体天然适合基于内容的路由: 群体自然适合基于内容的路由: 群体自然适合基于内容的路由: 群体自然适合基于内容的路由: 群体自然适合基于内容的路由: 群体自然适合基于内容的路由: 群体自然适合基于内容的路由: 群体自然适合基于内容的路由: 群体自然适合基于内容的路由: 群体自然适合基于内容的路由: 群体自然适合基于内容的路由: 群体自然适合基于内容的路由, 第 22 课) ⋅ không chỉ sử dụng các dòng dòng thông tin chung, mà cho mỗi loại dòng thông tin,专职工作者 chỉ đăng ký các loại riêng của mình.
 
 ```figure
 sw-work-stealing
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện một đám 4 dây lao động kéo từ một chia sẻ `queue.Queue`Các nhiệm vụ có thời gian thay đổi (một số nhanh, một số chậm).
+`code/main.py`实现从共享 `queue.Queue`拉取任务的4 工作者线程群群── nhiệm vụ mất thời gian khác nhau, có tốc độ có chậm──演示对比:
 
-- **Sequential baseline:**Một người lao động xử lý tất cả các nhiệm vụ theo một loạt.
-- **Fixed assignment:**mỗi nhiệm vụ được giao trước cho một công nhân cụ thể (tương tự giám sát viên).
-- **Swarm:**Công nhân rút ra khỏi hàng.
+- **串行基线：**Một người làm việc đang xử lý tất cả các nhiệm vụ.
+- **固定分配：**Mỗi nhiệm vụ được phân bổ trước cho một công nhân cụ thể, giống như mô hình giám sát viên.
+- **群体：**工作者 từ chia sẻ đội ngũ 拉取任务.
 
-Các cân nặng đống tự động tải lên; việc giao nhiệm kỳ cố định khiến người lao động nhanh chóng không làm việc khi nhiệm vụ giao nhiệm vụ của họ chậm.
+Nhóm tự động cân bằng tải trọng; phân phối cố định trong phân phối nhiệm vụ chậm hơn, sẽ làm cho người lao động nhanh chóng 置.
 
-Đi chạy:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Kết quả cho thấy số lượng công việc cho mỗi người lao động (square phân phối không đồng đều nhưng tối ưu) và thời gian đồng hồ tường.
+输出显示各工作者任务数(群体分配不均但优优) 和墙钟时间──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`outputs/skill-swarm-fit.md`đánh giá liệu một nhiệm vụ có nên sử dụng swarm vs supervisor hay không. Các đầu vào: độc lập nhiệm vụ, sự khác biệt thời gian, yêu cầu đặt hàng, nhu cầu gỡ lỗi.
+`outputs/skill-swarm-fit.md`评估 nhiệm vụ nên sử dụng nhóm hay giám sát viên.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Danh sách kiểm tra:
+检查清单:
 
-- **Priority queue with aging.**Giữ phòng khỏi nạn đói.
-- **Worker idempotency.**Một công việc có thể được kéo ra nhiều lần nếu một công nhân bị tai nạn giữa thời gian chạy.
-- **Durable queue.**Sử dụng Kafka, Redis Streams, hoặc một hàng xếp dựa trên cơ sở dữ liệu để sản xuất. `queue.Queue`chỉ là trong ký ức.
-- **Observability per task.**Mỗi nhiệm vụ đều có một thẻ nhận dạng; mỗi nhân viên ghi lại bắt đầu/sự kết thúc với nó.
-- **Back-pressure.**Nếu hàng đợi tăng nhanh hơn người lao động cạn kiệt, hãy làm chậm người sản xuất.
+- **带老化的优先队列。**防止长任务 đói.
+- **工作者幂等性（Idempotency）。**工作者中途崩时, nhiệm vụ có thể được kéo nhiều lần.
+- **持久队列（Durable queue）。**生产中使用 Kafka、Redis Streams 或数据库队列──`queue.Queue`Chỉ trong lưu trữ.
+- **按任务观测。**Mỗi nhiệm vụ đều có thẻ truy cập, mỗi nhân viên sử dụng nó để ghi lại.
+- **背压。**Lớp đội tăng nhanh hơn lao động tiêu thụ, giảm nhà sản xuất.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`Thống lượng nhanh hơn bao nhiêu so với thứ tự trên khối lượng công việc thời gian biến đổi?
-2. Thêm một biến thể hàng ưu tiên ( Sử dụng `queue.PriorityQueue`Đặt ưu tiên theo mục "bất quan trọng" nhiệm vụ. Xem xem các nhiệm vụ ưu tiên thấp có bao giờ bị đói khi tải liên tục hay không.
-3. Thực hiện một máy dò điểm nóng: ghi lại khi một công nhân nào đó xử lý 3 lần nhiều nhiệm vụ hơn công nhân chậm nhất. Điều đó cho thấy gì về phân phối thời gian nhiệm vụ?
-4. Đọc bài viết Matrix (arXiv:2511.21686) trừu tượng và Phần 3. Xác định một tradeoff cụ thể Matrix chấp nhận (scability gain) và một nó từ bỏ (traceability, định nghĩa).
-5. Chuyển đổi demo swarm để sử dụng `queue.Queue`của (task_type, payload) tuples, với người lao động chỉ đăng ký các loại cụ thể.
+1. 运行 `code/main.py`Trong thời gian thay đổi tải trọng công việc, nhóm hơn chuỗi?
+2. 增加优先队列变体(用 `queue.PriorityQueue`()                                                                                                                                                                                                                                                              
+3. 实现热点检测器:任一工作者处理任务超过最慢工作者 3 倍时记录日志.
+4. 阅读 Matrix 论文 ((arXiv:2511.21686) 摘要和第 3 节, chỉ ra một lợi ích cụ thể (扩展性) với một sự hy sinh (可追溯性、确定性) 
+5. 把演示改为包含 (task_type, payload) 元组的 `queue.Queue`, người lao động chỉ đăng ký loại hình cụ thể.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Swarm architecture | "Decentralized agents" | Workers pull from shared queue; no central orchestrator. |
-| Event bus | "Agents subscribe to topics" | Message broker that routes tasks to workers by type or content. |
-| Starvation | "Task never runs" | Low-priority task never gets picked because higher-priority work arrives continuously. |
-| Hot-spotting | "One worker drowns" | Load imbalance where one worker gets most tasks. |
-| Back-pressure | "Slow down the producer" | Mechanism that signals upstream to stop producing when the queue fills up. |
-| Idempotent worker | "Safe to re-run" | A task processed twice produces the same result. Required because workers may crash mid-run. |
-| Durable queue | "Survives crashes" | Queue backed by disk or replicated storage; tasks are not lost when a worker crashes. |
-| Matrix framework | "Full message-passing swarm" | Both data and control flow are serialized messages on distributed queues. |
+| 群体架构（Swarm architecture） | “去中心化智能体” | 工作者从共享队列拉取任务，无中心编排者。 |
+| 事件总线（Event bus） | “智能体订阅主题” | 按类型或内容向工作者路由任务的消息代理。 |
+| 饥饿（Starvation） | “任务从不运行” | 高优先级工作持续到达，使低优先级任务一直无人领取。 |
+| 热点集中（Hot-spotting） | “一个工作者被淹没” | 大部分任务落到一个工作者的负载不均。 |
+| 背压（Back-pressure） | “减慢生产者” | 队列满时通知上游停止生产的机制。 |
+| 幂等工作者（Idempotent worker） | “可安全重跑” | 同一任务处理两次产生相同结果；工作者可能中途崩溃，因此必须如此。 |
+| 持久队列（Durable queue） | “崩溃后仍存活” | 磁盘或复制存储支持的队列，工作者崩溃不会丢任务。 |
+| Matrix 框架（Matrix framework） | “完全消息传递的群体” | 数据流和控制流都是分布式队列上的序列化消息。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [LangGraph workflows and agents — Swarm Architecture](https://docs.langchain.com/oss/python/langgraph/workflows-agents) hỗ trợ đống đông rõ ràng
-- [Matrix — A Decentralized Framework for Multi-Agent Systems](https://arxiv.org/abs/2511.21686) Lâu đài thông điệp đầy đủ
-- [Anthropic engineering — why supervisor not swarm in Research](https://www.anthropic.com/engineering/multi-agent-research-system) lý do tại sao một hệ thống sản xuất cụ thể đã chọn rõ ràng người giám sát hơn đàn
-- [AutoGen v0.4 actor-model docs](https://microsoft.github.io/autogen/stable/) diễn viên dựa trên sự kiện viết lại, gần hơn với đám đông hơn GroupChat của v0.2
+- [LangGraph 工作流与智能体：群体架构（Swarm Architecture）](https://docs.langchain.com/oss/python/langgraph/workflows-agents): sự ủng hộ của nhóm
+- [Matrix：多智能体系统去中心化框架（A Decentralized Framework for Multi-Agent Systems）](https://arxiv.org/abs/2511.21686):完全消息传递群体
+- [Anthropic 工程：Research 为何选监督者而非群体（why supervisor not swarm in Research）](https://www.anthropic.com/engineering/multi-agent-research-system): hệ thống sản xuất cụ thể tại sao rõ ràng đã đưa ra quyết định này
+- [AutoGen v0.4 行为者模型文档（actor-model docs）](https://microsoft.github.io/autogen/stable/): sự kiện thúc đẩy người hành động viết lại, hơn v0.2 của GroupChat gần hơn với nhóm

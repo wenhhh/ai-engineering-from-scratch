@@ -1,169 +1,170 @@
-# Hoàn thành và hợp đồng
+# 协商与议价(Hợp tác và thương lượng)
 
-> Các đại lý đàm phán tài nguyên, giá cả, phân bổ nhiệm vụ và các điều khoản. Mức chuẩn 2026 rõ ràng: NegotiationArena (arXiv:2402.05863) cho thấy LLM có thể cải thiện lợi nhuận ~ 20% thông qua thao túng cá nhân ("sự tuyệt vọng"); "Mắt khả năng đàm phán" (arXiv:2402.15813) cho thấy người mua khó hơn người bán và quy mô không giúp  họ **OG-Narrator**(tạo sản xuất đề nghị quyết định + người kể về LLM) đẩy tỷ lệ giao dịch từ 26,67% lên 88.88%; Cuộc thi đàm phán tự trị quy mô lớn (arXiv:2503.06416) đã tiến hành khoảng 180k đàm phán và phát hiện ra rằng**chain-of-thought-concealing**Bhattacharya et al. 2025 trên Harvard Negotiation Project metrics xếp hạng Llama-3 hiệu quả nhất, Claude-3 hung hăng nhất, GPT-4 công bằng nhất. Bài học này thực hiện Công ước Net Protocol (đạo của FIPA, Bài học 02), dây một người mua / bán theo kiểu LLM, chạy phân hủy theo kiểu OG-Narrator, và đo lường tỷ lệ giao dịch thay đổi như thế nào với mỗi lựa chọn cấu trúc.
+> 智能体协商资源、价格、任务分配与条款──2026年基准结果明确:NegotiationArena(arXiv:2402.05863)显示,人设操纵(迫切需求) có thể nâng cao LLM 收益约20%;衡议价能力(arXiv:2402.15813)显示买方比卖方更难,规模无助,其**OG-Narrator**(确定性报价生成器 + LLM 叙述者) đưa tỷ lệ giao dịch từ 26,67% 提至 88.88%; quy mô lớn tự chủ协商竞赛(arXiv:2503.06416)运行约180k次协商,发现**隐藏思维链（Chain-of-thought-concealing）**Người dựa không hướng tới người khác thông báo lý luận chiến thắng;Bhattacharya 等 2025 năm theo Dự án đàm phán Harvard 指标评为 Llama-3 最有效、Claude-3 激进、GPT-4 最公平。本课实现契约网协议(FIPA 前身,第 02 课),连接 LLM 风格买卖方,运行 OG-Narrator 式分解,测量各结构选择如何转变成交率。
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 02 (FIPA-ACL Heritage), Phase 16 · 09 (Parallel Swarm Networks)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 02 FIPA-ACL 的传承（FIPA-ACL Heritage）, Phase 16 · 09 并行群体网络（Parallel Swarm Networks）
+**Time:** ~75 分钟
 
-## Vấn đề
+## 问题(vấn đề)
 
-Hai đại lý cần phải đồng ý về một mức giá. Được để lại cho chính họ với các lời khuyên ngôn ngữ thuần túy, LLM 2024-2026 sẽ kết thúc các giao dịch với tỷ lệ đáng ngạc nhiên thấp (~ 27% trên các giao dịch có tham số chặt chẽ trong arXiv:2402.15813).
+两个智能体需要商定价格――只给自然语言提示词、任其交涉,20242026年 LLM 毕业率异异低(arXiv:2402.15813 严格参数化议议价中约27%) 规模无济于事:GPT-4 在议价结构上不比GPT-3.5更好,只擅长议价的*语言*──
 
-Vấn đề gốc là LLM kết hợp hai công việc  quyết định đề nghị và kể lại đề nghị. OG-Narrator tách ra những điều này: một nhà sản xuất đề nghị xác định tính toán các chuyển động số; LLM chỉ kể lại. tỷ lệ giao dịch nhảy lên ~ 89%.
+根因是 LLM 混 quyết định giá cả và biểu diễn giá cả.OG-Narrator chia rẽ thành hai: xác định giá cả máy tạo số lượng động tác, LLM chỉ kể, tỷ lệ giao dịch tăng lên khoảng 89%。
 
-Điều này phản ánh một phát hiện đa đại lý cổ điển: giải quyết cơ chế từ lớp truyền thông thắng. Phương pháp giao dịch mạng (FIPA, 1996; Smith, 1980) là cơ chế thị trường nhiệm vụ tham chiếu.
+Đây là một trong những cơ chế tham gia vào các ngành công nghiệp công nghiệp, trong đó có các ngành công nghiệp công nghiệp công nghiệp, các ngành công nghiệp công nghiệp, các ngành công nghiệp công nghiệp, các ngành công nghiệp công nghiệp, các ngành công nghiệp công nghiệp công nghiệp, các ngành công nghiệp công nghiệp công nghiệp, các ngành công nghiệp công nghiệp công nghiệp công nghiệp, các ngành công nghiệp công nghiệp công nghiệp công nghiệp, các ngành công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp, các ngành công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công nghiệp công
 
-## Khái niệm
+## 概念(Concept)
 
-### Hợp đồng Net, trong một đoạn
+### 一段话理解契约网(Công ước Net, trong một đoạn)
 
-Nghị định thư lưới hợp đồng năm 1980 của Smith: a **manager**phát sóng một **call for proposals (cfp)****bidders**trả lời với **propose**tin nhắn chứa các đề nghị của họ; người quản lý chọn một người chiến thắng và gửi **accept-proposal**cho người chiến thắng và **reject-proposal**Người thắng sẽ làm công việc.**refuse**FIPA đã hợp pháp hóa điều này như:`fipa-contract-net`giao thức tương tác.
+Smith 1980 契约网协议:**管理者（Manager）**广播**提案征集（cfp）**-**竞标者（Bidder）**用含报价的**propose**消息响应; quản trị viên chọn người chiến thắng, gửi tới **accept-proposal**, gửi đến nhà**reject-proposal**❖ người thắng thực hiện công việc.**refuse**biểu hiện từ chối đề xuất.`fipa-contract-net`交互协议――
 
-### Tại sao OG-Narrator thắng
+### OG-Narrator 为何有效 (Tại sao OG-Narrator thắng)
 
-"Thử nghiệm khả năng thương lượng của các mô hình ngôn ngữ" (arXiv:2402.15813) lưu ý rằng:
+衡量语言模型议价能力(arXiv:2402.15813) quan sát:
 
-- LLM thường vi phạm các quy tắc thương lượng (sự cung cấp với giá vô nghĩa, phớt lờ ZOPA của bên kia).
-- Họ được neo kém (tự chấp nhận các đề nghị đầu tiên xấu; phản đề nghị với số tiền biểu tượng thay vì chiến lược).
-- Chỉ riêng quy mô không khắc phục được những điều này. Các mô hình lớn hơn làm cho ngôn ngữ có khả năng tin cậy hơn với sai lầm chiến lược tương tự.
+- LLM thường vi phạm quy tắc giá cả, như không hợp lý đề nghị 忽略 đối tác của có thể thỏa thuận区间
+-  định không tốt, chấp nhận giá cả đầu tiên tồi tệ, phản giá số tiền biểu tượng chứ không phải chiến lược.
+- Chỉ có quy mô lớn không thể sửa chữa, mô hình lớn hơn hợp lý hơn, chiến lược sai lầm giống như vậy.
 
-Sự phân hủy của OG-Narrator:
+OG-Narrator 分解如下:
 
 ```
            ┌──────────────────┐        ┌──────────────────┐
-  state  → │ offer generator  │ price → │  LLM narrator    │ → message
-           │  (deterministic) │        │  (writes the     │
-           │                  │        │   human-style    │
-           └──────────────────┘        │   accompaniment) │
+  状态   → │ 报价生成器       │ 价格 → │  LLM 叙述器      │ → 消息
+           │ （确定性）       │        │ （撰写           │
+           │                  │        │  人类风格的      │
+           └──────────────────┘        │  配套表述）      │
                                        └──────────────────┘
 ```
 
-Các nhà sản xuất giá cả là một chiến lược đàm phán cổ điển: một mô hình thương lượng Rubinstein, một chiến lược Zeuthen, hoặc một cái nhìn đơn giản về giá. LLM kể lại. Thông điệp chứa giá xác định và khung ngôn ngữ tự nhiên.
+报价生成器采用经典协商策略:Rubinstein 议价模型、Zeuthen 策略,或价格上的简单以牙还牙(Tit-for-tat) ・LLM 负责叙述,消息含确定性价格及自然语言表述──
 
-Giá giao dịch tăng vì:
-- Giá vẫn ở trong khu vực thương lượng.
-- Cây neo là chiến lược, không phải cảm xúc.
-- LLM làm những gì nó giỏi: viết.
+成交率提升 là vì:
+- Giá còn lại trong khu vực giá cả.
+-  định có chiến lược, chứ không phải tình cảm.
+- LLM làm gì tốt: viết作。
 
-### Các kết quả đàm phán
+### NegotiationArena 发现(NegotiationArena phát hiện)
 
-ArXiv:2402.05863 cung cấp điểm chuẩn theo luật.
+ArXiv:2402.05863 提供标准基准,关键发现:
 
-- LLM có thể cải thiện lợi nhuận ~ 20% bằng cách áp dụng personas ("Tôi tuyệt vọng bán điều này vào thứ Sáu")  thao túng cá nhân là một chiến thuật thực sự.
-- Các nhân viên công bằng/ hợp tác được khai thác bởi những người đối kháng; quốc phòng đòi hỏi phải có sự phản đối rõ ràng.
-- Các cặp đối xứng hội tụ với kết quả không công bằng trên khoảng 40% các kịch bản chuẩn.
+- 采用人设(我迫切需要周五前卖掉) có thể tăng lợi nhuận khoảng 20%, người设操纵 là chiến thuật thực sự
+- 公平/合作智能体会被对抗者利用, phòng thủ cần có chiến lược phản đối rõ ràng.
+- Khoảng 40% trong các trường hợp cơ bản, đối称 đối với kết quả không công bằng.
 
-Đây không phải là "LLC là những người đàm phán xấu". Đó là "LLC đàm phán quá nhiều như con người, bao gồm cả các phần khai thác".
+Không phải là LLM không tốt đàm phán, mà là LLM quá giống như đàm phán con người, bao gồm cả các phần có thể được sử dụng.
 
-### Sự che giấu chuỗi suy nghĩ
+### 思维链隐藏 (Tầm kín của suy nghĩ)
 
-Cuộc thi đàm phán tự trị quy mô lớn (arXiv:2503.06416) đã tiến hành khoảng 180k đàm phán trên nhiều chiến lược LLM. Những người chiến thắng che giấu lý luận của họ từ đối tác:
+Đại diện tự chủ đàm phán竞赛 ((arXiv:2503.06416)跨多种 LLM 策略运行约180k 次协商──赢家向对方隐藏推理:
 
-- Nếu một đại lý in "Tôi chỉ đi đến$75; my reservation price is $70" vào một tấm cọp được nhìn thấy công khai, đối thủ đọc nó.
-- Người chiến thắng tính toán chiến lược riêng tư; kênh xuất phát chỉ chứa lời đề nghị và câu chuyện tối thiểu cần thiết.
+- Nếu có thể thông minh trong bản thảo công khai viết nhiều nhất$75，保留价格是 $70, đối thủ đã thấy.
+- 赢家私下计算策略,输出通道只有报价及最低限叙述──
 
-Đây là một hồi âm 2026 của lý thuyết trò chơi cổ điển (Aumann 1976 về tính hợp lý và thông tin): tiết lộ chi phí định giá cá nhân của bạn trả tiền. LLM không trực giác điều này và vui vẻ gõ những dự bị của họ trong các dấu vết lý luận trở nên hiển thị cho đối tác.
+Đây là bài viết kinh điển của Aumann 1976  Về lý thuyết và thông tin) vào năm 2026: Cảm nhận về lợi nhuận bị mất giá trị cá nhân.
 
-Công nghệ lấy đi: tách ngữ cảnh riêng của scratchpad từ ngữ cảnh thông điệp công cộng. Không tùy chọn.
+Kết luận: văn bản dưới đây trên bản thảo tư nhân và văn bản dưới đây trên thông tin công khai phải được phân biệt, không phải là một lựa chọn.
 
-### Bhattacharya et al. 2025  bảng xếp hạng mô hình
+### Bhattacharya 等 2025 年模型排名(quảng cáo mô hình)
 
-Về các chỉ số của Dự án đàm phán Harvard (chủ nghĩa đàm phán, tôn trọng BATNA, tương ứng lợi ích):
+根据哈佛谈判项目指标(原则性谈判、尊重最佳替代方案 BATNA、利益互惠):
 
-- **Llama-3**là hiệu quả nhất trong việc đánh giá thương mại (transaction rate + payoff).
-- **Claude-3**là nhà đàm phán hung hăng nhất (những chiếc neo cao, những nhượng bộ muộn).
-- **GPT-4**là công bằng nhất (sự khác biệt nhỏ nhất trong thanh toán giữa các cặp).
+- **Llama-3**∆¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢
+- **Claude-3**n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n
+- **GPT-4**Cứ như vậy, có thể có lợi nhuận khác nhau.
 
-Đây là một bức ảnh chụp năm 2025. Điểm không phải là mô hình nào thắng trong tháng 4 năm 2026  đó là các mô hình cơ sở khác nhau có phong cách đàm phán bền vững.
+Đây là năm 2025 快照──重点 không phải là năm 2026  4 月谁胜出, mà là các mô hình cơ bản khác nhau có phong cách đàm phán lâu dài, khác cấu trúc tập hợp (第 15 课) có thể được coi là nguồn đa dạng──
 
-### Việc phân bổ nhiệm vụ thông qua hợp đồng Net + LLM
+### 契约网 + LLM 分配任务(Tổ chức phân bổ qua Contract Net + LLM)
 
-Việc tái sử dụng hợp đồng hiện đại cho LLM đa đại lý:
+契约网在 LLM 多智能体中的现代复用:
 
-1. Trưởng phòng phân hủy nhiệm vụ thành đơn vị.
-2. Truyền hình `cfp`Với mô tả nhiệm vụ cho nhân viên.
-3. Mỗi công nhân trả lại một đề nghị: `(price, eta, confidence)`Giá có thể là token, đơn vị tính toán, hoặc đô la.
-4. Người quản lý chọn người chiến thắng (một hoặc nhiều, tùy thuộc vào nhiệm vụ) và giải thưởng.
-5. Những công nhân bị từ chối có thể tự do thầu cho các nhiệm vụ khác.
+1. 管理智能体把任务拆分成单元――
+2. 向工作者广播含任务描述的 `cfp`
+3. Các nhà làm việc`(price, eta, confidence)`, giá có thể là từ元、 tính toán đơn vị hoặc USD.
+4. 管理者按任务选选一个或多个赢家并授予奖项.
+5. 未中标工作者可自由竞标其他任务──
 
-Điều này vượt quá 100 nhân viên bởi vì sự phối hợp là phát sóng và trả lời, không phải trò chuyện đồng bộ. được sử dụng trong sản xuất: mô hình dàn xếp của Microsoft Agent Framework, một số triển khai LangGraph.
+协调是广播响应而非同步聊天, do đó dễ dàng mở rộng đến 100 个以上工作者――生产使用包括 Microsoft Agent Framework 编排模式、部分 LangGraph 实现――
 
-### Các bên liên quan của LLM
+### LLM 利益相关者交互协商(LLM-Stockholders Interactive Negotiation)
 
-NeurIPS 2024 (https://proceedings.neurips.cc/paper_files/paper/2024/file/984dd3db213db2d1454a163b65b84d08-Paper-Datasets_and_Benchmarks_Track.pdf) giới thiệu các trò chơi có thể ghi bàn nhiều bên với **secret scores**và **minimum-acceptance thresholds**. Mỗi bên liên quan có các công ty tiện ích tư nhân; LLM phải suy luận chúng từ các thông điệp. Đây là sự phổ biến của thương lượng hai bên đến hình thành liên minh N-party.
+NeurIPS 2024https://proceedings.neurips.cc/paper_files/paper/2024/file/984dd3db213db2d1454a163b65b84d08-Paper-Datasets_and_Benchmarks_Track.pdf）提出带**秘密评分（Secret scores）**和**最低接受阈值（Minimum-acceptance thresholds）**的可评分多方博弈。各方有私有效用，LLM需从消息推断──这将双边议议价推广为 N 方联盟形成,适用于市场生产任务的能力异构――
 
-### Quy tắc kể chuyện chống lại cơ chế
+### 叙述与机制规则 (Điều lệ kể chuyện chống lại cơ chế)
 
-Trong tất cả các tiêu chuẩn đàm phán 2024-2026, quy tắc kỹ thuật nhất quán là:
+20242026 年协商基准呈现一致工程规则:
 
-> Hãy để LLM kể lại. Đừng để LLM tính toán đề nghị.
+> 让LLM 叙述,不让LLM 计算报价──
 
-Nếu đề nghị cần phải là một số (giá, ETA, số lượng), tạo ra nó theo cách xác định từ trạng thái đàm phán và có LLM sản xuất khung. Nếu đề nghị cần phải là một cấu trúc đề xuất (phân giải nhiệm vụ, giao vai trò), hãy để LLM biên soạn nó, nhưng xác nhận nó dựa trên một sơ đồ và kiểm tra hạn chế trước khi gửi.
+Khi giá trị được định giá (được định giá, dự đoán thời gian, số lượng) được tạo ra từ trạng thái xác định của cuộc đàm phán, hãy để LLM xuất bản mô tả.
 
 ```figure
 a5-og-narrator
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-- `ContractNetManager`- `ContractNetTask`- `Bid` quản lý + người đề nghị, phát sóng cfp, thu thập đề xuất, trao giải.
-- `og_narrator_bargain(state, rng)` OG-Nau người mua: quyết định phong cách Zeuthen nhượng bộ về điểm trung.
-- `seller_response(state, rng)` chính sách đối phó của người bán xác định (sự thật cơ bản cấu trúc cho cả hai phong cách).
-- `naive_llm_bargain(state, rng)` mô phỏng một thương lượng toàn LLM: chọn giá với sự khác biệt cao, thường là bên ngoài ZOPA.
-- Đo: tỷ lệ giao dịch trên 1000 thử nghiệm với giá đặt phòng mới được lấy mẫu cho mỗi thử nghiệm.
+- `ContractNetManager``ContractNetTask``Bid`: quản lý và ứng cử viên,广播 cfp、收集建议、授标──
+- `og_narrator_bargain(state, rng)`:OG-Narrator 买方,确定性 Zeuthen 式向中点让步──
+- `seller_response(state, rng)`: xác định tính bán hàng phản giá, hai kiểu chung cấu trúc thực tế基准──
+- `naive_llm_bargain(state, rng)`:模拟全 LLM 议价者,高方差选价,经常越出 ZOPA。
+- 测量:1000 lần thử nghiệm thành công tỷ lệ, mỗi lần tái lấy mẫu giữ giá
 
-Đi chạy:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Tạo ra dự kiến: tỷ lệ giao dịch LLM ngây thơ ~ 65-75%; tỷ lệ giao dịch OG-Narrator ~ 85-95%; khoảng cách 15-25 điểm là lợi thế cấu trúc của việc phân hủy sản xuất đề xuất từ câu chuyện.
+预期:朴素 LLM 成交率约65-75%,OG-Narrator约85-95%;15-25个分点差体现分离报价生成和叙述的结构优势――另有三竞标者、一任务的契约网分配示例――
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`outputs/skill-bargainer-designer.md`thiết kế một giao thức thương lượng: ai tạo ra các đề nghị (định nghĩa hoặc LLM), ai kể lại, cách các scratchpad riêng biệt tách biệt với các thông điệp công cộng, và cách theo dõi tỷ lệ giao dịch.
+`outputs/skill-bargainer-designer.md`设计议价协议: người tạo ra giá  định性或 LLM)  người kể lại  tư有草稿如何与公开消息隔离,如何监测成交率
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Danh sách kiểm tra thương lượng sản xuất:
+生产议价检查清单:
 
-- **Separate scratchpad.**Nhà nước tư nhân không bao giờ đạt đến ngữ cảnh của đối tác.
-- **Deterministic offer generation.**Giá, số lượng, thời gian đến: tính toán, không yêu cầu.
-- **Validate all incoming offers**Thử từ chối các đề nghị ngoài của Zopa ở biên giới giao thức.
-- **Bound rounds.**3-5 lần bắn tối đa; tăng lên trung gian khi bị tắc nghẽn.
-- **Measure deal rate and payoff variance**Một tỷ lệ giao dịch giảm là một triệu chứng  thường là một sự lở hở nhanh chóng hoặc một cuộc tấn công bên đối tác.
-- **Log all rejected proposals**Đối với các nhà quản lý mạng hợp đồng, những người đấu thầu thua cuộc cần hiểu lý do tại sao.
+- **独立草稿。**Private status không bao giờ vào bên kia, không thể thỏa hiệp.
+- **确定性报价生成。**Giá, số lượng, thời gian dự kiến nên được tính toán, không dựa trên lời khuyên.
+- **按模式验证所有传入报价。**Trong thỏa thuận biên giới từ chối vượt qua giá của ZOPA.
+- **限制轮数。**Trận đấu 3-5 vòng, 局升级给调解者.
+- **持续测量成交率与收益方差。**成交率下降是症状, thường为提示词漂移或对方攻击.
+- **记录所有被拒提案及确定性理由。**契约网未中标者 cần hiểu lý do.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`- Confirm OG-Narrator vượt qua naive-LLM với tỷ lệ giao dịch.
-2. Thực hiện**persona-based payoff improvement**(arXiv:2402.05863)  người mua chỉ chấp nhận một "sự tuyệt vọng mua tuần này" nhân vật trong câu chuyện, cung cấp máy phát động không thay đổi.
-3. Thực hiện chuỗi suy nghĩ **concealment**: giữ một chuỗi scratchpad riêng mà không được chuyển đến đối tác.
-4. Có thể mở rộng hợp đồng Net cho đấu giá N-thầu với giá dự trữ. Khi tất cả các giá thầu vượt quá dự trữ, làm thế nào người quản lý quyết định giữa giá thấp nhất và chất lượng cao nhất?
-5. Đọc Bhattacharya et al. 2025 trên Harvard Negotiation Project metrics. Thực hiện hai thương lượng với các phong cách khác nhau (cực kỳ hung hăng vs. công bằng). đo sự khác biệt thanh toán dưới sự đối xứng và không đối xứng.
+1. 运行 `code/main.py`, xác nhận OG-Narrator 成交率胜过朴素 LLM,差多少?
+2. 实现**基于人设的收益提升**(arXiv:2402.05863): Người mua chỉ sử dụng trong câu chuyện 本周迫切想买人设,不改变报价生成器──成交率或收益变化?
+3. 实现思维链**隐藏**: giữ không truyền cho người khác của bản thảo riêng ư.
+4. Việc mở rộng hợp đồng với giá duy trì được các nhà đấu giá. Khi tất cả các giá cả vượt quá giá duy trì, quản lý làm thế nào để lựa chọn giữa giá thấp nhất và chất lượng cao nhất?
+5. 阅读 Bhattacharya 等 2025 năm Harvard Negotiation Project 指标研究,实现激进与公平两种风格议议价者,测量对称和非对称配对收益方差──
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Contract Net | "Task market" | Smith 1980, FIPA 1996. cfp + propose + accept/reject. The canonical task-market. |
-| ZOPA | "Zone of possible agreement" | Overlap between buyer's max and seller's min. Offers outside it cannot close. |
-| BATNA | "Best alternative to a negotiated agreement" | Your fallback if this deal fails. Sets your reservation price. |
-| OG-Narrator | "Offer generator + narrator" | Decomposition: deterministic offer, LLM narration. |
-| Zeuthen strategy | "Risk-minimizing concession" | Classical offer-generator that concedes based on risk limits. |
-| Rubinstein bargaining | "Alternating-offer equilibrium" | Game-theoretic model for infinite-horizon bargaining with discounting. |
-| CoT concealment | "Hide your reasoning" | Winners in arXiv:2503.06416 kept private scratchpads; public channel shows offer only. |
-| Persona manipulation | "Emotional posturing" | arXiv:2402.05863: ~20% payoff gain from desperation/urgency personas. |
+| 契约网（Contract Net） | “任务市场” | Smith 1980、FIPA 1996，cfp + propose + accept/reject，标准任务市场。 |
+| 可能协议区间（Zone of possible agreement，ZOPA） | “可能达成协议的区间” | 买方最高价与卖方最低价的重叠，区间外无法成交。 |
+| 谈判协议的最佳替代方案（Best alternative to a negotiated agreement，BATNA） | “最佳替代方案” | 交易失败后的退路，决定保留价格。 |
+| OG-Narrator | “报价生成器 + 叙述者” | 确定性报价与 LLM 叙述分离。 |
+| Zeuthen 策略（Zeuthen strategy） | “风险最小化让步” | 按风险限制让步的经典报价生成器。 |
+| Rubinstein 议价（Rubinstein bargaining） | “交替报价均衡” | 带折扣的无限时域议价博弈模型。 |
+| 思维链隐藏（CoT concealment） | “隐藏推理” | arXiv:2503.06416 赢家保留私有草稿，公开通道只展示报价。 |
+| 人设操纵（Persona manipulation） | “情绪姿态” | arXiv:2402.05863，迫切/紧急人设带来约 20% 收益。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [NegotiationArena](https://arxiv.org/abs/2402.05863) chỉ số chuẩn; kết quả thao túng cá nhân và khai thác
-- [Measuring Bargaining Abilities of Language Models](https://arxiv.org/abs/2402.15813) OG-Narrator và kết quả người mua khó hơn người bán
-- [Large-Scale Autonomous Negotiation Competition](https://arxiv.org/abs/2503.06416) ~ 180k đàm phán; chuỗi của suy nghĩ che giấu thắng
-- [LLM-Stakeholders Interactive Negotiation (NeurIPS 2024)](https://proceedings.neurips.cc/paper_files/paper/2024/file/984dd3db213db2d1454a163b65b84d08-Paper-Datasets_and_Benchmarks_Track.pdf) trò chơi có thể ghi bàn nhiều bên với các tiện ích bí mật
-- [Smith 1980 — The Contract Net Protocol](https://ieeexplore.ieee.org/document/1675516) Cơ chế cổ điển, IEEE Transactions on Computers
+- [NegotiationArena](https://arxiv.org/abs/2402.05863):基准、人设操纵与利用发现
+- [衡量语言模型议价能力（Measuring Bargaining Abilities of Language Models）](https://arxiv.org/abs/2402.15813):OG-Narrator √ mua cách hơn bán cách khó hơn
+- [大规模自主协商竞赛（Large-Scale Autonomous Negotiation Competition）](https://arxiv.org/abs/2503.06416)Khoảng 180k lần đàm phán, ẩn trí tưởng
+- [LLM 利益相关者交互协商（LLM-Stakeholders Interactive Negotiation，NeurIPS 2024）](https://proceedings.neurips.cc/paper_files/paper/2024/file/984dd3db213db2d1454a163b65b84d08-Paper-Datasets_and_Benchmarks_Track.pdf): Private有效多方可评分博
+- [Smith 1980：契约网协议（The Contract Net Protocol）](https://ieeexplore.ieee.org/document/1675516): Classic Mechanism,IEEE Transactions on Computers

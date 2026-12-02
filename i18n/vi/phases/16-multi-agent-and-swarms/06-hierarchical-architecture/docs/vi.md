@@ -1,29 +1,29 @@
-# Kiến trúc cấp bậc và cách thất bại của nó
+# 层级架构及其故障模式 (Phương pháp kiến trúc hàng đầu và chế độ thất bại của nó)
 
-> Các nhà quản lý là những người quản lý, các nhân viên quản lý là những người quản lý.`Process.hierarchical`là phiên bản sách giáo khoa: a `manager_llm`Động lực phân bổ nhiệm vụ và xác nhận đầu ra.`create_supervisor(create_supervisor(...))`. Đây là mô hình tự nhiên khi công việc là một biểu đồ cơ cấu thực tế. Nó cũng là mô hình có nhiều khả năng sụp đổ vào vòng lặp quản lý.
+> 层级结构 (级别结构) là một hệ thống quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, quản lý, và quản lý, và quản lý`Process.hierarchical`                                                                                                                                                                                                                                                              `manager_llm`动态委派任务并验证输出──LangGraph đối phó hình thức`create_supervisor(create_supervisor(...))`Khi nhiệm vụ thực sự xuất hiện trong cấu trúc tổ chức, mô hình này rất tự nhiên. Nhưng nó cũng dễ bị rơi vào vòng quản lý: quản lý phân phối sai lầm của các công việc, sai phân loại sản xuất hoặc không thể đạt được sự đồng thuận.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 05 (Supervisor Pattern)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 05 监督者模式（Supervisor Pattern）
+**Time:** ~60 分钟
 
-## Vấn đề
+## 问题(vấn đề)
 
-Khi mô hình giám sát viên được nhấp vào, bước tiếp theo là "vì những người lao động tự mình là giám sát viên?" Các nhóm có các nhóm phụ; các công ty có các bộ phận của các bộ phận. Các kiến trúc hàng đầu phản ánh điều đó.
+ Nếu người làm việc cũng là người giám sát thì sao?                                                                                                                                                                                                                                                        
 
-Vấn đề: Các nhà quản lý LLM không giống như các nhà quản lý con người. Một nhà quản lý con người có tiền lệ ổn định về những gì báo cáo của họ biết. Một nhà quản lý LLM tái hợp lý luận về tổ chức mỗi lần từ bất cứ điều gì trong bối cảnh của nó. Sự trôi dạt nhỏ trong bối cảnh đó, và toàn bộ cây phân bổ sai trái công việc.
+ vấn đề là, LLM  quản lý không bằng với người quản lý. Người dưới biết những gì có được ổn định.
 
-## Khái niệm
+## 概念(Concept)
 
-### Hình dạng
+### 结构(Tình hình)
 
 ```
-                 Manager
+                 管理者
                  ┌─────┐
                  └──┬──┘
            ┌────────┴────────┐
            ▼                 ▼
-       Sub-Mgr A         Sub-Mgr B
+       子管理者 A        子管理者 B
        ┌─────┐           ┌─────┐
        └──┬──┘           └──┬──┘
          ┌┴──┬──┐          ┌┴──┐
@@ -31,100 +31,101 @@ Vấn đề: Các nhà quản lý LLM không giống như các nhà quản lý c
        W1  W2  W3         W4  W5
 ```
 
-Mỗi nút nội bộ lập kế hoạch, đại diện và tổng hợp.
+Mỗi nội bộ có trách nhiệm lập kế hoạch, ủy ban và tổng hợp, chỉ có các nội bộ thực hiện công việc.
 
-### Ở nơi nó tỏa sáng
+### 适用优势(Trong nơi nó tỏa sáng)
 
-- **Clear org mapping.**Nếu nhiệm vụ thực sự là bộ phận ("sự xem xét pháp lý tài liệu, tài chính xem xét tài liệu, kỹ thuật xem xét tài liệu, sau đó tóm tắt cho exec"), hệ thống phân cấp là rõ ràng.
-- **Local summarization.**Mỗi người phụ quản lý tổng hợp sản lượng của nhóm trước khi người quản lý hàng đầu nhìn thấy nó. Người quản lý hàng đầu nhìn thấy ba bản tóm tắt của người phụ quản lý, chứ không phải mười lăm sản lượng của công nhân.
+- **明确的组织映射。**Nếu thực tế nhiệm vụ phân chia theo các bộ phận, các văn bản đánh giá pháp lý, tài chính, kỹ thuật, tái汇总给高管, các mối quan hệ cấp là rõ ràng.
+- **局部汇总（Local summarization）。**Mỗi nhà quản lý đầu tiên tổng hợp đội ngũ xuất phát, chuyển giao lại cho nhà quản lý cấp trên.
 
-### Khi nó vỡ
+### 失效之处 (nơi nó bị vỡ)
 
-Ba chế độ thất bại các bài kiểm tra sau năm 2026 tiếp tục tìm thấy:
+2026 年复盘反复发现三种故障模式:
 
-1. **Task assignment error.**Người quản lý đọc mục tiêu, ảo giác phân hủy và ủy thác cho người quản lý phụ sai. Bởi vì người quản lý phụ tuân thủ làm việc trên những gì nó đã được trao, lỗi chỉ xuất hiện ở tổng hợp trên cùng một cấp độ xa nơi mà một con người có thể đã bắt được nó.
-2. **Output misinterpretation.**Sub-manager trả lại "không thể xác minh yêu cầu X". Top manager tóm tắt như " yêu cầu X không được xác nhận. " Ý nghĩa biến động ở mọi cấp độ.
-3. **Consensus loops.**Hai người phụ quản lý không đồng ý; người quản lý hàng đầu yêu cầu họ hòa giải; họ chuyển nhượng lại; nhân viên chạy lại; người phụ quản lý trả lời khác nhau một chút; vòng lặp.`Process.hierarchical`Có những biện pháp bảo vệ chống lại điều này với giới hạn bước, nhưng giới hạn chính nó bây giờ là một siêu tham số.
+1. **任务分配错误（Task assignment error）。**管理者读目标时臆造分解方案,把任务交给错误子管理者──子管理者忠实执行收到的任务,错误直到顶层综合才显现,已经离人类原本可发现错误的位置远一层──
+2. **输出误解（Output misinterpretation）。**子管理者返回无法验证断言 X,顶层概括为断言 X未获确认──含义在每层漂移──
+3. **共识循环（Consensus loops）。**两个子管理者意见不一;顶层要求协调;它们重新向下委派;工作者重跑;子管理者回归有稍有不同的答案;如此循环──CrewAI的`Process.hierarchical`Sử dụng số bước giới hạn phòng ngừa, nhưng giới hạn tự nó trở thành siêu số.
 
-### Câu hỏi quyết định
+### quyết định性问题 (The decisive question)
 
-Tiếp theo (hạch đường ống) vs bậc phân cấp: nhiệm vụ của bạn có thực sự có các nhóm phụ độc lập, hoặc nó là một dòng dòng tuyến tính giả vờ là một cây? Nếu thứ hai, sử dụng thứ tự. Nếu thứ nhất, sử dụng các quy tắc hòa giải bậc phân cấp nhưng ngân sách rõ ràng.
+串行 (线性流水线) là cấp: nhiệm vụ thực sự có một nhóm độc lập, còn là một quá trình线性 biến thành cây? Nếu là sau, sử dụng串行; nếu là trước, sử dụng cấp, nhưng phải cho rõ ràng quy tắc phối hợp dự trữ ngân sách.
 
-### Thực hiện khung vai trò
+### 角色框架实现 (tạm dịch:
 
-Đội ngũ của CrewAI `Process.hierarchical`Người quản lý:
+Đội ngũ của `Process.hierarchical`Trong chuyên nghiệp nhóm trên thiết lập quản lý LLM── quản lý:
 
-- nhận nhiệm vụ cấp cao,
-- Đề xuất các nhiệm vụ phụ cho các phi hành đoàn,
-- đánh giá các sản phẩm của phi hành đoàn,
-- quyết định xem phải chấp nhận, đại diện lại hay lặp lại.
+- 接收顶层任务,
+- Đưa nhiệm vụ cho đội,
+- 评估团队输出,
+- quyết định chấp nhận ‧ tái ủy nhiệm hay 代‧
 
-Tài liệu: https://docs.crewai.com/en/introduction(đ tìm "Phương trình hàng bậc" trong các khái niệm cốt lõi).
+文档:https://docs.crewai.com/en/introduction（在核心概念Các khái niệm cốt lõi 下查找层级流程Tuyên tắc cấp bậc)
 
-### Thực hiện khung đồ thị
+### 图框架实现 (phục vụ thực hiện khung đồ thị)
 
-LangGraph sử dụng nested `create_supervisor`Người giám sát bên trong có biểu đồ riêng của mình; người giám sát bên ngoài xử lý biểu đồ bên trong như một nút không rõ ràng. Điều này sạch hơn CrewAI để gỡ lỗi (bạn có thể bước qua mỗi biểu đồ riêng biệt) nhưng khó khăn hơn để thể hiện sự tái định hình động của cây.
+LangGraph sử dụng các bộ `create_supervisor`调用──内层监督者拥有自己的图,外层把内层图视为不透明节点──调试时比 CrewAI更清晰,因为可以分别单步检查每张图;但更难表达树结构的动态重塑──
 
-Đề xuất: https://reference.langchain.com/python/langgraph-supervisor.
+参考:https://reference.langchain.com/python/langgraph-supervisor。
 
 ```figure
 swarm-hierarchy-token
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`chạy một hệ thống phân cấp 3 cấp:
+`code/main.py`运行一个3层结构:
 
-- Giám đốc cấp cao: chia một nhiệm vụ thành các ngành "kỹ thuật" và "quyền",
-- Phó quản lý kỹ thuật: chia thành công nhân "phát" và "phát",
-- Phó giám đốc pháp lý: một nhân viên.
+- 顶层管理员:把任务拆为工程和法务分支,
+- 工程子管理者:拆为前端和后端工作者,
+- 法务子管理者:一个工作者。
 
-Demo tương phản happy path (tất cả mọi người đồng ý) với một **perturbed path**khi phân hủy của người quản lý hàng đầu ghi sai " hợp pháp" là " tài chính" và xem các lỗi hàng loạt  người phụ quản lý vâng lời làm việc tài chính, bộ tổng hợp hàng đầu báo cáo kết quả tài chính, câu hỏi pháp lý ban đầu không được trả lời.
+演示对比正常路径 (nước đường bình thường)**扰动路径（Perturbed path）**: top level breakdown time will 法务误标为财务,观察错级联传播──子管理员忠实执行财务工作, top level综合器报告财务发现, nguyên thủy pháp lý vấn đề không ai trả lời──
 
-Đi chạy:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Kết quả cho thấy cả hai con đường với một bên cạnh rõ ràng của "cái gì đã được yêu cầu" vs "cái gì đã được giao".
+输出并排展示 两条路径中提出了什么要求与交付了什么──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`outputs/skill-hierarchy-fitness.md`đánh giá liệu một nhiệm vụ nhất định có nên sử dụng trình tự phân cấp, trình tự hoặc giám sát phẳng không. Các đầu vào: mô tả nhiệm vụ, cấu trúc tổ chức, ngân sách hòa giải.
+`outputs/skill-hierarchy-fitness.md`评估 given tasks should be used level level 串行还是平监督者──输入: nhiệm vụ mô tả、 tổ chức cấu trúc、协调预算──输出:模式建议及需要防范的具体故障模式──输出:模式建议及需要防范的具体故障模式──输入:
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Nếu bạn vận chuyển hàng bậc:
+交付层级模式时:
 
-- **Cap tree depth at 2.**Ba cấp độ đã che giấu hầu hết các lỗi khỏi khả năng quan sát.
-- **Explicit reconciliation budget.**Đặt tối đa các vòng trước khi người quản lý hàng đầu phải cam kết.
-- **Provenance on every synthesis.**Kết luận của mỗi nút phải nêu ra các sản phẩm từ lá nào đã tạo ra nó.
-- **Alert on decomposition drift.**Lập mục phân hủy của quản lý theo từng bước; khác với truy vấn của người dùng. Nếu phân hủy không còn bao gồm truy vấn, hãy kích hoạt cảnh báo.
+- **树深度上限设为 2。**Ba tầng sẽ khiến hầu hết các lỗi thoát khỏi phạm vi quan sát.
+- **明确协调预算。**设置 cấp trên quản lý phải đưa ra quyết định cuối cùng trước số lượng lớn nhất của vòng, thường là 2。
+- **每次综合保留来源（Provenance）。**Các đoạn trích của mỗi nút phải được trích dẫn để tạo ra các nút của nó.
+- **分解漂移告警。**Mỗi bước quản lý hồ sơ phân tích kết quả, so sánh với truy vấn của người dùng.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`và so sánh happy vs disturbed. cần bao nhiêu cấp độ quản lý giao ra trước khi đầu ra hàng đầu hoàn toàn khác biệt với câu hỏi của người dùng?
-2. Thêm một cấp độ thứ ba (trên → dưới → dưới → người lao động). đo đạc số lần con đường bị nhiễu loạn tự sửa chữa và hoàn toàn khác nhau khi độ sâu tăng lên.
-3. Thực hiện một nhân viên "canary" tại mỗi người quản lý phụ luôn được hỏi câu hỏi người dùng ban đầu không thay đổi. Sử dụng câu trả lời canary để phát hiện sự trôi dạt phân hủy. Người quản lý nên phản ứng như thế nào khi canary không đồng ý với câu trả lời tổng hợp?
-4. Đọc CrewAI `Process.hierarchical`Docs. xác định một màn chắn bê tông CrewAI áp dụng (khuyết hạn bước, quản lý_llm) và mô tả chế độ thất bại mà nó nhắm mục tiêu.
-5. So sánh các giám sát viên LangGraph nhúng với hệ thống phân cấp CrewAI.
+1. 运行 `code/main.py`, đối với các đường bình thường và rối loạn.
+2. 增加第三层(顶层 → 子层 → 子子层 → 工作者) ―― đo lường độ sâu tăng lên, làm rối loạn đường tự khắc phục với tần suất xảy ra sự lệch hoàn toàn.
+3. Trong mỗi con người quản lý, người lao động, luôn luôn nguyên thủy nhận được câu hỏi người dùng ban đầu.
+4. 阅读 CrewAI của `Process.hierarchical`文档, chỉ ra một cơ chế phòng ngừa cụ thể (步数限制, manager_llm 约束), mô tả nó nhắm vào các故障模式.
+5. So sánh các mô hình cấp độ LangGraph  giám sát viên và CrewAI.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Hierarchical | "Org chart pattern" | Supervisors over supervisors; only leaves do work. |
-| Manager LLM | "The boss" | The LLM that decomposes, assigns, and validates at an internal node. |
-| Decomposition drift | "The boss lost the plot" | Top manager's split no longer covers the original question. |
-| Reconciliation loop | "Endless meetings" | Sub-managers disagree; top re-delegates; workers re-run; loop until budget exhausted. |
-| Depth-2 ceiling | "Don't go deeper than 2 levels" | Empirical guardrail: 3+ levels collapses observability. |
-| Canary question | "Ground truth at every level" | A worker that is always asked the original query unchanged, to detect drift. |
-| Provenance chain | "Who said what" | Trace from each synthesis back to the leaf outputs that produced it. |
+| 层级结构（Hierarchical） | “组织结构图模式” | 监督者之上还有监督者，只有叶节点执行工作。 |
+| 管理者 LLM（Manager LLM） | “老板” | 在内部节点负责分解、分配和验证的 LLM。 |
+| 分解漂移（Decomposition drift） | “老板偏离了主题” | 顶层管理者的拆分不再覆盖原始问题。 |
+| 协调循环（Reconciliation loop） | “无休止开会” | 子管理者有分歧，顶层重新委派，工作者重跑，循环到预算耗尽。 |
+| 深度 2 上限（Depth-2 ceiling） | “别超过 2 层” | 经验防护机制：3 层及以上会摧毁可观测性。 |
+| 金丝雀问题（Canary question） | “每层都有真实基准” | 始终原样接收原始查询、用于检测漂移的工作者。 |
+| 来源链（Provenance chain） | “谁说了什么” | 从每次综合追溯到生成它的叶节点输出。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [CrewAI introduction — Process.hierarchical](https://docs.crewai.com/en/introduction) sách giáo khoa bậc bậc với một quản lý LLM
-- [LangGraph supervisor reference](https://reference.langchain.com/python/langgraph-supervisor) giám sát viên tổ hợp qua `create_supervisor`
-- [Anthropic engineering — Research system](https://www.anthropic.com/engineering/multi-agent-research-system) tại sao Anthropic cố ý chọn giám sát viên phẳng hơn là cấp bậc
-- [Cemri et al. — Why Do Multi-Agent LLM Systems Fail?](https://arxiv.org/abs/2503.13657) Định dạng phân loại MAST; phần về các thất bại phối hợp tài liệu phân hủy
+- [CrewAI 简介：Process.hierarchical（CrewAI introduction）](https://docs.crewai.com/en/introduction):带管理者 LLM 
+- [LangGraph 监督者参考（LangGraph supervisor reference）](https://reference.langchain.com/python/langgraph-supervisor): qua `create_supervisor`嵌套监督者
+- [Anthropic 工程：Research 系统（Research system）](https://www.anthropic.com/engineering/multi-agent-research-system): Anthropic 为何有意选择平监督者而非层级模式
+- [Cemri 等：多智能体 LLM 系统为何失败（Why Do Multi-Agent LLM Systems Fail?）](https://arxiv.org/abs/2503.13657)MAST 分类法;协调故障章节记录了分解漂移

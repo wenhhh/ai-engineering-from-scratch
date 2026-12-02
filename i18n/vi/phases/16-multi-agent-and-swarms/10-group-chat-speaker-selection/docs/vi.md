@@ -1,46 +1,46 @@
-# Nhóm trò chuyện và lựa chọn người nói
+# 群聊与发言者选择(Đối thoại nhóm và lựa chọn diễn giả)
 
-> Phong phối trò chuyện chia sẻ đặt N đại lý vào một cuộc trò chuyện; một chức năng chọn (LLM, round-robin, hoặc tùy chỉnh) chọn ai nói tiếp theo. Đây là kiểu nguyên mẫu của cuộc trò chuyện đa đại lý nổi lên  đại lý không biết vai trò của họ trong biểu đồ tĩnh, họ chỉ phản ứng với hồ bơi chung. AutoGen GroupChat và AG2 GroupChat là các thực hiện tham chiếu: ngữ nghĩa GroupChat của AutoGen v0.2 được bảo tồn trong ga AG2; AutoGen v0.4 viết lại nó như một mô hình diễn viên do sự kiện thúc đẩy. Microsoft đưa AutoGen vào chế độ bảo trì vào tháng 2 năm 2026 và sáp nhập nó với Semantic Kernel vào Microsoft Agent Framework (RC tháng 2 năm 2026). GroupChat nguyên thủy tồn tại trong cả AG2 và Microsoft Agent Framework  học nó một lần, sử dụng nó ở mọi nơi.
+> 共享对话编排把 N 个智能体放进一场对话,由选择函数 (LLM、轮询或自定义) quyết định ai tiếp tục nói chuyện. Đây là mô hình chính của cuộc hội thoại đa智能体:智能体不知道自己在静态图中的角色,只能对共享池作出反应. AutoGen GroupChat 和 AG2 GroupChat là tham chiếu để thực hiện:AG2 分支保留了 AutoGen v0.2 GroupChat 语义, AutoGen v0.4 则重写为事件驱动行为模型 (演员模型) ⋅ Microsoft chuyển đổi AutoGen vào tháng 2 năm 2026 维护模式,并并与 Semantic Kernel 合并将 Microsoft 和 RC 2 năm 2026 语义) ⋅GroupChat 原始于 AG2 Microsoft 框架中作为续航机器,一次续航机器,一次续航机器,一个续航机器.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 04 (Primitive Model)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 04 原语模型（Primitive Model）
+**Time:** ~60 分钟
 
-## Vấn đề
+## 问题(vấn đề)
 
-Các biểu đồ tĩnh (LangGraph) rất tốt khi workflow được biết. Các cuộc trò chuyện thực sự không phải là tĩnh: đôi khi người lập trình hỏi người xem, đôi khi người nghiên cứu, đôi khi người viết. Hardcoding mỗi lần giao hàng có thể tạo ra một vụ nổ cạnh. Bạn muốn * đại lý phản ứng với một bể chia sẻ*, với một số chức năng quyết định ai nói tiếp theo.
+工作流已知时,静态图片(LangGraph) rất thích hợp. Nhưng cuộc hội thoại thực sự không phải là静态: biên tập viên đôi khi hỏi thẩm phán, đôi khi hỏi nghiên cứu viên, đôi khi hỏi viết tác giả.
 
-Đó chính xác là những gì AutoGen GroupChat làm.
+Đó chính là tác dụng của AutoGen GroupChat.
 
-## Khái niệm
+## 概念(Concept)
 
-### Hình dạng
+### 结构(Tình hình)
 
 ```
-              ┌─── shared pool ────┐
+              ┌─── 共享消息池 ─────┐
               │   m1  m2  m3  ...  │
               └─────────┬──────────┘
-                        │ (everyone reads all)
-      ┌───────┬─────────┼─────────┬───────┐
-      ▼       ▼         ▼         ▼       ▼
-    Agent A  Agent B  Agent C  Agent D  Selector
-                                           │
-                                           ▼
-                                  "next speaker = C"
+                        │（所有人读取全部消息）
+      ┌─────────┬───────┼─────────┬─────────┐
+      ▼         ▼       ▼         ▼         ▼
+   智能体 A  智能体 B 智能体 C  智能体 D  选择器
+                                             │
+                                             ▼
+                                     “下一发言者 = C”
 ```
 
-Mỗi đại lý đều thấy mọi thông điệp, và mỗi lượt họ gọi một chức năng chọn để chọn ai nói tiếp theo.
+Mỗi người thông minh nhìn thấy tất cả các thông tin.
 
-### Ba hương vị chọn lọc
+### 三种选择器 ((Thứ hương vị chọn lọc))
 
-**Round-robin.**Chuyện cố định. Định nghĩa. Scales linearly in N nhưng bỏ qua ngữ cảnh  một coder nhận được lượt ngay cả khi chủ đề là đánh giá pháp lý.
+**轮询（Round-robin）。**固定循环、确定性──随 N 线性扩展, nhưng bỏ qua trên 下文: ngay cả khi thảo luận về thẩm định pháp lý, cũng sẽ quay lại biên tập viên──
 
-**LLM-selected.**Một cuộc gọi đến một LLM đọc hồ sơ gần đây và trả lại người phát biểu tiếp theo tốt nhất. Biết bối cảnh nhưng chậm: mỗi lượt thêm một cuộc gọi LLM.
+**LLM 选择（LLM-selected）。**调用 LLM 读取近期消息池, trả lại thích hợp nhất của người phát biểu 下一位··感知上下文但慢,每轮多次 LLM 调用──这是AutoGen's默认方式──
 
-**Custom.**Một chức năng Python với bất kỳ logic nào bạn muốn. điển hình: LLM được chọn với các quy tắc trở lại (ví dụ, "luôn cho người xác minh sự xoay sau người lập trình").
+**自定义（Custom）。**按需编写 Python 函数──常见做法是 LLM 选择加底规则,如编码者后总让验证者发言──
 
-### ConversableAgent API
+### ConversableAgent API (ConversableAgent API)
 
 ```
 agent = ConversableAgent(
@@ -52,98 +52,99 @@ chat = GroupChat(agents=[coder, reviewer, tester], messages=[])
 manager = GroupChatManager(groupchat=chat, llm_config={...})
 ```
 
-`GroupChatManager`khi một đại lý hoàn thành một lượt, người quản lý gọi cho người chọn, người đó trả lại đại lý tiếp theo. vòng lặp tiếp tục cho đến khi một điều kiện chấm dứt.
+`GroupChatManager`持有选择器──智能体完成一轮后, quản lý viên调用选择器返回下一个智能体,循环直至终止条件成立──
 
-### Tháo dỡ
+### 终止(Termination)
 
-Ba mô hình phổ biến:
+三种常见模式:
 
-- **Max rounds.**Tấm bốc cứng trên vòng hoàn toàn.
-- **"TERMINATE" token.**Các đại lý có thể phát ra một thông điệp của một người lính canh; người quản lý dừng lại khi một người xuất hiện.
-- **Goal-reached check.**Một bộ xác minh nhẹ chạy mỗi lượt và dừng cuộc trò chuyện khi hoàn thành.
+- **最大轮数。**总轮数硬上限──
+- **“TERMINATE”词元。**智能体可发哨兵消息, quản lý xem sau dừng lại.
+- **目标达成检查。**Mỗi vòng vận hành, kết thúc cuộc trò chuyện.
 
-### Hạt gốc: các cành và hợp nhất
+### 谱系:分支与合并(Lín: các sợi và hợp nhất)
 
-Đầu năm 2025, Microsoft bắt đầu viết lại AutoGen (v0.4) lớn xung quanh mô hình diễn viên dựa trên sự kiện. Cộng đồng đã chia rẽ GroupChat của AutoGen v0.2 thành AG2, bảo tồn API mà người dùng đầu tiên đã tích hợp.
+Đầu năm 2025, Microsoft bắt đầu viết lại mô hình người hành động động động động AutoGen một cách lớn.
 
-Vào tháng 2 năm 2026, Microsoft đã thông báo AutoGen sẽ chuyển sang chế độ bảo trì, với mô hình diễn viên dựa trên sự kiện được sáp nhập vào **Microsoft Agent Framework**(RC tháng 2 năm 2026, bây giờ hợp nhất với Semantic Kernel). Khái niệm GroupChat tồn tại trong cả hai đường ray; chi tiết thực hiện khác nhau. AG2 là phương thức ưu tiên trên dòng cho mã tương thích v0.2.
+Vào tháng 2 năm 2026, Microsoft công bố AutoGen chuyển vào mô hình bảo vệ, mô hình hành vi động sự kiện**Microsoft Agent Framework**(RTC, hiện có với Kernel ngữ nghĩa 合并) ――GroupChat 概念在两条路线都保留,但实现细节不同──兼容 v0.2 的代码应优先选 AG2 为上游──
 
-### Khi GroupChat phù hợp
+### GroupChat 何时适合(Khi GroupChat phù hợp)
 
-- **Emergent conversations.**Bạn không muốn pre-thường dây tất cả các khả năng tiếp theo loa.
-- **Role-mixing tasks.**Coder hỏi nhà nghiên cứu, nhà nghiên cứu hỏi lưu trữ viên, lưu trữ viên hỏi coder trở lại.
-- **Exploratory problem-solving.**Hãy nghĩ "cuộc họp đột phá" chứ không phải "các đường dây tập hợp".
+- **涌现式对话。**Không muốn trước tiên kết nối tất cả những người có thể nói tiếp.
+- **角色混合任务。**编码者问研究员,研究员问档案员,档案员再问编码者,流程不是有向无环图(DAG) 
+- **探索式解题。**类似头脑风暴会议,而不是装配线──
 
-### Khi nó thất bại
+### 何時失败 (Khi thất bại)
 
-- **Strict determinism.**Các lựa chọn của LLM có thể không phù hợp, cùng một prompt, chạy khác nhau, diễn giả tiếp theo khác nhau.
-- **Sycophancy cascades.**Các đặc vụ sẽ tiếp cận những người nói với sự tự tin nhất.
-- **Context bloat.**Mỗi đại lý đọc mọi tin nhắn; sau 10 lượt ngữ cảnh là rất lớn. Sử dụng dự đoán (Dạy học 15) để phạm vi xem.
-- **Hot speakers.**Một đại lý thống trị cuộc trò chuyện vì người chọn ưu tiên đặc biệt của mình.
+- **严格确定性。**LLM 选择器可能不一致,相同提示词在不同运行中选出不同发言人──
+- **迎合级联（Sycophancy cascade）。**智能体服服最自信的发言人,需要用提示词明确对抗──
+- **上下文膨胀（Context bloat）。**Mỗi bộ máy thông minh đọc tất cả các tin, 10 轮后上下文庞大──用投影(Projection,第15 课) hạn chế视图──
+- **热点发言者（Hot speakers）。**选择器偏爱某智能体专长, dẫn đến cuộc đối thoại chủ đạo của nó.
 
-### Nhóm trò chuyện với người giám sát
+### 群聊与监督者(Cố nhóm với người giám sát)
 
-Tương tự nguyên thủy, mặc định khác nhau:
+Đồng nghĩa với tiếng gốc, cài đặt khác nhau:
 
-- Giám đốc: một đại lý lập kế hoạch và những người khác thực hiện.
-- Group chat: tất cả các đại lý đều là đồng nghiệp; chọn là một chức năng trên hồ bơi chung.
+- 监督者:一个智能体规划,其他执行――选择器就是一个智能体规划者应做什么──
+- 群聊: tất cả các bộ phận thông minh đối với các thứ khác, các bộ chọn là tác dụng của các hàm của nhóm chia sẻ.
 
-Cả hai đều sử dụng bốn nguyên thủy từ Bài học 04. Các trò chuyện nhóm mặc định đến dàn nhạc LLM được chọn và trạng thái chia sẻ toàn bộ.
+两者都使用第04 课的四原语──群聊默认 LLM 选择式编排和完整消息池共享状态──
 
 ```figure
 swarm-speaker
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện một GroupChat từ đầu trong stdlib. ba đại lý (coder, kiểm tra viên, quản lý), round-robin và LLM lựa chọn biến thể, và một chấm dứt trên một `TERMINATE`- Đồ tín hiệu.
+`code/main.py`Sử dụng các tiêu chuẩn từ zero thực hiện GroupChat.`TERMINATE`词元终止──
 
-Demo in bản ghi lại cuộc trò chuyện cộng với dấu vết quyết định của người chọn cho cả hai biến thể.
+演示印两种变体的对话记录和选择器决策轨迹──
 
-Đi chạy:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`outputs/skill-groupchat-selector.md`cấu hình một bộ chọn GroupChat cho một nhiệm vụ nhất định  round-robin vs LLM-selected vs custom, và các đầu vào của bộ chọn (tin nhắn gần đây, đặc biệt của đại lý, đếm lượt) để sử dụng.
+`outputs/skill-groupchat-selector.md`Để xác định nhiệm vụ định vị GroupChat 选择器:轮询、LLM 选择或自定义,以及使用哪些输入(近期消息、智能体专长、发言轮数)
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Danh sách kiểm tra:
+检查清单:
 
-- **Max rounds cap.**Luôn luôn. 10-20 cho các nhiệm vụ điển hình.
-- **Speaker-balance metric.**Đường quay mỗi đại lý; cảnh báo khi mất cân bằng vượt quá ngưỡng.
-- **Termination token.** `TERMINATE`hoặc một đại lý xác minh chuyên dụng.
-- **Projection or scoped memory.**Sau ~ 10 tin nhắn, hãy xem xét cung cấp cho mỗi đại lý chỉ một khung cảnh để ngăn chặn bùng phát ngữ cảnh.
-- **Selector logging.**Đối với các biến thể được chọn LLM, ghi lại cả đầu vào của người chọn và sự lựa chọn của nó. Nếu không, việc gỡ lỗi là không thể.
+- **最大轮数上限。**始终设置, nhiệm vụ điển hình là 10-20 vòng.
+- **发言均衡指标。**追踪 số lượng vòng của mỗi cơ thể thông minh, không cân bằng vượt quá giá trị
+- **终止词元。** `TERMINATE`Hoặc chuyên môn kiểm tra
+- **投影或限域记忆。**Sau khi có tin tức, hãy chỉ xem xét các hình ảnh giới hạn trong lĩnh vực thông minh, ngăn chặn sự lây lan trên và dưới.
+- **选择器日志。**LLM  chọn式变体同时 ghi nhập và chọn, nếu không không thể调试。
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`So sánh cuộc trò chuyện trong vòng tròn-robin với LLM-chọn-được.
-2. Thêm một quy tắc "tối đa nói trên mỗi đại lý" vào bộ chọn.
-3. Thực hiện một kết thúc đạt mục tiêu: dừng khi người xem trả lại "được chấp thuận".
-4. Đọc các tài liệu ổn định AutoGen trên GroupChat (https://microsoft.github.io/autogen/stable/user-guide/core-user-guide/design-patterns/group-chat.html). Định dạng chọn mặc định được sử dụng bởi `GroupChatManager`- Tôi không biết.
-5. Đọc repo AG2 (https://github.com/ag2ai/ag2(v0.2) và so sánh GroupChat của nó với phiên bản v0.4.
+1. 运行 `code/main.py`, so sánh các câu hỏi và các cuộc đối thoại của LLM  chọn.
+2. Trong các lựa chọn, bạn hãy tham gia vào quy tắc số lần nói lớn nhất của mỗi người thông minh, để quan sát ảnh hưởng của bản ghi cuộc trò chuyện.
+3. 实现目标达成终止:评审员返回批准时停止―― nó thường xuyên xảy ra ở giới hạn số lượt?
+4. 阅读 AutoGen 稳定版 GroupChat 文档(https://microsoft.github.io/autogen/stable/user-guide/core-user-guide/design-patterns/group-chat.html），指出 `GroupChatManager`默认选择器──
+5. 阅读 AG2 仓库(https://github.com/ag2ai/ag2），比较V0.2 GroupChat 和 v0.4 事件驱动版──v0.4 增加了哪种具体性质(吞吐量、容错、可组合性?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| GroupChat | "Agents in one chat room" | Shared message pool + selector function. AutoGen / AG2 primitive. |
-| Speaker selection | "Who talks next" | The function that picks the next agent. Round-robin, LLM-selected, or custom. |
-| GroupChatManager | "The meeting host" | AutoGen component that owns the selector and loops over turns. |
-| ConversableAgent | "The base agent" | AutoGen base class; an agent that can send and receive messages. |
-| Termination token | "The 'stop' word" | Sentinel string (usually `TERMINATE`) that ends the chat. |
-| Hot speaker | "One agent dominates" | Failure mode where the selector keeps picking the same agent. |
-| Context bloat | "Pool grows unbounded" | Each agent reads every prior message; context grows with turns. |
-| Projection | "Scoped view" | Role-specific view into the shared pool to prevent context bloat. |
+| 群聊（GroupChat） | “智能体同处聊天室” | 共享消息池 + 选择函数，AutoGen / AG2 原语。 |
+| 发言者选择（Speaker selection） | “谁接着说” | 选择下个智能体的函数，轮询、LLM 选择或自定义。 |
+| GroupChatManager | “会议主持人” | 持有选择器并循环轮次的 AutoGen 组件。 |
+| ConversableAgent | “基础智能体” | AutoGen 基类，可发送和接收消息的智能体。 |
+| 终止词元（Termination token） | “‘停止’词” | 结束聊天的哨兵字符串，通常为 `TERMINATE`。 |
+| 热点发言者（Hot speaker） | “一个智能体主导” | 选择器反复选择同一智能体的故障模式。 |
+| 上下文膨胀（Context bloat） | “池无限增长” | 每个智能体读取所有历史消息，上下文随轮次增长。 |
+| 投影（Projection） | “限域视图” | 共享池面向特定角色的视图，防止上下文膨胀。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [AutoGen group chat docs](https://microsoft.github.io/autogen/stable/user-guide/core-user-guide/design-patterns/group-chat.html) thực hiện tham chiếu
-- [AG2 repo](https://github.com/ag2ai/ag2) cộng đồng AutoGen v0.2 tiếp tục
-- [Microsoft Agent Framework docs](https://learn.microsoft.com/en-us/agent-framework/) người kế nhiệm hợp nhất, RC tháng 2 năm 2026
-- [AutoGen v0.4 release notes](https://microsoft.github.io/autogen/stable/) chi tiết viết lại mô hình diễn viên dựa trên sự kiện
+- [AutoGen 群聊文档（group chat docs）](https://microsoft.github.io/autogen/stable/user-guide/core-user-guide/design-patterns/group-chat.html): để thực hiện
+- [AG2 仓库（AG2 repo）](https://github.com/ag2ai/ag2): cộng đồng kéo dài của AutoGen v0.2
+- [Microsoft Agent Framework 文档（docs）](https://learn.microsoft.com/en-us/agent-framework/):合并后的继任者,2026 年 2 月 RC
+- [AutoGen v0.4 发布说明（release notes）](https://microsoft.github.io/autogen/stable/): sự kiện thúc đẩy người hành động mô hình viết lại细节

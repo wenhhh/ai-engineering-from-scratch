@@ -1,167 +1,168 @@
-# Lý thuyết về tâm trí và sự phối hợp mới nổi
+# 心智理論与涌现协调 (Thi lý tâm trí và sự phối hợp mới nổi)
 
-> Li et al. (arXiv:2310.10701) cho thấy rằng các đại lý LLM trong một triển lãm trò chơi văn bản hợp tác **emergent high-order Theory of Mind**(ToM)  lý luận về những gì một đại lý khác tin về niềm tin của một đại lý thứ ba  nhưng thất bại trong lập kế hoạch chân trời dài do quản lý bối cảnh và ảo giác. Riedl (arXiv:2510.05174) đo lường sự hợp tác thứ tự cao hơn trên một quần thể và phát hiện ra rằng **only**Điều kiện ToM-prompt tạo ra sự phân biệt liên quan đến danh tính và sự bổ sung hướng đến mục tiêu; LLM có khả năng thấp chỉ cho thấy sự xuất hiện giả mạo. Đó là sự xuất hiện của sự phối hợp là điều kiện ngay lập tức và phụ thuộc vào mô hình, không phải miễn phí. Bài học này thực hiện một nhân viên biết đến ToM tối thiểu, thực hiện một nhiệm vụ hợp tác với và mà không có sự thúc đẩy ToM, và đo lường delta phối hợp so với giao thức Riedl 2025.
+> Li 等人(arXiv:2310.10701) cho thấy,协作式文字游戏中的 LLM 智能体会表现出**涌现的高阶心智理论（Theory of Mind，ToM）**, đó là suy luận về quan điểm của một người thông minh khác về niềm tin của một người thông minh thứ ba, nhưng do vấn đề quản lý và ảo giác trên, thất bại trong kế hoạch dài hạn.**只有**ToM 提示条件 sẽ tạo ra sự phân biệt liên quan đến danh tính và sự bổ sung hướng mục tiêu; LLM có năng lực thấp hơn chỉ biểu hiện sự xuất hiện giả mạo.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 07 (Society of Mind and Debate), Phase 16 · 17 (Generative Agents)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 07 心智社会与辩论（Society of Mind and Debate）, Phase 16 · 17 生成式智能体（Generative Agents）
+**Time:** ~75 分钟
 
-## Vấn đề
+## 问题(vấn đề)
 
-Sự phối hợp đa đại lý thường trông rất kỳ diệu: các đại lý chia lao động, dự đoán lẫn nhau, tránh việc tháo dỡ. Thông thường "sự xuất hiện" này là một tác phẩm của kỹ thuật nhanh chóng  ai đó nói với các đại lý "coordinate".
+Sự phối hợp nhiều cơ thể thông minh thường trông rất kỳ lạ: các cơ thể thông minh phân công, dự đoán hành vi của nhau, tránh lặp lại công việc. Thông thường, sự xuất hiện này chỉ là sản phẩm của các công trình chỉ dẫn: ai đó nói với các cơ thể thông minh rằng họ cần phải phối hợp.
 
-Kết quả 2025 của Riedl là nghiêm ngặt hơn: trong các điều kiện được kiểm soát, sự phối hợp chỉ xuất hiện khi các đại lý được nhắc nhở để suy luận về **other agents' minds**(ToM). Không có sự phối hợp ToM, ngay cả các mô hình mạnh cũng cho thấy các mô hình phối hợp không tồn tại trong kiểm soát thống kê.
+Riedl trong năm 2025 phát hiện nghiêm ngặt hơn: trong điều kiện được kiểm soát, chỉ có gợi ý trí tuệ**其他智能体的心智**(ToM), phối hợp才会涌现. Không ToM 提示, ngay cả khi mô hình mạnh biểu hiện phối hợp模式 cũng không thể chịu đựng kiểm tra kiểm soát thống kê.
 
-Bài học này xử lý ToM như một khả năng cụ thể (sự lý luận về niềm tin về niềm tin), xây dựng một đại lý ít ToM-thấu hiểu, và đo lường sự phối hợp thực sự trông như thế nào so với cách trang phục nhanh như thế nào.
+Bài học này sẽ xem ToM như một khả năng cụ thể, đó là suy nghĩ về niềm tin, xây dựng một ToM tối thiểu hóa nhận thức thông minh, và đo lường sự khác biệt giữa sự phối hợp thực sự và gói gọn gợi ý.
 
-## Khái niệm
+## 概念(Concept)
 
-### ToM có nghĩa là gì
+### ToM 的含义(Điều ToM nghĩa là gì)
 
-Tâm lý phát triển: một đứa trẻ 3 tuổi nghĩ rằng thế giới bên trong của bất kỳ ai cũng phù hợp với thế giới của họ. Một đứa trẻ 5 tuổi hiểu rằng người khác có niềm tin khác nhau. Một đứa trẻ 7 tuổi lý do về niềm tin về niềm tin ("anh ấy nghĩ rằng tôi nghĩ rằng quả bóng đang nằm dưới cốc").
+发展心理学:3 岁儿童认为任何人的内心世界都与自己一样――5 岁儿童理解别人有不同的信仰――7 岁儿童会推论关于信仰的信念―― 她认为我觉得球在杯子下面)――这些分别是零阶段,一阶段和二阶段 ToM――
 
-Đối với các đại lý LLM, ToM yêu cầu bản đồ đến:
+Đối với LLM 智能体, ToM số giai đoạn đối phó với khả năng sau:
 
-- **Zeroth-order:**Không có mô hình của người khác.
-- **First-order:**"Alice tin X".
-- **Second-order:**"Alice tin rằng Bob tin X".
+- **零阶（Zeroth-order）：**Không có mô hình của người khác.
+- **一阶（First-order）：**智能体为其他智能体的信念建立模型──Alice 相信 X──
+- **二阶（Second-order）：**智能体对递归信念建模──Alice 认为 Bob 相信 X──
 
-Li et al. 2023 phát hiện ra rằng ToM thứ nhất và thứ hai xuất hiện trong các đại lý LLM trong các trò chơi hợp tác nhưng suy giảm với chân trời dài và giao tiếp không đáng tin cậy.
+Li 等人 vào năm 2023 phát hiện ra, LLM trong trò chơi cộng tác 智能体会涌现一阶和二阶 ToM, nhưng biểu hiện của nó theo nhiệm vụ tăng trưởng và giao tiếp không thể tin cậy và giảm.
 
-### Thử nghiệm Sally-Anne, ngắn gọn
+### Sally-Anne 测试简介(Sally-Anne test, ngắn gọn)
 
-Một bài kiểm tra tin tưởng sai năm 1985: Sally đặt một viên đá cẩm thạch trong giỏ A, rời khỏi. Anne di chuyển nó đến giỏ B. Sally sẽ nhìn ra đâu khi cô trở lại?
+Thử nghiệm niềm tin sai lầm năm 1985: Sally đặt một viên viên ngọc vào hộp A 后离开。Anne sẽ chuyển viên ngọc vào hộp B。Sally quay lại sau sẽ đi tìm đâu?
 
-Các LLM thời GPT-4 vượt qua các bài kiểm tra kiểu Sally-Anne khi được đặt ra một cách rõ ràng. Họ thất bại khi câu chuyện dài, cảnh quay thay đổi nhiều lần, hoặc câu hỏi được phrased gián tiếp. Đó là tình trạng thực tế của ToM năm 2026 trong LLM sản xuất.
+GPT-4 thời đại LLM có thể thông qua trực tiếp biểu diễn của Sally-Anne 类测试. Khi câu chuyện dài, trường hợp nhiều lần thay đổi hoặc vấn đề được biểu lộ gián tiếp, chúng sẽ thất bại. Đây là tình trạng thực tế của ToM trong LLM cấp sản xuất năm 2026.
 
-### Phân tích phối hợp của Riedl
+### Riedl 的协调测量 (Riedl của phối hợp đo)
 
-Riedl (arXiv:2510.05174) đã xây dựng một thử nghiệm quy mô dân số: N đại lý, một mục tiêu hợp tác, điều kiện nhanh chóng biến đổi.
+Riedl(arXiv:2510.05174) xây dựng quy mô nhóm các bài kiểm tra:N 个智能体、一个协作目标、多种提示条件──测量内容包括:
 
-1. **Identity-linked differentiation.**Các đại lý có phát triển sự phân biệt vai trò ổn định theo thời gian không?
-2. **Goal-directed complementarity.**Các hành động của các đại lý có bổ sung lẫn nhau (các nhiệm vụ phụ khác nhau) chứ không phải trùng lặp?
-3. **Higher-order synergy.**Một thước đo thống kê về việc nhóm có đạt được những gì không có bộ phụ nào có thể đạt được.
+1. **身份关联分化（Identity-linked differentiation）。**智能体 có hình thành sự khác biệt vai trò ổn định theo thời gian không?
+2. **目标导向互补（Goal-directed complementarity）。**智能体的行动是否互补 (执行不同子任务),而不是重复?
+3. **高阶协同效应（Higher-order synergy）。**统计测量群体是否实现任何子集都无法实现的结果──
 
-Kết quả: chỉ trong điều kiện ToM prompt thì cả ba métrics đều tạo ra tín hiệu trên đường gốc. Không có ToM prompt, métrics hơ gần khả năng cho các mô hình công suất vừa phải. Các mô hình lớn cho thấy một số sự phối hợp mà không có ToM prompt rõ ràng nhưng hiệu ứng nhỏ hơn so với với các prompt rõ ràng.
+Kết quả: Chỉ trong điều kiện ToM 提示, ba chỉ số này mới có thể tạo ra các tín hiệu cao hơn đường cốt lõi. Không có ToM 提示, chỉ số của mô hình năng lực trung bình  ở gần mức bất thường.
 
-### Giảm giác phối hợp
+### 协调假象 (Phù thủy)
 
-Không có kiểm soát thống kê, "sự phối hợp cấp bách" trong các bản demo thường phản ánh:
+Nếu không có kiểm soát thống kê, sự phối hợp hiện tại trong biểu diễn thường phản ánh:
 
-- Kỹ thuật nhanh chóng làm việc phối hợp (các lời nhắc hệ thống nói "hiện hợp tác").
-- Bias quan sát viên (chúng ta thấy các mô hình chúng ta mong đợi).
-- Việc lựa chọn sau khi chơi hoc của các chạy thành công.
+- 将协调预写入提示的提示工程 (例如要求共同合作的系统提示)
+- 观察者偏差 (我们看到自己预期的模式)
+- Chuyện sau sự lựa chọn thành công
 
-Các hệ thống sản xuất mà tiếp thị "sự phối hợp mới" mà không có tín hiệu có thể đo lường nên được coi như tiếp thị.
+Hệ thống sản xuất trong trường hợp không có tín hiệu có thể đo lường được, nên xem nó như là tiếp thị, đo lường trước, đưa ra quyết định lại.
 
-### Một đặc vụ ít biết đến ToM
+### 最小化的 ToM 感知智能体 (Một đại lý ít biết đến ToM)
 
-Cấu trúc:
+结构:
 
 ```
-agent state:
-  own_beliefs:    {facts the agent believes}
+智能体状态：
+  own_beliefs:    {智能体相信的事实}
   other_models:   {other_agent_id -> {beliefs_the_agent_attributes_to_them}}
-  actions_last_N: [history of others' actions]
+  actions_last_N: [其他智能体的行动历史]
 
-observation update:
-  - update own_beliefs from direct observation
-  - update other_models[agent_id] from their action + prior beliefs
+观察更新：
+  - 根据直接观察更新 own_beliefs
+  - 根据对方的行动与先前信念更新 other_models[agent_id]
 
-action selection:
-  - enumerate candidate actions
-  - for each, predict what each other agent will do next given their modeled beliefs
-  - pick action that maximizes joint outcome under those predictions
+行动选择：
+  - 枚举候选行动
+  - 对每个候选，根据所建模的信念，预测其他各智能体下一步会做什么
+  - 在这些预测下，选择使联合结果最大化的行动
 ```
 
-- `other_models`ToM thứ nhất giữ chỉ một cấp độ. thứ hai thêm`other_models[i][other_models_of_j]` Tôi nghĩ là đại lý tôi nghĩ là đại lý J tin.
+`other_models`属性就是 ToM 状态――一阶 ToM 只保留一层――二阶增加 `other_models[i][other_models_of_j]`, đó là tôi nghĩ rằng tinh thần thông minh tôi ư ư ư ư nhìn nhận tinh thần thông minh j niềm tin.
 
-### Tại sao đường chân trời dài lại đau
+### 长程任务为何造成损害 (Tại sao đường chân trời dài lại đau)
 
-Li et al. tài liệu: giới hạn ngữ cảnh khiến các nhân viên quên đi niềm tin thuộc về ai. ảo giác thêm niềm tin sai vào các mô hình nhân viên khác. Cả hai đều tạo ra sai lầm "Tôi nghĩ anh ta nghĩ X" mà gia tăng theo thời gian.
+Li 等人 ghi lại hiện tượng sau: trên văn bản giới hạn sẽ khiến cho trí thông minh quên đi những niềm tin thuộc về ai.
 
-Các biện pháp giảm thiểu được ghi lại trong báo cáo và theo dõi trong năm 2024-2026:
+论文及 20242026 年后续研究记录的缓解方法包括:
 
-- **Explicit ToM state in the prompt.**Phương thức cấu trúc: `{agent_id: belief_list}`- Cần thu hồi để giữ lại sự ràng buộc về bản sắc và niềm tin.
-- **Shorter reasoning chains.**Ít hơn các bản cập nhật ToM mỗi lượt làm giảm ảo giác hợp chất.
-- **External ToM store.**Giữ mô hình bên ngoài bối cảnh LLM; chỉ tiêm các bộ phận liên quan mỗi lượt.
+- **在提示中显式呈现 ToM 状态（Explicit ToM state in the prompt）。**Sử dụng cấu trúc hình:`{agent_id: belief_list}`❖ Quá trình kiểm tra bắt buộc giữ bản sắc và niềm tin bị ràng buộc.
+- **缩短推理链（Shorter reasoning chains）。**Giảm số lần làm mới mỗi vòng, để giảm sự tích lũy ảo giác.
+- **外部 ToM 存储（External ToM store）。**Trong LLM 上下文 bên ngoài mô hình bảo trì, mỗi vòng chỉ nhập phần liên quan.
 
-### Khi ToM thất bại trong sản xuất
+### ToM trong sản xuất môi trường thất bại trường trường hợp (Trong đó ToM thất bại trong sản xuất)
 
-- **Adversarial settings.**Các đại lý có ToM tốt dễ dàng hơn để thao túng (bạn có thể mô hình hóa những gì họ mô hình hóa bạn, sau đó khai thác).
-- **Heterogeneous teams.**Khi các mô hình khác nhau, mô hình ToM hoạt động cho một đối thủ không phổ biến.
-- **Ground-truth-dependent tasks.**ToM là về niềm tin; nếu sự chính xác phụ thuộc vào sự thật, ToM có thể là một sự phân tâm.
+- **对抗环境（Adversarial settings）。**Để có khả năng tốt hơn, các cơ thể thông minh dễ dàng hơn để được vận hành. Bạn có thể xây dựng nó trong mắt bạn.
+- **异构团队（Heterogeneous teams）。**Khi mô hình khác nhau, áp dụng cho một đối thủ ToM mô hình không thể phổ biến.
+- **依赖真实事实的任务（Ground-truth-dependent tasks）。**Để n quan tâm đến niềm tin; nếu sự chính xác phụ thuộc vào sự thật, để n có thể phân tán sự chú ý.
 
-### Sự phối hợp mà bạn có thể đo lường
+### 能够实际测量的协调 (tương tự như việc phối hợp mà bạn có thể đo lường)
 
-Ba tín hiệu thực tế sự sự phối hợp của một nhóm là thực hơn là ăn mặc nhanh chóng:
+判断团队协调 thực sự tồn tại chứ không phải là gợi ý bao bì có ba tín hiệu thực tế:
 
-1. **Complementarity over time.**Trong một nhiệm vụ đa lượt, hành động của các đặc vụ bao gồm các nhiệm vụ phụ không liên quan?
-2. **Anticipation.**Hành động của đại lý A ở lượt T+1 phụ thuộc vào một dự đoán về hành động của B ở T+2 đã kết quả chính xác?
-3. **Correction.**Khi A đọc sai tin của B ở lượt T, A có sửa bằng lượt T + 2?
+1. **随时间保持互补（Complementarity over time）。**Trong nhiệm vụ đa vòng, hoạt động của cơ thể thông minh có bao gồm các nhiệm vụ phụ không chồng chéo?
+2. **预判（Anticipation）。**智能体 A trong hành động của vòng T+1, có phụ thuộc vào một dự đoán chính xác được xác nhận sau đó về hành động của B trong vòng T+2 không?
+3. **纠正（Correction）。**Khi A trong vòng đọc sai lầm của B, A có phải sẽ được sửa chữa trước trong vòng T+2 không?
 
-Chúng có thể đo lường trong một hệ thống đa đại lý được ghi lại. Chúng là phiên bản bản bản của câu chuyện "sự phối hợp".
+Những tín hiệu này có thể được đo trong nhiều hệ thống thông minh có ghi chép lịch sử.
 
 ```figure
 sw-theory-of-mind
 ```
 
-## Hãy xây dựng nó
+## 动手构建(Xây dựng nó)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-- `ToMAgent` theo dõi niềm tin của riêng mình và các mô hình niềm tin của các đại lý khác.
-- Một nhiệm vụ hợp tác: ba đại lý phải thu thập ba token từ ba hộp; mỗi hộp có thể chứa một token.
-- Hai cấu hình: `zeroth_order`(không có ToM) và `first_order`(ToM với mô hình niềm tin một cấp).
-- Đánh giá trên 200 thử nghiệm ngẫu nhiên: tỷ lệ hoàn thành, tỷ lệ trùng lặp (hai đại lý nhắm vào cùng một hộp), trung bình quay đến hoàn thành.
+- `ToMAgent`: theo dõi niềm tin của chính mình, cũng như đối với các mô hình niềm tin của các cơ thể thông minh khác.
+- Một nhiệm vụ hợp tác: ba bộ não thông minh phải thu thập ba lệnh từ ba hộp; mỗi hộp có thể chứa một lệnh.
+- 两种配置:`zeroth_order`(无 ToM) và `first_order`(Trong một tầng của mô hình niềm tin)
+- Trong 200 lần thử nghiệm tự động đo hoàn thành tỷ lệ, tỷ lệ lặp lại tỷ lệ, tỷ lệ chọn hai cơ thể thông minh trong cùng một hộp và số vòng hoàn thành trung bình.
 
-Đi chạy:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Tạo ra dự kiến: các đại lý thứ tự không lặp lại nỗ lực với tỷ lệ ~ 35% và hoàn thành ~ 60% các thử nghiệm trong 10 lượt.
+ dự đoán đầu ra: tỷ lệ lặp lại trong việc làm của một cơ thể thông minh giai đoạn 0 là khoảng 35%, tỷ lệ lặp lại trong thử nghiệm khoảng 60% có thể hoàn thành trong 10 vòng.
 
-## Sử dụng nó
+## 实际使用(Tận dụng nó)
 
-`outputs/skill-tom-auditor.md`là một kỹ năng kiểm tra tuyên bố của một hệ thống đa tác nhân về "sự phối hợp mới". kiểm tra việc trang bị nhanh chóng, ý nghĩa thống kê so với kiểm soát và đo sự bổ sung.
+`outputs/skill-tom-auditor.md`Đây là một hệ thống kiểm toán đa năng lực (MOS) có tính năng kiểm tra các kỹ năng của các chủ thể.
 
-## Chuyển nó
+## 交付上线(Ship It)
 
-Danh sách kiểm tra yêu cầu phối hợp:
+协调主张检查清单:
 
-- **Control condition.**Một phiên bản của hệ thống của bạn mà không có thông báo phối hợp.
-- **Statistical test.**Sự khác biệt giữa hệ thống và điều khiển có đáng kể không?`p < 0.05`trên số liệu của bạn?
-- **Complementarity measure.**Sự bất đồng hành động theo thời gian, không chỉ là thành công cuối cùng.
-- **Failure-case log.**Khi các nhân viên không phối hợp đúng, thì tiểu bang ToM trông như thế nào?
-- **Model-capacity disclosure.**Nếu tác dụng biến mất trên các mô hình nhỏ hơn, hãy nói như vậy.
+- **对照条件（Control condition）。**提供一个没有协调提示的系统版本,并测量两者──
+- **统计检验（Statistical test）。**系统与对照组 trong các chỉ số được chọn, liệu đạt được `p < 0.05`Sự nổi bật?
+- **互补性度量（Complementarity measure）。** đo lường độ thay đổi theo thời gian, không chỉ nhìn thành công cuối cùng.
+- **失败案例日志（Failure-case log）。**智能体协调失误时,Tình trạng của anh là gì?
+- **模型能力披露（Model-capacity disclosure）。**Nếu hiệu quả trên mô hình nhỏ hơn biến mất, nên rõ ràng:
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`. xác nhận thứ tự đầu tiên ToM giảm tỷ lệ trùng lặp khoảng 7x. Sự chênh lệch vẫn tồn tại khi bạn mở rộng lên 5 đại lý và 5 hộp?
-2. Thực hiện ToM thứ hai (các nhân A mô hình những gì B nghĩ về C).
-3. Tiêm **hallucination**trong trạng thái ToM: ngẫu nhiên đảo ngược một niềm tin mỗi lượt.
-4. Đọc Li et al. (arXiv:2310.10701). Tái tạo lại phát hiện "sự suy giảm đường chân trời dài": khi lượt tăng từ 10 đến 30, hiệu suất ToM thứ nhất của bạn thay đổi như thế nào?
-5. Đọc Riedl 2025 (arXiv:2510.05174). Thực hiện các thống kê tương tác thứ tự cao hơn trên nhật ký mô phỏng của bạn.
+1. 运行 `code/main.py`❖ xác nhận giai đoạn 1 ToM sẽ giảm tỷ lệ lặp lại khoảng 7 lần.
+2. 实现二阶 ToM(智能体 A 为 B 对 C 的看法建模) ―― nó có tốt hơn một阶? trong những nhiệm vụ nào?
+3. 向 ToM  trạng thái nhập**幻觉（hallucination）**Mỗi vòng có thể biến đổi một niềm tin.
+4. 阅读 Li 等人的论文(arXiv:2310.10701)。复现长程退化发现: số lượt hiện tại từ 10 增至 30 时, một giai đoạn ToM biểu hiện thay đổi như thế nào?
+5. 阅读 Riedl 2025(arXiv:2510.05174)。在模拟日志上实现高阶协同效应统计量──没有ToM 提示条件时,该效应是否存在?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 直观理解 | 定义 |
 |------|----------------|------------------------|
-| Theory of Mind | "Understanding others' minds" | The capacity to model another agent's beliefs. Graded by order (0, 1, 2+). |
-| Sally-Anne test | "The false-belief test" | 1985 developmental psychology; LLMs pass plain versions, fail complex ones. |
-| First-order ToM | "A believes X" | Modeling one other's beliefs about facts. |
-| Second-order ToM | "A believes B believes X" | Recursive modeling one level deeper. |
-| Identity-linked differentiation | "Stable roles over time" | Riedl's metric: roles persist, not random. |
-| Goal-directed complementarity | "Disjoint actions" | Agents target different subtasks, not the same one. |
-| Higher-order synergy | "Group exceeds any subset" | Riedl's statistical measure for real coordination. |
-| Coordination illusion | "It looks coordinated" | Prompt-dressed appearance of coordination without measurable signal. |
+| 心智理论（Theory of Mind） | “理解他人的心智” | 为另一智能体的信念建模的能力，按阶数（0、1、2+）分级。 |
+| Sally-Anne 测试（Sally-Anne test） | “错误信念测试” | 源于 1985 年发展心理学；LLM 能通过简单版本，但在复杂版本中失败。 |
+| 一阶 ToM（First-order ToM） | “A 相信 X” | 为另一个体关于事实的信念建模。 |
+| 二阶 ToM（Second-order ToM） | “A 认为 B 相信 X” | 递归地加深一层建模。 |
+| 身份关联分化（Identity-linked differentiation） | “随时间稳定的角色” | Riedl 的指标：角色持续存在，而非随机变化。 |
+| 目标导向互补（Goal-directed complementarity） | “不重叠的行动” | 智能体瞄准不同子任务，而非同一个。 |
+| 高阶协同效应（Higher-order synergy） | “群体超越任何子集” | Riedl 用来衡量真实协调的统计量。 |
+| 协调假象（Coordination illusion） | “看起来协调” | 经提示包装形成的协调表象，没有可测量信号。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Li et al. — Theory of Mind for Multi-Agent Collaboration via Large Language Models](https://arxiv.org/abs/2310.10701) ToM mới nổi trong các trò chơi hợp tác; các chế độ thất bại theo đường chân trời dài
-- [Riedl — Emergent Coordination in Multi-Agent Language Models](https://arxiv.org/abs/2510.05174) đo lường quy mô dân số; ToM prompt là điều kiện chịu tải
-- [Premack & Woodruff — Does the chimpanzee have a theory of mind?](https://www.cambridge.org/core/journals/behavioral-and-brain-sciences/article/does-the-chimpanzee-have-a-theory-of-mind/1E96B02CD9850E69AF20F81FA7EB3595) nguồn gốc năm 1978 của khái niệm ToM
-- [Baron-Cohen, Leslie, Frith — Does the autistic child have a theory of mind?](https://doi.org/10.1016/0010-0277(85)90022-8)  bài báo Sally-Anne (1985)
+- [Li 等：通过大语言模型实现多智能体协作的心智理论（Theory of Mind for Multi-Agent Collaboration via Large Language Models）](https://arxiv.org/abs/2310.10701)Các tác phẩm khác trong game có thể được xem như là:
+- [Riedl：多智能体语言模型中的涌现协调（Emergent Coordination in Multi-Agent Language Models）](https://arxiv.org/abs/2510.05174): quy mô quy mô nhóm; ToM 提示是支效果的关键条件──
+- [Premack 与 Woodruff：黑猩猩是否拥有心智理论？（Does the chimpanzee have a theory of mind?）](https://doi.org/10.1017/S0140525X00076512)1978 năm ToM 概念的起源──
+- [Baron-Cohen、Leslie、Frith：自闭症儿童是否拥有心智理论？（Does the autistic child have a theory of mind?）](https://doi.org/10.1016/0010-0277(85)90022-8):Sally-Anne 论文(1985)。

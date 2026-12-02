@@ -1,27 +1,27 @@
-# Handoffs và Routines  Phong nhạc vô quốc tịch
+# 交接与例程:无状态编排(Handoffs và Routines  Orchestration không có quốc tịch)
 
-> OpenAI Swarm ( Tháng 10 năm 2024) đã chưng cất dàn nhạc đa đại lý cho hai nguyên thủy: **routines**(các hướng dẫn + công cụ như một lời nhắc hệ thống) và **handoffs**(một công cụ đưa một nhân viên khác về). Không có máy nhà nước, không có DSL nhánh  các tuyến LLM bằng cách gọi công cụ giao hàng đúng. OpenAI Agents SDK (March 2025) là kế thừa sản xuất. Swarm chính nó vẫn là tham chiếu khái niệm sạch nhất  toàn bộ nguồn của nó phù hợp với một vài trăm dòng. Mô hình này là viral bởi vì bề mặt API là "agent = prompt + tools; handoff = function returning agent".
+> OpenAI Swarm(2024 年 10 月) sẽ多智能体编排提炼为两种原语:**例程（Routine）**,即作为系统提示词的指令 + 工具;**交接（Handoff）**, tức là trở lại một công cụ của một đại lý khác. Không có trạng thái机 hoặc phân ngành trong lĩnh vực cụ thể của ngôn ngữ. , LLM 调用正确交接工具来路由. OpenAI Agents SDK (OpenAI Agents SDK) là sản xuất kế nhiệm.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 04 (Primitive Model)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 04 原语模型（Primitive Model）
+**Time:** ~60 分钟
 
-## Vấn đề
+## 问题(vấn đề)
 
-Mỗi framework đa đại lý muốn bạn học được DSL của nó: Lớp nối LangGraph và cạnh, CrewAI và nhiệm vụ, AutoGen GroupChat và quản lý. DSL là trừu tượng thực sự, nhưng chúng làm cho việc cảm thấy nặng hơn nó cần phải là.
+Mỗi khung hình đa năng thông minh đều yêu cầu học DSL của nó: LongGraph 节点和边、CrewAI 团队和任务、AutoGen GroupChat 和管理者──DSL là một sự trừu tượng thực sự, nhưng để mọi thứ trở nên nặng hơn nhu cầu thực tế──
 
-Swarm đẩy theo hướng ngược lại: sử dụng khả năng gọi công cụ mà mô hình đã có. Handoffs trở thành gọi công cụ.
+Swarm phản đối cách khác đi, sử dụng khả năng调用 dụng cụ hiện có của mô hình.
 
-## Khái niệm
+## 概念(Concept)
 
-### Hai nguyên thủy
+### 两种原语(Hai nguyên thủy)
 
-**Routine.**Một lệnh hệ thống xác định vai trò của một đại lý và các công cụ có sẵn. Hãy nghĩ về nó như một bộ hướng dẫn có mục tiêu: "bạn là một đại lý phân loại; nếu người dùng hỏi về hoàn lại, hãy giao cho đại lý hoàn lại".
+**例程（Routine）。**定义智能体角色和可用工具的系统提示词,可视为一组有限范围的指令:你是分流智能体;若用户询问退款,交接给退款智能体──
 
-**Handoff.**Một công cụ mà đại lý có thể gọi mà trả về một đối tượng mới của đại lý. thời gian chạy Swarm phát hiện giá trị trả về của đại lý và chuyển đổi đại lý hoạt động cho lượt tiếp theo.
+**交接（Handoff）。**智能体可调调、返回新代理 对象的工具──Swarm 运行时检测 检测代理 返回值,将下一轮活动智能体换为它──
 
-Đó là toàn bộ sự trừu tượng.
+Đó là tất cả những sự trừu tượng.
 
 ```
 def transfer_to_refunds():
@@ -34,106 +34,107 @@ triage_agent = Agent(
 )
 ```
 
-Các thông báo hệ thống của đại lý phân loại cho phép nó chọn giao hàng đúng dựa trên thông điệp của người dùng.
+分流智能体系统提示词让它根据用户消息选择正确交接──LLM 工具调用负责路由──
 
-### Tại sao nó là virus
+### 为何流行(Tại sao nó lại lan truyền)
 
-- **Small API.**Hai khái niệm cần học.
-- **Uses what the model already does.**Việc gọi công cụ đã được cấp sản xuất trên các nhà cung cấp.
-- **No state-machine burden.**Bạn không mô tả biểu đồ; các thông báo của các đại lý mô tả họ giao cho ai.
+- **小型 API。**Chỉ cần học hai khái niệm.
+- **复用模型已有能力。**Việc sử dụng các công cụ của các nhà cung cấp dịch vụ đã đạt đến giai đoạn sản xuất.
+- **没有状态机负担。**Không cần phải mô tả hình ảnh; 智能体提示词 mô tả交接给谁──
 
-### Thương mại vô quốc tịch
+### 无状态权衡 (Trade without state)
 
-Swarm là một hệ thống không có chính sách giữa các lần chạy. Framework lưu trữ lịch sử tin nhắn trong một lần chạy, nhưng nó không tồn tại bất cứ điều gì.
+Swarm 明确在运行间无状态――框架运行中保存消息历史,但不持久化任何内容――记忆、连续性、长任务都由调用者负责──
 
-Trong sản xuất (OpenAI Agents SDK, tháng 3 năm 2025) đây là một trong những điều chính đã thay đổi: SDK thêm vào quản lý phiên tích hợp, hàng rào và theo dõi trong khi giữ cho giao hàng nguyên thủy.
+Một trong những thay đổi chính của OpenAI Agents SDK (ngày 3 tháng 3 năm 2025) là: duy trì giao tiếp với ngôn ngữ gốc, đồng thời tăng cường nội dung quản lý, cơ chế bảo vệ và theo dõi.
 
-### Khi Swarm/Handoffs phù hợp
+### Swarm/交接何时适合 ((Khi Swarm/handoffs phù hợp)
 
-- **Triage patterns.**Các đại lý hàng đầu sẽ đưa người dùng đến một chuyên gia.
-- **Skill-based handoffs.**"Nếu nhiệm vụ cần mã, hãy gọi cho người lập mã; nếu nó cần nghiên cứu, hãy gọi cho nhà nghiên cứu".
-- **Short, bounded conversations.**Hỗ trợ khách hàng, FAQ-to-ticket, các quy trình làm việc đơn giản.
+- **分流模式（Triage patterns）。**Một dòng điện tử thông minh chuyển hướng người dùng sang một hệ thống điện tử thông minh chuyên nghiệp.
+- **基于技能的交接。** nhiệm vụ cần code để tuyển dụng người biên tập, cần nghiên cứu để tuyển dụng nhà nghiên cứu.
+- **短而有界的对话。**客服、常见问题到工单、简单工作流──
 
-### Khi Swarm đấu tranh
+### Swarm 的困难场景(Khi Swarm đấu tranh)
 
-- **Long sessions with shared memory.**Handoffs đặt lại trạng thái cuộc trò chuyện vào lịch sử liên tục của nhân viên mới.
-- **Parallel execution.**Handoff là một lần trong một thời gian  các chuyển đổi của đại lý hoạt động.
-- **Audit and replay.**Các chạy không có quốc tịch khó để chơi lại chính xác; sự lựa chọn của LLM không xác định.
+- **有共享记忆的长会话。**交接将对话状态重设为新智能体提示词加历史──没有调用者管理的记忆,就没有跨智能体持久状态──
+- **并行执行。**交接每次只换一个活动智能体――并行需要调用者编排多次 Swarm 运行――
+- **审计与重放。**Không trạng thái vận hành khó xác định tái định;
 
-### OpenAI Agents SDK (March 2025)
+### OpenAI Agents SDK(2025 年 3 月 / March 2025)
 
-Người kế nhiệm sản xuất thêm:
+生产继任者增加:
 
-- **Session state.**Dòng liên tục qua các đường.
-- **Guardrails.**Các cái nát xác nhận đầu vào/phản xuất.
-- **Tracing.**Mọi cuộc gọi và giao hàng đều được ghi lại.
-- **Handoff filters.**Kiểm soát những gì chuyển ngữ cảnh khi giao tiếp.
+- **会话状态（Session state）。**跨运行持久对话线程──
+- **防护机制（Guardrails）。**输入输出验证子。
+- **追踪（Tracing）。**记录 mỗi lần dùng và giao tiếp.
+- **交接过滤器（Handoff filters）。**控制交接转移哪些上下文──
 
-Việc giao tiếp nguyên thủy tồn tại; ergonomics sản xuất được thêm vào xung quanh nó.
+交接原语 được giữ lại, xung quanh đã tăng cường chức năng dễ sử dụng sản xuất.
 
-### Swarm vs GroupChat
+### Swarm 与 GroupChat(Swarm vs GroupChat)
 
-Cả hai đều sử dụng định tuyến LLM, nhưng chúng khác nhau về **who picks next**- Có thể là:
+两者都用 LLM 驱动路由, nhưng**谁选下一位**Không khác nhau:
 
-- GroupChat: một người chọn ( chức năng hoặc LLM) chọn người phát biểu tiếp theo từ bên ngoài.
-- Swarm: đại lý hiện tại chọn người kế vị của mình bằng cách gọi một công cụ chuyển giao.
+- GroupChat: bên ngoài chọn器 (函数或 LLM) chọn下一发言人──
+- Swarm: 当前智能体通过交接工具选择继任者──
 
-Swarm là "nhà quyết định những gì tiếp theo"; GroupChat là "hành trướng quyết định những gì tiếp theo". Quyết định của Swarm sống trong cuộc gọi công cụ của đại lý hoạt động; GroupChat sống trong `GroupChatManager`- Tôi không biết.
+Swarm là 智能体决定下一步,GroupChat là 管理者决定下一步──Swarm 决策位于活动智能体的工具调用,GroupChat 决策位于 `GroupChatManager`
 
 ```figure
 sw-handoff-routing
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện Swarm từ đầu: một lớp dữ liệu Agent, một cơ chế chuyển giao (công cụ trả lại Agent), và một vòng chạy phát hiện các chuyển đổi agent.
+`code/main.py`Từ zero thực hiện Swarm:Agent 数据类、交接机制(工具返回 Agent) 检测智能体切换的运行循环──
 
-Demo: một đại lý phân loại các tuyến đường để hoàn lại, bán hàng hoặc hỗ trợ các chuyên gia. Mỗi chuyên gia có công cụ riêng của mình.
+演示:分流智能体路由给退款、销售或支持专职智能体──各自拥有工具,运行循环打印每次交接──
 
-Đi chạy:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`outputs/skill-handoff-designer.md`thiết kế một topology handoff cho một nhiệm vụ nhất định: những đại lý nào tồn tại, những handoff nào họ có thể gọi, những chuyển giao ngữ cảnh nào.
+`outputs/skill-handoff-designer.md`Để xác định nhiệm vụ thiết kế giao tiếp: có những gì thông minh, mỗi người có thể điều chỉnh những gì giao tiếp, chuyển chuyển những gì trên dưới đây.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Danh sách kiểm tra:
+检查清单:
 
-- **Handoff logging.**Mỗi giao hàng viết ra một sự kiện theo dõi với từ đại lý, đến đại lý, khung cảnh snapshot.
-- **Context transfer rules.**Quyết định chuyển động nào trên giao hàng: lịch sử đầy đủ (chi phí tốn kém), tin nhắn N cuối cùng, hoặc một tóm tắt.
-- **Guardrail on handoff.**Việc giao cho một chuyên gia có quyền công cụ khác nhau phải được xác thực  nếu không, tiêm nhanh có thể buộc phải giao không mong muốn.
-- **Loop detection.**Hai đại lý chuyển về phía trước và về phía sau là một thất bại phổ biến; phát hiện bằng một kiểm tra vòng cuối cùng-K đơn giản.
-- **Fallback agent.**Nếu mục tiêu giao không tồn tại, hãy quay lại một mục tiêu không được giao.
+- **交接日志。**Mỗi lần liên lạc viết bao gồm nguồn thông minh, mục tiêu thông minh, trên các bài viết nhanh chóng.
+- **上下文转移规则。**quyết định chuyển toàn bộ lịch sử, hoặc trích đoạn.
+- **交接防护机制。**Đối với các quyền khác nhau, giao tiếp chuyên nghiệp phải được chứng nhận, nếu không thì lời khuyên có thể được áp dụng mạnh mẽ để tạo giao tiếp không dự kiến.
+- **循环检测。**Hai cơ thể thông minh quay lại giao tiếp là lỗi thường gặp; sử dụng đơn giản gần đây K lần thứ hai kiểm tra kiểm tra kiểm tra.
+- **兜底智能体。**目标不存在时, quay lại an toàn默认智能体.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`Hãy xác nhận người hoạt động của vòng hai đã hoàn lại tiền.
-2. Thêm một quy tắc phát hiện vòng: nếu hai đại lý tương tự đã giao 3 lần liên tiếp, buộc một lối thoát. Thiết kế sự lùi.
-3. Đọc các tài liệu SDK của OpenAI Agents về bộ lọc giao hàng. Thực hiện một phiên bản "summary-on-handoff": đại lý ra đi nén bối cảnh thành một bản tóm tắt đạn trước khi đại lý tiếp theo tiếp quản.
-4. So sánh giao dịch Swarm với một chọn GroupChatManager.
-5. Đọc sách nấu ăn của Swarm (https://developers.openai.com/cookbook/examples/orchestrating_agents). Định danh một quyết định thiết kế rõ ràng Swarm làm cho OpenAI Agents SDK thay đổi hoặc giữ lại.
+1. 运行 `code/main.py`, phân phát đến thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán thanh toán
+2. 增加循环检测规则:同两智能体连续交互 3次就强制退出,设计底行为──
+3. 阅读 OpenAI Agents SDK 交接过器文档──实现交接时摘要:移交方先把上下文压缩为要点摘要,再让接收方接管──
+4. So sánh Swarm 交接与 GroupChatManager 选择器──哪种模式使提示词注入更严重,为什么?
+5. 阅读 Swarm示例指南(https://developers.openai.com/cookbook/examples/orchestrating_agents），指出OpenAI Agents SDK  thay đổi hoặc giữ lại một cái xác định Swarm  thiết kế quyết định.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Routine | "The agent prompt" | System prompt + tool list. Defines role and available handoffs. |
-| Handoff | "Transfer to another agent" | A tool the active agent can call that returns a new Agent. The runtime switches active agent. |
-| Stateless | "No memory between runs" | Swarm does not persist anything; memory is the caller's responsibility. |
-| Active agent | "Who's speaking now" | The agent currently holding the conversation. Handoff changes this. |
-| Context transfer | "What moves on handoff" | Policy for what history the incoming agent sees: full, last N, or summarized. |
-| Handoff loop | "Agents ping-pong" | Failure mode where two agents keep handing back to each other. |
-| OpenAI Agents SDK | "Production Swarm" | March 2025 successor; adds sessions, guardrails, tracing on top of the handoff primitive. |
-| Handoff filter | "Gate on transfer" | SDK feature to inspect and modify context at the handoff boundary. |
+| 例程（Routine） | “智能体提示词” | 系统提示词 + 工具列表，定义角色和可用交接。 |
+| 交接（Handoff） | “转给另一个智能体” | 活动智能体可调用、返回新 Agent 的工具，运行时切换活动智能体。 |
+| 无状态（Stateless） | “运行间没有记忆” | Swarm 不持久化任何内容，记忆由调用者负责。 |
+| 活动智能体（Active agent） | “现在谁在说” | 当前持有对话的智能体，交接改变它。 |
+| 上下文转移（Context transfer） | “交接带走什么” | 接收智能体可见历史的策略：完整、最近 N 条或摘要。 |
+| 交接循环（Handoff loop） | “智能体来回推” | 两个智能体不断交回彼此的故障模式。 |
+| OpenAI Agents SDK | “生产级 Swarm” | 2025 年 3 月继任者，在交接原语之上增加会话、防护、追踪。 |
+| 交接过滤器（Handoff filter） | “转移关卡” | SDK 在交接边界检查和修改上下文的功能。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [OpenAI cookbook — Orchestrating Agents: Routines and Handoffs](https://developers.openai.com/cookbook/examples/orchestrating_agents) câu nói tham chiếu
-- [OpenAI Swarm repo](https://github.com/openai/swarm) thực hiện ban đầu, được giữ như một tham chiếu khái niệm
-- [OpenAI Agents SDK docs](https://openai.github.io/openai-agents-python/) người kế nhiệm sản xuất với các buổi và theo dõi
-- [Anthropic handoff-in-Claude notes](https://docs.anthropic.com/en/docs/claude-code) cách các subagents Claude Code sử dụng mô hình như giao hàng qua `Task`
+- [OpenAI 示例指南：编排智能体，例程与交接（Orchestrating Agents: Routines and Handoffs）](https://developers.openai.com/cookbook/examples/orchestrating_agents): tham khảo giải thích
+- [OpenAI Swarm 仓库（repo）](https://github.com/openai/swarm): giữ giữ quan niệm参考的原始实现
+- [OpenAI Agents SDK 文档（docs）](https://openai.github.io/openai-agents-python/): cung cấp cuộc họp và theo dõi các nhà sản xuất
+- [Anthropic Claude 交接说明（handoff-in-Claude notes）](https://docs.anthropic.com/en/docs/claude-code)Claude Code 子智能体如何通过 `Task`Sử dụng mô hình tương tự

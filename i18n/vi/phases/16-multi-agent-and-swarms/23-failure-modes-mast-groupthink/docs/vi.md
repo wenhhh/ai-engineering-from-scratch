@@ -1,207 +1,208 @@
-# Các chế độ thất bại  MAST, tư duy nhóm, Monoculture, lỗi lồng
+# 失败模式:MAST、群体思维、单一化与级联错误(Phối loạn  MAST, Groupthink, Monoculture, Cascading Errors)
 
-> Định dạng phân loại tham chiếu cho năm 2026 là **MAST**(Cemri et al., NeurIPS 2025, arXiv:2503.13657), được lấy từ 1642 dấu vết thực hiện trên 7 MAS mã nguồn mở hiện đại cho thấy **41–86.7% failure rate**. Ba loại gốc: **Specification Problems**(41,77%)  vai trò không rõ ràng, định nghĩa nhiệm vụ không rõ ràng; **Coordination Failures**(36,94%)  sự cố liên lạc, sự mất đồng bộ trạng thái; **Verification Gaps**(21.30%)  thiếu xác nhận, không có kiểm tra chất lượng.**Groupthink**gia đình (arXiv:2508.05687) thêm: sự sụp đổ của đơn văn hóa (những mô hình cơ bản tương tự → thất bại tương quan), sự thiên vị về sự phù hợp (những đại lý tăng cường các lỗi của nhau), lý thuyết suy nghĩ thiếu sót, động cơ hỗn hợp, thất bại độ tin cậy hàng loạt. Ví dụ: bão thử lại khi một lỗi thanh toán kích hoạt các lần thử lại đơn đặt hàng, gây ra các lần thử lại hàng tồn kho, khiến dịch vụ hàng tồn kho bị áp đảo (10 lần tải trong giây  cần máy cắt mạch). Mùi độc trí nhớ: ảo giác của một nhân vật vào bộ nhớ chia sẻ, nhân vật tiếp theo xử lý nó như là sự thật; độ chính xác dần suy giảm, làm cho chẩn đoán gốc rễ đau đớn.**STRATUS**(NeurIPS 2025) báo cáo cải thiện thành công giảm nhẹ 1,5 lần thông qua các đại lý phát hiện / chẩn đoán / xác thực chuyên dụng. Bài học này xử lý các chế độ thất bại như các mục tiêu kỹ thuật hạng nhất.
+> Hệ thống phân loại tham khảo năm 2026 là:**MAST**(Cemri 等,NeurIPS 2025,arXiv:2503.13657)  Nó xuất phát từ 7 条 执行轨迹 của 7 条 发达开源多智能体系统(MAS)**41–86.7% 的失败率**❖ ba loại cơ bản:**规范问题（Specification Problems）**(41,77%), bao gồm:角色歧义、任务定义不清;**协调失败（Coordination Failures）**(36,94%), bao gồm tình trạng mất điện;**验证缺口（Verification Gaps）**(21.30%), bao gồm thiếu chứng nhận, thiếu kiểm tra chất lượng.**群体思维（Groupthink）**Family(arXiv:2508.05687) thêm bao gồm: đơn nhất hóa塌(同样的基础模型 → 相关失败)                                                                                                                                                                                                                                                **STRATUS**(NeurIPS 2025) báo cáo, sử dụng đặc biệt kiểm tra / chẩn đoán / xác minh các thiết bị thông minh, có thể tăng tỷ lệ thành công giảm xuống còn 1,5 lần.
 
 **Type:** Learn
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 13 (Shared Memory), Phase 16 · 14 (Consensus and BFT), Phase 16 · 15 (Voting and Debate Topology)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 13 共享记忆（Shared Memory）, Phase 16 · 14 共识与拜占庭容错（Consensus and BFT）, Phase 16 · 15 投票与辩论拓扑（Voting and Debate Topology）
+**Time:** ~75 分钟
 
-## Vấn đề
+## 问题(vấn đề)
 
-Các hệ thống đa đại lý thất bại trong 41-86,7% thời gian trên các nhiệm vụ thực (Cemri et al. 2025 đo này trên 7 MAS nguồn mở). Điều đó không thể gỡ lỗi bằng cách "chỉ thêm thêm thêm các đại lý. " Các thất bại có nguyên nhân cấu trúc.
+Nhiều hệ thống thông minh thất bại trong nhiệm vụ thực là 4186.7% (Cemri 等 vào năm 2025 đối với 7 个开源 MAS 测得)  Không thể dựa vào việc thêm một số hệ thống thông minh 调试解决―― thất bại có nguyên nhân cấu trúc――MAST 分类体系提供类类―― 本课将各类映射到具体检查,诊断和缓解模式,让这些数字不再显得任意――
 
-Thực hành sản xuất năm 2026 là đối xử với các chế độ thất bại như là đầu vào thiết kế. Kiến trúc của bạn không đủ tốt cho đến khi bạn có thể chỉ ra từng loại MAST và đặt tên cho sự giảm thiểu mà bạn triển khai.
+Thực tế sản xuất năm 2026 là để đưa mô hình thất bại như một mục nhập thiết kế.
 
-## Khái niệm
+## 概念(Concept)
 
-### Các loại MAST
+### MAST 类别(MAST các loại)
 
-**Specification Problems (41.77% of failures).**Nhiệm vụ của đại lý không được định nghĩa đủ chặt chẽ.
+**规范问题（Specification Problems，占失败的 41.77%）。**智能体任务定义不够严格―― ví dụ:
 
-- Sự mơ hồ về vai trò: hai đại lý đều nghĩ rằng họ là nhà phê bình.
-- Nhiệm vụ được xác định rõ ràng: "đánh summarize this" khi người dùng muốn một góc độ cụ thể.
-- Các tiêu chí thành công ngầm: đại lý không thể nói liệu nó có thành công hay không.
+- 角色歧义: Hai người thông minh đều tự coi mình là một nhà kiểm tra.
+- 任务规则不足: chỉ nói 总结这个,而用户想要特定角度──
+- Kiểm chuẩn thành công: Nhất trí không thể đánh giá mình thành công hay không.
 
-Giảm thiểu:
-- Viết hợp đồng vai trò rõ ràng.
-- Trước khi bắt đầu, hãy xác định "được hoàn thành giống như X".
-- Kiểm tra kỹ thuật trước chuyến bay: một nhân viên riêng xem xét định nghĩa nhiệm vụ trước khi vận chuyển.
+缓解措施:
+- 编写 rõ ràng vai trò của mỗi cơ thể thông minh chỉ dẫn nó làm gì, cũng như không làm gì.
+- Để mỗi nhiệm vụ được thực hiện, hãy trình bày X──
+- 执行前规范检查:调度前,由独立智能体审查任务定义──
 
-**Coordination Failures (36.94%).**Truyền thông hoặc tình trạng suy giảm.
-
-Ví dụ:
-- Hai đại lý cập nhật trạng thái chia sẻ mà không đồng bộ.
-- Thông điệp bị mất giữa các đại lý (trận xếp hàng không, thời gian nghỉ).
-- State drift: Agent A nghĩ rằng nhiệm vụ đã hoàn thành; Agent B vẫn đang thực hiện.
-
-Giảm thiểu:
-- Phiên bản chia sẻ trạng thái với đồng thời lạc quan.
-- Sự thừa nhận rõ ràng cho các thông điệp quan trọng (được thử lại cho đến khi được bấm).
-- Các điểm kiểm soát đồng bộ định kỳ; phát hiện sự lở hở sớm.
-
-**Verification Gaps (21.30%).**Không kiểm tra độc lập về các kết quả.
+**协调失败（Coordination Failures，36.94%）。**通信或状态故障──
 
 Ví dụ:
-- Một nhân viên tuyên bố thành công; không ai xác minh.
-- Dòng đại lý đều tin vào sự ra đi của tiền nhiệm.
-- Các bài kiểm tra không có trong hành vi hợp tác mới nổi.
+- Hai cơ thể thông minh chưa đồng bộ trên trạng thái chia sẻ mới.
+- 智能体之间消息丢失(队列失败、超时)
+- 状态漂移:智能体 A 认为任务完成,智能体 B 仍在执行──
 
-Giảm thiểu:
-- Trình kiểm tra độc lập (Học 13). Chỉ đọc, truy cập nguồn độc lập.
-- Hợp đồng giao dịch rõ ràng: "Sản lượng của A phải vượt qua kiểm tra C trước khi B bắt đầu".
-- Lập nhật kết quả cho phân tích hậu hoc.
+缓解措施:
+- 具有乐观并发控制的版本化共享状态──
+- 关键消息采用显式确认(持续重试,直到收到确认)
+- 定期进行状态同步检查点,提前检测漂移──
 
-### Gia đình tư duy nhóm (arXiv:2508.05687)
+**验证缺口（Verification Gaps，21.30%）。**Không có kiểm tra độc lập đối với xuất khẩu.
 
-Năm thất bại liên quan khi các chất homogenize hoặc bắt chước nhau:
+Ví dụ:
+- Một người thông minh tuyên bố thành công, nhưng không có chứng minh.
+- 智能体链中的每环都信任前一环的输出──
+- 涌现的组合行为缺少测试覆盖──
 
-**Monoculture collapse.**Một mô hình cơ bản hoặc dữ liệu đào tạo tương quan. khi ba đại lý chia sẻ một LLM, họ chia sẻ ảo giác của nó.
+缓解措施:
+- 独立验证智能体 (第 13 课) ∼只读、独立访问来源──
+- 显式交接契约:B 开始前,A 的输出必须通过检查器 C。
+- Kết quả ghi lại, để điều đó được phân tích sau.
 
-**Conformity bias.**Các đại lý thích nghi với người đồng nghiệp lớn tiếng nhất hoặc tự tin nhất, ngay cả khi sai.
+### 群体思维家族(Groupthink Family,arXiv:2508.05687)
 
-**Deficient ToM.**Các đại lý không thể mô hình hóa niềm tin của nhau; sự phối hợp bị phá vỡ (Dạy học 18).
+Khi các cơ thể thông minh được đồng hóa hoặc bắt chước nhau, có 5 loại thất bại liên quan:
 
-**Mixed-motive dynamics.**Các đại lý có những động lực tương thích một phần sẽ hướng về trung tâm thỏa hiệp, điều này không thỏa mãn ai.
+**单一化坍塌（Monoculture collapse）。**Hình thức cơ bản hoặc dữ liệu đào tạo →  liên quan sai lầm.
 
-**Cascading reliability failures.**Mô hình lỗi của một thành phần kích hoạt mô hình lỗi trong các thành phần phụ thuộc.
+**从众偏差（Conformity bias）。**智能体向声音最大或最自信的同伴靠, ngay cả khi đối phương là sai 
 
-### Ví dụ:  cơn bão tái thử
+**心智理论不足（Deficient ToM）。**智能体不能为彼此信仰建模,协调瓦解 (第 18 课)
 
-Một mô hình tai nạn cổ điển năm 2026:
+**混合动机动态（Mixed-motive dynamics）。** phần kích thích đối với xu hướng chuyển hướng trung tâm kết quả, nhưng không thể đáp ứng bất kỳ bên nào.
+
+**级联可靠性失败（Cascading reliability failures）。**Một bộ phận có mô hình sai lầm kích hoạt một bộ phận phụ thuộc vào mô hình sai lầm.
+
+### 级联案例:重试风暴(Cascading example  the retry storm)
+
+典型的2026年事故模式:
 
 ```
-payment service fails 10% of requests
+支付服务有 10% 的请求失败
    ↓
-order agent retries payment (exponential backoff but naive)
+订单智能体重试支付（采用指数退避，但做法简单）
    ↓
-each retry is a new order-inventory check
+每次重试都进行新的订单库存检查
    ↓
-inventory service sees 2x normal load
+库存服务承受正常值 2 倍的负载
    ↓
-inventory service starts timing out
+库存服务开始超时
    ↓
-every order retries inventory check
+每个订单都重试库存检查
    ↓
-inventory service sees 10x normal load
+库存服务承受正常值 10 倍的负载
    ↓
-cluster goes down
+集群宕机
 ```
 
-Phong cách là cổ điển:**circuit breakers**Khi tỷ lệ lỗi dòng chảy sau vượt quá ngưỡng, mạch ngắn với kết quả được lưu trữ trong cache hoặc mặc định.
+修复方式很经典:**熔断器（circuit breakers）** Khi tỷ lệ lỗi vượt quá giá trị, thông qua lưu trữ hoặc kết quả mặc định ngắn hạn trở lại.
 
-Các bộ cắt mạch là một trong số ít các biện pháp giảm lỗi đa tác nhân mà bạn vay trực tiếp từ các hệ thống phân tán mà không cần sửa đổi.
+断器 là một trong số ít các biện pháp giảm thất bại đa năng có thể được sử dụng trực tiếp từ hệ thống phân tán, không cần phải sửa đổi.
 
-### Mùi độc trí nhớ (được xem xét lại)
+### 再谈记忆投毒(Memory poisoning, được truy cập lại)
 
-Từ Bài học 13: ảo giác của một nhân viên trở thành thực tế ký ức chung; các nhân viên dòng chảy sau suy luận về thực tế độc.
+Nhớ lại thứ 13 课: Một ảo giác của một thể thông minh trở thành một thực tế trong ký ức chung, 下游智能体 dựa trên các lý thuyết của thực tế bị ô nhiễm.
 
-Sự suy giảm độ chính xác dần dần là triệu chứng: bạn không bị tai nạn; bạn bị lôi kéo chậm mà khó để bắt nguồn.
+Các triệu chứng là tỷ lệ xác thực dần giảm. Không bị sụp đổ, nhưng xuất hiện khó khăn để xác định nguyên nhân của sự chậm trễ.
 
-Giảm thiểu: chỉ có bản ghi, nguồn gốc, xác minh không thể viết.
+缓解措施: chỉ thêm日志、来源追踪、不可被写的验证者──第 13 课已介绍──
 
-### STRATUS  Các chất đặc biệt cho việc phát hiện lỗi
+### STRATUS:用于失败检测的专门智能体 (được sử dụng để phát hiện lỗi)
 
-STRATUS (NeurIPS 2025) báo cáo cải thiện hiệu quả giảm nhẹ 1,5 lần khi bạn triển khai:
+STRATUS(NeurIPS 2025) báo cáo, triển khai các vai trò sau đây có thể làm tăng tỷ lệ thành công缓解 lên 1,5 lần:
 
-- **Detection agent.**Đồng hồ cho các mô hình triệu chứng (sự bất đồng cao, thử lại, độ phân trần chính xác).
-- **Diagnosis agent.**Với các triệu chứng, suy luận nguyên nhân gốc có thể từ phân loại MAST.
-- **Validation agent.**Sau khi áp dụng thuốc giảm bớt, kiểm tra các triệu chứng rõ ràng.
+- **检测智能体（Detection agent）。**观察症状模式(高分歧、重试突增、准确率漂移)
+- **诊断智能体（Diagnosis agent）。**根据症状,从 MAST 分类体系推断可能根因──
+- **验证智能体（Validation agent）。** Thực hiện các biện pháp giảm bớt, có có bị loại bỏ các triệu chứng kiểm tra không?
 
-Đây là phản ứng tai nạn kiểu SRE, được áp dụng cho các hệ thống đại lý. Ba vai trò đều có thể là đại lý LLM với các lời nhắc chuyên môn.
+Đây là một trong những vai trò của SRE 风格 应应应用于智能体系统.
 
-### Việc kiểm toán trong chế độ thất bại
+### 失败模式审计 (Phần kiểm toán không thành công)
 
-Một thực tiễn tốt nhất năm 2026 là một kiểm toán về chế độ thất bại hàng năm (hoặc mỗi bản phát hành lớn):
+Một trong những thực hành tốt nhất của năm 2026 là mỗi quý (và mỗi phiên bản lớn được phát hành) thực hiện kiểm toán mô hình thất bại:
 
-1. **Trace sample.**Thu thập khoảng 1000 dấu vết thực hành.
-2. **Categorize.**Đối với các lỗi của mỗi dấu vết, hãy lập bản đồ đến các danh mục MAST + Groupthink.
-3. **Compute failure-by-category rate.**Những loại nào thống trị hệ thống của bạn?
-4. **Rank mitigations.**Phong cách nào sẽ loại bỏ nhiều thất bại nhất?
-5. **Pick 2-3 mitigations.**Thực hiện; kiểm toán lại quý tới.
+1. **轨迹样本（Trace sample）。**收集约1000条真实执行轨迹──
+2. **分类（Categorize）。**Để phân tích các thành công trong mỗi quỹ đạo của bạn, bạn sẽ có thể xem xét các thành công trong các lĩnh vực khác nhau.
+3. **计算分类失败率（Compute failure-by-category rate）。**Những thứ gì đang dẫn dắt hệ thống của bạn?
+4. **排序缓解措施（Rank mitigations）。**Phong trào nào có thể loại bỏ nhiều thất bại nhất?
+5. **选择 2–3 项缓解措施（Pick 2-3 mitigations）。**实施, và trong giai đoạn tiếp theo tái kiểm tra.
 
-Sự kỷ luật quan trọng hơn những lựa chọn cụ thể.
+持续执行这一规范, quan trọng hơn sự lựa chọn cụ thể. Không kiểm toán, thất bại sẽ mê hoặc tiếng ồn, luôn không phải đến xử lý hệ thống.
 
-### Khi hệ thống thất bại lặng lẽ
+### 系统静默失败时 (Khi hệ thống thất bại lặng lẽ)
 
-Loại lỗi nguy hiểm nhất là lỗi chính xác im lặng. Một hệ thống thất bại lớn (sự cố, ngoại lệ, cảnh báo) có thể được giám sát. Một hệ thống tạo ra các kết quả có thể chấp nhận được nhưng không đúng không thể được phát hiện bằng nhật ký ngoại lệ. Đây là lý do tại sao lỗ hổng xác minh là loại lỗi đắt nhất mặc dù chỉ là 21,30% theo số.
+Loại thất bại nguy hiểm nhất là sự thất bại chính xác tĩnh lặng. Hệ thống có thể được giám sát. Có hệ thống xuất hiện có vẻ hợp lý nhưng sai lầm, không thể vượt qua kiểm tra nhật ký bất thường.
 
-Đầu tư vào:
-- Phân tích con người dựa trên mẫu.
-- Các xét nghiệm hồi quy của bộ dữ liệu vàng.
-- Các nhân viên liên quan kiểm tra các kết quả quan trọng.
+应投入:
+- 基于抽样的人工审查――
+- 黄金数据集回归测试──
+- Chuyến kiểm tra giao thông thông thông minh cho các sản phẩm quan trọng.
 
-### Thất bại so với thất bại chậm
+### 失败与缓慢失败 (Phá vỡ với thất bại chậm)
 
-Một số thất bại là ngay lập tức; một số là chậm. Các thất bại ngay lập tức (sự mất thời gian, không phù hợp với schema, lỗi tác giả) là rẻ để phát hiện.
+Một số thất bại xảy ra ngay lập tức, một số khác xảy ra chậm rãi.
 
-Động thái kỹ thuật năm 2026: các trình thay thế thất bại chậm của công cụ để bạn có thể bắt kịp khi nó trở thành một lỗi hiển thị. Tốc độ thỏa thuận, tốc độ thử lại, phân phối chiều dài đầu ra và khoảng cách chỉnh sửa giữa các phiên bản đại lý liên tiếp đều là các trình thay thế hữu ích.
+Phương pháp kỹ thuật năm 2026: để giảm điểm thất bại của các chỉ số đại lý, trong漂移 trở thành hình ảnh sai lầm trước khi nắm bắt nó; tỷ lệ phù hợp; tỷ lệ thử nghiệm lại; tỷ lệ phân bố dung lượng; khoảng cách biên tập giữa các phiên bản của các bộ phận thông minh lân cận, đều là chỉ số đại lý hữu ích.
 
 ```figure
 a5-retry-cascade
 ```
 
-## Hãy xây dựng nó
+## 动手构建(Xây dựng nó)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-- `FailureTaxonomy` phân loại các sự cố mô phỏng thành các loại MAST + Groupthink.
-- `CircuitBreaker` mô hình cổ điển; mở khi tỷ lệ lỗi vượt quá ngưỡng.
-- `RetryStormSimulator` cho thấy sự cố hàng loạt; bật / tắt bộ cắt mạch.
-- `DetectionAgent` Scripts STRATUS kiểu phù hợp triệu chứng.
+- `FailureTaxonomy`:将模拟事故归归 MAST + 群体思维类别──
+- `CircuitBreaker`: Classic Mode; error rate vượt quá  giá trị khi mở cửa.
+- `RetryStormSimulator`: trình bày级联失败;可开启 / 关闭断器。
+- `DetectionAgent`: 风格症状匹配器──
 
-Đi chạy:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Tạo sản lượng dự kiến:
-- thử lại bão không có bộ cắt mạch: lỗi hàng tồn kho nổ (được mô phỏng).
-- Với bộ cắt mạch: nắp ở ngưỡng; phản ứng chế độ suy giảm được phục vụ.
-- Máy phát hiện đánh dấu mô hình và đặt tên cho danh mục MAST.
+预期输出:
+- 无断器的重试风暴:库存错误暴增(模拟)
+- Có một máy: trong giá trị ở 封顶, cung cấp độ thấp mô hình đáp ứng.
+- 检测智能体标记该模式,并指出 MAST 类别──
 
-## Sử dụng nó
+## 实际使用(Tận dụng nó)
 
-`outputs/skill-mast-auditor.md`thực hiện một kiểm toán chế độ thất bại theo kiểu MAST trên một hệ thống đa đại lý.
+`outputs/skill-mast-auditor.md`Đối với nhiều hệ thống thông minh thực hiện MAST 风格失败模式审计──轨迹 → 分类 → 缓解措施排序──
 
-## Chuyển nó
+## 交付上线(Ship It)
 
-Phân tích chế độ thất bại trong sản xuất:
+Quy tắc của mô hình thất bại trong môi trường sản xuất:
 
-- **MAST audit per quarter.**Không phải là hàng năm, các loại thay đổi khi hệ thống của bạn phát triển.
-- **Circuit breakers everywhere.**Mỗi cuộc gọi ra ngoài đến bất kỳ dịch vụ phụ thuộc nào.
-- **Golden datasets.**Kiểu, chất lượng cao, kiểm tra tay, kiểm tra hồi phục với chúng hàng tuần.
-- **STRATUS trio.**Các chất phát hiện + Chẩn đoán + Thiết lập kiểm tra sản xuất. Bắt đầu với chất phát hiện chỉ; thêm chẩn đoán khi các triệu chứng ồn ào.
-- **Failure budget.**SLO rõ ràng cho tỷ lệ thất bại theo hạng mục.
+- **每季度进行 MAST 审计（MAST audit per quarter）。**Đừng chỉ làm kiểm toán hàng năm. Khi hệ thống phát triển, phân bố phân loại sẽ thay đổi.
+- **处处部署熔断器（Circuit breakers everywhere）。**Mỗi nhà phát hành phụ thuộc dịch vụ phải có một số.
+- **黄金数据集（Golden datasets）。**Kiểu, chất lượng cao, kiểm tra nhân tạo.
+- **STRATUS 三角色（STRATUS trio）。**检测 + 诊断 + 验证智能体监控生产―― Từ khi bắt đầu kiểm tra智能体; triệu chứng ồn ào nhiều hơn tăng khi chẩn đoán――
+- **失败预算（Failure budget）。**Để phân loại tỷ lệ thất bại xác định đặt SLO.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`- Đảm bảo máy cắt mạch đóng cửa cơn bão, thay đổi ngưỡng thất bại và quan sát sự đổi giá.
-2. Thực hiện một**slow-failure proxy**: tỷ lệ đồng thuận trên 3 đại lý song song. Khi nó giảm mạnh, kích hoạt một cảnh báo. Chơi mô phỏng một trôi động monoculture bằng cách liên kết dần các sản lượng đại lý.
-3. Xem Cemri et al. (arXiv:2503.13657). Chọn một trong 7 hệ thống MAS của họ và lập bản đồ 3 loại thất bại hàng đầu của nó.
-4. Đọc bài báo Groupthink (arXiv:2508.05687). xác định ra mô hình nào trong năm mô hình khó phát hiện nhất trong sản xuất.
-5. Thiết kế một bộ ba phát hiện-hình dung-tính xác định kiểu STRATUS cho một hệ thống đa tác nhân cụ thể mà bạn biết. Các triệu chứng nào mà phát hiện theo dõi?
+1. 运行 `code/main.py`❖ xác nhận 断器限制了重试风暴――改变失败值并观察权衡――
+2. 实现一个**缓慢失败代理指标（slow-failure proxy）**: 3 cùng đi cùng tỷ lệ đồng nhất của cơ thể thông minh.
+3. 阅读 Cemri 等(arXiv:2503.13657) ―― chọn một trong 7 个 MAS 系统,映射前三大失败类别──这些与 MAST的预测相比如何?
+4. 阅读群体思维论文(arXiv:2508.05687)  chỉ ra trong năm mô hình, loại nào khó khăn nhất trong kiểm tra môi trường sản xuất  đề xuất một chỉ số đại diện 
+5. Để bạn hiểu một hệ thống đa thông minh thiết kế STRATUS 风格检查,诊断,验证三角色――检查关注哪些症状?检查推缓解措施?验证如何确认它们有效?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| MAST | "The 2026 taxonomy" | Cemri 2025; 3 root categories + 14 sub-types of failures. |
-| Specification Problem | "Role ambiguity" | Task or role under-defined; agents do not know what to do. |
-| Coordination Failure | "State drift" | Communication or sync breakdown between agents. |
-| Verification Gap | "No one checked" | Outputs accepted without independent validation. |
-| Groupthink family | "Homogeneity failures" | Monoculture, conformity, deficient ToM, mixed-motive, cascading. |
-| Monoculture collapse | "Same model, same hallucinations" | Correlated errors from shared base model or training data. |
-| Retry storm | "Cascading error amplification" | One failure triggers retries which amplify load downstream. |
-| Circuit breaker | "Fail fast on error rate" | Open when error rate exceeds threshold; short-circuit with default. |
-| STRATUS | "Incident response trio" | Detection + diagnosis + validation agents. 1.5x mitigation success. |
-| Memory poisoning | "Hallucinations propagate" | Shared-memory fact tainted; downstream agents reason on poison. |
+| MAST | “2026 年分类体系” | Cemri 2025；3 个根本类别 + 14 种失败子类型。 |
+| 规范问题（Specification Problem） | “角色歧义” | 任务或角色定义不足，智能体不知道该做什么。 |
+| 协调失败（Coordination Failure） | “状态漂移” | 智能体之间通信或同步故障。 |
+| 验证缺口（Verification Gap） | “无人检查” | 未经独立验证就接受输出。 |
+| 群体思维家族（Groupthink family） | “同质化失败” | 单一化、从众、ToM 不足、混合动机、级联。 |
+| 单一化坍塌（Monoculture collapse） | “相同模型，相同幻觉” | 共享基础模型或训练数据导致的相关错误。 |
+| 重试风暴（Retry storm） | “级联错误放大” | 一次失败触发重试，放大下游负载。 |
+| 熔断器（Circuit breaker） | “按错误率快速失败” | 错误率超过阈值时断开，以默认结果短路返回。 |
+| STRATUS | “事故响应三角色” | 检测 + 诊断 + 验证智能体。缓解成功率提高到 1.5 倍。 |
+| 记忆投毒（Memory poisoning） | “幻觉传播” | 共享记忆事实被污染，下游智能体据此推理。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Cemri et al. — Why Do Multi-Agent LLM Systems Fail?](https://arxiv.org/abs/2503.13657) Định dạng phân loại MAST, NeurIPS 2025
-- [Groupthink failures in multi-agent LLMs](https://arxiv.org/abs/2508.05687) Monoculture, conformity, và phân loại năm gia đình
-- [STRATUS — specialized agents for MAS incident response](https://neurips.cc/) Việc đăng nhập thủ tục NeurIPS 2025 (phát hiện + chẩn đoán + xác nhận)
-- [Release It! — stability patterns (Nygard)](https://pragprog.com/titles/mnee2/release-it-second-edition/) tham chiếu mạch cắt đường truyền
-- [Anthropic — Multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system) ghi chú về chế độ thất bại sản xuất
+- [Cemri 等：多智能体 LLM 系统为何失败？（Why Do Multi-Agent LLM Systems Fail?）](https://arxiv.org/abs/2503.13657):MAST 分类体系, NeurIPS 2025
+- [多智能体 LLM 中的群体思维失败（Groupthink failures in multi-agent LLMs）](https://arxiv.org/abs/2508.05687): đơn hóa, từ nhiều và năm loại phân loại hệ thống.
+- [STRATUS：用于 MAS 事故响应的专门智能体（specialized agents for MAS incident response）](https://neurips.cc/): NeurIPS 2025 论文集条目(检测 + 诊断 + 验证)
+- [Release It!：稳定性模式（stability patterns，Nygard）](https://pragprog.com/titles/mnee2/release-it-second-edition/): 断器参考资料──
+- [Anthropic：多智能体研究系统（Multi-agent research system）](https://www.anthropic.com/engineering/multi-agent-research-system):生产失败模式笔记──

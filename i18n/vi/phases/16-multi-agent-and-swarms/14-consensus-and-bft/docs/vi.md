@@ -1,155 +1,156 @@
-# Sự đồng thuận và sự dung nạp lỗi của Byzantine đối với các đại lý
+# 智能体共识与拜占庭容错(Tình dung và sự dung nạp lỗi của Byzantine đối với các đại lý)
 
-> Các hệ thống phân tán cổ điển BFT đáp ứng LLM stochastic. Trong năm 2025-2026 ba hướng nghiên cứu đã xuất hiện: **CP-WBFT**(arXiv:2511.10400) cân nhắc mỗi phiếu bằng một cuộc điều tra tin tưởng; **DecentLLMs**(arXiv:2507.14928) đi không có lãnh đạo với các đề xuất công nhân song song và tổng hợp hình học-đối trung; **WBFT**(arXiv:2505.05103) kết hợp bỏ phiếu cân nhắc với Cluster Structure Hierarchical để chia các nút Core và Edge. Kết quả thực tế thực nghiệm từ "Can AI Agents Agree?" (arXiv:2603.01213) là ngay cả thỏa thuận quy mô là mỏng manh ngày nay  một đại lý lừa đảo duy nhất có thể làm tổn hại một hỗn hợp các đại lý. BFT là cần thiết nhưng không đủ. Bài học này xây dựng một giao thức BFT tối thiểu, tiêm ba cuộc tấn công cụ thể của các đại lý (sự dối trá Byzantine, sự phù hợp sycophantic, đồng văn hóa lỗi liên quan), và đo lường cách mỗi biến thể đồng thuận đối phó như thế nào.
+> 经典分布式系统拜占庭容错(Byzantine Fault Tolerance,BFT) gặp phải bất cứ LLM nào.**CP-WBFT**(arXiv:2511.10400)**DecentLLMs**(arXiv:2507.14928) Không có lãnh đạo,工作者并行提案并使用几何中位数聚合;**WBFT**(arXiv:2505.05103) kết hợp quyền tăng bỏ phiếu và cấu trúc cấp độ tập hợp, phân chia lõi và cạnh các điểm. AI 智能体能达成一致吗?(arXiv:2603.01213) kết quả thực hiện không hài lòng: ngày nay连标量一致也脆弱,单个欺骗智能体就能破坏智能体混合(混合-of-agents) BFT cần nhưng không đủ.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 07 (Society of Mind and Debate), Phase 16 · 13 (Shared Memory)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 07 心智社会与辩论（Society of Mind and Debate）, Phase 16 · 13 共享记忆（Shared Memory）
+**Time:** ~75 分钟
 
-## Vấn đề
+## 问题(vấn đề)
 
-Bạn có các đại lý LLM N mỗi sản xuất một câu trả lời. Họ không đồng ý. Phần lớn bỏ phiếu chọn sai bởi vì hai đại lý có liên quan (những mô hình cơ sở tương tự, dữ liệu đào tạo tương tự, các chế độ thất bại tương tự). Một đại lý thứ ba xảy ra sai một cách mới lạ  do đó đa số là đa số sai.
+N 个 LLM 智能体各产出答案,彼此不同. 多数投票选错,因为两个智能体相关:同基础模型,同训练数据,同故障模式.
 
-Bây giờ thêm một tác nhân lừa dối: nó nằm cố ý. hoặc một tác nhân đồng cảm: nó đồng ý với ai nói cuối cùng. Trong BFT cổ điển, giả định là các nút Byzantine là một phần nhỏ.`f < n/3`thực tế là các nút LLM là stochastic ngay cả khi trung thực, tương quan giữa các mô hình, và bị ảnh hưởng bởi kết quả của nhau. Bạn không thể đối xử với họ như cử tri Bernoulli độc lập.
+Một lần nữa một cái lừa dối cố ý nói dối, hoặc một cái đồng ý của người phát biểu cuối cùng đón nhận cái thông minh.`f < n/3`, có thể hành động tùy ý. , 2026 năm hiện thực là, LLM 节点 ngay cả khi thực tế cũng随机, qua mô hình liên quan và chịu ảnh hưởng của nhau, không thể là độc lập người bỏ phiếu.
 
-BFT cổ điển (PBFT, 1999) không sai  nó không đầy đủ. Nó xử lý chuyển đổi bit tùy ý. Nó không xử lý "ba đại lý trung thực chia sẻ ảo giác vì họ chia sẻ dữ liệu đào tạo". Bài học này xây dựng từ nền tảng và lớp của PBFT trên ba sự thích nghi 2025-2026.
+经典 BFT(PBFT, 1999) không phải là sai lầm, mà không hoàn chỉnh. Nó xử lý bất kỳ bit翻转, nhưng không xử lý 三诚实智能体因共享训练数据而共享幻觉──本课以 PBFT为基础,叠加三种20252026年适配──
 
-## Khái niệm
+## 概念(Concept)
 
-### BFT cổ điển cho bạn
+### 经典 BFT 提供什么(Điều gì BFT cổ điển cho bạn)
 
-Thực tế Biệt Vị Thể Thoả Thận Phụng (Castro & Liskov, OSDI 1999) `f < n/3`Các nút Byzantine. Các giao thức có ba giai đoạn (sẵn sàng, chuẩn bị, cam kết) và hai nguyên thủy (tin nhắn ký kết, chứng chỉ số số lượng).`n >= 3f + 1`các nút trung thực hay độc hại.
+实用拜占庭容错(Practical Byzantine Fault Tolerance,Castro 与 Liskov,OSDI 1999) `f < n/3`个拜占庭节点──协议三阶段:预准备、准备、提交;两种原语:签名消息、法定人数证书(Quorum certificate)`n >= 3f + 1`个诚意或恶意节点间就单个价值达成一致.
 
-Các bảo đảm là mạnh mẽ nhưng giả định:
+Bảo đảm rất mạnh, nhưng giả sử:
 
-1. **Independent faults.**Người Byzantine không phối hợp.
-2. **Honest nodes are truly honest.**Sự chính xác của các kết quả trung thực là một vấn đề không có vấn đề; giao thức chỉ phù hợp với sự bất đồng.
-3. **The question has a ground-truth answer.**Sự đồng thuận về một sự thật sai lầm vẫn là sự đồng thuận.
+1. **独立故障。**拜占庭节点不协调行动。
+2. **诚实节点确实诚实。**诚实输出正确性 không phải là vấn đề, thỏa thuận chỉ phối hợp phân biệt.
+3. **问题有真实答案。**Sự đồng ý về sự sai lầm vẫn là sự đồng ý.
 
-Các đại lý LLM vi phạm cả ba. Hai đại lý chạy cùng một mô hình cơ bản chia sẻ sai lầm. Một LLM "sự thật" vẫn ảo giác. Và trên những câu hỏi mơ hồ, "thực" là những gì các đại lý quyết định  không có lời tiên tri bên ngoài.
+LLM 智能体违反三者──同基础模型共享故障,诚实LLM 仍会幻觉,模糊问题的真相由智能体决定,没有外部预言机(Oracle)──
 
-### Ba vụ tấn công đặc biệt của LLM
+### 三种 LLM 特有攻击(Ba cuộc tấn công cụ thể của LLM)
 
-**Byzantine lie.**Một đại lý đưa ra một câu trả lời sai lầm cố ý.`f < n/3`- Tôi không biết.
+**拜占庭谎言（Byzantine lie）。**Một người thông minh cố tình đưa ra câu trả lời sai lầm.`f < n/3`时经典 BFT 可处理──
 
-**Sycophantic conformity.**Một đại lý đọc câu trả lời của người khác trước khi bỏ phiếu và phù hợp với người nói cuối cùng. Không có ý hại, nhưng tương quan với giọng nói lớn nhất. BFT cổ điển không ngăn chặn điều này bởi vì đại lý vượt qua mọi kiểm tra chữ ký.
+**迎合式从众（Sycophantic conformity）。**Một người thông minh bỏ phiếu trước đọc các câu trả lời khác, theo sau người phát biểu cuối cùng. Không có ý xấu, nhưng liên quan đến tiếng lớn nhất.
 
-**Correlated-error monoculture.**Ba đại lý chia sẻ một mô hình cơ bản. Họ ảo giác cùng một câu trả lời sai. Phần lớn sai. BFT cổ điển không giúp vì cả ba "thực sự" đồng ý.
+**相关错误的单一模型生态（Correlated-error monoculture）。**Ba mô hình cơ sở chia sẻ trí tuệ, hình dung ra cùng một sai lầm, đa số sai lầm.
 
-### Các câu trả lời 2025-2026
+### 20252026 年应对(Những câu trả lời từ 2025-2026)
 
-**CP-WBFT**(arXiv:2511.10400)  BFT có trọng lượng được chứng minh bởi sự tin tưởng. Mỗi cử tri gắn một cuộc thăm dò tin tưởng vào câu trả lời của mình (một xác suất tự báo cáo hoặc dự đoán của mô hình hiệu chuẩn riêng).
+**CP-WBFT**(arXiv:2511.10400), đặt cược tăng giá BFT(Trust-Probed Weighed BFT)。 Mỗi cử tri cho câu trả lời đặt cược vào điểm cược (provex)  tự báo cáo tỷ lệ hoặc mô hình chuẩn bị độc lập), quyền chọn nhị phân thay đổi theo điểm cược  báo cáo hoàn toàn hình ảnh BFT  nâng cao 85.71%──缓解迎迎式 từ khán giả, vì người xem đối với biểu diễn chủ động thường có điểm cược thấp──
 
-**DecentLLMs**(arXiv:2507.14928)  Không có lãnh đạo. Các nhân viên lao động đề xuất song song, các nhân viên đánh giá ghi điểm các đề xuất, câu trả lời cuối cùng là trung bình hình học của các vị trí được ghi điểm.`f < n/2`. Giảm thiểu cho: Sự dối trá của Byzantine và các lỗi tương quan (đường trung bình hình học là mạnh mẽ đến các điểm ngoại lệ và kéo về phía cluster dày đặc, không phải là trung bình dựa trên mô hình).
+**DecentLLMs**(arXiv:2507.14928),无领导者──工作者并行提案,评估智能体评分,最终答案为评分位置的几何中位数(đối đa hình học)──`f < n/2`时鲁棒──缓解占占庭谎与相关错误:几何中位数抗离群值,拉向密集,而不是模型偏置平均值──
 
-**WBFT**(arXiv:2505.05103)  BFT được cân nhắc với Clustering cấu trúc hàng bậc. Nên phiếu bầu được gán theo chất lượng phản ứng cộng với điểm tin cậy học được từ lịch sử. Các đại lý cluster vào Core và Edge; Các đại lý cốt phải đạt được sự đồng thuận trước, các đại lý Edge tiếp theo. Giảm thiểu cho: khả năng mở rộng (Core consensus là nhỏ và nhanh chóng) và một phần cho monoculture (Core có thể được chọn cho sự đa dạng).
+**WBFT**(arXiv:2505.05103), kết hợp cấp độ cấu trúc tập hợp của gia tăng quyền BFT;; theo đáp ứng chất lượng và học lịch sử của tín nhiệm phân phối quyền phiếu;; tập hợp cho cốt lõi (Core) với cạnh (Edge), cốt lõi trước sự đồng thuận, cạnh theo dõi;; cải thiện sự mở rộng, cốt lõi đồng thuận nhỏ và nhanh; cũng phần giảm đi một trạng thái đời sống, vì cốt lõi có thể theo nhiều lựa chọn;.
 
-### Phương pháp kinh nghiệm: "Các đại lý AI có thể đồng ý không?" (arXiv:2603.01213)
+### 实证:AI 智能体能达成一致吗(Các đại lý AI có thể đồng ý không?
 
-Các giấy đo lường sự đồng thuận quy mô (những đại lý LLM đồng ý về một giá trị số duy nhất) trên nhiều mô hình biên giới.
+Bài luận qua nhiều mô hình tiên phong đo lường tiêu chuẩn phù hợp, tức là LLM 智能体就单个数值达成一致.
 
-- Ngay cả khi không có đối thủ, các đại lý LLM không đồng ý về các câu hỏi quy mô ở mức cao hơn 30% trên nhiều tiêu chuẩn.
-- Một đại lý duy nhất áp dụng một nhân vật lừa dối có thể rút ra sự đồng thuận của Mixture of Agents 40+ điểm phần trăm khỏi đường cơ bản trung thực.
-- Tỷ lệ bất đồng tương quan với sự đa dạng mô hình  các tập hợp đa dạng không đồng ý nhiều hơn so với các tập hợp đồng nhất (tốt: sai lầm không tương quan) nhưng cũng lôi kéo chậm hơn (xấu: thời gian dài hơn để đạt được thỏa thuận).
+-  Không có đối thủ, nhiều điểm trên tiêu chuẩn số lượng vấn đề phân biệt tỷ lệ cũng vượt quá 30%
+- Một bộ phận thông minh được sử dụng để lừa dối có thể làm cho bộ phận thông minh hỗn hợp đồng lạc hướng từ cơ sở trung thực 40 + điểm trăm:
+- 分歧率与模型多样性相关:异构集成比同构分歧更多 (好处:错误不相关),但漂移也更慢 (漂移也更慢)
 
-Điểm rút ra: BFT cung cấp cho bạn một thiết bị để sắp xếp các kết quả, nhưng nó không cho bạn biết liệu kết quả sắp xếp có đúng hay không.
+Kết luận:BFT cung cấp cơ chế để chuẩn bị, nhưng không nói rõ kết quả có đúng hay không.
 
-### Các giao thức cốt lõi, được tháo dỡ
+### 精简核心协议(Phòng giao thức cốt lõi, được gỡ bỏ)
 
-Một vòng BFT tối thiểu cho các đại lý LLM:
+LLM 智能体的一轮最小BFT:
 
 ```
-1. task arrives; each agent i produces answer a_i
-2. each agent attaches confidence probe c_i in [0, 1]
-3. aggregator collects (a_i, c_i) from all n agents
-4. aggregator groups by semantic cluster (equivalent answers)
-5. aggregator computes weight for each cluster C:
+1. 任务到达；每个智能体 i 产生答案 a_i
+2. 每个智能体附加置信度探针 c_i，取值在 [0, 1]
+3. 聚合器从所有 n 个智能体收集 (a_i, c_i)
+4. 聚合器按语义簇（等价答案）分组
+5. 聚合器计算每个簇 C 的权重：
      w(C) = sum_{i in C} c_i
-6. winner = cluster with max weight, if max > threshold * sum(c_i)
-   else: retry or escalate
-7. minority clusters logged with provenance for post-hoc audit
+6. winner = 权重最大的簇，条件为 max > threshold * sum(c_i)
+   否则：重试或升级处理
+7. 记录少数派簇及其来源，以便事后审计
 ```
 
-Bước cụm hợp ngữ là sự xoay quanh cụm LLM. Hai câu trả lời "báo cáo nghiên cứu 4,2%" và "bảo tiến 4,2%" là cùng một cụm.
+语义聚类(Semantic clustering) là LLM đặc biệt có sự thay đổi.  nghiên cứu báo cáo 4.2%  nâng 4.2% thuộc về đồng nghiệp, đơn giản字符串相等 kiểm tra sẽ bị bỏ qua.
 
-### Định hướng ngưỡng
+### 值调节(Tích chỉnh ngưỡng)
 
-- `threshold`các thông số cho phép bạn chấp nhận khi nào và khi nào để thử lại. quá thấp: bạn chấp nhận đa số yếu. quá cao: bạn không bao giờ chấp nhận bất cứ điều gì.`n=5-7`đại lý, cao hơn cho nhỏ hơn `n`- Ở dưới ngưỡng, leo thang lên một con người hoặc một nhóm đặc vụ khác.
+`threshold`Quyết định chấp nhận hoặc thử lại.`n=5-7`时经验范围 0.5-0.67,更小 `n`时更高──低于值则升级给人类或不同智能体集成──
 
-### Khi sự đồng thuận không giúp ích
+### 共识无助的场景 ((Ở đâu sự đồng thuận không giúp được)
 
-- **Ambiguous questions.**Nếu câu hỏi không có sự thật cơ bản thì sự đồng thuận là một ý kiến.
-- **Compound questions.**"Thiết mã và giải thích nó"  hai câu trả lời.
-- **Adversarial multi-round.**Nếu các đại lý có thể quan sát các vòng trước và bắt chước (debat Du 2023), họ bắt đầu đồng ý với nhau bất kể sự thật.
+- **模糊问题。**没有真答案,共识就是意见,应明确称其为意见。
+- **复合问题。**写代码并解释包含两个答案,应各自独立投票──
+- **对抗多轮。**Nếu người thông minh có thể quan sát trước vòng并模仿 (Du 2023 辩论),就会不顾真真相同意──限制轮数, thường là 2-3轮──
 
 ```figure
 swarm-consensus-wave
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-- `AgentVoter` một chính sách được viết kịch bản với (phản hồi, sự tự tin).
-- `MajorityVote` đa dạng cổ điển.
-- `CPWBFT` Đánh phiếu dựa trên sự tin tưởng với phân nhóm ngữ nghĩa.
-- `DecentLLMs` tổng hợp số liệu trung bình hình học về các đề xuất được ghi điểm.
-- `Scenario` chạy mỗi bộ tổng hợp theo ba mô hình tấn công.
+- `AgentVoter`:包含 (trả lời, tin tưởng) 脚本化策略──
+- `MajorityVote`:经典相对多数投票 (tổng số)
+- `CPWBFT`:带语义聚类的置信加权投票──
+- `DecentLLMs`: 评分 đề xuất trên几何中位数聚聚合――
+- `Scenario`Trong 3 cuộc tấn công, các máy sáp lại
 
-Các mô hình tấn công được thực hiện:
+实现的攻击:
 
-1. `byzantine`Một nhân viên nói dối với sự tự tin cao.
-2. `sycophancy`Một đại lý sao chép câu trả lời đầu tiên mà họ thấy, với sự tự tin tương tự.
-3. `monoculture`: ba đại lý chia sẻ một câu trả lời sai (sự sai lầm liên quan) với sự tự tin vừa phải.
+1. `byzantine`Một người thông minh cao tin nói dối.
+2. `sycophancy`: Copy see's đầu tiên câu trả lời và sự tin tưởng của nó.
+3. `monoculture`: 3 thông minh trong số đó là:
 
-Đi chạy:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Kết quả dự kiến: một bảng của (việc tấn công, tổng hợp) -> câu trả lời cuối cùng, với câu trả lời chính xác được nhấn mạnh. Sự đa dạng thất bại trong trường hợp monoculture. Đánh nặng sự tin tưởng của CPWBFT giảm bớt sự đồng hóa. Đường trung gian hình học của DecentLLMs kéo về phía cụm trung thực khi monoculture ít hơn một nửa dân số.
+预期输出:( tấn công, tổng hợp) -> biểu表 最终答案,突出正确答案──相对多数在单一生态场景失败;CPWBFT 置信加权缓解迎迎合;单一生态少于总体一半时,DecentLLMs 几何中位数拉向诚实──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`outputs/skill-consensus-designer.md`thiết kế một giao thức đồng thuận cho một tập hợp đa tác nhân: phương pháp nhóm, trọng lượng, ngưỡng và chính sách leo thang cho các vòng dưới ngưỡng.
+`outputs/skill-consensus-designer.md`Đối với nhiều cơ thể thông minh tích hợp thiết kế đồng thuận: tập hợp, tăng quyền, giá trị, cũng như các chiến lược nâng cấp thấp hơn giá trị.
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Trước khi vận chuyển bất kỳ cơ chế đồng thuận nào:
+交付共识机制前:
 
-- **Attack-test with at least the three patterns**Quy tắc của bạn sẽ thất bại một cách có thể đoán trước, không phải là lặng lẽ.
-- **Log every minority cluster**Các nhóm thiểu số là hệ thống cảnh báo sớm cho các lỗi liên quan.
-- **Enforce bounded rounds.**Không "đang thảo luận cho đến khi có thỏa thuận"  mà thưởng cho sự đồng tình.
-- **Separate agreement from correctness.**Khả năng đồng thuận đi đến một người xác minh; người xác minh độc lập với tập hợp.
-- **Monitor the agreement rate.**Một sự gia tăng mạnh có nghĩa là sự thiên vị về sự phù hợp; một sự sụt giảm mạnh có nghĩa là sự trôi dạt của mô hình.
+- **至少测试上述三种攻击。**协议 nên thất bại theo cách có thể dự đoán, chứ không phải thất bại lặng lẽ.
+- **记录每个少数簇及来源。**少数是相关错误的预警系统──
+- **强制有界轮数。**Đừng tranh luận cho đến khi kết luận kết luận, thì sẽ có phần thưởng được đón nhận.
+- **区分一致与正确。**共识输出交给独立于集成的验证者──
+- **监控一致率。**骤升 nghĩa là từ đa số phân biệt, 骤降 nghĩa là mô hình di chuyển.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`- Đảm bảo đa số không đạt được cuộc tấn công của đơn cây nhưng CPWBFT giảm thiểu một phần khi sự tin tưởng của đơn cây dưới 0,7.
-2. Thêm một mô hình tấn công thứ tư: **silent abstention** một đại lý từ chối trả lời ("Tôi không biết").
-3. Thay đổi nhóm ngữ nghĩa từ canonicalization chuỗi sang tương tự nhúng ( Sử dụng bất kỳ mô hình nhúng nguồn mở nào).
-4. Đọc CP-WBFT (arXiv:2511.10400). Thực hiện bước hiệu chuẩn hóa bằng dò tin cậy (một mô hình hiệu chuẩn riêng biệt kiểm tra sự tin tưởng tự báo cáo của mỗi đại lý). Đo mức độ tăng độ chính xác trên kịch bản monoculture.
-5. Đọc "Can AI Agents Agree?" (arXiv:2603.01213). Tạo lại một thí nghiệm thỏa thuận quy mô đơn giản: ba đại lý, một câu hỏi quy mô, lời nhắc người lừa dối. CPWBFT hay DecentLLMs có nhận được nó không?
+1. 运行 `code/main.py` xác nhận so với phần lớn trong cuộc sống đơn tấn công thất bại, trong khi độ tin tưởng thấp hơn 0,7 giờ CPWBFT  phần giảm.
+2. 增加第四种攻击:**静默弃权（Silent abstention）**, một cơ thể thông minh từ chối  我不知道 ──各聚合器应如何 đối xử?
+3. Để biến từ ngữ nghĩa tập hợp từ các quy tắc của string thành tích hợp tương tự, sử dụng bất kỳ mô hình tích hợp mở nào.
+4. 阅读 CP-WBFT(arXiv:2511.10400),实现置信探针校准:独立校准模型检查各智能体自报置信度──测量单一生态场景准确率收益──
+5. 阅读AI 智能体能达成一致?(arXiv:2603.01213),复现简化标量一致实验:三个智能体、一个标量问题、欺骗人设提示词──CPWBFT或DecentLLMs 能发现吗?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| BFT | "Byzantine fault tolerance" | Castro-Liskov 1999 protocol for consensus with `f < n/3` arbitrary faults. |
-| Byzantine | "Any bad behavior" | A node that can lie, drop messages, fail silently — anything but crash safely. |
-| Confidence probe | "How sure are you?" | Self-reported or calibrator-predicted probability attached to a vote. |
-| Semantic clustering | "Same answer, different words" | Grouping equivalent answers before counting votes. |
-| Geometric median | "Robust center" | The point minimizing sum of distances to sample points. Robust to outliers, unlike the mean. |
-| Monoculture | "Same model, same failures" | Correlated errors when agents share training data or base model. |
-| Sycophantic conformity | "Agreeing with the loud voice" | An agent's vote biases toward whoever spoke first/loudest. |
-| Core/Edge | "Hierarchical BFT" | WBFT split: small Core consensus first, Edge nodes follow. Bounds latency. |
+| 拜占庭容错（Byzantine fault tolerance，BFT） | “拜占庭容错” | Castro-Liskov 1999 协议，在 `f < n/3` 任意故障下共识。 |
+| 拜占庭行为（Byzantine） | “任意不良行为” | 节点可说谎、丢消息、静默失败，而不只是安全崩溃。 |
+| 置信探针（Confidence probe） | “有多确定？” | 投票附带的自报或校准器预测概率。 |
+| 语义聚类（Semantic clustering） | “同答案，不同措辞” | 计票前把等价答案分组。 |
+| 几何中位数（Geometric median） | “鲁棒中心” | 到样本点距离和最小的点，与均值不同，抗离群值。 |
+| 单一模型生态（Monoculture） | “同模型，同故障” | 共享训练数据或基础模型引起相关错误。 |
+| 迎合式从众（Sycophantic conformity） | “同意最大声音” | 投票偏向最先或最响亮的发言者。 |
+| 核心/边缘（Core/Edge） | “层级 BFT” | WBFT 先由小核心共识、边缘跟随，限制延迟。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Castro & Liskov — Practical Byzantine Fault Tolerance (OSDI 1999)](https://pmg.csail.mit.edu/papers/osdi99.pdf) cơ sở
-- [CP-WBFT — Confidence-Probe Weighted BFT](https://arxiv.org/abs/2511.10400) trọng lượng phiếu bằng sự tin tưởng
-- [DecentLLMs — leaderless multi-agent consensus](https://arxiv.org/abs/2507.14928) Phân tích trung bình hình học
-- [WBFT — Weighted BFT with Hierarchical Structure Clustering](https://arxiv.org/abs/2505.05103) Chia Core/Edge cho thời gian trễ giới hạn
-- [Can AI Agents Agree?](https://arxiv.org/abs/2603.01213) Sự dễ dàng của thỏa thuận quy mô và tấn công cá nhân lừa đảo
+- [Castro 与 Liskov：实用拜占庭容错（Practical Byzantine Fault Tolerance，OSDI 1999）](https://www.usenix.org/conference/osdi-99/practical-byzantine-fault-tolerance)Cơ sở:
+- [CP-WBFT：置信探针加权 BFT（Confidence-Probe Weighted BFT）](https://arxiv.org/abs/2511.10400):按置信度加权投票
+- [DecentLLMs：无领导者多智能体共识（leaderless multi-agent consensus）](https://arxiv.org/abs/2507.14928):几何中位数聚合
+- [WBFT：带层级结构聚类的加权 BFT（Weighted BFT with Hierarchical Structure Clustering）](https://arxiv.org/abs/2505.05103): lõi/边缘划分以限制延迟
+- [AI 智能体能达成一致吗（Can AI Agents Agree?）](https://arxiv.org/abs/2603.01213): Đánh giá yếu kém và lừa đảo

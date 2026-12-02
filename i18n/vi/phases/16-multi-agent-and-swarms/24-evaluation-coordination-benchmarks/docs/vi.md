@@ -1,153 +1,154 @@
-# Các tiêu chuẩn đánh giá và phối hợp
+# 评估与协调基准(Thực điểm đánh giá và phối hợp)
 
-> Năm tiêu chuẩn 2025-2026 bao gồm không gian đánh giá đa đại lý. **MultiAgentBench / MARBLE**(ACL 2025, arXiv:2503.01935) đánh giá các topology sao/ chuỗi/ cây/ biểu đồ với KPI thành tích; **graph is best for research**, lập kế hoạch nhận thức thêm ~ 3% thành tích miêu cột mốc. **COMMA**đánh giá phối hợp thông tin không đối xứng đa phương thức; các mô hình hiện đại bao gồm GPT-4o đấu tranh để vượt qua một đường cơ sở ngẫu nhiên. **MedAgentBoard**(arXiv:2505.12371) bao gồm bốn loại nhiệm vụ y tế và thường thấy đa tác nhân không thống trị một LLM. **AgentArch**(arXiv:2509.10769) đánh giá kiến trúc đại lý doanh nghiệp kết hợp sử dụng công cụ + bộ nhớ + dàn xếp. **SWE-bench Pro**([arXiv:2509.16941](https://arxiv.org/abs/2509.16941)(văn khoái) có 1865 vấn đề trên 41 repos bao gồm các ứng dụng kinh doanh, dịch vụ B2B và công cụ phát triển; các mô hình biên giới đạt điểm ~23% trên Pro vs 70% + trên Verified.**64.3%**về Pro với sự phối hợp rõ ràng giữa các nhóm đại lý (không có nguồn chính Anthropic được công bố chưa  xử lý như là sơ bộ); Verdent (chế trình đại lý) hits **76.1% pass@1**về Verified ([Verdent technical report](https://www.verdent.ai/blog/swe-bench-verified-technical-report) ).**AAAI 2026 Bridge Program WMAC**(https://multiagents.org/2026/Bài học này dựa trên các số liệu của MARBLE, chạy một cuộc quét topology-vs-metric, và pin quy tắc "chỉ qua SWE-bench Verified không bằng chứng về tổng quát".
+> 5 lĩnh vực đánh giá nhiều năng lượng thông minh 2025-2026**MultiAgentBench / MARBLE**(ACL 2025,arXiv:2503.01935) sử dụng里程碑 KPI 评估星形 / 链形 / 树形 / 图拓;**图拓扑最适合研究**, quy hoạch nhận thức tăng khoảng 3% tỷ lệ đạt được thành tích.**COMMA**评估多模态非对称信息协调; bao gồm cả GPT-4o trong số các mô hình tiên tiến nhất đều khó đánh bại随机基线。**MedAgentBoard**(arXiv:2505.12371) bao gồm bốn loại nhiệm vụ y tế, thường thấy nhiều cơ thể thông minh không tốt hơn một LLM.**AgentArch**(arXiv:2509.10769) 评测结合工具使用、记忆和编排的企业智能体架构──**SWE-bench Pro**([arXiv:2509.16941](https://arxiv.org/abs/2509.16941)(với các ứng dụng thương mại, dịch vụ và công cụ của nhà phát triển, mô hình tiền tuyến trên Pro lên khoảng 23%, trên Verified lên hơn 70%, cung cấp thực tế kiểm tra cho ô nhiễm dữ liệu.**64.3%**(尚无人类 一手来源发布,应视为初步结果);Verdent(智能体支架) 在 Verified 上达到**76.1% pass@1**([Verdent 技术报告](https://www.verdent.ai/blog/swe-bench-verified-technical-report)(■)**AAAI 2026 Bridge Program WMAC**(https://multiagents.org/2026/）是Khối tâm cộng đồng năm 2026 ⋅ 本课基于 MARBLE 指标,遍历拓与指标组合,并确立仅通过SWE-bench Verified 不构成泛化证证的原则
 
 **Type:** Learn
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 15 (Voting and Debate Topology), Phase 16 · 23 (Failure Modes)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 15 投票与辩论拓扑（Voting and Debate Topology）, Phase 16 · 23 失败模式（Failure Modes）
+**Time:** ~75 分钟
 
-## Vấn đề
+## 问题(vấn đề)
 
-Khi một bài báo tuyên bố "hệ thống đa đại lý của chúng tôi tốt hơn", câu hỏi là: tốt hơn gì, trên gì, được đo bằng cách nào? Thời đại đánh giá đa đại lý 2023-2024 là hỗn loạn  mọi người đã chọn métrics riêng của họ, đường cơ sở riêng của họ, và các tập hợp nhiệm vụ riêng của họ. Các tiêu chuẩn 2025-2026 áp đặt cấu trúc.
+Bài luận tuyên bố rằng hệ thống đa thông minh của chúng ta tốt hơn, nên hỏi: Bị ai tốt hơn, trong những nhiệm vụ nào, làm thế nào để đo lường?2023-2024 đánh giá đa thông minh rất hỗn loạn, mỗi người chọn chỉ số riêng, cơ sở và tập hợp nhiệm vụ.
 
-Nếu không có tiêu chuẩn chung, bạn không thể so sánh hai hệ thống đa đại lý một cách có ý nghĩa. tệ hơn, nếu không có tiêu chuẩn kéo dài, các mô hình biên giới có thể gây ô nhiễm. SWE-bench Verified bị ô nhiễm một phần trong các cơ quan đào tạo vào giữa năm 2025; điểm số biên giới tăng cao; Pro được thiết kế như một kiểm tra thực tế không ô nhiễm.
+Không có cơ sở chia sẻ, không thể so sánh một cách có ý nghĩa với hai hệ thống thông minh khác. Hơn nữa, không có cơ sở để lại, mô hình tiền tuyến có thể xảy ra ô nhiễm dữ liệu.
 
-Bài học này liệt kê năm tiêu chuẩn chuẩn của 2026, nêu tên những gì mỗi tiêu chuẩn đo lường, và dạy bạn đọc các tuyên bố tiêu chuẩn một cách hoài nghi.
+本课列举 2026 年五个典型基准, chỉ ra nội dung đo lường của riêng mình,并教你审慎阅读基准主张──
 
-## Khái niệm
+## 概念(Concept)
 
-### MultiAgentBench (MARBLE)  ACL 2025
+### MultiAgentBench ((MARBLE):ACL 2025
 
-ArXiv:2503.01935. đánh giá bốn topology phối hợp (những ngôi sao, chuỗi, cây, biểu đồ) về các nhiệm vụ nghiên cứu, lập trình và lập kế hoạch.
+ArXiv:2503.01935── trong nghiên cứu, lập trình và quy hoạch nhiệm vụ đánh giá bốn loại phối hợp拓(hành hình, chuỗi hình, hình cây hình, hình)── dựa trên những bước ngoặt của KPI  theo dõi phần tiến bộ, không chỉ nhìn vào thành công cuối cùng──
 
-Kết quả đo lường:
+测量结果:
 
-- **Graph**Topology tốt nhất cho các kịch bản nghiên cứu; hỗ trợ bất kỳ sự chỉ trích nào.
-- **Chain**tốt nhất cho việc mã hóa tinh chế từng bước.
-- **Star**tốt nhất cho việc hợp nhất thực tế nhanh chóng.
-- **Coordination tax**xuất hiện qua ~ 4 đại lý trên biểu đồ.
-- **Cognitive planning**thêm ~ 3% thành công thành công trong các topology.
+- **图（Graph）**拓最适合研究场景, hỗ trợ bất cứ điểm nào giữa các điểm chỉ trích lẫn nhau.
+- **链形（Chain）**Ưu hợp nhất với nhiệm vụ lập trình từng bước
+- **星形（Star）**Ưu hợp nhất:
+- Sau 4 cơ thể thông minh, sẽ xuất hiện**协调税（Coordination tax）**
+- **认知规划（Cognitive planning）**Trong các lĩnh vực khác nhau tăng khoảng 3% tỷ lệ đạt được thành tích.
 
-Sử dụng khi: bạn muốn so sánh các topology phối hợp từ táo đến táo.https://github.com/ulab-uiuc/MARBLE) cung cấp cho người đánh giá.
+适用场景:希望在同等条件下比较协调拓──MARBLE 仓库https://github.com/ulab-uiuc/MARBLE）提供评估器。
 
-### COMMA  thông tin đa phương thức không đối xứng
+### COMMA:多模态非对称信息 (nội dung thông tin đa phương thức không đối xứng)
 
-Bao gồm các nhiệm vụ mà các nhân viên có các phương thức quan sát khác nhau và phải phối hợp mà không chia sẻ thông tin đầy đủ.**random baseline**về hợp tác giữa đại lý và đại lý trong COMMA. tín hiệu là các phương pháp đa đại lý không được đào tạo và đánh giá thấp  LLM xử lý hợp lý hợp tác một phương pháp; phối hợp đa phương pháp sụp đổ.
+覆盖智能体具有不同观察模式,必须在无法完整共享信息条件下协调任务――报告结果令人不安:包括GPT-4o在内的前沿模型,在COMMA的智能体间协作上难以战胜**随机基线（random baseline）** Điều này cho thấy sự thiếu tập luyện và đánh giá về các mô hình đa năng:
 
-Sử dụng khi: hệ thống của bạn có phối hợp thông tin đa phương thức hoặc không đối xứng. Kết quả không có giá trị từ COMMA là một cảnh báo để đo trước khi yêu cầu.
+适用场景:系统涉及多模态或非对称信息协调──COMMA không có hiệu quả đáng kể kết quả nhắc nhở chúng tôi:
 
-### MedAgentBoard  kiểm tra căng thẳng miền
+### MedAgentBoard: lĩnh vực压力测试 (đánh giá căng thẳng trong lĩnh vực)
 
-ArXiv:2505.12371. Bốn loại nhiệm vụ y tế: chẩn đoán, lập kế hoạch điều trị, tạo báo cáo, giao tiếp với bệnh nhân. So sánh hệ thống dựa trên quy tắc đa tác nhân vs LLM đơn.
+ArXiv:2505.12371── 4 loại nhiệm vụ y tế: chẩn đoán, quy hoạch điều trị, tạo báo cáo, giao tiếp bệnh nhân.
 
-Tìm thấy: đa đại lý KHÔNG thống trị LLM đơn trên hầu hết các loại. Lợi thế đa đại lý là hẹp  phân hủy nhiệm vụ giúp khi các nhiệm vụ phụ có thể tách ra rõ ràng (chẩn đoán + điều trị); nó làm tổn thương khi chi phí phối hợp vượt quá lợi nhuận chuyên môn (tạo báo cáo).
+发现:多智能体在大多数类别上不优于单个 LLM──其优势范围有限:子任务可以明确分离时,任务分解有帮助;;诊断 + 治疗;协调开销超过专业化收益时,则有害;;报告生成)──
 
-Sử dụng khi nào: miền của bạn có đường cơ sở đơn-LLM rõ ràng. Nếu bài học của MedAgentBoard nói chung, nhiều hệ thống đa đại lý được đề xuất là quá kỹ thuật.
+适用场景: lĩnh vực của bạn có một cơ sở LLM rõ ràng. Nếu kinh nghiệm của MedAgentBoard có thể phổ biến, nhiều hệ thống đa thông minh được đề xuất là quá thiết kế.
 
-### AgentArch  kiến trúc doanh nghiệp
+### AgentArch: doanh nghiệp架构
 
-ArXiv:2509.10769. cài đặt doanh nghiệp với việc sử dụng công cụ, bộ nhớ và dàn xếp cùng nhau. Benchmark cô lập sự đóng góp của mỗi lớp: thêm công cụ giúp ích bao nhiêu? thêm bộ nhớ? thêm dàn xếp đa đại lý?
+ArXiv:2509.10769──将工具使用、记忆、编排层叠组合的企业场景──基准隔离各层贡献:增加工具帮助多少?增加记忆呢?增加多智能体编排呢?
 
-Sử dụng khi: bạn đang thiết kế một hàng đại lý doanh nghiệp và cần phải biện minh cho mỗi lớp. AgentArch giúp tránh mua các tính năng mà bạn không thể đo giá trị.
+适用场景: Bạn đang thiết kế công nghệ thông minh doanh nghiệp, cần chứng minh nhu cầu của từng cấp độ.
 
-### SWE-bench Pro  kiểm tra thực tế
+### SWE-bench Pro:现实检验 (trước kiểm tra thực tế)
 
-1865 vấn đề trên 41 kho chứa bao gồm các ứng dụng kinh doanh, dịch vụ B2B và các công cụ phát triển.**uncontaminated**với thời gian training cutoff sau đó. các mẫu Frontier đạt điểm ~23% trên Pro vs 70%+ trên Verified.
+ArXiv:2509.16941──41 个问题, bao gồm các ứng dụng thương mại, B2B 服务和开发者工具──针对较晚的培训截止时间,设计为**未受污染（uncontaminated）**前沿模型在 Pro上约为23%,在 Verified上是70%以上.
 
-Điểm điểm tháng 4 năm 2026:
-- Claude Opus 4.7 trên Pro: **64.3%**(được báo cáo với sự phối hợp rõ ràng giữa các nhóm đại lý; chưa có nguồn chính Anthropic được công bố).
-- Verdent (đầu cơ nhân) trên Verified: **76.1% pass@1**([technical report](https://www.verdent.ai/blog/swe-bench-verified-technical-report)().
-- Điểm số thô biên giới trên Pro mà không có trình trình bày đại lý: ~ 23-35% ([SWE-bench Pro paper](https://arxiv.org/abs/2509.16941)().
+2026 年 4 月分数:
+- Claude Opus 4.7 ở Pro 上:**64.3%**(Dựa trên báo cáo được áp dụng trong một nhóm người có thể thông minh nhất định;尚无人类 一手来源发布,应视为初步结果)
+- Verdent(智能体支架) được xác minh trên:**76.1% pass@1**([技术报告](https://www.verdent.ai/blog/swe-bench-verified-technical-report)(■)
+- Không sử dụng bộ phận điện tử thông minh, mô hình tiền tuyến trên Pro có tỷ lệ đầu tiên khoảng 2335%[SWE-bench Pro 论文](https://arxiv.org/abs/2509.16941)(■)
 
-Điểm cuối cùng: "chúng tôi đã đánh bại SWE-bench Verified" không còn là bằng chứng về khả năng. Pro là thử nghiệm gài hiện tại.
+启示:我们超越SWE-bench Verified不再构建能力证据──Pro là thử nghiệm nhập học hiện tại──智能体团队支架在 Pro 上带来可测量的收益 (khoảng 3040 个百分点差距), là một trong những chứng cứ thực tế mạnh mẽ nhất hỗ trợ phối hợp nhiều智能体 vào năm 2026──
 
 ### AAAI 2026 WMAC
 
-Chương trình cầu AAAI 2026  Hội thảo về phối hợp đa đại lý (https://multiagents.org/2026/Các bài báo được chấp nhận và các cuộc thảo luận tại hội thảo là nơi có thể được đánh giá các phương pháp mới; hãy bỏ lại các tuyên bố được WMAC chấp nhận về các bản in trước của arXiv cho các quyết định sản xuất.
+Chương trình Cầu AAAI 2026:多智能体协调研讨会(Tác thảo về Hợp tác đa đại lý,https://multiagents.org/2026/）。这是2026 nhiều năm thông minh AI nghiên cứu cộng đồng tập trung. Nhận thức bài báo và tập tin bài luận là một trường hợp điển hình của đánh giá phương pháp mới; khi đưa ra quyết định sản xuất, so với arXiv 预印本, nên được ưu tiên tham khảo chủ đề WMAC 录取.
 
-### Đọc các yêu cầu chuẩn theo cách hoài nghi  danh sách kiểm tra năm 2026
+### 审慎阅读基准主张:2026年检查清单(Đọc các tuyên bố chuẩn bị nghi ngờ  danh sách kiểm tra năm 2026)
 
-Khi ai đó yêu cầu kết quả đa đại lý:
+Người ta tuyên bố đạt được kết quả đa thông minh khi:
 
-1. **Which benchmark, which split?**SWE-bench Verified vs Pro quan trọng rất nhiều.
-2. **Contamination check.**Liệu chỉ số chuẩn đã được phát hành sau khi mẫu xe bị cắt giảm tập luyện?
-3. **Baseline comparison.**Vâng cơ sở của một LLM, vâng ngẫu nhiên, vâng trước đây của nhiều đại lý làm việc.
-4. **Statistical significance.**N thử nghiệm, p-đáng giá, confidence interval.
-5. **Task diversity.**Một nhiệm vụ hay nhiều?
-6. **Cost disclosure.**Địa chỉ cho mỗi nhiệm vụ, đồng hồ tường. Một giải pháp 90% với chi phí 20 lần là một quyết định kinh doanh, không phải là yêu cầu khả năng.
+1. **哪个基准、哪个划分（Which benchmark, which split）？**SWE-bench Verified với Pro 差 rất lớn. Nếu số từ không đối ứng phân chia,便无价值.
+2. **污染检查（Contamination check）。**基准是否在模型训练截止时间后发布?否则谨慎观察──
+3. **基线比较（Baseline comparison）。**Với một LLM, có nhiều hệ thống thông minh, nhưng không so với phiên bản không được điều chỉnh của cùng một hệ thống.
+4. **统计显著性（Statistical significance）。**N 次试验、p 值、置信区间──前沿模型方差较高,单次运行会误导──
+5. **任务多样性（Task diversity）。**Một nhiệm vụ hay nhiều nhiệm vụ?
+6. **成本披露（Cost disclosure）。**Mỗi nhiệm vụ chỉ số, thực tế thời gian, với 20 lần chi phí đạt được 90% của các giải pháp, là quyết định kinh doanh, không phải là khả năng.
 
-### Những gì không có một chỉ số chuẩn nào đo tốt
+### Những基准都未能充分测量的内容(Điều mà không có một điểm tham khảo nào đo tốt)
 
-- **Long-horizon coordination.**Những ngày liên lạc với đồng hồ tường, tất cả các tiêu chuẩn hiện tại đều thiếu.
-- **Adversarial resilience.**Điều gì xảy ra khi một nhân viên có ý xấu hay bị xâm phạm?
-- **Drift under deployment.**Các điểm chuẩn là tĩnh; phân phối sản xuất thay đổi.
-- **Cost-normalized performance.**Hầu hết các chỉ số chuẩn báo cáo chính xác nguyên liệu, không phải chính xác trên mỗi đô la.
+- **长程协调（Long-horizon coordination）。**Thực tế kéo dài vài ngày giao tiếp.
+- **对抗韧性（Adversarial resilience）。**Một hành động hay bị tấn công của một người thông minh sẽ làm gì?
+- **部署中的漂移（Drift under deployment）。**基准静态, sản xuất phân phối sẽ thay đổi.
+- **成本归一化性能（Cost-normalized performance）。**Số lượng cơ sở báo cáo tỷ lệ chính xác nguyên thủy, chứ không phải tỷ lệ chính xác mỗi USD.
 
-Xây dựng điểm chuẩn nội bộ của riêng bạn cho trục bạn thực sự quan tâm thường là động thái đúng đắn.
+周围真正关心的维度, xây dựng cơ sở nội tâm của mình,往往是正确做法.
 
 ```figure
 a5-bench-gap
 ```
 
-## Hãy xây dựng nó
+## 动手构建(Xây dựng nó)
 
-`code/main.py`là một bước đi không tương tác:
+`code/main.py`Là một diễn thuyết không giao tiếp:
 
-- Mô phỏng 3 hệ thống đa đại lý trên một nhiệm vụ đồ chơi.
-- Xét số liệu bước ngoặt kiểu MARBLE cho mỗi người.
-- Thực hiện kiểm tra ô nhiễm bằng cách giữ lại các nhiệm vụ từ một bộ "trình huấn luyện".
-- So sánh với một đường cơ sở ngẫu nhiên rõ ràng.
-- Bác in một thẻ điểm của các yêu cầu chuẩn.
+- Trong nhiệm vụ chơi game mô phỏng 3 hệ thống nhiều thông minh.
+- 分別计算 MARBLE 风格的里程碑标标.
+- Từ tập trung để lại nhiệm vụ, thực hiện kiểm tra ô nhiễm.
+- 显式与随机基线相比较──
+- 打印基准主张评分卡──
 
-Đi chạy:
+运行:
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Kết quả dự kiến: bảng điểm hệ thống với độ chính xác nguyên liệu, thành tựu thành công, chi phí cho mỗi nhiệm vụ, đối với delta đường cơ sở ngẫu nhiên, và một ghi chú kiểm tra ô nhiễm.
+ dự kiến xuất: Sản phẩm đánh giá hệ thống, bao gồm tỷ lệ xác thực ban đầu, tỷ lệ thành công, chi phí đơn nhiệm vụ, giá trị khác biệt so với các cơ sở hàng, cũng như thông tin kiểm tra ô nhiễm.
 
-## Sử dụng nó
+## 实际使用(Tận dụng nó)
 
-`outputs/skill-benchmark-reader.md`đọc bất kỳ yêu cầu tham chiếu đa đại lý nào và áp dụng danh sách kiểm tra kiểm tra.
+`outputs/skill-benchmark-reader.md`阅读任何多智能体基准主张,并应用审查清单──输出:评级与限制说明──
 
-## Chuyển nó
+## 交付上线(Ship It)
 
-Phân tích đánh giá sản xuất:
+生产评估规范:
 
-- **Build an internal benchmark**Các chỉ số chuẩn công cộng thông báo nhưng không thay thế.
-- **Include a random baseline**Nếu bạn không thể đánh bại ngẫu nhiên bằng một khoảng cách lớn trong một nhiệm vụ phối hợp, nhiệm vụ có thể bị đặt sai.
-- **Report cost alongside accuracy.**Chi phí token và đồng hồ tường.
-- **Rebuild the benchmark quarterly.**Sự thay đổi phân phối sản xuất; các chỉ số chuẩn cũ sai lầm.
-- **Avoid published-benchmark overfitting.**Nếu nhóm của bạn đang tối ưu hóa đặc biệt cho số SWE-bench Pro, bạn sẽ lùi lại sản xuất.
+- **构建内部基准（Build an internal benchmark）**, phản ánh sự phân bố sản xuất thực tế.
+- Mỗi lần so sánh**加入随机基线（Include a random baseline）**◊ phối hợp nhiệm vụ trong nếu không thể vượt qua đáng kể theo thời gian, nhiệm vụ có thể được định nghĩa không phù hợp.
+- **报告准确率时同时报告成本（Report cost alongside accuracy）。**Đơn vị thành phần và thực tế tiêu thụ thời gian.
+- **每季度重建基准（Rebuild the benchmark quarterly）。**Sự phân bố sản phẩm sẽ thay đổi;过时基准会误导――
+- **避免对公开基准过拟合（Avoid published-benchmark overfitting）。**Nếu đội ngũ chuyên tối ưu hóa SWE-bench Pro phân số, sản xuất biểu diễn sẽ trở lại.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`- xác định hệ thống mô phỏng ba có chi phí cho mỗi bước quan trọng tốt nhất.
-2. Đọc MultiAgentBench (arXiv:2503.01935). Đối với lĩnh vực nhiệm vụ của riêng bạn, hãy quyết định mà trong bốn topology MARBLE sẽ khuyến nghị.
-3. Hãy đọc bài báo SWE-bench Pro. Điều gì đặc biệt làm cho nó chống ô nhiễm?
-4. Đọc kết quả của COMMA về phối hợp đa phương thức. Thiết kế một nhiệm vụ phối hợp đa phương thức đơn giản mà bạn có thể thêm vào điểm tham khảo nội bộ của bạn.
-5. Lấy danh sách kiểm tra các yêu cầu chuẩn cho một kết quả tiêu đề của một bài báo đa đại lý gần đây. Bạn sẽ đánh giá yêu cầu như thế nào?
+1. 运行 `code/main.py`❖ Tìm ra hệ thống có giá trị tốt nhất trong ba hệ thống mô phỏng, mỗi thành tích.
+2. 阅读 MultiAgentBench ((arXiv:2503.01935)  Đối với lĩnh vực nhiệm vụ của bạn, đánh giá MARBLE 会推四种拓中的哪种种──用论文结果说明理由──
+3. 阅读 SWE-bench Pro 论文. cụ thể là gì để làm cho nó chống ô nhiễm?
+4. 阅读 COMMA 关于多模态协调的发现―― thiết kế một nhiệm vụ đơn giản多模态协调 có thể được gia nhập vào cơ sở nội bộ――
+5. Để áp dụng các bài kiểm tra chủ đề cơ bản cho một bài báo về nhiều năng lượng thông minh gần đây, bạn sẽ đánh giá chủ đề này như thế nào?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| MARBLE | "MultiAgentBench" | ACL 2025; star/chain/tree/graph topologies with milestone KPIs. |
-| COMMA | "Multimodal benchmark" | Multimodal asymmetric-info coordination; frontier models struggle vs random. |
-| MedAgentBoard | "Domain stress test" | Four medical categories; often finds multi-agent does not dominate single-LLM. |
-| AgentArch | "Enterprise benchmark" | Tools + memory + orchestration layered. |
-| SWE-bench Pro | "Contamination-resistant" | 1865 problems, 41 repos; ~23% vs 70%+ on Verified (the contamination signal). |
-| Milestone achievement | "Partial credit" | Benchmarks that reward progress, not only final success. |
-| Contamination | "Benchmark leaked into training" | Post-release, benchmarks drift into training corpora; scores inflate. |
-| WMAC | "AAAI 2026 Bridge Program" | Workshop on Multi-Agent Coordination; community focal point. |
+| MARBLE | “MultiAgentBench” | ACL 2025；采用里程碑 KPI 的星形 / 链形 / 树形 / 图拓扑。 |
+| COMMA | “多模态基准” | 多模态非对称信息协调；前沿模型难以超越随机。 |
+| MedAgentBoard | “领域压力测试” | 四类医疗任务；常发现多智能体并不优于单 LLM。 |
+| AgentArch | “企业基准” | 工具 + 记忆 + 编排层叠组合。 |
+| SWE-bench Pro | “抗污染” | 1865 个问题、41 个仓库；约 23%，相较 Verified 的 70% 以上（污染信号）。 |
+| 里程碑达成率（Milestone achievement） | “部分得分” | 奖励进展、而非仅奖励最终成功的基准。 |
+| 污染（Contamination） | “基准泄漏进训练” | 发布后，基准逐渐进入训练语料，分数虚高。 |
+| WMAC | “AAAI 2026 Bridge Program” | 多智能体协调研讨会；社区焦点。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [MultiAgentBench / MARBLE](https://arxiv.org/abs/2503.01935) Chỉ số chuẩn topology với KPI milestone
-- [MARBLE repository](https://github.com/ulab-uiuc/MARBLE) Thực hiện tham chiếu
-- [MedAgentBoard](https://arxiv.org/abs/2505.12371) kiểm tra căng thẳng miền; đa tác nhân thường không thống trị
-- [AgentArch](https://arxiv.org/abs/2509.10769) Các kiến trúc đại lý doanh nghiệp
-- [SWE-bench leaderboards](https://www.swebench.com/) Điểm kiểm tra và điểm số Pro cho các mô hình biên giới
-- [AAAI 2026 WMAC](https://multiagents.org/2026/) điểm trung tâm cộng đồng năm 2026
+- [MultiAgentBench / MARBLE](https://arxiv.org/abs/2503.01935): sử dụng KPI của nền tảng
+- [MARBLE 仓库（repository）](https://github.com/ulab-uiuc/MARBLE): để thực hiện.
+- [MedAgentBoard](https://arxiv.org/abs/2505.12371): lĩnh vực áp lực test;多智能体往往不占优──
+- [AgentArch](https://arxiv.org/abs/2509.10769): doanh nghiệp trí tuệ cơ cấu
+- [SWE-bench 排行榜（leaderboards）](https://www.swebench.com/): tiền biên mô hình của Verified và Pro 分数
+- [AAAI 2026 WMAC](https://multiagents.org/2026/):2026 年社区焦点──

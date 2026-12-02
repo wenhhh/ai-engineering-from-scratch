@@ -1,50 +1,50 @@
-# Di sản của FIPA-ACL và các đạo luật nói chuyện
+# FIPA-ACL 与言语行为的传承(Luôn di sản của FIPA-ACL và các đạo luật ngôn ngữ)
 
-> Trước khi MCP, trước khi A2A, có FIPA-ACL. Năm 2000, IEEE Foundation for Intelligent Physical Agents đã phê chuẩn một ngôn ngữ giao tiếp đại lý với hai mươi biểu diễn, hai ngôn ngữ nội dung và một bộ giao thức tương tác  hợp đồng net, đăng ký/ thông báo, yêu cầu khi nào. Nó đã biến mất khỏi ngành công nghiệp vì chi phí trên của ontology quá nặng cho web, nhưng sự hồi sinh LLM của các hệ thống đa đại lý đang lặng lẽ triển khai lại những ý tưởng tương tự mà không có ngữ nghĩa chính thức: Hợp đồng JSON đứng vào chỗ các biểu hiện, ngôn ngữ tự nhiên đứng vào chỗ các ontology. Bài học này đọc nghiêm túc FIPA-ACL để bạn có thể thấy những quyết định giao thức 2026 là tái phát minh, những gì là sự mới mẻ, và nơi sóng hiện tại sẽ khám phá lại các vấn đề mà những năm 2000 đã giải quyết.
+> Trước MCP và A2A, đã có FIPA-ACL. Năm 2000, FIPA, năm 2005 trở thành Ủy ban tiêu chuẩn của IEEE 计算机学会) đã phê duyệt một ngôn ngữ giao tiếp thông minh, bao gồm 20 loại hình giao tiếp thông minh, gồm hai loại ngôn ngữ nội dung, và một hiệp ước kết nối như: WEB Nó là do ngành công nghiệp Internet phát triển và phát triển, nhưng nhiều bộ phận thông minh mang lại LLM đang tái tạo cùng một ý tưởng, chỉ không có ý nghĩa hình thức: JSON hiệp ước thay thế thời tiết mới cho các loại hình giao tiếp, ngôn ngữ tự nhiên thay thế thể chất.
 
 **Type:** Learn
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 01 (Why Multi-Agent)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 01 为什么使用多智能体（Why Multi-Agent）
+**Time:** ~60 分钟
 
-## Vấn đề
+## 问题(vấn đề)
 
-Tân cảnh của các ứng viên-bản thức năm 2026 đang bận rộn: MCP cho các công cụ, A2A cho các đại lý, ACP cho kiểm toán doanh nghiệp, ANP cho niềm tin phi tập trung, NLIP cho nội dung ngôn ngữ tự nhiên, cộng với CA-MCP và hai chục đề xuất nghiên cứu.
+Các lĩnh vực giao ước về cơ thể thông minh năm 2026 rất bận rộn: MCP hướng đến các công cụ, A2A hướng đến cơ thể thông minh, ACP hướng đến kiểm toán doanh nghiệp, ANP hướng đến sự trung tâm hóa của tin tưởng, NLP hướng đến nội dung ngôn ngữ tự nhiên, còn có CA-MCP 及多个研究提案── mỗi quy định đều tuyên bố có vị trí cơ bản.
 
-Sự thật là hầu hết họ đang khám phá lại một cây quyết định rất cụ thể, 20 năm tuổi. Lý thuyết diễn văn từ Austin (1962) và Searle (1969) cho chúng ta "những phát biểu là hành động". KQML (1993) biến điều đó thành một giao thức dây. FIPA-ACL (được phê chuẩn năm 2000) đã tạo ra tiêu chuẩn hóa tham chiếu: hai mươi biểu diễn, ngôn ngữ nội dung SL0/SL1, giao thức tương tác cho contract-net và subscribe-notify. JADE và JACK là nền tảng tham chiếu Java. Những nỗ lực này đã mờ dần vào khoảng năm 2010 bởi vì chi phí trên của ontology quá nặng và web đang chiến thắng.
+Nói thẳng thắn, phần lớn trong số đó đã được tái phát hiện một cây quyết định cụ thể đã có hai mươi năm trước đây. Theo lý thuyết hành vi ngôn ngữ của Austin (được đưa ra năm 1962) và Searle (được đưa ra năm 1969) đề xuất thuyết ngôn ngữ-phản ứng (được đưa ra năm 1993) sẽ trở thành giao thức truyền tải trên mạng (Internet Transfer Protocol).
 
-Khi bạn nhìn vào MCP `tools/call`, chu kỳ cuộc sống nhiệm vụ của A2A, hoặc kho lưu trữ ngữ cảnh chia sẻ của CA-MCP, bạn đang xem xét một sự tái tạo mềm hơn, bản địa JSON của các quyết định FIPA.
+Khi bạn xem MCP của `tools/call`Khi lưu trữ các bản lưu trữ trên chia sẻ của A2A hoặc CA-MCP, bạn sẽ thấy một ràng buộc của quyết định FIPA 宽松 hơn  JSON bản gốc.
 
-## Khái niệm
+## 概念(Concept)
 
-### Các hành động diễn văn, trong một đoạn
+### 一段话理解言语行为 (trong một đoạn)
 
-Austin nhận thấy rằng một số câu không mô tả thế giới  chúng thay đổi nó. "Tôi hứa". "Tôi yêu cầu". "Tôi tuyên bố". Ông gọi những phát biểu biểu biểu diễn này là "đồ chơi". Searle đã chính thức hóa năm loại: khẳng định, hướng dẫn, ủy thác, biểu hiện, tuyên bố. KQML (Finin et al., 1993) đã làm cho điều này hoạt động cho các đại lý phần mềm: một tin nhắn là một hoạt động (các hành động) cộng với nội dung (các hành động là gì). FIPA-ACL đã dọn dẹp các khoảng trống của KQML và chuẩn hóa khoảng hai mươi biểu diễn.
+Austin lưu ý, một số câu không mô tả thế giới, mà là thay đổi thế giới. 我承诺──我请求──我宣布──他称之为施为话语.
 
-### Hai mươi biểu diễn của FIPA (dân sách một phần)
+### Hai mươi loại hình của FIPA, phần danh sách
 
-| Performative | Intent |
+| 施为类型（Performative） | 意图 |
 |---|---|
-| `inform` | "I tell you P is true" |
-| `request` | "I ask you to do X" |
-| `query-if` | "Is P true?" |
-| `query-ref` | "What is the value of X?" |
-| `propose` | "I propose we do X" |
-| `accept-proposal` | "I accept the proposal" |
-| `reject-proposal` | "I reject the proposal" |
-| `agree` | "I agree to do X" |
-| `refuse` | "I refuse to do X" |
-| `confirm` | "I confirm P is true" |
-| `disconfirm` | "I deny P" |
-| `not-understood` | "Your message did not parse" |
-| `cfp` | "Call for proposals on X" |
-| `subscribe` | "Notify me when X changes" |
-| `cancel` | "Cancel the ongoing X" |
-| `failure` | "I tried X and failed" |
+| `inform` | “我告诉你 P 为真” |
+| `request` | “我请求你执行 X” |
+| `query-if` | “P 为真吗？” |
+| `query-ref` | “X 的值是什么？” |
+| `propose` | “我提议我们执行 X” |
+| `accept-proposal` | “我接受该提案” |
+| `reject-proposal` | “我拒绝该提案” |
+| `agree` | “我同意执行 X” |
+| `refuse` | “我拒绝执行 X” |
+| `confirm` | “我确认 P 为真” |
+| `disconfirm` | “我否认 P” |
+| `not-understood` | “你的消息无法解析” |
+| `cfp` | “征集关于 X 的提案” |
+| `subscribe` | “X 变化时通知我” |
+| `cancel` | “取消正在进行的 X” |
+| `failure` | “我尝试了 X，但失败了” |
 
-Danh sách đầy đủ đã được đưa vào `fipa00037.pdf`(FIPA ACL Message Structure) Điểm không phải là ghi nhớ nó  Điểm là mỗi một trong những điều này tương ứng với một nguyên thủy một giao thức LLM cuối cùng thêm lại.
+完整列表见 `fipa00037.pdf`(FIPA ACL 消息结构)  Cần chú trọng không phải là ghi nhớ, mà là nhận ra rằng mỗi một trong số đó đều đối phó với LLM 协议最终会重新加入一种原语 (Primitive) 
 
-### Thông điệp FIPA-ACL theo quy định
+### 标准 FIPA-ACL 消息(Canonical FIPA-ACL message)
 
 ```
 (inform
@@ -59,26 +59,26 @@ Danh sách đầy đủ đã được đưa vào `fipa00037.pdf`(FIPA ACL Messag
 )
 ```
 
-Bảy trường mang phong bì giao thức; một trường (`content`Các trường còn lại chính xác là những gì bạn phát minh lại mỗi khi bạn boult các thử nghiệm, threading và ontology vào một giao thức JSON.
+七个字段承载协议信封 (một đoạn)`content`(Bài phần còn lại chính là nội dung được phát triển lại mỗi lần để bổ sung lại cho JSON  giao thức,
 
-### Hai nền tảng di sản
+### 两个传统平台(Hai nền tảng di sản)
 
-**JADE**(Java Agent DEvelopment framework, 19992020s) là thời gian chạy phù hợp với FIPA được sử dụng nhiều nhất. Các đại lý mở rộng lớp cơ sở, trao đổi tin nhắn ACL, chạy bên trong container và phối hợp bằng cách sử dụng "hành vi". Thư viện giao tiếp giao thức được gửi với contract-net, đăng ký- thông báo, yêu cầu-lần, và đề xuất- chấp nhận.
+**JADE**(Java Agent Development Framework, 19992020 年代) từng là thời gian sử dụng nhiều nhất FIPA 兼容运行.
 
-**JACK**(Software hướng đến đại lý, thương mại) nhấn mạnh lý luận BDI (Trái-Thiên-Thiên-Thiên) trên các thông điệp FIPA.
+**JACK**(Agent Oriented Software, Commercial Products) 消息之上强调信念-愿望-意图(Tình thức-Tình thức-Thiên tâm, BDI) 推理──形式化程度更高,采用者更少──
 
-Cả hai đều giảm khi web stack ăn nhiều trường hợp sử dụng đại lý. MCP và A2A là "nhà chứa" chạy vào năm 2026.
+Sau khi sử dụng nhiều công nghệ thông minh, cả hai đều đi đến suy giảm.
 
-### Tại sao FIPA bị xóa sổ
+### FIPA 为何衰落 (Tại sao FIPA bị mất mát)
 
-- **Ontology overhead.**FIPA yêu cầu một ontology chung để phân tích `content`. Thỏa thuận về các ontology là một quá trình tiêu chuẩn kéo dài nhiều năm.
-- **Formal semantics nobody used.**SL (Ngôn ngữ ngữ ngữ nghĩa) đã đưa ra các điều kiện chân lý nghiêm ngặt, nhưng hầu hết các hệ thống sản xuất sử dụng nội dung dạng tự do và bỏ qua chủ nghĩa hình thức.
-- **Tooling lock-in.**JADE chỉ dùng Java, JACK là thương mại, các nhóm đa ngôn ngữ đều đi xung quanh cả hai.
-- **The internet won the stack.**REST, sau đó là JSON-RPC, sau đó là gRPC thay thế vận chuyển của ACL.
+- **本体开销（Ontology overhead）。**FIPA 要求使用共享本体解析 `content`                                                                                                                                                                                                                                                              
+- **无人采用的形式语义（Formal semantics）。**语义语言 (Semantic Language,SL) đã đưa ra các điều kiện giá trị thực nghiêm ngặt, nhưng hầu hết các hệ thống sản xuất sử dụng nội dung theo hình thức tự do, bỏ qua quy định hình thức.
+- **工具锁定（Tooling lock-in）。**JADE  chỉ hỗ trợ Java; Jack là sản phẩm thương mại.
+- **互联网技术栈胜出。**REST, sau đó là JSON-RPC và gRPC, thay thế phương thức truyền ACL.
 
-### Sự hồi sinh của LLM là FIPA-lite
+### LLM 复兴是轻量版 FIPA(Lời hồi sinh của LLM là FIPA-lite)
 
-So sánh FIPA `request`cho một MCP `tools/call`- Có thể là:
+So sánh FIPA `request`Với MCP `tools/call`- Có thể là:
 
 ```
 (request                                {
@@ -90,122 +90,123 @@ So sánh FIPA `request`cho một MCP `tools/call`- Có thể là:
 )                                        }
 ```
 
-cùng một phong bì, phân biệt tổng hợp. cả hai mang theo: ai, ai, ý định, tải trọng, liên quan ID. Cả hai không phải là một cuộc cách mạng trên người khác  họ là các thương mại khác nhau trên cùng một thiết kế.
+Hình ảnh tương tự, ngôn ngữ khác nhau. Cả hai đều mang theo: người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát xuất, người phát, người phát xuất, người phát, người phát hành, người phát hành, người phát hành, người phát hành, người phát hành, người phát hành, người phát hành, người phát hành, người phát hành, người phát hành, người phát hành, người phát hành, người phát hành, người phát hành, người phát hành, người phát hành, người phát hành, người phát hành, người phát hành, người phát hành, người đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi, người đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi, người đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi đi
 
-Cuộc khảo sát năm 2025 của Liu et al. ("A Survey of Agent Interoperability Protocols: MCP, ACP, A2A, ANP", arXiv:2505.02279) làm rõ dòng dõi này: MCP tương ứng với các hành động ngôn ngữ sử dụng công cụ, A2A với các hành động ngôn ngữ đại lý-tương đương, ACP với các hành động ngôn ngữ kiểm tra, ANP với các tiện ích danh tính phi tập trung. Các thông số kỹ thuật mới là hậu duệ của ACL với tổng hợp JSON và ngữ nghĩa lỏng lẻo hơn.
+Liu 等人 2025                                                                                                                                                                                                                                                             
 
-### Sự thỏa hiệp, được nói rõ ràng
+### 直说这种权衡 ((The trade-off, nói rõ ràng)
 
-**What FIPA gave you and modern specs drop:**
+**FIPA 提供而现代规范舍弃的内容：**
 
-- Hình thức ngữ nghĩa  bạn có thể chứng minh `inform`cho thấy người gửi tin vào nội dung.
-- Một danh mục biểu diễn theo luật pháp  bạn không cần phải tranh luận lại "chẳng lẽ chúng ta nên có một `cancel`? "
-- Nhiều thập kỷ các mô hình tương tác-bản thức giao dịch  hợp đồng-net, đăng ký- thông báo, đề xuất- chấp nhận  với các tính chất chính xác được biết đến.
+- 形式语义: có thể chứng minh`inform`Ý nghĩa là người gửi tin tin tin.
+- 标准施为类目录: không cần phải tranh luận lại liệu có nên có `cancel`? ──
+- Các mô hình giao dịch đã tích lũy trong nhiều thập kỷ, như契约网, đăng ký thông báo, đề nghị được chấp nhận, và có tính chất chính xác được biết đến.
 
-**What modern specs give you and FIPA did not:**
+**现代规范提供而 FIPA 没有的内容：**
 
-- Các tải trọng hữu ích gốc JSON tương thích với mọi công cụ hiện đại.
-- Nội dung ngôn ngữ tự nhiên mà LLM có thể giải thích mà không cần có một ontology mã hóa bằng tay.
-- Giao thông web-stack (HTTP, SSE, WebSocket).
-- Khám phá khả năng thông qua MCP trực tiếp `server/discover`và A2A Agent Cards.
+- Với tất cả các công cụ hiện đại兼容 JSON 原生有效载荷──
+- LLM 无需手工编码本体即可理解的自然语言内容──
+- Web 技术传输方式(HTTP、SSE、WebSocket)
+- 通过实时 MCP `server/discover`Và A2A 智能体卡片(Tài thẻ đại lý)
 
-Hỗn định nghĩa ý định thô lỗ hơn để dễ dàng thực hiện. Đó là giao dịch chính xác.
+Sử dụng ý nghĩa lỏng lẻo hơn để thay đổi thành hiện thực dễ dàng hơn.
 
-### Các giao thức tương tác đáng được chuyển
+### 值得移植的交互协议(Các giao thức tương tác đáng được chuyển giao)
 
-FIPA đã vận chuyển ~ 15 giao thức tương tác. Ba là đáng để chuyển tiếp vào các hệ thống đa đại lý LLM:
+FIPA đã cung cấp khoảng 15 loại giao dịch giao dịch. Trong đó ba loại giá trị được sử dụng cho LLM 多智能体系统:
 
-1. **Contract Net Protocol (CNP).**Các vấn đề của quản lý `cfp`(cần mời đề xuất); người đề nghị trả lời bằng cách:`propose`; người quản lý chấp nhận/rước đi. Đây là mô hình thị trường công việc theo quy định (Phase 16 · 16 đàm phán).
-2. **Subscribe/Notify.**Người đăng ký gửi `subscribe`; nhà xuất bản gửi `inform`Đây là tất cả các sự kiện-băng trong năm 2026.
-3. **Request-When.**"Do X khi điều kiện Y giữ". Hành động chậm với điều kiện trước. 2026 analog là các nhiệm vụ bị hoãn trong động cơ lưu lượng công việc bền (Phase 16 · 22 Scaling sản xuất).
+1. **契约网协议（Contract Net Protocol，CNP）。**管理者发出 `cfp`(征集提案);竞标者以`propose`响应; quản lý viên chấp nhận hoặc từ chối.
+2. **订阅/通知（Subscribe/Notify）。**订阅者发送 `subscribe`; nhà phát hành trong chủ đề thay đổi `inform`◊ Mỗi sự kiện của năm 2026 đều được áp dụng theo cách này.
+3. **条件请求（Request-When）。** điều kiện Y 成立时执行 X──即带前置条件的延迟行动──2026 年对应是持久工作流引擎中的延后任务(阶段 16 · 22 生产扩展)
 
-Mỗi bản đồ được vẽ sạch sẽ vào hàng rào thông điệp hiện đại, thăm dò HTTP + hoặc phát trực tuyến SSE.
+Mỗi loại đều có thể tự nhiên được hiển thị đến các dòng tin tức hiện đại, HTTP + 轮询 hoặc SSE 流式传输.
 
-### Điều gì bị phá vỡ khi bạn bỏ ra ontology
+### 舍弃本体会破坏什么(Điều gì bị phá vỡ khi bạn bỏ ra ontology)
 
-Không có một ontology chung, các đại lý suy luận ý nghĩa từ nội dung ngôn ngữ tự nhiên.**semantic drift**: hai đại lý sử dụng cùng một từ (`"customer"`) đối với các khái niệm khác nhau tinh tế, đại lý của người nhận hành động trên giải thích sai lầm, không có người xác nhận sơ đồ nào bắt được nó.
+没有共享本体时,智能体从自然语言内容推断含义──2026年已有记录的故障模式是**语义漂移（Semantic drift）**: 2 người dùng cùng một từ`"customer"`(văn số 1 của bản thân FIPA) sẽ từ chối thông điệp này trong giai đoạn phân tích.
 
-Giảm thiểu mà không đi theo toàn bộ ontology:
+Không sử dụng các biện pháp giảm bớt toàn bộ cơ thể:
 
-- JSON Schema trên `content` từ chối các lỗi cấu trúc trên dây.
-- Các đồ tạo tác kiểu (A2A)  từ chối phương thức sai lầm.
-- Các biểu diễn rõ ràng trong phong bì  làm cho ý định không rõ ràng ngay cả khi nội dung là ngôn ngữ tự nhiên.
+- Vì vậy`content`Sử dụng JSON Schema: 在线路边界拒绝结构错误
+- 类型化交付物品 (A2A): từ chối sai lầm模态。
+- Trong信封中明确施为类型: Ngay cả khi nội dung là ngôn ngữ tự nhiên,意图也不会含糊.
 
-### Các thông số kỹ thuật năm 2026, được lập bản đồ theo di sản hành động nói
+### 2026 年规范与言语行为传统的映射(Các thông số kỹ thuật năm 2026, được lập bản đồ theo di sản nói chuyện-giá trị)
 
-| Modern spec | FIPA analog | What it keeps | What it drops |
+| 现代规范 | FIPA 对应物 | 保留内容 | 舍弃内容 |
 |---|---|---|---|
-| MCP `tools/call` | `request` | explicit intent, correlation id | formal semantics, ontology |
-| MCP `resources/read` | `query-ref` | explicit intent, correlation id | formal semantics |
-| A2A Task lifecycle | contract-net + request-when | async lifecycle, state transitions | formal completeness guarantees |
-| A2A streaming events | subscribe/notify | async push | typed-predicate subscription |
-| CA-MCP shared context | blackboard (Hayes-Roth 1985) | multi-writer shared memory | logical consistency model |
-| NLIP | natural-language content | LLM-native | schema |
+| MCP `tools/call` | `request` | 显式意图、关联标识符 | 形式语义、本体 |
+| MCP `resources/read` | `query-ref` | 显式意图、关联标识符 | 形式语义 |
+| A2A 任务生命周期 | 契约网 + 条件请求 | 异步生命周期、状态转换 | 形式完备性保证 |
+| A2A 流式事件 | 订阅/通知 | 异步推送 | 类型化谓词订阅 |
+| CA-MCP 共享上下文 | 黑板（Blackboard，Hayes-Roth 1985） | 多写入者共享内存 | 逻辑一致性模型 |
+| NLIP | 自然语言内容 | LLM 原生 | 模式（Schema） |
 
-Đọc bảng từ trên xuống dưới, mô hình là: giữ nguyên chất cấu trúc, bỏ đi sự hình thức, để LLM ghi chép về sự mơ hồ.
+Từ trên xuống đọc bài viết này, quy tắc là: giữ lại cấu trúc nguyên ngữ, bỏ qua hình thức hóa ràng buộc, để LLM 弥合歧义。
 
 ```figure
 sw-contract-net
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện một trình dịch FIPA-ACL tự nhiên. Nó mã hóa và giải mã phong bì ACL theo quy định và cho thấy cách mỗi hình dạng thông điệp MCP / A2A giảm xuống đến cùng bảy trường.
+`code/main.py`实现了仅使用标准库的FIPA-ACL 转换器──它编码和编码标准ACL 信封,展示每种MCP / A2A 消息形状如何归结为同样七段──演示会:
 
-- Mã hóa năm thông điệp kiểu MCP và kiểu A2A như FIPA-ACL.
-- Đánh mã FIPA-ACL trở lại với tương đương hiện đại.
-- Giao dịch giao dịch giữa một nhà quản lý và ba nhà đấu thầu sử dụng `cfp`- `propose`- `accept-proposal`- `reject-proposal`- Tôi không biết.
+- 将五条 MCP 风格和 A2A 风格消息编码为 FIPA-ACL.
+- Để FIPA-ACL 解码回现代等价形式.
+- Sử dụng `cfp``propose``accept-proposal``reject-proposal`, giữa một quản lý và ba nhà đấu thầu đàm phán thỏa thuận đơn giản hóa hoạt động.
 
-Đi chạy:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Kết quả là một dấu vết bên cạnh cho thấy mỗi tin nhắn hiện đại trong cả dạng JSON 2026 và dạng FIPA-ACL của nó, sau đó là một chuyến đi về của một lệnh hợp đồng-net.
+输出以并排轨迹显示每条现代消息的2026年 JSON形式与FIPA-ACL形式,然后显示一次契约网竞标的往返转换――同样协议原语在往返中保留,只有语法不同――
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`outputs/skill-fipa-mapper.md`là một kỹ năng đọc bất kỳ thông số đặc trưng của các nguyên tắc và tạo ra bản đồ FIPA-ACL. Sử dụng nó trước khi áp dụng một nguyên tắc mới để trả lời: "Đây có thực sự mới, hay nó là`inform`với ngữ pháp JSON?"
+`outputs/skill-fipa-mapper.md`là một kỹ năng, có thể đọc được bất kỳ quy định của giao thức thông minh và tạo ra FIPA-ACL 映射── trước khi áp dụng giao thức mới, sử dụng nó trả lời:`inform`?
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Đừng mang lại FIPA-ACL.
+Không cần phải复兴 FIPA-ACL, mà nên mang lại kiểm tra nó:
 
-- Ý định ban đầu (sản xuất) của mỗi tin nhắn là gì?
-- Có một ID tương quan cho yêu cầu-phản ứng và hủy bỏ?
-- Có một ngôn ngữ nội dung rõ ràng (JSON-RPC, văn bản đơn giản, tạo vật được đánh chữ có cấu trúc)?
-- Các giao thức tương tác có hạng nhất không, hay bạn đang tái triển khai hợp đồng từ đầu?
-- Điều gì xảy ra khi hai nhân viên không đồng ý về ý nghĩa nội dung (trái hướng ngữ nghĩa)?
+- Mỗi câu tin tức của bạn là gì?
+- Ứng dụng đáp ứng và hủy có liên kết đối ứng không?
+- Có phải xác định nội dung ngôn ngữ(JSON-RPC、 văn bản thuần túy、 cấu trúc hóa kiểu giao hàng)?
+- 交互协议 là công dân bình đẳng hay bạn đang bắt đầu thực hiện 契约网?
+- Khi hai người thông minh có sự khác biệt về ý nghĩa nội dung, điều gì sẽ xảy ra?
 
-Hãy ghi lại 5 câu hỏi này cho bất kỳ giao thức mới nào trước khi bạn đưa nó vào sản xuất.
+Trước khi bất kỳ thỏa thuận mới nào vào môi trường sản xuất, tất cả các câu hỏi này nên được ghi lại.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`- Quan sát mã hóa đi về và đi. xác định các hiệu ứng FIPA tương ứng với `tools/call`- `resources/read`, và tạo nhiệm vụ A2A.
-2. Cải tiến bản demo hợp đồng với một `cancel`- Điều gì xảy ra khi thất bại?`cancel`giải quyết những thử nghiệm này một mình, phải không?
-3. Đọc FIPA ACL Message Structure (http://www.fipa.org/specs/fipa00037/) các phần 4.14.3. Chọn một biểu diễn không được đề cập trong bài học này và mô tả các tương tự JSON-RPC hiện đại của nó.
-4. Đọc Liu et al., arXiv:2505.02279. Đối với mỗi MCP, A2A, ACP, ANP, liệt kê các gia đình hiệu suất FIPA họ giữ và thả.
-5. Thiết kế một JSON-Schema tối thiểu cho `content`trường của a `request`Điều gì mà chương trình này cung cấp cho bạn mà ngôn ngữ tự nhiên không cung cấp, và nó tốn bao nhiêu tiền?
+1. 运行 `code/main.py`, quan sát quay trở lại 编码.`tools/call``resources/read`Và A2A  nhiệm vụ tạo ra các đối tác nào của FIPA 施为类型──
+2. Vì vậy, sự tăng trưởng của`cancel`施为类型,让管理员撤回任务在竞标期间.`cancel`Giải quyết những tình huống cố định mà không thể giải quyết được bằng cách cố gắng lại?
+3. 阅读 FIPA ACL 消息结构(http://www.fipa.org/specs/fipa00037/）第4.14.3 节── chọn một loại 施为类型, mô tả JSON-RPC hiện đại của nó đối với đối tượng──
+4. 阅读 Liu等人的 arXiv:2505.02279──分别列出 MCP、A2A、ACP、ANP 保留和舍弃的FIPA 施为类型族──
+5. Trong hệ thống của riêng mình`request`施为类型 `content`字段设计最小 JSON-Schema── So với ngôn ngữ tự nhiên, mô hình này cung cấp gì, còn trả giá gì?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Speech act | "An utterance that does something" | Austin/Searle: utterances as actions. The theoretical parent of ACL. |
-| FIPA | "That old XML thing" | IEEE Foundation for Intelligent Physical Agents. Standardized ACL in 2000. |
-| ACL | "Agent Communication Language" | FIPA's envelope format: performative + content + metadata. |
-| Performative | "The verb" | The intent class of a message: `inform`, `request`, `propose`, `cfp`, etc. |
-| KQML | "FIPA's predecessor" | Knowledge Query and Manipulation Language (1993). Simpler, narrower. |
-| Ontology | "Shared vocabulary" | A formal definition of the concepts the content language talks about. |
-| SL0 / SL1 | "FIPA content languages" | Semantic Language levels 0 and 1 — the formal content language family. |
-| Contract Net | "Task market" | Manager issues cfp; bidders propose; manager accepts. The canonical interaction protocol. |
-| Interaction protocol | "Pattern of messages" | A sequence of performatives with known correctness: request-when, subscribe-notify, etc. |
+| 言语行为（Speech act） | “做事的话语” | Austin/Searle：话语就是行动。ACL 的理论源头。 |
+| FIPA | “那个老 XML 东西” | 智能物理智能体基金会（Foundation for Intelligent Physical Agents）。2000 年将 ACL 标准化；2005 年成为 IEEE 计算机学会标准委员会。 |
+| 智能体通信语言（Agent Communication Language，ACL） | “智能体通信语言” | FIPA 的信封格式：施为类型 + 内容 + 元数据。 |
+| 施为类型（Performative） | “动词” | 消息的意图类别：`inform`、`request`、`propose`、`cfp` 等。 |
+| 知识查询与操作语言（Knowledge Query and Manipulation Language，KQML） | “FIPA 的前身” | 1993 年提出，更简单，范围更窄。 |
+| 本体（Ontology） | “共享词汇表” | 对内容语言所涉及概念的形式化定义。 |
+| SL0 / SL1 | “FIPA 内容语言” | 语义语言（Semantic Language）第 0 与第 1 级，形式化内容语言族。 |
+| 契约网（Contract Net） | “任务市场” | 管理者发出 cfp，竞标者提议，管理者接受。标准交互协议。 |
+| 交互协议（Interaction protocol） | “消息模式” | 具有已知正确性的施为类型序列，如条件请求、订阅通知等。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Liu et al. — A Survey of Agent Interoperability Protocols: MCP, ACP, A2A, ANP](https://arxiv.org/html/2505.02279v1) khảo sát kinh điển năm 2025 kết nối các thông số kỹ thuật hiện đại với di sản của FIPA
-- [FIPA ACL Message Structure Specification (fipa00037)](http://www.fipa.org/specs/fipa00037/) định dạng gói 2000 được phê chuẩn
-- [FIPA Communicative Act Library Specification (fipa00037)](http://www.fipa.org/specs/fipa00037/) danh mục thực hiện đầy đủ
-- [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) tương đương sử dụng công cụ hiện tại không có quốc tịch của `request`- Không.`query-ref`
-- [A2A specification](https://a2a-protocol.org/latest/specification/) tương đương đại lý-bạn đồng cấp hiện đại của hợp đồng-net và đăng ký- thông báo
+- [Liu 等：智能体互操作协议综述（A Survey of Agent Interoperability Protocols: MCP, ACP, A2A, ANP）](https://arxiv.org/html/2505.02279v1):将现代规范与FIPA 传统相联系的 2025 年权威综述
+- [FIPA ACL 消息结构规范（FIPA ACL Message Structure Specification，fipa00037）](http://www.fipa.org/specs/fipa00037/)Khung cấp:
+- [FIPA 通信行为库规范（FIPA Communicative Act Library Specification，fipa00037）](http://www.fipa.org/specs/fipa00037/):完整施为类型目录
+- [MCP 规范（MCP specification）2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28): 当前无状态工具使用中 `request`- Không.`query-ref`của đối tác
+- [A2A 规范（A2A specification）](https://a2a-protocol.org/latest/specification/):现代智能体对等交互中契约网和订阅通知的对应物

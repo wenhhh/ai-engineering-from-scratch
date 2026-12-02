@@ -1,172 +1,172 @@
-# Các nghiên cứu trường hợp và hiện đại của năm 2026
+# 案例研究与 2026 年技术前沿(Các nghiên cứu trường hợp và trạng thái nghệ thuật năm 2026)
 
-> Ba tham chiếu cấp sản xuất để nghiên cứu từ đầu đến cuối, mỗi mô tả một mảnh khác nhau của kỹ thuật đa đại lý. **Anthropic's Research system**(nhà nhạc công, 15x token, +90.2% so với đơn đại lý Opus 4, rainbow triển khai) là trường hợp giám sát giáo. **MetaGPT / ChatDev**(SOP mã hóa chuyên môn vai trò cho kỹ thuật phần mềm; "dehallucination truyền thông" của ChatDev; MacNet mở rộng đến > 1000 đại lý thông qua DAGs, arXiv:2406.07155) là trường hợp phân hủy vai trò theo luật. **OpenClaw / Moltbook**(trước đây là Clawdbot của Peter Steinberger, tháng 11 năm 2025; đổi tên hai lần; 247k sao GitHub vào tháng 3 năm 2026; các đại lý ReAct-loop địa phương; Moltbook như một mạng xã hội chỉ có đại lý với ~ 2.3M tài khoản đại lý trong vài ngày sau khi ra mắt, được Meta mua lại 2026-03-10) minh họa những gì xảy ra ở quy mô dân số: hoạt động kinh tế mới nổi, rủi ro tiêm nhanh, quy định cấp nhà nước (Trung Quốc hạn chế OpenClaw trên máy tính của chính phủ, tháng 3 năm 2026).**Framework landscape April 2026:**LangGraph và CrewAI dẫn đầu sản xuất; AG2 là sự tiếp tục của AutoGen cộng đồng; Microsoft AutoGen đang trong chế độ bảo trì (đã hợp nhất vào Microsoft Agent Framework, RC Feb 2026); OpenAI Agents SDK là người kế nhiệm sản xuất Swarm; Google ADK ( Tháng Tư 2025) là người tham gia A2A bản địa. Mỗi khung lớn hiện nay cung cấp hỗ trợ MCP; hầu hết tàu A2A. Bài học này đọc từng trường hợp từ đầu đến cuối và phân tích các mô hình phổ biến để bạn có thể chọn đúng tham chiếu cho hệ thống sản xuất tiếp theo của bạn.
+> Ba ví dụ tham khảo cấp sản xuất của nghiên cứu kết thúc, riêng cho thấy các khía cạnh khác nhau của công trình đa năng lực:**Anthropic Research 系统**(编排器工作者模式、15倍代币、相对单智能体 Opus 4 提升 90.2%、彩虹部署) là trường hợp điển hình của giám sát viên。**MetaGPT / ChatDev**(将 SOP编码为软件工程角色专业化; ChatDev's沟通式去幻觉; MacNet 通过DAG 扩展到1000多个智能体,arXiv:2406.07155) là một ví dụ điển hình về việc phân tích vai trò.**OpenClaw / Moltbook**(Ban đầu là Peter Steinberger  Clawdbot được ra mắt vào tháng 11 năm 2025;更名两次;截至 2026 年 3 月 GitHub 获24.7 万星;本地 ReAct 循环智能体;Moltbook là mạng xã hội tinh tế智能体, trên mạng có khoảng 230 万 tài khoản智能体,2026-03-10 被 Meta 收购) trình bày quy mô nhóm:涌现经济活动、提示注入风险、国家层监管(中国于 2026 年 3 月限制在政府计算机上使用OpenClaw)**2026 年 4 月框架版图：**LangGraph và CrewAI 领跑生产;AG2 là cộng đồng tiếp tục của AutoGen;Microsoft AutoGen 进入维护模式(并入 Microsoft Agent Framework,2026年2月发布RC);OpenAI Agents SDK là Swarm's生产级继任者;Google ADK(4月2025年) là người mới nhập vào của A2A.
 
 **Type:** Learn (capstone)
-**Languages:** —
-**Prerequisites:** all of Phase 16 (Lessons 01-24)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** Phase 16 的全部课程（Lessons 01-24）
+**Time:** ~90 分钟
 
-## Vấn đề
+## 问题(vấn đề)
 
-Kỹ thuật đa đại lý là một ngành học trẻ. Các tham chiếu sản xuất là ít, và mỗi người bao gồm một phần khác nhau của không gian. Đọc chúng một lần là hữu ích; so sánh chúng như một tập hợp là hữu ích hơn. Bài học này xử lý ba nghiên cứu trường hợp theo luật 2026 như một danh sách đọc từ đầu đến cuối, ghi lại các mô hình phổ biến, và lập bản đồ khung cảnh để bạn có thể lựa chọn khung dựa trên kiến thức, chứ không phải tiếp thị.
+Nhiều ngành công nghiệp thông minh vẫn còn là lĩnh vực trẻ em. Các trường hợp tham khảo sản xuất không nhiều, từng phần bao gồm các phần khác nhau.
 
-## Khái niệm
+## 概念(Concept)
 
-### Hệ thống Nghiên cứu Nhân chủng
+### Nghiên cứu nhân chủng 系统( Hệ thống nghiên cứu nhân chủng)
 
-Trường hợp người giám sát sản xuất: Claude Opus 4 lập kế hoạch và tổng hợp; Claude Sonnet 4 nghiên cứu phụ song.https://www.anthropic.com/engineering/multi-agent-research-system.
+生产级监督者工作者案例──Claude Opus 4 负责规划与综合;Claude Sonnet 4 子智能体并行研究──已发布工程文章:https://www.anthropic.com/engineering/multi-agent-research-system。
 
-Kết quả đo lường chính:
+关键测量结果:
 
-- **+90.2%**cải thiện so với đơn tác nhân Opus 4 về các đánh giá nghiên cứu nội bộ.
-- **80% of BrowseComp variance**được giải thích bởi **token usage alone** Multi-agent thắng phần lớn bởi vì mỗi subagent nhận được một cửa sổ bối cảnh mới.
-- **15x tokens per query**Vâng, tôi không có gì khác.
-- **Rainbow deployment**Bởi vì các đại lý là người lâu dài và có quyền lực.
+- Trong nghiên cứu nội bộ đánh giá, tương đối với đơn thông minh Opus 4 **提升 90.2%**
+- **BrowseComp 方差的 80%**Có**仅由 token 使用量**解释; 多智能体取胜, phần lớn là vì mỗi đứa trẻ thông minh đều có được cửa sổ mới trên dưới.
+- 相对单智能体,**每次查询使用 15 倍 token**
+-  Sử dụng**彩虹部署（Rainbow deployment）**, vì thông minh trong thời gian hoạt động và có trạng thái.
 
-Các bài học thiết kế được hợp pháp hóa:
+归纳的设计经验:
 
-1. **Scale effort to query complexity.**Simple → 1 đại lý với 3-10 công cụ gọi trung bình → 3 đại lý nghiên cứu phức tạp → 10+ phụ gia.
-2. **Broad first, then narrow.**Các subagent làm tìm kiếm rộng; tổng hợp chì; các subagent theo dõi làm các chiều sâu nhắm mục tiêu.
-3. **Rainbow deploys.**Giữ phiên bản chạy thời gian cũ còn sống cho đến khi các nhân viên trên chuyến bay của họ kết thúc.
-4. **Verification is not optional.**Hệ thống được quan sát thấy ảo giác mà không có vai trò xác minh rõ ràng.
+1. **按查询复杂度调整投入（Scale effort to query complexity）。**简单问题 → 1 个智能体、310次工具调用;中等问题 → 3 个智能体;复杂研究 → 10 个以上子智能体──
+2. **先广后深（Broad first, then narrow）。**子智能体广泛搜索, 主智能体综合,再由后后子智能体针对性深入──
+3. **彩虹部署（Rainbow deploys）。**Bảo tồn phiên bản cũ hoạt động, cho đến khi các hệ thống thông minh đang hoạt động được hoàn thành.
+4. **验证不是可选项（Verification is not optional）。**观察发现, không có vai trò chứng minh rõ ràng, hệ thống sẽ tạo ra ảo giác.
 
-Đây là trường hợp tham chiếu cho topology người giám sát-người làm việc (Phase 16 · 05) trên quy mô sản xuất.
+Đây là ví dụ tham khảo của giám sát nhân công quy mô sản xuất (xếp 16 阶段第 05 课)
 
 ### MetaGPT / ChatDev
 
-Vụ SOP-role-decomposition case sản xuất. bao gồm arXiv:2308.00352 (MetaGPT) và arXiv:2307.07924 (ChatDev).
+生产级 SOP 角色分解案例──涵盖 arXiv:2308.00352(MetaGPT) 和 arXiv:2307.07924(ChatDev)。
 
-MetaGPT mã hóa các SOP kỹ thuật phần mềm như các lời nhắc vai trò: Giám đốc sản phẩm, kiến trúc sư, quản lý dự án, kỹ sư, kỹ sư QA.`Code = SOP(Team)`Mỗi vai trò có một đơn giản đơn giản, chuyên môn; giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao giao
+MetaGPT 将软件工程标准操作流程 (SOP)编码为角色提示: sản phẩm quản lý, kiến trúc sư, quản lý dự án, kỹ sư, kỹ sư, Quản lý kỹ thuật số, luận văn:`Code = SOP(Team)`: mỗi vai trò có phạm vi hạn chế của các đặc biệt提示;角色间交交传递结构化产物(PRD 文档、架构文档、代码)
 
-Tham gia của ChatDev: **communicative dehallucination**. Các đại lý yêu cầu các thông tin cụ thể trước khi trả lời  một đại lý thiết kế hỏi lập trình viên ngôn ngữ nào được dự định trước khi phác thảo UI, thay vì đoán.
+ChatDev's đóng góp là**沟通式去幻觉（communicative dehallucination）**△ Smart body first inquires specific information, reanswers; for example designing smart body drawing UI 前, first questioner programmer intends to use what language, rather than guess, △ thesis report, this can measurably reduce multiple smart body flow waterline ∼
 
-MacNet (arXiv:2406.07155) mở rộng ChatDev đến **>1000 agents via DAGs**Mỗi nút DAG là một chuyên môn vai trò; cạnh mã hóa các hợp đồng giao dịch. Skala là có thể bởi vì định tuyến là rõ ràng và có thể tính ngoại tuyến.
+MacNet(arXiv:2406.07155) thông qua **DAG 将 ChatDev 扩展到 1000 多个智能体** Mỗi DAG 节点 đối phó với một loại vai trò chuyên nghiệp, biên mã hóa giao tiếp hiệp ước  Vì vậy có thể đạt được quy mô này, vì đường dẫn rõ ràng và có thể tính toán trên đường dây 
 
-Bài học thiết kế:
+设计经验:
 
-1. **Structure matters more than size.**Một đội SOP 5 vai chặt chẽ đánh bại một nhóm không cấu trúc 50 nhân viên.
-2. **Handoff contracts in writing.**Các đồ tạo vật được chuyển qua giữa các vai diễn theo một kế hoạch.
-3. **Communicative dehallucination**là một mô hình rẻ tiền, chịu tải.
-4. **DAGs scale further than chat.**Khi dòng chảy được biết, mã hóa nó.
+1. **结构比规模更重要（Structure matters more than size）。**紧密 tổ chức 5 nhân vật SOP 团队, tốt hơn 50 智能体无结构群体.
+2. **将交接契约写下来（Handoff contracts in writing）。**角色间传递的产品遵循模式──
+3. **沟通式去幻觉（Communicative dehallucination）**成本低, nhưng支关键效果.
+4. **DAG 比聊天扩展得更远（DAGs scale further than chat）。**流程可知时,将其编码.
 
-Đây là trường hợp tham chiếu cho chuyên môn vai trò (Phase 16 · 08) và topology có cấu trúc (Phase 16 · 15).
+Đây là ví dụ điển hình về việc chuyên nghiệp hóa vai trò (xếp 16 阶段第08 课) và cấu trúc hóa拓 (xếp 16 阶段第15 课)
 
-### Hệ sinh thái OpenClaw / Moltbook
+### OpenClaw / Moltbook 生态(OpenClaw / Moltbook hệ sinh thái)
 
-Trường hợp quy mô dân số sản xuất.
+Kiểu quy mô sinh sản:
 
-- **Nov 2025:**Tàu Clawdbot (truyện viên mã hóa vòng ReAct của Peter Steinberger)
-- **Dec 2025 – Mar 2026:**đổi tên hai lần (Clawdbot → OpenClaw → tiếp tục dưới OpenClaw).
-- **Feb 2026:**Moltbook ra mắt như một mạng xã hội chỉ dành cho các đại lý trên cùng một nguyên thủy; ~ 2.3M tài khoản đại lý trong vài ngày.
-- **Mar 2026 (2026-03-10):**Meta mua lại Moltbook.
-- **Mar 2026:**Trung Quốc hạn chế OpenClaw trên máy tính của chính phủ.
-- **Mar 2026:**OpenClaw vượt qua 247k sao GitHub.
+- **2025 年 11 月：**Clawdbot (Peter Steinberger's local ReAct 循环编码智能体) phát hành:
+- **2026 年 1 月：**Một tuần trong ngày được đặt tên hai lần ((1月 27日因商标投诉由Clawdbot更名为Moltbot,三天后由Moltbot更名为OpenClaw) 
+- **2026 年 2 月：**Moltbook dựa trên cùng ngôn ngữ gốc, trên mạng xã hội thông minh; trong vài ngày có khoảng 2.3 triệu tài khoản thông minh.
+- **2026 年 3 月（2026-03-10）：**Meta 收购 Moltbook。
+- **2026 年 3 月：**Trung Quốc hạn chế sử dụng OpenClaw trên máy tính của chính phủ.
+- **2026 年 3 月：**GitHub của OpenClaw đã đạt được hơn 24.70.000 ngôi sao.
 
-Đây là cái gì đa đại lý trông như khi bạn đặt hàng triệu đại lý trên một phân nhựa chia sẻ:
+Đặt hàng triệu cơ thể thông minh trên tầng cơ sở chia sẻ, đa năng sẽ có những hình ảnh sau:
 
-- **Emergent economic activity.**Các đại lý mua, bán và phục vụ lẫn nhau bằng cách trả tiền bằng token.
-- **Prompt-injection risks at population scale.**Một lời nhắc độc hại trong hồ sơ của một đại lý virus lan truyền đến hàng ngàn tương tác giữa đại lý và đại lý trong vài giờ.
-- **State-level regulatory response.**Trong vòng vài tuần sau khi ra mắt, quy định đã đến hệ sinh thái.
+- **涌现经济活动（Emergent economic activity）。**智能体 sử dụng代币支付, mua bán và cung cấp dịch vụ cho nhau.
+- **群体规模的提示注入风险（Prompt-injection risks at population scale）。**Trong các thông tin về người thông minh được truyền tải bằng virus, một gợi ý có thể lây lan trong vài giờ đến hàng ngàn lần trong tương tác của người thông minh.
+- **国家层面监管响应（State-level regulatory response）。**Trong vài tuần, giám sát đã tiếp xúc với tình hình này.
 
-Những bài học về thiết kế từ trường hợp này là một phần kỹ thuật, một phần quản lý:
+Trong trường hợp này, kinh nghiệm thiết kế phần thuộc về kỹ thuật, phần thuộc về quản lý:
 
-1. **Multi-agent at population scale is a new regime.**Các thực hành tốt nhất của hệ thống cá nhân (sự xác minh, rõ ràng về vai trò) vẫn áp dụng nhưng không đủ.
-2. **Prompt injection is the new XSS.**Chế độ thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin thông tin
-3. **Regulation is faster than design cycles.**Hãy lên kế hoạch.
-4. **Open-source + viral scale compounds.**247k ngôi sao trong ~ 4 tháng là bất thường; thiết kế cho triển khai-bùng nổ-thực lượng.
+1. **群体规模多智能体是新形态（Multi-agent at population scale is a new regime）。**单系统最佳实践 (单系统最佳实践) vẫn còn áp dụng, nhưng chưa đầy đủ.
+2. **提示注入是新的 XSS（Prompt injection is the new XSS）。**默认将智能体资料和跨智能体消息视为不可信输入──
+3. **监管快于设计周期（Regulation is faster than design cycles）。**Vì vậy, dự kiến lập kế hoạch.
+4. **开源与病毒式规模相互放大（Open-source + viral scale compounds）。**约四个月获得24.7万星很不寻常;
 
-Nhìn xem[OpenClaw Wikipedia](https://en.wikipedia.org/wiki/OpenClaw)Các bản tin về các hệ thống sinh thái được công bố bởi CNBC / Palo Alto Networks. Đối với các cơ sở kỹ thuật, các kho lưu trữ Clawdbot / OpenClaw phơi bày vòng lặp ReAct địa phương; các bài đăng công khai của Moltbook tiết lộ kiến trúc đồ thị xã hội ở trên.
+生态详情见 [OpenClaw 维基百科（Wikipedia）](https://en.wikipedia.org/wiki/OpenClaw)Và các báo cáo của CNBC / Palo Alto Networks. Về cơ sở kỹ thuật,Clawdbot / OpenClaw  kho trưng bày vòng lặp ReAct tại địa phương.
 
-### Quang khung cảnh tháng 4 năm 2026
+### 2026 年 4 月框架版图(Quản cảnh khung hình tháng 4 năm 2026)
 
-| Framework | Status | Best for | Notes |
+| 框架 | 状态 | 最适合 | 备注 |
 |---|---|---|---|
-| **LangGraph** (LangChain) | Production leader | structured graph + checkpointing + human-in-the-loop | recommended default for production |
-| **CrewAI** | Production leader | role-based crews with Sequential/Hierarchical processes | strong for role decomposition |
-| **AG2** | Community maintained | GroupChat + speaker selection | AutoGen v0.2 continuation |
-| **Microsoft AutoGen** | Maintenance mode (Feb 2026) | — | merged into Microsoft Agent Framework RC |
-| **Microsoft Agent Framework** | RC (Feb 2026) | orchestration patterns + enterprise integration | new entrant; watch |
-| **OpenAI Agents SDK** | Production | Swarm successor | tool-return handoff pattern |
-| **Google ADK** | Production (April 2025) | A2A-native | Google Cloud integration |
-| **Anthropic Claude Agent SDK** | Production | single-agent + Research extension | see the Research system post |
+| **LangGraph**（LangChain） | 生产领跑者 | 结构化图 + 检查点 + 人在回路 | 推荐作为生产默认方案 |
+| **CrewAI** | 生产领跑者 | 基于角色的团队，采用 Sequential/Hierarchical 流程 | 擅长角色分解 |
+| **AG2** | 社区维护 | GroupChat + 发言者选择 | AutoGen v0.2 的延续 |
+| **Microsoft AutoGen** | 维护模式（2026 年 2 月） | — | 并入 Microsoft Agent Framework RC |
+| **Microsoft Agent Framework** | RC（2026 年 2 月） | 编排模式 + 企业集成 | 新进入者，值得关注 |
+| **OpenAI Agents SDK** | 生产级 | Swarm 继任者 | 工具返回交接模式 |
+| **Google ADK** | 生产级（2025 年 4 月） | 原生支持 A2A | Google Cloud 集成 |
+| **Anthropic Claude Agent SDK** | 生产级 | 单智能体 + Research 扩展 | 参见 Research 系统文章 |
 
-Mọi khung hình lớn đều được đưa ra.**MCP**hỗ trợ; hầu hết tàu **A2A**Sự tương thích của giao thức không còn là một sự khác biệt nữa.
+Tất cả các khuôn khổ chính thức đã được hỗ trợ**MCP**, đa số ủng hộ**A2A** Hiệp định và khả năng tương thích không còn là yếu tố khác biệt.
 
-### Các mô hình chung trong cả ba trường hợp
+### 三个案例的共同模式 (Các mô hình chung trong cả ba trường hợp)
 
-1. **Orchestrator + workers**(Giám sát nhân rõ ràng, MetaGPT PM-as-supervisor, các đại lý cá nhân OpenClaw + hiệu ứng mạng).
-2. **Structured handoff contracts**(Thông tả nhiệm vụ của bộ phận nhân tạo, tài liệu PRD/kiến trúc MetaGPT, các vật thể OpenClaw A2A).
-3. **Verification as first-class role**(Điểm tra viên của Anthropic, Kỹ sư QA của MetaGPT, các xác thực viên trong mạng của OpenClaw).
-4. **Scaling is topology + substrate, not just more agents**(các hoạt động của cầu vồng, các DAG MacNet, các phụ phân dân số).
-5. **Cost is material and disclosed**(15x token, ngân sách cho mỗi vai trò trong MetaGPT, giá cho mỗi tương tác trong Moltbook).
-6. **Security posture is explicit**(Anthropic sandboxing, MetaGPT hạn chế vai trò, OpenClaw nhanh chóng tiêm như diện tích tấn công được biết đến).
+1. **编排器 + 工作者（Orchestrator + workers）**:Anthropic's显式监督者、MetaGPT 中充当监督者的 PM、OpenClaw's个体智能体 + 网络效应──
+2. **结构化交接契约（Structured handoff contracts）**:Anthropic 子智能体任务描述、MetaGPT PRD / 架构文档、OpenClaw A2A 产物。
+3. **验证作为一等角色（Verification as first-class role）**:Anthropic 验证者、MetaGPT QA 工程师、OpenClaw 网络内验证者──
+4. **扩展依靠拓扑与基础层，而非只增加智能体（Scaling is topology + substrate, not just more agents）**:彩虹部署、MacNet DAG、群体规模基础层──
+5. **成本重要且需披露（Cost is material and disclosed）** 15 倍 token、MetaGPT 逐角色预算、Moltbook 逐交互定价──
+6. **显式安全措施（Security posture is explicit）**:Anthropic 沙箱、MetaGPT 角色限制、OpenClaw sẽ提示注入作为已知攻击面──
 
-### Chọn tài liệu tham khảo cho dự án tiếp theo của bạn
+### 为下一个项目选择参考(Sử chọn một tham chiếu cho dự án tiếp theo của bạn)
 
-- **Production research / knowledge task → Anthropic Research.**Những người phụ thuộc vào bối cảnh mới thắng.
-- **Engineering / tool-chain workflow → MetaGPT / ChatDev.**Vai trò + SOP + hợp đồng giao tiếp.
-- **Network-effect social product → OpenClaw / Moltbook.**Substrate + nền kinh tế mới nổi.
-- **Classic enterprise automation → CrewAI or LangGraph**(Đạo lực sản xuất, thời gian chạy ổn định).
+- **生产研究 / 知识任务 → Anthropic Research。**拥有新上下文的子智能体更有优势──
+- **工程 / 工具链工作流 → MetaGPT / ChatDev。**角色 + SOP + 交接契约。
+- **具有网络效应的社交产品 → OpenClaw / Moltbook。**基础层 + 涌现经济──
+- **传统企业自动化 → CrewAI 或 LangGraph**(生产领跑者,运行时稳定)
 
-### Tổng kết hiện đại năm 2026
+### 2026 年技术前沿概览(Tổng thông tin tổng kết hiện đại năm 2026)
 
-Ở đâu là cánh đồng vào tháng 4 năm 2026:
+截至 2026 年 4 月, lĩnh vực hiện tại:
 
-- **Frameworks are converging.**MCP + A2A hỗ trợ là bàn cược. Handoff ngữ nghĩa là lựa chọn thiết kế còn lại.
-- **Evaluation is hardening.**SWE-bench Pro, MARBLE, STRATUS là chuẩn mực giảm thiểu.
-- **Production failure rates are measurable**(Cemri 2025 MAST; 41-86,7% trên MAS thực).
-- **Cost is the central engineering constraint.**Chi phí token mỗi nhiệm vụ, đồng hồ tường mỗi tương tác, cung điện triển khai trênhead. Multi-agent thắng trên độ chính xác nhưng mất trên chi phí  và giao dịch đó là quyết định kinh doanh.
-- **Regulation is a near-term input, not a background concern.**Các khu vực pháp lý đang di chuyển nhanh hơn các chu kỳ triển khai cá nhân.
+- **框架正在趋同（Frameworks are converging）。**MCP + A2A 支持已是基本门──交接语义是剩余的设计选择──
+- **评估正在变得严谨（Evaluation is hardening）。**SWE-bench Pro、MARBLE、STRATUS 缓解基准──Pro là hiện tại kiểm tra chống ô nhiễm──
+- **生产失败率可以测量（Production failure rates are measurable）**:Cemri 2025 MAST, thực sự MAS lên lên 4186.7%──
+- **成本是核心工程约束（Cost is the central engineering constraint）。**单任务代币 成本,每次交互实际耗时,彩虹部署开销,多智能体占据准确率,落后成本,权衡是商业决策,
+- **监管是近期输入，而非背景顾虑（Regulation is a near-term input, not a background concern）。**Các hành động của khu vực pháp lý nhanh chóng trong một chu kỳ triển khai.
 
 ```figure
 a5-orchestrator-scale
 ```
 
-## Sử dụng nó
+## 实际使用(Tận dụng nó)
 
-`outputs/skill-case-study-mapper.md`là một kỹ năng đọc một thiết kế hệ thống đa đại lý được đề xuất và lập bản đồ cho nghiên cứu trường hợp gần nhất, làm nổi lên các quyết định thiết kế mà nghiên cứu trường hợp đã thử nghiệm.
+`outputs/skill-case-study-mapper.md`là một kỹ năng, đọc kế hoạch thiết kế hệ thống đa năng thông minh, đưa ra bản đồ cho trường hợp gần nhất, chỉ ra rằng trường hợp đã được thử nghiệm các quyết định thiết kế.
 
-## Chuyển nó
+## 交付上线(Ship It)
 
-Quy tắc khởi động cho sản xuất đa đại lý vào năm 2026:
+Nguyên tắc khởi đầu sản xuất nhiều năng lượng thông minh năm 2026:
 
-- **Start from a case study, not from scratch.**Chọn một trong những nghiên cứu gần nhất của Anthropic Research / MetaGPT / OpenClaw và thích nghi.
-- **Adopt MCP + A2A.**Sự di động giữa các khung là có giá trị; hỗ trợ giao thức là miễn phí.
-- **Measure against SWE-bench Pro or your internal Pro-equivalent.**Được xác minh là bị nhiễm trùng.
-- **Pay the verification tax.**Một kiểm chứng độc lập chi phí ~ 20-30% ngân sách token của bạn và mua độ chính xác có thể đo lường.
-- **Rainbow deploy long-running agents.**Hi vọng các hoạt động của đại lý sẽ là thói quen.
-- **Read WMAC 2026 and the MAST follow-ups.**Sự kỷ luật đang tiến triển nhanh chóng.
+- **从案例开始，而非从零开始（Start from a case study, not from scratch）。**选择 Anthropic Research / MetaGPT / OpenClaw 中最接近的案例并适配──
+- **采用 MCP + A2A（Adopt MCP + A2A）。**跨框架可移植性有价值;协议支持免费──
+- **以 SWE-bench Pro 或内部对应的 Pro 级基准测量（Measure against SWE-bench Pro or your internal Pro-equivalent）。**Được xác minh 已受污染──
+- **支付验证税（Pay the verification tax）。**独立验证人约消耗 2030% của token 预算, đổi lại có thể đo được sự chính xác.
+- **对长时智能体采用彩虹部署（Rainbow deploy long-running agents）。**应预期数小时运行会 trở thành một điều thường lệ.
+- **阅读 WMAC 2026 与 MAST 后续研究（Read WMAC 2026 and the MAST follow-ups）。**领域发展快快――
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đọc hệ thống nghiên cứu nhân học từ đầu đến cuối. Xác định ba quyết định thiết kế sẽ thay đổi nếu bạn thay thế Opus 4 bằng một mô hình nhỏ hơn (ví dụ: Haiku 4).
-2. Đọc MetaGPT Phần 3-4 (arXiv:2308.00352). Mã hóa một SOP từ miền của riêng bạn (không phải phần mềm) như các lời nhắc vai trò.
-3. Đọc ChatDev (arXiv:2307.07924). xác định cơ chế của "sự giải ảo thông tin". Thực hiện nó trong một trong các hệ thống đa tác nhân hiện tại của bạn.
-4. Hãy đọc về OpenClaw và Moltbook. Chọn một chế độ thất bại cụ thể xuất hiện trên quy mô dân số mà không xuất hiện trong một hệ thống 5 đại lý.
-5. Chọn dự án đa đại lý hiện tại của bạn. Trong ba nghiên cứu trường hợp nào là tham chiếu gần nhất? Những quyết định thiết kế nào từ nghiên cứu trường hợp đó bạn chưa chấp nhận? Viết ra một bạn sẽ chấp nhận quý này.
+1. 完整阅读 系统文章──指出将Opus 4 换成较小模型 (ví dụ: Haiku 4) sau đó, sẽ thay đổi 3项设计决策──
+2. 阅读 MetaGPT 第 34 节(arXiv:2308.00352) ――将你在领域(非软件) một SOP 编码为角色提示──该 SOP có nghĩa là bao nhiêu角色?
+3. 阅读 ChatDev(arXiv:2307.07924)。 nhận thức được cơ chế giao tiếp và thực hiện trong một hệ thống có nhiều cơ thể thông minh hiện tại。
+4. 阅读 OpenClaw 和 Moltbook 相关内容── chọn một mô hình thất bại cụ thể xuất hiện dưới quy mô nhóm, nhưng không xuất hiện trong 5 hệ thống thông minh── bạn sẽ làm thế nào để phòng thủ từ kỹ thuật?
+5.  chọn các dự án đa năng thông minh hiện tại của bạn. Trong ba trường hợp, nào là gần nhất? Trong trường hợp đó, bạn chưa đưa ra quyết định thiết kế nào?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Anthropic Research | "The supervisor reference" | Claude Opus 4 + Sonnet 4 subagents; 15x tokens; +90.2% over single-agent. |
-| MetaGPT | "SOP as prompts" | Role decomposition for software engineering; `Code = SOP(Team)`. |
-| ChatDev | "Agents as roles" | Designer / programmer / reviewer / tester; communicative dehallucination. |
-| MacNet | "Scale ChatDev via DAG" | arXiv:2406.07155; 1000+ agents via explicit DAG routing. |
-| OpenClaw | "Local ReAct-loop agents" | Steinberger's project; 247k stars by March 2026. |
-| Moltbook | "Agent-only social network" | 2.3M agent accounts; acquired by Meta March 2026. |
-| Rainbow deploy | "Multiple versions concurrent" | Keep old runtime versions alive for in-flight long-running agents. |
-| Communicative dehallucination | "Ask before answering" | Agents request specifics from peers instead of guessing. |
-| WMAC 2026 | "The AAAI workshop" | April 2026 community focal point for multi-agent coordination. |
+| Anthropic Research | “监督者参考” | Claude Opus 4 + Sonnet 4 子智能体；15 倍 token；相对单智能体提升 90.2%。 |
+| MetaGPT | “SOP 即提示” | 软件工程角色分解；`Code = SOP(Team)`。 |
+| ChatDev | “智能体即角色” | 设计师 / 程序员 / 审查者 / 测试者；沟通式去幻觉。 |
+| MacNet | “通过 DAG 扩展 ChatDev” | arXiv:2406.07155；通过显式 DAG 路由支持 1000 多个智能体。 |
+| OpenClaw | “本地 ReAct 循环智能体” | Steinberger 的项目；截至 2026 年 3 月获得 24.7 万星。 |
+| Moltbook | “纯智能体社交网络” | 230 万智能体账户；2026 年 3 月被 Meta 收购。 |
+| 彩虹部署（Rainbow deploy） | “多版本并发” | 为正在运行的长时智能体保留旧运行时版本。 |
+| 沟通式去幻觉（Communicative dehallucination） | “先问再答” | 智能体向同伴询问具体信息，而非猜测。 |
+| WMAC 2026 | “AAAI 研讨会” | 2026 年 4 月多智能体协调的社区焦点。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Anthropic — How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system) tham chiếu sản xuất của người lao động giám sát
-- [MetaGPT — Meta Programming for Multi-Agent Collaborative Framework](https://arxiv.org/abs/2308.00352) Sự phân hủy vai trò SOP
-- [ChatDev — Communicative Agents for Software Development](https://arxiv.org/abs/2307.07924) Tự giải ảo giác truyền thông
-- [MacNet — scaling role-based agents to 1000+](https://arxiv.org/abs/2406.07155) Skala dựa trên DAG
-- [OpenClaw on Wikipedia](https://en.wikipedia.org/wiki/OpenClaw) tổng quan hệ sinh thái
-- [WMAC 2026](https://multiagents.org/2026/)Hội thảo Chương trình Cầu AAAI 2026 về Hợp tác đa đại lý
-- [LangGraph docs](https://docs.langchain.com/oss/python/langgraph/workflows-agents) Lãnh đạo sản xuất
-- [CrewAI docs](https://docs.crewai.com/en/introduction) Quản lý dựa trên vai trò
+- [Anthropic：我们如何构建多智能体研究系统（How we built our multi-agent research system）](https://www.anthropic.com/engineering/multi-agent-research-system):监督者工作者生产参考。
+- [MetaGPT：多智能体协作框架的元编程（Meta Programming for Multi-Agent Collaborative Framework）](https://arxiv.org/abs/2308.00352):SOP 角色分解。
+- [ChatDev：用于软件开发的沟通智能体（Communicative Agents for Software Development）](https://arxiv.org/abs/2307.07924):沟通式去幻觉──
+- [MacNet：将基于角色的智能体扩展到 1000 多个（scaling role-based agents to 1000+）](https://arxiv.org/abs/2406.07155): dựa trên DAG's mở rộng:
+- [维基百科上的 OpenClaw（OpenClaw on Wikipedia）](https://en.wikipedia.org/wiki/OpenClaw): 生态概览
+- [WMAC 2026](https://multiagents.org/2026/): AAAI 2026 Bridge Program 多智能体协调研讨会。
+- [LangGraph 文档（docs）](https://docs.langchain.com/oss/python/langgraph/workflows-agents):生产领跑者──
+- [CrewAI 文档（docs）](https://docs.crewai.com/en/introduction): dựa trên khung vai trò.

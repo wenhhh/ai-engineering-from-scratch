@@ -1,233 +1,232 @@
-# Tại sao lại có nhiều nhân viên?
+# Tại sao sử dụng nhiều thông minh?
 
-> Một nhân viên đâm vào một bức tường.
+> Một cơ thể thông minh (Agent) gặp phải giới hạn năng lực, cách thức của trí tuệ không phải thay đổi thành cơ thể thông minh lớn hơn, mà sử dụng nhiều cơ thể thông minh hơn.
 
 **Type:** Learn
 **Languages:** TypeScript
-**Prerequisites:** Phase 14 (Agent Engineering)
-**Time:** ~60 minutes
+**Prerequisites:** Phase 14 智能体工程（Agent Engineering）
+**Time:** ~60 分钟
 
-## Mục tiêu học tập
+## Học tập mục tiêu (Sự học tập mục tiêu)
 
-- Xác định giới hạn đơn tác nhân (sự lội lội trong bối cảnh, chuyên môn hỗn hợp, nút thắt lỏng theo trình tự) và giải thích khi phân chia thành nhiều tác nhân là động đúng đắn
-- So sánh các mô hình dàn nhạc (chuồng ống, fan-out song song, giám sát, cấp bậc) và chọn đúng cho một cấu trúc nhiệm vụ nhất định
-- Thiết kế một hệ thống đa đại lý với ranh giới vai trò rõ ràng, trạng thái chia sẻ và hợp đồng giao tiếp
-- Phân tích các sự thỏa hiệp về sự phức tạp của nhiều đại lý (sự trễ, chi phí, khó khăn trong việc gỡ lỗi) so với sự đơn giản của một đại lý
+- 识别单智能体能力上限 (tối đa năng lực của một người), bao gồm trên, dưới,溢出, chuyên môn năng lực混杂和串行瓶,并说明 khi nào thích hợp để chia thành nhiều năng lực thông minh
+- So sánh mô hình sắp xếp: dòng nước, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường dây, đường đường đường đường đường đường đường đường đường đường đường, đường đường đường đường đường đường đường đường, đường đường đường đường đường đường đường đường đường đường đường đường đường, đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường đường
+- 设计具有明确角色边界、共享状态 (shared state) 和通信契约 (通信契约) ở hệ thống đa năng
+- Phân tích sự phức tạp của nhiều cơ thể thông minh (tạm dịch: delay, cost, adjustment difficulty) và sự đơn giản của một cơ thể thông minh
 
-## Vấn đề
+## 问题(Vấn đề)
 
-Bạn đã xây dựng một đại lý duy nhất trong giai đoạn 14. Nó hoạt động. Nó có thể đọc các tệp, chạy lệnh, gọi API và lý luận về kết quả. Sau đó bạn chỉ nó vào một cơ sở mã thực sự: 200 tệp, ba ngôn ngữ, các bài kiểm tra phụ thuộc vào cơ sở hạ tầng, và yêu cầu nghiên cứu các API bên ngoài trước khi viết mã.
+Bạn trong giai đoạn 14 xây dựng một cơ thể thông minh đơn lẻ. Nó có thể làm việc: đọc các tài liệu, chạy lệnh, điều chỉnh API, và suy luận về kết quả.
 
-Đại lý bị ngạt không phải vì LLM là ngốc, mà vì nhiệm vụ vượt quá những gì một vòng lặp đại lý có thể xử lý. cửa sổ ngữ cảnh chứa đầy nội dung tập tin. Đại lý quên những gì họ đọc 40 cuộc gọi công cụ trước. Nó cố gắng trở thành một nhà nghiên cứu, một lập trình viên, và một nhà phê bình tất cả cùng một lúc, và làm cả ba đều kém.
+智能体应付不来了──这不是因为大语言模型(Large Language Model,LLM) 愚,而是任务超越单个智能体循环(Agent loop) 的处理能力──文件内容塞满上下文窗口(Context Window)──智能体忘记了40次工具调用之前读的内容──它试图同时担任研究员,程序员和评审员,结果三项都不好──
 
-Đây là trần nhà đơn, bạn phải đánh vào nó mỗi khi một nhiệm vụ đòi hỏi:
+Đó là giới hạn của khả năng của một người thông minh. Nếu nhiệm vụ có những yêu cầu sau đây, bạn sẽ gặp phải nó:
 
-- **More context than fits in one window**- đọc 50 tập tin thổi qua 200k token
-- **Different expertise at different stages**- nghiên cứu đòi hỏi sự thúc đẩy khác so với việc tạo ra mã
-- **Work that can happen in parallel**- Tại sao đọc ba tập tin theo trình tự khi bạn có thể đọc chúng cùng lúc?
+- **上下文超出单个窗口的容量**:读取 50 个文件会突破 200k 词元(Token)
+- **不同阶段需要不同专业能力**: nghiên cứu cần các lời khuyên từ và mã tạo khác nhau
+- **工作可以并行执行**Có thể đọc cùng lúc ba tài liệu, tại sao lại cần phải đọc cùng nhau?
 
-## Khái niệm
+## 概念(The Concept)
 
-### Màn giới đơn tác nhân
+### 单智能体能力上限 (The Single-Agent Ceiling)
 
-Một đại lý đơn lẻ là một vòng lặp, một cửa sổ ngữ cảnh, một lệnh hệ thống.
+单智能体只有一个循环、一个上下文窗口和一个系统提示词(System prompt) ――如下图所示:
 
 ```
 ┌─────────────────────────────────────────┐
-│            SINGLE AGENT                 │
+│          单智能体（SINGLE AGENT）        │
 │                                         │
 │  ┌───────────────────────────────────┐  │
-│  │         Context Window            │  │
+│  │      上下文窗口（Context Window） │  │
 │  │                                   │  │
-│  │  research notes                   │  │
-│  │  + code files                     │  │
-│  │  + test output                    │  │
-│  │  + review feedback                │  │
-│  │  + API docs                       │  │
+│  │  研究笔记                         │  │
+│  │  + 代码文件                       │  │
+│  │  + 测试输出                       │  │
+│  │  + 审查反馈                       │  │
+│  │  + API 文档                       │  │
 │  │  + ...                            │  │
 │  │                                   │  │
-│  │  ██████████████████████ FULL ███  │  │
+│  │  ██████████████████████ 已满 ███   │  │
 │  └───────────────────────────────────┘  │
 │                                         │
-│  One system prompt tries to cover       │
-│  research + coding + review + testing   │
+│  一个系统提示试图覆盖                   │
+│  研究 + 编码 + 审查 + 测试              │
 │                                         │
-│  Result: mediocre at everything         │
+│  结果：每个方面都表现平庸               │
 └─────────────────────────────────────────┘
 ```
 
-Ba thứ bị phá vỡ:
+Ba vấn đề:
 
-1. **Context saturation**- Kết quả công cụ tích lũy. Đến lượt 30, đại lý đã tiêu thụ 150k token nội dung tập tin, đầu ra lệnh, và lý luận trước.
+1. **上下文饱和（Context saturation）**Các thông tin liên tục tích lũy: đến vòng 30, nội dung tài liệu, lệnh xuất và dự đoán trước đã chiếm 150k từ.
 
-2. **Role confusion**- một lệnh hệ thống nói "bạn là một nhà nghiên cứu, lập trình, kiểm tra và kiểm tra" tạo ra một đại lý nửa nghiên cứu, nửa mã hóa, và không bao giờ hoàn thành kiểm tra.
+2. **角色混淆（Role confusion）**Hệ thống gợi ý từ nói rằng bạn là nhà nghiên cứu, lập trình viên, thẩm phán và kiểm tra viên, kết quả của nghiên cứu của trí thông minh là một nửa, viết một nửa mã, kiểm tra luôn luôn không thể hoàn thành.
 
-3. **Sequential bottleneck**- đại lý đọc tập tin A, rồi tập tin B, rồi tập tin C. Ba cuộc gọi liên tiếp của LLM. Ba vụ xử tử liên tiếp của công cụ.
+3. **串行瓶颈（Sequential bottleneck）**:智能体先读文件 A,再读 B,再读 C──三次串行 LLM 调用、三次串行工具执行,没有并行──
 
-### Giải pháp đa tác nhân
+### 多智能体解决方案 (Điều giải pháp đa đại lý)
 
-Chia công việc cho mỗi nhân viên một công việc, một cửa sổ ngữ cảnh, và một hệ thống nhắc nhở được điều chỉnh cho công việc đó:
+拆分工作── phân bổ một công việc cho mỗi cơ thể thông minh, một cửa sổ trên và dưới, cũng như một hệ thống gợi ý cho việc này:
 
 ```
 ┌──────────────────────────────────────────────────────────┐
-│                    ORCHESTRATOR                          │
+│                  编排器（ORCHESTRATOR）                  │
 │                                                          │
-│  "Build a REST API for user management"                  │
+│  “构建用于用户管理的 REST API”                           │
 │                                                          │
 │         ┌──────────┬──────────┬──────────┐               │
 │         │          │          │          │               │
 │         ▼          ▼          ▼          ▼               │
-│   ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐  │
-│   │RESEARCHER│ │  CODER   │ │ REVIEWER │ │  TESTER  │  │
-│   │          │ │          │ │          │ │          │  │
-│   │ Reads    │ │ Writes   │ │ Checks   │ │ Runs     │  │
-│   │ docs,    │ │ code     │ │ code     │ │ tests,   │  │
-│   │ finds    │ │ based on │ │ quality, │ │ reports  │  │
-│   │ patterns │ │ research │ │ finds    │ │ results  │  │
-│   │          │ │ + spec   │ │ bugs     │ │          │  │
-│   └─────┬────┘ └────┬─────┘ └────┬─────┘ └────┬─────┘  │
-│         │           │            │             │         │
-│         └───────────┴────────────┴─────────────┘         │
+│   ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐     │
+│   │  研究者  │ │  编码者  │ │  审查者  │ │  测试者  │     │
+│   │          │ │          │ │          │ │          │     │
+│   │ 阅读     │ │ 根据     │ │ 检查     │ │ 运行     │     │
+│   │ 文档，   │ │ 研究     │ │ 代码     │ │ 测试，   │     │
+│   │ 寻找     │ │ 和规范   │ │ 质量，   │ │ 报告     │     │
+│   │ 模式     │ │ 编写     │ │ 发现     │ │ 结果     │     │
+│   │          │ │ 代码     │ │ 缺陷     │ │          │     │
+│   └─────┬────┘ └────┬─────┘ └────┬─────┘ └────┬─────┘     │
+│         │           │            │            │          │
+│         └───────────┴────────────┴────────────┘          │
 │                          │                               │
-│                     Merge results                        │
+│                       合并结果                           │
 └──────────────────────────────────────────────────────────┘
 ```
 
-Mỗi đại lý có:
-- Một lời nhắc hệ thống tập trung ("Bạn là một nhà kiểm tra mã. Công việc duy nhất của bạn là tìm ra lỗi. ")
-- Chiếc cửa sổ ngữ cảnh của riêng nó (không bị ô nhiễm bởi công việc của các nhân viên khác)
-- Hợp đồng đầu vào/ ra ra rõ ràng (tận nhận ghi chú nghiên cứu, mã ra ra)
+Mỗi cơ thể thông minh đều có:
+- 聚焦的系统提示词(你是代码评审员──你的唯一工作是找出缺陷──)
+- 自己的上下文窗口( không bị nhiễm độc nội dung của công việc của người khác)
+- 明确的输入输出契约(接收研究笔记,输出代码)
 
-### Hệ thống thực sự làm điều này
+### 采用这种方式的真实系统(System thực sự làm điều này)
 
-**Claude Code subagents**- khi Claude Code sinh ra một con người với `Task`, nó tạo ra một nhân viên trẻ với một nhiệm vụ có mục tiêu. Cha mẹ giữ bối cảnh của nó sạch sẽ. đứa trẻ làm công việc tập trung và trả lại một bản tóm tắt.
+**Claude Code 子智能体（Subagent）**:Claude Code 使用 `Task`Khi tạo ra một cái trí thông minh, sẽ dành cho phạm vi nhiệm vụ hạn chế của nó.
 
-**Devin**- chạy một đại lý lập kế hoạch, một đại lý lập trình và một đại lý trình duyệt.
+**Devin**:运行规划智能体、编码智能体和浏览器智能体──规划者将工作拆分成步骤,编码者编写代码,浏览器智能体研究文档──各自具有独立上下文──
 
-**Multi-agent coding teams (SWE-bench)**- các hệ thống hiệu suất cao nhất trên ghế SWE sử dụng một nhà nghiên cứu đọc cơ sở mã, một lập kế hoạch thiết kế sửa chữa và một lập trình điều chỉnh mã thực hiện nó.
+**多智能体编码团队（SWE-bench）**:SWE-bench 上表现领先系统使用研究员读取代码库、规划者设计修方案、编码者实现方案──单智能体系统的分数较低──
 
-**ChatGPT Deep Research**- tạo ra nhiều nhân viên tìm kiếm song song, mỗi người khám phá một góc độ khác nhau, sau đó tổng hợp kết quả.
+**ChatGPT Deep Research**:并行创建多搜智能体, mỗi người khám phá các góc độ khác nhau, sau đó tổng hợp kết quả.
 
-### Phân quang phổ
+### 复杂度谱系(The Spectrum)
 
-Multi-agent không phải là nhị phân.
+Nhiều năng lực không phải là sự lựa chọn của mình, mà là một hệ thống truyền thống liên tục:
 
 ```
-SIMPLE ──────────────────────────────────────────── COMPLEX
+简单 ──────────────────────────────────────────────── 复杂
 
- Single        Sub-         Pipeline      Team         Swarm
- Agent         agents
+ 单个         子智能体      流水线         团队         群体
+ 智能体
 
  ┌───┐       ┌───┐        ┌───┐───┐    ┌───┐───┐    ┌─┐┌─┐┌─┐
  │ A │       │ A │        │ A │ B │    │ A │ B │    │ ││ ││ │
  └───┘       └─┬─┘        └───┘─┬─┘    └─┬─┘─┬─┘    └┬┘└┬┘└┬┘
                │                │        │   │       ┌┴──┴──┴┐
-             ┌─┴─┐          ┌───┘───┐    │   │       │shared │
-             │ a │          │ C │ D │  ┌─┴───┴─┐    │ state │
-             └───┘          └───┘───┘  │  msg   │    └───────┘
-                                       │  bus   │
- 1 loop      Parent +      Stage by    │       │    N peers,
- 1 context   child tasks   stage       └───────┘    emergent
-                                       Explicit      behavior
-                                       roles
+             ┌─┴─┐          ┌───┘───┐    │   │       │ 共享  │
+             │ a │          │ C │ D │  ┌─┴───┴─┐    │ 状态  │
+             └───┘          └───┘───┘  │  消息  │    └───────┘
+                                       │  总线  │
+ 1 个循环    父任务 +     逐阶段        │        │    N 个对等体，
+ 1 个上下文  子任务       执行          └────────┘    涌现行为
+                                        显式角色
 ```
 
-**Single agent**- Một vòng lặp, một cú thôi thúc.
+**单智能体（Single agent）**: một vòng, một lời khuyên, phù hợp với đơn giản nhiệm vụ.
 
-**Subagents**- một người cha sinh con để tập trung các nhiệm vụ phụ. người cha duy trì kế hoạch. trẻ báo cáo lại. Đây là điều Claude Code làm.
+**子智能体（Subagents）**:父智能体为聚焦的子任务创建子智能体――父智能体维护计划,子智能体汇报结果――Claude Code 就采用这种方式――
 
-**Pipeline**- các đại lý chạy theo trình tự. đầu ra của đại lý A trở thành đầu vào của đại lý B. Được cho các dòng công việc giai đoạn: nghiên cứu -> mã -> đánh giá -> thử nghiệm.
+**流水线（Pipeline）**:智能体依次运行──智能体 A 的输出成为 B 的输入──适合分阶段工作流:研究 -> 编码 -> 评审 -> 测试──
 
-**Team**- các đại lý chạy song song với một bus thông điệp chia sẻ mỗi người có một vai trò một dàn nhạc phối hợp tốt khi có những kỹ năng khác nhau được yêu cầu cùng lúc
+**团队（Team）**Thông điệp bus)并行运行,各有角色,由编排者,由编排者,由管弦乐团主持人,协调者,协调者,适应同时需要不同技能的情况,
 
-**Swarm**- nhiều đại lý giống hệt hoặc gần giống hệt với trạng thái chung không có nhạc cụ cố định đại lý nhận công việc từ hàng đợi tốt cho các nhiệm vụ song song song có hiệu suất cao
+**群体（Swarm）**: Nhiều trạng thái chia sẻ thông minh tương tự hoặc gần như, không có người sắp xếp cố định.
 
-### Bốn mô hình đa tác nhân
+### 四种多智能体模式 (Những mô hình đa đại lý)
 
-#### Mô hình 1: đường ống dẫn
-
-```
-Input ──▶ Agent A ──▶ Agent B ──▶ Agent C ──▶ Output
-          (research)  (code)      (review)
-```
-
-Mỗi đại lý biến đổi dữ liệu và truyền chúng ra.
-
-#### Mô hình 2: Fan-out / Fan-in
+#### 模式 1:流水线(Hành ống)
 
 ```
-                ┌──▶ Agent A ──┐
-                │              │
-Input ──▶ Split ├──▶ Agent B ──├──▶ Merge ──▶ Output
-                │              │
-                └──▶ Agent C ──┘
+输入 ──▶ 智能体 A ──▶ 智能体 B ──▶ 智能体 C ──▶ 输出
+          （研究）     （编码）     （审查）
 ```
 
-Chia công việc qua các đại lý song song, sau đó kết hợp kết quả.
+Mỗi cơ thể thông minh chuyển đổi dữ liệu và chuyển tiếp sang vòng tiếp theo.
 
-#### Mô hình 3: Người làm nhạc cụ
+#### 模式 2: 扇出 / 扇入(Fan-out / Fan-in)
+
+```
+                ┌──▶ 智能体 A ──┐
+                │                │
+输入 ──▶ 拆分 ──┼──▶ 智能体 B ──┼──▶ 合并 ──▶ 输出
+                │                │
+                └──▶ 智能体 C ──┘
+```
+
+Hãy phân chia công việc cho một cơ thể thông minh, kết quả tái hợp.
+
+#### 模式 3:编排者与工作者 (Nhạc sĩ nhạc công)
 
 ```
                     ┌──────────┐
-                    │  Orch.   │
+                    │  编排器  │
                     └──┬───┬───┘
-                  task │   │ task
+                  任务 │   │ 任务
                  ┌─────┘   └─────┐
                  ▼               ▼
            ┌──────────┐   ┌──────────┐
-           │ Worker A │   │ Worker B │
+           │ 工作者 A │   │ 工作者 B │
            └──────────┘   └──────────┘
 ```
 
-Một nhà dàn nhạc thông minh quyết định những gì phải làm, ủy quyền cho công nhân, và tổng hợp kết quả.
+ có khả năng phán đoán, người tổ chức quyết định làm gì, sẽ được ủy nhiệm làm việc cho người lao động),并综合结果── người tổ chức cũng là một thể thông minh, có công cụ của người tạo việc──
 
-#### Mô hình 4: Nhóm đồng nghiệp
+#### 模式 4: đối với các nhóm khác nhau
 
 ```
-         ┌───┐ ◄──── msg ────▶ ┌───┐
+         ┌───┐ ◄──── 消息 ───▶ ┌───┐
          │ A │                  │ B │
          └─┬─┘                  └─┬─┘
            │                      │
-      msg  │    ┌───────────┐     │ msg
-           └───▶│  Shared   │◄────┘
-                │  State    │
-           ┌───▶│  / Queue  │◄────┐
+      消息 │    ┌───────────┐     │ 消息
+           └───▶│   共享    │◄────┘
+                │   状态    │
+           ┌───▶│  / 队列   │◄────┐
            │    └───────────┘     │
-      msg  │                      │ msg
+      消息 │                      │ 消息
          ┌─┴─┐                  ┌─┴─┐
-         │ C │ ◄──── msg ────▶ │ D │
+         │ C │ ◄──── 消息 ───▶ │ D │
          └───┘                  └───┘
 ```
 
-Không có người tổ chức trung tâm, các đại lý giao tiếp với nhau, quyết định xuất hiện từ sự tương tác, khó khăn hơn để sửa lỗi, nhưng có thể đạt được nhiều đại lý.
+Không có trung tâm lập trình viên. Có thể mở rộng đến rất nhiều cơ thể thông minh.
 
-### Khi nào không nên sử dụng nhiều chất
+### 何时不应使用多智能体 ((Khi KHÔNG sử dụng Multi-Agent)
 
-Multi-agent thêm sự phức tạp. Mỗi tin nhắn giữa các đại lý là một điểm thất bại tiềm năng. Debug từ "đọc một cuộc trò chuyện" đến "để theo dõi tin nhắn trên năm đại lý".
+Nhiều thông minh tăng độ phức tạp. Mỗi thông tin trong một cơ thể thông minh có thể trở thành điểm cố.
 
-**Stay single-agent when:**
-- Nhiệm vụ phù hợp trong một cửa sổ ngữ cảnh (dưới ~ 100k token dữ liệu làm việc)
-- Bạn không cần các hệ thống khác nhau cho các giai đoạn khác nhau
-- Việc xử lý theo trình tự là đủ nhanh
-- Nhiệm vụ là đủ đơn giản để chia nó thêm thêm chi phí hơn giá trị
+**以下情况应继续使用单智能体：**
+- 任务能放进一个上下文窗口 (năm việc làm ít hơn khoảng 100k 词元)
+- Không cần phải dùng từ khác nhau cho giai đoạn khác nhau
+- 串行执行已经足够快
+- 任务足够简单, chia ra chi phí mang lại vượt quá giá trị
 
-**The complexity cost:**
-- Mỗi ranh giới của đại lý là một bước nén thua lỗ: toàn bộ bối cảnh của đại lý A được tóm tắt thành một thông điệp cho đại lý B
-- Lễ thuật phối hợp (người làm gì, khi nào, theo thứ tự nào) là nguồn lỗi của riêng nó
-- N đại lý có nghĩa là N liên hệ LLM gọi tối thiểu, nhiều hơn nếu họ cần nói chuyện về phía trước và về phía sau
-- Chi phí nhân: mỗi đại lý đốt token độc lập
+**复杂性的代价：**
+- Mỗi giới hạn của cơ thể thông minh đều là một lần bị mất nén: A của toàn bộ trên các bản dưới đây được tổng hợp thành thông điệp gửi cho B của
+- 协调逻辑(谁做什么、何时做、按什么顺序) tự nó là nguồn thiếu sót
+- 延迟增加:N 个智能体 nghĩa là ít nhất N lần liên tục LLM 调用; cần đến lại trao đổi khi còn sẽ nhiều hơn
+- 成本成倍增加: mỗi bộ phận thông minh tự do tiêu thụ từ
 
-Quy tắc: nếu một nhiệm vụ mất ít hơn 20 cuộc gọi công cụ và phù hợp với 100k token, hãy giữ nó đơn đại lý.
+经验法则: Nếu nhiệm vụ cần ít hơn 20 lần sử dụng công cụ, và có thể đưa vào 100k 词元, hãy tiếp tục sử dụng đơn thông minh.
 
 ```figure
 swarm-messages
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-### Bước 1: Người đơn bị quá tải
+### 第 1 步:过载的单智能体 (Đội ngũ nhân viên đơn bị quá tải)
 
-Đây là một đại lý đơn lẻ cố gắng làm mọi thứ. Nó có một hệ thống lớn nhắc và một cửa sổ ngữ cảnh chứa nghiên cứu, mã, và đánh giá:
+Các đơn vị thông minh dưới đây cố gắng tổ chức mọi thứ. Nó có một hệ thống lớn, cũng như một cửa sổ văn bản trên cùng với nghiên cứu, mã và đánh giá:
 
 ```typescript
 type AgentResult = {
@@ -277,14 +276,14 @@ Do ALL of these in a single conversation.`;
 }
 ```
 
-Vấn đề với phương pháp này:
-- Chiếc cửa sổ ngữ cảnh tăng lên với mỗi giai đoạn.
-- Các hệ thống yêu cầu là chung. Nó không thể được điều chỉnh cho mỗi giai đoạn.
-- Không có gì chạy song song.
+Vấn đề về việc làm:
+- Nội dung trong cửa sổ trên tiếp theo phát triển theo từng giai đoạn tiến hành.
+- 系统提示词 quá phổ biến, không thể nhắm đến từng giai đoạn调校.
+- Không có bất kỳ hành động nào được thực hiện.
 
-### Bước 2: Các đại lý chuyên nghiệp
+### 第 2 步:专职智能体(Các đặc vụ chuyên nghiệp)
 
-Giờ thì chia nó ra.
+Bây giờ sẽ có một công việc được giải tán, mỗi cơ thể thông minh chỉ chịu trách nhiệm một công việc:
 
 ```typescript
 type SpecialistAgent = {
@@ -324,11 +323,11 @@ const reviewer = createSpecialist(
 );
 ```
 
-Mỗi chuyên gia có một lời nhắc tập trung. Mỗi người nhận được một cửa sổ ngữ cảnh sạch sẽ chỉ có đầu vào cần thiết.
+Mỗi chuyên nghiệp có một tập trung các từ, và chỉ có chứa các mục nhập cần thiết trên cửa sổ dưới đây.
 
-### Bước 3: Kết hợp thông qua tin nhắn
+### 第 3 步: thông qua消息协调 (Tích phối thông qua Tin nhắn)
 
-Đưa tin nhắn cho các chuyên gia cùng với thông điệp rõ ràng:
+通过显式消息传递(Message passing) 连接各个专职智能体:
 
 ```typescript
 type AgentMessage = {
@@ -391,9 +390,9 @@ async function multiAgentApproach(task: string): Promise<AgentResult> {
 }
 ```
 
-Mỗi đại lý chỉ nhận được những thông điệp được gửi đến họ. Không có ô nhiễm ngữ cảnh. 50k token của nhà nghiên cứu đọc tài liệu không bao giờ vào ngữ cảnh của nhà phê bình.
+Mỗi cơ thể thông minh chỉ nhận được thông điệp của mình, sẽ không bị ô nhiễm trên nội dung.
 
-### Bước 4: So sánh
+### 第 4 步:Bài lường
 
 ```typescript
 async function compare() {
@@ -411,33 +410,33 @@ async function compare() {
 }
 ```
 
-Phiên bản đa đại lý sử dụng nhiều mã thông báo tổng cộng hơn (ba đại lý, ba cuộc gọi LLM riêng biệt) nhưng bối cảnh của mỗi đại lý vẫn sạch sẽ.
+Nhiều phiên bản thông minh tiêu thụ nhiều hơn tổng từ元(三个智能体、三次独立 LLM调用), nhưng mỗi phiên bản trên mỗi hệ thống thông minh vẫn giữ nguyên.
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-Bài học này tạo ra một lời nhắc tái sử dụng để quyết định khi nào nên đi đa đại lý.`outputs/prompt-multi-agent-decision.md`- Tôi không biết.
+本课产出了一个可复用提示词, được sử dụng để đánh giá khi nào sử dụng nhiều năng lượng.`outputs/prompt-multi-agent-decision.md`
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Thêm một chuyên gia thứ tư: một đại lý "tử nghiệm" nhận mã từ trình lập trình và xem xét phản hồi từ người xem xét, sau đó viết các bài kiểm tra
-2. Thay đổi đường ống để người xem có thể gửi phản hồi trở lại cho trình lập trình để một vòng sửa đổi (tối đa 2 vòng)
-3. Chuyển đổi đường ống nối theo trình tự thành một fan-out: chạy nhà nghiên cứu và một "đánh phân tích yêu cầu" đại lý song song, sau đó kết hợp các đầu ra của họ trước khi chuyển đến coder
+1. Thêm thêm 4 chuyên nghiệp trí tuệ: kiểm tra viên nhận mã của biên tập viên và phản của thẩm phán, sau đó biên soạn bài kiểm tra
+2. 修改流水线,让评审员能够把反发回编码者, hình thành chu kỳ sửa đổi (最多 2轮)
+3. Việc chuyển đổi dòng chảy nước thành nguồn: đồng hành vận hành nghiên cứu viên và  nhu cầu phân tích viên  thông minh, hợp tác xuất khẩu sau đó chuyển giao lại cho biên tập viên
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Swarm | "A hive mind of AI agents" | A set of peer agents with shared state and no fixed leader. Behavior emerges from local interactions. |
-| Orchestrator | "The boss agent" | An agent whose tools include spawning and managing other agents. It plans and delegates but may not do the actual work. |
-| Coordinator | "The traffic cop" | A non-agent component (often just code, not an LLM) that routes messages between agents based on rules. |
-| Consensus | "The agents agree" | A protocol where multiple agents must reach agreement before proceeding. Used when conflicting outputs need resolution. |
-| Emergent behavior | "The agents figured it out themselves" | System-level patterns that arise from agent interactions but were not explicitly programmed. Can be useful or harmful. |
-| Fan-out / fan-in | "Map-reduce for agents" | Splitting a task across parallel agents (fan-out), then combining their results (fan-in). |
-| Message passing | "Agents talk to each other" | The communication mechanism between agents: structured data sent from one agent to another, replacing shared context windows. |
+| 群体（Swarm） | “AI 智能体的集体意识” | 一组共享状态、没有固定领导者的对等智能体。行为由局部交互涌现。 |
+| 编排者（Orchestrator） | “老板智能体” | 工具包括创建和管理其他智能体的智能体。它负责规划与委派，但未必亲自执行工作。 |
+| 协调器（Coordinator） | “交通警察” | 按规则在智能体之间路由消息的非智能体组件（通常只是代码，而非 LLM）。 |
+| 共识（Consensus） | “智能体达成一致” | 要求多个智能体先达成一致才能继续的协议，用于解决输出冲突。 |
+| 涌现行为（Emergent behavior） | “智能体自己想明白了” | 由智能体交互产生、未经显式编程的系统级模式，可能有益，也可能有害。 |
+| 扇出 / 扇入（Fan-out / fan-in） | “智能体的映射归约” | 把任务拆给并行智能体（扇出），再合并它们的结果（扇入）。 |
+| 消息传递（Message passing） | “智能体相互交流” | 智能体间的通信机制：从一个智能体向另一个发送结构化数据，取代共享上下文窗口。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [The Landscape of Emerging AI Agent Architectures](https://arxiv.org/abs/2409.02977)- khảo sát các mô hình đa tác nhân
-- [AutoGen: Enabling Next-Gen LLM Applications](https://arxiv.org/abs/2308.08155)- Microsoft đa đại lý hội thoại framework
-- [Claude Code subagents documentation](https://docs.anthropic.com/en/docs/claude-code)- cách Claude Code ủy nhiệm với Task
-- [CrewAI documentation](https://docs.crewai.com/)- khung đa tác nhân dựa trên vai trò
+- [新兴 AI 智能体架构全景（The Landscape of Emerging AI Agent Architectures）](https://arxiv.org/abs/2409.02977):多智能体模式综述
+- [AutoGen：赋能下一代 LLM 应用（AutoGen: Enabling Next-Gen LLM Applications）](https://arxiv.org/abs/2308.08155): Microsoft's multi-smartphone dialog framework
+- [Claude Code 子智能体文档（Claude Code subagents documentation）](https://docs.anthropic.com/en/docs/claude-code)Claude Code 如何通过任务委派工作
+- [CrewAI 文档（CrewAI documentation）](https://docs.crewai.com/): dựa trên vai trò của nhiều cơ thể thông minh

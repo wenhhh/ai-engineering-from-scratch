@@ -1,169 +1,203 @@
-# A2A  Phương pháp giao dịch giữa các đại lý
+# A2A: Smart体间协议 (Phòng giao thức giữa đại lý và đại lý)
 
-> Google công bố A2A vào tháng 4 năm 2025; vào tháng 4 năm 2026 thông số kỹ thuật sẽ đạt đến https://a2a-protocol.org/latest/specification/và hơn 150 tổ chức ủng hộ nó. A2A là sự bổ sung ngang cho MCP (Dạy học 13): nơi MCP là dọc (hương cụ ), A2A là ngang (hương cụ ). Nó xác định các thẻ đại lý (khám phá), các nhiệm vụ với các đồ tạo tác (léc văn, dữ liệu có cấu trúc, video), chu kỳ cuộc sống nhiệm vụ không minh bạch và auth. Các hệ thống sản xuất ngày càng kết hợp MCP với A2A. Google Cloud đã đưa hỗ trợ A2A vào Vertex AI Agent Builder trong năm 2025-2026.
+> Google vào tháng 4 năm 2025 tuyên bố A2A; đến tháng 4 năm 2026, quy định nằm tronghttps://a2a-protocol.org/latest/specification/，已有150 多个组织支持──A2A là MCP(第 13 课) 横向补充:MCP là纵向(智能体  工具),A2A là đối với những thứ khác(智能体  智能体) ⋅它定义智能体卡片(发现) 、带交付物件任务(文本、结构化数据、视频) 、不透明任务生命周期和认证──生产系统越来越地结合MCP和A2A──Google Cloud vào năm 20252026 năm cho Vertex AI Agent Builder 加入 A2A 支持──
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib, `http.server`, `json`)
-**Prerequisites:** Phase 16 · 04 (Primitive Model)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib, `http.server`, `json`), TypeScript
+**Prerequisites:** Phase 16 · 04 原语模型（Primitive Model）
+**Time:** ~75 分钟
 
-## Vấn đề
+## 问题(vấn đề)
 
-Bạn có thể phơi bày một điểm cuối HTTP, xác định một sơ đồ JSON tùy chỉnh, và hy vọng bên kia nói. Mỗi cặp đại lý trở thành một tích hợp tùy chỉnh.
+Bạn cần phải điều chỉnh các thiết bị thông minh trên hệ thống khác, làm thế nào để làm?
 
-A2A là giao thức cáp phổ biến cho cuộc gọi đó. phát hiện tiêu chuẩn, mô hình nhiệm vụ tiêu chuẩn, giao thông tiêu chuẩn, đồ tạo vật tiêu chuẩn. Giống như HTTP + REST nhưng cho các đại lý như công dân hạng nhất.
+A2A là một giao thức truyền thông chung được sử dụng trong các cuộc gọi này.
 
-## Khái niệm
+## 概念(Concept)
 
-### Bốn yếu tố
+### 四个要素 (Những yếu tố)
 
-**Agent Card.**Một tài liệu JSON tại `/.well-known/agent.json`mô tả đại lý: tên, kỹ năng, điểm cuối, các phương pháp hỗ trợ, yêu cầu của tác giả.
+**智能体卡片（Agent Card）。**位于 `/.well-known/agent-card.json`của JSON 文档, mô tả名称、技能、`supportedInterfaces`(端点 URL、协议绑定、协议版本) 、默认输入和输出媒体类型,以及认证要求(`securitySchemes`Với`securityRequirements`(Trong bài viết này, bạn có thể đọc được bài viết này.)
 
+```http
+GET /.well-known/agent-card.json HTTP/1.1
+Host: agent.example.com
 ```
-GET https://agent.example.com/.well-known/agent.json
-→ {
-    "name": "code-review-agent",
-    "skills": ["review-python", "review-typescript"],
-    "endpoints": {
-      "tasks": "https://agent.example.com/tasks"
+
+```json
+{
+  "name": "code-review-agent",
+  "description": "Reviews Python and TypeScript code.",
+  "version": "1.0.0",
+  "supportedInterfaces": [
+    {
+      "url": "https://agent.example.com",
+      "protocolBinding": "HTTP+JSON",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "capabilities": {"streaming": false, "pushNotifications": false},
+  "securitySchemes": {
+    "bearer": {"httpAuthSecurityScheme": {"scheme": "Bearer"}}
+  },
+  "securityRequirements": [{"schemes": {"bearer": {"list": []}}}],
+  "defaultInputModes": ["text/plain", "application/json"],
+  "defaultOutputModes": ["application/json"],
+  "skills": [
+    {
+      "id": "review-python",
+      "name": "Review Python",
+      "description": "Reviews Python code.",
+      "tags": ["code-review", "python"]
     },
-    "auth": {"type": "bearer"},
-    "modalities": ["text", "structured"]
-  }
+    {
+      "id": "review-typescript",
+      "name": "Review TypeScript",
+      "description": "Reviews TypeScript code.",
+      "tags": ["code-review", "typescript"]
+    }
+  ]
+}
 ```
 
-**Task.**Một vật thể không đồng bộ, có trạng thái với chu kỳ sống:`submitted → working → completed / failed / canceled`Một khách hàng gửi một nhiệm vụ, thăm dò hoặc đăng ký cập nhật.
+**任务（Task）。**工作单位, là một đối tượng có trạng thái khác nhau trong chu kỳ đời sống:`TASK_STATE_SUBMITTED`→ `TASK_STATE_WORKING`→ `TASK_STATE_COMPLETED`- `TASK_STATE_FAILED`- `TASK_STATE_CANCELED` khách hàng gửi một tin nhắn, máy chủ tạo nhiệm vụ, khách hàng truy vấn lại hoặc đăng ký cập nhật 
 
-**Artifact.**Các loại kết quả được tạo ra bởi một nhiệm vụ. văn bản, cấu trúc JSON, hình ảnh, video, âm thanh. Các đồ tạo được gõ nên các phương thức khác nhau là hạng nhất.
+**交付物（Artifact）。**任务产出的结果类型:文本、结构化 JSON、图像、视频、音频──交付物品带类型:每个部分携带 `text``raw``url`Hoặc`data`之一,并可标明其 `mediaType`, Make Different Mode Tous sont égaux citoyens.
 
-**Opaque lifecycle.**A2A không quy định * làm thế nào * đại lý từ xa giải quyết nhiệm vụ. Khách hàng thấy chuyển đổi trạng thái và các hiện vật; thực hiện là miễn phí để sử dụng bất kỳ khung.
+**不透明生命周期（Opaque lifecycle）。**A2A 不规定远程智能体*如何*解决任务──客户端看状态转换与交付物品,实现可自由使用任何框架──
 
-### Sự chia cắt MCP/A2A
+### MCP/A2A 分工 ((MCP/A2A chia)
 
-- **MCP**(Dạy học 13): công cụ đại lý. Đại lý đọc / viết qua JSON-RPC đến một máy chủ công cụ.
-- **A2A**Các bên đều là các đại lý với lý luận riêng của họ.
+- **MCP**(第 13 课): Smart body  工具──智能体通过 JSON-RPC对工具服务器读写,默认无状态──
+- **A2A**Các giao ước khác nhau, cả hai đều có những suy nghĩ của chính mình.
 
-Các hệ thống sản xuất đa đại lý sử dụng cả hai. Một đồng nghiệp A2A gọi các công cụ MCP ở bên của nó.
+Các hệ thống thông minh đa sản xuất cùng sử dụng hai. A2A đối với các đối tác khác trên một bên của mình điều chỉnh các công cụ MCP, phân工 làm cho hai quan tâm rõ ràng.
 
-### Xuống phát hiện
+### 发现流程(Dòng phát hiện)
 
+```mermaid
+sequenceDiagram
+    participant C as 客户端
+    participant S as 智能体服务器
+    C->>S: GET /.well-known/agent-card.json
+    S-->>C: 智能体卡片 JSON
+    C->>S: POST /message:send (returnImmediately)
+    S-->>C: task, TASK_STATE_SUBMITTED
+    C->>S: GET /tasks/{id}
+    S-->>C: TASK_STATE_WORKING
+    C->>S: GET /tasks/{id}
+    S-->>C: TASK_STATE_COMPLETED, artifacts
 ```
-Client                     Agent server
-  ├──GET /.well-known/agent.json──>
-  <──Agent Card JSON─────────────
-  ├──POST /tasks {skill, input}──>
-  <──201 task_id, state=submitted
-  ├──GET /tasks/{id}──────────────>
-  <──state=working, 42% done──────
-  ├──GET /tasks/{id}──────────────>
-  <──state=completed, artifacts──
-```
 
-Hoặc với streaming: SSE đăng ký `/tasks/{id}/events`để cập nhật.
+Đây là HTTP + JSON  liên kết đường, mỗi lần yêu cầu đều mang theo `A2A-Version: 1.0`❖ Trong trường hợp cố tình,`SendMessage`Sẽ bị chặn cho đến khi nhiệm vụ vào trạng thái kết thúc hoặc gián đoạn, do đó, các cuộc họp khách hàng được thiết lập.`configuration.returnImmediately`以立即取回任务.
 
-### Tác giả
+Cũng có thể xử lý:`POST /message:stream`返回服务器发送事件(Server-Send Events,先返回 `task`, quay lại `statusUpdate`Với`artifactUpdate`事件), và `/tasks/{id}:subscribe`Sử dụng để kết nối lại các nhiệm vụ trong hành trình. Khi nhiệm vụ vào trong thời gian kết thúc; không tồn tại.`final`标志──
 
-A2A hỗ trợ ba mô hình phổ biến:
+### 认证(Auth)
 
-- **Bearer token** OAuth2 hoặc không minh bạch.
-- **mTLS** TLS chung; các tổ chức chứng minh danh tính với nhau.
-- **Signed requests** HMAC trên tải trọng hữu ích.
+A2A 支持三种常见模式:
 
-Người được công bố là người có thẻ đại lý, khách hàng phát hiện ra và tuân thủ.
+- **持有者令牌（Bearer token）**:OAuth2 或不透明令牌(`httpAuthSecurityScheme`Hoặc`oauth2SecurityScheme`(■)
+- **双向 TLS（mTLS）**Organization mutual proof of identity: tổ chức chứng minh tình trạng của nhau`mtlsSecurityScheme`(■)
+- **API 密钥（API key）**: vị trí yêu cầu đầu ∞ truy vấn tham số hoặc khóa trong Cookie`apiKeySecurityScheme`(■)
 
-### 150 tổ chức hơn vào tháng 4 năm 2026
+认证要求在智能体卡片中声明:`securitySchemes`命名 các chương trình,`securityRequirements`Chỉ định khách hàng phải đáp ứng những quy trình nào.
 
-Việc chấp nhận doanh nghiệp đã thúc đẩy quy mô A2A. tiêu đề: A2A trở thành cách các hệ thống đại lý doanh nghiệp vượt qua ranh giới niềm tin. Google Cloud đã cung cấp hỗ trợ Vertex AI Agent Builder A2A; Microsoft Agent Framework hỗ trợ nó; hầu hết các khung chính (LangGraph, CrewAI, AutoGen) cung cấp A2A adapter.
+### Đến tháng 4 năm 2026 đã có 150 tổ chức hơn (trong tháng 4 năm 2026)
 
-### Khi A2A thắng
+企业采用推动A2A 扩展. 关键在于:A2A 成为企业智能体跨信任边界的方式. Google Cloud 为 Vertex AI Agent Builder 推出A2A 支持,Microsoft Agent Framework 也支持,多数主要框架(LangGraph、CrewAI、AutoGen) cung cấp A2A 适配器──
 
-- **Cross-organization calls.**Trưởng công ty A gọi trưởng công ty B. Nếu không có A2A, mỗi cặp đều là hợp đồng được đặt theo yêu cầu.
-- **Heterogeneous frameworks.**Cảnh sát LangGraph gọi Cảnh sát CrewAI gọi Cảnh sát Python tùy chỉnh.
-- **Typed artifacts.**Kết quả video, cấu trúc JSON, âm thanh  tất cả là hạng nhất.
-- **Long-running tasks.**Chuyển hình đời sống không rõ ràng + thăm dò làm cho các nhiệm vụ kéo dài hàng giờ trở nên đơn giản hơn.
+### A2A's优势(Trong khi A2A thắng)
 
-### Khi A2A đấu tranh
+- **跨组织调用。**A 公司智能体调用 B 公司智能体――没有 A2A,每对都需要定制契约――
+- **异构框架。**LangGraph 智能体调用 CrewAI,再调用自定义 Python 智能体,A2A 统一接口。
+- **类型化交付物。**视频结果、结构化 JSON、音频都 là công dân bình đẳng。
+- **长任务。**Chu kỳ sống không rõ ràng + 轮询 làm cho các nhiệm vụ vài giờ dễ xử lý.
 
-- **Latency-sensitive micro-calls.**Chuyện sống của A2A là không đồng bộ. Sub-millisecond đại lý-to- đại lý không phù hợp; sử dụng trực tiếp RPC.
-- **Tight-coupled in-process agents.**Nếu cả hai đại lý chạy trong cùng một quy trình Python, A2A HTTP round-trip là quá chết người.
-- **Small teams.**Chi phí chung của các thông số là thực tế; các đại lý chỉ nội bộ có thể không cần các thủ tục.
+### A2A 的困难场景(Trong nơi A2A đấu tranh)
 
-### A2A vs ACP, ANP, NLIP
+- **延迟敏感的微调用。**A2A 周期 đời là khác biệt, không phù hợp với 毫秒智能体间调调, nên trực tiếp sử dụng RPC.
+- **进程内紧耦合智能体。**Trong quá trình Python, A2A HTTP trở lại quá nặng.
+- **小团队。**规范 có thực tế, đơn thuần trong thông minh không cần thiết như vậy chính thức.
 
-Một số thông số kỹ thuật liên quan xuất hiện trong năm 2024-2026:
+### A2A và ACP, ANP, NLIP
 
-- **ACP**(IBM/Linux Foundation)  tiền nhiệm của A2A, phạm vi hạn chế hơn.
-- **ANP**(Nhiệm vụ mạng lưới đại lý)  phát hiện đồng nghiệp-sự nặng nề, phân cấp-lần đầu tiên.
-- **NLIP**(Ecma Natural Language Interaction Protocol, tiêu chuẩn hóa tháng 12 năm 2025)  loại nội dung ngôn ngữ tự nhiên.
+2024-2026 năm xuất hiện một số quy định liên quan:
 
-A2A là giao thức tương tác được áp dụng nhiều nhất vào tháng 4 năm 2026. Để xem so sánh, xem arXiv:2505.02279 (Liu et al., "Một cuộc khảo sát về giao thức tương tác của các đại lý").
+- **ACP**(IBM/Linux Foundation):A2A 前身, phạm vi hơn窄──
+- **ANP**(Nền tảng mạng đại lý): tập trung vào các phát hiện, tập trung ưu tiên.
+- **NLIP**(Ecma 自然语言交互协议,Natural Language Interaction Protocol,2025 年 12 月标准化): tự nhiên语言内容类型──
+
+截至 2026 年 4 月, A2A là hợp đồng tương đương được áp dụng nhiều nhất.
 
 ```figure
 sw-agent-card-discovery
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện một máy chủ và client A2A tối thiểu sử dụng `http.server`và JSON.
+`code/main.py`Sử dụng `http.server`和 JSON, dựa trên 1.0 HTTP+JSON 绑定实现最小A2A 服务器与客户端──服务器:
 
-- - Tự động`/.well-known/agent.json`- Tôi không biết.
-- chấp nhận `POST /tasks`- Tôi không biết.
-- quản lý trạng thái nhiệm vụ,
-- trả lại các hiện vật trên `GET /tasks/{id}`- Tôi không biết.
+- 暴露 `/.well-known/agent-card.json`- Tôi không biết.
+- 接收 `POST /message:send`- Tôi không biết.
+- 管理任务状态,
+-  Thông qua `GET /tasks/{id}`Trả lại hàng.
 
-Khách hàng:
+客户端:
 
-- lấy thẻ đại lý,
-- gửi một nhiệm vụ,
-- thăm dò cho đến khi hoàn thành,
-- đọc được vật cổ.
+- 获取智能体卡片,
+- 发送带 `returnImmediately`Tin tức,
+- 轮询 cho đến khi hoàn thành,
+- 读取交付物──
 
-Đi chạy:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Các kịch bản bắt đầu máy chủ trong một chuỗi nền, sau đó chạy khách hàng chống lại nó. Bạn thấy toàn bộ dòng chảy: khám phá, gửi, thăm dò, tạo vật.
+脚本在后台线程启动服务器,再运行客户端访问它──你会看到完整流程:发现,提交,轮询,交付物品──
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`outputs/skill-a2a-integrator.md`thiết kế một sự tích hợp A2A: nội dung thẻ đại lý, các kế hoạch nhiệm vụ, lựa chọn tác giả, phát trực tuyến và thăm dò.
+`outputs/skill-a2a-integrator.md`设计 A2A 集成:智能体卡片内容、任务模式、认证选择、流式或轮询──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Danh sách kiểm tra:
+检查清单:
 
-- **Pin the spec version.**A2A vẫn đang phát triển, thẻ đại lý nên tuyên bố phiên bản giao thức.
-- **Idempotent task creation.**Các bài đăng trùng lặp (các thử mạng) nên tạo ra một nhiệm vụ.
-- **Artifact schemas.**Cố định hình dạng mà đại lý trả về; người tiêu dùng nên xác nhận.
-- **Rate limits + auth.**A2A là đối mặt với công chúng; áp dụng an ninh web tiêu chuẩn.
-- **Dead-letter for failed tasks.**Kiểm tra các mẫu theo thời gian cho các loại lỗi tái phát.
+- **固定规范版本。**A2A vẫn đang phát triển, mỗi người`supportedInterfaces`条目都声明其 `protocolVersion`, khách hàng 发送`A2A-Version: 1.0`
+- **幂等任务创建。**重复提交(网络重试) chỉ nên tạo ra một nhiệm vụ.`messageId`Đi lại.
+- **交付物模式。**声明智能体回形状,消费者应验证。
+- **限流 + 认证。**A2A 面向公网, ứng dụng tiêu chuẩn Web an toàn các biện pháp.
+- **失败任务进入死信。**随时检查模式,识别反复出现故障类型──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`Hãy xác nhận khách hàng phát hiện ra máy chủ và nhận được vật liệu chính xác.
-2. Thêm một kỹ năng thứ hai vào máy chủ (ví dụ: "summarize"). Cập nhật thẻ đại lý. Viết một khách hàng chọn kỹ năng dựa trên loại nhiệm vụ.
-3. Thực hiện một điểm cuối truyền SSE: `/tasks/{id}/events`Khách hàng cần làm gì khác?
-4. Đọc thông số kỹ thuật A2A (https://a2a-protocol.org/latest/specification/). Định danh ba điều mà đặc điểm yêu cầu không thực hiện trong bản demo này.
-5. So sánh A2A (Agent Card discovery) với MCP (server-side capability listing via `listTools`(văn số 1 - 2) Sự khác biệt giữa các nhân viên tự mô tả và kiểm tra khả năng là gì?
+1. 运行 `code/main.py`, xác nhận khách hàng tìm thấy máy chủ đã nhận được giao hàng chính xác.
+2. Để tăng kỹ năng thứ hai của máy chủ, như:  tổng hợp), cập nhật thẻ thông minh, viết theo các nhiệm vụ, các kỹ năng chọn lựa.
+3. 实现 `POST /message:stream`:以服务器发送事件(Server-Send Events) 应答(先发送 `task`, tái gửi `statusUpdate`事件), và vào trong terminal 时关闭流.
+4. 阅读 A2A 规范(https://a2a-protocol.org/latest/specification/），指出规范要求但演示未实现的三项内容。
+5. So sánh A2A card discovery với MCP `listTools`列举服务器能力── tự mô tả có cân bằng nào giữa các cơ thể thông minh và khả năng tìm kiếm?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| A2A | "Agent-to-agent" | Peer protocol for agents to call other agents across systems. Google 2025. |
-| Agent Card | "The agent's business card" | JSON at `/.well-known/agent.json` describing skills, endpoints, auth. |
-| Task | "The unit of work" | Async stateful object with a lifecycle; artifacts produced on completion. |
-| Artifact | "The result" | Typed output: text, structured JSON, image, video, audio. First-class media. |
-| Opaque lifecycle | "How it's solved is the agent's business" | Client sees state transitions; server is free to choose framework/tools. |
-| Discovery | "Finding the agent" | `GET /.well-known/agent.json` returns the card. |
-| MCP vs A2A | "Tools vs peers" | MCP: vertical agent ↔ tool. A2A: horizontal agent ↔ agent. |
-| ACP / ANP / NLIP | "Sibling protocols" | Adjacent specs; A2A is the most-adopted 2026. |
+| A2A | “智能体到智能体” | 跨系统调用其他智能体的对等协议，Google 2025。 |
+| 智能体卡片（Agent Card） | “智能体名片” | `/.well-known/agent-card.json` 中描述技能、`supportedInterfaces`、认证的 JSON。 |
+| 任务（Task） | “工作单位” | 有生命周期的异步有状态对象，完成后产出交付物。 |
+| 交付物（Artifact） | “结果” | 类型化输出：文本、结构化 JSON、图像、视频、音频，媒体是一等公民。 |
+| 不透明生命周期（Opaque lifecycle） | “如何解决归智能体管” | 客户端看到状态转换，服务器自由选择框架/工具。 |
+| 发现（Discovery） | “找到智能体” | `GET /.well-known/agent-card.json` 返回卡片。 |
+| MCP 与 A2A（MCP vs A2A） | “工具与对等方” | MCP 纵向智能体 ↔ 工具，A2A 横向智能体 ↔ 智能体。 |
+| ACP / ANP / NLIP | “兄弟协议” | 相邻规范，2026 年 A2A 采用最多。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [A2A specification](https://a2a-protocol.org/latest/specification/) quy định quy định
-- [Google Developers Blog — A2A announcement](https://developers.googleblog.com/en/a2a-a-new-era-of-agent-interoperability/) Tháng 4 năm 2025
-- [A2A GitHub repo](https://github.com/a2aproject/A2A) Các thực hiện và SDK tham chiếu
-- [Liu et al. — A Survey of Agent Interoperability Protocols](https://arxiv.org/html/2505.02279v1) MCP, ACP, A2A, ANP so sánh
+- [A2A 规范（A2A specification）](https://a2a-protocol.org/latest/specification/): tiêu chuẩn quy định
+- [A2A v1.0.1 发布（release）](https://github.com/a2aproject/A2A/tree/v1.0.1): 本课遵循的带标签 `docs/specification.md`Với`specification/a2a.proto`
+- [Google Developers Blog：A2A 公告（A2A announcement）](https://developers.googleblog.com/en/a2a-a-new-era-of-agent-interoperability/):2025 年 4 月发布文章
+- [A2A GitHub 仓库（repo）](https://github.com/a2aproject/A2A): để đạt được SDK
+- [Liu 等：智能体互操作协议综述（A Survey of Agent Interoperability Protocols）](https://arxiv.org/html/2505.02279v1):MCP、ACP、A2A、ANP đối với

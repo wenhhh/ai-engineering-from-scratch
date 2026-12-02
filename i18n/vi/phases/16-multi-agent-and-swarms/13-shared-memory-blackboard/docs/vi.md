@@ -1,169 +1,170 @@
-# Tưởng thức chung và hình mẫu bảng đen
+# 共享记忆与黑板模式(Tình hình nhớ và bảng màu chung)
 
-> Hai phương pháp tiếp cận tồn tại cùng nhau trong hệ thống đa tác nhân năm 2026:**message pool**(mọi người thấy tin nhắn của mọi người, như trong AutoGen GroupChat hoặc MetaGPT) và **blackboard with subscription**(các đại lý đăng ký các sự kiện liên quan, như trong MCP Context-Aware hoặc khung Matrix). Cả hai là phần trạng thái duy nhất của một hệ thống đa đại lý  nghĩa là cả hai đều là nơi các lỗi thú vị sống.**memory poisoning**Một đại lý ảo giác một "thực tế", các đại lý khác đối xử với nó như xác minh, và độ chính xác suy giảm dần theo cách khó khăn hơn nhiều để gỡ lỗi hơn một vụ tai nạn ngay lập tức. Bài học này xây dựng cả hai cấu trúc từ stdlib, tiêm một cuộc tấn công độc hại, và cho thấy ba giảm thiểu thực sự hoạt động trong sản xuất.
+> 2026 năm nhiều hệ thống thông minh tồn tại hai cách:**消息池（Message pool）**, như AutoGen GroupChat, MetaGPT, người dùng thấy thông tin của người dùng;**带订阅的黑板（Blackboard with subscription）**, như Context-Aware MCP、Matrix, Smart Body**记忆投毒（Memory poisoning）**Một cơ thể thông minh có thể nhận ra sự thật, các cơ thể thông minh khác có thể nhận ra sự thật đã được chứng minh, tỷ lệ xác thực dần giảm, khó hơn so với sự sụp đổ ngay lập tức.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib, `threading`)
-**Prerequisites:** Phase 16 · 04 (Primitive Model), Phase 16 · 09 (Parallel Swarm Networks)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib, `threading`), TypeScript
+**Prerequisites:** Phase 16 · 04 原语模型（Primitive Model）, Phase 16 · 09 并行群体网络（Parallel Swarm Networks）
+**Time:** ~75 分钟
 
-## Vấn đề
+## 问题(vấn đề)
 
-Các hệ thống đa đại lý cần một nơi để các đại lý chia sẻ dữ liệu. Một tùy chọn theo nghĩa đen là "làm tất cả mọi thứ trong tin nhắn" nhưng lại phát minh lại trạng thái chia sẻ với việc sao chép thêm. Một khác là "cứu mọi người một nhật ký toàn cầu" nhưng các nhật ký toàn cầu phát triển không giới hạn và độc hại dễ dàng. Một thứ ba là "được dự án một cái nhìn cho mỗi đại lý"
+Nhiều cơ thể thông minh cần chia sẻ thực tế vị trí. Thông điệp toàn diện là một chương trình trực tiếp, nhưng lại phát triển lại trạng thái chia sẻ với bản sao bổ sung.
 
-Khi một trong những nhân viên ảo giác và viết ảo giác vào trạng thái chia sẻ, mỗi nhân viên tiếp theo đọc trạng thái đó chấp nhận ảo giác như là một sự thật. Đến khi con người nhận ra, chuỗi lý luận sâu năm bước và nguyên nhân gốc là thông điệp thứ ba từng được viết.
+Một người thông minh đã viết ảo ảnh vào trạng thái chia sẻ, tất cả những người đọc nó sẽ viết ảo ảnh thực tế. Khi con người phát hiện ra, chuỗi suy luận đã đi sâu vào năm bước, vì đó là thứ ba được viết sớm nhất.
 
-Đây là nhiễm độc trí nhớ. Đây là gia đình thất bại thứ hai được ghi nhận nhiều nhất trong phân loại MAST (Cemri et al., arXiv:2503.13657) và nó cấu trúc: bất kỳ thiết kế bộ nhớ chia sẻ nào mà không có nguồn gốc và một xác minh không thể viết sẽ hiển thị nó cuối cùng.
+Đây là một trong những kỷ niệm khác về các gia đình bị cố tật, và cũng là cấu trúc: thiếu nguồn gốc theo dõi và bất kỳ thiết kế ký ức chia sẻ nào của những người chứng minh không thể viết, cuối cùng cũng sẽ xuất hiện.
 
-## Khái niệm
+## 概念(Concept)
 
-### Hai topology chính
+### 两种主要拓(Hai topology chính)
 
-**Full message pool.**Mỗi đại lý đọc mọi tin nhắn. AutoGen GroupChat và MetaGPT sử dụng điều này. đơn giản, minh bạch, kiểm tra, nhưng không mở rộng vượt quá ~ 10 đại lý bởi vì bối cảnh của mỗi đại lý chứa đầy công việc của các đại lý khác.
-
-```
-agent-A ──write──▶ ┌────────────────┐ ◀──read── agent-D
-                   │ message pool   │
-agent-B ──write──▶ │                │ ◀──read── agent-E
-                   │ (global log)   │
-agent-C ──write──▶ └────────────────┘ ◀──read── agent-F
-```
-
-**Blackboard with subscription.**Các đại lý tuyên bố quan tâm đến các chủ đề; các tuyến đường phụ chỉ hướng các thông điệp liên quan. CA-MCP (arXiv:2601.11595) và khung phân cấp Matrix (arXiv:2511.21686) sử dụng điều này.
+**完整消息池（Full message pool）。**Mỗi thiết bị thông minh đọc toàn bộ tin tức, AutoGen GroupChat 和 MetaGPT sử dụng cách này.
 
 ```
-                   ┌─ topic: prices ──┐
-agent-A ──pub────▶ │                  │ ──▶ agent-D (subscribed)
-                   ├─ topic: orders ──┤
-agent-B ──pub────▶ │                  │ ──▶ agent-E (subscribed)
-                   ├─ topic: alerts ──┤
-agent-C ──pub────▶ │                  │ ──▶ agent-F (subscribed)
-                   └──────────────────┘
+agent-A ──写入──▶ ┌────────────────┐ ◀──读取── agent-D
+                  │ 消息池         │
+agent-B ──写入──▶ │                │ ◀──读取── agent-E
+                  │（全局日志）    │
+agent-C ──写入──▶ └────────────────┘ ◀──读取── agent-F
 ```
 
-### Khi mỗi người thắng
+**带订阅的黑板（Blackboard with subscription）。**智能体声明感兴趣 主题, tầng dưới chỉ đường từ các thông tin liên quan. CA-MCP(arXiv:2601.11595) 和 Matrix 去中心化框架(arXiv:2511.21686) áp dụng nó.
 
-- **Full pool**chiến thắng khi các đại lý ít (< 10), đa dạng, và cuộc trò chuyện là ngắn hạn.
-- **Blackboard**chiến thắng khi các đại lý là nhiều, đồng nhất trong vai trò nhưng rất nhiều trong trường hợp (swarms), và cuộc trò chuyện là dài hạn.
+```
+                  ┌─ 主题: prices ───┐
+agent-A ──发布──▶ │                  │ ──▶ agent-D（已订阅）
+                  ├─ 主题: orders ───┤
+agent-B ──发布──▶ │                  │ ──▶ agent-E（已订阅）
+                  ├─ 主题: alerts ───┤
+agent-C ──发布──▶ │                  │ ──▶ agent-F（已订阅）
+                  └──────────────────┘
+```
 
-Các hệ thống sản xuất thường trộn lẫn: một hồ bơi đầy đủ nhỏ ở phía trên (phần lập kế hoạch), bảng đen dưới (phần công nhân).
+### 各自何时占优 (Khi mỗi người thắng)
 
-### Mùi độc trí nhớ, trong một kịch bản
+- 智能体少 ((< 10) 、异构、对话时域短时,**完整消息池**占优――所有人看到一切时,分析谁说什么很简单――
+- 智能体很多、角色同质但实例众多(群体) 、对话长时间运行时,**黑板**占优──路由节省词元成本、减少上下文污染──
 
-Ba đại lý đang làm việc trong một nhiệm vụ nghiên cứu, đại lý A là đại lý tìm kiếm, đại lý B là tổng hợp, đại lý C là nhà phân tích.
+生产系统常混用: tầng trên lập kế hoạch tầng với bể nhỏ hoàn chỉnh, tầng dưới nhân viên tầng với tấm đen.
 
-1. A lấy một trang và viết một thông điệp cho trạng thái chia sẻ: "Study báo cáo cải thiện độ chính xác 42%".
-2. Trang được lấy lại nói "tăng 4,2%". Một ảo giác là một số thập phân.
-3. B, đọc trạng thái chia sẻ, viết: "Tăng độ chính xác lớn 42% được báo cáo (nguồn: A). "
-4. C, đọc trạng thái chia sẻ, viết: "Cố gắng chấp nhận  42% nâng là biến đổi".
-5. Báo cáo cuối cùng đề cập đến một con số 42% chưa từng tồn tại.
+### Một ghi nhớ đầu độc trong một kịch bản)
 
-Không có nhân viên nào bị hỏng, không có thử nghiệm nào thất bại, hệ thống "sự làm việc" ảo giác đã chuyển từ bối cảnh của một nhân viên sang tư duy của mỗi nhân viên qua trạng thái chia sẻ.
+三个智能体研究任务: A là người kiểm tra, B là người rút ngắn, C là người phân tích.
 
-### Tại sao điều này là cấu trúc
+1. A 获取页面,写入共享状态:研究报告准确率提升 42%──
+2. 页面 thực tế nói 提升 4.2% ──A 幻觉出小数点错误──
+3. B 读取共享状态后写: báo cáo准确率 tăng đáng kể 42%
+4. C 读取共享状态后写:建议采用,42% 提升具有变性──
+5. Báo cáo cuối cùng trích dẫn 42% số chưa từng có.
 
-Nếu không có trạng thái chia sẻ, ảo giác của nhân vật A vẫn ở trong bối cảnh của A. Các nhân vật dòng chảy xuống sẽ lấy lại hoặc dẫn lại và có thể bắt được lỗi. Với trạng thái chia sẻ ngây thơ, bối cảnh của A trở thành bối cảnh của mọi người, và ảo giác được rửa thành thực tế.
+Không có sự sụp đổ của một thể thông minh, không có thất bại trong các bài kiểm tra, hệ thống đã làm việc.
 
-Vấn đề không phải là quốc gia chia sẻ bản thân nó là quốc gia chia sẻ**without provenance and without an independent verifier**Ba biện pháp giảm thiểu giải quyết vấn đề này:
+### Tại sao là vấn đề cấu trúc (Why is this structural)
 
-1. **Attribute provenance on every write.**Mỗi mục trong hồ sơ nhà nước được chia sẻ là ai đã viết nó, khi nào, dưới thời nào, và (nếu có) nguồn nào mà đại lý trích dẫn.
-2. **Version writes; treat them as append-only.**Một sửa đổi là một mục mới thay thế cho mục cũ, không phải là một bản cập nhật tại chỗ.
-3. **Keep at least one agent that cannot write to shared state.**Một đại lý xác minh chỉ đọc lấy mẫu các mục nhập, lấy lại nguồn và đánh dấu sự không phù hợp. Bởi vì nó không thể viết cho hồ bơi, nó không thể bị nhiễm độc bởi hồ bơi.
+没有共享状态,A 的幻觉留在A 上下文中,下游重新获取或推导,可能发现错误――朴素共享状态让A 的上下文成为所有者的上下文,把幻觉变成事实――
 
-### Tỷ lệ tiền lệ của bảng đen (Hayes-Roth, 1985)
+ vấn đề không phải là trạng thái chia sẻ, mà là**没有来源追踪、没有独立验证者的共享状态**❖ Ba biện pháp có thể giảm thiểu:
 
-Mô hình bảng đen này đã có trước các đại lý LLM bốn thập kỷ. Hayes-Roth (1985, "A Blackboard Architecture for Control") mô tả các nguồn kiến thức chuyên môn quan sát một bảng đen toàn cầu, đóng góp các giải pháp một phần và kích hoạt các nguồn khác. Bảng đen 2026 (CA-MCP, Matrix) là mô hình tương tự với các đại lý LLM như Nguồn tri thức và các điểm JSON như các giải pháp một phần. Văn học cũ đã ghi lại các giải pháp để viết tranh chấp, kiểm soát cơ hội, và sự nhất quán mà các hệ thống hiện đại tái phát hiện.
+1. **每次写入记录来源（Provenance）。**Mỗi bài ghi nhớ giữ lại ai đã viết, khi nào đã viết, trong những lời khuyên nào đã viết, cũng như khi sử dụng để trích dẫn nguồn gốc.
+2. **写入版本化并仅追加。**纠正 là thay thế các mục mới của hồ sơ cũ, chứ không phải là bản cập nhật, các quỹ đạo kiểm toán có thể được giữ lại.
+3. **至少保留一个不能写共享状态的智能体。**Chỉ đọc kiểm chứng viên rút ra mục tiêu, lấy lại nguồn gốc, ghi nhận không nhất trí. Nó vẫn sẽ đọc thông tin, do đó có thể bị sai lầm mục tiêu, nhưng nó sẽ đối phó với nguồn gốc gốc gốc kiểm chứng và không thể viết vào, do đó nó quyết định sẽ không bao giờ đưa thực tế bị ma túy ngược lại trạng thái chia sẻ.
 
-### Dự án so với toàn bộ hình ảnh
+### 黑板先例(Tội lệ bảng đen, Hayes-Roth 1985)
 
-Một bảng đen tinh khiết cho mỗi thuê bao cùng một dự án (chương diện chủ đề).**per-agent projection**Các nhà giảm trạng thái của LangGraph là thực hiện 2026  chức năng giảm tính gấp trạng thái toàn cầu thành một mảnh cụ thể về vai trò.
+黑板模式比 LLM 智能体早四十年──Hayes-Roth(1985,控制的黑板架构)描述专职知识源(Knowledge Source)观察全局黑板、贡献局部解并触发其他知识源──2026年黑板(CA-MCP、Matrix)
 
-Dự án mỗi đại lý sẽ mở rộng hơn nhưng cần một kế hoạch.
+### 投影与完整视图(Tình chiếu so với toàn bộ hình ảnh)
 
-### Các mô hình văn bản
+纯黑板给每个订阅者同样的主题范围投影.**逐智能体投影（Per-agent projection）**: 为角色定制视图──LangGraph 状态归约器是2026年典型实现, hàm归约将全局状态折叠成角色切片──
 
-Nhiều đại lý viết cùng một lúc là một vấn đề đồng thời, không chỉ là một vấn đề LLM. Ba mô hình hoạt động:
+逐智能体投影扩展更远, nhưng cần mô hình, nếu không thì mỗi智能体提示词都在重新拼临时投影──
 
-- **Sequential writer (single producer).**Tất cả những gì viết đều được thông qua một đại lý điều phối mà sẽ làm cho nó trở nên liên tục.
-- **Optimistic concurrency with versioning.**Mỗi mục có một phiên bản; các nhà văn thất bại trong phiên bản không phù hợp và thử lại.
-- **Topic partitioning.**Các đại lý khác nhau sở hữu các chủ đề khác nhau, không có tranh chấp liên quan đến chủ đề, đòi hỏi phải thiết kế ranh giới phân vùng.
+### 写争用模式(Tài-đối tượng mô hình)
 
-Hầu hết các khung 2026 mặc định cho người viết theo trình tự bởi vì các cuộc gọi LLM là đủ chậm để tranh chấp hiếm và nút thắt không làm tổn thương.
+Nhiều người cùng lúc viết là vấn đề phát triển, không chỉ là vấn đề LLM. Có ba mô hình hiệu quả:
 
-### Chứng minh không thể viết
+- **串行写入者（Sequential writer，单生产者）。**Tất cả các bài viết được viết qua một bộ kết hợp thông minh, đơn giản nhưng có chai.
+- **带版本的乐观并发（Optimistic concurrency）。**Mỗi bài đăng có phiên bản, phiên bản không viết thất bại并重试, là kỹ thuật cơ sở dữ liệu cổ điển.
+- **主题分区（Topic partitioning）。**Không có chủ đề khác nhau, không có tranh chấp chủ đề khác nhau, nhưng cần thiết kế phân vùng biên giới.
 
-Việc giảm tải chịu tải nhất là trình xác minh chỉ đọc.
+Nhiều người trong số 2026 năm khung tình nguyện, vì LLM 调用足够慢, tranh chấp hiếm gặp, không có tác động rõ ràng.
 
-- Người xác minh chia sẻ trạng thái với nhóm (đọc bảng đen hoặc hồ bơi).
-- Verifier không có tay ghi để chia sẻ trạng thái  chỉ cho một kênh xác minh riêng biệt.
-- Người xác minh độc lập lấy nguồn được trích dẫn trong văn bản.
-- Các kết quả của người xác minh được chuyển đến một người hoặc một đại lý quyết định riêng biệt, không bao giờ được đưa trở lại hồ bơi.
+### Không viết chứng minh người (The unwritable verifier)
 
-Nếu không có sự tách biệt này, các sản phẩm của người xác minh sẽ trở thành các mục nhập mới trong hồ bơi, có nghĩa là một hồ bơi độc hại đã làm độc người xác minh, làm độc các xác minh của nó.
+Các biện pháp giảm thiểu quan trọng nhất là chỉ cho người đọc chứng minh.
+
+- 验证人与团队共享状态,读取黑板或消息池──
+- 验证人 không có trạng thái chia sẻ viết句柄, chỉ có thể viết độc lập 验证通道。
+- 验证者独立获取写入引用的来源,标记分歧──
+- 验证人输出路由给人类或独立决策智能体,绝不反回池.
+
+没有隔离,验证输遇成为池中新条目,受污染的池污染验证人,验证人再污染验证结果──
 
 ```figure
 swarm-blackboard
 ```
 
-## Hãy xây dựng nó
+## 动手实现(Construit It)
 
-`code/main.py`thực hiện cả hai topology trong stdlib Python cộng với một cuộc tấn công độc đồ chơi và ba giảm thiểu.
+`code/main.py`Sử dụng Python để thực hiện hai loại phát triển, đơn giản hóa tấn công ma túy và ba loại giảm thiểu.
 
-- `MessagePool` Nhập nhật ký chỉ có thêm dây an toàn với đọc đầy đủ.
-- `Blackboard` Pub/sub có chủ đề khóa với thuê bao mỗi đại lý.
-- `ProvenanceEntry` tất cả các ghi chép (tác giả, dấu thời gian, prompt_hash, source_uri).
-- `PoisoningScenario` thực hiện một nhiệm vụ nghiên cứu ba đại lý trong đó đại lý A ảo giác một số thập phân.
-- `Verifier` một đại lý chỉ đọc mà lấy lại các nguồn và đánh dấu sự không nhất quán.
+- `MessagePool`:可完整读取的线程安全仅添日志──
+- `Blackboard`: chủ đề: Key control phát hành/đơn vị, hỗ trợ cho mỗi người
+- `ProvenanceEntry`Mỗi lần viết vào ghi chép (tác giả, dấu thời gian, prompt_hash, nguồn_uri)
+- `PoisoningScenario`: 三智能体研究任务,A 幻觉出小数点错误,印最终报告──
+- `Verifier`: tái nhận nguồn gốc ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓   ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓  ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓     ✓ ✓ ✓
 
-Đi chạy:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Tạo sản lượng dự kiến:
-- Tiếp tục 1 (không xác minh): 42% ảo giác được truyền lên báo cáo cuối cùng.
-- Run 2 (với xác minh): người xác minh đánh dấu sự không phù hợp, hồ bơi được dán nhãn "được đánh dấu", báo cáo cuối cùng bao gồm một sự rút lại.
+预期输出:
+- 运行 1(无验证者): 42% 幻觉传播到最终报告──
+- 运行 2(有验证人): 验证人标记不一致,池标为旗,最终报告包含撤回声明。
 
-## Sử dụng nó
+## 实际应用( Sử dụng nó)
 
-`outputs/skill-memory-auditor.md`là một kỹ năng kiểm tra thiết kế bộ nhớ chia sẻ của bất kỳ hệ thống đa đại lý nào cho nguồn gốc, phiên bản và phân tách xác minh.
+`outputs/skill-memory-auditor.md`审计多智能体共享记忆设计的来源追踪、版本管理、验证者隔离──新架构投产前运行──
 
-## Chuyển nó
+## 交付成果(Ship It)
 
-Đối với bất kỳ thiết kế bộ nhớ chung nào:
+任何共享记忆设计都应:
 
-- ghi lại nguồn gốc trên mỗi bài viết: `(writer, timestamp, prompt_hash, tool_calls_cited, source_uri)`- Tôi không biết.
-- Làm cho nhật ký chỉ thêm vào. Cửa chữa là các mục mới tham khảo thứ thay thế.
-- Việc triển khai ít nhất một đại lý xác minh chỉ đọc với quyền truy cập nguồn độc lập.
-- Khả năng xác minh đường đến một kênh riêng biệt, không trở lại hồ bơi chung.
-- Lập tỷ lệ của những bài viết là sự thay thế  một tỷ lệ tăng là bằng chứng sớm về các mô hình ảo giác.
+- Mỗi lần viết vào tài liệu nguồn:`(writer, timestamp, prompt_hash, tool_calls_cited, source_uri)`
+- 日志仅追加──纠正是引用被取代记录的新条目──
+- Ít nhất triển khai một cơ thể thông minh có nguồn truy cập độc lập có khả năng chỉ được chứng minh.
+- 验证输出走独立通道, không quay lại chia sẻ池.
+- 记录替代性写入占比,上升是幻觉模式的早期证据──
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`- Đảm bảo chạy 1 truyền tải ảo giác và chạy 2 bắt được nó.
-2. Thêm một ảo giác thứ hai: đại lý B phát minh ra một bộ dữ liệu kích thước.
-3. Chuyển toàn bộ hồ bơi vào bảng màu với các phân vùng chủ đề (`prices`- `summaries`- `analyses`(văn số 1): Các tình huống nhiễm độc nào mà việc phân chia chủ đề làm khó khăn hơn để thực hiện, và điều gì không giúp ích?
-4. Đọc Hayes-Roth (1985, "A Blackboard Architecture for Control"). Định danh hai mô hình điều khiển từ bài báo không được thảo luận trong bài học này mà hệ thống 2026 sẽ được hưởng lợi.
-5. Đọc CA-MCP (arXiv:2601.11595). Khóa kho lưu trữ ngữ cảnh chia sẻ của nó vào lớp MessagePool hoặc Blackboard trong `code/main.py`CA-MCP thêm vào những thứ nguyên thủy nào?
+1. 运行 `code/main.py`, xác nhận运行 1 传播幻觉,运行 2 发现它.
+2. 增加第二幻觉:B 编编数据集大小──验证者应发现两者,无需专门为任何一个调校──
+3. Sẽ hoàn chỉnh được thay đổi theo`prices``summaries``analyses`Chủ đề phân vùng của Blackboard. Chủ đề phân vùng làm cho những gì gây ra ma túy khó khăn hơn, những gì không giúp?
+4. 阅读 Hayes-Roth(1985,控制的黑板架构), tìm ra hai loại không được thảo luận  Hệ thống năm 2026 có thể được hưởng lợi từ chế độ kiểm soát
+5. 阅读 CA-MCP(arXiv:2601.11595),把共享上下文存储映射到 `code/main.py`Trong MessagePool hoặc Blackboard 类──CA-MCP 额外增加哪些原语?
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Message pool | "Shared chat history" | Append-only log that every agent reads. Full transparency, poor scaling. |
-| Blackboard | "Shared workspace" | Topic-keyed pub/sub. Agents subscribe to relevant topics. Scales farther. |
-| Provenance | "Who wrote what" | Metadata on each write: writer, timestamp, prompt, sources. |
-| Memory poisoning | "Hallucinations spreading" | One agent's error enters shared state, downstream agents adopt it as fact. |
-| Append-only | "No in-place updates" | Corrections are new entries that supersede. Preserves audit trail. |
-| Unwritable verifier | "Independent auditor" | Read-only agent that re-fetches sources and flags inconsistencies. |
-| Projection | "Scoped view" | Per-agent view computed from global state. LangGraph reducers are the canonical case. |
-| Knowledge Source | "Specialist agent" | Hayes-Roth's 1985 term for a blackboard participant. |
+| 消息池（Message pool） | “共享聊天历史” | 所有智能体读取的仅追加日志，完全透明，扩展差。 |
+| 黑板（Blackboard） | “共享工作区” | 主题键控发布/订阅，订阅相关主题，扩展更远。 |
+| 来源追踪（Provenance） | “谁写了什么” | 每次写入的元数据：写者、时间戳、提示词、来源。 |
+| 记忆投毒（Memory poisoning） | “幻觉传播” | 一个错误进入共享状态，下游当成事实。 |
+| 仅追加（Append-only） | “不原地更新” | 纠正用新条目取代旧条目，保留审计轨迹。 |
+| 不可写验证者（Unwritable verifier） | “独立审计员” | 重新获取来源并标记不一致的只读智能体。 |
+| 投影（Projection） | “限域视图” | 从全局状态计算的逐智能体视图，LangGraph 归约器是典型。 |
+| 知识源（Knowledge Source） | “专职智能体” | Hayes-Roth 1985 年对黑板参与者的称呼。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [Cemri et al. — Why Do Multi-Agent LLM Systems Fail?](https://arxiv.org/abs/2503.13657) Định dạng phân loại MAST; ngộ độc trí nhớ là một phụ gia đình thất bại phối hợp
-- [CA-MCP — Context-Aware Multi-Server MCP](https://arxiv.org/abs/2601.11595) Kho lưu trữ ngữ cảnh chung cho các máy chủ MCP phối hợp
-- [Matrix — decentralized multi-agent framework](https://arxiv.org/abs/2511.21686) bảng màu dựa trên dòng tin nhắn mà không có nhạc cụ trung tâm
-- [LangGraph state and reducers](https://docs.langchain.com/oss/python/langgraph/workflows-agents) mô hình chiếu mỗi đại lý trong sản xuất
-- [Anthropic — How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system) Các ghi chép về nguồn gốc và xác minh từ một hoạt động sản xuất
+- [Cemri 等：多智能体 LLM 系统为何失败（Why Do Multi-Agent LLM Systems Fail?）](https://arxiv.org/abs/2503.13657)MAST, kỷ niệm gây nghiện là sự cố cố nhất trí
+- [CA-MCP：上下文感知多服务器 MCP（Context-Aware Multi-Server MCP）](https://arxiv.org/abs/2601.11595): coord MCP 服务器的共享上下文存储
+- [Matrix：去中心化多智能体框架（decentralized multi-agent framework）](https://arxiv.org/abs/2511.21686): không trung tâm biên tập viên
+- [LangGraph 状态与归约器（state and reducers）](https://docs.langchain.com/oss/python/langgraph/workflows-agents): sản xuất trong mỗi thể năng
+- [Anthropic：如何构建多智能体研究系统（How we built our multi-agent research system）](https://www.anthropic.com/engineering/multi-agent-research-system): nguồn gốc và chứng chỉ của Bộ sản xuất

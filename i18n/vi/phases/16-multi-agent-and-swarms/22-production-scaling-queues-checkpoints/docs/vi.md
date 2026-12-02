@@ -1,183 +1,184 @@
-# Tỷ lệ sản xuất  Lịch, Điểm kiểm soát, Độ bền
+# 生产扩展:队列、检查点与持久性(Scalization of Production  Quay, Checkpoint, Durability)
 
-> Tích thước các hệ thống đa đại lý đến hàng ngàn chạy đồng thời đòi hỏi **durable execution** xếp hàng làm việc cộng với các điểm kiểm soát, vì vậy bất kỳ công nhân nào có thể tiếp tục chạy sau bất kỳ tai nạn nào, miễn là xử lý thuê, tác dụng phụ không có khả năng và tái diễn xác định được thực hiện.`thread_id`(Từ khi bị trục xuất theo mặc định); công nhân bị tai nạn giải phóng hợp đồng thuê và một công nhân khác tiếp tục.**MegaAgent**(arXiv:2408.09955) chạy hàng nhà sản xuất-thành khách mỗi đại lý với ba trạng thái (Idle / Processing / Response) và phối hợp hai lớp (chát nội bộ nhóm + chat quản trị viên giữa nhóm). **Fiber/async**đánh đập thread-per-job cho LLM streaming: các thread ngồi idle 99% thời gian chờ đợi token, sợi hợp tác sản xuất trên I / O. Counterpoint: Ashpreet Bedi "Scaling Agentic Software" lập luận cho **FastAPI + Postgres + nothing else**cho đến khi tải chứng minh khác  kiến trúc đơn giản đi xa hơn dự kiến. Bài học này xây dựng một nhật ký kiểm soát lâu dài, hàng xếp hàng làm việc cho mỗi đại lý với chuyển đổi trạng thái, một bản demo async-vs-thread, và hạ cánh quy tắc thực tế "bắt đầu đơn giản".
+> Có thể mở rộng nhiều hệ thống thông minh lên hàng ngàn hệ thống và hoạt động, cần**持久化执行（durable execution）**: Đường xếp thêm điểm kiểm tra, để bất kỳ quá trình làm việc nào có thể phục hồi bất kỳ hoạt động nào sau bất kỳ sự sụp đổ nào, giả định có xử lý thuê bao,  như các tác dụng phụ và xác định tái đặt.`thread_id`写入检查点(默认使用 Postgres); 工作进程崩会释租约,由另一个工作进程恢复──智能体可以无限休息,等待人工输入──**MegaAgent**(arXiv:2408.09955) Đối với mỗi nhóm người quản lý và quản lý của các nhà sản xuất và người tiêu dùng, có 3 trạng thái:**纤程 / 异步（Fiber/async）**优于每任务一线程:线程 99% 的时间空等待代币,纤程在I/O 时协作式让出执行权──相反观点:Ashpreet Bedi'sScaling Agentic Software主张,在载证明需要更多组件前,只用**FastAPI + Postgres，不加其他东西**; Simple architecture can go farther than anticipated. 本课构建持久化检查点日志, có trạng thái chuyển đổi từng nhóm làm việc của một người thông minh, khác biệt với các đường dẫn so với mô tả, và thực hiện từ các nguyên tắc thực tế của Simple Begin.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib, `asyncio`, `sqlite3`)
-**Prerequisites:** Phase 16 · 09 (Parallel Swarm Networks), Phase 16 · 13 (Shared Memory)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib, `asyncio`, `sqlite3`), TypeScript
+**Prerequisites:** Phase 16 · 09 并行群体网络（Parallel Swarm Networks）, Phase 16 · 13 共享记忆（Shared Memory）
+**Time:** ~75 分钟
 
-## Vấn đề
+## 问题(vấn đề)
 
-Một hệ thống đa đại lý nguyên mẫu hoạt động trên một máy tính xách tay với ba đại lý trong một vòng lặp trong bộ nhớ.
+Nhiều loại cơ thể thông minh hoạt động trên một sổ cái, ba loại cơ thể thông minh sử dụng chung các biến cố trong ký ức.
 
-- Các đại lý đôi khi chạy trong nhiều giờ (sự nghiên cứu dài, người trong vòng chờ đợi).
-- Các quy trình công nhân bị hỏng, khởi động lại mất trạng thái.
-- Lượng tải cao nhất là trung bình 10x; bạn cần quy mô ngang.
-- Người dùng trả tiền cho mỗi người vận hành; bạn cần một cách chính xác một lần để sạc.
+- 智能体有时运行数小时(长期研究、人在回路中等) ⋅
+- 工作进程会崩, khởi động lại trạng thái bị mất.
+- Lượng tải trọng đỉnh là 10 lần so với giá trị trung bình, cần phải mở rộng cấp độ.
+- Người dùng theo thông minh vận hành thanh toán, phí cần phải đúng một lần ngữ义。
 
-Các tùy chọn canonical 2026 là:
+Trong khi đó, các nhà nghiên cứu đã cho thấy rằng các vấn đề về sự cố trong quá trình lưu trữ không thể giải quyết được.
 
-1. Một động cơ lưu lượng công việc với các điểm kiểm soát (Temporal, LangGraph runtime).
-2. Một dòng tin nhắn với một cửa hàng nhà nước (Postgres + SQS/RabbitMQ).
-3. Các khung mô hình diễn viên (Mỹ nhân sản xuất-thành khách của mỗi đại lý).
-4. FastAPI + Postgres (trách luận của Bedi).
+1. 带检查点工作流引擎(Temporal、LangGraph 运行时)
+2. 带状态存储的消息队列(Postgres + SQS/RabbitMQ)
+3. 行动者模型框架(MegaAgent cho mỗi cơ thể thông minh đặt nhà sản xuất và người tiêu dùng)
+4. 自行搭建 FastAPI + Postgres(Bedi 的主张)
 
-Bài học này tạo ra một hình ảnh nhỏ của mỗi bài học.
+Bài học này xây dựng phiên bản nhỏ của mỗi chương trình.
 
-## Khái niệm
+## 概念(Concept)
 
-### Hoạt động lâu dài, mô hình
+### 持久化执行模式(Việc thực hiện bền vững, mô hình)
 
-Một động cơ thực hiện bền vững vẫn giữ trạng thái chương trình đầy đủ sau mỗi "giải" (giải siêu, bằng ngôn ngữ LangGraph).
-
-```
-worker crashes mid-step
-  -> lease timeout
-  -> another worker picks up the thread_id
-  -> resumes from last checkpoint
-  -> no duplicate side effects
-```
-
-Yêu cầu để điều này hoạt động:
-
-- **Serializable state.**Tất cả tình trạng đại lý phải duy trì.
-- **Deterministic resume.**Với cùng một trạng thái và cùng một đầu vào, đại lý tạo ra các hành động tương tự (hoặc di chuyển đến một ngôn ngữ xác định bên ngoài cho các cuộc gọi LLM).
-- **Idempotent side effects.**Các cuộc gọi bên ngoài (các cuộc gọi công cụ, thanh toán) phải là không có khả năng hoặc sử dụng một khóa giảm trùng lặp.
-
-LangGraph viết một điểm kiểm soát sau mỗi bước siêu; Temporal viết sau mỗi hoạt động; Restate sử dụng các tạp chí nguồn gốc sự kiện. Cả ba đều thực hiện mô hình tương tự.
-
-### Một thời gian chạy điểm kiểm soát từng bước
-
-Thời gian chạy của LangGraph là ví dụ được làm việc: mỗi đại lý có một `thread_id`; trạng thái là một lệnh đánh dấu; mỗi siêu bước viết một hàng cho bảng kiểm soát.`interrupt()`chờ đợi sự nhập cảnh của con người; thời gian chạy vẫn tồn tại và giải phóng người lao động.
-
-Đây là thiết kế sản xuất tham chiếu vào tháng 4 năm 2026.
-
-### Đường xếp hàng của MegaAgent cho mỗi đại lý
-
-ArXiv:2408.09955 mô tả một thí nghiệm quy mô: hàng ngàn đại lý đồng thời trong một cụm.
+持久化执行引擎在每步(LangGraph 称为超步) sau持久化完整程序状态──崩时:
 
 ```
-agent i:
+工作进程在步骤中途崩溃
+  -> 租约超时
+  -> 另一个工作进程接手 thread_id
+  -> 从最后的检查点恢复
+  -> 不产生重复副作用
+```
+
+成立条件:
+
+- **可序列化状态（Serializable state）。**Tất cả các trạng thái của cơ thể thông minh đều phải được duy trì.
+- **确定性恢复（Deterministic resume）。**给定相同的状态和输入,智能体产生相同的行动 (或将LLM 调用交给外部确定性预言机)
+- **幂等副作用（Idempotent side effects）。**Ngoại Bộ调用 () 等, hoặc sử dụng để重键.
+
+LangGraph 在每个超步后写检查点;Temporal 在每个活动后写入;Restate 使用事件追溯日志──三者实现相同模式──
+
+### Mỗi bước kiểm tra điểm vận hành thời gian (một điểm kiểm tra từng bước chạy thời gian)
+
+以 LangGraph 运行时为例: Mỗi cơ thể thông minh có một `thread_id`; trạng thái là một loại từ điển; mỗi bước tiến đến điểm kiểm tra viết một dòng.`interrupt()`chờ nhập nhân tạo; vận hành trong trạng thái ổn định và giải phóng quá trình công việc.
+
+Đây là một thiết kế sản xuất tham khảo cho tháng 4 năm 2026.
+
+### Đội ngũ cá nhân của MegaAgent (MegaAgent's queue per agent)
+
+ArXiv:2408.09955  mô tả một thí nghiệm quy mô: đơn lẻ tập thể trong hàng ngàn并发智能体── cấu trúc như sau:
+
+```
+智能体 i：
   state ∈ {Idle, Processing, Response}
-  in_queue   <- messages addressed to agent i
-  out_queue  -> replies + side effects
+  in_queue   <- 发给智能体 i 的消息
+  out_queue  -> 回复 + 副作用
 
-coordinators:
-  intra-group chat  (agents in the same group)
-  inter-group admin chat  (high-level routing)
+协调者：
+  组内聊天（同组智能体）
+  组间管理员聊天（高层路由）
 ```
 
-Sự phối hợp hai lớp cho phép cuộc trò chuyện trong nhóm xảy ra dày đặc trong khi giữa nhóm vẫn còn hiếm  mô hình được sử dụng để giữ chi phí tuyến tính trong hàng ngàn đại lý.
+两层协调使组内对话保持密集,组间对话保持稀疏, đây là mô hình duy trì chi phí tuyến tính dưới quy mô của hàng ngàn cơ thể thông minh.
 
-### Async vs thread-per-job
+### 异步与每任务一线程(Async vs thread-per-job)
 
-Các cuộc gọi LLM là liên kết I / O. Một chuỗi chờ đợi token tiếp theo là vô hiệu 99% thời gian. Các chuỗi chi phí ~ 1MB RAM mỗi lần; với 10.000 cuộc gọi đồng thời, đó là 10GB chỉ cho các đống.
+LLM 调用受 I/O 限制──等下一个代币线程 99% thời gian là空── mỗi线程 chiếm khoảng 1MB 内存; 10.000 个并发调用, chỉ cần 10GB──
 
-Sợi (Python `asyncio`, đi theo thói quen, Rust `tokio`(văn khoái) hợp tác trong I/O. Các cuộc gọi 10.000 tương tự phù hợp thoải mái trong quá trình.
+纤程(Python `asyncio`、Go goroutines、Rust `tokio`(với các công nghệ khác nhau, các công nghệ khác nhau cũng được sử dụng để tạo ra các công nghệ khác nhau.
 
-Ngoại lệ: xử lý sau khi kết nối với CPU (trình tích hợp, các thủ thuật token) vẫn cần các chuỗi hoặc quy trình.
+Ví dụ: bị CPU 限制后处理(嵌入、分词器技巧) vẫn cần đường dẫn hoặc quy trình──将 I/O 层与 CPU 层分离──
 
-### Phản điểm của Bedi
+### Bedi 的相反观点(Bedi's counterpoint)
 
-"Scaling Agentic Software" (Ashpreet Bedi, 2026) lập luận rằng hầu hết các nhóm đã quá kỹ thuật trước khi đo tải.
+Scaling Agentic Software(Ashpreet Bedi,2026) cho rằng, hầu hết các nhóm đang có quá nhiều thiết kế:
 
 - FastAPI + Postgres.
-- Mỗi hành trình của đại lý là một hàng; trạng thái được cập nhật tại chỗ với sự đồng thời lạc quan.
-- Các công việc trong nền tảng qua `pg_notify`hay một công nhân đơn giản của Celery.
-- Lại thử chính sách trong mã ứng dụng.
+- Mỗi lần vận hành của một cơ thể thông minh đối với một dòng; sử dụng 乐观并发原地更新状态.
+-  Thông qua `pg_notify`Hoặc đơn giản của Celery 工作进程执行后台任务──
+- Trong ứng dụng mã hóa thực hiện lại thử chiến lược.
 
-Đối với tải dưới ~ 100 đồng thời chạy đại lý trên các nhiệm vụ có thể quản lý, đây thường là tất cả những gì bạn cần. nâng cấp khi bạn đo nó thất bại.
+Khi hoạt động của một thiết bị thông minh trên máy tính không đủ 100 lần, quy mô nhiệm vụ có thể kiểm soát được, thường là tất cả những gì cần thiết.
 
-Quy tắc: áp dụng các khung thực hiện lâu dài khi bạn gặp một vấn đề cụ thể mà kiến trúc đơn giản không thể giải quyết.
+Nguyên tắc: Khi gặp vấn đề cụ thể mà cấu trúc đơn giản không thể giải quyết, chỉ áp dụng khung thực hiện lâu dài.
 
-### - Đúng là một lần -
+### 恰好一次语义(Tương đương một lần ngữ nghĩa)
 
-Đối với các chuyến bay đại lý trả tiền, bạn cần "đúng một lần hiệu quả" (ít nhất một lần giao hàng + người tiêu dùng vô hiệu lực).
+Đối với thanh toán vận hành, cần phải có hiệu quả và đúng một lần
 
-- **Dedup key per run.**Bao gồm nó trong mỗi cuộc gọi tác dụng phụ.
-- **Outbox pattern.**Các tác dụng phụ viết cho một bảng trước, sau đó một quá trình riêng biệt thực hiện chúng.
-- **Compensating transactions.**Khi một tác dụng phụ thành công nhưng ghi chép theo dõi của nó thất bại, lập kế hoạch một bù đắp.
+- **每次运行一个去重键（Dedup key per run）。**Trong mỗi tác dụng phụ điều chỉnh mang nó.
+- **发件箱模式（Outbox pattern）。**副作用 trước được viết vào bảng, sau đó được thực hiện bởi quá trình độc lập.
+- **补偿事务（Compensating transactions）。**副作用 thành công, nhưng ghi chép theo dõi viết thành công, sắp xếp đền bù.
 
-Đây là các mô hình kỹ thuật cơ sở dữ liệu, không phải đặc biệt cho LLM. Thuế LLM chỉ là các cuộc gọi LLM chậm; tất cả những thứ khác là hệ thống phân tán tiêu chuẩn.
+Những thứ này là mô hình kỹ thuật cơ sở dữ liệu, không phải là LLM đặc biệt.
 
-### Việc triển khai sơn sơn
+### 彩虹部署 (Rainbow deployment)
 
-Hệ thống nghiên cứu đa đại lý của Anthropic sử dụng "sử dụng cầu vồng": nhiều phiên bản của thời gian chạy đại lý chạy cùng lúc vì vậy các đại lý chạy lâu không phải bị giết chết trên mỗi bản triển khai mã.
+Hệ thống nghiên cứu đa năng của Anthropic sử dụng 彩虹部署:多个智能体运行时版本并发行,避免每次代码部署都终止长时智能体──让一部分流量金丝雀试用新版本;后旧版本中的智能体完成,再退役旧版本──
 
-Đây là tiêu chuẩn cho các hệ thống có trạng thái dài; sự thích nghi năm 2026 là các đại lý có thể sống trong nhiều giờ, vì vậy chu kỳ triển khai phải phù hợp.
+Đây là một thực tiễn tiêu chuẩn của hệ thống có trạng thái dài; điểm thích hợp năm 2026 là, hệ thống thông minh bền vững trong một số giờ, vì vậy chu kỳ triển khai phải phù hợp với điều này.
 
-### Danh sách kiểm tra sản xuất theo quy định
+### 典型生产检查清单(Dân hiệu sản xuất kiểm tra)
 
-- Tương tự như là:
-- - Hậu quả phụ không hiệu quả.
-- Lớp I/O Async cho các cuộc gọi LLM.
-- Ít nhất một lần giao hàng với Dedup.
-- Việc triển khai rainbow/canary cho các khối lượng công việc đầy trạng thái.
-- Hình ảnh: theo dõi mỗi đại lý, kiểm toán siêu bước, kiểm tra thử lại.
+- 持久化状态(检查点、快照,或发件箱 + 可重放日志)
+-  Các tác dụng phụ khác
+- Vì LLM 调用提供异步 I/O层──
+- Ít nhất một lần gửi đi và đi lại.
+-                                                                                                                                                                                                                                                               
+- 可观测性: từng cơ thể thông minh轨迹, siêu步审计,重试计计器.
 
 ```figure
 sw-checkpoint-replay
 ```
 
-## Hãy xây dựng nó
+## 动手构建(Xây dựng nó)
 
-`code/main.py`thực hiện:
+`code/main.py`实现:
 
-- `CheckpointStore` Quý nhật ký điểm kiểm soát được hỗ trợ bởi SQLite với các khóa thread-id. Mỗi bước siêu thêm một hàng.
-- `run_with_checkpoint(agent, thread_id)` mô phỏng một vụ tai nạn giữa chạy; một công nhân thứ hai tiếp tục từ điểm kiểm soát cuối cùng.
-- `AgentQueue` mỗi đại lý Máy trạng thái không hoạt động / xử lý / phản ứng với hàng đợi làm việc nhỏ.
-- `demo_async_vs_threads()` chạy 500 "call LLM" simulated đồng thời qua asyncio và qua các thread; báo cáo tường đồng hồ và bộ nhớ đỉnh (khoảng).
+- `CheckpointStore`: E SQLite 为后端、以线程 ID 为关键的检查点日志──每个超步添加一行──
+- `run_with_checkpoint(agent, thread_id)`:模拟运行中崩, do quá trình làm việc thứ hai từ điểm kiểm tra cuối cùng phục hồi.
+- `AgentQueue`:逐智能体的无力 / Processing / Response 状态机,带小型工作队列──
+- `demo_async_vs_threads()`: phân biệt thông qua không đồng bộ và các đường dây vận hành 500 个并发模拟LLM 调用, báo cáo thực tế tiêu thụ thời gian và ước tính của đỉnh giá trị内存
 
-Đi chạy:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Khả năng đầu ra dự kiến: Checkpoint resume thành công sau khi bị hỏng mô phỏng; phiên bản async xử lý 500 cuộc gọi đồng thời trong < 1s; phiên bản thread mất vài giây và sử dụng nhiều bộ nhớ hơn theo thứ tự trên mỗi đơn vị đồng thời.
+预期输出:模拟崩后从检查点恢复成功;异步版本在 < 1秒内处理 500 发调;线程版本需要几秒,且每个发单元使用内存高出若干数级.
 
-## Sử dụng nó
+## 实际使用(Tận dụng nó)
 
-`outputs/skill-scaling-advisor.md`tư vấn về lựa chọn thực hiện bền: FastAPI + Postgres, LangGraph runtime, Temporal, hoặc tùy chỉnh.
+`outputs/skill-scaling-advisor.md`Để duy trì các chương trình thực hiện cung cấp các khuyến nghị:FastAPI + Postgres、LangGraph 运行时、Temporary或自定义──根据负载、状态保留需求和部署频率校准──
 
-## Chuyển nó
+## 交付上线(Ship It)
 
-Thiết kế sản xuất canonical:
+典型生产加固:
 
-- **Start simple (Bedi's rule).**FastAPI + Postgres cho đến khi bạn đo lường nó thất bại.
-- **Instrument everything before optimizing.**HISTORGAM HÀT LÀTN TẠI LÀN, thời gian mỗi bước, đếm lại, phân loại thất bại.
-- **Outbox pattern for side effects.**Đặc biệt là thanh toán và các cuộc gọi API bên ngoài.
-- **Rainbow deploys.**Đừng bao giờ giết người đang bay trong khi đang triển khai.
-- **Adopt durable-execution engines (Temporal / LangGraph / Restate) when**Bạn gặp phải những vấn đề cụ thể: chờ đợi người trong vòng một giờ, phối hợp giữa các khu vực, các chính sách thử nghiệm lại / bồi thường phức tạp.
-- **Async for the I/O layer.**Các dây chỉ dành cho xử lý sau khi kết nối với CPU.
+- **从简单开始（Start simple，Bedi 原则）。**Sử dụng FastAPI + Postgres, cho đến khi đo chứng minh nó không hiệu quả.
+- **优化前先全面埋点（Instrument everything before optimizing）。**逐次运行延迟直方图、每步耗时、重试次数、失败分类──
+- **副作用采用发件箱模式（Outbox pattern for side effects）。**Đặc biệt là thanh toán và API bên ngoài
+- **彩虹部署（Rainbow deploys）。**Trong thời gian triển khai, không ngừng hoạt động của các hệ thống thông minh.
+- **遇到以下具体问题时，采用持久化执行引擎（Adopt durable-execution engines，Temporal / LangGraph / Restate）：**长达一小时的人在回路等待、跨区域协调、复杂重试 / 补偿策略──
+- **I/O 层采用异步（Async for the I/O layer）。**Các đường dây chỉ được sử dụng để xử lý sau khi bị hạn chế bởi CPU.
 
-## Các bài tập
+## 练习(Các bài tập)
 
-1. Đi chạy`code/main.py`- Đảm bảo điểm kiểm soát làm việc tiếp tục; đo async vs thread sự khác biệt đồng thời.
-2. Thực hiện một**outbox**bảng: mỗi cuộc gọi công cụ viết vào hộp thư ra trước, sau đó một goroutine / nhiệm vụ riêng biệt được thực hiện.
-3. Tưởng tượng một **rainbow deploy**: hai phiên bản chạy cùng lúc; chuyển hướng một nửa các thread_ids mới cho mỗi; xác nhận rằng các thread trong chuyến bay trên phiên bản cũ không bị gián đoạn.
-4. Đọc tài liệu thời gian chạy của LangGraph (đối kết dưới đây). Xác định các tính năng thời gian chạy nào sẽ mất nhiều thời gian hơn để sao chép trong phiên bản FastAPI + Postgres được quét bằng tay. Đó là lý do để áp dụng, hoặc bạn có thể hoãn lại?
-5. Đọc MegaAgent (arXiv:2408.09955) Phần 3. Sự phối hợp hai lớp (trong nhóm + trò chuyện quản trị viên giữa nhóm) là rõ ràng.
+1. 运行 `code/main.py`❖ xác nhận điểm kiểm tra phục hồi hiệu quả; đo sự khác biệt trong các bước và đường dây.
+2. 实现**发件箱（outbox）**表: mỗi lần dùng công cụ trước viết vào hộp gửi, sau đó được thực hiện bởi một thói quen độc lập / nhiệm vụ.
+3. 模拟**彩虹部署（rainbow deploy）**: hai phiên bản đang chạy; mỗi đường dẫn một nửa thread_ids mới; xác nhận các thread đang được tiến hành trên phiên bản cũ không bị gián đoạn.
+4. Trong phiên bản FastAPI + Postgres tự xây dựng, trong phiên bản chạy, các chức năng nào tốn nhiều thời gian nhất?
+5. 阅读 MegaAgent(arXiv:2408.09955) 第 3 节──其两层协调(组内 + 组间管理员聊天) là rõ ràng── vẽ ra cách sẽ được chiếu vào các dòng dòng dòng dòng dòng dòng dòng dòng dòng dòng dòng dòng dòng dòng dòng dòng dòng.
 
-## Các điều khoản chính
+## 关键术语(Key Terms)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Durable execution | "Persist the program state" | Engine writes state after each super-step; crash recovery is deterministic. |
-| Super-step | "Transactional boundary" | Unit of work between checkpoints. LangGraph term. |
-| thread_id | "Agent run identifier" | Key that binds checkpoints and resume logic. |
-| Idempotency | "Safe to retry" | Repeating a side effect produces the same result as one attempt. |
-| Outbox pattern | "Decouple side effects" | Write intent to a table; a separate executor performs and marks done. |
-| At-least-once delivery | "Possible duplicates" | Message queue semantics; dedup key makes consumer effective-once. |
-| Rainbow deploy | "Overlapping versions" | Multiple runtime versions concurrent during long-running workloads. |
-| Async fiber | "Cooperative yielding" | User-mode concurrency; cheap compared to threads for I/O-bound loads. |
-| Checkpoint | "State snapshot" | Serialized state at a super-step boundary; key for resume. |
+| 持久化执行（Durable execution） | “持久化程序状态” | 引擎在每个超步后写入状态；崩溃恢复具有确定性。 |
+| 超步（Super-step） | “事务边界” | 检查点之间的工作单元。LangGraph 术语。 |
+| thread_id | “智能体运行标识符” | 绑定检查点与恢复逻辑的键。 |
+| 幂等性（Idempotency） | “可安全重试” | 重复副作用产生的结果与执行一次相同。 |
+| 发件箱模式（Outbox pattern） | “解耦副作用” | 将意图写入表；由独立执行器执行并标记完成。 |
+| 至少一次投递（At-least-once delivery） | “可能重复” | 消息队列语义；去重键使消费者实现有效一次。 |
+| 彩虹部署（Rainbow deploy） | “版本重叠” | 长时工作负载期间，多个运行时版本并发存在。 |
+| 异步纤程（Async fiber） | “协作式让出” | 用户态并发；对于受 I/O 限制的负载，比线程便宜。 |
+| 检查点（Checkpoint） | “状态快照” | 超步边界处的序列化状态，是恢复的关键。 |
 
-## Đọc thêm
+## 延伸阅读(Vì tiếp tục đọc)
 
-- [LangChain — The runtime behind production deep agents](https://www.langchain.com/conceptual-guides/runtime-behind-production-deep-agents) Thiết kế thời gian chạy LangGraph
-- [MegaAgent](https://arxiv.org/abs/2408.09955) hàng đầu sản xuất-thành khách mỗi đại lý; phối hợp hai tầng tại hàng ngàn đại lý đồng thời
-- [Matrix](https://arxiv.org/abs/2511.21686) khung phân cấp với hàng rào thông điệp như là nền phối hợp
-- [Temporal docs](https://docs.temporal.io/) động cơ lưu lượng công việc tham chiếu cho việc thực hiện lâu dài
-- [Anthropic — Multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system) Bài học sản xuất bao gồm việc triển khai cầu vồng
+- [LangChain：生产级深度智能体背后的运行时（The runtime behind production deep agents）](https://www.langchain.com/conceptual-guides/runtime-behind-production-deep-agents):LangGraph 运行时设计。
+- [MegaAgent](https://arxiv.org/abs/2408.09955): từng nhà sản xuất và tiêu dùng hàng ngũ; hàng ngàn并发智能体的两层协调──
+- [Matrix](https://arxiv.org/abs/2511.21686): để có thể làm cho các nhóm tin tức như một cơ sở phối hợp của khung phân tâm hóa.
+- [Temporal 文档（docs）](https://docs.temporal.io/):: định kỳ thực hiện của tham khảo công việc dòng động cơ
+- [Anthropic：多智能体研究系统（Multi-agent research system）](https://www.anthropic.com/engineering/multi-agent-research-system):包含彩虹部署在内的生产经验──
